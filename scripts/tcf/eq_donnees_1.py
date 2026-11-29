@@ -192,7 +192,7 @@ ACTIVITES = [
     {'id': 'eq_h7_eleve', 'titre': 'À toi : la masse inconnue', 'lead': 'k = 40 N/m, l₀ = 10 cm, l = 15 cm : m = ?',
      'vue': 'ressort.html?vue=eleve', 'demarrer': 'reset', 'comp': ['C4'],
      'fr': 'À toi : un ressort de raideur quarante newtons par mètre, de longueur à vide dix centimètres. On accroche une masse inconnue : sa longueur devient quinze centimètres. Quelle est la masse ?',
-     'mixed': 'دابا نتا: un ressort، la raideur ديالو quarante newtons par mètre، والطول ديالو بلا والو dix centimètres. كنعلقو une masse ما كنعرفوهاش: الطول كيولي quinze centimètres. شحال هي la masse؟',
+     'mixed': 'دابا نتا: un ressort، la raideur ديالو quarante newtons par mètre، والطول ديالو بلا والو dix centimètres. كنعلقو une masse ما كنعرفوهاش: ودابا الطول ديالو هو quinze centimètres. شحال هي la masse؟',
      'pointage': [('un ressort، la raideur', 'm:donnees'), ('كنعلقو une masse', 'm:accroche')],
      'centre': [('k = 40 N/m ; l₀ = 10 cm ; l = 15 cm', 'un ressort، la raideur')],
      'apres_reponse': apres('dl', 'T', 'm'),
