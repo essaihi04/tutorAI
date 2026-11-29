@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les conditions d’équilibre — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une plaque très légère tirée par deux fils reliés à deux dynamomètres : à l’équilibre les deux fils sont sur la même droite et indiquent 3 N ; deux forces opposées sur deux droites différentes font tourner la plaque"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script>
+/*
+ * Les conditions d'équilibre (diapos eq_c1_experience, eq_c2_conditions). Contrat : docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md.
+ *  ?vue=plaque : une plaque de carton très légère (poids négligeable) tirée par deux fils reliés à deux dynamomètres
+ *                fixés sur la table (vue de dessus). Lâchée de travers, elle tourne et s'arrête : les deux fils sont
+ *                alors sur la même droite ; les deux dynamomètres indiquent 3 N.
+ *                Moments : plaque 0,5 ; lache 2 ; droite 5 ; lecture 7 ; forces 9 ; conclusion 11 ; fin 13.
+ *  ?vue=deux   : la même plaque, deux forces de 3 N, sens contraires, mais sur deux droites parallèles : la somme est
+ *                nulle et pourtant la plaque tourne, jusqu'à ce que les deux forces soient sur la même droite.
+ *                Moments : forces 0,5 ; somme 2,5 ; tourne 4,5 ; arret 7,5 ; condition1 9,5 ; condition2 11,5 ; fin 14.
+ */
+const { M, LM, ME, clamp, rot, lerp, dynamometreH, valeur } = window.Eq;
+const { lueur, panneau, vecteur, doux } = M;
+
+// la plaque : polygone et trous A, B en coordonnées locales (autour de son centre)
+const POLY = [[-118, -30], [-70, -74], [10, -62], [96, -88], [124, -20], [104, 52], [20, 70], [-60, 58], [-122, 22]];
+const A0 = [-96, 10], B0 = [102, -30];
+const THF = -Math.atan2(B0[1] - A0[1], B0[0] - A0[0]);   // l'angle qui met A et B sur une horizontale
+const place = (cx, cy, th) => ({ pts: POLY.map(p => rot([cx + p[0], cy + p[1]], [cx, cy], th)), A: rot([cx + A0[0], cy + A0[1]], [cx, cy], th), B: rot([cx + B0[0], cy + B0[1]], [cx, cy], th) });
+/** le centre qui met A et B (après rotation th) sur la droite y = yd */
+const centreSur = (cx, yd, th) => { const a = rot([cx + A0[0], A0[1]], [cx, 0], th); return [cx, yd - a[1]]; };
+function plaqueEtTrous(c, pl) { c.direct(() => LM.plaque(c.ctx, pl.pts, { trous: [pl.A, pl.B] })); }
+
+/* ── vue plaque ── */
+const MP = { plaque: .5, lache: 2, droite: 5, lecture: 7, forces: 9, conclusion: 11 };
+function dessinerPlaque(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, yd = pt ? 250 : 200, cx = L / 2;
+  const hg = cx - 190, hd = cx + 190;                       // les crochets des deux dynamomètres
+  const k = doux(clamp((t - MP.lache) / 2.6, 0, 1)), th = lerp(THF + .75, THF, k);
+  const cy0 = centreSur(cx, yd, THF)[1], ctr = [cx + lerp(-18, 0, k), lerp(cy0 + 46, cy0, k)];
+  const pl = place(ctr[0], ctr[1], th);
+  const lu = S.t <= 0 ? 3 : 3 * doux(clamp((t - MP.plaque) / 1.4, 0, 1));
+  // la table (vue de dessus) et les deux dynamomètres fixés
+  c.direct(() => { const g = c.ctx; const gr = g.createLinearGradient(0, yd - 170, 0, yd + 170); gr.addColorStop(0, 'rgba(180,120,60,.16)'); gr.addColorStop(1, 'rgba(120,72,30,.22)'); g.fillStyle = gr; g.beginPath(); g.roundRect(20, yd - (pt ? 150 : 125), L - 40, pt ? 300 : 245, 14); g.fill();
+    dynamometreH(g, hg, yd, -1, lu, 150); dynamometreH(g, hd, yd, 1, lu, 150); });
+  c.repere('dyn1', hg - 200, yd - 20, 190, 40, 'le dynamomètre de gauche');
+  c.repere('dyn2', hd + 10, yd - 20, 190, 40, 'le dynamomètre de droite');
+  // les fils puis la plaque
+  c.direct(() => { LM.fil(c.ctx, hg, yd, pl.A[0], pl.A[1]); LM.fil(c.ctx, hd, yd, pl.B[0], pl.B[1]); });
+  plaqueEtTrous(c, pl);
+  const xs = pl.pts.map(p => p[0]), ys = pl.pts.map(p => p[1]);
+  c.repere('plaque', Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 'la plaque très légère');
+  if (!pt) { c.texte('A', pl.A[0] - 4, pl.A[1] - 12, { couleur: 'blanc', taille: 20, gras: true, align: 'center' }); c.texte('B', pl.B[0] + 4, pl.B[1] - 12, { couleur: 'blanc', taille: 20, gras: true, align: 'center' }); }
+  if (S.t > 0 && S.a('lache') && !S.a('droite') && k < 1) c.texte('elle tourne…', cx, yd + 118, { couleur: 'jaune', taille: 22, align: 'center' });
+  // la même droite
+  if (S.t <= 0 || S.ecrit(c, 'droite')) {
+    c.ligne(30, yd, L - 30, yd, { couleur: 'faible', largeur: 1.4, pointille: [8, 7] });
+    c.repere('droite', 30, yd - 8, L - 60, 16, 'les deux fils sur la même droite');
+    if (S.t > 0 && !S.a('lecture')) lueur(c, 26, yd - 9, L - 52, 18, { vive: true });
+  }
+  // la lecture des deux dynamomètres
+  if (S.t <= 0 || S.a('lecture')) {
+    if (!pt) { valeur(c, '3 N', hg - 90, yd + 48, { couleur: 'violet' }); valeur(c, '3 N', hd + 90, yd + 48, { couleur: 'violet' }); }
+    if (S.t > 0 && !S.a('forces')) { lueur(c, hg - 170, yd - 14, 160, 28, { vive: true }); lueur(c, hd + 10, yd - 14, 160, 28, { vive: true }); }
+  }
+  // les forces appliquées en A et en B
+  const u = 22, tv = pt ? 30 : 24;   // 1 N = 22 unités
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    vecteur(c, pl.A[0], pl.A[1], pl.A[0] - 3 * u, pl.A[1], { couleur: ME.F, nom: 'F_1', nx: pl.A[0] - 3 * u + 4, ny: pl.A[1] - 18, taille: tv });
+    c.repere('F1', pl.A[0] - 3 * u - 6, pl.A[1] - 40, 3 * u + 12, 50, 'la force F1 du fil de gauche, en A');
+    vecteur(c, pl.B[0], pl.B[1], pl.B[0] + 3 * u, pl.B[1], { couleur: ME.F, nom: 'F_2', nx: pl.B[0] + 3 * u - 36, ny: pl.B[1] - 18, taille: tv });
+    c.repere('F2', pl.B[0] - 6, pl.B[1] - 40, 3 * u + 12, 50, 'la force F2 du fil de droite, en B');
+  }
+  panneau(c, S, sc, 40, yd + (pt ? 0 : 150), L - 80, [
+    { m: 'plaque', t: 'plaque très légère : son poids est négligeable', c: 'blanc', r: 'donnee' },
+    { m: 'conclusion', t: 'à l’équilibre : même droite d’action ; F₁ = F₂ = 3 N', c: 'vert', g: true, r: 'conclusion' },
+  ], { dy: 34, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue deux : la somme nulle ne suffit pas ── */
+const MD = { forces: .5, somme: 2.5, tourne: 4.5, arret: 7.5, condition1: 9.5, condition2: 11.5 };
+function dessinerDeux(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, cx = pt ? L / 2 : Math.min(L / 2, 300), cy = pt ? 240 : 205;
+  // au départ, A et B sont à la même hauteur ? non : la plaque est tournée, les deux forces horizontales sont décalées
+  const k = doux(clamp((t - MD.tourne) / 3, 0, 1)), th = lerp(THF + 1.05, THF, k);
+  const pl = place(cx, cy, th), u = 22, tv = pt ? 30 : 24;
+  plaqueEtTrous(c, pl);
+  c.repere('plaque', cx - 130, cy - 100, 260, 200, 'la plaque');
+  if (!pt) { c.texte('A', pl.A[0] - 4, pl.A[1] + 26, { couleur: 'blanc', taille: 20, gras: true, align: 'center' }); c.texte('B', pl.B[0] + 4, pl.B[1] + 26, { couleur: 'blanc', taille: 20, gras: true, align: 'center' }); }
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    // les deux droites d'action (horizontales, par A et par B)
+    const dA = pl.A[1], dB = pl.B[1], memes = Math.abs(dA - dB) < 2;
+    c.ligne(cx - 260, dA, cx + 260, dA, { couleur: 'faible', largeur: 1.3, pointille: [7, 7] });
+    if (!memes) c.ligne(cx - 260, dB, cx + 260, dB, { couleur: 'faible', largeur: 1.3, pointille: [7, 7] });
+    vecteur(c, pl.A[0], pl.A[1], pl.A[0] - 3 * u, pl.A[1], { couleur: ME.F, nom: 'F_1', nx: pl.A[0] - 3 * u - 6, ny: pl.A[1] - 12, align: 'right', taille: tv });
+    vecteur(c, pl.B[0], pl.B[1], pl.B[0] + 3 * u, pl.B[1], { couleur: ME.F, nom: 'F_2', nx: pl.B[0] + 3 * u + 6, ny: pl.B[1] - 12, taille: tv });
+    c.repere('F1', pl.A[0] - 3 * u - 50, pl.A[1] - 34, 3 * u + 56, 44, 'F1 = 3 N vers la gauche');
+    c.repere('F2', pl.B[0] - 6, pl.B[1] - 34, 3 * u + 56, 44, 'F2 = 3 N vers la droite');
+    c.repere('droites', cx - 260, Math.min(dA, dB) - 8, 520, Math.abs(dA - dB) + 16, 'les droites d’action');
+  }
+  if (S.t > 0 && S.a('tourne') && !S.a('arret')) { c.texte('elle tourne !', cx, cy + (pt ? -150 : 150), { couleur: 'rose', taille: pt ? 30 : 24, gras: true, align: 'center' });
+    c.direct(() => { const g = c.ctx; g.save(); g.strokeStyle = '#f472b6'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 120, -1.9, -1.1); g.stroke(); g.beginPath(); g.moveTo(cx + 120 * Math.cos(-1.1), cy + 120 * Math.sin(-1.1)); g.lineTo(cx + 120 * Math.cos(-1.1) - 4, cy + 120 * Math.sin(-1.1) - 12); g.moveTo(cx + 120 * Math.cos(-1.1), cy + 120 * Math.sin(-1.1)); g.lineTo(cx + 120 * Math.cos(-1.1) - 12, cy + 120 * Math.sin(-1.1) + 2); g.stroke(); g.restore(); }); }
+  if (S.t > 0 && S.a('arret') && !S.a('condition1')) { lueur(c, cx - 262, pl.A[1] - 10, 524, 20, { vive: true }); }
+  const x = pt ? 20 : Math.max(cx + 250, L - 330), w = L - x - 16;
+  panneau(c, S, sc, x, 50, w, [
+    { m: 'forces', t: 'F₁ = F₂ = 3 N, sens contraires', c: 'blanc', r: 'donnees' },
+    { m: 'somme', t: '^F_1 + ^F_2 = ^0', c: 'blanc', g: true, r: 'somme' },
+    { m: 'tourne', t: '… et pourtant elle tourne !', c: 'rose', g: true, r: 'tourne' },
+    { m: 'arret', t: 'elle s’arrête : même droite', c: 'vert', g: true, r: 'arret' },
+    { m: 'condition1', t: '1) ^F_1 + ^F_2 = ^0', c: 'jaune', g: true, r: 'condition1' },
+    { m: 'condition2', t: '2) même droite d’action', c: 'jaune', g: true, r: 'condition2' },
+  ], { dy: 50, taille: 22, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+window.Mvt.vues('tc_eq_conditions', {
+  plaque: { titre: 'Une plaque tirée par deux fils', moments: MP, fin: 13, dessiner: dessinerPlaque,
+    motifs: { plaque: 'la plaque très légère', lache: 'on lâche la plaque', droite: 'la même droite', lecture: 'les deux dynamomètres : 3 N', forces: 'les forces F1 et F2', conclusion: 'la conclusion' },
+    accueil: 'Une plaque très légère tirée par deux fils.', fini: 'À l’équilibre : les deux fils sur la même droite, F1 = F2 = 3 N.',
+    voir: S => ['Vue de dessus : une plaque de carton très légère, percée en A et B, reliée par deux fils à deux dynamomètres fixés sur la table.', S.a('lache') && 'Lâchée de travers, la plaque tourne puis s’arrête.', S.a('droite') && 'Les deux fils sont alignés sur la même droite (pointillé).', S.a('lecture') && 'Les deux dynamomètres indiquent 3 N.', S.a('forces') && 'Flèches violettes F1 en A vers la gauche et F2 en B vers la droite, de même longueur.', S.a('conclusion') && 'Écrit : même droite d’action ; F1 = F2 = 3 N.'].filter(Boolean).join(' '),
+    texte: 'Une plaque très légère (poids négligeable) soumise à deux forces F1 et F2 exercées par deux fils : à l’équilibre, les deux fils sont sur la même droite et les deux dynamomètres indiquent la même valeur, 3 N.' },
+  deux: { titre: 'La somme nulle ne suffit pas', moments: MD, fin: 14, dessiner: dessinerDeux,
+    motifs: { forces: 'deux forces sur deux droites', somme: 'F1 + F2 = 0', tourne: 'la plaque tourne', arret: 'elle s’arrête : même droite', condition1: 'la première condition', condition2: 'la deuxième condition' },
+    accueil: 'Deux forces de 3 N, de sens contraires.', fini: 'Équilibre : F1 + F2 = 0 ET même droite d’action.',
+    voir: S => ['La plaque, deux forces violettes de 3 N, de sens contraires, sur deux droites parallèles différentes (pointillés).', S.a('somme') && 'Écrit : F1 + F2 = 0.', S.a('tourne') && 'La plaque tourne (flèche rose « elle tourne ! »).', S.a('arret') && 'Elle s’arrête quand A et B sont sur la même droite.', S.a('condition1') && 'Condition 1 : F1 + F2 = 0.', S.a('condition2') && 'Condition 2 : même droite d’action.'].filter(Boolean).join(' '),
+    texte: 'Deux forces opposées de même intensité mais sur deux droites différentes : la somme vectorielle est nulle et pourtant la plaque tourne. Elle s’arrête quand les deux forces sont sur la même droite. Conditions d’équilibre : F1 + F2 = 0 et même droite d’action.' },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

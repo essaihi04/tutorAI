@@ -459,6 +459,9 @@
     trajectoire: 'cyan',
     repere: 'blanc', axes: 'faible',
     eclateurA: 'rouge', eclateurB: 'orange',
+    // cours « Équilibre d'un corps soumis à deux forces » (29/11/2026) : la poussée d'Archimède F⃗_A (force de l'eau)
+    // en CYAN ; les composantes R⃗_N et f⃗ de la réaction gardent le BLEU de R⃗, en trait plus fin et pointillé.
+    poussee: 'cyan', FA: 'cyan', normale: 'bleu', frottement: 'bleu',
   };
   const POINTILLE_TRAJECTOIRE = [9, 6];
   /* Le code de la craie (l'écriture du tuteur au tableau ; le même dans tous les cours de physique-chimie) :
@@ -551,6 +554,134 @@
       ombre(ctx, () => boule(ctx, x, y, r, '#e2e8f0', '#94a3b8', '#334155'), 8);
       ctx.fillStyle = '#0b1220'; ctx.beginPath(); ctx.roundRect(x - r * .72, y - r * .3, r * 1.44, r * .6, 4); ctx.fill();
       ctx.fillStyle = '#7dfc8a'; ctx.font = `700 ${Math.round(r * .42)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(texte, x, y + 1);
+      ctx.restore();
+    },
+    /* ── Objets nés dans le cours « Équilibre d'un corps soumis à deux forces » (Tronc Commun, 29 novembre 2026) ── */
+    /** La potence de laboratoire : socle, tige verticale en x, bras horizontal de longueur l en haut ; renvoie le bout du bras [x + l, y]. */
+    potence(ctx, x, yb, h, l) {
+      ctx.save();
+      ombre(ctx, () => { const g = ctx.createLinearGradient(0, yb - 14, 0, yb); g.addColorStop(0, '#475569'); g.addColorStop(1, '#0f172a'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - 46, yb - 14, 110, 14, 4); ctx.fill(); }, 8);
+      const tige = (x1, y1, x2, y2, e) => { const g = Math.abs(x2 - x1) > Math.abs(y2 - y1) ? ctx.createLinearGradient(0, y1 - e / 2, 0, y1 + e / 2) : ctx.createLinearGradient(x1 - e / 2, 0, x1 + e / 2, 0); g.addColorStop(0, '#64748b'); g.addColorStop(.45, '#f1f5f9'); g.addColorStop(1, '#334155'); ctx.strokeStyle = g; ctx.lineWidth = e; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+      ombre(ctx, () => tige(x, yb - 12, x, yb - h, 9), 5);
+      ombre(ctx, () => tige(x - 6, yb - h + 10, x + l, yb - h + 10, 7), 5);
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(x - 10, yb - h + 2, 20, 18, 4); ctx.fill();
+      ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(x + 14, yb - h + 11, 3.5, 0, TAU); ctx.fill();
+      ctx.restore();
+      return [x + l - 4, yb - h + 14];
+    },
+    /** Un fil fin (coton clair) de (x1, y1) à (x2, y2). */
+    fil(ctx, x1, y1, x2, y2, o = {}) {
+      ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = o.couleur || '#f5f5f4'; ctx.lineWidth = o.e || 2; ctx.globalAlpha = o.alpha ?? 1;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+    },
+    /** Un crochet d'acier dont la pointe basse est en (x, y). */
+    crochet(ctx, x, y, r = 6) {
+      ctx.save(); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, y - r * 2.4); ctx.lineTo(x, y - r); ctx.arc(x - r * .0, y - r * .2, r * .8, -Math.PI / 2, Math.PI * .9); ctx.stroke(); ctx.restore();
+    },
+    /**
+     * Un ressort à spires non jointives, vertical, de (x, y1) (haut) à (x, y2) (bas), o.n spires, o.r demi-largeur.
+     * Fil d'acier peint : arrière sombre, avant clair ; une boucle d'attache à chaque bout.
+     */
+    ressort(ctx, x, y1, y2, o = {}) {
+      const n = o.n || 12, r = o.r || 13, a = 14, b = 12, h = Math.max(10, y2 - y1 - a - b), p = h / n;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(x, y1 + 5, 5, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y1 + 10); ctx.lineTo(x, y1 + a); ctx.stroke();
+      for (let i = 0; i < n; i++) {   // les demi-spires de l'arrière (sombres) puis de l'avant (claires)
+        const y0 = y1 + a + i * p;
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x + r, y0 + p * .5); ctx.quadraticCurveTo(x, y0 + p * .3, x - r, y0 + p * .5); ctx.stroke();
+      }
+      for (let i = 0; i < n; i++) {
+        const y0 = y1 + a + i * p, g = ctx.createLinearGradient(x - r, 0, x + r, 0); g.addColorStop(0, '#64748b'); g.addColorStop(.4, '#f8fafc'); g.addColorStop(1, '#475569');
+        ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - r, i ? y0 + p * .5 - p : y0); ctx.quadraticCurveTo(x, y0 + p * 1.05, x + r, y0 + p * .5); ctx.stroke();
+        if (i === n - 1) { ctx.beginPath(); ctx.moveTo(x + r, y0 + p * .5); ctx.lineTo(x, y0 + p); ctx.stroke(); }
+      }
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x, y2 - b); ctx.lineTo(x, y2 - 6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y2 - 3, 4, -Math.PI / 2, Math.PI * 1.2); ctx.stroke();
+      ctx.restore();
+    },
+    /**
+     * Un dynamomètre vertical : anneau en haut en (x, y), tube transparent gradué de 0 à o.max newtons, ressort et index
+     * rouge sur la valeur `lu`, tige et crochet en bas. Renvoie la pointe du crochet [x, y] (elle descend avec la valeur).
+     */
+    dynamometre(ctx, x, y, lu, o = {}) {
+      const L = o.L || 170, w = o.w || 34, max = o.max || 10, y0 = y + 16, haut = y0 + 18, bas = y0 + L - 16, ech = (bas - haut) / max;
+      const yi = haut + Math.max(0, Math.min(max, lu)) * ech;
+      ctx.save();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y + 7, 7, 0, TAU); ctx.stroke();
+      ombre(ctx, () => { const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, 'rgba(148,163,184,.95)'); g.addColorStop(.35, 'rgba(241,245,249,.95)'); g.addColorStop(1, 'rgba(71,85,105,.95)'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y0, w, L, 9); ctx.fill(); }, 7);
+      ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.fillRect(x - w / 2 + 6, haut - 6, w - 12, bas - haut + 12);
+      // le petit ressort intérieur jusqu'à l'index
+      ctx.strokeStyle = 'rgba(203,213,225,.75)'; ctx.lineWidth = 1.2; ctx.beginPath();
+      const nsp = 9; for (let i = 0; i <= nsp * 2; i++) { const yy = haut - 4 + (yi - haut + 4) * i / (nsp * 2); ctx[i ? 'lineTo' : 'moveTo'](x + (i % 2 ? 5 : -5), yy); } ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#e2e8f0'; ctx.lineWidth = 1; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let k = 0; k <= max; k++) { const yy = haut + k * ech; ctx.beginPath(); ctx.moveTo(x + w / 2 - 6, yy); ctx.lineTo(x + w / 2 - (k % 5 ? 11 : 15), yy); ctx.stroke(); if (k % (max > 10 ? 5 : 1) === 0 && (max <= 10 ? k % 2 === 0 : true)) ctx.fillText(String(k), x - 3, yy); }
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - w / 2 + 6, yi); ctx.lineTo(x + w / 2 - 6, yi); ctx.stroke();
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', x, y0 + L - 6);
+      const yc = y0 + L + 16 + Math.max(0, Math.min(max, lu)) * ech * .35;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y0 + L); ctx.lineTo(x, yc - 10); ctx.stroke();
+      ctx.restore();
+      Meca.crochet(ctx, x, yc);
+      return [x - 4, yc];
+    },
+    /** Une masse marquée en laiton, avec son crochet en haut en (x, y) ; w, h ; o.texte : « 100 g ». Renvoie le centre G. */
+    masseMarquee(ctx, x, y, w, h, o = {}) {
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y + 5, 5, Math.PI, 0); ctx.moveTo(x + 5, y + 5); ctx.lineTo(x + 5, y + 10); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x - 5, y + 10); ctx.stroke();
+      ombre(ctx, () => { const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#78350f'); g.addColorStop(.38, '#fde68a'); g.addColorStop(.62, '#d97706'); g.addColorStop(1, '#78350f'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y + 10, w, h, 5); ctx.fill(); }, 7);
+      ctx.fillStyle = 'rgba(255,251,235,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 11, w / 2 - 2, 3, 0, 0, TAU); ctx.fill();
+      if (o.texte) { ctx.fillStyle = '#451a03'; ctx.font = `700 ${Math.round(Math.min(15, w * .3))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.texte, x, y + 10 + h * .55); }
+      ctx.restore();
+      return [x, y + 10 + h / 2];
+    },
+    /** Une plaque de contreplaqué de forme quelconque (polygone pts), trous percés aux points o.trous. */
+    plaque(ctx, pts, o = {}) {
+      ctx.save(); ctx.globalAlpha = o.alpha ?? 1;
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
+      ombre(ctx, () => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, '#f5d0a0'); g.addColorStop(.5, '#d9a066'); g.addColorStop(1, '#a8703c'); ctx.fillStyle = g; ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath(); ctx.fill(); }, 9);
+      ctx.save(); ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath(); ctx.clip();
+      ctx.strokeStyle = 'rgba(120,72,30,.28)'; ctx.lineWidth = 1.2; for (let k = 0; k < 9; k++) { const yy = y0 + (k + .5) * (y1 - y0) / 9; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.bezierCurveTo(x0 + (x1 - x0) * .3, yy - 6, x0 + (x1 - x0) * .7, yy + 6, x1, yy); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = '#7c4a1e'; ctx.lineWidth = 1.6; ctx.beginPath(); pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath(); ctx.stroke();
+      for (const t of o.trous || []) { ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(t[0], t[1], 4, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,237,213,.6)'; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.restore();
+    },
+    /**
+     * Un récipient de verre (bécher, ou vase à trop-plein si o.bec) posé en (x, yb), largeur w, hauteur h, rempli d'eau
+     * jusqu'à la hauteur `niveau` (en px depuis le fond). o.devant(ctx) dessine un objet plongé entre l'eau et le verre.
+     * Renvoie la cote y de la surface de l'eau.
+     */
+    recipient(ctx, x, yb, w, h, niveau, o = {}) {
+      const ys = yb - niveau;
+      ctx.save();
+      ctx.fillStyle = 'rgba(148,163,184,.12)'; ctx.beginPath(); ctx.roundRect(x, yb - h, w, h, [2, 2, 8, 8]); ctx.fill();
+      const g = ctx.createLinearGradient(0, ys, 0, yb); g.addColorStop(0, 'rgba(56,189,248,.55)'); g.addColorStop(1, 'rgba(3,105,161,.75)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x + 3, ys, w - 6, yb - ys - 3, [0, 0, 6, 6]); ctx.fill();
+      if (o.devant) o.devant(ctx);
+      ctx.fillStyle = 'rgba(186,230,253,.35)'; ctx.fillRect(x + 3, ys - 1, w - 6, 3);
+      ctx.strokeStyle = 'rgba(226,232,240,.85)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x, yb - h); ctx.lineTo(x, yb - 8); ctx.quadraticCurveTo(x, yb, x + 8, yb); ctx.lineTo(x + w - 8, yb); ctx.quadraticCurveTo(x + w, yb, x + w, yb - 8); ctx.lineTo(x + w, yb - h); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 9, yb - h + 12); ctx.lineTo(x + 9, yb - 14); ctx.stroke();
+      if (o.bec) { ctx.strokeStyle = 'rgba(226,232,240,.85)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x + w, yb - o.bec); ctx.lineTo(x + w + 34, yb - o.bec + 16); ctx.moveTo(x + w, yb - o.bec - 9); ctx.lineTo(x + w + 34, yb - o.bec + 7); ctx.stroke(); }
+      if (o.graduations) { ctx.strokeStyle = 'rgba(226,232,240,.6)'; ctx.lineWidth = 1; for (let k = 1; k < o.graduations; k++) { const yy = yb - k * h / o.graduations; ctx.beginPath(); ctx.moveTo(x + w - 14, yy); ctx.lineTo(x + w - 3, yy); ctx.stroke(); } }
+      ctx.restore();
+      return ys;
+    },
+    /** Un plan incliné en bois : coin de base b et de hauteur hh, l'angle aigu à gauche en (x, yb) ; renvoie {A, B, alpha} (A en bas, B en haut). */
+    planIncline(ctx, x, yb, b, hh, o = {}) {
+      ctx.save();
+      ombre(ctx, () => { const g = ctx.createLinearGradient(x, yb - hh, x + b, yb); g.addColorStop(0, o.glace ? '#e0f2fe' : '#e8b77d'); g.addColorStop(.6, o.glace ? '#7dd3fc' : '#b7793f'); g.addColorStop(1, o.glace ? '#0369a1' : '#7a4a22'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x + b, yb); ctx.lineTo(x + b, yb - hh); ctx.closePath(); ctx.fill(); }, 10);
+      ctx.strokeStyle = o.glace ? 'rgba(255,255,255,.7)' : 'rgba(92,51,23,.4)'; ctx.lineWidth = 1;
+      if (!o.glace) for (let k = 1; k < 6; k++) { const f = k / 6; ctx.beginPath(); ctx.moveTo(x + b * f, yb); ctx.lineTo(x + b, yb - hh * (1 - f) * .02 + 0); ctx.stroke(); }
+      ctx.strokeStyle = o.glace ? '#f0f9ff' : '#fde6c4'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x + b, yb - hh); ctx.stroke();
+      ctx.restore();
+      return { A: [x, yb], B: [x + b, yb - hh], alpha: Math.atan2(hh, b) };
+    },
+    /** Un morceau de bois (parallélépipède) centré en (x, y), w × h, tourné de l'angle a. */
+    blocBois(ctx, x, y, w, h, a = 0, o = {}) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      ombre(ctx, () => { const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, o.clair || '#fcd9a8'); g.addColorStop(.55, o.milieu || '#d08b47'); g.addColorStop(1, o.sombre || '#8a4f1f'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 4); ctx.fill(); }, 8);
+      ctx.strokeStyle = 'rgba(92,51,23,.4)'; ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { const yy = -h / 2 + k * h / 4; ctx.beginPath(); ctx.moveTo(-w / 2 + 3, yy); ctx.bezierCurveTo(-w / 6, yy - 3, w / 6, yy + 3, w / 2 - 3, yy); ctx.stroke(); }
       ctx.restore();
     },
     /**

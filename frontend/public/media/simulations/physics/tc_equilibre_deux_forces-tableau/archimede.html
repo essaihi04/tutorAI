@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La poussée d’Archimède — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un cylindre pendu à un dynamomètre paraît plus léger dans l’eau ; l’eau déplacée recueillie dans une éprouvette ; F_A = ρ·V·g ; un bloc de bois et une bouée qui flottent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script>
+/*
+ * La poussée d'Archimède (diapos eq_a1 … eq_a6). Contrat : docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md.
+ * Eau : ρ = 1 000 kg/m³ ; g = 10 N/kg. La poussée F⃗_A en cyan (Lexique.physique.MECANIQUE.poussee).
+ *  ?vue=constat  : un cylindre de métal pendu à un dynamomètre : dans l'air 5 N ; on monte un bécher d'eau, le cylindre
+ *                  est plongé : 3 N. L'eau le pousse vers le haut : F_A = 5 − 3 = 2 N.
+ *                  Moments : air 0,5 ; plonge 3 ; lecture 6 ; poussee 8 ; calcul 10 ; fin 12.
+ *  ?vue=deplace  : le même cylindre plongé dans un vase à trop-plein : l'eau déplacée coule dans une éprouvette :
+ *                  200 mL, soit 200 g, de poids 2 N = F_A. Moments : vase 0,5 ; plonge 2 ; recueilli 6 ; poids 8 ; egal 10 ; fin 12.
+ *  ?vue=formule  : caractéristiques de F⃗_A (point C, verticale, vers le haut) et F_A = ρ·V·g ;
+ *                  V = 200 cm³ = 2 × 10⁻⁴ m³ : F_A = 1 000 × 2 × 10⁻⁴ × 10 = 2 N.
+ *                  Moments : corps 0,5 ; caracteristiques 2 ; formule 5 ; unites 7 ; conversion 8,5 ; calcul 10,5 ; fin 13.
+ *  ?vue=flotte   : un bloc de bois posé sur l'eau s'enfonce, oscille et flotte : P⃗ et F⃗_A, F_A = P ; la partie immergée.
+ *                  Moments : bois 0,5 ; pose 1,5 ; forces 5,5 ; egal 7,5 ; immerge 9,5 ; fin 12.
+ *  ?vue=methode  : bloc de bois de 300 g qui flotte : F_A = P = 3 N ; V_imm = F_A/(ρ·g) = 3 × 10⁻⁴ m³ = 300 cm³.
+ *                  Moments : donnees 0,5 ; systeme 2 ; forces 3,5 ; equilibre 5 ; formule 6,5 ; calcul 8 ; conversion 9,5 ; fin 11.
+ *  ?vue=eleve    : une bouée de 400 g flotte : F_A = 4 N ; V_imm = 4 × 10⁻⁴ m³ = 400 cm³.
+ *                  Moments : donnees 0,5 ; forces 2 ; FA 3,5 ; V 5 ; fin 7. `conclusions:false` cache F⃗_A et les résultats.
+ */
+const { M, LM, ME, clamp, lerp } = window.Eq;
+const { lueur, panneau, vecteur, doux, P } = M;
+const CY = ME.poussee || 'cyan';
+
+/** le cylindre de métal (acier brossé) suspendu par son anneau en (x, y) ; renvoie {G, bas} */
+function cylindre(g, x, y, w = 46, h = 70) {
+  g.save(); g.strokeStyle = '#94a3b8'; g.lineWidth = 2.4; g.beginPath(); g.arc(x, y + 5, 5, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(x, y + 10); g.lineTo(x, y + 14); g.stroke();
+  P.ombre(g, () => { const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, '#334155'); gr.addColorStop(.35, '#e2e8f0'); gr.addColorStop(.7, '#94a3b8'); gr.addColorStop(1, '#1e293b'); g.fillStyle = gr; g.fillRect(x - w / 2, y + 14, w, h); }, 6);
+  g.fillStyle = '#cbd5e1'; g.beginPath(); g.ellipse(x, y + 14, w / 2, 5, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+  return { G: [x, y + 14 + h / 2], haut: y + 14, bas: y + 14 + h };
+}
+/** un support élévateur (boy) dont le plateau est en (x, yp) */
+function elevateur(g, x, yp, yb, w = 150) {
+  g.save(); g.fillStyle = '#334155'; g.fillRect(x - w / 2, yb - 10, w, 10); g.fillRect(x - w / 2, yp, w, 8);
+  g.strokeStyle = '#94a3b8'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - w / 2 + 10, yb - 10); g.lineTo(x + w / 2 - 10, yp + 8); g.moveTo(x + w / 2 - 10, yb - 10); g.lineTo(x - w / 2 + 10, yp + 8); g.stroke(); g.restore();
+}
+/** une éprouvette graduée posée en (x, yb), remplie de `v` mL sur `max` */
+function eprouvette(g, x, yb, h, v, max) {
+  g.save(); const w = 34, ys = yb - 8 - (h - 20) * v / max;
+  g.fillStyle = 'rgba(148,163,184,.14)'; g.fillRect(x - w / 2, yb - h, w, h - 6);
+  if (v > 0) { const gr = g.createLinearGradient(0, ys, 0, yb); gr.addColorStop(0, 'rgba(56,189,248,.6)'); gr.addColorStop(1, 'rgba(3,105,161,.8)'); g.fillStyle = gr; g.fillRect(x - w / 2 + 2, ys, w - 4, yb - 8 - ys); }
+  g.strokeStyle = 'rgba(226,232,240,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w / 2, yb - h); g.lineTo(x - w / 2, yb - 6); g.lineTo(x + w / 2, yb - 6); g.lineTo(x + w / 2, yb - h); g.stroke();
+  g.fillStyle = '#475569'; g.fillRect(x - w, yb - 8, 2 * w, 8);
+  g.strokeStyle = 'rgba(226,232,240,.7)'; g.lineWidth = 1; g.fillStyle = '#e2e8f0'; g.font = '700 10px sans-serif'; g.textAlign = 'left';
+  for (let k = 1; k <= 5; k++) { const yy = yb - 8 - (h - 20) * k / 5; g.beginPath(); g.moveTo(x - w / 2, yy); g.lineTo(x - w / 2 + 10, yy); g.stroke(); g.fillText(String(k * max / 5), x + w / 2 + 4, yy + 3); }
+  g.restore();
+}
+
+/* ── vue constat ── */
+const MC = { air: .5, plonge: 3, lecture: 6, poussee: 8, calcul: 10 };
+function dessinerConstat(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x = pt ? L / 2 - 80 : 230;
+  const k = doux(clamp((t - MC.plonge) / 2.4, 0, 1)), lu = lerp(5, 3, doux(clamp((t - MC.plonge - .8) / 1.8, 0, 1)));
+  let A, crochet, cy;
+  c.direct(() => { const g = c.ctx; A = LM.potence(g, x - 160, 408, 384, 160); crochet = LM.dynamometre(g, x, A[1], lu, { L: 120, max: 10 }); cy = cylindre(g, x, crochet[1] - 3, 46, 50); });
+  // le bécher monte sur son élévateur
+  const yp = lerp(404, 312, k), bw = 130, bh = 130;
+  c.direct(() => { const g = c.ctx; elevateur(g, x, yp, 408); LM.recipient(g, x - bw / 2, yp, bw, bh, 115, { devant: () => cylindre(g, x, crochet[1] - 3, 46, 50) }); });
+  c.repere('dynamometre', x - 20, A[1], 40, 140, 'le dynamomètre');
+  c.repere('cylindre', x - 24, cy.haut, 48, 50, 'le cylindre de métal');
+  c.repere('becher', x - bw / 2, yp - bh, bw, bh, 'le bécher d’eau');
+  if (!pt) c.texte(Math.abs(lu - 5) < .05 ? '5 N' : Math.abs(lu - 3) < .05 ? '3 N' : '', x + 40, A[1] + 80, { couleur: 'violet', taille: 26, gras: true });
+  if (S.t > 0 && S.a('air') && !S.a('plonge')) lueur(c, x - 22, A[1] + 20, 44, 124, { vive: true });
+  if (S.t > 0 && S.a('lecture') && !S.a('poussee')) lueur(c, x - 22, A[1] + 20, 44, 124, { vive: true });
+  if (S.t <= 0 || S.ecrit(c, 'poussee')) { vecteur(c, cy.G[0] + 34, cy.G[1] + 20, cy.G[0] + 34, cy.G[1] + 20 - 50, { couleur: CY, nom: 'F_A', nx: cy.G[0] + 46, ny: cy.G[1] - 14, taille: pt ? 28 : 24 }); c.repere('FA', cy.G[0] + 24, cy.G[1] - 34, 70, 58, 'la poussée d’Archimède, vers le haut'); }
+  const xp = pt ? 20 : Math.max(440, L - 320);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'air', t: 'dans l’air : 5 N', c: 'blanc', r: 'l_air' },
+    { m: 'lecture', t: 'dans l’eau : 3 N', c: 'blanc', r: 'l_eau' },
+    { m: 'lecture', t: 'il paraît plus léger !', c: 'jaune', g: true },
+    { m: 'poussee', t: 'l’eau le pousse vers le haut', c: 'vert', g: true, r: 'l_poussee' },
+    { m: 'calcul', t: 'F_A = 5 − 3 = 2 N', c: 'vert', g: true, taille: 26, r: 'calcul' },
+  ], { dy: 52, taille: 22, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+/* ── vue deplace : le vase à trop-plein ── */
+const MD = { vase: .5, plonge: 2, recueilli: 6, poids: 8, egal: 10 };
+function dessinerDeplace(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x = pt ? L / 2 - 90 : 220;
+  const k = doux(clamp((t - MD.plonge) / 2.6, 0, 1)), v = 200 * doux(clamp((t - MD.plonge - .9) / 2.6, 0, 1));
+  const vw = 140, vb = 340, vh = 170, niveau = 120;
+  const yAnneau = lerp(90, 214, k);
+  let cy;
+  c.direct(() => { const g = c.ctx; LM.potence(g, x - 150, 408, 384, 150); LM.fil(g, x, 38, x, yAnneau + 4, { e: 2 });
+    P.ombre(g, () => { const gc = g.createLinearGradient(0, vb, 0, 404); gc.addColorStop(0, '#d6a46a'); gc.addColorStop(1, '#8a5a2b'); g.fillStyle = gc; g.fillRect(x - vw / 2 - 6, vb, vw + 12, 404 - vb); }, 6);
+    LM.recipient(g, x - vw / 2, vb, vw, vh, niveau, { bec: niveau + 2, devant: () => { cy = cylindre(g, x, yAnneau); } });
+    if (!cy) cy = cylindre(g, x, yAnneau);
+    // l'eau qui coule par le bec
+    if (S.t > 0 && t > MD.plonge + .9 && t < MD.plonge + 3.6) { g.save(); g.strokeStyle = 'rgba(56,189,248,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + vw / 2 + 34, vb - niveau + 16); g.quadraticCurveTo(x + vw / 2 + 50, vb - niveau + 26, x + vw / 2 + 52, 404 - 8 - 130 * v / 250); g.stroke(); g.restore(); }
+    eprouvette(g, x + vw / 2 + 52, 404, 150, v, 250); });
+  c.repere('vase', x - vw / 2, vb - vh, vw, vh, 'le vase à trop-plein');
+  c.repere('eprouvette', x + vw / 2 + 30, 404 - 150, 50, 150, 'l’éprouvette graduée');
+  if (S.t <= 0 || S.ecrit(c, 'recueilli')) { if (S.t > 0 && !S.a('poids')) lueur(c, x + vw / 2 + 32, 404 - 8 - 130 * 200 / 250 - 6, 40, 130 * 200 / 250 + 12, { vive: true }); if (!pt) c.texte('200 mL', x + vw / 2 + 110, 404 - 100, { couleur: 'blanc', taille: 22, gras: true }); }
+  const xp = pt ? 20 : Math.max(470, L - 300);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'vase', t: 'vase plein jusqu’au bec', c: 'blanc' },
+    { m: 'recueilli', t: 'eau déplacée : V = 200 mL', c: 'blanc', r: 'l_volume' },
+    { m: 'poids', t: 'm = 200 g ⇒ P_eau = 2 N', c: 'blanc', r: 'l_poids' },
+    { m: 'egal', t: 'F_A = P_eau = 2 N', c: 'vert', g: true, taille: 26, r: 'egal' },
+    { m: 'egal', t: 'le poids du liquide déplacé', c: 'vert', g: true },
+  ], { dy: 52, taille: 22, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+/* ── vue formule ── */
+const MF = { corps: .5, caracteristiques: 2, formule: 5, unites: 7, conversion: 8.5, calcul: 10.5 };
+function dessinerFormule(c, S, sc) {
+  const L = sc.L, pt = sc.petit, x = pt ? L / 2 - 100 : 190;
+  let cy;
+  c.direct(() => { const g = c.ctx; LM.fil(g, x, 20, x, 120, { e: 2 }); LM.recipient(g, x - 110, 404, 220, 270, 230, { devant: () => { cy = cylindre(g, x, 116, 60, 120); } }); });
+  c.repere('corps', x - 30, 130, 60, 120, 'le corps plongé, V = 200 cm³');
+  c.repere('eau', x - 108, 174, 216, 226, 'l’eau, ρ = 1 000 kg/m³');
+  const C = cy.G;
+  if (S.t <= 0 || S.ecrit(c, 'caracteristiques')) {
+    c.direct(() => { const g = c.ctx; g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(C[0], C[1], 5, 0, Math.PI * 2); g.fill(); });
+    c.ligne(C[0], C[1] + 70, C[0], C[1] - 120, { couleur: 'faible', largeur: 1.2, pointille: [6, 6] });
+    vecteur(c, C[0], C[1], C[0], C[1] - 80, { couleur: CY, nom: 'F_A', nx: C[0] + 14, ny: C[1] - 54, taille: pt ? 30 : 24, point: false });
+    if (!pt) c.texte('C', C[0] - 12, C[1] + 6, { couleur: 'cyan', taille: 20, gras: true, align: 'right' });
+    c.repere('C', C[0] - 12, C[1] - 12, 24, 24, 'le point d’application C, centre du liquide déplacé');
+    c.repere('FA', C[0] - 6, C[1] - 84, 60, 84, 'la poussée, verticale, vers le haut');
+  }
+  const xp = pt ? 20 : Math.max(340, L - 420);
+  panneau(c, S, sc, xp, 46, L - xp - 14, [
+    { m: 'caracteristiques', t: '^F_A : en C, verticale, vers le haut', c: 'blanc', r: 'l_carac' },
+    { m: 'formule', t: 'F_A = ρ·V·g', c: 'jaune', g: true, taille: 30, r: 'formule' },
+    { m: 'unites', t: 'ρ en kg/m³ ; V (immergé) en m³ ; g en N/kg', c: 'blanc', r: 'unites' },
+    { m: 'conversion', t: 'V = 200 cm³ = 2 × 10⁻⁴ m³', c: 'blanc', r: 'conversion' },
+    { m: 'calcul', t: 'F_A = 1 000 × 2 × 10⁻⁴ × 10', c: 'blanc', r: 'calcul' },
+    { m: 'calcul', t: 'F_A = 2 N', c: 'vert', g: true, taille: 28, r: 'resultat' },
+  ], { dy: 54, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/** La cuve d'eau (aquarium) et un flotteur dessiné par `dessin(g, y)` dont la hauteur immergée est `hImm`. */
+function cuve(c, x0, w, niveau, dessin) { c.direct(() => { const g = c.ctx; LM.recipient(g, x0, 404, w, 230, niveau, { devant: () => dessin(g) }); }); }
+
+/* ── vue flotte ── */
+const MFl = { bois: .5, pose: 1.5, forces: 5.5, egal: 7.5, immerge: 9.5 };
+const BW = 150, BH = 70, IMM = 42;   // le bloc et sa hauteur immergée à l'équilibre
+function yBloc(t, t0, ys) { if (t < t0) return ys - BH - 90; const u = t - t0; if (u < .7) return lerp(ys - BH - 90, ys - BH + IMM + 18, doux(u / .7)); const v = u - .7; return ys - BH + IMM + 18 * Math.cos(v * 5) * Math.exp(-v * 1.4) * (v > 2.6 ? 0 : 1); }
+function dessinerFlotte(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x0 = pt ? 30 : 40, w = pt ? L - 60 : 380, ys = 404 - 170, xc = x0 + w / 2;
+  const yh = yBloc(t, MFl.pose, ys);
+  cuve(c, x0, w, 170, g => LM.blocBois(g, xc, yh + BH / 2, BW, BH));
+  c.repere('bois', xc - BW / 2, yh, BW, BH, 'le bloc de bois');
+  const G = [xc, yh + BH / 2], C = [xc, ys + IMM / 2 + 2], lg = 70, tv = pt ? 30 : 24;
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    c.direct(() => P.G(c.ctx, G[0] - 30, G[1], 4.5));
+    vecteur(c, G[0] - 30, G[1], G[0] - 30, G[1] + lg, { couleur: ME.P, nom: 'P', nx: G[0] - 66, ny: G[1] + lg, taille: tv, point: false });
+    c.direct(() => { const g = c.ctx; g.fillStyle = '#22d3ee'; g.beginPath(); g.arc(C[0] + 30, C[1], 4.5, 0, Math.PI * 2); g.fill(); });
+    vecteur(c, C[0] + 30, C[1], C[0] + 30, C[1] - lg, { couleur: CY, nom: 'F_A', nx: C[0] + 44, ny: C[1] - lg + 18, taille: tv, point: false });
+    c.repere('P', G[0] - 40, G[1], 30, lg, 'le poids P du bois'); c.repere('FA', C[0] + 20, C[1] - lg, 60, lg, 'la poussée d’Archimède');
+  }
+  if (S.t <= 0 || S.ecrit(c, 'immerge')) { if (S.t > 0) lueur(c, xc - BW / 2 - 4, ys, BW + 8, IMM + 4, { vive: true, couleur: '34, 211, 238' }); if (!pt) c.texte('partie immergée', xc + BW / 2 + 12, ys + IMM - 4, { couleur: 'cyan', taille: 19 }); c.repere('immerge', xc - BW / 2, ys, BW, IMM, 'la partie immergée'); }
+  const xp = pt ? 20 : Math.max(x0 + w + 30, L - 300);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'pose', t: 'il s’enfonce un peu, puis flotte', c: 'blanc' },
+    { m: 'forces', t: 'deux forces : ^P et ^F_A', c: 'blanc', r: 'l_forces' },
+    { m: 'egal', t: '^P + ^F_A = ^0 : F_A = P', c: 'vert', g: true, r: 'egal' },
+    { m: 'immerge', t: 'V : le volume immergé', c: 'jaune', g: true, r: 'l_immerge' },
+  ], { dy: 54, taille: 22, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+/* ── vue méthode : le bloc de 300 g ── */
+const MM = { donnees: .5, systeme: 2, forces: 3.5, equilibre: 5, formule: 6.5, calcul: 8, conversion: 9.5 };
+function dessinerMethode(c, S, sc) {
+  const L = sc.L, pt = sc.petit, x0 = 30, w = pt ? L - 60 : 300, ys = 404 - 170, xc = x0 + w / 2, yh = ys - BH + IMM;
+  cuve(c, x0, w, 170, g => LM.blocBois(g, xc, yh + BH / 2, BW - 20, BH));
+  c.repere('bois', xc - BW / 2, yh, BW, BH, 'le bloc de bois, m = 300 g');
+  if (S.t > 0 && S.a('systeme') && !S.a('forces')) lueur(c, xc - BW / 2, yh - 6, BW, BH + 12, { vive: true });
+  const lg = 60, tv = pt ? 30 : 24, G = [xc - 26, yh + BH / 2], C = [xc + 26, ys + IMM / 2];
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    c.direct(() => P.G(c.ctx, G[0], G[1], 4.5));
+    vecteur(c, G[0], G[1], G[0], G[1] + lg, { couleur: ME.P, nom: 'P', nx: G[0] - 34, ny: G[1] + lg, taille: tv, point: false });
+    vecteur(c, C[0], C[1], C[0], C[1] - lg, { couleur: CY, nom: 'F_A', nx: C[0] + 12, ny: C[1] - lg + 16, taille: tv });
+  }
+  if (S.t > 0 && S.a('calcul') && !S.a('conversion')) lueur(c, xc - BW / 2 + 6, ys, BW - 12, IMM, { vive: true, couleur: '34, 211, 238' });
+  const xp = pt ? 20 : Math.max(x0 + w + 24, L - 420);
+  panneau(c, S, sc, xp, 46, L - xp - 14, [
+    { m: 'donnees', t: 'm = 300 g ; ρ = 1 000 kg/m³ ; g = 10 N/kg', c: 'blanc', r: 'donnees' },
+    { m: 'systeme', t: '1) Système : {le bloc}', c: 'jaune', g: true },
+    { m: 'forces', t: '2) Forces : ^P et ^F_A', c: 'blanc' },
+    { m: 'equilibre', t: '3) F_A = P = 0,3 × 10 = 3 N', c: 'vert', g: true, r: 'equilibre' },
+    { m: 'formule', t: '4) F_A = ρ·V·g ⇒ V = ⟦F_A|ρ·g⟧', c: 'jaune', g: true, r: 'formule' },
+    { m: 'calcul', t: 'V = ⟦3|1 000 × 10⟧ = 3 × 10⁻⁴ m³', c: 'vert', g: true, r: 'calcul' },
+    { m: 'conversion', t: 'V = 300 cm³', c: 'vert', g: true, taille: 26, r: 'conversion' },
+  ], { dy: 52, taille: 20, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue élève : la bouée ── */
+const ME2 = { donnees: .5, forces: 2, FA: 3.5, V: 5 };
+function bouee(g, x, y, r) { P.ombre(g, () => { g.save(); g.lineWidth = r * .55; const gr = g.createLinearGradient(x - r, y - r, x + r, y + r); gr.addColorStop(0, '#fdba74'); gr.addColorStop(.5, '#ea580c'); gr.addColorStop(1, '#9a3412'); g.strokeStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * .42, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#f8fafc'; g.lineWidth = r * .55; for (const a of [.4, 2, 3.6, 5.2]) { g.beginPath(); g.ellipse(x, y, r, r * .42, 0, a, a + .35); g.stroke(); } g.restore(); }, 8); }
+function dessinerEleve(c, S, sc) {
+  const L = sc.L, pt = sc.petit, x0 = 30, w = pt ? L - 60 : 320, ys = 404 - 170, xc = x0 + w / 2;
+  cuve(c, x0, w, 170, g => bouee(g, xc, ys + 4, 80));
+  c.repere('bouee', xc - 100, ys - 40, 200, 80, 'la bouée, m = 400 g');
+  const lg = 60, tv = pt ? 30 : 24;
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    c.direct(() => P.G(c.ctx, xc - 30, ys + 4, 4.5));
+    vecteur(c, xc - 30, ys + 4, xc - 30, ys + 4 + lg, { couleur: ME.P, nom: 'P', nx: xc - 64, ny: ys + lg, taille: tv, point: false });
+    if (S.conclusions) vecteur(c, xc + 30, ys + 10, xc + 30, ys + 10 - lg, { couleur: CY, nom: 'F_A', nx: xc + 42, ny: ys - lg + 24, taille: tv });
+  }
+  const xp = pt ? 20 : Math.max(x0 + w + 24, L - 400);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'donnees', t: 'm = 400 g ; elle flotte', c: 'blanc', r: 'donnees' },
+    { m: 'forces', t: 'Système : {la bouée}', c: 'jaune', g: true },
+    { m: 'FA', t: 'F_A = P = 0,4 × 10 = 4 N', c: 'vert', g: true, r: 'FA', conclusion: true },
+    { m: 'V', t: 'V = ⟦4|1 000 × 10⟧ = 4 × 10⁻⁴ m³', c: 'vert', g: true, r: 'V', conclusion: true },
+    { m: 'V', t: 'V = 400 cm³', c: 'vert', g: true, taille: 26, conclusion: true },
+  ], { dy: 54, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+window.Mvt.vues('tc_eq_archimede', {
+  constat: { titre: 'Un corps plongé dans l’eau', moments: MC, fin: 12, dessiner: dessinerConstat,
+    motifs: { air: 'dans l’air : 5 N', plonge: 'on plonge le cylindre', lecture: 'dans l’eau : 3 N', poussee: 'la poussée vers le haut', calcul: 'F_A = 2 N' },
+    accueil: 'Un cylindre de métal pendu à un dynamomètre.', fini: 'F_A = 5 − 3 = 2 N : l’eau pousse le cylindre vers le haut.',
+    voir: S => ['Une potence, un dynamomètre, un cylindre de métal ; dessous, un bécher d’eau sur un support élévateur.', S.a('air') && 'Dans l’air, le dynamomètre indique 5 N.', S.a('plonge') && 'Le bécher monte : le cylindre est plongé dans l’eau.', S.a('lecture') && 'Le dynamomètre indique 3 N : il paraît plus léger.', S.a('poussee') && 'Flèche cyan F_A vers le haut sur le cylindre.', S.a('calcul') && 'F_A = 5 − 3 = 2 N.'].filter(Boolean).join(' '),
+    texte: 'Dans l’air le dynamomètre indique 5 N ; le cylindre plongé dans l’eau, 3 N. L’eau exerce une force verticale vers le haut, la poussée d’Archimède : F_A = 5 − 3 = 2 N.' },
+  deplace: { titre: 'L’eau déplacée', moments: MD, fin: 12, dessiner: dessinerDeplace,
+    motifs: { vase: 'le vase à trop-plein', plonge: 'on plonge le cylindre', recueilli: '200 mL recueillis', poids: 'le poids de l’eau déplacée', egal: 'F_A = 2 N' },
+    accueil: 'Un vase à trop-plein, plein jusqu’au bec.', fini: 'F_A = poids de l’eau déplacée = 2 N.',
+    voir: S => ['Un vase à trop-plein rempli jusqu’au bec ; une éprouvette graduée sous le bec ; le cylindre au-dessus.', S.a('plonge') && 'Le cylindre descend dans l’eau ; l’eau déborde par le bec dans l’éprouvette.', S.a('recueilli') && 'L’éprouvette contient 200 mL.', S.a('poids') && 'm = 200 g, P = 2 N.', S.a('egal') && 'F_A = P_eau = 2 N.'].filter(Boolean).join(' '),
+    texte: 'Le cylindre plongé déplace 200 mL d’eau (200 g, poids 2 N) : la poussée d’Archimède est égale au poids du liquide déplacé, 2 N.' },
+  formule: { titre: 'F_A = ρ·V·g', moments: MF, fin: 13, dessiner: dessinerFormule,
+    motifs: { corps: 'le corps plongé', caracteristiques: 'les caractéristiques', formule: 'F_A = ρ·V·g', unites: 'les unités', conversion: 'V en m³', calcul: 'le calcul' },
+    accueil: 'Un corps de 200 cm³ plongé dans l’eau.', fini: 'F_A = 1 000 × 2 × 10⁻⁴ × 10 = 2 N.',
+    voir: S => ['Un cylindre de 200 cm³ entièrement plongé dans l’eau.', S.a('caracteristiques') && 'Point C cyan au centre, verticale en pointillé, flèche cyan F_A vers le haut.', S.a('formule') && 'F_A = ρ·V·g.', S.a('unites') && 'ρ en kg/m³, V en m³, g en N/kg.', S.a('conversion') && 'V = 2 × 10⁻⁴ m³.', S.a('calcul') && 'F_A = 2 N.'].filter(Boolean).join(' '),
+    texte: 'Poussée d’Archimède : point d’application C (centre du liquide déplacé), verticale, vers le haut, F_A = ρ·V·g (ρ masse volumique du liquide, V volume immergé). V = 200 cm³ = 2 × 10⁻⁴ m³ : F_A = 2 N.' },
+  flotte: { titre: 'Un corps qui flotte', moments: MFl, fin: 12, dessiner: dessinerFlotte,
+    motifs: { bois: 'le bloc de bois', pose: 'posé sur l’eau', forces: 'P et F_A', egal: 'F_A = P', immerge: 'la partie immergée' },
+    accueil: 'Un bloc de bois au-dessus d’une cuve d’eau.', fini: 'Il flotte : F_A = P.',
+    voir: S => ['Une cuve d’eau et un bloc de bois.', S.a('pose') && 'Posé sur l’eau, il s’enfonce, oscille, puis flotte.', S.a('forces') && 'P rouge vers le bas, F_A cyan vers le haut.', S.a('egal') && 'P + F_A = 0 : F_A = P.', S.a('immerge') && 'La partie immergée allumée en cyan.'].filter(Boolean).join(' '),
+    texte: 'Un corps qui flotte est en équilibre sous deux forces, son poids P et la poussée F_A : F_A = P. Seule la partie immergée déplace de l’eau.' },
+  methode: { titre: 'Méthode : le volume immergé', moments: MM, fin: 11, dessiner: dessinerMethode,
+    motifs: { donnees: 'les données', systeme: '1) le système', forces: '2) les forces', equilibre: '3) F_A = P', formule: '4) V = F_A/(ρ·g)', calcul: 'le calcul', conversion: 'V = 300 cm³' },
+    accueil: 'Un bloc de bois de 300 g flotte.', fini: 'V = 3 × 10⁻⁴ m³ = 300 cm³.',
+    voir: S => ['Un bloc de bois de 300 g flotte dans une cuve.', S.a('systeme') && '1) Système : le bloc.', S.a('forces') && '2) P et F_A.', S.a('equilibre') && '3) F_A = P = 3 N.', S.a('formule') && '4) V = F_A/(ρ·g).', S.a('calcul') && 'V = 3 × 10⁻⁴ m³ (partie immergée allumée).', S.a('conversion') && 'V = 300 cm³.'].filter(Boolean).join(' '),
+    texte: 'Bloc de 300 g qui flotte : F_A = P = 3 N ; V = F_A/(ρ·g) = 3/(1 000 × 10) = 3 × 10⁻⁴ m³ = 300 cm³.' },
+  eleve: { titre: 'À toi : la bouée', moments: ME2, fin: 7, dessiner: dessinerEleve,
+    motifs: { donnees: 'les données', forces: 'les forces', FA: 'F_A', V: 'le volume immergé' },
+    accueil: 'Une bouée de 400 g flotte.', fini: 'F_A = 4 N ; V = 400 cm³.',
+    voir: S => ['Une bouée orange et blanche de 400 g flotte dans une cuve.', S.a('forces') && ('P rouge vers le bas.' + (S.conclusions ? ' F_A cyan vers le haut.' : '')), S.conclusions ? [S.a('FA') && 'F_A = 4 N.', S.a('V') && 'V = 400 cm³.'].filter(Boolean).join(' ') : 'Les résultats ne sont pas écrits.'].filter(Boolean).join(' '),
+    texte: 'Bouée de 400 g qui flotte : F_A = P = 4 N ; V = F_A/(ρ·g) = 4 × 10⁻⁴ m³ = 400 cm³.' },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

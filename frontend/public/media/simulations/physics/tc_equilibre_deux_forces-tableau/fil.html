@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Un corps suspendu à un fil — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une boule suspendue à une potence par un fil : à l’équilibre le fil est vertical et passe par G, P et T sur la même droite ; une lampe au plafond (méthode) ; un pot de fleurs suspendu"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script>
+/*
+ * Corps suspendu à un fil (diapos eq_f1_fil, eq_f2_methode, eq_f3_eleve). Contrat : docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md.
+ *  ?vue=boule   : une boule (m = 500 g) accrochée à une potence par un fil ; écartée puis lâchée, elle se balance et
+ *                 s'arrête : le fil est vertical et son prolongement passe par G. Forces : P⃗ en G vers le bas, T⃗ au point
+ *                 d'attache A vers le haut, même droite (le fil).
+ *                 Moments : boule 0,5 ; lache 2 ; arret 5,5 ; verticale 6,5 ; P 8 ; T 9,5 ; droite 11 ; fin 13.
+ *  ?vue=methode : une lampe (m = 1,5 kg) suspendue au plafond. Méthode en 4 étapes : 1) système {lampe} ; 2) forces P⃗
+ *                 et T⃗ ; 3) équilibre : P⃗ + T⃗ = 0⃗ et même droite ; 4) T = P = m·g = 1,5 × 10 = 15 N.
+ *                 Moments : lampe 0,5 ; systeme 2 ; forces 4 ; conditions 6 ; calcul 8 ; fin 10.
+ *  ?vue=eleve   : un pot de fleurs (m = 3 kg) suspendu à une corde. T = P = 30 N.
+ *                 Moments : pot 0,5 ; forces 2 ; calcul 4 ; fin 6. `conclusions:false` cache T⃗ et le calcul.
+ */
+const { M, LM, ME, clamp, lerp } = window.Eq;
+const { lueur, panneau, vecteur, doux, P } = M;
+
+/* ── vue boule ── */
+const MB = { boule: .5, lache: 2, arret: 5.5, verticale: 6.5, P: 8, T: 9.5, droite: 11 };
+function dessinerBoule(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, xp = pt ? L / 2 - 120 : 170;
+  let A;
+  c.direct(() => { A = LM.potence(c.ctx, xp, 408, 380, 170); });
+  const lf = 200, r = 30;
+  // l'angle du pendule : écarté de 0,5 rad, lâché, il oscille et s'amortit jusqu'à la verticale
+  let th = .5;
+  if (t >= MB.lache) { const u = t - MB.lache; th = u >= 3.4 ? 0 : .5 * Math.cos(u * 4.2) * Math.exp(-u * 1.3) * (1 - doux(clamp((u - 2.6) / .8, 0, 1))); }
+  const G = [A[0] + Math.sin(th) * (lf + r), A[1] + Math.cos(th) * (lf + r)], att = [A[0] + Math.sin(th) * lf, A[1] + Math.cos(th) * lf];
+  c.direct(() => { const g = c.ctx; LM.fil(g, A[0], A[1], att[0], att[1], { e: 2.2 }); LM.boule(g, G[0], G[1], r, '#fecaca', '#dc2626', '#7f1d1d'); });
+  c.repere('boule', G[0] - r, G[1] - r, 2 * r, 2 * r, 'la boule, m = 500 g');
+  c.repere('fil', A[0] - 8, A[1], 16, lf, 'le fil');
+  c.repere('A', A[0] - 12, A[1] - 12, 24, 24, 'le point d’attache A');
+  if (S.t > 0 && S.a('lache') && !S.a('arret')) c.texte('elle se balance…', A[0] + 120, A[1] + 70, { couleur: 'jaune', taille: 22 });
+  if (S.t <= 0 || S.ecrit(c, 'verticale')) {
+    c.ligne(A[0], A[1] - 20, A[0], 404, { couleur: 'faible', largeur: 1.4, pointille: [8, 7] });
+    c.repere('verticale', A[0] - 8, A[1] - 20, 16, 404 - A[1] + 20, 'la verticale qui passe par A et par G');
+    if (S.t > 0 && !S.a('P')) lueur(c, A[0] - 9, A[1] - 20, 18, 404 - A[1] + 20, { vive: true, r: 6 });
+  }
+  c.direct(() => P.G(c.ctx, G[0], G[1], 4.5));
+  if (!pt) { c.texte('A', A[0] + 12, A[1] + 6, { couleur: 'blanc', taille: 20, gras: true }); c.texte('G', G[0] + 12, G[1] + 6, { couleur: 'rose', taille: 20, gras: true }); }
+  const lg = 70, tv = pt ? 30 : 24;
+  if (S.t <= 0 || S.ecrit(c, 'P')) { vecteur(c, G[0], G[1], G[0], G[1] + lg, { couleur: ME.P, nom: 'P', nx: G[0] + 12, ny: G[1] + lg - 4, taille: tv }); c.repere('P', G[0] - 10, G[1], 50, lg + 4, 'le poids P, en G, vers le bas'); }
+  if (S.t <= 0 || S.ecrit(c, 'T')) { vecteur(c, A[0], A[1] + 2, A[0], A[1] + 2 - lg, { couleur: ME.T, nom: 'T', nx: A[0] + 12, ny: A[1] - lg + 22, taille: tv }); c.repere('T', A[0] - 10, A[1] - lg, 50, lg + 4, 'la tension T du fil, en A, vers le haut'); }
+  if (S.t > 0 && S.a('droite') && t < 12.6) lueur(c, A[0] - 9, A[1] - 74, 18, G[1] + lg - A[1] + 80, { vive: true, r: 6 });
+  const x = pt ? 20 : Math.max(400, L - 360);
+  panneau(c, S, sc, x, 60, L - x - 16, [
+    { m: 'boule', t: 'm = 500 g ; g = 10 N/kg', c: 'blanc', r: 'donnees' },
+    { m: 'arret', t: 'à l’équilibre : le fil est vertical', c: 'blanc', r: 'arret' },
+    { m: 'verticale', t: 'la verticale par A passe par G', c: 'vert', g: true, r: 'l_verticale' },
+    { m: 'P', t: '^P : en G, vers le bas', c: 'blanc' },
+    { m: 'T', t: '^T : en A, vers le haut', c: 'blanc' },
+    { m: 'droite', t: 'même droite : le fil ; T = P', c: 'vert', g: true, r: 'l_droite' },
+  ], { dy: 48, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/** La lampe suspendue : abat-jour peint dont l'attache est en (x, y) ; renvoie G. */
+function lampe(g, x, y) {
+  g.save();
+  g.fillStyle = '#334155'; g.beginPath(); g.roundRect(x - 7, y, 14, 16, 3); g.fill();
+  P.ombre(g, () => { const gr = g.createLinearGradient(x - 60, 0, x + 60, 0); gr.addColorStop(0, '#065f46'); gr.addColorStop(.4, '#34d399'); gr.addColorStop(1, '#064e3b'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 18, y + 16); g.lineTo(x + 18, y + 16); g.lineTo(x + 62, y + 76); g.lineTo(x - 62, y + 76); g.closePath(); g.fill(); }, 8);
+  const gl = g.createRadialGradient(x, y + 82, 4, x, y + 82, 26); gl.addColorStop(0, '#fffbeb'); gl.addColorStop(1, 'rgba(253,224,71,.0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y + 82, 26, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fde68a'; g.beginPath(); g.arc(x, y + 80, 9, 0, Math.PI); g.fill();
+  g.restore();
+  return [x, y + 52];
+}
+/** Le pot de fleurs suspendu (terre cuite, feuilles) dont l'attache est en (x, y) ; renvoie G. */
+function pot(g, x, y) {
+  g.save();
+  g.strokeStyle = '#a16207'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 40, y + 60); g.moveTo(x, y); g.lineTo(x + 40, y + 60); g.moveTo(x, y); g.lineTo(x, y + 60); g.stroke();
+  for (const [dx, dy, a] of [[-26, 50, -.6], [24, 46, .7], [0, 42, 0], [-10, 52, -.2]]) { g.save(); g.translate(x + dx, y + dy); g.rotate(a); const gf = g.createLinearGradient(0, -22, 0, 0); gf.addColorStop(0, '#86efac'); gf.addColorStop(1, '#166534'); g.fillStyle = gf; g.beginPath(); g.ellipse(0, -12, 7, 16, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  P.ombre(g, () => { const gr = g.createLinearGradient(x - 44, 0, x + 44, 0); gr.addColorStop(0, '#7c2d12'); gr.addColorStop(.4, '#ea580c'); gr.addColorStop(1, '#7c2d12'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 44, y + 60); g.lineTo(x + 44, y + 60); g.lineTo(x + 32, y + 120); g.lineTo(x - 32, y + 120); g.closePath(); g.fill(); g.fillStyle = '#9a3412'; g.fillRect(x - 46, y + 58, 92, 10); }, 8);
+  g.restore();
+  return [x, y + 92];
+}
+
+/* ── vue méthode : la lampe ── */
+const MM = { lampe: .5, systeme: 2, forces: 4, conditions: 6, calcul: 8 };
+function dessinerMethode(c, S, sc) {
+  const L = sc.L, pt = sc.petit, xl = pt ? L / 2 - 110 : 200, A = [xl, 150];
+  let G;
+  c.direct(() => { const g = c.ctx; const gr = g.createLinearGradient(0, 0, 0, 30); gr.addColorStop(0, '#e7e5e4'); gr.addColorStop(1, '#a8a29e'); g.fillStyle = gr; g.fillRect(xl - 140, 6, 280, 24); g.fillStyle = '#57534e'; g.beginPath(); g.roundRect(xl - 14, 28, 28, 8, 3); g.fill();
+    LM.fil(g, xl, 36, xl, A[1], { e: 2.4 }); G = lampe(g, xl, A[1]); });
+  c.repere('lampe', xl - 64, A[1], 128, 96, 'la lampe, m = 1,5 kg');
+  if (S.t <= 0 || S.ecrit(c, 'systeme')) { if (S.t > 0 && !S.a('forces')) lueur(c, xl - 70, A[1] - 6, 140, 108, { vive: true }); c.repere('systeme', xl - 70, A[1] - 6, 140, 108, 'le système : la lampe'); }
+  const lg = 80, tv = pt ? 30 : 24;
+  c.direct(() => P.G(c.ctx, G[0], G[1], 4.5));
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    vecteur(c, G[0], G[1], G[0], G[1] + lg, { couleur: ME.P, nom: 'P', nx: G[0] + 14, ny: G[1] + lg - 4, taille: tv }); c.repere('P', G[0] - 10, G[1], 50, lg + 4, 'le poids P de la lampe');
+    vecteur(c, A[0], A[1], A[0], A[1] - lg, { couleur: ME.T, nom: 'T', nx: A[0] + 14, ny: A[1] - lg + 24, taille: tv }); c.repere('T', A[0] - 10, A[1] - lg, 50, lg + 4, 'la tension T du fil');
+  }
+  if (S.t > 0 && S.a('conditions') && !S.a('calcul')) lueur(c, xl - 9, A[1] - lg - 4, 18, G[1] + lg - A[1] + lg + 8, { vive: true, r: 6 });
+  const x = pt ? 20 : Math.max(420, L - 370);
+  panneau(c, S, sc, x, 52, L - x - 14, [
+    { m: 'lampe', t: 'm = 1,5 kg ; g = 10 N/kg', c: 'blanc', r: 'donnees' },
+    { m: 'systeme', t: '1) Système : {la lampe}', c: 'jaune', g: true, r: 'l_systeme' },
+    { m: 'forces', t: '2) Forces : ^P (poids), ^T (tension)', c: 'blanc', r: 'l_forces' },
+    { m: 'conditions', t: '3) Équilibre : ^P + ^T = ^0', c: 'vert', g: true, r: 'somme' },
+    { m: 'conditions', t: 'et même droite d’action', c: 'vert', g: true },
+    { m: 'calcul', t: '4) T = P = m·g', c: 'jaune', g: true, r: 'relation' },
+    { m: 'calcul', t: 'T = 1,5 × 10 = 15 N', c: 'vert', g: true, taille: 24, r: 'calcul' },
+  ], { dy: 46, taille: 21, px: 16, py: 40, pw: L - 32, petit: 1, taillePetit: 28 });
+}
+
+/* ── vue élève : le pot de fleurs ── */
+const ME2 = { pot: .5, forces: 2, calcul: 4 };
+function dessinerEleve(c, S, sc) {
+  const L = sc.L, pt = sc.petit, xl = pt ? L / 2 - 110 : 200, A = [xl, 140];
+  let G;
+  c.direct(() => { const g = c.ctx; const gr = g.createLinearGradient(0, 0, 0, 34); gr.addColorStop(0, '#a16207'); gr.addColorStop(1, '#713f12'); g.fillStyle = gr; g.fillRect(xl - 150, 8, 300, 26);
+    P.ombre(g, () => { g.strokeStyle = '#a16207'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(xl, 34); g.lineTo(xl, A[1]); g.stroke(); }, 3); G = pot(g, xl, A[1]); });
+  c.repere('pot', xl - 46, A[1], 92, 122, 'le pot de fleurs, m = 3 kg');
+  const lg = 70, tv = pt ? 30 : 24;
+  c.direct(() => P.G(c.ctx, G[0], G[1], 4.5));
+  if (S.t <= 0 || S.ecrit(c, 'forces')) {
+    vecteur(c, G[0], G[1], G[0], G[1] + lg, { couleur: ME.P, nom: 'P', nx: G[0] + 14, ny: G[1] + lg - 4, taille: tv }); c.repere('P', G[0] - 10, G[1], 50, lg + 4, 'le poids P du pot');
+    if (S.conclusions) { vecteur(c, A[0], A[1], A[0], A[1] - lg, { couleur: ME.T, nom: 'T', nx: A[0] + 14, ny: A[1] - lg + 24, taille: tv }); c.repere('T', A[0] - 10, A[1] - lg, 50, lg + 4, 'la tension T de la corde'); }
+  }
+  const x = pt ? 20 : Math.max(420, L - 370);
+  panneau(c, S, sc, x, 60, L - x - 14, [
+    { m: 'pot', t: 'm = 3 kg ; g = 10 N/kg', c: 'blanc', r: 'donnees' },
+    { m: 'pot', t: 'le pot est immobile', c: 'blanc' },
+    { m: 'forces', t: 'Système : {le pot}', c: 'jaune', g: true, r: 'systeme' },
+    { m: 'forces', t: '^P + ^T = ^0 ; même droite', c: 'vert', g: true, r: 'somme', conclusion: true },
+    { m: 'calcul', t: 'T = P = m·g', c: 'jaune', g: true, r: 'relation', conclusion: true },
+    { m: 'calcul', t: 'T = 3 × 10 = 30 N', c: 'vert', g: true, taille: 24, r: 'calcul', conclusion: true },
+  ], { dy: 48, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+window.Mvt.vues('tc_eq_fil', {
+  boule: { titre: 'Un corps suspendu à un fil', moments: MB, fin: 13, dessiner: dessinerBoule,
+    motifs: { boule: 'la boule suspendue', lache: 'on lâche la boule', arret: 'elle s’arrête', verticale: 'la verticale par A', P: 'le poids P', T: 'la tension T', droite: 'la même droite : le fil' },
+    accueil: 'Une boule de 500 g accrochée à une potence par un fil.', fini: 'Le fil est vertical, il passe par G : P et T sur la même droite, T = P.',
+    voir: S => ['Une potence ; une boule rouge de 500 g pend au bout d’un fil fixé en A.', S.a('lache') && 'Écartée puis lâchée, la boule se balance et s’amortit.', S.a('arret') && 'Elle s’arrête : le fil est vertical.', S.a('verticale') && 'La verticale en pointillé passe par A et par G.', S.a('P') && 'Flèche rouge P en G vers le bas.', S.a('T') && 'Flèche orange T en A vers le haut.', S.a('droite') && 'P et T sur la même droite (le fil allumé) : T = P.'].filter(Boolean).join(' '),
+    texte: 'Un corps suspendu à un fil est soumis à son poids P (en G, vers le bas) et à la tension T du fil (au point d’attache A, vers le haut). À l’équilibre, le fil est vertical et passe par G ; T = P.' },
+  methode: { titre: 'Méthode : la tension d’un fil', moments: MM, fin: 10, dessiner: dessinerMethode,
+    motifs: { lampe: 'la lampe', systeme: '1) le système', forces: '2) les forces P et T', conditions: '3) les conditions d’équilibre', calcul: '4) le calcul de T' },
+    accueil: 'Une lampe de 1,5 kg suspendue au plafond.', fini: 'T = P = m·g = 15 N.',
+    voir: S => ['Une lampe verte de 1,5 kg pend au plafond par un fil.', S.a('lampe') && 'Écrit : m = 1,5 kg ; g = 10 N/kg.', S.a('systeme') && '1) Système : la lampe (allumée).', S.a('forces') && '2) P rouge en G vers le bas ; T orange au point d’attache vers le haut.', S.a('conditions') && '3) Équilibre : P + T = 0 et même droite (le fil allumé).', S.a('calcul') && '4) T = P = m·g = 1,5 × 10 = 15 N.'].filter(Boolean).join(' '),
+    texte: 'Méthode : 1) système {lampe} ; 2) forces : poids P et tension T ; 3) équilibre : P + T = 0, même droite ; 4) T = P = m·g = 1,5 × 10 = 15 N.' },
+  eleve: { titre: 'À toi : le pot de fleurs', moments: ME2, fin: 6, dessiner: dessinerEleve,
+    motifs: { pot: 'le pot de fleurs', forces: 'les forces', calcul: 'le calcul de T' },
+    accueil: 'Un pot de fleurs de 3 kg suspendu à une corde.', fini: 'T = P = 30 N.',
+    voir: S => ['Un pot de fleurs en terre cuite de 3 kg, suspendu immobile à une corde fixée à une poutre.', S.a('forces') && ('P rouge en G vers le bas.' + (S.conclusions ? ' T orange vers le haut ; P + T = 0.' : ' T n’est pas dessinée.')), S.a('calcul') && (S.conclusions ? 'T = P = m·g = 30 N.' : 'Le calcul n’est pas écrit.')].filter(Boolean).join(' '),
+    texte: 'Un pot de fleurs de 3 kg suspendu immobile : système {pot}, forces P et T, équilibre P + T = 0, T = P = m·g = 3 × 10 = 30 N.' },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

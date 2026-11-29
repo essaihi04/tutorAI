@@ -7,6 +7,7 @@
  *   - `?cours=tc_chim_synthese`                « Synthèse d'une espèce chimique » ;
  *   - `?cours=tc_chim_atome`                   « Modèle de l'atome » ;
  *   - `?cours=tc_phys_mouvement_inertie`       « Le mouvement et le principe d'inertie » ;
+ *   - `?cours=tc_phys_equilibre_deux_forces`   « Équilibre d'un corps soumis à deux forces : applications » (sans cahier) ;
  *   - `?cours=tc_tcf_revision`                 la révision des trois chapitres : 31 diapos des cours assemblées par scripts/tcf/assembler_revision.py, sans voix nouvelle ;
  *   - `?examen`                                l'évaluation formative des trois chapitres (20 points, sans chronomètre) ;
  *   - `?classe` / `?c=<code>`                  le mode classe (écran du prof / téléphone de l'élève), sans fiche ;
@@ -45,6 +46,7 @@ const MATIERES = [
   ] },
   { cle: 'physique', nom: 'Physique', couleur: '#2a78d6', matiere: 'physique', cours: [
     { id: 'tc_phys_mouvement_inertie', titre: 'Le mouvement et le principe d’inertie', sous: 'Référentiel, repères, trajectoire, vitesses, mouvement rectiligne uniforme et circulaire uniforme, centre d’inertie, principe d’inertie, centre de masse' },
+    { id: 'tc_phys_equilibre_deux_forces', titre: 'Équilibre d’un corps soumis à deux forces : applications', sous: 'Conditions d’équilibre, tension d’un fil et centre de gravité, loi de Hooke, poussée d’Archimède, réaction d’un plan et frottement' },
   ] },
   { cle: 'revision', nom: 'Révision', couleur: '#2f5d8a', matiere: 'physique', cours: [
     { id: 'tc_tcf_revision', titre: 'Révision des trois chapitres', sous: 'L’essentiel des trois chapitres en 31 diapos des cours : définitions, formules, méthodes et exercices, avec leur voix' },

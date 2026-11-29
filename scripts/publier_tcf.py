@@ -34,11 +34,12 @@ PREFIXE = "/TCF"
 DEST = "/var/www/moalim/TCF"
 #: Dossiers copiés en entier (les pages s'y servent de chemins relatifs, ou le lecteur compose les noms).
 #: les trois cours du lien ; un nouveau cours ajoute son id ici (ses simulations et ses voix sont copiées)
-DECKS = ["tc_chim_synthese", "tc_chim_atome", "tc_phys_mouvement_inertie", "tc_tcf_revision", "tc_tcf_examen"]
+DECKS = ["tc_chim_synthese", "tc_chim_atome", "tc_phys_mouvement_inertie", "tc_phys_equilibre_deux_forces", "tc_tcf_revision", "tc_tcf_examen"]
 #: Dossiers copiés en entier (les pages s'y servent de chemins relatifs, ou le lecteur compose les noms).
 DOSSIERS = ["media/simulations/shared/tableau", "media/audio/reactions",
             "media/simulations/chimie/tc_synthese-tableau", "media/simulations/chimie/tc_atome-tableau",
             "media/simulations/physics/tc_mouvement_inertie-tableau",
+            "media/simulations/physics/tc_equilibre_deux_forces-tableau",
             *[f"media/audio/courses/{d}" for d in DECKS]]
 FICHIERS = ["media/simulations/professor-locate.js", "media/avatar/moalim-professeur.glb", "media/avatar/moalim-professeur.png",
             "media/audio/reactions/manifest.json"]

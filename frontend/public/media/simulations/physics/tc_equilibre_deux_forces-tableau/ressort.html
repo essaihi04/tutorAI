@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La tension d’un ressort — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un ressort accroché à une potence près d’une règle : allongement, mesures rangées dans un tableau, courbe T en fonction de Δl, loi de Hooke T = k·Δl, deux raideurs, méthode et exercice"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script>
+/*
+ * La tension d'un ressort, la loi de Hooke (diapos eq_h1 … eq_h6). Contrat : docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md.
+ * Ressort à spires non jointives, longueur à vide l₀ = 10 cm, raideur k = 50 N/m ; g = 10 N/kg. Règle verticale
+ * graduée en cm, son zéro à l'attache du ressort. 1 cm = 12 unités au tableau.
+ *  ?vue=allongement : à vide l₀ = 10 cm ; on accroche 100 g : l = 12 cm ; Δl = l − l₀ = 2 cm ; forces P⃗ et T⃗ ; T = P = 1 N.
+ *                     Moments : ressort 0,5 ; accroche 2,5 ; l 5 ; dl 7 ; forces 9 ; egal 11 ; fin 13.
+ *  ?vue=mesures     : 100, 200, 300, 400 g accrochées l'une après l'autre : T = P = 1, 2, 3, 4 N ; Δl = 2, 4, 6, 8 cm ;
+ *                     chaque couple vole dans le tableau. Moments : ressort 0,5 ; m1 1,5 ; m2 4,5 ; m3 7,5 ; m4 10,5 ; fin 14.
+ *  ?vue=courbe      : T en fonction de Δl : quatre points, une droite qui passe par l'origine, la pente
+ *                     k = ΔT/Δ(Δl) = 4 N / 0,08 m = 50 N/m. Moments : axes 0,5 ; points 2 ; droite 5 ; origine 6,5 ; pente 8 ;
+ *                     k 10 ; fin 12.
+ *  ?vue=raideur     : deux ressorts, la même masse de 200 g (T = 2 N) : k = 50 N/m → Δl = 4 cm ; k = 100 N/m → Δl = 2 cm.
+ *                     Moments : ressorts 0,5 ; accroche 2 ; compare 5 ; loi 7,5 ; unites 9,5 ; fin 12.
+ *  ?vue=methode     : k = 20 N/m, l₀ = 15 cm, m = 200 g : T = P = 2 N ; Δl = T/k = 0,1 m = 10 cm ; l = 25 cm.
+ *                     Moments : donnees 0,5 ; accroche 1,5 ; systeme 3,5 ; forces 5 ; equilibre 6,5 ; hooke 8 ; dl 9,5 ; l 11 ; fin 13.
+ *  ?vue=eleve       : k = 40 N/m, l₀ = 10 cm, l = 15 cm : Δl = 0,05 m ; T = k·Δl = 2 N ; m = T/g = 0,2 kg = 200 g.
+ *                     Moments : donnees 0,5 ; accroche 1,5 ; dl 3,5 ; T 5 ; m 6,5 ; fin 8. `conclusions:false` cache Δl, T, m.
+ */
+const { M, LM, ME, clamp, lerp, fr } = window.Eq;
+const { lueur, panneau, vecteur, doux, P, graphique } = M;
+const CM = 12, YA = 56;   // 1 cm au tableau ; l'attache du ressort
+
+/** Une règle verticale (plastique jaune) graduée de 0 à n cm, zéro en (x, y0). */
+function regleV(g, x, y0, n, px) {
+  g.save(); g.globalAlpha = .92;
+  const w = 30, gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, 'rgba(254,240,138,.95)'); gr.addColorStop(1, 'rgba(234,179,8,.9)');
+  P.ombre(g, () => { g.fillStyle = gr; g.fillRect(x, y0 - 8, w, n * px + 16); }, 5);
+  g.strokeStyle = '#422006'; g.fillStyle = '#422006'; g.lineWidth = 1; g.font = '700 11px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let i = 0; i <= n; i++) { const yy = y0 + i * px; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + (i % 5 ? 7 : 12), yy); g.stroke(); if (i % 2 === 0) g.fillText(String(i), x + w - 2, yy); }
+  g.restore();
+}
+/**
+ * Le montage : potence, règle, ressort de longueur l (cm), masse accrochée (m en g, ou 0). Renvoie {A, bas, G, xr}.
+ * o.x : abscisse du ressort ; o.texte de la masse ; o.n spires ; o.regle : nombre de cm de la règle (0 : pas de règle).
+ */
+function montage(c, x, l, m, o = {}) {
+  const yb = 408, bas = YA + l * CM;
+  let G = null;
+  c.direct(() => {
+    const g = c.ctx;
+    LM.potence(g, x - 150, yb, 370, 152);
+    if (o.regle !== 0) regleV(g, x - 62, YA, o.regle || 20, CM);
+    LM.ressort(g, x, YA - 4, bas, { n: o.n || 11, r: o.r || 12 });
+    if (m) G = LM.masseMarquee(g, x, bas - 4, 40 + m / 25, 26 + m / 14, { texte: (o.etiquette ?? (m + ' g')) });
+  });
+  return { A: [x, YA], bas, G };
+}
+/** la longueur du ressort pendant l'accrochage : de l₀ à l, avec deux petites oscillations amorties */
+const etire = (t, t0, l0, l) => { if (t < t0) return l0; const u = t - t0; return l + (l0 - l) * Math.cos(u * 6) * Math.exp(-u * 2.4) * (u < .05 ? 1 : 1); };
+/** Une cote verticale à la craie de y1 à y2 en x, texte à côté. */
+function coteV(c, x, y1, y2, txt, coul, o = {}) { c.cote(x, y1, x, y2, '', { couleur: coul, largeur: 1.8 }); if (txt) c.texte(txt, x + (o.gauche ? -10 : 10), (y1 + y2) / 2 + 7, { couleur: coul, taille: o.taille || 20, gras: true, align: o.gauche ? 'right' : 'left' }); }
+
+/* ── vue allongement ── */
+const MA = { ressort: .5, accroche: 2.5, l: 5, dl: 7, forces: 9, egal: 11 };
+function dessinerAllongement(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x = pt ? L / 2 - 60 : 190;
+  const avec = t >= MA.accroche, l = avec ? etire(t, MA.accroche, 10, 12) : 10;
+  const mt = montage(c, x, l, avec ? 100 : 0);
+  c.repere('ressort', x - 16, YA, 32, l * CM, 'le ressort');
+  c.repere('regle', x - 64, YA - 8, 32, 20 * CM, 'la règle graduée en cm');
+  // l₀ : la longueur à vide (cote fantôme qui reste)
+  if (S.t <= 0 || S.ecrit(c, 'ressort')) coteV(c, x + 34, YA, YA + 10 * CM, 'l₀ = 10 cm', 'blanc');
+  if (avec) c.repere('masse', x - 30, mt.bas, 60, 40, 'la masse de 100 g');
+  if (S.t <= 0 || S.ecrit(c, 'l')) { coteV(c, x + 160, YA, YA + 12 * CM, 'l = 12 cm', 'blanc'); c.repere('l', x + 156, YA, 120, 12 * CM, 'la longueur l = 12 cm'); }
+  if (S.t <= 0 || S.ecrit(c, 'dl')) {
+    if (S.t > 0 && !S.a('forces')) lueur(c, x - 26, YA + 10 * CM - 2, 52, 2 * CM + 4, { vive: true, r: 4 });
+    c.ligne(x - 30, YA + 10 * CM, x + 30, YA + 10 * CM, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+    coteV(c, x + 34, YA + 10 * CM, YA + 12 * CM, 'Δl = 2 cm', 'jaune'); c.repere('dl', x + 30, YA + 10 * CM - 6, 130, 2 * CM + 12, 'l’allongement Δl');
+  }
+  const lg = 50, tv = pt ? 30 : 24;
+  if ((S.t <= 0 || S.ecrit(c, 'forces')) && mt.G) {
+    c.direct(() => P.G(c.ctx, mt.G[0], mt.G[1], 4));
+    vecteur(c, mt.G[0], mt.G[1], mt.G[0], mt.G[1] + lg, { couleur: ME.P, nom: 'P', nx: mt.G[0] + 26, ny: mt.G[1] + lg - 2, taille: tv });
+    vecteur(c, mt.G[0] - 2, mt.bas - 4, mt.G[0] - 2, mt.bas - 4 - lg, { couleur: ME.T, nom: 'T', nx: mt.G[0] - 34, ny: mt.bas - lg + 14, taille: tv, align: 'right' });
+    c.repere('P', mt.G[0] - 10, mt.G[1], 50, lg + 4, 'le poids P de la masse'); c.repere('T', mt.G[0] - 40, mt.bas - lg - 4, 50, lg, 'la tension T du ressort');
+  }
+  const xp = pt ? 20 : Math.max(500, L - 290);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'ressort', t: 'à vide : l₀ = 10 cm', c: 'blanc', r: 'l0' },
+    { m: 'accroche', t: 'm = 100 g accrochée', c: 'blanc' },
+    { m: 'l', t: 'l = 12 cm', c: 'blanc' },
+    { m: 'dl', t: 'Δl = l − l₀ = 2 cm', c: 'jaune', g: true, r: 'l_dl' },
+    { m: 'forces', t: '^P + ^T = ^0', c: 'vert', g: true },
+    { m: 'egal', t: 'T = P = m·g = 1 N', c: 'vert', g: true, r: 'egal' },
+  ], { dy: 48, taille: 22, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+/* ── vue mesures ── */
+const MS = { ressort: .5, m1: 1.5, m2: 4.5, m3: 7.5, m4: 10.5 };
+const MASSES = [100, 200, 300, 400], TS = [1, 2, 3, 4], DL = [2, 4, 6, 8];
+function dessinerMesures(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x = pt ? 150 : 210;
+  let i = -1; for (let k = 0; k < 4; k++) if (t >= MS['m' + (k + 1)]) i = k;
+  const l = i < 0 ? 10 : etire(t, MS['m' + (i + 1)], i > 0 ? 10 + DL[i - 1] : 10, 10 + DL[i]);
+  const mt = montage(c, x, l, i < 0 ? 0 : MASSES[i]);
+  c.repere('ressort', x - 16, YA, 32, l * CM, 'le ressort');
+  c.ligne(x - 30, YA + 10 * CM, x + 30, YA + 10 * CM, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+  if (!pt) c.texte('l₀', x - 34, YA + 10 * CM + 6, { couleur: 'faible', taille: 17, align: 'right' });
+  // le tableau m / T / Δl
+  const tx = pt ? 250 : Math.max(330, L - 420), cw = pt ? 70 : 74, hw = pt ? 120 : 112, rh = pt ? 62 : 54, ty = pt ? 70 : 110, ts = pt ? 28 : 21;
+  const cx = k => tx + hw + (k + .5) * cw, cy = r => ty + (r + .5) * rh + ts * .36;
+  for (let r = 0; r <= 3; r++) c.ligne(tx, ty + r * rh, tx + hw + 4 * cw, ty + r * rh, { couleur: 'faible', largeur: 1.2, duree: .05 });
+  for (let k = 0; k <= 5; k++) { const xx = k === 0 ? tx : tx + hw + (k - 1) * cw; c.ligne(xx, ty, xx, ty + 3 * rh, { couleur: 'faible', largeur: 1.2, duree: .04 }); }
+  c.texte('m (g)', tx + hw / 2, cy(0), { couleur: 'jaune', taille: ts, gras: true, align: 'center' });
+  c.texte('T = P (N)', tx + hw / 2, cy(1), { couleur: 'jaune', taille: ts, gras: true, align: 'center', max: hw - 6 });
+  c.texte('Δl (cm)', tx + hw / 2, cy(2), { couleur: 'jaune', taille: ts, gras: true, align: 'center' });
+  c.repere('tableau', tx, ty, hw + 4 * cw, 3 * rh, 'le tableau des mesures');
+  for (let k = 0; k < 4; k++) {
+    const t0 = MS['m' + (k + 1)];
+    if (S.t > 0 && t < t0) break;
+    const u = S.t <= 0 ? 9 : t - t0, f = doux(clamp((u - 1.6) / .8, 0, 1));
+    // Δl allumé sur le ressort, puis les trois nombres volent dans la colonne
+    if (u < 1.6 && u > .9) lueur(c, x - 26, YA + 10 * CM - 2, 52, DL[k] * CM + 4, { vive: true, r: 4 });
+    const src = [[x + 40, YA + (10 + DL[k]) * CM + 30], [x + 40, YA + (10 + DL[k]) * CM + 56], [x + 40, YA + (10 + DL[k / 1]) * CM / 2 + 60]];
+    const dst = [[cx(k), cy(0)], [cx(k), cy(1)], [cx(k), cy(2)]], val = [MASSES[k], TS[k], DL[k]];
+    if (u > .9) c.direct(() => val.forEach((v, r) => { const p = [lerp(src[r][0], dst[r][0], f), lerp(src[r][1], dst[r][1], f)]; c.texte(String(v), p[0], p[1], { couleur: 'blanc', taille: lerp(18, ts + 2, f), gras: true, align: 'center' }); }));
+    if (f >= 1 && u < 2.9 && S.t > 0) lueur(c, cx(k) - cw / 2 + 3, ty + 3, cw - 6, 3 * rh - 6, { vive: true });
+    if (f >= 1) c.repere('col' + k, cx(k) - cw / 2, ty, cw, 3 * rh, MASSES[k] + ' g : T = ' + TS[k] + ' N ; Δl = ' + DL[k] + ' cm');
+  }
+  if ((S.t <= 0 || S.a('fin_')) || t >= 13.4) c.texte('T et Δl doublent, triplent… ensemble', tx + (hw + 4 * cw) / 2, ty + 3 * rh + 44, { couleur: 'vert', taille: pt ? 24 : 21, gras: true, align: 'center', max: hw + 4 * cw });
+}
+
+/* ── vue courbe ── */
+const MC = { axes: .5, points: 2, droite: 5, origine: 6.5, pente: 8, k: 10 };
+function dessinerCourbe(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t;
+  const gx = pt ? 70 : 80, gy = 50, gw = pt ? L - 140 : Math.min(420, L - 380), gh = pt ? 300 : 320;
+  const G = graphique(c, gx, gy, gw, gh, { min: 0, max: 10, pas: 1, nom: 'Δl', unite: 'cm', lab: [2, 4, 6, 8] }, { min: 0, max: 5, pas: .5, nom: 'T', unite: 'N', lab: [1, 2, 3, 4] }, { taille: pt ? 20 : 16, tailleNom: pt ? 22 : 18, petit: pt });
+  c.repere('axes', gx, gy, gw, gh, 'les axes : Δl en cm, T en N');
+  for (let k = 0; k < 4; k++) {
+    if (S.t > 0 && t < MC.points + k * .6) break;
+    c.direct(() => LM.point(c.ctx, G.X(DL[k]), G.Y(TS[k]), 5.5, { halo: S.t > 0 && t < MC.points + k * .6 + .6 }));
+    c.repere('p' + k, G.X(DL[k]) - 10, G.Y(TS[k]) - 10, 20, 20, '(' + DL[k] + ' cm ; ' + TS[k] + ' N)');
+  }
+  if (S.t <= 0 || S.ecrit(c, 'droite')) { c.ligne(G.X(0), G.Y(0), G.X(9.6), G.Y(4.8), { couleur: 'cyan', largeur: 2.6 }); c.repere('droite', G.X(0), G.Y(4.8), G.X(9.6) - G.X(0), G.Y(0) - G.Y(4.8), 'la droite'); }
+  if (S.t <= 0 || S.ecrit(c, 'origine')) { if (S.t > 0 && !S.a('pente')) lueur(c, G.X(0) - 14, G.Y(0) - 14, 28, 28, { vive: true }); c.repere('origine', G.X(0) - 14, G.Y(0) - 14, 28, 28, 'l’origine O'); }
+  if (S.t <= 0 || S.ecrit(c, 'pente')) {
+    c.ligne(G.X(0), G.Y(0), G.X(8), G.Y(0), { couleur: 'orange', largeur: 2, pointille: [6, 5] });
+    c.ligne(G.X(8), G.Y(0), G.X(8), G.Y(4), { couleur: 'orange', largeur: 2, pointille: [6, 5] });
+    if (!pt) { c.texte('Δ(Δl) = 8 cm', G.X(4), G.Y(0) - 10, { couleur: 'orange', taille: 17, align: 'center' }); c.texte('ΔT = 4 N', G.X(8) + 8, G.Y(2), { couleur: 'orange', taille: 17 }); }
+    c.repere('pente', G.X(0), G.Y(4), G.X(8) - G.X(0), G.Y(0) - G.Y(4), 'le triangle de la pente');
+  }
+  const xp = pt ? 20 : gx + gw + 60;
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'droite', t: 'une droite…', c: 'blanc' },
+    { m: 'origine', t: '… qui passe par l’origine', c: 'blanc', r: 'l_origine' },
+    { m: 'origine', t: 'T est proportionnelle à Δl', c: 'vert', g: true },
+    { m: 'pente', t: 'pente = ⟦ΔT|Δ(Δl)⟧ = ⟦4 N|0,08 m⟧', c: 'blanc', r: 'l_pente' },
+    { m: 'k', t: 'k = 50 N/m', c: 'vert', g: true, taille: 26, r: 'k' },
+  ], { dy: 46, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue raideur : deux ressorts ── */
+const MR = { ressorts: .5, accroche: 2, compare: 5, loi: 7.5, unites: 9.5 };
+function dessinerRaideur(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x1 = pt ? 150 : 200, x2 = x1 + (pt ? 170 : 200);
+  const avec = t >= MR.accroche, l1 = avec ? etire(t, MR.accroche, 10, 14) : 10, l2 = avec ? etire(t, MR.accroche, 10, 12) : 10;
+  // deux potences : la seconde sans règle, le fil du ressort raide plus épais (spires serrées)
+  const m1 = montage(c, x1, l1, avec ? 200 : 0, { regle: 16 });
+  const m2 = (() => { let G = null; const bas = YA + l2 * CM; c.direct(() => { const g = c.ctx; LM.potence(g, x2 - 60, 408, 370, 62); LM.ressort(g, x2, YA - 4, bas, { n: 15, r: 9 }); if (avec) G = LM.masseMarquee(g, x2, bas - 4, 48, 40, { texte: '200 g' }); }); return { bas, G }; })();
+  c.repere('ressort1', x1 - 16, YA, 32, l1 * CM, 'le ressort k = 50 N/m');
+  c.repere('ressort2', x2 - 16, YA, 32, l2 * CM, 'le ressort raide k = 100 N/m');
+  c.ligne(x1 - 30, YA + 10 * CM, x2 + 30, YA + 10 * CM, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+  c.texte('k = 50 N/m', x1, 34, { couleur: 'blanc', taille: pt ? 22 : 18, align: 'center' }); c.texte('k = 100 N/m', x2, 34, { couleur: 'blanc', taille: pt ? 22 : 18, align: 'center' });
+  if (S.t <= 0 || S.ecrit(c, 'compare')) {
+    if (S.t > 0 && !S.a('loi')) { lueur(c, x1 - 24, YA + 10 * CM - 2, 48, 4 * CM + 4, { vive: true, r: 4 }); lueur(c, x2 - 24, YA + 10 * CM - 2, 48, 2 * CM + 4, { vive: true, r: 4 }); }
+    if (!pt) { c.texte('Δl = 4 cm', x1 + 34, YA + 12 * CM + 6, { couleur: 'jaune', taille: 18, gras: true }); c.texte('Δl = 2 cm', x2 + 30, YA + 11 * CM + 6, { couleur: 'jaune', taille: 18, gras: true }); }
+    c.repere('compare', x1 - 30, YA + 10 * CM, x2 - x1 + 60, 4 * CM, 'les deux allongements');
+  }
+  const xp = pt ? 20 : Math.max(x2 + 130, L - 300);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'accroche', t: 'même masse : T = 2 N', c: 'blanc' },
+    { m: 'compare', t: 'le plus raide s’allonge moins', c: 'blanc', r: 'l_compare' },
+    { m: 'loi', t: 'T = k·Δl', c: 'jaune', g: true, taille: 30, r: 'loi' },
+    { m: 'unites', t: 'T en N ; Δl en m ; k en N/m', c: 'blanc', r: 'unites' },
+    { m: 'unites', t: 'k : la raideur du ressort', c: 'vert', g: true },
+  ], { dy: 50, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 28 });
+}
+
+/* ── vue méthode ── */
+const MM = { donnees: .5, accroche: 1.5, systeme: 3.5, forces: 5, equilibre: 6.5, hooke: 8, dl: 9.5, l: 11 };
+function dessinerMethode(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x = pt ? 140 : 200;
+  const avec = t >= MM.accroche, l = avec ? etire(t, MM.accroche, 15, 25) : 15;
+  const mt = montage(c, x, l, avec ? 200 : 0, { regle: 26, n: 13 });
+  c.repere('ressort', x - 16, YA, 32, l * CM, 'le ressort, k = 20 N/m');
+  c.ligne(x - 30, YA + 15 * CM, x + 30, YA + 15 * CM, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+  if (avec) c.repere('masse', x - 30, mt.bas, 60, 50, 'la masse de 200 g');
+  if ((S.t <= 0 || S.ecrit(c, 'systeme')) && avec && S.t > 0 && !S.a('forces')) lueur(c, x - 34, mt.bas - 4, 68, 60, { vive: true });
+  const lg = 50, tv = pt ? 30 : 24;
+  if ((S.t <= 0 || S.ecrit(c, 'forces')) && mt.G) {
+    c.direct(() => P.G(c.ctx, mt.G[0], mt.G[1], 4));
+    vecteur(c, mt.G[0], mt.G[1], mt.G[0], mt.G[1] + 40, { couleur: ME.P, nom: 'P', nx: mt.G[0] + 32, ny: mt.G[1] + 38, taille: tv });
+    vecteur(c, mt.G[0] - 2, mt.bas - 4, mt.G[0] - 2, mt.bas - 4 - lg, { couleur: ME.T, nom: 'T', nx: mt.G[0] - 34, ny: mt.bas - lg + 14, taille: tv, align: 'right' });
+  }
+  if (S.t <= 0 || S.ecrit(c, 'dl')) { if (S.t > 0 && !S.a('l')) lueur(c, x - 26, YA + 15 * CM - 2, 52, 10 * CM + 4, { vive: true, r: 4 }); }
+  const xp = pt ? 20 : Math.max(400, L - 360);
+  panneau(c, S, sc, xp, 46, L - xp - 14, [
+    { m: 'donnees', t: 'k = 20 N/m ; l₀ = 15 cm ; m = 200 g', c: 'blanc', r: 'donnees' },
+    { m: 'systeme', t: '1) Système : {la masse}', c: 'jaune', g: true, r: 'l_systeme' },
+    { m: 'forces', t: '2) Forces : ^P et ^T', c: 'blanc', r: 'l_forces' },
+    { m: 'equilibre', t: '3) T = P = m·g = 0,2 × 10 = 2 N', c: 'vert', g: true, r: 'equilibre' },
+    { m: 'hooke', t: '4) T = k·Δl  ⇒  Δl = ⟦T|k⟧', c: 'jaune', g: true, r: 'hooke' },
+    { m: 'dl', t: 'Δl = ⟦2|20⟧ = 0,1 m = 10 cm', c: 'vert', g: true, r: 'dl' },
+    { m: 'l', t: '5) l = l₀ + Δl = 15 + 10 = 25 cm', c: 'vert', g: true, r: 'l' },
+  ], { dy: 50, taille: 20, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue élève ── */
+const ME2 = { donnees: .5, accroche: 1.5, dl: 3.5, T: 5, m: 6.5 };
+function dessinerEleve(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x = pt ? 140 : 200;
+  const avec = t >= ME2.accroche, l = avec ? etire(t, ME2.accroche, 10, 15) : 10;
+  montage(c, x, l, avec ? 200 : 0, { etiquette: '?' });
+  c.repere('ressort', x - 16, YA, 32, l * CM, 'le ressort, k = 40 N/m');
+  c.ligne(x - 30, YA + 10 * CM, x + 30, YA + 10 * CM, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+  if (avec && !pt) coteV(c, x + 44, YA, YA + 15 * CM, 'l = 15 cm', 'blanc');
+  const xp = pt ? 20 : Math.max(400, L - 360);
+  panneau(c, S, sc, xp, 56, L - xp - 14, [
+    { m: 'donnees', t: 'k = 40 N/m ; l₀ = 10 cm', c: 'blanc', r: 'donnees' },
+    { m: 'accroche', t: 'l = 15 cm ; m = ?', c: 'blanc' },
+    { m: 'dl', t: 'Δl = 15 − 10 = 5 cm = 0,05 m', c: 'vert', g: true, r: 'dl', conclusion: true },
+    { m: 'T', t: 'T = k·Δl = 40 × 0,05 = 2 N', c: 'vert', g: true, r: 'T', conclusion: true },
+    { m: 'm', t: 'P = T ⇒ m = ⟦T|g⟧ = ⟦2|10⟧ = 0,2 kg', c: 'vert', g: true, r: 'm', conclusion: true },
+  ], { dy: 52, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+window.Mvt.vues('tc_eq_ressort', {
+  allongement: { titre: 'L’allongement d’un ressort', moments: MA, fin: 13, dessiner: dessinerAllongement,
+    motifs: { ressort: 'le ressort à vide', accroche: 'on accroche 100 g', l: 'la longueur l', dl: 'l’allongement Δl', forces: 'les forces P et T', egal: 'T = P = 1 N' },
+    accueil: 'Un ressort accroché à une potence, à côté d’une règle.', fini: 'Δl = l − l₀ = 2 cm ; T = P = 1 N.',
+    voir: S => ['Une potence, un ressort à spires non jointives et une règle verticale graduée en cm ; à vide l₀ = 10 cm.', S.a('accroche') && 'Une masse de 100 g est accrochée : le ressort s’allonge et oscille un peu.', S.a('l') && 'l = 12 cm.', S.a('dl') && 'Δl = l − l₀ = 2 cm allumé.', S.a('forces') && 'P rouge vers le bas en G ; T orange vers le haut au crochet.', S.a('egal') && 'T = P = m·g = 1 N.'].filter(Boolean).join(' '),
+    texte: 'Ressort à vide : l₀ = 10 cm. Avec 100 g : l = 12 cm, allongement Δl = l − l₀ = 2 cm. La masse est en équilibre sous P et T : T = P = m·g = 1 N.' },
+  mesures: { titre: 'Les mesures', moments: MS, fin: 14, dessiner: dessinerMesures,
+    motifs: { ressort: 'le ressort', m1: '100 g', m2: '200 g', m3: '300 g', m4: '400 g' },
+    accueil: 'On accroche 100, 200, 300 puis 400 g.', fini: 'T = 1, 2, 3, 4 N ; Δl = 2, 4, 6, 8 cm.',
+    voir: S => { const n = S.t <= 0 ? 4 : [1.5, 4.5, 7.5, 10.5].filter(x => S.t >= x + 2.4).length; return ['Le ressort et un tableau vide m (g) / T = P (N) / Δl (cm).', n > 0 && 'Colonnes remplies : ' + MASSES.slice(0, n).map((m, k) => m + ' g → T = ' + TS[k] + ' N, Δl = ' + DL[k] + ' cm').join(' ; ') + '.'].filter(Boolean).join(' '); },
+    texte: 'Masses 100, 200, 300, 400 g : T = P = 1, 2, 3, 4 N ; Δl = 2, 4, 6, 8 cm. Quand T double, Δl double.' },
+  courbe: { titre: 'La courbe T = f(Δl)', moments: MC, fin: 12, dessiner: dessinerCourbe,
+    motifs: { axes: 'les axes', points: 'les quatre points', droite: 'la droite', origine: 'elle passe par l’origine', pente: 'la pente', k: 'k = 50 N/m' },
+    accueil: 'On trace T en fonction de Δl.', fini: 'Une droite par l’origine : T = k·Δl, k = 50 N/m.',
+    voir: S => ['Axes : Δl (cm) de 0 à 10, T (N) de 0 à 5.', S.a('points') && 'Quatre points jaunes : (2 ; 1), (4 ; 2), (6 ; 3), (8 ; 4).', S.a('droite') && 'Une droite cyan passe par les points.', S.a('origine') && 'Elle passe par l’origine (allumée) : T proportionnelle à Δl.', S.a('pente') && 'Triangle orange : ΔT = 4 N pour Δ(Δl) = 8 cm.', S.a('k') && 'k = 4 / 0,08 = 50 N/m.'].filter(Boolean).join(' '),
+    texte: 'Les points (Δl ; T) sont alignés sur une droite qui passe par l’origine : T est proportionnelle à Δl. Pente : k = ΔT/Δ(Δl) = 4 N / 0,08 m = 50 N/m.' },
+  raideur: { titre: 'La loi de Hooke et la raideur', moments: MR, fin: 12, dessiner: dessinerRaideur,
+    motifs: { ressorts: 'deux ressorts', accroche: 'la même masse', compare: 'les allongements', loi: 'T = k·Δl', unites: 'les unités' },
+    accueil: 'Deux ressorts différents.', fini: 'T = k·Δl : le ressort le plus raide (k grand) s’allonge moins.',
+    voir: S => ['Deux ressorts à vide de 10 cm : k = 50 N/m (à gauche) et k = 100 N/m (à droite, plus raide).', S.a('accroche') && 'La même masse de 200 g (T = 2 N) à chacun.', S.a('compare') && 'Allongements allumés : 4 cm à gauche, 2 cm à droite.', S.a('loi') && 'Écrit : T = k·Δl.', S.a('unites') && 'T en N, Δl en m, k en N/m : la raideur.'].filter(Boolean).join(' '),
+    texte: 'Loi de Hooke : T = k·Δl (T en N, Δl en m, k raideur en N/m). Même tension 2 N : k = 50 N/m → 4 cm ; k = 100 N/m → 2 cm.' },
+  methode: { titre: 'Méthode : la longueur d’un ressort', moments: MM, fin: 13, dessiner: dessinerMethode,
+    motifs: { donnees: 'les données', accroche: 'on accroche 200 g', systeme: '1) le système', forces: '2) les forces', equilibre: '3) T = P', hooke: '4) la loi de Hooke', dl: 'Δl = 10 cm', l: '5) l = 25 cm' },
+    accueil: 'k = 20 N/m, l₀ = 15 cm, m = 200 g.', fini: 'T = 2 N ; Δl = 10 cm ; l = 25 cm.',
+    voir: S => ['Un ressort de raideur 20 N/m, longueur à vide 15 cm, et une règle.', S.a('accroche') && 'Une masse de 200 g accrochée : il s’allonge.', S.a('systeme') && '1) Système : la masse.', S.a('forces') && '2) P et T.', S.a('equilibre') && '3) T = P = 2 N.', S.a('hooke') && '4) Δl = T/k.', S.a('dl') && 'Δl = 0,1 m = 10 cm (allumé sur le ressort).', S.a('l') && '5) l = 25 cm.'].filter(Boolean).join(' '),
+    texte: 'Méthode : système {masse} ; forces P et T ; équilibre : T = P = m·g = 2 N ; loi de Hooke : Δl = T/k = 2/20 = 0,1 m = 10 cm ; l = l₀ + Δl = 25 cm.' },
+  eleve: { titre: 'À toi : la masse inconnue', moments: ME2, fin: 8, dessiner: dessinerEleve,
+    motifs: { donnees: 'les données', accroche: 'la masse inconnue', dl: 'Δl', T: 'T = k·Δl', m: 'la masse m' },
+    accueil: 'k = 40 N/m, l₀ = 10 cm ; avec la masse, l = 15 cm.', fini: 'Δl = 0,05 m ; T = 2 N ; m = 0,2 kg = 200 g.',
+    voir: S => ['Un ressort de raideur 40 N/m, à vide 10 cm.', S.a('accroche') && 'Une masse inconnue « ? » accrochée : l = 15 cm.', S.conclusions ? [S.a('dl') && 'Δl = 0,05 m.', S.a('T') && 'T = 2 N.', S.a('m') && 'm = 0,2 kg.'].filter(Boolean).join(' ') : 'Les calculs ne sont pas écrits.'].filter(Boolean).join(' '),
+    texte: 'k = 40 N/m, l₀ = 10 cm, l = 15 cm : Δl = 0,05 m ; T = k·Δl = 2 N ; à l’équilibre P = T, m = T/g = 0,2 kg = 200 g.' },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

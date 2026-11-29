@@ -51,3 +51,20 @@ est jaune.
 Le mouvement et le principe d'inertie (14 pages, `commun.js` lit `MECANIQUE`, `ROLES`, `ECRITURE` dans `Mvt.COUL`).
 
 Module : `frontend/public/media/simulations/shared/lexique/lexique-physique.js`. Index et code des couleurs : [README](README.md).
+
+## Ajouts du cours « Équilibre d'un corps soumis à deux forces » (29 novembre 2026)
+
+| Objet | Clé / appel | Craie / dessin |
+|---|---|---|
+| poussée d'Archimède F⃗_A | `poussee`, `FA` | `cyan` ; son point C (centre du liquide déplacé) : point cyan |
+| composantes R⃗_N et f⃗ de la réaction | `normale`, `frottement` | `bleu` comme R⃗, trait plus fin |
+| potence de laboratoire (renvoie le bout du bras) | `potence(ctx, x, yb, h, l)` | métal |
+| fil fin | `fil(ctx, x1, y1, x2, y2, { e, couleur })` | coton clair |
+| crochet | `crochet(ctx, x, y)` | acier |
+| ressort à spires non jointives (vertical) | `ressort(ctx, x, yHaut, yBas, { n, r })` | acier, spires avant claires |
+| dynamomètre vertical (renvoie la pointe du crochet) | `dynamometre(ctx, x, y, valeurLue, { L, max })` | tube gradué, index rouge |
+| masse marquée à crochet (renvoie G) | `masseMarquee(ctx, x, y, w, h, { texte })` | laiton |
+| plaque de forme quelconque | `plaque(ctx, pts, { trous })` | contreplaqué |
+| bécher, vase à trop-plein (renvoie la surface) | `recipient(ctx, x, yb, w, h, niveau, { bec, devant, graduations })` | verre, eau bleue |
+| plan incliné (renvoie A, B, α) | `planIncline(ctx, x, yb, base, hauteur, { glace })` | bois ou glace |
+| bloc de bois | `blocBois(ctx, x, y, w, h, angle)` | bois |

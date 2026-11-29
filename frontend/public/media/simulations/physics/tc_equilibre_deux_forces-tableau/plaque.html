@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le centre de gravité — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une plaque de forme quelconque suspendue par A puis par B : les deux verticales tracées se coupent au centre de gravité G ; posée sur la pointe d’un crayon en G, elle tient en équilibre"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script>
+/*
+ * Le centre de gravité d'une plaque, par suspension (diapos eq_g1_suspension, eq_g2_verification). Contrat :
+ * docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md.
+ *  ?vue=suspension : une plaque de contreplaqué de forme quelconque, percée en A et B. Suspendue par A à un clou, elle
+ *                    se balance et s'arrête : on trace sur elle la verticale de A (le fil à plomb). Puis suspendue par B :
+ *                    on trace la verticale de B. Les deux traits se coupent en G.
+ *                    Moments : plaque 0,5 ; suspendA 1,5 ; traceA 5 ; suspendB 7 ; traceB 10,5 ; G 12,5 ; fin 14,5.
+ *                    `conclusions:false` (question d'observation) : G n'est ni marqué ni nommé.
+ *  ?vue=verification : la plaque posée à plat sur la pointe d'un crayon en G tient en équilibre ; posée sur un autre
+ *                    point, elle bascule. Moments : plaque 0,5 ; G 2 ; pose 3,5 ; autre 7 ; conclusion 10 ; fin 12.
+ */
+const { M, LM, ME, clamp, rot, lerp } = window.Eq;
+const { lueur, panneau, doux, P } = M;
+
+const POLY0 = [[-120, -40], [-60, -95], [30, -80], [110, -110], [135, -10], [95, 70], [10, 95], [-70, 75], [-125, 30]];
+// le centre de gravité (centre de l'aire) du polygone, puis tout en coordonnées autour de G
+const GC = (() => { let a = 0, x = 0, y = 0; for (let i = 0; i < POLY0.length; i++) { const p = POLY0[i], q = POLY0[(i + 1) % POLY0.length], k = p[0] * q[1] - q[0] * p[1]; a += k; x += (p[0] + q[0]) * k; y += (p[1] + q[1]) * k; } return [x / (3 * a), y / (3 * a)]; })();
+const POLY = POLY0.map(p => [p[0] - GC[0], p[1] - GC[1]]);
+const HA = [-50 - GC[0], -70 - GC[1]], HB = [105 - GC[0], -80 - GC[1]];
+const angEq = H => Math.PI / 2 - Math.atan2(-H[1], -H[0]);   // l'angle qui met G sous H
+/** La plaque suspendue par le trou H (local) au clou Pv, tournée de th : points du monde. */
+function monde(H, Pv, th) { const f = p => { const r = rot([p[0] - H[0], p[1] - H[1]], [0, 0], th); return [Pv[0] + r[0], Pv[1] + r[1]]; }; return { f, pts: POLY.map(f), A: f(HA), B: f(HB), G: f([0, 0]) }; }
+/** Le trait d'une verticale tracée sur la plaque : la droite (locale) par H et G, coupée au bord. */
+function trait(g, w, H) { const d = [-H[0], -H[1]], n = Math.hypot(d[0], d[1]); const p1 = w.f([H[0] - d[0] / n * 6, H[1] - d[1] / n * 6]), p2 = w.f([d[0] / n * 120, d[1] / n * 120]);
+  g.save(); g.beginPath(); w.pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); g.clip(); g.strokeStyle = '#b91c1c'; g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0] + (p2[0] - p1[0]), p2[1] + (p2[1] - p1[1])); g.stroke(); g.restore(); }
+/** Le fil à plomb pendu au clou : fil + petit plomb conique. */
+function plomb(g, Pv, l) { LM.fil(g, Pv[0], Pv[1], Pv[0], Pv[1] + l, { e: 1.6, couleur: '#fde68a' }); g.save(); const gr = g.createLinearGradient(Pv[0] - 8, 0, Pv[0] + 8, 0); gr.addColorStop(0, '#334155'); gr.addColorStop(.5, '#cbd5e1'); gr.addColorStop(1, '#1e293b'); g.fillStyle = gr; g.beginPath(); g.moveTo(Pv[0] - 8, Pv[1] + l); g.lineTo(Pv[0] + 8, Pv[1] + l); g.lineTo(Pv[0], Pv[1] + l + 20); g.closePath(); g.fill(); g.restore(); }
+
+/* ── vue suspension ── */
+const MS = { plaque: .5, suspendA: 1.5, traceA: 5, suspendB: 7, traceB: 10.5, G: 12.5 };
+const oscille = (t0, t, th0) => { const u = t - t0; if (u <= 0) return th0; return u >= 3 ? 0 : th0 * Math.cos(u * 4) * Math.exp(-u * 1.2) * (1 - doux(clamp((u - 2.3) / .7, 0, 1))); };
+function dessinerSuspension(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, Pv = [pt ? L / 2 : Math.min(L / 2, 290), 70];
+  const parB = t >= MS.suspendB, H = parB ? HB : HA, th = angEq(H) + oscille(parB ? MS.suspendB : MS.suspendA, t, .55);
+  const w = monde(H, Pv, th);
+  // le mur, le clou
+  c.direct(() => { const g = c.ctx; g.fillStyle = 'rgba(214,211,209,.1)'; g.fillRect(Pv[0] - 220, 30, 440, 380); LM.boule(g, Pv[0], Pv[1], 6, '#f1f5f9', '#94a3b8', '#1e293b'); });
+  c.direct(() => { const g = c.ctx; LM.plaque(g, w.pts, { trous: [w.A, w.B] });
+    if (t >= MS.traceA + .3) trait(g, w, HA);
+    if (t >= MS.traceB + .3) trait(g, w, HB);
+    if ((t >= MS.traceA && t < MS.suspendB) || (t >= MS.traceB && t < MS.G)) plomb(g, Pv, 230);
+    LM.boule(g, Pv[0], Pv[1], 6, '#f1f5f9', '#94a3b8', '#1e293b'); });
+  c.repere('plaque', Pv[0] - 140, Pv[1] + 10, 280, 300, 'la plaque de forme quelconque');
+  c.repere('clou', Pv[0] - 12, Pv[1] - 12, 24, 24, 'le clou');
+  if (!pt) { c.texte('A', w.A[0] - 16, w.A[1] + 6, { couleur: 'blanc', taille: 20, gras: true, align: 'right' }); c.texte('B', w.B[0] + 14, w.B[1] + 6, { couleur: 'blanc', taille: 20, gras: true }); }
+  c.repere('A', w.A[0] - 12, w.A[1] - 12, 24, 24, 'le trou A'); c.repere('B', w.B[0] - 12, w.B[1] - 12, 24, 24, 'le trou B');
+  if (S.t > 0 && ((S.a('suspendA') && !S.a('traceA')) || (S.a('suspendB') && !S.a('traceB')))) c.texte('elle se balance…', Pv[0], 400, { couleur: 'jaune', taille: 22, align: 'center' });
+  if (S.t > 0 && S.a('traceA') && !S.a('suspendB')) { lueur(c, Pv[0] - 8, Pv[1], 16, 250, { vive: true, r: 6 }); c.repere('verticaleA', Pv[0] - 8, Pv[1], 16, 250, 'la verticale de A, tracée sur la plaque'); }
+  if (S.t > 0 && S.a('traceB') && !S.a('G')) { lueur(c, Pv[0] - 8, Pv[1], 16, 250, { vive: true, r: 6 }); c.repere('verticaleB', Pv[0] - 8, Pv[1], 16, 250, 'la verticale de B, tracée sur la plaque'); }
+  if ((S.t <= 0 || S.a('G')) && S.conclusions) {
+    c.direct(() => P.G(c.ctx, w.G[0], w.G[1], 6));
+    c.texte('G', w.G[0] + 14, w.G[1] + 22, { couleur: 'rose', taille: 26, gras: true });
+    if (S.t > 0) lueur(c, w.G[0] - 16, w.G[1] - 16, 32, 32, { vive: true, couleur: '244, 114, 182' });
+    c.repere('G', w.G[0] - 14, w.G[1] - 14, 28, 28, 'le centre de gravité G');
+  }
+  const x = pt ? 20 : Math.max(Pv[0] + 210, L - 330);
+  panneau(c, S, sc, x, 50, L - x - 14, [
+    { m: 'suspendA', t: '1) suspendue par A', c: 'blanc', r: 'l_A' },
+    { m: 'traceA', t: 'on trace la verticale de A', c: 'blanc', r: 'l_traceA' },
+    { m: 'suspendB', t: '2) suspendue par B', c: 'blanc', r: 'l_B' },
+    { m: 'traceB', t: 'on trace la verticale de B', c: 'blanc', r: 'l_traceB' },
+    { m: 'G', t: 'les deux traits se coupent en G', c: 'vert', g: true, r: 'conclusion', conclusion: true },
+  ], { dy: 50, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue vérification : sur la pointe d'un crayon ── */
+const MV = { plaque: .5, G: 2, pose: 3.5, autre: 7, conclusion: 10 };
+/** un crayon vertical dont la pointe est en (x, y) */
+function crayon(g, x, y, h) {
+  g.save();
+  P.ombre(g, () => { const gr = g.createLinearGradient(x - 9, 0, x + 9, 0); gr.addColorStop(0, '#ca8a04'); gr.addColorStop(.5, '#fde047'); gr.addColorStop(1, '#a16207'); g.fillStyle = gr; g.fillRect(x - 9, y + 26, 18, h - 26); }, 5);
+  g.fillStyle = '#f5d0a0'; g.beginPath(); g.moveTo(x - 9, y + 26); g.lineTo(x + 9, y + 26); g.lineTo(x, y); g.closePath(); g.fill();
+  g.fillStyle = '#334155'; g.beginPath(); g.moveTo(x - 3, y + 8); g.lineTo(x + 3, y + 8); g.lineTo(x, y); g.closePath(); g.fill();
+  g.restore();
+}
+/** la plaque vue de biais (écrasée verticalement), posée en P0 (son point local Q), penchée de a */
+function plaqueBiais(g, P0, Q, a, gMarque) {
+  const f = p => { const x = p[0] - Q[0], y = (p[1] - Q[1]) * .34; const r = rot([x, y], [0, 0], a); return [P0[0] + r[0], P0[1] + r[1]]; };
+  const pts = POLY.map(f);
+  g.save(); g.translate(0, 9); g.globalAlpha = .9; LM.plaque(g, pts.map(p => [p[0], p[1]]), {}); g.restore();
+  LM.plaque(g, pts, {});
+  if (gMarque) { const G = f([0, 0]); P.G(g, G[0], G[1], 5); return G; }
+  return f([0, 0]);
+}
+function dessinerVerification(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, x1 = pt ? L / 2 : Math.min(L * .3, 230), x2 = pt ? L / 2 : Math.min(L * .3, 230) + 260, yp = 230;
+  const avecAutre = t >= MV.autre;
+  // à gauche : posée sur G, elle tient
+  if (!pt || !avecAutre) {
+    let G;
+    c.direct(() => { const g = c.ctx; crayon(g, x1, yp, 170); G = plaqueBiais(g, [x1, yp], [0, 0], 0, t >= MV.G); });
+    c.repere('crayon', x1 - 12, yp, 24, 170, 'le crayon, sa pointe sous G');
+    c.repere('plaque', x1 - 140, yp - 50, 280, 90, 'la plaque posée sur la pointe en G');
+    if (t >= MV.G && !pt) c.texte('G', x1 + 14, yp - 10, { couleur: 'rose', taille: 24, gras: true });
+    if (S.t > 0 && S.a('pose') && !S.a('autre')) lueur(c, x1 - 140, yp - 50, 280, 90, { vive: true });
+    if (t >= MV.pose) c.texte('elle tient en équilibre', x1, yp + 200 > 410 ? 405 : yp + 196, { couleur: 'vert', taille: 22, gras: true, align: 'center' });
+  }
+  // à droite : posée sur un autre point, elle bascule
+  if (avecAutre) {
+    const Q = [70, -40], k = doux(clamp((t - MV.autre - .6) / 1.2, 0, 1)), a = lerp(0, .75, k);
+    c.direct(() => { const g = c.ctx; crayon(g, x2, yp, 170); plaqueBiais(g, [x2, yp], Q, a, true); });
+    c.repere('autre', x2 - 140, yp - 60, 280, 120, 'la plaque posée sur un autre point');
+    if (t >= MV.autre + 1.4) c.texte('elle bascule !', x2, 405, { couleur: 'rose', taille: 22, gras: true, align: 'center' });
+  }
+  const x = pt ? 20 : Math.max(x2 + 160, L - 250);
+  panneau(c, S, sc, x, 60, L - x - 14, [
+    { m: 'G', t: 'G trouvé par suspension', c: 'blanc' },
+    { m: 'pose', t: 'sur G : équilibre', c: 'vert', g: true, r: 'l_pose' },
+    { m: 'autre', t: 'ailleurs : elle bascule', c: 'rose', g: true, r: 'l_autre' },
+    { m: 'conclusion', t: 'G : centre de gravité', c: 'vert', g: true, r: 'conclusion' },
+  ], { dy: 52, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+window.Mvt.vues('tc_eq_plaque', {
+  suspension: { titre: 'Le centre de gravité par suspension', moments: MS, fin: 14.5, dessiner: dessinerSuspension,
+    motifs: { plaque: 'la plaque', suspendA: 'suspendue par A', traceA: 'la verticale de A', suspendB: 'suspendue par B', traceB: 'la verticale de B', G: 'les deux traits se coupent en G' },
+    accueil: 'Une plaque de forme quelconque, percée en A et B.', fini: 'Les deux verticales se coupent au centre de gravité G.',
+    voir: S => ['Une plaque de contreplaqué de forme quelconque, percée de deux trous A et B, et un clou au mur.', S.a('suspendA') && 'Suspendue par A, elle se balance puis s’arrête.', S.a('traceA') && 'Un fil à plomb pend du clou ; on trace en rouge la verticale de A sur la plaque.', S.a('suspendB') && 'Suspendue par B, elle se balance puis s’arrête ; le premier trait a tourné avec elle.', S.a('traceB') && 'On trace la verticale de B.', S.a('G') && (S.conclusions ? 'Les deux traits rouges se coupent au point rose G.' : 'Les deux traits se coupent (le point n’est pas nommé).')].filter(Boolean).join(' '),
+    texte: 'Une plaque suspendue par un point A est soumise à son poids P (en G) et à la tension T (en A) : à l’équilibre, la verticale de A passe par G. On la trace ; on recommence avec B. Les deux verticales se coupent au centre de gravité G.' },
+  verification: { titre: 'Vérifier : la pointe du crayon', moments: MV, fin: 12, dessiner: dessinerVerification,
+    motifs: { plaque: 'la plaque', G: 'le point G', pose: 'posée sur G', autre: 'posée ailleurs', conclusion: 'la conclusion' },
+    accueil: 'La plaque et un crayon.', fini: 'Posée sur G, la plaque tient en équilibre ; ailleurs, elle bascule.',
+    voir: S => ['Une plaque vue de biais et un crayon vertical.', S.a('G') && 'Le point rose G marqué sur la plaque.', S.a('pose') && 'Posée sur la pointe du crayon en G : elle tient en équilibre.', S.a('autre') && 'Posée sur un autre point : elle bascule.', S.a('conclusion') && 'G est le centre de gravité.'].filter(Boolean).join(' '),
+    texte: 'Posée sur la pointe d’un crayon en G, la plaque tient en équilibre (P et R sur la même droite) ; posée sur un autre point, elle bascule.' },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

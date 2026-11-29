@@ -1,0 +1,3479 @@
+{
+  "id": "tc_phys_equilibre_deux_forces",
+  "stable_id": "tc_phys_equilibre_deux_forces",
+  "lesson_id": "tc_phys_equilibre_deux_forces",
+  "title": "Équilibre d’un corps solide soumis à deux forces : applications",
+  "version": 1,
+  "status": "draft",
+  "language": "mixed",
+  "estimated_minutes": 120,
+  "mode": "concentration",
+  "niveau": "tronc_commun_sciences_biof",
+  "subject": "physique",
+  "lesson_match": [
+    "équilibre d’un corps soumis à deux forces",
+    "equilibre d'un corps solide soumis a deux forces",
+    "deux forces",
+    "loi de hooke",
+    "poussée d’archimède",
+    "frottement"
+  ],
+  "catalog": {
+    "summary": "Tronc commun sciences, option française, physique : conditions d’équilibre d’un solide soumis à deux forces ; applications : tension d’un fil et centre de gravité, tension d’un ressort (loi de Hooke), poussée d’Archimède, réaction d’un plan avec et sans frottement (angle et coefficient de frottement)."
+  },
+  "note": "Cours écrit en mode concentration d’après le programme du Tronc Commun Sciences option française (livre « Cours physique-chimie TCSF », chapitre « Équilibre d’un corps solide soumis à deux forces »). Architecture : docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md. Construit par scripts/tcf/eq_construire.py. Sans cahier (pas de séances), à la demande de l’utilisateur. Pas encore de voix : les textes à dire sont listés dans tc_phys_equilibre_deux_forces_voix.json.",
+  "competences": [
+    {
+      "id": "C1",
+      "label": "Utiliser les prérequis : force, poids P = m·g, deux forces qui se compensent",
+      "dit": "les forces et le poids",
+      "rappels": [
+        {
+          "id": "C1_r1",
+          "type": "qcm",
+          "prompt": "Le poids d’un corps de masse 3 kg (g = 10 N/kg) vaut…",
+          "enonce_dit": "شوف هاد السؤال: جسم la masse ديالو trois kilogrammes. شحال هو le poids ديالو؟",
+          "options": [
+            "3 N",
+            "30 N",
+            "0,3 N"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "C1_r2",
+          "type": "vrai_faux",
+          "prompt": "Deux forces qui se compensent ont la même droite d’action, des sens contraires et la même intensité.",
+          "enonce_dit": "شوف هاد السؤال: deux forces اللي se compensent، عندهم نفس la droite d’action، sens متعاكسين ونفس l’intensité. vrai ou faux؟",
+          "correct": 0
+        },
+        {
+          "id": "C1_r3",
+          "type": "libre",
+          "prompt": "Donne les quatre caractéristiques d’une force.",
+          "enonce_dit": "شوف هاد السؤال: عطي les quatre caractéristiques ديال une force.",
+          "attendu": "Point d’application, droite d’action, sens, intensité (en N)."
+        }
+      ],
+      "slide_ids": [
+        "eq_r1_force",
+        "eq_r2_poids",
+        "eq_r3_compense"
+      ]
+    },
+    {
+      "id": "C2",
+      "label": "Énoncer et appliquer les conditions d’équilibre d’un solide soumis à deux forces",
+      "dit": "les conditions d’équilibre",
+      "rappels": [
+        {
+          "id": "C2_r1",
+          "type": "libre",
+          "prompt": "Écris les deux conditions d’équilibre d’un solide soumis à deux forces.",
+          "enonce_dit": "شوف هاد السؤال: كتب les deux conditions d’équilibre ديال solide soumis à deux forces.",
+          "attendu": "F⃗₁ + F⃗₂ = 0⃗ et les deux forces ont la même droite d’action."
+        },
+        {
+          "id": "C2_r2",
+          "type": "vrai_faux",
+          "prompt": "Si F⃗₁ + F⃗₂ = 0⃗, le solide est forcément en équilibre.",
+          "enonce_dit": "شوف هاد السؤال: إلى كان vecteur F un plus vecteur F deux égale vecteur nul، le solide ديما en équilibre. vrai ou faux؟",
+          "correct": 1
+        },
+        {
+          "id": "C2_r3",
+          "type": "qcm",
+          "prompt": "Un solide en équilibre sous deux forces : F₁ = 4 N. F₂ vaut…",
+          "enonce_dit": "شوف هاد السؤال: solide en équilibre تحت deux forces، و F un égale quatre newtons. شحال هي F deux؟",
+          "options": [
+            "2 N",
+            "4 N",
+            "8 N"
+          ],
+          "correct": 1
+        }
+      ],
+      "slide_ids": [
+        "eq_c1_experience",
+        "eq_c2_conditions"
+      ]
+    },
+    {
+      "id": "C3",
+      "label": "Déterminer la tension d’un fil et le centre de gravité d’une plaque",
+      "dit": "la tension d’un fil et le centre de gravité",
+      "rappels": [
+        {
+          "id": "C3_r1",
+          "type": "qcm",
+          "prompt": "Une lampe de 2 kg est suspendue, immobile (g = 10 N/kg). La tension du fil vaut…",
+          "enonce_dit": "شوف هاد السؤال: une lampe، deux kilogrammes، معلقة وما كتحركش. شحال هي la tension ديال الخيط؟",
+          "options": [
+            "2 N",
+            "20 N",
+            "0 N"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "C3_r2",
+          "type": "libre",
+          "prompt": "Comment trouve-t-on le centre de gravité d’une plaque de forme quelconque ?",
+          "enonce_dit": "شوف هاد السؤال: كيفاش كنلقاو le centre de gravité ديال plaque ب forme quelconque؟",
+          "attendu": "On la suspend par deux points différents et on trace chaque fois la verticale : elles se coupent en G."
+        },
+        {
+          "id": "C3_r3",
+          "type": "vrai_faux",
+          "prompt": "À l’équilibre, le fil d’un corps suspendu passe par son centre de gravité.",
+          "enonce_dit": "شوف هاد السؤال: ف l’équilibre، الخيط ديال جسم معلق كيدوز من le centre de gravité ديالو. vrai ou faux؟",
+          "correct": 0
+        }
+      ],
+      "slide_ids": [
+        "eq_f1_fil",
+        "eq_f2_methode",
+        "eq_f3_eleve",
+        "eq_g1_suspension",
+        "eq_g2_verification"
+      ]
+    },
+    {
+      "id": "C4",
+      "label": "Appliquer la loi de Hooke T = k·Δl",
+      "dit": "la loi de Hooke",
+      "rappels": [
+        {
+          "id": "C4_r1",
+          "type": "libre",
+          "prompt": "Écris la loi de Hooke et donne les unités.",
+          "enonce_dit": "شوف هاد السؤال: كتب la loi de Hooke مع les unités.",
+          "attendu": "T = k·Δl (T en N, Δl en m, k en N/m)."
+        },
+        {
+          "id": "C4_r2",
+          "type": "qcm",
+          "prompt": "Un ressort de raideur k = 100 N/m s’allonge de 3 cm. T vaut…",
+          "enonce_dit": "شوف هاد السؤال: ressort، k égale cent newtons par mètre، تزاد ب trois centimètres. شحال هي T؟",
+          "options": [
+            "300 N",
+            "3 N",
+            "0,3 N"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "C4_r3",
+          "type": "qcm",
+          "prompt": "l₀ = 10 cm et l = 14 cm. L’allongement Δl vaut…",
+          "enonce_dit": "شوف هاد السؤال: l zéro égale dix centimètres، و l égale quatorze centimètres. شحال هو l’allongement؟",
+          "options": [
+            "4 cm",
+            "24 cm",
+            "14 cm"
+          ],
+          "correct": 0
+        }
+      ],
+      "slide_ids": [
+        "eq_h1_ressort",
+        "eq_h2_mesures",
+        "eq_h3_courbe",
+        "eq_h4_raideur",
+        "eq_h5_phet",
+        "eq_h6_methode",
+        "eq_h7_eleve"
+      ]
+    },
+    {
+      "id": "C5",
+      "label": "Calculer une poussée d’Archimède et exploiter l’équilibre d’un corps qui flotte",
+      "dit": "la poussée d’Archimède",
+      "rappels": [
+        {
+          "id": "C5_r1",
+          "type": "libre",
+          "prompt": "Écris l’expression de la poussée d’Archimède et donne les unités.",
+          "enonce_dit": "شوف هاد السؤال: كتب la relation ديال la poussée d’Archimède مع les unités.",
+          "attendu": "F_A = ρ·V·g (ρ en kg/m³, V en m³, g en N/kg, F_A en N)."
+        },
+        {
+          "id": "C5_r2",
+          "type": "qcm",
+          "prompt": "Un corps pèse 6 N dans l’air et 4 N dans l’eau. La poussée vaut…",
+          "enonce_dit": "شوف هاد السؤال: جسم كيبين six newtons ف الهوا، و quatre newtons ف الما. شحال هي la poussée؟",
+          "options": [
+            "10 N",
+            "2 N",
+            "4 N"
+          ],
+          "correct": 1
+        },
+        {
+          "id": "C5_r3",
+          "type": "vrai_faux",
+          "prompt": "Pour un corps qui flotte, la poussée d’Archimède est égale à son poids.",
+          "enonce_dit": "شوف هاد السؤال: جسم اللي كيعوم، la poussée d’Archimède كتساوي le poids ديالو. vrai ou faux؟",
+          "correct": 0
+        }
+      ],
+      "slide_ids": [
+        "eq_a1_constat",
+        "eq_a2_deplace",
+        "eq_a3_formule",
+        "eq_a4_flotte",
+        "eq_a5_methode",
+        "eq_a6_eleve"
+      ]
+    },
+    {
+      "id": "C6",
+      "label": "Exploiter la réaction d’un plan : frottement, angle et coefficient de frottement",
+      "dit": "la réaction et le frottement",
+      "rappels": [
+        {
+          "id": "C6_r1",
+          "type": "vrai_faux",
+          "prompt": "Sans frottement, la réaction d’un support est perpendiculaire au support.",
+          "enonce_dit": "شوف هاد السؤال: بلا frottement، la réaction ديال support عمودية على support. vrai ou faux؟",
+          "correct": 0
+        },
+        {
+          "id": "C6_r2",
+          "type": "libre",
+          "prompt": "Écris la relation entre l’angle de frottement φ, f et R_N.",
+          "enonce_dit": "شوف هاد السؤال: كتب la relation بين l’angle de frottement phi، f و R N.",
+          "attendu": "tan φ = f/R_N = k"
+        },
+        {
+          "id": "C6_r3",
+          "type": "qcm",
+          "prompt": "Une caisse de 10 kg est immobile sur un plan (sin α = 0,6). La force de frottement vaut…",
+          "enonce_dit": "شوف هاد السؤال: caisse، dix kilogrammes، واقفة على plan incliné، sinus alpha égale zéro virgule six. شحال هي la force de frottement؟",
+          "options": [
+            "60 N",
+            "80 N",
+            "100 N"
+          ],
+          "correct": 0
+        }
+      ],
+      "slide_ids": [
+        "eq_p1_sans",
+        "eq_p2_avec",
+        "eq_p3_angle",
+        "eq_p4_methode",
+        "eq_p5_eleve"
+      ]
+    }
+  ],
+  "activities": [
+    {
+      "id": "eq_act_prerequis",
+      "title": "Ouverture et prérequis — les forces",
+      "phase": "ouverture",
+      "duration_minutes": 15,
+      "order_index": 0,
+      "slides": [
+        {
+          "id": "eq_ouverture_cours",
+          "slide_type": "situation",
+          "title": "Équilibre d’un corps soumis à deux forces",
+          "screen_content": {
+            "lead": "Bienvenue : ce qu’on va apprendre, et pourquoi c’est utile.",
+            "bullets": [
+              "Un corps immobile sous deux forces",
+              "Fil · ressort · poussée de l’eau · frottement",
+              "Regarder · écouter · répondre au tableau"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "none"
+          },
+          "speech_text": {
+            "fr": "Bienvenue dans un nouveau cours : l’équilibre d’un corps solide soumis à deux forces, et ses applications. Une lampe suspendue au plafond, un ressort qui s’allonge, un bateau qui flotte, une caisse qui ne glisse pas sur une pente : tous ces corps sont immobiles sous l’action de deux forces. Nous allons apprendre la règle qui les explique, puis nous l’appliquerons quatre fois : le fil, le ressort, la poussée de l’eau et le frottement. Comment allons-nous travailler ? Tu regardes les expériences au tableau, tu écoutes, et tu réponds aux questions. Allons-y !",
+            "mixed": "مرحبا بيك فدرس جديد: l’équilibre d’un corps solide soumis à deux forces، و les applications ديالو. شوف: une lampe معلقة ف السقف، un ressort كيتمد، un bateau كيعوم، و une caisse ما كتزلقش فالطلعة. هادو كاملين واقفين، وعليهم deux forces. غادي نتعلمو القاعدة اللي كتفسرهم، ومن بعد غادي نطبقوها ربعة ديال المرات: le fil، le ressort، la poussée ديال الما، و le frottement. كيفاش غادي نخدمو؟ تشوف التجارب فالسبورة، تسمع مزيان، وتجاوب على الأسئلة. يلا نبداو!"
+          },
+          "concentration": {
+            "centre": [
+              {
+                "texte": "Un corps immobile sous deux forces",
+                "mot": "هادو كاملين واقفين"
+              },
+              {
+                "texte": "Fil · ressort · poussée de l’eau · frottement",
+                "mot": "نطبقوها ربعة ديال المرات"
+              },
+              {
+                "texte": "Regarder · écouter · répondre au tableau",
+                "mot": "كيفاش غادي نخدمو"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [],
+          "ouverture_cours": true,
+          "order_index": 0
+        },
+        {
+          "id": "eq_r1_force",
+          "slide_type": "simulation",
+          "title": "Rappel : une force",
+          "screen_content": {
+            "lead": "Une action mécanique représentée par un vecteur.",
+            "bullets": [
+              "Point · droite · sens · intensité (N)",
+              "1 carreau ↔ 100 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_mouvement_inertie-tableau/forces.html?vue=force",
+            "caption": "Rappel : une force",
+            "alt": "Une action mécanique représentée par un vecteur."
+          },
+          "speech_text": {
+            "fr": "Avant de commencer, il faut savoir ce qu’est une force. Cette personne pousse une caisse : c’est une action mécanique, on l’appelle une force. On la représente par un vecteur, qui a quatre caractéristiques. Le point d’application : le point A, où la main touche la caisse. La droite d’action : ici horizontale. Le sens : vers la droite. L’intensité, en newtons : F égale deux cents newtons. Pour dessiner le vecteur, on choisit une échelle : un carreau pour cent newtons. Deux cents newtons, ce sont deux carreaux.",
+            "mixed": "قبل ما نبداو، خاصنا نعرفو شنو هي la force. شوف هاد الشخص كيدفع واحد الصندوق. هادي action mécanique، وكنسميوها une force. la force كنمثلوها بواحد le vecteur، وعندو ربعة ديال الحوايج. اللولة: le point d’application، هو النقطة A فين اليد كتلمس الصندوق. الثانية: la droite d’action، هنا horizontale. الثالثة: le sens، هنا نحو اليمين. الرابعة: l’intensité، كنقيسوها ب le newton، هنا F égale deux cents newtons. باش نرسمو le vecteur، كنختارو une échelle: un carreau لكل cent newtons. إذن deux cents newtons، هي deux carreaux: un، deux."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "كيدفع واحد الصندوق",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "action"
+                }
+              },
+              {
+                "mot": "le point d’application، هو",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "point"
+                }
+              },
+              {
+                "mot": "la droite d’action، هنا",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "droite"
+                }
+              },
+              {
+                "mot": "le sens، هنا",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "sens"
+                }
+              },
+              {
+                "mot": "l’intensité، كنقيسوها",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "intensite"
+                }
+              },
+              {
+                "mot": "كنختارو une échelle",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "echelle"
+                }
+              },
+              {
+                "mot": "هي deux carreaux",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "compte"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Point · droite · sens · intensité (N)",
+                "mot": "ربعة ديال الحوايج"
+              },
+              {
+                "texte": "1 carreau ↔ 100 N",
+                "mot": "كنختارو une échelle"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C1"
+          ],
+          "order_index": 1
+        },
+        {
+          "id": "eq_r2_poids",
+          "slide_type": "simulation",
+          "title": "Rappel : le poids P = m·g",
+          "screen_content": {
+            "lead": "Une force à distance, verticale, vers le bas, appliquée en G.",
+            "bullets": [
+              "P = m·g   (g = 10 N/kg)",
+              "P = 2 × 10 = 20 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_mouvement_inertie-tableau/forces.html?vue=poids",
+            "caption": "Rappel : le poids P = m·g",
+            "alt": "Une force à distance, verticale, vers le bas, appliquée en G."
+          },
+          "speech_text": {
+            "fr": "Une force très importante : le poids. Cette boule a une masse m égale deux kilogrammes. La Terre l’attire sans la toucher : c’est une force à distance ; la main qui pousse, c’était une force de contact. Le point d’application du poids est G, le centre de la boule. Sa direction : la verticale. Son sens : toujours vers le bas. Son intensité : P égale m fois g, avec g égale dix newtons par kilogramme. Donc P égale deux fois dix, vingt newtons. Avec l’échelle un carreau pour dix newtons : deux carreaux.",
+            "mixed": "دابا واحد la force مهمة بزاف: le poids. هاد الكورة عندها une masse، m égale deux kilogrammes. الأرض كتجذبها بلا ما تلمسها: هادي une force à distance. أما اليد اللي كتدفع، كانت une force de contact. le point d’application ديال le poids هو G، الوسط ديال الكورة. la direction ديالو هي la verticale. le sens ديالو ديما نحو التحت. و l’intensité ديالو: P égale m fois g، مع g égale dix newtons par kilogramme. إذن P égale deux fois dix، يعني vingt newtons. ومع l’échelle: un carreau لكل dix newtons، كتعطينا deux carreaux."
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "Une valise a une masse m = 5 kg (g = 10 N/kg). Son poids vaut…",
+            "options": [
+              "5 N",
+              "50 N",
+              "0,5 N"
+            ],
+            "correct": 1,
+            "timeout_seconds": 60,
+            "enonce_dit": "شوف هاد السؤال: واحد la valise، la masse ديالها cinq kilogrammes. شحال هو le poids ديالها؟",
+            "demonstration": {
+              "parole": "les données: m égale cinq kilogrammes، و g égale dix newtons par kilogramme. la relation: P égale m fois g. l’application numérique: P égale cinq fois dix. le résultat: P égale cinquante newtons.",
+              "lignes": [
+                {
+                  "texte": "m = 5 kg ; g = 10 N/kg",
+                  "mot": "les données"
+                },
+                {
+                  "texte": "P = m·g",
+                  "mot": "la relation"
+                },
+                {
+                  "texte": "P = 5 × 10",
+                  "mot": "l’application numérique"
+                },
+                {
+                  "texte": "P = 50 N",
+                  "mot": "le résultat"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "هاد الكورة",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "boule"
+                }
+              },
+              {
+                "mot": "هو G",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "point"
+                }
+              },
+              {
+                "mot": "هي la verticale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "droite"
+                }
+              },
+              {
+                "mot": "ديما نحو التحت",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "sens"
+                }
+              },
+              {
+                "mot": "P égale m fois g",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "relation"
+                }
+              },
+              {
+                "mot": "P égale deux fois dix",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "calcul"
+                }
+              },
+              {
+                "mot": "ومع l’échelle",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "echelle"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "P = m·g   (g = 10 N/kg)",
+                "mot": "P égale m fois g"
+              },
+              {
+                "texte": "P = 2 × 10 = 20 N",
+                "mot": "P égale deux fois dix"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "ماشي هي. نسيتي g. le poids هو m fois g، ماشي غير m. عاود حسب.",
+                    "ecrit": "Tu as oublié g : P = m·g, pas seulement m. Recalcule."
+                  },
+                  "2": {
+                    "parole": "الجواب هو cinquante newtons: P égale m fois g، يعني cinq fois dix.",
+                    "ecrit": "P = m·g = 5 × 10 = 50 N."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! P égale m fois g، يعني cinq fois dix، cinquante newtons.",
+                    "ecrit": "Bravo : P = m·g = 5 × 10 = 50 N."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "لا، قسمتي على g. ف le poids، كنضربو m فg، ما كنقسموش. عاود جرب.",
+                    "ecrit": "Tu as divisé par g : il faut multiplier, P = m·g."
+                  },
+                  "2": {
+                    "parole": "الجواب هو cinquante newtons، حيت P égale m fois g، cinq fois dix.",
+                    "ecrit": "P = m·g = 5 × 10 = 50 N."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C1"
+          ],
+          "order_index": 2
+        }
+      ]
+    },
+    {
+      "id": "eq_act_conditions",
+      "title": "Les conditions d’équilibre",
+      "phase": "cours",
+      "duration_minutes": 15,
+      "order_index": 1,
+      "slides": [
+        {
+          "id": "eq_r3_compense",
+          "slide_type": "simulation",
+          "title": "Deux forces qui se compensent",
+          "screen_content": {
+            "lead": "Même droite, sens contraires, même intensité.",
+            "bullets": [
+              "F⃗₁ + F⃗₂ = 0⃗"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_mouvement_inertie-tableau/forces.html?vue=compense",
+            "caption": "Deux forces qui se compensent",
+            "alt": "Même droite, sens contraires, même intensité."
+          },
+          "speech_text": {
+            "fr": "Voyons la même idée autrement. Cet anneau est tiré par deux dynamomètres. L’un tire vers la gauche : la force F un. L’autre tire vers la droite : la force F deux. Et l’anneau ne bouge pas. Pourquoi ? F un et F deux ont la même droite d’action et des sens contraires. Chaque dynamomètre indique cinq newtons : même intensité. Ces deux forces se compensent : vecteur F un plus vecteur F deux égale vecteur nul. Je répète : deux forces se compensent quand elles ont la même droite d’action, des sens contraires et la même intensité.",
+            "mixed": "نشوفو نفس الفكرة بطريقة أخرى. هاد l’anneau، deux dynamomètres كيجبدوه. واحد كيجبد نحو اليسار: la force F un. والآخر كيجبد نحو اليمين: la force F deux. و l’anneau ما كيتحركش. علاش؟ شوف: F un و F deux عندهم نفس la droite d’action، و les sens متعاكسين. وكل dynamomètre كيبين cinq newtons: نفس l’intensité. إذن هاد les deux forces se compensent: vecteur F un plus vecteur F deux égale vecteur nul. نعاود: deux forces كيتعادلو ملي يكون عندهم نفس la droite d’action، sens متعاكسين، ونفس l’intensité."
+          },
+          "question": {
+            "type": "vrai_faux",
+            "prompt": "Deux forces de même intensité et de sens contraires, mais sur deux droites parallèles différentes, se compensent.",
+            "options": [
+              "Vrai",
+              "Faux"
+            ],
+            "correct": 1,
+            "timeout_seconds": 40,
+            "enonce_dit": "شوف هاد السؤال: deux forces، نفس l’intensité، و sens متعاكسين، ولكن كل وحدة على droite بوحدها. واش se compensent؟ vrai ou faux؟"
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "deux dynamomètres كيجبدوه",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "anneau"
+                }
+              },
+              {
+                "mot": "la force F un",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "f1"
+                }
+              },
+              {
+                "mot": "la force F deux",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "f2"
+                }
+              },
+              {
+                "mot": "F un و F deux عندهم نفس la droite",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "droite"
+                }
+              },
+              {
+                "mot": "كيبين cinq newtons",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "intensites"
+                }
+              },
+              {
+                "mot": "les deux forces se compensent",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "somme"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "F⃗₁ + F⃗₂ = 0⃗",
+                "mot": "vecteur F un plus vecteur F deux"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "شوف مزيان: باش يتعادلو، خاصهم ثلاثة ديال الشروط. واش عندهم نفس la droite d’action؟",
+                    "ecrit": "Il faut trois conditions : ont-elles la même droite d’action ?"
+                  },
+                  "2": {
+                    "parole": "الجواب faux: خاصهم يكونو على نفس la droite d’action. هنا كل وحدة على droite بوحدها، إذن ما كيتعادلوش.",
+                    "ecrit": "Faux : il faut la même droite d’action ; ici les droites sont différentes."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! faux، حيت خاص حتى نفس la droite d’action، ماشي غير نفس l’intensité و sens متعاكسين.",
+                    "ecrit": "Bravo : Faux, il faut aussi la même droite d’action."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C1"
+          ],
+          "order_index": 0
+        },
+        {
+          "id": "eq_c1_experience",
+          "slide_type": "simulation",
+          "title": "Expérience : une plaque tirée par deux fils",
+          "screen_content": {
+            "lead": "Une plaque très légère, deux fils, deux dynamomètres.",
+            "bullets": [
+              "Poids de la plaque négligeable",
+              "Même droite ; F₁ = F₂ = 3 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/conditions.html?vue=plaque",
+            "caption": "Expérience : une plaque tirée par deux fils",
+            "alt": "Une plaque très légère, deux fils, deux dynamomètres."
+          },
+          "speech_text": {
+            "fr": "Une expérience. Voici une plaque de carton très légère : son poids est négligeable. Elle est percée en A et en B, et deux fils la relient à deux dynamomètres fixés sur la table. On la lâche de travers : elle tourne, puis elle s’arrête. Regarde les deux fils : à l’équilibre, ils sont sur la même droite. Lisons les dynamomètres : trois newtons à gauche, trois newtons à droite. Le fil de gauche exerce la force F un en A, le fil de droite la force F deux en B. Conclusion : à l’équilibre, les deux forces ont la même droite d’action et la même intensité.",
+            "mixed": "دابا واحد التجربة. هادي plaque ديال carton خفيفة بزاف: le poids ديالها négligeable. فيها جوج ثقوب، A و B، و deux fils كيربطوها ب deux dynamomètres مثبتين فوق la table. كنطلقوها معوجة: كتدور، ومن بعد كتوقف. شوف les deux fils: ف l’équilibre، كيكونو على نفس la droite. نقراو les dynamomètres: trois newtons على اليسار، و trois newtons على اليمين. الخيط ديال اليسار كيعطي la force F un ف A، والخيط ديال اليمين كيعطي la force F deux ف B. الخلاصة: ف l’équilibre، les deux forces عندهم نفس la droite d’action ونفس l’intensité."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "هادي plaque ديال carton",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "plaque"
+                }
+              },
+              {
+                "mot": "كنطلقوها معوجة",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "lache"
+                }
+              },
+              {
+                "mot": "شوف les deux fils",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "droite"
+                }
+              },
+              {
+                "mot": "نقراو les dynamomètres",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "lecture"
+                }
+              },
+              {
+                "mot": "الخيط ديال اليسار",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "الخلاصة",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conclusion"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Poids de la plaque négligeable",
+                "mot": "négligeable"
+              },
+              {
+                "texte": "Même droite ; F₁ = F₂ = 3 N",
+                "mot": "الخلاصة"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C2"
+          ],
+          "order_index": 1
+        },
+        {
+          "id": "eq_c2_conditions",
+          "slide_type": "simulation",
+          "title": "Les deux conditions d’équilibre",
+          "screen_content": {
+            "lead": "Somme nulle ET même droite d’action.",
+            "bullets": [
+              "1) F⃗₁ + F⃗₂ = 0⃗",
+              "2) même droite d’action"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/conditions.html?vue=deux",
+            "caption": "Les deux conditions d’équilibre",
+            "alt": "Somme nulle ET même droite d’action."
+          },
+          "speech_text": {
+            "fr": "Voyons pourquoi les deux fils doivent être alignés. Ici, deux forces de trois newtons, de sens contraires, mais sur deux droites différentes. Leur somme est nulle : vecteur F un plus vecteur F deux égale vecteur nul. Et pourtant, la plaque tourne ! Elle ne s’arrête que lorsque les deux forces sont sur la même droite. Retenons donc les deux conditions d’équilibre d’un solide soumis à deux forces. Première condition : vecteur F un plus vecteur F deux égale vecteur nul. Deuxième condition : les deux forces ont la même droite d’action.",
+            "mixed": "علاش خاص les deux fils يكونو على خط واحد؟ شوف: هنا deux forces ديال trois newtons، sens متعاكسين، ولكن كل وحدة على droite بوحدها. la somme ديالهم nulle: vecteur F un plus vecteur F deux égale vecteur nul. ومع ذلك، la plaque كتدور! وما كتوقف حتى كيوليو les deux forces على نفس la droite. إذن نحفظو les deux conditions d’équilibre ديال solide soumis à deux forces. الشرط اللول: vecteur F un plus vecteur F deux égale vecteur nul. الشرط الثاني: les deux forces عندهم نفس la droite d’action."
+          },
+          "question": {
+            "type": "vrai_faux",
+            "prompt": "Un solide soumis à deux forces dont la somme est nulle est forcément en équilibre.",
+            "options": [
+              "Vrai",
+              "Faux"
+            ],
+            "correct": 1,
+            "timeout_seconds": 40,
+            "enonce_dit": "شوف هاد السؤال: solide عليه deux forces، و la somme ديالهم nulle. واش ديما en équilibre؟ vrai ou faux؟"
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "هنا deux forces",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "la somme ديالهم nulle",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "somme"
+                }
+              },
+              {
+                "mot": "la plaque كتدور",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "tourne"
+                }
+              },
+              {
+                "mot": "وما كتوقف",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "arret"
+                }
+              },
+              {
+                "mot": "الشرط اللول",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "condition1"
+                }
+              },
+              {
+                "mot": "الشرط الثاني",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "condition2"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "1) F⃗₁ + F⃗₂ = 0⃗",
+                "mot": "الشرط اللول"
+              },
+              {
+                "texte": "2) même droite d’action",
+                "mot": "الشرط الثاني"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "عاود تفكر فالتجربة: la somme كانت nulle، واش la plaque بقات واقفة؟",
+                    "ecrit": "Repense à l’expérience : la somme était nulle ; la plaque est-elle restée immobile ?"
+                  },
+                  "2": {
+                    "parole": "الجواب faux: خاص حتى الشرط الثاني، نفس la droite d’action. بلاه، la plaque كتدور.",
+                    "ecrit": "Faux : il faut aussi la même droite d’action ; sinon la plaque tourne."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! faux، la somme nulle ما كافياش: خاص حتى نفس la droite d’action.",
+                    "ecrit": "Bravo : Faux, la somme nulle ne suffit pas ; il faut aussi la même droite d’action."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C2"
+          ],
+          "order_index": 2
+        }
+      ]
+    },
+    {
+      "id": "eq_act_fil",
+      "title": "Application 1 — Le fil et le centre de gravité",
+      "phase": "cours",
+      "duration_minutes": 20,
+      "order_index": 2,
+      "slides": [
+        {
+          "id": "eq_f1_fil",
+          "slide_type": "simulation",
+          "title": "Un corps suspendu à un fil",
+          "screen_content": {
+            "lead": "Le fil est vertical et passe par G.",
+            "bullets": [
+              "Le fil vertical passe par G",
+              "P⃗ + T⃗ = 0⃗ ; T = P"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/fil.html?vue=boule",
+            "caption": "Un corps suspendu à un fil",
+            "alt": "Le fil est vertical et passe par G."
+          },
+          "speech_text": {
+            "fr": "Première application : le fil. Une boule de cinq cents grammes est accrochée à une potence par un fil, au point A. On l’écarte et on la lâche : elle se balance, puis elle s’arrête. À l’équilibre, le fil est vertical. Et la verticale qui passe par A passe aussi par G, le centre de la boule. Sur la boule, deux forces : le poids P, appliqué en G, vers le bas, et la tension T du fil, appliquée en A, vers le haut. Les deux conditions sont vérifiées : P et T sont sur la même droite, le fil, et T égale P.",
+            "mixed": "اللول: le fil. هادي boule، cinq cents grammes، معلقة ف une potence بواحد le fil، ف النقطة A. كنبعدوها وكنطلقوها: كتمشي وتجي، ومن بعد كتوقف. ف l’équilibre، le fil كيكون vertical. و la verticale اللي كتدوز من A كتدوز حتى من G، الوسط ديال la boule. على la boule كاينين deux forces: le poids P، ف G، نحو التحت. و la tension T ديال الخيط، ف A، نحو الفوق. الشرطين متحققين: P و T على نفس la droite، اللي هي le fil، و T égale P."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "هادي boule",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "boule"
+                }
+              },
+              {
+                "mot": "كنبعدوها وكنطلقوها",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "lache"
+                }
+              },
+              {
+                "mot": "le fil كيكون vertical",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "arret"
+                }
+              },
+              {
+                "mot": "و la verticale اللي كتدوز",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "verticale"
+                }
+              },
+              {
+                "mot": "le poids P، ف G",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "P"
+                }
+              },
+              {
+                "mot": "و la tension T",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "T"
+                }
+              },
+              {
+                "mot": "الشرطين متحققين",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "droite"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Le fil vertical passe par G",
+                "mot": "و la verticale اللي كتدوز"
+              },
+              {
+                "texte": "P⃗ + T⃗ = 0⃗ ; T = P",
+                "mot": "الشرطين متحققين"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C3"
+          ],
+          "order_index": 0
+        },
+        {
+          "id": "eq_f2_methode",
+          "slide_type": "simulation",
+          "title": "Méthode : la tension d’un fil",
+          "screen_content": {
+            "lead": "Une lampe de 1,5 kg suspendue au plafond.",
+            "bullets": [
+              "1) système 2) forces 3) équilibre 4) calcul",
+              "T = P = 1,5 × 10 = 15 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/fil.html?vue=methode",
+            "caption": "Méthode : la tension d’un fil",
+            "alt": "Une lampe de 1,5 kg suspendue au plafond."
+          },
+          "speech_text": {
+            "fr": "Voici la méthode, avec une lampe de un virgule cinq kilogramme suspendue au plafond. Étape un : le système, la lampe. Étape deux : les forces, le poids P et la tension T du fil. Étape trois : la lampe est en équilibre, donc vecteur P plus vecteur T égale vecteur nul, et même droite d’action. Étape quatre : le calcul. T égale P égale m fois g, soit un virgule cinq fois dix : quinze newtons.",
+            "mixed": "دابا la méthode، مع une lampe، un virgule cinq kilogramme، معلقة ف السقف. l’étape une: le système، اللي هو la lampe. l’étape deux: les forces، le poids P و la tension T ديال الخيط. l’étape trois: la lampe en équilibre، إذن vecteur P plus vecteur T égale vecteur nul، ونفس la droite d’action. l’étape quatre: الحساب. T égale P égale m fois g، يعني un virgule cinq fois dix: quinze newtons."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "مع une lampe",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "lampe"
+                }
+              },
+              {
+                "mot": "l’étape une",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "systeme"
+                }
+              },
+              {
+                "mot": "l’étape deux",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "l’étape trois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conditions"
+                }
+              },
+              {
+                "mot": "l’étape quatre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "calcul"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "1) système 2) forces 3) équilibre 4) calcul",
+                "mot": "l’étape une"
+              },
+              {
+                "texte": "T = P = 1,5 × 10 = 15 N",
+                "mot": "T égale P égale"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C3"
+          ],
+          "order_index": 1
+        },
+        {
+          "id": "eq_f3_eleve",
+          "slide_type": "simulation",
+          "title": "À toi : le pot de fleurs",
+          "screen_content": {
+            "lead": "Un pot de 3 kg suspendu à une corde, immobile.",
+            "bullets": [
+              "m = 3 kg ; g = 10 N/kg"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/fil.html?vue=eleve",
+            "caption": "À toi : le pot de fleurs",
+            "alt": "Un pot de 3 kg suspendu à une corde, immobile."
+          },
+          "speech_text": {
+            "fr": "À toi : un pot de fleurs de trois kilogrammes est suspendu à une corde, immobile. Quelle est la tension de la corde ?",
+            "mixed": "دابا نتا: un pot de fleurs، trois kilogrammes، معلق ف une corde، وما كيتحركش. شحال هي la tension ديال la corde؟"
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "Un pot de 3 kg est suspendu immobile (g = 10 N/kg). La tension de la corde vaut…",
+            "options": [
+              "3 N",
+              "30 N",
+              "0,3 N"
+            ],
+            "correct": 1,
+            "timeout_seconds": 60,
+            "enonce_dit": "شوف هاد السؤال: شحال هي la tension ديال la corde؟",
+            "demonstration": {
+              "parole": "le système: le pot. les forces: P و T. l’équilibre: T égale P. le calcul: T égale m fois g، trois fois dix، يعني trente newtons.",
+              "lignes": [
+                {
+                  "texte": "Système : {le pot} ; forces P⃗ et T⃗",
+                  "mot": "le système"
+                },
+                {
+                  "texte": "Équilibre : T = P",
+                  "mot": "l’équilibre",
+                  "allume": "forces"
+                },
+                {
+                  "texte": "T = m·g = 3 × 10 = 30 N",
+                  "mot": "le calcul",
+                  "allume": "calcul"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "un pot de fleurs",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "pot"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "m = 3 kg ; g = 10 N/kg",
+                "mot": "un pot de fleurs"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "نسيتي g. T égale P، و P égale m fois g. عاود حسب.",
+                    "ecrit": "Tu as oublié g : T = P = m·g."
+                  },
+                  "2": {
+                    "parole": "الجواب trente newtons: T égale P، trois fois dix.",
+                    "ecrit": "T = P = 3 × 10 = 30 N."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! T égale P، trois fois dix، trente newtons.",
+                    "ecrit": "Bravo : T = P = 3 × 10 = 30 N."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "قسمتي على g. le poids هو m fois g. عاود جرب.",
+                    "ecrit": "Tu as divisé par g : P = m·g."
+                  },
+                  "2": {
+                    "parole": "الجواب trente newtons، حيت T égale P، trois fois dix.",
+                    "ecrit": "T = P = m·g = 30 N."
+                  }
+                }
+              }
+            },
+            "apres_reponse": [
+              {
+                "sim_avant": {
+                  "conclusions": false
+                },
+                "etapes": [
+                  {
+                    "commande": "set_parameters",
+                    "parametres": {
+                      "conclusions": true
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "forces"
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "calcul"
+                    }
+                  }
+                ],
+                "duree_s": 7
+              }
+            ]
+          },
+          "competence_ids": [
+            "C3"
+          ],
+          "order_index": 2
+        },
+        {
+          "id": "eq_g1_suspension",
+          "slide_type": "simulation",
+          "title": "Le centre de gravité d’une plaque",
+          "screen_content": {
+            "lead": "Suspendre deux fois, tracer deux verticales.",
+            "bullets": [
+              "Suspendue par A, puis par B"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plaque.html?vue=suspension",
+            "caption": "Le centre de gravité d’une plaque",
+            "alt": "Suspendre deux fois, tracer deux verticales."
+          },
+          "speech_text": {
+            "fr": "Le fil nous donne une méthode pour trouver le centre de gravité d’une plaque de forme quelconque. On la suspend par le trou A à un clou : elle se balance puis s’arrête. Le fil est vertical et passe par G : on trace donc la verticale de A sur la plaque, avec un fil à plomb. Puis on la suspend par le trou B : elle s’arrête, et on trace la verticale de B. Regarde bien.",
+            "mixed": "le fil كيعطينا طريقة باش نلقاو le centre de gravité ديال plaque عندها forme quelconque. كنعلقوها من الثقب A ف واحد المسمار: كتمشي وتجي ومن بعد كتوقف. الخيط vertical وكيدوز من G: إذن كنرسمو la verticale ديال A فوق la plaque، ب le fil à plomb. ومن بعد كنعلقوها من الثقب B: كتوقف، وكنرسمو la verticale ديال B. شوف مزيان."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "ديال plaque عندها",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "plaque"
+                }
+              },
+              {
+                "mot": "كنعلقوها من الثقب A",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "suspendA"
+                }
+              },
+              {
+                "mot": "إذن كنرسمو la verticale ديال A",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "traceA"
+                }
+              },
+              {
+                "mot": "كنعلقوها من الثقب B",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "suspendB"
+                }
+              },
+              {
+                "mot": "وكنرسمو la verticale ديال B",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "traceB"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Suspendue par A, puis par B",
+                "mot": "كنعلقوها من الثقب A"
+              }
+            ],
+            "reponses": {},
+            "observation": {
+              "apres_mot": "شوف مزيان.",
+              "sim_avant": {
+                "conclusions": false
+              },
+              "sim_apres": {
+                "conclusions": true
+              },
+              "gestes": [
+                {
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "G"
+                  }
+                },
+                {
+                  "repere": "plaque"
+                }
+              ],
+              "enonce": "Les deux traits se coupent en un point. Quel est ce point ?",
+              "enonce_dit": "الجوج خطوط كيتقاطعو ف نقطة. شنو هي هاد النقطة؟",
+              "silence_s": 8,
+              "indices": [
+                {
+                  "texte": "Chaque verticale passe par le même point de la plaque.",
+                  "dit": "كل verticale كتدوز من نفس النقطة ديال la plaque.",
+                  "repere": "plaque"
+                },
+                {
+                  "texte": "Lequel ? Celui où s’applique le poids.",
+                  "dit": "أشمن نقطة؟ اللي فيها كيتطبق le poids."
+                }
+              ],
+              "choix": [
+                "Le trou A",
+                "Le centre de gravité G",
+                "Un point quelconque"
+              ],
+              "bonne": 1,
+              "retours": [
+                {
+                  "parole": "لا، A غير فين علقناها المرة اللولة. الخط الثاني ما كيدوزش من A.",
+                  "ecrit": "Non : A est seulement le premier point de suspension."
+                },
+                {
+                  "parole": "برافو! هي le centre de gravité G، حيت كل verticale كتدوز منو.",
+                  "ecrit": "Oui : le centre de gravité G, car chaque verticale passe par lui."
+                },
+                {
+                  "parole": "لا، ماشي أي نقطة: كل verticale كتدوز من G، إذن كيتقاطعو ف G.",
+                  "ecrit": "Non : chaque verticale passe par G, elles se coupent donc en G."
+                }
+              ],
+              "solution": {
+                "parole": "الجوج verticales كيتقاطعو ف le centre de gravité G.",
+                "ecrit": "Les deux verticales se coupent au centre de gravité G."
+              }
+            }
+          },
+          "competence_ids": [
+            "C3"
+          ],
+          "order_index": 3
+        },
+        {
+          "id": "eq_g2_verification",
+          "slide_type": "simulation",
+          "title": "Vérifier : la pointe du crayon",
+          "screen_content": {
+            "lead": "Posée sur G, la plaque tient.",
+            "bullets": [
+              "Sur G : équilibre ; ailleurs : elle bascule"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plaque.html?vue=verification",
+            "caption": "Vérifier : la pointe du crayon",
+            "alt": "Posée sur G, la plaque tient."
+          },
+          "speech_text": {
+            "fr": "Vérifions. La plaque porte maintenant le point G. Posons-la à plat sur la pointe d’un crayon, juste sous G : elle tient en équilibre ! Le poids, appliqué en G, et la réaction de la pointe sont sur la même verticale. Posons-la sur un autre point : elle bascule. Conclusion : G est bien le centre de gravité de la plaque.",
+            "mixed": "نتأكدو. دابا la plaque فيها النقطة G. نحطوها على الراس ديال un crayon، تحت G بالضبط: كتبقى en équilibre! le poids اللي ف G، و la réaction ديال الراس، على نفس la verticale. ودابا نحطوها على نقطة أخرى: كتطيح. الخلاصة: G هو le centre de gravité ديال la plaque."
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "Pour trouver le centre de gravité d’une plaque par suspension, il faut la suspendre…",
+            "options": [
+              "une seule fois",
+              "par deux points différents",
+              "par son milieu"
+            ],
+            "correct": 1,
+            "timeout_seconds": 40,
+            "enonce_dit": "شوف هاد السؤال: باش نلقاو le centre de gravité ب la suspension، شحال من مرة خاصنا نعلقو la plaque؟"
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "دابا la plaque",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "plaque"
+                }
+              },
+              {
+                "mot": "فيها النقطة G",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "G"
+                }
+              },
+              {
+                "mot": "نحطوها على الراس",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "pose"
+                }
+              },
+              {
+                "mot": "على نقطة أخرى",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "autre"
+                }
+              },
+              {
+                "mot": "الخلاصة",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conclusion"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Sur G : équilibre ; ailleurs : elle bascule",
+                "mot": "كتطيح"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "verticale وحدة كتعطينا خط، ماشي نقطة. شحال خاصنا ديال الخطوط باش نلقاو نقطة؟",
+                    "ecrit": "Une verticale donne une droite, pas un point. Combien de droites faut-il ?"
+                  },
+                  "2": {
+                    "parole": "الجواب: من جوج نقط مختلفين. الجوج verticales كيتقاطعو ف G.",
+                    "ecrit": "Par deux points différents : les deux verticales se coupent en G."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! جوج suspensions، جوج verticales، كيتقاطعو ف G.",
+                    "ecrit": "Bravo : deux suspensions, deux verticales qui se coupent en G."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "ما كنعرفوش الوسط ديال plaque ب forme quelconque: هادشي اللي كنقلبو عليه.",
+                    "ecrit": "On ne connaît pas le milieu d’une plaque quelconque : c’est justement ce qu’on cherche."
+                  },
+                  "2": {
+                    "parole": "الجواب: من جوج نقط مختلفين، والجوج verticales كيتقاطعو ف G.",
+                    "ecrit": "Par deux points différents : les verticales se coupent en G."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C3"
+          ],
+          "order_index": 4
+        }
+      ]
+    },
+    {
+      "id": "eq_act_ressort",
+      "title": "Application 2 — La tension d’un ressort",
+      "phase": "cours",
+      "duration_minutes": 30,
+      "order_index": 3,
+      "slides": [
+        {
+          "id": "eq_h1_ressort",
+          "slide_type": "simulation",
+          "title": "L’allongement d’un ressort",
+          "screen_content": {
+            "lead": "Δl = l − l₀.",
+            "bullets": [
+              "Δl = l − l₀ = 12 − 10 = 2 cm",
+              "T = P = m·g = 1 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/ressort.html?vue=allongement",
+            "caption": "L’allongement d’un ressort",
+            "alt": "Δl = l − l₀."
+          },
+          "speech_text": {
+            "fr": "Deuxième application : le ressort. Voici un ressort à spires non jointives, accroché à une potence, à côté d’une règle. À vide, sa longueur est l zéro égale dix centimètres. On accroche une masse de cent grammes : le ressort s’allonge. Sa longueur devient l égale douze centimètres. L’allongement, c’est delta l égale l moins l zéro : deux centimètres. Sur la masse, deux forces : le poids P vers le bas, et la tension T du ressort vers le haut. À l’équilibre, T égale P égale m fois g, soit un newton.",
+            "mixed": "الثاني: le ressort. هادا un ressort à spires non jointives، معلق ف une potence، وحداه une règle. بلا والو، الطول ديالو l zéro égale dix centimètres. كنعلقو une masse ديال cent grammes: le ressort كيتمد. الطول ديالو كيولي l égale douze centimètres. l’allongement هو delta l égale l moins l zéro، يعني deux centimètres. على la masse كاينين deux forces: le poids P نحو التحت، و la tension T ديال le ressort نحو الفوق. ف l’équilibre، T égale P égale m fois g، يعني un newton."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "هادا un ressort",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "ressort"
+                }
+              },
+              {
+                "mot": "كنعلقو une masse",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "accroche"
+                }
+              },
+              {
+                "mot": "كيولي l égale douze",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "l"
+                }
+              },
+              {
+                "mot": "l’allongement هو",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "dl"
+                }
+              },
+              {
+                "mot": "على la masse كاينين",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "T égale P égale m fois g",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "egal"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Δl = l − l₀ = 12 − 10 = 2 cm",
+                "mot": "l’allongement هو"
+              },
+              {
+                "texte": "T = P = m·g = 1 N",
+                "mot": "T égale P égale m fois g"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 0
+        },
+        {
+          "id": "eq_h2_mesures",
+          "slide_type": "simulation",
+          "title": "Les mesures",
+          "screen_content": {
+            "lead": "Quatre masses, quatre allongements.",
+            "bullets": [
+              "T et Δl doublent ensemble"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/ressort.html?vue=mesures",
+            "caption": "Les mesures",
+            "alt": "Quatre masses, quatre allongements."
+          },
+          "speech_text": {
+            "fr": "Faisons des mesures. On accroche cent grammes : T égale un newton, et delta l égale deux centimètres. Deux cents grammes : deux newtons, quatre centimètres. Trois cents grammes : trois newtons, six centimètres. Quatre cents grammes : quatre newtons, huit centimètres. Regarde le tableau : quand la tension double, l’allongement double aussi.",
+            "mixed": "نديرو des mesures. كنعلقو cent grammes: T égale un newton، و delta l égale deux centimètres. deux cents grammes: deux newtons، و quatre centimètres. trois cents grammes: trois newtons، و six centimètres. quatre cents grammes: quatre newtons، و huit centimètres. شوف le tableau: ملي la tension كتضاعف، l’allongement حتى هو كيتضاعف."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "نديرو des mesures",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "ressort"
+                }
+              },
+              {
+                "mot": "كنعلقو cent grammes",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "m1"
+                }
+              },
+              {
+                "mot": "deux cents grammes",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "m2"
+                }
+              },
+              {
+                "mot": "trois cents grammes",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "m3"
+                }
+              },
+              {
+                "mot": "quatre cents grammes",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "m4"
+                }
+              },
+              {
+                "mot": "شوف le tableau",
+                "repere": "tableau"
+              }
+            ],
+            "centre": [
+              {
+                "texte": "T et Δl doublent ensemble",
+                "mot": "شوف le tableau"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 1
+        },
+        {
+          "id": "eq_h3_courbe",
+          "slide_type": "simulation",
+          "title": "La courbe T = f(Δl)",
+          "screen_content": {
+            "lead": "Une droite qui passe par l’origine.",
+            "bullets": [
+              "T proportionnelle à Δl",
+              "k = 4/0,08 = 50 N/m"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/ressort.html?vue=courbe",
+            "caption": "La courbe T = f(Δl)",
+            "alt": "Une droite qui passe par l’origine."
+          },
+          "speech_text": {
+            "fr": "Traçons la tension T en fonction de l’allongement delta l. Les axes : delta l en centimètres, T en newtons. Les quatre points du tableau. Ils sont alignés sur une droite, et cette droite passe par l’origine : T est proportionnelle à delta l. Calculons la pente : delta T égale quatre newtons, pour un allongement de huit centimètres, soit zéro virgule zéro huit mètre. La pente vaut quatre sur zéro virgule zéro huit : cinquante newtons par mètre. Cette pente, on l’appelle k.",
+            "mixed": "نرسمو la tension T en fonction de l’allongement delta l. les axes: delta l ب centimètres، و T ب newtons. les quatre points ديال le tableau. كاينين على une droite، وهاد la droite كتدوز من l’origine: T proportionnelle à delta l. نحسبو la pente: delta T égale quatre newtons، ل allongement ديال huit centimètres، يعني zéro virgule zéro huit mètre. la pente كتساوي quatre sur zéro virgule zéro huit: cinquante newtons par mètre. هاد la pente كنسميوها k."
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "La courbe T = f(Δl) d’un ressort est…",
+            "options": [
+              "une droite qui passe par l’origine",
+              "une courbe qui monte de plus en plus vite",
+              "une droite horizontale"
+            ],
+            "correct": 0,
+            "timeout_seconds": 40,
+            "enonce_dit": "شوف هاد السؤال: la courbe T en fonction de delta l ديال un ressort، كيفاش داير؟"
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "les axes",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "axes"
+                }
+              },
+              {
+                "mot": "les quatre points",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "points"
+                }
+              },
+              {
+                "mot": "كاينين على une droite",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "droite"
+                }
+              },
+              {
+                "mot": "كتدوز من l’origine",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "origine"
+                }
+              },
+              {
+                "mot": "نحسبو la pente",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "pente"
+                }
+              },
+              {
+                "mot": "cinquante newtons par mètre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "k"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "T proportionnelle à Δl",
+                "mot": "كتدوز من l’origine"
+              },
+              {
+                "texte": "k = 4/0,08 = 50 N/m",
+                "mot": "cinquante newtons par mètre"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "juste": {
+                    "parole": "برافو! une droite كتدوز من l’origine: T proportionnelle à delta l.",
+                    "ecrit": "Bravo : une droite par l’origine, T est proportionnelle à Δl."
+                  }
+                },
+                "1": {
+                  "1": {
+                    "parole": "شوف les points: كاينين كاملين على خط مستقيم. واش كتزيد بالزربة؟",
+                    "ecrit": "Regarde les points : ils sont tous alignés."
+                  },
+                  "2": {
+                    "parole": "الجواب: une droite كتدوز من l’origine.",
+                    "ecrit": "Une droite qui passe par l’origine."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "droite horizontale معناها T ما كتبدلش. واش T بقات هي هي؟",
+                    "ecrit": "Horizontale voudrait dire que T ne change pas."
+                  },
+                  "2": {
+                    "parole": "الجواب: une droite كتدوز من l’origine، T كتزيد مع delta l.",
+                    "ecrit": "Une droite par l’origine : T augmente avec Δl."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 2
+        },
+        {
+          "id": "eq_h4_raideur",
+          "slide_type": "simulation",
+          "title": "La loi de Hooke",
+          "screen_content": {
+            "lead": "T = k·Δl : k est la raideur.",
+            "bullets": [
+              "T = k·Δl",
+              "T en N ; Δl en m ; k en N/m"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/ressort.html?vue=raideur",
+            "caption": "La loi de Hooke",
+            "alt": "T = k·Δl : k est la raideur."
+          },
+          "speech_text": {
+            "fr": "Comparons deux ressorts. À gauche, k égale cinquante newtons par mètre ; à droite, un ressort plus raide, k égale cent newtons par mètre. On accroche la même masse de deux cents grammes : la même tension de deux newtons. Le premier s’allonge de quatre centimètres, le ressort raide de deux centimètres seulement. C’est la loi de Hooke : T égale k fois delta l. T en newtons, delta l en mètres, et k, la raideur du ressort, en newtons par mètre.",
+            "mixed": "نقارنو جوج ressorts. على اليسار، k égale cinquante newtons par mètre. على اليمين، un ressort أقوى، k égale cent newtons par mètre. كنعلقو نفس la masse، deux cents grammes: نفس la tension، deux newtons. اللول كيتمد ب quatre centimètres، والقوي غير ب deux centimètres. هادي هي la loi de Hooke: T égale k fois delta l. T ب newtons، delta l ب mètres، و k، la raideur ديال le ressort، ب newtons par mètre."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "نقارنو جوج ressorts",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "ressorts"
+                }
+              },
+              {
+                "mot": "كنعلقو نفس la masse",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "accroche"
+                }
+              },
+              {
+                "mot": "اللول كيتمد",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "compare"
+                }
+              },
+              {
+                "mot": "هادي هي la loi de Hooke",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "loi"
+                }
+              },
+              {
+                "mot": "T ب newtons",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "unites"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "T = k·Δl",
+                "mot": "هادي هي la loi de Hooke"
+              },
+              {
+                "texte": "T en N ; Δl en m ; k en N/m",
+                "mot": "T ب newtons"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 3
+        },
+        {
+          "id": "eq_h5_phet",
+          "slide_type": "simulation",
+          "title": "Manipule : masses et ressorts",
+          "screen_content": {
+            "lead": "Accroche des masses, mesure l’allongement, change la raideur.",
+            "bullets": [
+              "Accroche 100 g, puis 200 g : mesure Δl avec la règle",
+              "Δl double quand la masse double",
+              "Raideur plus grande : Δl plus petit"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "https://phet.colorado.edu/sims/html/masses-and-springs/latest/masses-and-springs_fr.html",
+            "caption": "Manipule : masses et ressorts",
+            "alt": "Simulation PhET « Masses et ressorts » (Université du Colorado), en français : l’élève accroche des masses à des ressorts, mesure l’allongement avec une règle et change la raideur."
+          },
+          "speech_text": {
+            "fr": "À toi de manipuler, avec la simulation masses et ressorts. Choisis l’écran Intro. Accroche la masse de cent grammes à un ressort, et mets l’amortissement au maximum pour qu’elle s’arrête vite. Avec la règle, mesure l’allongement. Puis accroche deux cents grammes : l’allongement double. Enfin, augmente la raideur du ressort avec son curseur : pour la même masse, il s’allonge moins. C’est exactement la loi de Hooke. Quand tu as fini, passe à la suite.",
+            "mixed": "دابا نتا اللي غادي تخدم، ب la simulation masses et ressorts. ختار l’écran Intro. علق la masse ديال cent grammes ف un ressort، ودير l’amortissement ف الماكسيموم باش توقف بالزربة. ب la règle، قيس l’allongement. من بعد علق deux cents grammes: l’allongement كيتضاعف. وفالأخير، زيد la raideur ديال le ressort ب le curseur ديالها: مع نفس la masse، كيتمد قل. هادي هي la loi de Hooke. ملي تسالي، دوز للي من بعد."
+          },
+          "concentration": {
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 4
+        },
+        {
+          "id": "eq_h6_methode",
+          "slide_type": "simulation",
+          "title": "Méthode : la longueur d’un ressort",
+          "screen_content": {
+            "lead": "k = 20 N/m, l₀ = 15 cm, m = 200 g.",
+            "bullets": [
+              "T = P = 2 N ; Δl = T/k = 0,1 m",
+              "l = l₀ + Δl = 25 cm"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/ressort.html?vue=methode",
+            "caption": "Méthode : la longueur d’un ressort",
+            "alt": "k = 20 N/m, l₀ = 15 cm, m = 200 g."
+          },
+          "speech_text": {
+            "fr": "Voici la méthode. Un ressort de raideur vingt newtons par mètre, de longueur à vide quinze centimètres. On accroche une masse de deux cents grammes. Étape un : le système, la masse. Étape deux : les forces, P et T. Étape trois : l’équilibre, T égale P égale m fois g, zéro virgule deux fois dix, deux newtons. Étape quatre : la loi de Hooke, T égale k fois delta l, donc delta l égale T sur k. Delta l égale deux sur vingt, zéro virgule un mètre, soit dix centimètres. Étape cinq : la longueur, l égale l zéro plus delta l, quinze plus dix, vingt-cinq centimètres.",
+            "mixed": "دابا la méthode. un ressort، la raideur ديالو vingt newtons par mètre، و الطول ديالو بلا والو quinze centimètres. كنعلقو une masse ديال deux cents grammes. l’étape une: le système، اللي هو la masse. l’étape deux: les forces، P و T. l’étape trois: l’équilibre، T égale P égale m fois g، zéro virgule deux fois dix، يعني deux newtons. l’étape quatre: la loi de Hooke، T égale k fois delta l، إذن delta l égale T sur k. delta l égale deux sur vingt، zéro virgule un mètre، يعني dix centimètres. l’étape cinq: الطول، l égale l zéro plus delta l، quinze plus dix، يعني vingt-cinq centimètres."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "un ressort، la raideur",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "donnees"
+                }
+              },
+              {
+                "mot": "كنعلقو une masse",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "accroche"
+                }
+              },
+              {
+                "mot": "l’étape une",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "systeme"
+                }
+              },
+              {
+                "mot": "l’étape deux",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "l’étape trois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "equilibre"
+                }
+              },
+              {
+                "mot": "l’étape quatre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "hooke"
+                }
+              },
+              {
+                "mot": "delta l égale deux sur vingt",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "dl"
+                }
+              },
+              {
+                "mot": "l’étape cinq",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "l"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "T = P = 2 N ; Δl = T/k = 0,1 m",
+                "mot": "l’étape quatre"
+              },
+              {
+                "texte": "l = l₀ + Δl = 25 cm",
+                "mot": "l’étape cinq"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 5
+        },
+        {
+          "id": "eq_h7_eleve",
+          "slide_type": "simulation",
+          "title": "À toi : la masse inconnue",
+          "screen_content": {
+            "lead": "k = 40 N/m, l₀ = 10 cm, l = 15 cm : m = ?",
+            "bullets": [
+              "k = 40 N/m ; l₀ = 10 cm ; l = 15 cm"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/ressort.html?vue=eleve",
+            "caption": "À toi : la masse inconnue",
+            "alt": "k = 40 N/m, l₀ = 10 cm, l = 15 cm : m = ?"
+          },
+          "speech_text": {
+            "fr": "À toi : un ressort de raideur quarante newtons par mètre, de longueur à vide dix centimètres. On accroche une masse inconnue : sa longueur devient quinze centimètres. Quelle est la masse ?",
+            "mixed": "دابا نتا: un ressort، la raideur ديالو quarante newtons par mètre، والطول ديالو بلا والو dix centimètres. كنعلقو une masse ما كنعرفوهاش: الطول كيولي quinze centimètres. شحال هي la masse؟"
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "k = 40 N/m, l₀ = 10 cm, l = 15 cm (g = 10 N/kg). La masse vaut…",
+            "options": [
+              "200 g",
+              "2 kg",
+              "20 g"
+            ],
+            "correct": 0,
+            "timeout_seconds": 60,
+            "enonce_dit": "شوف هاد السؤال: شحال هي la masse؟",
+            "demonstration": {
+              "parole": "l’allongement: delta l égale quinze moins dix، cinq centimètres، يعني zéro virgule zéro cinq mètre. la loi de Hooke: T égale quarante fois zéro virgule zéro cinq، deux newtons. l’équilibre: P égale T، إذن m égale T sur g، deux sur dix، zéro virgule deux kilogramme، يعني deux cents grammes.",
+              "lignes": [
+                {
+                  "texte": "Δl = 15 − 10 = 5 cm = 0,05 m",
+                  "mot": "l’allongement",
+                  "allume": "dl"
+                },
+                {
+                  "texte": "T = k·Δl = 40 × 0,05 = 2 N",
+                  "mot": "la loi de Hooke",
+                  "allume": "T"
+                },
+                {
+                  "texte": "P = T ⇒ m = T/g = 2/10 = 0,2 kg = 200 g",
+                  "mot": "l’équilibre",
+                  "allume": "m"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "un ressort، la raideur",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "donnees"
+                }
+              },
+              {
+                "mot": "كنعلقو une masse",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "accroche"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "k = 40 N/m ; l₀ = 10 cm ; l = 15 cm",
+                "mot": "un ressort، la raideur"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "juste": {
+                    "parole": "برافو! T égale deux newtons، و m égale zéro virgule deux kilogramme، يعني deux cents grammes.",
+                    "ecrit": "Bravo : T = 2 N, m = 0,2 kg = 200 g."
+                  }
+                },
+                "1": {
+                  "1": {
+                    "parole": "نسيتي تقسم على g. m égale T sur g.",
+                    "ecrit": "Tu as oublié de diviser par g : m = T/g."
+                  },
+                  "2": {
+                    "parole": "الجواب deux cents grammes: T égale deux newtons، و m égale deux sur dix.",
+                    "ecrit": "T = 2 N ; m = 2/10 = 0,2 kg = 200 g."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "شوف delta l: خاصو يكون ب mètres، zéro virgule zéro cinq، ماشي cinq.",
+                    "ecrit": "Δl doit être en mètres : 0,05 m."
+                  },
+                  "2": {
+                    "parole": "الجواب deux cents grammes: delta l zéro virgule zéro cinq، T deux newtons، m zéro virgule deux kilogramme.",
+                    "ecrit": "Δl = 0,05 m ; T = 2 N ; m = 0,2 kg = 200 g."
+                  }
+                }
+              }
+            },
+            "apres_reponse": [
+              {
+                "sim_avant": {
+                  "conclusions": false
+                },
+                "etapes": [
+                  {
+                    "commande": "set_parameters",
+                    "parametres": {
+                      "conclusions": true
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "dl"
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "T"
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "m"
+                    }
+                  }
+                ],
+                "duree_s": 7
+              }
+            ]
+          },
+          "competence_ids": [
+            "C4"
+          ],
+          "order_index": 6
+        }
+      ]
+    },
+    {
+      "id": "eq_act_archimede",
+      "title": "Application 3 — La poussée d’Archimède",
+      "phase": "cours",
+      "duration_minutes": 25,
+      "order_index": 4,
+      "slides": [
+        {
+          "id": "eq_a1_constat",
+          "slide_type": "simulation",
+          "title": "Un corps plongé dans l’eau",
+          "screen_content": {
+            "lead": "Il paraît plus léger.",
+            "bullets": [
+              "Air : 5 N ; eau : 3 N",
+              "F_A = 5 − 3 = 2 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/archimede.html?vue=constat",
+            "caption": "Un corps plongé dans l’eau",
+            "alt": "Il paraît plus léger."
+          },
+          "speech_text": {
+            "fr": "Troisième application : l’eau. Un cylindre de métal est pendu à un dynamomètre. Dans l’air, le dynamomètre indique cinq newtons. Montons un bécher d’eau : le cylindre est plongé dans l’eau. Le dynamomètre indique maintenant trois newtons : le cylindre paraît plus léger ! L’eau le pousse vers le haut : c’est la poussée d’Archimède, F A. Sa valeur : F A égale cinq moins trois, deux newtons.",
+            "mixed": "الثالث: الما. un cylindre ديال métal معلق ف un dynamomètre. ف الهوا، le dynamomètre كيبين cinq newtons. نطلعو un bécher فيه الما: le cylindre كيغطس ف الما. دابا le dynamomètre كيبين trois newtons: le cylindre ولا كيبان خفيف! الما كيدفعو نحو الفوق: هادي هي la poussée d’Archimède، F A. القيمة ديالها: F A égale cinq moins trois، يعني deux newtons."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "ف الهوا، le dynamomètre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "air"
+                }
+              },
+              {
+                "mot": "نطلعو un bécher",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "plonge"
+                }
+              },
+              {
+                "mot": "دابا le dynamomètre كيبين trois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "lecture"
+                }
+              },
+              {
+                "mot": "الما كيدفعو نحو الفوق",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "poussee"
+                }
+              },
+              {
+                "mot": "F A égale cinq moins trois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "calcul"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Air : 5 N ; eau : 3 N",
+                "mot": "دابا le dynamomètre كيبين trois"
+              },
+              {
+                "texte": "F_A = 5 − 3 = 2 N",
+                "mot": "F A égale cinq moins trois"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C5"
+          ],
+          "order_index": 0
+        },
+        {
+          "id": "eq_a2_deplace",
+          "slide_type": "simulation",
+          "title": "L’eau déplacée",
+          "screen_content": {
+            "lead": "F_A = poids du liquide déplacé.",
+            "bullets": [
+              "V = 200 mL ⇒ m = 200 g ⇒ P = 2 N",
+              "F_A = poids du liquide déplacé"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/archimede.html?vue=deplace",
+            "caption": "L’eau déplacée",
+            "alt": "F_A = poids du liquide déplacé."
+          },
+          "speech_text": {
+            "fr": "D’où vient cette valeur ? Voici un vase à trop-plein, rempli d’eau jusqu’au bec. Plongeons le même cylindre : l’eau déborde par le bec et coule dans une éprouvette graduée. On recueille deux cents millilitres d’eau. Leur masse est deux cents grammes, donc leur poids est deux newtons. C’est exactement la poussée ! La poussée d’Archimède est égale au poids du liquide déplacé.",
+            "mixed": "منين جات هاد القيمة؟ هادا un vase à trop-plein، عامر بالما حتى للبزبوز. نغطسو نفس le cylindre: الما كيفيض من البزبوز وكيطيح ف une éprouvette graduée. كنجمعو deux cents millilitres ديال الما. la masse ديالها deux cents grammes، إذن le poids ديالها deux newtons. هي بالضبط la poussée! la poussée d’Archimède كتساوي le poids ديال le liquide déplacé."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "هادا un vase",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "vase"
+                }
+              },
+              {
+                "mot": "نغطسو نفس le cylindre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "plonge"
+                }
+              },
+              {
+                "mot": "كنجمعو deux cents millilitres",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "recueilli"
+                }
+              },
+              {
+                "mot": "la masse ديالها",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "poids"
+                }
+              },
+              {
+                "mot": "هي بالضبط la poussée",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "egal"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "V = 200 mL ⇒ m = 200 g ⇒ P = 2 N",
+                "mot": "la masse ديالها"
+              },
+              {
+                "texte": "F_A = poids du liquide déplacé",
+                "mot": "هي بالضبط la poussée"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C5"
+          ],
+          "order_index": 1
+        },
+        {
+          "id": "eq_a3_formule",
+          "slide_type": "simulation",
+          "title": "F_A = ρ·V·g",
+          "screen_content": {
+            "lead": "Les caractéristiques de la poussée.",
+            "bullets": [
+              "F_A = ρ·V·g",
+              "V = 200 cm³ = 2 × 10⁻⁴ m³ ; F_A = 2 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/archimede.html?vue=formule",
+            "caption": "F_A = ρ·V·g",
+            "alt": "Les caractéristiques de la poussée."
+          },
+          "speech_text": {
+            "fr": "Les caractéristiques de la poussée. Le point d’application est C, le centre du liquide déplacé. La direction est verticale, le sens vers le haut. L’intensité : F A égale rho fois V fois g. Rho, la masse volumique du liquide, en kilogrammes par mètre cube ; V, le volume immergé, en mètres cubes ; g en newtons par kilogramme. Ici V égale deux cents centimètres cubes, soit deux fois dix puissance moins quatre mètre cube. Pour l’eau, rho égale mille. F A égale mille fois deux fois dix puissance moins quatre fois dix : deux newtons.",
+            "mixed": "les caractéristiques ديال la poussée. le point d’application هو C، الوسط ديال le liquide déplacé. la direction verticale، و le sens نحو الفوق. l’intensité: F A égale rho fois V fois g. rho هي la masse volumique ديال le liquide، ب kilogrammes par mètre cube. V هو le volume immergé، ب mètres cubes. و g ب newtons par kilogramme. هنا V égale deux cents centimètres cubes، يعني deux fois dix puissance moins quatre mètre cube. و ل الما، rho égale mille. F A égale mille fois deux fois dix puissance moins quatre fois dix: يعني deux newtons."
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "Un corps de volume V = 100 cm³ est entièrement plongé dans l’eau (ρ = 1 000 kg/m³, g = 10 N/kg). F_A vaut…",
+            "options": [
+              "1 N",
+              "1 000 N",
+              "10 N"
+            ],
+            "correct": 0,
+            "timeout_seconds": 60,
+            "enonce_dit": "شوف هاد السؤال: جسم، le volume ديالو cent centimètres cubes، غاطس كامل ف الما. شحال هي la poussée؟",
+            "demonstration": {
+              "parole": "la conversion: V égale cent centimètres cubes، يعني dix puissance moins quatre mètre cube. la relation: F A égale rho fois V fois g. le calcul: mille fois dix puissance moins quatre fois dix، يعني un newton.",
+              "lignes": [
+                {
+                  "texte": "V = 100 cm³ = 10⁻⁴ m³",
+                  "mot": "la conversion"
+                },
+                {
+                  "texte": "F_A = ρ·V·g",
+                  "mot": "la relation"
+                },
+                {
+                  "texte": "F_A = 1 000 × 10⁻⁴ × 10 = 1 N",
+                  "mot": "le calcul"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "les caractéristiques",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "caracteristiques"
+                }
+              },
+              {
+                "mot": "l’intensité: F A égale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "formule"
+                }
+              },
+              {
+                "mot": "rho هي la masse volumique",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "unites"
+                }
+              },
+              {
+                "mot": "هنا V égale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conversion"
+                }
+              },
+              {
+                "mot": "F A égale mille fois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "calcul"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "F_A = ρ·V·g",
+                "mot": "l’intensité: F A égale"
+              },
+              {
+                "texte": "V = 200 cm³ = 2 × 10⁻⁴ m³ ; F_A = 2 N",
+                "mot": "هنا V égale"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "juste": {
+                    "parole": "برافو! F A égale mille fois dix puissance moins quatre fois dix، un newton.",
+                    "ecrit": "Bravo : F_A = 1 000 × 10⁻⁴ × 10 = 1 N."
+                  }
+                },
+                "1": {
+                  "1": {
+                    "parole": "ما حولتيش V ل mètres cubes. cent centimètres cubes هي dix puissance moins quatre mètre cube.",
+                    "ecrit": "Tu n’as pas converti V : 100 cm³ = 10⁻⁴ m³."
+                  },
+                  "2": {
+                    "parole": "الجواب un newton: mille fois dix puissance moins quatre fois dix.",
+                    "ecrit": "F_A = 1 000 × 10⁻⁴ × 10 = 1 N."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "عاود la conversion: cent centimètres cubes هي dix puissance moins quatre، ماشي dix puissance moins trois.",
+                    "ecrit": "Revois la conversion : 100 cm³ = 10⁻⁴ m³."
+                  },
+                  "2": {
+                    "parole": "الجواب un newton: mille fois dix puissance moins quatre fois dix.",
+                    "ecrit": "F_A = 1 N."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C5"
+          ],
+          "order_index": 2
+        },
+        {
+          "id": "eq_a4_flotte",
+          "slide_type": "simulation",
+          "title": "Un corps qui flotte",
+          "screen_content": {
+            "lead": "Deux forces : P⃗ et F⃗_A.",
+            "bullets": [
+              "Il flotte : F_A = P",
+              "V : le volume immergé"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/archimede.html?vue=flotte",
+            "caption": "Un corps qui flotte",
+            "alt": "Deux forces : P⃗ et F⃗_A."
+          },
+          "speech_text": {
+            "fr": "Un bloc de bois au-dessus d’une cuve d’eau. Posons-le sur l’eau : il s’enfonce un peu, oscille, puis il flotte, immobile. Sur lui, deux forces : son poids P vers le bas, et la poussée d’Archimède F A vers le haut. Il est en équilibre, donc ces deux forces se compensent : F A égale P. Attention : seule la partie immergée déplace de l’eau. Dans la formule, V est le volume de cette partie.",
+            "mixed": "un bloc ديال الخشب فوق une cuve فيها الما. نحطوه فوق الما: كيغطس شوية، كيتهز، ومن بعد كيعوم وكيوقف. عليه deux forces: le poids P نحو التحت، و la poussée d’Archimède F A نحو الفوق. هو en équilibre، إذن هاد les deux forces se compensent: F A égale P. انتبه: غير la partie immergée اللي كتزيح الما. ف la formule، V هو le volume ديال هاد la partie."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "un bloc ديال الخشب",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "bois"
+                }
+              },
+              {
+                "mot": "نحطوه فوق الما",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "pose"
+                }
+              },
+              {
+                "mot": "عليه deux forces",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "هو en équilibre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "egal"
+                }
+              },
+              {
+                "mot": "انتبه",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "immerge"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Il flotte : F_A = P",
+                "mot": "هو en équilibre"
+              },
+              {
+                "texte": "V : le volume immergé",
+                "mot": "انتبه"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C5"
+          ],
+          "order_index": 3
+        },
+        {
+          "id": "eq_a5_methode",
+          "slide_type": "simulation",
+          "title": "Méthode : le volume immergé",
+          "screen_content": {
+            "lead": "Un bloc de bois de 300 g flotte.",
+            "bullets": [
+              "F_A = P = 3 N",
+              "V = F_A/(ρ·g) = 3 × 10⁻⁴ m³ = 300 cm³"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/archimede.html?vue=methode",
+            "caption": "Méthode : le volume immergé",
+            "alt": "Un bloc de bois de 300 g flotte."
+          },
+          "speech_text": {
+            "fr": "Voici la méthode : un bloc de bois de trois cents grammes flotte sur l’eau. Quel est le volume immergé ? Étape un : le système, le bloc. Étape deux : les forces, P et F A. Étape trois : l’équilibre, F A égale P égale zéro virgule trois fois dix, trois newtons. Étape quatre : F A égale rho fois V fois g, donc V égale F A sur rho fois g. V égale trois sur mille fois dix : trois fois dix puissance moins quatre mètre cube, soit trois cents centimètres cubes.",
+            "mixed": "دابا la méthode: un bloc ديال الخشب، trois cents grammes، كيعوم فوق الما. شحال هو le volume immergé؟ l’étape une: le système، اللي هو le bloc. l’étape deux: les forces، P و F A. l’étape trois: l’équilibre، F A égale P égale zéro virgule trois fois dix، يعني trois newtons. l’étape quatre: F A égale rho fois V fois g، إذن V égale F A sur rho fois g. V égale trois sur mille fois dix: trois fois dix puissance moins quatre mètre cube، يعني trois cents centimètres cubes."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "un bloc ديال الخشب",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "donnees"
+                }
+              },
+              {
+                "mot": "l’étape une",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "systeme"
+                }
+              },
+              {
+                "mot": "l’étape deux",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "l’étape trois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "equilibre"
+                }
+              },
+              {
+                "mot": "l’étape quatre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "formule"
+                }
+              },
+              {
+                "mot": "V égale trois sur mille",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "calcul"
+                }
+              },
+              {
+                "mot": "يعني trois cents centimètres cubes",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conversion"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "F_A = P = 3 N",
+                "mot": "l’étape trois"
+              },
+              {
+                "texte": "V = F_A/(ρ·g) = 3 × 10⁻⁴ m³ = 300 cm³",
+                "mot": "V égale trois sur mille"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C5"
+          ],
+          "order_index": 4
+        },
+        {
+          "id": "eq_a6_eleve",
+          "slide_type": "simulation",
+          "title": "À toi : la bouée",
+          "screen_content": {
+            "lead": "Une bouée de 400 g flotte.",
+            "bullets": [
+              "m = 400 g ; ρ = 1 000 kg/m³"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/archimede.html?vue=eleve",
+            "caption": "À toi : la bouée",
+            "alt": "Une bouée de 400 g flotte."
+          },
+          "speech_text": {
+            "fr": "À toi : une bouée de quatre cents grammes flotte sur l’eau. Quel est son volume immergé ?",
+            "mixed": "دابا نتا: une bouée، quatre cents grammes، كتعوم فوق الما. شحال هو le volume immergé ديالها؟"
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "Une bouée de 400 g flotte (ρ = 1 000 kg/m³, g = 10 N/kg). Son volume immergé vaut…",
+            "options": [
+              "40 cm³",
+              "400 cm³",
+              "4 000 cm³"
+            ],
+            "correct": 1,
+            "timeout_seconds": 60,
+            "enonce_dit": "شوف هاد السؤال: شحال هو le volume immergé ديال la bouée؟",
+            "demonstration": {
+              "parole": "l’équilibre: F A égale P، zéro virgule quatre fois dix، quatre newtons. la relation: V égale F A sur rho fois g. le calcul: quatre sur mille fois dix، quatre fois dix puissance moins quatre mètre cube. le résultat: quatre cents centimètres cubes.",
+              "lignes": [
+                {
+                  "texte": "F_A = P = 0,4 × 10 = 4 N",
+                  "mot": "l’équilibre",
+                  "allume": "FA"
+                },
+                {
+                  "texte": "V = F_A/(ρ·g)",
+                  "mot": "la relation"
+                },
+                {
+                  "texte": "V = 4/(1 000 × 10) = 4 × 10⁻⁴ m³",
+                  "mot": "le calcul",
+                  "allume": "V"
+                },
+                {
+                  "texte": "V = 400 cm³",
+                  "mot": "le résultat"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "une bouée",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "donnees"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "m = 400 g ; ρ = 1 000 kg/m³",
+                "mot": "une bouée"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "عاود la conversion: dix puissance moins quatre mètre cube هي cent centimètres cubes.",
+                    "ecrit": "Revois la conversion : 10⁻⁴ m³ = 100 cm³."
+                  },
+                  "2": {
+                    "parole": "الجواب quatre cents centimètres cubes: quatre fois dix puissance moins quatre mètre cube.",
+                    "ecrit": "V = 4 × 10⁻⁴ m³ = 400 cm³."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! F A égale quatre newtons، و V égale quatre cents centimètres cubes.",
+                    "ecrit": "Bravo : F_A = 4 N, V = 400 cm³."
+                  }
+                },
+                "2": {
+                  "1": {
+                    "parole": "بزاف: شوف la conversion ديال mètres cubes ل centimètres cubes.",
+                    "ecrit": "Trop grand : revois la conversion en cm³."
+                  },
+                  "2": {
+                    "parole": "الجواب quatre cents centimètres cubes.",
+                    "ecrit": "V = 4 × 10⁻⁴ m³ = 400 cm³."
+                  }
+                }
+              }
+            },
+            "apres_reponse": [
+              {
+                "sim_avant": {
+                  "conclusions": false
+                },
+                "etapes": [
+                  {
+                    "commande": "set_parameters",
+                    "parametres": {
+                      "conclusions": true
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "FA"
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "V"
+                    }
+                  }
+                ],
+                "duree_s": 7
+              }
+            ]
+          },
+          "competence_ids": [
+            "C5"
+          ],
+          "order_index": 5
+        }
+      ]
+    },
+    {
+      "id": "eq_act_plan",
+      "title": "Application 4 — La réaction d’un plan et le frottement",
+      "phase": "cours",
+      "duration_minutes": 25,
+      "order_index": 5,
+      "slides": [
+        {
+          "id": "eq_p1_sans",
+          "slide_type": "simulation",
+          "title": "Sans frottement",
+          "screen_content": {
+            "lead": "R⃗ perpendiculaire au support.",
+            "bullets": [
+              "Sans frottement : R⃗ ⊥ support"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plan.html?vue=sans",
+            "caption": "Sans frottement",
+            "alt": "R⃗ perpendiculaire au support."
+          },
+          "speech_text": {
+            "fr": "Quatrième application : la réaction d’un plan. Une caisse posée sur une plaque de glace horizontale : P vers le bas, R vers le haut, elles se compensent. La glace n’a pas de frottement : la réaction R est perpendiculaire au support. Maintenant, inclinons la glace. Le poids P reste vertical, et la réaction R est toujours perpendiculaire au plan. Regarde leurs deux droites : elles ne sont pas les mêmes. Regarde bien.",
+            "mixed": "الرابع: la réaction ديال plan. caisse فوق plaque ديال الجليد مسطحة: P نحو التحت، و R نحو الفوق، و se compensent. الجليد ما فيهش frottement: la réaction R عمودية على le support. دابا نميلو الجليد. le poids P باقي vertical، و la réaction R ديما عمودية على le plan. شوف les deux droites ديالهم: ماشي هي هي. شوف مزيان."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "caisse فوق plaque",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "horizontal"
+                }
+              },
+              {
+                "mot": "دابا نميلو الجليد",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "incline"
+                }
+              },
+              {
+                "mot": "le poids P باقي vertical",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "شوف les deux droites",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "pas_droite"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "Sans frottement : R⃗ ⊥ support",
+                "mot": "الجليد ما فيهش frottement"
+              }
+            ],
+            "reponses": {},
+            "observation": {
+              "apres_mot": "شوف مزيان.",
+              "sim_avant": {
+                "conclusions": false
+              },
+              "sim_apres": {
+                "conclusions": true
+              },
+              "gestes": [
+                {
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "glisse"
+                  }
+                },
+                {
+                  "repere": "caisse"
+                }
+              ],
+              "enonce": "Sur la glace inclinée, la caisse peut-elle rester immobile ?",
+              "enonce_dit": "فوق الجليد المايل، واش la caisse تقدر تبقى واقفة؟",
+              "silence_s": 8,
+              "indices": [
+                {
+                  "texte": "P⃗ et R⃗ sont-ils sur la même droite ?",
+                  "dit": "واش P و R على نفس la droite؟",
+                  "repere": "droites"
+                },
+                {
+                  "texte": "Rappelle-toi les deux conditions d’équilibre.",
+                  "dit": "عقل على les deux conditions d’équilibre."
+                }
+              ],
+              "choix": [
+                "Oui, elle reste immobile",
+                "Non, elle glisse vers le bas",
+                "Elle monte"
+              ],
+              "bonne": 1,
+              "retours": [
+                {
+                  "parole": "لا، P و R ماشي على نفس la droite: الشرط الثاني ما متحققش.",
+                  "ecrit": "Non : P et R ne sont pas sur la même droite."
+                },
+                {
+                  "parole": "برافو! ما كاينش l’équilibre: la caisse كتزلق نحو التحت.",
+                  "ecrit": "Oui : pas d’équilibre possible, elle glisse vers le bas."
+                },
+                {
+                  "parole": "لا، le poids كيجبدها نحو التحت، ماشي نحو الفوق.",
+                  "ecrit": "Non : le poids l’entraîne vers le bas."
+                }
+              ],
+              "solution": {
+                "parole": "بلا frottement، P و R ماشي على نفس la droite: la caisse كتزلق.",
+                "ecrit": "Sans frottement, P et R ne sont pas alignés : la caisse glisse."
+              }
+            }
+          },
+          "competence_ids": [
+            "C6"
+          ],
+          "order_index": 0
+        },
+        {
+          "id": "eq_p2_avec",
+          "slide_type": "simulation",
+          "title": "Avec frottement",
+          "screen_content": {
+            "lead": "R⃗ = R⃗_N + f⃗.",
+            "bullets": [
+              "R⃗ = R⃗_N + f⃗",
+              "f⃗ : force de frottement"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plan.html?vue=avec",
+            "caption": "Avec frottement",
+            "alt": "R⃗ = R⃗_N + f⃗."
+          },
+          "speech_text": {
+            "fr": "Prenons maintenant un plan incliné en bois, rugueux. La caisse reste immobile. Sur elle, le poids P, vertical, vers le bas. Elle est en équilibre sous deux forces, donc la réaction R est verticale, vers le haut, sur la même droite que P. Mais regarde la normale au plan : R n’est pas perpendiculaire au plan ! On décompose R en deux : R N, perpendiculaire au plan, et f, le long du plan. R N est la réaction normale, et f est la force de frottement, qui empêche la caisse de glisser.",
+            "mixed": "دابا نديرو plan incliné ديال الخشب، خشين. la caisse كتبقى واقفة. عليها le poids P، vertical، نحو التحت. هي en équilibre تحت deux forces، إذن la réaction R verticale، نحو الفوق، على نفس la droite مع P. ولكن شوف la normale ديال le plan: R ماشي عمودية على le plan! كنقسمو R على جوج: R N، عمودية على le plan، و f، على طول le plan. R N هي la réaction normale، و f هي la force de frottement، اللي كتمنع la caisse من الزلقان."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "la caisse كتبقى واقفة",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "caisse"
+                }
+              },
+              {
+                "mot": "عليها le poids P",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "P"
+                }
+              },
+              {
+                "mot": "إذن la réaction R verticale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "R"
+                }
+              },
+              {
+                "mot": "ولكن شوف la normale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "pas_normale"
+                }
+              },
+              {
+                "mot": "كنقسمو R على جوج",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "decompose"
+                }
+              },
+              {
+                "mot": "R N هي la réaction normale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "noms"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "R⃗ = R⃗_N + f⃗",
+                "mot": "كنقسمو R على جوج"
+              },
+              {
+                "texte": "f⃗ : force de frottement",
+                "mot": "R N هي la réaction normale"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C6"
+          ],
+          "order_index": 1
+        },
+        {
+          "id": "eq_p3_angle",
+          "slide_type": "simulation",
+          "title": "L’angle de frottement",
+          "screen_content": {
+            "lead": "tan φ = f/R_N = k.",
+            "bullets": [
+              "φ = α",
+              "tan φ = f/R_N = k"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plan.html?vue=angle",
+            "caption": "L’angle de frottement",
+            "alt": "tan φ = f/R_N = k."
+          },
+          "speech_text": {
+            "fr": "Regardons la normale au plan et la réaction R. L’angle entre R et la normale s’appelle l’angle de frottement, phi. Regarde maintenant l’angle alpha du plan incliné. Quand la caisse est immobile, phi égale alpha. Dans le triangle, tangente phi égale f sur R N. Ce nombre s’appelle le coefficient de frottement, k. Sans frottement, f est nul et phi aussi.",
+            "mixed": "نشوفو la normale ديال le plan و la réaction R. الزاوية بين R و la normale كنسميوها l’angle de frottement، phi. دابا شوف l’angle alpha ديال le plan incliné. ملي la caisse واقفة، phi égale alpha. ف المثلث، tangente phi égale f sur R N. هاد العدد كنسميوه le coefficient de frottement، k. بلا frottement، f nulle، و phi حتى هي."
+          },
+          "question": {
+            "type": "vrai_faux",
+            "prompt": "Avec frottement, la réaction d’un plan est toujours perpendiculaire au plan.",
+            "options": [
+              "Vrai",
+              "Faux"
+            ],
+            "correct": 1,
+            "timeout_seconds": 40,
+            "enonce_dit": "شوف هاد السؤال: مع le frottement، la réaction ديال le plan ديما عمودية على le plan. vrai ou faux؟"
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "نشوفو la normale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "normale"
+                }
+              },
+              {
+                "mot": "الزاوية بين R",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "phi"
+                }
+              },
+              {
+                "mot": "دابا شوف l’angle alpha",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "alpha"
+                }
+              },
+              {
+                "mot": "phi égale alpha",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "egal"
+                }
+              },
+              {
+                "mot": "tangente phi égale",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "tan"
+                }
+              },
+              {
+                "mot": "le coefficient de frottement",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "k"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "φ = α",
+                "mot": "phi égale alpha"
+              },
+              {
+                "texte": "tan φ = f/R_N = k",
+                "mot": "tangente phi égale"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "عقل على la caisse فوق الخشب: R كانت verticale، واش كانت عمودية على le plan؟",
+                    "ecrit": "Repense à la caisse : R était verticale ; était-elle perpendiculaire au plan ?"
+                  },
+                  "2": {
+                    "parole": "الجواب faux: مع le frottement، R مايلة على la normale ب l’angle phi.",
+                    "ecrit": "Faux : avec frottement, R fait l’angle φ avec la normale."
+                  }
+                },
+                "1": {
+                  "juste": {
+                    "parole": "برافو! faux: R égale R N plus f، و R مايلة ب l’angle phi.",
+                    "ecrit": "Bravo : Faux, R = R_N + f, inclinée de φ."
+                  }
+                }
+              }
+            }
+          },
+          "competence_ids": [
+            "C6"
+          ],
+          "order_index": 2
+        },
+        {
+          "id": "eq_p4_methode",
+          "slide_type": "simulation",
+          "title": "Méthode : le plan incliné",
+          "screen_content": {
+            "lead": "Une caisse de 2 kg immobile sur un plan de 50 cm.",
+            "bullets": [
+              "R = P = 20 N",
+              "R_N = R·cos α = 16 N ; f = R·sin α = 12 N"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plan.html?vue=methode",
+            "caption": "Méthode : le plan incliné",
+            "alt": "Une caisse de 2 kg immobile sur un plan de 50 cm."
+          },
+          "speech_text": {
+            "fr": "Voici la méthode. Un plan incliné de cinquante centimètres de long et trente centimètres de haut : sinus alpha égale trente sur cinquante, zéro virgule six, et cosinus alpha égale zéro virgule huit. Une caisse de deux kilogrammes y reste immobile. Étape un : le système, la caisse. Étape deux : les forces, P et R. Étape trois : l’équilibre, R égale P égale deux fois dix, vingt newtons. Étape quatre : R N égale R fois cosinus alpha, vingt fois zéro virgule huit, seize newtons. Et f égale R fois sinus alpha, vingt fois zéro virgule six, douze newtons. Étape cinq : tangente phi égale f sur R N, douze sur seize, zéro virgule soixante-quinze.",
+            "mixed": "دابا la méthode. plan incliné، الطول ديالو cinquante centimètres، و العلو trente centimètres: sinus alpha égale trente sur cinquante، يعني zéro virgule six، و cosinus alpha égale zéro virgule huit. caisse ديال deux kilogrammes واقفة عليه. l’étape une: le système، اللي هو la caisse. l’étape deux: les forces، P و R. l’étape trois: l’équilibre، R égale P égale deux fois dix، يعني vingt newtons. l’étape quatre: R N égale R fois cosinus alpha، vingt fois zéro virgule huit، يعني seize newtons. و f égale R fois sinus alpha، vingt fois zéro virgule six، يعني douze newtons. l’étape cinq: tangente phi égale f sur R N، douze sur seize، يعني zéro virgule soixante-quinze."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "plan incliné، الطول ديالو",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "donnees"
+                }
+              },
+              {
+                "mot": "l’étape une",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "systeme"
+                }
+              },
+              {
+                "mot": "l’étape deux",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "forces"
+                }
+              },
+              {
+                "mot": "l’étape trois",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "equilibre"
+                }
+              },
+              {
+                "mot": "l’étape quatre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "RN"
+                }
+              },
+              {
+                "mot": "و f égale R fois sinus",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "f"
+                }
+              },
+              {
+                "mot": "l’étape cinq",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "tan"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "R = P = 20 N",
+                "mot": "l’étape trois"
+              },
+              {
+                "texte": "R_N = R·cos α = 16 N ; f = R·sin α = 12 N",
+                "mot": "l’étape quatre"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [
+            "C6"
+          ],
+          "order_index": 3
+        },
+        {
+          "id": "eq_p5_eleve",
+          "slide_type": "simulation",
+          "title": "À toi : la caisse de 5 kg",
+          "screen_content": {
+            "lead": "Même plan : sin α = 0,6 ; cos α = 0,8.",
+            "bullets": [
+              "m = 5 kg ; sin α = 0,6 ; cos α = 0,8"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/plan.html?vue=eleve",
+            "caption": "À toi : la caisse de 5 kg",
+            "alt": "Même plan : sin α = 0,6 ; cos α = 0,8."
+          },
+          "speech_text": {
+            "fr": "À toi : sur le même plan, une caisse de cinq kilogrammes reste immobile. Quelle est la force de frottement ?",
+            "mixed": "دابا نتا: فوق نفس le plan، caisse ديال cinq kilogrammes واقفة. شحال هي la force de frottement؟"
+          },
+          "question": {
+            "type": "qcm",
+            "prompt": "Une caisse de 5 kg est immobile sur le plan (sin α = 0,6 ; cos α = 0,8 ; g = 10 N/kg). La force de frottement vaut…",
+            "options": [
+              "50 N",
+              "40 N",
+              "30 N"
+            ],
+            "correct": 2,
+            "timeout_seconds": 60,
+            "enonce_dit": "شوف هاد السؤال: شحال هي la force de frottement؟",
+            "demonstration": {
+              "parole": "l’équilibre: R égale P، cinq fois dix، cinquante newtons. la décomposition: f égale R fois sinus alpha. le calcul: cinquante fois zéro virgule six، يعني trente newtons.",
+              "lignes": [
+                {
+                  "texte": "R = P = 5 × 10 = 50 N",
+                  "mot": "l’équilibre",
+                  "allume": "R"
+                },
+                {
+                  "texte": "f = R·sin α",
+                  "mot": "la décomposition",
+                  "allume": "RN"
+                },
+                {
+                  "texte": "f = 50 × 0,6 = 30 N",
+                  "mot": "le calcul",
+                  "allume": "f"
+                }
+              ]
+            }
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "فوق نفس le plan",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "donnees"
+                }
+              }
+            ],
+            "centre": [
+              {
+                "texte": "m = 5 kg ; sin α = 0,6 ; cos α = 0,8",
+                "mot": "فوق نفس le plan"
+              }
+            ],
+            "reponses": {
+              "q": {
+                "0": {
+                  "1": {
+                    "parole": "هادي هي R، la réaction كاملة. f غير جزء منها: f égale R fois sinus alpha.",
+                    "ecrit": "C’est R tout entière ; f = R·sin α."
+                  },
+                  "2": {
+                    "parole": "الجواب trente newtons: cinquante fois zéro virgule six.",
+                    "ecrit": "f = 50 × 0,6 = 30 N."
+                  }
+                },
+                "1": {
+                  "1": {
+                    "parole": "هادي هي R N، مع cosinus. la force de frottement كتمشي مع sinus alpha.",
+                    "ecrit": "C’est R_N (avec cos α) ; f utilise sin α."
+                  },
+                  "2": {
+                    "parole": "الجواب trente newtons: cinquante fois zéro virgule six.",
+                    "ecrit": "f = R·sin α = 30 N."
+                  }
+                },
+                "2": {
+                  "juste": {
+                    "parole": "برافو! f égale cinquante fois zéro virgule six، trente newtons.",
+                    "ecrit": "Bravo : f = 50 × 0,6 = 30 N."
+                  }
+                }
+              }
+            },
+            "apres_reponse": [
+              {
+                "sim_avant": {
+                  "conclusions": false
+                },
+                "etapes": [
+                  {
+                    "commande": "set_parameters",
+                    "parametres": {
+                      "conclusions": true
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "R"
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "RN"
+                    }
+                  },
+                  {
+                    "commande": "play_until",
+                    "parametres": {
+                      "moment": "f"
+                    }
+                  }
+                ],
+                "duree_s": 7
+              }
+            ]
+          },
+          "competence_ids": [
+            "C6"
+          ],
+          "order_index": 4
+        }
+      ]
+    },
+    {
+      "id": "eq_act_bilan",
+      "title": "Bilan du cours",
+      "phase": "bilan",
+      "duration_minutes": 10,
+      "order_index": 6,
+      "slides": [
+        {
+          "id": "eq_b1_bilan",
+          "slide_type": "synthesis",
+          "title": "Ce qu’il faut retenir",
+          "screen_content": {
+            "lead": "La fiche du cours, bloc par bloc.",
+            "bullets": [
+              "1 · Forces : P = m·g ; deux forces qui se compensent.",
+              "2 · Équilibre : F⃗₁ + F⃗₂ = 0⃗ et même droite d’action.",
+              "3 · Fil : T = P ; le fil passe par G ; G par deux suspensions.",
+              "4 · Ressort : T = k·Δl.",
+              "5 · Archimède : F_A = ρ·V·g ; corps qui flotte : F_A = P.",
+              "6 · Frottement : R⃗ = R⃗_N + f⃗ ; tan φ = f/R_N = k."
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/bilan.html?vue=fiche",
+            "caption": "Ce qu’il faut retenir",
+            "alt": "La fiche du cours, bloc par bloc."
+          },
+          "speech_text": {
+            "fr": "Voici ce qu’il faut retenir. Un : les forces, P égale m fois g. Deux : l’équilibre sous deux forces, vecteur F un plus vecteur F deux égale vecteur nul, et la même droite d’action. Trois : le fil, T égale P, et le centre de gravité par deux suspensions. Quatre : le ressort, T égale k fois delta l. Cinq : la poussée d’Archimède, F A égale rho fois V fois g. Six : le frottement, R égale R N plus f, et tangente phi égale f sur R N.",
+            "mixed": "هادشي اللي خاصك تحفظ. un: les forces، P égale m fois g. deux: l’équilibre تحت deux forces، vecteur F un plus vecteur F deux égale vecteur nul، ونفس la droite d’action. trois: le fil، T égale P، و le centre de gravité ب جوج suspensions. quatre: le ressort، T égale k fois delta l. cinq: la poussée d’Archimède، F A égale rho fois V fois g. six: le frottement، R égale R N plus f، و tangente phi égale f sur R N."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "un: les forces",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "prerequis"
+                }
+              },
+              {
+                "mot": "deux: l’équilibre",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conditions"
+                }
+              },
+              {
+                "mot": "trois: le fil",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "fil"
+                }
+              },
+              {
+                "mot": "quatre: le ressort",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "ressort"
+                }
+              },
+              {
+                "mot": "cinq: la poussée",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "archimede"
+                }
+              },
+              {
+                "mot": "six: le frottement",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "frottement"
+                }
+              }
+            ],
+            "acquis": true,
+            "reponses": {}
+          },
+          "competence_ids": [],
+          "order_index": 0
+        },
+        {
+          "id": "eq_b2_carte",
+          "slide_type": "synthesis",
+          "title": "La carte du chapitre",
+          "screen_content": {
+            "lead": "Six branches autour de l’équilibre.",
+            "bullets": [
+              "Forces · Équilibre · Fil et G · Ressort · Archimède · Frottement."
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "simulation",
+            "url": "/media/simulations/physics/tc_equilibre_deux_forces-tableau/bilan.html?vue=carte",
+            "caption": "La carte du chapitre",
+            "alt": "Six branches autour de l’équilibre."
+          },
+          "speech_text": {
+            "fr": "Et voici la carte du chapitre. Au centre, l’équilibre sous deux forces. Première branche : les forces. Puis les deux conditions d’équilibre. Puis le fil et le centre de gravité. Puis le ressort. Puis la poussée d’Archimède. Et enfin, le frottement. Touche une branche pour relire sa phrase.",
+            "mixed": "وهادي هي la carte ديال الدرس. فالوسط، l’équilibre تحت deux forces. الفرع اللول: les forces. من بعد les deux conditions d’équilibre. من بعد le fil و le centre de gravité. من بعد le ressort. من بعد la poussée d’Archimède. وفالأخير، le frottement. ضغط على شي فرع باش تعاود تقرا الجملة ديالو."
+          },
+          "concentration": {
+            "demarrer": "reset",
+            "pointage": [
+              {
+                "mot": "فالوسط، l’équilibre",
+                "repere": "centre"
+              },
+              {
+                "mot": "الفرع اللول",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "prerequis"
+                }
+              },
+              {
+                "mot": "من بعد les deux conditions",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "conditions"
+                }
+              },
+              {
+                "mot": "من بعد le fil",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "fil"
+                }
+              },
+              {
+                "mot": "من بعد le ressort",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "ressort"
+                }
+              },
+              {
+                "mot": "من بعد la poussée",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "archimede"
+                }
+              },
+              {
+                "mot": "وفالأخير، le frottement",
+                "commande": "play_until",
+                "parametres": {
+                  "moment": "frottement"
+                }
+              }
+            ],
+            "acquis": true,
+            "reponses": {}
+          },
+          "competence_ids": [],
+          "order_index": 1
+        },
+        {
+          "id": "eq_fermeture_cours",
+          "slide_type": "synthesis",
+          "title": "Ce qu’il faut retenir, et comment réviser",
+          "screen_content": {
+            "lead": "Trois idées à retenir, et comment réviser.",
+            "bullets": [
+              "Équilibre : F⃗₁ + F⃗₂ = 0⃗ et même droite",
+              "Méthode : système → forces → équilibre → calcul",
+              "T = P · T = k·Δl · F_A = ρ·V·g · tan φ = f/R_N",
+              "Rédiger : relation → A.N. → résultat avec l’unité"
+            ],
+            "student_trace": ""
+          },
+          "visual": {
+            "kind": "none"
+          },
+          "speech_text": {
+            "fr": "Nous arrivons à la fin du cours : l’équilibre d’un corps solide soumis à deux forces. Que faut-il retenir ? Trois idées. Première : un solide soumis à deux forces est en équilibre si leur somme est nulle et si elles ont la même droite d’action. Deuxième : pour trouver une force inconnue, on suit toujours la même méthode : le système, les forces, l’équilibre, le calcul. Troisième : les quatre lois, T égale P pour le fil, T égale k fois delta l pour le ressort, F A égale rho fois V fois g pour l’eau, et tangente phi égale f sur R N pour le frottement. Pour réviser, refais seul les exercices du cours. Dans un calcul, écris la relation, puis l’application numérique, puis le résultat avec son unité. Le jour du contrôle, commence par la question qui te paraît facile. Tu as bien travaillé, bon courage !",
+            "mixed": "وصلنا للخر ديال الدرس: l’équilibre d’un corps solide soumis à deux forces. شنو خاصك تحفظ؟ ثلاثة ديال الأفكار. اللولة: solide عليه deux forces كيكون en équilibre إلى كانت la somme ديالهم nulle، وعندهم نفس la droite d’action. الثانية: باش نلقاو force ما كنعرفوهاش، ديما نفس la méthode: le système، les forces، l’équilibre، والحساب. الثالثة: les quatre lois: T égale P ل le fil، T égale k fois delta l ل le ressort، F A égale rho fois V fois g ل الما، و tangente phi égale f sur R N ل le frottement. باش تراجع، عاود دير بوحدك التمارين ديال الدرس. ف أي حساب، كتب la relation، من بعد l’application numérique، من بعد le résultat مع l’unité. ونهار الفرض، بدا بالسؤال اللي ساهل عليك. راك خدمتي مزيان، الله يعاونك!"
+          },
+          "concentration": {
+            "centre": [
+              {
+                "texte": "Équilibre : F⃗₁ + F⃗₂ = 0⃗ et même droite",
+                "mot": "ثلاثة ديال الأفكار"
+              },
+              {
+                "texte": "Méthode : système → forces → équilibre → calcul",
+                "mot": "الثانية"
+              },
+              {
+                "texte": "T = P · T = k·Δl · F_A = ρ·V·g · tan φ = f/R_N",
+                "mot": "الثالثة"
+              },
+              {
+                "texte": "Rédiger : relation → A.N. → résultat avec l’unité",
+                "mot": "ف أي حساب"
+              }
+            ],
+            "reponses": {}
+          },
+          "competence_ids": [],
+          "fermeture_cours": true,
+          "order_index": 2
+        }
+      ]
+    }
+  ]
+}

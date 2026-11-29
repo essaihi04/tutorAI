@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ce qu'il faut retenir — l’équilibre d’un corps soumis à deux forces</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La fiche « Ce qu’il faut retenir » de l’équilibre d’un corps soumis à deux forces (six blocs), ou la carte du chapitre avec ses six branches"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Écrire</button>
+    <button class="craie-btn secondaire" id="imprimer" title="Imprimer ou enregistrer en PDF">🖨️ Imprimer / PDF</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script src="/media/simulations/shared/tableau/imprimer.js"></script>
+<script>
+/*
+ * Bilan du cours « Équilibre d'un corps solide soumis à deux forces : applications » (diapos eq_b1_bilan et eq_b2_carte),
+ * adapté de la fiche du cours mouvement. ?vue=fiche (défaut) : six blocs, un par compétence C1 à C6 ; ?vue=carte : six branches.
+ * Moments : prerequis 1 ; conditions 3 ; fil 5 ; ressort 7 ; archimede 9 ; frottement 11 ; fin 13.
+ */
+const { lueur, lignes } = window.Mvt;
+const VUE = window.Mvt.param('vue', 'fiche') === 'carte' ? 'carte' : 'fiche';
+const BLOCS = [
+  { id: 'prerequis', titre: '1 · Forces', comps: ['C1'], court: 'P = m·g', def: 'Force : point, droite, sens, intensité (N). Poids vertical, vers le bas, en G.', f: 'P = m·g   (g = 10 N/kg)', att: 'se compensent : même droite, sens contraires, même intensité' },
+  { id: 'conditions', titre: '2 · Équilibre', comps: ['C2'], court: 'deux conditions', def: 'Solide en équilibre sous deux forces : les deux forces se compensent.', f: '^F_1 + ^F_2 = ^0  et même droite', att: 'la somme nulle seule ne suffit pas' },
+  { id: 'fil', titre: '3 · Fil, gravité', comps: ['C3'], court: 'T = P ; G', def: 'Corps suspendu : le fil est vertical, il passe par G. Deux suspensions donnent G.', f: 'T = P = m·g', att: 'G : intersection des deux verticales' },
+  { id: 'ressort', titre: '4 · Ressort', comps: ['C4'], court: 'T = k·Δl', def: 'La tension est proportionnelle à l’allongement Δl = l − l₀.', f: 'T = k·Δl', att: 'Δl en m ; k (raideur) en N/m' },
+  { id: 'archimede', titre: '5 · Archimède', comps: ['C5'], court: 'F_A = ρ·V·g', def: 'Poussée : verticale, vers le haut, égale au poids du liquide déplacé.', f: 'F_A = ρ·V·g', att: 'V : volume immergé, en m³' },
+  { id: 'frottement', titre: '6 · Frottement', comps: ['C6'], court: 'R = R_N + f', def: 'Sans frottement, R est perpendiculaire au support ; avec frottement, R = R_N + f.', f: 'tan φ = ⟦f|R_N⟧ = k', att: 'caisse immobile sur un plan incliné : φ = α' },
+];
+const M = {}; BLOCS.forEach((b, i) => { M[b.id] = 1 + 2 * i; });
+const texteV = window.Mvt.texteV;
+let LAC = null, ACQ = [];
+function statut(b) { if (!LAC) return null; const l = LAC.filter(x => b.comps.includes(x.id)); if (l.some(x => x.statut === 'non_acquis')) return 'non_acquis'; if (l.length) return 'partiel'; return ACQ.some(a => b.comps.includes(a)) ? 'acquis' : null; }
+function anneau(c, b, x, y, w, h) {
+  const st = statut(b); if (!st) return;
+  const coul = { non_acquis: ['rouge', 'à reprendre'], partiel: ['orange', 'à revoir'], acquis: ['vert', '✓ acquis'] }[st];
+  c.rect(x - 3, y - 3, w + 6, h + 6, { couleur: coul[0], largeur: 2.6, duree: .1 });
+  c.texte(coul[1], x + w - 6, y + 16, { couleur: coul[0], taille: 15, align: 'right', duree: .1 });
+}
+function dessinerFiche(c, S, scene) {
+  if (S.running) S.focus = null;
+  const L = scene.L, tt = 15;
+  // le plancher du texte (téléphone) agrandit l'écriture : on coupe les lignes et on espace à la taille réelle
+  const ts = Math.max(tt, c.tailleMin && c.echelle ? c.tailleMin / c.echelle : tt), f = ts / tt;
+  // deux colonnes ; si tout ne tient pas en hauteur (petit cadre : l'écriture grandit), une colonne et des pages :
+  // la page montrée est celle du dernier bloc dit (ou touché)
+  // deux colonnes (trois si le cadre est très large), remplies dans l'ordre ; une colonne pleine passe à la suivante,
+  // la dernière pleine ouvre une page (la page montrée est celle du dernier bloc dit ou touché)
+  const mise = (cols) => {
+    const w = (L - 12 - cols * 12) / cols; let col = 0, y = 4, pg = 0; const out = [], pgs = [];
+    BLOCS.forEach((b) => {
+      const dl = lignes(c, b.def, w - 16, ts), frac = /⟦/.test(b.f), h = (22 + dl.length * 17 + (frac ? 34 : 20) + 18) * f;
+      if (y + h > 414 && y > 4) { col++; y = 4; if (col >= cols) { col = 0; pg++; } }
+      out.push({ x: 12 + col * (w + 12), y, w, h }); pgs.push(pg); y += h + 4;
+    });
+    return { out, pgs, bas: 0 };
+  };
+  const m = mise(L >= 1150 ? 3 : 2);
+  const place = m.out, pages = m.pgs; window.__basFiche = m.bas;
+  let dernier = 0; BLOCS.forEach((b, i) => { if (S.t <= 0 || S.a(b.id)) dernier = i; });
+  if (S.focus != null) dernier = S.focus;
+  const pageVue = pages[dernier];
+  BLOCS.forEach((b, i) => {
+    if (pages[i] !== pageVue) return;
+    const p = place[i];
+    c.repere(b.id, p.x, p.y, p.w, p.h, b.titre);
+    if (S.t > 0 && !S.ecrit(c, b.id)) return;
+    const actif = S.t > 0 && S.a(b.id) && (i === BLOCS.length - 1 || !S.a(BLOCS[i + 1].id));
+    if (actif) lueur(c, p.x - 2, p.y - 2, p.w + 4, p.h + 4, { vive: true });
+    c.rect(p.x, p.y, p.w, p.h, { couleur: 'tresfaible', largeur: 1.2, duree: .1 });
+    c.texte(b.titre, p.x + 8, p.y + 19 * f, { couleur: 'jaune', taille: 17, gras: true, max: p.w - 16 });
+    const dl = lignes(c, b.def, p.w - 16, ts); dl.forEach((l, k) => c.texte(l, p.x + 8, p.y + (37 + k * 17) * f, { couleur: 'blanc', taille: tt }));
+    const frac = /⟦/.test(b.f), yf = p.y + (37 + dl.length * 17 + (frac ? 13 : 2)) * f;
+    texteV(c, b.f, p.x + 8, yf, { couleur: 'jaune', taille: 16, max: p.w - 16 });
+    c.texte('⚠ ' + b.att, p.x + 8, yf + (frac ? 24 : 18) * f, { couleur: 'rose', taille: 15, max: p.w - 16 });
+    anneau(c, b, p.x, p.y, p.w, p.h);
+  });
+}
+const COURT = { prerequis: 'Forces', conditions: 'Équilibre', fil: 'Fil · G', ressort: 'Ressort', archimede: 'Archimède', frottement: 'Frottement' };
+function dessinerCarte(c, S, scene) {
+  const pt = scene.petit, L = scene.L, cx = L / 2, cy = 212, rx = L / 2 - 100, ry = 172, bw = pt ? Math.min(190, L / 4.2) : Math.min(200, L / 4.6), bh = pt ? 46 : 50;
+  c.direct(() => { const g = c.ctx; g.save(); g.fillStyle = 'rgba(250,204,21,.12)'; g.beginPath(); g.ellipse(cx, cy, 104, 34, 0, 0, Math.PI * 2); g.fill(); g.restore(); });
+  c.texte('L’équilibre', cx, cy - (pt ? 8 : 4), { couleur: 'jaune', taille: pt ? 30 : 22, gras: true, align: 'center' }); c.texte('sous deux forces', cx, cy + (pt ? 26 : 20), { couleur: 'jaune', taille: pt ? 30 : 22, gras: true, align: 'center' });
+  c.repere('centre', cx - 104, cy - 34, 208, 68, 'l’équilibre d’un corps soumis à deux forces');
+  BLOCS.forEach((b, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / BLOCS.length, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, bx = Math.max(6, Math.min(L - bw - 6, x - bw / 2)), by = Math.max(6, Math.min(414 - bh, y - bh / 2));
+    c.repere(b.id, bx, by, bw, bh, b.titre + ' : ' + b.court);
+    if (S.t > 0 && !S.ecrit(c, b.id)) return;
+    const actif = S.t > 0 && S.a(b.id) && (i === BLOCS.length - 1 || !S.a(BLOCS[i + 1].id));
+    c.ligne(cx + Math.cos(a) * 100, cy + Math.sin(a) * 34, bx + bw / 2, by + (y > cy ? 0 : bh), { couleur: 'faible', largeur: 1.6 });
+    if (actif) lueur(c, bx - 2, by - 2, bw + 4, bh + 4, { vive: true });
+    c.rect(bx, by, bw, bh, { couleur: 'tresfaible', largeur: 1.2, duree: .1 });
+    if (pt) c.texte(COURT[b.id], bx + bw / 2, by + 32, { couleur: 'jaune', taille: 26, gras: true, align: 'center', max: bw - 6 });
+    else {
+      c.texte(b.titre.replace(/^\d · /, ''), bx + bw / 2, by + 22, { couleur: 'jaune', taille: 17, gras: true, align: 'center', max: bw - 10 });
+      c.texte(b.court, bx + bw / 2, by + 44, { couleur: 'blanc', taille: 15, align: 'center', max: bw - 10 });
+    }
+    anneau(c, b, bx, by, bw, bh);
+  });
+}
+const S = window.Mvt.sim({
+  id: 'tc_eq_bilan_' + VUE, titre: VUE === 'fiche' ? 'Ce qu’il faut retenir' : 'La carte du chapitre', vue: VUE, moments: M, fin: 13, graine: 41, lancer: 'Écrire',
+  motifs: Object.fromEntries(BLOCS.map(b => [b.id, b.titre])),
+  accueil: VUE === 'fiche' ? 'La fiche du cours : touche un bloc pour le relire.' : 'La carte du chapitre : touche une branche.', fini: VUE === 'fiche' ? 'La fiche est écrite : recopie-la dans ton cahier.' : 'Six branches autour de l’équilibre.',
+  dessiner: (c, S, sc) => (VUE === 'fiche' ? dessinerFiche(c, S, sc) : dessinerCarte(c, S, sc)),
+  parametres: p => {
+    if (Array.isArray(p.lacunes)) LAC = p.lacunes.map(l => ({ id: String(l.id || ''), statut: String(l.statut || 'non_acquis') }));
+    if (Array.isArray(p.acquis_ids)) ACQ = p.acquis_ids.map(String);
+  },
+  schemaParametres: { lacunes: '[{id: C1..C6, label, statut: non_acquis|partiel}]', acquis: '[labels]', acquis_ids: '[C1, ..]' },
+  etatParametres: () => ({ lacunes: LAC ? LAC.length : null }),
+  ceQuiSeVoit: S => {
+    const ecrits = BLOCS.filter(b => S.t <= 0 || S.a(b.id));
+    return (VUE === 'fiche' ? 'Fiche « Ce qu’il faut retenir » : ' : 'Carte du chapitre : ') + ecrits.map(b => b.titre + ' (' + window.Tableau.lisible(b.f.replace(/\^/g, '')) + ')').join(' ; ') + '.' + (LAC ? ' À reprendre : ' + (BLOCS.filter(b => ['non_acquis', 'partiel'].includes(statut(b))).map(b => b.titre).join(', ') || 'rien') + '.' : '');
+  },
+  texte: BLOCS.map(b => b.titre + ' : ' + b.def + ' ' + window.Tableau.lisible(b.f.replace(/\^/g, '')) + '. Attention : ' + b.att + '.').join(' '),
+  explication: { bilan: BLOCS.map(b => ({ repere: b.id, texte: b.def })) },
+  apres: (S, scene, pont) => {
+    const canvas = document.getElementById('canvas');
+    canvas.addEventListener('pointerdown', e => {
+      const r = canvas.getBoundingClientRect(), [x, y] = scene.local(e.clientX - r.left, e.clientY - r.top);
+      const rect = window.Tableau.REPERES;
+      for (const b of BLOCS) { const d = rect[b.id]; if (!d || !d.rect) continue; const rr = d.rect; if (e.clientX >= rr.x && e.clientX <= rr.x + rr.width && e.clientY >= rr.y && e.clientY <= rr.y + rr.height) { S.focus = BLOCS.indexOf(b); scene.sale = true; window.Tableau.bulle(document.getElementById('feedback'), b.def + ' ⚠ ' + b.att); pont.noter('touche', { moment: b.id }); pont.emettre(); return; } }
+    });
+    document.getElementById('imprimer').onclick = () => {
+      const avant = S.t;
+      window.Tableau.imprimer({ titre: VUE === 'fiche' ? 'Ce qu’il faut retenir — l’équilibre d’un corps soumis à deux forces' : 'La carte du chapitre — l’équilibre d’un corps soumis à deux forces', scene,
+        pages: [{ nom: VUE === 'fiche' ? 'la fiche' : 'la carte', preparer: () => { S.t = 13; S.vu = {}; } }], restaurer: () => { S.t = avant; scene.sale = true; } });
+      pont.noter('imprimer', { pages: 1 }); pont.emettre();
+    };
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

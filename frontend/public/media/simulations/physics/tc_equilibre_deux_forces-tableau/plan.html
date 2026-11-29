@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La réaction d’un plan — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une caisse sur la glace inclinée glisse ; sur un plan incliné en bois elle reste immobile : la réaction R est verticale, R = RN + f, angle de frottement φ = α, méthode et exercice"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/tc_mouvement_inertie-tableau/commun.js"></script>
+<script src="/media/simulations/physics/tc_equilibre_deux_forces-tableau/eq.js"></script>
+<script>
+/*
+ * La réaction d'un plan, le frottement (diapos eq_p1 … eq_p5). Contrat : docs/tcf/ARCHITECTURE_tc_phys_equilibre_deux_forces.md.
+ * Plan incliné « 3-4-5 » : longueur 50 cm, hauteur 30 cm, base 40 cm → sin α = 0,6 ; cos α = 0,8 ; tan α = 0,75.
+ * R⃗ bleu ; ses composantes R⃗_N (normale) et f⃗ (frottement) en bleu pointillé ; P⃗ rouge ; G rose.
+ *  ?vue=sans    : une caisse sur une plaque de glace horizontale (P⃗ et R⃗ se compensent), puis sur la glace inclinée :
+ *                 R⃗ perpendiculaire au plan, P⃗ vertical : pas sur la même droite → elle glisse.
+ *                 Moments : horizontal 0,5 ; incline 3 ; forces 4,5 ; pas_droite 6,5 ; glisse 8,5 ; fin 11.
+ *                 `conclusions:false` (question d'observation) : la caisse ne part pas, un « ? » à sa place.
+ *  ?vue=avec    : la caisse immobile sur le plan en bois : P⃗, puis R⃗ verticale vers le haut (même droite), qui n'est pas
+ *                 perpendiculaire au plan ; R⃗ = R⃗_N + f⃗. Moments : caisse 0,5 ; P 2 ; R 4 ; pas_normale 6 ; decompose 8 ; noms 10 ; fin 12.
+ *  ?vue=angle   : l'angle de frottement φ entre R⃗ et la normale ; φ = α ; tan φ = f/R_N = k, coefficient de frottement.
+ *                 Moments : normale 0,5 ; phi 2 ; alpha 4 ; egal 6 ; tan 8 ; k 10 ; fin 12.
+ *  ?vue=methode : m = 2 kg : R = P = 20 N ; R_N = R·cos α = 16 N ; f = R·sin α = 12 N ; tan φ = 0,75.
+ *                 Moments : donnees 0,5 ; systeme 2 ; forces 3,5 ; equilibre 5 ; RN 6,5 ; f 8 ; tan 9,5 ; fin 11,5.
+ *  ?vue=eleve   : m = 5 kg, même plan : R = 50 N ; R_N = 40 N ; f = 30 N.
+ *                 Moments : donnees 0,5 ; R 2 ; RN 3,5 ; f 5 ; fin 7. `conclusions:false` cache les résultats.
+ */
+const { M, LM, ME, clamp, lerp } = window.Eq;
+const { lueur, panneau, vecteur, doux, P } = M;
+const SIN = .6, COS = .8;
+const U = [COS, -SIN], N = [-SIN, -COS];   // vers le haut du plan ; normale sortante
+const BW = 92, BH = 62;
+
+/** la caisse posée sur le plan (A en bas à gauche), son milieu à la distance s de A le long du plan ; renvoie {G, I, S} */
+function caisseSur(c, A, s, a = Math.asin(SIN)) {
+  const S = [A[0] + U[0] * s, A[1] + U[1] * s], G = [S[0] + N[0] * BH / 2, S[1] + N[1] * BH / 2];
+  c.direct(() => { const g = c.ctx; g.save(); g.translate(G[0], G[1]); g.rotate(-a); P.caisse(g, -BW / 2, BH / 2, BW, BH); g.restore(); });
+  const I = [G[0], A[1] - (G[0] - A[0]) * SIN / COS];
+  return { G, I, S };
+}
+function plan(c, x, yb, b, o = {}) { let r; c.direct(() => { r = LM.planIncline(c.ctx, x, yb, b, b * SIN / COS, o); }); return r; }
+function nomV(c, nom, x, y, o = {}) { M.nomVecteur(c, nom, x, y, Object.assign({ couleur: 'bleu', taille: 22 }, o)); }
+function fleche(c, p, d, l, o = {}) { return vecteur(c, p[0], p[1], p[0] + d[0] * l, p[1] + d[1] * l, o); }
+/** un arc d'angle à la craie */
+function arc(c, cx, cy, r, a0, a1, coul) { c.courbe(u => [cx + r * Math.cos(lerp(a0, a1, u)), cy + r * Math.sin(lerp(a0, a1, u))], 18, { couleur: coul, largeur: 2 }); }
+
+/* ── vue sans frottement ── */
+const MS = { horizontal: .5, incline: 3, forces: 4.5, pas_droite: 6.5, glisse: 8.5 };
+function dessinerSans(c, S, sc) {
+  const L = sc.L, pt = sc.petit, t = S.t <= 0 ? 99 : S.t, tv = pt ? 28 : 22;
+  if (S.t > 0 && t < MS.incline) {
+    // la glace horizontale : P et R se compensent
+    const y0 = 300, x = L / 2 - 120;
+    c.direct(() => { const g = c.ctx; const gr = g.createLinearGradient(0, y0, 0, y0 + 30); gr.addColorStop(0, '#e0f2fe'); gr.addColorStop(1, '#0369a1'); g.fillStyle = gr; g.fillRect(60, y0, L - 120 - (pt ? 0 : 280), 30); P.caisse(g, x - BW / 2, y0, BW, BH); });
+    const G = [x, y0 - BH / 2];
+    c.direct(() => P.G(c.ctx, G[0], G[1], 4));
+    vecteur(c, G[0], G[1], G[0], G[1] + 80, { couleur: ME.P, nom: 'P', nx: G[0] + 12, ny: G[1] + 74, taille: tv });
+    vecteur(c, x, y0, x, y0 - 80, { couleur: ME.R, nom: 'R', nx: x + 12, ny: y0 - 60, taille: tv, point: false });
+    c.repere('horizontal', x - 60, y0 - 90, 120, 120, 'la caisse sur la glace horizontale');
+  } else {
+    const A = [pt ? 60 : 50, 392], pl = plan(c, A[0], A[1], 400, { glace: true });
+    const k = S.conclusions ? doux(clamp((t - MS.glisse) / 2.2, 0, 1)) : 0, s = lerp(300, 60, k * k);
+    const cs = caisseSur(c, A, s);
+    c.repere('plan', A[0], pl.B[1], 400, 300, 'le plan de glace incliné');
+    c.repere('caisse', cs.G[0] - 50, cs.G[1] - 50, 100, 100, 'la caisse');
+    if ((S.t <= 0 || S.ecrit(c, 'forces')) && k === 0) {
+      c.direct(() => P.G(c.ctx, cs.G[0], cs.G[1], 4));
+      vecteur(c, cs.G[0], cs.G[1], cs.G[0], cs.G[1] + 90, { couleur: ME.P, nom: 'P', nx: cs.G[0] + 12, ny: cs.G[1] + 86, taille: tv });
+      fleche(c, cs.S, N, 90, { couleur: ME.R, nom: 'R', nx: cs.S[0] + N[0] * 90 - 30, ny: cs.S[1] + N[1] * 90 + 4, taille: tv, point: false });
+      c.repere('P', cs.G[0] - 10, cs.G[1], 40, 94, 'le poids P, vertical'); c.repere('R', cs.S[0] - 70, cs.S[1] - 90, 70, 90, 'la réaction R, perpendiculaire au plan');
+    }
+    if ((S.t <= 0 || S.ecrit(c, 'pas_droite')) && k === 0) {
+      c.ligne(cs.G[0], cs.G[1] - 110, cs.G[0], cs.G[1] + 130, { couleur: 'rouge', largeur: 1.3, pointille: [6, 6] });
+      c.ligne(cs.S[0] - N[0] * 60, cs.S[1] - N[1] * 60, cs.S[0] + N[0] * 160, cs.S[1] + N[1] * 160, { couleur: 'bleu', largeur: 1.3, pointille: [6, 6] });
+      c.repere('droites', cs.G[0] - 90, cs.G[1] - 110, 140, 240, 'deux droites différentes');
+    }
+    if (!S.conclusions && S.a('glisse')) c.texte('?', cs.G[0] + 70, cs.G[1] - 40, { couleur: 'jaune', taille: 44, gras: true });
+    if (k > 0) c.texte('elle glisse !', A[0] + 220, A[1] - 20, { couleur: 'rose', taille: 24, gras: true });
+  }
+  const xp = pt ? 20 : Math.max(470, L - 290);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'horizontal', t: 'glace horizontale : ^P + ^R = ^0', c: 'blanc', r: 'l_horizontal' },
+    { m: 'incline', t: 'glace inclinée : pas de frottement', c: 'blanc', r: 'l_incline' },
+    { m: 'forces', t: '^R perpendiculaire au plan', c: 'bleu', g: true },
+    { m: 'pas_droite', t: '^P et ^R : pas la même droite', c: 'rose', g: true, r: 'l_pas_droite' },
+    { m: 'glisse', t: 'pas d’équilibre : elle glisse', c: 'vert', g: true, r: 'l_glisse', conclusion: true },
+  ], { dy: 50, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/** la scène commune : plan en bois, caisse immobile, P et R (même droite) ; renvoie {cs, A, lg} */
+function sceneBois(c, sc, o = {}) {
+  const pt = sc.petit, A = [pt ? 40 : 40, 396], b = o.b || 400;
+  plan(c, A[0], A[1], b);
+  const cs = caisseSur(c, A, o.s || 270);
+  c.repere('caisse', cs.G[0] - 50, cs.G[1] - 50, 100, 100, 'la caisse immobile');
+  c.repere('plan', A[0], A[1] - b * .75, b, b * .75, 'le plan incliné en bois');
+  return { cs, A };
+}
+
+/* ── vue avec frottement ── */
+const MA = { caisse: .5, P: 2, R: 4, pas_normale: 6, decompose: 8, noms: 10 };
+function dessinerAvec(c, S, sc) {
+  const L = sc.L, pt = sc.petit, tv = pt ? 28 : 22, lg = 100;
+  const { cs } = sceneBois(c, sc);
+  if (S.t <= 0 || S.ecrit(c, 'P')) { c.direct(() => P.G(c.ctx, cs.G[0], cs.G[1], 4)); vecteur(c, cs.G[0], cs.G[1], cs.G[0], cs.G[1] + lg * .8, { couleur: ME.P, nom: 'P', nx: cs.G[0] + 12, ny: cs.G[1] + lg * .8 - 4, taille: tv }); c.repere('P', cs.G[0] - 10, cs.G[1], 40, lg, 'le poids P'); }
+  if (S.t <= 0 || S.ecrit(c, 'R')) { vecteur(c, cs.I[0], cs.I[1], cs.I[0], cs.I[1] - lg, { couleur: ME.R, nom: 'R', nx: cs.I[0] + 12, ny: cs.I[1] - lg + 14, taille: tv, point: false }); c.repere('R', cs.I[0] - 10, cs.I[1] - lg, 40, lg, 'la réaction R, verticale vers le haut'); }
+  if (S.t <= 0 || S.ecrit(c, 'pas_normale')) { c.ligne(cs.I[0] - N[0] * 20, cs.I[1] - N[1] * 20, cs.I[0] + N[0] * 150, cs.I[1] + N[1] * 150, { couleur: 'faible', largeur: 1.4, pointille: [6, 6] }); if (!pt) c.texte('normale', cs.I[0] + N[0] * 150 - 6, cs.I[1] + N[1] * 150 - 6, { couleur: 'faible', taille: 17, align: 'right' }); c.repere('normale', cs.I[0] - 100, cs.I[1] - 130, 100, 130, 'la normale au plan'); }
+  if (S.t <= 0 || S.ecrit(c, 'decompose')) {
+    const RN = lg * COS, F = lg * SIN, pN = [cs.I[0] + N[0] * RN, cs.I[1] + N[1] * RN], pF = [cs.I[0] + U[0] * F, cs.I[1] + U[1] * F];
+    vecteur(c, cs.I[0], cs.I[1], pN[0], pN[1], { couleur: ME.R, largeur: 2.2, point: false });
+    vecteur(c, cs.I[0], cs.I[1], pF[0], pF[1], { couleur: ME.R, largeur: 2.2, point: false });
+    c.ligne(pN[0], pN[1], cs.I[0], cs.I[1] - lg, { couleur: 'bleu', largeur: 1.2, pointille: [4, 5] });
+    c.ligne(pF[0], pF[1], cs.I[0], cs.I[1] - lg, { couleur: 'bleu', largeur: 1.2, pointille: [4, 5] });
+    nomV(c, 'R_N', pN[0] - 42, pN[1] + 4, { taille: tv }); nomV(c, 'f', pF[0] + 8, pF[1] + 18, { taille: tv });
+    c.repere('RN', pN[0] - 50, pN[1] - 10, 60, 80, 'la composante normale R_N'); c.repere('f', cs.I[0], pF[1] - 10, 80, 50, 'la force de frottement f');
+  }
+  const xp = pt ? 20 : Math.max(480, L - 280);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'caisse', t: 'la caisse reste immobile', c: 'blanc' },
+    { m: 'R', t: '^P + ^R = ^0 : ^R est verticale', c: 'vert', g: true, r: 'l_R' },
+    { m: 'pas_normale', t: '^R n’est pas perpendiculaire au plan', c: 'blanc', r: 'l_normale' },
+    { m: 'decompose', t: '^R = ^R_N + ^f', c: 'jaune', g: true, taille: 26, r: 'l_decompose' },
+    { m: 'noms', t: '^R_N : réaction normale', c: 'blanc' },
+    { m: 'noms', t: '^f : force de frottement', c: 'vert', g: true, r: 'l_f' },
+  ], { dy: 48, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue angle de frottement ── */
+const MAn = { normale: .5, phi: 2, alpha: 4, egal: 6, tan: 8, k: 10 };
+function dessinerAngle(c, S, sc) {
+  const L = sc.L, pt = sc.petit, tv = pt ? 28 : 22, lg = 110;
+  const { cs, A } = sceneBois(c, sc);
+  const I = cs.I, top = [I[0], I[1] - lg];
+  vecteur(c, I[0], I[1], top[0], top[1], { couleur: ME.R, nom: 'R', nx: I[0] + 12, ny: top[1] + 14, taille: tv, point: false });
+  const pN = [I[0] + N[0] * lg * COS, I[1] + N[1] * lg * COS];
+  if (S.t <= 0 || S.ecrit(c, 'normale')) { vecteur(c, I[0], I[1], pN[0], pN[1], { couleur: ME.R, largeur: 2.2, point: false }); nomV(c, 'R_N', pN[0] - 44, pN[1] + 4, { taille: tv }); c.ligne(I[0], I[1], I[0] + N[0] * 160, I[1] + N[1] * 160, { couleur: 'faible', largeur: 1.3, pointille: [6, 6] }); }
+  const aN = Math.atan2(N[1], N[0]), aR = -Math.PI / 2;
+  if (S.t <= 0 || S.ecrit(c, 'phi')) { arc(c, I[0], I[1], 56, aN, aR, 'jaune'); c.texte('φ', I[0] - 14, I[1] - 64, { couleur: 'jaune', taille: 26, gras: true }); c.repere('phi', I[0] - 50, I[1] - 80, 60, 60, 'l’angle de frottement φ'); if (S.t > 0 && !S.a('alpha')) lueur(c, I[0] - 46, I[1] - 78, 54, 50, { vive: true }); }
+  if (S.t <= 0 || S.ecrit(c, 'alpha')) { arc(c, A[0], A[1], 70, -Math.asin(SIN), 0, 'jaune'); c.texte('α', A[0] + 80, A[1] - 16, { couleur: 'jaune', taille: 26, gras: true }); c.repere('alpha', A[0], A[1] - 50, 110, 50, 'l’angle α du plan'); if (S.t > 0 && !S.a('egal')) lueur(c, A[0] + 4, A[1] - 52, 106, 50, { vive: true }); }
+  const xp = pt ? 20 : Math.max(480, L - 280);
+  panneau(c, S, sc, xp, 60, L - xp - 14, [
+    { m: 'phi', t: 'φ : angle entre ^R et la normale', c: 'blanc', r: 'l_phi' },
+    { m: 'egal', t: 'à l’équilibre : φ = α', c: 'vert', g: true, taille: 26, r: 'egal' },
+    { m: 'tan', t: 'tan φ = ⟦f|R_N⟧', c: 'jaune', g: true, taille: 28, r: 'tan' },
+    { m: 'k', t: 'k = tan φ : coefficient de frottement', c: 'vert', g: true, r: 'k' },
+    { m: 'k', t: 'sans frottement : φ = 0, f = 0', c: 'blanc' },
+  ], { dy: 56, taille: 21, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+
+/* ── vue méthode ── */
+const MM = { donnees: .5, systeme: 2, forces: 3.5, equilibre: 5, RN: 6.5, f: 8, tan: 9.5 };
+function dessinerCalcul(c, S, sc, d, tous) {
+  const L = sc.L, pt = sc.petit, tv = pt ? 28 : 22, lg = 100, b = 360;
+  const { cs, A } = sceneBois(c, sc, { b, s: 230 });
+  // les cotes du plan : 50 cm, 30 cm, 40 cm
+  if (!pt) { c.texte('50 cm', A[0] + 60, A[1] - 74, { couleur: 'blanc', taille: 18, align: 'center' }); c.texte('30 cm', A[0] + b + 10, A[1] - b * .37, { couleur: 'blanc', taille: 18 }); c.texte('40 cm', A[0] + b / 2, A[1] + 20 > 412 ? 412 : A[1] + 18, { couleur: 'blanc', taille: 18, align: 'center' }); }
+  if (S.t > 0 && S.a(tous ? 'systeme' : 'donnees') && !S.a(tous ? 'forces' : 'R')) lueur(c, cs.G[0] - 56, cs.G[1] - 56, 112, 112, { vive: true });
+  if (S.t <= 0 || S.ecrit(c, tous ? 'forces' : 'donnees')) {
+    c.direct(() => P.G(c.ctx, cs.G[0], cs.G[1], 4));
+    vecteur(c, cs.G[0], cs.G[1], cs.G[0], cs.G[1] + lg * .8, { couleur: ME.P, nom: 'P', nx: cs.G[0] + 12, ny: cs.G[1] + lg * .8 - 4, taille: tv });
+    if (S.conclusions) vecteur(c, cs.I[0], cs.I[1], cs.I[0], cs.I[1] - lg, { couleur: ME.R, nom: 'R', nx: cs.I[0] + 12, ny: cs.I[1] - lg + 14, taille: tv, point: false });
+  }
+  if ((S.t <= 0 || S.a('RN')) && S.conclusions) { const pN = [cs.I[0] + N[0] * lg * COS, cs.I[1] + N[1] * lg * COS]; vecteur(c, cs.I[0], cs.I[1], pN[0], pN[1], { couleur: ME.R, largeur: 2.2, point: false }); nomV(c, 'R_N', pN[0] - 44, pN[1] + 4, { taille: tv }); }
+  if ((S.t <= 0 || S.a('f')) && S.conclusions) { const pF = [cs.I[0] + U[0] * lg * SIN, cs.I[1] + U[1] * lg * SIN]; vecteur(c, cs.I[0], cs.I[1], pF[0], pF[1], { couleur: ME.R, largeur: 2.2, point: false }); nomV(c, 'f', pF[0] + 8, pF[1] + 18, { taille: tv }); }
+  const xp = pt ? 20 : Math.max(450, L - 320);
+  panneau(c, S, sc, xp, 46, L - xp - 14, d, { dy: 48, taille: 20, px: 16, py: 40, pw: L - 32, taillePetit: 26 });
+}
+const dessinerMethode = (c, S, sc) => dessinerCalcul(c, S, sc, [
+  { m: 'donnees', t: 'm = 2 kg ; sin α = ⟦30|50⟧ = 0,6 ; cos α = 0,8', c: 'blanc', r: 'donnees' },
+  { m: 'systeme', t: '1) Système : {la caisse}', c: 'jaune', g: true },
+  { m: 'forces', t: '2) Forces : ^P et ^R', c: 'blanc' },
+  { m: 'equilibre', t: '3) R = P = m·g = 2 × 10 = 20 N', c: 'vert', g: true, r: 'equilibre' },
+  { m: 'RN', t: '4) R_N = R·cos α = 20 × 0,8 = 16 N', c: 'vert', g: true, r: 'RN' },
+  { m: 'f', t: 'f = R·sin α = 20 × 0,6 = 12 N', c: 'vert', g: true, r: 'f' },
+  { m: 'tan', t: '5) tan φ = ⟦f|R_N⟧ = ⟦12|16⟧ = 0,75', c: 'vert', g: true, r: 'tan' },
+], true);
+const ME2 = { donnees: .5, R: 2, RN: 3.5, f: 5 };
+const dessinerEleve = (c, S, sc) => dessinerCalcul(c, S, sc, [
+  { m: 'donnees', t: 'm = 5 kg ; sin α = 0,6 ; cos α = 0,8', c: 'blanc', r: 'donnees' },
+  { m: 'donnees', t: 'la caisse est immobile', c: 'blanc' },
+  { m: 'R', t: 'R = P = 5 × 10 = 50 N', c: 'vert', g: true, r: 'R', conclusion: true },
+  { m: 'RN', t: 'R_N = 50 × 0,8 = 40 N', c: 'vert', g: true, r: 'RN', conclusion: true },
+  { m: 'f', t: 'f = 50 × 0,6 = 30 N', c: 'vert', g: true, r: 'f', conclusion: true },
+], false);
+
+window.Mvt.vues('tc_eq_plan', {
+  sans: { titre: 'Sans frottement', moments: MS, fin: 11, dessiner: dessinerSans,
+    motifs: { horizontal: 'la glace horizontale', incline: 'la glace inclinée', forces: 'P et R', pas_droite: 'pas la même droite', glisse: 'elle glisse' },
+    accueil: 'Une caisse sur une plaque de glace.', fini: 'Sans frottement, sur un plan incliné, P et R ne sont pas sur la même droite : la caisse glisse.',
+    voir: S => ['Une caisse sur une plaque de glace horizontale : P rouge vers le bas, R bleue vers le haut.', S.a('incline') && 'La glace est inclinée.', S.a('forces') && 'P vertical ; R perpendiculaire au plan.', S.a('pas_droite') && 'Leurs droites (pointillés rouge et bleu) sont différentes.', S.a('glisse') && (S.conclusions ? 'La caisse glisse vers le bas du plan.' : 'Un « ? » : que va faire la caisse ?')].filter(Boolean).join(' '),
+    texte: 'Sans frottement, la réaction R est perpendiculaire au support. Sur un plan incliné, P (vertical) et R (perpendiculaire au plan) ne sont pas sur la même droite : l’équilibre est impossible, la caisse glisse.' },
+  avec: { titre: 'Avec frottement', moments: MA, fin: 12, dessiner: dessinerAvec,
+    motifs: { caisse: 'la caisse immobile', P: 'le poids P', R: 'la réaction R', pas_normale: 'la normale', decompose: 'R = RN + f', noms: 'la force de frottement' },
+    accueil: 'Une caisse immobile sur un plan incliné en bois.', fini: 'R = RN + f : f est la force de frottement.',
+    voir: S => ['Une caisse immobile sur un plan incliné en bois.', S.a('P') && 'P rouge vertical en G.', S.a('R') && 'R bleue verticale vers le haut, sur la même droite que P.', S.a('pas_normale') && 'La normale au plan en pointillé : R n’est pas perpendiculaire au plan.', S.a('decompose') && 'R décomposée : RN perpendiculaire au plan, f le long du plan vers le haut.', S.a('noms') && 'f : force de frottement.'].filter(Boolean).join(' '),
+    texte: 'Avec frottement, la caisse reste immobile sur le plan incliné : P + R = 0, R est verticale. R n’est pas perpendiculaire au plan ; R = RN + f : RN réaction normale, f force de frottement (le long du plan, opposée au glissement).' },
+  angle: { titre: 'L’angle de frottement', moments: MAn, fin: 12, dessiner: dessinerAngle,
+    motifs: { normale: 'la normale', phi: 'l’angle φ', alpha: 'l’angle α', egal: 'φ = α', tan: 'tan φ = f/RN', k: 'le coefficient de frottement' },
+    accueil: 'R et la normale au plan.', fini: 'φ = α ; tan φ = f/RN = k.',
+    voir: S => ['La caisse immobile ; R bleue verticale.', S.a('normale') && 'RN le long de la normale.', S.a('phi') && 'Arc jaune φ entre R et la normale.', S.a('alpha') && 'Arc jaune α au pied du plan.', S.a('egal') && 'φ = α.', S.a('tan') && 'tan φ = f/RN.', S.a('k') && 'k = tan φ, coefficient de frottement.'].filter(Boolean).join(' '),
+    texte: 'L’angle de frottement φ est l’angle entre R et la normale au plan ; à l’équilibre sur le plan incliné, φ = α. tan φ = f/RN = k, le coefficient de frottement.' },
+  methode: { titre: 'Méthode : le plan incliné', moments: MM, fin: 11.5, dessiner: dessinerMethode,
+    motifs: { donnees: 'les données', systeme: '1) le système', forces: '2) les forces', equilibre: '3) R = P', RN: '4) RN', f: 'f', tan: '5) tan φ' },
+    accueil: 'Une caisse de 2 kg immobile sur un plan de 50 cm et 30 cm de haut.', fini: 'R = 20 N ; RN = 16 N ; f = 12 N ; tan φ = 0,75.',
+    voir: S => ['Un plan incliné de 50 cm de long, 30 cm de haut, 40 cm de base ; une caisse de 2 kg immobile.', S.a('systeme') && '1) Système : la caisse.', S.a('forces') && '2) P et R.', S.a('equilibre') && '3) R = P = 20 N.', S.a('RN') && '4) RN = 16 N.', S.a('f') && 'f = 12 N.', S.a('tan') && '5) tan φ = 0,75.'].filter(Boolean).join(' '),
+    texte: 'm = 2 kg, sin α = 0,6, cos α = 0,8 : R = P = 20 N ; RN = R·cos α = 16 N ; f = R·sin α = 12 N ; tan φ = f/RN = 0,75.' },
+  eleve: { titre: 'À toi : la caisse de 5 kg', moments: ME2, fin: 7, dessiner: dessinerEleve,
+    motifs: { donnees: 'les données', R: 'R', RN: 'RN', f: 'f' },
+    accueil: 'Une caisse de 5 kg immobile sur le même plan.', fini: 'R = 50 N ; RN = 40 N ; f = 30 N.',
+    voir: S => ['Le même plan incliné ; une caisse de 5 kg immobile ; P rouge.', S.conclusions ? [S.a('R') && 'R = 50 N.', S.a('RN') && 'RN = 40 N.', S.a('f') && 'f = 30 N.'].filter(Boolean).join(' ') : 'Les résultats ne sont pas écrits.'].filter(Boolean).join(' '),
+    texte: 'Caisse de 5 kg immobile, sin α = 0,6, cos α = 0,8 : R = P = 50 N ; RN = 40 N ; f = 30 N.' },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
