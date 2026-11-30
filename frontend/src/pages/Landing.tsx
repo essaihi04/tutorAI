@@ -131,6 +131,37 @@ export default function Landing() {
           .lp-tuteur { left: auto; right: 12px; bottom: 44px; transform: scale(.5); transform-origin: 100% 100%; }
           .lp-bulle { left: auto; right: 0; top: auto; bottom: 100%; max-width: 520px; font-size: 1.9rem; border-radius: 16px 14px 4px 16px; }
         }
+        /* Le logo : Moalim jaillit de son cadre (voir LogoMoalim) */
+        .lp-logo { position: relative; display: inline-block; flex: none; width: var(--t); height: calc(var(--t) * 1.6);
+          margin: 0 calc(var(--t) * .2); perspective: calc(var(--t) * 6); }
+        .lp-logo__cadre { position: absolute; left: 0; right: 0; bottom: 0; height: var(--t);
+          border-radius: calc(var(--t) * .26); border: max(2px, calc(var(--t) * .07)) solid #facc15;
+          background: radial-gradient(ellipse at 50% 30%, #1d3b33, #0f1d18 70%);
+          box-shadow: 0 calc(var(--t) * .1) 0 #a16207, 0 calc(var(--t) * .2) calc(var(--t) * .3) rgba(0,0,0,.55), inset 0 0 calc(var(--t) * .25) rgba(0,0,0,.6);
+          transform: rotateX(12deg) rotateY(-16deg); transform-origin: 50% 100%; }
+        /* Ce qui dépasse au-dessus du bord haut se voit en entier ; plus bas, seul l'intérieur du cadre. */
+        .lp-logo__perso { position: absolute; left: -22%; right: -22%; top: 0; bottom: 0;
+          clip-path: polygon(0 0, 100% 0, 100% 41%, 80% 41%, 80% 94%, 20% 94%, 20% 41%, 0 41%);
+          transform-origin: 50% 100%; animation: lp-joie 2.6s ease-in-out infinite; }
+        .lp-logo__perso img { position: absolute; left: 50%; bottom: 9%; height: 86%; width: auto; max-width: none;
+          transform: translateX(-50%); filter: drop-shadow(0 calc(var(--t) * .06) calc(var(--t) * .05) rgba(0,0,0,.55)); }
+        .lp-logo__eclat { position: absolute; color: #facc15; line-height: 1; pointer-events: none;
+          text-shadow: 0 0 6px rgba(250,204,21,.8); animation: lp-scintille 1.8s ease-in-out infinite; }
+        .lp-logo__eclat--g { left: -32%; top: 6%; font-size: calc(var(--t) * .34); }
+        .lp-logo__eclat--d { right: -30%; top: -4%; font-size: calc(var(--t) * .26); animation-delay: .9s; }
+        @keyframes lp-joie {
+          0%, 100% { transform: translateY(0) rotate(0); }
+          20% { transform: translateY(-7%) rotate(-4deg); }
+          40% { transform: translateY(0) rotate(0); }
+          55% { transform: translateY(-5%) rotate(4deg); }
+          70% { transform: translateY(0) rotate(0); }
+        }
+        @keyframes lp-scintille { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+        a:hover > .lp-logo .lp-logo__perso, .lp-logo:hover .lp-logo__perso { animation: lp-bond .6s cubic-bezier(.3,1.6,.5,1) infinite alternate; }
+        @keyframes lp-bond { from { transform: translateY(0) scale(1); } to { transform: translateY(-12%) scale(1.06); } }
+        @media (prefers-reduced-motion: reduce) {
+          .lp-logo__perso, .lp-logo__eclat { animation: none !important; }
+        }
         @media (prefers-reduced-motion: reduce) {
           .lp-monte, .lp-defile, .lp-trait::after { animation: none; }
           .lp-trait::after { clip-path: none; }
@@ -197,12 +228,23 @@ export default function Landing() {
   );
 }
 
-/** Le logo : la tête du tuteur dans son cadre d'ardoise bordé de craie jaune (la même image que l'icône d'onglet). */
-function LogoMoalim({ taille = 40 }: { taille?: number }) {
+/**
+ * Le logo (30 novembre 2026, « Moalim qui sort de son cadre, en 3D, plein de joie ») : le vrai tuteur 3D, bras levés
+ * (pose « cheer » rendue depuis Professor3D, moalim-joie.png), jaillit de son cadre d'ardoise. Le cadre est incliné en
+ * perspective ; le bas du tuteur reste dedans, son buste et ses bras passent par-dessus le bord haut, son ombre tombe
+ * sur le cadre. Il sautille de joie, deux éclats de craie scintillent ; au survol, il bondit. Même dessin que l'icône
+ * d'onglet (favicon-*.png).
+ * `taille` : le côté du cadre ; le tuteur dépasse de 60 % au-dessus (la boîte fait 1,6 × taille de haut).
+ */
+function LogoMoalim({ taille = 32 }: { taille?: number }) {
   return (
-    <span className="relative inline-block rounded-xl overflow-hidden shrink-0 bg-[#0f1d18] ring-2 ring-yellow-300 shadow-[0_3px_0_#a16207]"
-      style={{ width: taille, height: taille }}>
-      <img src="/media/avatar/moalim-tete.png" alt="Moalim" className="absolute left-1/2 top-[8%] w-[90%] max-w-none -translate-x-1/2" draggable={false} />
+    <span className="lp-logo" style={{ '--t': `${taille}px` } as React.CSSProperties} aria-hidden="true">
+      <span className="lp-logo__cadre" />
+      <span className="lp-logo__perso">
+        <img src="/media/avatar/moalim-joie.png" alt="" draggable={false} />
+      </span>
+      <span className="lp-logo__eclat lp-logo__eclat--g">✦</span>
+      <span className="lp-logo__eclat lp-logo__eclat--d">✦</span>
     </span>
   );
 }
