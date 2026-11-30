@@ -14,9 +14,9 @@ Restent sur le PC, quel que soit le compte : les fichiers, la mémoire du projet
 quand son quota est fini, et repart seule quand il revient.
 
 ## 2. Première phrase à donner à Claude
-> Lis REPRISE_EQUIPE.md (d'abord le § 3 undecies, le plus récent, puis les § 3 decies et 3 nonies) et la mémoire du
-> projet, puis continue : revue des cahiers de 2ᵉ Bac, voix des cours, écoutes à choisir, déploiement avec mon accord,
-> republication des liens libres.
+> Lis REPRISE_EQUIPE.md (d'abord le § 3 terdecies, le plus récent — entraînements voix v7 et MoulSot v7 en cours —
+> puis les § 3 duodecies et 3 undecies) et la mémoire du projet, puis continue : résultats et écoute des
+> entraînements, voix des cours, écoutes à choisir, déploiement avec mon accord, republication des liens libres.
 
 Les sous-agents doivent tourner avec le modèle **Opus**. La voix est toujours **Bodi**, jamais Amine. On ne déploie
 le serveur **qu'avec l'accord** du responsable.
@@ -556,7 +556,114 @@ et `prononciation`.
 - Jamais deux déploiements en même temps (`pgrep -f deploy-ubuntu.sh` d'abord).
 - À la fin : supprimer `/var/www/moalim/_colab_*` et `/var/www/moalim/_ecoute_*`.
 
+## 3 terdecies. Point du 30 novembre 2026 (14 h 30 UTC) — voix v7, MoulSot v7, et travail des autres sessions
+
+À lire d'abord pour reprendre. Mémoire à relire : `entrainer-jamais-a-l-aveugle`, `kaggle-reprise-et-file`,
+`v7-couche4-normalisation`, `voix-v7-dataset-d-abord`, `sauvegarde-drive-zouhair`, `kaggle-annule-envois-externes`.
+
+### A. Ce qu'ont fait les autres sessions (26 au 30/11, sur `origin/main`)
+La copie locale `main` du PC a **beaucoup de retard** sur `origin/main` (dernier commit local du 19/11, origin au 30/11) :
+toujours partir de `origin/main` (worktree clairsemé, disque C: presque plein).
+- **Page d'accueil** (`landing`) : survol 3D, tableau vivant, tuteur 3D, voix de Google AI Studio (voix « Bodi »,
+  mémoire `landing-voix-ai-studio`), extraits de cours par matière, la feuille du national qui parle ; le 30/11
+  « Moalim jaillit de son cadre, en 3D » (`f0909fd7`).
+- **Cours** : audit pédagogique des 26 cours (règles 52 à 56 du skill professeur). Phase 1 en ligne (aucune question
+  dans les 6 premières diapos, questions de bloc après leur leçon, formules écrites à leur mot). Phase 2 (ordre des
+  notions, notions annoncées et redites, tuteur plus humain) dans les **copies d'attente** `backend/data/courses/en_attente/`.
+- **Le nombre que la voix dit s'allume au tableau** et le doigt du tuteur s'y pose, dans tous les cours (`1b29a0ee`,
+  mémoire `nombre-dit-allume`). La diapo suit la voix d'après les pauses réelles de la piste.
+- **Cours de référence SVT** « Consommation de la matière organique et flux d'énergie » : 41 diapos, simulations de
+  l'activité 1, dossier de l'inspecteur, 201/201 voix posées (`afc51a15`). C'est l'étalon de tous les cours. Décision du
+  28/11 : deux parcours d'un même cours, **renforcement** puis **découverte** (mémoire `renforcement-puis-decouverte`,
+  `docs/feuille-de-route-parcours.md`), rien de commencé.
+- **Revue des cahiers** des 23 cours et des 2 révisions de /2bacpcf (26/11).
+- **Exercices et mode classe** : 📱 téléphone relié, 📷 photo de toute la feuille découpée et corrigée question par
+  question, OCR avec les règles du mode classe ; séances et photos **gardées** (mémoire `mode-classe-garde-et-ocr`).
+- **Tronc commun / TCF** : voix Bodi v6 des cours de physique-chimie posées ; nouveau cours « Équilibre d'un corps soumis
+  à deux forces : applications » (130/130 voix, avec PhET), publié sur /TCF (29/11).
+- **Labo 3D** : manips 1re Bac « turgescence et plasmolyse » et « loi de l'osmose » ; légende masquée par défaut
+  (mémoire `legende-masquee-par-defaut`).
+
+### B. Jeu v7 (voix ET MoulSot) — fait le 29/11
+- Textes : `/srv/corpus_v4/v7/conventions/textes_v7.jsonl` (normaliseur `v7/normaliser_v7.py` : sans tachkil, هادا, تلاتة,
+  zéro en latin, sigles épelés A T P). Gemini pour les 12 442 douteux ; correction des nombres (4 826 gardés en texte Gemini).
+- Jeux Kaggle privés : `academy-v7-textes` (ferdaous04 pour la voix, zouhairessaihi pour MoulSot) : `tts_train`
+  50 977 extraits / 111,4 h, `stt_train` 57 810 / 126,6 h, `test` 892 (test figé, **jamais** entraîné). Construit par
+  `v7/construire_kaggle_v7.py`. Bodi v7 (2 267 audios sûrs, 5 h, 6 tons) : `academy-v7-bodi` sur les deux comptes.
+- Les sons sont dans `zouhairessaihi/academy-yt-driss-1/2`, `academy-yt-v4-nouvelles`, `academy-corpus-confirme`.
+  **`academy-corpus-confirme` ne se télécharge pas par l'API** (taille 0) : archive faite par le kernel CPU
+  `zouhairessaihi/academy-copie-confirme` (`corpus_confirme.tar`, 3,2 Go), récupérable par `kaggle kernels output`.
+
+### C. Voix v7-langue (Chatterbox, départ des poids v6) — EN COURS
+- Générateur : `/srv/corpus_v4/faire_v7.py` (patch du script v6) → `kernel_v7_langue/`. Correctif **(13)** ajouté le 30/11 :
+  `finetune.py` d'origine appelle `train(resume_from_checkpoint=False)` en dur, la reprise ne reprenait rien.
+- Session 1 (ferdaous04, 29-30/11) : étapes 0 → 4000 sur 6 707, validation 4,981 → 4,932, nombres mal dits 17 → 10.
+- Session 2 : essais sur Colab (L4, le notebook `moalim_colab/voix_v7_session2.ipynb`), reprise vérifiée (lr 4,03e-6 à
+  l'epoch 0,6), validation 4,928 à l'étape 4250 ; **Colab s'est déconnecté vers 11 h 55 UTC** (étape ~4 640) et n'avait
+  plus de GPU libre ensuite.
+- **Tourne maintenant sur ferdaous04** (`academy-v7-langue` version 7, lancée vers 13 h 55 UTC) depuis le checkpoint 4000
+  du jeu `ferdaous04/academy-v7-reprise` (checkpoint + poids v6). Fin prévue vers 20 h UTC. Sortie : poids
+  `t3_mtl23ls_v2.safetensors`, `courbes.json`, `bench.json` (phrases témoins relues par **MoulSot v6**).
+- **À faire à la fin** : télécharger la sortie (`kaggle kernels output ferdaous04/academy-v7-langue`), lancer l'analyse
+  complète (scripts `analyse_gen.py` + `analyse_juge.py`, dans le Drive `moalim_colab/analyse_v7/` : ~240 phrases du
+  test figé par type, v6 contre v7 à T = 0,5 / 0,7 / 0,9, juge MoulSot v6), puis page d'écoute et choix de la
+  température. **Ne pas adopter sans l'écoute de l'utilisateur.**
+
+### D. MoulSot v7 (Qwen3-ASR + LoRA) — EN COURS
+- MoulSot v6 (29/11, `zouhairessaihi/academy-moulsot-v6`) : à l'écoute, l'utilisateur le juge **meilleur que v5** et
+  parfois meilleur que Gemini (le banc chiffré disait l'inverse : références du test non vérifiées). Pas encore en prod.
+- Chasse aux erreurs (`/srv/tmp_chasse/`) : la v6 a lu les 3 004 extraits jamais entraînés ; **1 656 extraits sûrs**
+  (texte confirmé par 2 sources) dans `surs_v7.jsonl` (jeu `zouhairessaihi/academy-moulsot-v7-surs`).
+- **MoulSot v7 (A)**, `zouhairessaihi/academy-moulsot-v7` : fini, mais presque rien appris — sa validation venait
+  d'extraits déjà appris par la v6 → arrêt précoce à 600 pas, meilleur à l'étape 150. Résultat ≈ v6. Ne pas l'adopter.
+- **MoulSot v7-profs (B)**, `zouhairessaihi/academy-moulsot-v7-profs` **version 4, EN COURS** (depuis 13 h 26 UTC) :
+  vrais profs seulement (tout Driss), 1 506 extraits sûrs ×2, 5 % de darija générale, LoRA décodeur + 8 dernières
+  couches de l'encodeur audio, vitesse ×0,9–1,1 et masques façon SpecAugment ; **validation sur 350 extraits jamais
+  entendus** (200 du test figé + 150 extraits sûrs), banc sur les 692 autres + 150 erreurs ciblées. Départ v6.
+  Fin prévue vers 18–19 h UTC. Comparer v6 / A / B puis page d'écoute ; décision de l'utilisateur.
+- Générateurs : `/srv/corpus_v4/faire_moulsot_v6.py`, `faire_ms7_kaggle.py`, `faire_ms7_profs.py`. Tous les scripts du
+  30/11 (correctifs de B, reprise, chasse, analyse, notebooks Colab) sont rangés dans
+  `/srv/corpus_v4/v7/scripts_30nov/`.
+
+### E. Pages d'analyse (règle « jamais à l'aveugle »)
+- Voix : https://claude.ai/artifact/RGH2ak9shAXTisUzCQTaWq — MoulSot : https://claude.ai/artifact/Sg3gaBwLdbAmtWoRADx9kt
+  (privées). Constats : « quatre-vingt-douze » jamais dans le jeu voix ; **906 mots des cours jamais entendus** par la
+  voix (ohms, iodure, demi-vies, Moivre…) ; Bodi ≈ 6 h seulement ; Driss 56 % (voix) / 59 % (MoulSot) ;
+  **0 h de voix d'élèves** pour MoulSot. Les cours écrivent encore « dyal », « dima », « ell » en lettres latines.
+- Page d'écoute Gemini / MoulSot v5 / v6 sur 40 extraits : `gemini_moulsot/` dans le dossier du projet (hors git,
+  `.git/info/exclude`), servie par la config `gemini-moulsot` de `.claude/launch.json`.
+
+### F. Comptes, Colab, Drive
+- Kaggle : ferdaous04 (voix), zouhairessaihi (MoulSot, et 2ᵉ voix au besoin), miftahi (pas d'accès aux sons privés),
+  zahraoui. 2 sessions GPU par compte. Clés : `/etc/moalim/backend.env` (KAGGLE_*, KAGGLE2_*, KAGGLE3_*, KAGGLE4_*),
+  CLI `/srv/corpus_v4/venv/bin/kaggle` 2.2.5 avec `KAGGLE_API_TOKEN`. Pas d'annulation par l'API : l'utilisateur annule
+  dans l'interface. **Un kernel qui envoie quelque chose vers l'extérieur est annulé par Kaggle** : le suivi reste dans
+  Kaggle, jamais sur notre serveur.
+- Colab Pro du compte Zouhair : **une seule session GPU à la fois**, A100 rarement libre (L4 donnée à la place), ne tourne
+  pas PC éteint. `/kaggle/input` y est en lecture seule (utiliser `/content/kin`). `kagglehub` ne lit pas les clés
+  `KGAT_` : utiliser `kaggle==2.2.5` + `KAGGLE_API_TOKEN`. Secrets Colab : `KAGGLE_USERNAME`, `KAGGLE_KEY` (posés par
+  l'utilisateur). Notebooks dans le Drive `moalim_colab/` (`voix_v7_session2`, `voix_v7_reprise_auto`, `moulsot_v7`).
+- Drive Zouhair : `rclone` `gdrive_zouhair` (scope drive.file : il ne voit QUE ses propres fichiers, pas ceux écrits par
+  Colab). La sauvegarde du 29/11 (`sauvegarde_drive.sh`) a **échoué en grande partie** (erreur 401 à 23 h 26) :
+  seuls `vps/v7` et 3 sorties Kaggle y sont. **À relancer** et vérifier.
+
+### G. Pièges du 30/11 (aussi en mémoire)
+- Reprise ignorée par `finetune.py` (False en dur) ; filtre `"reprise" not in p` qui écartait le jeu `academy-v7-reprise`.
+- Validation tirée d'extraits déjà appris par le modèle de départ → arrêt précoce, modèle inchangé.
+- Un kernel qui se cite lui-même dans `kernel_sources` est resté en file ~1 h ; passer le checkpoint par un jeu.
+- Kernels de voix restés en file sur zouhairessaihi pendant que MoulSot démarrait tout de suite : si > 15 min, essayer
+  l'autre compte (ferdaous04 a démarré tout de suite).
+- `pkill -f motif` dans une cellule Colab tue la cellule ; la page Kaggle a montré un captcha au navigateur piloté :
+  ne jamais le contourner, demander à l'utilisateur.
+
 ## 4. Ce qui attend une décision
+- **Voix v7** : à la fin (vers 20 h UTC), analyse complète + page d'écoute v6 / v7 et choix de la température ; adopter
+  ou non (§ 3 terdecies C).
+- **MoulSot v7-profs (B)** : banc v6 / A / B + écoute ; adopter ou non (§ 3 terdecies D). MoulSot v6 lui-même n'est pas
+  encore mis en prod.
+- Données v8 proposées : lexique Bodi des ~1 500 mots des cours absents ou rares, grille de nombres, plus de Bodi,
+  voix d'élèves du mode classe (avec accord), 292 extraits « presque sûrs » à écouter (§ 3 terdecies E).
+- Relancer la sauvegarde Drive (§ 3 terdecies F) ; `texte_parle.py` (`ecriture_v7`) pas commité ni déployé.
 - Écouter les parties 2 à 6 et 8 des pistes fautives des exercices, puis les poser (§ 3 duodecies).
 - Régénérer ou non les pistes des cours qui disent أفقي / برر (§ 3 duodecies).
 - Écouter et choisir les 38 mots douteux (§ 3 nonies), puis les symboles chimiques douteux.
