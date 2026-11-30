@@ -563,7 +563,10 @@ et `prononciation`.
 
 ### A. Ce qu'ont fait les autres sessions (26 au 30/11, sur `origin/main`)
 La copie locale `main` du PC a **beaucoup de retard** sur `origin/main` (dernier commit local du 19/11, origin au 30/11) :
-toujours partir de `origin/main` (worktree clairsemé, disque C: presque plein).
+toujours partir de `origin/main` (worktree clairsemé, disque C: presque plein). Les modifications non commitées du PC
+(skills, cours, examens, `texte_parle.py` avec l'écriture v7, outils de voix, docs d'audit) sont sauvegardées sur la
+branche **`sauvegarde/pc-30-11`** (`4f6082a9`, base 144fe74b). Plusieurs de ces fichiers sont **plus anciens** que
+`origin/main` : ne jamais la fusionner en bloc, reprendre fichier par fichier (`git diff origin/main sauvegarde/pc-30-11 -- <fichier>`).
 - **Page d'accueil** (`landing`) : survol 3D, tableau vivant, tuteur 3D, voix de Google AI Studio (voix « Bodi »,
   mémoire `landing-voix-ai-studio`), extraits de cours par matière, la feuille du national qui parle ; le 30/11
   « Moalim jaillit de son cadre, en 3D » (`f0909fd7`).
