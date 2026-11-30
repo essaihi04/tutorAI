@@ -14,8 +14,9 @@ Restent sur le PC, quel que soit le compte : les fichiers, la mémoire du projet
 quand son quota est fini, et repart seule quand il revient.
 
 ## 2. Première phrase à donner à Claude
-> Lis REPRISE_EQUIPE.md et la mémoire du projet, puis continue : voix des cours, nouveaux cours de la routine,
-> republication du lien libre.
+> Lis REPRISE_EQUIPE.md (d'abord le § 3 terdecies, le plus récent — entraînements voix v7 et MoulSot v7 en cours —
+> puis les § 3 duodecies et 3 undecies) et la mémoire du projet, puis continue : résultats et écoute des
+> entraînements, voix des cours, écoutes à choisir, déploiement avec mon accord, republication des liens libres.
 
 Les sous-agents doivent tourner avec le modèle **Opus**. La voix est toujours **Bodi**, jamais Amine. On ne déploie
 le serveur **qu'avec l'accord** du responsable.
@@ -316,7 +317,356 @@ fin vers 02 h 45 UTC le 19/11. 65 anciennes voix dont le texte avait changé ont
 `%TEMP%/moalim-voix-attente/live_hash.json`.
 Environnement cloud « Default » : script corrigé le 18/11 (YOUTUBE-CHANNEL-2 et tutorAI, num2words à part).
 
+## 3 nonies. Point du 21 novembre 2026 (soir, 19 h) — à reprendre avec un autre compte
+
+**En production** (`moalim-vps`, `/opt/moalim`) : `main` jusqu'à `51f070f9`. Les 23 cours en mode concentration sont
+servis aux élèves (`status: published`, `remplace_la_base: true`, `lecon_remplacee: <lessons.id>` ; 7871a423). Le
+catalogue en ligne montre 23 cours (physique 8, chimie 5, SVT 4, maths 6).
+- Déployer : `ssh moalim-vps 'cd /opt/moalim && bash deploy/deploy-ubuntu.sh'` (si la connexion SSH coupe, vérifier
+  ensuite : `systemctl is-active moalim-backend`, `git log -1`, site en 200). **Seulement avec l'accord du responsable.**
+- Rafraîchir le lien libre des profs après chaque déploiement :
+  `ssh moalim-vps 'cd /opt/moalim && timeout 400 python3 scripts/publier_cours_ondes.py --sans-envoi > /tmp/pub.log 2>&1 && rm -rf /var/www/moalim/cours-ondes.old && mv /var/www/moalim/cours-ondes /var/www/moalim/cours-ondes.old && mv /tmp/moalim-cours-ondes /var/www/moalim/cours-ondes && echo public=ok'`
+- Committer sans toucher au checkout local (des copies locales des cours diffèrent d'origin : ne jamais les écraser,
+  ni pull, reset, stash ou changer de branche) : `git fetch`, index temporaire (`GIT_INDEX_FILE`) + `read-tree
+  origin/main`, objets écrits avec `git hash-object -w` à partir de `git show origin/main:<fichier>`, `commit-tree`,
+  `git push origin <commit>:refs/heads/main`. Vérifier avant qu'origin n'a pas changé les mêmes fichiers.
+
+**Nouveau cette semaine (tout est en ligne sauf mention)**
+- Bibliothèque en cartes presque carrées, avec image de couverture (`frontend/public/media/images/course-covers/<id>.webp`,
+  `catalog.cover_image`), filtre par matière, recherche, « Reprendre » ; carte avec % vu et % de compétences ; bouton
+  Détails ; bouton ▦ « Toutes les diapositives ». Plus de bandeau « Leçon terminée » ni de seconde zone voix/messages
+  sous un cours en concentration.
+- Profil d'apprentissage unique de l'élève (`GET /course-player/profil`), lu par le mode libre (51f070f9).
+- SVT : schémas à légender du ch4 avec emplacements et traits de rappel ; extrait du tableau du code génétique à côté
+  des questions de traduction (`TableauCode.tsx`, champ `tableau_code`) ; exercices en glisser-déposer
+  (`GlisserCode.tsx` : traduction, transcription, brin complémentaire ; `TrousGlisser.tsx` : texte à trous) dans SVT ch1
+  à ch4 (exercice de type `glisser`).
+- QCM rééquilibrés : la bonne réponse n'est plus la plus longue (b9c2cb79, 0a5c3e22, 17b033fa).
+- National : l'énoncé est affiché **et lu** tel qu'imprimé, introduction, remarque et données comprises, jamais un
+  résumé (93b4e75b ; règle 46 du skill professeur, dcf62595). Règle 50 sur tous les cours : numéro de la question du
+  sujet et figure du sujet commentée (83ad33b5).
+- Voix : les nombres se disent **en français**, jamais en darija à côté du français (« deux noyaux », pas « جوج
+  noyaux ») : 1 165 textes convertis (8be34bc5, 3539d167), script `scripts/voix/nombres_fr.py [--ecrire] <deck>`,
+  skills voix-du-cours et prononciation § 8, consigne du tuteur en direct (`llm_service.py`).
+- Prononciation choisie à l'écoute : « lim » → « la limite » (règle écrite) ; plomb inchangé ; **xénon : « le xénon »**
+  (le symbole « Xe » était lu lettre par lettre). Demandé : par défaut, un symbole chimique du texte parlé se lit par le
+  nom de l'élément (Xe, Sr, Cd, Ag, He, Co, Ni ; ions Cu, Zn, Ca, Al, Mn, Fe, Na, Cl), sauf « La, Ce, Si, Au, Re »
+  (mots français) et « Sn » (somme Sₙ). Règle et tests en cours dans la session voix.
+
+**Voix : où en est-on**
+- Session « Énoncés par parties : physique ch6 à ch10 » (branche `claude/blissful-rosalind-5b05e6`, worktree
+  `.claude/worktrees/blissful-rosalind-5b05e6`) : elle pose les voix prêtes cours par cours (version v23, un commit par
+  cours, push à la fin de la boucle) ; 1 015 voix prêtes sur le serveur ; 236 dernières pistes en génération ; puis les
+  pistes de la règle des symboles. **Rien de tout cela n'est déployé.**
+- Écoutes encore à choisir : 38 mots, index `_ecoute_INDEX.md` dans ce worktree (mp3 dans `_ecoute_<mot>/`). C'est
+  l'oreille du responsable qui choisit ; ensuite règle dans `PRONONCIATION` + test, puis régénération.
+- Après le prochain déploiement : refaire les phrases du tableau du cache voix dont le texte a changé (nombres en
+  français), car le backend les construit à partir des cours déployés.
+- Comptes Kaggle : les 4 servent aux lots (zouhairessaihi, miftahi, ferdaous04, zahraoui). ferdaous04 n'est plus
+  réservé : la voix en direct est en panne (Kaggle coupe le tunnel). zahraoui : lots sans tunnel seulement ; s'il est
+  annulé, ne pas relancer en boucle. Ne jamais pousser une nouvelle version d'`academy-v5-bodi` ni
+  d'`academy-moulsot-v4` (leur sortie garde les poids). Sur le PC, `~/.kaggle/credentials.json` passe avant les
+  variables : lancer avec `KAGGLE_CONFIG_DIR` vide, et l'`id` de `kernel-metadata.json` doit être celui du compte.
+  Changer une clé : `ssh -t moalim-vps bash /root/poser_kaggle4.sh`.
+- Sorties des lots sur le serveur : `/tmp/kaggle_lot_sortie_*/` (`rapport.json` + `voix/`).
+
+**Disque C: presque plein** : le 21/11 il est tombé à 0 Mo et a tout bloqué. Caches vidés (codex-runtimes, npm, pnpm,
+Temp de plus de 2 jours) : ~780 Mo libres. Les worktrees des sessions prennent ~9 Go ; à nettoyer quand leurs
+sessions sont finies (Réglages › Ce PC › Stockage). Pas de place → la pose des voix s'arrête.
+
+## 3 decies. Vérification du 21 novembre 2026 (21 h 05 UTC) — fichier et serveur comparés
+
+**Fait (vérifié sur le serveur)** — ce qui contredit le § 3 nonies (« rien n'est déployé ») :
+- Production sur `44a2258b` (= `origin/main`), déployée à 19 h 22 ; backend actif, site et lien libre en 200.
+- Depuis `51f070f9`, 41 commits en ligne : voix v23 posées dans les 23 cours (`2345bc2b` → `5b242125`), règle « un
+  symbole d'élément seul se lit par son nom » (`c46ec8f7`), réponses et démonstrations refaites en v23 pour maths ch1-6
+  et physique ch1, ch6-8, ch10-13 (`42707ca4` → `8ba481b4`).
+- Lots Kaggle du matin tous finis et posés dans `att_` (nombres_c1/c2/c4, reste_a, reste_b, miftahi, cache, c2).
+
+**Reste à faire**
+1. **Lien libre pas rafraîchi** : `/var/www/moalim/cours-ondes` date de 9 h 58, avant le déploiement de 19 h 22 → lancer
+   la commande du § 3 nonies (les profs n'entendent pas encore les voix v23).
+2. **9 commits non poussés** dans le worktree `.claude/worktrees/blissful-rosalind-5b05e6` (plus 41 fichiers modifiés non
+   commités) : réponses refaites v23 de physique ch2-5, ch9 et SVT ch1-4 (`cbb22777` → `e86dd9f6`). Ni sur `main`, ni en ligne.
+3. **Physique ch9** : `44a2258b` a remis le cours avant la pose des réponses refaites (MP3 perdus, disque plein) → reposer.
+4. **Lots `reste_1` à `reste_4`** (59 voix chacun, 4 comptes, poussés à 18 h 38) : tous en `QUEUED` à 21 h (GPU T4 de
+   Kaggle saturés) ; `suivre_compte.sh` les suit et les récupérera seul. Ne pas repousser. Ensuite `enchainer.sh` lance
+   seul `liste_symboles.json` (59 voix, compte 3) quand `reste_3` finit.
+5. **Écoutes** : les 38 mots de `_ecoute_INDEX.md` (worktree ci-dessus, 39 dossiers `_ecoute_*`) restent à choisir.
+6. **Tableau du cache voix** à refaire après ce déploiement (nombres en français) : non vérifié.
+7. **Disque C:** 4,9 Go libres (98 %) ; 7 worktrees dans `.claude/worktrees/` à nettoyer quand leurs sessions sont finies.
+
+## 3 undecies. Reprise du 25 novembre 2026 (matin) — liens libres, mode classe, cahiers
+
+Session « liens libres /tronc-commun et /2bacpcf ». Tout est commité sur `main` ; production sur `bb97a9a3` (déployée
+le 24/11 à 21 h 15), /tronc-commun et /2bacpcf republiés juste après.
+
+### En ligne (vérifié)
+- **Mode classe** (`?classe` sur /tronc-commun et /2bacpcf ; téléphone : `?c=<code>`) :
+  - écran du prof : fil des réponses corrigées par l'IA, la plus récente en haut, avec le nom de l'élève, la question,
+    l'heure, la note, ce qui est juste et ce qui est perdu ; filtre « Toutes les questions / Question projetée » ;
+  - puce « 📱 1-2 » quand un élève regarde une autre question sur son téléphone ;
+  - téléphone du prof accepté d'un clic (« ✓ Accepter ») : l'examen s'ouvre aussitôt sur le PC et sur le téléphone ;
+    le téléphone du prof sert de télécommande (changer de question change le tableau, bouton Correction) ;
+  - lecture des photos guidée par les mots du sujet (« PB » n'est plus lu « Qb ») ; une lettre mal lue sur une photo ne
+    coûte plus de points ;
+  - **les séances sont gardées pour toujours** (l'utilisateur a renversé « rien d'enregistré ») :
+    `/opt/moalim/backend/data/classes/<date>_<code>_<id>/seance.json` + `photos/<réponse>.jpg` ; onglet admin
+    **« Mode classe »** (grille élèves × questions, réponse et photo d'un clic, CSV) ; une séance en cours reprend après
+    un déploiement ; photos plafonnées à 3 Go (`MAX_DISQUE_PHOTOS`, disque du serveur à 95 %) ;
+  - pour entraîner plus tard nos modèles d'OCR, chaque réponse garde la photo lue par l'IA, le texte lu (`lu`) et le
+    texte relu (`texte`).
+- **Évaluation du Tronc Commun ouverte tout de suite** (plus besoin de finir le cours).
+- **Cahier** :
+  - nouvelle mise en page commune à tous les cours (`frontend/src/components/course/memoire/LignesCahier.tsx`) : titre
+    au milieu, définitions et formules encadrées, méthodes en étapes, tableaux `| a | b |`, charte de couleurs ;
+  - règles ajoutées au skill `cahier-de-l-eleve` (§ 2 bis : jamais les données d'un exercice ; § 6 : mise en page et
+    charte ; § 7 : le niveau de la classe) ;
+  - cahier des 3 cours du Tronc Commun réécrit (`c0a477d5`).
+
+### À reprendre : revue des cahiers de 2ᵉ Bac (demandée par l'utilisateur, PAS commencée)
+Appliquer aux cahiers de 2ᵉ Bac toutes les règles du cahier du Tronc Commun. Aucun fichier de cours n'est encore
+modifié. Tout est prêt :
+- **Brief des agents** : `scripts/revue_cahier/BRIEF.md` (à lire en entier). **Vérificateur** :
+  `scripts/revue_cahier/verifier_seul_cahier.py` (seuls `cahier` et `cahier_figures` peuvent changer).
+- **Où travailler** : dans un worktree sur `origin/main`. Celui de la session, avec `backend/data/courses/` déjà dans
+  son sparse-checkout :
+  `C:\Users\HP\AppData\Local\Temp\claude\9269525a2680ed40\1e9c1767-17b1-498d-845f-3ca11b660834\scratchpad\wt-tc`.
+  **Ne pas** partir des cours du dossier principal : ils datent du 21/11, et main en a des versions plus récentes.
+- **Ampleur** : 22 cours (`backend/data/courses/<deck>.json` ET `en_attente/<deck>.json`) + 2 révisions de /2bacpcf
+  (`frontend/src/publication/bac2pcf/cours/rev_*.json`). Au total, environ 2 800 lignes de cahier et 1 500 bulles.
+- **Découpage prévu** (un agent Opus par groupe, en parallèle ; chacun ne touche que ses fichiers) :
+
+  | Groupe | Cours |
+  |---|---|
+  | maths 1 | math_ch1_limites_continuite, math_ch2_derivation_etude_fonctions, math_ch3_suites_numeriques |
+  | maths 2 | math_ch4_primitives, math_ch5_fonctions_ln, math_ch6_nombres_complexes |
+  | physique 1 | phys_ch2_ondes_periodiques, phys_ch3_ondes_lumineuses, phys_ch4_radioactivite |
+  | physique 2 | phys_ch5_energie_nucleaire, phys_ch6_dipole_RC, phys_ch7_dipole_RL |
+  | physique 3 | phys_ch8_circuit_RLC, phys_ch9_transformations_lentes_rapides, phys_ch10_cinetique |
+  | chimie | phys_ch11_transformations_deux_sens, phys_ch12_etat_equilibre, phys_ch13_acides_bases |
+  | SVT 1 | svt_ch1_reactions_responsables_liberation_energie, svt_ch2_role_muscle_strie_squelettique |
+  | SVT 2 | svt_ch3_notion_information_genetique, svt_ch4_relation_gene_proteine |
+  | révisions | bac2pcf/cours/rev_chim_deux_sens_equilibre, bac2pcf/cours/rev_phys_ondes_radioactivite |
+
+  Phrase pour chaque agent : « Lis en entier `<WT>/scripts/revue_cahier/BRIEF.md` puis le skill qu'il cite, et suis-les
+  à la lettre. Tes cours : … (avec leurs deux copies, en ligne et en attente). Rends le rapport court demandé. »
+  En maths, le « cours en général », ce sont les définitions, les théorèmes avec leurs conditions, les tableaux de
+  limites et de dérivées usuelles et les méthodes : pas les fonctions d'un exercice.
+- **Ensuite** :
+  1. `verifier_seul_cahier.py` → `OK` sur tous les fichiers ;
+  2. relire à l'écran : un aperçu se monte avec un petit fichier `.tsx` qui rend `LignesCahier` et
+     `partiesDuCahier`, bundlé avec l'API `require('esbuild').build(...)` dans `frontend/`, puis servi par le serveur de
+     test (`.claude/launch.json` → `tronc-commun-api-test`) ;
+  3. un commit par groupe, `git fetch && git rebase origin/main && git push origin HEAD:main` ;
+  4. **demander l'accord** ; déployer (`ssh moalim-vps 'cd /opt/moalim && bash deploy/deploy-ubuntu.sh'`) ; republier
+     /2bacpcf (`python -I scripts/publier_2bacpcf.py --public-secours "C:/Users/HP/Desktop/ai-tutor-bac/frontend/public"`).
+
+### Voix des 171 pistes « facteurs édaphiques » (activités 4 à 7)
+**FAIT le 25/11** : générées, écoutées, branchées (`da059f9f`) et en ligne sur /tronc-commun (republié à 7 h 04). Voir
+§ 3 duodecies. Historique : la session voix de l'équipe (« Vérification fichier équipe MD ») les a générées, en 4 parties. Ne pas les relancer en
+parallèle. Mes deux lots du 24/11 (comptes 3 et 4, kernels `academy-tts-lot` et `academy-tts-lot2`, liste
+`/srv/corpus_v4/voix_lot/liste_tc_edaph_suite.json`) sont restés en `QUEUED` et sont abandonnés. Pour les brancher,
+poser les MP3 ne suffit pas : il faut lancer `scripts/brancher_voix_edaph.py <frontend/public> --cours <cours.json>
+--voix <cours_voix.json>`, qui écrit les champs audio dans le JSON du cours. Ensuite, commit, puis republier
+/tronc-commun (`python -I scripts/publier_tronc_commun.py`).
+
+### Pièges vus le 24/11
+- **`npx tsc --noEmit -p .` dans `frontend/` ne vérifie aucun fichier** : une chaîne cassée est passée et a fait
+  échouer le build sur le serveur. Pour un fichier modifié, vérifier avec
+  `node -e "require('esbuild').transformSync(require('fs').readFileSync(F,'utf8'),{loader:'tsx'})"`. Le déploiement
+  n'a rien remplacé tant que le build échouait : vérifier la date de `/var/www/moalim/index.html` après un déploiement.
+- **Git Bash change les chemins** qui commencent par `/` (`git sparse-checkout add /backend/...` devient
+  `C:/Program Files/Git/backend/...`) : modifier directement `$(git rev-parse --git-path info/sparse-checkout)`, puis
+  `git sparse-checkout reapply`.
+- Un `cp: cannot create … File exists` au déploiement : un autre déploiement tourne → relancer.
+
+### Pas fait, proposé, à décider
+- Écran admin « Mode classe » pas vu à l'écran (il faut le mot de passe admin) ; lecture d'un vrai « PB » manuscrit pas
+  essayée sur une vraie copie.
+- Idées proposées, non demandées : notation rapide au toucher, photos qui tournent, photo de copie entière après la
+  séance, feuille-réponse à imprimer.
+- 2ᵉ Bac : les totaux `COURS` des révisions affichent encore 38/39 diapositives (il y en a 27/26) ; le relais PC +
+  téléphone (`?t`) n'est pas sur /2bacpcf ; la facturation Mistral reste à régler par l'utilisateur.
+
+## 3 duodecies. Reprise du 25 novembre 2026 — voix v6, MoulSot v5, contrôle des nombres, pistes fautives des exercices
+
+Session « Vérification fichier équipe MD » (voix). Skills à lire d'abord : `voix-du-cours` (§ 3 bis, 3 ter, 3 quater)
+et `prononciation`.
+
+### Modèles adoptés (en ligne)
+- Voix **Bodi v6** : `ferdaous04/academy-v6-bodi` ; STT **MoulSot v5** : `zouhairessaihi/academy-moulsot-v5`
+  (`backend/app/config.py` : `kaggle_tts_modele`, `kaggle_stt_modele`, `kaggle_stt_source`). Datasets privés : un compte
+  Kaggle qui lance un lot doit y avoir accès (partage fait à la main par l'utilisateur ; ferdaous04, zouhairessaihi et
+  miftahi marchent, zahraoui pas vérifié).
+- Les bancs MoulSot sont biaisés (MoulSot juge MoulSot) : **l'utilisateur décide à l'écoute**.
+
+### Contrôle des nombres (en ligne, `3bec49bd`)
+- La voix rate souvent un nombre français placé juste après un mot arabe (« يعني vingt-deux », « السؤال cinq »).
+- Chaque prise est transcrite par MoulSot et ses nombres sont comparés au texte (`fautes_nombres`, dans
+  `backend/kaggle_tts/serveur.py` et dans le bloc LOT de `/srv/corpus_v4/voix_lot/lot_sans_tunnel.py`).
+- Lot : 3 prises au plus. La prise 1 dit le texte normal ; la prise 2 « D » coupe juste avant le nombre et recolle les
+  deux parties ; la prise 3 « C » met un point avant le nombre.
+- Voix en direct : un morceau avec un nombre faux est refait 2 fois au plus.
+
+### Pistes fautives des exercices (402 pistes, 8 parties d'environ 50)
+
+| Partie | État |
+|---|---|
+| 1 | en ligne (`6effd3ef`) |
+| 2 à 6 | générées, WAV dans `att_` sur le VPS, pages publiées, **attendent l'écoute de l'utilisateur** |
+| 7 | en ligne (`f12e5507` + `f64031f4`) : 47 pistes + les 4 pistes avec أفقي ; 4 pistes reprises au choix de l'utilisateur (tirages a/b/c) |
+| 8 | générée le 25/11 (compte miftahi), page publiée, attend l'écoute (10 pistes encore signalées) |
+
+- Pages d'écoute (privées, autonomes, MP3 en base64) : `https://moalim.online/_ecoute_5245cd64121a9f401104c2e4/index.html`.
+  On y trouve aussi les 4 parties des facteurs édaphiques, la comparaison « يعني + nombre » A/C (12 phrases,
+  sans réponse de l'utilisateur) et les reprises de la partie 7.
+- Les 2 pistes de la partie 6 qui disent أفقي sont déjà refaites avec la nouvelle écriture (WAV dans `att_`) : les poser
+  avec la partie 6.
+- **Poser une partie après l'écoute** : dans un worktree PARTIEL de origin/main (`frontend/public/media/exercices`,
+  `scripts/voix`, `scripts/exercices/generateurs`), lancer
+  `python -X utf8 scripts/voix/poser_partie.py 2 <liste_fautes_ex_pN.json> <worktree>`. La liste est sur le VPS dans
+  `/srv/corpus_v4/voix_lot/`. Retirer d'abord les pistes que l'utilisateur marque. Ensuite `git add --sparse -A`, commit,
+  push, puis déployer **avec son accord**.
+- **Une piste marquée à l'écoute** : faire un petit lot de tirages a/b plus une version reformulée c, et des écritures
+  pour un mot mal dit, puis publier une page groupée (skill `voix-du-cours` § 3 quater).
+
+### Prononciation ajoutée (en ligne)
+- `texte_parle.py` : « أفقي » s'écrit « أوفوقي » pour sonner « ofoqi » ; « برر » s'écrit « بَرِّر » pour sonner « barrir »
+  (choix de l'utilisateur à l'écoute, tests dans `test_texte_parle.py`).
+- Les pistes **des cours** déjà en ligne qui contiennent ces mots (une dizaine de cours) n'ont **pas** été régénérées :
+  à décider avec l'utilisateur.
+- Texte : écrire un mot français en lettres françaises avant un nombre (« ف la figure deux », pas « بالفيكور deux »).
+
+### Scripts (VPS `/srv/corpus_v4/voix_lot/`, copies dans `scripts/voix/`)
+- `LISTE=… KERNEL_LOT=academy-tts-<P> bash lancer_lot.sh N` pousse une partie sur le compte N (1 ferdaous04,
+  2 zouhairessaihi, 3 miftahi, 4 zahraoui).
+- `suivre_partie.sh N <P>` attend la partie, la récupère dans `att_` et garde la sortie dans `/tmp/sortie_<P>`.
+- `chaine.sh N P1 P2…` enchaîne les parties, avec au plus 2 sessions GPU par compte.
+- `page_partie.py "<titre>"` fabrique la page d'écoute, lancé dans un dossier qui contient `liste.json`, `rapport.json`
+  et `voix/`.
+- Colab de l'utilisateur (T4) : `construire_colab.py`, `urls_poids.py`, `colab_run.py`, `poser_colab.py`
+  (skill § 3 ter).
+
+### Pièges vus
+- Un lot peut rester `QUEUED` des heures : le relancer sur un autre compte.
+- Tronc commun : les « : » et « / » d'un id deviennent « __ » dans le nom du MP3. Toujours compter les voix manquantes
+  sur le serveur : un mauvais compte le 24/11 a lancé 3 lots inutiles (tc1 à tc3), dont rien n'a été posé.
+- Une règle `r"\1…"` écrite par heredoc devient l'octet 0x01 : écrire `lambda mt: mt.group(1) + "…"` et lancer le test.
+- Jamais deux déploiements en même temps (`pgrep -f deploy-ubuntu.sh` d'abord).
+- À la fin : supprimer `/var/www/moalim/_colab_*` et `/var/www/moalim/_ecoute_*`.
+
+## 3 terdecies. Point du 30 novembre 2026 (14 h 30 UTC) — voix v7, MoulSot v7, et travail des autres sessions
+
+À lire d'abord pour reprendre. Mémoire à relire : `entrainer-jamais-a-l-aveugle`, `kaggle-reprise-et-file`,
+`v7-couche4-normalisation`, `voix-v7-dataset-d-abord`, `sauvegarde-drive-zouhair`, `kaggle-annule-envois-externes`.
+
+### A. Ce qu'ont fait les autres sessions (26 au 30/11, sur `origin/main`)
+La copie locale `main` du PC a **beaucoup de retard** sur `origin/main` (dernier commit local du 19/11, origin au 30/11) :
+toujours partir de `origin/main` (worktree clairsemé, disque C: presque plein).
+- **Page d'accueil** (`landing`) : survol 3D, tableau vivant, tuteur 3D, voix de Google AI Studio (voix « Bodi »,
+  mémoire `landing-voix-ai-studio`), extraits de cours par matière, la feuille du national qui parle ; le 30/11
+  « Moalim jaillit de son cadre, en 3D » (`f0909fd7`).
+- **Cours** : audit pédagogique des 26 cours (règles 52 à 56 du skill professeur). Phase 1 en ligne (aucune question
+  dans les 6 premières diapos, questions de bloc après leur leçon, formules écrites à leur mot). Phase 2 (ordre des
+  notions, notions annoncées et redites, tuteur plus humain) dans les **copies d'attente** `backend/data/courses/en_attente/`.
+- **Le nombre que la voix dit s'allume au tableau** et le doigt du tuteur s'y pose, dans tous les cours (`1b29a0ee`,
+  mémoire `nombre-dit-allume`). La diapo suit la voix d'après les pauses réelles de la piste.
+- **Cours de référence SVT** « Consommation de la matière organique et flux d'énergie » : 41 diapos, simulations de
+  l'activité 1, dossier de l'inspecteur, 201/201 voix posées (`afc51a15`). C'est l'étalon de tous les cours. Décision du
+  28/11 : deux parcours d'un même cours, **renforcement** puis **découverte** (mémoire `renforcement-puis-decouverte`,
+  `docs/feuille-de-route-parcours.md`), rien de commencé.
+- **Revue des cahiers** des 23 cours et des 2 révisions de /2bacpcf (26/11).
+- **Exercices et mode classe** : 📱 téléphone relié, 📷 photo de toute la feuille découpée et corrigée question par
+  question, OCR avec les règles du mode classe ; séances et photos **gardées** (mémoire `mode-classe-garde-et-ocr`).
+- **Tronc commun / TCF** : voix Bodi v6 des cours de physique-chimie posées ; nouveau cours « Équilibre d'un corps soumis
+  à deux forces : applications » (130/130 voix, avec PhET), publié sur /TCF (29/11).
+- **Labo 3D** : manips 1re Bac « turgescence et plasmolyse » et « loi de l'osmose » ; légende masquée par défaut
+  (mémoire `legende-masquee-par-defaut`).
+
+### B. Jeu v7 (voix ET MoulSot) — fait le 29/11
+- Textes : `/srv/corpus_v4/v7/conventions/textes_v7.jsonl` (normaliseur `v7/normaliser_v7.py` : sans tachkil, هادا, تلاتة,
+  zéro en latin, sigles épelés A T P). Gemini pour les 12 442 douteux ; correction des nombres (4 826 gardés en texte Gemini).
+- Jeux Kaggle privés : `academy-v7-textes` (ferdaous04 pour la voix, zouhairessaihi pour MoulSot) : `tts_train`
+  50 977 extraits / 111,4 h, `stt_train` 57 810 / 126,6 h, `test` 892 (test figé, **jamais** entraîné). Construit par
+  `v7/construire_kaggle_v7.py`. Bodi v7 (2 267 audios sûrs, 5 h, 6 tons) : `academy-v7-bodi` sur les deux comptes.
+- Les sons sont dans `zouhairessaihi/academy-yt-driss-1/2`, `academy-yt-v4-nouvelles`, `academy-corpus-confirme`.
+  **`academy-corpus-confirme` ne se télécharge pas par l'API** (taille 0) : archive faite par le kernel CPU
+  `zouhairessaihi/academy-copie-confirme` (`corpus_confirme.tar`, 3,2 Go), récupérable par `kaggle kernels output`.
+
+### C. Voix v7-langue (Chatterbox, départ des poids v6) — EN COURS
+- Générateur : `/srv/corpus_v4/faire_v7.py` (patch du script v6) → `kernel_v7_langue/`. Correctif **(13)** ajouté le 30/11 :
+  `finetune.py` d'origine appelle `train(resume_from_checkpoint=False)` en dur, la reprise ne reprenait rien.
+- Session 1 (ferdaous04, 29-30/11) : étapes 0 → 4000 sur 6 707, validation 4,981 → 4,932, nombres mal dits 17 → 10.
+- Session 2 : essais sur Colab (L4, le notebook `moalim_colab/voix_v7_session2.ipynb`), reprise vérifiée (lr 4,03e-6 à
+  l'epoch 0,6), validation 4,928 à l'étape 4250 ; **Colab s'est déconnecté vers 11 h 55 UTC** (étape ~4 640) et n'avait
+  plus de GPU libre ensuite.
+- **Tourne maintenant sur ferdaous04** (`academy-v7-langue` version 7, lancée vers 13 h 55 UTC) depuis le checkpoint 4000
+  du jeu `ferdaous04/academy-v7-reprise` (checkpoint + poids v6). Fin prévue vers 20 h UTC. Sortie : poids
+  `t3_mtl23ls_v2.safetensors`, `courbes.json`, `bench.json` (phrases témoins relues par **MoulSot v6**).
+- **À faire à la fin** : télécharger la sortie (`kaggle kernels output ferdaous04/academy-v7-langue`), lancer l'analyse
+  complète (scripts `analyse_gen.py` + `analyse_juge.py`, dans le Drive `moalim_colab/analyse_v7/` : ~240 phrases du
+  test figé par type, v6 contre v7 à T = 0,5 / 0,7 / 0,9, juge MoulSot v6), puis page d'écoute et choix de la
+  température. **Ne pas adopter sans l'écoute de l'utilisateur.**
+
+### D. MoulSot v7 (Qwen3-ASR + LoRA) — EN COURS
+- MoulSot v6 (29/11, `zouhairessaihi/academy-moulsot-v6`) : à l'écoute, l'utilisateur le juge **meilleur que v5** et
+  parfois meilleur que Gemini (le banc chiffré disait l'inverse : références du test non vérifiées). Pas encore en prod.
+- Chasse aux erreurs (`/srv/tmp_chasse/`) : la v6 a lu les 3 004 extraits jamais entraînés ; **1 656 extraits sûrs**
+  (texte confirmé par 2 sources) dans `surs_v7.jsonl` (jeu `zouhairessaihi/academy-moulsot-v7-surs`).
+- **MoulSot v7 (A)**, `zouhairessaihi/academy-moulsot-v7` : fini, mais presque rien appris — sa validation venait
+  d'extraits déjà appris par la v6 → arrêt précoce à 600 pas, meilleur à l'étape 150. Résultat ≈ v6. Ne pas l'adopter.
+- **MoulSot v7-profs (B)**, `zouhairessaihi/academy-moulsot-v7-profs` **version 4, EN COURS** (depuis 13 h 26 UTC) :
+  vrais profs seulement (tout Driss), 1 506 extraits sûrs ×2, 5 % de darija générale, LoRA décodeur + 8 dernières
+  couches de l'encodeur audio, vitesse ×0,9–1,1 et masques façon SpecAugment ; **validation sur 350 extraits jamais
+  entendus** (200 du test figé + 150 extraits sûrs), banc sur les 692 autres + 150 erreurs ciblées. Départ v6.
+  Fin prévue vers 18–19 h UTC. Comparer v6 / A / B puis page d'écoute ; décision de l'utilisateur.
+- Générateurs : `/srv/corpus_v4/faire_moulsot_v6.py`, `faire_ms7_kaggle.py`, `faire_ms7_profs.py`. Tous les scripts du
+  30/11 (correctifs de B, reprise, chasse, analyse, notebooks Colab) sont rangés dans
+  `/srv/corpus_v4/v7/scripts_30nov/`.
+
+### E. Pages d'analyse (règle « jamais à l'aveugle »)
+- Voix : https://claude.ai/artifact/RGH2ak9shAXTisUzCQTaWq — MoulSot : https://claude.ai/artifact/Sg3gaBwLdbAmtWoRADx9kt
+  (privées). Constats : « quatre-vingt-douze » jamais dans le jeu voix ; **906 mots des cours jamais entendus** par la
+  voix (ohms, iodure, demi-vies, Moivre…) ; Bodi ≈ 6 h seulement ; Driss 56 % (voix) / 59 % (MoulSot) ;
+  **0 h de voix d'élèves** pour MoulSot. Les cours écrivent encore « dyal », « dima », « ell » en lettres latines.
+- Page d'écoute Gemini / MoulSot v5 / v6 sur 40 extraits : `gemini_moulsot/` dans le dossier du projet (hors git,
+  `.git/info/exclude`), servie par la config `gemini-moulsot` de `.claude/launch.json`.
+
+### F. Comptes, Colab, Drive
+- Kaggle : ferdaous04 (voix), zouhairessaihi (MoulSot, et 2ᵉ voix au besoin), miftahi (pas d'accès aux sons privés),
+  zahraoui. 2 sessions GPU par compte. Clés : `/etc/moalim/backend.env` (KAGGLE_*, KAGGLE2_*, KAGGLE3_*, KAGGLE4_*),
+  CLI `/srv/corpus_v4/venv/bin/kaggle` 2.2.5 avec `KAGGLE_API_TOKEN`. Pas d'annulation par l'API : l'utilisateur annule
+  dans l'interface. **Un kernel qui envoie quelque chose vers l'extérieur est annulé par Kaggle** : le suivi reste dans
+  Kaggle, jamais sur notre serveur.
+- Colab Pro du compte Zouhair : **une seule session GPU à la fois**, A100 rarement libre (L4 donnée à la place), ne tourne
+  pas PC éteint. `/kaggle/input` y est en lecture seule (utiliser `/content/kin`). `kagglehub` ne lit pas les clés
+  `KGAT_` : utiliser `kaggle==2.2.5` + `KAGGLE_API_TOKEN`. Secrets Colab : `KAGGLE_USERNAME`, `KAGGLE_KEY` (posés par
+  l'utilisateur). Notebooks dans le Drive `moalim_colab/` (`voix_v7_session2`, `voix_v7_reprise_auto`, `moulsot_v7`).
+- Drive Zouhair : `rclone` `gdrive_zouhair` (scope drive.file : il ne voit QUE ses propres fichiers, pas ceux écrits par
+  Colab). La sauvegarde du 29/11 (`sauvegarde_drive.sh`) a **échoué en grande partie** (erreur 401 à 23 h 26) :
+  seuls `vps/v7` et 3 sorties Kaggle y sont. **À relancer** et vérifier.
+
+### G. Pièges du 30/11 (aussi en mémoire)
+- Reprise ignorée par `finetune.py` (False en dur) ; filtre `"reprise" not in p` qui écartait le jeu `academy-v7-reprise`.
+- Validation tirée d'extraits déjà appris par le modèle de départ → arrêt précoce, modèle inchangé.
+- Un kernel qui se cite lui-même dans `kernel_sources` est resté en file ~1 h ; passer le checkpoint par un jeu.
+- Kernels de voix restés en file sur zouhairessaihi pendant que MoulSot démarrait tout de suite : si > 15 min, essayer
+  l'autre compte (ferdaous04 a démarré tout de suite).
+- `pkill -f motif` dans une cellule Colab tue la cellule ; la page Kaggle a montré un captcha au navigateur piloté :
+  ne jamais le contourner, demander à l'utilisateur.
+
 ## 4. Ce qui attend une décision
+- **Voix v7** : à la fin (vers 20 h UTC), analyse complète + page d'écoute v6 / v7 et choix de la température ; adopter
+  ou non (§ 3 terdecies C).
+- **MoulSot v7-profs (B)** : banc v6 / A / B + écoute ; adopter ou non (§ 3 terdecies D). MoulSot v6 lui-même n'est pas
+  encore mis en prod.
+- Données v8 proposées : lexique Bodi des ~1 500 mots des cours absents ou rares, grille de nombres, plus de Bodi,
+  voix d'élèves du mode classe (avec accord), 292 extraits « presque sûrs » à écouter (§ 3 terdecies E).
+- Relancer la sauvegarde Drive (§ 3 terdecies F) ; `texte_parle.py` (`ecriture_v7`) pas commité ni déployé.
+- Écouter les parties 2 à 6 et 8 des pistes fautives des exercices, puis les poser (§ 3 duodecies).
+- Régénérer ou non les pistes des cours qui disent أفقي / برر (§ 3 duodecies).
+- Écouter et choisir les 38 mots douteux (§ 3 nonies), puis les symboles chimiques douteux.
+- Pousser les 9 commits de voix du worktree, reposer physique ch9, déployer, puis rafraîchir le lien libre (§ 3 decies).
 - Repeindre aussi ballon, milieux, types, carte et bilan du chapitre des ondes, si l'utilisateur le veut (§ 3 octies).
-- Déployer la correction des questions de reprise (formules écrites) — commit prêt, pas encore déployé.
 - Passer le nouveau lecteur sur `main` pour les élèves connectés, après la relecture des profs.

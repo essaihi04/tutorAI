@@ -7,6 +7,7 @@ import { focusProfessor } from '../../services/professorFocus';
 import type { AssociationQuestion, CourseSlide, Demonstration, EnonceLu, QuestionObservation, ReactionPreparee, RetourPaire, SlideConcentration } from './types';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
 import { clavier, hauteurClavierTelephone, largeurClavier, useChampClavier, useClavier } from './ClavierFlottant';
+import TableauCode from './TableauCode';
 import { Formule } from './Formule';
 import DemonstrationPleine, { type FigureDemo, type LectureDemo } from './DemonstrationPleine';
 import PageExamenVue from './PageExamen';
@@ -16,6 +17,7 @@ import SansDefilement from './SansDefilement';
 import FiguresCahier from './FigureCahier';
 import { inscrireVoix } from './voixUnique';
 import AssociationDiapo, { type FinAssociation } from './AssociationDiapo';
+import GlisserCode, { type GlisserCodeData } from './GlisserCode';
 import { basculerPleinEcran, usePleinEcran } from './pleinEcran';
 import { taire as taireMemoire } from './memoire/voix';
 import { commandeReservee, dureeDuRejeuMs, momentsReserves, questionClose, rejeuxDe } from './parcours';
@@ -71,6 +73,39 @@ interface Props {
 
 const premier = <T,>(champ: Record<string, T> | undefined, langue: Langue): T | undefined =>
   champ ? champ[langue] ?? champ.mixed ?? champ.fr ?? Object.values(champ)[0] : undefined;
+
+/*
+ * Une diapositive sans voix enregistrée (19 novembre 2026 : texte réécrit, voix pas encore régénérée) restait vide :
+ * sans piste, rien ne passait en lecture, donc ni le `demarrer` ni les `play_until` du pointage ne partaient. Elle
+ * reçoit une piste MUETTE de la durée de lecture de son texte : la même horloge que la voix (pause, reprise, une seule
+ * voix, question d'observation, fin → questions) fait jouer la simulation au rythme de la lecture, et le texte
+ * s'affiche en sous-titres phrase par phrase.
+ */
+/** Le rythme de lecture, en caractères par seconde (la voix du cours en dit ~14 : la lecture est un peu plus lente). */
+const LECTURE_CAR_S = 12;
+const dureeDeLecture = (texte: string) => Math.max(6, Math.ceil(texte.length / LECTURE_CAR_S));
+/** Les pistes muettes déjà faites, par durée (en secondes) : quelques-unes gardées, les plus anciennes libérées. */
+const pistesMuettes = new Map<number, string>();
+function pisteMuette(secondes: number): string {
+  const deja = pistesMuettes.get(secondes);
+  if (deja) return deja;
+  const taux = 8000, n = taux * secondes;                 // WAV 8 kHz, mono, 8 bits : 8 ko par seconde
+  const buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const ecrire = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ecrire(0, 'RIFF'); v.setUint32(4, 36 + n, true); ecrire(8, 'WAVE'); ecrire(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, taux, true); v.setUint32(28, taux, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  ecrire(36, 'data'); v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);                      // 128 = silence en 8 bits non signés
+  const url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  pistesMuettes.set(secondes, url);
+  if (pistesMuettes.size > 6) {
+    const [plusVieille, u] = pistesMuettes.entries().next().value as [number, string];
+    pistesMuettes.delete(plusVieille);
+    window.setTimeout(() => URL.revokeObjectURL(u), 60_000);   // une diapositive qui la joue encore a le temps de finir
+  }
+  return url;
+}
 
 const CRAIE = "'Patrick Hand', 'Caveat', cursive";
 
@@ -362,7 +397,14 @@ async function appelerApi<T>(chemin: string, corps: unknown): Promise<T> {
 
 export default function CourseFocusStage({ slide, language, deckControls, tuteur3D = false, deckId, onSuivant, libelleSuite = 'Suite →', finDeBloc = false, onFermerBloc, onReponseJugee, entete }: Props) {
   const parole = (premier(slide.speech_text, language) || '').trim();
-  const piste = premier(slide.audio, language);
+  const pisteEnregistree = premier(slide.audio, language);
+  /** Sans voix enregistrée, la piste muette de la durée de lecture (voir `pisteMuette`). */
+  const lectureMuette = !pisteEnregistree?.url && !!parole;
+  const piste = useMemo(() => {
+    if (!lectureMuette) return pisteEnregistree;
+    const s = dureeDeLecture(parole);
+    return { url: pisteMuette(s), duration_ms: s * 1000 };
+  }, [lectureMuette, pisteEnregistree, parole]);
   const conc = slide.concentration || {};
   const contenu = slide.screen_content || {};
   const visuel = slide.visual && slide.visual.kind !== 'none' ? slide.visual : null;
@@ -536,6 +578,16 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     () => (conc.centre || []).map(c => ({ ...c, t: instant(c.mot) })),
     [conc.centre, instant],
   );
+
+  /** Lecture muette : les phrases du texte et la place de leur fin, pour les sous-titres. */
+  const phrasesLues = useMemo(() => {
+    if (!lectureMuette) return [];
+    let fin = 0;
+    return (parole.match(/[^.!?؟…:]+(?:[.!?؟…:]+|$)/g) || []).map(p => { fin += p.length; return { texte: p.trim(), fin }; }).filter(p => p.texte);
+  }, [lectureMuette, parole]);
+  const sousTitre = lectureMuette && duree > 0
+    ? (phrasesLues.find(p => p.fin > (temps / duree) * parole.length) || phrasesLues[phrasesLues.length - 1])?.texte || ''
+    : '';
 
   // ── Prévoir d'abord (11 novembre 2026) : la question `prediction` est posée AVANT la voix, puis la voix montre ──
   const prediction = useMemo(() => questionDePrediction(slide), [slide]);
@@ -1961,7 +2013,12 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       if (panneau !== 'questions') return { quoi: 'ouvrir', pret: false };
       const courante = listeAuTableau[Math.min(indexQuestion, listeAuTableau.length - 1)];
       if (courante && courante.cle in finies.current) return pret({ quoi: 'question', pret: true });
-      return { quoi: restantes.length > 1 ? 'question' : 'diapo', pret: false };
+      // « Suite → » encore gris (question passée sans y répondre) : il avance vers la question non répondue SUIVANTE,
+      // jamais en arrière. Sinon, deux questions non répondues se renvoyaient l'élève sans fin et le cahier du bloc
+      // (ou la diapositive suivante) ne venait jamais (20 novembre 2026).
+      const i = Math.min(indexQuestion, listeAuTableau.length - 1);
+      const apres = listeAuTableau.some((q, j) => j > i && !(q.cle in finies.current));
+      return { quoi: apres ? 'question' : 'diapo', pret: false };
     }
     if (enReprise) {
       const justes = listeAuTableau.every(q => finies.current[q.cle]);
@@ -2299,7 +2356,14 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         )}
 
         {!visuel && !table && centre.length === 0 && (
-          <p className="text-white/40 text-lg" style={{ fontFamily: CRAIE }}>Écoute le professeur…</p>
+          <p className="text-white/40 text-lg" style={{ fontFamily: CRAIE }}>{lectureMuette ? 'Lis avec le professeur…' : 'Écoute le professeur…'}</p>
+        )}
+
+        {/* ── Sans voix enregistrée : le texte en sous-titres, au rythme de la lecture (la simulation suit) ── */}
+        {sousTitre && !finie && !obs && panneau !== 'questions' && !reaction && (
+          <p data-sous-titre dir="auto" className="pointer-events-none absolute bottom-2 left-1/2 z-10 max-w-[88%] -translate-x-1/2 rounded-lg bg-black/70 px-3 py-1 text-center text-[15px] leading-snug text-amber-50 md:text-lg">
+            {sousTitre}
+          </p>
         )}
       </main>
 
@@ -2507,13 +2571,17 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
 }
 
 /** Une question de la diapositive, telle que l'élève y répond (la clé `bonne` n'existe que pour les exercices). */
-type QuestionDiapo = { cle: string; type: 'qcm' | 'vrai_faux' | 'directe' | 'association'; enonce: string; choix?: string[]; bonne?: number; explication?: string;
+type QuestionDiapo = { cle: string; type: 'qcm' | 'vrai_faux' | 'directe' | 'association' | 'glisser'; enonce: string; choix?: string[]; bonne?: number; explication?: string;
   /** `association` : les deux colonnes, les bonnes paires et le retour de chaque paire (19 novembre 2026) */
   association?: AssociationQuestion;
   /** La démonstration manuscrite, écrite après la réaction (pour un vrai/faux : portée par sa dernière affirmation). */
   demonstration?: Demonstration;
   /** L'énoncé lu par le tuteur (`enonce_audio`, `enonce_dit`) et les suggestions du clavier (`clavier`). */
-  lu?: EnonceLu };
+  lu?: EnonceLu;
+  /** (20 novembre 2026) codons de l'ARNm : l'extrait du tableau du code génétique, à côté de la question */
+  code?: string[];
+  /** `glisser` (21 novembre 2026) : traduction ou transcription à glisser-déposer (`GlisserCode`) */
+  glisser?: GlisserCodeData };
 const luDe = (x?: EnonceLu): EnonceLu | undefined => (x && (x.enonce_audio || x.enonce_dit || x.clavier) ? { enonce_audio: x.enonce_audio, enonce_dit: x.enonce_dit, clavier: x.clavier } : undefined);
 
 function questionsDeLaDiapo(slide: CourseSlide): QuestionDiapo[] {
@@ -2521,13 +2589,15 @@ function questionsDeLaDiapo(slide: CourseSlide): QuestionDiapo[] {
   const q = slide.question;
   if (q?.prompt) {
     // une association du national reste une association, jamais découpée en QCM (19 novembre 2026)
-    if (q.type === 'association' && q.association?.gauche?.length) out.push({ cle: 'q', type: 'association', enonce: q.prompt, association: q.association, demonstration: q.demonstration, lu: luDe(q) });
-    else if ((q.options || []).length >= 2) out.push({ cle: 'q', type: 'qcm', enonce: q.prompt, choix: q.options, bonne: q.correct, demonstration: q.demonstration, lu: luDe(q) });
-    else out.push({ cle: 'q', type: 'directe', enonce: q.prompt, demonstration: q.demonstration, lu: luDe(q) });
+    if (q.type === 'association' && q.association?.gauche?.length) out.push({ cle: 'q', type: 'association', enonce: q.prompt, association: q.association, demonstration: q.demonstration, lu: luDe(q), code: q.tableau_code });
+    else if ((q.options || []).length >= 2) out.push({ cle: 'q', type: 'qcm', enonce: q.prompt, choix: q.options, bonne: q.correct, demonstration: q.demonstration, lu: luDe(q), code: q.tableau_code });
+    else out.push({ cle: 'q', type: 'directe', enonce: q.prompt, demonstration: q.demonstration, lu: luDe(q), code: q.tableau_code });
   }
   (slide.exercises || []).forEach((ex, i) => {
-    if (ex.type === 'association' && ex.association?.gauche?.length) out.push({ cle: `e${i}`, type: 'association', enonce: ex.prompt, association: ex.association, explication: ex.explanation, demonstration: ex.demonstration, lu: luDe(ex) });
-    if (ex.type === 'qcm' && (ex.choices || []).length >= 2) out.push({ cle: `e${i}`, type: 'qcm', enonce: ex.prompt, choix: ex.choices, bonne: ex.correct ?? 0, explication: ex.explanation, demonstration: ex.demonstration, lu: luDe(ex) });
+    const gl = (ex as { glisser?: GlisserCodeData }).glisser;
+    if ((ex.type as string) === 'glisser' && (gl?.sequence || gl?.texte)) out.push({ cle: `e${i}`, type: 'glisser', enonce: ex.prompt, glisser: gl, explication: ex.explanation, demonstration: ex.demonstration, lu: luDe(ex) });
+    if (ex.type === 'association' && ex.association?.gauche?.length) out.push({ cle: `e${i}`, type: 'association', enonce: ex.prompt, association: ex.association, explication: ex.explanation, demonstration: ex.demonstration, lu: luDe(ex), code: (ex as { tableau_code?: string[] }).tableau_code });
+    if (ex.type === 'qcm' && (ex.choices || []).length >= 2) out.push({ cle: `e${i}`, type: 'qcm', enonce: ex.prompt, choix: ex.choices, bonne: ex.correct ?? 0, explication: ex.explanation, demonstration: ex.demonstration, lu: luDe(ex), code: (ex as { tableau_code?: string[] }).tableau_code });
     if (ex.type === 'vrai_faux') (ex.statements || []).forEach((st, j, tout) => {
       out.push({ cle: `e${i}s${j}`, type: 'vrai_faux', enonce: st.text, choix: ['Vrai', 'Faux'], bonne: st.correct ? 0 : 1, explication: st.explanation,
         demonstration: j === tout.length - 1 ? ex.demonstration : undefined, lu: luDe(st) });
@@ -2559,7 +2629,7 @@ function lireEtatQuestion(memoire: string): EtatQuestion {
 /** Une question est close : juste, fausse après tous ses essais, ou réponse libre jugée. */
 function estTerminee(type: QuestionDiapo['type'], e: EtatQuestion, essaisMax: number): boolean {
   const r = e.retour, t = e.tentative ?? 1;
-  return r?.correct === true || (r?.correct === false && t > essaisMax) || ((type === 'directe' || type === 'association') && !!r && r.correct !== null);
+  return r?.correct === true || (r?.correct === false && t > essaisMax) || ((type === 'directe' || type === 'association' || type === 'glisser') && !!r && r.correct !== null);
 }
 
 /**
@@ -2624,8 +2694,14 @@ function QuestionsDeLaDiapo({ questions, index, onIndex, diapo, dire, jouer, rep
       <div className="min-h-0 flex-1">
         {questions.map((q, i) => (
           <div key={q.cle} className={`question-apparait h-full min-h-0 ${i === courante ? '' : 'hidden'}`}>
-            <UneQuestion q={q} diapo={diapo} dire={dire} jouer={jouer} preparees={reponses?.[q.cle]} onReponse={onReponse} onFinie={surFinieLocale} essaisMax={essaisMax}
-              actif={i === courante} onPasser={onPasser ? surPasseeLocale : undefined} {...outils} />
+            {/* une question de traduction : l'extrait du tableau du code génétique à côté (dessous sur téléphone) */}
+            <div className={q.code?.length ? 'flex h-full min-h-0 flex-col gap-3 sm:flex-row' : 'h-full min-h-0'}>
+              <div className={q.code?.length ? 'min-h-0 min-w-0 flex-1' : 'h-full min-h-0'}>
+                <UneQuestion q={q} diapo={diapo} dire={dire} jouer={jouer} preparees={reponses?.[q.cle]} onReponse={onReponse} onFinie={surFinieLocale} essaisMax={essaisMax}
+                  actif={i === courante} onPasser={onPasser ? surPasseeLocale : undefined} {...outils} />
+              </div>
+              {q.code?.length ? <TableauCode codons={q.code} className="sm:w-[300px]" /> : null}
+            </div>
           </div>
         ))}
       </div>
@@ -2865,6 +2941,9 @@ function UneQuestion({ q, diapo, dire, jouer, preparees, compact = false, onRepo
       )}
       {q.type === 'association' && q.association && (
         <AssociationDiapo a={q.association} memoire={memoire} fini={finie} compact={compact} actif={actif} onPaire={surPaire} onFin={surFinAssociation} />
+      )}
+      {q.type === 'glisser' && q.glisser && (
+        <GlisserCode g={q.glisser} fini={finie} actif={actif} onFin={surFinAssociation} />
       )}
       {q.type === 'directe' && (
         // Réponse libre : écrite, dite au micro ou photographiée, avec le clavier scientifique ; relue avant l'envoi.
