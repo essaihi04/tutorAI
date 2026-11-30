@@ -60,7 +60,36 @@ Autres constats :
 | 9 | Vraie 404 pour les adresses inconnues (liste des routes de l'app côté nginx) | Faible à moyen | À décider |
 | 10 | Soumettre le sitemap dans Bing Webmaster Tools + IndexNow après déploiement (`scripts/notify_indexnow.ps1`) | Moyen : ChatGPT Search s'appuie sur l'index Bing | Après déploiement |
 
-## 5. À relire avant déploiement
+## 5. Google
+
+### Ce qu'on mesure (16 au 30/11, hors robots et scanners)
+- ≈ 330 vraies arrivées depuis Google (110 adresses IP) : accueil 200, `/tronc-commun/` 80 (+ fautes de frappe `/tranc-commun`), `/about.html` 20, `/inscription` 15.
+- **Le blog ne reçoit presque rien de Google (2 arrivées en 15 jours).** Les visiteurs tapent surtout « moalim » : c'est un trafic de marque, pas de recherche de cours.
+- Pic le 24-25/11 (75 puis 129 arrivées).
+- Dans les résultats, le titre affiché pour l'accueil est encore « Moalim — Tuteur IA BAC 2026 Maroc », et les articles 2026 (examen national, seuils, orientation) sont ceux qui sortent.
+
+### Corrigé dans la branche
+- 22 articles du blog :
+  - liens vers `/orientation` remplacés par la page programme ou l'inscription (la page est masquée et renvoie vers l'accueil) ;
+  - liens vers `/exam` (page réservée aux élèves connectés) remplacés ;
+  - « 100+ sujets » remplacé (il y en a 60) ;
+  - `og:image` passée en PNG.
+- `calcul-moyenne-bac-maroc.html` : la description Google annonçait « 30 % régional + 70 % national », alors que l'article dit 25/25/50. Le moteur de recherche signalait lui-même cette contradiction.
+- L'index du blog met à la une la page programme au lieu des « prédictions BAC 2026 ».
+
+### À faire de ton côté
+1. **Google Search Console** (propriété de domaine `moalim.online`) : envoyer `sitemap.xml`, puis demander une nouvelle indexation de `/` et de `/programme-2-bac-pc.html` après le déploiement. C'est ce qui fera changer le titre « BAC 2026 » dans Google.
+2. **Bing Webmaster Tools** : même chose. C'est aussi l'index utilisé par ChatGPT Search et Copilot.
+
+### À décider (nginx en prod, avec ton accord)
+- Redirection 301 de `www.moalim.online` vers `moalim.online`. Aujourd'hui les deux renvoient la même page.
+- Les adresses inconnues renvoient 200 + l'accueil : Google les compte comme des doublons (« soft 404 »). Il faudrait une vraie 404, avec la liste des routes de l'application dans nginx ou une page `404.html`.
+
+### Contenu à écrire ensuite (le plus gros levier Google)
+- Une page statique par chapitre (`/cours/2-bac-pc/dipole-rc.html`…) : notions, formules, une question du national expliquée, lien vers le cours. Ce sont les recherches que font les élèves (« dipôle RC 2 bac pc », « décroissance radioactive exercice corrigé »).
+- Passer les articles 2026 en 2027 (examen national, seuils), ou les dater clairement, et vérifier le reste de leur contenu.
+
+## 6. À relire avant déploiement
 
 - Les chapitres annoncés sur `/programme-2-bac-pc.html` sont ceux des cours du dépôt (`backend/data/courses`) : confirmer qu'ils sont tous ouverts aux élèves.
 - Les phrases en darija (FAQ).
