@@ -659,11 +659,143 @@ branche **`sauvegarde/pc-30-11`** (`4f6082a9`, base 144fe74b). Plusieurs de ces 
 - `pkill -f motif` dans une cellule Colab tue la cellule ; la page Kaggle a montré un captcha au navigateur piloté :
   ne jamais le contourner, demander à l'utilisateur.
 
+## 3 quattuordecies. Point du 1er décembre 2026 (matin) — voix v7 gardée, MoulSot v7.1 écartée, MoulSot v8 lancée
+Tout est sur le VPS (`/srv/corpus_v4/…`), rien n'est commité ni déployé sauf mention contraire.
+
+### A. Voix : v7 gardée (meilleure que v6 à l'écoute)
+- Écoute v6 / v7 (page locale `voix_v6_v7/`, port 8794, 281 phrases) : **v7 meilleure que v6**, sauf 3 défauts :
+  « huit » sauté dans « huit cents », « hématies » mal dit, série 80-99 qui sonne comme une langue étrangère.
+- Cause trouvée : la v7 n'a appris que les clips Bodi `ton == "neutre"` (524 sur 2 267, 1,24 h sur 5,14 h) ;
+  elle a entendu « quatre-vingt » dans 25 phrases seulement, jamais « huit cents », « hématies » une fois.
+- **Lot M Bodi** (Gemini TTS Batch, `/srv/corpus_v4/v7/bodi_gen/lot_m_voix71.py`, ids GM001–GM218) : 218 phrases
+  neutres (70-99, centaines, années, SVT, mots des cours) → 184 gardées (20,7 min), **24 « à écouter » en attente**,
+  10 à régénérer. Exportées dans le jeu `ferdaous04/academy-v71-bodi-m`.
+- **Voix v7.1** (`ferdaous04/academy-voix-v71`, `/srv/corpus_v4/kernel_voix_v71/`, sorties `/srv/tmp_voix_v71/`) :
+  départ poids v7, 4 000 extraits v7 contre l'oubli + lot M ×3. Validation montée dès le début (4,928 → 4,940),
+  CER 0,287 → 0,292, 80-99 toujours faux. **Écoute (page `voix_v7_v71/`, port 8796, 36 témoins) : pareilles, sauf
+  « حسب » moins bien dit par la v7.1 → v7.1 écartée, on garde la v7.**
+- « hématies » : règle de `backend/kaggle_tts/texte_parle.py` passée de « émassi » à **« hémacies »** (choix de
+  l'utilisateur), test mis à jour, 66 tests OK. **Pas commité, pas déployé.**
+- **Suite voix proposée** : corriger d'abord 80-99 et « huit cents » **par l'écriture** (comme « hémacies ») — générer
+  quelques phrases avec la v7, faire écouter, garder ce qui marche, sans GPU. Si ça ne suffit pas : vrai entraînement
+  avec beaucoup plus de phrases de nombres que les 90 du lot M, **après** MoulSot v8.
+- Notes d'écoute : `/srv/corpus_v4/v8/remarques_ecoute_voix.md`.
+
+### B. MoulSot : v7-profs recommandée, v7.1 écartée
+- Décisions d'écoute de l'utilisateur : « أس اثنان », « الوماض », « ليشان » restent en arabe ; **« vidéo(s) », « le
+  lien » s'écrivent en français**. Références corrigées : mouhib_000091 « ADN مالو transcrit », tahiri_000055
+  « deux x plus un, مالها ? », mouhib_000101 « astuce », tahiri_000024 « strictement، أش، croissante ».
+  Références vérifiées : driss_000110 « تسعود وربعين فاصلة », driss_jowndHx4OrI_000116, lamsaf_000087 الحليل الطافر.
+  Fichiers : `/srv/corpus_v4/v8/{corrections_ref_test,refs_verifiees_test}.jsonl`, `remarques_ecoute.md`.
+- Jeu v7.1 : `corriger_termes_fr.py` (termes français écrits en arabe → latin, 621 lignes train) et
+  `uniformiser_nombres.py` (une écriture par nombre, centaines collées) → `academy-moulsot-v71-textes`.
+- **MoulSot v7.1** (`ferdaous04/academy-moulsot-v71`, sorties `/srv/tmp_ms71_f/`) : départ v7-profs, 1 époque, LR 3e-5.
+  Validation plate. Banc v7p / v71 : test_v4 10,86 / 11,00 ; test_cible 41,89 / 41,39 ; test_ms 12,40 / 12,77.
+  Corrige الحليل الطافر, تسعود وربعين ; ne corrige pas astuce, visible, مالها ; recule sur soit → سوا, المورثة.
+  Page `moulsot_v7_v71/` (port 8795). Verdict utilisateur : « toujours des erreurs graves » → **repartir de v7-profs**.
+- **Adoption v7-profs en prod : décision de l'utilisateur en attente.** La prod est toujours sur MoulSot v5.
+  Pour l'adopter : l'utilisateur partage le kernel sur Kaggle avec ferdaous04, miftahi et zahraoui, puis on met
+  `KAGGLE_STT_MODELE` et `KAGGLE_STT_SOURCE` dans `/etc/moalim/backend.env` et on redémarre `moalim-backend.service`.
+
+### C. MoulSot v8 — EN COURS (priorité)
+- Choix : de vrais profs pris sur Internet, transcrits par Gemini en Batch, **plafond fixé par l'utilisateur : 5 $**.
+- Recherche YouTube (`chercher.py`, hors des 294 vidéos déjà au corpus) : 19 cours 2e Bac en darija choisis ;
+  15 téléchargés (3 refusés par YouTube : 8CIyJAE-Sm0, OhmtUeAB7cY, h1hmKAkI8oI) → **3 312 extraits, 6,35 h**,
+  découpés aux silences (3–15 s), sur le VPS dans `/srv/corpus_v4/v8/yt/clips` + `clips.jsonl`.
+- Transcription : `/srv/corpus_v4/v8/yt/transcrire_v8.py` (même consigne que v7, `gemini-4-hydrogen`, réflexion
+  « low », lots de 15). `envoyer N` puis `suivre` (range dans `transcriptions.jsonl`, jetons dans `jetons.jsonl`).
+  **Tranche 1 envoyée (v8_00 : 600 extraits, 40 lots)**. À son retour : compter les jetons, estimer le coût total,
+  n'envoyer le reste que s'il tient sous 5 $.
+- Ensuite : garder surtout les extraits avec les mots ratés (astuce, visible/invisible, brin, المورثة, الطافر,
+  الحليل, soit, moins l'infini, nombres darija…) → **page d'écoute pour l'utilisateur** → entraîner **MoulSot v8
+  depuis v7-profs** (+ éventuellement les 184 phrases Bodi du lot M), validation sur des phrases jamais vues → banc
+  + page d'écoute → décision.
+
+### D. Comptes, Colab, pièges du 30/11 au 1/12
+- ferdaous04 ne lit pas les sorties de kernels ni les jeux privés de zouhairessaihi (403) : recopier en jeu
+  ferdaous (déjà fait : bodi-prep, stt-fautes, yt-v4-nouvelles, yt-driss-1/2, corpus-confirme,
+  moulsot-v7-profs-poids).
+- **Colab mis en pause à la demande de l'utilisateur** (T4 seulement, coupures après 2–3 h). Analyses Colab
+  rangées sur Drive `moalim_colab/analyse_v7/sortie/analyse/`.
+- Pas de ffmpeg sur le VPS : convertir les sons en MP3 sur le PC.
+- Un grep « rror » dans un suivi a pris une ligne 403 pour une erreur : attendre « ready » / « COMPLETE ».
+- Les pages d'écoute locales (`voix_v6_v7/`, `moulsot_v7_v71/`, `voix_v7_v71/`) sont dans `.git/info/exclude`
+  (contenu des profs) : ne jamais les commiter.
+
+## 3 quindecies. Point du 1er décembre 2026 (fin de matinée) — jeu YouTube v8, nettoyage du son, voix v8 lancée
+Tout est sur le VPS, rien n'est commité ni déployé.
+
+### A. Jeu YouTube v8 (sert à MoulSot v8 ET à la voix v8)
+- Choix de l'utilisateur : **tout le programme du 1er semestre** (`backend/data/curriculum/programme_semestre1.json`),
+  les chapitres à problèmes d'abord (limites, dosage/« astuce », électricité, nombres), jusqu'à épuisement du quota.
+- Vague 1 : 15 vidéos (génétique, radioactivité, ondes lumineuses), 3 312 extraits, 6,35 h, transcrits (v8_00–02).
+  Vagues 2-3 : 41 vidéos du semestre (`videos_v23.json`, 7 hors semestre écartées : `hors_semestre1.txt`),
+  téléchargées **sur le VPS** (yt-dlp + imageio-ffmpeg dans le venv, ~15 s par vidéo : bien plus rapide que le PC),
+  7 664 extraits, 19,0 h gardées. Tout dans `/srv/corpus_v4/v8/yt/` (audio/, clips/, clips.jsonl,
+  clips_bords.jsonl, clips23_v2.jsonl, transcriptions.jsonl, rognage.jsonl).
+- **Défauts entendus par l'utilisateur et corrigés :**
+  1. fin de mot non transcrite → l'ancien découpage coupait en pleine parole (12 s forcées, seuil fixe −32 dB).
+     Nouveau découpage `recouper.py` : seuil relatif au bruit de la vidéo, coupe au milieu des vraies pauses (2/96
+     extraits avec un bord parlé au lieu de 24/118). Contrôle d'énergie des bords → `bord_parle` écarté (539 en
+     vague 1, 860 en vagues 2-3). Consigne Gemini + « transcris le tout premier et le tout dernier son » et champ
+     `coupe` (10/1 500 signalés).
+  2. craie au tableau / 1–2 s de silence au début → **Silero VAD** (ONNX, `/srv/corpus_v4/v8/silero_vad.onnx`,
+     `vad_rogner.py`) : 859 extraits avec ≥ 0,8 s de bruit au début, 650 à la fin, 25 sans parole ; 22,2 h de
+     parole après rognage.
+- Transcription : `transcrire_v8.py` (ICI/LISTE par variables d'environnement), boucle `tranches.sh`.
+  Transcrits : vagues 1 + v8_03–05 (+ v8_06 en cours au moment d'écrire) ; ~800 extraits de la fin jamais envoyés.
+- **Quota Gemini épuisé** (HTTP 402 Payment Required à 09:22 UTC). Jetons cumulés avant v8_06 : audio 2,07 M,
+  texte entrée 0,84 M, sortie+réflexion 1,03 M. Prix exact du modèle non publié : le montant réel est dans la
+  facturation Google AI Studio.
+- Pages d'écoute locales (dans `.git/info/exclude`) : `moulsot_v8_t1/` (génétique, 8797), `moulsot_v8_phys/`
+  (Noureddine, 8798), `moulsot_v8_t3/` (maths/chimie/électricité, nouveau découpage + son rogné, 8799),
+  `voix_v8_nettoyage/` (avant/après nettoyage, 8800).
+
+### B. Voix v8 — LANCÉE automatiquement sur Kaggle **zouhairessaihi** (demande de l'utilisateur)
+- Constat : la v7 = 116,9 h dont **Driss 62,4 h (53 %)** et **Bodi 5,8 h (5 %)**, Bodi neutre seulement.
+- Attention : les 72,6 h « concorde » de la v7 sont des textes **Claude confirmés par MoulSot v5**, PAS par Gemini.
+  Seules 35,6 h de l'ancien jeu sont des textes Gemini.
+- Choix de l'utilisateur : **Gemini d'abord** ; Driss = textes Gemini seulement (~19 h) ; autres anciens profs =
+  tous leurs textes Gemini + Claude confirmé **gardé** (≤ 3 h/prof, ~21,5 h : la confirmation Gemini a été
+  préparée — `/srv/corpus_v4/v8/confirme/`, 10 093 extraits en FLAC — mais bloquée par le quota) ; **tous** les
+  extraits sûrs des nouveaux profs (pas de mot incertain, pas coupés, pas de chiffre) ; **Bodi tous les tons**
+  (2 451 phrases, 5,48 h + lot M) ×3 ; 2 vidéos entières tenues à part (test v8 : 6QkcLjtbJvo, Q8xTm8tYQtM).
+- Premier passage du jeu (`/srv/corpus_v4/v8/voix/construire_voix_v8.py` → `textes/`) : 65,6 h avant Bodi,
+  Driss 19 h (29 %), nouveaux profs 15,8 h (plus avec v8_06), 44,1 h Gemini / 21,5 h Claude.
+- **Nettoyage du son dans le kernel, validé à l'écoute par l'utilisateur** (« ces coupures sont bonnes ») : Silero
+  sur chaque extrait, bords enlevés (marge 0,15 s / 0,25 s), pauses > 0,8 s ramenées à 0,4 s (fondu 20 ms),
+  extraits sans parole ou < 1 s écartés. Appliqué à TOUT (anciens, nouveaux, Bodi).
+- Kernel `zouhairessaihi/academy-voix-v8` (`/srv/corpus_v4/kernel_voix_v8/`, construit par
+  `v8/voix/faire_voix_v8.py` depuis le kernel v7.1) : départ poids v7 (checkpoint-4000), **entraînement complet**
+  (LR 1e-5, 1 époque, éval toutes les 400 étapes), validation 15 extraits par ancienne voix et 3 par nouveau prof,
+  banc base = v7 / entraîné = v8 avec le témoin « hémacies » en plus.
+- Jeux zouhair : `academy-v8-depart` (poids v7), `academy-v8-bodi` (bodi/ext/b7/bm), `academy-v8-yt` (clips +
+  silero), `academy-v8-voix-textes`, + les jeux d'origine corpus-confirme, yt-driss-1/2, yt-v4-nouvelles.
+- Script `/srv/corpus_v4/v8/lancer_v8.sh` (journal `/srv/corpus_v4/voix_v8.log`) : attend la fin de
+  `tranches.sh`, reconstruit les textes, les envoie, attend les 4 jeux, pousse le kernel, le suit, rapatrie les
+  sorties dans `/srv/tmp_voix_v8`. Ensuite : courbes, banc, **page d'écoute v7 / v8**, décision de l'utilisateur.
+
+### C. Pièges du jour
+- **Disque C: du PC plein** (0 Mo) : le découpage local a planté. Travail déplacé sur le VPS ; le PC a ~3 Go libres.
+- La CLI Kaggle du VPS est configurée **ferdaous04** par défaut ; pour zouhair :
+  `set -a; . /etc/moalim/backend.env; set +a; export KAGGLE_USERNAME=zouhairessaihi KAGGLE_API_TOKEN=$KAGGLE2_API_TOKEN`.
+  Télécharger un jeu zouhair entier avec le jeton ferdaous → 404 ; prendre la copie ferdaous.
+- Une commande ssh qui fait `tail -2` sans fichier attend stdin et bloque : toujours `< /dev/null`.
+- Le VPS (prod, 2 CPU / 3 Go) : calculs lourds en `nice -n 19`, un seul fil ONNX.
+- L'autre session a fait le **contrôle SVT du tronc commun** : 4 versions + corrigés, 3 pages chacun, dossier
+  `Téléchargements/Controle_SVT_TC_4_versions`.
+
 ## 4. Ce qui attend une décision
-- **Voix v7** : à la fin (vers 20 h UTC), analyse complète + page d'écoute v6 / v7 et choix de la température ; adopter
-  ou non (§ 3 terdecies C).
-- **MoulSot v7-profs (B)** : banc v6 / A / B + écoute ; adopter ou non (§ 3 terdecies D). MoulSot v6 lui-même n'est pas
-  encore mis en prod.
+- **Voix v8** : à la fin du kernel zouhair, courbes + banc + page d'écoute v7 / v8, puis adoption ou non (§ 3 quindecies B).
+- **Crédit Gemini** : à recharger si l'utilisateur veut finir les ~800 extraits restants et confirmer les 21,5 h de
+  textes Claude (§ 3 quindecies A-B).
+- **MoulSot v8** : écouter les pages 8797/8798/8799, puis entraîner depuis v7-profs avec le jeu YouTube nettoyé
+  (§ 3 quindecies A).
+- **Adopter MoulSot v7-profs en prod** (partage Kaggle + env) en attendant la v8 (§ 3 quattuordecies B).
+- **Voix** : essai d'écriture pour 80-99 et « huit cents » ; commiter et déployer « hémacies » avec l'accord de
+  l'utilisateur ; écouter les 24 phrases « à écouter » du lot M (§ 3 quattuordecies A).
+- ~~Voix v7 : analyse et écoute v6 / v7~~ → faite, v7 gardée (§ 3 quattuordecies A).
+- ~~MoulSot v7-profs : banc et écoute~~ → faits, v7-profs recommandée (§ 3 quattuordecies B).
 - Données v8 proposées : lexique Bodi des ~1 500 mots des cours absents ou rares, grille de nombres, plus de Bodi,
   voix d'élèves du mode classe (avec accord), 292 extraits « presque sûrs » à écouter (§ 3 terdecies E).
 - Relancer la sauvegarde Drive (§ 3 terdecies F) ; `texte_parle.py` (`ecriture_v7`) pas commité ni déployé.
