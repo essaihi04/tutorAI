@@ -144,6 +144,13 @@ class Settings(BaseSettings):
     kaggle_tts_attente_max: int = 3
     kaggle_tts_file_kaggle_max_s: int = 180   # kernel encore dans la file de Kaggle : on réveille UN compte de plus
     kaggle_tts_etat_path: str = "data/kaggle_tts_etat.json"
+    # Voix en direct servie par Modal (GPU A10G, adresse HTTPS fixe, sans tunnel ; essai du 2026-12-03 : premier son
+    # 1,6 à 3 s, MoulSot 0,7 à 0,9 s de calcul, démarrage 35 à 80 s). Vide = Kaggle seul, comme avant. Rempli : Modal
+    # parle d'abord, réveillé par un /health ; Kaggle reprend s'il ne démarre pas (VPS : voix_lot/modal_direct.py).
+    modal_voix_url: str = ""
+    modal_voix_jeton: str = ""
+    modal_voix_sommeil_s: int = 540          # Modal endort le conteneur après 600 s sans requête (scaledown_window)
+    modal_voix_demarrage_max_s: int = 240    # au-delà, Modal est tenu pour en panne : Kaggle prend la main
     kaggle_tts_fp16: int = 0              # calcul en demi-précision (cf. banc_fp16.py)
     kaggle_tts_pas_flow: int = 4          # passages du flow S3Gen (lahgtna : 10). Écoute à l'aveugle du 2026-11-05 :
                                           # 4 jamais jugé moins net que 10 (2 mieux, 3 pareil) et premier son −0,6 s

@@ -87,8 +87,17 @@ CHAMPS_SAUVES = ("etat", "url", "jeton", "cle", "lancement", "depuis", "sessions
                  "sorti_de_file")
 
 
-def actif() -> bool:
+def kaggle_actif() -> bool:
     return bool(settings.kaggle_tts_actif and settings.kaggle_username and settings.kaggle_api_token)
+
+
+def modal_actif() -> bool:
+    return bool(settings.modal_voix_url and settings.modal_voix_jeton)
+
+
+def actif() -> bool:
+    """La voix en direct existe : Modal, ou au moins un compte Kaggle."""
+    return modal_actif() or kaggle_actif()
 
 
 @lru_cache(maxsize=1)
@@ -208,6 +217,85 @@ class CompteKaggle:
         return "eteint"
 
 
+class VoixModal:
+    """Voix servie par Modal à une adresse fixe. Pas d'annonce : un /health la réveille (Modal démarre le
+    conteneur à la première requête) et elle est prête quand il répond. Modal l'endort après `scaledown_window`
+    sans requête ; on le devine par le silence (`modal_voix_sommeil_s`), et une requête refusée la remet à zéro."""
+
+    nom = "modal"
+
+    def __init__(self, apres_echec=None):
+        self.etat = "eteint"
+        self.depuis = 0.0
+        self.derniere_activite = 0.0
+        self.dernier_echec = 0.0
+        self.derniere_erreur = ""
+        self.porte = _Porte(2)
+        self._tache: Optional[asyncio.Task] = None
+        self._apres_echec = apres_echec
+
+    @property
+    def url(self) -> str:
+        return settings.modal_voix_url.rstrip("/")
+
+    @property
+    def jeton(self) -> str:
+        return settings.modal_voix_jeton
+
+    def disponible(self, maintenant: float) -> bool:
+        """Configurée et pas en pause après un démarrage raté."""
+        return modal_actif() and maintenant - self.dernier_echec > PAUSE_APRES_ECHEC_S
+
+    def verifier(self, maintenant: float):
+        if self.etat == "pret" and maintenant - self.derniere_activite > settings.modal_voix_sommeil_s:
+            self.etat = "eteint"                  # Modal l'a endormie
+
+    def sert(self, maintenant: float) -> bool:
+        self.verifier(maintenant)
+        return modal_actif() and self.etat == "pret"
+
+    def activite(self):
+        self.derniere_activite = time.time()
+
+    def endormie(self):
+        """Requête refusée ou muette : le conteneur dort ou redémarre."""
+        if self.etat == "pret":
+            self.etat = "eteint"
+
+    def reveiller(self):
+        if self.etat != "eteint":
+            return
+        try:
+            boucle = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self.etat, self.depuis = "demarrage", time.time()
+        self._tache = boucle.create_task(self._reveil())
+
+    async def _reveil(self):
+        fin = self.depuis + settings.modal_voix_demarrage_max_s
+        while time.time() < fin:
+            if await _sante(self.url, self.jeton):
+                self.etat = "pret"
+                self.activite()
+                self.derniere_erreur = ""
+                import app.services.tts_service as voix
+                voix.reinitialiser_disjoncteur_academy()
+                log.info("[KaggleTTS] modal : voix prête en %.0f s", time.time() - self.depuis)
+                return
+            await asyncio.sleep(3.0)
+        self.etat, self.dernier_echec = "eteint", time.time()
+        self.derniere_erreur = f"pas de réponse après {settings.modal_voix_demarrage_max_s} s"
+        log.warning("[KaggleTTS] modal : %s — Kaggle prend la main", self.derniere_erreur)
+        if self._apres_echec:
+            self._apres_echec()
+
+    def resume(self, maintenant: float) -> dict:
+        return {"etat": self.etat, "depuis_s": round(maintenant - self.depuis) if self.depuis else None,
+                "attente": self.porte.attente, "en_cours": self.porte.en_cours,
+                "derniere_erreur": self.derniere_erreur}
+
+
 class PiloteKaggle:
     """Tous les comptes Kaggle de la voix. Avec un seul compte, il se comporte
     exactement comme l'ancien pilote, et ses champs (`cle`, `depuis`…) restent
@@ -222,6 +310,7 @@ class PiloteKaggle:
         self._brut: dict[str, dict] = {}      # état sauvé, repris quand le compte apparaît
         self._tache: Optional[asyncio.Task] = None   # dernier lancement (pour les tests)
         self._dernier_avis = 0.0
+        self._modal = VoixModal(apres_echec=lambda: self.besoin_de_voix("bascule"))
         self._charger()
 
     def __getattr__(self, nom):
@@ -363,12 +452,18 @@ class PiloteKaggle:
         if not actif():
             return None
         maintenant = time.time()
+        if self._modal.sert(maintenant):
+            return (self._modal.url, self._modal.jeton)
+        if not kaggle_actif():
+            return None
         c = self._choisir(self._verifier_tous(maintenant), maintenant)
         return (c.url, c.jeton) if c else None
 
     def porte(self, url: str) -> Optional[_Porte]:
         """Le « sémaphore » du kernel joint à cette adresse (deux requêtes à la fois)."""
         url = (url or "").rstrip("/")
+        if url and modal_actif() and url == self._modal.url:
+            return self._modal.porte
         for c in self._tous():
             if url and c.url.rstrip("/") == url:
                 return c.porte
@@ -377,6 +472,9 @@ class PiloteKaggle:
     @property
     def etat(self) -> str:
         etats = {c.etat for c in self._tous()}
+        if modal_actif():
+            self._modal.verifier(time.time())
+            etats.add(self._modal.etat)
         return "pret" if "pret" in etats else "demarrage" if "demarrage" in etats else "eteint"
 
     def besoin_de_voix(self, raison: str = "parole"):
@@ -384,6 +482,16 @@ class PiloteKaggle:
         if not actif():
             return
         maintenant = time.time()
+        if self._modal.disponible(maintenant):
+            self._modal.verifier(maintenant)
+            if self._modal.etat == "pret":
+                if raison == "parole":
+                    self._modal.activite()
+            else:
+                self._modal.reveiller()
+            return
+        if not kaggle_actif():
+            return
         comptes = self._verifier_tous(maintenant)
         sert = self._choisir(comptes, maintenant)
         if raison == "parole":
@@ -406,8 +514,9 @@ class PiloteKaggle:
         except RuntimeError:
             pass
 
-    def _demarrages(self) -> list[CompteKaggle]:
-        return [c for c in self._tous() if c.etat == "demarrage"]
+    def _demarrages(self) -> list:
+        modal = [self._modal] if modal_actif() and self._modal.etat == "demarrage" else []
+        return modal + [c for c in self._tous() if c.etat == "demarrage"]
 
     async def attendre_si_presque_pret(self, max_s: float = 60.0):
         """Le kernel démarre depuis plus de 90 s (prêt vers 145 s) : mieux vaut
@@ -447,6 +556,11 @@ class PiloteKaggle:
     def signaler_injoignable(self, url: str):
         """Le tunnel ne répond plus (502/530, HTML…) ou refuse (503 saturé)."""
         url = (url or "").rstrip("/")
+        if url and modal_actif() and url == self._modal.url:
+            log.warning("[KaggleTTS] modal injoignable — conteneur endormi ou relancé, on le réveille")
+            self._modal.endormie()
+            self.besoin_de_voix("bascule")
+            return
         comptes = self._tous()
         c = next((c for c in comptes if c.etat == "pret" and url and c.url.rstrip("/") == url), None)
         if c is None:
@@ -515,9 +629,10 @@ class PiloteKaggle:
     def resume(self) -> dict:
         maintenant = time.time()
         comptes = self._verifier_tous(maintenant)
-        sert = self._choisir(comptes, maintenant) if actif() else None
+        sert = self._choisir(comptes, maintenant) if kaggle_actif() else None
         ref = sert or next((c for c in comptes if c.etat == "demarrage"), comptes[0])
         return {"actif": actif(), "etat": self.etat,
+                "modal": self._modal.resume(maintenant) if modal_actif() else None,
                 "depuis_s": round(maintenant - ref.depuis) if ref.depuis else None,
                 "heures_semaine": round(self.heures_semaine(maintenant), 2),   # tous comptes
                 "budget_h_semaine": settings.kaggle_tts_budget_h_semaine,      # par compte
