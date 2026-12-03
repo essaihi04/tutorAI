@@ -1382,7 +1382,23 @@ async def stream_synthesize_segments(text: str, language: str = "fr"):
         )
 
 
+#: Les voix en cours de calcul, par (texte, langue) : une même phrase demandée deux fois en même temps (la voix
+#: lancée d'avance pendant que le LLM écrit, puis le navigateur) n'est calculée qu'une fois (03/12/2026).
+_EN_COURS: dict = {}
+
+
 async def synthesize(text: str, language: str = "fr") -> TTSResult:
+    """Point d'entrée : rejoint le calcul déjà en cours pour le même texte, sinon le lance (`_synthesize`)."""
+    cle = (text, language)
+    tache = _EN_COURS.get(cle)
+    if tache is None:
+        tache = asyncio.ensure_future(_synthesize(text, language))
+        _EN_COURS[cle] = tache
+        tache.add_done_callback(lambda _t, _c=cle: _EN_COURS.pop(_c, None))
+    return await asyncio.shield(tache)
+
+
+async def _synthesize(text: str, language: str = "fr") -> TTSResult:
     """
     Main entry point. Always returns server-synthesized audio bytes
     (Academy, Gradio ou Google Cloud) — jamais la synthèse du navigateur.

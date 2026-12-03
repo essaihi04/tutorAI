@@ -4,6 +4,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.services.voix_d_avance import VoixDAvance
 from app.dependencies import get_current_student
 from app.schemas.course_player import (
     CourseIntentResolveRequest,
@@ -481,6 +482,23 @@ class QuestionEleveRequest(BaseModel):
     reglages: dict = Field(default_factory=dict)       # command_schema.set_parameters de la simulation affichée
 
 
+_SYSTEME_QUESTION = "Tu es un professeur de physique bienveillant et exigeant. Tu réponds uniquement en JSON valide."
+
+
+async def _ecrire_en_flux(llm_service, prompt: str, student: dict, voix: "VoixDAvance") -> str:
+    """La réponse JSON du LLM, lue en flux : la voix de « parole » part morceau par morceau pendant l'écriture."""
+    texte = ""
+    async for morceau in llm_service.chat_stream(messages=[{"role": "user", "content": prompt}], system_prompt=_SYSTEME_QUESTION,
+                                                 temperature=0.5, max_tokens=1400, student_id=_compte(student),
+                                                 session_type="course_player"):
+        texte += morceau
+        try:
+            voix.nourrir(texte)
+        except Exception:  # noqa: BLE001 — la voix d'avance n'est qu'un gain de temps
+            voix.coupe = True
+    return texte
+
+
 @router.post("/question-eleve")
 async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get_current_student)):
     """Comprend la question (texte, micro, image), puis le tuteur répond avec le contexte de la diapositive."""
@@ -503,9 +521,8 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
     prompt = qe.prompt_question(ctx, compris, plan, idx, (deck or {}).get("title", ""))
     for _ in range(2):
         try:
-            texte = await llm_service.chat(messages=[{"role": "user", "content": prompt}],
-                                           system_prompt="Tu es un professeur de physique bienveillant et exigeant. Tu réponds uniquement en JSON valide.",
-                                           temperature=0.5, max_tokens=1400, student_id=_compte(student), session_type="course_player")
+            # 03/12/2026 : en flux, pour lancer la voix des premières phrases pendant que le reste s'écrit.
+            texte = await _ecrire_en_flux(llm_service, prompt, student, VoixDAvance("mixed", ("diapo",)))
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"LLM indisponible : {e}") from e
         r = qe.reponse_depuis(texte, ctx, plan, idx)
@@ -532,9 +549,7 @@ async def question_eleve_explication(body: ExplicationRequest, student: dict = D
     prompt = qe.prompt_prerequis(body.model_dump(), body.question or body.notion, body.notion or body.question)
     for _ in range(2):
         try:
-            texte = await llm_service.chat(messages=[{"role": "user", "content": prompt}],
-                                           system_prompt="Tu es un professeur de physique bienveillant et exigeant. Tu réponds uniquement en JSON valide.",
-                                           temperature=0.5, max_tokens=1400, student_id=_compte(student), session_type="course_player")
+            texte = await _ecrire_en_flux(llm_service, prompt, student, VoixDAvance("mixed", None))
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"LLM indisponible : {e}") from e
         r = qe.explication_depuis(texte)

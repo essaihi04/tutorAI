@@ -23,7 +23,11 @@ def client(monkeypatch, tmp_path):
         vu["gemini_seul"] = gemini_seul
         return "علاش tau"
 
+    async def chat_stream(**kw):   # la question au tableau lit la réponse en flux (voix d'avance, 03/12/2026)
+        yield await chat(**kw)
+
     monkeypatch.setattr(llm_mod.llm_service, "chat", chat)
+    monkeypatch.setattr(llm_mod.llm_service, "chat_stream", chat_stream)
     monkeypatch.setattr(stt_mod.STTService, "transcribe_audio", transcrire)
     monkeypatch.setattr(suivi_acquis, "DOSSIER", tmp_path)
     public_cours._appels.clear()
