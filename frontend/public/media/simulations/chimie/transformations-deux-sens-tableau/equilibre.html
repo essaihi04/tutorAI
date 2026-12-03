@@ -667,7 +667,9 @@ function echanges(M, rang) {
 function compteur(M) {
   const ec = M.ev('compteurs'); if (!ec || !M.commence('compteurs')) return 0;
   const k = Math.floor((M.S.t - ec.debut - P_CYCLE * .9) / P_CYCLE + 1e-9) + 1;
-  return 12 * clamp(k, 0, 1e4);
+  // La voix compte « douze, vingt-quatre, trente-six » : les compteurs s'arrêtent à 36 (nombre dit = nombre allumé),
+  // les échanges continuent à l'écran (l'équilibre reste dynamique).
+  return 12 * clamp(k, 0, Math.round(ec.anim / P_CYCLE));
 }
 function arc(xa, xb, y, h) { return u => { const x = lerp(xa, xb, u); return [x, y - 4 * h * u * (1 - u)]; }; }
 function vueDynamique(c, M) {
