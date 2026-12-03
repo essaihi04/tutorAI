@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 # Pricing per 1M tokens (USD) - updated as of 2025
 PRICING = {
     "deepseek-chat": {"input": 0.14, "output": 0.28},
+    "deepseek-flash": {"input": 0.14, "output": 0.28},     # V4.1 Flash (alias deepseek-chat), prix à confirmer
+    "deepseek-v4-pro": {"input": 0.55, "output": 2.19},    # prix à confirmer
     "deepseek-reasoner": {"input": 0.55, "output": 2.19},
     "mistral-ocr-latest": {"input": 1.0, "output": 1.0},
     "mistral-small-latest": {"input": 0.2, "output": 0.6},

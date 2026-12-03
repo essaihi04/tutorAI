@@ -63,8 +63,8 @@ async def analyze_student_image(
                                         contexte=contexte_lecture(question_content, correction_content, subject))
     extracted_text = re.sub(r"\$+", "", str(ocr.get("text") or "")).strip()
     diagram_desc = ""
-    if ocr.get("lecteur") != "claude":
-        # Claude décrit déjà les dessins dans son texte : Pixtral seulement en secours
+    if ocr.get("lecteur") not in ("claude", "deepseek"):
+        # DeepSeek (ou Claude) décrit déjà les dessins dans son texte : Pixtral seulement en secours
         try:
             d = await describe_diagram_with_vision(image_base64, mime_type, subject=subject)
             diagram_desc = str(d.get("description") or "")

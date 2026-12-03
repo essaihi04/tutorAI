@@ -36,6 +36,14 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com/v1"
     deepseek_api_url: str = "https://api.deepseek.com/chat/completions"
     deepseek_model: str = "deepseek-chat"
+    # 03/12/2026 (demande de l'utilisateur : « utiliser DeepSeek au lieu de Claude, partout, aussi pour la lecture des
+    # images ») : DeepSeek répond d'abord dans tous les modes ; Claude ne sert plus qu'en secours si DeepSeek échoue.
+    # Mesuré le 03/12 : premier mot en 0,35-0,5 s (Claude Haiku : ~5 s pour une réponse question-élève entière).
+    # "claude" remet l'ancien ordre (Claude d'abord, DeepSeek en secours).
+    llm_principal: str = "deepseek"
+    deepseek_tuteur_model: str = "deepseek-flash"      # DeepSeek V4.1 Flash, réflexion coupée : rapide
+    deepseek_notation_model: str = "deepseek-v4-pro"   # notation au barème (remplace Claude Sonnet), réflexion coupée
+    deepseek_vision_model: str = "deepseek-flash"      # lit les photos (texte + dessins) ; V4-Pro ne lit pas les images
 
     # Claude (Anthropic) : modèle principal du tuteur depuis le 11 novembre 2026, DeepSeek reste en secours
     # (llm_service.chat / chat_stream). Clé dans /etc/moalim/backend.env : ANTHROPIC_API_KEY=… (jamais dans le dépôt).

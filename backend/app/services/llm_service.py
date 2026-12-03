@@ -2484,11 +2484,22 @@ ENCOURAGE EXPLICITEMENT l'élève à prendre des notes en lui disant:
 """
 
 
+#: DeepSeek V4 : la réflexion est active par défaut ; coupée, le premier mot arrive en ~0,4 s (03/12/2026).
+#: Sans ce champ, un petit max_tokens peut partir entièrement en réflexion et la réponse revenir vide.
+_SANS_REFLEXION = {"thinking": {"type": "disabled"}}
+
+
+def _systeme_deepseek(texte: str) -> str:
+    """Le prompt système remis dans l'ordre du cache (fixe, programme, puis ce qui change à chaque tour) :
+    DeepSeek met en cache le DÉBUT commun des requêtes, tout seul ; un nom d'élève placé tôt casserait ce début."""
+    return "\n\n".join(b["text"] for b in _systeme_claude(texte))
+
+
 class LLMService:
     def __init__(self):
         self.api_key = settings.deepseek_api_key
         self.base_url = settings.deepseek_base_url
-        self.model = "deepseek-chat"
+        self.model = settings.deepseek_tuteur_model
         self._rag_initialized = False
         self.claude_model = settings.anthropic_model
         self._claude = (anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key, max_retries=1)
@@ -3403,8 +3414,38 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
         session_type: str = "coaching",
         model: Optional[str] = None,
     ) -> str:
-        """Claude d'abord (si une clé est posée), DeepSeek en secours sur toute erreur ou réponse vide.
-        `model` : un autre modèle Claude pour cet appel (ex. la notation des réponses, 22/11/2026)."""
+        """DeepSeek d'abord (03/12/2026, `llm_principal`), Claude en secours sur toute erreur ou réponse vide.
+        `model` : un modèle plus fort pour cet appel (la notation au barème) ; un nom Claude y est traduit en DeepSeek."""
+        if settings.llm_principal == "deepseek" or self._claude is None:
+            try:
+                return await self._chat_deepseek(messages, system_prompt, temperature, max_tokens,
+                                                 student_id, student_email, session_type, model=self._modele_deepseek(model))
+            except Exception as e:  # erreur d'API, réseau, crédit : Claude prend le relais s'il a une clé
+                if self._claude is None:
+                    raise
+                logger.warning("DeepSeek indisponible (%s), secours Claude", repr(e)[:200])
+            texte = await self._chat_claude(messages, system_prompt, max_tokens, student_id, student_email, session_type,
+                                            model if (model or "").startswith("claude") else None)
+            if not texte:
+                raise RuntimeError("DeepSeek et Claude sans réponse")
+            return texte
+        texte = await self._chat_claude(messages, system_prompt, max_tokens, student_id, student_email, session_type, model)
+        if texte:
+            return texte
+        return await self._chat_deepseek(messages, system_prompt, temperature, max_tokens,
+                                         student_id, student_email, session_type, model=self._modele_deepseek(model))
+
+    def _modele_deepseek(self, model: Optional[str]) -> str:
+        """Le modèle DeepSeek d'un appel : le tuteur rapide, ou le modèle de notation quand l'appelant demande un modèle fort."""
+        if model and model.startswith("deepseek"):
+            return model
+        if model:   # un modèle Claude demandé (Sonnet ou Opus pour la notation) → le DeepSeek fort
+            return settings.deepseek_notation_model
+        return self.model
+
+    async def _chat_claude(self, messages, system_prompt, max_tokens, student_id, student_email, session_type,
+                           model: Optional[str] = None) -> str:
+        """Une réponse de Claude, ou "" (pas de clé, erreur, refus, réponse vide)."""
         if self._claude is not None:
             debut = token_tracker.start_timer()
             try:
@@ -3416,11 +3457,10 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
                 if r.stop_reason != "refusal" and texte:
                     await self._suivre_claude(r, student_id, student_email, session_type, "chat", debut)
                     return texte
-                logger.warning("Claude sans réponse utilisable (%s), secours DeepSeek", r.stop_reason)
-            except Exception as e:  # erreur d'API, réseau, crédit : on bascule
-                logger.warning("Claude indisponible (%s), secours DeepSeek", repr(e)[:200])
-        return await self._chat_deepseek(messages, system_prompt, temperature, max_tokens,
-                                         student_id, student_email, session_type)
+                logger.warning("Claude sans réponse utilisable (%s)", r.stop_reason)
+            except Exception as e:  # erreur d'API, réseau, crédit
+                logger.warning("Claude indisponible (%s)", repr(e)[:200])
+        return ""
 
     async def _chat_deepseek(
         self,
@@ -3431,8 +3471,10 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
         student_id: Optional[str] = None,
         student_email: Optional[str] = None,
         session_type: str = "coaching",
+        model: Optional[str] = None,
     ) -> str:
-        full_messages = [{"role": "system", "content": system_prompt}] + messages
+        full_messages = [{"role": "system", "content": _systeme_deepseek(system_prompt)}] + messages
+        modele = model or self.model
         timeout = 90.0 if max_tokens >= 800 else 30.0
         _start = token_tracker.start_timer()
 
@@ -3444,11 +3486,12 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
                     "Content-Type": "application/json"
                 },
                 json={
-                    "model": self.model,
+                    "model": modele,
                     "messages": full_messages,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
-                    "stream": False
+                    "stream": False,
+                    **_SANS_REFLEXION,
                 }
             )
             response.raise_for_status()
@@ -3463,7 +3506,7 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
                 student_id=student_id,
                 student_email=student_email,
                 provider="deepseek",
-                model=self.model,
+                model=modele,
                 endpoint="chat",
                 prompt_tokens=usage.get("prompt_tokens", 0),
                 completion_tokens=usage.get("completion_tokens", 0),
@@ -3484,8 +3527,43 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
         student_email: Optional[str] = None,
         session_type: str = "coaching",
     ) -> AsyncGenerator[str, None]:
-        """Claude en flux d'abord ; si Claude échoue AVANT le premier morceau, DeepSeek prend le relais.
-        Une coupure après le début du texte arrête le flux (on ne redit pas le début avec un autre modèle)."""
+        """DeepSeek en flux d'abord (03/12/2026, `llm_principal`), Claude en secours ; le secours ne prend le relais
+        que si le premier échoue AVANT son premier morceau. Une coupure après le début du texte arrête le flux
+        (on ne redit pas le début avec un autre modèle)."""
+        if settings.llm_principal == "deepseek" or self._claude is None:
+            envoye = False
+            try:
+                async for morceau in self._chat_stream_deepseek(messages, system_prompt, temperature, max_tokens,
+                                                                student_id, student_email, session_type):
+                    envoye = True
+                    yield morceau
+                if envoye or self._claude is None:
+                    return
+                logger.warning("DeepSeek en flux sans texte, secours Claude")
+            except Exception as e:
+                if not envoye and self._claude is None:
+                    raise
+                if envoye:
+                    logger.warning("Flux DeepSeek coupé en route (%s)", repr(e)[:200])
+                    return
+                logger.warning("DeepSeek indisponible en flux (%s), secours Claude", repr(e)[:200])
+            async for morceau in self._chat_stream_claude(messages, system_prompt, max_tokens,
+                                                          student_id, student_email, session_type):
+                yield morceau
+            return
+        envoye = False
+        async for morceau in self._chat_stream_claude(messages, system_prompt, max_tokens,
+                                                      student_id, student_email, session_type):
+            envoye = True
+            yield morceau
+        if envoye:
+            return
+        async for morceau in self._chat_stream_deepseek(messages, system_prompt, temperature, max_tokens,
+                                                        student_id, student_email, session_type):
+            yield morceau
+
+    async def _chat_stream_claude(self, messages, system_prompt, max_tokens, student_id, student_email, session_type):
+        """Le flux de Claude ; rien si Claude échoue avant son premier morceau (l'appelant passe alors au secours)."""
         if self._claude is not None:
             debut, envoye = token_tracker.start_timer(), False
             try:
@@ -3500,15 +3578,12 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
                 if envoye:
                     await self._suivre_claude(r, student_id, student_email, session_type, "chat_stream", debut)
                     return
-                logger.warning("Claude en flux sans texte (%s), secours DeepSeek", r.stop_reason)
+                logger.warning("Claude en flux sans texte (%s)", r.stop_reason)
             except Exception as e:
                 if envoye:
                     logger.warning("Flux Claude coupé en route (%s)", repr(e)[:200])
                     return
-                logger.warning("Claude indisponible en flux (%s), secours DeepSeek", repr(e)[:200])
-        async for morceau in self._chat_stream_deepseek(messages, system_prompt, temperature, max_tokens,
-                                                        student_id, student_email, session_type):
-            yield morceau
+                logger.warning("Claude indisponible en flux (%s)", repr(e)[:200])
 
     async def _chat_stream_deepseek(
         self,
@@ -3520,7 +3595,7 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
         student_email: Optional[str] = None,
         session_type: str = "coaching",
     ) -> AsyncGenerator[str, None]:
-        full_messages = [{"role": "system", "content": system_prompt}] + messages
+        full_messages = [{"role": "system", "content": _systeme_deepseek(system_prompt)}] + messages
         _start = token_tracker.start_timer()
         _total_chars = 0
 
@@ -3539,9 +3614,11 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
                     "messages": full_messages,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
-                    "stream": True
+                    "stream": True,
+                    **_SANS_REFLEXION,
                 }
             ) as response:
+                response.raise_for_status()
                 async for line in response.aiter_lines():
                     if line.startswith("data: ") and line != "data: [DONE]":
                         import json

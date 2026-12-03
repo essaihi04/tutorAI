@@ -477,6 +477,46 @@ async def _lire_avec_claude(image_base64: str, mime_type: str, subject: str = ""
     return re.sub(r"\$+", "", lu)
 
 
+async def _lire_avec_deepseek(image_base64: str, mime_type: str, subject: str = "", contexte: str = "") -> str:
+    """La photo lue par DeepSeek V4.1 Flash (vision, 03/12/2026) avec la même consigne que Claude :
+    le texte de l'élève tel qu'il l'a écrit et ses dessins décrits ; vide si DeepSeek n'est pas joignable."""
+    if not settings.deepseek_api_key:
+        return ""
+    donnees, mime = _image_pour_claude(image_base64, mime_type)
+    texte = CONSIGNE_LECTURE_CLAUDE
+    if subject or contexte:
+        texte += f"\n\nContexte (pour lire les mots du sujet, pas pour corriger) : matière {subject or '?'} ; {contexte[:3500]}"
+    debut = token_tracker.start_timer()
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        r = await client.post(
+            f"{settings.deepseek_base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {settings.deepseek_api_key}", "Content-Type": "application/json"},
+            json={
+                "model": settings.deepseek_vision_model,
+                "messages": [{"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{donnees}"}},
+                    {"type": "text", "text": texte},
+                ]}],
+                "temperature": 0.1,
+                "max_tokens": 6000,
+                "thinking": {"type": "disabled"},
+            },
+        )
+        r.raise_for_status()
+        data = r.json()
+    u = data.get("usage") or {}
+    try:
+        await token_tracker.record_usage(
+            student_id=None, student_email=None, provider="deepseek", model=settings.deepseek_vision_model,
+            endpoint="ocr", prompt_tokens=u.get("prompt_tokens", 0), completion_tokens=u.get("completion_tokens", 0),
+            total_tokens=u.get("total_tokens", 0), request_duration_ms=token_tracker.elapsed_ms(debut), session_type="ocr",
+        )
+    except Exception:  # noqa: BLE001
+        pass
+    lu = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    return re.sub(r"\$+", "", lu.replace("\u00a0", " ")).strip()
+
+
 async def extract_text_from_image(
     image_base64: str,
     mime_type: str = "image/png",
@@ -498,13 +538,18 @@ async def extract_text_from_image(
         if ";" in header:
             mime_type = header.split(":")[1].split(";")[0]
 
-    # 24/11/2026 : Claude lit la photo d'abord ; Mistral OCR + DeepSeek seulement s'il échoue
-    try:
-        lu = await _lire_avec_claude(image_base64, mime_type, subject=subject, contexte=contexte)
-        if lu:
-            return {"text": lu, "markdown": lu, "success": True, "error": None, "lecteur": "claude"}
-    except Exception as e:  # noqa: BLE001
-        logger.error(f"Lecture Claude impossible, repli sur Mistral OCR : {e}")
+    # 03/12/2026 (demande de l'utilisateur) : DeepSeek lit la photo d'abord, dans tous les modes ; Claude en secours
+    # (si `llm_principal` vaut "claude", l'ordre s'inverse) ; Mistral OCR + DeepSeek texte seulement si les deux échouent.
+    lecteurs = [("deepseek", _lire_avec_deepseek), ("claude", _lire_avec_claude)]
+    if settings.llm_principal == "claude":
+        lecteurs.reverse()
+    for nom, lire in lecteurs:
+        try:
+            lu = await lire(image_base64, mime_type, subject=subject, contexte=contexte)
+            if lu:
+                return {"text": lu, "markdown": lu, "success": True, "error": None, "lecteur": nom}
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"Lecture {nom} impossible, lecteur suivant : {e}")
 
     headers = {
         "Authorization": f"Bearer {settings.mistral_api_key}",
