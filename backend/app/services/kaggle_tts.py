@@ -230,7 +230,7 @@ class VoixModal:
         self.derniere_activite = 0.0
         self.dernier_echec = 0.0
         self.derniere_erreur = ""
-        self.porte = _Porte(2)
+        self.porte = _Porte(settings.modal_voix_paralleles)   # voix vLLM : 16 à la fois
         self._tache: Optional[asyncio.Task] = None
         self._apres_echec = apres_echec
 

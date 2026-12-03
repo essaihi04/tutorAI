@@ -131,3 +131,11 @@ def test_sans_modal_rien_ne_change(tmp_path, modal, monkeypatch):
         await p._tache
     asyncio.run(go())
     assert len(modal) == 1 and p._modal.etat == "eteint"
+
+
+def test_modal_laisse_passer_plusieurs_voix(monkeypatch):
+    """La voix vLLM calcule plusieurs morceaux ensemble : la porte Modal n'est plus limitée à 2."""
+    monkeypatch.setattr(settings, "modal_voix_paralleles", 16)
+    from app.services.kaggle_tts import VoixModal
+    porte = VoixModal().porte
+    assert porte._sem._value == 16

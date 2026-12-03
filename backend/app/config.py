@@ -151,6 +151,9 @@ class Settings(BaseSettings):
     modal_voix_jeton: str = ""
     modal_voix_sommeil_s: int = 540          # Modal endort le conteneur après 600 s sans requête (scaledown_window)
     modal_voix_demarrage_max_s: int = 240    # au-delà, Modal est tenu pour en panne : Kaggle prend la main
+    # Voix vLLM (03/12/2026) : le service calcule jusqu'à 16 morceaux ensemble (lots continus) ; au-delà, il les met
+    # en file lui-même, du plus urgent au moins urgent. Avant : 2 à la fois, comme un kernel Kaggle à deux cartes.
+    modal_voix_paralleles: int = 16
     kaggle_tts_fp16: int = 0              # calcul en demi-précision (cf. banc_fp16.py)
     kaggle_tts_pas_flow: int = 4          # passages du flow S3Gen (lahgtna : 10). Écoute à l'aveugle du 2026-11-05 :
                                           # 4 jamais jugé moins net que 10 (2 mieux, 3 pareil) et premier son −0,6 s
