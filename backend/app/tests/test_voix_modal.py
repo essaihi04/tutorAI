@@ -139,3 +139,33 @@ def test_modal_laisse_passer_plusieurs_voix(monkeypatch):
     from app.services.kaggle_tts import VoixModal
     porte = VoixModal().porte
     assert porte._sem._value == 16
+
+
+def test_phrase_attend_le_reveil_de_modal(tmp_path, modal, monkeypatch):
+    """(04/12/2026) Voix endormie : la demande la réveille et attend quelques secondes la voix du prof (Modal se
+    réveille en ~7 s depuis son snapshot) au lieu de partir sur la voix Google."""
+    _sante(monkeypatch, [False, False, True])
+    p = PiloteKaggle(tmp_path / "etat.json")
+    assert p.cible() is None
+
+    async def go():
+        t = time.time()
+        await p.attendre_si_presque_pret()
+        return time.time() - t
+    duree = asyncio.run(go())
+    assert p.cible() == (URL, "jm") and 1.5 < duree < 6
+    assert modal == []
+
+
+def test_attente_bornee_si_modal_tarde(tmp_path, modal, monkeypatch):
+    _sante(monkeypatch, [False] * 100)
+    monkeypatch.setattr(settings, "modal_voix_attente_s", 1.0)
+    p = PiloteKaggle(tmp_path / "etat.json")
+
+    async def go():
+        t = time.time()
+        await p.attendre_si_presque_pret()
+        d = time.time() - t
+        p._modal._tache.cancel()
+        return d
+    assert asyncio.run(go()) < 2.0 and p.cible() is None

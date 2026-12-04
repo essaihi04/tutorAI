@@ -159,6 +159,9 @@ class Settings(BaseSettings):
     modal_voix_jeton: str = ""
     modal_voix_sommeil_s: int = 540          # Modal endort le conteneur après 600 s sans requête (scaledown_window)
     modal_voix_demarrage_max_s: int = 240    # au-delà, Modal est tenu pour en panne : Kaggle prend la main
+    # (04/12/2026) La voix Modal se réveille en ~7 s (snapshot GPU) : la phrase en cours attend la voix du prof
+    # jusqu'à ce délai au lieu de partir sur la voix Google ; au-delà (1er réveil après un déploiement, ~85 s), repli.
+    modal_voix_attente_s: float = 25.0
     # Voix vLLM (03/12/2026) : le service calcule jusqu'à 16 morceaux ensemble (lots continus) ; au-delà, il les met
     # en file lui-même, du plus urgent au moins urgent. Avant : 2 à la fois, comme un kernel Kaggle à deux cartes.
     modal_voix_paralleles: int = 16

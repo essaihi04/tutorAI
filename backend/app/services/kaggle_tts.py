@@ -283,7 +283,7 @@ class VoixModal:
                 voix.reinitialiser_disjoncteur_academy()
                 log.info("[KaggleTTS] modal : voix prête en %.0f s", time.time() - self.depuis)
                 return
-            await asyncio.sleep(3.0)
+            await asyncio.sleep(1.0)      # réveil en ~7 s depuis le snapshot : on regarde chaque seconde
         self.etat, self.dernier_echec = "eteint", time.time()
         self.derniere_erreur = f"pas de réponse après {settings.modal_voix_demarrage_max_s} s"
         log.warning("[KaggleTTS] modal : %s — Kaggle prend la main", self.derniere_erreur)
@@ -523,6 +523,14 @@ class PiloteKaggle:
         que la réplique en cours attende quelques secondes la voix du prof que
         de partir dans le vide. Plus tôt, on n'attend pas : l'écart serait trop long."""
         if not actif() or self.cible():
+            return
+        # (04/12/2026) La demande de voix réveille d'abord la voix (avant, le réveil ne partait qu'après ce test,
+        # qui ne voyait donc jamais le démarrage) ; Modal se réveille en quelques secondes : on l'attend.
+        self.besoin_de_voix()
+        if modal_actif() and self._modal.etat == "demarrage":
+            fin = time.time() + min(max_s, settings.modal_voix_attente_s)
+            while self._modal.etat == "demarrage" and not self.cible() and time.time() < fin:
+                await asyncio.sleep(0.25)
             return
         demarrages = self._demarrages()
         if not demarrages or time.time() - min(c.depuis for c in demarrages) < 90:
