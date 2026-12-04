@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CourseDeck } from '../types';
 import type { BlocCours } from '../memoire/api';
-import LignesCahier, { CHARTE, formesCahier } from '../memoire/LignesCahier';
+import LignesCahier, { CHARTE } from '../memoire/LignesCahier';
 import FiguresCahier from '../FigureCahier';
 import { Formule } from '../Formule';
 import { partiesDuResume, type FicheRevision, type Parcours, type PartieResume } from './fiches';
@@ -14,8 +14,8 @@ import { partiesDuResume, type FicheRevision, type Parcours, type PartieResume }
  *   (`FiguresCahier`) ; la révision n'en garde que les blocs de ses diapositives.
  * - Page par page (4 décembre 2026, demande de l'utilisateur : « le résumé par page, ne pas tout montrer ; une fois
  *   complétée, passer à l'autre page ; à la fin, toute la leçon sous forme de cartes ») : une page par bloc du cours ;
- *   la page complétée passe seule à la suivante ; la dernière page montre toute la leçon en cartes (une par bloc : ses
- *   mots-clés et ses lignes essentielles ; une carte touchée rouvre sa page). Le PDF garde tout, cartes comprises.
+ *   la page complétée passe seule à la suivante ; la dernière page montre toute la leçon en schéma relié (leçon → séances → blocs →
+ *   mots-clés ; un bloc touché rouvre sa page). Le PDF garde tout, schéma compris.
  * - Les trous : l'extrait marqué dans la fiche (`trous`) ; l'élève touche un trou, puis un mot de la banque de la page
  *   (les mots passent à la ligne, jamais de défilement de côté). Rien à écrire. Un mauvais mot : le trou tremble et
  *   reste vide, il est compté raté.
@@ -55,18 +55,11 @@ function noterTrou(deckId: string, t: Trou, correct: boolean, reponse: string) {
   }).catch(() => { /* le suivi ne doit jamais gêner l'élève */ });
 }
 
-/** Les lignes qui disent l'essentiel d'un bloc, pour sa carte : définitions, formules, conclusions, pièges. */
-function essentielDe(b: BlocCours): { genre: string; t: string; i: number }[] {
-  const formes = formesCahier((b.cahier || []).map(c => c.texte));
-  const avecTexte = formes.filter((f): f is Extract<typeof f, { t: string; i: number }> => 't' in f && 'i' in f);
-  const fortes = avecTexte.filter(f => ['definition', 'formule', 'conclusion', 'attention'].includes(f.genre));
-  const reste = avecTexte.filter(f => f.genre === 'texte' || f.genre === 'methode');
-  return [...fortes, ...reste].slice(0, 3);
+/** Le titre d'une séance sans « Séance 2 — » ni « Activité 1 : » : le schéma garde l'idée. */
+function titreCourt(t: string): string {
+  const c = t.replace(/^\s*S[ée]ance\s*\d+\s*[—–-]\s*/i, '').replace(/^\s*Activit[ée]\s*\d+\s*(\(suite\))?\s*:\s*/i, '').trim() || t;
+  return c.charAt(0).toUpperCase() + c.slice(1);
 }
-const COULEUR_GENRE: Record<string, string> = {
-  definition: CHARTE.definition, formule: CHARTE.formule, conclusion: CHARTE.conclusion, attention: CHARTE.attention,
-  texte: CHARTE.texte, methode: CHARTE.methode,
-};
 const COULEUR_SEANCE = [CHARTE.sousTitre, CHARTE.definition, CHARTE.formule, CHARTE.methode, CHARTE.conclusion, CHARTE.attention];
 
 export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
@@ -196,12 +189,6 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
     );
   };
 
-  // sur une carte, le mot d'un trou encore vide reste caché (la carte ne donne pas la réponse)
-  const masquer = (bloc: string, l: { t: string; i: number }) => {
-    const tr = parCle.get(cleTrou(bloc, l.i));
-    return tr && !etat.remplis[tr.cle] ? l.t.replace(tr.mot, '……') : l.t;
-  };
-
   const unePage = ({ bloc: b, seance }: PageResume, pg: number) => (
     <section key={b.id} data-page={pg} className={`${pg === page ? '' : 'hidden'} print:mb-6 print:block`}>
       <div className="mb-1 text-center text-xs text-white/50">{seance}</div>
@@ -219,46 +206,89 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
     </section>
   );
 
+  // La dernière page : toute la leçon en un schéma relié (4 décembre 2026, demande de l'utilisateur : « comme un
+  // schéma avec des liaisons simplifiées », pas des cartes en grille). La leçon → ses séances → leurs blocs → les
+  // mots-clés ; un mot pas encore trouvé reste caché ; un bloc touché rouvre sa page.
+  const seances = parties.map((p, si) => ({ titre: titreCourt(p.titre), si, pages: pages.map((x, pg) => ({ ...x, pg })).filter(x => x.numSeance === si) }));
   const cartes = (
-    <section data-page="cartes" className={`${surCartes ? '' : 'hidden'} print:block print:break-before-page`}>
-      <h2 className="mb-1 text-center text-lg font-semibold md:text-xl court:text-base" style={{ color: CHARTE.titre }}>🗂 Toute la leçon en cartes</h2>
-      <p className="pas-imprime mb-3 text-center text-xs text-white/55 court:mb-1.5">
+    <section data-page="schema" className={`${surCartes ? '' : 'hidden'} print:block print:break-before-page`}>
+      <style>{`
+        .mm-l { position: relative; padding-left: 26px; display: flex; flex-direction: column; justify-content: center; }
+        .mm-l::before { content: ''; position: absolute; left: 0; top: 50%; width: 13px; border-top: 2px solid var(--c); }
+        .mm-l > li { position: relative; padding: 4px 0; display: flex; align-items: center; }
+        .mm-l > li::before { content: ''; position: absolute; left: -13px; top: 50%; width: 13px; border-top: 2px solid var(--c); }
+        .mm-l > li::after { content: ''; position: absolute; left: -13px; top: 0; bottom: 0; border-left: 2px solid var(--c); }
+        .mm-l > li:first-child::after { top: 50%; }
+        .mm-l > li:last-child::after { bottom: 50%; }
+        .mm-l > li:only-child::after { display: none; }
+        @media print { .mm-l, .mm-l > li { --c: #555 !important; } }
+        .mm-cadre { container-type: inline-size; }
+        .mm-tronc { display: flex; align-items: center; }
+        @container (max-width: 600px) {
+          .mm-tronc { flex-direction: column; align-items: stretch; }
+          .mm-racine { width: auto !important; margin: 0 auto 2px; padding: 6px 10px !important; }
+          .mm-tronc > .mm-l { padding-left: 14px; }
+          .mm-tronc > .mm-l::before { display: none; }
+          .mm-tronc > .mm-l > li:first-child::after { top: 0; }
+          .mm-seance { width: 84px !important; font-size: 11px !important; }
+          .mm-bloc-li { flex-wrap: wrap; }
+          .mm-bloc { width: auto !important; flex: 1 1 100%; }
+          .mm-tiret { display: none; }
+          .mm-mots { flex-basis: 100%; margin-top: 3px; }
+        }
+      `}</style>
+      <h2 className="mb-1 text-center text-lg font-semibold md:text-xl court:text-base" style={{ color: CHARTE.titre }}>🧠 Toute la leçon en schéma</h2>
+      <p className="pas-imprime mb-2 text-center text-xs text-white/55 court:mb-1">
         {fini
           ? (rates ? `Résumé complet. ${rates} mot${rates > 1 ? 's' : ''} en orange : les points à revoir.` : 'Résumé complet, tout juste du premier coup 🎉')
-          : 'Touche une carte pour ouvrir sa page.'}
+          : 'Touche une partie pour ouvrir sa page.'}
       </p>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 court:grid-cols-3 court:gap-1.5">
-        {pages.map(({ bloc: b, numSeance }, pg) => {
-          const mots = trous.filter(t => t.page === pg);
-          return (
-            <button key={b.id} type="button" onClick={() => allerA(pg)} data-carte={pg}
-              className="flex flex-col rounded-xl border border-white/15 bg-white/[0.04] p-3 text-left transition hover:border-amber-200/50 hover:bg-white/[0.08] print:break-inside-avoid print:border-black/30 court:p-2"
-              style={{ borderTop: `4px solid ${COULEUR_SEANCE[numSeance % COULEUR_SEANCE.length]}` }}>
-              <div className="flex items-start gap-2">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold tabular-nums">{pg + 1}</span>
-                <span className="flex-1 text-[15px] font-semibold leading-tight court:text-[13px]" style={{ color: CHARTE.titre }}>{b.titre || `Page ${pg + 1}`}</span>
-                {mots.length > 0 && <span className="pas-imprime text-xs">{pageFinie(pg) ? '✅' : '✍️'}</span>}
-              </div>
-              {mots.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {mots.map(t => (
-                    <span key={t.cle} className="rounded-full px-2 py-0.5 text-[13px] court:text-[11px]"
-                      style={etat.remplis[t.cle]
-                        ? { background: etat.rates[t.cle] ? '#fdba7422' : '#86efac1c', color: etat.rates[t.cle] ? '#fdba74' : '#86efac' }
-                        : { background: '#ffffff10', color: '#ffffff60' }}>
-                      {etat.remplis[t.cle] ? <Formule t={t.mot} /> : '• • •'}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <ul className="mt-2 space-y-1 text-[13px] leading-snug text-white/80 court:hidden">
-                {essentielDe(b).map((l, j) => (
-                  <li key={j} className="line-clamp-2 border-l-2 pl-2" style={{ borderColor: COULEUR_GENRE[l.genre] || CHARTE.texte }}><Formule t={masquer(b.id, l)} /></li>
-                ))}
-              </ul>
-            </button>
-          );
-        })}
+      <div className="mm-cadre pb-2">
+      <div className="mm-tronc" style={{ ['--c' as string]: '#f5f1dc55' }}>
+        <div className="mm-racine w-[120px] shrink-0 rounded-2xl border-2 px-2 py-3 text-center text-[14px] font-bold leading-tight court:w-[96px] court:text-[12px]"
+          style={{ borderColor: CHARTE.titre, color: CHARTE.titre, background: '#fde68a14' }}>{deck.title}</div>
+        <ul className="mm-l min-w-0 flex-1">
+          {seances.map(({ titre, si, pages: ps }) => {
+            const c = COULEUR_SEANCE[si % COULEUR_SEANCE.length];
+            return (
+              <li key={si} style={{ ['--c' as string]: c }}>
+                <div className="mm-seance w-[130px] shrink-0 rounded-xl border-2 px-2 py-1.5 text-center text-[13px] font-semibold leading-tight court:w-[100px] court:text-[11px]"
+                  style={{ borderColor: c, color: c, background: `${c}14` }}>{titre}</div>
+                <ul className="mm-l min-w-0 flex-1">
+                  {ps.map(({ bloc: b, pg }) => {
+                    const mots = trous.filter(t => t.page === pg);
+                    return (
+                      <li key={b.id} className="mm-bloc-li">
+                        <button type="button" onClick={() => allerA(pg)} data-carte={pg}
+                          className="mm-bloc w-[170px] shrink-0 rounded-lg border bg-white/[0.04] px-2 py-1 text-left text-[13px] leading-tight text-white/90 transition hover:bg-white/[0.1] court:w-[130px] court:text-[11px]"
+                          style={{ borderColor: `${c}88` }}>
+                          <span className="mr-1 tabular-nums text-white/45">{pg + 1}.</span>{b.titre || `Page ${pg + 1}`}
+                          {mots.length > 0 && <span className="pas-imprime ml-1 text-[10px]">{pageFinie(pg) ? '✅' : ''}</span>}
+                        </button>
+                        {mots.length > 0 && (
+                          <>
+                            <span className="mm-tiret mx-1 h-0 w-3 shrink-0 border-t-2 border-dashed" style={{ borderColor: `${c}88` }} />
+                            <div className="mm-mots flex min-w-0 flex-1 flex-wrap gap-1">
+                              {mots.map(t => (
+                                <span key={t.cle} className="rounded-full px-2 py-0.5 text-[12.5px] leading-tight court:px-1.5 court:text-[11px]"
+                                  style={etat.remplis[t.cle]
+                                    ? { background: etat.rates[t.cle] ? '#fdba7422' : '#86efac1c', color: etat.rates[t.cle] ? '#fdba74' : '#86efac' }
+                                    : { background: '#ffffff10', color: '#ffffff60' }}>
+                                  {etat.remplis[t.cle] ? <Formule t={t.mot} /> : '• • •'}
+                                </span>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       </div>
     </section>
   );
@@ -298,7 +328,7 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
         </div>
         {bravo && (
           <div className="pas-imprime pointer-events-none sticky bottom-2 mx-auto mt-3 w-fit rounded-full bg-emerald-500/90 px-4 py-1.5 text-sm font-semibold text-white shadow-lg">
-            ✓ Page complète — {page + 1 < PAGE_CARTES ? 'page suivante…' : 'toute la leçon en cartes…'}
+            ✓ Page complète — {page + 1 < PAGE_CARTES ? 'page suivante…' : 'le schéma de la leçon…'}
           </div>
         )}
       </div>
@@ -328,15 +358,15 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
               <button key={pg} onClick={() => allerA(pg)} aria-label={`Page ${pg + 1}`}
                 className={`h-2 rounded-full transition-all ${pg === page ? 'w-5 bg-amber-200' : pageFinie(pg) ? 'w-2 bg-emerald-400/70' : 'w-2 bg-white/25'}`} />
             ))}
-            <button onClick={() => allerA(PAGE_CARTES)} aria-label="Toute la leçon en cartes"
-              className={`ml-1 text-xs ${surCartes ? 'opacity-100' : 'opacity-50'}`}>🗂</button>
+            <button onClick={() => allerA(PAGE_CARTES)} aria-label="Toute la leçon en schéma"
+              className={`ml-1 text-xs ${surCartes ? 'opacity-100' : 'opacity-50'}`}>🧠</button>
           </div>
           <span className="hidden whitespace-nowrap text-xs tabular-nums text-white/55 sm:inline">
-            {surCartes ? 'Cartes' : `Page ${page + 1}/${PAGE_CARTES}`}
+            {surCartes ? 'Schéma' : `Page ${page + 1}/${PAGE_CARTES}`}
           </span>
           <button onClick={() => allerA(page + 1)} disabled={surCartes}
             className="rounded-full bg-white/10 px-3 py-1 text-xs hover:bg-white/20 disabled:opacity-30">
-            {page + 1 === PAGE_CARTES ? 'Les cartes →' : 'Suivante →'}
+            {page + 1 === PAGE_CARTES ? 'Le schéma →' : 'Suivante →'}
           </button>
         </nav>
       </footer>
