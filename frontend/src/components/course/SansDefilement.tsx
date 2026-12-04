@@ -42,6 +42,9 @@ export default function SansDefilement({ children, agrandirMax = 1, className = 
     ajuster();
     const ro = new ResizeObserver(ajuster);
     ro.observe(z);
+    // Une ligne qui grandit après son ajout (craie qui écrit, carte qui s'ouvre) ne change pas le DOM : sans ce second
+    // observateur, le tableau débordait en bas jusqu'à la ligne suivante (04/12/2026, mode libre).
+    ro.observe(c);
     const mo = new MutationObserver(ajuster);
     mo.observe(c, { childList: true, subtree: true, characterData: true });
     return () => { ro.disconnect(); mo.disconnect(); cancelAnimationFrame(frame); void derniere; };

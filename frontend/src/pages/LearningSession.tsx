@@ -2157,7 +2157,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   }
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-[#080816] text-white overflow-hidden">
+    // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
+    <div className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
       {/* Custom CSS for animations */}
       <style>{`
         @keyframes fadeSlideIn {
@@ -2198,7 +2199,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           du lecteur de cours. */}
 
       {/* Header */}
-      <header className="shrink-0 bg-[#0c0c1d]/80 backdrop-blur-xl border-b border-white/5">
+      <header className={`shrink-0 backdrop-blur-xl border-b ${mode === 'libre' ? 'bg-[#0d1c15] border-white/10' : 'bg-[#0c0c1d]/80 border-white/5'}`}>
         <div className="w-full px-2 sm:px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap">
           {/* Left: Back + Title */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
@@ -2396,7 +2397,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
       {/* Main content area */}
       <div
-        className={`flex-1 flex overflow-hidden relative min-h-0 ${salleLibre ? 'bg-[#07101f]' : ''}`}
+        className={`flex-1 flex overflow-hidden relative min-h-0 ${salleLibre ? 'bg-[#12241c]' : ''}`}
         {...(salleLibre ? { 'data-lecteur-cours': '' } : {})}
       >
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -2451,7 +2452,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         )}
 
         <div
-          className={`flex-1 min-w-0 flex flex-col relative overflow-hidden ${salleLibre ? 'md:pr-[var(--colonne-tuteur)] court:pr-[var(--colonne-tuteur)]' : ''}`}
+          className="flex-1 min-w-0 flex flex-col relative overflow-hidden"
           style={salleLibre ? { ['--colonne-tuteur' as string]: `${colonneTuteur}px` } : undefined}
         >
           {/* Salle du mode libre (04/12/2026) : les réponses suggérées EN HAUT, sur une seule ligne, au lieu du tiroir de
@@ -2477,7 +2478,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           {/* Un cours refait en mode concentration a son propre professeur 3D (il pointe, pilote les simulations et
               réagit aux réponses) : celui de la page s'efface pendant ce cours, pour qu'il n'y en ait qu'un. */}
           {!(showExamPanel && examExercises.length > 0) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
-            <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} discret={salleLibre} />
+            <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} discret={salleLibre} colonneStricte={salleLibre} />
           )}
           {showExamPanel && examExercises.length > 0 ? (
             <>
@@ -2699,7 +2700,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           ) : (
             salleLibre ? (
               <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
-                <div className="w-full h-full rounded-2xl court:rounded-xl border border-white/10 bg-[#0d1f17] shadow-2xl shadow-black/40 flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
+                <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
                   <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
                   <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">
                     Pose ta question au micro ou par écrit : une idée claire, une figure, puis une question pour vérifier.
@@ -2761,7 +2762,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               (« Maintiens pour répondre », bouton 🙋 pour poser une question) ; deux espaces de voix et de messages
               l'un sous l'autre volaient la hauteur du cours. Le chat (bouton 💬 de l'en-tête) garde la saisie. */}
           {!showChat && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
-            <div className={`shrink-0 w-full max-w-3xl mx-auto ${salleLibre ? 'px-2 sm:px-4 pb-1.5 court:pb-0 court:px-2' : 'px-3 sm:px-6 pb-3 sm:pb-4'}`}>
+            <div className={`shrink-0 w-full max-w-3xl mx-auto ${salleLibre ? 'px-2 sm:px-4 pb-1.5 court:pb-0 court:px-2 court:pr-[var(--colonne-tuteur)]' : 'px-3 sm:px-6 pb-3 sm:pb-4'}`}>
               {/* téléphone en paysage : la hauteur va au tableau, les raccourcis restent dans le tiroir de discussion */}
               {/* Salle du mode libre (04/12/2026) : pas de raccourcis, le tableau prend la hauteur et le micro est juste dessous
                   (les exemples cliquables sont sur le tableau d'accueil). */}
@@ -2785,6 +2786,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     injectedText={injectedText}
                     injectKey={injectKey}
                     onStartRecording={interrompreLeProf}
+                    transparent={salleLibre}
                   />
                 </div>
                 {/* Salle du mode libre : la discussion (tiroir) et le plein écran, à côté du micro — en haut, ils

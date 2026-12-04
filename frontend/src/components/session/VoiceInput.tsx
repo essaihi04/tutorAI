@@ -15,6 +15,8 @@ interface VoiceInputProps {
   injectKey?: number;
   /** (04/12/2026) L'élève clique le micro : la page fait taire le professeur. */
   onStartRecording?: () => void;
+  /** Sans fond propre : posé sur le vert de la salle du mode libre (04/12/2026). */
+  transparent?: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ function pickMimeType(): string {
   return '';
 }
 
-export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording }: VoiceInputProps) {
+export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false }: VoiceInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [textInput, setTextInput] = useState('');
@@ -475,7 +477,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
   };
 
   return (
-    <div className="shrink-0 border-t border-white/5 bg-[#0c0c1d]/90 backdrop-blur-xl">
+    <div className={transparent ? 'shrink-0' : 'shrink-0 border-t border-white/5 bg-[#0c0c1d]/90 backdrop-blur-xl'}>
       <div className="max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1">
 
         {/* Mic error */}

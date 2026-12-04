@@ -32,6 +32,8 @@ interface AIAvatarProps {
    * à hauteur de ce qu'il montre et le relie du doigt et de la baguette, sans jamais se poser sur l'écriture.
    */
   discret?: boolean;
+  /** Ne quitte jamais sa colonne, même pour écrire (salle du mode libre). */
+  colonneStricte?: boolean;
   /** Question d'observation : l'élève maintient le micro de réponse, le professeur garde la main à l'oreille. */
   mainOreille?: boolean;
 }
@@ -87,12 +89,14 @@ export function useColonneTuteur() {
   return colonne;
 }
 
-function reachPosition(point: Point, writing: boolean, rigModele: ProfessorRig, avoid?: DOMRect | null, colonne = false) {
+function reachPosition(point: Point, writing: boolean, rigModele: ProfessorRig, avoid?: DOMRect | null, colonne = false, colonneStricte = false) {
   const { shoulderRight: right, shoulderLeft: left, reach } = rigAffiche(rigModele);
   const WIDTH = largeur();
   // Téléphone en paysage : il reste dans sa colonne, même pour écrire ou montrer une réponse (16 novembre 2026 : « il
   // masque l'écriture… et les questions QCM ») ; la baguette relie sa main à ce qu'il montre.
   if (echelleTuteur() < 1) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
+  // Salle du mode libre (04/12/2026) : il ne quitte jamais sa colonne, même pour écrire ; la baguette va à la ligne.
+  if (colonneStricte) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
   if (colonne && !writing) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
   if (avoid && !writing) {
     const y = point.y - right.y + reach * 0.16;
@@ -122,7 +126,7 @@ const POINTAGE_SIMULATION = ['highlight', 'point', 'montrer', 'show'];
 const reposParDefaut = (discret: boolean) => clampPosition(
   window.innerWidth - largeur() - (discret ? 8 : 20), window.innerHeight - hauteur() - 100);
 
-export default function AIAvatar({ isSpeaking, isProcessing, processingStage, isListening = false, control, labControl, emotion, discret = false, mainOreille = false }: AIAvatarProps) {
+export default function AIAvatar({ isSpeaking, isProcessing, processingStage, isListening = false, control, labControl, emotion, discret = false, mainOreille = false, colonneStricte = false }: AIAvatarProps) {
   const initial = useMemo(() => reposParDefaut(discret), []); // eslint-disable-line react-hooks/exhaustive-deps
   /** L'élève l'a déplacé lui-même (poignée ou flèches) : sa place est alors la sienne, seulement recalée à l'écran. */
   const placeChoisie = useRef(false);
@@ -251,7 +255,7 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
       const rect = writing ? new DOMRect(penBounds!.left - 2, penBounds!.top + penBounds!.height * 0.55, 4, 4) : bounds;
       if (visible) {
         const point = writing ? { x: rect.left, y: rect.top } : { x: bounds.right - 14, y: bounds.top + bounds.height / 2 };
-        fly(reachPosition(point, writing, rig.current, null, discret));
+        fly(reachPosition(point, writing, rig.current, null, discret, colonneStricte));
         aimSide(point);
       }
       setFocus(previous => !visible ? null : previous && previous.writing === writing && same(previous.rect, rect) ? previous : { rect, writing });
@@ -267,7 +271,7 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
     };
     window.addEventListener(PROFESSOR_FOCUS, receive);
     return () => { window.removeEventListener(PROFESSOR_FOCUS, receive); cancelAnimationFrame(frame); };
-  }, [fly, aimSide, discret]);
+  }, [fly, aimSide, discret, colonneStricte]);
 
   // Simulation : il vole jusqu'au bouton de la commande, tend l'index et appuie quand elle part.
   useEffect(() => {
@@ -282,7 +286,7 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
       const bounds = element.getBoundingClientRect();
       setFocus({ rect: bounds, writing: false });
       const point = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
-      fly(reachPosition(point, false, rig.current, scene.getBoundingClientRect(), discret));
+      fly(reachPosition(point, false, rig.current, scene.getBoundingClientRect(), discret, colonneStricte));
       aimSide(point);
     };
     update();
@@ -299,7 +303,7 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
       window.removeEventListener('scroll', update, true);
       setFocus(null);
     };
-  }, [control, fly, aimSide, discret]);
+  }, [control, fly, aimSide, discret, colonneStricte]);
 
   // Laboratoire HTML dans une iframe : il vole jusqu'au bouton de la commande, que le laboratoire localise
   // lui-même (`simulation_locate` → `simulation_control_rect`, en px de l'iframe, remis à l'échelle de la
@@ -338,7 +342,7 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
       if (dessus && dessus !== iframe && !dessus.closest('.moalim-target, .moalim-pointer')) { setFocus(null); return; }
       setFocus({ rect, writing: false });
       const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      fly(reachPosition(point, false, rig.current, iframe.getBoundingClientRect(), discret));
+      fly(reachPosition(point, false, rig.current, iframe.getBoundingClientRect(), discret, colonneStricte));
       aimSide(point);
     };
     let pressTimer = 0, timer = 0;
@@ -378,7 +382,7 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
       deliver();                                   // une commande suivante ne doit jamais faire perdre celle-ci
       setFocus(null);
     };
-  }, [labControl, minimized, animationFailed, fly, aimSide, discret]);
+  }, [labControl, minimized, animationFailed, fly, aimSide, discret, colonneStricte]);
 
   // Sans rien à montrer, il retourne à sa place (après un court délai, pour enchaîner deux lignes sans aller-retour).
   useEffect(() => {

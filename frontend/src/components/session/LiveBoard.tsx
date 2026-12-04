@@ -1751,7 +1751,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
         onDoubleClick={onDoubleClick}
       >
       <div
-        className={`moalim-board-content w-full h-full flex flex-col md:flex-row ${sansDefilement ? 'court:flex-row' : ''} ${playing ? '' : 'live-paused'}`}
+        className={`moalim-board-content w-full h-full flex flex-col md:flex-row ${sansDefilement ? 'court:flex-row md:pr-[var(--colonne-tuteur,0px)] court:pr-[var(--colonne-tuteur,0px)]' : ''} ${playing ? '' : 'live-paused'}`}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',
@@ -1773,7 +1773,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
             const element = (event.target as HTMLElement).closest<HTMLElement>('tbody tr, .live-line');
             if (element && event.currentTarget.contains(element)) focusProfessor(element);
           }}
-          className={`${figureSeule ? 'hidden' : 'flex-1'} min-w-0 ${sansDefilement ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'} px-5 ${focus ? 'pt-10 pb-16' : 'py-4'} ${hasDrawSteps ? '' : 'md:max-w-4xl md:mx-auto md:w-full'}`}
+          className={`${figureSeule ? 'hidden' : 'flex-1'} min-w-0 ${sansDefilement ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'} px-5 ${focus ? 'pt-10 pb-16' : 'py-4'} ${hasDrawSteps || sansDefilement ? '' : 'md:max-w-4xl md:mx-auto md:w-full'}`}
           style={eraseText ? { animation: `liveEraseWipe ${ERASE_MS}ms ease-in forwards` } : undefined}
         >
           <EnveloppeSansDefilement actif={sansDefilement}>
@@ -1902,7 +1902,11 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
       {/* ── Coin élève : pause + lever la main + question du prof + réponse ──
            (affiché aussi hors plein écran quand le professeur pose une question) */}
       {(focus || pendingAsk || deckControls) && (
-        <div className="absolute bottom-0 left-0 right-0 z-40 flex flex-col items-center gap-2 px-3 pb-3 pointer-events-none">
+        // Salle du mode libre (04/12/2026) : la question prend sa place SOUS le tableau, qui se réduit pour la laisser ;
+        // posée par-dessus, elle cachait les lignes que l'élève devait lire pour répondre.
+        <div className={sansDefilement && !focus
+          ? 'relative shrink-0 z-40 flex flex-col items-center gap-2 px-3 pb-2 pt-1 pointer-events-none'
+          : 'absolute bottom-0 left-0 right-0 z-40 flex flex-col items-center gap-2 px-3 pb-3 pointer-events-none'}>
           {/* Réponse du professeur à la question posée */}
           {askOpen && profReply && (
             <div
@@ -2535,5 +2539,5 @@ export default LiveBoard;
 /** La colonne d'écriture, mise à l'échelle de la place (sans défilement) quand le tableau le demande. */
 function EnveloppeSansDefilement({ actif, children }: { actif: boolean; children: React.ReactNode }) {
   if (!actif) return <>{children}</>;
-  return <SansDefilement agrandirMax={1.4} zoomMin={0.5}>{children}</SansDefilement>;
+  return <SansDefilement agrandirMax={1.8} zoomMin={0.5}>{children}</SansDefilement>;
 }

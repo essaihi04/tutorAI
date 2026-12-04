@@ -2098,6 +2098,13 @@ class SessionHandler:
             matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
             choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
                                        matiere=matiere, deja_montres=getattr(self, "_banque_deja", []))
+            comp = getattr(self, "_competence_du_tour", None)
+            if not choisis and comp:
+                # demande vague mais compétence connue (préparation) : on cherche avec la compétence
+                requete = f"{comp['label']} {comp['deck_titre']}"
+                choisis = banque.candidats(requete, self._items_de_la_banque().values(), contexte=contexte,
+                                           matiere=comp.get("matiere") or matiere,
+                                           deja_montres=getattr(self, "_banque_deja", []))
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
             self._banque_proposes = [c["id"] for c in choisis]
             if not choisis and demande:
@@ -2121,6 +2128,12 @@ class SessionHandler:
             comp = fiche_libre.trouver(demande, contexte, matiere)
             if comp is None and getattr(self, "_question_libre", None):
                 comp = self._question_libre["comp"]        # il répond à la question : même compétence
+            if comp is None and getattr(self, "briefing", ""):
+                # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
+                # de l'élève met en tête (le briefing), et la banque reçoit la même compétence (04/12/2026).
+                comp = fiche_libre.trouver(str(self.briefing), "", matiere)
+                if comp:
+                    _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
             self._competence_du_tour = comp
             etat, perimetre_txt = None, ""
             if comp:
