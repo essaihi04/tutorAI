@@ -476,7 +476,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
   return (
     <div className="shrink-0 border-t border-white/5 bg-[#0c0c1d]/90 backdrop-blur-xl">
-      <div className="max-w-3xl mx-auto px-4 py-2.5 sm:py-4">
+      <div className="max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1">
 
         {/* Mic error */}
         {micError && (
@@ -554,7 +554,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
             <button
               onClick={isRecording ? stopRecording : startRecording}
               disabled={disabled || isUploading}
-              className={`relative z-10 w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
+              className={`relative z-10 w-16 h-16 court:w-11 court:h-11 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
                 isRecording
                   ? 'bg-red-500 shadow-red-500/40 scale-110'
                   : disabled

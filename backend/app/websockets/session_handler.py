@@ -2099,6 +2099,7 @@ class SessionHandler:
             choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
                                        matiere=matiere, deja_montres=getattr(self, "_banque_deja", []))
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
+            self._banque_proposes = [c["id"] for c in choisis]
             if not choisis and demande:
                 banque.noter_manque(demande, matiere)
             return banque.bloc_prompt(choisis)
@@ -2106,9 +2107,76 @@ class SessionHandler:
             _safe_log(f"[Banque] bloc non construit : {e}")
             return ""
 
+    def _bloc_preparation(self) -> str:
+        """Mode libre : ce que le tuteur doit savoir avant de répondre (services/fiche_libre.py)."""
+        try:
+            from app.services import banque, fiche_libre, suivi_acquis
+            demande = self._derniere_demande()
+            if not demande.strip():
+                return ""
+            dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
+                                 if isinstance(m, dict) and m.get("role") == "assistant"), "")
+            contexte = str(dernier_prof)[:600]
+            matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
+            comp = fiche_libre.trouver(demande, contexte, matiere)
+            if comp is None and getattr(self, "_question_libre", None):
+                comp = self._question_libre["comp"]        # il répond à la question : même compétence
+            self._competence_du_tour = comp
+            etat, perimetre_txt = None, ""
+            if comp:
+                etat = fiche_libre.etat_de_l_eleve(suivi_acquis.lire(str(self.student_id)), comp)
+                try:
+                    from app.services import perimetre, prerequis
+                    nom = {"svt": "SVT", "maths": "Mathématiques"}.get(
+                        comp["matiere"], "Chimie" if str(comp["deck_id"]).startswith("chem") else "Physique")
+                    chapitre = prerequis.trouver_chapitre(nom, f"{comp['deck_titre']} {comp['chapitre_cadre']}")
+                    perimetre_txt = perimetre.bloc_prompt(nom, chapitre) if chapitre else ""
+                except Exception:  # noqa: BLE001
+                    perimetre_txt = ""
+            _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
+                      f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
+            return fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt)
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Préparation] non construite : {e}")
+            return ""
+
+    def _noter_reponse_libre(self, evaluation: str, ai_response: str, texte_affiche: str, student_text: str) -> None:
+        """Mode libre : la réponse jugée entre dans le suivi des acquis, avec la méthode qui l'a précédée. C'est
+        ce qui apprend au tuteur, de séance en séance, avec quelle méthode CET élève comprend."""
+        try:
+            from app.services import banque, fiche_libre, suivi_acquis
+            q = getattr(self, "_question_libre", None)
+            if q and evaluation in ("correct", "partiel", "faux"):
+                suivi_acquis.enregistrer(str(self.student_id), fiche_libre.evenement_libre(
+                    q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
+                    q["tentative"], q["numero"]))
+                _safe_log(f"[Acquis libre] {q['comp']['id']} : {evaluation} (essai {q['tentative']}, {q['visuel']})")
+                if evaluation == "correct" or q["tentative"] >= 2:
+                    self._question_libre = q = None
+                else:
+                    q["tentative"] += 1
+            comp = getattr(self, "_competence_du_tour", None)
+            if comp and self.skill_prof.question_en_attente and not q:
+                choix = banque.lire_choix(ai_response)
+                it = (banque.retrouver(choix, self._items_de_la_banque(), getattr(self, "_banque_proposes", []))
+                      if choix else None)
+                if it:
+                    visuel = fiche_libre.VISUEL_DU_TYPE.get(it["type"], "schema")
+                else:
+                    visuel = "tableau" if "<ui>" in (ai_response or "") else "aucun"
+                phrases = [x for x in re.split(r"(?<=[.!?؟])\s+", texte_affiche or "") if x.strip()]
+                self._question_libre = {"comp": comp, "visuel": visuel, "tentative": 1,
+                                        "enonce": phrases[-1] if phrases else "",
+                                        "numero": f"{int(time.time())}"}
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Acquis libre] non noté : {e}")
+
     async def _ouvrir_de_la_banque(self, ident: str) -> bool:
         """Ouvre EXACTEMENT l'élément choisi par le tuteur. Dit s'il est parti."""
-        it = self._items_de_la_banque().get(ident)
+        from app.services import banque
+        it = banque.retrouver(ident, self._items_de_la_banque(), getattr(self, "_banque_proposes", []))
+        if it:
+            ident = it["id"]
         if not it:
             _safe_log(f"[Banque] identifiant inconnu : {ident!r}")
             return False
@@ -2226,12 +2294,24 @@ class SessionHandler:
                 if scenario_block:
                     base_prompt = scenario_block + "\n\n" + base_prompt
             # (04/12/2026) Mode libre : la banque propose, le tuteur choisit (services/banque.py).
-            bloc_schema = self._bloc_banque() if self.session_mode == "libre" else self._bloc_schema_disponible()
-            if bloc_schema:
-                base_prompt = bloc_schema + "\n\n" + base_prompt
-            bloc_etape = self._bloc_routeur()
-            if bloc_etape:
-                base_prompt = bloc_etape + "\n\n" + base_prompt
+            # Son bloc va à la FIN, et la consigne d'étape du routeur (« n'affiche aucun nouvel écran », « tableau
+            # ordinaire ») n'entre plus en libre : l'ordre du tour de la séance particulière la remplace, et elle
+            # contredisait la banque.
+            if self.session_mode == "libre":
+                # (04/12/2026) La préparation du tour (demande, compétence, cours, cadre, méthode qui marche), puis
+                # la banque : les deux en dernier, juste avant que le modèle écrive.
+                for bloc in (self._bloc_preparation(), self._bloc_banque()):
+                    if bloc:
+                        base_prompt = base_prompt + "\n\n" + bloc
+                from app.services.fiche_libre import RAPPEL_FINAL
+                base_prompt = base_prompt + "\n\n" + RAPPEL_FINAL
+            else:
+                bloc_schema = self._bloc_schema_disponible()
+                if bloc_schema:
+                    base_prompt = bloc_schema + "\n\n" + base_prompt
+                bloc_etape = self._bloc_routeur()
+                if bloc_etape:
+                    base_prompt = bloc_etape + "\n\n" + base_prompt
             bloc_acquis = self._bloc_acquis()
             if bloc_acquis:
                 base_prompt = bloc_acquis + "\n\n" + base_prompt
@@ -3431,6 +3511,9 @@ RÈGLES:
         # Le jugement déclaré (<eval>) compte les essais ; la dernière phrase dit
         # si une question reste en attente pour le tour suivant.
         evaluation_declaree = self.skill_prof.lire_reponse(ai_response, self._extract_display_text(ai_response))
+        if self.session_mode == "libre":
+            self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
+                                      student_text)
         # Le professeur animé montre le jugement avant même les mots : bras levés, non de la tête, hochement.
         if evaluation_declaree in ("correct", "partiel", "faux"):
             asyncio.create_task(self.websocket.send_json({"type": "professor_reaction", "evaluation": evaluation_declaree}))

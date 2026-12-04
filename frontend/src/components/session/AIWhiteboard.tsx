@@ -89,6 +89,8 @@ interface AIWhiteboardProps {
   onSimulationUpdate?: (update: ScientificSimulationUpdate) => void;
   /** Le tableau vient de finir de s'écrire : une simulation en attente peut partir. */
   onScriptEnd?: () => void;
+  /** Le tableau tient tout entier dans l'écran, sans défiler (mode libre, 04/12/2026). */
+  sansDefilement?: boolean;
 }
 
 /**
@@ -204,7 +206,7 @@ function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: strin
   return { title: titre, steps };
 }
 
-  function AIWhiteboardInner({ drawCommands, isVisible, onClose, schemaId, activeHighlights, boardContent, liveScript, onStudentMessage, assistantReply, busy, voiceEnabled, audioActive, onFocusChange, scientificControl, onSimulationUpdate, onScriptEnd }: AIWhiteboardProps) {
+  function AIWhiteboardInner({ drawCommands, isVisible, onClose, schemaId, activeHighlights, boardContent, liveScript, onStudentMessage, assistantReply, busy, voiceEnabled, audioActive, onFocusChange, scientificControl, onSimulationUpdate, onScriptEnd, sansDefilement }: AIWhiteboardProps) {
   console.log('[AIWhiteboard] Render:', {
     hasDrawCommands: !!(drawCommands && drawCommands.length > 0),
     hasSchemaId: !!schemaId,
@@ -262,6 +264,7 @@ function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: strin
         scientificControl={scientificControl}
         onSimulationUpdate={onSimulationUpdate}
         onScriptEnd={onScriptEnd}
+        sansDefilement={sansDefilement}
       />
     );
   }
@@ -298,6 +301,7 @@ function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: strin
         scientificControl={scientificControl}
         onSimulationUpdate={onSimulationUpdate}
         onScriptEnd={onScriptEnd}
+        sansDefilement={sansDefilement}
       />
     );
   }
@@ -317,6 +321,7 @@ function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: strin
         scientificControl={scientificControl}
         onSimulationUpdate={onSimulationUpdate}
         onScriptEnd={onScriptEnd}
+        sansDefilement={sansDefilement}
       />
     );
   }
@@ -349,6 +354,7 @@ function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: strin
         scientificControl={scientificControl}
         onSimulationUpdate={onSimulationUpdate}
         onScriptEnd={onScriptEnd}
+        sansDefilement={sansDefilement}
       />
     );
   }

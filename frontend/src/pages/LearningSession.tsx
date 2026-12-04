@@ -20,7 +20,8 @@ import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
 import { audioUnlock } from '../services/audioUnlock';
 import VoiceInput from '../components/session/VoiceInput';
-import AIAvatar, { type LabControlCommand } from '../components/session/AIAvatar';
+import AIAvatar, { type LabControlCommand, useColonneTuteur } from '../components/session/AIAvatar';
+import { usePleinEcran, basculerPleinEcran, entrerPleinEcran } from '../components/course/pleinEcran';
 import { PROFESSOR_REACH_MS, PROFESSOR_POINT_HOLD_MS, POINTING_COMMANDS } from '../services/professorFocus';
 import { detectProfessorEmotion, emotionPourEvaluation, emotionPourReponse, PROFESSOR_EMOTIONS, REPONSE_ELEVE_EVENT, type ProfessorEmotionKind } from '../services/professorEmotion';
 import ChatHistory from '../components/session/ChatHistory';
@@ -278,6 +279,22 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   // voir, sinon il croit que le cours a changé de sujet.
   const [parenthese, setParenthese] = useState<{ titre: string; niveau: string } | null>(null);
   const isLibre = activeMode === 'question' || activeMode === 'examen';
+  /**
+   * La salle du mode libre (04/12/2026, « même style plein écran que le mode cours ») : la scène occupe tout,
+   * le tuteur 3D se tient dans sa colonne à droite (comme en concentration), le chat est un tiroir, et un bouton
+   * met la salle en plein écran (le téléphone en paysage y entre au premier geste, comme le lecteur de cours).
+   */
+  const salleLibre = mode === 'libre';
+  const colonneTuteur = useColonneTuteur();
+  const salleEnPleinEcran = usePleinEcran();
+  useEffect(() => {
+    if (!salleLibre) return;
+    const auPremierGeste = () => {
+      if (window.matchMedia('(max-height: 520px) and (orientation: landscape) and (pointer: coarse)').matches) entrerPleinEcran();
+    };
+    window.addEventListener('pointerdown', auPremierGeste, { once: true });
+    return () => window.removeEventListener('pointerdown', auPremierGeste);
+  }, [salleLibre]);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -308,6 +325,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   // the screen. On tablet/desktop (>=768px) the side panel stays visible.
   const [showChat, setShowChat] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
+    // Mode libre (04/12/2026) : présenté comme un cours en concentration, la scène d'abord ; le chat est un tiroir.
+    if (mode === 'libre') return false;
     return window.matchMedia('(min-width: 768px)').matches;
   });
   const showChatRef = useRef(showChat);
@@ -2374,7 +2393,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       )}
 
       {/* Main content area */}
-      <div className="flex-1 flex overflow-hidden relative min-h-0">
+      <div
+        className={`flex-1 flex overflow-hidden relative min-h-0 ${salleLibre ? 'bg-[#07101f]' : ''}`}
+        {...(salleLibre ? { 'data-lecteur-cours': '' } : {})}
+      >
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/5 rounded-full blur-[120px]" />
           <div className="absolute top-1/4 left-1/4 w-[300px] h-[300px] bg-cyan-600/3 rounded-full blur-[80px]" />
@@ -2384,10 +2406,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           <>
             {/* Mobile backdrop */}
             <div
-              className="md:hidden fixed inset-0 bg-black/60 z-30"
+              className={salleLibre ? 'absolute inset-0 bg-black/50 z-[130]' : 'md:hidden fixed inset-0 bg-black/60 z-30'}
               onClick={() => setShowChat(false)}
             />
-          <div className="fixed md:relative inset-y-0 left-0 z-40 w-[85vw] max-w-[320px] md:w-[280px] shrink-0 border-r border-white/5 bg-[#0a0a18]/95 md:bg-[#0a0a18]/80 backdrop-blur-sm flex flex-col min-w-0">
+          <div className={salleLibre
+            ? 'absolute inset-y-0 left-0 z-[140] w-[85vw] max-w-[340px] border-r border-white/10 bg-[#0a0a18]/97 backdrop-blur-sm flex flex-col min-w-0 shadow-2xl shadow-black/60'
+            : 'fixed md:relative inset-y-0 left-0 z-40 w-[85vw] max-w-[320px] md:w-[280px] shrink-0 border-r border-white/5 bg-[#0a0a18]/95 md:bg-[#0a0a18]/80 backdrop-blur-sm flex flex-col min-w-0'}>
             <ChatHistory messages={conversation} isProcessing={isProcessing} />
             {contextSuggestions.length > 0 && (
               <QuickActions
@@ -2424,13 +2448,34 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           </>
         )}
 
-        <div className="flex-1 min-w-0 flex flex-col relative overflow-hidden">
+        <div
+          className={`flex-1 min-w-0 flex flex-col relative overflow-hidden ${salleLibre ? 'md:pr-[var(--colonne-tuteur)] court:pr-[var(--colonne-tuteur)]' : ''}`}
+          style={salleLibre ? { ['--colonne-tuteur' as string]: `${colonneTuteur}px` } : undefined}
+        >
+          {/* Salle du mode libre (04/12/2026) : les réponses suggérées EN HAUT, sur une seule ligne, au lieu du tiroir de
+              discussion (fermé par défaut) ; elles n'occupent de la place que lorsqu'il y en a. Un clic envoie la réponse. */}
+          {salleLibre && !showChat && contextSuggestions.length > 0 && (
+            <div className="shrink-0 px-2 pt-2 court:pt-1 flex items-center gap-1.5 overflow-x-auto scrollbar-thin animate-[fadeSlideIn_0.3s_ease-out]">
+              <span className="shrink-0 text-[11px] text-amber-200/70 pr-1">💡 Réponds :</span>
+              {contextSuggestions.map(sug => (
+                <button
+                  key={sug.id}
+                  onClick={() => { setContextSuggestions([]); handleQuickSend(sug.prompt); }}
+                  disabled={!connected || isProcessing}
+                  title={sug.prompt}
+                  className="shrink-0 max-w-[260px] truncate h-8 court:h-7 px-3 rounded-full text-xs text-white/90 bg-[#13283a]/90 border border-cyan-400/25 hover:bg-cyan-500/15 disabled:opacity-40 transition"
+                >
+                  {sug.icon} {sug.label}
+                </button>
+              ))}
+            </div>
+          )}
           {/* Un seul professeur, monté en permanence (il vole au-dessus de la page via un portail) : le monter
               dans chaque vue le détruisait et le recréait à chaque changement, d'où un clignotement. */}
           {/* Un cours refait en mode concentration a son propre professeur 3D (il pointe, pilote les simulations et
               réagit aux réponses) : celui de la page s'efface pendant ce cours, pour qu'il n'y en ait qu'un. */}
           {!(showExamPanel && examExercises.length > 0) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
-            <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} />
+            <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} discret={salleLibre} />
           )}
           {showExamPanel && examExercises.length > 0 ? (
             <>
@@ -2541,8 +2586,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             </>
           ) : showWhiteboard && (whiteboardData || whiteboardSchemaId || boardContent || liveScript) ? (
             <>
-              {/* Close button + Return to exam button */}
-              <div className="absolute top-2 left-2 z-20 flex items-center gap-2">
+              {/* Close button + Return to exam button (salle du mode libre : le ✕ de la barre du tableau suffit, ce
+                  bouton tombait sur les réponses suggérées) */}
+              <div className={`absolute top-2 left-2 z-20 flex items-center gap-2 ${salleLibre && examExercises.length === 0 ? 'hidden' : ''}`}>
                 <button
                   onClick={() => setShowWhiteboard(false)}
                   className="flex items-center gap-2 text-white/50 hover:text-white/90 text-xs px-2.5 py-1 rounded-xl bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/10 transition-all"
@@ -2593,6 +2639,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     scientificControl={scientificControl}
                     onSimulationUpdate={handleSimulationUpdate}
                     onScriptEnd={() => revealPendingMedia(true)}
+                    sansDefilement={salleLibre}
                   />
                 </div>
               </div>
@@ -2648,6 +2695,27 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
             </div>
           ) : (
+            salleLibre ? (
+              <div className="flex-1 min-h-0 p-2 sm:p-4 court:p-1 flex items-center justify-center animate-[fadeSlideIn_0.4s_ease-out]">
+                <div className="w-full h-full max-w-5xl rounded-2xl court:rounded-xl border border-white/10 bg-[#0d1f17] shadow-2xl shadow-black/40 flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
+                  <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
+                  <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">
+                    Pose ta question au micro ou par écrit : une idée claire, une figure, puis une question pour vérifier.
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-2 court:gap-1.5 mt-1" style={{ fontFamily: 'inherit' }}>
+                    {['Explique-moi le tétanos', 'شرح ليا la glycolyse', "C'est quoi une asymptote ?", 'Donne-moi un exercice du bac'].map(t => (
+                      <button key={t} onClick={() => handleQuickSend(t)} disabled={!connected || isProcessing}
+                        className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition">
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="text-xs text-white/40">
+                    {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
+                  </div>
+                </div>
+              </div>
+            ) : (
             <>
               <div className="flex-1 flex flex-col items-center justify-center gap-3">
                 {!connected && (
@@ -2664,11 +2732,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 )}
               </div>
             </>
+            )
           )}
 
           {/* Floating AI message preview toast at the TOP (when chat is hidden)
               — placed at top so it never blocks the QuickActions / VoiceInput at the bottom */}
-          {!showChat && aiPreview && (
+          {!showChat && aiPreview && !salleLibre && (
             <button
               onClick={() => setShowChat(true)}
               className="absolute top-2 left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-md z-30 text-left px-3 py-2 rounded-2xl bg-[#0c0c1d]/95 backdrop-blur-xl border border-indigo-400/30 shadow-2xl shadow-indigo-500/20 animate-[fadeSlideIn_0.3s_ease-out] flex items-start gap-2"
@@ -2690,7 +2759,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               (« Maintiens pour répondre », bouton 🙋 pour poser une question) ; deux espaces de voix et de messages
               l'un sous l'autre volaient la hauteur du cours. Le chat (bouton 💬 de l'en-tête) garde la saisie. */}
           {!showChat && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
-            <div className="shrink-0 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-3 sm:pb-4">
+            <div className={`shrink-0 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-3 sm:pb-4 ${salleLibre ? 'court:pb-0 court:px-2' : ''}`}>
+              {/* téléphone en paysage : la hauteur va au tableau, les raccourcis restent dans le tiroir de discussion */}
+              <div className={salleLibre ? 'court:hidden' : ''}>
               <QuickActions
                 actions={isLibre ? LIBRE_QUICK_ACTIONS : COACHING_QUICK_ACTIONS}
                 onInject={handleQuickInject}
@@ -2699,15 +2770,45 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 theme="dark"
                 title={isLibre ? 'Raccourcis' : 'Raccourcis leçon'}
                 collapsible
-                defaultCollapsed={showWhiteboard || showExercise || showMedia || showExamPanel || Boolean(courseDeck)}
+                defaultCollapsed={salleLibre || showWhiteboard || showExercise || showMedia || showExamPanel || Boolean(courseDeck)}
               />
-              <VoiceInput
-                onTextSend={handleSendText}
-                disabled={!connected}
-                injectedText={injectedText}
-                injectKey={injectKey}
-                onStartRecording={interrompreLeProf}
-              />
+              </div>
+              <div className={salleLibre ? 'flex items-center gap-2' : ''}>
+                <div className={salleLibre ? 'flex-1 min-w-0' : ''}>
+                  <VoiceInput
+                    onTextSend={handleSendText}
+                    disabled={!connected}
+                    injectedText={injectedText}
+                    injectKey={injectKey}
+                    onStartRecording={interrompreLeProf}
+                  />
+                </div>
+                {/* Salle du mode libre : la discussion (tiroir) et le plein écran, à côté du micro — en haut, ils
+                    tombaient sur la barre d'outils du tableau. */}
+                {salleLibre && (
+                  <div className="shrink-0 flex items-center gap-1.5">
+                  <button
+                    onClick={() => setShowChat(v => !v)}
+                    className="relative h-8 px-3 rounded-full text-xs text-white/80 hover:text-white bg-[#0d1b2a]/90 border border-white/15 hover:bg-white/10 transition"
+                    title="Ce que le professeur a dit et écrit"
+                  >
+                    💬<span className="hidden sm:inline"> Discussion</span>
+                    {!showChat && unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    onClick={basculerPleinEcran}
+                    className="h-8 px-3 rounded-full text-xs text-white/80 hover:text-white bg-[#0d1b2a]/90 border border-white/15 hover:bg-white/10 transition"
+                    title={salleEnPleinEcran ? 'Quitter le plein écran' : 'Plein écran'}
+                  >
+                    {salleEnPleinEcran ? '✕' : '⛶'}<span className="hidden sm:inline">{salleEnPleinEcran ? ' Quitter' : ' Plein écran'}</span>
+                  </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

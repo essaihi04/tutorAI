@@ -37,6 +37,7 @@ const VisualAudit = lazy(() => import('./dev/VisualAudit'));
 const BoardAudit = lazy(() => import('./dev/BoardAudit'));
 const AdminVisualLibraryAudit = lazy(() => import('./dev/AdminVisualLibraryAudit'));
 const CoursePlayerAudit = lazy(() => import('./dev/CoursePlayerAudit'));
+const SalleLibreAudit = lazy(() => import('./dev/SalleLibreAudit'));
 const MemoireAudit = lazy(() => import('./dev/MemoireAudit'));
 const ProfesseurLaboAudit = lazy(() => import('./dev/ProfesseurLaboAudit'));
 
@@ -77,6 +78,7 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/dev/board-audit" element={<BoardAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/admin-visual-library" element={<AdminVisualLibraryAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/course-player" element={<CoursePlayerAudit />} />}
+          {import.meta.env.DEV && <Route path="/dev/salle-libre" element={<SalleLibreAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/memoire" element={<MemoireAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/professeur-labo" element={<ProfesseurLaboAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/exercices/:exerciceId" element={<ExercicePage />} />}

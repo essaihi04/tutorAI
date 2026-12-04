@@ -43,6 +43,7 @@ NOMS_METHODES = {
     "table": "un tableau comparatif",
     "schema": "un schéma",
     "scientific": "une figure scientifique",
+    "tableau": "le tableau écrit du tuteur",
     "aucun": "l'explication orale seule",
     "formules": "les formules écrites au moment où elles sont dites",
     "tuteur_montre": "le tuteur qui montre du doigt au rythme de la voix",
@@ -118,7 +119,9 @@ def charger_deck(deck_id: str) -> Optional[dict]:
     """Le cours (manifeste local `data/courses/*.json`) dont l'id ou le stable_id est `deck_id`."""
     if not deck_id:
         return None
-    for p in sorted((Path(__file__).resolve().parents[2] / "data" / "courses").glob("*.json")):
+    dossier = Path(__file__).resolve().parents[2] / "data" / "courses"
+    # en_attente/ ensuite : le mode libre note aussi les compétences des cours refaits (04/12/2026)
+    for p in sorted(dossier.glob("*.json")) + sorted(dossier.glob("en_attente/*.json")):
         try:
             m = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):

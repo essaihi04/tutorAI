@@ -14,6 +14,7 @@ import { voiceFloor } from '../../services/voiceFloor';
 import { toSpokenText, estimateSpeechMs } from '../../utils/mathSpeech';
 import { useSessionStore } from '../../stores/sessionStore';
 import RoughShape from './scientific/RoughShape';
+import SansDefilement from '../course/SansDefilement';
 import ScientificVisual from './scientific/ScientificVisual';
 import { SessionMediaDisplay } from './MediaViewer';
 import {
@@ -251,6 +252,11 @@ interface LiveBoardProps {
    * il arrivait et effaçait le tableau au milieu de la première phrase.
    */
   onScriptEnd?: () => void;
+  /**
+   * Le tableau tient TOUT ENTIER dans l'écran (mode libre, 04/12/2026 : « corrige le défilement vertical ») : la
+   * colonne d'écriture est mise à l'échelle comme les diapositives du cours (SansDefilement), au lieu de défiler.
+   */
+  sansDefilement?: boolean;
 }
 
 // ── Palette craie (tableau sombre) ─────────────────────────────────
@@ -326,7 +332,7 @@ function poserLaSalve(
   }));
 }
 
-function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistantReply, busy, voiceEnabled = true, audioActive = false, onFocusChange, scientificControl, onSimulationUpdate, onScriptEnd, startFocused = false, showNarration = true, deckControls }: LiveBoardProps) {
+function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistantReply, busy, voiceEnabled = true, audioActive = false, onFocusChange, scientificControl, onSimulationUpdate, onScriptEnd, sansDefilement = false, startFocused = false, showNarration = true, deckControls }: LiveBoardProps) {
   const [written, setWritten] = useState<WrittenEntry[]>([]);
   const [drawn, setDrawn] = useState<DrawnEntry[]>([]);
   /**
@@ -486,6 +492,11 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
       || (s?.action === 'figure' && (!!s.scientific || !!s.schema_id || !!s.image?.url || !!s.simulation?.url))
       || (s?.action === 'bloc' && ['graph', 'diagram', 'mindmap'].includes(String(s.line?.type || '')))
   );
+  // Une figure seule (la banque du mode libre) : rien à écrire, la figure prend tout le tableau au lieu de laisser
+  // une colonne d'écriture vide (« Le professeur prend sa craie… ») sur 40 % de la largeur.
+  const figureSeule = sansDefilement && hasDrawSteps && Array.isArray(script?.steps)
+    && !script.steps.some(s => s?.action === 'write' || s?.action === 'ask'
+      || (s?.action === 'bloc' && !['graph', 'diagram', 'mindmap'].includes(String(s.line?.type || ''))));
 
   // ── Le titre ne s'affiche pas deux fois ──
   //
@@ -1740,7 +1751,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
         onDoubleClick={onDoubleClick}
       >
       <div
-        className={`moalim-board-content w-full h-full flex flex-col md:flex-row ${playing ? '' : 'live-paused'}`}
+        className={`moalim-board-content w-full h-full flex flex-col md:flex-row ${sansDefilement ? 'court:flex-row' : ''} ${playing ? '' : 'live-paused'}`}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',
@@ -1762,9 +1773,10 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
             const element = (event.target as HTMLElement).closest<HTMLElement>('tbody tr, .live-line');
             if (element && event.currentTarget.contains(element)) focusProfessor(element);
           }}
-          className={`flex-1 min-w-0 overflow-y-auto px-5 ${focus ? 'pt-10 pb-16' : 'py-4'} ${hasDrawSteps ? '' : 'md:max-w-4xl md:mx-auto md:w-full'}`}
+          className={`${figureSeule ? 'hidden' : 'flex-1'} min-w-0 ${sansDefilement ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'} px-5 ${focus ? 'pt-10 pb-16' : 'py-4'} ${hasDrawSteps ? '' : 'md:max-w-4xl md:mx-auto md:w-full'}`}
           style={eraseText ? { animation: `liveEraseWipe ${ERASE_MS}ms ease-in forwards` } : undefined}
         >
+          <EnveloppeSansDefilement actif={sansDefilement}>
           {written.map((entry, i) => (
             <LiveWrittenLine
               key={entry.key}
@@ -1785,13 +1797,14 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
               Le professeur prend sa craie…
             </div>
           )}
+          </EnveloppeSansDefilement>
         </div>
 
         {/* Zone de dessin (croquis) */}
         {hasDrawSteps && (
           <div
             ref={drawZoneRef}
-            className={`shrink-0 ${figure?.kind === 'scientific' && figure.spec.engine === 'preset' && figure.spec.presetId === 'svt_ch1_schema_bilan_annote' ? 'md:w-[70%] h-[72%]' : 'md:w-[42%] h-[45%]'} md:h-auto min-h-0 border-t md:border-t-0 md:border-l`}
+            className={`shrink-0 ${figure?.kind === 'scientific' && figure.spec.engine === 'preset' && figure.spec.presetId === 'svt_ch1_schema_bilan_annote' ? 'md:w-[70%] h-[72%]' : figureSeule ? 'flex-1 w-full h-full' : sansDefilement ? 'md:w-[58%] h-[55%] court:w-[55%] court:h-auto court:border-t-0 court:border-l' : 'md:w-[42%] h-[45%]'} md:h-auto min-h-0 border-t md:border-t-0 md:border-l`}
             style={{
               borderColor: 'rgba(255,255,255,0.1)',
               background: 'rgba(0,0,0,0.15)',
@@ -2517,3 +2530,10 @@ function FormeBiologique({ el, color, sw, seed, anim, nom }: {
 
 const LiveBoard = memo(LiveBoardInner);
 export default LiveBoard;
+
+
+/** La colonne d'écriture, mise à l'échelle de la place (sans défilement) quand le tableau le demande. */
+function EnveloppeSansDefilement({ actif, children }: { actif: boolean; children: React.ReactNode }) {
+  if (!actif) return <>{children}</>;
+  return <SansDefilement agrandirMax={1.4} zoomMin={0.5}>{children}</SansDefilement>;
+}

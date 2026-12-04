@@ -45,3 +45,17 @@ def test_les_ressources_de_la_seance_entrent_dans_la_banque():
         {"L1": "SVT"})
     assert [it["id"] for it in items] == ["resource:u1"]
     assert items[0]["matiere"] == "svt"
+
+
+def test_un_identifiant_sans_prefixe_retrouve_sa_figure():
+    # essai réel du 04/12 : « svt_croquis_glycolyse » écrit sans « schema: » n'ouvrait rien
+    items = {it["id"]: it for it in banque.banque_fixe()}
+    croquis = next(i for i in items if i.startswith("schema:") and "croquis" in i)
+    assert banque.retrouver(croquis.split(":", 1)[1], items)["id"] == croquis
+    assert banque.retrouver(croquis.upper(), items)["id"] == croquis
+    assert banque.retrouver("rien_de_tel", items) is None
+
+
+def test_la_banque_passe_avant_les_autres_consignes_d_ecran():
+    bloc = banque.bloc_prompt(banque.candidats("explique le cycle de Krebs", banque.banque_fixe(), matiere="svt"))
+    assert "AVANT toute autre consigne" in bloc and "ID complet" in bloc

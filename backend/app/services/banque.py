@@ -254,9 +254,10 @@ def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: 
 
 
 def bloc_prompt(choisis: list[dict]) -> str:
-    entete = "── BANQUE : ce que tu peux MONTRER ce tour (c'est TOI qui décides) ──\n"
+    """Placé à la FIN de la consigne (04/12/2026) : au début, les consignes d'écran venues après le contredisaient."""
+    entete = "── BANQUE : figures prêtes pour CE tour (c'est TOI qui choisis) ──\n"
     if not choisis:
-        return (entete + "Rien de prêt dans la banque pour cette question. Ton tableau suffit ; ne dessine une "
+        return (entete + "Rien de prêt dans la banque pour cette question. Un tableau court suffit ; ne dessine une "
                 "figure toi-même (ligne scientific) que si l'idée doit absolument se voir.")
     lignes = [
         f"- {it['id']} | {TYPES.get(it['type'], it['type'])} | {it['titre']}"
@@ -265,23 +266,44 @@ def bloc_prompt(choisis: list[dict]) -> str:
     ]
     return (
         entete
-        + "Figures déjà prêtes et validées, bien meilleures que ce que tu dessinerais :\n"
         + "\n".join(lignes)
-        + "\n\nRègles :\n"
-        "- Si l'une montre EXACTEMENT l'idée que tu expliques, écris <montrer>ID</montrer> (une seule par tour). "
-        "Elle s'ouvre à l'écran pendant que tu parles : guide le regard à l'oral (« شوف… », « regarde… »).\n"
-        "- Le tour où tu montres une figure de la banque, elle EST ton tableau : n'écris pas de <ui> tableau en plus.\n"
-        "- Si aucune ne convient vraiment, n'en montre aucune : un tableau court suffit. Ne dessine une figure "
-        "toi-même que si rien ne convient et que l'idée doit se voir.\n"
-        "- Rien à montrer le tour où tu poses seulement une question.\n"
+        + "\n\nCes règles passent AVANT toute autre consigne sur le tableau ou les écrans :\n"
+        "- Tu EXPLIQUES une notion et l'une de ces figures la montre : écris <montrer>ID</montrer> avec l'ID "
+        "complet tel qu'il est écrit ci-dessus (une seule), AU LIEU d'écrire un tableau. Elle s'ouvre pendant que "
+        "tu parles : guide le regard (« شوف… », « regarde… »), puis finis par ta question de vérification.\n"
+        "- Elle EST ton tableau : aucun bloc <ui> ce tour.\n"
+        "- Choisis le type qui sert l'idée : animation pour un mécanisme qui se déroule, croquis pour une "
+        "structure à nommer ou un bilan, scène du cours pour une expérience ou un document du bac.\n"
+        "- Aucune ne colle à la notion : pas de <montrer>, un tableau court.\n"
+        "- Tour sans idée nouvelle (tu juges seulement une réponse, tu poses une question) : rien à montrer.\n"
         "- L'élève demande un exercice : <exam_exercise>mots-clés de la notion</exam_exercise> ouvre un vrai "
-        "exercice du national."
+        "exercice du national, sans <montrer> ni tableau."
     )
 
 
 def lire_choix(reponse: str) -> Optional[str]:
     m = BALISE_MONTRER.search(reponse or "")
     return m.group(1).strip() if m else None
+
+
+def retrouver(ident: str, items: dict, proposes: Iterable[str] = ()) -> Optional[dict]:
+    """L'élément que le tuteur a voulu montrer, même s'il a mal recopié l'identifiant.
+
+    Essai réel du 04/12 : 3 fois sur 16, le modèle écrit « svt_croquis_glycolyse » sans « schema: » ; sans cette
+    tolérance, rien ne s'ouvrait. Les éléments proposés ce tour passent avant le reste de la banque.
+    """
+    if not ident:
+        return None
+    if ident in items:
+        return items[ident]
+    cle = ident.strip().strip("«»\"'`").lower()
+    queue = cle.split(":", 1)[-1]
+    for groupe in (list(proposes), list(items.keys())):
+        for i in groupe:
+            il = i.lower()
+            if il == cle or il.split(":", 1)[-1] == queue:
+                return items.get(i)
+    return None
 
 
 def noter_manque(demande: str, matiere: str) -> None:
