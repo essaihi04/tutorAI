@@ -74,6 +74,10 @@ def _safe_log(*parts):
 # tableau, JAMAIS dans le fil de discussion.
 # `eval` est le jugement du modèle sur la réponse de l'élève (skill_professeur) :
 # adressé au système, il ne doit pas plus apparaître dans le fil qu'un tableau.
+# (04/12/2026) Les « matières » que la page envoie sans en être une : le mode libre envoie « Mes matières ».
+# Prise pour une vraie matière, elle filtrait la recherche d'exercices du national… et n'en trouvait aucun.
+_MATIERES_FICTIVES = {"général", "general", "mode libre", "mes matières", "mes matieres", "toutes", ""}
+
 _STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer')
 
 # Le LLM emballe souvent la balise dans du gras (« **<ui>… »). Une fois le
@@ -1603,7 +1607,7 @@ class SessionHandler:
     def _infer_subject_from_context(self, fallback: Optional[str] = "SVT") -> Optional[str]:
         ctx = self.session_context or {}
         explicit_subject = (ctx.get("subject") or "").strip()
-        if explicit_subject and explicit_subject.lower() not in {"général", "general", "mode libre"}:
+        if explicit_subject and explicit_subject.lower() not in _MATIERES_FICTIVES:
             return explicit_subject
 
         text_parts = []
@@ -6341,7 +6345,7 @@ RÈGLES :
                 ctx = self.session_context
                 subject_hint = ctx.get("subject", None)
                 subject_from_user = False
-                if subject_hint and subject_hint.lower() in {"général", "general", "mode libre"}:
+                if subject_hint and subject_hint.lower() in _MATIERES_FICTIVES:
                     subject_hint = None
                 elif subject_hint:
                     subject_from_user = True  # Subject explicitly set from session context (coaching mode)
@@ -6452,7 +6456,7 @@ RÈGLES :
                 # True, we MUST NOT drop the subject filter as a fallback —
                 # otherwise an SVT request silently loads a Physique exercise.
                 subject_from_user = False
-                if subject_hint and subject_hint.lower() in {"général", "general", "mode libre"}:
+                if subject_hint and subject_hint.lower() in _MATIERES_FICTIVES:
                     subject_hint = None
                 elif subject_hint:
                     subject_from_user = True
@@ -6867,7 +6871,7 @@ RÈGLES :
                     ctx = self.session_context
                     subject_hint = ctx.get("subject", None)
                     subject_from_user = False
-                    if not subject_hint or subject_hint.lower() in ["général", "general", "mode libre"]:
+                    if not subject_hint or subject_hint.lower() in _MATIERES_FICTIVES:
                         subject_hint = self._detect_subject_from_text(student_text)
                         if subject_hint:
                             subject_from_user = True
