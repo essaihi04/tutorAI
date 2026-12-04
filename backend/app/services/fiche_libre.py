@@ -124,7 +124,20 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
             note *= 0.3
         if note > note_max:
             meilleur, note_max = c, note
+    # Question courte (« c'est quoi une asymptote ? ») : un seul mot du cours suffit, même s'il n'est pas dans le
+    # titre de la compétence (04/12/2026 : « asymptote » était dans huit compétences, toutes sous le seuil).
+    seuil = min(seuil, 2.0 * len(m_demande)) if m_demande else seuil
     return meilleur if note_max >= seuil else None
+
+
+@lru_cache(maxsize=1)
+def _vocabulaire() -> frozenset:
+    return frozenset(w for c in competences() for w in c["_mots"])
+
+
+def demande_vague(demande: str) -> bool:
+    """« يلاه أجي », « نبداو », « ok » : aucun mot des cours dans la demande. Seulement alors on part du profil."""
+    return not (banque.mots(demande) & _vocabulaire())
 
 
 def etat_de_l_eleve(evenements: Iterable[dict], comp: dict) -> dict:
@@ -191,7 +204,17 @@ _STATUTS = {"acquis": "ACQUISE (ne réexplique pas : vérifie d'une question et 
             "non_evalue": "jamais vérifiée"}
 
 
-def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None, perimetre: str = "") -> str:
+def nom_de_matiere(comp: dict) -> str:
+    """La matière telle que le tuteur la dit : « la SVT », « les maths », « la physique », « la chimie »."""
+    if comp.get("matiere") == "svt":
+        return "la SVT"
+    if comp.get("matiere") == "maths":
+        return "les maths"
+    return "la chimie" if str(comp.get("deck_id", "")).startswith("chem") else "la physique"
+
+
+def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None, perimetre: str = "",
+                nouvelle: bool = True) -> str:
     """Ce que le tuteur lit juste avant de répondre : court, dans l'ordre où il doit penser."""
     from app.services.suivi_acquis import NOMS_METHODES
     nom = lambda m: NOMS_METHODES.get(m, m)  # noqa: E731
@@ -224,6 +247,10 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
         question = _les_plus_proches(demande, comp["questions"], 1, exiger=True)
         if question:
             lignes.append(f"6. Question de vérification, sur le modèle de : « {question[0][:200]} »")
+    if comp and nouvelle:
+        # 04/12/2026 : l'élève doit savoir où il est — la matière et le titre du cours, avant tout le reste.
+        lignes.append(f"SITUER (nouvelle notion) : ta phrase (1) commence par la matière et le titre du cours, en "
+                      f"darija : « هادي فـ {nom_de_matiere(comp)}، فـ le cours : {comp['deck_titre']}. شوف… ».")
     lignes.append("FORME — l'élève a l'attention saturée (reels, défilement). Ton oral fait 3 PHRASES, pas une de plus : (1) « شوف… » + ce que la figure montre ; (2) l'idée, en une phrase ; (3) la question. S'il répondait à ta question, la phrase (1) juge d'abord sa réponse. Pas d'introduction, pas d'exemple chiffré, pas de deuxième idée, pas de récapitulatif : le reste attendra sa réponse.")
     lignes.append(MOTS)
     texte = "\n".join(lignes)

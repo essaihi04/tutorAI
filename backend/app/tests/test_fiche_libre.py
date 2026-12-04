@@ -32,3 +32,24 @@ def test_une_reponse_du_mode_libre_nourrit_le_suivi():
     assert b["taux_par_methode"].get("simulation") == 1.0
     comp = next(x for x in b["competences"] if x["id"] == c["id"])
     assert comp["statut"] == "acquis"
+
+
+def test_une_question_courte_trouve_sa_competence_par_un_seul_mot():
+    # 04/12/2026 : « asymptote » était dans huit compétences de maths, toutes sous le seuil ; le profil (le muscle)
+    # prenait alors la place.
+    comp = fiche_libre.trouver("c'est quoi une asymptote ?")
+    assert comp is not None and comp["deck_id"].startswith("math_")
+    assert not fiche_libre.demande_vague("c'est quoi une asymptote ?")
+
+
+def test_seule_une_demande_sans_mot_du_cours_est_vague():
+    assert fiche_libre.demande_vague("يلاه أجي")
+    assert fiche_libre.demande_vague("ok")
+    assert not fiche_libre.demande_vague("explique-moi la secousse musculaire")
+
+
+def test_une_nouvelle_notion_est_situee_par_la_matiere_et_le_titre_du_cours():
+    comp = fiche_libre.trouver("explique-moi la secousse musculaire")
+    bloc = fiche_libre.bloc_prompt("explique-moi la secousse musculaire", comp)
+    assert "هادي فـ la SVT" in bloc and comp["deck_titre"] in bloc
+    assert "SITUER" not in fiche_libre.bloc_prompt("et après ?", comp, nouvelle=False)

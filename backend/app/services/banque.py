@@ -49,6 +49,8 @@ leur leurs qui que quoi dont est sont etre avoir fait faire plus moins tres bien
 mais donc car ni ne pas se si on il elle ils elles nous vous je tu me te moi toi y alors quand comment pourquoi
 explique expliquer explique-moi donne donner moi montre montrer dessine dessiner schema cours lecon chapitre
 exemple exercice bac question reponse merci oui non ok
+exercices examen examens national nationale sujet sujets feuille session normale rattrapage partie premiere deuxieme
+code tel telle reproduite redessine enonce officiel officielle donnee donnees numero numeros document documents
 """.split())
 
 
@@ -219,8 +221,13 @@ def items_des_ressources(ressources: Iterable[dict], matieres_des_lecons: Option
 # ── Le choix des candidats ────────────────────────────────────────────────────
 
 def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: str = "",
-              n: int = 8, deja_montres: Iterable[str] = ()) -> list[dict]:
-    """Les éléments les plus proches de la demande, variés (pas plus de 3 du même type)."""
+              n: int = 8, deja_montres: Iterable[str] = (), chapitre_vise: str = "") -> list[dict]:
+    """Les éléments les plus proches de la demande, variés (pas plus de 3 du même type).
+
+    ``chapitre_vise`` : le cours de la compétence du tour. Un élément rangé dans un AUTRE cours est fortement
+    déclassé (04/12/2026 : pour la secousse, trois feuilles du national sur la respiration remontaient par des mots
+    comme « sujet » ou « examen »)."""
+    m_chapitre = mots(chapitre_vise)
     m_demande = mots(demande)
     m_contexte = mots(contexte) - m_demande
     if not m_demande and not m_contexte:
@@ -233,6 +240,8 @@ def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: 
         if score <= 0:
             continue
         if matiere and it["matiere"] and it["matiere"] != matiere:
+            score *= 0.3
+        if m_chapitre and it.get("chapitre") and len(m_chapitre & mots(it["chapitre"])) < 2:
             score *= 0.3
         if it["id"] in deja:
             score *= 0.5

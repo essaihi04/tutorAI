@@ -2096,8 +2096,11 @@ class SessionHandler:
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
             matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
+            comp_vise = getattr(self, "_competence_du_tour", None)
             choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
-                                       matiere=matiere, deja_montres=getattr(self, "_banque_deja", []))
+                                       matiere=(comp_vise or {}).get("matiere") or matiere,
+                                       deja_montres=getattr(self, "_banque_deja", []),
+                                       chapitre_vise=(comp_vise or {}).get("deck_titre", ""))
             comp = getattr(self, "_competence_du_tour", None)
             if not choisis and comp:
                 # demande vague mais compétence connue (préparation) : on cherche avec la compétence
@@ -2126,14 +2129,19 @@ class SessionHandler:
             contexte = str(dernier_prof)[:600]
             matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
             comp = fiche_libre.trouver(demande, contexte, matiere)
+            if comp is None and matiere:
+                # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
+                comp = fiche_libre.trouver(demande, contexte, "")
             if comp is None and getattr(self, "_question_libre", None):
                 comp = self._question_libre["comp"]        # il répond à la question : même compétence
-            if comp is None and getattr(self, "briefing", ""):
+            if comp is None and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
                 # de l'élève met en tête (le briefing), et la banque reçoit la même compétence (04/12/2026).
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
+            precedente = getattr(self, "_competence_du_tour", None)
+            nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
             self._competence_du_tour = comp
             etat, perimetre_txt = None, ""
             if comp:
@@ -2148,7 +2156,7 @@ class SessionHandler:
                     perimetre_txt = ""
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
-            return fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt)
+            return fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
             return ""
@@ -2193,7 +2201,8 @@ class SessionHandler:
             matiere = (comp or {}).get("matiere") or banque.matiere_de(str(self._detect_subject_from_text(requete) or ""))
             texte = f"{requete} {(comp or {}).get('label', '')}".strip()
             choisis = [c for c in banque.candidats(texte, self._items_de_la_banque().values(), matiere=matiere,
-                                                   deja_montres=getattr(self, "_banque_deja", []))
+                                                   deja_montres=getattr(self, "_banque_deja", []),
+                                                   chapitre_vise=(comp or {}).get("deck_titre", ""))
                        if not str(c.get("id", "")).startswith(("scene:", "resource:"))]
             if not choisis:
                 _safe_log(f"[Banque] aucune figure avant l'exercice « {requete[:60]} »")
