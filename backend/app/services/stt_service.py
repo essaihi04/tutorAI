@@ -137,6 +137,10 @@ class STTService:
             texte = await _transcrire_kaggle(audio_content, language)
             if texte:
                 return texte
+            # (04/12/2026) Plus de Gemini en secours : rien ne part vers Gemini (et la clé était refusée, HTTP 400
+            # à chaque appel). Le mode libre a son propre repli : le texte de la reconnaissance du navigateur.
+            _safe_log("[STT] MoulSot indisponible — aucun texte (repli côté navigateur)")
+            return None
 
         key = settings.gemini_tts_api_key or settings.gemini_api_key
         if not key:

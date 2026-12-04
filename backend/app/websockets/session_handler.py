@@ -2757,19 +2757,13 @@ class SessionHandler:
             transcript = await stt_service.transcribe_audio(audio_bytes, self.language or "fr")
         except Exception as e:
             _safe_log(f"[STT] Exception: {e}")
-            await self.websocket.send_json({
-                "type": "ai_response",
-                "text": "Je n'ai pas bien entendu, peux-tu répéter ?",
-                "error": "stt_failed"
-            })
-            return
+            transcript = None
 
         if not transcript:
-            _safe_log("[STT] Empty transcript returned")
-            await self.websocket.send_json({
-                "type": "ai_response",
-                "text": "Je n'ai pas bien entendu, peux-tu répéter ?",
-            })
+            # (04/12/2026) MoulSot n'a rien rendu (voix endormie, panne) : le navigateur envoie à la place le texte
+            # de sa propre reconnaissance, écoutée en même temps ; sans ce texte, il demande à l'élève de répéter.
+            _safe_log("[STT] MoulSot sans texte — le navigateur prend le relais")
+            await self.websocket.send_json({"type": "transcription_echec"})
             return
 
         _safe_log(f"[STT] Transcript: {transcript[:100]}")

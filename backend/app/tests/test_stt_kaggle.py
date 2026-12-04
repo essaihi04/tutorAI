@@ -55,3 +55,16 @@ def test_stt_pas_pret_ou_panne_gemini_en_secours(monkeypatch):
     assert asyncio.run(stt._transcrire_kaggle(b"x" * 100, "mixed")) is None
     _brancher(monkeypatch, ("https://k", "j"), exc=httpx.ConnectTimeout("lent"))
     assert asyncio.run(stt._transcrire_kaggle(b"x" * 100, "mixed")) is None
+
+
+def test_pas_de_gemini_si_moulsot_ne_rend_rien(monkeypatch):
+    _brancher(monkeypatch, None)
+    appels = []
+    vrai = httpx.AsyncClient
+
+    def client(**kw):
+        appels.append(kw)
+        return vrai(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
+    monkeypatch.setattr(stt.httpx, "AsyncClient", client)
+    assert asyncio.run(stt.stt_service.transcribe_audio(b"x" * 100, "mixed")) is None
+    assert appels == []          # aucun appel réseau : ni MoulSot (endormi), ni Gemini

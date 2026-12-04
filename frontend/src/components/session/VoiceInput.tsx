@@ -73,6 +73,16 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
   useEffect(() => stopTyping, [stopTyping]);
   const browserSttActiveRef = useRef(false);
   const browserSttDidFinalRef = useRef(false);
+  // (04/12/2026) Micro du mode libre : l'audio part à MoulSot (serveur) ; la reconnaissance du navigateur écoute
+  // en même temps, sans rien afficher, et ne sert que de repli si MoulSot ne rend rien.
+  const googleTexteRef = useRef('');
+  const googleActifRef = useRef(false);
+  const onTextSendRef = useRef(onTextSend);
+  onTextSendRef.current = onTextSend;
+  const arretAutoRef = useRef<() => void>(() => {});
+  const dernierSonRef = useRef(0);
+  const debutEnregRef = useRef(0);
+  const aParleRef = useRef(false);
 
   // Live volume meter (0..100). Lets the user see their mic actually works.
   const [volume, setVolume] = useState(0);
@@ -128,6 +138,16 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         const pct = Math.min(100, Math.round(rms * 300));
         if (pct > peakVolumeRef.current) peakVolumeRef.current = pct;
         setVolume(pct);
+        // Envoi automatique quand l'élève se tait (comme le faisait la reconnaissance du navigateur) :
+        // 1,5 s de silence après avoir parlé, ou 8 s sans avoir rien dit.
+        const maintenant = Date.now();
+        if (pct >= 12) { dernierSonRef.current = maintenant; aParleRef.current = true; }
+        if (mediaRecorderRef.current?.state === 'recording') {
+          if ((aParleRef.current && maintenant - dernierSonRef.current > 1500)
+              || (!aParleRef.current && maintenant - debutEnregRef.current > 8000)) {
+            arretAutoRef.current();
+          }
+        }
         rafRef.current = requestAnimationFrame(tick);
       };
       rafRef.current = requestAnimationFrame(tick);
@@ -214,11 +234,13 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
   const startRecording = async () => {
     setMicError(null);
 
-    // 1) Try browser-native STT (instant, no upload, supports fr-FR + ar-MA)
-    if (startBrowserSTT()) return;
-
-    // 2) Fallback: MediaRecorder → backend STT (Firefox, older browsers)
-    if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    // 1) (04/12/2026) MoulSot d'abord : l'audio part au serveur, qui le transcrit avec notre modèle (darija +
+    //    français), et la reconnaissance du navigateur écoute en même temps comme repli.
+    // 2) Sans enregistreur audio : la reconnaissance du navigateur seule.
+    const peutEnregistrer = typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
+      && typeof MediaRecorder !== 'undefined';
+    if (!peutEnregistrer) {
+      if (startBrowserSTT()) return;
       setMicError('Micro non supporté par ce navigateur. Utilise Chrome ou Edge.');
       return;
     }
@@ -286,6 +308,19 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
       streamRef.current = null;
       mediaRecorderRef.current = null;
 
+      if (blob.size < 5000 || peak < 8) {
+        // Enregistrement vide ou muet (micro pris par la reconnaissance du navigateur sur certains téléphones) :
+        // le texte du navigateur, s'il en a un, part à la place.
+        const repli = googleTexteRef.current.trim();
+        if (repli) {
+          googleTexteRef.current = '';
+          setIsUploading(false);
+          setMicHint('Clique pour parler');
+          onTextSendRef.current(repli);
+          return;
+        }
+      }
+
       if (blob.size < 5000) {
         // < 5 KB ≈ < 0.6 s of audio at 64 kbps → too short for a real sentence
         setMicHint('Enregistrement trop court. Parle pendant 1-2 secondes.');
@@ -338,13 +373,44 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
     try {
       recorder.start(); // single blob on stop
       setIsRecording(true);
-      setMicHint('Je t\'écoute… clique à nouveau pour envoyer');
+      setMicHint('Je t\'écoute… parle, j\'envoie dès que tu t\'arrêtes');
+      dernierSonRef.current = Date.now();
+      debutEnregRef.current = Date.now();
+      aParleRef.current = false;
+      demarrerRepliNavigateur();
     } catch (err: any) {
       console.error('[Voice] recorder.start() failed:', err);
       stopMeter();
       stream.getTracks().forEach((t) => t.stop());
       setMicError('Impossible de démarrer l\'enregistrement.');
     }
+  };
+
+  /** Reconnaissance du navigateur en arrière-plan : garde ses phrases finales, n'envoie rien elle-même. */
+  const demarrerRepliNavigateur = () => {
+    googleTexteRef.current = '';
+    if (!speechService.isRecognitionSupported()) return;
+    googleActifRef.current = true;
+    speechService.listen({
+      lang: language,
+      continuous: true,
+      interimResults: false,
+      onResult: (text, isFinal) => {
+        const t = (text || '').trim();
+        if (isFinal && t) googleTexteRef.current = `${googleTexteRef.current} ${t}`.trim();
+      },
+      onEnd: () => { googleActifRef.current = false; },
+      onError: () => { googleActifRef.current = false; },
+    }).catch(() => { googleActifRef.current = false; });
+  };
+
+  /** Texte du navigateur, après lui avoir laissé le temps de rendre sa dernière phrase. */
+  const texteRepli = async (attenteMs: number): Promise<string> => {
+    const t0 = Date.now();
+    while (googleActifRef.current && Date.now() - t0 < attenteMs) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return googleTexteRef.current.trim();
   };
 
   const stopRecording = () => {
@@ -355,27 +421,44 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
       setIsRecording(false);
       return;
     }
-    // MediaRecorder fallback path
+    // Enregistreur (MoulSot) : la reconnaissance du navigateur s'arrête aussi et rend sa dernière phrase
+    try { speechService.stopListening(); } catch { /* noop */ }
     const rec = mediaRecorderRef.current;
     if (rec && rec.state !== 'inactive') {
       try { rec.stop(); } catch (err) { console.warn('[Voice] stop() failed:', err); }
     }
     setIsRecording(false);
   };
+  arretAutoRef.current = stopRecording;
 
   // Listen for transcription result to reset UI
   useEffect(() => {
     const onTranscription = (_data: any) => {
+      googleTexteRef.current = '';
       setIsUploading(false);
       setMicHint('Clique pour parler');
+    };
+    const onEchec = async () => {
+      const repli = await texteRepli(2000);
+      googleTexteRef.current = '';
+      setIsUploading(false);
+      if (repli) {
+        setMicHint('Clique pour parler');
+        onTextSendRef.current(repli);
+      } else {
+        setMicHint("Je n'ai pas bien entendu, répète s'il te plaît.");
+        setTimeout(() => setMicHint('Clique pour parler'), 4000);
+      }
     };
     const onStt = (data: any) => {
       if (data?.stage === 'stt') setMicHint('Transcription en cours…');
     };
     wsService.on('transcription', onTranscription);
+    wsService.on('transcription_echec', onEchec);
     wsService.on('processing', onStt);
     return () => {
       wsService.off('transcription', onTranscription);
+      wsService.off('transcription_echec', onEchec);
       wsService.off('processing', onStt);
     };
   }, []);
