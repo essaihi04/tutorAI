@@ -2762,6 +2762,37 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               (« Maintiens pour répondre », bouton 🙋 pour poser une question) ; deux espaces de voix et de messages
               l'un sous l'autre volaient la hauteur du cours. Le chat (bouton 💬 de l'en-tête) garde la saisie. */}
           {!showChat && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
+            salleLibre ? (
+              /* Salle du mode libre (04/12/2026, « laisser seulement les boutons ») : plus de bande en bas, le tableau
+                 prend toute la hauteur ; les boutons flottent au pied de la colonne du tuteur, sous lui, là où le
+                 tableau ne met pas d'écriture. */
+              <div className="absolute bottom-1.5 right-0 z-[70] w-[var(--colonne-tuteur)] flex justify-center pointer-events-none">
+                <div className="pointer-events-auto min-w-0 max-w-full">
+                  <VoiceInput
+                    onTextSend={handleSendText}
+                    disabled={!connected}
+                    injectedText={injectedText}
+                    injectKey={injectKey}
+                    onStartRecording={interrompreLeProf}
+                    transparent
+                    compact
+                    apres={<>
+                      <button onClick={() => setShowChat(v => !v)} className="relative h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title="Discussion : ce que le professeur a dit et écrit">
+                        💬
+                        {!showChat && unreadCount > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                          </span>
+                        )}
+                      </button>
+                      <button onClick={basculerPleinEcran} className="h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title={salleEnPleinEcran ? 'Quitter le plein écran' : 'Plein écran'}>
+                        {salleEnPleinEcran ? '✕' : '⛶'}
+                      </button>
+                    </>}
+                  />
+                </div>
+              </div>
+            ) : (
             <div className={`shrink-0 w-full max-w-3xl mx-auto ${salleLibre ? 'px-2 sm:px-4 pb-1.5 court:pb-0 court:px-2 court:pr-[var(--colonne-tuteur)]' : 'px-3 sm:px-6 pb-3 sm:pb-4'}`}>
               {/* téléphone en paysage : la hauteur va au tableau, les raccourcis restent dans le tiroir de discussion */}
               {/* Salle du mode libre (04/12/2026) : pas de raccourcis, le tableau prend la hauteur et le micro est juste dessous
@@ -2816,6 +2847,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 )}
               </div>
             </div>
+            )
           )}
         </div>
       </div>

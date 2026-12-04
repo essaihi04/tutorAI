@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { wsService } from '../../services/websocket';
 import { speechService } from '../../services/speechService';
@@ -17,6 +18,10 @@ interface VoiceInputProps {
   onStartRecording?: () => void;
   /** Sans fond propre : posé sur le vert de la salle du mode libre (04/12/2026). */
   transparent?: boolean;
+  /** Boutons seuls, sans libellé ni marges : posés sous le tuteur, sur le tableau (salle du mode libre). */
+  compact?: boolean;
+  /** Boutons ajoutés au bout de la rangée (discussion, plein écran). */
+  apres?: React.ReactNode;
 }
 
 /**
@@ -39,7 +44,7 @@ function pickMimeType(): string {
   return '';
 }
 
-export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false }: VoiceInputProps) {
+export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false, compact = false, apres }: VoiceInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [textInput, setTextInput] = useState('');
@@ -478,7 +483,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
   return (
     <div className={transparent ? 'shrink-0' : 'shrink-0 border-t border-white/5 bg-[#0c0c1d]/90 backdrop-blur-xl'}>
-      <div className="max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1">
+      <div className={compact ? 'px-1 py-1' : 'max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1'}>
 
         {/* Mic error */}
         {micError && (
@@ -520,11 +525,11 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         ) : null}
 
         {/* Controls row */}
-        <div className="flex items-center justify-center gap-4">
+        <div className={`flex items-center justify-center ${compact ? 'gap-1.5 flex-wrap' : 'gap-4'}`}>
           {/* Text toggle */}
           <button
             onClick={() => setInputMode(inputMode === 'voice' ? 'text' : 'voice')}
-            className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
+            className={`${compact ? 'w-9 h-9' : 'w-11 h-11'} rounded-full flex items-center justify-center transition-all ${
               inputMode === 'text'
                 ? 'bg-indigo-600/30 text-indigo-400 border border-indigo-500/30'
                 : 'bg-white/5 text-white/40 hover:text-white/70 hover:bg-white/10 border border-white/10'
@@ -556,7 +561,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
             <button
               onClick={isRecording ? stopRecording : startRecording}
               disabled={disabled || isUploading}
-              className={`relative z-10 w-16 h-16 court:w-11 court:h-11 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
+              className={`relative z-10 ${compact ? 'w-12 h-12' : 'w-16 h-16'} court:w-11 court:h-11 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
                 isRecording
                   ? 'bg-red-500 shadow-red-500/40 scale-110'
                   : disabled
@@ -575,7 +580,8 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
           </div>
 
           {/* Recording / upload state */}
-          <div className="min-w-[7rem] text-center">
+          {apres}
+          <div className={compact ? 'hidden' : 'min-w-[7rem] text-center'}>
             {isRecording ? (
               <div className="flex items-center gap-1.5 justify-center">
                 <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />

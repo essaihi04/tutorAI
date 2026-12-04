@@ -96,7 +96,11 @@ function reachPosition(point: Point, writing: boolean, rigModele: ProfessorRig, 
   // masque l'écriture… et les questions QCM ») ; la baguette relie sa main à ce qu'il montre.
   if (echelleTuteur() < 1) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
   // Salle du mode libre (04/12/2026) : il ne quitte jamais sa colonne, même pour écrire ; la baguette va à la ligne.
-  if (colonneStricte) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
+  if (colonneStricte) {
+    // ses boutons (micro, discussion, plein écran) sont au pied de la colonne : il s'arrête au-dessus
+    const pied = window.innerHeight - hauteur() - (echelleTuteur() < 1 ? 100 : 60);
+    return clampFlight(window.innerWidth - WIDTH - 8, Math.min(point.y - right.y + reach * 0.16, pied));
+  }
   if (colonne && !writing) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
   if (avoid && !writing) {
     const y = point.y - right.y + reach * 0.16;

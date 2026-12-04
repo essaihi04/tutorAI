@@ -1905,7 +1905,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
         // Salle du mode libre (04/12/2026) : la question prend sa place SOUS le tableau, qui se réduit pour la laisser ;
         // posée par-dessus, elle cachait les lignes que l'élève devait lire pour répondre.
         <div className={sansDefilement && !focus
-          ? 'relative shrink-0 z-40 flex flex-col items-center gap-2 px-3 pb-2 pt-1 pointer-events-none'
+          ? 'relative shrink-0 z-40 flex flex-col items-center gap-2 px-3 pb-2 pt-1 pointer-events-none md:pr-[var(--colonne-tuteur,0px)] court:pr-[var(--colonne-tuteur,0px)]'
           : 'absolute bottom-0 left-0 right-0 z-40 flex flex-col items-center gap-2 px-3 pb-3 pointer-events-none'}>
           {/* Réponse du professeur à la question posée */}
           {askOpen && profReply && (
