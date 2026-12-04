@@ -28,3 +28,20 @@
     return this._texteIndices(s, x, y, o, taille);
   };
 })();
+
+/*
+ * 2. Fraction dont un étage porte un exposant « ⁻ », « ² »… (« ⟦2|0⁻⟧ », « ⟦1|(x − 1)²⟧ ») : exposants.js (chargé avant)
+ *    réécrit d'abord l'exposant et la fraction n'était plus reconnue (le texte « ⟦2|0⁻⟧ » restait écrit tel quel).
+ *    Ici la fraction passe en premier ; chaque étage repasse ensuite par exposants.js. À charger APRÈS exposants.js.
+ */
+(function () {
+  'use strict';
+  const T = window.Tableau; if (!T || T.Craie.__fractionExposant) return;
+  const P = T.Craie.prototype, tx0 = P.texte, SUP = /[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]|\^/;
+  T.Craie.__fractionExposant = true;
+  P.texte = function (s, x, y, o = {}) {
+    s = String(s);
+    if (s.includes('⟦') && SUP.test(s) && this._texteFractions) return this._texteFractions(s, x, y, o);
+    return tx0.call(this, s, x, y, o);
+  };
+})();

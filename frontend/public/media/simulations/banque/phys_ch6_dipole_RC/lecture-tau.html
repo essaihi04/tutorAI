@@ -11,6 +11,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/physics/dipole-rc-tableau/commun.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
 <script src="moteur.js"></script>
 <script>
 /*
@@ -38,9 +39,9 @@ function dessinerPage(c, S, marque) {
   c.texte(ch ? 'Charge : u_C(t) = E(1 − e^{−t/τ})' : 'Décharge : u_C(t) = E·e^{−t/τ}', 18, 30, { couleur: 'jaune', taille: 20, duree: .7 });
   // axes : noms et unités, graduations rondes (0,1 s ; 2 V)
   const tg = []; for (let k = 1; k <= 12; k++) tg.push([(PX(k * .1) - O.x) / (AXL + 16), k % 2 === 0 ? fx(k * .1, 1) : null]);
-  c.axe(O.x, O.y, O.x + AXL + 16, O.y, tg, { taille: 15 });
+  c.axe(O.x, O.y, O.x + AXL + 16, O.y, tg, { taille: 15, couleur: 'blanc' });
   const ug = []; for (let k = 1; k <= 7; k++) ug.push([(O.y - PY(2 * k)) / (AYL + 16), String(2 * k)]);
-  c.axe(O.x, O.y, O.x, O.y - AYL - 16, ug, { taille: 15, vertical: true });
+  c.axe(O.x, O.y, O.x, O.y - AYL - 16, ug, { taille: 15, vertical: true, couleur: 'blanc' });
   c.texte('u_C (V)', O.x + 12, O.y - AYL - 4, { couleur: 'blanc', taille: 17 });
   c.texte('t (s)', O.x + AXL + 16, O.y + 40, { couleur: 'blanc', taille: 17, align: 'right' });
   c.courbe(u => { const t = u * TMAX; return [PX(t), PY(uC(v, t))]; }, 120, { couleur: 'rouge', largeur: 3, duree: 1.4 });

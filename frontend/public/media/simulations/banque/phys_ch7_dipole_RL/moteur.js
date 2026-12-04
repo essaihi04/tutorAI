@@ -14,7 +14,7 @@
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const INDICES = { 0: '₀', 1: '₁', 2: '₂', e: 'ₑ', m: 'ₘ', a: 'ₐ', o: 'ₒ', x: 'ₓ' };
   /** La bulle est du texte HTML : pas de « _ » visible (I_0 → I₀ ; u_b → u b). */
-  const lisible = s => window.Tableau.lisible ? window.Tableau.lisible(String(s)) : String(s).replace(/_\{?([A-Za-z0-9]+)\}?/g, (_, x) => [...x].map(ch => INDICES[ch] || ch).join(''));
+  const lisible = s => String(s).replace(/_\{?([A-Za-z0-9]+)\}?/g, (_, x) => [...x].map(ch => INDICES[ch] || ch).join(''));
 
   function page(P) {
     const $ = id => document.getElementById(id);

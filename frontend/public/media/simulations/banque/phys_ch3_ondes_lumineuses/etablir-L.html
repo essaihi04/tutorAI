@@ -27,7 +27,7 @@ const A = Anim({
   moments: [
     ['allume', 1.4, 'le laser éclaire la fente : la lumière s’étale sur l’écran'],
     ['triangle', 4.2, 'le triangle rectangle : côté D, côté L/2, angle θ'],
-    ['tan', 7.2, 'tan θ = côté opposé / côté adjacent = (L/2)/D = L/(2D)'],
+    ['tan', 7.2, 'tan θ = opposé/adjacent : opposé L/2, adjacent D, donc tan θ = L/(2D)'],
     ['petit_angle', 10.2, 'θ est petit et en radian : tan θ ≈ θ, donc θ = L/(2D)'],
     ['diffraction', 13.2, 'la diffraction donne aussi θ = λ/a'],
     ['egalite', 15.8, 'deux écritures du même angle : L/(2D) = λ/a'],
@@ -44,7 +44,7 @@ const A = Anim({
     if (A.vu('allume')) m.push('La lumière s’étale derrière la fente ; la tache centrale de largeur L éclaire l’écran.');
     if (A.vu('triangle')) m.push('Le triangle rectangle est allumé : côté D (orange) de la fente au centre de l’écran, côté L/2 (orange) sur l’écran, angle θ (rose) à la fente.');
     const l = [];
-    if (A.vu('tan')) l.push('tan θ = (L/2)/D = L/(2D)');
+    if (A.vu('tan')) l.push('tan θ = opposé/adjacent = L/(2D)');
     if (A.vu('petit_angle')) l.push('θ petit : tan θ ≈ θ ; θ = L/(2D)');
     if (A.vu('diffraction')) l.push('or θ = λ/a');
     if (A.vu('egalite')) l.push('L/(2D) = λ/a');
@@ -101,12 +101,12 @@ const A = Anim({
     // la démonstration, à droite
     const X = 486;
     const ligne = (nom, y, s, o = {}) => { A.ecrit(c, M[nom] - 1.9, () => c.texte(s, X, y, { taille: 21, couleur: 'blanc', ...o })); if (A.vu(nom)) c.repere(o.repere || nom, X - 6, y - 30, 268, 44, s.replace(/⟦([^|]*)\|([^⟧]*)⟧/g, '$1/$2')); };
-    ligne('tan', 58, 'tan θ = ⟦L/2|D⟧ = ⟦L|2D⟧');
+    ligne('tan', 58, 'tan θ = ⟦opposé|adjacent⟧ = ⟦L|2D⟧');
     ligne('petit_angle', 104, 'θ petit (rad) : tan θ ≈ θ', { couleur: 'jaune', taille: 19 });
     A.ecrit(c, M.petit_angle - .6, () => c.texte('θ = ⟦L|2D⟧', X, 146, { taille: 21, couleur: 'blanc' }));
     ligne('diffraction', 196, 'or θ = ⟦λ|a⟧', { couleur: 'jaune', repere: 'theta' });
     ligne('egalite', 246, '⟦L|2D⟧ = ⟦λ|a⟧');
-    A.ecrit(c, M.resultat - 1.9, () => {
+    if (S.fait || S.t >= M.resultat - 1.9) A.ecrit(c, M.resultat - 1.9, () => {
       c.rect(X - 10, 266, 170, 52, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 2 });
       c.texte('L = ⟦2λD|a⟧', X + 6, 300, { taille: 25, couleur: 'vert' });
     });

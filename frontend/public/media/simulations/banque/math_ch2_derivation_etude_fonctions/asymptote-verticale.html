@@ -14,6 +14,7 @@
 <script src="/media/simulations/maths/commun/exposants.js"></script>
 <script src="/media/simulations/maths/commun/maths-tableau.js"></script>
 <script src="/media/simulations/maths/commun/compter.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
 <script>
 /*
  * Banque des visuels (04/12/2026), cours math_ch2_derivation_etude_fonctions, compétence K6 (branche infinie :
@@ -50,9 +51,9 @@ MathsTableau.page({ net: true,
         K.marque('fonction');
         c.pause(.2);
         K.anime(.8, (p) => c.ligne(G.X(1), G.Y(OPT.ymax), G.X(1), G.Y(OPT.ymax) + (G.Y(OPT.ymin) - G.Y(OPT.ymax)) * p, { couleur: 'blanc', largeur: 2, pointille: [8, 6] }));
-        c.texte('x = 1', G.X(1) + 8, G.Y(7.3), { couleur: 'blanc', taille: 18 });
-        c.texte('interdit', G.X(1) + 8, G.Y(7.3) + 22, { couleur: 'faible', taille: 16 });
-        c.repere('droite_x1', G.X(1) - 10, G.y0, 80, G.h, 'la droite x = 1');
+        c.texte('x = 1', G.X(1) - 8, G.Y(7.3), { couleur: 'blanc', taille: 18, align: 'right' });
+        c.texte('interdit', G.X(1) - 8, G.Y(7.3) + 22, { couleur: 'faible', taille: 16, align: 'right' });
+        c.repere('droite_x1', G.X(1) - 70, G.y0, 80, G.h, 'la droite x = 1');
         K.marque('interdite');
         // le signe du dénominateur, et le numérateur en 1
         c.pause(.3);
@@ -118,14 +119,14 @@ MathsTableau.page({ net: true,
         K.marque('limite_droite');
         // conclusion
         c.pause(.4);
-        const yc = Y0 + PAS * 4 + 70, s = 'x = 1 : asymptote verticale à (C_f)';
+        const yc = Y0 + PAS * 4 + 64, s = 'x = 1 : asymptote verticale à (C_f)';
         c.texte(s, 404, yc, { couleur: 'vert', taille: 20 });
         c.rect(396, yc - 24, c.largeurTexte(s, 20) + 18, 34, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
         c.repere('conclusion', 392, yc - 28, 340, 42, 'la droite x = 1, asymptote verticale');
         K.marque('conclusion');
         c.pause(.4);
-        c.texte('⚠ la courbe ne touche jamais x = 1 : ni pic, ni sommet', 40, 410, { couleur: 'rose', taille: 18, max: 700 });
-        c.repere('piege', 36, 390, 470, 28, 'le piège : pas de pic');
+        c.texte('⚠ jamais de pic : la courbe ne touche pas x = 1', 40, 412, { couleur: 'rose', taille: 18, max: 340 });
+        c.repere('piege', 36, 392, 346, 28, 'le piège : pas de pic');
         K.marque('piege');
       },
       decrire: {

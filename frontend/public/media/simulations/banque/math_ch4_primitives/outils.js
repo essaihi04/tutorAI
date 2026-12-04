@@ -22,9 +22,10 @@
   /** Lueur douce (rectangle arrondi jaune transparent) autour du morceau i d'une rangée : « allumer » ce que la voix dit. */
   function allumer(c, R, i, j = i, coul = 'rgba(253,224,71,.22)') {
     const a = R.pos[i], b = R.pos[j], haut = a.frac || b.frac ? R.t * 1.35 : R.t * 0.95, bas = a.frac || b.frac ? R.t * 0.75 : R.t * 0.35;
-    c.direct(() => {
-      const ctx = c.ctx; ctx.save(); ctx.fillStyle = coul; ctx.beginPath();
-      ctx.roundRect(a.x - 6, R.y - haut - 4, b.x + b.w - a.x + 12, haut + bas + 10, 8); ctx.fill(); ctx.restore();
+    // peindre : réserve 0,35 s dans l'écriture (un moment de la construction), puis la lueur reste
+    MathsTableau.peindre(c, .35, (ctx) => {
+      ctx.globalCompositeOperation = 'destination-over'; ctx.fillStyle = coul; ctx.beginPath();
+      ctx.roundRect(a.x - 6, R.y - haut - 4, b.x + b.w - a.x + 12, haut + bas + 10, 8); ctx.fill();
     });
   }
   /** Cadre de craie autour d'une rangée (résultat : vert). */

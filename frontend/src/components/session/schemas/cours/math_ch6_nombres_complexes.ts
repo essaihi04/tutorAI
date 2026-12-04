@@ -33,7 +33,7 @@ function frac(x: number, y: number, num: string, den: string, couleur: string = 
 /** Un morceau de ligne : un texte, une vraie fraction [num, dén], ou un vecteur fléché { v: 'AB' }. */
 type Morceau = string | [string, string] | { v: string };
 const largeurMorceau = (m: Morceau, t: number): number =>
-  typeof m === 'string' ? m.replace(/_/g, '').length * t * 0.52
+  typeof m === 'string' ? m.replace(/_/g, '').length * t * 0.5
     : Array.isArray(m) ? Math.max(m[0].replace(/_/g, '').length, m[1].replace(/_/g, '').length) * t * 0.55 + 12
       : m.v.length * t * 0.62 + 4;
 /** Une ligne écrite comme au cahier : les divisions en vraies fractions, les vecteurs avec leur flèche. */
@@ -43,7 +43,8 @@ function ligne(x: number, y: number, morceaux: Morceau[], couleur: string = P.in
   let out = '';
   for (const m of morceaux) {
     const w = largeurMorceau(m, taille);
-    if (typeof m === 'string') out += txt(cx, y, m, couleur, taille);
+    // largeur imposée (textLength) : la ligne garde la même mise en page quelle que soit la police de l’appareil
+    if (typeof m === 'string') out += m.trim() ? txt(cx, y, m, couleur, taille, 'start', ` textLength="${f1(w)}" lengthAdjust="spacingAndGlyphs" style="white-space:pre"`) : '';
     else if (Array.isArray(m)) out += frac(cx + w / 2, y - taille * 0.32, m[0], m[1], couleur, taille * 0.9, w - 6);
     else {
       out += txt(cx + 2, y, m.v, couleur, taille);
@@ -128,7 +129,7 @@ export const MATH_CH6_CROQUIS_MODULE_ARGUMENT: ScientificSchema = {
     { id: 'formules', label: 'Formules', delay: 1300, svgContent: `
       ${txt(470, 70, 'z = a + ib, M(a ; b)', P.control, 24)}
       ${txt(470, 118, '|z| = r = OM = √(a² + b²)', P.observed, 22)}
-      ${ligne(470, 178, ['cos θ = ', ['a', 'r'], '      sin θ = ', ['b', 'r']], P.ink, 22)}
+      ${ligne(470, 178, ['cos θ = ', ['a', 'r'], ' ;  sin θ = ', ['b', 'r']], P.ink, 22)}
       ${txt(470, 236, 'arg z ≡ θ [2π]', P.control, 22)}` },
     { id: 'exemple', label: 'Exemple 1 + i√3', delay: 1700, svgContent: `
       ${txt(470, 288, 'z = 1 + i√3 : r = √(1 + 3) = 2', P.ink, 21)}
