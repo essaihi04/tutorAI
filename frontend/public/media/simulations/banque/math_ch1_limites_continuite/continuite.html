@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Continuité en un point : à gauche, à droite — limites et continuité</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : une fonction définie par deux expressions ; un point glisse vers 1 par la gauche, un autre par la droite ; on compare les deux limites et f(1)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/limites-continuite-tableau/lc-outils.js"></script>
+<script>
+/*
+ * Banque des visuels du tuteur, cours « Limites et continuité » (math_ch1_limites_continuite), compétence K2 :
+ * continuité en un point d'une fonction définie par deux expressions, à gauche et à droite.
+ * Vues : ?vue=continue  f(x) = x² + 1 si x ≤ 1, f(x) = (x + 3)/2 si x > 1 : ① = ② = f(1) = 2, f continue en 1.
+ *        ?vue=saut      f(x) = x² + 1 si x ≤ 1, f(x) = x + 2 si x > 1 : ① = f(1) = 2 mais ② = 3 : continue à gauche seulement.
+ * Moments : repere_pose, gauche_tracee, limite_gauche, image, droite_tracee, limite_droite, comparaison, conclusion (= fin).
+ */
+const fr = MathsTableau.fr;
+const R = Lexique.maths.ROLES;
+const g = x => x * x + 1;                 // à gauche de 1 (x ≤ 1)
+const CAS = {
+  continue: { d: x => (x + 3) / 2, ecr: '⟦x + 3|2⟧', ld: 2 },
+  saut: { d: x => x + 2, ecr: 'x + 2', ld: 3 },
+};
+const OPT = { x0: 50, y0: 58, w: 340, h: 300, xmin: -1.3, xmax: 3, ymin: -0.6, ymax: 5.6, gx: [[1, '1'], [2, '2']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] };
+const opt = (K) => ({ ...OPT, w: LC.gw(K, OPT.w) });
+const resserre = (p, d0, d1 = 0.01) => d0 * Math.pow(d1 / d0, p);
+
+function vue(nom, titre) {
+  const C = CAS[nom], continue_ = nom === 'continue';
+  return {
+    titre,
+    dessiner(c, K) {
+      const COL = LC.col(K, 432), T = (t) => LC.t(K, t), t = LC.temps(c);
+      K.titre(continue_ ? 'Les deux côtés se rejoignent' : 'Un côté ne rejoint pas');
+      const G = K.axes(opt(K));
+      // la définition par deux expressions, comme dans un sujet
+      c.texte('f(x) = x² + 1', COL, 80, { couleur: R.courbe, taille: T(19) });
+      c.texte('si x ≤ 1', COL + 170 * (T(19) / 19), 80, { couleur: 'blanc', taille: T(17) });
+      c.texte('f(x) = ' + C.ecr, COL, continue_ ? 122 : 114, { couleur: 'violet', taille: T(19) });
+      c.texte('si x > 1', COL + 170 * (T(19) / 19), continue_ ? 122 : 114, { couleur: 'blanc', taille: T(17) });
+      c.repere('definition', COL - 4, 60, 320, 76, 'les deux expressions de f');
+      K.marque('repere_pose');
+
+      // ① à gauche : la branche x² + 1 se trace jusqu'au point plein (1 ; 2), un point glisse vers 1⁻
+      c.pause(.3);
+      K.anime(1.8, p => K.courbePart(G, g, -1.2, 1, p, { couleur: R.courbe }));
+      K.marque('gauche_tracee');
+      const a0 = c.cur; K.anime(2.2, () => {});
+      LC.limite(c, COL, 182, 'x → 1⁻', 'f(x) = 1² + 1 = 2', { couleur: R.courbe, taille: T(19) });
+      c.texte('①', COL - 30, 182, { couleur: R.courbe, taille: T(19) });
+      c.repere('limite_gauche', COL - 34, 160, 330, 46, 'la limite à gauche ①');
+      K.marque('limite_gauche');
+      c.pause(.3);
+      K.rond(G, 1, 2, true, R.point);
+      K.proj(G, 1, 2, { couleur: R.point });
+      c.texte('f(1) = 2', G.X(1) - 84, G.Y(2) - 12, { couleur: R.point, taille: T(17) });
+      c.texte('f(1) = 1² + 1 = 2', COL, 236, { couleur: R.point, taille: T(19) });
+      c.repere('image', G.X(1) - 14, G.Y(2) - 14, 28, 28, 'le point (1 ; f(1))');
+      K.marque('image');
+
+      // ② à droite : la deuxième branche part de x = 1 (rond vide si elle n'arrive pas en f(1)), un point glisse vers 1⁺
+      c.pause(.4);
+      K.anime(1.8, p => K.courbePart(G, C.d, 2.95, 1.0001, p, { couleur: 'violet' }));
+      if (!continue_) K.rond(G, 1, C.ld, false, 'violet');
+      K.marque('droite_tracee');
+      const b0 = c.cur; K.anime(2.2, () => {});
+      LC.limite(c, COL, 290, 'x → 1⁺', `f(x) = ${continue_ ? '⟦1 + 3|2⟧' : '1 + 2'} = ${C.ld}`, { couleur: 'violet', taille: T(19) });
+      c.texte('②', COL - 30, 290, { couleur: 'violet', taille: T(19) });
+      c.repere('limite_droite', COL - 34, 266, 330, 46, 'la limite à droite ②');
+      K.marque('limite_droite');
+
+      // les deux points qui glissent (une seule position par point, recalculée à chaque image)
+      c.direct(() => {
+        if (t >= a0) {
+          const p = Math.min(1, (t - a0) / 2.2), x = 1 - resserre(p, 1.6);
+          K.rond(G, x, g(x), true, R.courbe);
+          c.texte(`x = ${fr(x, 2)} → f(x) = ${fr(g(x), 2)}`, G.X(-1.2), G.y0 + 14, { couleur: R.courbe, taille: T(16) });
+        }
+        if (t >= b0) {
+          const p = Math.min(1, (t - b0) / 2.2), x = 1 + resserre(p, 1.6);
+          K.rond(G, x, C.d(x), true, 'violet');
+          c.texte(`x = ${fr(x, 2)} → f(x) = ${fr(C.d(x), 2)}`, G.X(-1.2), G.y0 + 40, { couleur: 'violet', taille: T(16) });
+        }
+      });
+
+      // la comparaison et la conclusion (vert si continue, rose pour le piège)
+      c.pause(.4);
+      if (continue_) {
+        c.texte('① = ② = f(1) = 2', COL, 344, { couleur: 'vert', taille: T(20) });
+        K.marque('comparaison');
+        c.texte('donc f est continue en 1', COL, 384, { couleur: 'vert', taille: T(20) });
+        c.cercle(G.X(1), G.Y(2), 16, { couleur: 'vert', largeur: 2 });
+      } else {
+        c.texte('① = f(1) = 2 mais ② = 3 ≠ f(1)', COL, 344, { couleur: 'rose', taille: T(19) });
+        K.marque('comparaison');
+        c.texte('continue à gauche, pas à droite :', COL, 378, { couleur: 'rose', taille: T(18) });
+        c.texte('f n’est pas continue en 1', COL, 408, { couleur: 'rose', taille: T(19) });
+        c.ligne(G.X(1) + 8, G.Y(2) - 6, G.X(1) + 8, G.Y(3) + 8, { couleur: 'rose', largeur: 2, pointille: [4, 4] });
+        c.texte('saut', G.X(1) + 14, G.Y(2.5) + 6, { couleur: 'rose', taille: T(16) });
+      }
+      c.repere('conclusion', COL - 4, 322, 340, 92, 'la conclusion');
+      K.marque('conclusion');
+    },
+    decrire: {
+      repere_pose: continue_ ? 'Écrit : f(x) = x² + 1 si x ≤ 1, f(x) = (x + 3)/2 si x > 1.' : 'Écrit : f(x) = x² + 1 si x ≤ 1, f(x) = x + 2 si x > 1.',
+      gauche_tracee: 'La branche x² + 1 est tracée en cyan jusqu’à x = 1.',
+      limite_gauche: 'Un point cyan glisse vers 1 par la gauche, f(x) se rapproche de 2 ; écrit ① : lim f(x) = 2 quand x → 1⁻.',
+      image: 'Le point plein (1 ; 2) est placé en jaune : f(1) = 1² + 1 = 2.',
+      droite_tracee: continue_ ? 'La deuxième branche (x + 3)/2 est tracée en violet à droite de 1 : elle arrive au même point (1 ; 2).' : 'La deuxième branche x + 2 est tracée en violet à droite de 1 : elle part du rond vide (1 ; 3).',
+      limite_droite: continue_ ? 'Un point violet glisse vers 1 par la droite ; écrit ② : lim f(x) = 2 quand x → 1⁺.' : 'Un point violet glisse vers 1 par la droite, f(x) se rapproche de 3 ; écrit ② : lim f(x) = 3 quand x → 1⁺.',
+      comparaison: continue_ ? 'Écrit en vert : ① = ② = f(1) = 2.' : 'Écrit en rose : ① = f(1) = 2 mais ② = 3 ≠ f(1).',
+      conclusion: continue_ ? 'Écrit en vert : donc f est continue en 1 ; le point (1 ; 2) est entouré.' : 'Écrit en rose : f est continue à gauche en 1, pas à droite, donc f n’est pas continue en 1 ; le saut entre 2 et 3 est marqué.',
+    },
+    motifs: { gauche_tracee: 'la branche de gauche', limite_gauche: 'la limite à gauche', image: 'l’image f(1)', droite_tracee: 'la branche de droite', limite_droite: 'la limite à droite', comparaison: 'on compare', conclusion: 'la conclusion' },
+    explication: [
+      { repere: 'limite_gauche', texte: 'À gauche de 1, on calcule avec l’expression de gauche.' },
+      { repere: 'limite_droite', texte: 'À droite de 1, on calcule avec l’autre expression.' },
+      { repere: 'conclusion', texte: continue_ ? 'Les deux limites égalent f(1) : continue.' : 'La limite à droite ne vaut pas f(1) : pas continue.' },
+    ],
+  };
+}
+
+LC.page({ net: true,
+  id: 'banque_lc_continuite', titre: 'Continuité en un point : à gauche, à droite',
+  texte: 'Banque du tuteur (Limites et continuité) : une fonction définie par deux expressions ; limite à gauche ①, limite à droite ②, image f(1) ; continue si ① = ② = f(1)',
+  vues: {
+    continue: vue('continue', 'x² + 1 et (x + 3)/2 : les deux côtés arrivent en f(1)'),
+    saut: vue('saut', 'x² + 1 et x + 2 : la branche de droite arrive trop haut'),
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

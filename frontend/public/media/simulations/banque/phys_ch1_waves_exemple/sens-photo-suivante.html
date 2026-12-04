@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sens de déplacement d’un point : la photo un peu plus tard</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une corde peinte avec une perturbation ; une copie en pointillés décalée un peu plus loin dans le sens de propagation ; des flèches verticales montrent quels points montent et lesquels descendent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque — C6 « sens de déplacement d'un point » : la méthode de la photo un peu plus tard.
+ * On fige l'aspect de la corde, on dessine la même forme décalée un peu plus loin dans le sens de propagation
+ * (aspect à t + δt, calculé : y(x, t + δt)), puis chaque point va VERTICALEMENT de la corde à la copie :
+ * devant le sommet il monte, derrière il descend. ?vue=droite (défaut) ou ?vue=gauche (source à droite).
+ * Modèle : v = 1 m/s, θ = 0,4 s, perturbation dissymétrique (montée rapide), photo à t = 1,1 s, δt = 0,07 s.
+ */
+const { fr } = window.Tableau;
+const $ = id => document.getElementById(id);
+const Pt = window.Lexique.physique.ondes;
+const VUE = new URLSearchParams(location.search).get('vue') === 'gauche' ? 'gauche' : 'droite';
+const DROITE = VUE === 'droite';
+const V = 1, THETA = 0.4, MONTEE = 0.3, TW = 1.1, DT = 0.07, K = 105;
+const forme = u => (u < 0 || u > 1 ? 0 : u < MONTEE ? Math.sin(Math.PI / 2 * u / MONTEE) : Math.cos(Math.PI / 2 * (u - MONTEE) / (1 - MONTEE)));
+const dist = x => (DROITE ? x : 2 - x);                 // distance à la source
+const y = (x, t) => forme((t - dist(x) / V) / THETA);
+// points suivis (distance à la source) : derrière le sommet (0,76 · 0,84 · 0,92) puis devant (1,02 · 1,07)
+const SUIVIS = [0.76, 0.84, 0.92, 1.02, 1.07];
+// Temps de scène : A 0–3 s l'onde avance ; B 3,4–5,4 la copie glisse ; C 5,8–8,2 les flèches ; D 8,6 → la conclusion.
+const T = { onde: 3, copieDebut: 3.4, copie: 5.4, flechesDebut: 5.8, fleches: 8.2, conclusion: 9.4, fin: 12 };
+const tw = t => TW * Math.min(1, t / T.onde);
+const glisse = t => Pt.doux((t - T.copieDebut) / (T.copie - T.copieDebut));
+
+function dessiner(c, t, { quand, scene }) {
+  const L = scene.L, X0 = 60, PX = (L - 120) / 2, X = x => X0 + x * PX, y0 = 262;
+  const xp = d => X(DROITE ? d : 2 - d);                 // position à l'écran d'un point à la distance d de S
+  c.texte('Quels points montent ? Lesquels descendent ?', 24, 34, { couleur: 'jaune', taille: 22 });
+  // le sens de propagation
+  const xa = DROITE ? X(0.15) : X(1.85), xb = DROITE ? X(0.55) : X(1.45);
+  c.fleche(xa, 82, xb, 82, { couleur: 'jaune', largeur: 2.6 });
+  c.texte('sens de propagation', (xa + xb) / 2, 70, { couleur: 'jaune', align: 'center', taille: 18 });
+  c.repere('propagation', Math.min(xa, xb), 60, Math.abs(xb - xa), 30, 'le sens de propagation');
+  // la corde peinte (et la poignée en S)
+  const tt = tw(t);
+  c.direct(() => {
+    const pts = []; for (let i = 0; i <= 260; i++) { const x = 2 * i / 260; pts.push([X(x), y0 - K * y(x, tt)]); }
+    Pt.corde(c.ctx, pts, 5.5);
+    Pt.poignee(c.ctx, X(DROITE ? 0 : 2) + (DROITE ? -7 : 7), y0 - K * forme(tt / THETA));
+  });
+  c.texte('S', X(DROITE ? 0 : 2) + (DROITE ? -6 : 6), y0 + 50, { couleur: 'blanc', align: 'center', taille: 18 });
+  c.repere('corde', X(0), y0 - K - 10, X(2) - X(0), K + 30, 'la corde à l’instant de la photo');
+
+  // B — la même forme, un peu plus loin : l'aspect un peu plus tard (calculé)
+  quand(c, 'copie', t >= T.copieDebut, c => {
+    const dt = DT * glisse(t);
+    c.direct(() => c.courbe(u => { const x = 0.55 + u * 0.75, xx = DROITE ? x : 2 - x; return [X(xx), y0 - K * y(xx, TW + dt)]; }, 120, { couleur: 'cyan', largeur: 2.4, pointille: [7, 6], tremble: 0 }));
+    const xs = xp(TW - MONTEE * THETA * V + DT * V);    // sommet de la copie
+    c.texte('la même forme, un peu plus loin', xs + (DROITE ? 40 : -40), y0 - K - 26, { couleur: 'cyan', align: DROITE ? 'left' : 'right', taille: 18 });
+    c.texte('(la corde un instant plus tard)', xs + (DROITE ? 40 : -40), y0 - K - 2, { couleur: 'faible', align: DROITE ? 'left' : 'right', taille: 16 });
+    c.repere('copie', Math.min(xp(0.7), xp(1.25)), y0 - K - 20, Math.abs(xp(1.25) - xp(0.7)), K + 20, 'la photo un peu plus tard');
+  });
+
+  // C — chaque point va verticalement de la corde à la copie
+  SUIVIS.forEach((d, i) => {
+    const t0 = T.flechesDebut + i * 0.45;
+    quand(c, 'f' + i, t >= t0, c => {
+      const x = DROITE ? d : 2 - d, ya = y0 - K * y(x, TW), yb = y0 - K * y(x, TW + DT), monte = yb < ya;
+      c.direct(() => Pt.perle(c.ctx, X(x), ya, 6, 'jaune'));
+      c.fleche(X(x), ya, X(x), yb, { couleur: monte ? 'vert' : 'rose', largeur: 2.8, tete: 9 });
+    });
+  });
+  quand(c, 'etiquettes', t >= T.fleches, c => {
+    const xm = xp(1.07) + (DROITE ? 22 : -22), xd = xp(0.76) + (DROITE ? -26 : 26);
+    c.texte('↑ montent', xm, y0 - 50, { couleur: 'vert', align: DROITE ? 'left' : 'right', taille: 20 });
+    c.texte('(devant le sommet)', xm, y0 - 26, { couleur: 'vert', align: DROITE ? 'left' : 'right', taille: 16 });
+    c.texte('↓ descendent', xd, y0 - 82, { couleur: 'rose', align: DROITE ? 'right' : 'left', taille: 20 });
+    c.texte('(derrière le sommet)', xd, y0 - 58, { couleur: 'rose', align: DROITE ? 'right' : 'left', taille: 16 });
+    c.repere('montent', Math.min(xp(1.0), xm), y0 - 70, 150, 50, 'les points qui montent');
+    c.repere('descendent', Math.min(xp(0.92), xd) - 120, y0 - 100, 150, 50, 'les points qui descendent');
+  });
+  // D — la conclusion
+  quand(c, 'conclusion', t >= T.conclusion, c => {
+    c.texte('Méthode : je décale la forme dans le sens de propagation,', 24, 340, { couleur: 'blanc', taille: 19 });
+    c.texte('chaque point va tout droit (verticalement) vers la copie.', 24, 366, { couleur: 'vert', taille: 19 });
+    c.texte('⚠ Le point ne suit pas l’onde : il ne bouge pas horizontalement.', 24, 398, { couleur: 'rose', taille: 18 });
+    c.repere('methode', 20, 320, 620, 90, 'la méthode');
+  });
+  return c;
+}
+
+const moments = () => ({ onde_avance: T.onde, copie_decalee: T.copie, fleches: T.fleches, conclusion: T.fin });
+const motifs = { onde_avance: 'la photo de la corde est prise', copie_decalee: 'la même forme, un peu plus loin', fleches: 'chaque point va vers la copie', conclusion: 'la méthode est écrite' };
+window.BanqueOndes.anim({
+  id: 'banque_phys_ch1_sens_photo_' + VUE, titre: 'Sens de déplacement : la photo un peu plus tard', vue: VUE,
+  canvas: $('canvas'), bouton: $('run'), bulle: $('feedback'), duree: T.fin, dessiner, moments, motifs,
+  texte: `Corde, v = 1 m/s, onde vers la ${DROITE ? 'droite' : 'gauche'}. Photo à t = 1,1 s, copie à t + 0,07 s (même forme décalée de 7 cm). Points derrière le sommet : descendent ; devant : montent.`,
+  ceQuiSeVoit: t => {
+    const m = [`Corde peinte, onde vers la ${DROITE ? 'droite' : 'gauche'}.`];
+    if (t < T.onde) m.push('La perturbation part de S et avance.');
+    else m.push('Photo figée : front à 1,1 m de S, sommet à 0,98 m.');
+    if (t >= T.copieDebut) m.push('Copie cyan en pointillés : la même forme décalée dans le sens de propagation.');
+    if (t >= T.flechesDebut) m.push('Flèches verticales : vertes (montent) devant le sommet, roses (descendent) derrière.');
+    if (t >= T.conclusion) m.push('Méthode écrite en bas, avec le piège en rose.');
+    return m.join(' ');
+  },
+  explication: { [VUE]: [
+    { repere: 'propagation', texte: 'D’abord le sens de propagation.' },
+    { repere: 'copie', texte: 'On redessine la même forme un peu plus loin : c’est la corde un instant plus tard.' },
+    { repere: 'montent', texte: 'Devant le sommet, la copie est au-dessus : ces points montent.' },
+    { repere: 'descendent', texte: 'Derrière le sommet, la copie est en dessous : ces points descendent.' },
+  ] },
+  attenteTexte: 'Appuie sur Lancer : on fige la corde, puis on la décale un peu.', finTexte: 'Devant le sommet ça monte, derrière ça descend.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

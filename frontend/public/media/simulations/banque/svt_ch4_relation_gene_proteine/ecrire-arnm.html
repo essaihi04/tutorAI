@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Écrire l’ARNm à partir d’un brin d’ADN — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/relation_gene_proteine-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un gène en double brin ; un curseur jaune avance sur le brin donné et l’ARNm s’écrit base par base en dessous : par complémentarité depuis le brin transcrit, ou en recopiant le brin non transcrit avec U à la place de T"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch4_relation_gene_proteine, compétence C4 (RGP5) :
+ * écrire l’ARNm à partir d’un brin d’ADN, les DEUX chemins du barème.
+ *   ?vue=transcrit     : le brin donné est le brin transcrit (lu 3’→5’) → ARNm par complémentarité A→U, T→A, C→G, G→C ;
+ *   ?vue=non_transcrit : le brin donné est le brin non transcrit (5’→3’) → ARNm = même séquence, T remplacé par U.
+ * Simulation : la poignée jaune (sous le gène) se glisse le long du brin ; l’ARNm est écrit jusqu’à elle. Toucher une base du
+ * brin donné la change (A → T → C → G) : l’ARNm suit, calculé (complémentarité exacte, lexique génétique commun).
+ * Dessins : brins et bases du lexique (window.Molecules) ; ADN indigo, ARNm orange, A rouge, T jaune, C bleu, G vert, U magenta.
+ */
+const { rampe, lisse } = window.Etapes;
+const M = window.Molecules;
+const COMP = { A: 'T', T: 'A', C: 'G', G: 'C' };
+const VERS_ARN = { A: 'U', T: 'A', C: 'G', G: 'C' };      // base de l’ARNm en face d’une base du brin transcrit
+const N = 15, PAS = 34, X0 = 178, LB = 22;
+const Y_NT = 112, Y_TR = 172, Y_ARN = 300, Y_RAIL = 236;
+const T0 = 3.2, DT = .62;                                  // la base i est écrite à T0 + i·DT
+const tBase = i => T0 + (i + 1) * DT;
+const MOMENTS = { brins: 1.6, regle: 2.8 };
+for (let j = 1; j <= 5; j++) MOMENTS['triplet_' + j] = +(tBase(3 * j - 1) + .05).toFixed(2);
+MOMENTS.resultat = +(tBase(N - 1) + 1.0).toFixed(2);
+MOMENTS.piege = +(MOMENTS.resultat + 1.6).toFixed(2);
+const FIN = MOMENTS.piege + 1.4;
+
+const nt = k => k.P.nt;                                    // brin non transcrit, 5’→3’ (la référence)
+const tr = k => nt(k).split('').map(b => COMP[b]).join(''); // brin transcrit, lu de gauche (3’) à droite (5’)
+const arn = k => nt(k).replace(/T/g, 'U');                 // ARNm 5’→3’
+const faits = k => Math.max(0, Math.min(N, Math.floor((k.t - T0) / DT + 1e-6)));
+const triplets = s => s.match(/.{1,3}/g).join(' ');
+
+function dessiner(c, k) {
+  const t = k.t, vue = k.vue, donne = vue === 'transcrit' ? 'tr' : 'nt', n = faits(k);
+  const aB = rampe(t, .2, .9), aA = rampe(t, T0 - .4, .5);
+  c.direct(() => {
+    const x = c.ctx;
+    // le gène en double brin : le brin donné bien vif, l’autre estompé (non utilisé ici)
+    M.brin(x, X0, Y_NT, PAS, nt(k), 'adn', +1, { lb: LB, alpha: aB * (donne === 'nt' ? 1 : .32) });
+    M.brin(x, X0, Y_TR, PAS, tr(k), 'adn', -1, { lb: LB, alpha: aB * (donne === 'tr' ? 1 : .32) });
+    // l’ARNm : son squelette entier apparaît, ses bases une à une jusqu’au curseur
+    if (aA > 0) {
+      M.brin(x, X0, Y_ARN, PAS, arn(k), 'arn', -1, { lb: LB, a: Math.max(n, 0), alpha: aA });
+      if (n === 0) M.brin(x, X0, Y_ARN, PAS, ' '.repeat(N), 'arn', -1, { lb: LB, alpha: aA * .5 });
+    }
+    // le curseur : une fenêtre jaune sur la base lue du brin donné, une flèche vers la base posée sur l’ARNm
+    if (t >= T0 - .4 && n < N) {
+      const i = Math.min(N - 1, n), px = X0 + (i + .5) * PAS, yb = donne === 'tr' ? Y_TR - LB - 4 : Y_NT - 4;
+      x.save(); x.strokeStyle = '#facc15'; x.lineWidth = 3; x.shadowColor = 'rgba(250,204,21,.8)'; x.shadowBlur = 10;
+      x.beginPath(); x.roundRect(px - PAS / 2 + 2, yb, PAS - 4, LB + 10, 6); x.stroke(); x.restore();
+    }
+  });
+  // étiquettes des brins (à gauche) et extrémités 5’ / 3’
+  c.texte('Écrire l’ARNm à partir d’un brin d’ADN', 14, 30, { couleur: 'jaune', taille: 20 });
+  if (k.ecrit(c, 'noms', .4)) {
+    k.T(c, 'brin non transcrit', 14, Y_NT + 16, { couleur: donne === 'nt' ? 'blanc' : 'faible', taille: 16 });
+    k.T(c, 'brin transcrit', 14, Y_TR - 6, { couleur: donne === 'tr' ? 'blanc' : 'faible', taille: 16 });
+    k.T(c, '5’', X0 - 22, Y_NT + 6, { couleur: 'blanc', taille: 16 }); k.T(c, '3’', X0 + N * PAS + 6, Y_NT + 6, { couleur: 'blanc', taille: 16 });
+    k.T(c, '3’', X0 - 22, Y_TR + 6, { couleur: 'blanc', taille: 16 }); k.T(c, '5’', X0 + N * PAS + 6, Y_TR + 6, { couleur: 'blanc', taille: 16 });
+    for (let j = 0; j < 5; j++) { const xa = X0 + j * 3 * PAS + 4, xb = X0 + (j + 1) * 3 * PAS - 4; c.ligne(xa, 70, xb, 70, { couleur: 'faible', largeur: 1.6 }); k.T(c, String(j + 1), (xa + xb) / 2, 64, { couleur: 'faible', taille: 15, align: 'center' }); }
+    k.T(c, 'triplets', X0 - 8, 64, { couleur: 'faible', taille: 15, align: 'right' });
+  }
+  c.repere('brin_donne', X0, donne === 'tr' ? Y_TR - LB - 6 : Y_NT - 6, N * PAS, LB + 14, donne === 'tr' ? 'le brin transcrit (donné)' : 'le brin non transcrit (donné)');
+  if (k.ecrit(c, 'regle', 2.0)) {
+    if (donne === 'tr') {
+      k.T(c, 'brin transcrit → complémentarité :', 14, 372, { couleur: 'jaune', taille: 17 });
+      k.T(c, 'A→U   T→A   C→G   G→C', 300, 372, { couleur: 'blanc', taille: 18 });
+    } else {
+      k.T(c, 'brin non transcrit → on recopie :', 14, 372, { couleur: 'jaune', taille: 17 });
+      k.T(c, 'même séquence, T remplacé par U', 290, 372, { couleur: 'blanc', taille: 18 });
+    }
+    c.repere('regle', 10, 352, 560, 28, 'la règle du chemin');
+  }
+  if (t >= T0 - .4) {
+    k.T(c, 'ARNm', 14, Y_ARN - 6, { couleur: 'orange', taille: 17 });
+    k.T(c, '5’', X0 - 22, Y_ARN + 6, { couleur: 'blanc', taille: 16 }); k.T(c, '3’', X0 + N * PAS + 6, Y_ARN + 6, { couleur: 'blanc', taille: 16 });
+    // le rail de la poignée (simulation) : on la glisse le long du gène
+    c.direct(() => {
+      const x = c.ctx, i = Math.min(N - 1, Math.max(0, n - (n === N ? 1 : 0))), px = X0 + (Math.min(n, N - 1) + .5) * PAS;
+      x.save(); x.strokeStyle = 'rgba(250,204,21,.35)'; x.lineWidth = 2; x.setLineDash([5, 6]); x.beginPath(); x.moveTo(X0, Y_RAIL); x.lineTo(X0 + N * PAS, Y_RAIL); x.stroke(); x.setLineDash([]);
+      if (n < N) {   // flèche du brin lu vers l’ARNm
+        x.strokeStyle = 'rgba(250,204,21,.9)'; x.lineWidth = 2.2; const y1 = donne === 'tr' ? Y_TR + 8 : Y_NT + LB + 8;
+        x.beginPath(); x.moveTo(px, y1); x.lineTo(px, Y_ARN - LB - 10); x.stroke();
+        x.beginPath(); x.moveTo(px - 6, Y_ARN - LB - 18); x.lineTo(px, Y_ARN - LB - 9); x.lineTo(px + 6, Y_ARN - LB - 18); x.stroke();
+      }
+      const g = x.createRadialGradient(px - 3, Y_RAIL - 3, 1, px, Y_RAIL, 11); g.addColorStop(0, '#fff7c2'); g.addColorStop(.5, '#facc15'); g.addColorStop(1, '#a16207');
+      x.fillStyle = g; x.beginPath(); x.arc(px, Y_RAIL, 10, 0, Math.PI * 2); x.fill(); x.restore(); void i;
+    });
+    c.repere('poignee', X0, Y_RAIL - 12, N * PAS, 24, 'la poignée : glisse-la le long du gène');
+    c.repere('arnm', X0, Y_ARN - LB - 4, N * PAS, LB + 10, 'l’ARNm qui s’écrit');
+  }
+  if (k.ecrit(c, 'resultat', MOMENTS.resultat - .6)) {
+    k.T(c, 'ARNm : 5’ ' + triplets(arn(k)) + ' 3’', 14, 338, { couleur: 'vert', taille: 19 });
+    c.repere('resultat', 10, 318, 560, 28, 'l’ARNm écrit comme le barème');
+  }
+  if (k.ecrit(c, 'piege', MOMENTS.piege - .6)) {
+    const p = donne === 'tr' ? '⚠ l’ARNm n’a jamais de T ; il est antiparallèle au brin transcrit (5’ en face de 3’)'
+      : '⚠ pas de complémentarité ici : on recopie, et l’ARNm n’a jamais de T';
+    k.T(c, p, 14, 404, { couleur: 'rose', taille: 16 });
+    c.repere('piege', 10, 386, 740, 26, 'le piège');
+  }
+}
+
+function voit(k) {
+  const n = faits(k), donne = k.vue === 'transcrit' ? 'le brin transcrit' : 'le brin non transcrit';
+  const m = [`Le gène en double brin : brin non transcrit 5’ ${triplets(nt(k))} 3’, brin transcrit 3’ ${triplets(tr(k))} 5’ ; le brin donné est ${donne}.`];
+  if (k.t >= 2.0) m.push(k.vue === 'transcrit' ? 'Règle écrite : complémentarité A→U, T→A, C→G, G→C.' : 'Règle écrite : même séquence, T remplacé par U.');
+  if (n > 0) m.push(`ARNm écrit sur ${n} base(s) : 5’ ${triplets(arn(k).slice(0, n))}…`);
+  if (k.t >= MOMENTS.resultat - .6) m.push(`En vert : ARNm 5’ ${triplets(arn(k))} 3’.`);
+  if (k.t >= MOMENTS.piege - .6) m.push('En rose : le piège (jamais de T dans l’ARNm).');
+  return m;
+}
+
+const vueDe = (titre, texte) => ({
+  titre, fin: FIN, moments: MOMENTS, dessiner, voit, texte,
+  motifs: { brins: 'le gène en double brin', regle: 'la règle du chemin', triplet_1: 'premier triplet écrit', triplet_2: 'deuxième triplet', triplet_3: 'troisième triplet', triplet_4: 'quatrième triplet', triplet_5: 'cinquième triplet', resultat: 'l’ARNm écrit comme le barème', piege: 'le piège' },
+  get conclusion() { const e = window.__etapes; return 'ARNm : 5’ ' + triplets((e ? e.P.nt : 'ATGGCATTCGGATAA').replace(/T/g, 'U')) + ' 3’.'; },
+  explication: [{ repere: 'brin_donne', texte: 'Le brin donné.' }, { repere: 'regle', texte: 'La règle de ce chemin.' }, { repere: 'arnm', texte: 'L’ARNm s’écrit base par base.' }, { repere: 'resultat', texte: 'Le résultat, découpé en triplets.' }, { repere: 'piege', texte: 'Le piège à éviter.' }],
+});
+
+window.Etapes.lancer({
+  id: 'banque_svt_ch4_ecrire_arnm', titre: 'Écrire l’ARNm à partir d’un brin d’ADN', graine: 41,
+  parametres: { nt: { defaut: 'ATGGCATTCGGATAA', schema: 'brin non transcrit 5’→3’ (15 lettres A, T, C, G)', lire: v => (/^[ATCG]{15}$/.test(String(v).toUpperCase()) ? String(v).toUpperCase() : undefined) } },
+  vues: {
+    transcrit: vueDe('À partir du brin transcrit', 'Brin transcrit donné (3’→5’) : ARNm par complémentarité A→U, T→A, C→G, G→C, écrit 5’→3’. Glisser la poignée le long du gène ; toucher une base du brin transcrit la change.'),
+    non_transcrit: vueDe('À partir du brin non transcrit', 'Brin non transcrit donné (5’→3’) : ARNm = même séquence, T remplacé par U. Glisser la poignée ; toucher une base du brin non transcrit la change.'),
+  },
+  poignees: {
+    toucher: (x, y, k) => {
+      if (x < X0 - 10 || x > X0 + N * PAS + 10) return null;
+      if (Math.abs(y - Y_RAIL) < 18) return 'curseur';
+      const yb = k.vue === 'transcrit' ? Y_TR - LB - 4 : Y_NT - 4;
+      if (y >= yb - 4 && y <= yb + LB + 12) return 'base_' + Math.max(0, Math.min(N - 1, Math.floor((x - X0) / PAS)));
+      return null;
+    },
+    bouger: (id, x, y, k, api) => {
+      if (id !== 'curseur') return;
+      const i = Math.max(-1, Math.min(N - 1, Math.floor((x - X0) / PAS)));
+      api.setTime({ time_s: i < 0 ? T0 - .3 : Math.min(tBase(i) + .01, tBase(N - 1) + .01) });
+    },
+    lacher: (id, k) => {
+      if (!id.startsWith('base_')) return;
+      const i = +id.slice(5), suiv = { A: 'T', T: 'C', C: 'G', G: 'A' }, s = k.P.nt.split('');
+      if (k.vue === 'transcrit') s[i] = COMP[suiv[COMP[s[i]]]]; else s[i] = suiv[s[i]];
+      k.P.nt = s.join('');
+      window.Tableau.bulle(document.getElementById('feedback'), 'Base changée : l’ARNm suit → 5’ ' + triplets(k.P.nt.replace(/T/g, 'U')) + ' 3’.');
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

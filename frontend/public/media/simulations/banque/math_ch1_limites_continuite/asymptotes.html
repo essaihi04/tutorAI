@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire les asymptotes sur la courbe — limites</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : la courbe de f(x) = (2x + 1)/(x − 1) se trace ; un point part vers +∞ et la courbe se colle à la droite y = 2, puis il s’approche de 1 par la droite et la branche part vers le haut le long de la droite x = 1"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/limites-continuite-tableau/lc-outils.js"></script>
+<script>
+/*
+ * Banque des visuels du tuteur, cours « Limites et continuité » (math_ch1_limites_continuite), compétence K1 :
+ * interpréter géométriquement une limite. Vue unique : ?vue=deux_asymptotes.
+ * f(x) = (2x + 1)/(x − 1) = 2 + 3/(x − 1) : lim f = 2 en ±∞ (asymptote horizontale y = 2),
+ * lim f = +∞ en 1⁺ et −∞ en 1⁻ (asymptote verticale x = 1). Toutes les valeurs sont calculées à partir de f.
+ * Moments : repere_pose, vers_infini, valeurs_infini, horizontale, vers_un, valeurs_un, verticale, branche_gauche (= fin).
+ */
+const fr = MathsTableau.fr;
+const f = x => (2 * x + 1) / (x - 1);
+const R = Lexique.maths.ROLES;
+const OPT = { x0: 50, y0: 58, w: 360, h: 300, xmin: -4, xmax: 7, ymin: -7, ymax: 11, gx: [[1, '1'], [4, '4']], gy: [[2, '2'], [8, '8'], [-4, '−4']] };
+const opt = (K) => ({ ...OPT, w: LC.gw(K, OPT.w) });
+// un nombre très grand ou très proche de 1, écrit à la française
+const val = (x, d) => fr(x, d);
+
+LC.page({ net: true,
+  id: 'banque_lc_asymptotes', titre: 'Lire les asymptotes sur la courbe',
+  texte: 'Banque du tuteur (Limites et continuité) : la courbe de f(x) = (2x + 1)/(x − 1) ; un point part vers +∞ (f(x) → 2 : asymptote horizontale y = 2), puis vers 1 par la droite (f(x) → +∞ : asymptote verticale x = 1)',
+  vues: {
+    deux_asymptotes: {
+      titre: 'f(x) = (2x + 1)/(x − 1) : deux limites, deux droites',
+      dessiner(c, K) {
+        const COL = LC.col(K, 452), T = (t) => LC.t(K, t);
+        K.titre('Une limite, une droite');
+        const G = K.axes(opt(K));
+        c.texte('f(x) = ⟦2x + 1|x − 1⟧', COL, 84, { couleur: R.courbe, taille: T(21) });
+        c.repere('fonction', COL - 4, 56, 190, 50, 'la fonction f');
+        K.marque('repere_pose');
+
+        // ① x → +∞ : la branche droite se trace de 2 vers le bord ; le point la suit, puis « sort du tableau »
+        const t = LC.temps(c);
+        c.pause(.3); const a0 = c.cur;
+        K.anime(2.4, p => K.courbePart(G, f, 2, 6.9, p, { couleur: R.courbe }));
+        c.repere('M_infini', G.X(6.9) - 14, G.Y(f(6.9)) - 14, 28, 28, 'le point qui part vers +∞');
+        K.marque('vers_infini');
+        // la courbe continue hors du tableau : les valeurs s'allument une à une (10, 100, 1000)
+        const a1 = c.cur; K.anime(2.4, () => {});
+        K.marque('valeurs_infini');
+        c.pause(.3);
+        Lexique.maths.asymptote(c, G, { y: 2 });
+        c.texte('y = 2', G.X(-3.9), G.Y(2) - 9, { couleur: R.asymptote, taille: T(17) });
+        c.repere('horizontale', G.x0, G.Y(2) - 10, G.w, 20, 'la droite y = 2');
+        LC.limite(c, COL, 196, 'x → +∞', 'f(x) = 2', { couleur: 'vert', taille: T(20) });
+        c.texte('donc y = 2 : asymptote horizontale', COL, 238, { couleur: 'vert', taille: T(18) });
+        c.repere('conclusion_h', COL - 4, 176, 330, 72, 'asymptote horizontale y = 2');
+        K.marque('horizontale');
+
+        // ② x → 1⁺ : la branche droite se trace de 2 vers 1 ; elle monte et sort par le haut du repère
+        c.pause(.4); const b0 = c.cur;
+        K.anime(2.4, p => K.courbePart(G, f, 2, 1.04, p, { couleur: R.courbe }));
+        c.repere('M_un', G.X(1.15) - 14, G.y0 - 4, 28, 30, 'le point qui s’approche de 1 par la droite');
+        K.marque('vers_un');
+        const b1 = c.cur; K.anime(2.4, () => {});
+        K.marque('valeurs_un');
+        // le point et sa ligne de valeurs : une seule ligne par phase, réécrite (jamais deux textes l'un sur l'autre)
+        c.direct(() => {
+          const ligne = (s, y, cadre) => {
+            if (cadre) c.rect(COL - 6, y - 22, 300, 32, { couleur: R.point, arrondi: 8, largeur: 1.2, alpha: .5 });
+            c.texte(s, COL, y, { couleur: R.point, taille: T(18) });
+          };
+          const pas = (u) => Math.min(2, Math.floor(Math.min(.999, u) * 3));
+          if (t >= a0) {
+            if (t < a1) {
+              const p = Math.min(1, (t - a0) / 2.4), x = 2 + 4.9 * p;
+              K.rond(G, x, f(x), true, R.point);
+              ligne(`x = ${val(x, 1)}  →  f(x) = ${val(f(x), 2)}`, 140);
+            } else {
+              const x = [10, 100, 1000][pas((t - a1) / 2.4)];
+              if (t < b0) { K.rond(G, 6.9, f(6.9), true, R.point); c.fleche(G.X(6.9) + 8, G.Y(f(6.9)), G.X(6.9) + 28, G.Y(f(6.9)), { couleur: R.point, largeur: 1.8, tete: 7 }); }
+              ligne(`x = ${x}  →  f(x) = ${val(f(x), 3)}`, 140, true);
+            }
+          }
+          if (t >= b0) {
+            const haut = (x) => { const y = f(x), yc = Math.min(G.ymax - 0.3, y); K.rond(G, x, yc, true, R.point); if (y > G.ymax - 0.3) c.fleche(G.X(x), G.Y(yc) - 6, G.X(x), G.Y(yc) - 24, { couleur: R.point, largeur: 1.8, tete: 7 }); };
+            if (t < b1) {
+              const p = Math.min(1, (t - b0) / 2.4), x = 2 - 0.85 * p;
+              haut(x); ligne(`x = ${val(x, 2)}  →  f(x) = ${val(f(x), 1)}`, 282);
+            } else {
+              const x = [1.1, 1.01, 1.001][pas((t - b1) / 2.4)];
+              haut(1.15); ligne(`x = ${val(x, 3)}  →  f(x) = ${val(f(x), 0)}`, 282, true);
+            }
+          }
+        });
+        c.pause(.3);
+        Lexique.maths.asymptote(c, G, { x: 1 });
+        c.texte('x = 1', G.X(1) + 8, G.y0 + G.h - 8, { couleur: R.asymptote, taille: T(17) });
+        c.repere('verticale', G.X(1) - 10, G.y0, 20, G.h, 'la droite x = 1');
+        LC.limite(c, COL, 338, 'x → 1⁺', 'f(x) = +∞', { couleur: 'vert', taille: T(20) });
+        c.texte('donc x = 1 : asymptote verticale', COL, 380, { couleur: 'vert', taille: T(18) });
+        c.repere('conclusion_v', COL - 4, 318, 330, 72, 'asymptote verticale x = 1');
+        K.marque('verticale');
+
+        // ③ l'autre branche, à gauche de 1 : elle plonge vers −∞ et se colle à y = 2 vers −∞
+        c.pause(.4);
+        K.anime(2.2, p => K.courbePart(G, f, -3.95, 0.955, p, { couleur: R.courbe }));
+        c.texte('x → 1⁻ : f(x) → −∞', G.X(-3.8), G.Y(-5.6), { couleur: R.courbe, taille: T(16) });
+        c.repere('branche_gauche', G.x0, G.Y(1.5), G.X(0.95) - G.x0, G.y0 + G.h - G.Y(1.5), 'la branche à gauche de 1');
+        K.marque('branche_gauche');
+      },
+      decrire: {
+        repere_pose: 'Un repère ; écrit : f(x) = (2x + 1)/(x − 1).',
+        vers_infini: 'La branche à droite de 1 se trace de x = 2 vers la droite ; un point jaune la suit jusqu’à x = 6,9 où f(x) = 2,51.',
+        valeurs_infini: 'Le point sort du tableau : x = 10 donne f(x) = 2,333, x = 100 donne 2,03, x = 1000 donne 2,003 : f(x) se rapproche de 2.',
+        horizontale: 'La droite y = 2 est tracée en pointillés blancs ; écrit en vert : lim f(x) = 2 quand x → +∞, donc y = 2 est asymptote horizontale.',
+        vers_un: 'La branche se trace de x = 2 vers x = 1 par la droite : elle monte et sort par le haut du repère.',
+        valeurs_un: 'x = 1,1 donne f(x) = 32 ; x = 1,01 donne 302 ; x = 1,001 donne 3002 : f(x) devient aussi grand qu’on veut.',
+        verticale: 'La droite x = 1 est tracée en pointillés blancs ; écrit en vert : lim f(x) = +∞ quand x → 1⁺, donc x = 1 est asymptote verticale.',
+        branche_gauche: 'L’autre branche, à gauche de 1, se trace : elle plonge vers −∞ près de x = 1 et se colle à y = 2 vers −∞.',
+      },
+      motifs: { vers_infini: 'le point part vers +∞', valeurs_infini: 'f(x) se rapproche de 2', horizontale: 'asymptote horizontale y = 2', vers_un: 'le point s’approche de 1', valeurs_un: 'f(x) devient très grand', verticale: 'asymptote verticale x = 1', branche_gauche: 'la branche de gauche' },
+      explication: [
+        { repere: 'horizontale', texte: 'Quand x part vers +∞, f(x) se rapproche de 2 : la courbe se colle à la droite y = 2.' },
+        { repere: 'verticale', texte: 'Quand x s’approche de 1 par la droite, f(x) devient très grand : la branche longe la droite x = 1.' },
+        { repere: 'conclusion_h', texte: 'Limite finie à l’infini : asymptote horizontale.' },
+        { repere: 'conclusion_v', texte: 'Limite infinie en un réel : asymptote verticale.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ensembles de points M(z)</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie : ensembles de points M(z) — le cercle |z − (1 + i)| = 2 parcouru par M, la médiatrice |z − 2| = |z − 2i| parcourue par M, et un point M à glisser pour comparer AM et BM"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels — cours math_ch6_nombres_complexes (K8, NC12) : ensembles de points M(z).
+ * Vues : ?vue=cercle (moments centre, traduction, parcours, cercle, piege)
+ *        ?vue=mediatrice (moments points, traduction, parcours, mediatrice, equation)
+ *        ?vue=libre (simulation : M à glisser ; moments points, mediatrice ; params mx, my)
+ * Tout est calculé : M parcourt exactement l’ensemble (cercle de centre A et de rayon 2 ; droite y = x).
+ */
+const { fr, PI, plan, codage } = NC;
+const XR = 392;
+const OPT_C = { x0: 36, y0: 50, w: 310, h: 310, xmin: -1.6, xmax: 3.6, ymin: -1.6, ymax: 3.6,
+  gx: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']], gy: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+const OPT_M = { x0: 36, y0: 50, w: 310, h: 310, xmin: -1.6, xmax: 3.4, ymin: -1.6, ymax: 3.4,
+  gx: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']], gy: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+
+/* Point nommé (cyan, comme les points du cours). */
+function pt(c, G, x, y, nom, dx = 10, dy = -8, align = 'left') {
+  c.point(G.X(x), G.Y(y), 5.5, 'cyan');
+  if (nom) c.texte(nom, G.X(x) + dx, G.Y(y) + dy, { couleur: 'cyan', taille: 18, align });
+}
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_ensembles', titre: 'Nombres complexes : ensembles de points',
+  texte: 'Construction à la craie : traduire une condition sur z en distances. |z − z_A| = AM ; |z − z_A| = r donne le cercle de centre A et de rayon r ; |z − z_A| = |z − z_B| donne AM = BM, la médiatrice de [AB] ; on vérifie avec z = x + iy',
+  vues: {
+    cercle: {
+      titre: 'Le cercle |z − (1 + i)| = 2',
+      dessiner(c, K) {
+        K.titre('L’ensemble des points M(z) tels que |z − (1 + i)| = 2');
+        const G = plan(c, K, OPT_C), U = G.X(1) - G.X(0);
+        const A = [G.X(1), G.Y(1)];
+        pt(c, G, 1, 1, 'A(1 + i)', 10, 20);
+        c.texte('|z − (1 + i)| = 2', XR, 92, { couleur: 'blanc', taille: 22 });
+        c.repere('centre', A[0] - 16, A[1] - 16, 110, 46, 'le point A d’affixe 1 + i');
+        K.marque('centre');
+        c.pause(.3);
+        c.rect(XR - 10, 112, 238, 40, { couleur: 'jaune', arrondi: 8, largeur: 1.7 });
+        c.texte('|z − z_A| = AM', XR, 140, { couleur: 'jaune', taille: 22 });
+        c.texte('ici z_A = 1 + i, donc AM = 2', XR, 184, { couleur: 'blanc', taille: 19 });
+        c.repere('traduction', XR - 12, 108, 300, 90, '|z − z_A| = AM : la condition dit AM = 2');
+        K.marque('traduction');
+        c.pause(.3);
+        // M parcourt l’ensemble : à chaque instant AM = 2 exactement
+        const a0 = PI / 4;
+        K.anime(3.4, p => {
+          const a = a0 + 2 * PI * p;
+          const pts = [];
+          for (let i = 0; i <= 120; i++) { const b = a0 + 2 * PI * p * i / 120; pts.push([A[0] + 2 * U * Math.cos(b), A[1] - 2 * U * Math.sin(b)]); }
+          if (pts.length > 1) c.trait(pts, { couleur: 'vert', largeur: 2.8, tremble: .2 });
+          const M = [A[0] + 2 * U * Math.cos(a), A[1] - 2 * U * Math.sin(a)];
+          c.ligne(A[0], A[1], M[0], M[1], { couleur: 'orange', largeur: 2.4 });
+          const mx = (A[0] + M[0]) / 2 - Math.sin(a) * 16, my = (A[1] + M[1]) / 2 - Math.cos(a) * 16;
+          c.texte('2', mx, my + 7, { couleur: 'orange', taille: 20, align: 'center' });
+          c.point(M[0], M[1], 5.5, 'cyan');
+          c.texte('M', M[0] + 12 * Math.cos(a), M[1] - 12 * Math.sin(a) + 6, { couleur: 'cyan', taille: 18, align: Math.cos(a) < -.3 ? 'right' : 'left' });
+        });
+        c.texte('M tourne, AM reste égal à 2', XR, 226, { couleur: 'blanc', taille: 19 });
+        c.repere('parcours', A[0] - 2 * U - 6, A[1] - 2 * U - 6, 4 * U + 12, 4 * U + 12, 'M parcourt l’ensemble : AM = 2 à chaque instant');
+        K.marque('parcours');
+        c.pause(.3);
+        c.rect(XR - 10, 248, 300, 72, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        c.texte('le cercle de centre A(1 + i)', XR, 276, { couleur: 'vert', taille: 20 });
+        c.texte('et de rayon 2', XR, 306, { couleur: 'vert', taille: 20 });
+        c.repere('cercle', XR - 12, 244, 304, 80, 'l’ensemble : le cercle de centre A(1 + i) et de rayon 2');
+        K.marque('cercle');
+        c.pause(.4);
+        c.texte('⚠ |z + 1 − i| = |z − (−1 + i)|', XR, 358, { couleur: 'rose', taille: 18 });
+        c.texte('le centre est −1 + i : on écrit z − z_A', XR, 386, { couleur: 'rose', taille: 17 });
+        c.repere('piege', XR - 12, 336, 330, 60, 'piège : écrire la condition sous la forme |z − z_A| pour lire le centre');
+        K.marque('piege');
+      },
+      decrire: {
+        centre: 'Un plan complexe (axe réel, axe imaginaire, O, u, v) ; le point A(1 + i) en cyan ; à droite « |z − (1 + i)| = 2 ».',
+        traduction: 'Encadré jaune « |z − z_A| = AM » ; dessous « ici z_A = 1 + i, donc AM = 2 ».',
+        parcours: 'Un point M fait le tour de A en restant à la distance 2 (segment AM orange marqué « 2 ») ; il laisse derrière lui un cercle vert ; à droite « M tourne, AM reste égal à 2 ».',
+        cercle: 'Encadré vert « le cercle de centre A(1 + i) et de rayon 2 ».',
+        piege: 'En rose : « ⚠ |z + 1 − i| = |z − (−1 + i)| », « le centre est −1 + i : on écrit z − z_A ».',
+      },
+      motifs: { centre: 'le point A(1 + i)', traduction: '|z − z_A| = AM', parcours: 'M parcourt le cercle', cercle: 'le cercle de centre A, rayon 2', piege: 'le piège du signe' },
+      explication: [
+        { repere: 'centre', texte: 'On place A, le point d’affixe 1 + i.' },
+        { repere: 'traduction', texte: '|z − z_A| est la distance AM : la condition dit AM = 2.' },
+        { repere: 'parcours', texte: 'Tous les points à la distance 2 de A : M fait le tour de A.' },
+        { repere: 'cercle', texte: 'L’ensemble est le cercle de centre A(1 + i) et de rayon 2.' },
+        { repere: 'piege', texte: 'Avec un +, on réécrit d’abord : |z + 1 − i| = |z − (−1 + i)|, centre −1 + i.' },
+      ],
+    },
+    mediatrice: {
+      titre: 'La médiatrice |z − 2| = |z − 2i|',
+      dessiner(c, K) {
+        K.titre('L’ensemble des points M(z) tels que |z − 2| = |z − 2i|');
+        const G = plan(c, K, OPT_M);
+        const A = [G.X(2), G.Y(0)], B = [G.X(0), G.Y(2)];
+        pt(c, G, 2, 0, 'A(2)', 6, 26);
+        pt(c, G, 0, 2, 'B(2i)', -12, -8, 'right');
+        c.ligne(A[0], A[1], B[0], B[1], { couleur: 'faible', largeur: 1.6, pointille: [5, 5] });
+        c.repere('points', B[0] - 70, B[1] - 26, A[0] - B[0] + 110, A[1] - B[1] + 56, 'les points A(2) et B(2i)');
+        K.marque('points');
+        c.pause(.3);
+        c.texte('|z − 2| = AM', XR, 92, { couleur: 'blanc', taille: 21 });
+        c.texte('|z − 2i| = BM', XR, 126, { couleur: 'blanc', taille: 21 });
+        c.rect(XR - 10, 144, 214, 40, { couleur: 'jaune', arrondi: 8, largeur: 1.7 });
+        c.texte('la condition : AM = BM', XR, 172, { couleur: 'jaune', taille: 20 });
+        c.repere('traduction', XR - 12, 68, 300, 120, '|z − 2| = AM et |z − 2i| = BM : la condition dit AM = BM');
+        K.marque('traduction');
+        c.pause(.3);
+        // M glisse sur la droite y = x (la médiatrice) : AM = BM à chaque instant, codé par deux traits
+        const t0 = -1.3, t1 = 3.1;
+        K.anime(3.6, p => {
+          const t = p < .7 ? t0 + (t1 - t0) * (p / .7) : t1 - (t1 - 1.9) * ((p - .7) / .3);
+          const tMax = p < .7 ? t : t1;
+          c.trait([[G.X(t0), G.Y(t0)], [G.X(tMax), G.Y(tMax)]], { couleur: 'vert', largeur: 2.8, tremble: .2 });
+          const M = [G.X(t), G.Y(t)];
+          c.ligne(A[0], A[1], M[0], M[1], { couleur: 'orange', largeur: 2.2 });
+          c.ligne(B[0], B[1], M[0], M[1], { couleur: 'orange', largeur: 2.2 });
+          codage(c, A[0], A[1], M[0], M[1], 2, 'jaune');
+          codage(c, B[0], B[1], M[0], M[1], 2, 'jaune');
+          c.point(M[0], M[1], 5.5, 'cyan');
+          c.texte('M', M[0] + 12, M[1] - 4, { couleur: 'cyan', taille: 18 });
+        });
+        c.texte('M glisse : AM = BM toujours', XR, 220, { couleur: 'blanc', taille: 19 });
+        c.repere('parcours', G.X(-1.4), G.Y(3.2), G.X(3.2) - G.X(-1.4), G.Y(-1.4) - G.Y(3.2), 'M glisse sur la droite : AM = BM à chaque instant');
+        K.marque('parcours');
+        c.pause(.3);
+        c.rect(XR - 10, 240, 248, 40, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        c.texte('la médiatrice de [AB]', XR, 268, { couleur: 'vert', taille: 21 });
+        c.repere('mediatrice', XR - 12, 236, 252, 48, 'l’ensemble : la médiatrice de [AB]');
+        K.marque('mediatrice');
+        c.pause(.4);
+        K.lignes(XR, 316, [
+          { t: 'z = x + iy : (x − 2)² + y² = x² + (y − 2)²', couleur: 'blanc', taille: 17 },
+          { t: '−4x + 4 = −4y + 4, donc y = x', couleur: 'vert', taille: 19 },
+        ], 32);
+        c.texte('y = x', G.X(3.05), G.Y(3.05) + 24, { couleur: 'vert', taille: 18, align: 'right' });
+        c.repere('equation', XR - 12, 296, 360, 66, 'avec z = x + iy : la droite d’équation y = x');
+        K.marque('equation');
+      },
+      decrire: {
+        points: 'Un plan complexe ; A(2) sur l’axe réel et B(2i) sur l’axe imaginaire, reliés par un pointillé.',
+        traduction: 'À droite « |z − 2| = AM », « |z − 2i| = BM », encadré jaune « la condition : AM = BM ».',
+        parcours: 'Un point M glisse sur une droite verte qui passe par O ; les segments AM et BM, orange, portent le même codage (deux traits) ; à droite « M glisse : AM = BM toujours ».',
+        mediatrice: 'Encadré vert « la médiatrice de [AB] ».',
+        equation: 'Dessous « z = x + iy : (x − 2)² + y² = x² + (y − 2)² » et, en vert, « −4x + 4 = −4y + 4, donc y = x » ; la droite verte est marquée « y = x ».',
+      },
+      motifs: { points: 'A(2) et B(2i)', traduction: 'AM = BM', parcours: 'M glisse sur la médiatrice', mediatrice: 'la médiatrice de [AB]', equation: 'l’équation y = x' },
+      explication: [
+        { repere: 'points', texte: 'A a pour affixe 2, B a pour affixe 2i.' },
+        { repere: 'traduction', texte: '|z − 2| = AM et |z − 2i| = BM : la condition dit AM = BM.' },
+        { repere: 'parcours', texte: 'M est toujours à égale distance de A et de B.' },
+        { repere: 'mediatrice', texte: 'L’ensemble des points équidistants de A et B : la médiatrice de [AB].' },
+        { repere: 'equation', texte: 'Avec z = x + iy, on retrouve son équation : y = x.' },
+      ],
+    },
+    libre: {
+      titre: 'À toi : glisse M',
+      params: { mx: { min: -1.5, max: 3, pas: .5, defaut: 2.5, sens: 'partie réelle de z' }, my: { min: -1.5, max: 3, pas: .5, defaut: .5, sens: 'partie imaginaire de z' } },
+      dessiner(c, K) {
+        K.titre('Glisse M : est-il sur l’ensemble |z − 2| = |z − 2i| ?');
+        const G = plan(c, K, OPT_M);
+        const A = [G.X(2), G.Y(0)], B = [G.X(0), G.Y(2)];
+        c.ligne(G.X(-1.5), G.Y(-1.5), G.X(3.3), G.Y(3.3), { couleur: 'faible', largeur: 1.8, pointille: [8, 6] });
+        c.texte('médiatrice de [AB]', G.X(3.3), G.Y(3.3) - 4, { couleur: 'faible', taille: 15, align: 'right' });
+        pt(c, G, 2, 0, 'A(2)', 6, 26);
+        pt(c, G, 0, 2, 'B(2i)', -12, -8, 'right');
+        c.repere('points', B[0] - 70, B[1] - 26, A[0] - B[0] + 110, A[1] - B[1] + 56, 'les points A(2) et B(2i)');
+        K.marque('points');
+        c.pause(.2);
+        const x = K.P.mx, y = K.P.my, M = [G.X(x), G.Y(y)];
+        const am2 = (x - 2) ** 2 + y ** 2, bm2 = x ** 2 + (y - 2) ** 2, egal = Math.abs(am2 - bm2) < 1e-9;
+        c.ligne(A[0], A[1], M[0], M[1], { couleur: 'orange', largeur: 2.4 });
+        c.ligne(B[0], B[1], M[0], M[1], { couleur: 'violet', largeur: 2.4 });
+        if (egal) { codage(c, A[0], A[1], M[0], M[1], 2, 'jaune'); codage(c, B[0], B[1], M[0], M[1], 2, 'jaune'); }
+        c.point(M[0], M[1], 7, 'cyan');
+        c.texte('M', M[0] + 12, M[1] - 8, { couleur: 'cyan', taille: 19 });
+        c.texte(`z = ${NC.cplx(x, y, 1)}`, XR, 92, { couleur: 'cyan', taille: 22 });
+        c.texte(`AM = |z − 2| ≈ ${fr(Math.sqrt(am2), 2)}`, XR, 138, { couleur: 'orange', taille: 21 });
+        c.texte(`BM = |z − 2i| ≈ ${fr(Math.sqrt(bm2), 2)}`, XR, 176, { couleur: 'violet', taille: 21 });
+        if (egal) {
+          c.rect(XR - 10, 202, 300, 70, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+          c.texte('AM = BM : M est sur', XR, 230, { couleur: 'vert', taille: 20 });
+          c.texte('la médiatrice de [AB]', XR, 260, { couleur: 'vert', taille: 20 });
+        } else {
+          c.texte('AM ≠ BM : M n’est pas', XR, 230, { couleur: 'blanc', taille: 20 });
+          c.texte('sur l’ensemble', XR, 260, { couleur: 'blanc', taille: 20 });
+        }
+        c.texte('les points où AM = BM :', XR, 320, { couleur: 'jaune', taille: 18 });
+        c.texte('Re(z) = Im(z), la droite y = x', XR, 348, { couleur: 'jaune', taille: 18 });
+        c.repere('mediatrice', XR - 12, 64, 330, 296, 'les distances AM et BM pour la position de M');
+        K.marque('mediatrice');
+      },
+      poignees(K) {
+        const G = K.grille(OPT_M);
+        return [{ id: 'M', x: G.X(K.P.mx), y: G.Y(K.P.my), bouger: (px, py) => { const [u, v] = G.inv(px, py); return { mx: u, my: v }; } }];
+      },
+      lecture: K => {
+        const x = K.P.mx, y = K.P.my, am = Math.hypot(x - 2, y), bm = Math.hypot(x, y - 2);
+        return `z = ${NC.cplx(x, y, 1)} : AM ≈ ${fr(am, 2)}, BM ≈ ${fr(bm, 2)}` + (Math.abs(am - bm) < 1e-9 ? ' : AM = BM, M est sur la médiatrice de [AB].' : ' : AM ≠ BM, M n’est pas sur l’ensemble.');
+      },
+      decrire: K => ({
+        points: 'Un plan complexe ; A(2), B(2i) et la médiatrice de [AB] en pointillé pâle (la droite y = x).',
+        mediatrice: `Le point M (à glisser) en z = ${NC.cplx(K.P.mx, K.P.my, 1)} ; AM en orange, BM en violet ; à droite AM ≈ ${fr(Math.hypot(K.P.mx - 2, K.P.my), 2)} et BM ≈ ${fr(Math.hypot(K.P.mx, K.P.my - 2), 2)} ; ` + (Math.abs(K.P.mx - K.P.my) < 1e-9 ? 'encadré vert « AM = BM : M est sur la médiatrice de [AB] ».' : '« AM ≠ BM : M n’est pas sur l’ensemble ».'),
+      }),
+      motifs: { points: 'A, B et la médiatrice', mediatrice: 'AM et BM' },
+      explication: [
+        { repere: 'points', texte: 'A(2), B(2i) ; la droite pâle est la médiatrice de [AB].' },
+        { repere: 'mediatrice', texte: 'Glisse M : quand AM = BM, M est sur la médiatrice, la droite y = x.' },
+      ],
+    },
+  },
+});
+if (window.__maths && !window.__maths.def.vues[window.__maths.vue].params) document.getElementById('run').dataset.professorControl = 'start reset pause resume play_until set_time';
+else document.getElementById('run').dataset.professorControl = 'start reset pause resume play_until set_time set_parameters';
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

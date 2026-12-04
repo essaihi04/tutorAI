@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le domaine de ln(u(x)) : on promène x</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La courbe de u(x) = x² − x − 2 ; on promène x sur l’axe : ln(u(x)) existe seulement là où la courbe de u est au-dessus de l’axe ; le tableau de signe de u et le domaine de f"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Fonctions logarithmiques » (math_ch5_fonctions_ln), compétence K2 (ensemble de définition).
+ * Simulation : f(x) = ln(x² − x − 2). L’élève promène x (poignée sur l’axe) : ln(u(x)) n’existe que si u(x) > 0, c’est-à-dire
+ * là où la courbe de u est AU-DESSUS de l’axe des abscisses. Puis le tableau de signe de u et D_f.
+ * Vue : ?vue=trinome (param x). Moments : courbe_u, signe, promenade, tableau, domaine, courbe_f.
+ * Repères : courbe_u, verdict, tableau, domaine, courbe_f.
+ */
+const fr = MathsTableau.fr, R = Lexique.maths.ROLES;
+const u = x => x * x - x - 2;            // u(x) = (x + 1)(x − 2)
+const f = x => Math.log(u(x));
+const OPT = { x0: 46, y0: 52, w: 380, h: 320, xmin: -3.4, xmax: 4.4, ymin: -3.2, ymax: 5.2,
+  gx: [[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[-2, '−2'], [2, '2'], [4, '4']], nomx: 'x', nomy: 'y' };
+const XR = 468;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_domaine', titre: 'Fonctions logarithmiques',
+  texte: 'Simulation à la craie : f(x) = ln(x² − x − 2). La courbe de u(x) = x² − x − 2 ; l’élève promène x sur l’axe des abscisses : ln(u(x)) existe seulement si u(x) > 0, là où la courbe de u est au-dessus de l’axe ; tableau de signe de u (racines −1 et 2) et D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[ ; enfin la courbe de f, qui n’existe qu’au-dessus des parties vertes',
+  vues: {
+    trinome: {
+      titre: 'ln(u(x)) existe seulement si u(x) > 0',
+      params: { x: { min: -3.2, max: 4.2, pas: 0.1, defaut: 3, sens: 'la valeur de x promenée sur l’axe' } },
+      dessiner(c, K) {
+        K.titre('ln(u(x)) existe seulement si u(x) > 0');
+        const G = K.axes(OPT);
+        c.texte('f(x) = ln(x² − x − 2)', XR, 74, { couleur: 'jaune', taille: 22 });
+        c.texte('u(x) = x² − x − 2', XR, 106, { couleur: R.courbe, taille: 20 });
+        K.anime(1.4, p => K.courbePart(G, u, -3.3, 4.3, p, { couleur: R.courbe }));
+        c.texte('u', G.X(3.3), G.Y(u(3.3)) + 4, { couleur: R.courbe, taille: 22 });
+        c.repere('courbe_u', G.X(-2.6), G.Y(5), G.X(3.7) - G.X(-2.6), G.Y(-2.4) - G.Y(5), 'la courbe de u');
+        K.marque('courbe_u');
+        c.pause(.3);
+        // les racines, puis les parties de l’axe où u(x) > 0 (vert) et u(x) ≤ 0 (rouge)
+        K.rond(G, -1, 0, true, R.point); K.rond(G, 2, 0, true, R.point);
+        K.anime(1, p => {
+          LnAjouts.segmentAxe(c, G, G.xmin, G.xmin + (-1 - G.xmin) * p, R.positif);
+          if (p > .5) LnAjouts.segmentAxe(c, G, -1, -1 + 3 * (p - .5) * 2, R.negatif);
+          if (p >= 1) LnAjouts.segmentAxe(c, G, 2, G.xmax, R.positif);
+        });
+        K.zone(G, u, 0, -1, 2, { couleur: R.negatif, alpha: .14 * K.apparait(.8) });
+        c.texte('u(x) ≤ 0', G.X(0.5), G.Y(-0.7), { couleur: R.negatif, taille: 18, align: 'center' });
+        K.marque('signe');
+        c.pause(.3);
+        // la promenade : x part de −3 et va jusqu’à la valeur réglée
+        const xf = K.P.x;
+        let xc = xf;
+        K.anime(2.6, p => {
+          xc = p < 1 ? -3 + (xf + 3) * p : xf;
+          LnAjouts.promenade(c, G, xc, u(xc));
+        });
+        const ok = u(xf) > 0;
+        c.texte('x = ' + fr(xf, 1) + ' :  u(x) = ' + fr(u(xf), 2), XR, 150, { couleur: 'blanc', taille: 19 });
+        c.texte(ok ? 'u(x) > 0 : ln(u(x)) existe' : 'u(x) ≤ 0 : ln(u(x)) n’existe pas', XR, 180, { couleur: ok ? 'vert' : 'rose', taille: 19, max: 760 - XR - 8 });
+        c.repere('verdict', XR - 6, 128, 290, 60, ok ? 'ici ln(u(x)) existe' : 'ici ln(u(x)) n’existe pas');
+        K.marque('promenade');
+        c.pause(.4);
+        // tableau de signe de u
+        const tx = XR, ty = 208, tw = 286, c1 = 56;
+        c.ligne(tx, ty + 30, tx + tw, ty + 30, { couleur: 'blanc', largeur: 1.4 });
+        c.ligne(tx + c1, ty, tx + c1, ty + 64, { couleur: 'blanc', largeur: 1.4 });
+        c.texte('x', tx + 22, ty + 22, { couleur: 'blanc', taille: 18 });
+        const xs = [[tx + c1 + 22, '−∞'], [tx + c1 + 92, '−1'], [tx + c1 + 162, '2'], [tx + tw - 26, '+∞']];
+        for (const [px, s] of xs) c.texte(s, px, ty + 22, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.pause(.1);
+        c.texte('u(x)', tx + 8, ty + 56, { couleur: R.courbe, taille: 18 });
+        const sg = [[tx + c1 + 57, '+', R.positif], [tx + c1 + 92, '0', 'blanc'], [tx + c1 + 127, '−', R.negatif], [tx + c1 + 162, '0', 'blanc'], [tx + c1 + 197, '+', R.positif]];
+        for (const [px, s, k] of sg) { c.texte(s, px, ty + 56, { couleur: k, taille: 20, align: 'center' }); c.pause(.08); }
+        c.repere('tableau', tx - 4, ty - 4, tw + 8, 72, 'le tableau de signe de u');
+        K.marque('tableau');
+        c.pause(.3);
+        c.texte('x ∈ D_f ⇔ u(x) > 0', XR, 310, { couleur: 'blanc', taille: 19 });
+        c.rect(XR - 8, 324, 292, 42, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        c.texte('D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[', XR + 2, 352, { couleur: 'vert', taille: 20, max: 276 });
+        c.repere('domaine', XR - 8, 324, 292, 42, 'D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[');
+        K.marque('domaine');
+        c.pause(.4);
+        // la courbe de f : seulement au-dessus des parties vertes, avec deux branches qui plongent vers −∞
+        K.anime(1.6, p => {
+          LnAjouts.courbeFine(c, G, f, -3.3, -1, Math.min(1, p * 2), { couleur: R.courbe2, singulier: 'droite' });
+          if (p > .5) LnAjouts.courbeFine(c, G, f, 2, 4.3, (p - .5) * 2, { couleur: R.courbe2, singulier: 'gauche' });
+        });
+        c.texte('f', G.X(3.95), G.Y(f(3.95)) - 10, { couleur: R.courbe2, taille: 22 });
+        c.repere('courbe_f', G.X(-3.3), G.Y(3), G.X(4.3) - G.X(-3.3), G.Y(-3) - G.Y(3), 'la courbe de f, seulement au-dessus des parties vertes');
+        K.marque('courbe_f');
+      },
+      poignees: K => { const G = K.grille(OPT); return [{ id: 'x', x: G.X(K.P.x), y: G.Y(0), bouger: (px) => ({ x: G.inv(px, 0)[0] }) }]; },
+      lecture: K => { const v = u(K.P.x); return `x = ${fr(K.P.x, 1)} : u(x) = ${fr(v, 2)} ${v > 0 ? '> 0, ln(u(x)) existe' : '≤ 0, ln(u(x)) n’existe pas'}.`; },
+      decrire: K => ({
+        courbe_u: 'Un repère ; à droite « f(x) = ln(x² − x − 2) » et « u(x) = x² − x − 2 » ; la parabole de u en cyan.',
+        signe: 'Les racines −1 et 2 en jaune ; l’axe des abscisses est vert à gauche de −1 et à droite de 2 (u(x) > 0), rouge entre −1 et 2 (« u(x) ≤ 0 », la parabole sous l’axe, zone rouge).',
+        promenade: `Un point x glisse sur l’axe jusqu’à x = ${fr(K.P.x, 1)}, avec un trait pointillé vers la courbe de u : u(x) = ${fr(u(K.P.x), 2)} ; ${u(K.P.x) > 0 ? 'écrit en vert « u(x) > 0 : ln(u(x)) existe »' : 'écrit en rose « u(x) ≤ 0 : ln(u(x)) n’existe pas »'}.`,
+        tableau: 'À droite, le tableau de signe de u : x de −∞ à +∞, racines −1 et 2 ; u(x) : + 0 − 0 +.',
+        domaine: 'Écrit « x ∈ D_f ⇔ u(x) > 0 », puis encadré vert « D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[ ».',
+        courbe_f: 'La courbe de f en violet, en deux morceaux : à gauche de −1 et à droite de 2 seulement ; chaque morceau plonge vers −∞ près de −1 et de 2 (asymptotes verticales x = −1 et x = 2).',
+      }),
+      motifs: { courbe_u: 'la courbe de u', signe: 'le signe de u sur l’axe', promenade: 'x promené', tableau: 'le tableau de signe', domaine: 'le domaine', courbe_f: 'la courbe de f' },
+      explication: [
+        { repere: 'courbe_u', texte: 'ln(u(x)) existe seulement quand u(x) > 0 : on regarde où la courbe de u est au-dessus de l’axe.' },
+        { repere: 'verdict', texte: 'Promène x : au-dessus de l’axe, ln existe ; sous l’axe ou sur l’axe, il n’existe pas.' },
+        { repere: 'tableau', texte: 'u(x) = (x + 1)(x − 2) : positif à l’extérieur des racines −1 et 2.' },
+        { repere: 'domaine', texte: 'D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[ : les bornes −1 et 2 sont exclues, car ln 0 n’existe pas.' },
+        { repere: 'courbe_f', texte: 'La courbe de f n’existe qu’au-dessus des parties vertes de l’axe.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
