@@ -41,7 +41,9 @@ NOMS_METHODES = {
     "simulation": "une simulation manipulée au tableau",
     "image": "une image commentée",
     "table": "un tableau comparatif",
-    "schema": "un schéma",
+    "schema": "un schéma ou un croquis légendé",
+    "animation": "une animation pas à pas",
+    "scene": "une scène du cours (expérience, document)",
     "scientific": "une figure scientifique",
     "tableau": "le tableau écrit du tuteur",
     "aucun": "l'explication orale seule",
@@ -236,6 +238,88 @@ def bilan(evenements: Iterable[dict], deck: dict) -> dict:
             c["a_reprendre_avec"] = candidates[:2]
     return {"competences": list(par_comp.values()), "taux_par_methode": taux, "methodes_qui_marchent": marchent,
             "resume": {s: [c["label"] for c in par_comp.values() if c["statut"] == s] for s in ("acquis", "partiel", "non_acquis", "non_evalue")}}
+
+
+# ── La méthode de l'élève, par matière et récente (04/12/2026) ───────────────
+# Demande de l'utilisateur : la méthode qui marche avec un élève n'est pas la même en maths et en SVT, et elle
+# change avec le temps. On la calcule donc PAR MATIÈRE, sur les réponses jugées, en donnant plus de poids aux
+# essais récents : le poids d'un essai est divisé par deux chaque fois que DEMI_VIE_ESSAIS essais plus récents
+# de la même matière sont venus après lui.
+
+DEMI_VIE_ESSAIS = 5
+#: ce qui dit la forme de la question, pas la manière d'expliquer : hors du choix de la méthode
+FORMES_DE_QUESTION = ("question_cours", "exercice", "qcm", "vrai_faux", "directe")
+#: assez d'essais récents pour parler de « ce qui marche » (≈ deux essais tout récents)
+POIDS_MINIMUM = 1.5
+
+
+def matiere_du_cours(deck_id: str) -> str:
+    """maths, pc (physique et chimie) ou svt, d'après l'identifiant du cours."""
+    t = str(deck_id or "").lower()
+    if t.startswith("svt") or "biolog" in t:
+        return "svt"
+    if t.startswith("math"):
+        return "maths"
+    if t.startswith(("phys", "chem", "chim")):
+        return "pc"
+    return ""
+
+
+def _essais_juges(evenements: Iterable[dict]) -> list[tuple[dict, float]]:
+    """(premier essai, score) de chaque question jugée, dans l'ordre du temps (hors prédictions, rappels, passées)."""
+    questions: dict[tuple, list[dict]] = defaultdict(list)
+    ordre: dict[tuple, int] = {}
+    for i, e in enumerate(evenements):
+        if e.get("type") in TYPES_RAPPEL or e.get("type") == "prediction":
+            continue
+        cle = (e.get("deck_id", ""), e.get("slide_id", ""), e.get("cle", "q"))
+        questions[cle].append(e)
+        ordre.setdefault(cle, i)
+    sortie = []
+    for cle, tent in questions.items():
+        sc = score_question(tent)
+        if sc is None:
+            continue
+        premier = min(tent, key=lambda t: t.get("tentative", 1))
+        sortie.append((ordre[cle], str(premier.get("quand") or ""), premier, sc))
+    sortie.sort(key=lambda x: (x[1], x[0]))   # l'heure d'abord ; à défaut, l'ordre du fichier
+    return [(p, sc) for _, _, p, sc in sortie]
+
+
+def methodes_par_matiere(evenements: Iterable[dict], matiere: str) -> dict:
+    """Ce qui marche avec l'élève dans CETTE matière, les essais récents pesant plus que les anciens.
+
+    Rend {"taux": {méthode: réussite pondérée}, "poids": {méthode: poids des essais}, "ordre": [méthodes, la
+    meilleure d'abord], "d_abord": la méthode à essayer d'abord ("" si on ne sait pas encore)}.
+    """
+    essais = [(p, sc) for p, sc in _essais_juges(evenements) if matiere_du_cours(p.get("deck_id")) == matiere]
+    somme: dict[str, float] = defaultdict(float)
+    poids: dict[str, float] = defaultdict(float)
+    n = len(essais)
+    for rang, (premier, sc) in enumerate(essais):
+        w = 0.5 ** ((n - 1 - rang) / DEMI_VIE_ESSAIS)
+        for m in set(methodes_de(premier)):
+            if m in FORMES_DE_QUESTION:
+                continue
+            somme[m] += w * sc
+            poids[m] += w
+    taux = {m: round(somme[m] / poids[m], 2) for m in poids if poids[m] > 0}
+    solides = [m for m in taux if poids[m] >= POIDS_MINIMUM]
+    ordre = sorted(solides, key=lambda m: (-taux[m], -poids[m]))
+    d_abord = next((m for m in ordre if taux[m] >= SEUIL_PARTIEL and m != "aucun"), "")
+    return {"taux": taux, "poids": {m: round(v, 2) for m, v in poids.items()}, "ordre": ordre, "d_abord": d_abord}
+
+
+def methodes_ratees_sur(evenements: Iterable[dict], deck_id: str, competence_id: str) -> list[str]:
+    """Les méthodes dont le DERNIER essai sur cette compétence a échoué (une réussite plus récente les relève)."""
+    dernier: dict[str, float] = {}
+    for premier, sc in _essais_juges(evenements):
+        if premier.get("deck_id") != deck_id or competence_id not in (premier.get("competence_ids") or []):
+            continue
+        for m in set(methodes_de(premier)):
+            if m not in FORMES_DE_QUESTION:
+                dernier[m] = sc
+    return sorted(m for m, sc in dernier.items() if sc < SEUIL_ACQUIS)
 
 
 def lacunes(b: dict) -> list[dict]:

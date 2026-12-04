@@ -2096,15 +2096,22 @@ class SessionHandler:
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
             matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
-            choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
-                                       matiere=matiere, deja_montres=getattr(self, "_banque_deja", []))
+            from app.services import fiche_libre
             comp = getattr(self, "_competence_du_tour", None)
+            # (04/12/2026) les visuels indexés sur la compétence du tour passent devant ; la méthode qui marche avec
+            # l'élève dans cette matière d'abord, celles qui ont déjà échoué sur cette compétence reculées
+            d_abord, evitees = fiche_libre.methodes_pour_la_banque(getattr(self, "_etat_du_tour", None) if comp else None)
+            choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
+                                       matiere=(comp or {}).get("matiere") or matiere,
+                                       deja_montres=getattr(self, "_banque_deja", []), competence=comp,
+                                       methode_d_abord=d_abord, methodes_evitees=evitees)
             if not choisis and comp:
                 # demande vague mais compétence connue (préparation) : on cherche avec la compétence
                 requete = f"{comp['label']} {comp['deck_titre']}"
                 choisis = banque.candidats(requete, self._items_de_la_banque().values(), contexte=contexte,
                                            matiere=comp.get("matiere") or matiere,
-                                           deja_montres=getattr(self, "_banque_deja", []))
+                                           deja_montres=getattr(self, "_banque_deja", []), competence=comp,
+                                           methode_d_abord=d_abord, methodes_evitees=evitees)
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
             self._banque_proposes = [c["id"] for c in choisis]
             if not choisis and demande:
@@ -2135,9 +2142,11 @@ class SessionHandler:
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
             self._competence_du_tour = comp
+            self._etat_du_tour = None
             etat, perimetre_txt = None, ""
             if comp:
                 etat = fiche_libre.etat_de_l_eleve(suivi_acquis.lire(str(self.student_id)), comp)
+                self._etat_du_tour = etat
                 try:
                     from app.services import perimetre, prerequis
                     nom = {"svt": "SVT", "maths": "Mathématiques"}.get(
@@ -2147,7 +2156,8 @@ class SessionHandler:
                 except Exception:  # noqa: BLE001
                     perimetre_txt = ""
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
-                      f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
+                      f" — élève : {(etat or {}).get('statut', '-')} ; d'abord : {(etat or {}).get('d_abord', '-')}"
+                      f" ; autre : {(etat or {}).get('autre', '-')} ; ratées ici : {(etat or {}).get('echoue', [])}")
             return fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt)
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
@@ -2174,7 +2184,7 @@ class SessionHandler:
                 it = (banque.retrouver(choix, self._items_de_la_banque(), getattr(self, "_banque_proposes", []))
                       if choix else None)
                 if it:
-                    visuel = fiche_libre.VISUEL_DU_TYPE.get(it["type"], "schema")
+                    visuel = fiche_libre.visuel_de(it)
                 else:
                     visuel = "tableau" if "<ui>" in (ai_response or "") else "aucun"
                 phrases = [x for x in re.split(r"(?<=[.!?؟])\s+", texte_affiche or "") if x.strip()]

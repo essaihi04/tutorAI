@@ -26,10 +26,20 @@ RACINE = Path(__file__).resolve().parents[2] / "data"
 COURS = RACINE / "courses"
 CADRE = RACINE / "curriculum" / "cadre_reference_2bac_pc.json"
 
-#: La méthode vue par l'élève ce tour, dans le vocabulaire du suivi des acquis.
-VISUEL_DU_TYPE = {"animation": "simulation", "scene": "simulation", "modele3d": "simulation",
+#: La méthode vue par l'élève ce tour, dans le vocabulaire du suivi des acquis (par défaut, d'après le type).
+VISUEL_DU_TYPE = {"animation": "animation", "scene": "scene", "modele3d": "simulation",
                   "croquis": "schema", "schema": "schema", "image": "image", "simulation": "simulation",
-                  "video": "image"}
+                  "video": "animation"}
+#: Et dans l'autre sens : la méthode du suivi → la méthode d'un visuel de la banque.
+METHODE_BANQUE = {"schema": "croquis", "scientific": "croquis", "animation": "animation", "simulation": "simulation",
+                  "eleve_manipule": "simulation", "scene": "scene", "image": "image"}
+
+_NOMS_MATIERES = {"maths": "en maths", "pc": "en physique-chimie", "svt": "en SVT"}
+
+
+def visuel_de(item: dict) -> str:
+    """La méthode d'un visuel de la banque, telle que le suivi la compte."""
+    return banque.SUIVI_DE_LA_METHODE.get(item.get("methode") or "") or VISUEL_DU_TYPE.get(item.get("type"), "schema")
 
 
 def _texte(v) -> str:
@@ -128,33 +138,47 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
 
 
 def etat_de_l_eleve(evenements: Iterable[dict], comp: dict) -> dict:
-    """Ce que le suivi sait de l'élève sur CETTE compétence, et ce qui marche avec lui en général."""
+    """Ce que le suivi sait de l'élève sur CETTE compétence, et la méthode qui marche avec lui dans CETTE matière.
+
+    (04/12/2026) La méthode est calculée par matière (on ne comprend pas les maths comme la SVT) et les essais
+    récents pèsent plus que les anciens (`suivi_acquis.methodes_par_matiere`) : elle change avec l'élève. Si la
+    méthode à essayer d'abord a déjà échoué sur cette compétence, on en propose une autre (`autre`).
+    """
     from app.services import suivi_acquis
     evs = list(evenements)
-    marchent: list[str] = []
-    statut, echoue, reprendre = "non_evalue", [], []
-    par_cours: dict[str, list] = {}
-    for e in evs:
-        if e.get("deck_id"):
-            par_cours.setdefault(e["deck_id"], []).append(e)
-    taux: dict[str, list[float]] = {}
-    for deck_id, es in par_cours.items():
-        deck = suivi_acquis.charger_deck(deck_id)
-        if not deck:
-            continue
+    statut, reprendre = "non_evalue", []
+    es = [e for e in evs if e.get("deck_id") == comp["deck_id"]]
+    deck = suivi_acquis.charger_deck(comp["deck_id"]) if es else None
+    if deck:
         b = suivi_acquis.bilan(es, deck)
-        for m, t in (b.get("taux_par_methode") or {}).items():
-            taux.setdefault(m, []).append(t)
-        if deck_id == comp["deck_id"]:
-            c = next((x for x in b["competences"] if x["id"] == comp["id"]), None)
-            if c:
-                statut = c["statut"]
-                echoue = c.get("methodes_qui_ont_echoue", [])
-                reprendre = c.get("a_reprendre_avec", [])
-    moyenne = {m: sum(v) / len(v) for m, v in taux.items() if v}
-    marchent = [m for m, t in sorted(moyenne.items(), key=lambda kv: -kv[1])
-                if t >= suivi_acquis.SEUIL_ACQUIS and m not in ("question_cours", "exercice", "qcm", "vrai_faux", "directe")]
-    return {"statut": statut, "echoue": echoue, "reprendre": reprendre, "marchent": marchent[:3]}
+        c = next((x for x in b["competences"] if x["id"] == comp["id"]), None)
+        if c:
+            statut = c["statut"]
+            reprendre = c.get("a_reprendre_avec", [])
+    matiere = comp.get("matiere") or suivi_acquis.matiere_du_cours(comp["deck_id"])
+    m = suivi_acquis.methodes_par_matiere(evs, matiere)
+    echoue = suivi_acquis.methodes_ratees_sur(evs, comp["deck_id"], comp["id"])
+    marchent = [x for x in m["ordre"] if m["taux"][x] >= suivi_acquis.SEUIL_ACQUIS and x != "aucun"]
+    d_abord = m["d_abord"]
+    autre = ""
+    if echoue and (not d_abord or d_abord in echoue):
+        # une autre approche : la mieux réussie chez lui dans cette matière (même sur peu d'essais), sinon une
+        # méthode visuelle qu'il n'a pas encore ratée ici
+        deja_vues = sorted(m["taux"], key=lambda x: (-m["taux"][x], -m["poids"].get(x, 0)))
+        autre = next((x for x in deja_vues if x not in echoue and x != "aucun" and x in METHODE_BANQUE
+                      and m["taux"][x] >= suivi_acquis.SEUIL_PARTIEL), "")
+        autre = autre or next((x for x in ("simulation", "animation", "schema", "scene") if x not in echoue), "")
+    reprendre = [x for x in reprendre if x not in echoue]
+    return {"statut": statut, "echoue": echoue, "reprendre": reprendre, "marchent": marchent[:3],
+            "matiere": matiere, "d_abord": d_abord, "autre": autre, "taux": m["taux"]}
+
+
+def methodes_pour_la_banque(etat: Optional[dict]) -> tuple[str, list[str]]:
+    """(méthode de visuel à proposer d'abord, méthodes à reculer) pour `banque.candidats`."""
+    e = etat or {}
+    choix = e.get("autre") or e.get("d_abord") or ""
+    evitees = sorted({METHODE_BANQUE[x] for x in e.get("echoue") or [] if x in METHODE_BANQUE})
+    return METHODE_BANQUE.get(choix, ""), evitees
 
 
 def _les_plus_proches(demande: str, textes: list[str], n: int, exiger: bool = False) -> list[str]:
@@ -212,14 +236,28 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
                           + " | ".join(e[:220] for e in essentiel))
         e = etat or {}
         ligne = f"5. L'élève sur cette compétence : {_STATUTS.get(e.get('statut', 'non_evalue'), 'jamais vérifiée')}."
-        if e.get("echoue"):
-            ligne += f" Déjà ratée avec {', '.join(nom(m) for m in e['echoue'][:2])} : change de méthode."
-        if e.get("reprendre"):
-            ligne += f" Reprends-la avec {' ou '.join(nom(m) for m in e['reprendre'][:2])}."
-        if e.get("marchent"):
-            ligne += f" Ce qui marche avec lui : {', '.join(nom(m) for m in e['marchent'])}."
+        en = _NOMS_MATIERES.get(e.get("matiere", ""), "dans cette matière")
+        if e.get("d_abord") and e.get("autre"):
+            ligne += (f" Avec lui {en}, c'est d'habitude {nom(e['d_abord'])} qui marche, MAIS elle a déjà échoué sur "
+                      f"cette compétence : prends une autre approche, {nom(e['autre'])}.")
+        elif e.get("d_abord"):
+            ligne += f" Méthode à essayer d'abord (ce qui marche le mieux avec lui {en}, ces derniers temps) : {nom(e['d_abord'])}."
+            if e.get("echoue"):
+                ligne += f" Déjà ratée ici avec {', '.join(nom(m) for m in e['echoue'][:2])}."
+            ligne += " Si elle ne passe pas, change d'approche au tour suivant."
+        elif e.get("autre"):
+            ligne += (f" Déjà ratée avec {', '.join(nom(m) for m in e['echoue'][:2])} : prends une autre approche, "
+                      f"{nom(e['autre'])}.")
         else:
-            ligne += " On ne sait pas encore ce qui marche avec lui : essaie une figure (banque) et observe sa réponse."
+            if e.get("echoue"):
+                ligne += f" Déjà ratée avec {', '.join(nom(m) for m in e['echoue'][:2])} : change de méthode."
+            if e.get("reprendre"):
+                ligne += f" Reprends-la avec {' ou '.join(nom(m) for m in e['reprendre'][:2])}."
+            if e.get("marchent"):
+                ligne += f" Ce qui marche avec lui : {', '.join(nom(m) for m in e['marchent'])}."
+            else:
+                ligne += (f" On ne sait pas encore ce qui marche avec lui {en} : essaie une figure (banque) et "
+                          "observe sa réponse.")
         lignes.append(ligne)
         question = _les_plus_proches(demande, comp["questions"], 1, exiger=True)
         if question:
