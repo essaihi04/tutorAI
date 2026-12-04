@@ -83,7 +83,7 @@ def _metadata_after(source: str, offset: int) -> dict:
 def collect() -> list[dict[str, str]]:
     found: list[dict[str, str]] = []
     seen: set[str] = set()
-    for path in sorted(SCHEMAS_DIR.glob("schemas_*.ts")):
+    for path in sorted(SCHEMAS_DIR.glob("schemas_*.ts")) + sorted(SCHEMAS_DIR.glob("cours/*.ts")):
         source = path.read_text(encoding="utf-8")
         for match in ENTRY.finditer(source):
             schema_id = match.group("id")

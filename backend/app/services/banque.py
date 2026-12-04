@@ -28,6 +28,23 @@ from typing import Any, Iterable, Optional
 DATA = Path(__file__).resolve().parents[2] / "data"
 COURS = DATA / "courses"
 MANQUES = DATA / "banque_manques.jsonl"
+#: Un index par cours : chaque visuel relié à ses compétences et à sa méthode (contrat : data/banque/README.md).
+INDEX = DATA / "banque"
+
+#: La MANIÈRE dont un visuel explique, pour proposer une autre approche quand la première n'a pas marché.
+METHODES = {
+    "croquis": "croquis légendé",
+    "animation": "animation pas à pas",
+    "simulation": "simulation à manipuler",
+    "scene": "scène du cours",
+    "modele3d": "modèle 3D",
+    "image": "image",
+}
+#: La méthode dans le vocabulaire du suivi des acquis (`suivi_acquis.NOMS_METHODES`).
+SUIVI_DE_LA_METHODE = {"croquis": "schema", "animation": "animation", "simulation": "simulation",
+                       "scene": "scene", "modele3d": "simulation", "image": "image"}
+METHODE_DU_TYPE = {"croquis": "croquis", "schema": "croquis", "animation": "animation", "modele3d": "modele3d",
+                   "scene": "scene", "image": "image", "simulation": "simulation", "video": "animation"}
 
 BALISE_MONTRER = re.compile(r"<montrer>\s*([^<\s]+)\s*</montrer>", re.IGNORECASE)
 
@@ -122,6 +139,9 @@ def _item(ident: str, genre: str, titre: str, matiere: str, chapitre: str, notio
         "chapitre": (chapitre or "").strip()[:100],
         "notions": notions[:12],
         "ouvrir": ouvrir,
+        "methode": METHODE_DU_TYPE.get(genre, "croquis"),
+        "approche": "",
+        "competences": [],
         "_mots_titre": mots(titre),
         "_mots": mots(" ".join([titre or "", chapitre or "", *notions])),
     }
@@ -186,6 +206,54 @@ def _scenes_des_cours() -> list[dict]:
     return list(vues.values())
 
 
+def lire_index() -> list[dict]:
+    """Les index par cours (`data/banque/<deck_id>.json`), dans l'ordre des fichiers."""
+    sortie = []
+    for f in sorted(INDEX.glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            print(f"[Banque] index {f.name} illisible : {e}")
+            continue
+        if isinstance(d, dict) and d.get("deck_id"):
+            sortie.append(d)
+    return sortie
+
+
+def _appliquer_index(items: list[dict]) -> list[dict]:
+    """Relie chaque visuel à ses compétences (deck_id:id) et à sa méthode ; ajoute les visuels définis par un index
+    (scènes versées depuis les diapositives, animations et simulations créées pour la banque)."""
+    par_id = {it["id"]: it for it in items}
+    for index in lire_index():
+        deck = index["deck_id"]
+        matiere = index.get("matiere") or matiere_de(deck)
+        for e in index.get("items") or []:
+            ident = str(e.get("id") or "")
+            if not ident:
+                continue
+            it = par_id.get(ident)
+            if it is None:
+                ouvrir = e.get("ouvrir")
+                if not isinstance(ouvrir, dict) or not ouvrir:
+                    print(f"[Banque] {deck} : {ident} inconnu et sans « ouvrir », ignoré")
+                    continue
+                it = _item(ident, str(e.get("type") or "scene"), e.get("titre", ""), matiere,
+                           e.get("chapitre") or index.get("titre", ""), e.get("notions") or [], ouvrir)
+                items.append(it)
+                par_id[ident] = it
+            for cid in e.get("competences") or []:
+                cle = f"{deck}:{cid}"
+                if cle not in it["competences"]:
+                    it["competences"].append(cle)
+            if e.get("methode") in METHODES:
+                it["methode"] = e["methode"]
+            if e.get("approche"):
+                it["approche"] = str(e["approche"])[:160]
+            if e.get("notions"):
+                it["_mots"] = it["_mots"] | mots(" ".join(map(str, e["notions"])))
+    return items
+
+
 @lru_cache(maxsize=1)
 def banque_fixe() -> tuple[dict, ...]:
     items: list[dict] = []
@@ -194,6 +262,10 @@ def banque_fixe() -> tuple[dict, ...]:
             items.extend(source())
         except Exception as e:  # noqa: BLE001 — une source cassée ne prive pas des autres
             print(f"[Banque] source {source.__name__} ignorée : {e}")
+    try:
+        items = _appliquer_index(items)
+    except Exception as e:  # noqa: BLE001
+        print(f"[Banque] index ignorés : {e}")
     return tuple(items)
 
 
@@ -219,17 +291,29 @@ def items_des_ressources(ressources: Iterable[dict], matieres_des_lecons: Option
 # ── Le choix des candidats ────────────────────────────────────────────────────
 
 def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: str = "",
-              n: int = 8, deja_montres: Iterable[str] = ()) -> list[dict]:
-    """Les éléments les plus proches de la demande, variés (pas plus de 3 du même type)."""
+              n: int = 8, deja_montres: Iterable[str] = (), competence: Optional[dict] = None,
+              methode_d_abord: str = "", methodes_evitees: Iterable[str] = ()) -> list[dict]:
+    """Les éléments les plus proches de la demande, variés (pas plus de 3 du même type).
+
+    `competence` (celle du tour, `fiche_libre.trouver`) : les visuels indexés sur elle passent devant, même sans
+    mot commun avec la demande, et l'on en garde au moins deux MÉTHODES différentes (une autre approche si la
+    première ne passe pas). `methode_d_abord` : celle qui marche avec l'élève ; `methodes_evitees` : celles qui ont
+    déjà échoué sur cette compétence (reculées, pas retirées).
+    """
     m_demande = mots(demande)
     m_contexte = mots(contexte) - m_demande
-    if not m_demande and not m_contexte:
+    cle_comp = f"{competence['deck_id']}:{competence['id']}" if competence else ""
+    if not m_demande and not m_contexte and not cle_comp:
         return []
     deja = set(deja_montres)
+    evitees = set(methodes_evitees)
     notes = []
     for it in items:
         score = 2.0 * len(m_demande & it["_mots"]) + 1.0 * len(m_demande & it["_mots_titre"])
         score += 0.5 * len(m_contexte & it["_mots"])
+        sur_la_competence = bool(cle_comp) and cle_comp in it.get("competences", ())
+        if sur_la_competence:
+            score += 6.0
         if score <= 0:
             continue
         if matiere and it["matiere"] and it["matiere"] != matiere:
@@ -238,10 +322,14 @@ def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: 
             score *= 0.5
         if it["type"] in ("scene", "croquis", "animation", "modele3d"):
             score *= 1.15          # dessinés et validés : la meilleure qualité
-        notes.append((score, it))
+        if sur_la_competence and methode_d_abord and it.get("methode") == methode_d_abord:
+            score += 3.0
+        if sur_la_competence and it.get("methode") in evitees:
+            score -= 3.0
+        notes.append((score, sur_la_competence, it))
     notes.sort(key=lambda x: -x[0])
     choisis, par_type = [], {}
-    for score, it in notes:
+    for score, _, it in notes:
         if score < 2.0:
             break
         if par_type.get(it["type"], 0) >= 3:
@@ -250,6 +338,18 @@ def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: 
         choisis.append(it)
         if len(choisis) >= n:
             break
+    if cle_comp:
+        # deux approches au moins sur la compétence du tour, quand la banque les a
+        methodes = {it.get("methode") for it in choisis if cle_comp in it.get("competences", ())}
+        if len(methodes) < 2:
+            for score, sur, it in notes:
+                if sur and it not in choisis and it.get("methode") not in methodes and score >= 2.0:
+                    if len(choisis) >= n:
+                        choisis.pop()
+                    choisis.append(it)
+                    methodes.add(it.get("methode"))
+                    if len(methodes) >= 2:
+                        break
     return choisis
 
 
@@ -260,8 +360,11 @@ def bloc_prompt(choisis: list[dict]) -> str:
         return (entete + "Rien de prêt dans la banque pour cette question. Un tableau court suffit ; ne dessine une "
                 "figure toi-même (ligne scientific) que si l'idée doit absolument se voir.")
     lignes = [
-        f"- {it['id']} | {TYPES.get(it['type'], it['type'])} | {it['titre']}"
+        f"- {it['id']} | {TYPES.get(it['type'], it['type'])}"
+        + (f", {METHODES[it['methode']]}" if it.get("methode") in METHODES and it.get("competences") else "")
+        + f" | {it['titre']}"
         + (f" ({it['chapitre']})" if it["chapitre"] and it["chapitre"] not in it["titre"] else "")
+        + (f" — {it['approche']}" if it.get("approche") else "")
         for it in choisis
     ]
     return (
