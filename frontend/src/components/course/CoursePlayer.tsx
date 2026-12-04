@@ -12,6 +12,9 @@ import { enteteDuCahier } from './cahier';
 import { entrerPleinEcran } from './pleinEcran';
 import { diagnosticsDuRappel, diapoSuivante, type EtatGarde } from './parcours';
 import SommaireDiapos from './SommaireDiapos';
+import ChoixDuParcours from './revision/ChoixDuParcours';
+import { deckDuParcours, ficheDe, type FicheRevision, type Parcours } from './revision/fiches';
+import ResumeACompleter from './revision/ResumeACompleter';
 import { taireTout } from './voixUnique';
 
 /**
@@ -80,6 +83,17 @@ interface CoursePlayerProps {
   demarrerSeul?: boolean;
 }
 
+/** Ce que l'enveloppe des deux parcours (complet / révision, 4 décembre 2026) passe au lecteur. */
+interface OptionsParcours {
+  parcours?: Parcours;
+  /** le cours a une fiche de révision : aucune écriture pendant le cours (plus de cahier par bloc) */
+  sansCahierDeBloc?: boolean;
+  /** « Changer de parcours » sur l'écran de pause */
+  onChangerParcours?: () => void;
+  /** « Mon résumé à compléter » sur l'écran de fin */
+  onOuvrirResume?: () => void;
+}
+
 interface FlatSlide {
   activity: CourseActivity;
   activityIndex: number;
@@ -114,7 +128,7 @@ function noterStats(deckId: string, type: 'ouverture' | 'temps' | 'terminaison',
   }).catch(() => { /* les statistiques ne doivent jamais gêner l'élève */ });
 }
 
-export default function CoursePlayer({
+function LecteurCours({
   deck,
   progress,
   language,
@@ -132,7 +146,11 @@ export default function CoursePlayer({
   tuteur3D = false,
   onSlideChange,
   demarrerSeul = false,
-}: CoursePlayerProps) {
+  parcours = 'complet',
+  sansCahierDeBloc = false,
+  onChangerParcours,
+  onOuvrirResume,
+}: CoursePlayerProps & OptionsParcours) {
   const COLONNE_TUTEUR = useColonneTuteur();   // plus étroite sur téléphone en paysage
   const flatSlides = useMemo<FlatSlide[]>(() =>
     deck.activities.flatMap((activity, activityIndex) =>
@@ -146,12 +164,13 @@ export default function CoursePlayer({
       })),
     ), [deck.activities, mode]);
 
-  const storageKey = `course-player:${deck.id}`;
+  // la révision garde sa propre place (le serveur ne garde que celle du cours complet)
+  const storageKey = parcours === 'revision' ? `course-player:${deck.id}:revision` : `course-player:${deck.id}`;
   const initialIndex = useMemo(() => {
     // Un cours déjà validé reste acquis, mais une nouvelle ouverture doit
     // proposer une révision complète depuis la première diapositive.
     if (progress?.status === 'completed') return 0;
-    const targetId = progress?.current_slide_id;
+    const targetId = parcours === 'revision' ? undefined : progress?.current_slide_id;
     if (targetId) {
       const found = flatSlides.findIndex(item => item.slide.id === targetId || item.slide.stable_id === targetId);
       if (found >= 0) return found;
@@ -162,7 +181,7 @@ export default function CoursePlayer({
     } catch {
       return 0;
     }
-  }, [flatSlides, progress?.current_slide_id, progress?.status, storageKey]);
+  }, [flatSlides, progress?.current_slide_id, progress?.status, storageKey, parcours]);
 
   const [index, setIndex] = useState(initialIndex);
   const [started, setStarted] = useState(demarrerSeul);
@@ -238,8 +257,9 @@ export default function CoursePlayer({
       status,
     } as const;
     localStorage.setItem(storageKey, JSON.stringify({ ...payload, index: nextIndex }));
-    void saveCourseProgress(payload).catch(() => {});
-  }, [deck.id, deck.lesson_id, flatSlides, storageKey]);
+    // la révision ne touche pas la progression du cours complet (ni sa validation) côté serveur
+    if (parcours !== 'revision') void saveCourseProgress(payload).catch(() => {});
+  }, [deck.id, deck.lesson_id, flatSlides, storageKey, parcours]);
 
   /** La diapositive courante, traduite pour le tableau. */
   const script = useMemo(
@@ -456,6 +476,7 @@ export default function CoursePlayer({
     deck, deckId: deck.stable_id || deck.id, slideId: current?.slide.id, actif: started && mode === 'concentration' && !courseCompleted,
     onAvancer: goToNext,
     onQuitter: (avancer) => { if (avancer) goToNext(); setStarted(false); },
+    finDeBloc: !sansCahierDeBloc,
   });
   memoireRef.current = memoire;
   // fenêtre de fin de bloc ouverte : sur téléphone, le tuteur 3D (qui n'y a pas de colonne) se cache au lieu de la
@@ -639,6 +660,11 @@ export default function CoursePlayer({
             >
               {progress?.status === 'completed' ? '↺ Recommencer depuis le début' : initialIndex > 0 ? 'Reprendre le cours' : 'Commencer le cours'}
             </button>
+            {onChangerParcours && (
+              <button onClick={onChangerParcours} className="mt-3 block w-full text-sm text-white/60 underline underline-offset-4 hover:text-white court:mt-1">
+                {parcours === 'revision' ? 'Passer au cours complet' : 'Passer à la révision'}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -655,12 +681,60 @@ export default function CoursePlayer({
             <h2 className="mt-4 text-2xl font-semibold text-emerald-100">Cours terminé</h2>
             <p className="mt-2 text-sm leading-relaxed text-white/60">Ta réussite reste enregistrée. Tu peux recommencer immédiatement pour consolider les schémas, les questions et les simulations.</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {onOuvrirResume && <button onClick={onOuvrirResume} className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-3 text-sm font-semibold text-white">✍️ Mon résumé à compléter</button>}
+              {onChangerParcours && <button onClick={onChangerParcours} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm">{parcours === 'revision' ? '📘 Cours complet' : '⚡ Révision'}</button>}
               <button onClick={() => { setCourseCompleted(false); goToPrevious(); }} disabled={index === 0} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm disabled:opacity-30">← Revoir la diapo précédente</button>
               <button onClick={restartFromBeginning} className="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-5 py-3 text-sm font-semibold text-white">↺ Recommencer depuis le début</button>
             </div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Deux types de cours par chapitre (4 décembre 2026, décision de l'utilisateur : plateforme de renforcement) : le cours
+ * COMPLET et la RÉVISION (l'essentiel de l'essentiel, tirée du complet par la fiche `revision/fiches.ts`). Aucune
+ * écriture pendant le cours ; à la fin, le résumé à compléter (`revision/ResumeACompleter`). Un cours sans fiche (ou
+ * ouvert depuis un exercice, `demarrerSeul`) se lit comme avant.
+ */
+export default function CoursePlayer(props: CoursePlayerProps) {
+  const { deck, demarrerSeul, onComplete } = props;
+  const [fiche, setFiche] = useState<FicheRevision | null | undefined>(demarrerSeul ? null : undefined);
+  const [parcours, setParcours] = useState<Parcours | null>(null);
+  // le résumé à compléter : ouvert à la fin du cours (au-dessus du lecteur) ou seul, depuis l'écran de choix
+  const [resume, setResume] = useState<false | 'fin' | 'choix'>(false);
+  useEffect(() => {
+    if (demarrerSeul) return;
+    let vivant = true;
+    setFiche(undefined); setParcours(null); setResume(false);
+    void ficheDe(deck).then(f => { if (vivant) setFiche(f); });
+    return () => { vivant = false; };
+  }, [deck, demarrerSeul]);
+  const deckChoisi = useMemo(() => (fiche && parcours ? deckDuParcours(deck, fiche, parcours) : deck), [deck, fiche, parcours]);
+
+  if (fiche === undefined) return <div className="h-full w-full bg-[#07101f]" />;
+  if (!fiche) return <LecteurCours {...props} />;
+  if (!parcours) {
+    return <ChoixDuParcours deck={deck} fiche={fiche} progress={props.progress}
+      onChoisir={p => {
+        // téléphone en paysage : le plein écran se demande sur le geste de l'élève (comme « Commencer le cours »)
+        if (window.matchMedia('(max-height: 520px) and (orientation: landscape) and (pointer: coarse)').matches) entrerPleinEcran();
+        setParcours(p);
+      }}
+      onResume={p => { setParcours(p); setResume('choix'); }} />;
+  }
+  if (resume === 'choix') {
+    return <div className="relative h-full w-full bg-[#07101f]"><ResumeACompleter deck={deck} fiche={fiche} parcours={parcours} onFermer={() => { setResume(false); setParcours(null); }} /></div>;
+  }
+  return (
+    <div className="relative h-full w-full">
+      <LecteurCours key={parcours} {...props} deck={deckChoisi} demarrerSeul parcours={parcours} sansCahierDeBloc
+        onChangerParcours={() => { taireTout(); setParcours(null); }}
+        onOuvrirResume={() => setResume('fin')}
+        onComplete={() => { setResume('fin'); if (parcours === 'complet') onComplete?.(); }} />
+      {resume && <ResumeACompleter deck={deck} fiche={fiche} parcours={parcours} onFermer={() => setResume(false)} />}
     </div>
   );
 }

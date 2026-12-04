@@ -28,8 +28,14 @@ type Ecran =
 /** Sans geste ni réponse pendant 5 minutes alors que le cours attend : l'élève décroche. */
 const INACTIVITE_MS = 5 * 60_000;
 
-export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQuitter }: {
+export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQuitter, finDeBloc = true }: {
   deck: CourseDeck | null | undefined; deckId: string; slideId: string | undefined; actif: boolean;
+  /**
+   * (4 décembre 2026, plateforme de renforcement) faux : aucune écriture pendant le cours, plus de cahier ni d'exercice
+   * à la fin de chaque bloc (le résumé à compléter vient à la fin du cours, `revision/ResumeACompleter`) ; le rappel du
+   * début de séance reste, et la saturation propose directement la pause.
+   */
+  finDeBloc?: boolean;
   /** passer à la diapositive suivante (après la fin d'un bloc) */
   onAvancer: () => void;
   /** la pause : `avancer` vrai si la séance est finie (la reprise se fera à la diapositive suivante) */
@@ -89,7 +95,7 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
     if (force || (place && place.seance === e.seance && place.bloc === e.bloc)) avancer.current();
   }, [seances, place]);
 
-  const blocAFermer = !!(avecSeances && place?.derniereDuBloc && !blocsFaits.current.has(place.blocCours.id));
+  const blocAFermer = !!(finDeBloc && avecSeances && place?.derniereDuBloc && !blocsFaits.current.has(place.blocCours.id));
   const fermerBloc = useCallback(() => {
     if (!place) { avancer.current(); return; }
     setEcran({ genre: 'cycle', seance: place.seance, bloc: place.bloc, etape: 'cahier', puis: 'suite' });
@@ -100,22 +106,22 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
    * le cahier de ce bloc vient quand même (ses lignes valent pour tous), puis le cours avance. Vrai si le cycle s'ouvre.
    */
   const fermerBlocDe = useCallback((idDiapo: string): boolean => {
-    if (!avecSeances) return false;
+    if (!avecSeances || !finDeBloc) return false;
     const p = placeDansLesSeances(seances, idDiapo);
     if (!p?.derniereDuBloc || blocsFaits.current.has(p.blocCours.id)) return false;
     avancerApresCycle.current = true;
     setEcran({ genre: 'cycle', seance: p.seance, bloc: p.bloc, etape: 'cahier', puis: 'suite' });
     return true;
-  }, [avecSeances, seances]);
+  }, [avecSeances, seances, finDeBloc]);
 
   const saturer = useCallback((cause: CauseSaturation) => {
     if (!avecSeances || !place || ecran) return;
-    const fait = blocsFaits.current.has(place.blocCours.id);
+    const fait = !finDeBloc || blocsFaits.current.has(place.blocCours.id);
     void noter({ evenement: 'saturation', cours_id: deckId, seance_id: place.seanceCours.id, bloc_id: place.blocCours.id,
       bloc_index: place.bloc, seance_index: place.seance, cause, action: fait ? 'pause' : 'cahier' });
     setEcran(fait ? { genre: 'fin', seance: place.seance, raison: 'saturation' }
       : { genre: 'cycle', seance: place.seance, bloc: place.bloc, etape: 'cahier', puis: 'pause' });
-  }, [avecSeances, place, ecran, deckId]);
+  }, [avecSeances, place, ecran, deckId, finDeBloc]);
 
   const signalerReponse = useCallback((r: { correct: boolean | null; dureeMs?: number; lectureMs?: number }) => {
     const cause = detecteur.current.reponse(r);
