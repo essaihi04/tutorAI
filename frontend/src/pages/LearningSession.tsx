@@ -644,7 +644,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // Darija par défaut. Un élève qui a explicitement choisi `fr` ou `ar` garde
     // son choix ; c'est seulement l'absence de préférence qui bascule sur
     // `mixed`, la langue d'enseignement et la seule que notre voix sait dire.
-    const preferredLanguage = ((student?.preferred_language as SessionLanguage) || 'mixed');
+    // Mode libre (04/12/2026) : toujours en darija au départ, quel que soit le choix enregistré ; FR / عربي restent
+    // dans l'en-tête pour la séance.
+    const preferredLanguage = mode === 'libre' ? 'mixed' : ((student?.preferred_language as SessionLanguage) || 'mixed');
     setLanguage(preferredLanguage);
 
     setIsLoading(true);
@@ -2696,8 +2698,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             </div>
           ) : (
             salleLibre ? (
-              <div className="flex-1 min-h-0 p-2 sm:p-4 court:p-1 flex items-center justify-center animate-[fadeSlideIn_0.4s_ease-out]">
-                <div className="w-full h-full max-w-5xl rounded-2xl court:rounded-xl border border-white/10 bg-[#0d1f17] shadow-2xl shadow-black/40 flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
+              <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
+                <div className="w-full h-full rounded-2xl court:rounded-xl border border-white/10 bg-[#0d1f17] shadow-2xl shadow-black/40 flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
                   <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
                   <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">
                     Pose ta question au micro ou par écrit : une idée claire, une figure, puis une question pour vérifier.
@@ -2759,9 +2761,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               (« Maintiens pour répondre », bouton 🙋 pour poser une question) ; deux espaces de voix et de messages
               l'un sous l'autre volaient la hauteur du cours. Le chat (bouton 💬 de l'en-tête) garde la saisie. */}
           {!showChat && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
-            <div className={`shrink-0 w-full max-w-3xl mx-auto px-3 sm:px-6 pb-3 sm:pb-4 ${salleLibre ? 'court:pb-0 court:px-2' : ''}`}>
+            <div className={`shrink-0 w-full max-w-3xl mx-auto ${salleLibre ? 'px-2 sm:px-4 pb-1.5 court:pb-0 court:px-2' : 'px-3 sm:px-6 pb-3 sm:pb-4'}`}>
               {/* téléphone en paysage : la hauteur va au tableau, les raccourcis restent dans le tiroir de discussion */}
-              <div className={salleLibre ? 'court:hidden' : ''}>
+              {/* Salle du mode libre (04/12/2026) : pas de raccourcis, le tableau prend la hauteur et le micro est juste dessous
+                  (les exemples cliquables sont sur le tableau d'accueil). */}
+              <div className={salleLibre ? 'hidden' : ''}>
               <QuickActions
                 actions={isLibre ? LIBRE_QUICK_ACTIONS : COACHING_QUICK_ACTIONS}
                 onInject={handleQuickInject}
