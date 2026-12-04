@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le retard : la courbe de S glisse de τ</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une corde peinte avec la source S et le point M ; la courbe y_S(t) est copiée puis glisse de τ = SM/v vers la droite, et le mouvement réel de M vient se poser exactement sur la copie"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque — C4 « retard τ = SM/v et y_M(t) = y_S(t − τ) » : la courbe de S, copiée, glisse de τ vers la droite ;
+ * puis on laisse l'onde atteindre M et le tracé réel de M se pose exactement sur la copie.
+ * Corde : v = 2 m/s, SM = 0,60 m → τ = 0,30 s ; perturbation de durée θ = 0,2 s (dissymétrique, montée rapide).
+ */
+const { fr } = window.Tableau;
+const $ = id => document.getElementById(id);
+const Pt = window.Lexique.physique.ondes;
+const V = 2, SM = 0.6, THETA = 0.2, TAU = SM / V, MONTEE = 0.3, LENT = 0.1;
+const forme = u => (u < 0 || u > 1 ? 0 : u < MONTEE ? Math.sin(Math.PI / 2 * u / MONTEE) : Math.cos(Math.PI / 2 * (u - MONTEE) / (1 - MONTEE)));
+const yS = t => forme(t / THETA);
+const y = (x, t) => yS(t - x / V);
+const T = { source: 2.5, labelS: 3.0, copie: 3.8, glisseDebut: 4.4, glisse: 6.4, verifDebut: 6.8, verif: 9.8, formule: 10.2, piege: 11.8, fin: 14 };
+// temps physique de l'onde sur la corde (s)
+const tp = t => (t < T.source ? t * LENT : t < T.verifDebut ? 0.25 : Math.min(0.55, 0.25 + (t - T.verifDebut) * LENT));
+
+function dessiner(c, t, { quand, scene }) {
+  const L = scene.L, X0 = 70, PX = (L - 150) / 1.2, X = x => X0 + x * PX, y0 = 104, K = 50;
+  const gx = 70, gy = 322, GW = L - 400, GH = 82, Tx = u => gx + u / 0.7 * GW, Yg = v => gy - v * GH;
+  const u = tp(t), xrr = Math.min(gx + GW + 70, L - 250);
+  // ── la corde peinte, S et M ──
+  c.direct(() => {
+    const pts = []; for (let i = 0; i <= 240; i++) { const x = 1.2 * i / 240; pts.push([X(x), y0 - K * y(x, u)]); }
+    Pt.corde(c.ctx, pts, 5.5); Pt.poignee(c.ctx, X(0) - 7, y0 - K * yS(u));
+    Pt.perle(c.ctx, X(SM), y0 - K * y(SM, u), 7, 'orange');
+  });
+  c.texte('S', X(0) - 7, y0 + 46, { couleur: 'cyan', align: 'center', taille: 20 });
+  c.texte('M', X(SM), y0 + 30, { couleur: 'orange', align: 'center', taille: 20 });
+  c.cote(X(0), y0 + 52, X(SM), y0 + 52, `SM = ${fr(SM)} m`, { couleur: 'blanc', dessous: true, taille: 18 });
+  c.fleche(X(0.8), y0 - 62, X(1.1), y0 - 62, { couleur: 'jaune', largeur: 2.4 });
+  c.texte(`v = ${fr(V, 0)} m/s`, X(0.95), y0 - 74, { couleur: 'blanc', align: 'center', taille: 18 });
+  c.repere('corde', X(0), y0 - K - 10, X(1.2) - X(0), K + 40, 'la corde, S et M');
+  // ── le graphe des élongations ──
+  c.axe(gx, gy, gx + GW + 20, gy, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(v => [v / 0.7 * GW / (GW + 20), fr(v, 1)]), { taille: 15 });
+  c.texte('t (s)', gx + GW + 26, gy + 5, { couleur: 'faible', taille: 15 });
+  c.fleche(gx, gy, gx, gy - GH - 30, { couleur: 'faible', largeur: 1.6 });
+  c.texte('y', gx - 14, gy - GH - 22, { couleur: 'faible', taille: 16 });
+  // A — le mouvement de S, tracé en même temps
+  c.direct(() => {
+    const fin = Math.min(u, 0.25);
+    if (fin > 0) Pt.trace(c.ctx, Array.from({ length: 121 }, (_, i) => { const w = i / 120 * fin; return [Tx(w), Yg(yS(w))]; }), c.couleur('cyan'), 2.6);
+  });
+  quand(c, 'labelS', t >= T.labelS, c => {
+    c.texte('y_S(t)', Tx(0.06), Yg(1) - 14, { couleur: 'cyan', align: 'center', taille: 19 });
+    c.texte('Et M ?', xrr, gy - 128, { couleur: 'blanc', taille: 19, duree: .4 });
+    c.texte('Le même mouvement, plus tard.', xrr, gy - 104, { couleur: 'blanc', taille: 17, duree: 1 });
+    c.repere('courbe_S', Tx(0), Yg(1), Tx(THETA) - Tx(0), GH, 'le mouvement de S');
+  });
+  // C — la copie glisse de τ
+  const dec = t < T.glisseDebut ? 0 : TAU * Pt.doux((t - T.glisseDebut) / (T.glisse - T.glisseDebut));
+  if (t >= T.copie) c.direct(() => c.courbe(w => [Tx(dec + w * THETA * 1.05), Yg(yS(w * THETA * 1.05))], 80, { couleur: 'orange', largeur: 2.4, pointille: [7, 5], tremble: 0 }));
+  quand(c, 'glisse', t >= T.glisseDebut, c => {
+    c.direct(() => c.cote(Tx(0), gy + 32, Tx(dec), gy + 32, '', { couleur: 'jaune' }));
+    c.repere('glissement', Tx(0), gy + 22, Tx(TAU) - Tx(0), 28, 'le glissement de τ');
+  });
+  quand(c, 'tau', t >= T.glisse, c => {
+    c.texte(`τ = ⟦SM|v⟧ = ⟦${fr(SM)}|${fr(V, 0)}⟧ = ${fr(TAU)} s`, Tx(TAU / 2), gy + 74, { couleur: 'jaune', align: 'center', taille: 19, duree: 1 });
+    c.repere('tau', Tx(0), gy + 44, Tx(TAU) + 80 - Tx(0), 50, 'τ = SM/v');
+  });
+  // D — vérification : le vrai mouvement de M se pose sur la copie
+  c.direct(() => {
+    if (t < T.verifDebut || u <= TAU) return;
+    const fin = Math.min(u, 0.55);
+    Pt.trace(c.ctx, Array.from({ length: 121 }, (_, i) => { const w = TAU + i / 120 * (fin - TAU); return [Tx(w), Yg(yS(w - TAU))]; }), c.couleur('orange'), 3);
+  });
+  quand(c, 'labelM', t >= T.verif, c => {
+    c.texte('y_M(t)', Tx(TAU + 0.06), Yg(1) - 14, { couleur: 'orange', align: 'center', taille: 19 });
+    c.repere('courbe_M', Tx(TAU), Yg(1), Tx(TAU + THETA) - Tx(TAU), GH, 'le mouvement de M');
+  });
+  // E — la relation
+  quand(c, 'formule', t >= T.formule, c => {
+    c.texte('y_M(t) = y_S(t − τ)', xrr, gy - 52, { couleur: 'jaune', taille: 22, duree: 1 });
+    c.texte('M refait le mouvement', xrr, gy - 20, { couleur: 'vert', taille: 18, duree: .8 });
+    c.texte('de S, τ plus tard.', xrr, gy + 4, { couleur: 'vert', taille: 18, duree: .8 });
+    c.repere('relation', xrr - 4, gy - 76, 250, 90, 'y_M(t) = y_S(t − τ)');
+  });
+  quand(c, 'piege', t >= T.piege, c => {
+    c.texte('⚠ t − τ, pas t + τ :', xrr, gy + 44, { couleur: 'rose', taille: 18, duree: .8 });
+    c.texte('M est en retard sur S.', xrr, gy + 68, { couleur: 'rose', taille: 18, duree: .8 });
+    c.repere('piege', xrr - 4, gy + 24, 250, 54, 'le piège du signe');
+  });
+  return c;
+}
+
+const moments = () => ({ source_vibre: T.source, copie: T.copie + 0.4, glissement: T.glisse, verification: T.verif, relation: T.formule + 1.4, piege: T.fin });
+const motifs = { source_vibre: 'S a fait son mouvement : la courbe y_S(t)', copie: 'on copie la courbe de S', glissement: 'la copie a glissé de τ = SM/v', verification: 'le vrai mouvement de M tombe sur la copie', relation: 'y_M(t) = y_S(t − τ)', piege: 'le piège du signe' };
+window.BanqueOndes.anim({
+  id: 'banque_phys_ch1_retard_translation', titre: 'Le retard : la courbe de S glisse de τ',
+  canvas: $('canvas'), bouton: $('run'), bulle: $('feedback'), duree: T.fin, dessiner, moments, motifs,
+  texte: 'Corde, v = 2 m/s, SM = 0,60 m, θ = 0,2 s. τ = SM/v = 0,30 s. La courbe y_S(t) (cyan) est copiée et glisse de τ ; le mouvement réel de M (orange) se pose dessus : y_M(t) = y_S(t − τ).',
+  ceQuiSeVoit: t => {
+    const u = tp(t), m = [`Corde : onde à ${fr(Math.min(1.2, V * u))} m de S (M à 0,60 m).`];
+    if (t < T.source) m.push('S fait sa perturbation ; y_S(t) se trace en cyan.');
+    if (t >= T.copie && t < T.verifDebut) m.push(`Copie orange en pointillés de y_S, décalée de ${fr(t < T.glisseDebut ? 0 : Math.min(TAU, TAU * (t - T.glisseDebut) / (T.glisse - T.glisseDebut)))} s.`);
+    if (t >= T.glisse) m.push('Écrit : τ = SM/v = 0,30 s.');
+    if (t >= T.verifDebut) m.push(u > TAU ? 'M bouge : son tracé réel (orange plein) se pose sur la copie.' : 'L’onde n’a pas encore atteint M.');
+    if (t >= T.formule) m.push('Écrit : y_M(t) = y_S(t − τ).');
+    if (t >= T.piege) m.push('Piège en rose : t − τ, pas t + τ.');
+    return m.join(' ');
+  },
+  explication: { defaut: [
+    { repere: 'courbe_S', texte: 'Le mouvement de la source S.' },
+    { repere: 'glissement', texte: 'On fait glisser la même courbe de τ vers la droite.' },
+    { repere: 'tau', texte: 'τ = SM/v = 0,60/2 = 0,30 s.' },
+    { repere: 'courbe_M', texte: 'Le vrai mouvement de M tombe exactement sur la copie.' },
+    { repere: 'relation', texte: 'Donc y_M(t) = y_S(t − τ).' },
+  ] },
+  attenteTexte: 'Appuie sur Lancer : regarde la courbe de S, puis celle de M.', finTexte: 'M refait le mouvement de S avec le retard τ.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

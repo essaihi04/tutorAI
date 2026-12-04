@@ -30,6 +30,31 @@ function frac(x: number, y: number, num: string, den: string, couleur: string = 
   return `${txt(x, y - 7, num, couleur, taille, 'middle')}<line x1="${f1(x - w / 2)}" y1="${f1(y)}" x2="${f1(x + w / 2)}" y2="${f1(y)}" stroke="${couleur}" stroke-width="2"/>${txt(x, y + taille + 2, den, couleur, taille, 'middle')}`;
 }
 
+/** Un morceau de ligne : un texte, une vraie fraction [num, dén], ou un vecteur fléché { v: 'AB' }. */
+type Morceau = string | [string, string] | { v: string };
+const largeurMorceau = (m: Morceau, t: number): number =>
+  typeof m === 'string' ? m.replace(/_/g, '').length * t * 0.52
+    : Array.isArray(m) ? Math.max(m[0].replace(/_/g, '').length, m[1].replace(/_/g, '').length) * t * 0.55 + 12
+      : m.v.length * t * 0.62 + 4;
+/** Une ligne écrite comme au cahier : les divisions en vraies fractions, les vecteurs avec leur flèche. */
+function ligne(x: number, y: number, morceaux: Morceau[], couleur: string = P.ink, taille = 20, ancre: 'start' | 'middle' | 'end' = 'start'): string {
+  const total = morceaux.reduce((w, m) => w + largeurMorceau(m, taille), 0);
+  let cx = ancre === 'middle' ? x - total / 2 : ancre === 'end' ? x - total : x;
+  let out = '';
+  for (const m of morceaux) {
+    const w = largeurMorceau(m, taille);
+    if (typeof m === 'string') out += txt(cx, y, m, couleur, taille);
+    else if (Array.isArray(m)) out += frac(cx + w / 2, y - taille * 0.32, m[0], m[1], couleur, taille * 0.9, w - 6);
+    else {
+      out += txt(cx + 2, y, m.v, couleur, taille);
+      const yh = y - taille * 0.95, x1 = cx + 2, x2 = cx + w - 2;
+      out += `<path d="M${f1(x1)} ${f1(yh)} L${f1(x2)} ${f1(yh)} M${f1(x2 - 6)} ${f1(yh - 4)} L${f1(x2)} ${f1(yh)} L${f1(x2 - 6)} ${f1(yh + 4)}" fill="none" stroke="${couleur}" stroke-width="1.6"/>`;
+    }
+    cx += w;
+  }
+  return out;
+}
+
 /** Axes du plan complexe, de xmin à xmax et de ymin à ymax (unités), avec u⃗ et v⃗. */
 function axes(p: Plan, xmin: number, xmax: number, ymin: number, ymax: number, prefixe: string, graduations = true): string {
   let s = `<path d="M${f1(X(p, xmin))} ${f1(p.oy)} L${f1(X(p, xmax))} ${f1(p.oy)}" stroke="${P.muted}" stroke-width="2.4" marker-end="url(#${prefixe}-arrow)"/>
@@ -103,14 +128,13 @@ export const MATH_CH6_CROQUIS_MODULE_ARGUMENT: ScientificSchema = {
     { id: 'formules', label: 'Formules', delay: 1300, svgContent: `
       ${txt(470, 70, 'z = a + ib, M(a ; b)', P.control, 24)}
       ${txt(470, 118, '|z| = r = OM = √(a² + b²)', P.observed, 22)}
-      ${txt(470, 172, 'cos θ =', P.ink, 22)}${frac(578, 165, 'a', 'r', P.ink, 22, 30)}
-      ${txt(640, 172, 'sin θ =', P.ink, 22)}${frac(746, 165, 'b', 'r', P.ink, 22, 30)}
+      ${ligne(470, 178, ['cos θ = ', ['a', 'r'], '      sin θ = ', ['b', 'r']], P.ink, 22)}
       ${txt(470, 236, 'arg z ≡ θ [2π]', P.control, 22)}` },
     { id: 'exemple', label: 'Exemple 1 + i√3', delay: 1700, svgContent: `
       ${txt(470, 288, 'z = 1 + i√3 : r = √(1 + 3) = 2', P.ink, 21)}
-      ${txt(470, 340, 'cos θ =', P.ink, 21)}${frac(570, 333, '1', '2', P.ink, 21, 26)}${txt(600, 340, '; sin θ =', P.ink, 21)}${frac(718, 333, '√3', '2', P.ink, 21, 34)}${txt(750, 340, ': θ = π/3', P.positive, 21)}
-      <rect x="458" y="384" width="410" height="50" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
-      ${txt(663, 418, 'z = 2(cos π/3 + i sin π/3)', P.positive, 23, 'middle')}
+      ${ligne(470, 346, ['cos θ = ', ['1', '2'], ' ; sin θ = ', ['√3', '2']], P.ink, 21)}${ligne(760, 346, ['θ = ', ['π', '3']], P.positive, 21)}
+      <rect x="458" y="378" width="410" height="62" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
+      ${ligne(663, 420, ['z = 2(cos ', ['π', '3'], ' + i sin ', ['π', '3'], ')'], P.positive, 23, 'middle')}
       ${txt(663, 478, '⚠ 0 n’a pas d’argument ; r est toujours > 0', P.alert, 19, 'middle')}` },
   ],
   annotations: [
@@ -124,10 +148,10 @@ export const MATH_CH6_CROQUIS_MODULE_ARGUMENT: ScientificSchema = {
 /* ── 2. Les quatre quarts : θ, π − θ, −π + θ, −θ (K6) ───────────────────────────────────────────────── */
 const PQ: Plan = { ox: 230, oy: 265, u: 92 };
 const QUARTS = [
-  { a: R3, b: 1, nom: '√3 + i', ang: Math.PI / 6, lab: 'π/6', rr: 46 },
-  { a: -R3, b: 1, nom: '−√3 + i', ang: 5 * Math.PI / 6, lab: 'π − π/6', rr: 58 },
-  { a: -R3, b: -1, nom: '−√3 − i', ang: -5 * Math.PI / 6, lab: '−π + π/6', rr: 70 },
-  { a: R3, b: -1, nom: '√3 − i', ang: -Math.PI / 6, lab: '−π/6', rr: 82 },
+  { a: R3, b: 1, nom: '√3 + i', ang: Math.PI / 6, rr: 44 },
+  { a: -R3, b: 1, nom: '−√3 + i', ang: 5 * Math.PI / 6, rr: 66 },
+  { a: -R3, b: -1, nom: '−√3 − i', ang: -5 * Math.PI / 6, rr: 88 },
+  { a: R3, b: -1, nom: '√3 − i', ang: -Math.PI / 6, rr: 110 },
 ];
 
 export const MATH_CH6_CROQUIS_QUATRE_QUARTS: ScientificSchema = {
@@ -144,27 +168,27 @@ export const MATH_CH6_CROQUIS_QUATRE_QUARTS: ScientificSchema = {
   category: 'comparison', viewBox: '0 0 900 520',
   layers: [
     { id: 'cercle', label: 'Cercle et points', delay: 0, svgContent: `${defs('nc6-qq')}
-      ${axes(PQ, -2.35, 2.35, -2.5, 2.5, 'nc6-qq', false)}
+      ${axes(PQ, -2.35, 2.35, -2.5, 2.5, 'nc6-qq', false).replace(`x="${f1(PQ.ox - 10)}" y="${f1(PQ.oy + 22)}"`, `x="${f1(PQ.ox + 22)}" y="${f1(PQ.oy + 30)}"`)}
       <circle cx="${PQ.ox}" cy="${PQ.oy}" r="${2 * PQ.u}" fill="none" stroke="${P.muted}" stroke-width="1.6" stroke-dasharray="4 6"/>
       ${QUARTS.map(q => `<line x1="${PQ.ox}" y1="${PQ.oy}" x2="${f1(X(PQ, q.a))}" y2="${f1(Y(PQ, q.b))}" stroke="${P.observed}" stroke-width="2.4"/>${point(X(PQ, q.a), Y(PQ, q.b))}${txt(X(PQ, q.a) + (q.a > 0 ? -8 : 8), Y(PQ, q.b) + (q.b > 0 ? -16 : 30), q.nom, P.observed, 19, q.a > 0 ? 'start' : 'end')}`).join('')}` },
     { id: 'angles', label: 'Les quatre angles', delay: 500, svgContent: `
       ${QUARTS.map(q => arcAngle(PQ, 0, 0, q.rr, 0, q.ang, P.control, 'nc6-qq')).join('')}
-      ${txt(PQ.ox + 60, PQ.oy - 8, 'π/6', P.control, 17)}` },
+      ${ligne(PQ.ox + 128, PQ.oy - 18, [['π', '6']], P.control, 18)}` },
     { id: 'signes', label: 'Signes dans chaque quart', delay: 900, svgContent: `
       ${txt(X(PQ, 1.3), Y(PQ, 2.15), 'a > 0, b > 0', P.positive, 17, 'middle')}
       ${txt(X(PQ, -1.3), Y(PQ, 2.15), 'a < 0, b > 0', P.positive, 17, 'middle')}
       ${txt(X(PQ, -1.3), Y(PQ, -2.3), 'a < 0, b < 0', P.positive, 17, 'middle')}
       ${txt(X(PQ, 1.3), Y(PQ, -2.3), 'a > 0, b < 0', P.positive, 17, 'middle')}` },
     { id: 'regle', label: 'La règle', delay: 1300, svgContent: `
-      ${txt(500, 62, 'r = 2 ; angle de base : π/6', P.control, 22)}
-      ${txt(500, 104, 'car', P.muted, 18)}${txt(540, 104, '|a|/r =', P.muted, 18)}${frac(630, 98, '√3', '2', P.muted, 18, 30)}${txt(656, 104, 'et |b|/r =', P.muted, 18)}${frac(760, 98, '1', '2', P.muted, 18, 22)}
-      ${txt(500, 154, 'a > 0, b > 0 :  θ = π/6', P.ink, 21)}
-      ${txt(500, 196, 'a < 0, b > 0 :  θ = π − π/6 = 5π/6', P.ink, 21)}
-      ${txt(500, 238, 'a < 0, b < 0 :  θ = −π + π/6 = −5π/6', P.ink, 21)}
-      ${txt(500, 284, 'a > 0, b < 0 :  θ = −π/6', P.ink, 21)}
-      <rect x="488" y="318" width="390" height="84" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
-      ${txt(683, 352, 'même angle de base,', P.positive, 21, 'middle')}${txt(683, 386, 'le quart choisi par les signes', P.positive, 21, 'middle')}
-      ${txt(683, 450, '⚠ −√3 + i : θ = π/6 est faux (a < 0)', P.alert, 19, 'middle')}
+      ${ligne(500, 62, ['r = 2 ; angle de base : ', ['π', '6']], P.control, 22)}
+      ${ligne(500, 112, ['car ', ['|a|', 'r'], ' = ', ['√3', '2'], ' et ', ['|b|', 'r'], ' = ', ['1', '2']], P.muted, 18)}
+      ${ligne(500, 162, ['a > 0, b > 0 :  θ = ', ['π', '6']], P.ink, 21)}
+      ${ligne(500, 210, ['a < 0, b > 0 :  θ = π − ', ['π', '6'], ' = ', ['5π', '6']], P.ink, 21)}
+      ${ligne(500, 258, ['a < 0, b < 0 :  θ = −π + ', ['π', '6'], ' = −', ['5π', '6']], P.ink, 21)}
+      ${ligne(500, 306, ['a > 0, b < 0 :  θ = −', ['π', '6']], P.ink, 21)}
+      <rect x="488" y="326" width="390" height="80" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
+      ${txt(683, 358, 'même angle de base,', P.positive, 21, 'middle')}${txt(683, 390, 'le quart choisi par les signes', P.positive, 21, 'middle')}
+      ${ligne(683, 452, ['⚠ −√3 + i : θ = ', ['π', '6'], ' est faux (a < 0)'], P.alert, 19, 'middle')}
       ${txt(683, 482, '⚠ cos θ seul ne suffit pas : regarder aussi sin θ', P.alert, 19, 'middle')}` },
   ],
   annotations: [
@@ -219,7 +243,7 @@ export const MATH_CH6_CROQUIS_QUOTIENT_CONJUGUE: ScientificSchema = {
 };
 
 /* ── 4. Calculer avec la forme trigonométrique : produit, quotient, Moivre (K7) ──────────────────────── */
-const PT: Plan = { ox: 120, oy: 420, u: 95 };
+const PT: Plan = { ox: 130, oy: 400, u: 95 };
 const Z1 = { r: Math.SQRT2, t: Math.PI / 4 }, Z2 = { r: 2, t: Math.PI / 3 };
 const ZP = { r: Z1.r * Z2.r, t: Z1.t + Z2.t };          // 2√2, 7π/12
 const pPol = (z: { r: number; t: number }) => [X(PT, z.r * Math.cos(z.t)), Y(PT, z.r * Math.sin(z.t))];
@@ -244,18 +268,19 @@ export const MATH_CH6_CROQUIS_REGLES_TRIGO: ScientificSchema = {
       ${txt(z1x + 12, z1y + 8, 'z = 1 + i', P.observed, 19)}
       <line x1="${PT.ox}" y1="${PT.oy}" x2="${f1(z2x)}" y2="${f1(z2y)}" stroke="${P.input}" stroke-width="3"/>${point(z2x, z2y, P.input)}
       ${txt(z2x + 12, z2y - 4, 'z′ = 1 + i√3', P.input, 19)}
-      ${arcAngle(PT, 0, 0, 48, 0, Z1.t, P.observed, 'nc6-rt')}${txt(PT.ox + 58, PT.oy - 14, 'π/4', P.observed, 16)}` },
+      ${arcAngle(PT, 0, 0, 48, 0, Z1.t, P.observed, 'nc6-rt')}${ligne(PT.ox + 56, PT.oy - 12, [['π', '4']], P.observed, 17)}` },
     { id: 'produit', label: 'Le produit', delay: 600, svgContent: `
       <line x1="${PT.ox}" y1="${PT.oy}" x2="${f1(zpx)}" y2="${f1(zpy)}" stroke="${P.positive}" stroke-width="3.4"/>${point(zpx, zpy, P.positive)}
       ${txt(zpx - 12, zpy - 12, 'zz′', P.positive, 21, 'end')}
       ${arcAngle(PT, 0, 0, 80, 0, ZP.t, P.control, 'nc6-rt')}
-      ${txt(PT.ox + 92 * Math.cos(ZP.t / 2) + 6, PT.oy - 92 * Math.sin(ZP.t / 2), '7π/12', P.control, 17)}
-      ${txt(40, 496, '|zz′| = √2 × 2 = 2√2 ; arg(zz′) ≡ π/4 + π/3 = 7π/12', P.positive, 19)}` },
+      ${ligne(PT.ox + 96 * Math.cos(ZP.t / 2) + 4, PT.oy - 96 * Math.sin(ZP.t / 2) + 4, [['7π', '12']], P.control, 17)}
+      ${txt(30, 470, '|zz′| = √2 × 2 = 2√2', P.positive, 20)}
+      ${ligne(30, 506, ['arg(zz′) ≡ ', ['π', '4'], ' + ', ['π', '3'], ' = ', ['7π', '12']], P.positive, 20)}` },
     { id: 'regles', label: 'Les règles', delay: 1100, svgContent: `
       ${txt(470, 56, 'z = r(cos θ + i sin θ), z′ = r′(cos θ′ + i sin θ′)', P.control, 19)}
       ${txt(470, 100, 'zz′ = rr′(cos(θ + θ′) + i sin(θ + θ′))', P.ink, 20)}
-      ${txt(470, 150, 'arg(z/z′) ≡ θ − θ′ ;  |z/z′| =', P.ink, 20)}${frac(812, 143, 'r', 'r′', P.ink, 20, 28)}
-      ${txt(470, 200, 'arg(1/z) ≡ −θ ;  arg z̄ ≡ −θ', P.ink, 20)}
+      ${ligne(470, 156, ['arg(', ['z', 'z′'], ') ≡ θ − θ′ ;  |', ['z', 'z′'], '| = ', ['r', 'r′']], P.ink, 20)}
+      ${ligne(470, 206, ['arg(', ['1', 'z'], ') ≡ −θ ;  arg z̄ ≡ −θ'], P.ink, 20)}
       ${txt(470, 240, 'arg(−z) ≡ π + θ   [2π]', P.ink, 20)}
       <rect x="458" y="268" width="425" height="88" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
       ${txt(670, 300, 'Moivre :', P.positive, 20, 'middle')}
@@ -272,14 +297,14 @@ export const MATH_CH6_CROQUIS_REGLES_TRIGO: ScientificSchema = {
 
 /* ── 5. Dictionnaire : écriture complexe ↔ sens géométrique (K8) ─────────────────────────────────────── */
 /** Mini-figure dans une case : affixes en unités, placées dans un carré de côté s px centré en (cx, cy). */
-function mini(cx: number, cy: number, s: number, pts: Array<[number, number, string]>, segs: Array<[number, number, string]>, extra = ''): string {
+function mini(cx: number, cy: number, s: number, pts: Array<[number, number, string, number, number]>, segs: Array<[number, number, string]>, extra = ''): string {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
   const e = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1);
   const k = s / e;
   const px = (x: number) => cx + (x - mx) * k, py = (y: number) => cy - (y - my) * k;
   let out = segs.map(([i, j, c]) => `<line x1="${f1(px(pts[i][0]))}" y1="${f1(py(pts[i][1]))}" x2="${f1(px(pts[j][0]))}" y2="${f1(py(pts[j][1]))}" stroke="${c}" stroke-width="2.6"/>`).join('');
-  out += pts.map(([x, y, n]) => `${point(px(x), py(y), P.observed, 5)}${txt(px(x) + 8, py(y) - 6, n, P.observed, 16)}`).join('');
+  out += pts.map(([x, y, n, dx, dy]) => `${point(px(x), py(y), P.observed, 5)}${txt(px(x) + dx, py(y) + dy, n, P.observed, 16, 'middle')}`).join('');
   return out + extra;
 }
 
@@ -287,7 +312,7 @@ const LIGNES_DICO: Array<[string, string, string]> = [
   ['|z_B − z_A|', 'la distance AB', P.ink],
   ['|z − z_A| = r', 'M sur le cercle de centre A, de rayon r', P.ink],
   ['|z − z_A| = |z − z_B|', 'M sur la médiatrice de [AB]', P.ink],
-  ['arg Q', 'l’angle (AB⃗, AC⃗)  [2π]', P.ink],
+  ['arg Q', '', P.ink],
   ['Q réel', 'A, B, C alignés', P.positive],
   ['Q imaginaire pur', '(AB) ⊥ (AC)', P.positive],
   ['Q = i', 'ABC rectangle isocèle en A', P.positive],
@@ -314,23 +339,23 @@ export const MATH_CH6_CROQUIS_DICTIONNAIRE_GEOMETRIE: ScientificSchema = {
     { id: 'angles', label: 'Quotient : angle, alignement, orthogonalité', delay: 900, svgContent: `
       <rect x="22" y="262" width="250" height="86" rx="14" fill="none" stroke="${P.control}" stroke-width="2.6"/>
       ${txt(36, 312, 'Q =', P.control, 22)}${frac(172, 304, 'z_C − z_A', 'z_B − z_A', P.control, 22, 132)}` + LIGNES_DICO.slice(3).map(([a, b, c], i) =>
-      `${txt(300, 262 + 50 * i, a, P.observed, 20)}<path d="M478 ${255 + 50 * i} L520 ${255 + 50 * i}" stroke="${P.muted}" stroke-width="2.4" marker-end="url(#nc6-dg-arrow)"/>${txt(532, 262 + 50 * i, b, c, 20)}`).join('') },
+      `${txt(300, 262 + 50 * i, a, P.observed, 20)}<path d="M478 ${255 + 50 * i} L520 ${255 + 50 * i}" stroke="${P.muted}" stroke-width="2.4" marker-end="url(#nc6-dg-arrow)"/>${b ? txt(532, 262 + 50 * i, b, c, 20) : ligne(532, 262, ['l’angle (', { v: 'AB' }, ', ', { v: 'AC' }, ')  [2π]'], c, 20)}`).join('') },
     { id: 'figures', label: 'Mini-figures', delay: 1400, svgContent: `
-      ${mini(120, 420, 70, [[0, 0, 'A'], [1, 0.5, 'B'], [2, 1, 'C']], [[0, 2, P.positive]])}
-      ${txt(120, 480, 'Q réel', P.positive, 16, 'middle')}
-      ${mini(260, 420, 56, [[0, 0, 'A'], [1.2, 0.4, 'B'], [-0.4, 1.2, 'C']], [[0, 1, P.positive], [0, 2, P.positive]])}
-      ${txt(260, 480, 'Q imaginaire pur', P.positive, 16, 'middle')}
-      ${txt(870, 500, '⚠ l’ordre compte : Q donne l’angle de AB⃗ vers AC⃗', P.alert, 18, 'end')}` },
+      ${mini(80, 440, 64, [[0, 0, 'A', 4, 20], [1, 0.5, 'B', 4, 20], [2, 1, 'C', 4, 20]], [[0, 2, P.positive]])}
+      ${txt(80, 500, 'Q réel', P.positive, 16, 'middle')}
+      ${mini(215, 438, 50, [[0, 0, 'A', 0, 22], [1.2, 0.4, 'B', 12, 6], [-0.4, 1.2, 'C', -12, 0]], [[0, 1, P.positive], [0, 2, P.positive]])}
+      ${txt(215, 500, 'Q imaginaire pur', P.positive, 16, 'middle')}
+      ${ligne(870, 500, ['⚠ l’ordre compte : Q donne l’angle de ', { v: 'AB' }, ' vers ', { v: 'AC' }], P.alert, 18, 'end')}` },
   ],
   annotations: [
     { id: 'modules', x: 25, y: 66, width: 850, height: 150, label: 'Un module = une distance', description: '|z_B − z_A| = AB ; les égalités de modules donnent cercles et médiatrices.', color: P.observed },
-    { id: 'quotients', x: 25, y: 230, width: 850, height: 230, label: 'Un quotient = un angle', description: 'L’argument du quotient est l’angle (AB⃗, AC⃗) : réel → alignés, imaginaire pur → perpendiculaires, i → rectangle isocèle.', color: P.positive },
+    { id: 'quotients', x: 25, y: 230, width: 850, height: 230, label: 'Un quotient = un angle', description: 'L’argument du quotient est l’angle orienté de AB vers AC : réel → alignés, imaginaire pur → perpendiculaires, i → rectangle isocèle.', color: P.positive },
   ],
   highlights: [{ id: 'quotient', cx: 450, cy: 340, radius: 160, label: 'Le quotient (z_C − z_A)/(z_B − z_A)' }],
 };
 
 /* ── 6. Résoudre une équation avec z̄ (K4) ─────────────────────────────────────────────────────────── */
-const PE: Plan = { ox: 700, oy: 260, u: 85 };
+const PE: Plan = { ox: 640, oy: 250, u: 90 };
 
 export const MATH_CH6_CROQUIS_EQUATION_CONJUGUE: ScientificSchema = {
   id: 'math_ch6_croquis_equation_conjugue',
@@ -359,12 +384,12 @@ export const MATH_CH6_CROQUIS_EQUATION_CONJUGUE: ScientificSchema = {
       ${txt(30, 452, 'vérification : 2(1 − i) + (1 + i) = 3 − i ✓', P.ink, 19)}
       ${txt(30, 496, '⚠ z̄ n’est pas −z : on change seulement le signe de y', P.alert, 19)}` },
     { id: 'figure', label: 'z et z̄ symétriques', delay: 1400, svgContent: `
-      ${axes(PE, -1.6, 1.9, -2.2, 2.2, 'nc6-eq')}
-      ${txt(X(PE, 1.9), PE.oy + 28, 'axe réel', P.muted, 16, 'end')}
+      ${axes(PE, -1.3, 2.4, -1.8, 1.9, 'nc6-eq')}
+      ${txt(X(PE, 2.4), PE.oy + 28, 'axe réel', P.muted, 16, 'end')}
       <line x1="${f1(X(PE, 1))}" y1="${f1(Y(PE, -1))}" x2="${f1(X(PE, 1))}" y2="${f1(Y(PE, 1))}" stroke="${P.muted}" stroke-width="2" stroke-dasharray="7 6"/>
-      ${point(X(PE, 1), Y(PE, -1))}${txt(X(PE, 1) + 12, Y(PE, -1) + 8, 'M(z), z = 1 − i', P.observed, 19)}
-      ${point(X(PE, 1), Y(PE, 1), P.input)}${txt(X(PE, 1) + 12, Y(PE, 1) + 2, 'M′(z̄), z̄ = 1 + i', P.input, 19)}
-      ${txt(X(PE, 0.1), Y(PE, 2.25), 'symétriques par rapport', P.muted, 17, 'middle')}${txt(X(PE, 0.1), Y(PE, 2.25) + 22, 'à l’axe réel', P.muted, 17, 'middle')}` },
+      ${point(X(PE, 1), Y(PE, -1))}${txt(X(PE, 1) + 14, Y(PE, -1) + 4, 'M(z)', P.observed, 19)}${txt(X(PE, 1) + 14, Y(PE, -1) + 30, 'z = 1 − i', P.observed, 19)}
+      ${point(X(PE, 1), Y(PE, 1), P.input)}${txt(X(PE, 1) + 14, Y(PE, 1) - 4, 'M′(z̄)', P.input, 19)}${txt(X(PE, 1) + 14, Y(PE, 1) + 22, 'z̄ = 1 + i', P.input, 19)}
+      ${txt(770, 440, 'symétriques par rapport', P.muted, 17, 'middle')}${txt(770, 462, 'à l’axe réel', P.muted, 17, 'middle')}` },
   ],
   annotations: [
     { id: 'methode', x: 20, y: 80, width: 440, height: 270, label: 'La méthode', description: 'Poser z = x + iy, remplacer z̄ par x − iy, regrouper, puis identifier les parties réelles et imaginaires.', color: P.ink },

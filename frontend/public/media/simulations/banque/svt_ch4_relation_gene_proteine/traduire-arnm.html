@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Traduire un ARNm avec le code génétique — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/relation_gene_proteine-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un ARNm ; une fenêtre cherche le codon AUG, puis les codons s’allument un à un et chacun donne son acide aminé, jusqu’au codon stop"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch4_relation_gene_proteine, compétence C5 (RGP6) : la MÉTHODE pour traduire
+ * un ARNm, pas à pas, en allumant (règle 16) : ① chercher AUG (une fenêtre de trois bases glisse et s’arrête sur AUG),
+ * ② découper en codons à partir de AUG (comptés 1, 2, 3…), ③ chaque codon → son acide aminé (code génétique du lexique,
+ * calculé), ④ s’arrêter au codon stop (aucun acide aminé). Puis la séquence en vert et les deux pièges en rose.
+ * Dessins : brin d’ARNm et perles d’acides aminés du lexique génétique commun (window.Molecules).
+ */
+const { rampe, lisse } = window.Etapes;
+const M = window.Molecules;
+const ARN = 'CCAUGGAAUUCCGUUGACA';
+const DEB = ARN.indexOf('AUG');                       // 2
+const CODONS = []; for (let i = DEB; i + 3 <= ARN.length; i += 3) { const c = ARN.slice(i, i + 3); CODONS.push(c); if (M.traduire(c) === 'Stop') break; }
+const AA = CODONS.map(c => M.traduire(c)).filter(a => a !== 'Stop');   // Met Glu Phe Arg
+const NC = CODONS.length;                              // 5 (le dernier est le stop)
+const PAS = 34, X0 = 56, Y = 110, LB = 22, YB = 210;
+const px = i => X0 + (i + .5) * PAS;
+const cx = j => X0 + (DEB + 3 * j + 1.5) * PAS;        // milieu du codon j
+const T_SCAN = 2.0, DS = .6;                           // la fenêtre est en i à T_SCAN + i·DS
+const T_AUG = T_SCAN + DEB * DS;
+const T_COD = T_AUG + 1.6, DC = .5;                    // accolade j à T_COD + j·DC
+const T_AA = T_COD + NC * DC + 1.0, DA = 1.0;          // acide aminé j à T_AA + j·DA
+const T_STOP = T_AA + (NC - 1) * DA;
+const MO = { arnm: 1.2, aug: +(T_AUG + .3).toFixed(2), codons: +(T_COD + NC * DC).toFixed(2) };
+AA.forEach((a, j) => { MO['aa_' + (j + 1)] = +(T_AA + j * DA + .4).toFixed(2); });
+MO.stop = +(T_STOP + .5).toFixed(2); MO.resultat = +(MO.stop + 1.4).toFixed(2); MO.piege = +(MO.resultat + 1.6).toFixed(2);
+const FIN = MO.piege + 1.2;
+
+function dessiner(c, k) {
+  const t = k.t;
+  c.direct(() => {
+    const x = c.ctx;
+    M.brin(x, X0, Y, PAS, ARN, 'arn', +1, { lb: LB, alpha: rampe(t, .1, .8) });
+    // ① la fenêtre de lecture qui cherche AUG
+    if (t >= T_SCAN && t < T_COD + .2) {
+      const i = Math.min(DEB, Math.floor((t - T_SCAN) / DS)), ok = i === DEB;
+      x.save(); x.strokeStyle = ok ? '#facc15' : '#f472b6'; x.lineWidth = 3; x.shadowColor = ok ? 'rgba(250,204,21,.85)' : 'rgba(244,114,182,.6)'; x.shadowBlur = ok ? 14 : 6;
+      x.beginPath(); x.roundRect(X0 + i * PAS + 2, Y - 8, 3 * PAS - 4, LB + 16, 7); x.stroke(); x.restore();
+    }
+    // ③ les codons allumés et leurs perles
+    for (let j = 0; j < NC; j++) {
+      const ta = T_AA + j * DA; if (t < ta) continue;
+      const stop = j === NC - 1, cour = t < ta + DA && !(stop && t >= MO.resultat);
+      x.save(); x.fillStyle = stop ? 'rgba(244,114,182,.16)' : cour ? 'rgba(250,204,21,.22)' : 'rgba(250,204,21,.08)';
+      x.beginPath(); x.roundRect(X0 + (DEB + 3 * j) * PAS + 2, Y - 8, 3 * PAS - 4, LB + 16, 7); x.fill(); x.restore();
+      if (!stop) {
+        const u = lisse(rampe(t, ta, .5));
+        x.save(); x.globalAlpha = u; x.strokeStyle = 'rgba(226,232,240,.45)'; x.lineWidth = 1.6; x.setLineDash([3, 4]);
+        x.beginPath(); x.moveTo(cx(j), Y + LB + 30); x.lineTo(cx(j), YB - 20); x.stroke(); x.setLineDash([]); x.restore();
+        if (j > 0) { x.save(); x.globalAlpha = u; x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx(j - 1) + 18, YB); x.lineTo(cx(j) - 18, YB); x.stroke(); x.restore(); }
+        M.perle(x, cx(j), YB, 18, AA[j], { alpha: u });
+      }
+    }
+  });
+  c.texte('Traduire un ARNm avec le code génétique', 14, 30, { couleur: 'jaune', taille: 20 });
+  if (k.ecrit(c, 'bouts', .5)) { k.T(c, '5’', X0 - 24, Y + 6, { couleur: 'blanc', taille: 17 }); k.T(c, '3’', X0 + ARN.length * PAS + 6, Y + 6, { couleur: 'blanc', taille: 17 }); k.T(c, 'ARNm', X0, Y - 18, { couleur: 'orange', taille: 17 }); }
+  c.repere('arnm', X0, Y - 8, ARN.length * PAS, LB + 16, 'l’ARNm');
+  // les étapes, écrites à leur instant (colonne de gauche)
+  const etape = (nom, tE, s, y, col = 'jaune') => { if (k.ecrit(c, nom, tE)) k.T(c, s, 14, y, { couleur: col, taille: 17 }); };
+  etape('e1', T_SCAN - .4, '① chercher AUG (codon d’initiation)', 286);
+  if (k.ecrit(c, 'aug', T_AUG + .1)) { k.T(c, 'AUG', px(DEB + 1), Y - 18, { couleur: 'jaune', taille: 18, align: 'center' }); c.repere('aug', X0 + DEB * PAS, Y - 10, 3 * PAS, LB + 20, 'le codon d’initiation AUG'); }
+  etape('e2', T_COD - .3, '② découper en codons à partir de AUG', 312);
+  for (let j = 0; j < NC; j++) {
+    if (!k.ecrit(c, 'acc' + j, T_COD + j * DC)) continue;
+    const xa = X0 + (DEB + 3 * j) * PAS + 4, xb = xa + 3 * PAS - 8, yy = Y + LB + 12;
+    c.trait([[xa, yy - 4], [xa, yy], [xb, yy], [xb, yy - 4]], { couleur: j === NC - 1 ? 'rose' : 'blanc', largeur: 2 });
+    k.T(c, String(j + 1), (xa + xb) / 2, yy + 20, { couleur: j === NC - 1 ? 'rose' : 'cyan', taille: 17, align: 'center' });
+    c.repere('codon_' + (j + 1), xa, Y - 8, xb - xa, LB + 44, 'codon ' + (j + 1));
+  }
+  etape('e3', T_AA - .4, '③ chaque codon → son acide aminé (tableau)', 338);
+  AA.forEach((a, j) => { if (k.ecrit(c, 'aa' + j, T_AA + j * DA + .2)) { k.T(c, CODONS[j] + ' → ' + a, cx(j), YB + 42, { couleur: 'blanc', taille: 15, align: 'center' }); c.repere('aa_' + (j + 1), cx(j) - 30, YB - 20, 60, 70, CODONS[j] + ' donne ' + a); } });
+  etape('e4', T_STOP, '④ s’arrêter au codon stop', 364);
+  if (k.ecrit(c, 'stop', T_STOP + .2)) { k.T(c, CODONS[NC - 1] + ' : stop', cx(NC - 1), YB + 4, { couleur: 'rose', taille: 17, align: 'center' }); k.T(c, 'aucun acide aminé', cx(NC - 1), YB + 28, { couleur: 'rose', taille: 15, align: 'center' }); c.repere('stop', cx(NC - 1) - 50, YB - 16, 100, 52, 'le codon stop'); }
+  if (k.ecrit(c, 'res', MO.resultat - .5)) { k.T(c, 'séquence : ' + AA.join(' – '), 420, 300, { couleur: 'vert', taille: 20 }); c.repere('resultat', 414, 280, 330, 28, 'la séquence d’acides aminés'); }
+  if (k.ecrit(c, 'piege', MO.piege - .5)) {
+    k.T(c, '⚠ on commence à AUG, pas à la 1re base', 420, 336, { couleur: 'rose', taille: 16 });
+    k.T(c, '⚠ le codon stop ne donne aucun acide aminé', 420, 362, { couleur: 'rose', taille: 16 });
+    c.repere('piege', 414, 318, 340, 52, 'les pièges');
+  }
+}
+function voit(k) {
+  const t = k.t, m = [`Un ARNm : 5’ ${ARN} 3’.`];
+  if (t >= T_SCAN) m.push(t < T_AUG ? 'Une fenêtre de trois bases glisse pour chercher AUG.' : 'La fenêtre s’arrête sur AUG (codon d’initiation), 3e base.');
+  if (t >= T_COD) m.push(`Les codons sont découpés à partir de AUG : ${CODONS.join(' ')} (numérotés 1 à ${NC}).`);
+  const n = AA.filter((a, j) => t >= T_AA + j * DA).length;
+  if (n) m.push(`Acides aminés posés : ${AA.slice(0, n).join(' – ')}.`);
+  if (t >= T_STOP) m.push(`${CODONS[NC - 1]} : codon stop, aucun acide aminé.`);
+  if (t >= MO.resultat - .5) m.push(`En vert : séquence ${AA.join(' – ')}.`);
+  if (t >= MO.piege - .5) m.push('En rose : les deux pièges.');
+  return m;
+}
+const motifs = { arnm: 'l’ARNm', aug: 'AUG : le codon d’initiation', codons: 'les codons à partir de AUG', stop: 'le codon stop : on s’arrête', resultat: 'la séquence d’acides aminés', piege: 'les pièges' };
+AA.forEach((a, j) => { motifs['aa_' + (j + 1)] = `${CODONS[j]} → ${a}`; });
+window.Etapes.lancer({
+  id: 'banque_svt_ch4_traduire_arnm', titre: 'Traduire un ARNm', graine: 43,
+  vues: {
+    methode: { titre: 'Traduire un ARNm : la méthode', fin: FIN, moments: MO, motifs, dessiner, voit, comptes: ['codon'],
+      conclusion: `On commence à AUG, on lit codon par codon, on s’arrête au stop : ${AA.join(' – ')}.`,
+      texte: `ARNm 5’ ${ARN} 3’ : chercher AUG, découper en codons (${CODONS.join(' ')}), traduire chaque codon avec le tableau, s’arrêter au codon stop ${CODONS[NC - 1]} → ${AA.join(' – ')}.`,
+      explication: [{ repere: 'aug', texte: 'On commence à AUG.' }, { repere: 'codon_1', texte: 'On lit trois par trois.' }, { repere: 'stop', texte: 'Le stop arrête la lecture.' }, { repere: 'resultat', texte: 'La séquence.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -77,19 +77,19 @@ function dessiner(c, t, { quand, scene }) {
     });
   });
   quand(c, 'etiquettes', t >= T.fleches, c => {
-    const xm = xp(1.07) + (DROITE ? 22 : -22), xd = xp(0.76) + (DROITE ? -26 : 26);
+    const xm = xp(1.19) + (DROITE ? 6 : -6), xd = xp(0.76) + (DROITE ? -26 : 26);
     c.texte('↑ montent', xm, y0 - 50, { couleur: 'vert', align: DROITE ? 'left' : 'right', taille: 20 });
     c.texte('(devant le sommet)', xm, y0 - 26, { couleur: 'vert', align: DROITE ? 'left' : 'right', taille: 16 });
     c.texte('↓ descendent', xd, y0 - 82, { couleur: 'rose', align: DROITE ? 'right' : 'left', taille: 20 });
     c.texte('(derrière le sommet)', xd, y0 - 58, { couleur: 'rose', align: DROITE ? 'right' : 'left', taille: 16 });
-    c.repere('montent', Math.min(xp(1.0), xm), y0 - 70, 150, 50, 'les points qui montent');
+    c.repere('montent', DROITE ? xm : xm - 170, y0 - 70, 170, 50, 'les points qui montent');
     c.repere('descendent', Math.min(xp(0.92), xd) - 120, y0 - 100, 150, 50, 'les points qui descendent');
   });
   // D — la conclusion
   quand(c, 'conclusion', t >= T.conclusion, c => {
-    c.texte('Méthode : je décale la forme dans le sens de propagation,', 24, 340, { couleur: 'blanc', taille: 19 });
-    c.texte('chaque point va tout droit (verticalement) vers la copie.', 24, 366, { couleur: 'vert', taille: 19 });
-    c.texte('⚠ Le point ne suit pas l’onde : il ne bouge pas horizontalement.', 24, 398, { couleur: 'rose', taille: 18 });
+    c.texte('Méthode : je décale la forme dans le sens de propagation,', 24, 340, { couleur: 'blanc', taille: 19, duree: 1.4 });
+    c.texte('chaque point va tout droit (verticalement) vers la copie.', 24, 366, { couleur: 'vert', taille: 19, duree: 1.4 });
+    c.texte('⚠ Le point ne suit pas l’onde : il ne bouge pas horizontalement.', 24, 398, { couleur: 'rose', taille: 18, duree: 1.4 });
     c.repere('methode', 20, 320, 620, 90, 'la méthode');
   });
   return c;

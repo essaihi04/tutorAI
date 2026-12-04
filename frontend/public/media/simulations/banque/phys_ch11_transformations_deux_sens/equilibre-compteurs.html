@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’équilibre dynamique : on compte les chocs efficaces dans les deux sens — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-deux-sens-tableau/tds.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Loupe sur 25 molécules d’acide éthanoïque dans l’eau : chaque choc efficace du sens direct (vert) et du sens inverse (rose) est compté ; à l’équilibre il reste toujours un seul ion oxonium, mais les échanges continuent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch11_transformations_deux_sens, compétence C4 (TD5 : équilibre dynamique,
+ * « autant de chocs efficaces par unité de temps dans chaque sens »).
+ * Animation pas à pas : la loupe de l'exemple A (acide éthanoïque, τ = 0,040) sur 25 molécules d'acide versées.
+ * τ = 0,040 = 1/25 : à l'équilibre, UNE seule molécule sur 25 a cédé son proton à l'eau. Mais ce n'est pas toujours la
+ * même : à chaque instant compté, une molécule CH₃COOH cède son proton (sens direct 1, anneau vert) pendant que la paire
+ * CH₃COO⁻ + H₃O⁺ précédente se reforme (sens inverse 2, anneau rose). Les compteurs N₁ et N₂ montent ensemble ;
+ * N₁ − N₂ = 1 reste le nombre d'ions H₃O⁺ : le pH ne bouge plus, la réaction continue. Couleurs du cours : sens 1 vert,
+ * sens 2 rose ; molécules du lexique (C jaune, O rouge, H blanc, H⁺ rose).
+ * Après la fin, les échanges continuent (l'équilibre est dynamique) : les compteurs avancent encore.
+ */
+const { fr } = window.Tableau;
+const LP = { x: 178, y: 232, r: 142, pas: 46 };
+const ORDRE = [12, 3, 21, 8, 16, 0, 24, 6, 18, 10, 14, 2, 22, 5, 19, 9, 1, 23, 7, 15, 11, 4, 20, 13, 17];
+const TICK = .8;                 // un choc efficace dans chaque sens tous les TICK s (temps du déroulé)
+const G = { x0: 372, x1: 736, yb: 322, yh: 252 };   // le petit graphe « ions H₃O⁺ dans la loupe »
+const EXTRA = { t0: null };      // après la fin : l'horloge des échanges qui continuent
+const pos = i => [LP.x + (i % 5 - 2) * LP.pas + Math.sin(i * 1.7) * 4, LP.y + (Math.floor(i / 5) - 2) * LP.pas + Math.cos(i * 2.1) * 4];
+
+function etapes() {
+  return [
+    { nom: 'verse', duree: 1.2, motif: '25 molécules d’acide éthanoïque versées dans l’eau ; aucune n’a encore réagi', bulle: () => 'On verse l’acide : 25 molécules dans la loupe.' },
+    { nom: 'premier', duree: 1.4, motif: 'premier choc efficace du sens direct (1) : un ion H₃O⁺ se forme', bulle: () => 'Une molécule cède son proton à l’eau : sens direct.' },
+    { nom: 'echanges', duree: 6.4, motif: 'à chaque instant : un choc efficace dans le sens 1 ET un dans le sens 2', bulle: () => 'Une paire se reforme pendant qu’une autre molécule réagit.' },
+    { nom: 'equilibre', duree: 1.2, motif: 'état d’équilibre : autant de chocs efficaces par seconde dans les deux sens', bulle: () => 'Le nombre d’ions H₃O⁺ ne change plus.' },
+    { nom: 'piege', duree: 1, motif: 'la réaction ne s’arrête pas : l’équilibre est dynamique' },
+  ];
+}
+/** Où en sont les échanges : nombre de chocs comptés dans chaque sens, molécule dissociée, âges des deux derniers chocs. */
+function etat(D) {
+  const e1 = D.S.t, tPrem = D.commence('premier') ? (D.p('premier') >= .35 ? 1 : 0) : 0;
+  let k = 0, age = 9;                                   // k : nombre d'échanges (paires de chocs) faits
+  if (D.commence('echanges')) {
+    let u = D.p('echanges') * 6.4;
+    if (EXTRA.t0 != null) u += (performance.now() - EXTRA.t0) / 1000 * 1.25;
+    k = Math.floor(u / TICK); age = u - k * TICK;
+  } else if (tPrem) age = (D.p('premier') - .35) * 1.4;
+  const n1 = tPrem + k, n2 = k;                         // N₁ (sens direct), N₂ (sens inverse)
+  return { n1, n2, actif: n1 > n2 ? ORDRE[k % 25] : -1, ancien: k > 0 ? ORDRE[(k - 1) % 25] : -1, age, k, t: e1 };
+}
+function dessiner(c, D) {
+  D.scene.cadre(29);
+  const E = etat(D);
+  // ── La loupe et ses 25 molécules ──
+  c.texte('25 molécules d’acide versées', LP.x, 74, { couleur: 'jaune', taille: 18, align: 'center' });
+  c.direct(() => {
+    const ctx = c.ctx, R = window.Rendu;
+    R.lentille(ctx, LP.x, LP.y, LP.r);
+    if (!D.commence('verse')) return;
+    const a0 = Math.min(1, D.p('verse') * 1.5);
+    for (let i = 0; i < 25; i++) {
+      const [x, y] = pos(i), ang = Math.sin(i * 2.3) * .3;
+      if (i === E.actif) { R.molecule(ctx, 'CH3COO', x - 7, y - 3, .8, ang); R.molecule(ctx, 'H3O', x + 12, y + 8, .8); }
+      else R.molecule(ctx, 'CH3COOH', x - 1, y, .82, ang, a0);
+    }
+    // Les anneaux : vert autour du choc du sens direct, rose autour de la paire qui se reforme (sens inverse).
+    const anneau = (i, col, age) => {
+      if (i < 0 || age > .75) return; const [x, y] = pos(i), a = 1 - age / .75;
+      ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = .25 + .75 * a; ctx.lineWidth = 3.5; ctx.shadowColor = col; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x + 2, y + 2, 22 + 6 * (1 - a), 0, 7); ctx.stroke(); ctx.restore();
+    };
+    anneau(E.actif, '#4ade80', E.age);
+    if (E.k > 0) anneau(E.ancien, '#f472b6', E.age);
+    window.Peinture.loupeCadre(ctx, LP.x, LP.y, LP.r, Math.PI * .78);
+  });
+  c.repere('loupe', LP.x - LP.r - 6, LP.y - LP.r - 6, 2 * LP.r + 12, 2 * LP.r + 12, 'la loupe : 25 molécules d’acide');
+  // légende
+  c.direct(() => { const R = window.Rendu, ctx = c.ctx; R.molecule(ctx, 'CH3COOH', 52, 402, .55); R.molecule(ctx, 'CH3COO', 160, 402, .55); R.molecule(ctx, 'H3O', 252, 403, .6); });
+  c.texte('CH₃COOH', 66, 408, { couleur: 'faible', taille: 15 });
+  c.texte('CH₃COO⁻', 174, 408, { couleur: 'faible', taille: 15 });
+  c.texte('H₃O⁺', 264, 408, { couleur: 'faible', taille: 15 });
+  // ── L'équation et ses deux sens ──
+  c.texte('CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', 548, 44, { taille: 19, align: 'center', max: 400 });
+  c.texte('(1) sens direct →', 372, 76, { couleur: 'vert', taille: 17 });
+  c.texte('← sens inverse (2)', 736, 76, { couleur: 'rose', taille: 17, align: 'right' });
+  c.repere('equation', 348, 20, 400, 66, 'l’équation et ses deux sens');
+  // ── Les compteurs ──
+  if (D.commence('premier')) {
+    D.ecrire(c, 'premier');
+    c.texte('chocs efficaces comptés :', 372, 118, { taille: 17 });
+    c.direct(() => {
+      c.texte(`N₁ = ${E.n1}`, 400, 152, { couleur: 'vert', taille: 24 });
+      c.texte(`N₂ = ${E.n2}`, 560, 152, { couleur: 'rose', taille: 24 });
+      if (E.age < .6) {   // le compteur qui vient d'avancer s'allume
+        window.Allumage.rect(c.ctx, 392, 128, 100, 32, 1 - E.age / .6);
+        if (E.k > 0) window.Allumage.rect(c.ctx, 552, 128, 100, 32, 1 - E.age / .6);
+      }
+      c.texte(`ions H₃O⁺ dans la loupe : N₁ − N₂ = ${E.n1 - E.n2}`, 372, 192, { couleur: 'cyan', taille: 18 });
+    });
+    c.repere('compteurs', 364, 100, 380, 100, 'les compteurs N₁ et N₂');
+  }
+  // ── Le graphe : nombre d'ions H₃O⁺ dans la loupe au cours du temps ──
+  c.fleche(G.x0, G.yb, G.x1 + 8, G.yb, { couleur: 'faible', largeur: 1.6 });
+  c.fleche(G.x0, G.yb, G.x0, G.yh - 22, { couleur: 'faible', largeur: 1.6 });
+  c.texte('t', G.x1 + 4, G.yb + 22, { couleur: 'faible', taille: 16 });
+  c.texte('ions H₃O⁺', G.x0 + 8, G.yh - 16, { couleur: 'faible', taille: 15 });
+  c.texte('0', G.x0 - 8, G.yb + 5, { couleur: 'faible', taille: 15, align: 'right' });
+  c.texte('1', G.x0 - 8, G.yh + 5, { couleur: 'faible', taille: 15, align: 'right' });
+  if (D.commence('verse')) {
+    const FIN = D.moments().fin, tx = t => G.x0 + t / FIN * (G.x1 - G.x0), t1 = D.moments().verse + .35 * 1.4;
+    const tf = Math.min(D.S.t, FIN);
+    c.direct(() => {
+      const pts = [[tx(0), G.yb]];
+      if (tf > t1) pts.push([tx(t1), G.yb], [tx(t1), G.yh], [tx(tf), G.yh]); else pts.push([tx(tf), G.yb]);
+      c.trait(pts, { couleur: 'cyan', largeur: 3, tremble: 0 });
+      if (D.commence('equilibre')) {
+        const xa = tx(D.moments().premier);
+        c.ligne(xa, G.yh - 12, tx(FIN), G.yh - 12, { couleur: 'vert', largeur: 1.6, pointille: [6, 5] });
+        c.texte('constant', (xa + tx(FIN)) / 2, G.yh - 20, { couleur: 'vert', taille: 16, align: 'center' });
+      }
+    });
+    c.repere('graphe', G.x0 - 20, G.yh - 40, G.x1 - G.x0 + 40, G.yb - G.yh + 70, 'le graphe : ions H₃O⁺ au cours du temps');
+  }
+  // ── Les conclusions ──
+  if (D.commence('equilibre')) {
+    D.ecrire(c, 'equilibre');
+    c.texte('État d’équilibre : autant de chocs efficaces', 372, 360, { couleur: 'vert', taille: 18 });
+    c.texte('par seconde dans le sens 1 que dans le sens 2', 372, 384, { couleur: 'vert', taille: 18 });
+    c.repere('equilibre', 364, 340, 390, 52, 'l’état d’équilibre');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ La réaction ne s’arrête pas : équilibre dynamique', 372, 412, { couleur: 'rose', taille: 17 });
+    c.repere('piege', 364, 394, 390, 26, 'le piège : la réaction ne s’arrête pas');
+  }
+  return c.fin();
+}
+function voir(D) {
+  const E = etat(D), s = [];
+  if (!D.commence('verse')) return 'La loupe est vide : on va verser 25 molécules d’acide éthanoïque.';
+  s.push(`Loupe : 25 molécules d’acide versées, ${E.n1 - E.n2} a cédé son proton à l’eau (molécule n° ${E.actif + 1} de la grille).`);
+  if (D.commence('premier')) s.push(`Compteurs : N₁ = ${E.n1} chocs efficaces dans le sens direct, N₂ = ${E.n2} dans le sens inverse ; N₁ − N₂ = ${E.n1 - E.n2} ion H₃O⁺.`);
+  if (D.commence('equilibre')) s.push('Écrit : état d’équilibre, autant de chocs efficaces par seconde dans les deux sens ; graphe constant.');
+  if (D.commence('piege')) s.push('Écrit en rose : la réaction ne s’arrête pas, équilibre dynamique.');
+  if (EXTRA.t0 != null) s.push('Les échanges continuent après la fin : les compteurs avancent encore.');
+  return s.join(' ');
+}
+const DER = window.Deroule({
+  id: 'banque_ch11_equilibre_compteurs', titre: 'L’équilibre dynamique : les deux sens comptés', etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false,
+  depart: () => { EXTRA.t0 = null; return 'On verse l’acide éthanoïque dans l’eau.'; },
+  accueil: () => { EXTRA.t0 = null; return 'Lance : on compte les chocs efficaces dans les deux sens.'; },
+  messageFin: () => { EXTRA.t0 = performance.now(); return 'Toujours un seul ion H₃O⁺ sur 25 molécules (τ = 0,040), mais les échanges continuent : équilibre dynamique.'; },
+  anime: D => EXTRA.t0 != null && D.S.fait,
+  texte: 'Exemple A (acide éthanoïque, τ = 0,040 = 1/25) : la loupe montre 25 molécules d’acide. Une seule a cédé son proton à l’eau, mais ce n’est jamais la même : à chaque instant, un choc efficace du sens direct (1, vert) forme une paire CH₃COO⁻ + H₃O⁺ pendant qu’un choc efficace du sens inverse (2, rose) en reforme une autre en CH₃COOH. Compteurs N₁ et N₂ : ils montent ensemble, N₁ − N₂ = 1 ion H₃O⁺ (le graphe est constant). État d’équilibre : autant de chocs efficaces par seconde dans les deux sens ; la réaction ne s’arrête pas.',
+  explication: [
+    { repere: 'loupe', texte: 'Regarde l’anneau vert : une molécule cède son proton ; l’anneau rose : une paire se reforme.' },
+    { repere: 'compteurs', texte: 'N un et N deux montent ensemble : la différence reste un.' },
+    { repere: 'graphe', texte: 'Le nombre d’ions oxonium reste constant : c’est l’état d’équilibre.' },
+    { repere: 'piege', texte: 'Constant ne veut pas dire arrêté : les deux sens continuent à la même vitesse.' },
+  ],
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

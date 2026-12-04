@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TVI : la rédaction du national sur la figure — limites et continuité</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : la courbe de f(x) = 2x³ + x − 1 sur [0 ; 1] ; chaque ligne de la rédaction du théorème des valeurs intermédiaires allume ce qu’elle utilise sur la figure, puis α est localisé entre 0,5 et 1"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/limites-continuite-tableau/lc-outils.js"></script>
+<script>
+/*
+ * Banque des visuels du tuteur, cours « Limites et continuité » (math_ch1_limites_continuite), compétence K5 :
+ * montrer qu'une équation admet une solution unique et la localiser (TVI + stricte monotonie).
+ * f(x) = 2x³ + x − 1 sur [0 ; 1] : f(0) = −1 < 0, f(1) = 2 > 0, f’(x) = 6x² + 1 > 0, α ≈ 0,59 ;
+ * f(0,5) = −0,25 < 0 donc α ∈ ]0,5 ; 1[. (Une autre fonction que le fil rouge du cours, x³ + x − 1.)
+ * Vue : ?vue=redaction. Chaque ligne écrite allume sur la figure ce qu'elle utilise.
+ * Moments : courbe_tracee, f0, f1, continue, croissante, produit, alpha, f05, localise (= fin).
+ */
+const fr = MathsTableau.fr;
+const R = Lexique.maths.ROLES;
+const f = x => 2 * x * x * x + x - 1;
+let ALPHA = 0; { let a = 0, b = 1; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (f(a) * f(m) <= 0) b = m; else a = m; } ALPHA = (a + b) / 2; }
+const OPT = { x0: 56, y0: 56, w: 330, h: 310, xmin: -0.25, xmax: 1.3, ymin: -1.6, ymax: 2.6, gx: [[0.5, '0,5'], [1, '1']], gy: [[-1, '−1'], [1, '1'], [2, '2']] };
+const opt = (K) => ({ ...OPT, w: LC.gw(K, OPT.w) });
+
+LC.page({ net: true,
+  id: 'banque_lc_tvi', titre: 'TVI : la rédaction du national sur la figure',
+  texte: 'Banque du tuteur (Limites et continuité) : f(x) = 2x³ + x − 1 sur [0 ; 1] ; la rédaction (continue, strictement croissante, f(0) × f(1) < 0, solution unique α) s’écrit ligne par ligne et chaque ligne s’allume sur la figure ; puis f(0,5) < 0 localise α dans ]0,5 ; 1[',
+  vues: {
+    redaction: {
+      titre: 'f(x) = 2x³ + x − 1 = 0 : solution unique, puis où est α ?',
+      dessiner(c, K) {
+        const COL = LC.col(K, 430), T = (t) => LC.t(K, t), y0 = 78, dy = 37;
+        let y = y0; const ligne = (s, coul, o = {}) => { c.texte(s, COL, y, { couleur: coul, taille: T(o.taille || 18) }); if (o.repere) c.repere(o.repere, COL - 4, y - 22, 330, 30, o.label || s); y += o.dy || dy; };
+        K.titre('Montrer, puis localiser');
+        const G = K.axes(opt(K));
+        K.anime(2, p => K.courbePart(G, f, -0.12, 1.16, p, { couleur: R.courbe }));
+        c.texte('f(x) = 2x³ + x − 1', COL, y, { couleur: R.courbe, taille: T(19) }); y += dy + 4;
+        K.marque('courbe_tracee');
+        // les deux images aux bornes, chacune allumée au moment où sa ligne s'écrit
+        c.pause(.3);
+        K.rond(G, 0, -1, true, 'rouge'); K.proj(G, 0, -1, { couleur: 'rouge', versX: false });
+        c.texte('f(0) = −1', G.X(0) + 12, G.Y(-1) + 24, { couleur: 'rouge', taille: T(16) });
+        ligne('f(0) = −1 < 0', 'rouge', { repere: 'f0' });
+        K.marque('f0');
+        c.pause(.2);
+        c.ligne(G.X(1), G.Y(0), G.X(1), G.Y(2), { couleur: 'vert', largeur: 1.3, pointille: [5, 5] });
+        K.rond(G, 1, 2, true, 'vert');
+        c.texte('f(1) = 2', G.X(1) + 10, G.Y(2) + 6, { couleur: 'vert', taille: T(16) });
+        ligne('f(1) = 2 > 0', 'vert', { repere: 'f1' });
+        K.marque('f1');
+        // continue : la courbe d'un seul trait sur [0 ; 1] (repassée)
+        c.pause(.3);
+        K.anime(1.2, p => K.courbePart(G, f, 0, 1, p, { couleur: 'jaune', largeur: 1.4 }));
+        ligne('f continue sur [0 ; 1] (polynôme)', 'blanc', { repere: 'continue' });
+        K.marque('continue');
+        // strictement croissante : la flèche qui monte le long de la courbe
+        c.pause(.2);
+        c.fleche(G.X(0.62) + 60, G.Y(f(0.62)) + 50, G.X(0.95) + 60, G.Y(f(0.95)) + 50, { couleur: 'vert', largeur: 2 });
+        ligne('f’(x) = 6x² + 1 > 0 : f strictement', 'blanc', { dy: 28 });
+        ligne('croissante sur [0 ; 1]', 'blanc', { repere: 'croissante' });
+        K.marque('croissante');
+        c.pause(.2);
+        ligne('f(0) × f(1) < 0', 'jaune', { repere: 'produit' });
+        K.marque('produit');
+        // la conclusion : α, un seul point de rencontre avec l'axe
+        c.pause(.2);
+        K.rond(G, ALPHA, 0, true, R.point);
+        c.texte('α', G.X(ALPHA) - 5, G.Y(0) - 14, { couleur: R.point, taille: T(22) });
+        c.repere('alpha', G.X(ALPHA) - 14, G.Y(0) - 34, 28, 48, 'la solution unique α');
+        ligne('donc f(x) = 0 admet une solution', 'vert', { dy: 28 });
+        ligne('unique α dans ]0 ; 1[', 'vert', { repere: 'conclusion' });
+        K.marque('alpha');
+        // localiser : f(0,5) < 0, donc α est entre 0,5 et 1
+        c.pause(.4);
+        K.rond(G, 0.5, f(0.5), true, 'rouge');
+        c.ligne(G.X(0.5), G.Y(0), G.X(0.5), G.Y(f(0.5)), { couleur: 'rouge', largeur: 1.3, pointille: [5, 5] });
+        c.texte('f(0,5) = −0,25', G.X(0.5) - 40, G.Y(f(0.5)) + 52, { couleur: 'rouge', taille: T(16) });
+        ligne('f(0,5) = −0,25 < 0 et f(1) > 0', 'blanc', { repere: 'f05' });
+        K.marque('f05');
+        c.pause(.2);
+        K.bande(G, 0.5, 1, { couleur: 'vert', alpha: .16 * K.apparait(.8), y0: -0.35, y1: 0.35 });
+        LC.segment(c, G, 0.5, 1, { couleur: 'vert', largeur: 6 });
+        c.rect(COL - 8, y - 24, 250, 34, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
+        ligne('donc 0,5 < α < 1', 'vert', { taille: 20, repere: 'localise' });
+        K.marque('localise');
+      },
+      decrire: {
+        courbe_tracee: 'La courbe de f(x) = 2x³ + x − 1 est tracée en cyan sur [0 ; 1] et un peu autour.',
+        f0: 'Le point (0 ; −1) est allumé en rouge ; écrit : f(0) = −1 < 0.',
+        f1: 'Le point (1 ; 2) est allumé en vert ; écrit : f(1) = 2 > 0.',
+        continue: 'La courbe est repassée d’un seul trait sur [0 ; 1] ; écrit : f continue sur [0 ; 1] (polynôme).',
+        croissante: 'Une flèche verte monte le long de la courbe ; écrit : f’(x) = 6x² + 1 > 0, f strictement croissante sur [0 ; 1].',
+        produit: 'Écrit : f(0) × f(1) < 0.',
+        alpha: 'Le point α où la courbe coupe l’axe est placé ; écrit en vert : donc f(x) = 0 admet une solution unique α dans ]0 ; 1[.',
+        f05: 'Le point (0,5 ; −0,25) est allumé en rouge, sous l’axe ; écrit : f(0,5) = −0,25 < 0 et f(1) > 0.',
+        localise: 'Le segment ]0,5 ; 1[ est allumé en vert sur l’axe ; écrit dans un cadre vert : donc 0,5 < α < 1.',
+      },
+      motifs: { f0: 'f(0) négatif', f1: 'f(1) positif', continue: 'f continue', croissante: 'f strictement croissante', produit: 'le produit négatif', alpha: 'la solution unique α', f05: 'f(0,5) négatif', localise: 'α entre 0,5 et 1' },
+      explication: [
+        { repere: 'f0', texte: 'Au départ la courbe est sous l’axe.' },
+        { repere: 'f1', texte: 'À l’arrivée elle est au-dessus.' },
+        { repere: 'croissante', texte: 'Elle monte toujours : elle ne coupe l’axe qu’une fois.' },
+        { repere: 'localise', texte: 'En 0,5 elle est encore sous l’axe : α est après 0,5.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

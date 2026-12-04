@@ -20,13 +20,15 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Un texte à la craie (police du croquis). */
 function t(x: number, y: number, s: string, o: O = {}): string {
   const corps = esc(s).replace(/\^\(([^)]+)\)/g, '<tspan baseline-shift="super" font-size="68%">$1</tspan>')
-    .replace(/\^([0-9,]+)/g, '<tspan baseline-shift="super" font-size="68%">$1</tspan>');
+    .replace(/\^([0-9,]+)/g, '<tspan baseline-shift="super" font-size="68%">$1</tspan>')
+    .replace(/_([A-Za-zÀ-ÿ0-9]+)/g, '<tspan baseline-shift="sub" font-size="68%">$1</tspan>');
   return `<text x="${x}" y="${y}" font-size="${o.taille ?? 20}" fill="${o.couleur ?? P.ink}" text-anchor="${o.ancre ?? 'start'}"${o.gras ? ' font-weight="700"' : ''} font-family="${FONT}">${corps}</text>`;
 }
 /** Une vraie fraction : numérateur au-dessus d’un trait, dénominateur au-dessous ; renvoie [svg, largeur]. */
 function frac(x: number, y: number, num: string, den: string, o: O = {}): [string, number] {
   const k = o.taille ?? 20, w = Math.max(num.length, den.length) * k * 0.52 + 10, c = o.couleur ?? P.ink, cx = x + w / 2;
-  return [`${t(cx, y - k * 0.45, num, { ...o, ancre: 'middle' })}<line x1="${x}" y1="${y - k * 0.28}" x2="${x + w}" y2="${y - k * 0.28}" stroke="${c}" stroke-width="2"/>${t(cx, y + k * 0.72, den, { ...o, ancre: 'middle' })}`, w];
+  const sous = /_/.test(num) ? 0.2 : 0;   // un indice au numérateur descend : on le remonte
+  return [`${t(cx, y - k * (0.52 + sous), num, { ...o, ancre: 'middle' })}<line x1="${x}" y1="${y - k * 0.28}" x2="${x + w}" y2="${y - k * 0.28}" stroke="${c}" stroke-width="2"/>${t(cx, y + k * 0.78, den, { ...o, ancre: 'middle' })}`, w];
 }
 /** « avant fraction après » sur une ligne. */
 function ligneFrac(x: number, y: number, avant: string, num: string, den: string, apres = '', o: O = {}): string {
@@ -49,7 +51,7 @@ const meta = (lesson: string, objectifs: string[], intents: string[], etapes: st
 });
 
 /* ─────────────────────────────── 1. Ke : deux échelles opposées ─────────────────────────────── */
-const KE_X0 = 110, KE_X1 = 810, KE_Y = 250;
+const KE_X0 = 165, KE_X1 = 825, KE_Y = 250;
 const keX = (pH: number) => KE_X0 + pH / 14 * (KE_X1 - KE_X0);
 const sup = (n: number) => String(n).replace('-', '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]);
 function keEchelle(): string {
@@ -61,10 +63,10 @@ function keEchelle(): string {
   return s;
 }
 function keConcentrations(): string {
-  let s = t(KE_X0 - 12, 170, '[H₃O⁺]', { taille: 19, couleur: AH, ancre: 'end' }) + t(KE_X0 - 12, 345, '[HO⁻]', { taille: 19, couleur: CYAN, ancre: 'end' });
+  let s = t(KE_X0 - 40, 170, '[H₃O⁺]', { taille: 19, couleur: AH, ancre: 'end' }) + t(KE_X0 - 40, 345, '[HO⁻]', { taille: 19, couleur: CYAN, ancre: 'end' });
   for (let p = 0; p <= 14; p += 2) {
-    s += t(keX(p), 170, `10${sup(-p)}`, { taille: 19, couleur: AH, ancre: 'middle' });
-    s += t(keX(p), 345, `10${sup(p - 14)}`, { taille: 19, couleur: CYAN, ancre: 'middle' });
+    s += t(keX(p), 170, p === 0 ? '1' : `10^(−${p})`, { taille: 20, couleur: AH, ancre: 'middle' });
+    s += t(keX(p), 345, p === 14 ? '1' : `10^(−${14 - p})`, { taille: 20, couleur: CYAN, ancre: 'middle' });
   }
   s += `<path d="M${keX(1)} 135 L${keX(13)} 135" stroke="${AH}" stroke-width="2.5" marker-end="url(#ab-ke-alert-arrow)"/>`;
   s += t(keX(7), 125, '[H₃O⁺] diminue quand le pH augmente', { taille: 17, couleur: AH, ancre: 'middle' });
@@ -81,20 +83,20 @@ export const PHYS_CH13_KE_DEUX_ECHELLES: ScientificSchema = {
     ['Lire [H₃O⁺] et [HO⁻] à chaque pH', 'Voir que leur produit reste 1,0·10⁻¹⁴ à 25 °C', 'Situer acide, neutre et basique'],
     ['montrer pourquoi [HO⁻] = Ke/[H₃O⁺]', 'dessiner l’axe des pH avec les deux concentrations', 'expliquer solution acide neutre basique'],
     ['Tracer l’axe des pH de 0 à 14', 'Écrire [H₃O⁺] = 10^(−pH) au-dessus', 'Écrire [HO⁻] = 10^(pH−14) au-dessous', 'Encadrer une colonne : produit 10⁻¹⁴', 'Colorer acide, neutre, basique']),
-  category: 'diagram', viewBox: '0 0 900 520',
+  category: 'diagram', viewBox: '0 0 900 540',
   layers: [
-    { id: 'titre', label: 'Titre', delay: 0, svgContent: `${pencilDefs('ab-ke')}${t(450, 46, 'Ke = [H₃O⁺]·[HO⁻] = 1,0·10⁻¹⁴ à 25 °C   (pKe = 14)', { taille: 25, couleur: JAUNE, ancre: 'middle' })}` },
+    { id: 'titre', label: 'Titre', delay: 0, svgContent: `${pencilDefs('ab-ke')}${t(450, 46, 'Ke = [H₃O⁺]·[HO⁻] = 1,0·10^(−14) à 25 °C   (pKe = 14)', { taille: 25, couleur: JAUNE, ancre: 'middle' })}` },
     { id: 'zones', label: 'Acide, neutre, basique', delay: 300, svgContent: `${bande(KE_X0, 205, keX(7) - KE_X0 - 6, 90, AH, 0.12)}${bande(keX(7) + 6, 205, KE_X1 - keX(7) - 6, 90, CYAN, 0.12)}
-      ${t((KE_X0 + keX(7)) / 2, 230, 'solution acide : pH < 7', { taille: 18, couleur: AH, ancre: 'middle' })}${t((keX(7) + KE_X1) / 2, 230, 'solution basique : pH > 7', { taille: 18, couleur: CYAN, ancre: 'middle' })}` },
+      ${t(keX(3), 230, 'acide : pH < 7', { taille: 19, couleur: AH, ancre: 'middle' })}${t(keX(12.4), 230, 'basique : pH > 7', { taille: 19, couleur: CYAN, ancre: 'middle' })}` },
     { id: 'axe', label: 'Axe des pH', delay: 600, svgContent: keEchelle() },
     { id: 'concentrations', label: '[H₃O⁺] et [HO⁻]', delay: 1100, svgContent: keConcentrations() },
-    { id: 'neutre', label: 'Neutre', delay: 1600, svgContent: `${ligne(keX(7), 150, keX(7), 360, VERT, 3, '7 6')}
-      <rect x="${keX(7) - 46}" y="148" width="92" height="212" rx="10" fill="none" stroke="${VERT}" stroke-width="3"/>
-      ${t(keX(7), 452, 'neutre (25 °C) : [H₃O⁺] = [HO⁻] = 10⁻⁷ mol/L, pH = 7', { taille: 20, couleur: VERT, ancre: 'middle' })}` },
+    { id: 'neutre', label: 'Neutre', delay: 1600, svgContent: `${ligne(keX(7), 156, keX(7), 352, VERT, 3, '7 6')}
+      <rect x="${keX(7) - 16}" y="148" width="32" height="212" rx="10" fill="none" stroke="${VERT}" stroke-width="3"/>
+      ${t(40, 448, 'neutre (25 °C) : [H₃O⁺] = [HO⁻] = 10^(−7) mol/L, pH = 7', { taille: 20, couleur: VERT })}` },
     { id: 'produit', label: 'Le produit reste 10⁻¹⁴', delay: 2100, svgContent: `<rect x="${keX(10) - 40}" y="148" width="80" height="212" rx="10" fill="none" stroke="${JAUNE}" stroke-width="2.5"/>
-      ${t(keX(10) + 50, 192, 'pH = 10 :', { taille: 17, couleur: JAUNE })}${t(keX(10) + 50, 214, '10⁻¹⁰ × 10⁻⁴ = 10⁻¹⁴', { taille: 17, couleur: JAUNE })}
-      ${ligneFrac(170, 498, '[HO⁻] = ', 'Ke', '[H₃O⁺]', '= 10^(pH − 14)', { taille: 21, couleur: VERT })}
-      ${t(560, 498, '⚠ pH = 7 neutre : seulement à 25 °C', { taille: 18, couleur: ROSE })}` },
+      ${t(560, 448, 'pH = 10 : 10^(−10) × 10^(−4) = 10^(−14)', { taille: 19, couleur: JAUNE })}
+      ${ligneFrac(40, 506, '[HO⁻] = ', 'Ke', '[H₃O⁺]', '= 10^(pH − 14)', { taille: 21, couleur: VERT })}
+      ${t(560, 506, '⚠ pH = 7 neutre : seulement à 25 °C', { taille: 18, couleur: ROSE })}` },
   ],
   annotations: [
     { id: 'axe', x: KE_X0, y: 205, width: KE_X1 - KE_X0, height: 90, label: 'Axe des pH', description: 'De 0 à 14 à 25 °C : acide à gauche de 7, basique à droite.', color: JAUNE },
@@ -137,9 +139,9 @@ export const PHYS_CH13_TAUX_BASE: ScientificSchema = {
     { id: 'chaine', label: 'La chaîne de calcul', delay: 1000, svgContent: `
       ${cadre(40, 312, 200, 70, BLEU)}${t(140, 343, 'pH = 10,60', { taille: 20, ancre: 'middle', couleur: BLEU })}${t(140, 369, '(mesuré)', { taille: 16, ancre: 'middle', couleur: P.muted })}
       ${fleche('ab-tb', 244, 347, 282, 347)}
-      ${cadre(286, 312, 230, 70, AH)}${t(401, 343, '[H₃O⁺] = 10^(−pH)', { taille: 19, ancre: 'middle', couleur: AH })}${t(401, 369, '= 2,5·10⁻¹¹ mol/L', { taille: 17, ancre: 'middle', couleur: AH })}
+      ${cadre(286, 312, 230, 70, AH)}${t(401, 343, '[H₃O⁺] = 10^(−pH)', { taille: 19, ancre: 'middle', couleur: AH })}${t(401, 369, '= 2,5·10^(−11) mol/L', { taille: 17, ancre: 'middle', couleur: AH })}
       ${fleche('ab-tb', 520, 347, 558, 347)}
-      ${cadre(562, 300, 298, 94, CYAN)}${ligneFrac(578, 336, '[HO⁻] = ', 'Ke', '[H₃O⁺]', '', { taille: 20, couleur: CYAN })}${t(780, 336, '= 3,98·10⁻⁴', { taille: 17, couleur: CYAN, ancre: 'middle' })}${t(711, 384, 'mol/L', { taille: 16, couleur: CYAN, ancre: 'middle' })}` },
+      ${cadre(562, 300, 298, 94, CYAN)}${ligneFrac(600, 334, '[HO⁻] = ', 'Ke', '[H₃O⁺]', '', { taille: 20, couleur: CYAN })}${t(711, 384, '= 3,98·10^(−4) mol/L', { taille: 18, couleur: CYAN, ancre: 'middle' })}` },
     { id: 'tau', label: 'Le taux τ', delay: 1600, svgContent: `
       ${ligneFrac(60, 450, 'τ = ', 'x_f', 'x_max', '', { taille: 22, couleur: VERT })}${ligneFrac(190, 450, '= ', '[HO⁻]_éq', 'C', '', { taille: 22, couleur: VERT })}${ligneFrac(360, 450, '= ', '3,98·10⁻⁴', '1,0·10⁻²', '= 0,040', { taille: 22, couleur: VERT })}
       <rect x="44" y="408" width="640" height="76" rx="12" fill="none" stroke="${VERT}" stroke-width="2.5"/>
@@ -210,7 +212,7 @@ function contact(a: number, b: number, montant: boolean): number { for (let i = 
 const TV1 = contact(14, 19.95, true), TV2 = contact(20.05, 29, false);
 const TB1 = phJ(TV1) - PENTE * TV1, TB2 = phJ(TV2) - PENTE * TV2, TBM = (TB1 + TB2) / 2;
 const VE_J = (() => { let a = 19, b = 21; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (phJ(m) - (PENTE * m + TBM) < 0) a = m; else b = m; } return (a + b) / 2; })();
-const PHE_J = phJ(VE_J), PH_DEMI = phJ(10);
+const VE_LU = Math.round(VE_J * 10) / 10, PHE_J = phJ(VE_LU), PH_DEMI = phJ(VE_LU / 2);
 const fr1 = (v: number, d = 1) => v.toFixed(d).replace('.', ',');
 function cheminCourbe(): string {
   const pts: string[] = [];
@@ -231,13 +233,13 @@ function tangentes(): string {
     + t(gX(TV1 + 7) + 4, gY(PENTE * (TV1 + 7) + TB1) + 20, 'T₁', { taille: 18, couleur: ORANGE }) + t(gX(TV2 - 7) - 6, gY(PENTE * (TV2 - 7) + TB2) - 8, 'T₂', { taille: 18, couleur: ORANGE, ancre: 'end' });
 }
 function pointE(): string {
-  const x = gX(VE_J), y = gY(PHE_J);
+  const x = gX(VE_LU), y = gY(PHE_J);
   return ligne(x, y, x, G.y0, JAUNE, 2, '6 5') + ligne(G.x0, y, x, y, JAUNE, 2, '6 5') + `<circle cx="${x}" cy="${y}" r="7" fill="${JAUNE}"/>`
-    + t(x + 12, y + 26, 'E', { taille: 22, couleur: JAUNE, gras: true }) + t(x, G.y0 + 50, `V_BE = ${fr1(VE_J)} mL`, { taille: 18, couleur: VERT, ancre: 'middle' })
+    + t(x + 12, y + 26, 'E', { taille: 22, couleur: JAUNE, gras: true }) + t(x, G.y0 + 50, `V_BE = ${fr1(VE_LU)} mL`, { taille: 18, couleur: VERT, ancre: 'middle' })
     + t(G.x0 + 8, y - 8, `pH_E = ${fr1(PHE_J, 2)}`, { taille: 18, couleur: VERT });
 }
 function demi(): string {
-  const x = gX(10), y = gY(PH_DEMI);
+  const x = gX(VE_LU / 2), y = gY(PH_DEMI);
   return ligne(x, y, x, G.y0, AM, 2, '6 5') + ligne(G.x0, y, x, y, AM, 2, '6 5') + `<circle cx="${x}" cy="${y}" r="6.5" fill="${AM}"/>`
     + t(x - 4, G.y0 - 10, 'V_BE/2', { taille: 16, couleur: AM, ancre: 'end' }) + t(G.x0 + 8, y - 8, `pH = pKa = ${fr1(PH_DEMI)}`, { taille: 18, couleur: AM });
 }
@@ -262,10 +264,10 @@ export const PHYS_CH13_COURBE_DOSAGE: ScientificSchema = {
   ],
   annotations: [
     { id: 'saut', x: gX(17), y: gY(11), width: gX(23) - gX(17), height: gY(5) - gY(11), label: 'Saut de pH', description: 'Le pH monte brutalement autour de l’équivalence.', color: BLEU },
-    { id: 'E', x: gX(VE_J) - 30, y: gY(PHE_J) - 30, width: 60, height: 60, label: 'Point E', description: `V_BE = ${fr1(VE_J)} mL ; pH_E = ${fr1(PHE_J, 2)}.`, color: JAUNE },
+    { id: 'E', x: gX(VE_LU) - 30, y: gY(PHE_J) - 30, width: 60, height: 60, label: 'Point E', description: `V_BE = ${fr1(VE_LU)} mL ; pH_E = ${fr1(PHE_J, 2)}.`, color: JAUNE },
     { id: 'demi', x: gX(10) - 30, y: gY(PH_DEMI) - 30, width: 60, height: 60, label: 'Demi-équivalence', description: 'pH = pKa = 4,8.', color: AM },
   ],
-  highlights: [{ id: 'E', cx: gX(VE_J), cy: gY(PHE_J), radius: 40, label: 'Point d’équivalence' }],
+  highlights: [{ id: 'E', cx: gX(VE_LU), cy: gY(PHE_J), radius: 40, label: 'Point d’équivalence' }],
 };
 
 /* ─────────────────────────────── 5. L'équivalence : avant, à, après ─────────────────────────────── */
@@ -305,9 +307,9 @@ export const PHYS_CH13_EQUIVALENCE: ScientificSchema = {
 function chaineComp(x: number, y: number, items: [string, string][], couleur: string): string {
   let s = '';
   items.forEach(([a, b], i) => {
-    const yy = y + i * 52;
+    const yy = y + i * 66;
     s += t(x, yy, a, { taille: 20, couleur: i === items.length - 1 ? VERT : couleur }) + t(x + 210, yy, b, { taille: 18, couleur: P.muted });
-    if (i < items.length - 1) s += `<path d="M${x + 30} ${yy + 10} L${x + 30} ${yy + 32}" stroke="${couleur}" stroke-width="2.4" marker-end="url(#ab-cmp-arrow)"/>`;
+    if (i < items.length - 1) s += `<path d="M${x + 30} ${yy + 12} L${x + 30} ${yy + 44}" stroke="${couleur}" stroke-width="2.4" marker-end="url(#ab-cmp-arrow)"/>`;
   });
   return s;
 }
@@ -338,7 +340,7 @@ export const PHYS_CH13_COMPARER: ScientificSchema = {
 };
 
 /* ─────────────────────────────── 7. K d'une réaction acide-base avec les pKa ─────────────────────────────── */
-const KX = 210, KY0 = 470, KY1 = 90;
+const KX = 250, KY0 = 470, KY1 = 90;
 const kY = (pKa: number) => KY0 - pKa / 14 * (KY0 - KY1);
 function axePka(): string {
   let s = fleche('ab-k', KX, KY0 + 10, KX, KY1 - 22, P.ink, 3);
@@ -346,8 +348,8 @@ function axePka(): string {
   return s + t(KX + 12, KY1 - 26, 'pKa', { taille: 22, couleur: JAUNE });
 }
 const couple = (pKa: number, acide: string, base: string, note: string) =>
-  ligne(KX - 10, kY(pKa), KX + 10, kY(pKa), JAUNE, 4) + t(KX - 60, kY(pKa) + 6, acide, { taille: 20, couleur: AH, ancre: 'end' })
-  + t(KX + 20, kY(pKa) + 6, base, { taille: 20, couleur: AM }) + t(KX + 110, kY(pKa) + 6, note, { taille: 17, couleur: P.muted });
+  ligne(KX - 10, kY(pKa), KX + 10, kY(pKa), JAUNE, 4) + t(KX - 20, kY(pKa) + 7, acide, { taille: 20, couleur: AH, ancre: 'end' })
+  + t(KX + 20, kY(pKa) + 7, base, { taille: 20, couleur: AM }) + t(KX + 20, kY(pKa) + 34, note, { taille: 17, couleur: P.muted });
 export const PHYS_CH13_K_DEUX_COUPLES: ScientificSchema = {
   id: 'phys_ch13_k_deux_couples',
   title: 'Croquis — Constante K d’une réaction acide-base : K = Ka₁/Ka₂',
@@ -362,9 +364,9 @@ export const PHYS_CH13_K_DEUX_COUPLES: ScientificSchema = {
     { id: 'titre', label: 'Équation', delay: 0, svgContent: `${pencilDefs('ab-k')}${t(560, 44, 'CH₃COOH(aq) + NH₃(aq) ⇌ CH₃COO⁻(aq) + NH₄⁺(aq)', { taille: 22, couleur: P.ink, ancre: 'middle' })}` },
     { id: 'axe', label: 'Axe des pKa', delay: 300, svgContent: axePka() },
     { id: 'couples', label: 'Les deux couples', delay: 700, svgContent: couple(4.8, 'CH₃COOH', '/ CH₃COO⁻', 'pKa₁ = 4,8') + couple(9.2, 'NH₄⁺', '/ NH₃', 'pKa₂ = 9,2') },
-    { id: 'reactifs', label: 'Les réactifs', delay: 1200, svgContent: `<circle cx="${KX - 108}" cy="${kY(4.8)}" r="46" fill="none" stroke="${AH}" stroke-width="2.5"/><circle cx="${KX + 64}" cy="${kY(9.2)}" r="38" fill="none" stroke="${AM}" stroke-width="2.5"/>
-      <path d="M${KX - 70} ${kY(4.8) - 30} C ${KX - 20} ${kY(7)}, ${KX} ${kY(8.5)}, ${KX + 28} ${kY(9.2) + 18}" fill="none" stroke="${ORANGE}" stroke-width="3" marker-end="url(#ab-k-arrow)"/>
-      ${t(KX - 20, kY(7) - 4, 'H⁺', { taille: 22, couleur: '#f472b6', ancre: 'end' })}` },
+    { id: 'reactifs', label: 'Les réactifs', delay: 1200, svgContent: `<ellipse cx="${KX - 88}" cy="${kY(4.8)}" rx="82" ry="26" fill="none" stroke="${AH}" stroke-width="2.5"/><ellipse cx="${KX + 50}" cy="${kY(9.2)}" rx="44" ry="24" fill="none" stroke="${AM}" stroke-width="2.5"/>
+      <path d="M${KX - 120} ${kY(4.8) - 24} C ${KX - 170} ${kY(12.2)}, ${KX + 10} ${kY(12.6)}, ${KX + 42} ${kY(9.2) - 26}" fill="none" stroke="${ORANGE}" stroke-width="3" marker-end="url(#ab-k-arrow)"/>
+      ${t(KX - 150, kY(8.6), 'H⁺', { taille: 22, couleur: '#f472b6', ancre: 'end' })}` },
     { id: 'formule', label: 'K', delay: 1700, svgContent: `${t(440, 140, 'Ka₁ : couple de l’ACIDE qui réagit', { taille: 19, couleur: AH })}${t(440, 172, 'Ka₂ : couple de la BASE qui réagit', { taille: 19, couleur: AM })}
       ${ligneFrac(440, 238, 'K = ', 'Ka₁', 'Ka₂', '= 10^(pKa₂ − pKa₁)', { taille: 24, couleur: JAUNE })}
       ${t(440, 300, 'K = 10^(9,2 − 4,8) = 10^4,4', { taille: 22 })}${t(440, 340, 'K ≈ 2,5·10⁴', { taille: 24, couleur: VERT })}` },

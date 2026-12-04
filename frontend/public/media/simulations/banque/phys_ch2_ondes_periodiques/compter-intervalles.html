@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mesurer λ : compter les intervalles — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-periodiques-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Photo d’une corde : quatre crêtes marquées, une règle en mètres ; d = 1,50 m entre la première et la quatrième crête ; les trois intervalles s’allument un à un ; λ = d/3 = 0,50 m"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="anim.js"></script>
+<script>
+/*
+ * Banque, C3 « déterminer λ sur l'aspect du milieu » (04/12/2026) — et la même méthode pour la cuve (C6). Le piège le
+ * plus fréquent : compter les crêtes au lieu des intervalles (4 crêtes = 3 λ). Approche : la photo de la corde, une
+ * règle, puis les intervalles qui s'allument un à un (règle 16 du skill), avant d = n·λ et λ = d/n.
+ * Valeurs du cours (corde) : λ = 0,50 m ; d = 1,50 m entre la 1re et la 4e crête. Corde : Lexique.physique.ondes.corde.
+ * Forme calculée : y = y0 − A sin 2π(x − x0)/λ ; crêtes en x0 + λ/4 + kλ.
+ */
+const LP = 150, X0 = 50, YC = 178, AMP = 54, PXM = LP / 0.5;     // λ en px ; 1 m = 300 px
+const XC = k => X0 + LP / 4 + k * LP;                            // k-ième crête (k = 0..3)
+const yCorde = x => YC - AMP * Math.sin(2 * Math.PI * (x - X0) / LP);
+const YR = 266;                                                  // haut de la règle
+const M = { photo: 0.6, cretes: 1.6, distance: 3.2, piege: 4.6, intervalle_1: 6.0, intervalle_2: 6.9, intervalle_3: 7.8, trois: 8.8, lambda: 10.0, regle: 11.6 };
+const MOTIFS = { photo: 'la photo de la corde', cretes: 'quatre crêtes marquées', distance: 'd = 1,50 m lue sur la règle', piege: 'le piège : 4 crêtes ne font pas 4 λ', intervalle_1: 'intervalle 1 allumé', intervalle_2: 'intervalle 2 allumé', intervalle_3: 'intervalle 3 allumé', trois: 'd = 3 λ', lambda: 'λ = d/3 = 0,50 m', regle: 'la règle : n crêtes, n − 1 intervalles' };
+
+function regle(ctx, xa, xb, y) {
+  // règle plate peinte (plastique clair, ombre, graduations tous les 0,1 m)
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(xa + 3, y + 5, xb - xa, 30);
+  const g = ctx.createLinearGradient(0, y, 0, y + 30); g.addColorStop(0, '#f5f0dc'); g.addColorStop(1, '#cfc6a4');
+  ctx.fillStyle = g; ctx.fillRect(xa, y, xb - xa, 30);
+  ctx.strokeStyle = '#3f3a2a'; ctx.lineWidth = 1;
+  for (let k = 0; X0 + k * PXM / 10 <= xb - 2; k++) {
+    const x = X0 + k * PXM / 10; if (x < xa) continue;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + (k % 5 === 0 ? 14 : 7)); ctx.stroke();
+  }
+  ctx.fillStyle = '#2b2618'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+  for (let m = 0; X0 + m * PXM <= xb; m += 0.5) ctx.fillText(String(m).replace('.', ','), X0 + m * PXM, y + 27);
+  ctx.restore();
+}
+function dessiner(c, scene, S) {
+  scene.cadre(31);
+  c.direct(() => {
+    const ctx = c.ctx;
+    // les intervalles allumés : une bande douce entre deux crêtes voisines (la dernière plus vive)
+    for (let k = 1; k <= 3; k++) {
+      if (!S.vu('intervalle_' + k)) continue;
+      const vive = k === 3 ? !S.vu('trois') : !S.vu('intervalle_' + (k + 1));
+      ctx.save(); ctx.fillStyle = `rgba(250,204,21,${vive ? .26 : .13})`; ctx.fillRect(XC(k - 1), 96, LP, YR - 96); ctx.restore();
+    }
+    if (S.vu('photo')) {
+      const pts = []; for (let x = X0; x <= X0 + 3.6 * LP; x += 3) pts.push([x, yCorde(x)]);
+      window.Lexique.physique.ondes.corde(ctx, pts, 7);
+      regle(ctx, X0 - 14, X0 + 3.6 * LP, YR);
+    }
+  });
+  if (S.vu('photo')) {
+    c.texte('Photo de la corde à un instant', X0, 40, { couleur: 'blanc', taille: 20 });
+    c.repere('corde', X0, 110, 3.6 * LP, 140, 'la corde photographiée');
+    c.repere('regle', X0 - 14, YR, 3.6 * LP + 14, 34, 'la règle graduée en mètres');
+  }
+  if (S.vu('cretes')) {
+    c.depuis(M.cretes);
+    for (let k = 0; k < 4; k++) {
+      c.ligne(XC(k), YC - AMP - 6, XC(k), YR - 2, { couleur: 'jaune', largeur: 1.6, pointille: [5, 5] });
+      c.point(XC(k), YC - AMP, 6, 'jaune');
+    }
+    c.repere('cretes', XC(0) - 12, YC - AMP - 14, 3 * LP + 24, 40, 'les quatre crêtes');
+  }
+  if (S.vu('distance')) {
+    c.depuis(M.distance);
+    c.cote(XC(0), YR + 52, XC(3), YR + 52, '', { couleur: 'blanc', largeur: 1.8 });
+    c.texte('d = 1,50 m', (XC(0) + XC(3)) / 2, YR + 84, { couleur: 'blanc', taille: 22, align: 'center' });
+    c.repere('distance', XC(0), YR + 40, 3 * LP, 54, 'la distance d entre la 1re et la 4e crête');
+  }
+  if (S.vu('piege')) {
+    c.depuis(M.piege);
+    c.texte('⚠ 4 crêtes, mais pas 4 λ : on compte les intervalles', 300, 40, { couleur: 'rose', taille: 19 });
+    c.repere('piege', 296, 20, 460, 28, 'le piège');
+  }
+  for (let k = 1; k <= 3; k++) {
+    if (!S.vu('intervalle_' + k)) continue;
+    c.depuis(M['intervalle_' + k]);
+    c.texte(String(k), XC(k - 1) + LP / 2, 92, { couleur: 'jaune', taille: 26, align: 'center' });
+    c.repere('intervalle_' + k, XC(k - 1), 70, LP, YR - 70, 'l’intervalle ' + k);
+  }
+  if (S.vu('trois')) {
+    c.depuis(M.trois);
+    c.texte('3 intervalles', 678, 132, { couleur: 'blanc', taille: 21, align: 'center' });
+    c.texte('d = 3λ', 678, 166, { couleur: 'blanc', taille: 22, align: 'center' });
+    c.repere('trois', 606, 110, 144, 66, 'd = 3λ');
+  }
+  if (S.vu('lambda')) {
+    c.depuis(M.lambda);
+    c.texte('λ = ⟦d|3⟧ = ⟦1,50|3⟧', 678, 218, { couleur: 'vert', taille: 22, align: 'center' });
+    c.texte('λ = 0,50 m', 678, 268, { couleur: 'vert', taille: 24, align: 'center' });
+    c.repere('lambda', 606, 190, 144, 90, 'λ = 0,50 m');
+  }
+  if (S.vu('regle')) {
+    c.depuis(M.regle);
+    c.texte('n crêtes → n − 1 intervalles : d = (n − 1)·λ', 380, 404, { couleur: 'jaune', taille: 21, align: 'center' });
+    c.repere('regle_methode', 120, 384, 520, 30, 'la règle de comptage');
+  }
+  return c.fin();
+}
+function ceQuiSeVoit(S) {
+  const m = ['La photo d’une corde peinte (sinusoïde), une règle graduée en mètres dessous.'];
+  if (S.vu('cretes')) m.push('Quatre crêtes marquées en jaune.');
+  if (S.vu('distance')) m.push('Écrit : d = 1,50 m entre la première et la quatrième crête.');
+  if (S.vu('piege')) m.push('En rose : 4 crêtes, mais pas 4 λ : on compte les intervalles.');
+  let n = 0; for (let k = 1; k <= 3; k++) if (S.vu('intervalle_' + k)) n = k;
+  if (n) m.push(`Intervalles allumés entre crêtes voisines : ${n} sur 3, numérotés.`);
+  if (S.vu('trois')) m.push('Écrit : 3 intervalles, d = 3λ.');
+  if (S.vu('lambda')) m.push('Écrit en vert : λ = d/3 = 1,50/3 = 0,50 m.');
+  if (S.vu('regle')) m.push('Règle écrite en jaune : n crêtes → n − 1 intervalles, d = (n − 1)·λ.');
+  return m.join(' ');
+}
+BanqueAnim({ id: 'banque_phys_ch2_compter_intervalles', titre: 'Mesurer λ : compter les intervalles', moments: M, motifs: MOTIFS, tfin: 13, large: false,
+  dessiner, ceQuiSeVoit,
+  debut: 'Combien de λ entre la première et la quatrième crête ?', fin: '4 crêtes, 3 intervalles : λ = 1,50/3 = 0,50 m.',
+  texte: 'Photo d’une corde, règle en mètres. Quatre crêtes ; d = 1,50 m entre la première et la quatrième. Piège : 4 crêtes ne font pas 4 λ. Les 3 intervalles s’allument un à un : d = 3λ, λ = d/3 = 0,50 m. Règle : n crêtes → n − 1 intervalles (même méthode pour les rides de la cuve).',
+  explication: [
+    { repere: 'cretes', texte: 'Quatre crêtes sur la photo.' },
+    { repere: 'distance', texte: 'La règle donne d entre la première et la dernière : un virgule cinquante mètre.' },
+    { repere: 'intervalle_2', texte: 'On compte les intervalles, pas les crêtes : un, deux, trois.' },
+    { repere: 'lambda', texte: 'd égale trois lambda, donc lambda égale d sur trois : zéro virgule cinquante mètre.' },
+  ] });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

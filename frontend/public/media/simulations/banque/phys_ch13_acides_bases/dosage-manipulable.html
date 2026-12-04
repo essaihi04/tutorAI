@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dosage pH-métrique à manipuler — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/acides-bases-tableau/ab.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Dosage de l’acide éthanoïque par la soude : la courbe pH = f(V_B) calculée, une poignée V_B à glisser ; la burette, le bécher, le pH-mètre et les quantités de CH₃COOH, CH₃COO⁻ et HO⁻ en excès suivent le volume versé"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch13_acides_bases, compétences C7 (dosage, équivalence) et C8 (exploiter la courbe).
+ * L’exemple J du cours : 20,0 mL d’acide éthanoïque C_A = 1,0·10⁻² mol/L (pKa = 4,8) dosés par la soude C_B = 1,0·10⁻² mol/L.
+ * La courbe est CALCULÉE (électroneutralité [Na⁺] + [H₃O⁺] = [A⁻] + [HO⁻] résolue par dichotomie, comme dosage.html) ; le modèle
+ * n’est jamais écrit à l’écran. L’élève glisse V_B (sur le graphe) : le point suit la courbe, la burette se vide, le pH-mètre
+ * affiche le pH, et les quantités (en mmol) de CH₃COOH restant, de CH₃COO⁻ formé et de HO⁻ en excès se lisent en barres.
+ * Moments : axes, montage, verse (la burette coule, la courbe naît), equivalence (E), demi (V_BE/2 : pH = pKa).
+ */
+const { fr } = window.Tableau;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const KA = Math.pow(10, -4.8), KE = 1e-14, CA = 1e-2, VA = 20, CB = 1e-2, VE = CA * VA / CB, VMAX = 40;
+function phDe(V) {
+  const na = CB * V / (VA + V), ca = CA * VA / (VA + V); let lo = 0, hi = 14;
+  for (let i = 0; i < 60; i++) { const p = (lo + hi) / 2, h = Math.pow(10, -p); if (na + h - ca * KA / (KA + h) - KE / h > 0) lo = p; else hi = p; }
+  return (lo + hi) / 2;
+}
+const TAB = Array.from({ length: 801 }, (_, i) => phDe(i * VMAX / 800));
+const pH = V => { const u = clamp(V, 0, VMAX) / VMAX * 800, i = Math.min(799, Math.floor(u)); return TAB[i] + (TAB[i + 1] - TAB[i]) * (u - i); };
+/* Quantités en mmol (réaction de dosage totale) : n₀(AH) = 0,20 mmol. */
+const N0 = CA * VA, nHO = V => CB * V;   // mmol (mol/L × mL)
+const especes = V => ({ AH: Math.max(0, N0 - nHO(V)), A: Math.min(N0, nHO(V)), HO: Math.max(0, nHO(V) - N0) });
+const P = { V: VMAX };
+const G = { x0: 62, y0: 356, w: 372, h: 294 };
+const X = V => G.x0 + V / VMAX * G.w, Y = p => G.y0 - p / 14 * G.h;
+const BU = { x: 548, yH: 52, yR: 142, yp: 162 }, BE = { x: 505, y: 170, w: 92, h: 70 }, PM = { x: 622, y: 172, w: 126, h: 64 };
+const BARS = { x: 640, w: 110, y0: 300, h: 26 };
+const mm = n => fr(n, 2);
+
+function etapes() {
+  return [
+    { nom: 'axes', duree: .8, motif: 'les axes pH et V_B (mL)' },
+    { nom: 'montage', duree: 1, motif: 'burette de soude, bécher d’acide éthanoïque, pH-mètre', bulle: () => 'Dans la burette : la soude. Dans le bécher : 20,0 mL d’acide éthanoïque.' },
+    { nom: 'verse', duree: 7, motif: 'la soude coule : la courbe pH = f(V_B) se trace de 0 à 40 mL', bulle: () => 'La burette coule : chaque point de la courbe est une mesure du pH-mètre.' },
+    { nom: 'equivalence', duree: 1.5, motif: 'le point d’équivalence E (20,0 mL ; 8,25)', bulle: () => 'À l’équivalence, tout l’acide a réagi : n(HO⁻) versé = n(CH₃COOH) initial.' },
+    { nom: 'demi', duree: 1.5, motif: 'la demi-équivalence : V_B = 10,0 mL, pH = pKa = 4,8', bulle: () => 'À la demi-équivalence : [CH₃COOH] = [CH₃COO⁻], donc pH = pKa.' },
+  ];
+}
+function vCourant(D) {
+  if (!D.commence('verse')) return 0;
+  if (!D.vu('verse')) return VMAX * D.p('verse');
+  return P.V;
+}
+function phase(V) {
+  if (Math.abs(V - VE) < .25) return { txt: 'équivalence : n(HO⁻) versé = n(CH₃COOH) initial', coul: 'vert' };
+  if (V < VE) return { txt: 'avant E : HO⁻ est le réactif limitant', coul: 'jaune' };
+  return { txt: 'après E : l’acide est épuisé, HO⁻ en excès', coul: 'cyan' };
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(13);
+  const V = vCourant(D), p = pH(V), coule = D.S.running && D.commence('verse') && !D.vu('verse');
+  c.texte('Dosage pH-métrique : glisse V_B sur le graphe', 18, 26, { couleur: 'jaune', taille: 20 });
+  if (D.commence('axes')) {
+    D.ecrire(c, 'axes');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.strokeStyle = 'rgba(226,232,240,.08)'; ctx.lineWidth = 1;
+      for (let v = 5; v <= VMAX; v += 5) { ctx.beginPath(); ctx.moveTo(X(v), G.y0); ctx.lineTo(X(v), G.y0 - G.h); ctx.stroke(); }
+      for (let q = 2; q <= 14; q += 2) { ctx.beginPath(); ctx.moveTo(G.x0, Y(q)); ctx.lineTo(G.x0 + G.w, Y(q)); ctx.stroke(); }
+      ctx.restore();
+    });
+    c.fleche(G.x0, G.y0, G.x0 + G.w + 16, G.y0, { largeur: 1.8 }); c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 14, { largeur: 1.8 });
+    for (let v = 10; v <= VMAX; v += 10) c.texte(String(v), X(v), G.y0 + 21, { couleur: 'faible', taille: 15, align: 'center', duree: .05 });
+    for (let q = 2; q <= 14; q += 2) c.texte(String(q), G.x0 - 8, Y(q) + 5, { couleur: 'faible', taille: 15, align: 'right', duree: .05 });
+    c.texte('pH', G.x0 + 10, G.y0 - G.h - 2, { taille: 18 });
+    c.texte('V_B (mL)', G.x0 + G.w + 6, G.y0 + 40, { taille: 16, align: 'right' });
+    c.repere('graphe', G.x0 - 30, G.y0 - G.h - 20, G.w + 50, G.h + 50, 'la courbe pH = f(V_B)');
+  }
+  if (D.commence('montage')) {
+    D.ecrire(c, 'montage');
+    const a = Math.min(1, D.p('montage') * 1.6);
+    c.direct(() => {
+      const ctx = c.ctx;
+      window.Ajouts.burette(ctx, BU, V, a);
+      window.Lexique.chimie.becher(ctx, BE, .42 + V / VMAX * .4, window.Lexique.chimie.SOLUTIONS.incolore, a);
+      window.Lexique.chimie.sonde(ctx, BE.x + BE.w - 22, 128, BE.y + BE.h - 8);
+      if (coule) for (let k = 0; k < 2; k++) { const u = ((performance.now() / 1000 * 3.2 + k * .5) % 1); window.Lexique.chimie.goutte(ctx, BU.x, BU.yp + 4 + (BE.y + 40 - BU.yp - 4) * u * u, window.Ajouts.SOUDE, 1); }
+    });
+    window.Lexique.chimie.phmetre(c, PM, fr(p, 2));
+    c.texte('soude', BU.x - 14, BU.yH + 12, { couleur: 'cyan', taille: 16, align: 'right' });
+    c.texte('C_B = 1,0·10⁻² mol/L', BU.x - 14, BU.yH + 34, { couleur: 'blanc', taille: 15, align: 'right' });
+    c.texte('CH₃COOH, 20,0 mL', BE.x + BE.w / 2, BE.y + BE.h + 26, { couleur: 'rose', taille: 16, align: 'center' });
+    c.repere('montage', BE.x - 20, BU.yH - 10, PM.x + PM.w - BE.x + 24, BE.y + BE.h - BU.yH + 40, 'la burette, le bécher et le pH-mètre');
+  }
+  if (D.commence('verse')) {
+    const vmax = D.vu('verse') ? VMAX : V;
+    if (vmax > 0) {
+      const pts = []; const n = Math.max(2, Math.ceil(vmax / .1));
+      for (let i = 0; i <= n; i++) { const v = vmax * i / n; pts.push([X(v), Y(pH(v))]); }
+      c.direct(() => c.trait(pts, { couleur: 'bleu', largeur: 2.8, tremble: 0 }));
+    }
+    // Le point courant (poignée) et ses projections.
+    c.direct(() => {
+      c.ligne(X(V), Y(p), X(V), G.y0, { couleur: 'jaune', largeur: 1.3, pointille: [4, 5], tremble: 0 });
+      c.ligne(G.x0, Y(p), X(V), Y(p), { couleur: 'jaune', largeur: 1.3, pointille: [4, 5], tremble: 0 });
+      c.point(X(V), Y(p), 7, 'jaune');
+    });
+    c.repere('poignee_v', X(V) - 18, Y(p) - 18, 36, 36, 'la poignée V_B');
+    // Les quantités (mmol) : barres collées, une par espèce.
+    const e = especes(V);
+    c.direct(() => {
+      const rows = [['CH₃COOH restant', e.AH, 'rose'], ['CH₃COO⁻ formé', e.A, 'vert'], ['HO⁻ en excès', e.HO, 'cyan']];
+      rows.forEach(([nom, n, col], i) => {
+        const y = BARS.y0 + i * BARS.h;
+        c.texte(`${nom} : ${mm(n)} mmol`, BARS.x - 8, y + 19, { couleur: col, taille: 16, align: 'right' });
+        window.Rendu.barre(c, BARS.x, y + 2, Math.max(0, n / N0 * BARS.w), BARS.h - 4, col);
+        c.ctx.save(); c.ctx.strokeStyle = 'rgba(226,232,240,.35)'; c.ctx.lineWidth = 1; c.ctx.strokeRect(BARS.x, y, BARS.w, BARS.h); c.ctx.restore();
+      });
+      c.texte(`V_B = ${fr(V, 1)} mL`, BARS.x + BARS.w, BE.y + BE.h + 26, { couleur: 'jaune', taille: 17, align: 'right' });
+      const f = phase(V);
+      c.texte(f.txt, 750, BARS.y0 + 3 * BARS.h + 26, { couleur: f.coul, taille: 16, align: 'right', max: 380 });
+    });
+    c.repere('quantites', 380, BARS.y0 - 28, 375, 3 * BARS.h + 64, 'les quantités de matière');
+  }
+  if (D.commence('equivalence')) {
+    D.ecrire(c, 'equivalence');
+    const pe = pH(VE);
+    c.ligne(X(VE), Y(pe), X(VE), G.y0, { couleur: 'vert', largeur: 1.8, pointille: [6, 5] });
+    c.ligne(G.x0, Y(pe), X(VE), Y(pe), { couleur: 'vert', largeur: 1.8, pointille: [6, 5] });
+    c.point(X(VE), Y(pe), 6, 'vert');
+    c.texte('E', X(VE) + 10, Y(pe) + 20, { couleur: 'vert', taille: 20, gras: true });
+    c.texte(`pH_E = ${fr(pe, 2)}`, G.x0 + 8, Y(pe) - 8, { couleur: 'vert', taille: 16 });
+    c.texte('V_BE = 20,0 mL', X(VE) + 8, G.y0 - 10, { couleur: 'vert', taille: 16 });
+    c.repere('equivalence', X(VE) - 30, Y(pe) - 30, 70, G.y0 - Y(pe) + 30, 'le point d’équivalence E');
+  }
+  if (D.commence('demi')) {
+    D.ecrire(c, 'demi');
+    const pd = pH(VE / 2);
+    c.ligne(X(VE / 2), Y(pd), X(VE / 2), G.y0, { couleur: 'orange', largeur: 1.8, pointille: [6, 5] });
+    c.ligne(G.x0, Y(pd), X(VE / 2), Y(pd), { couleur: 'orange', largeur: 1.8, pointille: [6, 5] });
+    c.point(X(VE / 2), Y(pd), 6, 'orange');
+    c.texte('pH = pKa = 4,8', G.x0 + 8, Y(pd) - 8, { couleur: 'orange', taille: 16 });
+    c.texte('V_BE/2', X(VE / 2) - 6, G.y0 - 10, { couleur: 'orange', taille: 16, align: 'right' });
+    c.repere('demi', X(VE / 2) - 30, Y(pd) - 30, 70, G.y0 - Y(pd) + 30, 'la demi-équivalence');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const V = vCourant(D), e = especes(V), s = [];
+  s.push(D.commence('verse') ? `V_B = ${fr(V, 1)} mL ; pH = ${fr(pH(V), 2)} (point jaune sur la courbe bleue).` : 'Le graphe pH = f(V_B) est vide.');
+  if (D.commence('verse')) s.push(`Quantités : CH₃COOH ${mm(e.AH)} mmol, CH₃COO⁻ ${mm(e.A)} mmol, HO⁻ en excès ${mm(e.HO)} mmol ; ${phase(V).txt}.`);
+  if (D.commence('equivalence')) s.push(`E marqué en vert : V_BE = 20,0 mL, pH_E = ${fr(pH(VE), 2)}.`);
+  if (D.commence('demi')) s.push('Demi-équivalence en orange : V_B = 10,0 mL, pH = pKa = 4,8.');
+  return s.join(' ');
+}
+
+const regl = window.Tableau.curseur({ id: 'V_B', label: 'V_B =', min: 0, max: VMAX, step: .1, valeur: P.V, commande: 'set_parameters', onchange: v => DER.setParameters({ V_B: v }) });
+document.getElementById('reglage').replaceChildren(regl);
+const DER = window.Deroule({
+  id: 'banque_ab_dosage_manipulable', titre: 'Dosage pH-métrique à manipuler', etapes, dessiner, voir,
+  params: () => ({ V_B: P.V }),
+  appliquer: p => { const v = +String(p.V_B ?? '').replace(',', '.'); if (!Number.isFinite(v)) return false; P.V = Math.round(clamp(v, 0, VMAX) * 10) / 10; regl.maj(P.V); return true; },
+  schema: { V_B: '0..40 (mL, au dixième) : volume de soude versé ; le point, la burette, le pH-mètre et les quantités suivent' },
+  depart: () => 'Les axes, le montage, puis la soude coule.',
+  accueil: () => 'Lance : la soude coule et la courbe se trace. Puis glisse le point jaune.',
+  apresReglage: () => `V_B = ${fr(P.V, 1)} mL : pH = ${fr(pH(P.V), 2)} — ${phase(P.V).txt}.`,
+  messageFin: () => 'Glisse le point jaune : avant E, à E, après E — regarde les quantités changer.',
+  texte: 'Dosage pH-métrique (exemple J du cours) : 20,0 mL d’acide éthanoïque C_A = 1,0·10⁻² mol/L dosés par la soude C_B = 1,0·10⁻² mol/L. Réaction de dosage CH₃COOH + HO⁻ → CH₃COO⁻ + H₂O (totale). Courbe pH = f(V_B) calculée : pH = 3,41 au départ, pH = 4,8 = pKa à 10,0 mL (demi-équivalence), E (20,0 mL ; 8,25), 11,52 à 40 mL. Une poignée V_B (0 à 40 mL) : point sur la courbe, burette, pH-mètre, et quantités en mmol de CH₃COOH restant (0,20 − 0,01·V_B), CH₃COO⁻ formé, HO⁻ en excès après E.',
+  explication: [
+    { repere: 'graphe', texte: 'La courbe du pH en fonction du volume de soude versé : trois zones et un saut.' },
+    { repere: 'quantites', texte: 'Avant l’équivalence, les ions hydroxyde versés sont tous consommés : ils sont le réactif limitant.' },
+    { repere: 'equivalence', texte: 'À l’équivalence, l’acide est entièrement consommé : C_A·V_A = C_B·V_BE.' },
+    { repere: 'demi', texte: 'À la moitié du volume équivalent, la moitié de l’acide a réagi : pH = pKa.' },
+    { repere: 'poignee_v', texte: 'Glisse le point et regarde les quantités.' },
+  ],
+});
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => { const [x, y] = DER.scene.local(px, py); return DER.vu('verse') && x > G.x0 - 10 && x < G.x0 + G.w + 10 && y > G.y0 - G.h - 10 && y < G.y0 + 20 ? 'V' : null; },
+  bouger: (id, px) => { const [x] = DER.scene.local(px, 0); P.V = Math.round(clamp((x - G.x0) / G.w * VMAX, 0, VMAX) * 10) / 10; regl.maj(P.V); DER.scene.sale = true; },
+  lacher: () => DER.setParameters({ V_B: P.V }),
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -25,7 +25,7 @@
 const { fr } = window.Tableau;
 const $ = id => document.getElementById(id);
 const Pt = window.Lexique.physique.ondes;
-const V = 340, LENT = 0.12;                    // 1 s de scène = 0,12 s de son : on suit le trajet
+const V = 340, LENT = 0.08;                    // 1 s de scène = 0,08 s de son : on suit le trajet
 const P = { d: 51 };
 const tau = () => 2 * P.d / V;
 const tE = () => tau() / LENT;                 // instant de scène où l'écho revient
@@ -33,13 +33,13 @@ const T = () => ({ part: 0.15, paroi: tE() / 2, echo: tE(), chemin: tE() + 0.8, 
 let geo = { X0: 120, PX: 7 };
 
 function dessiner(c, t, { quand, scene }) {
-  const L = scene.L, X0 = 130, PX = (L - X0 - 90) / 85, X = x => X0 + x * PX, yS = 82, sol = 136;
+  const L = scene.L, X0 = 130, PX = (L * 0.6 - X0 - 50) / 85, X = x => X0 + x * PX, yS = 82, sol = 136;
   geo = { X0, PX };
   const tp = t * LENT, s = V * tp, d = P.d, ta = tau(), tt = T();
   // ── la scène peinte ──
   c.direct(() => {
     const ctx = c.ctx, g = ctx.createLinearGradient(0, 30, 0, sol);
-    g.addColorStop(0, 'rgba(125,211,252,0.05)'); g.addColorStop(1, 'rgba(125,211,252,0.13)');
+    g.addColorStop(0, 'rgba(125,211,252,0)'); g.addColorStop(1, 'rgba(125,211,252,0.10)');
     ctx.fillStyle = g; ctx.fillRect(X0 - 20, 34, X(d) - X0 + 20, sol - 34);          // l'air, très léger
     window.BanqueOndes.hautParleur(ctx, X0 - 22, yS - 14, 1);
     Pt.micro(ctx, X0 - 22, yS + 26, '#fb923c', 0.85);
@@ -50,20 +50,20 @@ function dessiner(c, t, { quand, scene }) {
       else Pt.front(ctx, X(2 * d - s) + 60, yS, 60, Math.PI - 0.6, Math.PI + 0.6, '251,146,60', 1);
     }
   });
-  c.ligne(X0 - 70, sol, L - 20, sol, { couleur: 'faible', largeur: 1.6 });
-  c.texte('émetteur', X0 - 52, 32, { couleur: 'blanc', align: 'center', taille: 15 });
-  c.texte('et récepteur', X0 - 52, 50, { couleur: 'blanc', align: 'center', taille: 15 });
+  c.ligne(X0 - 70, sol, X(85) + 70, sol, { couleur: 'faible', largeur: 1.6 });
+  c.texte('émetteur', X0 - 52, 18, { couleur: 'blanc', align: 'center', taille: 15 });
+  c.texte('et récepteur', X0 - 52, 36, { couleur: 'blanc', align: 'center', taille: 15 });
   c.direct(() => {
-    c.texte('falaise', Math.min(X(d) + 23, L - 50), sol + 22, { couleur: 'faible', align: 'center', taille: 15 });
+    c.texte('falaise', X(d) + 23, 22, { couleur: 'faible', align: 'center', taille: 15 });
     c.cote(X0, sol - 14, X(d), sol - 14, `d = ${fr(d, 0)} m`, { couleur: 'jaune', taille: 18 });
     c.repere('falaise', X(d) - 6, 26, 56, sol - 20, 'la falaise (glisse-la)');
   });
 
   // ── le trajet dans le temps : même échelle horizontale, le temps descend ──
-  const yT0 = 166, PT = 300, yT = u => yT0 + u * PT;    // 0,5 s → 150 px
-  c.ligne(X0, yT0, L - 40, yT0, { couleur: 'faible', largeur: 1.2, pointille: [3, 5] });
+  const yT0 = 166, PT = 400, yT = u => yT0 + u * PT;    // 0,5 s → 150 px
+  c.ligne(X0, yT0, X(85) + 20, yT0, { couleur: 'faible', largeur: 1.2, pointille: [3, 5] });
   c.fleche(X0 - 30, yT0, X0 - 30, yT(0.52), { couleur: 'faible', largeur: 1.6 });
-  c.texte('t (s)', X0 - 40, yT(0.52) + 4, { couleur: 'faible', align: 'right', taille: 15 });
+  c.texte('t (s)', X0 - 18, yT(0.52) + 4, { couleur: 'faible', taille: 15 });
   for (const u of [0.1, 0.2, 0.3, 0.4, 0.5]) { c.ligne(X0 - 35, yT(u), X0 - 25, yT(u), { couleur: 'faible', largeur: 1.2, duree: .04 }); c.texte(fr(u, 1), X0 - 40, yT(u) + 5, { couleur: 'faible', align: 'right', taille: 15, duree: .1 }); }
   c.texte('le chemin du son au cours du temps', X0 + 6, yT0 - 8, { couleur: 'cyan', taille: 15 });
   c.direct(() => {
@@ -83,11 +83,11 @@ function dessiner(c, t, { quand, scene }) {
   });
   quand(c, 'duree', t >= tt.duree, c => {
     c.ligne(X0 - 30, yT(ta), X0, yT(ta), { couleur: 'vert', largeur: 1.6, pointille: [4, 4] });
-    c.texte(`τ = ${fr(ta, 1)} s : l’écho revient`, X0 + 12, yT(ta) + 6, { couleur: 'vert', taille: 17 });
-    c.repere('tau', X0 - 40, yT(ta) - 12, 260, 24, 'la durée τ de l’aller-retour');
+    c.texte(`τ = ${fr(ta, 1)} s : l’écho revient`, X0 + 12, yT(ta) + 24, { couleur: 'vert', taille: 17 });
+    c.repere('tau', X0 - 40, yT(ta) - 8, 260, 24, 'la durée τ de l’aller-retour');
   });
   // ── les relations, à droite ──
-  const xr = Math.max(X(d) + 70, L * 0.56), xr2 = Math.min(xr, L - 300);
+  const xr2 = Math.max(L * 0.62, L - 330);
   quand(c, 'relation', t >= tt.relation, c => {
     c.texte('Pendant τ, le son parcourt 2d :', xr2, 220, { couleur: 'blanc', taille: 18 });
     c.texte('2d = v · τ', xr2, 254, { couleur: 'jaune', taille: 22 });

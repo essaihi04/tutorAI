@@ -30,11 +30,11 @@ function frac(x: number, y: number, num: string, den: string, o: O = {}): [strin
   const k = (o.taille ?? 20) * 0.85, w = Math.max(larg(num, k), larg(den, k)) + 12, c = o.couleur ?? BLANC, cx = x + w / 2;
   return [`${t(cx, y - k * 0.55, num, { ...o, taille: k, ancre: 'middle' })}<line x1="${x.toFixed(1)}" y1="${(y - k * 0.3).toFixed(1)}" x2="${(x + w).toFixed(1)}" y2="${(y - k * 0.3).toFixed(1)}" stroke="${c}" stroke-width="2"/>${t(cx, y + k * 0.78, den, { ...o, taille: k, ancre: 'middle' })}`, w];
 }
-/** « avant [num/dén] après » sur une ligne, à partir de x. */
-function ligneFrac(x: number, y: number, avant: string, num: string, den: string, apres = '', o: O = {}): string {
-  const k = o.taille ?? 20, wa = larg(avant, k);
-  const [f, w] = frac(x + wa + 4, y, num, den, o);
-  return t(x, y, avant, o) + f + (apres ? t(x + wa + w + 10, y, apres, o) : '');
+/** « avant [num/dén] après » : la fraction commence en xf, « avant » finit juste avant (ancré à droite), « après » la suit.
+ *  Ancrer sur la fraction évite d'estimer la largeur d'une phrase (la police du croquis varie d'un poste à l'autre). */
+function ligneFrac(xf: number, y: number, avant: string, num: string, den: string, apres = '', o: O = {}): string {
+  const [f, w] = frac(xf, y, num, den, o);
+  return (avant ? t(xf - 6, y, avant, { ...o, ancre: 'end' }) : '') + f + (apres ? t(xf + w + 8, y, apres, { ...o, ancre: 'start' }) : '');
 }
 const ligne = (x1: number, y1: number, x2: number, y2: number, c: string = BLANC, l = 2.5, pointille = '') =>
   `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${l}" stroke-linecap="round"${pointille ? ` stroke-dasharray="${pointille}"` : ''}/>`;
@@ -124,13 +124,13 @@ export const PHYS_CH2_DOUBLE_PERIODICITE: ScientificSchema = {
       ${t(235, 46, 'Photo à un instant t', { taille: 25, couleur: JAUNE, ancre: 'middle' })}
       ${t(235, 76, 'aspect de la corde : y en fonction de x', { taille: 19, ancre: 'middle' })}
       ${fleche(60, DP.y0, 425, DP.y0, GRIS, 2)}${fleche(60, 320, 60, 110, GRIS, 2)}
-      ${t(70, 118, 'y', { taille: 20, couleur: GRIS })}${t(400, DP.y0 + 32, 'x (m)', { taille: 21, couleur: CYAN })}
+      ${t(70, 118, 'y', { taille: 20, couleur: GRIS })}${t(428, DP.y0 - 14, 'x (m)', { taille: 21, couleur: CYAN, ancre: 'end' })}
       ${corde(chemin(dpPhoto, 60, 408))}` },
     { id: 'film', label: 'Film du point M', delay: 600, svgContent: `
       ${t(670, 46, 'Film d’un point M', { taille: 25, couleur: JAUNE, ancre: 'middle' })}
       ${t(670, 76, 'élongation : y_M en fonction de t', { taille: 19, ancre: 'middle' })}
       ${fleche(492, DP.y0, 860, DP.y0, GRIS, 2)}${fleche(492, 320, 492, 110, GRIS, 2)}
-      ${t(502, 118, 'y_M', { taille: 20, couleur: GRIS })}${t(838, DP.y0 + 32, 't (s)', { taille: 21, couleur: VIOLET })}
+      ${t(502, 118, 'y_M', { taille: 20, couleur: GRIS })}${t(862, DP.y0 - 14, 't (s)', { taille: 21, couleur: VIOLET, ancre: 'end' })}
       ${trace(chemin(dpFilm, 492, 840), ROUGE)}` },
     { id: 'cotes', label: 'λ et T', delay: 1200, svgContent: `
       ${ligne(89, 173, 89, 140, CYAN, 1.6, '5 5')}${ligne(205, 173, 205, 140, CYAN, 1.6, '5 5')}${cote(89, 205, 146, 'λ', CYAN, 24)}
@@ -138,7 +138,7 @@ export const PHYS_CH2_DOUBLE_PERIODICITE: ScientificSchema = {
       ${t(235, 334, 'λ = 0,50 m : une distance', { taille: 21, couleur: CYAN, ancre: 'middle' })}
       ${t(670, 334, 'T = 0,50 s : une durée', { taille: 21, couleur: VIOLET, ancre: 'middle' })}` },
     { id: 'regle', label: 'La règle', delay: 1800, svgContent: `
-      ${cadre(40, 360, 820, 140, JAUNE, 2, 0.06)}
+      ${cadre(40, 358, 820, 152, JAUNE, 2, 0.06)}
       ${t(450, 394, 'Même forme, axes différents : lis d’abord l’unité de l’axe', { taille: 22, couleur: JAUNE, ancre: 'middle' })}
       ${t(450, 430, 'axe en mètres → λ (périodicité spatiale)   ·   axe en secondes → T (périodicité temporelle)', { taille: 18, ancre: 'middle' })}
       ${t(450, 466, 'λ = v·T : pendant une période T, l’onde avance de λ', { taille: 22, couleur: VERT, ancre: 'middle' })}
@@ -177,19 +177,20 @@ export const PHYS_CH2_PHASE_OPPOSITION: ScientificSchema = {
       ${fleche(PH.xM + 20, PH.y0 + 8, PH.xM + 20, PH.y0 - 34, ROUGE, 2.6)}${t(PH.xM - 30, PH.y0 - 14, 'M', { taille: 24, couleur: ROUGE })}
       ${fleche(PH_P + 20, PH.y0 + 8, PH_P + 20, PH.y0 - 34, VERT, 2.6)}${t(PH_P - 30, PH.y0 - 14, 'P', { taille: 24, couleur: VERT })}
       ${fleche(PH_Q + 20, PH.y0 - 8, PH_Q + 20, PH.y0 + 34, ORANGE, 2.6)}${t(PH_Q - 30, PH.y0 + 30, 'Q', { taille: 24, couleur: ORANGE })}
-      ${t(PH_P + 40, PH.y0 - 52, 'M et P montent ensemble', { taille: 18, couleur: VERT })}
+      ${t(PH_P + 40, 108, 'M et P montent ensemble', { taille: 18, couleur: VERT })}
       ${t(PH_Q - 60, PH.y0 + 94, 'Q descend quand M monte', { taille: 18, couleur: ORANGE })}` },
     { id: 'cotes', label: 'Les distances', delay: 1200, svgContent: `
       ${ligne(PH.xM, 214, PH.xM, 318, GRIS, 1.4, '4 5')}${ligne(PH_Q, 300, PH_Q, 318, GRIS, 1.4, '4 5')}${ligne(PH_P, 214, PH_P, 362, GRIS, 1.4, '4 5')}
-      ${cote(PH.xM, PH_Q, 314, '', ORANGE)}${t(PH_Q + 12, 322, 'd = λ/2', { taille: 19, couleur: ORANGE })}
+      ${cote(PH.xM, PH_Q, 314, '', ORANGE)}${ligneFrac(PH_Q + 52, 324, 'd =', 'λ', '2', '', { taille: 20, couleur: ORANGE })}
       ${cote(PH.xM, PH_P, 356, 'd = λ', VERT, 20)}` },
     { id: 'regles', label: 'Les deux conditions', delay: 1800, svgContent: `
       ${cadre(470, 280, 400, 108, BLANC, 1.8, 0.05)}
       ${t(490, 316, 'En phase : d = k·λ', { taille: 22, couleur: VERT })}
-      ${t(490, 364, 'Opposition :', { taille: 22, couleur: ORANGE })}${ligneFrac(620, 364, 'd = (2k + 1)·', 'λ', '2', '', { taille: 22, couleur: ORANGE })}
-      ${cadre(40, 400, 830, 104, JAUNE, 2, 0.06)}
-      ${ligneFrac(60, 442, 'Méthode : calcule', 'd', 'λ', '→ entier : en phase ; entier + ½ : opposition ; sinon ni l’un ni l’autre', { taille: 20, couleur: JAUNE })}
-      ${t(455, 490, '⚠ d et λ dans la même unité avant de diviser', { taille: 20, couleur: ROSE, ancre: 'middle' })}` },
+      ${ligneFrac(790, 364, 'Opposition : d = (2k + 1)·', 'λ', '2', '', { taille: 22, couleur: ORANGE })}
+      ${cadre(40, 398, 830, 116, JAUNE, 2, 0.06)}
+      ${ligneFrac(250, 432, 'Méthode : calcule', 'd', 'λ', '', { taille: 21, couleur: JAUNE })}
+      ${t(60, 468, 'entier → en phase ; entier + ½ → opposition ; sinon ni l’un ni l’autre', { taille: 19 })}
+      ${t(455, 500, '⚠ d et λ dans la même unité avant de diviser', { taille: 19, couleur: ROSE, ancre: 'middle' })}` },
   ],
   annotations: [
     { id: 'phase', x: PH.xM - 20, y: 120, width: PH.px + 40, height: 250, label: 'En phase', description: 'M et P sont séparés de λ : ils ont à chaque instant la même élongation et le même sens de mouvement.', color: VERT },
@@ -199,13 +200,13 @@ export const PHYS_CH2_PHASE_OPPOSITION: ScientificSchema = {
 };
 
 /* ───────────────────── 3. Deux récepteurs d'ultrasons : mesurer λ ───────────────────── */
-const RC = { x0: 64, y0: 150, w: 210, h: 126, nx: 10, ny: 6 };
+const RC = { x0: 64, y0: 166, w: 210, h: 120, nx: 10, ny: 6 };
 function ecranRecepteurs(id: string, x: number, retard: number, titre: string, couleur: string): string {
   const dx = RC.w / RC.nx, yc = RC.y0 + RC.h / 2, A = RC.h * 0.3, Tdiv = 5;   // T = 5 divisions
   const v1 = (u: number) => yc - A * Math.sin(2 * Math.PI * (u - x) / (Tdiv * dx));
   const v2 = (u: number) => yc - A * 0.82 * Math.sin(2 * Math.PI * ((u - x) / (Tdiv * dx) - retard));
   return `${oscillo(id, x, RC.y0, RC.w, RC.h, RC.nx, RC.ny)}${trace(chemin(v1, x + 2, x + RC.w - 2, 160), CYAN, 2.6)}${trace(chemin(v2, x + 2, x + RC.w - 2, 160), ORANGE, 2.6)}
-    ${t(x + RC.w / 2, RC.y0 + RC.h + 40, titre, { taille: 19, couleur, ancre: 'middle' })}`;
+    ${titre.includes('λ/2') ? ligneFrac(x + 62, RC.y0 + RC.h + 42, 'd =', 'λ', '2', ': opposition', { taille: 19, couleur }) : t(x + RC.w / 2, RC.y0 + RC.h + 40, titre, { taille: 19, couleur, ancre: 'middle' })}`;
 }
 function boitier(x: number, y: number, nom: string, c: string, grand = false): string {
   const w = grand ? 46 : 30, h = grand ? 38 : 30;
@@ -228,20 +229,20 @@ export const PHYS_CH2_RECEPTEURS_LAMBDA: ScientificSchema = {
     { id: 'montage', label: 'Le montage', delay: 0, svgContent: `
       ${t(450, 36, 'R₁ fixe, on recule R₂ : on regarde l’écran', { taille: 24, couleur: JAUNE, ancre: 'middle' })}
       ${ligne(110, 104, 840, 104, GRIS, 3)}
-      ${boitier(110, 84, 'E', BLANC, true)}${boitier(330, 84, 'R₁', CYAN)}${boitier(480, 84, 'R₂', ORANGE)}
+      ${boitier(110, 84, 'E : 40 kHz', BLANC, true)}${boitier(330, 84, 'R₁', CYAN)}${boitier(480, 84, 'R₂', ORANGE)}
       ${fleche(500, 120, 600, 120, ORANGE, 2.4)}${t(610, 126, 'R₂ recule de d', { taille: 19, couleur: ORANGE })}
-      ${t(150, 136, 'N = 40 kHz', { taille: 18, couleur: GRIS })}` },
+` },
     { id: 'ecrans', label: 'Trois écrans', delay: 600, svgContent: `
       ${ecranRecepteurs('rc1', 64, 0, 'd = 0 : en phase', VERT)}
       ${ecranRecepteurs('rc2', 345, 0.5, 'd = λ/2 : opposition', ORANGE)}
       ${ecranRecepteurs('rc3', 626, 1, 'd = λ : de nouveau en phase', VERT)}
-      ${t(64, RC.y0 + RC.h + 66, 'voie 1 : R₁ (cyan) · voie 2 : R₂ (orange) · 5 µs/div', { taille: 17, couleur: GRIS })}` },
+      ${t(64, RC.y0 - 18, 'voie 1 : R₁ (cyan) · voie 2 : R₂ (orange) · 5 µs/div', { taille: 17, couleur: GRIS })}` },
     { id: 'conclusion', label: 'La mesure', delay: 1300, svgContent: `
       ${cadre(40, 372, 830, 134, JAUNE, 2, 0.06)}
       ${t(60, 406, 'Deux retours en phase successifs : R₂ a reculé de λ', { taille: 21, couleur: JAUNE })}
       ${t(60, 442, 'n-ième retour en phase : d = n·λ   (λ = 8,5 mm)', { taille: 21 })}
-      ${t(60, 484, 'T = 5 div × 5 µs = 25 µs', { taille: 21 })}${ligneFrac(330, 484, '→  v =', 'λ', 'T', '= 340 m/s', { taille: 22, couleur: VERT })}
-      ${t(700, 484, '⚠ d en m, T en s', { taille: 19, couleur: ROSE })}` },
+      ${t(60, 484, 'T = 5 div × 5 µs = 25 µs', { taille: 21 })}${ligneFrac(440, 484, '→  v =', 'λ', 'T', '= 340 m/s', { taille: 22, couleur: VERT })}
+      ${t(690, 484, '⚠ λ en m, T en s', { taille: 19, couleur: ROSE })}` },
   ],
   annotations: [
     { id: 'retour', x: 620, y: 140, width: 230, height: 190, label: 'Retour en phase', description: 'Quand les deux courbes coïncident de nouveau, R₂ a reculé d’une longueur d’onde : d = λ (et d = n·λ au n-ième retour).', color: VERT },
@@ -251,7 +252,7 @@ export const PHYS_CH2_RECEPTEURS_LAMBDA: ScientificSchema = {
 
 /* ───────────────────── 4. Diffraction : a comparée à λ ───────────────────── */
 function cuveFente(id: string, x0: number, large: boolean): string {
-  const y0 = 92, w = 390, h = 250, xp = x0 + 150, yc = y0 + h / 2, lam = 30, a = large ? 120 : 22;
+  const y0 = 92, w = 390, h = 248, xp = x0 + 150, yc = y0 + h / 2, lam = 30, a = large ? 120 : 22;
   let s = eau(id, x0, y0, w, h) + `<g clip-path="url(#${id}-c)">`;
   for (let x = x0 + 18; x < xp - 6; x += lam) s += ride(`M${x} ${y0 + 4} L${x} ${y0 + h - 4}`);
   if (large) {
@@ -288,11 +289,11 @@ export const PHYS_CH2_DIFFRACTION: ScientificSchema = {
       ${t(668, 40, 'a voisine de λ ou plus petite', { taille: 24, couleur: JAUNE, ancre: 'middle' })}${t(668, 72, 'diffraction : arcs centrés sur l’ouverture', { taille: 20, ancre: 'middle' })}
       ${cuveFente('df1', 37, true)}${cuveFente('df2', 473, false)}` },
     { id: 'invariants', label: 'Ce qui ne change pas', delay: 900, svgContent: `
-      ${cadre(40, 368, 830, 138, JAUNE, 2, 0.06)}
-      ${t(60, 402, 'Condition : a ≤ λ ou a voisine de λ (même unité !)', { taille: 21, couleur: JAUNE })}
-      ${t(60, 438, 'L’onde diffractée garde N, λ et v (même milieu) : seule la forme change', { taille: 21, couleur: VERT })}
-      ${t(60, 474, 'Dessin : arcs de cercle centrés sur l’ouverture, séparés de λ', { taille: 20 })}
-      ${t(60, 500, '⚠ λ ne change pas après l’ouverture : ne resserre pas les arcs', { taille: 18, couleur: ROSE })}` },
+      ${cadre(40, 362, 830, 152, JAUNE, 2, 0.06)}
+      ${t(60, 394, 'Condition : a ≤ λ ou a voisine de λ (même unité !)', { taille: 21, couleur: JAUNE })}
+      ${t(60, 428, 'L’onde diffractée garde N, λ et v (même milieu) : seule la forme change', { taille: 21, couleur: VERT })}
+      ${t(60, 462, 'Dessin : arcs de cercle centrés sur l’ouverture, séparés de λ', { taille: 20 })}
+      ${t(60, 496, '⚠ λ ne change pas après l’ouverture : ne resserre pas les arcs', { taille: 19, couleur: ROSE })}` },
   ],
   annotations: [
     { id: 'large', x: 37, y: 92, width: 390, height: 250, label: 'Ouverture large', description: 'a grande devant λ : l’onde passe presque sans changer de forme (onde diaphragmée).', color: CYAN },
@@ -302,17 +303,17 @@ export const PHYS_CH2_DIFFRACTION: ScientificSchema = {
 };
 
 /* ───────────────────── 5. Milieu dispersif ou non : v = λ·N pour deux fréquences ───────────────────── */
-const DS = { gx: 520, gy: 300, gw: 330, gh: 200 };
+const DS = { gx: 610, gy: 300, gw: 240, gh: 190 };
 function grapheDispersif(): string {
   const X = (N: number) => DS.gx + (N - 0) / 40 * DS.gw, Y = (v: number) => DS.gy - (v - 0.2) / 0.2 * DS.gh;
   let s = fleche(DS.gx, DS.gy, DS.gx + DS.gw + 20, DS.gy, GRIS, 2) + fleche(DS.gx, DS.gy, DS.gx, DS.gy - DS.gh - 20, GRIS, 2);
-  s += t(DS.gx + DS.gw + 4, DS.gy + 30, 'N (Hz)', { taille: 18, couleur: GRIS }) + t(DS.gx - 6, DS.gy - DS.gh - 26, 'v (m/s)', { taille: 18, couleur: GRIS });
+  s += t(DS.gx + DS.gw + 20, DS.gy - 12, 'N (Hz)', { taille: 18, couleur: GRIS, ancre: 'end' }) + t(DS.gx - 6, DS.gy - DS.gh - 26, 'v (m/s)', { taille: 18, couleur: GRIS });
   for (const N of [10, 20, 30]) s += ligne(X(N), DS.gy - 5, X(N), DS.gy + 5, GRIS, 1.6) + t(X(N), DS.gy + 26, String(N), { taille: 17, couleur: GRIS, ancre: 'middle' });
-  for (const v of [0.3, 0.4]) s += ligne(DS.gx - 5, Y(v), DS.gx + 5, Y(v), GRIS, 1.6) + t(DS.gx - 10, Y(v) + 6, String(v).replace('.', ','), { taille: 17, couleur: GRIS, ancre: 'end' });
+  for (const v of [0.2, 0.3, 0.4]) s += ligne(DS.gx - 5, Y(v), DS.gx + 5, Y(v), GRIS, 1.6) + t(DS.gx - 10, Y(v) + 6, String(v).replace('.', ','), { taille: 17, couleur: GRIS, ancre: 'end' });
   s += ligne(X(20), Y(0.30), X(30), Y(0.33), CYAN, 2, '6 5');
   s += perle(X(20), Y(0.30), 7, 'ds-a', '#e0fbff', '#22d3ee', '#155e75') + perle(X(30), Y(0.33), 7, 'ds-b', '#e0fbff', '#22d3ee', '#155e75');
   s += t(X(20) - 10, Y(0.30) + 30, '0,30', { taille: 18, couleur: CYAN, ancre: 'middle' }) + t(X(30) + 12, Y(0.33) - 14, '0,33', { taille: 18, couleur: CYAN, ancre: 'middle' });
-  s += t(DS.gx + DS.gw / 2, DS.gy - DS.gh - 2, 'eau : v change avec N', { taille: 18, couleur: CYAN, ancre: 'middle' });
+  s += t(DS.gx + DS.gw / 2 + 10, DS.gy - DS.gh + 4, 'eau : v change avec N', { taille: 18, couleur: CYAN, ancre: 'middle' });
   return s;
 }
 
@@ -329,14 +330,14 @@ export const PHYS_CH2_MILIEU_DISPERSIF: ScientificSchema = {
     { id: 'eau', label: 'Surface de l’eau', delay: 0, svgContent: `
       ${t(450, 36, 'v = λ·N pour deux fréquences, puis on compare', { taille: 24, couleur: JAUNE, ancre: 'middle' })}
       ${t(40, 82, 'Surface de l’eau (cuve)', { taille: 21, couleur: CYAN })}
-      ${t(40, 116, 'N = 20 Hz ; λ = 1,5 cm → v = 0,015 × 20 = 0,30 m/s', { taille: 18 })}
-      ${t(40, 148, 'N = 30 Hz ; λ = 1,1 cm → v = 0,011 × 30 = 0,33 m/s', { taille: 18 })}
-      ${t(40, 182, 'v dépend de N : l’eau est un milieu dispersif', { taille: 20, couleur: VERT })}` },
+      ${t(40, 116, '20 Hz : λ = 1,5 cm → v = 0,015 × 20 = 0,30 m/s', { taille: 18 })}
+      ${t(40, 148, '30 Hz : λ = 1,1 cm → v = 0,011 × 30 = 0,33 m/s', { taille: 18 })}
+      ${t(40, 182, 'v dépend de N : l’eau est dispersive', { taille: 20, couleur: VERT })}` },
     { id: 'air', label: 'Air', delay: 700, svgContent: `
       ${t(40, 232, 'Air (son)', { taille: 21, couleur: ORANGE })}
-      ${t(40, 266, 'N = 1 000 Hz ; λ = 34 cm → v = 0,34 × 1 000 = 340 m/s', { taille: 18 })}
-      ${t(40, 298, 'N = 2 000 Hz ; λ = 17 cm → v = 0,17 × 2 000 = 340 m/s', { taille: 18 })}
-      ${t(40, 332, 'même v : l’air n’est pas dispersif pour le son', { taille: 20, couleur: VERT })}` },
+      ${t(40, 266, '1 000 Hz : λ = 34 cm → v = 340 m/s', { taille: 18 })}
+      ${t(40, 298, '2 000 Hz : λ = 17 cm → v = 340 m/s', { taille: 18 })}
+      ${t(40, 332, 'même v : l’air n’est pas dispersif', { taille: 20, couleur: VERT })}` },
     { id: 'graphe', label: 'Graphe v(N) de l’eau', delay: 1300, svgContent: grapheDispersif() },
     { id: 'definition', label: 'Définition', delay: 1800, svgContent: `
       ${cadre(40, 372, 830, 132, JAUNE, 2, 0.06)}
@@ -352,7 +353,7 @@ export const PHYS_CH2_MILIEU_DISPERSIF: ScientificSchema = {
 };
 
 /* ───────────────────── 6. Retard pour une onde périodique : y_M(t) = y_S(t − τ) ───────────────────── */
-const RT = { x0: 110, x1: 600, px: 80, A: 40 };     // 1 s = 160 px ; T = 0,50 s = 80 px ; τ = 0,75 s = 120 px
+const RT = { x0: 110, x1: 580, px: 80, A: 40 };     // 1 s = 160 px ; T = 0,50 s = 80 px ; τ = 0,75 s = 120 px
 const rtS = (y0: number) => (x: number) => (x < RT.x0 ? y0 : y0 - RT.A * Math.sin(2 * Math.PI * (x - RT.x0) / RT.px));
 const rtM = (y0: number) => (x: number) => (x < RT.x0 + 120 ? y0 : y0 - RT.A * Math.sin(2 * Math.PI * (x - RT.x0 - 120) / RT.px));
 function axesRetard(y0: number, nom: string, c: string): string {
@@ -377,17 +378,17 @@ export const PHYS_CH2_RETARD_PERIODIQUE: ScientificSchema = {
       ${t(RT.x0 + 6, 186, 'S démarre à t = 0', { taille: 17, couleur: GRIS })}` },
     { id: 'point', label: 'Le point M', delay: 700, svgContent: `
       ${axesRetard(300, 'y_M', ROUGE)}${trace(chemin(rtM(300), RT.x0, RT.x1), ROUGE)}
-      ${ligne(RT.x0 + 120, 300, RT.x0 + 120, 120, GRIS, 1.4, '5 6')}
+      ${ligne(RT.x0 + 120, 300, RT.x0 + 120, 198, GRIS, 1.4, '5 6')}
       ${cote(RT.x0, RT.x0 + 120, 236, 'τ', VERT, 24)}
       ${t(RT.x0 + 126, 370, 'M démarre à t = τ', { taille: 17, couleur: GRIS })}` },
     { id: 'relations', label: 'Les relations', delay: 1300, svgContent: `
-      ${cadre(640, 70, 240, 290, BLANC, 1.8, 0.05)}
+      ${cadre(630, 70, 262, 300, BLANC, 1.8, 0.05)}
       ${t(760, 110, 'y_M(t) = y_S(t − τ)', { taille: 23, couleur: JAUNE, ancre: 'middle' })}
-      ${ligneFrac(668, 170, 'τ =', 'SM', 'v', '', { taille: 24, couleur: JAUNE })}
-      ${t(660, 228, 'SM = 0,75 m ; v = 1 m/s', { taille: 17 })}
-      ${t(660, 256, 'τ = 0,75 s = 1,5 T', { taille: 19, couleur: VERT })}
-      ${t(660, 290, 'τ = k·T → M et S', { taille: 18 })}${t(660, 316, 'vibrent en phase', { taille: 18 })}
-      ${t(660, 344, '(ici 1,5 T : opposition)', { taille: 17, couleur: ORANGE })}` },
+      ${ligneFrac(740, 170, 'τ =', 'SM', 'v', '', { taille: 24, couleur: JAUNE })}
+      ${t(648, 228, 'SM = 0,75 m', { taille: 18 })}${t(770, 228, 'v = 1 m/s', { taille: 18 })}
+      ${t(648, 260, 'τ = 0,75 s = 1,5 T', { taille: 20, couleur: VERT })}
+      ${t(648, 296, 'si τ = k·T : M et S', { taille: 18 })}${t(648, 322, 'vibrent en phase', { taille: 18 })}
+      ${t(648, 352, 'ici 1,5 T : opposition', { taille: 18, couleur: ORANGE })}` },
     { id: 'piege', label: 'Le piège', delay: 1800, svgContent: `
       ${cadre(40, 400, 840, 104, ROSE, 2, 0.06)}
       ${t(60, 438, '⚠ Moins τ, pas plus : M vient APRÈS S.  τ en secondes.', { taille: 21, couleur: ROSE })}

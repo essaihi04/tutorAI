@@ -76,17 +76,20 @@ function dessiner(c, k) {
   c.repere('brin_donne', X0, donne === 'tr' ? Y_TR - LB - 6 : Y_NT - 6, N * PAS, LB + 14, donne === 'tr' ? 'le brin transcrit (donné)' : 'le brin non transcrit (donné)');
   if (k.ecrit(c, 'regle', 2.0)) {
     if (donne === 'tr') {
-      k.T(c, 'brin transcrit → complémentarité :', 14, 372, { couleur: 'jaune', taille: 17 });
-      k.T(c, 'A→U   T→A   C→G   G→C', 300, 372, { couleur: 'blanc', taille: 18 });
+      const a = 'brin transcrit → complémentarité : ';
+      k.T(c, a, 14, 372, { couleur: 'jaune', taille: 17 });
+      k.T(c, 'A→U   T→A   C→G   G→C', 14 + c.largeurTexte(a, 17) + 6, 372, { couleur: 'blanc', taille: 18 });
     } else {
-      k.T(c, 'brin non transcrit → on recopie :', 14, 372, { couleur: 'jaune', taille: 17 });
-      k.T(c, 'même séquence, T remplacé par U', 290, 372, { couleur: 'blanc', taille: 18 });
+      const a = 'brin non transcrit → on recopie : ';
+      k.T(c, a, 14, 372, { couleur: 'jaune', taille: 17 });
+      k.T(c, 'même séquence, T remplacé par U', 14 + c.largeurTexte(a, 17) + 6, 372, { couleur: 'blanc', taille: 18 });
     }
     c.repere('regle', 10, 352, 560, 28, 'la règle du chemin');
   }
   if (t >= T0 - .4) {
     k.T(c, 'ARNm', 14, Y_ARN - 6, { couleur: 'orange', taille: 17 });
-    k.T(c, '5’', X0 - 22, Y_ARN + 6, { couleur: 'blanc', taille: 16 }); k.T(c, '3’', X0 + N * PAS + 6, Y_ARN + 6, { couleur: 'blanc', taille: 16 });
+    k.T(c, '5’', X0 - 22, Y_ARN + 6, { couleur: 'blanc', taille: 16 });
+    if (n >= N) k.T(c, '3’', X0 + N * PAS + 6, Y_ARN + 6, { couleur: 'blanc', taille: 16 });
     // le rail de la poignée (simulation) : on la glisse le long du gène
     c.direct(() => {
       const x = c.ctx, i = Math.min(N - 1, Math.max(0, n - (n === N ? 1 : 0))), px = X0 + (Math.min(n, N - 1) + .5) * PAS;

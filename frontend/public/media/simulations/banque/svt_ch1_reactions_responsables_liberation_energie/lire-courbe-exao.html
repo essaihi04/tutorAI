@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire une courbe ExAO phase par phase — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Enregistrement ExAO de levures dans une solution aérée, glucose injecté à 2 min : courbes [O2] (cyan), [CO2] (orange) et éthanol (violet). Un curseur jaune vertical se glisse le long du temps : il lit les trois valeurs, allume la phase où il se trouve (avant le glucose, respiration, fermentation) et écrit sous le graphique la description rédigée comme au barème, puis la déduction en vert."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch1_reactions_responsables_liberation_energie, compétences C2 et C9.
+ * Autre approche que exao.html du cours (où l’on règle l’instant d’injection) : ici l’enregistrement est DONNÉ, comme au
+ * national, et l’élève le LIT avec un curseur qu’il fait glisser (poignée jaune, Tableau.glisser) : à chaque position, les
+ * trois valeurs lues, la phase allumée et sa description rédigée comme le barème (« De … à …, [O2] diminue de … à … »),
+ * puis la déduction en vert. Décrire d’abord, déduire ensuite.
+ * Valeurs : celles d’exao.html?vue=levures (glucose injecté à T = 2 min) :
+ *   [O2] (mg/L) 8 → 7,5 à 2 min (−0,25/min), puis −1,2 mg/L/min jusqu’à 0 à E = 2 + 7,5/1,2 = 8,25 min, puis 0 ;
+ *   [CO2] (UA) 1 → 1,3 (+0,15/min), puis +0,9/min jusqu’à E, puis +0,6/min ; éthanol (UA) 0 jusqu’à E, puis +0,4/min.
+ * Moments (s de la scène) : trace (les courbes se tracent), phase1, phase2, phase3 (le curseur s’y pose), bilan.
+ * set_parameters { t_min: 0..14 } pose le curseur.
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const { Scene, Chrono, Apparitions, doux, mix } = window.SVTTableau;
+const $ = id => document.getElementById(id);
+
+const T = 2, E = T + 7.5 / 1.2, TMAX = 14;
+const O2 = t => (t < T ? 8 - 0.25 * t : Math.max(0, 7.5 - 1.2 * (t - T)));
+const CO2 = t => (t < T ? 1 + 0.15 * t : t < E ? 1.3 + 0.9 * (t - T) : 1.3 + 0.9 * (E - T) + 0.6 * (t - E));
+const ETH = t => Math.max(0, 0.4 * (t - E));
+const SERIES = [
+  { id: 'o2', nom: '[O₂]', unite: 'mg/L', couleur: 'cyan', f: O2, max: 10 },
+  { id: 'co2', nom: '[CO₂]', unite: 'UA', couleur: 'orange', f: CO2, max: 12 },
+  { id: 'eth', nom: 'éthanol', unite: 'UA', couleur: 'violet', f: ETH, max: 12 },
+];
+const PHASES = [
+  { id: 'phase1', a: 0, b: T, nom: 'avant le glucose',
+    desc: ['De 0 à 2 min : [O₂] diminue lentement, de 8 à 7,5 mg/L ;', '[CO₂] augmente lentement ; pas d’éthanol.'],
+    ded: 'Respiration faible : les levures n’ont pas encore de glucose.' },
+  { id: 'phase2', a: T, b: E, nom: 'avec dioxygène',
+    desc: ['De 2 à 8,25 min (après l’ajout de glucose) : [O₂] diminue vite, de 7,5 à 0 mg/L ;', '[CO₂] augmente vite ; toujours pas d’éthanol.'],
+    ded: 'Les levures consomment O₂ et rejettent CO₂ : elles respirent.' },
+  { id: 'phase3', a: E, b: TMAX, nom: 'sans dioxygène',
+    desc: ['Après 8,25 min : [O₂] reste nulle ; [CO₂] augmente encore, moins vite ;', 'l’éthanol apparaît et augmente (0 à 2,3 UA).'],
+    ded: 'Sans O₂, les levures produisent éthanol et CO₂ : fermentation alcoolique.' },
+];
+const M = { trace: 6.5, phase1: 8.5, phase2: 12, phase3: 15.5, bilan: 18 };
+const FIN = 19;
+const AUTO = [[M.phase1, 1], [M.phase2, 5], [M.phase3, 11]];   // où le curseur se pose tout seul (min)
+const MOTIFS = { trace: 'l’enregistrement complet', phase1: 'phase 1 : avant le glucose', phase2: 'phase 2 : respiration', phase3: 'phase 3 : fermentation', bilan: 'décrire, puis déduire' };
+
+/* ── Le graphique (cadre 760 × 420) ── */
+const G = { X0: 78, X1: 640, Y0: 262, Y1: 64 };
+const xT = t => G.X0 + (G.X1 - G.X0) * t / TMAX;
+const tX = x => Math.max(0, Math.min(TMAX, (x - G.X0) / (G.X1 - G.X0) * TMAX));
+const yV = (v, max) => G.Y0 - (G.Y0 - G.Y1) * v / max;
+const COUL = window.Tableau.COULEURS;
+
+const S = { curseur: null, eleve: false };     // curseur (min) ; null = il suit l’animation
+const canvas = $('canvas');
+const scene = Scene(canvas, (c) => { scene.cadre(19); dessiner(c); return c.fin(); });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'L’enregistrement se trace : levures, solution aérée, glucose à 2 min.', reinit: () => { ecrit.oublier(); if (!S.eleve) S.curseur = null; },
+  fini: () => 'À toi : fais glisser le curseur jaune et lis chaque phase.' });
+scene.avancer = chrono.avancer;
+
+/* Le curseur seul : il glisse d’une phase à l’autre et s’y pose (images clés [instant de la scène, t en min]). */
+const CLES = (() => { const k = [[M.trace + .3, 0]]; for (const [m, v] of AUTO) { k.push([m - .8, v], [m + .6, v]); } return k; })();
+function curseurAuto(t) {
+  if (t < CLES[0][0]) return null;
+  for (let i = 0; i < CLES.length - 1; i++) {
+    const [a, va] = CLES[i], [b, vb] = CLES[i + 1];
+    if (t <= b) return mix(va, vb, doux(chrono.part(a, b, t)));
+  }
+  return CLES[CLES.length - 1][1];
+}
+const curseur = () => (S.curseur != null ? S.curseur : curseurAuto(chrono.t));
+const phaseDe = (tm) => PHASES.find(p => tm >= p.a && (tm < p.b || (p.b === TMAX && tm <= TMAX)));
+
+function dessiner(c) {
+  const t = chrono.t, ctx = c.ctx;
+  const tTrace = TMAX * doux(chrono.part(0.6, M.trace, t));
+  /* axes */
+  c.fleche(G.X0, G.Y0, G.X1 + 20, G.Y0, { couleur: 'blanc' });
+  c.fleche(G.X0, G.Y0, G.X0, G.Y1 - 22, { couleur: 'cyan' });
+  c.ligne(G.X1, G.Y0, G.X1, G.Y1 - 6, { couleur: 'orange', largeur: 1.8 });
+  c.texte('t (min)', G.X1 + 26, G.Y0 + 6, { couleur: 'blanc', taille: 16 });
+  c.texte('[O₂] (mg/L)', G.X0 - 10, G.Y1 - 30, { couleur: 'cyan', taille: 16 });
+  c.texte('[CO₂] et éthanol (UA)', G.X1 + 10, G.Y1 - 30, { couleur: 'orange', taille: 15, align: 'right' });
+  for (let k = 0; k <= TMAX; k += 2) { c.ligne(xT(k), G.Y0, xT(k), G.Y0 + 6, { couleur: 'blanc', largeur: 1.4 }); c.texte(String(k), xT(k), G.Y0 + 24, { couleur: 'blanc', taille: 15, align: 'center' }); }
+  for (const v of [0, 2, 4, 6, 8, 10]) { c.ligne(G.X0 - 6, yV(v, 10), G.X0, yV(v, 10), { couleur: 'cyan', largeur: 1.4 }); c.texte(String(v), G.X0 - 12, yV(v, 10) + 5, { couleur: 'cyan', taille: 15, align: 'right' }); }
+  for (const v of [0, 4, 8, 12]) { c.ligne(G.X1, yV(v, 12), G.X1 + 6, yV(v, 12), { couleur: 'orange', largeur: 1.4 }); if (v) c.texte(String(v), G.X1 + 10, yV(v, 12) + 5, { couleur: 'orange', taille: 15 }); }
+  c.repere('graphique', G.X0, G.Y1 - 20, G.X1 - G.X0, G.Y0 - G.Y1 + 30, 'l’enregistrement ExAO');
+
+  /* la phase allumée (bande douce derrière les courbes) */
+  const tc = curseur(), ph = tc != null ? phaseDe(tc) : null;
+  if (ph) c.direct(() => {
+    ctx.save(); ctx.fillStyle = ph.id === 'phase3' ? 'rgba(192,132,252,.13)' : ph.id === 'phase2' ? 'rgba(34,211,238,.12)' : 'rgba(226,232,240,.08)';
+    ctx.fillRect(xT(ph.a), G.Y1 - 8, xT(ph.b) - xT(ph.a), G.Y0 - G.Y1 + 8); ctx.restore();
+  });
+  /* l’injection de glucose */
+  c.ligne(xT(T), G.Y0, xT(T), G.Y1 - 8, { couleur: 'faible', largeur: 1.6, pointille: [6, 6] });
+  c.texte('glucose', xT(T) + 6, G.Y1 - 12, { couleur: 'jaune', taille: 16 });
+  c.repere('injection', xT(T) - 10, G.Y1 - 30, 70, G.Y0 - G.Y1 + 30, 'l’injection de glucose à 2 min');
+
+  /* les courbes, calculées point par point (nettes, lumineuses) */
+  c.direct(() => {
+    for (const s of SERIES) {
+      ctx.save(); ctx.strokeStyle = COUL[s.couleur]; ctx.lineWidth = 3.2; ctx.shadowColor = COUL[s.couleur]; ctx.shadowBlur = 8; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      const n = 280; let premier = true;
+      for (let i = 0; i <= n; i++) { const tm = TMAX * i / n; if (tm > tTrace) break; const x = xT(tm), y = yV(s.f(tm), s.max); if (premier) { ctx.moveTo(x, y); premier = false; } else ctx.lineTo(x, y); }
+      ctx.stroke(); ctx.restore();
+    }
+  });
+  if (tTrace >= TMAX - .01) {
+    c.texte('[O₂]', xT(0.6), yV(8, 10) - 12, { couleur: 'cyan', taille: 17 });
+    c.texte('[CO₂]', xT(12.2), yV(CO2(12.2), 12) - 14, { couleur: 'orange', taille: 17 });
+    c.texte('éthanol', xT(11.4), yV(ETH(13.2), 12) - 12, { couleur: 'violet', taille: 17 });
+  }
+
+  /* le curseur jaune, ses lectures */
+  if (tc != null) {
+    const x = xT(tc);
+    c.direct(() => {
+      ctx.save(); ctx.strokeStyle = COUL.jaune; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.moveTo(x, G.Y0 + 2); ctx.lineTo(x, G.Y1 - 8); ctx.stroke(); ctx.setLineDash([]);
+      // la poignée (en bas, sous l’axe : on la saisit au doigt)
+      ctx.fillStyle = COUL.jaune; ctx.shadowColor = 'rgba(250,204,21,.8)'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(x, G.Y0 + 30); ctx.lineTo(x - 11, G.Y0 + 48); ctx.lineTo(x + 11, G.Y0 + 48); ctx.closePath(); ctx.fill();
+      for (const s of SERIES) { const y = yV(s.f(tc), s.max); ctx.fillStyle = COUL[s.couleur]; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = COUL.jaune; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    });
+    /* les lectures, dans une colonne à droite du graphique */
+    const xl = 668;
+    c.texte(`t = ${fr(tc, 1)} min`, xl, 92, { couleur: 'jaune', taille: 17 });
+    SERIES.forEach((s, i) => { c.texte(s.nom, xl, 122 + i * 46, { couleur: s.couleur, taille: 16 }); c.texte(`${fr(s.f(tc), 1)} ${s.unite}`, xl, 142 + i * 46, { couleur: 'blanc', taille: 16 }); });
+    c.repere('curseur', x - 14, G.Y1 - 10, 28, G.Y0 - G.Y1 + 60, 'le curseur de lecture');
+  }
+
+  /* sous le graphique : la description (blanc), puis la déduction (vert) */
+  if (ph) {
+    const n = PHASES.indexOf(ph) + 1;
+    c.texte(`Phase ${n} : ${ph.nom}`, 40, 336, { couleur: 'jaune', taille: 18 });
+    c.texte(ph.desc[0], 40, 360, { couleur: 'blanc', taille: 16 });
+    c.texte(ph.desc[1], 40, 382, { couleur: 'blanc', taille: 16 });
+    c.texte('Donc : ' + ph.ded, 40, 406, { couleur: 'vert', taille: 16 });
+    c.repere('description', 34, 318, 700, 96, 'la description de la phase, puis la déduction');
+  }
+}
+
+function ceQuiSeVoit() {
+  const tc = curseur(), ph = tc != null ? phaseDe(tc) : null;
+  if (tc == null) return `L’enregistrement ExAO se trace (levures, solution aérée, glucose injecté à 2 min).`;
+  return `Curseur à t = ${fr(tc, 1)} min : [O2] = ${fr(O2(tc), 1)} mg/L, [CO2] = ${fr(CO2(tc), 1)} UA, éthanol = ${fr(ETH(tc), 1)} UA. ${ph ? `Phase ${PHASES.indexOf(ph) + 1} (${ph.nom}) : ${ph.desc.join(' ')} Déduction : ${ph.ded}` : ''}${S.eleve ? ' (curseur placé par l’élève)' : ''}`;
+}
+
+/* la poignée : l’élève fait glisser le curseur */
+window.Tableau.glisser(canvas, {
+  toucher: (px, py) => { const tc = curseur(); if (tc == null) return null; const [x, y] = scene.local(px, py); return Math.abs(x - xT(tc)) < 22 && y > G.Y1 - 12 && y < G.Y0 + 54 ? 'curseur' : null; },
+  bouger: (id, px) => { const [x] = scene.local(px, 0); S.curseur = Math.round(tX(x) * 4) / 4; S.eleve = true; if (chrono.running) chrono.pause(); scene.sale = true; pont.emettre(); },
+  lacher: () => { const ph = phaseDe(S.curseur); bulle($('feedback'), `t = ${fr(S.curseur, 1)} min : ${ph ? ph.nom : ''}. Décris, puis déduis.`); pont.noter('set_parameters', { t_min: S.curseur }); pont.emettre(); },
+});
+
+$('run').addEventListener('click', () => { S.eleve = false; S.curseur = null; chrono.clic(); });
+const commandes = ['start', 'reset', 'pause', 'resume', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'banque_svt1_lire_courbe_exao', version: '1.0', title: 'Lire une courbe ExAO phase par phase', variants: [{ id: 'levures', label: 'levures, glucose à 2 min' }], commands: commandes,
+  command_schema: { set_time: { time_s: `0..${FIN}` }, play_until: { moment: Object.keys(M).join(' | '), time_s: 'ou un instant en s' }, set_parameters: { t_min: '0..14 (pas 0,25) : position du curseur de lecture' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'ExAO : levures dans une solution aérée, glucose injecté à 2 min. [O2] 8 → 7,5 mg/L de 0 à 2 min, puis diminue vite jusqu’à 0 à 8,25 min ; [CO2] augmente lentement, puis vite, puis moins vite ; l’éthanol apparaît après 8,25 min. Phase 1 : respiration faible ; phase 2 : respiration (O2 consommé, CO2 rejeté) ; phase 3 : fermentation alcoolique (éthanol + CO2, sans O2). L’élève fait glisser le curseur pour lire chaque phase : décrire d’abord, déduire ensuite.',
+  etat: () => ({ simulation_status: chrono.statut(), ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'levures', time_s: +chrono.t.toFixed(2), parameters: { t_min: curseur() }, moments: M }),
+  progression: () => chrono.t / FIN,
+  executer: (cmd, p) => ({ start: () => { S.eleve = false; S.curseur = null; chrono.start(); }, reset: () => { S.eleve = false; S.curseur = null; chrono.reset(); }, pause: chrono.pause, resume: chrono.resume,
+    set_time: () => chrono.setTime(p), play_until: () => { S.eleve = false; S.curseur = null; chrono.playUntil(p); },
+    set_parameters: () => { const v = +((p || {}).t_min); if (Number.isFinite(v)) { S.curseur = Math.max(0, Math.min(TMAX, v)); if (chrono.t < M.trace) chrono.setTime({ moment: 'trace' }); scene.sale = true; pont.emettre(); } } })[cmd]?.() });
+window.Tableau.explication && window.Tableau.explication({ levures: [
+  { repere: 'graphique', texte: 'L’enregistrement : [O2] en cyan, [CO2] en orange, éthanol en violet.' },
+  { repere: 'injection', texte: 'À 2 min, on ajoute le glucose.' },
+  { repere: 'curseur', texte: 'Fais glisser le curseur jaune : il lit les trois valeurs.' },
+  { repere: 'description', texte: 'D’abord la description, avec les valeurs ; ensuite seulement la déduction.' }] });
+bulle($('feedback'), 'Comment décrire cette courbe comme au barème ?');
+setTimeout(() => { if (!chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+window.__sim = { chrono, scene, M, S };
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

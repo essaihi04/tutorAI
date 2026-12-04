@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glisse le pH : x_f, x_max et τ se recalculent — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-deux-sens-tableau/tds.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Acide éthanoïque à 1,0·10⁻² mol/L, 100 mL : on glisse le pH lu au pH-mètre ; [H₃O⁺], x_f, x_max et τ se recalculent, les barres x_f et x_max et la loupe sur 25 molécules suivent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch11_transformations_deux_sens, compétences C2 et C3.
+ * Simulation à manipuler : l'acide éthanoïque de l'exemple A du cours (C = 1,0·10⁻² mol/L, V = 100 mL = 0,100 L).
+ * L'élève GLISSE le pH lu au pH-mètre (poignée jaune sur la règle des pH, de 2,0 à 5,0) : tout se recalcule.
+ *   [H₃O⁺] = 10^(−pH) ; x_f = [H₃O⁺]·V ; x_max = C·V = 1,0·10⁻³ mol ; τ = x_f/x_max.
+ * pH 3,4 (le cours) : [H₃O⁺] = 4,0·10⁻⁴ mol/L, x_f = 4,0·10⁻⁵ mol, τ = 0,040 ; pH 2,0 : τ = 1 (réaction totale).
+ * Les barres x_max et x_f sont collées et à la même échelle ; la loupe montre 25 molécules d'acide versées et combien
+ * ont cédé leur proton à l'eau (arrondi de 25·τ). Aucune valeur hors programme.
+ */
+const { fr } = window.Tableau;
+const sci = window.Deroule.sci;
+const C0 = 1e-2, V = 0.100, PH_MIN = 2.0, PH_MAX = 5.0;
+const P = { pH: 3.4, touche: false };
+const R = { x: 236, y0: 52, y1: 372 };                         // la règle des pH (verticale)
+const yPH = pH => R.y0 + (pH - PH_MIN) / (PH_MAX - PH_MIN) * (R.y1 - R.y0);
+const pHy = y => Math.round(Math.min(PH_MAX, Math.max(PH_MIN, PH_MIN + (y - R.y0) / (R.y1 - R.y0) * (PH_MAX - PH_MIN))) * 10) / 10;
+const BE = { x: 54, y: 168, w: 130, h: 150 };
+const L = { x: 300, l1: 50, l2: 92, l3: 134, l4: 190 };        // lignes du calcul
+const B = { x: 316, base: 356, w: 50, h: 128 };                // barres (x_max à gauche, x_f collée à droite)
+const LP = { x: 628, y: 282, r: 74, pas: 24 };                 // loupe
+const ORDRE = [12, 3, 21, 8, 16, 0, 24, 6, 18, 10, 14, 2, 22, 5, 19, 9, 1, 23, 7, 15, 11, 4, 20, 13, 17];
+function calc(pH) {
+  const h = 10 ** -pH, xf = h * V, xmax = C0 * V, tau = Math.min(1, xf / xmax);
+  return { pH, h, xf, xmax, tau, n: Math.round(25 * tau) };
+}
+const ftau = t => (t >= .995 ? '1' : t < .1 ? fr(t, 3) : fr(t, 2));
+
+function etapes() {
+  return [
+    { nom: 'mesure', duree: 1.4, motif: 'le pH-mètre se stabilise à 3,4', bulle: () => 'Acide éthanoïque, 1,0·10⁻² mol/L, 100 mL : on lit le pH.' },
+    { nom: 'h3o', duree: 1, motif: '[H₃O⁺] = 10^(−pH)', bulle: () => 'Du pH à la concentration des ions oxonium.' },
+    { nom: 'xf', duree: 1, motif: 'x_f = [H₃O⁺]·V', bulle: () => 'L’avancement final se mesure.' },
+    { nom: 'xmax', duree: 1, motif: 'x_max = C·V', bulle: () => 'Si tout l’acide réagissait…' },
+    { nom: 'taux', duree: 1.2, motif: 'τ = x_f/x_max', bulle: () => 'Le taux d’avancement final.' },
+    { nom: 'barres', duree: 1.2, motif: 'la barre x_f collée contre la barre x_max' },
+    { nom: 'loupe', duree: 1.2, motif: 'dans la loupe : combien de molécules sur 25 ont réagi' },
+    { nom: 'conclusion', duree: 1, motif: 'τ < 1 : réaction limitée ; τ = 1 seulement si pH = 2,0' },
+  ];
+}
+function dessiner(c, D) {
+  D.scene.cadre(23);
+  const mes = D.p('mesure'), fini = mes >= 1 || P.touche, m = calc(P.pH);
+  // ── Le pH-mètre, la sonde et le bécher peints (lexique chimie) ──
+  const aff = !D.commence('mesure') && !P.touche ? '- - -' : fini ? fr(P.pH, 1) : fr(P.pH + (1 - mes) * 1.1 * Math.sin(mes * 21), 1);
+  window.Lexique.chimie.phmetre(c, { x: 44, y: 22, w: 150, h: 74 }, aff);
+  c.direct(() => {
+    c.ctx.save(); c.ctx.strokeStyle = '#1b1f24'; c.ctx.lineWidth = 3; c.ctx.beginPath(); c.ctx.moveTo(150, 96); c.ctx.bezierCurveTo(150, 120, 120, 112, 119, 128); c.ctx.stroke(); c.ctx.restore();
+    window.Lexique.chimie.becher(c.ctx, BE, .62, window.Lexique.chimie.SOLUTIONS.incolore);
+    window.Lexique.chimie.sonde(c.ctx, 119, 126, BE.y + BE.h - 18);
+  });
+  c.repere('afficheur', 40, 18, 160, 82, 'l’afficheur du pH-mètre');
+  c.texte('acide éthanoïque', BE.x + BE.w / 2, BE.y + BE.h + 26, { taille: 16, align: 'center' });
+  c.texte('C = 1,0·10⁻² mol/L', BE.x + BE.w / 2, BE.y + BE.h + 48, { taille: 16, align: 'center' });
+  c.texte('V = 100 mL = 0,100 L', BE.x + BE.w / 2, BE.y + BE.h + 70, { taille: 16, align: 'center' });
+  c.repere('becher', BE.x - 6, BE.y - 6, BE.w + 12, BE.h + 80, 'le bécher : C et V');
+  // ── La règle des pH et sa poignée ──
+  c.ligne(R.x, R.y0, R.x, R.y1, { couleur: 'faible', largeur: 2 });
+  for (let p = 2; p <= 5; p++) { c.ligne(R.x - 6, yPH(p), R.x + 6, yPH(p), { couleur: 'faible', largeur: 1.6 }); c.texte(String(p), R.x + 12, yPH(p) + 6, { couleur: 'faible', taille: 15 }); }
+  c.texte('pH', R.x, R.y0 - 14, { couleur: 'jaune', taille: 17, align: 'center' });
+  c.direct(() => {
+    const y = yPH(P.pH), ctx = c.ctx;
+    ctx.save(); ctx.fillStyle = 'rgba(250,204,21,.18)'; ctx.beginPath(); ctx.arc(R.x, y, 15, 0, 7); ctx.fill(); ctx.restore();
+    window.Lexique.chimie.sphere(ctx, R.x, y, 9, ['#fff6c2', '#facc15', '#a16207']);
+    if (!P.touche && D.vu('conclusion')) c.texte('glisse', R.x - 14, y + 5, { couleur: 'jaune', taille: 15, align: 'right' });
+  });
+  c.repere('poignee', R.x - 18, R.y0 - 6, 36, R.y1 - R.y0 + 12, 'la poignée du pH : glisse-la');
+  // ── Le calcul, ligne par ligne ──
+  if (D.commence('h3o')) {
+    D.ecrire(c, 'h3o');
+    c.texte(`[H₃O⁺] = 10^{−pH} = 10^{−${fr(P.pH, 1)}} = ${sci(m.h, 1)} mol/L`, L.x, L.l1, { taille: 19, max: 440 });
+    c.repere('ligne_h3o', L.x - 6, L.l1 - 22, 440, 30, '[H₃O⁺] = 10^(−pH)');
+  }
+  if (D.commence('xf')) {
+    D.ecrire(c, 'xf');
+    c.texte(`x_f = [H₃O⁺]·V = ${sci(m.h, 1)} × 0,100 = ${sci(m.xf, 1)} mol`, L.x, L.l2, { taille: 19, max: 440 });
+    c.repere('ligne_xf', L.x - 6, L.l2 - 22, 440, 30, 'x_f = [H₃O⁺]·V');
+  }
+  if (D.commence('xmax')) {
+    D.ecrire(c, 'xmax');
+    c.texte('x_max = C·V = 1,0·10⁻² × 0,100 = 1,0·10⁻³ mol', L.x, L.l3, { taille: 19, max: 440 });
+    c.repere('ligne_xmax', L.x - 6, L.l3 - 22, 440, 30, 'x_max = C·V');
+  }
+  if (D.commence('taux')) {
+    D.ecrire(c, 'taux');
+    const fx = `τ = ⟦x_f|x_max⟧ = ⟦${sci(m.xf, 1)}|1,0·10⁻³⟧ =`, xr = L.x + c.largeurTexte(window.chim ? window.chim(fx) : fx, 21) + 16;
+    c.texte(fx, L.x, L.l4, { couleur: 'jaune', taille: 21 });
+    c.direct(() => {
+      c.texte(ftau(m.tau), xr + 8, L.l4, { couleur: 'vert', taille: 24 });
+      c.rect(xr, L.l4 - 26, c.largeurTexte(ftau(m.tau), 24) + 18, 36, { couleur: 'vert', largeur: 2, arrondi: 8 });
+    });
+    c.repere('ligne_tau', L.x - 6, L.l4 - 40, 440, 64, 'τ = x_f/x_max');
+  }
+  // ── Les deux barres collées, même échelle ──
+  if (D.commence('barres')) {
+    const p = P.touche ? 1 : window.Rendu.doux(D.p('barres')), hm = B.h * p, hf = B.h * m.tau * p;
+    c.direct(() => {
+      window.Rendu.barre(c, B.x, B.base - hm, B.w, hm, 'bleu'); c.rect(B.x, B.base - hm, B.w, hm, { couleur: 'bleu', largeur: 1.6, arrondi: 2 });
+      if (hf > .5) { window.Rendu.barre(c, B.x + B.w, B.base - hf, B.w, hf, 'jaune'); c.rect(B.x + B.w, B.base - hf, B.w, hf, { couleur: 'jaune', largeur: 1.6, arrondi: 2 }); }
+      c.ligne(B.x - 10, B.base, B.x + 2 * B.w + 14, B.base, { couleur: 'faible', largeur: 1.4 });
+      c.texte('x_max', B.x + B.w / 2, B.base + 24, { couleur: 'bleu', taille: 17, align: 'center' });
+      c.texte('x_f', B.x + B.w * 1.5, B.base + 24, { couleur: 'jaune', taille: 17, align: 'center' });
+      if (p >= 1) {
+        c.texte('1,0·10⁻³ mol', B.x + B.w / 2, B.base - B.h - 10, { couleur: 'bleu', taille: 15, align: 'center' });
+        c.texte(`${sci(m.xf, 1)} mol`, B.x + 2 * B.w + 8, Math.min(B.base - 4, B.base - hf + 14), { couleur: 'jaune', taille: 15 });
+      }
+    });
+    c.repere('barres', B.x - 12, B.base - B.h - 30, 2 * B.w + 110, B.h + 60, 'les barres x_max et x_f');
+  }
+  // ── La loupe : 25 molécules d'acide versées ──
+  if (D.commence('loupe')) {
+    const n = P.touche ? m.n : Math.round(m.n * Math.min(1, D.p('loupe') * 1.6));
+    c.direct(() => {
+      const ctx = c.ctx, reagi = new Set(ORDRE.slice(0, n));
+      window.Rendu.lentille(ctx, LP.x, LP.y, LP.r);
+      for (let i = 0; i < 25; i++) {
+        const gx = LP.x + (i % 5 - 2) * LP.pas, gy = LP.y + (Math.floor(i / 5) - 2) * LP.pas, ang = Math.sin(i * 2.3) * .25;
+        if (reagi.has(i)) { window.Rendu.molecule(ctx, 'CH3COO', gx - 4, gy - 1, .5, ang); window.Rendu.molecule(ctx, 'H3O', gx + 8, gy + 4, .5); }
+        else window.Rendu.molecule(ctx, 'CH3COOH', gx - 1, gy, .55, ang);
+      }
+      window.Peinture.loupeCadre(ctx, LP.x, LP.y, LP.r, Math.PI * .8);
+      c.texte(`${n} sur 25 ont cédé leur proton`, LP.x + 8, LP.y + LP.r + 26, { couleur: 'jaune', taille: 16, align: 'center' });
+    });
+    c.repere('loupe', LP.x - LP.r - 6, LP.y - LP.r - 6, 2 * LP.r + 12, 2 * LP.r + 40, 'la loupe : 25 molécules d’acide');
+  }
+  // ── La conclusion ──
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.direct(() => {
+      if (m.tau >= .995) c.texte('τ = 1 : réaction totale (→)', L.x, 410, { couleur: 'vert', taille: 18 });
+      else c.texte('τ < 1 : réaction limitée (⇌)', L.x, 410, { couleur: 'vert', taille: 18 });
+    });
+    c.texte('⚠ τ = 1 seulement si pH = 2,0', 552, 410, { couleur: 'rose', taille: 15 });
+    c.repere('conclusion', L.x - 6, 388, 460, 30, 'la conclusion');
+  }
+  return c.fin();
+}
+function voir(D) {
+  const m = calc(P.pH), s = [`pH-mètre : ${D.vu('mesure') || P.touche ? fr(P.pH, 1) : 'pas encore stabilisé'}${P.touche ? ' (pH glissé par l’élève)' : ''}.`];
+  if (D.commence('h3o')) s.push(`[H₃O⁺] = ${sci(m.h, 1)} mol/L.`);
+  if (D.commence('xf')) s.push(`x_f = ${sci(m.xf, 1)} mol.`);
+  if (D.commence('xmax')) s.push('x_max = 1,0·10⁻³ mol.');
+  if (D.commence('taux')) s.push(`τ = ${ftau(m.tau)}.`);
+  if (D.commence('barres')) s.push(`Barres collées : x_f fait ${Math.round(m.tau * 100)} % de x_max.`);
+  if (D.commence('loupe')) s.push(`Loupe : ${m.n} molécules sur 25 ont cédé leur proton à l’eau.`);
+  if (D.commence('conclusion')) s.push(m.tau >= .995 ? 'Conclusion : τ = 1, réaction totale.' : 'Conclusion : τ < 1, réaction limitée ; τ = 1 seulement à pH 2,0.');
+  return s.join(' ');
+}
+const DER = window.Deroule({
+  id: 'banque_ch11_taux_ph_poignee', titre: 'Glisse le pH : x_f, x_max et τ', etapes, dessiner, voir,
+  params: () => ({ pH: P.pH }),
+  appliquer: p => { const v = +p.pH; if (!Number.isFinite(v)) return false; P.pH = Math.round(Math.min(PH_MAX, Math.max(PH_MIN, v)) * 10) / 10; P.touche = true; return true; },
+  schema: { pH: '2.0 .. 5.0 (pas 0,1) : le pH lu ; [H₃O⁺], x_f et τ se recalculent' },
+  depart: () => 'Acide éthanoïque, 1,0·10⁻² mol/L, 100 mL.',
+  accueil: () => 'Lance, puis glisse la poignée jaune du pH.',
+  apresReglage: () => { const m = calc(P.pH); return `pH = ${fr(P.pH, 1)} : x_f = ${sci(m.xf, 1)} mol, τ = ${ftau(m.tau)}${m.tau >= .995 ? ' : réaction totale.' : ' : réaction limitée.'}`; },
+  messageFin: () => 'τ = 0,040 : seules 4 molécules sur 100 ont réagi. Glisse le pH vers 2,0 pour voir τ = 1.',
+  texte: 'Acide éthanoïque C = 1,0·10⁻² mol/L, V = 100 mL. pH lu 3,4 : [H₃O⁺] = 10^(−pH) = 4,0·10⁻⁴ mol/L ; x_f = [H₃O⁺]·V = 4,0·10⁻⁵ mol ; x_max = C·V = 1,0·10⁻³ mol ; τ = x_f/x_max = 0,040 : réaction limitée. Barres x_max et x_f collées, loupe sur 25 molécules (1 a réagi). Poignée : le pH de 2,0 à 5,0 ; à pH 2,0, τ = 1 (réaction totale).',
+  explication: [
+    { repere: 'afficheur', texte: 'Le pH-mètre donne le pH : c’est la mesure qui donne x_f.' },
+    { repere: 'ligne_h3o', texte: 'Dix puissance moins pH donne la concentration des ions oxonium.' },
+    { repere: 'ligne_xf', texte: 'On multiplie par le volume en litre : c’est l’avancement final.' },
+    { repere: 'ligne_xmax', texte: 'Si tout l’acide réagissait : x max égale C fois V.' },
+    { repere: 'barres', texte: 'La barre de x f est toute petite contre celle de x max.' },
+    { repere: 'poignee', texte: 'Glisse le pH : plus il est petit, plus tau est grand ; à 2,0 la réaction serait totale.' },
+  ],
+});
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => { const [x, y] = DER.scene.local(px, py); return Math.abs(x - R.x) < 22 && y > R.y0 - 14 && y < R.y1 + 14 ? 'pH' : null; },
+  bouger: (id, px, py) => { const [, y] = DER.scene.local(px, py); P.pH = pHy(y); P.touche = true; DER.scene.sale = true; },
+  lacher: () => DER.setParameters({ pH: P.pH }),
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

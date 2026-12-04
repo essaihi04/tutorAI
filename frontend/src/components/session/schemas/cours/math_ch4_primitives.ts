@@ -24,12 +24,14 @@ const MOINS = '#f87171';      // signe −, F décroissante
 /* ——— Petits outils de dessin ——— */
 type Fn = (x: number) => number;
 type Part = string | { n: string; d: string } | { c: string; t: string };
-const CW = 0.56; // largeur moyenne d'un caractère (en fraction de la taille de police)
-const largeur = (s: string, t: number) => [...s].length * CW * t;
+const CW = 0.5; // largeur moyenne d'un caractère (en fraction de la taille de police)
+const largeur = (s: string, t: number) => [...s.replace(/\^\{([^}]*)\}/g, (_m, e) => e.slice(0, Math.ceil(e.length * 0.62)))].length * CW * t;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** Texte SVG ; « ^{…} » s'écrit en exposant (plus petit, plus haut). */
 function texte(x: number, y: number, s: string, t: number, couleur: string, o: { ancre?: 'start' | 'middle' | 'end'; gras?: boolean } = {}): string {
-  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${t}" fill="${couleur}" font-family="${FONT}"${o.ancre && o.ancre !== 'start' ? ` text-anchor="${o.ancre}"` : ''}${o.gras ? ' font-weight="700"' : ''}>${esc(s)}</text>`;
+  const corps = esc(s).replace(/\^\{([^}]*)\}/g, (_m, e) => `<tspan dy="${(-t * 0.42).toFixed(1)}" font-size="${(t * 0.62).toFixed(1)}">${e}</tspan><tspan dy="${(t * 0.42).toFixed(1)}"> </tspan>`);
+  return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${t}" fill="${couleur}" font-family="${FONT}"${o.ancre && o.ancre !== 'start' ? ` text-anchor="${o.ancre}"` : ''}${o.gras ? ' font-weight="700"' : ''}>${corps}</text>`;
 }
 
 /** Largeur d'une ligne composée de morceaux (texte, fraction {n, d}, texte coloré {c, t}). */
@@ -155,10 +157,10 @@ function familleK3(): string {
   let s = clip('m4f-clip', R_K3) + axes(R_K3, 'm4f', { gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[1, '1'], [2, '2'], [3, '3'], [-1, '−1'], [-2, '−2']] });
   for (const k of [-1, 0, 2]) s += courbe(R_K3, (x) => F0K3(x) + k, R_K3.xmin, R_K3.xmax, P.reference, 2.2, 'm4f-clip', { opacite: 0.85 });
   s += courbe(R_K3, (x) => F0K3(x) + 1, R_K3.xmin, R_K3.xmax, COURBE, 4, 'm4f-clip');
-  // étiquettes des courbes, au bord droit, à la hauteur calculée (x = 2,05)
+  // étiquettes des courbes : au-dessus du sommet x = −1 (calculé) ; F − 1 sous son creux x = 1 (l'axe des x est au-dessus)
   for (const k of [-1, 0, 1, 2]) {
-    const xl = k === 2 ? 1.72 : 2.05, y = F0K3(xl) + k;
-    s += texte(R_K3.X(xl) + 8, R_K3.Y(y) + 5, k === 0 ? 'F' : k > 0 ? `F + ${k}` : `F − ${-k}`, 18, k === 1 ? COURBE : P.reference);
+    const xl = k === -1 ? 1 : -1, y = F0K3(xl) + k;
+    s += texte(R_K3.X(xl), R_K3.Y(y) + (k === -1 ? 28 : -12), k === 0 ? 'F' : k > 0 ? `F + ${k}` : `F − ${-k}`, 19, k === 1 ? COURBE : P.reference, { ancre: 'middle' });
   }
   return s;
 }
@@ -206,7 +208,7 @@ export const MATH_CH4_CROQUIS_FAMILLE_TRANSLATION: ScientificSchema = {
 };
 
 /* ═══ K4 — Le tableau des primitives usuelles, lu comme des dérivées à l'envers ═══ */
-const LIGNES_K4: { f: Part[]; F: Part[]; I: string; piege?: boolean }[] = [
+const LIGNES_K4: { f: Part[]; F: Part[]; I: string | Part[]; piege?: boolean }[] = [
   { f: ['k  (constante)'], F: ['kx'], I: 'ℝ' },
   { f: ['xⁿ  (n ∈ ℕ*)'], F: [{ n: 'xⁿ⁺¹', d: 'n + 1' }], I: 'ℝ' },
   { f: [{ n: '1', d: 'x²' }], F: [{ c: PIEGE, t: '−' }, { n: '1', d: 'x' }], I: ']−∞ ; 0[ ou ]0 ; +∞[', piege: true },
@@ -217,10 +219,10 @@ const LIGNES_K4: { f: Part[]; F: Part[]; I: string; piege?: boolean }[] = [
   { f: ['sin x'], F: [{ c: PIEGE, t: '−' }, 'cos x'], I: 'ℝ', piege: true },
   { f: ['cos(ax + b)'], F: [{ n: '1', d: 'a' }, ' sin(ax + b)'], I: 'ℝ  (a ≠ 0)' },
   { f: ['sin(ax + b)'], F: [{ c: PIEGE, t: '−' }, { n: '1', d: 'a' }, ' cos(ax + b)'], I: 'ℝ  (a ≠ 0)', piege: true },
-  { f: ['1 + tan²x'], F: ['tan x'], I: ']−⟨π/2⟩ ; ⟨π/2⟩['.replace(/⟨|⟩/g, '') },
+  { f: ['1 + tan²x'], F: ['tan x'], I: [']−', { n: 'π', d: '2' }, ' ; ', { n: 'π', d: '2' }, '['] },
 ];
 function tableauK4(): string {
-  const x0 = 40, x1 = 330, x2 = 600, x3 = 860, y0 = 82, hh = 44, hl = 46;
+  const x0 = 40, x1 = 330, x2 = 600, x3 = 860, y0 = 82, hh = 44, hl = 44;
   let s = cadre(x0, y0, x3 - x0, hh + LIGNES_K4.length * hl, P.ink, { trait: 2 });
   s += `<line x1="${x0}" y1="${y0 + hh}" x2="${x3}" y2="${y0 + hh}" stroke="${P.ink}" stroke-width="2"/>`;
   for (const xv of [x1, x2]) s += `<line x1="${xv}" y1="${y0}" x2="${xv}" y2="${y0 + hh + LIGNES_K4.length * hl}" stroke="${P.muted}" stroke-width="1.6"/>`;
@@ -228,11 +230,11 @@ function tableauK4(): string {
   s += texte((x1 + x2) / 2, y0 + 30, 'une primitive F(x)', 21, COURBE, { ancre: 'middle' });
   s += texte((x2 + x3) / 2, y0 + 30, 'sur l’intervalle', 21, P.muted, { ancre: 'middle' });
   LIGNES_K4.forEach((l, i) => {
-    const y = y0 + hh + i * hl + 31;
-    if (i) s += `<line x1="${x0 + 8}" y1="${y - 31}" x2="${x3 - 8}" y2="${y - 31}" stroke="${P.muted}" stroke-width="0.8" opacity="0.5"/>`;
+    const y = y0 + hh + i * hl + 30;
+    if (i) s += `<line x1="${x0 + 8}" y1="${y - 30}" x2="${x3 - 8}" y2="${y - 30}" stroke="${P.muted}" stroke-width="0.8" opacity="0.5"/>`;
     s += ligne((x0 + x1) / 2, y, l.f, 20, P.ink, 'middle');
     s += ligne((x1 + x2) / 2, y, l.F, 20, COURBE, 'middle');
-    s += texte((x2 + x3) / 2, y, l.I, 17, P.muted, { ancre: 'middle' });
+    s += typeof l.I === 'string' ? texte((x2 + x3) / 2, y, l.I, 17, P.muted, { ancre: 'middle' }) : ligne((x2 + x3) / 2, y, l.I, 17, P.muted, 'middle');
   });
   return s;
 }
@@ -245,7 +247,7 @@ export const MATH_CH4_CROQUIS_TABLEAU_PRIMITIVES: ScientificSchema = {
     ['Lire le tableau des primitives du programme (1.2.14) avec ses intervalles', 'Repérer les signes et les coefficients piégeux (−1/x, 2√x, −cos x, 1/a)'],
     ['dessiner le tableau des primitives usuelles', 'rappeler la primitive de 1/x², 1/√x, sin x, cos(ax + b)', 'rappeler la linéarité'],
     ['Tracer le tableau à trois colonnes', 'Écrire chaque ligne, les pièges en rose', 'La flèche : F dérivée redonne f', 'La linéarité en bas']),
-  category: 'comparison', viewBox: '0 0 900 680',
+  category: 'comparison', viewBox: '0 0 900 690',
   layers: [
     { id: 'titre', label: 'Titre et sens de lecture', delay: 0, svgContent: `${pencilDefs('m4t')}
       ${texte(450, 34, 'Primitives usuelles : les dérivées lues à l’envers', 25, TITRE, { ancre: 'middle' })}
@@ -253,8 +255,8 @@ export const MATH_CH4_CROQUIS_TABLEAU_PRIMITIVES: ScientificSchema = {
       ${texte(540, 70, 'on dérive F, on retrouve f', 18, RESULTAT)}` },
     { id: 'tableau', label: 'Le tableau', delay: 400, svgContent: tableauK4() },
     { id: 'linearite', label: 'Linéarité', delay: 900, svgContent: `
-      ${texte(450, 640, 'F + G primitive de f + g ;  αF primitive de αf ;  une seule constante k à la fin.', 19, RESULTAT, { ancre: 'middle' })}
-      ${texte(450, 668, 'En rose : les signes et nombres qu’on oublie.', 17, PIEGE, { ancre: 'middle' })}` },
+      ${texte(450, 646, 'F + G primitive de f + g ;  αF primitive de αf ;  une seule constante k à la fin.', 19, RESULTAT, { ancre: 'middle' })}
+      ${texte(450, 676, 'En rose : les signes et nombres qu’on oublie.', 17, PIEGE, { ancre: 'middle' })}` },
   ],
   annotations: [
     { id: 'tableau', x: 40, y: 82, width: 820, height: 550, label: 'Tableau', description: 'Chaque ligne se vérifie en dérivant F ; toujours sur un intervalle.', color: COURBE },
@@ -287,8 +289,8 @@ export const MATH_CH4_CROQUIS_FAIRE_APPARAITRE_U_PRIME: ScientificSchema = {
       ${ligne(62, 366, ['④  F(x) = ', { n: '1', d: '2' }, ' · ', { n: '(x² + 1)⁴', d: '4' }, ' = ', { n: '(x² + 1)⁴', d: '8' }, '   (u′uⁿ → ', { n: 'uⁿ⁺¹', d: 'n + 1' }, ')'], 23, RESULTAT)}
       ${ligne(62, 446, ['Vérification : F′(x) = ', { n: '4 · 2x(x² + 1)³', d: '8' }, ' = x(x² + 1)³ = f(x)'], 21, P.ink)}` },
     { id: 'piege', label: 'Le piège', delay: 1500, svgContent: `
-      ${texte(450, 506, '⚠ On ne prête qu’un NOMBRE (constante), jamais x :', 20, PIEGE, { ancre: 'middle' })}
-      ${texte(450, 536, 'x(x² + 1)³ ≠ 2x(x² + 1)³ ÷ x … x n’est pas une constante.', 19, PIEGE, { ancre: 'middle' })}` },
+      ${texte(450, 506, '⚠ On ne prête qu’un NOMBRE (une constante), jamais x :', 20, PIEGE, { ancre: 'middle' })}
+      ${texte(450, 536, 'pour (x² + 1)³ seul, il manque 2x : ce n’est pas la forme u′uⁿ.', 19, PIEGE, { ancre: 'middle' })}` },
   ],
   annotations: [
     { id: 'u', x: 50, y: 70, width: 800, height: 120, label: 'u et u′', description: 'u(x) = x² + 1, u′(x) = 2x : il manque un facteur 2.', color: COURBE },
@@ -300,7 +302,7 @@ export const MATH_CH4_CROQUIS_FAIRE_APPARAITRE_U_PRIME: ScientificSchema = {
 /* ═══ K5 / K6 — Les formes composées : tableau u′uⁿ, u′/u², u′/√u, u′cos u, u′sin u ═══ */
 const LIGNES_K6: { f: Part[]; F: Part[]; cond: string; exf: Part[]; exF: Part[] }[] = [
   { f: ['u′uⁿ  (n ∈ ℕ*)'], F: [{ n: 'uⁿ⁺¹', d: 'n + 1' }], cond: '', exf: ['2(2x + 1)³'], exF: [{ n: '(2x + 1)⁴', d: '4' }] },
-  { f: ['u′uʳ  (r ≠ −1)'], F: [{ n: 'uʳ⁺¹', d: 'r + 1' }], cond: 'u > 0', exf: ['2x(x² + 1)^½'.replace('^½', '½')], exF: [{ n: '(x² + 1)^{3/2}'.replace('^{3/2}', '³ᐟ²'), d: '3/2' }] },
+  { f: ['u′uʳ  (r ≠ −1)'], F: [{ n: 'uʳ⁺¹', d: 'r + 1' }], cond: 'u > 0', exf: ['2x√(x² + 1)'], exF: [{ n: '2', d: '3' }, '(x² + 1)^{3/2}'] },
   { f: [{ n: 'u′', d: 'u²' }], F: [{ c: PIEGE, t: '−' }, { n: '1', d: 'u' }], cond: 'u ≠ 0', exf: [{ n: '2x', d: '(x² + 1)²' }], exF: [{ c: PIEGE, t: '−' }, { n: '1', d: 'x² + 1' }] },
   { f: [{ n: 'u′', d: '√u' }], F: [{ c: PIEGE, t: '2' }, '√u'], cond: 'u > 0', exf: [{ n: '2x', d: '√(x² + 1)' }], exF: [{ c: PIEGE, t: '2' }, '√(x² + 1)'] },
   { f: ['u′ · cos u'], F: ['sin u'], cond: '', exf: ['2x cos(x² + 1)'], exF: ['sin(x² + 1)'] },
@@ -334,14 +336,14 @@ export const MATH_CH4_CROQUIS_FORMES_COMPOSEES: ScientificSchema = {
     ['Reconnaître la forme composée de f et écrire sa primitive', 'Retenir le signe moins de −1/u et de −cos u, le 2 de 2√u'],
     ['dessiner le tableau des formes composées', 'comparer u′/u² et u′/√u', 'donner un exemple avec u = x² + 1'],
     ['Tracer le tableau', 'Les six formes avec leur primitive', 'Un exemple par ligne avec la même u = x² + 1 (ou 2x + 1)', 'Les pièges en rose']),
-  category: 'comparison', viewBox: '0 0 920 540',
+  category: 'comparison', viewBox: '0 0 920 550',
   layers: [
     { id: 'titre', label: 'Titre', delay: 0, svgContent: `${pencilDefs('m4c')}
       ${texte(460, 36, 'Formes composées : on reconnaît u′, on lit la primitive', 25, TITRE, { ancre: 'middle' })}` },
     { id: 'tableau', label: 'Les six formes', delay: 400, svgContent: tableauK6() },
     { id: 'pieges', label: 'Les pièges', delay: 900, svgContent: `
-      ${texte(460, 490, '⚠ u′/u² → −1/u (le moins) ;  u′/√u → 2√u (le 2) ;  u′ sin u → −cos u.', 19, PIEGE, { ancre: 'middle' })}
-      ${texte(460, 522, 'Toujours vérifier en dérivant F : on doit retrouver f.', 19, RESULTAT, { ancre: 'middle' })}` },
+      ${ligne(460, 494, ['⚠ ', { n: 'u′', d: 'u²' }, ' → −', { n: '1', d: 'u' }, ' (le moins) ;  ', { n: 'u′', d: '√u' }, ' → 2√u (le 2) ;  u′ sin u → −cos u'], 19, PIEGE, 'middle')}
+      ${texte(460, 530, 'Toujours vérifier en dérivant F : on doit retrouver f.', 19, RESULTAT, { ancre: 'middle' })}` },
   ],
   annotations: [
     { id: 'tableau', x: 30, y: 74, width: 860, height: 392, label: 'Formes composées', description: 'u′uⁿ → uⁿ⁺¹/(n+1) ; u′/u² → −1/u ; u′/√u → 2√u ; u′cos u → sin u ; u′sin u → −cos u.', color: COURBE },
@@ -366,7 +368,7 @@ export const MATH_CH4_CROQUIS_PRODUIT_RECONNAITRE: ScientificSchema = {
       ${cadre(30, 58, 400, 200, PIEGE)}
       ${texte(48, 92, 'f(x) = x · x = x²', 22, P.ink)}
       ${ligne(48, 140, ['faux : ', { n: 'x²', d: '2' }, ' · ', { n: 'x²', d: '2' }, ' = ', { n: 'x⁴', d: '4' }], 22, PIEGE)}
-      ${texte(48, 186, 'car (x⁴/4)′ = x³ ≠ x²', 20, PIEGE)}
+      ${ligne(48, 190, ['car (', { n: 'x⁴', d: '4' }, ')′ = x³ ≠ x²'], 20, PIEGE)}
       ${ligne(48, 236, ['juste : F(x) = ', { n: 'x³', d: '3' }], 22, RESULTAT)}` },
     { id: 'produit', label: 'Reconnaître (uv)′', delay: 500, svgContent: `
       ${cadre(460, 58, 410, 200, COURBE)}
@@ -381,7 +383,7 @@ export const MATH_CH4_CROQUIS_PRODUIT_RECONNAITRE: ScientificSchema = {
     { id: 'transformer', label: 'Transformer l’écriture', delay: 1500, svgContent: `
       ${texte(450, 432, 'Sinon, transformer AVANT de primitiver :', 21, TITRE, { ancre: 'middle' })}
       ${texte(40, 476, '(x + 1)² = x² + 2x + 1', 19, P.ink)}
-      ${texte(330, 476, 'x√x = x³ᐟ²  (x > 0)', 19, P.ink)}
+      ${texte(330, 476, 'x√x = x^{3/2}  (x > 0)', 19, P.ink)}
       ${ligne(600, 476, [{ n: 'x² + 1', d: 'x²' }, ' = 1 + ', { n: '1', d: 'x²' }], 19, P.ink)}
       ${texte(450, 536, 'développer · écrire en puissance · séparer la fraction', 18, P.muted, { ancre: 'middle' })}` },
   ],
@@ -421,14 +423,15 @@ function grapheK8f(): string {
   return s;
 }
 function tableauK8(): string {
-  const x0 = 560, w = 320, y0 = 92, cols = [x0 + 60, x0 + 120, x0 + 185, x0 + 250, x0 + 305];
+  const x0 = 556, w = 334, y0 = 92, xg = x0 + 46, pas = (w - 46) / 7, P_ = (i: number) => xg + pas * (i + 0.5);
   let s = cadre(x0, y0, w, 150, P.ink, { trait: 2 });
-  s += `<line x1="${x0}" y1="${y0 + 40}" x2="${x0 + w}" y2="${y0 + 40}" stroke="${P.ink}" stroke-width="1.6"/><line x1="${x0}" y1="${y0 + 82}" x2="${x0 + w}" y2="${y0 + 82}" stroke="${P.ink}" stroke-width="1.6"/><line x1="${x0 + 46}" y1="${y0}" x2="${x0 + 46}" y2="${y0 + 150}" stroke="${P.ink}" stroke-width="1.6"/>`;
-  s += texte(x0 + 23, y0 + 28, 'x', 20, P.ink, { ancre: 'middle' }) + texte(x0 + 23, y0 + 70, 'f', 20, POINT, { ancre: 'middle' }) + texte(x0 + 23, y0 + 124, 'F', 20, COURBE, { ancre: 'middle' });
-  [['−1', 0], ['0', 2], ['2', 4]].forEach(([t, i]) => { s += texte(cols[i as number] - (i === 0 ? 0 : 0), y0 + 28, t as string, 19, P.ink, { ancre: 'middle' }); });
-  s += texte(cols[1], y0 + 70, '−', 24, MOINS, { ancre: 'middle' }) + texte(cols[2], y0 + 70, '0', 20, P.ink, { ancre: 'middle' }) + texte(cols[3], y0 + 70, '−', 24, MOINS, { ancre: 'middle' }) + texte(cols[4], y0 + 70, '0', 20, P.ink, { ancre: 'middle' });
-  s += `<line x1="${cols[0] - 6}" y1="${y0 + 96}" x2="${cols[2] - 10}" y2="${y0 + 140}" stroke="${MOINS}" stroke-width="3" marker-end="url(#m4s-alert-arrow)"/>`;
-  s += `<line x1="${cols[2] + 10}" y1="${y0 + 100}" x2="${cols[4] - 10}" y2="${y0 + 142}" stroke="${MOINS}" stroke-width="3" marker-end="url(#m4s-alert-arrow)"/>`;
+  s += `<line x1="${x0}" y1="${y0 + 40}" x2="${x0 + w}" y2="${y0 + 40}" stroke="${P.ink}" stroke-width="1.6"/><line x1="${x0}" y1="${y0 + 82}" x2="${x0 + w}" y2="${y0 + 82}" stroke="${P.ink}" stroke-width="1.6"/><line x1="${xg}" y1="${y0}" x2="${xg}" y2="${y0 + 150}" stroke="${P.ink}" stroke-width="1.6"/>`;
+  s += texte(x0 + 23, y0 + 28, 'x', 20, P.ink, { ancre: 'middle' }) + texte(x0 + 23, y0 + 70, 'f(x)', 17, POINT, { ancre: 'middle' }) + texte(x0 + 23, y0 + 124, 'F', 20, COURBE, { ancre: 'middle' });
+  (['−1', '0', '2', '3'] as const).forEach((t, k) => { s += texte(P_(2 * k), y0 + 28, t, 19, P.ink, { ancre: 'middle' }); });
+  s += texte(P_(1), y0 + 70, '−', 26, MOINS, { ancre: 'middle' }) + texte(P_(2), y0 + 70, '0', 19, P.ink, { ancre: 'middle' }) + texte(P_(3), y0 + 70, '−', 26, MOINS, { ancre: 'middle' }) + texte(P_(4), y0 + 70, '0', 19, P.ink, { ancre: 'middle' }) + texte(P_(5), y0 + 70, '+', 24, PLUS, { ancre: 'middle' });
+  s += `<line x1="${P_(0) - 4}" y1="${y0 + 96}" x2="${P_(2) - 6}" y2="${y0 + 118}" stroke="${MOINS}" stroke-width="3" marker-end="url(#m4s-alert-arrow)"/>`;
+  s += `<line x1="${P_(2) + 6}" y1="${y0 + 120}" x2="${P_(4) - 8}" y2="${y0 + 140}" stroke="${MOINS}" stroke-width="3" marker-end="url(#m4s-alert-arrow)"/>`;
+  s += `<line x1="${P_(4) + 8}" y1="${y0 + 140}" x2="${P_(6) - 4}" y2="${y0 + 98}" stroke="${PLUS}" stroke-width="3" marker-end="url(#m4s-green-arrow)"/>`;
   return s;
 }
 export const MATH_CH4_CROQUIS_SIGNE_VARIATIONS: ScientificSchema = {

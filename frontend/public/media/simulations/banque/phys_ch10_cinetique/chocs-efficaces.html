@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les chocs efficaces — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Des entités de réactifs A et B qui s’agitent dans un récipient vu à la loupe : certains chocs sont efficaces (éclair, un produit se forme), on les compte selon la température, la concentration ou au cours du temps"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque des visuels, cours phys_ch10_cinetique (04/12/2026) : les chocs efficaces (capacité CIN9, compétence C6).
+ * Vues (?vue=) : temperature (défaut) | concentration | temps.
+ *   temperature   : le même mélange froid et chaud ; au chaud les entités vont plus vite : plus de chocs, et plus de chocs
+ *                   assez énergiques → plus de chocs efficaces par seconde → la vitesse volumique est plus grande.
+ *   concentration : peu ou beaucoup d’entités dans le même volume → plus de rencontres → plus de chocs efficaces par seconde.
+ *   temps         : un seul récipient ; les réactifs sont consommés → de moins en moins de chocs efficaces par intervalle
+ *                   de 2 s (histogramme à barres collées) → la vitesse diminue, puis s’annule.
+ * Modèle (qualitatif, comme le programme) : entités A et B génériques (sphères peintes), vitesses tirées d’une loi de
+ * Maxwell à deux dimensions ; un choc A–B est efficace si sa vitesse relative selon la ligne des centres dépasse un seuil
+ * (assez d’énergie) : un produit se forme ; sinon les entités rebondissent. Tirage déterministe (graine fixe) : la même
+ * scène à chaque lecture, comptes calculés par la simulation elle-même. Les vitesses sont exagérées pour l’œil (aucune
+ * valeur numérique de vitesse ni d’énergie n’est écrite : hors programme).
+ */
+const { fr } = window.Tableau;
+const DT = 1 / 60, SEUIL = 80;
+const COUL = { A: [96, 165, 250], B: [251, 146, 60] };
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function boite(o) {
+  const r = rng(o.seed), P = [];
+  const vit = () => { const u = Math.max(1e-6, r()), m = o.echelle * Math.sqrt(-2 * Math.log(u)), a = r() * Math.PI * 2; return [m * Math.cos(a), m * Math.sin(a)]; };
+  const place = (type, rad) => {
+    for (let k = 0; k < 200; k++) {
+      const x = o.x + rad + r() * (o.w - 2 * rad), y = o.y + rad + r() * (o.h - 2 * rad);
+      if (P.every(p => Math.hypot(p.x - x, p.y - y) > p.r + rad + 4)) { const [vx, vy] = vit(); P.push({ type, x, y, vx, vy, r: rad }); return; }
+    }
+  };
+  for (let i = 0; i < o.nA; i++) place('A', 10);
+  for (let i = 0; i < o.nB; i++) place('B', 10);
+  return { o, P, t: 0, eff: 0, non: 0, flash: [], journal: [], dernier: -9 };
+}
+function pas(b, dt) {
+  const o = b.o, P = b.P; b.t += dt;
+  for (const p of P) {
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.x < o.x + p.r) { p.x = o.x + p.r; p.vx = Math.abs(p.vx); } if (p.x > o.x + o.w - p.r) { p.x = o.x + o.w - p.r; p.vx = -Math.abs(p.vx); }
+    if (p.y < o.y + p.r) { p.y = o.y + p.r; p.vy = Math.abs(p.vy); } if (p.y > o.y + o.h - p.r) { p.y = o.y + o.h - p.r; p.vy = -Math.abs(p.vy); }
+  }
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const a = P[i], c = P[j]; if (a.mort || c.mort) continue;
+    const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= a.r + c.r || d < 1e-6) continue;
+    const nx = dx / d, ny = dy / d, vn = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny; if (vn <= 0) continue;
+    const AB = (a.type === 'A' && c.type === 'B') || (a.type === 'B' && c.type === 'A');
+    if (AB && vn > o.seuil) {
+      b.eff++; b.journal.push(b.t); b.dernier = b.t; b.flash.push({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2, t: b.t, ok: true });
+      a.type = 'C'; a.r = 12; a.x = (a.x + c.x) / 2; a.y = (a.y + c.y) / 2; a.vx = (a.vx + c.vx) / 2; a.vy = (a.vy + c.vy) / 2; a.ang = Math.atan2(dy, dx); c.mort = true; continue;
+    }
+    if (AB) { b.non++; b.flash.push({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2, t: b.t, ok: false }); }
+    a.vx -= vn * nx; a.vy -= vn * ny; c.vx += vn * nx; c.vy += vn * ny;
+    const ov = (a.r + c.r - d) / 2; a.x -= nx * ov; a.y -= ny * ov; c.x += nx * ov; c.y += ny * ov;
+  }
+  if (P.some(p => p.mort)) b.P = P.filter(p => !p.mort);
+  b.flash = b.flash.filter(f => b.t - f.t < .6);
+}
+const reste = (b, type) => b.P.filter(p => p.type === type).length;
+
+/* Les scènes de chaque vue : boîtes (coordonnées du cadre 760 × 420), graines choisies pour une lecture nette. */
+const VUES = {
+  temperature: { duree: 8, boites: [
+    { x: 40, y: 74, w: 300, h: 230, nA: 12, nB: 12, echelle: 35, seed: 14, seuil: SEUIL, nom: 'froid', titre: 'θ₁ : froid', couleur: 'cyan' },
+    { x: 420, y: 74, w: 300, h: 230, nA: 12, nB: 12, echelle: 58, seed: 14, seuil: SEUIL, nom: 'chaud', titre: 'θ₂ > θ₁ : chaud', couleur: 'orange' }] },
+  concentration: { duree: 8, boites: [
+    { x: 40, y: 74, w: 300, h: 230, nA: 6, nB: 6, echelle: 45, seed: 14, seuil: SEUIL, nom: 'dilue', titre: 'peu concentré', couleur: 'cyan' },
+    { x: 420, y: 74, w: 300, h: 230, nA: 14, nB: 14, echelle: 45, seed: 14, seuil: SEUIL, nom: 'concentre', titre: 'plus concentré', couleur: 'orange' }] },
+  temps: { duree: 12, boites: [
+    { x: 30, y: 74, w: 360, h: 250, nA: 14, nB: 14, echelle: 55, seed: 58, seuil: SEUIL, nom: 'melange', titre: 'le mélange, vu à la loupe', couleur: 'blanc' }] },
+};
+const vueDemandee = new URLSearchParams(location.search).get('vue');
+const VUE = VUES[vueDemandee] ? vueDemandee : 'temperature', CONF = VUES[VUE];
+let SIM = null;
+function simJusqua(T) {
+  if (!SIM || T < SIM.t - 1e-9) SIM = { t: 0, B: CONF.boites.map(boite) };
+  while (SIM.t + DT <= T + 1e-9) { SIM.t += DT; for (const b of SIM.B) pas(b, DT); }
+}
+/* Le résultat final de chaque boîte (comptes de la fenêtre entière), calculé une fois : il sert au bilan écrit. */
+const FINAL = (() => { const B = CONF.boites.map(boite); for (let k = 0; k < Math.round(CONF.duree / DT); k++) for (const b of B) pas(b, DT); return B; })();
+const HIST = (() => { const h = new Array(CONF.duree / 2).fill(0); for (const t of FINAL[0].journal) h[Math.min(h.length - 1, Math.floor(t / 2))]++; return h; })();
+
+function etapes(vue) {
+  const d = CONF.duree;
+  if (vue === 'temps') return [
+    { nom: 'boite', duree: 1.4, motif: 'le mélange : 14 entités A et 14 entités B', bulle: () => 'Au départ, beaucoup de réactifs A et B.' },
+    { nom: 'agitation', duree: d, motif: 'les entités s’agitent ; on compte les chocs efficaces toutes les 2 s', bulle: () => 'Chaque éclair : un choc efficace, un produit se forme.' },
+    { nom: 'bilan', duree: 1.6, motif: `chocs efficaces par 2 s : ${HIST.join(', ')}` },
+    { nom: 'conclusion', duree: 1.8, motif: 'moins de réactifs, moins de chocs efficaces : la vitesse diminue' },
+  ];
+  return [
+    { nom: 'boites', duree: 1.4, motif: vue === 'concentration' ? 'deux récipients : peu et beaucoup d’entités' : 'le même mélange, froid et chaud', bulle: () => 'Deux récipients, vus à la loupe.' },
+    { nom: 'agitation', duree: d, motif: 'les entités s’agitent ; on compte les chocs efficaces', bulle: () => vue === 'concentration' ? 'Plus il y a d’entités, plus elles se rencontrent.' : 'Au chaud, les entités vont plus vite.' },
+    { nom: 'bilan', duree: 1.6, motif: `en ${d} s : ${FINAL[0].eff} chocs efficaces contre ${FINAL[1].eff}` },
+    { nom: 'conclusion', duree: 1.8, motif: vue === 'concentration' ? 'plus concentré : plus de chocs efficaces par seconde, v plus grande' : 'plus chaud : plus de chocs efficaces par seconde, v plus grande' },
+  ];
+}
+const debutAgitation = () => etapes(VUE).find(e => e.nom === 'agitation') && 1.4;
+
+function peindreEntite(ctx, p) {
+  const R = window.Rendu;
+  if (p.type === 'C') {
+    const c = Math.cos(p.ang || 0), s = Math.sin(p.ang || 0);
+    R.atome(ctx, p.x - 8 * c, p.y - 8 * s, 9.5, COUL.A); R.atome(ctx, p.x + 8 * c, p.y + 8 * s, 9.5, COUL.B);
+  } else R.atome(ctx, p.x, p.y, p.r, COUL[p.type]);
+}
+function loupe(ctx, b) {
+  // Le récipient vu à la loupe : un fond de solution peint (dégradé), bords arrondis.
+  ctx.save();
+  const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+  g.addColorStop(0, 'rgba(150,190,225,.16)'); g.addColorStop(1, 'rgba(60,110,160,.24)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(225,240,252,.7)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(b.x + 6, b.y + 30); ctx.lineTo(b.x + 6, b.y + b.h - 30); ctx.stroke();
+  ctx.restore();
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(41);
+  const ctx = c.ctx;
+  // Légende (en haut) : réactif A, réactif B, produit, choc efficace.
+  c.direct(() => {
+    const R = window.Rendu, y = 30;
+    R.atome(ctx, 60, y - 6, 10, COUL.A); R.atome(ctx, 230, y - 6, 10, COUL.B);
+    R.atome(ctx, 392, y - 6, 9.5, COUL.A); R.atome(ctx, 408, y - 6, 9.5, COUL.B);
+    R.choc(ctx, 572, y - 6, 12, 1);
+  });
+  c.texte('réactif A', 78, 30, { couleur: 'bleu', taille: 20 });
+  c.texte('réactif B', 248, 30, { couleur: 'orange', taille: 20 });
+  c.texte('produit', 426, 30, { couleur: 'blanc', taille: 20 });
+  c.texte('choc efficace', 592, 30, { couleur: 'jaune', taille: 20 });
+  c.repere('legende', 40, 6, 700, 34, 'la légende');
+  const t0 = 1.4, tSim = Math.max(0, Math.min(D.S.t - t0, CONF.duree + 6));
+  if (!D.commence(VUE === 'temps' ? 'boite' : 'boites')) return c.fin();
+  simJusqua(D.commence('agitation') ? tSim : 0);
+  CONF.boites.forEach((bc, i) => {
+    const b = SIM.B[i];
+    c.texte(bc.titre, bc.x + bc.w / 2, bc.y - 16, { couleur: bc.couleur, taille: 21, align: 'center' });
+    c.direct(() => {
+      loupe(ctx, bc);
+      ctx.save(); ctx.beginPath(); ctx.roundRect(bc.x - 6, bc.y - 6, bc.w + 12, bc.h + 12, 14); ctx.clip();
+      for (const p of b.P) peindreEntite(ctx, p);
+      for (const f of b.flash) {
+        const a = 1 - (b.t - f.t) / .6;
+        if (f.ok) window.Rendu.choc(ctx, f.x, f.y, 16, a);
+        else { ctx.strokeStyle = `rgba(226,232,240,${.45 * a})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(f.x, f.y, 8 + 10 * (1 - a), 0, Math.PI * 2); ctx.stroke(); }
+      }
+      ctx.restore();
+    });
+    c.repere(bc.nom, bc.x - 8, bc.y - 40, bc.w + 16, bc.h + 48, bc.titre);
+    if (D.commence('agitation')) {
+      // Le compteur : il s’allume à chaque choc efficace (compter en allumant), la fenêtre finie il garde sa valeur.
+      const n = D.vu('agitation') ? FINAL[i].eff : b.eff, recent = !D.vu('agitation') && b.t - b.dernier < .45;
+      c.direct(() => {
+        if (recent) { ctx.save(); ctx.shadowColor = '#facc15'; ctx.shadowBlur = 18; }
+        c.texte(`chocs efficaces : ${n}`, bc.x + bc.w / 2, bc.y + bc.h + (VUE === 'temps' ? 32 : 38), { couleur: recent ? 'jaune' : bc.couleur === 'blanc' ? 'jaune' : bc.couleur, taille: 22, align: 'center' });
+        if (recent) ctx.restore();
+      });
+      c.repere('compteur_' + bc.nom, bc.x + bc.w / 2 - 120, bc.y + bc.h + 16, 240, 32, 'le compteur de chocs efficaces');
+    }
+  });
+  if (VUE === 'temps') dessinerTemps(c, D, tSim); else dessinerComparaison(c, D);
+  return c.fin();
+}
+
+function dessinerComparaison(c, D) {
+  if (D.commence('bilan')) {
+    D.ecrire(c, 'bilan');
+    c.texte(`en ${CONF.duree} s : ${FINAL[0].eff} chocs efficaces à gauche, ${FINAL[1].eff} à droite`, 380, 372, { couleur: 'blanc', taille: 20, align: 'center' });
+    c.repere('bilan', 120, 352, 520, 28, 'le bilan des comptes');
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    const s = VUE === 'concentration' ? 'plus d’entités → plus de chocs efficaces par seconde → v plus grande'
+      : 'entités plus rapides → plus de chocs efficaces par seconde → v plus grande';
+    c.texte(s, 380, 406, { couleur: 'vert', taille: 21, align: 'center', max: 720 });
+    c.repere('conclusion', 30, 386, 700, 30, 'la conclusion');
+  }
+}
+
+function dessinerTemps(c, D, tSim) {
+  // L’histogramme : chocs efficaces par intervalle de 2 s, barres collées, chaque barre allumée quand son intervalle est fini.
+  const H = { x0: 470, y0: 318, w: 270, h: 200 }, n = HIST.length, bw = H.w / n, hmax = Math.max(...HIST, 1) + 1;
+  c.texte('chocs efficaces par 2 s', H.x0 + H.w / 2, 86, { couleur: 'jaune', taille: 20, align: 'center' });
+  c.axe(H.x0, H.y0, H.x0 + H.w + 22, H.y0, HIST.map((_, k) => [(k + .5) * bw / (H.w + 22), `${2 * k}–${2 * k + 2}`]), { taille: 15 });
+  c.axe(H.x0, H.y0, H.x0, H.y0 - H.h - 16, [2, 4, 6].map(v => [v / hmax * H.h / (H.h + 16), String(v)]), { vertical: true, taille: 16 });
+  c.texte('t (s)', H.x0 + H.w + 20, H.y0 + 44, { couleur: 'faible', taille: 17, align: 'right' });
+  c.repere('histogramme', H.x0 - 30, 66, H.w + 50, H.h + 80, 'l’histogramme des chocs efficaces');
+  if (!D.commence('agitation')) return;
+  const finis = Math.min(n, Math.floor(tSim / 2 + 1e-9));
+  c.direct(() => {
+    for (let k = 0; k < finis; k++) {
+      const h = HIST[k] / hmax * H.h, x = H.x0 + k * bw;
+      if (h > 0) window.Rendu.barre(c, x, H.y0 - h, bw, h, k === finis - 1 && !D.vu('agitation') ? 'jaune' : 'cyan');
+      c.texte(String(HIST[k]), x + bw / 2, H.y0 - h - 8, { couleur: 'blanc', taille: 18, align: 'center' });
+    }
+    // L’intervalle en cours : son cadre en pointillé.
+    if (finis < n && !D.vu('agitation')) c.rect(H.x0 + finis * bw, H.y0 - H.h, bw, H.h, { couleur: 'tresfaible', largeur: 1.2, pointille: [4, 4], arrondi: 2 });
+  });
+  const b = SIM.B[0], nA = D.vu('agitation') ? reste(FINAL[0], 'A') : reste(b, 'A');
+  c.direct(() => c.texte(`réactif A restant : ${nA} sur 14`, 210, 382, { couleur: 'bleu', taille: 20, align: 'center' }));
+  c.repere('reste', 90, 362, 240, 28, 'le réactif A restant');
+  if (D.commence('bilan')) {
+    D.ecrire(c, 'bilan');
+    c.texte('les barres baissent', H.x0 + H.w / 2, 384, { couleur: 'blanc', taille: 19, align: 'center' });
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.texte('moins de réactifs → moins de chocs efficaces par seconde → v diminue, puis v = 0', 380, 412, { couleur: 'vert', taille: 19, align: 'center', max: 730 });
+    c.repere('conclusion', 20, 394, 720, 26, 'la conclusion');
+  }
+}
+
+function voir(D) {
+  const m = [];
+  if (VUE === 'temps') {
+    m.push('Un récipient vu à la loupe : 14 entités A (bleu) et 14 entités B (orange) ; un choc efficace (éclair) forme un produit.');
+    if (D.commence('agitation') && SIM) m.push(`Temps de la scène : ${fr(Math.min(SIM.t, CONF.duree), 1)} s ; ${SIM.B[0].eff} chocs efficaces jusqu’ici ; réactif A restant : ${reste(SIM.B[0], 'A')}.`);
+    if (D.commence('bilan')) m.push(`Histogramme des chocs efficaces par 2 s : ${HIST.join(', ')} (barres collées) : il baisse.`);
+    if (D.commence('conclusion')) m.push('Écrit : moins de réactifs, moins de chocs efficaces par seconde, la vitesse diminue puis s’annule.');
+  } else {
+    const [g, d] = CONF.boites;
+    m.push(`Deux récipients vus à la loupe : à gauche « ${g.titre} », à droite « ${d.titre} » ; entités A (bleu) et B (orange) ; un choc efficace (éclair) forme un produit.`);
+    if (D.commence('agitation') && SIM) m.push(`Comptes en cours : ${SIM.B[0].eff} chocs efficaces à gauche, ${SIM.B[1].eff} à droite.`);
+    if (D.commence('bilan')) m.push(`Bilan en ${CONF.duree} s : ${FINAL[0].eff} contre ${FINAL[1].eff} chocs efficaces.`);
+    if (D.commence('conclusion')) m.push(VUE === 'concentration' ? 'Écrit : plus d’entités, plus de chocs efficaces par seconde, v plus grande.' : 'Écrit : entités plus rapides, plus de chocs efficaces par seconde, v plus grande.');
+  }
+  return m.join(' ');
+}
+
+const DER = window.Deroule({
+  id: 'banque_cinetique_chocs_efficaces', titre: 'Les chocs efficaces', vues: ['temperature', 'concentration', 'temps'], etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false, schema: {},
+  depart: () => 'Regarde les éclairs : ce sont les chocs efficaces.',
+  accueil: () => 'Lance : les entités vont s’agiter, on compte les chocs efficaces.',
+  messageFin: () => VUE === 'temps' ? 'Les réactifs s’épuisent : les chocs efficaces se font rares, la vitesse diminue.'
+    : VUE === 'concentration' ? 'Plus concentré : plus de chocs efficaces par seconde, la réaction va plus vite.'
+      : 'Plus chaud : plus de chocs efficaces par seconde, la réaction va plus vite.',
+  anime: () => false,
+  texte: 'Les chocs efficaces (interprétation microscopique, programme 2e Bac PC). La réaction a lieu lors de chocs efficaces entre entités de réactifs (assez d’énergie, bonne rencontre). Vue temperature : au chaud les entités sont plus rapides, plus de chocs efficaces par seconde, v plus grande. Vue concentration : plus d’entités dans le même volume, plus de rencontres, plus de chocs efficaces par seconde. Vue temps : les réactifs sont consommés, les chocs efficaces par seconde diminuent : la vitesse volumique diminue puis s’annule.',
+  explication: VUE === 'temps' ? [
+    { repere: 'melange', texte: 'Le mélange vu à la loupe : les réactifs s’agitent.' },
+    { repere: 'histogramme', texte: 'Les chocs efficaces comptés toutes les deux secondes : les barres baissent.' },
+    { repere: 'reste', texte: 'Il reste de moins en moins de réactif.' },
+    { repere: 'conclusion', texte: 'Moins de réactifs, moins de chocs efficaces : la vitesse diminue.' },
+  ] : [
+    { repere: CONF.boites[0].nom, texte: 'Le premier récipient.' },
+    { repere: CONF.boites[1].nom, texte: 'Le second récipient : regarde les éclairs.' },
+    { repere: 'bilan', texte: 'On compare les nombres de chocs efficaces pendant la même durée.' },
+    { repere: 'conclusion', texte: 'Plus de chocs efficaces par seconde : une vitesse plus grande.' },
+  ],
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

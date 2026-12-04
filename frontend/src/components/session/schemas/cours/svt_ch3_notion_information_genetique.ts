@@ -204,7 +204,7 @@ export const SVT_CH3_CROQUIS_CHROMATINE_CHROMOSOME: ScientificSchema = {
       ${texte(445, 80, 'Chromosome', { c: JAUNE, t: 24, a: 'middle' })}
       ${texte(445, 108, 'à 1 chromatide', { c: JAUNE, t: 22, a: 'middle' })}
       ${chromosome(P1, 445, 235, 190, Math.PI / 2, VIOLET, { e: 18 })}
-      ${etiquette(453, 216, 500, 190, 'centromère', { t: 17 })}
+      ${etiquette(437, 216, 395, 190, 'centromère', { t: 17, a: 'end' })}
       ${texte(445, 368, '= 1 molécule d’ADN', { t: 19, a: 'middle' })}
       ${texte(445, 394, '(G1, fin de mitose)', { c: MUTED, t: 17, a: 'middle' })}` },
     { id: 'replication', label: 'Réplication', delay: 1300, svgContent: `
@@ -307,8 +307,8 @@ export const SVT_CH3_CROQUIS_COURBE_ADN: ScientificSchema = {
       ${texte(qx(22.5), 132, '1 chromatide', { c: INK, t: 16, a: 'middle' })}
       ${[4.5, 12, 16.6, 19.5, 22.5].map(h => `<line x1="${r1(qx(h) + (h === 19.5 ? 6 : 0))}" y1="142" x2="${r1(qx(h) + (h === 19.5 ? 6 : 0))}" y2="${r1(qy(quantiteADN(h)) - 10)}" stroke="${MUTED}" stroke-width="1" stroke-dasharray="2 6" opacity=".6"/>`).join('')}` },
     { id: 'explication', label: 'Montée et chute expliquées', delay: 2100, svgContent: `
-      ${texte(qx(12) + 26, 258, 'q → 2q : réplication', { c: ORANGE, t: 19, a: 'end' })}
-      ${texte(qx(12) + 26, 283, 'de l’ADN (phase S)', { c: ORANGE, t: 19, a: 'end' })}
+      ${texte(qx(9) - 8, 266, 'q → 2q : réplication', { c: ORANGE, t: 19, a: 'end' })}
+      ${texte(qx(9) - 8, 292, 'de l’ADN (phase S)', { c: ORANGE, t: 19, a: 'end' })}
       ${texte(qx(20) + 12, 262, '2q → q : partage', { c: '#d8b4fe', t: 18 })}
       ${texte(qx(20) + 12, 286, 'égal entre les deux', { c: '#d8b4fe', t: 18 })}
       ${texte(qx(20) + 12, 310, 'cellules filles', { c: '#d8b4fe', t: 18 })}` },
@@ -339,11 +339,12 @@ function prophase(cx: number, cy: number): string {
     ${PAIRES.map(([L, c], i) => chromosome(P3, cx + pos[i][0], cy + pos[i][1], L, pos[i][2], c, { deux: true, e: 9, ecart: 6.5 })).join('')}`;
 }
 function metaphase(cx: number, cy: number): string {
-  const ys = [-82, -18, 42, 86];
+  // centromères sur la plaque, bras de part et d'autre (un peu inclinés), sans se toucher
+  const ys = [-76, -24, 28, 74], inc = [0.32, -0.32, 0.4, -0.4];
   return `${cellule(P3, cx, cy, 125, 118)}${fuseau(cx - 100, cx + 100, cy, 92)}
     <line x1="${cx}" y1="${cy - 112}" x2="${cx}" y2="${cy + 112}" stroke="${JAUNE}" stroke-width="1.8" stroke-dasharray="6 6" opacity=".85"/>
     ${aster(cx - 100, cy, 18)}${aster(cx + 100, cy, 18)}
-    ${PAIRES.map(([L, c], i) => chromosome(P3, cx, cy + ys[i], L, Math.PI / 2, c, { deux: true, e: 9, ecart: 6.5, centro: 0.5 })).join('')}`;
+    ${PAIRES.map(([L, c], i) => chromosome(P3, cx, cy + ys[i], L * 0.72, Math.PI / 2 + inc[i], c, { deux: true, e: 9, ecart: 6.5, centro: 0.5 })).join('')}`;
 }
 function anaphase(cx: number, cy: number): string {
   const ys = [-66, -22, 22, 62];
@@ -385,7 +386,7 @@ export const SVT_CH3_CROQUIS_MITOSE_2N4: ScientificSchema = {
     auditStatus: 'curriculum_reviewed',
   },
   category: 'process',
-  viewBox: '0 0 1200 640',
+  viewBox: '0 0 1200 652',
   layers: [
     { id: 'prophase', label: 'Prophase', delay: 0, svgContent: `
       ${defs(P3)}
@@ -402,12 +403,12 @@ export const SVT_CH3_CROQUIS_MITOSE_2N4: ScientificSchema = {
       ${metaphase(MX[1], MY)}
       ${etiquette(MX[1], MY + 108, MX[1], 456, 'plaque équatoriale', { t: 17, c: JAUNE, a: 'middle' })}
       ${etiquette(MX[1] - 60, MY + 60, MX[1] - 50, 500, 'fuseau achromatique', { t: 17, a: 'middle' })}
-      ${etiquette(MX[1] + 100, MY - 6, MX[1] + 70, 544, 'aster', { t: 17, a: 'middle' })}` },
+      ${etiquette(MX[1] + 100, MY - 10, MX[1] + 112, 150, 'aster', { t: 17, a: 'middle' })}` },
     { id: 'anaphase', label: 'Anaphase', delay: 1600, svgContent: `
       ${texte(MX[2], 42, '3. Anaphase', { c: JAUNE, t: 26, a: 'middle' })}
       ${texte(MX[2], 74, 'clivage du centromère', { t: 17, a: 'middle' })}
       ${anaphase(MX[2], MY)}
-      ${fleche(MX[2] - 26, MY - 96, MX[2] - 92, MY - 96, P3)}${fleche(MX[2] + 26, MY - 96, MX[2] + 92, MY - 96, P3)}
+      ${fleche(MX[2] - 26, MY - 128, MX[2] - 92, MY - 128, P3)}${fleche(MX[2] + 26, MY - 128, MX[2] + 92, MY - 128, P3)}
       ${etiquette(MX[2] + 62, MY + 59, MX[2] + 30, 456, 'chromosome à', { t: 17, a: 'middle' })}
       ${texte(MX[2] + 30, 482, '1 chromatide', { t: 17, a: 'middle' })}
       ${texte(MX[2], 520, 'les chromatides sœurs', { t: 17, a: 'middle' })}
@@ -455,8 +456,10 @@ function echelle(): string {
   let s = '';
   const y = (i: number) => AX.y0 + i * AX.dy;
   // squelettes : brin de gauche 5′ en haut (P au-dessus du sucre), brin de droite 5′ en bas (P au-dessous du sucre)
-  s += `<path d="M${AX.P1} ${y(0) - 40} ${SEQ4.map((_, i) => `L${AX.S1} ${y(i)} L${AX.P1} ${y(i) + 37}`).join(' ')}" fill="none" stroke="#cbd5e1" stroke-width="4"/>`;
-  s += `<path d="M${AX.P2} ${y(0) - 37} ${SEQ4.map((_, i) => `L${AX.S2} ${y(i)} L${AX.P2} ${y(i) + 40}`).join(' ')}" fill="none" stroke="#cbd5e1" stroke-width="4"/>`;
+  const n = SEQ4.length;
+  s += `<path d="${SEQ4.map((_, i) => `${i ? 'L' : 'M'}${AX.P1} ${y(i) - 40} L${AX.S1} ${y(i)}`).join(' ')}" fill="none" stroke="#cbd5e1" stroke-width="4"/>`;
+  s += `<path d="${SEQ4.map((_, i) => `${i ? 'L' : 'M'}${AX.S2} ${y(i)} L${AX.P2} ${y(i) + 40}`).join(' ')}" fill="none" stroke="#cbd5e1" stroke-width="4"/>`;
+  void n;
   SEQ4.forEach((L, i) => {
     const yy = y(i), c = COMP[L], n = (L === 'A' || L === 'T') ? 2 : 3;
     s += baseRect(AX.B1, yy, L) + baseRect(AX.B2, yy, c);
@@ -488,14 +491,14 @@ export const SVT_CH3_CROQUIS_ADN_CHARGAFF: ScientificSchema = {
     { id: 'echelle', label: 'Les deux brins', delay: 0, svgContent: `
       ${defs(P4)}
       ${echelle()}
-      ${texte(AX.P1 - 22, AX.y0 - 34, '5′', { c: CYAN, t: 22, a: 'end' })}
-      ${texte(AX.P1 - 22, AX.y0 + 4 * AX.dy + 44, '3′', { c: CYAN, t: 22, a: 'end' })}
-      ${texte(AX.P2 + 22, AX.y0 - 32, '3′', { c: CYAN, t: 22 })}
+      ${texte(AX.P1 - 24, AX.y0 - 34, '5′', { c: CYAN, t: 22, a: 'end' })}
+      ${texte(AX.S1 - 22, AX.y0 + 4 * AX.dy + 34, '3′', { c: CYAN, t: 22, a: 'end' })}
+      ${texte(AX.S2 + 22, AX.y0 - 22, '3′', { c: CYAN, t: 22 })}
       ${texte(AX.P2 + 22, AX.y0 + 4 * AX.dy + 48, '5′', { c: CYAN, t: 22 })}
       ${fleche(60, 150, 60, 400, P4)}${fleche(560, 400, 560, 150, P4)}
       ${texte(60, 432, '5′→3′', { c: CYAN, t: 17, a: 'middle' })}${texte(560, 128, '5′→3′', { c: CYAN, t: 17, a: 'middle' })}` },
     { id: 'nucleotide', label: 'Un nucléotide', delay: 800, svgContent: `
-      <rect x="98" y="${AX.y0 - 60}" width="194" height="84" rx="12" fill="none" stroke="${JAUNE}" stroke-width="2" stroke-dasharray="7 5"/>
+      <rect x="104" y="${AX.y0 - 60}" width="190" height="84" rx="12" fill="none" stroke="${JAUNE}" stroke-width="2" stroke-dasharray="7 5"/>
       ${texte(195, AX.y0 - 68, '1 nucléotide', { c: JAUNE, t: 18, a: 'middle' })}` },
     { id: 'legende', label: 'Complémentarité', delay: 1500, svgContent: `
       ${texte(615, 70, 'Nucléotide =', { c: JAUNE, t: 22 })}
@@ -530,7 +533,7 @@ const P5 = 'nigt';
 function molecule(cx: number, cy: number, h: number, g: string, d: string): string {
   let s = '';
   for (let j = 1; j < 6; j++) { const yy = cy - h / 2 + j * h / 6; s += `<line x1="${cx - 8}" y1="${r1(yy)}" x2="${cx + 8}" y2="${r1(yy)}" stroke="#94a3b8" stroke-width="2"/>`; }
-  const brin = (x: number, c: string) => `<line x1="${x}" y1="${cy - h / 2}" x2="${x}" y2="${cy + h / 2}" stroke="${c}" stroke-width="7" stroke-linecap="round" filter="url(#${P5}-ombre)"/>` + (c === BRIN.radio ? `<line x1="${x}" y1="${cy - h / 2}" x2="${x}" y2="${cy + h / 2}" stroke="#fecaca" stroke-width="2" stroke-linecap="round" transform="translate(-1.5 0)"/>` : '');
+  const brin = (x: number, c: string) => `<line x1="${x}" y1="${cy - h / 2}" x2="${x}" y2="${cy + h / 2}" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` + (c === BRIN.radio ? `<line x1="${x}" y1="${cy - h / 2}" x2="${x}" y2="${cy + h / 2}" stroke="#fecaca" stroke-width="2" stroke-linecap="round" transform="translate(-1.5 0)"/>` : '');
   return s + brin(cx - 9, g) + brin(cx + 9, d);
 }
 /** Chromatide métaphasique ; `marquee` : couverte de grains noirs (autoradiographie). */
@@ -587,8 +590,8 @@ export const SVT_CH3_CROQUIS_THYMIDINE_CHROMATIDES: ScientificSchema = {
       ${molecule(250, TY2, 140, BRIN.ancien, BRIN.nouveau)}${molecule(310, TY2, 140, BRIN.nouveau, BRIN.radio)}
       ${fleche(342, TY2, 405, TY2, P5)}${texte(373, TY2 - 14, 'métaphase', { t: 16, a: 'middle' })}
       ${chromosomeM(460, TY2, 150, false, true)}
-      ${texte(515, TY2 - 6, '1 chromatide marquée', { c: VERT, t: 20 })}
-      ${texte(515, TY2 + 20, 'sur 2', { c: VERT, t: 20 })}` },
+      ${texte(515, TY2 - 6, '1 chromatide', { c: VERT, t: 20 })}
+      ${texte(515, TY2 + 20, 'marquée sur 2', { c: VERT, t: 20 })}` },
     { id: 'legende', label: 'Légende', delay: 2200, svgContent: `
       <rect x="745" y="70" width="240" height="250" rx="12" fill="rgba(15,23,42,.35)" stroke="${MUTED}" stroke-width="1.2"/>
       ${texte(865, 100, 'Légende', { c: JAUNE, t: 20, a: 'middle' })}
@@ -597,11 +600,12 @@ export const SVT_CH3_CROQUIS_THYMIDINE_CHROMATIDES: ScientificSchema = {
       <line x1="765" y1="248" x2="765" y2="288" stroke="${BRIN.nouveau}" stroke-width="7" stroke-linecap="round"/>${texte(782, 262, 'brin nouveau', { t: 17 })}${texte(782, 284, 'non radioactif', { t: 17 })}
       ${[0, 1, 2, 3, 4].map(i => `<circle cx="${770 + (i % 3) * 7}" cy="${306 + Math.floor(i / 3) * 6}" r="2.3" fill="#0b0b0b"/>`).join('')}${texte(796, 314, 'grains = radioactivité', { t: 15 })}` },
     { id: 'conclusion', label: 'Conclusion', delay: 3000, svgContent: `
-      <rect x="600" y="360" width="385" height="120" rx="12" fill="rgba(134,239,172,.10)" stroke="${VERT}" stroke-width="1.6"/>
-      ${texte(792, 392, 'Chaque molécule fille garde', { c: VERT, t: 19, a: 'middle' })}
-      ${texte(792, 418, 'un brin ancien et reçoit', { c: VERT, t: 19, a: 'middle' })}
-      ${texte(792, 444, 'un brin nouveau :', { c: VERT, t: 19, a: 'middle' })}
-      ${texte(792, 470, 'réplication semi-conservative', { c: VERT, t: 19, a: 'middle', g: true })}
+      <rect x="712" y="345" width="276" height="160" rx="12" fill="rgba(134,239,172,.10)" stroke="${VERT}" stroke-width="1.6"/>
+      ${texte(850, 375, 'Chaque molécule fille', { c: VERT, t: 19, a: 'middle' })}
+      ${texte(850, 401, 'garde un brin ancien', { c: VERT, t: 19, a: 'middle' })}
+      ${texte(850, 427, 'et reçoit un brin nouveau :', { c: VERT, t: 18, a: 'middle' })}
+      ${texte(850, 459, 'réplication', { c: VERT, t: 20, a: 'middle', g: true })}
+      ${texte(850, 487, 'semi-conservative', { c: VERT, t: 20, a: 'middle', g: true })}
       ${texte(500, 540, '⚠ Une chromatide = une molécule d’ADN (deux brins) : elle est marquée si un de ses brins est radioactif', { c: ROSE, t: 17, a: 'middle' })}` },
   ],
   annotations: [

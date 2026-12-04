@@ -58,17 +58,21 @@ function largeurBrute(s: string, t: number): number {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** Un morceau sans fraction, indices en tspan. */
 function morceau(s: string, t: number): string {
-  let out = '';
+  // chaque bout dans son tspan : l'indice descend de d, le bout suivant remonte de d (sinon la suite reste basse)
+  const d = Math.round(t * 0.28);
+  let out = '', buf = '', bas = false;
+  const vider = () => { if (buf) { out += bas ? `<tspan dy="${-d}">${esc(buf)}</tspan>` : `<tspan>${esc(buf)}</tspan>`; bas = false; buf = ''; } };
   let j = 0;
   while (j < s.length) {
     const ch = s[j];
     if (ch === '_' && j + 1 < s.length) {
-      const sub = s[j + 1];
-      const d = Math.round(t * 0.28);
-      out += `<tspan dy="${d}" font-size="${Math.round(t * 0.66)}">${esc(sub)}</tspan><tspan dy="${-d}"></tspan>`;
-      j += 2;
-    } else { out += esc(ch); j++; }
+      const fin = bas;
+      if (buf) vider(); else if (fin) { /* deux indices de suite : rester en bas */ }
+      out += `<tspan dy="${bas ? 0 : d}" font-size="${Math.round(t * 0.66)}">${esc(s[j + 1])}</tspan>`;
+      bas = true; j += 2;
+    } else { buf += ch; j++; }
   }
+  if (buf) vider(); else if (bas) out += `<tspan dy="${-d}"></tspan>`;
   return out;
 }
 function largeur(s: string, t: number): number {
@@ -127,10 +131,11 @@ function fleche(x1: number, y1: number, x2: number, y2: number, couleur: string,
 }
 const point = (x: number, y: number, couleur = K.jaune, r = 5) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${couleur}"/>`;
 /** Axes d'un repère : t horizontal (x0 → x1 à la hauteur y0), grandeur verticale (yHaut → yBas). */
-function axes(x0: number, x1: number, y0: number, yHaut: number, yBas: number, nomT = 't (ms)', nomY = '', couleurY = K.blanc, tailleNom = 18): string {
+function axes(x0: number, x1: number, y0: number, yHaut: number, yBas: number, nomT = 't (ms)', nomY = '', couleurY = K.blanc, tailleNom = 18, o: { tDessus?: boolean; tDy?: number; yGauche?: boolean } = {}): string {
+  const yt = o.tDessus ? y0 - 12 : y0 + (o.tDy ?? 24);
   return fleche(x0 - 6, y0, x1 + 12, y0, K.blanc, 2, 9) + fleche(x0, yBas, x0, yHaut - 10, K.blanc, 2, 9)
-    + ecrire(x1 + 10, y0 + 24, nomT, tailleNom, K.blanc, 'end')
-    + (nomY ? ecrire(x0 + 10, yHaut - 2, nomY, tailleNom, couleurY) : '');
+    + ecrire(x1 + 10, yt, nomT, tailleNom, K.blanc, 'end')
+    + (nomY ? (o.yGauche ? ecrire(x0 - 12, yHaut - 2, nomY, tailleNom, couleurY, 'end') : ecrire(x0 + 10, yHaut - 2, nomY, tailleNom, couleurY)) : '');
 }
 /** Le symbole de la bobine debout entre y1 et y2 (4 boucles vers la droite), comme symboleBobineV du lexique. */
 function bobineV(x: number, y1: number, y2: number, couleur = K.blanc): string {
@@ -165,29 +170,31 @@ const S1 = (() => {
     + fleche(52, 262, 52, 212, K.uC) + ecrire(44, 245, 'u_C', 20, K.uC, 'end')
     + fleche(352, 192, 352, 282, K.ub) + ecrire(362, 248, 'u_b', 20, K.ub);
   // Les courbes (droite) : u_C(t) puis i(t), circuit LC idéal pour la lecture du signe.
-  const x0 = 470, x1 = 870, tmax = 6;
+  const x0 = 470, x1 = 860, tmax = 1.4 * T0;
   const X = (t: number) => x0 + (t / tmax) * (x1 - x0);
-  const yu = 160, ku = 10.5, Yu = (v: number) => yu - v * ku;
-  const yi = 330, ki = 1.55, Yi = (v: number) => yi - v * ki;
+  const yu = 150, ku = 10, Yu = (v: number) => yu - v * ku;
+  const yi = 335, ki = 1.45, Yi = (v: number) => yi - v * ki;
   const u = (t: number) => uC(t, 0), ii = (t: number) => iC(t, 0);
   const t1 = T0 / 2, t2 = T0;
-  // Tangente à u_C en t = 0,6 ms (pente négative) : calculée.
-  const ta = 0.75, pa = (u(ta + 1e-4) - u(ta - 1e-4)) / 2e-4, dt = 0.55;
-  const graphes = axes(x0, x1, yu, yu - 78, yu + 72, 't (ms)', 'u_C (V)', K.uC) + axes(x0, x1, yi, yi - 70, yi + 70, 't (ms)', 'i (mA)', K.i)
-    + ligne(X(t1), yu - 70, X(t1), yi + 66, K.tresfaible, 1.6, '6 6') + ligne(X(t2), yu - 70, X(t2), yi + 66, K.tresfaible, 1.6, '6 6')
+  // Tangente à u_C en t = 0,75 ms (pente négative) : calculée.
+  const ta = 0.75, pa = (u(ta + 1e-4) - u(ta - 1e-4)) / 2e-4, dt = 0.32;
+  const graphes = axes(x0, x1, yu, yu - 72, yu + 70, 't (ms)', 'u_C (V)', K.uC, 18, { tDessus: true, yGauche: true })
+    + axes(x0, x1, yi, yi - 66, yi + 66, 't (ms)', 'i (mA)', K.i, 18, { tDessus: true, yGauche: true })
+    + ligne(X(t1), yu - 66, X(t1), yi + 62, K.tresfaible, 1.6, '6 6') + ligne(X(t2), yu - 66, X(t2), yi + 62, K.tresfaible, 1.6, '6 6')
     + ecrire(X(t1), yi + 92, '⟦T₀|2⟧', 18, K.faible, 'middle') + ecrire(X(t2), yi + 92, 'T₀', 18, K.faible, 'middle')
     + ecrire(x0 - 8, Yu(6) + 6, '6', 16, K.faible, 'end') + ecrire(x0 - 8, Yu(-6) + 6, '−6', 16, K.faible, 'end');
   const traces = courbe(chemin(u, 0, tmax, X, Yu), K.uC, 3.2) + courbe(chemin(ii, 0, tmax, X, Yi), K.i, 3.2);
-  const lecture = ligne(X(ta - dt), Yu(u(ta) - pa * dt), X(ta + dt), Yu(u(ta) + pa * dt), K.orange, 3)
-    + ecrire(X(ta + dt) + 4, Yu(u(ta) + pa * dt) + 22, 'pente < 0', 17, K.orange)
+  const lecture = ligne(X(ta - dt), Yu(u(ta) - pa * dt), X(ta + dt), Yu(u(ta) + pa * dt), K.orange, 3.4)
+    + ecrire(x0 + 8, yu + 30, 'pente < 0', 16, K.orange)
     + point(X(0), Yu(6)) + point(X(t1), Yu(-6)) + point(X(t2), Yu(6))
     + point(X(0), Yi(0), K.jaune, 4.5) + point(X(t1), Yi(0), K.jaune, 4.5) + point(X(t2), Yi(0), K.jaune, 4.5)
-    + ecrire(X(t1) + 8, Yi(0) - 10, 'i = 0', 17, K.jaune)
-    + ecrire(X(t1 / 2), yi - 76, 'u_C ↘ ⇒ i < 0', 18, K.blanc, 'middle') + ecrire(X((t1 + t2) / 2), yi - 76, 'u_C ↗ ⇒ i > 0', 18, K.blanc, 'middle');
-  const bas = ecrire(40, 420, 'i = ⟦dq|dt⟧ = C·⟦du_C|dt⟧', 24, K.jaune) + ecrire(330, 420, '(convention récepteur)', 18, K.faible)
-    + ecrire(40, 466, 'Juste après la bascule : i(0⁺) = 0 (i continue dans la bobine), donc u_R(0⁺) = 0', 19, K.blanc)
-    + ecrire(40, 500, 'u_C + u_R + u_b = 0  ⇒  u_b(0⁺) = −u_C(0) = −E', 21, K.vert)
-    + ecrire(560, 500, '⚠ signe moins : −E, pas +E', 19, K.rose);
+    + ecrire(X(t2) + 10, Yi(0) - 12, 'i = 0', 17, K.jaune)
+    // i < 0 entre 0 et T₀/2 : le dessus de l'axe est libre ; i > 0 ensuite : le dessous est libre.
+    + ecrire(X(t1 / 2), yi - 26, 'u_C ↘ ⇒ i < 0', 18, K.blanc, 'middle') + ecrire(X((t1 + t2) / 2), yi + 44, 'u_C ↗ ⇒ i > 0', 18, K.blanc, 'middle');
+  const bas = ecrire(40, 465, 'i = ⟦dq|dt⟧ = C·⟦du_C|dt⟧', 24, K.jaune) + ecrire(335, 465, '(convention récepteur)', 18, K.faible)
+    + ecrire(40, 508, 'Juste après la bascule : i(0⁺) = 0 (i continue dans la bobine), donc u_R(0⁺) = 0', 19, K.blanc)
+    + ecrire(40, 545, 'u_C + u_R + u_b = 0  ⇒  u_b(0⁺) = −u_C(0) = −E', 21, K.vert)
+    + ecrire(575, 545, '⚠ signe moins : −E, pas +E', 19, K.rose);
   return { circuit: circuit + fl, graphes: graphes + traces, lecture, bas };
 })();
 
@@ -200,7 +207,7 @@ export const PHYS_CH8_RLC_CROQUIS_SIGNE_I: ScientificSchema = {
     ['Lire le signe de i sur la pente de u_C(t)', 'Trouver u_b(0⁺) = −E par la continuité de i dans la bobine'],
     ['expliquer pourquoi i est négatif quand u_C diminue', 'montrer u_b juste après la bascule'],
     ['Dessiner la maille et les flèches en convention récepteur', 'Tracer u_C(t) puis i(t)', 'Lire la pente : u_C ↘ ⇒ i < 0', 'Écrire u_b(0⁺) = −E']),
-  category: 'diagram', viewBox: '0 0 900 530',
+  category: 'diagram', viewBox: '0 0 900 570',
   layers: [
     { id: 'titre', label: 'Titre', delay: 0, svgContent: ecrire(450, 40, 'Après la bascule : la maille de décharge (pas de générateur)', 24, K.jaune, 'middle') },
     { id: 'circuit', label: 'Maille fléchée', delay: 300, svgContent: S1.circuit },
@@ -211,7 +218,7 @@ export const PHYS_CH8_RLC_CROQUIS_SIGNE_I: ScientificSchema = {
   annotations: [
     { id: 'maille', x: 30, y: 80, width: 380, height: 290, label: 'Convention récepteur', description: 'Les flèches u_C, u_R, u_b sont opposées au sens choisi pour i ; i = dq/dt avec q la charge de l’armature A vers laquelle i arrive.', color: K.i },
     { id: 'pente', x: 460, y: 70, width: 420, height: 160, label: 'Pente de u_C', description: 'i = C·du_C/dt : u_C décroît ⇒ i < 0 ; u_C croît ⇒ i > 0 ; sommet ou creux ⇒ i = 0.', color: K.orange },
-    { id: 'ub0', x: 30, y: 440, width: 840, height: 75, label: 'u_b(0⁺)', description: 'i est continue dans la bobine : i(0⁺) = 0, u_R(0⁺) = 0, donc u_b(0⁺) = −u_C(0) = −E.', color: K.vert },
+    { id: 'ub0', x: 30, y: 485, width: 840, height: 75, label: 'u_b(0⁺)', description: 'i est continue dans la bobine : i(0⁺) = 0, u_R(0⁺) = 0, donc u_b(0⁺) = −u_C(0) = −E.', color: K.vert },
   ],
   highlights: [{ id: 'signe', cx: 600, cy: 260, radius: 110, label: 'u_C décroît ⇒ i < 0' }],
 };
@@ -229,7 +236,7 @@ const S2 = (() => {
   const out: Record<string, string> = {};
   for (const p of panneaux) {
     const X = (t: number) => p.x + 14 + (t / tmax) * (w - 14), Y = (v: number) => y0 - v * k;
-    let s = axes(p.x + 14, p.x + w - 6, y0, y0 - 100, y0 + 100, 't', 'u_C', K.uC, 17)
+    let s = axes(p.x + 14, p.x + w - 6, y0, y0 - 100, y0 + 100, 't', 'u_C', K.uC, 17, { tDy: 40 })
       + ecrire(p.x + w / 2 + 6, 98, p.dit, 20, K.blanc, 'middle');
     if (p.Rt === 20) {
       const a = p.Rt / (2 * L0);
@@ -242,11 +249,11 @@ const S2 = (() => {
       s += point(X(0), Y(uC(0, 20))) + point(X(T), Y(uC(T, 20))) + point(X(2 * T), Y(uC(2 * T, 20)))
         + ecrire(X(T), Y(uC(T, 20)) - 12, `${uC(T, 20).toFixed(1).replace('.', ',')} V`, 15, K.jaune, 'middle')
         + ecrire(X(2 * T), Y(uC(2 * T, 20)) - 12, `${uC(2 * T, 20).toFixed(1).replace('.', ',')} V`, 15, K.jaune, 'middle')
-        + fleche(X(0) + 4, y0 + 112, X(T) - 2, y0 + 112, K.blanc, 2, 8) + fleche(X(T) - 4, y0 + 112, X(0) + 2, y0 + 112, K.blanc, 2, 8)
-        + ecrire((X(0) + X(T)) / 2, y0 + 140, 'T ≈ T₀ ≈ 4 ms', 17, K.blanc, 'middle');
+        + fleche(X(0) + 4, y0 + 118, X(T) - 2, y0 + 118, K.blanc, 2, 8) + fleche(X(T) - 4, y0 + 118, X(0) + 2, y0 + 118, K.blanc, 2, 8)
+        + ecrire(X(T) + 10, y0 + 124, 'T ≈ T₀ ≈ 4 ms', 17, K.blanc);
     }
     out[p.nom] = s;
-    out[p.nom + '_nom'] = ecrire(p.x + w / 2 + 6, 395, 'régime ' + p.nom, 20, p.coul, 'middle') + ecrire(p.x + w / 2 + 6, 422, p.note, 17, K.blanc, 'middle');
+    out[p.nom + '_nom'] = ecrire(p.x + w / 2 + 6, 398, 'régime ' + p.nom, 20, p.coul, 'middle') + ecrire(p.x + w / 2 + 6, 424, p.note, 17, K.blanc, 'middle');
   }
   return out;
 })();
@@ -290,8 +297,8 @@ const S3 = (() => {
     + fleche(118, yh, 88, yh, K.i, 3) + ecrire(103, yh - 12, 'i', 20, K.i, 'middle')
     + fleche(130, 92, 190, 92, K.i) + ecrire(160, 82, 'u_R', 19, K.i, 'middle')
     + fleche(32, 244, 32, 196, K.uC) + ecrire(28, 186, 'u_C', 19, K.uC, 'middle')
-    + fleche(298, 178, 298, 262, K.ub) + ecrire(306, 290, 'u_b', 19, K.ub)
-    + ecrire(160, 158, 'R', 19, K.blanc, 'middle') + ecrire(xd + 22, 172, 'L, r', 18, K.blanc) + ecrire(xg + 26, 226, 'C', 19, K.blanc);
+    + fleche(298, 178, 298, 262, K.ub) + ecrire(308, 228, 'u_b', 19, K.ub)
+    + ecrire(160, 158, 'R', 19, K.blanc, 'middle') + ecrire(xd + 22, 300, 'L, r', 18, K.blanc) + ecrire(xg + 26, 226, 'C', 19, K.blanc);
   const X = 355;
   return {
     maille,
@@ -336,35 +343,35 @@ export const PHYS_CH8_RLC_CROQUIS_EQUATION: ScientificSchema = {
  * 4. C4 — Trouver φ : cos φ donne deux angles, le sens de départ choisit
  * ════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 const S4 = (() => {
-  const x0 = 70, x1 = 520, tmax = 6, y0 = 215, k = 15;
+  const x0 = 110, x1 = 540, tmax = 5.2, y0 = 215, k = 15;
   const X = (t: number) => x0 + (t / tmax) * (x1 - x0), Y = (v: number) => y0 - v * k;
   const om = 2 * Math.PI / T0;
   const um = (phi: number) => (t: number) => 6 * Math.cos(om * t + phi);
   const fm = um(-Math.PI / 3), fp = um(Math.PI / 3);
   const pente = (f: (t: number) => number) => (f(1e-4) - f(-1e-4)) / 2e-4;
-  const tan = (f: (t: number) => number, c: string) => { const p = pente(f), d = 0.45; return ligne(X(0), Y(f(0)), X(d), Y(f(0) + p * d), c, 3.4); };
-  const graphe = axes(x0, x1, y0, y0 - 100, y0 + 100, 't (ms)', 'u_C (V)', K.uC)
+  const tan = (f: (t: number) => number, c: string) => { const p = pente(f), d = 0.24; return ligne(X(0), Y(f(0)), X(d), Y(f(0) + p * d), c, 3.4); };
+  const graphe = axes(x0, x1, y0, y0 - 100, y0 + 100, 't (ms)', 'u_C (V)', K.uC, 18, { tDessus: true, yGauche: true })
     + ligne(x0, Y(6), x1, Y(6), K.tresfaible, 1.4, '5 6') + ligne(x0, Y(-6), x1, Y(-6), K.tresfaible, 1.4, '5 6')
     + ecrire(x0 - 8, Y(6) + 6, '6', 16, K.faible, 'end') + ecrire(x0 - 8, Y(3) + 6, '3', 16, K.faible, 'end') + ecrire(x0 - 8, Y(-6) + 6, '−6', 16, K.faible, 'end')
     + ligne(x0 - 4, Y(3), x0 + 4, Y(3), K.blanc, 2);
   const courbes = courbe(chemin(fm, 0, tmax, X, Y), K.uC, 3.2) + courbe(chemin(fp, 0, tmax, X, Y), K.rose, 2.8, '9 7')
     + tan(fm, K.orange) + tan(fp, K.orange) + point(X(0), Y(3))
-    + ecrire(X(1.5), Y(fm(1.5)) - 14, 'monte : φ = −⟦π|3⟧', 18, K.uC, 'start')
-    + ecrire(X(2.25), Y(fp(2.25)) + 34, 'descend : φ = +⟦π|3⟧', 18, K.rose, 'start');
+    + ligne(x0, 352, x0 + 40, 352, K.uC, 3.2) + ecrire(x0 + 50, 358, 'monte au départ : φ = −⟦π|3⟧', 18, K.uC)
+    + ligne(x0 + 300, 352, x0 + 340, 352, K.rose, 2.8, '9 7') + ecrire(x0 + 350, 358, 'descend : φ = +⟦π|3⟧', 18, K.rose);
   // Le cercle trigonométrique : cos φ = 0,5 donne deux points symétriques.
-  const cx = 720, cy = 205, R = 105;
+  const cx = 735, cy = 200, R = 100;
   const pt = (a: number) => [cx + R * Math.cos(a), cy - R * Math.sin(a)];
   const [ax, ay] = pt(Math.PI / 3), [bx, by] = pt(-Math.PI / 3);
   const cercle = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${K.blanc}" stroke-width="2.4"/>`
     + fleche(cx - R - 22, cy, cx + R + 26, cy, K.faible, 1.8, 8) + fleche(cx, cy + R + 18, cx, cy - R - 24, K.faible, 1.8, 8)
-    + ecrire(cx + R + 18, cy + 24, 'cos', 16, K.faible, 'end')
+    + ecrire(cx + R + 6, cy + 26, 'cos', 16, K.faible)
     + ligne(cx + R / 2, cy - R - 6, cx + R / 2, cy + R + 6, K.jaune, 2, '6 5')
     + ligne(cx, cy, ax, ay, K.rose, 2.6) + ligne(cx, cy, bx, by, K.uC, 2.6) + point(ax, ay, K.rose) + point(bx, by, K.uC)
-    + ecrire(ax + 10, ay - 6, '+⟦π|3⟧', 18, K.rose) + ecrire(bx + 10, by + 22, '−⟦π|3⟧', 18, K.uC)
+    + ecrire(ax + 16, ay - 4, '+⟦π|3⟧', 18, K.rose) + ecrire(bx + 16, by + 24, '−⟦π|3⟧', 18, K.uC)
     + ecrire(cx + R / 2, cy + R + 40, '0,5', 18, K.jaune, 'middle');
-  const methode = ecrire(40, 392, '1) u_C(0) = U_m·cos φ  ⇒  cos φ = ⟦u_C(0)|U_m⟧ = ⟦3|6⟧ = 0,5  ⇒  φ = +⟦π|3⟧ ou −⟦π|3⟧', 20, K.blanc)
-    + ecrire(40, 452, '2) ⟦du_C|dt⟧(0) = −⟦2π|T₀⟧·U_m·sin φ : la courbe monte ⇒ sin φ < 0', 20, K.blanc)
-    + ecrire(40, 505, '⇒ φ = −⟦π|3⟧ rad', 23, K.vert) + ecrire(330, 505, '⚠ u_C(0) seule ne suffit pas : deux angles', 19, K.rose);
+  const methode = ecrire(40, 410, '1) u_C(0) = U_m·cos φ  ⇒  cos φ = ⟦u_C(0)|U_m⟧ = ⟦3|6⟧ = 0,5  ⇒  φ = +⟦π|3⟧ ou −⟦π|3⟧', 20, K.blanc)
+    + ecrire(40, 462, '2) ⟦du_C|dt⟧(0) = −⟦2π|T₀⟧·U_m·sin φ : la courbe monte ⇒ sin φ < 0', 20, K.blanc)
+    + ecrire(40, 518, '⇒ φ = −⟦π|3⟧ rad', 23, K.vert) + ecrire(330, 518, '⚠ u_C(0) seule ne suffit pas : deux angles', 19, K.rose);
   return { graphe, courbes, cercle, methode };
 })();
 
@@ -377,7 +384,7 @@ export const PHYS_CH8_RLC_CROQUIS_PHASE: ScientificSchema = {
     ['Déterminer φ avec u_C(0) et le sens de variation au départ', 'Éviter le piège des deux angles'],
     ['expliquer comment choisir le signe de φ', 'montrer les deux courbes qui partent de la même valeur'],
     ['Deux courbes partent de 3 V', 'Le cercle : cos φ = 0,5 donne ±π/3', 'La dérivée à t = 0 donne le signe de sin φ', 'Conclure φ = −π/3']),
-  category: 'graph', viewBox: '0 0 900 530',
+  category: 'graph', viewBox: '0 0 900 545',
   layers: [
     { id: 'titre', label: 'Titre', delay: 0, svgContent: ecrire(450, 42, 'u_C = U_m·cos(⟦2π|T₀⟧·t + φ), U_m = 6 V, u_C(0) = 3 V : quel φ ?', 23, K.jaune, 'middle') },
     { id: 'graphe', label: 'Repère', delay: 300, svgContent: S4.graphe },
@@ -464,24 +471,24 @@ const S6 = (() => {
   }
   const courbes = courbe(chemin(t => Ee(t, 0), 0, tmax, X, Y), K.uC, 3.2) + courbe(chemin(t => Em(t, 0), 0, tmax, X, Y), K.i, 3.2)
     + courbe(chemin(() => tot, 0, tmax, X, Y, 4), K.E, 3.4)
-    + ecrire(X(0.06 * T0), Y(tot) - 14, 'E = E_e + E_m = 72 µJ (constante)', 19, K.E)
-    + ecrire(X(0.33 * T0) - 8, Y(52), 'E_e', 20, K.uC, 'end') + ecrire(X(0.17 * T0) + 6, Y(52), 'E_m', 20, K.i);
+    + ecrire(x1, Y(tot) - 14, 'E = E_e + E_m = 72 µJ (constante)', 19, K.E, 'end')
+    + ecrire(X(T0 / 4), Y(50), 'E_m', 20, K.i, 'middle') + ecrire(X(T0 / 2), Y(50), 'E_e', 20, K.uC, 'middle');
   // Les deux réservoirs aux instants clés (barres collées, à droite).
-  const instants: [string, number][] = [['0', 0], ['⟦T₀|4⟧', T0 / 4], ['⟦T₀|2⟧', T0 / 2]];
-  let barres = ecrire(775, 92, 'les deux réservoirs', 18, K.blanc, 'middle');
+  const instants: [string, number][] = [['t = 0', 0], ['⟦T₀|4⟧', T0 / 4], ['⟦T₀|2⟧', T0 / 2]];
+  let barres = ecrire(785, 80, 'les deux réservoirs', 18, K.blanc, 'middle');
   instants.forEach(([s, t], j) => {
-    const xb = 690 + j * 62, hb = 160, yb = 290, e = Ee(t, 0) / tot, m = Em(t, 0) / tot;
+    const xb = 690 + j * 70, hb = 160, yb = 300, e = Ee(t, 0) / tot, m = Em(t, 0) / tot;
     barres += `<rect x="${xb}" y="${yb - hb}" width="24" height="${hb}" fill="none" stroke="${K.faible}" stroke-width="1.4"/>`
       + `<rect x="${xb + 24}" y="${yb - hb}" width="24" height="${hb}" fill="none" stroke="${K.faible}" stroke-width="1.4"/>`
       + (e > 0.01 ? `<rect x="${xb}" y="${(yb - hb * e).toFixed(1)}" width="24" height="${(hb * e).toFixed(1)}" fill="${K.uC}" opacity=".85"/>` : '')
       + (m > 0.01 ? `<rect x="${xb + 24}" y="${(yb - hb * m).toFixed(1)}" width="24" height="${(hb * m).toFixed(1)}" fill="${K.i}" opacity=".85"/>` : '')
-      + ecrire(xb + 24, yb + 34, 't = ' + s, 16, K.blanc, 'middle');
+      + ecrire(xb + 24, yb + 34, s, 17, K.blanc, 'middle');
   });
-  barres += ecrire(714, 352, 'E_e', 18, K.uC, 'middle') + ecrire(838, 352, 'E_m', 18, K.i, 'middle');
+  barres += ecrire(702, 128, 'E_e', 16, K.uC, 'middle') + ecrire(726, 128, 'E_m', 16, K.i, 'middle');
   const bas = ecrire(40, 430, 'E = ⟦1|2⟧·C·u_C² + ⟦1|2⟧·L·i²', 24, K.jaune)
-    + ecrire(450, 430, 'R + r = 0 : E se conserve', 21, K.vert)
-    + ecrire(40, 492, 'u_C extrême ⇒ i = 0 : tout dans le condensateur ; u_C = 0 ⇒ |i| max : tout dans la bobine', 18, K.blanc)
-    + ecrire(450, 462, 'E_e et E_m oscillent à ⟦T₀|2⟧', 18, K.blanc);
+    + ecrire(520, 430, 'R + r = 0 : E se conserve', 21, K.vert)
+    + ecrire(40, 480, 'E_e et E_m varient avec la période ⟦T₀|2⟧', 19, K.blanc)
+    + ecrire(40, 520, 'u_C extrême ⇒ i = 0 : tout dans le condensateur ; u_C = 0 ⇒ |i| max : tout dans la bobine', 18, K.blanc);
   return { repere: repere + grad, courbes, barres, bas };
 })();
 
@@ -494,9 +501,9 @@ export const PHYS_CH8_RLC_CROQUIS_ENERGIE_ECHANGE: ScientificSchema = {
     ['Exprimer E = ½·C·u_C² + ½·L·i²', 'Décrire l’échange entre condensateur et bobine', 'Savoir que E se conserve si R + r = 0'],
     ['montrer l’échange d’énergie dans le circuit LC', 'expliquer pourquoi l’énergie totale est constante'],
     ['Tracer E_e(t) et E_m(t) calculées', 'Tracer leur somme', 'Les réservoirs à 0, T₀/4, T₀/2', 'La formule de E']),
-  category: 'graph', viewBox: '0 0 900 530',
+  category: 'graph', viewBox: '0 0 900 545',
   layers: [
-    { id: 'titre', label: 'Titre', delay: 0, svgContent: ecrire(450, 42, 'Circuit LC (R + r = 0), C = 4 µF, u_C(0) = 6 V : l’énergie passe d’un réservoir à l’autre', 21, K.jaune, 'middle') },
+    { id: 'titre', label: 'Titre', delay: 0, svgContent: ecrire(450, 42, 'Circuit LC (R + r = 0) : l’énergie passe d’un réservoir à l’autre', 23, K.jaune, 'middle') },
     { id: 'repere', label: 'Repère', delay: 300, svgContent: S6.repere },
     { id: 'courbes', label: 'Énergies', delay: 800, svgContent: S6.courbes },
     { id: 'barres', label: 'Réservoirs', delay: 1400, svgContent: S6.barres },
@@ -513,7 +520,7 @@ export const PHYS_CH8_RLC_CROQUIS_ENERGIE_ECHANGE: ScientificSchema = {
  * 7. C7 — L'amortissement : E diminue par paliers, dE/dt = −(R + r)·i², énergie perdue entre deux sommets
  * ════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 const S7 = (() => {
-  const Rt = 20, x0 = 70, x1 = 640, tmax = 8.5, y0 = 330, k = 3.0;
+  const Rt = 20, x0 = 70, x1 = 590, tmax = 9.2, y0 = 330, k = 3.0;
   const X = (t: number) => x0 + (t / tmax) * (x1 - x0), Y = (v: number) => y0 - v * k;
   const E = (t: number) => Ee(t, Rt) + Em(t, Rt);
   const wp = Math.sqrt(W0 * W0 - (Rt / (2 * L0)) ** 2), T = 2 * Math.PI / wp * 1000;
@@ -521,30 +528,30 @@ const S7 = (() => {
     + ecrire(x0 - 8, Y(72) + 6, '72', 16, K.faible, 'end')
     + ligne(X(T), y0 - 4, X(T), y0 + 4, K.blanc, 2) + ecrire(X(T), y0 + 28, 'T', 17, K.faible, 'middle')
     + ligne(X(2 * T), y0 - 4, X(2 * T), y0 + 4, K.blanc, 2) + ecrire(X(2 * T), y0 + 28, '2T', 17, K.faible, 'middle');
-  const courbes = courbe(chemin(t => Ee(t, Rt), 0, tmax, X, Y, 400), K.uC, 2.4, '2 0') + courbe(chemin(t => Em(t, Rt), 0, tmax, X, Y, 400), K.i, 2.4)
+  const courbes = courbe(chemin(t => Ee(t, Rt), 0, tmax, X, Y, 400), K.uC, 2.4) + courbe(chemin(t => Em(t, Rt), 0, tmax, X, Y, 400), K.i, 2.4)
     + courbe(chemin(E, 0, tmax, X, Y, 400), K.E, 3.6)
-    + ecrire(X(0.4) + 6, Y(66), 'E', 22, K.E)
-    + ecrire(X(T * 0.53), Y(28), 'E_e', 19, K.uC, 'start') + ecrire(X(T * 0.06) + 4, Y(10), 'E_m', 19, K.i);
-  // Paliers (i = 0, sommets et creux de u_C) et pente la plus forte (|i| max).
+    + ecrire(X(7.0), Y(E(7.0)) - 14, 'E', 22, K.E, 'middle')
+    + ecrire(X(T) - 4, Y(52), 'E_e', 19, K.uC, 'end') + ecrire(X(T / 4), Y(30), 'E_m', 19, K.i, 'middle');
+  // ① palier (i = 0, sommet ou creux de u_C) et ② pente la plus forte (|i| max) : repérés sur E, expliqués à droite.
   const tp = T / 2, tq = T / 4;
-  const pq = (E(tq + 1e-3) - E(tq - 1e-3)) / 2e-3, dq = 0.55;
-  const lecture = point(X(tp), Y(E(tp))) + ligne(X(tp) - 40, Y(E(tp)), X(tp) + 40, Y(E(tp)), K.orange, 3)
-    + ecrire(X(tp) + 8, Y(E(tp)) - 52, 'palier : i = 0', 18, K.orange, 'start') + ecrire(X(tp) + 8, Y(E(tp)) - 22, '⟦dE|dt⟧ = 0', 18, K.orange, 'start')
-    + point(X(tq), Y(E(tq))) + ligne(X(tq - dq), Y(E(tq) - pq * dq), X(tq + dq), Y(E(tq) + pq * dq), K.orange, 3)
-    + ecrire(X(tq) - 12, Y(E(tq)) + 40, '|i| max : pente la plus forte', 17, K.orange, 'end');
+  const pq = (E(tq + 1e-3) - E(tq - 1e-3)) / 2e-3, dq = 0.4;
+  const lecture = point(X(tp), Y(E(tp))) + ligne(X(tp) - 34, Y(E(tp)), X(tp) + 34, Y(E(tp)), K.orange, 3.4)
+    + ecrire(X(tp) + 6, Y(E(tp)) - 14, '1', 20, K.orange, 'middle')
+    + point(X(tq), Y(E(tq))) + ligne(X(tq - dq), Y(E(tq) - pq * dq), X(tq + dq), Y(E(tq) + pq * dq), K.orange, 3.4)
+    + ecrire(X(tq) + 10, Y(E(tq)) - 16, '2', 20, K.orange, 'middle')
+    + ecrire(625, 255, '1  palier : i = 0', 18, K.orange) + ecrire(650, 292, '⟦dE|dt⟧ = 0', 18, K.orange)
+    + ecrire(625, 335, '2  |i| max : E baisse', 18, K.orange) + ecrire(650, 362, 'le plus vite', 18, K.orange);
   // Deux sommets de u_C : t = 0 (6 V) et t = T (≈ 4 V).
-  const U2 = uC(T, Rt), E2 = Ee(T, Rt);
+  const E2 = Ee(T, Rt);
   const perte = point(X(0), Y(72), K.jaune) + point(X(T), Y(E2), K.jaune)
-    + ligne(X(T) + 30, Y(72), X(T) + 30, Y(E2), K.vert, 3) + ligne(X(0), Y(72), X(T) + 40, Y(72), K.vert, 1.6, '5 5') + ligne(X(T), Y(E2), X(T) + 40, Y(E2), K.vert, 1.6, '5 5')
-    + ecrire(X(T) + 40, (Y(72) + Y(E2)) / 2 + 6, '|ΔE|', 20, K.vert);
-  void U2;
-  const droite = ecrire(670, 120, '⟦dE|dt⟧ = −(R + r)·i² ≤ 0', 22, K.jaune)
-    + ecrire(670, 170, 'R + r = 20 Ω', 19, K.blanc)
-    + ecrire(670, 215, 'chaleur : effet Joule', 19, K.blanc)
-    + ecrire(670, 262, 'Aux sommets de u_C :', 18, K.blanc) + ecrire(670, 300, 'i = 0, E = ⟦1|2⟧·C·u_C²', 19, K.blanc);
-  const bas = ecrire(40, 410, 'Énergie perdue entre les sommets 6 V (t = 0) et ≈ 4 V (t = T) :', 19, K.blanc)
-    + ecrire(40, 462, '|ΔE| = ⟦1|2⟧·C·(U₁² − U₂²) = ⟦1|2⟧ × 4·10⁻⁶ × (36 − 16) = 4·10⁻⁵ J', 21, K.vert)
-    + ecrire(40, 510, '⚠ (U₁² − U₂²), pas (U₁ − U₂)² ; le carré efface le signe d’un creux négatif', 18, K.rose);
+    + ligne(X(T) + 34, Y(72), X(T) + 34, Y(E2), K.vert, 3) + ligne(X(0) + 8, Y(72), X(T) + 44, Y(72), K.vert, 1.6, '5 5') + ligne(X(T), Y(E2), X(T) + 44, Y(E2), K.vert, 1.6, '5 5')
+    + ecrire(X(T) + 44, (Y(72) + Y(E2)) / 2 + 6, '|ΔE|', 20, K.vert);
+  const droite = ecrire(615, 110, '⟦dE|dt⟧ = −(R + r)·i² ≤ 0', 22, K.jaune)
+    + ecrire(625, 160, 'R + r = 20 Ω', 19, K.blanc)
+    + ecrire(625, 200, 'chaleur : effet Joule', 19, K.blanc);
+  const bas = ecrire(40, 418, 'Aux sommets de u_C, i = 0 : E = ⟦1|2⟧·C·u_C². Sommets 6 V (t = 0) et ≈ 4 V (t = T) :', 19, K.blanc)
+    + ecrire(40, 470, '|ΔE| = ⟦1|2⟧·C·(U₁² − U₂²) = ⟦1|2⟧ × 4·10⁻⁶ × (36 − 16) = 4·10⁻⁵ J', 21, K.vert)
+    + ecrire(40, 520, '⚠ (U₁² − U₂²), pas (U₁ − U₂)² ; le carré efface le signe d’un creux négatif', 18, K.rose);
   return { repere, courbes, lecture, perte, droite, bas };
 })();
 
@@ -557,7 +564,7 @@ export const PHYS_CH8_RLC_CROQUIS_ENERGIE_DISSIPEE: ScientificSchema = {
     ['Expliquer la décroissance de E par l’effet Joule', 'Lire paliers et pentes de E(t)', 'Calculer l’énergie perdue entre deux sommets'],
     ['montrer pourquoi l’énergie diminue par paliers', 'calculer l’énergie dissipée entre deux instants'],
     ['Tracer E_e, E_m, E calculées (R + r = 20 Ω)', 'Marquer un palier (i = 0) et la pente la plus forte', 'Mesurer |ΔE| entre deux sommets', 'Formule et piège']),
-  category: 'graph', viewBox: '0 0 900 530',
+  category: 'graph', viewBox: '0 0 900 545',
   layers: [
     { id: 'titre', label: 'Titre', delay: 0, svgContent: ecrire(450, 42, 'Avec une résistance, l’énergie totale E descend par paliers', 24, K.jaune, 'middle') },
     { id: 'repere', label: 'Repère', delay: 300, svgContent: S7.repere },
@@ -567,7 +574,7 @@ export const PHYS_CH8_RLC_CROQUIS_ENERGIE_DISSIPEE: ScientificSchema = {
     { id: 'perte', label: '|ΔE|', delay: 2400, svgContent: S7.perte + S7.bas },
   ],
   annotations: [
-    { id: 'palier', x: 200, y: 160, width: 160, height: 120, label: 'Palier', description: 'Quand i = 0 (sommet ou creux de u_C), dE/dt = −(R + r)·i² = 0 : E ne baisse pas à cet instant.', color: K.orange },
+    { id: 'palier', x: 610, y: 230, width: 285, height: 150, label: 'Palier', description: 'Quand i = 0 (sommet ou creux de u_C), dE/dt = −(R + r)·i² = 0 : E ne baisse pas à cet instant.', color: K.orange },
     { id: 'perte', x: 40, y: 380, width: 840, height: 140, label: 'Énergie perdue', description: '|ΔE| = ½·C·(U₁² − U₂²) entre deux sommets de u_C, dissipée en chaleur par effet Joule.', color: K.vert },
   ],
   highlights: [{ id: 'joule', cx: 760, cy: 115, radius: 90, label: 'dE/dt = −(R + r)·i² ≤ 0' }],

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’image d’un segment : glisse a et b — limites et continuité</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : la parabole y = x² − 4x + 3 ; deux poignées a et b sur l’axe des abscisses ; le segment des hauteurs atteintes f([a ; b]) s’allume sur l’axe des ordonnées"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/limites-continuite-tableau/lc-outils.js"></script>
+<script>
+/*
+ * Banque des visuels du tuteur, cours « Limites et continuité » (math_ch1_limites_continuite), compétence K4 :
+ * image d'un segment par une fonction continue. Simulation : l'élève glisse a et b sur l'axe des abscisses.
+ * f(x) = x² − 4x + 3 = (x − 1)(x − 3), décroissante sur ]−∞ ; 2], croissante sur [2 ; +∞[, minimum f(2) = −1.
+ *   [a ; b] ⊂ [2 ; +∞[ : f([a ; b]) = [f(a) ; f(b)] ;  [a ; b] ⊂ ]−∞ ; 2] : f([a ; b]) = [f(b) ; f(a)] (l'ordre s'inverse) ;
+ *   2 ∈ ]a ; b[ : f n'est pas monotone, f([a ; b]) = [−1 ; max(f(a), f(b))] — le piège « [f(a) ; f(b)] ».
+ * Vue : ?vue=segment (paramètres a, b ; par défaut a = 0, b = 3 : le cas piège). Moments : courbe_tracee, intervalle,
+ * hauteurs, image, conclusion (= fin).
+ */
+const fr = MathsTableau.fr;
+const R = Lexique.maths.ROLES;
+const f = x => x * x - 4 * x + 3;
+const OPT = { x0: 56, y0: 52, w: 340, h: 310, xmin: -0.7, xmax: 4.7, ymin: -1.7, ymax: 5.6, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[-1, '−1'], [1, '1'], [3, '3'], [5, '5']] };
+const opt = (K) => ({ ...OPT, w: LC.gw(K, OPT.w) });
+function etude(a, b) {
+  const fa = f(a), fb = f(b);
+  if (a >= 2) return { cas: 'croissante', m: fa, M: fb };
+  if (b <= 2) return { cas: 'decroissante', m: fb, M: fa };
+  return { cas: 'aucune', m: -1, M: Math.max(fa, fb) };
+}
+
+LC.page({ net: true,
+  id: 'banque_lc_image', titre: 'L’image d’un segment par une fonction continue',
+  texte: 'Banque du tuteur (Limites et continuité) : f(x) = x² − 4x + 3 ; l’élève glisse a et b ; le segment f([a ; b]) des hauteurs atteintes s’allume sur l’axe des ordonnées ; croissante, décroissante ou non monotone',
+  vues: {
+    segment: {
+      titre: 'Glisse a et b : quelles hauteurs la courbe atteint-elle ?',
+      params: { a: { min: -0.5, max: 4, pas: 0.5, defaut: 0, sens: 'borne gauche a (a < b)' }, b: { min: 0, max: 4.5, pas: 0.5, defaut: 3, sens: 'borne droite b (b > a)' } },
+      dessiner(c, K) {
+        const COL = LC.col(K, 448), T = (t) => LC.t(K, t);
+        const a = Math.min(K.P.a, K.P.b - 0.5), b = Math.max(K.P.b, a + 0.5), E = etude(a, b);
+        K.titre('Les hauteurs atteintes sur [a ; b]');
+        const G = K.axes(opt(K));
+        K.anime(1.6, p => K.courbePart(G, f, -0.6, 4.6, p, { couleur: R.courbe, largeur: 1.6 }));
+        c.texte('f(x) = x² − 4x + 3', COL, 82, { couleur: R.courbe, taille: T(19) });
+        K.marque('courbe_tracee');
+        // [a ; b] sur l'axe des abscisses, la portion de courbe au-dessus, épaisse
+        c.pause(.2);
+        LC.segment(c, G, a, b, { couleur: R.point, largeur: 6 });
+        K.rond(G, a, 0, true, R.point); K.rond(G, b, 0, true, R.point);
+        c.texte('a', G.X(a) + 8, G.Y(0) + 38, { couleur: R.point, taille: T(18) });
+        c.texte('b', G.X(b) + 8, G.Y(0) + 38, { couleur: R.point, taille: T(18) });
+        K.anime(1, p => K.courbePart(G, f, a, b, p, { couleur: R.courbe, largeur: 4 }));
+        c.texte(`[a ; b] = [${fr(a)} ; ${fr(b)}]`, COL, 124, { couleur: 'blanc', taille: T(19) });
+        c.repere('intervalle', G.X(a) - 8, G.Y(0) - 8, G.X(b) - G.X(a) + 16, 48, 'le segment [a ; b]');
+        K.marque('intervalle');
+        // les hauteurs extrêmes : du point le plus bas et du point le plus haut vers l'axe des ordonnées
+        c.pause(.3);
+        const xm = E.cas === 'aucune' ? 2 : E.cas === 'croissante' ? a : b, xM = E.cas === 'croissante' ? b : E.cas === 'decroissante' ? a : (f(a) >= f(b) ? a : b);
+        K.proj(G, xm, E.m, { couleur: 'vert', versX: false }); K.proj(G, xM, E.M, { couleur: 'vert', versX: false });
+        K.rond(G, xm, E.m, true, 'vert'); K.rond(G, xM, E.M, true, 'vert');
+        if (E.cas === 'aucune') c.texte('le plus bas : f(2) = −1', G.X(2) - 60, G.Y(-1) + 28, { couleur: 'vert', taille: T(15) });
+        K.marque('hauteurs');
+        c.pause(.2);
+        LC.segment(c, G, E.m, E.M, { vertical: true, couleur: 'vert', largeur: 7 });
+        c.repere('image', G.X(0) - 12, G.Y(E.M) - 6, 24, G.Y(E.m) - G.Y(E.M) + 12, 'f([a ; b]) sur l’axe des ordonnées');
+        K.marque('image');
+        // la règle du cas, puis le résultat en vert ; le piège en rose
+        c.pause(.3);
+        const L = [];
+        if (E.cas === 'croissante') L.push({ t: 'f continue et croissante sur [a ; b] :', couleur: 'jaune' }, { t: 'f([a ; b]) = [f(a) ; f(b)]', couleur: 'blanc' });
+        else if (E.cas === 'decroissante') L.push({ t: 'f continue et décroissante sur [a ; b] :', couleur: 'jaune' }, { t: 'f([a ; b]) = [f(b) ; f(a)]', couleur: 'blanc' }, { t: 'l’ordre s’inverse', couleur: 'blanc', taille: 16 });
+        else L.push({ t: 'f n’est pas monotone sur [a ; b] :', couleur: 'rose' }, { t: 'elle descend jusqu’à f(2) = −1, puis monte', couleur: 'blanc', taille: 16 });
+        L.push({ t: `f([a ; b]) = [${fr(E.m, 2)} ; ${fr(E.M, 2)}]`, couleur: 'vert', taille: 21, repere: 'resultat' });
+        if (E.cas === 'aucune') L.push({ t: `⚠ pas [f(a) ; f(b)] = [${fr(f(a), 2)} ; ${fr(f(b), 2)}]`, couleur: 'rose', taille: 18 });
+        K.lignes(COL, 184, L.map(l => ({ taille: 18, ...l })), 40);
+        K.marque('conclusion');
+      },
+      poignees(K) {
+        const G = K.grille(opt(K));
+        return [
+          { id: 'a', x: G.X(K.P.a), y: G.Y(0), bouger: (px) => ({ a: Math.min(G.inv(px, 0)[0], K.P.b - 0.5) }) },
+          { id: 'b', x: G.X(K.P.b), y: G.Y(0), bouger: (px) => ({ b: Math.max(G.inv(px, 0)[0], K.P.a + 0.5) }) },
+        ];
+      },
+      lecture: K => {
+        const a = K.P.a, b = K.P.b, E = etude(a, b);
+        const r = `f([${fr(a)} ; ${fr(b)}]) = [${fr(E.m, 2)} ; ${fr(E.M, 2)}]`;
+        return E.cas === 'croissante' ? `f croissante sur [${fr(a)} ; ${fr(b)}] : ${r}, c’est [f(a) ; f(b)].`
+          : E.cas === 'decroissante' ? `f décroissante sur [${fr(a)} ; ${fr(b)}] : ${r}, c’est [f(b) ; f(a)].`
+          : `2 est entre a et b, f n’est pas monotone : ${r} (le minimum −1 est atteint en 2), et non [f(a) ; f(b)].`;
+      },
+      decrire: K => {
+        const a = K.P.a, b = K.P.b, E = etude(a, b);
+        return {
+          courbe_tracee: 'La parabole y = x² − 4x + 3 est tracée en cyan ; son point le plus bas est (2 ; −1).',
+          intervalle: `Le segment [a ; b] = [${fr(a)} ; ${fr(b)}] est allumé en jaune sur l’axe des abscisses ; la portion de courbe au-dessus est épaissie.`,
+          hauteurs: `Les points le plus bas et le plus haut de cette portion sont en vert : hauteurs ${fr(E.m, 2)} et ${fr(E.M, 2)}.`,
+          image: `Le segment des hauteurs atteintes est allumé en vert sur l’axe des ordonnées, de ${fr(E.m, 2)} à ${fr(E.M, 2)}.`,
+          conclusion: E.cas === 'aucune' ? `Écrit : f n’est pas monotone sur [a ; b] ; en vert f([a ; b]) = [${fr(E.m, 2)} ; ${fr(E.M, 2)}] ; en rose : pas [f(a) ; f(b)].` : `Écrit : f ${E.cas === 'croissante' ? 'croissante' : 'décroissante'} sur [a ; b] ; en vert f([a ; b]) = [${fr(E.m, 2)} ; ${fr(E.M, 2)}].`,
+        };
+      },
+      motifs: { courbe_tracee: 'la courbe', intervalle: 'le segment [a ; b]', hauteurs: 'les hauteurs extrêmes', image: 'l’image sur l’axe des ordonnées', conclusion: 'le résultat' },
+      explication: [
+        { repere: 'intervalle', texte: 'On ne regarde que la partie de la courbe au-dessus de [a ; b].' },
+        { repere: 'image', texte: 'L’image, ce sont toutes les hauteurs atteintes : du plus bas au plus haut.' },
+        { repere: 'resultat', texte: 'Si f n’est pas monotone, le plus bas n’est pas forcément en a ou en b.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

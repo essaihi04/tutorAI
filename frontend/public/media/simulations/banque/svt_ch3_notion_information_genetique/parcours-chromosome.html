@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Un chromosome suivi pendant tout le cycle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un seul chromosome suivi pendant un cycle cellulaire : fil de chromatine en G1, copié en phase S, deux chromatides en G2, condensé en prophase, aligné en métaphase, ses chromatides séparées en anaphase, une dans chaque cellule fille en télophase ; à droite le nombre de chromatides et la quantité d’ADN"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch3_notion_information_genetique, compétences C2, C3, C4 (NIG2, NIG3, NIG4, NIG5).
+ * Autre approche que les diapositives du cours : on suit UN SEUL chromosome du début à la fin d’un cycle, dans une seule
+ * cellule peinte, pour relier en une image chromatine, chromatides, réplication, mitose et quantité d’ADN.
+ * Mêmes dessins que le cours (Etapes.Peint) : cellule rose, noyau violet, chromosome violet, centromère foncé.
+ * Moments : g1, s, g2, prophase, metaphase, anaphase, telophase. Le temps de la scène n’est pas proportionnel aux heures.
+ */
+const { lisse, rampe, entre, Peint } = window.Etapes;
+const TAU = Math.PI * 2;
+const M = { g1: 2.2, s: 6.0, g2: 7.8, prophase: 10.4, metaphase: 12.6, anaphase: 15.0, telophase: 18.0 };
+const FIN = 18.8;
+const PH = [
+  ['g1', 0, 2.6, 'G1 (interphase)', 'la cellule grandit', 'vert'],
+  ['s', 2.6, 6.2, 'S (interphase)', 'l’ADN se copie : réplication', 'orange'],
+  ['g2', 6.2, 8.2, 'G2 (interphase)', 'deux chromatides identiques', 'bleu'],
+  ['prophase', 8.2, 10.8, 'Prophase', 'le chromosome se condense', 'violet'],
+  ['metaphase', 10.8, 13.0, 'Métaphase', 'sur la plaque équatoriale', 'violet'],
+  ['anaphase', 13.0, 15.4, 'Anaphase', 'clivage du centromère', 'violet'],
+  ['telophase', 15.4, 99, 'Télophase', 'deux cellules filles', 'violet'],
+];
+const phaseDe = t => PH.find(p => t < p[2]) || PH[PH.length - 1];
+const C = { x: 240, y: 215 };
+
+/** Un fil (chromatide) le long de l’axe vertical : condensation u (0 = fil décondensé, 1 = bâtonnet condensé). */
+function axe(cx, cy, u, s, ang = Math.PI / 2, Lmax = 200) {
+  const L = entre(Lmax, 92, u), A = entre(10, 0, u);
+  const px = (s - .5) * L, py = A * Math.sin(s * 22) + A * .5 * Math.sin(s * 9 + 1);
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  return [cx + ux * px - uy * py, cy + uy * px + ux * py, -uy, ux];
+}
+/** Le chromosome suivi : rep(s) = écart des deux chromatides en chaque point (0 = un seul fil), centromère en s = .42. */
+function chromosomeSuivi(x, cx, cy, u, rep, o = {}) {
+  const e = entre(3.4, 13, u), n = 60, a = o.alpha ?? 1;
+  for (const sg of rep ? [-1, 1] : [0]) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, [px, py, nx, ny] = axe(cx, cy, u, s, o.ang, o.Lmax), d = rep ? sg * rep(s) : 0;
+      pts.push([px + nx * d, py + ny * d]);
+    }
+    Peint.chromatide(x, pts, Peint.VIOLET, e, a);
+  }
+  const [kx, ky] = axe(cx, cy, u, .42, o.ang, o.Lmax);
+  x.save(); x.globalAlpha = a; x.fillStyle = 'rgba(40,10,60,.9)'; x.beginPath(); x.arc(kx, ky, Math.max(3, e * .46), 0, TAU); x.fill(); x.restore();
+  return [kx, ky];
+}
+/** Réplication en phase S : trois yeux (origines s = .2, .55, .85) qui grandissent et se rejoignent. */
+function ecartReplication(p, sep) {
+  const R = p * .2;
+  return s => {
+    let v = 0;
+    for (const o of [.2, .55, .85]) { const d = Math.abs(s - o); v = Math.max(v, d < R ? 1 : d < R + .03 ? 1 - (d - R) / .03 : 0); }
+    return v * sep;
+  };
+}
+/** Écart de deux chromatides reliées au centromère (s = .42). */
+const ecartSoeurs = (sep, c = .42) => s => sep * (.35 + .65 * Math.min(1, Math.abs(s - c) * 4));
+
+function aster(x, cx, cy, a) {
+  x.save(); x.globalAlpha = a; x.strokeStyle = 'rgba(254,243,199,.85)'; x.lineWidth = 1.5;
+  for (let i = 0; i < 12; i++) { const an = i * TAU / 12; x.beginPath(); x.moveTo(cx + Math.cos(an) * 5, cy + Math.sin(an) * 5); x.lineTo(cx + Math.cos(an) * 20, cy + Math.sin(an) * 20); x.stroke(); }
+  x.fillStyle = '#fde68a'; x.beginPath(); x.arc(cx, cy, 4.5, 0, TAU); x.fill(); x.restore();
+}
+function fuseau(x, x0, x1, cy, demi, a) {
+  x.save(); x.globalAlpha = a * .5; x.strokeStyle = '#e0f2fe'; x.lineWidth = 1.2;
+  for (let i = 0; i < 7; i++) { const k = i / 3 - 1, my = cy + k * demi; x.beginPath(); x.moveTo(x0, cy); x.quadraticCurveTo((x0 + x1) / 2, my + k * demi * .25, x1, cy); x.stroke(); }
+  x.restore();
+}
+
+/** Télophase : la cellule qui s’étrangle, contour calculé (maximum lissé de deux ellipses), peinte comme Peint.cellule. */
+function deuxLobes(x, cx, cy, d, rx, ry) {
+  const demi = X => { let a = 0, b = 0; const ua = (X - (cx - d)) / rx, ub = (X - (cx + d)) / rx; if (Math.abs(ua) < 1) a = ry * Math.sqrt(1 - ua * ua); if (Math.abs(ub) < 1) b = ry * Math.sqrt(1 - ub * ub); return Math.pow(a ** 6 + b ** 6, 1 / 6); };
+  const x0 = cx - d - rx, x1 = cx + d + rx, n = 120, haut = [], bas = [];
+  for (let i = 0; i <= n; i++) { const X = (x0 + x1) / 2 - (x1 - x0) / 2 * Math.cos(Math.PI * i / n), h = demi(X); haut.push([X, cy - h]); bas.push([X, cy + h]); }
+  const trace = () => { x.beginPath(); haut.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); for (let i = bas.length - 1; i >= 0; i--) x.lineTo(bas[i][0], bas[i][1]); x.closePath(); };
+  const R = Math.max(x1 - x0, 2 * ry) / 2;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = R * .12; x.shadowOffsetY = R * .04;
+  const g = x.createRadialGradient(cx - R * .35, cy - ry * .4, R * .05, cx, cy, R);
+  g.addColorStop(0, 'rgba(255,226,214,.92)'); g.addColorStop(.62, 'rgba(255,150,150,.82)'); g.addColorStop(1, 'rgba(226,84,116,.88)');
+  x.fillStyle = g; trace(); x.fill(); x.restore();
+  x.save(); x.strokeStyle = 'rgba(136,28,72,.95)'; x.lineWidth = 3.4; trace(); x.stroke(); x.restore();
+}
+
+/* La quantité d’ADN (en q) au temps de la scène : q, montée en S, 2q, puis q par cellule après la télophase. */
+const quantite = t => (t < 2.6 ? 1 : t < 6.2 ? 1 + (t - 2.6) / 3.6 : t < 15.4 ? 2 : t < 16.4 ? 2 - (t - 15.4) : 1);
+const nbChromatides = t => (t < 2.6 ? 1 : t < 6.2 ? '1 → 2' : t < 13.6 ? 2 : 1);
+
+function dessiner(c, k) {
+  const t = k.t, ph = phaseDe(t);
+  c.direct(() => {
+    const x = c.ctx;
+    if (t < 15.4) {
+      // une seule cellule ; elle grandit en interphase, s’allonge en anaphase
+      const g = t < 8.2 ? entre(.92, 1, t / 8.2) : 1, allonge = rampe(t, 13.2, 1.8);
+      Peint.cellule(x, C.x, C.y, 196 * g + 26 * allonge, 158 * g - 12 * allonge);
+      // le noyau disparaît en prophase (son enveloppe se défait)
+      const an = t < 8.4 ? 1 : 1 - rampe(t, 8.4, 1.6);
+      if (an > 0) Peint.noyau(x, C.x, C.y, 128, an, { chromatine: false, nucleole: true, double: true });
+      const fus = rampe(t, 9.6, 1.2);
+      if (fus > 0) { const X0 = C.x - 160 - 24 * allonge, X1 = C.x + 160 + 24 * allonge; fuseau(x, X0, X1, C.y, 110, fus); aster(x, X0, C.y, fus); aster(x, X1, C.y, fus); }
+      if (t >= 10.8) { x.save(); x.globalAlpha = rampe(t, 10.8, .6) * (1 - rampe(t, 13.2, .6)); x.strokeStyle = '#facc15'; x.setLineDash([6, 6]); x.lineWidth = 1.8; x.beginPath(); x.moveTo(C.x, C.y - 130); x.lineTo(C.x, C.y + 130); x.stroke(); x.restore(); }
+      // le chromosome suivi
+      const u = t < 8.2 ? 0 : rampe(t, 8.2, 2.4);
+      const cx = t < 10.8 ? C.x - 20 + 20 * rampe(t, 9.4, 1.4) : C.x, cy = C.y;
+      if (t < 2.6) chromosomeSuivi(x, cx, cy, 0, null);
+      else if (t < 6.2) chromosomeSuivi(x, cx, cy, 0, ecartReplication(rampe(t, 2.8, 3.2), 5));
+      else if (t < 13.2) chromosomeSuivi(x, cx, cy, u, ecartSoeurs(entre(5, 8.5, u)));
+      else {
+        // anaphase : chaque chromatide devient un chromosome et part vers son pôle, centromère en tête
+        const d = 112 * lisse((t - 13.2) / 2.2);
+        for (const sg of [-1, 1]) chromosomeSuivi(x, C.x + sg * (8 + d), cy, 1, null, { ang: Math.PI / 2 - sg * .18 * rampe(t, 13.2, .8) });
+      }
+    } else {
+      // télophase : étranglement, deux cellules filles, un chromosome à une chromatide dans chaque noyau qui se reforme
+      const v = rampe(t, 15.4, 2.0);
+      deuxLobes(x, C.x, C.y, entre(0, 104, v), entre(222, 112, v), entre(130, 120, v));
+      for (const sg of [-1, 1]) {
+        const nx = C.x + sg * entre(120, 104, v);
+        Peint.noyau(x, nx, C.y, 78, rampe(t, 16.0, 1.2), { chromatine: false, nucleole: false, double: true });
+        chromosomeSuivi(x, nx, C.y, 1 - rampe(t, 16.2, 1.6), null, { Lmax: 124 });
+      }
+    }
+  });
+  // repères du professeur
+  c.repere('cellule', C.x - 200, C.y - 160, 400, 320, 'la cellule');
+  c.repere('chromosome', C.x - 70, C.y - 110, 140, 220, 'le chromosome suivi');
+  // colonne de droite : la phase, le nombre de chromatides, la quantité d’ADN (valeurs vivantes)
+  const X = 470;
+  c.direct(() => {
+    c.texte(ph[3], X, 44, { couleur: 'jaune', taille: 26 });
+    c.texte(ph[4], X, 74, { couleur: 'blanc', taille: 18 });
+  });
+  c.repere('phase', X - 4, 18, 286, 64, 'la phase en cours');
+  if (k.ecrit(c, 'tetes', .2)) {
+    k.T(c, 'chromatides par chromosome :', X, 118, { couleur: 'faible', taille: 16 });
+    k.T(c, 'quantité d’ADN :', X, 196, { couleur: 'faible', taille: 16 });
+  }
+  c.direct(() => {
+    const nb = nbChromatides(t), q = quantite(t);
+    c.texte(String(nb), X + 10, 154, { couleur: nb === 2 ? 'bleu' : nb === 1 ? 'vert' : 'orange', taille: 28 });
+    const lib = t < 2.6 ? 'q' : t < 6.2 ? 'q → 2q' : t < 15.4 ? '2q' : 'q dans chaque cellule';
+    c.texte(lib, X + 10, 230, { couleur: t >= 2.6 && t < 6.2 ? 'orange' : 'vert', taille: 24 });
+    void q;
+  });
+  c.repere('chromatides', X - 4, 98, 280, 66, 'le nombre de chromatides');
+  c.repere('quantite', X - 4, 178, 280, 62, 'la quantité d’ADN');
+  // mini-courbe de la quantité d’ADN, calculée, tracée jusqu’au temps présent
+  const G = { x0: X + 22, x1: 750, y0: 380, h: 44 }, gx = tt => G.x0 + (G.x1 - G.x0) * tt / FIN, gy = q => G.y0 - q * G.h;
+  if (k.ecrit(c, 'axes', .3)) {
+    c.axe(G.x0, G.y0, G.x1 + 4, G.y0, [], { couleur: 'faible' });
+    c.axe(G.x0, G.y0, G.x0, G.y0 - 2.5 * G.h, [], { couleur: 'faible' });
+    c.texte('q', G.x0 - 8, gy(1) + 5, { couleur: 'jaune', taille: 16, align: 'right', duree: .1 });
+    c.texte('2q', G.x0 - 8, gy(2) + 5, { couleur: 'jaune', taille: 16, align: 'right', duree: .1 });
+    c.texte('temps', G.x1, G.y0 + 22, { couleur: 'faible', taille: 15, align: 'right', duree: .2 });
+  }
+  c.direct(() => {
+    const x = c.ctx, pts = [];
+    for (let i = 0; i <= 200; i++) { const tt = Math.min(t, FIN) * i / 200; pts.push([gx(tt), gy(quantite(tt))]); }
+    Peint.courbe(x, [{ pts, couleur: '#22d3ee' }], { aire: G.y0, largeur: 2.6 });
+    Peint.halo(x, gx(Math.min(t, FIN)), gy(quantite(t)), 10, 'rgba(250,204,21,.8)');
+  });
+  c.repere('courbe', G.x0, gy(2.4), G.x1 - G.x0, G.y0 - gy(2.4), 'la quantité d’ADN au cours du temps');
+  if (k.ecrit(c, 'fin', M.telophase - .2)) k.T(c, 'même information génétique dans les deux cellules', C.x, 405, { couleur: 'vert', taille: 18, align: 'center' });
+}
+
+function voit(k) {
+  const t = k.t, ph = phaseDe(t), m = [`Phase : ${ph[3]} — ${ph[4]}.`];
+  if (t < 2.6) m.push('Dans le noyau, le chromosome suivi est un long fil de chromatine (une seule chromatide).');
+  else if (t < 6.2) m.push('Le fil se copie : des yeux de réplication s’ouvrent et grandissent ; la quantité d’ADN monte de q à 2q.');
+  else if (t < 8.2) m.push('Le chromosome a deux chromatides identiques reliées par le centromère, encore décondensées ; quantité 2q.');
+  else if (t < 10.8) m.push('Le chromosome se condense en bâtonnet à deux chromatides, l’enveloppe du noyau disparaît, le fuseau et les asters se forment.');
+  else if (t < 13.0) m.push('Le chromosome à deux chromatides est placé sur la plaque équatoriale (pointillés jaunes).');
+  else if (t < 15.4) m.push('Le centromère se clive : les deux chromatides se séparent et migrent vers les pôles opposés ; chacune est désormais un chromosome à une chromatide.');
+  else m.push('Deux cellules filles ; dans chacune, un chromosome à une chromatide se décondense dans un noyau qui se reforme ; chaque cellule a q.');
+  m.push(`À droite : ${nbChromatides(t)} chromatide(s) par chromosome ; la mini-courbe de la quantité d’ADN est tracée jusqu’à maintenant.`);
+  return m;
+}
+
+window.Etapes.lancer({
+  id: 'banque_nig_parcours_chromosome', titre: 'Un chromosome suivi pendant tout le cycle', graine: 23,
+  vues: {
+    parcours: { titre: 'Un chromosome suivi pendant tout le cycle', fin: FIN, moments: M, dessiner, voit,
+      motifs: { g1: 'G1 : un fil de chromatine, une chromatide', s: 'S : réplication, le fil se copie', g2: 'G2 : deux chromatides identiques', prophase: 'prophase : le chromosome se condense', metaphase: 'métaphase : sur la plaque équatoriale', anaphase: 'anaphase : les chromatides se séparent', telophase: 'télophase : une chromatide dans chaque cellule fille' },
+      conclusion: 'Copié en phase S, partagé en mitose : chaque cellule fille reçoit le même chromosome (q).',
+      texte: 'Un seul chromosome suivi : G1 un fil (1 chromatide, q) ; S réplication (q → 2q) ; G2 deux chromatides (2q) ; prophase condensation ; métaphase plaque équatoriale ; anaphase clivage du centromère ; télophase une chromatide par cellule fille (q).',
+      explication: [{ repere: 'chromosome', texte: 'On suit un seul chromosome.' }, { repere: 'chromatides', texte: 'Une chromatide, puis deux après la réplication, puis une dans chaque cellule fille.' }, { repere: 'courbe', texte: 'La quantité d’ADN double en S et se partage à la fin de la mitose.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demi-équation : le tableau de comptage — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-lentes-rapides-tableau/tlr.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="En haut la demi-équation qui se complète geste après geste ; en dessous un tableau de comptage : pour chaque élément et pour les charges, le total à gauche et à droite, en rose tant qu’il diffère, en vert quand il est égal"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/exposants.js"></script>
+<script src="etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch9_transformations_lentes_rapides, compétence C2 (demi-équation électronique en milieu acide).
+ * Approche : un TABLEAU DE COMPTAGE. Sous la demi-équation, une ligne par élément et une pour les charges : le total à gauche,
+ * le total à droite, « ≠ » en rose tant qu’ils diffèrent, « = » en vert dès qu’ils sont égaux. Chaque geste (atomes, O avec H₂O,
+ * H avec H⁺, charges avec e⁻) allume SA ligne et la fait passer du rose au vert. Les totaux sont CALCULÉS à partir des
+ * formules et des coefficients (aucun nombre écrit à la main).
+ * Vues (?vue=) : dichromate (défaut, Cr₂O₇²⁻/Cr³⁺) | tetrathionate (S₄O₆²⁻/S₂O₃²⁻, le couple du titrage du diiode).
+ * Moments : couple atomes oxygene hydrogene charges verifier fin.
+ * Équilibrages vérifiés : Cr₂O₇²⁻ + 14H⁺ + 6e⁻ ⇌ 2Cr³⁺ + 7H₂O (Cr 2/2, O 7/7, H 14/14, charges +6/+6) ;
+ *                         S₄O₆²⁻ + 2e⁻ ⇌ 2S₂O₃²⁻ (S 4/4, O 6/6, charges −4/−4).
+ */
+const fx = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+const VUES = {
+  dichromate: {
+    titre: 'couple Cr₂O₇²⁻ / Cr³⁺', elements: ['Cr', 'O', 'H'],
+    ox: { f: 'Cr₂O₇²⁻', e: '(aq)', c: { Cr: 2, O: 7 }, q: -2 }, red: { f: 'Cr³⁺', e: '(aq)', c: { Cr: 1 }, q: 3 },
+    coef: { atomes: 2, oxygene: 7, hydrogene: 14, charges: 6 },
+    textes: {
+      couple: 'l’oxydant à gauche, le réducteur à droite',
+      atomes: '1. Cr : 2 à gauche → 2 devant Cr³⁺',
+      oxygene: '2. O : 7 à gauche → 7H₂O à droite',
+      hydrogene: '3. H : 14 à droite → 14H⁺ à gauche',
+      charges: '4. charges : −2 + 14 = +12 ; à droite +6 → 6e⁻ à gauche',
+    },
+  },
+  tetrathionate: {
+    titre: 'couple S₄O₆²⁻ / S₂O₃²⁻', elements: ['S', 'O', 'H'],
+    ox: { f: 'S₄O₆²⁻', e: '(aq)', c: { S: 4, O: 6 }, q: -2 }, red: { f: 'S₂O₃²⁻', e: '(aq)', c: { S: 2, O: 3 }, q: -2 },
+    coef: { atomes: 2, oxygene: 0, hydrogene: 0, charges: 2 },
+    textes: {
+      couple: 'l’oxydant à gauche, le réducteur à droite',
+      atomes: '1. S : 4 à gauche → 2 devant S₂O₃²⁻',
+      oxygene: '2. O : 6 = 6 → pas de H₂O à ajouter',
+      hydrogene: '3. H : 0 = 0 → pas de H⁺ à ajouter',
+      charges: '4. charges : −2 à gauche, −4 à droite → 2e⁻ à gauche',
+    },
+  },
+};
+const ORDRE = ['couple', 'atomes', 'oxygene', 'hydrogene', 'charges', 'verifier'];
+let M = null;
+const D = () => VUES[M.S.vue];
+/** Coefficients atteints à l’instant : une étape compte dès que son animation commence. */
+function coefs() {
+  const d = D(), k = { red: 1, h2o: 0, hp: 0, e: 0 };
+  if (M.commence('atomes')) k.red = d.coef.atomes;
+  if (M.commence('oxygene')) k.h2o = d.coef.oxygene;
+  if (M.commence('hydrogene')) k.hp = d.coef.hydrogene;
+  if (M.commence('charges')) k.e = d.coef.charges;
+  return k;
+}
+function totaux(k) {
+  const d = D(), g = {}, r = {};
+  for (const el of d.elements) { g[el] = (d.ox.c[el] || 0) + (el === 'H' ? k.hp : 0); r[el] = k.red * (d.red.c[el] || 0) + (el === 'H' ? 2 * k.h2o : 0) + (el === 'O' ? k.h2o : 0); }
+  g.q = d.ox.q + k.hp - k.e; r.q = k.red * d.red.q;
+  return { g, r };
+}
+const T_EQ = 32, T_TAB = 27;
+function largeur(c, s, t) { const m = /\((aq|l|s|g)\)$/.exec(s); return c.largeurTexte(m ? s.slice(0, m.index) : s, t) + (m ? c.largeurTexte(m[0], t) * .62 : 0); }
+function dessiner(c) {
+  M.scene.cadre(23);
+  const d = D(), S = M.S, k = coefs();
+  c.texte(d.titre, 380, 34, { couleur: 'jaune', taille: 26, align: 'center' });
+  c.repere('couple', 230, 8, 300, 36, 'le couple étudié');
+  // ── La demi-équation : les termes présents, l’ajout du geste en jaune.
+  const termes = [
+    { s: d.ox.f + d.ox.e, coul: 'rouge', etape: 'couple', id: 'oxydant' },
+    k.hp ? { s: k.hp + 'H⁺(aq)', coul: 'jaune', etape: 'hydrogene', plus: true, id: 'h_plus' } : null,
+    k.e ? { s: k.e + 'e⁻', coul: 'jaune', etape: 'charges', plus: true, id: 'electrons' } : null,
+    { fl: true },
+    { s: (k.red > 1 ? k.red : '') + d.red.f + d.red.e, coul: 'vert', etape: 'couple', coef: k.red > 1 ? String(k.red) : '', id: 'reducteur' },
+    k.h2o ? { s: k.h2o + 'H₂O(l)', coul: 'jaune', etape: 'oxygene', plus: true, id: 'eau' } : null,
+  ].filter(Boolean);
+  const PL = c.largeurTexte(' + ', T_EQ), FL = 62;
+  let w = 0; termes.forEach((t, i) => { w += t.fl ? FL + 16 : largeur(c, t.s, T_EQ); if (i && !t.fl && !termes[i - 1].fl) w += PL; });
+  let x = 380 - w / 2; const yE = 98;
+  termes.forEach((t, i) => {
+    if (t.fl) {
+      M.etape(c, 'couple', () => {
+        c.ligne(x + 8, yE - 15, x + 8 + FL, yE - 15, { couleur: 'blanc', largeur: 2.2, duree: .15 }); c.ligne(x + FL - 4, yE - 22, x + 8 + FL, yE - 15, { couleur: 'blanc', largeur: 2.2, duree: .05 });
+        c.ligne(x + 8, yE - 6, x + 8 + FL, yE - 6, { couleur: 'blanc', largeur: 2.2, duree: .15 }); c.ligne(x + 8, yE - 6, x + 20, yE + 1, { couleur: 'blanc', largeur: 2.2, duree: .05 });
+      });
+      x += FL + 16; return;
+    }
+    if (i && !termes[i - 1].fl) { const xp = x; M.etape(c, t.etape, () => c.texte('+', xp + PL / 2, yE, { couleur: t.plus ? 'jaune' : 'blanc', taille: T_EQ, align: 'center' })); x += PL; }
+    const xt = x, wt = largeur(c, t.s, T_EQ);
+    if (t.coef) {
+      // Le coefficient du réducteur s’écrit en jaune au geste 1 ; la formule garde sa couleur.
+      const wc = c.largeurTexte(t.coef, T_EQ);
+      M.etape(c, 'atomes', () => c.texte(t.coef, xt, yE, { couleur: 'jaune', taille: T_EQ }));
+      M.etape(c, 'couple', () => c.texte(t.s.slice(t.coef.length), xt + wc, yE, { couleur: t.coul, taille: T_EQ }));
+    } else M.etape(c, t.etape, () => c.texte(t.s, xt, yE, { couleur: t.coul, taille: T_EQ }));
+    c.repere(t.id, xt - 4, yE - T_EQ, wt + 8, T_EQ + 14, ({ oxydant: 'l’oxydant', reducteur: 'le réducteur', h_plus: 'les ions H⁺ ajoutés', electrons: 'les électrons ajoutés', eau: 'les molécules d’eau ajoutées' })[t.id]);
+    x += wt;
+  });
+  if (M.vu('charges')) M.etape(c, 'verifier', () => c.rect(380 - w / 2 - 14, yE - T_EQ - 6, w + 28, T_EQ + 24, { couleur: 'vert', largeur: 2.6 }));
+  // ── Ce que dit le geste en cours (une seule ligne, remplacée au geste suivant).
+  const enCours = [...ORDRE].reverse().find(n => M.commence(n) || (n === 'couple' && S.t > 0));
+  if (enCours && enCours !== 'verifier') M.etape(c, enCours, () => c.texte(d.textes[enCours], 380, 150, { couleur: 'blanc', taille: 23, align: 'center' }));
+  if (enCours === 'verifier') M.etape(c, 'verifier', () => c.texte('éléments et charges conservés : la demi-équation est juste', 380, 150, { couleur: 'vert', taille: 23, align: 'center' }));
+  // ── Le tableau de comptage.
+  const xL = 120, xG = 330, xD = 500, xV = 640, y0 = 196, pas = 46;
+  c.texte('à gauche', xG, y0, { couleur: 'faible', taille: 22, align: 'center' });
+  c.texte('à droite', xD, y0, { couleur: 'faible', taille: 22, align: 'center' });
+  c.ligne(xL - 30, y0 + 12, xV + 50, y0 + 12, { couleur: 'faible', largeur: 1.4 });
+  c.ligne(xG + 85, y0 - 22, xG + 85, y0 + 12 + pas * 4, { couleur: 'tresfaible', largeur: 1.2 });
+  if (S.t <= 0) { c.texte('Lance : le tableau compte chaque élément et les charges.', 380, y0 + 100, { couleur: 'faible', taille: 21, align: 'center' }); return c.fin(); }
+  const { g, r } = totaux(k);
+  const lignes = d.elements.map(el => ({ id: el, nom: el, etape: el === 'O' ? 'oxygene' : el === 'H' ? 'hydrogene' : 'atomes' })).concat([{ id: 'q', nom: 'charges', etape: 'charges' }]);
+  lignes.forEach((L, i) => {
+    const y = y0 + 12 + pas * (i + 1) - 12, egal = g[L.id] === r[L.id], focus = enCours === L.etape || enCours === 'verifier';
+    c.direct(() => {
+      if (focus && !M.vu('verifier')) {
+        const ctx = c.ctx; ctx.save(); ctx.fillStyle = 'rgba(250,204,21,.13)'; ctx.beginPath(); ctx.roundRect(xL - 28, y - 30, xV + 76 - xL, 40, 8); ctx.fill(); ctx.restore();
+      }
+      const v = s => (L.id === 'q' ? fx(s) : String(s));
+      c.texte(L.nom, xL, y, { couleur: 'blanc', taille: T_TAB });
+      c.texte(v(g[L.id]), xG, y, { couleur: egal ? 'vert' : 'rose', taille: T_TAB, align: 'center' });
+      c.texte(v(r[L.id]), xD, y, { couleur: egal ? 'vert' : 'rose', taille: T_TAB, align: 'center' });
+      c.texte(egal ? '=' : '≠', xV, y, { couleur: egal ? 'vert' : 'rose', taille: T_TAB + 4, align: 'center' });
+    });
+    c.repere('ligne_' + L.id, xL - 28, y - 30, xV + 76 - xL, 40, `la ligne ${L.nom} : ${g[L.id]} à gauche, ${r[L.id]} à droite`);
+  });
+  return c.fin();
+}
+const etapes = vue => [
+  { nom: 'couple', anim: .4, motif: 'le couple : oxydant à gauche, réducteur à droite', bulle: 'On écrit le couple, puis on compte : tout ce qui est rose n’est pas encore conservé.' },
+  { nom: 'atomes', anim: .5, motif: 'geste 1 : les atomes autres que O et H', bulle: 'Geste 1 : on égalise les atomes autres que O et H.' },
+  { nom: 'oxygene', anim: .5, motif: 'geste 2 : les O avec H₂O', bulle: 'Geste 2 : on égalise les atomes O avec des molécules H₂O.' },
+  { nom: 'hydrogene', anim: .5, motif: 'geste 3 : les H avec H⁺', bulle: 'Geste 3 : on égalise les atomes H avec des ions H⁺ (milieu acide).' },
+  { nom: 'charges', anim: .5, motif: 'geste 4 : les charges avec e⁻', bulle: 'Geste 4 : on égalise les charges avec des électrons, du côté de l’oxydant.' },
+  { nom: 'verifier', anim: .3, motif: 'tout le tableau est vert', bulle: 'Tout le tableau est vert : éléments et charges conservés.' },
+];
+M = BanqueEtapes({
+  id: 'banque_tlr_comptage_demi_equation', titre: 'Demi-équation : le tableau de comptage', vues: Object.keys(VUES),
+  titres: { dichromate: 'Cr₂O₇²⁻ / Cr³⁺', tetrathionate: 'S₄O₆²⁻ / S₂O₃²⁻' }, etapes, dessiner,
+  accueil: 'Lance : chaque geste fait passer une ligne du tableau du rose au vert.',
+  depart: () => 'On écrit le couple…', fin: () => 'Les quatre lignes sont vertes : la demi-équation conserve les éléments et les charges.',
+  texte: 'Demi-équation électronique en milieu acide, en quatre gestes, avec un tableau de comptage (éléments et charges, gauche/droite). Dichromate : Cr₂O₇²⁻ + 14H⁺ + 6e⁻ ⇌ 2Cr³⁺ + 7H₂O. Tétrathionate : S₄O₆²⁻ + 2e⁻ ⇌ 2S₂O₃²⁻.',
+  voir: M => {
+    const k = coefs(), { g, r } = totaux(k), d = D();
+    const l = d.elements.concat(['q']).map(el => `${el === 'q' ? 'charges' : el} : ${g[el]} à gauche, ${r[el]} à droite`).join(' ; ');
+    return `Demi-équation du ${d.titre}. Coefficients : réducteur ${k.red}, H₂O ${k.h2o}, H⁺ ${k.hp}, e⁻ ${k.e}. Tableau : ${l}.`;
+  },
+  explications: {
+    dichromate: [
+      { repere: 'ligne_Cr', texte: 'Deux atomes de chrome à gauche : on met 2 devant Cr³⁺.' },
+      { repere: 'eau', texte: 'Sept O à gauche : sept molécules d’eau à droite.' },
+      { repere: 'h_plus', texte: 'Quatorze H dans l’eau : quatorze H⁺ à gauche.' },
+      { repere: 'electrons', texte: 'Les charges : +12 à gauche, +6 à droite ; six électrons à gauche.' },
+    ],
+    tetrathionate: [
+      { repere: 'ligne_S', texte: 'Quatre S à gauche : on met 2 devant S₂O₃²⁻.' },
+      { repere: 'ligne_O', texte: 'Six O de chaque côté : pas d’eau à ajouter.' },
+      { repere: 'electrons', texte: 'Charges : −2 à gauche, −4 à droite ; deux électrons à gauche.' },
+    ],
+  },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>À partir de quel rang ? Glisse le seuil</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les points (n ; uₙ) de uₙ = (n + 1)/(n + 3) qui montent vers 1 et une droite horizontale y = s à glisser : les termes sont allumés un par un jusqu’au premier qui dépasse le seuil, le plus petit rang n₀ ; le calcul uₙ ≥ s ⇔ n ≥ (3s − 1)/(1 − s) s’écrit à côté"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Suites numériques » (math_ch3_suites_numeriques), 04/12/2026.
+ * Plus petit rang (SU11) : uₙ = (n + 1)/(n + 3) (la suite de la diapositive « À partir de quel rang ? »), croissante,
+ * de limite 1. Seuil s glissé par l'élève (poignée sur la droite y = s, de 0,5 à 0,9) ; les termes sont allumés un par
+ * un jusqu'au premier ≥ s. Calcul : uₙ ≥ s ⇔ n + 1 ≥ s(n + 3) ⇔ n(1 − s) ≥ 3s − 1 ⇔ n ≥ (3s − 1)/(1 − s) (1 − s > 0).
+ */
+const { fr } = MathsTableau;
+const u = n => (n + 1) / (n + 3), NMAX = 20;
+const borne = s => (3 * s - 1) / (1 - s);
+const rang = s => { for (let n = 0; n <= 400; n++) if (u(n) >= s - 1e-12) return n; return null; };
+const OPT = { x0: 60, y0: 66, w: 400, h: 290, xmin: -0.6, xmax: 20.8, ymin: 0, ymax: 1.12,
+  gx: [[5, '5'], [10, '10'], [15, '15'], [20, '20']], gy: [[0.5, '0,5'], [1, '1']], nomx: 'n', nomy: '' };
+
+MathsTableau.page({ net: true,
+  id: 'banque_su_seuil', titre: 'À partir de quel rang ?',
+  texte: 'Plus petit rang : uₙ = (n + 1)/(n + 3), croissante, de limite 1 ; une droite y = s (seuil) à glisser de 0,5 à 0,9 ; les termes sont allumés un par un jusqu’au premier qui atteint le seuil : le plus petit rang n₀ ; le calcul uₙ ≥ s ⇔ n ≥ (3s − 1)/(1 − s) donne le même rang',
+  vues: {
+    seuil: {
+      titre: 'Le premier terme qui passe la barre',
+      params: { s: { min: 0.5, max: 0.9, pas: 0.01, defaut: 0.8, sens: 'le seuil s (glisser la droite y = s)' } },
+      dessiner(c, K) {
+        const s = K.P.s, n0 = rang(s), b = borne(s);
+        c.texte('u_n = ⟦n + 1|n + 3⟧', 20, 40, { couleur: 'jaune', taille: 24 });
+        c.texte('plus petit n tel que u_n ≥ ' + fr(s, 2) + ' ?', 230, 40, { couleur: 'blanc', taille: 21 });
+        const G = K.axes(OPT);
+        Lexique.maths.asymptote(c, G, { y: 1 });
+        c.texte('y = 1', G.X(20.8) + 8, G.Y(1) + 6, { couleur: 'blanc', taille: 17 });
+        K.marque('repere');
+        // le seuil, une droite à glisser
+        MathsTableau.lueur(c, 'violet', () => c.ligne(G.X(-0.4), G.Y(s), G.X(20.6), G.Y(s), { couleur: 'violet', largeur: 2.4 }), .8);
+        c.texte('y = ' + fr(s, 2), G.X(20.8) + 8, G.Y(s) + (Math.abs(G.Y(s) - G.Y(1)) < 24 ? 26 : 6), { couleur: 'violet', taille: 18 });
+        c.point(G.X(20.6), G.Y(s), 6, 'violet');
+        c.repere('seuil', G.X(0), G.Y(s) - 10, G.w, 20, 'le seuil y = s : glisse-le');
+        K.marque('seuil');
+        c.pause(.3);
+        // les termes allumés un par un jusqu'au premier qui atteint le seuil
+        for (let n = 0; n <= NMAX; n++) {
+          const dessus = n0 !== null && n >= n0;
+          if (n0 !== null && n <= n0) {
+            c.point(G.X(n), G.Y(u(n)), n === n0 ? 7 : 5, dessus ? 'vert' : 'cyan');
+            c.pause(n === n0 ? .3 : .16);
+          } else c.point(G.X(n), G.Y(u(n)), 4.5, dessus ? 'vert' : 'cyan');
+        }
+        K.marque('termes');
+        if (n0 !== null && n0 <= NMAX) {
+          c.ligne(G.X(n0), G.Y(u(n0)), G.X(n0), G.Y(0), { couleur: 'vert', largeur: 1.6, pointille: [5, 5] });
+          c.cercle(G.X(n0), G.Y(u(n0)), 13, { couleur: 'vert', largeur: 2.2 });
+          c.texte('n_0 = ' + n0, G.X(n0), G.Y(0) + 44, { couleur: 'vert', taille: 19, align: 'center' });
+          c.repere('n0', G.X(n0) - 16, G.Y(u(n0)) - 16, 32, G.Y(0) - G.Y(u(n0)) + 50, 'le plus petit rang n₀');
+        }
+        K.marque('rang');
+        c.pause(.4);
+        // le calcul, à droite
+        const xt = 548;
+        K.lignes(xt, 104, [
+          { t: 'u_n ≥ ' + fr(s, 2), couleur: 'blanc', taille: 21 },
+          { t: '⇔ n + 1 ≥ ' + fr(s, 2) + '(n + 3)', couleur: 'blanc', taille: 21 },
+          { t: '⇔ ' + fr(1 - s, 2) + ' n ≥ ' + fr(3 * s - 1, 2), couleur: 'blanc', taille: 21, inter: 52 },
+          { t: '⇔ n ≥ ⟦' + fr(3 * s - 1, 2) + '|' + fr(1 - s, 2) + '⟧ ' + (Math.abs(b - Math.round(b)) < 1e-9 ? '= ' : '≈ ') + fr(b, 2), couleur: 'blanc', taille: 21, inter: 52, moment: 'calcul' },
+          { t: 'n_0 = ' + n0, couleur: 'vert', taille: 25, moment: 'resultat' },
+        ], 40);
+        c.texte('(n + 3 > 0 et ' + fr(1 - s, 2) + ' > 0 : le sens reste)', xt, 340, { couleur: 'faible', taille: 16 });
+        K.marque('conclusion');
+      },
+      poignees(K) { const G = K.grille(OPT); return [{ id: 's', x: G.X(20.6), y: G.Y(K.P.s), bouger: (x, y) => ({ s: G.inv(x, y)[1] }) }, { id: 's', x: G.X(10), y: G.Y(K.P.s), bouger: (x, y) => ({ s: G.inv(x, y)[1] }) }]; },
+      lecture: K => { const s = K.P.s, n0 = rang(s); return `Seuil ${fr(s, 2)} : ` + (n0 > 0 ? `u(${n0 - 1}) = ${fr(u(n0 - 1), 3)} < ${fr(s, 2)} et ` : '') + `u(${n0}) = ${fr(u(n0), 3)} ≥ ${fr(s, 2)} : le plus petit rang est n₀ = ${n0}.`; },
+      decrire: K => {
+        const s = K.P.s, n0 = rang(s);
+        return {
+          repere: 'Un repère ; la droite y = 1 (limite) en pointillé blanc.',
+          seuil: `La droite du seuil y = ${fr(s, 2)} en violet, avec sa poignée à droite.`,
+          termes: `Les points (n ; uₙ) de n = 0 à 20 allumés un par un : en cyan sous le seuil, en vert à partir de n = ${n0}.`,
+          rang: `Le premier point au-dessus du seuil est entouré en vert : n₀ = ${n0} (u(${n0}) = ${fr(u(n0), 3)}).`,
+          calcul: `Écrit : uₙ ≥ ${fr(s, 2)} ⇔ n + 1 ≥ ${fr(s, 2)}(n + 3) ⇔ ${fr(1 - s, 2)}n ≥ ${fr(3 * s - 1, 2)} ⇔ n ≥ ${fr(borne(s), 2)}.`,
+          resultat: `Écrit en vert : n₀ = ${n0}.`,
+        };
+      },
+      motifs: { seuil: 'le seuil', termes: 'les termes allumés un par un', rang: 'le plus petit rang', calcul: 'le calcul', resultat: 'n₀' },
+      explication: [{ repere: 'seuil', texte: 'Glisse le seuil : le rang change.' }, { repere: 'n0', texte: 'Le premier terme qui passe la barre : n₀.' }],
+      finale: 'Le plus petit rang : le premier n tel que uₙ ≥ s.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

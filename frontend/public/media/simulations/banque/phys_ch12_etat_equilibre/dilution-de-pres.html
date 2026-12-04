@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diluer, vu de près : τ augmente — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/etat-equilibre-tableau/ee.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux loupes sur l’acide éthanoïque, 25 molécules apportées dans chacune : à 1,0·10⁻³ mol/L, 3 molécules ont cédé leur proton à l’eau (τ ≈ 0,12) ; dix fois plus diluée, 8 molécules (τ ≈ 0,33). On compte en allumant ; K reste 1,6·10⁻⁵"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch12_etat_equilibre, compétence C6 (et le sens de τ, C5) :
+ * « la dilution augmente τ sans changer K », vu de près.
+ * Acide éthanoïque, K = 1,6·10⁻⁵ (25 °C) : C = 1,0·10⁻³ mol/L → pH 3,93 → τ = 0,117 ; C = 1,0·10⁻⁴ mol/L → pH 4,48 → τ = 0,33
+ * (valeurs du cours, facteurs.html). Dans chaque loupe : 25 molécules d’acide APPORTÉES ; τ × 25 ≈ 3 et ≈ 8 ont cédé leur
+ * proton (H rose, comme le H⁺ du lexique) à une molécule d’eau → CH₃COO⁻ + H₃O⁺. Même nombre de molécules apportées, dix fois
+ * plus d’eau à droite : la loupe de droite est plus grande et a plus de molécules d’eau (POUR L’ŒIL : le volume n’est pas à
+ * l’échelle, c’est écrit). Les molécules qui ont réagi s’allument une à une avec leur numéro (règle 16).
+ * Modèles moléculaires : Rendu.molecule du cours (CH3COOH, CH3COO, H3O, H2O ; C jaune, O rouge, H blanc, H acide rose).
+ */
+const { fr } = window.Tableau;
+const N = 25;
+const L = [
+  { cx: 132, cy: 196, r: 96, R: 78, C: '1,0·10⁻³', tau: 0.117, n: 3, eau: 16, choisis: [6, 12, 18], titre: 'C = 1,0·10⁻³ mol/L', ang: 2.36 },
+  { cx: 402, cy: 192, r: 124, R: 100, C: '1,0·10⁻⁴', tau: 0.33, n: 8, eau: 48, choisis: [2, 5, 8, 11, 14, 17, 20, 23], titre: 'C = 1,0·10⁻⁴ mol/L', ang: .78 },
+];
+// Positions : motif en tournesol (régulier, sans chevauchement), puis un petit décalage fixe.
+const rnd = window.Tableau.graine(12);
+L.forEach(l => {
+  l.pos = Array.from({ length: N }, (_, i) => { const r = l.R * Math.sqrt((i + .5) / N), a = i * 2.39996; return [l.cx + r * Math.cos(a), l.cy + r * Math.sin(a), rnd() * 6.28]; });
+  l.eaux = Array.from({ length: l.eau }, (_, i) => { const r = (l.r - 12) * Math.sqrt((i + .3) / l.eau), a = i * 2.39996 + 1.2; return [l.cx + r * Math.cos(a), l.cy + r * Math.sin(a), rnd() * 6.28]; });
+});
+const XR = 552;
+
+function etapes() {
+  return [
+    { nom: 'molecules', duree: 1.6, motif: '25 molécules d’acide apportées dans chaque loupe', bulle: () => 'Dans chaque loupe : 25 molécules d’acide apportées.' },
+    { nom: 'reaction', duree: 2.6, motif: 'quelques molécules cèdent leur proton à l’eau : CH₃COO⁻ + H₃O⁺', bulle: () => 'Certaines molécules cèdent leur H⁺ à une molécule d’eau.' },
+    { nom: 'compte_1', duree: 2.2, motif: 'à 1,0·10⁻³ mol/L : 3 molécules sur 25 ont réagi, τ ≈ 0,12', bulle: () => 'On compte à gauche…' },
+    { nom: 'compte_2', duree: 3.6, motif: 'dix fois plus diluée : 8 molécules sur 25, τ ≈ 0,33', bulle: () => 'On compte à droite…' },
+    { nom: 'conclusion', duree: 1.2, motif: 'diluer augmente τ ; K ne change pas' },
+  ];
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(17);
+  const pr = D.commence('reaction') ? window.Rendu.doux(D.p('reaction')) : 0;
+  L.forEach((l, k) => {
+    c.direct(() => {
+      const ctx = c.ctx;
+      window.Peinture.loupeFond(ctx, l.cx, l.cy, l.r);
+      ctx.save(); ctx.beginPath(); ctx.arc(l.cx, l.cy, l.r - 2, 0, Math.PI * 2); ctx.clip();
+      for (const [x, y, a] of l.eaux) window.Rendu.molecule(ctx, 'H2O', x, y, .8, a, .38);
+      const vis = D.commence('molecules') ? Math.min(1, D.p('molecules') * 1.4) : 0;
+      l.pos.forEach(([x, y, a], i) => {
+        if (!(vis > 0)) return;
+        const reagit = l.choisis.includes(i);
+        if (!reagit || pr <= 0) { window.Rendu.molecule(ctx, 'CH3COOH', x, y, .82, a, vis); return; }
+        // Le H acide (rose) part vers une molécule d’eau voisine : CH₃COO⁻ reste, H₃O⁺ se forme à côté.
+        const ox = x + 21 * Math.cos(a + .6), oy = y + 21 * Math.sin(a + .6);
+        window.Rendu.molecule(ctx, 'CH3COO', x, y, .82, a, 1);
+        if (pr < 1) window.Rendu.atome(ctx, x + (ox - x) * pr, y + (oy - y) * pr, 3.2, 'Hp');
+        window.Rendu.molecule(ctx, 'H3O', ox, oy, .82, a, Math.max(.35, pr));
+      });
+      ctx.restore();
+      window.Peinture.loupeCadre(ctx, l.cx, l.cy, l.r, l.ang);
+    });
+    c.texte(l.titre, l.cx, l.cy - l.r - 16, { couleur: 'cyan', taille: 18, align: 'center' });
+    c.repere(`loupe_${k + 1}`, l.cx - l.r, l.cy - l.r - 36, 2 * l.r, 2 * l.r + 40, `la loupe ${k + 1} : acide éthanoïque à ${l.C} mol/L, 25 molécules apportées`);
+  });
+  c.texte('(diluée 10 fois)', L[1].cx, L[1].cy - L[1].r - 38, { couleur: 'faible', taille: 15, align: 'center' });
+  c.texte('25 molécules d’acide apportées dans chaque loupe', 282, 400, { couleur: 'faible', taille: 15, align: 'center' });
+
+  // La légende des modèles (à droite) : ce qui a réagi.
+  c.texte('CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', XR + 100, 34, { couleur: 'blanc', taille: 16, align: 'center', max: 300 });
+  c.direct(() => {
+    const ctx = c.ctx;
+    window.Rendu.molecule(ctx, 'CH3COOH', XR + 22, 70, 1, 0, 1); window.Rendu.molecule(ctx, 'CH3COO', XR + 22, 102, 1, 0, 1); window.Rendu.molecule(ctx, 'H3O', XR + 22, 132, 1, 0, 1);
+  });
+  c.texte('acide CH₃COOH', XR + 48, 76, { couleur: 'blanc', taille: 15 });
+  c.texte('ion CH₃COO⁻', XR + 48, 108, { couleur: 'blanc', taille: 15 });
+  c.texte('ion H₃O⁺', XR + 48, 138, { couleur: 'blanc', taille: 15 });
+  c.repere('legende', XR, 52, 200, 96, 'les modèles : acide, ion éthanoate, ion oxonium');
+
+  // Compter en allumant : les paires qui ont réagi s’allument une à une, leur numéro s’écrit à côté.
+  [['compte_1', 0], ['compte_2', 1]].forEach(([nom, k]) => {
+    if (!D.commence(nom)) return;
+    const l = L[k], nb = D.vu(nom) ? l.n : Math.min(l.n, Math.ceil(D.p(nom) * (l.n + 1)));
+    c.direct(() => {
+      const ctx = c.ctx;
+      l.choisis.slice(0, nb).forEach((i, j) => {
+        const [x0, y0, a] = l.pos[i], x = x0 + 10.5 * Math.cos(a + .6), y = y0 + 10.5 * Math.sin(a + .6), dern = j === nb - 1 && !D.vu(nom);
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 26); g.addColorStop(0, `rgba(250,204,21,${dern ? .55 : .35})`); g.addColorStop(1, 'rgba(250,204,21,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.fill();
+        c.cercle(x, y, 24, { couleur: 'jaune', largeur: 1.8, tremble: 0 });
+        // Le numéro, sur une pastille sombre au bord du cercle (lisible par-dessus les molécules).
+        const nx = x - 20, ny = y - 18;
+        ctx.fillStyle = 'rgba(11,31,42,.88)'; ctx.beginPath(); ctx.arc(nx, ny, 10, 0, Math.PI * 2); ctx.fill();
+        c.texte(String(j + 1), nx, ny + 6, { couleur: 'jaune', taille: 16, align: 'center', gras: true });
+      });
+    });
+    if (D.vu(nom)) {
+      D.ecrire(c, nom);
+      const y = k === 0 ? 190 : 278;
+      c.texte(`${l.n} sur 25 ont réagi`, XR, y, { couleur: 'blanc', taille: 17 });
+      c.texte('τ ≈', XR, y + 34, { couleur: 'orange', taille: 19 });
+      window.Fraction(c, XR + 34, y + 28, String(l.n), '25', { taille: 16, couleur: 'orange' });
+      c.texte(`≈ ${fr(l.tau, l.tau < .2 ? 2 : 2)}`, XR + 76, y + 34, { couleur: 'orange', taille: 19 });
+      c.repere(`taux_${k + 1}`, XR - 6, y - 22, 206, 70, `${l.n} sur 25 : τ ≈ ${fr(l.tau, 2)}`);
+    }
+  });
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.texte('Diluer : τ augmente', XR, 366, { couleur: 'vert', taille: 19 });
+    c.texte('K = 1,6·10⁻⁵ ne change pas', XR, 394, { couleur: 'jaune', taille: 17, max: 206 });
+    c.repere('conclusion', XR - 6, 344, 210, 60, 'diluer augmente τ, K ne change pas');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const s = ['Deux loupes, 25 molécules d’acide éthanoïque apportées dans chacune : à gauche C = 1,0·10⁻³ mol/L, à droite 1,0·10⁻⁴ mol/L (diluée 10 fois, plus de molécules d’eau).'];
+  if (D.commence('reaction')) s.push('Des molécules ont cédé leur H⁺ (rose) à l’eau : paires CH₃COO⁻ + H₃O⁺.');
+  if (D.vu('compte_1')) s.push('Gauche : 3 paires allumées, numérotées 1 à 3 ; « 3 sur 25 ont réagi, τ ≈ 3/25 ≈ 0,12 ».');
+  else if (D.commence('compte_1')) s.push('On allume les paires de gauche une à une.');
+  if (D.vu('compte_2')) s.push('Droite : 8 paires allumées, numérotées 1 à 8 ; « 8 sur 25, τ ≈ 8/25 ≈ 0,33 ».');
+  else if (D.commence('compte_2')) s.push('On allume les paires de droite une à une.');
+  if (D.commence('conclusion')) s.push('Écrit : « Diluer : τ augmente » (vert), « K = 1,6·10⁻⁵ ne change pas » (jaune).');
+  return s.join(' ');
+}
+
+window.Deroule({
+  id: 'banque_ee_dilution_de_pres', titre: 'Diluer, vu de près : τ augmente', bouton: 'Lancer', etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false, schema: {},
+  depart: () => 'Deux loupes sur l’acide éthanoïque…',
+  accueil: () => 'Appuie sur Lancer : on regarde l’acide de très près, avant et après dilution.',
+  messageFin: () => 'Plus diluée : une plus grande part des molécules a réagi, τ augmente ; K ne change pas.',
+  texte: 'Acide éthanoïque vu à la loupe, 25 molécules apportées dans chaque loupe. À C = 1,0·10⁻³ mol/L, environ 3 molécules sur 25 ont cédé leur proton à l’eau (τ = 0,117 ≈ 0,12) ; dix fois plus diluée (1,0·10⁻⁴ mol/L), environ 8 sur 25 (τ = 0,33). τ = x_éq/x_max est la part des molécules d’acide qui a réagi : la dilution l’augmente, alors que K = 1,6·10⁻⁵ reste la même (elle ne dépend que de la température). Le volume des loupes n’est pas à l’échelle.',
+  explication: [
+    { repere: 'loupe_1', texte: 'À gauche, l’acide à 1,0·10⁻³ mole par litre.' },
+    { repere: 'taux_1', texte: 'Trois molécules sur vingt-cinq ont réagi.' },
+    { repere: 'loupe_2', texte: 'À droite, dix fois plus diluée.' },
+    { repere: 'taux_2', texte: 'Huit sur vingt-cinq : τ a augmenté.' },
+    { repere: 'conclusion', texte: 'La dilution augmente τ ; K ne change pas.' },
+  ],
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

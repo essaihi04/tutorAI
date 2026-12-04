@@ -54,7 +54,7 @@ MathsTableau.page({ net: true,
           if (p >= 1) LnAjouts.segmentAxe(c, G, 2, G.xmax, R.positif);
         });
         K.zone(G, u, 0, -1, 2, { couleur: R.negatif, alpha: .14 * K.apparait(.8) });
-        c.texte('u(x) ≤ 0', G.X(0.5), G.Y(-0.7), { couleur: R.negatif, taille: 18, align: 'center' });
+        c.texte('u(x) ≤ 0', G.X(0.5), G.Y(-1.25), { couleur: R.negatif, taille: 18, align: 'center' });
         K.marque('signe');
         c.pause(.3);
         // la promenade : x part de −3 et va jusqu’à la valeur réglée
@@ -65,8 +65,8 @@ MathsTableau.page({ net: true,
           LnAjouts.promenade(c, G, xc, u(xc));
         });
         const ok = u(xf) > 0;
-        c.texte('x = ' + fr(xf, 1) + ' :  u(x) = ' + fr(u(xf), 2), XR, 150, { couleur: 'blanc', taille: 19 });
-        c.texte(ok ? 'u(x) > 0 : ln(u(x)) existe' : 'u(x) ≤ 0 : ln(u(x)) n’existe pas', XR, 180, { couleur: ok ? 'vert' : 'rose', taille: 19, max: 760 - XR - 8 });
+        c.texte('x = ' + fr(xf, 1) + ' :  u(x) = ' + fr(u(xf), 2), XR, 150, { couleur: 'blanc', taille: 19, duree: 1.3 });   // durée fixe : les moments ne bougent pas avec x
+        c.texte(ok ? 'u(x) > 0 : ln(u(x)) existe' : 'u(x) ≤ 0 : ln(u(x)) n’existe pas', XR, 180, { couleur: ok ? 'vert' : 'rose', taille: 19, max: 760 - XR - 8, duree: 1.8 });
         c.repere('verdict', XR - 6, 128, 290, 60, ok ? 'ici ln(u(x)) existe' : 'ici ln(u(x)) n’existe pas');
         K.marque('promenade');
         c.pause(.4);

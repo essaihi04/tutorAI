@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Du pH aux concentrations à l’équilibre — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/etat-equilibre-tableau/ee.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un bécher d’acide éthanoïque et son pH-mètre ; trois barres : l’acide apporté C, dont la part qui a réagi est orange, l’ion éthanoate et l’ion oxonium ; les calculs de [H₃O⁺]éq, [CH₃COOH]éq = C − [H₃O⁺]éq, Qr,éq et τ ; la poignée jaune choisit C"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Mesurer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch12_etat_equilibre, compétences C3 (Qr,éq à partir du pH), C6 (τ dépend de C)
+ * et C4 (Qr,éq = K ne dépend pas de C).
+ * Acide éthanoïque de concentration C (poignée : 1,0·10⁻⁴ à 1,0·10⁻¹ mol/L, crans 1, 2, 5), 25 °C.
+ * La « mesure » : pH calculé avec K = 1,6·10⁻⁵ ([H₃O⁺]²/(C − [H₃O⁺]) = K) puis arrondi au centième, comme un pH-mètre ;
+ * TOUT le reste vient de ce pH : [H₃O⁺]éq = [CH₃COO⁻]éq = 10^(−pH) ; [CH₃COOH]éq = C − [H₃O⁺]éq ;
+ * Qr,éq = 10^(−2pH)/(C − 10^(−pH)) ; τ = [H₃O⁺]éq/C. (Exemple A du cours : C = 1,0·10⁻² → pH 3,41 → 1,57·10⁻⁵, τ = 0,039.)
+ * Les barres sont à l’échelle de C (la barre « acide apporté » a toujours la même hauteur) : on voit la part qui a réagi.
+ */
+const { fr } = window.Tableau;
+const sci = window.Deroule.sci;
+const K = 1.6e-5;
+const CRANS = [1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1];
+const P = { C: 1e-2 };
+let DRAG = null;
+function mesure(C) {
+  const h0 = (-K + Math.sqrt(K * K + 4 * K * C)) / 2, pH = Math.round(-Math.log10(h0) * 100) / 100, h = 10 ** -pH;
+  return { C, pH, h, ah: C - h, Q: h * h / (C - h), tau: h / C };
+}
+const ftau = t => fr(t, t < .1 ? 3 : 2);
+const BE = { x: 26, y: 168, w: 116, h: 118 };
+const RG = { x0: 24, x1: 176, y: 352 };                       // règle de la poignée C (log)
+const xDeC = C => RG.x0 + (Math.log10(C) + 4) / 3 * (RG.x1 - RG.x0);
+const BA = { x: 206, base: 318, H: 214, w: 50, pas: 78 };     // barres
+const XR = 462;                                               // calculs
+
+function etapes() {
+  return [
+    { nom: 'mesure', duree: 1.6, motif: 'le pH-mètre donne le pH', bulle: () => 'On lit le pH-mètre.' },
+    { nom: 'h3o', duree: 1.4, motif: '[H₃O⁺]éq = [CH₃COO⁻]éq = 10^(−pH)', bulle: () => 'Du pH à [H₃O⁺]éq.' },
+    { nom: 'acide', duree: 1.4, motif: '[CH₃COOH]éq = C − [H₃O⁺]éq', bulle: () => 'L’acide qui reste : C moins ce qui a réagi.' },
+    { nom: 'quotient', duree: 1.4, motif: 'Qr,éq avec les trois concentrations', bulle: () => 'On remplace dans Qr,éq.' },
+    { nom: 'taux', duree: 1.1, motif: 'τ = [H₃O⁺]éq / C' },
+    { nom: 'piege', duree: 1, motif: 'le piège : [CH₃COOH]éq n’est pas C' },
+  ];
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(29);
+  const Cn = DRAG != null ? DRAG : P.C, m = mesure(Cn), lu = D.commence('mesure');
+  c.texte('CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', 380, 30, { couleur: 'blanc', taille: 19, align: 'center' });
+  // Le bécher et le pH-mètre (peints, mêmes dessins que le cours).
+  c.direct(() => {
+    window.Peinture.becher(c.ctx, BE.x, BE.y, BE.w, BE.h, { surface: BE.y + 34, liquide: [205, 225, 240, .2] });
+    window.Peinture.phmetre(c.ctx, { x: BE.x + 8, y: 70, w: 100, h: 42 }, { x: BE.x + 44, yHaut: 124, yBas: BE.y + 100 });
+    c.texte(lu ? `pH = ${fr(m.pH, 2)}` : 'pH = - , - -', BE.x + 58, 99, { couleur: lu ? 'vert' : 'faible', taille: 19, align: 'center' });
+  });
+  c.texte('acide éthanoïque', BE.x + 58, BE.y + BE.h + 24, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.repere('becher', BE.x - 8, 60, BE.w + 16, BE.h + 130, 'le bécher d’acide éthanoïque et son pH-mètre');
+  // La règle de C (log) et sa poignée.
+  c.ligne(RG.x0, RG.y, RG.x1, RG.y, { couleur: 'faible', largeur: 1.6 });
+  [['10⁻⁴', 1e-4], ['10⁻³', 1e-3], ['10⁻²', 1e-2], ['10⁻¹', 1e-1]].forEach(([t, v]) => {
+    const x = xDeC(v); c.ligne(x, RG.y - 5, x, RG.y + 5, { couleur: 'faible', largeur: 1.4, duree: .03 });
+    c.texte(t, x, RG.y + 22, { couleur: 'faible', taille: 15, align: 'center' });
+  });
+  c.direct(() => {
+    const x = xDeC(Cn);
+    c.cercle(x, RG.y, 9, { couleur: 'jaune', largeur: 2.6 }); c.point(x, RG.y, 3.5, 'jaune');
+    c.texte(`C = ${sci(Cn, 1)} mol/L`, (RG.x0 + RG.x1) / 2, RG.y - 18, { couleur: 'cyan', taille: 17, align: 'center' });
+  });
+  c.repere('poignee_C', xDeC(Cn) - 16, RG.y - 16, 32, 32, `la poignée : glisser l’anneau jaune pour choisir C (ici ${sci(Cn, 1)} mol/L, de 1,0·10⁻⁴ à 1,0·10⁻¹)`);
+
+  // Les barres, à l’échelle de C.
+  const bx = i => BA.x + i * BA.pas, hC = BA.H, hH = lu ? m.h / Cn * BA.H : 0, top = BA.base - hC;
+  c.ligne(BA.x - 14, BA.base, BA.x + 2 * BA.pas + BA.w + 14, BA.base, { couleur: 'faible', largeur: 1.6 });
+  c.direct(() => {
+    // Barre 1 : l’acide apporté C ; en bas ce qui reste ([CH₃COOH]éq), en haut ce qui a réagi (orange).
+    window.Rendu.barre(c, bx(0), top + hH, BA.w, hC - hH, [215, 222, 232]);
+    if (hH > 0) window.Rendu.barre(c, bx(0), top, BA.w, hH, 'orange');
+    c.rect(bx(0), top, BA.w, hC, { couleur: 'cyan', largeur: 1.8, arrondi: 3 });
+    if (hH > 0) {
+      window.Rendu.barre(c, bx(1), BA.base - hH, BA.w, hH, 'bleu');
+      window.Rendu.barre(c, bx(2), BA.base - hH, BA.w, hH, 'violet');
+    }
+  });
+  c.texte('C', bx(0) + BA.w / 2, top - 10, { couleur: 'cyan', taille: 18, align: 'center' });
+  c.texte('CH₃COOH', bx(0) + BA.w / 2, BA.base + 22, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('CH₃COO⁻', bx(1) + BA.w / 2, BA.base + 22, { couleur: 'bleu', taille: 15, align: 'center' });
+  c.texte('H₃O⁺', bx(2) + BA.w / 2, BA.base + 22, { couleur: 'violet', taille: 15, align: 'center' });
+  c.repere('barres', BA.x - 14, top - 30, 2 * BA.pas + BA.w + 28, hC + 60, 'les trois concentrations à l’équilibre, à l’échelle de C');
+  if (lu) c.direct(() => {
+    // « a réagi » : légende à droite de la barre 1, reliée par un petit trait.
+    const yr = top + Math.max(10, hH / 2);
+    c.ligne(bx(0) + BA.w + 2, yr, bx(0) + BA.w + 14, yr - 22, { couleur: 'orange', largeur: 1.6, tremble: 0 });
+    c.texte('a réagi', bx(0) + BA.w + 16, yr - 26, { couleur: 'orange', taille: 15 });
+    c.texte('reste', bx(0) + BA.w / 2, BA.base - 12, { couleur: '#0b1f2a', taille: 15, align: 'center', gras: true });
+  });
+
+  // Les calculs, chacun écrit quand son étape arrive.
+  if (D.commence('h3o')) {
+    D.ecrire(c, 'h3o');
+    c.texte('[H₃O⁺]_{éq} = [CH₃COO⁻]_{éq} = 10^{−pH}', XR, 76, { couleur: 'blanc', taille: 17, max: 292 });
+    c.direct(() => c.texte(`= ${sci(m.h, 2)} mol/L`, XR + 100, 104, { couleur: 'violet', taille: 17 }));
+    c.repere('h3o', XR - 6, 56, 296, 56, '[H₃O⁺]éq = 10^(−pH)');
+  }
+  if (D.commence('acide')) {
+    D.ecrire(c, 'acide');
+    c.texte('[CH₃COOH]_{éq} = C − [H₃O⁺]_{éq}', XR, 142, { couleur: 'blanc', taille: 17, max: 292 });
+    c.direct(() => c.texte(`= ${sci(m.ah, 2)} mol/L`, XR + 100, 170, { couleur: 'blanc', taille: 17 }));
+    c.repere('acide', XR - 6, 122, 296, 56, '[CH₃COOH]éq = C − [H₃O⁺]éq');
+  }
+  if (D.commence('quotient')) {
+    D.ecrire(c, 'quotient');
+    c.texte('Q_{r,éq} =', XR, 222, { couleur: 'jaune', taille: 18 });
+    window.Fraction(c, XR + 78, 216, '[CH₃COO⁻]_{éq}·[H₃O⁺]_{éq}', '[CH₃COOH]_{éq}', { taille: 15 });
+    c.direct(() => c.texte(`= ${sci(m.Q, 1)}`, XR + 100, 268, { couleur: 'vert', taille: 20 }));
+    c.repere('quotient', XR - 6, 190, 296, 86, `Qr,éq = ${sci(m.Q, 1)}`);
+  }
+  if (D.commence('taux')) {
+    D.ecrire(c, 'taux');
+    c.texte('τ =', XR, 312, { couleur: 'orange', taille: 19 });
+    window.Fraction(c, XR + 34, 306, '[H₃O⁺]_{éq}', 'C', { taille: 16 });
+    c.direct(() => c.texte(`= ${ftau(m.tau)}`, XR + 132, 312, { couleur: 'orange', taille: 19 }));
+    c.repere('taux', XR - 6, 284, 296, 46, `τ = ${ftau(m.tau)}`);
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ [CH₃COOH]_{éq} ≠ C : on retire ce qui a réagi', XR - 6, 370, { couleur: 'rose', taille: 16, max: 298 });
+    c.repere('piege', XR - 10, 350, 300, 30, 'le piège : [CH₃COOH]éq n’est pas C');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const m = mesure(P.C), s = [`Acide éthanoïque C = ${sci(P.C, 1)} mol/L (poignée jaune sur la règle).`];
+  if (D.commence('mesure')) s.push(`pH-mètre : ${fr(m.pH, 2)}. Barres à l’échelle de C : la part orange (a réagi) vaut τ = ${ftau(m.tau)} de la barre C.`);
+  if (D.commence('h3o')) s.push(`[H₃O⁺]éq = [CH₃COO⁻]éq = 10^(−pH) = ${sci(m.h, 2)} mol/L.`);
+  if (D.commence('acide')) s.push(`[CH₃COOH]éq = C − [H₃O⁺]éq = ${sci(m.ah, 2)} mol/L.`);
+  if (D.commence('quotient')) s.push(`Qr,éq = ${sci(m.Q, 1)} (en vert).`);
+  if (D.commence('taux')) s.push(`τ = [H₃O⁺]éq/C = ${ftau(m.tau)}.`);
+  if (D.commence('piege')) s.push('Écrit en rose : [CH₃COOH]éq ≠ C, on retire ce qui a réagi.');
+  return s.join(' ');
+}
+const cran = v => CRANS.reduce((b, c) => (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(b / v)) ? c : b), CRANS[0]);
+
+const DER = window.Deroule({
+  id: 'banque_ee_concentrations_equilibre', titre: 'Du pH aux concentrations à l’équilibre', bouton: 'Mesurer', etapes, dessiner, voir,
+  params: () => ({ concentration_mol_l: P.C }),
+  appliquer: p => { const v = +p.concentration_mol_l; if (!(v > 0)) return false; P.C = cran(v); return true; },
+  schema: { concentration_mol_l: '1e-4 .. 1e-1 mol/L (crans 1, 2, 5 × puissance de dix) : la concentration C de l’acide éthanoïque' },
+  depart: () => 'On plonge l’électrode : lis le pH…',
+  accueil: () => 'Appuie sur Mesurer. Puis glisse l’anneau jaune pour changer C.',
+  apresReglage: () => { const m = mesure(P.C); return `C = ${sci(P.C, 1)} mol/L : pH ${fr(m.pH, 2)}, τ = ${ftau(m.tau)}, et Qr,éq = ${sci(m.Q, 1)} (toujours ≈ 1,6·10⁻⁵).`; },
+  messageFin: () => { const m = mesure(P.C); return `Qr,éq = ${sci(m.Q, 1)} ; τ = ${ftau(m.tau)}. Change C : τ change, Qr,éq reste ≈ 1,6·10⁻⁵.`; },
+  texte: 'Acide éthanoïque de concentration C (1,0·10⁻⁴ à 1,0·10⁻¹ mol/L, poignée). Du pH mesuré : [H₃O⁺]éq = [CH₃COO⁻]éq = 10^(−pH) ; [CH₃COOH]éq = C − [H₃O⁺]éq (et non C) ; Qr,éq = [CH₃COO⁻]éq·[H₃O⁺]éq/[CH₃COOH]éq ≈ 1,6·10⁻⁵ quelle que soit C ; τ = [H₃O⁺]éq/C augmente quand C diminue. Exemple A : C = 1,0·10⁻² mol/L, pH 3,41, [H₃O⁺]éq = 3,89·10⁻⁴, [CH₃COOH]éq = 9,61·10⁻³, Qr,éq = 1,6·10⁻⁵, τ = 0,039. Les barres sont à l’échelle de C : la part orange, ce qui a réagi, vaut τ.',
+  explication: [
+    { repere: 'becher', texte: 'Le pH-mètre donne le pH de l’état d’équilibre.' },
+    { repere: 'h3o', texte: 'Du pH, on tire [H₃O⁺]éq, égale à [CH₃COO⁻]éq.' },
+    { repere: 'barres', texte: 'La part orange a réagi ; le reste, c’est [CH₃COOH]éq.' },
+    { repere: 'acide', texte: 'Donc [CH₃COOH]éq = C − [H₃O⁺]éq.' },
+    { repere: 'quotient', texte: 'On remplace dans Qr,éq.' },
+    { repere: 'poignee_C', texte: 'Change C : τ change, Qr,éq non.' },
+  ],
+});
+
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => { const [x, y] = DER.scene.local(px, py); return x > RG.x0 - 16 && x < RG.x1 + 16 && Math.abs(y - RG.y) < 22 ? 'C' : null; },
+  bouger: (id, px, py) => { const [x] = DER.scene.local(px, py); DRAG = cran(10 ** (-4 + Math.min(1, Math.max(0, (x - RG.x0) / (RG.x1 - RG.x0))) * 3)); DER.scene.sale = true; },
+  lacher: () => { if (DRAG != null) { const C = DRAG; DRAG = null; DER.setParameters({ concentration_mol_l: C }); } },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
