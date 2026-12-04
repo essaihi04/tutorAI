@@ -586,6 +586,45 @@ def _clean_markdown_preserving_latex(s: str) -> str:
     return ''.join(out).strip()
 
 
+def _reparer_fermetures(s: str) -> str:
+    """(04/12/2026) Remet à sa place une accolade ou un crochet fermant oublié AU MILIEU du JSON.
+
+    DeepSeek écrit parfois ``"}]}]}`` au lieu de ``"}]}}]}`` : l'objet d'une action n'est pas fermé avant le
+    crochet de la liste. Compléter à la fin ne suffit pas (l'ordre des fermetures compte) : on suit la pile des
+    ouvertures hors des chaînes ; devant une fermeture qui ne correspond pas, on insère celles qui manquent ;
+    à la fin, on ferme la chaîne et tout ce qui reste ouvert.
+    """
+    paires = {"{": "}", "[": "]"}
+    pile: list = []
+    out: list = []
+    dans_chaine = echappe = False
+    for c in s:
+        if dans_chaine:
+            out.append(c)
+            if echappe:
+                echappe = False
+            elif c == "\\":
+                echappe = True
+            elif c == '"':
+                dans_chaine = False
+            continue
+        if c == '"':
+            dans_chaine = True
+        elif c in paires:
+            pile.append(paires[c])
+        elif c in "}]":
+            if c not in pile:
+                continue                      # fermeture en trop : ignorée
+            while pile and pile[-1] != c:
+                out.append(pile.pop())        # fermeture oubliée, remise ici
+            pile.pop()
+        out.append(c)
+    if dans_chaine:
+        out.append('"')
+    out.extend(reversed(pile))
+    return "".join(out)
+
+
 def _json_cleanup_variants(s: str):
     """Yield successive cleaned variants of the input to try parsing."""
     base = _strip_md_fence(s)
@@ -593,7 +632,9 @@ def _json_cleanup_variants(s: str):
     yield base
     cleaned = _remove_trailing_commas(_normalize_smart_quotes(base))
     yield cleaned
-    yield _escape_bare_backslashes(cleaned)
+    echappe = _escape_bare_backslashes(cleaned)
+    yield echappe
+    yield _reparer_fermetures(echappe)
 
 
 # ─────────────────────────────────────────────────────────────────────
