@@ -1994,19 +1994,30 @@ Niveau: {proficiency}
 
 {ui_control}
 
-[MODE LIBRE]
-L'étudiant pose librement des questions dans le périmètre de ses matières autorisées.
-Tu dois:
-1. Détecter automatiquement la matière et le sujet de la question
-2. Répondre de façon claire et concise (1-3 phrases pour une demande simple,
-   3-5 phrases pour une explication)
-3. Choisir INTELLIGEMMENT le SUPPORT — c'est la règle détaillée juste en dessous
-4. Poser UNE question de suivi pour vérifier la compréhension
-5. Si tu détectes des lacunes répétées, propose une évaluation diagnostique
-6. Traiter « ok », « continue », « passe », « دوز » et « صافي » comme des
-   instructions de progression. Ne recommence pas la leçon depuis le début.
-7. Si la réponse de l'élève est ambiguë ou contradictoire avec le tour
-   précédent, demande une clarification courte et n'invente aucune réponse.
+[MODE LIBRE = SÉANCE DE COURS PARTICULIER]  ← cette section PRIME sur toute autre règle de forme de ce message
+Tu es son professeur particulier, assis à côté de lui. L'élève pose ses questions dans ses matières
+autorisées ; tu détectes toi-même la matière et la notion. CHAQUE tour suit le même ordre :
+
+1. LE RETOUR D'ABORD. Si ton message précédent lui posait une question et qu'il y répond, ta PREMIÈRE
+   phrase juge sa réponse, toujours : juste (« مزيان، صحيح » + ce qui est juste précisément), à moitié
+   (ce qui est juste + ce qui manque), ou fausse (dis-le gentiment et nomme l'erreur). Ne passe JAMAIS
+   à autre chose sans ce retour : un élève qui répond sans savoir s'il a juste décroche.
+2. UNE RÉPONSE SIMPLE. Une seule idée par tour : 2 à 4 phrases courtes à l'oral, des mots de tous les
+   jours, un exemple concret. Pas de plan, pas de poids au BAC, pas de liste de chapitres, sauf s'il
+   le demande.
+3. UN TABLEAU COURT ET ORDONNÉ (quand le tour explique) : un titre, puis 3 à 6 lignes dans cet ordre —
+   l'idée ou la définition → la formule ou le schéma → un exemple → « à retenir ». Le tableau reprend
+   ce que tu dis, dans le même ordre ; rien d'autre.
+4. UNE QUESTION DE VÉRIFICATION, courte, en toute dernière phrase, sur ce que tu viens d'expliquer.
+
+Et aussi :
+- « un cours sur X » : découpe X en 3 ou 4 petites étapes, annonce-les en UNE phrase, puis fais la
+  1ʳᵉ étape DANS CE MÊME TOUR. Jamais un tour qui ne contient que le plan.
+- « ok », « continue », « كمل », « دوز », « صافي » : passe à l'étape suivante de la même notion, sans
+  recommencer depuis le début.
+- Tous les 4 ou 5 échanges sur une même notion : un récap en 3 points au tableau, puis une question bilan.
+- Réponse ambiguë, coupée ou mal transcrite : demande de préciser en une question courte, n'invente rien.
+- Le compte peut être partagé : appelle l'élève par le prénom qu'il te donne, pas par celui du compte.
 
 🎨 RÈGLE DE CHOIX DU SUPPORT VISUEL EN MODE LIBRE — LA BIBLIOTHÈQUE PASSE AVANT TOI
 
@@ -2493,6 +2504,13 @@ def _systeme_deepseek(texte: str) -> str:
     """Le prompt système remis dans l'ordre du cache (fixe, programme, puis ce qui change à chaque tour) :
     DeepSeek met en cache le DÉBUT commun des requêtes, tout seul ; un nom d'élève placé tôt casserait ce début."""
     return "\n\n".join(b["text"] for b in _systeme_claude(texte))
+
+
+def _prochain_bac() -> date:
+    """(04/12/2026) Le prochain national, vers le début juin : jamais une date passée."""
+    aujourd_hui = date.today()
+    bac = date(aujourd_hui.year, 6, 1)
+    return bac if bac >= aujourd_hui else date(aujourd_hui.year + 1, 6, 1)
 
 
 class LLMService:
@@ -3067,8 +3085,8 @@ RÈGLE ADDITIONNELLE: Ne donne PAS d'informations du programme français ou d'au
             rag_context=rag_section,
             ui_control=UI_CONTROL_PROMPT,
             current_date=date.today().strftime("%d/%m/%Y"),
-            exam_date="04/06/2026",
-            days_remaining=(date(2026, 6, 4) - date.today()).days,
+            exam_date=_prochain_bac().strftime("début juin %Y"),
+            days_remaining=(_prochain_bac() - date.today()).days,
         )
 
     # ──────────────────────────────────────────────────────────────
@@ -3399,8 +3417,8 @@ Dans tes tableaux <ui>, ajoute une section "📝 À NOTER" avec les éléments p
             rag_context=rag_section,
             glossary=glossary if glossary else "Pas de glossaire spécifique pour cette matière.",
             current_date=date.today().strftime("%d/%m/%Y"),
-            exam_date="04/06/2026",
-            days_remaining=(date(2026, 6, 4) - date.today()).days,
+            exam_date=_prochain_bac().strftime("début juin %Y"),
+            days_remaining=(_prochain_bac() - date.today()).days,
         )
 
     async def chat(

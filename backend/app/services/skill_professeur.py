@@ -345,8 +345,10 @@ class SkillProfesseur:
                 lignes.append(bloc)
             lignes.append(RELECTURE)
         else:
-            lignes.append("Situation : échange libre. Réponds, puis termine par une question qui fait avancer "
-                          "l'objectif de la phase.")
+            lignes.append("Situation : échange libre. Si ton message précédent posait une question et que "
+                          "l'élève y répond, commence par juger sa réponse (juste, à moitié, fausse) et mets "
+                          "l'évaluation correspondante dans <eval>. Puis réponds, et termine par une question "
+                          "qui fait avancer l'objectif de la phase.")
         # Une question libre de l'élève : les réponses justes à des questions proches déjà posées par d'autres.
         if self.tours > 0 and (bloc := experience_profs.bloc_questions(self.experience, demande)):
             lignes.append(bloc)

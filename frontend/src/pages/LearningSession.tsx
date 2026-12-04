@@ -34,6 +34,7 @@ import CoursePlayer from '../components/course/CoursePlayer';
 import type { CourseDeck, CourseProgressSnapshot } from '../components/course/types';
 import type { ScientificControlCommand, ScientificControlName, ScientificPresetId } from '../components/session/scientific/types';
 import { estUnMode, modeDepuisRoute, type TutorMode } from '../services/sessionMode';
+import { boardVoice } from '../services/boardVoice';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -1042,6 +1043,23 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
    * seul tenant. Les morceaux encore en attente sont jetés — les rejouer
    * après le tableau redirait la même leçon une seconde fois.
    */
+  /** (04/12/2026) Vrai entre le clic sur le micro et le tour suivant : la voix de ce tour n'est plus jouée. */
+  const voixCoupeeRef = useRef(false);
+
+  /** L'élève prend la parole : comme en cours particulier, le professeur se tait tout de suite. */
+  const interrompreLeProf = () => {
+    voixCoupeeRef.current = true;
+    couperVoixDuChat();
+    boardVoice.taire();
+    wsService.sendJson({ type: 'interrompre' });
+  };
+
+  /** Nouveau tour : la voix du prof peut reprendre. */
+  const rendreLaVoix = () => {
+    voixCoupeeRef.current = false;
+    boardVoice.reprendre();
+  };
+
   const couperVoixDuChat = () => {
     try { speechService.stop(); } catch { /* noop */ }
     arreterFluxPcm();
@@ -1219,6 +1237,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     wsService.on('transcription', (data) => {
+      rendreLaVoix();
       addMessage('student', data.text);
     });
 
@@ -1230,6 +1249,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
     wsService.on('audio_response', (data) => {
       console.log('[Handler] audio_response received');
+      if (voixCoupeeRef.current) { setProcessing(false); return; }
       if (tableauParleRef.current) {
         console.log('[Audio] Tableau en cours de lecture — voix du chat écartée');
         setProcessing(false);
@@ -1242,6 +1262,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     wsService.on('audio_chunk', (data) => {
+      if (voixCoupeeRef.current) { setProcessing(false); return; }
       if (tableauParleRef.current) {
         console.log('[Audio] Tableau en cours de lecture — morceau vocal du chat écarté');
         setProcessing(false);
@@ -1296,6 +1317,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // éléments <audio> — le silence entre deux éléments était audible, et
     // c'est ce même enchaînement qui produisait les bugs d'index.
     wsService.on('audio_stream_start', (data) => {
+      if (voixCoupeeRef.current) { setProcessing(false); return; }
       if (tableauParleRef.current) {
         console.log('[Audio] Tableau en cours de lecture — flux vocal du chat écarté');
         setProcessing(false);
@@ -1308,6 +1330,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     wsService.on('audio_stream_chunk', (data) => {
+      if (voixCoupeeRef.current) return;     // l'élève a pris la parole
       if (tableauParleRef.current) return;   // le tableau a la parole
       if (data?.pcm) jouerBlocPcm(data.pcm);
     });
@@ -1934,6 +1957,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   const handleSendText = async (text: string) => {
     if (!text.trim()) return;
+    rendreLaVoix();
     setContextSuggestions([]);
     addMessage('student', text);
 
@@ -2394,6 +2418,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               disabled={!connected}
               injectedText={injectedText}
               injectKey={injectKey}
+              onStartRecording={interrompreLeProf}
             />
           </div>
           </>
@@ -2681,6 +2706,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 disabled={!connected}
                 injectedText={injectedText}
                 injectKey={injectKey}
+                onStartRecording={interrompreLeProf}
               />
             </div>
           )}

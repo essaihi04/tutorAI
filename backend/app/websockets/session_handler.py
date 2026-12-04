@@ -2374,6 +2374,10 @@ class SessionHandler:
                 _safe_log(f"[Mode] set_mode refusé: {demande!r}")
         elif msg_type == "set_language":
             self.language = message.get("language", "mixed")
+        elif msg_type == "interrompre":
+            # (04/12/2026) L'élève a cliqué le micro : comme en cours particulier, le prof se tait.
+            self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
+            _safe_log("[TTS] L'élève prend la parole : voix du prof coupée")
 
     async def _handle_exam_answer(self, message: dict):
         """Handle structured exam answer from the exam panel for proficiency tracking."""
@@ -2847,8 +2851,10 @@ class SessionHandler:
         if not exam_context:
             student_lower = student_text.lower()
             # Keywords that indicate user wants exam exercises
-            exam_keywords = ["examen", "bac", "question bac", "exercice bac", 
-                             "national", "exercice d'examen", "exercice de examen",
+            # (04/12/2026) « bac » et « national » seuls retirés : « c'est au bac ? » ou « bactérie »
+            # coupaient le tableau d'une simple explication.
+            exam_keywords = ["examen", "question bac", "exercice bac", "sujet national",
+                             "exercice d'examen", "exercice de examen",
                              "entraîne", "entraine", "évaluation", "evaluation",
                              "teste moi", "tester", "exercice svt", "exercice physique",
                              "exercice chimie", "exercice math"]
@@ -3483,10 +3489,13 @@ RÈGLES:
         #     navigateur patientait 90 s pour rien.
         # Une numerotation contigue supprime les deux cas.
         envoyes = 0
+        coupure = getattr(self, "_coupure_voix", 0)
         try:
             async for i, total, seg in tts_service.stream_synthesize_segments(
                 ai_response, language=lang
             ):
+                if getattr(self, "_coupure_voix", 0) != coupure:
+                    break         # l'élève a pris la parole
                 try:
                     await self.websocket.send_json({
                         "type": "audio_chunk",
@@ -3594,6 +3603,7 @@ RÈGLES:
         except Exception:
             pass
 
+        coupure = getattr(self, "_coupure_voix", 0)
         dite = await self._send_audio_stream(ouverture, lang)
         try:
             suite = await reste
@@ -3601,6 +3611,8 @@ RÈGLES:
             raise
         except Exception:
             suite = ""
+        if getattr(self, "_coupure_voix", 0) != coupure:
+            return            # l'élève a pris la parole : la suite n'est pas dite
 
         if not dite:
             # L'ouverture n'a produit aucun son : rien n'a été entendu, on
@@ -3625,8 +3637,12 @@ RÈGLES:
 
         ouvert = False
         blocs = 0
+        coupure = getattr(self, "_coupure_voix", 0)
         try:
             async for sample_rate, pcm in tts_service.stream_academy_pcm(cleaned, lang):
+                if getattr(self, "_coupure_voix", 0) != coupure:
+                    _safe_log(f"[TTS][flux] coupé par l'élève après {blocs} blocs")
+                    break
                 if not ouvert:
                     await self.websocket.send_json({
                         "type": "audio_stream_start",
@@ -6507,8 +6523,10 @@ RÈGLES :
         # Skip fallback when exam_context=True (follow-up from exam panel)
         if False and not exam_exercises_sent and student_text and not exam_context:
             student_lower = student_text.lower()
-            exam_keywords = ["examen", "bac", "question bac", "exercice bac", 
-                             "national", "exercice d'examen", "exercice de examen",
+            # (04/12/2026) « bac » et « national » seuls retirés : « c'est au bac ? » ou « bactérie »
+            # coupaient le tableau d'une simple explication.
+            exam_keywords = ["examen", "question bac", "exercice bac", "sujet national",
+                             "exercice d'examen", "exercice de examen",
                              "entraîne", "entraine", "évaluation", "evaluation",
                              "teste moi", "tester", "exercice svt", "exercice physique",
                              "exercice chimie", "exercice math"]
@@ -7288,12 +7306,18 @@ RÈGLES :
         gagner n'importe quel schéma.
         """
         ctx = self.session_context or {}
-        morceaux = [
-            ctx.get("lesson_title") or "",
-            ctx.get("chapter_title") or "",
-            ctx.get("subject") or ctx.get("subject_name") or "",
-            ctx.get("objective") or "",
-        ]
+        if self.session_mode == "libre" or (ctx.get("lesson_title") or "").strip().lower() == "mode libre":
+            # (04/12/2026) En mode libre, titre, matière et objectif sont la consigne générique de la page
+            # (« Mode Libre », « Mes matières », « Répondre uniquement aux questions… ») : seuls les mots de
+            # l'élève disent la notion. Avant, cette consigne faisait gagner phys_rlc à chaque tour.
+            morceaux = []
+        else:
+            morceaux = [
+                ctx.get("lesson_title") or "",
+                ctx.get("chapter_title") or "",
+                ctx.get("subject") or ctx.get("subject_name") or "",
+                ctx.get("objective") or "",
+            ]
         for message in self.conversation_history[-6:]:
             if isinstance(message, dict) and message.get("role") == "user":
                 morceaux.append(message.get("content", ""))
@@ -7708,7 +7732,9 @@ RÈGLES :
                 ),
                 # Le briefing d'une leçon rattachée tient déjà lieu de plan ;
                 # c'est en question libre que l'élève arrive sans rien.
-                plan_annonce=self._plan_annonce or self.session_mode != "libre",
+                # (04/12/2026) Plus de tour « plan seul » : en séance particulière, la question reçoit
+                # sa réponse tout de suite (le plan éventuel tient en une phrase, dans le même tour).
+                plan_annonce=True,
                 deja_montre=self.surfaces_du_micro_objectif,
             )
             self._tour_d_introduction = self.derniere_etape.surface == INTRODUCTION

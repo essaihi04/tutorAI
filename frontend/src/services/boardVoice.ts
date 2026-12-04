@@ -201,8 +201,9 @@ class BoardVoiceService {
 
     const done = (async (): Promise<boolean> => {
       if (!clean && !urlPrete) return false;
+      if (this.muet) return false;
       const url = urlPrete || await this.fetchAudio(clean, lang);
-      if (stopped || !url) return false;
+      if (stopped || !url || this.muet) return false;
 
       // Une seule voix de tableau à la fois : la réplique précédente est
       // coupée ET sa promesse résolue, sinon son appelant attendrait le chien
@@ -343,6 +344,14 @@ class BoardVoiceService {
       },
     };
   }
+
+  /**
+   * (04/12/2026) L'élève a pris la parole (micro) : le tableau finit de s'écrire en silence, aucune réplique
+   * ne repart jusqu'au tour suivant (`reprendre`).
+   */
+  private muet = false;
+  taire() { this.muet = true; this.stop(); }
+  reprendre() { this.muet = false; }
 
   /** Coupe la voix en cours (changement de cours, fermeture du tableau…). */
   stop() {

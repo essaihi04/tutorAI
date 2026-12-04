@@ -13,6 +13,8 @@ interface VoiceInputProps {
    */
   injectedText?: string;
   injectKey?: number;
+  /** (04/12/2026) L'élève clique le micro : la page fait taire le professeur. */
+  onStartRecording?: () => void;
 }
 
 /**
@@ -35,7 +37,7 @@ function pickMimeType(): string {
   return '';
 }
 
-export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey }: VoiceInputProps) {
+export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording }: VoiceInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [textInput, setTextInput] = useState('');
@@ -233,6 +235,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
   const startRecording = async () => {
     setMicError(null);
+    try { onStartRecording?.(); } catch { /* noop */ }
 
     // 1) (04/12/2026) MoulSot d'abord : l'audio part au serveur, qui le transcrit avec notre modèle (darija +
     //    français), et la reconnaissance du navigateur écoute en même temps comme repli.
