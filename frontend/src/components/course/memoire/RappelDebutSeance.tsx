@@ -12,8 +12,13 @@ import { direTexte, jouerReaction } from './voix';
  *
  * `rappels` : déjà lus (début de séance, `lireDebutSeance`) ; sinon `matiere` : lus ici (la notification de l'accueil).
  */
-export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, onDire = direTexte, onJouer = jouerReaction, libelleFin = 'Commencer le cours →' }: {
+export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, onDire = direTexte, onJouer = jouerReaction, libelleFin = 'Commencer le cours →', onFermer }: {
   rappels?: RappelsDuJour; matiere?: string; onFini: () => void; libelleFin?: string;
+  /**
+   * × (4 décembre 2026, demande de l'utilisateur : les rappels ne sont pas obligatoires) : l'élève ferme sans finir ;
+   * reçoit les questions sans réponse, qui restent dues (le serveur ne les a pas vues répondues).
+   */
+  onFermer?: (reste: RappelsDuJour) => void;
   onDire?: (parole: string) => void; onJouer?: (r: ReactionPreparee) => void;
 }) {
   const [rappels, setRappels] = useState<RappelsDuJour | null>(donnes || null);
@@ -21,6 +26,7 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
   const [mot, setMot] = useState('');
   const [bilan, setBilan] = useState<{ premier: number; total: number }>({ premier: 0, total: 0 });
   const fini = useRef(false);
+  const faites = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     if (donnes || !matiere) return;
@@ -36,6 +42,7 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
   const r = qs[Math.min(i, qs.length - 1)];
 
   const resultat = (res: ResultatQuestion) => {
+    faites.current.add(i);
     setBilan(b => ({ premier: b.premier + (res.correct === true ? 1 : 0), total: b.total + 1 }));
     setMot(res.passee ? 'Passée : on la revoit bientôt.' : res.correct === true ? 'Bien ancré.' : res.correct_2 === true ? 'Retrouvé : on la consolide.' : res.correct === null ? '' : 'On la revoit bientôt.');
     void noter({
@@ -52,8 +59,13 @@ export default function RappelDebutSeance({ rappels: donnes, matiere, onFini, on
   };
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#14201a]/95 p-5 text-white md:p-7">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-white/60" style={{ fontFamily: 'system-ui, sans-serif' }}>
+    <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-white/15 bg-[#14201a]/95 p-5 text-white md:p-7 court:gap-2 court:p-3">
+      {onFermer && !termine && (
+        <button type="button" onClick={() => onFermer({ ...rappels, questions: qs.filter((_, k) => !faites.current.has(k)) })}
+          title="Plus tard : ces questions restent à faire" aria-label="Fermer"
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-lg text-white/70 hover:bg-white/20 hover:text-white court:right-1.5 court:top-1.5 court:h-7 court:w-7 court:text-base">×</button>
+      )}
+      <div className={`flex flex-wrap items-center gap-2 text-xs text-white/60 ${onFermer ? 'pr-10' : ''}`} style={{ fontFamily: 'system-ui, sans-serif' }}>
         <span className="rounded-full bg-amber-300/15 px-2.5 py-1 text-amber-100">🔁 Rappel de {rappels.nom_matiere}</span>
         <span className="rounded-full bg-white/10 px-2.5 py-1">{termine ? qs.length : i + 1}/{qs.length}</span>
         <span className="flex gap-0.5">{qs.map((_, k) => <span key={k} className={`h-1.5 w-4 rounded-full ${k < i ? 'bg-emerald-300/70' : k === i ? 'bg-cyan-300' : 'bg-white/20'}`} />)}</span>

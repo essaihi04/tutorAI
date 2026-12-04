@@ -11,7 +11,10 @@ import { enteteDuCahier } from '../cahier';
 /**
  * La mémoire longue dans le lecteur (11 novembre 2026), au niveau du COURS (`CoursePlayer`) :
  *
- * - au début (`actif` devient vrai) : 3 minutes de rappel de la MÊME matière, puis la séance (noté `seance_debut`) ;
+ * - au début (`actif` devient vrai) : la séance (noté `seance_debut`) ; les rappels de la MÊME matière ne sont plus
+ *   imposés (4 décembre 2026, demande de l'utilisateur) : un bouton 🔁 s'allume dans la barre du cours
+ *   (`boutonRappels`), l'élève l'ouvre quand il veut et peut fermer (×) sans répondre ; les questions sans réponse
+ *   restent dues (le bouton reste allumé, et le serveur les reproposera) ;
  *   si l'élève s'était arrêté au milieu de la fin d'un bloc (cahier écrit, pas encore retrouvé…), il y reprend ;
  * - `blocAFermer` : la diapositive affichée termine un bloc pas encore bouclé → « Suite → » de `CourseFocusStage`
  *   appelle `fermerBloc()` au lieu de changer de diapositive : cahier → retrouver → exercice, puis `onAvancer` ;
@@ -25,15 +28,22 @@ type Ecran =
   | { genre: 'cycle'; seance: number; bloc: number; etape: EtapeBloc; puis: 'suite' | 'pause' }
   | { genre: 'fin'; seance: number; raison: 'fin' | 'saturation' };
 
+/** L'exercice du bloc se fait en touchant (QCM, vrai/faux) : gardé quand le cours n'a plus d'écriture (04/12/2026). */
+function exerciceSansEcrire(b: BlocCours): boolean {
+  const e = b.exercice;
+  return !!e?.prompt && (e.type === 'qcm' || e.type === 'vrai_faux');
+}
+
 /** Sans geste ni réponse pendant 5 minutes alors que le cours attend : l'élève décroche. */
 const INACTIVITE_MS = 5 * 60_000;
 
 export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQuitter, finDeBloc = true }: {
   deck: CourseDeck | null | undefined; deckId: string; slideId: string | undefined; actif: boolean;
   /**
-   * (4 décembre 2026, plateforme de renforcement) faux : aucune écriture pendant le cours, plus de cahier ni d'exercice
-   * à la fin de chaque bloc (le résumé à compléter vient à la fin du cours, `revision/ResumeACompleter`) ; le rappel du
-   * début de séance reste, et la saturation propose directement la pause.
+   * (4 décembre 2026, plateforme de renforcement) faux : aucune écriture pendant le cours. La fin d'un bloc n'a plus de
+   * cahier : seulement l'exercice du bloc quand il se fait sans écrire (QCM, vrai/faux), pour alterner explication et
+   * exercice ; le résumé à compléter vient à la fin du cours (`revision/ResumeACompleter`). Le rappel du début de
+   * séance reste, et la saturation propose directement la pause.
    */
   finDeBloc?: boolean;
   /** passer à la diapositive suivante (après la fin d'un bloc) */
@@ -44,6 +54,8 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
   const seances = useMemo(() => seancesDe(deck), [deck]);
   const avecSeances = seances.length > 0;
   const [ecran, setEcran] = useState<Ecran | null>(null);
+  /** les rappels du jour pas encore faits : le bouton 🔁 allumé dans la barre du cours */
+  const [rappelsDispo, setRappelsDispo] = useState<RappelsDuJour | null>(null);
   const [, rafraichir] = useState(0);
   const reprise = useRef<Ecran | null>(null);
   const debutMs = useRef<number>(Date.now());
@@ -75,8 +87,8 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
       for (const [id, b] of Object.entries(d.progression?.blocs || {})) if (ETAPES_FIN_DE_BLOC.every(e => (b as Record<string, unknown>)[e])) blocsFaits.current.add(id);
       const r = d.progression?.reprise;
       reprise.current = r && r.etape !== 'cahier' && ETAPES_FIN_DE_BLOC.includes(r.etape) ? { genre: 'cycle', seance: r.seance, bloc: r.bloc, etape: r.etape, puis: 'suite' } : null;
-      if (d.rappels.questions.length) setEcran({ genre: 'rappel', rappels: d.rappels });
-      else if (reprise.current) setEcran(reprise.current);
+      setRappelsDispo(d.rappels.questions.length ? d.rappels : null);
+      if (reprise.current) setEcran(reprise.current);
       else rafraichir(x => x + 1);
     }).catch(() => { /* sans serveur, le cours continue comme avant */ });
   }, [avecSeances, actif, deckId, place?.seance, commencerSeance]);
@@ -95,11 +107,12 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
     if (force || (place && place.seance === e.seance && place.bloc === e.bloc)) avancer.current();
   }, [seances, place]);
 
-  const blocAFermer = !!(finDeBloc && avecSeances && place?.derniereDuBloc && !blocsFaits.current.has(place.blocCours.id));
+  const blocAFermer = !!(avecSeances && place?.derniereDuBloc && !blocsFaits.current.has(place.blocCours.id)
+    && (finDeBloc || exerciceSansEcrire(place.blocCours)));
   const fermerBloc = useCallback(() => {
     if (!place) { avancer.current(); return; }
-    setEcran({ genre: 'cycle', seance: place.seance, bloc: place.bloc, etape: 'cahier', puis: 'suite' });
-  }, [place]);
+    setEcran({ genre: 'cycle', seance: place.seance, bloc: place.bloc, etape: finDeBloc ? 'cahier' : 'exercice', puis: 'suite' });
+  }, [place, finDeBloc]);
 
   /**
    * Un rappel SAUTÉ (`concentration.rappel`, 18 novembre 2026) est la dernière diapositive d'un bloc pas encore bouclé :
@@ -133,13 +146,15 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
 
   let rendu: ReactNode = null;
   if (ecran?.genre === 'rappel') {
-    rendu = <RappelDebutSeance rappels={ecran.rappels} onDire={direTexte} onJouer={jouerReaction} onFini={() => { taire(); setEcran(reprise.current); }} />;
+    rendu = <RappelDebutSeance rappels={ecran.rappels} onDire={direTexte} onJouer={jouerReaction} libelleFin="Revenir au cours →"
+      onFini={() => { taire(); setRappelsDispo(null); setEcran(null); }}
+      onFermer={reste => { taire(); setRappelsDispo(reste.questions.length ? reste : null); setEcran(null); }} />;
   } else if (ecran?.genre === 'cycle') {
     const s = seances[ecran.seance];
     const b: BlocCours | undefined = s?.blocs[ecran.bloc];
     if (b) {
       const e = ecran;
-      rendu = <CycleBloc key={`${s.id}:${b.id}`} bloc={b} etapeInitiale={e.etape} titreCours={deck?.title} onDire={direTexte} onJouer={jouerReaction} reactions={reactions}
+      rendu = <CycleBloc key={`${s.id}:${b.id}`} bloc={b} etapeInitiale={e.etape} etapes={finDeBloc ? undefined : ['exercice']} titreCours={deck?.title} onDire={direTexte} onJouer={jouerReaction} reactions={reactions}
         entetes={id => enteteDuCahier(deck, id)}
         place={{ coursId: deckId, seanceId: s.id, seance: e.seance, nbSeances: seances.length, bloc: e.bloc, nbBlocs: s.blocs.length }}
         // les blocs d'avant dans le cours : « ◀ Bloc précédent » relit leur cahier (20 novembre 2026)
@@ -157,5 +172,15 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
       onContinuer={() => { setEcran(null); commencerSeance(e.seance + 1); avancer.current(); }} />;
   }
 
-  return { avecSeances, place, nbSeances: seances.length, ecran: rendu, blocAFermer, fermerBloc, fermerBlocDe, signalerReponse };
+  // le bouton qui s'allume : les rappels du jour, à faire quand l'élève veut
+  const boutonRappels: ReactNode = rappelsDispo && !ecran ? (
+    <button type="button" data-bouton-rappels onClick={() => setEcran({ genre: 'rappel', rappels: rappelsDispo })}
+      title={`${rappelsDispo.questions.length} question${rappelsDispo.questions.length > 1 ? 's' : ''} de rappel (${rappelsDispo.nom_matiere}) : quand tu veux`}
+      className="relative h-9 shrink-0 whitespace-nowrap rounded-full bg-amber-300/90 px-3 text-xs font-bold text-slate-950 shadow-[0_0_14px_rgba(252,211,77,0.65)] hover:bg-amber-200">
+      <span className="absolute inset-0 animate-ping rounded-full bg-amber-300/40" aria-hidden />
+      <span className="relative">🔁 {rappelsDispo.questions.length}<span className="court:hidden"> rappel{rappelsDispo.questions.length > 1 ? 's' : ''}</span></span>
+    </button>
+  ) : null;
+
+  return { avecSeances, place, nbSeances: seances.length, ecran: rendu, blocAFermer, fermerBloc, fermerBlocDe, signalerReponse, boutonRappels };
 }

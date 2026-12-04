@@ -66,6 +66,8 @@ interface Props {
    * de diapositive : `onFermerBloc`.
    */
   finDeBloc?: boolean;
+  /** le libellé du bouton de fin de bloc (défaut « ✍️ Au cahier → » ; « ✏️ Exercice → » quand le cours n'a plus de cahier, 04/12/2026) */
+  libelleFinDeBloc?: string;
   onFermerBloc?: () => void;
   /** Chaque réponse jugée (prédictions exclues) : pour détecter la saturation (deux fausses de suite). */
   onReponseJugee?: (r: { correct: boolean | null }) => void;
@@ -414,7 +416,7 @@ async function appelerApi<T>(chemin: string, corps: unknown): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export default function CourseFocusStage({ slide, language, deckControls, tuteur3D = false, deckId, onSuivant, libelleSuite = 'Suite →', finDeBloc = false, onFermerBloc, onReponseJugee, entete, enonce }: Props) {
+export default function CourseFocusStage({ slide, language, deckControls, tuteur3D = false, deckId, onSuivant, libelleSuite = 'Suite →', finDeBloc = false, libelleFinDeBloc = '✍️ Au cahier →', onFermerBloc, onReponseJugee, entete, enonce }: Props) {
   const parole = (premier(slide.speech_text, language) || '').trim();
   const pisteEnregistree = premier(slide.audio, language);
   /** Sans voix enregistrée, la piste muette de la durée de lecture (voir `pisteMuette`). */
@@ -2670,7 +2672,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
             className={`h-10 whitespace-nowrap rounded-full px-5 text-base font-semibold transition-colors disabled:opacity-40 ${etapeSuite.pret
               ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 hover:bg-emerald-400'
               : 'bg-white/10 text-white/60 hover:bg-white/20'} ${relance ? 'animate-pulse ring-2 ring-emerald-200' : ''}`}>
-            {etapeSuite.quoi === 'bloc' ? '✍️ Au cahier →' : etapeSuite.quoi === 'diapo' && etapeSuite.pret ? libelleSuite : 'Suite →'}
+            {etapeSuite.quoi === 'bloc' ? libelleFinDeBloc : etapeSuite.quoi === 'diapo' && etapeSuite.pret ? libelleSuite : 'Suite →'}
           </button>
         </div>
       </footer>

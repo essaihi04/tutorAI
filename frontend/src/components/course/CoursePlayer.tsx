@@ -515,6 +515,7 @@ function LecteurCours({
 
   const commandesDuDeck = !courseCompleted ? (
     <>
+      {memoire.boutonRappels}
       {ouEnEstOn}
       {sautes && sautes.arrivee === index && (
         // discret : le rappel sauté (diagnostic réussi du premier coup) reste à portée de main
@@ -601,6 +602,7 @@ function LecteurCours({
             onSuivant={goToNext}
             libelleSuite={index >= flatSlides.length - 1 ? 'Terminer ✓' : 'Suite →'}
             finDeBloc={memoire.blocAFermer}
+            libelleFinDeBloc={sansCahierDeBloc ? '✏️ Exercice →' : undefined}
             onFermerBloc={memoire.fermerBloc}
             onReponseJugee={memoire.signalerReponse}
             entete={enteteDuCahier(deck, current.slide.id)}

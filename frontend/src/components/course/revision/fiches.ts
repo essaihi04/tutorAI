@@ -17,6 +17,8 @@ export interface FicheRevision {
   essentiels: string[];
   /** ligne exacte du cahier → l'extrait de cette ligne caché dans le résumé (un trou au plus par ligne) */
   trous: Record<string, string>;
+  /** mot caché → ses confusions classiques, ajoutées comme pièges dans la banque de mots (facultatif) */
+  pieges?: Record<string, string[]>;
 }
 
 export type Parcours = 'complet' | 'revision';
@@ -39,12 +41,17 @@ export async function ficheDe(deck: Pick<CourseDeck, 'id'> & { stable_id?: strin
 export function deckDuParcours(deck: CourseDeck, fiche: FicheRevision | null, parcours: Parcours): CourseDeck {
   if (!fiche || parcours === 'complet') return deck;
   const garder = new Set(fiche.essentiels);
+  // les blocs gardent leurs seules diapositives essentielles : la fin d'un bloc (son QCM) tombe sur la dernière gardée
+  const seances = seancesDe(deck)
+    .map(s => ({ ...s, blocs: s.blocs.map(b => ({ ...b, slide_ids: b.slide_ids.filter(id => garder.has(id)) })).filter(b => b.slide_ids.length > 0) }))
+    .filter(s => s.blocs.length > 0);
   return {
     ...deck,
     activities: deck.activities
       .map(a => ({ ...a, slides: (a.slides || []).filter(s => garder.has(s.id)) }))
       .filter(a => a.slides.length > 0),
-  };
+    ...(seances.length ? { seances } : {}),
+  } as CourseDeck;
 }
 
 /** Une partie du résumé : une séance du cours, ses lignes de cahier (blocs gardés) et ses dessins. */

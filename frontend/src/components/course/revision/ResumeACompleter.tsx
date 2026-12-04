@@ -83,11 +83,26 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
 
   const trouChoisi = choisi ? parCle.get(choisi) : undefined;
   const partieActive = trouChoisi?.partie ?? 0;
+  // La banque de la partie : ses mots cachés, plus des pièges (4 décembre 2026, « la banque est trop facile » : avec
+  // autant de mots que de trous, le dernier se remplit par élimination). D'abord les confusions classiques de la fiche
+  // (`pieges`), puis d'autres mots cachés du cours, de même nature (formule ↔ formule, mot ↔ mot) ; la moitié du nombre
+  // de mots, au moins 2, au plus 5.
   const banque = useMemo(() => {
+    const graine = `${deckId}:${parties[partieActive]?.id}`;
     const mots = [...new Set(trous.filter(t => t.partie === partieActive).map(t => t.mot))];
-    return melanger(mots, `${deckId}:${parties[partieActive]?.id}`);
-  }, [trous, partieActive, deckId, parties]);
-  const restants = (mot: string) => trous.some(t => t.partie === partieActive && t.mot === mot && !etat.remplis[t.cle]);
+    const voulu = Math.min(5, Math.max(2, Math.ceil(mots.length / 2)));
+    const nature = (m: string) => (/[=+−×/·^→]|\d/.test(m) ? 'formule' : 'mot');
+    const pris = new Set(mots);
+    const pieges: string[] = [];
+    const ajouter = (m: string) => { if (m && !pris.has(m) && pieges.length < voulu) { pris.add(m); pieges.push(m); } };
+    melanger(mots, graine).forEach(m => (fiche.pieges?.[m] || []).slice(0, 1).forEach(ajouter));
+    melanger(mots, graine).forEach(m => (fiche.pieges?.[m] || []).slice(1).forEach(ajouter));
+    const natures = new Set(mots.map(nature));
+    melanger([...new Set(Object.values(fiche.trous))].filter(m => natures.has(nature(m))), graine).forEach(ajouter);
+    return melanger([...mots, ...pieges], graine);
+  }, [trous, partieActive, deckId, parties, fiche]);
+  // un mot de la partie déjà tout placé s'éteint ; un piège reste toujours là
+  const restants = (mot: string) => !trous.some(t => t.partie === partieActive && t.mot === mot) || trous.some(t => t.partie === partieActive && t.mot === mot && !etat.remplis[t.cle]);
 
   const poser = (mot: string) => {
     const t = trouChoisi;

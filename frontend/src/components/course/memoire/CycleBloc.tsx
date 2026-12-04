@@ -178,7 +178,9 @@ export interface PlaceBloc { coursId: string; seanceId: string; seance: number; 
  * `onSaturation` : deux réponses fausses de suite, réponses trop rapides ou longue inactivité (déjà noté ici) ;
  * le lecteur passe alors à la pause s'il le veut. `onFini` : le bloc est bouclé.
  */
-export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titreCours = '', onDire, onJouer, reactions, onFini, onSaturation, entetes, onFermer, precedents = [] }: {
+export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titreCours = '', onDire, onJouer, reactions, onFini, onSaturation, entetes, onFermer, precedents = [], etapes = ORDRE }: {
+  /** les temps joués (défaut `ETAPES_FIN_DE_BLOC`) ; plateforme de renforcement (04/12/2026) : l'exercice seul, sans cahier */
+  etapes?: EtapeBloc[];
   /** × en haut à droite (12 novembre 2026) : l'élève ferme la fenêtre et revient au cours */
   onFermer?: () => void;
   /** les blocs d'avant dans le cours, du plus ancien au plus récent : « ◀ Bloc précédent » relit leur cahier */
@@ -194,8 +196,8 @@ export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titre
   const sansExercice = !bloc.exercice?.prompt;
   const premiere = (e: EtapeBloc): EtapeBloc | null => {
     // une étape qui n'est plus jouée (reprise enregistrée avant le 13 novembre 2026) : le bloc est bouclé
-    if (!ORDRE.includes(e)) return null;
-    for (const x of ORDRE.slice(ORDRE.indexOf(e))) {
+    if (!etapes.includes(e)) return null;
+    for (const x of etapes.slice(etapes.indexOf(e))) {
       if (x === 'retrouver' && sansRetrouver) continue;
       if (x === 'exercice' && sansExercice) continue;
       return x;
@@ -225,8 +227,8 @@ export default function CycleBloc({ bloc, place, etapeInitiale = 'cahier', titre
   useInactivite(etape !== null, () => saturer('inactivite', etape === 'exercice' ? 'pause' : 'exercice'));
 
   const suivante = () => setEtape(e => {
-    const i = e ? ORDRE.indexOf(e) : ORDRE.length;
-    return i + 1 < ORDRE.length ? premiere(ORDRE[i + 1]) : null;
+    const i = e ? etapes.indexOf(e) : etapes.length;
+    return i + 1 < etapes.length ? premiere(etapes[i + 1]) : null;
   });
 
   const resultat = (genre: 'retrouver' | 'exercice_bloc', q: { prompt: string; competence_id?: string; type?: string }, r: ResultatQuestion) => {

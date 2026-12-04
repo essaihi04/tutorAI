@@ -8,7 +8,8 @@ La fiche d'un cours : backend/data/courses/revision/<id du cours>.json
   {
     "deck": "<id du cours>",
     "essentiels": ["<id de diapo>", ...],          # les diapos de la révision, dans l'ordre du cours
-    "trous": {"<ligne exacte du cahier>": "<extrait exact de cette ligne, caché dans le résumé>", ...}
+    "trous": {"<ligne exacte du cahier>": "<extrait exact de cette ligne, caché dans le résumé>", ...},
+    "pieges": {"<mot caché>": ["<confusion classique>", ...], ...}   # facultatif : pièges de la banque de mots
   }
 Elle vit à côté du cours, pas dedans : les copies d'attente qui remplaceront les cours servis la gardent.
 
@@ -86,6 +87,12 @@ def verifier(fiche: Path, dossier: Path) -> list[str]:
             err.append(f"l'extrait est la ligne entière : « {ligne[:70]} »")
         elif len(mot.split()) > 8:
             err.append(f"extrait trop long ({len(mot.split())} mots) : « {mot} »")
+    mots = set(trous.values())
+    for mot, conf in (f.get("pieges") or {}).items():
+        if mot not in mots:
+            err.append(f"piège pour un mot qui n'est pas caché : « {mot} »")
+        if not isinstance(conf, list) or not conf or any(not c or c == mot for c in conf):
+            err.append(f"pièges vides ou égaux au mot : « {mot} »")
     for b in blocs:
         if any(i in ess for i in b.get("slide_ids", [])) and b.get("cahier") and b["id"] not in blocs_a_trou:
             err.append(f"bloc gardé sans aucun trou : {b['id']}")
