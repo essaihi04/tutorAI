@@ -1,0 +1,47 @@
+from app.services import banque, tag_decoder
+from app.services.tts_service import clean_for_tts
+
+
+def test_la_banque_rassemble_toutes_les_sources():
+    types = {it["type"] for it in banque.banque_fixe()}
+    assert {"schema", "croquis", "animation", "scene"} <= types
+    ids = [it["id"] for it in banque.banque_fixe()]
+    assert len(ids) == len(set(ids))          # un identifiant = une figure
+
+
+def test_les_candidats_suivent_la_question():
+    c = banque.candidats("explique moi le tétanos et le myogramme", banque.banque_fixe(), matiere="svt")
+    assert c and any("myogramme" in it["titre"].lower() or "tétanos" in it["titre"].lower() for it in c[:3])
+    assert all(it["matiere"] in ("svt", "") for it in c[:3])
+
+
+def test_la_darija_en_lettres_arabes_trouve_la_notion():
+    c = banque.candidats("شرح ليا الدوال والنهايات", banque.banque_fixe())
+    assert c and c[0]["matiere"] == "maths"
+
+
+def test_pas_plus_de_trois_du_meme_type():
+    c = banque.candidats("circuit RLC oscillations période propre condensateur bobine", banque.banque_fixe(), n=8)
+    for genre in {it["type"] for it in c}:
+        assert sum(1 for it in c if it["type"] == genre) <= 3
+
+
+def test_rien_de_proche_rien_propose():
+    assert banque.candidats("bonjour merci", banque.banque_fixe()) == []
+    assert "Rien de prêt" in banque.bloc_prompt([])
+
+
+def test_la_balise_montrer_se_lit_et_ne_se_dit_jamais():
+    reponse = "شوف هاد la carte. <montrer>scene:abc123</montrer> واش واضح ؟"
+    assert banque.lire_choix(reponse) == "scene:abc123"
+    assert "montrer" not in tag_decoder.retirer_balises(reponse)
+    assert "scene:abc123" not in clean_for_tts(reponse)
+
+
+def test_les_ressources_de_la_seance_entrent_dans_la_banque():
+    items = banque.items_des_ressources(
+        [{"id": "u1", "resource_type": "image", "title": "Mitochondrie", "lesson_id": "L1", "concepts": ["ATP"]},
+         {"id": "u2", "resource_type": "exam", "title": "Sujet"}],
+        {"L1": "SVT"})
+    assert [it["id"] for it in items] == ["resource:u1"]
+    assert items[0]["matiere"] == "svt"

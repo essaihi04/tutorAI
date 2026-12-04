@@ -58,6 +58,8 @@ BALISES: tuple[str, ...] = (
     # années antérieures (identifiant de prerequis.json). Lu par le skill prof,
     # qui ouvre alors une parenthèse ; retiré de la prose comme `eval`.
     "prerequis",
+    # `montrer` (04/12/2026) : le tuteur choisit dans la banque la figure à ouvrir (services/banque.py).
+    "montrer",
 )
 
 #: Les commandes écrites EN CLAIR, sans chevrons. Le prompt les demande ainsi

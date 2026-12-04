@@ -833,6 +833,25 @@
       emettre({ depart });
     }
     if (depart) setTimeout(figerAuDepart, 0);
+    /*
+     * Lecture seule : `?lecture=auto` (4 décembre 2026) — la banque du mode libre ouvre une scène de cours sans le
+     * lecteur de cours (personne ne lui envoie « start ») : elle se dessine alors d'elle-même.
+     */
+    const lectureAuto = (() => { try { return new URLSearchParams(location.search).get('lecture') === 'auto'; } catch (_) { return false; } })();
+    if (lectureAuto && !depart && commandes.includes('start')) {
+      // « start » ne dessine que l'ouverture (la suite attend la voix du cours) : on joue ensuite jusqu'au dernier moment.
+      setTimeout(() => {
+        try { executer('start', {}); noter('start', {}); emettre(); } catch (_) { /* page pas prête */ }
+        setTimeout(() => {
+          let moments = {};
+          try { moments = (etat() || {}).moments || {}; } catch (_) { /* rien */ }
+          const dernier = Object.entries(moments).filter(([, t]) => Number.isFinite(+t)).sort((a, b) => +b[1] - +a[1])[0];
+          if (dernier && commandes.includes('play_until')) {
+            try { executer('play_until', { moment: dernier[0] }); noter('play_until', { moment: dernier[0] }); emettre(); } catch (_) { /* rien */ }
+          }
+        }, 900);
+      }, 400);
+    }
     window.__departTableau = depart;
     window.addEventListener('message', (e) => {
       if (e.source !== parent) return; const d = e.data;

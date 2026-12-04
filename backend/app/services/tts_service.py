@@ -58,6 +58,7 @@ _TAG_PATTERNS = [
     re.compile(r"<board>.*?</board>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<ui>.*?</ui>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<schema>.*?</schema>", re.DOTALL | re.IGNORECASE),
+    re.compile(r"<montrer>.*?</montrer>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<draw>.*?</draw>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<suggestions>.*?</suggestions>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<[A-Za-z/][^>]*>"),             # any other html-like tag

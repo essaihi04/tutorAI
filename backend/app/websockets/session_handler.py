@@ -74,7 +74,7 @@ def _safe_log(*parts):
 # tableau, JAMAIS dans le fil de discussion.
 # `eval` est le jugement du modèle sur la réponse de l'élève (skill_professeur) :
 # adressé au système, il ne doit pas plus apparaître dans le fil qu'un tableau.
-_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis')
+_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer')
 
 # Le LLM emballe souvent la balise dans du gras (« **<ui>… »). Une fois le
 # bloc retiré, ces marqueurs restent seuls sur leur ligne dans le chat.
@@ -2070,6 +2070,83 @@ class SessionHandler:
             f"{build_visual_route_prompt(contexte, demande)}"
         )
 
+    # ── La banque (04/12/2026) ──────────────────────────────────────────────
+    def _items_de_la_banque(self) -> dict:
+        """Toute la banque de la séance, par identifiant : figures fixes + bibliothèque chargée."""
+        cache = getattr(self, "_banque_items", None)
+        nb = len(self.lesson_resources or [])
+        if cache is None or getattr(self, "_banque_nb_ressources", -1) != nb:
+            from app.services import banque
+            items = list(banque.banque_fixe()) + banque.items_des_ressources(
+                self.lesson_resources or [], getattr(self, "lesson_subjects", {}) or {})
+            cache = {it["id"]: it for it in items}
+            self._banque_items, self._banque_nb_ressources = cache, nb
+        return cache
+
+    def _bloc_banque(self) -> str:
+        """Les quelques figures de la banque les plus proches de la question, proposées au tuteur."""
+        try:
+            from app.services import banque
+            demande = self._derniere_demande()
+            dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
+                                 if isinstance(m, dict) and m.get("role") == "assistant"), "")
+            contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
+            matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
+            choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
+                                       matiere=matiere, deja_montres=getattr(self, "_banque_deja", []))
+            _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
+            if not choisis and demande:
+                banque.noter_manque(demande, matiere)
+            return banque.bloc_prompt(choisis)
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Banque] bloc non construit : {e}")
+            return ""
+
+    async def _ouvrir_de_la_banque(self, ident: str) -> bool:
+        """Ouvre EXACTEMENT l'élément choisi par le tuteur. Dit s'il est parti."""
+        it = self._items_de_la_banque().get(ident)
+        if not it:
+            _safe_log(f"[Banque] identifiant inconnu : {ident!r}")
+            return False
+        o = it["ouvrir"]
+        ok = False
+        if "schema_id" in o:
+            await self.websocket.send_json({"type": "hide_media"})
+            await self.websocket.send_json({"type": "clear_whiteboard"})
+            await self.websocket.send_json({"type": "whiteboard_schema", "schema_id": o["schema_id"]})
+            self._remember_mode("whiteboard")
+            ok = True
+        elif "preset_id" in o:
+            definition = SCIENTIFIC_PRESETS.get(o["preset_id"]) or {}
+            ok = await self._afficher_visuel_scientifique(
+                normalize_scientific_visual({"engine": "preset", "presetId": o["preset_id"],
+                                             "variant": definition.get("default_variant"), "autoplay": True}),
+                it["titre"], o["preset_id"])
+        elif "model_id" in o:
+            ok = await self._afficher_visuel_scientifique(
+                normalize_scientific_visual({"engine": "three", "model": o["model_id"], "title": it["titre"],
+                                             "autoplay": True, "labels": True, "focus": "all"}),
+                it["titre"], o["model_id"])
+        elif "url" in o:
+            # Une scène de cours, seule : `lecture=auto` la fait se dessiner sans le lecteur de cours.
+            url = o["url"] + ("&" if "?" in o["url"] else "?") + "lecture=auto"
+            await self.websocket.send_json({"type": "show_media", "media": {
+                "type": "simulation", "url": url, "caption": o.get("caption") or it["titre"]}})
+            self._last_resource_surface = "media"
+            ok = True
+        elif "resource_id" in o:
+            ressource = next((r for r in (self.lesson_resources or []) if r.get("id") == o["resource_id"]), None)
+            if ressource:
+                await self._display_resource(ressource)
+                ok = True
+        if ok:
+            self._noter_visuel_affiche(ident)
+            deja = getattr(self, "_banque_deja", [])
+            deja.append(ident)
+            self._banque_deja = deja[-30:]
+            _safe_log(f"[Banque] montré : {ident} ({it['type']}) — {it['titre'][:60]}")
+        return ok
+
     def _derniere_demande(self) -> str:
         """La dernière phrase écrite par l'ÉLÈVE, seule.
 
@@ -2144,7 +2221,8 @@ class SessionHandler:
                 scenario_block = self._build_explain_scenario_block()
                 if scenario_block:
                     base_prompt = scenario_block + "\n\n" + base_prompt
-            bloc_schema = self._bloc_schema_disponible()
+            # (04/12/2026) Mode libre : la banque propose, le tuteur choisit (services/banque.py).
+            bloc_schema = self._bloc_banque() if self.session_mode == "libre" else self._bloc_schema_disponible()
             if bloc_schema:
                 base_prompt = bloc_schema + "\n\n" + base_prompt
             bloc_etape = self._bloc_routeur()
@@ -3379,6 +3457,7 @@ RÈGLES:
         # revenait sur son écran d'accueil « cours déjà validé ».
         if (
             decision.get("auto_present_resource")
+            and self.session_mode != "libre"      # (04/12/2026) en libre, c'est le tuteur qui choisit (banque)
             and resource_type_for_suggestion
             and resource_type_for_suggestion != "exam"
             and not course_player_question
@@ -5145,6 +5224,15 @@ RÈGLES :
         
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
+        banque_ouverte = False
+        if self.session_mode == "libre":
+            from app.services import banque
+            choix = banque.lire_choix(ai_response)
+            if choix and not exam_context:
+                banque_ouverte = await self._ouvrir_de_la_banque(choix)
+                if banque_ouverte:
+                    # La figure choisie EST le tableau de ce tour : un <ui> écrit en plus l'effacerait.
+                    suppress_whiteboard = True
         ctx = self.session_context or {}
         sujet_reprise = (
             (student_text or "").strip()
@@ -6595,7 +6683,7 @@ RÈGLES :
         # ── 2. Try to upgrade <draw> to a pre-built schema ONLY if match is very strong ──
         # Score >= 3 required: the LLM explicitly generated <draw> JSON, so we only
         # override it when we're very confident a pre-built SVG covers the exact topic.
-        if draw_data_match and not schema_handled and not suppress_whiteboard:
+        if draw_data_match and not schema_handled and not suppress_whiteboard and self.session_mode != "libre":
             auto_schema_id, auto_score = self._auto_match_schema()
             if auto_schema_id and auto_score >= 3:
                 _safe_log(f"[AI Commands] Upgrading <draw> to pre-built schema: {auto_schema_id} (score={auto_score})")
@@ -6612,7 +6700,7 @@ RÈGLES :
                 _safe_log(f"[AI Commands] Auto-match {auto_schema_id} score={auto_score} too low to override explicit <draw>, letting canvas draw proceed")
 
         # ── 3. Fallback: LLM expressed drawing intent but no tag — auto-match schema ──
-        if not draw_data_match and not schema_handled and not suppress_whiteboard:
+        if not draw_data_match and not schema_handled and not suppress_whiteboard and self.session_mode != "libre":
             drawing_intent_patterns = [
                 r"je vais te dessiner", r"voici le sch[ée]ma", r"je vais te montrer au tableau",
                 r"voici le processus", r"voici un sch[ée]ma", r"regarde le sch[ée]ma",
@@ -6647,7 +6735,8 @@ RÈGLES :
                     _safe_log(f"[AI Commands] Auto-match score too low ({auto_score}), skipping")
 
         # ── 4. Natural language media triggers ──
-        if not draw_data_match and not schema_handled and _annonce_une_image(lower_response):
+        if (not draw_data_match and not schema_handled and self.session_mode != "libre"
+                and _annonce_une_image(lower_response)):
             if suppress_media:
                 _safe_log(f"[AI Commands] Media trigger detected but suppressed (already sent explicit media)")
             else:
@@ -6889,6 +6978,8 @@ RÈGLES :
         auto_board_sent = False
         has_any_visual = (
             board_handled
+            or banque_ouverte
+            or self.session_mode == "libre"   # (04/12/2026) pas de tableau fabriqué ni relancé en différé
             or schema_handled
             or exam_exercises_sent
             or (draw_data_match and not suppress_draw)
