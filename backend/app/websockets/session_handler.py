@@ -8693,6 +8693,9 @@ RÈGLES :
             'variants_completed': [],
             'student_answers': [],
             'evaluations': [],
+            # Mode libre (04/12/2026) : la scène est une figure de la banque que le tuteur a déjà commentée en la
+            # montrant. Pas de commentaire automatique de ce qui s'y est passé, pas de question ni de résumé final.
+            'passif': self.session_mode == "libre",
         }
 
         _safe_log(f"[Simulation] Manifest received for '{simulation_id}'")
@@ -8796,6 +8799,12 @@ RÈGLES :
             or ('pathway' in current_state and 'atp_produced' not in current_state and sim_status != 'running')
         )
         variant_just_finished = is_finished and phase == 'RUNNING_VARIANT'
+
+        if variant_just_finished and orch.get('passif'):
+            orch['phase'] = 'DONE'
+            orch['finalized'] = True
+            _safe_log(f"[Simulation] '{simulation_id}' terminée (mode libre) : pas de commentaire automatique")
+            return
 
         if variant_just_finished:
             # Store this variant's results
