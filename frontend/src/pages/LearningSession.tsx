@@ -466,6 +466,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
    */
   const [examEnAttente, setExamEnAttente] = useState<{ exercises: ExamExercise[]; query: string } | null>(null);
   const examVuParlerRef = useRef(false);
+  /** Mode libre : la réponse a une partie suivante (balise <suite>) — bouton « Suite », comme dans le cours. */
+  const [suiteTitre, setSuiteTitre] = useState<string | null>(null);
   
   // Seule la fin de leçon reste affichée : les objectifs et les phases ne
   // pilotent plus rien depuis que leurs deux bandeaux ont quitté le haut de
@@ -1742,6 +1744,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setShowExamPanel(false);
     });
 
+    wsService.on('suite_disponible', (data) => {
+      const titre = typeof data?.titre === 'string' ? data.titre.trim() : '';
+      setSuiteTitre(titre || null);
+    });
+
     wsService.on('exam_exercise', (data) => {
       console.log('[Display] Exam exercise received:', data?.exercises?.length, 'exercises for query:', data?.query);
       if (data?.exercises?.length > 0 && data?.apres_explication) {
@@ -2508,6 +2515,19 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         >
           {/* Salle du mode libre (04/12/2026) : les réponses suggérées EN HAUT, sur une seule ligne, au lieu du tiroir de
               discussion (fermé par défaut) ; elles n'occupent de la place que lorsqu'il y en a. Un clic envoie la réponse. */}
+          {salleLibre && suiteTitre && !examEnAttente && !(showExamPanel && examExercises.length > 0) && (
+            <div className="absolute bottom-2 right-[calc(var(--colonne-tuteur)+8px)] court:right-[calc(var(--colonne-tuteur)+4px)] z-[75] animate-[fadeSlideIn_0.3s_ease-out]">
+              <button
+                onClick={() => { const t = suiteTitre; setSuiteTitre(null); handleQuickSend(`Suite : ${t}`); }}
+                disabled={!connected || isProcessing}
+                className="flex items-center gap-2 px-4 py-2 court:py-1.5 rounded-full text-sm court:text-xs font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 disabled:opacity-50 shadow-lg shadow-black/40 transition"
+                title={`Partie suivante : ${suiteTitre}`}
+              >
+                <span className="max-w-[16rem] court:max-w-[10rem] truncate">Suite : {suiteTitre}</span>
+                <span aria-hidden>➜</span>
+              </button>
+            </div>
+          )}
           {examEnAttente && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[75] animate-[fadeSlideIn_0.3s_ease-out]">
               <button onClick={ouvrirExamenEnAttente}

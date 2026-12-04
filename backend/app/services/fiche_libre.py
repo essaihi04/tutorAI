@@ -252,6 +252,10 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
         lignes.append(f"SITUER (nouvelle notion) : ta phrase (1) commence par la matière et le titre du cours, en "
                       f"darija : « هادي فـ {nom_de_matiere(comp)}، فـ le cours : {comp['deck_titre']}. شوف… ».")
     lignes.append("FORME — l'élève a l'attention saturée (reels, défilement). Ton oral fait 3 PHRASES, pas une de plus : (1) « شوف… » + ce que la figure montre ; (2) l'idée, en une phrase ; (3) la question. S'il répondait à ta question, la phrase (1) juge d'abord sa réponse. Pas d'introduction, pas d'exemple chiffré, pas de deuxième idée, pas de récapitulatif : le reste attendra sa réponse.")
+    lignes.append("PLUSIEURS PARTIES : si la question demande plus d'une idée (un mécanisme en étapes, une méthode longue, "
+                  "plusieurs documents), ne donne QUE la première partie avec sa figure, puis termine par "
+                  "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
+                  "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
     lignes.append(MOTS)
     texte = "\n".join(lignes)
     if perimetre:

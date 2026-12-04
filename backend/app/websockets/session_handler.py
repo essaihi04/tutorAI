@@ -78,7 +78,7 @@ def _safe_log(*parts):
 # Prise pour une vraie matière, elle filtrait la recherche d'exercices du national… et n'en trouvait aucun.
 _MATIERES_FICTIVES = {"général", "general", "mode libre", "mes matières", "mes matieres", "toutes", ""}
 
-_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer')
+_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer', 'suite')
 
 # Le LLM emballe souvent la balise dans du gras (« **<ui>… »). Une fois le
 # bloc retiré, ces marqueurs restent seuls sur leur ligne dans le chat.
@@ -5354,6 +5354,16 @@ RÈGLES :
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         banque_ouverte = False
+        if self.session_mode == "libre":
+            # « Suite » comme dans le cours (04/12/2026) : la réponse a une partie suivante, annoncée par son titre ;
+            # l'élève l'obtient d'un clic au lieu de tout recevoir d'un coup.
+            m_suite = re.search(r"<suite>(.*?)</suite>", ai_response or "", re.DOTALL)
+            titre_suite = re.sub(r"\s+", " ", m_suite.group(1)).strip()[:80] if m_suite else ""
+            try:
+                await self.websocket.send_json({"type": "suite_disponible", "titre": titre_suite} if titre_suite
+                                               else {"type": "suite_disponible", "titre": ""})
+            except Exception:  # noqa: BLE001
+                pass
         if self.session_mode == "libre":
             from app.services import banque
             choix = banque.lire_choix(ai_response)
