@@ -71,3 +71,15 @@ def test_la_banque_suit_le_cours_de_la_competence_du_tour():
     assert choisis
     assert not any("respiratoire" in " ".join(sorted(c["_mots"])) for c in choisis[:3])
     assert banque.candidats("montre moi le sujet du national", list(banque.banque_fixe())) == []
+
+
+def test_l_exercice_n_affiche_que_le_document_cite():
+    # 04/12/2026 : « doc_e1_2 » est le document 2 de l'exercice 1 ; on lisait le premier nombre (1).
+    from app.services.exam_bank_service import exam_bank
+    docs = [{"id": "doc_e1_1", "title": "Document 1"}, {"id": "doc_e1_2", "title": "Document 2"},
+            {"id": "doc_e1_3", "title": "Document 3"}]
+    garde = exam_bank._extract_referenced_docs("En exploitant les données du document 2, dégager…", docs)
+    assert [d["id"] for d in garde] == ["doc_e1_2"]
+    figs = [{"id": "doc_ex3_fig1_x", "title": "Figure 1 — Montage"}, {"id": "doc_ex3_fig2_q", "title": "Figure 2 — q"}]
+    assert [d["id"] for d in exam_bank._extract_referenced_docs("D'après la figure 2", figs)] == ["doc_ex3_fig2_q"]
+    assert len(exam_bank._extract_referenced_docs("Justifier votre réponse", docs)) == 3

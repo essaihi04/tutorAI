@@ -914,6 +914,26 @@ class ExamBankService:
         topical = query_kw - noise_words
         return topical if topical else query_kw
 
+    @staticmethod
+    def _numero_du_document(doc: dict) -> Optional[int]:
+        """Le numéro du document tel que l'énoncé le cite (« document 2 », « figure 3 »).
+
+        04/12/2026 : on lisait le PREMIER nombre de l'identifiant ; or ``doc_e1_2`` est le document 2 de l'exercice 1,
+        si bien que « document 2 » affichait le document 1 (ou tous). Ordre : le titre (« Document 2 »,
+        « Figure 2 — … »), puis ``figN`` dans l'identifiant, puis son dernier nombre (``doc_e1_2``, ``doc_g3``, ``doc4``).
+        """
+        titre = str(doc.get("title") or "").lower()
+        m = re.match(r'\s*(?:documents?|doc|figures?|sch[ée]mas?|tableaux?|annexes?|courbes?|graphiques?)'
+                     r'\s*(?:n\s*[°ºo]\s*)?(\d+)', titre)
+        if m:
+            return int(m.group(1))
+        ident = str(doc.get("id") or "").lower()
+        m = re.search(r'fig(\d+)', ident)
+        if m:
+            return int(m.group(1))
+        nombres = re.findall(r'\d+', ident)
+        return int(nombres[-1]) if nombres else None
+
     def _extract_referenced_docs(self, content: str, all_docs: list, q_type: str = "") -> list:
         """Return the documents that should be shown ALONGSIDE this question.
 
@@ -967,9 +987,7 @@ class ExamBankService:
         if referenced_numbers:
             specific = []
             for doc in all_docs:
-                doc_id = doc.get("id", "")
-                m = re.search(r'(\d+)', doc_id)
-                if m and int(m.group(1)) in referenced_numbers:
+                if self._numero_du_document(doc) in referenced_numbers:
                     specific.append(doc)
             # If a specific reference was made but we couldn't match any doc
             # (e.g. mismatched numbering), fall through to "show all" rather
