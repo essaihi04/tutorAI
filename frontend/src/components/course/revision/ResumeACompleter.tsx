@@ -4,6 +4,7 @@ import type { BlocCours } from '../memoire/api';
 import LignesCahier, { CHARTE } from '../memoire/LignesCahier';
 import FiguresCahier from '../FigureCahier';
 import { Formule } from '../Formule';
+import SchemaLecon, { type MotSchema, type SeanceSchema } from './SchemaLecon';
 import { partiesDuResume, type FicheRevision, type Parcours, type PartieResume } from './fiches';
 
 /**
@@ -14,8 +15,8 @@ import { partiesDuResume, type FicheRevision, type Parcours, type PartieResume }
  *   (`FiguresCahier`) ; la révision n'en garde que les blocs de ses diapositives.
  * - Page par page (4 décembre 2026, demande de l'utilisateur : « le résumé par page, ne pas tout montrer ; une fois
  *   complétée, passer à l'autre page ; à la fin, toute la leçon sous forme de cartes ») : une page par bloc du cours ;
- *   la page complétée passe seule à la suivante ; la dernière page montre toute la leçon en schéma relié (leçon → séances → blocs →
- *   mots-clés ; un bloc touché rouvre sa page). Le PDF garde tout, schéma compris.
+ *   la page complétée passe seule à la suivante ; la dernière page montre toute la leçon en schéma circulaire (`SchemaLecon` : la leçon
+ *   au centre, séances et blocs autour, reliés ; un bloc touché rouvre sa page). Le PDF garde tout, schéma compris.
  * - Les trous : l'extrait marqué dans la fiche (`trous`) ; l'élève touche un trou, puis un mot de la banque de la page
  *   (les mots passent à la ligne, jamais de défilement de côté). Rien à écrire. Un mauvais mot : le trou tremble et
  *   reste vide, il est compté raté.
@@ -206,90 +207,27 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
     </section>
   );
 
-  // La dernière page : toute la leçon en un schéma relié (4 décembre 2026, demande de l'utilisateur : « comme un
-  // schéma avec des liaisons simplifiées », pas des cartes en grille). La leçon → ses séances → leurs blocs → les
-  // mots-clés ; un mot pas encore trouvé reste caché ; un bloc touché rouvre sa page.
-  const seances = parties.map((p, si) => ({ titre: titreCourt(p.titre), si, pages: pages.map((x, pg) => ({ ...x, pg })).filter(x => x.numSeance === si) }));
+  // La dernière page : toute la leçon en schéma circulaire (`SchemaLecon` : la leçon au centre, les séances autour,
+  // puis leurs blocs et leurs mots-clés, chaque élément relié ; un mot pas encore trouvé reste caché).
+  const seancesSchema: SeanceSchema[] = parties.map((p, si) => ({
+    titre: titreCourt(p.titre),
+    couleur: COULEUR_SEANCE[si % COULEUR_SEANCE.length],
+    blocs: pages.map((x, pg) => ({ ...x, pg })).filter(x => x.numSeance === si).map(({ bloc: b, pg }) => ({
+      pg, titre: b.titre || `Page ${pg + 1}`, complet: pageFinie(pg),
+      mots: trous.filter(t => t.page === pg).map(t => ({
+        cle: t.cle, mot: t.mot, etat: (!etat.remplis[t.cle] ? 'vide' : etat.rates[t.cle] ? 'rate' : 'juste') as MotSchema['etat'],
+      })),
+    })),
+  }));
   const cartes = (
     <section data-page="schema" className={`${surCartes ? '' : 'hidden'} print:block print:break-before-page`}>
-      <style>{`
-        .mm-l { position: relative; padding-left: 26px; display: flex; flex-direction: column; justify-content: center; }
-        .mm-l::before { content: ''; position: absolute; left: 0; top: 50%; width: 13px; border-top: 2px solid var(--c); }
-        .mm-l > li { position: relative; padding: 4px 0; display: flex; align-items: center; }
-        .mm-l > li::before { content: ''; position: absolute; left: -13px; top: 50%; width: 13px; border-top: 2px solid var(--c); }
-        .mm-l > li::after { content: ''; position: absolute; left: -13px; top: 0; bottom: 0; border-left: 2px solid var(--c); }
-        .mm-l > li:first-child::after { top: 50%; }
-        .mm-l > li:last-child::after { bottom: 50%; }
-        .mm-l > li:only-child::after { display: none; }
-        @media print { .mm-l, .mm-l > li { --c: #555 !important; } }
-        .mm-cadre { container-type: inline-size; }
-        .mm-tronc { display: flex; align-items: center; }
-        @container (max-width: 600px) {
-          .mm-tronc { flex-direction: column; align-items: stretch; }
-          .mm-racine { width: auto !important; margin: 0 auto 2px; padding: 6px 10px !important; }
-          .mm-tronc > .mm-l { padding-left: 14px; }
-          .mm-tronc > .mm-l::before { display: none; }
-          .mm-tronc > .mm-l > li:first-child::after { top: 0; }
-          .mm-seance { width: 84px !important; font-size: 11px !important; }
-          .mm-bloc-li { flex-wrap: wrap; }
-          .mm-bloc { width: auto !important; flex: 1 1 100%; }
-          .mm-tiret { display: none; }
-          .mm-mots { flex-basis: 100%; margin-top: 3px; }
-        }
-      `}</style>
       <h2 className="mb-1 text-center text-lg font-semibold md:text-xl court:text-base" style={{ color: CHARTE.titre }}>🧠 Toute la leçon en schéma</h2>
-      <p className="pas-imprime mb-2 text-center text-xs text-white/55 court:mb-1">
+      <p className="pas-imprime mb-1 text-center text-xs text-white/55">
         {fini
           ? (rates ? `Résumé complet. ${rates} mot${rates > 1 ? 's' : ''} en orange : les points à revoir.` : 'Résumé complet, tout juste du premier coup 🎉')
           : 'Touche une partie pour ouvrir sa page.'}
       </p>
-      <div className="mm-cadre pb-2">
-      <div className="mm-tronc" style={{ ['--c' as string]: '#f5f1dc55' }}>
-        <div className="mm-racine w-[120px] shrink-0 rounded-2xl border-2 px-2 py-3 text-center text-[14px] font-bold leading-tight court:w-[96px] court:text-[12px]"
-          style={{ borderColor: CHARTE.titre, color: CHARTE.titre, background: '#fde68a14' }}>{deck.title}</div>
-        <ul className="mm-l min-w-0 flex-1">
-          {seances.map(({ titre, si, pages: ps }) => {
-            const c = COULEUR_SEANCE[si % COULEUR_SEANCE.length];
-            return (
-              <li key={si} style={{ ['--c' as string]: c }}>
-                <div className="mm-seance w-[130px] shrink-0 rounded-xl border-2 px-2 py-1.5 text-center text-[13px] font-semibold leading-tight court:w-[100px] court:text-[11px]"
-                  style={{ borderColor: c, color: c, background: `${c}14` }}>{titre}</div>
-                <ul className="mm-l min-w-0 flex-1">
-                  {ps.map(({ bloc: b, pg }) => {
-                    const mots = trous.filter(t => t.page === pg);
-                    return (
-                      <li key={b.id} className="mm-bloc-li">
-                        <button type="button" onClick={() => allerA(pg)} data-carte={pg}
-                          className="mm-bloc w-[170px] shrink-0 rounded-lg border bg-white/[0.04] px-2 py-1 text-left text-[13px] leading-tight text-white/90 transition hover:bg-white/[0.1] court:w-[130px] court:text-[11px]"
-                          style={{ borderColor: `${c}88` }}>
-                          <span className="mr-1 tabular-nums text-white/45">{pg + 1}.</span>{b.titre || `Page ${pg + 1}`}
-                          {mots.length > 0 && <span className="pas-imprime ml-1 text-[10px]">{pageFinie(pg) ? '✅' : ''}</span>}
-                        </button>
-                        {mots.length > 0 && (
-                          <>
-                            <span className="mm-tiret mx-1 h-0 w-3 shrink-0 border-t-2 border-dashed" style={{ borderColor: `${c}88` }} />
-                            <div className="mm-mots flex min-w-0 flex-1 flex-wrap gap-1">
-                              {mots.map(t => (
-                                <span key={t.cle} className="rounded-full px-2 py-0.5 text-[12.5px] leading-tight court:px-1.5 court:text-[11px]"
-                                  style={etat.remplis[t.cle]
-                                    ? { background: etat.rates[t.cle] ? '#fdba7422' : '#86efac1c', color: etat.rates[t.cle] ? '#fdba74' : '#86efac' }
-                                    : { background: '#ffffff10', color: '#ffffff60' }}>
-                                  {etat.remplis[t.cle] ? <Formule t={t.mot} /> : '• • •'}
-                                </span>
-                              ))}
-                            </div>
-                          </>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      </div>
+      <SchemaLecon titre={deck.title} seances={seancesSchema} onOuvrir={allerA} />
     </section>
   );
 
