@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La chaîne respiratoire comme un barrage — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Analogie du barrage : la membrane interne est le mur, l’espace intermembranaire le réservoir du haut, la matrice le bassin du bas, remplis de protons H+ roses. Les électrons cédés par NADH,H+ descendent un escalier jusqu’au dioxygène ; à chaque marche une pompe (transporteur) remonte des H+ : le niveau du haut monte. Les H+ redescendent par la seule turbine, la sphère pédonculée, qui tourne et fabrique de l’ATP. Sans dioxygène, les électrons s’arrêtent, les pompes s’arrêtent, les niveaux s’égalisent et l’ATP n’est plus produit."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch1_reactions_responsables_liberation_energie, compétence C6.
+ * Autre approche que chaine.html du cours : une ANALOGIE, le barrage. Les niveaux de « liquide » (des protons H+ roses du
+ * lexique) disent combien il y a de H+ de chaque côté de la membrane interne ; on voit le gradient comme une différence de
+ * niveau, la sphère pédonculée comme la seule turbine, et surtout CE QUI SE PASSE QUAND O2 MANQUE (ou avec du cyanure) :
+ * plus de transfert d’électrons → plus de pompage → les niveaux s’égalisent → plus d’ATP.
+ * Rien hors programme : pas de nom de complexe, pas de force proton-motrice ; « analogie » est écrit au tableau.
+ * Moments : niveaux, electrons, pompage, gradient, turbine, atp, sans_o2, egalise, conclusion.
+ */
+const { bulle, protocole } = window.Tableau;
+const { Scene, Chrono, Apparitions, doux, mix } = window.SVTTableau;
+const P = window.SVTPeinture, LX = window.Lexique;
+const $ = id => document.getElementById(id);
+
+const M = { niveaux: 1.6, electrons: 4.4, pompage: 7.2, gradient: 9.2, turbine: 11.4, atp: 13.4, sans_o2: 16.2, egalise: 19.6, conclusion: 22 };
+const FIN = 24;
+const MOTIFS = {
+  niveaux: 'au départ, autant de H+ des deux côtés', electrons: 'NADH,H+ cède ses électrons : ils descendent les marches jusqu’à O2',
+  pompage: 'à chaque marche, une pompe remonte des H+', gradient: 'le niveau du haut monte : gradient de protons',
+  turbine: 'les H+ redescendent par la seule turbine : la sphère pédonculée', atp: 'la turbine tourne : ADP + Pi → ATP',
+  sans_o2: 'sans dioxygène, les électrons s’arrêtent : les pompes s’arrêtent', egalise: 'les niveaux s’égalisent : plus d’ATP',
+  conclusion: 'pas d’O2 → pas de transfert → pas de gradient → pas d’ATP',
+};
+
+/* ── Géométrie (cadre 760 × 420) ── */
+const HAUT = { x: 20, y: 34, w: 540, h: 170 };     // réservoir du haut : espace intermembranaire
+const MUR = { y: 204, h: 36 };                      // la membrane interne
+const BAS = { x: 20, y: 240, w: 540, h: 168 };      // bassin du bas : matrice
+const POMPES = [150, 280, 410];
+const TUR = { x: 610 };                             // la turbine (sphère pédonculée), dans le mur, à droite
+const MARCHES = [[46, 258], [150, 270], [280, 282], [410, 294], [500, 306]];   // l’escalier des électrons (NADH → O2)
+
+const canvas = $('canvas');
+const scene = Scene(canvas, (c) => { scene.cadre(23); dessiner(c); return c.fin(); });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Imagine la membrane interne comme le mur d’un barrage…', reinit: () => ecrit.oublier(),
+  fini: () => 'Sans O2, plus de chute d’électrons, plus de pompage, plus de différence de niveau : plus d’ATP.' });
+scene.avancer = chrono.avancer;
+
+/* Le gradient g (0 = niveaux égaux, 1 = niveau du haut au maximum), calculé à l’instant t. */
+function gradient(t) {
+  let g = 0.62 * doux(chrono.part(M.pompage - 1.2, M.gradient, t));           // les pompes le créent
+  if (t > M.turbine) g -= 0.0;                                                  // la turbine en consomme, les pompes compensent
+  if (t > M.sans_o2) g *= 1 - doux(chrono.part(M.sans_o2 + .4, M.egalise, t));  // plus de pompage : il retombe à 0
+  return g;
+}
+const pompesActives = t => t >= M.pompage - 1.2 && t < M.sans_o2 + .3;
+const electronsCoulent = t => t >= M.electrons - 2 && t < M.sans_o2;
+const turbineTourne = t => t >= M.turbine - .8 && gradient(t) > 0.04;
+
+/* Liquide de protons : un bain rose translucide jusqu’au niveau, des billes H+ dedans (graine fixe : pas de scintillement). */
+const GR = (() => { const r = LX.graine(41), out = []; for (let i = 0; i < 90; i++) out.push([r(), r()]); return out; })();
+function bain(ctx, x, y, w, h, niveau, haut) {
+  const yN = haut ? y + h - niveau : y + h - niveau;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, yN, w, niveau); ctx.clip();
+  const g = ctx.createLinearGradient(0, yN, 0, y + h); g.addColorStop(0, 'rgba(244,114,182,.30)'); g.addColorStop(1, 'rgba(190,60,130,.42)');
+  ctx.fillStyle = g; ctx.fillRect(x, yN, w, niveau);
+  const n = Math.round(GR.length * niveau / 150);
+  for (let i = 0; i < n; i++) { const [u, v] = GR[i]; LX.bille(ctx, x + 12 + u * (w - 24), yN + 8 + v * Math.max(4, niveau - 16), 5.5, LX.C.proton); }
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = 'rgba(255,190,225,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, yN); ctx.lineTo(x + w, yN); ctx.stroke(); ctx.restore();
+  return yN;
+}
+function mur(ctx) {
+  const g = ctx.createLinearGradient(0, MUR.y, 0, MUR.y + MUR.h); g.addColorStop(0, 'rgba(250,204,96,.55)'); g.addColorStop(.5, 'rgba(250,224,160,.25)'); g.addColorStop(1, 'rgba(250,204,96,.55)');
+  ctx.fillStyle = g; ctx.fillRect(HAUT.x, MUR.y, 680, MUR.h);
+  for (let x = HAUT.x + 8; x < HAUT.x + 680; x += 15) {
+    if (POMPES.some(p => Math.abs(p - x) < 30) || Math.abs(x - TUR.x) < 18) continue;
+    LX.bille(ctx, x, MUR.y + 6, 6, LX.T.membrane); LX.bille(ctx, x, MUR.y + MUR.h - 6, 6, LX.T.membrane);
+  }
+}
+function turbine(ctx, angle) {
+  ctx.fillStyle = 'rgb(200,150,80)'; ctx.fillRect(TUR.x - 8, MUR.y - 6, 16, MUR.h + 26);
+  const cx = TUR.x, cy = MUR.y + MUR.h + 44, r = 30;
+  LX.bille(ctx, cx, cy, r, LX.T.sphere);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle); ctx.strokeStyle = 'rgba(120,70,10,.85)'; ctx.lineWidth = 4;
+  for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(6, 0); ctx.quadraticCurveTo(r * .6, -r * .35, r - 4, -2); ctx.stroke(); }
+  ctx.restore();
+}
+
+function dessiner(c) {
+  const t = chrono.t, ctx = c.ctx, g = gradient(t);
+  /* les deux compartiments peints, puis la membrane */
+  c.direct(() => {
+    const gh = ctx.createLinearGradient(0, HAUT.y, 0, HAUT.y + HAUT.h); gh.addColorStop(0, 'rgba(255,176,110,.10)'); gh.addColorStop(1, 'rgba(255,176,110,.24)');
+    ctx.fillStyle = gh; ctx.fillRect(HAUT.x, HAUT.y, 680, HAUT.h);
+    P.fondMatrice(ctx, BAS.x, BAS.y, 680, BAS.h, { cx: 200, cy: 320 });
+  });
+  const nivH = 46 + 92 * g, nivB = 74 - 40 * g;
+  let yH = 0;
+  c.direct(() => { yH = bain(ctx, HAUT.x, HAUT.y, HAUT.w, HAUT.h, nivH, true); bain(ctx, BAS.x, BAS.y, BAS.w, BAS.h, nivB, false); mur(ctx); });
+  c.texte('espace intermembranaire : le réservoir du haut', 30, HAUT.y + 22, { couleur: 'orange', taille: 16 });
+  c.texte('matrice : le bassin du bas', 30, BAS.y + BAS.h - 10, { couleur: 'cyan', taille: 16 });
+  c.texte('membrane interne', 572, MUR.y + 24, { couleur: 'jaune', taille: 15 });
+  c.texte('(analogie)', 656, HAUT.y + 22, { couleur: 'faible', taille: 15 });
+  c.repere('reservoir_haut', HAUT.x, HAUT.y, HAUT.w, HAUT.h, 'le réservoir du haut : l’espace intermembranaire');
+  c.repere('bassin_bas', BAS.x, BAS.y, BAS.w, BAS.h, 'le bassin du bas : la matrice');
+
+  /* les pompes (transporteurs) */
+  POMPES.forEach((x, i) => c.direct(() => {
+    LX.proteine(ctx, x, MUR.y + MUR.h / 2, 46, MUR.h + 28, { couleur: LX.T.proteine });
+    LX.etiquette(ctx, 'pompe', x, MUR.y + MUR.h / 2, { taille: 14, couleur: '#1a0838' });
+  }));
+  c.repere('pompes', POMPES[0] - 30, MUR.y - 14, POMPES[2] - POMPES[0] + 60, MUR.h + 28, 'les pompes : les transporteurs de la chaîne');
+
+  /* l’escalier des électrons, de NADH,H+ (haut d’énergie) à O2 (bas) */
+  if (t >= M.niveaux) {
+    ecrit.ecrire(c, 'escalier', () => {
+      const pts = [];
+      MARCHES.forEach(([x, y], i) => { if (i) pts.push([x, MARCHES[i - 1][1]]); pts.push([x, y]); });
+      c.trait(pts, { couleur: 'cyan', largeur: 2, pointille: [5, 5] });
+    });
+    c.direct(() => LX.nad(ctx, 52, 278, { etat: t < M.electrons - 2 ? 'reduit' : 'oxyde', echelle: .9, taille: 16 }));
+    c.texte('O₂', 520, 312, { couleur: 'rose', taille: 18 });
+    if (t >= M.sans_o2 - .2) c.direct(() => { ctx.save(); ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(512, 296); ctx.lineTo(546, 318); ctx.moveTo(546, 296); ctx.lineTo(512, 318); ctx.stroke(); ctx.restore(); });
+    c.repere('electrons', 30, 254, 520, 66, 'les électrons descendent de NADH,H+ jusqu’au dioxygène');
+  }
+  if (t >= M.electrons - 1) ecrit.ecrire(c, 'eq_nadh', () => c.texte('NADH,H⁺ → NAD⁺ + 2 H⁺ + 2 e⁻', 112, 336, { couleur: 'blanc', taille: 16 }));
+  if (t >= M.electrons) ecrit.ecrire(c, 'eq_o2', () => c.texte('½ O₂ + 2 H⁺ + 2 e⁻ → H₂O', 330, 336, { couleur: 'blanc', taille: 16 }));
+  /* les électrons qui descendent (billes cyan du lexique) */
+  if (t >= M.electrons - 2) {
+    const L = MARCHES.length - 1;
+    for (let k = 0; k < 4; k++) {
+      let u = ((t - (M.electrons - 2)) * .32 + k / 4) % 1;
+      if (!electronsCoulent(t)) { const uStop = 0.98 - k * .06; u = Math.min(uStop, u); }   // sans O2 : bloqués au bout
+      const s = u * L, i = Math.min(L - 1, Math.floor(s)), f = s - i;
+      const [x1, y1] = MARCHES[i], [x2, y2] = MARCHES[i + 1];
+      const x = f < .7 ? mix(x1, x2, f / .7) : x2, y = f < .7 ? y1 : mix(y1, y2, (f - .7) / .3);
+      c.direct(() => LX.electron(ctx, x, y - 8, { echelle: 1 }));
+    }
+  }
+  /* le pompage : des H+ montent à travers chaque pompe */
+  if (pompesActives(t)) POMPES.forEach((x, i) => {
+    const u = ((t * .9 + i * .33) % 1);
+    c.direct(() => LX.bille(ctx, x, mix(MUR.y + MUR.h + 22, MUR.y - 26, u), 6, LX.C.proton));
+  });
+  if (t >= M.pompage - .6) ecrit.ecrire(c, 'fl_pompes', () => POMPES.forEach(x => c.fleche(x + 30, MUR.y + 40, x + 30, MUR.y - 18, { couleur: 'rose', largeur: 2.4 })));
+
+  /* la différence de niveau : le gradient */
+  if (t >= M.gradient - .4 && g > .05) {
+    const yB = BAS.y + BAS.h - nivB;
+    c.direct(() => {
+      ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(470, yH); ctx.lineTo(548, yH); ctx.stroke(); ctx.restore();
+    });
+    c.texte('beaucoup de H⁺', 432, yH + 22, { couleur: 'rose', taille: 16 });
+  }
+  if (t >= M.gradient && t < M.sans_o2) ecrit.ecrire(c, 'mot_gradient', () => c.texte('gradient de protons', 300, 120, { couleur: 'jaune', taille: 19 }));
+
+  /* la turbine : la sphère pédonculée */
+  const angle = turbineTourne(t) ? (t - M.turbine) * 5 * Math.max(.2, g / .62) : 0;
+  c.direct(() => turbine(ctx, angle));
+  c.texte('sphère', TUR.x + 40, MUR.y + MUR.h + 38, { couleur: 'jaune', taille: 15 });
+  c.texte('pédonculée', TUR.x + 40, MUR.y + MUR.h + 56, { couleur: 'jaune', taille: 15 });
+  c.repere('turbine', TUR.x - 34, MUR.y - 10, 120, 120, 'la turbine : la sphère pédonculée');
+  if (turbineTourne(t)) {
+    for (let k = 0; k < 3; k++) { const u = ((t * 1.1 + k / 3) % 1); c.direct(() => LX.bille(ctx, TUR.x + 14, mix(MUR.y - 30, MUR.y + MUR.h + 10, u), 6, LX.C.proton, { alpha: Math.min(1, g * 3) })); }
+    ecrit.ecrire(c, 'fl_turbine', () => c.fleche(TUR.x + 28, MUR.y - 34, TUR.x + 28, MUR.y + 4, { couleur: 'rose', largeur: 2.4 }));
+  }
+  /* l’ATP qui sort de la turbine */
+  const nATP = t < M.atp - 1 ? 0 : Math.min(6, Math.floor((Math.min(t, M.sans_o2 + 2.2) - (M.atp - 1)) * 1.4) + 1);
+  for (let k = 0; k < nATP; k++) c.direct(() => LX.atp(ctx, 600 + (k % 3) * 52, 356 + Math.floor(k / 3) * 30, { echelle: .9 }));
+  if (t >= M.atp - .4) ecrit.ecrire(c, 'eq_atp', () => c.texte('ADP + Pi → ATP', 586, 334, { couleur: 'vert', taille: 17 }));
+  if (nATP) c.repere('atp', 572, 316, 180, 90, 'l’ATP produit par la turbine');
+
+  /* la correspondance, à droite en haut */
+  if (t >= M.niveaux + .4) ecrit.ecrire(c, 'legende', () => {
+    c.texte('pompes =', 572, 64, { couleur: 'blanc', taille: 15 }); c.texte('transporteurs', 590, 82, { couleur: 'vert', taille: 15 });
+    c.texte('énergie =', 572, 108, { couleur: 'blanc', taille: 15 }); c.texte('électrons → O₂', 590, 126, { couleur: 'vert', taille: 15 });
+    c.texte('turbine =', 572, 152, { couleur: 'blanc', taille: 15 }); c.texte('sphère pédonculée', 590, 170, { couleur: 'vert', taille: 15 });
+  });
+
+  /* sans O2 */
+  if (t >= M.sans_o2) ecrit.ecrire(c, 'sans_o2', () => c.texte('Sans O₂ (ou cyanure) : les électrons s’arrêtent', 80, 120, { couleur: 'rose', taille: 18 }));
+  if (t >= M.conclusion - .4) {
+    ecrit.ecrire(c, 'conclusion', () => {
+      c.rect(70, 136, 470, 34, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 });
+      c.texte('pas de transfert → pas de gradient → pas d’ATP', 305, 159, { couleur: 'vert', taille: 18, align: 'center' });
+    });
+    c.repere('conclusion', 70, 136, 470, 34, 'la conclusion');
+  }
+}
+
+function ceQuiSeVoit() {
+  const t = chrono.t, g = gradient(t);
+  const passes = Object.entries(M).filter(([, v]) => v <= t + 1e-6).sort((a, b) => a[1] - b[1]);
+  const dernier = passes.length ? MOTIFS[passes[passes.length - 1][0]] : 'les deux compartiments au même niveau';
+  return `t = ${t.toFixed(1)} s. ${dernier}. Différence de niveau (gradient) : ${Math.round(100 * g / .62)} % ; pompes ${pompesActives(t) ? 'actives' : 'arrêtées'} ; turbine ${turbineTourne(t) ? 'qui tourne (ATP produit)' : 'arrêtée'}${t >= M.sans_o2 ? ' ; O2 retiré' : ''}.`;
+}
+
+$('run').addEventListener('click', () => chrono.clic());
+const commandes = ['start', 'reset', 'pause', 'resume', 'set_time', 'play_until'];
+const config = { id: 'banque_svt1_barrage_protons', version: '1.0', title: 'La chaîne respiratoire comme un barrage', variants: [{ id: 'barrage', label: 'analogie du barrage' }], commands: commandes,
+  command_schema: { set_time: { time_s: `0..${FIN}` }, play_until: { moment: Object.keys(M).join(' | '), time_s: 'ou un instant en s' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Analogie du barrage pour la chaîne respiratoire : la membrane interne est le mur ; les H+ de l’espace intermembranaire sont le réservoir du haut, ceux de la matrice le bassin du bas. Les électrons cédés par NADH,H+ (NADH,H+ → NAD+ + 2 H+ + 2 e−) descendent de transporteur en transporteur jusqu’au dioxygène (½ O2 + 2 H+ + 2 e− → H2O) ; cette énergie fait marcher les pompes (transporteurs) qui remontent des H+ : gradient de protons. Les H+ redescendent par la seule turbine, la sphère pédonculée : ADP + Pi → ATP. Sans O2 ou avec du cyanure, le transfert s’arrête, le pompage aussi, le gradient disparaît : plus d’ATP.',
+  etat: () => ({ simulation_status: chrono.statut(), ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'barrage', time_s: +chrono.t.toFixed(2), parameters: {}, moments: M }),
+  progression: () => chrono.t / FIN,
+  executer: (cmd, p) => ({ start: chrono.start, reset: chrono.reset, pause: chrono.pause, resume: chrono.resume, set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p) })[cmd]?.() });
+window.Tableau.explication && window.Tableau.explication({ barrage: [
+  { repere: 'electrons', texte: 'Les électrons de NADH,H+ descendent jusqu’au dioxygène, l’accepteur final.' },
+  { repere: 'pompes', texte: 'Leur énergie fait marcher les pompes : des H+ montent dans l’espace intermembranaire.' },
+  { repere: 'turbine', texte: 'Les H+ ne redescendent que par la sphère pédonculée : elle fabrique l’ATP.' },
+  { repere: 'conclusion', texte: 'Sans O2, tout s’arrête : pas de gradient, pas d’ATP.' }] });
+bulle($('feedback'), 'Pourquoi, sans dioxygène, la mitochondrie ne fabrique-t-elle plus d’ATP ?');
+setTimeout(() => { if (!chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+window.__sim = { chrono, scene, M };
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

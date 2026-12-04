@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pendant T, l’onde avance de λ — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-periodiques-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="En haut, une corde reliée à un vibreur : l’onde avance ; en bas, la courbe y_S(t) de la source se trace en même temps. Quand la source a fait une période T, le front a avancé de λ ; deux périodes, deux λ ; d’où λ = v·T"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="ajouts.js"></script>
+<script src="anim.js"></script>
+<script>
+/*
+ * Banque, C4 « exploiter λ = v·T » et C3 (double périodicité) (04/12/2026). Autre approche que corde.html?vue=avance :
+ * les DEUX registres en même temps — la corde (l'espace) en haut, le film de la source y_S(t) (le temps) en bas, à la
+ * même échelle de lecture. Quand la source a fait une période T, le front est exactement à λ ; à 2T, à 2λ ; d'où
+ * λ = v·T, v = λ/T = λ·N. Valeurs du cours : λ = 0,50 m, T = 0,50 s, v = 1 m/s (corde de 2 m).
+ * Modèle : y(x, t) = y_S(t − x/v), y_S(t) = sin 2πt/T pour t ≥ 0, 0 avant. Ralenti pour l'œil (4 s d'écran pour 1 s,
+ * dit dans la bulle) ; l'horloge affiche le vrai temps. Corde : Lexique.physique.ondes.corde ; vibreur : ajouts.js
+ * (copie fidèle du vibreur du cours, absent du lexique).
+ */
+const V = 1, TT = 0.5, LAM = 0.5, RALENTI = 4, DEB = 0.4;
+const XS = 110, XF = 690, PX = 290, Y0 = 112, K = 34, GY = 286, GK = 36;   // 1 m = 290 px ; 1 s = 290 px sur le film
+const tp = S => Math.max(0, (S.t - DEB) / RALENTI);
+const yS = t => (t <= 0 ? 0 : Math.sin(2 * Math.PI * t / TT));
+const M = { depart: DEB, une_periode: DEB + TT * RALENTI, deux_periodes: DEB + 2 * TT * RALENTI, relation: DEB + 2 * TT * RALENTI + 1.2, calcul: DEB + 2 * TT * RALENTI + 2.8 };
+const MOTIFS = { depart: 'le vibreur démarre', une_periode: 't = T : la source a fait une période, le front est à λ', deux_periodes: 't = 2T : le front est à 2λ', relation: 'pendant T, l’onde avance de λ', calcul: 'λ = v·T, v = λ/T = 1 m/s' };
+const fr2 = x => x.toFixed(2).replace('.', ',');
+
+function dessiner(c, scene, S) {
+  scene.cadre(37);
+  const t = tp(S), front = Math.min(XF, XS + V * t * PX);
+  c.direct(() => {
+    const ctx = c.ctx, pts = [];
+    for (let x = XS; x <= XF; x += 3) pts.push([x, Y0 - K * yS(t - (x - XS) / PX / V)]);
+    window.Lexique.physique.ondes.corde(ctx, pts, 6);
+    window.AjoutsOndes.vibreur(ctx, XS, Y0 - K * yS(t), Y0 + K + 18, S.t > DEB);
+    // le film de la source, tracé jusqu'à l'instant t
+    const f = [];
+    for (let u = 0; u <= Math.min(t, 2); u += 0.004) f.push([XS + u * PX, GY - GK * yS(u)]);
+    if (f.length > 1) window.Lexique.physique.ondes.trace(ctx, f, '#e2e8f0', 2.4);
+    if (S.t >= DEB && front < XF) { ctx.save(); ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(front, Y0, 5, 0, 7); ctx.fill(); ctx.restore(); }
+  });
+  c.direct(() => c.texte(`t = ${fr2(t)} s`, 748, 28, { couleur: 'jaune', taille: 22, align: 'right' }));
+  c.texte('S', XS - 30, Y0 - 8, { couleur: 'blanc', taille: 20 });
+  c.texte('corde : l’espace', XF, 182, { couleur: 'faible', taille: 17, align: 'right' });
+  c.axe(XS, GY, XF + 30, GY);
+  c.ligne(XS, GY + GK + 16, XS, GY - GK - 18, { couleur: 'faible', largeur: 1.6 });
+  c.texte('y_S', XS - 40, GY + 6, { couleur: 'blanc', taille: 19 });
+  c.texte('t (s)', XF + 34, GY + 26, { couleur: 'faible', taille: 17, align: 'right' });
+  c.texte('film de la source : le temps', XF, GY + GK + 34, { couleur: 'faible', taille: 17, align: 'right' });
+  c.repere('corde', XS, Y0 - K - 6, XF - XS, 2 * K + 12, 'la corde');
+  c.repere('film', XS, GY - GK - 6, XF - XS, 2 * GK + 12, 'le film y_S(t) de la source');
+  for (const [nom, k] of [['une_periode', 1], ['deux_periodes', 2]]) {
+    if (!S.vu(nom)) continue;
+    c.depuis(M[nom]);
+    const xa = XS + (k - 1) * LAM * PX, xb = XS + k * LAM * PX;
+    c.ligne(xb, Y0 - K - 4, xb, Y0 + K + 4, { couleur: 'cyan', largeur: 1.6, pointille: [5, 5] });
+    c.cote(xa, 58, xb, 58, 'λ', { couleur: 'cyan', largeur: 1.8, taille: 22 });
+    c.ligne(xb, GY - GK - 4, xb, GY + 6, { couleur: 'violet', largeur: 1.6, pointille: [5, 5] });
+    c.cote(xa, GY - GK - 14, xb, GY - GK - 14, 'T', { couleur: 'violet', largeur: 1.8, taille: 22 });
+    c.texte(k === 1 ? 't = T : front à λ' : 't = 2T : front à 2λ', 748, k === 1 ? 70 : 100, { couleur: 'cyan', taille: 19, align: 'right' });
+    c.repere(nom, xa, 30, xb - xa, GY - 20, k === 1 ? 'une période, une longueur d’onde' : 'deux périodes, deux longueurs d’onde');
+  }
+  if (S.vu('relation')) {
+    c.depuis(M.relation);
+    c.texte('Pendant une période T, l’onde avance de λ', 380, 366, { couleur: 'jaune', taille: 22, align: 'center' });
+    c.repere('relation', 150, 344, 460, 30, 'pendant T, l’onde avance de λ');
+  }
+  if (S.vu('calcul')) {
+    c.depuis(M.calcul);
+    c.texte('λ = v·T   ⇔   v = ⟦λ|T⟧ = ⟦0,50|0,50⟧ = 1 m/s   ;   v = λ·N', 380, 404, { couleur: 'vert', taille: 21, align: 'center' });
+    c.repere('calcul', 120, 382, 520, 34, 'λ = v·T');
+  }
+  return c.fin();
+}
+function ceQuiSeVoit(S) {
+  const t = tp(S);
+  const m = [`Corde peinte reliée à un vibreur en S (en haut) ; film de la source y_S(t) tracé en blanc (en bas). Horloge : t = ${fr2(t)} s.`];
+  m.push(t <= 0 ? 'Le vibreur n’a pas encore démarré.' : `Le front (point jaune) est à ${fr2(Math.min(2, V * t))} m de S ; la source a fait ${fr2(t / TT)} période(s).`);
+  if (S.vu('une_periode')) m.push('Coté : λ sur la corde (cyan) et T sur le film (violet) : à t = T le front est à λ.');
+  if (S.vu('deux_periodes')) m.push('Deuxième λ et deuxième T cotés : à t = 2T le front est à 2λ.');
+  if (S.vu('relation')) m.push('Écrit en jaune : pendant une période T, l’onde avance de λ.');
+  if (S.vu('calcul')) m.push('Écrit en vert : λ = v·T ⇔ v = λ/T = 0,50/0,50 = 1 m/s ; v = λ·N.');
+  return m.join(' ');
+}
+BanqueAnim({ id: 'banque_phys_ch2_periode_avance_lambda', titre: 'Pendant T, l’onde avance de λ', moments: M, motifs: MOTIFS, tfin: M.calcul + 1.6, large: false,
+  dessiner, ceQuiSeVoit,
+  debut: 'Regarde ensemble la corde et le film de la source (ralenti 4 fois).', fin: 'λ = v·T : pendant T, l’onde avance de λ.',
+  texte: 'Corde (λ = 0,50 m) reliée à un vibreur (T = 0,50 s), v = 1 m/s. En haut la corde, en bas le film y_S(t) de la source, tracés en même temps (ralenti). À t = T, le front est à λ ; à 2T, à 2λ. Donc λ = v·T, v = λ/T = λ·N = 1 m/s.',
+  explication: [
+    { repere: 'une_periode', texte: 'La source a fait une période : le front est arrivé à une longueur d’onde.' },
+    { repere: 'deux_periodes', texte: 'Deux périodes : deux longueurs d’onde.' },
+    { repere: 'calcul', texte: 'Donc lambda égale v fois T, et v égale lambda sur T : un mètre par seconde.' },
+  ] });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

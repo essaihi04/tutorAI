@@ -51,17 +51,17 @@ function dessinerPage(c, S, marque) {
   if (ch) {
     c.ligne(O.x, PY(E), PX(TMAX), PY(E), { couleur: 'blanc', largeur: 1.6, pointille: [8, 6] });
     c.texte('asymptote u_C = E', PX(TMAX), PY(E) - 10, { couleur: 'blanc', taille: 15, align: 'right' });
-  } else c.texte('asymptote : l’axe des temps', PX(TMAX), O.y - 12, { couleur: 'blanc', taille: 15, align: 'right' });
+  } else c.texte('asymptote : l’axe des temps', PX(TMAX), O.y - 40, { couleur: 'blanc', taille: 15, align: 'right' });
   marque(c, 'asymptote');
   c.pause(.3);
   // le point P et sa tangente (P suit S.tp ; pendant la phase « pourcent », il glisse de 0 à τ)
   const tp = S.tpVu, up = uC(v, tp), tr = tRencontre(v, tp), ur = ch ? E : 0;
   const ext = .12, te = tr + ext * TAU, ue = up + pente(v, tp) * (te - tp);
   c.ligne(PX(Math.max(0, tp - .35 * TAU)), PY(up + pente(v, tp) * (Math.max(0, tp - .35 * TAU) - tp)), PX(te), PY(ue), { couleur: 'orange', largeur: 2.6, duree: .8 });
-  c.cote(PX(tp), PY(ur) + (ch ? -18 : 18), PX(tr), PY(ur) + (ch ? -18 : 18), '', { couleur: 'orange', largeur: 1.6 });
-  c.texte('τ', (PX(tp) + PX(tr)) / 2, PY(ur) + (ch ? -26 : 44), { couleur: 'orange', taille: 20, align: 'center' });
-  c.ligne(PX(tr), PY(ur), PX(tr), O.y, { couleur: 'orange', largeur: 1.2, pointille: [3, 5] });
-  c.ligne(PX(tp), PY(up), PX(tp), O.y, { couleur: 'faible', largeur: 1.2, pointille: [3, 5] });
+  c.cote(PX(tp), PY(ur) + (ch ? -18 : 36), PX(tr), PY(ur) + (ch ? -18 : 36), '', { couleur: 'orange', largeur: 1.6 });
+  c.texte('τ', (PX(tp) + PX(tr)) / 2, PY(ur) + (ch ? -26 : 62), { couleur: 'orange', taille: 20, align: 'center' });
+  if (ch) c.ligne(PX(tr), PY(ur), PX(tr), O.y, { couleur: 'orange', largeur: 1.2, pointille: [3, 5] }); else c.ligne(PX(tr), O.y, PX(tr), O.y + 36, { couleur: 'orange', largeur: 1.2, pointille: [3, 5] });
+  c.ligne(PX(tp), PY(up), PX(tp), ch ? O.y : O.y + 36, { couleur: 'faible', largeur: 1.2, pointille: [3, 5] });
   c.point(PX(tp), PY(up), 7, 'jaune');
   c.texte('P', PX(tp) + (ch ? -14 : 12), PY(up) + (ch ? -10 : -10), { couleur: 'jaune', taille: 18, align: ch ? 'right' : 'left' });
   const pct = Math.round(up / E * 100), surTau = Math.abs(tp - TAU) < .006;

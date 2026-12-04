@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La pente de E(t) : dE/dt = −(R + r)·i² — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/circuit-rlc-tableau/rlc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="En haut l’énergie totale E(t) en blanc (E_e rouge, E_m vert), en bas i(t) en vert ; un curseur vertical que l’on fait glisser montre la tangente à E(t) et la valeur de i : la pente de E vaut −(R + r)·i², nulle quand i = 0, la plus forte quand |i| est maximale"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Balayer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/commun.js"></script>
+<script>
+/*
+ * Banque du tuteur, cours phys_ch8_circuit_RLC (04/12/2026) — simulation « la pente de E(t) ».
+ * Circuit RLC série du cours : E = 6 V, C = 4 µF, L = 0,1 H, R + r = 20 Ω (régime pseudo-périodique, T ≈ 4 ms).
+ * Solution exacte de L·q'' + (R + r)·q' + q/C = 0 ; i = C·du_C/dt ; E = ½·C·u_C² + ½·L·i² (µJ).
+ * L’élève fait glisser le curseur t : tangente orange à E(t) (pente calculée numériquement sur E) et valeur
+ * −(R + r)·i² (mW = µJ/ms) : les deux sont égales ; nulles quand i = 0 (paliers), maximales quand |i| est maximale.
+ * Moments (play_until) : pente_max (t = T/4), palier (t = T/2), sommet (t = T : |ΔE| entre deux sommets de u_C).
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const $ = id => document.getElementById(id);
+const E0 = 6, C = 4e-6, L = .1, RT = 20, W0 = 1 / Math.sqrt(L * C), A = RT / (2 * L), WP = Math.sqrt(W0 * W0 - A * A), T = 2 * Math.PI / WP * 1000;
+const uC = tms => { const t = tms / 1000; return E0 * Math.exp(-A * t) * (Math.cos(WP * t) + A / WP * Math.sin(WP * t)); };
+const iC = tms => -C * E0 * (W0 * W0 / WP) * Math.exp(-A * tms / 1000) * Math.sin(WP * tms / 1000);   // A (dérivée exacte)
+const Ee = t => .5 * C * uC(t) ** 2 * 1e6, Em = t => .5 * L * iC(t) ** 2 * 1e6, Et = t => Ee(t) + Em(t);   // µJ
+const TMAX = 9;
+const S = { t: T / 4, running: false, pause: false, fait: false, cible: null, emis: 0 };
+const X0 = 80, X1 = 560, YE = 225, KE = 2.1, YI = 330, KI = 1.35;
+const X = t => X0 + t / TMAX * (X1 - X0), YEn = e => YE - e * KE, YIn = i => YI - i * 1000 * KI;
+const f1 = v => fr(Math.abs(v) < 5e-2 ? 0 : v, 1).replace('-', '−');
+
+function dessiner(c) {
+  scene.cadre(3);
+  c.fleche(X0 - 6, YE, X1 + 14, YE, { couleur: 'blanc', largeur: 1.8 }); c.fleche(X0, YE + 6, X0, YEn(72) - 26, { couleur: 'blanc', largeur: 1.8 });
+  c.texte('énergie (µJ)', X0 + 10, YEn(72) - 22, { couleur: 'blanc', taille: 17 }); c.texte('72', X0 - 8, YEn(72) + 6, { couleur: 'faible', taille: 15, align: 'right' });
+  c.fleche(X0 - 6, YI, X1 + 14, YI, { couleur: 'blanc', largeur: 1.8 }); c.fleche(X0, YI + 60, X0, YI - 62, { couleur: 'blanc', largeur: 1.8 });
+  c.texte('i (mA)', X0 - 10, YI - 46, { couleur: 'vert', taille: 17, align: 'right' }); c.texte('t (ms)', X1 + 14, YI + 26, { couleur: 'blanc', taille: 16, align: 'right' });
+  [['T', T], ['2T', 2 * T]].forEach(([s, t]) => { c.ligne(X(t), YE - 4, X(t), YE + 4, { largeur: 1.6 }); c.ligne(X(t), YI - 4, X(t), YI + 4, { largeur: 1.6 }); c.texte(s, X(t), YE + 24, { couleur: 'faible', taille: 15, align: 'center' }); });
+  c.courbe(s => [X(s * TMAX), YEn(Ee(s * TMAX))], 220, { couleur: 'rouge', largeur: 1.8, alpha: .7, net: true });
+  c.courbe(s => [X(s * TMAX), YEn(Em(s * TMAX))], 220, { couleur: 'vert', largeur: 1.8, alpha: .7, net: true });
+  c.courbe(s => [X(s * TMAX), YEn(Et(s * TMAX))], 220, { couleur: 'blanc', largeur: 3.4, net: true });
+  c.texte('E', X(7.4), YEn(Et(7.4)) - 12, { couleur: 'blanc', taille: 20, align: 'center' });
+  c.courbe(s => [X(s * TMAX), YIn(iC(s * TMAX))], 220, { couleur: 'vert', largeur: 3, net: true });
+  c.texte('R + r = 20 Ω', 600, 64, { couleur: 'blanc', taille: 18 });
+  c.texte('⟦dE|dt⟧ = −(R + r)·i²', 600, 112, { couleur: 'jaune', taille: 20 });
+  c.repere('energie', X0, YEn(72) - 10, X1 - X0, YE - YEn(72) + 10, 'l’énergie totale E(t) (blanc), E_e (rouge), E_m (vert)');
+  c.repere('courant', X0, YI - 60, X1 - X0, 120, 'l’intensité i(t)');
+  c.direct(() => {
+    const t = S.t, e = Et(t), i = iC(t), h = 1e-3, pente = (Et(t + h) - Et(t - h)) / (2 * h);   // µJ/ms = mW
+    const pJ = -RT * i * i * 1000;                                                                 // mW
+    // Le curseur (poignée en haut), la tangente à E, le point sur i.
+    c.ligne(X(t), YEn(72) - 6, X(t), YI + 58, { couleur: 'jaune', largeur: 1.6, pointille: [6, 5], tremble: 0 });
+    c.point(X(t), YEn(72) - 14, 8, 'jaune');
+    const d = .55; c.ligne(X(t - d), YEn(e - pente * d), X(t + d), YEn(e + pente * d), { couleur: 'orange', largeur: 3.4, tremble: 0 });
+    c.point(X(t), YEn(e), 5.5, 'jaune'); c.point(X(t), YIn(i), 5.5, 'jaune');
+    c.repere('curseur', X(t) - 14, YEn(72) - 26, 28, YI - YEn(72) + 86, 'le curseur t : on le fait glisser');
+    // Deux sommets de u_C (t = 0 et t = T) : l’énergie perdue, quand le curseur a dépassé T.
+    if (t >= T - 1e-6) {
+      const e2 = Ee(T);
+      c.ligne(X(T) + 22, YEn(72), X(T) + 22, YEn(e2), { couleur: 'vert', largeur: 3, tremble: 0 });
+      c.ligne(X(0), YEn(72), X(T) + 30, YEn(72), { couleur: 'vert', largeur: 1.4, pointille: [5, 5], tremble: 0 });
+      c.texte('|ΔE|', X(T) + 30, (YEn(72) + YEn(e2)) / 2 + 6, { couleur: 'vert', taille: 18 });
+      c.texte(`|ΔE| = ⟦1|2⟧·C·(6² − ${f1(uC(T))}²) ≈ ${fr(72 - e2, 0)} µJ`, 600, 372, { couleur: 'vert', taille: 16, max: 160 });
+    }
+    // La colonne de droite : les valeurs au curseur.
+    c.texte(`t = ${fr(t, 2)} ms`, 600, 160, { couleur: 'blanc', taille: 18 });
+    c.texte(`i = ${f1(i * 1000)} mA`, 600, 196, { couleur: 'vert', taille: 18 });
+    c.texte(`pente de E = ${f1(pente)} mW`, 600, 238, { couleur: 'orange', taille: 17 });
+    c.texte(`−(R + r)·i² = ${f1(pJ)} mW`, 600, 270, { couleur: 'vert', taille: 17 });
+    const msg = Math.abs(i * 1000) < 2 ? 'i ≈ 0 : palier, E ne baisse pas' : Math.abs(i * 1000) > 28 ? '|i| grand : E baisse vite' : 'E baisse (effet Joule)';
+    c.texte(msg, 600, 316, { couleur: Math.abs(i * 1000) < 2 ? 'jaune' : 'blanc', taille: 17, max: 160 });
+    c.repere('valeurs', 594, 140, 162, 190, 'les valeurs au curseur : pente de E et −(R + r)·i²');
+  });
+  return c.fin();
+}
+const canvas = $('canvas');
+const scene = window.OndesTableau.Scene(canvas, dessiner, {});
+const MOMENTS = { pente_max: T / 4, palier: T / 2, sommet: T };
+scene.avancer = dt => {
+  if (!S.running) return false;
+  S.t = Math.min(TMAX, S.t + dt / 1.2);
+  const fin = S.cible !== null ? MOMENTS[S.cible] : TMAX;
+  if (S.t >= fin) {
+    S.t = fin; S.running = false; S.pause = fin < TMAX && S.cible !== 'sommet' ? true : false; S.fait = !S.pause;
+    $('run').textContent = S.pause ? 'Reprendre' : 'Balayer';
+    bulle($('feedback'), texteMoment(S.cible), 'good'); S.cible = null; pont.noter(S.fait ? 'finished' : 'pause'); pont.emettre();
+  } else if (performance.now() - S.emis > 400) { S.emis = performance.now(); pont.emettre(); }
+  return true;
+};
+function texteMoment(m) {
+  return ({ pente_max: 'Arrêt sur image : |i| maximale, la pente de E est la plus forte.', palier: 'Arrêt sur image : i = 0, la tangente est horizontale : un palier.',
+    sommet: 'Arrêt sur image : entre les sommets t = 0 et t = T, E a perdu |ΔE| par effet Joule.' })[m] || 'Fais glisser le curseur : compare la pente de E et −(R + r)·i².';
+}
+function start() { S.t = 0; S.running = true; S.pause = false; S.fait = false; S.cible = null; $('run').textContent = 'Pause'; bulle($('feedback'), 'Le curseur balaie : la tangente suit E(t).'); pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; $('run').textContent = 'Reprendre'; pont.noter('pause'); pont.emettre(); }
+function resume() { if (S.running) return; if (!S.pause || S.t >= TMAX) return start(); S.running = true; S.pause = false; $('run').textContent = 'Pause'; pont.noter('resume'); pont.emettre(); }
+function reset() { S.t = T / 4; S.running = false; S.pause = false; S.fait = false; S.cible = null; $('run').textContent = 'Balayer'; bulle($('feedback'), accueil); scene.sale = true; pont.emettre(); }
+function playUntil(p) {
+  const m = p.moment in MOMENTS ? p.moment : null; if (!m) return;
+  if (S.t > MOMENTS[m] + 1e-6 || S.fait) S.t = 0;
+  S.cible = m; S.running = true; S.pause = false; S.fait = false; $('run').textContent = 'Pause'; pont.noter('play_until', { moment: m }); pont.emettre();
+}
+function setTime(p) { const t = +p.time_s * 1000; if (!Number.isFinite(t)) return; S.t = Math.max(0, Math.min(TMAX, t)); S.running = false; S.pause = true; scene.sale = true; pont.noter('set_time', { time_s: +p.time_s }); pont.emettre(); }
+window.Tableau.glisser(canvas, {
+  toucher: (x, y) => { const [a, b] = scene.local(x, y); return a > X0 - 10 && a < X1 + 10 && b > YEn(72) - 34 && b < YI + 62 ? 't' : null; },
+  bouger: (id, x, y) => { const [a] = scene.local(x, y); S.t = Math.max(0, Math.min(TMAX, (a - X0) / (X1 - X0) * TMAX)); S.running = false; scene.sale = true; },
+  lacher: () => { pont.noter('set_time', { time_s: +(S.t / 1000).toFixed(5) }); pont.emettre(); },
+});
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+const accueil = 'Fais glisser le curseur : là où i = 0, E fait un palier.';
+function ceQuiSeVoit() {
+  const i = iC(S.t) * 1000, h = 1e-3, pente = (Et(S.t + h) - Et(S.t - h)) / (2 * h);
+  return `RLC (C = 4 µF, L = 0,1 H, R + r = 20 Ω, T ≈ ${fr(T, 2)} ms). Curseur à t = ${fr(S.t, 2)} ms : E = ${fr(Et(S.t), 1)} µJ, i = ${fr(i, 1)} mA, pente de E = ${fr(pente, 1)} mW = −(R + r)·i² = ${fr(-RT * (i / 1000) ** 2 * 1000, 1)} mW.`
+    + (S.t >= T - 1e-6 ? ` Écrit : |ΔE| ≈ ${fr(72 - Ee(T), 0)} µJ entre les sommets t = 0 et t = T.` : '');
+}
+window.Tableau.explication({ pente: [
+  { repere: 'curseur', texte: 'Le curseur choisit un instant : la tangente orange donne la pente de E à cet instant.' },
+  { repere: 'valeurs', texte: 'La pente de E vaut toujours −(R + r)·i² : nulle quand i = 0, la plus forte quand |i| est maximale.' },
+  { repere: 'energie', texte: 'E descend par paliers : l’énergie part en chaleur dans la résistance (effet Joule).' },
+] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'play_until', 'set_time'];
+const config = { id: 'banque_rlc_pente_energie', version: '1.0', title: 'La pente de E(t) : dE/dt = −(R + r)·i²', variants: [{ id: 'pente', label: 'pente' }], commands: commandes,
+  command_schema: { play_until: { moment: Object.keys(MOMENTS).join(' | ') }, set_time: { time_s: `0..${TMAX / 1000}` } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'RLC série du cours (C = 4 µF, L = 0,1 H, R + r = 20 Ω, u_C(0) = 6 V). E(t) = ½·C·u_C² + ½·L·i² descend par paliers ; un curseur montre la tangente à E et i : dE/dt = −(R + r)·i² (nulle quand i = 0, la plus forte quand |i| est maximale). Entre les sommets t = 0 (6 V) et t = T (≈ 4 V), |ΔE| = ½·C·(U₁² − U₂²) ≈ 40 µJ.',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : (S.fait ? 'finished' : 'idle'), ce_qui_se_voit: ceQuiSeVoit(),
+    moments: Object.fromEntries(Object.entries(MOMENTS).map(([k, v]) => [k, +(v / 1000).toFixed(6)])), time_s: +(S.t / 1000).toFixed(6), i_mA: +(iC(S.t) * 1000).toFixed(1) }),
+  progression: () => Math.min(1, S.t / TMAX),
+  executer: (cmd, p) => ({ start, pause, resume, reset, play_until: () => playUntil(p), set_time: () => setTime(p) })[cmd]?.() });
+bulle($('feedback'), accueil);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

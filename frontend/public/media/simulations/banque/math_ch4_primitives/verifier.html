@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vérifier une primitive : on dérive F</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Calcul à la craie : on dérive F terme à terme, chaque terme et sa dérivée s’allument, on retrouve f, conclusion encadrée en vert"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch4_primitives/outils.js"></script>
+<script>
+/*
+ * Banque des visuels, cours « Fonctions primitives » (math_ch4_primitives), compétence K1 (vérifier une primitive).
+ * Vues :
+ *   ?vue=deriver : F(x) = x² + 1/x, f(x) = 2x − 1/x² sur ]0 ; +∞[ ; on dérive F terme à terme (chaque terme et sa dérivée
+ *                  s’allument l’un après l’autre), on retrouve f, conclusion. Moments : enonce, derivable, terme1, terme2,
+ *                  egal, conclusion, piege. Repères : enonce, derivable, termes, egal, conclusion, piege.
+ *   ?vue=piege   : F(x) = x² + 1/x + 7 : primitiver f et comparer conduit à une conclusion FAUSSE ; dériver F donne f.
+ *                  Moments : enonce, faux, juste, retenir. Repères : faux, juste, retenir.
+ */
+const { rangee, allumer, encadrer, coche, croix } = window.BanquePrim;
+
+MathsTableau.page({ net: true,
+  id: 'banque_pr_verifier', titre: 'Vérifier une primitive',
+  texte: 'Banque des visuels (math_ch4_primitives, K1) : pour montrer que F est une primitive de f sur I, on dérive F (F dérivable sur I, F′(x) = f(x) pour tout x de I, conclusion sur I) ; on ne primitive pas f pour comparer.',
+  vues: {
+    deriver: {
+      titre: 'Vérifier : on dérive F terme à terme',
+      dessiner(c, K) {
+        c.texte('F(x) = x² + ⟦1|x⟧   ;   f(x) = 2x − ⟦1|x²⟧   ;   I = ]0 ; +∞[', 30, 50, { couleur: 'blanc', taille: 23 });
+        c.repere('enonce', 24, 18, 600, 50, 'l’énoncé : F, f et I');
+        K.marque('enonce');
+        c.pause(.3);
+        c.texte('①', 30, 110, { couleur: 'jaune', taille: 23 });
+        c.texte('F est dérivable sur ]0 ; +∞[ (somme de fonctions dérivables).', 62, 110, { couleur: 'blanc', taille: 22 });
+        c.repere('derivable', 24, 86, 690, 34, 'ligne 1 : F est dérivable sur I');
+        K.marque('derivable');
+        // Terme à terme : la ligne de F, puis la ligne de F′, chaque terme sous le sien.
+        c.pause(.3);
+        c.texte('②', 30, 182, { couleur: 'jaune', taille: 23 });
+        const R1 = rangee(c, 62, 182, ['F(x)  =  ', { t: 'x²', couleur: 'cyan' }, '   +   ', { t: '⟦1|x⟧', couleur: 'cyan' }], { taille: 24 });
+        const xa = R1.pos[1].x + R1.pos[1].w / 2, xb = R1.pos[3].x + R1.pos[3].w / 2;
+        // première paire : x² → 2x
+        c.pause(.2);
+        allumer(c, R1, 1);
+        c.fleche(xa, 200, xa, 240, { couleur: 'faible', largeur: 2, tete: 8 });
+        c.texte('dériver', xa + 8, 226, { couleur: 'faible', taille: 16 });
+        const R2 = { pos: [] };
+        const w0 = c.largeurTexte('F′(x)  =  ', 24);
+        c.texte('F′(x)  =  ', 62, 276, { couleur: 'blanc', taille: 24 });
+        c.texte('2x', xa - c.largeurTexte('2x', 24) / 2, 276, { couleur: 'cyan', taille: 24 });
+        const L1 = { pos: [{ x: xa - c.largeurTexte('2x', 24) / 2, w: c.largeurTexte('2x', 24) }], y: 276, t: 24 };
+        allumer(c, L1, 0);
+        K.marque('terme1');
+        // deuxième paire : 1/x → −1/x²
+        c.pause(.3);
+        allumer(c, R1, 3);
+        c.fleche(xb, 210, xb, 240, { couleur: 'faible', largeur: 2, tete: 8 });
+        c.texte('+', (xa + xb) / 2 - 6, 276, { couleur: 'blanc', taille: 24 });
+        const s2 = '(−⟦1|x²⟧)', w2 = c.largeurTexte(s2, 24);
+        c.texte(s2, xb - w2 / 2, 276, { couleur: 'cyan', taille: 24 });
+        allumer(c, { pos: [{ x: xb - w2 / 2, w: w2, frac: true }], y: 276, t: 24 }, 0);
+        c.repere('termes', 56, 150, xb + w2 / 2 - 40, 150, 'chaque terme de F et sa dérivée');
+        K.marque('terme2');
+        // = 2x − 1/x² = f(x)
+        c.pause(.3);
+        const xe = xb + w2 / 2 + 16;
+        c.texte('= 2x − ⟦1|x²⟧ = f(x)', xe, 276, { couleur: 'vert', taille: 24 });
+        coche(c, xe + c.largeurTexte('= 2x − ⟦1|x²⟧ = f(x)', 24) + 12, 272);
+        c.repere('egal', xe - 6, 240, c.largeurTexte('= 2x − ⟦1|x²⟧ = f(x)', 24) + 44, 56, 'on retrouve f(x)');
+        K.marque('egal');
+        // ③ conclusion encadrée
+        c.pause(.3);
+        c.texte('③', 30, 350, { couleur: 'jaune', taille: 23 });
+        const R3 = rangee(c, 62, 350, ['Donc F est une primitive de f sur ]0 ; +∞[.'], { taille: 23, couleur: 'vert' });
+        encadrer(c, R3, 'vert');
+        c.repere('conclusion', 50, 320, R3.x1 - 30, 46, 'ligne 3 : la conclusion sur I');
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ Écrire « pour tout x de I » et l’intervalle : sans eux, la vérification est incomplète.', 30, 404, { couleur: 'rose', taille: 19, max: 700 });
+        c.repere('piege', 24, 384, 700, 30, 'le piège : oublier l’intervalle');
+        K.marque('piege');
+      },
+      decrire: {
+        enonce: 'En haut : F(x) = x² + 1/x, f(x) = 2x − 1/x², I = ]0 ; +∞[ (fractions écrites en vraies fractions).',
+        derivable: 'Ligne ① : F est dérivable sur ]0 ; +∞[ (somme de fonctions dérivables).',
+        terme1: 'Ligne ② : F(x) = x² + 1/x ; le terme x² s’allume, une flèche « dériver » descend vers 2x qui s’allume.',
+        terme2: 'Le terme 1/x s’allume, sa dérivée (−1/x²) s’allume dessous : F′(x) = 2x + (−1/x²).',
+        egal: 'À droite, en vert : = 2x − 1/x² = f(x), avec une coche.',
+        conclusion: 'Ligne ③ encadrée en vert : Donc F est une primitive de f sur ]0 ; +∞[.',
+        piege: 'En rose : écrire « pour tout x de I » et l’intervalle.',
+      },
+      motifs: { enonce: 'l’énoncé', derivable: 'F dérivable sur I', terme1: 'la dérivée de x²', terme2: 'la dérivée de 1/x', egal: 'on retrouve f', conclusion: 'la conclusion', piege: 'le piège' },
+      explication: [
+        { repere: 'enonce', texte: 'F et f sont données, sur I = ]0 ; +∞[.' },
+        { repere: 'derivable', texte: 'D’abord : F est dérivable sur I.' },
+        { repere: 'termes', texte: 'On dérive F terme à terme : x² donne 2x, 1/x donne −1/x².' },
+        { repere: 'egal', texte: 'On retrouve exactement f(x).' },
+        { repere: 'conclusion', texte: 'On conclut sur l’intervalle I.' },
+      ],
+    },
+    piege: {
+      titre: 'Le piège : primitiver f et comparer',
+      dessiner(c, K) {
+        c.texte('F(x) = x² + ⟦1|x⟧ + 7   ;   f(x) = 2x − ⟦1|x²⟧   ;   I = ]0 ; +∞[', 30, 50, { couleur: 'blanc', taille: 23 });
+        c.texte('F est-elle une primitive de f sur I ?', 30, 96, { couleur: 'jaune', taille: 22 });
+        K.marque('enonce');
+        // Colonne de gauche : la méthode fausse
+        c.pause(.3);
+        c.texte('✗ On primitive f :', 30, 156, { couleur: 'rose', taille: 22 });
+        c.texte('x² + ⟦1|x⟧', 50, 214, { couleur: 'blanc', taille: 24 });
+        c.texte('≠ F(x) à cause du 7…', 50, 262, { couleur: 'blanc', taille: 21 });
+        c.texte('« donc F n’est pas', 50, 304, { couleur: 'rose', taille: 21 });
+        c.texte('une primitive » : FAUX', 50, 334, { couleur: 'rose', taille: 21 });
+        croix(c, 300, 322, 11);
+        c.repere('faux', 24, 130, 320, 220, 'la méthode fausse');
+        K.marque('faux');
+        // Colonne de droite : la méthode juste
+        c.pause(.4);
+        c.ligne(368, 136, 368, 346, { couleur: 'tresfaible', largeur: 1.4 });
+        c.texte('✓ On dérive F :', 392, 156, { couleur: 'vert', taille: 22 });
+        c.texte('F′(x) = 2x − ⟦1|x²⟧ + 0', 410, 214, { couleur: 'blanc', taille: 24 });
+        c.texte('= f(x)', 410, 262, { couleur: 'vert', taille: 24 });
+        coche(c, 410 + c.largeurTexte('= f(x)', 24) + 12, 258);
+        const R = rangee(c, 410, 318, ['Donc F est une primitive', ], { taille: 21, couleur: 'vert' });
+        c.texte('de f sur ]0 ; +∞[.', 410, 346, { couleur: 'vert', taille: 21 });
+        c.repere('juste', 386, 130, 360, 228, 'la méthode juste');
+        K.marque('juste');
+        c.pause(.4);
+        c.texte('f a une infinité de primitives (F + k) : pour vérifier, on DÉRIVE F.', 30, 400, { couleur: 'jaune', taille: 21, max: 710 });
+        c.repere('retenir', 24, 378, 712, 32, 'à retenir');
+        K.marque('retenir');
+      },
+      decrire: {
+        enonce: 'En haut : F(x) = x² + 1/x + 7, f(x) = 2x − 1/x², I = ]0 ; +∞[ ; question en jaune : F est-elle une primitive de f sur I ?',
+        faux: 'À gauche, en rose : on primitive f et on trouve x² + 1/x, différent de F à cause du 7 : « donc F n’est pas une primitive » — FAUX (croix rose).',
+        juste: 'À droite, en vert : on dérive F : F′(x) = 2x − 1/x² + 0 = f(x) (coche) ; donc F est une primitive de f sur ]0 ; +∞[.',
+        retenir: 'En bas, en jaune : f a une infinité de primitives (F + k) : pour vérifier, on dérive F.',
+      },
+      motifs: { enonce: 'l’énoncé', faux: 'la méthode fausse', juste: 'la méthode juste', retenir: 'à retenir' },
+      explication: [
+        { repere: 'faux', texte: 'Primitiver f donne UNE primitive, pas forcément celle de l’énoncé.' },
+        { repere: 'juste', texte: 'On dérive F : la constante 7 disparaît, on retrouve f.' },
+        { repere: 'retenir', texte: 'Vérifier une primitive, c’est dériver.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

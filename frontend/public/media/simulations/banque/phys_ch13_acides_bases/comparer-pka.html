@@ -42,9 +42,9 @@ function calcul(pKa) {
 }
 const AX = { x: 74, y0: 384, y1: 70 };
 const AY = p => AX.y0 - p / 14 * (AX.y0 - AX.y1);
-const BEC = [{ x: 210, y: 236, w: 104, h: 104 }, { x: 360, y: 236, w: 104, h: 104 }];
-const PMS = [{ x: 200, y: 118, w: 124, h: 62 }, { x: 350, y: 118, w: 124, h: 62 }];
-const TB = { x: 540, w: 64, y0: 340, h: 230 };
+const BEC = [{ x: 196, y: 236, w: 100, h: 104 }, { x: 334, y: 236, w: 100, h: 104 }];
+const PMS = [{ x: 186, y: 118, w: 120, h: 62 }, { x: 324, y: 118, w: 120, h: 62 }];
+const TB = { x: 476, w: 78, y0: 340, h: 220 };
 const nom = (k) => CFG.noms[P['pKa' + (k + 1)]] || `${CFG.mot} ${k + 1}`;
 const pk = v => fr(v, Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 2 : 1);
 
@@ -104,19 +104,18 @@ function dessiner(c, D) {
       [0, 1].forEach(k => {
         const h = TB.h * R[k].tau * f, x = TB.x + k * TB.w;   // barres collées
         window.Rendu.barre(c, x, TB.y0 - h, TB.w, h, COL[k]);
-        c.texte(`τ${k ? '₂' : '₁'} = ${fr(R[k].tau, R[k].tau < .1 ? 3 : 2)}`, x + TB.w / 2, TB.y0 - h - 10, { couleur: COL[k], taille: 16, align: 'center' });
-        c.texte(String(k + 1), x + TB.w / 2, TB.y0 + 22, { couleur: COL[k], taille: 17, align: 'center', gras: true });
+        c.texte(`τ${k ? '₂' : '₁'} = ${fr(R[k].tau, R[k].tau < .995 ? 3 : 2)}`, x + TB.w / 2, TB.y0 + 22, { couleur: COL[k], taille: 15, align: 'center', max: TB.w - 2 });
       });
     });
     c.texte('τ = 1 : réaction totale', TB.x + TB.w, TB.y0 - TB.h - 10, { couleur: 'faible', taille: 15, align: 'center' });
     c.direct(() => c.ligne(TB.x - 8, TB.y0 - TB.h, TB.x + 2 * TB.w + 8, TB.y0 - TB.h, { couleur: 'faible', largeur: 1.2, pointille: [5, 5], tremble: 0 }));
-    c.repere('tau', TB.x - 14, TB.y0 - TB.h - 30, 2 * TB.w + 28, TB.h + 60, 'les taux d’avancement final');
+    c.repere('tau', TB.x - 14, TB.y0 - TB.h - 30, 2 * TB.w + 28, TB.h + 64, 'les taux d’avancement final');
   }
   if (D.commence('conclusion')) {
     D.ecrire(c, 'conclusion');
     c.direct(() => {
       const fort = Math.abs(P.pKa1 - P.pKa2) < .05 ? -1 : ACIDE ? (P.pKa1 < P.pKa2 ? 0 : 1) : (P.pKa1 > P.pKa2 ? 0 : 1);
-      const x = 690;
+      const x = 694;
       if (fort < 0) { c.texte('même pKa :', x, 150, { couleur: 'vert', taille: 18, align: 'center' }); c.texte('même force', x, 176, { couleur: 'vert', taille: 18, align: 'center' }); return; }
       c.texte(`${CFG.mot} ${fort + 1}`, x, 140, { couleur: COL[fort], taille: 20, align: 'center' });
       c.texte(ACIDE ? 'le plus fort' : 'la plus forte', x, 166, { couleur: 'vert', taille: 20, align: 'center' });
@@ -125,7 +124,7 @@ function dessiner(c, D) {
       c.texte(ACIDE ? 'pH plus petit' : 'pH plus grand', x, 252, { couleur: 'blanc', taille: 16, align: 'center' });
     });
     if (!ACIDE) c.texte('⚠ base : pKa GRAND = forte', 750, 392, { couleur: 'rose', taille: 16, align: 'right' });
-    c.repere('conclusion', 625, 116, 132, 150, 'la conclusion');
+    c.repere('conclusion', 630, 116, 128, 150, 'la conclusion');
   }
   return c.fin();
 }

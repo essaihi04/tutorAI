@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’énergie du condensateur : E_e = ½·C·u_C² — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/dipole-rc-tableau/rc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La courbe E_e = ½·C·u_C² en fonction de u_C, tracée à la craie rouge ; un point jaune glisse sur la courbe ; un condensateur peint et une jauge d’énergie ; à droite, le calcul de E_e"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/commun.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * L’énergie emmagasinée E_e = ½·C·u_C² (banque « Dipôle RC », 04/12/2026 ; compétence C8).
+ * C = 220 µF (valeur du cours). E_e(6 V) = ½ × 220·10⁻⁶ × 36 = 3,96·10⁻³ J ; E_e(12 V) = 15,84·10⁻³ J : u_C double → E_e × 4.
+ * La courbe est la parabole calculée ; le point (poignée) se glisse sur la courbe (u_C de 0 à 12 V) ; la jauge peinte
+ * suit E_e. Moments : parabole, point_6, point_12, quatre, fin.
+ */
+const { fr } = window.Tableau;
+const fx = (v, d = 2) => fr(v, d).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '');
+const C = 220e-6, UMAX = 13, EMAX = 18;          // V, mJ
+const Ee = u => 0.5 * C * u * u * 1e3;            // mJ
+const O = { x: 70, y: 352 }, AXL = 360, AYL = 286;
+const PX = u => O.x + u * AXL / UMAX, PY = e => O.y - e * AYL / EMAX;
+const LX = 470;
+const Peint = window.Lexique.physique;
+
+function dessinerPage(c, S, marque) {
+  const ug = []; for (let k = 1; k <= 13; k++) ug.push([(PX(k) - O.x) / (AXL + 16), k % 2 === 0 ? String(k) : null]);
+  c.axe(O.x, O.y, O.x + AXL + 16, O.y, ug, { taille: 15, couleur: 'blanc' });
+  const eg = []; for (let k = 1; k <= 9; k++) eg.push([(O.y - PY(2 * k)) / (AYL + 16), k % 2 === 0 ? String(2 * k) : null]);
+  c.axe(O.x, O.y, O.x, O.y - AYL - 16, eg, { taille: 15, vertical: true, couleur: 'blanc' });
+  c.texte('E_e (mJ)', O.x + 12, O.y - AYL - 2, { couleur: 'rouge', taille: 17 });
+  c.texte('u_C (V)', O.x + AXL + 16, O.y + 40, { couleur: 'rouge', taille: 17, align: 'right' });
+  c.courbe(k => { const u = k * 12.6; return [PX(u), PY(Ee(u))]; }, 100, { couleur: 'rouge', largeur: 3, duree: 1.3 });
+  c.texte('E_e = ⟦1|2⟧·C·u_C^{2}', LX, 52, { couleur: 'jaune', taille: 24 });
+  c.texte('C = 220 µF = 220·10^{−6} F', LX, 98, { couleur: 'blanc', taille: 17 });
+  marque(c, 'parabole');
+  c.pause(.3);
+  const u = S.uVu, e = Ee(u);
+  // le condensateur peint et sa jauge (dans la partie vide du repère, en haut à gauche)
+  c.direct(() => {
+    const g = c.ctx;
+    Peint.condensateur(g, 112, 86, 44, 96);
+    const jx = 186, jy = 70, jh = 150, jw = 26, f = Math.min(1, e / EMAX);
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(jx, jy, jw, jh, 6); g.fill();
+    const gr = g.createLinearGradient(0, jy + jh, 0, jy); gr.addColorStop(0, '#7f1d1d'); gr.addColorStop(1, '#f87171');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(jx + 3, jy + jh - 3 - (jh - 6) * f, jw - 6, (jh - 6) * f, 4); g.fill();
+    g.strokeStyle = 'rgba(226,232,240,.7)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(jx, jy, jw, jh, 6); g.stroke();
+    g.restore();
+  });
+  c.texte('énergie stockée', 150, 250, { couleur: 'rouge', taille: 15, align: 'center' });
+  c.ligne(PX(u), PY(e), PX(u), O.y, { couleur: 'faible', largeur: 1.3, pointille: [3, 5] });
+  c.ligne(O.x, PY(e), PX(u), PY(e), { couleur: 'faible', largeur: 1.3, pointille: [3, 5] });
+  c.point(PX(u), PY(e), 7, 'jaune');
+  c.texte(`u_C = ${fx(u, 1)} V`, LX, 148, { couleur: 'rouge', taille: 20 });
+  c.texte(`E_e = ⟦1|2⟧ × 220·10^{−6} × ${fx(u, 1)}^{2}`, LX, 200, { couleur: 'blanc', taille: 17, max: 280 });
+  c.texte(`E_e = ${fx(e, 2)}·10^{−3} J`, LX, 246, { couleur: 'vert', taille: 21 });
+  c.rect(LX - 6, 224, 214, 32, { couleur: 'vert', largeur: 1.5, arrondi: 6 });
+  marque(c, S.uVu >= 11.99 ? 'point_12' : 'point_6');
+  if (S.uVu < 11.99) { c.pause(.1); marque(c, 'point_12'); }
+  c.pause(.4);
+  c.texte('u_C double → E_e × 4', LX, 300, { couleur: 'vert', taille: 20 });
+  c.texte('3,96 mJ × 4 = 15,84 mJ', LX, 328, { couleur: 'blanc', taille: 16 });
+  marque(c, 'quatre');
+  c.texte('⚠ C en farads et u_C au carré', LX, 372, { couleur: 'rose', taille: 17 });
+  c.texte('⚠ E_e en joules (J)', LX, 400, { couleur: 'rose', taille: 17 });
+  c.repere('parabole', O.x, PY(16), AXL, O.y - PY(16), 'la courbe E_e = ½·C·u_C² (parabole)');
+  c.repere('point', PX(u) - 14, PY(e) - 14, 28, 28, `le point (poignée) : u_C = ${fx(u, 1)} V, E_e = ${fx(e, 2)} mJ`);
+  c.repere('jauge', 100, 64, 120, 196, 'le condensateur et la jauge de l’énergie stockée');
+  c.repere('calcul', LX - 6, 130, 280, 130, 'le calcul de E_e');
+  c.repere('quatre', LX - 6, 280, 280, 56, 'u_C double : énergie quatre fois plus grande');
+}
+let PAGE;
+PAGE = window.RCBanque({
+  id: 'banque_rc_energie_uc', titre: 'L’énergie du condensateur E_e = ½·C·u_C²',
+  vues: { energie: ['parabole', 'point_6', 'point_12', 'quatre'] },
+  titresVues: { energie: 'E_e en fonction de u_C' },
+  etat: { u: 6, uVu: 6 },
+  motifs: { parabole: 'la parabole E_e = ½·C·u_C²', point_6: 'u_C = 6 V : E_e = 3,96 mJ', point_12: 'u_C = 12 V : E_e = 15,84 mJ', quatre: 'u_C double : E_e × 4', fin: 'tout est écrit' },
+  dessiner: (c, S, marque) => {
+    const m = PAGE ? PAGE.M() : {};
+    if (S.manuel) S.uVu = S.u;
+    else if (S.t >= 1e5) S.uVu = 12;
+    else if (Number.isFinite(m.point_6) && S.t > m.point_6 + .4) { const f = Math.min(1, (S.t - m.point_6 - .4) / 1.4); S.uVu = 6 + 6 * f * f * (3 - 2 * f); }
+    else S.uVu = 6;
+    dessinerPage(c, S, marque);
+    if (!S.manuel && Number.isFinite(m.point_6) && S.uVu < 11.99) c.pause(0);
+  },
+  conclusion: S => `E_e = ½·C·u_C² : à ${fx(S.uVu, 1)} V, E_e = ${fx(Ee(S.uVu), 2)} mJ. u_C double → énergie × 4 (3,96 mJ → 15,84 mJ).`,
+  texte: 'Énergie emmagasinée par un condensateur : E_e = ½·C·u_C² (C en F, u_C en V, E_e en J). C = 220 µF : à 6 V, E_e = 3,96·10⁻³ J ; à 12 V, E_e = 15,84·10⁻³ J : quand u_C double, E_e est multipliée par 4. Le point se glisse sur la parabole.',
+  ceQuiSeVoit: (S, vu) => {
+    const m = ['Repère E_e (mJ) en fonction de u_C (V), C = 220 µF.'];
+    if (vu('parabole')) m.push('Parabole rouge E_e = ½·C·u_C² tracée de 0 à 12,6 V.');
+    if (vu('point_6')) m.push(`Point jaune en u_C = ${fx(S.uVu, 1)} V, E_e = ${fx(Ee(S.uVu), 2)} mJ ; jauge rouge à ${Math.round(Ee(S.uVu) / EMAX * 100)} % ; calcul écrit à droite.`);
+    if (vu('quatre')) m.push('Écrit en vert : « u_C double → E_e × 4 » (3,96 mJ × 4 = 15,84 mJ).');
+    return m.join(' ');
+  },
+  parametres: S => ({ uC_V: +S.uVu.toFixed(2), Ee_mJ: +Ee(S.uVu).toFixed(3) }),
+  schemaParametres: { uC_V: '0..12 (place le point, en V)' },
+  regler: (S, p) => { if (p.uC_V === undefined || !Number.isFinite(+p.uC_V)) return ''; S.manuel = true; S.u = Math.max(0, Math.min(12, +p.uC_V)); return `u_C = ${fx(S.u, 1)} V : E_e = ${fx(Ee(S.u), 2)} mJ.`; },
+  poignees: {
+    toucher: (S, x, y) => (Math.hypot(x - PX(S.uVu), y - PY(Ee(S.uVu))) < 22 ? 'point' : null),
+    bouger: (S, id, x) => { S.manuel = true; S.u = Math.round(Math.max(0, Math.min(12, (x - O.x) * UMAX / AXL)) * 10) / 10; return `u_C = ${fx(S.u, 1)} V : E_e = ${fx(Ee(S.u), 2)} mJ.`; },
+  },
+  explication: { energie: [
+    { repere: 'parabole', texte: 'E_e = ½·C·u_C² : une parabole, pas une droite.' },
+    { repere: 'calcul', texte: 'À 6 V : E_e = ½ × 220·10⁻⁶ × 36 = 3,96 mJ.' },
+    { repere: 'quatre', texte: 'À 12 V, u_C double : E_e = 15,84 mJ, quatre fois plus.' },
+  ] },
+  debut: 'La parabole se trace…', attente: 'L’énergie va s’écrire…',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

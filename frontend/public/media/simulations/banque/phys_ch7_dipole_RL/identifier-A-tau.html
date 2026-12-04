@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trouver A et τ : la courbe qui vérifie l’équation — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/dipole-rl-tableau/rl.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les points mesurés de i(t) (cercles blancs) et une courbe d’essai i = A·(1 − e^(−t/τ)) en vert ; on glisse le point jaune (valeur de A, sur l’asymptote) et le point cyan (valeur de τ, sur l’axe des temps) ; à droite, les deux conditions de l’équation différentielle, vraies en vert, fausses en rose"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rl-tableau/commun.js"></script>
+<script src="/media/simulations/physics/dipole-rl-tableau/exposants.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * Banque « phys_ch7_dipole_RL », compétences C5 (RL5) et C7 (RL7) : trouver A et τ.
+ * Dipôle RL du cours : E = 6 V, R = 50 Ω, r = 10 Ω (R + r = 60 Ω), L = 0,12 H → I₀ = 100 mA, τ = 2 ms.
+ * On remplace i = A·(1 − e^(−t/τ)) dans L·di/dt + (R + r)·i = E :
+ *   (L·A/τ − (R + r)·A)·e^(−t/τ) + (R + r)·A = E pour tout t  ⇔  (R + r)·A = E  et  L/τ = R + r.
+ * La page montre ces deux conditions vivantes : avec un essai faux (A = 60 mA, τ = 4 ms), la courbe d’essai ne passe pas
+ * par les points mesurés et les deux conditions sont fausses (rose) ; A va à 100 mA (condition 1 vraie, le palier colle),
+ * puis τ va à 2 ms (condition 2 vraie, la courbe passe par tous les points).
+ * Poignées (simulation) : le point jaune sur l’asymptote règle A (40 → 115 mA, pas 1 mA) ; le point cyan sur l’axe des temps
+ * règle τ (0,5 → 6 ms, pas 0,1 ms). set_parameters { A_mA, tau_ms } fait la même chose pour le tuteur.
+ * Moments (lecture) : essai, A_juste, tau_juste, fin. Couleurs : i vert (lexique), tangente orange, asymptote blanche en
+ * pointillés, résultats verts, conditions fausses roses.
+ */
+const { fr } = window.Tableau;
+const G = window.Lexique.physique.GRANDEURS;
+const E = 6, RT = 60, L = 0.12, I0 = 100, TAU = 2;              // mA, ms
+const ESSAI = { A: 60, tau: 4 };
+const TMAX = 12, IMAX = 125;
+const O = { x: 70, y: 352 }, AXL = 396, AYL = 280;
+const PX = t => O.x + t * AXL / TMAX, PI_ = i => O.y - i * AYL / IMAX;
+const CX = 506, CW = 246;
+const lire = (c, y, s, o = {}) => c.texte(s, CX + 8, y, { couleur: 'blanc', taille: 16, max: CW - 14, ...o });
+const iEssai = (A, tau, t) => A * (1 - Math.exp(-t / tau));
+const ok1 = A => Math.abs(RT * A / 1000 - E) < 0.15;              // (R + r)·A = E à 2,5 % près (A en mA)
+const ok2 = tau => Math.abs(L / (tau / 1000) - RT) < 2;           // L/τ = R + r à ≈ 3 % près
+const fx = (v, d) => fr(v, d).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '');
+let H = { A: null, tau: null };                                   // positions des poignées (pour toucher)
+let libre = null;                                                  // { A, tau } réglés à la main
+
+/** Valeurs à l’instant t de la scène (lecture), ou celles réglées à la main. */
+function valeurs(t, T) {
+  if (libre) return libre;
+  const lis = (a, b, x) => a + (b - a) * BanqueRL.clamp(x);
+  const A = t < T.a0 ? ESSAI.A : lis(ESSAI.A, I0, (t - T.a0) / (T.a1 - T.a0));
+  const tau = t < T.t0 ? ESSAI.tau : lis(ESSAI.tau, TAU, (t - T.t0) / (T.t1 - T.t0));
+  return { A, tau };
+}
+
+function dessiner(c, api) {
+  c.texte('Trouver A et τ : la courbe doit vérifier l’équation', 14, 24, { couleur: 'jaune', taille: 19, duree: .7 });
+  const tg = []; for (let k = 1; k <= TMAX; k++) tg.push([(PX(k) - O.x) / (AXL + 16), k % 2 === 0 ? String(k) : null]);
+  c.axe(O.x, O.y, O.x + AXL + 16, O.y, tg, { taille: 14 });
+  const yg = []; for (let v = 20; v <= 120; v += 20) yg.push([(O.y - PI_(v)) / (AYL + 14), String(v)]);
+  c.axe(O.x, O.y, O.x, O.y - AYL - 14, yg, { taille: 14, vertical: true });
+  c.texte('i (mA)', O.x + 10, O.y - AYL - 2, { couleur: G.i, taille: 16 });
+  c.texte('t (ms)', O.x + AXL + 16, O.y + 40, { couleur: 'blanc', taille: 15, align: 'right' });
+  c.rect(CX, 38, CW, 374, { couleur: 'tresfaible', arrondi: 10, duree: .4 });
+  lire(c, 66, 'E = 6 V ; R + r = 60 Ω', { taille: 15 });
+  lire(c, 90, 'L = 0,12 H', { taille: 15 });
+  // les points mesurés
+  for (let k = 0; k <= TMAX; k++) c.cercle(PX(k), PI_(I0 * (1 - Math.exp(-k / TAU))), 4.5, { couleur: 'blanc', largeur: 2, duree: .05 });
+  c.texte('points mesurés', PX(7), PI_(I0) + 28, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.pause(.3);
+  // le déroulé (lecture) : instants fixés à partir d’ici
+  const T0 = c.cur, T = { essai: T0 + 4.2, a0: T0 + 4.8, a1: T0 + 6.6, A: T0 + 9.4, t0: T0 + 10, t1: T0 + 11.8, tau: T0 + 15 };
+  const v = valeurs(c.t, T), y0 = PI_(v.A), xt = PX(v.tau);
+  const bon1 = ok1(v.A), bon2 = ok2(v.tau);
+  c.courbe(u => { const t = u * TMAX; return [PX(t), PI_(iEssai(v.A, v.tau, t))]; }, 90, { couleur: G.i, largeur: 2.8, duree: 1.4 });
+  c.ligne(O.x, y0, PX(TMAX), y0, { couleur: 'blanc', largeur: 1.5, pointille: [8, 6], duree: .5 });
+  c.ligne(O.x, O.y, PX(Math.min(TMAX, v.tau * 1.15)), PI_(Math.min(IMAX, v.A * 1.15)), { couleur: 'orange', largeur: 2, duree: .4 });
+  c.ligne(xt, y0, xt, O.y, { couleur: 'cyan', largeur: 1.4, pointille: [4, 5], duree: .3 });
+  c.direct(() => {
+    c.cercle(PX(11.2), y0, 8, { couleur: 'jaune', largeur: 3 }); c.point(PX(11.2), y0, 3.5, 'jaune');
+    c.cercle(xt, O.y, 8, { couleur: 'cyan', largeur: 3 }); c.point(xt, O.y, 3.5, 'cyan');
+  });
+  H = { A: [PX(11.2), y0], tau: [xt, O.y] };
+  c.texte('A', PX(11.2), y0 - 14, { couleur: 'jaune', taille: 17, align: 'center' });
+  c.texte('τ', xt, O.y + 40, { couleur: 'cyan', taille: 19, align: 'center' });
+  lire(c, 128, 'essai : i = A·(1 − e^{−t/τ})', { couleur: 'jaune', taille: 17 });
+  lire(c, 158, `A = ${fx(v.A, 0)} mA ; τ = ${fx(v.tau, 1)} ms`, { taille: 17 });
+  lire(c, 194, '① (R + r)·A = E ?', { taille: 16 });
+  lire(c, 220, `60 × ${fx(v.A / 1000, 3)} = ${fx(RT * v.A / 1000, 2)} V`, { couleur: bon1 ? 'vert' : 'rose', taille: 16 });
+  lire(c, 258, '② ⟦L|τ⟧ = R + r ?', { taille: 16 });
+  lire(c, 300, `⟦0,12|${fx(v.tau / 1000, 4)}⟧ = ${fx(L / (v.tau / 1000), 0)} Ω`, { couleur: bon2 ? 'vert' : 'rose', taille: 16 });
+  if (!libre) { c.pause(Math.max(0, T.essai - c.cur)); api.marque(c, 'essai'); }
+  if (!libre) {
+    c.pause(Math.max(0, T.a1 + .2 - c.cur));
+    lire(c, 342, 'A = ⟦E|R + r⟧ = 100 mA = I_0', { couleur: 'vert', taille: 16 });
+    c.pause(Math.max(0, T.A - c.cur)); api.marque(c, 'A_juste');
+    c.pause(Math.max(0, T.t1 + .2 - c.cur));
+    lire(c, 390, 'τ = ⟦L|R + r⟧ = 2 ms', { couleur: 'vert', taille: 16 });
+    c.pause(Math.max(0, T.tau - c.cur)); api.marque(c, 'tau_juste');
+  } else if (bon1 && bon2) {
+    lire(c, 350, 'les deux sont vraies :', { couleur: 'vert', taille: 16 });
+    lire(c, 380, 'A = I_0 = 100 mA ; τ = 2 ms', { couleur: 'vert', taille: 16 });
+  } else {
+    lire(c, 356, '⚠ la courbe doit passer', { couleur: 'rose', taille: 16 });
+    lire(c, 380, 'par tous les points', { couleur: 'rose', taille: 16 });
+  }
+  c.repere('poignee_A', PX(11.2) - 14, y0 - 30, 28, 44, 'le point jaune : la valeur de A (le palier de la courbe d’essai)');
+  c.repere('poignee_tau', xt - 14, O.y - 14, 28, 60, 'le point cyan : la valeur de τ (la tangente à l’origine coupe le palier à t = τ)');
+  c.repere('points', O.x, PI_(I0) - 10, AXL, O.y - PI_(I0) + 10, 'les points mesurés : I₀ = 100 mA, τ = 2 ms');
+  c.repere('conditions', CX, 170, CW, 150, 'les deux conditions : (R + r)·A = E et L/τ = R + r');
+}
+
+const api = BanqueRL.page({
+  id: 'banque_rl_identifier_A_tau', titre: 'Trouver A et τ : la courbe qui vérifie l’équation',
+  VUES: { ajuster: ['essai', 'A_juste', 'tau_juste', 'fin'] },
+  MOTIFS: { essai: 'un essai faux : A = 60 mA, τ = 4 ms', A_juste: 'A = 100 mA : condition ① vraie, le palier colle', tau_juste: 'τ = 2 ms : la courbe passe par tous les points', fin: 'tout est écrit' },
+  ouverture: 'Un essai : la courbe verte passe-t-elle par les points ?',
+  dessiner,
+  conclusion: () => {
+    if (!libre) return 'L’équation n’est vérifiée que si (R + r)·A = E et L/τ = R + r : A = I₀ = E/(R + r) = 100 mA et τ = L/(R + r) = 2 ms. Glisse le point jaune (A) ou le point cyan (τ) pour essayer.';
+    const b1 = ok1(libre.A), b2 = ok2(libre.tau);
+    return `A = ${fx(libre.A, 0)} mA, τ = ${fx(libre.tau, 1)} ms : condition ① ${b1 ? 'vraie' : 'fausse'}, condition ② ${b2 ? 'vraie' : 'fausse'}.` + (b1 && b2 ? ' La courbe passe par tous les points.' : ' La courbe ne passe pas par tous les points.');
+  },
+  voit: api => {
+    const v = libre || (api.vu('tau_juste') ? { A: I0, tau: TAU } : api.vu('A_juste') ? { A: I0, tau: ESSAI.tau } : ESSAI);
+    return `Points mesurés blancs (I₀ = 100 mA, τ = 2 ms) ; courbe d’essai verte i = A·(1 − e^(−t/τ)) avec A = ${fx(v.A, 0)} mA et τ = ${fx(v.tau, 1)} ms ; ` +
+      `condition ① (R + r)·A = ${fx(RT * v.A / 1000, 2)} V (${ok1(v.A) ? 'vraie' : 'fausse'}, il faut 6 V) ; condition ② L/τ = ${fx(L / (v.tau / 1000), 0)} Ω (${ok2(v.tau) ? 'vraie' : 'fausse'}, il faut 60 Ω).` +
+      (libre ? ' Valeurs réglées à la main.' : '');
+  },
+  texte: 'On remplace i = A·(1 − e^(−t/τ)) dans L·di/dt + (R + r)·i = E. L’égalité est vraie pour tout t seulement si (R + r)·A = E et L/τ = R + r, donc A = I₀ = E/(R + r) = 100 mA et τ = L/(R + r) = 2 ms (E = 6 V, R + r = 60 Ω, L = 0,12 H). Poignées : point jaune = A, point cyan = τ.',
+  schema: { A_mA: '40..115 (pas 1)', tau_ms: '0.5..6 (pas 0.1)' },
+  parametres: () => ({ A_mA: libre ? libre.A : null, tau_ms: libre ? libre.tau : null, E_V: E, R_plus_r_ohm: RT, L_H: L }),
+  regler: p => {
+    if (p.A_mA === undefined && p.tau_ms === undefined) return false;
+    const b = libre || { A: I0, tau: TAU };
+    libre = { A: Math.round(BanqueRL.clamp(+(p.A_mA ?? b.A), 40, 115)), tau: Math.round(BanqueRL.clamp(+(p.tau_ms ?? b.tau), .5, 6) * 10) / 10 };
+    return true;
+  },
+  explication: { ajuster: [
+    { repere: 'points', texte: 'Les points mesurés : la vraie courbe i(t).' },
+    { repere: 'poignee_A', texte: 'A est le palier : (R + r)·A doit valoir E = 6 V, donc A = 100 mA.' },
+    { repere: 'poignee_tau', texte: 'τ : L/τ doit valoir R + r = 60 Ω, donc τ = 0,12/60 = 2 ms.' },
+  ] },
+});
+
+/* Les poignées : on glisse A (vertical) ou τ (horizontal) ; la scène se redessine aussitôt avec les valeurs de l’élève. */
+window.Tableau.glisser(api.craie.canvas, {
+  toucher(x, y) {
+    const [X, Y] = api.scene.local(x, y);
+    for (const k of ['A', 'tau']) if (H[k] && Math.hypot(X - H[k][0], Y - H[k][1]) < 20) return k;
+    return null;
+  },
+  bouger(k, x, y) {
+    const [X, Y] = api.scene.local(x, y), b = libre || { A: I0, tau: TAU };
+    if (k === 'A') libre = { ...b, A: Math.round(BanqueRL.clamp((O.y - Y) * IMAX / AYL, 40, 115)) };
+    else libre = { ...b, tau: Math.round(BanqueRL.clamp((X - O.x) * TMAX / AXL, .5, 6) * 10) / 10 };
+    Object.assign(api.S, { running: false, pause: false, fait: true, t: 1e6, jusqua: null });
+    api.scene.sale = true;
+  },
+  lacher() { document.getElementById('run').textContent = 'Rejouer'; api.dire(api.P.conclusion(api.S.vue, api), ok1(libre.A) && ok2(libre.tau) ? 'good' : ''); api.pont.noter('set_parameters', { A_mA: libre.A, tau_ms: libre.tau }); api.pont.emettre(); },
+});
+/* « Rejouer » relance la démonstration avec l’essai faux. */
+document.getElementById('run').addEventListener('click', () => { if (libre && !api.S.running) { libre = null; api.recalculer(); } }, true);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

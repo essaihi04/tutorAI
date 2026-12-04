@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La largeur de la tache centrale — à manipuler</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-lumineuses-tableau/lumiere.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Montage de diffraction à régler en glissant trois poignées : la lèvre de la fente (largeur a), l'écran (distance D) et le curseur de couleur (longueur d'onde λ). L'écran vu de face montre la tache centrale, sa largeur L = 2λD/a et le rapport à la mesure de départ"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Démonstration</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-lumineuses-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026) — La largeur de la tache centrale, à manipuler.
+ * Trois poignées sur le dessin : la lèvre basse de la fente (a de 0,05 à 0,40 mm), l'écran (D de 1,0 à 3,0 m), le curseur
+ * sur le spectre (λ de 400 à 780 nm). L'écran vu de face (règle en cm, 22 px par cm) montre la figure CALCULÉE (sinc²) :
+ * L = 2λD/a, θ = λ/a, et le rapport L/L₀ à la mesure de départ (λ = 650 nm, a = 0,10 mm, D = 1,5 m → L₀ = 1,95 cm).
+ * Le bouton joue une démonstration : a divisée par deux (L double), puis D doublée (L encore doublée), puis bleu (450 nm).
+ * La vue de dessus exagère l'angle (×20) pour l'œil ; les nombres restent exacts.
+ */
+const { Peint, Anim, sci, clamp, lisse } = window.BanqueOL;
+const { fr, bulle } = window.Tableau;
+const P = { lam: 650, a: 0.10, D: 1.5 };
+const DEP = { lam: 650, a: 0.10, D: 1.5 };
+const R1 = { x: 10, y: 36, w: 470, h: 214 }, YC = 143, XL = 20, XF = 136;
+const XE = () => XF + 106 * P.D;                         // écran : 106 px par m (D = 3 m → x = 454)
+const R2 = { x: 10, y: 284, w: 470, h: 96 }, CX = 245, CY = 332, KS = 22;  // écran de face : 22 px par cm
+const SP = { x0: 500, x1: 740, y: 52, h: 16 };            // le spectre où l'on choisit λ
+const gap = () => 4 + P.a * 60;
+const Lm = (p = P) => 2 * p.lam * 1e-9 * p.D / (p.a * 1e-3);
+const theta = (p = P) => p.lam * 1e-9 / (p.a * 1e-3);
+const L0 = Lm(DEP);
+let manuel = false, notes = [];                          // l'élève a pris la main ; ce que la démo a écrit
+const xLam = l => SP.x0 + (SP.x1 - SP.x0) * (l - 400) / 380;
+/* la démonstration : réglages en fonction du temps */
+const DEMO = { a: [2.2, 3.6], D: [5.6, 7.2], lam: [9.2, 10.8] };
+function reglerDemo(t) {
+  P.a = +(0.10 - 0.05 * lisse((t - DEMO.a[0]) / (DEMO.a[1] - DEMO.a[0]))).toFixed(3);
+  P.D = +(1.5 + 1.5 * lisse((t - DEMO.D[0]) / (DEMO.D[1] - DEMO.D[0]))).toFixed(3);
+  P.lam = Math.round(650 - 200 * lisse((t - DEMO.lam[0]) / (DEMO.lam[1] - DEMO.lam[0])));
+}
+const A = Anim({
+  id: 'banque_ol_largeur_tache', titre: 'La largeur de la tache centrale', canvas: document.getElementById('canvas'), bouton: 'Démonstration',
+  moments: [
+    ['allume', 1.0, 'le laser s’allume : λ = 650 nm, a = 0,10 mm, D = 1,5 m, L₀ = 1,95 cm'],
+    ['a_divise', 4.4, 'a divisée par deux : L double (3,90 cm)'],
+    ['D_double', 8.0, 'D doublée : L double encore (7,80 cm)'],
+    ['couleur', 11.6, 'bleu 450 nm au lieu de rouge 650 nm : L diminue (5,40 cm)'],
+    ['fin', 12.6, 'fin de la démonstration : à toi de glisser les poignées'],
+  ],
+  accueil: 'Glisse la lèvre de la fente, l’écran ou le curseur de couleur.',
+  finMessage: () => 'À toi : glisse a, D ou λ et regarde L.',
+  auDebut: () => { manuel = false; Object.assign(P, DEP); },
+  auTemps: A => { manuel = false; reglerDemo(A.S.t); },
+  avancer: (dt, A) => { if (!manuel && (A.S.running || A.S.t > 0)) reglerDemo(A.S.t); },
+  texte: 'Diffraction par une fente, à régler : poignées a (lèvre de la fente, 0,05–0,40 mm), D (écran, 1,0–3,0 m), λ (spectre, 400–780 nm). L’écran vu de face montre la tache centrale ; L = 2λD/a et θ = λ/a sont recalculés, avec le rapport L/L₀ à la mesure de départ (L₀ = 1,95 cm).',
+  parametres: () => ({ lambda_nm: P.lam, a_mm: P.a, D_m: P.D, L_cm: +(Lm() * 100).toFixed(2), theta_rad: +theta().toExponential(2), rapport: +(Lm() / L0).toFixed(2) }),
+  schemaParametres: { lambda_nm: '400..780', a_mm: '0.05..0.40', D_m: '1.0..3.0' },
+  setParameters(p, A) {
+    if (Number.isFinite(+p.lambda_nm) && p.lambda_nm !== '') P.lam = Math.round(clamp(+p.lambda_nm, 400, 780));
+    if (Number.isFinite(+p.a_mm) && p.a_mm !== '') P.a = +clamp(+p.a_mm, .05, .4).toFixed(2);
+    if (Number.isFinite(+p.D_m) && p.D_m !== '') P.D = +clamp(+p.D_m, 1, 3).toFixed(2);
+    prendre(A); A.pont.noter('set_parameters', { ...P }); A.pont.emettre();
+  },
+  ceQuiSeVoit: () => `Vue de dessus (angle exagéré) : laser ${P.lam} nm, fente a = ${fr(P.a, 2)} mm, écran à D = ${fr(P.D, 2)} m. Écran vu de face (règle en cm) : tache centrale de largeur L = 2λD/a = ${fr(Lm() * 100, 2)} cm, taches secondaires deux fois plus étroites. θ = λ/a = ${sci(theta())} rad. Rapport L/L₀ = ${fr(Lm() / L0, 2)} (L₀ = 1,95 cm au départ).${manuel ? ' L’élève règle lui-même.' : ''}`,
+  explication: { principale: [
+    { repere: 'fente', texte: 'La lèvre de la fente : plus a est petite, plus la tache est large.' },
+    { repere: 'ecran', texte: 'L’écran : plus D est grande, plus la tache est large.' },
+    { repere: 'spectre', texte: 'La couleur : le rouge s’étale plus que le bleu, λ est plus grande.' },
+    { repere: 'mesure', texte: 'L = deux λ D sur a, et le rapport à la mesure de départ.' },
+  ] },
+  glisser: A => ({
+    toucher(x, y) {
+      const [u, v] = A.scene.local(x, y);
+      if (Math.abs(u - XF) < 20 && v > YC + gap() / 2 - 8 && v < YC + 90) return 'a';
+      if (Math.abs(u - XE()) < 18 && Math.abs(v - YC) < 100) return 'D';
+      if (u > SP.x0 - 12 && u < SP.x1 + 12 && Math.abs(v - (SP.y + SP.h / 2)) < 20) return 'lam';
+      return null;
+    },
+    bouger(id, x, y) {
+      const [u, v] = A.scene.local(x, y);
+      if (id === 'a') P.a = +clamp(((v - YC) * 2 - 4) / 60, .05, .4).toFixed(2);
+      if (id === 'D') P.D = +clamp(Math.round((u - XF) / 106 * 10) / 10, 1, 3).toFixed(1);
+      if (id === 'lam') P.lam = Math.round(clamp(400 + 380 * (u - SP.x0) / (SP.x1 - SP.x0), 400, 780) / 5) * 5;
+      prendre(A); A.pont.emettre();
+    },
+    lacher() { A.pont.noter('set_parameters', { ...P }); A.pont.emettre(); bulle(document.getElementById('feedback'), `L = ${fr(Lm() * 100, 2)} cm, soit ${fr(Lm() / L0, 2)} × L₀.`); },
+  }),
+  dessiner(c, A) {
+    const S = A.S, on = (manuel || S.fait || (S.t === 0 && !S.running)) ? 1 : A.part(.3, .6), Lsur = clamp(2 * theta() * 20 * (XE() - XF), 6, 400);
+    const L = Lm(), Lpx = L * 100 * KS;
+    c.direct(() => {
+      const ctx = c.ctx;
+      ctx.save(); Peint.rr(ctx, R1, 10); ctx.clip(); Peint.salle(ctx, R1);
+      Peint.faisceau(ctx, XL + 68, XF, YC, P.lam, on);
+      Peint.eventail(ctx, XF, YC, XE(), 100, P.lam, Lsur, gap(), on);
+      Peint.ecranTranche(ctx, XE(), YC, 98, P.lam, Lsur, on);
+      Peint.fente(ctx, XF, YC, gap(), 92, P.lam, on);
+      Peint.laser(ctx, XL, YC, P.lam, on);
+      ctx.restore();
+      const E = Peint.feuille(ctx, R2);
+      Peint.figure(ctx, E, CX, CY, Lpx, P.lam, on, 18);
+      // le spectre où l'on choisit λ
+      const g = ctx.createLinearGradient(SP.x0, 0, SP.x1, 0);
+      for (let l = 400; l <= 780; l += 10) g.addColorStop((l - 400) / 380, window.Lexique.physique.lumiere.couleurDe(l));
+      ctx.fillStyle = g; ctx.fillRect(SP.x0, SP.y, SP.x1 - SP.x0, SP.h);
+    });
+    // poignées et légendes (craie, toujours lisibles)
+    c.direct(() => {
+      c.texte('Vue de dessus (angle exagéré)', R1.x + 6, 26, { couleur: 'jaune', taille: 18 });
+      c.texte('fente', XF, R1.y + 20, { taille: 16, align: 'center' });
+      c.texte('écran', Math.min(XE(), R1.x + R1.w - 30), R1.y + 20, { taille: 16, align: 'center' });
+      c.cercle(XF, YC + gap() / 2 + 40, 8, { couleur: 'jaune', largeur: 2 }); c.texte('↕ a', XF + 14, YC + gap() / 2 + 46, { couleur: 'jaune', taille: 17 });
+      c.cercle(XE(), YC + 104, 8, { couleur: 'jaune', largeur: 2 }); c.texte('↔ D', XE() - 50, YC + 110, { couleur: 'jaune', taille: 17 });
+      c.ligne(XF, R1.y + R1.h - 10, XE(), R1.y + R1.h - 10, { couleur: 'orange', largeur: 1.6 });
+      c.texte(`D = ${fr(P.D, 1)} m`, (XF + XE()) / 2, R1.y + R1.h - 18, { couleur: 'orange', taille: 17, align: 'center' });
+      c.texte('Écran vu de face', R2.x + 6, R2.y - 8, { couleur: 'jaune', taille: 18 });
+      // règle en cm
+      for (let k = -9; k <= 9; k++) { const x = CX + k * KS; if (x < R2.x + 12 || x > R2.x + R2.w - 12) continue; c.ligne(x, R2.y + R2.h - 20, x, R2.y + R2.h - (k % 5 ? 14 : 10), { couleur: 'faible', largeur: 1.2 }); }
+      c.texte('cm', R2.x + R2.w - 30, R2.y + R2.h - 24, { couleur: 'faible', taille: 15 });
+      if (on > 0) {
+        const xa = clamp(CX - Lpx / 2, R2.x + 10, R2.x + R2.w - 10), xb = clamp(CX + Lpx / 2, R2.x + 10, R2.x + R2.w - 10);
+        c.cote(xa, R2.y + 22, xb, R2.y + 22, '', { couleur: 'orange', largeur: 2 });
+        c.texte('L', CX, R2.y + 18, { couleur: 'orange', taille: 18, align: 'center' });
+      }
+      // le choix de λ
+      c.texte(`λ = ${P.lam} nm`, SP.x0, SP.y - 10, { couleur: 'blanc', taille: 19 });
+      c.cercle(xLam(P.lam), SP.y + SP.h / 2, 10, { couleur: 'jaune', largeur: 2.4 });
+      c.texte('400', SP.x0, SP.y + SP.h + 20, { couleur: 'faible', taille: 15, align: 'center' });
+      c.texte('780 nm', SP.x1, SP.y + SP.h + 20, { couleur: 'faible', taille: 15, align: 'center' });
+      // les valeurs
+      const X = 500;
+      c.texte(`a = ${fr(P.a, 2)} mm`, X, 126, { taille: 19, couleur: 'cyan' });
+      c.texte(`D = ${fr(P.D, 1)} m`, X + 130, 126, { taille: 19, couleur: 'orange' });
+      c.texte(`θ = ⟦λ|a⟧ = ${sci(theta())} rad`, X, 172, { taille: 19, couleur: 'blanc' });
+      c.texte(`L = ⟦2λD|a⟧ = ${fr(L * 100, 2)} cm`, X, 226, { taille: 21, couleur: 'vert' });
+      c.texte(`départ : L₀ = ${fr(L0 * 100, 2)} cm`, X, 268, { taille: 17, couleur: 'faible' });
+      c.texte(`⟦L|L₀⟧ = ${fr(L / L0, 2)}`, X, 312, { taille: 21, couleur: 'vert' });
+      c.repere('fente', XF - 20, YC - 92, 40, 184, 'la fente (poignée a)');
+      c.repere('ecran', XE() - 16, YC - 100, 32, 210, 'l’écran (poignée D)');
+      c.repere('spectre', SP.x0 - 10, SP.y - 30, SP.x1 - SP.x0 + 20, 70, 'la couleur (poignée λ)');
+      c.repere('mesure', X - 8, 196, 250, 130, 'L = 2λD/a et le rapport');
+      c.repere('tache', R2.x, R2.y, R2.w, R2.h, 'la tache centrale sur l’écran');
+    });
+    // ce que la démonstration fait remarquer
+    A.ecrit(c, A.M.a_divise - .8, () => c.texte('a ÷ 2 → L × 2', 500, 356, { taille: 19, couleur: 'jaune' }));
+    A.ecrit(c, A.M.D_double - .8, () => c.texte('D × 2 → L × 2', 500, 386, { taille: 19, couleur: 'jaune' }));
+    A.ecrit(c, A.M.couleur - .8, () => c.texte('λ plus petit → L plus petit', 500, 414, { taille: 19, couleur: 'jaune' }));
+  },
+});
+function prendre(A) { manuel = true; A.S.running = false; A.S.jusqua = null; if (!A.S.fait) { A.S.fait = true; document.getElementById('run').textContent = 'Démonstration'; } A.rafraichir(); }
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

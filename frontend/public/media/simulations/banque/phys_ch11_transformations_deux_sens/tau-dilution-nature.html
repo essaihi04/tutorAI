@@ -24,7 +24,7 @@
  * éthanoïque vert). La poignée jaune C glisse le long de l'axe (crans 1, 2, 5 × puissance de dix) ; à droite, le pH et τ
  * de chaque acide à cette concentration.
  * Valeurs du cours à C = 1,0·10⁻² mol/L : pH 2,0 / 2,9 / 3,4 → τ = 1 / 0,13 / 0,040 ; éthanoïque dilué : 1,0·10⁻³ → pH 3,9,
- * τ = 0,13 ; 1,0·10⁻⁴ → pH 4,5, τ = 0,32. Modèle POUR LE CALCUL seulement (jamais écrit : la constante d'acidité est
+ * τ = 0,13 ; 1,0·10⁻⁴ → pH 4,5, τ = 0,32 (pH mesurés au dixième). Ici pH au centième et τ exact : 0,039 ; 0,12 ; 0,33. Modèle POUR LE CALCUL seulement (jamais écrit : la constante d'acidité est
  * au chapitre suivant) : [H₃O⁺]²/(C − [H₃O⁺]) = 1,6·10⁻⁵ (éthanoïque, celui de diluer.html du cours) et 1,8·10⁻⁴
  * (méthanoïque) ; le pH affiché est arrondi au dixième comme sur le pH-mètre du cours, puis τ = 10^(−pH)/C comme le
  * calcule l'élève ; les courbes sont tracées avec la valeur exacte (écart invisible).
@@ -33,20 +33,19 @@ const { fr } = window.Tableau;
 const sci = window.Deroule.sci;
 const LISTE = [1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1];
 const ACIDES = [
-  { f: 'HCl', nom: 'acide chlorhydrique', ka: Infinity, craie: 'cyan' },
+  { f: 'HCl', nom: 'acide chlorhydrique', ka: Infinity, craie: 'cyan' },   // réaction totale : [H₃O⁺] = C
   { f: 'HCOOH', nom: 'acide méthanoïque', ka: 1.8e-4, craie: 'violet' },
   { f: 'CH₃COOH', nom: 'acide éthanoïque', ka: 1.6e-5, craie: 'vert' },
 ];
-const G = { x0: 78, x1: 470, yb: 340, yh: 64, lmin: -4, lmax: -1 };
+const G = { x0: 78, x1: 470, yb: 340, yh: 70, lmin: -4.4, lmax: -1 };
 const gx = C => G.x0 + (Math.log10(C) - G.lmin) / (G.lmax - G.lmin) * (G.x1 - G.x0);
 const gy = t => G.yb - t * (G.yb - G.yh);
 const Cx = x => { const l = G.lmin + (x - G.x0) / (G.x1 - G.x0) * (G.lmax - G.lmin); return 10 ** l; };
 const P = { C: 1e-2, touche: false };
 function exact(a, C) { if (!Number.isFinite(a.ka)) return 1; const h = (-a.ka + Math.sqrt(a.ka * a.ka + 4 * a.ka * C)) / 2; return h / C; }
-function mesure(a, C) {   // comme au tableau : pH au dixième, puis τ = 10^(−pH)/C
+function mesure(a, C) {   // pH au centième (au dixième, l'arrondi écartait le point de sa courbe), τ = [H₃O⁺]/C
   const h = Number.isFinite(a.ka) ? (-a.ka + Math.sqrt(a.ka * a.ka + 4 * a.ka * C)) / 2 : C;
-  const pH = Math.round(-Math.log10(h) * 10) / 10;
-  return { pH, tau: Math.min(1, 10 ** -pH / C) };
+  return { pH: -Math.log10(h), tau: Math.min(1, h / C) };
 }
 const ftau = t => (t >= .995 ? '1' : t < .1 ? fr(t, 3) : fr(t, 2));
 const proche = v => LISTE.reduce((b, c) => (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(b / v)) ? c : b), LISTE[0]);
@@ -55,9 +54,9 @@ function etapes() {
   return [
     { nom: 'axes', duree: 1, motif: 'les axes : τ de 0 à 1, C en puissances de dix', bulle: () => 'τ en fonction de la concentration C.' },
     { nom: 'courbes', duree: 2.4, motif: 'les trois courbes : HCl (τ = 1), HCOOH, CH₃COOH', bulle: () => 'Trois acides : chlorhydrique, méthanoïque, éthanoïque.' },
-    { nom: 'nature', duree: 1.8, motif: 'à C = 1,0·10⁻² mol/L : τ = 1, 0,13 et 0,040', bulle: () => 'Même concentration : trois τ différents.' },
-    { nom: 'dilue_1', duree: 1.6, motif: 'diluée 10 fois : C = 1,0·10⁻³ mol/L, τ de l’acide éthanoïque = 0,13', bulle: () => 'On dilue dix fois…' },
-    { nom: 'dilue_2', duree: 1.6, motif: 'encore 10 fois : C = 1,0·10⁻⁴ mol/L, τ = 0,32', bulle: () => 'Encore dix fois…' },
+    { nom: 'nature', duree: 1.8, motif: 'à C = 1,0·10⁻² mol/L : τ = 1, 0,13 et 0,039', bulle: () => 'Même concentration : trois τ différents.' },
+    { nom: 'dilue_1', duree: 1.6, motif: 'diluée 10 fois : C = 1,0·10⁻³ mol/L, τ de l’acide éthanoïque = 0,12', bulle: () => 'On dilue dix fois…' },
+    { nom: 'dilue_2', duree: 1.6, motif: 'encore 10 fois : C = 1,0·10⁻⁴ mol/L, τ = 0,33', bulle: () => 'Encore dix fois…' },
     { nom: 'conclusion', duree: 1.2, motif: 'plus on dilue, plus τ est grand (sauf HCl : τ = 1)' },
     { nom: 'piege', duree: 1, motif: 'le pH monte aussi quand on dilue' },
   ];
@@ -92,8 +91,8 @@ function dessiner(c, D) {
     ACIDES.forEach((a, i) => {
       c.courbe(u => { const C = 10 ** (G.lmin + u * (G.lmax - G.lmin)); return [gx(C), gy(exact(a, C))]; }, 90, { couleur: a.craie, largeur: 3, net: true, duree: .7 });
     });
-    const yl = [gy(1) - 10, gy(exact(ACIDES[1], 1e-4)) - 12, gy(exact(ACIDES[2], 1e-4)) - 12];
-    ACIDES.forEach((a, i) => c.texte(a.f, G.x0 + 10, yl[i], { couleur: a.craie, taille: 17 }));
+    // légende au-dessus du graphe (la ligne pointillée de la poignée s'arrête sous elle)
+    [[150, 0], [258, 1], [396, 2]].forEach(([x, i]) => { const a = ACIDES[i]; c.ligne(x - 34, 34, x - 8, 34, { couleur: a.craie, largeur: 3.5 }); c.texte(a.f, x, 40, { couleur: a.craie, taille: 17 }); });
     c.repere('courbes', G.x0, G.yh - 20, G.x1 - G.x0, G.yb - G.yh + 20, 'les trois courbes');
   }
   // ── La poignée C et les trois points ──
@@ -118,7 +117,7 @@ function dessiner(c, D) {
       ACIDES.forEach((a, i) => {
         const m = mesure(a, C), y = 112 + i * 38;
         if (i === 2 && (D.commence('dilue_1') || P.touche)) window.Allumage.rect(c.ctx, 498, y - 24, 258, 34, .5);
-        c.texte(`${a.f} : pH = ${fr(m.pH, 1)} ; τ = ${ftau(m.tau)}`, 506, y, { couleur: a.craie, taille: 18, max: 248 });
+        c.texte(`${a.f} : pH = ${fr(m.pH, 2)} ; τ = ${ftau(m.tau)}`, 506, y, { couleur: a.craie, taille: 18, max: 248 });
       });
     });
     c.repere('valeurs', 498, 46, 262, 140, 'le pH et τ de chaque acide à cette concentration');
@@ -151,7 +150,7 @@ function dessiner(c, D) {
 function voir(D) {
   const C = Cvue(D), s = [];
   if (D.commence('courbes')) s.push('Graphe τ = f(C) : HCl à τ = 1 (cyan), HCOOH (violet) au-dessus de CH₃COOH (vert) ; les deux courbes montent quand C diminue.');
-  if (D.commence('nature')) s.push(`Poignée C = ${sci(C, 1)} mol/L${P.touche ? ' (placée par l’élève)' : ''} : ` + ACIDES.map(a => { const m = mesure(a, C); return `${a.f} pH ${fr(m.pH, 1)}, τ = ${ftau(m.tau)}`; }).join(' ; ') + '.');
+  if (D.commence('nature')) s.push(`Poignée C = ${sci(C, 1)} mol/L${P.touche ? ' (placée par l’élève)' : ''} : ` + ACIDES.map(a => { const m = mesure(a, C); return `${a.f} pH ${fr(m.pH, 2)}, τ = ${ftau(m.tau)}`; }).join(' ; ') + '.');
   if (D.commence('conclusion')) s.push('Écrit : plus on dilue, plus τ est grand ; à même C, τ dépend de l’acide.');
   if (D.commence('piege')) s.push('En rose : en diluant, le pH monte ET τ augmente.');
   return s.join(' ');
@@ -165,7 +164,7 @@ const DER = window.Deroule({
   accueil: () => 'Lance, puis glisse la poignée C le long de l’axe.',
   apresReglage: () => ACIDES.map(a => { const m = mesure(a, P.C); return `${a.f} : τ = ${ftau(m.tau)}`; }).join(' ; ') + ` (C = ${sci(P.C, 1)} mol/L).`,
   messageFin: () => 'Diluer augmente τ ; à même concentration, τ dépend de l’acide. Glisse C pour comparer.',
-  texte: 'Graphe τ = f(C), C de 1,0·10⁻⁴ à 1,0·10⁻¹ mol/L. Acide chlorhydrique : τ = 1 partout. À C = 1,0·10⁻² mol/L : HCl pH 2,0 τ = 1 ; HCOOH pH 2,9 τ = 0,13 ; CH₃COOH pH 3,4 τ = 0,040 (la nature de l’acide compte). Acide éthanoïque dilué : 1,0·10⁻³ → pH 3,9, τ = 0,13 ; 1,0·10⁻⁴ → pH 4,5, τ = 0,32 : plus on dilue, plus τ est grand, et le pH monte aussi. Poignée C (crans 1, 2, 5 × puissance de dix).',
+  texte: 'Graphe τ = f(C), C de 1,0·10⁻⁴ à 1,0·10⁻¹ mol/L (pH au centième). Acide chlorhydrique : τ = 1 partout. À C = 1,0·10⁻² mol/L : HCl pH 2,00 τ = 1 ; HCOOH pH 2,90 τ = 0,13 ; CH₃COOH pH 3,41 τ = 0,039 (la nature de l’acide compte). Acide éthanoïque dilué : 1,0·10⁻³ → pH 3,93, τ = 0,12 ; 1,0·10⁻⁴ → pH 4,48, τ = 0,33 : plus on dilue, plus τ est grand, et le pH monte aussi. Poignée C (crans 1, 2, 5 × puissance de dix).',
   explication: [
     { repere: 'courbes', texte: 'Chaque acide a sa courbe : l’acide chlorhydrique reste à un.' },
     { repere: 'valeurs', texte: 'À la même concentration, les trois tau sont différents : c’est la nature de l’acide.' },

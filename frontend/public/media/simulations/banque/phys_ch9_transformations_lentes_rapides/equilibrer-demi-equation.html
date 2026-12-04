@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Équilibre toi-même la demi-équation — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-lentes-rapides-tableau/tlr.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une demi-équation avec cinq coefficients à régler en les faisant glisser vers le haut ou le bas ; en dessous, pour chaque élément, les atomes peints en billes à gauche et à droite, et les charges ; une ligne dit ce qui n’est pas encore conservé"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span data-professor-control="set_parameters" hidden></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/exposants.js"></script>
+<script src="etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch9_transformations_lentes_rapides, compétence C2 (demi-équation électronique en milieu acide).
+ * Approche : SIMULATION. L’élève règle lui-même les coefficients (il fait glisser un nombre vers le haut ou le bas, ou touche ▲ ▼) ;
+ * sous l’équation, l’inventaire des atomes en billes peintes (O rouge, H blanc : lexique du site ; Mn, Cr : couleurs du dossier
+ * du cours) à gauche et à droite, et les charges. Une ligne dit le premier défaut à corriger, dans l’ordre des quatre gestes.
+ * « Lancer » montre la solution geste par geste (moments atomes oxygene hydrogene charges juste) ; dès que l’élève touche un
+ * coefficient, la main est à lui.
+ * Vues (?vue=) : permanganate (défaut) MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O | dichromate Cr₂O₇²⁻ + 14H⁺ + 6e⁻ ⇌ 2Cr³⁺ + 7H₂O.
+ * set_parameters { reducteur, h_plus, electrons, eau } (entiers). Tous les totaux sont calculés à partir des formules.
+ */
+const VUES = {
+  permanganate: { titre: 'couple MnO₄⁻ / Mn²⁺', metal: 'Mn', coulMetal: 'Mn', ox: { f: 'MnO₄⁻', c: { Mn: 1, O: 4 }, q: -1 }, red: { f: 'Mn²⁺', c: { Mn: 1 }, q: 2 },
+    sol: { red: 1, hp: 8, e: 5, eau: 4 } },
+  dichromate: { titre: 'couple Cr₂O₇²⁻ / Cr³⁺', metal: 'Cr', coulMetal: [110, 180, 150], ox: { f: 'Cr₂O₇²⁻', c: { Cr: 2, O: 7 }, q: -2 }, red: { f: 'Cr³⁺', c: { Cr: 1 }, q: 3 },
+    sol: { red: 2, hp: 14, e: 6, eau: 7 } },
+};
+const BORNES = { red: [1, 3], hp: [0, 16], e: [0, 8], eau: [0, 8] };
+const U = { red: 1, hp: 0, e: 0, eau: 0, libre: false };
+let M = null;
+const D = () => VUES[M.S.vue];
+/** Coefficients affichés : ceux de l’élève, ou ceux de la solution montrée geste par geste. */
+function coefs() {
+  if (U.libre || !(M.S.running || M.S.pause || M.S.fait)) return U;
+  const s = D().sol, k = { red: 1, hp: 0, e: 0, eau: 0 };
+  if (M.p('atomes') >= 1) k.red = s.red;
+  if (M.p('oxygene') >= 1) k.eau = s.eau;
+  if (M.p('hydrogene') >= 1) k.hp = s.hp;
+  if (M.p('charges') >= 1) k.e = s.e;
+  return k;
+}
+function totaux(k) {
+  const d = D(), m = d.metal;
+  return {
+    [m]: [d.ox.c[m], k.red * d.red.c[m]],
+    O: [d.ox.c.O, k.eau],
+    H: [k.hp, 2 * k.eau],
+    q: [d.ox.q + k.hp - k.e, k.red * d.red.q],
+  };
+}
+function conseil(k) {
+  const t = totaux(k), m = D().metal;
+  if (t[m][0] !== t[m][1]) return [`${m} : ${t[m][0]} à gauche, ${t[m][1]} à droite → règle le coefficient du réducteur`, 'rose'];
+  if (t.O[0] !== t.O[1]) return [`O : ${t.O[0]} à gauche, ${t.O[1]} à droite → règle les H₂O`, 'rose'];
+  if (t.H[0] !== t.H[1]) return [`H : ${t.H[0]} à gauche, ${t.H[1]} à droite → règle les H⁺`, 'rose'];
+  if (t.q[0] !== t.q[1]) return [`charges : ${sg(t.q[0])} à gauche, ${sg(t.q[1])} à droite → règle les e⁻`, 'rose'];
+  return ['Juste : éléments et charges conservés', 'vert'];
+}
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+const T_EQ = 30, BOITE = 40, Y_EQ = 112;
+let GEO = null;   // positions des boîtes (coordonnées du dessin), pour les poignées
+function disposer(c) {
+  const d = D();
+  const morceaux = [
+    { boite: 'ox', f: d.ox.f, coul: 'rouge' }, { plus: true }, { boite: 'hp', f: 'H⁺', coul: 'blanc' }, { plus: true }, { boite: 'e', f: 'e⁻', coul: 'blanc' },
+    { fl: true }, { boite: 'red', f: d.red.f, coul: 'vert' }, { plus: true }, { boite: 'eau', f: 'H₂O', coul: 'blanc' },
+  ];
+  const PL = c.largeurTexte(' + ', T_EQ), FL = 66;
+  let w = 0; for (const m of morceaux) w += m.plus ? PL : m.fl ? FL + 14 : BOITE + 6 + c.largeurTexte(m.f, T_EQ);
+  let x = 380 - w / 2; const g = {};
+  for (const m of morceaux) {
+    m.x = x;
+    if (m.plus) x += PL; else if (m.fl) x += FL + 14;
+    else { g[m.boite] = { x, y: Y_EQ - 32, w: BOITE, h: 44 }; x += BOITE + 6 + c.largeurTexte(m.f, T_EQ); }
+  }
+  return { morceaux, g, PL, FL };
+}
+function billes(c, el, n, x0, xMax, y, coul) {
+  const pas = Math.min(17, (xMax - x0) / Math.max(1, n)), r = Math.min(7.5, pas * .46);
+  c.direct(() => { for (let i = 0; i < n; i++) window.Rendu.atome(c.ctx, x0 + r + i * pas, y, r, coul); });
+}
+function dessiner(c) {
+  M.scene.cadre(31);
+  const d = D(), k = coefs(), L = disposer(c); GEO = L.g;
+  c.texte(d.titre, 380, 34, { couleur: 'jaune', taille: 25, align: 'center' });
+  // ── L’équation à régler : chaque coefficient dans sa boîte, ▲ au-dessus, ▼ au-dessous.
+  c.direct(() => {
+    for (const m of L.morceaux) {
+      if (m.plus) { c.texte('+', m.x + L.PL / 2, Y_EQ, { couleur: 'blanc', taille: T_EQ, align: 'center' }); continue; }
+      if (m.fl) {
+        const x = m.x + 6, f = L.FL;
+        c.ligne(x, Y_EQ - 15, x + f, Y_EQ - 15, { couleur: 'blanc', largeur: 2.2 }); c.ligne(x + f - 12, Y_EQ - 22, x + f, Y_EQ - 15, { couleur: 'blanc', largeur: 2.2 });
+        c.ligne(x, Y_EQ - 6, x + f, Y_EQ - 6, { couleur: 'blanc', largeur: 2.2 }); c.ligne(x, Y_EQ - 6, x + 12, Y_EQ + 1, { couleur: 'blanc', largeur: 2.2 });
+        continue;
+      }
+      const b = L.g[m.boite], v = m.boite === 'ox' ? 1 : k[m.boite], fixe = m.boite === 'ox';
+      if (!fixe) {
+        c.rect(b.x, b.y, b.w, b.h, { couleur: 'jaune', largeur: 1.8 });
+        const tri = (yy, dir) => c.trait([[b.x + b.w / 2 - 8, yy], [b.x + b.w / 2 + 8, yy], [b.x + b.w / 2, yy - 10 * dir], [b.x + b.w / 2 - 8, yy]], { couleur: 'jaune', largeur: 1.6 });
+        tri(b.y - 5, 1); tri(b.y + b.h + 5, -1);
+        c.repere('coef_' + m.boite, b.x - 4, b.y - 18, b.w + 8, b.h + 36, ({ hp: 'le nombre de H⁺', e: 'le nombre d’électrons', red: 'le coefficient du réducteur', eau: 'le nombre de H₂O' })[m.boite]);
+      }
+      c.texte(String(v), b.x + b.w / 2, Y_EQ, { couleur: fixe ? 'faible' : v === 0 ? 'faible' : 'jaune', taille: T_EQ, align: 'center' });
+      c.texte(m.f, b.x + b.w + 4, Y_EQ, { couleur: !fixe && v === 0 ? 'tresfaible' : m.coul, taille: T_EQ });
+    }
+  });
+  // ── Le conseil (premier défaut dans l’ordre des gestes), puis l’inventaire.
+  const [txt, coul] = conseil(k);
+  c.direct(() => c.texte(txt, 380, 178, { couleur: coul, taille: 22, align: 'center' }));
+  c.repere('conseil', 120, 156, 520, 30, 'ce qu’il reste à corriger');
+  const t = totaux(k), lignes = [[d.metal, d.coulMetal], ['O', 'O'], ['H', 'H'], ['q', null]];
+  const xL = 52, xG0 = 112, xG1 = 352, xE = 378, xD0 = 404, xD1 = 644, xN = 700;
+  c.texte('à gauche', (xG0 + xG1) / 2, 210, { couleur: 'faible', taille: 20, align: 'center' });
+  c.texte('à droite', (xD0 + xD1) / 2, 210, { couleur: 'faible', taille: 20, align: 'center' });
+  lignes.forEach(([el, coulEl], i) => {
+    const y = 246 + i * 40, [g, r] = t[el], ok = g === r;
+    c.direct(() => {
+      c.texte(el === 'q' ? 'charges' : el, xL, y + 7, { couleur: 'blanc', taille: 22, align: el === 'q' ? 'left' : 'center' });
+      if (el === 'q') {
+        c.texte(sg(g), (xG0 + xG1) / 2, y + 8, { couleur: ok ? 'vert' : 'rose', taille: 25, align: 'center' });
+        c.texte(sg(r), (xD0 + xD1) / 2, y + 8, { couleur: ok ? 'vert' : 'rose', taille: 25, align: 'center' });
+      } else {
+        billes(c, el, g, xG0, xG1, y, coulEl); billes(c, el, r, xD0, xD1, y, coulEl);
+        c.texte(String(g), xG1 + 4, y + 7, { couleur: ok ? 'vert' : 'rose', taille: 18, align: 'right' });
+        c.texte(String(r), xN - 16, y + 7, { couleur: ok ? 'vert' : 'rose', taille: 18, align: 'right' });
+      }
+      c.texte(ok ? '=' : '≠', xE, y + 8, { couleur: ok ? 'vert' : 'rose', taille: 26, align: 'center' });
+    });
+    c.repere('ligne_' + el, xL - 30, y - 18, xN - xL + 70, 34, el === 'q' ? `les charges : ${sg(g)} à gauche, ${sg(r)} à droite` : `les atomes ${el} : ${g} à gauche, ${r} à droite`);
+  });
+  return c.fin();
+}
+const etapes = () => [
+  { nom: 'depart', anim: .3, motif: 'le couple seul : rien n’est encore équilibré', bulle: 'Le couple seul : regarde ce qui est rose.' },
+  { nom: 'atomes', anim: 1, motif: 'geste 1 : le coefficient du réducteur', bulle: 'Geste 1 : les atomes autres que O et H.' },
+  { nom: 'oxygene', anim: 1, motif: 'geste 2 : les H₂O', bulle: 'Geste 2 : les O, avec des molécules d’eau.' },
+  { nom: 'hydrogene', anim: 1, motif: 'geste 3 : les H⁺', bulle: 'Geste 3 : les H, avec des ions H⁺.' },
+  { nom: 'charges', anim: 1, motif: 'geste 4 : les électrons', bulle: 'Geste 4 : les charges, avec des électrons.' },
+  { nom: 'juste', anim: .3, motif: 'tout est vert', bulle: 'Tout est vert : la demi-équation est juste.' },
+];
+function regler(p, par) {
+  let change = false;
+  for (const [cle, nom] of [['red', 'reducteur'], ['hp', 'h_plus'], ['e', 'electrons'], ['eau', 'eau']]) {
+    const v = p[nom] ?? p[cle]; if (v == null || !Number.isFinite(+v)) continue;
+    const [a, b] = BORNES[cle]; U[cle] = Math.min(b, Math.max(a, Math.round(+v))); change = true;
+  }
+  if (!change) return false;
+  U.libre = true; const S = M.S; S.running = false; S.pause = false; S.fait = false; S.jusqua = null; M.etiquette();
+  const [txt, coul] = conseil(U); M.dire(txt, coul === 'vert' ? 'good' : '');
+  M.scene.sale = true; M.noter('set_parameters', { reducteur: U.red, h_plus: U.hp, electrons: U.e, eau: U.eau, par }); M.emettre();
+  return true;
+}
+M = BanqueEtapes({
+  id: 'banque_tlr_equilibrer_demi_equation', titre: 'Équilibre toi-même la demi-équation', vues: Object.keys(VUES),
+  titres: { permanganate: 'MnO₄⁻ / Mn²⁺', dichromate: 'Cr₂O₇²⁻ / Cr³⁺' }, etapes, dessiner,
+  accueil: 'Fais glisser chaque coefficient (ou touche ▲ ▼) jusqu’à ce que tout soit vert. « Lancer » montre la solution.',
+  depart: () => { Object.assign(U, { red: 1, hp: 0, e: 0, eau: 0, libre: false }); return 'Je montre les quatre gestes…'; },
+  fin: () => 'Tout est vert : éléments et charges conservés. À toi de recommencer en partant de zéro (Réinitialiser) !',
+  commandes: ['set_parameters'], schema: { set_parameters: { reducteur: '1..3', h_plus: '0..16', electrons: '0..8', eau: '0..8' } },
+  executer: (cmd, p) => {
+    if (cmd === 'set_parameters') { regler(p, 'tuteur'); return true; }
+    if (cmd === 'reset') { Object.assign(U, { red: 1, hp: 0, e: 0, eau: 0, libre: false }); return false; }
+    return false;
+  },
+  params: () => { const k = coefs(); return { vue: M.S.vue, reducteur: k.red, h_plus: k.hp, electrons: k.e, eau: k.eau }; },
+  texte: 'Simulation : régler les coefficients d’une demi-équation électronique en milieu acide (H⁺, e⁻, H₂O, coefficient du réducteur) ; inventaire des atomes en billes et des charges, gauche/droite. Solutions : MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O ; Cr₂O₇²⁻ + 14H⁺ + 6e⁻ ⇌ 2Cr³⁺ + 7H₂O.',
+  voir: () => {
+    const k = coefs(), t = totaux(k), d = D();
+    return `Demi-équation du ${d.titre} avec les coefficients : réducteur ${k.red}, H⁺ ${k.hp}, e⁻ ${k.e}, H₂O ${k.eau}. `
+      + Object.entries(t).map(([el, [g, r]]) => `${el === 'q' ? 'charges' : el} ${g} à gauche, ${r} à droite`).join(' ; ') + `. Ligne écrite : ${conseil(k)[0]}. ${U.libre ? 'L’élève (ou le tuteur) règle lui-même.' : ''}`;
+  },
+  explications: { permanganate: [
+    { repere: 'ligne_O', texte: 'Quatre O à gauche : il faut quatre H₂O à droite.' },
+    { repere: 'ligne_H', texte: 'Huit H dans l’eau : huit H⁺ à gauche.' },
+    { repere: 'ligne_q', texte: 'Charges : +7 à gauche, +2 à droite ; cinq électrons à gauche.' },
+  ], dichromate: [
+    { repere: 'ligne_Cr', texte: 'Deux Cr à gauche : coefficient 2 devant Cr³⁺.' },
+    { repere: 'ligne_O', texte: 'Sept O : sept H₂O à droite.' },
+    { repere: 'ligne_q', texte: 'Charges : +12 à gauche, +6 à droite ; six électrons.' },
+  ] },
+});
+// Les poignées : glisser un coefficient vers le haut (+) ou le bas (−) ; une touche sur ▲ ou ▼ ajoute ou retire 1.
+let prise = null;
+window.Tableau.glisser(M.scene.craie.canvas, {
+  toucher: (x, y) => {
+    if (!GEO) return null;
+    const [u, v] = M.scene.local(x, y);
+    for (const cle of ['red', 'hp', 'e', 'eau']) {
+      const b = GEO[cle];
+      if (u > b.x - 8 && u < b.x + b.w + 8 && v > b.y - 20 && v < b.y + b.h + 20) {
+        const k = coefs(); prise = { cle, v0: k[cle], y0: v, bouge: false, zone: v < b.y ? 1 : v > b.y + b.h ? -1 : 0 };
+        if (!U.libre) Object.assign(U, k, { libre: true });
+        return cle;
+      }
+    }
+    return null;
+  },
+  bouger: (cle, x, y) => {
+    const [, v] = M.scene.local(x, y), pas = Math.round((prise.y0 - v) / 18);
+    if (pas !== 0) prise.bouge = true;
+    if (prise.bouge) regler({ [cle]: prise.v0 + pas }, 'eleve');
+  },
+  lacher: cle => { if (prise && !prise.bouge && prise.zone) regler({ [cle]: prise.v0 + prise.zone }, 'eleve'); prise = null; },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

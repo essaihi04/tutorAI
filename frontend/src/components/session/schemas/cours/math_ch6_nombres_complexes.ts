@@ -275,25 +275,25 @@ export const MATH_CH6_CROQUIS_REGLES_TRIGO: ScientificSchema = {
       ${txt(zpx - 12, zpy - 12, 'zz′', P.positive, 21, 'end')}
       ${arcAngle(PT, 0, 0, 80, 0, ZP.t, P.control, 'nc6-rt')}
       ${ligne(PT.ox + 96 * Math.cos(ZP.t / 2) + 4, PT.oy - 96 * Math.sin(ZP.t / 2) + 4, [['7π', '12']], P.control, 17)}
-      ${txt(30, 470, '|zz′| = √2 × 2 = 2√2', P.positive, 20)}
-      ${ligne(30, 506, ['arg(zz′) ≡ ', ['π', '4'], ' + ', ['π', '3'], ' = ', ['7π', '12']], P.positive, 20)}` },
+      ${txt(30, 452, '|zz′| = √2 × 2 = 2√2', P.positive, 20)}
+      ${ligne(30, 490, ['arg(zz′) ≡ ', ['π', '4'], ' + ', ['π', '3'], ' = ', ['7π', '12']], P.positive, 20)}` },
     { id: 'regles', label: 'Les règles', delay: 1100, svgContent: `
       ${txt(470, 56, 'z = r(cos θ + i sin θ), z′ = r′(cos θ′ + i sin θ′)', P.control, 19)}
       ${txt(470, 100, 'zz′ = rr′(cos(θ + θ′) + i sin(θ + θ′))', P.ink, 20)}
       ${ligne(470, 156, ['arg(', ['z', 'z′'], ') ≡ θ − θ′ ;  |', ['z', 'z′'], '| = ', ['r', 'r′']], P.ink, 20)}
       ${ligne(470, 206, ['arg(', ['1', 'z'], ') ≡ −θ ;  arg z̄ ≡ −θ'], P.ink, 20)}
-      ${txt(470, 240, 'arg(−z) ≡ π + θ   [2π]', P.ink, 20)}
-      <rect x="458" y="268" width="425" height="88" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
-      ${txt(670, 300, 'Moivre :', P.positive, 20, 'middle')}
-      ${txt(670, 336, '[r(cos θ + i sin θ)]ⁿ = rⁿ(cos nθ + i sin nθ)', P.positive, 20, 'middle')}
-      ${txt(670, 400, '⚠ |z + z′| ≠ |z| + |z′| : pas de règle pour la somme', P.alert, 18, 'middle')}
-      ${txt(670, 432, '⚠ les arguments s’ajoutent, ils ne se multiplient pas', P.alert, 18, 'middle')}` },
+      ${txt(470, 264, 'arg(−z) ≡ π + θ   [2π]', P.ink, 20)}
+      <rect x="458" y="290" width="425" height="88" rx="14" fill="none" stroke="${P.positive}" stroke-width="3"/>
+      ${txt(670, 322, 'Moivre :', P.positive, 20, 'middle')}
+      ${txt(670, 358, '[r(cos θ + i sin θ)]ⁿ = rⁿ(cos nθ + i sin nθ)', P.positive, 20, 'middle')}
+      ${txt(670, 420, '⚠ |z + z′| ≠ |z| + |z′| : pas de règle pour la somme', P.alert, 18, 'middle')}
+      ${txt(670, 452, '⚠ les arguments s’ajoutent, ils ne se multiplient pas', P.alert, 18, 'middle')}` },
   ],
   annotations: [
     { id: 'figure', x: 40, y: 100, width: 330, height: 330, label: 'Le produit sur la figure', description: 'zz′ a pour module √2 × 2 = 2√2 et pour argument π/4 + π/3 = 7π/12.', color: P.positive },
     { id: 'regles', x: 455, y: 30, width: 430, height: 330, label: 'Règles', description: 'Produit, quotient, inverse, conjugué, opposé et puissance sous forme trigonométrique.', color: P.ink },
   ],
-  highlights: [{ id: 'moivre', cx: 670, cy: 312, radius: 120, label: 'Formule de Moivre' }],
+  highlights: [{ id: 'moivre', cx: 670, cy: 334, radius: 120, label: 'Formule de Moivre' }],
 };
 
 /* ── 5. Dictionnaire : écriture complexe ↔ sens géométrique (K8) ─────────────────────────────────────── */

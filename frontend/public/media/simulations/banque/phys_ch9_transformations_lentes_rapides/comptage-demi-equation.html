@@ -58,10 +58,10 @@ const D = () => VUES[M.S.vue];
 /** Coefficients atteints à l’instant : une étape compte dès que son animation commence. */
 function coefs() {
   const d = D(), k = { red: 1, h2o: 0, hp: 0, e: 0 };
-  if (M.commence('atomes')) k.red = d.coef.atomes;
-  if (M.commence('oxygene')) k.h2o = d.coef.oxygene;
-  if (M.commence('hydrogene')) k.hp = d.coef.hydrogene;
-  if (M.commence('charges')) k.e = d.coef.charges;
+  if (M.p('atomes') >= 1) k.red = d.coef.atomes;
+  if (M.p('oxygene') >= 1) k.h2o = d.coef.oxygene;
+  if (M.p('hydrogene') >= 1) k.hp = d.coef.hydrogene;
+  if (M.p('charges') >= 1) k.e = d.coef.charges;
   return k;
 }
 function totaux(k) {
