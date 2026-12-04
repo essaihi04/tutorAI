@@ -2184,6 +2184,26 @@ class SessionHandler:
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Acquis libre] non noté : {e}")
 
+    async def _figure_avant_exercice(self, requete: str) -> bool:
+        """Mode libre : la figure de la notion d'un exercice du bac, montrée pendant le rappel qui le précède
+        (croquis, schéma, animation ou modèle 3D ; pas une scène, qui serait déjà un exercice)."""
+        try:
+            from app.services import banque
+            comp = getattr(self, "_competence_du_tour", None)
+            matiere = (comp or {}).get("matiere") or banque.matiere_de(str(self._detect_subject_from_text(requete) or ""))
+            texte = f"{requete} {(comp or {}).get('label', '')}".strip()
+            choisis = [c for c in banque.candidats(texte, self._items_de_la_banque().values(), matiere=matiere,
+                                                   deja_montres=getattr(self, "_banque_deja", []))
+                       if not str(c.get("id", "")).startswith(("scene:", "resource:"))]
+            if not choisis:
+                _safe_log(f"[Banque] aucune figure avant l'exercice « {requete[:60]} »")
+                return False
+            _safe_log(f"[Banque] figure avant l'exercice : {choisis[0]['id']}")
+            return await self._ouvrir_de_la_banque(choisis[0]["id"])
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Banque] figure avant l'exercice impossible : {e}")
+            return False
+
     async def _ouvrir_de_la_banque(self, ident: str) -> bool:
         """Ouvre EXACTEMENT l'élément choisi par le tuteur. Dit s'il est parti."""
         from app.services import banque
@@ -6509,15 +6529,29 @@ RÈGLES :
                     )
                 if exercises:
                     _safe_log(f"[AI Commands] Found {len(exercises)} full exercises for '{exam_query}' with {sum(len(e['questions']) for e in exercises)} questions")
-                    # Hide any whiteboard/media before showing exam panel
-                    await self.websocket.send_json({"type": "hide_whiteboard"})
-                    await self.websocket.send_json({"type": "hide_media"})
-                    await self.websocket.send_json({
-                        "type": "exam_exercise",
-                        "exercises": exercises,
-                        "query": exam_query,
-                    })
-                    exam_exercises_sent = True
+                    if self.session_mode == "libre" and not exam_context:
+                        # Mode libre (04/12/2026) : l'explication AVANT l'exercice. La figure de la notion reste à
+                        # l'écran pendant que le tuteur rappelle l'idée et la méthode ; l'exercice s'ouvre à la fin
+                        # de sa voix (apres_explication), ou au clic de l'élève.
+                        if not banque_ouverte:
+                            banque_ouverte = await self._figure_avant_exercice(exam_query)
+                        await self.websocket.send_json({
+                            "type": "exam_exercise",
+                            "exercises": exercises,
+                            "query": exam_query,
+                            "apres_explication": True,
+                        })
+                        exam_exercises_sent = True
+                    else:
+                        # Hide any whiteboard/media before showing exam panel
+                        await self.websocket.send_json({"type": "hide_whiteboard"})
+                        await self.websocket.send_json({"type": "hide_media"})
+                        await self.websocket.send_json({
+                            "type": "exam_exercise",
+                            "exercises": exercises,
+                            "query": exam_query,
+                        })
+                        exam_exercises_sent = True
                 else:
                     # Defer hide_exam_panel when force_exam_panel fallback is
                     # about to run — otherwise the user sees a close/reopen
@@ -6693,12 +6727,19 @@ RÈGLES :
 
                 if exercises:
                     _safe_log(f"[AI Commands] Force exam panel fallback: found {len(exercises)} exercises")
-                    await self.websocket.send_json({"type": "hide_whiteboard"})
-                    await self.websocket.send_json({"type": "hide_media"})
+                    libre_apres = self.session_mode == "libre"
+                    if libre_apres:
+                        # même règle qu'avec la balise : la figure de la notion pendant l'explication, puis l'exercice
+                        if not banque_ouverte:
+                            banque_ouverte = await self._figure_avant_exercice(search_query)
+                    else:
+                        await self.websocket.send_json({"type": "hide_whiteboard"})
+                        await self.websocket.send_json({"type": "hide_media"})
                     await self.websocket.send_json({
                         "type": "exam_exercise",
                         "exercises": exercises,
                         "query": search_query,
+                        **({"apres_explication": True} if libre_apres else {}),
                     })
                     exam_exercises_sent = True
                 else:

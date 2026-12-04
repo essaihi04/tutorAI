@@ -460,6 +460,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const [examExercises, setExamExercises] = useState<ExamExercise[]>([]);
   const [showExamPanel, setShowExamPanel] = useState(false);
   const [examQuery, setExamQuery] = useState<string>('');
+  /**
+   * Exercice du bac qui attend la fin de l'explication (mode libre, 04/12/2026) : le tuteur rappelle d'abord la notion
+   * et la méthode, figure à l'appui ; l'exercice s'ouvre quand il a fini de parler (ou au clic de l'élève).
+   */
+  const [examEnAttente, setExamEnAttente] = useState<{ exercises: ExamExercise[]; query: string } | null>(null);
+  const examVuParlerRef = useRef(false);
   
   // Seule la fin de leçon reste affichée : les objectifs et les phases ne
   // pilotent plus rien depuis que leurs deux bandeaux ont quitté le haut de
@@ -1123,6 +1129,45 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const attendLeTableauRef = useRef(false);
   const filetPendingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const examEnAttenteRef = useRef(examEnAttente);
+  examEnAttenteRef.current = examEnAttente;
+  const ouvrirExamenEnAttente = () => {
+    const attente = examEnAttenteRef.current;
+    if (!attente) return;
+    examEnAttenteRef.current = null;
+    setExamEnAttente(null);
+    {
+      setWhiteboardData(null);
+      setWhiteboardSchemaId(null);
+      setBoardContent(null);
+      setLiveScript(null);
+      setShowWhiteboard(false);
+      setCurrentMedia(null);
+      setShowMedia(false);
+      setShowExercise(false);
+      setCurrentExercise(null);
+      pendingMediaRef.current = null;
+      setExamExercises(attente.exercises);
+      setExamQuery(attente.query);
+      setShowExamPanel(true);
+    }
+  };
+
+  // L'exercice en attente s'ouvre quand la voix de l'explication s'est tue (un temps de silence, pas un trou entre
+  // deux morceaux) ; s'il n'y a pas eu de voix du tout, après quelques secondes ; jamais plus d'une minute d'attente.
+  useEffect(() => {
+    if (!examEnAttente) return;
+    if (isSpeaking) { examVuParlerRef.current = true; return; }
+    if (isProcessing) return;
+    const t = setTimeout(ouvrirExamenEnAttente, examVuParlerRef.current ? 1500 : 8000);
+    return () => clearTimeout(t);
+  }, [examEnAttente, isSpeaking, isProcessing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!examEnAttente) return;
+    const t = setTimeout(ouvrirExamenEnAttente, 60000);
+    return () => clearTimeout(t);
+  }, [examEnAttente]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const revealPendingMedia = (apresLeTableau = false) => {
     if (!pendingMediaRef.current) return;
     // Les appels branchés sur le démarrage de la voix ne doivent pas ouvrir
@@ -1699,7 +1744,13 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
     wsService.on('exam_exercise', (data) => {
       console.log('[Display] Exam exercise received:', data?.exercises?.length, 'exercises for query:', data?.query);
+      if (data?.exercises?.length > 0 && data?.apres_explication) {
+        examVuParlerRef.current = false;
+        setExamEnAttente({ exercises: data.exercises, query: data.query || '' });
+        return;
+      }
       if (data?.exercises?.length > 0) {
+        setExamEnAttente(null);
         // Open the exam panel - clear ALL other panel state completely
         setWhiteboardData(null);
         setWhiteboardSchemaId(null);
@@ -2457,6 +2508,15 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         >
           {/* Salle du mode libre (04/12/2026) : les réponses suggérées EN HAUT, sur une seule ligne, au lieu du tiroir de
               discussion (fermé par défaut) ; elles n'occupent de la place que lorsqu'il y en a. Un clic envoie la réponse. */}
+          {examEnAttente && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[75] animate-[fadeSlideIn_0.3s_ease-out]">
+              <button onClick={ouvrirExamenEnAttente}
+                className="px-4 py-1.5 rounded-full text-sm text-amber-100 bg-[#0f2219]/95 border border-amber-200/50 shadow-lg hover:bg-amber-200/15 transition"
+                style={{ fontFamily: "'Patrick Hand', cursive" }}>
+                📝 L'exercice du bac s'ouvre après l'explication — l'ouvrir maintenant
+              </button>
+            </div>
+          )}
           {salleLibre && !showChat && contextSuggestions.length > 0 && (
             <div className="shrink-0 px-2 pt-2 court:pt-1 flex items-center gap-1.5 overflow-x-auto scrollbar-thin animate-[fadeSlideIn_0.3s_ease-out]">
               <span className="shrink-0 text-[11px] text-amber-200/70 pr-1">💡 Réponds :</span>
@@ -2477,13 +2537,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               dans chaque vue le détruisait et le recréait à chaque changement, d'où un clignotement. */}
           {/* Un cours refait en mode concentration a son propre professeur 3D (il pointe, pilote les simulations et
               réagit aux réponses) : celui de la page s'efface pendant ce cours, pour qu'il n'y en ait qu'un. */}
-          {!(showExamPanel && examExercises.length > 0) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
+          {/* Salle du mode libre (04/12/2026) : le tuteur reste à côté de l'exercice du bac, dans sa colonne. */}
+          {!(showExamPanel && examExercises.length > 0 && !salleLibre) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
             <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} discret={salleLibre} colonneStricte={salleLibre} />
           )}
           {showExamPanel && examExercises.length > 0 ? (
             <>
               {/* Exam panel - HIGHEST PRIORITY */}
-              <div className="flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out]">
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)]' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 bg-gradient-to-br from-purple-900/20 to-blue-900/20 backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <ExamExercisePanel
                     exercises={examExercises}

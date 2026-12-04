@@ -276,8 +276,10 @@ def bloc_prompt(choisis: list[dict]) -> str:
         "structure à nommer ou un bilan, scène du cours pour une expérience ou un document du bac.\n"
         "- Aucune ne colle à la notion : pas de <montrer>, un tableau court.\n"
         "- Tour sans idée nouvelle (tu juges seulement une réponse, tu poses une question) : rien à montrer.\n"
-        "- L'élève demande un exercice : <exam_exercise>mots-clés de la notion</exam_exercise> ouvre un vrai "
-        "exercice du national, sans <montrer> ni tableau."
+        "- L'élève demande un exercice du bac : l'explication D'ABORD. Deux phrases de rappel, en darija : "
+        "l'idée à savoir pour cet exercice, puis la méthode pour répondre (« باش تجاوب… »), avec <montrer> de la "
+        "figure de la notion ; puis <exam_exercise>mots-clés de la notion</exam_exercise>. L'exercice s'ouvre tout "
+        "seul quand tu as fini de parler : ne lis pas l'énoncé, ne donne pas la réponse, pas de tableau."
     )
 
 
