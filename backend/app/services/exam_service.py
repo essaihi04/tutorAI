@@ -828,7 +828,9 @@ class ExamService:
             for q in part.get("questions", []):
                 self._merge_correction(q, correction_map)
                 # Resolve q.documents (list of IDs or objects) against part.documents
-                q_docs = self._resolve_question_docs(q, part_docs)
+                # 05/12/2026 : en restitution, une question sans clé « documents » n'hérite PAS des documents de la
+                # partie (SVT 2026 N : le schéma de l'association IV s'affichait dès la question I).
+                q_docs = self._resolve_question_docs(q, part_docs) if "documents" in q else []
                 # If question has sub_questions, only add the sub_questions (skip parent)
                 if q.get("sub_questions"):
                     for sq in q.get("sub_questions", []):
