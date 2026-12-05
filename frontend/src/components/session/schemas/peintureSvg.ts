@@ -201,7 +201,7 @@ export function chrono(p: string, x: number, y: number, r: number, affichage: st
     <rect x="${x - 4}" y="${y - r - 9}" width="8" height="7" rx="2" fill="#94a3b8"/>
     <circle cx="${x}" cy="${y}" r="${r}" fill="url(#${p}-chrono)" stroke="#475569" stroke-width="2"/>
     <circle cx="${x}" cy="${y}" r="${r - 5}" fill="#0b1f2a"/>
-    <text x="${x}" y="${y + r * 0.22}" text-anchor="middle" font-size="${(r * (affichage.length > 4 ? 0.46 : 0.62)).toFixed(0)}" font-weight="700" fill="${couleur}" font-family="system-ui">${affichage}</text>
+    <text x="${x}" y="${y + r * 0.22}" text-anchor="middle" font-size="${Math.max(15, r * (affichage.length > 4 ? 0.46 : 0.62)).toFixed(0)}" font-weight="700" fill="${couleur}" font-family="system-ui">${affichage}</text>
   </g>`;
 }
 
@@ -267,12 +267,15 @@ export function defsSvt(p: string): string {
 }
 
 /** Une bille peinte (atome, ion, molécule) de la teinte `nom` de TEINTES_SVT, avec son reflet ; `m` la déplace. */
-export function billeSvt(p: string, nom: string, x: number, y: number, r: number, m?: Mvt, texte = '', couleurTexte = '#0b1f2a'): string {
+export function billeSvt(p: string, nom: string, x: number, y: number, r0: number, m?: Mvt, texte = '', couleurTexte = '#0b1f2a'): string {
+  // Une bille marquée (H⁺, e⁻, Pi…) garde un texte lisible : rayon ≥ 11 et lettres ≥ 15 une fois affichées.
+  const r = texte ? Math.max(r0, 11) : r0;
+  const fonte = Math.max(r * 1.05, 15);
   const [x0, y0] = depart(m, x, y);
   const op = m?.o ? ` opacity="${m.o[0]}"` : '';
   return `<g${op}>${m?.o ? anime('opacity', m.o, m.dur, m.debut) : ''}<circle cx="${n1(x0)}" cy="${n1(y0)}" r="${n1(r)}" fill="url(#${p}-b-${nom})">${mvNoO(m, 0, 0)}</circle>`
     + `<circle cx="${n1(x0 - r * 0.33)}" cy="${n1(y0 - r * 0.36)}" r="${n1(r * 0.28)}" fill="#fff" fill-opacity="0.55">${mvNoO(m, -r * 0.33, -r * 0.36)}</circle>`
-    + (texte ? `<text x="${n1(x0)}" y="${n1(y0 + r * 0.4)}" text-anchor="middle" font-size="${n1(r * 1.05)}" font-weight="700" fill="${couleurTexte}" font-family="system-ui">${texte}${mvNoO(m, 0, r * 0.4, 'x', 'y')}</text>` : '') + '</g>';
+    + (texte ? `<text x="${n1(x0)}" y="${n1(y0 + fonte * 0.37)}" text-anchor="middle" font-size="${n1(fonte)}" font-weight="700" fill="${couleurTexte}" font-family="system-ui">${texte}${mvNoO(m, 0, fonte * 0.37, 'x', 'y')}</text>` : '') + '</g>';
 }
 /** Les animations de position (sans l'opacité, portée par le groupe), décalées de (ox, oy). */
 function mvNoO(m: Mvt | undefined, ox: number, oy: number, ax = 'cx', ay = 'cy'): string {
@@ -322,7 +325,8 @@ export const h2oSvt = (p: string, x: number, y: number, k = 1, m?: Mvt) => molec
   [['hydrogene', -8 * k, 7 * k, 5 * k], ['hydrogene', 8 * k, 7 * k, 5 * k], ['oxygene', 0, 0, 8 * k]], [[0, 2], [1, 2]], m, 2.5 * k);
 
 /** La carte d'énergie : ATP dorée (etat 'atp') ou ADP grise, « ATP » écrit dessus (lexique). */
-export function carteAtp(p: string, x: number, y: number, etat: 'atp' | 'adp' = 'atp', k = 1, m?: Mvt): string {
+export function carteAtp(p: string, x: number, y: number, etat: 'atp' | 'adp' = 'atp', k0 = 1, m?: Mvt): string {
+  const k = Math.max(k0, 1); // jamais plus petite : « ATP » reste lisible (≥ 15)
   const w = 50 * k, h = 22 * k, [x0, y0] = depart(m, x, y);
   const op = m?.o ? ` opacity="${m.o[0]}"` : '';
   const mv = (ox: number, oy: number, ax = 'x', ay = 'y') => mvNoO(m, ox, oy, ax, ay);
@@ -340,13 +344,14 @@ export const protonSvt = (p: string, x: number, y: number, k = 1, m?: Mvt) => bi
 /** Un électron (bille bleu ciel). */
 export const electronSvt = (p: string, x: number, y: number, k = 1, m?: Mvt) => billeSvt(p, 'electron', x, y, 8 * k, m, 'e⁻', '#06283d');
 /** Le taxi NAD⁺ / NADH,H⁺ (capsule cyan) ou FAD / FADH₂ (capsule verte). */
-export function taxiSvt(p: string, x: number, y: number, sorte: 'nad' | 'fad', reduit: boolean, k = 1, m?: Mvt): string {
+export function taxiSvt(p: string, x: number, y: number, sorte: 'nad' | 'fad', reduit: boolean, k0 = 1, m?: Mvt): string {
+  const k = Math.max(k0, 1); // jamais plus petit : « NADH,H⁺ » reste lisible (≥ 15)
   const txt = sorte === 'nad' ? (reduit ? 'NADH,H⁺' : 'NAD⁺') : (reduit ? 'FADH₂' : 'FAD');
   const w = (sorte === 'nad' ? (reduit ? 84 : 56) : (reduit ? 70 : 50)) * k, h = 24 * k, [x0, y0] = depart(m, x, y);
   const op = m?.o ? ` opacity="${m.o[0]}"` : '';
   const mv = (ox: number, oy: number) => mvNoO(m, ox, oy, 'x', 'y');
   return `<g${op}>${m?.o ? anime('opacity', m.o, m.dur, m.debut) : ''}<rect x="${n1(x0 - w / 2)}" y="${n1(y0 - h / 2)}" width="${n1(w)}" height="${n1(h)}" rx="${n1(h / 2)}" fill="url(#${p}-c-${sorte})" stroke="${rgbE(assombrir(TEINTES_SVT[sorte], 0.5))}" stroke-width="1">${mv(-w / 2, -h / 2)}</rect>`
-    + `<text x="${n1(x0)}" y="${n1(y0 + 5 * k)}" text-anchor="middle" font-size="${n1(14 * k)}" font-weight="800" fill="#062a33" font-family="system-ui">${txt}${mv(0, 5 * k)}</text></g>`;
+    + `<text x="${n1(x0)}" y="${n1(y0 + 5 * k)}" text-anchor="middle" font-size="${n1(15 * k)}" font-weight="800" fill="#062a33" font-family="system-ui">${txt}${mv(0, 5 * k)}</text></g>`;
 }
 
 /** Un éclat d'énergie (étoile lumineuse) qui pulse. */

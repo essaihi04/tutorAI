@@ -117,7 +117,7 @@ export const svt_respiration_cellulaire: ScientificSchema = {
     { id: 'glycolyse', label: 'Glycolyse', delay: 500, svgContent: `
       ${glucoseSvt(RC, 0, 0, 0.62, { dur: RC_DUR, ...rcTrajet([[40, 150], [95, 182], [150, 215], [150, 215], [150, 215], [150, 215], [150, 215], [150, 215], [40, 150]], [0, 1, 1, 1, 0, 0, 0, 0, 0]) })}
       ${[-1, 1].map(s => pyruvateSvt(RC, 0, 0, 0.62, { dur: RC_DUR, ...rcTrajet([[150, 215], [150, 215], [150, 215], [150, 215], [160, 215 + 22 * s], [240, 262 + 20 * s], [320, 300 + 18 * s], [400, 338 + 12 * s], [150, 215]], [0, 0, 0, 0, 1, 1, 1, 0, 0]) })).join('')}
-      ${[0, 1].map(i => carteAtp(RC, 0, 0, 'atp', 0.8, { dur: RC_DUR, ...rcTrajet([[150, 250], [150, 250], [150, 250], [150, 250], [140 - i * 30, 280], [125 - i * 30, 310], [110 - i * 30, 340], [95 - i * 30, 370], [150, 250]], [0, 0, 0, 0, 1, 1, 1, 0, 0]) })).join('')}
+      ${[0, 1].map(i => carteAtp(RC, 0, 0, 'atp', 0.8, { dur: RC_DUR, ...rcTrajet([[150, 250], [150, 250], [150, 250], [150, 250], [150 - i * 56, 280], [135 - i * 56, 310], [120 - i * 56, 340], [105 - i * 56, 370], [150, 250]], [0, 0, 0, 0, 1, 1, 1, 0, 0]) })).join('')}
       <text x="36" y="128" font-size="20" fill="#facc15" font-family="${EN_FONT}">glucose</text>
       <text x="196" y="196" font-size="21" fill="${EN_INK}" font-family="${EN_FONT}">glycolyse</text>
       <text x="300" y="250" font-size="19" fill="#facc15" font-family="${EN_FONT}">pyruvate</text>
@@ -177,7 +177,7 @@ export const svt_fermentation: ScientificSchema = {
       ${glucoseSvt(FE, 0, 0, 0.62, { dur: FE_DUR, ...feTrajet([[425, 20], [425, 52], [425, 52], [425, 52], [425, 52], [425, 52], [425, 52], [425, 52], [425, 20]], [0, 1, 1, 0, 0, 0, 0, 0, 0]) })}
       ${pyruvateSvt(FE, 0, 0, 0.62, { dur: FE_DUR, ...feTrajet([[425, 52], [425, 52], [425, 52], [400, 90], [350, 135], [300, 180], [255, 225], [255, 225], [425, 52]], [0, 0, 0, 1, 1, 1, 1, 0, 0]) })}
       ${pyruvateSvt(FE, 0, 0, 0.62, { dur: FE_DUR, ...feTrajet([[425, 52], [425, 52], [425, 52], [450, 90], [500, 135], [550, 180], [595, 225], [595, 225], [425, 52]], [0, 0, 0, 1, 1, 1, 1, 0, 0]) })}
-      ${[0, 1].map(i => carteAtp(FE, 0, 0, 'atp', 0.8, { dur: FE_DUR, ...feTrajet([[425, 80], [425, 80], [425, 80], [425, 105], [425 + (i ? 22 : -22), 130], [425 + (i ? 22 : -22), 150], [425 + (i ? 22 : -22), 150], [425, 80], [425, 80]], [0, 0, 0, 1, 1, 1, 0, 0, 0]) })).join('')}
+      ${[0, 1].map(i => carteAtp(FE, 0, 0, 'atp', 0.8, { dur: FE_DUR, ...feTrajet([[425, 80], [425, 80], [425, 80], [425, 105], [425 + (i ? 29 : -29), 130], [425 + (i ? 29 : -29), 150], [425 + (i ? 29 : -29), 150], [425, 80], [425, 80]], [0, 0, 0, 1, 1, 1, 0, 0, 0]) })).join('')}
       <text x="490" y="40" font-size="20" fill="#facc15" font-family="${EN_FONT}">glucose</text>
       <text x="360" y="40" text-anchor="end" font-size="21" fill="${EN_INK}" font-family="${EN_FONT}">glycolyse</text>
       <text x="425" y="186" text-anchor="middle" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">2 ATP</text>
@@ -188,7 +188,7 @@ export const svt_fermentation: ScientificSchema = {
       ${[0, 1, 2].map(i => lactiqueSvt(FE, 0, 0, 0.6, { dur: FE_DUR, debut: -i * 1.33, ...feTrajet([[255, 230], [215, 280], [170, 320], [128, 352]], [0, 1, 1, 0]) })).join('')}
       ${taxiSvt(FE, 0, 0, 'nad', true, 0.72, { dur: FE_DUR, ...feTrajet([[335, 70], [300, 140], [275, 195], [275, 195], [275, 195]], [1, 1, 1, 0, 0]) })}
       ${taxiSvt(FE, 0, 0, 'nad', false, 0.72, { dur: FE_DUR, ...feTrajet([[275, 195], [275, 195], [275, 195], [300, 140], [335, 70]], [0, 0, 1, 1, 0]) })}
-      <text x="40" y="206" font-size="21" fill="#fda4af" font-family="${EN_FONT}">fermentation lactique</text>
+      <text x="20" y="122" font-size="21" fill="#fda4af" font-family="${EN_FONT}">fermentation lactique</text>
       <text x="215" y="250" font-size="19" fill="#fda4af" font-family="${EN_FONT}">acide lactique</text>
       <text x="310" y="505" text-anchor="middle" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">muscle en effort intense</text>` },
     { id: 'alcoolique', label: 'Fermentation alcoolique', delay: 900, svgContent: `
@@ -684,7 +684,7 @@ const biCarte = (i: number, sur: number, x: number, yRepos: number, yHaut: numbe
   const o = u.map(v => (v < t0 || v > 0.94 ? 0 : 1));
   return carteAtp(BI, x, yRepos, 'atp', 0.62, { dur: BI_DUR, x: u.map(() => x), y, o });
 };
-const BI_PILE = Array.from({ length: 36 }, (_, i) => biCarte(i, 36, 120 + (i % 3) * 38, 528 - Math.floor(i / 3) * 14, 300)).join('');
+const BI_PILE = Array.from({ length: 36 }, (_, i) => biCarte(i, 36, 45 + (i % 6) * 52, 528 - Math.floor(i / 6) * 23, 300)).join('');
 export const svt_bilan_energetique: ScientificSchema = {
   id: 'svt_bilan_energetique',
   title: 'Bilan énergétique — respiration et fermentation',
@@ -710,9 +710,9 @@ export const svt_bilan_energetique: ScientificSchema = {
       <text x="400" y="345" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">CO₂ + H₂O</text>
       <text x="200" y="316" text-anchor="middle" font-size="22" fill="#fb923c" font-family="${EN_FONT}">respiration</text>
       ${BI_PILE}
-      <text x="230" y="380" font-size="22" fill="${EN_ATP}" font-family="${EN_FONT}">36 à 38 ATP</text>
-      <text x="230" y="408" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">rendement ≈ 40 %</text>
-      <text x="230" y="436" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">dégradation complète</text>` },
+      <text x="345" y="450" font-size="22" fill="${EN_ATP}" font-family="${EN_FONT}">36 à 38 ATP</text>
+      <text x="345" y="478" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">rendement ≈ 40 %</text>
+      <text x="345" y="506" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">dégradation complète</text>` },
     { id: 'fermentation', label: 'Fermentation', delay: 700, svgContent: `
       ${levureSvt(BI, 690, 225, 52, { bourgeon: true, graine: 9 })}
       ${[0, 1.5].map(d => co2Svt(BI, 0, 0, 0.8, { dur: 3, debut: -d, x: [745, 770, 795], y: [190, 165, 140], o: [0, 1, 0] })).join('')}
@@ -722,7 +722,7 @@ export const svt_bilan_energetique: ScientificSchema = {
       <text x="840" y="310" text-anchor="middle" font-size="19" fill="#fde68a" font-family="${EN_FONT}">éthanol</text>
       <text x="800" y="384" text-anchor="middle" font-size="19" fill="#fda4af" font-family="${EN_FONT}">ou acide lactique</text>
       <text x="690" y="316" text-anchor="middle" font-size="22" fill="${EN_ALERT}" font-family="${EN_FONT}">fermentation</text>
-      ${biCarte(0, 36, 640, 528, 300)}${biCarte(1, 36, 640, 514, 300)}
+      ${biCarte(0, 36, 640, 528, 300)}${biCarte(1, 36, 640, 504, 300)}
       <text x="680" y="528" font-size="22" fill="${EN_ATP}" font-family="${EN_FONT}">2 ATP</text>
       <text x="600" y="456" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">rendement ≈ 2 %</text>
       <text x="600" y="484" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">dégradation incomplète</text>
@@ -733,8 +733,8 @@ export const svt_bilan_energetique: ScientificSchema = {
     { id: 'a2', x: 560, y: 150, width: 320, height: 390, label: 'Fermentation', description: 'Sans O₂, seule la glycolyse produit de l’ATP : 2 ATP. Le produit (éthanol ou acide lactique) est encore une molécule organique riche en énergie : rendement ≈ 2 %.', color: '#dc2626' },
   ],
   highlights: [
-    { id: 'h1', cx: 158, cy: 450, radius: 95, label: '36-38 ATP' },
-    { id: 'h2', cx: 640, cy: 520, radius: 45, label: '2 ATP' },
+    { id: 'h1', cx: 175, cy: 470, radius: 120, label: '36-38 ATP' },
+    { id: 'h2', cx: 645, cy: 516, radius: 45, label: '2 ATP' },
   ],
 };
 
