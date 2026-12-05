@@ -10,6 +10,7 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
 <script src="/media/simulations/physics/radioactivite-tableau/commun.js"></script>
 <script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
 <script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
@@ -111,7 +112,7 @@ function dessinerDatation(c, S, vu) {
   c.axe(G.x0, G.y0, G.x1 + 18, G.y0, [0, 5000, 10000, 15000, 20000].map(v => [(Xd(v) - G.x0) / (G.x1 + 18 - G.x0), String(v / 1000).replace('.', ',')]), { taille: 16 });
   c.axe(G.x0, G.y0, G.x0, G.y1 - 18, [0, .2, .4, .6, .8, 1].map(v => [(G.y0 - Yd(v)) / (G.y0 - G.y1 + 18), fr(v, 1)]), { taille: 16, vertical: true });
   c.texte('t (10³ ans)', G.x1 - 40, G.y0 + 44, { couleur: 'faible', taille: 17 });
-  c.texte('a/a₀', G.x0 + 10, G.y1 - 22, { couleur: 'faible', taille: 17 });
+  c.texte('⟦a|a₀⟧', G.x0 + 10, G.y1 - 22, { couleur: 'faible', taille: 17 });
   window.OndesTableau.Net.courbe(c, u => [Xd(u * C.tmax), Yd(Math.exp(-LN2 / C.th * u * C.tmax))], 160, { couleur: 'cyan', largeur: 3 });
   c.repere('courbe', G.x0, G.y1, G.x1 - G.x0, G.y0 - G.y1, 'la courbe a/a₀');
   const r = rPoint(S), t = ageDe(r);

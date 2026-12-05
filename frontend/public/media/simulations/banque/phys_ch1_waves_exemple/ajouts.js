@@ -1,9 +1,7 @@
 /*
  * Banque des visuels — cours « phys_ch1_waves_exemple » (04/12/2026).
- * Ajouts LOCAUX, signalés dans le rapport (à verser dans le lexique s'ils reviennent ailleurs) :
- *   - BanqueOndes.hautParleur(ctx, x, y, sens) : le haut-parleur peint, copié mot pour mot de
- *     physics/ondes-tableau/national.html (peindreHP) — il n'est pas encore dans shared/lexique/lexique-physique.js ;
- *   - BanqueOndes.paroi(ctx, x, yHaut, yBas) : une paroi rocheuse (falaise) peinte, qui renvoie l'écho ;
+ *   - BanqueOndes.hautParleur(ctx, x, y, sens) et BanqueOndes.paroi(ctx, x, yHaut, yBas) : appels du lexique commun
+ *     (Lexique.physique.ondes.hautParleur et .falaise, versés le 5 décembre 2026) ;
  *   - BanqueOndes.anim({...}) : petit moteur commun aux pages de ce dossier (une horloge t en secondes de scène,
  *     un bouton Lancer → Pause → Reprendre → Rejouer, les moments clés, play_until, set_time, ?depart, ?lecture=auto
  *     par le kit). La peinture des objets vient du lexique (Lexique.physique.ondes) ; la scène de commun.js des ondes.
@@ -12,29 +10,8 @@
   'use strict';
   const O = () => window.Lexique.physique.ondes;
 
-  function hautParleur(ctx, x, y, sens = 1, k = 1.3) {
-    const P = O();
-    ctx.save(); ctx.translate(x, y); ctx.scale(sens * k, k);
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; P.rr(ctx, -14, -15, 22, 34, 4); ctx.fill();
-    ctx.fillStyle = P.lin(ctx, 0, -16, 0, 16, [[0, '#6b7280'], [.5, '#374151'], [1, '#111827']]); P.rr(ctx, -18, -18, 20, 36, 4); ctx.fill();
-    ctx.fillStyle = P.lin(ctx, 2, 0, 16, 0, [[0, '#9ca3af'], [1, '#374151']]);
-    ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(16, -18); ctx.lineTo(16, 18); ctx.lineTo(2, 9); ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
-
-  /** Falaise : bloc de roche ombré (dégradé, strates, ombre portée), face gauche verticale en x. */
-  function paroi(ctx, x, yHaut, yBas, w = 46) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x + 6, yHaut + 8, w, yBas - yHaut);
-    const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, '#d6c3a0'); g.addColorStop(.25, '#a88a62'); g.addColorStop(1, '#5b4630');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(x, yHaut + 6); ctx.lineTo(x + w * .4, yHaut); ctx.lineTo(x + w, yHaut + 4); ctx.lineTo(x + w, yBas); ctx.lineTo(x, yBas); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(60,40,20,.45)'; ctx.lineWidth = 1;
-    for (let yy = yHaut + 18; yy < yBas - 4; yy += 17) { ctx.beginPath(); ctx.moveTo(x + 2, yy); ctx.quadraticCurveTo(x + w / 2, yy + 4, x + w - 2, yy - 2); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(255,245,220,.35)'; ctx.fillRect(x, yHaut + 6, 2.5, yBas - yHaut - 6);
-    ctx.restore();
-  }
+  // haut-parleur et falaise : dans le lexique commun (Lexique.physique.ondes, versés le 5 décembre 2026)
+  const hautParleur = (...a) => O().hautParleur(...a), paroi = (...a) => O().falaise(...a);
 
   /**
    * Moteur d'animation pas à pas (temps de scène t en secondes, 0 → duree).

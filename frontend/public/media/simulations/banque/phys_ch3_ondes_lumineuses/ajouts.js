@@ -1,13 +1,9 @@
 /*
- * Banque des visuels — ondes lumineuses (phys_ch3_ondes_lumineuses, 04/12/2026) : ce qui manque au lexique partagé.
+ * Banque des visuels — ondes lumineuses (phys_ch3_ondes_lumineuses, 04/12/2026).
+ * Les objets peints (laser, fente, écran, faisceau, éventail, figure de diffraction) sont dans le lexique commun
+ * (Lexique.physique.lumiere, fiche docs/lexique-visuel/lumiere.md, versés le 5 décembre 2026).
  *
- * Le lexique (`shared/lexique/lexique-physique.js`, fiche docs/lexique-visuel/lumiere.md) ne donne pour la lumière que la
- * couleur d'une radiation (`Lexique.physique.lumiere.couleurDe / rgbDe`). Le laser, la fente métallique, l'écran (par la
- * tranche et de face), le faisceau, l'éventail diffracté et la figure de diffraction sont donc peints ICI, avec les
- * mêmes formes et les mêmes dégradés que les scènes du cours (physics/ondes-lumineuses-tableau/diffraction.html),
- * pour que l'élève reconnaisse les mêmes objets. À verser au lexique (fiche « lumiere ») quand il sera complété.
- *
- * Aussi : un petit moteur d'animation pas à pas commun aux pages de ce dossier (moments nommés, play_until, set_time,
+ * Ici : un petit moteur d'animation pas à pas commun aux pages de ce dossier (moments nommés, play_until, set_time,
  * ?depart=, ?lecture=auto par le kit, un seul bouton), sur la scène 760 × 420 de `OndesTableau.Scene`.
  */
 (function () {
@@ -15,14 +11,9 @@
   const { fr, bulle, protocole } = window.Tableau;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
-  const lum = () => window.Lexique.physique.lumiere;
-  /** Couleur d'une radiation (lexique) en [r, g, b] de 0 à 1. */
-  function rgb(l) { const x = lum().rgbDe(l); const k = Math.max(.35, x.k); return [x.r * k, x.g * k, x.b * k]; }
-  const css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp(v) * 255)).join(',')},${a})`;
-  /** Intensité relative d'une fente : u = x / (L/2), extinctions en u = ±1, ±2… */
-  const sinc2 = u => (Math.abs(u) < 1e-9 ? 1 : (Math.sin(Math.PI * u) / (Math.PI * u)) ** 2);
-  /** Éclat peint (centre saturé vers le blanc, pour l'œil). */
-  function eclat(c, I, gain = 1.7) { const B = gain * Math.sqrt(I), sur = .55 * Math.max(0, B - 1); return c.map(v => Math.min(1, v * B + sur)); }
+  // Les objets peints de la lumière et leurs calculs sont dans le lexique commun (Lexique.physique.lumiere, versés le
+  // 5 décembre 2026) : salle, laser, faisceau, fente, écran, éventail, figure, feuille, lueur.
+  const Peint = window.Lexique.physique.lumiere, { rgb, css, sinc2, eclat } = Peint;
   const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   /** 6,5·10⁻³ */
   function sci(x, d = 1) {
@@ -31,107 +22,6 @@
     if (+m.toFixed(d) >= 10) { e += 1; m /= 10; }
     return `${fr(m, d)}·10${String(e).split('').map(ch => SUP[ch]).join('')}`;
   }
-
-  /* ── Objets peints (canvas brut, dans craie.direct, AVANT la craie) ───────────────────────────── */
-  const Peint = {
-    rr(ctx, R, r = 8) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(R.x, R.y, R.w, R.h, r); else ctx.rect(R.x, R.y, R.w, R.h); },
-    /** Salle sombre dans le cadre de la vue. */
-    salle(ctx, R, eau = 0) {
-      const g = ctx.createRadialGradient(R.x + R.w / 2, R.y + R.h / 2, 20, R.x + R.w / 2, R.y + R.h / 2, R.w * .7);
-      g.addColorStop(0, 'rgba(14,17,24,.95)'); g.addColorStop(1, 'rgba(5,7,11,.95)');
-      ctx.fillStyle = g; Peint.rr(ctx, R); ctx.fill();
-      if (eau > 0) {                                                    // eau : teinte bleue translucide, reflet
-        ctx.save(); Peint.rr(ctx, R); ctx.clip();
-        const ge = ctx.createLinearGradient(0, R.y, 0, R.y + R.h); ge.addColorStop(0, `rgba(90,170,230,${.30 * eau})`); ge.addColorStop(1, `rgba(20,80,170,${.42 * eau})`);
-        ctx.fillStyle = ge; ctx.fillRect(R.x, R.y, R.w, R.h);
-        ctx.fillStyle = `rgba(255,255,255,${.08 * eau})`; ctx.fillRect(R.x + 6, R.y + 6, 5, R.h - 12);
-        ctx.restore();
-      }
-    },
-    /** Le laser : boîtier ombré, ouverture de la couleur de la radiation (allumé : lueur). */
-    laser(ctx, x, y, lambda, allume, w = 68, h = 26) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-      const gl = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-      gl.addColorStop(0, '#6b7280'); gl.addColorStop(.35, '#374151'); gl.addColorStop(1, '#111827');
-      ctx.fillStyle = gl; Peint.rr(ctx, { x, y: y - h / 2, w, h }, 5); ctx.fill(); ctx.shadowColor = 'transparent';
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 4, y - h / 2 + 2, w - 8, 2);
-      const c = rgb(lambda), o = ctx.createRadialGradient(x + w, y, 0, x + w, y, 9);
-      o.addColorStop(0, allume > 0 ? css(c.map(v => Math.min(1, v + .4)), 1) : '#0b0f14'); o.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = o; ctx.beginPath(); ctx.arc(x + w, y, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    },
-    /** Le faisceau du laser, de x0 à x1 (cœur clair et halo). */
-    faisceau(ctx, x0, x1, y, lambda, a = 1) {
-      if (a <= 0 || x1 <= x0) return;
-      const col = rgb(lambda);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const [w, al] of [[12, .16], [5, .55], [2, .9]]) {
-        const g = ctx.createLinearGradient(0, y - w, 0, y + w);
-        g.addColorStop(0, css(col, 0)); g.addColorStop(.5, css(col.map(v => Math.min(1, v + (w < 3 ? .45 : 0))), al * a)); g.addColorStop(1, css(col, 0));
-        ctx.fillStyle = g; ctx.fillRect(x0, y - w, x1 - x0, 2 * w);
-      }
-      ctx.restore();
-    },
-    /** Fente verticale : deux lèvres métalliques séparées de gap (px), centrées en (x, y) ; arêtes éclairées. */
-    fente(ctx, x, y, gap, demi, lambda, eclaire = 0) {
-      ctx.save();
-      const metal = (yy, h) => { const g = ctx.createLinearGradient(x - 4, 0, x + 4, 0); g.addColorStop(0, '#9ca3af'); g.addColorStop(.4, '#4b5563'); g.addColorStop(1, '#1f2937'); ctx.fillStyle = g; ctx.fillRect(x - 4, yy, 8, h); };
-      metal(y - demi, demi - gap / 2); metal(y + gap / 2, demi - gap / 2);
-      if (eclaire > 0) { ctx.fillStyle = css(rgb(lambda).map(v => Math.min(1, v + .3)), .8 * eclaire); ctx.fillRect(x - 5, y - gap / 2 - 9, 2, 9); ctx.fillRect(x - 5, y + gap / 2, 2, 9); }
-      ctx.restore();
-    },
-    /** L'écran vu par la tranche, éclairé par la figure (Lpx : largeur de la tache centrale sur ce dessin). */
-    ecranTranche(ctx, x, y, demi, lambda, Lpx, a = 0) {
-      const ge = ctx.createLinearGradient(x - 3, 0, x + 5, 0);
-      ge.addColorStop(0, '#5b6472'); ge.addColorStop(.5, '#3b414c'); ge.addColorStop(1, '#22262e');
-      ctx.fillStyle = ge; ctx.fillRect(x - 2, y - demi, 7, 2 * demi);
-      if (a > 0) {
-        const c = rgb(lambda);
-        for (let u = -demi; u < demi; u += 1.5) { ctx.fillStyle = css(eclat(c, sinc2(u / (Lpx / 2))), a); ctx.fillRect(x - 3, y + u, 3, 1.6); }
-      }
-    },
-    /** L'éventail diffracté de la fente (xf, y) vers l'écran xe : coins fins de la couleur et de l'éclat de l'écran en face. */
-    eventail(ctx, xf, y, xe, demi, lambda, Lpx, gap, a = 1) {
-      if (a <= 0) return;
-      const c = rgb(lambda), N = 140, pas = 2 * demi / N;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < N; i++) {
-        const y0 = -demi + pas * i, y1 = y0 + pas, I = sinc2(((y0 + y1) / 2) / (Lpx / 2));
-        const col = eclat(c, I, .55).map(v => v * .5 * a);
-        if (col[0] + col[1] + col[2] < .01) continue;
-        ctx.fillStyle = css(col); ctx.beginPath();
-        ctx.moveTo(xf, y - gap * .2); ctx.lineTo(xe, y + y0 - .3); ctx.lineTo(xe, y + y1 + .3); ctx.lineTo(xf, y + gap * .2); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    },
-    /** Figure de diffraction vue de face (fente verticale → figure horizontale), calculée : tache centrale Lpx. */
-    figure(ctx, R, cx, cy, Lpx, lambda, a = 1, epais = 16) {
-      if (a <= 0) return;
-      const c = rgb(lambda), demi = Math.max(cx - R.x, R.x + R.w - cx), NS = 300;
-      ctx.save(); Peint.rr(ctx, R, 4); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createLinearGradient(cx - demi, 0, cx + demi, 0);
-      for (let i = 0; i <= NS; i++) { const u = -demi + 2 * demi * i / NS; g.addColorStop(i / NS, css(eclat(c, sinc2(u / (Lpx / 2))), 1)); }
-      ctx.fillStyle = g; const sig = epais / 4;
-      for (let j = -12; j <= 12; j++) { ctx.globalAlpha = a * Math.exp(-(((j * 1.2) / sig) ** 2) / 2); ctx.fillRect(cx - demi, cy + j * 1.2 - .6, 2 * demi, 1.3); }
-      ctx.filter = 'blur(5px)'; ctx.globalAlpha = .35 * a; ctx.fillRect(cx - demi, cy - 7, 2 * demi, 14);
-      ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.restore();
-    },
-    /** La feuille de l'écran vue de face (dans une salle sombre). */
-    feuille(ctx, R, eau = 0) {
-      Peint.salle(ctx, R, eau);
-      const E = { x: R.x + 8, y: R.y + 8, w: R.w - 16, h: R.h - 16 };
-      const gc = ctx.createLinearGradient(E.x, E.y, E.x + E.w, E.y + E.h);
-      gc.addColorStop(0, '#20242c'); gc.addColorStop(.5, '#262a33'); gc.addColorStop(1, '#1a1d24');
-      ctx.save(); ctx.globalAlpha = eau ? .75 : 1; ctx.fillStyle = gc; ctx.fillRect(E.x, E.y, E.w, E.h); ctx.restore();
-      return E;
-    },
-    /** Lueur douce (repère allumé, point compté). */
-    lueur(ctx, x, y, r, couleur = 'rgba(250,204,21,.45)') {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, couleur); g.addColorStop(1, 'rgba(250,204,21,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    },
-  };
 
   /* ── Moteur d'animation pas à pas ────────────────────────────────────────────────────────────── */
   /**

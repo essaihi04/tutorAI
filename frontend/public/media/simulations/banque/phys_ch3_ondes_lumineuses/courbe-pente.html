@@ -10,6 +10,7 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
 <script src="/media/simulations/physics/ondes-lumineuses-tableau/commun.js"></script>
 <script src="ajouts.js"></script>
@@ -70,12 +71,12 @@ const A = Anim({
     c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 18, { couleur: 'blanc', largeur: 2 });
     for (const u of [5, 10, 15, 20]) { c.ligne(X(u), G.y0 - 4, X(u), G.y0 + 4, { couleur: 'blanc', largeur: 1.4, duree: .02 }); c.texte(String(u), X(u), G.y0 + 22, { taille: 16, align: 'center', couleur: 'faible' }); }
     for (const v of [1, 2, 3, 4, 5, 6]) { c.ligne(G.x0 - 4, Y(v), G.x0 + 4, Y(v), { couleur: 'blanc', largeur: 1.4, duree: .02 }); c.texte(String(v), G.x0 - 10, Y(v) + 6, { taille: 16, align: 'right', couleur: 'faible' }); }
-    c.texte('1/a (mm⁻¹)', G.x0 + G.w + 16, G.y0 + 44, { taille: 17, align: 'right' });
+    c.texte('⟦1|a⟧ (mm⁻¹)', G.x0 + G.w + 16, G.y0 + 44, { taille: 17, align: 'right' });
     c.texte('L (cm)', G.x0 + 10, G.y0 - G.h - 8, { taille: 17 });
     c.texte('O', G.x0 - 14, G.y0 + 18, { taille: 16, couleur: 'faible' });
     // tableau des mesures
     const TX = 452, TY = 30, cw = [92, 100, 84], rh = 28;
-    const cols = ['a (mm)', '1/a (mm⁻¹)', 'L (cm)'];
+    const cols = ['a (mm)', '⟦1|a⟧ (mm⁻¹)', 'L (cm)'];
     let x = TX; cols.forEach((s, j) => { c.texte(s, x + cw[j] / 2, TY + 20, { taille: 16, align: 'center', couleur: 'jaune' }); x += cw[j]; });
     c.ligne(TX, TY + 28, TX + 276, TY + 28, { couleur: 'faible', largeur: 1.4 });
     c.repere('mesures', TX, TY, 276, rh * 5 + 6, 'le tableau des mesures');
@@ -111,7 +112,7 @@ const A = Anim({
     if (A.vu('lambda')) c.repere('lambda', RX - 8, 290, 310, 52, 'λ = 650 nm');
     A.ecrit(c, M.verifier - 1.4, () => {
       c.texte('400 nm < λ < 800 nm : rouge ✓', RX, 372, { taille: 18, couleur: 'vert' });
-      c.texte('⚠ k en m² : 1/a en m⁻¹, L en m', RX, 402, { taille: 17, couleur: 'rose' });
+      c.texte('⚠ k en m² : ⟦1|a⟧ en m⁻¹, L en m', RX, 402, { taille: 17, couleur: 'rose' });
     });
   },
 });

@@ -75,20 +75,5 @@
     c.trait([[G.X(o.x1 ?? G.xmin), G.Y(y)], [G.X(o.x2 ?? G.xmax), G.Y(y)]], { couleur, largeur: o.largeur ?? 2.4, pointille: o.pointille, tremble: .1 });
   }
 
-  /* Fraction et exposant dans le même texte (« ⟦1 − ln x|x²⟧ ») : exposants.js prend la main dès qu'il voit « ² » et
-   * n'écrit pas les fractions (les ⟦ | ⟧ restaient affichés). Ici, un texte qui contient ⟦ passe d'abord par l'écriture des
-   * fractions du kit, qui rappelle texte() pour chaque morceau : les exposants des morceaux sont alors bien écrits.
-   * (Correctif local ; à reporter dans maths/commun/exposants.js.) */
-  const T = window.Tableau;
-  if (T && T.Craie && !T.Craie.prototype.__lnFractions) {
-    const P = T.Craie.prototype, texte = P.texte;
-    P.__lnFractions = true;
-    P.texte = function (s, x, y, o = {}) {
-      s = String(s);
-      if (s.includes('⟦') && /[⁻⁰¹²³⁴⁵⁶⁷⁸⁹^]/.test(s) && this._texteFractions) return this._texteFractions(s, x, y, o);
-      return texte.call(this, s, x, y, o);
-    };
-  }
-
   window.LnAjouts = { courbeFine, segmentAxe, promenade, ligneH };
 })();

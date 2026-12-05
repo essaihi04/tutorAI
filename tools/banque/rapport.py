@@ -25,14 +25,21 @@ Le visuel montré est compté avec sa méthode (croquis, animation, simulation, 
 
 ## Ce qui reste, pour tous les cours
 
-- **Kit craie partagé** (signalé par sept agents, contourné localement dans `ajouts.js` / `outils.js`) :
-  `maths/commun/exposants.js` et les `exposants.js` des dossiers de chimie traitent l'exposant avant la
-  fraction : une chaîne qui contient `⟦num|dén⟧` ET un exposant affiche les crochets. À corriger dans le kit.
-  Aussi : l'indice après un prime (« f'_d ») ; `K.titre` écrit les titres en cyan alors que la charte les veut
-  jaunes ; le prime « ′ » ne s'affiche pas à la craie (écrire « ’ ») ; `Etats` lit « t (s) » comme un état solide.
-- **Lexique commun** : à verser dans `shared/lexique/` (dessinés pour l'instant dans le dossier banque du cours) :
-  plan complexe (math ch6), particule α, positon, rayonnement γ (phys ch4), haut-parleur et falaise (phys ch1),
-  vibreur (phys ch2), laser, fente, écran, prisme (phys ch3), burette (phys ch13).
+- **Kit craie partagé** : ✅ corrigé le 5 décembre 2026 — les 13 `exposants.js` (maths/commun, physique, chimie)
+  envoient une chaîne qui contient `⟦num|dén⟧` au kit, qui écrit la fraction puis chaque étage avec ses exposants ;
+  un exposant est mesuré petit (plus de trou devant une fraction). Les contournements locaux de math ch2 et ch5 sont
+  retirés. Reste : l'indice après un prime (« f'_d ») ; `K.titre` écrit les titres en cyan alors que la charte les
+  veut jaunes ; le prime « ′ » ne s'affiche pas à la craie (écrire « ’ ») ; `Etats` lit « t (s) » comme un état solide.
+- **Lexique commun** : ✅ versés le 5 décembre 2026 dans `shared/lexique/` (fiches dans `docs/lexique-visuel/`) :
+  plan complexe, nom de vecteur, angle orienté, codage (`Lexique.maths`) ; positon et particule α (`Lexique`) ;
+  haut-parleur, falaise, vibreur (`Lexique.physique.ondes`) ; salle, laser, faisceau, fente, écran, éventail, figure
+  de diffraction (`Lexique.physique.lumiere`) ; burette (`Lexique.chimie`). Les pages de la banque appellent le
+  lexique. Restent dessinés seulement en SVG dans les croquis (le lexique peint sur canvas) : le rayonnement γ
+  (phys ch4) et le prisme (phys ch3). Les pages des cours qui gardent leur copie locale sont à brancher.
+- **Pas de barre « / » au tableau** : les divisions écrites à la craie dans la banque sont des fractions `⟦num|dén⟧`
+  (`node tools/banque/barres-de-calcul.mjs <urls>` relève celles qui restent ; les unités « mol/L », « m/s » sont
+  permises). Les pages de calcul des six cours de maths en gardent (≈ 226 lignes dans les `calculs-vues.js` écrits
+  par le build des cours, dont les sources ne sont pas dans ce dépôt).
 - **Anciens schémas à refaire ou retirer** (écartés de l'index : hors programme, courbes à la main ou texte trop
   petit) : `phys_rlc`, `phys_dipole_rc`, `chem_radioactivite`, `chem_acides_bases`, `math_suites`, `math_exp_ln`,
   `svt_transcription_traduction`, `svt_adn_structure` (couleurs des bases contraires au lexique), `svt_mitose`,

@@ -3,45 +3,32 @@
  *
  * 1. Les particules peintes du cours (mêmes teintes que physics/radioactivite-tableau/desintegration.html) :
  *    proton rose, neutron gris-bleu, électron ⁰₋₁e bleu ciel, positon ⁰₊₁e jaune-orangé, particule α = grappe 2 p + 2 n.
- *    Le lexique partagé (shared/lexique/lexique.js) a le proton, le neutron, l'électron et le noyau, mais pas la
- *    particule α, le positon ni le rayonnement γ : ils sont dessinés ici (à verser au lexique, voir le rapport).
+ *    Toutes viennent du lexique commun (shared/lexique/lexique.js) ; le positon et la particule α y ont été versés
+ *    le 5 décembre 2026.
  * 2. Un petit moteur de temps commun (Lancer → Pause → Reprendre → Rejouer, moments, play_until, set_time,
  *    ?depart=, ?lecture=auto par le kit) : la craie s'écrit au rythme de S.t, une scène figée se redessine à l'identique.
  *
- * Chargé APRÈS tableau.js, commun.js (OndesTableau.Scene), exposants.js et noyaux.js du cours.
+ * Chargé APRÈS tableau.js, lexique.js, commun.js (OndesTableau.Scene), exposants.js et noyaux.js du cours.
  */
 (function () {
   'use strict';
   const T = window.Tableau;
-  const TEINTES = {
-    p: ['#fde2ef', '#f472b6', '#9d174d'], n: ['#e3ebf3', '#8fa3b8', '#3a4757'],
-    e: ['#e0f2fe', '#60c8fa', '#0c4a6e'], pos: ['#fff7cc', '#fbbf24', '#a8520a'],
-  };
-  /** Sphère peinte : ombre douce, dégradé radial, reflet. */
-  function sphere(ctx, x, y, r, t, alpha = 1) {
-    ctx.save(); ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x + r * .22, y + r * .32, r, r * .9, 0, 0, Math.PI * 2); ctx.fill();
-    const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r);
-    g.addColorStop(0, t[0]); g.addColorStop(.5, t[1]); g.addColorStop(1, t[2]);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    if (r > 3) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * .38, y - r * .42, r * .26, r * .16, -.6, 0, Math.PI * 2); ctx.fill(); }
-    ctx.restore();
-  }
-  const proton = (ctx, x, y, r = 8, a = 1) => sphere(ctx, x, y, r, TEINTES.p, a);
-  const neutron = (ctx, x, y, r = 8, a = 1) => sphere(ctx, x, y, r, TEINTES.n, a);
-  const electron = (ctx, x, y, r = 6, a = 1) => sphere(ctx, x, y, r, TEINTES.e, a);
-  const positon = (ctx, x, y, r = 6, a = 1) => sphere(ctx, x, y, r, TEINTES.pos, a);
+  // Les particules sont celles du lexique commun (shared/lexique/lexique.js) : proton, neutron, électron, et depuis le
+  // 5 décembre 2026 le positon et la particule α (versés depuis cette banque). Billes sans étiquette, comme avant.
+  const L = () => window.Lexique, sansNom = (r, a) => ({ r, alpha: a, texte: false });
+  const proton = (ctx, x, y, r = 8, a = 1) => L().proton(ctx, x, y, sansNom(r, a));
+  const neutron = (ctx, x, y, r = 8, a = 1) => L().neutron(ctx, x, y, sansNom(r, a));
+  const electron = (ctx, x, y, r = 6, a = 1) => L().electron(ctx, x, y, sansNom(r, a));
+  const positon = (ctx, x, y, r = 6, a = 1) => L().positon(ctx, x, y, sansNom(r, a));
   /** Particule α : 2 protons + 2 neutrons serrés. */
-  function alpha(ctx, x, y, r = 7, a = 1) {
-    for (const [u, v, s] of [[-.55, -.55, 'p'], [.55, -.55, 'n'], [-.55, .55, 'n'], [.55, .55, 'p']]) sphere(ctx, x + u * r * 1.5, y + v * r * 1.5, r, TEINTES[s], a);
-  }
+  const alpha = (ctx, x, y, r = 7, a = 1) => L().particuleAlpha(ctx, x, y, { r, alpha: a });
   /** Noyau en grappe compacte de Z protons et N neutrons (positions en spirale de Fermat, mélange fixe). */
   function grappe(ctx, cx, cy, Z, N, r = 6, a = 1) {
     const n = Z + N, R = r * Math.sqrt(n) * 1.05, pts = [], rnd = T.graine(n * 7 + Z);
     for (let i = 0; i < n; i++) { const k = Math.sqrt((i + .5) / n) * R, th = i * 2.39996; pts.push([cx + k * Math.cos(th), cy + k * Math.sin(th)]); }
     const types = Array.from({ length: n }, (_, i) => (i < Z ? 'p' : 'n'));
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
-    for (let i = n - 1; i >= 0; i--) sphere(ctx, pts[i][0], pts[i][1], r, TEINTES[types[i]], a);
+    for (let i = n - 1; i >= 0; i--) (types[i] === 'p' ? proton : neutron)(ctx, pts[i][0], pts[i][1], r, a);
     return R + r;
   }
   /** Halo jaune doux (on allume ce qu'on compte, règle 16). */
@@ -114,5 +101,5 @@
     return { S, scene, pont, vu, start, pause, reset };
   }
 
-  window.BanqueRadio = { TEINTES, sphere, proton, neutron, electron, positon, alpha, grappe, allume, moteur, clamp, lisse };
+  window.BanqueRadio = { proton, neutron, electron, positon, alpha, grappe, allume, moteur, clamp, lisse };
 })();
