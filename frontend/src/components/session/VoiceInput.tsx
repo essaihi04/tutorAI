@@ -483,39 +483,41 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
   return (
     <div className={transparent ? 'shrink-0' : 'shrink-0 border-t border-white/5 bg-[#0c0c1d]/90 backdrop-blur-xl'}>
-      <div className={compact ? 'px-1 py-1' : 'max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1'}>
+      {/* compact (salle du mode libre, 05/12/2026) : le champ de saisie se range DANS la ligne du micro ; au-dessus, il
+          recouvrait le bas du tableau. */}
+      <div className={compact ? 'px-1 py-1 relative flex items-center gap-2' : 'max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1'}>
 
         {/* Mic error */}
         {micError && (
-          <div className="mb-2 sm:mb-3 text-center text-xs text-red-400 bg-red-500/10 rounded-lg px-3 py-2 border border-red-500/20">
+          <div className={`${compact ? 'absolute bottom-full left-0 right-0 mb-1' : 'mb-2 sm:mb-3'} text-center text-xs text-red-400 bg-red-500/10 rounded-lg px-3 py-2 border border-red-500/20`}>
             {micError}
           </div>
         )}
 
         {/* Hint banner: skip the default 'Clique pour parler' (already shown next to mic) to save vertical space on small screens */}
         {micHint && !micError && micHint !== 'Clique pour parler' && (
-          <div className="mb-2 sm:mb-3 text-center text-xs text-cyan-300/70 bg-cyan-500/5 rounded-lg px-3 py-2 border border-cyan-500/10">
+          <div className={`${compact ? 'absolute bottom-full left-0 right-0 mb-1 bg-[#0c0c1d]/90' : 'mb-2 sm:mb-3 bg-cyan-500/5'} text-center text-xs text-cyan-300/70 rounded-lg px-3 py-2 border border-cyan-500/10`}>
             {micHint}
           </div>
         )}
 
         {/* Text input area (collapsible) */}
         {inputMode === 'text' ? (
-          <form onSubmit={handleTextSubmit} className="flex gap-2 mb-2 sm:mb-3">
+          <form onSubmit={handleTextSubmit} className={compact ? 'flex gap-1.5 flex-1 min-w-0' : 'flex gap-2 mb-2 sm:mb-3'}>
             <input
               ref={textFieldRef}
               type="text"
               value={textInput}
               onChange={(e) => { setTextInput(e.target.value); noteTyping(); }}
               placeholder="Écris ta réponse..."
-              className="flex-1 px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/30 focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/30 outline-none text-sm transition-all"
+              className={`flex-1 min-w-0 ${compact ? 'px-3 py-2 bg-[#0c0c1d]/80' : 'px-4 py-3 bg-white/5'} border border-white/10 rounded-xl text-white placeholder-white/30 focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/30 outline-none text-sm transition-all`}
               disabled={disabled}
               autoFocus
             />
             <button
               type="submit"
               disabled={disabled || !textInput.trim()}
-              className="px-5 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-500 transition-all disabled:opacity-30 disabled:hover:bg-indigo-600 text-sm"
+              className={`${compact ? 'px-3 py-2' : 'px-5 py-3'} bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-500 transition-all disabled:opacity-30 disabled:hover:bg-indigo-600 text-sm`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                 <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
@@ -525,7 +527,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         ) : null}
 
         {/* Controls row */}
-        <div className={`flex items-center justify-center ${compact ? 'gap-1.5 flex-wrap' : 'gap-4'}`}>
+        <div className={`flex items-center justify-center ${compact ? 'gap-1.5 shrink-0' : 'gap-4'}`}>
           {/* Text toggle */}
           <button
             onClick={() => setInputMode(inputMode === 'voice' ? 'text' : 'voice')}

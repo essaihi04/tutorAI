@@ -2586,19 +2586,6 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         >
           {/* Salle du mode libre (04/12/2026) : les réponses suggérées EN HAUT, sur une seule ligne, au lieu du tiroir de
               discussion (fermé par défaut) ; elles n'occupent de la place que lorsqu'il y en a. Un clic envoie la réponse. */}
-          {salleLibre && suiteTitre && !examEnAttente && !(showExamPanel && examExercises.length > 0) && (
-            <div className="absolute bottom-2 right-[calc(var(--colonne-tuteur)+8px)] court:right-[calc(var(--colonne-tuteur)+4px)] z-[75] animate-[fadeSlideIn_0.3s_ease-out]">
-              <button
-                onClick={() => { const t = suiteTitre; setSuiteTitre(null); handleQuickSend(`Suite : ${t}`); }}
-                disabled={!connected || isProcessing}
-                className="flex items-center gap-2 px-4 py-2 court:py-1.5 rounded-full text-sm court:text-xs font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 disabled:opacity-50 shadow-lg shadow-black/40 transition"
-                title={`Partie suivante : ${suiteTitre}`}
-              >
-                <span className="max-w-[16rem] court:max-w-[10rem] truncate">Suite : {suiteTitre}</span>
-                <span aria-hidden>➜</span>
-              </button>
-            </div>
-          )}
           {examEnAttente && (
             <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[75] animate-[fadeSlideIn_0.3s_ease-out]">
               <button onClick={ouvrirExamenEnAttente}
@@ -2635,7 +2622,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           {showExamPanel && examExercises.length > 0 ? (
             <>
               {/* Exam panel - HIGHEST PRIORITY */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)]' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-16 court:pb-12' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 bg-gradient-to-br from-purple-900/20 to-blue-900/20 backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <ExamExercisePanel
                     exercises={examExercises}
@@ -2768,7 +2755,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
 
               {/* Whiteboard fills the entire center zone */}
-              <div className="flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out]">
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-16 court:pb-12' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 overflow-hidden shadow-2xl shadow-black/40">
                   <AIWhiteboard
                     drawCommands={whiteboardData}
@@ -2814,7 +2801,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
 
               {/* Media fills the entire center zone */}
-              <div className="flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out]">
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-16 court:pb-12' : ''}`}>
                 <div className="w-full h-full rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <SessionMediaDisplay 
                     media={currentMedia} 
@@ -2851,7 +2838,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             </div>
           ) : (
             salleLibre ? (
-              <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
+              <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 pb-16 court:pb-12 md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
                 <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
                   <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
                   <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">
@@ -2927,8 +2914,22 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               /* Salle du mode libre (04/12/2026, « laisser seulement les boutons ») : plus de bande en bas, le tableau
                  prend toute la hauteur ; les boutons flottent au pied de la colonne du tuteur, sous lui, là où le
                  tableau ne met pas d'écriture. */
-              <div className="absolute bottom-1.5 right-0 z-[70] w-[var(--colonne-tuteur)] flex justify-center pointer-events-none">
-                <div className="pointer-events-auto min-w-0 max-w-full">
+              /* 05/12/2026 (l'utilisateur) : micro et saisie AU MILIEU, sous le contenu ; au pied de la colonne du
+                 tuteur, le champ de saisie tombait sur l'écriture du tableau. La suite de la réponse est dans la barre. */
+              <div className="absolute bottom-1.5 court:bottom-0.5 left-0 right-0 md:right-[var(--colonne-tuteur)] court:right-[var(--colonne-tuteur)] z-[70] flex justify-center pointer-events-none px-2">
+                <div className="pointer-events-auto min-w-0 w-full max-w-3xl flex items-center justify-center gap-2">
+                  {suiteTitre && !examEnAttente && !(showExamPanel && examExercises.length > 0) && (
+                    <button
+                      onClick={() => { const t = suiteTitre; setSuiteTitre(null); handleQuickSend(`Suite : ${t}`); }}
+                      disabled={!connected || isProcessing}
+                      className="shrink min-w-0 flex items-center gap-2 px-4 py-2 court:py-1.5 rounded-full text-sm court:text-xs font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 disabled:opacity-50 shadow-lg shadow-black/40 transition animate-[fadeSlideIn_0.3s_ease-out]"
+                      title={`Partie suivante : ${suiteTitre}`}
+                    >
+                      <span className="max-w-[12rem] court:max-w-[8rem] truncate">Suite : {suiteTitre}</span>
+                      <span aria-hidden>➜</span>
+                    </button>
+                  )}
+                  <div className="flex-1 min-w-0 max-w-xl">
                   <VoiceInput
                     onTextSend={handleSendText}
                     disabled={!connected}
@@ -2951,6 +2952,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                       </button>
                     </>}
                   />
+                  </div>
                 </div>
               </div>
             ) : (
