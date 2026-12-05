@@ -237,9 +237,9 @@ export const MATH_CH2_CROQUIS_BRANCHES_INFINIES: ScientificSchema = {
   category: 'comparison', viewBox: '0 0 1000 640',
   layers: [
     { id: 'asymptotes', label: 'Les trois asymptotes', delay: 0, svgContent: `${pencilDefs('ch2-br')}${titre('Branches infinies : la limite décide')}
-      ${axes(B1, 'ch2-br')}${asV(B1, 1)}${courbe(B1, fB1, -1, 5)}${txt(X(B1, 1) - 8, B1.y0 + B1.h - 6, 'x = 1', P.ink, 17, 'end')}
-      ${axes(B2, 'ch2-br')}${asH(B2, 1)}${courbe(B2, fB1, 1.05, 9)}${txt(B2.x0 + B2.w - 4, Y(B2, 1) - 10, 'y = 1', P.ink, 17, 'end')}
-      ${axes(B3, 'ch2-br')}${droite(B3, 0, 1, 0.5, -0.5, 6, P.ink, 2.4, '8 6')}${courbe(B3, fB3, 0.05, 6)}${txt(X(B3, 5.9), Y(B3, 0.5 * 5.9 + 1) + 34, 'y = ½x + 1', P.ink, 17, 'end')}
+      ${axes(B1, 'ch2-br')}${asV(B1, 1)}${courbe(B1, fB1, -1, 5)}${txt(X(B1, 1) - 8, B1.y0 + 18, 'x = 1', P.ink, 17, 'end')}
+      ${axes(B2, 'ch2-br')}${asH(B2, 1)}${courbe(B2, fB1, 1.05, 9)}${txt(B2.x0 + B2.w - 4, Y(B2, 1) + 24, 'y = 1', P.ink, 17, 'end')}
+      ${axes(B3, 'ch2-br')}${droite(B3, 0, 1, 0.5, -0.5, 6, P.ink, 2.4, '8 6')}${courbe(B3, fB3, 0.05, 6)}${txt(X(B3, 5.9), Y(B3, 1.0), 'y = ½x + 1', P.ink, 17, 'end')}
       ${legende(B1, 'lim f(x) = ±∞ quand x → 1', 'asymptote verticale x = 1')}
       ${legende(B2, 'lim f(x) = 1 quand x → +∞', 'asymptote horizontale y = 1')}
       ${legende(B3, 'f(x) − (½x + 1) → 0 en +∞', 'asymptote oblique y = ½x + 1')}` },

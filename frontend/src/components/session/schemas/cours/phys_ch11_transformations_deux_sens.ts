@@ -107,7 +107,7 @@ export const PHYS_CH11_PH_CONCENTRATION: ScientificSchema = {
     { id: 'exemple', label: 'Exemple du cours', delay: 400, svgContent: `
       ${t(60, 180, 'pH-mètre : pH = 3,4', { taille: 21 })}
       ${t(60, 216, '[H₃O⁺] = 10^(−3,4) = 4,0·10^(−4) mol/L', { taille: 21, couleur: VERT })}
-      ${t(510, 180, 'touches :  10^x  ( − 3,4 )', { taille: 19, couleur: CYAN })}
+      ${t(510, 180, 'touches :  10ˣ  ( − 3,4 )', { taille: 19, couleur: CYAN })}
       ${t(510, 216, 'retour :  − log( 4,0·10^(−4) ) = 3,4', { taille: 19, couleur: CYAN })}` },
     { id: 'echelle', label: 'Un pas de pH = ÷ 10', delay: 900, svgContent: `
       ${ligne(80, 330, 830, 330, P.ink, 3)}
@@ -191,8 +191,8 @@ export const PHYS_CH11_EQUILIBRE_DYNAMIQUE: ScientificSchema = {
       ${t(230, 352, '→ état d’équilibre', { taille: 20, couleur: VERT, ancre: 'middle' })}` },
     { id: 'micro', label: 'À l’échelle des molécules', delay: 900, svgContent: `
       ${cadre(470, 160, 400, 230, P.reference)}${t(670, 190, 'À l’échelle des molécules', { taille: 19, couleur: JAUNE, ancre: 'middle' })}
-      ${fleche('c11-eq', 520, 240, 820, 240, VERT, 5, 'green-arrow')}${t(670, 228, 'chocs efficaces sens 1 par seconde', { taille: 16, couleur: VERT, ancre: 'middle' })}
-      ${fleche('c11-eq', 820, 290, 520, 290, ROSE, 5, 'alert-arrow')}${t(670, 318, 'chocs efficaces sens 2 par seconde', { taille: 16, couleur: ROSE, ancre: 'middle' })}
+      ${fleche('c11-eq', 540, 250, 800, 250, VERT, 4, 'green-arrow')}${t(670, 222, 'chocs efficaces sens 1 par seconde', { taille: 16, couleur: VERT, ancre: 'middle' })}
+      ${fleche('c11-eq', 800, 282, 540, 282, ROSE, 4, 'alert-arrow')}${t(670, 318, 'chocs efficaces sens 2 par seconde', { taille: 16, couleur: ROSE, ancre: 'middle' })}
       ${t(670, 362, 'même nombre par seconde', { taille: 20, couleur: VERT, ancre: 'middle' })}` },
     { id: 'piege', label: 'Piège', delay: 1400, svgContent: `
       ${bande(30, 410, 840, 46, VERT)}${t(450, 441, 'Équilibre dynamique : les deux sens continuent, à la même vitesse', { taille: 20, couleur: VERT, ancre: 'middle' })}
