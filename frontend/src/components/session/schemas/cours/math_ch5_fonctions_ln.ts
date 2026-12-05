@@ -82,7 +82,7 @@ function ligne(x: number, y: number, morceaux: Morceau[], taille = 20, couleur: 
   let px = ancre === 'middle' ? x - total / 2 : x;
   let out = '';
   for (const m of morceaux) {
-    if (typeof m === 'string') out += t(px, y, m.replace(/ /g, ' '), taille, couleur);
+    if (typeof m === 'string') out += t(px, y, m.split(/(<[^>]+>)/).map((q) => (q.startsWith('<') ? q : q.replace(/ /g, '\u00a0'))).join(''), taille, couleur);
     else {
       const l = w(m), xc = px + l / 2, yb = y - taille * 0.32;
       out += t(xc, yb - tf * 0.3, m.n, tf, couleur, 'middle');

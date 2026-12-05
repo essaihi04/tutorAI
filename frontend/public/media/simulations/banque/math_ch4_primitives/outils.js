@@ -42,13 +42,31 @@
    * donc la chaîne en morceaux (texte / fraction) écrits l'un après l'autre. À signaler : à corriger dans exposants.js. */
   const SUP = /[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/;
   function morceaux(s) { return String(s).split(/(⟦[^⟧]*⟧)/).filter(Boolean); }
-  function largeur(c, s, t) { return morceaux(s).reduce((w, m) => w + c.largeurTexte(m, t), 0); }
+  const tf = (c, t) => Math.max(t * .78, c.echelle && c.tailleMin ? c.tailleMin / c.echelle : 0);
+  /** Largeur d'un morceau : une fraction qui contient un exposant est mesurée ici (étages à 78 %). */
+  function largeurMorceau(c, m, t) {
+    if (m[0] === '⟦' && SUP.test(m)) { const [n, d = ''] = m.slice(1, -1).split('|'), f = tf(c, t); return Math.max(c.largeurTexte(n, f), c.largeurTexte(d, f)) + t * .36; }
+    return c.largeurTexte(m, t);
+  }
+  function largeur(c, s, t) { return morceaux(s).reduce((w, m) => w + largeurMorceau(c, m, t), 0); }
+  /** Fraction écrite à la main (comme le kit : numérateur, trait de craie, dénominateur), exposants permis. */
+  function fraction(c, m, px, y, t, o) {
+    const [n, d = ''] = m.slice(1, -1).split('|'), f = tf(c, t), wn = c.largeurTexte(n, f), wd = c.largeurTexte(d, f), w = Math.max(wn, wd) + t * .36;
+    const xc = px + w / 2, yb = y - t * .32, st = { couleur: o.couleur, alpha: o.alpha };
+    c.texte(n, xc - wn / 2, yb - f * .3, { ...st, taille: f });
+    c.trait([[px + t * .1, yb], [px + w - t * .1, yb]], { couleur: o.couleur || 'blanc', largeur: Math.max(1.3, t * .085), tremble: .25, duree: .12 });
+    c.texte(d, xc - wd / 2, yb + f * .95, { ...st, taille: f });
+    return w;
+  }
   function ecrire(c, s, x, y, o = {}) {
     s = String(s);
     if (!(s.includes('⟦') && SUP.test(s))) return c.texte(s, x, y, o);
     const t = o.taille || 18, ms = morceaux(s), tot = largeur(c, s, t);
     let px = o.align === 'center' ? x - tot / 2 : o.align === 'right' ? x - tot : x;
-    for (const m of ms) { c.texte(m, px, y, { ...o, align: 'left', max: undefined }); px += c.largeurTexte(m, t); }
+    for (const m of ms) {
+      if (m[0] === '⟦' && SUP.test(m)) px += fraction(c, m, px, y, t, o);
+      else { c.texte(m, px, y, { ...o, align: 'left', max: undefined }); px += c.largeurTexte(m, t); }
+    }
     return c;
   }
   window.BanquePrim = { rangee, allumer, encadrer, coche, croix, ecrire, largeur };

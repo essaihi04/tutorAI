@@ -112,7 +112,7 @@ const A = Anim({
     const X = 486, Y = [80, 150, 220, 290, 350];
     V.lignes.forEach(([nom, s, coul], i) => {
       A.ecrit(c, A.M[nom] - 1.8, () => {
-        if (nom === 'resultat') c.rect(X - 10, Y[i] - 34, 262, 50, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 2 });
+        if (nom === 'resultat' && (A.S.fait || A.S.t >= A.M[nom] - 1.8)) c.rect(X - 10, Y[i] - 34, 262, 50, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 2 });
         c.texte(s, X, Y[i], { taille: nom === 'piege' ? 17 : 21, couleur: coul, max: 250 });
       });
       if (A.vu(nom)) c.repere(nom, X - 10, Y[i] - 36, 262, 54, window.Tableau.lisible(s));

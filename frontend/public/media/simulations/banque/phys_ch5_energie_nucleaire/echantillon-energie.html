@@ -38,7 +38,7 @@ const texteM = () => (P.m < 10 ? P.m.toFixed(1) : P.m.toFixed(0)).replace('.', '
 const calc = () => { const N = P.m * 6.02e23 / 235, EMeV = N * 185, EJ = EMeV * 1.6e-13, petrole = 1.8 * P.m; return { N, EMeV, EJ, petrole }; };
 /** La pastille d’uranium : un petit cylindre métallique gris peint (dégradé, reflet, ombre). */
 function pastille(ctx, cx, yb, m) {
-  const k = Math.cbrt(m), w = 34 * k, h = 30 * k, e = w * .32;
+  const k = Math.cbrt(m), w = 62 * k, h = 54 * k, e = w * .32;
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(cx + 4, yb + 2, w * .62, e * .45, 0, 0, Math.PI * 2); ctx.fill();
   const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
@@ -74,7 +74,7 @@ BanqueEN({
       c.texte(m === 0.1 ? '0,1' : String(m), xDe(m), R.y + 26, { couleur: 'faible', taille: 16, align: 'center', duree: .12 });
     }
     if (A.vu(c, tE)) c.direct(() => {
-      pastille(c.ctx, 160, 250, P.m);
+      pastille(c.ctx, 170, 290, P.m);
       window.OndesTableau.Net.perle(c.ctx, xm, R.y, 9);
       c.texte(`m = ${texteM()} g`, clamp(xm, R.x0 + 40, R.x1 - 30), R.y - 18, { couleur: 'jaune', taille: 19, align: 'center' });
     });

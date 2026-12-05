@@ -34,7 +34,7 @@ const SOUDE = vue === 'soude';
 const P = SOUDE ? { logC: -2 } : { pH: 10 };
 const AVANT = SOUDE ? -4 : 3;   // la valeur montrée avant le balayage (pH 3 ; C = 1,0·10⁻⁴ mol/L)
 const LG = { x: 84, y0: 368, y1: 66 };                 // échelle verticale : 10⁻¹⁴ en bas, 1 en haut
-const LY = e => LG.y0 + e / 14 * (LG.y0 - LG.y1);      // e : exposant (−14 → 0)
+const LY = e => LG.y1 - e / 14 * (LG.y0 - LG.y1);      // e : exposant (−14 → 0)
 const BR = { x: 102, w: 62 };
 const AXP = { x0: 300, x1: 740, y: 330 }, PX = p => AXP.x0 + p / 14 * (AXP.x1 - AXP.x0);
 const AXC = { x0: 360, x1: 700, y: 390 }, CX = l => AXC.x0 + (l + 4) / 3 * (AXC.x1 - AXC.x0);
@@ -86,9 +86,9 @@ function dessiner(c, D) {
   if (D.commence('barres')) {
     const f = D.vu('barres') ? 1 : window.Rendu.doux(D.p('barres'));
     c.direct(() => {
-      const hH = (LY(-E.pH) - LY(-14)) * f, hO = (LY(E.pH - 14) - LY(-14)) * f;
-      window.Rendu.barre(c, BR.x, LG.y0 + hH, BR.w, -hH, 'rose');
-      window.Rendu.barre(c, BR.x + BR.w, LG.y0 + hO, BR.w, -hO, 'cyan');
+      const hH = (LY(-14) - LY(-E.pH)) * f, hO = (LY(-14) - LY(E.pH - 14)) * f;
+      window.Rendu.barre(c, BR.x, LG.y0 - hH, BR.w, hH, 'rose');
+      window.Rendu.barre(c, BR.x + BR.w, LG.y0 - hO, BR.w, hO, 'cyan');
       c.ctx.save(); c.ctx.strokeStyle = 'rgba(226,232,240,.35)'; c.ctx.lineWidth = 1; c.ctx.strokeRect(BR.x, LY(0), 2 * BR.w, LG.y0 - LY(0)); c.ctx.restore();
       c.texte('[H₃O⁺]', BR.x + BR.w / 2, LG.y0 + 24, { couleur: 'rose', taille: 16, align: 'center' });
       c.texte('[HO⁻]', BR.x + 1.5 * BR.w, LG.y0 + 24, { couleur: 'cyan', taille: 16, align: 'center' });

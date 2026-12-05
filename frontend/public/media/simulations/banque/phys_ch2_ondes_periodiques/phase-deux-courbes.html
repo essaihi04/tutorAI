@@ -22,7 +22,7 @@
  * Corde et perles : Lexique.physique.ondes (corde, perle, trace). Mouvement ralenti pour l'œil (T affichée : 2 s).
  */
 const LAMCM = 4, PXCM = 30, LP = LAMCM * PXCM, XS = 40, XF = 720, XM = 80, Y0 = 104, A = 32, TV = 2;
-const GX0 = 70, GX1 = 540, GY = 290, GA = 52, FEN = 4;           // films : fenêtre de 4 s
+const GX0 = 70, GX1 = 520, GY = 290, GA = 52, FEN = 4;           // films : fenêtre de 4 s
 const P = { d_cm: 6 };
 const XP = () => XM + P.d_cm * PXCM;
 const ph = (x, t) => 2 * Math.PI * (t / TV - (x - XS) / LP);
@@ -63,10 +63,10 @@ function dessiner(c, scene, S) {
     c.ligne(GX0, GY + GA + 10, GX0, GY - GA - 16, { couleur: 'faible', largeur: 1.6 });
     c.texte('y_M(t)', GX0 + 6, GY - GA - 18, { couleur: 'rouge', taille: 19 });
     c.texte('y_P(t)', GX0 + 90, GY - GA - 18, { couleur: 'orange', taille: 19 });
-    c.texte('t', GX1 + 30, GY + 22, { couleur: 'faible', taille: 17 });
+    c.texte('t', GX1 + 26, GY + 24, { couleur: 'faible', taille: 17 });
     c.repere('films', GX0, GY - GA - 20, GX1 - GX0, 2 * GA + 30, 'les films de M et de P');
   }
-  const XR = 572;
+  const XR = 588;
   if (S.vu('distance')) {
     c.depuis(M.distance);
     c.cote(XM, 176, XP(), 176, '', { couleur: 'jaune', largeur: 1.8 });

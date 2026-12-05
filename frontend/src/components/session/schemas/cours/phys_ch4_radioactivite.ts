@@ -179,7 +179,7 @@ export const phys_ch4_croquis_diagramme_nz: ScientificSchema = {
       fleche(zx(0), zy(0), zx(1) - 8, zy(-1) + 8, COUL.bm) + fleche(zx(0), zy(0), zx(-1) + 8, zy(1) - 8, COUL.bp) + fleche(zx(0), zy(0), zx(-2) + 8, zy(-2) - 8, COUL.a) },
     { id: 'legende', label: 'Légende des flèches', delay: 1800, svgContent:
       txt(zx(1) + 18, zy(-1) + 30, 'β⁻ : (Z + 1, N − 1)', 19, COUL.bm) + txt(zx(-1) - 10, zy(1) - 18, 'β⁺ : (Z − 1, N + 1)', 19, COUL.bp, 'end') + txt(zx(-2) - 14, zy(-2) + 38, 'α : (Z − 2, N − 2)', 19, COUL.a, 'middle') +
-      txt(ZZ.cx, 470, '⚠ β⁻ rapproche de la vallée en descendant N, β⁺ en descendant Z', 18, P.alert, 'middle') },
+      txt(480, 510, '⚠ β⁻ rapproche de la vallée en descendant N, β⁺ en descendant Z', 18, P.alert, 'middle') },
   ],
   annotations: [
     { id: 'diagramme', x: DZ.x0, y: DZ.y0 - DZ.h, width: DZ.w, height: DZ.h, label: 'Vallée de stabilité', description: 'Les noyaux stables sont sur la vallée ; au-dessus excès de neutrons (β⁻), au-dessous excès de protons (β⁺), Z > 82 lourds (α).', color: P.ink },
@@ -218,15 +218,15 @@ export const phys_ch4_croquis_courbe_lectures: ScientificSchema = {
     { id: 'courbe', label: 'Courbe N(t)', delay: 0, svgContent: pencilDefs(CL) + txt(24, 36, 'Lire une courbe N(t) : N₀, t½ et τ', 24, P.control) +
       `<line x1="${LC.x0}" y1="${LC.y0}" x2="${LC.x0 + LC.w + 24}" y2="${LC.y0}" stroke="${P.muted}" stroke-width="2" marker-end="url(#${CL}-arrow)"/><line x1="${LC.x0}" y1="${LC.y0}" x2="${LC.x0}" y2="${LC.y0 - LC.h - 22}" stroke="${P.muted}" stroke-width="2" marker-end="url(#${CL}-arrow)"/>` +
       [0, 8, 16, 24, 32, 40].map(t => txt(xt(t), LC.y0 + 22, String(t), 16, P.muted, 'middle')).join('') + [2, 4, 6, 8].map(n => txt(LC.x0 - 8, yN(n) + 6, String(n), 16, P.muted, 'end')).join('') +
-      txt(LC.x0 + LC.w + 20, LC.y0 + 22, 't (jours)', 17, P.muted, 'end') + txt(LC.x0 + 10, LC.y0 - LC.h - 10, 'N (10²⁰ noyaux)', 17, P.muted) +
+      txt(LC.x0 + LC.w + 20, LC.y0 - 12, 't (jours)', 17, P.muted, 'end') + txt(LC.x0 + 10, LC.y0 - LC.h - 10, 'N (10<tspan dy="-8" font-size="12">20</tspan><tspan dy="8"> noyaux)</tspan>', 17, P.muted) +
       `<path d="${chemin(u => [xt(u * LC.tmax), yN(Nt(u * LC.tmax))])}" fill="none" stroke="${P.observed}" stroke-width="3.6"/>` + txt(LC.x0 + 12, yN(8) + 2, 'N₀', 20, P.observed) },
     { id: 'paliers', label: 'Paliers', delay: 700, svgContent: paliers() },
     { id: 'tau', label: 'Tangente et τ', delay: 1400, svgContent:
       `<line x1="${xt(0)}" y1="${yN(LC.N0)}" x2="${xt(tau)}" y2="${yN(0)}" stroke="#fb923c" stroke-width="2.6"/>` +
       `<line x1="${xt(0)}" y1="${yN(0.37 * LC.N0)}" x2="${xt(tau)}" y2="${yN(0.37 * LC.N0)}" stroke="${P.reference}" stroke-width="1.6" stroke-dasharray="3 5"/>` +
       `<line x1="${xt(tau)}" y1="${yN(Nt(tau))}" x2="${xt(tau)}" y2="${LC.y0}" stroke="${P.reference}" stroke-width="1.6" stroke-dasharray="3 5"/><circle cx="${xt(tau)}" cy="${yN(Nt(tau))}" r="6" fill="${P.reference}"/>` +
-      txt(xt(tau) + 4, LC.y0 + 66, `τ ≈ ${f2(tau, 1)} j`, 18, '#fb923c', 'middle') + txt(xt(tau) + 12, yN(0.37 * LC.N0) + 22, '0,37·N₀', 17, P.reference) +
-      txt(xt(2.2), yN(6.1), 'tangente', 17, '#fb923c') + txt(xt(2.2), yN(5.5), 'à l’origine', 17, '#fb923c') },
+      txt(xt(tau) + 6, LC.y0 - 8, 'τ', 20, '#fb923c') + txt(xt(0.6), yN(0.37 * LC.N0) - 6, '0,37·N₀', 16, P.reference) +
+      `<line x1="${xt(2.4)}" y1="${yN(6.34)}" x2="${xt(11.6)}" y2="${yN(6.9)}" stroke="#fb923c" stroke-width="1.2"/>` + txt(xt(12), yN(6.8), 'tangente à l’origine', 17, '#fb923c') },
     { id: 'relations', label: 'Relations', delay: 2100, svgContent:
       `<rect x="600" y="70" width="340" height="380" rx="14" fill="none" stroke="${P.muted}" stroke-width="1.4"/>` +
       txt(620, 112, 'N(t) = N₀·e', 23, P.control) + txt(744, 100, '−λt', 15, P.control) +
@@ -252,7 +252,7 @@ function boite(k: number, haut: string, unite: string, val: string, c: string): 
     txt(BX[k] + BW / 2, 164, haut, 30, c, 'middle', 'font-weight="700"') + txt(BX[k] + BW / 2, 196, unite, 18, P.ink, 'middle') + txt(BX[k] + BW / 2, 262, val, 19, P.positive, 'middle');
 }
 const CH = 'ra4ch';
-const op = (k: number, s: string, c: string = P.control): string => `<line x1="${BX[k] + BW + 4}" y1="175" x2="${BX[k + 1] - 6}" y2="175" stroke="${c}" stroke-width="2.6" marker-end="url(#${CH}-arrow)"/>` + txt((BX[k] + BW + BX[k + 1]) / 2, 160, s, 20, c, 'middle');
+const op = (k: number, s: string, c: string = P.control): string => `<line x1="${BX[k] + BW + 4}" y1="175" x2="${BX[k + 1] - 6}" y2="175" stroke="${c}" stroke-width="2.6" marker-end="url(#${CH}-arrow)"/>` + txt((BX[k] + BW + BX[k + 1]) / 2, 112, s, 20, c, 'middle');
 export const phys_ch4_croquis_activite_chaine: ScientificSchema = {
   id: 'phys_ch4_croquis_activite_chaine',
   title: 'Croquis — De la masse à l’activité : m → n → N → a, unités et pièges',
@@ -267,7 +267,7 @@ export const phys_ch4_croquis_activite_chaine: ScientificSchema = {
     { id: 'boites', label: 'Les quatre grandeurs', delay: 0, svgContent: pencilDefs(CH) + txt(24, 40, 'De la masse à l’activité : quatre grandeurs, trois opérations', 24, P.control) +
       boite(0, 'm', 'masse (g)', '', P.input) + boite(1, 'n', 'quantité de matière (mol)', '', P.input) + boite(2, 'N', 'nombre de noyaux', '', P.observed) + boite(3, 'a', 'activité (Bq)', '', P.positive) },
     { id: 'operations', label: 'Opérations', delay: 600, svgContent: op(0, '÷ M') + op(1, '× ' + ind('N', 'A')) + op(2, '× λ (s⁻¹)') },
-    { id: 'exemple', label: 'Exemple iode 131', delay: 1200, svgContent: txt(40, 100, 'Exemple : 1,0 mg d’iode 131 ; M = 131 g/mol ; ' + ind('N', 'A', ' = 6,02·10²³ mol⁻¹ ; t½ = 8 jours'), 18, P.muted) +
+    { id: 'exemple', label: 'Exemple iode 131', delay: 1200, svgContent: txt(40, 82, 'Exemple : 1,0 mg d’iode 131 ; M = 131 g/mol ; ' + ind('N', 'A', ' = 6,02·10²³ mol⁻¹ ; t½ = 8 jours'), 18, P.muted) +
       txt(BX[0] + BW / 2, 262, '1,0·10⁻³ g', 19, P.positive, 'middle') + txt(BX[1] + BW / 2, 262, `${sci(EX.m / EX.M)} mol`, 19, P.positive, 'middle') + txt(BX[2] + BW / 2, 262, sci(exN), 19, P.positive, 'middle') + txt(BX[3] + BW / 2, 262, `${sci(exA)} Bq`, 19, P.positive, 'middle') },
     { id: 'relations', label: 'Relations', delay: 1800, svgContent:
       txt(60, 340, 'N =', 24) + frac(122, 332, 'm', 'M', 22) + txt(144, 340, '· N', 24) + txt(176, 346, 'A', 15) +
@@ -312,11 +312,11 @@ export const phys_ch4_croquis_datation: ScientificSchema = {
       `<path d="${chemin(u => [xd(u * GD.tmax), yd(Math.exp(-lam14 * u * GD.tmax))])}" fill="none" stroke="${P.observed}" stroke-width="3.4"/>` +
       txt(GD.x0 - 8, yd(1) + 6, '1', 16, P.muted, 'end') + txt(GD.x0 - 8, yd(r) + 6, '0,6', 16, P.control, 'end') + txt(GD.x0 + 8, GD.y0 - GD.h - 6, 'a/a₀ (carbone 14)', 16, P.muted) + txt(GD.x0 + GD.w + 18, GD.y0 + 22, 't (ans)', 16, P.muted, 'end') +
       `<line x1="${GD.x0}" y1="${yd(r)}" x2="${xd(age)}" y2="${yd(r)}" stroke="#fb923c" stroke-width="1.8" stroke-dasharray="6 5"/><line x1="${xd(age)}" y1="${yd(r)}" x2="${xd(age)}" y2="${GD.y0}" stroke="#fb923c" stroke-width="1.8" stroke-dasharray="6 5"/><circle cx="${xd(age)}" cy="${yd(r)}" r="6" fill="${P.control}"/>` +
-      txt(xd(age), GD.y0 + 24, `${Math.round(age)} ans`, 17, P.positive, 'middle') + txt(GD.x0 + 6, 262, `ex. : a/a₀ = 0,60, t½ = 5730 ans → t = ${Math.round(age)} ans`, 17, P.positive) },
+      txt(xd(age), GD.y0 + 24, `${Math.round(age)} ans`, 17, P.positive, 'middle') + txt(40, 250, `ex. : a/a₀ = 0,60, t½ = 5730 ans → t = ${Math.round(age)} ans`, 17, P.positive) },
     { id: 'roche', label: 'La roche', delay: 1800, svgContent: `<rect x="470" y="60" width="470" height="300" rx="14" fill="none" stroke="${P.input}" stroke-width="2"/>` +
       txt(490, 96, 'Une roche : on compte les noyaux', 20, P.input) +
-      txt(490, 136, 'père restants N', 19) + txt(628, 142, 'P', 13) + txt(650, 136, '; fils formés N', 19) + txt(784, 142, 'F', 13) +
-      txt(490, 180, 'chaque fils vient d’un père :', 19) + txt(490, 214, 'N₀ = N', 21) + txt(556, 220, 'P', 14) + txt(570, 214, '+ N', 21) + txt(608, 220, 'F', 14) +
+      txt(490, 136, 'père restants ' + ind('N', 'P', ' ; fils formés ') + ind('N', 'F'), 19) +
+      txt(490, 180, 'chaque fils vient d’un père :', 19) + txt(490, 214, 'N₀ = ' + ind('N', 'P', ' + ') + ind('N', 'F'), 21) +
       txt(490, 272, 't =', 22, P.positive) + frac(546, 264, '1', 'λ', 21, P.positive) + txt(564, 272, '· ln(1 +', 22, P.positive) + frac(672, 264, ind('N', 'F'), ind('N', 'P'), 19, P.positive, 46) + txt(700, 272, ')', 22, P.positive) +
       txt(490, 336, 'ex. : ' + ind('N', 'F', '/') + ind('N', 'P', ` = 0,25 → t = (1/λ)·${ageRoche}`), 17, P.muted) },
     { id: 'piege', label: 'Piège', delay: 2400, svgContent: txt(470, 410, '⚠ ln(a₀/a) > 0 car a < a₀ : si tu écris ln(a/a₀), t sort négatif', 19, P.alert) +

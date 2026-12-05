@@ -61,7 +61,7 @@ function axes(id: string, g: Repere, nomT: string, nomY: string, gradT: number[]
   let s = fleche(id, g.x0, g.y0, g.x0 + g.w + 26, g.y0, FAIBLE, 2.2) + fleche(id, g.x0, g.y0, g.x0, g.y0 - g.h - 26, FAIBLE, 2.2);
   for (const v of gradT) s += ligne(RX(g, v), g.y0 - 5, RX(g, v), g.y0 + 5, FAIBLE, 2) + t(RX(g, v), g.y0 + 24, fmt(v), { taille: k, couleur: FAIBLE, ancre: 'middle' });
   for (const v of gradY) s += ligne(g.x0 - 5, RY(g, v), g.x0 + 5, RY(g, v), FAIBLE, 2) + t(g.x0 - 10, RY(g, v) + 6, fmt(v), { taille: k, couleur: FAIBLE, ancre: 'end' });
-  s += t(g.x0 + g.w + 26, g.y0 + 26, nomT, { taille: k + 1, couleur: FAIBLE, ancre: 'end' }) + t(g.x0 + 10, g.y0 - g.h - 22, nomY, { taille: k + 1, couleur: FAIBLE });
+  s += t(g.x0 + g.w + 26, g.y0 + 50, nomT, { taille: k + 1, couleur: FAIBLE, ancre: 'end' }) + t(g.x0 + 10, g.y0 - g.h - 22, nomY, { taille: k + 1, couleur: FAIBLE });
   return s;
 }
 /** Le chemin d’une courbe calculée : f échantillonnée de a à b, coupée proprement au cadre du repère. */
@@ -275,7 +275,7 @@ function tangenteGestes(): { point: string; tangente: string; triangle: string }
   triangle += t(RX(GT, t2) + 10, RY(GT, y2) + 4, `B (20 ; ${fr(y2, 2)})`, { taille: 17, couleur: ORANGE });
   triangle += t((RX(GT, t1) + RX(GT, t2)) / 2, RY(GT, y1) + 26, 'Δt = 20 min', { taille: 17, couleur: ORANGE, ancre: 'middle' });
   triangle += t(RX(GT, t2) + 10, (RY(GT, y1) + RY(GT, y2)) / 2 + 30, `Δx = ${fr(y2 - y1, 2)}`, { taille: 17, couleur: ORANGE });
-  const pt = ligne(RX(GT, t0), RY(GT, x0), RX(GT, t0), GT.y0, FAIBLE, 1.8, '5 5') + point(RX(GT, t0), RY(GT, x0), JAUNE, 7) + t(RX(GT, t0) - 12, RY(GT, x0) - 12, 'M', { taille: 20, couleur: JAUNE, ancre: 'end' });
+  const pt = point(RX(GT, t0), RY(GT, x0), JAUNE, 7) + t(RX(GT, t0) - 12, RY(GT, x0) - 12, 'M', { taille: 20, couleur: JAUNE, ancre: 'end' });
   return { point: pt, tangente, triangle };
 }
 const TG = tangenteGestes();
@@ -295,7 +295,7 @@ export const PHYS_CH10_TANGENTE_QUATRE_GESTES: ScientificSchema = {
     { id: 'geste1', label: '1. Le point M', delay: 500, svgContent: `${TG.point}${t(560, 100, '1. le point M de la courbe à t = 8 min', { taille: 19 })}` },
     { id: 'geste2', label: '2. La tangente', delay: 1000, svgContent: `${TG.tangente}${t(560, 140, '2. la tangente en M (orange)', { taille: 19, couleur: ORANGE })}` },
     { id: 'geste3', label: '3. Deux points bien écartés', delay: 1500, svgContent: `${TG.triangle}${t(560, 180, '3. deux points A et B de la tangente', { taille: 19, couleur: ORANGE })}${ligneFrac(560, 236, 'pente =', 'Δx', 'Δt', `= ${fr(PENTE8, 3)} mmol/min`, { taille: 20 })}` },
-    { id: 'geste4', label: '4. Diviser par V', delay: 2100, svgContent: `${ligneFrac(560, 304, '4. v =', '1', 'V', '·', { taille: 20, couleur: JAUNE })}${frac(660, 304, 'dx', 'dt', { taille: 20, couleur: JAUNE })[0]}${ligneFrac(560, 370, 'v =', '1', '0,100 L', `× ${fr(PENTE8, 3)}`, { taille: 20 })}${bande(552, 392, 330, 46, VERT, 0.12)}${t(717, 423, `v ≈ ${fr(PENTE8 / 0.1, 2)} mmol·L⁻¹·min⁻¹`, { taille: 21, couleur: VERT, ancre: 'middle' })}` },
+    { id: 'geste4', label: '4. Diviser par V', delay: 2100, svgContent: `${ligneFrac(560, 304, '4. v =', '1', 'V', '·', { taille: 20, couleur: JAUNE })}${frac(668, 304, 'dx', 'dt', { taille: 20, couleur: JAUNE })[0]}${ligneFrac(560, 370, 'v =', '1', '0,100 L', `× ${fr(PENTE8, 3)}`, { taille: 20 })}${bande(552, 392, 330, 46, VERT, 0.12)}${t(717, 423, `v ≈ ${fr(PENTE8 / 0.1, 2)} mmol·L⁻¹·min⁻¹`, { taille: 21, couleur: VERT, ancre: 'middle' })}` },
     { id: 'piege', label: 'Le piège', delay: 2600, svgContent: `${t(560, 476, '⚠ V en litres : 100 mL = 0,100 L', { taille: 20, couleur: ROSE })}` },
   ],
   annotations: [
@@ -326,7 +326,7 @@ function casGraphe(c: Cas, i: number): string {
   s += courbe(g, c.f, 0, tmax, CYAN, 3.4);
   s += ligne(g.x0, RY(g, ymid), RX(g, th), RY(g, ymid), JAUNE, 2, '6 5') + ligne(RX(g, th), RY(g, ymid), RX(g, th), g.y0, JAUNE, 2, '6 5');
   s += point(RX(g, th), RY(g, ymid), JAUNE, 5) + t(RX(g, th), g.y0 + 22, 't₁/₂', { taille: 17, couleur: JAUNE, ancre: 'middle' });
-  s += t(RX(g, th) + 14, RY(g, ymid) + (c.y0 > c.yf ? 22 : -10), c.note, { taille: 16, couleur: c.noteCouleur });
+  s += t(RX(g, th) + 14, RY(g, ymid) + (c.y0 > c.yf ? -14 : 28), c.note, { taille: 16, couleur: c.noteCouleur });
   return s;
 }
 export const PHYS_CH10_T_DEMI_QUATRE_COURBES: ScientificSchema = {
@@ -378,7 +378,7 @@ export const PHYS_CH10_UNITES_REDACTION: ScientificSchema = {
       ${t(30, 280, '• conductimétrie : [X] en mol/m³ ; 1 mol/L = 10³ mol/m³', { taille: 19 })}${t(30, 312, '• λ : 1 mS·m²·mol⁻¹ = 10^{−3} S·m²·mol⁻¹ ; σ en S/m', { taille: 19 })}
       ${t(30, 344, '• gaz : P en Pa, V en m³ (1 L = 10^{−3} m³), T en K', { taille: 19 })}` },
     { id: 'exemple', label: 'Un exemple rédigé', delay: 1400, svgContent: `${cadre(500, 160, 380, 214, CYAN, 2)}${t(516, 190, 'Exemple : v à t = 0', { taille: 19, couleur: CYAN })}
-      ${ligneFrac(516, 238, '1. v(t) =', '1', 'V', '', { taille: 19 })}${frac(616, 238, 'dx', 'dt', { taille: 19 })[0]}
+      ${ligneFrac(516, 238, '1. v(t) =', '1', 'V', '', { taille: 19 })}${t(632, 238, '·', { taille: 19 })}${frac(646, 238, 'dx', 'dt', { taille: 19 })[0]}
       ${ligneFrac(516, 300, '2. v(0) =', '1', '0,100', '× 0,25', { taille: 19 })}
       ${t(516, 352, '3. v(0) = 2,5 mmol·L⁻¹·min⁻¹', { taille: 20, couleur: VERT })}` },
     { id: 'pieges', label: 'Les pièges', delay: 2000, svgContent: `${t(30, 410, '⚠ v(0) = 0,25/100 = 0,0025 : faux, V était en mL', { taille: 19, couleur: ROSE })}${t(30, 444, '⚠ σ₀ calculée avec [X] en mol/L : 1000 fois trop petite', { taille: 19, couleur: ROSE })}${t(30, 478, '⚠ un résultat sans unité ne rapporte pas le point', { taille: 19, couleur: ROSE })}` },

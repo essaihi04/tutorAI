@@ -56,9 +56,12 @@ if (mode === 'schema') {
   const page = await navigateur.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
   const erreurs = [];
   page.on('pageerror', e => erreurs.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
-  await page.goto(base + url);
-  await page.evaluate(() => { document.body.style.background = '#0f2a22'; });
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('net::ERR_FAILED')) erreurs.push(m.text()); });
+  // les polices Google ne se chargent pas d'ici : sans ce blocage la page les attend jusqu'au délai
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await page.goto(base + url, { waitUntil: 'domcontentloaded' });
+  // la page est transparente (elle se pose sur le tableau du lecteur de cours) : on lui peint le fond du tableau
+  await page.addStyleTag({ content: 'html, body { background: #0f2a22 !important; }' });
   await page.waitForTimeout(+attente);
   mkdirSync(dirname(resolve(sortie)), { recursive: true });
   await page.screenshot({ path: sortie });

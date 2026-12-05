@@ -116,7 +116,7 @@ export const PHYS_CH12_CROQUIS_QR_PIEGES: ScientificSchema = {
       <line x1="450" y1="60" x2="450" y2="500" stroke="${P.muted}" stroke-width="1.6" stroke-dasharray="6 6"/>` },
     { id: 'eau', label: 'Piège 1 : l’eau', delay: 400, svgContent: `
       ${t(20, 112, '① l’eau (solvant)', { s: 18, c: P.muted })}
-      ${frac(250, 140, '[CH₃COO⁻]·[H₃O⁺]', '[CH₃COOH]·[H₂O]', 230, { s: 20, c: ROSE })}${barre(340, 154, 386, 132)}
+      ${frac(250, 140, '[CH₃COO⁻]·[H₃O⁺]', '[CH₃COOH]·[H₂O]', 230, { s: 20, c: ROSE })}${barre(282, 166, 332, 144)}
       ${frac(675, 140, '[CH₃COO⁻]·[H₃O⁺]', '[CH₃COOH]', 220, { s: 20, c: VERT })}` },
     { id: 'solides', label: 'Piège 2 : les solides', delay: 800, svgContent: `
       ${t(20, 214, '② les solides : Cu²⁺ + Zn' + sub('(s)') + ' ⇌ Cu' + sub('(s)') + ' + Zn²⁺', { s: 18, c: P.muted })}
@@ -128,7 +128,7 @@ export const PHYS_CH12_CROQUIS_QR_PIEGES: ScientificSchema = {
       ${t(675, 372, `[SO₄²⁻]${sup('2')}`, { s: 22, c: VERT, a: 'middle' })}` },
     { id: 'unite', label: 'Piège 4 : unité', delay: 1600, svgContent: `
       ${t(20, 424, '④ l’unité', { s: 18, c: P.muted })}
-      ${t(250, 466, 'Q' + sub('r,éq') + ' = 1,57·10⁻⁵ mol/L', { s: 22, c: ROSE, a: 'middle' })}${barre(330, 474, 420, 448)}
+      ${t(250, 466, 'Q' + sub('r,éq') + ' = 1,57·10⁻⁵ mol/L', { s: 22, c: ROSE, a: 'middle' })}${barre(296, 474, 356, 448)}
       ${t(675, 466, 'Q' + sub('r,éq') + ' = 1,57·10⁻⁵', { s: 22, c: VERT, a: 'middle' })}${t(675, 496, 'sans unité', { s: 18, c: VERT, a: 'middle' })}` },
   ],
   annotations: [
@@ -180,9 +180,9 @@ export const PHYS_CH12_CROQUIS_QRI_MELANGE: ScientificSchema = {
     { id: 'calcul', label: 'Le calcul', delay: 1200, svgContent: `
       ${t(40, 400, 'Q' + sub('r,i') + ' =', { s: 24 })}
       ${frac(225, 392, '[HCOO⁻]' + sub('i') + '·[CH₃COOH]' + sub('i'), '[HCOOH]' + sub('i') + '·[CH₃COO⁻]' + sub('i'), 240, { s: 19, cn: P.positive, cd: BLEU })}
-      ${t(360, 400, '=', { s: 24 })}
-      ${frac(470, 392, '(5,0·10⁻³/V)·(5,0·10⁻³/V)', '(1,0·10⁻²/V)·(1,0·10⁻²/V)', 200, { s: 16 })}
-      ${t(584, 400, '= 0,25', { s: 26, c: VERT })}
+      ${t(366, 400, '=', { s: 24 })}
+      ${frac(500, 392, '5,0·10⁻³ × 5,0·10⁻³', '1,0·10⁻² × 1,0·10⁻²', 200, { s: 19 })}
+      ${t(618, 400, '= 0,25', { s: 26, c: VERT })}
       ${t(470, 448, 'V se simplifie (deux facteurs en haut, deux en bas)', { s: 17, c: CYAN, a: 'middle' })}` },
     { id: 'piege', label: 'Le piège', delay: 1700, svgContent: `
       ${cadre(40, 470, 820, 40, ROSE, 2)}
@@ -304,7 +304,7 @@ export const PHYS_CH12_CROQUIS_K_C_TAU: ScientificSchema = {
   category: 'process', viewBox: '0 0 900 520',
   layers: [
     { id: 'tableau', label: 'Tableau', delay: 0, svgContent: `${pencilDefs('ch12-ct')}
-      ${t(450, 36, 'Établir K = C·τ' + sup('2') + '/(1 − τ)', { s: 26, c: JAUNE, a: 'middle' })}
+      ${t(450, 36, 'Établir K en fonction de C et de τ', { s: 26, c: JAUNE, a: 'middle' })}
       ${t(450, 76, 'AH' + sub('(aq)') + ' + H₂O' + sub('(l)') + ' ⇌ A⁻' + sub('(aq)') + ' + H₃O⁺' + sub('(aq)') + '   (volume V)', { s: 20, a: 'middle' })}
       <g stroke="${P.muted}" stroke-width="1.6" fill="none"><rect x="40" y="92" width="820" height="88" rx="6"/><line x1="40" y1="136" x2="860" y2="136"/><line x1="230" y1="92" x2="230" y2="180"/><line x1="420" y1="92" x2="420" y2="180"/><line x1="560" y1="92" x2="560" y2="180"/><line x1="710" y1="92" x2="710" y2="180"/></g>
       ${t(135, 122, 'état initial', { s: 18, a: 'middle' })}${t(135, 166, 'équilibre', { s: 18, a: 'middle' })}
@@ -312,8 +312,8 @@ export const PHYS_CH12_CROQUIS_K_C_TAU: ScientificSchema = {
       ${t(325, 166, 'C·V − x' + sub('éq'), { s: 20, c: CYAN, a: 'middle' })}${t(490, 166, 'excès', { s: 18, c: P.muted, a: 'middle' })}${t(635, 166, 'x' + sub('éq'), { s: 20, c: VIOLET, a: 'middle' })}${t(785, 166, 'x' + sub('éq'), { s: 20, c: VIOLET, a: 'middle' })}` },
     { id: 'lignes', label: 'Les quatre lignes', delay: 600, svgContent: `
       ${t(40, 230, '①', { s: 22, c: JAUNE })}${t(76, 230, 'x' + sub('max') + ' = C·V', { s: 21 })}${t(260, 230, 'et', { s: 19, c: P.muted })}${t(300, 230, 'τ =', { s: 21, c: ORANGE })}${frac(370, 222, 'x' + sub('éq'), 'x' + sub('max'), 54, { s: 20, c: ORANGE })}${t(410, 230, '⇒  x' + sub('éq') + ' = τ·C·V', { s: 21, c: ORANGE })}
-      ${t(40, 296, '②', { s: 22, c: JAUNE })}${t(76, 296, '[A⁻]' + sub('éq') + ' = [H₃O⁺]' + sub('éq') + ' = x' + sub('éq') + '/V = C·τ', { s: 21, c: VIOLET })}
-      ${t(40, 340, '③', { s: 22, c: JAUNE })}${t(76, 340, '[AH]' + sub('éq') + ' = (C·V − τ·C·V)/V = C(1 − τ)', { s: 21, c: CYAN })}
+      ${t(40, 296, '②', { s: 22, c: JAUNE })}${t(76, 296, '[A⁻]' + sub('éq') + ' = [H₃O⁺]' + sub('éq') + ' = C·τ', { s: 21, c: VIOLET })}
+      ${t(40, 340, '③', { s: 22, c: JAUNE })}${t(76, 340, '[AH]' + sub('éq') + ' = C − C·τ = C(1 − τ)', { s: 21, c: CYAN })}
       ${t(40, 414, '④', { s: 22, c: JAUNE })}${t(76, 414, 'K =', { s: 24 })}${frac(190, 406, '(C·τ)' + sup('2'), 'C(1 − τ)', 120, { s: 22 })}${t(262, 414, '=', { s: 24 })}
       ${frac(350, 406, 'C·τ' + sup('2'), '1 − τ', 100, { s: 26, c: VERT })}
       <rect x="290" y="368" width="122" height="78" rx="12" fill="none" stroke="${VERT}" stroke-width="2.6"/>` },
@@ -321,7 +321,7 @@ export const PHYS_CH12_CROQUIS_K_C_TAU: ScientificSchema = {
       ${cadre(500, 260, 360, 186, P.observed, 2)}
       ${t(680, 290, 'National 2019 N', { s: 19, c: P.observed, a: 'middle' })}
       ${t(520, 326, 'C = 1,0·10⁻³ mol/L ; τ = 0,22', { s: 19 })}
-      ${t(520, 380, 'K =', { s: 22 })}${frac(640, 372, '1,0·10⁻³ × 0,22' + sup('2'), '1 − 0,22', 170, { s: 19 })}
+      ${t(520, 380, 'K =', { s: 22 })}${frac(668, 372, '1,0·10⁻³ × 0,22' + sup('2'), '1 − 0,22', 170, { s: 19 })}
       ${t(680, 432, '≈ 6,2·10⁻⁵', { s: 24, c: VERT, a: 'middle' })}` },
     { id: 'piege', label: 'Le piège', delay: 1600, svgContent: `
       ${t(450, 494, '⚠ C en mol/L, τ sans unité (0,22 et non 22 %) ; ne pas oublier le carré de τ', { s: 18, c: ROSE, a: 'middle' })}` },
