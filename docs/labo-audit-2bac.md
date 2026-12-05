@@ -55,29 +55,19 @@
 | Préparer une solution de concentration donnée (prérequis de tous les dosages) | — | — | ★★★ | ✅ `solution-naoh` (manip de référence) | fait |
 | Dosage conductimétrique | non | 0 | — | — | non prioritaire |
 
-## 4. SVT filière PC, hors géologie (sur 20 sujets, épreuve documentaire)
+## 4. SVT filière PC, hors géologie : une expérience clé par cours
 
-Revérifié manip par manip dans le cadre SVT (capacités « à partir de données d'observation et d'expérimentation », schémas de mitose et de méiose, analyse de caryotypes, échiquiers de croisement), dans `backend/data/curriculum/svt.json` et dans les cours `svt_ch1` à `svt_ch4`. Chaque ligne est une manip faisable en labo 3D.
+L'épreuve de SVT est documentaire. On ne garde ici qu'une expérience clé par cours, celle sur laquelle les sujets nationaux s'appuient le plus. Les autres expériences du cours sont exploitées dans les documents.
 
-| Unité | Manip | Source dans le programme | Sessions /20 | Faisab. 3D | Labo | Priorité |
-|---|---|---|---|---|---|---|
-| D1 | Respiration et fermentation des levures (ExAO O₂/CO₂) | cadre (respiration, fermentation) ; cours svt_ch1 | ≈11 (+5 en partie I) | ★★★ | ✅ `svt-exao-levures` | fait |
-| D1 | Mise en évidence des produits de la fermentation (eau de chaux, éthanol, glucose consommé, température) | cours svt_ch1 (« sans ExAO ») | dans les ≈11 ci-dessus | ★★★ | ❌ | 5 |
-| D1 | Mitochondries : fractionnement (centrifugation, ultrasons), sphères pédonculées, injection d'O₂ et flux de H⁺ | cours svt_ch1 (réactions libérant l'énergie) | ≈5 (documents) | ★★ | ❌ | 8 |
-| D1 | Myogramme : secousse, sommation, tétanos, fatigue (myographe ou ExAO) | cadre (contraction) ; cours svt_ch2 | 6 | ★★★ | 🟡 2D dans `labo-3-manips` | **3** |
-| D1 | Observation du muscle strié au microscope (sarcomère, bandes A et I, strie Z) | cadre (structure et ultrastructure) | ≈11 (structure ou contraction) | ★★★ (microscope de `svt-oignon`) | ❌ | 6 |
-| D1 | Rôle du Ca²⁺ et de l'ATP : fibres glycérinées, tubes actine / myosine | cours svt_ch1_muscle et svt_ch2 | ≈5 | ★★ | ❌ | 9 |
-| D2 | Extraction de l'ADN (banane : broyage, sel, liquide vaisselle, filtration, alcool froid) | cours svt_ch3 ; cadre (nature chimique du matériel génétique) | ≈6 (ADN) | ★★★ | ❌ | **4** |
-| D2 | Observation de la mitose (racine d'oignon ou d'ail : fixation, coloration, écrasement, microscope) | cadre (schémas des phases de la mitose) ; cours svt_ch3 | ≈6 | ★★★ | ❌ | **2** |
-| D2 | Observation de la méiose (anthère de lis, testicule de criquet) | cadre (schémas des phases de la méiose) | ≈4 explicites, implicite dans les croisements | ★★★ | ❌ | 5 |
-| D2 | Caryotype : classement des chromosomes, 2n, garniture sexuelle | cadre (analyser des caryotypes d'espèces diploïdes) | ≈4 | ★★ | ❌ | 7 |
-| D2 | Croisements (mono- et dihybridisme, test-cross, hérédité liée au sexe ; drosophile) et échiquier | cadre (échiquiers de croisement) | 19 | ★★ (élevage et comptage virtuels) | ❌ | **1** |
-| D2 | Électrophorèse (ADN ou protéines, drépanocytose) | `svt.json` | ≈1 (+ synthèse des protéines 18) | ★★★ | ❌ | 7 |
-| D2 | Expériences historiques : Griffith et Avery, Meselson et Stahl, Gurdon | cours svt_ch3 | documents | ★ (animation) | ❌ | 10 |
-| D2 | Synthèse des protéines, code génétique, mutation | cours svt_ch4 | 18 | ★ (animation, pas un banc) | ❌ | 10 |
-| D3 | Qualité de l'eau : pH, O₂ dissous, nitrates, DBO5, bio-indicateurs | `svt.json` (paramètres physico-chimiques) | ≈6 | ★★★ (bandelettes, oxymètre) | ❌ | 6 |
-| D3 | Ordures ménagères : tri, compostage, lixiviat, méthanisation | cadre (déchets ménagers) ; `svt.json` | ≈8 | ★★ | ❌ | 8 |
-| D3 | Pollution des eaux (nitrates, phosphates, eutrophisation) | `svt.json` | ≈15 (documents) | ★★ | ❌ | 9 |
+| Cours | Expérience clé | Sessions /20 | Labo | Priorité |
+|---|---|---|---|---|
+| Libération de l'énergie (respiration, fermentation) | Levures en aérobie et en anaérobie (ExAO O₂/CO₂) | ≈11 | ✅ `svt-exao-levures` | fait |
+| Rôle du muscle strié squelettique | Myogramme : secousse, sommation, tétanos | 6 | 🟡 2D dans `labo-3-manips` | **3** |
+| Notion d'information génétique | Observation de la mitose (racine d'oignon) | ≈6 | ❌ | **2** |
+| Relation gène – protéine | Électrophorèse de l'hémoglobine (drépanocytose) | documents (thème : 18) | ❌ | 5 |
+| Reproduction sexuée (méiose, fécondation) | Observation de la méiose (anthère) | ≈4 | ❌ | 4 |
+| Lois statistiques de la transmission | Croisements de drosophiles et échiquier | 19 | ❌ | **1** |
+| Déchets ménagers, pollution | Qualité de l'eau (pH, O₂ dissous, nitrates) | ≈6 | ❌ | 6 |
 
 Les manips de tronc commun et de 1ʳᵉ Bac (sols, oignon, osmomètre, acétate de linalyle) restent dans le labo et dans la partie « Labo » de l'application, avec le filtre de niveau. Elles ne comptent pas dans cet audit.
 
@@ -108,7 +98,7 @@ Les manips de tronc commun et de 1ʳᵉ Bac (sols, oignon, osmomètre, acétate 
 
 ## 7. Ce qui reste
 
-1. Manips à créer, par ordre de priorité : oscillations RLC, pendules et résonance, modulation et démodulation, dipôle RL (même banc que RC), avancement final et K, estérification, pile et électrolyse, diffraction (ultrasons puis lumière), lois de Newton, chute avec frottement et projectile (à refaire en 3D). En SVT : croisements de drosophiles, observation de la mitose, myogramme en 3D, extraction de l'ADN, méiose, produits de la fermentation, muscle au microscope, qualité de l'eau (voir §4).
+1. Manips à créer, par ordre de priorité : oscillations RLC, pendules et résonance, modulation et démodulation, dipôle RL (même banc que RC), avancement final et K, estérification, pile et électrolyse, diffraction (ultrasons puis lumière), lois de Newton, chute avec frottement et projectile (à refaire en 3D). En SVT (une expérience clé par cours, §4) : croisements de drosophiles, mitose, myogramme en 3D, méiose, électrophorèse, qualité de l'eau.
 2. Générer l'audio Bodi des phrases de démo hors de cette session, avec `outils_voix.py lot`, puis `poser`, puis la republication.
 3. Tester le tuteur du serveur en conditions réelles (LLM et micro MoulSot) avec un compte connecté. Sans connexion, la page répond seule à partir de la fiche.
 4. Faire un essai sur un vrai téléphone (portrait et paysage).
