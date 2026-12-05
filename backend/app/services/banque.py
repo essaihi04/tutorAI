@@ -461,8 +461,10 @@ def bloc_prompt(choisis: list[dict], methode: Optional[dict] = None) -> str:
     ``methode`` (05/12/2026) : l'approche à essayer d'abord et l'autre (suivi_acquis.methode_a_essayer)."""
     entete = "── BANQUE : figures prêtes pour CE tour (c'est TOI qui choisis) ──\n"
     if not choisis:
-        return (entete + "Rien de prêt dans la banque pour cette question. Un tableau court suffit ; ne dessine une "
-                "figure toi-même (ligne scientific) que si l'idée doit absolument se voir.\n" + CONSIGNE_CRAIE)
+        return (entete + "Rien de prêt dans la banque pour cette question. Un tableau court ÉCRIT suffit (titre, phrases, "
+                "formules, tableau) ; tu ne DESSINES jamais toi-même : ni étape draw, ni ligne scientific, graph, "
+                "diagram ou illustration — en mode libre, seule la banque dessine (05/12/2026). Ne dis pas "
+                "« regarde le dessin ».\n" + CONSIGNE_CRAIE)
     lignes = [
         f"- {it['id']} | {METHODES.get(it.get('methode', ''), TYPES.get(it['type'], it['type']))} | {it['titre']}"
         + (f" ({it['chapitre']})" if it["chapitre"] and it["chapitre"] not in it["titre"] else "")
@@ -473,8 +475,8 @@ def bloc_prompt(choisis: list[dict], methode: Optional[dict] = None) -> str:
         + "\n".join(lignes)
         + _ligne_approche(choisis, methode)
         + "\n\nCes règles passent AVANT toute autre consigne sur le tableau ou les écrans :\n"
-        "- JAMAIS de courbe, de graphe ou de figure dessinée par toi (ligne scientific, SVG, tableau qui imite une "
-        "courbe) quand une de ces figures montre la notion : un dessin improvisé est faux (05/12/2026 : une asymptote "
+        "- JAMAIS de croquis, de courbe, de graphe ou de figure dessinée par toi (étape draw, ligne scientific, graph, "
+        "diagram, SVG, tableau qui imite une courbe) : en mode libre, seule la banque dessine ; un dessin improvisé est faux (05/12/2026 : une asymptote "
         "verticale dessinée en pic plat au lieu d'une branche qui part à l'infini).\n"
         "- Tu EXPLIQUES une notion et l'une de ces figures la montre : écris <montrer>ID</montrer> avec l'ID "
         "complet tel qu'il est écrit ci-dessus (une seule), AU LIEU d'écrire un tableau. Elle s'ouvre pendant que "

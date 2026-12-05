@@ -1045,7 +1045,9 @@ class SessionHandler:
     """Handles a single tutoring session's voice pipeline."""
 
     def __init__(self, websocket: WebSocket, student_id: str):
-        self.websocket = websocket
+        # 05/12/2026 : en mode libre, aucun croquis du tuteur ne sort ; seule la banque dessine (croquis_libre.py).
+        from app.services.croquis_libre import PorteLibre
+        self.websocket = PorteLibre(websocket, lambda: getattr(self, "session_mode", None) == "libre", _safe_log)
         self.student_id = student_id
         self.conversation_history: list[dict] = []
         self.session_context: dict = {}
