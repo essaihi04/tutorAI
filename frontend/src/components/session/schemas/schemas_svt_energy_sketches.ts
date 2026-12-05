@@ -1,8 +1,9 @@
 import type { ScientificSchema } from './types';
 import { BAC_PENCIL, BAC_PENCIL_FONT } from './pencilPalette';
 import {
-  anime, billeSvt, brasSvt, carteAtp, chrono, coureur, defsPeinture, defsSvt, echantillons, eclatSvt,
-  muscleGrenouille, myofibrilleSvt, myographeSvt, o2Svt, piSvt, reservoir, solQuiDefile, tensionMuscle,
+  anime, billeSvt, brasSvt, bullesSvt, carteAtp, celluleSvt, chrono, co2Svt, coureur, defsPeinture, defsSvt,
+  echantillons, eclatSvt, ecranExao, erlenmeyerSvt, glucoseSvt, levureSvt, mitochondrieSvt, muscleGrenouille,
+  myofibrilleSvt, myographeSvt, o2Svt, piSvt, protonSvt, reservoir, solQuiDefile, tensionMuscle,
 } from './peintureSvg';
 
 // Croquis sobres conçus pour le Live Board : fond transparent, traits clairs
@@ -25,9 +26,15 @@ const PENCIL_DEFS = `
     </marker>
   </defs>`;
 
+// 05/12/2026 : une vraie cellule peinte (hyaloplasme, membrane dorée, noyau violet, mitochondries) et le zoom sur une
+// mitochondrie peinte ; O₂ et glucose entrent, CO₂ sort, l'ATP part vers la cellule.
+const CMI = 'cellmito';
+const CMI_MITOS: [number, number, number, number, number][] = [[120, 200, 30, 15, -20], [330, 175, 30, 15, 25], [345, 345, 32, 15, -15], [150, 360, 28, 14, 30], [260, 150, 26, 13, 5], [300, 410, 26, 13, 10]];
+const cmiTrajet = (a: [number, number], b: [number, number], n = 8) => ({ x: Array.from({ length: n + 1 }, (_, i) => a[0] + (b[0] - a[0]) * i / n), y: Array.from({ length: n + 1 }, (_, i) => a[1] + (b[1] - a[1]) * i / n) });
+const cmiFondu = (n = 8) => Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? 0 : 1));
 export const SVT_CROQUIS_CELLULE_MITOCHONDRIE: ScientificSchema = {
   id: 'svt_croquis_cellule_mitochondrie',
-  title: 'Croquis au crayon — De la cellule à la mitochondrie',
+  title: 'De la cellule à la mitochondrie',
   subject: 'svt',
   keywords: ['cellule', 'mitochondrie', 'cellule mitochondrie', 'localisation mitochondrie', 'zoom mitochondrie', 'consommation matière organique', 'خلية', 'ميتوكندريا'],
   metadata: {
@@ -38,48 +45,58 @@ export const SVT_CROQUIS_CELLULE_MITOCHONDRIE: ScientificSchema = {
     resourceRole: 'teacher_sketch',
     learningObjectives: ['Localiser la mitochondrie dans une cellule eucaryote', 'Relier respiration cellulaire et mitochondrie'],
     llmIntents: ['dessiner une cellule avec ses mitochondries', 'faire un zoom cellule-mitochondrie', 'introduire le lieu de la respiration', 'montrer une membrane interne continue formant les crêtes'],
-    drawingSteps: ['Tracer la cellule et le noyau', 'Ajouter quelques mitochondries', 'Agrandir une mitochondrie et la relier par une flèche', 'Tracer la membrane interne en un seul trait continu puis former ses replis'],
+    drawingSteps: ['La cellule peinte : membrane, hyaloplasme, noyau', 'Ses mitochondries', 'Une mitochondrie agrandie : la membrane interne forme les crêtes', 'O₂ et glucose entrent, CO₂ et ATP sortent'],
   },
   category: 'structure',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'cellule', label: 'Cellule', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <path d="M80 260 C75 120 210 65 350 105 C455 135 470 305 385 385 C275 485 95 420 80 260Z" fill="none" stroke="${INK}" stroke-width="4"/>
-      <ellipse cx="245" cy="255" rx="74" ry="62" fill="none" stroke="${MUTED}" stroke-width="3"/>
-      <text x="245" y="260" text-anchor="middle" font-size="20" fill="${MUTED}" font-family="${FONT}">Noyau</text>
-      <g fill="none" stroke="${ATP}" stroke-width="3">
-        <ellipse cx="150" cy="185" rx="34" ry="17" transform="rotate(-18 150 185)"/>
-        <path d="M122 186 Q138 169 151 185 T179 184"/>
-        <ellipse cx="338" cy="190" rx="34" ry="17" transform="rotate(18 338 190)"/>
-        <path d="M310 190 Q325 174 340 190 T366 190"/>
-        <ellipse cx="330" cy="330" rx="34" ry="17" transform="rotate(-12 330 330)"/>
-        <path d="M302 330 Q317 314 332 330 T358 330"/>
-      </g>
-      <text x="225" y="455" text-anchor="middle" font-size="22" fill="${INK}" font-family="${FONT}">Cellule eucaryote</text>` },
-    { id: 'zoom', label: 'Zoom', delay: 650, svgContent: `
-      <path d="M374 190 C470 150 505 135 550 145" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <g transform="rotate(-7 705 250)">
-        <ellipse cx="705" cy="250" rx="145" ry="92" fill="none" stroke="${INK}" stroke-width="4"/>
-        <path d="M584 253 C588 208 620 180 663 166 C677 162 691 159 705 160 C715 161 720 168 716 177 C710 191 692 198 685 211 C679 222 688 233 700 228 C716 222 724 201 738 189 C750 178 767 180 777 191 C790 204 783 218 770 229 C757 241 742 250 742 264 C742 277 754 284 766 277 C783 268 792 246 807 240 C823 233 839 245 842 262 C848 293 813 316 771 325 C759 328 749 322 749 311 C750 296 763 284 761 270 C760 258 749 253 739 259 C724 268 720 291 709 305 C699 318 683 324 670 319 C656 314 652 303 657 291 C663 277 674 267 674 255 C673 243 663 238 653 244 C638 253 633 274 622 286 C611 298 596 295 588 284 C584 276 582 265 584 253Z" transform="translate(70.5 25) scale(.9)" fill="none" stroke="${MUTED}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
-      <text x="705" y="392" text-anchor="middle" font-size="24" fill="${ATP}" font-family="${FONT}">Mitochondrie</text>
-      <text x="705" y="425" text-anchor="middle" font-size="17" fill="${INK}" font-family="${FONT}">siège de la respiration</text>` },
+      ${PENCIL_DEFS}${defsSvt(CMI)}
+      ${celluleSvt(CMI, 235, 280, 190, 165, { noyau: [225, 285, 55], graine: 4 })}
+      ${CMI_MITOS.map(([x, y, rx, ry, a], i) => mitochondrieSvt(CMI, x, y, rx, ry, { cretes: 4, angle: a, graine: i + 2 })).join('')}
+      <text x="225" y="292" text-anchor="middle" font-size="20" fill="#f5f3ff" font-family="${FONT}">noyau</text>
+      <text x="235" y="490" text-anchor="middle" font-size="21" fill="${INK}" font-family="${FONT}">cellule</text>` },
+    { id: 'zoom', label: 'Zoom', delay: 600, svgContent: `
+      <path d="M358 160 L540 150 M372 192 L540 360" stroke="${MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      ${mitochondrieSvt(CMI, 700, 255, 170, 100, { cretes: 7, angle: -6, graine: 9 })}
+      <text x="700" y="108" text-anchor="middle" font-size="22" fill="#fb923c" font-family="${FONT}">mitochondrie</text>
+      <text x="700" y="392" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">siège de la respiration</text>` },
+    { id: 'echanges', label: 'Échanges', delay: 1100, svgContent: `
+      ${glucoseSvt(CMI, 0, 0, 0.55, { dur: 5, ...cmiTrajet([30, 470], [170, 430]), o: cmiFondu() })}
+      ${[0, 1.6, 3.2].map(d => o2Svt(CMI, 0, 0, 0.9, { dur: 4.8, debut: -d, ...cmiTrajet([885, 120], [815, 205]), o: cmiFondu() })).join('')}
+      ${[0, 2.4].map(d => co2Svt(CMI, 0, 0, 0.9, { dur: 4.8, debut: -d, ...cmiTrajet([760, 300], [860, 450]), o: cmiFondu() })).join('')}
+      ${[0, 1.2, 2.4, 3.6].map(d => carteAtp(CMI, 0, 0, 'atp', 1.1, { dur: 4.8, debut: -d, ...cmiTrajet([640, 330], [470, 460]), o: cmiFondu() })).join('')}
+      <text x="880" y="100" text-anchor="end" font-size="20" fill="#fca5a5" font-family="${FONT}">O₂</text>
+      <text x="866" y="480" text-anchor="end" font-size="20" fill="${INK}" font-family="${FONT}">CO₂</text>
+      <text x="440" y="505" font-size="20" fill="${ATP}" font-family="${FONT}">ATP</text>
+      <text x="30" y="505" font-size="20" fill="#facc15" font-family="${FONT}">glucose</text>` },
   ],
   annotations: [
-    { id: 'cell', x: 65, y: 80, width: 400, height: 380, label: 'Cellule eucaryote', description: 'La respiration concerne les cellules animales, végétales et de nombreux micro-organismes.', color: MUTED },
-    { id: 'mito', x: 555, y: 145, width: 300, height: 285, label: 'Mitochondrie', description: 'Organite compartimenté où se déroulent l’oxydation du pyruvate, le cycle de Krebs et la phosphorylation oxydative.', color: ATP },
+    { id: 'cell', x: 40, y: 100, width: 400, height: 360, label: 'Cellule eucaryote', description: 'La respiration concerne les cellules animales, végétales et de nombreux micro-organismes.', color: MUTED },
+    { id: 'mito', x: 525, y: 145, width: 350, height: 230, label: 'Mitochondrie', description: 'Organite compartimenté où se déroulent l’oxydation du pyruvate, le cycle de Krebs et la phosphorylation oxydative.', color: ATP },
   ],
   highlights: [
-    { id: 'mitochondrie', cx: 705, cy: 250, radius: 155, label: 'Mitochondrie' },
+    { id: 'mitochondrie', cx: 700, cy: 255, radius: 175, label: 'Mitochondrie' },
   ],
 };
 
+// 05/12/2026 : une vraie cellule végétale peinte — paroi, grande vacuole, noyau repoussé, chloroplastes qui circulent
+// (cyclose) le long de la paroi ; le soleil envoie sa lumière, la cellule rejette O₂.
+const CHL = 'chloro';
+const CHL_C: [number, number] = [461, 262];
+const chlTour = (j: number, n: number) => Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * (i / 24 + j / n); return [CHL_C[0] + 196 * Math.cos(a), CHL_C[1] + 168 * Math.sin(a)] as [number, number]; });
+const chlChloroplaste = (j: number, n: number) => {
+  const tr = chlTour(j, n), X = tr.map(q => q[0]), Y = tr.map(q => q[1]), dur = 30;
+  const a = (dx: number, dy: number) => anime('cx', X.map(v => v + dx), dur) + anime('cy', Y.map(v => v + dy), dur);
+  return `<ellipse cx="${X[0]}" cy="${Y[0]}" rx="27" ry="15" fill="url(#${CHL}-b-chlorophylle)" stroke="#14532d" stroke-width="1.5">${a(0, 0)}</ellipse>`
+    + [-12, 0, 12].map(dx => `<circle cx="${X[0] + dx}" cy="${Y[0]}" r="4.2" fill="#166534">${a(dx, 0)}</circle>`).join('')
+    + `<circle cx="${X[0] - 9}" cy="${Y[0] - 6}" r="3" fill="#fff" fill-opacity="0.45">${a(-9, -6)}</circle>`;
+};
 export const SVT_CROQUIS_CELLULE_CHLOROPLASTES: ScientificSchema = {
   id: 'svt_croquis_cellule_chloroplastes',
-  title: 'Croquis au crayon — Cellule végétale éclairée',
+  title: 'Cellule végétale éclairée — les chloroplastes',
   subject: 'svt',
-  keywords: ['cellule végétale', 'chloroplaste', 'chloroplastes', 'lumière', 'photosynthèse', 'production matière organique', 'خلية نباتية', 'بلاستيدة خضراء'],
+  keywords: ['cellule végétale', 'chloroplaste', 'chloroplastes', 'lumière', 'photosynthèse', 'production matière organique', 'cyclose', 'خلية نباتية', 'بلاستيدة خضراء'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
@@ -88,82 +105,68 @@ export const SVT_CROQUIS_CELLULE_CHLOROPLASTES: ScientificSchema = {
     resourceRole: 'teacher_sketch',
     learningObjectives: ['Localiser les chloroplastes dans une cellule végétale', 'Relier lumière, chloroplastes et production de matière organique'],
     llmIntents: ['dessiner une cellule végétale éclairée', 'montrer les chloroplastes sans surcharger le croquis', 'relier lumière et photosynthèse'],
-    drawingSteps: ['Tracer la paroi et la membrane', 'Placer la grande vacuole et le noyau', 'Ajouter quelques chloroplastes et mitochondries', 'Faire arriver la lumière sur les chloroplastes'],
+    drawingSteps: ['La paroi et la membrane', 'La grande vacuole et le noyau repoussé', 'Les chloroplastes qui circulent, les mitochondries', 'La lumière arrive sur les chloroplastes ; O₂ est rejeté'],
   },
   category: 'structure',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'cellule', label: 'Cellule végétale', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <path d="M250 72 Q450 35 650 72 Q718 245 650 448 Q450 485 250 448 Q182 245 250 72Z" fill="#efffdc" fill-opacity="0.32" stroke="#4d7c0f" stroke-width="7" stroke-linejoin="round"/>
-      <path d="M265 87 Q450 53 635 87 Q695 245 635 433 Q450 467 265 433 Q205 245 265 87Z" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-    ` },
-    { id: 'organites', label: 'Organites essentiels', delay: 500, svgContent: `
-      <path d="M355 125 Q505 82 585 160 Q625 250 580 365 Q490 435 355 382 Q305 255 355 125Z" fill="#bde9f4" fill-opacity="0.52" stroke="#37839a" stroke-width="3"/>
-      <circle cx="290" cy="335" r="42" fill="#f5d0a9" fill-opacity="0.62" stroke="#92400e" stroke-width="3"/>
-      <circle cx="290" cy="335" r="13" fill="none" stroke="#92400e" stroke-width="2"/>
-      <g fill="none" stroke="#c2410c" stroke-width="3">
-        <ellipse cx="610" cy="135" rx="28" ry="15" transform="rotate(20 610 135)"/>
-        <path d="M590 137 Q603 121 615 137 T633 137"/>
-        <ellipse cx="300" cy="145" rx="28" ry="15" transform="rotate(-18 300 145)"/>
-        <path d="M279 146 Q292 130 305 146 T325 146"/>
-      </g>
-    ` },
-    { id: 'chloroplastes', label: 'Chloroplastes et lumière', delay: 900, svgContent: `
-      <g fill="#77d65b" fill-opacity="0.7" stroke="#15803d" stroke-width="4">
-        <ellipse cx="275" cy="225" rx="39" ry="22" transform="rotate(-16 275 225)"/>
-        <ellipse cx="620" cy="225" rx="39" ry="22" transform="rotate(14 620 225)"/>
-        <ellipse cx="610" cy="350" rx="39" ry="22" transform="rotate(-12 610 350)"/>
-        <ellipse cx="365" cy="420" rx="39" ry="22" transform="rotate(8 365 420)"/>
-      </g>
-      <g stroke="#166534" stroke-width="2.5">
-        <path d="M249 225 L301 225 M255 216 L295 216 M255 234 L295 234"/>
-        <path d="M594 225 L646 225 M600 216 L640 216 M600 234 L640 234"/>
-        <path d="M584 350 L636 350 M590 341 L630 341 M590 359 L630 359"/>
-        <path d="M339 420 L391 420 M345 411 L385 411 M345 429 L385 429"/>
-      </g>
-      <circle cx="104" cy="82" r="35" fill="#facc15" fill-opacity="0.24" stroke="#fbbf24" stroke-width="4"/>
-      <g stroke="#fbbf24" stroke-width="5" stroke-linecap="round">
-        <line x1="104" y1="24" x2="104" y2="4"/><line x1="54" y1="44" x2="38" y2="29"/><line x1="45" y1="91" x2="22" y2="94"/>
-        <line x1="148" y1="42" x2="164" y2="25"/>
-      </g>
-      <g fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" marker-end="url(#pencilArrow)">
-        <path d="M137 103 Q175 135 225 194"/>
-        <path d="M147 82 Q260 90 574 202"/>
-      </g>
-    ` },
+      ${PENCIL_DEFS}${defsSvt(CHL)}
+      <path d="M256 66 Q460 26 666 66 Q736 245 666 454 Q460 494 256 454 Q186 245 256 66Z" fill="#000" fill-opacity="0.3"/>
+      <path d="M250 60 Q455 20 660 60 Q730 240 660 448 Q455 488 250 448 Q180 240 250 60Z" fill="url(#${CHL}-paroi)" stroke="#365314" stroke-width="2"/>
+      <path d="M264 76 Q455 38 646 76 Q712 240 646 434 Q455 470 264 434 Q198 240 264 76Z" fill="#0f2a22"/>
+      <path d="M264 76 Q455 38 646 76 Q712 240 646 434 Q455 470 264 434 Q198 240 264 76Z" fill="url(#${CHL}-hyalo)" stroke="rgb(250,204,96)" stroke-width="3"/>
+      <path d="M345 132 Q505 94 592 160 Q630 250 588 362 Q492 425 352 380 Q305 255 345 132Z" fill="url(#${CHL}-vacuole)" stroke="#7dd3fc" stroke-width="2"/>
+      <ellipse cx="420" cy="170" rx="90" ry="22" fill="url(#${CHL}-reflet)"/>
+      <circle cx="298" cy="405" r="34" fill="url(#${CHL}-noyau)" stroke="#e9d5ff" stroke-width="2"/><circle cx="306" cy="410" r="10" fill="rgb(80,40,140)" fill-opacity="0.6"/>` },
+    { id: 'organites', label: 'Chloroplastes et mitochondries', delay: 500, svgContent: `
+      ${mitochondrieSvt(CHL, 618, 120, 26, 13, { cretes: 3, angle: 30 })}${mitochondrieSvt(CHL, 268, 150, 24, 12, { cretes: 3, angle: -60 })}
+      ${Array.from({ length: 8 }, (_, j) => chlChloroplaste(j, 8)).join('')}` },
+    { id: 'lumiere', label: 'Lumière', delay: 900, svgContent: `
+      <circle cx="90" cy="80" r="70" fill="url(#${CHL}-soleil)">${anime('r', [64, 74, 64], 3)}</circle>
+      <circle cx="90" cy="80" r="30" fill="#fde047"/>
+      ${[0, 1, 2, 3, 4, 5].map(j => { const a = (j / 6) * 2 * Math.PI + 0.3; return `<line x1="${(90 + 40 * Math.cos(a)).toFixed(1)}" y1="${(80 + 40 * Math.sin(a)).toFixed(1)}" x2="${(90 + 56 * Math.cos(a)).toFixed(1)}" y2="${(80 + 56 * Math.sin(a)).toFixed(1)}" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>`; }).join('')}
+      ${[[255, 220], [300, 110], [420, 80]].flatMap(([bx, by], j) => [0, 0.7].map(d => `<circle cx="120" cy="105" r="11" fill="url(#${CHL}-eclat)">${anime('cx', [120, bx], 1.4, -(j * 0.45 + d))}${anime('cy', [105, by], 1.4, -(j * 0.45 + d))}${anime('opacity', [1, 1, 0.2], 1.4, -(j * 0.45 + d))}</circle>`)).join('')}
+      ${[0, 1.5].map(d => o2Svt(CHL, 0, 0, 0.9, { dur: 3, debut: -d, x: [640, 690, 740], y: [430, 470, 505], o: [0, 1, 0] })).join('')}` },
     { id: 'legendes', label: 'Légendes', delay: 1250, svgContent: `
-      <text x="104" y="148" text-anchor="middle" font-size="21" fill="#fbbf24" font-family="${FONT}">Lumière</text>
-
-      <path d="M650 135 L705 112" fill="none" stroke="#c2410c" stroke-width="2.5"/>
-      <text x="716" y="116" font-size="20" fill="#c2410c" font-family="${FONT}">Mitochondrie</text>
-
-      <path d="M656 225 L705 205" fill="none" stroke="#15803d" stroke-width="2.5"/>
-      <text x="716" y="209" font-size="20" fill="#15803d" font-family="${FONT}">Chloroplastes</text>
-
-      <path d="M580 300 L705 292" fill="none" stroke="#37839a" stroke-width="2.5"/>
-      <text x="716" y="298" font-size="20" fill="#37839a" font-family="${FONT}">Vacuole</text>
-
-      <path d="M250 335 L172 354" fill="none" stroke="#92400e" stroke-width="2.5"/>
-      <text x="160" y="360" text-anchor="end" font-size="20" fill="#92400e" font-family="${FONT}">Noyau</text>
-    ` },
+      <text x="90" y="182" text-anchor="middle" font-size="21" fill="#fbbf24" font-family="${FONT}">lumière</text>
+      <path d="M690 112 L742 98" stroke="#fb923c" stroke-width="2"/><text x="748" y="104" font-size="20" fill="#fb923c" font-family="${FONT}">mitochondrie</text>
+      <path d="M672 236 L742 214" stroke="#4ade80" stroke-width="2"/><text x="748" y="220" font-size="20" fill="#4ade80" font-family="${FONT}">chloroplastes</text>
+      <path d="M582 300 L742 300" stroke="#7dd3fc" stroke-width="2"/><text x="748" y="306" font-size="20" fill="#7dd3fc" font-family="${FONT}">vacuole</text>
+      <path d="M716 380 L742 390" stroke="#a3e635" stroke-width="2"/><text x="748" y="396" font-size="20" fill="#a3e635" font-family="${FONT}">paroi</text>
+      <path d="M264 405 L176 420" stroke="#c4b5fd" stroke-width="2"/><text x="168" y="426" text-anchor="end" font-size="20" fill="#c4b5fd" font-family="${FONT}">noyau</text>
+      <text x="752" y="500" font-size="20" fill="#fca5a5" font-family="${FONT}">O₂</text>` },
   ],
   annotations: [
-    { id: 'chloroplastes', x: 235, y: 195, width: 425, height: 250, label: 'Chloroplastes', description: 'Organites chlorophylliens qui captent l’énergie lumineuse et réalisent la photosynthèse.', color: '#15803d' },
+    { id: 'chloroplastes', x: 235, y: 70, width: 470, height: 390, label: 'Chloroplastes', description: 'Organites chlorophylliens qui captent l’énergie lumineuse et réalisent la photosynthèse ; ils circulent dans le cytoplasme (cyclose).', color: '#15803d' },
     { id: 'vacuole', x: 330, y: 105, width: 280, height: 310, label: 'Vacuole', description: 'Grande cavité caractéristique de la cellule végétale.', color: '#37839a' },
-    { id: 'noyau', x: 245, y: 290, width: 90, height: 90, label: 'Noyau', description: 'Organite contenant l’information génétique.', color: '#92400e' },
-    { id: 'mitochondries', x: 270, y: 110, width: 375, height: 65, label: 'Mitochondries', description: 'Organites de la respiration cellulaire.', color: '#c2410c' },
+    { id: 'noyau', x: 255, y: 365, width: 90, height: 90, label: 'Noyau', description: 'Organite contenant l’information génétique.', color: '#92400e' },
+    { id: 'mitochondries', x: 230, y: 90, width: 420, height: 80, label: 'Mitochondries', description: 'Organites de la respiration cellulaire.', color: '#c2410c' },
   ],
   highlights: [
-    { id: 'chloroplastes', cx: 620, cy: 225, radius: 62, label: 'Chloroplastes' },
+    { id: 'chloroplastes', cx: 650, cy: 262, radius: 62, label: 'Chloroplastes' },
   ],
 };
 
+// 05/12/2026 : la molécule d'ATP peinte (adénosine + 3 phosphates) dont le 3e phosphate se détache (hydrolyse : l'énergie
+// part vers le biceps qui soulève l'haltère) puis revient (phosphorylation : l'énergie vient de la mitochondrie qui respire).
+// Un cycle de 4 s : repos, hydrolyse, ADP + Pi, phosphorylation.
+const ADP = 'atpadp';
+const ADP_DUR = 4;
+const adpK = (...v: number[]) => v;                                      // valeurs aux instants 0, 1, 2, 3, 4 s
+const adp9 = (...v: number[]) => v;                                      // valeurs toutes les 0,5 s
+const ADP_P3X = adpK(512, 512, 572, 572, 512), ADP_P3Y = adpK(250, 250, 292, 292, 250);
+const adpFlux = (a: [number, number], b: [number, number], t0: number) => {
+  const xs = adp9(...Array.from({ length: 9 }, (_, i) => { const u = Math.min(1, Math.max(0, (i / 2 - t0))); return a[0] + (b[0] - a[0]) * u; }));
+  const ys = adp9(...Array.from({ length: 9 }, (_, i) => { const u = Math.min(1, Math.max(0, (i / 2 - t0))); return a[1] + (b[1] - a[1]) * u - 40 * Math.sin(Math.PI * u); }));
+  const os = Array.from({ length: 9 }, (_, i) => (i / 2 > t0 && i / 2 < t0 + 1 ? 1 : 0));
+  return `<circle cx="${xs[0]}" cy="${ys[0]}" r="14" fill="url(#${ADP}-eclat)" opacity="0">${anime('cx', xs, ADP_DUR)}${anime('cy', ys, ADP_DUR)}${anime('opacity', os, ADP_DUR)}</circle>`;
+};
 export const SVT_CROQUIS_ATP_ADP: ScientificSchema = {
   id: 'svt_croquis_atp_adp',
-  title: 'Croquis au crayon — Cycle ATP–ADP',
+  title: 'Cycle ATP–ADP — la monnaie énergétique',
   subject: 'svt',
-  keywords: ['ATP', 'ADP', 'cycle ATP ADP', 'hydrolyse ATP', 'phosphorylation ADP', 'couplage énergétique', 'monnaie énergétique', 'طاقة', 'أدينوزين ثلاثي الفوسفات'],
+  keywords: ['ATP', 'ADP', 'cycle ATP ADP', 'hydrolyse ATP', 'phosphorylation ADP', 'couplage énergétique', 'monnaie énergétique', 'adénosine triphosphate', 'طاقة', 'أدينوزين ثلاثي الفوسفات'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
@@ -172,52 +175,76 @@ export const SVT_CROQUIS_ATP_ADP: ScientificSchema = {
     resourceRole: 'teacher_sketch',
     learningObjectives: ['Expliquer l’hydrolyse et la régénération de l’ATP', 'Relier voies cataboliques et activités cellulaires'],
     llmIntents: ['dessiner le cycle ATP-ADP', 'expliquer le couplage énergétique', 'montrer comment ATP est consommé puis régénéré'],
-    drawingSteps: ['Écrire ATP et ses trois phosphates', 'Tracer l’hydrolyse vers ADP + Pi', 'Tracer la phosphorylation en sens inverse', 'Relier libération et consommation d’énergie'],
+    drawingSteps: ['La molécule d’ATP : adénosine et trois phosphates', 'L’hydrolyse détache le 3e phosphate : l’énergie fait travailler le muscle', 'La respiration fournit l’énergie qui le rattache', 'Le cycle recommence sans cesse'],
   },
   category: 'cycle',
   viewBox: '0 0 900 520',
   layers: [
-    { id: 'molecules', label: 'Molécules', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <text x="220" y="155" text-anchor="middle" font-size="36" font-weight="700" fill="${ATP}" font-family="${FONT}">ATP</text>
-      <g fill="none" stroke="${ATP}" stroke-width="3">
-        <circle cx="165" cy="220" r="25"/><circle cx="220" cy="220" r="25"/><circle cx="275" cy="220" r="25"/>
-        <line x1="190" y1="220" x2="195" y2="220"/><line x1="245" y1="220" x2="250" y2="220"/>
-      </g>
-      <text x="165" y="228" text-anchor="middle" font-size="19" fill="${ATP}" font-family="${FONT}">P</text>
-      <text x="220" y="228" text-anchor="middle" font-size="19" fill="${ATP}" font-family="${FONT}">P</text>
-      <text x="275" y="228" text-anchor="middle" font-size="19" fill="${ATP}" font-family="${FONT}">P</text>
-      <text x="680" y="155" text-anchor="middle" font-size="34" font-weight="700" fill="${INK}" font-family="${FONT}">ADP + Pi</text>
-      <g fill="none" stroke="${INK}" stroke-width="3">
-        <circle cx="620" cy="220" r="25"/><circle cx="675" cy="220" r="25"/><circle cx="760" cy="220" r="25" stroke-dasharray="5 4"/>
-        <line x1="645" y1="220" x2="650" y2="220"/>
-      </g>
-      <text x="620" y="228" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">P</text>
-      <text x="675" y="228" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">P</text>
-      <text x="760" y="228" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">Pi</text>` },
-    { id: 'couplage', label: 'Couplage', delay: 600, svgContent: `
-      <path d="M315 188 C400 115 505 115 585 188" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="450" y="105" text-anchor="middle" font-size="20" fill="${PRODUCT}" font-family="${FONT}">hydrolyse : énergie libérée</text>
-      <path d="M585 270 C505 350 395 350 315 270" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="450" y="385" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">phosphorylation : énergie fournie</text>
-      <text x="185" y="450" text-anchor="middle" font-size="18" fill="${MUTED}" font-family="${FONT}">mouvement · synthèse · transport</text>
-      <text x="710" y="450" text-anchor="middle" font-size="18" fill="${MUTED}" font-family="${FONT}">respiration ou fermentation</text>` },
+    { id: 'molecules', label: 'La molécule', delay: 0, svgContent: `
+      ${PENCIL_DEFS}${defsPeinture(ADP)}${defsSvt(ADP)}
+      <rect x="352" y="226" width="86" height="48" rx="20" fill="url(#${ADP}-c-proteine)" stroke="#3b1d6e" stroke-width="1.5"/>
+      <rect x="362" y="230" width="66" height="10" rx="5" fill="#fff" fill-opacity="0.3"/>
+      <text x="395" y="256" text-anchor="middle" font-size="15" font-weight="700" fill="#1a0838" font-family="system-ui">adénosine</text>
+      <line x1="438" y1="250" x2="482" y2="250" stroke="rgb(200,200,190)" stroke-width="5"/>
+      <line x1="482" y1="250" x2="${ADP_P3X[0]}" y2="${ADP_P3Y[0]}" stroke="rgb(200,200,190)" stroke-width="5">${anime('x2', ADP_P3X, ADP_DUR)}${anime('y2', ADP_P3Y, ADP_DUR)}${anime('opacity', adpK(1, 1, 0, 0, 1), ADP_DUR)}</line>
+      ${billeSvt(ADP, 'pi', 452, 250, 15, undefined, 'P', '#2a1400')}${billeSvt(ADP, 'pi', 482, 250, 15, undefined, 'P', '#2a1400')}
+      ${billeSvt(ADP, 'pi', 512, 250, 15, { dur: ADP_DUR, x: ADP_P3X, y: ADP_P3Y }, 'P', '#2a1400')}
+      <circle cx="497" cy="250" r="34" fill="url(#${ADP}-eclat)" opacity="0">${anime('opacity', adp9(0, 0, 0.2, 1, 0.3, 0, 0, 0, 0), ADP_DUR)}</circle>
+      <text x="450" y="210" text-anchor="middle" font-size="28" font-weight="700" fill="${ATP}" font-family="${FONT}">ATP${anime('opacity', adp9(1, 1, 1, 0.2, 0, 0, 0, 0.4, 1), ADP_DUR)}</text>
+      <text x="450" y="210" text-anchor="middle" font-size="28" font-weight="700" fill="#cbd5e1" font-family="${FONT}" opacity="0">ADP + Pi${anime('opacity', adp9(0, 0, 0, 0.6, 1, 1, 1, 0.5, 0), ADP_DUR)}</text>` },
+    { id: 'utilisation', label: 'Hydrolyse', delay: 500, svgContent: `
+      ${brasSvt(ADP, 745, 150, { k: 0.95, angles: [25, 25, 112, 112, 25], dur: ADP_DUR })}
+      <path d="M545 205 C600 140 640 125 690 135" fill="none" stroke="${PRODUCT}" stroke-width="3" marker-end="url(#pencilArrow)"/>
+      <text x="610" y="112" text-anchor="middle" font-size="20" fill="${PRODUCT}" font-family="${FONT}">hydrolyse</text>
+      ${adpFlux([505, 240], [700, 150], 1)}
+      <text x="760" y="430" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">contraction</text>
+      <text x="760" y="456" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">transport · synthèse</text>` },
+    { id: 'regeneration', label: 'Phosphorylation', delay: 900, svgContent: `
+      ${mitochondrieSvt(ADP, 160, 255, 120, 72, { cretes: 6, angle: -8, graine: 4 })}
+      ${o2Svt(ADP, 0, 0, 1, { dur: 3, x: [20, 40, 62], y: [96, 136, 176], o: [0, 1, 0] })}${glucoseSvt(ADP, 0, 0, 0.45, { dur: 3, debut: -1.5, x: [50, 75, 100], y: [450, 400, 345], o: [0, 1, 0] })}
+      <path d="M270 300 C320 360 380 360 420 300" fill="none" stroke="${ATP}" stroke-width="3" marker-end="url(#pencilArrow)"/>
+      <text x="345" y="386" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">phosphorylation</text>
+      ${adpFlux([250, 280], [560, 300], 3)}
+      <text x="190" y="166" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">respiration</text>
+      <text x="450" y="470" text-anchor="middle" font-size="22" fill="${INK}" font-family="${FONT}">ATP + H₂O ⇄ ADP + Pi + énergie</text>` },
   ],
   annotations: [
-    { id: 'hydrolysis', x: 300, y: 70, width: 300, height: 150, label: 'Hydrolyse', description: 'ATP + H₂O → ADP + Pi + énergie utilisable.', color: PRODUCT },
-    { id: 'phosphorylation', x: 300, y: 255, width: 300, height: 150, label: 'Phosphorylation', description: 'ADP + Pi + énergie → ATP. L’ATP doit être régénéré continuellement.', color: ATP },
+    { id: 'hydrolysis', x: 480, y: 90, width: 400, height: 380, label: 'Hydrolyse', description: 'ATP + H₂O → ADP + Pi + énergie utilisable : contraction musculaire, transports, synthèses.', color: PRODUCT },
+    { id: 'phosphorylation', x: 30, y: 160, width: 420, height: 240, label: 'Phosphorylation', description: 'ADP + Pi + énergie → ATP. L’énergie vient de la respiration ou de la fermentation : l’ATP doit être régénéré continuellement.', color: ATP },
   ],
   highlights: [
-    { id: 'atp', cx: 220, cy: 205, radius: 95, label: 'ATP' },
-    { id: 'cycle', cx: 450, cy: 240, radius: 165, label: 'Couplage' },
+    { id: 'atp', cx: 440, cy: 245, radius: 95, label: 'ATP' },
+    { id: 'cycle', cx: 450, cy: 260, radius: 200, label: 'Couplage' },
   ],
 };
 
+// 05/12/2026 : l'expérience montée pour de vrai — deux fioles de levures + glucose sur agitateur magnétique, sondes ExAO
+// et écrans où les courbes s'inscrivent ; à gauche l'air bulle (O₂ consommé), à droite la fiole est fermée et le CO₂
+// monte ; à la loupe, des levures riches en mitochondries (+ O₂) ou presque sans (− O₂).
+const LEV = 'levures';
+const LEV_DUR = 6;
+const levCourbe = (f: (t: number) => number) => Array.from({ length: 31 }, (_, i) => f(i / 30));
+const levFiole = (x: number, aere: boolean) => `
+  <rect x="${x - 95}" y="430" width="190" height="34" rx="6" fill="url(#${LEV}-metalv)" stroke="#1e293b" stroke-width="1.5"/>
+  <circle cx="${x + 70}" cy="447" r="8" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+  ${erlenmeyerSvt(LEV, x, 428, 170, 230, 0.58)}
+  <rect x="${x - 14}" y="416" width="28" height="7" rx="3.5" fill="#f8fafc">${anime('x', [x - 22, x - 6, x - 22], 0.5)}</rect>
+  ${bullesSvt(x - 60, x + 60, 410, 310, aere ? 9 : 6, aere ? 1.6 : 2.4, { r: aere ? 5 : 3.5, couleur: aere ? '#e0f2fe' : '#bbf7d0', graine: x })}
+  ${aere ? '' : `<rect x="${x - 26}" y="190" width="52" height="20" rx="4" fill="#9a3412" stroke="#451a03" stroke-width="1.5"/>`}
+  <rect x="${x - 4}" y="168" width="8" height="${aere ? 200 : 140}" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+  <rect x="${x + 14}" y="168" width="8" height="${aere ? 200 : 140}" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+  <rect x="${x - 6}" y="158" width="12" height="16" rx="3" fill="#0f766e"/><rect x="${x + 12}" y="158" width="12" height="16" rx="3" fill="#15803d"/>
+  ${aere ? `<path d="M${x - 30} 150 L${x - 30} 400 Q${x - 30} 410 ${x - 22} 410" fill="none" stroke="#e0f2fe" stroke-opacity="0.8" stroke-width="5"/>` : ''}`;
+const levLoupe = (x: number, y: number, mitos: number) => `
+  <circle cx="${x + 4}" cy="${y + 6}" r="62" fill="#000" fill-opacity="0.3"/>
+  <circle cx="${x}" cy="${y}" r="62" fill="#0b2530" stroke="#cbd5e1" stroke-width="6"/>
+  ${levureSvt(LEV, x - 18, y - 12, 24, { bourgeon: true, mitos, graine: 11 })}${levureSvt(LEV, x + 26, y + 26, 17, { mitos: Math.round(mitos / 2), graine: 5 })}
+  <path d="M${x + 44} ${y + 44} L${x + 78} ${y + 78}" stroke="#78350f" stroke-width="12" stroke-linecap="round"/>`;
 export const SVT_CROQUIS_EXPERIENCE_LEVURES: ScientificSchema = {
   id: 'svt_croquis_experience_levures',
-  title: 'Croquis au crayon — Levures avec ou sans dioxygène',
+  title: 'Levures avec ou sans dioxygène — l’expérience',
   subject: 'svt',
-  keywords: ['levures', 'expérience levures', 'levures avec sans O2', 'EXAO O2 CO2', 'respiration fermentation expérience', 'protocole expérimental', 'خميرة', 'تنفس', 'تخمر'],
+  keywords: ['levures', 'expérience levures', 'levures avec sans O2', 'EXAO O2 CO2', 'respiration fermentation expérience', 'protocole expérimental', 'bioréacteur', 'sonde oxymétrique', 'خميرة', 'تنفس', 'تخمر'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
@@ -226,49 +253,43 @@ export const SVT_CROQUIS_EXPERIENCE_LEVURES: ScientificSchema = {
     resourceRole: 'teacher_sketch',
     learningObjectives: ['Comparer respiration et fermentation à partir de mesures', 'Identifier variable, témoins et résultats attendus'],
     llmIntents: ['dessiner le protocole avec des levures', 'comparer une culture avec et sans dioxygène', 'préparer une lecture de courbes EXAO'],
-    drawingSteps: ['Tracer deux enceintes identiques avec levures et glucose', 'Indiquer +O₂ et −O₂', 'Ajouter les capteurs et les résultats mesurés'],
+    drawingSteps: ['Deux fioles identiques : levures + glucose, agitateur, sondes O₂ et CO₂', 'À gauche on fait buller de l’air, à droite la fiole est fermée', 'Les courbes ExAO s’inscrivent', 'À la loupe : mitochondries nombreuses ou rares ; le bilan en ATP'],
   },
   category: 'comparison',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'montage', label: 'Montage', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <text x="235" y="70" text-anchor="middle" font-size="25" fill="${OXYGEN}" font-family="${FONT}">Condition A : + O₂</text>
-      <text x="665" y="70" text-anchor="middle" font-size="25" fill="${ALERT}" font-family="${FONT}">Condition B : − O₂</text>
-      <path d="M135 125 L335 125 L315 390 Q235 440 155 390Z" fill="none" stroke="${INK}" stroke-width="4"/>
-      <path d="M565 125 L765 125 L745 390 Q665 440 585 390Z" fill="none" stroke="${INK}" stroke-width="4"/>
-      <path d="M155 310 Q235 285 315 310" fill="none" stroke="${MUTED}" stroke-width="3"/>
-      <path d="M585 310 Q665 285 745 310" fill="none" stroke="${MUTED}" stroke-width="3"/>
-      <g fill="none" stroke="${MUTED}" stroke-width="2">
-        <circle cx="195" cy="345" r="8"/><circle cx="230" cy="365" r="7"/><circle cx="270" cy="340" r="9"/><circle cx="295" cy="372" r="7"/>
-        <circle cx="625" cy="345" r="8"/><circle cx="660" cy="365" r="7"/><circle cx="700" cy="340" r="9"/><circle cx="725" cy="372" r="7"/>
-      </g>
-      <text x="235" y="475" text-anchor="middle" font-size="18" fill="${INK}" font-family="${FONT}">levures + glucose</text>
-      <text x="665" y="475" text-anchor="middle" font-size="18" fill="${INK}" font-family="${FONT}">levures + glucose</text>` },
-    { id: 'mesures', label: 'Mesures', delay: 650, svgContent: `
-      <line x1="200" y1="115" x2="200" y2="255" stroke="${OXYGEN}" stroke-width="3"/>
-      <circle cx="200" cy="270" r="12" fill="none" stroke="${OXYGEN}" stroke-width="3"/>
-      <text x="145" y="190" text-anchor="middle" font-size="17" fill="${OXYGEN}" font-family="${FONT}">capteur O₂</text>
-      <line x1="270" y1="115" x2="270" y2="255" stroke="${PRODUCT}" stroke-width="3"/>
-      <circle cx="270" cy="270" r="12" fill="none" stroke="${PRODUCT}" stroke-width="3"/>
-      <text x="325" y="190" text-anchor="middle" font-size="17" fill="${PRODUCT}" font-family="${FONT}">capteur CO₂</text>
-      <text x="235" y="265" text-anchor="middle" font-size="19" fill="${OXYGEN}" font-family="${FONT}">O₂ ↓</text>
-      <text x="235" y="292" text-anchor="middle" font-size="19" fill="${PRODUCT}" font-family="${FONT}">CO₂ ↑</text>
-      <path d="M630 160 Q665 120 700 160" fill="none" stroke="${PRODUCT}" stroke-width="3"/>
-      <circle cx="635" cy="150" r="6" fill="none" stroke="${PRODUCT}" stroke-width="2"/>
-      <circle cx="665" cy="125" r="8" fill="none" stroke="${PRODUCT}" stroke-width="2"/>
-      <circle cx="698" cy="150" r="6" fill="none" stroke="${PRODUCT}" stroke-width="2"/>
-      <text x="665" y="220" text-anchor="middle" font-size="19" fill="${PRODUCT}" font-family="${FONT}">CO₂ ↑ + éthanol</text>
-      <text x="235" y="430" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">beaucoup d’ATP</text>
-      <text x="665" y="430" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">2 ATP nets</text>` },
+      ${PENCIL_DEFS}${defsSvt(LEV)}
+      <text x="225" y="40" text-anchor="middle" font-size="24" fill="${OXYGEN}" font-family="${FONT}">avec O₂</text>
+      <text x="665" y="40" text-anchor="middle" font-size="24" fill="${ALERT}" font-family="${FONT}">sans O₂</text>
+      ${levFiole(225, true)}${levFiole(665, false)}
+      <text x="225" y="498" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">levures + glucose</text>
+      <text x="665" y="498" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">levures + glucose</text>
+      <text x="${225 - 36}" y="140" text-anchor="end" font-size="19" fill="#e0f2fe" font-family="${FONT}">air</text>` },
+    { id: 'mesures', label: 'Mesures', delay: 600, svgContent: `
+      <path d="M229 158 C240 120 280 110 312 112 M247 158 C260 130 290 125 312 125" fill="none" stroke="#64748b" stroke-width="2"/>
+      <path d="M669 158 C680 120 720 110 752 112 M687 158 C700 130 730 125 752 125" fill="none" stroke="#64748b" stroke-width="2"/>
+      ${ecranExao(LEV, 312, 60, 140, 96, [{ v: levCourbe(t => 0.85 - 0.75 * t), couleur: '#67e8f9' }, { v: levCourbe(t => 0.1 + 0.7 * t), couleur: '#86efac' }], LEV_DUR)}
+      ${ecranExao(LEV + 'b', 752, 60, 140, 96, [{ v: levCourbe(() => 0.03), couleur: '#67e8f9' }, { v: levCourbe(t => 0.1 + 0.55 * t), couleur: '#86efac' }], LEV_DUR)}
+      <text x="382" y="178" text-anchor="middle" font-size="19" fill="#67e8f9" font-family="${FONT}">O₂ ↓ <tspan fill="#86efac">CO₂ ↑</tspan></text>
+      <text x="822" y="178" text-anchor="middle" font-size="19" fill="#86efac" font-family="${FONT}">CO₂ ↑</text>
+      ${levLoupe(80, 250, 7)}${levLoupe(520, 250, 1)}
+      <text x="80" y="166" text-anchor="middle" font-size="19" fill="#fb923c" font-family="${FONT}">mitochondries</text>
+      <text x="842" y="270" text-anchor="end" font-size="19" fill="#86efac" font-family="${FONT}">CO₂</text>
+      <text x="842" y="296" text-anchor="end" font-size="19" fill="#fde68a" font-family="${FONT}">+ éthanol</text>` },
+    { id: 'bilan', label: 'Bilan', delay: 1100, svgContent: `
+      ${[0, 1, 2, 3, 4, 5].map(i => carteAtp(LEV, 328 + (i % 2) * 58, 268 + Math.floor(i / 2) * 31, 'atp', 1.05)).join('')}
+      <text x="357" y="385" text-anchor="middle" font-size="19" fill="${ATP}" font-family="${FONT}">beaucoup</text>
+      ${carteAtp(LEV, 788, 340, 'atp', 1.05)}${carteAtp(LEV, 846, 340, 'atp', 1.05)}
+      <text x="817" y="380" text-anchor="middle" font-size="19" fill="${ATP}" font-family="${FONT}">2 ATP</text>` },
   ],
   annotations: [
-    { id: 'aerobic', x: 120, y: 90, width: 235, height: 365, label: 'Avec dioxygène', description: 'Les levures respirent : elles consomment O₂, rejettent CO₂ et récupèrent davantage d’énergie.', color: OXYGEN },
-    { id: 'anaerobic', x: 545, y: 90, width: 240, height: 365, label: 'Sans dioxygène', description: 'Les levures réalisent une fermentation alcoolique : production d’éthanol, de CO₂ et seulement 2 ATP nets.', color: ALERT },
+    { id: 'aerobic', x: 20, y: 20, width: 430, height: 470, label: 'Avec dioxygène', description: 'Les levures respirent : elles consomment O₂, rejettent CO₂ et récupèrent davantage d’énergie. Leurs mitochondries sont nombreuses et développées.', color: OXYGEN },
+    { id: 'anaerobic', x: 460, y: 20, width: 430, height: 470, label: 'Sans dioxygène', description: 'Les levures réalisent une fermentation alcoolique : production d’éthanol, de CO₂ et seulement 2 ATP nets par glucose.', color: ALERT },
   ],
   highlights: [
-    { id: 'avec_o2', cx: 235, cy: 270, radius: 150, label: 'Avec O₂' },
-    { id: 'sans_o2', cx: 665, cy: 270, radius: 150, label: 'Sans O₂' },
+    { id: 'avec_o2', cx: 225, cy: 300, radius: 160, label: 'Avec O₂' },
+    { id: 'sans_o2', cx: 665, cy: 300, radius: 160, label: 'Sans O₂' },
   ],
 };
 
@@ -322,9 +343,18 @@ export const SVT_CROQUIS_GLYCOLYSE: ScientificSchema = {
   ],
 };
 
+// 05/12/2026 : une mitochondrie PEINTE (membrane externe corail, espace intermembranaire orangé, membrane interne dorée
+// dont les replis forment les crêtes, matrice bleue) ; des H⁺ circulent dans l'espace intermembranaire, le cycle de Krebs
+// tourne dans la matrice, des sphères pédonculées de la crête libèrent de l'ATP.
+const MIT = 'mito';
+const MIT_C: [number, number] = [400, 265], MIT_R: [number, number] = [300, 175];
+const MIT_E = MIT_R[1] * 0.13;
+const mitEll = (t: number, k = 0): [number, number] => [MIT_C[0] + (MIT_R[0] - k) * Math.cos(t), MIT_C[1] + (MIT_R[1] - k) * Math.sin(t)];
+const MIT_H = [0, 1, 2, 3, 4].map(j => Array.from({ length: 13 }, (_, i) => mitEll(Math.PI * (1.12 + 0.76 * (((i / 12) + j / 5) % 1)), MIT_E / 2)));
+const MIT_KREBS = [0, 1, 2, 3].map(j => Array.from({ length: 13 }, (_, i) => { const a = 2 * Math.PI * (i / 12 + j / 4); return [338 + 17 * Math.cos(a), 265 + 17 * Math.sin(a)] as [number, number]; }));
 export const SVT_CROQUIS_MITOCHONDRIE: ScientificSchema = {
   id: 'svt_croquis_mitochondrie',
-  title: 'Croquis au crayon — Ultrastructure de la mitochondrie',
+  title: 'Ultrastructure de la mitochondrie',
   subject: 'svt',
   keywords: ['mitochondrie', 'croquis mitochondrie', 'ultrastructure mitochondrie', 'crêtes mitochondriales', 'membrane interne externe', 'matrice mitochondriale', 'espace intermembranaire', 'ميتوكندريا', 'بنية الميتوكندريا'],
   metadata: {
@@ -335,37 +365,35 @@ export const SVT_CROQUIS_MITOCHONDRIE: ScientificSchema = {
     resourceRole: 'teacher_sketch',
     learningObjectives: ['Identifier les compartiments mitochondriaux', 'Relier structure et étapes de la respiration'],
     llmIntents: ['dessiner une mitochondrie annotée', 'expliquer que les crêtes sont des replis de la membrane interne', 'localiser Krebs et chaîne respiratoire'],
-    drawingSteps: ['Tracer la membrane externe', 'Tracer la membrane interne en un seul trait continu autour de la matrice', 'Former plusieurs replis de cette même membrane sur toute la longueur', 'Nommer espace intermembranaire, crêtes et matrice', 'Localiser Krebs et chaîne respiratoire'],
+    drawingSteps: ['La mitochondrie peinte : membrane externe', 'La membrane interne, un seul trait continu autour de la matrice', 'Ses replis : les crêtes', 'Nommer espace intermembranaire, crêtes et matrice', 'Localiser Krebs (matrice) et ATP synthase (crêtes)'],
   },
   category: 'structure',
   viewBox: '0 0 900 520',
   layers: [
-    { id: 'enveloppe', label: 'Enveloppe', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <path d="M96 290 C85 205 146 114 252 76 C371 32 514 70 590 155 C666 241 641 357 549 423 C458 488 315 492 198 440 C133 411 102 359 96 290Z" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M129 288 C119 219 170 142 262 108 C291 98 319 91 347 88 C366 86 379 96 376 112 C373 134 348 151 328 163 C310 174 309 190 324 202 C342 217 365 208 382 190 C405 166 416 128 442 111 C460 99 484 102 499 117 C518 136 510 156 494 173 C476 193 455 207 454 229 C453 248 471 261 489 253 C513 243 526 211 548 195 C570 179 596 187 610 210 C630 242 627 286 611 321 C597 350 575 373 546 390 C528 401 509 407 490 410 C472 413 460 403 460 386 C460 361 481 340 480 317 C479 298 463 288 447 297 C424 311 417 347 400 372 C387 392 366 403 346 401 C326 399 316 383 321 365 C327 340 345 322 344 300 C343 282 327 273 311 283 C288 298 281 333 263 354 C247 373 224 376 204 365 C166 344 135 320 129 288Z" fill="none" stroke="${MUTED}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="390" y="268" text-anchor="middle" font-size="18" fill="${PRODUCT}" font-family="${FONT}">cycle de Krebs</text>` },
-    { id: 'legendes', label: 'Légendes', delay: 650, svgContent: `
-      <path d="M520 92 L670 52" fill="none" stroke="${ATP}" stroke-width="2.5"/>
-      <text x="690" y="46" font-size="18" fill="${ATP}" font-family="${FONT}">Espace</text>
-      <text x="690" y="68" font-size="18" fill="${ATP}" font-family="${FONT}">intermembranaire</text>
-      <path d="M616 181 L670 143" fill="none" stroke="${INK}" stroke-width="2.5"/>
-      <text x="690" y="149" font-size="19" fill="${INK}" font-family="${FONT}">Membrane externe</text>
-      <path d="M611 321 L670 229" fill="none" stroke="${MUTED}" stroke-width="2.5"/>
-      <text x="690" y="235" font-size="19" fill="${MUTED}" font-family="${FONT}">Membrane interne</text>
-      <path d="M505 292 L670 302" fill="none" stroke="${PRODUCT}" stroke-width="2.5"/>
-      <text x="690" y="308" font-size="21" fill="${PRODUCT}" font-family="${FONT}">Matrice</text>
-      <path d="M480 317 L590 417 L670 417" fill="none" stroke="${OXYGEN}" stroke-width="2.5"/>
-      <text x="690" y="412" font-size="20" fill="${OXYGEN}" font-family="${FONT}">Crête</text>
-      <text x="690" y="434" font-size="15" fill="${OXYGEN}" font-family="${FONT}">repli membranaire</text>` },
+    { id: 'enveloppe', label: 'La mitochondrie', delay: 0, svgContent: `
+      ${PENCIL_DEFS}${defsSvt(MIT)}
+      ${mitochondrieSvt(MIT, MIT_C[0], MIT_C[1], MIT_R[0], MIT_R[1], { cretes: 8, graine: 3 })}` },
+    { id: 'legendes', label: 'Légendes', delay: 600, svgContent: `
+      <path d="M200 58 L232 118" stroke="#fb923c" stroke-width="2"/><text x="200" y="50" text-anchor="middle" font-size="20" fill="#fb923c" font-family="${FONT}">membrane externe</text>
+      <path d="M570 58 L520 112" stroke="#fdba74" stroke-width="2"/><text x="600" y="50" text-anchor="middle" font-size="20" fill="#fdba74" font-family="${FONT}">espace intermembranaire</text>
+      <path d="M770 205 L688 238" stroke="#fde68a" stroke-width="2"/><text x="776" y="200" font-size="20" fill="#fde68a" font-family="${FONT}">membrane</text><text x="776" y="224" font-size="20" fill="#fde68a" font-family="${FONT}">interne</text>
+      <path d="M770 392 L622 330" stroke="#fde68a" stroke-width="2"/><text x="776" y="398" font-size="20" fill="#fde68a" font-family="${FONT}">crête</text>
+      <path d="M215 470 L250 360" stroke="#7dd3fc" stroke-width="2"/><text x="215" y="492" text-anchor="middle" font-size="20" fill="#7dd3fc" font-family="${FONT}">matrice</text>` },
+    { id: 'fonctions', label: 'Où se passe quoi', delay: 1100, svgContent: `
+      ${MIT_KREBS.map(c => billeSvt(MIT, 'carbone', 0, 0, 6, { dur: 3, x: c.map(q => q[0]), y: c.map(q => q[1]) })).join('')}
+      <path d="M380 470 L340 290" stroke="${PRODUCT}" stroke-width="2"/><text x="380" y="492" text-anchor="middle" font-size="20" fill="${PRODUCT}" font-family="${FONT}">cycle de Krebs</text>
+      ${MIT_H.map((c, j) => protonSvt(MIT, 0, 0, 0.95, { dur: 9, debut: -j, x: c.map(q => q[0]), y: c.map(q => q[1]) })).join('')}
+      ${[228, 268, 308].map((y, j) => `<line x1="609" y1="${y}" x2="598" y2="${y}" stroke="#d4a14a" stroke-width="3"/><circle cx="592" cy="${y}" r="7" fill="url(#${MIT}-b-atp)"/>`
+        + carteAtp(MIT, 0, 0, 'atp', 0.55, { dur: 2.4, debut: -0.8 * j, x: [585, 565, 548], y: [y, y - 4, y - 8], o: [0, 1, 0] })).join('')}
+      <path d="M770 300 L600 270" stroke="${ATP}" stroke-width="2"/><text x="776" y="296" font-size="20" fill="${ATP}" font-family="${FONT}">ATP synthase</text>` },
   ],
   annotations: [
     { id: 'matrix', x: 250, y: 185, width: 290, height: 170, label: 'Matrice', description: 'Compartiment où se déroulent l’oxydation du pyruvate et le cycle de Krebs.', color: PRODUCT },
-    { id: 'inner', x: 120, y: 85, width: 515, height: 330, label: 'Membrane interne', description: 'Membrane continue dont les replis forment les crêtes et portent la chaîne respiratoire et l’ATP synthase.', color: OXYGEN },
+    { id: 'inner', x: 120, y: 85, width: 560, height: 360, label: 'Membrane interne', description: 'Membrane continue dont les replis forment les crêtes et portent la chaîne respiratoire et l’ATP synthase. Les H⁺ s’accumulent dans l’espace intermembranaire.', color: OXYGEN },
   ],
   highlights: [
     { id: 'cretes', cx: 420, cy: 255, radius: 185, label: 'Crêtes mitochondriales' },
-    { id: 'matrice', cx: 390, cy: 280, radius: 105, label: 'Matrice' },
+    { id: 'matrice', cx: 340, cy: 270, radius: 80, label: 'Matrice' },
   ],
 };
 

@@ -366,10 +366,8 @@ export function celluleSvt(p: string, cx: number, cy: number, rx: number, ry: nu
     const k = 1 + bosses.reduce((s, [amp, ph], j) => s + amp * Math.sin((j + 2) * a + ph), 0);
     return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k] as [number, number];
   });
-  const d = 'M' + pts.map((q, i) => {
-    const s = pts[(i + 1) % N], m = [(q[0] + s[0]) / 2, (q[1] + s[1]) / 2];
-    return `${n1(q[0])} ${n1(q[1])} Q${n1(q[0])} ${n1(q[1])} ${n1(m[0])} ${n1(m[1])}`;
-  }).join(' L') + 'Z';
+  const mi = (i: number): [number, number] => { const q = pts[i % N], r = pts[(i + 1) % N]; return [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]; };
+  const d = `M${n1(mi(N - 1)[0])} ${n1(mi(N - 1)[1])}` + pts.map((q, i) => ` Q${n1(q[0])} ${n1(q[1])} ${n1(mi(i)[0])} ${n1(mi(i)[1])}`).join('') + 'Z';
   const grains = Array.from({ length: o.grains ?? 70 }, () => {
     const a = al() * 6.28, r = Math.sqrt(al()) * 0.9;
     return `<circle cx="${n1(cx + Math.cos(a) * rx * r)}" cy="${n1(cy + Math.sin(a) * ry * r)}" r="${n1(0.9 + al() * 1.6)}" fill="#dcffe6" fill-opacity="0.28"/>`;
@@ -407,8 +405,7 @@ export function mitochondrieSvt(p: string, cx: number, cy: number, rx: number, r
   const pos = Array.from({ length: n }, (_, i) => -ix + ((i + 1) * 2 * ix) / (n + 1));
   let d = `M${T(cx - ix, cy)}`;
   const doigt = (x: number, haut: boolean) => {
-    const s = haut ? -1 : 1, y0 = s * yEll(x), prof = s * (yEll(x) - 2 * iy * 0.62) ;
-    const yb = haut ? Math.min(prof, y0) : Math.max(prof, y0);
+    const s = haut ? -1 : 1, yb = s * yEll(x) - s * 2 * iy * 0.58;
     return ` L${T(cx + x - w * s, cy + s * yEll(x - w * s))} L${T(cx + x - w * s, cy + yb)} Q${T(cx + x, cy + yb - s * 2.2 * w)} ${T(cx + x + w * s, cy + yb)} L${T(cx + x + w * s, cy + s * yEll(x + w * s))}`;
   };
   const pas = 24;
