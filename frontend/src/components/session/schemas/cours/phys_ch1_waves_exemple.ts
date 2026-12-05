@@ -357,9 +357,9 @@ export const PHYS_CH1_WX_CELERITE_METHODE: ScientificSchema = {
   layers: [
     { id: 'photos', label: 'Deux photos de la corde', delay: 0, svgContent: `${fleches(V6.p)}
       ${tx(40, 50, 'La célérité : v =', { c: C.jaune, s: 26 })}${frac(232, 50, 'd', 'Δt', C.jaune, 26)}
-      ${tx(420, 100, 'photo 1 : t₁ = 0,15 s', { s: 18 })}${cordePeinte(V6.p, V6.p1)}
-      ${tx(420, 194, 'photo 2 : t₂ = 0,55 s', { s: 18 })}${cordePeinte(V6.p + 'b', V6.p2)}
-      ${ligne(V6.X(0.3), V6.ya - 50, V6.X(0.3), V6.yb + 14, C.jaune, { w: 1.6, dash: '5 4' })}
+      ${tx(60, 84, 'photo 1 : t₁ = 0,15 s', { s: 18 })}${cordePeinte(V6.p, V6.p1)}
+      ${tx(60, 194, 'photo 2 : t₂ = 0,55 s', { s: 18 })}${cordePeinte(V6.p + 'b', V6.p2)}
+      ${ligne(V6.X(0.3), V6.ya - 46, V6.X(0.3), V6.ya + 30, C.jaune, { w: 1.6, dash: '5 4' })}${ligne(V6.X(0.3), V6.yb - 30, V6.X(0.3), V6.yb + 14, C.jaune, { w: 1.6, dash: '5 4' })}
       ${ligne(V6.X(1.1), V6.yb - 50, V6.X(1.1), V6.yb + 14, C.jaune, { w: 1.6, dash: '5 4' })}
       ${tx(V6.X(0.3) + 6, V6.ya + 22, 'front', { c: C.jaune, s: 16 })}${tx(V6.X(1.1) + 6, V6.yb + 22, 'front', { c: C.jaune, s: 16 })}` },
     { id: 'mesure', label: 'd et Δt', delay: 700, svgContent: `
