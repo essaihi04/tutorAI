@@ -1823,6 +1823,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setShowExamPanel(false);
     });
 
+    // 05/12/2026 : l'élève est passé à une autre notion — l'examen d'avant est fermé pour de bon
+    // (plus de « Retour à l'examen » vers un exercice déjà passé).
+    wsService.on('fermer_examen', () => {
+      console.log('[Display] Examen passé fermé');
+      examEnAttenteRef.current = null;
+      setExamEnAttente(null);
+      setShowExamPanel(false);
+      setExamExercises([]);
+      setExamQuery('');
+    });
+
     wsService.on('simulation_control', (data) => {
       console.log('[IA→Simulation] Commande de contrôle reçue:', data);
       // Le professeur la porte jusqu'à l'iframe : il vole au bouton, appuie, puis elle est relayée (AIAvatar).

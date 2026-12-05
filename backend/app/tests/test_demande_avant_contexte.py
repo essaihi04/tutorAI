@@ -1,0 +1,40 @@
+"""05/12/2026 : la demande de l'élève passe avant le sujet d'avant (essais réels en prod).
+
+- « La radioactivité : c'est quoi ? » juste après une explication sur les ondes restait sur les ondes ;
+- « la génétique mendélienne » après un exercice sur les myogrammes recevait le muscle, puis l'ARNm.
+"""
+from app.services import fiche_libre
+
+ONDES = ("Un éclair par période : la surface paraît immobile. Le stroboscope éclaire l'onde à la même fréquence, "
+         "la longueur d'onde λ se mesure sur la règle ; période, fréquence, célérité, ondes périodiques, cuve à onde.")
+MUSCLE = "la secousse musculaire, la fusion des secousses, le tétanos, le myogramme, l'excitation du muscle"
+
+
+def test_radioactivite_apres_les_ondes():
+    comp = fiche_libre.trouver("Suite : La radioactivité : c'est quoi exactement ?", ONDES, "pc")
+    assert comp is not None and comp["deck_id"] == "phys_ch4_radioactivite"
+
+
+def test_genetique_mendelienne_n_est_ni_le_muscle_ni_l_information_genetique():
+    for demande in ("bghit la génétique mendélienne", "شرح ليا croisement monohybridisme", "c'est quoi un homozygote"):
+        assert fiche_libre.notion_sans_cours(demande)
+        assert fiche_libre.trouver(demande, MUSCLE, "svt") is None
+
+
+def test_le_contexte_sert_encore_quand_la_demande_est_vague():
+    comp = fiche_libre.trouver("علاش ؟", MUSCLE + " " + MUSCLE, "svt")
+    assert comp is None or comp["deck_id"] == "svt_ch2_role_muscle_strie_squelettique"
+
+
+def test_consigne_de_la_notion_sans_cours():
+    bloc = fiche_libre.bloc_prompt("la génétique mendélienne", None)
+    assert "échiquier" in bloc and "AUCUNE figure d'un autre chapitre" in bloc
+
+
+def test_l_eleve_qui_parle_de_l_exercice_garde_l_examen():
+    from app.websockets.session_handler import _PARLE_DE_L_EXAMEN
+    for t in ("ma fhamtch la question 2", "شنو كيقصد ب السؤال الثاني", "le document 3 montre quoi ?", "q2 صعيبة",
+              "شرح ليا التمرين", "la correction de l'exercice"):
+        assert _PARLE_DE_L_EXAMEN.search(t), t
+    for t in ("la radioactivité c'est quoi ?", "bghit la génétique mendélienne", "شنو هي la demi-vie"):
+        assert not _PARLE_DE_L_EXAMEN.search(t), t

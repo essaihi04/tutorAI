@@ -78,6 +78,11 @@ def _safe_log(*parts):
 # Prise pour une vraie matière, elle filtrait la recherche d'exercices du national… et n'en trouvait aucun.
 _MATIERES_FICTIVES = {"général", "general", "mode libre", "mes matières", "mes matieres", "toutes", ""}
 
+#: L'élève parle de l'exercice ouvert (« la question 2 », « ce document », « السؤال ») : l'examen reste (05/12/2026).
+_PARLE_DE_L_EXAMEN = re.compile(
+    r"\b(questions?|exercices?|examen|exam|documents?|doc|sujet|corrig\w*|r[ée]ponse|bar[èe]me|q\s?\d)\b"
+    r"|سؤال|السؤال|الأسئلة|تمرين|التمرين|الوثيقة|وثيقة|الامتحان|امتحان|الجواب|التصحيح", re.IGNORECASE)
+
 _STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer', 'suite')
 
 # Le LLM emballe souvent la balise dans du gras (« **<ui>… »). Une fois le
@@ -2115,6 +2120,13 @@ class SessionHandler:
                 choisis = banque.candidats(requete, self._items_de_la_banque().values(), contexte=contexte,
                                            matiere=comp.get("matiere") or matiere,
                                            deja_montres=getattr(self, "_banque_deja", []))
+            sans_cours = getattr(self, "_notion_sans_cours", None)
+            if sans_cours:
+                # 05/12/2026 : notion sans cours (génétique mendélienne) — seules les figures qui en parlent vraiment ;
+                # sinon rien, plutôt qu'une figure de l'ARNm ou du muscle venue par le mot « génétique » ou le contexte.
+                choisis = [c for c in banque.candidats(demande, self._items_de_la_banque().values(),
+                                                       matiere=sans_cours["matiere"])
+                           if c.get("_mots", set()) & sans_cours["mots"]]
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
             self._banque_proposes = [c["id"] for c in choisis]
             if not choisis and demande:
@@ -2124,8 +2136,49 @@ class SessionHandler:
             _safe_log(f"[Banque] bloc non construit : {e}")
             return ""
 
+    async def _fermer_examen_passe(self, exam_context: bool) -> None:
+        """Nouvelle notion, nouvelle page (05/12/2026, demande de l'utilisateur).
+
+        « Il doit fermer la page précédente et ouvrir une nouvelle page ; la page de l'examen reste seulement si
+        l'élève demande une explication pour y revenir. » Avant : la figure des ondes restait affichée pendant
+        l'explication de la radioactivité, et l'examen des myogrammes restait chargé (« Retour à l'examen ») quand
+        l'élève demandait la génétique mendélienne.
+
+        - L'élève change de sujet (autre cours, ou notion sans cours) : la figure et le tableau d'avant se ferment
+          AVANT la réponse ; ce que le tuteur ouvre ensuite arrive sur une page vide.
+        - Un examen ouvert se ferme dès que la demande ne porte plus sur sa compétence ; il reste pour une question
+          venue du panneau (exam_context) ou une explication sur cette même compétence."""
+        if self.session_mode != "libre" or exam_context:
+            return
+        from app.services import banque, fiche_libre
+        demande = self._derniere_demande()
+        if not demande.strip() or fiche_libre.demande_vague(demande):
+            return              # « ok », « علاش » : l'élève reste sur la même page
+        comp = getattr(self, "_competence_du_tour", None)
+        nouvelle = banque.cle_competence(comp)
+        sans_cours = getattr(self, "_notion_sans_cours", None)
+        ouvert = getattr(self, "_examen_competence", None)
+        parle_de_l_examen = bool(_PARLE_DE_L_EXAMEN.search(demande))
+        if ouvert and not parle_de_l_examen and (sans_cours or (nouvelle and nouvelle != ouvert)):
+            self._examen_competence = None
+            self.current_exam_view = None
+            _safe_log(f"[Exam] fermé : l'élève passe de {ouvert} à {nouvelle or 'une autre notion'}")
+            try:
+                await self.websocket.send_json({"type": "fermer_examen"})
+            except Exception:  # noqa: BLE001
+                pass
+        if getattr(self, "_sujet_change", False) and not (ouvert and parle_de_l_examen):
+            _safe_log(f"[Page] nouvelle notion ({nouvelle or (sans_cours or {}).get('id', '?')}) : page précédente fermée")
+            try:
+                await self.websocket.send_json({"type": "hide_media"})
+                await self.websocket.send_json({"type": "clear_whiteboard"})
+                await self.websocket.send_json({"type": "hide_whiteboard"})
+            except Exception:  # noqa: BLE001
+                pass
+
     def _bloc_preparation(self) -> str:
         """Mode libre : ce que le tuteur doit savoir avant de répondre (services/fiche_libre.py)."""
+        self._sujet_change = False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
             demande = self._derniere_demande()
@@ -2135,13 +2188,22 @@ class SessionHandler:
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = str(dernier_prof)[:600]
             matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
+            sans_cours = fiche_libre.notion_sans_cours(demande)
+            self._notion_sans_cours = sans_cours
             comp = fiche_libre.trouver(demande, contexte, matiere)
-            if comp is None and matiere:
+            if comp is None and matiere and not sans_cours:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
-            if comp is None and getattr(self, "_question_libre", None):
-                comp = self._question_libre["comp"]        # il répond à la question : même compétence
-            if comp is None and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande):
+            q_libre = getattr(self, "_question_libre", None)
+            if comp is None and not sans_cours and q_libre:
+                comp = q_libre["comp"]        # il répond à la question : même compétence
+            elif (comp and q_libre and not sans_cours and "?" not in demande and "؟" not in demande
+                  and comp.get("deck_id") != q_libre["comp"].get("deck_id")
+                  and banque.mots(demande) & q_libre["comp"]["_mots"]):
+                # 05/12/2026 : une RÉPONSE à la question du tuteur qui contient un mot du cours de la question reste
+                # sur ce cours (« l'ATP » répond à une question du muscle, même si l'ATP est aussi au chapitre 1).
+                comp = q_libre["comp"]
+            if comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
                 # de l'élève met en tête (le briefing), et la banque reçoit la même compétence (04/12/2026).
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
@@ -2149,6 +2211,13 @@ class SessionHandler:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
             precedente = getattr(self, "_competence_du_tour", None)
             nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
+            # changement de sujet : un autre cours que le tour d'avant, ou une notion sans cours nouvelle
+            precedente_sans = getattr(self, "_notion_sans_cours_avant", None)
+            self._sujet_change = bool(
+                (comp and precedente and precedente.get("deck_id") != comp.get("deck_id"))
+                or (comp and not precedente and precedente_sans)
+                or (sans_cours and (precedente or (precedente_sans or {}).get("id") != sans_cours["id"])))
+            self._notion_sans_cours_avant = sans_cours
             self._competence_du_tour = comp
             etat, perimetre_txt = None, ""
             self._etat_du_tour = None
@@ -3156,6 +3225,8 @@ class SessionHandler:
                 adaptation_hints=prof_ctx.get("adaptation_hints", "") if prof_ctx else "",
             )
         
+        await self._fermer_examen_passe(exam_context)
+
         # ── INJECT CURRENT EXAM PANEL VIEW (anti-hallucination) ──
         # When the exam panel is open on the frontend, we attach the exact
         # exam/exercise/question the student is looking at. This prevents the
@@ -7170,6 +7241,10 @@ RÈGLES :
         #    SKIP if media was already displayed (suppress_media=True) to avoid
         #    overwriting an image/simulation that was just shown.
         # ══════════════════════════════════════════════════════════════════════════
+        if exam_exercises_sent:
+            # 05/12/2026 : la compétence de l'examen ouvert, pour le fermer quand l'élève passe à autre chose.
+            from app.services import banque as _banque
+            self._examen_competence = _banque.cle_competence(getattr(self, "_competence_du_tour", None)) or "?"
         auto_board_sent = False
         has_any_visual = (
             board_handled

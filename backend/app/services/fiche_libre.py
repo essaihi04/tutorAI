@@ -116,18 +116,44 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     m_contexte = banque.mots(contexte) - m_demande
     if not m_demande and not m_contexte:
         return None
-    meilleur, note_max = None, 0.0
+    if notion_sans_cours(demande):
+        return None          # notion du programme sans cours écrit : aucune compétence voisine ne la remplace
+    # 05/12/2026 : la DEMANDE passe avant le contexte. « La radioactivité : c'est quoi ? » juste après une longue
+    # explication sur les ondes restait sur les ondes : les mots du dernier message du tuteur (0,5 chacun) pesaient
+    # plus que le mot de l'élève. Le contexte ne départage plus que deux compétences également proches de la demande.
+    meilleur, cle_max = None, (0.0, 0.0)
     for c in competences():
-        note = 2.0 * len(m_demande & c["_mots"]) + 2.0 * len(m_demande & c["_mots_label"]) \
-            + 0.5 * len(m_contexte & c["_mots"])
+        n_dem = 2.0 * len(m_demande & c["_mots"]) + 2.0 * len(m_demande & c["_mots_label"])
+        n_ctx = 0.5 * len(m_contexte & c["_mots"])
         if matiere and c["matiere"] and c["matiere"] != matiere:
-            note *= 0.3
-        if note > note_max:
-            meilleur, note_max = c, note
+            n_dem, n_ctx = n_dem * 0.3, n_ctx * 0.3
+        if (n_dem, n_ctx) > cle_max:
+            meilleur, cle_max = c, (n_dem, n_ctx)
+    note_max = cle_max[0] + cle_max[1]
     # Question courte (« c'est quoi une asymptote ? ») : un seul mot du cours suffit, même s'il n'est pas dans le
     # titre de la compétence (04/12/2026 : « asymptote » était dans huit compétences, toutes sous le seuil).
     seuil = min(seuil, 2.0 * len(m_demande)) if m_demande else seuil
     return meilleur if note_max >= seuil else None
+
+
+#: Notions du programme qui n'ont pas encore de cours écrit (05/12/2026). Sans cette liste, « la génétique
+#: mendélienne » tombait sur « l'information génétique » (le mot « génétique ») ou restait sur le sujet d'avant
+#: (le muscle), et le tuteur montrait une figure de l'ARNm en parlant d'un croisement.
+NOTIONS_SANS_COURS = (
+    {"id": "genetique_mendelienne", "matiere": "svt",
+     "titre": "Transmission des caractères héréditaires (lois de Mendel, croisements, échiquier)",
+     "mots": frozenset({"mendel", "mendelien", "mendelienne", "mendeliens", "mendeliennes", "monohybridisme",
+                        "dihybridisme", "echiquier", "punnett", "homozygote", "homozygotes", "heterozygote",
+                        "heterozygotes", "genotype", "genotypes", "recessif", "recessive", "codominance",
+                        "brassage", "crossing", "meiose", "gamete", "gametes", "pedigree", "genealogique",
+                        "backcross", "testcross", "hybridation", "hybride", "hybrides", "lignee", "lignees"})},
+)
+
+
+def notion_sans_cours(demande: str) -> Optional[dict]:
+    """La notion sans cours écrit dont parle l'élève, ou None."""
+    m = banque.mots(demande or "")
+    return next((n for n in NOTIONS_SANS_COURS if m & n["mots"]), None)
 
 
 @lru_cache(maxsize=1)
@@ -243,7 +269,12 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
     nom = lambda m: NOMS_METHODES.get(m, m)  # noqa: E731
     lignes = ["── PRÉPARATION DE CE TOUR (lis-la avant de parler) ──",
               f"1. Ce que l'élève demande : « {demande.strip()[:240]} ». Réponds à CELA, rien d'autre."]
-    if comp is None:
+    sans = notion_sans_cours(demande) if comp is None else None
+    if sans:
+        lignes.append(f"2. Notion du programme : {sans['titre']}. Pas encore de cours écrit ni de figure prête : "
+                      "explique-la toi-même, court, avec un échiquier de croisement en ligne `table` au tableau "
+                      "quand il y a un croisement. Ne montre AUCUNE figure d'un autre chapitre.")
+    elif comp is None:
         lignes.append("2. Aucune compétence du programme ne correspond clairement : si c'est une notion du 2e bac "
                       "PC, réponds court ; sinon dis-le en une phrase et ramène-le au programme.")
     else:
