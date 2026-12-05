@@ -1,0 +1,920 @@
+{
+ "exam_id": "mathematiques_2021_rattrapage",
+ "questions": {
+  "Exercice 1 — Suites numériques|Examen|0": {
+   "enonce_debut": "Montrer que pour tout $n$ de $\\mathbb{N}$, $0 < u_n < 1$.",
+   "competence": "math_ch3_suites_numeriques/K2",
+   "notions": [
+    "raisonnement par récurrence",
+    "encadrement d'une suite"
+   ],
+   "idee": "باش نبينو 0 < uₙ < 1 لكل n، كنستعملو la récurrence : كنتحققو من u₀ = 1/3، ومن بعد كنفرضو 0 < uₙ < 1 وكنبينو نفس الشي ل uₙ₊₁ = (1 + uₙ)/(3 − uₙ).",
+   "methode": [
+    "Initialisation : vérifier 0 < u₀ < 1 avec u₀ = 1/3",
+    "Hérédité : supposer 0 < uₙ < 1",
+    "Signe de uₙ₊₁ : signe de 1 + uₙ et de 3 − uₙ",
+    "Signe de uₙ₊₁ − 1 après réduction au même dénominateur 3 − uₙ",
+    "Conclure par le principe de récurrence"
+   ],
+   "tableau": [
+    "P(n) : 0 < uₙ < 1",
+    "n = 0 : u₀ = 1/3 ∈ ]0 ; 1[",
+    "Hyp. : 0 < uₙ < 1 ⇒ 1 + uₙ > 0 et 3 − uₙ > 0",
+    "uₙ₊₁ − 1 = (1 + uₙ − 3 + uₙ)/(3 − uₙ) = …"
+   ],
+   "figure_banque": "scene:9687bb53c3",
+   "piege": "ما تنساش les deux inégalités : uₙ₊₁ > 0 و uₙ₊₁ < 1، ماشي غير وحدة."
+  },
+  "Exercice 1 — Suites numériques|Examen|1": {
+   "enonce_debut": "Montrer que pour tout $n$ de $\\mathbb{N}$, $u_{n+1} - u_n = \\dfrac{(u_n - 1)^2}{",
+   "competence": "math_ch3_suites_numeriques/K3",
+   "notions": [
+    "différence uₙ₊₁ − uₙ",
+    "réduction au même dénominateur",
+    "identité remarquable"
+   ],
+   "idee": "كنبداو من uₙ₊₁ − uₙ، كنعوضو uₙ₊₁ بالتعبير ديالو، ومن بعد كنوحدو المقام 3 − uₙ وكنتعرفو على identité remarquable ف le numérateur.",
+   "methode": [
+    "Remplacer uₙ₊₁ par (1 + uₙ)/(3 − uₙ)",
+    "Réduire au même dénominateur 3 − uₙ",
+    "Développer uₙ(3 − uₙ) au numérateur",
+    "Reconnaître a² − 2a + 1 = (a − 1)²"
+   ],
+   "tableau": [
+    "uₙ₊₁ − uₙ = (1 + uₙ)/(3 − uₙ) − uₙ",
+    "= [1 + uₙ − uₙ(3 − uₙ)]/(3 − uₙ)",
+    "numérateur : 1 + uₙ − 3uₙ + uₙ² = …"
+   ],
+   "figure_banque": null,
+   "piege": "رد البال للإشارة ملي كتحيد uₙ(3 − uₙ) : − uₙ(3 − uₙ) = −3uₙ + uₙ²."
+  },
+  "Exercice 1 — Suites numériques|Examen|2": {
+   "enonce_debut": "Montrer que la suite $(u_n)$ est convergente.",
+   "competence": "math_ch3_suites_numeriques/K6",
+   "notions": [
+    "suite croissante",
+    "suite majorée",
+    "théorème de convergence monotone"
+   ],
+   "idee": "suite croissante و majorée كتكون convergente. le signe ديال uₙ₊₁ − uₙ كناخدوه من 2.a، و la majoration من la question 1.",
+   "methode": [
+    "Signe de (uₙ − 1)² : c'est un carré",
+    "Signe de 3 − uₙ grâce à 0 < uₙ < 1 (question 1)",
+    "En déduire le sens de variation de (uₙ)",
+    "Utiliser la majoration uₙ < 1 et le théorème de convergence monotone"
+   ],
+   "tableau": [
+    "Théorème : croissante + majorée ⇒ convergente",
+    "uₙ₊₁ − uₙ = (uₙ − 1)²/(3 − uₙ)  (2.a)",
+    "(uₙ − 1)² ≥ 0 ; 3 − uₙ > 0 car uₙ < 1",
+    "⇒ sens de variation de (uₙ) : ?"
+   ],
+   "figure_banque": "scene:147685d3af",
+   "piege": "majorée بوحدها ما كافياش : خاص حتى la monotonie. والسؤال ما طالبش la limite هنا."
+  },
+  "Exercice 1 — Suites numériques|Examen|3": {
+   "enonce_debut": "On pose $v_n = \\dfrac{1}{1 - u_n}$ pour tout $n$ de $\\mathbb{N}$. Montrer que $(",
+   "competence": "math_ch3_suites_numeriques/K4",
+   "notions": [
+    "suite auxiliaire",
+    "suite arithmétique",
+    "raison et premier terme"
+   ],
+   "idee": "باش نبينو (vₙ) arithmétique، كنكتبو vₙ₊₁ بدلالة vₙ ونلقاو vₙ₊₁ − vₙ عدد ثابت ما فيهش n.",
+   "methode": [
+    "Écrire vₙ₊₁ = 1/(1 − uₙ₊₁)",
+    "Calculer 1 − uₙ₊₁ en remplaçant uₙ₊₁",
+    "Inverser puis faire apparaître 1/(1 − uₙ) = vₙ",
+    "Montrer que vₙ₊₁ − vₙ est une constante r",
+    "Calculer v₀ avec u₀ = 1/3"
+   ],
+   "tableau": [
+    "(vₙ) arithmétique ⇔ vₙ₊₁ − vₙ = r (constante)",
+    "1 − uₙ₊₁ = [3 − uₙ − (1 + uₙ)]/(3 − uₙ) = …",
+    "vₙ₊₁ = (3 − uₙ)/(2(1 − uₙ))",
+    "3 − uₙ = 2 + (1 − uₙ) ⇒ vₙ₊₁ = …",
+    "v₀ = 1/(1 − u₀) = …"
+   ],
+   "figure_banque": null,
+   "piege": "arithmétique يعني كنزيدو r، ماشي كنضربو ف q. وما تنساش تحسب le premier terme v₀."
+  },
+  "Exercice 1 — Suites numériques|Examen|4": {
+   "enonce_debut": "Déterminer $v_n$ en fonction de $n$ et en déduire que $u_n = \\dfrac{n+1}{n+3}$, ",
+   "competence": "math_ch3_suites_numeriques/K4",
+   "notions": [
+    "terme général d'une suite arithmétique",
+    "expression de uₙ en fonction de n"
+   ],
+   "idee": "دابا (vₙ) arithmétique، إذن vₙ = v₀ + n·r. ومن بعد كنرجعو ل uₙ حيت vₙ = 1/(1 − uₙ) كتعطينا 1 − uₙ = 1/vₙ.",
+   "methode": [
+    "Terme général : vₙ = v₀ + nr avec les valeurs de 3.a",
+    "Isoler uₙ : 1 − uₙ = 1/vₙ",
+    "Remplacer vₙ et réduire au même dénominateur n + 3"
+   ],
+   "tableau": [
+    "vₙ = v₀ + n·r  (3.a)",
+    "vₙ = 1/(1 − uₙ) ⇔ uₙ = 1 − 1/vₙ",
+    "uₙ = 1 − 1/(v₀ + n·r) = …"
+   ],
+   "figure_banque": null,
+   "piege": "vₙ = v₀ + n·r ماشي v₀ + (n − 1)r : le premier terme هنا هو v₀."
+  },
+  "Exercice 1 — Suites numériques|Examen|5": {
+   "enonce_debut": "Calculer la limite de la suite $(u_n)$.",
+   "competence": "math_ch3_suites_numeriques/K5",
+   "notions": [
+    "limite d'une suite rationnelle",
+    "forme indéterminée ∞/∞"
+   ],
+   "idee": "عندنا uₙ = (n + 1)/(n + 3) : quotient ديال deux polynômes ف n، كنعملو la factorisation ب n ف le numérateur و le dénominateur.",
+   "methode": [
+    "Utiliser l'expression de uₙ obtenue en 3.b",
+    "Factoriser par n en haut et en bas",
+    "Utiliser lim 1/n = 0 quand n → +∞"
+   ],
+   "tableau": [
+    "uₙ = (n + 1)/(n + 3)",
+    "= n(1 + 1/n) / [n(1 + 3/n)]",
+    "1/n → 0 et 3/n → 0  ⇒ lim uₙ = …"
+   ],
+   "figure_banque": null,
+   "piege": "ما تقولش ∞/∞ مباشرة : خاص la factorisation باش تحيد la forme indéterminée."
+  },
+  "Exercice 1 — Suites numériques|Examen|6": {
+   "enonce_debut": "À partir de quelle valeur de $n$, a-t-on $u_n \\ge \\dfrac{1011}{1012}$ ?",
+   "competence": "math_ch3_suites_numeriques/K8",
+   "notions": [
+    "inéquation en n",
+    "plus petit rang"
+   ],
+   "idee": "كنحلو l'inéquation (n + 1)/(n + 3) ≥ 1011/1012 ف ℕ، وحيت les dénominateurs موجبين نقدرو نديرو le produit en croix.",
+   "methode": [
+    "Remplacer uₙ par (n + 1)/(n + 3) (3.b)",
+    "Justifier n + 3 > 0 puis faire le produit en croix",
+    "Développer et isoler n",
+    "Conclure par le plus petit entier n qui convient"
+   ],
+   "tableau": [
+    "uₙ ≥ 1011/1012 ⇔ (n + 1)/(n + 3) ≥ 1011/1012",
+    "n + 3 > 0 ⇒ 1012(n + 1) ≥ 1011(n + 3)",
+    "1012n + 1012 ≥ 1011n + … ⇒ n ≥ ?"
+   ],
+   "figure_banque": null,
+   "piege": "رد البال للحساب 1011 × 3، والجواب هو un entier (rang)، ماشي un réel."
+  },
+  "Exercice 2 — Nombres complexes|Examen|0": {
+   "enonce_debut": "Résoudre dans l'ensemble $\\mathbb{C}$ des nombres complexes l'équation : $z^2 - ",
+   "competence": null,
+   "notions": [
+    "équation du second degré dans ℂ",
+    "discriminant négatif",
+    "solutions conjuguées"
+   ],
+   "idee": "هادي équation du second degré ب des coefficients réels : كنحسبو le discriminant Δ، ويلا كان سالب كنكتبوه على شكل (iδ)² ونستعملو نفس les formules.",
+   "methode": [
+    "Identifier a = 1, b = −6, c = 13",
+    "Calculer Δ = b² − 4ac",
+    "Si Δ < 0 : écrire Δ = (i√(−Δ))²",
+    "z₁,₂ = (−b ± i√(−Δ))/(2a)"
+   ],
+   "tableau": [
+    "z² − 6z + 13 = 0",
+    "Δ = (−6)² − 4 × 1 × 13 = …",
+    "Δ < 0 ⇒ z₁ = (6 − i√(−Δ))/2 ; z₂ = z̄₁"
+   ],
+   "figure_banque": null,
+   "piege": "Δ سالب ماشي معناه ما كاينش حل ف ℂ : كاينين deux solutions conjuguées."
+  },
+  "Exercice 2 — Nombres complexes|Examen|1": {
+   "enonce_debut": "Écrire $\\dfrac{c - b}{a - b}$ sous forme trigonométrique.",
+   "competence": "math_ch6_nombres_complexes/K6",
+   "notions": [
+    "quotient de complexes",
+    "module et argument",
+    "forme trigonométrique"
+   ],
+   "idee": "أولا كنحسبو c − b و a − b، ومن بعد le quotient، ومن بعد كنلقاو le module و l'argument باش نكتبو r(cos θ + i sin θ).",
+   "methode": [
+    "Calculer a − b et c − b sous forme algébrique",
+    "Simplifier le quotient (1/i = −i)",
+    "Calculer son module r et un argument θ",
+    "Écrire r(cos θ + i sin θ)"
+   ],
+   "tableau": [
+    "a − b = (3 + 2i) − (3 − 2i) = …",
+    "c − b = (−1 − 2i) − (3 − 2i) = …",
+    "(c − b)/(a − b) = … ; 1/i = −i",
+    "forme trigonométrique : r(cos θ + i sin θ), r > 0"
+   ],
+   "figure_banque": null,
+   "piege": "la forme trigonométrique هي r(cos θ + i sin θ) مع r > 0 ؛ ما تحبسش ف la forme algébrique."
+  },
+  "Exercice 2 — Nombres complexes|Examen|2": {
+   "enonce_debut": "En déduire la nature du triangle $ABC$.",
+   "competence": "math_ch6_nombres_complexes/K8",
+   "notions": [
+    "nature d'un triangle",
+    "module d'un quotient",
+    "angle de deux vecteurs"
+   ],
+   "idee": "le module ديال (c − b)/(a − b) هو BC/BA، و l'argument ديالو هو l'angle (BA⃗, BC⃗). من 2.a كنقراو les deux informations : الطول والزاوية.",
+   "methode": [
+    "|(c − b)/(a − b)| = BC/BA",
+    "arg((c − b)/(a − b)) ≡ (BA⃗, BC⃗) [2π]",
+    "Lire le module et l'argument trouvés en 2.a",
+    "Traduire : longueurs égales ? angle droit ? en quel sommet ?"
+   ],
+   "tableau": [
+    "|(c − b)/(a − b)| = BC/BA",
+    "arg((c − b)/(a − b)) ≡ (BA⃗ , BC⃗) [2π]",
+    "d'après 2.a : BC/BA = … et (BA⃗ , BC⃗) ≡ … [2π]"
+   ],
+   "figure_banque": "scene:ff5fd9b78c",
+   "piege": "حدد le sommet : الزاوية هنا ف B، حيت b هو اللي كينقص ف le numérateur و ف le dénominateur."
+  },
+  "Exercice 2 — Nombres complexes|Examen|3": {
+   "enonce_debut": "Écrire $z'$ en fonction de $z$.",
+   "competence": null,
+   "notions": [
+    "rotation",
+    "écriture complexe d'une rotation"
+   ],
+   "idee": "l'écriture complexe ديال la rotation ديال le centre Ω(ω) و l'angle θ هي z′ − ω = e^{iθ}(z − ω)، هنا ω = b و θ = π/2.",
+   "methode": [
+    "Écrire z′ − b = e^{iπ/2}(z − b)",
+    "Remplacer e^{iπ/2} par cos(π/2) + i sin(π/2)",
+    "Remplacer b = 3 − 2i et développer",
+    "Isoler z′ et réduire"
+   ],
+   "tableau": [
+    "R(M) = M′ ⇔ z′ − b = e^{iπ/2}(z − b)",
+    "e^{iπ/2} = cos(π/2) + i sin(π/2) = …",
+    "z′ = …(z − 3 + 2i) + 3 − 2i"
+   ],
+   "figure_banque": null,
+   "piege": "ما تنساش تزيد b ف الآخر : z′ = e^{iθ}(z − b) + b، ماشي z′ = e^{iθ}z."
+  },
+  "Exercice 2 — Nombres complexes|Examen|4": {
+   "enonce_debut": "Vérifier que $C$ est l'image de $A$ par $R$.",
+   "competence": null,
+   "notions": [
+    "image d'un point par une rotation"
+   ],
+   "idee": "باش نتحققو بلي C هي l'image ديال A، كنعوضو z ب a ف l'écriture ديال 3.a، وكنشوفو واش كنلقاو c.",
+   "methode": [
+    "Prendre z = a = 3 + 2i dans l'expression de 3.a",
+    "Développer en utilisant i² = −1",
+    "Comparer le résultat avec c = −1 − 2i"
+   ],
+   "tableau": [
+    "C = R(A) ⇔ c = expression de 3.a appliquée à a",
+    "a − 3 = 2i ⇒ i(a − 3) = …",
+    "… + 1 − 2i = ? c"
+   ],
+   "figure_banque": null,
+   "piege": "ما تخلطش : كنعوضو z ب a (l'antécédent)، وكنقارنو مع c (l'image)."
+  },
+  "Exercice 2 — Nombres complexes|Examen|5": {
+   "enonce_debut": "Montrer que les points $A, C$ et $D$ sont alignés.",
+   "competence": "math_ch6_nombres_complexes/K8",
+   "notions": [
+    "alignement de trois points",
+    "quotient réel",
+    "vecteurs colinéaires"
+   ],
+   "idee": "A و C و D alignés يلا كان (d − a)/(c − a) عدد réel، يعني les vecteurs AC⃗ و AD⃗ colinéaires.",
+   "methode": [
+    "Calculer c − a et d − a",
+    "Factoriser par (1 + i)",
+    "Simplifier le quotient (d − a)/(c − a)",
+    "Conclure : quotient réel ⇒ alignement"
+   ],
+   "tableau": [
+    "A, C, D alignés ⇔ (d − a)/(c − a) ∈ ℝ",
+    "c − a = (−1 − 2i) − (3 + 2i) = …",
+    "d − a = (−3 − 4i) − (3 + 2i) = …"
+   ],
+   "figure_banque": null,
+   "piege": "خاص le quotient يكون réel، ماشي imaginaire pur (هداك كيعطي l'orthogonalité)."
+  },
+  "Exercice 2 — Nombres complexes|Examen|6": {
+   "enonce_debut": "Déterminer le rapport de l'homothétie $h$ de centre $C$ et qui transforme $A$ en",
+   "competence": null,
+   "notions": [
+    "homothétie",
+    "rapport d'une homothétie"
+   ],
+   "idee": "l'homothétie ديال le centre C و le rapport k كتحقق CD⃗ = k·CA⃗، يعني d − c = k(a − c). كنحسبو d − c و a − c وكنقارنوهم.",
+   "methode": [
+    "Écrire h(A) = D ⇔ d − c = k(a − c)",
+    "Calculer a − c et d − c",
+    "Factoriser par (1 + i) et lire k = (d − c)/(a − c)"
+   ],
+   "tableau": [
+    "h(A) = D ⇔ CD⃗ = k CA⃗ ⇔ d − c = k(a − c)",
+    "a − c = (3 + 2i) − (−1 − 2i) = …",
+    "d − c = (−3 − 4i) − (−1 − 2i) = …",
+    "k = (d − c)/(a − c) = …"
+   ],
+   "figure_banque": null,
+   "piege": "le rapport ممكن يكون سالب : رد البال للإشارة، D و A ماشي بالضرورة ف نفس الجهة بالنسبة ل C."
+  },
+  "Exercice 2 — Nombres complexes|Examen|7": {
+   "enonce_debut": "Déterminer l'affixe $m$ du point $E$ pour que le quadrilatère $BCDE$ soit un par",
+   "competence": "math_ch6_nombres_complexes/K3",
+   "notions": [
+    "parallélogramme",
+    "affixe d'un vecteur"
+   ],
+   "idee": "BCDE parallélogramme يعني BC⃗ = ED⃗ (رد البال لترتيب les sommets)، وبالأعداد العقدية : c − b = d − m.",
+   "methode": [
+    "Traduire BCDE parallélogramme : BC⃗ = ED⃗",
+    "Écrire l'égalité des affixes : c − b = d − m",
+    "Isoler m puis remplacer b, c et d"
+   ],
+   "tableau": [
+    "BCDE parallélogramme ⇔ BC⃗ = ED⃗",
+    "⇔ c − b = d − m",
+    "m = d − c + b = (−3 − 4i) − (−1 − 2i) + (3 − 2i) = …"
+   ],
+   "figure_banque": "scene:2e109daf9c",
+   "piege": "ترتيب les sommets مهم : BCDE كتعطي BC⃗ = ED⃗، ماشي BC⃗ = DE⃗."
+  },
+  "Exercice 2 — Nombres complexes|Examen|8": {
+   "enonce_debut": "Montrer que $\\dfrac{d - a}{m - b}$ est un nombre réel.",
+   "competence": "math_ch6_nombres_complexes/K2",
+   "notions": [
+    "quotient de complexes",
+    "nombre réel"
+   ],
+   "idee": "كنحسبو d − a و m − b بالقيمة ديال m لي لقينا ف 4.c، ومن بعد le quotient : يلا كانت la partie imaginaire ديالو صفر فهو réel.",
+   "methode": [
+    "Reprendre d − a calculé en 4.a",
+    "Calculer m − b avec m trouvé en 4.c",
+    "Factoriser par (1 + i) et simplifier",
+    "Vérifier que la partie imaginaire du quotient est nulle"
+   ],
+   "tableau": [
+    "d − a = −6 − 6i = −6(1 + i)  (4.a)",
+    "m − b = m − (3 − 2i) = …",
+    "(d − a)/(m − b) = −6(1 + i)/(…) = …"
+   ],
+   "figure_banque": null,
+   "piege": "يلا غلطتي ف m ف 4.c غادي يطيح كلشي : عاود تحقق من m قبل ما تحسب."
+  },
+  "Exercice 2 — Nombres complexes|Examen|9": {
+   "enonce_debut": "En déduire que le quadrilatère $ABED$ est un trapèze isocèle.",
+   "competence": "math_ch6_nombres_complexes/K8",
+   "notions": [
+    "trapèze isocèle",
+    "droites parallèles",
+    "distance AB = |b − a|"
+   ],
+   "idee": "le quotient réel ف 5.a معناه AD⃗ و BE⃗ colinéaires، يعني (AD) ∥ (BE) : هادا trapèze. باش يكون isocèle كنقارنو les deux autres côtés AB و DE.",
+   "methode": [
+    "Déduire de 5.a : (AD) ∥ (BE)",
+    "Vérifier que AD ≠ BE (ce n'est pas un parallélogramme)",
+    "Calculer AB = |b − a| et DE = |m − d|",
+    "Comparer les côtés non parallèles"
+   ],
+   "tableau": [
+    "(d − a)/(m − b) ∈ ℝ ⇒ AD⃗ et BE⃗ colinéaires ⇒ (AD) ∥ (BE)",
+    "AB = |b − a| = |…|",
+    "DE = |m − d| = |…|",
+    "|d − a| et |m − b| égaux ? ⇒ trapèze ou parallélogramme"
+   ],
+   "figure_banque": null,
+   "piege": "parallélogramme حتى هو فيه les côtés opposés متساويين : تأكد بلي AD ≠ BE باش يكون trapèze بصح."
+  },
+  "Exercice 3 — Fonctions numériques|Examen|0": {
+   "enonce_debut": "Montrer que la fonction $h$ est strictement croissante sur $]0; +\\infty[$",
+   "competence": "math_ch5_fonctions_ln/K6",
+   "notions": [
+    "dérivée de ln",
+    "signe de la dérivée",
+    "stricte monotonie"
+   ],
+   "idee": "h(x) = x + ln x : كنحسبو h′(x)، و la dérivée ديال ln x هي 1/x. ف ]0 ; +∞[ كنقراو le signe ديال h′.",
+   "methode": [
+    "Justifier que h est dérivable sur ]0 ; +∞[",
+    "Calculer h′(x) avec (ln x)′ = 1/x",
+    "Étudier le signe de h′(x) pour x > 0"
+   ],
+   "tableau": [
+    "h(x) = x + ln x, x > 0",
+    "h′(x) = 1 + (ln x)′ = …",
+    "x > 0 ⇒ 1/x > 0 ⇒ signe de h′(x) : ?"
+   ],
+   "figure_banque": null,
+   "piege": "ما تنساش x > 0 : هي اللي كتضمن 1/x > 0."
+  },
+  "Exercice 3 — Fonctions numériques|Examen|1": {
+   "enonce_debut": "Déterminer $h([0; +\\infty[)$",
+   "competence": "math_ch1_limites_continuite/K4",
+   "notions": [
+    "image d'un intervalle",
+    "limites de ln en 0⁺ et en +∞"
+   ],
+   "idee": "h continue و strictement croissante على ]0 ; +∞[، إذن l'image ديال l'intervalle هي l'intervalle بين la limite ف 0⁺ و la limite ف +∞.",
+   "methode": [
+    "h continue et strictement croissante sur ]0 ; +∞[ (question 1)",
+    "Calculer lim h(x) quand x → 0⁺",
+    "Calculer lim h(x) quand x → +∞",
+    "Écrire h(]0 ; +∞[) avec ces deux limites"
+   ],
+   "tableau": [
+    "h continue, strictement croissante ⇒ h(]0 ; +∞[) = ]lim₀⁺ h ; lim₊∞ h[",
+    "x → 0⁺ : x → 0 et ln x → … ⇒ h(x) → …",
+    "x → +∞ : x → +∞ et ln x → +∞ ⇒ h(x) → …"
+   ],
+   "figure_banque": "scene:3f5faba168",
+   "piege": "h ماشي معرفة ف 0 : خدم ب ]0 ; +∞[ والحد ف 0⁺، ماشي h(0)."
+  },
+  "Exercice 3 — Fonctions numériques|Examen|2": {
+   "enonce_debut": "En déduire que l'équation $h(x) = 0$ admet une solution unique $\\alpha$ sur $]0;",
+   "competence": "math_ch1_limites_continuite/K5",
+   "notions": [
+    "existence et unicité d'une solution",
+    "bijection",
+    "stricte monotonie"
+   ],
+   "idee": "من la question 2 كنعرفو l'intervalle h(]0 ; +∞[)، يلا 0 كينتمي ليه كاين antécédent، ومع la stricte monotonie كيكون واحد بوحدو.",
+   "methode": [
+    "Utiliser h(]0 ; +∞[) trouvé à la question 2",
+    "Vérifier que 0 appartient à cet intervalle image",
+    "Existence : 0 admet un antécédent α",
+    "Unicité : h strictement croissante (question 1)"
+   ],
+   "tableau": [
+    "h continue et strictement croissante sur ]0 ; +∞[",
+    "0 ∈ h(]0 ; +∞[) ?  (question 2)",
+    "existence d'un antécédent de 0 ; unicité par … ?"
+   ],
+   "figure_banque": "schema:math_croquis_tvi",
+   "piege": "التبرير ديال l'unicité هو la stricte monotonie، ماشي غير la continuité."
+  },
+  "Exercice 3 — Fonctions numériques|Examen|3": {
+   "enonce_debut": "Montrer que $0 < \\alpha < 1$",
+   "competence": "math_ch1_limites_continuite/K5",
+   "notions": [
+    "encadrement d'une solution",
+    "comparaison d'images"
+   ],
+   "idee": "باش نحصرو α، كنقارنو h(α) = 0 مع h(1). وحيت h strictement croissante، الترتيب ديال les images هو نفس الترتيب ديال les antécédents.",
+   "methode": [
+    "Calculer h(1) avec ln 1 = 0",
+    "Comparer h(α) = 0 et h(1)",
+    "Utiliser la stricte croissance de h pour comparer α et 1",
+    "Rappeler α > 0 (domaine de h)"
+   ],
+   "tableau": [
+    "h(1) = 1 + ln 1 = …",
+    "h(α) = 0 et h(1) … 0",
+    "h strictement croissante : h(α) < h(1) ⇔ α … 1"
+   ],
+   "figure_banque": null,
+   "piege": "ما تحاولش تحسب α : غير قارن h(α) مع h(1)."
+  },
+  "Exercice 3 — Fonctions numériques|Examen|4": {
+   "enonce_debut": "Vérifier que $h\\left(\\dfrac{1}{\\alpha}\\right) = \\alpha + \\dfrac{1}{\\alpha}$",
+   "competence": "math_ch5_fonctions_ln/K3",
+   "notions": [
+    "ln(1/a) = −ln a",
+    "utilisation de h(α) = 0"
+   ],
+   "idee": "كنحسبو h(1/α) ونستعملو ln(1/α) = −ln α، ومن h(α) = 0 كنستخرجو ln α بدلالة α.",
+   "methode": [
+    "Remplacer x par 1/α dans h(x) = x + ln x",
+    "Utiliser ln(1/a) = −ln a",
+    "De h(α) = 0, exprimer ln α en fonction de α",
+    "Remplacer dans h(1/α)"
+   ],
+   "tableau": [
+    "h(1/α) = 1/α + ln(1/α)",
+    "ln(1/α) = −ln α",
+    "h(α) = 0 ⇔ α + ln α = 0 ⇔ ln α = …",
+    "h(1/α) = 1/α − ln α = …"
+   ],
+   "figure_banque": null,
+   "piege": "ln(1/α) = −ln α ماشي 1/ln α."
+  },
+  "Exercice 3 — Fonctions numériques|Examen|5": {
+   "enonce_debut": "En déduire que $h\\left(\\dfrac{1}{\\alpha}\\right) > 2$",
+   "competence": "math_ch2_derivation_etude_fonctions/K4",
+   "notions": [
+    "inégalité a + 1/a > 2",
+    "signe d'une différence",
+    "identité remarquable"
+   ],
+   "idee": "من 4.a عندنا h(1/α) = α + 1/α. باش نقارنو مع 2 كندرسو le signe ديال α + 1/α − 2 : كنوحدو المقام وكيبان un carré.",
+   "methode": [
+    "Utiliser 4.a : h(1/α) = α + 1/α",
+    "Étudier la différence α + 1/α − 2",
+    "Réduire au même dénominateur α",
+    "Reconnaître une identité remarquable et utiliser 0 < α < 1 (3.b)"
+   ],
+   "tableau": [
+    "h(1/α) − 2 = α + 1/α − 2",
+    "= (α² − 2α + 1)/α = (…)²/α",
+    "α > 0 et α ≠ 1 (3.b) ⇒ signe : ?"
+   ],
+   "figure_banque": null,
+   "piege": "خاص α ≠ 1 باش تكون l'inégalité stricte : (α − 1)² > 0 غير يلا α ≠ 1."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|0": {
+   "enonce_debut": "Calculer $\\lim_{x \\to +\\infty} f(x)$ et interpréter le résultat géométriquement.",
+   "competence": null,
+   "notions": [
+    "limite en +∞",
+    "croissances comparées",
+    "asymptote horizontale"
+   ],
+   "idee": "كنكتبو x e^{−x+1} على شكل e·(x/eˣ)، ومن بعد كنستعملو la croissance comparée : eˣ كتغلب x ف +∞.",
+   "methode": [
+    "Écrire f(x) = 2 − e·(x/eˣ)",
+    "Utiliser lim eˣ/x = +∞ (croissances comparées)",
+    "En déduire la limite de x/eˣ, puis de f(x)",
+    "Interpréter : asymptote horizontale y = ℓ"
+   ],
+   "tableau": [
+    "f(x) = 2 − x·e^{−x+1} = 2 − e·(x/eˣ)",
+    "lim (x→+∞) eˣ/x = +∞ ⇒ x/eˣ → …",
+    "f(x) → … ⇒ asymptote d'équation y = …"
+   ],
+   "figure_banque": null,
+   "piege": "x·e^{−x+1} ف +∞ هي ∞ × 0 : ما تقولش x → +∞ إذن الجداء → +∞."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|1": {
+   "enonce_debut": "Calculer $\\lim_{x \\to -\\infty} f(x)$.",
+   "competence": null,
+   "notions": [
+    "limite en −∞",
+    "limite d'un produit"
+   ],
+   "idee": "ف −∞ ما كايناش forme indéterminée : −x + 1 → +∞ إذن e^{−x+1} → +∞، و x → −∞.",
+   "methode": [
+    "Limite de −x + 1 puis de e^{−x+1} quand x → −∞",
+    "Limite du produit x·e^{−x+1} (règle des signes)",
+    "Limite de 2 − x·e^{−x+1}"
+   ],
+   "tableau": [
+    "x → −∞ : −x + 1 → +∞ ⇒ e^{−x+1} → +∞",
+    "x·e^{−x+1} → (−∞)(+∞) = …",
+    "f(x) = 2 − x·e^{−x+1} → …"
+   ],
+   "figure_banque": null,
+   "piege": "رد البال للناقص قدام x·e^{−x+1} : 2 − (−∞)."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|2": {
+   "enonce_debut": "Montrer que $\\lim_{x \\to -\\infty} \\dfrac{f(x)}{x} = -\\infty$ et interpréter le r",
+   "competence": null,
+   "notions": [
+    "branche parabolique",
+    "limite de f(x)/x"
+   ],
+   "idee": "كنقسمو f(x) على x : f(x)/x = 2/x − e^{−x+1}. يلا f(x)/x → ∞ ف −∞ مع f(x) → ∞، كاينة branche parabolique ف اتجاه l'axe des ordonnées.",
+   "methode": [
+    "Diviser : f(x)/x = 2/x − e^{−x+1}",
+    "Limites de 2/x et de e^{−x+1} en −∞",
+    "Conclure sur la limite de f(x)/x",
+    "Interpréter avec lim f(x) = +∞ (2.a)"
+   ],
+   "tableau": [
+    "f(x)/x = 2/x − e^{−x+1}",
+    "x → −∞ : 2/x → 0 ; e^{−x+1} → …",
+    "lim f = +∞ et lim f(x)/x = ±∞ ⇒ branche parabolique de direction …"
+   ],
+   "figure_banque": null,
+   "piege": "f(x)/x → ∞ كتعطي la direction (Oy)، ماشي (Ox) : (Ox) هي ملي f(x)/x → 0."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|3": {
+   "enonce_debut": "Montrer que pour tout $x$ de $\\mathbb{R}$ : $f'(x) = (x-1)e^{-x+1}$.",
+   "competence": null,
+   "notions": [
+    "dérivée d'un produit",
+    "dérivée de e^{u}"
+   ],
+   "idee": "f(x) = 2 − x·e^{−x+1} : la dérivée ديال produit هي (uv)′ = u′v + uv′، و (e^{−x+1})′ = −e^{−x+1}.",
+   "methode": [
+    "Poser u(x) = x, v(x) = e^{−x+1}",
+    "Dériver : u′ = 1, v′ = −e^{−x+1}",
+    "f′ = −(u′v + uv′)",
+    "Factoriser par e^{−x+1}"
+   ],
+   "tableau": [
+    "(uv)′ = u′v + uv′ ; (e^{u})′ = u′e^{u}",
+    "f′(x) = −[1·e^{−x+1} + x·(−e^{−x+1})]",
+    "= −e^{−x+1}(1 − x) = …"
+   ],
+   "figure_banque": null,
+   "piege": "(e^{−x+1})′ = −e^{−x+1} : ما تنساش la dérivée ديال −x + 1."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|4": {
+   "enonce_debut": "Dresser le tableau de variations de la fonction $f$.",
+   "competence": null,
+   "notions": [
+    "tableau de variations",
+    "signe de f′",
+    "extremum"
+   ],
+   "idee": "e^{−x+1} > 0 ديما، إذن le signe ديال f′(x) هو le signe ديال x − 1. ومن بعد كنعمرو le tableau ب f(1) و les limites.",
+   "methode": [
+    "Signe de f′(x) = signe de (x − 1) car e^{−x+1} > 0",
+    "Calculer f(1)",
+    "Reporter les limites des questions 1 et 2.a",
+    "Dresser le tableau avec les flèches"
+   ],
+   "tableau": [
+    "e^{−x+1} > 0 ⇒ signe f′(x) = signe (x − 1)",
+    "f′(x) = 0 ⇔ x = 1 ; f(1) = 2 − 1·e⁰ = …",
+    "x : −∞ … 1 … +∞ | f′ : ? 0 ?"
+   ],
+   "figure_banque": null,
+   "piege": "ما تنساش تكتب les limites ف les extrémités ديال le tableau (questions 1 و 2.a)."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|5": {
+   "enonce_debut": "Calculer $f''(x)$ pour tout $x$ de $\\mathbb{R}$.",
+   "competence": null,
+   "notions": [
+    "dérivée seconde",
+    "dérivée d'un produit"
+   ],
+   "idee": "f″ هي la dérivée ديال f′(x) = (x − 1)e^{−x+1}، وهادي عاوتاني produit.",
+   "methode": [
+    "Poser u(x) = x − 1, v(x) = e^{−x+1}",
+    "f″ = u′v + uv′",
+    "Factoriser par e^{−x+1} et réduire"
+   ],
+   "tableau": [
+    "f′(x) = (x − 1)e^{−x+1}",
+    "f″(x) = 1·e^{−x+1} + (x − 1)(−e^{−x+1})",
+    "= e^{−x+1}[1 − (x − 1)] = …"
+   ],
+   "figure_banque": null,
+   "piege": "−(x − 1) = −x + 1 : رد البال للإشارة ملي كتحل القوس."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|6": {
+   "enonce_debut": "Montrer que la courbe $(C)$ admet un point d'inflexion d'abscisse 2.",
+   "competence": null,
+   "notions": [
+    "point d'inflexion",
+    "signe de f″"
+   ],
+   "idee": "point d'inflexion كاين ملي f″ كتنعدم وكتبدل le signe. le signe ديال f″(x) هو le signe ديال 2 − x حيت l'exponentielle موجبة.",
+   "methode": [
+    "Signe de f″(x) : e^{−x+1} > 0",
+    "Résoudre f″(x) = 0",
+    "Vérifier le changement de signe de part et d'autre de 2",
+    "Calculer f(2) pour les coordonnées"
+   ],
+   "tableau": [
+    "f″(x) = (2 − x)e^{−x+1}  (4.a)",
+    "f″(x) = 0 ⇔ 2 − x = 0",
+    "x < 2 : f″(x) … 0 ; x > 2 : f″(x) … 0",
+    "f(2) = 2 − 2e^{−1} ≈ …"
+   ],
+   "figure_banque": null,
+   "piege": "f″(2) = 0 بوحدها ما كافياش : خاص f″ تبدل le signe."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|7": {
+   "enonce_debut": "Construire la courbe $(C)$ dans le repère $(O, \\vec{i}, \\vec{j})$ (on prend : $f",
+   "competence": "math_ch2_derivation_etude_fonctions/K9",
+   "notions": [
+    "construction d'une courbe",
+    "asymptote",
+    "point d'inflexion"
+   ],
+   "idee": "كنجمعو كلشي : l'asymptote y = 2 ف +∞، la branche parabolique ف −∞، le minimum، le point d'inflexion، ومن بعد كنرسمو.",
+   "methode": [
+    "Tracer l'asymptote horizontale (question 1)",
+    "Placer le minimum (1 ; f(1)) avec tangente horizontale",
+    "Placer I(2 ; 1,25) et le point (0 ; f(0))",
+    "Respecter variations et concavité ; branche vers le haut en −∞"
+   ],
+   "tableau": [
+    "Asymptote : y = 2 en +∞",
+    "Min : (1 ; f(1)), tangente horizontale",
+    "I(2 ; 1,25) ; f(0) = 2 − 0·e = …",
+    "en −∞ : branche parabolique de direction (Oy)"
+   ],
+   "figure_banque": null,
+   "piege": "رد البال ل la concavité : la courbe convexe قبل I و concave من بعد."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|8": {
+   "enonce_debut": "Déterminer la valeur minimale de la fonction $f$ et en déduire que pour tout $x$",
+   "competence": null,
+   "notions": [
+    "valeur minimale",
+    "inégalité déduite d'un minimum"
+   ],
+   "idee": "من le tableau ديال 3.b كنقراو la valeur minimale ديال f، ومن بعد f(x) ≥ min كنحولوها ل e^{x−1} ≥ x بالضرب ف e^{x−1} > 0.",
+   "methode": [
+    "Lire la valeur minimale sur le tableau (3.b)",
+    "Écrire f(x) ≥ f(1) pour tout x",
+    "Transformer : 2 − x e^{−x+1} ≥ f(1)",
+    "Multiplier par e^{x−1} > 0 et conclure"
+   ],
+   "tableau": [
+    "∀x ∈ ℝ : f(x) ≥ f(1) = …",
+    "2 − x·e^{−x+1} ≥ … ⇔ x·e^{−x+1} ≤ …",
+    "× e^{x−1} > 0 : x ≤ …"
+   ],
+   "figure_banque": null,
+   "piege": "ملي كنضربو ف e^{x−1} ما كيتبدلش اتجاه l'inégalité حيت e^{x−1} > 0."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|9": {
+   "enonce_debut": "En utilisant une intégration par parties, calculer : $\\int_0^2 x e^{-x} \\, dx$.",
+   "competence": null,
+   "notions": [
+    "intégration par parties",
+    "primitive de e^{−x}"
+   ],
+   "idee": "intégration par parties : ∫u v′ = [uv] − ∫u′v. كنختارو u(x) = x باش تولي u′ = 1، و v′(x) = e^{−x}.",
+   "methode": [
+    "Poser u(x) = x, v′(x) = e^{−x}",
+    "Calculer u′(x) = 1 et v(x) = −e^{−x}",
+    "Appliquer la formule entre 0 et 2",
+    "Calculer la dernière intégrale ∫₀² e^{−x} dx"
+   ],
+   "tableau": [
+    "∫ₐᵇ u v′ = [uv]ₐᵇ − ∫ₐᵇ u′ v",
+    "u = x, v′ = e^{−x} ⇒ u′ = 1, v = −e^{−x}",
+    "∫₀² x e^{−x} dx = [−x e^{−x}]₀² + ∫₀² e^{−x} dx = …"
+   ],
+   "figure_banque": null,
+   "piege": "la primitive ديال e^{−x} هي −e^{−x} : ما تنساش الناقص."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|10": {
+   "enonce_debut": "En déduire que $\\int_0^2 f(x) \\, dx = 4 - e + 3e^{-1}$.",
+   "competence": null,
+   "notions": [
+    "linéarité de l'intégrale",
+    "e^{−x+1} = e·e^{−x}"
+   ],
+   "idee": "كنكتبو f(x) = 2 − e·x e^{−x} حيت e^{−x+1} = e·e^{−x}، ومن بعد la linéarité ديال l'intégrale و le résultat ديال 7.a.",
+   "methode": [
+    "Écrire e^{−x+1} = e·e^{−x}",
+    "Linéarité : ∫₀² f = ∫₀² 2 dx − e∫₀² x e^{−x} dx",
+    "Utiliser 7.a",
+    "Développer et simplifier"
+   ],
+   "tableau": [
+    "e^{−x+1} = e·e^{−x} ⇒ f(x) = 2 − e·x e^{−x}",
+    "∫₀² f(x) dx = [2x]₀² − e·∫₀² x e^{−x} dx",
+    "= 4 − e·(1 − 3e^{−2}) = …"
+   ],
+   "figure_banque": null,
+   "piege": "e · 3e^{−2} = 3e^{−1} : رد البال للأسس."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|11": {
+   "enonce_debut": "Soit $g$ la restriction de $f$ à l'intervalle $]-\\infty, 1]$. Montrer que $g$ ad",
+   "competence": "math_ch1_limites_continuite/K7",
+   "notions": [
+    "fonction réciproque",
+    "restriction",
+    "image d'un intervalle"
+   ],
+   "idee": "g هي f على ]−∞ ; 1] : continue و strictement décroissante، إذن bijection من ]−∞ ; 1] نحو J = g(]−∞ ; 1]).",
+   "methode": [
+    "g continue sur ]−∞ ; 1] (f dérivable)",
+    "g strictement décroissante (tableau de 3.b)",
+    "J = [g(1) ; lim(x→−∞) g(x)[",
+    "Conclure : g admet une réciproque définie sur J"
+   ],
+   "tableau": [
+    "g continue et strictement monotone sur I ⇒ bijection de I sur J = g(I)",
+    "I = ]−∞ ; 1] : g strictement décroissante",
+    "J = [g(1) ; lim₋∞ g[ = …"
+   ],
+   "figure_banque": "scene:d81bbe20f7",
+   "piege": "décroissante كتقلب الترتيب : J كيبدا من g(1) وكيمشي حتى la limite ف −∞."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|12": {
+   "enonce_debut": "Construire la courbe représentative de $g^{-1}$ dans le même repère $(O, \\vec{i}",
+   "competence": "math_ch1_limites_continuite/K8",
+   "notions": [
+    "courbe de la réciproque",
+    "symétrie par rapport à y = x"
+   ],
+   "idee": "la courbe ديال g⁻¹ هي la symétrique ديال la courbe ديال g بالنسبة ل la droite y = x. كناخدو غير الجزء ديال (C) لي x ≤ 1.",
+   "methode": [
+    "Tracer la droite (Δ) : y = x",
+    "Garder la partie de (C) sur ]−∞ ; 1]",
+    "Symétriser les points clés : (a ; b) → (b ; a)",
+    "Transformer la branche infinie : direction (Oy) ↔ direction (Ox)"
+   ],
+   "tableau": [
+    "(C_{g⁻¹}) = symétrique de (C_g) par rapport à (Δ) : y = x",
+    "M(a ; b) ∈ (C_g) ⇔ M′(b ; a) ∈ (C_{g⁻¹})",
+    "(1 ; 1) ∈ (C_g) ⇒ (… ; …) ∈ (C_{g⁻¹})",
+    "branche de (C_g) en −∞, direction (Oy) ⇒ pour g⁻¹ en +∞ : direction …"
+   ],
+   "figure_banque": "scene:28df7f5123",
+   "piege": "ما ترسمش la symétrique ديال (C) كاملة : غير la restriction على ]−∞ ; 1]."
+  },
+  "Problème — Étude de fonctions et calcul intégral|Examen|13": {
+   "enonce_debut": "À partir de la courbe représentative de $g^{-1}$, déterminer $\\lim_{x \\to +\\inft",
+   "competence": "math_ch2_derivation_etude_fonctions/K6",
+   "notions": [
+    "lecture graphique",
+    "branche parabolique",
+    "limite de g⁻¹(x)/x"
+   ],
+   "idee": "la branche parabolique ديال (C_g) ف −∞ ف اتجاه (Oy)، ملي كنديرو la symétrie بالنسبة ل y = x كتولي ف +∞ ف اتجاه (Ox)، وهادشي كيترجم ب la limite ديال g⁻¹(x)/x.",
+   "methode": [
+    "Lire sur la courbe : lim(x→+∞) g⁻¹(x)",
+    "Identifier la direction de la branche parabolique de (C_{g⁻¹}) en +∞",
+    "Traduire cette direction en limite de g⁻¹(x)/x"
+   ],
+   "tableau": [
+    "(C_g) en −∞ : branche parabolique de direction (Oy)",
+    "symétrie par rapport à (Δ) : (Oy) ↔ (Ox)",
+    "branche parabolique de direction (Ox) ⇔ lim g⁻¹(x)/x = …"
+   ],
+   "figure_banque": null,
+   "piege": "ما تخلطش : direction (Ox) كتعني g⁻¹(x)/x → 0، و direction (Oy) كتعني الخارج → ∞."
+  }
+ },
+ "audit": [
+  {
+   "cle": "Exercice 2 — Nombres complexes|Examen|0",
+   "probleme": "hors cours du 1er semestre : équation du second degré dans ℂ (nombres complexes, 2e partie)."
+  },
+  {
+   "cle": "Exercice 2 — Nombres complexes|Examen|1",
+   "probleme": "La correction encadre e^{iπ/2} (forme exponentielle, 2e semestre) alors que la forme trigonométrique est demandée : cos(π/2) + i sin(π/2)."
+  },
+  {
+   "cle": "Exercice 2 — Nombres complexes|Examen|3",
+   "probleme": "hors cours du 1er semestre : écriture complexe d'une rotation. De plus la correction laisse z′ = i(z − 3) + 1 − 2i sans la réduire : forme attendue z′ = iz + 1 − 5i."
+  },
+  {
+   "cle": "Exercice 2 — Nombres complexes|Examen|4",
+   "probleme": "hors cours du 1er semestre : rotation (image d'un point par R)."
+  },
+  {
+   "cle": "Exercice 2 — Nombres complexes|Examen|6",
+   "probleme": "hors cours du 1er semestre : homothétie (rapport k). La correction écrit aussi des égalités vecteur = nombre complexe (CA⃗ = a − c) au lieu de passer par les affixes."
+  },
+  {
+   "cle": "Exercice 2 — Nombres complexes|Examen|9",
+   "probleme": "La correction ne vérifie pas que ABED n'est pas un parallélogramme (il faut AD ≠ BE : |d − a| = 6√2 et |m − b| = 2√2) et note e l'affixe de E alors que l'énoncé la nomme m."
+  },
+  {
+   "cle": "Exercice 3 — Fonctions numériques|Examen|1",
+   "probleme": "Coquille d'énoncé : « h([0; +∞[) » alors que h n'est définie que sur ]0; +∞[ ; il faut lire h(]0; +∞[)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen",
+   "probleme": "Exercice câblé sur math_ch2 (dérivation) alors que c'est un problème sur la fonction exponentielle et le calcul intégral (2e semestre) ; seules les questions 5, 8.a, 8.b et 8.c se traitent avec les résultats précédents sans manipuler l'exponentielle."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|0",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (limite en +∞ par croissances comparées)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|1",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (limite de x·e^{−x+1} en −∞)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|2",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (limite de f(x)/x en −∞)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|3",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (dérivée de e^{−x+1})."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|4",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (signe de e^{−x+1} pour le tableau de variations)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|5",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (dérivée seconde)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|6",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle. De plus f(2) = 2 − 2/e ≈ 1,26 (la correction écrit ≈ 1,25 ; l'énoncé de la question 5 retient 1,25)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|8",
+   "probleme": "hors cours du 1er semestre : fonction exponentielle (inégalité e^{x−1} ≥ x)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|9",
+   "probleme": "hors cours du 1er semestre : calcul intégral (intégration par parties)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|10",
+   "probleme": "hors cours du 1er semestre : calcul intégral (linéarité de l'intégrale)."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|11",
+   "probleme": "La correction ne cite pas la continuité de g sur ]−∞, 1], nécessaire avec la stricte monotonie pour conclure à la bijection."
+  },
+  {
+   "cle": "Problème — Étude de fonctions et calcul intégral|Examen|12",
+   "probleme": "La correction contient une ligne fausse et confuse : « Asymptote verticale x=1 (car … ? Non, car g⁻¹(1)=1 …) » ; (C_{g⁻¹}) n'a pas d'asymptote verticale, cette ligne est à supprimer."
+  }
+ ]
+}
