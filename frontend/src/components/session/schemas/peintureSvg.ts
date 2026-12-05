@@ -1288,3 +1288,266 @@ export const POSE_PATINEUR: Pose = { hanche: [0, -82], cou: [10, -132], tete: [1
 /** Une pose de quelqu'un qui pousse : buste penché en avant, bras tendus vers la poignée. */
 export const POSE_POUSSE: Pose = { hanche: [0, -76], cou: [30, -118], tete: [42, -132], genouAv: [24, -44], piedAv: [30, -2], genouAr: [-16, -40], piedAr: [-40, -6],
   coudeAv: [52, -104], mainAv: [74, -100], coudeAr: [52, -104], mainAr: [74, -100] };
+
+// ── SVT génétique et géologie ──
+// (05/12/2026) ADN, chromosomes, cellules, ARN polymérase, ribosome, ARNt ; volcan, magma, eau, roches métamorphiques.
+// Couleurs du lexique (docs/lexique-visuel/genetique.md) : bases A rouge, T jaune, C bleu, G vert, U magenta ; squelette
+// de l'ADN indigo, de l'ARN orange ; ribosome turquoise ; ARNt vert pâle ; noyau violet ; cytoplasme rosé ; phosphate orange.
+
+const g1 = (v: number) => v.toFixed(1);
+
+/** Couleur de chaque base azotée (lexique génétique). */
+export const BASE_COULEUR: Record<string, string> = { A: '#dc2626', T: '#ca8a04', C: '#2563eb', G: '#16a34a', U: '#c026d3' };
+/** La base complémentaire dans l'ADN. */
+export const COMPLEMENT_ADN: Record<string, string> = { A: 'T', T: 'A', G: 'C', C: 'G' };
+
+/** Une animation SMIL sur un attribut de géométrie : `vals` régulièrement espacées, cycle refermé sur la première. */
+export function animer(attr: string, vals: (string | number)[], dur: number, { debut = 0, fermer = true, keyTimes = '' } = {}): string {
+  const v = fermer ? [...vals, vals[0]] : vals;
+  return `<animate attributeName="${attr}" values="${v.join(';')}"${keyTimes ? ` keyTimes="${keyTimes}"` : ''} dur="${dur}s"${debut ? ` begin="${-debut}s"` : ''} repeatCount="indefinite"/>`;
+}
+
+/** Une sphère peinte (dégradé radial, reflet en haut à gauche) : `id` de son dégradé à définir avec `defsSphere`. */
+export function defsSphere(id: string, clair: string, fonce: string): string {
+  return `<radialGradient id="${id}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.25" stop-color="${clair}"/><stop offset="1" stop-color="${fonce}"/></radialGradient>`;
+}
+
+/**
+ * La double hélice d'ADN qui TOURNE sur son axe vertical (cx), de y1 à y2. Dix paires de bases par tour, comme l'ADN B.
+ * Les deux squelettes sucre-phosphate sont indigo, les phosphates orange, chaque barreau est coupé en deux couleurs :
+ * la base et sa complémentaire (A=T, G≡C). La rotation se calcule (16 images par tour) : x = cx ± R·sin(2π·y/pas + φ).
+ */
+export function doubleHelice(p: string, cx: number, y1: number, y2: number, { rayon = 46, pas = 200, sequence = 'ATGCCGTAGCATTGACGGTACT', periode = 8 } = {}): string {
+  const N = 16, n = Math.floor((y2 - y1) / (pas / 10));
+  const phases = Array.from({ length: N }, (_, j) => 2 * Math.PI * j / N);
+  const xs = (y: number, phi: number, s: number) => cx + s * rayon * Math.sin(2 * Math.PI * (y - y1) / pas + phi);
+  const brin = (s: number, phi: number) => {
+    let d = '';
+    for (let y = y1; y <= y2 + 0.1; y += 4) d += `${d ? 'L' : 'M'}${g1(xs(y, phi, s))} ${g1(y)} `;
+    return d.trim();
+  };
+  const squelette = (s: number, couleur: string) => {
+    const ds = phases.map(ph => brin(s, ph));
+    return `<path d="${ds[0]}" fill="none" stroke="${couleur}" stroke-width="9" stroke-linecap="round">${animer('d', ds, periode)}</path>
+      <path d="${ds[0]}" fill="none" stroke="#e0e7ff" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round">${animer('d', ds, periode)}</path>`;
+  };
+  let barreaux = '', phosphates = '';
+  for (let i = 0; i < n; i++) {
+    const y = y1 + (i + 0.5) * pas / 10;
+    const b = sequence[i % sequence.length], c = COMPLEMENT_ADN[b];
+    const xa = phases.map(ph => g1(xs(y, ph, 1))), xb = phases.map(ph => g1(xs(y, ph, -1)));
+    // un barreau vu de face est long, vu par la tranche il disparaît : sa profondeur règle son opacité
+    const op = phases.map(ph => (0.55 + 0.45 * Math.abs(Math.cos(2 * Math.PI * (y - y1) / pas + ph))).toFixed(2));
+    barreaux += `<line x1="${xa[0]}" y1="${y}" x2="${cx}" y2="${y}" stroke="${BASE_COULEUR[b]}" stroke-width="7">${animer('x1', xa, periode)}${animer('opacity', op, periode)}</line>`
+      + `<line x1="${cx}" y1="${y}" x2="${xb[0]}" y2="${y}" stroke="${BASE_COULEUR[c]}" stroke-width="7">${animer('x2', xb, periode)}${animer('opacity', op, periode)}</line>`;
+    phosphates += `<circle cx="${xa[0]}" cy="${y}" r="5.5" fill="url(#${p}-phos)">${animer('cx', xa, periode)}</circle>`
+      + `<circle cx="${xb[0]}" cy="${y}" r="5.5" fill="url(#${p}-phos)">${animer('cx', xb, periode)}</circle>`;
+  }
+  return `<g><defs>${defsSphere(`${p}-phos`, '#fdba74', '#c2410c')}</defs>
+    ${squelette(-1, '#4338ca')}${barreaux}${squelette(1, '#6366f1')}${phosphates}</g>`;
+}
+
+/** Une capsule (bâtonnet arrondi) de A à B, demi-largeur w : la forme d'un bras de chromatide. */
+function capsule(ax: number, ay: number, bx: number, by: number, w: number): string {
+  const L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L * w, ny = (bx - ax) / L * w;
+  return `M${g1(ax + nx)} ${g1(ay + ny)} L${g1(bx + nx)} ${g1(by + ny)} A${w} ${w} 0 0 0 ${g1(bx - nx)} ${g1(by - ny)} L${g1(ax - nx)} ${g1(ay - ny)} A${w} ${w} 0 0 0 ${g1(ax + nx)} ${g1(ay + ny)} Z`;
+}
+
+/** Dégradé d'un chromosome (une couleur par chromosome d'une paire d'homologues). */
+export function defsChromosome(p: string, nom: string, couleur: string): string {
+  return `<linearGradient id="${p}-chr-${nom}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.3" stop-color="${couleur}"/><stop offset="1" stop-color="${couleur}" stop-opacity="0.75"/></linearGradient>`;
+}
+
+/**
+ * Une chromatide en forme de V, centromère en (x, y), bras de longueur h/2 qui traînent du côté `traine` (−1 gauche, +1
+ * droite, 0 droits). Chaque position peut s'animer : `xs`/`ys` donnent le centromère image par image.
+ */
+export function chromatide(p: string, nom: string, xs: number[], ys: number[], h: number, traine: number[], periode: number, { keyTimes = '' } = {}): string {
+  const w = Math.max(3.2, h * 0.11);
+  const bras = (i: number, s: number) => capsule(xs[i], ys[i], xs[i] + traine[i] * h * 0.16, ys[i] + s * h / 2, w);
+  const d1 = xs.map((_, i) => bras(i, -1)), d2 = xs.map((_, i) => bras(i, 1));
+  const anime = xs.length > 1;
+  const a = (attr: string, v: (string | number)[]) => anime ? animer(attr, v, periode, { fermer: false, keyTimes }) : '';
+  return `<path d="${d1[0]}" fill="url(#${p}-chr-${nom})" stroke="#1e1b4b" stroke-opacity="0.45" stroke-width="1">${a('d', d1)}</path>
+    <path d="${d2[0]}" fill="url(#${p}-chr-${nom})" stroke="#1e1b4b" stroke-opacity="0.45" stroke-width="1">${a('d', d2)}</path>
+    <circle cx="${g1(xs[0])}" cy="${g1(ys[0])}" r="${g1(w * 0.75)}" fill="#1e1b4b">${a('cx', xs.map(g1))}${a('cy', ys.map(g1))}</circle>`;
+}
+
+/** Un chromosome à deux chromatides sœurs (forme en X), centromère en (x, y), immobile ou animé par `xs`/`ys`. */
+export function chromosomeX(p: string, nom: string, x: number, y: number, h: number, { xs = [x], ys = [y], periode = 1, keyTimes = '' } = {}): string {
+  const e = Math.max(3.2, h * 0.11) * 0.95;
+  const a = (attr: string, v: number[]) => xs.length > 1 ? animer(attr, v.map(g1), periode, { fermer: false, keyTimes }) : '';
+  // le centromère commun qui tient les deux chromatides sœurs
+  return chromatide(p, nom, xs.map(v => v - e), ys, h, xs.map(() => -1), periode, { keyTimes })
+    + chromatide(p, nom, xs.map(v => v + e), ys, h, xs.map(() => 1), periode, { keyTimes })
+    + `<ellipse cx="${g1(xs[0])}" cy="${g1(ys[0])}" rx="${g1(e * 1.7)}" ry="${g1(e * 1.05)}" fill="#1e1b4b">${a('cx', xs)}${a('cy', ys)}</ellipse>`;
+}
+
+/** Les dégradés d'une cellule animale peinte (cytoplasme rosé, noyau violet). */
+export function defsCellule(p: string): string {
+  return `<defs>
+    <radialGradient id="${p}-cyto" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fdf2f8" stop-opacity="0.95"/><stop offset="0.7" stop-color="#f9a8d4" stop-opacity="0.6"/><stop offset="1" stop-color="#db2777" stop-opacity="0.55"/></radialGradient>
+    <radialGradient id="${p}-noyau" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ede9fe"/><stop offset="0.55" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b21b6"/></radialGradient>
+    <radialGradient id="${p}-nucleole" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#3b0764"/></radialGradient>
+    <radialGradient id="${p}-centro" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fef9c3"/><stop offset="0.35" stop-color="#facc15" stop-opacity="0.8"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient>
+  </defs>`;
+}
+
+/** Le corps d'une cellule animale peinte : cytoplasme rosé, membrane, ombre portée ; la membrane respire doucement. */
+export function cellule(p: string, cx: number, cy: number, rx: number, ry: number, { periode = 5 } = {}): string {
+  return `<ellipse cx="${cx + 5}" cy="${cy + ry * 0.92}" rx="${rx * 0.9}" ry="${ry * 0.13}" fill="url(#${p}-ombre)"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${p}-cyto)" stroke="#f472b6" stroke-width="2.5">${animer('rx', [rx, rx + 2, rx], periode)}${animer('ry', [ry, ry - 2, ry], periode)}</ellipse>
+    <ellipse cx="${g1(cx - rx * 0.35)}" cy="${g1(cy - ry * 0.45)}" rx="${g1(rx * 0.3)}" ry="${g1(ry * 0.12)}" fill="#fff" fill-opacity="0.35"/>`;
+}
+
+/** Un noyau peint (enveloppe, nucléole, pores). */
+export function noyauPeint(p: string, cx: number, cy: number, rx: number, ry: number, { nucleole = true, pores = 10 } = {}): string {
+  let d = '';
+  for (let i = 0; i < pores; i++) {
+    const t = i / pores * 2 * Math.PI + 0.3;
+    d += `<circle cx="${g1(cx + Math.cos(t) * rx)}" cy="${g1(cy + Math.sin(t) * ry)}" r="2.6" fill="#f5f3ff"/>`;
+  }
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${p}-noyau)" stroke="#4c1d95" stroke-width="2.5"/>${d}
+    ${nucleole ? `<circle cx="${g1(cx + rx * 0.25)}" cy="${g1(cy + ry * 0.15)}" r="${g1(Math.min(rx, ry) * 0.22)}" fill="url(#${p}-nucleole)"/>` : ''}`;
+}
+
+/** L'ARN polymérase peinte : une grosse enzyme vert-bleu translucide, qui glisse le long de l'ADN (cx animé). */
+export function polymerase(p: string, xs: number[], y: number, periode: number, { rx = 34, ry = 26 } = {}): string {
+  return `<defs><radialGradient id="${p}-pol" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ccfbf1" stop-opacity="0.95"/><stop offset="0.6" stop-color="#2dd4bf" stop-opacity="0.8"/><stop offset="1" stop-color="#0f766e" stop-opacity="0.85"/></radialGradient></defs>
+    <ellipse cx="${xs[0]}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${p}-pol)" stroke="#115e59" stroke-width="2">${animer('cx', xs, periode)}</ellipse>
+    <ellipse cx="${xs[0] - rx * 0.3}" cy="${y - ry * 0.45}" rx="${rx * 0.35}" ry="${ry * 0.18}" fill="#fff" fill-opacity="0.45">${animer('cx', xs.map(v => g1(v - rx * 0.3)), periode)}</ellipse>`;
+}
+
+/** Les deux sous-unités peintes d'un ribosome (turquoise), centrées en x, posées sur l'ARNm en y ; `xs` le fait avancer. */
+export function ribosomePeint(p: string, xs: number[], y: number, periode: number, { s = 1, keyTimes = '' } = {}): string {
+  const a = (v: number[]) => animer('cx', v.map(g1), periode, { fermer: false, keyTimes });
+  return `<defs><radialGradient id="${p}-ribo" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ccfbf1"/><stop offset="0.5" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></radialGradient></defs>
+    <ellipse cx="${xs[0]}" cy="${y - 26 * s}" rx="${44 * s}" ry="${28 * s}" fill="url(#${p}-ribo)" stroke="#134e4a" stroke-width="2">${a(xs)}</ellipse>
+    <ellipse cx="${xs[0]}" cy="${y + 15 * s}" rx="${36 * s}" ry="${15 * s}" fill="url(#${p}-ribo)" stroke="#134e4a" stroke-width="2">${a(xs)}</ellipse>`;
+}
+
+/** Le dégradé d'une perle d'acide aminé. */
+export function defsPerle(p: string, nom: string, couleur: string): string {
+  return defsSphere(`${p}-aa-${nom}`, couleur, '#1f2937');
+}
+
+// ── géologie ──
+
+/** Dégradés des roches et des enveloppes de la Terre (coupes de géologie). */
+export function defsGeologie(p: string): string {
+  return `<defs>
+    <linearGradient id="${p}-eau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc" stop-opacity="0.85"/><stop offset="1" stop-color="#1e3a8a" stop-opacity="0.9"/></linearGradient>
+    <linearGradient id="${p}-litho" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64748b"/><stop offset="0.18" stop-color="#334155"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+    <linearGradient id="${p}-basalte" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57534e"/><stop offset="1" stop-color="#292524"/></linearGradient>
+    <linearGradient id="${p}-gabbro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78716c"/><stop offset="1" stop-color="#44403c"/></linearGradient>
+    <linearGradient id="${p}-manteauL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#65a30d"/><stop offset="1" stop-color="#365314"/></linearGradient>
+    <linearGradient id="${p}-continent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6a46c"/><stop offset="0.5" stop-color="#a16207"/><stop offset="1" stop-color="#713f12"/></linearGradient>
+    <linearGradient id="${p}-astheno" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2410c"/><stop offset="1" stop-color="#7c2d12"/></linearGradient>
+    <linearGradient id="${p}-sediments" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#ca8a04"/></linearGradient>
+    <linearGradient id="${p}-cone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#78716c"/><stop offset="0.45" stop-color="#57534e"/><stop offset="1" stop-color="#1c1917"/></linearGradient>
+    <radialGradient id="${p}-magma" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fef08a"/><stop offset="0.45" stop-color="#f97316"/><stop offset="1" stop-color="#b91c1c"/></radialGradient>
+    <radialGradient id="${p}-lueur" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fdba74" stop-opacity="0.95"/><stop offset="0.6" stop-color="#f97316" stop-opacity="0.55"/><stop offset="1" stop-color="#ea580c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}-goutte" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#e0f2fe"/><stop offset="0.5" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></radialGradient>
+    <radialGradient id="${p}-fumee" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#e5e7eb" stop-opacity="0.9"/><stop offset="1" stop-color="#6b7280" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}-fumeeNoire" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#27272a" stop-opacity="0.95"/><stop offset="1" stop-color="#0a0a0a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}-ombre" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>`;
+}
+
+/** La houle : la surface de la mer qui ondule entre x1 et x2 (vagues calculées : y = y0 + a·sin(kx − ωt)). */
+export function houle(x1: number, x2: number, y0: number, { a = 3, longueur = 60, periode = 3, couleur = '#e0f2fe' } = {}): string {
+  const N = 8;
+  const ds = Array.from({ length: N }, (_, j) => {
+    let d = '';
+    for (let x = x1; x <= x2 + 0.1; x += 6) d += `${d ? 'L' : 'M'}${g1(x)} ${g1(y0 + a * Math.sin(2 * Math.PI * (x / longueur - j / N)))} `;
+    return d.trim();
+  });
+  return `<path d="${ds[0]}" fill="none" stroke="${couleur}" stroke-width="2.5" stroke-opacity="0.9">${animer('d', ds, periode)}</path>`;
+}
+
+/** Des bouffées qui montent, grossissent et s'effacent (fumée d'un volcan, panache d'un fumeur noir). */
+export function panache(p: string, x: number, y: number, { hauteur = 110, derive = 40, r0 = 7, r1 = 28, n = 4, periode = 4, noire = false } = {}): string {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    s += `<circle cx="${x}" cy="${y}" r="${r0}" fill="url(#${p}-${noire ? 'fumeeNoire' : 'fumee'})" opacity="0">`
+      + `${animer('cy', [y, y - hauteur], periode, { debut: i * periode / n, fermer: false })}`
+      + `${animer('cx', [x, x + derive], periode, { debut: i * periode / n, fermer: false })}`
+      + `${animer('r', [r0, r1], periode, { debut: i * periode / n, fermer: false })}`
+      + `${animer('opacity', [0.95, 0.7, 0], periode, { debut: i * periode / n, fermer: false })}</circle>`;
+  }
+  return s;
+}
+
+/**
+ * Un volcan peint, base au sol en (x, ySol) : cône de roche, cratère qui rougeoie, coulée de lave qui pulse et panache
+ * de fumée qui monte.
+ */
+export function volcan(p: string, x: number, ySol: number, largeur: number, hauteur: number, { fumee = true, periode = 4, panacheH = 0 } = {}): string {
+  const w = largeur / 2, yh = ySol - hauteur, c = largeur * 0.09;
+  return `<g>
+    <path d="M${x - w} ${ySol} Q${g1(x - w * 0.35)} ${g1(ySol - hauteur * 0.55)} ${g1(x - c)} ${yh} L${g1(x + c)} ${yh} Q${g1(x + w * 0.35)} ${g1(ySol - hauteur * 0.55)} ${x + w} ${ySol} Z" fill="url(#${p}-cone)" stroke="#1c1917" stroke-width="1.5"/>
+    <ellipse cx="${x}" cy="${yh}" rx="${g1(c * 1.1)}" ry="${g1(c * 0.35)}" fill="url(#${p}-magma)">${animer('ry', [g1(c * 0.35), g1(c * 0.5)], periode / 2)}</ellipse>
+    <path d="M${g1(x + c * 0.4)} ${g1(yh + 2)} Q${g1(x + w * 0.2)} ${g1(ySol - hauteur * 0.55)} ${g1(x + w * 0.32)} ${g1(ySol - hauteur * 0.15)}" fill="none" stroke="#f97316" stroke-width="${g1(Math.max(2.5, largeur * 0.035))}" stroke-linecap="round" opacity="0.85">${animer('opacity', [0.55, 1], periode / 2)}</path>
+    ${fumee ? panache(p, x, yh - 6, { hauteur: panacheH || hauteur * 1.1, derive: largeur * 0.45, r0: largeur * 0.06, r1: Math.min(largeur * 0.22, 26), periode }) : ''}
+  </g>`;
+}
+
+/**
+ * Des gouttes qui suivent un chemin (liste de points), à la queue leu leu : magma qui monte, eau libérée par la plaque.
+ * `n` gouttes décalées dans le temps ; chacune apparaît au départ et s'efface à l'arrivée.
+ */
+export function gouttes(p: string, chemin: [number, number][], { n = 3, periode = 4, r = 6, eau = false } = {}): string {
+  const xs = chemin.map(c => g1(c[0])), ys = chemin.map(c => g1(c[1]));
+  const op = chemin.map((_, i) => (i === 0 || i === chemin.length - 1 ? 0 : 1));
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const o = { debut: i * periode / n, fermer: false };
+    s += `<circle cx="${xs[0]}" cy="${ys[0]}" r="${r}" fill="url(#${p}-${eau ? 'goutte' : 'magma'})" opacity="0">${animer('cx', xs, periode, o)}${animer('cy', ys, periode, o)}${animer('opacity', op, periode, o)}</circle>`;
+  }
+  return s;
+}
+
+/**
+ * Un échantillon de roche peint, tenu dans la main : bloc anguleux, foliation, cristaux repères.
+ * `type` : 'basalte' (sombre, grenu fin), 'schisteVert' (chlorite verte), 'schisteBleu' (aiguilles de glaucophane),
+ * 'eclogite' (grenats rouges sur fond vert de jadéite), 'ophiolite' (vert sombre, serpentine), 'granite'.
+ */
+export function rocheEchantillon(p: string, nom: string, x: number, y: number, r: number, type: 'basalte' | 'schisteVert' | 'schisteBleu' | 'eclogite' | 'ophiolite' | 'granite'): string {
+  const fonds: Record<string, [string, string]> = {
+    basalte: ['#57534e', '#1c1917'], schisteVert: ['#86efac', '#166534'], schisteBleu: ['#93c5fd', '#1e3a8a'],
+    eclogite: ['#a7f3d0', '#14532d'], ophiolite: ['#4d7c0f', '#14290f'], granite: ['#fde4cf', '#9a7b6b'],
+  };
+  const [cl, fo] = fonds[type];
+  const pts = [[-1, -0.35], [-0.55, -0.85], [0.3, -0.95], [1, -0.4], [0.9, 0.45], [0.25, 0.8], [-0.7, 0.65]]
+    .map(([u, v]) => `${g1(x + u * r)} ${g1(y + v * r * 0.75)}`).join(' L');
+  let details = '';
+  if (type === 'schisteVert' || type === 'schisteBleu') for (let k = -2; k <= 2; k++)
+    details += `<path d="M${g1(x - r * 0.8)} ${g1(y + k * r * 0.2)} Q${x} ${g1(y + k * r * 0.2 - r * 0.12)} ${g1(x + r * 0.8)} ${g1(y + k * r * 0.2 - r * 0.05)}" fill="none" stroke="#f8fafc" stroke-opacity="0.35" stroke-width="1.2"/>`;
+  if (type === 'schisteBleu') for (let k = 0; k < 7; k++) {
+    const u = Math.cos(k * 2.3) * 0.6, v = Math.sin(k * 1.7) * 0.4;
+    details += `<path d="M${g1(x + u * r - 5)} ${g1(y + v * r + 1.5)} L${g1(x + u * r + 5)} ${g1(y + v * r - 1.5)}" stroke="#1e1b4b" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+  if (type === 'eclogite') for (let k = 0; k < 7; k++) {
+    const u = Math.cos(k * 2.3) * 0.6, v = Math.sin(k * 1.7) * 0.42;
+    details += `<circle cx="${g1(x + u * r)}" cy="${g1(y + v * r)}" r="${g1(r * 0.12)}" fill="url(#${p}-grenat)"/>`;
+  }
+  if (type === 'basalte' || type === 'granite') for (let k = 0; k < 9; k++) {
+    const u = Math.cos(k * 2.7) * 0.65, v = Math.sin(k * 1.9) * 0.45;
+    details += `<circle cx="${g1(x + u * r)}" cy="${g1(y + v * r)}" r="${type === 'granite' ? 2.4 : 1.2}" fill="${type === 'granite' ? '#3f3f46' : '#a8a29e'}" fill-opacity="0.8"/>`;
+  }
+  if (type === 'ophiolite') details += `<path d="M${g1(x - r * 0.6)} ${g1(y - r * 0.1)} Q${x} ${g1(y + r * 0.3)} ${g1(x + r * 0.6)} ${g1(y - r * 0.2)}" fill="none" stroke="#bef264" stroke-opacity="0.5" stroke-width="1.5"/>`;
+  return `<g>
+    <defs><linearGradient id="${p}-roche-${nom}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${cl}"/><stop offset="1" stop-color="${fo}"/></linearGradient>
+    ${defsSphere(`${p}-grenat`, '#f87171', '#7f1d1d')}</defs>
+    <ellipse cx="${x + 3}" cy="${g1(y + r * 0.72)}" rx="${g1(r * 0.9)}" ry="${g1(r * 0.14)}" fill="url(#${p}-ombre)"/>
+    <path d="M${pts} Z" fill="url(#${p}-roche-${nom})" stroke="#0f172a" stroke-opacity="0.6" stroke-width="1.5" stroke-linejoin="round"/>
+    ${details}
+    <path d="M${g1(x - r * 0.75)} ${g1(y - r * 0.3)} L${g1(x - r * 0.45)} ${g1(y - r * 0.62)} L${g1(x + r * 0.2)} ${g1(y - r * 0.7)}" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  </g>`;
+}
+
+/** Des marques qui défilent le long d'un chemin (la plaque qui avance, les fonds qui s'écartent) : tirets animés. */
+export function defilementSur(d: string, { couleur = '#f8fafc', trait = 8, vide = 26, periode = 3, largeur = 3, opacite = 0.55 } = {}): string {
+  const pas = trait + vide;
+  return `<path d="${d}" fill="none" stroke="${couleur}" stroke-opacity="${opacite}" stroke-width="${largeur}" stroke-linecap="round" stroke-dasharray="${trait} ${vide}">${animer('stroke-dashoffset', [pas, 0], periode, { fermer: false })}</path>`;
+}
