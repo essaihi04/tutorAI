@@ -965,6 +965,7 @@ async function runDemo() {
   try { for (let i = 0; i < DEMO.length && ST.demo; i++) {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
+    if (!/demoType|demoSel/.test(String(s.run))) $("#exao").hidden = true; // le tableau ne cache plus l'écran de l'oscilloscope pendant les gestes ; il revient pour les calculs
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
     await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt

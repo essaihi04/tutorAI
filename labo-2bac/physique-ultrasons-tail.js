@@ -182,7 +182,8 @@ function toast(msg, kind = "") { const t = $("#toast"); t.textContent = msg; t.c
 /* ------------------------------------------------------------ caméra */
 const CAMS = { wide: { p: [-0.2, 0.6, 1.12], t: [-0.22, 0.1, -0.14] }, bench: { p: [-0.26, 0.42, 0.62], t: [-0.22, 0.06, -0.08] }, gen: { p: [-0.6, 0.27, 0.36], t: [-0.6, 0.06, -0.2] },
   rail: () => ({ p: [RX0 + ST.x2 + 0.01, 0.2, RZ + 0.2], t: [RX0 + ST.x2, 0.012, RZ - 0.02] }), thermo: { p: [THM.x - 0.08, 0.3, 0.2], t: [THM.x - 0.04, 0.07, THM.z] }, cnt: { p: [CNT.x, 0.25, 0.42], t: [CNT.x, 0.03, CNT.z] },
-  emit: { p: [RX0 + 0.1, 0.2, 0.32], t: [RX0 + 0.1, 0.05, RZ] } };
+  emit: { p: [RX0 + 0.1, 0.2, 0.32], t: [RX0 + 0.1, 0.05, RZ] },
+  count: { p: [-0.21, 0.34, 0.48], t: [-0.18, 0.07, -0.06] } }; // écran ET règle : on voit R₂ glisser pendant que les courbes défilent
 let camFocus = null, camBusy = false; // dernière vue voulue (action ou guide), rétablie à la fin de chaque geste
 const look = (k) => { camFocus = k; const c = CAMS[k]; focusCam(typeof c === "function" ? c() : c); };
 /*legende*/ /* légende d'une vue d'observation : chaque objet ou résultat est nommé (étiquette + trait de rappel), sans donner la réponse attendue dans le tableau */
@@ -356,10 +357,10 @@ function doAlign() { if (Math.abs(ST.al) < 0.02) return toast("R₂ est déjà f
 function startMove(dir) {
   if (ST.mv) { ST.mv.on = true; ST.mv.dir = dir; return; }
   if (ST.busy || ST.q.length) return busyToast();
-  ST.mv = { dir, on: true, x: ST.x2 }; if (camFocus !== "scr") look("scr"); L.ctl.enabled = false;
+  ST.mv = { dir, on: true, x: ST.x2 }; if (camFocus !== "scr" && camFocus !== "count") look("scr"); L.ctl.enabled = false;
 }
 function stopMove() { const m = ST.mv; if (!m) return; ST.mv = null; L.ctl.enabled = true; if (ST.x0 != null && !ST.dRead) once("cntH", "info", "Chaque fois que les courbes reviennent en phase, compte +1 (menu de R₂ ou compteur).", "count"); }
-function stepR2(dmm) { if (ST.mv) return; ST.x2T = clamp(ST.x2T + dmm / 1000, XMIN, XMAX); if (camFocus !== "scr") look("scr"); }
+function stepR2(dmm) { if (ST.mv) return; ST.x2T = clamp(ST.x2T + dmm / 1000, XMIN, XMAX); if (camFocus !== "scr" && camFocus !== "count") look("scr"); }
 function moveR1(dcm) {
   if (isBusy()) return busyToast(); ST.x1T = clamp((ST.x1T == null ? ST.x1 : ST.x1T) + dcm / 100, 0.12, 0.3); ST.r1Ever++;
   if (ST.x0 != null && !ST.dRead) ST.r1Moved++;
@@ -709,8 +710,8 @@ const DEMO = [
   { k: "Générateur", t: "On allume le générateur en mode continu : l'émetteur E vibre à N ≈ 40 kHz (ultrasons). On note N.", why: "gen", cam: "gen", run: () => doGen("cont"), wait: 1.2 },
   { k: "Sensibilité", t: "On règle la sensibilité horizontale sur 10 µs/div : quatre périodes de chaque sinusoïde sur l'écran.", why: "sens", cam: "scr", run: () => setSens(10), wait: 1.2 },
   { k: "Orientation", t: "La voie 2 est faible : on oriente R₂ face à l'émetteur, sur le même axe que R₁. Sa courbe grandit.", why: "align", cam: "bench", run: doAlign, wait: 1 },
-  { k: "Départ", t: "On déplace R₂ par petits pas jusqu'à ce que les deux courbes soient en phase, puis on met le compteur à zéro.", why: "phase0", cam: "scr", run: demoStart, wait: 1 },
-  { k: "Coïncidences", t: "On éloigne R₂ lentement (R₁ reste fixe) : chaque retour en phase des deux courbes compte pour une longueur d'onde. On va jusqu'à 10.", why: "count", cam: "scr", run: () => demoCount(10), wait: 1 },
+  { k: "Départ", t: "On déplace R₂ par petits pas jusqu'à ce que les deux courbes soient en phase, puis on met le compteur à zéro.", why: "phase0", cam: "count", run: demoStart, wait: 1 },
+  { k: "Coïncidences", t: "On éloigne R₂ lentement (R₁ reste fixe) : chaque retour en phase des deux courbes compte pour une longueur d'onde. On va jusqu'à 10.", why: "count", cam: "count", run: () => demoCount(10), wait: 1 },
   { k: "Distance d", t: "Dixième coïncidence : on lit la position de R₂ sur la règle ; d = position finale − position de départ.", why: "readD", cam: "rail", run: doRead, wait: 1.5 },
   { k: "λ = d / k", t: "Dans le tableau, on calcule la longueur d'onde λ = d / k, en mm.", why: "lambda", cam: "bench", run: () => demoType("L", want("L")[0]), wait: 1 },
   { k: "v = λ · N", t: "On calcule la célérité v = λ · N : mm × kHz donne directement des m/s.", why: "celerite", cam: "bench", run: () => demoType("V", want("V")[0]), wait: 1 },
