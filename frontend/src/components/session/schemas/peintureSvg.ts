@@ -1142,7 +1142,7 @@ export function diapasonEtBille(p: string, x: number, ySol: number, { dur = 1.6,
  * Une cuve d'eau vue en perspective, un compte-gouttes au-dessus : une goutte tombe toutes les `periode` secondes et
  * des rides circulaires s'étalent à la célérité `v` (unités du schéma par seconde), r = v·(t − t_chute).
  */
-export function cuveEtGouttes(p: string, cx: number, cy: number, rx: number, ry: number, { v = 120, periode = 1, rides = 4, dur = 0, images = 40, pipette = true } = {}): string {
+export function cuveEtGouttes(p: string, cx: number, cy: number, rx: number, ry: number, { v = 120, periode = 1, rides = 4, dur = 0, images = 40, pipette = true, hPipette = 175 } = {}): string {
   const D = dur || periode * rides;
   const ts = instants(D, images);
   const k = ry / rx; // aplatissement de la perspective
@@ -1154,7 +1154,7 @@ export function cuveEtGouttes(p: string, cx: number, cy: number, rx: number, ry:
     const op = age.map((u, i) => (R[i] > rx * 1.05 || u > D - 0.05 ? 0 : Math.max(0, 1 - R[i] / (rx * 1.1))).toFixed(2));
     return `<ellipse cx="${cx}" cy="${cy}" rx="${nb(R[0])}" ry="${nb(R[0] * k)}" fill="none" stroke="#e0f2fe" stroke-width="3" opacity="${op[0]}" clip-path="url(#${clip})">${animerValeurs('rx', R.map(nb), D)}${animerValeurs('ry', R.map(q => nb(q * k)), D)}${animerValeurs('opacity', op, D)}</ellipse>`;
   };
-  const yPip = cy - 175;
+  const yPip = cy - hPipette;
   const goutteY = ts.map(t => { const u = ((t % periode) + periode) % periode; return u < tChute ? nb(yPip + 32 + (cy - yPip - 32) * (u / tChute) ** 2) : nb(yPip + 32); });
   const goutteO = ts.map(t => { const u = ((t % periode) + periode) % periode; return u < tChute || u > 0.8 * periode ? '1' : '0'; });
   return `<g>
@@ -1244,20 +1244,25 @@ export function flecheAnimee(de: (t: number) => Pt, a: (t: number) => Pt, couleu
 }
 
 /** Un chariot de supermarché (panier grillagé, poignée, roues) décalé de `dx(t)` : il avance avec celui qui le pousse. */
-export function chariot(p: string, x: number, ySol: number, dx: (t: number) => number, { dur = 2, images = 30 } = {}): string {
+export function chariot(p: string, x: number, ySol: number, dx: (t: number) => number, { dur = 2, images = 30, k = 1 } = {}): string {
   const ts = instants(dur, images), o = ts.map(dx);
+  // X(u, g) : abscisse d'un point du chariot (u en unités du dessin à l'échelle 1), décalé de g
+  const X = (u: number, g: number) => nb(x + u * k + g), Y = (v: number) => nb(ySol - v * k);
   const d = (f: (g: number) => string) => o.map(f);
-  const panier = d(g => `M${nb(x + g)} ${ySol - 112} L${nb(x + 150 + g)} ${ySol - 112} L${nb(x + 132 + g)} ${ySol - 48} L${nb(x + 16 + g)} ${ySol - 48} Z`);
-  let grille = '';
-  const grilleD = d(g => { grille = ''; for (let i = 1; i < 7; i++) grille += `M${nb(x + 2.3 * i + g + i * 19)} ${ySol - 112} L${nb(x + 16 + g + i * 16.6)} ${ySol - 48} `; return grille + `M${nb(x + 5 + g)} ${ySol - 90} L${nb(x + 144 + g)} ${ySol - 90} M${nb(x + 10 + g)} ${ySol - 69} L${nb(x + 138 + g)} ${ySol - 69}`; });
-  const chassis = d(g => `M${nb(x - 22 + g)} ${ySol - 120} L${nb(x + g)} ${ySol - 112} M${nb(x + 16 + g)} ${ySol - 48} L${nb(x + 22 + g)} ${ySol - 18} L${nb(x + 128 + g)} ${ySol - 18} L${nb(x + 132 + g)} ${ySol - 48}`);
-  const roue = (rx: number) => `<circle cx="${nb(x + rx + o[0])}" cy="${ySol - 9}" r="9" fill="#111827" stroke="#9ca3af" stroke-width="3">${animerValeurs('cx', o.map(g => nb(x + rx + g)), dur)}</circle>`;
+  const panier = d(g => `M${X(0, g)} ${Y(112)} L${X(150, g)} ${Y(112)} L${X(132, g)} ${Y(48)} L${X(16, g)} ${Y(48)} Z`);
+  const grilleD = d(g => {
+    let s = '';
+    for (let i = 1; i < 7; i++) s += `M${X(i * 21.4, g)} ${Y(112)} L${X(16 + i * 16.6, g)} ${Y(48)} `;
+    return s + `M${X(5, g)} ${Y(90)} L${X(144, g)} ${Y(90)} M${X(10, g)} ${Y(69)} L${X(138, g)} ${Y(69)}`;
+  });
+  const chassis = d(g => `M${X(-22, g)} ${Y(120)} L${X(0, g)} ${Y(112)} M${X(16, g)} ${Y(48)} L${X(22, g)} ${Y(18)} L${X(128, g)} ${Y(18)} L${X(132, g)} ${Y(48)}`);
+  const roue = (u: number) => `<circle cx="${X(u, o[0])}" cy="${Y(9)}" r="${nb(9 * k)}" fill="#111827" stroke="#9ca3af" stroke-width="3">${animerValeurs('cx', o.map(g => X(u, g)), dur)}</circle>`;
   return `<g>
-    <ellipse cx="${nb(x + 75 + o[0])}" cy="${ySol + 2}" rx="85" ry="6" fill="url(#${p}-ombre)">${animerValeurs('cx', o.map(g => nb(x + 75 + g)), dur)}</ellipse>
-    ${cheminAnime(panier, dur, `fill="#94a3b8" fill-opacity="0.22" stroke="#cbd5e1" stroke-width="4" stroke-linejoin="round"`)}
-    ${cheminAnime(grilleD, dur, 'stroke="#cbd5e1" stroke-opacity="0.75" stroke-width="1.8" fill="none"')}
-    ${cheminAnime(chassis, dur, 'stroke="#94a3b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"')}
-    ${cheminAnime(d(g => `M${nb(x - 30 + g)} ${ySol - 120} L${nb(x - 14 + g)} ${ySol - 120}`), dur, 'stroke="#dc2626" stroke-width="9" stroke-linecap="round" fill="none"')}
+    <ellipse cx="${X(75, o[0])}" cy="${ySol + 2}" rx="${nb(85 * k)}" ry="6" fill="url(#${p}-ombre)">${animerValeurs('cx', o.map(g => X(75, g)), dur)}</ellipse>
+    ${cheminAnime(panier, dur, `fill="#94a3b8" fill-opacity="0.22" stroke="#cbd5e1" stroke-width="${nb(4 * k)}" stroke-linejoin="round"`)}
+    ${cheminAnime(grilleD, dur, 'stroke="#cbd5e1" stroke-opacity="0.75" stroke-width="1.6" fill="none"')}
+    ${cheminAnime(chassis, dur, `stroke="#94a3b8" stroke-width="${nb(5 * k)}" stroke-linecap="round" stroke-linejoin="round" fill="none"`)}
+    ${cheminAnime(d(g => `M${X(-30, g)} ${Y(120)} L${X(-14, g)} ${Y(120)}`), dur, `stroke="#dc2626" stroke-width="${nb(9 * k)}" stroke-linecap="round" fill="none"`)}
     ${roue(30)}${roue(120)}
   </g>`;
 }
@@ -1550,4 +1555,18 @@ export function rocheEchantillon(p: string, nom: string, x: number, y: number, r
 export function defilementSur(d: string, { couleur = '#f8fafc', trait = 8, vide = 26, periode = 3, largeur = 3, opacite = 0.55 } = {}): string {
   const pas = trait + vide;
   return `<path d="${d}" fill="none" stroke="${couleur}" stroke-opacity="${opacite}" stroke-width="${largeur}" stroke-linecap="round" stroke-dasharray="${trait} ${vide}">${animer('stroke-dashoffset', [pas, 0], periode, { fermer: false })}</path>`;
+}
+
+// ── Physique (suite) ──
+/** Un appareil photo (boîtier noir, objectif, flash) ; `flash[i]` (0→1) : l'éclair du flash à chaque image. */
+export function appareilPhoto(p: string, x: number, y: number, flash: number[], dur: number): string {
+  const op = flash.map(v => v.toFixed(2));
+  return `<g>
+    <rect x="${x - 30}" y="${y - 18}" width="60" height="38" rx="6" fill="url(#${p}-noir)" stroke="#000" stroke-opacity="0.5"/>
+    <rect x="${x - 22}" y="${y - 25}" width="18" height="8" rx="2" fill="#374151"/>
+    <circle cx="${x + 2}" cy="${y + 1}" r="13" fill="url(#${p}-metalV)"/><circle cx="${x + 2}" cy="${y + 1}" r="8" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+    <circle cx="${x - 1}" cy="${y - 2}" r="2.5" fill="#fff" opacity="0.6"/>
+    <rect x="${x + 14}" y="${y - 14}" width="11" height="7" rx="1.5" fill="#e5e7eb"/>
+    <circle cx="${x + 19}" cy="${y - 11}" r="22" fill="#fff" opacity="${op[0]}">${animerValeurs('opacity', op, dur)}</circle>
+  </g>`;
 }

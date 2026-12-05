@@ -1,27 +1,55 @@
 import type { ScientificSchema } from './types';
+import { BAC_PENCIL as P, BAC_PENCIL_FONT as FONT, pencilDefs } from './pencilPalette';
+import {
+  afficheur, bosse, bouchon, capteur, chariot, cordeOndulante, coureur, defsPeinture, defsPhysique, flecheAnimee, fusee, instants, mainQuiTient,
+  POSE_PATINEUR, POSE_POUSSE, regle, surfaceEau,
+} from './peintureSvg';
+
+// Une main secoue la corde : la bosse passe sous A puis sous B (diodes), y(x, t) = s(t − (x − xS)/v), v = 260 unités/s.
+// En bas, une onde à la surface de l'eau : le bouchon monte et descend sur place.
+const OM_DUR = 4, OM_IM = 48, OM_XS = 170, OM_Y0 = 190, OM_XA = 390, OM_XB = 650;
+const omY = (x: number, t: number) => bosse(t - 0.2 - (x - OM_XS) / 260, 0.6, 52);
+const omLed = (x: number) => instants(OM_DUR, OM_IM).map(t => (omY(x, t) > 4 ? 1 : 0));
+const omVu = (x: number) => instants(OM_DUR, OM_IM).map(t => (t - 0.2 - (x - OM_XS) / 260 >= 0 && t < OM_DUR - 0.1 ? 1 : 0));
+const omEau = (x: number, t: number) => 9 * Math.sin(2 * Math.PI * (t / 1 - (x - 40) / 180));
+const TX = (x: number, y: number, s: string, c: string, taille = 21, ancre = 'middle') =>
+  `<text x="${x}" y="${y}" text-anchor="${ancre}" font-size="${taille}" fill="${c}" font-family="${FONT}">${s}</text>`;
 
 export const phys_ondes_mecaniques: ScientificSchema = {
   id: 'phys_ondes_mecaniques',
   title: 'Ondes mécaniques progressives — propagation et retard',
   subject: 'physics',
-  keywords: ['onde', 'mécanique', 'progressive', 'perturbation', 'propagation', 'retard', 'célérité', 'transversale', 'longitudinale', 'موجة', 'انتشار'],
+  keywords: ['onde', 'mécanique', 'progressive', 'perturbation', 'propagation', 'retard', 'célérité', 'transversale', 'longitudinale', 'موجة', 'انتشار', 'corde', 'capteurs'],
   category: 'diagram',
   viewBox: '0 0 850 480',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `<text x="425" y="34" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a" font-family="system-ui">ONDE MÉCANIQUE PROGRESSIVE</text><text x="425" y="55" text-anchor="middle" font-size="13" fill="#64748b" font-family="system-ui">موجة ميكانيكية متوالية — الانتشار والتأخر الزمني</text>` },
-    { id: 'propagation', label: 'Propagation', delay: 300, svgContent: `<rect x="38" y="76" width="500" height="225" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/><text x="58" y="101" font-size="13" font-weight="bold" fill="#1d4ed8" font-family="system-ui">Deux photographies de la même impulsion</text><text x="58" y="124" font-size="12" fill="#475569" font-family="system-ui">à t₁</text><line x1="90" y1="166" x2="500" y2="166" stroke="#94a3b8" stroke-width="2"/><path d="M90 166 L205 166 Q235 166 250 126 Q265 166 295 166 L500 166" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><text x="58" y="208" font-size="12" fill="#475569" font-family="system-ui">à t₂ &gt; t₁</text><line x1="90" y1="250" x2="500" y2="250" stroke="#94a3b8" stroke-width="2"/><path d="M90 250 L330 250 Q360 250 375 210 Q390 250 420 250 L500 250" fill="none" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/><line x1="250" y1="118" x2="375" y2="202" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrowGreen)"/><text x="330" y="143" font-size="12" font-weight="bold" fill="#15803d" font-family="system-ui">sens de propagation</text><circle cx="465" cy="250" r="6" fill="#f97316"/><line x1="465" y1="226" x2="465" y2="275" stroke="#f97316" stroke-width="1.5" stroke-dasharray="4,3"/><text x="450" y="291" font-size="11" fill="#c2410c" font-family="system-ui">un point du milieu oscille sur place</text>` },
-    { id: 'retard', label: 'Retard et célérité', delay: 750, svgContent: `<rect x="568" y="76" width="244" height="225" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/><text x="690" y="101" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a" font-family="system-ui">Mesure entre deux capteurs</text><line x1="600" y1="151" x2="780" y2="151" stroke="#64748b" stroke-width="2"/><circle cx="620" cy="151" r="8" fill="#2563eb"/><circle cx="760" cy="151" r="8" fill="#f97316"/><text x="620" y="134" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8" font-family="system-ui">A</text><text x="760" y="134" text-anchor="middle" font-size="12" font-weight="bold" fill="#c2410c" font-family="system-ui">B</text><line x1="620" y1="181" x2="760" y2="181" stroke="#7c3aed" stroke-width="2" marker-start="url(#arrowPurple)" marker-end="url(#arrowPurple)"/><text x="690" y="202" text-anchor="middle" font-size="12" fill="#6d28d9" font-family="system-ui">distance d = AB</text><text x="590" y="232" font-size="13" fill="#334155" font-family="system-ui">τ = tB − tA</text><text x="590" y="257" font-size="17" font-weight="bold" fill="#0369a1" font-family="system-ui">v = d / τ</text><text x="590" y="282" font-size="11" fill="#475569" font-family="system-ui">d en m · τ en s · v en m·s⁻¹</text>` },
-    { id: 'bilan', label: 'Bilan', delay: 1150, svgContent: `<rect x="38" y="326" width="774" height="126" rx="14" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/><text x="425" y="351" text-anchor="middle" font-size="14" font-weight="bold" fill="#854d0e" font-family="system-ui">Ce qui se propage — et ce qui ne se transporte pas</text><circle cx="75" cy="382" r="8" fill="#16a34a"/><text x="92" y="387" font-size="12" fill="#374151" font-family="system-ui">La perturbation avance de proche en proche dans un milieu matériel.</text><circle cx="75" cy="411" r="8" fill="#2563eb"/><text x="92" y="416" font-size="12" fill="#374151" font-family="system-ui">L’onde transporte de l’énergie et une information.</text><circle cx="75" cy="440" r="8" fill="#ef4444"/><text x="92" y="445" font-size="12" fill="#374151" font-family="system-ui">Elle ne transporte pas globalement la matière du milieu.</text>` },
+    { id: 'propagation', label: 'Propagation', delay: 0, svgContent: `${pencilDefs('phom')}${defsPeinture('phom')}${defsPhysique('phom')}
+      ${capteur('phom', OM_XA, 72, 270, omLed(OM_XA), OM_DUR, { bague: P.observed, faisceau: 40 })}
+      ${capteur('phom', OM_XB, 72, 270, omLed(OM_XB), OM_DUR, { bague: P.control, faisceau: 40 })}
+      ${cordeOndulante(OM_XS, 850, OM_Y0, omY, { dur: OM_DUR, images: OM_IM })}
+      ${mainQuiTient('phom', t => [OM_XS, OM_Y0 - omY(OM_XS, t)], { dur: OM_DUR, images: OM_IM })}
+      ${TX(OM_XA - 38, 82, 'A', P.observed, 26)}${TX(OM_XB - 38, 82, 'B', P.control, 26)}
+      <path d="M200 40 L360 40" stroke="${P.positive}" stroke-width="4" marker-end="url(#phom-green-arrow)"/>${TX(280, 28, 'propagation', P.positive, 19)}` },
+    { id: 'retard', label: 'Retard et célérité', delay: 600, svgContent: `
+      ${afficheur(OM_XA + 70, 52, 'tA', { couleur: P.observed, taille: 19, visible: omVu(OM_XA), dur: OM_DUR })}
+      ${afficheur(OM_XB + 70, 52, 'tB', { couleur: P.control, taille: 19, visible: omVu(OM_XB), dur: OM_DUR })}
+      ${regle(OM_XA, 280, OM_XB - OM_XA, 10)}${TX((OM_XA + OM_XB) / 2, 330, 'd = AB', P.ink, 21)}
+      ${TX(760, 290, 'τ = tB − tA', P.reference, 22)}${TX(760, 325, 'v = d / τ', P.positive, 24)}` },
+    { id: 'bilan', label: 'Énergie sans matière', delay: 1100, svgContent: `
+      ${surfaceEau('phom', 30, 820, 410, 470, omEau, { dur: 1, images: 24 })}
+      ${bouchon('phom', 300, t => 401 - omEau(300, t), { dur: 1, images: 24 })}
+      ${TX(300, 370, 'le bouchon reste', P.control, 20)}
+      <path d="M520 370 L740 370" stroke="${P.positive}" stroke-width="3" marker-end="url(#phom-green-arrow)"/>${TX(630, 356, 'énergie transportée', P.positive, 20)}` },
   ],
   annotations: [
-    { id: 'a1', x: 38, y: 76, width: 500, height: 225, label: 'Propagation', description: 'La même perturbation est observée plus loin à une date ultérieure.', color: '#2563eb' },
-    { id: 'a2', x: 568, y: 76, width: 244, height: 225, label: 'Retard τ', description: 'Le retard entre A et B vaut τ = tB − tA ; la célérité est v = d/τ.', color: '#7c3aed' },
-    { id: 'a3', x: 38, y: 326, width: 774, height: 126, label: 'Transport', description: 'Une onde transporte énergie et information, sans transport global de matière.', color: '#16a34a' },
+    { id: 'a1', x: 160, y: 20, width: 680, height: 230, label: 'Propagation', description: 'La perturbation avance de proche en proche dans un milieu matériel : elle passe sous A, puis sous B.', color: '#60a5fa' },
+    { id: 'a2', x: 380, y: 270, width: 460, height: 70, label: 'Retard τ', description: 'Le retard entre A et B vaut τ = tB − tA ; la célérité est v = d/τ (d en m, τ en s, v en m·s⁻¹).', color: '#c4b5fd' },
+    { id: 'a3', x: 30, y: 350, width: 790, height: 120, label: 'Transport', description: 'Une onde transporte de l’énergie et une information, sans transport global de matière : le bouchon monte et descend sur place.', color: '#86efac' },
   ],
   highlights: [
-    { id: 'h1', cx: 250, cy: 145, radius: 38, label: 'Impulsion à t₁', targetLayerId: 'propagation' },
-    { id: 'h2', cx: 375, cy: 229, radius: 38, label: 'Impulsion à t₂', targetLayerId: 'propagation' },
-    { id: 'h3', cx: 690, cy: 185, radius: 82, label: 'Distance AB', targetLayerId: 'retard' },
+    { id: 'h1', cx: 390, cy: 150, radius: 50, label: 'Capteur A', targetLayerId: 'propagation' },
+    { id: 'h2', cx: 650, cy: 150, radius: 50, label: 'Capteur B', targetLayerId: 'propagation' },
+    { id: 'h3', cx: 520, cy: 300, radius: 120, label: 'Distance AB', targetLayerId: 'retard' },
   ],
 };
 
@@ -65,24 +93,56 @@ export const phys_rlc: ScientificSchema = {
   highlights: [],
 };
 
+// Newton : trois scènes réelles qui bougent.
+// 1ʳᵉ loi : un patineur glisse sur la glace sans frottement, x = v·t (positions également espacées).
+// 2ᵉ loi : quelqu'un pousse un chariot avec une force constante, x = ½·a·t² (positions de plus en plus espacées).
+// 3ᵉ loi : la fusée pousse les gaz vers le bas, les gaz poussent la fusée vers le haut (forces opposées, même valeur).
+const NW_SOL = 400;
+const nwPat = (t: number) => (190 * t) / 3;                       // 1ʳᵉ loi : v constante (3 s de glisse)
+const nwPou = (t: number) => (t < 2.4 ? 60 * (t / 2.4) ** 2 : 60); // 2ᵉ loi : a constante, puis arrêt avant la boucle
+const nwFus = (t: number) => 20 * t * t;                          // 3ᵉ loi : décollage, a constante
+const NW_X1 = 50, NW_X2 = 345, NW_CH = NW_X2 + 87;                // départs du patineur, de celui qui pousse, du chariot
+
 export const phys_newton: ScientificSchema = {
   id: 'phys_newton',
   title: 'Les trois lois de Newton',
   subject: 'physics',
-  keywords: ['newton', 'lois', 'inertie', 'accélération', 'action réaction', 'force', 'قوانين نيوتن', 'مركز القصور'],
+  keywords: ['newton', 'lois', 'inertie', 'accélération', 'action réaction', 'force', 'قوانين نيوتن', 'مركز القصور', 'patineur', 'chariot', 'fusée'],
   category: 'diagram',
-  viewBox: '0 0 850 420',
+  viewBox: '0 0 900 520',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `<text x="425" y="35" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a" font-family="system-ui">LES TROIS LOIS DE NEWTON — قوانين نيوتن</text>` },
-    { id: 'loi1', label: '1ère loi', delay: 250, svgContent: `<rect x="30" y="60" width="250" height="150" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/><text x="155" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#1d4ed8" font-family="system-ui">1ère LOI — Inertie</text><text x="155" y="110" text-anchor="middle" font-size="13" fill="#374151" font-family="system-ui">Si ΣF⃗ = 0⃗</text><text x="155" y="135" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8" font-family="system-ui">→ repos ou MRU</text><text x="155" y="160" text-anchor="middle" font-size="12" fill="#374151" font-family="system-ui">v⃗G = constante</text><line x1="60" y1="180" x2="230" y2="180" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/><circle cx="60" cy="180" r="7" fill="#2563eb"/><text x="60" y="184" text-anchor="middle" font-size="8" fill="white" font-family="system-ui">G</text>` },
-    { id: 'loi2', label: '2ème loi', delay: 500, svgContent: `<rect x="300" y="60" width="250" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.5"/><text x="425" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#15803d" font-family="system-ui">2ème LOI — PFD</text><text x="425" y="118" text-anchor="middle" font-size="22" font-weight="bold" fill="#15803d" font-family="system-ui">ΣF⃗ = m×a⃗G</text><text x="425" y="148" text-anchor="middle" font-size="12" fill="#374151" font-family="system-ui">Somme des forces</text><text x="425" y="168" text-anchor="middle" font-size="12" fill="#374151" font-family="system-ui">= masse × accélération</text><text x="425" y="198" text-anchor="middle" font-size="11" fill="#16a34a" font-family="system-ui">Référentiel galiléen</text>` },
-    { id: 'loi3', label: '3ème loi', delay: 750, svgContent: `<rect x="570" y="60" width="250" height="150" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/><text x="695" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#b91c1c" font-family="system-ui">3ème LOI</text><text x="695" y="108" text-anchor="middle" font-size="12" fill="#dc2626" font-family="system-ui">Action — Réaction</text><text x="695" y="138" text-anchor="middle" font-size="18" font-weight="bold" fill="#b91c1c" font-family="system-ui">F⃗A/B = −F⃗B/A</text><circle cx="660" cy="172" r="14" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/><text x="660" y="176" text-anchor="middle" font-size="9" font-weight="bold" fill="#1d4ed8" font-family="system-ui">A</text><circle cx="730" cy="172" r="14" fill="#fecaca" stroke="#dc2626" stroke-width="2"/><text x="730" y="176" text-anchor="middle" font-size="9" font-weight="bold" fill="#b91c1c" font-family="system-ui">B</text><line x1="674" y1="168" x2="714" y2="168" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/><line x1="716" y1="176" x2="676" y2="176" stroke="#dc2626" stroke-width="2" marker-end="url(#arrowRed)"/>` },
-    { id: 'applic', label: 'Applications', delay: 1000, svgContent: `<rect x="30" y="235" width="790" height="165" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/><text x="425" y="260" text-anchor="middle" font-size="15" font-weight="bold" fill="#854d0e" font-family="system-ui">Applications et types de mouvement</text><text x="50" y="288" font-size="12" fill="#374151" font-family="system-ui">• Chute libre: a⃗=g⃗ → v=gt, y=½gt² (sans v₀) | v²=2gy</text><text x="50" y="310" font-size="12" fill="#374151" font-family="system-ui">• Mvt parabolique: ax=0, ay=−g → x=v₀cosα×t, y=v₀sinα×t−½gt²</text><text x="50" y="332" font-size="12" fill="#374151" font-family="system-ui">• Chute verticale avec frottement: ma=mg−f → vitesse limite quand a=0</text><text x="50" y="354" font-size="12" fill="#374151" font-family="system-ui">• Mvt circulaire: a=v²/R (centripète) | aN=v²/R, aT=dv/dt</text><text x="50" y="376" font-size="12" fill="#374151" font-family="system-ui">• Satellites: F=GMm/r² | v=√(GM/r) | T=2π√(r³/GM) | Kepler: T²/r³=cte</text><text x="50" y="396" font-size="12" fill="#374151" font-family="system-ui">• Oscillateur mécanique: ressort F=−kx→T₀=2π√(m/k) | pendule T₀=2π√(l/g)</text>` },
+    { id: 'loi1', label: '1ère loi', delay: 0, svgContent: `${pencilDefs('phnw')}${defsPeinture('phnw')}${defsPhysique('phnw')}
+      ${TX(160, 40, '1ʳᵉ loi : inertie', P.input, 23)}
+      <rect x="20" y="${NW_SOL}" width="280" height="26" rx="4" fill="url(#phnw-glace)"/>
+      <path d="M40 ${NW_SOL + 9} L120 ${NW_SOL + 7} M150 ${NW_SOL + 15} L260 ${NW_SOL + 12}" stroke="#fff" stroke-opacity="0.7" stroke-width="1.5"/>
+      ${coureur('phnw', NW_X1, NW_SOL, { pose: POSE_PATINEUR, nom: 'patineur', echelle: 0.9, maillot: '#60a5fa', glisse: instants(3, 30).map(nwPat), duree: 3 })}
+      ${flecheAnimee(t => [NW_X1 + nwPat(t) + 10, 222], t => [NW_X1 + nwPat(t) + 70, 222], '#86efac', { dur: 3, images: 30 })}
+      ${flecheAnimee(t => [NW_X1 + nwPat(t), 330], t => [NW_X1 + nwPat(t), 382], '#f87171', { dur: 3, images: 30, largeur: 4 })}
+      ${flecheAnimee(t => [NW_X1 + nwPat(t) + 14, NW_SOL], t => [NW_X1 + nwPat(t) + 14, 348], '#60a5fa', { dur: 3, images: 30, largeur: 4 })}
+      ${[0, 1, 2, 3, 4, 5, 6].map(k => `<circle cx="${(NW_X1 + k * 190 / 6).toFixed(1)}" cy="455" r="5" fill="#f472b6"/>`).join('')}
+      ${TX(160, 495, 'ΣF = 0 ⇒ v = cte', P.input, 22)}` },
+    { id: 'loi2', label: '2ème loi', delay: 500, svgContent: `
+      ${TX(460, 40, '2ᵉ loi', P.positive, 23)}
+      <rect x="310" y="${NW_SOL}" width="300" height="26" rx="4" fill="url(#phnw-route)"/>
+      ${chariot('phnw', NW_CH, NW_SOL, nwPou, { dur: 2.8, images: 28, k: 0.75 })}
+      ${coureur('phnw', NW_X2, NW_SOL, { pose: POSE_POUSSE, nom: 'pousse', echelle: 0.9, maillot: '#a78bfa', foulee: 0.7, glisse: instants(2.8, 28).map(nwPou), duree: 2.8 })}
+      ${flecheAnimee(t => [NW_CH + nwPou(t) + 30, 285], t => [NW_CH + nwPou(t) + 100, 285], '#a78bfa', { dur: 2.8, images: 28 })}
+      ${[0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4].map(t => `<circle cx="${(NW_CH + 56 + nwPou(t)).toFixed(1)}" cy="455" r="5" fill="#f472b6"/>`).join('')}
+      ${TX(460, 495, 'ΣF = m·aG', P.positive, 22)}` },
+    { id: 'loi3', label: '3ème loi', delay: 1000, svgContent: `
+      ${TX(760, 40, '3ᵉ loi', P.alert, 23)}
+      <rect x="680" y="${NW_SOL}" width="160" height="16" rx="3" fill="url(#phnw-metalV)"/>
+      <rect x="686" y="200" width="14" height="200" fill="url(#phnw-metalH)"/>
+      <path d="M686 220 L700 250 M700 220 L686 250 M686 270 L700 300 M700 270 L686 300 M686 320 L700 350 M700 320 L686 350" stroke="#475569" stroke-width="2"/>
+      ${fusee('phnw', 770, NW_SOL - 6, nwFus, { dur: 3, images: 36 })}
+      ${flecheAnimee(t => [800, NW_SOL - 6 - nwFus(t) - 100], t => [800, NW_SOL - 6 - nwFus(t) - 165], '#c4b5fd', { dur: 3, images: 36 })}
+      ${flecheAnimee(t => [722, NW_SOL - 6 - nwFus(t) + 10], t => [722, NW_SOL - 6 - nwFus(t) + 75], '#fda4af', { dur: 3, images: 36 })}
+      ${TX(760, 470, 'Fgaz/fusée = −Ffusée/gaz', P.alert, 19)}` },
   ],
   annotations: [
-    { id: 'a1', x: 30, y: 60, width: 250, height: 150, label: '1ère loi', description: 'Inertie: sans force, repos ou MRU.', color: '#2563eb' },
-    { id: 'a2', x: 300, y: 60, width: 250, height: 150, label: '2ème loi', description: 'ΣF⃗=m×a⃗G dans un référentiel galiléen.', color: '#16a34a' },
-    { id: 'a3', x: 570, y: 60, width: 250, height: 150, label: '3ème loi', description: 'Action-réaction: même droite, même intensité, sens opposés.', color: '#dc2626' },
+    { id: 'a1', x: 20, y: 60, width: 280, height: 410, label: '1ère loi', description: 'Inertie : sur la glace sans frottement, le poids et la réaction se compensent (ΣF⃗ = 0⃗) ; le patineur glisse en ligne droite à vitesse constante : ses positions à intervalles égaux sont également espacées.', color: '#60a5fa' },
+    { id: 'a2', x: 310, y: 60, width: 300, height: 410, label: '2ème loi', description: 'ΣF⃗ = m·a⃗G dans un référentiel galiléen : la force constante de la poussée accélère le chariot ; ses positions à intervalles égaux sont de plus en plus espacées.', color: '#86efac' },
+    { id: 'a3', x: 620, y: 60, width: 260, height: 410, label: '3ème loi', description: 'Action-réaction : la fusée pousse les gaz vers le bas, les gaz poussent la fusée vers le haut ; les deux forces ont la même droite d’action, la même intensité et des sens opposés.', color: '#fda4af' },
   ],
   highlights: [],
 };
