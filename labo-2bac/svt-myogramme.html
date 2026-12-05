@@ -1,0 +1,1392 @@
+<title>Myogramme 2BAC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout : la paillasse occupe tout l'écran ; les consignes sont des étiquettes accrochées aux objets ; une fine barre en haut */
+:root{
+  --bg:#1a2230; --fg:#f1f4f8; --muted:#aab4c3; --glass:rgba(10,15,24,.72); --line:rgba(255,255,255,.14);
+  --accent:#ffc54d; --accent-ink:#1a1400; --good:#5fd39a; --bad:#ff7a6b;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.4;overflow:hidden}
+#scene3d{position:fixed;inset:0;touch-action:none;cursor:grab}
+#scene3d canvas{display:block;width:100%!important;height:100%!important}
+#scene3d.hot{cursor:pointer}
+#scene3d.holding{cursor:grabbing}
+#top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(8,12,20,.85),rgba(8,12,20,0));pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+#top>div:first-child{white-space:nowrap;flex:none}
+#top b{font-size:17px;letter-spacing:-.01em}
+#top .sub{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+#stepbar{margin-left:auto;display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;max-width:60vw;backdrop-filter:blur(8px)}
+#stepno{font-family:var(--f-mono);font-size:12px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;white-space:nowrap}
+#steptxt{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:var(--glass);border:1px solid var(--line);color:var(--fg);font:inherit;font-size:14px;border-radius:999px;padding:7px 12px;cursor:pointer;backdrop-filter:blur(8px)}
+.ib:hover{border-color:var(--accent)}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:4}
+.ring{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid var(--accent);box-shadow:0 0 0 4px rgba(255,197,77,.18),0 0 18px rgba(255,197,77,.55);animation:pulse 1.4s ease-in-out infinite}
+.ring.target{border-color:var(--good);box-shadow:0 0 0 4px rgba(95,211,154,.18),0 0 18px rgba(95,211,154,.5)}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.6}}
+.chip{position:absolute;transform:translate(-50%,calc(-100% - 24px));background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-family:var(--f-mono);font-size:12px;color:var(--accent);white-space:nowrap;backdrop-filter:blur(8px)}
+.chip .k{color:var(--fg);font-family:var(--f-body);font-weight:700}
+.chip.lvl{position:fixed;transform:translate(26px,-50%);border-color:#6fb3ff;color:#bfe0ff;pointer-events:none;z-index:4}
+.chip.lvl::before{content:"";position:absolute;left:-22px;top:50%;width:18px;height:2px;background:#6fb3ff}
+#showGuide{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6}
+#demo{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100vw - 28px));background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--good);border-radius:14px;padding:12px 16px;backdrop-filter:blur(10px);box-shadow:0 12px 36px rgba(0,0,0,.4);z-index:6}
+#demo .dh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+#demo .n{font-family:var(--f-mono);font-weight:700;font-size:13px;background:var(--good);color:#06200f;border-radius:999px;padding:3px 9px}
+#demo .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#demo .t{font-size:16px;line-height:1.35}
+#demo .w{font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.4}
+#demo .w p{margin:3px 0} #demo .w .eq{font-family:var(--f-mono);font-size:12.5px;background:rgba(255,255,255,.06);padding:4px 8px;border-radius:6px;display:inline-block}
+#demo .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#demo .b .sb.p{border-color:var(--good);color:var(--good);font-weight:700}
+#demo .bar{height:3px;background:rgba(255,255,255,.12);border-radius:2px;margin-top:10px;overflow:hidden}
+#demo .bar i{display:block;height:100%;background:var(--good);width:0;transition:width .3s}
+#instr{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100vw - 28px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:10px 14px;backdrop-filter:blur(10px);box-shadow:0 12px 36px rgba(0,0,0,.4);z-index:5}
+#instr .n{grid-row:span 2;font-family:var(--f-mono);font-weight:700;font-size:13px;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:3px 9px;align-self:start}
+#instr .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#instr .t{font-size:15px;line-height:1.3}
+#instr .v{grid-row:span 2;font-family:var(--f-mono);font-weight:700;font-size:20px;color:var(--accent);white-space:nowrap;text-align:right}
+#instr .v:empty{display:none}
+#instr .h{grid-column:2/4;font-size:12px;color:var(--muted)}
+#instr .h:empty{display:none}
+#instr .b{grid-column:2/4;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sb{background:transparent;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;border-radius:999px;padding:4px 10px;cursor:pointer}
+.sb:hover{border-color:var(--accent)}
+#panel{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(400px,calc(100vw - 24px));background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 20px 50px rgba(0,0,0,.45);z-index:7;display:flex;flex-direction:column;overflow:hidden}
+#panel header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#panel header b{font-size:15px;flex:1}
+#panel .body{overflow:auto;padding:12px 14px 16px;display:flex;flex-direction:column;gap:14px}
+#panel h3{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.diag{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px}
+.diag b{font-family:var(--f-mono);color:var(--accent);text-align:right}
+.ev{border-left:3px solid var(--line);padding:4px 10px;font-size:14px}
+.ev.warn{border-color:var(--bad)} .ev.good{border-color:var(--good)} .ev.info{border-color:var(--accent)}
+.ev .t{color:var(--muted);font-family:var(--f-mono);font-size:11px;margin-right:6px}
+.ev button{background:none;border:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;padding:0 0 0 6px;text-decoration:underline}
+.ev .why{display:none;margin-top:6px;color:var(--muted);font-size:13px;line-height:1.4}
+.ev.open .why{display:block}
+.why p{margin:4px 0}
+.why .eq{font-family:var(--f-mono);font-size:12.5px;background:rgba(255,255,255,.06);padding:5px 8px;border-radius:6px;display:inline-block}
+.tool-list{display:flex;flex-direction:column;gap:6px}
+.tool-list details{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.tool-list summary{cursor:pointer;font-weight:700}
+.tool-list p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.4}
+#menu{position:fixed;z-index:8;min-width:220px;max-width:min(320px,calc(100vw - 24px));background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(12px);box-shadow:0 16px 40px rgba(0,0,0,.45);padding:6px;display:flex;flex-direction:column;gap:2px}
+#menu .mh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#menu .mh button{background:none;border:1px solid var(--line);color:var(--accent);border-radius:999px;font:inherit;font-size:12px;padding:1px 8px;cursor:pointer;text-transform:none;letter-spacing:0}
+#menu .mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--fg);font:inherit;font-size:15px;padding:9px 10px;border-radius:9px;cursor:pointer}
+#menu .mi:hover,#menu .mi:focus-visible{background:rgba(255,255,255,.08)}
+#menu .mi.hold{background:rgba(255,197,77,.12)} #menu .mi.hold:active{background:rgba(255,197,77,.3)}
+#menu .mi .ic{width:22px;text-align:center;flex:none}
+#menu .mi small{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+#menu .mi.danger{color:var(--bad)}
+#exao{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,12,20,.6);backdrop-filter:blur(6px);z-index:9;padding:16px}
+#toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:15px;max-width:min(520px,calc(100vw - 32px));opacity:0;transition:.25s;z-index:6;backdrop-filter:blur(8px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.good{border-color:var(--good)} #toast.bad{border-color:var(--bad)}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,12,20,.55);backdrop-filter:blur(6px);z-index:10;padding:16px}
+.card{width:100%;max-width:520px;background:#121a27;border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.card h1{margin:0 0 6px;font-size:24px;line-height:1.15;letter-spacing:-.01em}
+.card p{margin:8px 0;color:var(--muted)}
+.card ul{margin:10px 0 0;padding-left:20px;color:var(--muted)}
+.card li{margin:3px 0}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.res{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-top:10px;font-size:15px}
+.res b{font-family:var(--f-mono);color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (max-width:900px){#top .sub{display:none}#stepbar{display:none}}
+@media (max-width:640px){#top b{font-size:15px}#instr .t{font-size:14px}#instr .v{font-size:16px}#panel{top:auto;height:70vh;left:12px;right:12px;width:auto}}
+@media (prefers-reduced-motion:reduce){.ring{animation:none}}
+/* guide vertical à gauche, du haut vers le bas (nov. 2026) */
+#instr{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto;width:min(250px,calc(100vw - 28px));display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 14px;border-left:1px solid var(--line);border-top:4px solid var(--accent);max-height:calc(100vh - 84px);overflow:auto}#instr .n{align-self:flex-start}#instr .k{font-size:12px}#instr .v{text-align:left;font-size:22px}#instr .t{font-size:15px;line-height:1.42}#instr .b{margin-top:4px;flex-direction:column}#instr .b .sb{width:100%}#demo{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto;width:min(290px,calc(100vw - 28px));display:flex;flex-direction:column;max-height:calc(100vh - 84px);overflow:auto;border-left:1px solid var(--line);border-top:4px solid var(--good)}#demo .dh{flex-direction:column;align-items:flex-start;gap:4px}#demo .b{flex-direction:column;margin-top:6px}#demo .b .sb{width:100%}#showGuide{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto}@media (max-width:640px){#instr,#demo{width:calc(100vw - 28px);bottom:auto;max-height:38vh}#instr .b,#demo .b{flex-direction:row}#instr .b .sb,#demo .b .sb{width:auto}}#instr{left:max(14px,env(safe-area-inset-left,0px));transform:none}#instr.min{bottom:auto}
+.tip{position:fixed;z-index:9;max-width:300px;background:var(--glass);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:7px 10px;font-size:13px;line-height:1.35;pointer-events:none;backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,.4)}.tip b{color:var(--accent)}#menu .minfo{font-size:12.5px;line-height:1.35;color:var(--muted);padding:2px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}#menu .minfo b{color:var(--fg)}
+.mt{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}.mt th,.mt td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}.mt th{color:var(--muted);font-weight:700;font-size:12px}.card{max-height:92vh;overflow:auto}
+#instr{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto;width:min(250px,calc(100vw - 28px));display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 14px;border-left:1px solid var(--line);border-top:4px solid var(--accent);max-height:calc(100vh - 84px);overflow:auto}#instr .n{align-self:flex-start}#instr .k{font-size:12px}#instr .v{text-align:left;font-size:22px}#instr .t{font-size:15px;line-height:1.42}#instr .b{margin-top:4px;flex-direction:column}#instr .b .sb{width:100%}#demo{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto;width:min(290px,calc(100vw - 28px));display:flex;flex-direction:column;max-height:calc(100vh - 84px);overflow:auto;border-left:1px solid var(--line);border-top:4px solid var(--good)}#demo .dh{flex-direction:column;align-items:flex-start;gap:4px}#demo .b{flex-direction:column;margin-top:6px}#demo .b .sb{width:100%}#showGuide{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto}@media (max-width:640px){#instr,#demo{width:calc(100vw - 28px);bottom:auto;max-height:38vh}#instr .b,#demo .b{flex-direction:row}#instr .b .sb,#demo .b .sb{width:auto}}
+#exao{inset:auto;top:calc(58px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));left:auto;bottom:auto;display:block;place-items:initial;background:none;backdrop-filter:none;padding:0;z-index:6;width:min(940px,calc(100vw - 24px))}
+#exao .tc{background:var(--glass);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:14px;padding:10px 12px;backdrop-filter:blur(12px);box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:calc(100vh - 90px);overflow:auto}
+#exao .th{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#exao .th span{flex:1;min-width:200px;font-size:12.5px;color:var(--muted)}#exao .tf{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:13px;color:var(--muted);font-family:var(--f-mono)}
+.mt.st{font-size:13px;margin:6px 0 8px}.mt.st th{font-size:11.5px;line-height:1.25}.mt.st th.c{color:var(--accent)}.mt.st td{vertical-align:middle;padding:5px}.mt.st td small{display:block;font-size:11px;color:var(--muted);font-family:var(--f-mono)}.mt.st td.au{font-family:var(--f-mono);color:var(--fg);white-space:nowrap}.mt.st td.na{color:var(--muted)}.mt.st td.so{font-size:12px;color:var(--muted);max-width:130px}.mt.st td.su{font-size:11.5px;line-height:1.3}
+.mt.st td.in{white-space:nowrap}.mt.st td.in input{width:84px;background:rgba(255,255,255,.06);border:1px dashed var(--accent);border-radius:8px;color:var(--fg);font:inherit;font-family:var(--f-mono);font-size:14px;padding:5px 7px;cursor:text}.mt.st td.in input:focus{outline:2px solid var(--accent);border-style:solid;background:rgba(255,197,77,.08)}.mt.st td.in input::placeholder{color:var(--muted);font-size:11.5px;font-family:var(--f-body)}.mt.st td.in button{margin-left:4px;background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:4px 7px;cursor:pointer;font:inherit}
+.mt.st td.ok{color:var(--good);font-family:var(--f-mono);font-weight:700;font-size:14px;white-space:nowrap}.mt.st td.ok small{color:var(--good);font-family:var(--f-body);font-weight:700}
+.mt.st td.no small{color:var(--bad);font-family:var(--f-body);font-weight:700}.mt.st td.no input{border-color:var(--bad);border-style:solid;animation:shk .4s}@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-width:640px){#exao{top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));right:8px;width:calc(100vw - 16px)}#exao .tc{max-height:55vh}.mt.st td.in input{width:70px}}
+#btnZoom.on{border-color:var(--accent);color:var(--accent)}
+#zoom{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:5;pointer-events:none}
+#zoom .bub{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-top:3px solid #6fb3ff;border-radius:16px;padding:7px 10px 8px;backdrop-filter:blur(10px);width:270px;box-shadow:0 12px 30px rgba(0,0,0,.4);cursor:pointer}
+#zoom .bh{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}#zoom .bh i{font-style:normal;color:var(--accent);text-transform:none;letter-spacing:0}
+#zoom canvas{display:block;width:250px;height:210px;margin:3px auto 2px}
+#zoom .bt{font-weight:700;font-size:14px;color:var(--fg)}#zoom .bt.grav{color:#9fd0ff}#zoom .bt.cap{color:#7fb6f5}#zoom .bt.hyg{color:#8fb0ff}
+#zoom .bd{font-size:12.5px;color:var(--muted);line-height:1.35;min-height:34px}
+#zoom .bub.flash{animation:zf 1.4s}@keyframes zf{25%{box-shadow:0 0 0 3px var(--accent),0 12px 30px rgba(0,0,0,.4)}}
+#zlines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}#zlines line{stroke:rgba(159,208,255,.7);stroke-width:1.5;stroke-dasharray:5 4}
+body.zon #toast{left:calc(50% - 290px)}
+.wbars{margin:8px 0 12px}.wbar{display:flex;align-items:center;gap:10px;margin:6px 0}.wbar .wl{width:86px;font-size:13px;color:var(--muted)}.wbar .wt{flex:1;display:flex;height:22px;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden}.wbar i,.wleg i{display:inline-block;font-style:normal;font-family:var(--f-mono);font-size:11.5px;line-height:22px;text-align:center;color:#06142b;white-space:nowrap;overflow:hidden}.wbar i.h,.wleg i.h{background:#1c54c4;color:#fff}.wbar i.c,.wleg i.c{background:#488ee8}.wbar i.g,.wleg i.g{background:#9ccef9}.wleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.wleg i{width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (max-width:1100px){#zoom .bub{width:212px}#zoom canvas{width:192px;height:161px}#zoom .bd{display:none}body.zon #toast{left:50%;bottom:calc(250px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:640px){#zoom{gap:6px;right:8px}#zoom .bub{width:46vw;padding:5px 6px}#zoom canvas{width:42vw;height:35vw}#zoom .bh i{display:none}}
+#exao{width:min(560px,calc(100vw - 24px))}#tbl .sec{margin:6px 2px 2px;font-size:13px;color:var(--muted)}#tbl .sec b{color:var(--fg)}#tbl .chips{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}#tbl .chips span{font-size:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:2px 8px}#tbl td.cq{min-width:150px}#tbl td.cq small{display:block;color:var(--muted)}.mt.st td small{display:block}.mt.st td.in input{width:76px}#tbl .cq select{max-width:240px;background:rgba(255,255,255,.06);border:1px dashed var(--accent);border-radius:8px;color:var(--fg);font:inherit;font-size:13px;padding:5px 7px;cursor:pointer}#tbl .cq select option{color:#111}@media (max-width:980px){#exao{width:min(520px,calc(100vw - 300px));min-width:330px}}@media (max-width:900px){#top{gap:6px}#top .ib{padding:5px 9px;font-size:12.5px}.labnav select{max-width:130px}#top>div:first-child b{font-size:14px}#top .sub{display:none}}@media (max-width:780px){#top>div:first-child{display:none}#top{gap:5px;padding-left:10px;padding-right:10px}}@media (max-height:440px){#instr,#demo{max-height:calc(100vh - 66px);padding:8px 10px;gap:3px;width:min(230px,calc(100vw - 28px))}#instr .t,#demo .t{font-size:13px;line-height:1.3}#demo .w{display:none}#instr .b,#demo .b{flex-direction:row;flex-wrap:wrap}#instr .b .sb,#demo .b .sb{width:auto;font-size:11.5px;padding:4px 7px}#exao .tc{max-height:calc(100vh - 66px);padding:6px 8px}#exao .th span{display:none}.mt.st{font-size:11.5px;margin:2px 0 4px}.mt.st td,.mt.st th{padding:3px 4px}#top{padding-top:6px;padding-bottom:6px}}
+</style>
+
+<div id="scene3d" aria-label="Paillasse en 3D. Glisse pour tourner, clique sur les objets pour manipuler."></div>
+<div id="labels"></div>
+<header id="top">
+  <div><b>Labo SVT</b> <span class="sub">· 2ᵉ Bac PC · BIOF · Myogramme</span></div>
+  <div id="stepbar"><span id="stepno">·</span><span id="steptxt"></span></div>
+  <button class="ib" id="btnDemo" type="button">▶ Démonstration</button>
+  <button class="ib" id="btnTable" type="button">Mesures</button>
+  <button class="ib" id="btnPanel" type="button">Carnet</button>
+  <button class="ib" id="btnEval" type="button" hidden>Évaluer</button>
+  <button class="ib" id="reset" type="button" title="Tout remettre en ordre">↺</button>
+</header>
+<div id="instr" hidden><span class="n"></span><span class="k"></span><span class="v"></span><span class="t"></span><span class="h"></span><span class="b"><button class="sb" id="btnWhy" type="button">Pourquoi ?</button><button class="sb" id="btnSkip" type="button" title="Le guide ne proposera plus cette étape">Passer l'étape ⏭</button><button class="sb" id="btnGuide" type="button">Masquer</button><button class="sb" id="btnUnskip" type="button" hidden>↺ Rétablir</button></span></div>
+<aside id="panel" hidden aria-label="Carnet de manipulation">
+  <header><b>Carnet de manip</b><button class="ib" id="closePanel" type="button">✕</button></header>
+  <div class="body">
+    <section><h3>État réel de la paillasse</h3><div class="diag" id="diag"></div></section>
+    <section><h3>Journal des gestes</h3><div id="events"></div></section>
+    <section><h3>Le matériel et son usage</h3><div class="tool-list" id="toolHelp"></div></section>
+  </div>
+</aside>
+<div id="demo" hidden><div class="dh"><span class="n">Démo 1/14</span><span class="k"></span></div><div class="t"></div><div class="w"></div><div class="b"><button class="sb p" id="dPause" type="button">⏸ Pause</button><button class="sb" id="dNext" type="button" title="Termine l'étape en cours en accéléré">Étape suivante ⏭</button><button class="sb" id="dSpeed" type="button" title="Vitesse de la démonstration">Vitesse ×1</button><button class="sb" id="dMin" type="button">Masquer</button><button class="sb" id="dQuit" type="button" title="Arrête la démo et garde la paillasse dans son état">✋ Continuer moi-même</button></div><div class="bar"><i></i></div></div>
+<button class="ib" id="showGuide" type="button" hidden>Afficher le guide ▸</button>
+<div id="menu" hidden role="menu"></div>
+<div id="toast" role="status"></div>
+<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les réglages et les instants lus sur l'écran s'écrivent seuls · à toi de calculer et de nommer les tracés (2 chiffres après la virgule, puis Entrée)</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>durée d'une phase = t fin − t début</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
+<div id="overlay">
+  <div class="card">
+    <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · 2ᵉ Bac PC · Rôle du muscle strié squelettique · ExAO</p>
+    <h1>Myogramme du muscle gastrocnémien</h1>
+    <p>Un muscle gastrocnémien de grenouille (préparation isolée) est fixé par l'os ; son tendon tire sur un capteur de force. Des électrodes reliées au stimulateur l'excitent ; l'ordinateur ExAO trace le <b>myogramme</b> F = f(t). Cherche le <b>seuil</b> et le <b>recrutement</b>, lis les phases d'une <b>secousse</b>, rapproche deux excitations (<b>fusion</b>), répète-les (<b>tétanos</b>), puis observe la <b>fatigue</b>.</p>
+    <ul>
+      <li>Clique sur un objet : s'il n'a qu'un usage, le geste se fait aussitôt ; sinon un menu te laisse choisir. Tout est permis, dans l'ordre que tu veux.</li>
+      <li>Le tracé est ralenti pour que tu le voies se dessiner ; les instants affichés sont les vrais. Le dessèchement du muscle et la fatigue sont accélérés.</li>
+      <li>Le guide à gauche conseille la prochaine étape ; le <b>Carnet</b> explique chaque geste ; <b>Mesures</b> rassemble tes relevés, tes calculs et tes observations.</li>
+    </ul>
+    <div class="row"><button class="btn" id="start" type="button">Entrer au labo →</button><button class="btn ghost" id="startDemo" type="button">▶ Voir la démonstration</button></div>
+  </div>
+</div>
+
+<!--labnav--><style>
+.labnav{position:relative;display:flex;align-items:center;gap:6px;margin-left:6px}
+.labnav select{appearance:none;-webkit-appearance:none;background:var(--glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffc54d' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:13.5px;border-radius:999px;padding:6px 28px 6px 12px;max-width:min(330px,42vw);cursor:pointer;backdrop-filter:blur(8px)}
+.labnav select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.labnav select optgroup{background:#121a27;color:var(--accent);font-style:normal}
+.labnav select option{background:#121a27;color:var(--fg)}
+.labnav{flex:none}.labnav select{max-width:250px}
+#top>*{flex:none}#top #stepbar{flex:1 1 0;min-width:0;max-width:none}#top #steptxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:1500px){#top .sub{display:none}}
+@media (max-width:640px){.labnav select{max-width:40vw;font-size:12.5px}}
+</style>
+<script>
+/* navigation entre les manips : une liste déroulante classée par matière et niveau, dans la barre du haut.
+   Pour une nouvelle manip : ajouter une ligne ici, relancer inject-nav.py, régénérer les manips des sols, republier toutes les manips. */
+(function () {
+  "use strict";
+  const LABS = [
+    { g: "Physique-Chimie · 2ᵉ Bac PC BIOF", t: "Labo Sciences 2BAC", n: "Préparer 100 mL de NaOH à 0,10 mol/L (conductimètre)", u: "https://claude.ai/artifact/LAur5pqsgzWadE2QFJkAig" },
+    { g: "Physique-Chimie · 2ᵉ Bac PC BIOF", t: "Dosage acide-base 2BAC", n: "Dosage acide éthanoïque / soude (indicateur, pH-métrie)", u: "https://claude.ai/artifact/BjMfiYLrXjjqY7xioxUT4a" },
+    { g: "Physique-Chimie · 2ᵉ Bac PC BIOF", t: "Charge d'un condensateur RC 2BAC", n: "Dipôle RC : charge d'un condensateur, lecture de τ à l'oscilloscope", u: "physique-rc.html" },
+    { g: "Physique-Chimie · 2ᵉ Bac PC BIOF", t: "Suivi cinétique par conductimétrie 2BAC", n: "Suivi temporel par conductimétrie : hydrolyse du 2-chloro-2-méthylpropane (σ(t), t₁/₂)", u: "chimie-cinetique.html" },
+    { g: "Physique-Chimie · 2ᵉ Bac PC BIOF", t: "Célérité des ultrasons 2BAC", n: "Célérité des ultrasons : coïncidences (λ = d/k, v = λ·N) et salves (v = d/τ)", u: "physique-ultrasons.html" },
+    { g: "SVT · 2ᵉ Bac PC BIOF", t: "Labo SVT ExAO 2BAC", n: "Respiration et fermentation des levures (ExAO)", u: "https://claude.ai/artifact/PXSQEa5sU3VXHxeqPHU6jx" },
+    { g: "Physique-Chimie · Tronc commun", t: "Synthèse de l'acétate de linalyle TC", n: "Synthèse de l'acétate de linalyle : reflux, ampoule à décanter, NaHCO₃, filtration", u: "chimie-linalyle.html" },
+    { g: "SVT · Tronc commun", t: "Rétention et perméabilité des sols", n: "Facteurs édaphiques (1) : rétention en eau et perméabilité", u: "https://claude.ai/artifact/Kz9XkuV3bBXJzoEJKCuTJL" },
+    { g: "SVT · Tronc commun", t: "Le pH du sol", n: "Facteurs édaphiques (2) : pH du sol (papier pH, pH-mètre)", u: "svt-sol-ph.html" },
+    { g: "SVT · Tronc commun", t: "Le calcaire du sol", n: "Facteurs édaphiques (3) : calcaire du sol (test au HCl)", u: "svt-sol-calcaire.html" },
+    { g: "SVT · Tronc commun", t: "Le complexe argilo-humique", n: "Facteurs édaphiques (4) : complexe argilo-humique (floculation, électrophorèse)", u: "svt-sol-cah.html" },
+    { g: "SVT · Tronc commun", t: "Fixation des cations par le sol", n: "Facteurs édaphiques (5) : fixation des cations (bleu de méthylène, éosine)", u: "svt-sol-cations.html" },
+    { g: "SVT · Tronc commun", t: "Les trois formes d'eau du sol", n: "Facteurs édaphiques (6) : eau de gravité, capillaire, hygroscopique", u: "svt-sol-eau.html" },
+    { g: "SVT · Tronc commun", t: "Rôle de la faune du sol", n: "Facteurs édaphiques (7) : rôle de la faune du sol (lombrics)", u: "svt-sol-lombrics.html" },
+    { g: "SVT · 1ʳᵉ Bac Sc. Ex.", t: "Turgescence et plasmolyse 1BAC", n: "Absorption de l'eau : épiderme d'oignon dans NaCl 2 g/L et 50 g/L, microscope", u: "svt-oignon.html" },
+    { g: "SVT · 1ʳᵉ Bac Sc. Ex.", t: "La loi de l'osmose 1BAC SVT", n: "Absorption de l'eau : osmomètre (sulfate de cuivre, membrane semi-perméable)", u: "svt-osmose.html" },
+  ];
+  function mount() {
+    const top = document.getElementById("top"); if (!top || top.querySelector(".labnav")) return;
+    const wrap = document.createElement("label"); wrap.className = "labnav"; wrap.title = "Changer de manip";
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "Changer de manip");
+    const cur = LABS.findIndex((l) => l.t === document.title), head = document.createElement("option");
+    head.textContent = "📚 Manips…"; head.value = ""; if (cur < 0) head.selected = true; sel.append(head);
+    const groups = {};
+    LABS.forEach((l, i) => { let og = groups[l.g]; if (!og) { og = groups[l.g] = document.createElement("optgroup"); og.label = l.g; sel.append(og); } const o = document.createElement("option"); o.value = String(i); o.textContent = (i === cur ? "✓ " : "") + l.n; if (i === cur) o.selected = true; og.append(o); });
+    sel.addEventListener("change", () => {
+      const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;
+      const w = window.open(l.u, "_blank", "noopener"); if (!w) { try { window.top.location.href = l.u; } catch (e) { location.href = l.u; } }
+      sel.value = cur >= 0 ? String(cur) : "";
+    });
+    wrap.append(sel); const first = top.firstElementChild; if (first) first.after(wrap); else top.prepend(wrap);
+  }
+  if (document.getElementById("top")) mount(); else document.addEventListener("DOMContentLoaded", mount);
+})();
+</script><!--/labnav-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>if (window.THREE && !THREE.OrbitControls) document.write('<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>');</script>
+<script>
+/* secours : contrôle d'orbite minimal si aucun CDN n'a fourni OrbitControls */
+if (window.THREE && !THREE.OrbitControls) THREE.OrbitControls = class {
+  constructor(cam, el) { this.object = cam; this.el = el; this.target = new THREE.Vector3(); this.enabled = true; this.enableDamping = false; this.minDistance = 0.1; this.maxDistance = 10; this.maxPolarAngle = Math.PI; this.rotateSpeed = 1; this.panSpeed = 1;
+    let drag = null; el.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, b: e.button }; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointermove", (e) => { if (!drag || !this.enabled) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; const o = this.object.position.clone().sub(this.target), s = new THREE.Spherical().setFromVector3(o); s.theta -= dx * 0.005 * this.rotateSpeed; s.phi = Math.max(0.05, Math.min(this.maxPolarAngle, s.phi - dy * 0.005 * this.rotateSpeed)); this.object.position.copy(this.target).add(o.setFromSpherical(s)); });
+    const up = () => (drag = null); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    el.addEventListener("wheel", (e) => { if (!this.enabled) return; e.preventDefault(); const o = this.object.position.clone().sub(this.target), d = Math.max(this.minDistance, Math.min(this.maxDistance, o.length() * (e.deltaY > 0 ? 1.1 : 0.9))); this.object.position.copy(this.target).add(o.setLength(d)); }, { passive: false });
+  }
+  update() { this.object.lookAt(this.target); }
+};
+</script>
+<script>
+(function(){
+"use strict";
+const $ = (s) => document.querySelector(s);
+const fmt = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace(".", ",");
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const BENCH = 0.92;
+const T3 = {}, M = {};
+
+/* ------------------------------------------------------------ briques 3D */
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+function mesh(geo, mat, parent, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; if (parent) parent.add(m); return m; }
+function box(w, h, d, mat, parent, x, y, z) { return mesh(new THREE.BoxGeometry(w, h, d), mat, parent, x, y, z); }
+function cyl(rt, rb, h, mat, parent, x, y, z, seg = 28, open = false) { return mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, open), mat, parent, x, y, z); }
+function sph(r, mat, parent, x, y, z) { return mesh(new THREE.SphereGeometry(r, 20, 14), mat, parent, x, y, z); }
+function rod(a, b, r, mat, parent) { const A = V3(a), B = V3(b), d = B.clone().sub(A), m = cyl(r, r, d.length(), mat, parent, 0, 0, 0, 16); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; }
+function std(color, rough = 0.5, metal = 0, extra = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra)); }
+function canvasTex(w, h, draw, rep) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+function grain(ctx, w, h, amp) { const d = ctx.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() - 0.5) * amp; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } ctx.putImageData(d, 0, 0); }
+function wire(a, b, mat, parent, drop = 0.05, r = 0.0021) { const pts = []; for (let i = 0; i <= 8; i++) { const s = i / 8; pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * s, Math.max(r + 0.001, a[1] + (b[1] - a[1]) * s - drop * Math.sin(Math.PI * s)), a[2] + (b[2] - a[2]) * s + 0.02 * Math.sin(Math.PI * s))); } return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, r, 8, false), mat, parent); }
+function lcd(w, h, parent, x, y, z, fg = "#8ef58b", bg = "#07110a") {
+  const cw = 256, ch = Math.max(40, Math.round((cw * h) / w)), c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d"), t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, roughness: 0.2 }));
+  m.position.set(x, y, z); parent.add(m); let last = "";
+  m.set = (a, b = "") => {
+    const k = a + "|" + b; if (k === last) return; last = k;
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch); ctx.fillStyle = fg; ctx.textBaseline = "middle";
+    const us = Math.min(ch * 0.32, 34), uw = b ? us * b.length * 0.62 + 10 : 0, fs = Math.min(ch * 0.62, (cw - 24 - uw) / (a.length * 0.62));
+    ctx.font = `700 ${Math.round(fs)}px "JetBrains Mono", Consolas, monospace`; ctx.textAlign = "right"; ctx.fillText(a, cw - 12 - uw, ch * 0.55);
+    if (b) { ctx.font = `700 ${Math.round(us)}px Arial, sans-serif`; ctx.textAlign = "left"; ctx.fillText(b, cw - uw - 2, ch * 0.6); }
+    t.needsUpdate = true;
+  };
+  return m;
+}
+function print(w, h, parent, x, y, z, lines, bg = null, fg = "#f1f1ee") {
+  const cw = 512, ch = Math.round((cw * h) / w), c = document.createElement("canvas"); c.width = cw; c.height = ch; const ctx = c.getContext("2d");
+  if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch); } ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach((l, i) => { ctx.font = `${l.b ? 700 : 500} ${Math.round(ch * (l.s || 0.42))}px Arial, sans-serif`; ctx.fillStyle = l.c || fg; ctx.fillText(l.t, cw / 2, ch * (l.y != null ? l.y : (i + 0.5) / lines.length)); });
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: !bg, roughness: 0.6 })); m.position.set(x, y, z); m.receiveShadow = true; parent.add(m); return m;
+}
+function wrapLabel(r, h, parent, x, y, z, lines, bg) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / (2.4 * r)); const ctx = c.getContext("2d");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach((l, i) => { ctx.font = `${l.b ? 700 : 500} ${Math.round(c.height * (l.s || 0.2))}px Arial, sans-serif`; ctx.fillStyle = l.c || "#1b1b1b"; ctx.fillText(l.t, c.width / 2, c.height * (i + 0.5) / lines.length); });
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  return mesh(new THREE.CylinderGeometry(r, r, h, 32, 1, true, -1.2, 2.4), std(0xffffff, 0.7, 0, { map: t }), parent, x, y, z);
+}
+function knob(parent, x, y, z, r = 0.01, mat = M.black) { const k = cyl(r, r * 1.08, r * 1.2, mat, parent, x, y, z, 24); k.rotation.x = Math.PI / 2; box(r * 0.25, r * 0.9, 0.002, M.white, k, 0, r * 0.62, r * 0.55).rotation.x = -Math.PI / 2; return k; }
+function liquidMat(color, op = 0.42) { /*liquide-mat*/ const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.6, reflectivity: 0.05, envMapIntensity: 0.15, transparent: true, opacity: op, clearcoat: 0, depthWrite: false }); (window.__LIQS || (window.__LIQS = [])).push(m); return m; }
+
+function initMats() {
+  T3.epoxy = canvasTex(512, 512, (x, w, h) => { x.fillStyle = "#2a2d31"; x.fillRect(0, 0, w, h); grain(x, w, h, 22); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`; x.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }, [8, 1]);
+  T3.floor = canvasTex(512, 512, (x, w, h) => { x.fillStyle = "#9aa1a8"; x.fillRect(0, 0, w, h); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = `hsl(210,7%,${66 + Math.random() * 7}%)`; x.fillRect(i * 256 + 2, j * 256 + 2, 252, 252); } grain(x, w, h, 16); }, [24, 24]);
+  T3.tiles = canvasTex(512, 512, (x, w, h) => { x.fillStyle = "#1b1f24"; x.fillRect(0, 0, w, h); const s = w / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = `hsl(210,9%,${24 + Math.random() * 4}%)`; x.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); } grain(x, w, h, 5); }, [30, 2.4]);
+  T3.sky = canvasTex(512, 320, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#7fb0e6"); g.addColorStop(0.65, "#d8e8f6"); g.addColorStop(1, "#e9f0f5"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5; i++) { x.fillStyle = "rgba(255,255,255,.55)"; x.beginPath(); x.ellipse(Math.random() * w, 40 + Math.random() * 80, 50 + Math.random() * 40, 12, 0, 0, 7); x.fill(); }
+    x.fillStyle = "#9db7a1"; x.beginPath(); x.moveTo(0, h * 0.78); for (let i = 0; i <= 10; i++) x.lineTo((w * i) / 10, h * (0.7 + Math.random() * 0.06)); x.lineTo(w, h); x.lineTo(0, h); x.fill();
+    for (let i = 0; i < 14; i++) { x.fillStyle = `hsl(${120 + Math.random() * 25},30%,${30 + Math.random() * 12}%)`; x.beginPath(); x.ellipse(Math.random() * w, h * 0.78, 18 + Math.random() * 16, 30 + Math.random() * 20, 0, 0, 7); x.fill(); }
+    x.fillStyle = "#c9c2b5"; x.fillRect(0, h * 0.86, w, h * 0.14);
+  });
+  T3.beaker = canvasTex(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#1d2b3a"; x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 5; x.lineJoin = "round"; x.font = "bold 22px Arial"; x.textAlign = "left"; for (let i = 1; i <= 5; i++) { const y = h - i * 40; x.fillRect(90, y, i % 2 ? 30 : 46, 3); x.strokeText(String(i * 50), 142, y + 8); x.fillText(String(i * 50), 142, y + 8); } x.font = "bold 20px Arial"; x.strokeText("250 mL", 92, 26); x.fillText("250 mL", 92, 26); });
+  T3.poster = canvasTex(1024, 640, (x, w, h) => {
+    x.fillStyle = "#fbfbf8"; x.fillRect(0, 0, w, h); x.fillStyle = "#1d2b44"; x.font = "bold 38px Arial"; x.textAlign = "center"; x.fillText("Tableau périodique des éléments", w / 2, 52);
+    const cols = ["#f4a7a3", "#f7cf8f", "#fdf1a2", "#b8e3b0", "#a9d4f2", "#cdbcf0", "#e6e6e6"], s = 50, ox = 62, oy = 90, shape = [[0, 17], [0, 1, 12, 13, 14, 15, 16, 17], [0, 1, 12, 13, 14, 15, 16, 17]];
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 18; c++) { if (r < 3 && !shape[r].includes(c)) continue; x.fillStyle = cols[(c < 2 ? 0 : c < 12 ? 1 + (r % 2) : c < 17 ? 3 + (c % 2) : 5)]; x.fillRect(ox + c * s, oy + r * s, s - 4, s - 4); }
+    for (let r = 0; r < 2; r++) for (let c = 2; c < 17; c++) { x.fillStyle = cols[6]; x.fillRect(ox + c * s, oy + 380 + r * s, s - 4, s - 4); }
+  });
+  T3.safety = canvasTex(512, 640, (x, w, h) => {
+    x.fillStyle = "#fff4d6"; x.fillRect(0, 0, w, h); x.fillStyle = "#c8302b"; x.fillRect(0, 0, w, 70); x.fillStyle = "#fff"; x.font = "bold 40px Arial"; x.textAlign = "center"; x.fillText("SÉCURITÉ AU LABO", w / 2, 48);
+    x.fillStyle = "#222"; x.font = "bold 28px Arial"; x.textAlign = "left"; ["Lunettes et blouse obligatoires", "Préparation biologique : garder humide", "Ne jamais pipeter à la bouche", "Rincer à l'eau en cas de projection", "Déchets dans le bac prévu"].forEach((t, i) => { x.fillStyle = "#c8302b"; x.beginPath(); x.arc(44, 130 + i * 90, 12, 0, 7); x.fill(); x.fillStyle = "#222"; x.fillText(t, 72, 140 + i * 90); });
+  });
+  M.epoxy = std(0xffffff, 0.55, 0, { map: T3.epoxy }); M.cabinet = std(0xeef1f4, 0.55); M.gap = std(0x8b939b, 0.7);
+  M.steel = std(0xd9dde2, 0.22, 1); M.alu = std(0xbcc3cb, 0.35, 0.9); M.chrome = std(0xffffff, 0.08, 1);
+  M.black = std(0x1b1d20, 0.42); M.dark = std(0x30353b, 0.5); M.grey = std(0x8a9199, 0.5); M.white = std(0xf3f3ef, 0.38); M.beige = std(0xdcd4c3, 0.5);
+  M.blue = std(0x2b59aa, 0.4); M.red = std(0xc42f29, 0.42); M.standPaint = std(0x3a4a57, 0.45, 0.2); M.wireB = std(0x161616, 0.5); M.ptfe = std(0xf4f4f0, 0.35);
+  M.glass = new THREE.MeshPhysicalMaterial({ color: 0xe6f4ff, roughness: 0.03, transparent: true, opacity: 0.17, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.8 });
+  M.pellet = std(0xf7f7f2, 0.55); M.plasticW = std(0xf4f6f8, 0.3, 0, { transparent: true, opacity: 0.9 });
+}
+function envScene() {
+  const s = new THREE.Scene(), bright = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide });
+  const room = new THREE.Mesh(new THREE.BoxGeometry(14, 4, 10), new THREE.MeshBasicMaterial({ color: 0x9aa0a8, side: THREE.BackSide })); room.position.y = 1.6; s.add(room);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshBasicMaterial({ color: 0x4a4e54 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.39; s.add(fl);
+  for (const x of [-4, -1.3, 1.3, 4]) for (const z of [-2, 1.5]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), bright(7, 7, 6.6)); p.rotation.x = Math.PI / 2; p.position.set(x, 3.55, z); s.add(p); }
+  for (const x of [-2, 2]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), bright(2.6, 3, 3.6)); w.position.set(x, 2, -4.95); s.add(w); }
+  return s;
+}
+function buildRoom(scene) {
+  const floor = mesh(new THREE.PlaneGeometry(24, 24), std(0xffffff, 0.72, 0, { map: T3.floor }), scene); floor.rotation.x = -Math.PI / 2; floor.castShadow = false;
+  const wz = -0.64;
+  mesh(new THREE.PlaneGeometry(18, 1.45), std(0xffffff, 0.35, 0, { map: T3.tiles }), scene, 0, 0.725, wz).castShadow = false;
+  mesh(new THREE.PlaneGeometry(18, 2.0), std(0x3e444b, 0.9), scene, 0, 2.45, wz).castShadow = false;
+  const ceil = mesh(new THREE.PlaneGeometry(24, 24), std(0xf2f3f4, 0.9), scene, 0, 3.4, 0); ceil.rotation.x = Math.PI / 2; ceil.castShadow = false;
+  for (const x of [-3.3, -1.1, 1.1, 3.3]) box(1.2, 0.02, 0.6, new THREE.MeshBasicMaterial({ color: 0xffffff }), scene, x, 3.39, 0.2).castShadow = false;
+  for (const wx of [-1.1, 1.1, 3.3, -3.3]) {
+    mesh(new THREE.PlaneGeometry(1.5, 1.05), new THREE.MeshBasicMaterial({ map: T3.sky }), scene, wx, 2.05, wz + 0.004).castShadow = false;
+    for (const [w, h, x, y] of [[1.6, 0.05, 0, 0.55], [1.6, 0.05, 0, -0.55], [0.05, 1.15, -0.78, 0], [0.05, 1.15, 0.78, 0], [0.035, 1.05, 0, 0]]) box(w, h, 0.05, M.white, scene, wx + x, 2.05 + y, wz + 0.02);
+    box(1.7, 0.035, 0.14, M.white, scene, wx, 1.47, wz + 0.06);
+  }
+  const bl = 7.6;
+  box(bl, 0.04, 0.84, M.epoxy, scene, 0, BENCH - 0.02, -0.22);
+  box(bl - 0.08, BENCH - 0.14, 0.74, M.cabinet, scene, 0, (BENCH - 0.14) / 2 + 0.1, -0.25);
+  box(bl - 0.1, 0.1, 0.7, M.dark, scene, 0, 0.05, -0.28);
+  for (let i = 0; i <= 12; i++) { const x = -bl / 2 + 0.05 + i * ((bl - 0.1) / 12); box(0.006, BENCH - 0.16, 0.004, M.gap, scene, x, (BENCH - 0.14) / 2 + 0.1, 0.122); if (i < 12) box(0.18, 0.014, 0.02, M.steel, scene, x + (bl - 0.1) / 24, BENCH - 0.14, 0.135); }
+  box(bl, 0.14, 0.05, std(0x3e444b, 0.5), scene, 0, BENCH + 0.07, -0.6);
+  for (let x = -3.4; x <= 3.4; x += 0.85) { box(0.08, 0.08, 0.012, M.white, scene, x, BENCH + 0.07, -0.57); for (const dx of [-0.012, 0.012]) cyl(0.004, 0.004, 0.004, M.black, scene, x + dx, BENCH + 0.07, -0.5635, 10).rotation.x = Math.PI / 2; }
+  mesh(new THREE.PlaneGeometry(1.5, 0.94), std(0xffffff, 0.7, 0, { map: T3.poster }), scene, -2.2, 2.25, wz + 0.006).castShadow = false;
+  mesh(new THREE.PlaneGeometry(0.5, 0.62), std(0xffffff, 0.7, 0, { map: T3.safety }), scene, 1.0, 2.15, wz + 0.006).castShadow = false;
+  // paillasse voisine : verrerie en attente, pour donner de la vie à la salle
+  for (const [x, r, h, m] of [[-1.6, 0.04, 0.11, M.glass], [-1.48, 0.03, 0.09, M.glass], [1.9, 0.035, 0.13, M.glass], [2.05, 0.02, 0.2, M.glass]]) cyl(r, r, h, m, scene, x, BENCH + h / 2, -0.35, 28, true).castShadow = false;
+}
+
+/* ------------------------------------------------------------ matériel de la manip (tout dans le groupe g, origine = dessus de la paillasse) */
+const TOOLS = {};
+function tool(name, obj, anchor = [0, 0, 0], grab = false) { obj.userData.tool = name; obj.traverse((o) => (o.userData.tool = name)); TOOLS[name] = { obj, anchor: V3(anchor), grab, home: obj.position.clone(), homeRot: obj.rotation.clone() }; return obj; }
+const X = {};
+function rboxGeo(w, h, d, r, seg = 3) {
+  r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4);
+  const s = new THREE.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, H = h - 2 * r, c = Math.min(r, W / 2, H / 2);
+  s.moveTo(x + c, y); s.lineTo(x + W - c, y); s.quadraticCurveTo(x + W, y, x + W, y + c); s.lineTo(x + W, y + H - c); s.quadraticCurveTo(x + W, y + H, x + W - c, y + H);
+  s.lineTo(x + c, y + H); s.quadraticCurveTo(x, y + H, x, y + H - c); s.lineTo(x, y + c); s.quadraticCurveTo(x, y, x + c, y);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: seg, curveSegments: 6 }); g.center(); return g;
+}
+function rbox(w, h, d, r, mat, parent, x, y, z) { return mesh(rboxGeo(w, h, d, r), mat, parent, x, y, z); }
+function knurlCap(parent, r, h, mat, x, y, z, n = 28) { const cap = cyl(r, r, h, mat, parent, x, y, z, 48); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = box(0.0024, h * 0.86, 0.0022, mat, cap, Math.cos(a) * r, 0, Math.sin(a) * r); b.rotation.y = -a; } cyl(r * 0.92, r * 0.92, 0.0015, mat, cap, 0, h / 2 + 0.0007, 0, 48); return cap; }
+function lathe(prof, mat, parent, x, y, z, seg = 48) { return mesh(new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(p[0], p[1])), seg), mat, parent, x, y, z); }
+function feet(parent, w, d, y = 0, r = 0.006) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(r, r * 1.1, 0.006, M.rubber, parent, (sx * w) / 2, y + 0.003, (sz * d) / 2, 16); }
+function key(parent, w, h, x, y, z, label, mat = M.keyGrey, fg = "#f1f1ee") { const k = rbox(w, h, 0.006, 0.0015, mat, parent, x, y, z); if (label) print(w * 0.9, h * 0.6, k, 0, 0, 0.0032, [{ t: label, b: true, s: 0.95, c: fg }]); return k; }
+function knobDial(parent, x, y, z, r, mat = M.black) {
+  const k = cyl(r, r * 1.06, r * 1.1, mat, parent, x, y, z, 32); k.rotation.x = Math.PI / 2; box(r * 0.22, r * 0.85, 0.0015, M.white, k, 0, r * 0.5, r * 0.56).rotation.x = -Math.PI / 2;
+  const tex = canvasTex(256, 256, (c, w) => { c.clearRect(0, 0, w, w); c.strokeStyle = "#e9e9e4"; c.lineWidth = 6; for (let i = 0; i <= 10; i++) { const a = -Math.PI * 0.75 + (i / 10) * Math.PI * 1.5; c.beginPath(); c.moveTo(128 + Math.cos(a) * 92, 128 + Math.sin(a) * 92); c.lineTo(128 + Math.cos(a) * (i % 5 ? 104 : 114), 128 + Math.sin(a) * (i % 5 ? 104 : 114)); c.stroke(); } });
+  mesh(new THREE.PlaneGeometry(r * 3.2, r * 3.2), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6 }), parent, x, y, z + 0.0005).castShadow = false; return k;
+}
+function labelTex(title, lines, band = "#1e4f9c", w = 768, h = 384, ghs = false) {
+  return canvasTex(w, h, (x) => {
+    x.fillStyle = "#fbfbf8"; x.fillRect(0, 0, w, h); x.fillStyle = band; x.fillRect(0, 0, w, 54); x.fillRect(0, h - 26, w, 26);
+    x.fillStyle = "#fff"; x.font = "bold 28px Arial"; x.textAlign = "left"; x.fillText("LABOCHEM · réactif pour analyses", 24, 38);
+    x.fillStyle = "#111"; x.font = "bold 70px Arial"; x.fillText(title, 28, 140); x.font = "30px Arial"; x.fillStyle = "#333"; lines.forEach((l, i) => x.fillText(l, 28, 192 + i * 40));
+    if (ghs) { const cx = w - 120, cy = 200, s = 85; x.save(); x.translate(cx, cy); x.rotate(Math.PI / 4); x.fillStyle = "#d81e1e"; x.fillRect(-s, -s, 2 * s, 2 * s); x.fillStyle = "#fff"; x.fillRect(-s + 10, -s + 10, 2 * s - 20, 2 * s - 20); x.restore(); x.strokeStyle = "#111"; x.lineWidth = 7; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - 55, cy - 35); x.lineTo(cx - 18, cy - 62); x.moveTo(cx - 55, cy - 35); x.lineTo(cx - 36, cy - 4); x.moveTo(cx + 18, cy - 62); x.lineTo(cx + 55, cy - 35); x.lineTo(cx + 36, cy - 4); x.stroke(); x.fillStyle = "#111"; x.fillRect(cx - 62, cy + 10, 52, 34); x.fillRect(cx + 10, cy + 10, 52, 34); }
+  });
+}
+function dropper(parent, x, z, color, name, zone, liq = 0xeef3f8) {
+  const d = new THREE.Group(); d.position.set(x, 0, z); parent.add(d);
+  lathe([[0, 0], [0.014, 0], [0.016, 0.003], [0.016, 0.05], [0.013, 0.056], [0.008, 0.06], [0.008, 0.066], [0, 0.066]], dropper.amber || (dropper.amber = new THREE.MeshPhysicalMaterial({ color: 0x7a3a0c, roughness: 0.08, transparent: true, opacity: 0.85, clearcoat: 1, clearcoatRoughness: 0.05 })), d, 0, 0, 0, 36).castShadow = false;
+  const dp = new THREE.Group(); d.add(dp); d.userData.dp = dp; dp.userData.liq = liq;
+  knurlCap(dp, 0.0095, 0.012, M.black, 0, 0.072, 0, 20); dp.userData.teat = lathe([[0, 0], [0.0052, 0], [0.006, 0.004], [0.0074, 0.012], [0.0077, 0.02], [0.0064, 0.027], [0.003, 0.031], [0, 0.032]], std(0x1c1c1e, 0.75), dp, 0, 0.077, 0, 24); // tétine
+  cyl(0.0026, 0.0013, 0.062, M.glass, dp, 0, 0.035, 0, 12).castShadow = false; cyl(0.0017, 0.0011, 0.02, liquidMat(liq, 0.85), dp, 0, 0.016, 0, 10).castShadow = false; // pipette compte-gouttes
+  mesh(new THREE.CylinderGeometry(0.0163, 0.0163, 0.03, 36, 1, true, -1.3, 2.6), std(0xffffff, 0.6, 0, { map: canvasTex(512, 200, (c, w, h) => { c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.fillStyle = color; c.fillRect(0, 0, w, 36); c.fillStyle = "#111"; c.font = "bold 46px Arial"; c.textAlign = "center"; c.fillText(name, w / 2, 100); c.font = "30px Arial"; c.fillText("zone de virage " + zone, w / 2, 150); }) }), d, 0, 0.03, 0).castShadow = false;
+  return d;
+}
+
+// verre lisible : liseré sombre sur les bords vus en rasant (réfraction), comme une vraie paroi de verre
+// couleurs fidèles : les codes hexadécimaux des matériaux sont pensés en sRGB (comme sur une photo) ; three r128 les lit en linéaire, ce qui délave tout
+function linColors(root) {
+  const seen = new Set();
+  root.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { if (seen.has(m) || m.isShaderMaterial || !m.color || m.userData.lin) continue; seen.add(m); m.userData.lin = true; m.color.convertSRGBToLinear(); if (m.sheenColor) m.sheenColor.convertSRGBToLinear(); } });
+}
+
+function glassEdges(root) {
+  const mat = new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(0x3d5468) }, a: { value: 0.75 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: "varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "uniform vec3 c; uniform float a; varying vec3 vN; varying vec3 vV; void main(){ float r = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(c, a * pow(r, 2.5)); }" });
+  const list = []; root.traverse((o) => { if (o.isMesh && o.material === M.glass) list.push(o); });
+  for (const o of list) { const e = new THREE.Mesh(o.geometry, mat); e.renderOrder = (o.renderOrder || 0) + 1; e.castShadow = false; e.raycast = () => {}; o.add(e); }
+}
+
+/* ============================================================ SVT · 2ᵉ Bac PC BIOF · Myogramme du muscle gastrocnémien (ExAO)
+   Cours « Rôle du muscle strié squelettique dans la conversion de l'énergie » (svt_ch2_role_muscle_strie_squelettique),
+   cadre de référence SVT, sous-domaine 1.2 : « le myogramme : la secousse musculaire, le tétanos parfait et le tétanos
+   imparfait » ; capacités MSS1 (secousse : latence, contraction, relâchement, amplitude) et MSS2 (seuil, recrutement,
+   fusion incomplète / complète, tétanos imparfait / parfait, fatigue).
+   Montage ExAO : muscle gastrocnémien de grenouille isolé (préparation fournie), os fixé dans la pince de la potence, tendon
+   relié par un fil au capteur de force ; deux électrodes excitatrices reliées au stimulateur (intensité en V, excitation
+   unique, deux excitations séparées de Δt, excitations répétées de fréquence f) ; l'interface ExAO reçoit la force et le
+   signal d'excitation ; le logiciel trace le myogramme F = f(t).
+   Valeurs de référence (cadre de référence 2BAC PC, valeurs_reference ; cours, diapo ms_s5_mesures) : secousse ≈ 0,1 s,
+   latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s (plus long que la contraction).
+   Ordres de grandeur (TP ExAO de lycée, capteurs de force ± 10 N) : secousse maximale d'un gastrocnémien de grenouille
+   ≈ 0,3 à 0,5 N ; tétanos parfait ≈ 2 à 3 fois l'amplitude de la secousse ; seuil d'excitation de l'ordre du volt avec des
+   électrodes posées sur le muscle.
+   Modèle (calibré par un script Python avant écriture) : chaque excitation efficace donne une secousse de forme
+   sin² (contraction, durée tc) puis cos² (relâchement, durée tr) après la latence ; une excitation qui tombe pendant la latence
+   de la précédente est sans effet (une seule secousse) ; l'effet d'une excitation s'ajoute à celui de la précédente
+   (sommation : poids 1 + 0,5 × activité restante) ; la force est saturée (F = A·S(u), S(u) = (1 − e^(−u/2,5)) / (1 − e^(−0,4))).
+   Résultat : Δt = 5 ms → une seule secousse ; 20 ms → fusion complète ; 60 ms → fusion incomplète ; 150 ms → secousses isolées ;
+   5–10 Hz → secousses isolées ; 15–25 Hz → tétanos imparfait ; 30 Hz → selon la préparation ; 40–50 Hz → tétanos parfait.
+   Recrutement : sous le seuil, aucune réponse ; au seuil, peu de fibres répondent ; l'amplitude croît jusqu'à l'intensité
+   maximale (toutes les fibres) puis reste constante.
+   Fatigue (accélérée, signalée) : chaque excitation consomme une réserve R (0,008 par excitation, 5 fois plus si le muscle
+   n'est pas humidifié) ; amplitude ∝ R^0,8, relâchement × (1 + 1,5·(1 − R)) ; récupération lente au repos.
+   Aléa pédagogique : seuil 0,5 à 0,9 V, intensité maximale seuil + 1,0 à 1,5 V, amplitude maximale 0,35 à 0,45 N,
+   durées des phases ± 15 %.
+   Simplification signalée : le tracé est ralenti pour qu'on le voie se dessiner ; les instants affichés sont les vrais. */
+const IMAX = 5, WINS = [0.2, 0.5, 1.5, 40], DTS = [5, 20, 60, 150], FREQS = [5, 10, 15, 20, 30, 40, 50];
+const TS = 0.02, TRAIN0 = 0.1, TRAINL = 1.0, FAT0 = 0.5, FATF = 2, FATN = 78, SATK = 2.5, GAIN = 0.5; // instants (s), fréquence et nombre d'excitations de la série de fatigue
+const SWEEPR = (w) => (w <= 0.2 ? 2.5 : w <= 0.5 ? 3 : w <= 1.5 ? 4 : 10); // durée réelle du tracé (s) : ralenti
+const MODES = { unique: "excitation unique", double: "deux excitations", train: "excitations répétées", fatigue: "série prolongée (fatigue)" };
+const PX = -0.07, PZ = -0.17, MX = 0.03, MZ = -0.1, MB = 0.148, ML = 0.072, TEND = 0.016, HOOK = 0.3; // potence, axe du muscle, bas du ventre, longueur, tendon, crochet du capteur
+const EX = MX + 0.17, IFX = 0.09, IFZ = -0.34; // tige du support des électrodes, interface ExAO
+const r2 = (x) => Math.round(x * 100) / 100;
+const numIn = (txt) => { const v = String(txt).replace(/\s/g, "").replace(",", "."); return /^[-+]?\d*\.?\d+$/.test(v) ? parseFloat(v) : NaN; };
+const setCol = (mat, c) => { mat.color.copy(c instanceof THREE.Color ? c : new THREE.Color(c)).convertSRGBToLinear(); };
+const fV = (v) => fmt(v, 1) + " V";
+const fW = (w) => (w % 1 ? fmt(w, 1) : String(w)) + " s";
+const fN = (F) => fmt(F, 2) + " N";
+const pr = (w, h, par, x, y, z, lines, ...r) => print(w, h, par, x, y, z, lines.map((l) => Object.assign({}, l, { s: Math.min(l.s || 0.42, (0.92 * w) / (0.6 * Math.max(1, l.t.length) * h)) })), ...r);
+function keyF(parent, w, h, x, y, z, label, mat) { const k = rbox(w, h, 0.006, 0.0015, mat, parent, x, y, z); pr(w * 0.9, h * 0.6, k, 0, 0, 0.0032, [{ t: label, b: true, s: 0.95, c: "#f1f1ee" }]); return k; }
+function post(parent, x, y, z, col) { const p = new THREE.Group(); p.position.set(x, y, z); parent.add(p); p.rotation.x = Math.PI / 2; cyl(0.0058, 0.0062, 0.006, std(col, 0.4), p, 0, 0.003, 0, 20); cyl(0.0045, 0.0045, 0.006, std(col, 0.35), p, 0, 0.009, 0, 20); return p; }
+function tubeAlong(m, pts, r) { if (m.geometry) m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, r, 8, false); }
+function noix(parent, x, y, z) { const n = new THREE.Group(); n.position.set(x, y, z); parent.add(n); rbox(0.026, 0.026, 0.026, 0.003, std(0x8f969e, 0.4, 0.6), n, 0, 0, 0); const v = cyl(0.0035, 0.0035, 0.016, M.black, n, 0, 0, 0.019, 12); v.rotation.x = Math.PI / 2; cyl(0.008, 0.008, 0.004, M.black, n, 0, 0, 0.027, 16).rotation.x = Math.PI / 2; return n; }
+let g0 = null;
+
+function buildBench(g) {
+  g0 = g; M.rubber = std(0x15171a, 0.9); M.keyGrey = std(0x4b525b, 0.5); M.lcdBezel = std(0x111317, 0.35); if (!M.chrome) M.chrome = std(0xe4e7ea, 0.18, 1);
+  M.tendon = std(0xeee6d6, 0.45); M.bone = std(0xe8dcc0, 0.6);
+  T3.muscle = canvasTex(256, 512, (x, w, h) => {
+    x.fillStyle = "#a63a33"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { x.strokeStyle = `hsla(${2 + Math.random() * 10},${50 + Math.random() * 25}%,${28 + Math.random() * 22}%,.55)`; x.lineWidth = 1 + Math.random() * 3; const px = Math.random() * w; x.beginPath(); x.moveTo(px, 0); x.bezierCurveTo(px + 6, h * 0.3, px - 6, h * 0.7, px + 3, h); x.stroke(); }
+    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "rgba(240,228,212,.85)"); gr.addColorStop(0.1, "rgba(240,228,212,0)"); gr.addColorStop(0.9, "rgba(240,228,212,0)"); gr.addColorStop(1, "rgba(240,228,212,.8)"); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+  });
+  M.muscle = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: T3.muscle, bumpMap: T3.muscle, bumpScale: 0.0006, roughness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  // --- potence du myographe : socle, tige, pince fémorale (os fixé), capteur de force en haut
+  const S = new THREE.Group(); g.add(S); X.stand = S;
+  rbox(0.24, 0.016, 0.16, 0.004, std(0x2f3a45, 0.45, 0.2), S, PX + 0.07, 0.008, PZ + 0.04); feet(S, 0.2, 0.12);
+  cyl(0.0065, 0.0065, 0.46, M.steel || std(0xd9dde2, 0.22, 1), S, PX, 0.24, PZ, 18);
+  noix(S, PX, 0.135, PZ); rod([PX, 0.135, PZ], [MX - 0.012, 0.135, MZ], 0.0045, M.steel, S);
+  const jaw = new THREE.Group(); jaw.position.set(MX, 0.135, MZ); S.add(jaw);
+  rbox(0.02, 0.008, 0.026, 0.002, std(0x8f969e, 0.4, 0.6), jaw, -0.012, 0.007, 0); rbox(0.02, 0.008, 0.026, 0.002, std(0x8f969e, 0.4, 0.6), jaw, -0.012, -0.007, 0);
+  rbox(0.012, 0.005, 0.024, 0.002, std(0xc0392b, 0.7), jaw, -0.006, 0.0035, 0); rbox(0.012, 0.005, 0.024, 0.002, std(0xc0392b, 0.7), jaw, -0.006, -0.0035, 0);
+  const bone = cyl(0.0042, 0.0048, 0.034, M.bone, S, MX, 0.135, MZ, 16); bone.rotation.x = Math.PI / 2; sph(0.0058, M.bone, S, MX, 0.135, MZ + 0.017); // os (fragment de fémur) tenu dans la pince
+  noix(S, PX, HOOK + 0.016, PZ);
+  const B = new THREE.Group(); B.position.set(PX + 0.012, HOOK + 0.016, PZ); S.add(B); X.beam = B; // capteur de force (poutre à jauge de contrainte)
+  const dir = new THREE.Vector3(MX - PX - 0.012, 0, MZ - PZ); const len = dir.length(); B.rotation.y = -Math.atan2(dir.z, dir.x);
+  rbox(len + 0.012, 0.014, 0.016, 0.003, std(0xb9c0c8, 0.32, 0.85), B, len / 2, 0, 0); rbox(0.03, 0.016, 0.018, 0.003, std(0x2156a8, 0.45), B, len * 0.45, 0, 0);
+  pr(0.028, 0.008, B, len * 0.45, 0, 0.0092, [{ t: "± 10 N", b: true, s: 0.8, c: "#ffffff" }]);
+  cyl(0.0012, 0.0012, 0.012, M.chrome, B, len, -0.013, 0, 8); const hk = new THREE.Mesh(new THREE.TorusGeometry(0.0035, 0.0009, 8, 20, Math.PI * 1.5), M.chrome); hk.position.set(len, -0.021, 0); hk.rotation.z = Math.PI / 4; B.add(hk);
+  X.beamLen = len; tool("sensor", B, [len * 0.5, 0.04, 0]);
+  // --- muscle gastrocnémien (ventre fusiforme, tendon d'Achille en haut, attache osseuse en bas)
+  const Mu = new THREE.Group(); Mu.position.set(MX, MB, MZ); g.add(Mu); X.mus = Mu;
+  const prof = []; for (let i = 0; i <= 30; i++) { const s = i / 30, r = 0.0035 + 0.0105 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.02)), 0.75) * (1 - 0.32 * s); prof.push(new THREE.Vector2(Math.max(0.0026, r), s * ML)); }
+  X.belly = mesh(new THREE.LatheGeometry(prof, 40), M.muscle, Mu, 0, 0, 0);
+  cyl(0.003, 0.004, 0.014, M.tendon, Mu, 0, -0.006, 0, 12);
+  X.tendon = new THREE.Group(); Mu.add(X.tendon); const td = cyl(0.0024, 0.0018, TEND, M.tendon, X.tendon, 0, TEND / 2, 0, 12); td.scale.z = 0.6; X.tendon.position.y = ML;
+  const hitM = cyl(0.02, 0.02, ML + 0.03, new THREE.MeshBasicMaterial({ visible: false }), Mu, 0, ML / 2, 0, 12); hitM.castShadow = false;
+  tool("muscle", Mu, [0, ML + 0.03, 0]);
+  X.thread = cyl(0.0006, 0.0006, 1, std(0xf5f2ea, 0.6), g, MX, 0, MZ, 6); X.thread.castShadow = false;
+  // --- cristallisoir sous la préparation (le liquide de Ringer qui s'égoutte)
+  const D = new THREE.Group(); D.position.set(MX, 0, MZ); g.add(D);
+  lathe([[0, 0], [0.048, 0], [0.05, 0.003], [0.05, 0.032], [0.052, 0.034], [0.047, 0.034], [0.047, 0.004], [0, 0.004]], M.glass, D, 0, 0, 0, 48).castShadow = false;
+  X.dishLiq = cyl(0.046, 0.046, 1, liquidMat(0x9fc4ea, 0.6), D, 0, 0.0045, 0, 40); X.dishLiq.castShadow = false; X.dishLiq.renderOrder = 3.5;
+  // --- électrodes excitatrices sur leur support (micromanipulateur) : la tige glisse vers le muscle
+  const E = new THREE.Group(); g.add(E);
+  rbox(0.08, 0.012, 0.08, 0.003, std(0x2f3a45, 0.45, 0.2), E, EX + 0.01, 0.006, MZ); cyl(0.005, 0.005, 0.27, M.steel, E, EX, 0.14, MZ, 16);
+  const arm = new THREE.Group(); arm.position.set(EX, 0.183, MZ); g.add(arm); X.elecArm = arm; noix(arm, 0, 0, 0);
+  const er = new THREE.Group(); arm.add(er); X.elecRod = er; // origine = pointes des électrodes
+  const ins = cyl(0.0045, 0.0045, 0.17, std(0x1b1d20, 0.4), er, 0.095, 0, 0, 14); ins.rotation.z = Math.PI / 2;
+  rbox(0.018, 0.016, 0.014, 0.003, std(0xf2f2ee, 0.5), er, 0.012, 0, 0);
+  for (const s of [-1, 1]) { const w = cyl(0.0006, 0.0006, 0.014, M.chrome, er, -0.004, s * 0.004, 0, 8); w.rotation.z = Math.PI / 2; sph(0.0011, M.chrome, er, -0.011, s * 0.004, 0); }
+  const hitE = box(0.05, 0.03, 0.03, new THREE.MeshBasicMaterial({ visible: false }), er, 0.02, 0, 0); hitE.castShadow = false;
+  X.elecHome = MX + 0.075 - EX; er.position.x = X.elecHome;
+  tool("elec", arm, [-0.06, 0.03, 0]);
+  X.cabE = [std(0xd8262b, 0.5), std(0x1a1a1c, 0.5)].map((m) => { const c = mesh(new THREE.BufferGeometry(), m, g); c.castShadow = false; c.userData.tool = "elec"; return c; });
+  // --- stimulateur électrique
+  const St = new THREE.Group(); St.position.set(-0.4, 0, -0.12); St.rotation.y = 0.28; g.add(St); X.stim = St;
+  rbox(0.25, 0.12, 0.17, 0.01, std(0xd4d8dd, 0.45), St, 0, 0.066, 0); feet(St, 0.21, 0.13);
+  rbox(0.24, 0.11, 0.004, 0.003, std(0x3a2f5e, 0.5), St, 0, 0.066, 0.086);
+  rbox(0.1, 0.034, 0.004, 0.003, M.lcdBezel, St, -0.058, 0.092, 0.088); X.lcdI = lcd(0.092, 0.026, St, -0.058, 0.092, 0.0905, "#ffb347", "#170d02");
+  rbox(0.1, 0.022, 0.004, 0.003, M.lcdBezel, St, -0.058, 0.06, 0.088); X.lcdM = lcd(0.092, 0.016, St, -0.058, 0.06, 0.0905, "#8ef58b", "#07110a");
+  pr(0.1, 0.01, St, -0.058, 0.115, 0.0885, [{ t: "INTENSITÉ · MODE", b: true, s: 0.7, c: "#e8eef6" }]);
+  X.kI = knobDial(St, 0.03, 0.092, 0.089, 0.014, M.black); pr(0.04, 0.01, St, 0.03, 0.117, 0.0885, [{ t: "INTENSITÉ", b: true, s: 0.7, c: "#e8eef6" }]);
+  X.kF = knobDial(St, 0.085, 0.092, 0.089, 0.014, M.black); pr(0.05, 0.01, St, 0.085, 0.117, 0.0885, [{ t: "Δt · FRÉQUENCE", b: true, s: 0.7, c: "#e8eef6" }]);
+  X.kMode = keyF(St, 0.04, 0.014, 0.03, 0.055, 0.089, "MODE", M.keyGrey);
+  X.kExc = keyF(St, 0.044, 0.018, 0.085, 0.055, 0.089, "EXCITER", std(0xc0392b, 0.45));
+  keyF(St, 0.036, 0.013, -0.09, 0.03, 0.089, "MARCHE", std(0x2a8a4a, 0.45)); X.stLed = sph(0.0032, std(0x331111, 0.4, 0, { emissive: 0x000000 }), St, -0.064, 0.03, 0.089);
+  X.excLed = sph(0.0034, std(0x331111, 0.4, 0, { emissive: 0x000000 }), St, 0.115, 0.055, 0.089);
+  post(St, 0.03, 0.026, 0.088, 0xd8262b); post(St, 0.06, 0.026, 0.088, 0x1a1a1c); post(St, 0.1, 0.026, 0.088, 0xe0b020);
+  pr(0.05, 0.008, St, 0.045, 0.012, 0.0885, [{ t: "SORTIE", b: true, s: 0.8, c: "#e8eef6" }]); pr(0.03, 0.008, St, 0.1, 0.012, 0.0885, [{ t: "SYNCHRO", b: true, s: 0.8, c: "#e8eef6" }]);
+  pr(0.2, 0.012, St, 0, 0.128, 0.04, [{ t: "STIMULATEUR ÉLECTRIQUE", b: true, s: 0.7, c: "#1d2836" }]).rotation.x = -Math.PI / 2;
+  tool("stim", St, [0, 0.16, 0]); tool("int", X.kI, [0, 0, 0.02]); tool("freq", X.kF, [0, 0, 0.02]); tool("mode", X.kMode, [0, 0.012, 0.01]); tool("exc", X.kExc, [0, 0.014, 0.01]);
+  // --- interface ExAO et ordinateur portable
+  const If = new THREE.Group(); If.position.set(IFX, 0, IFZ); g.add(If); X.iface = If;
+  rbox(0.16, 0.045, 0.1, 0.006, std(0x2b59aa, 0.42), If, 0, 0.0225, 0); feet(If, 0.13, 0.08);
+  [["FORCE", -0.045], ["EXC.", -0.01], ["EA2", 0.025]].forEach(([t, x]) => { cyl(0.0055, 0.0055, 0.006, M.black, If, x, 0.03, 0.051, 16).rotation.x = Math.PI / 2; pr(0.03, 0.006, If, x, 0.016, 0.0505, [{ t, b: true, s: 0.9 }]); });
+  X.ifLed = sph(0.003, std(0x002200, 0.3, 0, { emissive: 0x000000 }), If, 0.065, 0.034, 0.05);
+  pr(0.1, 0.01, If, -0.01, 0.0455, 0.0, [{ t: "INTERFACE ExAO", b: true, s: 0.8 }]).rotation.x = -Math.PI / 2;
+  tool("iface", If, [0, 0.07, 0]);
+  const lp = new THREE.Group(); lp.position.set(0.47, 0, -0.1); lp.rotation.y = -0.5; g.add(lp); X.lap = lp;
+  const lapt = std(0x9aa1a9, 0.35, 0.7); rbox(0.34, 0.014, 0.23, 0.004, lapt, lp, 0, 0.007, 0); feet(lp, 0.3, 0.19, 0, 0.004);
+  mesh(new THREE.PlaneGeometry(0.3, 0.15), std(0xffffff, 0.6, 0, { map: canvasTex(512, 256, (x, w, h) => { x.fillStyle = "#2b2f35"; x.fillRect(0, 0, w, h); x.fillStyle = "#14171b"; for (let j = 0; j < 5; j++) for (let i = 0; i < 14; i++) x.fillRect(16 + i * 34, 14 + j * 30, 30, 26); x.fillRect(150, 170, 210, 60); }) }), lp, 0, 0.0145, -0.02).rotation.x = -Math.PI / 2;
+  const lid = new THREE.Group(); lid.position.set(0, 0.014, -0.112); lid.rotation.x = -0.26; lp.add(lid);
+  rbox(0.34, 0.22, 0.008, 0.004, lapt, lid, 0, 0.11, 0);
+  const cv = document.createElement("canvas"); cv.width = 1000; cv.height = 640; const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+  const scr = mesh(new THREE.PlaneGeometry(0.32, 0.2048), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), lid, 0, 0.111, 0.0045); scr.castShadow = false; scr.receiveShadow = false;
+  X.lcdC = scr; X.scr = { cv, ctx: cv.getContext("2d"), tex, key: "" }; X.scrW = 0.32; X.scrH = 0.2048;
+  tool("pc", lp, [0, 0.27, -0.1]); tool("scr", scr, [0, 0.11, 0]);
+  // câbles fixes : capteur → interface, synchro du stimulateur → interface, interface → ordinateur
+  const wb = std(0x1a1a1c, 0.5), wy = std(0xe0b020, 0.5);
+  wire([PX + 0.03, HOOK + 0.016, PZ - 0.01], [IFX - 0.045, 0.03, IFZ + 0.056], wb, g, 0.12, 0.0018);
+  { St.updateMatrixWorld(true); const v = St.localToWorld(new THREE.Vector3(0.1, 0.026, 0.1)); g.worldToLocal(v); wire([v.x, v.y, v.z], [IFX - 0.01, 0.03, IFZ + 0.056], wy, g, 0.03, 0.0018); }
+  wire([IFX + 0.08, 0.02, IFZ], [0.38, 0.012, -0.18], wb, g, 0.0, 0.0018);
+  // --- pissette de liquide de Ringer
+  const W = new THREE.Group(); W.position.set(-0.13, 0, 0.1); g.add(W); X.wash = W;
+  X.washBody = lathe([[0, 0], [0.027, 0], [0.029, 0.004], [0.029, 0.1], [0.024, 0.112], [0.012, 0.118], [0, 0.118]], new THREE.MeshPhysicalMaterial({ color: 0xf4f6f8, roughness: 0.35, transparent: true, opacity: 0.72, clearcoat: 0.6 }), W, 0, 0, 0, 40);
+  X.washLiq = cyl(0.026, 0.026, 0.07, liquidMat(0x9fc4ea, 0.7), W, 0, 0.039, 0, 32); X.washLiq.castShadow = false; X.washLiq.renderOrder = 3.5;
+  knurlCap(W, 0.013, 0.014, std(0x2a7fd4, 0.4), 0, 0.125, 0, 20);
+  const tb = std(0x2a7fd4, 0.4); rod([0, 0.13, 0], [0, 0.152, 0], 0.0022, tb, W); rod([0, 0.152, 0], [0.032, 0.158, 0], 0.0022, tb, W); rod([0.032, 0.158, 0], [0.046, 0.152, 0], 0.0016, tb, W);
+  mesh(new THREE.CylinderGeometry(0.0292, 0.0292, 0.05, 40, 1, true, -1.25, 2.5), std(0xffffff, 0.6, 0, { map: labelTex("Ringer", ["liquide physiologique pour", "amphibiens · NaCl 6,5 g/L", "KCl · CaCl₂ · NaHCO₃"], "#1e7a4f") }), W, 0, 0.055, 0).castShadow = false;
+  X.washTip = [0.047, 0.151, 0];
+  tool("ringer", W, [0, 0.19, 0]);
+  X.jet = mesh(new THREE.BufferGeometry(), liquidMat(0x6fa8e0, 0.9), g); X.jet.visible = false; X.jet.castShadow = false; X.jet.renderOrder = 3.6;
+  // --- cahier de TP
+  const cah = rbox(0.21, 0.008, 0.27, 0.002, std(0x2a6b45, 0.6), g, -0.5, 0.004, 0.16); cah.rotation.y = 0.1;
+  pr(0.19, 0.25, cah, 0, 0.0045, 0, [{ t: "TP ExAO · Myogramme", b: true, s: 0.05, y: 0.07 }, { t: "muscle gastrocnémien de grenouille", s: 0.036, y: 0.14 }, { t: "secousse : latence, contraction, relâchement", s: 0.034, y: 0.23 }, { t: "durée d'une phase = t fin − t début", b: true, s: 0.036, y: 0.31 }, { t: "seuil : plus petite intensité efficace", s: 0.034, y: 0.39 }, { t: "recrutement des fibres → amplitude max.", s: 0.034, y: 0.47 }, { t: "fusion incomplète / complète (sommation)", s: 0.034, y: 0.55 }, { t: "tétanos imparfait · tétanos parfait", s: 0.034, y: 0.63 }, { t: "fatigue : amplitude ↓, relâchement ↑", s: 0.034, y: 0.71 }, { t: "humidifier au liquide de Ringer", s: 0.034, y: 0.8 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
+  glassEdges(g);
+}
+
+/* ------------------------------------------------------------ état physique */
+const ST = {};
+const shape = (t, lat, tc, tr) => { t -= lat; if (t <= 0 || t >= tc + tr) return 0; if (t < tc) { const s = Math.sin((Math.PI / 2) * (t / tc)); return s * s; } const c = Math.cos((Math.PI / 2) * ((t - tc) / tr)); return c * c; };
+const Sat = (u) => (1 - Math.exp(-u / SATK)) / (1 - Math.exp(-1 / SATK));
+const fracOf = (I) => (I + 1e-9 < ST.Is ? 0 : 0.08 + 0.92 * clamp((I - ST.Is) / (ST.Im - ST.Is), 0, 1)); // part des fibres qui répondent
+const ampR = (R) => Math.pow(Math.max(0.02, R), 0.8), trR = (R) => ST.tr * (1 + 1.5 * (1 - R));
+const wetOK = () => ST.wet >= 0.5;
+function Fof(A, t) { // force (N) de l'acquisition A à l'instant t (s) de la fenêtre
+  if (!A.A0) return 0; let u = 0, a = 1;
+  for (const e of A.exc) { if (e.t > t) break; u += e.w * shape(t - e.t, A.lat, A.tc, e.tr); a = e.a; }
+  return A.A0 * a * Sat(u);
+}
+function resetState() { /*fini-reset*/ ST.fini = false;
+  if (STEP) { STEP.skip.clear(); STEP.focus = null; }
+  const Is = 0.5 + 0.1 * Math.floor(Math.random() * 5);
+  Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
+    Is, Im: r2(Is + 1.0 + 0.1 * Math.floor(Math.random() * 6)), Amax: 0.35 + Math.random() * 0.1, lat: 0.0095 + Math.random() * 0.003, tc: 0.036 + Math.random() * 0.01, tr: 0.046 + Math.random() * 0.012,
+    wet: 0.2, R: 1, lastExc: -99, on: false, I: 0.3, mode: "unique", dt: 60, f: 10, win: 0.2, elec: null,
+    acq: null, acqN: 0, singles: {}, doubles: {}, trains: {}, fat: null, read: {}, ans: {}, miss: {}, refus: 0, sel: {}, tblShown: false, camNext: null, jetT: 0, dishV: 0.004 });
+  if (!X.mus) return;
+  for (const k in TOOLS) { const t = TOOLS[k]; if (!t || !t.home) continue; t.obj.position.copy(t.home); t.obj.rotation.copy(t.homeRot); }
+  X.elecRod.position.x = X.elecHome; X.elecArm.position.y = 0.183; X.cabKey = ""; X.scr.key = ""; X.jet.visible = false;
+  if (L.ctl) L.ctl.enabled = true;
+  $("#events").innerHTML = ""; renderTable();
+}
+
+/* ------------------------------------------------------------ explications */
+const WHY = {
+  montage: `<p>Le <b>myographe ExAO</b> : le muscle gastrocnémien de grenouille est fixé par l'os dans la pince ; son tendon est relié par un fil au <b>capteur de force</b>. Les <b>électrodes excitatrices</b>, reliées au stimulateur, apportent l'excitation électrique. L'interface reçoit la force et le signal d'excitation ; le logiciel trace le <b>myogramme</b> F = f(t).</p><p>Le muscle a deux propriétés : l'<b>excitabilité</b> (il répond à une excitation) et la <b>contractilité</b> (il se contracte).</p>`,
+  ringer: `<p>Le muscle isolé doit rester <b>humide</b> : on l'arrose régulièrement de <b>liquide de Ringer</b> (liquide physiologique de même composition ionique que le milieu intérieur de la grenouille). Un muscle qui se dessèche se fatigue très vite : l'amplitude baisse et le relâchement s'allonge.</p>`,
+  dry: `<p><b>Muscle non humidifié</b> : ses fibres se dessèchent et s'épuisent très vite (<b>fatigue précoce</b>) : l'amplitude des réponses diminue d'un essai à l'autre et le relâchement s'allonge. Les mesures ne sont plus celles d'un muscle en bon état. On l'arrose de liquide de Ringer avant et pendant les essais. (Dessèchement accéléré ici, signalé.)</p>`,
+  elec: `<p>Les <b>électrodes excitatrices</b> se posent <b>au contact du muscle</b> (sur le ventre musculaire) : le courant y excite les fibres. Elles sont reliées aux bornes de sortie du stimulateur.</p>`,
+  elecTendon: `<p><b>Électrodes sur le tendon</b> : le tendon n'est pas excitable (il ne contient pas de fibres musculaires). L'excitation n'atteint pas les fibres : <b>aucune réponse</b>, quelle que soit l'intensité. On replace les électrodes sur le ventre du muscle.</p>`,
+  noElec: `<p>Électrodes écartées du muscle : l'excitation n'arrive pas aux fibres, le myogramme reste plat.</p>`,
+  stim: `<p>Le <b>stimulateur</b> délivre des excitations électriques brèves dont on règle l'<b>intensité</b> (en volts) ; mode <b>excitation unique</b>, <b>deux excitations</b> séparées d'un intervalle Δt, ou <b>excitations répétées</b> de fréquence f. Sa sortie « synchro » marque chaque excitation sur l'enregistrement (signal d'excitation S).</p>`,
+  stimOff: `<p>Stimulateur éteint : aucune excitation n'est délivrée, le myogramme reste plat.</p>`,
+  win: `<p><b>Durée d'acquisition</b> (base de temps du logiciel) : elle doit être adaptée au phénomène. Une secousse dure ≈ 0,1 s : on la lit sur <b>0,2 s</b> (elle occupe la moitié de l'écran). Deux excitations : 0,5 s. Excitations répétées (1 s) : 1,5 s. Série de fatigue : 40 s.</p>`,
+  baseT: `<p><b>Mauvaise base de temps</b> : sur une fenêtre trop longue, la secousse n'est qu'un pic étroit ; chaque point de l'écran représente plusieurs millisecondes et les instants lus sont grossiers : les durées des phases sont fausses. Sur une fenêtre trop courte, la fin du phénomène sort de l'écran. On lit les phases d'une secousse sur 0,2 s.</p>`,
+  seuil: `<p>On augmente l'intensité petit à petit (0,1 V par 0,1 V). Sous le seuil, les excitations sont <b>inefficaces</b> (infraliminaires) : aucune réponse. Le <b>seuil d'excitation</b> est la plus petite intensité qui provoque une réponse du muscle ; au seuil et au-dessus, les excitations sont <b>efficaces</b> (supraliminaires).</p>`,
+  subSeuil: `<p>Intensité <b>inférieure au seuil</b> : l'excitation est inefficace (infraliminaire), le muscle ne répond pas. Avec deux excitations ou des excitations répétées, on n'observe donc ni fusion ni tétanos : il faut d'abord une intensité efficace, de préférence maximale.</p>`,
+  recrut: `<p>Au-dessus du seuil, l'amplitude augmente avec l'intensité : de plus en plus de fibres musculaires répondent, c'est le <b>recrutement</b>. Quand toutes les fibres répondent, l'amplitude est <b>maximale</b> ; au-delà, elle ne change plus.</p>`,
+  secousse: `<p>Une excitation efficace isolée donne une <b>secousse musculaire</b> : après un <b>temps de latence</b> (entre l'excitation et le début de la réponse), la courbe monte (<b>phase de contraction</b>, le muscle raccourcit), puis redescend (<b>phase de relâchement</b>, plus longue). La hauteur du sommet est l'<b>amplitude</b>.</p>`,
+  cursor: `<p>On lit les instants sur l'axe du temps : début de la contraction (t₁), sommet (t₂), fin du relâchement (t₃) ; l'excitation est marquée sur le signal S (tS = 20 ms). La durée d'une phase est l'instant de fin moins l'instant de début.</p><p class="eq">latence = t₁ − tS · contraction = t₂ − t₁ · relâchement = t₃ − t₂</p>`,
+  notSingle: `<p>Les phases se lisent sur une <b>secousse isolée</b> (excitation unique) : avec deux excitations ou des excitations répétées, les secousses se superposent.</p>`,
+  submax: `<p>Secousse lue avec une intensité <b>inférieure à l'intensité maximale</b> : toutes les fibres ne sont pas recrutées, l'amplitude lue est trop faible. On lit l'amplitude de la secousse à une intensité qui donne la réponse maximale.</p>`,
+  double: `<p><b>Deux excitations</b> de même intensité, séparées de Δt. Si la seconde tombe après la fin de la première secousse : deux <b>secousses isolées</b>. Pendant le relâchement : <b>fusion incomplète</b> (deux sommets, le second plus haut). Pendant la contraction : <b>fusion complète</b> (un seul sommet, plus haut). Pendant la latence : une seule secousse. L'effet de la seconde s'ajoute à celui de la première : c'est la <b>sommation</b>.</p>`,
+  train: `<p><b>Excitations répétées</b> pendant 1 s. Chaque excitation tombe pendant le relâchement de la précédente : <b>tétanos imparfait</b> (plateau dentelé). Plus serrées, chacune pendant la contraction de la précédente : <b>tétanos parfait</b> (plateau lisse), la contraction la plus forte du muscle. Seule la fréquence change.</p>`,
+  lowF: `<p><b>Fréquence trop basse</b> pour un tétanos parfait : chaque excitation arrive pendant le relâchement de la précédente (plateau dentelé, tétanos imparfait) ou après la fin de la secousse (secousses isolées). On augmente la fréquence jusqu'à obtenir un plateau lisse.</p>`,
+  ratio: `<p>On compare la force du tétanos parfait à celle de la secousse : la sommation donne une contraction plusieurs fois plus forte.</p><p class="eq">rapport = F(tétanos parfait) ÷ F(secousse)</p>`,
+  fatigue: `<p><b>Fatigue musculaire</b> : après une longue série de secousses, l'<b>amplitude diminue</b> et la <b>durée du relâchement augmente</b>, jusqu'à l'arrêt (courbe de fatigue). Cause : accumulation d'acide lactique, baisse du pH et faible rendement de la fermentation lactique (2 ATP par glucose). (Série accélérée ici, signalée.)</p><p class="eq">baisse (%) = (F₁ − Fₙ) ÷ F₁ × 100</p>`,
+  fatigued: `<p>Muscle <b>déjà fatigué</b> au moment de la mesure : l'amplitude est diminuée et le relâchement allongé. On laisse le muscle se reposer (et on l'humidifie) avant de mesurer.</p>`,
+  busyAcq: `<p>Une acquisition est en cours : on attend la fin du tracé avant d'exciter à nouveau.</p>`,
+  bilan: `<p>Le myogramme du muscle strié squelettique : une excitation efficace isolée donne une <b>secousse</b> (latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s, plus long) ; au-dessus du <b>seuil</b>, l'amplitude croît par <b>recrutement</b> des fibres jusqu'à un maximum ; des excitations rapprochées se <b>somment</b> (fusion incomplète, fusion complète, tétanos imparfait puis parfait quand la fréquence augmente) ; une longue série provoque la <b>fatigue</b>. L'énergie de la contraction vient de l'hydrolyse de l'ATP.</p>`,
+};
+const TOOL_HELP = [
+  ["Préparation : muscle gastrocnémien", "Muscle de grenouille isolé, fixé par l'os dans la pince ; tendon relié au capteur de force par un fil. À humidifier au liquide de Ringer."],
+  ["Électrodes excitatrices", "Deux fils d'argent sur un support réglable : au contact du muscle (ventre musculaire). Sur le tendon : aucune réponse."],
+  ["Stimulateur électrique", "Intensité réglable par 0,1 V ou 0,5 V ; mode excitation unique, deux excitations (Δt = 5, 20, 60, 150 ms), excitations répétées (5 à 50 Hz, pendant 1 s), série prolongée (fatigue). Bouton EXCITER."],
+  ["Capteur de force", "Poutre à jauge de contrainte (± 10 N) : convertit la force exercée par le muscle sur le fil en signal électrique."],
+  ["Interface et ordinateur ExAO", "Enregistrent la force et le signal d'excitation ; durée d'acquisition 0,2 s, 0,5 s, 1,5 s ou 40 s ; curseurs pour lire les instants t₁, t₂, t₃ et l'amplitude."],
+  ["Pissette de liquide de Ringer", "Liquide physiologique : garde le muscle humide et vivant."],
+];
+const clkTxt = () => { const s = Math.floor(ST.clk); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+function log(kind, txt, why) { const w = why ? WHY[why] : ""; ST.ev.push({ kind, txt }); const d = document.createElement("div"); d.className = "ev " + kind; d.innerHTML = `<span class="t">${clkTxt()}</span>${txt}${w ? '<button type="button">Pourquoi ?</button><div class="why">' + w + "</div>" : ""}`; if (w) d.querySelector("button").onclick = () => d.classList.toggle("open"); $("#events").prepend(d); }
+function once(flag, kind, txt, why) { if (ST.flags[flag]) return; ST.flags[flag] = true; log(kind, txt, why); }
+function toast(msg, kind = "") { const t = $("#toast"); t.textContent = msg; t.className = "show " + kind; clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3400); }
+
+/* ------------------------------------------------------------ file de gestes */
+function go(obj, steps) { for (const s of steps) ST.q.push(Object.assign({ obj, dur: 0.5, up: 0.05 }, s)); }
+function runQueue(dt) {
+  const a = ST.q[0]; if (!a) { ST.busy = false; return; } ST.busy = true;
+  if (a.t === undefined) { if (a.pre) a.pre(); a.t = 0; a.p0 = a.obj.position.clone(); a.r0 = a.obj.rotation.clone(); const to = typeof a.to === "function" ? a.to() : a.to, rot = typeof a.rot === "function" ? a.rot() : a.rot; a.p1 = to ? V3(to) : a.p0.clone(); a.r1 = rot ? new THREE.Euler(rot[0], rot[1], rot[2]) : a.r0.clone(); }
+  a.t += window.__fast ? 9 : dt; const k = Math.min(1, a.t / a.dur), e = k * k * (3 - 2 * k);
+  a.obj.position.lerpVectors(a.p0, a.p1, e); a.obj.position.y += a.up * Math.sin(Math.PI * e); a.obj.rotation.set(lerp(a.r0.x, a.r1.x, e), lerp(a.r0.y, a.r1.y, e), lerp(a.r0.z, a.r1.z, e));
+  if (a.on) a.on(e);
+  if (k >= 1) { ST.q.shift(); if (a.at) a.at(); }
+}
+const later = (f, dur = 0.05) => ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur, up: 0, at: f });
+function gpos(obj, local = [0, 0, 0]) { const v = obj.localToWorld(V3(local)); return L.g.worldToLocal(v); }
+const acqRun = () => !!(ST.acq && !ST.acq.done);
+
+/* ------------------------------------------------------------ actions : humidifier, électrodes, stimulateur, ExAO */
+function doWet() {
+  if (isBusy()) return busyToast(); if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad");
+  const W = X.wash, h = W.userData.home || (W.userData.home = W.position.clone()), spot = [MX - 0.2, 0.168, MZ + 0.012];
+  showProduct(W, { p: [MX - 0.08, 0.3, MZ + 0.46], t: [MX - 0.07, 0.18, MZ] }, W, 0, 0.35);
+  go(W, [{ to: [h.x, 0.06, h.z], dur: 0.45, up: 0 }, { to: spot, dur: 0.9, up: 0.04 }, { to: spot, rot: [0, 0, -1.0], dur: 0.45, up: 0 },
+    { to: spot, rot: [0, 0, -1.0], dur: 1.6, up: 0, pre: () => { ST.jetT = 1; }, on: (e) => { const s = 1 - 0.1 * Math.sin(Math.PI * Math.min(1, e * 1.3)); X.washBody.scale.set(s, 1, s); X.washLiq.scale.set(s, 1, s); }, at: () => {
+      ST.jetT = 0; X.washBody.scale.set(1, 1, 1); X.washLiq.scale.set(1, 1, 1); const was = ST.wet; ST.wet = 1; ST.dishV = Math.min(0.012, ST.dishV + 0.0012);
+      log("good", was < 0.5 ? "Muscle humidifié au liquide de Ringer (il commençait à se dessécher)." : "Muscle humidifié au liquide de Ringer.", "ringer"); } },
+    { to: spot, rot: [0, 0, 0], dur: 0.4, up: 0 }, { to: h.toArray(), rot: [0, 0, 0], dur: 0.9, up: 0.04 }]);
+}
+function placeElec(where) {
+  if (isBusy()) return busyToast(); if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad"); if (ST.elec === where) return;
+  const tipX = where === "muscle" ? MX + 0.0128 - EX : where === "tendon" ? MX + 0.0045 - EX : X.elecHome, y = where === "tendon" ? MB + ML + 0.009 : where === "muscle" ? MB + 0.034 : 0.183;
+  lookAt("@prep", CAMS.prep);
+  go(X.elecRod, [{ to: () => [X.elecHome, 0, 0], dur: ST.elec ? 0.6 : 0.05, up: 0, pre: () => { ST.elec = null; } }]);
+  go(X.elecArm, [{ to: [EX, y, MZ], dur: 0.6, up: 0 }]);
+  go(X.elecRod, [{ to: [tipX, 0, 0], dur: where ? 0.8 : 0.05, up: 0, at: () => {
+    ST.elec = where;
+    if (where === "muscle") log("good", "Électrodes excitatrices au contact du muscle (ventre musculaire).", "elec");
+    else if (where === "tendon") { ST.flags.tendon = true; log("warn", "Électrodes posées sur le tendon d'Achille.", "elecTendon"); }
+    else log("info", "Électrodes écartées du muscle.", "noElec"); } }]);
+}
+function stimOn(on) { if (isBusy()) return busyToast(); look("stim"); later(() => { ST.on = on; log(on ? "good" : "info", on ? "Stimulateur allumé." : "Stimulateur éteint.", on ? "stim" : "stimOff"); }, 0.35); }
+function setI(v) { if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad"); ST.I = clamp(r2(v), 0, IMAX); look("stim"); log("info", "Intensité réglée : " + fV(ST.I) + ".", "seuil"); }
+function setMode(m) { if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad"); ST.mode = m; look("stim"); log("info", "Mode du stimulateur : " + MODES[m] + ".", m === "double" ? "double" : m === "train" ? "train" : m === "fatigue" ? "fatigue" : "secousse"); }
+function setDt(d) { if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad"); ST.dt = d; look("stim"); log("info", "Intervalle entre les deux excitations : Δt = " + d + " ms.", "double"); }
+function setF(f) { if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad"); ST.f = f; look("stim"); log("info", "Fréquence des excitations répétées : " + f + " Hz (intervalle " + fmt(1000 / f, 0) + " ms).", "train"); }
+function setWin(w) { if (acqRun()) return toast("Attends la fin de l'acquisition.", "bad"); ST.win = w; look("scr"); log("info", "Durée d'acquisition du logiciel : " + fW(w) + ".", "win"); }
+function excTimes(mode) {
+  if (mode === "unique") return [TS];
+  if (mode === "double") return [TS, TS + ST.dt / 1000];
+  if (mode === "train") { const n = Math.round(ST.f * TRAINL), a = []; for (let k = 0; k < n; k++) a.push(TRAIN0 + k / ST.f); return a; }
+  const a = []; for (let k = 0; k < FATN; k++) a.push(FAT0 + k / FATF); return a;
+}
+function excite() {
+  if (isBusy()) return busyToast(); if (acqRun()) { toast("Acquisition en cours : attends la fin du tracé.", "bad"); return; }
+  look("scr");
+  go(X.kExc, [{ to: () => { const p = X.kExc.position; return [p.x, p.y, p.z - 0.003]; }, dur: 0.12, up: 0 }, { to: () => { const p = X.kExc.position; return [p.x, p.y, p.z + 0.003]; }, dur: 0.12, up: 0, at: startAcq }]);
+}
+function startAcq() {
+  const mode = ST.mode, ts = excTimes(mode), live = ST.on && ST.elec === "muscle", fr = live ? fracOf(ST.I) : 0;
+  const A = { id: ++ST.acqN, mode, I: ST.I, dt: ST.dt, f: ST.f, win: ST.win, c0: ST.clk, sweep: SWEEPR(ST.win), lat: ST.lat, tc: ST.tc, wet: ST.wet, wetOK: wetOK(), elec: ST.elec, on: ST.on, R0: ST.R, frac: fr, A0: ST.Amax * fr, exc: [], done: false };
+  const cost = 0.008 * (wetOK() ? 1 : 5); let R = ST.R;
+  for (const t of ts) {
+    if (A.exc.length && t - A.exc[A.exc.length - 1].t < A.lat) continue; // pendant la latence : sans effet
+    let u = 0; for (const e of A.exc) u += e.w * shape(t + A.lat - e.t, A.lat, A.tc, e.tr);
+    const Rk = mode === "fatigue" ? R : ST.R; A.exc.push({ t, w: 1 + GAIN * Math.min(1, u), a: ampR(Rk), tr: trR(Rk) });
+    if (fr > 0) R = Math.max(0.02, R - cost);
+  }
+  if (fr > 0) { ST.R = R; ST.lastExc = ST.clk + A.sweep; }
+  A.excAll = ts; ST.acq = A;
+  if (!ST.on) log("bad", "Bouton EXCITER mais le stimulateur est éteint : rien ne se passe.", "stimOff");
+  else if (!ST.elec) log("bad", "Excitation délivrée, mais les électrodes ne touchent pas le muscle : tracé plat.", "noElec");
+  else if (ST.elec === "tendon") log("bad", "Excitation sur le tendon : aucune réponse du muscle.", "elecTendon");
+  else if (!fr) { log("info", "Excitation de " + fV(ST.I) + " (" + MODES[mode] + ") : aucune réponse.", "subSeuil"); if (mode !== "unique") ST.flags.subTrain = true; }
+  else log("info", "Excitation de " + fV(ST.I) + " (" + MODES[mode] + (mode === "double" ? ", Δt = " + ST.dt + " ms" : mode === "train" ? ", " + ST.f + " Hz" : "") + ") : acquisition sur " + fW(ST.win) + ".", mode === "unique" ? "secousse" : mode === "double" ? "double" : mode === "train" ? "train" : "fatigue");
+  if (live && !wetOK()) { ST.flags.dry = true; log("warn", "Le muscle n'a pas été humidifié : il se dessèche et se fatigue vite.", "dry"); }
+  showTable();
+}
+function acqDone(A) { // fin du tracé : observations classées d'après la courbe réelle, mesures automatiques du logiciel
+  A.done = true; const N = 4000, end = A.mode === "fatigue" ? 41 : A.mode === "train" ? TRAIN0 + TRAINL + 0.3 : 0.5; let mx = 0;
+  const sm = (a, b, n = N) => { let hi = 0, lo = 1e9; for (let i = 0; i <= n; i++) { const v = Fof(A, a + ((b - a) * i) / n); hi = Math.max(hi, v); lo = Math.min(lo, v); } return [hi, lo]; };
+  if (A.mode !== "fatigue") { mx = sm(0, end)[0]; } A.Fmax = mx;
+  const lastE = A.excAll[A.excAll.length - 1], fullT = (A.mode === "fatigue" ? lastE : A.exc[A.exc.length - 1].t) + A.lat + A.tc + trR(A.R0) * 1.3 + (A.mode === "fatigue" ? 0.3 : 0);
+  A.full = fullT <= A.win + 1e-6; // le phénomène entier tient dans la fenêtre
+  if (A.mode === "unique") {
+    const k = String(r2(A.I)); ST.singles[k] = { I: A.I, F: r2(mx), id: A.id, ok: A.on && A.elec === "muscle" };
+  } else if (A.mode === "double") {
+    let kind = "none";
+    if (mx > 0.005) {
+      if (A.exc.length < 2) kind = "seule";
+      else { const pk = []; let p = 0, c = 0; for (let i = 0; i <= N; i++) { const n = Fof(A, (0.5 * i) / N); if (i > 1 && c > p && c >= n && c > 0.03 * mx) pk.push(c); p = c; c = n; }
+        kind = Fof(A, A.exc[1].t + A.lat) < 0.02 * mx ? "isolees" : pk.length >= 2 ? "incomplete" : "complete"; } }
+    ST.doubles[A.dt] = { dt: A.dt, kind, full: A.full, F: r2(mx), id: A.id, ans: null };
+  } else if (A.mode === "train") {
+    let kind = "none";
+    if (mx > 0.005) { const [hi, lo] = sm(TRAIN0 + TRAINL * 0.65, TRAIN0 + TRAINL - 0.002, 1500); kind = lo < 0.05 * hi ? "isolees" : (hi - lo) / hi < 0.025 ? "parfait" : "imparfait"; }
+    ST.trains[A.f] = { f: A.f, kind, full: A.full, F: r2(mx), id: A.id, ans: null };
+    if (A.full && kind !== "parfait" && kind !== "none") ST.flags.lowFtry = true;
+  } else {
+    const pk = (e) => A.A0 * e.a; const F1 = A.exc.length ? r2(pk(A.exc[0])) : 0, Fn = A.exc.length ? r2(pk(A.exc[A.exc.length - 1])) : 0;
+    ST.fat = { F1, Fn, full: A.full, ok: F1 > 0.005, id: A.id, ans: null, trn: trR(ST.R), tr1: A.exc.length ? A.exc[0].tr : 0 };
+    ST.ans.e = null; ST.miss.e = ST.miss.e || 0;
+  }
+  if (!A.full && A.A0 > 0) { ST.flags.short = true; log("warn", "Durée d'acquisition trop courte (" + fW(A.win) + ") : la fin du phénomène sort de l'écran.", "baseT"); }
+  log("info", "Acquisition enregistrée : le myogramme reste affiché.", A.mode === "unique" ? "secousse" : A.mode === "double" ? "double" : A.mode === "train" ? "train" : "fatigue");
+  renderTable();
+}
+/* ------------------------------------------------------------ lecture des instants (curseurs du logiciel) */
+function doCursor(m) {
+  const A = ST.acq; if (!A) return toast("Fais d'abord une acquisition : bouton EXCITER du stimulateur.", "bad");
+  if (!A.done) return toast("Attends la fin de l'acquisition.", "bad");
+  if (A.mode !== "unique") { log("warn", "Curseur refusé : ce tracé n'est pas une secousse isolée.", "notSingle"); return toast("Les phases se lisent sur une secousse isolée (mode excitation unique).", "bad"); }
+  if (!A.A0) return toast("Pas de secousse sur ce tracé : le muscle n'a pas répondu.", "bad");
+  look("scr");
+  const tr = A.exc[0].tr, tt = { t1: TS + A.lat, t2: TS + A.lat + A.tc, t3: TS + A.lat + A.tc + tr }[m], res = A.win / 250;
+  if (tt > A.win) return toast("Cet instant sort de l'écran : augmente la durée d'acquisition.", "bad");
+  const ts = Math.round(tt / res) * res, v = r2(ts * 1000);
+  for (const k of ["t1", "t2", "t3"]) if (ST.read[k] && ST.read[k].id !== A.id) { delete ST.read[k]; }
+  ST.read[m] = { v, id: A.id, win: A.win, I: A.I, frac: A.frac, wetOK: A.wetOK, R0: A.R0, F: m === "t2" ? r2(Fof(A, ts)) : null, true: tt * 1000 };
+  ["a", "b", "c", "d"].forEach((k) => { if (k === "d" && m !== "t2") return; ST.ans[k] = null; });
+  log("info", "Curseur " + { t1: "début de la contraction", t2: "sommet de la secousse", t3: "fin du relâchement" }[m] + " : " + { t1: "t₁", t2: "t₂", t3: "t₃" }[m] + " = " + fmt(v, 2) + " ms" + (m === "t2" ? " · F = " + fN(ST.read.t2.F) : "") + " (inscrit dans le tableau).", A.win > 0.2 ? "baseT" : "cursor");
+  if (A.win > 0.2) ST.flags.coarse = true;
+  ST.cursM = m; showTable(); renderTable();
+}
+
+/* ============================================================ SVT · Myogramme (suite) : caméra, légendes, guide, écran ExAO, menus, rendu, tableau, bilan, démonstration
+   Blocs communs (légendes, caméra « produit », étapes libres, cadrages, rendu à la demande, démonstration pilotable) repris de physique-rc-tail.js. */
+/* ------------------------------------------------------------ caméra, guide */
+const CAMS = { wide: { p: [0.05, 0.64, 1.0], t: [0.05, 0.1, -0.1] }, prep: { p: [MX - 0.1, 0.27, MZ + 0.32], t: [MX + 0.02, 0.185, MZ] }, stim: { p: [-0.29, 0.26, 0.25], t: [-0.4, 0.075, -0.12] },
+  ringer: { p: [-0.1, 0.3, 0.46], t: [-0.08, 0.1, 0.0] }, pc: { p: [0.36, 0.4, 0.36], t: [0.44, 0.12, -0.13] } };
+let camFocus = null, camBusy = false; // dernière vue voulue (action ou guide), rétablie à la fin de chaque geste
+const look = (k) => { camFocus = k; const c = CAMS[k]; focusCam(typeof c === "function" ? c() : c); };
+/*legende*/ /* légende d'une vue d'observation : chaque objet ou résultat est nommé (étiquette + trait de rappel), sans donner la réponse attendue dans le tableau */
+const RESVIEW = {}; // expérience finie (bilan vu) : clic sur un objet → vue de son résultat, légendée (RESVIEW[outil] = clé de vue)
+const LEGS = {}; // LEGS[clé de vue] = [{ at: () => [x, y, z] (repère de la paillasse), t: "nom", m: "précision", c: "#couleur", on: () => vrai si affichée }]
+/*leg-btn*/ /* bouton « Masquer / Afficher la légende » (demande de l'enseignant, nov. 2026) : visible dès qu'une légende existe pour la vue ; légende masquée par défaut, le choix est gardé d'une manip à l'autre */
+function legBtn(avail) {
+  let b = document.getElementById("legBtn");
+  if (!b) {
+    window.__legOff = true; try { window.__legOff = localStorage.getItem("labLegOn") !== "1"; } catch (e) {} // légende masquée jusqu'à ce que l'élève la demande (demande de l'enseignant)
+    const st = document.createElement("style"); st.textContent = '#legBtn{position:fixed;left:50%;top:100px;transform:translateX(-50%);z-index:6;font:700 13px "Atkinson Hyperlegible",Arial,sans-serif;padding:6px 14px;border-radius:999px;border:1px solid #c9d2dc;background:#fff;color:#1d2836;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}#legBtn:hover{background:#eef3f8}#legBtn.off{top:62px}#legBtn[hidden]{display:none}@media (max-width:640px),(max-height:440px){#legBtn,#legBtn.off{top:auto;bottom:10px;left:14px;transform:none;font-size:12px;padding:5px 10px}}'; document.head.appendChild(st);
+    b = document.createElement("button"); b.id = "legBtn"; b.type = "button"; document.body.appendChild(b);
+    b.onclick = (e) => { e.stopPropagation(); window.__legOff = !window.__legOff; try { localStorage.setItem("labLegOn", window.__legOff ? "0" : "1"); } catch (er) {} legBtn(true); };
+  }
+  if (b.hidden !== !avail) b.hidden = !avail;
+  const t = window.__legOff ? "🏷 Afficher la légende" : "🏷 Masquer la légende"; if (b.textContent !== t) { b.textContent = t; b.classList.toggle("off", !!window.__legOff); }
+}
+function legendTick() {
+  let el = document.getElementById("labLeg");
+  if (!el) {
+    el = document.createElement("div"); el.id = "labLeg"; el.innerHTML = '<svg></svg><div class="ttl">Légende</div><div class="tags"></div>'; document.body.appendChild(el);
+    const st = document.createElement("style"); st.textContent = '#labLeg{position:fixed;inset:0;pointer-events:none;z-index:4}#labLeg[hidden]{display:none}#labLeg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#labLeg .tag{position:absolute;transform:translateY(-50%);background:rgba(255,255,255,.96);color:#18202b;font:700 13px/1.25 "Atkinson Hyperlegible",Arial,sans-serif;padding:5px 9px;border-radius:7px;border-left:5px solid var(--c);box-shadow:0 2px 10px rgba(0,0,0,.28);max-width:min(280px,38vw)}#labLeg .tag small{display:block;font-weight:400;font-size:12px;color:#3c4652}#labLeg .tag.L{transform:translate(-100%,-50%);border-left:0;border-right:5px solid var(--c);text-align:right}#labLeg .ttl{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:#1d2836;color:#fff;font:700 14px "Atkinson Hyperlegible",Arial,sans-serif;padding:6px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.3)}@media (max-width:640px),(max-height:440px){#labLeg .tag{font-size:11px;padding:3px 6px}#labLeg .tag small{font-size:10px}}';
+    document.head.appendChild(st);
+  }
+  const list = (LEGS[camFocus] || []).filter((i) => (!i.on || i.on()) && (!i.fin || ST.fini)), ov = document.getElementById("overlay"); // fin : résultat, montré seulement quand l'expérience est finie
+  const can = list.length > 0 && !L.tw && !ST.q.length && !(ov && ov.hidden === false); legBtn(can); const show = can && !window.__legOff;
+  el.hidden = !show; if (!show) return; el.querySelector(".ttl").textContent = list.some((i) => i.fin) ? "Résultat de l'expérience" : "Légende";
+  const W = window.innerWidth, H = window.innerHeight, P = (a) => { const v = L.g.localToWorld(new THREE.Vector3(a[0], a[1], a[2])).project(L.cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H, v.z]; };
+  const val = (v) => (typeof v === "function" ? v() : v), it = list.map((i) => { const a = P(i.at()); return { ...i, t: val(i.t), m: val(i.m), a, s: a[0] < W / 2 ? "L" : "R" }; }).filter((i) => i.a[2] < 1);
+  for (const side of ["L", "R"]) { const g = it.filter((i) => i.s === side).sort((a, b) => a.a[1] - b.a[1]); g.forEach((i, k) => { i.x = side === "L" ? Math.min(...g.map((j) => j.a[0])) - 60 : Math.max(...g.map((j) => j.a[0])) + 60; i.y = i.a[1]; if (k && i.y - g[k - 1].y < 46) i.y = g[k - 1].y + 46; }); }
+  const tags = el.querySelector(".tags"); tags.innerHTML = it.map((i) => `<div class="tag ${i.s}" style="--c:${i.c || "#5d6670"};left:${i.x}px;top:${i.y}px">${i.t}${i.m ? "<small>" + i.m + "</small>" : ""}</div>`).join("");
+  const box = (id) => { const e = document.getElementById(id); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; }, gb = box("instr") || box("demo"), tb = box("exao"); // les étiquettes restent hors du guide et du tableau
+  [...tags.children].forEach((t, k) => { const i = it[k], w = t.offsetWidth, lb = gb && i.y < gb.bottom + 20 ? gb.right + 6 : 8, rb = tb && i.y < tb.bottom + 20 ? tb.left - 6 : W - 8; if (i.s === "L" && i.x - w < lb) i.x = w + lb; if (i.s === "R" && i.x + w > rb) i.x = rb - w; t.style.left = i.x + "px"; });
+  el.querySelector("svg").innerHTML = it.map((i) => `<line x1="${i.a[0]}" y1="${i.a[1]}" x2="${i.x}" y2="${i.y}" stroke="${i.c || "#5d6670"}" stroke-width="2"/><circle cx="${i.a[0]}" cy="${i.a[1]}" r="4" fill="none" stroke="${i.c || "#5d6670"}" stroke-width="2"/>`).join("");
+}
+/*camera-produit*/ /* produit utilisé : la caméra montre d'abord son étiquette (nom lisible), puis le geste en entier */
+const CAM_FIX = new Set(["@lbl", "@pour", "@obs"]); // vues fixes : la caméra ne suit pas l'objet qui bouge
+function camLabel(obj, side = null, up = 0.55) { // side null : on essaie plusieurs côtés et on garde le premier d'où l'étiquette n'est pas cachée
+  const b = new THREE.Box3().setFromObject(obj), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()); L.g.worldToLocal(c);
+  const d = Math.max(sz.y, sz.x) * 1.5 + 0.11; c.y -= sz.y * 0.1;
+  const at = (s) => ({ p: [c.x + Math.sin(s) * d * 0.9, c.y + d * up, c.z + Math.cos(s) * d * 0.9], t: [c.x, c.y, c.z] });
+  if (side != null) return at(side);
+  const mine = new Set(); obj.traverse((o) => mine.add(o)); const rc = new THREE.Raycaster(), W = (a) => L.g.localToWorld(new THREE.Vector3(a[0], a[1], a[2]));
+  for (const s of [0, 0.55, -0.55, 0.95, -0.95, 1.35, -1.35]) {
+    const k = at(s), p = W(k.p), t = W(k.t), dir = t.clone().sub(p), dist = dir.length(); rc.set(p, dir.normalize()); rc.far = dist - 0.01;
+    const hit = rc.intersectObjects(L.g.children, true).find((h) => { const o = h.object, m = o.material; if (mine.has(o) || !o.visible || !m || m.visible === false) return false; let q = o; while (q) { if (!q.visible) return false; q = q.parent; } return !(m.transparent && m.opacity < 0.5); });
+    if (!hit) return k;
+  }
+  return at(0);
+}
+const camPour = (N, k = 1) => ({ p: [N.x - 0.01, N.y + 0.12 - 0.07 * (k - 1), N.z + 0.44 * k], t: [N.x - 0.045, N.y - 0.03 - 0.07 * (k - 1), N.z] });
+function showProduct(obj, after, trigger, side, up, wait = 0.9) { CAMS["@lbl"] = camLabel(obj, side, up); look("@lbl"); if (wait > 0) ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur: wait, up: 0 }); ST.camNext = after ? { obj: trigger || obj, cam: after } : null; }
+function lookAt(key, cam) { CAMS[key] = cam; look(key); }
+const isBusy = () => ST.busy || ST.q.length > 0;
+const busyToast = () => { toast("Attends la fin du geste."); return true; };
+/* ------------------------------------------------------------ étapes libres (demande de l'enseignant, nov. 2026)
+   L'élève peut passer une étape ou changer l'ordre. Le guide d'origine (suggestAll) est parcouru dans l'ordre conseillé :
+   la première étape qui n'est pas passée est proposée, les étapes passées sont franchies. « Passer l'étape » retire du
+   guide tout ce geste ; « Rétablir » le fait revenir. Quand l'élève agit sur l'objet d'une étape plus loin, le guide le
+   suit : il propose les étapes de cet objet tant qu'il en reste, puis revient à l'ordre conseillé sans déplacer la caméra.
+   La dernière étape (bilan, Évaluer) ne se passe pas. */
+var STEP = { list: null, first: false, found: null, skip: new Set(), focus: null };
+const STEP_STOP = {}, stepKey = (g) => g.k + "|" + g.on, skipKey = (g) => g.why || g.k, stepSkipped = (g) => STEP.skip.has(skipKey(g));
+function __step(g) {
+  if (!g) return;
+  if (STEP.first) { if (!stepSkipped(g)) { STEP.found = g; throw STEP_STOP; } return; }
+  if (STEP.list && !STEP.list.some((h) => stepKey(h) === stepKey(g))) STEP.list.push(g);
+}
+function allSteps() { STEP.list = []; try { suggestAll(); } catch (e) { console.error(e); } const l = STEP.list; STEP.list = null; return l; }
+function firstStep() { STEP.first = true; STEP.found = null; try { suggestAll(); } catch (e) { if (e !== STEP_STOP) console.error(e); } STEP.first = false; return STEP.found; }
+function suggest() {
+  const all = allSteps(), last = all[all.length - 1]; let g = firstStep() || last;
+  if (STEP.focus) { const f = all.slice(0, -1).find((s) => s.on === STEP.focus && !stepSkipped(s)); if (f) g = f; else { STEP.focus = null; if (g) g = Object.assign({}, g, { cam: null }); } }
+  const u = $("#btnUnskip"); if (u) { u.hidden = !STEP.skip.size; u.textContent = "↺ Rétablir les étapes passées (" + STEP.skip.size + ")"; }
+  const sk = $("#btnSkip"); if (sk) sk.hidden = !g || !last || stepKey(g) === stepKey(last);
+  if (g && STEP.quiet > performance.now()) g = Object.assign({}, g, { cam: null }); // juste après un clic, la caméra reste sur l'objet cliqué
+  return g || { on: null, k: "Libre", t: "Manipule librement, puis clique sur Évaluer.", why: "" };
+}
+function stepFollow(name) {
+  if (!name || ST.demo) return; const g = firstStep(); if (g && g.on === name) { STEP.focus = null; return; }
+  STEP.focus = allSteps().slice(0, -1).some((s) => s.on === name && !stepSkipped(s)) ? name : null;
+}
+function stepButtons() {
+  const sk = $("#btnSkip"), u = $("#btnUnskip"); if (!sk || sk.dataset.on) return; sk.dataset.on = "1";
+  sk.onclick = () => { const g = ST.cur; if (!g || !g.on) return; STEP.skip.add(skipKey(g)); if (STEP.focus === g.on) STEP.focus = null; log("info", "Étape passée : « " + g.k + " ». Le guide ne la propose plus (« Rétablir » la fait revenir).", typeof WHY !== "undefined" && WHY[g.why] ? g.why : undefined); toast("Étape passée : " + g.k + ". Tu restes libre de la faire quand tu veux.", ""); };
+  u.onclick = () => { STEP.skip.clear(); STEP.focus = null; toast("Le guide reprend toutes les étapes.", ""); };
+}
+/* ------------------------------------------------------------ cadrages automatiques (demande de l'enseignant, nov. 2026)
+   Clic sur un instrument : la caméra cadre l'expérience où il sert (la vue de l'étape du guide qui l'utilise, sinon l'objet
+   lui-même, vu de la même direction). Mesure lancée : la caméra se place face à l'écran de l'appareil (CAMS.scr). */
+function frameOf(obj, k = 2.6) {
+  const b = new THREE.Box3(), bb = new THREE.Box3(); obj.updateWorldMatrix(true, true);
+  obj.traverseVisible((o) => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.union(bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
+  if (b.isEmpty()) { obj.getWorldPosition(b.min); b.max.copy(b.min); }
+  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), d = clamp(Math.max(s.x, s.y, s.z) * k, 0.22, 0.8);
+  const dir = L.cam.position.clone().sub(L.ctl.target); dir.y = Math.max(dir.y, 0.5 * Math.hypot(dir.x, dir.z)); dir.normalize();
+  const p = c.clone().addScaledVector(dir, d); return { p: [p.x, p.y - BENCH, p.z], t: [c.x, c.y - BENCH, c.z] };
+}
+function frameScreen(m, d = 0.36) {
+  m.updateWorldMatrix(true, false); const c = m.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
+  const p = c.clone().addScaledVector(n.multiplyScalar(0.9).add(new THREE.Vector3(0, 0.42, 0)).normalize(), d); return { p: [p.x, p.y - BENCH, p.z], t: [c.x, c.y - BENCH, c.z] };
+}
+function cadrages() { const m = X.lcdC; if (m) CAMS.scr = () => frameScreen(m, scrDist()); }
+const freeW = () => { const W = window.innerWidth, b = (id) => { const e = $(id); return e && !e.hidden && e.offsetWidth && e.offsetWidth < W * 0.7 ? e.getBoundingClientRect() : null; }, g = b("#instr") || b("#demo"), t = b("#exao"); return { W, l: g ? g.right : 0, r: t ? W - t.left : 0 }; };
+const scrDist = () => { const f = freeW(), a = window.innerWidth / window.innerHeight, free = Math.max(160, f.W - f.l - f.r); return (a < 1.2 ? 0.62 : 0.44) * clamp((f.W * 0.62) / free, 1, 2.3); };
+function focusTool(name) {
+  /*resultat*/ if (ST.fini && typeof RESVIEW !== "undefined" && RESVIEW[name] && !ST.demo) { STEP.quiet = performance.now() + 4000; look(RESVIEW[name]); return; } // expérience finie : résultat légendé
+  if (typeof resolveName === "function") name = resolveName(name);
+  if (!name || ST.demo || !TOOLS[name]) return;
+  STEP.quiet = performance.now() + 1500; const s = allSteps().slice(0, -1).find((g) => g.on === name && g.cam && CAMS[g.cam]); if (s) { look(s.cam); return; }
+  CAMS.__obj = frameOf(TOOLS[name].obj); look("__obj");
+}
+
+const acqOK = (mode) => !!(ST.acq && ST.acq.mode === mode && ST.acq.done);
+const okSingles = () => Object.values(ST.singles).filter((s) => s.ok).sort((a, b) => a.I - b.I);
+function seuilFound() { const S = okSingles(); return S.some((s) => s.F > 0.005 && S.some((t) => Math.abs(t.I - (s.I - 0.1)) < 1e-6 && t.F <= 0.005)); }
+function maxFound() { const S = okSingles().filter((s) => s.F > 0.005); if (S.length < 3) return false; const a = S[S.length - 1], b = S[S.length - 2], mx = Math.max(...S.map((s) => s.F)); return Math.abs(a.F - b.F) <= 0.04 * mx && Math.min(a.F, b.F) >= 0.95 * mx && S[0].F < 0.8 * mx; }
+const readSet = () => !!(ST.read.t1 && ST.read.t2 && ST.read.t3);
+const tetRow = () => Object.values(ST.trains).filter((r) => r.ans === "parfait").sort((a, b) => b.F - a.F)[0];
+const twitchMaxDone = () => { const A = ST.acq; return !!(A && A.done && A.mode === "unique" && A.frac >= 0.999 && A.win === 0.2 && A.wetOK); };
+function suggestAll() {
+  if (ST.wet < 0.5) __step({ on: "ringer", k: "Humidifier", t: ST.wet < 0.25 && !ST.acqN ? "Humidifie d'abord le muscle avec le liquide de Ringer (pissette)." : "Le muscle se dessèche : arrose-le de liquide de Ringer.", why: "ringer", cam: "ringer" });
+  if (ST.elec !== "muscle") __step({ on: "elec", k: "Électrodes", t: ST.elec === "tendon" ? "Les électrodes sont sur le tendon : replace-les au contact du muscle (ventre musculaire)." : "Place les électrodes excitatrices au contact du muscle.", why: ST.elec === "tendon" ? "elecTendon" : "elec", cam: "prep" });
+  if (!ST.on) __step({ on: "stim", k: "Stimulateur", t: "Allume le stimulateur électrique.", why: "stim", cam: "stim" });
+  if (ST.ans.seuil == null) {
+    if (!seuilFound()) {
+      if (ST.mode !== "unique") __step({ on: "mode", k: "Excitation unique", t: "Choisis le mode « excitation unique » sur le stimulateur.", why: "secousse", cam: "stim" });
+      if (ST.win !== 0.2) __step({ on: "pc", k: "Durée 0,2 s", t: "Dans le logiciel, choisis une durée d'acquisition de 0,2 s.", why: "win", cam: "pc" });
+      __step({ on: "exc", k: "Chercher le seuil", t: "Excite (bouton EXCITER). Pas de réponse ? Augmente l'intensité de 0,1 V et recommence, jusqu'à la première réponse.", why: "seuil", cam: acqRun() ? "scr" : "stim", v: fV(ST.I) });
+    } else __step({ on: "scr", k: "Seuil", t: "Écris le seuil d'excitation dans le tableau (plus petite intensité qui donne une réponse).", why: "seuil", cam: "scr" });
+  }
+  if (!ST.sel.rec) {
+    if (!maxFound()) __step({ on: "int", k: "Recrutement", t: "Augmente l'intensité (par 0,5 V) et excite à chaque fois : l'amplitude grandit, puis ne change plus.", why: "recrut", cam: acqRun() ? "scr" : "stim", v: fV(ST.I) });
+    else __step({ on: "scr", k: "Recrutement", t: "Dans le tableau, choisis ton explication de la variation de l'amplitude avec l'intensité.", why: "recrut", cam: "scr" });
+  }
+  if (!readSet()) {
+    if (ST.mode !== "unique") __step({ on: "mode", k: "Excitation unique", t: "Mode « excitation unique » pour une secousse isolée.", why: "secousse", cam: "stim" });
+    if (ST.win !== 0.2) __step({ on: "pc", k: "Durée 0,2 s", t: "La secousse dure environ 0,1 s : choisis une durée d'acquisition de 0,2 s.", why: "win", cam: "pc" });
+    if (!twitchMaxDone() && !(ST.read.t1 || ST.read.t2 || ST.read.t3)) __step({ on: "exc", k: "Secousse isolée", t: "À l'intensité qui donne l'amplitude maximale, excite une fois : une secousse isolée.", why: "secousse", cam: acqRun() ? "scr" : "stim", v: fV(ST.I) });
+    else { const m = !ST.read.t1 ? "t1" : !ST.read.t2 ? "t2" : "t3"; __step({ on: "scr", k: "Lire les phases", t: "Clique sur l'écran et place le curseur : " + { t1: "début de la contraction (t₁)", t2: "sommet de la secousse (t₂, amplitude)", t3: "fin du relâchement (t₃)" }[m] + ".", why: "cursor", cam: "scr" }); }
+  }
+  if (readSet() && (ST.ans.a == null || ST.ans.b == null || ST.ans.c == null)) __step({ on: "scr", k: "Durées des phases", t: "Dans le tableau, calcule la durée de chaque phase (en ms, 2 chiffres après la virgule).", why: "cursor", cam: "scr" });
+  for (const dt of [60, 20]) {
+    const r = ST.doubles[dt]; if (r && r.ans) continue;
+    if (r && r.full && ST.acq && ST.acq.mode === "double" && ST.acq.dt === dt && ST.acq.done) { __step({ on: "scr", k: "Deux excitations", t: "Dans le tableau, nomme le tracé obtenu avec Δt = " + dt + " ms.", why: "double", cam: "scr" }); break; }
+    if (ST.mode !== "double") __step({ on: "mode", k: "Deux excitations", t: "Choisis le mode « deux excitations ».", why: "double", cam: "stim" });
+    if (ST.win !== 0.5) __step({ on: "pc", k: "Durée 0,5 s", t: "Deux excitations : choisis une durée d'acquisition de 0,5 s.", why: "win", cam: "pc" });
+    if (ST.dt !== dt) __step({ on: "freq", k: "Intervalle Δt", t: "Règle l'intervalle entre les deux excitations : Δt = " + dt + " ms.", why: "double", cam: "stim", v: "Δt = " + ST.dt + " ms" });
+    __step({ on: "exc", k: "Deux excitations", t: "Excite : deux excitations séparées de " + dt + " ms.", why: "double", cam: acqRun() ? "scr" : "stim" });
+    break;
+  }
+  const pending = Object.values(ST.trains).find((r) => !r.ans && r.full && r.kind !== "none");
+  if (pending) __step({ on: "scr", k: "Excitations répétées", t: "Dans le tableau, nomme le tracé obtenu à " + pending.f + " Hz.", why: "train", cam: "scr" });
+  if (!tetRow()) {
+    if (ST.mode !== "train") __step({ on: "mode", k: "Excitations répétées", t: "Choisis le mode « excitations répétées ».", why: "train", cam: "stim" });
+    if (ST.win !== 1.5) __step({ on: "pc", k: "Durée 1,5 s", t: "Le train d'excitations dure 1 s : choisis une durée d'acquisition de 1,5 s.", why: "win", cam: "pc" });
+    __step({ on: "freq", k: "Tétanos", t: "Excite à différentes fréquences (bouton Δt · FRÉQUENCE puis EXCITER) : augmente-la jusqu'à obtenir un plateau lisse.", why: "train", cam: acqRun() ? "scr" : "stim", v: ST.f + " Hz" });
+  } else if (ST.ans.d == null && ST.read.t2) __step({ on: "scr", k: "Rapport tétanos / secousse", t: "Dans le tableau, calcule le rapport F(tétanos parfait) ÷ F(secousse).", why: "ratio", cam: "scr" });
+  if (!ST.fat || !ST.fat.full) {
+    if (ST.mode !== "fatigue") __step({ on: "mode", k: "Fatigue", t: "Choisis le mode « série prolongée » pour étudier la fatigue.", why: "fatigue", cam: "stim" });
+    if (ST.win !== 40) __step({ on: "pc", k: "Durée 40 s", t: "La série dure environ 40 s : choisis une durée d'acquisition de 40 s.", why: "win", cam: "pc" });
+    __step({ on: "exc", k: "Fatigue", t: "Excite : une longue série de secousses (2 par seconde).", why: "fatigue", cam: acqRun() ? "scr" : "stim" });
+  } else if (!ST.fat.ans || ST.ans.e == null) __step({ on: "scr", k: "Fatigue", t: "Dans le tableau : ce qui change au cours de la série, puis la baisse d'amplitude en %.", why: "fatigue", cam: "scr" });
+  { __step({ on: "pc", k: "Bilan", t: "Clique sur Évaluer pour le bilan.", why: "bilan", cam: "wide" }); }
+}
+let lastKey = "";
+function updGuide() {
+  const g = suggest(), el = $("#instr"); ST.cur = g;
+  $("#instr .v").textContent = g.v || ""; $("#stepno").textContent = g.k; $("#steptxt").textContent = g.t;
+  $("#btnEval").hidden = !ST.acqN;
+  const key = g.on + g.t; if (key === lastKey) return; lastKey = key;
+  el.querySelector(".n").textContent = "Guide"; el.querySelector(".k").textContent = g.k; el.querySelector(".t").textContent = g.t; el.querySelector(".h").textContent = g.h || "";
+  /*guide-tient*/ if (g.cam && ST.guide && !ST.demo && !(CAM_FIX.has(camFocus) && (ST.busy || ST.q.length || ST.camNext || ST.legend))) look(g.cam);
+}
+
+/* ------------------------------------------------------------ écran ExAO (dessiné d'après l'état) */
+const CW = 1000, CH = 640, GL = 92, GT = 96, GW = 860, GH = 420, FMAXS = 1.2;
+function acqEl(A) { return A ? Math.min(A.win, ((ST.clk - A.c0) * A.win) / A.sweep) : 0; }
+function curvePts(A, tEnd) {
+  const n = 900, ts = []; for (let i = 0; i <= n; i++) ts.push((tEnd * i) / n);
+  if (A.A0) for (const e of A.exc) { const k = [e.t, e.t + A.lat, e.t + A.lat + A.tc, e.t + A.lat + A.tc + e.tr * 0.5, e.t + A.lat + A.tc + e.tr]; for (const t of k) if (t <= tEnd) ts.push(t); }
+  return ts.sort((a, b) => a - b);
+}
+function drawScreen() {
+  const S = X.scr, A = ST.acq, el = acqEl(A), rd = ST.read;
+  const key = [A ? A.id : 0, A ? Math.round((el / A.win) * 400) : 0, A && A.done ? 1 : 0, ["t1", "t2", "t3"].map((k) => (rd[k] ? rd[k].v : "")).join(","), ST.on ? 1 : 0, ST.I, ST.mode, ST.win, ST.dt, ST.f].join("|");
+  if (key === S.key) return; S.key = key;
+  const c = S.ctx, win = A ? A.win : ST.win, px = (t) => GL + (t / win) * GW, py = (F) => GT + GH - (F / FMAXS) * GH;
+  c.fillStyle = "#eef2f7"; c.fillRect(0, 0, CW, CH); c.fillStyle = "#2a5cb8"; c.fillRect(0, 0, CW, 46);
+  c.fillStyle = "#fff"; c.font = "bold 26px Arial"; c.textAlign = "left"; c.fillText("ExAO · Myogramme : force F (N) = f(t)", 16, 32);
+  c.textAlign = "right"; c.fillStyle = A ? (A.done ? "#a8f0c6" : "#ffd27a") : "#dfe6f0"; c.fillText(A ? (A.done ? "■ MÉMOIRE" : "● ACQUISITION…") : "ATTENTE", CW - 16, 32);
+  c.fillStyle = "#1d2836"; c.font = "22px Arial"; c.textAlign = "left";
+  const info = A ? fV(A.I) + " · " + MODES[A.mode] + (A.mode === "double" ? " · Δt = " + A.dt + " ms" : A.mode === "train" ? " · " + A.f + " Hz" : A.mode === "fatigue" ? " · 2 excitations/s" : "") + " · durée " + fW(A.win) : "Réglages : " + fV(ST.I) + " · " + MODES[ST.mode] + " · durée " + fW(ST.win);
+  c.fillText(info, 16, 76);
+  c.fillStyle = "#fff"; c.fillRect(GL, GT, GW, GH); c.strokeStyle = "#d5dce5"; c.lineWidth = 1.5; c.beginPath();
+  for (let i = 0; i <= 10; i++) { c.moveTo(px((win * i) / 10), GT); c.lineTo(px((win * i) / 10), GT + GH); } for (let j = 0; j <= 6; j++) { c.moveTo(GL, py((FMAXS * j) / 6)); c.lineTo(GL + GW, py((FMAXS * j) / 6)); } c.stroke();
+  if (win <= 0.2) { c.strokeStyle = "#eef1f5"; c.beginPath(); for (let i = 0; i <= 50; i++) { c.moveTo(px((win * i) / 50), GT + GH - 8); c.lineTo(px((win * i) / 50), GT + GH); } c.stroke(); }
+  c.strokeStyle = "#333"; c.lineWidth = 2.5; c.strokeRect(GL, GT, GW, GH);
+  c.fillStyle = "#333"; c.font = "20px Arial"; c.textAlign = "right"; for (let j = 0; j <= 6; j++) c.fillText(fmt((FMAXS * j) / 6, 1), GL - 8, py((FMAXS * j) / 6) + 7); c.textAlign = "left"; c.fillText("F (N)", 8, GT - 8);
+  c.textAlign = "center"; const dg = win < 0.5 ? 2 : win < 2 ? 2 : 0; for (let i = 0; i <= 10; i += win >= 40 ? 2 : 1) c.fillText(fmt((win * i) / 10, dg), px((win * i) / 10), GT + GH + 64);
+  c.textAlign = "right"; c.fillText("t (s)", GL + GW, GT + GH + 88);
+  c.fillStyle = "#c8302b"; c.textAlign = "left"; c.font = "bold 18px Arial"; c.fillText("S", GL - 30, GT + GH + 34);
+  c.strokeStyle = "#999"; c.lineWidth = 1; c.beginPath(); c.moveTo(GL, GT + GH + 36); c.lineTo(GL + GW, GT + GH + 36); c.stroke();
+  if (A) {
+    if (A.on) { c.strokeStyle = "#c8302b"; c.lineWidth = A.mode === "fatigue" ? 1.5 : 3; c.beginPath(); for (const t of A.excAll) { if (t > el) break; c.moveTo(px(t), GT + GH + 36); c.lineTo(px(t), GT + GH + 14); } c.stroke(); }
+    c.save(); c.beginPath(); c.rect(GL, GT, GW, GH); c.clip();
+    c.strokeStyle = "#1f56c9"; c.lineWidth = 3.5; c.lineJoin = "round"; c.beginPath(); curvePts(A, el).forEach((t, i) => { const x = px(t), y = py(Fof(A, t)); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
+    if (!A.done) { c.fillStyle = "#1f56c9"; c.beginPath(); c.arc(px(el), py(Fof(A, el)), 6, 0, 7); c.fill(); }
+    const cur = ["t1", "t2", "t3"].filter((k) => rd[k] && rd[k].id === A.id);
+    if (cur.length) {
+      c.setLineDash([12, 8]); c.lineWidth = 2.5; c.strokeStyle = "#d9480f"; c.fillStyle = "#d9480f"; c.font = "bold 22px Arial"; c.textAlign = "center";
+      c.beginPath(); c.moveTo(px(TS), GT); c.lineTo(px(TS), GT + GH); c.stroke(); c.fillText("tS", px(TS), GT + 24);
+      for (const k of cur) { const t = rd[k].v / 1000; c.beginPath(); c.moveTo(px(t), GT); c.lineTo(px(t), GT + GH); c.stroke(); c.fillText({ t1: "t₁", t2: "t₂", t3: "t₃" }[k], px(t) + (k === "t1" ? -14 : 14), GT + 24); }
+      if (rd.t2 && rd.t2.id === A.id) { c.strokeStyle = "#2b8a3e"; c.beginPath(); c.moveTo(GL, py(rd.t2.F)); c.lineTo(GL + GW, py(rd.t2.F)); c.stroke(); }
+      c.setLineDash([]);
+      const bx = GL + GW - 300, by = GT + 14; c.fillStyle = "rgba(255,255,255,.92)"; c.fillRect(bx, by, 288, 34 + cur.length * 28 + (rd.t2 && rd.t2.id === A.id ? 28 : 0)); c.strokeStyle = "#d9480f"; c.lineWidth = 2; c.strokeRect(bx, by, 288, 34 + cur.length * 28 + (rd.t2 && rd.t2.id === A.id ? 28 : 0));
+      c.font = "bold 21px 'JetBrains Mono', Consolas, monospace"; c.textAlign = "left"; c.fillStyle = "#1d2836"; c.fillText("tS = " + fmt(TS * 1000, 2) + " ms", bx + 12, by + 26);
+      cur.forEach((k, i) => c.fillText({ t1: "t₁", t2: "t₂", t3: "t₃" }[k] + " = " + fmt(rd[k].v, 2) + " ms", bx + 12, by + 54 + i * 28));
+      if (rd.t2 && rd.t2.id === A.id) { c.fillStyle = "#2b8a3e"; c.fillText("F  = " + fN(rd.t2.F), bx + 12, by + 54 + cur.length * 28); }
+    }
+    c.restore();
+    if (A.mode === "fatigue" && A.done && A.A0) { // encart : première et dernière secousse superposées (zoom 0,2 s)
+      const ix = GL + GW - 330, iy = GT + 10, iw = 316, ih = 170, e0 = A.exc[0], e1 = A.exc[A.exc.length - 1], X_ = (t) => ix + 10 + (t / 0.2) * (iw - 20), Y_ = (F) => iy + ih - 12 - (F / 0.6) * (ih - 44);
+      c.fillStyle = "rgba(255,255,255,.95)"; c.fillRect(ix, iy, iw, ih); c.strokeStyle = "#5d6670"; c.lineWidth = 1.5; c.strokeRect(ix, iy, iw, ih);
+      c.fillStyle = "#1d2836"; c.font = "bold 17px Arial"; c.textAlign = "left"; c.fillText("Zoom 0,2 s : 1ʳᵉ et dernière secousse", ix + 8, iy + 20);
+      [[e0, "#8a929b"], [e1, "#1f56c9"]].forEach(([e, col]) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 200; i++) { const t = (0.2 * i) / 200, F = A.A0 * e.a * Sat(e.w * shape(t, A.lat, A.tc, e.tr)); if (i) c.lineTo(X_(t), Y_(F)); else c.moveTo(X_(t), Y_(F)); } c.stroke(); });
+    }
+  } else { c.fillStyle = "#6b7685"; c.font = "24px Arial"; c.textAlign = "center"; c.fillText("En attente d'une excitation (bouton EXCITER)…", GL + GW / 2, GT + GH / 2); }
+  S.tex.needsUpdate = true;
+}
+function rebuildCables() {
+  const k = X.elecRod.position.x.toFixed(4) + "|" + X.elecArm.position.y.toFixed(4); if (k === X.cabKey) return; X.cabKey = k;
+  const back = gpos(X.elecRod, [0.18, 0, 0]);
+  [[0.03, 0.026, 0.1], [0.06, 0.026, 0.1]].forEach((p, i) => { const s = gpos(X.stim, p); tubeAlong(X.cabE[i], [new THREE.Vector3(back.x, back.y, back.z + (i ? -0.004 : 0.004)), new THREE.Vector3(back.x + 0.04, back.y + 0.02, back.z + 0.05), new THREE.Vector3((back.x + s.x) / 2, 0.012, (back.z + s.z) / 2 + 0.12), new THREE.Vector3(s.x, 0.02, s.z + 0.05), s], 0.0016); });
+}
+function animPrep(dt) {
+  const A = ST.acq, el = acqEl(A), F = A && !A.done ? Fof(A, el) : 0, c = clamp(F / 1.0, 0, 1.3);
+  X.belly.scale.set(1 + 0.07 * c, 1 - 0.05 * c, 1 + 0.07 * c); X.tendon.position.y = ML * (1 - 0.05 * c);
+  const top = MB + ML * (1 - 0.05 * c) + TEND, hk = HOOK - 0.006 - 0.002 * c; X.thread.scale.y = Math.max(0.001, hk - top); X.thread.position.y = (hk + top) / 2;
+  X.beam.rotation.z = -0.02 * c;
+  const fl = A && !A.done && A.on && A.excAll.some((t) => el - t >= 0 && el - t < A.win / 60); X.excLed.material.emissive.setHex(fl ? 0xff3322 : 0x000000);
+  X.stLed.material.emissive.setHex(ST.on ? 0x22ff55 : 0x000000); X.ifLed.material.emissive.setHex(A && !A.done ? 0x22cc55 : 0x000000);
+  const w = ST.wet, wk = Math.round(w * 40); if (X.wetK !== wk) { X.wetK = wk; setCol(M.muscle, new THREE.Color(0xffffff).lerp(new THREE.Color(0x8a6a5c), (1 - w) * 0.6)); M.muscle.clearcoat = 0.15 + 0.85 * w; M.muscle.roughness = 0.75 - 0.35 * w; }
+  X.dishLiq.scale.y = ST.dishV; X.dishLiq.position.y = 0.004 + ST.dishV / 2;
+  if (ST.jetT) { const a = gpos(X.wash, X.washTip), b = new THREE.Vector3(MX - 0.012, MB + 0.042, MZ + 0.004), m = new THREE.Vector3((a.x + b.x) / 2, Math.max(a.y, b.y) + 0.012, (a.z + b.z) / 2); X.jet.visible = true; tubeAlong(X.jet, [a, m, b], 0.0014); }
+  else if (X.jet.visible) X.jet.visible = false;
+}
+
+/* ------------------------------------------------------------ menus */
+function menuFor(name) {
+  const items = [], I = (ic, t, run, o = {}) => items.push(Object.assign({ ic, t, run }, o));
+  if (name === "ringer" || name === "muscle") I("💧", "Humidifier le muscle (liquide de Ringer)", doWet, { s: ST.wet < 0.5 ? "le muscle se dessèche" : "" });
+  if (name === "muscle" || name === "sensor") I("👁", "Observer la préparation de près", () => look("prep"));
+  if (name === "elec" || name === "muscle") {
+    if (ST.elec !== "muscle") I("⚡", "Électrodes au contact du muscle (ventre musculaire)", () => placeElec("muscle"));
+    if (ST.elec !== "tendon") I("⚡", "Électrodes sur le tendon d'Achille", () => placeElec("tendon"), { d: true });
+    if (ST.elec) I("↔", "Écarter les électrodes", () => placeElec(null));
+  }
+  if (name === "stim") {
+    I("⏻", ST.on ? "Éteindre le stimulateur" : "Allumer le stimulateur", () => stimOn(!ST.on));
+    I("⚡", "EXCITER", excite, { s: fV(ST.I) + " · " + MODES[ST.mode] });
+    I("🎚", "Régler l'intensité…", () => openMenu("int", window.innerWidth / 2, window.innerHeight / 3), { s: fV(ST.I) });
+    I("☰", "Choisir le mode…", () => openMenu("mode", window.innerWidth / 2, window.innerHeight / 3), { s: MODES[ST.mode] });
+    if (ST.mode === "double" || ST.mode === "train") I("⏱", ST.mode === "double" ? "Régler l'intervalle Δt…" : "Régler la fréquence…", () => openMenu("freq", window.innerWidth / 2, window.innerHeight / 3), { s: ST.mode === "double" ? "Δt = " + ST.dt + " ms" : ST.f + " Hz" });
+  }
+  if (name === "int") { for (const d of [0.1, 0.5, -0.1, -0.5]) { const v = r2(ST.I + d); if (v >= 0 && v <= IMAX) I(d > 0 ? "▲" : "▼", "Intensité " + (d > 0 ? "+ " : "− ") + fmt(Math.abs(d), 1) + " V → " + fV(v), () => setI(v)); } }
+  if (name === "mode") Object.keys(MODES).forEach((m) => { if (m !== ST.mode) I("☰", "Mode : " + MODES[m], () => setMode(m)); });
+  if (name === "freq") {
+    if (ST.mode === "double") DTS.forEach((d) => { if (d !== ST.dt) I("⏱", "Δt = " + d + " ms", () => setDt(d)); });
+    else if (ST.mode === "train") FREQS.forEach((f) => { if (f !== ST.f) I("⏱", "Fréquence " + f + " Hz", () => setF(f), { s: "une excitation toutes les " + fmt(1000 / f, 0) + " ms" }); });
+    else I("ℹ", "Ce bouton règle Δt (deux excitations) ou la fréquence (excitations répétées)", () => openMenu("mode", window.innerWidth / 2, window.innerHeight / 3));
+  }
+  if (name === "exc") I("⚡", "EXCITER", excite);
+  if (name === "pc" || name === "scr" || name === "iface") {
+    const A = ST.acq;
+    I("👁", "Regarder l'écran de près", () => look("scr"));
+    I("⏱", "Durée d'acquisition…", () => openMenu("win", window.innerWidth / 2, window.innerHeight / 3), { s: fW(ST.win) });
+    if (A && A.done && A.mode === "unique" && A.A0) { I("📏", "Curseur : début de la contraction (t₁)", () => doCursor("t1")); I("📏", "Curseur : sommet de la secousse (t₂ et amplitude)", () => doCursor("t2")); I("📏", "Curseur : fin du relâchement (t₃)", () => doCursor("t3")); }
+    I("📋", "Voir le tableau des mesures", () => { showTable(); $("#exao").hidden = false; });
+  }
+  if (name === "win") WINS.forEach((w) => { if (w !== ST.win) I("⏱", "Durée d'acquisition " + fW(w), () => setWin(w), { s: w === 0.2 ? "une secousse" : w === 0.5 ? "deux excitations" : w === 1.5 ? "excitations répétées" : "série de fatigue" }); });
+  return items;
+}
+const NAMES = { ringer: "Pissette de liquide de Ringer", muscle: "Muscle gastrocnémien", sensor: "Capteur de force", elec: "Électrodes excitatrices", stim: "Stimulateur électrique", int: "Intensité de l'excitation", mode: "Mode du stimulateur", freq: "Intervalle Δt · fréquence", exc: "Bouton EXCITER", iface: "Interface ExAO", pc: "Ordinateur ExAO", scr: "Écran ExAO (myogramme)", win: "Durée d'acquisition" };
+const INFO = {
+  ringer: "<b>Liquide de Ringer</b> : liquide physiologique (NaCl, KCl, CaCl₂…) qui garde le muscle isolé humide et vivant.",
+  muscle: "<b>Muscle gastrocnémien de grenouille</b> : excitable et contractile ; l'os est fixé dans la pince, le tendon tire sur le capteur de force.",
+  sensor: "<b>Capteur de force</b> : poutre à jauge de contrainte ; la force exercée par le muscle sur le fil devient un signal électrique.",
+  elec: "<b>Électrodes excitatrices</b> : apportent l'excitation électrique du stimulateur ; à poser au contact du muscle.",
+  stim: "<b>Stimulateur</b> : excitations électriques d'intensité réglable (V) ; unique, deux excitations (Δt) ou répétées (fréquence f).",
+  int: "<b>Intensité</b> de l'excitation, en volts : sous le seuil, aucune réponse.", mode: "<b>Mode</b> : excitation unique, deux excitations, excitations répétées, série prolongée (fatigue).",
+  freq: "<b>Δt</b> entre deux excitations (ms) ou <b>fréquence</b> des excitations répétées (Hz).", exc: "<b>EXCITER</b> : délivre l'excitation et déclenche l'acquisition.",
+  iface: "<b>Interface ExAO</b> : convertit la force et le signal d'excitation en données pour l'ordinateur.",
+  pc: "<b>Ordinateur ExAO</b> : trace le myogramme F = f(t) ; durée d'acquisition et curseurs pour lire les instants.",
+  scr: "<b>Myogramme</b> : force en fonction du temps ; sous l'axe, le signal d'excitation S (traits rouges).", win: "<b>Durée d'acquisition</b> : la fenêtre de temps affichée.",
+};
+const HELP_KEY = { muscle: 0, sensor: 3, elec: 1, stim: 2, int: 2, mode: 2, freq: 2, exc: 2, iface: 4, pc: 4, scr: 4, win: 4, ringer: 5 };
+const resolveName = (n) => n;
+function showTip(name, x, y) {
+  let t = $("#tip"); if (!t) { t = document.createElement("div"); t.id = "tip"; t.className = "tip"; document.body.append(t); }
+  if (!name || !INFO[name] || !$("#menu").hidden || $("#overlay").hidden === false) { t.hidden = true; return; }
+  if (t.dataset.n !== name) { t.dataset.n = name; t.innerHTML = INFO[name]; }
+  t.hidden = false; const r = t.getBoundingClientRect(), lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  t.style.left = lim(x + 16, 8, window.innerWidth - r.width - 8) + "px"; t.style.top = lim(y + 18, 8, window.innerHeight - r.height - 8) + "px";
+}
+function closeMenu() { $("#menu").hidden = true; }
+function openMenu(name, x, y) {
+  name = resolveName(name); const items = menuFor(name); if (!items.length) return;
+  if (items.length === 1 && !items[0].hold) { closeMenu(); stepFollow(name); items[0].run(); return; }
+  const m = $("#menu"); m.innerHTML = `<div class="mh"><span>${NAMES[name] || name}</span><button type="button" class="mq">? aide</button></div>${INFO[name] ? `<div class="minfo">${INFO[name]}</div>` : ""}`;
+  m.querySelector(".mq").onclick = () => { closeMenu(); openPanel(); const d = $("#toolHelp").children[HELP_KEY[name]]; if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } };
+  for (const it of items) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "mi" + (it.d ? " danger" : ""); b.innerHTML = `<span class="ic">${it.ic}</span><span>${it.t}</span>${it.s ? "<small>" + it.s + "</small>" : ""}`;
+    b.onclick = () => { closeMenu(); stepFollow(name); it.run(); }; m.append(b);
+  }
+  m.style.maxHeight = window.innerHeight - 16 + "px"; m.style.overflowY = "auto";
+  m.hidden = false; const r = m.getBoundingClientRect(); m.style.left = clamp(x + 12, 8, window.innerWidth - r.width - 8) + "px"; m.style.top = clamp(y - 20, 8, window.innerHeight - r.height - 8) + "px";
+}
+function onClick(name, x, y) { /*resultat-clic*/ if (name && ST.fini && typeof RESVIEW !== "undefined" && RESVIEW[name] && camFocus !== RESVIEW[name]) { focusTool(name); return; } /* expérience finie : 1er clic = résultat légendé, 2e clic = menu */ if (!name) return; focusTool(name); openMenu(name, x || window.innerWidth / 2, y || window.innerHeight / 2); }
+
+/* ------------------------------------------------------------ rendu, caméra, souris */
+const L = {};
+/* ------------------------------------------------------------ rendu à la demande (performance)
+   L'image n'est redessinée que si quelque chose a changé à l'écran : caméra, taille de la fenêtre, position ou visibilité
+   d'un objet, couleur, opacité ou texture d'un matériau (afficheurs, écran ExAO, muscle humide), géométrie modifiée (câbles, jet).
+   L'ombre portée n'est recalculée que si un objet qui projette une ombre a bougé ou changé de visibilité.
+   Paillasse immobile : le processeur graphique ne travaille plus ; une image de sécurité part toutes les 1,5 s. */
+const RD = { a: new Float64Array(8192), s: new Float64Array(4096), n: 0, ns: 0, np: -1, nsp: -1, ch: false, chS: false, last: 0 };
+function rdW(x) { if (RD.n >= RD.a.length) { const b = new Float64Array(RD.a.length * 2); b.set(RD.a); RD.a = b; } if (RD.a[RD.n] !== x) { RD.a[RD.n] = x; RD.ch = true; } RD.n++; }
+function rdS(x) { if (RD.ns >= RD.s.length) { const b = new Float64Array(RD.s.length * 2); b.set(RD.s); RD.s = b; } if (RD.s[RD.ns] !== x) { RD.s[RD.ns] = x; RD.chS = true; } RD.ns++; }
+function rdTex(t) { if (!t) return; rdW(t.id); rdW(t.version); rdW(t.offset.x); rdW(t.offset.y); rdW(t.rotation); }
+function rdMat(m) { if (!m) return; rdW(m.id); rdW(m.version); rdW(m.opacity); rdW(m.visible ? 1 : 0); if (m.color) { rdW(m.color.r); rdW(m.color.g); rdW(m.color.b); } if (m.emissive) { rdW(m.emissive.r); rdW(m.emissive.g); rdW(m.emissive.b); rdW(m.emissiveIntensity); } rdTex(m.map); rdTex(m.emissiveMap); rdTex(m.alphaMap); }
+function aRedessiner(R, scene, cam) {
+  RD.n = 0; RD.ns = 0; RD.ch = false; RD.chS = false;
+  scene.updateMatrixWorld(); cam.updateMatrixWorld();
+  const c = cam.matrixWorld.elements, pj = cam.projectionMatrix.elements; for (let i = 0; i < 16; i++) { rdW(c[i]); rdW(pj[i]); }
+  rdW(R.domElement.width); rdW(R.domElement.height);
+  scene.traverseVisible((o) => {
+    rdW(o.id); const e = o.matrixWorld.elements; for (let i = 0; i < 16; i++) rdW(e[i]);
+    if (o.isLight) { rdW(o.intensity); return; }
+    if (!o.material) return;
+    const g = o.geometry, p = g && g.attributes && g.attributes.position;
+    if (g) { rdW(g.id); if (p) { rdW(p.version); rdW(p.count); } if (g.index) rdW(g.index.version); rdW(g.drawRange.start); rdW(g.drawRange.count); }
+    if (Array.isArray(o.material)) o.material.forEach(rdMat); else rdMat(o.material);
+    if (o.castShadow) { rdS(o.id); for (let i = 0; i < 16; i++) rdS(e[i]); if (p) rdS(p.version); }
+  });
+  if (RD.n !== RD.np) RD.ch = true; if (RD.ns !== RD.nsp) RD.chS = true; RD.np = RD.n; RD.nsp = RD.ns;
+  if (RD.chS) R.shadowMap.needsUpdate = true;
+  const now = performance.now(); if (RD.ch || now - RD.last > 1500) { RD.last = now; return true; } return false;
+}
+function init3d() {
+  const el = $("#scene3d");
+  const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: !!window.__shots });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; el.append(R.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xd9dee4); const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(envScene(), 0.04).texture; pm.dispose();
+  const cam = new THREE.PerspectiveCamera(40, 1.6, 0.02, 40); cam.position.set(0.0, BENCH + 0.75, 1.4);
+  const ctl = new THREE.OrbitControls(cam, R.domElement); Object.assign(ctl, { enableDamping: true, dampingFactor: 0.08, minDistance: 0.12, maxDistance: 2.8, maxPolarAngle: Math.PI * 0.48, enablePan: true, screenSpacePanning: true, panSpeed: 0.5, rotateSpeed: 0.6 }); ctl.target.set(0, BENCH + 0.1, -0.1);
+  scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x6f6b66, 0.55));
+  const sun = new THREE.DirectionalLight(0xfff3e4, 1.25); sun.position.set(1.8, 4.4, 2.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.2, bottom: -1.2, near: 1, far: 9 }); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.012; sun.shadow.radius = 4; sun.target.position.set(0, BENCH, -0.2); scene.add(sun, sun.target);
+  const back = new THREE.DirectionalLight(0xdbe7ff, 0.35); back.position.set(0, 2.6, -3); scene.add(back);
+  initMats(); buildRoom(scene); const g = new THREE.Group(); g.position.set(0, BENCH, 0); scene.add(g); buildBench(g); linColors(scene); g.updateMatrixWorld(true);
+  Object.assign(L, { R, scene, cam, ctl, el, g, tw: null, ray: new THREE.Raycaster(), ptr: new THREE.Vector2() });
+  const fit = () => { R.setSize(window.innerWidth, window.innerHeight, false); cam.aspect = window.innerWidth / window.innerHeight; cam.updateProjectionMatrix(); L.vsK = ""; }; window.addEventListener("resize", fit); fit();
+  let down = null; const pick = (ev) => { L.ptr.set((ev.clientX / window.innerWidth) * 2 - 1, -(ev.clientY / window.innerHeight) * 2 + 1); L.ray.setFromCamera(L.ptr, cam); for (const h of L.ray.intersectObjects(g.children, true)) { let o = h.object, vis = true; while (o) { if (o.visible === false) { vis = false; break; } o = o.parent; } if (!vis) continue; if (h.object.userData.tool) return h.object.userData.tool; } return null; };
+  L.pick = pick;
+  R.domElement.addEventListener("pointerdown", (ev) => { closeMenu(); showTip(null); down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+  R.domElement.addEventListener("pointermove", (ev) => { if (down) return; const n = resolveName(pick(ev)); el.classList.toggle("hot", !!n); showTip(n, ev.clientX, ev.clientY); });
+  R.domElement.addEventListener("pointerleave", () => showTip(null));
+  const up = (ev) => { if (!down) return; const short = Math.hypot(ev.clientX - down.x, ev.clientY - down.y) < 8 && performance.now() - down.t < 400; if (short) onClick(pick(ev), ev.clientX, ev.clientY); down = null; };
+  R.domElement.addEventListener("pointerup", up); R.domElement.addEventListener("pointercancel", () => { down = null; });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); $("#exao").hidden = true; } });
+  R.domElement.addEventListener("dblclick", () => { if (ST.cur && ST.cur.cam) look(ST.cur.cam); });
+  let pend = false; const raf = (f) => { if (pend) return; pend = true; requestAnimationFrame((t) => { pend = false; f(t); }); };
+  let prev = performance.now(); const loop = (now) => { raf(loop); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; tick(dt * demoMul()); ctl.update(); if (aRedessiner(R, scene, cam)) R.render(scene, cam); placeLabels(now); }; raf(loop); setInterval(() => { if (performance.now() - prev > 250) loop(performance.now()); }, 120);
+}
+function focusCam(c) { if (!c) return; const p1 = new THREE.Vector3(c.p[0], BENCH + c.p[1], c.p[2]), q1 = new THREE.Vector3(c.t[0], BENCH + c.t[1], c.t[2]); if (L.cam.position.distanceTo(p1) < 0.01 && L.ctl.target.distanceTo(q1) < 0.01) return; L.tw = { t0: performance.now(), p0: L.cam.position.clone(), p1, q0: L.ctl.target.clone(), q1 }; }
+
+
+function tick(dt) {
+  /*maj-positions*/ L.g.updateMatrixWorld();
+  /*legende-tick*/ try { legendTick(); } catch (e) { console.error(e); }
+  /*liquide-vif*/ if (window.__LIQS) { for (const m of window.__LIQS) m.emissive.copy(m.color).multiplyScalar(0.45); }
+  if ($("#overlay").hidden === false) return;
+  ST.clk += dt;
+  if (L.tw) { const k = Math.min(1, (performance.now() - L.tw.t0) / 1200), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; L.cam.position.lerpVectors(L.tw.p0, L.tw.p1, e); L.ctl.target.lerpVectors(L.tw.q0, L.tw.q1, e); if (k >= 1) L.tw = null; }
+  runQueue(dt);
+  /*camera-suivi*/ if (ST.camNext && ST.q[0] && ST.q[0].obj === ST.camNext.obj) { CAMS["@pour"] = ST.camNext.cam; ST.camNext = null; look("@pour"); } else if (ST.camNext && !ST.q.length) ST.camNext = null;
+  if (ST.q.length) camBusy = true; else if (camBusy) { camBusy = false; if (camFocus) look(camFocus); }
+  // acquisition ExAO : tracé ralenti, instants réels
+  const A = ST.acq; if (A && !A.done && acqEl(A) >= A.win) acqDone(A);
+  // le muscle se dessèche (accéléré, signalé) ; récupération lente au repos
+  const w0 = ST.wet; ST.wet = Math.max(0, ST.wet - dt / 420); if (w0 >= 0.5 && ST.wet < 0.5) log("warn", "Le muscle commence à se dessécher : arrose-le de liquide de Ringer.", "dry");
+  if (ST.clk - ST.lastExc > 3) ST.R = Math.min(1, ST.R + dt * 0.03 * (wetOK() ? 1 : 0.25));
+  drawScreen(); animPrep(dt);
+  X.lcdI.set(ST.on ? fmt(ST.I, 1) : "", ST.on ? "V" : "");
+  X.lcdM.set(ST.on ? (ST.mode === "unique" ? "UNIQUE" : ST.mode === "double" ? "2 EXC Δt " + ST.dt + " ms" : ST.mode === "train" ? "RÉPÉTÉES " + ST.f + " Hz" : "SÉRIE 2 Hz") : "", "");
+  const ease = (o, a) => { o.rotation.y += (a - o.rotation.y) * Math.min(1, dt * (window.__fast ? 99 : 8)); };
+  ease(X.kI, -(ST.I / IMAX - 0.5) * 2.4); ease(X.kF, ST.mode === "double" ? -(DTS.indexOf(ST.dt) - 1.5) * 0.6 : -(FREQS.indexOf(ST.f) - 3) * 0.4);
+  rebuildCables(); viewShift(); updGuide();
+}
+function openPanel() {
+  const A = ST.acq;
+  const rows = [["Muscle", (ST.wet >= 0.5 ? "humide" : ST.wet > 0.25 ? "commence à se dessécher" : "sec : à humidifier") + " · réserve " + Math.round(ST.R * 100) + " %"], ["Électrodes", ST.elec === "muscle" ? "au contact du muscle" : ST.elec === "tendon" ? "sur le tendon" : "écartées"],
+    ["Stimulateur", ST.on ? "allumé · " + fV(ST.I) + " · " + MODES[ST.mode] + (ST.mode === "double" ? " (Δt = " + ST.dt + " ms)" : ST.mode === "train" ? " (" + ST.f + " Hz)" : "") : "éteint"], ["Durée d'acquisition", fW(ST.win)],
+    ["Dernière acquisition", A ? MODES[A.mode] + (A.done ? " (en mémoire)" : " (en cours)") : "aucune"], ["Intensités essayées (excitation unique)", okSingles().map((s) => fmt(s.I, 1)).join(" · ") || "—"], ["Essai nº", String(ST.attempts)]];
+  $("#diag").innerHTML = rows.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>`).join(""); if (!$("#toolHelp").firstChild) $("#toolHelp").innerHTML = TOOL_HELP.map((t) => `<details><summary>${t[0]}</summary><p>${t[1]}</p></details>`).join(""); $("#panel").hidden = false;
+}
+
+/* ------------------------------------------------------------ tableau des mesures : relevés (automatiques), calculs et observations de l'élève */
+const want = {
+  a: () => (ST.read.t1 ? r2(ST.read.t1.v - TS * 1000) : null),
+  b: () => (ST.read.t1 && ST.read.t2 ? r2(ST.read.t2.v - ST.read.t1.v) : null),
+  c: () => (ST.read.t2 && ST.read.t3 ? r2(ST.read.t3.v - ST.read.t2.v) : null),
+  d: () => { const T = tetRow(); return T && ST.read.t2 && ST.read.t2.F > 0 ? r2(T.F / ST.read.t2.F) : null; },
+  e: () => (ST.fat && ST.fat.ok && ST.fat.full ? r2(((ST.fat.F1 - ST.fat.Fn) / ST.fat.F1) * 100) : null),
+};
+const LAB = { seuil: "seuil d'excitation", a: "temps de latence", b: "durée de la contraction", c: "durée du relâchement", d: "rapport F(tétanos) ÷ F(secousse)", e: "baisse d'amplitude" };
+const UNIT = { seuil: " V", a: " ms", b: " ms", c: " ms", d: "", e: " %" };
+const WK = { seuil: "seuil", a: "cursor", b: "cursor", c: "cursor", d: "ratio", e: "fatigue" };
+function checkSeuil(v) {
+  const S = okSingles(), resp = S.filter((s) => s.F > 0.005), none = S.filter((s) => s.F <= 0.005);
+  if (!resp.length) { toast(ST.flags.tendon && ST.elec !== "muscle" ? "Aucune réponse : vérifie la place des électrodes." : "Aucune réponse obtenue pour l'instant : augmente l'intensité.", "bad"); return false; }
+  if (Math.abs(v - ST.Is) <= 0.011 && seuilFound()) return true;
+  const lo = Math.min(...resp.map((s) => s.I)), hi = Math.max(-1, ...none.filter((s) => s.I < lo).map((s) => s.I));
+  if (Math.abs(v - lo) <= 0.011 && !seuilFound()) { toast("Observe encore : teste l'intensité juste en dessous (" + fV(lo - 0.1) + ").", ""); return null; }
+  return false;
+}
+function checkAns(k, txt) {
+  const v = numIn(txt);
+  if (isNaN(v)) { toast("Écris un nombre, par exemple 0,7.", "bad"); return false; }
+  if (k === "seuil") {
+    const r = checkSeuil(v); if (r === null) return true;
+    if (r) { ST.ans.seuil = ST.Is; log("good", "Seuil d'excitation = " + fV(ST.Is) + ". Bravo !", "seuil"); toast("✓ Bravo ! Seuil = " + fV(ST.Is), "good"); renderTable(); return true; }
+    ST.miss.seuil = (ST.miss.seuil || 0) + 1; ST.refus++; log("warn", "Seuil refusé : " + String(txt).trim() + " V.", "seuil"); toast("✗ Refusé : le seuil est la plus petite intensité qui donne une réponse.", "bad"); return false;
+  }
+  const w = want[k]();
+  if (w == null) { toast("Il manque une mesure pour ce calcul.", "bad"); return false; }
+  if (Math.abs(v - w) <= 0.011) { ST.ans[k] = w; log("good", LAB[k] + " = " + fmt(w, 2) + UNIT[k] + ". Bravo !", WK[k]); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2) + UNIT[k], "good"); renderTable(); return true; }
+  if (k === "a" && Math.abs(v - ST.read.t1.v) <= 0.011) { ST.miss.a = (ST.miss.a || 0) + 1; ST.refus++; toast("Refusé : la latence commence à l'excitation (tS = 20 ms), pas à t = 0.", "bad"); return false; }
+  ST.miss[k] = (ST.miss[k] || 0) + 1; ST.refus++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", WK[k]); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+}
+const OBS = {
+  rec: [["fort", "chaque fibre se contracte plus fort"], ["recrut", "de plus en plus de fibres répondent (recrutement), puis toutes"], ["fatig", "le muscle se fatigue"]],
+  dbl: [["isolees", "deux secousses isolées"], ["incomplete", "fusion incomplète (deux sommets, le 2ᵉ plus haut)"], ["complete", "fusion complète (un seul sommet, plus haut)"], ["seule", "une seule secousse"], ["none", "aucune réponse"]],
+  trn: [["isolees", "secousses isolées"], ["imparfait", "tétanos imparfait (plateau dentelé)"], ["parfait", "tétanos parfait (plateau lisse)"], ["none", "aucune réponse"]],
+  fat: [["baisse", "l'amplitude diminue et le relâchement s'allonge"], ["hausse", "l'amplitude augmente"], ["rien", "rien ne change"]],
+};
+const obsTxt = (t, v) => (OBS[t].find((o) => o[0] === v) || ["", v])[1];
+function checkSel(t, key, v) {
+  if (!v) return;
+  if (t === "rec") {
+    if (!maxFound()) { toast("Observe encore : augmente l'intensité jusqu'à ce que l'amplitude ne change plus.", ""); renderTable(); return; }
+    if (v === "recrut") { ST.sel.rec = v; log("good", "Au-dessus du seuil, de plus en plus de fibres répondent : recrutement, jusqu'à l'amplitude maximale.", "recrut"); toast("✓ Bravo ! C'est le recrutement des fibres.", "good"); }
+    else { ST.miss.rec = (ST.miss.rec || 0) + 1; ST.refus++; log("warn", "Explication refusée : « " + obsTxt(t, v) + " ».", "recrut"); toast("✗ Refusé : regarde comment l'amplitude varie, puis se stabilise.", "bad"); }
+  } else {
+    const row = t === "dbl" ? ST.doubles[key] : t === "trn" ? ST.trains[key] : ST.fat; if (!row) return;
+    if (!row.full) { toast("Observe encore : la durée d'acquisition est trop courte, la fin du tracé sort de l'écran.", ""); renderTable(); return; }
+    const good = t === "fat" ? (row.ok ? "baisse" : "rien") : row.kind;
+    if (v === good) { row.ans = v; log("good", (t === "dbl" ? "Δt = " + key + " ms : " : t === "trn" ? key + " Hz : " : "Série prolongée : ") + obsTxt(t, v) + ".", t === "dbl" ? "double" : t === "trn" ? "train" : "fatigue"); toast("✓ Bravo ! " + obsTxt(t, v), "good"); }
+    else { ST.miss[t] = (ST.miss[t] || 0) + 1; ST.refus++; if (t === "trn" && v === "parfait") ST.flags.lowFclaim = true; log("warn", "Observation refusée : « " + obsTxt(t, v) + " ».", t === "trn" && v === "parfait" ? "lowF" : t === "dbl" ? "double" : t === "trn" ? "train" : "fatigue"); toast("✗ Refusé : regarde de nouveau le tracé sur l'écran.", "bad"); }
+  }
+  renderTable();
+}
+function renderTable() {
+  const box = $("#tbl"); if (!box || !ST.ans) return;
+  const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
+  const rd = ST.read, auto = (v, s) => `<td class="au">${v}${s ? "<small>" + s + "</small>" : ""}</td>`;
+  const inp = (k, ph, unit, ok) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)}${unit}<small>✓ Bravo !</small></td>` : !ok ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button>${unit}</td>`;
+  const sel = (t, key, cur, dis) => cur ? `<td class="ok">${obsTxt(t, cur)} ✓</td>` : `<td class="cq"><select data-s="${t}" data-key="${key}"${dis ? " disabled" : ""}><option value="">choisis…</option>${OBS[t].map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>${dis ? "<small>" + dis + "</small>" : ""}</td>`;
+  const S = okSingles(), parts = [];
+  parts.push(`<p class="sec"><b>1. Seuil et recrutement</b> (excitation unique)</p><div class="chips">${S.length ? S.map((s) => `<span>${fmt(s.I, 1)} V → ${s.F > 0.005 ? fN(s.F) : "0"}</span>`).join("") : "<span>aucune excitation pour l'instant</span>"}</div>
+  <table class="mt st"><tr><td><b>Seuil d'excitation</b><small>plus petite intensité efficace</small></td>${inp("seuil", "seuil", " V", S.length > 0)}</tr>
+  <tr><td><b>Au-dessus du seuil, l'amplitude augmente parce que…</b></td>${sel("rec", "rec", ST.sel.rec, null)}</tr></table>`);
+  if (S.some((s) => s.F > 0.005) || readSet()) {
+    const v = (k) => (rd[k] ? fmt(rd[k].v, 2) + " ms" : "—");
+    parts.push(`<p class="sec"><b>2. Secousse isolée</b> (curseurs de l'écran)</p><table class="mt st"><tr><th>tS</th><th>t₁</th><th>t₂</th><th>t₃</th><th>Amplitude</th></tr><tr>${auto("20,00 ms", "excitation")}${auto(v("t1"), "début")}${auto(v("t2"), "sommet")}${auto(v("t3"), "fin")}${auto(rd.t2 ? fN(rd.t2.F) : "—", rd.t1 || rd.t2 || rd.t3 ? "durée " + fW((rd.t1 || rd.t2 || rd.t3).win) : "")}</tr></table>
+    <table class="mt st"><tr><td><b>Temps de latence</b><small>t₁ − tS</small></td>${inp("a", "t₁ − tS", " ms", want.a() != null)}</tr><tr><td><b>Phase de contraction</b><small>t₂ − t₁</small></td>${inp("b", "t₂ − t₁", " ms", want.b() != null)}</tr><tr><td><b>Phase de relâchement</b><small>t₃ − t₂</small></td>${inp("c", "t₃ − t₂", " ms", want.c() != null)}</tr></table>`);
+  }
+  const D = Object.values(ST.doubles).sort((x, y) => y.dt - x.dt);
+  if (D.length) parts.push(`<p class="sec"><b>3. Deux excitations</b></p><table class="mt st"><tr><th>Δt</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${D.map((r) => `<tr>${auto(r.dt + " ms")}${auto(fN(r.F))}${sel("dbl", r.dt, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}</table>`);
+  const T = Object.values(ST.trains).sort((x, y) => x.f - y.f);
+  if (T.length) parts.push(`<p class="sec"><b>4. Excitations répétées</b> (1 s)</p><table class="mt st"><tr><th>f</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${T.map((r) => `<tr>${auto(r.f + " Hz")}${auto(fN(r.F))}${sel("trn", r.f, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}
+    <tr><td colspan="2"><b>F(tétanos parfait) ÷ F(secousse)</b></td>${inp("d", "rapport", "", want.d() != null)}</tr></table>`);
+  if (ST.fat) parts.push(`<p class="sec"><b>5. Fatigue</b> (série prolongée)</p><table class="mt st"><tr><th>F₁ (1ʳᵉ secousse)</th><th>Fₙ (dernière)</th><th class="c">Au cours de la série</th></tr><tr>${auto(ST.fat.full ? fN(ST.fat.F1) : "—")}${auto(ST.fat.full ? fN(ST.fat.Fn) : "—")}${sel("fat", "fat", ST.fat.ans, ST.fat.full ? null : "fin du tracé hors écran")}</tr>
+    <tr><td colspan="2"><b>Baisse d'amplitude</b><small>(F₁ − Fₙ) ÷ F₁ × 100</small></td>${inp("e", "baisse", " %", want.e() != null)}</tr></table>`);
+  box.innerHTML = parts.join("");
+  box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.dataset.key, s.value)));
+  box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
+  box.querySelectorAll("td.in button").forEach((b) => (b.onclick = () => submit(b.previousElementSibling)));
+  if (keep) { const i = box.querySelector(`input[data-k="${keep.k}"]`); if (i) { i.value = keep.v; i.focus(); } }
+}
+function submit(inp) { const k = inp.dataset.k; if (!inp.value.trim()) return; if (!checkAns(k, inp.value)) { inp.value = ""; const td = inp.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; inp.focus(); } }
+function showTable() { if (ST.tblShown) return; ST.tblShown = true; $("#exao").hidden = false; renderTable(); }
+function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown = true; renderTable(); }
+
+/* ------------------------------------------------------------ bilan */
+function evaluate() { /*fini*/
+  if (!ST.acqN) { toast("Fais d'abord au moins une acquisition (bouton EXCITER).", "bad"); return; }
+  ST.fini = true; setTimeout(() => toast("Expérience finie : clique sur l'ordinateur ou sur le muscle pour voir le résultat légendé.", "good"), 1200);
+  const pts = [], calc = [], rd = ST.read, T = Object.values(ST.trains), tet = T.filter((r) => r.kind === "parfait" && r.full);
+  const r0 = rd.t1 || rd.t2 || rd.t3;
+  if (!readSet()) pts.push("Les instants de la secousse isolée n'ont pas tous été relevés (t₁, t₂, t₃) : durées des phases inconnues.");
+  if (r0) {
+    if (r0.win > 0.2) pts.push("Phases lues sur une mauvaise base de temps (durée d'acquisition " + fW(r0.win) + " au lieu de 0,2 s) : chaque point de l'écran vaut " + fmt((r0.win / 250) * 1000, 1) + " ms, les instants lus sont grossiers et les durées fausses.");
+    if (r0.frac < 0.999) pts.push("Secousse lue à " + fV(r0.I) + ", intensité inférieure à l'intensité maximale : toutes les fibres ne répondaient pas, amplitude trop faible.");
+    if (!r0.wetOK) pts.push("Secousse lue sur un muscle non humidifié : fatigue précoce, amplitude diminuée et relâchement allongé.");
+    else if (r0.R0 < 0.75) pts.push("Secousse lue sur un muscle déjà fatigué (réserve " + Math.round(r0.R0 * 100) + " %) : amplitude diminuée, relâchement allongé.");
+  }
+  if (ST.flags.tendon) pts.push("Électrodes posées sur le tendon : le tendon n'est pas excitable, les excitations y restaient sans réponse.");
+  if (ST.flags.dry) pts.push("Excitations sur un muscle non humidifié au liquide de Ringer : il s'est fatigué très vite (fatigue précoce).");
+  if (ST.flags.subTrain) pts.push("Deux excitations ou excitations répétées avec une intensité inférieure au seuil : aucune réponse, ni fusion ni tétanos.");
+  if (!tet.length) pts.push(T.length ? "Aucun tétanos parfait obtenu : fréquence trop basse (au plus " + Math.max(...T.map((r) => r.f)) + " Hz essayé) ; chaque excitation tombait pendant le relâchement de la précédente." : "Les excitations répétées n'ont pas été faites : pas de tétanos.");
+  if (ST.flags.lowFclaim) pts.push("Un tétanos imparfait (ou des secousses isolées) a été pris pour un tétanos parfait : le plateau doit être lisse.");
+  if (ST.flags.short) pts.push("Durée d'acquisition trop courte pour certains essais : la fin du phénomène sortait de l'écran.");
+  if (ST.ans.seuil == null) calc.push("Seuil d'excitation à déterminer.");
+  if (!ST.sel.rec) calc.push("Explication de la variation de l'amplitude avec l'intensité à choisir.");
+  ["a", "b", "c", "d", "e"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); });
+  if (!Object.values(ST.doubles).some((r) => r.ans)) calc.push("Deux excitations : aucun tracé nommé.");
+  if (!ST.fat || !ST.fat.ans) calc.push("Fatigue : série prolongée à faire et à décrire.");
+  if (ST.refus) calc.push(ST.refus + " réponse(s) refusée(s) avant la bonne.");
+  const ok = !pts.length, o = $("#overlay"); o.hidden = false;
+  const A = ST.acq, latR = ST.lat * 1000, tcR = ST.tc * 1000, trR0 = ST.tr * 1000;
+  const cmp = (k, real) => (k != null ? fmt(k, 2) + " ms" : "—") + " / " + fmt(real, 1) + " ms";
+  ST.bil = { tet: tet.length ? Math.min(...tet.map((r) => r.f)) : null };
+  o.innerHTML = `<div class="card" style="max-width:900px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · myogramme du muscle gastrocnémien (ExAO)</p><h1>${ok ? "Manipulations correctes : myogramme bien enregistré et bien lu" : "Manipulations à revoir"}</h1>
+  <table class="mt"><tr><th>Mesure</th><th>Ta valeur / valeur réelle de la préparation</th></tr>
+  <tr><td>Seuil d'excitation</td><td>${ST.ans.seuil != null ? fV(ST.ans.seuil) + " ✓" : "—"} / ${fV(ST.Is)}</td></tr>
+  <tr><td>Temps de latence</td><td>${cmp(ST.ans.a, latR)}</td></tr><tr><td>Phase de contraction</td><td>${cmp(ST.ans.b, tcR)}</td></tr><tr><td>Phase de relâchement</td><td>${cmp(ST.ans.c, (r0 && rd.t3 ? (rd.t3.true - (rd.t2 ? rd.t2.true : 0)) : trR0))}</td></tr>
+  <tr><td>Amplitude de la secousse maximale</td><td>${rd.t2 ? fN(rd.t2.F) : "—"} / ${fN(ST.Amax)} (muscle reposé)</td></tr>
+  <tr><td>Tétanos parfait</td><td>${tet.length ? "obtenu à " + tet.map((r) => r.f + " Hz").join(", ") + (ST.ans.d != null ? " · " + fmt(ST.ans.d, 2) + " fois la secousse" : "") : "non obtenu"}</td></tr>
+  <tr><td>Fatigue</td><td>${ST.fat && ST.fat.full ? "F₁ = " + fN(ST.fat.F1) + " → Fₙ = " + fN(ST.fat.Fn) + (ST.ans.e != null ? " (baisse de " + fmt(ST.ans.e, 2) + " %)" : "") : "non étudiée"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">Chaque préparation est différente (seuil, durées des phases, force) : les valeurs se lisent sur le myogramme, l'ordre de grandeur est une secousse d'environ 0,1 s (latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s).</p>
+  ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> relevés, calculs et observations justes. Bravo !</p>"}
+  ${WHY.bilan}
+  ${pts.length ? "<p><b>Ce qui a faussé ou gêné les mesures :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : muscle humidifié, électrodes au contact du muscle, seuil cherché par petits pas, secousse maximale lue sur 0,2 s, fréquence assez élevée pour un tétanos parfait, fatigue observée sur une longue série.</p>"}
+  <div class="row"><button class="btn" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="again" type="button">Tout remettre en ordre</button></div></div>`;
+  $("#look").onclick = () => { o.hidden = true; }; $("#again").onclick = () => { o.hidden = true; resetState(); setGuide(ST.guide); };
+}
+
+/* ------------------------------------------------------------ démonstration automatique */
+async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, k === "seuil" ? 1 : 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
+async function demoSel(t, key, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const s = $(`#tbl select[data-s="${t}"][data-key="${key}"]`); if (!s) return; s.focus(); await demoWait(0.5); s.value = val; s.dispatchEvent(new Event("change")); await demoWait(0.8); }
+async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
+async function demoExcite() { const n = ST.acqN; excite(); await untilD(() => ST.acqN > n && ST.acq.done && !isBusy()); }
+const DEMO = [
+  { k: "Humidifier", t: "On lit l'étiquette du liquide de Ringer, puis on arrose le muscle : il doit rester humide pendant toute la manip.", why: "ringer", cam: "ringer", run: doWet, wait: 0.8 },
+  { k: "Électrodes", t: "On pose les électrodes excitatrices au contact du muscle, sur le ventre musculaire.", why: "elec", cam: "prep", run: () => placeElec("muscle"), wait: 0.8 },
+  { k: "Réglages", t: "On allume le stimulateur : excitation unique, intensité faible (0,3 V) ; dans le logiciel, durée d'acquisition 0,2 s.", why: "stim", cam: "stim", run: async () => { stimOn(true); await untilD(() => !isBusy()); setMode("unique"); setI(0.3); await demoWait(0.6); setWin(0.2); }, wait: 1 },
+  { k: "Seuil", t: "On excite, puis on augmente l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil d'excitation.", why: "seuil", cam: "scr", run: async () => { for (let n = 0; n < 30; n++) { await demoExcite(); if (ST.acq.A0 > 0) break; await demoWait(0.4); setI(ST.I + 0.1); } await demoWait(0.6); await demoType("seuil", ST.I); }, wait: 0.8 },
+  { k: "Recrutement", t: "On augmente l'intensité par 0,5 V : l'amplitude grandit (de plus en plus de fibres répondent), puis ne change plus.", why: "recrut", cam: "scr", run: async () => { for (let n = 0; n < 12 && !maxFound(); n++) { setI(ST.I + 0.5); await demoWait(0.4); await demoExcite(); } await demoSel("rec", "rec", "recrut"); }, wait: 0.8 },
+  { k: "Secousse isolée", t: "À l'intensité maximale, une seule excitation : une secousse, sur 0,2 s.", why: "secousse", cam: "scr", run: async () => { await demoWait(1); await demoExcite(); }, wait: 1 },
+  { k: "Lire les phases", t: "On place les curseurs : début de la contraction t₁, sommet t₂ (amplitude), fin du relâchement t₃.", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); }, wait: 1.2 },
+  { k: "Durées des phases", t: "Latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ : le relâchement est le plus long.", why: "cursor", cam: "scr", run: async () => { await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
+  { k: "Fusion incomplète", t: "Deux excitations séparées de 60 ms, sur 0,5 s : la seconde tombe pendant le relâchement, deux sommets, le second plus haut.", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); }, wait: 0.8 },
+  { k: "Fusion complète", t: "Δt = 20 ms : la seconde excitation tombe pendant la contraction, un seul sommet, plus haut : sommation.", why: "double", cam: "scr", run: async () => { setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
+  { k: "Tétanos imparfait", t: "Excitations répétées à 15 Hz pendant 1 s, sur 1,5 s : chacune tombe pendant le relâchement de la précédente, plateau dentelé.", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); }, wait: 0.8 },
+  { k: "Tétanos parfait", t: "À 40 Hz, chaque excitation tombe pendant la contraction de la précédente : plateau lisse, la contraction la plus forte.", why: "train", cam: "scr", run: async () => { setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); await demoType("d", want.d()); }, wait: 0.8 },
+  { k: "Fatigue", t: "Série prolongée (2 excitations par seconde) sur 40 s : l'amplitude diminue et le relâchement s'allonge.", why: "fatigue", cam: "scr", run: async () => { setMode("fatigue"); setWin(40); await demoWait(0.8); await demoExcite(); await demoSel("fat", "fat", "baisse"); await demoType("e", want.e()); }, wait: 0.8 },
+  { k: "Bilan", t: "Secousse, seuil et recrutement, sommation et tétanos, fatigue : le muscle convertit l'énergie de l'ATP en travail mécanique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
+];
+
+function viewShift() { // le guide (ou la démo) couvre la gauche de l'écran, le tableau la droite : la vue est décalée pour centrer la paillasse dans la partie libre
+  const e = !$("#instr").hidden ? $("#instr") : !$("#demo").hidden ? $("#demo") : null, W = window.innerWidth, H = window.innerHeight;
+  const f = freeW(), dx = Math.round((f.l - f.r) / 2), k = dx + "|" + W + "|" + H + "|" + !!e; // le tableau (à droite) compte aussi
+  if (k === L.vsK) return; L.vsK = k; if (dx) L.cam.setViewOffset(W, H, -dx, 0, W, H); else L.cam.clearViewOffset();
+  if (camFocus === "scr") look("scr"); // la distance à l'écran dépend de la place libre
+}
+function placeLabels() {
+  const box = $("#labels"), g = ST.cur, overlayUp = $("#overlay").hidden === false, showMain = g && ST.guide && !ST.demo && !overlayUp;
+  const proj = (v) => { v.project(L.cam); return v.z > 1 ? null : [((v.x + 1) / 2) * window.innerWidth, ((1 - v.y) / 2) * window.innerHeight]; };
+  if (!showMain) { box.innerHTML = ""; return; }
+  if (!box.firstChild) box.innerHTML = '<div class="ring"></div><div class="chip"><span class="k"></span> <span class="v"></span></div>';
+  const [ring, chip] = box.children, t = TOOLS[g.on], v = t ? t.anchor.clone() : null; if (t) t.obj.localToWorld(v); const p = v ? proj(v) : null;
+  if (!p) ring.style.display = chip.style.display = "none";
+  else { ring.style.display = chip.style.display = ""; ring.style.left = chip.style.left = p[0] + "px"; ring.style.top = chip.style.top = p[1] + "px"; chip.querySelector(".k").textContent = g.k; chip.querySelector(".v").textContent = g.v ? "· " + g.v : ""; }
+}
+
+const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
+async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || isBusy())) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
+/* ------------------------------------------------------------ démonstration pilotable (demande de l'enseignant, nov. 2026)
+   « Vitesse » : ×1, ×2 ou ×4 (gestes, tracé de l'écran et pauses de la démo). « Étape suivante » : l'étape en cours se
+   termine en accéléré (×12) pour que la paillasse reste cohérente, puis la démo reprend normalement. « Continuer moi-même » :
+   la démo s'arrête, la paillasse reste dans l'état où elle est et le guide reprend pour la suite. */
+const DEMO_STOP = {}; // levé par les attentes de la démo quand l'élève l'arrête
+function demoMul() { return ST.demo ? (ST.demoFF ? 12 : ST.demoSpeed || 1) : 1; }
+function demoButtons() {
+  const b = $("#dSpeed"); if (!b || b.dataset.on) return; b.dataset.on = "1"; b.textContent = "Vitesse ×" + (ST.demoSpeed || 1);
+  b.onclick = () => { const v = [1, 2, 4], k = (v.indexOf(ST.demoSpeed || 1) + 1) % v.length; ST.demoSpeed = v[k]; b.textContent = "Vitesse ×" + ST.demoSpeed; toast("Démonstration ×" + ST.demoSpeed + ".", ""); };
+}
+async function runDemo() {
+  resetState(); $("#overlay").hidden = true; $("#panel").hidden = true; closeMenu(); ST.demo = true; ST.demoPaused = false; const d = $("#demo"); setGuide(true);
+  try { for (let i = 0; i < DEMO.length && ST.demo; i++) {
+    ST.demoFF = false;
+    const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
+    look(s.cam); await demoWait(1.6); if (!ST.demo) break;
+    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+  } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
+  if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
+}
+function stopDemo() { ST.demo = false; ST.demoPaused = false; setGuide(ST.guide); ST.demoFF = false; toast("Démo arrêtée : continue toi-même, la paillasse est dans l'état où la démo l'a laissée.", ""); }
+$("#btnDemo").onclick = () => { if (ST.demo) stopDemo(); else runDemo(); };
+$("#startDemo").onclick = runDemo;
+$("#dPause").onclick = () => { ST.demoPaused = !ST.demoPaused; $("#dPause").textContent = ST.demoPaused ? "▶ Lecture" : "⏸ Pause"; };
+$("#dNext").onclick = () => { ST.demoPaused = false; $("#dPause").textContent = "⏸ Pause"; ST.demoSkip = true; ST.demoFF = true; toast("Étape terminée en accéléré…", ""); };
+$("#dQuit").onclick = stopDemo;
+$("#start").onclick = () => { $("#overlay").hidden = true; setGuide(ST.guide); look("wide"); log("info", "Entrée au labo. Objectif : enregistrer et analyser le myogramme du muscle gastrocnémien (seuil, secousse, sommation, tétanos, fatigue).", "montage"); };
+$("#reset").onclick = () => { resetState(); $("#panel").hidden = true; toast("Paillasse remise en ordre."); };
+$("#btnPanel").onclick = openPanel; $("#closePanel").onclick = () => ($("#panel").hidden = true); $("#btnEval").onclick = evaluate; $("#closeExao").onclick = () => ($("#exao").hidden = true); $("#exaoEval").onclick = () => { $("#exao").hidden = true; evaluate(); }; $("#btnTable").onclick = openTable;
+$("#btnWhy").onclick = () => { if (!ST.cur) return; const w = WHY[ST.cur.why] || ""; openPanel(); const d = document.createElement("div"); d.className = "ev info open"; d.innerHTML = `<b>${ST.cur.k}</b><div class="why">${w}</div>`; $("#events").prepend(d); };
+function setGuide(on) { ST.guide = on; const demo = !!ST.demo; $("#instr").hidden = demo || !on; $("#demo").hidden = !demo || !on; $("#showGuide").hidden = on; $("#showGuide").textContent = demo ? "Afficher la démo ▸" : "Afficher le guide ▸"; }
+$("#btnGuide").onclick = () => setGuide(false); $("#dMin").onclick = () => setGuide(false); $("#showGuide").onclick = () => setGuide(true);
+
+init3d(); resetState(); stepButtons(); cadrages(); demoButtons();
+/*legendes-myogramme*/ // légendes : on nomme la préparation, le matériel et les repères de l'écran ; le résultat seulement après le bilan
+{ const sp = (xp, yp) => gpos(X.lcdC, [(xp / CW - 0.5) * X.scrW, (0.5 - yp / CH) * X.scrH, 0.001]).toArray();
+  LEGS.prep = [{ at: () => gpos(X.mus, [0.012, ML * 0.45, 0]).toArray(), t: "Muscle gastrocnémien", m: () => (ST.wet >= 0.5 ? "préparation humide" : "préparation qui se dessèche"), c: "#b03a32" },
+    { at: () => gpos(X.tendon, [0.002, TEND * 0.6, 0]).toArray(), t: "Tendon d'Achille", m: "relié au capteur par un fil", c: "#8a7a5a" },
+    { at: () => [MX - 0.012, 0.135, MZ], t: "Os dans la pince", m: "attache fixe du muscle", c: "#6b5a3a" },
+    { at: () => gpos(X.beam, [X.beamLen * 0.45, 0.008, 0]).toArray(), t: "Capteur de force", m: "jauge de contrainte · vers l'interface", c: "#2156a8" },
+    { at: () => gpos(X.elecRod, [0, 0, 0]).toArray(), t: "Électrodes excitatrices", m: () => (ST.elec === "muscle" ? "au contact du muscle" : ST.elec === "tendon" ? "sur le tendon" : "écartées"), c: "#c9a020" },
+    { at: () => [MX + 0.045, 0.03, MZ], t: "Cristallisoir", m: "liquide de Ringer égoutté", c: "#2a7fd4" },
+    { fin: true, at: () => gpos(X.mus, [-0.014, ML * 0.6, 0]).toArray(), t: "Résultat", m: () => (ST.ans.a != null ? "latence " + fmt(ST.ans.a, 2) + " ms · contraction " + fmt(ST.ans.b, 2) + " ms · relâchement " + fmt(ST.ans.c, 2) + " ms" : "phases non mesurées"), c: "#1f7a4d" }];
+  LEGS.scr = [{ at: () => sp(GL + GW * 0.55, GT + GH * 0.55), t: "Myogramme", m: "force F (N) en fonction du temps", c: "#1f56c9", on: () => !!ST.acq },
+    { at: () => sp(GL + 20, GT + GH + 26), t: "Signal d'excitation (S)", m: "un trait rouge par excitation", c: "#c8302b" },
+    { at: () => sp(GL + GW * 0.85, GT + GH + 60), t: "Axe du temps", m: () => "durée d'acquisition " + fW(ST.acq ? ST.acq.win : ST.win), c: "#5d6670" },
+    { at: () => sp(GL - 40, GT + 30), t: "Axe des forces", m: "en newtons", c: "#5d6670" },
+    { at: () => sp(GL + GW - 150, GT + 40), t: "Curseurs", m: "instants lus (ms) et amplitude", c: "#d9480f", on: () => !!(ST.acq && ["t1", "t2", "t3"].some((k) => ST.read[k] && ST.read[k].id === ST.acq.id)) },
+    { fin: true, at: () => sp(GL + GW * 0.3, GT + GH * 0.3), t: "Résultat", m: () => "seuil " + (ST.ans.seuil != null ? fV(ST.ans.seuil) : "—") + " · tétanos parfait " + (ST.bil && ST.bil.tet ? "dès " + ST.bil.tet + " Hz essayé" : "non obtenu") + (ST.fat && ST.fat.full ? " · fatigue : " + fN(ST.fat.F1) + " → " + fN(ST.fat.Fn) : ""), c: "#1f7a4d" }];
+  LEGS.stim = [{ at: () => gpos(X.stim, [-0.058, 0.092, 0.092]).toArray(), t: "Intensité (V)", c: "#d9480f" }, { at: () => gpos(X.stim, [-0.058, 0.06, 0.092]).toArray(), t: "Mode", m: "unique · deux · répétées · série", c: "#2b8a3e" },
+    { at: () => gpos(X.stim, [0.085, 0.055, 0.094]).toArray(), t: "Bouton EXCITER", c: "#c0392b" }, { at: () => gpos(X.stim, [0.045, 0.026, 0.095]).toArray(), t: "Sortie", m: "vers les électrodes", c: "#1d2836" }, { at: () => gpos(X.stim, [0.1, 0.026, 0.095]).toArray(), t: "Synchro", m: "vers l'interface (signal S)", c: "#c9a020" }];
+  RESVIEW.pc = RESVIEW.scr = RESVIEW.iface = RESVIEW.stim = RESVIEW.int = RESVIEW.freq = RESVIEW.mode = RESVIEW.exc = "scr"; RESVIEW.muscle = RESVIEW.elec = RESVIEW.sensor = RESVIEW.ringer = "prep";
+}
+window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, openMenu, focusTool, closeMenu, resetState, NAMES, INFO, DEMO, doWet, placeElec, stimOn, setI, setMode, setDt, setF, setWin, excite, doCursor, checkAns, checkSel, want, renderTable, runDemo, stopDemo, drawScreen, runQueue, Fof, maxFound, seuilFound };
+/* pas de mains gantées (demande de l'enseignant, nov. 2026) */
+
+})();
+</script>
