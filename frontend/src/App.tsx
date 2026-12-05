@@ -12,6 +12,7 @@ import RegisterInterest from './pages/RegisterInterest';
 
 // ── Lazy-loaded (code-split into separate chunks) ──
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ApercuBanque = lazy(() => import('./pages/ApercuBanque'));
 const Progress = lazy(() => import('./pages/Progress'));
 const CourseLibrary = lazy(() => import('./pages/CourseLibrary'));
 const ExercicesHub = lazy(() => import('./pages/ExercicesHub'));
@@ -84,6 +85,8 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/dev/exercices/:exerciceId" element={<ExercicePage />} />}
           {/* le téléphone relié à la page d'un exercice (27/11/2026) : sans compte, le code du canal suffit */}
           <Route path="/telephone" element={<TelephoneExercice />} />
+          {/* aperçu d'un visuel de la banque du mode libre, sans connexion (page de vérification) */}
+          <Route path="/apercu-banque" element={<ApercuBanque />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/inscription" element={<RegisterInterest />} />

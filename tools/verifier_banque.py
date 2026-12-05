@@ -26,6 +26,8 @@ def visuel(it: dict) -> dict:
     o = it.get("ouvrir") or {}
     url = o.get("url") or ""
     apercu = "image" if o.get("media_type") == "image" else ("page" if url else "aucun")
+    if apercu == "aucun" and it["id"].startswith(("schema:", "preset:", "modele3d:")):
+        apercu = "app"          # dessiné par l'application React : page /apercu-banque?id=…
     return {"id": it["id"], "titre": it["titre"], "type": it["type"], "methode": it["methode"],
             "famille": banque.FAMILLE.get(it["methode"], it["methode"]), "url": url, "apercu": apercu}
 

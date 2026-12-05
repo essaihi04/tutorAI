@@ -76,6 +76,19 @@
     return;
   }
   const M = D.methodes, F = D.familles;
+  // Les schémas, croquis, animations et modèles 3D sont dessinés par l'application React : leur aperçu est la
+  // page /apercu-banque de l'application. Servie par l'application (vite, prod) : même origine. Servie par un
+  // simple serveur statique de frontend/public (ex. localhost:8803) : l'application de développement vite,
+  // http://localhost:5173 par défaut, ou celle donnée par ?app=http://localhost:5174.
+  const APP = await (async () => {
+    const force = new URLSearchParams(location.search).get('app');
+    if (force) return force.replace(/\/$/, '');
+    try {
+      const r = await fetch('/apercu-banque', { cache: 'no-store' });
+      if (r.ok && (await r.text()).includes('id="root"')) return '';
+    } catch (_) { /* rien */ }
+    return 'http://localhost:5173';
+  })();
   for (const m of D.matieres) $('f-matiere').insertAdjacentHTML('beforeend', `<option value="${m.matiere}">${esc(m.nom)}</option>`);
   for (const [k, v] of Object.entries(M)) $('f-methode').insertAdjacentHTML('beforeend', `<option value="${k}">${esc(v)}</option>`);
   function remplirCours() {
@@ -147,6 +160,10 @@
     } else if (v.apercu === 'image') {
       corps.innerHTML = `<img src="${esc(v.url)}" alt="${esc(v.titre)}">`;
       lien.href = v.url; lien.style.display = '';
+    } else if (v.apercu === 'app') {
+      const url = `${APP}/apercu-banque?id=${encodeURIComponent(v.id)}`;
+      corps.innerHTML = `<iframe src="${esc(url)}" title="${esc(v.titre)}"></iframe>`;
+      lien.href = url; lien.style.display = '';
     } else {
       corps.innerHTML = `<div class="rien">Aperçu impossible ici : <b>${esc(v.id)}</b> est un ${esc(v.type)} dessiné par l'application
         (schéma SVG, animation ou modèle 3D en React). Il s'ouvre dans le mode libre quand le tuteur écrit
