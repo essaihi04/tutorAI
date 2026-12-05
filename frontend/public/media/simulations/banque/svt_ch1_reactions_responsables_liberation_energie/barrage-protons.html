@@ -44,7 +44,7 @@ const MUR = { y: 204, h: 36 };                      // la membrane interne
 const BAS = { x: 20, y: 240, w: 540, h: 168 };      // bassin du bas : matrice
 const POMPES = [150, 280, 410];
 const TUR = { x: 610 };                             // la turbine (sphère pédonculée), dans le mur, à droite
-const MARCHES = [[46, 258], [150, 270], [280, 282], [410, 294], [500, 306]];   // l’escalier des électrons (NADH → O2)
+const MARCHES = [[104, 256], [150, 264], [280, 272], [410, 280], [500, 288]];   // l’escalier des électrons (NADH → O2)
 
 const canvas = $('canvas');
 const scene = Scene(canvas, (c) => { scene.cadre(23); dessiner(c); return c.fin(); });
@@ -103,12 +103,12 @@ function dessiner(c) {
     ctx.fillStyle = gh; ctx.fillRect(HAUT.x, HAUT.y, 680, HAUT.h);
     P.fondMatrice(ctx, BAS.x, BAS.y, 680, BAS.h, { cx: 200, cy: 320 });
   });
-  const nivH = 46 + 92 * g, nivB = 74 - 40 * g;
+  const nivH = 46 + 92 * g, nivB = 44 - 26 * g;
   let yH = 0;
   c.direct(() => { yH = bain(ctx, HAUT.x, HAUT.y, HAUT.w, HAUT.h, nivH, true); bain(ctx, BAS.x, BAS.y, BAS.w, BAS.h, nivB, false); mur(ctx); });
   c.texte('espace intermembranaire : le réservoir du haut', 30, HAUT.y + 22, { couleur: 'orange', taille: 16 });
-  c.texte('matrice : le bassin du bas', 30, BAS.y + BAS.h - 10, { couleur: 'cyan', taille: 16 });
-  c.texte('membrane interne', 572, MUR.y + 24, { couleur: 'jaune', taille: 15 });
+  c.texte('matrice : le bassin du bas', 30, 346, { couleur: 'cyan', taille: 16 });
+  c.texte('membrane interne', 650, MUR.y - 8, { couleur: 'jaune', taille: 15 });
   c.texte('(analogie)', 656, HAUT.y + 22, { couleur: 'faible', taille: 15 });
   c.repere('reservoir_haut', HAUT.x, HAUT.y, HAUT.w, HAUT.h, 'le réservoir du haut : l’espace intermembranaire');
   c.repere('bassin_bas', BAS.x, BAS.y, BAS.w, BAS.h, 'le bassin du bas : la matrice');
@@ -127,13 +127,13 @@ function dessiner(c) {
       MARCHES.forEach(([x, y], i) => { if (i) pts.push([x, MARCHES[i - 1][1]]); pts.push([x, y]); });
       c.trait(pts, { couleur: 'cyan', largeur: 2, pointille: [5, 5] });
     });
-    c.direct(() => LX.nad(ctx, 52, 278, { etat: t < M.electrons - 2 ? 'reduit' : 'oxyde', echelle: .9, taille: 16 }));
-    c.texte('O₂', 520, 312, { couleur: 'rose', taille: 18 });
-    if (t >= M.sans_o2 - .2) c.direct(() => { ctx.save(); ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(512, 296); ctx.lineTo(546, 318); ctx.moveTo(546, 296); ctx.lineTo(512, 318); ctx.stroke(); ctx.restore(); });
-    c.repere('electrons', 30, 254, 520, 66, 'les électrons descendent de NADH,H+ jusqu’au dioxygène');
+    c.direct(() => LX.nad(ctx, 58, 262, { etat: t < M.electrons - 2 ? 'reduit' : 'oxyde', echelle: .9, taille: 16 }));
+    c.texte('O₂', 520, 294, { couleur: 'rose', taille: 18 });
+    if (t >= M.sans_o2 - .2) c.direct(() => { ctx.save(); ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(512, 278); ctx.lineTo(546, 300); ctx.moveTo(546, 278); ctx.lineTo(512, 300); ctx.stroke(); ctx.restore(); });
+    c.repere('electrons', 30, 244, 520, 58, 'les électrons descendent de NADH,H+ jusqu’au dioxygène');
   }
-  if (t >= M.electrons - 1) ecrit.ecrire(c, 'eq_nadh', () => c.texte('NADH,H⁺ → NAD⁺ + 2 H⁺ + 2 e⁻', 112, 336, { couleur: 'blanc', taille: 16 }));
-  if (t >= M.electrons) ecrit.ecrire(c, 'eq_o2', () => c.texte('½ O₂ + 2 H⁺ + 2 e⁻ → H₂O', 330, 336, { couleur: 'blanc', taille: 16 }));
+  if (t >= M.electrons - 1) ecrit.ecrire(c, 'eq_nadh', () => c.texte('NADH,H⁺ → NAD⁺ + 2 H⁺ + 2 e⁻', 40, 318, { couleur: 'blanc', taille: 16 }));
+  if (t >= M.electrons) ecrit.ecrire(c, 'eq_o2', () => c.texte('½ O₂ + 2 H⁺ + 2 e⁻ → H₂O', 320, 318, { couleur: 'blanc', taille: 16 }));
   /* les électrons qui descendent (billes cyan du lexique) */
   if (t >= M.electrons - 2) {
     const L = MARCHES.length - 1;
@@ -160,9 +160,9 @@ function dessiner(c) {
       ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(470, yH); ctx.lineTo(548, yH); ctx.stroke(); ctx.restore();
     });
-    c.texte('beaucoup de H⁺', 432, yH + 22, { couleur: 'rose', taille: 16 });
+    c.texte('beaucoup de H⁺', 432, yH - 8, { couleur: 'rose', taille: 16 });
   }
-  if (t >= M.gradient && t < M.sans_o2) ecrit.ecrire(c, 'mot_gradient', () => c.texte('gradient de protons', 300, 120, { couleur: 'jaune', taille: 19 }));
+  if (t >= M.gradient && t < M.sans_o2) ecrit.ecrire(c, 'mot_gradient', () => c.texte('gradient de protons', 160, 86, { couleur: 'jaune', taille: 19 }));
 
   /* la turbine : la sphère pédonculée */
   const angle = turbineTourne(t) ? (t - M.turbine) * 5 * Math.max(.2, g / .62) : 0;
@@ -188,13 +188,13 @@ function dessiner(c) {
   });
 
   /* sans O2 */
-  if (t >= M.sans_o2) ecrit.ecrire(c, 'sans_o2', () => c.texte('Sans O₂ (ou cyanure) : les électrons s’arrêtent', 80, 120, { couleur: 'rose', taille: 18 }));
+  if (t >= M.sans_o2) ecrit.ecrire(c, 'sans_o2', () => c.texte('Sans O₂ (ou cyanure) : les électrons s’arrêtent', 40, 86, { couleur: 'rose', taille: 18 }));
   if (t >= M.conclusion - .4) {
     ecrit.ecrire(c, 'conclusion', () => {
-      c.rect(70, 136, 470, 34, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 });
-      c.texte('pas de transfert → pas de gradient → pas d’ATP', 305, 159, { couleur: 'vert', taille: 18, align: 'center' });
+      c.rect(40, 100, 470, 34, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 });
+      c.texte('pas de transfert → pas de gradient → pas d’ATP', 275, 123, { couleur: 'vert', taille: 18, align: 'center' });
     });
-    c.repere('conclusion', 70, 136, 470, 34, 'la conclusion');
+    c.repere('conclusion', 40, 100, 470, 34, 'la conclusion');
   }
 }
 

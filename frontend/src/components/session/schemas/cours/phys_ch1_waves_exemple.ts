@@ -118,20 +118,19 @@ export const PHYS_CH1_WX_RETARD_COURBES: ScientificSchema = {
     { id: 'point', label: 'Le même mouvement, τ plus tard', delay: 1200, svgContent: `
       ${courbe(R.yM, C.orange)}
       ${tx(R.Tx(R.TAU + 0.06), R.Yg(1) - 14, `y${sub('M')}(t)`, { c: C.orange, s: 22, a: 'middle' })}
-      ${ligne(R.Tx(R.TAU), R.oy, R.Tx(R.TAU), R.oy - 132, C.jaune, { w: 1.6, dash: '5 5' })}
-      ${cote(R.Tx(0), R.oy - 132, R.Tx(R.TAU), '', C.jaune, R.p)}
-      ${tx(R.Tx(R.TAU / 2), R.oy - 142, 'τ', { c: C.jaune, s: 24, a: 'middle' })}
-      ${tx(R.ox, 478, 'τ =', { c: C.jaune, s: 24 })}${frac(R.ox + 62, 478, 'SM', 'v', C.jaune, 24)}
-      ${tx(R.ox + 92, 478, '=', { c: C.jaune, s: 24 })}${frac(R.ox + 140, 478, '0,60', '2', C.jaune, 24)}
-      ${tx(R.ox + 182, 478, '= 0,30 s', { c: C.vert, s: 24 })}` },
+      ${ligne(R.Tx(R.TAU), R.oy, R.Tx(R.TAU), R.oy + 52, C.jaune, { w: 1.6, dash: '5 5' })}
+      ${cote(R.Tx(0), R.oy + 48, R.Tx(R.TAU), 'τ', C.jaune, R.p, true, 24)}
+      ${tx(620, 255, 'τ =', { c: C.jaune, s: 24 })}${frac(682, 255, 'SM', 'v', C.jaune, 24)}
+      ${tx(712, 255, '=', { c: C.jaune, s: 24 })}${frac(760, 255, '0,60', '2', C.jaune, 24)}
+      ${tx(802, 255, '= 0,30 s', { c: C.vert, s: 24 })}` },
     { id: 'relation', label: 'La relation et le piège', delay: 1800, svgContent: `
       <rect x="620" y="300" width="260" height="70" rx="14" fill="rgba(250,204,21,.08)" stroke="${C.jaune}" stroke-width="2"/>
       ${tx(750, 344, `y${sub('M')}(t) = y${sub('S')}(t − τ)`, { c: C.jaune, s: 25, a: 'middle' })}
-      ${tx(750, 420, '⚠ t − τ, pas t + τ :', { c: C.rose, s: 20, a: 'middle' })}
-      ${tx(750, 446, 'M est en retard sur S.', { c: C.rose, s: 20, a: 'middle' })}` },
+      ${tx(750, 450, '⚠ t − τ, pas t + τ :', { c: C.rose, s: 20, a: 'middle' })}
+      ${tx(750, 476, 'M est en retard sur S.', { c: C.rose, s: 20, a: 'middle' })}` },
   ],
   annotations: [
-    { id: 'tau', x: R.Tx(0), y: R.oy - 160, width: R.Tx(R.TAU) - R.Tx(0), height: 40, label: 'τ', description: 'Le décalage horizontal entre les deux courbes est le retard τ = SM/v = 0,30 s.', color: C.jaune },
+    { id: 'tau', x: R.Tx(0), y: R.oy + 30, width: R.Tx(R.TAU) - R.Tx(0), height: 40, label: 'τ', description: 'Le décalage horizontal entre les deux courbes est le retard τ = SM/v = 0,30 s.', color: C.jaune },
     { id: 'relation', x: 620, y: 300, width: 260, height: 70, label: 'y_M(t) = y_S(t − τ)', description: 'M reproduit le mouvement de S avec le retard τ.', color: C.jaune },
   ],
   highlights: [{ id: 'decalage', cx: R.Tx(0.3), cy: R.oy - 60, radius: 140, label: 'Même forme, décalée de τ' }],
@@ -140,8 +139,8 @@ export const PHYS_CH1_WX_RETARD_COURBES: ScientificSchema = {
 /* ───────────── 2. Aspect y(x) ou élongation y(t) (C6) ───────────── */
 const A = (() => {
   const p = 'wx-asp', V = 1, TH = 0.4, T1 = 1.1, XM = 0.5;
-  const gx = 50, gy = 250, Xg = (x: number) => gx + x / 1.4 * 360, Yg = (v: number) => gy - v * 110;
-  const hx = 480, hy = 250, Tt = (t: number) => hx + t / 1.2 * 360, Yt = (v: number) => hy - v * 110;
+  const gx = 50, gy = 250, Xg = (x: number) => gx + x / 1.4 * 320, Yg = (v: number) => gy - v * 110;
+  const hx = 510, hy = 250, Tt = (t: number) => hx + t / 1.2 * 320, Yt = (v: number) => hy - v * 110;
   const aspect = chemin(u => { const x = u * 1.35; return [Xg(x), Yg(forme((T1 - x / V) / TH))]; }, 220);
   const elong = chemin(u => { const t = u * 1.15; return [Tt(t), Yt(forme((t - XM / V) / TH))]; }, 220);
   return { p, V, TH, T1, XM, gx, gy, Xg, Yg, hx, hy, Tt, Yt, aspect, elong };
@@ -159,7 +158,7 @@ export const PHYS_CH1_WX_ASPECT_ELONGATION: ScientificSchema = {
     { id: 'aspect', label: 'L’aspect y(x) : une photo de la corde', delay: 0, svgContent: `${fleches(A.p)}
       ${tx(40, 44, 'Lire une courbe : y(x) ou y(t) ?', { c: C.jaune, s: 26 })}
       ${tx(A.gx, 92, 'Aspect à t = 1,1 s : une PHOTO', { c: C.cyan, s: 21 })}
-      ${axes(A.p, A.gx, A.gy, 380, 135, 'x (m)', 'y', [0.5, 1].map(x => [A.Xg(x), String(x).replace('.', ',')] as [number, string]))}
+      ${axes(A.p, A.gx, A.gy, 340, 135, 'x (m)', 'y', [0.5, 1].map(x => [A.Xg(x), String(x).replace('.', ',')] as [number, string]))}
       ${courbe(A.aspect, C.cyan)}
       ${perle(A.p, A.Xg(A.XM), A.gy, 6, 'orange')}${tx(A.Xg(A.XM), A.gy - 14, 'M', { c: C.orange, s: 18, a: 'middle' })}
       ${ligne(A.Xg(1.1) + 54, A.Yg(1) + 6, A.Xg(1.1) + 8, A.gy - 10, C.jaune, { w: 2, fin: `${A.p}-jaune` })}
@@ -167,7 +166,7 @@ export const PHYS_CH1_WX_ASPECT_ELONGATION: ScientificSchema = {
       ${ligne(A.Xg(0.15), 122, A.Xg(0.5), 122, C.jaune, { w: 2.2, fin: `${A.p}-jaune` })}${tx(A.Xg(0.55), 128, 'propagation', { c: C.jaune, s: 17 })}` },
     { id: 'elongation', label: 'L’élongation y_M(t) : le film d’un point', delay: 700, svgContent: `
       ${tx(A.hx, 92, `Élongation de M (x = 0,5 m) : un FILM`, { c: C.orange, s: 21 })}
-      ${axes(A.p, A.hx, A.hy, 380, 135, 't (s)', `y${sub('M')}`, [0.5, 1].map(t => [A.Tt(t), String(t).replace('.', ',')] as [number, string]))}
+      ${axes(A.p, A.hx, A.hy, 340, 135, 't (s)', `y${sub('M')}`, [0.5, 1].map(t => [A.Tt(t), String(t).replace('.', ',')] as [number, string]))}
       ${courbe(A.elong, C.orange)}
       ${ligne(A.Tt(0.5) - 50, A.Yt(1) + 6, A.Tt(0.5) - 6, A.hy - 10, C.jaune, { w: 2, fin: `${A.p}-jaune` })}
       ${tx(A.Tt(0.5) - 56, A.Yt(1) - 8, 'front', { c: C.jaune, s: 19, a: 'end' })}` },
@@ -214,7 +213,7 @@ export const PHYS_CH1_WX_THETA_TAU_LONGUEUR: ScientificSchema = {
       ${cote(L5.X(0.7), L5.y0 + 40, L5.X(1.1), 'L', C.jaune, L5.p, true, 22)}
       ${tx(L5.X(1.1) + 8, L5.y0 - 8, 'front', { c: C.faible, s: 17 })}${tx(L5.X(0.7) - 8, L5.y0 - 8, 'queue', { c: C.faible, s: 17, a: 'end' })}` },
     { id: 'film', label: 'τ et θ sur y_M(t)', delay: 700, svgContent: `
-      ${tx(70, 300, `Le point M : y${sub('M')}(t)`, { c: C.orange, s: 20 })}
+      ${tx(70, 286, `Le point M : y${sub('M')}(t)`, { c: C.orange, s: 20 })}
       ${axes(L5.p, L5.ox, L5.oy, 450, 110, 't (s)', '', [0.5, 0.9].map(t => [L5.Tt(t), String(t).replace('.', ',')] as [number, string]))}
       ${courbe(L5.yM, C.orange)}
       ${cote(L5.Tt(0), L5.oy - 104, L5.Tt(0.5), 'τ : M attend', C.cyan, L5.p, false, 18)}
@@ -222,12 +221,12 @@ export const PHYS_CH1_WX_THETA_TAU_LONGUEUR: ScientificSchema = {
     { id: 'definitions', label: 'Définitions', delay: 1400, svgContent: `
       ${tx(580, 300, 'θ : durée de la perturbation', { c: C.jaune, s: 19 })}
       ${tx(580, 324, '(fixée par la source)', { c: C.faible, s: 17 })}
-      ${tx(580, 362, 'τ =', { c: C.cyan, s: 19 })}${frac(632, 362, 'SM', 'v', C.cyan, 19)}${tx(656, 362, ': retard de M', { c: C.cyan, s: 19 })}
-      ${tx(580, 384, '(dépend de la distance SM)', { c: C.faible, s: 17 })}` },
+      ${tx(580, 370, 'τ =', { c: C.cyan, s: 19 })}${frac(632, 370, 'SM', 'v', C.cyan, 19)}${tx(656, 370, ': retard de M', { c: C.cyan, s: 19 })}
+      ${tx(580, 404, '(dépend de la distance SM)', { c: C.faible, s: 17 })}` },
     { id: 'calcul', label: 'L = v·θ et le piège', delay: 2000, svgContent: `
-      <rect x="575" y="404" width="300" height="46" rx="12" fill="rgba(74,222,128,.08)" stroke="${C.vert}" stroke-width="2"/>
-      ${tx(725, 435, 'L = v · θ = 1 × 0,4 = 0,40 m', { c: C.vert, s: 20, a: 'middle' })}
-      ${tx(580, 484, '⚠ L n’est pas SM, θ n’est pas τ.', { c: C.rose, s: 19 })}` },
+      <rect x="575" y="420" width="300" height="46" rx="12" fill="rgba(74,222,128,.08)" stroke="${C.vert}" stroke-width="2"/>
+      ${tx(725, 451, 'L = v · θ = 1 × 0,4 = 0,40 m', { c: C.vert, s: 20, a: 'middle' })}
+      ${tx(580, 500, '⚠ L n’est pas SM, θ n’est pas τ.', { c: C.rose, s: 19 })}` },
   ],
   annotations: [
     { id: 'L', x: L5.X(0.7), y: L5.y0 + 20, width: L5.X(1.1) - L5.X(0.7), height: 50, label: 'L', description: 'Longueur de la perturbation sur la corde : L = v·θ = 0,40 m.', color: C.jaune },
@@ -281,7 +280,7 @@ export const PHYS_CH1_WX_OSCILLO_LECTURE: ScientificSchema = {
     { id: 'calcul', label: 'τ puis v', delay: 1800, svgContent: `
       ${tx(590, 210, 'τ = 3 div × 1 ms/div', { s: 21 })}
       ${tx(590, 244, 'τ = 3 ms = 3 × 10⁻³ s', { c: C.vert, s: 21 })}
-      ${tx(590, 306, 'v =', { s: 22 })}${frac(645, 306, 'd', 'τ', C.ink, 22)}${tx(664, 306, '=', { s: 22 })}${frac(730, 306, '1,02', '3 × 10⁻³', C.ink, 22, 100)}
+      ${tx(590, 306, 'v =', { s: 22 })}${frac(645, 306, 'd', 'τ', C.ink, 22)}${tx(664, 306, '=', { s: 22 })}${frac(742, 306, '1,02', '3 × 10⁻³', C.ink, 22, 100)}
       ${tx(590, 364, 'v = 340 m/s', { c: C.vert, s: 24 })}
       ${tx(590, 430, '⚠ Début avec début,', { c: C.rose, s: 19 })}${tx(590, 456, 'pas sommet avec sommet.', { c: C.rose, s: 19 })}` },
   ],
@@ -325,7 +324,7 @@ export const PHYS_CH1_WX_ECHO_ALLER_RETOUR: ScientificSchema = {
       ${tx(240, 398, 'donc', { s: 22 })}${tx(310, 398, 'd =', { c: C.jaune, s: 26 })}${frac(386, 398, 'v · τ', '2', C.jaune, 26)}` },
     { id: 'application', label: 'Application et piège', delay: 2000, svgContent: `
       ${tx(480, 398, 'Sonar : v = 1500 m/s ; τ = 40 ms', { s: 20 })}
-      ${tx(60, 470, 'd =', { c: C.vert, s: 24 })}${frac(150, 470, '1500 × 0,040', '2', C.vert, 24, 150)}${tx(232, 470, '= 30 m', { c: C.vert, s: 24 })}
+      ${tx(60, 470, 'd =', { c: C.vert, s: 24 })}${frac(186, 470, '1500 × 0,040', '2', C.vert, 24, 150)}${tx(270, 470, '= 30 m', { c: C.vert, s: 24 })}
       ${tx(480, 450, '⚠ d = v · τ = 60 m : faux,', { c: C.rose, s: 20 })}${tx(480, 476, 'on a oublié le retour.', { c: C.rose, s: 20 })}` },
   ],
   annotations: [

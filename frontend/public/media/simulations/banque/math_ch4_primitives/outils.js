@@ -12,8 +12,8 @@
     let px = x;
     for (const m of morceaux) {
       const s = typeof m === 'string' ? m : m.t, t = (m && m.taille) || t0;
-      const w = c.largeurTexte(s, t);
-      c.texte(s, px, y, { couleur: (m && m.couleur) || o.couleur || 'blanc', taille: t });
+      const w = largeur(c, s, t);
+      ecrire(c, s, px, y, { couleur: (m && m.couleur) || o.couleur || 'blanc', taille: t });
       pos.push({ x: px, w, t, frac: s.includes('⟦') });
       px += w;
     }
@@ -37,5 +37,19 @@
   function coche(c, x, y) { c.trait([[x, y - 9], [x + 6, y - 1], [x + 19, y - 19]], { couleur: 'vert', largeur: 3, tremble: .4 }); }
   /** Croix rose (méthode fausse). */
   function croix(c, x, y, r = 10) { c.ligne(x - r, y - r, x + r, y + r, { couleur: 'rose', largeur: 3 }); c.ligne(x + r, y - r, x - r, y + r, { couleur: 'rose', largeur: 3 }); }
-  window.BanquePrim = { rangee, allumer, encadrer, coche, croix };
+  /* Exposants ET fractions dans une même chaîne : le module partagé exposants.js prend la chaîne entière dès qu'elle
+   * contient un exposant (²) et n'écrit plus les fractions ⟦num|dén⟧ (elles sortaient en clair : « ⟦1|x²⟧ »). On découpe
+   * donc la chaîne en morceaux (texte / fraction) écrits l'un après l'autre. À signaler : à corriger dans exposants.js. */
+  const SUP = /[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/;
+  function morceaux(s) { return String(s).split(/(⟦[^⟧]*⟧)/).filter(Boolean); }
+  function largeur(c, s, t) { return morceaux(s).reduce((w, m) => w + c.largeurTexte(m, t), 0); }
+  function ecrire(c, s, x, y, o = {}) {
+    s = String(s);
+    if (!(s.includes('⟦') && SUP.test(s))) return c.texte(s, x, y, o);
+    const t = o.taille || 18, ms = morceaux(s), tot = largeur(c, s, t);
+    let px = o.align === 'center' ? x - tot / 2 : o.align === 'right' ? x - tot : x;
+    for (const m of ms) { c.texte(m, px, y, { ...o, align: 'left', max: undefined }); px += c.largeurTexte(m, t); }
+    return c;
+  }
+  window.BanquePrim = { rangee, allumer, encadrer, coche, croix, ecrire, largeur };
 })();

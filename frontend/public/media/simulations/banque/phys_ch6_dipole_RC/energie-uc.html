@@ -63,9 +63,10 @@ function dessinerPage(c, S, marque) {
   c.texte(`E_e = ⟦1|2⟧ × 220·10^{−6} × ${fx(u, 1)}^{2}`, LX, 200, { couleur: 'blanc', taille: 17, max: 280 });
   c.texte(`E_e = ${fx(e, 2)}·10^{−3} J`, LX, 246, { couleur: 'vert', taille: 21 });
   c.rect(LX - 6, 224, 214, 32, { couleur: 'vert', largeur: 1.5, arrondi: 6 });
-  marque(c, S.uVu >= 11.99 ? 'point_12' : 'point_6');
-  if (S.uVu < 11.99) { c.pause(.1); marque(c, 'point_12'); }
-  c.pause(.4);
+  marque(c, 'point_6');
+  c.pause(2);    // le point glisse de 6 V à 12 V pendant ce temps
+  marque(c, 'point_12');
+  c.pause(.3);
   c.texte('u_C double → E_e × 4', LX, 300, { couleur: 'vert', taille: 20 });
   c.texte('3,96 mJ × 4 = 15,84 mJ', LX, 328, { couleur: 'blanc', taille: 16 });
   marque(c, 'quatre');
@@ -88,10 +89,9 @@ PAGE = window.RCBanque({
     const m = PAGE ? PAGE.M() : {};
     if (S.manuel) S.uVu = S.u;
     else if (S.t >= 1e5) S.uVu = 12;
-    else if (Number.isFinite(m.point_6) && S.t > m.point_6 + .4) { const f = Math.min(1, (S.t - m.point_6 - .4) / 1.4); S.uVu = 6 + 6 * f * f * (3 - 2 * f); }
+    else if (Number.isFinite(m.point_6) && S.t > m.point_6 + .3) { const f = Math.min(1, (S.t - m.point_6 - .3) / 1.5); S.uVu = 6 + 6 * f * f * (3 - 2 * f); }
     else S.uVu = 6;
     dessinerPage(c, S, marque);
-    if (!S.manuel && Number.isFinite(m.point_6) && S.uVu < 11.99) c.pause(0);
   },
   conclusion: S => `E_e = ½·C·u_C² : à ${fx(S.uVu, 1)} V, E_e = ${fx(Ee(S.uVu), 2)} mJ. u_C double → énergie × 4 (3,96 mJ → 15,84 mJ).`,
   texte: 'Énergie emmagasinée par un condensateur : E_e = ½·C·u_C² (C en F, u_C en V, E_e en J). C = 220 µF : à 6 V, E_e = 3,96·10⁻³ J ; à 12 V, E_e = 15,84·10⁻³ J : quand u_C double, E_e est multipliée par 4. Le point se glisse sur la parabole.',

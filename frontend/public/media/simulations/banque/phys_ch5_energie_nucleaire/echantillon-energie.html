@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’énergie d’un échantillon d’uranium 235 — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/energie-nucleaire-tableau/nucleaire.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une pastille d’uranium 235 peinte sur une règle des masses en grammes (poignée jaune m à glisser de 0,1 g à 10 g). À côté, le calcul pas à pas : N = m·N_A/M, l’énergie d’une fission (185 MeV), E = N·E_lib en MeV puis en joules, et l’équivalent en tonnes de pétrole"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/commun.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/exposants.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * L’énergie d’un échantillon (banque, phys_ch5_energie_nucleaire, C8) : un échantillon de masse m d’uranium 235 qui
+ * fissionne entièrement. Valeurs du cadre EN8 : N_A = 6,02·10²³ mol⁻¹ ; M(²³⁵U) = 235 g/mol ; E_lib ≈ 185 MeV par
+ * fission ; 1 MeV = 1,6·10⁻¹³ J ; 1 g d’²³⁵U fissionné ≈ 7,6·10¹⁰ J ≈ combustion de 1,8 t de pétrole.
+ *   N = m·N_A/M ; E = N·E_lib (MeV) ; E(J) = E(MeV) × 1,6·10⁻¹³ ; pétrole ≈ 1,8 t × m(g).
+ * L’élève glisse m (poignée jaune) sur une règle de 0,1 g à 10 g ; la pastille peinte grossit (volume ∝ m).
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const { exprTexte } = window.BanqueEN.noyau;
+const R = { x0: 40, x1: 300, y: 330, min: 0.1, max: 10 };
+const xDe = m => R.x0 + (m - R.min) / (R.max - R.min) * (R.x1 - R.x0);
+const mDe = x => R.min + clamp((x - R.x0) / (R.x1 - R.x0)) * (R.max - R.min);
+const P = { m: 1 };
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+function sci(v, n = 3) {
+  const e = Math.floor(Math.log10(Math.abs(v))), mant = v / Math.pow(10, e);
+  let s = mant.toFixed(n - 1), ee = e;
+  if (Math.abs(+s) >= 10) { s = (mant / 10).toFixed(n - 1); ee += 1; }
+  return `${s.replace('.', ',')}·10${String(ee).split('').map(ch => SUP[ch]).join('')}`;
+}
+const texteM = () => (P.m < 10 ? P.m.toFixed(1) : P.m.toFixed(0)).replace('.', ',');
+const calc = () => { const N = P.m * 6.02e23 / 235, EMeV = N * 185, EJ = EMeV * 1.6e-13, petrole = 1.8 * P.m; return { N, EMeV, EJ, petrole }; };
+/** La pastille d’uranium : un petit cylindre métallique gris peint (dégradé, reflet, ombre). */
+function pastille(ctx, cx, yb, m) {
+  const k = Math.cbrt(m), w = 34 * k, h = 30 * k, e = w * .32;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(cx + 4, yb + 2, w * .62, e * .45, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+  g.addColorStop(0, '#5b6470'); g.addColorStop(.35, '#c9d1da'); g.addColorStop(.6, '#8e98a4'); g.addColorStop(1, '#3f4650');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - w / 2, yb - h); ctx.lineTo(cx - w / 2, yb); ctx.ellipse(cx, yb, w / 2, e / 2, 0, Math.PI, 0, true); ctx.lineTo(cx + w / 2, yb - h); ctx.closePath(); ctx.fill();
+  const g2 = ctx.createRadialGradient(cx - w * .15, yb - h - e * .1, 1, cx, yb - h, w / 2);
+  g2.addColorStop(0, '#eef2f6'); g2.addColorStop(1, '#9aa4b0');
+  ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(cx, yb - h, w / 2, e / 2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(cx - w * .28, yb - h + e * .4, w * .08, h - e * .2);
+  ctx.restore();
+}
+
+BanqueEN({
+  id: 'banque_en_echantillon_energie', titre: 'L’énergie d’un échantillon d’uranium 235',
+  texte: 'Énergie libérée par un échantillon de masse m d’uranium 235 qui fissionne : N = m·N_A/M (m en g, M = 235 g/mol, N_A = 6,02·10²³ mol⁻¹) ; une fission libère E_lib ≈ 185 MeV ; E = N·E_lib en MeV, puis × 1,6·10⁻¹³ pour les joules. Pour 1 g : N ≈ 2,56·10²¹ noyaux, E ≈ 4,74·10²³ MeV ≈ 7,6·10¹⁰ J, autant que la combustion d’environ 1,8 t de pétrole. L’élève glisse m de 0,1 g à 10 g.',
+  moments: ['echantillon', 'nombre', 'une_fission', 'energie_mev', 'energie_j', 'petrole', 'fin'],
+  motifs: { echantillon: 'l’échantillon : m grammes d’uranium 235', nombre: 'le nombre de noyaux N = m·N_A/M', une_fission: 'une fission libère 185 MeV', energie_mev: 'E = N·E_lib en MeV',
+    energie_j: 'la conversion en joules', petrole: 'l’équivalent en pétrole', fin: 'tout est écrit' },
+  parametres: () => ({ m_g: +P.m.toFixed(1) }),
+  setParameters(p) { if (p.m_g !== undefined && Number.isFinite(+p.m_g)) P.m = clamp(Math.round(+p.m_g * 10) / 10, R.min, R.max); return true; },
+  schema: { set_parameters: { m_g: '0.1..10 (masse de l’échantillon en g, pas 0,1)' } },
+  bulleReglage: () => { const k = calc(); return `m = ${texteM()} g → N ≈ ${sci(k.N)} noyaux, E ≈ ${sci(k.EJ, 2)} J.`; },
+  dessiner(c, A) {
+    const k = calc(), xm = xDe(P.m);
+    c.texte('L’énergie de tout un échantillon', 14, 30, { couleur: 'jaune', taille: 22 });
+    // L’échantillon peint et sa règle (g).
+    const tE = c.cur;
+    exprTexte(c, ['échantillon d’', [235, 92, 'U']], 40, 84, { couleur: 'blanc', taille: 20 });
+    c.ligne(R.x0, R.y, R.x1, R.y, { couleur: 'blanc', largeur: 2.2 });
+    c.texte('m (g)', R.x1 + 8, R.y + 6, { couleur: 'blanc', taille: 17 });
+    for (const m of [0.1, 2, 4, 6, 8, 10]) {
+      c.ligne(xDe(m), R.y - 6, xDe(m), R.y + 6, { couleur: 'faible', largeur: 1.5, duree: .04 });
+      c.texte(m === 0.1 ? '0,1' : String(m), xDe(m), R.y + 26, { couleur: 'faible', taille: 16, align: 'center', duree: .12 });
+    }
+    if (A.vu(c, tE)) c.direct(() => {
+      pastille(c.ctx, 160, 250, P.m);
+      window.OndesTableau.Net.perle(c.ctx, xm, R.y, 9);
+      c.texte(`m = ${texteM()} g`, clamp(xm, R.x0 + 40, R.x1 - 30), R.y - 18, { couleur: 'jaune', taille: 19, align: 'center' });
+    });
+    c.repere('echantillon', 60, 110, 200, 160, `l’échantillon d’uranium 235 : m = ${texteM()} g`);
+    c.repere('poignee_m', xm - 14, R.y - 40, 28, 52, `la poignée m = ${texteM()} g (à glisser)`);
+    A.marque(c, 'echantillon');
+    // 1. Le nombre de noyaux.
+    c.pause(.3);
+    c.texte('① N = ⟦m·N_{A}|M⟧', 360, 92, { couleur: 'jaune', taille: 20, duree: .8 });
+    c.texte(`N = ⟦${texteM()} × 6,02·10²³|235⟧ ≈ ${sci(k.N)} noyaux`, 360, 148, { couleur: 'blanc', taille: 19, duree: 1.6 });
+    c.repere('nombre', 354, 62, 400, 110, `N = m·N_A/M ≈ ${sci(k.N)} noyaux`);
+    A.marque(c, 'nombre');
+    // 2. Une fission.
+    c.pause(.3);
+    c.texte('② une fission : E_{lib} ≈ 185 MeV', 360, 204, { couleur: 'blanc', taille: 19, duree: 1.0 });
+    A.marque(c, 'une_fission');
+    // 3. Tout l’échantillon.
+    c.pause(.3);
+    c.texte('③ E = N·E_{lib}', 360, 240, { couleur: 'jaune', taille: 20, duree: .6 });
+    c.texte(`E = ${sci(k.N)} × 185 ≈ ${sci(k.EMeV)} MeV`, 360, 272, { couleur: 'blanc', taille: 19, duree: 1.4 });
+    c.repere('energie_mev', 354, 220, 400, 62, `E = N·E_lib ≈ ${sci(k.EMeV)} MeV`);
+    A.marque(c, 'energie_mev');
+    c.pause(.3);
+    c.texte(`E = ${sci(k.EMeV)} × 1,6·10⁻¹³ ≈ ${sci(k.EJ, 2)} J`, 360, 306, { couleur: 'vert', taille: 20, duree: 1.4 });
+    c.repere('energie_j', 354, 286, 400, 30, `E ≈ ${sci(k.EJ, 2)} J`);
+    A.marque(c, 'energie_j');
+    // 4. Pétrole.
+    c.pause(.3);
+    c.texte(`≈ la combustion de ${(k.petrole).toFixed(k.petrole < 10 ? 2 : 1).replace('.', ',')} t de pétrole`, 360, 342, { couleur: 'vert', taille: 19, duree: 1.2 });
+    c.texte('⚠ m en g et M en g/mol ; MeV → J : × 1,6·10⁻¹³', 14, 392, { couleur: 'rose', taille: 18, duree: 1.2 });
+    c.repere('petrole', 354, 322, 400, 30, `autant que la combustion d’environ ${(k.petrole).toFixed(1).replace('.', ',')} t de pétrole`);
+    A.marque(c, 'petrole');
+    c.pause(.6); A.marque(c, 'fin');
+  },
+  ceQuiSeVoit(A) {
+    const k = calc(), m = [];
+    if (A.ok('echantillon')) m.push(`Pastille d’uranium 235 peinte ; règle des masses (0,1 → 10 g), poignée jaune sur m = ${texteM()} g.`);
+    if (A.ok('nombre')) m.push(`① N = m·N_A/M = ${texteM()} × 6,02·10²³ / 235 ≈ ${sci(k.N)} noyaux (vraie fraction).`);
+    if (A.ok('une_fission')) m.push('② Une fission : E_lib ≈ 185 MeV.');
+    if (A.ok('energie_mev')) m.push(`③ E = N·E_lib = ${sci(k.N)} × 185 ≈ ${sci(k.EMeV)} MeV.`);
+    if (A.ok('energie_j')) m.push(`E ≈ ${sci(k.EJ, 2)} J (× 1,6·10⁻¹³).`);
+    if (A.ok('petrole')) m.push(`≈ la combustion de ${k.petrole.toFixed(2).replace('.', ',')} t de pétrole. En rose : m en g, M en g/mol, MeV → J.`);
+    return m.join(' ');
+  },
+  glisser: {
+    toucher: (x, y) => (Math.abs(y - R.y) < 26 && x > R.x0 - 14 && x < R.x1 + 14 ? 'm' : null),
+    bouger: (id, x) => { P.m = Math.round(mDe(x) * 10) / 10; if (P.m < R.min) P.m = R.min; },
+  },
+  finBulle: () => 'Glisse la poignée jaune m : N et E sont proportionnels à la masse.',
+  explication: { defaut: [
+    { repere: 'echantillon', texte: 'Un gramme d’uranium 235.' },
+    { repere: 'nombre', texte: 'D’abord le nombre de noyaux : N = m·N_A/M.' },
+    { repere: 'energie_mev', texte: 'Chaque noyau libère 185 MeV : E = N·E_lib.' },
+    { repere: 'energie_j', texte: 'En joules : × 1,6·10⁻¹³ ; environ 7,6·10¹⁰ J pour 1 g.' },
+    { repere: 'petrole', texte: 'Autant que brûler 1,8 tonne de pétrole.' },
+    { repere: 'poignee_m', texte: 'Double la masse : tout double.' },
+  ] },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

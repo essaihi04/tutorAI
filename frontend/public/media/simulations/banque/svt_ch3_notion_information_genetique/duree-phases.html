@@ -42,18 +42,19 @@ for (const p of ORDRE) { let n = 0; for (const c of CHAMP) if (c.p === p) c.rang
 const PAS = .14, PAUSE = .9, DEBUT = 1.2;
 const T0 = {}; { let t = DEBUT; for (const p of ORDRE) { T0[p] = t; t += NB[p] * PAS + PAUSE; } T0.fin = t; }
 const MC = { compte_g1: T0.S - .3, compte_s: T0.G2 - .3, compte_g2: T0.M - .3, compte_m: T0.fin - .3, somme: T0.fin + 1.2 };
-function celluleChamp(x, c, eclat) {
-  const r = 20;
-  if (eclat > 0) Peint.halo(x, c.x, c.y, 30, 'rgba(253,224,71,.75)', eclat);
-  x.save(); x.strokeStyle = COUL[c.p]; x.lineWidth = 3; x.globalAlpha = .9; x.beginPath(); x.arc(c.x, c.y, r + 4, 0, TAU); x.stroke(); x.restore();
+function celluleChamp(x, c, eclat, compte) {
+  // pas encore comptée : estompée ; comptée : vive (on voit le compte avancer) ; en train d’être comptée : halo jaune
+  const r = 20, a = compte ? 1 : .42;
+  if (eclat > 0) Peint.halo(x, c.x, c.y, 34, 'rgba(253,224,71,.85)', eclat);
+  x.save(); x.strokeStyle = COUL[c.p]; x.lineWidth = 3; x.globalAlpha = .9 * a; x.beginPath(); x.arc(c.x, c.y, r + 4, 0, TAU); x.stroke(); x.restore();
   const rr = c.p === 'G1' ? r * .86 : c.p === 'S' ? r * .93 : r;
-  Peint.cellule(x, c.x, c.y, rr, rr * .9);
-  if (c.p === 'M') { Peint.chromosome(x, c.x - 5, c.y, 15, 1.2, Peint.VIOLET, { epaisseur: 4, deux: true, ecart: 2.4 }); Peint.chromosome(x, c.x + 6, c.y + 1, 12, 2.1, Peint.BLEU, { epaisseur: 4, deux: true, ecart: 2.4 }); }
-  else Peint.noyau(x, c.x, c.y, rr * .46, 1, { nucleole: false });
+  Peint.cellule(x, c.x, c.y, rr, rr * .9, a);
+  if (c.p === 'M') { Peint.chromosome(x, c.x - 5, c.y, 15, 1.2, Peint.VIOLET, { epaisseur: 4, deux: true, ecart: 2.4, alpha: a }); Peint.chromosome(x, c.x + 6, c.y + 1, 12, 2.1, Peint.BLEU, { epaisseur: 4, deux: true, ecart: 2.4, alpha: a }); }
+  else Peint.noyau(x, c.x, c.y, rr * .46, a, { nucleole: false });
 }
 function dessinerCompter(c, k) {
   const t = k.t;
-  c.direct(() => { const x = c.ctx; for (const ce of CHAMP) { const ta = T0[ce.p] + (ce.rang - 1) * PAS; celluleChamp(x, ce, t >= ta ? (t < ta + .5 ? 1 : .55) : 0); } });
+  c.direct(() => { const x = c.ctx; for (const ce of CHAMP) { const ta = T0[ce.p] + (ce.rang - 1) * PAS; celluleChamp(x, ce, t >= ta && t < ta + .6 ? 1 - (t - ta) / .6 : 0, t >= ta); } });
   // le numéro de chaque cellule comptée, à côté d’elle (il reste)
   c.direct(() => { for (const ce of CHAMP) { const ta = T0[ce.p] + (ce.rang - 1) * PAS; if (t >= ta) c.texte(String(ce.rang), ce.x + 15, ce.y - 13, { couleur: CRAIE[ce.p], taille: 15, gras: true }); } });
   c.repere('champ', 26, 52, 436, 270, 'les 40 cellules observées');
