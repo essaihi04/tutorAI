@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demi-équation et équation d’oxydoréduction — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis à la craie : les quatre gestes de la demi-équation du couple MnO₄⁻/Mn²⁺, puis l’équation de la réaction des ions permanganate avec les ions fer II"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Transformations lentes et rapides » (2 BAC PC).
+ * Vues (?vue=) : demi (défaut) — les quatre gestes de la demi-équation en milieu acide, couple MnO₄⁻/Mn²⁺ ;
+ *                equation — MnO₄⁻ + Fe²⁺ : égaliser les électrons (× 5), additionner, vérifier les charges, nommer les rôles.
+ * La figure s’écrit pas à pas puis reste au tableau (croquis à lire). Couleurs : titres jaunes, résultat vert, piège rose.
+ * Vérifié : MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O (charges −1 + 8 − 5 = +2) ;
+ *           MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O (charges −1 + 8 + 10 = 17 = 2 + 15).
+ */
+const XG = 26, XE = 300, Y0 = 92, DY = 52;
+
+function etapes(vue) {
+  if (vue === 'equation') return [
+    { nom: 'demis', duree: 2.4, motif: 'les deux demi-équations', bulle: () => 'Les deux couples : Fe³⁺/Fe²⁺ et MnO₄⁻/Mn²⁺.' },
+    { nom: 'egaliser', duree: 2, motif: '× 5 : 5 électrons cédés, 5 captés', bulle: () => 'Le fer cède 1 électron, le permanganate en capte 5 : on multiplie par 5.' },
+    { nom: 'somme', duree: 2.4, motif: 'l’équation bilan, sans électrons', bulle: () => 'On additionne : les 5 électrons disparaissent.' },
+    { nom: 'verifier', duree: 1.6, motif: 'charges : 17 = 17', bulle: () => 'Même charge des deux côtés : l’équation est équilibrée.' },
+    { nom: 'roles', duree: 1.6, motif: 'oxydant réduit, réducteur oxydé' },
+    { nom: 'piege', duree: 1, motif: 'jamais d’électrons dans l’équation bilan' },
+  ];
+  return [
+    { nom: 'couple', duree: 1.4, motif: 'le couple : Ox à gauche, Red à droite', bulle: () => 'On écrit l’oxydant à gauche, le réducteur à droite.' },
+    { nom: 'geste1', duree: 1.2, motif: '① l’élément Mn : 1 = 1', bulle: () => '1 : l’élément autre que O et H est déjà équilibré.' },
+    { nom: 'geste2', duree: 1.6, motif: '② les O avec H₂O : 4H₂O à droite', bulle: () => '2 : quatre O à gauche, donc 4H₂O à droite.' },
+    { nom: 'geste3', duree: 1.6, motif: '③ les H avec H⁺ : 8H⁺ à gauche', bulle: () => '3 : huit H à droite, donc 8H⁺ à gauche (milieu acide).' },
+    { nom: 'geste4', duree: 2, motif: '④ les charges avec e⁻ : +7 à gauche, +2 à droite, 5e⁻', bulle: () => '4 : +7 à gauche, +2 à droite : on ajoute 5 électrons à gauche.' },
+    { nom: 'piege', duree: 1, motif: 'les électrons du côté de l’oxydant' },
+  ];
+}
+
+function ligne(c, D, nom, i, geste, eq, o = {}) {
+  if (!D.commence(nom)) return;
+  const y = Y0 + i * DY;
+  D.ecrire(c, nom);
+  if (geste) c.texte(geste, XG, y, { couleur: 'blanc', taille: 17, max: XE - XG - 14 });
+  c.texte(eq, XE, y, { couleur: o.couleur || 'blanc', taille: o.taille || 20, max: 760 - XE - 20 });
+  c.repere(nom, XG - 6, y - 26, 740 - XG, 36, o.label || nom);
+}
+
+function dessinerDemi(c, D) {
+  c.texte('Demi-équation en milieu acide : les quatre gestes', 380, 34, { couleur: 'jaune', taille: 21, align: 'center' });
+  if (D.commence('couple')) {
+    D.ecrire(c, 'couple');
+    c.texte('Couple MnO₄⁻/Mn²⁺', XG, Y0, { couleur: 'jaune', taille: 18 });
+    c.texte('MnO₄⁻   ⇌   Mn²⁺', XE, Y0, { taille: 20 });
+    c.texte('Ox', XE + 22, Y0 + 22, { couleur: 'faible', taille: 15, align: 'center' });
+    c.texte('Red', XE + 132, Y0 + 22, { couleur: 'faible', taille: 15, align: 'center' });
+    c.repere('couple', XG - 6, Y0 - 26, 740 - XG, 50, 'le couple MnO₄⁻/Mn²⁺');
+  }
+  ligne(c, D, 'geste1', 1, '① Mn : 1 à gauche, 1 à droite', 'MnO₄⁻   ⇌   Mn²⁺', { label: 'geste 1 : Mn' });
+  ligne(c, D, 'geste2', 2, '② O : 4 O → ajouter 4H₂O', 'MnO₄⁻   ⇌   Mn²⁺ + 4H₂O', { label: 'geste 2 : les O' });
+  ligne(c, D, 'geste3', 3, '③ H : 8 H → ajouter 8H⁺', 'MnO₄⁻ + 8H⁺   ⇌   Mn²⁺ + 4H₂O', { label: 'geste 3 : les H' });
+  if (D.commence('geste4')) {
+    const y = Y0 + 4 * DY;
+    D.ecrire(c, 'geste4');
+    c.texte('④ charges : −1 + 8 = +7 et +2', XG, y, { taille: 17, max: XE - XG - 14 });
+    c.texte('→ ajouter 5e⁻ à gauche', XG + 18, y + 24, { taille: 17, max: XE - XG - 30 });
+    c.rect(XE - 10, y - 28, 450, 42, { couleur: 'vert', fond: 'vert', fondAlpha: .1 });
+    c.texte('MnO₄⁻ + 8H⁺ + 5e⁻   ⇌   Mn²⁺ + 4H₂O', XE, y, { couleur: 'vert', taille: 20, max: 430 });
+    c.repere('geste4', XG - 6, y - 28, 740 - XG, 58, 'geste 4 : les charges et la demi-équation');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ les électrons s’écrivent du côté de l’oxydant (Ox + n e⁻ ⇌ Red)', 380, 382, { couleur: 'rose', taille: 17, align: 'center', max: 700 });
+    c.repere('piege', 40, 362, 680, 28, 'le piège : le côté des électrons');
+  }
+}
+
+function dessinerEquation(c, D) {
+  c.texte('Équation d’oxydoréduction : égaliser les électrons', 380, 34, { couleur: 'jaune', taille: 21, align: 'center' });
+  if (D.commence('demis')) {
+    D.ecrire(c, 'demis');
+    c.texte('Fe²⁺   ⇌   Fe³⁺ + e⁻', 60, 86, { taille: 20 });
+    c.texte('MnO₄⁻ + 8H⁺ + 5e⁻   ⇌   Mn²⁺ + 4H₂O', 60, 132, { taille: 20 });
+    c.repere('demis', 50, 62, 470, 82, 'les deux demi-équations');
+  }
+  if (D.commence('egaliser')) {
+    D.ecrire(c, 'egaliser');
+    c.texte('(× 5)', 560, 86, { couleur: 'jaune', taille: 20 });
+    c.texte('(× 1)', 560, 132, { couleur: 'jaune', taille: 20 });
+    c.texte('5e⁻ cédés = 5e⁻ captés', 640, 110, { couleur: 'cyan', taille: 17, align: 'center', max: 210 });
+    c.repere('egaliser', 550, 62, 200, 82, '× 5 et × 1');
+  }
+  if (D.commence('somme')) {
+    D.ecrire(c, 'somme');
+    c.ligne(50, 152, 600, 152, { couleur: 'faible', largeur: 1.6 });
+    c.rect(44, 166, 676, 46, { couleur: 'vert', fond: 'vert', fondAlpha: .1 });
+    c.texte('MnO₄⁻ + 8H⁺ + 5Fe²⁺   →   Mn²⁺ + 5Fe³⁺ + 4H₂O', 382, 198, { couleur: 'vert', taille: 22, align: 'center', max: 650 });
+    c.repere('somme', 44, 166, 676, 46, 'l’équation bilan');
+  }
+  if (D.commence('verifier')) {
+    D.ecrire(c, 'verifier');
+    c.texte('Charges : −1 + 8 + 10 = 17   et   2 + 15 = 17  ✓', 60, 252, { taille: 18, max: 640 });
+    c.repere('verifier', 50, 232, 650, 28, 'la vérification des charges');
+  }
+  if (D.commence('roles')) {
+    D.ecrire(c, 'roles');
+    c.texte('Oxydant : MnO₄⁻ (il capte des e⁻, il est réduit)', 60, 292, { couleur: 'cyan', taille: 18, max: 640 });
+    c.texte('Réducteur : Fe²⁺ (il cède des e⁻, il est oxydé)', 60, 322, { couleur: 'orange', taille: 18, max: 640 });
+    c.repere('roles', 50, 272, 650, 58, 'l’oxydant et le réducteur');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ les électrons ne figurent jamais dans l’équation bilan', 380, 372, { couleur: 'rose', taille: 17, align: 'center', max: 700 });
+    c.repere('piege', 60, 352, 640, 28, 'le piège : pas d’électrons dans le bilan');
+  }
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(11);
+  if (D.S.vue === 'equation') dessinerEquation(c, D); else dessinerDemi(c, D);
+  return c.fin();
+}
+
+function voir(D) {
+  const m = [];
+  if (D.S.vue === 'equation') {
+    m.push('Croquis : équation de la réaction des ions permanganate avec les ions fer II.');
+    if (D.commence('demis')) m.push('Écrit : Fe²⁺ ⇌ Fe³⁺ + e⁻ et MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O.');
+    if (D.commence('egaliser')) m.push('× 5 pour le fer, × 1 pour le permanganate : 5 électrons cédés, 5 captés.');
+    if (D.commence('somme')) m.push('Encadré en vert : MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O.');
+    if (D.commence('verifier')) m.push('Charges : 17 de chaque côté.');
+    if (D.commence('roles')) m.push('Oxydant MnO₄⁻ (réduit), réducteur Fe²⁺ (oxydé).');
+    if (D.commence('piege')) m.push('Piège en rose : pas d’électrons dans l’équation bilan.');
+  } else {
+    m.push('Croquis : les quatre gestes de la demi-équation du couple MnO₄⁻/Mn²⁺ en milieu acide.');
+    if (D.commence('geste1')) m.push('Geste 1 : Mn équilibré.');
+    if (D.commence('geste2')) m.push('Geste 2 : 4H₂O à droite.');
+    if (D.commence('geste3')) m.push('Geste 3 : 8H⁺ à gauche.');
+    if (D.commence('geste4')) m.push('Geste 4 : charges +7 et +2, 5e⁻ à gauche ; encadré en vert : MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O.');
+    if (D.commence('piege')) m.push('Piège en rose : les électrons du côté de l’oxydant.');
+  }
+  return m.join(' ');
+}
+
+window.Deroule({
+  id: 'banque_chimie_redox', titre: 'Demi-équation et équation d’oxydoréduction', vues: ['demi', 'equation'], etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false, schema: {},
+  depart: D => D.S.vue === 'equation' ? 'Deux demi-équations, puis l’équation de la réaction.' : 'La demi-équation du couple MnO₄⁻/Mn²⁺, geste par geste.',
+  messageFin: D => D.S.vue === 'equation' ? 'MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O : 5 électrons échangés, charges 17 = 17.'
+    : 'MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O : élément, O, H, puis charges.',
+  texte: 'Croquis de la banque. Vue demi : les quatre gestes de la demi-équation en milieu acide (élément, O avec H₂O, H avec H⁺, charges avec e⁻) pour MnO₄⁻/Mn²⁺ → MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O. Vue equation : Fe²⁺ ⇌ Fe³⁺ + e⁻ (× 5) et la demi-équation du permanganate (× 1) donnent MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O ; charges 17 = 17 ; oxydant MnO₄⁻ réduit, réducteur Fe²⁺ oxydé.',
+  explication: {
+    demi: [
+      { repere: 'couple', texte: 'L’oxydant à gauche, le réducteur à droite.' },
+      { repere: 'geste2', texte: 'Les oxygènes s’équilibrent avec des molécules d’eau.' },
+      { repere: 'geste3', texte: 'Les hydrogènes avec des ions H plus : on est en milieu acide.' },
+      { repere: 'geste4', texte: 'Les charges avec des électrons, toujours du côté de l’oxydant.' },
+    ],
+    equation: [
+      { repere: 'egaliser', texte: 'Autant d’électrons cédés que captés : on multiplie par cinq.' },
+      { repere: 'somme', texte: 'On additionne : les électrons disparaissent.' },
+      { repere: 'verifier', texte: 'On vérifie : même charge des deux côtés.' },
+    ],
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pH d’une solution basique et produit ionique de l’eau — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une solution de base mesurée au pH-mètre : du pH à [H₃O⁺], puis [HO⁻] par Ke, puis le taux d’avancement final ; échelle de pH acide, neutre, basique"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="banque-chimie.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — à manipuler, chapitre « Réactions acido-basiques » (2 BAC PC).
+ * L’élève choisit la base (ammoniac, méthylamine, soude) et sa concentration C (curseurs). Le pH-mètre affiche le pH à
+ * l’équilibre, calculé ici : [HO⁻]² /(C − [HO⁻]) = Ke/Ka (ammoniac pKa 9,2 ; méthylamine pKa 10,7), [HO⁻] = C pour la soude ;
+ * pH = 14 + log[HO⁻]. Puis, comme l’élève : [H₃O⁺] = 10^(−pH), [HO⁻] = Ke/[H₃O⁺] = 10^(pH − 14), τ = [HO⁻]/C.
+ * Valeurs du cours : ammoniac 1,0·10⁻² mol/L → pH 10,60, τ = 0,040 ; méthylamine 1,0·10⁻² mol/L → pH 11,30 (national 2022 R),
+ * [HO⁻] = 2,0·10⁻³ mol/L, τ = 0,20 ; soude → τ = 1.
+ */
+const { fr } = window.Tableau, sci = window.Deroule.sci, B = window.BanqueChimie;
+const ecran = B.ecran;
+const BASES = [
+  { id: 'ammoniac', nom: 'ammoniac', eq: 'NH₃ + H₂O ⇌ NH₄⁺ + HO⁻', pKa: 9.2 },
+  { id: 'methylamine', nom: 'méthylamine', eq: 'CH₃NH₂ + H₂O ⇌ CH₃NH₃⁺ + HO⁻', pKa: 10.7 },
+  { id: 'soude', nom: 'soude (base forte)', eq: 'NaOH → Na⁺ + HO⁻', pKa: Infinity },
+];
+const LISTE_C = [1e-1, 1e-2, 1e-3];
+const P = { b: 0, iC: 1 };
+const PX = 252;
+const fTau = t => (t >= .995 ? '1' : t < .1 ? fr(t, 3) : fr(t, 2));
+function calcul() {
+  const b = BASES[P.b], C = LISTE_C[P.iC];
+  let w = C;
+  if (Number.isFinite(b.pKa)) { const Kb = 1e-14 / 10 ** -b.pKa; w = (-Kb + Math.sqrt(Kb * Kb + 4 * Kb * C)) / 2; }
+  const pH = Math.round((14 + Math.log10(w)) * 100) / 100, h = 10 ** -pH, ho = 10 ** (pH - 14);
+  return { b, C, pH, h, ho, tau: Math.min(1, ho / C), forte: !Number.isFinite(b.pKa) };
+}
+
+function etapes() {
+  return [
+    { nom: 'mesure', duree: 1.6, motif: 'le pH-mètre affiche le pH', bulle: () => `Le pH-mètre affiche ${fr(calcul().pH, 2)}.` },
+    { nom: 'h3o', duree: 1.2, motif: '[H₃O⁺] = 10^(−pH)' },
+    { nom: 'ho', duree: 1.6, motif: '[HO⁻] = Ke/[H₃O⁺] = 10^(pH − 14)', bulle: () => 'Le produit ionique de l’eau donne la concentration des ions hydroxyde.' },
+    { nom: 'tau', duree: 1.4, motif: 'τ = [HO⁻]/C' },
+    { nom: 'echelle', duree: 1.6, motif: 'l’échelle de pH : acide, neutre, basique' },
+    { nom: 'piege', duree: 1, motif: 'pH = 14 + log C seulement pour une base forte' },
+  ];
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(29);
+  const R = calcul(), LC = window.Lexique.chimie;
+  c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = D.commence('mesure') ? Math.min(1, D.p('mesure') * 2) : 0; LC.becher(ctx, { x: 46, y: 196, w: 132, h: 132 }, .64, LC.SOLUTIONS.incolore); ctx.restore(); });
+  c.direct(() => { c.texte(R.b.nom, 112, 356, { taille: 16, align: 'center', max: 210 }); c.texte(`C = ${sci(R.C, 1)} mol/L`, 112, 382, { taille: 16, align: 'center', max: 210 }); });
+  c.repere('becher', 36, 180, 152, 214, 'la solution de base');
+  if (D.commence('mesure')) {
+    const part = D.p('mesure');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(140, 158); ctx.bezierCurveTo(150, 176, 132, 170, 132, 186); ctx.stroke(); ctx.restore();
+      LC.sonde(c.ctx, 132, 182, 300);
+    });
+    LC.phmetre(c, { x: 40, y: 80, w: 150, h: 78 }, part < .6 ? '- - -' : fr(R.pH, 2));
+    c.repere('phmetre', 36, 76, 158, 86, 'le pH-mètre');
+  }
+  c.direct(() => c.texte(R.b.eq, PX, 46, { taille: 19, max: 500 }));
+  c.texte('Ke = [H₃O⁺]·[HO⁻] = 1,0·10⁻¹⁴ (25 °C)', PX, 84, { couleur: 'jaune', taille: 17, max: 500 });
+  if (D.commence('h3o')) { D.ecrire(c, 'h3o'); c.direct(() => c.texte(`[H₃O⁺] = 10^{−pH} = ${sci(R.h, 1)} mol/L`, PX, 122, { taille: 17, max: 500 })); }
+  if (D.commence('ho')) {
+    D.ecrire(c, 'ho');
+    c.direct(() => B.frac(c, PX, 166, ['[HO⁻] = ', { n: 'Ke', d: '[H₃O⁺]' }, ' = 10', { e: 'pH − 14' }, ` = ${sci(R.ho, 1)} mol/L`], { taille: 17, max: 500 }));
+    c.repere('ho', PX - 6, 140, 500, 44, '[HO⁻] par Ke');
+  }
+  if (D.commence('tau')) {
+    D.ecrire(c, 'tau');
+    c.direct(() => B.frac(c, PX, 222, ['τ = ', { n: '[HO⁻]', d: 'C' }, ` = ${fTau(R.tau)}`, R.forte ? '  : réaction totale' : '  < 1 : réaction limitée'], { couleur: 'vert', taille: 19, max: 500 }));
+    c.repere('tau', PX - 6, 196, 500, 44, 'τ de la base');
+  }
+  if (D.commence('echelle')) {
+    D.ecrire(c, 'echelle');
+    const x0 = PX + 10, x1 = PX + 480, y = 292, X = v => x0 + v / 14 * (x1 - x0);
+    c.fleche(x0, y, x1 + 16, y, { couleur: 'blanc', largeur: 1.8 });
+    for (const v of [0, 7, 14]) { c.ligne(X(v), y - 6, X(v), y + 6, { couleur: 'blanc', largeur: 1.6, duree: .05 }); c.texte(String(v), X(v), y + 24, { taille: 15, align: 'center' }); }
+    c.texte('pH', x1 + 22, y + 6, { couleur: 'jaune', taille: 16 });
+    c.texte('acide', X(3.5), y + 24, { couleur: 'rose', taille: 16, align: 'center' });
+    c.texte('basique', X(10.5), y + 24, { couleur: 'cyan', taille: 16, align: 'center' });
+    c.texte('neutre', X(7), y + 44, { couleur: 'faible', taille: 15, align: 'center' });
+    c.direct(() => { c.point(X(R.pH), y, 7, 'vert'); c.texte(fr(R.pH, 2), X(R.pH), y - 34, { couleur: 'vert', taille: 16, align: 'center' }); });
+    c.texte('[HO⁻] > [H₃O⁺]', X(10.5), y + 48, { couleur: 'cyan', taille: 15, align: 'center' });
+    c.repere('echelle', x0 - 6, y - 56, x1 - x0 + 40, 108, 'l’échelle de pH');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ pH = 14 + log C seulement si la base est forte (τ = 1)', PX, 384, { couleur: 'rose', taille: 16, max: 500 });
+    c.repere('piege', PX - 6, 364, 500, 28, 'le piège');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const R = calcul(), m = [`${R.b.nom}, C = ${sci(R.C, 1)} mol/L (curseurs base et C).`];
+  if (D.commence('mesure')) m.push(`Le pH-mètre affiche ${fr(R.pH, 2)}.`);
+  if (D.commence('h3o')) m.push(`[H₃O⁺] = ${sci(R.h, 1)} mol/L.`);
+  if (D.commence('ho')) m.push(`[HO⁻] = Ke/[H₃O⁺] = ${sci(R.ho, 1)} mol/L.`);
+  if (D.commence('tau')) m.push(`τ = ${fTau(R.tau)}.`);
+  if (D.commence('echelle')) m.push('Échelle de pH : 0 à 14, neutre à 7 ; la solution est basique.');
+  if (D.commence('piege')) m.push('Piège : pH = 14 + log C pour une base forte seulement.');
+  return m.join(' ');
+}
+
+const rB = B.choix({ id: 'base', label: 'Base :', liste: BASES.map((b, i) => i), texte: i => BASES[i].nom.split(' ')[0], valeur: P.b, onchange: i => DER.setParameters({ base: BASES[i].id }) });
+const rC = B.choix({ id: 'C', label: 'C =', liste: LISTE_C, texte: v => `${sci(v, 1)} mol/L`, valeur: P.iC, onchange: v => DER.setParameters({ concentration_mol_l: v }) });
+document.getElementById('reglage').replaceChildren(rB, rC);
+
+const DER = window.Deroule({
+  id: 'banque_chimie_base_ph', titre: 'pH d’une solution basique', etapes, dessiner, voir,
+  params: () => ({ base: BASES[P.b].id, concentration_mol_l: LISTE_C[P.iC] }),
+  appliquer: p => {
+    let ok = false;
+    const ib = BASES.findIndex(b => b.id === p.base); if (ib >= 0) { P.b = ib; ok = true; }
+    const v = +p.concentration_mol_l;
+    if (v > 0) { let best = 0; LISTE_C.forEach((c, i) => { if (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(LISTE_C[best] / v))) best = i; }); P.iC = best; ok = true; }
+    if (ok) { rB.maj(P.b); rC.maj(P.iC); }
+    return ok;
+  },
+  schema: { base: 'ammoniac | methylamine | soude', concentration_mol_l: '1e-1 | 1e-2 | 1e-3' },
+  depart: () => 'On mesure le pH, puis on remonte à [HO⁻] et à τ.',
+  accueil: () => 'Choisis la base et sa concentration, puis lance.',
+  apresReglage: () => { const R = calcul(); return `${R.b.nom} à ${sci(R.C, 1)} mol/L : pH ${fr(R.pH, 2)}, [HO⁻] = ${sci(R.ho, 1)} mol/L, τ = ${fTau(R.tau)}.`; },
+  messageFin: () => { const R = calcul(); return `pH ${fr(R.pH, 2)} → [HO⁻] = 10^(pH − 14) = ${sci(R.ho, 1)} mol/L → τ = ${fTau(R.tau)}.`; },
+  texte: 'Visuel de la banque à manipuler (base et concentration). Ke = [H₃O⁺]·[HO⁻] = 1,0·10⁻¹⁴ à 25 °C. Du pH mesuré : [H₃O⁺] = 10^(−pH), [HO⁻] = Ke/[H₃O⁺] = 10^(pH − 14), τ = [HO⁻]/C. Ammoniac 1,0·10⁻² mol/L : pH 10,60, τ = 0,040 ; méthylamine 1,0·10⁻² mol/L : pH 11,30, [HO⁻] = 2,0·10⁻³ mol/L, τ = 0,20 ; soude : τ = 1 et pH = 14 + log C. Échelle de pH : acide sous 7, neutre à 7, basique au-dessus ([HO⁻] > [H₃O⁺]).',
+  explication: [
+    { repere: 'phmetre', texte: 'On lit le pH de la solution basique.' },
+    { repere: 'ho', texte: 'Le produit ionique de l’eau donne les ions hydroxyde.' },
+    { repere: 'tau', texte: 'Tau compare les ions hydroxyde formés à la concentration de la base.' },
+    { repere: 'echelle', texte: 'Au-dessus de sept, la solution est basique.' },
+  ],
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

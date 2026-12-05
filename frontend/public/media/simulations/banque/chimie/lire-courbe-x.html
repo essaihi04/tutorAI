@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire la courbe x(t) — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis à la craie de la courbe x(t) : lecture de x à une date, palier x_f, temps de demi-réaction ; ou tangentes et vitesse volumique"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Suivi temporel, vitesse de réaction » (2 BAC PC).
+ * Exemple A du cours (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL, x_f = x_max = 2,0 mmol).
+ * Modèle POUR LE CALCUL seulement (jamais écrit) : x(t) = 2,0·(1 − e^(−t/8)), t en min — celui des scènes du cours (20 °C).
+ * Vues (?vue=) :
+ *   lecture (défaut) : x(10 min) = 2,0·(1 − e^(−1,25)) = 1,43 mmol ; palier x_f = 2,0 mmol ; x_f/2 = 1,0 mmol → t₁/₂ = 8·ln2 = 5,5 min.
+ *   vitesse : tangente à l’origine par A(0 ; 0) et B(8 ; 2,0) : pente 0,25 mmol/min, v(0) = 0,25/0,100 = 2,5 mmol·L⁻¹·min⁻¹ ;
+ *             tangente à t = 10 min par C(0 ; 0,71) et D(25 ; 2,50) : pente (2,50 − 0,71)/25 = 0,072 mmol/min, v(10) = 0,72 mmol·L⁻¹·min⁻¹ ;
+ *             sur le palier, tangente horizontale : v = 0. Toutes ces valeurs sont calculées ici, point par point.
+ */
+const { fr } = window.Tableau;
+const XF = 2.0, TAU = 8, V_L = 0.100;
+const x = t => XF * (1 - Math.exp(-t / TAU));
+const pente = t => XF / TAU * Math.exp(-t / TAU);
+const G = { x0: 70, y0: 360, w: 384, h: 268, tmax: 40, xmax: 2.5 };
+const X = t => G.x0 + t / G.tmax * G.w, Y = v => G.y0 - v / G.xmax * G.h;
+const PX = 494;   // colonne des écritures
+
+function etapes(vue) {
+  const debut = [
+    { nom: 'axes', duree: .8, motif: 'les axes : x (mmol) en fonction de t (min)' },
+    { nom: 'courbe', duree: 2.6, motif: 'la courbe x(t)', bulle: () => 'x monte vite au début, puis de moins en moins vite.' },
+  ];
+  if (vue === 'vitesse') return debut.concat([
+    { nom: 'tangente0', duree: 2.2, motif: 'la tangente à l’origine et sa pente', bulle: () => 'La tangente à l’origine passe par A et B : on lit sa pente.' },
+    { nom: 'v0', duree: 1.6, motif: 'v(0) = 2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'On divise la pente par le volume V.' },
+    { nom: 'tangente10', duree: 2.2, motif: 'la tangente à t = 10 min, moins raide', bulle: () => 'À 10 min, la tangente est moins raide : la vitesse a diminué.' },
+    { nom: 'fin', duree: 1.4, motif: 'sur le palier, tangente horizontale : v = 0' },
+    { nom: 'conclusion', duree: 1.2, motif: 'les réactifs s’épuisent : v diminue' },
+  ]);
+  return debut.concat([
+    { nom: 'date', duree: 1.8, motif: 'à t = 10 min, x ≈ 1,43 mmol', bulle: () => 'De la date sur l’axe, on monte à la courbe, puis on va à l’axe des x.' },
+    { nom: 'palier', duree: 1.2, motif: 'le palier : x final = 2,0 mmol' },
+    { nom: 'demi', duree: 2.2, motif: 'la moitié de l’avancement final = 1,0 mmol, donc t₁/₂ ≈ 5,5 min', bulle: () => 'La moitié de x final, on va à la courbe, on descend : t₁/₂.' },
+    { nom: 'piege', duree: 1, motif: 't₁/₂ n’est pas la moitié de la durée de la réaction' },
+  ]);
+}
+
+function axes(c, D) {
+  const L = G.w + 20, H = G.h + 22;
+  c.axe(G.x0, G.y0, G.x0 + L, G.y0, [0, 10, 20, 30, 40].map(t => [t / G.tmax * G.w / L, String(t)]), { taille: 15 });
+  c.axe(G.x0, G.y0, G.x0, G.y0 - H, [.5, 1, 1.5, 2, 2.5].map(v => [v / G.xmax * G.h / H, fr(v, 1)]), { vertical: true, taille: 15 });
+  c.texte('t (min)', G.x0 + L, G.y0 + 40, { couleur: 'faible', taille: 15, align: 'right' });
+  c.texte('x (mmol)', G.x0 + 8, G.y0 - H - 4, { couleur: 'faible', taille: 15 });
+  c.repere('axes', G.x0 - 46, G.y0 - H - 20, L + 56, H + 64, 'les axes x(t)');
+}
+
+function courbe(c, D) {
+  if (!D.commence('courbe')) return;
+  const p = D.p('courbe');
+  c.direct(() => c.courbe(u => [X(u * p * G.tmax), Y(x(u * p * G.tmax))], 160, { net: true, couleur: 'cyan', largeur: 2.8 }));
+  c.repere('courbe', G.x0, Y(XF) - 12, G.w, G.y0 - Y(XF) + 12, 'la courbe x(t)');
+}
+
+function pointilles(c, t, v, p, col) {
+  // de l’axe du temps à la courbe, puis de la courbe à l’axe des x (p : 0 → 1)
+  const a = Math.min(1, p * 2), b = Math.max(0, p * 2 - 1);
+  c.direct(() => {
+    c.ligne(X(t), G.y0, X(t), G.y0 + (Y(v) - G.y0) * a, { couleur: col, largeur: 1.6, pointille: [5, 5] });
+    if (b > 0) c.ligne(X(t), Y(v), X(t) + (G.x0 - X(t)) * b, Y(v), { couleur: col, largeur: 1.6, pointille: [5, 5] });
+  });
+}
+
+function dessinerLecture(c, D) {
+  if (D.commence('date')) {
+    const v = x(10);
+    pointilles(c, 10, v, D.p('date'), 'jaune');
+    D.ecrire(c, 'date');
+    c.point(X(10), Y(v), 5, 'jaune');
+    c.texte('à t = 10 min :', PX, 110, { taille: 18 });
+    c.texte(`x ≈ ${fr(v, 2)} mmol`, PX + 20, 140, { couleur: 'vert', taille: 20 });
+    c.repere('date', PX - 8, 88, 266, 62, 'x lu à t = 10 min');
+  }
+  if (D.commence('palier')) {
+    D.ecrire(c, 'palier');
+    c.direct(() => c.ligne(G.x0, Y(XF), G.x0 + G.w, Y(XF), { couleur: 'jaune', largeur: 2, pointille: [7, 6] }));
+    c.texte('palier : x_f = 2,0 mmol', PX, 196, { couleur: 'jaune', taille: 18 });
+    c.repere('palier', G.x0, Y(XF) - 14, G.w, 28, 'le palier x_f');
+  }
+  if (D.commence('demi')) {
+    const th = TAU * Math.LN2, p = D.p('demi'), a = Math.min(1, p * 2), b = Math.max(0, p * 2 - 1);
+    c.direct(() => {
+      c.ligne(G.x0, Y(XF / 2), G.x0 + (X(th) - G.x0) * a, Y(XF / 2), { couleur: 'orange', largeur: 1.6, pointille: [5, 5] });
+      if (b > 0) c.ligne(X(th), Y(XF / 2), X(th), Y(XF / 2) + (G.y0 - Y(XF / 2)) * b, { couleur: 'orange', largeur: 1.6, pointille: [5, 5] });
+    });
+    D.ecrire(c, 'demi');
+    c.point(X(th), Y(XF / 2), 5, 'orange');
+    c.texte('x_f/2 = 1,0 mmol', PX, 244, { taille: 18 });
+    c.texte(`t₁/₂ ≈ ${fr(th, 1)} min`, PX + 20, 274, { couleur: 'vert', taille: 20 });
+    c.texte('t₁/₂', X(th) + 4, G.y0 - 8, { couleur: 'orange', taille: 15 });
+    c.repere('demi', PX - 8, 222, 266, 62, 't₁/₂');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ t₁/₂ : x atteint x_f/2,', PX, 326, { couleur: 'rose', taille: 17, max: 262 });
+    c.texte('pas la moitié de la durée', PX + 18, 350, { couleur: 'rose', taille: 17, max: 246 });
+    c.repere('piege', PX - 8, 306, 266, 54, 'le piège de t₁/₂');
+  }
+}
+
+function tangente(c, D, nom, t0, ta, tb, lettres) {
+  const p = D.p(nom), y0 = x(t0), k = pente(t0), yt = t => y0 + k * (t - t0);
+  c.direct(() => c.ligne(X(ta), Y(yt(ta)), X(ta + (tb - ta) * p), Y(yt(ta + (tb - ta) * p)), { couleur: 'orange', largeur: 2, pointille: [8, 5] }));
+  if (p >= 1 && lettres) {
+    for (const [t, l] of lettres) { const v = +yt(t).toFixed(2); c.direct(() => { c.point(X(t), Y(v), 4.5, 'jaune'); c.texte(l, X(t) + 7, Y(v) - 7, { couleur: 'jaune', taille: 16 }); }); }
+  }
+  c.repere(nom, X(ta), Y(yt(tb)), X(tb) - X(ta), Y(yt(ta)) - Y(yt(tb)) + 4, nom === 'tangente0' ? 'la tangente à l’origine' : 'la tangente à t = 10 min');
+}
+
+function dessinerVitesse(c, D) {
+  c.texte('V = 100 mL = 0,100 L', PX, 64, { taille: 16, couleur: 'blanc' });
+  if (D.commence('tangente0')) {
+    tangente(c, D, 'tangente0', 0, 0, 10, [[0, 'A'], [8, 'B']]);
+    D.ecrire(c, 'tangente0');
+    c.texte('à t = 0 : A(0 ; 0), B(8 ; 2,0)', PX, 100, { taille: 17, max: 262 });
+    c.texte('pente = ⟦2,0 − 0|8 − 0⟧ = 0,25 mmol/min', PX, 134, { taille: 17, max: 262 });
+  }
+  if (D.commence('v0')) {
+    D.ecrire(c, 'v0');
+    c.texte('v(0) = ⟦1|V⟧·⟦dx|dt⟧ = ⟦0,25|0,100⟧', PX, 184, { couleur: 'jaune', taille: 17, max: 262 });
+    c.texte('v(0) = 2,5 mmol·L⁻¹·min⁻¹', PX + 10, 222, { couleur: 'vert', taille: 17, max: 256 });
+    c.repere('v0', PX - 8, 160, 266, 70, 'v(0)');
+  }
+  if (D.commence('tangente10')) {
+    tangente(c, D, 'tangente10', 10, 0, 25, [[0, 'C'], [25, 'D']]);
+    D.ecrire(c, 'tangente10');
+    c.point(X(10), Y(x(10)), 4.5, 'cyan');
+    c.texte('à t = 10 min : pente = ⟦2,50 − 0,71|25 − 0⟧', PX, 262, { taille: 17, max: 262 });
+    c.texte('v(10) = 0,72 mmol·L⁻¹·min⁻¹', PX + 10, 298, { couleur: 'vert', taille: 17, max: 256 });
+    c.repere('v10', PX - 8, 240, 266, 66, 'v à 10 min');
+  }
+  if (D.commence('fin')) {
+    D.ecrire(c, 'fin');
+    c.direct(() => c.ligne(X(28), Y(x(34)), X(40), Y(x(34)), { couleur: 'orange', largeur: 2, pointille: [8, 5] }));
+    c.texte('palier : tangente horizontale, v = 0', PX, 334, { taille: 17, max: 262 });
+    c.repere('fin', X(28), Y(x(34)) - 14, X(40) - X(28), 28, 'la tangente sur le palier');
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.texte('les réactifs s’épuisent : v diminue', PX, 366, { couleur: 'jaune', taille: 17, max: 262 });
+    c.repere('conclusion', PX - 8, 346, 266, 28, 'la conclusion');
+  }
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(9);
+  c.texte('H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O', 300, 30, { couleur: 'blanc', taille: 17, align: 'center' });
+  axes(c, D); courbe(c, D);
+  if (D.S.vue === 'vitesse') dessinerVitesse(c, D); else dessinerLecture(c, D);
+  return c.fin();
+}
+
+function voir(D) {
+  const m = ['Croquis : courbe x (mmol) en fonction de t (min), x_f = 2,0 mmol, V = 100 mL.'];
+  if (D.S.vue === 'vitesse') {
+    if (D.commence('tangente0')) m.push('Tangente orange à l’origine par A(0 ; 0) et B(8 ; 2,0) : pente 0,25 mmol/min.');
+    if (D.commence('v0')) m.push('Écrit : v(0) = (1/V)·dx/dt = 0,25/0,100 = 2,5 mmol·L⁻¹·min⁻¹.');
+    if (D.commence('tangente10')) m.push('Tangente à t = 10 min par C(0 ; 0,71) et D(25 ; 2,50) : v(10) = 0,72 mmol·L⁻¹·min⁻¹.');
+    if (D.commence('fin')) m.push('Sur le palier la tangente est horizontale : v = 0.');
+    if (D.commence('conclusion')) m.push('Conclusion : les réactifs s’épuisent, la vitesse diminue.');
+  } else {
+    if (D.commence('date')) m.push(`Lecture à t = 10 min : x ≈ ${fr(x(10), 2)} mmol.`);
+    if (D.commence('palier')) m.push('Palier pointillé : x_f = 2,0 mmol.');
+    if (D.commence('demi')) m.push(`x_f/2 = 1,0 mmol, t₁/₂ ≈ ${fr(TAU * Math.LN2, 1)} min.`);
+    if (D.commence('piege')) m.push('Piège en rose : t₁/₂ n’est pas la moitié de la durée de la réaction.');
+  }
+  return m.join(' ');
+}
+
+window.Deroule({
+  id: 'banque_chimie_lire_courbe_x', titre: 'Lire la courbe x(t)', vues: ['lecture', 'vitesse'], etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false, schema: {},
+  depart: D => D.S.vue === 'vitesse' ? 'La vitesse se lit sur la pente de la tangente.' : 'Lire x à une date, l’avancement final et t₁/₂ sur la courbe.',
+  messageFin: D => D.S.vue === 'vitesse' ? 'v(0) = 2,5 et v(10 min) = 0,72 mmol·L⁻¹·min⁻¹, puis 0 sur le palier : la vitesse diminue.'
+    : 'x(10 min) ≈ 1,43 mmol ; x_f = 2,0 mmol ; t₁/₂ ≈ 5,5 min.',
+  texte: 'Croquis de la banque sur la courbe x(t) de l’exemple A (V = 100 mL, x_f = 2,0 mmol). Vue lecture : x(10 min) ≈ 1,43 mmol, palier x_f = 2,0 mmol, x_f/2 = 1,0 mmol → t₁/₂ ≈ 5,5 min ; piège : t₁/₂ n’est pas la moitié de la durée. Vue vitesse : tangente à l’origine (A(0 ; 0), B(8 ; 2,0)) pente 0,25 mmol/min → v(0) = 2,5 mmol·L⁻¹·min⁻¹ ; tangente à 10 min (C(0 ; 0,71), D(25 ; 2,50)) → v(10) = 0,72 mmol·L⁻¹·min⁻¹ ; palier : v = 0 ; la vitesse diminue car les réactifs s’épuisent.',
+  explication: {
+    lecture: [
+      { repere: 'date', texte: 'On part de la date, on monte à la courbe, on lit x.' },
+      { repere: 'palier', texte: 'Le palier donne l’avancement final.' },
+      { repere: 'demi', texte: 'La moitié de x f, puis on descend lire t un demi.' },
+    ],
+    vitesse: [
+      { repere: 'tangente0', texte: 'La tangente à l’origine : deux points, puis la pente.' },
+      { repere: 'v0', texte: 'La vitesse volumique : la pente divisée par le volume.' },
+      { repere: 'tangente10', texte: 'Plus tard, la tangente est moins raide.' },
+      { repere: 'fin', texte: 'Sur le palier, elle est horizontale : la vitesse est nulle.' },
+    ],
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

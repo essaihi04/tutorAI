@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Taux d’avancement final et constante d’équilibre — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un acide dans l’eau : pH-mètre ou conductimètre, calcul de x_max, x_f, τ et K ; ou la courbe x(t) d’une réaction limitée et l’équilibre dynamique"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="banque-chimie.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — chapitres « Transformations dans les deux sens » et « État d’équilibre » (2 BAC PC).
+ * Vues (?vue=) :
+ *   ph (défaut, à manipuler) : l’élève choisit l’acide et sa concentration C (curseurs) ; le pH-mètre affiche le pH calculé
+ *        à l’équilibre (h² + K·h − K·C = 0) ; puis x_max = C·V, x_f = 10^(−pH)·V, τ = x_f/x_max (barres), K = C·τ²/(1 − τ).
+ *        Calculs refaits à partir du pH affiché (comme l’élève) : à 1,0·10⁻² mol/L, éthanoïque pH 3,40, τ = 0,040, K ≈ 1,6·10⁻⁵.
+ *   conductimetrie (à manipuler) : le conductimètre affiche σ = (λ(H₃O⁺) + λ(A⁻))·[H₃O⁺] (mS/m, [ ] en mol/m³) ;
+ *        [H₃O⁺] = σ/(λ(H₃O⁺) + λ(A⁻)), τ = [H₃O⁺]/C, K. À 1,0·10⁻² mol/L : σ = 15,6 mS/m (valeur du cours).
+ *   equilibre (croquis) : réaction limitée générale A + B ⇌ C + D, x(t) monte vers x_f = 0,33 mol < x_max = 0,50 mol (valeurs de la scène du cours),
+ *        τ = 0,66 ; sens direct (1, vert) et inverse (2, rose) ; équilibre dynamique.
+ * Rien n’est hors programme : pas de Ka ni de pKa ici (chapitre suivant), le mot « constante d’équilibre K » seulement.
+ */
+const { fr } = window.Tableau, sci = window.Deroule.sci, B = window.BanqueChimie;
+const ecran = B.ecran;
+const LISTE_C = [1e-1, 5e-2, 1e-2, 5e-3, 1e-3, 1e-4];
+const V_ML = 100;
+const P = { a: 0, iC: 2 };
+const vueURL = new URLSearchParams(location.search).get('vue');
+const VUE = ['ph', 'conductimetrie', 'equilibre'].includes(vueURL) ? vueURL : 'ph';
+const PX = 252;
+
+const fTau = t => (t >= .995 ? '1' : t < .1 ? fr(t, 3) : fr(t, 2));
+function calcul() {
+  const a = B.ACIDES[P.a], C = LISTE_C[P.iC], hEq = B.h(a, C);
+  const pH = Math.round(-Math.log10(hEq) * 100) / 100, h = 10 ** -pH;   // l’élève repart du pH affiché
+  const xmax = C * V_ML / 1000, xf = h * V_ML / 1000, tau = Math.min(1, h / C);
+  const lsum = B.L_H3O + a.lA, hM3 = hEq * 1000, sigma = lsum * hM3;   // mS/m
+  const sAff = +sigma.toPrecision(3), hLu = sAff / lsum, tauS = Math.min(1, hLu / (C * 1000));
+  const K = tau < .995 ? C * tau * tau / (1 - tau) : Infinity, KS = tauS < .995 ? C * tauS * tauS / (1 - tauS) : Infinity;
+  return { a, C, pH, h, xmax, xf, tau, lsum, sAff, hLu, tauS, K, KS, totale: !Number.isFinite(a.K) };
+}
+const equation = a => (Number.isFinite(a.K) ? `${a.AH} + H₂O ⇌ ${a.A} + H₃O⁺` : 'HCl + H₂O → Cl⁻ + H₃O⁺');
+const fS = s => (s >= 100 ? fr(s, 0) : s >= 10 ? fr(s, 1) : fr(s, 2));
+
+function etapes(vue) {
+  if (vue === 'equilibre') return [
+    { nom: 'equation', duree: 1.6, motif: 'les deux sens : (1) direct, (2) inverse', bulle: () => 'La double flèche : la réaction se fait dans les deux sens.' },
+    { nom: 'courbe', duree: 2.6, motif: 'x(t) monte puis reste à x final', bulle: () => 'x monte, puis ne bouge plus : x final reste sous x max.' },
+    { nom: 'tau', duree: 1.4, motif: 'τ = 0,33/0,50 = 0,66 < 1' },
+    { nom: 'dynamique', duree: 1.8, motif: 'à l’équilibre, les deux sens continuent à la même vitesse', bulle: () => 'Les deux sens continuent : autant de molécules dans chaque sens, la composition ne change plus.' },
+    { nom: 'piege', duree: 1, motif: 'équilibre ne veut pas dire arrêt' },
+  ];
+  if (vue === 'conductimetrie') return [
+    { nom: 'mesure', duree: 1.6, motif: 'le conductimètre affiche σ', bulle: () => `σ = ${fS(calcul().sAff)} mS/m.` },
+    { nom: 'relation', duree: 1.8, motif: 'σ = λ(H₃O⁺)·[H₃O⁺] + λ(A⁻)·[A⁻] avec [A⁻] = [H₃O⁺]' },
+    { nom: 'h', duree: 1.4, motif: '[H₃O⁺] tirée de σ, en mol/m³' },
+    { nom: 'tau', duree: 1.4, motif: 'τ = [H₃O⁺]/C' },
+    { nom: 'K', duree: 1.2, motif: 'K = C·τ²/(1 − τ)' },
+    { nom: 'piege', duree: 1, motif: 'les unités : mol/m³' },
+  ];
+  return [
+    { nom: 'mesure', duree: 1.6, motif: 'le pH-mètre affiche le pH', bulle: () => `Le pH-mètre affiche ${fr(calcul().pH, 2)}.` },
+    { nom: 'xmax', duree: 1, motif: 'x max = C·V (si tout l’acide réagissait)' },
+    { nom: 'xf', duree: 1.2, motif: 'x final = [H₃O⁺]·V = 10^(−pH)·V' },
+    { nom: 'tau', duree: 1.6, motif: 'τ = x final/x max et les deux barres', bulle: () => 'On pose la barre x final contre la barre x max.' },
+    { nom: 'K', duree: 1.2, motif: 'K = C·τ²/(1 − τ)' },
+    { nom: 'conclusion', duree: 1, motif: 'réaction limitée ou totale' },
+  ];
+}
+
+/* ── le matériel peint (lexique chimie) ── */
+function becher(c, R, part) {
+  c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = Math.min(1, part * 2); window.Lexique.chimie.becher(ctx, { x: 46, y: 196, w: 132, h: 132 }, .64, window.Lexique.chimie.SOLUTIONS.incolore); ctx.restore(); });
+  c.texte(R.a.nom, 112, 356, { taille: 16, align: 'center', max: 210 });
+  c.direct(() => c.texte(`C = ${sci(R.C, 1)} mol/L`, 112, 382, { taille: 16, align: 'center', max: 210 }));
+  c.repere('becher', 36, 180, 152, 214, 'la solution d’acide');
+}
+
+function vuePh(c, D, R) {
+  becher(c, R, D.commence('mesure') ? D.p('mesure') : 0);
+  if (D.commence('mesure')) {
+    const part = D.p('mesure');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(140, 158); ctx.bezierCurveTo(150, 176, 132, 170, 132, 186); ctx.stroke(); ctx.restore();
+      window.Lexique.chimie.sonde(c.ctx, 132, 182, 300);
+    });
+    window.Lexique.chimie.phmetre(c, { x: 40, y: 80, w: 150, h: 78 }, part < .6 ? '- - -' : fr(R.pH, 2));
+    c.repere('phmetre', 36, 76, 158, 86, 'le pH-mètre');
+  }
+  c.direct(() => c.texte(equation(R.a), PX, 46, { taille: 19, max: 500 }));
+  c.direct(() => c.texte(`V = ${V_ML} mL ;  C = ${sci(R.C, 1)} mol/L`, PX, 84, { taille: 17 }));
+  if (D.commence('xmax')) { D.ecrire(c, 'xmax'); c.direct(() => c.texte(`x_max = C·V = ${sci(R.xmax, 1)} mol`, PX, 118, { taille: 17 })); }
+  if (D.commence('xf')) { D.ecrire(c, 'xf'); c.direct(() => c.texte(`x_f = [H₃O⁺]·V = 10^{−pH}·V = ${sci(R.xf, 1)} mol`, PX, 152, { taille: 17, max: 500 })); }
+  if (D.commence('tau')) {
+    D.ecrire(c, 'tau');
+    c.direct(() => B.frac(c, PX, 204, ['τ = ', { n: 'x_f', d: 'x_max' }, ' = ', { n: '10^{−pH}', d: 'C' }, ` = ${fTau(R.tau)}`], { couleur: 'vert', taille: 19 }));
+    const p = D.p('tau'), L = 380, x0 = PX + 74;
+    c.texte('x_max', PX, 252, { taille: 16 }); c.texte('x_f', PX, 284, { taille: 16 });
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save();
+      ctx.fillStyle = 'rgba(226,232,240,.75)'; ctx.fillRect(x0, 238, L * Math.min(1, p * 2), 18);
+      if (p > .5) { ctx.fillStyle = '#4ade80'; ctx.fillRect(x0, 270, Math.max(3, L * R.tau * Math.min(1, (p - .5) * 2)), 18); }
+      ctx.restore();
+    });
+    c.repere('barres', PX - 6, 232, L + 84, 62, 'x_f posé contre x_max');
+  }
+  if (D.commence('K')) {
+    D.ecrire(c, 'K');
+    c.direct(() => (R.totale ? c.texte('τ = 1 : pas d’équilibre, flèche simple →', PX, 336, { taille: 19, max: 500 }) : B.frac(c, PX, 336, ['K = Q_{r,éq} = ', { n: 'C·τ²', d: '1 − τ' }, ` ≈ ${sci(R.K, 1)}`], { couleur: 'vert', taille: 19, max: 500 })));
+    c.repere('K', PX - 6, 312, 500, 40, 'la constante d’équilibre');
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.direct(() => c.texte(R.totale ? 'τ = 1 : réaction totale' : 'τ < 1 : réaction limitée ; on dilue : τ augmente, K ne change pas', PX, 382, { couleur: 'jaune', taille: 17, max: 500 }));
+    c.repere('conclusion', PX - 6, 362, 500, 28, 'la conclusion');
+  }
+}
+
+function vueConductimetrie(c, D, R) {
+  becher(c, R, D.commence('mesure') ? D.p('mesure') : 0);
+  if (D.commence('mesure')) {
+    const part = D.p('mesure');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(112, 162); ctx.bezierCurveTo(112, 176, 112, 170, 112, 184); ctx.stroke(); ctx.restore();
+      window.Lexique.chimie.cellule(c.ctx, 112, 184, 268, 30, 44);
+    });
+    window.Lexique.chimie.appareil(c, { x: 26, y: 84, w: 172, h: 78 }, part < .6 ? '- - -' : `${fS(R.sAff)} mS/m`, { taille: 17 });
+    c.repere('conductimetre', 22, 80, 180, 86, 'le conductimètre');
+  }
+  c.direct(() => c.texte(equation(R.a), PX, 46, { taille: 19, max: 500 }));
+  c.direct(() => c.texte(`λ(H₃O⁺) = 35,0 ;  λ(${R.a.A}) = ${fr(R.a.lA, 2)}  (mS·m²·mol⁻¹)`, PX, 82, { taille: 16, max: 500 }));
+  c.direct(() => c.texte(`C = ${sci(R.C, 1)} mol/L = ${fr(R.C * 1000, R.C >= .01 ? 0 : R.C >= .001 ? 1 : 2)} mol/m³`, PX, 112, { taille: 16 }));
+  if (D.commence('relation')) {
+    D.ecrire(c, 'relation');
+    c.direct(() => c.texte(`σ = λ(H₃O⁺)·[H₃O⁺] + λ(${R.a.A})·[${R.a.A}]`, PX, 150, { couleur: 'jaune', taille: 17, max: 500 }));
+    c.direct(() => B.frac(c, PX, 192, [`[${R.a.A}] = [H₃O⁺]  donc  [H₃O⁺] = `, { n: 'σ', d: `λ(H₃O⁺) + λ(${R.a.A})` }], { taille: 17, max: 500 }));
+  }
+  if (D.commence('h')) {
+    D.ecrire(c, 'h');
+    c.direct(() => B.frac(c, PX, 244, ['[H₃O⁺] = ', { n: fS(R.sAff), d: fr(R.lsum, 2) }, ` = ${R.hLu >= 1 ? fr(R.hLu, 2) : fr(R.hLu, 3)} mol/m³ = ${sci(R.hLu / 1000, 2)} mol/L`], { taille: 17, max: 500 }));
+    c.repere('h', PX - 6, 216, 500, 40, '[H₃O⁺] tirée de σ');
+  }
+  if (D.commence('tau')) {
+    D.ecrire(c, 'tau');
+    c.direct(() => B.frac(c, PX, 292, ['τ = ', { n: '[H₃O⁺]', d: 'C' }, ` = ${fTau(R.tauS)}`], { couleur: 'vert', taille: 19 }));
+    c.repere('tau', PX - 6, 266, 300, 40, 'τ');
+  }
+  if (D.commence('K')) {
+    D.ecrire(c, 'K');
+    c.direct(() => (R.totale ? c.texte('τ = 1 : réaction totale, flèche simple →', PX, 338, { couleur: 'jaune', taille: 19, max: 500 }) : B.frac(c, PX, 338, ['K = ', { n: 'C·τ²', d: '1 − τ' }, ` ≈ ${sci(R.KS, 1)}`], { couleur: 'vert', taille: 19, max: 500 })));
+    c.repere('K', PX - 6, 314, 500, 40, 'K');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ σ en mS/m et λ en mS·m²/mol donnent [H₃O⁺] en mol/m³ (÷ 1000 → mol/L)', PX, 384, { couleur: 'rose', taille: 16, max: 500 });
+    c.repere('piege', PX - 6, 364, 500, 28, 'le piège des unités');
+  }
+}
+
+/* ── vue equilibre : croquis ── */
+const GE = { x0: 66, y0: 352, w: 330, h: 220, tmax: 40, ymax: .6 };
+const XE = t => GE.x0 + t / GE.tmax * GE.w, YE = v => GE.y0 - v / GE.ymax * GE.h;
+const xEq = t => .33 * (1 - Math.exp(-t / 6));
+function vueEquilibre(c, D) {
+  if (D.commence('equation')) {
+    D.ecrire(c, 'equation');
+    c.texte('A + B', 220, 58, { taille: 22, align: 'right' });
+    c.texte('C + D', 316, 58, { taille: 22 });
+    c.fleche(236, 48, 300, 48, { couleur: 'vert', largeur: 2.2, tete: 9 }); c.fleche(300, 66, 236, 66, { couleur: 'rose', largeur: 2.2, tete: 9 });
+    c.texte('(1) sens direct', 268, 30, { couleur: 'vert', taille: 15, align: 'center' });
+    c.texte('(2) sens inverse', 268, 90, { couleur: 'rose', taille: 15, align: 'center' });
+    c.repere('equation', 60, 16, 470, 84, 'la double flèche : deux sens');
+  }
+  if (D.commence('courbe')) {
+    const L = GE.w + 20, H = GE.h + 18, p = D.p('courbe');
+    c.axe(GE.x0, GE.y0, GE.x0 + L, GE.y0, [], { taille: 15 });
+    c.axe(GE.x0, GE.y0, GE.x0, GE.y0 - H, [[.33 / GE.ymax * GE.h / H, '0,33'], [.5 / GE.ymax * GE.h / H, '0,50']], { vertical: true, taille: 15 });
+    c.texte('t', GE.x0 + L, GE.y0 + 22, { couleur: 'faible', taille: 15, align: 'right' });
+    c.texte('x (mol)', GE.x0 + 8, GE.y0 - H - 4, { couleur: 'faible', taille: 15 });
+    c.direct(() => c.ligne(GE.x0, YE(.5), GE.x0 + GE.w, YE(.5), { couleur: 'faible', largeur: 1.6, pointille: [6, 6] }));
+    c.texte('x_max = 0,50 mol', GE.x0 + GE.w, YE(.5) - 8, { taille: 16, align: 'right' });
+    c.direct(() => c.courbe(u => [XE(u * p * GE.tmax), YE(xEq(u * p * GE.tmax))], 120, { net: true, couleur: 'cyan', largeur: 2.8 }));
+    if (p >= 1) c.texte('x_f = 0,33 mol : état d’équilibre', GE.x0 + GE.w, YE(.33) + 26, { couleur: 'cyan', taille: 16, align: 'right' });
+    c.repere('courbe', GE.x0, YE(.5) - 20, GE.w + 20, GE.y0 - YE(.5) + 20, 'x(t) et son palier');
+  }
+  if (D.commence('tau')) {
+    D.ecrire(c, 'tau');
+    B.frac(c, 430, 160, ['τ = ', { n: 'x_f', d: 'x_max' }, ' = ', { n: '0,33', d: '0,50' }, ' = 0,66 < 1'], { couleur: 'vert', taille: 19 });
+    c.repere('tau', 424, 134, 320, 44, 'τ < 1');
+  }
+  if (D.commence('dynamique')) {
+    D.ecrire(c, 'dynamique');
+    c.texte('À l’équilibre, (1) et (2) continuent', 430, 216, { taille: 17, max: 320 });
+    c.texte('à la même vitesse : autant de', 430, 242, { taille: 17, max: 320 });
+    c.texte('molécules formées que détruites.', 430, 268, { taille: 17, max: 320 });
+    c.texte('Équilibre dynamique : la', 430, 304, { couleur: 'jaune', taille: 17, max: 320 });
+    c.texte('composition ne change plus.', 430, 330, { couleur: 'jaune', taille: 17, max: 320 });
+    c.repere('dynamique', 424, 196, 320, 142, 'l’équilibre dynamique');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ équilibre ≠ arrêt de la réaction', 430, 378, { couleur: 'rose', taille: 17, max: 320 });
+    c.repere('piege', 424, 358, 320, 28, 'le piège');
+  }
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(13);
+  const R = calcul();
+  if (D.S.vue === 'equilibre') vueEquilibre(c, D);
+  else if (D.S.vue === 'conductimetrie') vueConductimetrie(c, D, R);
+  else vuePh(c, D, R);
+  return c.fin();
+}
+
+function voir(D) {
+  const R = calcul(), v = D.S.vue, m = [];
+  if (v === 'equilibre') {
+    m.push('Croquis : réaction limitée A + B ⇌ C + D, sens direct (1, vert) et inverse (2, rose).');
+    if (D.commence('courbe')) m.push('Courbe x(t) : palier x_f = 0,33 mol sous x_max = 0,50 mol.');
+    if (D.commence('tau')) m.push('τ = 0,33/0,50 = 0,66 < 1.');
+    if (D.commence('dynamique')) m.push('À l’équilibre les deux sens continuent à la même vitesse : équilibre dynamique.');
+    if (D.commence('piege')) m.push('Piège : équilibre n’est pas arrêt.');
+    return m.join(' ');
+  }
+  m.push(`${R.a.nom}, C = ${sci(R.C, 1)} mol/L (curseurs acide et C), V = ${V_ML} mL.`);
+  if (v === 'conductimetrie') {
+    if (D.commence('mesure')) m.push(`Le conductimètre affiche σ = ${fS(R.sAff)} mS/m.`);
+    if (D.commence('h')) m.push(`[H₃O⁺] = σ/(λ(H₃O⁺) + λ(A⁻)) = ${fr(R.hLu, 3)} mol/m³.`);
+    if (D.commence('tau')) m.push(`τ = ${fTau(R.tauS)}.`);
+    if (D.commence('K')) m.push(R.totale ? 'Réaction totale.' : `K ≈ ${sci(R.KS, 1)}.`);
+  } else {
+    if (D.commence('mesure')) m.push(`Le pH-mètre affiche ${fr(R.pH, 2)}.`);
+    if (D.commence('xmax')) m.push(`x_max = ${sci(R.xmax, 1)} mol.`);
+    if (D.commence('xf')) m.push(`x_f = ${sci(R.xf, 1)} mol.`);
+    if (D.commence('tau')) m.push(`τ = ${fTau(R.tau)} : la barre x_f vaut ${fTau(R.tau)} fois la barre x_max.`);
+    if (D.commence('K')) m.push(R.totale ? 'τ = 1 : réaction totale.' : `K = C·τ²/(1 − τ) ≈ ${sci(R.K, 1)}.`);
+  }
+  return m.join(' ');
+}
+
+if (VUE !== 'equilibre') {
+  const rA = B.choix({ id: 'acide', label: 'Acide :', liste: B.ACIDES.map((a, i) => i), texte: i => B.ACIDES[i].AH, valeur: P.a,
+    onchange: i => DER.setParameters({ acide: B.ACIDES[i].id }) });
+  const rC = B.choix({ id: 'C', label: 'C =', liste: LISTE_C, texte: v => `${sci(v, 1)} mol/L`, valeur: P.iC,
+    onchange: v => DER.setParameters({ concentration_mol_l: v }) });
+  document.getElementById('reglage').replaceChildren(rA, rC);
+  window.__reglages = { rA, rC };
+}
+
+const DER = window.Deroule({
+  id: 'banque_chimie_taux_avancement', titre: 'Taux d’avancement final et constante d’équilibre', vues: ['ph', 'conductimetrie', 'equilibre'], etapes, dessiner, voir,
+  params: () => (VUE === 'equilibre' ? {} : { acide: B.ACIDES[P.a].id, concentration_mol_l: LISTE_C[P.iC] }),
+  appliquer: p => {
+    if (VUE === 'equilibre') return false;
+    let ok = false;
+    const ia = B.ACIDES.findIndex(a => a.id === p.acide); if (ia >= 0) { P.a = ia; ok = true; }
+    const v = +p.concentration_mol_l;
+    if (v > 0) { let best = 0; LISTE_C.forEach((c, i) => { if (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(LISTE_C[best] / v))) best = i; }); P.iC = best; ok = true; }
+    if (ok && window.__reglages) { window.__reglages.rA.maj(P.a); window.__reglages.rC.maj(P.iC); }
+    return ok;
+  },
+  schema: { acide: 'ethanoique | methanoique | chlorhydrique', concentration_mol_l: '1e-1 | 5e-2 | 1e-2 | 5e-3 | 1e-3 | 1e-4' },
+  depart: D => D.S.vue === 'equilibre' ? 'Une réaction limitée : x s’arrête avant l’avancement maximal.' : 'On mesure, puis on calcule τ.',
+  accueil: D => D.S.vue === 'equilibre' ? 'Une réaction limitée et son état d’équilibre.' : 'Choisis l’acide et sa concentration, puis lance.',
+  apresReglage: () => { const R = calcul(); return R.totale ? `${R.a.nom} : τ = 1, réaction totale.` : `${R.a.nom} à ${sci(R.C, 1)} mol/L : pH ${fr(R.pH, 2)}, τ = ${fTau(R.tau)}, K ≈ ${sci(R.K, 1)} (toujours la même pour cet acide).`; },
+  messageFin: D => { if (D.S.vue === 'equilibre') return 'x final 0,33 mol < x max 0,50 mol : τ = 0,66, équilibre dynamique.'; const R = calcul(); return R.totale ? 'τ = 1 : réaction totale.' : `τ = ${fTau(D.S.vue === 'conductimetrie' ? R.tauS : R.tau)} < 1 : réaction limitée ; K ≈ ${sci(D.S.vue === 'conductimetrie' ? R.KS : R.K, 1)}.`; },
+  texte: 'Visuel de la banque. Vue ph (à manipuler : acide et C) : pH affiché → x_max = C·V, x_f = 10^(−pH)·V, τ = x_f/x_max (barres), K = C·τ²/(1 − τ). Acide éthanoïque 1,0·10⁻² mol/L : pH 3,40, τ = 0,040, K ≈ 1,6·10⁻⁵ ; méthanoïque : pH 2,90, τ = 0,13, K ≈ 1,8·10⁻⁴ ; chlorhydrique : τ = 1. Diluer augmente τ, K ne change pas. Vue conductimetrie : σ = (λ(H₃O⁺) + λ(A⁻))·[H₃O⁺] (15,6 mS/m à 1,0·10⁻² mol/L), [H₃O⁺] en mol/m³, puis τ et K. Vue equilibre (croquis) : x_f = 0,33 mol < x_max = 0,50 mol, τ = 0,66, sens direct et inverse, équilibre dynamique.',
+  explication: {
+    ph: [
+      { repere: 'phmetre', texte: 'Le pH-mètre donne la concentration des ions oxonium.' },
+      { repere: 'barres', texte: 'La barre x f posée contre la barre x max : c’est tau.' },
+      { repere: 'K', texte: 'Change la concentration : tau change, K reste la même.' },
+    ],
+    conductimetrie: [
+      { repere: 'conductimetre', texte: 'Le conductimètre donne sigma.' },
+      { repere: 'h', texte: 'On divise sigma par la somme des conductivités molaires ioniques.' },
+      { repere: 'piege', texte: 'Attention aux unités : des moles par mètre cube.' },
+    ],
+    equilibre: [
+      { repere: 'equation', texte: 'Le sens direct en vert, le sens inverse en rose.' },
+      { repere: 'courbe', texte: 'x s’arrête sous x max : la réaction est limitée.' },
+      { repere: 'dynamique', texte: 'À l’équilibre, les deux sens continuent à la même vitesse.' },
+    ],
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
