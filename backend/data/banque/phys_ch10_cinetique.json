@@ -1,0 +1,938 @@
+{
+ "deck_id": "phys_ch10_cinetique",
+ "matiere": "pc",
+ "titre": "Suivi temporel d'une transformation chimique, vitesse de réaction",
+ "competences": [
+  {
+   "id": "C1",
+   "label": "Expliquer le principe d'un suivi temporel, choisir une méthode (titrage après trempe, conductimétrie, pression) et justifier la trempe",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "la justification de la trempe et le choix de la méthode sont demandés presque chaque année au national (question de cours en début d'exercice)"
+  },
+  {
+   "id": "C2",
+   "label": "Dresser le tableau d'avancement, trouver x_max et le réactif limitant, la composition à une date t",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "première question de tout exercice de cinétique ; erreur fréquente : coefficient stœchiométrique oublié dans les hypothèses"
+  },
+  {
+   "id": "C3",
+   "label": "Déterminer l'avancement x à partir d'un titrage, d'une mesure de conductivité ou d'une mesure de pression",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "établir x = x_max·(σ₀ − σ)/(σ₀ − σ_f) ou x = (P − P₀)·V/(R·T) tombe très souvent ; les élèves se perdent dans les unités (mol/m³, Pa, m³) et le sens σ₀ − σ"
+  },
+  {
+   "id": "C4",
+   "label": "Tracer la courbe x(t), y lire x à une date, la composition et l'avancement final x_f",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "lecture de x(t) et du palier x_f présente dans tous les sujets"
+  },
+  {
+   "id": "C5",
+   "label": "Écrire v(t) = (1/V)·dx/dt et calculer la vitesse volumique par la tangente à la courbe x(t), n(X)(t) ou [X](t)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "le calcul de v par la tangente tombe chaque année ; erreurs : tangente mal tracée, points trop proches, V en mL, oubli du 1/V"
+  },
+  {
+   "id": "C6",
+   "label": "Expliquer que la vitesse diminue au cours du temps (réactifs consommés), est nulle à la fin, et augmente avec la température et la concentration ; l'interpréter par les chocs efficaces",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "« justifier l'évolution de la vitesse » est une question classique du national ; l'interprétation par les chocs efficaces est nouvelle pour l'élève"
+  },
+  {
+   "id": "C7",
+   "label": "Définir t₁/₂, le lire sur une courbe (x, n, σ ou G en fonction de t) et comparer deux transformations ; choisir la méthode de suivi selon t₁/₂",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "t₁/₂ est demandé dans presque tous les sujets ; pièges : x_max/2 au lieu de x_f/2, lecture sur une courbe décroissante (σ, n de réactif)"
+  },
+  {
+   "id": "C8",
+   "label": "Rédiger un exercice de suivi temporel du national : relation, application numérique aux bonnes unités, résultat avec l'unité demandée",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "les points perdus viennent surtout des unités (V en L, mol/m³, mS·m²·mol⁻¹) et des résultats sans unité"
+  }
+ ],
+ "items": [
+  {
+   "id": "schema:chem_croquis_indices_macroscopiques",
+   "competences": [
+    "C1"
+   ],
+   "methode": "croquis",
+   "approche": "quatre vignettes : quelle grandeur mesurable (couleur, gaz, pH, conductivité) suit la transformation",
+   "origine": "existant"
+  },
+  {
+   "id": "schema:chem_croquis_duree_transformation",
+   "competences": [
+    "C4"
+   ],
+   "methode": "croquis",
+   "approche": "la courbe x(t) qui monte vers son palier et la durée de la transformation, au crayon",
+   "origine": "existant"
+  },
+  {
+   "id": "schema:chem_croquis_courbes_facteur",
+   "competences": [
+    "C6",
+    "C7"
+   ],
+   "methode": "croquis",
+   "approche": "deux courbes rapide/lente, même palier, deux t₁/₂ comparés",
+   "origine": "existant"
+  },
+  {
+   "id": "schema:chem_croquis_facteurs_controles",
+   "competences": [
+    "C6"
+   ],
+   "methode": "croquis",
+   "approche": "comparer l'effet de la concentration et de la température, une seule variable à la fois",
+   "origine": "existant"
+  },
+  {
+   "id": "schema:chem_croquis_trois_bechers",
+   "competences": [
+    "C6"
+   ],
+   "methode": "croquis",
+   "approche": "trois béchers à trois températures : plus chaud, plus vite",
+   "origine": "existant"
+  },
+  {
+   "id": "preset:chem_ch1_facteurs_cinetiques",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "animation des facteurs cinétiques (variantes température et concentration)",
+   "origine": "existant"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/trois-methodes",
+   "type": "scene",
+   "titre": "Trois façons de suivre une transformation",
+   "competences": [
+    "C1"
+   ],
+   "methode": "scene",
+   "approche": "les trois montages peints (titrage, conductimètre, ballon et manomètre) côte à côte : mesure → x",
+   "notions": [
+    "suivi temporel",
+    "méthodes de suivi",
+    "titrage",
+    "conductimétrie",
+    "pression"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/suivi.html?vue=methodes",
+    "caption": "Trois façons de suivre une transformation"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/trempe",
+   "type": "scene",
+   "titre": "La trempe : une photo du mélange",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "le prélèvement versé dans l'eau glacée garde sa teinte pendant que le grand bécher continue de foncer",
+   "notions": [
+    "trempe",
+    "eau glacée",
+    "prélèvement",
+    "bloquer la réaction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/suivi.html?vue=prelevement",
+    "caption": "La trempe : une photo du mélange"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/titrage-diiode",
+   "type": "scene",
+   "titre": "Le titrage du diiode jusqu'à l'équivalence",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "la burette verse le thiosulfate jusqu'à la décoloration, puis n(I₂) = C·V_E/2 = x",
+   "notions": [
+    "titrage",
+    "équivalence",
+    "diiode",
+    "thiosulfate",
+    "V_E"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/suivi.html?vue=titrage",
+    "caption": "Le titrage du diiode jusqu'à l'équivalence"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/ballon-pression",
+   "type": "scene",
+   "titre": "Un gaz dans un ballon fermé",
+   "competences": [
+    "C1",
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "le ruban de magnésium dégage H₂ : le manomètre monte puis se stabilise",
+   "notions": [
+    "pression",
+    "gaz",
+    "ballon fermé",
+    "manomètre",
+    "dihydrogène"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/pression.html?vue=ballon",
+    "caption": "Un gaz dans un ballon fermé"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/pression-vers-x",
+   "type": "scene",
+   "titre": "De la pression à x",
+   "competences": [
+    "C3"
+   ],
+   "methode": "scene",
+   "approche": "(P − P₀)·V = n(H₂)·R·T avec le tableau d'avancement, puis x = (P − P₀)·V/(R·T) et les unités SI",
+   "notions": [
+    "pression",
+    "gaz parfait",
+    "x = (P − P0)·V/(R·T)",
+    "unités"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/pression.html?vue=relation",
+    "caption": "De la pression à x"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/volume-gaz",
+   "type": "scene",
+   "titre": "Le volume de gaz recueilli",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "le gaz chasse l'eau de l'éprouvette : V(H₂) lu, x = V(H₂)/V_m",
+   "notions": [
+    "volume de gaz",
+    "volume molaire",
+    "éprouvette",
+    "x = V/Vm"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/pression.html?vue=volume",
+    "caption": "Le volume de gaz recueilli"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/tableau-avancement",
+   "type": "scene",
+   "titre": "Le tableau d'avancement de l'exemple A",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "les trois lignes (initial, en cours, final) s'écrivent case par case, coefficients mis en évidence",
+   "notions": [
+    "tableau d'avancement",
+    "avancement",
+    "état initial",
+    "état final"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/avancement.html?vue=tableau",
+    "caption": "Le tableau d'avancement de l'exemple A"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/composition-date",
+   "type": "simulation",
+   "titre": "La composition à une date",
+   "competences": [
+    "C2",
+    "C4"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse la date t sur la courbe : x(t) lu, puis la composition calculée dans le tableau",
+   "notions": [
+    "composition",
+    "date t",
+    "quantités de matière",
+    "lecture sur la courbe"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/avancement.html?vue=composition",
+    "caption": "La composition à une date"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/reactif-limitant",
+   "type": "simulation",
+   "titre": "L'avancement maximal et le réactif limitant",
+   "competences": [
+    "C2"
+   ],
+   "methode": "simulation",
+   "approche": "barres des quantités qui se vident : la première à zéro arrête la réaction ; on change n₀(I⁻)",
+   "notions": [
+    "réactif limitant",
+    "avancement maximal",
+    "x_max",
+    "hypothèses"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/limitant.html",
+    "caption": "L'avancement maximal et le réactif limitant"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/sigma-formule",
+   "type": "scene",
+   "titre": "σ = Σ λᵢ·[Xᵢ] et le piège des unités",
+   "competences": [
+    "C3",
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "la formule terme à terme pour la soude, puis la conversion mol/L → mol/m³",
+   "notions": [
+    "conductivité",
+    "conductivité molaire ionique",
+    "λ",
+    "mol/m³",
+    "unités"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/conductimetrie.html?vue=formule",
+    "caption": "σ = Σ λᵢ·[Xᵢ] et le piège des unités"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/sigma-baisse",
+   "type": "scene",
+   "titre": "Pourquoi σ baisse pendant la saponification",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "l'afficheur descend pendant que HO⁻ est remplacé par CH₃COO⁻ (plus petit λ)",
+   "notions": [
+    "saponification",
+    "conductivité diminue",
+    "HO-",
+    "CH3COO-"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/conductimetrie.html?vue=saponification",
+    "caption": "Pourquoi σ baisse pendant la saponification"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/sigma-droite",
+   "type": "scene",
+   "titre": "σ en fonction de x : une droite",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "σ₀ et σ_f placés, la droite tracée, puis x = x_max·(σ₀ − σ)/(σ₀ − σ_f)",
+   "notions": [
+    "σ en fonction de x",
+    "relation affine",
+    "σ0",
+    "σf"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/conductimetrie.html?vue=droite",
+    "caption": "σ en fonction de x : une droite"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/sigma-calcul",
+   "type": "simulation",
+   "titre": "De la courbe σ(t) à x",
+   "competences": [
+    "C3",
+    "C4"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse la date sur σ(t) et x se calcule à chaque date",
+   "notions": [
+    "conductivité",
+    "σ(t)",
+    "calcul de x"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/conductimetrie.html?vue=calcul",
+    "caption": "De la courbe σ(t) à x"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/courbe-points",
+   "type": "scene",
+   "titre": "Tracer la courbe x(t) à partir des mesures",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "les points du tableau placés un à un, puis la courbe lisse qui passe au plus près",
+   "notions": [
+    "courbe x(t)",
+    "tracer",
+    "points de mesure"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/courbe.html?vue=points",
+    "caption": "Tracer la courbe x(t) à partir des mesures"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/courbe-lecture",
+   "type": "simulation",
+   "titre": "Lire x à une date",
+   "competences": [
+    "C4"
+   ],
+   "methode": "simulation",
+   "approche": "date choisie avec la poignée, verticale jusqu'à la courbe, horizontale jusqu'à l'axe des x",
+   "notions": [
+    "lecture graphique",
+    "x à une date",
+    "courbe x(t)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/courbe.html?vue=lecture",
+    "caption": "Lire x à une date"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/courbe-palier",
+   "type": "scene",
+   "titre": "Le palier : l'état final",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "la courbe atteint le palier x_f : la transformation est finie",
+   "notions": [
+    "palier",
+    "avancement final",
+    "x_f",
+    "état final"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/courbe.html?vue=palier",
+    "caption": "Le palier : l'état final"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/vitesse-definition",
+   "type": "scene",
+   "titre": "La vitesse volumique v = (1/V)·dx/dt",
+   "competences": [
+    "C5"
+   ],
+   "methode": "scene",
+   "approche": "la relation écrite en grand, chaque terme expliqué (1/V par litre, dx/dt pente) et l'unité",
+   "notions": [
+    "vitesse volumique",
+    "dx/dt",
+    "définition",
+    "unité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/vitesse.html?vue=definition",
+    "caption": "La vitesse volumique v = (1/V)·dx/dt"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/vitesse-tangente",
+   "type": "scene",
+   "titre": "La tangente et sa pente",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la tangente à l'origine tracée, deux points A et B, pente = Δx/Δt",
+   "notions": [
+    "tangente",
+    "pente",
+    "coefficient directeur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/vitesse.html?vue=tangente",
+    "caption": "La tangente et sa pente"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/vitesse-bareme",
+   "type": "scene",
+   "titre": "Le calcul au barème (V en litres)",
+   "competences": [
+    "C5",
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "les quatre lignes du barème : relation, pente, application, résultat, et le piège V en mL",
+   "notions": [
+    "calcul de la vitesse",
+    "barème",
+    "V en litres",
+    "rédaction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/vitesse.html?vue=calcul",
+    "caption": "Le calcul au barème (V en litres)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/vitesse-concentration",
+   "type": "scene",
+   "titre": "Pourquoi la vitesse diminue : moins de réactif",
+   "competences": [
+    "C5",
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "[H₂O₂](t) qui baisse et deux loupes (début / 16 min) : moins d'entités, moins de rencontres",
+   "notions": [
+    "vitesse diminue",
+    "concentration des réactifs",
+    "loupe",
+    "entités"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/vitesse.html?vue=concentration",
+    "caption": "Pourquoi la vitesse diminue : moins de réactif"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/vitesse-diminue",
+   "type": "scene",
+   "titre": "La vitesse diminue : trois tangentes",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "tangentes à 0, 8 et 20 min de plus en plus plates, valeurs de v écrites",
+   "notions": [
+    "vitesse diminue",
+    "tangentes",
+    "évolution de la vitesse"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/vitesse.html?vue=diminue",
+    "caption": "La vitesse diminue : trois tangentes"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/vitesse-nulle",
+   "type": "scene",
+   "titre": "À la fin, v = 0",
+   "competences": [
+    "C6"
+   ],
+   "methode": "scene",
+   "approche": "au palier la tangente est horizontale : v = 0, maximale à t = 0",
+   "notions": [
+    "vitesse nulle",
+    "fin de la réaction",
+    "tangente horizontale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/vitesse.html?vue=fin",
+    "caption": "À la fin, v = 0"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/temperature-vitesse",
+   "type": "simulation",
+   "titre": "Plus chaud, plus vite",
+   "competences": [
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "deux béchers peints qui brunissent à deux températures, tangentes à l'origine comparées, même palier",
+   "notions": [
+    "température",
+    "facteur cinétique",
+    "vitesse initiale",
+    "même état final"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/temperature.html?vue=vitesse",
+    "caption": "Plus chaud, plus vite"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/t-demi-definition",
+   "type": "scene",
+   "titre": "Le temps de demi-réaction",
+   "competences": [
+    "C7"
+   ],
+   "methode": "scene",
+   "approche": "la définition et x_f/2 placé sur la courbe",
+   "notions": [
+    "temps de demi-réaction",
+    "t1/2",
+    "définition",
+    "x_f/2"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/demi-reaction.html?vue=definition",
+    "caption": "Le temps de demi-réaction"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/t-demi-lecture",
+   "type": "scene",
+   "titre": "Lire t₁/₂ en quatre gestes",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "x_f, x_f/2, horizontale, verticale : t₁/₂ ≈ 5,5 min",
+   "notions": [
+    "lecture de t1/2",
+    "méthode graphique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/demi-reaction.html?vue=lecture",
+    "caption": "Lire t₁/₂ en quatre gestes"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/t-demi-pieges",
+   "type": "scene",
+   "titre": "Deux pièges de t₁/₂",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "à 2·t₁/₂ la transformation n'est pas finie ; la moitié se prend sur x, pas sur t",
+   "notions": [
+    "piège t1/2",
+    "2 t1/2",
+    "moitié de x_f"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/demi-reaction.html?vue=piege",
+    "caption": "Deux pièges de t₁/₂"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/t-demi-comparer",
+   "type": "simulation",
+   "titre": "Comparer deux réactions par t₁/₂",
+   "competences": [
+    "C7",
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "deux températures, deux t₁/₂ lus sur le même graphe : plus t₁/₂ est petit, plus c'est rapide",
+   "notions": [
+    "comparer t1/2",
+    "température",
+    "rapidité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/temperature.html?vue=demi",
+    "caption": "Comparer deux réactions par t₁/₂"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/national-2021-sigma-t-demi",
+   "type": "scene",
+   "titre": "National 2021 N : σ(t) et t₁/₂",
+   "competences": [
+    "C7",
+    "C3"
+   ],
+   "methode": "scene",
+   "approche": "le sujet joué : σ½ = 0,17 S/m lu sur la courbe σ(t), t₁/₂ = 4 min",
+   "notions": [
+    "national 2021",
+    "conductivité",
+    "t1/2 sur σ(t)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/national.html?vue=2021N_q2",
+    "caption": "National 2021 N : σ(t) et t₁/₂"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/national-2021-vitesse",
+   "type": "scene",
+   "titre": "National 2021 N : v₁ par la tangente à σ(t)",
+   "competences": [
+    "C5"
+   ],
+   "methode": "scene",
+   "approche": "la tangente du sujet sur σ(t), Δσ/Δt puis v = −(1/(160·V₀))·dσ/dt",
+   "notions": [
+    "national 2021",
+    "vitesse",
+    "tangente à σ(t)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/national.html?vue=2021N_q4",
+    "caption": "National 2021 N : v₁ par la tangente à σ(t)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch10_cinetique/fiche-bilan",
+   "type": "scene",
+   "titre": "Ce qu'il faut retenir (fiche du chapitre)",
+   "competences": [
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "toute la fiche sur une page : définitions, formules encadrées et pièges des huit compétences",
+   "notions": [
+    "bilan",
+    "fiche",
+    "à retenir",
+    "formules"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/chimie/cinetique-tableau/bilan.html",
+    "caption": "Ce qu'il faut retenir (fiche du chapitre)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "schema:phys_ch10_methodes_suivi",
+   "competences": [
+    "C1"
+   ],
+   "methode": "croquis",
+   "approche": "les trois méthodes en trois panneaux peints, la trempe expliquée et le piège « sans trempe »",
+   "notions": [
+    "méthode de suivi",
+    "trempe",
+    "eau glacée",
+    "titrage",
+    "conductimétrie",
+    "pression"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch10_tableau_avancement",
+   "competences": [
+    "C2"
+   ],
+   "methode": "croquis",
+   "approche": "le tableau complet et les deux hypothèses écrites l'une sous l'autre, la plus petite encadrée, le piège du coefficient 2",
+   "notions": [
+    "tableau d'avancement",
+    "x_max",
+    "réactif limitant",
+    "hypothèses",
+    "coefficient"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch10_sigma_vers_x",
+   "competences": [
+    "C3"
+   ],
+   "methode": "croquis",
+   "approche": "la droite σ = f(x) calculée, une mesure lue dessus et le calcul de x = 0,50 mmol, en une seule figure fixe",
+   "notions": [
+    "conductivité",
+    "σ en fonction de x",
+    "x = x_max(σ0 − σ)/(σ0 − σf)",
+    "calcul de x"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch10_tangente_quatre_gestes",
+   "competences": [
+    "C5"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre gestes numérotés sur une courbe calculée, tangente exacte à 8 min, deux points écartés et le calcul complet",
+   "notions": [
+    "tangente",
+    "pente",
+    "vitesse volumique",
+    "calcul",
+    "1/V"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch10_t_demi_quatre_courbes",
+   "competences": [
+    "C7"
+   ],
+   "methode": "croquis",
+   "approche": "t₁/₂ lu sur quatre sortes de courbes (totale, non totale, réactif, σ) : toujours à mi-chemin du palier",
+   "notions": [
+    "t1/2",
+    "x_f/2",
+    "non totale",
+    "σ(t)",
+    "réactif",
+    "piège x_max/2"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch10_unites_redaction",
+   "competences": [
+    "C8",
+    "C5",
+    "C3"
+   ],
+   "methode": "croquis",
+   "approche": "les trois étapes du barème, les conversions qui coûtent des points et un exemple rédigé",
+   "notions": [
+    "rédaction",
+    "unités",
+    "conversions",
+    "V en litres",
+    "mol/m³",
+    "barème"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "sim:phys_ch10_cinetique/tangente-glissante",
+   "type": "simulation",
+   "titre": "La tangente qui glisse : v(t) = (1/V)·dx/dt",
+   "competences": [
+    "C5",
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse le point M sur x(t) : la tangente, le triangle de pente et v se recalculent, la barre verte de v raccourcit",
+   "notions": [
+    "tangente",
+    "vitesse volumique",
+    "dx/dt",
+    "vitesse diminue",
+    "pente",
+    "v nulle à la fin"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch10_cinetique/tangente-glissante.html",
+    "caption": "Glisse le point M : la tangente se couche, v diminue puis s'annule."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:phys_ch10_cinetique/chocs-efficaces-temperature",
+   "type": "scene",
+   "titre": "Chocs efficaces : froid ou chaud",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "des entités peintes s'agitent dans deux récipients ; au chaud, plus rapides, elles font plus de chocs efficaces (éclairs comptés)",
+   "notions": [
+    "chocs efficaces",
+    "température",
+    "interprétation microscopique",
+    "entités",
+    "vitesse"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch10_cinetique/chocs-efficaces.html?vue=temperature",
+    "caption": "Chocs efficaces : froid ou chaud"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:phys_ch10_cinetique/chocs-efficaces-concentration",
+   "type": "scene",
+   "titre": "Chocs efficaces : peu ou beaucoup d'entités",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "même température, plus d'entités dans le même volume : plus de rencontres, plus de chocs efficaces comptés",
+   "notions": [
+    "chocs efficaces",
+    "concentration",
+    "rencontres",
+    "interprétation microscopique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch10_cinetique/chocs-efficaces.html?vue=concentration",
+    "caption": "Chocs efficaces : peu ou beaucoup d'entités"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:phys_ch10_cinetique/chocs-efficaces-temps",
+   "type": "scene",
+   "titre": "Chocs efficaces au cours du temps : la vitesse diminue",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "un seul récipient : les réactifs s'épuisent, l'histogramme des chocs efficaces par 2 s baisse",
+   "notions": [
+    "chocs efficaces",
+    "vitesse diminue",
+    "réactifs consommés",
+    "histogramme"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch10_cinetique/chocs-efficaces.html?vue=temps",
+    "caption": "Chocs efficaces au cours du temps : la vitesse diminue"
+   },
+   "origine": "cree"
+  }
+ ]
+}

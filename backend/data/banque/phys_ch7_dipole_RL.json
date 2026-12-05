@@ -1,0 +1,856 @@
+{
+ "deck_id": "phys_ch7_dipole_RL",
+ "matiere": "pc",
+ "titre": "Dipôle RL",
+ "competences": [
+  {
+   "id": "C1",
+   "label": "Décrire la bobine et utiliser u_b = L·di/dt + r·i",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "u_b = L·di/dt + r·i sert dans tous les exercices RL du national (calcul de u_b sur une courbe en segments, régime permanent u_b = r·I₀) ; les élèves confondent i et la pente di/dt et oublient le terme r·i."
+  },
+  {
+   "id": "C2",
+   "label": "Expliquer le rôle de la bobine : retard, continuité de i, régime permanent",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "Souvent en QCM ; piège classique : croire que la tension de la bobine est continue, ou que la bobine s'oppose au courant lui-même plutôt qu'à ses variations."
+  },
+  {
+   "id": "C3",
+   "label": "Décrire la réponse d'un dipôle RL à un échelon de tension et visualiser i par u_R",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "I₀ = E/(R + r) et la visualisation de i par u_R = R·i tombent presque chaque année."
+  },
+  {
+   "id": "C4",
+   "label": "Établir l'équation différentielle (i ou u_R) à l'établissement et à la rupture",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Question systématique du national ; erreurs fréquentes : oublier r·i, se tromper de membre de droite en u_R (R·E/L), mal traiter la rupture (E = 0)."
+  },
+  {
+   "id": "C5",
+   "label": "Vérifier la solution, trouver A et τ, écrire i(t), u_R(t), u_b(t)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Toujours demandé après l'équation ; les élèves dérivent mal l'exponentielle et ne savent pas identifier A et τ par « vrai pour tout t »."
+  },
+  {
+   "id": "C6",
+   "label": "Connaître τ = L/(R + r), son unité, l'influence de L et de R",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "τ = L/(R + r) et son analyse dimensionnelle reviennent chaque année ; influence de L et R en QCM."
+  },
+  {
+   "id": "C7",
+   "label": "Exploiter les courbes pour trouver τ, I₀, E, r et L",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Cœur des exercices expérimentaux (tangente, 63 %, 37 %, droite di/dt = f(i)) ; erreurs de lecture et de conversion ms/mA."
+  },
+  {
+   "id": "C8",
+   "label": "Calculer l'énergie magnétique E_m = ½·L·i²",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Question courte presque toujours présente ; piège : I₀ double → énergie × 4."
+  }
+ ],
+ "items": [
+  {
+   "id": "scene:phys_ch7_dipole_RL/bobine-objet",
+   "type": "scene",
+   "titre": "La bobine : l'objet, le noyau, le symbole",
+   "competences": [
+    "C1"
+   ],
+   "methode": "scene",
+   "approche": "la bobine peinte (spires, noyau de fer qui augmente L) puis son symbole avec L et r",
+   "notions": [
+    "bobine",
+    "inductance",
+    "henry",
+    "noyau de fer",
+    "symbole de la bobine"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/bobine.html?vue=objet",
+    "caption": "La bobine : l'objet, le noyau, le symbole"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/bobine-mesure",
+   "type": "scene",
+   "titre": "La bobine réelle : r à l'ohmmètre, convention récepteur",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "l'ohmmètre lit r = 10 Ω, puis les flèches i et u_b en convention récepteur",
+   "notions": [
+    "résistance interne",
+    "ohmmètre",
+    "convention récepteur",
+    "u_b = L di/dt + r i"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/bobine.html?vue=mesure",
+    "caption": "La bobine réelle : r à l'ohmmètre, convention récepteur"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/courant-triangle",
+   "type": "simulation",
+   "titre": "Courant triangulaire dans une bobine idéale",
+   "competences": [
+    "C1"
+   ],
+   "methode": "simulation",
+   "approche": "courant en triangle → u_b en créneaux ; on glisse L et le créneau suit u_b = L·di/dt",
+   "notions": [
+    "courant triangulaire",
+    "GBF",
+    "bobine idéale",
+    "di/dt",
+    "créneau"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/triangle.html",
+    "caption": "Courant triangulaire dans une bobine idéale"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/calcul-ub-segments",
+   "type": "scene",
+   "titre": "Calculer u_b sur une courbe en segments",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "calcul pas à pas de di/dt = Δi/Δt sur chaque segment, puis de u_b",
+   "notions": [
+    "pente",
+    "Δi/Δt",
+    "calcul de u_b",
+    "segment"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_segments",
+    "caption": "Calculer u_b sur une courbe en segments"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/deux-lampes",
+   "type": "scene",
+   "titre": "L'expérience des deux lampes",
+   "competences": [
+    "C2"
+   ],
+   "methode": "scene",
+   "approche": "deux lampes, l'une avec R, l'autre avec la bobine : la seconde s'allume en retard",
+   "notions": [
+    "deux lampes",
+    "retard",
+    "auto-induction",
+    "établissement du courant"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/lampes.html",
+    "caption": "L'expérience des deux lampes"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/continuite-i",
+   "type": "scene",
+   "titre": "La continuité de i dans une bobine",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "sur l'expérience des lampes, i ne s'annule pas d'un coup à l'ouverture",
+   "notions": [
+    "continuité de i",
+    "ouverture de K",
+    "auto-induction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/lampes.html?vue=continuite",
+    "caption": "La continuité de i dans une bobine"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/etincelle-diode",
+   "type": "scene",
+   "titre": "Étincelle à la rupture et diode de protection",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "l'interrupteur ouvert fait une étincelle (surtension), la diode en parallèle l'évite",
+   "notions": [
+    "étincelle",
+    "surtension",
+    "diode",
+    "rupture du courant"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/rupture.html?vue=diode",
+    "caption": "Étincelle à la rupture et diode de protection"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/montage-oscilloscope",
+   "type": "scene",
+   "titre": "Le montage RL et l'oscilloscope",
+   "competences": [
+    "C3",
+    "C4"
+   ],
+   "methode": "scene",
+   "approche": "le circuit avec positions 1 et 2, les flèches de tension et les voies de l'oscilloscope (u_R image de i)",
+   "notions": [
+    "montage RL",
+    "oscilloscope",
+    "u_R image de i",
+    "additivité des tensions"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/circuit-rl.html?vue=montage",
+    "caption": "Le montage RL et l'oscilloscope"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/fermeture-K",
+   "type": "scene",
+   "titre": "On ferme K : u_R s'enregistre à l'oscilloscope",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "l'écran de l'oscilloscope enregistre u_R(t) : régime transitoire puis permanent",
+   "notions": [
+    "fermeture de K",
+    "régime transitoire",
+    "régime permanent",
+    "échelon de tension"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/circuit-rl.html?vue=etablissement",
+    "caption": "On ferme K : u_R s'enregistre à l'oscilloscope"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/regimes-I0",
+   "type": "scene",
+   "titre": "i(t), son asymptote I₀ et 5τ",
+   "competences": [
+    "C3",
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la courbe se trace, l'asymptote I₀ = E/(R + r), puis 5τ sépare les deux régimes",
+   "notions": [
+    "I0 = E/(R + r)",
+    "asymptote",
+    "5τ",
+    "régime permanent"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/courbe.html?vue=trace",
+    "caption": "i(t), son asymptote I₀ et 5τ"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/observer-L-R",
+   "type": "simulation",
+   "titre": "L et R au curseur : courant plus lent ou plus faible",
+   "competences": [
+    "C3",
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève change L et R et compare la nouvelle courbe à l'ancienne, avant toute équation",
+   "notions": [
+    "influence de L",
+    "influence de R",
+    "établissement plus lent"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/observer.html",
+    "caption": "L et R au curseur : courant plus lent ou plus faible"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/equation-differentielle",
+   "type": "scene",
+   "titre": "L'équation différentielle de l'établissement",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "sur le montage, additivité puis remplacement, jusqu'à L·di/dt + (R + r)·i = E",
+   "notions": [
+    "équation différentielle",
+    "additivité",
+    "établissement"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_ed",
+    "caption": "L'équation différentielle de l'établissement"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/formes-equation",
+   "type": "scene",
+   "titre": "Deux écritures de la même équation",
+   "competences": [
+    "C4",
+    "C6"
+   ],
+   "methode": "scene",
+   "approche": "diviser par L ou par (R + r) : on reconnaît τ et I₀ dans chaque forme",
+   "notions": [
+    "forme canonique",
+    "diviser par L",
+    "τ di/dt + i = I0"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_ed_formes",
+    "caption": "Deux écritures de la même équation"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/equation-uR",
+   "type": "scene",
+   "titre": "L'équation différentielle en u_R",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "on remplace i = u_R/R et on multiplie par R : le piège du membre de droite R·E/L",
+   "notions": [
+    "équation en u_R",
+    "u_R = R i",
+    "R E / L"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_ed_uR",
+    "caption": "L'équation différentielle en u_R"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/rupture-circuit",
+   "type": "scene",
+   "titre": "La rupture du courant à l'oscilloscope",
+   "competences": [
+    "C4",
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "K passe en 2 : u_R descend sans s'annuler d'un coup",
+   "notions": [
+    "rupture du courant",
+    "décroissance",
+    "u_R(t)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/circuit-rl.html?vue=rupture",
+    "caption": "La rupture du courant à l'oscilloscope"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/verifier-rupture",
+   "type": "scene",
+   "titre": "L'équation et la solution de la rupture",
+   "competences": [
+    "C4",
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "même équation avec 0 à droite, et i(t) = I₀·e^(−t/τ)",
+   "notions": [
+    "équation de rupture",
+    "i = I0 e^(-t/τ)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_ed_rupture",
+    "caption": "L'équation et la solution de la rupture"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/deriver-solution",
+   "type": "scene",
+   "titre": "Dériver la solution exponentielle",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la dérivée de e^(at) écrite pas à pas, puis appliquée à e^(−t/τ)",
+   "notions": [
+    "dérivée de l'exponentielle",
+    "di/dt",
+    "e^(-t/τ)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_derivee_exp",
+    "caption": "Dériver la solution exponentielle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/identifier-tau-A",
+   "type": "scene",
+   "titre": "Résoudre : identifier τ et A",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "on remplace i(t) et di/dt dans l'équation, « vrai pour tout t » donne τ et A",
+   "notions": [
+    "identifier A",
+    "identifier τ",
+    "solution",
+    "vrai pour tout t"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_resolution",
+    "caption": "Résoudre : identifier τ et A"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/descente-37",
+   "type": "scene",
+   "titre": "Rupture : i descend, 37 % à τ",
+   "competences": [
+    "C5",
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "la courbe de rupture, la ligne des 37 % et la tangente à l'origine",
+   "notions": [
+    "37 %",
+    "0,37 I0",
+    "rupture",
+    "tangente"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/rupture.html?vue=descente",
+    "caption": "Rupture : i descend, 37 % à τ"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/dimension-tau",
+   "type": "scene",
+   "titre": "τ est un temps (analyse dimensionnelle)",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "[L]/[R] = [T] par les unités de u_b = L·di/dt et u_R = R·i",
+   "notions": [
+    "analyse dimensionnelle",
+    "unité de τ",
+    "henry sur ohm",
+    "seconde"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_dimension",
+    "caption": "τ est un temps (analyse dimensionnelle)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/influence-L",
+   "type": "simulation",
+   "titre": "Si L double : même palier, τ double",
+   "competences": [
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "deux courbes superposées, on glisse τ' pour lire L'",
+   "notions": [
+    "influence de L",
+    "τ double",
+    "même I0"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/influence.html?vue=L",
+    "caption": "Si L double : même palier, τ double"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/influence-R",
+   "type": "simulation",
+   "titre": "Si R augmente : palier plus bas, τ plus petit",
+   "competences": [
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse le palier de la deuxième courbe : I₀ et τ diminuent",
+   "notions": [
+    "influence de R",
+    "palier",
+    "τ diminue"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/influence.html?vue=R",
+    "caption": "Si R augmente : palier plus bas, τ plus petit"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/tau-tangente",
+   "type": "scene",
+   "titre": "τ par la tangente à l'origine",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "la tangente à l'origine coupe l'asymptote en t = τ",
+   "notions": [
+    "tangente à l'origine",
+    "déterminer τ",
+    "asymptote"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/courbe.html?vue=tangente",
+    "caption": "τ par la tangente à l'origine"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/tau-63",
+   "type": "scene",
+   "titre": "τ par les 63 %",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "horizontale à 0,63·I₀ jusqu'à la courbe, puis verticale vers τ",
+   "notions": [
+    "63 %",
+    "0,63 I0",
+    "déterminer τ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/courbe.html?vue=pourcent",
+    "caption": "τ par les 63 %"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/ub-courbe",
+   "type": "scene",
+   "titre": "La courbe u_b(t) : de E à r·I₀",
+   "competences": [
+    "C7",
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "u_b part de E (i = 0) et descend vers r·I₀ en régime permanent",
+   "notions": [
+    "u_b(t)",
+    "u_b(0) = E",
+    "r I0",
+    "régime permanent"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/courbe.html?vue=ub",
+    "caption": "La courbe u_b(t) : de E à r·I₀"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/trouver-r-L",
+   "type": "scene",
+   "titre": "Trouver r et L à partir des courbes",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "U_R max → I₀ → r, puis τ → L = τ·(R + r), avec le piège des conversions",
+   "notions": [
+    "trouver r",
+    "trouver L",
+    "L = τ (R + r)",
+    "conversion"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/figures.html?fig=fig_r_L",
+    "caption": "Trouver r et L à partir des courbes"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/droite-didt",
+   "type": "scene",
+   "titre": "La droite di/dt = f(i) (national 2024 N)",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "ordonnée à l'origine E/L, pente −1/τ, abscisse à l'origine I₀",
+   "notions": [
+    "droite di/dt = f(i)",
+    "pente -1/τ",
+    "E/L",
+    "national 2024"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/droite.html",
+    "caption": "La droite di/dt = f(i) (national 2024 N)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/national-2023-tangente",
+   "type": "scene",
+   "titre": "National 2023 N : lire I₀ et τ par la tangente",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "la figure du sujet s'anime : asymptote, tangente (T), lecture τ = 2 ms",
+   "notions": [
+    "national 2023",
+    "exercice",
+    "tangente",
+    "lecture de τ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/national-pas-a-pas.html?sujet=rl2023n&etape=5",
+    "caption": "National 2023 N : lire I₀ et τ par la tangente"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/national-2023-equation",
+   "type": "scene",
+   "titre": "National 2023 N : établir l'équation",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "la correction jouée sur le montage du sujet",
+   "notions": [
+    "national 2023",
+    "équation différentielle",
+    "correction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/national-pas-a-pas.html?sujet=rl2023n&etape=1",
+    "caption": "National 2023 N : établir l'équation"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/national-2023-constantes",
+   "type": "scene",
+   "titre": "National 2023 N : τ, A et B",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la correction : dériver, remplacer, identifier τ, A et B avec i(0) = 0",
+   "notions": [
+    "national 2023",
+    "constantes A et B",
+    "condition initiale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/national-pas-a-pas.html?sujet=rl2023n&etape=3",
+    "caption": "National 2023 N : τ, A et B"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/energie-barre",
+   "type": "scene",
+   "titre": "L'énergie de la bobine : la barre E_m suit i²",
+   "competences": [
+    "C8"
+   ],
+   "methode": "animation",
+   "approche": "E_m monte avec i puis se vide dans R (effet Joule) à la rupture",
+   "notions": [
+    "énergie magnétique",
+    "E_m = ½ L i²",
+    "effet Joule"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/energie.html?vue=barre",
+    "caption": "L'énergie de la bobine : la barre E_m suit i²"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch7_dipole_RL/energie-carre",
+   "type": "simulation",
+   "titre": "Si I₀ double, E_m × 4",
+   "competences": [
+    "C8"
+   ],
+   "methode": "simulation",
+   "approche": "le carré de côté i (aire i²) grandit ; on règle I₀ et L au curseur",
+   "notions": [
+    "énergie × 4",
+    "I0 double",
+    "i au carré"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rl-tableau/energie-carre.html",
+    "caption": "Si I₀ double, E_m × 4"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "schema:phys_ch7_rl_convention_bobine",
+   "competences": [
+    "C1"
+   ],
+   "methode": "croquis",
+   "approche": "une figure fixe : convention récepteur, la relation en vraie fraction, et les trois cas du signe de di/dt côte à côte",
+   "notions": [
+    "convention récepteur",
+    "u_b = L di/dt + r i",
+    "bobine idéale",
+    "signe de di/dt"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch7_rl_continuite_i",
+   "competences": [
+    "C2"
+   ],
+   "methode": "croquis",
+   "approche": "i(t) et u_b(t) calculés sur le même axe des temps : i ne saute jamais, u_b saute à la fermeture (0 → E) et à l'ouverture (r·I₀ → −R·I₀)",
+   "notions": [
+    "continuité de i",
+    "saut de tension",
+    "fermeture",
+    "ouverture",
+    "auto-induction"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch7_rl_equation_etapes",
+   "competences": [
+    "C4"
+   ],
+   "methode": "croquis",
+   "approche": "le circuit et les trois lignes numérotées (additivité, remplacer, ranger), la forme divisée par L et la rupture, avec le piège du r·i",
+   "notions": [
+    "équation différentielle",
+    "additivité",
+    "rupture E = 0",
+    "forme canonique"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch7_rl_lire_tau",
+   "competences": [
+    "C7",
+    "C6"
+   ],
+   "methode": "croquis",
+   "approche": "les deux lectures de τ (tangente et 63 % / 37 %) sur des courbes calculées, établissement et rupture côte à côte",
+   "notions": [
+    "tangente à l'origine",
+    "63 %",
+    "37 %",
+    "lecture de τ"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch7_rl_solutions",
+   "competences": [
+    "C5",
+    "C3"
+   ],
+   "methode": "croquis",
+   "approche": "tableau à deux colonnes établissement / rupture : équation, condition initiale, i(t), A, τ, u_R, u_b et vignettes calculées",
+   "notions": [
+    "solution",
+    "i(t)",
+    "u_b(t)",
+    "condition initiale",
+    "A = I0 = E/(R + r)"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "anim:phys_ch7_dipole_RL/ub-pente",
+   "type": "scene",
+   "titre": "u_b se lit sur la pente de i(t) (bobine réelle)",
+   "competences": [
+    "C1",
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "segment par segment, le triangle de pente donne di/dt puis u_b = L·di/dt + r·i se trace dessous : le terme r·i fait pencher u_b, et u_b saute quand la pente change",
+   "notions": [
+    "pente",
+    "di/dt",
+    "bobine réelle",
+    "r i",
+    "calcul de u_b",
+    "courant en segments"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch7_dipole_RL/ub-pente.html",
+    "caption": "u_b = L·di/dt + r·i sur un courant en montée, palier, descente"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:phys_ch7_dipole_RL/identifier-A-tau",
+   "type": "simulation",
+   "titre": "Trouver A et τ : la courbe qui vérifie l'équation",
+   "competences": [
+    "C5",
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse A et τ d'une courbe d'essai sur les points mesurés ; les deux conditions (R + r)·A = E et L/τ = R + r passent du rose au vert",
+   "notions": [
+    "identifier A",
+    "identifier τ",
+    "vérifier la solution",
+    "vrai pour tout t",
+    "ajuster la courbe"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch7_dipole_RL/identifier-A-tau.html",
+    "caption": "Glisse A (point jaune) et τ (point cyan) jusqu'à ce que la courbe passe par les points"
+   },
+   "origine": "cree"
+  }
+ ]
+}

@@ -1,0 +1,1030 @@
+{
+ "deck_id": "math_ch6_nombres_complexes",
+ "matiere": "maths",
+ "titre": "Nombres complexes (première partie)",
+ "competences": [
+  {
+   "id": "K1",
+   "label": "Connaître ℂ et la forme algébrique : i² = −1, partie réelle, partie imaginaire, réel, imaginaire pur, égalité, puissances de i",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "notion de départ, utilisée partout mais rarement notée seule au national (une puissance de i, une égalité de deux complexes) ; peu d'erreurs une fois i² = −1 acquis"
+  },
+  {
+   "id": "K2",
+   "label": "Calculer sous forme algébrique : produit, carré, puissance, quotient par le conjugué du dénominateur",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "tombe chaque année dans l'exercice des complexes (vérifier b = (1 + i)a, écrire un quotient sous forme algébrique) ; erreur fréquente : (1 − i)(1 + i) = 0, oubli de multiplier aussi le numérateur"
+  },
+  {
+   "id": "K3",
+   "label": "Représenter un complexe dans le plan : image, affixe d'un point, d'un vecteur, du milieu ; parallélogramme",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "l'affixe d'un vecteur z_B − z_A et du milieu sont les outils de toutes les questions de géométrie du national ; piège : z_A − z_B au lieu de z_B − z_A"
+  },
+  {
+   "id": "K4",
+   "label": "Utiliser le conjugué : symétrie par rapport à l'axe réel, propriétés, z + z̄, z − z̄, z·z̄ ; résoudre une équation avec z̄",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "les élèves confondent z̄ et −z et ne pensent pas à poser z = x + iy pour une équation où z̄ apparaît"
+  },
+  {
+   "id": "K5",
+   "label": "Calculer un module et une distance : |z| = √(a² + b²) = OM, propriétés, AB = |z_B − z_A|",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "module demandé chaque année (forme trigonométrique, distance, nature d'un triangle) ; pièges : i² sous la racine, |z + z′| = |z| + |z′|"
+  },
+  {
+   "id": "K6",
+   "label": "Déterminer un argument et passer de la forme algébrique à la forme trigonométrique, et réciproquement",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "question systématique du national (2017 N, 2023 N, 2024 N…) ; l'erreur la plus fréquente du chapitre : garder l'angle de base sans regarder les signes de a et b (θ = π/6 pour −√3 + i), ou une fausse forme avec un moins devant le cosinus"
+  },
+  {
+   "id": "K7",
+   "label": "Calculer avec la forme trigonométrique : produit, quotient, inverse, conjugué, puissance (Moivre)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "argument d'un produit ou d'un quotient et Moivre (montrer qu'une puissance est réelle) reviennent chaque session (2017 N, 2020 R, 2023 R, 2024 N) ; les élèves multiplient les arguments au lieu de les additionner"
+  },
+  {
+   "id": "K8",
+   "label": "Interpréter géométriquement : milieu, distance, égalité de distances, alignement, angle de deux vecteurs, orthogonalité, nature d'un triangle, ensembles de points (cercle, médiatrice, droite)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "la dernière question de l'exercice des complexes au national (nature d'un triangle, points alignés, ensemble de points) ; la traduction module → distance et argument du quotient → angle est mal maîtrisée, et le centre d'un cercle |z + 1 − i| = r est souvent mal lu"
+  }
+ ],
+ "items": [
+  {
+   "id": "anim:math_ch6_nombres_complexes/ensembles-cercle",
+   "type": "scene",
+   "titre": "Ensemble |z − (1 + i)| = 2 : M parcourt le cercle",
+   "competences": [
+    "K8",
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "la condition traduite en distance (|z − z_A| = AM), puis M tourne autour de A en traçant le cercle ; piège du signe pour lire le centre",
+   "notions": [
+    "ensemble de points",
+    "cercle",
+    "|z − a| = r",
+    "centre et rayon",
+    "lieu géométrique",
+    "distance AM"
+   ],
+   "origine": "cree",
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch6_nombres_complexes/ensembles.html?vue=cercle",
+    "caption": "Ensemble |z − (1 + i)| = 2 : M parcourt le cercle"
+   }
+  },
+  {
+   "id": "anim:math_ch6_nombres_complexes/ensembles-mediatrice",
+   "type": "scene",
+   "titre": "Ensemble |z − 2| = |z − 2i| : la médiatrice",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "AM = BM lu dans les modules, M glisse sur la droite avec les deux segments codés égaux, puis l'équation y = x retrouvée avec z = x + iy",
+   "notions": [
+    "ensemble de points",
+    "médiatrice",
+    "|z − a| = |z − b|",
+    "équidistant",
+    "AM = BM",
+    "droite y = x"
+   ],
+   "origine": "cree",
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch6_nombres_complexes/ensembles.html?vue=mediatrice",
+    "caption": "Ensemble |z − 2| = |z − 2i| : la médiatrice"
+   }
+  },
+  {
+   "id": "sim:math_ch6_nombres_complexes/ensembles-libre",
+   "type": "simulation",
+   "titre": "Glisse M : est-il sur la médiatrice de [AB] ?",
+   "competences": [
+    "K8",
+    "K5"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève déplace M lui-même et compare AM = |z − 2| et BM = |z − 2i| : le tableau dit quand M est sur l'ensemble",
+   "notions": [
+    "ensemble de points",
+    "médiatrice",
+    "distance",
+    "module",
+    "AM et BM",
+    "point M à déplacer"
+   ],
+   "origine": "cree",
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch6_nombres_complexes/ensembles.html?vue=libre",
+    "caption": "Glisse M : est-il sur la médiatrice de [AB] ?"
+   }
+  },
+  {
+   "id": "sim:math_ch6_nombres_complexes/forme-trigo-quadrants",
+   "type": "simulation",
+   "titre": "Glisse M sur le cercle : les signes de a et b choisissent θ",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève met M dans n'importe quel quart : les valeurs exactes, l'angle de base α et la règle θ = α, π − α, −π + α ou −α se réécrivent",
+   "notions": [
+    "forme trigonométrique",
+    "argument",
+    "quart du plan",
+    "signes de a et b",
+    "angle de base",
+    "π − θ",
+    "angles remarquables"
+   ],
+   "origine": "cree",
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch6_nombres_complexes/forme-trigo.html?vue=quadrants",
+    "caption": "Glisse M sur le cercle : les signes de a et b choisissent θ"
+   }
+  },
+  {
+   "id": "anim:math_ch6_nombres_complexes/forme-trigo-methode",
+   "type": "scene",
+   "titre": "La méthode complète pour −1 − i√3 (troisième quart)",
+   "competences": [
+    "K6",
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "la méthode en quatre étapes sur un point du troisième quart : r, r en facteur, angle de base π/3 en orange, puis θ = −2π/3 choisi par les signes",
+   "notions": [
+    "forme trigonométrique",
+    "méthode",
+    "−1 − i√3",
+    "troisième quart",
+    "−2π/3",
+    "module",
+    "argument"
+   ],
+   "origine": "cree",
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch6_nombres_complexes/forme-trigo.html?vue=methode",
+    "caption": "La méthode complète pour −1 − i√3 (troisième quart)"
+   }
+  },
+  {
+   "id": "schema:math_ch6_croquis_module_argument",
+   "titre": "Croquis — Module et argument : r = OM, θ = (u, OM)",
+   "competences": [
+    "K5",
+    "K6"
+   ],
+   "methode": "croquis",
+   "approche": "une seule figure fixe et légendée où r, a, b et θ se voient ensemble, avec cos θ = a/r, sin θ = b/r et l'exemple 1 + i√3",
+   "notions": [
+    "module",
+    "argument",
+    "cos θ = a/r",
+    "sin θ = b/r",
+    "distance OM",
+    "forme trigonométrique"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch6_croquis_quatre_quarts",
+   "titre": "Croquis — Les quatre quarts : θ, π − θ, −π + θ, −θ",
+   "competences": [
+    "K6"
+   ],
+   "methode": "croquis",
+   "approche": "la fiche résumé des quatre cas de signes, avec les quatre points ±√3 ± i et leurs angles, à garder sous les yeux",
+   "notions": [
+    "quart du plan",
+    "signes de a et b",
+    "π − θ",
+    "π + θ",
+    "−θ",
+    "argument",
+    "angle de base"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch6_croquis_quotient_conjugue",
+   "titre": "Croquis — Le quotient : multiplier par le conjugué",
+   "competences": [
+    "K2",
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "le calcul (3 + i)/(1 − i) = 1 + 2i en vraies fractions, dénominateur et numérateur séparés, avec le piège (1 − i)(1 + i) = 0",
+   "notions": [
+    "quotient",
+    "conjugué du dénominateur",
+    "forme algébrique",
+    "diviser deux complexes",
+    "a² + b²"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch6_croquis_regles_trigo",
+   "titre": "Croquis — Modules multipliés, arguments additionnés, Moivre",
+   "competences": [
+    "K7"
+   ],
+   "methode": "croquis",
+   "approche": "le produit (1 + i)(1 + i√3) placé exactement (module 2√2, angle 7π/12) à côté de toutes les règles et de la formule de Moivre",
+   "notions": [
+    "produit",
+    "quotient",
+    "inverse",
+    "arguments additionnés",
+    "Moivre",
+    "puissance",
+    "règles des arguments"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch6_croquis_dictionnaire_geometrie",
+   "titre": "Croquis — Le dictionnaire : écriture complexe ↔ figure",
+   "competences": [
+    "K8",
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "un tableau de traduction (module → distance, cercle, médiatrice ; quotient Q → angle, alignés, perpendiculaires, rectangle isocèle) avec mini-figures",
+   "notions": [
+    "interprétation géométrique",
+    "alignement",
+    "orthogonalité",
+    "angle de deux vecteurs",
+    "nature d'un triangle",
+    "ensemble de points",
+    "médiatrice",
+    "cercle"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch6_croquis_equation_conjugue",
+   "titre": "Croquis — Résoudre 2z + z̄ = 3 − i : poser z = x + iy",
+   "competences": [
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "la méthode d'identification écrite en étapes numérotées, avec z et z̄ symétriques sur une petite figure",
+   "notions": [
+    "équation avec conjugué",
+    "z barre",
+    "poser z = x + iy",
+    "identifier",
+    "parties réelle et imaginaire",
+    "symétrique"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/i-quart-de-tour",
+   "type": "scene",
+   "titre": "Le nombre i : un quart de tour",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "i vu comme une rotation d'un quart de tour : deux quarts de tour donnent −1, d'où i² = −1",
+   "notions": [
+    "nombre i",
+    "i au carré égale moins un",
+    "i² = −1",
+    "quart de tour",
+    "rotation"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/nombre-i.html?vue=quart",
+    "caption": "Le nombre i : un quart de tour"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/puissances-de-i",
+   "type": "scene",
+   "titre": "Les puissances de i reviennent tous les quatre",
+   "competences": [
+    "K1"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève fait tourner les puissances de i sur le cercle : le cycle 1, i, −1, −i se voit et le reste de la division par 4 se lit",
+   "notions": [
+    "puissances de i",
+    "i puissance n",
+    "cycle de 4",
+    "i⁴ = 1",
+    "division euclidienne par 4"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/nombre-i.html?vue=cycle",
+    "caption": "Les puissances de i reviennent tous les quatre"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/reels-imaginaires-purs",
+   "type": "scene",
+   "titre": "Réels et imaginaires purs",
+   "competences": [
+    "K1",
+    "K8"
+   ],
+   "methode": "scene",
+   "approche": "les réels sur l'axe réel, les imaginaires purs sur l'axe imaginaire : reconnaître Re(z) = 0 ou Im(z) = 0 sur la figure",
+   "notions": [
+    "réel",
+    "imaginaire pur",
+    "partie réelle nulle",
+    "partie imaginaire nulle",
+    "axe réel",
+    "axe imaginaire"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/plan.html?vue=purs",
+    "caption": "Réels et imaginaires purs"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/egalite-deux-equations",
+   "type": "scene",
+   "titre": "Égalité de deux complexes : deux équations",
+   "competences": [
+    "K1",
+    "K4"
+   ],
+   "methode": "scene",
+   "approche": "le calcul écrit pas à pas : identifier les parties réelles puis les parties imaginaires",
+   "notions": [
+    "égalité de deux complexes",
+    "identifier",
+    "parties réelles",
+    "parties imaginaires",
+    "deux équations"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/calculs.html?vue=a5",
+    "caption": "Égalité de deux complexes : deux équations"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/produit-algebrique",
+   "type": "scene",
+   "titre": "Somme et produit : on développe, i² = −1",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "un produit développé ligne par ligne, le i² remplacé par −1 au moment où il apparaît",
+   "notions": [
+    "produit de complexes",
+    "développer",
+    "somme",
+    "i² = −1",
+    "forme algébrique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/calculs.html?vue=c1",
+    "caption": "Somme et produit : on développe, i² = −1"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/quotient-conjugue",
+   "type": "scene",
+   "titre": "Le quotient : multiplier par le conjugué du dénominateur",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "le calcul du quotient écrit à la craie comme au cahier, étape par étape",
+   "notions": [
+    "quotient",
+    "conjugué du dénominateur",
+    "diviser",
+    "forme algébrique d'un quotient",
+    "inverse"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/calculs.html?vue=c4",
+    "caption": "Le quotient : multiplier par le conjugué du dénominateur"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/z-fois-conjugue",
+   "type": "scene",
+   "titre": "Un complexe fois son conjugué : un réel",
+   "competences": [
+    "K2",
+    "K4"
+   ],
+   "methode": "scene",
+   "approche": "(a + ib)(a − ib) = a² + b² calculé : on voit le i disparaître",
+   "notions": [
+    "z fois z barre",
+    "conjugué",
+    "a² + b²",
+    "réel positif"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/calculs.html?vue=c3",
+    "caption": "Un complexe fois son conjugué : un réel"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/placer-un-point",
+   "type": "scene",
+   "titre": "Le plan complexe : un complexe, un point",
+   "competences": [
+    "K3",
+    "K1"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse M dans le plan et lit son affixe a + ib : point ↔ complexe",
+   "notions": [
+    "plan complexe",
+    "image d'un complexe",
+    "affixe",
+    "point M(a ; b)",
+    "forme algébrique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/plan.html?vue=placer",
+    "caption": "Le plan complexe : un complexe, un point"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/affixe-vecteur",
+   "type": "scene",
+   "titre": "L'affixe d'un vecteur : arrivée moins départ",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "le vecteur AB tracé comme un déplacement : son affixe z_B − z_A se lit sur la figure, et le parallélogramme",
+   "notions": [
+    "affixe d'un vecteur",
+    "z_B − z_A",
+    "arrivée moins départ",
+    "parallélogramme",
+    "vecteurs égaux"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/vecteur.html?vue=vecteur",
+    "caption": "L'affixe d'un vecteur : arrivée moins départ"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/affixe-milieu",
+   "type": "scene",
+   "titre": "L'affixe du milieu",
+   "competences": [
+    "K3",
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "le milieu construit sur la figure, son affixe (z_A + z_B)/2 calculée à côté",
+   "notions": [
+    "milieu",
+    "affixe du milieu",
+    "moyenne des affixes"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/vecteur.html?vue=milieu",
+    "caption": "L'affixe du milieu"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/conjugue-miroir",
+   "type": "scene",
+   "titre": "Le conjugué : le reflet dans l'axe réel",
+   "competences": [
+    "K4"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse M, son reflet M′ d'affixe z̄ suit dans l'axe réel",
+   "notions": [
+    "conjugué",
+    "z barre",
+    "symétrique",
+    "axe réel",
+    "miroir"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/conjugue.html?vue=miroir",
+    "caption": "Le conjugué : le reflet dans l'axe réel"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/conjugue-reel",
+   "type": "scene",
+   "titre": "z̄ = z : reconnaître un réel ; z + z̄ et z − z̄",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "les points qui sont leur propre reflet sont les réels ; z + z̄ = 2Re(z), z − z̄ = 2i Im(z) montrés sur la figure",
+   "notions": [
+    "z barre égale z",
+    "réel",
+    "z + z̄",
+    "z − z̄",
+    "imaginaire pur",
+    "2Re(z)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/conjugue.html?vue=reel",
+    "caption": "z̄ = z : reconnaître un réel ; z + z̄ et z − z̄"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/module-triangle",
+   "type": "scene",
+   "titre": "Le module : une distance",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "le triangle rectangle OHM et Pythagore : |3 + 4i| = 5 vu comme la longueur OM",
+   "notions": [
+    "module",
+    "distance OM",
+    "Pythagore",
+    "√(a² + b²)",
+    "valeur absolue d'un complexe"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/module.html?vue=triangle",
+    "caption": "Le module : une distance"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/module-cercle",
+   "type": "scene",
+   "titre": "Même module, même cercle",
+   "competences": [
+    "K5",
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "M glisse sur le cercle de rayon 5 : tous ses points ont le même module ; piège du i² sous la racine",
+   "notions": [
+    "module",
+    "cercle de centre O",
+    "même module",
+    "pas de i dans la racine"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/module.html?vue=cercle",
+    "caption": "Même module, même cercle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/module-produit",
+   "type": "scene",
+   "titre": "Le module d'un produit et le piège de la somme",
+   "competences": [
+    "K5",
+    "K7"
+   ],
+   "methode": "scene",
+   "approche": "les propriétés du module (produit, quotient, puissance) et le contre-exemple de la somme",
+   "notions": [
+    "module d'un produit",
+    "module d'un quotient",
+    "|zⁿ| = |z|ⁿ",
+    "|z + z′|",
+    "propriétés du module"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/modules.html?vue=produit",
+    "caption": "Le module d'un produit et le piège de la somme"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/distance-ab",
+   "type": "scene",
+   "titre": "La distance AB = |z_B − z_A|",
+   "competences": [
+    "K5",
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "la distance entre deux points calculée comme un module, le segment AB tracé",
+   "notions": [
+    "distance",
+    "AB = |z_B − z_A|",
+    "longueur d'un segment",
+    "module"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/vecteur.html?vue=distance",
+    "caption": "La distance AB = |z_B − z_A|"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/argument-angle",
+   "type": "scene",
+   "titre": "L'argument : l'angle (u, OM)",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève fait tourner M sur le cercle : l'angle orienté θ suit, le module reste le même",
+   "notions": [
+    "argument",
+    "angle orienté",
+    "arg z",
+    "à 2π près",
+    "cercle"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/argument.html?vue=angle",
+    "caption": "L'argument : l'angle (u, OM)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/argument-axes",
+   "type": "scene",
+   "titre": "Arguments des réels et des imaginaires purs",
+   "competences": [
+    "K6"
+   ],
+   "methode": "scene",
+   "approche": "les quatre directions des axes : 0, π, π/2, −π/2 ; 0 n'a pas d'argument",
+   "notions": [
+    "argument d'un réel",
+    "argument d'un imaginaire pur",
+    "0 pas d'argument",
+    "π/2"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/argument.html?vue=axes",
+    "caption": "Arguments des réels et des imaginaires purs"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/argument-quadrants",
+   "type": "scene",
+   "titre": "Les signes choisissent le quart",
+   "competences": [
+    "K6"
+   ],
+   "methode": "scene",
+   "approche": "quatre points de même module, de même angle de base π/6, dans les quatre quarts : la règle des signes",
+   "notions": [
+    "quart du plan",
+    "signes de a et b",
+    "π − θ",
+    "−θ",
+    "angle de base"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/argument.html?vue=quadrants",
+    "caption": "Les signes choisissent le quart"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/forme-trigo-passage",
+   "type": "scene",
+   "titre": "La forme trigonométrique z = r(cos θ + i sin θ)",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "le passage écrit à côté de la figure : r, puis cos θ et sin θ, puis θ",
+   "notions": [
+    "forme trigonométrique",
+    "r(cos θ + i sin θ)",
+    "module et argument",
+    "passer à la forme trigonométrique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/trig.html?vue=passage",
+    "caption": "La forme trigonométrique z = r(cos θ + i sin θ)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/forme-trigo-signes",
+   "type": "scene",
+   "titre": "−√3 + i : l'angle π − π/6",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "un exemple du deuxième quart fait sur la figure : l'angle π − π/6 = 5π/6",
+   "notions": [
+    "forme trigonométrique",
+    "deuxième quart",
+    "π − θ",
+    "5π/6",
+    "−√3 + i"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/trig.html?vue=signes",
+    "caption": "−√3 + i : l'angle π − π/6"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/fausses-formes",
+   "type": "scene",
+   "titre": "Deux fausses formes trigonométriques",
+   "competences": [
+    "K6"
+   ],
+   "methode": "scene",
+   "approche": "le piège : un moins devant le cosinus ou un module négatif, corrigé avec les angles associés",
+   "notions": [
+    "fausse forme trigonométrique",
+    "moins devant le cosinus",
+    "module négatif",
+    "angles associés",
+    "piège"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/trig.html?vue=faux",
+    "caption": "Deux fausses formes trigonométriques"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/angles-remarquables",
+   "type": "scene",
+   "titre": "Le tableau des angles remarquables",
+   "competences": [
+    "K6"
+   ],
+   "methode": "scene",
+   "approche": "le tableau des cosinus et sinus de π/6, π/4, π/3, π/2 relu sur le cercle trigonométrique",
+   "notions": [
+    "angles remarquables",
+    "cos π/3",
+    "sin π/6",
+    "cercle trigonométrique",
+    "tableau des valeurs"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/angles.html?vue=tableau",
+    "caption": "Le tableau des angles remarquables"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/forme-trigo-retour",
+   "type": "scene",
+   "titre": "Retour : de la forme trigonométrique à la forme algébrique",
+   "competences": [
+    "K6"
+   ],
+   "methode": "scene",
+   "approche": "le chemin inverse : calculer r cos θ et r sin θ",
+   "notions": [
+    "forme algébrique",
+    "r cos θ",
+    "r sin θ",
+    "réciproque",
+    "de la forme trigonométrique à la forme algébrique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/trig.html?vue=retour",
+    "caption": "Retour : de la forme trigonométrique à la forme algébrique"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/produit-arguments",
+   "type": "scene",
+   "titre": "Le produit : modules multipliés, arguments additionnés",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "le produit dessiné : l'angle de zz′ est la somme des angles, sa longueur le produit des modules",
+   "notions": [
+    "produit",
+    "arguments additionnés",
+    "modules multipliés",
+    "arg(zz′)",
+    "forme trigonométrique d'un produit"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/produit.html?vue=carre",
+    "caption": "Le produit : modules multipliés, arguments additionnés"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/fois-i",
+   "type": "scene",
+   "titre": "Multiplier par i : un quart de tour",
+   "competences": [
+    "K7",
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "multiplier par i fait tourner le point d'un quart de tour, module inchangé",
+   "notions": [
+    "multiplier par i",
+    "quart de tour",
+    "rotation",
+    "arg i = π/2"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/produit.html?vue=fois_i",
+    "caption": "Multiplier par i : un quart de tour"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/conjugue-inverse",
+   "type": "scene",
+   "titre": "Le conjugué, l'inverse, le quotient : l'angle change de signe",
+   "competences": [
+    "K7",
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "z̄ et 1/z dessinés à partir de z : l'argument devient −θ",
+   "notions": [
+    "argument du conjugué",
+    "argument de l'inverse",
+    "−θ",
+    "quotient",
+    "opposé"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/produit.html?vue=inverses",
+    "caption": "Le conjugué, l'inverse, le quotient : l'angle change de signe"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/moivre-spirale",
+   "type": "scene",
+   "titre": "Moivre : la puissance multiplie l'angle",
+   "competences": [
+    "K7"
+   ],
+   "methode": "simulation",
+   "approche": "les puissances successives tournent en spirale : l'élève voit nθ grandir et rⁿ changer",
+   "notions": [
+    "Moivre",
+    "puissance",
+    "zⁿ",
+    "nθ",
+    "rⁿ",
+    "spirale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/moivre.html?vue=spirale",
+    "caption": "Moivre : la puissance multiplie l'angle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/moivre-reel",
+   "type": "scene",
+   "titre": "Une puissance réelle (national 2020 R)",
+   "competences": [
+    "K7"
+   ],
+   "methode": "scene",
+   "approche": "montrer qu'une puissance est réelle : l'argument nθ tombe sur un multiple de π (exercice du national)",
+   "notions": [
+    "Moivre",
+    "puissance réelle",
+    "nθ multiple de π",
+    "national 2020"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/moivre.html?vue=reel",
+    "caption": "Une puissance réelle (national 2020 R)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/points-alignes",
+   "type": "scene",
+   "titre": "Trois points alignés : un quotient réel",
+   "competences": [
+    "K8"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève déplace C : le quotient (z_C − z_A)/(z_B − z_A) est réel exactement quand C est sur la droite (AB)",
+   "notions": [
+    "alignement",
+    "points alignés",
+    "quotient réel",
+    "colinéaires",
+    "angle de deux vecteurs"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/alignement.html?vue=alignes",
+    "caption": "Trois points alignés : un quotient réel"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/nature-triangle",
+   "type": "scene",
+   "titre": "La nature d'un triangle",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "triangle équilatéral par les distances, triangle rectangle isocèle par le quotient égal à i",
+   "notions": [
+    "nature d'un triangle",
+    "rectangle isocèle",
+    "équilatéral",
+    "quotient égal à i",
+    "orthogonal"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/alignement.html?vue=triangle",
+    "caption": "La nature d'un triangle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/egalite-distances-2025",
+   "type": "scene",
+   "titre": "Égalité de distances (national 2025 N)",
+   "competences": [
+    "K8",
+    "K5"
+   ],
+   "methode": "scene",
+   "approche": "l'exercice du national 2025 joué sur sa figure : deux modules égaux, deux distances égales",
+   "notions": [
+    "égalité de distances",
+    "OA = OB",
+    "isocèle",
+    "national 2025"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/conjugue.html?vue=distances",
+    "caption": "Égalité de distances (national 2025 N)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch6_nombres_complexes/national-2023",
+   "type": "scene",
+   "titre": "National 2023 N : la figure de l'exercice",
+   "competences": [
+    "K8",
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "un exercice complet du national 2023 corrigé sur sa propre figure",
+   "notions": [
+    "national 2023",
+    "exercice du bac",
+    "affixes",
+    "alignement",
+    "triangle"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/operations-formes-tableau/alignement.html?vue=n2023",
+    "caption": "National 2023 N : la figure de l'exercice"
+   },
+   "origine": "verse"
+  }
+ ]
+}

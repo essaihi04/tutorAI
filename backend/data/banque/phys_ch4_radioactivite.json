@@ -1,0 +1,963 @@
+{
+ "deck_id": "phys_ch4_radioactivite",
+ "matiere": "pc",
+ "titre": "Décroissance radioactive",
+ "competences": [
+  {
+   "id": "C1",
+   "label": "Donner la composition d'un noyau et reconnaître des isotopes",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "question de démarrage presque chaque année (Z, N = A − Z), facile : points rapides mais pas discriminante"
+  },
+  {
+   "id": "C2",
+   "label": "Lire le diagramme (N, Z) et prévoir la stabilité d'un noyau",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "tombe moins souvent, mais les élèves inversent β⁻/β⁺ selon la position au-dessus ou au-dessous de la vallée"
+  },
+  {
+   "id": "C3",
+   "label": "Définir la radioactivité et appliquer les lois de Soddy",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "les lois de Soddy servent à chaque équation du national ; la définition (spontanée, aléatoire, inéluctable) est souvent demandée"
+  },
+  {
+   "id": "C4",
+   "label": "Écrire les désintégrations α, β⁻, β⁺ et la désexcitation γ",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "équation demandée chaque année au national (2021 N, 2022 N, 2025 N…) ; erreurs fréquentes sur le Z de l'électron/positon et sur β⁺"
+  },
+  {
+   "id": "C5",
+   "label": "Exploiter une famille radioactive (nombre de α et de β⁻)",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "tombe certaines années (2024 R) ; le système sur A et Z est mal posé (oubli de 2x, signe de y)"
+  },
+  {
+   "id": "C6",
+   "label": "Connaître et exploiter la loi de décroissance N(t) = N₀·e^(−λt), λ et τ",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "loi au cœur de tous les exercices : courbe N(t), tangente à l'origine, τ, droite ln N"
+  },
+  {
+   "id": "C7",
+   "label": "Définir et calculer la demi-vie t½ = ln2/λ, N₀/2ⁿ et les pourcentages",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "demi-vie lue ou calculée chaque année ; les pourcentages (restants/désintégrés) et N₀/2ⁿ piègent beaucoup d'élèves"
+  },
+  {
+   "id": "C8",
+   "label": "Définir et calculer l'activité a = λ·N et le nombre de noyaux N = (m/M)·N_A",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "activité demandée chaque année ; conversions (λ en s⁻¹, t½ en s, m en g) sont la première source d'erreurs"
+  },
+  {
+   "id": "C9",
+   "label": "Dater un échantillon : t = (1/λ)·ln(a₀/a)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "datation fréquente (2020 R, 2022 R) ; rapport inversé ln(a/a₀), unités de λ et rapport fils/père d'une roche mal maîtrisés"
+  }
+ ],
+ "items": [
+  {
+   "id": "scene:phys_ch4_radioactivite/noyau-notation",
+   "type": "scene",
+   "titre": "La notation ᴬ_Z X et la composition du noyau",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "les nucléons comptés un à un sur le noyau peint, puis A, Z et N = A − Z écrits",
+   "notions": [
+    "notation A Z X",
+    "nombre de masse",
+    "numéro atomique",
+    "nombre de neutrons",
+    "nucléons",
+    "composition du noyau"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/noyau.html?vue=notation",
+    "caption": "La notation ᴬ_Z X et la composition du noyau"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/noyau-isotopes",
+   "type": "scene",
+   "titre": "Les isotopes : même Z, A différents",
+   "competences": [
+    "C1"
+   ],
+   "methode": "scene",
+   "approche": "noyaux isotopes peints côte à côte, même nombre de protons",
+   "notions": [
+    "isotope",
+    "nucléide",
+    "élément chimique",
+    "même Z"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/noyau.html?vue=isotopes",
+    "caption": "Les isotopes : même Z, A différents"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/segre-vallee",
+   "type": "scene",
+   "titre": "Le diagramme (N, Z) et la vallée de stabilité",
+   "competences": [
+    "C2"
+   ],
+   "methode": "scene",
+   "approche": "les noyaux réels placés dans le diagramme, la vallée et la droite N = Z",
+   "notions": [
+    "diagramme N Z",
+    "vallée de stabilité",
+    "noyau stable",
+    "N = Z"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/segre.html?vue=vallee",
+    "caption": "Le diagramme (N, Z) et la vallée de stabilité"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/segre-zones",
+   "type": "scene",
+   "titre": "Les zones β⁻, β⁺, α et les trois déplacements",
+   "competences": [
+    "C2",
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "les zones colorées puis les trois flèches tracées depuis un même noyau",
+   "notions": [
+    "zone bêta moins",
+    "zone bêta plus",
+    "noyaux lourds",
+    "excès de neutrons",
+    "excès de protons",
+    "prévoir le type"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/segre.html?vue=zones&synthese=1",
+    "caption": "Les zones β⁻, β⁺, α et les trois déplacements"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/hasard",
+   "type": "scene",
+   "titre": "Aléatoire : ni lequel, ni quand",
+   "competences": [
+    "C3"
+   ],
+   "methode": "scene",
+   "approche": "une population de noyaux dont on ne peut prévoir ni lequel ni quand il se désintègre",
+   "notions": [
+    "aléatoire",
+    "spontanée",
+    "désintégration",
+    "caractères de la radioactivité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/population.html?vue=hasard",
+    "caption": "Aléatoire : ni lequel, ni quand"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/chauffer",
+   "type": "scene",
+   "titre": "Spontanée et inéluctable : chauffer n'y change rien",
+   "competences": [
+    "C3"
+   ],
+   "methode": "scene",
+   "approche": "on chauffe l'échantillon et la désintégration ne change pas",
+   "notions": [
+    "inéluctable",
+    "indépendante de la température",
+    "spontanée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/chauffer.html",
+    "caption": "Spontanée et inéluctable : chauffer n'y change rien"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/soddy",
+   "type": "scene",
+   "titre": "Les lois de Soddy sur une désintégration",
+   "competences": [
+    "C3",
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "le noyau père éclate puis les deux bilans A et Z sont cochés sous l'équation",
+   "notions": [
+    "lois de Soddy",
+    "conservation de A",
+    "conservation de Z",
+    "nombre de nucléons",
+    "nombre de charge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/desintegration.html?type=soddy",
+    "caption": "Les lois de Soddy sur une désintégration"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/alpha",
+   "type": "scene",
+   "titre": "La désintégration α (polonium 210)",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "le noyau peint éjecte une grappe 2 p + 2 n, l'équation s'écrit à côté",
+   "notions": [
+    "alpha",
+    "noyau d'hélium",
+    "polonium",
+    "plomb"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/desintegration.html?type=alpha",
+    "caption": "La désintégration α (polonium 210)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/beta-moins",
+   "type": "scene",
+   "titre": "La désintégration β⁻ (carbone 14)",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "un neutron du noyau devient proton et l'électron part",
+   "notions": [
+    "bêta moins",
+    "électron",
+    "neutron devient proton",
+    "carbone 14"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/desintegration.html?type=beta_moins",
+    "caption": "La désintégration β⁻ (carbone 14)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/beta-plus",
+   "type": "scene",
+   "titre": "La désintégration β⁺ (phosphore 30)",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "un proton devient neutron et le positon part",
+   "notions": [
+    "bêta plus",
+    "positon",
+    "proton devient neutron"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/desintegration.html?type=beta_plus",
+    "caption": "La désintégration β⁺ (phosphore 30)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/gamma",
+   "type": "scene",
+   "titre": "La désexcitation γ",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "le noyau fils excité brille puis émet l'onde γ sans changer A ni Z",
+   "notions": [
+    "gamma",
+    "noyau excité",
+    "désexcitation",
+    "rayonnement électromagnétique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/desintegration.html?type=gamma",
+    "caption": "La désexcitation γ"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/inconnu",
+   "type": "scene",
+   "titre": "Trouver le noyau fils dans le tableau (national 2021 R)",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "l'équation d'un sujet du national complétée par Soddy et le tableau périodique",
+   "notions": [
+    "noyau fils inconnu",
+    "phosphore 32",
+    "compléter l'équation"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/desintegration.html?type=inconnu",
+    "caption": "Trouver le noyau fils dans le tableau (national 2021 R)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/cas-types",
+   "type": "scene",
+   "titre": "Le mot de la question donne la méthode",
+   "competences": [
+    "C4",
+    "C9"
+   ],
+   "methode": "scene",
+   "approche": "fiche des cas types de questions et de la méthode qui va avec",
+   "notions": [
+    "méthode",
+    "type de désintégration",
+    "cas types"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_cas_types",
+    "caption": "Le mot de la question donne la méthode"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/famille",
+   "type": "scene",
+   "titre": "La famille radioactive de l'uranium 238 dans le diagramme",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "le chemin de la famille dessiné flèche par flèche dans le diagramme (N, Z)",
+   "notions": [
+    "famille radioactive",
+    "uranium 238",
+    "plomb 206",
+    "chaîne de désintégrations"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/segre.html?vue=famille",
+    "caption": "La famille radioactive de l'uranium 238 dans le diagramme"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/soddy-systeme",
+   "type": "scene",
+   "titre": "Combien de α, combien de β⁻ ? le système",
+   "competences": [
+    "C5"
+   ],
+   "methode": "scene",
+   "approche": "le système A puis Z écrit pas à pas",
+   "notions": [
+    "nombre de désintégrations alpha",
+    "nombre de bêta moins",
+    "système"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_soddy_systeme",
+    "caption": "Combien de α, combien de β⁻ ? le système"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/proportion",
+   "type": "scene",
+   "titre": "Chaque jour, la même proportion",
+   "competences": [
+    "C6"
+   ],
+   "methode": "scene",
+   "approche": "la population perd chaque jour la même fraction de ses noyaux",
+   "notions": [
+    "proportion",
+    "décroissance",
+    "dN = −λN dt"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/population.html?vue=proportion",
+    "caption": "Chaque jour, la même proportion"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/equation-diff",
+   "type": "scene",
+   "titre": "dN/dt + λ·N = 0 et sa solution",
+   "competences": [
+    "C6"
+   ],
+   "methode": "scene",
+   "approche": "l'équation différentielle établie puis vérifiée",
+   "notions": [
+    "équation différentielle",
+    "dN/dt",
+    "loi de décroissance",
+    "N0 e^(−λt)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_equation_diff",
+    "caption": "dN/dt + λ·N = 0 et sa solution"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/lambda",
+   "type": "scene",
+   "titre": "La constante radioactive λ",
+   "competences": [
+    "C6"
+   ],
+   "methode": "scene",
+   "approche": "λ comparée pour plusieurs noyaux : plus λ est grand, plus la décroissance est rapide",
+   "notions": [
+    "constante radioactive",
+    "lambda",
+    "unité s⁻¹"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/lambda.html",
+    "caption": "La constante radioactive λ"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/courbe-N",
+   "type": "simulation",
+   "titre": "La courbe N(t), t½ et τ (point à glisser)",
+   "competences": [
+    "C6",
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "la courbe se trace et on glisse un point pour lire N à tout instant",
+   "notions": [
+    "courbe N(t)",
+    "constante de temps",
+    "tau",
+    "0,37 N0",
+    "lecture graphique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/courbe.html?courbe=N",
+    "caption": "La courbe N(t), t½ et τ (point à glisser)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/restants",
+   "type": "scene",
+   "titre": "Restants et désintégrés",
+   "competences": [
+    "C6",
+    "C7"
+   ],
+   "methode": "scene",
+   "approche": "noyaux restants et désintégrés comptés ensemble : N_d = N₀ − N",
+   "notions": [
+    "noyaux désintégrés",
+    "noyaux restants",
+    "N0 − N"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/population.html?vue=restants",
+    "caption": "Restants et désintégrés"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/droite-ln",
+   "type": "scene",
+   "titre": "La droite ln a = f(t) (national 2021 R)",
+   "competences": [
+    "C6",
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "la pente de la droite ln donne −λ",
+   "notions": [
+    "ln N",
+    "droite",
+    "pente",
+    "logarithme",
+    "déterminer lambda"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/courbe.html?courbe=ln",
+    "caption": "La droite ln a = f(t) (national 2021 R)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/paliers",
+   "type": "simulation",
+   "titre": "N₀/2, N₀/4, N₀/8 : les paliers",
+   "competences": [
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "les paliers lus sur la courbe à t½, 2t½, 3t½, avec un point à glisser",
+   "notions": [
+    "demi-vie",
+    "N0/2",
+    "N0/2^n",
+    "paliers"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/courbe.html?courbe=paliers",
+    "caption": "N₀/2, N₀/4, N₀/8 : les paliers"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/demo-t-demi",
+   "type": "scene",
+   "titre": "Établir t½ = ln2/λ",
+   "competences": [
+    "C7"
+   ],
+   "methode": "scene",
+   "approche": "la démonstration écrite en partant de N(t½) = N₀/2",
+   "notions": [
+    "démonstration demi-vie",
+    "ln2/lambda",
+    "t½ = τ ln2"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_demo_t_demi",
+    "caption": "Établir t½ = ln2/λ"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/pourcentages",
+   "type": "simulation",
+   "titre": "x % désintégrés : combien restent ?",
+   "competences": [
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "cent noyaux en grille : on règle le pourcentage désintégré et la traduction s'écrit",
+   "notions": [
+    "pourcentage",
+    "restants",
+    "désintégrés",
+    "quart",
+    "75 %"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/pourcentages.html",
+    "caption": "x % désintégrés : combien restent ?"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/compteur",
+   "type": "scene",
+   "titre": "Le compteur Geiger et l'activité en becquerel",
+   "competences": [
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "le compteur Geiger compte les désintégrations par seconde",
+   "notions": [
+    "compteur Geiger",
+    "activité",
+    "becquerel",
+    "désintégrations par seconde"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/activite.html",
+    "caption": "Le compteur Geiger et l'activité en becquerel"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/activite-demo",
+   "type": "scene",
+   "titre": "a = −dN/dt = λ·N et a(t) = a₀·e^(−λt)",
+   "competences": [
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "la relation a = λN établie à partir de la loi",
+   "notions": [
+    "activité",
+    "a = λN",
+    "a0 e^(−λt)",
+    "dérivée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_activite_demo",
+    "caption": "a = −dN/dt = λ·N et a(t) = a₀·e^(−λt)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/masse-N",
+   "type": "scene",
+   "titre": "Du gramme au nombre de noyaux",
+   "competences": [
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "m/M puis × N_A, écrit sur la figure",
+   "notions": [
+    "masse",
+    "masse molaire",
+    "nombre d'Avogadro",
+    "nombre de noyaux"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_masse_N",
+    "caption": "Du gramme au nombre de noyaux"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/unites",
+   "type": "scene",
+   "titre": "a en Bq : λ en s⁻¹",
+   "competences": [
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "la conversion des unités de λ et de t½ expliquée",
+   "notions": [
+    "unités",
+    "seconde",
+    "conversion",
+    "lambda en s⁻¹"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_unites",
+    "caption": "a en Bq : λ en s⁻¹"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/datation",
+   "type": "scene",
+   "titre": "Dater avec le carbone 14",
+   "competences": [
+    "C9"
+   ],
+   "methode": "scene",
+   "approche": "le carbone 14 d'un être vivant puis d'un bois ancien",
+   "notions": [
+    "carbone 14",
+    "datation",
+    "âge",
+    "matière organique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/datation.html",
+    "caption": "Dater avec le carbone 14"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/datation-demo",
+   "type": "scene",
+   "titre": "Établir t = (1/λ)·ln(a₀/a)",
+   "competences": [
+    "C9"
+   ],
+   "methode": "scene",
+   "approche": "la relation de datation démontrée à partir de a = a₀·e^(−λt)",
+   "notions": [
+    "relation de datation",
+    "ln(a0/a)",
+    "âge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_datation_demo",
+    "caption": "Établir t = (1/λ)·ln(a₀/a)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch4_radioactivite/fils-pere",
+   "type": "scene",
+   "titre": "Le rapport noyaux fils / noyaux père (national 2020 R)",
+   "competences": [
+    "C9"
+   ],
+   "methode": "scene",
+   "approche": "une roche datée par le nombre de noyaux fils formés",
+   "notions": [
+    "roche",
+    "noyaux fils",
+    "noyaux père",
+    "rapport"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/radioactivite-tableau/figures.html?fig=fig_rapport_fils_pere",
+    "caption": "Le rapport noyaux fils / noyaux père (national 2020 R)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "schema:phys_ch4_croquis_quatre_desintegrations",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre types en colonnes : particule peinte, variation de A et Z, ce qui se passe dans le noyau, un exemple",
+   "notions": [
+    "alpha",
+    "bêta moins",
+    "bêta plus",
+    "gamma",
+    "positon",
+    "électron",
+    "tableau récapitulatif",
+    "variation de Z"
+   ],
+   "origine": "cree",
+   "titre": "α, β⁻, β⁺, γ côte à côte"
+  },
+  {
+   "id": "schema:phys_ch4_croquis_diagramme_nz",
+   "competences": [
+    "C2",
+    "C4"
+   ],
+   "methode": "croquis",
+   "approche": "la vallée calculée et les zones d'un côté, un zoom sur la grille avec les trois déplacements chiffrés de l'autre",
+   "notions": [
+    "diagramme N Z",
+    "vallée de stabilité",
+    "excès de neutrons",
+    "excès de protons",
+    "déplacement alpha",
+    "Z+1 N−1"
+   ],
+   "origine": "cree",
+   "titre": "Diagramme (N, Z) : zones et trois flèches"
+  },
+  {
+   "id": "schema:phys_ch4_croquis_courbe_lectures",
+   "competences": [
+    "C6",
+    "C7"
+   ],
+   "methode": "croquis",
+   "approche": "toutes les lectures d'une courbe N(t) calculée sur une seule figure, avec les relations à côté",
+   "notions": [
+    "courbe N(t)",
+    "demi-vie",
+    "tau",
+    "tangente à l'origine",
+    "0,37 N0",
+    "N0/2^n"
+   ],
+   "origine": "cree",
+   "titre": "Courbe N(t) : N₀, paliers, tangente et τ"
+  },
+  {
+   "id": "schema:phys_ch4_croquis_activite_chaine",
+   "competences": [
+    "C8"
+   ],
+   "methode": "croquis",
+   "approche": "la chaîne des quatre grandeurs avec l'opération sur chaque flèche et un exemple chiffré calculé",
+   "notions": [
+    "activité",
+    "becquerel",
+    "masse molaire",
+    "nombre d'Avogadro",
+    "conversion jours secondes",
+    "lambda en s⁻¹"
+   ],
+   "origine": "cree",
+   "titre": "De la masse à l'activité : m → n → N → a"
+  },
+  {
+   "id": "schema:phys_ch4_croquis_datation",
+   "competences": [
+    "C9"
+   ],
+   "methode": "croquis",
+   "approche": "la méthode en trois étapes et la courbe a/a₀, à côté du cas de la roche avec N₀ = N_P + N_F",
+   "notions": [
+    "datation",
+    "carbone 14",
+    "ln(a0/a)",
+    "roche",
+    "noyaux fils noyaux père"
+   ],
+   "origine": "cree",
+   "titre": "Dater : la méthode et la roche"
+  },
+  {
+   "id": "anim:phys_ch4_radioactivite/soddy-beta-moins",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "deux bilans écrits l'un sous l'autre, chaque nombre recopié s'allume dans l'équation, puis la case Z du tableau périodique donne X",
+   "notions": [
+    "noyau fils",
+    "compléter l'équation",
+    "conservation de A",
+    "conservation de Z",
+    "tableau périodique",
+    "beta moins"
+   ],
+   "origine": "cree",
+   "type": "scene",
+   "titre": "Trouver le noyau fils (β⁻ : cobalt 60)",
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch4_radioactivite/soddy-equilibrer.html?vue=beta_moins",
+    "caption": "Trouver le noyau fils (β⁻ : cobalt 60)"
+   }
+  },
+  {
+   "id": "anim:phys_ch4_radioactivite/soddy-alpha",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "même méthode sur une désintégration α : α emporte 4 nucléons et 2 charges",
+   "notions": [
+    "noyau fils",
+    "compléter l'équation",
+    "conservation de A",
+    "conservation de Z",
+    "tableau périodique",
+    "alpha"
+   ],
+   "origine": "cree",
+   "type": "scene",
+   "titre": "Trouver le noyau fils (α : radium 226)",
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch4_radioactivite/soddy-equilibrer.html?vue=alpha",
+    "caption": "Trouver le noyau fils (α : radium 226)"
+   }
+  },
+  {
+   "id": "anim:phys_ch4_radioactivite/soddy-beta-plus",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "même méthode sur β⁺ : le Z du positon fait baisser Z",
+   "notions": [
+    "noyau fils",
+    "compléter l'équation",
+    "conservation de A",
+    "conservation de Z",
+    "tableau périodique",
+    "beta plus"
+   ],
+   "origine": "cree",
+   "type": "scene",
+   "titre": "Trouver le noyau fils (β⁺ : phosphore 30)",
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch4_radioactivite/soddy-equilibrer.html?vue=beta_plus",
+    "caption": "Trouver le noyau fils (β⁺ : phosphore 30)"
+   }
+  },
+  {
+   "id": "anim:phys_ch4_radioactivite/famille-compteurs",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "les 8 α puis les 6 β⁻ s'allument un à un, les compteurs A et Z bougent, le système s'écrit à côté",
+   "notions": [
+    "famille radioactive",
+    "uranium 238",
+    "plomb 206",
+    "nombre de désintégrations",
+    "système A Z",
+    "compter"
+   ],
+   "origine": "cree",
+   "type": "scene",
+   "titre": "Famille de l'uranium 238 : compter les α et les β⁻",
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch4_radioactivite/famille-compteurs.html",
+    "caption": "Famille de l'uranium 238 : compter les α et les β⁻"
+   }
+  },
+  {
+   "id": "sim:phys_ch4_radioactivite/demi-vies",
+   "competences": [
+    "C7",
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse un point sur N(t) : n = t/t½, N = N₀/2ⁿ et deux barres collées restants/désintégrés en %",
+   "notions": [
+    "demi-vie",
+    "N0/2^n",
+    "pourcentage restant",
+    "pourcentage désintégré",
+    "iode 131",
+    "nombre de demi-vies"
+   ],
+   "origine": "cree",
+   "type": "simulation",
+   "titre": "Demi-vies : glisse le point sur la courbe",
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch4_radioactivite/decroissance.html?vue=demi_vies",
+    "caption": "Demi-vies : glisse le point sur la courbe"
+   }
+  },
+  {
+   "id": "sim:phys_ch4_radioactivite/datation-c14",
+   "competences": [
+    "C9"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse le rapport mesuré a/a₀, on descend jusqu'à l'âge et le calcul t = (1/λ)·ln(a₀/a) suit",
+   "notions": [
+    "datation",
+    "carbone 14",
+    "rapport a/a0",
+    "âge",
+    "ln"
+   ],
+   "origine": "cree",
+   "type": "simulation",
+   "titre": "Dater au carbone 14 : glisse le rapport a/a₀",
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch4_radioactivite/decroissance.html?vue=datation",
+    "caption": "Dater au carbone 14 : glisse le rapport a/a₀"
+   }
+  }
+ ]
+}

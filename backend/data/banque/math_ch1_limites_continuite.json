@@ -1,0 +1,1048 @@
+{
+ "deck_id": "math_ch1_limites_continuite",
+ "matiere": "maths",
+ "titre": "Limites et continuité",
+ "competences": [
+  {
+   "id": "K1",
+   "label": "Calculer une limite, lever une forme indéterminée et interpréter géométriquement le résultat",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Calcul de limites et formes indéterminées : exigé dans 20 sujets sur 20 (cadre LC1) ; les élèves concluent « 0/0 = 0 » ou se trompent de droite (x = a contre y = L) en interprétant."
+  },
+  {
+   "id": "K2",
+   "label": "Étudier la continuité d'une fonction en un point, à droite et à gauche",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Continuité en un point d'une fonction à deux expressions (paramètre m) : question classique du national ; l'élève oublie de calculer séparément à gauche et à droite ou ne compare pas à f(a)."
+  },
+  {
+   "id": "K3",
+   "label": "Justifier la continuité d'une fonction sur un intervalle",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "Justification courte (polynôme, quotient, √u avec u ≥ 0) ; utile partout mais rarement source d'erreur, sauf la condition u ≥ 0 pour √u."
+  },
+  {
+   "id": "K4",
+   "label": "Déterminer l'image d'un intervalle par une fonction continue",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "J = f(I) est demandé à chaque question de réciproque ; erreurs fréquentes : l'ordre qui s'inverse quand f décroît, la borne ouverte remplacée par f(b) au lieu de la limite, [f(a) ; f(b)] appliqué à une fonction non monotone."
+  },
+  {
+   "id": "K5",
+   "label": "Montrer qu'une équation admet une solution, unique, et la localiser (théorème des valeurs intermédiaires)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "TVI et unicité : tombent chaque année (« montrer que f(x) = 0 admet une solution unique α ») ; rédaction incomplète (oubli de la continuité ou de la stricte monotonie), localisation de α."
+  },
+  {
+   "id": "K7",
+   "label": "Montrer qu'une fonction admet une réciproque, déterminer J, son sens de variation et son expression",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Fonction réciproque : existence, J, sens de variation et expression demandés dans presque tous les problèmes d'analyse ; l'expression (résoudre f(y) = x en gardant y ∈ I) et la confusion f⁻¹ / 1/f sont les pièges."
+  },
+  {
+   "id": "K8",
+   "label": "Construire la courbe de la fonction réciproque",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Construire C_f⁻¹ dans le repère : question de fin de problème presque chaque année ; méthode simple (symétrie par rapport à y = x) si elle est vue une fois."
+  },
+  {
+   "id": "K9",
+   "label": "Calculer, simplifier, comparer et résoudre avec les racines n-ièmes et les puissances rationnelles",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "Racines n-ièmes et puissances rationnelles : moins centrales au national, mais erreurs de calcul fréquentes (ⁿ√(a + b) écrit ⁿ√a + ⁿ√b, xⁿ = a avec n pair, √(x²) = x)."
+  },
+  {
+   "id": "K10",
+   "label": "Calculer une limite et justifier une continuité avec des racines n-ièmes",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "Limites et continuité avec ⁿ√u : application directe des règles de K1 et K3 ; peu d'erreurs propres."
+  }
+ ],
+ "items": [
+  {
+   "id": "schema:math_croquis_formes_indeterminees",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre formes indéterminées en bulles, avec l'avertissement « jamais la réponse finale »",
+   "notions": [
+    "forme indéterminée",
+    "0/0",
+    "∞/∞",
+    "0 × ∞",
+    "∞ − ∞"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_strategie_fi",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "l'algorithme remplacer → reconnaître 0/0 → factoriser → simplifier → conclure, en schéma de flux",
+   "notions": [
+    "lever une indétermination",
+    "factoriser",
+    "simplifier",
+    "0/0"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_boite_factorisation",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "la boîte à outils des identités remarquables et du facteur (x − a) pour lever 0/0",
+   "notions": [
+    "factorisation",
+    "identité remarquable",
+    "facteur x − a"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_trou_limite",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "croquis",
+   "approche": "une droite trouée : f(1) n'existe pas mais la limite vaut 2, vue fixe",
+   "notions": [
+    "trou",
+    "limite finie",
+    "f(a) n'existe pas"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_asymptotes",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "asymptote verticale et horizontale sur un même repère, avec les limites qui les justifient",
+   "notions": [
+    "asymptote verticale",
+    "asymptote horizontale"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_tvi",
+   "competences": [
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "le TVI en une figure fixe : f(a) < 0, f(b) > 0, α, et la monotonie pour l'unicité",
+   "notions": [
+    "TVI",
+    "valeurs intermédiaires",
+    "solution unique",
+    "changement de signe"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_carte_methodes",
+   "competences": [
+    "K1",
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "la carte des méthodes du chapitre : diagnostiquer avant de choisir la technique",
+   "notions": [
+    "méthode limite",
+    "carte du chapitre"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/trou",
+   "type": "scene",
+   "titre": "Où mène le chemin ?",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "un point glisse vers 1 de chaque côté et sa valeur s'écrit : la limite est là où mène le chemin, même si f(1) n'existe pas",
+   "notions": [
+    "limite en un point",
+    "trou",
+    "s'approcher",
+    "valeur approchée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/approche.html?vue=trou",
+    "caption": "Où mène le chemin ? (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l1_chemin"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/deux-cotes",
+   "type": "scene",
+   "titre": "Par la droite, par la gauche",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "1/(x − 1) par la droite puis par la gauche, avec le tableau de signe de x − 1 : 0⁺ et 0⁻ donnent +∞ et −∞",
+   "notions": [
+    "limite à droite",
+    "limite à gauche",
+    "0⁺",
+    "0⁻",
+    "asymptote verticale",
+    "signe du dénominateur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/approche.html?vue=deux_cotes",
+    "caption": "Par la droite, par la gauche (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l9_deux_cotes"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/infini-horizontale",
+   "type": "scene",
+   "titre": "Interpréter géométriquement : nommer la droite",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "x part vers +∞ et la courbe se colle à une droite horizontale qu'on nomme",
+   "notions": [
+    "limite à l'infini",
+    "asymptote horizontale",
+    "interpréter géométriquement"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/infini.html?vue=horizontale",
+    "caption": "Interpréter géométriquement : nommer la droite (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l11_interpreter"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/facteur-x-moins-a",
+   "type": "scene",
+   "titre": "Polynômes : le facteur (x − a)",
+   "competences": [
+    "K1"
+   ],
+   "methode": "scene",
+   "approche": "le calcul écrit ligne par ligne : factoriser par (x − 3), simplifier, remplacer",
+   "notions": [
+    "factoriser",
+    "0/0",
+    "polynôme",
+    "facteur x − a"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=l5_facteur",
+    "caption": "Polynômes : le facteur (x − a) (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l5_facteur"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/conjuguee",
+   "type": "scene",
+   "titre": "Racine carrée : l'expression conjuguée",
+   "competences": [
+    "K1"
+   ],
+   "methode": "scene",
+   "approche": "le calcul avec l'expression conjuguée, ligne par ligne",
+   "notions": [
+    "expression conjuguée",
+    "racine carrée",
+    "0/0"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=l6_conjugue",
+    "caption": "Racine carrée : l'expression conjuguée (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l6_conjugue"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/terme-lourd",
+   "type": "simulation",
+   "titre": "À l'infini : le terme le plus lourd",
+   "competences": [
+    "K1"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève fait grandir x (2, 5, 10, 1000…) et voit le terme de plus haut degré écraser les autres",
+   "notions": [
+    "terme de plus haut degré",
+    "limite à l'infini",
+    "∞ − ∞",
+    "polynôme"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/lourd.html?vue=lourd",
+    "caption": "À l'infini : le terme le plus lourd (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l7_plus_lourd"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/racine-infini",
+   "type": "scene",
+   "titre": "Racine à l'infini : même poids, le conjugué",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "√(x² + 1) − x à l'infini : l'écart entre deux courbes qui se resserre, puis le conjugué",
+   "notions": [
+    "racine à l'infini",
+    "∞ − ∞",
+    "conjugué"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/infini.html?vue=ecart",
+    "caption": "Racine à l'infini : même poids, le conjugué (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_l8_racine_infini"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/soudee-coupee",
+   "type": "scene",
+   "titre": "Soudée ou coupée ?",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "trois courbes : soudée, coupée, trouée — on voit d'un coup ce que veut dire continue",
+   "notions": [
+    "continuité",
+    "continue en un point",
+    "discontinuité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/raccord.html?vue=trois_cas",
+    "caption": "Soudée ou coupée ? (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_c1_soudee"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/limite-egale-image",
+   "type": "simulation",
+   "titre": "La limite égale l'image",
+   "competences": [
+    "K2"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève déplace le point (1 ; f(1)) : la courbe n'est soudée que quand f(1) égale la limite",
+   "notions": [
+    "lim f(x) = f(a)",
+    "continuité",
+    "image"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/raccord.html?vue=limite_image",
+    "caption": "La limite égale l'image (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_c2_limite_image"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/parametre-m",
+   "type": "simulation",
+   "titre": "Quelle valeur de m soude la courbe ?",
+   "competences": [
+    "K2"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève fait monter la branche de droite avec m jusqu'à ce qu'elle se soude à celle de gauche",
+   "notions": [
+    "paramètre m",
+    "deux expressions",
+    "continue à droite",
+    "continue à gauche"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/raccord.html?vue=deux_branches",
+    "caption": "Quelle valeur de m soude la courbe ? (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_c4_parametre"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/redaction-continuite",
+   "type": "scene",
+   "titre": "La rédaction : f(a), ①, ②, conclusion",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "la rédaction type : f(a), ① limite à gauche, ② limite à droite, conclusion",
+   "notions": [
+    "rédaction",
+    "continuité en un point",
+    "limite à gauche",
+    "limite à droite"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=c5_redaction",
+    "caption": "La rédaction : f(a), ①, ②, conclusion (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_c5_redaction"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/usuelles",
+   "type": "scene",
+   "titre": "Les fonctions usuelles se tracent d'un trait",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "les fonctions usuelles se tracent d'un seul trait sur leur domaine",
+   "notions": [
+    "fonctions usuelles",
+    "continue sur un intervalle",
+    "polynôme",
+    "rationnelle"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/usuelles.html?vue=usuelles",
+    "caption": "Les fonctions usuelles se tracent d'un trait (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_i1_usuelles"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/racine-u",
+   "type": "scene",
+   "titre": "√u : continue ET positive",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "deux machines à la suite : u puis √, continue si u est continue et positive",
+   "notions": [
+    "composée",
+    "√u",
+    "continue et positive"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/composee.html?vue=machines",
+    "caption": "√u : continue ET positive (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_i3_racine_u"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/hauteurs-croissante",
+   "type": "simulation",
+   "titre": "Les hauteurs atteintes",
+   "competences": [
+    "K4"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse a et b sur une fonction croissante : les hauteurs atteintes vont de f(a) à f(b)",
+   "notions": [
+    "image d'un intervalle",
+    "f([a ; b])",
+    "croissante"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/projections.html?vue=croissante",
+    "caption": "Les hauteurs atteintes (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_j1_hauteurs"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/decroissante",
+   "type": "scene",
+   "titre": "Décroissante : l'ordre s'inverse",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "sur une fonction décroissante les projections se croisent : l'ordre s'inverse",
+   "notions": [
+    "décroissante",
+    "l'ordre s'inverse",
+    "[f(b) ; f(a)]"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/projections.html?vue=decroissante",
+    "caption": "Décroissante : l'ordre s'inverse (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_j3_decroissante"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/borne-ouverte",
+   "type": "scene",
+   "titre": "Borne ouverte : une limite",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "à une borne ouverte ou infinie, la hauteur n'est jamais atteinte : on écrit la limite",
+   "notions": [
+    "borne ouverte",
+    "limite",
+    "intervalle ouvert"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/projections.html?vue=borne_ouverte",
+    "caption": "Borne ouverte : une limite (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_j4_borne_ouverte"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/sans-continuite",
+   "type": "scene",
+   "titre": "Sans continuité, la courbe saute",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "une courbe coupée passe de négatif à positif sans toucher l'axe : la continuité est nécessaire",
+   "notions": [
+    "continuité",
+    "TVI",
+    "saut"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/traversee.html?vue=coupee",
+    "caption": "Sans continuité, la courbe saute (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_t2_continue"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/unique",
+   "type": "scene",
+   "titre": "Unique : la courbe ne revient pas",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "strictement croissante : la courbe ne revient pas, une seule rencontre avec l'axe",
+   "notions": [
+    "solution unique",
+    "strictement monotone",
+    "α"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/traversee.html?vue=alpha",
+    "caption": "Unique : la courbe ne revient pas (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_t5_unique"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/droite-k",
+   "type": "simulation",
+   "titre": "Toute valeur entre f(a) et f(b)",
+   "competences": [
+    "K5"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève monte et descend la droite y = k : elle coupe la courbe tant que k est entre f(a) et f(b)",
+   "notions": [
+    "f(x) = k",
+    "valeurs intermédiaires",
+    "droite y = k"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/traversee.html?vue=droite_k",
+    "caption": "Toute valeur entre f(a) et f(b) (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_t7_valeur_k"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/rediger-tvi",
+   "type": "scene",
+   "titre": "Rédiger comme au national",
+   "competences": [
+    "K5"
+   ],
+   "methode": "scene",
+   "approche": "la rédaction du national écrite ligne par ligne",
+   "notions": [
+    "rédaction",
+    "TVI",
+    "solution unique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=t6_rediger",
+    "caption": "Rédiger comme au national (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_t6_rediger"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/un-seul-antecedent",
+   "type": "scene",
+   "titre": "Un seul antécédent : strictement monotone",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "sur une parabole, deux antécédents : il faut la stricte monotonie pour revenir en arrière",
+   "notions": [
+    "strictement monotone",
+    "antécédent",
+    "réciproque"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/miroir.html?vue=parabole",
+    "caption": "Un seul antécédent : strictement monotone (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_r2_strictement_monotone"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/I-et-J",
+   "type": "scene",
+   "titre": "f⁻¹ est définie sur J = f(I)",
+   "competences": [
+    "K7",
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "f⁻¹ part de J = f(I) et revient dans I, les deux intervalles dessinés sur les axes",
+   "notions": [
+    "J = f(I)",
+    "intervalle de définition de f⁻¹"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/miroir.html?vue=I_et_J",
+    "caption": "f⁻¹ est définie sur J = f(I) (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_r3_J"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/expression",
+   "type": "scene",
+   "titre": "L'expression : la ligne pivot",
+   "competences": [
+    "K7"
+   ],
+   "methode": "scene",
+   "approche": "l'expression de f⁻¹(x) par la ligne pivot f(y) = x",
+   "notions": [
+    "expression de f⁻¹",
+    "résoudre f(y) = x"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=r8_expression",
+    "caption": "L'expression : la ligne pivot (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_r8_expression"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/miroir",
+   "type": "simulation",
+   "titre": "Le miroir y = x",
+   "competences": [
+    "K8"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse M sur C_f et voit son reflet M′ sur C_f⁻¹ de l'autre côté de y = x",
+   "notions": [
+    "symétrie",
+    "y = x",
+    "courbe de f⁻¹",
+    "reflet"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/miroir.html?vue=reflet",
+    "caption": "Le miroir y = x (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_r6_miroir"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/asymptotes-reciproque",
+   "type": "scene",
+   "titre": "Construire la courbe de f⁻¹ au national",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "la construction du national : les asymptotes et les points remarquables se reflètent aussi",
+   "notions": [
+    "construire la courbe de f⁻¹",
+    "asymptote",
+    "symétrie"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/miroir.html?vue=asymptotes",
+    "caption": "Construire la courbe de f⁻¹ au national (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_r7_construire"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/national-courbe",
+   "type": "scene",
+   "titre": "Question 4 : construire la courbe de f⁻¹",
+   "competences": [
+    "K8"
+   ],
+   "methode": "scene",
+   "approche": "la question du problème national : tracer C_f⁻¹ sur la figure de l'énoncé",
+   "notions": [
+    "problème national",
+    "courbe de f⁻¹"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/national.html?vue=q5_courbe",
+    "caption": "Question 4 : construire la courbe de f⁻¹ (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_e1_probleme_d"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/racine-reciproque",
+   "type": "simulation",
+   "titre": "ⁿ√ : la réciproque de xⁿ sur [0 ; +∞[",
+   "competences": [
+    "K9"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève change n : ⁿ√ est le reflet de xⁿ par rapport à y = x",
+   "notions": [
+    "racine n-ième",
+    "réciproque de xⁿ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/racine.html?vue=reflet_racine",
+    "caption": "ⁿ√ : la réciproque de xⁿ sur [0 ; +∞[ (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_n2_reciproque_xn"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/equation-xn",
+   "type": "scene",
+   "titre": "L'équation xⁿ = a : n pair",
+   "competences": [
+    "K9"
+   ],
+   "methode": "animation",
+   "approche": "l'équation xⁿ = a lue sur la courbe : une ou deux solutions selon la parité de n",
+   "notions": [
+    "équation xⁿ = a",
+    "n pair",
+    "n impair"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/racine.html?vue=equation",
+    "caption": "L'équation xⁿ = a : n pair (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_n6_equation"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/simplifier",
+   "type": "scene",
+   "titre": "Simplifier en quatre étapes",
+   "competences": [
+    "K9"
+   ],
+   "methode": "scene",
+   "approche": "simplifier une expression de racines en quatre étapes écrites",
+   "notions": [
+    "simplifier",
+    "règles des racines",
+    "puissance rationnelle"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=n4_simplifier",
+    "caption": "Simplifier en quatre étapes (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_n4_simplifier"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/racine-n-u",
+   "type": "scene",
+   "titre": "ⁿ√u : continuité et limite directe",
+   "competences": [
+    "K10",
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "ⁿ√u : continue si u est continue et positive, et la limite se calcule directement",
+   "notions": [
+    "ⁿ√u",
+    "continuité",
+    "limite directe"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/composee.html?vue=racine_n",
+    "caption": "ⁿ√u : continuité et limite directe (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_lr1_continuite"
+  },
+  {
+   "id": "scene:math_ch1_limites_continuite/lourd-racine",
+   "type": "scene",
+   "titre": "∞ − ∞ avec racines : le plus lourd",
+   "competences": [
+    "K10"
+   ],
+   "methode": "scene",
+   "approche": "∞ − ∞ avec des racines : le terme le plus lourd en facteur",
+   "notions": [
+    "∞ − ∞",
+    "racine n-ième",
+    "terme dominant"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/limites-continuite-tableau/calculs.html?vue=lr4_lourd",
+    "caption": "∞ − ∞ avec racines : le plus lourd (scène du cours Limites et continuité)"
+   },
+   "origine": "verse",
+   "diapositive": "lc_lr4_infini"
+  },
+  {
+   "id": "anim:math_ch1_limites_continuite/deux-asymptotes",
+   "type": "scene",
+   "titre": "Lire les asymptotes sur la courbe : y = 2 et x = 1",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "un même dessin donne les deux droites : x part vers +∞ (les valeurs 10, 100, 1000 s'allument, f(x) → 2), puis x → 1⁺ (f(x) → +∞), et chaque limite est traduite en asymptote",
+   "notions": [
+    "asymptote horizontale",
+    "asymptote verticale",
+    "interpréter géométriquement",
+    "limite à l'infini",
+    "limite infinie",
+    "f(x) = (2x + 1)/(x − 1)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch1_limites_continuite/asymptotes.html?vue=deux_asymptotes",
+    "caption": "f(x) = (2x + 1)/(x − 1) : lim f = 2 en +∞ donne y = 2, lim f = +∞ en 1⁺ donne x = 1"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch1_lim_interpretation",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "trois repères côte à côte à comparer : x = a, y = L, et le piège « limite infinie à l'infini : aucune asymptote horizontale »",
+   "notions": [
+    "interprétation géométrique",
+    "asymptote verticale",
+    "asymptote horizontale",
+    "pas d'asymptote",
+    "quelle droite"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch1_limites_continuite/continuite-deux-cotes",
+   "type": "scene",
+   "titre": "Continuité en 1 d'une fonction à deux expressions",
+   "competences": [
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "deux points glissent vers 1, un de chaque côté, chacun avec SA formule ; on compare ①, ② et f(1) — vue continue (?vue=continue) et vue saut (?vue=saut, conclusion en rose)",
+   "notions": [
+    "continuité en un point",
+    "limite à gauche",
+    "limite à droite",
+    "deux expressions",
+    "continue à gauche",
+    "continue à droite",
+    "saut"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch1_limites_continuite/continuite.html?vue=continue",
+    "caption": "f(x) = x² + 1 si x ≤ 1 ; (x + 3)/2 si x > 1 : ① = ② = f(1) = 2, f continue en 1 (vue « saut » : x + 2, pas continue)"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch1_continuite_trois_cas",
+   "competences": [
+    "K2"
+   ],
+   "methode": "croquis",
+   "approche": "une seule image fixe pour les trois situations : soudée (lim = f(a)), saut (gauche ≠ droite), point à part (lim ≠ f(a))",
+   "notions": [
+    "continue",
+    "discontinuité",
+    "saut",
+    "lim f(x) = f(a)",
+    "point isolé"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "sim:math_ch1_limites_continuite/image-segment",
+   "type": "simulation",
+   "titre": "L'image d'un segment : glisse a et b",
+   "competences": [
+    "K4"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse a et b sur une parabole : croissante, décroissante ou à cheval sur le sommet, il voit quand [f(a) ; f(b)] est juste et quand c'est le piège (minimum atteint dedans)",
+   "notions": [
+    "image d'un intervalle",
+    "f([a ; b])",
+    "non monotone",
+    "minimum",
+    "maximum",
+    "l'ordre s'inverse"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch1_limites_continuite/image.html?vue=segment",
+    "caption": "f(x) = x² − 4x + 3 : glisse a et b ; le segment vert sur l'axe des ordonnées est f([a ; b])"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch1_image_intervalle",
+   "competences": [
+    "K4",
+    "K7"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre cas de f(I) sur une page, chacun avec sa formule : croissante, décroissante (l'ordre s'inverse), borne infinie (la limite, crochet ouvert), non monotone (piège)",
+   "notions": [
+    "image d'un intervalle",
+    "J = f(I)",
+    "borne ouverte",
+    "croissante",
+    "décroissante"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch1_limites_continuite/tvi-redaction",
+   "type": "scene",
+   "titre": "TVI : la rédaction du national allumée sur la figure",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "chaque ligne de la rédaction (f(0) < 0, f(1) > 0, continue, strictement croissante, produit négatif) s'allume sur la courbe au moment où elle s'écrit, puis f(0,5) < 0 localise α dans ]0,5 ; 1[",
+   "notions": [
+    "TVI",
+    "solution unique",
+    "rédaction",
+    "localiser α",
+    "encadrer α",
+    "f(a) × f(b) < 0",
+    "strictement croissante"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch1_limites_continuite/tvi.html?vue=redaction",
+    "caption": "f(x) = 2x³ + x − 1 = 0 : solution unique α dans ]0 ; 1[, puis 0,5 < α < 1"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch1_tvi_pieges",
+   "competences": [
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "le contre-exemple de chaque condition : sans continuité la courbe saute l'axe (aucune solution), sans monotonie elle le coupe trois fois (pas d'unicité)",
+   "notions": [
+    "TVI",
+    "conditions",
+    "continuité",
+    "unicité",
+    "strictement monotone",
+    "plusieurs solutions"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch1_reciproque_methode",
+   "competences": [
+    "K7"
+   ],
+   "methode": "croquis",
+   "approche": "la démarche du national en quatre étapes numérotées sur un exemple complet (x² − 2x sur [1 ; +∞[), avec les deux courbes et les pièges (f⁻¹ n'est pas 1/f, on garde + √)",
+   "notions": [
+    "fonction réciproque",
+    "f⁻¹",
+    "J = f(I)",
+    "expression de f⁻¹",
+    "même sens de variation",
+    "existence"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch1_limites_continuite/construire-reciproque",
+   "type": "scene",
+   "titre": "Construire la courbe de f⁻¹ point par point",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "les points A, B, C de C_f sont reflétés un par un (A(1 ; −1) → A′(−1 ; 1)…, C sur y = x reste en place), puis C_f⁻¹ calculée passe par les reflets",
+   "notions": [
+    "courbe de f⁻¹",
+    "symétrie",
+    "y = x",
+    "première bissectrice",
+    "échanger les coordonnées"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch1_limites_continuite/reciproque.html?vue=construire",
+    "caption": "f(x) = x² − 2x sur [1 ; +∞[ : chaque point a son reflet par rapport à y = x ; f⁻¹(x) = 1 + √(x + 1)"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch1_racine_n_regles",
+   "competences": [
+    "K9"
+   ],
+   "methode": "croquis",
+   "approche": "une page de révision : x³ et ∛x symétriques (réciproque), les règles de calcul en blanc et vert, les pièges en rose (ⁿ√(a + b), √(x²) = |x|)",
+   "notions": [
+    "racine n-ième",
+    "racine cubique",
+    "règles",
+    "puissance rationnelle",
+    "xⁿ = a"
+   ],
+   "origine": "cree"
+  }
+ ]
+}

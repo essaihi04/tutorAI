@@ -1,0 +1,988 @@
+{
+ "deck_id": "math_ch3_suites_numeriques",
+ "matiere": "maths",
+ "titre": "Suites numériques",
+ "competences": [
+  {
+   "id": "K1",
+   "label": "Calculer des termes et utiliser une suite arithmétique ou géométrique (raison, terme général, somme)",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Terme général et somme de suites arithmétiques ou géométriques : une question chaque année au national (souvent dans la suite auxiliaire et la somme Sₙ) ; le piège fréquent est le nombre de termes n − p + 1."
+  },
+  {
+   "id": "K2",
+   "label": "Démontrer par récurrence une minoration, une majoration ou un encadrement",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "La récurrence (minoration, majoration, encadrement) ouvre presque chaque exercice de suites du national ; les élèves rédigent mal l’hérédité (hypothèse « pour tout n ») et bloquent quand uₙ apparaît deux fois (fraction)."
+  },
+  {
+   "id": "K3",
+   "label": "Étudier le sens de variation d'une suite",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Le sens de variation est demandé chaque année (signe de uₙ₊₁ − uₙ, souvent avec une égalité donnée) ; erreur classique : confondre « f croissante » et « (uₙ) croissante »."
+  },
+  {
+   "id": "K4",
+   "label": "Montrer qu'une suite auxiliaire est géométrique ou arithmétique et exprimer uₙ en fonction de n",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "La suite auxiliaire géométrique (vₙ = uₙ − ℓ ou forme en fraction) tombe presque chaque année ; difficile : faire apparaître q × vₙ, calculer v₀, revenir à uₙ."
+  },
+  {
+   "id": "K5",
+   "label": "Calculer la limite d'une suite (suites de référence, qⁿ, nᵅ, opérations, f(uₙ))",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "La limite (qⁿ, opérations, f(uₙ)) conclut chaque exercice ; les élèves se trompent sur les cas de qⁿ (q négatif, q ≤ −1) et sur les formes indéterminées."
+  },
+  {
+   "id": "K6",
+   "label": "Justifier qu'une suite converge et conclure par comparaison",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Justifier la convergence (monotone + bornée) et conclure par comparaison est au barème chaque année ; erreurs : prendre le majorant pour la limite, oublier que l’inégalité devient large, mal enchaîner 0 < uₙ₊₁ ≤ k·uₙ puis kⁿ."
+  },
+  {
+   "id": "K7",
+   "label": "Étudier une suite uₙ₊₁ = f(uₙ) jusqu'à sa limite",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "La suite uₙ₊₁ = f(uₙ) liée au problème d’analyse tombe chaque année ; difficile : enchaîner encadrement, sens par f(x) − x, convergence, puis ℓ = f(ℓ) avec les conditions et le bon choix de la solution dans I."
+  },
+  {
+   "id": "K8",
+   "label": "Résoudre un problème avec une suite : plus petit rang, somme et sa limite",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "Plus petit rang et somme Sₙ avec sa limite : moins systématique au national, mais les élèves se trompent sur le nombre de termes, la somme mixte et la traduction d’un seuil en inégalité sur n."
+  }
+ ],
+ "items": [
+  {
+   "id": "schema:math_croquis_formes_indeterminees",
+   "competences": [
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre formes indéterminées en bulles : rappel avant de lever une indétermination dans uₙ = f(n) ou une opération sur les limites",
+   "notions": [
+    "forme indéterminée",
+    "infini moins infini",
+    "infini sur infini",
+    "limite d'une suite"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/indices",
+   "type": "scene",
+   "titre": "uₙ₊₁ n'est pas uₙ + 1",
+   "competences": [
+    "K1"
+   ],
+   "methode": "scene",
+   "approche": "sur l’axe, uₙ₊₁ (le terme suivant) à côté de uₙ + 1 (le terme plus un) : le piège de l’indice",
+   "notions": [
+    "indice",
+    "terme suivant",
+    "u n plus 1"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/axe.html?vue=indices",
+    "caption": "Changer de case ou changer la valeur"
+   },
+   "origine": "verse",
+   "diapositive": "su_a2_indice"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/arithmetique",
+   "type": "scene",
+   "titre": "Suite arithmétique : on ajoute toujours la même chose",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "les termes posés sur l’axe, chaque saut ajoute la même raison r",
+   "notions": [
+    "suite arithmétique",
+    "raison",
+    "on ajoute r"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/axe.html?vue=arith",
+    "caption": "Des pas réguliers : + 3 à chaque fois"
+   },
+   "origine": "verse",
+   "diapositive": "su_a4_arithmetique"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/terme-arith",
+   "type": "scene",
+   "titre": "Le terme général d'une suite arithmétique",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "on compte les sauts de uₚ à uₙ : n − p sauts de r, d’où uₙ = uₚ + (n − p)r",
+   "notions": [
+    "terme général",
+    "suite arithmétique",
+    "u n égale u p plus n moins p fois r"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/sauts.html?vue=arith",
+    "caption": "De la case p à la case n : n − p sauts de + r. Glisse n et r."
+   },
+   "origine": "verse",
+   "diapositive": "su_a5_terme_arith"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/terme-geo",
+   "type": "scene",
+   "titre": "Le terme général d'une suite géométrique",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "les sauts deviennent des multiplications par q : uₙ = uₚ × qⁿ⁻ᵖ",
+   "notions": [
+    "terme général",
+    "suite géométrique",
+    "raison q",
+    "puissance"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/sauts.html?vue=geo",
+    "caption": "De la case p à la case n : n − p sauts de × q ; n = 0, aucun saut : q⁰ = 1. Glisse n."
+   },
+   "origine": "verse",
+   "diapositive": "su_a7_terme_geo"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/nombre-termes",
+   "type": "scene",
+   "titre": "Combien de termes dans une somme ?",
+   "competences": [
+    "K1",
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "les poteaux et les intervalles : de uₚ à uₙ on compte n − p + 1 termes, allumés un par un",
+   "notions": [
+    "nombre de termes",
+    "n moins p plus 1",
+    "somme"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/arbres.html?vue=arbres",
+    "caption": "Trois arbres du numéro 5 au numéro 7"
+   },
+   "origine": "verse",
+   "diapositive": "su_a8_nombre_termes"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/dominos",
+   "type": "scene",
+   "titre": "Les dominos : le principe de récurrence",
+   "competences": [
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "la rangée de dominos : le premier tombe (initialisation), chacun fait tomber le suivant (hérédité)",
+   "notions": [
+    "récurrence",
+    "dominos",
+    "initialisation",
+    "hérédité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/dominos.html?vue=principe",
+    "caption": "Le premier tombe, chacun fait tomber le suivant : tous tombent"
+   },
+   "origine": "verse",
+   "diapositive": "su_r1_dominos"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/trois-titres",
+   "type": "scene",
+   "titre": "Les trois titres d'une récurrence : l'annonce et l'initialisation",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "la rédaction modèle au tableau, titre par titre (u₀ = 17, uₙ > 16) avec la phrase interdite",
+   "notions": [
+    "rédaction récurrence",
+    "initialisation",
+    "hérédité",
+    "conclusion"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=r2",
+    "caption": "Les trois titres écrits au tableau, l'hypothèse encadrée, la cible en orange"
+   },
+   "origine": "verse",
+   "diapositive": "su_r2_trois_titres"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/heredite-fraction",
+   "type": "scene",
+   "titre": "Hérédité avec une fraction : pourquoi ça bloque, et l'idée",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "quand uₙ apparaît en haut et en bas (national) : on passe par le signe de uₙ₊₁ − a",
+   "notions": [
+    "hérédité",
+    "fraction",
+    "signe de u n plus 1 moins a",
+    "national"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=r4",
+    "caption": "La différence uₙ₊₁ − 1 et ses deux signes"
+   },
+   "origine": "verse",
+   "diapositive": "su_r4_heredite_fraction"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/choisir-heredite",
+   "type": "scene",
+   "titre": "Choisir sa méthode d'hérédité",
+   "competences": [
+    "K2"
+   ],
+   "methode": "scene",
+   "approche": "le choix de la méthode d’hérédité : uₙ une fois → opérations, deux fois → signe d’une différence",
+   "notions": [
+    "méthode hérédité",
+    "opérations sur l'inégalité",
+    "signe de la différence"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=r5",
+    "caption": "Le tableau de tri des méthodes d'hérédité"
+   },
+   "origine": "verse",
+   "diapositive": "su_r5_choisir"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/plancher",
+   "type": "scene",
+   "titre": "Majorée, minorée : un plafond, un plancher",
+   "competences": [
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "le nuage de points sous un plafond et au-dessus d’un plancher : majorée, minorée",
+   "notions": [
+    "suite majorée",
+    "suite minorée",
+    "bornée",
+    "plafond",
+    "plancher"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/nuage.html?vue=plancher",
+    "caption": "Les points de la suite entre un plancher et un plafond"
+   },
+   "origine": "verse",
+   "diapositive": "su_b1_plancher"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/monotonie",
+   "type": "scene",
+   "titre": "Croissante, décroissante : pour tout n",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "sur le nuage de points, croissante veut dire uₙ₊₁ ≥ uₙ pour TOUT n, pas seulement au début",
+   "notions": [
+    "croissante",
+    "décroissante",
+    "pour tout n",
+    "monotone"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/nuage.html?vue=monotonie",
+    "caption": "u₁ > u₀, et pourtant la suite redescend"
+   },
+   "origine": "verse",
+   "diapositive": "su_m1_pour_tout_n"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/difference",
+   "type": "scene",
+   "titre": "National 2016 R, exercice 1 : question 1-b, le signe de uₙ₊₁ − uₙ",
+   "competences": [
+    "K3"
+   ],
+   "methode": "scene",
+   "approche": "le signe de uₙ₊₁ − uₙ calculé sur l’exercice du national 2016 R, en utilisant la récurrence",
+   "notions": [
+    "signe de la différence",
+    "sens de variation",
+    "national 2016"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=m2",
+    "caption": "La différence factorisée, son signe lu grâce à la récurrence"
+   },
+   "origine": "verse",
+   "diapositive": "su_m2_difference"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/sens-f",
+   "type": "scene",
+   "titre": "Le sens de variation vient de f(x) − x",
+   "competences": [
+    "K3",
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "la bande entre la courbe et y = x : courbe sous la droite, donc chaque marche de l’escalier descend",
+   "notions": [
+    "signe de f(x) − x",
+    "courbe sous la droite",
+    "décroissante"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/escalier.html?vue=zone",
+    "caption": "Sur [1 ; 2] la courbe est sous la droite : les marches descendent"
+   },
+   "origine": "verse",
+   "diapositive": "su_f4_sens_f"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/pourquoi-auxiliaire",
+   "type": "scene",
+   "titre": "Pourquoi une suite auxiliaire ?",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "les colonnes de uₙ ne sont ni à écart ni à rapport constant ; celles de vₙ = uₙ − ℓ le sont",
+   "notions": [
+    "suite auxiliaire",
+    "pourquoi v n",
+    "rapport constant"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/axe.html?vue=colonnes",
+    "caption": "Deux colonnes : uₙ sans formule, vₙ = uₙ − 16 géométrique"
+   },
+   "origine": "verse",
+   "diapositive": "su_x1_pourquoi"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/auxiliaire-geometrique",
+   "type": "scene",
+   "titre": "National 2016 R, exercice 1 : question 2-a, vₙ est géométrique",
+   "competences": [
+    "K4"
+   ],
+   "methode": "scene",
+   "approche": "vₙ₊₁ = q × vₙ calculé ligne par ligne sur le national 2016 R",
+   "notions": [
+    "suite auxiliaire géométrique",
+    "v n plus 1 égale q v n",
+    "national 2016"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=x2",
+    "caption": "On vise q × vₙ : remplacer uₙ₊₁, simplifier"
+   },
+   "origine": "verse",
+   "diapositive": "su_x2_geometrique"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/auxiliaire-fraction",
+   "type": "scene",
+   "titre": "National 2016 N, exercice 1 : question 2-a, une suite auxiliaire en fraction",
+   "competences": [
+    "K4"
+   ],
+   "methode": "scene",
+   "approche": "la suite auxiliaire en fraction (national 2016 N) : remplacer uₙ₊₁ en haut et en bas",
+   "notions": [
+    "suite auxiliaire",
+    "fraction de fraction",
+    "homographique",
+    "national 2016"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=x3",
+    "caption": "La méthode pour une fraction de fraction"
+   },
+   "origine": "verse",
+   "diapositive": "su_x3_fraction"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/serrement",
+   "type": "simulation",
+   "titre": "Une suite qui se rapproche d'un nombre",
+   "competences": [
+    "K5"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse u₀ et les termes se serrent autour d’un nombre sur l’axe : l’idée de limite",
+   "notions": [
+    "converge",
+    "limite",
+    "se rapproche"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/axe.html?vue=serrement",
+    "caption": "Les termes se serrent vers 16 ; glisse u₀"
+   },
+   "origine": "verse",
+   "diapositive": "su_l1_converge"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/reference",
+   "type": "scene",
+   "titre": "Les suites de référence : nᵅ",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "les nuages de nᵅ, √n et 1/n : vers +∞ ou vers 0",
+   "notions": [
+    "suites de référence",
+    "n puissance alpha",
+    "racine de n",
+    "un sur n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/nuage.html?vue=reference",
+    "caption": "n² sort vite, √n monte lentement, 1/n tombe vers 0"
+   },
+   "origine": "verse",
+   "diapositive": "su_l2_reference"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/qn-positif",
+   "type": "scene",
+   "titre": "qⁿ quand q est entre 0 et 1, puis plus grand que 1",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "qⁿ pour q entre 0 et 1 qui s’écrase vers 0, puis q > 1 qui s’envole",
+   "notions": [
+    "q puissance n",
+    "limite de q puissance n",
+    "q entre 0 et 1"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/qn.html?vue=positif",
+    "caption": "Les points (n ; qⁿ) pour q = 1/2, 2 et 1"
+   },
+   "origine": "verse",
+   "diapositive": "su_l3_qn_positif"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/qn-negatif",
+   "type": "scene",
+   "titre": "qⁿ quand q est négatif",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "qⁿ pour q négatif : les termes alternent de signe ; vers 0 si −1 < q < 0, sans limite si q ≤ −1",
+   "notions": [
+    "q négatif",
+    "alterne",
+    "pas de limite"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/qn.html?vue=negatif",
+    "caption": "Les points sautent de part et d'autre de l'axe ; le tableau des quatre cas"
+   },
+   "origine": "verse",
+   "diapositive": "su_l4_qn_negatif"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/glisse-q",
+   "type": "simulation",
+   "titre": "Glisse q : le bon cas en un coup d'œil",
+   "competences": [
+    "K5"
+   ],
+   "methode": "simulation",
+   "approche": "l’élève glisse q sur un axe et voit le cas et la limite de qⁿ changer",
+   "notions": [
+    "glisser q",
+    "quatre cas de q puissance n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/qn.html?vue=libre",
+    "caption": "Glisse q sur la règle : les points et le cas changent"
+   },
+   "origine": "verse",
+   "diapositive": "su_l4b_glisse_q"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/image-f",
+   "type": "scene",
+   "titre": "La limite de f(uₙ)",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "uₙ → a sur l’axe des x, f(uₙ) → f(a) sur l’axe des y : la limite de f(uₙ)",
+   "notions": [
+    "limite de f(u n)",
+    "fonction continue",
+    "composée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/axe.html?vue=image_f",
+    "caption": "Les termes vont vers 2, leurs images vers f(2) = 3"
+   },
+   "origine": "verse",
+   "diapositive": "su_l7_f_un"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/plafond",
+   "type": "scene",
+   "titre": "Monter avec un plafond, c'est converger",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "une suite qui monte sous un plafond finit par se tasser : croissante et majorée, donc convergente",
+   "notions": [
+    "croissante majorée",
+    "converge",
+    "plafond"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/plafond.html?vue=monte",
+    "caption": "Les points montent sous le plafond et se tassent"
+   },
+   "origine": "verse",
+   "diapositive": "su_c1_plafond"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/sous-plafond",
+   "type": "simulation",
+   "titre": "Le plafond n'est pas forcément la limite",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse le plafond M : la limite reste en dessous, le majorant n’est pas forcément la limite",
+   "notions": [
+    "majorant",
+    "limite inférieure au majorant",
+    "passage à la limite"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/plafond.html?vue=sous_plafond",
+    "caption": "Glisse le plafond : la limite reste 4"
+   },
+   "origine": "verse",
+   "diapositive": "su_c3_plafond_limite"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/gendarmes",
+   "type": "simulation",
+   "titre": "Coincée entre deux : le critère de comparaison",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "uₙ coincée entre deux suites de même limite, avec une poignée sur l’encadrement",
+   "notions": [
+    "gendarmes",
+    "critère de comparaison",
+    "encadrement"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/gendarmes.html?vue=encadre",
+    "caption": "La suite coincée entre 0 et une borne qui tend vers 0"
+   },
+   "origine": "verse",
+   "diapositive": "su_c4_comparaison"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/ecart-bande",
+   "type": "scene",
+   "titre": "National 2025 R, exercice 1 : question 2-e, l'écart à la limite se resserre",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "la bande ℓ ± kⁿ|u₀ − ℓ| qui se resserre autour de la limite (national 2025 R)",
+   "notions": [
+    "écart à la limite",
+    "valeur absolue",
+    "k puissance n",
+    "national 2025"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/gendarmes.html?vue=bande",
+    "caption": "L'écart à 2 se resserre"
+   },
+   "origine": "verse",
+   "diapositive": "su_c8_ecart"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/escalier",
+   "type": "simulation",
+   "titre": "Voir les termes sur la courbe : l'escalier",
+   "competences": [
+    "K7"
+   ],
+   "methode": "simulation",
+   "approche": "l’escalier entre la courbe de f et la droite y = x, on glisse u₀",
+   "notions": [
+    "escalier",
+    "construction graphique",
+    "u n plus 1 égale f de u n",
+    "première bissectrice"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/escalier.html?vue=escalier",
+    "caption": "L'escalier des termes entre la courbe et la droite y = x"
+   },
+   "origine": "verse",
+   "diapositive": "su_f1_escalier"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/boite",
+   "type": "scene",
+   "titre": "L'encadrement vient des variations de f",
+   "competences": [
+    "K7",
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "f croissante envoie [1 ; 2] dans [1 ; 4/3] ⊂ [1 ; 2] : l’hérédité de l’encadrement vient des variations de f",
+   "notions": [
+    "intervalle stable",
+    "f(I) inclus dans I",
+    "encadrement",
+    "f croissante"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/escalier.html?vue=boite",
+    "caption": "L'intervalle [1 ; 2] est envoyé dans [1 ; 4/3]"
+   },
+   "origine": "verse",
+   "diapositive": "su_f3_encadrement_f"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/conditions",
+   "type": "scene",
+   "titre": "Les conditions avant ℓ = f(ℓ)",
+   "competences": [
+    "K7"
+   ],
+   "methode": "scene",
+   "approche": "les conditions écrites une à une avant de résoudre ℓ = f(ℓ)",
+   "notions": [
+    "conditions",
+    "f continue",
+    "f(I) inclus dans I",
+    "l égale f de l"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=f5",
+    "caption": "Les quatre conditions avant ℓ = f(ℓ)"
+   },
+   "origine": "verse",
+   "diapositive": "su_f5_conditions"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/rang",
+   "type": "scene",
+   "titre": "À partir de quel rang ?",
+   "competences": [
+    "K8"
+   ],
+   "methode": "scene",
+   "approche": "le plus petit rang trouvé par le calcul : (n + 1)/(n + 3) ≥ 99/100 ⇔ n ≥ 197",
+   "notions": [
+    "plus petit rang",
+    "à partir de quel rang",
+    "seuil"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=p1",
+    "caption": "Résoudre l'inéquation, puis le plus petit entier"
+   },
+   "origine": "verse",
+   "diapositive": "su_p1_rang"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/somme-mixte",
+   "type": "scene",
+   "titre": "National 2022 R, exercice 1 : question 2-c, la somme S",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "la somme S de la colonne mixte (national 2022 R) séparée en deux sommes connues",
+   "notions": [
+    "somme",
+    "somme mixte",
+    "national 2022"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/arbres.html?vue=colonne",
+    "caption": "On sépare les 1 et les vₖ"
+   },
+   "origine": "verse",
+   "diapositive": "su_p2_somme_mixte"
+  },
+  {
+   "id": "scene:math_ch3_suites_numeriques/limite-somme",
+   "type": "scene",
+   "titre": "La limite d'une somme",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "les termes géométriques empilés : la somme Sₙ se rapproche de sa limite",
+   "notions": [
+    "limite d'une somme",
+    "somme géométrique",
+    "S n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/suites-tableau/somme.html?vue=somme",
+    "caption": "Les morceaux 1, 1/2, 1/4… posés bout à bout : la somme s’approche du mur 2 sans le dépasser. Glisse q."
+   },
+   "origine": "verse",
+   "diapositive": "su_p3_limite_somme"
+  },
+  {
+   "id": "schema:math_ch3_croquis_arith_geo",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "les deux suites côte à côte, points calculés : alignés (+ r) ou écarts qui grandissent (× q), avec terme général, somme et piège du nombre de termes",
+   "notions": [
+    "suite arithmétique",
+    "suite géométrique",
+    "terme général",
+    "somme",
+    "raison"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch3_croquis_recurrence",
+   "competences": [
+    "K2"
+   ],
+   "methode": "croquis",
+   "approche": "la fiche de rédaction : dominos, puis les trois blocs initialisation / hérédité / conclusion sur un exemple, et la phrase interdite",
+   "notions": [
+    "rédiger une récurrence",
+    "initialisation",
+    "hérédité",
+    "conclusion",
+    "modèle de rédaction"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch3_croquis_trois_outils_variation",
+   "competences": [
+    "K3"
+   ],
+   "methode": "croquis",
+   "approche": "les trois outils côte à côte (différence, quotient comparé à 1, signe de f(x) − x) avec un exemple calculé pour chacun",
+   "notions": [
+    "sens de variation",
+    "croissante",
+    "décroissante",
+    "quotient",
+    "signe de f(x) − x"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch3_croquis_suite_auxiliaire",
+   "competences": [
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "la méthode en chaîne sur l’exemple du cours (u₀ = 17) : vₙ₊₁ = ¼vₙ, vₙ, uₙ, limite, puis le cas en fraction et les pièges",
+   "notions": [
+    "suite auxiliaire",
+    "méthode",
+    "v n géométrique",
+    "exprimer u n en fonction de n"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch3_croquis_qn_quatre_cas",
+   "competences": [
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre cas de qⁿ en quatre repères (points calculés) et l’axe des q colorié : une carte à retenir",
+   "notions": [
+    "q puissance n",
+    "quatre cas",
+    "limite",
+    "suite géométrique"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch3_croquis_criteres_convergence",
+   "competences": [
+    "K6"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre critères en quatre repères calculés : monotone bornée (ℓ ≤ M), gendarmes, écart |uₙ − ℓ| ≤ vₙ, minoration vers +∞",
+   "notions": [
+    "convergence",
+    "croissante majorée",
+    "gendarmes",
+    "comparaison",
+    "majorant"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch3_croquis_etude_f_un",
+   "competences": [
+    "K7"
+   ],
+   "methode": "croquis",
+   "approche": "le plan d’étude complet en une figure : courbe, escalier calculé et les quatre questions numérotées du national (g(x) = (4x + 3)/(x + 2))",
+   "notions": [
+    "plan d'étude",
+    "u n plus 1 égale f de u n",
+    "f(l) égale l",
+    "intervalle stable",
+    "escalier"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch3_suites_numeriques/somme-gauss",
+   "type": "scene",
+   "titre": "La somme arithmétique : deux escaliers font un rectangle",
+   "competences": [
+    "K1",
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "les termes en barres collées, une copie retournée posée dessus : chaque colonne vaut premier + dernier, d’où la formule (on compte les termes en les allumant)",
+   "notions": [
+    "somme arithmétique",
+    "somme des termes",
+    "premier plus dernier",
+    "nombre de termes",
+    "formule de la somme"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch3_suites_numeriques/somme-gauss.html?vue=arith",
+    "caption": "S = u₀ + … + u₅ : 2S = 6 × (2 + 7), S = 27"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch3_suites_numeriques/heredite-droite",
+   "type": "scene",
+   "titre": "L’hérédité sur la droite des réels",
+   "competences": [
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "l’intervalle de l’hypothèse transporté sur trois droites graduées (× ½ puis + 1) retombe dans [1 ; 2[ : l’hérédité se voit, inégalités écrites à côté",
+   "notions": [
+    "hérédité",
+    "hypothèse de récurrence",
+    "encadrement",
+    "opérations sur les inégalités",
+    "sens de l'inégalité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch3_suites_numeriques/heredite-droite.html?vue=heredite",
+    "caption": "1 ≤ uₙ < 2 ⇒ 1 ≤ ½uₙ + 1 < 2"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:math_ch3_suites_numeriques/distance-limite",
+   "type": "simulation",
+   "titre": "La distance à la limite est une suite géométrique",
+   "competences": [
+    "K4",
+    "K5"
+   ],
+   "methode": "simulation",
+   "approche": "sur le graphe, l’écart de chaque point à la droite y = ℓ est divisé par 2 à chaque rang : vₙ = uₙ − ℓ est géométrique ; l’élève glisse u₀",
+   "notions": [
+    "suite auxiliaire",
+    "v n égale u n moins l",
+    "suite géométrique",
+    "distance à la limite",
+    "limite"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch3_suites_numeriques/distance-limite.html?vue=distance",
+    "caption": "uₙ₊₁ = ½uₙ + 2 : vₙ = uₙ − 4, vₙ₊₁ = ½vₙ"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch3_suites_numeriques/escargot",
+   "type": "scene",
+   "titre": "uₙ₊₁ = f(uₙ) avec f décroissante : l’escargot",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "la construction des termes quand f est décroissante : les marches tournent autour du point (1 ; 1), la suite n’est pas monotone — à comparer avec l’escalier",
+   "notions": [
+    "escargot",
+    "construction graphique des termes",
+    "f décroissante",
+    "pas monotone",
+    "u n plus 1 égale f de u n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch3_suites_numeriques/escargot.html?vue=escargot",
+    "caption": "f(x) = 2/(x + 1), u₀ = 3 : les termes tournent autour de 1"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:math_ch3_suites_numeriques/seuil",
+   "type": "simulation",
+   "titre": "À partir de quel rang ? Glisse le seuil",
+   "competences": [
+    "K8"
+   ],
+   "methode": "simulation",
+   "approche": "l’élève glisse le seuil y = s ; les termes s’allument un par un jusqu’au premier qui passe la barre, et le calcul n ≥ (3s − 1)/(1 − s) donne le même rang",
+   "notions": [
+    "plus petit rang",
+    "à partir de quel rang",
+    "seuil",
+    "inégalité sur n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch3_suites_numeriques/seuil.html?vue=seuil",
+    "caption": "uₙ = (n + 1)/(n + 3) ≥ s : le plus petit rang n₀"
+   },
+   "origine": "cree"
+  }
+ ]
+}

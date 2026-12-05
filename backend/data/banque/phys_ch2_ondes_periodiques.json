@@ -1,0 +1,951 @@
+{
+ "deck_id": "phys_ch2_ondes_periodiques",
+ "matiere": "pc",
+ "titre": "Ondes mécaniques progressives périodiques",
+ "competences": [
+  {
+   "id": "C1",
+   "label": "Reconnaître une onde progressive périodique et la définir",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "Définition demandée surtout en QCM ou en première question ; peu de points, peu d'erreurs."
+  },
+  {
+   "id": "C2",
+   "label": "Déterminer la période T et la fréquence N sur un enregistrement ou un oscillogramme",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Lecture de T sur un oscillogramme (divisions × sensibilité) presque chaque année au national ; erreurs d'unité fréquentes (T en ms dans N = 1/T)."
+  },
+  {
+   "id": "C3",
+   "label": "Déterminer la longueur d'onde λ sur l'aspect du milieu et distinguer T et λ",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "λ se lit sur l'aspect de la corde ou des rides à chaque sujet ; piège classique : compter les crêtes au lieu des intervalles, confondre y(x) et y(t) (double périodicité)."
+  },
+  {
+   "id": "C4",
+   "label": "Exploiter λ = v·T et v = λ·N",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Relation centrale, utilisée dans tous les exercices d'ondes périodiques (2017 N, 2020 N, 2022 R)."
+  },
+  {
+   "id": "C5",
+   "label": "Comparer l'état vibratoire de deux points : en phase, en opposition de phase",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Question récurrente ; les élèves oublient de mettre d et λ dans la même unité et confondent d = kλ et d = (2k+1)λ/2."
+  },
+  {
+   "id": "C6",
+   "label": "Exploiter une cuve à ondes éclairée par un stroboscope et un montage à deux récepteurs pour mesurer λ et la célérité",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Documents expérimentaux du national (stroboscope, ultrasons) ; difficile : condition N = k·N_e, retour en phase des récepteurs (d = n·λ)."
+  },
+  {
+   "id": "C7",
+   "label": "Reconnaître la diffraction, la justifier et dire ce qui ne change pas",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Condition a ≤ λ et invariants (N, λ, v) demandés très souvent (2020 N) ; le dessin des arcs est un point facile à perdre."
+  },
+  {
+   "id": "C8",
+   "label": "Montrer qu'un milieu est dispersif ou non",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Question fréquente en fin d'exercice ; il faut comparer v (pas λ) pour deux fréquences."
+  },
+  {
+   "id": "C9",
+   "label": "Exploiter le retard et y_M(t) = y_S(t − τ) pour une onde périodique",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Revient au national (2017 N, 2022 R) ; erreur de signe (t + τ), τ non converti, lien τ = kT ↔ en phase mal compris."
+  }
+ ],
+ "items": [
+  {
+   "id": "schema:phys_croquis_retard",
+   "competences": [
+    "C9"
+   ],
+   "methode": "croquis",
+   "approche": "le retard entre S et M sur une impulsion (acquis du chapitre 1) : τ = SM/v et y_M(t) = y_S(t − τ)",
+   "origine": "existant",
+   "notions": [
+    "retard",
+    "tau",
+    "y_M(t) = y_S(t − τ)"
+   ]
+  },
+  {
+   "id": "schema:phys_croquis_signaux_retard",
+   "competences": [
+    "C9"
+   ],
+   "methode": "croquis",
+   "approche": "lire τ comme le décalage horizontal entre deux points homologues de deux signaux",
+   "origine": "existant",
+   "notions": [
+    "retard graphique",
+    "points homologues",
+    "décalage"
+   ]
+  },
+  {
+   "id": "preset:phys_ch1_propagation_onde",
+   "competences": [
+    "C9"
+   ],
+   "methode": "animation",
+   "approche": "animation générique du retard d'une perturbation (variante retard)",
+   "origine": "existant",
+   "notions": [
+    "propagation",
+    "retard"
+   ]
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-vibreur",
+   "type": "scene",
+   "titre": "Une corde reliée à un vibreur : onde progressive périodique",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "la corde se met à vibrer sans fin : la perturbation se répète à intervalles égaux",
+   "notions": [
+    "onde périodique",
+    "vibreur",
+    "corde",
+    "onde sinusoïdale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=vibreur",
+    "caption": "Le vibreur ne s'arrête pas : l'onde non plus."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/frise-periodique",
+   "type": "scene",
+   "titre": "Le mot « périodique » : un motif qui se répète",
+   "competences": [
+    "C1"
+   ],
+   "methode": "scene",
+   "approche": "une frise : ce qui se répète identique à lui-même, avant la physique",
+   "notions": [
+    "périodique",
+    "se répète"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/figures.html?fig=fig_frise",
+    "caption": "Périodique : le même motif, à intervalles égaux."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/rappel-sinusoide",
+   "type": "scene",
+   "titre": "Rappel : la sinusoïde",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "le dessin mathématique de la sinusoïde, crêtes, creux, amplitude",
+   "notions": [
+    "sinusoïde",
+    "amplitude",
+    "crête",
+    "creux"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/rappels.html?vue=sinusoide",
+    "caption": "La sinusoïde, un dessin qui se répète."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/sons-non-sinusoidal",
+   "type": "scene",
+   "titre": "Périodique mais pas sinusoïdale",
+   "competences": [
+    "C1",
+    "C2"
+   ],
+   "methode": "scene",
+   "approche": "des signaux sonores périodiques non sinusoïdaux : on y lit quand même T",
+   "notions": [
+    "onde non sinusoïdale",
+    "son",
+    "période"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/sons.html",
+    "caption": "Périodique ne veut pas dire sinusoïdale."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-periode",
+   "type": "scene",
+   "titre": "La période T sur le film d'un point",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "le point M refait le même mouvement : T se lit sur son film y_M(t)",
+   "notions": [
+    "période",
+    "film d'un point",
+    "élongation"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=periode",
+    "caption": "T : durée d'une oscillation complète d'un point."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/frequence-inverse",
+   "type": "simulation",
+   "titre": "N = 1/T",
+   "competences": [
+    "C2"
+   ],
+   "methode": "simulation",
+   "approche": "on change T à la poignée et on voit N = 1/T varier en sens inverse",
+   "notions": [
+    "fréquence",
+    "N = 1/T",
+    "hertz"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/frequence.html",
+    "caption": "Plus T est grande, plus N est petite."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/oscillo-national",
+   "type": "scene",
+   "titre": "Lire T sur un oscillogramme à deux voies",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "l'écran du national : deux voies, divisions comptées, T = n × S_h",
+   "notions": [
+    "oscillogramme",
+    "divisions",
+    "sensibilité horizontale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/national.html?vue=oscillo",
+    "caption": "T = nombre de divisions × sensibilité horizontale."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-lambda",
+   "type": "scene",
+   "titre": "La longueur d'onde λ sur la photo de la corde",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "photo de la corde arrêtée, λ cotée entre deux crêtes",
+   "notions": [
+    "longueur d'onde",
+    "lambda",
+    "aspect de la corde",
+    "photo"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=lambda",
+    "caption": "λ : distance entre deux crêtes voisines."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-double",
+   "type": "scene",
+   "titre": "T ou λ ? Regarde l'axe",
+   "competences": [
+    "C3",
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "photo y(x) et film y_M(t) côte à côte, même dessin, deux axes",
+   "notions": [
+    "double périodicité",
+    "T ou lambda",
+    "axe"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=double",
+    "caption": "Une distance donne λ, une durée donne T."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/cuve-rides",
+   "type": "scene",
+   "titre": "Des rides sur l'eau : vue de dessus et de côté",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "la cuve à ondes peinte, vue de dessus et en coupe : λ entre deux rides",
+   "notions": [
+    "cuve à ondes",
+    "rides",
+    "onde circulaire"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/cuve.html?vue=dessus_cote",
+    "caption": "Les rides de la cuve, deux vues."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/cuve-rectiligne",
+   "type": "scene",
+   "titre": "Onde circulaire, onde rectiligne",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "pointe → onde circulaire, réglette → onde rectiligne, même λ",
+   "notions": [
+    "onde rectiligne",
+    "onde circulaire",
+    "réglette"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/cuve.html?vue=rectiligne",
+    "caption": "La forme dépend de la source."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/cuve-compter",
+   "type": "scene",
+   "titre": "Compter les intervalles sur la cuve",
+   "competences": [
+    "C3",
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "la règle posée sur les rides : 4 traits, 3 intervalles, λ = d/n",
+   "notions": [
+    "intervalles",
+    "règle",
+    "lambda = d sur n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/cuve.html?vue=compter",
+    "caption": "Quatre traits, trois intervalles."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-avance",
+   "type": "scene",
+   "titre": "Pendant une période, l'onde avance de λ",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "le front avance d'un λ à chaque période sur la corde",
+   "notions": [
+    "lambda = v T",
+    "front",
+    "célérité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=avance",
+    "caption": "λ = v·T."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/national-2017",
+   "type": "scene",
+   "titre": "National 2017 N : λ, v et retard sur la coupe du sujet",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "scene",
+   "approche": "la figure du national 2017 animée : λ lue, v = λ·N",
+   "notions": [
+    "national 2017",
+    "exercice",
+    "célérité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/national.html?vue=2017",
+    "caption": "National 2017, exercice II."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-phase",
+   "type": "simulation",
+   "titre": "Deux points qui montent ensemble",
+   "competences": [
+    "C5"
+   ],
+   "methode": "simulation",
+   "approche": "sur la corde, on glisse un point et on compare son mouvement à M",
+   "notions": [
+    "en phase",
+    "opposition de phase",
+    "deux points"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=phase",
+    "caption": "En phase, à contretemps."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/methode-phase",
+   "type": "simulation",
+   "titre": "La méthode d/λ",
+   "competences": [
+    "C5"
+   ],
+   "methode": "simulation",
+   "approche": "on compte les λ entre M et P, d/λ s'écrit, verdict (curseur d)",
+   "notions": [
+    "d sur lambda",
+    "méthode",
+    "en phase",
+    "opposition"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/methode-phase.html",
+    "caption": "Entier : en phase ; entier et demi : opposition."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/strobo-eclair",
+   "type": "scene",
+   "titre": "Des rides trop rapides : le stroboscope",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "la pièce sombre, les éclairs : l'œil ne suit pas les rides",
+   "notions": [
+    "stroboscope",
+    "éclairs",
+    "fréquence des éclairs"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/stroboscope.html?vue=eclair",
+    "caption": "Le stroboscope arrête l'image."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/strobo-immobile",
+   "type": "simulation",
+   "titre": "L'immobilité apparente et la mesure de λ",
+   "competences": [
+    "C6",
+    "C3"
+   ],
+   "methode": "simulation",
+   "approche": "N_e = N : rides immobiles, la règle mesure λ (molette réglable)",
+   "notions": [
+    "immobilité apparente",
+    "N = k N_e",
+    "mesurer lambda"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/stroboscope.html?vue=immobile",
+    "caption": "Immobilité apparente : on mesure λ."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/strobo-ralenti",
+   "type": "scene",
+   "titre": "Le mouvement apparent ralenti",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "N_e un peu différente de N : les rides semblent avancer ou reculer lentement",
+   "notions": [
+    "mouvement ralenti",
+    "stroboscope"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/stroboscope.html?vue=ralenti",
+    "caption": "Seuls les instants des photos changent."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/recepteurs-reculer",
+   "type": "simulation",
+   "titre": "Deux récepteurs : reculer R₂ jusqu'au retour en phase",
+   "competences": [
+    "C6",
+    "C5"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse R₂ sur la règle, les courbes glissent, opposition puis en phase : d = λ",
+   "notions": [
+    "deux récepteurs",
+    "ultrasons",
+    "retour en phase"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/recepteurs.html?vue=reculer",
+    "caption": "Premier retour en phase : R₂ a reculé de λ."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/recepteurs-ecran",
+   "type": "scene",
+   "titre": "Lire T en microsecondes",
+   "competences": [
+    "C6",
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "l'écran de l'oscilloscope des ultrasons : T = 5 div × 5 µs = 25 µs",
+   "notions": [
+    "microsecondes",
+    "ultrasons",
+    "période"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/recepteurs.html?vue=ecran",
+    "caption": "T = 25 µs."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/recepteurs-deja-ecartes",
+   "type": "simulation",
+   "titre": "Récepteurs déjà écartés : seul le déplacement compte",
+   "competences": [
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "cas du national : récepteurs déjà en phase au départ, on compte les retours",
+   "notions": [
+    "n-ième retour en phase",
+    "d = n lambda"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/recepteurs.html?vue=deja_ecartes",
+    "caption": "Seul le déplacement de R₂ compte."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/fente-large",
+   "type": "simulation",
+   "titre": "Une ouverture large : l'onde diaphragmée",
+   "competences": [
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "onde rectiligne sur une ouverture large, largeur a réglable à la poignée",
+   "notions": [
+    "ouverture",
+    "onde diaphragmée",
+    "largeur a"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/fente.html?vue=large",
+    "caption": "a grande devant λ : peu de diffraction."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/fente-etroite",
+   "type": "simulation",
+   "titre": "Une ouverture étroite : la diffraction",
+   "competences": [
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "a voisine de λ : arcs de cercle centrés sur l'ouverture, même λ",
+   "notions": [
+    "diffraction",
+    "fente étroite",
+    "arcs de cercle"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/fente.html?vue=etroite",
+    "caption": "a ≤ λ : diffraction nette."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/ultrasons-diffraction",
+   "type": "scene",
+   "titre": "Le son et les ultrasons se diffractent aussi",
+   "competences": [
+    "C7"
+   ],
+   "methode": "scene",
+   "approche": "la diffraction hors de l'eau : ultrasons derrière une ouverture",
+   "notions": [
+    "diffraction ultrasons",
+    "son"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/ultrasons.html",
+    "caption": "Toutes les ondes mécaniques se diffractent."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/national-2020",
+   "type": "scene",
+   "titre": "National 2020 N : les rides du sujet",
+   "competences": [
+    "C3",
+    "C4",
+    "C7"
+   ],
+   "methode": "scene",
+   "approche": "la figure du national 2020 animée (λ, v, puis diffraction)",
+   "notions": [
+    "national 2020",
+    "rides",
+    "diffraction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/national.html?vue=2020",
+    "caption": "National 2020, exercice II."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/cuve-frequence",
+   "type": "scene",
+   "titre": "On change la fréquence du vibreur",
+   "competences": [
+    "C8"
+   ],
+   "methode": "animation",
+   "approche": "20 Hz puis 30 Hz : les rides se resserrent, on calcule v pour chaque fréquence",
+   "notions": [
+    "fréquence",
+    "dispersif",
+    "cuve"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/cuve.html?vue=frequence",
+    "caption": "Quand N change, v change-t-elle ?"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/air-comparaison",
+   "type": "scene",
+   "titre": "Et dans l'air ?",
+   "competences": [
+    "C8"
+   ],
+   "methode": "animation",
+   "approche": "1 000 Hz et 2 000 Hz : λ divisée par deux, v = 340 m/s identique",
+   "notions": [
+    "air",
+    "son",
+    "non dispersif"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/air.html?vue=comparaison",
+    "caption": "Dans l'air, v ne dépend pas de N."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/milieu-dispersif",
+   "type": "simulation",
+   "titre": "Milieu dispersif : le tableau des deux mesures",
+   "competences": [
+    "C8"
+   ],
+   "methode": "simulation",
+   "approche": "eau et air côte à côte, deuxième fréquence réglable au curseur",
+   "notions": [
+    "milieu dispersif",
+    "célérité",
+    "fréquence"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/dispersif.html",
+    "caption": "Dispersif : v dépend de N."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/corde-retard",
+   "type": "scene",
+   "titre": "Le retard, encore : M refait ce que S a fait",
+   "competences": [
+    "C9"
+   ],
+   "methode": "animation",
+   "approche": "les films de S et de M l'un sous l'autre, décalés de τ",
+   "notions": [
+    "retard",
+    "y_M(t) = y_S(t − τ)",
+    "tau"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/corde.html?vue=retard",
+    "caption": "y_M(t) = y_S(t − τ)."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/national-2022",
+   "type": "scene",
+   "titre": "National 2022 R : le retard τ lu sur la courbe",
+   "competences": [
+    "C9",
+    "C2",
+    "C4"
+   ],
+   "methode": "scene",
+   "approche": "la figure du national 2022 animée : τ, N, v puis λ",
+   "notions": [
+    "national 2022",
+    "retard",
+    "célérité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/national.html?vue=2022",
+    "caption": "National 2022 rattrapage, exercice 2."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch2_ondes_periodiques/source-yM-2022",
+   "type": "scene",
+   "titre": "Cas type : dessiner le mouvement de la source",
+   "competences": [
+    "C9"
+   ],
+   "methode": "scene",
+   "approche": "à partir de y_M(t), retrouver y_S(t) en avançant de τ",
+   "notions": [
+    "mouvement de la source",
+    "retard",
+    "courbe"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/ondes-periodiques-tableau/figures.html?fig=fig_yM_2022",
+    "caption": "Retrouver S à partir de M."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "schema:phys_ch2_double_periodicite",
+   "competences": [
+    "C3",
+    "C2",
+    "C4"
+   ],
+   "methode": "croquis",
+   "approche": "croquis fixe des deux graphes côte à côte avec la règle « lis l'unité de l'axe »",
+   "notions": [
+    "double périodicité",
+    "T ou lambda",
+    "y en fonction de x",
+    "y en fonction de t"
+   ],
+   "origine": "cree",
+   "titre": "Double périodicité : la photo donne λ, le film donne T"
+  },
+  {
+   "id": "schema:phys_ch2_phase_opposition",
+   "competences": [
+    "C5"
+   ],
+   "methode": "croquis",
+   "approche": "croquis légendé : trois points sur la corde, flèches de mouvement, d = kλ et d = (2k+1)λ/2, méthode d/λ",
+   "notions": [
+    "en phase",
+    "opposition de phase",
+    "d sur lambda"
+   ],
+   "origine": "cree",
+   "titre": "En phase / opposition de phase"
+  },
+  {
+   "id": "schema:phys_ch2_recepteurs_lambda",
+   "competences": [
+    "C6",
+    "C5"
+   ],
+   "methode": "croquis",
+   "approche": "trois écrans figés (en phase, opposition, de nouveau en phase) et la mesure v = λ/T",
+   "notions": [
+    "deux récepteurs",
+    "retour en phase",
+    "ultrasons",
+    "d = n lambda"
+   ],
+   "origine": "cree",
+   "titre": "Deux récepteurs : retour en phase et mesure de λ"
+  },
+  {
+   "id": "schema:phys_ch2_diffraction",
+   "competences": [
+    "C7"
+   ],
+   "methode": "croquis",
+   "approche": "deux cuves côte à côte (ouverture large / étroite) et les invariants N, λ, v",
+   "notions": [
+    "diffraction",
+    "ouverture",
+    "invariants",
+    "a et lambda"
+   ],
+   "origine": "cree",
+   "titre": "Diffraction : a comparée à λ"
+  },
+  {
+   "id": "schema:phys_ch2_milieu_dispersif",
+   "competences": [
+    "C8"
+   ],
+   "methode": "croquis",
+   "approche": "tableau des calculs v = λ·N pour l'eau et l'air et graphe v(N) de l'eau",
+   "notions": [
+    "milieu dispersif",
+    "célérité",
+    "fréquence",
+    "eau",
+    "air"
+   ],
+   "origine": "cree",
+   "titre": "Milieu dispersif ou non"
+  },
+  {
+   "id": "schema:phys_ch2_retard_periodique",
+   "competences": [
+    "C9"
+   ],
+   "methode": "croquis",
+   "approche": "y_S(t) et y_M(t) calculées l'une sous l'autre, τ coté, cas τ = 1,5 T (opposition)",
+   "notions": [
+    "retard",
+    "tau = SM sur v",
+    "y_M(t) = y_S(t − τ)",
+    "tau = k T"
+   ],
+   "origine": "cree",
+   "titre": "Retard pour une onde périodique"
+  },
+  {
+   "id": "anim:phys_ch2_ondes_periodiques/oscillogramme-periode",
+   "type": "scene",
+   "titre": "Lire T sur un oscillogramme : les divisions s'allument",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "une seule voie, les 5 divisions entre deux crêtes s'allument une à une, puis T = n × S_h et N = 1/T",
+   "notions": [
+    "oscillogramme",
+    "période",
+    "divisions",
+    "sensibilité horizontale",
+    "fréquence"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch2_ondes_periodiques/oscillogramme-periode.html",
+    "caption": "T = 5 × 0,1 ms = 0,5 ms ; N = 2 000 Hz."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:phys_ch2_ondes_periodiques/compter-intervalles",
+   "type": "scene",
+   "titre": "Mesurer λ : compter les intervalles, pas les crêtes",
+   "competences": [
+    "C3",
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "photo de la corde et règle : le piège des crêtes, puis les 3 intervalles s'allument un à un, λ = d/n",
+   "notions": [
+    "longueur d'onde",
+    "intervalles",
+    "crêtes",
+    "lambda = d sur n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch2_ondes_periodiques/compter-intervalles.html",
+    "caption": "4 crêtes, 3 intervalles : λ = 0,50 m."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:phys_ch2_ondes_periodiques/periode-avance-lambda",
+   "type": "scene",
+   "titre": "Pendant T, l'onde avance de λ : corde et film ensemble",
+   "competences": [
+    "C4",
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "la corde (espace) et le film de la source (temps) tracés en même temps : à t = T le front est à λ",
+   "notions": [
+    "lambda = v T",
+    "période",
+    "longueur d'onde",
+    "double périodicité",
+    "célérité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch2_ondes_periodiques/periode-avance-lambda.html",
+    "caption": "λ = v·T, v = λ/T = 1 m/s."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:phys_ch2_ondes_periodiques/phase-deux-courbes",
+   "type": "simulation",
+   "titre": "En phase ou en opposition : glisse P, compare les deux films",
+   "competences": [
+    "C5"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse P et on voit en direct les films y_M(t) et y_P(t) se superposer ou s'opposer, avec d/λ",
+   "notions": [
+    "en phase",
+    "opposition de phase",
+    "films",
+    "d sur lambda"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch2_ondes_periodiques/phase-deux-courbes.html",
+    "caption": "Films confondus : en phase ; symétriques : opposition."
+   },
+   "origine": "cree"
+  }
+ ]
+}

@@ -154,10 +154,10 @@ export const MATH_CH2_CROQUIS_INTERPRETATIONS: ScientificSchema = {
     { id: 'taux', label: 'Le taux', delay: 0, svgContent: `${pencilDefs('ch2-int')}${titre('Ce que dit la limite du taux en x₀')}
       ${txt(560, 52, 'taux =', P.ink, 22)}${frac(720, 52, 'f(x) − f(x₀)', 'x − x₀', P.ink, 21, 140)}${txt(800, 52, 'quand x → x₀', P.muted, 19)}` },
     { id: 'reperes', label: 'Quatre courbes', delay: 400, svgContent: `
-      ${axes(D1, 'ch2-int')}${courbe(D1, fD1, -0.8, 2.3)}${plein(D1, 1, 1)}${txt(120, 108, 'f(x) = x²', COURBE, 18, 'middle')}
-      ${axes(D2, 'ch2-int')}${courbe(D2, fD2, -0.7, 2.7)}${plein(D2, 1, 2)}${txt(385, 108, 'f(x) = 2 − (x − 1)²', COURBE, 18, 'middle')}
-      ${axes(D3, 'ch2-int')}${courbe(D3, fD3, -1.1, 2.2)}${plein(D3, 1, 0)}${txt(630, 108, 'f(x) = |x² − 1|', COURBE, 18, 'middle')}
-      ${axes(D4, 'ch2-int')}${courbe(D4, fD4, 0, 2.3)}${plein(D4, 0, 0)}${txt(885, 108, 'f(x) = √x', COURBE, 18, 'middle')}` },
+      ${axes(D1, 'ch2-int')}${courbe(D1, fD1, -0.8, 2.3)}${plein(D1, 1, 1)}${txt(140, 98, 'f(x) = x²', COURBE, 18, 'middle')}
+      ${axes(D2, 'ch2-int')}${courbe(D2, fD2, -0.7, 2.7)}${plein(D2, 1, 2)}${txt(385, 98, 'f(x) = 2 − (x − 1)²', COURBE, 18, 'middle')}
+      ${axes(D3, 'ch2-int')}${courbe(D3, fD3, -1.1, 2.2)}${plein(D3, 1, 0)}${txt(630, 98, 'f(x) = |x² − 1|', COURBE, 18, 'middle')}
+      ${axes(D4, 'ch2-int')}${courbe(D4, fD4, 0, 2.3)}${plein(D4, 0, 0)}${txt(885, 98, 'f(x) = √x', COURBE, 18, 'middle')}` },
     { id: 'tangentes', label: 'Tangentes calculées', delay: 900, svgContent: `
       ${droite(D1, 1, 1, 2, -0.6, 2.3)}${droite(D2, 1, 2, 0, -0.5, 2.5)}
       ${droite(D3, 1, 0, 2, 1, 2.2)}${droite(D3, 1, 0, -2, -1, 1)}
@@ -176,10 +176,10 @@ export const MATH_CH2_CROQUIS_INTERPRETATIONS: ScientificSchema = {
 };
 
 // ── K2 · Demi-tangente verticale : vers le haut ou vers le bas ? ─────────────────────────────────────────────────────
-const S1: Cadre = { x0: 50, y0: 110, w: 190, h: 190, xmin: -1.2, xmax: 2.2, ymin: -1.6, ymax: 1.6 };
-const S2: Cadre = { x0: 295, y0: 110, w: 190, h: 190, xmin: -1.2, xmax: 2.2, ymin: -1.6, ymax: 1.6 };
-const S3: Cadre = { x0: 540, y0: 110, w: 190, h: 190, xmin: -2.2, xmax: 1.2, ymin: -1.6, ymax: 1.6 };
-const S4: Cadre = { x0: 785, y0: 110, w: 190, h: 190, xmin: -2.2, xmax: 1.2, ymin: -1.6, ymax: 1.6 };
+const S1: Cadre = { x0: 50, y0: 125, w: 190, h: 190, xmin: -1.2, xmax: 2.2, ymin: -1.6, ymax: 1.6 };
+const S2: Cadre = { x0: 295, y0: 125, w: 190, h: 190, xmin: -1.2, xmax: 2.2, ymin: -1.6, ymax: 1.6 };
+const S3: Cadre = { x0: 540, y0: 125, w: 190, h: 190, xmin: -2.2, xmax: 1.2, ymin: -1.6, ymax: 1.6 };
+const S4: Cadre = { x0: 785, y0: 125, w: 190, h: 190, xmin: -2.2, xmax: 1.2, ymin: -1.6, ymax: 1.6 };
 const rac: Fn = x => (x >= 0 ? Math.sqrt(x) : NaN);
 const sens = (c: Cadre, f: Fn, a: number, b: number, haut: boolean) =>
   axes(c, 'ch2-sens') + courbe(c, f, a, b) + fleche(X(c, 0), Y(c, 0), X(c, 0), Y(c, haut ? 1.45 : -1.45)) + plein(c, 0, 0);
@@ -198,7 +198,7 @@ export const MATH_CH2_CROQUIS_SENS_DEMI_TANGENTE: ScientificSchema = {
   layers: [
     { id: 'cas', label: 'Les quatre cas', delay: 0, svgContent: `${pencilDefs('ch2-sens')}${titre('Demi-tangente verticale : vers le haut ou vers le bas ?')}
       ${sens(S1, rac, 0, 2.2, true)}${sens(S2, x => -rac(x), 0, 2.2, false)}${sens(S3, x => -rac(-x), -2.2, 0, false)}${sens(S4, x => rac(-x), -2.2, 0, true)}
-      ${txt(145, 96, 'f(x) = √x', COURBE, 18, 'middle')}${txt(390, 96, 'f(x) = −√x', COURBE, 18, 'middle')}${txt(635, 96, 'f(x) = −√(−x)', COURBE, 18, 'middle')}${txt(880, 96, 'f(x) = √(−x)', COURBE, 18, 'middle')}` },
+      ${txt(145, 94, 'f(x) = √x', COURBE, 18, 'middle')}${txt(390, 94, 'f(x) = −√x', COURBE, 18, 'middle')}${txt(635, 94, 'f(x) = −√(−x)', COURBE, 18, 'middle')}${txt(880, 94, 'f(x) = √(−x)', COURBE, 18, 'middle')}` },
     { id: 'limites', label: 'Limites et sens', delay: 600, svgContent: `
       ${txt(145, 350, 'à droite : taux → +∞', P.ink, 18, 'middle')}${txt(145, 382, 'vers le haut', ORANGE, 20, 'middle')}
       ${txt(390, 350, 'à droite : taux → −∞', P.ink, 18, 'middle')}${txt(390, 382, 'vers le bas', ORANGE, 20, 'middle')}
@@ -237,9 +237,9 @@ export const MATH_CH2_CROQUIS_BRANCHES_INFINIES: ScientificSchema = {
   category: 'comparison', viewBox: '0 0 1000 640',
   layers: [
     { id: 'asymptotes', label: 'Les trois asymptotes', delay: 0, svgContent: `${pencilDefs('ch2-br')}${titre('Branches infinies : la limite décide')}
-      ${axes(B1, 'ch2-br')}${asV(B1, 1)}${courbe(B1, fB1, -1, 5)}${txt(X(B1, 1) + 8, B1.y0 + 16, 'x = 1', P.ink, 17)}
+      ${axes(B1, 'ch2-br')}${asV(B1, 1)}${courbe(B1, fB1, -1, 5)}${txt(X(B1, 1) - 8, B1.y0 + B1.h - 6, 'x = 1', P.ink, 17, 'end')}
       ${axes(B2, 'ch2-br')}${asH(B2, 1)}${courbe(B2, fB1, 1.05, 9)}${txt(B2.x0 + B2.w - 4, Y(B2, 1) - 10, 'y = 1', P.ink, 17, 'end')}
-      ${axes(B3, 'ch2-br')}${droite(B3, 0, 1, 0.5, -0.5, 6, P.ink, 2.4, '8 6')}${courbe(B3, fB3, 0.05, 6)}${txt(B3.x0 + B3.w - 4, Y(B3, 4) + 26, 'y = ½x + 1', P.ink, 17, 'end')}
+      ${axes(B3, 'ch2-br')}${droite(B3, 0, 1, 0.5, -0.5, 6, P.ink, 2.4, '8 6')}${courbe(B3, fB3, 0.05, 6)}${txt(X(B3, 5.9), Y(B3, 0.5 * 5.9 + 1) + 34, 'y = ½x + 1', P.ink, 17, 'end')}
       ${legende(B1, 'lim f(x) = ±∞ quand x → 1', 'asymptote verticale x = 1')}
       ${legende(B2, 'lim f(x) = 1 quand x → +∞', 'asymptote horizontale y = 1')}
       ${legende(B3, 'f(x) − (½x + 1) → 0 en +∞', 'asymptote oblique y = ½x + 1')}` },
@@ -277,13 +277,13 @@ export const MATH_CH2_CROQUIS_SIGNE_DERIVEE_VARIATIONS: ScientificSchema = {
   category: 'graph', viewBox: '0 0 1000 540',
   layers: [
     { id: 'courbes', label: 'f et f′', delay: 0, svgContent: `${pencilDefs('ch2-var')}${titre('Le signe de f′ donne le sens de variation de f')}
-      ${axes(V1, 'ch2-var')}${courbe(V1, fV, -2.3, 2.3)}${txt(V1.x0 + V1.w - 10, V1.y0 + 20, 'f(x) = x³ − 3x', COURBE, 19, 'end')}
-      ${axes(V2, 'ch2-var')}${zone(V2, fpV, () => 0, -2.3, -1, VERT)}${zone(V2, fpV, () => 0, -1, 1, ROUGE)}${zone(V2, fpV, () => 0, 1, 2.3, VERT)}
-      ${courbe(V2, fpV, -2.3, 2.3, VIOLET)}${txt(V2.x0 + V2.w - 10, V2.y0 + 20, 'f\'(x) = 3x² − 3', VIOLET, 19, 'end')}` },
+      ${axes(V1, 'ch2-var')}${courbe(V1, fV, -2.3, 2.3)}${txt(V1.x0 + 4, V1.y0 + 14, 'f(x) = x³ − 3x', COURBE, 19)}
+      ${axes(V2, 'ch2-var')}${zone(V2, x => Math.min(fpV(x), V2.ymax), () => 0, -2.3, -1, VERT)}${zone(V2, fpV, () => 0, -1, 1, ROUGE)}${zone(V2, x => Math.min(fpV(x), V2.ymax), () => 0, 1, 2.3, VERT)}
+      ${courbe(V2, fpV, -2.3, 2.3, VIOLET)}${txt(V2.x0 + V2.w - 10, V2.y0 + V2.h - 6, 'f\'(x) = 3x² − 3', VIOLET, 19, 'end')}` },
     { id: 'liens', label: 'Changements de signe', delay: 600, svgContent: `
       ${pointille(X(V1, -1), Y(V1, 2), X(V2, -1), Y(V2, 0), JAUNE, 2)}${pointille(X(V1, 1), Y(V1, -2), X(V2, 1), Y(V2, 0), JAUNE, 2)}
       ${plein(V1, -1, 2)}${plein(V1, 1, -2)}${plein(V2, -1, 0)}${plein(V2, 1, 0)}
-      ${txt(X(V1, -1), Y(V1, 2) - 14, 'max 2', VERT, 18, 'middle')}${txt(X(V1, 1), Y(V1, -2) + 30, 'min −2', VERT, 18, 'middle')}
+      ${txt(X(V1, -1) + 16, Y(V1, 2) - 6, 'max 2', VERT, 18)}${txt(X(V1, 1), Y(V1, -2) + 30, 'min −2', VERT, 18, 'middle')}
       ${txt(X(V2, -1.75), Y(V2, 3.6), '+', VERT, 26, 'middle')}${txt(X(V2, 0), Y(V2, -1.4), '−', ROUGE, 28, 'middle')}${txt(X(V2, 1.75), Y(V2, 3.6), '+', VERT, 26, 'middle')}` },
     { id: 'tableau', label: 'Tableau de variations', delay: 1100, svgContent: `
       <line x1="${TX}" y1="140" x2="${TX + 390}" y2="140" stroke="${P.muted}" stroke-width="2"/><line x1="${TX}" y1="186" x2="${TX + 390}" y2="186" stroke="${P.muted}" stroke-width="2"/>
@@ -324,7 +324,7 @@ export const MATH_CH2_CROQUIS_POSITION_RELATIVE: ScientificSchema = {
       ${axes(PR, 'ch2-pos', { gx: [[-2, '−2'], [2, '2']], gy: [[-2, '−2'], [2, '2']] })}
       ${zone(PR, fP, x => x, 0.21, 4.2, VERT)}${zone(PR, fP, x => x, -4.2, -0.21, ROUGE)}
       ${droite(PR, 0, 0, 1, -4.2, 4.2, P.ink, 2.6, '8 6')}${courbe(PR, fP, -4.2, 4.2)}
-      ${txt(X(PR, 3.9), Y(PR, 3.9) + 30, '(D) : y = x', P.ink, 19, 'end')}${txt(X(PR, 0.5) + 8, Y(PR, 4.6), '(Cf)', COURBE, 19)}` },
+      ${txt(X(PR, 4.1), Y(PR, 1), '(D) : y = x', P.ink, 19, 'end')}${txt(X(PR, 0.5) + 8, Y(PR, 4.6), '(Cf)', COURBE, 19)}` },
     { id: 'calcul', label: 'La différence', delay: 600, svgContent: `
       ${txt(560, 110, 'f(x) = x +', COURBE, 22)}${frac(690, 110, '1', 'x', COURBE, 22, 26)}
       ${txt(560, 176, 'f(x) − x =', P.ink, 22)}${frac(690, 176, '1', 'x', P.ink, 22, 26)}
@@ -367,7 +367,7 @@ export const MATH_CH2_CROQUIS_FORMULAIRE_DERIVEES: ScientificSchema = {
       ${ligneF(40, 350, 'sin x', 'cos x')}${ligneF(40, 394, 'cos x', '− sin x')}` },
     { id: 'operations', label: 'Opérations', delay: 500, svgContent: `
       ${txt(330, 92, 'Opérations', JAUNE, 22)}
-      ${txt(330, 140, '(u + v)\' = u\' + v\'    (ku)\' = k u\'', P.ink, 21)}
+      ${txt(330, 140, '(u + v)\' = u\' + v\'', P.ink, 21)}${txt(560, 140, '(ku)\' = k u\'', P.ink, 21)}
       ${txt(330, 184, '(uv)\' = u\'v + uv\'', P.ink, 21)}
       ${txt(330, 240, '(', P.ink, 21)}${frac(352, 236, 'u', 'v', P.ink, 21, 18)}${txt(364, 240, ')\' =', P.ink, 21)}${frac(470, 236, 'u\'v − uv\'', 'v²', P.ink, 21, 100)}
       ${txt(330, 300, '(uⁿ)\' = n u\' uⁿ⁻¹', P.ink, 21)}

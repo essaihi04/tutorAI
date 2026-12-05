@@ -19,7 +19,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Un texte à la craie ; « ^(…) » en exposant. */
 function t(x: number, y: number, s: string, o: O = {}): string {
   const corps = esc(s).replace(/\^\(([^)]+)\)/g, '<tspan baseline-shift="super" font-size="68%">$1</tspan>')
-    .replace(/([A-Za-z])_(max|f|i)/g, '$1<tspan baseline-shift="sub" font-size="70%">$2</tspan>');
+    .replace(/([A-Za-z])_(max|f|i)\b/g, '$1<tspan baseline-shift="sub" font-size="70%">$2</tspan>');
   return `<text x="${x}" y="${y}" font-size="${o.taille ?? 20}" fill="${o.couleur ?? P.ink}" text-anchor="${o.ancre ?? 'start'}"${o.gras ? ' font-weight="700"' : ''} font-family="${FONT}">${corps}</text>`;
 }
 /** Une vraie fraction (numérateur, trait, dénominateur) ; renvoie [svg, largeur]. */
