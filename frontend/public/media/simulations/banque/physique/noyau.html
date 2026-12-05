@@ -82,14 +82,35 @@ const DESINT = [
   { type: 'β⁺', txt: '³⁰₁₅P → ³⁰₁₄Si + ⁰₁e', coul: 'rose', eq: '[30,15]P → [30,14]Si + ', part: '[0,1]e', l1: 'A : 30 = 30 + 0 ;  Z : 15 = 14 + 1', l2: 'dans le noyau : p → n + e⁺' },
   { type: 'γ', txt: '⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ', coul: 'violet', eq: '[60,28]Ni* → [60,28]Ni + ', part: 'γ', l1: 'A et Z ne changent pas', l2: 'le noyau fils excité se désexcite' },
 ];
+/*
+ * La désintégration se voit (cycle de 2,6 s, décalé d'une ligne à l'autre) : le noyau père, peint, éjecte sa particule,
+ * qui file vers la droite et s'efface : α (noyau ⁴₂He, 2 protons roses et 2 neutrons gris), β⁻ (électron bleu « e− »),
+ * β⁺ (positon rose « e+ »), γ (paquet d'onde violet) ; pour γ le noyau excité brille, puis s'éteint en émettant.
+ */
+const PERES = [[88, 138, 1.45], [6, 8, 4.2], [15, 15, 3.2], [28, 32, 2.5]];
+function emission(B, k, xe, y) {
+  const p = ((B.temps + k * .65) % 2.6) / 2.6, e = Math.max(0, (p - .35) / .65), [Z, N, r] = PERES[k], R = r * Math.sqrt(Z + N) * 1.05, x = xe + R + 18;
+  B.peint(ctx => {
+    if (k === 3 && p < .35) { const h = ctx.createRadialGradient(x, y, 2, x, y, R * 2.2); h.addColorStop(0, 'rgba(196,181,253,.7)'); h.addColorStop(1, 'rgba(196,181,253,0)'); ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y, R * 2.2, 0, 7); ctx.fill(); }
+    L.noyau(ctx, x, y, Z, N, { r });
+    if (p < .35) return;
+    const px = x + R + 8 + e * (420 - x - R - 8), a = Math.min(1, (1 - e) / .25);
+    ctx.save(); ctx.globalAlpha = a;
+    if (k === 0) L.noyau(ctx, px, y, 2, 2, { r: 5 });
+    else if (k === 1) L.electron(ctx, px, y, { r: 7 });
+    else if (k === 2) L.proton(ctx, px, y, { r: 7, nom: 'e+' });
+    else { ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const xx = px + i * 1.5; ctx.lineTo(xx, y - 7 * Math.sin(i / 40 * 6 * Math.PI) * Math.sin(i / 40 * Math.PI)); } ctx.stroke(); }
+    ctx.restore();
+  }, 0);
+}
 function quatre(c, B) {
   c.texte('On conserve A et Z (lois de Soddy)', 26, 32, { couleur: 'jaune', taille: 20 });
   DESINT.forEach((d, k) => {
     const y = 104 + k * 78;
     c.texte(d.type, 30, y, { couleur: d.coul, taille: 28 });
     const xf = c.noyaux(d.eq, 88, y, { taille: 23, couleur: 'blanc' });
-    if (d.part === 'γ') c.texte('γ', xf, y, { couleur: d.coul, taille: 25 });
-    else c.noyaux(d.part, xf, y, { taille: 23, couleur: d.coul });
+    const xe = d.part === 'γ' ? (c.texte('γ', xf, y, { couleur: d.coul, taille: 25 }), xf + 16) : c.noyaux(d.part, xf, y, { taille: 23, couleur: d.coul });
+    emission(B, k, Number.isFinite(xe) ? xe : 330, y - 8);
     c.texte(d.l1, 470, y - 8, { couleur: 'blanc', taille: 16 });
     c.texte(d.l2, 470, y + 16, { couleur: 'faible', taille: 15 });
     c.repere('desintegration_' + ['alpha', 'beta_moins', 'beta_plus', 'gamma'][k], 22, y - 34, 728, 60, `désintégration ${d.type}`);
@@ -221,7 +242,7 @@ window.BanquePhysique.page({
       explication: [{ repere: 'noyau', texte: 'Le noyau : des protons roses et des neutrons gris.' }, { repere: 'notation', texte: 'En haut A, le nombre de nucléons ; en bas Z, le nombre de protons.' }, { repere: 'nombres', texte: 'Les neutrons : N = A − Z.' }, { repere: 'isotopes', texte: 'Même Z, donc même élément, mais pas le même nombre de neutrons : des isotopes.' }],
     },
     quatre: {
-      label: 'Les désintégrations α, β⁻, β⁺ et γ', dessiner: quatre,
+      label: 'Les désintégrations α, β⁻, β⁺ et γ', dessiner: quatre, anime: true,
       consigne: 'Regarde chaque désintégration : A et Z se conservent.',
       fin: 'α : ⁴₂He ; β⁻ : ⁰₋₁e ; β⁺ : ⁰₁e ; γ : A et Z inchangés.',
       texte: 'Croquis : les quatre équations, avec la conservation du nombre de nucléons A et du nombre de charge Z (lois de Soddy). α : ²²⁶₈₈Ra → ²²²₈₆Rn + ⁴₂He (226 = 222 + 4 ; 88 = 86 + 2). β⁻ : ¹⁴₆C → ¹⁴₇N + ⁰₋₁e (6 = 7 − 1 ; dans le noyau n → p + e⁻). β⁺ : ³⁰₁₅P → ³⁰₁₄Si + ⁰₁e (15 = 14 + 1 ; p → n + e⁺). γ : ⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ (A et Z inchangés, le noyau fils excité se désexcite). Piège : β⁻ augmente Z de 1, β⁺ le diminue de 1.',

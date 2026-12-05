@@ -104,13 +104,20 @@ function defaut(c, B) {
 function reactions(c, B) {
   // fission
   c.texte('Fission', 22, 34, { couleur: 'jaune', taille: 22 });
+  /*
+   * La scène bouge (cycle de 3,6 s) : le neutron arrive sur le noyau d'uranium ; au choc, côté « après », les deux
+   * fragments s'écartent et les deux neutrons émis s'éloignent (puis s'effacent) ; le cycle recommence.
+   */
+  const ph = (B.temps % 3.6), choc = 1.1, u = ph < choc ? 1 : Math.min(1, (ph - choc) / .9), e = 1 - (1 - u) ** 2, vol = ph < choc ? 1.6 : (ph - choc) / .9;
   B.peint(ctx => {
-    L.neutron(ctx, 40, 110, { r: 8 });
+    if (ph < choc) L.neutron(ctx, 18 + (84 - 18) * ph / choc, 110, { r: 8 });
     L.noyau(ctx, 130, 110, 92, 143, { r: 2.6 });
-    L.noyau(ctx, 330, 84, 38, 56, { r: 2.6 }); L.noyau(ctx, 330, 150, 54, 86, { r: 2.6 });
-    L.neutron(ctx, 420, 96, { r: 8 }); L.neutron(ctx, 440, 132, { r: 8 });
+    L.noyau(ctx, 330, 117 - 33 * e, 38, 56, { r: 2.6 }); L.noyau(ctx, 330, 117 + 33 * e, 54, 86, { r: 2.6 });
+    const v = Math.min(vol, 1.25); ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (1.6 - vol) / .5));
+    L.neutron(ctx, 350 + 70 * v, 117 - 21 * v, { r: 8 }); L.neutron(ctx, 350 + 90 * v, 117 + 15 * v, { r: 8 }); ctx.restore();
+    if (ph > choc && ph < choc + .25) { const h = ctx.createRadialGradient(310, 117, 2, 310, 117, 44); h.addColorStop(0, 'rgba(255,240,180,.8)'); h.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = h; ctx.beginPath(); ctx.arc(310, 117, 44, 0, 7); ctx.fill(); }
   });
-  c.fleche(52, 110, 80, 110, { couleur: 'faible', largeur: 2 }).fleche(190, 112, 270, 112, { couleur: 'faible', largeur: 2.4 });
+  c.fleche(190, 112, 270, 112, { couleur: 'faible', largeur: 2.4 });
   c.texte('²³⁵U', 130, 172, { couleur: 'blanc', taille: 15, align: 'center' }).texte('Sr', 372, 90, { couleur: 'blanc', taille: 15 }).texte('Xe', 374, 168, { couleur: 'blanc', taille: 15 });
   c.repere('fission', 20, 56, 450, 124, 'la fission de l’uranium 235');
   c.texte('un noyau lourd, frappé', 500, 72, { couleur: 'blanc', taille: 16 });
@@ -124,9 +131,12 @@ function reactions(c, B) {
   B.marque('equation_fission');
   // fusion
   c.texte('Fusion', 22, 252, { couleur: 'jaune', taille: 22 });
+  // les deux noyaux légers se rapprochent (cycle de 3,6 s) ; après la fusion, le neutron s'éloigne de l'hélium 4
+  const pf = (B.temps + 1.8) % 3.6, rap = Math.min(1, pf / 1.2), sort = pf < 1.2 ? 1 : (pf - 1.2) / 2.4;
   B.peint(ctx => {
-    L.noyau(ctx, 70, 312, 1, 1, { r: 9 }); L.noyau(ctx, 150, 312, 1, 2, { r: 9 });
-    L.noyau(ctx, 330, 312, 2, 2, { r: 9 }); L.neutron(ctx, 420, 312, { r: 9 });
+    L.noyau(ctx, 70 + 14 * rap * rap, 312, 1, 1, { r: 9 }); L.noyau(ctx, 150 - 14 * rap * rap, 312, 1, 2, { r: 9 });
+    L.noyau(ctx, 330, 312, 2, 2, { r: 9 });
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, 1.6 - sort)); L.neutron(ctx, 400 + 60 * sort, 312, { r: 9 }); ctx.restore();
   });
   c.texte('+', 108, 320, { couleur: 'blanc', taille: 20, align: 'center' }).fleche(196, 312, 270, 312, { couleur: 'faible', largeur: 2.4 }).texte('+', 382, 320, { couleur: 'blanc', taille: 20, align: 'center' });
   c.texte('²H', 70, 350, { couleur: 'blanc', taille: 15, align: 'center' }).texte('³H', 150, 350, { couleur: 'blanc', taille: 15, align: 'center' }).texte('⁴He', 330, 350, { couleur: 'blanc', taille: 15, align: 'center' }).texte('n', 420, 350, { couleur: 'blanc', taille: 15, align: 'center' });
@@ -277,7 +287,7 @@ window.BanquePhysique.page({
       explication: [{ repere: 'nucleons', texte: 'Les quatre nucléons séparés : 4,03188 u.' }, { repere: 'noyau', texte: 'Le noyau fait avec eux : 4,00150 u, un peu moins.' }, { repere: 'barres', texte: 'Ce qui manque, c’est le défaut de masse Δm.' }, { repere: 'liaison', texte: 'E_ℓ = Δm·c² = 28,30 MeV.' }, { repere: 'par_nucleon', texte: 'Par nucléon : 7,07 MeV.' }],
     },
     reactions: {
-      label: 'Fission et fusion', dessiner: reactions,
+      label: 'Fission et fusion', dessiner: reactions, anime: true,
       consigne: 'Regarde : un noyau lourd qui se casse, deux noyaux légers qui s’unissent.',
       fin: 'Fission : un noyau lourd se casse ; fusion : deux noyaux légers s’unissent ; A et Z se conservent.',
       texte: 'Croquis : fission — un neutron frappe un noyau d’uranium 235 (peint), qui se casse en strontium 94 et xénon 140 avec 2 neutrons : ²³⁵₉₂U + ¹₀n → ⁹⁴₃₈Sr + ¹⁴⁰₅₄Xe + 2 ¹₀n (A : 235 + 1 = 94 + 140 + 2 ; Z : 92 = 38 + 54). Fusion — ²₁H + ³₁H → ⁴₂He + ¹₀n (A : 2 + 3 = 4 + 1 ; Z : 1 + 1 = 2). Deux réactions provoquées (neutron ; très haute température).',
