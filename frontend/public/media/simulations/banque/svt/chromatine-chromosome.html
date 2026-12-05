@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chromatine, chromosome, chromatide — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis : le même ADN sous trois aspects ; la chromatine en fins filaments dans le noyau en interphase, le chromosome à une chromatide, le chromosome à deux chromatides reliées par le centromère ; une molécule d’ADN par chromatide"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis « chromatine, chromosome, chromatide » (SVT ch3, capacité NIG2 ; compétence C2).
+ * Approche « fixer » : les trois aspects du même ADN côte à côte, légendés, puis la figure reste. Complète la scène du cours
+ * (notion_information_genetique-tableau/zoom.html, qui montre la condensation en mouvement).
+ * Dessins du cours réutilisés (un objet = un seul dessin) : Etapes.Peint.noyau (noyau violet, chromatine), Etapes.Peint.chromosome
+ * (bâtonnet violet, deux chromatides reliées au centromère).
+ */
+const { rampe, Peint } = window.Etapes;
+const A = { cx: 128, cy: 206, r: 82 }, B = { cx: 384, cy: 206 }, C = { cx: 620, cy: 206 };
+const MOM = { chromatine: 2.4, une_chromatide: 5.6, deux_chromatides: 9.0, piege: 11.4 };
+function dessiner(c, k) {
+  const t = k.t;
+  c.texte('Le même ADN, trois aspects', 26, 30, { couleur: 'jaune', taille: 19 });
+  c.direct(() => {
+    const x = c.ctx;
+    if (t >= .3) Peint.noyau(x, A.cx, A.cy, A.r, rampe(t, .3, .6), { double: true });
+    if (t >= 3.2) Peint.chromosome(x, B.cx, B.cy, 150, Math.PI / 2, Peint.VIOLET, { epaisseur: 15, centromere: .4, alpha: rampe(t, 3.2, .6) });
+    if (t >= 6.4) Peint.chromosome(x, C.cx, C.cy, 150, Math.PI / 2, Peint.VIOLET, { epaisseur: 15, centromere: .4, deux: true, ecart: 11, alpha: rampe(t, 6.4, .6) });
+  });
+  // 1. la chromatine
+  if (k.ecrit(c, 'a', .8)) {
+    k.T(c, 'noyau en interphase', A.cx, 100, { couleur: 'violet', taille: 16, align: 'center' });
+    c.ligne(A.cx - 20, A.cy + 30, A.cx - 40, 318, { couleur: 'blanc', largeur: 1.2 });
+    k.T(c, 'chromatine :', A.cx, 336, { couleur: 'blanc', taille: 16, align: 'center' });
+    k.T(c, 'ADN déroulé, fins filaments', A.cx, 356, { couleur: 'blanc', taille: 15, align: 'center' });
+  }
+  c.repere('chromatine', A.cx - A.r, A.cy - A.r, 2 * A.r, 2 * A.r, 'la chromatine (noyau en interphase)');
+  // 2. chromosome à une chromatide
+  if (k.ecrit(c, 'ab', 3.0)) {
+    c.fleche(A.cx + A.r + 12, A.cy - 10, B.cx - 40, A.cy - 10, { couleur: 'jaune', largeur: 1.8 });
+    c.fleche(B.cx - 40, A.cy + 10, A.cx + A.r + 12, A.cy + 10, { couleur: 'faible', largeur: 1.4 });
+    k.T(c, 'condensation', (A.cx + A.r + B.cx) / 2 - 12, A.cy - 20, { couleur: 'jaune', taille: 15, align: 'center' });
+  }
+  if (k.ecrit(c, 'b', 3.8)) {
+    k.T(c, 'chromosome', B.cx, 100, { couleur: 'blanc', taille: 16, align: 'center' });
+    k.T(c, 'à une chromatide', B.cx, 120, { couleur: 'blanc', taille: 16, align: 'center' });
+    c.ligne(B.cx - 10, B.cy + 40, B.cx - 46, B.cy + 56, { couleur: 'blanc', largeur: 1.2 }); k.T(c, 'chromatide', B.cx - 50, B.cy + 62, { couleur: 'blanc', taille: 15, align: 'right' });
+    c.ligne(B.cx + 9, B.cy - 15, B.cx + 44, B.cy - 34, { couleur: 'jaune', largeur: 1.2 }); k.T(c, 'centromère', B.cx + 48, B.cy - 38, { couleur: 'jaune', taille: 15 });
+  }
+  if (k.ecrit(c, 'b2', 4.8)) { c.rect(B.cx - 80, 322, 160, 30, { couleur: 'vert', largeur: 1.5, arrondi: 6 }); k.T(c, '1 molécule d’ADN', B.cx, 343, { couleur: 'vert', taille: 16, align: 'center' }); }
+  if (t >= 3.2) c.repere('une_chromatide', B.cx - 20, B.cy - 78, 40, 156, 'le chromosome à une chromatide');
+  // 3. chromosome à deux chromatides
+  if (k.ecrit(c, 'bc', 6.2)) {
+    c.fleche(B.cx + 60, B.cy, C.cx - 50, C.cy, { couleur: 'orange', largeur: 1.8 });
+    k.T(c, 'réplication', (B.cx + C.cx) / 2 + 5, B.cy + 26, { couleur: 'orange', taille: 15, align: 'center' });
+    k.T(c, '(phase S)', (B.cx + C.cx) / 2 + 5, B.cy + 44, { couleur: 'orange', taille: 15, align: 'center' });
+  }
+  if (k.ecrit(c, 'c', 7.0)) {
+    k.T(c, 'chromosome', C.cx, 100, { couleur: 'blanc', taille: 16, align: 'center' });
+    k.T(c, 'à deux chromatides', C.cx, 120, { couleur: 'blanc', taille: 16, align: 'center' });
+    c.ligne(C.cx - 14, C.cy + 44, C.cx - 50, C.cy + 62, { couleur: 'blanc', largeur: 1.2 }); k.T(c, 'chromatide 1', C.cx - 54, C.cy + 68, { couleur: 'blanc', taille: 15, align: 'right' });
+    c.ligne(C.cx + 14, C.cy + 44, C.cx + 50, C.cy + 62, { couleur: 'blanc', largeur: 1.2 }); k.T(c, 'chromatide 2', C.cx + 54, C.cy + 68, { couleur: 'blanc', taille: 15 });
+    c.ligne(C.cx + 9, C.cy - 15, C.cx + 46, C.cy - 34, { couleur: 'jaune', largeur: 1.2 }); k.T(c, 'centromère', C.cx + 50, C.cy - 38, { couleur: 'jaune', taille: 15 });
+  }
+  if (k.ecrit(c, 'c2', 8.2)) { c.rect(C.cx - 126, 322, 252, 30, { couleur: 'vert', largeur: 1.5, arrondi: 6 }); k.T(c, '2 molécules d’ADN identiques', C.cx, 343, { couleur: 'vert', taille: 16, align: 'center' }); }
+  if (t >= 6.4) { c.repere('deux_chromatides', C.cx - 26, C.cy - 78, 52, 156, 'le chromosome à deux chromatides'); c.repere('centromere', C.cx - 12, C.cy - 30, 24, 24, 'le centromère'); }
+  if (k.ecrit(c, 'piege', MOM.piege - .8)) {
+    k.T(c, '⚠ deux chromatides = un seul chromosome (pas deux chromosomes)', 380, 396, { couleur: 'rose', taille: 16, align: 'center' });
+    c.repere('piege', 120, 378, 520, 26, 'le piège : deux chromatides, un seul chromosome');
+  }
+}
+function voit(k) {
+  const t = k.t, m = ['Croquis en trois parties, de gauche à droite.'];
+  if (t >= .3) m.push('À gauche : un noyau violet en interphase avec de fins filaments ; écrit « chromatine : ADN déroulé, fins filaments ».');
+  if (t >= 3.0) m.push('Flèche jaune « condensation » (et une flèche pâle en retour) vers un bâtonnet violet : « chromosome à une chromatide », centromère indiqué, encadré vert « 1 molécule d’ADN ».');
+  if (t >= 6.2) m.push('Flèche orange « réplication (phase S) » vers un chromosome en X : « chromosome à deux chromatides » (chromatide 1, chromatide 2, centromère), encadré vert « 2 molécules d’ADN identiques ».');
+  if (t >= MOM.piege - .8) m.push('Écrit en rose : « ⚠ deux chromatides = un seul chromosome (pas deux chromosomes) ».');
+  return m;
+}
+window.Etapes.lancer({
+  id: 'banque_svt_chromatine_chromosome', titre: 'Chromatine, chromosome, chromatide', graine: 31,
+  vues: {
+    croquis: { titre: 'Chromatine, chromosome, chromatide', fin: 12, moments: MOM, dessiner, voit,
+      motifs: { chromatine: 'la chromatine : l’ADN déroulé en fins filaments, dans le noyau en interphase', une_chromatide: 'condensé : un chromosome à une chromatide, une molécule d’ADN', deux_chromatides: 'après la réplication (phase S) : deux chromatides identiques reliées par le centromère', piege: 'deux chromatides forment un seul chromosome' },
+      conclusion: 'Chromatine et chromosome : le même ADN, déroulé ou condensé ; une chromatide = une molécule d’ADN.',
+      texte: 'Croquis : chromatine (ADN déroulé, interphase) ⇄ condensation ⇄ chromosome à une chromatide (1 molécule d’ADN) → réplication (phase S) → chromosome à deux chromatides reliées par le centromère (2 molécules d’ADN identiques). Piège : deux chromatides = un seul chromosome.',
+      explication: [{ repere: 'chromatine', texte: 'En interphase, l’ADN est déroulé : c’est la chromatine.' }, { repere: 'une_chromatide', texte: 'Condensé, il forme un chromosome à une chromatide : une seule molécule d’ADN.' }, { repere: 'deux_chromatides', texte: 'Après la phase S, deux chromatides identiques, reliées par le centromère.' }, { repere: 'piege', texte: 'Deux chromatides, c’est toujours un seul chromosome.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Griffith et Avery — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis : à gauche les quatre expériences de Griffith (pneumocoques S et R injectés à des souris), à droite les trois tubes d’Avery (extrait de S tués, une enzyme, des R vivants) ; seule la désoxyribonucléase empêche la transformation ; conclusion : l’ADN est le support de l’information génétique"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis « Griffith puis Avery » (SVT ch3, capacité NIG6 ; compétence C5).
+ * Approche « fixer » : les quatre expériences de Griffith et les trois tubes d’Avery sur une seule figure qui reste, avec la
+ * conclusion. Complète les scènes du cours (notion_information_genetique-tableau/bacteries.html), qui jouent chaque expérience.
+ * Un objet = un seul dessin : pneumocoques (coques par deux, capsule claire pour S, grisés quand tués), seringue et flamme
+ * reprennent À L’IDENTIQUE les fonctions de bacteries.html (aucun module partagé n’existe pour eux) ; souris et tube = Etapes.Peint.
+ */
+const { rampe, Peint } = window.Etapes;
+const TAU = Math.PI * 2;
+/* — copie exacte de bacteries.html (même dessin) — */
+function pneumocoques(x, cx, cy, n, capsule, morts = false, a = 1, e = 1) {
+  x.save(); x.globalAlpha = a;
+  for (let i = 0; i < n; i++) {
+    const px = cx + Math.cos(i * 2.4) * (6 + 9 * (i % 3)) * e, py = cy + Math.sin(i * 2.4) * (4 + 6 * (i % 3)) * e, an = i * .8;
+    x.save(); x.translate(px, py); x.rotate(an); x.scale(e, e);
+    if (capsule) { const g = x.createRadialGradient(0, 0, 3, 0, 0, 12); g.addColorStop(0, 'rgba(255,255,255,.15)'); g.addColorStop(.7, 'rgba(240,248,255,.45)'); g.addColorStop(1, 'rgba(240,248,255,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 12, 8, 0, 0, TAU); x.fill(); }
+    for (const s of [-1, 1]) {
+      const g = x.createRadialGradient(s * 3.5 - 1, -1.5, .5, s * 3.5, 0, 4.5);
+      g.addColorStop(0, morts ? '#9ca3af' : '#c4b5fd'); g.addColorStop(1, morts ? '#4b5563' : '#6d28d9');
+      x.fillStyle = g; x.beginPath(); x.ellipse(s * 3.6, 0, 4, 3.4, 0, 0, TAU); x.fill();
+    }
+    x.restore();
+  }
+  x.restore();
+}
+function seringue(x, cx, cy, a = 1) {
+  x.save(); x.globalAlpha = a; x.translate(cx, cy);
+  const g = x.createLinearGradient(0, -6, 0, 6); g.addColorStop(0, 'rgba(226,240,250,.85)'); g.addColorStop(1, 'rgba(160,190,210,.75)');
+  x.fillStyle = g; x.fillRect(-22, -6, 36, 12); x.strokeStyle = 'rgba(240,248,255,.9)'; x.lineWidth = 1; x.strokeRect(-22, -6, 36, 12);
+  x.fillStyle = 'rgba(200,200,210,.9)'; x.fillRect(-30, -2, 8, 4); x.fillRect(-32, -7, 3, 14);
+  x.strokeStyle = 'rgba(220,220,230,.95)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(14, 0); x.lineTo(30, 0); x.stroke();
+  x.restore();
+}
+function flamme(x, cx, cy, a = 1) {
+  x.save(); x.globalAlpha = a; const g = x.createRadialGradient(cx, cy + 4, 1, cx, cy, 12); g.addColorStop(0, '#fef08a'); g.addColorStop(.5, '#fb923c'); g.addColorStop(1, 'rgba(239,68,68,0)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(cx, cy - 14); x.quadraticCurveTo(cx + 10, cy, cx, cy + 8); x.quadraticCurveTo(cx - 10, cy, cx, cy - 14); x.fill(); x.restore();
+}
+/* — fin de la copie — */
+
+const GR = [
+  { id: 'griffith_1', y: 104, lib: 'S vivants', S: true, R: false, tues: false, meurt: true, res: 'meurt', t0: .8 },
+  { id: 'griffith_2', y: 170, lib: 'R vivants', S: false, R: true, tues: false, meurt: false, res: 'vit', t0: 2.0 },
+  { id: 'griffith_3', y: 236, lib: 'S tués par la chaleur', S: true, R: false, tues: true, meurt: false, res: 'vit', t0: 3.2 },
+  { id: 'griffith_4', y: 302, lib: 'R vivants + S tués', S: true, R: true, tues: true, meurt: true, res: 'meurt', res2: 'S vivants dans le sang', t0: 4.4 },
+];
+const AV = [
+  { id: 'protease', x: 470, enz: ['protéase'], detruit: 'sans protéines', transfo: true },
+  { id: 'ribonuclease', x: 588, enz: ['ribonucléase'], detruit: 'sans ARN', transfo: true },
+  { id: 'desoxyribonuclease', x: 706, enz: ['désoxyribo-', 'nucléase'], detruit: 'sans ADN', transfo: false },
+];
+const TA = 7.0;
+const MOM = { griffith_1: 1.8, griffith_2: 3.0, griffith_3: 4.2, griffith_4: 5.8, avery: 9.6, conclusion: 11.4, piege: 12.8 };
+function dessiner(c, k) {
+  const t = k.t;
+  c.texte('Griffith puis Avery : qui transforme les bactéries R ?', 26, 30, { couleur: 'jaune', taille: 19 });
+  c.direct(() => {
+    const x = c.ctx;
+    for (const L of GR) {
+      if (t < L.t0) continue;
+      const a = rampe(t, L.t0, .4), yc = L.y + 4;
+      if (L.R && L.S) { pneumocoques(x, 44, yc, 4, false, false, a, .8); pneumocoques(x, 92, yc, 4, true, true, a, .8); }
+      else pneumocoques(x, 66, yc, 6, L.S, L.tues, a, .8);
+      if (L.tues) flamme(x, L.R ? 122 : 110, yc - 2, a);
+      seringue(x, 172, yc, a);
+      Peint.souris(x, 250, yc - 4, .8, L.meurt, a);
+    }
+    for (const T of AV) {
+      if (t < TA) continue;
+      const a = rampe(t, TA, .5);
+      Peint.tube(x, T.x, 96, 92, 30, ['rgba(186,230,253,.55)', 'rgba(224,242,254,.75)'], a, .6);
+      if (t >= TA + 1.0) {
+        const b = rampe(t, TA + 1.0, .5);
+        pneumocoques(x, T.x - 18, 288, 4, false, false, b, .75);
+        if (T.transfo) pneumocoques(x, T.x + 20, 288, 4, true, false, b, .75);
+      }
+    }
+  });
+  // Griffith
+  if (k.ecrit(c, 'gt', .3)) k.T(c, 'Griffith : injection à des souris', 20, 66, { couleur: 'blanc', taille: 16 });
+  for (const L of GR) {
+    if (!k.ecrit(c, L.id, L.t0 + .2)) continue;
+    k.T(c, L.lib, 22, L.y - 18, { couleur: 'blanc', taille: 15 });
+    k.T(c, L.res, 300, L.y + 8, { couleur: L.meurt ? 'rose' : 'vert', taille: 16 });
+    if (L.res2) k.T(c, L.res2, 196, L.y + 32, { couleur: 'jaune', taille: 15 });
+    c.repere(L.id, 14, L.y - 34, 360, 58, L.lib + ' : la souris ' + L.res);
+  }
+  if (k.ecrit(c, 'sep', TA - .4)) c.ligne(394, 56, 394, 336, { couleur: 'tresfaible', largeur: 1.2, pointille: [5, 6] });
+  // Avery
+  if (k.ecrit(c, 'at', TA)) {
+    k.T(c, 'Avery : extrait de S tués + enzyme,', 412, 60, { couleur: 'blanc', taille: 16 });
+    k.T(c, 'puis R vivants, mis en culture', 412, 80, { couleur: 'blanc', taille: 16 });
+  }
+  for (const T of AV) {
+    if (!k.ecrit(c, 'e' + T.id, TA + .5)) continue;
+    T.enz.forEach((s, i) => k.T(c, s, T.x, 214 + 18 * i, { couleur: 'violet', taille: 15, align: 'center' }));
+    k.T(c, T.detruit, T.x, 258, { couleur: 'faible', taille: 15, align: 'center' });
+    c.repere(T.id, T.x - 50, 92, 100, 222, T.enz.join('') + ' : ' + (T.transfo ? 'transformation' : 'pas de transformation'));
+  }
+  for (const T of AV) {
+    if (!k.ecrit(c, 'r' + T.id, TA + 1.4)) continue;
+    k.T(c, T.transfo ? 'R + S' : 'R seulement', T.x, 322, { couleur: T.transfo ? 'blanc' : 'jaune', taille: 15, align: 'center' });
+  }
+  if (k.ecrit(c, 'cadre', TA + 2.2)) c.rect(AV[2].x - 56, 200, 112, 132, { couleur: 'jaune', largeur: 1.6, arrondi: 8 });
+  if (k.ecrit(c, 'conclusion', MOM.conclusion - .9)) {
+    c.rect(130, 352, 500, 30, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+    k.T(c, 'L’ADN est le support de l’information génétique', 380, 373, { couleur: 'vert', taille: 17, align: 'center' });
+    c.repere('conclusion', 130, 352, 500, 30, 'la conclusion');
+  }
+  if (k.ecrit(c, 'piege', MOM.piege - .7)) {
+    k.T(c, '⚠ les S tués ne revivent pas : des R vivantes sont transformées en S', 380, 404, { couleur: 'rose', taille: 15, align: 'center' });
+    c.repere('piege', 110, 388, 540, 22, 'le piège : les S tués ne revivent pas');
+  }
+}
+function voit(k) {
+  const t = k.t, m = ['Croquis en deux parties : à gauche les quatre expériences de Griffith (bactéries, seringue, souris), à droite les trois tubes d’Avery.'];
+  for (const L of GR) if (t >= L.t0 + .2) m.push(`Griffith, ${L.lib} : la souris ${L.res}${L.res2 ? ' (' + L.res2 + ')' : ''}.`);
+  if (t >= TA + 1.4) m.push('Avery : protéase → R + S (transformation) ; ribonucléase → R + S (transformation) ; désoxyribonucléase → R seulement (pas de transformation), tube encadré en jaune.');
+  if (t >= MOM.conclusion - .9) m.push('Encadré vert : « L’ADN est le support de l’information génétique ».');
+  if (t >= MOM.piege - .7) m.push('Écrit en rose : « ⚠ les S tués ne revivent pas : des R vivantes sont transformées en S ».');
+  return m;
+}
+window.Etapes.lancer({
+  id: 'banque_svt_griffith_avery', titre: 'Griffith puis Avery', graine: 41,
+  vues: {
+    croquis: { titre: 'Griffith puis Avery', fin: 13.4, moments: MOM, dessiner, voit,
+      motifs: { griffith_1: 'S vivants : la souris meurt', griffith_2: 'R vivants : la souris vit', griffith_3: 'S tués par la chaleur : la souris vit', griffith_4: 'R vivants + S tués : la souris meurt, des S vivants dans le sang', avery: 'Avery : seule la désoxyribonucléase empêche la transformation', conclusion: 'l’ADN est le support de l’information génétique', piege: 'les S tués ne revivent pas : des R sont transformées' },
+      conclusion: 'Un « principe transformant » des S tués transforme les R en S ; Avery montre que c’est l’ADN.',
+      texte: 'Croquis : Griffith (S vivants → meurt ; R vivants → vit ; S tués → vit ; R vivants + S tués → meurt, S vivants dans le sang) et Avery (extrait de S tués + protéase ou ribonucléase → transformation ; + désoxyribonucléase → pas de transformation). Conclusion : l’ADN est le support de l’information génétique.',
+      explication: [{ repere: 'griffith_3', texte: 'Les S tués seuls ne tuent pas la souris.' }, { repere: 'griffith_4', texte: 'Mélangés à des R vivants, ils la tuent : des R ont été transformées en S.' }, { repere: 'desoxyribonuclease', texte: 'Chez Avery, seule l’enzyme qui détruit l’ADN empêche la transformation.' }, { repere: 'conclusion', texte: 'Donc l’ADN est le support de l’information génétique.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

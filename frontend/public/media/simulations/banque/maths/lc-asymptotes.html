@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Asymptotes et branches paraboliques — croquis légendés</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis légendé à la craie : une courbe exacte, ses asymptotes en pointillé blanc et les limites qui les justifient"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/maths/lc-kit.js"></script>
+<script>
+/*
+ * Banque du mode libre — croquis légendés (la figure se dessine puis reste) des branches infinies.
+ * Cours Limites et continuité (K1 : interprétation géométrique d’une limite) et Dérivation (K6 : branches infinies).
+ * Vues : ?vue=verticale    f(x) = (x + 1)/(x − 2) : x = 2 verticale, y = 1 horizontale
+ *        ?vue=horizontale  f(x) = 2 − 1/(x² + 1) : y = 2 en +∞ et en −∞, courbe au-dessous
+ *        ?vue=oblique      f(x) = x − 1 + 4/(x² + 1) : y = x − 1 oblique, courbe au-dessus
+ *        ?vue=paraboliques x² (direction (Oy)) et √x (direction (Ox)), avec la droite (OM)
+ *        ?vue=direction    x + √x : branche parabolique de direction y = x
+ * Toutes les courbes sont calculées point par point à partir de la formule ; les limites écrites sont exactes.
+ * Moments : repere, courbe, asymptote(s), limites, conclusion (= fin).
+ */
+const B = window.BanqueMaths, fr = B.fr;
+const RX = 468;
+const GEO = { x0: 40, y0: 34, w: 396, h: 350 };
+
+/* Une ligne encadrée en vert (résultat), une ou deux lignes. */
+function resultat(c, x, y, lignes, w = 286) {
+  const h = 14 + lignes.length * 24;
+  c.rect(x - 8, y - 22, w, h, { couleur: 'vert', arrondi: 8, largeur: 1.6 });
+  lignes.forEach((t, i) => c.texte(t, x, y + i * 24, { couleur: 'vert', taille: 17, max: w - 14 }));
+  return y - 22 + h;
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_lc_asymptotes', titre: 'Branches infinies — croquis légendés',
+  texte: 'Visuel de la banque : croquis légendé exact d’une branche infinie (asymptote verticale, horizontale, oblique, branches paraboliques), avec les limites qui la justifient',
+  vues: {
+    verticale: {
+      titre: 'Asymptote verticale x = 2 et horizontale y = 1',
+      dessiner(c, K) {
+        const f = (x) => (x + 1) / (x - 2);
+        const G = K.axes({ ...GEO, xmin: -4, xmax: 8, ymin: -8, ymax: 10, gx: [[-2, '−2'], [2, '2'], [4, '4'], [6, '6']], gy: [[-6, '−6'], [-3, '−3'], [1, '1'], [3, '3'], [6, '6'], [9, '9']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.anime(2.4, (p) => B.courbePart(K, G, f, -4, 8, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(5), G.Y(3.1), { couleur: 'cyan', taille: 18 });
+        c.texte('f(x) = ⟦x + 1|x − 2⟧', RX, 62, { couleur: 'jaune', taille: 21 });
+        K.marque('courbe');
+        B.verticale(c, G, 2);
+        c.texte('x = 2', G.X(2) - 8, G.Y(8.4), { couleur: 'blanc', taille: 18, align: 'right' });
+        c.fleche(G.X(2.9), G.Y(5.6), G.X(2.9), G.Y(9.3), { couleur: 'vert', largeur: 2.2 });
+        c.texte('+∞', G.X(2.9) + 8, G.Y(8.2), { couleur: 'vert', taille: 18 });
+        c.fleche(G.X(1.2), G.Y(-3.8), G.X(1.2), G.Y(-7.4), { couleur: 'rouge', largeur: 2.2 });
+        c.texte('−∞', G.X(1.2) - 6, G.Y(-6.6), { couleur: 'rouge', taille: 18, align: 'right' });
+        c.repere('asymptote_verticale', G.X(2) - 12, G.y0, 24, G.h, 'la droite x = 2');
+        K.marque('asymptote_verticale');
+        B.droite(c, G, 0, 1);
+        c.texte('y = 1', G.X(-3.8), G.Y(1) - 9, { couleur: 'blanc', taille: 18 });
+        c.repere('asymptote_horizontale', G.x0, G.Y(1) - 12, G.w, 24, 'la droite y = 1');
+        K.marque('asymptote_horizontale');
+        c.pause(.2);
+        c.texte('Au voisinage de 2 :', RX, 116, { couleur: 'jaune', taille: 18 });
+        c.texte('x → 2⁻ : f(x) → −∞', RX, 146, { couleur: 'blanc', taille: 18 });
+        c.texte('x → 2^{+} : f(x) → +∞', RX, 174, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 208, ['⇒ x = 2 : asymptote verticale']);
+        c.repere('limites_2', RX - 8, 96, 290, 126, 'les limites en 2');
+        K.marque('limites_verticale');
+        c.texte('Au voisinage de ±∞ :', RX, 262, { couleur: 'jaune', taille: 18 });
+        c.texte('x → ±∞ : f(x) → 1', RX, 292, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 326, ['⇒ y = 1 : asymptote horizontale']);
+        c.texte('⚠ la courbe ne coupe jamais x = 2', RX, 378, { couleur: 'rose', taille: 16, max: 286 });
+        c.repere('limites_infini', RX - 8, 242, 290, 100, 'les limites en ±∞');
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de −4 à 8, y de −8 à 10.',
+        courbe: 'La courbe exacte de f(x) = (x + 1)/(x − 2) (cyan), en deux branches.',
+        asymptote_verticale: 'La droite x = 2 en pointillé blanc : à droite la branche monte vers +∞ (flèche verte), à gauche elle descend vers −∞ (flèche rouge), en longeant la droite.',
+        asymptote_horizontale: 'La droite y = 1 en pointillé blanc : loin à gauche et à droite, la courbe s’en rapproche.',
+        limites_verticale: 'Écrit : x → 2⁻ : f(x) → −∞ ; x → 2⁺ : f(x) → +∞ ; encadré vert : x = 2 asymptote verticale.',
+        conclusion: 'Écrit : x → ±∞ : f(x) → 1 ; encadré vert : y = 1 asymptote horizontale ; en rose : la courbe ne coupe jamais x = 2.',
+      },
+      explication: [{ repere: 'asymptote_verticale', texte: 'Près de 2, la courbe part à l’infini en longeant la droite x = 2.' }, { repere: 'limites_2', texte: 'Une limite infinie en 2 : x = 2 est asymptote verticale.' }, { repere: 'limites_infini', texte: 'Une limite finie 1 en l’infini : y = 1 est asymptote horizontale.' }],
+    },
+    horizontale: {
+      titre: 'Asymptote horizontale y = 2 en +∞ et en −∞',
+      dessiner(c, K) {
+        const f = (x) => 2 - 1 / (x * x + 1);
+        const G = K.axes({ ...GEO, xmin: -8, xmax: 8, ymin: -0.3, ymax: 2.6, gx: [[-6, '−6'], [-3, '−3'], [3, '3'], [6, '6']], gy: [[1, '1'], [2, '2']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.anime(2.4, (p) => B.courbePart(K, G, f, -8, 8, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(0.4), G.Y(1) + 26, { couleur: 'cyan', taille: 18 });
+        c.texte('f(x) = 2 − ⟦1|x² + 1⟧', RX, 62, { couleur: 'jaune', taille: 21 });
+        K.marque('courbe');
+        B.droite(c, G, 0, 2);
+        c.texte('y = 2', G.X(-7.6), G.Y(2) - 10, { couleur: 'blanc', taille: 18 });
+        c.repere('asymptote', G.x0, G.Y(2) - 12, G.w, 24, 'la droite y = 2');
+        K.marque('asymptote');
+        for (const x of [1, 3, 6]) c.ligne(G.X(x), G.Y(f(x)), G.X(x), G.Y(2), { couleur: 'orange', largeur: 3 });
+        c.texte('l’écart fond', G.X(3.2), G.Y(2) - 30, { couleur: 'orange', taille: 16 });
+        c.repere('ecart', G.X(1) - 8, G.Y(2) - 40, G.X(6) - G.X(1) + 16, 80, 'l’écart entre la courbe et y = 2');
+        K.marque('ecart');
+        c.texte('x → +∞ : f(x) → 2', RX, 118, { couleur: 'blanc', taille: 18 });
+        c.texte('x → −∞ : f(x) → 2', RX, 146, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 180, ['⇒ y = 2 : asymptote horizontale', 'en +∞ et en −∞']);
+        c.repere('limites', RX - 8, 98, 290, 120, 'les limites et l’asymptote');
+        K.marque('limites');
+        c.texte('f(x) − 2 = −⟦1|x² + 1⟧ < 0', RX, 262, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 302, ['(C_f) au-dessous de y = 2']);
+        c.texte('⚠ x → ±∞ et f(x) → L : y = L', RX, 352, { couleur: 'rose', taille: 16, max: 286 });
+        c.texte('   x → a et f(x) → ±∞ : x = a', RX, 376, { couleur: 'rose', taille: 16, max: 286 });
+        c.repere('position', RX - 8, 236, 290, 84, 'la position de la courbe');
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de −8 à 8, y de −0,3 à 2,6.',
+        courbe: 'La courbe exacte de f(x) = 2 − 1/(x² + 1) (cyan) : f(0) = 1, elle monte vers 2 des deux côtés.',
+        asymptote: 'La droite y = 2 en pointillé blanc.',
+        ecart: 'Trois segments orange montrent l’écart 2 − f(x) en x = 1, 3 et 6 : 0,5 ; 0,1 ; environ 0,03 — il fond.',
+        limites: 'Écrit : x → +∞ : f(x) → 2 ; x → −∞ : f(x) → 2 ; encadré vert : y = 2 asymptote horizontale en +∞ et en −∞.',
+        conclusion: 'Écrit : f(x) − 2 = −1/(x² + 1) < 0, encadré vert : la courbe est au-dessous de y = 2 ; en rose : x → ±∞ et f(x) → L donne y = L, x → a et f(x) → ±∞ donne x = a.',
+      },
+      explication: [{ repere: 'ecart', texte: 'Plus x est grand, plus l’écart entre la courbe et la droite y = 2 est petit.' }, { repere: 'limites', texte: 'Une limite finie 2 en l’infini : y = 2 est asymptote horizontale.' }, { repere: 'position', texte: 'Le signe de f(x) − 2 dit si la courbe est au-dessus ou au-dessous.' }],
+    },
+    oblique: {
+      titre: 'Asymptote oblique y = x − 1',
+      dessiner(c, K) {
+        const f = (x) => x - 1 + 4 / (x * x + 1);
+        const G = K.axes({ ...GEO, xmin: -5, xmax: 6, ymin: -6, ymax: 6, gx: [[-4, '−4'], [-2, '−2'], [2, '2'], [4, '4']], gy: [[-4, '−4'], [-2, '−2'], [2, '2'], [4, '4']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.anime(2.4, (p) => B.courbePart(K, G, f, -5, 6, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(0.5), G.Y(3.6), { couleur: 'cyan', taille: 18 });
+        c.texte('f(x) = x − 1 + ⟦4|x² + 1⟧', RX, 62, { couleur: 'jaune', taille: 21 });
+        K.marque('courbe');
+        B.droite(c, G, 1, -1);
+        c.texte('y = x − 1', G.X(3.2), G.Y(1.2) + 22, { couleur: 'blanc', taille: 18 });
+        c.repere('asymptote', G.X(-4.5), G.Y(4.5), G.X(5.5) - G.X(-4.5), G.Y(-6) - G.Y(4.5), 'la droite y = x − 1');
+        K.marque('asymptote');
+        for (const x of [1, 2.5, 5]) c.ligne(G.X(x), G.Y(f(x)), G.X(x), G.Y(x - 1), { couleur: 'orange', largeur: 3 });
+        c.texte('l’écart fond', G.X(2.4), G.Y(5.2), { couleur: 'orange', taille: 16 });
+        c.repere('ecart', G.X(1) - 8, G.Y(5.5), G.X(5) - G.X(1) + 16, G.Y(-0.5) - G.Y(5.5), 'l’écart entre la courbe et la droite');
+        K.marque('ecart');
+        c.texte('f(x) − (x − 1) = ⟦4|x² + 1⟧', RX, 124, { couleur: 'blanc', taille: 18 });
+        c.texte('x → ±∞ : f(x) − (x − 1) → 0', RX, 168, { couleur: 'blanc', taille: 18, max: 286 });
+        resultat(c, RX, 202, ['⇒ y = x − 1 : asymptote oblique', 'en +∞ et en −∞']);
+        c.repere('limites', RX - 8, 96, 290, 146, 'la limite de l’écart et l’asymptote');
+        K.marque('limites');
+        c.texte('⟦4|x² + 1⟧ > 0', RX, 290, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 326, ['(C_f) au-dessus de la droite']);
+        c.texte('⚠ f(x) → ±∞ ne suffit pas :', RX, 368, { couleur: 'rose', taille: 16, max: 286 });
+        c.texte('   il faut f(x) − (ax + b) → 0', RX, 392, { couleur: 'rose', taille: 16, max: 286 });
+        c.repere('position', RX - 8, 262, 290, 84, 'la position de la courbe');
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de −5 à 6, y de −6 à 6.',
+        courbe: 'La courbe exacte de f(x) = x − 1 + 4/(x² + 1) (cyan), une bosse près de 0 puis elle colle à une droite.',
+        asymptote: 'La droite y = x − 1 en pointillé blanc.',
+        ecart: 'Trois segments orange : l’écart f(x) − (x − 1) vaut 2 en x = 1, environ 0,55 en x = 2,5, environ 0,15 en x = 5 — il fond.',
+        limites: 'Écrit : f(x) − (x − 1) = 4/(x² + 1) ; x → ±∞ : f(x) − (x − 1) → 0 ; encadré vert : y = x − 1 asymptote oblique en +∞ et en −∞.',
+        conclusion: 'Écrit : 4/(x² + 1) > 0, encadré vert : la courbe est au-dessus de la droite ; en rose : f(x) → ±∞ ne suffit pas, il faut f(x) − (ax + b) → 0.',
+      },
+      explication: [{ repere: 'ecart', texte: 'L’écart vertical entre la courbe et la droite devient aussi petit qu’on veut.' }, { repere: 'limites', texte: 'f(x) − (x − 1) tend vers 0 : la droite y = x − 1 est asymptote oblique.' }, { repere: 'position', texte: 'L’écart est positif : la courbe reste au-dessus.' }],
+    },
+    paraboliques: {
+      titre: 'Branches paraboliques : direction (Oy) et direction (Ox)',
+      dessiner(c, K) {
+        const f1 = (x) => x * x, f2 = (x) => (x < 0 ? NaN : Math.sqrt(x));
+        const GA = K.axes({ x0: 40, y0: 34, w: 300, h: 220, xmin: -0.5, xmax: 4.2, ymin: -1, ymax: 17, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[4, '4'], [8, '8'], [12, '12'], [16, '16']] });
+        c.repere('repere_oy', GA.x0, GA.y0, GA.w, GA.h, 'la courbe de x²');
+        K.anime(1.8, (p) => B.courbePart(K, GA, f1, 0, 4.2, p, { couleur: 'cyan' }));
+        for (const x of [1, 2, 3.6]) { c.ligne(GA.X(0), GA.Y(0), GA.X(x), GA.Y(f1(x)), { couleur: 'orange', largeur: 1.8, alpha: .8 }); c.point(GA.X(x), GA.Y(f1(x)), 4.5, 'jaune'); }
+        c.texte('M', GA.X(3.6) + 8, GA.Y(12.96) + 6, { couleur: 'jaune', taille: 17 });
+        c.texte('(OM) se redresse', GA.X(1.9), GA.Y(13.5), { couleur: 'orange', taille: 16 });
+        K.marque('courbe_oy');
+        const GB = K.axes({ x0: 420, y0: 34, w: 300, h: 220, xmin: -1, xmax: 16.5, ymin: -0.5, ymax: 4.6, gx: [[4, '4'], [8, '8'], [12, '12'], [16, '16']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] });
+        c.repere('repere_ox', GB.x0, GB.y0, GB.w, GB.h, 'la courbe de √x');
+        K.anime(1.8, (p) => B.courbePart(K, GB, f2, 0, 16.5, p, { couleur: 'cyan' }));
+        for (const x of [1, 4, 14]) { c.ligne(GB.X(0), GB.Y(0), GB.X(x), GB.Y(f2(x)), { couleur: 'orange', largeur: 1.8, alpha: .8 }); c.point(GB.X(x), GB.Y(f2(x)), 4.5, 'jaune'); }
+        c.texte('M', GB.X(14) - 4, GB.Y(f2(14)) - 12, { couleur: 'jaune', taille: 17 });
+        c.texte('(OM) se couche', GB.X(6.5), GB.Y(1.05) + 4, { couleur: 'orange', taille: 16 });
+        K.marque('courbe_ox');
+        c.pause(.2);
+        c.texte('f(x) = x²', 40, 300, { couleur: 'jaune', taille: 19 });
+        c.texte('x → +∞ : f(x) → +∞', 40, 326, { couleur: 'blanc', taille: 17 });
+        c.texte('⟦f(x)|x⟧ = x → +∞', 40, 362, { couleur: 'blanc', taille: 17 });
+        resultat(c, 40, 398, ['branche parabolique de direction (Oy)'], 330);
+        c.repere('conclusion_oy', 32, 280, 334, 130, 'direction (Oy)');
+        K.marque('legende_oy');
+        c.texte('f(x) = √x', 420, 300, { couleur: 'jaune', taille: 19 });
+        c.texte('x → +∞ : f(x) → +∞', 420, 326, { couleur: 'blanc', taille: 17 });
+        c.texte('⟦f(x)|x⟧ = ⟦1|√x⟧ → 0', 420, 362, { couleur: 'blanc', taille: 17 });
+        resultat(c, 420, 398, ['branche parabolique de direction (Ox)'], 330);
+        c.repere('conclusion_ox', 412, 280, 334, 130, 'direction (Ox)');
+        K.marque('conclusion');
+      },
+      decrire: {
+        courbe_oy: 'À gauche, la courbe exacte de x² (cyan) pour x ≥ 0 et trois droites (OM) orange pour x = 1, 2 et 3,6 : leur pente f(x)/x = x grandit, (OM) se redresse vers la verticale.',
+        courbe_ox: 'À droite, la courbe exacte de √x (cyan) et trois droites (OM) pour x = 1, 4 et 14 : leur pente f(x)/x = 1/√x vaut 1 ; 0,5 ; environ 0,27, (OM) se couche vers l’horizontale.',
+        legende_oy: 'Sous la courbe de x² : x → +∞ : f(x) → +∞ ; f(x)/x = x → +∞ ; encadré vert : branche parabolique de direction (Oy).',
+        conclusion: 'Sous la courbe de √x : x → +∞ : f(x) → +∞ ; f(x)/x = 1/√x → 0 ; encadré vert : branche parabolique de direction (Ox).',
+      },
+      explication: [{ repere: 'repere_oy', texte: 'Pour x², la droite (OM) se redresse : f(x)/x tend vers +∞, direction (Oy).' }, { repere: 'repere_ox', texte: 'Pour √x, la droite (OM) se couche : f(x)/x tend vers 0, direction (Ox).' }],
+    },
+    direction: {
+      titre: 'Branche parabolique de direction y = x',
+      dessiner(c, K) {
+        const f = (x) => (x < 0 ? NaN : x + Math.sqrt(x));
+        const G = K.axes({ ...GEO, xmin: -0.8, xmax: 16, ymin: -0.8, ymax: 21, gx: [[1, '1'], [4, '4'], [9, '9'], [12, '12'], [15, '15']], gy: [[5, '5'], [10, '10'], [15, '15'], [20, '20']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.anime(2.4, (p) => B.courbePart(K, G, f, 0, 16, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(10.2), G.Y(15.6), { couleur: 'cyan', taille: 18 });
+        c.texte('f(x) = x + √x', RX, 62, { couleur: 'jaune', taille: 21 });
+        K.marque('courbe');
+        B.droite(c, G, 1, 0);
+        c.texte('y = x', G.X(13.4), G.Y(11.2), { couleur: 'blanc', taille: 18 });
+        K.marque('droite');
+        for (const x of [1, 4, 9]) c.ligne(G.X(x), G.Y(f(x)), G.X(x), G.Y(x), { couleur: 'orange', largeur: 3 });
+        c.texte('1', G.X(1) + 7, G.Y(1.6), { couleur: 'orange', taille: 16 });
+        c.texte('2', G.X(4) + 7, G.Y(5.2), { couleur: 'orange', taille: 16 });
+        c.texte('3', G.X(9) + 7, G.Y(10.7), { couleur: 'orange', taille: 16 });
+        c.texte('l’écart grandit', G.X(2.2), G.Y(17), { couleur: 'orange', taille: 16 });
+        c.repere('ecart', G.X(1) - 8, G.Y(13), G.X(9) - G.X(1) + 20, G.Y(0) - G.Y(13), 'l’écart entre la courbe et y = x');
+        K.marque('ecart');
+        c.texte('x → +∞ : f(x) → +∞', RX, 114, { couleur: 'blanc', taille: 18 });
+        c.texte('⟦f(x)|x⟧ = 1 + ⟦1|√x⟧ → 1', RX, 158, { couleur: 'blanc', taille: 18 });
+        c.texte('f(x) − x = √x → +∞', RX, 202, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 238, ['branche parabolique de', 'direction la droite y = x']);
+        c.repere('limites', RX - 8, 94, 290, 192, 'les trois limites et la conclusion');
+        K.marque('limites');
+        c.texte('⚠ la pente tend vers 1, mais', RX, 324, { couleur: 'rose', taille: 16, max: 286 });
+        c.texte('   l’écart grandit : pas d’asymptote', RX, 348, { couleur: 'rose', taille: 16, max: 286 });
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de 0 à 16, y de 0 à 21.',
+        courbe: 'La courbe exacte de f(x) = x + √x (cyan).',
+        droite: 'La droite y = x en pointillé blanc.',
+        ecart: 'Trois segments orange : l’écart f(x) − x = √x vaut 1 en x = 1, 2 en x = 4, 3 en x = 9 — il grandit.',
+        limites: 'Écrit : x → +∞ : f(x) → +∞ ; f(x)/x = 1 + 1/√x → 1 ; f(x) − x = √x → +∞ ; encadré vert : branche parabolique de direction la droite y = x.',
+        conclusion: 'En rose : la pente tend vers 1 mais l’écart grandit, donc pas d’asymptote.',
+      },
+      explication: [{ repere: 'ecart', texte: 'L’écart avec la droite y = x grandit : 1, puis 2, puis 3.' }, { repere: 'limites', texte: 'f(x)/x tend vers 1 mais f(x) − x tend vers +∞ : branche parabolique de direction y = x.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

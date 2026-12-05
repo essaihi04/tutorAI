@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La courbe de la quantité d’ADN — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis : la courbe de la quantité d’ADN d’une cellule en fonction du temps au cours d’un cycle de 20 heures ; q en G1, montée de q à 2q en phase S, 2q en G2 et pendant la mitose, retour à q à la fin de la mitose ; l’aspect du chromosome dans chaque phase"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis « la courbe de la quantité d’ADN » (SVT ch3, capacités NIG3 et NIG5 ; compétences C3, C8).
+ * Approche « fixer » : la courbe se trace, chaque phase se nomme avec l’aspect du chromosome, puis tout reste à lire.
+ * Valeurs du cours (cycle.html) : cycle de 20 h, G1 0–9 h, S 9–15 h, G2 15–19 h, M 19–20 h ; la quantité passe de q à 2q
+ * pendant S (linéaire) et revient à q à la fin de la mitose (séparation des chromatides, télophase). On montre 0–24 h :
+ * le début du cycle suivant revient à q. La courbe est CALCULÉE point par point avec ADN(h) (aucun trait à main levée).
+ * Couleurs des phases : celles de la roue du cycle du cours (G1 vert, S orange, G2 bleu, M violet). Chromosomes : Etapes.Peint.
+ */
+const { rampe, Peint } = window.Etapes;
+const G = { x0: 96, x1: 696, y0: 336, hMax: 24, dq: 92 };
+const X = h => G.x0 + h * (G.x1 - G.x0) / G.hMax, Y = q => G.y0 - q * G.dq;   // q en unités de q (1 ou 2)
+/** Quantité d’ADN (en q) à l’heure h : cycle de 20 h puis début du suivant. */
+function ADN(h) { const u = h % 20; return u < 9 ? 1 : u < 15 ? 1 + (u - 9) / 6 : u < 19.9 ? 2 : u < 20 ? 2 - (u - 19.9) / .1 : 1; }
+const PHASES = [['G1', 0, 9, 'vert', 'rgba(74,222,128,.13)'], ['S', 9, 15, 'orange', 'rgba(251,146,60,.15)'], ['G2', 15, 19, 'bleu', 'rgba(96,165,250,.14)'], ['M', 19, 20, 'violet', 'rgba(192,132,252,.22)'], ['G1', 20, 24, 'vert', 'rgba(74,222,128,.10)']];
+const MOM = { axes: 1.4, g1: 3.6, s: 6.0, g2: 7.8, mitose: 9.4, durees: 11.4, piege: 13.0 };
+const hDe = t => Math.max(0, Math.min(24, (t - 2.2) * 24 / 7.6));   // heure atteinte par la courbe à l’instant t de la scène
+function dessiner(c, k) {
+  const t = k.t, hm = hDe(t);
+  c.texte('La quantité d’ADN d’une cellule au cours du cycle', 26, 30, { couleur: 'jaune', taille: 19 });
+  c.direct(() => {
+    const x = c.ctx;
+    // bandes des phases (fond léger) et chromosomes de chaque phase
+    for (const [p, a, b, , fond] of PHASES) {
+      if (hm <= a) continue;
+      x.save(); x.fillStyle = fond; x.fillRect(X(a), 120, X(Math.min(b, hm)) - X(a), G.y0 - 120); x.restore();
+    }
+    const icone = (h, deux, separes) => {
+      const cx = X(h), cy = 92, al = rampe(hm, h - .5, 1.5);
+      if (al <= 0) return;
+      if (separes) { Peint.chromosome(x, cx - 9, cy, 34, Math.PI / 2, Peint.VIOLET, { epaisseur: 7, alpha: al }); Peint.chromosome(x, cx + 9, cy, 34, Math.PI / 2, Peint.VIOLET, { epaisseur: 7, alpha: al }); }
+      else Peint.chromosome(x, cx, cy, 38, Math.PI / 2, Peint.VIOLET, { epaisseur: 8, deux, ecart: 6, alpha: al });
+    };
+    icone(4.5, false); icone(17, true); icone(19.5, false, true); icone(22, false);
+    // la courbe, calculée heure par heure (pas de 0,02 h), tracée jusqu’à l’heure atteinte
+    if (hm > 0) {
+      const pts = []; for (let h = 0; h <= hm + 1e-9; h += .02) pts.push([X(h), Y(ADN(h))]);
+      Peint.courbe(x, [{ pts, couleur: '#22d3ee' }], { largeur: 3 });
+    }
+  });
+  if (k.ecrit(c, 'axes', .2)) {
+    c.fleche(G.x0, G.y0, G.x1 + 30, G.y0, { couleur: 'blanc', largeur: 1.6 });
+    c.fleche(G.x0, G.y0, G.x0, 112, { couleur: 'blanc', largeur: 1.6 });
+    k.T(c, 'temps (h)', G.x1 + 30, G.y0 + 40, { couleur: 'blanc', taille: 15, align: 'right' });
+    k.T(c, 'quantité d’ADN', G.x0 - 8, 104, { couleur: 'blanc', taille: 15, align: 'right' });
+    for (const [q, s] of [[1, 'q'], [2, '2q']]) { c.ligne(G.x0 - 6, Y(q), G.x0 + 6, Y(q), { couleur: 'blanc', largeur: 1.4 }); k.T(c, s, G.x0 - 12, Y(q) + 6, { couleur: 'blanc', taille: 16, align: 'right' }); c.ligne(G.x0, Y(q), G.x1, Y(q), { couleur: 'tresfaible', largeur: 1, pointille: [4, 6] }); }
+    for (const h of [0, 9, 15, 19, 20]) { c.ligne(X(h), G.y0 - 4, X(h), G.y0 + 4, { couleur: 'blanc', largeur: 1.2 }); c.texte(String(h), X(h) + (h === 19 ? -5 : h === 20 ? 5 : 0), G.y0 + 20, { couleur: 'blanc', taille: 15, align: 'center', duree: .1 }); }
+  }
+  c.repere('courbe', G.x0, Y(2) - 10, G.x1 - G.x0, G.y0 - Y(2) + 10, 'la courbe de la quantité d’ADN');
+  // le nom de chaque phase, quand la courbe y arrive
+  PHASES.forEach(([p, a, b, coul], i) => {
+    if (hm < a + .3 || !k.ecrit(c, 'ph' + i, 0)) return;
+    k.T(c, p, X((a + b) / 2), 140, { couleur: coul, taille: p === 'M' ? 15 : 18, align: 'center', gras: true });
+    c.repere('phase_' + p.toLowerCase() + (i === 4 ? '_suivante' : ''), X(a), 120, X(b) - X(a), G.y0 - 120, p === 'M' ? 'la mitose' : 'la phase ' + p);
+  });
+  if (hm >= 12 && k.ecrit(c, 's', 0)) {
+    k.T(c, 'réplication : q → 2q', X(13.5), Y(1.5) + 44, { couleur: 'orange', taille: 15, align: 'center' });
+  }
+  if (hm >= 17 && k.ecrit(c, 'g2', 0)) k.T(c, '2 chromatides', X(17), Y(2) + 24, { couleur: 'blanc', taille: 15, align: 'center' });
+  if (hm >= 4.5 && k.ecrit(c, 'g1', 0)) k.T(c, '1 chromatide', X(4.5), Y(1) - 12, { couleur: 'blanc', taille: 15, align: 'center' });
+  if (hm >= 20.5 && k.ecrit(c, 'm', 0)) {
+    c.fleche(X(21.3), Y(1.42), X(20.15), Y(1.2), { couleur: 'vert', largeur: 1.4 });
+    k.T(c, 'fin de mitose :', X(22.4), Y(1.55), { couleur: 'vert', taille: 15, align: 'center' });
+    k.T(c, '2q → q + q', X(22.4), Y(1.55) + 18, { couleur: 'vert', taille: 15, align: 'center' });
+    c.repere('chute', X(19.6), Y(2) - 4, X(20.4) - X(19.6), Y(1) - Y(2) + 8, 'le retour à q, à la fin de la mitose');
+  }
+  if (k.ecrit(c, 'durees', MOM.durees - .8)) {
+    c.ligne(X(0), G.y0 + 34, X(20), G.y0 + 34, { couleur: 'vert', largeur: 1.4 }); c.ligne(X(0), G.y0 + 28, X(0), G.y0 + 40, { couleur: 'vert', largeur: 1.4 }); c.ligne(X(20), G.y0 + 28, X(20), G.y0 + 40, { couleur: 'vert', largeur: 1.4 });
+    k.T(c, 'durée du cycle = 20 h (interphase 19 h + mitose 1 h)', X(10), G.y0 + 56, { couleur: 'vert', taille: 15, align: 'center' });
+    c.repere('duree', X(0), G.y0 + 26, X(20) - X(0), 36, 'la durée du cycle');
+  }
+  if (k.ecrit(c, 'piege', MOM.piege - .6)) {
+    k.T(c, '⚠ l’ADN double en phase S, pas pendant la mitose', 380, G.y0 + 80, { couleur: 'rose', taille: 15, align: 'center' });
+    c.repere('piege', 190, G.y0 + 64, 380, 22, 'le piège : l’ADN double en S');
+  }
+}
+function voit(k) {
+  const hm = hDe(k.t), m = ['Graphe : quantité d’ADN (q, 2q) en fonction du temps (0 à 24 h), bandes colorées des phases G1 (0–9 h), S (9–15 h), G2 (15–19 h), M (19–20 h), puis G1 du cycle suivant ; au-dessus, le chromosome de chaque phase.'];
+  if (hm > 0) m.push(`La courbe cyan est tracée jusqu’à ${k.fr(hm, 1)} h : quantité ${ADN(hm) === 1 ? 'q' : ADN(hm) === 2 ? '2q' : 'entre q et 2q'}.`);
+  if (hm >= 12) m.push('Écrit en orange « réplication : q → 2q » sur la montée de la phase S.');
+  if (hm >= 20.5) m.push('Flèche verte « fin de mitose : 2q → q + q » sur la chute à 20 h.');
+  if (k.t >= MOM.durees - .8) m.push('Accolade verte sous l’axe : « durée du cycle = 20 h (interphase 19 h + mitose 1 h) ».');
+  if (k.t >= MOM.piege - .6) m.push('Écrit en rose : « ⚠ l’ADN double en phase S, pas pendant la mitose ».');
+  return m;
+}
+window.Etapes.lancer({
+  id: 'banque_svt_courbe_adn', titre: 'La courbe de la quantité d’ADN', graine: 37,
+  vues: {
+    croquis: { titre: 'La courbe de la quantité d’ADN', fin: 13.6, moments: MOM, dessiner, voit,
+      motifs: { axes: 'les axes : quantité d’ADN (q, 2q) et temps (h)', g1: 'G1 : la quantité reste q, chromosomes à une chromatide', s: 'S : la réplication, la quantité passe de q à 2q', g2: 'G2 : 2q, chromosomes à deux chromatides', mitose: 'fin de la mitose : les chromatides se séparent, chaque cellule fille retrouve q', durees: 'la durée du cycle : 20 h', piege: 'le piège : l’ADN double en S, pas en mitose' },
+      conclusion: 'q → 2q en phase S (réplication), 2q → q à la fin de la mitose : chaque cellule fille garde la même quantité d’ADN que la cellule mère.',
+      texte: 'Croquis de la courbe q → 2q → q (cycle de 20 h : G1 0–9 h à q, S 9–15 h montée de q à 2q, G2 15–19 h à 2q, M 19–20 h, retour à q à la fin de la mitose), chromosome de chaque phase, durée du cycle 20 h. Piège : l’ADN double en S, pas en mitose.',
+      explication: [{ repere: 'phase_g1', texte: 'En G1, la quantité d’ADN est q : chromosomes à une chromatide.' }, { repere: 'phase_s', texte: 'En phase S, la réplication double la quantité : de q à 2q.' }, { repere: 'phase_g2', texte: 'En G2, 2q : chromosomes à deux chromatides.' }, { repere: 'chute', texte: 'À la fin de la mitose, les chromatides se séparent : chaque cellule fille reçoit q.' }, { repere: 'duree', texte: 'Du début de G1 à la fin de la mitose : la durée du cycle.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

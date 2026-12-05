@@ -38,6 +38,7 @@ DATA = Path(__file__).resolve().parents[2] / "data"
 COURS = DATA / "courses"
 MANQUES = DATA / "banque_manques.jsonl"
 INDEX = DATA / "banque" / "index"
+ECARTES = DATA / "banque" / "ecartes.json"
 
 BALISE_MONTRER = re.compile(r"<montrer>\s*([^<\s]+)\s*</montrer>", re.IGNORECASE)
 
@@ -300,6 +301,7 @@ def banque_fixe() -> tuple[dict, ...]:
                     items.append(it)
         except Exception as e:  # noqa: BLE001 — une source cassée ne prive pas des autres
             print(f"[Banque] source {source.__name__} ignorée : {e}")
+    items = [it for it in items if it["id"] not in ecartes()]
     try:
         annotations = _annotations()
     except Exception as e:  # noqa: BLE001
@@ -312,6 +314,16 @@ def banque_fixe() -> tuple[dict, ...]:
             if a["methode"] in METHODES:
                 it["methode"] = a["methode"]
     return tuple(items)
+
+
+def ecartes() -> set[str]:
+    """Les figures retirées de la banque (``data/banque/ecartes.json``) : courbes à main levée inexactes, hors
+    programme. 05/12/2026 : le croquis des asymptotes en Bézier sortait en tête pour « asymptote verticale »."""
+    try:
+        d = json.loads(ECARTES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {str(e.get("id")) for e in d.get("ecartes") or [] if isinstance(e, dict) and e.get("id")}
 
 
 def cle_competence(comp: Optional[dict]) -> str:

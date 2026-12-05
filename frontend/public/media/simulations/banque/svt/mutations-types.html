@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les types de mutation — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis : l’ARNm de l’allèle normal et de quatre allèles mutés alignés, codon par codon, avec les acides aminés obtenus par le code génétique ; substitution silencieuse, faux-sens, non-sens et délétion avec décalage de la lecture"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis « les types de mutation » (SVT ch4, capacité RGP9 ; compétence C7, aussi C8).
+ * Approche « fixer » : la figure se dessine en quelques secondes puis reste, à lire. Elle complète la scène du cours
+ * (relation_gene_proteine-tableau/mutation.html, où l’élève change lui-même une base) : ici les quatre cas côte à côte.
+ * Même allèle que le cours : brin non transcrit ATG CTG GAG TGG CAA TAA → ARNm AUG CUG GAG UGG CAA UAA → Met Leu Glu Trp Gln (stop).
+ * Les acides aminés sont CALCULÉS avec le code génétique du lexique (Molecules.traduire), jamais écrits à la main.
+ * Couleurs du lexique : ARNm squelette orange, bases A rouge / U magenta / C bleu / G vert ; mutation en rouge vif.
+ */
+const { rampe } = window.Etapes;
+const Mo = window.Molecules;
+const NORMAL = 'ATGCTGGAGTGGCAATAA';   // brin non transcrit (5′ → 3′), le même que mutation.html
+const LIGNES = [
+  { id: 'normal', lib: 'normal', adn: NORMAL, type: 'allèle normal', csq: '5 acides aminés, puis stop', mut: null },
+  { id: 'silencieuse', lib: 'muté a', adn: 'ATGCTAGAGTGGCAATAA', type: 'substitution silencieuse', csq: 'Leu reste Leu : protéine inchangée', mut: 5 },
+  { id: 'faux_sens', lib: 'muté b', adn: 'ATGCTGGTGTGGCAATAA', type: 'substitution faux-sens', csq: 'Glu → Val : un acide aminé changé', mut: 7 },
+  { id: 'non_sens', lib: 'muté c', adn: 'ATGCTGGAGTAGCAATAA', type: 'substitution non-sens', csq: 'stop trop tôt : protéine raccourcie', mut: 10 },
+  { id: 'decalage', lib: 'muté d', adn: 'ATGCTGAGTGGCAATAA', type: 'délétion d’un nucléotide (G)', csq: 'décalage : la suite est toute changée', mut: null, perdu: 6 },
+];
+const PAS = 15, X0 = 132, Y0 = 72, DY = 82, XD = 432;
+const T0 = i => .3 + i * 2.6;
+const MOM = { normal: 2.2, silencieuse: 4.8, faux_sens: 7.4, non_sens: 10.0, decalage: 12.6, piege: 14.2 };
+const arn = s => s.replace(/T/g, 'U');
+/** Codons lus à partir du 1er nucléotide, jusqu’au premier stop (compris) ; le reste incomplet est rendu à part. */
+function lire(seq) {
+  const r = [];
+  for (let i = 0; i + 3 <= seq.length; i += 3) { const aa = Mo.traduire(seq.slice(i, i + 3)); r.push({ i, aa }); if (aa === 'Stop') break; }
+  return r;
+}
+const yR = i => Y0 + i * DY;
+const xB = i => X0 + (i + .5) * PAS;
+
+function dessiner(c, k) {
+  const t = k.t;
+  c.texte('Mutation : comparer les codons, puis les acides aminés', 26, 30, { couleur: 'jaune', taille: 19 });
+  c.direct(() => {
+    const x = c.ctx;
+    LIGNES.forEach((L, n) => {
+      if (t < T0(n)) return;
+      const a = rampe(t, T0(n), .5), s = arn(L.adn), y = yR(n);
+      Mo.brin(x, X0, y + 6, PAS, s, 'arn', -1, { lb: 11, lettres: false, epaisseur: 6, alpha: a, rouge: L.mut != null ? new Set([L.mut]) : undefined });
+      const cod = lire(s).filter(cd => cd.aa !== 'Stop' && cd.aa !== '?');
+      const pts = cod.map(cd => [xB(cd.i + 1), y + 25]);
+      if (t >= T0(n) + .9) Mo.chaine(x, pts, cod.map(cd => cd.aa), 9, { texte: false, alpha: rampe(t, T0(n) + .9, .5) });
+    });
+  });
+  LIGNES.forEach((L, n) => {
+    const y = yR(n), s = arn(L.adn);
+    if (!k.ecrit(c, 'l' + n, T0(n))) return;
+    k.T(c, L.lib, 16, y + 2, { couleur: n ? 'blanc' : 'cyan', taille: 16 });
+    // les lettres de l’ARNm, une par base ; la base mutée en rouge ; un petit trait entre deux codons
+    for (let i = 0; i < s.length; i++) c.texte(s[i], xB(i), y - 9, { couleur: i === L.mut ? 'rouge' : 'blanc', taille: 15, align: 'center', duree: .05, gras: i === L.mut });
+    for (let j = 3; j < s.length; j += 3) c.ligne(X0 + j * PAS, y - 22, X0 + j * PAS, y - 6, { couleur: 'tresfaible', largeur: 1 });
+    if (L.perdu != null) {
+      c.ligne(X0 + L.perdu * PAS, y - 22, X0 + L.perdu * PAS, y + 8, { couleur: 'rouge', largeur: 2 });
+      c.texte('(G perdu)', 16, y + 22, { couleur: 'rouge', taille: 15 });
+    }
+    if (L.mut != null) c.repere('mutation_' + L.id, xB(L.mut) - 9, y - 24, 18, 32, 'la base mutée');
+    // les acides aminés (noms à la craie sous les perles) ; « stop » en rouge à sa place
+    if (k.ecrit(c, 'aa' + n, T0(n) + .9)) {
+      for (const cd of lire(s)) {
+        const ax = xB(cd.i + 1);
+        if (cd.aa === 'Stop') c.texte('stop', ax, y + 30, { couleur: 'rouge', taille: 15, align: 'center', duree: .2 });
+        else c.texte(cd.aa, ax, y + 46, { couleur: 'blanc', taille: 15, align: 'center', duree: .2 });
+      }
+      const reste = s.length % 3 && !lire(s).some(cd => cd.aa === 'Stop');
+      if (reste) c.texte('…', X0 + s.length * PAS + 10, y + 30, { couleur: 'faible', taille: 16 });
+    }
+    if (k.ecrit(c, 'd' + n, T0(n) + 1.4)) {
+      k.T(c, L.type, XD, y - 4, { couleur: n ? 'jaune' : 'cyan', taille: 16 });
+      k.T(c, L.csq, XD, y + 18, { couleur: n ? 'vert' : 'blanc', taille: 15 });
+    }
+    c.repere(L.id, 10, y - 30, 740, 76, L.type);
+  });
+  if (k.ecrit(c, 'piege', MOM.piege - .9)) {
+    k.T(c, '⚠ délétion de 3 nucléotides voisins :', XD, yR(4) + 46, { couleur: 'rose', taille: 15 });
+    k.T(c, 'pas de décalage de la lecture', XD, yR(4) + 64, { couleur: 'rose', taille: 15 });
+    c.repere('piege', XD - 6, yR(4) + 30, 320, 40, 'le piège de la délétion de trois nucléotides');
+  }
+}
+function voit(k) {
+  const t = k.t, m = ['Croquis : l’ARNm de cinq allèles aligné codon par codon (lettres à la craie, la base mutée en rouge), sous chaque codon la perle de l’acide aminé et son nom ; à droite le type de mutation (jaune) et sa conséquence (vert).'];
+  LIGNES.forEach((L, n) => {
+    if (t < T0(n)) return;
+    const aa = lire(arn(L.adn)).map(cd => cd.aa).join(' – ');
+    m.push(`Ligne « ${L.lib} » : ARNm ${arn(L.adn).match(/.{1,3}/g).join(' ')} → ${aa}${t >= T0(n) + 1.4 ? ` ; écrit « ${L.type} », « ${L.csq} »` : ''}.`);
+  });
+  if (t >= MOM.piege - .9) m.push('Écrit en rose : « ⚠ délétion de 3 nucléotides voisins : pas de décalage de la lecture ».');
+  return m;
+}
+window.Etapes.lancer({
+  id: 'banque_svt_mutations_types', titre: 'Les types de mutation', graine: 29,
+  vues: {
+    mutations: { titre: 'Les types de mutation', fin: 14.8, moments: MOM, dessiner, voit,
+      motifs: { normal: 'l’allèle normal : Met – Leu – Glu – Trp – Gln, puis stop', silencieuse: 'substitution silencieuse : CUG → CUA, Leu reste Leu', faux_sens: 'substitution faux-sens : GAG → GUG, Glu devient Val', non_sens: 'substitution non-sens : UGG → UAG, un stop trop tôt', decalage: 'délétion d’un G : la lecture est décalée', piege: 'le piège : une délétion de trois nucléotides ne décale pas la lecture' },
+      conclusion: 'On compare codon par codon, puis on traduit avec le code génétique : la conséquence sur la protéine nomme la mutation.',
+      texte: 'Croquis des types de mutation (même allèle que le cours) : normal AUG CUG GAG UGG CAA UAA → Met Leu Glu Trp Gln ; silencieuse CUG→CUA (Leu) ; faux-sens GAG→GUG (Glu→Val) ; non-sens UGG→UAG (stop) ; délétion du G n° 7 : décalage. Piège : délétion de trois nucléotides voisins = pas de décalage.',
+      explication: [{ repere: 'normal', texte: 'L’allèle normal : cinq acides aminés, puis le codon stop.' }, { repere: 'silencieuse', texte: 'Une base change, mais le codon code le même acide aminé : la protéine ne change pas.' }, { repere: 'faux_sens', texte: 'Le codon code un autre acide aminé : un seul acide aminé est changé.' }, { repere: 'non_sens', texte: 'Le codon devient un stop : la protéine est raccourcie.' }, { repere: 'decalage', texte: 'Un nucléotide perdu décale la lecture par trois : tous les acides aminés suivants changent.' }, { repere: 'piege', texte: 'Attention : trois nucléotides perdus ensemble ne décalent pas la lecture.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

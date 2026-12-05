@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La fonction ln à manipuler — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie à manipuler : un point à glisser sur une courbe exacte comportant ln"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — cours « Fonctions logarithmiques » (math_ch5_fonctions_ln).
+ * Simulations à manipuler : l’élève glisse un point dessiné (poignée), la construction se réécrit avec la nouvelle valeur.
+ * Courbes exactes, calculées point par point.
+ * Vues : ?vue=equation (param k) | domaine (param x) | derivee (param x).
+ *   equation : courbe, droite, intersection, inequation, regle.     — ln x = k ⇔ x = eᵏ ; ln x < k ⇔ 0 < x < eᵏ
+ *   domaine  : courbe_u, signes, domaine, mobile, regle.            — f(x) = ln(x² − x − 2), D_f : u(x) > 0
+ *   derivee  : courbe, maximum, mobile, signe, tableau.             — f(x) = (ln x)/x, f’(x) = (1 − ln x)/x²
+ */
+const fr = MathsTableau.fr, R = Lexique.maths;
+{ const P = Tableau.Craie.prototype, t0 = P.texte; if (!P.__fracExp) { P.__fracExp = true; P.texte = function (s, x, y, o = {}) { s = String(s); return s.includes('⟦') ? this._texteFractions(s, x, y, o) : t0.call(this, s, x, y, o); }; } }
+const ln = Math.log, E = Math.E;
+
+function abscisses(a, b, n = 260) {
+  const xs = [];
+  for (let i = 0; i <= n; i++) xs.push(a + (b - a) * i / n);
+  if (a > 0 && a < 1) { const m = Math.min(b, 1.2); for (let i = 0; i <= 120; i++) xs.push(a * Math.pow(m / a, i / 120)); }
+  return xs.sort((u, v) => u - v);
+}
+/** Courbe exacte y = f(x) sur [a ; b] jusqu’à la fraction p, coupée exactement au bord du repère. */
+function courbe(c, G, f, a, b, p = 1, o = {}) {
+  if (p <= 0 || !(b > a)) return;
+  let xs = abscisses(a, b, o.n || 260);
+  xs = xs.slice(0, Math.max(2, Math.ceil(xs.length * Math.min(1, p))));
+  const lo = G.ymin, hi = G.ymax, morceaux = [[]];
+  let prec = null;
+  for (const x of xs) {
+    const y = f(x), ok = Number.isFinite(y) && y >= lo && y <= hi, cur = morceaux[morceaux.length - 1];
+    if (ok) {
+      if (!cur.length && prec && Number.isFinite(prec[1])) { const yb = prec[1] < lo ? lo : hi, t = (yb - prec[1]) / (y - prec[1]); cur.push([G.X(prec[0] + (x - prec[0]) * t), G.Y(yb)]); }
+      cur.push([G.X(x), G.Y(y)]);
+    } else if (cur.length) {
+      if (Number.isFinite(y) && prec) { const yb = y < lo ? lo : hi, t = (yb - prec[1]) / (y - prec[1]); cur.push([G.X(prec[0] + (x - prec[0]) * t), G.Y(yb)]); }
+      morceaux.push([]);
+    }
+    prec = [x, y];
+  }
+  for (const pts of morceaux) if (pts.length > 1) MathsTableau.trace(c, pts, { tremble: .35, couleur: o.couleur || 'rouge', largeur: o.largeur ?? 2.8 });
+}
+/** La poignée : un point plein entouré d’un cercle pointillé (on peut le glisser). */
+function poignee(c, x, y, couleur) {
+  c.point(x, y, 6, couleur);
+  c.cercle(x, y, 13, { couleur, largeur: 1.4, pointille: [3, 4], duree: .1 });
+}
+/** Segment horizontal épais sur l’axe des abscisses, de a à b (ensemble de solutions, domaine). */
+function surAxe(c, G, a, b, couleur) { c.ligne(G.X(a), G.Y(0), G.X(b), G.Y(0), { couleur, largeur: 6 }); }
+const XR = 492;
+
+/* ── equation ── */
+const GE = { x0: 46, y0: 46, w: 430, h: 330, xmin: -0.6, xmax: 8.4, ymin: -2.6, ymax: 2.6,
+  gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7'], [8, '8']], gy: [[1, '1'], [2, '2'], [-1, '−1'], [-2, '−2']] };
+/* ── domaine ── */
+const u = (x) => x * x - x - 2;
+const GD = { x0: 46, y0: 40, w: 420, h: 320, xmin: -2.8, xmax: 3.8, ymin: -2.8, ymax: 7.4,
+  gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']], gy: [[2, '2'], [4, '4'], [6, '6'], [-2, '−2']] };
+/* ── derivee ── */
+const g = (x) => ln(x) / x, gp = (x) => (1 - ln(x)) / (x * x);
+const GF = { x0: 46, y0: 50, w: 430, h: 300, xmin: -0.6, xmax: 12.5, ymin: -1.3, ymax: 0.75,
+  gx: [[1, '1'], [E, ''], [4, '4'], [6, '6'], [8, '8'], [10, '10'], [12, '12']], gy: [[0.5, '0,5'], [-0.5, '−0,5'], [-1, '−1']] };
+
+const signeTexte = (v) => (Math.abs(v) < 5e-4 ? '= 0' : v > 0 ? '> 0' : '< 0');
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_manip', titre: 'Fonction logarithme népérien',
+  texte: 'Simulations à manipuler de la banque (cours Fonctions logarithmiques), courbes exactes : résoudre ln x = k et ln x < k sur la courbe (glisser le niveau k) ; l’ensemble de définition de ln(u(x)) par le signe de u (glisser x) ; le signe de la dérivée de (ln x)/x et les variations (glisser x)',
+  vues: {
+    equation: {
+      titre: 'Résoudre ln x = k et ln x < k sur la courbe',
+      params: { k: { min: -2, max: 2, pas: 0.1, defaut: 1.5, sens: 'le niveau k (second membre de ln x = k)' } },
+      dessiner(c, K) {
+        K.titre('ln x = k  et  ln x < k');
+        const k = K.P.k, xs = Math.exp(k), G = K.axes(GE);
+        K.anime(2, p => courbe(c, G, ln, Math.exp(G.ymin - .02), 8.2, p));
+        c.texte('ln', G.X(7.7), G.Y(ln(7.7)) - 14, { couleur: 'rouge', taille: 22, align: 'center' });
+        K.marque('courbe');
+        c.pause(.3);
+        c.ligne(G.X(G.xmin), G.Y(k), G.X(G.xmax), G.Y(k), { couleur: 'violet', largeur: 2.4 });
+        c.texte('y = ' + fr(k, 1), G.X(G.xmax) - 4, G.Y(k) + (k > 1.9 ? 22 : -10), { couleur: 'violet', taille: 18, align: 'right' });
+        poignee(c, G.X(0), G.Y(k), 'violet');
+        c.repere('droite', G.x0, G.Y(k) - 16, G.w, 32, 'la droite y = k');
+        K.marque('droite');
+        c.pause(.3);
+        K.proj(G, xs, k, { versY: false, couleur: 'jaune' });
+        K.rond(G, xs, k, true, 'jaune');
+        c.texte('e^{' + fr(k, 1) + '}', G.X(xs), G.Y(0) + (k >= 0 ? 24 : -14), { couleur: 'jaune', taille: 18, align: 'center' });
+        c.repere('intersection', G.X(xs) - 24, Math.min(G.Y(k), G.Y(0)) - 24, 48, Math.abs(G.Y(k) - G.Y(0)) + 48, 'le point où ln x = k');
+        K.marque('intersection');
+        c.pause(.3);
+        courbe(c, G, ln, Math.exp(G.ymin - .02), xs, 1, { couleur: 'vert', largeur: 4 });
+        surAxe(c, G, 0, xs, 'vert');
+        K.rond(G, 0, 0, false, 'vert'); K.rond(G, xs, 0, false, 'vert');
+        c.repere('inequation', G.X(0) - 10, G.Y(0) - 14, G.X(xs) - G.X(0) + 20, 28, 'les x tels que ln x < k');
+        K.marque('inequation');
+        c.pause(.3);
+        c.texte('ln x = k ⇔ x = e^{k}', XR, 70, { couleur: 'jaune', taille: 21 });
+        c.texte('ici : x = e^{' + fr(k, 1) + '} ≈ ' + fr(xs, 2), XR, 104, { couleur: 'blanc', taille: 19 });
+        c.texte('ln x < k ⇔ 0 < x < e^{k}', XR, 160, { couleur: 'vert', taille: 21 });
+        c.texte('ici : 0 < x < e^{' + fr(k, 1) + '}', XR, 194, { couleur: 'vert', taille: 19 });
+        c.texte('⚠ d’abord le domaine : x > 0', XR, 250, { couleur: 'rose', taille: 18 });
+        c.texte('ln est strictement croissante :', XR, 300, { couleur: 'blanc', taille: 17 });
+        c.texte('elle garde l’ordre', XR, 324, { couleur: 'blanc', taille: 17 });
+        c.texte('glisse le point violet : k change', XR, 372, { couleur: 'faible', taille: 16 });
+        c.repere('regle', XR - 8, 46, 262, 290, 'les règles ln x = k et ln x < k');
+        K.marque('regle');
+      },
+      poignees(K) { const G = K.grille(GE); return [{ id: 'k', x: G.X(0), y: G.Y(K.P.k), bouger: (x, y) => ({ k: G.inv(x, y)[1] }) }]; },
+      lecture: K => { const k = K.P.k, xs = Math.exp(k); return `k = ${fr(k, 1)} : ln x = ${fr(k, 1)} a une seule solution x = e^${fr(k, 1)} ≈ ${fr(xs, 2)} ; ln x < ${fr(k, 1)} ⇔ 0 < x < ${fr(xs, 2)}.`; },
+      decrire: K => ({
+        courbe: 'Un repère et la courbe exacte de ln en rouge.',
+        droite: `La droite horizontale violette y = ${fr(K.P.k, 1)}, avec une poignée sur l’axe des ordonnées (l’élève la glisse pour changer k).`,
+        intersection: `Elle coupe la courbe en un seul point jaune, d’abscisse e^${fr(K.P.k, 1)} ≈ ${fr(Math.exp(K.P.k), 2)}, projeté sur l’axe des abscisses.`,
+        inequation: `La partie de la courbe sous la droite est repassée en vert, et sur l’axe le segment vert ]0 ; e^${fr(K.P.k, 1)}[ (bornes exclues) : les solutions de ln x < k.`,
+        regle: 'À droite : « ln x = k ⇔ x = eᵏ », la valeur ; en vert « ln x < k ⇔ 0 < x < eᵏ » ; en rose « d’abord le domaine : x > 0 » ; « ln est strictement croissante : elle garde l’ordre ».',
+      }),
+      explication: [
+        { repere: 'intersection', texte: 'La droite y = k coupe la courbe de ln en un seul point : son abscisse est eᵏ.' },
+        { repere: 'inequation', texte: 'Sous la droite, la courbe est verte : ce sont les x entre 0 et eᵏ, 0 exclu car ln n’existe que pour x > 0.' },
+      ],
+      finale: 'ln x = k ⇔ x = eᵏ ; ln x < k ⇔ 0 < x < eᵏ. Glisse le point violet.',
+    },
+
+    domaine: {
+      titre: 'L’ensemble de définition de ln(u(x))',
+      params: { x: { min: -2.6, max: 3.6, pas: 0.1, defaut: 2.6, sens: 'abscisse du point mobile' } },
+      dessiner(c, K) {
+        K.titre('ln(u(x)) existe ⇔ u(x) > 0');
+        const x = K.P.x, G = K.axes(GD);
+        K.anime(2, p => courbe(c, G, u, G.xmin + .05, G.xmax - .05, p, { couleur: 'cyan' }));
+        c.texte('u(x) = x² − x − 2', G.X(0.5), G.Y(6.4), { couleur: 'cyan', taille: 18, align: 'center' });
+        c.repere('courbe_u', G.x0, G.y0, G.w, G.h, 'la courbe de u');
+        K.marque('courbe_u');
+        c.pause(.3);
+        const a = K.apparait(1, .1);
+        K.zone(G, (t) => Math.max(0, u(t)), 0, G.xmin + .05, G.xmax - .05, { couleur: 'vert', alpha: .2 * a, n: 220 });
+        K.zone(G, (t) => Math.min(0, u(t)), 0, -1, 2, { couleur: 'rouge', alpha: .24 * a, n: 120 });
+        courbe(c, G, u, G.xmin + .05, -1, 1, { couleur: 'vert', largeur: 3.6 });
+        courbe(c, G, u, -1, 2, 1, { couleur: 'rouge', largeur: 3.6 });
+        courbe(c, G, u, 2, G.xmax - .05, 1, { couleur: 'vert', largeur: 3.6 });
+        c.texte('u > 0', G.X(-2.2), G.Y(2.2), { couleur: 'vert', taille: 18 });
+        c.texte('u < 0', G.X(0.5), G.Y(-1.2) + 6, { couleur: 'rouge', taille: 18, align: 'center' });
+        c.texte('u > 0', G.X(3.2), G.Y(2.2), { couleur: 'vert', taille: 18, align: 'center' });
+        c.repere('signes', G.x0, G.y0, G.w, G.h, 'le signe de u');
+        K.marque('signes');
+        c.pause(.3);
+        surAxe(c, G, G.xmin, -1, 'vert'); surAxe(c, G, 2, G.xmax, 'vert');
+        K.rond(G, -1, 0, false, 'vert'); K.rond(G, 2, 0, false, 'vert');
+        c.repere('domaine', G.x0, G.Y(0) - 14, G.w, 28, 'D_f sur l’axe des abscisses');
+        K.marque('domaine');
+        c.pause(.3);
+        const ux = u(x), ok = ux > 0, coul = ok ? 'vert' : 'rose';
+        c.ligne(G.X(x), G.Y(0), G.X(x), G.Y(ux), { couleur: 'jaune', largeur: 1.6, pointille: [5, 5] });
+        c.point(G.X(x), G.Y(ux), 5, 'jaune');
+        poignee(c, G.X(x), G.Y(0), 'jaune');
+        c.repere('mobile', G.X(x) - 18, Math.min(G.Y(0), G.Y(ux)) - 18, 36, Math.abs(G.Y(ux) - G.Y(0)) + 36, 'le point mobile');
+        K.marque('mobile');
+        c.pause(.3);
+        c.texte('f(x) = ln(x² − x − 2)', XR, 66, { couleur: 'jaune', taille: 20 });
+        c.texte('x ∈ D_f ⇔ x² − x − 2 > 0', XR, 100, { couleur: 'blanc', taille: 19 });
+        c.texte('x² − x − 2 = (x + 1)(x − 2)', XR, 132, { couleur: 'blanc', taille: 18 });
+        // petit tableau de signe
+        const y1 = 170, y2 = 206, cx = [XR + 68, XR + 106, XR + 152, XR + 198, XR + 236];
+        c.texte('x', XR + 4, y1, { couleur: 'blanc', taille: 18 });
+        c.texte('u(x)', XR, y2, { couleur: 'blanc', taille: 18 });
+        c.ligne(XR - 4, y1 + 9, XR + 256, y1 + 9, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(XR + 48, y1 - 20, XR + 48, y2 + 12, { couleur: 'faible', largeur: 1.2 });
+        [['−∞', 0], ['−1', 1], ['2', 3], ['+∞', 4]].forEach(([s, i]) => c.texte(s, cx[i], y1, { couleur: 'blanc', taille: 17, align: 'center' }));
+        [['+', 'vert', 0.5], ['0', 'blanc', 1], ['−', 'rouge', 2], ['0', 'blanc', 3], ['+', 'vert', 3.5]].forEach(([s, col, i]) => {
+          const px = i % 1 ? (cx[Math.floor(i)] + cx[Math.ceil(i)]) / 2 : cx[i]; c.texte(s, px, y2, { couleur: col, taille: 19, align: 'center' });
+        });
+        c.texte('D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[', XR, 252, { couleur: 'vert', taille: 20 });
+        c.repere('regle', XR - 8, 44, 272, 220, 'la condition u(x) > 0 et D_f');
+        K.marque('regle');
+        c.texte('x = ' + fr(x, 1) + ' : u(x) = ' + fr(ux, 2) + (ok ? ' > 0' : ux === 0 ? ' = 0' : ' < 0'), XR, 300, { couleur: coul, taille: 18 });
+        c.texte(ok ? 'f(x) = ln ' + fr(ux, 2) + ' ≈ ' + fr(ln(ux), 2) : 'ln(u(x)) n’existe pas', XR, 328, { couleur: coul, taille: 18 });
+        c.texte('glisse le point jaune sur l’axe', XR, 372, { couleur: 'faible', taille: 16 });
+      },
+      poignees(K) { const G = K.grille(GD); return [{ id: 'x', x: G.X(K.P.x), y: G.Y(0), bouger: (px) => ({ x: G.inv(px, 0)[0] }) }]; },
+      lecture: K => { const x = K.P.x, v = u(x); return `x = ${fr(x, 1)} : u(x) = ${fr(v, 2)}` + (v > 0 ? ` > 0, donc x ∈ D_f et f(x) = ln ${fr(v, 2)} ≈ ${fr(ln(v), 2)}.` : ' ≤ 0 : x n’est pas dans D_f, ln(u(x)) n’existe pas.'); },
+      decrire: K => ({
+        courbe_u: 'Un repère et la parabole exacte de u(x) = x² − x − 2 en cyan.',
+        signes: 'La parabole est verte où u > 0 (x < −1 et x > 2) et rouge où u < 0 (entre −1 et 2), avec les zones colorées en transparence.',
+        domaine: 'Sur l’axe des abscisses, en vert épais : ]−∞ ; −1[ et ]2 ; +∞[, ronds vides en −1 et 2 (exclus) : c’est D_f.',
+        mobile: `Un point jaune glissable sur l’axe en x = ${fr(K.P.x, 1)}, relié à la parabole par un pointillé.`,
+        regle: 'À droite : « f(x) = ln(x² − x − 2) », « x ∈ D_f ⇔ x² − x − 2 > 0 », la factorisation (x + 1)(x − 2), un tableau de signe (+ 0 − 0 +), « D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[ » et la valeur au point mobile.',
+      }),
+      explication: [
+        { repere: 'signes', texte: 'ln n’accepte que des nombres strictement positifs : on regarde où u(x) est positif.' },
+        { repere: 'domaine', texte: 'Là où la parabole est au-dessus de l’axe : D_f = ]−∞ ; −1[ ∪ ]2 ; +∞[ ; −1 et 2 sont exclus car u y vaut 0.' },
+      ],
+      finale: 'x ∈ D_f ⇔ u(x) > 0. Glisse le point jaune.',
+    },
+
+    derivee: {
+      titre: 'Le signe de f’ donne les variations de f',
+      params: { x: { min: 0.6, max: 12, pas: 0.1, defaut: 1.6, sens: 'abscisse du point mobile sur la courbe' } },
+      dessiner(c, K) {
+        K.titre('f(x) = ⟦ln x|x⟧ : le signe de f’(x)');
+        const x = K.P.x, G = K.axes(GF);
+        R.asymptote(c, G, { x: 0 });
+        K.anime(2.2, p => courbe(c, G, g, Math.exp(G.ymin) * 0.3, 12.3, p, { couleur: 'cyan' }));
+        c.texte('C_f', G.X(11.4), G.Y(g(11.4)) - 12, { couleur: 'cyan', taille: 19, align: 'center' });
+        c.repere('courbe', G.x0, G.y0, G.w, G.h, 'la courbe de f');
+        K.marque('courbe');
+        c.pause(.3);
+        K.proj(G, E, 1 / E, { lx: 'e', ly: '', couleurTexte: 'jaune', taille: 17 });
+        K.rond(G, E, 1 / E, true, 'jaune');
+        c.texte('max ⟦1|e⟧', G.X(E) + 10, G.Y(1 / E) - 16, { couleur: 'jaune', taille: 16 });
+        c.repere('maximum', G.X(E) - 20, G.Y(1 / E) - 40, 90, 50, 'le maximum (e ; 1/e)');
+        K.marque('maximum');
+        c.pause(.3);
+        const v = gp(x), coul = Math.abs(v) < 5e-4 ? 'jaune' : v > 0 ? 'vert' : 'rouge';
+        R.tangente(c, G, x, g(x), v, { demi: 52, largeur: 2.6 });
+        poignee(c, G.X(x), G.Y(g(x)), 'jaune');
+        c.repere('mobile', G.X(x) - 22, G.Y(g(x)) - 22, 44, 44, 'le point mobile et sa tangente');
+        K.marque('mobile');
+        c.pause(.3);
+        c.texte('f’(x) = ⟦1 − ln x|x²⟧', XR, 72, { couleur: 'jaune', taille: 20 });
+        c.texte('x² > 0 : f’(x) a le signe', XR, 116, { couleur: 'blanc', taille: 18 });
+        c.texte('de 1 − ln x', XR, 140, { couleur: 'blanc', taille: 18 });
+        c.texte('1 − ln x > 0 ⇔ x < e', XR, 170, { couleur: 'blanc', taille: 18 });
+        c.repere('signe', XR - 8, 40, 270, 140, 'le signe de f’(x)');
+        K.marque('signe');
+        c.pause(.3);
+        // tableau de variations
+        const yx = 214, yd = 250, yf1 = 278, yf2 = 318, X0 = XR + 62, Xe = XR + 150, Xi = XR + 236;
+        c.texte('x', XR + 6, yx, { couleur: 'blanc', taille: 18 });
+        c.texte('f’(x)', XR, yd, { couleur: 'blanc', taille: 18 });
+        c.texte('f', XR + 6, (yf1 + yf2) / 2 + 6, { couleur: 'blanc', taille: 18 });
+        c.ligne(XR - 4, yx + 9, XR + 262, yx + 9, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(XR - 4, yd + 10, XR + 262, yd + 10, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(XR + 44, yx - 20, XR + 44, yf2 + 10, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(X0 - 6, yx - 20, X0 - 6, yf2 + 10, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(X0 - 1, yx - 20, X0 - 1, yf2 + 10, { couleur: 'faible', largeur: 1.2 });
+        c.texte('0', X0 + 6, yx, { couleur: 'blanc', taille: 17 });
+        c.texte('e', Xe, yx, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('+∞', Xi, yx, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('+', (X0 + Xe) / 2, yd, { couleur: 'vert', taille: 20, align: 'center' });
+        c.texte('0', Xe, yd, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−', (Xe + Xi) / 2, yd, { couleur: 'rouge', taille: 20, align: 'center' });
+        c.texte('−∞', X0 + 12, yf2 + 4, { couleur: 'blanc', taille: 16 });
+        c.texte('⟦1|e⟧', Xe, yf1 + 2, { couleur: 'jaune', taille: 20, align: 'center' });
+        c.texte('0', Xi, yf2 + 4, { couleur: 'blanc', taille: 16, align: 'center' });
+        c.fleche(X0 + 34, yf2 - 6, Xe - 18, yf1 + 6, { couleur: 'vert', largeur: 2 });
+        c.fleche(Xe + 18, yf1 + 6, Xi - 14, yf2 - 10, { couleur: 'rouge', largeur: 2 });
+        c.repere('tableau', XR - 6, yx - 22, 272, yf2 - yx + 34, 'le tableau de variations de f');
+        K.marque('tableau');
+        c.texte('x = ' + fr(x, 1) + ' : f’(x) ≈ ' + fr(v, 3) + ' ' + signeTexte(v), XR, 360, { couleur: coul, taille: 18 });
+        c.texte(Math.abs(v) < 5e-4 ? 'tangente horizontale : max' : v > 0 ? 'f croît : la tangente monte' : 'f décroît : la tangente descend', XR, 386, { couleur: coul, taille: 18 });
+      },
+      poignees(K) { const G = K.grille(GF); return [{ id: 'x', x: G.X(K.P.x), y: G.Y(g(K.P.x)), bouger: (px) => ({ x: G.inv(px, 0)[0] }) }]; },
+      lecture: K => { const x = K.P.x, v = gp(x); return `x = ${fr(x, 1)} : f’(x) = (1 − ln x)/x² ≈ ${fr(v, 3)} ${signeTexte(v)} : ` + (Math.abs(v) < 5e-4 ? 'tangente horizontale (maximum 1/e en e).' : v > 0 ? 'f croît (x < e).' : 'f décroît (x > e).'); },
+      decrire: K => ({
+        courbe: 'Un repère, l’asymptote verticale x = 0 en pointillé et la courbe exacte de f(x) = (ln x)/x en cyan.',
+        maximum: 'Le maximum jaune (e ; 1/e) avec ses pointillés.',
+        mobile: `Un point jaune glissable sur la courbe en x = ${fr(K.P.x, 1)}, avec sa tangente orange de pente f’(x).`,
+        signe: 'À droite : « f’(x) = (1 − ln x)/x² », « x² > 0 : f’(x) a le signe de 1 − ln x », « 1 − ln x > 0 ⇔ x < e ».',
+        tableau: 'Le tableau de variations : x de 0 à +∞ ; f’(x) + avant e, 0 en e, − après ; f monte de −∞ à 1/e puis descend vers 0 ; dessous, la valeur de f’ au point mobile et le sens de la tangente.',
+      }),
+      explication: [
+        { repere: 'signe', texte: 'x² est positif : le signe de f’(x) est celui de 1 − ln x, positif avant e et négatif après.' },
+        { repere: 'mobile', texte: 'Glisse le point : avant e la tangente monte, en e elle est horizontale, après e elle descend.' },
+        { repere: 'tableau', texte: 'Le signe de f’ donne les flèches : f croît jusqu’à 1/e en e, puis décroît vers 0.' },
+      ],
+      finale: 'f’ > 0 avant e : f croît ; f’ < 0 après e : f décroît. Glisse le point jaune.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

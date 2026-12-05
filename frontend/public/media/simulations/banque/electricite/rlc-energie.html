@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Circuit RLC : l’échange d’énergie entre condensateur et bobine — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="elec.css"></head>
+<body>
+<div class="tableau">
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Simulation à manipuler : les courbes exactes E_e(t), E_m(t) et E(t) du circuit LC ou RLC ; l’élève glisse le curseur du temps et trois barres montrent E_e, E_m et leur somme à cet instant"></canvas></section>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="elec.js"></script>
+<script>
+/*
+ * Simulation à manipuler de la banque (mode libre) — énergie du circuit RLC série, 5 décembre 2026.
+ * L = 0,1 H, C = 1 µF, u_C(0) = 6 V, i(0) = 0 : E(0) = ½·C·u_C² = 18 µJ ; T₀ = 2π√(LC) ≈ 2 ms.
+ *  - lc     : R + r = 0 (axe 0 → 4 ms) : E_e = 18·cos²(ω₀t), E_m = 18·sin²(ω₀t) µJ, E = 18 µJ constante ; E_e et E_m oscillent à T₀/2.
+ *  - amortie: R + r = 40 Ω : u_C = E·e^(−λt)(cos ωt + (λ/ω) sin ωt), i = C·du_C/dt = −C·E·(ω₀²/ω)·e^(−λt)·sin ωt ;
+ *             E = E_e + E_m décroît (dE/dt = −(R + r)·i² : en paliers, plat quand i = 0).
+ * L'élève glisse le curseur du temps (poignée sur l'axe) ; après l'écriture, le curseur balaie seul de 0 à 8 ms.
+ * Moments : axes, Ee, Em, total, barres, bilan.
+ */
+const { graphe, trace, resultat, fx, clamp, GR } = window.Elec;
+const U0 = 6, Lb = .1, Cc = 1e-6, W0 = 1 / Math.sqrt(Lb * Cc), E0 = .5 * Cc * U0 * U0 * 1e6;   // µJ
+function modele(Rt) {
+  const lam = Rt / (2 * Lb), w = Math.sqrt(W0 * W0 - lam * lam);
+  const u = t => { const s = t / 1000; return U0 * Math.exp(-lam * s) * (Math.cos(w * s) + lam / w * Math.sin(w * s)); };
+  const i = t => { const s = t / 1000; return -Cc * U0 * (W0 * W0 / w) * Math.exp(-lam * s) * Math.sin(w * s); };
+  const Ee = t => .5 * Cc * u(t) ** 2 * 1e6, Em = t => .5 * Lb * i(t) ** 2 * 1e6;
+  return { u, i, Ee, Em, Et: t => Ee(t) + Em(t) };
+}
+const MOD = { lc: modele(0), amortie: modele(40) };
+const GEO = { x: 72, y: 66, w: 380, h: 270 }, TMAXV = { lc: 4, amortie: 8 }, BASE = 330, HB = 190, BX = { Ee: 520, Em: 592, Et: 664 }, BW = 48;
+let balayage = true;
+
+function dessiner(c, A) {
+  const vue = A.vue, m = MOD[vue], P = A.P, lc = vue === 'lc', TMAX = TMAXV[vue];
+  c.texte(lc ? 'Circuit LC idéal : E_e, E_m et E' : 'Circuit RLC (R + r = 40 Ω) : E_e, E_m et E', 20, 30, { couleur: 'jaune', taille: 20 });
+  const g = graphe(c, { ...GEO, tmax: TMAX, ymax: 20, gradT: lc ? [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4] : [1, 2, 3, 4, 5, 6, 7, 8], etiqT: v => (lc ? Number.isInteger(v) : v % 2 === 0), gradY: [5, 10, 15, 20], etiqY: v => v % 10 === 0 || v === 15 ? v !== 15 : false,
+    nomY: 'énergie (µJ)', nomT: 't (ms)' });
+  A.marque('axes'); c.pause(.2);
+  trace(c, g, m.Ee, { couleur: GR.E_e, n: 500, duree: 1.8 });
+  c.texte('E_e = ½·C·u_C²', 512, 64, { couleur: GR.E_e, taille: 18 }); A.marque('Ee'); c.pause(.3);
+  trace(c, g, m.Em, { couleur: GR.E_m, n: 500, duree: 1.8 });
+  c.texte('E_m = ½·L·i²', 512, 92, { couleur: GR.E_m, taille: 18 }); A.marque('Em'); c.pause(.3);
+  trace(c, g, m.Et, { couleur: 'blanc', largeur: 2.6, n: 500, duree: 1.2 });
+  c.texte('E = E_e + E_m', 512, 120, { couleur: 'blanc', taille: 18 });
+  c.texte(lc ? 'E = 18 µJ' : 'E décroît', g.X(TMAX), g.Y(m.Et(TMAX)) - 10, { couleur: 'blanc', taille: 16, align: 'right' }); A.marque('total'); c.pause(.3);
+  // le curseur du temps, et les barres à cet instant
+  const t = clamp(P.t_ms, 0, TMAX), x = g.X(t);
+  if (A.ecrit()) {
+    c.direct(() => c.ligne(x, g.y0, x, g.Y(20), { couleur: 'jaune', largeur: 1.6, pointille: [5, 5] }));
+    const vals = { Ee: m.Ee(t), Em: m.Em(t), Et: m.Et(t) }, coul = { Ee: GR.E_e, Em: GR.E_m, Et: 'blanc' }, nom = { Ee: 'E_e', Em: 'E_m', Et: 'E' };
+    c.direct(() => {
+      const ctx = c.ctx;
+      for (const k of ['Ee', 'Em', 'Et']) {
+        const h = vals[k] / 20 * HB, col = window.Tableau.COULEURS[coul[k]];
+        ctx.save(); ctx.globalAlpha = k === 'Et' ? .25 : .55; ctx.fillStyle = col; ctx.fillRect(BX[k], BASE - h, BW, h); ctx.restore();
+        c.ligne(BX[k] - 4, BASE, BX[k] + BW + 4, BASE, { couleur: 'faible', largeur: 1.6 });
+        c.rect(BX[k], BASE - h, BW, Math.max(1, h), { couleur: coul[k], arrondi: 2, largeur: 2 });
+        c.texte(nom[k], BX[k] + BW / 2, BASE + 24, { couleur: coul[k], taille: 18, align: 'center' });
+        c.texte(fx(vals[k], 1), BX[k] + BW / 2, BASE - h - 8, { couleur: coul[k], taille: 16, align: 'center' });
+      }
+      if (!lc) { const h0 = E0 / 20 * HB; c.rect(BX.Et, BASE - h0, BW, h0, { couleur: 'faible', arrondi: 2, largeur: 1.4, pointille: [4, 4] }); }
+      c.texte(`t = ${fx(t, 2)} ms (µJ)`, BX.Ee, 154, { couleur: 'jaune', taille: 16 });
+    });
+  }
+  A.poignee('curseur', x, g.y0, lx => { balayage = false; P.t_ms = +clamp((lx - g.x) / g.w * TMAX, 0, TMAX).toFixed(2); });
+  c.repere('curseur', x - 16, g.Y(20), 32, g.y0 - g.Y(20) + 16, 'le curseur du temps').repere('barres', BX.Ee - 6, BASE - HB - 20, BX.Et + BW - BX.Ee + 12, HB + 50, 'les barres E_e, E_m, E');
+  A.marque('barres'); c.pause(.2);
+  if (lc) { c.texte('E = ½·C·U_m² = 18 µJ : constante', 20, 404, { couleur: 'vert', taille: 18 }); c.texte('échange C ⇄ bobine, période ⟦T₀|2⟧', 380, 404, { couleur: 'faible', taille: 17 }); }
+  else { c.texte('dE/dt = −(R + r)·i² : pertes par effet Joule', 20, 404, { couleur: 'vert', taille: 18 }); c.texte('paliers quand i = 0', 470, 404, { couleur: 'faible', taille: 17 }); }
+  A.marque('bilan');
+}
+function voir(A) {
+  const m = MOD[A.vue], TMAX = TMAXV[A.vue], t = clamp(A.P.t_ms, 0, TMAX);
+  const base = A.vue === 'lc' ? 'LC idéal : E_e (rouge) et E_m (vert) s’échangent, E = 18 µJ reste constante' : 'RLC (R + r = 40 Ω) : E_e et E_m s’échangent et E diminue par effet Joule (paliers quand i = 0)';
+  return `${base} ; curseur à t = ${fx(t, 2)} ms : E_e = ${fx(m.Ee(t), 1)} µJ, E_m = ${fx(m.Em(t), 1)} µJ, E = ${fx(m.Et(t), 1)} µJ.`;
+}
+const VUES = {
+  lc: { titre: 'LC idéal : E_e et E_m s’échangent, E reste constante', dessiner, voir, explication: [{ repere: 'barres', texte: 'Quand la barre rouge se vide, la verte se remplit : leur somme ne change pas.' }, { repere: 'curseur', texte: 'Glisse le curseur pour suivre l’échange.' }] },
+  amortie: { titre: 'RLC : E diminue par effet Joule', dessiner, voir, explication: [{ repere: 'barres', texte: 'La barre E baisse : l’énergie perdue est dissipée dans R + r.' }, { repere: 'curseur', texte: 'Là où i = 0, E ne baisse pas : un palier.' }] },
+};
+window.Elec.page({ id: 'banque_elec_rlc_energie', titre: 'Circuit RLC : échange d’énergie', vues: VUES,
+  params: { t_ms: { min: 0, max: 8, pas: .01, valeur: 0, unite: 'ms' } },
+  apresParam: () => { balayage = false; },
+  tick: (dt, A) => { const TMAX = TMAXV[A.vue]; if (!A.S.fait || !balayage) return false; A.P.t_ms = Math.min(TMAX, A.P.t_ms + dt * TMAX / 8); if (A.P.t_ms >= TMAX) balayage = false; return true; },
+  texte: 'Simulation à manipuler : courbes exactes E_e = ½·C·u_C², E_m = ½·L·i² et E = E_e + E_m (L = 0,1 H, C = 1 µF, u_C(0) = 6 V, E(0) = 18 µJ). L’élève glisse le curseur du temps ; trois barres montrent E_e, E_m et E à cet instant. Vues : lc (E constante), amortie (R + r = 40 Ω, E décroît par effet Joule).' });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

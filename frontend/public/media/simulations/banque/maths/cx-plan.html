@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nombres complexes dans le plan — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le plan complexe à la craie : points, vecteurs, module, argument, forme trigonométrique, ensembles de points"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — cours « Nombres complexes, première partie » (math_ch6_nombres_complexes).
+ * Plan complexe orthonormé (même unité sur les deux axes) ; tous les points, longueurs, angles, cercles et droites sont
+ * CALCULÉS. Couleurs du cours : point M et OM en cyan, partie réelle en vert, partie imaginaire en orange, angle en jaune.
+ * Vues :
+ *   ?vue=forme_trig       croquis — z = 1 + i√3 : a = r cos θ, b = r sin θ, r = 2, θ = π/3, z = 2(cos π/3 + i sin π/3).
+ *                          Moments : point, module, angle, calcul, forme.
+ *   ?vue=quotient         croquis — (2 + 3i)/(1 − 2i) : on multiplie par le conjugué ; z₂ et z̄₂ symétriques ; le quotient
+ *                          −0,8 + 1,4i placé. Moments : points, conjugue, calcul, resultat.
+ *   ?vue=ensembles        croquis — |z − z_A| = 2 : cercle ; |z − z_A| = |z − z_B| : médiatrice y = x − 2.
+ *                          Moments : cercle, mediatrice, regles.
+ *   ?vue=module_argument  à manipuler (params a, b entiers) — glisser M : |z| = √(a² + b²), cos θ = a/r, sin θ = b/r,
+ *                          arg z, forme trigonométrique. Moments : point, module, angle, forme.
+ *   ?vue=vecteur          à manipuler (params ax, ay, bx, by entiers) — glisser A et B : affixe du vecteur AB = z_B − z_A,
+ *                          milieu, distance AB = |z_B − z_A|, parallélogramme OABW. Moments : points, vecteur, milieu, distance.
+ */
+const fr = MathsTableau.fr, PI = Math.PI;
+{ const P = Tableau.Craie.prototype, t0 = P.texte; if (!P.__fracExp) { P.__fracExp = true; P.texte = function (s, x, y, o = {}) { s = String(s); return s.includes('⟦') ? this._texteFractions(s, x, y, o) : t0.call(this, s, x, y, o); }; } }
+const BARRE = '̄';
+const tv = (c, t) => (c.echelle && c.tailleMin ? Math.max(t, c.tailleMin / c.echelle) : t);
+/** Largeur d’un texte (indices et exposants compris). */
+function L(c, s, t = 18) {
+  if (String(s).includes('⟦')) return c.largeurTexte(s, t);
+  s = String(s).split(BARRE).join('').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, g => '^{' + g + '}');
+  let w = 0;
+  for (const seg of Tableau.Craie.segments(s)) { c.ctx.font = `${seg.sub || seg.sup ? t * .62 : t}px ${Tableau.POLICE}`; w += c.ctx.measureText(seg.t).width; }
+  return w;
+}
+/** Écrit s ; une lettre suivie de U+0304 (z̄) reçoit une barre tracée au-dessus. */
+function ecrire(c, s, x, y, o = {}) {
+  const t = tv(c, o.taille ?? 18), barres = []; let net = '';
+  for (const ch of String(s)) { if (ch === BARRE) { if (net) barres.push(net.length - 1); } else net += ch; }
+  const w = L(c, net, t), x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+  c.texte(net, x, y, o);
+  for (const i of barres) { const xb = x0 + L(c, net.slice(0, i), t), lb = L(c, net[i], t); c.ligne(xb + lb * .05, y - t * .66, xb + lb * .95, y - t * .66, { couleur: o.couleur || 'blanc', largeur: 1.8, duree: .08, tremble: .3 }); }
+  return w;
+}
+function encadre(c, s, x, y, taille, couleur) {
+  const fracs = s.includes('⟦'), w = L(c, s, taille) + 18, h = fracs ? taille * 2.1 + 10 : taille + 14, dy = fracs ? taille * .75 : 0;
+  ecrire(c, s, x, y, { couleur, taille });
+  c.rect(x - 9, y - taille - 4 - dy, w, h, { couleur, arrondi: 8, largeur: 1.6 });
+  return [x - 9, y - taille - 4 - dy, w, h];
+}
+function vecL(c, xc, y, w, couleur = 'blanc') {
+  c.ligne(xc - w / 2, y, xc + w / 2, y, { couleur, largeur: 1.3, duree: .05 });
+  c.trait([[xc + w / 2 - 4, y - 3], [xc + w / 2, y], [xc + w / 2 - 4, y + 3]], { couleur, largeur: 1.3, duree: .05 });
+}
+/** z = a + ib écrit à la française. */
+function zs(a, b) {
+  if (b === 0) return fr(a);
+  const B = Math.abs(b) === 1 ? '' : fr(Math.abs(b));
+  if (a === 0) return (b < 0 ? '−' : '') + B + 'i';
+  return fr(a) + (b < 0 ? ' − ' : ' + ') + B + 'i';
+}
+function rep(o) {
+  return MathsTableau.grille({ x0: o.ox + o.xmin * o.u, y0: o.oy - o.ymax * o.u, w: (o.xmax - o.xmin) * o.u, h: (o.ymax - o.ymin) * o.u, xmin: o.xmin, xmax: o.xmax, ymin: o.ymin, ymax: o.ymax });
+}
+/** Le plan complexe : axe réel, axe imaginaire, O, u, v, graduations (même unité sur les deux axes). */
+function plan(c, o) {
+  const G = rep(o), X = G.X, Y = G.Y, f = { couleur: 'faible', largeur: 1.6 };
+  if (o.quadrillage) {
+    for (let k = Math.ceil(o.xmin); k <= o.xmax - .3; k++) if (k) c.ligne(X(k), Y(o.ymin), X(k), Y(o.ymax), { couleur: 'tresfaible', largeur: .8, duree: .02 });
+    for (let k = Math.ceil(o.ymin); k <= o.ymax - .3; k++) if (k) c.ligne(X(o.xmin), Y(k), X(o.xmax), Y(k), { couleur: 'tresfaible', largeur: .8, duree: .02 });
+  }
+  c.fleche(X(o.xmin), Y(0), X(o.xmax), Y(0), f);
+  c.fleche(X(0), Y(o.ymin), X(0), Y(o.ymax), f);
+  for (let k = Math.ceil(o.xmin); k <= o.xmax - .3; k++) if (k) {
+    c.ligne(X(k), Y(0) - 4, X(k), Y(0) + 4, { couleur: 'faible', largeur: 1.2, duree: .02 });
+    if (!o.sansNombres) c.texte(fr(k), X(k), Y(0) + 19, { couleur: 'faible', taille: 13, align: 'center', duree: .04 });
+  }
+  for (let k = Math.ceil(o.ymin); k <= o.ymax - .3; k++) if (k) {
+    c.ligne(X(0) - 4, Y(k), X(0) + 4, Y(k), { couleur: 'faible', largeur: 1.2, duree: .02 });
+    if (!o.sansNombres) c.texte(fr(k), X(0) - 8, Y(k) + 5, { couleur: 'faible', taille: 13, align: 'right', duree: .04 });
+  }
+  c.texte('O', X(0) - 13, Y(0) + 18, { couleur: 'faible', taille: 14 });
+  c.fleche(X(0), Y(0), X(1), Y(0), { couleur: 'blanc', largeur: 2.6, tete: 8 });
+  c.fleche(X(0), Y(0), X(0), Y(1), { couleur: 'blanc', largeur: 2.6, tete: 8 });
+  c.texte('u', X(.5), Y(0) - 8, { couleur: 'blanc', taille: 15, align: 'center' }); vecL(c, X(.5), Y(0) - 21, 9);
+  c.texte('v', X(0) - 11, Y(.5) + 5, { couleur: 'blanc', taille: 15, align: 'center' }); vecL(c, X(0) - 11, Y(.5) - 8, 9);
+  return G;
+}
+/** Arc orienté (avec sa pointe) de l’angle 0 à l’angle a, rayon R px, centré en (x0 ; y0). */
+function arc(c, x0, y0, R, a, couleur = 'jaune') {
+  if (Math.abs(a) < 1e-6) return;
+  const n = Math.max(8, Math.round(Math.abs(a) * 20)), pts = [];
+  for (let i = 0; i <= n; i++) { const t = a * i / n; pts.push([x0 + R * Math.cos(t), y0 - R * Math.sin(t)]); }
+  c.trait(pts, { couleur, largeur: 2.2 });
+  const [xa, ya] = pts[pts.length - 1], s = Math.sign(a), tx = -Math.sin(a) * s, ty = -Math.cos(a) * s;   // tangente (sens du parcours)
+  c.trait([[xa - 8 * tx + 5 * ty * s, ya - 8 * ty - 5 * tx * s], [xa, ya], [xa - 8 * tx - 5 * ty * s, ya - 8 * ty + 5 * tx * s]], { couleur, largeur: 2, duree: .08 });
+}
+/** √n simplifié : k√m. */
+function racine(n) {
+  if (n === 0) return '0';
+  let k = 1; for (let d = Math.floor(Math.sqrt(n)); d > 1; d--) if (n % (d * d) === 0) { k = d; break; }
+  const m = n / (k * k);
+  return m === 1 ? String(k) : (k === 1 ? '' : k) + '√' + m;
+}
+/** θ (radians) sous la forme kπ/d si c’est un angle remarquable (d = 1, 2, 3, 4, 6), sinon null. */
+function piSur(t) {
+  for (const d of [1, 2, 3, 4, 6]) {
+    const k = Math.round(t / (PI / d));
+    if (Math.abs(k * PI / d - t) < 1e-9) {
+      if (k === 0) return '0';
+      let g = (x, y) => (y ? g(y, x % y) : x), q = g(Math.abs(k), d), kk = k / q, dd = d / q;
+      const num = (Math.abs(kk) === 1 ? '' : Math.abs(kk)) + 'π', sgn = kk < 0 ? '−' : '';
+      return dd === 1 ? sgn + num : sgn + '⟦' + num + '|' + dd + '⟧';
+    }
+  }
+  return null;
+}
+const pointNom = (c, G, x, y, s, couleur, dx = 10, dy = -10, align = 'left') => c.texte(s, G.X(x) + dx, G.Y(y) + dy, { couleur, taille: 17, align });
+
+/* ── repères des vues ── */
+const PT = { ox: 160, oy: 262, u: 76, xmin: -1.2, xmax: 2.9, ymin: -0.9, ymax: 2.65 };
+const PQ = { ox: 196, oy: 222, u: 50, xmin: -2.2, xmax: 3.5, ymin: -2.8, ymax: 3.6, quadrillage: true };
+const PE = { ox: 148, oy: 226, u: 47, xmin: -2.2, xmax: 5.6, ymin: -3.3, ymax: 3.8, quadrillage: true };
+const PM = { ox: 214, oy: 214, u: 40, xmin: -4.6, xmax: 4.6, ymin: -4.4, ymax: 4.4, quadrillage: true };
+const XR = 452;
+
+MathsTableau.page({ net: true,
+  id: 'banque_complexes', titre: 'Nombres complexes',
+  texte: 'Constructions de la banque (cours Nombres complexes, première partie), tout est calculé : forme trigonométrique de 1 + i√3 (module 2, argument π/3) ; quotient (2 + 3i)/(1 − 2i) par le conjugué ; cercle |z − z_A| = r et médiatrice |z − z_A| = |z − z_B| ; module et argument d’un point M à glisser ; affixe d’un vecteur, milieu et distance avec deux points à glisser',
+  vues: {
+    forme_trig: {
+      titre: 'Module, argument, forme trigonométrique',
+      dessiner(c, K) {
+        K.titre('Module, argument et forme trigonométrique');
+        const G = plan(c, { ...PT, sansNombres: true }), a = 1, b = Math.sqrt(3), O = [G.X(0), G.Y(0)], M = [G.X(a), G.Y(b)], H = [G.X(a), G.Y(0)];
+        c.cercle(O[0], O[1], 2 * PT.u, { couleur: 'tresfaible', largeur: 1.2, pointille: [4, 6] });
+        c.texte('1', G.X(1), G.Y(0) + 22, { couleur: 'vert', taille: 16, align: 'center' });
+        c.texte('√3', G.X(0) - 8, G.Y(b) + 6, { couleur: 'orange', taille: 16, align: 'right' });
+        c.ligne(M[0], M[1], G.X(0), M[1], { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+        c.point(M[0], M[1], 6, 'cyan');
+        c.texte('M(z)', M[0] + 12, M[1] - 8, { couleur: 'cyan', taille: 18 });
+        c.repere('point', M[0] - 20, M[1] - 30, 90, 50, 'M d’affixe z = 1 + i√3');
+        K.marque('point');
+        c.pause(.3);
+        K.anime(1, p => c.ligne(O[0], O[1], O[0] + (M[0] - O[0]) * p, O[1] + (M[1] - O[1]) * p, { couleur: 'cyan', largeur: 3 }));
+        c.texte('r = |z| = 2', G.X(0) - 14, G.Y(1.2), { couleur: 'jaune', taille: 18, align: 'right' });
+        c.ligne(G.X(0) - 10, G.Y(1.2) - 6, G.X(0.48), G.Y(0.83), { couleur: 'jaune', largeur: 1.2, duree: .1 });
+        c.repere('module', O[0] - 110, M[1], M[0] - O[0] + 110, O[1] - M[1], 'le module r = OM = 2');
+        K.marque('module');
+        c.pause(.3);
+        c.ligne(O[0], O[1], H[0], H[1], { couleur: 'vert', largeur: 4 });
+        c.ligne(H[0], H[1], M[0], M[1], { couleur: 'orange', largeur: 3.4 });
+        c.trait([[H[0] - 11, H[1]], [H[0] - 11, H[1] - 11], [H[0], H[1] - 11]], { couleur: 'blanc', largeur: 1.3 });
+        c.texte('a = r cos θ', H[0] + 8, H[1] + 40, { couleur: 'vert', taille: 17, align: 'center' });
+        c.texte('b = r sin θ', H[0] + 10, G.Y(b / 2) + 6, { couleur: 'orange', taille: 17 });
+        arc(c, O[0], O[1], 38, PI / 3);
+        c.texte('θ', O[0] + 46 * Math.cos(PI / 6) + 4, O[1] - 46 * Math.sin(PI / 6) + 8, { couleur: 'jaune', taille: 19 });
+        c.repere('angle', O[0] - 6, O[1] - 60, 70, 66, 'l’argument θ = (u, OM)');
+        K.marque('angle');
+        c.pause(.3);
+        c.texte('z = 1 + i√3 :  a = 1, b = √3', XR, 66, { couleur: 'blanc', taille: 18 });
+        c.texte('r = |z| = √(a² + b²) = √(1 + 3) = 2', XR, 102, { couleur: 'blanc', taille: 18, max: 300 });
+        c.texte('cos θ = ⟦a|r⟧ = ⟦1|2⟧ ;  sin θ = ⟦b|r⟧ = ⟦√3|2⟧', XR, 152, { couleur: 'blanc', taille: 18, max: 300 });
+        c.texte('arg z ≡ ⟦π|3⟧ [2π]', XR, 210, { couleur: 'jaune', taille: 20 });
+        c.repere('calcul', XR - 8, 44, 306, 180, 'le calcul de r et de θ');
+        K.marque('calcul');
+        c.pause(.3);
+        encadre(c, 'z = 2(cos ⟦π|3⟧ + i sin ⟦π|3⟧)', XR, 278, 21, 'vert');
+        c.texte('z = r(cos θ + i sin θ), r > 0', XR, 334, { couleur: 'jaune', taille: 17 });
+        c.texte('⚠ le quart du plan se lit sur les signes', XR, 372, { couleur: 'rose', taille: 16, max: 300 });
+        c.texte('de a et b : −1 + i√3 a pour argument ⟦2π|3⟧', XR, 400, { couleur: 'rose', taille: 16, max: 300 });
+        c.repere('forme', XR - 8, 240, 306, 170, 'la forme trigonométrique');
+        K.marque('forme');
+      },
+      decrire: {
+        point: 'Le plan complexe (O, u, v), le cercle de centre O et de rayon 2 en pointillé ; le point M(z) en cyan, d’abscisse 1 (vert) et d’ordonnée √3 (orange).',
+        module: 'Le segment OM en cyan, marqué « r = |z| = 2 ».',
+        angle: 'Le triangle rectangle : OH en vert « a = r cos θ », HM en orange « b = r sin θ » ; l’arc jaune orienté de u vers OM, « θ ».',
+        calcul: 'À droite : « z = 1 + i√3 : a = 1, b = √3 », « r = √(a² + b²) = √(1 + 3) = 2 », « cos θ = a/r = 1/2 ; sin θ = b/r = √3/2 », en jaune « arg z ≡ π/3 [2π] ».',
+        forme: 'Encadré vert « z = 2(cos π/3 + i sin π/3) » ; « z = r(cos θ + i sin θ), r > 0 » ; en rose : le quart du plan se lit sur les signes de a et b (−1 + i√3 a pour argument 2π/3).',
+      },
+      explication: [
+        { repere: 'module', texte: 'Le module r est la longueur OM : √(1 + 3) = 2.' },
+        { repere: 'angle', texte: 'L’argument θ est l’angle de u vers OM ; dans le triangle, a = r cos θ et b = r sin θ.' },
+        { repere: 'forme', texte: 'On met r en facteur : z = 2(cos π/3 + i sin π/3).' },
+      ],
+      finale: 'z = r(cos θ + i sin θ) : r = |z| = OM, θ = arg z.',
+    },
+
+    quotient: {
+      titre: 'Quotient : multiplier par le conjugué du dénominateur',
+      dessiner(c, K) {
+        K.titre('Un quotient sous forme algébrique');
+        const G = plan(c, PQ);
+        c.point(G.X(2), G.Y(3), 6, 'cyan'); pointNom(c, G, 2, 3, 'z_1 = 2 + 3i', 'cyan', 10, 6);
+        c.point(G.X(1), G.Y(-2), 6, 'violet'); pointNom(c, G, 1, -2, 'z_2 = 1 − 2i', 'violet', 10, 8);
+        c.repere('points', G.X(0.5), G.Y(3.5), G.X(3.4) - G.X(0.5), G.Y(-2.5) - G.Y(3.5), 'z₁ et z₂ dans le plan');
+        K.marque('points');
+        c.pause(.3);
+        c.ligne(G.X(1), G.Y(-2), G.X(1), G.Y(2), { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+        c.point(G.X(1), G.Y(2), 6, 'violet');
+        ecrire(c, 'z̄_2 = 1 + 2i', G.X(1) - 10, G.Y(2) - 10, { couleur: 'violet', taille: 17, align: 'right' });
+        c.repere('conjugue', G.X(0.2), G.Y(2.6), G.X(1.4) - G.X(0.2), G.Y(-2.3) - G.Y(2.6), 'z̄₂, symétrique de z₂ par rapport à l’axe réel');
+        K.marque('conjugue');
+        c.pause(.3);
+        c.texte('⟦z_1|z_2⟧ = ⟦2 + 3i|1 − 2i⟧ = ⟦(2 + 3i)(1 + 2i)|(1 − 2i)(1 + 2i)⟧', XR - 20, 72, { couleur: 'blanc', taille: 18, max: 322 });
+        ecrire(c, 'z_2 · z̄_2 = |z_2|² = 1² + 2² = 5', XR - 20, 128, { couleur: 'jaune', taille: 18 });
+        c.texte('= ⟦2 + 4i + 3i + 6i²|5⟧ = ⟦−4 + 7i|5⟧', XR - 20, 182, { couleur: 'blanc', taille: 18, max: 322 });
+        c.texte('⚠ i² = −1 : 6i² = −6', XR - 20, 236, { couleur: 'rose', taille: 18 });
+        c.repere('calcul', XR - 28, 44, 330, 200, 'le calcul par le conjugué');
+        K.marque('calcul');
+        c.pause(.3);
+        encadre(c, '⟦z_1|z_2⟧ = −0,8 + 1,4i', XR - 20, 300, 21, 'vert');
+        c.point(G.X(-0.8), G.Y(1.4), 6, 'vert');
+        c.texte('⟦z_1|z_2⟧', G.X(-0.8) - 10, G.Y(1.4) - 6, { couleur: 'vert', taille: 17, align: 'right' });
+        c.texte('le dénominateur devient réel :', XR - 20, 360, { couleur: 'faible', taille: 16 });
+        c.texte('on lit la partie réelle et la partie imaginaire', XR - 20, 384, { couleur: 'faible', taille: 16, max: 322 });
+        c.repere('resultat', XR - 30, 262, 330, 60, 'z₁/z₂ = −0,8 + 1,4i');
+        K.marque('resultat');
+      },
+      decrire: {
+        points: 'Le plan complexe quadrillé ; z₁ = 2 + 3i en cyan et z₂ = 1 − 2i en violet.',
+        conjugue: 'Le conjugué z̄₂ = 1 + 2i, symétrique de z₂ par rapport à l’axe réel (pointillé vertical).',
+        calcul: 'À droite : z₁/z₂ = (2 + 3i)/(1 − 2i) = ((2 + 3i)(1 + 2i))/((1 − 2i)(1 + 2i)) ; en jaune « z₂ · z̄₂ = |z₂|² = 1² + 2² = 5 » ; (2 + 4i + 3i + 6i²)/5 = (−4 + 7i)/5 ; en rose « i² = −1 : 6i² = −6 ».',
+        resultat: 'Encadré vert « z₁/z₂ = −0,8 + 1,4i », et ce point placé en vert dans le plan.',
+      },
+      explication: [
+        { repere: 'conjugue', texte: 'Le conjugué de 1 − 2i est 1 + 2i : le symétrique par rapport à l’axe réel.' },
+        { repere: 'calcul', texte: 'On multiplie en haut et en bas par le conjugué du dénominateur : en bas, z₂ fois z̄₂ donne 5, un réel.' },
+        { repere: 'resultat', texte: 'On divise chaque partie par 5 : −0,8 + 1,4i.' },
+      ],
+      finale: 'Pour diviser : multiplier par le conjugué du dénominateur (z·z̄ = a² + b²).',
+    },
+
+    ensembles: {
+      titre: 'Ensembles de points : cercle et médiatrice',
+      dessiner(c, K) {
+        K.titre('Ensembles de points M(z)');
+        const G = plan(c, PE), A = [1, 1], B = [3, -1];
+        c.point(G.X(A[0]), G.Y(A[1]), 6, 'jaune'); pointNom(c, G, A[0], A[1], 'A', 'jaune', -10, -10, 'right');
+        K.anime(1.4, p => c.courbe(t => [G.X(A[0] + 2 * Math.cos(2 * PI * t * p)), G.Y(A[1] + 2 * Math.sin(2 * PI * t * p))], 120, { couleur: 'cyan', largeur: 2.6 }));
+        const m = [A[0] + 2 * Math.cos(PI * 0.6), A[1] + 2 * Math.sin(PI * 0.6)];
+        c.ligne(G.X(A[0]), G.Y(A[1]), G.X(m[0]), G.Y(m[1]), { couleur: 'cyan', largeur: 1.8, pointille: [5, 4] });
+        c.point(G.X(m[0]), G.Y(m[1]), 5, 'cyan'); pointNom(c, G, m[0], m[1], 'M', 'cyan', -10, -8, 'right');
+        c.texte('AM = 2', G.X((A[0] + m[0]) / 2) + 12, G.Y((A[1] + m[1]) / 2) + 6, { couleur: 'cyan', taille: 16 });
+        c.repere('cercle', G.X(-1.2), G.Y(3.2), G.X(3.2) - G.X(-1.2), G.Y(-1.2) - G.Y(3.2), 'le cercle de centre A et de rayon 2');
+        K.marque('cercle');
+        c.pause(.3);
+        c.point(G.X(B[0]), G.Y(B[1]), 6, 'jaune'); pointNom(c, G, B[0], B[1], 'B', 'jaune', 10, 18);
+        c.ligne(G.X(A[0]), G.Y(A[1]), G.X(B[0]), G.Y(B[1]), { couleur: 'faible', largeur: 1.4 });
+        const x1 = -1.3, x2 = 5.6;
+        K.anime(1.2, p => c.ligne(G.X(x1), G.Y(x1 - 2), G.X(x1 + (x2 - x1) * p), G.Y(x1 + (x2 - x1) * p - 2), { couleur: 'violet', largeur: 2.8 }));
+        c.point(G.X(2), G.Y(0), 4.5, 'blanc'); pointNom(c, G, 2, 0, 'I', 'blanc', 8, 20);
+        const N = [4.4, 2.4];
+        c.ligne(G.X(N[0]), G.Y(N[1]), G.X(A[0]), G.Y(A[1]), { couleur: 'violet', largeur: 1.4, pointille: [4, 5] });
+        c.ligne(G.X(N[0]), G.Y(N[1]), G.X(B[0]), G.Y(B[1]), { couleur: 'violet', largeur: 1.4, pointille: [4, 5] });
+        c.point(G.X(N[0]), G.Y(N[1]), 5, 'violet'); pointNom(c, G, N[0], N[1], 'N', 'violet', 10, -6);
+        c.texte('NA = NB', G.X(N[0]) - 6, G.Y(N[1]) - 22, { couleur: 'violet', taille: 16, align: 'right' });
+        c.repere('mediatrice', G.X(1.5), G.Y(3.6), G.X(5.6) - G.X(1.5), G.Y(-3.3) - G.Y(3.6), 'la médiatrice de [AB]');
+        K.marque('mediatrice');
+        c.pause(.3);
+        ecrire(c, '|z − z_A| = r ⇔ AM = r', XR, 66, { couleur: 'jaune', taille: 19 });
+        c.texte('cercle de centre A, de rayon r', XR, 94, { couleur: 'cyan', taille: 18 });
+        c.texte('ici : |z − (1 + i)| = 2', XR, 122, { couleur: 'blanc', taille: 17 });
+        ecrire(c, '|z − z_A| = |z − z_B| ⇔ AM = BM', XR, 180, { couleur: 'jaune', taille: 19, max: 300 });
+        c.texte('médiatrice de [AB]', XR, 208, { couleur: 'violet', taille: 18 });
+        c.texte('ici : A(1 + i), B(3 − i)', XR, 238, { couleur: 'blanc', taille: 17 });
+        c.texte('z = x + iy :', XR, 274, { couleur: 'blanc', taille: 17 });
+        c.texte('(x − 1)² + (y − 1)² = (x − 3)² + (y + 1)²', XR, 302, { couleur: 'blanc', taille: 16, max: 300 });
+        encadre(c, 'y = x − 2', XR, 348, 20, 'vert');
+        c.repere('regles', XR - 8, 44, 306, 320, 'les deux règles et le calcul de la médiatrice');
+        K.marque('regles');
+      },
+      decrire: {
+        cercle: 'Le plan quadrillé ; le point A(1 + i) en jaune et le cercle exact de centre A et de rayon 2 en cyan ; un point M du cercle, « AM = 2 ».',
+        mediatrice: 'Le point B(3 − i), le segment [AB] et son milieu I(2) ; la médiatrice en violet, droite y = x − 2 ; un point N de la droite relié à A et B en pointillé : « NA = NB ».',
+        regles: 'À droite : « |z − z_A| = r ⇔ AM = r : cercle de centre A, de rayon r » ; « |z − z_A| = |z − z_B| ⇔ AM = BM : médiatrice de [AB] » ; avec z = x + iy : (x − 1)² + (y − 1)² = (x − 3)² + (y + 1)², encadré vert « y = x − 2 ».',
+      },
+      explication: [
+        { repere: 'cercle', texte: '|z − z_A| est la distance AM : AM = 2, c’est le cercle de centre A et de rayon 2.' },
+        { repere: 'mediatrice', texte: 'AM = BM : M est à égale distance de A et de B, il est sur la médiatrice de [AB].' },
+      ],
+      finale: '|z − z_A| = r : cercle ; |z − z_A| = |z − z_B| : médiatrice.',
+    },
+
+    module_argument: {
+      titre: 'Module et argument d’un point à glisser',
+      params: { a: { min: -4, max: 4, pas: 1, defaut: 2, sens: 'partie réelle de z' }, b: { min: -4, max: 4, pas: 1, defaut: 2, sens: 'partie imaginaire de z' } },
+      dessiner(c, K) {
+        K.titre('|z| et arg z : glisse M');
+        const { a, b } = K.P, G = plan(c, PM), O = [G.X(0), G.Y(0)], M = [G.X(a), G.Y(b)], n = a * a + b * b;
+        c.point(M[0], M[1], 6, 'cyan');
+        c.cercle(M[0], M[1], 13, { couleur: 'cyan', largeur: 1.4, pointille: [3, 4], duree: .1 });
+        c.texte('M', M[0] + (a >= 0 ? 14 : -14), M[1] + (b >= 0 ? -10 : 22), { couleur: 'cyan', taille: 18, align: a >= 0 ? 'left' : 'right' });
+        c.repere('point', M[0] - 20, M[1] - 20, 40, 40, 'le point M à glisser');
+        K.marque('point');
+        c.pause(.3);
+        if (n) {
+          if (a) c.ligne(O[0], O[1], G.X(a), O[1], { couleur: 'vert', largeur: 4 });
+          if (b) c.ligne(G.X(a), O[1], M[0], M[1], { couleur: 'orange', largeur: 3.4 });
+          K.anime(.8, p => c.ligne(O[0], O[1], O[0] + (M[0] - O[0]) * p, O[1] + (M[1] - O[1]) * p, { couleur: 'cyan', largeur: 3 }));
+          if (a) c.texte(fr(a), G.X(a / 2), O[1] + (b >= 0 ? 38 : -10), { couleur: 'vert', taille: 17, align: 'center' });
+          if (b) c.texte(fr(b), G.X(a) + (a >= 0 ? 8 : -8), G.Y(b / 2) + 6, { couleur: 'orange', taille: 17, align: a >= 0 ? 'left' : 'right' });
+        }
+        K.marque('module');
+        c.pause(.3);
+        const t = Math.atan2(b, a);
+        if (n) { arc(c, O[0], O[1], 30, t); c.texte('θ', O[0] + 42 * Math.cos(t / 2), O[1] - 42 * Math.sin(t / 2) + 6, { couleur: 'jaune', taille: 19, align: 'center' }); }
+        K.marque('angle');
+        c.pause(.3);
+        const r = racine(n), exact = n ? piSur(t) : null;
+        c.texte('z = ' + zs(a, b), XR, 66, { couleur: 'blanc', taille: 21 });
+        if (!n) {
+          c.texte('z = 0 : |z| = 0', XR, 110, { couleur: 'blanc', taille: 19 });
+          c.texte('⚠ 0 n’a pas d’argument', XR, 150, { couleur: 'rose', taille: 19 });
+        } else {
+          c.texte(`|z| = √(a² + b²) = √${n}` + (r !== '√' + n ? ' = ' + r : '') + (Number.isInteger(Math.sqrt(n)) ? '' : ' ≈ ' + fr(Math.sqrt(n), 2)), XR, 106, { couleur: 'blanc', taille: 18, max: 300 });
+          c.texte(`cos θ = ⟦a|r⟧ = ⟦${fr(a)}|${r}⟧ ;  sin θ = ⟦b|r⟧ = ⟦${fr(b)}|${r}⟧`, XR, 156, { couleur: 'blanc', taille: 18, max: 300 });
+          c.texte(exact ? `arg z ≡ ${exact} [2π]` : `arg z ≡ θ ≈ ${fr(t, 2)} rad [2π]`, XR, 214, { couleur: 'jaune', taille: 20 });
+          K.marque('forme');
+          const rr = r === '1' ? '' : r;
+          encadre(c, exact ? `z = ${rr}(cos ${exact} + i sin ${exact})` : `z = ${r}(cos θ + i sin θ)`, XR, 284, 20, 'vert');
+          const quart = a > 0 && b > 0 ? 'a > 0, b > 0 : M dans le 1er quart' : a < 0 && b > 0 ? 'a < 0, b > 0 : M dans le 2e quart' : a < 0 && b < 0 ? 'a < 0, b < 0 : M dans le 3e quart' : a > 0 && b < 0 ? 'a > 0, b < 0 : M dans le 4e quart' : b === 0 ? (a > 0 ? 'réel positif : arg z ≡ 0' : 'réel négatif : arg z ≡ π') : (b > 0 ? 'imaginaire pur, b > 0 : ⟦π|2⟧' : 'imaginaire pur, b < 0 : −⟦π|2⟧');
+          c.texte(quart, XR, 344, { couleur: 'rose', taille: 17, max: 300 });
+        }
+        if (!n) K.marque('forme');
+        c.texte('glisse M : z, |z| et θ se réécrivent', XR, 392, { couleur: 'faible', taille: 16 });
+        c.repere('calcul', XR - 8, 44, 306, 320, 'le module, l’argument et la forme trigonométrique');
+      },
+      poignees(K) { const G = rep(PM); return [{ id: 'M', x: G.X(K.P.a), y: G.Y(K.P.b), bouger: (px, py) => { const [a, b] = G.inv(px, py); return { a, b }; } }]; },
+      lecture: K => { const { a, b } = K.P, n = a * a + b * b; if (!n) return 'z = 0 : module 0, pas d’argument.'; const t = Math.atan2(b, a), e = piSur(t); return `z = ${zs(a, b)} : |z| = √${n} ≈ ${fr(Math.sqrt(n), 2)} ; arg z ≡ ${e ? Tableau.lisible(e) : fr(t, 2) + ' rad'} [2π].`; },
+      decrire: K => {
+        const { a, b } = K.P, n = a * a + b * b, t = Math.atan2(b, a), e = n ? piSur(t) : null;
+        return {
+          point: `Le plan quadrillé ; le point M(${fr(a)} ; ${fr(b)}) en cyan, entouré d’un cercle pointillé (on peut le glisser).`,
+          module: n ? `Le segment OM en cyan ; la partie réelle ${fr(a)} en vert sur l’axe réel, la partie imaginaire ${fr(b)} en orange.` : 'M est en O.',
+          angle: n ? 'L’arc jaune orienté de u vers OM, marqué θ.' : 'Pas d’angle : z = 0.',
+          forme: n ? `À droite : z = ${zs(a, b)} ; |z| = √${n} = ${racine(n)} ; cos θ = a/r, sin θ = b/r ; arg z ≡ ${e ? Tableau.lisible(e) : '≈ ' + fr(t, 2) + ' rad'} [2π] ; encadré vert : la forme trigonométrique ; en rose, le quart du plan lu sur les signes de a et b.` : 'À droite : z = 0, |z| = 0, et en rose « 0 n’a pas d’argument ».',
+        };
+      },
+      explication: [
+        { repere: 'point', texte: 'Glisse M : a est son abscisse, b son ordonnée.' },
+        { repere: 'calcul', texte: '|z| est la longueur OM, √(a² + b²) ; θ est l’angle de u vers OM, et les signes de a et b disent dans quel quart du plan il est.' },
+      ],
+      finale: '|z| = √(a² + b²) = OM ; arg z = (u, OM). Glisse M.',
+    },
+
+    vecteur: {
+      titre: 'Affixe d’un vecteur, milieu, distance',
+      params: { ax: { min: -4, max: 4, pas: 1, defaut: -2, sens: 'partie réelle de z_A' }, ay: { min: -4, max: 4, pas: 1, defaut: 1, sens: 'partie imaginaire de z_A' },
+        bx: { min: -4, max: 4, pas: 1, defaut: 1, sens: 'partie réelle de z_B' }, by: { min: -4, max: 4, pas: 1, defaut: 3, sens: 'partie imaginaire de z_B' } },
+      dessiner(c, K) {
+        K.titre('z_B − z_A : glisse A et B');
+        const { ax, ay, bx, by } = K.P, G = plan(c, PM), dx = bx - ax, dy = by - ay, n = dx * dx + dy * dy;
+        for (const [x, y, s] of [[ax, ay, 'A'], [bx, by, 'B']]) {
+          c.point(G.X(x), G.Y(y), 6, 'cyan');
+          c.cercle(G.X(x), G.Y(y), 13, { couleur: 'cyan', largeur: 1.4, pointille: [3, 4], duree: .1 });
+          c.texte(s, G.X(x) + (s === 'A' ? -14 : 14), G.Y(y) - 10, { couleur: 'cyan', taille: 18, align: s === 'A' ? 'right' : 'left' });
+        }
+        c.repere('points', G.X(Math.min(ax, bx)) - 24, G.Y(Math.max(ay, by)) - 24, Math.abs(G.X(bx) - G.X(ax)) + 48, Math.abs(G.Y(by) - G.Y(ay)) + 48, 'les points A et B à glisser');
+        K.marque('points');
+        c.pause(.3);
+        if (n) {
+          K.anime(.9, p => c.fleche(G.X(ax), G.Y(ay), G.X(ax + dx * p), G.Y(ay + dy * p), { couleur: 'violet', largeur: 3, tete: 11 }));
+          const wx = dx, wy = dy, dansCadre = Math.abs(wx) <= 4.4 && Math.abs(wy) <= 4.2;
+          if (dansCadre) {
+            c.fleche(G.X(0), G.Y(0), G.X(wx), G.Y(wy), { couleur: 'violet', largeur: 2, tete: 9, pointille: [6, 5] });
+            c.ligne(G.X(0), G.Y(0), G.X(ax), G.Y(ay), { couleur: 'tresfaible', largeur: 1.4, pointille: [3, 5] });
+            c.ligne(G.X(wx), G.Y(wy), G.X(bx), G.Y(by), { couleur: 'tresfaible', largeur: 1.4, pointille: [3, 5] });
+            c.point(G.X(wx), G.Y(wy), 4.5, 'violet');
+            c.texte('W', G.X(wx) + 8, G.Y(wy) + (wy >= 0 ? -8 : 20), { couleur: 'violet', taille: 16 });
+          }
+        }
+        K.marque('vecteur');
+        c.pause(.3);
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        c.point(G.X(mx), G.Y(my), 5, 'jaune');
+        c.texte('I', G.X(mx) + 6, G.Y(my) + 20, { couleur: 'jaune', taille: 17 });
+        K.marque('milieu');
+        c.pause(.3);
+        c.texte(`z_A = ${zs(ax, ay)} ;  z_B = ${zs(bx, by)}`, XR, 66, { couleur: 'cyan', taille: 19, max: 300 });
+        c.texte('vecteur AB : z_B − z_A', XR, 110, { couleur: 'violet', taille: 19 });
+        c.texte(`= ${zs(dx, dy)}`, XR + 20, 140, { couleur: 'violet', taille: 19 });
+        c.texte(Math.abs(dx) <= 4.4 && Math.abs(dy) <= 4.2 && n ? '(c’est l’affixe de W : OW = AB)' : '(le même vecteur, partant de O)', XR, 168, { couleur: 'faible', taille: 16 });
+        c.texte(`milieu I : ⟦z_A + z_B|2⟧ = ${zs(mx, my)}`, XR, 216, { couleur: 'jaune', taille: 19, max: 300 });
+        c.texte('AB = |z_B − z_A|', XR, 270, { couleur: 'blanc', taille: 19 });
+        const rr = racine(n);
+        const pq = (v) => (v < 0 ? `(${fr(v)})` : fr(v));
+        c.texte(`= √(${pq(dx)}² + ${pq(dy)}²) = √${n}` + (rr !== '√' + n ? ' = ' + rr : ''), XR + 20, 302, { couleur: 'vert', taille: 19, max: 280 });
+        K.marque('distance');
+        c.texte('glisse A ou B : tout se recalcule', XR, 372, { couleur: 'faible', taille: 16 });
+        c.repere('calcul', XR - 8, 44, 306, 290, 'z_B − z_A, le milieu et la distance AB');
+      },
+      poignees(K) {
+        const G = rep(PM), P = K.P;
+        return [
+          { id: 'A', x: G.X(P.ax), y: G.Y(P.ay), bouger: (px, py) => { const [x, y] = G.inv(px, py); return { ax: x, ay: y }; } },
+          { id: 'B', x: G.X(P.bx), y: G.Y(P.by), bouger: (px, py) => { const [x, y] = G.inv(px, py); return { bx: x, by: y }; } },
+        ];
+      },
+      lecture: K => { const { ax, ay, bx, by } = K.P, dx = bx - ax, dy = by - ay, n = dx * dx + dy * dy; return `z_A = ${zs(ax, ay)}, z_B = ${zs(bx, by)} : vecteur AB d’affixe ${zs(dx, dy)} ; milieu I d’affixe ${zs((ax + bx) / 2, (ay + by) / 2)} ; AB = √${n} ≈ ${fr(Math.sqrt(n), 2)}.`; },
+      decrire: K => {
+        const { ax, ay, bx, by } = K.P, dx = bx - ax, dy = by - ay, n = dx * dx + dy * dy;
+        return {
+          points: `Le plan quadrillé ; A(${zs(ax, ay)}) et B(${zs(bx, by)}) en cyan, entourés d’un cercle pointillé (on peut les glisser).`,
+          vecteur: `La flèche violette de A vers B ; le même vecteur tracé depuis O en pointillé jusqu’au point W d’affixe ${zs(dx, dy)} (OABW est un parallélogramme quand W est dans le cadre).`,
+          milieu: `Le milieu I de [AB] en jaune, d’affixe ${zs((ax + bx) / 2, (ay + by) / 2)}.`,
+          distance: `À droite : z_A, z_B ; « vecteur AB : z_B − z_A = ${zs(dx, dy)} » ; « milieu I : (z_A + z_B)/2 » ; en vert « AB = |z_B − z_A| = √${n} = ${racine(n)} ».`,
+        };
+      },
+      explication: [
+        { repere: 'points', texte: 'Glisse A ou B : les affixes se réécrivent.' },
+        { repere: 'calcul', texte: 'L’affixe du vecteur AB est z_B − z_A, arrivée moins départ ; le milieu est la moyenne ; la distance AB est le module de z_B − z_A.' },
+      ],
+      finale: 'Vecteur AB : z_B − z_A ; milieu : (z_A + z_B)/2 ; AB = |z_B − z_A|.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dérivation et étude de fonctions — croquis légendés</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis légendé à la craie d’une courbe exacte : nombre dérivé et tangente, demi-tangentes, variations ou concavité"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/maths/lc-kit.js"></script>
+<script>
+/*
+ * Banque du mode libre — Dérivation et étude des fonctions : croquis légendés (la figure se dessine puis reste).
+ * Vues : ?vue=nombre_derive  f(x) = x²/2 en 1 : trois sécantes (pentes 2 ; 1,5 ; 1,25) puis la tangente y = x − 0,5 (K1, K2)
+ *        ?vue=demi_tangentes |x² − 1| en 1 (pentes −2 et 2 : point anguleux) ; √x en 0 (demi-tangente verticale) (K1, K2)
+ *        ?vue=variations     f(x) = x³ − 3x : courbe et tableau de variations alignés, extremums (K4, K9)
+ *        ?vue=concavite      f(x) = x³ − 3x : f’’(x) = 6x, concave puis convexe, inflexion en O (K5)
+ * Courbes, sécantes et tangentes calculées à partir des formules ; nombres vérifiés.
+ */
+const B = window.BanqueMaths, fr = B.fr;
+const RX = 468;
+function resultat(c, x, y, lignes, w = 286, coul = 'vert') {
+  const h = 14 + lignes.length * 24;
+  c.rect(x - 8, y - 22, w, h, { couleur: coul, arrondi: 8, largeur: 1.6 });
+  lignes.forEach((t, i) => c.texte(t, x, y + i * 24, { couleur: coul, taille: 17, max: w - 14 }));
+  return y - 22 + h;
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_der_croquis', titre: 'Dérivation — croquis légendés',
+  texte: 'Visuel de la banque : croquis légendés exacts du chapitre dérivation et étude des fonctions (nombre dérivé, demi-tangentes, variations, concavité)',
+  vues: {
+    nombre_derive: {
+      titre: 'Nombre dérivé : la sécante (AM) devient la tangente',
+      dessiner(c, K) {
+        const f = (x) => x * x / 2;
+        const G = K.axes({ x0: 40, y0: 34, w: 396, h: 350, xmin: -0.6, xmax: 3.6, ymin: -1, ymax: 5.4, gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.anime(2, (p) => B.courbePart(K, G, f, -0.6, 3.3, p));
+        c.texte('(C_f)', G.X(2.05), G.Y(4.9), { couleur: 'cyan', taille: 18 });
+        K.rond(G, 1, 0.5, true, 'jaune');
+        c.texte('A', G.X(1) - 22, G.Y(0.5) - 8, { couleur: 'jaune', taille: 18 });
+        c.texte('f(x) = ⟦x²|2⟧ ; A(1 ; 0,5)', RX, 62, { couleur: 'jaune', taille: 20 });
+        K.marque('courbe');
+        const hs = [2, 1, 0.5];
+        hs.forEach((h, i) => {
+          const m = 1 + h / 2, xm = 1 + h;
+          B.droite(c, G, m, 0.5 - m, { couleur: 'violet', largeur: 1.6, pointille: [], alpha: .55 + .15 * i });
+          K.rond(G, xm, f(xm), true, 'violet');
+          c.texte('M' + (i + 1), G.X(xm) + 8, G.Y(f(xm)) + 18, { couleur: 'violet', taille: 16 });
+        });
+        c.repere('secantes', G.X(1), G.Y(4.6), G.X(3.1) - G.X(1), G.Y(0.3) - G.Y(4.6), 'les sécantes (AM)');
+        K.marque('secantes');
+        c.texte('pente de (AM) = ⟦f(1 + h) − f(1)|h⟧ = 1 + ⟦h|2⟧', RX, 118, { couleur: 'blanc', taille: 17, max: 290 });
+        const T = { x: RX, y: 172, lw: 64, cw: 52, ih: 28, titres: ['h', 'pente'] };
+        B.tableau(c, T, [['2', '2'], ['1', '1,5'], ['0,5', '1,25'], ['→ 0', '→ 1']], { couleurs: ['violet', 'violet', 'violet', 'orange'] });
+        c.repere('tableau', RX - 6, 150, 290, 60, 'les pentes des sécantes');
+        K.marque('pentes');
+        B.droite(c, G, 1, -0.5, { couleur: 'orange', largeur: 2.8, pointille: [] });
+        c.texte('T', G.X(3.2), G.Y(2.75) + 22, { couleur: 'orange', taille: 18 });
+        c.repere('tangente', G.X(0), G.Y(3), G.X(3.5) - G.X(0), G.Y(-0.5) - G.Y(3), 'la tangente T en A');
+        K.marque('tangente');
+        resultat(c, RX, 254, ['f’(1) = 1 : pente de T']);
+        c.texte('T : y = f’(1)(x − 1) + f(1)', RX, 312, { couleur: 'blanc', taille: 17, max: 286 });
+        resultat(c, RX, 350, ['T : y = x − 0,5']);
+        c.repere('equation', RX - 8, 232, 290, 136, 'le nombre dérivé et l’équation de T');
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,6 à 3,6, y de −1 à 5,4.',
+        courbe: 'La courbe exacte de f(x) = x²/2 (cyan) et le point A(1 ; 0,5).',
+        secantes: 'Trois sécantes (AM) en violet, vers M1(3 ; 4,5), M2(2 ; 2), M3(1,5 ; 1,125) : M se rapproche de A.',
+        pentes: 'Écrit : pente de (AM) = (f(1 + h) − f(1))/h = 1 + h/2, et le tableau h = 2 ; 1 ; 0,5 → pentes 2 ; 1,5 ; 1,25 ; quand h → 0, la pente → 1.',
+        tangente: 'La tangente T en A, en orange : la position limite des sécantes.',
+        conclusion: 'Encadré vert : f’(1) = 1, pente de T ; écrit : T : y = f’(1)(x − 1) + f(1) ; encadré vert : T : y = x − 0,5.',
+      },
+      explication: [{ repere: 'secantes', texte: 'Quand M se rapproche de A, la sécante (AM) tourne et se rapproche d’une droite.' }, { repere: 'tableau', texte: 'Les pentes 2 ; 1,5 ; 1,25 se rapprochent de 1 : c’est le nombre dérivé f’(1).' }, { repere: 'equation', texte: 'La tangente passe par A avec la pente f’(1) : y = x − 0,5.' }],
+    },
+    demi_tangentes: {
+      titre: 'Non dérivable : point anguleux et demi-tangente verticale',
+      dessiner(c, K) {
+        const f = (x) => Math.abs(x * x - 1), g = (x) => (x < 0 ? NaN : Math.sqrt(x));
+        const GA = K.axes({ x0: 40, y0: 34, w: 300, h: 230, xmin: -0.3, xmax: 2.2, ymin: -0.4, ymax: 3.4, gx: [[1, '1'], [2, '2']], gy: [[1, '1'], [2, '2'], [3, '3']] });
+        K.anime(1.6, (p) => B.courbePart(K, GA, f, -0.3, 2.05, p));
+        K.rond(GA, 1, 0, true, 'jaune');
+        B.tangente(c, GA, 1, 0, -2, 70, { cote: 'gauche' });
+        B.tangente(c, GA, 1, 0, 2, 70, { cote: 'droite' });
+        c.texte('pente −2', GA.X(0.12), GA.Y(1.25), { couleur: 'orange', taille: 16 });
+        c.texte('pente 2', GA.X(1.42), GA.Y(0.45), { couleur: 'orange', taille: 16 });
+        c.repere('anguleux', GA.X(0.5) , GA.Y(1.6), GA.X(1.6) - GA.X(0.5), GA.Y(-0.3) - GA.Y(1.6), 'le point anguleux en 1');
+        K.marque('anguleux');
+        const GB = K.axes({ x0: 420, y0: 34, w: 300, h: 230, xmin: -0.4, xmax: 4.4, ymin: -0.3, ymax: 2.4, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[1, '1'], [2, '2']] });
+        K.anime(1.6, (p) => B.courbePart(K, GB, g, 0, 4.4, p));
+        K.rond(GB, 0, 0, true, 'jaune');
+        c.fleche(GB.X(0), GB.Y(0), GB.X(0), GB.Y(1.25), { couleur: 'orange', largeur: 2.8 });
+        c.texte('demi-tangente', GB.X(0) + 10, GB.Y(1.9), { couleur: 'orange', taille: 16 });
+        c.texte('verticale', GB.X(0) + 10, GB.Y(1.9) + 20, { couleur: 'orange', taille: 16 });
+        c.repere('verticale', GB.X(-0.3), GB.Y(2.2), 110, GB.Y(-0.2) - GB.Y(2.2), 'la demi-tangente verticale en O');
+        K.marque('verticale');
+        c.texte('f(x) = |x² − 1| en 1', 40, 300, { couleur: 'jaune', taille: 18 });
+        c.texte('à gauche : pente −2 ; à droite : 2', 40, 328, { couleur: 'blanc', taille: 17, max: 330 });
+        resultat(c, 40, 364, ['point anguleux :', 'non dérivable en 1'], 330);
+        K.marque('legende_1');
+        c.texte('g(x) = √x en 0', 420, 300, { couleur: 'jaune', taille: 18 });
+        c.texte('⟦g(x) − g(0)|x − 0⟧ = ⟦1|√x⟧ → +∞', 420, 336, { couleur: 'blanc', taille: 17, max: 330 });
+        resultat(c, 420, 382, ['non dérivable à droite en 0'], 330);
+        K.marque('conclusion');
+      },
+      decrire: {
+        anguleux: 'À gauche : la courbe exacte de |x² − 1| ; au point (1 ; 0) deux demi-tangentes orange : pente −2 à gauche, pente 2 à droite.',
+        verticale: 'À droite : la courbe exacte de √x ; en O une demi-tangente verticale orange, vers le haut.',
+        legende_1: 'Écrit : f(x) = |x² − 1| en 1 ; à gauche pente −2, à droite pente 2 ; encadré vert : point anguleux, non dérivable en 1.',
+        conclusion: 'Écrit : (g(x) − g(0))/(x − 0) = 1/√x → +∞ ; encadré vert : non dérivable à droite en 0 (demi-tangente verticale).',
+      },
+      explication: [{ repere: 'anguleux', texte: 'Deux pentes différentes à gauche et à droite : la courbe fait un coin, pas de tangente.' }, { repere: 'verticale', texte: 'Le taux tend vers l’infini : la demi-tangente est verticale.' }],
+    },
+    variations: {
+      titre: 'f(x) = x³ − 3x : la courbe et son tableau de variations',
+      dessiner(c, K) {
+        const f = (x) => x * x * x - 3 * x;
+        const G = K.axes({ x0: 70, y0: 26, w: 360, h: 220, xmin: -2.5, xmax: 2.5, ymin: -3.2, ymax: 3.2, gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[-2, '−2'], [2, '2']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'la courbe');
+        K.anime(2, (p) => B.courbePart(K, G, f, -2.4, 2.4, p));
+        c.texte('(C_f)', G.X(0.3), G.Y(2.5), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        K.rond(G, -1, 2, true, 'jaune'); K.rond(G, 1, -2, true, 'jaune');
+        B.tangente(c, G, -1, 2, 0, 34); B.tangente(c, G, 1, -2, 0, 34);
+        K.proj(G, -1, 2, { versY: false }); K.proj(G, 1, -2, { versY: false });
+        K.marque('extremums');
+        // tableau de variations aligné sur la courbe
+        const xa = G.X(-1), xb = G.X(1), x0 = 20, x1 = G.X(2.5) + 6, y = [290, 326, 360];
+        c.ligne(x0, 302, x1, 302, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(x0, 338, x1, 338, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(G.X(-2.5) - 4, 272, G.X(-2.5) - 4, 408, { couleur: 'faible', largeur: 1.2 });
+        c.texte('x', x0 + 4, y[0], { taille: 17 });
+        c.texte('f’(x)', x0 + 4, y[1], { taille: 17 });
+        c.texte('f(x)', x0 + 4, 378, { taille: 17 });
+        c.texte('−∞', G.X(-2.3), y[0], { taille: 16, align: 'center' });
+        c.texte('−1', xa, y[0], { taille: 16, align: 'center' });
+        c.texte('1', xb, y[0], { taille: 16, align: 'center' });
+        c.texte('+∞', G.X(2.3), y[0], { taille: 16, align: 'center' });
+        K.marque('ligne_x');
+        c.texte('+', (G.X(-2.3) + xa) / 2, y[1], { couleur: 'vert', taille: 19, align: 'center' });
+        c.texte('0', xa, y[1], { taille: 16, align: 'center' });
+        c.texte('−', (xa + xb) / 2, y[1], { couleur: 'rouge', taille: 19, align: 'center' });
+        c.texte('0', xb, y[1], { taille: 16, align: 'center' });
+        c.texte('+', (xb + G.X(2.3)) / 2, y[1], { couleur: 'vert', taille: 19, align: 'center' });
+        c.repere('signe', x0, 308, x1 - x0, 26, 'le signe de f’(x)');
+        K.marque('signe');
+        c.texte('−∞', G.X(-2.3), 402, { taille: 16, align: 'center' });
+        c.texte('2', xa, 356, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('−2', xb, 402, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('+∞', G.X(2.3), 356, { taille: 16, align: 'center' });
+        c.fleche(G.X(-2.3) + 14, 392, xa - 12, 354, { couleur: 'vert', largeur: 2 });
+        c.fleche(xa + 12, 354, xb - 16, 392, { couleur: 'rouge', largeur: 2 });
+        c.fleche(xb + 16, 392, G.X(2.3) - 14, 354, { couleur: 'vert', largeur: 2 });
+        c.repere('variations', x0, 342, x1 - x0, 66, 'les variations de f');
+        K.marque('variations');
+        c.texte('f(x) = x³ − 3x', RX + 8, 60, { couleur: 'jaune', taille: 20 });
+        c.texte('f’(x) = 3x² − 3', RX + 8, 96, { couleur: 'blanc', taille: 17 });
+        c.texte('       = 3(x − 1)(x + 1)', RX + 8, 122, { couleur: 'blanc', taille: 17 });
+        c.texte('f’ s’annule en −1 et en 1', RX + 8, 156, { couleur: 'blanc', taille: 17 });
+        c.texte('en changeant de signe :', RX + 8, 180, { couleur: 'blanc', taille: 17 });
+        resultat(c, RX + 8, 216, ['maximum f(−1) = 2', 'minimum f(1) = −2'], 276);
+        c.texte('⚠ f’ > 0 : f croissante,', RX + 8, 300, { couleur: 'rose', taille: 16, max: 276 });
+        c.texte('   pas « f positive »', RX + 8, 324, { couleur: 'rose', taille: 16, max: 276 });
+        c.repere('extremums_ecrits', RX, 194, 280, 70, 'le maximum et le minimum');
+        K.marque('conclusion');
+      },
+      decrire: {
+        courbe: 'En haut : la courbe exacte de f(x) = x³ − 3x (cyan).',
+        extremums: 'Les points (−1 ; 2) et (1 ; −2) en jaune, avec une tangente horizontale orange en chacun.',
+        ligne_x: 'Sous la courbe, le tableau de variations, colonnes alignées sur la courbe : x de −∞ à +∞, valeurs −1 et 1.',
+        signe: 'Ligne de f’(x) : + (vert), 0 en −1, − (rouge), 0 en 1, + (vert).',
+        variations: 'Ligne de f : flèche montante verte de −∞ à 2, descendante rouge de 2 à −2, montante verte de −2 à +∞.',
+        conclusion: 'À droite : f’(x) = 3x² − 3 = 3(x − 1)(x + 1) ; f’ s’annule en −1 et 1 en changeant de signe ; encadré vert : maximum f(−1) = 2, minimum f(1) = −2 ; en rose : f’ > 0 veut dire f croissante, pas f positive.',
+      },
+      explication: [{ repere: 'signe', texte: 'Le signe de f’ se lit sous la courbe : + quand elle monte, − quand elle descend.' }, { repere: 'variations', texte: 'Les flèches suivent la courbe : elle monte jusqu’à 2, descend jusqu’à −2, puis remonte.' }, { repere: 'extremums_ecrits', texte: 'f’ s’annule en changeant de signe : un extremum.' }],
+    },
+    concavite: {
+      titre: 'Concavité et point d’inflexion de f(x) = x³ − 3x',
+      dessiner(c, K) {
+        const f = (x) => x * x * x - 3 * x, d = (x) => 3 * x * x - 3;
+        const G = K.axes({ x0: 40, y0: 34, w: 396, h: 350, xmin: -2.5, xmax: 2.5, ymin: -4, ymax: 4, gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[-2, '−2'], [2, '2']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.bande(G, -2.5, 0, { couleur: 'rouge', alpha: .07 }); K.bande(G, 0, 2.5, { couleur: 'vert', alpha: .07 });
+        K.anime(2, (p) => B.courbePart(K, G, f, -2.4, 2.4, p));
+        K.marque('courbe');
+        for (const x of [-1.5, -0.6]) B.tangente(c, G, x, f(x), d(x), 46);
+        c.texte('concave :', G.X(-2.4), G.Y(3.6), { couleur: 'rouge', taille: 17 });
+        c.texte('sous ses tangentes', G.X(-2.4), G.Y(3.6) + 20, { couleur: 'rouge', taille: 16 });
+        c.repere('concave', G.x0, G.y0, G.X(0) - G.x0, G.h, 'la partie concave');
+        K.marque('concave');
+        for (const x of [1.5, 0.6]) B.tangente(c, G, x, f(x), d(x), 46);
+        c.texte('convexe :', G.X(0.5), G.Y(-3.1), { couleur: 'vert', taille: 17 });
+        c.texte('au-dessus de ses tangentes', G.X(0.2), G.Y(-3.1) + 20, { couleur: 'vert', taille: 16 });
+        c.repere('convexe', G.X(0), G.y0, G.x0 + G.w - G.X(0), G.h, 'la partie convexe');
+        K.marque('convexe');
+        B.tangente(c, G, 0, 0, -3, 80, { largeur: 3 });
+        K.rond(G, 0, 0, true, 'jaune');
+        c.texte('I', G.X(0) + 10, G.Y(0) - 10, { couleur: 'jaune', taille: 19 });
+        c.texte('la tangente traverse', G.X(0.32), G.Y(1.9), { couleur: 'orange', taille: 16 });
+        c.repere('inflexion', G.X(0) - 30, G.Y(0) - 30, 60, 60, 'le point d’inflexion I');
+        K.marque('inflexion');
+        c.texte('f(x) = x³ − 3x', RX, 60, { couleur: 'jaune', taille: 20 });
+        c.texte('f’’(x) = 6x', RX, 94, { couleur: 'blanc', taille: 18 });
+        const T = { x: RX, y: 136, lw: 66, cw: 44, ih: 30, titres: ['x', 'f’’(x)'] };
+        B.tableau(c, T, [['−∞', null], ['', '−'], ['0', '0'], ['', '+'], ['+∞', null]].map((v) => v), { couleurs: ['blanc', 'rouge', 'blanc', 'vert', 'blanc'] });
+        c.repere('signe', RX - 6, 114, 290, 60, 'le signe de f’’');
+        K.marque('signe');
+        c.texte('f’’ s’annule en 0', RX, 216, { couleur: 'blanc', taille: 17 });
+        c.texte('en changeant de signe', RX, 240, { couleur: 'blanc', taille: 17 });
+        resultat(c, RX, 278, ['I(0 ; 0) : point d’inflexion']);
+        c.texte('⚠ f’’(a) = 0 ne suffit pas :', RX, 334, { couleur: 'rose', taille: 16, max: 286 });
+        c.texte('   x⁴ en 0, pas d’inflexion', RX, 358, { couleur: 'rose', taille: 16, max: 286 });
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de −2,5 à 2,5, y de −4 à 4 ; à gauche de 0 une bande rouge pâle, à droite une bande verte pâle.',
+        courbe: 'La courbe exacte de f(x) = x³ − 3x (cyan).',
+        concave: 'Deux tangentes orange en x = −1,5 et x = −0,6 : la courbe est sous ses tangentes, écrit en rouge « concave ».',
+        convexe: 'Deux tangentes orange en x = 0,6 et x = 1,5 : la courbe est au-dessus, écrit en vert « convexe ».',
+        inflexion: 'Le point I(0 ; 0) en jaune et la tangente y = −3x en orange épais, qui traverse la courbe.',
+        signe: 'Le tableau de signe de f’’(x) = 6x : − avant 0 (rouge), 0 en 0, + après (vert).',
+        conclusion: 'Écrit : f’’ s’annule en 0 en changeant de signe ; encadré vert : I(0 ; 0) point d’inflexion ; en rose : f’’(a) = 0 ne suffit pas (x⁴ en 0).',
+      },
+      explication: [{ repere: 'concave', texte: 'Ici la courbe reste sous ses tangentes : elle est concave, f’’ est négative.' }, { repere: 'convexe', texte: 'Ici elle est au-dessus de ses tangentes : convexe, f’’ positive.' }, { repere: 'inflexion', texte: 'En I la courbe change de concavité et traverse sa tangente.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

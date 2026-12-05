@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dipôle RL : établissement et rupture du courant — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="elec.css"></head>
+<body>
+<div class="tableau">
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Courbes exactes du dipôle RL : i(t) à l’établissement et à la rupture, la tangente à l’origine, 63 % ou 37 %, τ = L/(R + r), et u_b(t) qui part de E et finit à r·I₀"></canvas></section>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="elec.js"></script>
+<script>
+/*
+ * Croquis légendé de la banque (mode libre) — dipôle RL, 5 décembre 2026.
+ * Valeurs : E = 6 V, R = 50 Ω, bobine L = 0,12 H et r = 10 Ω → τ = L/(R + r) = 0,12/60 = 2 ms ; I₀ = E/(R + r) = 100 mA ;
+ * i(τ) = I₀(1 − e⁻¹) = 63,2 mA ≈ 0,63·I₀ ; à la rupture i(τ) = I₀·e⁻¹ = 36,8 mA ≈ 0,37·I₀ ;
+ * u_b(t) = E − R·i(t) : 6 V à t = 0⁺, r·I₀ = 1 V en régime permanent. Courbes calculées point par point.
+ * Vues (?vue=) :
+ *  - etablissement : axes, courbe, asymptote, tangente, pourcent, tau, cinq_tau
+ *  - rupture       : axes, courbe, tangente, pourcent, tau
+ *  - ub            : axes, uR, ub, depart, permanent
+ */
+const { graphe, trace, lecture, resultat, GR } = window.Elec;
+const E = 6, R = 50, r = 10, L = 0.12, TAU = L / (R + r) * 1000, I0 = E / (R + r) * 1000;   // ms, mA
+const iEt = t => I0 * (1 - Math.exp(-t / TAU)), iRu = t => I0 * Math.exp(-t / TAU);
+const XC = 548, TCOL = (c, s, y, o = {}) => c.texte(s, XC, y, { taille: 18, couleur: 'blanc', max: 205, ...o });
+
+function repereI(c, titre) {
+  c.texte(titre, 20, 30, { couleur: 'jaune', taille: 21 });
+  return graphe(c, { x: 72, y: 66, w: 420, h: 268, tmax: 12, ymax: 120, gradT: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], etiqT: v => v % 2 === 0,
+    gradY: [20, 40, 60, 80, 100, 120], etiqY: v => v % 40 === 0 || v === 100, nomY: 'i (mA)', couleurNomY: GR.i, nomT: 't (ms)' });
+}
+function donnees(c) { TCOL(c, 'E = 6 V ; R = 50 Ω', 66); TCOL(c, 'L = 0,12 H ; r = 10 Ω', 92); }
+
+const VUES = {
+  etablissement: {
+    titre: 'Établissement du courant : i(t) = I₀(1 − e^{−t/τ}), τ = L/(R + r)',
+    dessiner(c, A) {
+      const g = repereI(c, 'Établissement du courant (K fermé)'); donnees(c); A.marque('axes'); c.pause(.3);
+      trace(c, g, iEt, { couleur: GR.i });
+      TCOL(c, 'i(t) = I₀(1 − e^{−t/τ})', 128, { couleur: GR.i, taille: 19 }); A.marque('courbe'); c.pause(.4);
+      c.ligne(g.X(0), g.Y(I0), g.X(12), g.Y(I0), { couleur: 'blanc', largeur: 1.6, pointille: [9, 7], duree: .6 });
+      c.texte('I₀ = ⟦E|R + r⟧ = 100 mA', g.X(12), g.Y(I0) - 14, { couleur: 'blanc', taille: 16, align: 'right' });
+      A.marque('asymptote'); c.pause(.4);
+      c.ligne(g.X(0), g.Y(0), g.X(TAU * 1.16), g.Y(I0 * 1.16), { couleur: 'orange', largeur: 2.2, duree: .7 });
+      c.cercle(g.X(TAU), g.Y(I0), 6, { couleur: 'orange', largeur: 2 });
+      c.ligne(g.X(TAU), g.Y(I0), g.X(TAU), g.y0, { couleur: 'orange', largeur: 1.5, pointille: [4, 5], duree: .4 });
+      c.texte('tangente', g.X(TAU * 1.16) + 8, g.Y(I0 * 1.16) + 6, { couleur: 'orange', taille: 16 });
+      TCOL(c, 'la tangente à l’origine', 168, { couleur: 'orange' }); TCOL(c, 'coupe i = I₀ en t = τ', 192, { couleur: 'orange' });
+      A.marque('tangente'); c.pause(.4);
+      lecture(c, g, TAU, .63 * I0, { couleur: 'cyan' });
+      c.cercle(g.X(TAU), g.Y(iEt(TAU)), 6, { couleur: 'cyan', largeur: 2 });
+      c.texte('0,63·I₀ = 63 mA', g.X(TAU) + 14, g.Y(.63 * I0) + 24, { couleur: 'cyan', taille: 16 });
+      TCOL(c, 'i(τ) = 0,63·I₀ = 63 mA', 228, { couleur: 'cyan' }); A.marque('pourcent'); c.pause(.4);
+      c.texte('τ', g.X(TAU), g.y0 + 40, { couleur: 'vert', taille: 22, align: 'center' });
+      resultat(c, 'τ = 2 ms', XC, 270, { taille: 20 });
+      TCOL(c, 'τ = ⟦L|R + r⟧ = ⟦0,12|60⟧ = 2·10⁻³ s', 316, { taille: 17 }); A.marque('tau'); c.pause(.4);
+      c.ligne(g.X(5 * TAU), g.y0, g.X(5 * TAU), g.Y(I0 * 1.1), { couleur: 'blanc', largeur: 1.5, pointille: [6, 6], duree: .4 });
+      c.texte('5τ', g.X(5 * TAU), g.y0 + 40, { couleur: 'blanc', taille: 19, align: 'center' });
+      c.texte('régime transitoire', g.X(2.5 * TAU), g.Y(18), { couleur: 'blanc', taille: 16, align: 'center' });
+      c.texte('permanent', g.X(5.5 * TAU), g.Y(18), { couleur: 'blanc', taille: 16, align: 'center' });
+      TCOL(c, 'i ne saute pas : la bobine', 356, { couleur: 'vert' }); TCOL(c, 'retarde l’établissement', 380, { couleur: 'vert' }); A.marque('cinq_tau');
+      c.repere('courbe', g.X(0), g.Y(I0), g.w, g.y0 - g.Y(I0), 'la courbe i(t)').repere('tangente', g.X(0), g.Y(I0 * 1.16), g.X(TAU * 1.2) - g.X(0), g.y0 - g.Y(I0 * 1.16), 'la tangente à l’origine')
+        .repere('tau', g.X(TAU) - 16, g.y0 + 18, 32, 30, 't = τ');
+    },
+    voir: () => 'Établissement (E = 6 V, R = 50 Ω, L = 0,12 H, r = 10 Ω) : i part de 0 et monte vers I₀ = E/(R + r) = 100 mA ; la tangente à l’origine coupe i = I₀ à τ = 2 ms ; à τ, i = 63 mA ; régime permanent après 5τ = 10 ms.',
+    explication: [{ repere: 'courbe', texte: 'i monte progressivement : la bobine retarde l’établissement du courant.' }, { repere: 'tangente', texte: 'La tangente à l’origine coupe la droite i = I₀ à t = τ.' }, { repere: 'tau', texte: 'τ = L/(R + r) = 2 ms.' }],
+  },
+  rupture: {
+    titre: 'Rupture du courant : i(t) = I₀·e^{−t/τ}, τ lu par la tangente et par 37 %',
+    dessiner(c, A) {
+      const g = repereI(c, 'Rupture du courant (K en position 2)'); donnees(c); A.marque('axes'); c.pause(.3);
+      trace(c, g, iRu, { couleur: GR.i });
+      TCOL(c, 'i(t) = I₀·e^{−t/τ}', 128, { couleur: GR.i, taille: 19 });
+      c.texte('i(0) = I₀ = 100 mA', g.X(.3), g.Y(I0) - 12, { couleur: 'blanc', taille: 16 }); A.marque('courbe'); c.pause(.4);
+      c.ligne(g.X(0), g.Y(I0), g.X(TAU * 1.1), g.Y(-I0 * .1), { couleur: 'orange', largeur: 2.2, duree: .7 });
+      c.cercle(g.X(TAU), g.y0, 6, { couleur: 'orange', largeur: 2 });
+      TCOL(c, 'la tangente à l’origine', 168, { couleur: 'orange' }); TCOL(c, 'coupe l’axe des temps en τ', 192, { couleur: 'orange' });
+      A.marque('tangente'); c.pause(.4);
+      lecture(c, g, TAU, .37 * I0, { couleur: 'cyan' });
+      c.cercle(g.X(TAU), g.Y(iRu(TAU)), 6, { couleur: 'cyan', largeur: 2 });
+      c.texte('0,37·I₀ = 37 mA', g.X(TAU) + 14, g.Y(.37 * I0) - 10, { couleur: 'cyan', taille: 16 });
+      TCOL(c, 'i(τ) = 0,37·I₀ = 37 mA', 228, { couleur: 'cyan' }); A.marque('pourcent'); c.pause(.4);
+      c.texte('τ', g.X(TAU), g.y0 + 40, { couleur: 'vert', taille: 22, align: 'center' });
+      resultat(c, 'τ = 2 ms', XC, 270, { taille: 20 });
+      TCOL(c, '⚠ i ne tombe pas à 0', 316, { couleur: 'rose' }); TCOL(c, 'd’un coup : i est continu', 340, { couleur: 'rose' }); A.marque('tau');
+      c.repere('courbe', g.X(0), g.Y(I0), g.w, g.y0 - g.Y(I0), 'la courbe i(t)').repere('tau', g.X(TAU) - 16, g.y0 + 18, 32, 30, 't = τ');
+    },
+    voir: () => 'Rupture : i part de I₀ = 100 mA (continuité de i dans la bobine) et descend vers 0 ; la tangente à l’origine coupe l’axe des temps à τ = 2 ms ; à τ, i = 37 mA.',
+    explication: [{ repere: 'courbe', texte: 'À la rupture, i ne s’annule pas d’un coup : il descend depuis I₀.' }, { repere: 'tau', texte: 'À t = τ, i ne vaut plus que 37 % de I₀.' }],
+  },
+  ub: {
+    titre: 'Tension aux bornes de la bobine : u_b part de E et finit à r·I₀',
+    dessiner(c, A) {
+      c.texte('Établissement : u_b(t) et u_R(t)', 20, 30, { couleur: 'jaune', taille: 21 });
+      const g = graphe(c, { x: 72, y: 66, w: 420, h: 268, tmax: 12, ymax: 7, gradT: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], etiqT: v => v % 2 === 0,
+        gradY: [1, 2, 3, 4, 5, 6, 7], nomY: 'u (V)', nomT: 't (ms)' });
+      donnees(c); A.marque('axes'); c.pause(.3);
+      c.ligne(g.X(0), g.Y(E), g.X(12), g.Y(E), { couleur: 'blanc', largeur: 1.4, pointille: [9, 7], duree: .5 });
+      c.texte('E = 6 V', g.X(12), g.Y(E) - 10, { couleur: 'blanc', taille: 16, align: 'right' });
+      trace(c, g, t => R * iEt(t) / 1000, { couleur: GR.u_R });
+      c.texte('u_R = R·i', g.X(9), g.Y(5) - 12, { couleur: GR.u_R, taille: 17, align: 'center' });
+      TCOL(c, 'u_R = R·i : image de i', 128, { couleur: GR.u_R }); A.marque('uR'); c.pause(.4);
+      trace(c, g, t => E - R * iEt(t) / 1000, { couleur: GR.u_b });
+      c.texte('u_b', g.X(1.3), g.Y(4.6), { couleur: GR.u_b, taille: 18 });
+      TCOL(c, 'u_b = E − R·i', 160, { couleur: GR.u_b }); A.marque('ub'); c.pause(.4);
+      c.cercle(g.X(0), g.Y(E), 6, { couleur: 'cyan', largeur: 2 });
+      TCOL(c, 't = 0 : i = 0, donc', 200, { couleur: 'cyan' }); TCOL(c, 'u_b(0) = E = 6 V', 224, { couleur: 'cyan' });
+      TCOL(c, '⚠ u_b saute, i ne saute pas', 254, { couleur: 'rose', taille: 17 }); A.marque('depart'); c.pause(.4);
+      c.ligne(g.X(5 * TAU), g.Y(r * I0 / 1000), g.X(12), g.Y(r * I0 / 1000), { couleur: 'vert', largeur: 1.5, pointille: [5, 5], duree: .3 });
+      c.texte('r·I₀ = 1 V', g.X(12), g.Y(1) - 10, { couleur: 'vert', taille: 16, align: 'right' });
+      TCOL(c, 'régime permanent :', 296, { couleur: 'vert' }); resultat(c, 'u_b = r·I₀ = 1 V', XC, 334, { taille: 19 });
+      TCOL(c, 'la bobine agit comme r', 372, { couleur: 'faible', taille: 16 }); A.marque('permanent');
+      c.repere('u_b', g.X(0), g.Y(E), g.w, g.y0 - g.Y(E), 'la courbe u_b(t)').repere('depart', g.X(0) - 14, g.Y(E) - 14, 28, 28, 'u_b(0) = E')
+        .repere('permanent', g.X(6), g.Y(1) - 22, g.X(12) - g.X(6), 30, 'u_b = r·I₀ en régime permanent');
+    },
+    voir: () => 'Établissement : u_R = R·i monte de 0 à R·I₀ = 5 V (image de i) ; u_b = E − R·i part de E = 6 V (i = 0 à t = 0) et descend vers r·I₀ = 1 V en régime permanent ; u_b est discontinue, i est continu.',
+    explication: [{ repere: 'depart', texte: 'À t = 0, i = 0 : toute la tension E est aux bornes de la bobine.' }, { repere: 'permanent', texte: 'En régime permanent, la bobine se comporte comme sa résistance r : u_b = r·I₀.' }],
+  },
+};
+window.Elec.page({ id: 'banque_elec_rl_courbes', titre: 'Dipôle RL : établissement et rupture du courant', vues: VUES,
+  texte: 'Croquis exacts du dipôle RL (E = 6 V, R = 50 Ω, L = 0,12 H, r = 10 Ω, τ = 2 ms, I₀ = 100 mA). Vue etablissement : i = I₀(1 − e^(−t/τ)), tangente, 63 %. Vue rupture : i = I₀·e^(−t/τ), 37 %. Vue ub : u_b = E − R·i, de E à r·I₀.' });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

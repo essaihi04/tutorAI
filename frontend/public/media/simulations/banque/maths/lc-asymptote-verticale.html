@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Asymptote verticale : rapproche x de a</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : deux points de la courbe s’approchent de la droite x = a, l’un par la gauche, l’autre par la droite ; f(x) part vers l’infini et la droite x = a est une asymptote verticale"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/maths/lc-kit.js"></script>
+<script>
+/*
+ * Banque du mode libre — Limites et continuité (K1) / Dérivation (K6) : l’asymptote verticale, à MANIPULER.
+ * Vues : ?vue=opposes  f(x) = 1 + 3/(x − 2) : −∞ à gauche de 2, +∞ à droite ;
+ *        ?vue=meme_signe f(x) = 1 + 2/(x − 1)² : +∞ des deux côtés de 1.
+ * L’élève glisse N (à gauche de a) et M (à droite de a) : le tableau de valeurs et la flèche au bord du cadre montrent
+ * f(x) qui part vers l’infini. Courbes calculées point par point (aucun dessin à main levée).
+ * Moments : repere, courbe_tracee, gauche, droite, asymptote, limites (= fin).
+ */
+const B = window.BanqueMaths, fr = B.fr, val = B.val;
+const GEO = { x0: 40, y0: 40, w: 390, h: 340 };
+const RX = 472;
+
+function vue(cfg) {
+  const OPT = { ...GEO, ...cfg.repere };
+  const f = cfg.f, a = cfg.a;
+  const signe = (v) => (v > 0 ? '+∞' : '−∞');
+  return {
+    titre: cfg.titre,
+    params: {
+      x_g: { min: cfg.gauche[0], max: a - 0.01, pas: 0.01, defaut: cfg.gauche[1], sens: `abscisse du point N (x < ${fr(a)})` },
+      x_d: { min: a + 0.01, max: cfg.droite[0], pas: 0.01, defaut: cfg.droite[1], sens: `abscisse du point M (x > ${fr(a)})` },
+    },
+    dessiner(c, K) {
+      const G = K.axes(OPT); c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère');
+      K.marque('repere');
+      K.anime(2.4, (p) => B.courbePart(K, G, f, OPT.xmin, OPT.xmax, p, { couleur: 'cyan' }));
+      c.texte('(C_f)', G.X(cfg.etiquette[0]), G.Y(cfg.etiquette[1]), { couleur: 'cyan', taille: 18 });
+      c.texte(cfg.formule, RX, 66, { couleur: 'jaune', taille: 21 });
+      K.marque('courbe_tracee');
+      const xg = K.P.x_g, xd = K.P.x_d;
+      // à gauche de a
+      c.pause(.2);
+      c.texte(`x → ${fr(a)}⁻ (à gauche de ${fr(a)})`, RX, 112, { couleur: 'blanc', taille: 17 });
+      const TG = { x: RX, y: 140, lw: 44, cw: 48, ih: 26, titres: ['x', 'f(x)'] };
+      B.tableau(c, TG, []);
+      const dg = cfg.depart[0];
+      K.anime(3, (p) => {
+        const x = dg + (xg - dg) * MathsTableau.EASE(p);
+        B.tableau(c, TG, cfg.valsG.filter((s) => p >= 1 || x >= s - 1e-9).map((s) => [fr(s), val(f(s))]), { sansCadre: true });
+        B.tableau(c, TG, [null, null, null, null, [fr(x), val(f(x), 0)]].map((v) => v || [null, null]), { sansCadre: true, couleurs: [, , , , 'jaune'] });
+        B.point(c, G, x, f(x), 'N', { gauche: true });
+      });
+      c.repere('point_n', B.prise(G, xg, f(xg))[0] - 14, B.prise(G, xg, f(xg))[1] - 14, 28, 28, 'le point N, à gauche');
+      c.repere('valeurs_gauche', RX - 4, 118, 290, 52, 'les valeurs de f(x) à gauche');
+      K.marque('gauche');
+      // à droite de a
+      c.pause(.3);
+      c.texte(`x → ${fr(a)}^{+} (à droite de ${fr(a)})`, RX, 198, { couleur: 'blanc', taille: 17 });
+      const TD = { x: RX, y: 226, lw: 44, cw: 48, ih: 26, titres: ['x', 'f(x)'] };
+      B.tableau(c, TD, []);
+      const dd = cfg.depart[1];
+      K.anime(3, (p) => {
+        const x = dd + (xd - dd) * MathsTableau.EASE(p);
+        B.tableau(c, TD, cfg.valsD.filter((s) => p >= 1 || x <= s + 1e-9).map((s) => [fr(s), val(f(s))]), { sansCadre: true });
+        B.tableau(c, TD, [null, null, null, null, [fr(x), val(f(x), 0)]].map((v) => v || [null, null]), { sansCadre: true, couleurs: [, , , , 'jaune'] });
+        B.point(c, G, x, f(x), 'M');
+      });
+      c.repere('point_m', B.prise(G, xd, f(xd))[0] - 14, B.prise(G, xd, f(xd))[1] - 14, 28, 28, 'le point M, à droite');
+      c.repere('valeurs_droite', RX - 4, 204, 290, 52, 'les valeurs de f(x) à droite');
+      K.marque('droite');
+      // l'asymptote
+      c.pause(.3);
+      B.verticale(c, G, a);
+      c.texte(`x = ${fr(a)}`, G.X(a) - 8, G.y0 + (cfg.labelY ?? 74), { couleur: "blanc", taille: 18, align: "right" });
+      c.repere('asymptote', G.X(a) - 12, G.y0, 24, G.h, `la droite x = ${fr(a)}`);
+      K.marque('asymptote');
+      c.pause(.3);
+      c.texte(`x → ${fr(a)}⁻ : f(x) → ${signe(cfg.limG)}`, RX, 292, { couleur: 'blanc', taille: 18 });
+      c.texte(`x → ${fr(a)}^{+} : f(x) → ${signe(cfg.limD)}`, RX, 320, { couleur: 'blanc', taille: 18 });
+      c.rect(RX - 8, 334, 290, 34, { couleur: 'vert', arrondi: 8, largeur: 1.6 });
+      c.texte(`x = ${fr(a)} : asymptote verticale à (C_f)`, RX, 357, { couleur: 'vert', taille: 17, max: 276 });
+      c.texte(cfg.piege, RX, 394, { couleur: 'rose', taille: 15, max: 286 });
+      c.repere('limites', RX - 8, 272, 294, 100, 'les deux limites et l’asymptote verticale');
+      K.marque('limites');
+    },
+    poignees(K) {
+      const G = K.grille(OPT), pg = B.prise(G, K.P.x_g, f(K.P.x_g)), pd = B.prise(G, K.P.x_d, f(K.P.x_d));
+      return [
+        { id: 'x_g', x: pg[0], y: pg[1], bouger: (px, py) => ({ x_g: G.inv(px, py)[0] }) },
+        { id: 'x_d', x: pd[0], y: pd[1], bouger: (px, py) => ({ x_d: G.inv(px, py)[0] }) },
+      ];
+    },
+    lecture: (K) => `N en x = ${fr(K.P.x_g)} : f(x) ${val(f(K.P.x_g), 0).startsWith('≈') ? '' : '= '}${val(f(K.P.x_g), 0)} ; M en x = ${fr(K.P.x_d)} : f(x) ${val(f(K.P.x_d), 0).startsWith('≈') ? '' : '= '}${val(f(K.P.x_d), 0)}. Plus x s’approche de ${fr(a)}, plus |f(x)| est grand.`,
+    decrire: (K) => ({
+      repere: `Un repère : x de ${fr(OPT.xmin)} à ${fr(OPT.xmax)}, y de ${fr(OPT.ymin)} à ${fr(OPT.ymax)}.`,
+      courbe_tracee: `La courbe (Cf) de ${cfg.dit} (cyan), en deux morceaux de part et d’autre de x = ${fr(a)}, et sa formule à droite.`,
+      gauche: `Le point N (jaune) glisse sur la courbe vers x = ${fr(K.P.x_g)}, à gauche de ${fr(a)} ; le tableau se remplit : ${cfg.valsG.map((s) => `f(${fr(s)}) = ${fr(f(s))}`).join(' ; ')} : f(x) part vers ${signe(cfg.limG)}.`,
+      droite: `Le point M (jaune) glisse vers x = ${fr(K.P.x_d)}, à droite de ${fr(a)} ; ${cfg.valsD.map((s) => `f(${fr(s)}) = ${fr(f(s))}`).join(' ; ')} : f(x) part vers ${signe(cfg.limD)}. Un point sorti du cadre est montré par une flèche au bord.`,
+      asymptote: `La droite x = ${fr(a)} est tracée en pointillé blanc : les deux branches la longent sans la toucher.`,
+      limites: `Écrit à droite : x → ${fr(a)}⁻ : f(x) → ${signe(cfg.limG)} ; x → ${fr(a)}⁺ : f(x) → ${signe(cfg.limD)} ; encadré en vert : x = ${fr(a)} est asymptote verticale à (Cf). En rose : ${cfg.piege}`,
+    }),
+    motifs: { repere: 'le repère', courbe_tracee: 'la courbe', gauche: 'N s’approche par la gauche', droite: 'M s’approche par la droite', asymptote: `la droite x = ${fr(a)}`, limites: 'les limites et l’asymptote' },
+    explication: [
+      { repere: 'point_n', texte: `N s’approche de ${fr(a)} par la gauche : f(x) ${cfg.limG > 0 ? 'monte' : 'descend'} sans s’arrêter.` },
+      { repere: 'point_m', texte: `M s’approche de ${fr(a)} par la droite : f(x) ${cfg.limD > 0 ? 'monte' : 'descend'} sans s’arrêter.` },
+      { repere: 'asymptote', texte: `La courbe longe la droite x = ${fr(a)} sans jamais la toucher : ${fr(a)} n’est pas dans le domaine.` },
+      { repere: 'limites', texte: `Une limite infinie quand x tend vers ${fr(a)} : la droite x = ${fr(a)} est asymptote verticale.` },
+    ],
+    finale: 'Glisse N ou M vers la droite pointillée : regarde f(x) dans le tableau.',
+  };
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_lc_asymptote_verticale', titre: 'Asymptote verticale',
+  texte: 'Visuel de la banque : deux points de la courbe (N à gauche, M à droite) s’approchent de la valeur interdite a ; l’élève les glisse, le tableau montre f(x) qui part vers l’infini ; la droite x = a est asymptote verticale',
+  vues: {
+    opposes: vue({
+      titre: 'f(x) = 1 + 3/(x − 2) : −∞ à gauche de 2, +∞ à droite',
+      dit: 'f(x) = 1 + 3/(x − 2)',
+      f: (x) => 1 + 3 / (x - 2), a: 2,
+      formule: 'f(x) = 1 + ⟦3|x − 2⟧',
+      repere: { xmin: -2, xmax: 6, ymin: -8, ymax: 10, gx: [[-1, '−1'], [1, '1'], [3, '3'], [4, '4'], [5, '5']], gy: [[-6, '−6'], [-3, '−3'], [3, '3'], [6, '6'], [9, '9']] },
+      etiquette: [4.3, 3.6],
+      gauche: [-1.8, 1.95], droite: [5.8, 2.05], depart: [0, 4],
+      valsG: [1, 1.5, 1.9, 1.99], valsD: [3, 2.5, 2.1, 2.01],
+      limG: -1, limD: 1,
+      piege: '⚠ 2 ∉ D_f : la courbe ne coupe jamais x = 2',
+    }),
+    meme_signe: vue({
+      titre: 'f(x) = 1 + 2/(x − 1)² : +∞ des deux côtés de 1',
+      dit: 'f(x) = 1 + 2/(x − 1)²',
+      f: (x) => 1 + 2 / ((x - 1) * (x - 1)), a: 1,
+      formule: 'f(x) = 1 + ⟦2|(x − 1)²⟧',
+      repere: { xmin: -2.5, xmax: 4.5, ymin: -2, ymax: 12, gx: [[-2, '−2'], [-1, '−1'], [2, '2'], [3, '3'], [4, '4']], gy: [[3, '3'], [6, '6'], [9, '9']] },
+      etiquette: [2.6, 3.4], labelY: 326,
+      gauche: [-2.3, 0.95], droite: [4.3, 1.05], depart: [-1, 3],
+      valsG: [0, 0.5, 0.9, 0.99], valsD: [2, 1.5, 1.1, 1.01],
+      limG: 1, limD: 1,
+      piege: '⚠ étudier les deux côtés : ici, deux fois +∞',
+    }),
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -48,7 +48,7 @@ def test_l_index_range_et_cree(tmp_path, monkeypatch):
     (tmp_path / "math_x.json").write_text(json.dumps({
         "deck_id": "math_x", "titre": "Limites",
         "competences": {"K1": {"cle": True, "difficile": True, "pourquoi": "national"}},
-        "existants": [{"id": "schema:math_croquis_asymptotes", "competences": ["K1"], "methode": "croquis"}],
+        "existants": [{"id": "schema:math_croquis_tvi", "competences": ["K1"], "methode": "croquis"}],
         "nouveaux": [{"id": "visuel:maths_essai", "titre": "Asymptote verticale exacte",
                       "url": "/media/simulations/banque/maths/essai.html", "methode": "manipulable",
                       "competences": ["K1"], "notions": ["asymptote verticale"]}],
@@ -60,9 +60,9 @@ def test_l_index_range_et_cree(tmp_path, monkeypatch):
         cree = items["visuel:maths_essai"]
         assert cree["type"] == "simulation" and cree["methode"] == "manipulable" and cree["matiere"] == "maths"
         assert cree["competences"] == ["math_x/K1"] and cree["ouvrir"]["url"].endswith("essai.html")
-        assert "math_x/K1" in items["schema:math_croquis_asymptotes"]["competences"]
+        assert "math_x/K1" in items["schema:math_croquis_tvi"]["competences"]
         choisis = banque.candidats("explique", items.values(), competence="math_x/K1")
-        assert {c["id"] for c in choisis} == {"visuel:maths_essai", "schema:math_croquis_asymptotes"}
+        assert {c["id"] for c in choisis} == {"visuel:maths_essai", "schema:math_croquis_tvi"}
     finally:
         banque.banque_fixe.cache_clear()
 
@@ -178,3 +178,10 @@ def test_le_profil_expose_la_methode_par_matiere(monkeypatch):
     assert set(m) == {"maths", "pc", "svt"}
     assert m["maths"]["d_abord"] == "croquis" and m["maths"]["connu"] and not m["svt"]["connu"]
     assert m["maths"]["classement"][0]["methode"] == "croquis"
+
+
+def test_les_figures_inexactes_sont_ecartees_de_la_banque():
+    # 05/12/2026 : le croquis des asymptotes en courbes de Bézier sortait en tête pour « asymptote verticale »
+    ids = {it["id"] for it in banque.banque_fixe()}
+    assert "schema:math_croquis_asymptotes" in banque.ecartes()
+    assert not (banque.ecartes() & ids)

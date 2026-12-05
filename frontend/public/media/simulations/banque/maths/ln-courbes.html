@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La fonction ln en croquis — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis à la craie de la fonction logarithme népérien : courbes exactes, limites, propriétés"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — cours « Fonctions logarithmiques » (math_ch5_fonctions_ln).
+ * Croquis légendés : la figure se dessine à la craie puis reste. Toutes les courbes sont CALCULÉES point par point
+ * (Math.log), échantillonnées finement près de 0 : la branche de ln descend jusqu’au bord du cadre en longeant x = 0.
+ * Vues : ?vue=croquis | croissances | proprietes | abs. La courbe de ln est rouge, comme dans le cours.
+ *   croquis      : repere, asymptote, courbe, points, tangente, limites, inegalite.
+ *   croissances  : quotient, maximum, produit, minimum, bilan.
+ *   proprietes   : courbe, ln2_ln3, ln6, ln4, demi, regles, piege.
+ *   abs          : droite, gauche, pentes, primitive, exemple.
+ */
+const fr = MathsTableau.fr, R = Lexique.maths;
+/* Une fraction ⟦num|dén⟧ qui contient un exposant (x², x^{n}) : exposants.js prenait toute la ligne et la fraction
+ * restait écrite telle quelle. La ligne passe d’abord par les fractions du kit ; chaque étage reçoit ensuite ses exposants. */
+{ const P = Tableau.Craie.prototype, t0 = P.texte; if (!P.__fracExp) { P.__fracExp = true; P.texte = function (s, x, y, o = {}) { s = String(s); return s.includes('⟦') ? this._texteFractions(s, x, y, o) : t0.call(this, s, x, y, o); }; } }
+const ln = Math.log, E = Math.E;
+
+/** Les abscisses d’échantillonnage de [a ; b] : régulières, plus une suite géométrique près de a quand a est proche de 0. */
+function abscisses(a, b, n = 260) {
+  const xs = [];
+  for (let i = 0; i <= n; i++) xs.push(a + (b - a) * i / n);
+  if (a > 0 && a < 1) { const m = Math.min(b, 1.2); for (let i = 0; i <= 120; i++) xs.push(a * Math.pow(m / a, i / 120)); }
+  if (b < 0 && b > -1) { const m = Math.max(a, -1.2); for (let i = 0; i <= 120; i++) xs.push(b * Math.pow(m / b, i / 120)); }
+  return xs.sort((u, v) => u - v);
+}
+/** Courbe exacte y = f(x) sur [a ; b], tracée jusqu’à la fraction p (en nombre de points), coupée au bord du repère. */
+function courbe(c, G, f, a, b, p = 1, o = {}) {
+  if (p <= 0) return;
+  let xs = abscisses(a, b, o.n || 260);
+  if (o.depuisFin) xs = xs.reverse();
+  xs = xs.slice(0, Math.max(2, Math.ceil(xs.length * Math.min(1, p))));
+  const lo = G.ymin, hi = G.ymax, morceaux = [[]];
+  let prec = null;
+  for (const x of xs) {
+    const y = f(x), ok = Number.isFinite(y) && y >= lo && y <= hi, cur = morceaux[morceaux.length - 1];
+    if (ok) {
+      if (!cur.length && prec && Number.isFinite(prec[1])) {   // on entre dans le cadre : point exact sur le bord
+        const yb = prec[1] < lo ? lo : hi, t = (yb - prec[1]) / (y - prec[1]);
+        cur.push([G.X(prec[0] + (x - prec[0]) * t), G.Y(yb)]);
+      }
+      cur.push([G.X(x), G.Y(y)]);
+    } else if (cur.length) {                                      // on sort du cadre : point exact sur le bord
+      if (Number.isFinite(y) && prec) { const yb = y < lo ? lo : hi, t = (yb - prec[1]) / (y - prec[1]); cur.push([G.X(prec[0] + (x - prec[0]) * t), G.Y(yb)]); }
+      morceaux.push([]);
+    }
+    prec = [x, y];
+  }
+  for (const pts of morceaux) if (pts.length > 1) MathsTableau.trace(c, pts, { tremble: .35, couleur: o.couleur || 'rouge', largeur: o.largeur ?? 2.8 });
+}
+/** Texte encadré ; renvoie [x, y, w, h]. */
+function encadre(c, s, x, y, taille, couleur, coulTexte) {
+  const w = c.largeurTexte(s, taille) + 18, h = s.includes('⟦') ? taille * 2.1 + 10 : taille + 14, dy = s.includes('⟦') ? taille * .75 : 0;
+  c.texte(s, x, y, { couleur: coulTexte || couleur, taille });
+  c.rect(x - 9, y - taille - 4 - dy, w, h, { couleur, arrondi: 8, largeur: 1.6 });
+  return [x - 9, y - taille - 4 - dy, w, h];
+}
+
+/* ── Vue « croquis » : la courbe de ln, légendée ─────────────────────────────────────────────────────────── */
+const GC = { x0: 46, y0: 54, w: 430, h: 326, xmin: -0.7, xmax: 8.4, ymin: -3.5, ymax: 2.7,
+  gx: [[1, '1'], [2, '2'], [E, ''], [4, '4'], [5, '5'], [6, '6'], [7, '7'], [8, '8']], gy: [[1, '1'], [2, '2'], [-1, '−1'], [-2, '−2'], [-3, '−3']] };
+const XR = 500;
+
+/* ── Vue « croissances » ─────────────────────────────────────────────────────────────────────────────────── */
+const GQ = { x0: 40, y0: 66, w: 330, h: 220, xmin: -1, xmax: 20.5, ymin: -1.05, ymax: 0.62, gx: [[E, ''], [5, '5'], [10, '10'], [15, '15'], [20, '20']], gy: [[-1, '−1'], [0.5, '0,5']] };
+const GP = { x0: 440, y0: 66, w: 290, h: 220, xmin: -0.25, xmax: 1.7, ymin: -0.62, ymax: 0.85, gx: [[0.5, '0,5'], [1, '1'], [1.5, '1,5']], gy: [[0.5, '0,5'], [-0.5, '−0,5']] };
+
+/* ── Vue « proprietes » ──────────────────────────────────────────────────────────────────────────────────── */
+const GA = { x0: 46, y0: 46, w: 430, h: 330, xmin: -0.4, xmax: 7.4, ymin: -1.25, ymax: 2.25,
+  gx: [[0.5, ''], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7']], gy: [[1, '1'], [2, '2'], [-1, '−1']] };
+
+/* ── Vue « abs » ─────────────────────────────────────────────────────────────────────────────────────────── */
+const GB = { x0: 40, y0: 50, w: 440, h: 320, xmin: -6.5, xmax: 6.5, ymin: -3.4, ymax: 2.3,
+  gx: [[-6, '−6'], [-4, '−4'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [4, '4'], [6, '6']], gy: [[1, '1'], [2, '2'], [-1, '−1'], [-2, '−2'], [-3, '−3']] };
+
+/** Segment de tangente à y = g(x) en x0, de pente m, de demi-longueur L px, gardé dans le repère. */
+function tangente(c, G, x0, y0, m, L, couleur = 'orange') { R.tangente(c, G, x0, y0, m, { demi: L, couleur, largeur: 2.4 }); }
+/** Un segment vertical épais (hauteur lue sur l’axe des ordonnées). */
+function hauteur(c, G, x, y1, y2, couleur, dx = 0) { c.ligne(G.X(x) + dx, G.Y(y1), G.X(x) + dx, G.Y(y2), { couleur, largeur: 5 }); }
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_croquis', titre: 'Fonction logarithme népérien',
+  texte: 'Croquis légendés de la banque (cours Fonctions logarithmiques), courbes exactes : la courbe de ln avec l’asymptote x = 0, ln 1 = 0, ln e = 1, la tangente y = x − 1 ; les croissances comparées (ln x)/x → 0 et x ln x → 0 ; les propriétés algébriques lues comme des hauteurs ; ln|x| primitive de 1/x',
+  vues: {
+    croquis: {
+      titre: 'La courbe de ln',
+      dessiner(c, K) {
+        K.titre('La courbe de ln');
+        const G = K.axes(GC);
+        K.marque('repere');
+        c.pause(.2);
+        R.asymptote(c, G, { x: 0 });
+        c.texte('x = 0', G.X(0) - 8, G.Y(-2.5), { couleur: 'blanc', taille: 17, align: 'right' });
+        c.repere('asymptote', G.X(0) - 50, G.y0, 60, G.h, 'l’asymptote verticale x = 0');
+        K.marque('asymptote');
+        c.pause(.2);
+        K.anime(2.6, p => courbe(c, G, ln, Math.exp(G.ymin - .02), 8.2, p));
+        c.texte('ln', G.X(7.7), G.Y(ln(7.7)) - 14, { couleur: 'rouge', taille: 22, align: 'center' });
+        c.repere('courbe', G.X(0), G.y0, G.w - (G.X(0) - G.x0), G.h, 'la courbe de ln');
+        K.marque('courbe');
+        c.pause(.3);
+        K.rond(G, 1, 0, true, 'jaune');
+        c.texte('(1 ; 0)', G.X(1) - 8, G.Y(0) - 10, { couleur: 'jaune', taille: 16, align: 'right' });
+        K.proj(G, E, 1, { lx: 'e', couleurTexte: 'jaune', taille: 17 });
+        K.rond(G, E, 1, true, 'jaune');
+        c.texte('(e ; 1)', G.X(E) + 10, G.Y(1) + 30, { couleur: 'jaune', taille: 16 });
+        c.texte('ln 1 = 0 ; ln e = 1', XR, 62, { couleur: 'jaune', taille: 20 });
+        c.texte('e ≈ 2,718', XR, 90, { couleur: 'blanc', taille: 17 });
+        c.repere('points', G.X(0.6), G.Y(1.4), G.X(3.6) - G.X(0.6), G.Y(-0.5) - G.Y(1.4), 'les points (1 ; 0) et (e ; 1)');
+        K.marque('points');
+        c.pause(.3);
+        tangente(c, G, 1, 0, 1, 112);
+        c.texte('y = x − 1', G.X(2.5) + 6, G.Y(1.5) - 10, { couleur: 'orange', taille: 17 });
+        c.repere('tangente', G.X(-0.5), G.Y(1.6), G.X(3.4) - G.X(-0.5), G.Y(-1.6) - G.Y(1.6), 'la tangente en 1 : y = x − 1');
+        K.marque('tangente');
+        c.pause(.3);
+        c.texte('x → 0⁺ : ln x → −∞', XR, 130, { couleur: 'blanc', taille: 18 });
+        c.texte('asymptote verticale x = 0', XR, 158, { couleur: 'vert', taille: 18 });
+        c.texte('x → +∞ : ln x → +∞', XR, 196, { couleur: 'blanc', taille: 18 });
+        c.texte('et ⟦ln x|x⟧ → 0 :', XR, 236, { couleur: 'blanc', taille: 18 });
+        c.texte('branche parabolique de', XR, 270, { couleur: 'vert', taille: 17 });
+        c.texte('direction l’axe des abscisses', XR, 294, { couleur: 'vert', taille: 16 });
+        c.repere('limites', XR - 6, 108, 255, 194, 'les limites aux bornes et leur lecture');
+        K.marque('limites');
+        c.pause(.3);
+        c.texte('ln x ≤ x − 1 : la courbe', XR, 332, { couleur: 'orange', taille: 17 });
+        c.texte('reste sous sa tangente', XR, 356, { couleur: 'orange', taille: 17 });
+        c.texte('⚠ ln x existe seulement si x > 0', XR, 392, { couleur: 'rose', taille: 16 });
+        c.repere('inegalite', XR - 6, 312, 255, 88, 'ln x ≤ x − 1 ; ln x seulement pour x > 0');
+        K.marque('inegalite');
+      },
+      decrire: {
+        repere: 'Un repère gradué (x de −0,7 à 8,4 ; y de −3,5 à 2,7).',
+        asymptote: 'L’axe des ordonnées est repassé en pointillé blanc : l’asymptote verticale x = 0.',
+        courbe: 'La courbe exacte de ln en rouge : elle part du bas du cadre en longeant l’axe x = 0 (ln x → −∞ quand x → 0⁺), coupe l’axe en 1 et monte de plus en plus lentement.',
+        points: 'Les points jaunes (1 ; 0) et (e ; 1), avec les pointillés vers e et 1 ; écrit : « ln 1 = 0 ; ln e = 1 », « e ≈ 2,718 ».',
+        tangente: 'La tangente en 1, en orange : y = x − 1.',
+        limites: 'À droite : « x → 0⁺ : ln x → −∞ », « asymptote verticale x = 0 », « x → +∞ : ln x → +∞ », « et (ln x)/x → 0 : branche parabolique de direction l’axe des abscisses ».',
+        inegalite: '« ln x ≤ x − 1 : la courbe reste sous sa tangente » ; en rose : « ln x existe seulement si x > 0 ».',
+      },
+      explication: [
+        { repere: 'asymptote', texte: 'Près de 0, ln x descend sans fin : la courbe longe l’axe x = 0, c’est une asymptote verticale.' },
+        { repere: 'points', texte: 'ln 1 = 0 et ln e = 1 : deux points à connaître par cœur.' },
+        { repere: 'tangente', texte: 'La tangente en 1 a pour équation y = x − 1, et la courbe reste dessous.' },
+        { repere: 'limites', texte: 'En +∞, ln x tend vers +∞ mais (ln x)/x tend vers 0 : branche parabolique.' },
+      ],
+      finale: 'La courbe de ln : asymptote x = 0, (1 ; 0), (e ; 1), tangente y = x − 1.',
+    },
+
+    croissances: {
+      titre: 'Croissances comparées',
+      dessiner(c, K) {
+        K.titre('Croissances comparées');
+        const q = (x) => ln(x) / x, pr = (x) => x * ln(x);
+        const G1 = K.axes(GQ);
+        K.anime(2.2, p => courbe(c, G1, q, Math.exp(-0.2) * 0.43, 20.3, p, { couleur: 'cyan' }));
+        c.texte('y = ⟦ln x|x⟧', G1.X(13), G1.Y(0.38), { couleur: 'cyan', taille: 18 });
+        c.repere('quotient', G1.x0, G1.y0, G1.w, G1.h, 'la courbe de (ln x)/x');
+        K.marque('quotient');
+        c.pause(.2);
+        K.proj(G1, E, 1 / E, { lx: 'e', couleurTexte: 'jaune', taille: 16 });
+        K.rond(G1, E, 1 / E, true, 'jaune');
+        c.texte('max ⟦1|e⟧', G1.X(E) + 10, G1.Y(1 / E) - 14, { couleur: 'jaune', taille: 16 });
+        c.fleche(G1.X(14.5), G1.Y(q(14.5)) + 16, G1.X(19.6), G1.Y(q(19.6)) + 12, { couleur: 'vert', largeur: 2 });
+        c.texte('x → +∞ : ⟦ln x|x⟧ → 0', G1.x0 + 10, G1.y0 + G1.h + 44, { couleur: 'vert', taille: 19 });
+        c.repere('maximum', G1.X(1.5), G1.Y(0.62), G1.X(5) - G1.X(1.5), 50, 'le maximum (e ; 1/e)');
+        K.marque('maximum');
+        c.pause(.3);
+        const G2 = K.axes(GP);
+        K.anime(2, p => courbe(c, G2, pr, 1e-4, 1.62, p, { couleur: 'violet' }));
+        c.texte('y = x ln x', G2.X(1.05), G2.Y(0.62), { couleur: 'violet', taille: 18, align: 'right' });
+        K.rond(G2, 0, 0, false, 'jaune');
+        c.repere('produit', G2.x0, G2.y0, G2.w, G2.h, 'la courbe de x ln x');
+        K.marque('produit');
+        c.pause(.2);
+        K.proj(G2, 1 / E, -1 / E, { lx: '', couleurTexte: 'jaune' });
+        K.rond(G2, 1 / E, -1 / E, true, 'jaune');
+        c.texte('min −⟦1|e⟧ en ⟦1|e⟧', G2.X(1 / E) + 12, G2.Y(-1 / E) + 30, { couleur: 'jaune', taille: 16 });
+        c.texte('x → 0⁺ : x ln x → 0', G2.x0 + 6, G2.y0 + G2.h + 44, { couleur: 'vert', taille: 19 });
+        c.repere('minimum', G2.X(0), G2.Y(-0.2), G2.X(1.2) - G2.X(0), G2.Y(-0.62) - G2.Y(-0.2) + 20, 'le minimum et la limite en 0⁺');
+        K.marque('minimum');
+        c.pause(.3);
+        c.texte('x « l’emporte » sur ln x : n ∈ ℕ*,  ⟦ln x|x^{n}⟧ → 0 (x → +∞)  et  x^{n} ln x → 0 (x → 0⁺)', 30, 396, { couleur: 'jaune', taille: 18, max: 710 });
+        c.repere('bilan', 24, 372, 712, 36, 'les croissances comparées');
+        K.marque('bilan');
+      },
+      decrire: {
+        quotient: 'À gauche, la courbe exacte de (ln x)/x en cyan : elle monte depuis −∞ près de 0, puis redescend vers l’axe des abscisses.',
+        maximum: 'Son maximum jaune (e ; 1/e) ; une flèche verte le long de la courbe vers l’axe ; écrit en vert : « x → +∞ : (ln x)/x → 0 » (asymptote horizontale y = 0).',
+        produit: 'À droite, la courbe exacte de x ln x en violet, qui part de l’origine (rond vide : 0 est exclu).',
+        minimum: 'Son minimum jaune −1/e en 1/e ; écrit en vert : « x → 0⁺ : x ln x → 0 ».',
+        bilan: 'En bas, en jaune : « x l’emporte sur ln x : (ln x)/xⁿ → 0 en +∞ et xⁿ ln x → 0 en 0⁺ ».',
+      },
+      explication: [
+        { repere: 'quotient', texte: 'ln x tend vers +∞ mais beaucoup moins vite que x : le quotient (ln x)/x tend vers 0.' },
+        { repere: 'minimum', texte: 'Près de 0, ln x tend vers −∞ mais x tend vers 0 plus fort : x ln x tend vers 0.' },
+        { repere: 'bilan', texte: 'C’est x qui l’emporte sur ln x, dans les deux cas.' },
+      ],
+      finale: 'Croissances comparées : (ln x)/x → 0 en +∞, x ln x → 0 en 0⁺.',
+    },
+
+    proprietes: {
+      titre: 'Les propriétés de ln, lues comme des hauteurs',
+      dessiner(c, K) {
+        K.titre('ln(ab) = ln a + ln b : des hauteurs qui s’ajoutent');
+        const G = K.axes(GA);
+        K.anime(2, p => courbe(c, G, ln, Math.exp(G.ymin - .02), 7.2, p));
+        c.texte('ln', G.X(7.05), G.Y(ln(7.05)) - 12, { couleur: 'rouge', taille: 20, align: 'center' });
+        K.marque('courbe');
+        c.pause(.3);
+        const l2 = ln(2), l3 = ln(3);
+        hauteur(c, G, 2, 0, l2, 'cyan'); K.rond(G, 2, l2, true, 'cyan');
+        c.texte('ln 2', G.X(2) - 8, G.Y(l2 / 2) + 6, { couleur: 'cyan', taille: 17, align: 'right' });
+        hauteur(c, G, 3, 0, l3, 'violet'); K.rond(G, 3, l3, true, 'violet');
+        c.texte('ln 3', G.X(3) + 8, G.Y(l3 / 2) + 6, { couleur: 'violet', taille: 17 });
+        c.repere('ln2_ln3', G.X(1.5), G.Y(1.3), G.X(3.6) - G.X(1.5), G.Y(0) - G.Y(1.3), 'les hauteurs ln 2 et ln 3');
+        K.marque('ln2_ln3');
+        c.pause(.3);
+        hauteur(c, G, 6, 0, l2, 'cyan');
+        hauteur(c, G, 6, l2, l2 + l3, 'violet');
+        K.rond(G, 6, ln(6), true, 'jaune');
+        c.texte('ln 6 = ln 2 + ln 3', G.X(6) - 10, G.Y(ln(6)) - 16, { couleur: 'jaune', taille: 17, align: 'right' });
+        c.repere('ln6', G.X(5.5), G.Y(2.1), G.X(6.5) - G.X(5.5), G.Y(0) - G.Y(2.1), 'ln 6 = ln 2 + ln 3');
+        K.marque('ln6');
+        c.pause(.3);
+        hauteur(c, G, 4, 0, l2, 'cyan');
+        hauteur(c, G, 4, l2, 2 * l2, 'cyan', 0);
+        c.ligne(G.X(4) - 7, G.Y(l2), G.X(4) + 7, G.Y(l2), { couleur: 'blanc', largeur: 2 });
+        K.rond(G, 4, ln(4), true, 'jaune');
+        c.texte('ln 4 = 2 ln 2', G.X(4) + 10, G.Y(l2 * 0.7), { couleur: 'jaune', taille: 17 });
+        c.repere('ln4', G.X(3.6), G.Y(1.6), G.X(5.6) - G.X(3.6), G.Y(0) - G.Y(1.6), 'ln 4 = 2 ln 2');
+        K.marque('ln4');
+        c.pause(.3);
+        hauteur(c, G, 0.5, 0, -l2, 'cyan');
+        K.rond(G, 0.5, -l2, true, 'jaune');
+        c.texte('ln ⟦1|2⟧ = −ln 2', G.X(0.5) + 12, G.Y(-l2) + 26, { couleur: 'jaune', taille: 17 });
+        c.repere('demi', G.X(0.2), G.Y(0), G.X(2.6) - G.X(0.2), G.Y(-1.2) - G.Y(0), 'ln(1/2) = −ln 2');
+        K.marque('demi');
+        c.pause(.3);
+        const x = XR + 6;
+        c.texte('a > 0 et b > 0 :', x, 62, { couleur: 'blanc', taille: 18 });
+        c.texte('ln(ab) = ln a + ln b', x, 100, { couleur: 'jaune', taille: 19 });
+        c.texte('ln ⟦1|a⟧ = −ln a', x, 150, { couleur: 'jaune', taille: 19 });
+        c.texte('ln ⟦a|b⟧ = ln a − ln b', x, 208, { couleur: 'jaune', taille: 19 });
+        c.texte('ln(a^{n}) = n ln a  (n ∈ ℤ)', x, 254, { couleur: 'jaune', taille: 19 });
+        c.texte('ln √a = ⟦1|2⟧ ln a', x, 302, { couleur: 'jaune', taille: 19 });
+        c.repere('regles', x - 8, 40, 250, 280, 'les propriétés algébriques de ln');
+        K.marque('regles');
+        c.pause(.3);
+        c.texte('⚠ ln(a + b) ≠ ln a + ln b', x, 366, { couleur: 'rose', taille: 18 });
+        c.repere('piege', x - 8, 344, 250, 32, 'le piège ln(a + b)');
+        K.marque('piege');
+      },
+      decrire: {
+        courbe: 'La courbe exacte de ln en rouge, de près de 0 jusqu’à 7.',
+        ln2_ln3: 'Deux hauteurs : ln 2 ≈ 0,69 en cyan sous le point d’abscisse 2, ln 3 ≈ 1,10 en violet sous le point d’abscisse 3.',
+        ln6: 'Sous le point d’abscisse 6, les deux hauteurs empilées (cyan puis violet) arrivent exactement sur la courbe : « ln 6 = ln 2 + ln 3 ».',
+        ln4: 'Sous le point d’abscisse 4, deux hauteurs ln 2 empilées arrivent sur la courbe : « ln 4 = 2 ln 2 ».',
+        demi: 'Sous l’axe, en 1/2, la hauteur ln 2 vers le bas : « ln(1/2) = −ln 2 ».',
+        regles: 'À droite, en jaune : ln(ab) = ln a + ln b ; ln(1/a) = −ln a ; ln(a/b) = ln a − ln b ; ln(a^{n}) = n ln a ; ln √a = ½ ln a (a > 0, b > 0).',
+        piege: 'En rose : « ln(a + b) ≠ ln a + ln b ».',
+      },
+      explication: [
+        { repere: 'ln6', texte: 'La hauteur en 6 est la hauteur en 2 plus la hauteur en 3 : ln 6 = ln 2 + ln 3, car 6 = 2 × 3.' },
+        { repere: 'ln4', texte: '4 = 2 × 2, donc ln 4 = 2 ln 2 : deux fois la même hauteur.' },
+        { repere: 'piege', texte: 'Attention : ln d’une somme n’est pas la somme des ln.' },
+      ],
+      finale: 'Le ln d’un produit est la somme des ln : les hauteurs s’empilent.',
+    },
+
+    abs: {
+      titre: 'ln|x| : une primitive de 1/x sur chaque intervalle',
+      dessiner(c, K) {
+        K.titre('ln|x| : une primitive de ⟦1|x⟧');
+        const G = K.axes(GB);
+        R.asymptote(c, G, { x: 0 });
+        K.anime(1.8, p => courbe(c, G, ln, Math.exp(G.ymin - .02), 6.4, p));
+        c.texte('ln x', G.X(5.6), G.Y(ln(5.6)) - 14, { couleur: 'rouge', taille: 18, align: 'center' });
+        c.repere('droite', G.X(0), G.y0, G.X(6.5) - G.X(0), G.h, 'ln x sur ]0 ; +∞[');
+        K.marque('droite');
+        c.pause(.3);
+        K.anime(1.8, p => courbe(c, G, (x) => ln(-x), -6.4, -Math.exp(G.ymin - .02), p, { couleur: 'violet', depuisFin: true }));
+        c.texte('ln(−x)', G.X(-5.6), G.Y(ln(5.6)) - 14, { couleur: 'violet', taille: 18, align: 'center' });
+        c.repere('gauche', G.x0, G.y0, G.X(0) - G.x0, G.h, 'ln(−x) sur ]−∞ ; 0[');
+        K.marque('gauche');
+        c.pause(.3);
+        tangente(c, G, 2, ln(2), 0.5, 60);
+        K.rond(G, 2, ln(2), true, 'jaune');
+        c.texte('pente ⟦1|2⟧', G.X(2) + 10, G.Y(ln(2)) + 34, { couleur: 'orange', taille: 16 });
+        tangente(c, G, -2, ln(2), -0.5, 60);
+        K.rond(G, -2, ln(2), true, 'jaune');
+        c.texte('pente −⟦1|2⟧', G.X(-2) - 10, G.Y(ln(2)) + 34, { couleur: 'orange', taille: 16, align: 'right' });
+        c.repere('pentes', G.X(-3.2), G.Y(1.4), G.X(3.2) - G.X(-3.2), G.Y(-0.4) - G.Y(1.4), 'les pentes 1/x en 2 et en −2');
+        K.marque('pentes');
+        c.pause(.3);
+        const x = XR + 4;
+        c.texte('x > 0 : (ln x)’ = ⟦1|x⟧', x, 66, { couleur: 'blanc', taille: 18 });
+        c.texte('x < 0 : (ln(−x))’ = ⟦−1|−x⟧ = ⟦1|x⟧', x, 118, { couleur: 'blanc', taille: 18, max: 250 });
+        encadre(c, 'une primitive de ⟦1|x⟧ : ln|x|', x, 182, 19, 'vert');
+        c.repere('primitive', x - 10, 140, 252, 62, 'une primitive de 1/x est ln|x|');
+        K.marque('primitive');
+        c.pause(.3);
+        c.texte('u ≠ 0 sur I : une primitive', x, 246, { couleur: 'jaune', taille: 18 });
+        c.texte('de ⟦u’|u⟧ est ln|u|', x, 288, { couleur: 'jaune', taille: 19 });
+        c.texte('ex. : ⟦2x|x² + 3⟧ → ln(x² + 3)', x, 346, { couleur: 'blanc', taille: 18, max: 250 });
+        c.texte('(x² + 3 > 0 : pas de |…|)', x, 384, { couleur: 'faible', taille: 16 });
+        c.repere('exemple', x - 10, 226, 252, 166, 'la règle u’/u → ln|u| et un exemple');
+        K.marque('exemple');
+      },
+      decrire: {
+        droite: 'Un repère avec l’asymptote x = 0 en pointillé ; à droite, la courbe exacte de ln x en rouge.',
+        gauche: 'À gauche, la courbe exacte de ln(−x) en violet, miroir de ln x par rapport à l’axe des ordonnées.',
+        pentes: 'Deux tangentes orange : en 2 sur ln x, pente 1/2 ; en −2 sur ln(−x), pente −1/2. Des deux côtés, la pente vaut 1/x.',
+        primitive: 'Écrit : (ln x)’ = 1/x pour x > 0 ; (ln(−x))’ = −1/(−x) = 1/x pour x < 0 ; encadré vert : « une primitive de 1/x : ln|x| ».',
+        exemple: 'En jaune : « u ≠ 0 sur I : une primitive de u’/u est ln|u| » ; exemple : 2x/(x² + 3) → ln(x² + 3), sans valeur absolue car x² + 3 > 0.',
+      },
+      explication: [
+        { repere: 'gauche', texte: 'Pour x négatif, ln x n’existe pas, mais ln(−x) existe : c’est le miroir de ln x.' },
+        { repere: 'pentes', texte: 'En −2, la pente de ln(−x) vaut −1/2, c’est-à-dire 1/x : ln(−x) est aussi une primitive de 1/x.' },
+        { repere: 'primitive', texte: 'Les deux ensemble : une primitive de 1/x est ln|x|, sur chaque intervalle où x ne s’annule pas.' },
+      ],
+      finale: 'Une primitive de 1/x est ln|x| ; de u’/u, ln|u|.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

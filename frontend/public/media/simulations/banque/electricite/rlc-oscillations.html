@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Circuit RLC : oscillations libres et régimes — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="elec.css"></head>
+<body>
+<div class="tableau">
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Courbes exactes u_C(t) du circuit RLC série : oscillations non amorties (LC), courant i(t), régime pseudo-périodique avec son enveloppe, régime apériodique, les trois régimes ensemble, et l’entretien"></canvas></section>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="elec.js"></script>
+<script>
+/*
+ * Croquis légendé de la banque (mode libre) — oscillations libres du RLC série, 5 décembre 2026.
+ * Condensateur chargé sous E = 6 V puis K en 2 : u_C(0) = 6 V, i(0) = 0. L = 0,1 H, C = 1 µF :
+ *   T₀ = 2π√(LC) = 1,987 ms ≈ 2 ms (π² = 10) ; ω₀ = 1/√(LC) = 3162 rad/s ; I_m = C·U_m·ω₀ = 19 mA.
+ * Solutions exactes de LC·ü + (R + r)C·u̇ + u = 0 avec u(0) = E, u̇(0) = 0 (λ = (R + r)/(2L)) :
+ *   R + r = 0      : u = E·cos(ω₀t)
+ *   R + r = 40 Ω   : λ = 200 s⁻¹ < ω₀ : u = E·e^(−λt)·(cos ωt + (λ/ω)·sin ωt), ω = √(ω₀² − λ²), T = 2π/ω = 1,991 ms
+ *   R + r = 1,5 kΩ : λ = 7500 s⁻¹ > ω₀ : u = A·e^(s₁t) + B·e^(s₂t), s = −λ ± √(λ² − ω₀²), A + B = E, s₁A + s₂B = 0
+ * Vues (?vue=) : lc, courant, pseudo, aperiodique, regimes, entretien.
+ */
+const { graphe, trace, resultat, fx, GR } = window.Elec;
+const E = 6, Lb = 0.1, Cc = 1e-6, W0 = 1 / Math.sqrt(Lb * Cc), T0 = 2 * Math.PI / W0 * 1000;   // T0 en ms
+function solution(Rt) {
+  const lam = Rt / (2 * Lb);
+  if (Rt === 0) return t => E * Math.cos(W0 * t / 1000);
+  if (lam < W0) { const w = Math.sqrt(W0 * W0 - lam * lam); return t => { const s = t / 1000; return E * Math.exp(-lam * s) * (Math.cos(w * s) + lam / w * Math.sin(w * s)); }; }
+  const d = Math.sqrt(lam * lam - W0 * W0), s1 = -lam + d, s2 = -lam - d, A = -s2 * E / (s1 - s2), B = s1 * E / (s1 - s2);
+  return t => { const s = t / 1000; return A * Math.exp(s1 * s) + B * Math.exp(s2 * s); };
+}
+const uLC = solution(0), uPs = solution(40), uAp = solution(1500);
+const LAM = 40 / (2 * Lb), Tps = 2 * Math.PI / Math.sqrt(W0 * W0 - LAM * LAM) * 1000;
+const XC = 548, TCOL = (c, s, y, o = {}) => c.texte(s, XC, y, { taille: 18, couleur: 'blanc', max: 205, ...o });
+function repere(c, titre, tmax, o = {}) {
+  c.texte(titre, 20, 30, { couleur: 'jaune', taille: 21 });
+  const grad = []; for (let k = 1; k <= tmax; k++) grad.push(k);
+  return graphe(c, { x: 72, y: o.y ?? 60, w: 420, h: o.h ?? 300, tmax, ymin: -8, ymax: 8, gradT: grad, etiqT: () => false, gradY: [-6, -4, -2, 2, 4, 6],
+    etiqY: v => Math.abs(v) === 6, nomY: 'u_C (V)', couleurNomY: GR.u_C, nomT: 't (ms)', ...o });
+}
+/** Graduations du temps écrites SOUS le graphique (l'axe passe au milieu de la courbe). */
+const etiqT = (c, g, t, s) => { c.ligne(g.X(t), g.y + g.h + 2, g.X(t), g.y + g.h + 8, { couleur: 'faible', largeur: 1.2, duree: .03 }); c.texte(s, g.X(t), g.y + g.h + 26, { couleur: 'faible', taille: 15, align: 'center' }); };
+
+const VUES = {
+  lc: {
+    titre: 'Circuit LC idéal : oscillations non amorties, T₀ = 2π√(LC)',
+    dessiner(c, A) {
+      const g = repere(c, 'LC idéal (R + r = 0) : u_C(t)', 8); etiqT(c, g, 2, '2'); etiqT(c, g, 4, '4'); etiqT(c, g, 6, '6');
+      TCOL(c, 'E = 6 V ; L = 0,1 H', 64); TCOL(c, 'C = 1 µF', 88); A.marque('axes'); c.pause(.3);
+      trace(c, g, uLC, { couleur: GR.u_C, n: 600, duree: 2.6 });
+      TCOL(c, 'u_C = U_m·cos(⟦2π|T₀⟧·t + φ)', 132, { couleur: GR.u_C }); A.marque('courbe'); c.pause(.4);
+      c.ligne(g.X(0), g.Y(E), g.X(8), g.Y(E), { couleur: 'faible', largeur: 1.2, pointille: [6, 6], duree: .4 });
+      c.ligne(g.X(0), g.Y(-E), g.X(8), g.Y(-E), { couleur: 'faible', largeur: 1.2, pointille: [6, 6], duree: .4 });
+      c.cote(g.X(T0 * 2.5), g.y0, g.X(T0 * 2.5), g.Y(-E), '', { couleur: 'cyan' });
+      c.texte('U_m = 6 V', g.X(T0 * 2.5) + 8, g.Y(-E / 2) + 6, { couleur: 'cyan', taille: 17 });
+      TCOL(c, 'U_m = E = 6 V ; φ = 0', 180, { couleur: 'cyan' });
+      TCOL(c, 'amplitude constante', 206, { couleur: 'faible', taille: 16 }); A.marque('amplitude'); c.pause(.4);
+      for (let k = 0; k < 4; k++) {
+        c.cote(g.X(k * T0), g.Y(E) - 12, g.X((k + 1) * T0), g.Y(E) - 12, '', { couleur: 'jaune' });
+        c.texte(String(k + 1), g.X((k + .5) * T0), g.Y(E) - 20, { couleur: 'jaune', taille: 16, align: 'center' });
+      }
+      c.texte('4T₀ ≈ 8 ms', g.X(8), g.Y(E) - 42, { couleur: 'jaune', taille: 17, align: 'right' });
+      TCOL(c, '4T₀ ≈ 8 ms ⇒ T₀ ≈ 2 ms', 244, { couleur: 'jaune' }); A.marque('periodes'); c.pause(.4);
+      TCOL(c, 'T₀ = 2π√(LC)', 286, { couleur: 'jaune', taille: 19 });
+      resultat(c, 'T₀ = 2π√(10⁻⁷) ≈ 2 ms', XC, 326, { taille: 18 });
+      TCOL(c, '(π² = 10)', 360, { couleur: 'faible', taille: 16 }); A.marque('T0');
+      c.repere('courbe', g.x, g.Y(E), g.w, g.Y(-E) - g.Y(E), 'la sinusoïde u_C(t)').repere('periodes', g.x, g.Y(E) - 50, g.w, 44, 'les quatre périodes');
+    },
+    voir: () => `LC idéal (L = 0,1 H, C = 1 µF, chargé sous E = 6 V) : u_C = 6·cos(2πt/T₀) oscille entre +6 V et −6 V sans s’amortir ; 4 périodes en ≈ 8 ms, T₀ = 2π√(LC) = ${fx(T0, 2)} ms ≈ 2 ms.`,
+    explication: [{ repere: 'courbe', texte: 'Sans résistance, l’amplitude reste égale à 6 V.' }, { repere: 'periodes', texte: 'On lit 4 périodes sur 8 ms : T₀ ≈ 2 ms.' }],
+  },
+  courant: {
+    titre: 'u_C et i = C·du_C/dt dans le LC : le signe de i suit la pente de u_C',
+    dessiner(c, A) {
+      c.texte('LC idéal : u_C(t) et i(t)', 20, 28, { couleur: 'jaune', taille: 21 });
+      const Im = Cc * E * W0 * 1000;   // mA
+      const grad = [.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+      const gu = graphe(c, { x: 72, y: 52, w: 420, h: 140, tmax: 4, ymin: -7.5, ymax: 7.5, gradT: grad, etiqT: () => false, gradY: [-6, 6], nomY: 'u_C (V)', couleurNomY: GR.u_C, nomT: '' });
+      const gi = graphe(c, { x: 72, y: 236, w: 420, h: 140, tmax: 4, ymin: -24, ymax: 24, gradT: grad, etiqT: () => false, gradY: [-19, 19], nomY: 'i (mA)', couleurNomY: GR.i, nomT: '' });
+      c.texte('t (ms)', 515, gi.y + gi.h + 26, { couleur: 'blanc', taille: 17 });
+      for (const t of [1, 2, 3, 4]) etiqT(c, gi, t, String(t));
+      A.marque('axes'); c.pause(.3);
+      trace(c, gu, uLC, { couleur: GR.u_C, n: 400 });
+      TCOL(c, 'u_C = 6·cos(⟦2π|T₀⟧·t)', 66, { couleur: GR.u_C }); A.marque('uC'); c.pause(.3);
+      trace(c, gi, t => -Im * Math.sin(W0 * t / 1000), { couleur: GR.i, n: 400 });
+      TCOL(c, 'i = C·⟦du_C|dt⟧', 112, { couleur: GR.i, taille: 19 });
+      TCOL(c, 'I_m = C·U_m·⟦2π|T₀⟧ ≈ 19 mA', 162, { couleur: GR.i, taille: 17 }); A.marque('i'); c.pause(.4);
+      // demi-période où u_C décroît : i < 0
+      const a = 0, b = T0 / 2;
+      c.rect(gu.X(a), gu.y, gu.X(b) - gu.X(a), gi.y + gi.h - gu.y, { couleur: 'tresfaible', arrondi: 4, fond: 'rouge', fondAlpha: .06, duree: .3 });
+      c.texte('u_C ↘', gu.X(b / 2), gu.Y(-5.5), { couleur: GR.u_C, taille: 16, align: 'center' });
+      c.texte('i < 0', gi.X(b / 2), gi.Y(-8), { couleur: GR.i, taille: 16, align: 'center' });
+      c.texte('u_C ↗', gu.X(T0 * .75), gu.Y(5.5), { couleur: GR.u_C, taille: 16, align: 'center' });
+      c.texte('i > 0', gi.X(T0 * .75), gi.Y(10), { couleur: GR.i, taille: 16, align: 'center' });
+      TCOL(c, 'u_C décroît ⇒ i < 0', 214, { couleur: 'blanc' }); TCOL(c, 'u_C croît ⇒ i > 0', 240, { couleur: 'blanc' }); A.marque('signe'); c.pause(.4);
+      c.cercle(gu.X(T0), gu.Y(E), 6, { couleur: 'cyan', largeur: 2 }); c.cercle(gi.X(T0), gi.y0, 6, { couleur: 'cyan', largeur: 2 });
+      c.ligne(gu.X(T0), gu.Y(E), gi.X(T0), gi.y0, { couleur: 'cyan', largeur: 1.3, pointille: [4, 5], duree: .3 });
+      TCOL(c, 'u_C extrême ⇒ i = 0', 280, { couleur: 'cyan' });
+      TCOL(c, 'u_C = 0 ⇒ |i| maximal', 306, { couleur: 'cyan' });
+      TCOL(c, 'à t = 0 : i(0) = 0', 346, { couleur: 'vert' }); TCOL(c, '(tangente horizontale)', 370, { couleur: 'faible', taille: 16 }); A.marque('extremes');
+      c.repere('u_C', gu.x, gu.y, gu.w, gu.h, 'u_C(t)').repere('i', gi.x, gi.y, gi.w, gi.h, 'i(t)').repere('signe', gu.X(a), gu.y, gu.X(b) - gu.X(a), gi.y + gi.h - gu.y, 'u_C décroît, i < 0');
+    },
+    voir: () => 'LC idéal : u_C = 6·cos(2πt/T₀) (en haut) et i = C·du_C/dt = −19·sin(2πt/T₀) mA (en bas) ; quand u_C décroît, i < 0 ; quand u_C croît, i > 0 ; aux extrêmes de u_C, i = 0 ; i(0) = 0.',
+    explication: [{ repere: 'signe', texte: 'Sur cette demi-période, u_C diminue : la pente est négative, donc i < 0.' }, { repere: 'i', texte: 'i est nul quand u_C est à un sommet.' }],
+  },
+  pseudo: {
+    titre: 'Régime pseudo-périodique : les sommets baissent, T ≈ T₀',
+    dessiner(c, A) {
+      const g = repere(c, 'Régime pseudo-périodique (R + r = 40 Ω)', 12); etiqT(c, g, 4, '4'); etiqT(c, g, 8, '8'); etiqT(c, g, 12, '12');
+      TCOL(c, 'L = 0,1 H ; C = 1 µF', 64); TCOL(c, 'R + r = 40 Ω', 88); A.marque('axes'); c.pause(.3);
+      trace(c, g, uPs, { couleur: GR.u_C, n: 800, duree: 3 }); A.marque('courbe'); c.pause(.4);
+      trace(c, g, t => E * Math.exp(-LAM * t / 1000), { couleur: 'faible', pointille: [6, 6], largeur: 1.6, duree: .8 });
+      trace(c, g, t => -E * Math.exp(-LAM * t / 1000), { couleur: 'faible', pointille: [6, 6], largeur: 1.6, duree: .8 });
+      TCOL(c, 'les sommets baissent :', 130, { couleur: 'blanc' }); TCOL(c, 'oscillations amorties', 154, { couleur: 'blanc' }); A.marque('enveloppe'); c.pause(.4);
+      const t1 = Tps, t2 = 2 * Tps;
+      c.cote(g.X(t1), g.Y(uPs(t1)) - 14, g.X(t2), g.Y(uPs(t1)) - 14, '', { couleur: 'jaune' });
+      c.texte('T', g.X((t1 + t2) / 2), g.Y(uPs(t1)) - 22, { couleur: 'jaune', taille: 18, align: 'center' });
+      TCOL(c, 'pseudo-période T :', 196, { couleur: 'jaune' }); TCOL(c, 'entre deux sommets', 220, { couleur: 'jaune' });
+      resultat(c, 'T ≈ T₀ ≈ 2 ms', XC, 262, { taille: 19 }); A.marque('pseudo_periode'); c.pause(.4);
+      TCOL(c, 'cause : effet Joule', 306, { couleur: 'vert' }); TCOL(c, 'dans R + r', 330, { couleur: 'vert' });
+      TCOL(c, 'R + r plus grande ⇒', 364, { couleur: 'faible', taille: 16 }); TCOL(c, 'amortissement plus fort', 386, { couleur: 'faible', taille: 16 }); A.marque('joule');
+      c.repere('courbe', g.x, g.Y(E), g.w, g.Y(-E) - g.Y(E), 'la courbe amortie').repere('pseudo_periode', g.X(t1), g.Y(uPs(t1)) - 34, g.X(t2) - g.X(t1), 30, 'la pseudo-période T');
+    },
+    voir: () => `Pseudo-périodique (R + r = 40 Ω) : u_C oscille autour de 0 et ses sommets diminuent (enveloppe ±6·e^(−t/τ') en pointillés) ; pseudo-période T = ${fx(Tps, 2)} ms ≈ T₀ ; l’énergie est perdue par effet Joule.`,
+    explication: [{ repere: 'courbe', texte: 'Les sommets baissent : l’amplitude diminue à cause de la résistance.' }, { repere: 'pseudo_periode', texte: 'La pseudo-période se lit entre deux sommets : T ≈ T₀.' }],
+  },
+  aperiodique: {
+    titre: 'Régime apériodique : u_C revient à 0 sans osciller',
+    dessiner(c, A) {
+      const g = repere(c, 'Régime apériodique (R + r = 1,5 kΩ)', 12); etiqT(c, g, 4, '4'); etiqT(c, g, 8, '8'); etiqT(c, g, 12, '12');
+      TCOL(c, 'L = 0,1 H ; C = 1 µF', 64); TCOL(c, 'R + r = 1,5 kΩ', 88); A.marque('axes'); c.pause(.3);
+      trace(c, g, uAp, { couleur: GR.u_C, n: 500, duree: 2.2 }); A.marque('courbe'); c.pause(.4);
+      TCOL(c, 'u_C décroît vers 0', 134, { couleur: 'blanc' }); TCOL(c, 'sans changer de signe', 158, { couleur: 'blanc' });
+      resultat(c, 'pas d’oscillation', XC, 204, { taille: 19 }); A.marque('sans_oscillation'); c.pause(.4);
+      TCOL(c, 'R + r très grande :', 250, { couleur: 'jaune' }); TCOL(c, 'l’énergie est dissipée', 274, { couleur: 'jaune' }); TCOL(c, 'avant une oscillation', 298, { couleur: 'jaune' });
+      TCOL(c, '⚠ ce n’est pas une', 340, { couleur: 'rose' }); TCOL(c, 'courbe de décharge RC', 364, { couleur: 'rose' }); A.marque('cause');
+      c.repere('courbe', g.x, g.Y(E), g.w, g.y0 - g.Y(E), 'la courbe apériodique');
+    },
+    voir: () => 'Apériodique (R + r = 1,5 kΩ, L = 0,1 H, C = 1 µF) : u_C part de 6 V, tangente horizontale à t = 0 (i(0) = 0), et revient vers 0 sans osciller ni changer de signe.',
+    explication: [{ repere: 'courbe', texte: 'Avec une grande résistance, u_C revient à zéro sans osciller.' }],
+  },
+  regimes: {
+    titre: 'Les trois régimes sur le même graphique : périodique, pseudo-périodique, apériodique',
+    dessiner(c, A) {
+      const g = repere(c, 'Trois régimes, même L et même C', 10); etiqT(c, g, 2, '2'); etiqT(c, g, 4, '4'); etiqT(c, g, 6, '6'); etiqT(c, g, 8, '8');
+      A.marque('axes'); c.pause(.3);
+      trace(c, g, uLC, { couleur: 'faible', pointille: [7, 6], largeur: 2, n: 600, duree: 2 });
+      c.ligne(XC, 70, XC + 34, 70, { couleur: 'faible', pointille: [7, 6], largeur: 2, duree: .1 });
+      c.texte('périodique', XC + 44, 76, { couleur: 'blanc' }); c.texte('R + r = 0', XC + 44, 100, { couleur: 'faible', taille: 16 }); A.marque('periodique'); c.pause(.4);
+      trace(c, g, uPs, { couleur: GR.u_C, n: 600, duree: 2 });
+      c.ligne(XC, 140, XC + 34, 140, { couleur: GR.u_C, largeur: 3, duree: .1 });
+      c.texte('pseudo-périodique', XC + 44, 146, { couleur: GR.u_C }); c.texte('R + r = 40 Ω', XC + 44, 170, { couleur: 'faible', taille: 16 }); A.marque('pseudo'); c.pause(.4);
+      trace(c, g, uAp, { couleur: 'jaune', largeur: 3, n: 400, duree: 1.4 });
+      c.ligne(XC, 210, XC + 34, 210, { couleur: 'jaune', largeur: 3, duree: .1 });
+      c.texte('apériodique', XC + 44, 216, { couleur: 'jaune' }); c.texte('R + r = 1,5 kΩ', XC + 44, 240, { couleur: 'faible', taille: 16 }); A.marque('aperiodique'); c.pause(.4);
+      TCOL(c, 'quand R + r augmente,', 290, { couleur: 'vert' }); TCOL(c, 'l’amortissement augmente', 314, { couleur: 'vert' }); A.marque('conclusion');
+      c.repere('legende', XC - 6, 50, 210, 200, 'les trois courbes');
+    },
+    voir: () => 'Même L = 0,1 H et C = 1 µF, u_C(0) = 6 V : périodique (R + r = 0, pointillés, amplitude constante), pseudo-périodique (R + r = 40 Ω, rouge, sommets qui baissent, T ≈ 2 ms), apériodique (R + r = 1,5 kΩ, jaune, retour à 0 sans oscillation).',
+    explication: [{ repere: 'legende', texte: 'Plus la résistance totale est grande, plus l’amortissement est fort.' }],
+  },
+  entretien: {
+    titre: 'Entretien : avec G (k = R + r), l’amplitude redevient constante',
+    dessiner(c, A) {
+      const g = repere(c, 'Sans G, puis avec G (k = R + r)', 12); etiqT(c, g, 4, '4'); etiqT(c, g, 8, '8'); etiqT(c, g, 12, '12');
+      TCOL(c, 'R + r = 40 Ω', 64); A.marque('axes'); c.pause(.3);
+      trace(c, g, uPs, { couleur: 'faible', pointille: [7, 6], largeur: 2, n: 700, duree: 2.2 });
+      TCOL(c, 'sans G : amortie', 104, { couleur: 'faible' }); A.marque('amortie'); c.pause(.4);
+      trace(c, g, uLC, { couleur: GR.u_C, n: 700, duree: 2.6 });
+      TCOL(c, 'avec G, k = R + r :', 146, { couleur: GR.u_C }); TCOL(c, 'amplitude constante', 170, { couleur: GR.u_C }); A.marque('entretenue'); c.pause(.4);
+      TCOL(c, 'G compense l’énergie', 214, { couleur: 'blanc' }); TCOL(c, 'perdue par effet Joule', 238, { couleur: 'blanc' });
+      resultat(c, 'k = R + r = 40 Ω', XC, 282, { taille: 19 });
+      TCOL(c, 'période T₀ = 2π√(LC)', 328, { couleur: 'vert' }); A.marque('compensation');
+      c.repere('courbe', g.x, g.Y(E), g.w, g.Y(-E) - g.Y(E), 'les oscillations entretenues');
+    },
+    voir: () => 'Entretien (R + r = 40 Ω) : en pointillés, sans G, les oscillations s’amortissent ; en rouge, avec G (u_G = k·i, k = R + r = 40 Ω), u_C = 6·cos(2πt/T₀) garde une amplitude constante, période T₀ = 2π√(LC) ≈ 2 ms.',
+    explication: [{ repere: 'courbe', texte: 'Avec k = R + r, le générateur compense exactement les pertes par effet Joule.' }],
+  },
+};
+window.Elec.page({ id: 'banque_elec_rlc_oscillations', titre: 'Circuit RLC série : oscillations libres et régimes', vues: VUES,
+  texte: 'Croquis exacts des oscillations libres du RLC série (L = 0,1 H, C = 1 µF, u_C(0) = E = 6 V, T₀ ≈ 2 ms). Vues : lc (non amorties, 4 périodes), courant (u_C et i = C·du_C/dt, signe de i), pseudo (R + r = 40 Ω, enveloppe, T ≈ T₀), aperiodique (1,5 kΩ), regimes (les trois ensemble), entretien (k = R + r).' });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gène, protéine, caractère — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis : la drépanocytose à quatre échelles ; pour l’allèle normal et pour l’allèle muté, le gène (codon 6 GAG ou GTG), la chaîne bêta de l’hémoglobine (sixième acide aminé Glu ou Val), l’hématie (disque ou faucille) et l’organisme (sain ou drépanocytaire)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis « gène → protéine → caractère » (SVT ch4, capacités RGP1, RGP2 ; compétences C2, C8, C1).
+ * Approche « fixer » : deux lignes (allèle normal / allèle muté) × quatre échelles (gène, protéine, cellule, organisme), qui restent.
+ * Exemple du cours : la drépanocytose. Brin non transcrit, codons 5 à 7 du gène de la chaîne β : CCT GAG GAG (normal) et
+ * CCT GTG GAG (muté) ; acides aminés 1 à 7 de la chaîne β : Val His Leu Thr Pro Glu Glu ; le 6ᵉ devient Val (HbS).
+ * Les acides aminés des codons sont CALCULÉS avec le code génétique du lexique (Molecules.traduire) : Pro Glu Glu / Pro Val Glu.
+ * Dessins du lexique génétique (window.Molecules) : brin d’ADN (squelette indigo, bases colorées), perles d’acides aminés, hématie.
+ */
+const { rampe } = window.Etapes;
+const Mo = window.Molecules;
+const CHAINE = ['Val', 'His', 'Leu', 'Thr', 'Pro', 'Glu', 'Glu'];
+const L = [
+  { id: 'normal', lib: 'allèle normal (HbA)', adn: 'CCTGAGGAG', mut: null, y: 160, f: 0, cel: ['hématie', 'normale'], org: ['sain'], t0: 1.4 },
+  { id: 'mute', lib: 'allèle muté (HbS)', adn: 'CCTGTGGAG', mut: 4, y: 300, f: 1, cel: ['hématie', 'en faucille'], org: ['drépanocytaire', '(anémie)'], t0: 5.2 },
+];
+const PAS = 16, XA = 26;
+const xL = i => XA + (i + .5) * PAS;
+const xP = i => 236 + i * 35;
+const MOM = { echelles: 1.0, normal: 4.4, mute: 8.4, conclusion: 10.6 };
+const aaDe = s => s.match(/.{3}/g).map(cd => Mo.traduire(cd));   // traduction calculée (T lu comme U)
+function dessiner(c, k) {
+  const t = k.t;
+  c.texte('Drépanocytose : du gène au caractère', 26, 30, { couleur: 'jaune', taille: 19 });
+  c.direct(() => {
+    const x = c.ctx;
+    for (const R of L) {
+      if (t < R.t0) continue;
+      const a = rampe(t, R.t0, .5);
+      Mo.brin(x, XA, R.y + 4, PAS, R.adn, 'adn', -1, { lb: 11, lettres: false, epaisseur: 6, alpha: a, rouge: R.mut != null ? new Set([R.mut]) : undefined });
+      if (t >= R.t0 + 1.0) {
+        const b = rampe(t, R.t0 + 1.0, .5), noms = CHAINE.map((n, i) => (i === 5 ? aaDe(R.adn)[1] : n));
+        Mo.chaine(x, noms.map((n, i) => [xP(i), R.y]), noms, 11, { texte: false, alpha: b });
+        if (R.mut != null) { x.save(); x.globalAlpha = b; x.strokeStyle = '#ff2d2d'; x.lineWidth = 2.6; x.beginPath(); x.arc(xP(5), R.y, 16, 0, Math.PI * 2); x.stroke(); x.restore(); }
+      }
+      if (t >= R.t0 + 2.0) Mo.hematie(x, 548, R.y - 6, 30, R.f, R.f ? -.15 : 0, rampe(t, R.t0 + 2.0, .5));
+    }
+  });
+  if (k.ecrit(c, 'ent', .3)) {
+    for (const [s, cx] of [['gène', 98], ['protéine (chaîne β)', 341], ['cellule', 548], ['organisme', 682]]) k.T(c, s, cx, 76, { couleur: 'jaune', taille: 17, align: 'center' });
+    for (const xs of [196, 476, 604]) c.ligne(xs, 62, xs, 344, { couleur: 'tresfaible', largeur: 1, pointille: [4, 6] });
+  }
+  for (const R of L) {
+    if (!k.ecrit(c, R.id, R.t0)) continue;
+    const y = R.y, aa = aaDe(R.adn);
+    k.T(c, R.lib, 18, y - 44, { couleur: R.mut != null ? 'rose' : 'cyan', taille: 16 });
+    for (let i = 0; i < R.adn.length; i++) c.texte(R.adn[i], xL(i), y - 12, { couleur: i === R.mut ? 'rouge' : 'blanc', taille: 15, align: 'center', duree: .05, gras: i === R.mut });
+    for (const j of [3, 6]) c.ligne(XA + j * PAS, y - 25, XA + j * PAS, y - 8, { couleur: 'tresfaible', largeur: 1 });
+    k.T(c, 'codon 6 : ' + R.adn.slice(3, 6), XA + 4.5 * PAS, y + 26, { couleur: R.mut != null ? 'rouge' : 'faible', taille: 15, align: 'center' });
+    c.repere('gene_' + R.id, 14, y - 30, 176, 64, 'le gène, ' + R.lib);
+    if (k.ecrit(c, 'p' + R.id, R.t0 + 1.0)) {
+      CHAINE.forEach((n, i) => { const nm = i === 5 ? aa[1] : n; c.texte(nm, xP(i), y + 34, { couleur: i === 5 && R.mut != null ? 'rouge' : 'blanc', taille: 15, align: 'center', duree: .15 }); });
+      c.texte('6', xP(5), y - 18, { couleur: R.mut != null ? 'rouge' : 'faible', taille: 15, align: 'center' });
+      c.repere('proteine_' + R.id, 216, y - 30, 250, 74, 'la chaîne β : 6ᵉ acide aminé ' + aa[1]);
+    }
+    if (k.ecrit(c, 'c' + R.id, R.t0 + 2.0)) {
+      R.cel.forEach((s, i) => k.T(c, s, 548, y + 40 + 18 * i, { couleur: 'blanc', taille: 15, align: 'center' }));
+      c.repere('cellule_' + R.id, 506, y - 44, 84, 104, R.cel.join(' '));
+    }
+    if (k.ecrit(c, 'o' + R.id, R.t0 + 2.8)) {
+      R.org.forEach((s, i) => k.T(c, s, 682, y + 4 + 20 * i, { couleur: R.mut != null ? 'rose' : 'vert', taille: 16, align: 'center' }));
+      c.repere('organisme_' + R.id, 616, y - 24, 136, 64, 'organisme ' + R.org.join(' '));
+    }
+  }
+  if (k.ecrit(c, 'conclusion', MOM.conclusion - .9)) {
+    c.rect(56, 362, 648, 30, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+    k.T(c, 'allèle muté → protéine anormale → hématie déformée → caractère modifié', 380, 383, { couleur: 'vert', taille: 16, align: 'center' });
+    c.repere('conclusion', 56, 362, 648, 30, 'la relation gène – protéine – caractère');
+  }
+}
+function voit(k) {
+  const t = k.t, m = ['Croquis en tableau : colonnes gène, protéine (chaîne β), cellule, organisme ; ligne du haut allèle normal (HbA), ligne du bas allèle muté (HbS).'];
+  for (const R of L) {
+    if (t < R.t0) continue;
+    const aa = aaDe(R.adn);
+    m.push(`${R.lib} : brin non transcrit ${R.adn.match(/.{3}/g).join(' ')} (codon 6 ${R.adn.slice(3, 6)}), chaîne β Val His Leu Thr Pro ${aa[1]} Glu, ${R.cel.join(' ')}, organisme ${R.org.join(' ')}.`);
+  }
+  if (t >= MOM.conclusion - .9) m.push('Encadré vert : « allèle muté → protéine anormale → hématie déformée → caractère modifié ».');
+  return m;
+}
+window.Etapes.lancer({
+  id: 'banque_svt_gene_proteine_caractere', titre: 'Gène, protéine, caractère', graine: 47,
+  vues: {
+    croquis: { titre: 'Gène, protéine, caractère', fin: 11.2, moments: MOM, dessiner, voit,
+      motifs: { echelles: 'quatre échelles : gène, protéine, cellule, organisme', normal: 'allèle normal : GAG, Glu, hématie normale, sain', mute: 'allèle muté : GTG, Val, hématie en faucille, drépanocytaire', conclusion: 'la relation gène – protéine – caractère' },
+      conclusion: 'Un allèle muté donne une protéine anormale, qui modifie le caractère : relation gène – protéine – caractère.',
+      texte: 'Croquis drépanocytose : allèle normal CCT GAG GAG → chaîne β Val His Leu Thr Pro Glu Glu → hématie normale → sain ; allèle muté CCT GTG GAG → 6ᵉ acide aminé Val (HbS) → hématie en faucille → drépanocytaire (anémie).',
+      explication: [{ repere: 'gene_mute', texte: 'Le codon 6 du gène : GAG devient GTG.' }, { repere: 'proteine_mute', texte: 'Le sixième acide aminé de la chaîne β : Glu remplacé par Val.' }, { repere: 'cellule_mute', texte: 'L’hémoglobine S déforme l’hématie en faucille.' }, { repere: 'organisme_mute', texte: 'La personne est drépanocytaire : anémie.' }, { repere: 'conclusion', texte: 'Le gène gouverne la protéine, et la protéine le caractère.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

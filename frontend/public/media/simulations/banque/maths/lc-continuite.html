@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Continuité, TVI, image d’un intervalle, réciproque — croquis légendés</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis légendé à la craie d’une courbe exacte : continuité en un point, théorème des valeurs intermédiaires, image d’un intervalle ou fonction réciproque"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/maths/lc-kit.js"></script>
+<script>
+/*
+ * Banque du mode libre — Limites et continuité : croquis légendés (la figure se dessine puis reste).
+ * Vues : ?vue=continuite  trois courbes en a = 1 : soudée, saut, point ailleurs (K2)
+ *        ?vue=tvi         f(x) = x³ + x − 1 sur [0 ; 1] : existence, unicité, 0,68 < α < 0,69 (K5)
+ *        ?vue=image       f(x) = 1 + √x et g(x) = 4/x sur [1 ; 4] : l’image d’un intervalle (K4)
+ *        ?vue=reciproque  x² sur [0 ; 2] et √x sur [0 ; 4], symétriques par rapport à y = x (K7, K8)
+ * Courbes calculées point par point ; valeurs vérifiées (f(0,68) ≈ −0,0056 < 0 < f(0,69) ≈ 0,0185).
+ */
+const B = window.BanqueMaths, fr = B.fr;
+const RX = 468;
+function resultat(c, x, y, lignes, w = 286, coul = 'vert') {
+  const h = 14 + lignes.length * 24;
+  c.rect(x - 8, y - 22, w, h, { couleur: coul, arrondi: 8, largeur: 1.6 });
+  lignes.forEach((t, i) => c.texte(t, x, y + i * 24, { couleur: coul, taille: 17, max: w - 14 }));
+  return y - 22 + h;
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_lc_continuite', titre: 'Continuité et valeurs intermédiaires — croquis',
+  texte: 'Visuel de la banque : croquis légendés exacts du chapitre limites et continuité (continuité en un point, TVI, image d’un intervalle, réciproque)',
+  vues: {
+    continuite: {
+      titre: 'Continue en 1, ou pas : trois courbes',
+      dessiner(c, K) {
+        const panneaux = [
+          { x0: 30, f: (x) => x * x / 2 + 0.5, f1: 1, trou: null, titre: 'continue en 1', coul: 'vert', l: ['lim_{x→1} f(x) = 1', 'f(1) = 1 : égales'] },
+          { x0: 280, f: (x) => (x < 1 ? x : x + 1), f1: 2, trou: [1, 1], titre: 'saut en 1', coul: 'rouge', l: ['à gauche : f(x) → 1', 'à droite : f(x) → 2'] },
+          { x0: 530, f: (x) => x, f1: 2, trou: [1, 1], titre: 'point à part', coul: 'rouge', l: ['lim_{x→1} f(x) = 1', 'f(1) = 2 ≠ 1'] },
+        ];
+        panneaux.forEach((P, i) => {
+          const G = K.axes({ x0: P.x0, y0: 40, w: 200, h: 210, xmin: -0.4, xmax: 2.4, ymin: -0.4, ymax: 3.4, gx: [[1, '1']], gy: [[1, '1'], [2, '2']] });
+          if (i === 1) { K.anime(1.2, (p) => { B.courbePart(K, G, (x) => x, -0.4, 1, p); B.courbePart(K, G, (x) => x + 1, 1, 2.4, p); }); }
+          else K.anime(1.2, (p) => B.courbePart(K, G, P.f, -0.4, 2.4, p));
+          if (P.trou) K.rond(G, P.trou[0], P.trou[1], false, 'jaune');
+          K.rond(G, 1, P.f1, true, 'jaune');
+          K.proj(G, 1, P.f1, { versX: true, versY: true });
+          c.texte(P.titre, P.x0 + 6, 296, { couleur: P.coul, taille: 19 });
+          c.texte(P.l[0], P.x0 + 6, 326, { couleur: 'blanc', taille: 17, max: 214 });
+          c.texte(P.l[1], P.x0 + 6, 354, { couleur: 'blanc', taille: 17, max: 214 });
+          c.repere('cas_' + (i + 1), P.x0, 30, 230, 336, P.titre);
+          K.marque('cas_' + (i + 1));
+        });
+        c.texte('continue en a ⇔ lim_{x→a} f(x) = f(a)', 30, 400, { couleur: 'jaune', taille: 19, max: 700 });
+        K.marque('regle');
+      },
+      decrire: {
+        cas_1: 'À gauche : la parabole f(x) = x²/2 + 1/2 passe par (1 ; 1) d’un seul trait ; écrit en vert « continue en 1 » : limite en 1 = 1 = f(1).',
+        cas_2: 'Au milieu : f(x) = x pour x < 1 et x + 1 pour x ≥ 1 ; rond vide en (1 ; 1), point plein en (1 ; 2) ; écrit en rouge « saut en 1 » : à gauche f(x) → 1, à droite f(x) → 2.',
+        cas_3: 'À droite : la droite y = x avec un rond vide en (1 ; 1) et le point f(1) = 2 à part ; écrit en rouge « point à part » : la limite en 1 vaut 1 mais f(1) = 2.',
+        regle: 'En bas, en jaune : f est continue en a si et seulement si la limite de f en a est égale à f(a).',
+      },
+      explication: [{ repere: 'cas_1', texte: 'Ici la courbe passe par le point sans lever la craie : la limite égale l’image.' }, { repere: 'cas_2', texte: 'Ici les deux côtés n’arrivent pas à la même hauteur : un saut.' }, { repere: 'cas_3', texte: 'Ici la limite existe, mais le point f(1) est ailleurs.' }],
+    },
+    tvi: {
+      titre: 'TVI : f(x) = x³ + x − 1 s’annule une seule fois sur [0 ; 1]',
+      dessiner(c, K) {
+        const f = (x) => x * x * x + x - 1, al = 0.6823278;
+        const G = K.axes({ x0: 40, y0: 34, w: 396, h: 350, xmin: -0.6, xmax: 1.6, ymin: -2.2, ymax: 3.2, gx: [[0.5, '0,5'], [1, '1'], [1.5, '1,5']], gy: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        K.anime(2.2, (p) => B.courbePart(K, G, f, -0.6, 1.6, p));
+        c.texte('(C_f)', G.X(1.22), G.Y(1.3), { couleur: 'cyan', taille: 18 });
+        c.texte('f(x) = x³ + x − 1', RX, 60, { couleur: 'jaune', taille: 21 });
+        K.marque('courbe');
+        K.bande(G, 0, 1, { couleur: 'cyan', alpha: .12 });
+        K.rond(G, 0, -1, true, 'rouge'); K.rond(G, 1, 1, true, 'vert');
+        K.proj(G, 1, 1, { versY: true, versX: true });
+        c.texte('f(0) = −1', G.X(0) + 10, G.Y(-1) + 22, { couleur: 'rouge', taille: 17 });
+        c.texte('f(1) = 1', G.X(1) + 10, G.Y(1) + 4, { couleur: 'vert', taille: 17 });
+        c.repere('images', G.X(0) - 10, G.Y(1) - 14, G.X(1) - G.X(0) + 90, G.Y(-1) - G.Y(1) + 30, 'f(0) et f(1)');
+        K.marque('images');
+        K.rond(G, al, 0, true, 'jaune');
+        c.texte('α', G.X(al) - 4, G.Y(0) - 12, { couleur: 'jaune', taille: 20 });
+        c.repere('alpha', G.X(al) - 14, G.Y(0) - 30, 28, 40, 'la solution α');
+        K.marque('alpha');
+        c.texte('① f continue sur [0 ; 1]', RX, 106, { couleur: 'blanc', taille: 17, max: 286 });
+        c.texte('② f(0) × f(1) = −1 < 0', RX, 136, { couleur: 'blanc', taille: 17, max: 286 });
+        c.texte('③ f’(x) = 3x² + 1 > 0 :', RX, 166, { couleur: 'blanc', taille: 17, max: 286 });
+        c.texte('    f strictement croissante', RX, 192, { couleur: 'blanc', taille: 17, max: 286 });
+        resultat(c, RX, 230, ['∃! α ∈ ]0 ; 1[ : f(α) = 0']);
+        c.repere('conditions', RX - 8, 86, 290, 160, 'les trois conditions et la conclusion');
+        K.marque('conclusion');
+        c.texte('f(0,68) ≈ −0,006 < 0', RX, 288, { couleur: 'blanc', taille: 17 });
+        c.texte('f(0,69) ≈ 0,019 > 0', RX, 314, { couleur: 'blanc', taille: 17 });
+        resultat(c, RX, 348, ['0,68 < α < 0,69']);
+        c.texte('⚠ sans ③ : au moins une solution', RX, 396, { couleur: 'rose', taille: 16, max: 286 });
+        c.repere('encadrement', RX - 8, 270, 290, 96, 'l’encadrement de α');
+        K.marque('encadrement');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,6 à 1,6, y de −2,2 à 3,2.',
+        courbe: 'La courbe exacte de f(x) = x³ + x − 1 (cyan), croissante.',
+        images: 'La bande [0 ; 1] en cyan clair ; le point (0 ; −1) en rouge, sous l’axe, et le point (1 ; 1) en vert, au-dessus.',
+        alpha: 'Le point α (jaune) où la courbe coupe l’axe des abscisses, entre 0 et 1.',
+        conclusion: 'Écrit : ① f continue sur [0 ; 1] ; ② f(0) × f(1) = −1 < 0 ; ③ f′(x) = 3x² + 1 > 0, f strictement croissante ; encadré vert : il existe un unique α dans ]0 ; 1[ tel que f(α) = 0.',
+        encadrement: 'Écrit : f(0,68) ≈ −0,006 < 0 et f(0,69) ≈ 0,019 > 0 ; encadré vert : 0,68 < α < 0,69 ; en rose : sans la monotonie stricte, au moins une solution seulement.',
+      },
+      explication: [{ repere: 'images', texte: 'f(0) est négatif et f(1) positif : la courbe doit traverser l’axe.' }, { repere: 'alpha', texte: 'Elle le traverse en α, et une seule fois car f est strictement croissante.' }, { repere: 'encadrement', texte: 'f(0,68) et f(0,69) sont de signes contraires : α est entre les deux.' }],
+    },
+    image: {
+      titre: 'L’image d’un intervalle par une fonction continue et strictement monotone',
+      dessiner(c, K) {
+        const f = (x) => 1 + Math.sqrt(x), g = (x) => 4 / x;
+        const opt = (x0) => ({ x0, y0: 40, w: 300, h: 230, xmin: -0.4, xmax: 5, ymin: -0.4, ymax: 5, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] });
+        const GA = K.axes(opt(40));
+        K.anime(1.4, (p) => B.courbePart(K, GA, f, 0, 5, p));
+        c.ligne(GA.X(1), GA.Y(0), GA.X(4), GA.Y(0), { couleur: 'cyan', largeur: 6, alpha: .7 });
+        c.ligne(GA.X(0), GA.Y(2), GA.X(0), GA.Y(3), { couleur: 'jaune', largeur: 6, alpha: .8 });
+        K.proj(GA, 1, f(1)); K.proj(GA, 4, f(4));
+        K.rond(GA, 1, 2, true, 'jaune'); K.rond(GA, 4, 3, true, 'jaune');
+        c.texte('I', GA.X(2.5), GA.Y(0) + 34, { couleur: 'cyan', taille: 18 });
+        c.texte('J', GA.X(0) + 8, GA.Y(2.5) + 6, { couleur: 'jaune', taille: 18 });
+        c.repere('croissante', 40, 30, 320, 260, 'la fonction croissante');
+        K.marque('croissante');
+        const GB = K.axes(opt(420));
+        K.anime(1.4, (p) => B.courbePart(K, GB, g, 0.8, 5, p));
+        c.ligne(GB.X(1), GB.Y(0), GB.X(4), GB.Y(0), { couleur: 'cyan', largeur: 6, alpha: .7 });
+        c.ligne(GB.X(0), GB.Y(1), GB.X(0), GB.Y(4), { couleur: 'jaune', largeur: 6, alpha: .8 });
+        K.proj(GB, 1, g(1)); K.proj(GB, 4, g(4));
+        K.rond(GB, 1, 4, true, 'jaune'); K.rond(GB, 4, 1, true, 'jaune');
+        c.texte('I', GB.X(2.5), GB.Y(0) + 34, { couleur: 'cyan', taille: 18 });
+        c.texte('J', GB.X(0) + 8, GB.Y(2.5) + 6, { couleur: 'jaune', taille: 18 });
+        c.repere('decroissante', 420, 30, 320, 260, 'la fonction décroissante');
+        K.marque('decroissante');
+        c.texte('f(x) = 1 + √x, croissante', 40, 318, { couleur: 'jaune', taille: 18 });
+        c.texte('f([1 ; 4]) = [f(1) ; f(4)]', 40, 348, { couleur: 'blanc', taille: 17 });
+        resultat(c, 40, 384, ['J = [2 ; 3]'], 300);
+        c.texte('g(x) = ⟦4|x⟧, décroissante', 420, 318, { couleur: 'jaune', taille: 18 });
+        c.texte('g([1 ; 4]) = [g(4) ; g(1)]', 420, 348, { couleur: 'blanc', taille: 17 });
+        resultat(c, 420, 384, ['J = [1 ; 4]'], 300);
+        c.texte('⚠ décroissante : les bornes s’échangent', 420, 414, { couleur: 'rose', taille: 15, max: 320 });
+        K.marque('conclusion');
+      },
+      decrire: {
+        croissante: 'À gauche : la courbe exacte de f(x) = 1 + √x ; l’intervalle I = [1 ; 4] en cyan sur l’axe des x, ses images f(1) = 2 et f(4) = 3 projetées en jaune sur l’axe des y.',
+        decroissante: 'À droite : la courbe exacte de g(x) = 4/x ; I = [1 ; 4] sur l’axe des x ; g(1) = 4 et g(4) = 1 sur l’axe des y, les pointillés se croisent.',
+        conclusion: 'Écrit : f([1 ; 4]) = [f(1) ; f(4)] = [2 ; 3] ; g([1 ; 4]) = [g(4) ; g(1)] = [1 ; 4] ; en rose : pour une fonction décroissante les bornes s’échangent.',
+      },
+      explication: [{ repere: 'croissante', texte: 'Croissante : l’image de [1 ; 4] va de f(1) à f(4), dans le même ordre.' }, { repere: 'decroissante', texte: 'Décroissante : on part de g(4) jusqu’à g(1), les bornes s’échangent.' }],
+    },
+    reciproque: {
+      titre: 'f et f⁻¹ : deux courbes symétriques par rapport à y = x',
+      dessiner(c, K) {
+        const f = (x) => (x < 0 || x > 2 ? NaN : x * x), r = (x) => (x < 0 || x > 4 ? NaN : Math.sqrt(x));
+        const G = K.axes({ x0: 50, y0: 30, w: 350, h: 350, xmin: -0.5, xmax: 4.6, ymin: -0.5, ymax: 4.6, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        B.droite(c, G, 1, 0);
+        c.texte('y = x', G.X(4.1), G.Y(3.6), { couleur: 'blanc', taille: 18 });
+        K.marque('miroir');
+        K.anime(1.6, (p) => B.courbePart(K, G, f, 0, 2, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(1.25), G.Y(3.3), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe_f');
+        K.anime(1.6, (p) => B.courbePart(K, G, r, 0, 4, p, { couleur: 'violet' }));
+        c.texte('(C_f⁻¹)', G.X(3.3), G.Y(1.55), { couleur: 'violet', taille: 18 });
+        K.marque('courbe_reciproque');
+        const a = 1.5, b = 2.25;
+        c.ligne(G.X(a), G.Y(b), G.X(b), G.Y(a), { couleur: 'jaune', largeur: 1.6, pointille: [5, 5] });
+        K.rond(G, a, b, true, 'jaune'); K.rond(G, b, a, true, 'jaune');
+        c.texte('A(1,5 ; 2,25)', G.X(a) - 12, G.Y(b) - 14, { couleur: 'jaune', taille: 16, align: 'right' });
+        c.texte('A′(2,25 ; 1,5)', G.X(b) + 10, G.Y(a) + 22, { couleur: 'jaune', taille: 16 });
+        c.repere('points', G.X(a) - 20, G.Y(b) - 20, G.X(b) - G.X(a) + 40, G.Y(a) - G.Y(b) + 40, 'A et son symétrique A′');
+        K.marque('points');
+        c.texte('f(x) = x² sur I = [0 ; 2]', RX, 64, { couleur: 'cyan', taille: 18 });
+        c.texte('J = f(I) = [0 ; 4]', RX, 94, { couleur: 'blanc', taille: 17 });
+        c.texte('f⁻¹(x) = √x sur J = [0 ; 4]', RX, 128, { couleur: 'violet', taille: 18, max: 286 });
+        c.texte('A(a ; b) ∈ (C_f)', RX, 178, { couleur: 'blanc', taille: 17 });
+        c.texte('⇔ A′(b ; a) ∈ (C_f⁻¹)', RX, 206, { couleur: 'blanc', taille: 17 });
+        resultat(c, RX, 248, ['(C_f) et (C_f⁻¹) symétriques', 'par rapport à y = x']);
+        c.texte('⚠ seule la partie de (C_f) sur I', RX, 336, { couleur: 'rose', taille: 16, max: 286 });
+        c.texte('   est reflétée', RX, 360, { couleur: 'rose', taille: 16, max: 286 });
+        c.repere('regle', RX - 8, 156, 290, 140, 'la règle du miroir');
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère orthonormé : x et y de −0,5 à 4,6.',
+        miroir: 'La droite y = x en pointillé blanc.',
+        courbe_f: 'La courbe exacte de f(x) = x² sur [0 ; 2] (cyan).',
+        courbe_reciproque: 'La courbe exacte de f⁻¹(x) = √x sur [0 ; 4] (violet), reflet de la première dans y = x.',
+        points: 'Le point A(1,5 ; 2,25) de (Cf) et son symétrique A′(2,25 ; 1,5) de (Cf⁻¹), reliés par un pointillé jaune perpendiculaire à y = x.',
+        conclusion: 'Écrit : f(x) = x² sur I = [0 ; 2], J = f(I) = [0 ; 4], f⁻¹(x) = √x sur J ; A(a ; b) ∈ (Cf) ⇔ A′(b ; a) ∈ (Cf⁻¹) ; encadré vert : symétriques par rapport à y = x ; en rose : seule la partie de (Cf) sur I est reflétée.',
+      },
+      explication: [{ repere: 'points', texte: 'On échange les coordonnées : A(1,5 ; 2,25) devient A′(2,25 ; 1,5).' }, { repere: 'regle', texte: 'La courbe de f⁻¹ est le reflet de celle de f dans le miroir y = x.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

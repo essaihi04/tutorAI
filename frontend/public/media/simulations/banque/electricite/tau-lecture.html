@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire τ : régler R, C ou L et suivre la courbe — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="elec.css"></head>
+<body>
+<div class="tableau">
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Simulation à manipuler : l’élève glisse les poignées de R et de C (ou de L et R) et le point P sur la courbe ; la courbe exacte, la tangente à l’origine et le niveau 63 % ou 37 % donnent τ ; la courbe d’avant reste en pointillés"></canvas></section>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="elec.js"></script>
+<script>
+/*
+ * Simulation à manipuler de la banque (mode libre) — lire τ, 5 décembre 2026.
+ * L'élève glisse : la poignée de R et celle de C (dipôle RC) ou de L et R (dipôle RL), et le point P sur la courbe.
+ * La courbe exacte est recalculée, la tangente à l'origine et le niveau 63 % (37 %) se placent, τ s'écrit ; la courbe
+ * d'avant reste en pointillés pour comparer. Le point P donne t, la grandeur et son pourcentage de la valeur finale.
+ *  - rc_charge / rc_decharge : E = 12 V, R de 2 à 10 kΩ, C de 2 à 10 µF → τ = R·C de 4 à 100 ms (axe 0 → 500 ms).
+ *  - rl_etablissement / rl_rupture : E = 6 V, r = 10 Ω, R de 30 à 90 Ω, L de 0,2 à 0,6 H → τ = L/(R + r) de 2 à 15 ms
+ *    (axe 0 → 50 ms), I₀ = E/(R + r) de 60 à 150 mA.
+ * Moments : axes, reglages, courbe, tangente, pourcent, tau, point.
+ */
+const { graphe, trace, lecture, resultat, fx, clamp, GR } = window.Elec;
+const GEO = { x: 72, y: 66, w: 400, h: 262 }, XC = 528, XR0 = 540, XR1 = 732;
+const RC = v => v.startsWith('rc'), MONTE = v => v === 'rc_charge' || v === 'rl_etablissement';
+function modele(vue, P) {
+  if (RC(vue)) {
+    const tau = P.R_kohm * P.C_uF, fin = 12;           // kΩ × µF = ms
+    return { tau, tmax: 500, ymax: 14, gradT: [50, 100, 150, 200, 250, 300, 350, 400, 450, 500], etiqT: v => v % 100 === 0, gradY: [2, 4, 6, 8, 10, 12, 14], etiqY: v => v % 4 === 0,
+      nomY: 'u_C (V)', coul: GR.u_C, grandeur: 'u_C', unite: 'V', finale: fin, depart: MONTE(vue) ? 0 : fin, nomFin: 'E', valeurFin: '12 V',
+      f: t => (MONTE(vue) ? fin * (1 - Math.exp(-t / tau)) : fin * Math.exp(-t / tau)), relation: `τ = R·C = ${fx(P.R_kohm, 0)} kΩ × ${fx(P.C_uF, 0)} µF`,
+      reglages: [{ cle: 'R_kohm', nom: 'R', unite: 'kΩ', min: 2, max: 10, pas: 1 }, { cle: 'C_uF', nom: 'C', unite: 'µF', min: 2, max: 10, pas: 1 }] };
+  }
+  const tau = P.L_H / (P.R_ohm + 10) * 1000, I0 = 6 / (P.R_ohm + 10) * 1000;
+  return { tau, tmax: 50, ymax: 160, gradT: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50], etiqT: v => v % 10 === 0, gradY: [20, 40, 60, 80, 100, 120, 140, 160], etiqY: v => v % 40 === 0,
+    nomY: 'i (mA)', coul: GR.i, grandeur: 'i', unite: 'mA', finale: I0, depart: MONTE(vue) ? 0 : I0, nomFin: 'I₀', valeurFin: `${fx(I0, 0)} mA`,
+    f: t => (MONTE(vue) ? I0 * (1 - Math.exp(-t / tau)) : I0 * Math.exp(-t / tau)), relation: `τ = ⟦L|R + r⟧ = ⟦${fx(P.L_H, 2)}|${fx(P.R_ohm + 10, 0)}⟧`,
+    reglages: [{ cle: 'L_H', nom: 'L', unite: 'H', min: .2, max: .6, pas: .1 }, { cle: 'R_ohm', nom: 'R', unite: 'Ω', min: 30, max: 90, pas: 10 }] };
+}
+let AVANT = null, DERNIER = null, enGlisse = false, VUE_VUE = '';
+window.addEventListener('pointerup', () => { enGlisse = false; });
+function noterAvant(A) { if (!enGlisse) { AVANT = DERNIER ? { ...DERNIER } : null; enGlisse = true; } }
+
+function dessiner(c, A) {
+  const P = A.P, vue = A.vue, m = modele(vue, P), mont = MONTE(vue);
+  if (!DERNIER || VUE_VUE !== vue) { DERNIER = { ...P }; AVANT = null; VUE_VUE = vue; }
+  c.texte(`${{ rc_charge: 'Charge du condensateur', rc_decharge: 'Décharge du condensateur', rl_etablissement: 'Établissement du courant', rl_rupture: 'Rupture du courant' }[vue]} : glisse les poignées`, 20, 30, { couleur: 'jaune', taille: 20 });
+  const g = graphe(c, { ...GEO, ...m, nomT: 't (ms)', couleurNomY: m.coul });
+  A.marque('axes'); c.pause(.2);
+  // les réglages : une règle de craie et sa poignée
+  m.reglages.forEach((rg, k) => {
+    const y = 96 + k * 62, v = P[rg.cle], x = XR0 + (v - rg.min) / (rg.max - rg.min) * (XR1 - XR0);
+    c.texte(`${rg.nom} = ${fx(v, rg.pas < 1 ? 1 : 0)} ${rg.unite}`, XC, y - 18, { couleur: 'blanc', taille: 19 });
+    c.ligne(XR0, y, XR1, y, { couleur: 'faible', largeur: 2, duree: .3 });
+    const n = Math.round((rg.max - rg.min) / rg.pas);
+    for (let i = 0; i <= n; i++) { const xx = XR0 + i / n * (XR1 - XR0); c.ligne(xx, y - 5, xx, y + 5, { couleur: 'faible', largeur: 1.3, duree: .02 }); }
+    A.poignee(rg.cle, x, y, lx => { const nv = +(clamp(Math.round(((lx - XR0) / (XR1 - XR0) * (rg.max - rg.min)) / rg.pas) * rg.pas + rg.min, rg.min, rg.max)).toFixed(2); if (nv !== P[rg.cle]) { noterAvant(A); P[rg.cle] = nv; DERNIER = { ...P }; } });
+    c.repere(`reglage_${rg.nom}`, XR0 - 10, y - 40, XR1 - XR0 + 20, 54, `la poignée de ${rg.nom}`);
+  });
+  A.marque('reglages'); c.pause(.2);
+  // la courbe d'avant, en pointillés
+  if (AVANT) {
+    const ma = modele(vue, AVANT);
+    if (Math.abs(ma.tau - m.tau) > 1e-9 || Math.abs(ma.finale - m.finale) > 1e-9) {
+      c.direct(() => { trace(c, g, ma.f, { couleur: 'faible', pointille: [7, 6], largeur: 2 }); c.ligne(g.X(ma.tau), g.y0 - 6, g.X(ma.tau), g.y0 + 6, { couleur: 'faible', largeur: 2 }); });
+      c.direct(() => c.texte(`avant : τ = ${fx(ma.tau, 1)} ms`, XC, 392, { couleur: 'faible', taille: 17 }));
+    }
+  }
+  trace(c, g, m.f, { couleur: m.coul, largeur: 3 });
+  c.ligne(g.X(0), g.Y(m.finale), g.X(m.tmax), g.Y(m.finale), { couleur: 'blanc', largeur: 1.3, pointille: [8, 7], duree: .3 });
+  c.texte(`${m.nomFin} = ${m.valeurFin}`, g.X(m.tmax), g.Y(m.finale) - 8, { couleur: 'blanc', taille: 16, align: 'right' });
+  A.marque('courbe'); c.pause(.2);
+  // tangente à l'origine : elle atteint la valeur finale (ou zéro) à t = τ
+  const yFinT = mont ? m.finale : 0;
+  c.ligne(g.X(0), g.Y(m.depart), g.X(Math.min(m.tmax, m.tau * 1.15)), g.Y(m.depart + (yFinT - m.depart) * Math.min(m.tmax / m.tau, 1.15)), { couleur: 'orange', largeur: 2.2, duree: .4 });
+  c.cercle(g.X(m.tau), g.Y(yFinT), 5, { couleur: 'orange', largeur: 2 });
+  c.ligne(g.X(m.tau), g.Y(yFinT), g.X(m.tau), g.y0, { couleur: 'orange', largeur: 1.4, pointille: [4, 5], duree: .25 });
+  A.marque('tangente'); c.pause(.2);
+  const pc = mont ? .63 : .37;
+  lecture(c, g, m.tau, pc * m.finale, { couleur: 'cyan', duree: .25 });
+  c.cercle(g.X(m.tau), g.Y(m.f(m.tau)), 5, { couleur: 'cyan', largeur: 2 });
+  c.texte(`${mont ? '63' : '37'} %`, g.X(m.tau) + 10, g.Y(pc * m.finale) + (mont ? 22 : -10), { couleur: 'cyan', taille: 16 });
+  A.marque('pourcent'); c.pause(.2);
+  c.texte('τ', g.X(m.tau), g.y0 + 40, { couleur: 'vert', taille: 21, align: 'center' });
+  c.texte(m.relation, XC, 232, { couleur: 'blanc', taille: 17, max: 222 });
+  resultat(c, `τ = ${fx(m.tau, 1)} ms`, XC, 282, { taille: 21 });
+  c.repere('tau', g.X(m.tau) - 16, g.y0 + 16, 32, 32, 't = τ').repere('tangente', g.X(0), g.Y(Math.max(m.depart, yFinT)) - 6, Math.max(20, g.X(m.tau * 1.15) - g.X(0)), g.y0 - g.Y(Math.max(m.depart, yFinT)) + 12, 'la tangente à l’origine');
+  A.marque('tau'); c.pause(.2);
+  // le point P sur la courbe, que l'élève fait glisser
+  const tP = clamp(P.t_ms, 0, m.tmax), vP = m.f(tP), xP = g.X(tP), yP = g.Y(vP);
+  if (A.ecrit()) c.direct(() => { c.ligne(xP, g.y0, xP, yP, { couleur: 'jaune', largeur: 1.2, pointille: [3, 4] }); c.ligne(g.x, yP, xP, yP, { couleur: 'jaune', largeur: 1.2, pointille: [3, 4] }); });
+  A.poignee('point', xP, yP, lx => { P.t_ms = +clamp(Math.round((lx - g.x) / g.w * m.tmax * (RC(vue) ? 1 : 2)) / (RC(vue) ? 1 : 2), 0, m.tmax).toFixed(1); });
+  const pct = vP / m.finale * 100, fp = v => fx(v, v > 99 && v < 100 ? 1 : 0);
+  c.texte(`P : t = ${fx(tP, 1)} ms = ${fx(tP / m.tau, 1)}τ`, XC, 330, { couleur: 'jaune', taille: 17, max: 222 });
+  c.texte(`${m.grandeur} = ${fx(vP, 1)} ${m.unite} = ${fp(pct)} % de ${m.nomFin}`, XC, 358, { couleur: 'jaune', taille: 17, max: 222 });
+  c.repere('point', xP - 16, yP - 16, 32, 32, 'le point P sur la courbe');
+  A.marque('point');
+}
+function voir(A) {
+  const m = modele(A.vue, A.P), tP = clamp(A.P.t_ms, 0, m.tmax), vP = m.f(tP);
+  const reg = m.reglages.map(r => `${r.nom} = ${fx(A.P[r.cle], r.pas < 1 ? 1 : 0)} ${r.unite}`).join(', ');
+  const av = AVANT ? `, courbe d’avant τ = ${fx(modele(A.vue, AVANT).tau, 1)} ms en pointillés` : '';
+  return `${VUES[A.vue].titre} — ${reg} → τ = ${fx(m.tau, 1)} ms (tangente à l’origine et ${MONTE(A.vue) ? '63' : '37'} %) ; ${m.nomFin} = ${m.valeurFin} ; point P à t = ${fx(tP, 1)} ms (${fx(tP / m.tau, 1)}τ) : ${m.grandeur} = ${fx(vP, 1)} ${m.unite}, ${fx(vP / m.finale * 100, 0)} % de ${m.nomFin}${av}.`;
+}
+const expl = [{ repere: 'tangente', texte: 'La tangente à l’origine atteint la valeur finale à t = τ.' }, { repere: 'tau', texte: 'On lit τ sur l’axe des temps.' }, { repere: 'point', texte: 'Glisse P jusqu’à t = τ : tu lis 63 % (ou 37 %).' }];
+const VUES = {
+  rc_charge: { titre: 'Charge RC : régler R et C, lire τ = R·C', dessiner, voir, explication: expl },
+  rc_decharge: { titre: 'Décharge RC : régler R et C, lire τ à 37 %', dessiner, voir, explication: expl },
+  rl_etablissement: { titre: 'Établissement RL : régler L et R, lire τ = L/(R + r)', dessiner, voir, explication: expl },
+  rl_rupture: { titre: 'Rupture RL : régler L et R, lire τ à 37 %', dessiner, voir, explication: expl },
+};
+window.Elec.page({ id: 'banque_elec_tau_lecture', titre: 'Lire τ : régler R, C ou L et suivre la courbe', vues: VUES,
+  params: { R_kohm: { min: 2, max: 10, pas: 1, valeur: 5, unite: 'kΩ' }, C_uF: { min: 2, max: 10, pas: 1, valeur: 10, unite: 'µF' },
+    L_H: { min: .2, max: .6, pas: .1, valeur: .4, unite: 'H' }, R_ohm: { min: 30, max: 90, pas: 10, valeur: 70, unite: 'Ω' }, t_ms: { min: 0, max: 500, pas: .5, valeur: 50, unite: 'ms' } },
+  apresParam: (ks, A) => { if (ks.some(k => k !== 't_ms')) { AVANT = DERNIER ? { ...DERNIER } : null; DERNIER = { ...A.P }; } },
+  texte: 'Simulation à manipuler : l’élève glisse R et C (RC) ou L et R (RL, r = 10 Ω) et le point P. La courbe exacte, la tangente à l’origine et le niveau 63 % (charge, établissement) ou 37 % (décharge, rupture) donnent τ ; la courbe d’avant reste en pointillés. Vues : rc_charge, rc_decharge, rl_etablissement, rl_rupture.' });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

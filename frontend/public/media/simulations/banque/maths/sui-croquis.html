@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suites numériques — croquis légendés</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis légendé à la craie : les points (n ; uₙ) d’une suite, calculés exactement, et ce qu’ils montrent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/maths/lc-kit.js"></script>
+<script>
+/*
+ * Banque du mode libre — Suites numériques : croquis légendés (la figure se dessine puis reste).
+ * Vues : ?vue=auxiliaire  uₙ₊₁ = uₙ/2 + 3, u₀ = 0 ; vₙ = uₙ − 6 géométrique de raison 1/2 ; uₙ = 6 − 6 × (1/2)ⁿ → 6 (K4, K5)
+ *        ?vue=monotonie   uₙ = 4 − 3 × 0,6ⁿ (croissante) et wₙ = 1 + 3 × 0,6ⁿ (décroissante) : le signe de uₙ₊₁ − uₙ (K3)
+ *        ?vue=arith_geo   uₙ = 1 + 1,5n (pas constants +1,5) et vₙ = 0,5 × 2ⁿ (×2 à chaque pas) (K1)
+ * Points calculés exactement à partir des formules (aucun point placé à l’œil).
+ */
+const B = window.BanqueMaths, fr = B.fr;
+const RX = 456;
+function resultat(c, x, y, lignes, w = 296, coul = 'vert') {
+  const h = 14 + lignes.length * 24;
+  c.rect(x - 8, y - 22, w, h, { couleur: coul, arrondi: 8, largeur: 1.6 });
+  lignes.forEach((t, i) => c.texte(t, x, y + i * 24, { couleur: coul, taille: 17, max: w - 14 }));
+}
+const gn = (n) => Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)]);
+
+MathsTableau.page({ net: true,
+  id: 'banque_sui_croquis', titre: 'Suites numériques — croquis légendés',
+  texte: 'Visuel de la banque : croquis légendés exacts du chapitre suites numériques (suite auxiliaire géométrique, sens de variation, suites arithmétiques et géométriques)',
+  vues: {
+    auxiliaire: {
+      titre: 'Suite auxiliaire : vₙ = uₙ − 6 est géométrique',
+      dessiner(c, K) {
+        const U = [0]; for (let i = 0; i < 7; i++) U.push(U[i] / 2 + 3);
+        const G = K.axes({ x0: 40, y0: 30, w: 370, h: 350, xmin: -0.5, xmax: 7.5, ymin: -6.8, ymax: 7.2, gx: gn(7), gy: [[-6, '−6'], [-3, '−3'], [3, '3'], [6, '6']], nomx: 'n' });
+        c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère'); K.marque('repere');
+        B.droite(c, G, 0, 6);
+        c.texte('y = 6', G.X(5.6), G.Y(6) - 10, { couleur: 'blanc', taille: 17 });
+        U.forEach((u, n) => c.point(G.X(n), G.Y(u), 5.5, 'cyan'));
+        c.texte('u_n', G.X(1) + 10, G.Y(3) + 6, { couleur: 'cyan', taille: 18 });
+        c.texte('u_{n+1} = ⟦1|2⟧u_n + 3 ;  u_0 = 0', RX, 58, { couleur: 'jaune', taille: 19, max: 296 });
+        c.repere('points_u', G.X(0) - 10, G.Y(6.5), G.X(7) - G.X(0) + 20, G.Y(-0.3) - G.Y(6.5), 'les termes uₙ qui montent vers 6');
+        K.marque('points_u');
+        U.forEach((u, n) => c.point(G.X(n), G.Y(u - 6), 5.5, 'violet'));
+        c.texte('v_n', G.X(1) + 10, G.Y(-3) + 18, { couleur: 'violet', taille: 18 });
+        for (let n = 0; n < 3; n++) {
+          c.ligne(G.X(n) + 7, G.Y(U[n]), G.X(n) + 7, G.Y(6), { couleur: 'orange', largeur: 2.6 });
+          c.ligne(G.X(n) + 7, G.Y(U[n] - 6), G.X(n) + 7, G.Y(0), { couleur: 'orange', largeur: 2.6 });
+        }
+        c.texte('même écart', G.X(2.4), G.Y(4.4), { couleur: 'orange', taille: 16 });
+        c.repere('ecarts', G.X(0) - 10, G.Y(6.5), G.X(3) - G.X(0), G.Y(-6.5) - G.Y(6.5), 'uₙ − 6 = vₙ : le même écart');
+        K.marque('points_v');
+        c.texte('v_n = u_n − 6', RX, 104, { couleur: 'violet', taille: 18 });
+        c.texte('v_{n+1} = ⟦1|2⟧u_n + 3 − 6', RX, 144, { couleur: 'blanc', taille: 17, max: 296 });
+        c.texte('       = ⟦1|2⟧(u_n − 6) = ⟦1|2⟧v_n', RX, 188, { couleur: 'blanc', taille: 17, max: 296 });
+        resultat(c, RX, 230, ['(v_n) géométrique : q = 0,5 ; v_0 = −6']);
+        c.repere('geometrique', RX - 8, 84, 304, 164, 'vₙ est géométrique');
+        K.marque('geometrique');
+        c.texte('v_n = −6 × 0,5^{n}', RX, 288, { couleur: 'blanc', taille: 18 });
+        resultat(c, RX, 326, ['u_n = 6 − 6 × 0,5^{n}']);
+        c.texte('−1 < 0,5 < 1 : 0,5^{n} → 0, donc u_n → 6', RX, 378, { couleur: 'blanc', taille: 16, max: 296 });
+        c.repere('formule', RX - 8, 268, 304, 120, 'uₙ en fonction de n et sa limite');
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : n de 0 à 7 en abscisse, y de −6,8 à 7,2.',
+        points_u: 'La droite y = 6 en pointillé blanc et les points (n ; uₙ) en cyan : 0 ; 3 ; 4,5 ; 5,25 ; 5,625… ils montent vers 6.',
+        points_v: 'Les points (n ; vₙ) en violet : −6 ; −3 ; −1,5 ; −0,75… ils montent vers 0 ; des segments orange montrent que l’écart de uₙ à 6 est l’écart de vₙ à 0.',
+        geometrique: 'Écrit : vₙ = uₙ − 6 ; vₙ₊₁ = (1/2)uₙ + 3 − 6 = (1/2)(uₙ − 6) = (1/2)vₙ ; encadré vert : (vₙ) géométrique de raison 0,5 et v₀ = −6.',
+        conclusion: 'Écrit : vₙ = −6 × 0,5ⁿ ; encadré vert : uₙ = 6 − 6 × 0,5ⁿ ; puis : −1 < 0,5 < 1, 0,5ⁿ → 0, donc uₙ → 6.',
+      },
+      explication: [{ repere: 'ecarts', texte: 'vₙ, c’est l’écart entre uₙ et 6 : chaque fois il est divisé par deux.' }, { repere: 'geometrique', texte: 'On calcule vₙ₊₁ et on fait apparaître vₙ : la raison est 1/2.' }, { repere: 'formule', texte: 'On écrit vₙ, puis on revient à uₙ = vₙ + 6.' }],
+    },
+    monotonie: {
+      titre: 'Le sens de variation : le signe de uₙ₊₁ − uₙ',
+      dessiner(c, K) {
+        const u = (n) => 4 - 3 * Math.pow(0.6, n), w = (n) => 1 + 3 * Math.pow(0.6, n);
+        const opt = (x0) => ({ x0, y0: 34, w: 310, h: 220, xmin: -0.5, xmax: 7.5, ymin: -0.4, ymax: 4.6, gx: gn(7), gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], nomx: 'n' });
+        const GA = K.axes(opt(40));
+        for (let n = 0; n < 7; n++) c.fleche(GA.X(n) + 4, GA.Y(u(n)) - 3, GA.X(n + 1) - 5, GA.Y(u(n + 1)) + 2, { couleur: 'vert', largeur: 1.8, tete: 7 });
+        for (let n = 0; n <= 7; n++) c.point(GA.X(n), GA.Y(u(n)), 5, 'cyan');
+        c.texte('u_n = 4 − 3 × 0,6^{n}', 46, 286, { couleur: 'jaune', taille: 18 });
+        c.repere('croissante', 40, 30, 330, 240, 'la suite croissante');
+        K.marque('croissante');
+        const GB = K.axes(opt(420));
+        for (let n = 0; n < 7; n++) c.fleche(GB.X(n) + 4, GB.Y(w(n)) + 3, GB.X(n + 1) - 5, GB.Y(w(n + 1)) - 2, { couleur: 'rouge', largeur: 1.8, tete: 7 });
+        for (let n = 0; n <= 7; n++) c.point(GB.X(n), GB.Y(w(n)), 5, 'cyan');
+        c.texte('w_n = 1 + 3 × 0,6^{n}', 426, 286, { couleur: 'jaune', taille: 18 });
+        c.repere('decroissante', 420, 30, 330, 240, 'la suite décroissante');
+        K.marque('decroissante');
+        c.texte('u_{n+1} − u_n = 1,2 × 0,6^{n} > 0', 46, 318, { couleur: 'blanc', taille: 17, max: 330 });
+        resultat(c, 46, 354, ['(u_n) croissante'], 330);
+        c.texte('w_{n+1} − w_n = −1,2 × 0,6^{n} < 0', 426, 318, { couleur: 'blanc', taille: 17, max: 330 });
+        resultat(c, 426, 354, ['(w_n) décroissante'], 330);
+        c.texte('⚠ u_1 > u_0 ne suffit pas : il faut le signe pour tout n', 46, 404, { couleur: 'rose', taille: 16, max: 700 });
+        K.marque('conclusion');
+      },
+      decrire: {
+        croissante: 'À gauche : les points (n ; uₙ) de uₙ = 4 − 3 × 0,6ⁿ (cyan) de n = 0 à 7, reliés par des flèches vertes qui montent : 1 ; 2,2 ; 2,92…',
+        decroissante: 'À droite : les points de wₙ = 1 + 3 × 0,6ⁿ, reliés par des flèches rouges qui descendent : 4 ; 2,8 ; 2,08…',
+        conclusion: 'Écrit : uₙ₊₁ − uₙ = 1,2 × 0,6ⁿ > 0, encadré vert : (uₙ) croissante ; wₙ₊₁ − wₙ = −1,2 × 0,6ⁿ < 0, encadré vert : (wₙ) décroissante ; en rose : u₁ > u₀ ne suffit pas, il faut le signe pour tout n.',
+      },
+      explication: [{ repere: 'croissante', texte: 'Chaque terme est plus haut que le précédent : uₙ₊₁ − uₙ est positif pour tout n.' }, { repere: 'decroissante', texte: 'Ici chaque terme est plus bas : la différence est négative.' }],
+    },
+    arith_geo: {
+      titre: 'Suite arithmétique, suite géométrique',
+      dessiner(c, K) {
+        const u = (n) => 1 + 1.5 * n, v = (n) => 0.5 * Math.pow(2, n);
+        const GA = K.axes({ x0: 40, y0: 34, w: 310, h: 220, xmin: -0.5, xmax: 5.6, ymin: -0.5, ymax: 9, gx: gn(5), gy: [[2, '2'], [4, '4'], [6, '6'], [8, '8']], nomx: 'n' });
+        c.ligne(GA.X(-0.3), GA.Y(u(-0.3)), GA.X(5.4), GA.Y(u(5.4)), { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+        for (let n = 0; n < 5; n++) {
+          c.ligne(GA.X(n), GA.Y(u(n)), GA.X(n + 1), GA.Y(u(n)), { couleur: 'faible', largeur: 1.2 });
+          c.fleche(GA.X(n + 1), GA.Y(u(n)), GA.X(n + 1), GA.Y(u(n + 1)) + 4, { couleur: 'vert', largeur: 2, tete: 7 });
+        }
+        c.texte('+1,5', GA.X(1) + 6, GA.Y(1.9), { couleur: 'vert', taille: 16 });
+        for (let n = 0; n <= 5; n++) c.point(GA.X(n), GA.Y(u(n)), 5, 'cyan');
+        c.repere('arithmetique', 40, 30, 330, 240, 'la suite arithmétique');
+        K.marque('arithmetique');
+        const GB = K.axes({ x0: 420, y0: 34, w: 310, h: 220, xmin: -0.5, xmax: 5.6, ymin: -0.5, ymax: 17, gx: gn(5), gy: [[4, '4'], [8, '8'], [12, '12'], [16, '16']], nomx: 'n' });
+        for (let n = 0; n < 5; n++) {
+          c.ligne(GB.X(n), GB.Y(v(n)), GB.X(n + 1), GB.Y(v(n)), { couleur: 'faible', largeur: 1.2 });
+          c.fleche(GB.X(n + 1), GB.Y(v(n)), GB.X(n + 1), GB.Y(v(n + 1)) + 4, { couleur: 'vert', largeur: 2, tete: 7 });
+        }
+        c.texte('×2', GB.X(4) - 26, GB.Y(6), { couleur: 'vert', taille: 17 });
+        c.texte('×2', GB.X(5) - 26, GB.Y(12), { couleur: 'vert', taille: 17 });
+        for (let n = 0; n <= 5; n++) c.point(GB.X(n), GB.Y(v(n)), 5, 'cyan');
+        c.repere('geometrique', 420, 30, 330, 240, 'la suite géométrique');
+        K.marque('geometrique');
+        c.texte('u_{n+1} = u_n + 1,5 : arithmétique', 46, 290, { couleur: 'jaune', taille: 17, max: 330 });
+        c.texte('u_n = u_0 + nr = 1 + 1,5n', 46, 320, { couleur: 'blanc', taille: 17, max: 330 });
+        resultat(c, 46, 356, ['pas constant : points alignés'], 330);
+        c.texte('v_{n+1} = 2v_n : géométrique', 426, 290, { couleur: 'jaune', taille: 17, max: 330 });
+        c.texte('v_n = v_0 × q^{n} = 0,5 × 2^{n}', 426, 320, { couleur: 'blanc', taille: 17, max: 330 });
+        resultat(c, 426, 356, ['×2 à chaque pas : ça s’envole'], 330);
+        c.texte('⚠ arithmétique : on ajoute r ; géométrique : on multiplie par q', 46, 404, { couleur: 'rose', taille: 16, max: 700 });
+        K.marque('conclusion');
+      },
+      decrire: {
+        arithmetique: 'À gauche : les points de uₙ = 1 + 1,5n (cyan), n de 0 à 5 : 1 ; 2,5 ; 4 ; 5,5 ; 7 ; 8,5 ; des marches égales, flèches vertes +1,5 ; les points sont alignés (pointillé).',
+        geometrique: 'À droite : les points de vₙ = 0,5 × 2ⁿ : 0,5 ; 1 ; 2 ; 4 ; 8 ; 16 ; chaque marche double (×2).',
+        conclusion: 'Écrit : uₙ₊₁ = uₙ + 1,5, arithmétique, uₙ = u₀ + nr = 1 + 1,5n, points alignés ; vₙ₊₁ = 2vₙ, géométrique, vₙ = v₀ × qⁿ = 0,5 × 2ⁿ ; en rose : arithmétique on ajoute r, géométrique on multiplie par q.',
+      },
+      explication: [{ repere: 'arithmetique', texte: 'On ajoute toujours 1,5 : les marches sont égales, les points sont alignés.' }, { repere: 'geometrique', texte: 'On multiplie toujours par 2 : chaque marche est le double de la précédente.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

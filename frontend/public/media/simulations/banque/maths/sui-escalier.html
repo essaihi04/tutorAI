@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suite uₙ₊₁ = f(uₙ) : escalier, encadrement, toile — à manipuler</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : la courbe de f, la droite y = x et les termes de la suite construits en escalier depuis u₀, que l’élève glisse sur l’axe"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/maths/lc-kit.js"></script>
+<script>
+/*
+ * Banque du mode libre — Suites numériques : uₙ₊₁ = f(uₙ) à MANIPULER (l’élève glisse u₀ sur l’axe des abscisses).
+ * Vues : ?vue=escalier     f(x) = √(3x + 4), point fixe 4 : u₀ < 4 la suite croît vers 4, u₀ > 4 elle décroît (K3, K7)
+ *        ?vue=encadrement  même f : [0 ; 4] est envoyé dans [2 ; 4] ⊂ [0 ; 4] — l’idée de la récurrence 0 ≤ uₙ ≤ 4 (K2)
+ *        ?vue=toile        f(x) = 6/(x + 1), décroissante : les termes sautent autour de 2 (pas monotone), limite 2 (K7)
+ * Termes, courbe et droite calculés exactement (repère orthonormé : la droite y = x est à 45°).
+ * Moments : courbe, u0, premiere_marche, escalier, limite, conclusion (= fin).
+ */
+const B = window.BanqueMaths, fr = B.fr;
+const RX = 452;
+const suite = (f, u0, n) => { const U = [u0]; for (let i = 0; i < n; i++) U.push(f(U[i])); return U; };
+function resultat(c, x, y, lignes, w = 296, coul = 'vert') {
+  const h = 14 + lignes.length * 24;
+  c.rect(x - 8, y - 22, w, h, { couleur: coul, arrondi: 8, largeur: 1.6 });
+  lignes.forEach((t, i) => c.texte(t, x, y + i * 24, { couleur: coul, taille: 17, max: w - 14 }));
+}
+
+function vue(cfg) {
+  const f = cfg.f, L = cfg.l, N = 7;
+  const OPT = { x0: 40, y0: 30, w: 380, h: 350, ...cfg.repere };
+  return {
+    titre: cfg.titre,
+    params: { u0: { min: cfg.u0[0], max: cfg.u0[1], pas: 0.1, defaut: cfg.u0[2], sens: 'premier terme u₀ (glisser le point orange sur l’axe des abscisses)' } },
+    dessiner(c, K) {
+      const u0 = K.P.u0, U = suite(f, u0, N);
+      const G = K.axes(OPT);
+      c.repere('repere', G.x0, G.y0, G.w, G.h, 'le repère');
+      if (cfg.bandes) cfg.bandes(c, K, G, u0);
+      B.droite(c, G, 1, 0);
+      c.texte('y = x', G.X(OPT.xmax - 0.9), G.Y(OPT.xmax - 0.4) + 4, { couleur: 'blanc', taille: 17, align: 'right' });
+      K.anime(1.8, (p) => B.courbePart(K, G, f, cfg.dom[0], cfg.dom[1], p, { couleur: 'cyan' }));
+      c.texte('(C_f)', G.X(cfg.etiquette[0]), G.Y(cfg.etiquette[1]), { couleur: 'cyan', taille: 18 });
+      c.repere('courbe', G.x0, G.y0, G.w, G.h, 'la courbe de f et la droite y = x');
+      c.texte(cfg.formule, RX, 56, { couleur: 'jaune', taille: 20, max: 300 });
+      K.marque('courbe');
+      c.point(G.X(u0), G.Y(0), 6.5, 'orange');
+      c.texte('u_0', G.X(u0), G.Y(0) + 24, { couleur: 'orange', taille: 17, align: 'center' });
+      c.repere('u0', G.X(u0) - 14, G.Y(0) - 14, 28, 44, 'u₀ : glisse-le sur l’axe');
+      K.marque('u0');
+      let xs = [G.X(u0)];
+      for (let i = 0; i < N; i++) {
+        const a = U[i], b = U[i + 1];
+        c.ligne(G.X(a), G.Y(i === 0 ? 0 : a), G.X(a), G.Y(b), { couleur: 'jaune', largeur: 2.2 });
+        c.ligne(G.X(a), G.Y(b), G.X(b), G.Y(b), { couleur: 'jaune', largeur: 2.2 });
+        if (i < 4) {
+          c.ligne(G.X(b), G.Y(b), G.X(b), G.Y(0), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+          if (xs.every((x) => Math.abs(x - G.X(b)) > 22)) { c.texte('u_' + (i + 1), G.X(b), G.Y(0) + 24, { couleur: 'blanc', taille: 16, align: 'center' }); xs.push(G.X(b)); }
+        }
+        if (i === 0) { c.repere('u1', G.X(b) - 14, G.Y(b) - 14, 28, G.Y(0) - G.Y(b) + 40, 'u₁ = f(u₀)'); K.marque('premiere_marche'); }
+      }
+      K.marque('escalier');
+      c.cercle(G.X(L), G.Y(L), 12, { couleur: 'vert', largeur: 2 });
+      c.texte(`(${fr(L)} ; ${fr(L)})`, G.X(L + (cfg.lbl || [0.3, -0.5])[0]) , G.Y(L + (cfg.lbl || [0.3, -0.5])[1]), { couleur: 'vert', taille: 16 });
+      c.repere('point_fixe', G.X(L) - 16, G.Y(L) - 16, 32, 32, `le point (${fr(L)} ; ${fr(L)})`);
+      const T = { x: RX, y: 104, lw: 34, cw: 52, ih: 26, titres: ['n', 'u_n'] };
+      B.tableau(c, T, U.slice(0, 5).map((v, i) => [String(i), fr(v)]), { couleurs: ['orange'] });
+      c.repere('termes', RX - 6, 82, 300, 56, 'les premiers termes');
+      K.marque('limite');
+      cfg.texte(c, K, u0, U);
+      K.marque('conclusion');
+    },
+    poignees(K) { const G = K.grille(OPT); return [{ id: 'u0', x: G.X(K.P.u0), y: G.Y(0), bouger: (x) => ({ u0: G.inv(x, 0)[0] }) }]; },
+    lecture: (K) => { const U = suite(f, K.P.u0, 3); return `u₀ = ${fr(K.P.u0, 1)} : u₁ ≈ ${fr(U[1], 3)}, u₂ ≈ ${fr(U[2], 3)}, u₃ ≈ ${fr(U[3], 3)}. ${cfg.phrase(K.P.u0)}`; },
+    decrire: (K) => { const U = suite(f, K.P.u0, 4); return {
+      courbe: `Un repère orthonormé ; la courbe exacte de ${cfg.dit} (cyan), la droite y = x (pointillé blanc) et la formule à droite.`,
+      u0: `u₀ = ${fr(K.P.u0, 1)} marqué en orange sur l’axe des abscisses.`,
+      premiere_marche: `Un trait jaune monte de u₀ jusqu’à la courbe (hauteur u₁ = f(u₀) ≈ ${fr(U[1], 3)}), puis va à la droite y = x ; un pointillé redescend sur l’axe : u₁.`,
+      escalier: `Les marches continuent : u₂ ≈ ${fr(U[2], 3)}, u₃ ≈ ${fr(U[3], 3)}, u₄ ≈ ${fr(U[4], 3)}.`,
+      limite: `Le point (${fr(L)} ; ${fr(L)}) où la courbe coupe la droite est entouré en vert ; tableau des termes u₀ à u₄ à droite.`,
+      conclusion: cfg.phrase(K.P.u0),
+    }; },
+    motifs: { courbe: 'la courbe et la droite', u0: 'u₀', premiere_marche: 'la première marche : u₁', escalier: 'l’escalier', limite: 'le point fixe', conclusion: 'la conclusion' },
+    explication: [{ repere: 'u0', texte: 'Glisse u₀ sur l’axe : toute la construction change.' }, { repere: 'u1', texte: 'On monte à la courbe pour avoir f(u₀) = u₁, puis la droite y = x le reporte sur l’axe.' }, { repere: 'point_fixe', texte: `Les termes se rapprochent du point où la courbe coupe y = x : ℓ = f(ℓ), ℓ = ${fr(L)}.` }],
+    finale: 'Glisse le point orange u₀ sur l’axe : regarde l’escalier.',
+  };
+}
+
+const fE = (x) => (3 * x + 4 < 0 ? NaN : Math.sqrt(3 * x + 4));
+const repE = { xmin: -0.5, xmax: 8.5, ymin: -0.5, ymax: 7.8, gx: [[2, '2'], [4, '4'], [6, '6'], [8, '8']], gy: [[2, '2'], [4, '4'], [6, '6']] };
+const sensE = (u0) => (Math.abs(u0 - 4) < 1e-9 ? 'u₀ = 4 : tous les termes valent 4' : u0 < 4 ? 'u₀ < 4 : les marches montent, la suite est croissante et tend vers 4' : 'u₀ > 4 : les marches descendent, la suite est décroissante et tend vers 4');
+
+MathsTableau.page({ net: true,
+  id: 'banque_sui_escalier', titre: 'Suite uₙ₊₁ = f(uₙ)',
+  texte: 'Visuel de la banque : les termes d’une suite uₙ₊₁ = f(uₙ) construits en escalier entre la courbe de f et la droite y = x ; l’élève glisse u₀ et voit la monotonie, l’encadrement et la limite',
+  vues: {
+    escalier: vue({
+      titre: 'uₙ₊₁ = √(3uₙ + 4) : l’escalier monte ou descend vers 4',
+      dit: 'f(x) = √(3x + 4)', f: fE, l: 4, dom: [-1.2, 8.5], etiquette: [6.3, 5.0],
+      formule: 'u_{n+1} = √(3u_n + 4)', repere: repE, u0: [0, 8, 1],
+      phrase: sensE,
+      texte(c, K, u0) {
+        const monte = u0 < 4 - 1e-9, egal = Math.abs(u0 - 4) < 1e-9;
+        c.texte(egal ? 'u_0 = 4 : les termes restent à 4' : monte ? 'u_0 < 4 : les marches montent' : 'u_0 > 4 : les marches descendent', RX, 182, { couleur: 'blanc', taille: 17, max: 296 });
+        c.texte(egal ? 'la suite est constante' : monte ? 'u_{n+1} − u_n > 0 : croissante' : 'u_{n+1} − u_n < 0 : décroissante', RX, 210, { couleur: egal ? 'blanc' : monte ? 'vert' : 'rouge', taille: 17, max: 296 });
+        c.texte('ℓ = f(ℓ) : ℓ² = 3ℓ + 4, ℓ ≥ 0', RX, 248, { couleur: 'blanc', taille: 17, max: 296 });
+        resultat(c, RX, 286, ['ℓ = 4 : u_n → 4']);
+        c.texte('⚠ f croissante ne veut pas dire', RX, 338, { couleur: 'rose', taille: 16, max: 296 });
+        c.texte('   (u_n) croissante : tout dépend de u_0', RX, 362, { couleur: 'rose', taille: 16, max: 296 });
+        c.repere('sens', RX - 8, 164, 304, 140, 'le sens de variation et la limite');
+      },
+    }),
+    encadrement: vue({
+      titre: 'uₙ₊₁ = √(3uₙ + 4) : [0 ; 4] est envoyé dans [2 ; 4]',
+      dit: 'f(x) = √(3x + 4)', f: fE, l: 4, dom: [-1.2, 8.5], etiquette: [6.3, 5.0],
+      formule: 'u_{n+1} = √(3u_n + 4)', repere: repE, u0: [0, 8, 0.5],
+      phrase: (u0) => (u0 <= 4 + 1e-9 ? `u₀ = ${fr(u0, 1)} est dans [0 ; 4] : tous les termes restent dans [0 ; 4] (et même dans [2 ; 4] à partir de u₁).` : `u₀ = ${fr(u0, 1)} > 4 : tous les termes restent au-dessus de 4.`),
+      bandes(c, K, G) {
+        c.ligne(G.X(0), G.Y(0), G.X(4), G.Y(0), { couleur: 'vert', largeur: 7, alpha: .55 });
+        c.ligne(G.X(0), G.Y(2), G.X(0), G.Y(4), { couleur: 'jaune', largeur: 7, alpha: .7 });
+        K.proj(G, 4, 4, { versX: false });
+        c.texte('[2 ; 4]', G.X(0) + 10, G.Y(3) + 6, { couleur: 'jaune', taille: 16 });
+        c.repere('intervalles', G.X(0) - 10, G.Y(4) - 10, G.X(4) - G.X(0) + 20, G.Y(0) - G.Y(4) + 20, 'l’intervalle [0 ; 4] et son image [2 ; 4]');
+      },
+      texte(c, K, u0) {
+        c.texte('Si 0 ≤ u_n ≤ 4, f croissante :', RX, 182, { couleur: 'blanc', taille: 17, max: 296 });
+        c.texte('f(0) ≤ f(u_n) ≤ f(4)', RX, 208, { couleur: 'blanc', taille: 17, max: 296 });
+        c.texte('2 ≤ u_{n+1} ≤ 4, donc 0 ≤ u_{n+1} ≤ 4', RX, 234, { couleur: 'blanc', taille: 17, max: 296 });
+        resultat(c, RX, 272, u0 <= 4 + 1e-9 ? ['0 ≤ u_0 ≤ 4 : par récurrence,', '0 ≤ u_n ≤ 4 pour tout n'] : ['u_0 > 4 : ici, u_n > 4', 'pour tout n']);
+        c.texte('⚠ ne pas oublier l’initialisation', RX, 350, { couleur: 'rose', taille: 16, max: 296 });
+        c.texte('   (vérifier u_0 d’abord)', RX, 374, { couleur: 'rose', taille: 16, max: 296 });
+        c.repere('recurrence', RX - 8, 164, 304, 150, 'l’hérédité et la conclusion');
+      },
+    }),
+    toile: vue({
+      titre: 'uₙ₊₁ = 6/(uₙ + 1) : f décroissante, les termes tournent autour de 2',
+      dit: 'f(x) = 6/(x + 1)', f: (x) => 6 / (x + 1), l: 2, dom: [-0.2, 6.5], etiquette: [4.6, 1.75], lbl: [1.15, 0.6],
+      formule: 'u_{n+1} = ⟦6|u_n + 1⟧', u0: [0.2, 6, 5],
+      repere: { xmin: -0.5, xmax: 6.5, ymin: -0.5, ymax: 5.95, gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] },
+      phrase: (u0) => (Math.abs(u0 - 2) < 1e-9 ? 'u₀ = 2 : tous les termes valent 2.' : 'f est décroissante : les termes passent d’un côté à l’autre de 2, la suite n’est pas monotone ; ils se rapprochent de 2.'),
+      texte(c, K, u0) {
+        c.texte('f décroissante : les termes', RX, 182, { couleur: 'blanc', taille: 17, max: 296 });
+        c.texte('sautent d’un côté à l’autre de 2', RX, 208, { couleur: 'blanc', taille: 17, max: 296 });
+        c.texte('(u_n) n’est pas monotone', RX, 236, { couleur: 'rouge', taille: 17, max: 296 });
+        c.texte('ℓ = f(ℓ) : ℓ² + ℓ − 6 = 0, ℓ ≥ 0', RX, 272, { couleur: 'blanc', taille: 17, max: 296 });
+        resultat(c, RX, 310, ['ℓ = 2 : les termes tendent vers 2']);
+        c.texte('⚠ ℓ = f(ℓ) seulement si (u_n) converge', RX, 362, { couleur: 'rose', taille: 16, max: 296 });
+        c.repere('toile', RX - 8, 164, 304, 160, 'les termes autour de 2');
+      },
+    }),
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

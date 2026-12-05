@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Circuits RC, RL, RLC : flèches et équation différentielle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="elec.css"></head>
+<body>
+<div class="tableau">
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Schéma normalisé du circuit (générateur, interrupteur K, résistor, condensateur ou bobine), le sens du courant et les flèches des tensions en convention récepteur, puis l’équation différentielle établie ligne par ligne"></canvas></section>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="elec.js"></script>
+<script>
+/*
+ * Schéma bilan de la banque (mode libre) — circuits du 2e Bac PC BIOF, 5 décembre 2026.
+ * Symboles normalisés à la craie : générateur (grande armature +, petite −), interrupteur K à deux positions, résistor
+ * (rectangle), condensateur (deux armatures, lexique), bobine (boucles, lexique), générateur G de l'entretien.
+ * Flèches : i (vert) ; tensions en convention récepteur (flèche opposée au courant dans le dipôle) : u_R vert,
+ * u_C rouge, u_b violet ; E et u_G en convention générateur (même sens que le courant). La loi d'additivité, les
+ * relations de chaque dipôle, puis l'équation différentielle, écrites ligne par ligne à côté du schéma.
+ * Vues (?vue=) : rc_charge, rc_decharge, rl, rl_rupture, rlc, entretien.
+ * Moments : circuit, courant, tensions, loi, relations, equation, resultat.
+ */
+const { fil, resistorH, condoV, bobineV, generateurV, boiteG, tension, courant, resultat, GR } = window.Elec;
+const XC = 470, MAXC = 280;
+const col = (c, s, y, o = {}) => c.texte(s, XC, y, { taille: 19, couleur: 'blanc', max: MAXC, ...o });
+
+/* RC et RL : générateur à gauche, K à deux positions, R en haut, le dipôle (C ou bobine) debout à droite. */
+const XG = 62, YH = 80, YB = 340, K1 = [150, 80], K2 = [150, 140], PV = [215, 110], XD = 372;
+function interK(c, pos, k1 = K1, k2 = K2, pv = PV) {
+  for (const p of [k1, k2]) c.cercle(p[0], p[1], 4.5, { largeur: 2 });
+  c.cercle(pv[0], pv[1], 4.5, { largeur: 2 });
+  const cible = pos === 1 ? k1 : k2, a = Math.atan2(cible[1] - pv[1], cible[0] - pv[0]), L = Math.hypot(cible[0] - pv[0], cible[1] - pv[1]) - 2;
+  c.ligne(pv[0], pv[1], pv[0] + L * Math.cos(a), pv[1] + L * Math.sin(a), { largeur: 2.6, couleur: 'jaune' });
+  c.texte('1', k1[0] + (k1[0] < pv[0] ? -14 : 14), k1[1] - 8, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('2', k2[0] + (k2[0] < pv[0] ? -14 : 14), k2[1] + (k2[1] > pv[1] ? 20 : -8), { couleur: 'blanc', taille: 17, align: 'center' });
+}
+function circuitSerie(c, A, dipole, pos) {
+  // générateur et fil du haut jusqu'au contact 1
+  generateurV(c, XG, YH, YB); fil(c, [[XG, YH], [K1[0] - 4.5, YH]]);
+  c.texte('E', XG - 34, (YH + YB) / 2 + 30, { couleur: GR.E, taille: 19, align: 'center' });
+  // contact 2 relié au fil du bas
+  fil(c, [[K2[0], K2[1] + 4.5], [K2[0], YB]]); c.point(K2[0], YB, 3.6);
+  interK(c, pos);
+  c.texte('K', PV[0] + 4, PV[1] + 30, { couleur: 'blanc', taille: 18 });
+  // R en haut, puis le dipôle à droite, puis le fil du bas
+  fil(c, [[PV[0] + 4.5, PV[1]], [250, PV[1]]]);
+  resistorH(c, 250, PV[1], 330);
+  fil(c, [[330, PV[1]], [XD, PV[1]]]);
+  c.texte('R', 290, PV[1] + 34, { couleur: 'blanc', taille: 18, align: 'center' });
+  if (dipole === 'C') {
+    condoV(c, XD, PV[1], YB);
+    c.texte('q', XD - 30, (PV[1] + YB) / 2 - 12, { couleur: 'blanc', taille: 17, align: 'right' });
+    c.texte('−q', XD - 30, (PV[1] + YB) / 2 + 26, { couleur: 'blanc', taille: 17, align: 'right' });
+    c.texte('C', XD + 26, (PV[1] + YB) / 2 + 6, { couleur: 'blanc', taille: 18 });
+  } else {
+    bobineV(c, XD, PV[1], YB, { hauteur: 80 });
+    c.texte('(L, r)', XD - 12, (PV[1] + YB) / 2 + 6, { couleur: 'blanc', taille: 17, align: 'right' });
+  }
+  fil(c, [[XD, YB], [XG, YB]]);
+  A.marque('circuit'); c.pause(.3);
+  courant(c, 356, PV[1], 'droite');
+  A.marque('courant'); c.pause(.3);
+  tension(c, 326, PV[1] - 24, 254, PV[1] - 24, 'u_R', GR.u_R, { dy: -8 });
+  const ym = (PV[1] + YB) / 2, nom = dipole === 'C' ? 'u_C' : 'u_b', coul = dipole === 'C' ? GR.u_C : GR.u_b;
+  tension(c, XD + 46, ym + 38, XD + 46, ym - 38, nom, coul, { dx: 10, align: 'left' });
+  if (pos === 1) tension(c, XG - 34, ym + 6, XG - 34, ym - 52, '', GR.E);
+  A.marque('tensions'); c.pause(.3);
+  c.repere('circuit', 20, 60, 420, 300, 'le circuit').repere('fleches', 240, 60, 230, 240, 'les flèches de i et des tensions');
+}
+function circuitRLC(c, A, entretien) {
+  const G0 = 44, K1r = [150, 80], K2r = [265, 80], PVr = [205, 112], XB = 375;
+  generateurV(c, G0, YH, YB); fil(c, [[G0, YH], [K1r[0] - 4.5, YH]]);
+  c.texte('E', G0 - 26, (YH + YB) / 2 + 30, { couleur: GR.E, taille: 19, align: 'center' });
+  interK(c, 2, K1r, K2r, PVr);
+  c.texte('K', PVr[0] - 16, PVr[1] + 4, { couleur: 'blanc', taille: 18, align: 'right' });
+  condoV(c, PVr[0], PVr[1] + 4.5, YB);
+  c.texte('q', PVr[0] - 28, 214, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte('C', PVr[0] - 28, 252, { couleur: 'blanc', taille: 18, align: 'right' });
+  fil(c, [[K2r[0] + 4.5, YH], [290, YH]]); resistorH(c, 290, YH, 350); fil(c, [[350, YH], [XB, YH]]);
+  c.texte('R', 320, YH + 34, { couleur: 'blanc', taille: 18, align: 'center' });
+  if (entretien) {
+    bobineV(c, XB, YH, 210, { hauteur: 62 }); boiteG(c, XB, 210, YB);
+    c.texte('(L, r)', XB - 12, 150, { couleur: 'blanc', taille: 17, align: 'right' });
+  } else {
+    bobineV(c, XB, YH, YB, { hauteur: 84 });
+    c.texte('(L, r)', XB - 12, 216, { couleur: 'blanc', taille: 17, align: 'right' });
+  }
+  fil(c, [[XB, YB], [G0, YB]]); c.point(PVr[0], YB, 3.6);
+  A.marque('circuit'); c.pause(.3);
+  courant(c, 312, YB, 'droite', { dy: 26 });
+  A.marque('courant'); c.pause(.3);
+  tension(c, 293, YH - 24, 347, YH - 24, 'u_R', GR.u_R, { dy: -8 });
+  tension(c, PVr[0] + 40, 262, PVr[0] + 40, 190, 'u_C', GR.u_C, { dx: 10, align: 'left' });
+  if (entretien) {
+    tension(c, XB + 38, 112, XB + 38, 178, 'u_b', GR.u_b, { dx: 10, align: 'left' });
+    tension(c, XB + 38, 306, XB + 38, 236, 'u_G', 'blanc', { dx: 10, align: 'left' });
+  } else tension(c, XB + 38, 176, XB + 38, 256, 'u_b', GR.u_b, { dx: 10, align: 'left' });
+  A.marque('tensions'); c.pause(.3);
+  c.repere('circuit', 10, 50, 450, 310, 'le circuit').repere('fleches', 200, 50, 260, 300, 'les flèches de i et des tensions');
+}
+
+const VUES = {
+  rc_charge: {
+    titre: 'Charge du dipôle RC : flèches et équation différentielle de u_C',
+    dessiner(c, A) {
+      c.texte('Charge : K en position 1', 20, 34, { couleur: 'jaune', taille: 21 });
+      circuitSerie(c, A, 'C', 1);
+      col(c, 'Additivité des tensions :', 62, { couleur: 'jaune' });
+      col(c, 'u_R + u_C = E', 96, { taille: 21 }); A.marque('loi'); c.pause(.3);
+      col(c, 'u_R = R·i', 134); col(c, 'i = ⟦dq|dt⟧ = C·⟦du_C|dt⟧', 180, { couleur: GR.i }); A.marque('relations'); c.pause(.3);
+      col(c, 'R·C·⟦du_C|dt⟧ + u_C = E', 236); A.marque('equation'); c.pause(.3);
+      resultat(c, '⟦du_C|dt⟧ + ⟦1|RC⟧·u_C = ⟦E|RC⟧', XC, 306, { taille: 20 });
+      col(c, 'τ = R·C', 360, { couleur: 'vert' }); A.marque('resultat');
+      c.repere('equation', XC - 6, 270, MAXC, 60, 'l’équation différentielle');
+    },
+    voir: () => 'Charge (K en 1) : générateur E, K, R, C en série ; i vers l’armature q ; u_R et u_C fléchés contre i (convention récepteur), E dans le sens de i ; u_R + u_C = E, u_R = R·i, i = C·du_C/dt, d’où du_C/dt + u_C/(RC) = E/(RC).',
+    explication: [{ repere: 'circuit', texte: 'Le générateur, K en position 1, R et C en série.' }, { repere: 'fleches', texte: 'Pour un récepteur, la flèche de la tension est opposée au courant.' }, { repere: 'equation', texte: 'L’additivité donne l’équation différentielle de u_C.' }],
+  },
+  rc_decharge: {
+    titre: 'Décharge du dipôle RC : flèches et équation différentielle de u_C',
+    dessiner(c, A) {
+      c.texte('Décharge : K en position 2', 20, 34, { couleur: 'jaune', taille: 21 });
+      circuitSerie(c, A, 'C', 2);
+      col(c, 'Additivité (sans générateur) :', 62, { couleur: 'jaune' });
+      col(c, 'u_R + u_C = 0', 96, { taille: 21 }); A.marque('loi'); c.pause(.3);
+      col(c, 'u_R = R·i ; i = C·⟦du_C|dt⟧', 140, { couleur: GR.i }); A.marque('relations'); c.pause(.3);
+      col(c, 'R·C·⟦du_C|dt⟧ + u_C = 0', 200); A.marque('equation'); c.pause(.3);
+      resultat(c, '⟦du_C|dt⟧ + ⟦1|RC⟧·u_C = 0', XC, 270, { taille: 20 });
+      col(c, '⚠ i < 0 : le condensateur', 330, { couleur: 'rose', taille: 18 }); col(c, 'se décharge', 356, { couleur: 'rose', taille: 18 }); A.marque('resultat');
+      c.repere('equation', XC - 6, 234, MAXC, 60, 'l’équation différentielle');
+    },
+    voir: () => 'Décharge (K en 2) : R et C seuls dans la maille ; même orientation de i, i < 0 ; u_R + u_C = 0, d’où du_C/dt + u_C/(RC) = 0.',
+    explication: [{ repere: 'circuit', texte: 'K en position 2 : le générateur est hors de la maille.' }, { repere: 'equation', texte: 'Le second membre est nul : du_C/dt + u_C/(RC) = 0.' }],
+  },
+  rl: {
+    titre: 'Établissement du courant dans le dipôle RL : équation différentielle de i',
+    dessiner(c, A) {
+      c.texte('Établissement : K en position 1', 20, 34, { couleur: 'jaune', taille: 21 });
+      circuitSerie(c, A, 'L', 1);
+      col(c, 'Additivité des tensions :', 62, { couleur: 'jaune' });
+      col(c, 'u_R + u_b = E', 96, { taille: 21 }); A.marque('loi'); c.pause(.3);
+      col(c, 'u_R = R·i', 134); col(c, 'u_b = L·⟦di|dt⟧ + r·i', 180, { couleur: GR.u_b }); A.marque('relations'); c.pause(.3);
+      col(c, 'L·⟦di|dt⟧ + (R + r)·i = E', 236); A.marque('equation'); c.pause(.3);
+      resultat(c, '⟦di|dt⟧ + ⟦R + r|L⟧·i = ⟦E|L⟧', XC, 306, { taille: 20 });
+      col(c, 'τ = ⟦L|R + r⟧', 368, { couleur: 'vert' }); A.marque('resultat');
+      c.repere('equation', XC - 6, 270, MAXC, 60, 'l’équation différentielle');
+    },
+    voir: () => 'Établissement (K en 1) : E, K, R et la bobine (L, r) en série ; u_R + u_b = E, u_R = R·i, u_b = L·di/dt + r·i, d’où di/dt + (R + r)·i/L = E/L ; τ = L/(R + r).',
+    explication: [{ repere: 'circuit', texte: 'Le générateur, K, R et la bobine (L, r) en série.' }, { repere: 'equation', texte: 'L’équation de i : di/dt + (R + r)/L · i = E/L.' }],
+  },
+  rl_rupture: {
+    titre: 'Rupture du courant dans le dipôle RL : équation différentielle de i',
+    dessiner(c, A) {
+      c.texte('Rupture : K en position 2', 20, 34, { couleur: 'jaune', taille: 21 });
+      circuitSerie(c, A, 'L', 2);
+      col(c, 'Additivité (sans générateur) :', 62, { couleur: 'jaune' });
+      col(c, 'u_R + u_b = 0', 96, { taille: 21 }); A.marque('loi'); c.pause(.3);
+      col(c, 'u_b = L·⟦di|dt⟧ + r·i', 140, { couleur: GR.u_b }); A.marque('relations'); c.pause(.3);
+      col(c, 'L·⟦di|dt⟧ + (R + r)·i = 0', 200); A.marque('equation'); c.pause(.3);
+      resultat(c, '⟦di|dt⟧ + ⟦R + r|L⟧·i = 0', XC, 270, { taille: 20 });
+      col(c, 'i part de I₀ (continuité', 330, { couleur: 'blanc', taille: 18 }); col(c, 'de i dans la bobine)', 356, { couleur: 'blanc', taille: 18 }); A.marque('resultat');
+      c.repere('equation', XC - 6, 234, MAXC, 60, 'l’équation différentielle');
+    },
+    voir: () => 'Rupture (K en 2) : R et la bobine seuls ; u_R + u_b = 0, d’où di/dt + (R + r)·i/L = 0 ; i part de I₀ car i est continu dans une bobine.',
+    explication: [{ repere: 'circuit', texte: 'K en position 2 : plus de générateur dans la maille.' }, { repere: 'equation', texte: 'Second membre nul : di/dt + (R + r)/L · i = 0.' }],
+  },
+  rlc: {
+    titre: 'Circuit RLC série : équation différentielle de u_C (puis LC idéal)',
+    dessiner(c, A) {
+      c.texte('Décharge de C dans la bobine : K en 2', 20, 34, { couleur: 'jaune', taille: 21 });
+      circuitRLC(c, A, false);
+      col(c, 'Additivité :', 62, { couleur: 'jaune' });
+      col(c, 'u_C + u_R + u_b = 0', 94, { taille: 20 }); A.marque('loi'); c.pause(.3);
+      col(c, 'i = ⟦dq|dt⟧ = C·⟦du_C|dt⟧', 136, { couleur: GR.i, taille: 18 });
+      col(c, 'u_b = L·⟦di|dt⟧ + r·i', 184, { couleur: GR.u_b, taille: 18 }); A.marque('relations'); c.pause(.3);
+      col(c, 'LC·⟦d²u_C|dt²⟧ + (R + r)C·⟦du_C|dt⟧ + u_C = 0', 238, { taille: 18 }); A.marque('equation'); c.pause(.3);
+      col(c, 'LC idéal (R + r = 0) :', 290, { couleur: 'jaune', taille: 18 });
+      resultat(c, '⟦d²u_C|dt²⟧ + ⟦1|LC⟧·u_C = 0', XC, 340, { taille: 20 }); A.marque('resultat');
+      c.repere('equation', XC - 6, 210, MAXC, 50, 'l’équation du RLC').repere('lc', XC - 6, 306, MAXC, 56, 'l’équation du LC idéal');
+    },
+    voir: () => 'RLC série (C chargé, K en 2) : i orienté vers l’armature q, i = C·du_C/dt ; u_C + u_R + u_b = 0 donne LC·d²u_C/dt² + (R + r)C·du_C/dt + u_C = 0 ; sans résistance : d²u_C/dt² + u_C/(LC) = 0.',
+    explication: [{ repere: 'circuit', texte: 'K en position 2 : le condensateur chargé se décharge dans R et la bobine.' }, { repere: 'equation', texte: 'L’additivité donne l’équation du second ordre en u_C.' }, { repere: 'lc', texte: 'Sans résistance, il reste d²u_C/dt² + u_C/(LC) = 0.' }],
+  },
+  entretien: {
+    titre: 'Entretien des oscillations : le générateur G (u_G = k·i), k = R + r',
+    dessiner(c, A) {
+      c.texte('Entretien : G en série, u_G = k·i', 20, 34, { couleur: 'jaune', taille: 21 });
+      circuitRLC(c, A, true);
+      col(c, 'Additivité :', 62, { couleur: 'jaune' });
+      col(c, 'u_C + u_R + u_b = u_G', 94, { taille: 20 }); A.marque('loi'); c.pause(.3);
+      col(c, 'u_G = k·i ; i = C·⟦du_C|dt⟧', 136, { taille: 18 }); A.marque('relations'); c.pause(.3);
+      col(c, 'LC·⟦d²u_C|dt²⟧ + (R + r − k)C·⟦du_C|dt⟧ + u_C = 0', 194, { taille: 18 }); A.marque('equation'); c.pause(.3);
+      col(c, 'si k = R + r :', 246, { couleur: 'jaune', taille: 19 });
+      resultat(c, '⟦d²u_C|dt²⟧ + ⟦1|LC⟧·u_C = 0', XC, 296, { taille: 20 });
+      col(c, 'oscillations sinusoïdales,', 346, { couleur: 'vert', taille: 18 }); col(c, 'T₀ = 2π√(LC)', 372, { couleur: 'vert', taille: 18 }); A.marque('resultat');
+      c.repere('equation', XC - 6, 166, MAXC, 50, 'l’équation avec G').repere('k', XC - 6, 226, MAXC, 90, 'k = R + r');
+    },
+    voir: () => 'Entretien : G (u_G = k·i, convention générateur) en série dans le RLC ; u_C + u_R + u_b = u_G donne LC·d²u_C/dt² + (R + r − k)C·du_C/dt + u_C = 0 ; avec k = R + r, on retrouve l’équation du LC : oscillations sinusoïdales de période T₀ = 2π√(LC).',
+    explication: [{ repere: 'circuit', texte: 'Le générateur G fournit u_G = k·i.' }, { repere: 'k', texte: 'Avec k = R + r, le terme d’amortissement disparaît.' }],
+  },
+};
+window.Elec.page({ id: 'banque_elec_circuits', titre: 'Circuits RC, RL, RLC : flèches et équation différentielle', vues: VUES,
+  texte: 'Schémas normalisés à la craie avec i et les tensions en convention récepteur (E, u_G en convention générateur), puis la loi d’additivité et l’équation différentielle. Vues : rc_charge, rc_decharge, rl, rl_rupture, rlc, entretien.' });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

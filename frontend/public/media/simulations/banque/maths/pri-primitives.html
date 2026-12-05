@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Primitives : F’ = f — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Constructions à la craie sur les primitives : la courbe de F et celle de f, la pente de F égale à la hauteur de f"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — cours « Fonctions primitives » (math_ch4_primitives).
+ * Courbes exactes, calculées point par point. Couleurs du cours : F en cyan, f en jaune, tangente orange.
+ * Vues :
+ *   ?vue=croquis_pente : croquis fixe — F(x) = x³/3 − x en haut, f(x) = x² − 1 en bas ; en trois abscisses, la pente
+ *                        de F (tangente) est la hauteur de f. Moments : courbes, trois_pentes, signes, regle.
+ *   ?vue=famille       : croquis fixe — f(x) = 2x ; la famille x² + k (translations verticales, tangentes parallèles en 1),
+ *                        la primitive qui passe par A(1 ; 3). Moments : famille, tangentes, condition, resultat.
+ *   ?vue=verifier&cas=0..6 (param t : abscisse du point, en fraction de l’intervalle) : à manipuler — on propose F,
+ *                        on dérive F, et on compare la pente de F (courbe F’ en pointillé violet) à la courbe de f.
+ *                        Cas justes et pièges classiques (oubli de diviser par l’exposant, par 2, par a).
+ *                        Moments : f, candidat, derivee, verdict.
+ */
+const fr = MathsTableau.fr, R = Lexique.maths;
+{ const P = Tableau.Craie.prototype, t0 = P.texte; if (!P.__fracExp) { P.__fracExp = true; P.texte = function (s, x, y, o = {}) { s = String(s); return s.includes('⟦') ? this._texteFractions(s, x, y, o) : t0.call(this, s, x, y, o); }; } }
+
+/** Courbe exacte y = f(x) sur [a ; b] jusqu’à la fraction p, coupée exactement au bord du repère. */
+function courbe(c, G, f, a, b, p = 1, o = {}) {
+  if (p <= 0) return;
+  const n = o.n || 260, N = Math.max(2, Math.ceil(n * Math.min(1, p)));
+  const lo = G.ymin, hi = G.ymax, morceaux = [[]];
+  let prec = null;
+  for (let i = 0; i <= N; i++) {
+    const x = a + (b - a) * i / n, y = f(x), ok = Number.isFinite(y) && y >= lo && y <= hi, cur = morceaux[morceaux.length - 1];
+    if (ok) {
+      if (!cur.length && prec && Number.isFinite(prec[1])) { const yb = prec[1] < lo ? lo : hi, t = (yb - prec[1]) / (y - prec[1]); cur.push([G.X(prec[0] + (x - prec[0]) * t), G.Y(yb)]); }
+      cur.push([G.X(x), G.Y(y)]);
+    } else if (cur.length) {
+      if (Number.isFinite(y) && prec) { const yb = y < lo ? lo : hi, t = (yb - prec[1]) / (y - prec[1]); cur.push([G.X(prec[0] + (x - prec[0]) * t), G.Y(yb)]); }
+      morceaux.push([]);
+    }
+    prec = [x, y];
+  }
+  for (const pts of morceaux) if (pts.length > 1) MathsTableau.trace(c, pts, { tremble: .35, couleur: o.couleur || 'cyan', largeur: o.largeur ?? 2.8, pointille: o.pointille });
+}
+/** Segment de tangente (pente m) en (x0 ; y0), demi-longueur L px, raccourci pour rester dans le repère. */
+function tangente(c, G, x0, y0, m, L = 44) {
+  const sx = G.w / (G.xmax - G.xmin), sy = G.h / (G.ymax - G.ymin);
+  let dx = 1, dy = -m * sy / sx; const n = Math.hypot(dx, dy); dx /= n; dy /= n;
+  const px = G.X(x0), py = G.Y(y0);
+  if (Math.abs(dy) > 1e-6) L = Math.max(10, Math.min(L, (py - G.y0) / Math.abs(dy), (G.y0 + G.h - py) / Math.abs(dy)));
+  c.ligne(px - dx * L, py - dy * L, px + dx * L, py + dy * L, { couleur: 'orange', largeur: 2.5 });
+}
+function poignee(c, x, y, couleur) { c.point(x, y, 6, couleur); c.cercle(x, y, 13, { couleur, largeur: 1.4, pointille: [3, 4], duree: .1 }); }
+function encadre(c, s, x, y, taille, couleur) {
+  const fracs = s.includes('⟦'), w = c.largeurTexte(s, taille) + 18, h = fracs ? taille * 2.1 + 10 : taille + 14, dy = fracs ? taille * .75 : 0;
+  c.texte(s, x, y, { couleur, taille });
+  c.rect(x - 9, y - taille - 4 - dy, w, h, { couleur, arrondi: 8, largeur: 1.6 });
+}
+/** Graduations « rondes » de [a ; b] (pas 1, 2, 5, 10…), sans 0. */
+function graduations(a, b, max = 5) {
+  const brut = (b - a) / max, p = Math.pow(10, Math.floor(Math.log10(brut))), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut);
+  const out = []; for (let v = Math.ceil(a / pas) * pas; v <= b + 1e-9; v += pas) if (Math.abs(v) > pas / 1e3) out.push([+v.toFixed(6), fr(+v.toFixed(6), 2)]);
+  return out;
+}
+
+/* ── croquis_pente ── */
+const F1 = (x) => x * x * x / 3 - x, f1 = (x) => x * x - 1, A1 = 2.3;
+const GH = { x0: 50, y0: 46, w: 396, h: 150, xmin: -2.6, xmax: 2.6, ymin: -2, ymax: 2, gx: [[-2, ''], [-1, ''], [1, ''], [2, '']], gy: [[1, '1'], [-1, '−1']], origine: false };
+const GBAS = { x0: 50, y0: 226, w: 396, h: 150, xmin: -2.6, xmax: 2.6, ymin: -1.6, ymax: 4.4, gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[2, '2'], [4, '4']], origine: false };
+const XR = 486;
+
+/* ── famille ── */
+const GFA = { x0: 46, y0: 40, w: 400, h: 340, xmin: -2.6, xmax: 2.6, ymin: -2.6, ymax: 6.4, gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[-2, '−2'], [2, '2'], [3, '3'], [4, '4'], [6, '6']] };
+
+/* ── verifier : les cas (f, le F proposé, sa dérivée exacte) ── */
+const CAS = [
+  { nom: '2x³', f: x => 2 * x ** 3, F: x => x ** 4 / 2, Fp: x => 2 * x ** 3, a: 1.5,
+    fs: 'f(x) = 2x³', Fs: 'F(x) = ⟦x⁴|2⟧', Fps: 'F’(x) = ⟦4x³|2⟧ = 2x³', juste: true, regle: 'x^{n} → ⟦x^{n+1}|n + 1⟧' },
+  { nom: '2x³ (piège)', f: x => 2 * x ** 3, F: x => x ** 4, Fp: x => 4 * x ** 3, a: 1.5,
+    fs: 'f(x) = 2x³', Fs: 'F(x) = x⁴ ?', Fps: 'F’(x) = 4x³', juste: false, corr: 'F(x) = ⟦2x⁴|4⟧ = ⟦x⁴|2⟧', piege: 'on divise par le nouvel exposant 4' },
+  { nom: '2x(x² + 1)³', f: x => 2 * x * (x * x + 1) ** 3, F: x => (x * x + 1) ** 4 / 4, Fp: x => 2 * x * (x * x + 1) ** 3, a: 1,
+    fs: 'f(x) = 2x(x² + 1)³', Fs: 'F(x) = ⟦(x² + 1)⁴|4⟧', Fps: 'F’(x) = ⟦4 · 2x(x² + 1)³|4⟧', juste: true, regle: 'u’u^{n} → ⟦u^{n+1}|n + 1⟧ ; u’ = 2x' },
+  { nom: 'x(x² + 1)³ (piège)', f: x => x * (x * x + 1) ** 3, F: x => (x * x + 1) ** 4 / 4, Fp: x => 2 * x * (x * x + 1) ** 3, a: 1,
+    fs: 'f(x) = x(x² + 1)³', Fs: 'F(x) = ⟦(x² + 1)⁴|4⟧ ?', Fps: 'F’(x) = 2x(x² + 1)³ = 2f(x)', juste: false, corr: 'f = ⟦1|2⟧ · 2x(x² + 1)³ : F(x) = ⟦(x² + 1)⁴|8⟧', piege: 'u’ = 2x : il manque le 2, on garde ⟦1|2⟧ devant' },
+  { nom: '2x/(x² + 1)²', f: x => 2 * x / (x * x + 1) ** 2, F: x => -1 / (x * x + 1), Fp: x => 2 * x / (x * x + 1) ** 2, a: 3,
+    fs: 'f(x) = ⟦2x|(x² + 1)²⟧', Fs: 'F(x) = −⟦1|x² + 1⟧', Fps: 'F’(x) = ⟦2x|(x² + 1)²⟧', juste: true, regle: '⟦u’|u²⟧ → −⟦1|u⟧ ; u = x² + 1' },
+  { nom: 'cos x − x sin x', f: x => Math.cos(x) - x * Math.sin(x), F: x => x * Math.cos(x), Fp: x => Math.cos(x) - x * Math.sin(x), a: 3.2,
+    fs: 'f(x) = cos x − x sin x', Fs: 'F(x) = x cos x', Fps: 'F’(x) = 1 · cos x + x · (−sin x)', juste: true, regle: 'u’v + uv’ → uv ; u = x, v = cos x' },
+  { nom: 'cos(2x) (piège)', f: x => Math.cos(2 * x), F: x => Math.sin(2 * x), Fp: x => 2 * Math.cos(2 * x), a: 3.2,
+    fs: 'f(x) = cos(2x)', Fs: 'F(x) = sin(2x) ?', Fps: 'F’(x) = 2cos(2x)', juste: false, corr: 'F(x) = ⟦1|2⟧ sin(2x)', piege: 'cos(ax + b) → ⟦1|a⟧ sin(ax + b)' },
+];
+const casDe = (K) => CAS[Math.max(0, Math.min(CAS.length - 1, Math.round(K.P.cas)))];
+/** Les deux repères du cas : bornes calculées sur les courbes (F en haut ; f et F’ en bas). */
+function repereCas(C) {
+  const a = C.a, ech = (fn) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i <= 200; i++) { const y = fn(-a + 2 * a * i / 200); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
+  const [l1, h1] = ech(C.F), [l2a, h2a] = ech(C.f), [l2b, h2b] = ech(C.Fp);
+  const marge = (lo, hi) => { lo = Math.min(lo, 0); hi = Math.max(hi, 0); const m = (hi - lo) * .1 || 1; return [lo - m, hi + m]; };
+  const [y1a, y1b] = marge(l1, h1), [y2a, y2b] = marge(Math.min(l2a, l2b), Math.max(h2a, h2b));
+  const gx = graduations(-a, a, 6);
+  return [
+    { x0: 50, y0: 46, w: 400, h: 150, xmin: -a * 1.08, xmax: a * 1.08, ymin: y1a, ymax: y1b, gx: gx.map(([v]) => [v, '']), gy: graduations(y1a, y1b, 3), origine: false },
+    { x0: 50, y0: 226, w: 400, h: 150, xmin: -a * 1.08, xmax: a * 1.08, ymin: y2a, ymax: y2b, gx, gy: graduations(y2a, y2b, 3), origine: false },
+  ];
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_primitives', titre: 'Fonctions primitives',
+  texte: 'Constructions de la banque (cours Fonctions primitives), courbes exactes : F’ = f, la pente de la courbe de F est la hauteur de la courbe de f ; la famille des primitives x² + k (translations verticales, tangentes parallèles) et la primitive qui passe par A(1 ; 3) ; vérifier une primitive en dérivant, cas justes et pièges classiques',
+  vues: {
+    croquis_pente: {
+      titre: 'F’ = f : la pente de F est la hauteur de f',
+      dessiner(c, K) {
+        K.titre('F’ = f : la pente de F est la hauteur de f');
+        const G1 = K.axes(GH);
+        K.anime(1.4, p => courbe(c, G1, F1, -A1, A1, p, { couleur: 'cyan' }));
+        c.texte('F(x) = ⟦x³|3⟧ − x', G1.X(-2.5), G1.y0 + 14, { couleur: 'cyan', taille: 18 });
+        const G2 = K.axes(GBAS);
+        K.anime(1.4, p => courbe(c, G2, f1, -A1, A1, p, { couleur: 'jaune' }));
+        c.texte('f(x) = x² − 1', G2.X(-0.9), G2.y0 + 14, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.repere('courbes', G1.x0, G1.y0, G1.w, G2.y0 + G2.h - G1.y0, 'la courbe de F et la courbe de f');
+        K.marque('courbes');
+        for (const [x, nom] of [[-1.8, 'gauche'], [0, 'milieu'], [1, 'droite']]) {
+          c.pause(.3);
+          const m = f1(x);
+          c.ligne(G1.X(x), G1.y0 + 4, G1.X(x), G2.y0 + G2.h, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+          tangente(c, G1, x, F1(x), m, 40);
+          c.point(G1.X(x), G1.Y(F1(x)), 4.5, 'cyan');
+          c.ligne(G2.X(x), G2.Y(0), G2.X(x), G2.Y(m), { couleur: 'jaune', largeur: 4 });
+          c.point(G2.X(x), G2.Y(m), 4.5, 'jaune');
+          const s = fr(m, 2);
+          c.texte('pente ' + s, G1.X(x) + (x < 0 ? -10 : 8), G1.Y(F1(x)) + (x === 1 ? 26 : x === 0 ? -14 : -14), { couleur: 'orange', taille: 16, align: x < 0 ? 'right' : 'left' });
+          if (m === 0) c.texte('f = 0', G2.X(x) - 10, G2.Y(0) - 8, { couleur: 'jaune', taille: 16, align: 'right' });
+          else c.texte('f = ' + s, G2.X(x) + 8, G2.Y(m) + (m >= 0 ? -6 : 22), { couleur: 'jaune', taille: 16 });
+          c.repere('pente_' + nom, G1.X(x) - 30, G1.y0, 60, G2.y0 + G2.h - G1.y0, `en x = ${fr(x, 1)} : pente de F = f(x) = ${s}`);
+        }
+        K.marque('trois_pentes');
+        c.pause(.3);
+        c.texte('en chaque x :', XR, 70, { couleur: 'blanc', taille: 19 });
+        c.texte('pente de F = f(x)', XR, 100, { couleur: 'jaune', taille: 21 });
+        c.texte('F’(x) = x² − 1 = f(x)', XR, 134, { couleur: 'blanc', taille: 19 });
+        c.texte('F est une primitive de f', XR, 164, { couleur: 'vert', taille: 19 });
+        c.repere('regle', XR - 8, 48, 270, 126, 'F’ = f');
+        K.marque('regle');
+        c.pause(.3);
+        c.texte('f > 0 : F croissante', XR, 224, { couleur: 'vert', taille: 19 });
+        c.texte('f < 0 : F décroissante', XR, 254, { couleur: 'rouge', taille: 19 });
+        c.texte('f = 0 (en changeant de signe) :', XR, 290, { couleur: 'blanc', taille: 17 });
+        c.texte('tangente horizontale, extremum', XR, 314, { couleur: 'blanc', taille: 17 });
+        c.texte('⚠ f se lit en hauteur, F en pente', XR, 362, { couleur: 'rose', taille: 17 });
+        c.repere('signes', XR - 8, 200, 270, 172, 'le signe de f et les variations de F');
+        K.marque('signes');
+      },
+      decrire: {
+        courbes: 'En haut la courbe exacte de F(x) = x³/3 − x en cyan ; en bas, avec les mêmes abscisses, la courbe de f(x) = x² − 1 en jaune.',
+        trois_pentes: 'En x = −1,8 ; 0 ; 1, un pointillé vertical traverse les deux repères : en haut la tangente orange à F (pentes 2,24 ; −1 ; 0), en bas la hauteur jaune de f (2,24 ; −1 ; 0) : les mêmes nombres.',
+        regle: 'À droite : « en chaque x : pente de F = f(x) », « F’(x) = x² − 1 = f(x) », en vert « F est une primitive de f ».',
+        signes: '« f > 0 : F croissante » en vert, « f < 0 : F décroissante » en rouge, « f = 0 en changeant de signe : tangente horizontale, extremum » ; en rose « f se lit en hauteur, F en pente ».',
+      },
+      explication: [
+        { repere: 'pente_gauche', texte: 'En x = −1,8, la tangente à F a pour pente 2,24, et f(−1,8) vaut 2,24.' },
+        { repere: 'pente_droite', texte: 'En x = 1, f vaut 0 : la tangente à F est horizontale, F a un minimum.' },
+        { repere: 'signes', texte: 'Là où f est positive, F monte ; là où f est négative, F descend.' },
+      ],
+      finale: 'F’ = f : la pente de F en x est la hauteur f(x).',
+    },
+
+    famille: {
+      titre: 'Toutes les primitives : F(x) + k',
+      dessiner(c, K) {
+        K.titre('Les primitives de f(x) = 2x : x² + k');
+        const G = K.axes(GFA), ks = [-2, -1, 0, 1, 3, 2];
+        K.anime(2.4, p => { for (const k of ks) courbe(c, G, x => x * x + k, -2.55, 2.55, p, { couleur: k === 0 ? 'cyan' : 'faible', largeur: k === 0 ? 2.8 : 2 }); });
+        c.repere('famille', G.x0, G.y0, G.w, G.h, 'la famille des courbes x² + k');
+        K.marque('famille');
+        c.pause(.3);
+        for (const k of ks) { tangente(c, G, 1, 1 + k, 2, 26); }
+        c.fleche(G.X(-1.5), G.Y(2.25 - 2), G.X(-1.5), G.Y(2.25 + 3) + 6, { couleur: 'violet', largeur: 2 });
+        c.texte('+ k', G.X(-1.5) - 8, G.Y(2.25 + 0.6), { couleur: 'violet', taille: 18, align: 'right' });
+        c.repere('tangentes', G.X(0.6), G.Y(4.6), G.X(1.4) - G.X(0.6), G.Y(-1.6) - G.Y(4.6), 'les tangentes parallèles en x = 1');
+        K.marque('tangentes');
+        c.pause(.3);
+        K.rond(G, 1, 3, true, 'jaune');
+        c.texte('A(1 ; 3)', G.X(1) + 12, G.Y(3) + 6, { couleur: 'jaune', taille: 18 });
+        c.repere('condition', G.X(1) - 20, G.Y(3) - 24, 110, 40, 'le point A(1 ; 3)');
+        K.marque('condition');
+        c.pause(.3);
+        courbe(c, G, x => x * x + 2, -2.55, 2.55, 1, { couleur: 'vert', largeur: 3.6 });
+        const x = XR - 6;
+        c.texte('f(x) = 2x ; (x²)’ = 2x', x, 66, { couleur: 'blanc', taille: 19 });
+        c.texte('les primitives de f :', x, 104, { couleur: 'blanc', taille: 19 });
+        c.texte('F(x) = x² + k, k ∈ ℝ', x, 134, { couleur: 'jaune', taille: 21 });
+        c.texte('translation verticale :', x, 172, { couleur: 'violet', taille: 18 });
+        c.texte('même pente f(1) = 2 en x = 1', x, 198, { couleur: 'orange', taille: 18 });
+        c.texte('F(1) = 3 ⇔ 1 + k = 3 ⇔ k = 2', x, 252, { couleur: 'blanc', taille: 19, max: 272 });
+        encadre(c, 'F(x) = x² + 2', x, 300, 22, 'vert');
+        c.texte('une seule primitive passe par A', x, 352, { couleur: 'vert', taille: 17 });
+        c.texte('(cyan : x² ; vert : x² + 2)', x, 380, { couleur: 'faible', taille: 16 });
+        c.repere('resultat', x - 10, 230, 280, 132, 'F(1) = 3 donne k = 2');
+        K.marque('resultat');
+      },
+      decrire: {
+        famille: 'Un repère et six paraboles exactes x² + k (k = −2, −1, 0, 1, 2, 3), déduites l’une de l’autre par translation verticale ; x² en cyan.',
+        tangentes: 'En x = 1, une tangente orange sur chaque courbe : toutes parallèles, de pente 2 = f(1) ; une flèche violette verticale « + k ».',
+        condition: 'Le point jaune A(1 ; 3).',
+        resultat: 'La courbe x² + 2, qui passe par A, est repassée en vert ; à droite : « F(x) = x² + k, k ∈ ℝ », « F(1) = 3 ⇔ 1 + k = 3 ⇔ k = 2 », encadré vert « F(x) = x² + 2 ».',
+      },
+      explication: [
+        { repere: 'famille', texte: 'Une primitive plus une constante est encore une primitive : toutes ces courbes sont décalées verticalement.' },
+        { repere: 'tangentes', texte: 'En x = 1, elles ont toutes la même pente 2 : la même dérivée f.' },
+        { repere: 'resultat', texte: 'La condition F(1) = 3 choisit une seule courbe : k = 2.' },
+      ],
+      finale: 'Les primitives de f : F(x) + k ; une condition F(x₀) = y₀ fixe k.',
+    },
+
+    verifier: {
+      titre: 'Vérifier une primitive en dérivant',
+      params: {
+        cas: { min: 0, max: CAS.length - 1, pas: 1, defaut: 0, label: 'cas', affiche: v => CAS[Math.round(v)].nom, sens: CAS.map((C, i) => `${i} : ${C.nom}`).join(' ; ') },
+        t: { min: -0.95, max: 0.95, pas: 0.05, defaut: 0.55, sens: 'abscisse du point mobile (fraction de l’intervalle)' },
+      },
+      curseurs: ['cas'],
+      dessiner(c, K) {
+        const C = casDe(K), [o1, o2] = repereCas(C), x = K.P.t * C.a;
+        K.titre('Vérifier : F’(x) = f(x) ?');
+        const G2 = K.axes(o2);
+        K.anime(1.4, p => courbe(c, G2, C.f, -C.a, C.a, p, { couleur: 'jaune' }));
+        c.texte('f', G2.X(C.a) + 8, G2.Y(Math.max(o2.ymin, Math.min(o2.ymax, C.f(C.a)))) + 6, { couleur: 'jaune', taille: 20 });
+        c.repere('f', G2.x0, G2.y0, G2.w, G2.h, 'la courbe de f');
+        K.marque('f');
+        c.pause(.3);
+        const G1 = K.axes(o1);
+        K.anime(1.4, p => courbe(c, G1, C.F, -C.a, C.a, p, { couleur: 'cyan' }));
+        c.texte('F', G1.X(C.a) + 8, G1.Y(Math.max(o1.ymin, Math.min(o1.ymax, C.F(C.a)))) + 6, { couleur: 'cyan', taille: 20 });
+        c.repere('candidat', G1.x0, G1.y0, G1.w, G1.h, 'la courbe du F proposé');
+        K.marque('candidat');
+        c.pause(.3);
+        c.texte(C.fs, XR, 66, { couleur: 'jaune', taille: 19, max: 272 });
+        c.texte(C.Fs, XR, 112, { couleur: 'cyan', taille: 19, max: 272 });
+        c.texte(C.Fps, XR, 160, { couleur: 'blanc', taille: 18, max: 272 });
+        if (!C.juste) courbe(c, G2, C.Fp, -C.a, C.a, 1, { couleur: 'violet', pointille: [7, 5], largeur: 2.4 });
+        if (!C.juste) c.texte('F’', G2.X(C.a * .55) + 6, G2.Y(Math.max(o2.ymin, Math.min(o2.ymax, C.Fp(C.a * .55)))) - 8, { couleur: 'violet', taille: 18 });
+        c.repere('derivee', XR - 8, 44, 280, 136, 'on dérive F');
+        K.marque('derivee');
+        c.pause(.3);
+        if (C.juste) {
+          encadre(c, 'F’ = f : F est une primitive de f', XR, 214, 18, 'vert');
+          if (C.regle) c.texte(C.regle, XR, 262, { couleur: 'blanc', taille: 17, max: 272 });
+        } else {
+          c.texte('F’ ≠ f : ce n’est pas une primitive', XR, 212, { couleur: 'rose', taille: 18, max: 272 });
+          c.texte('⚠ ' + C.piege, XR, 244, { couleur: 'rose', taille: 16, max: 272 });
+          encadre(c, C.corr, XR, 294, 18, 'vert');
+        }
+        c.repere('verdict', XR - 8, 190, 280, 120, C.juste ? 'F’ = f' : 'F’ ≠ f et la correction');
+        K.marque('verdict');
+        // le point mobile : pente de F en x, hauteur de f en x
+        const m = C.Fp(x), h = C.f(x);
+        c.ligne(G1.X(x), G1.y0 + 4, G1.X(x), G2.y0 + G2.h, { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+        tangente(c, G1, x, C.F(x), m, 40);
+        poignee(c, G1.X(x), G1.Y(C.F(x)), 'cyan');
+        const hb = Math.max(o2.ymin, Math.min(o2.ymax, h));
+        c.ligne(G2.X(x), G2.Y(0), G2.X(x), G2.Y(hb), { couleur: 'jaune', largeur: 4 });
+        c.point(G2.X(x), G2.Y(hb), 4.5, 'jaune');
+        const egal = Math.abs(m - h) < 1e-6 * Math.max(1, Math.abs(h));
+        c.texte('x = ' + fr(x, 2) + ' : pente de F ≈ ' + fr(m, 2), XR, 350, { couleur: 'orange', taille: 17 });
+        c.texte('f(x) ≈ ' + fr(h, 2) + (egal ? ' : égales' : ' : différentes'), XR, 376, { couleur: egal ? 'vert' : 'rose', taille: 17 });
+      },
+      poignees(K) { const C = casDe(K), [o1] = repereCas(C), G = K.grille(o1), x = K.P.t * C.a; return [{ id: 't', x: G.X(x), y: G.Y(C.F(x)), bouger: (px) => ({ t: G.inv(px, 0)[0] / C.a }) }]; },
+      lecture: K => { const C = casDe(K), x = K.P.t * C.a, m = C.Fp(x), h = C.f(x); return `Cas « ${C.nom} » : en x = ${fr(x, 2)}, la pente de F vaut ${fr(m, 2)} et f(x) = ${fr(h, 2)} : ` + (C.juste ? 'égales partout, F est une primitive de f.' : 'différentes, F n’est pas une primitive de f.'); },
+      decrire: K => {
+        const C = casDe(K);
+        const t = (s) => Tableau.lisible ? Tableau.lisible(s) : s.replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, '($1)/($2)');
+        return {
+          f: `En bas, la courbe exacte de ${t(C.fs)} en jaune.`,
+          candidat: `En haut, la courbe exacte du F proposé, ${t(C.Fs)}, en cyan.`,
+          derivee: `À droite : ${t(C.fs)} ; ${t(C.Fs)} ; ${t(C.Fps)}.` + (C.juste ? '' : ' En bas, la courbe de F’ en pointillé violet ne se confond pas avec celle de f.'),
+          verdict: C.juste ? `Encadré vert : « F’ = f : F est une primitive de f » ; ${t(C.regle || '')}. Un point glissable sur F : la pente de sa tangente orange est égale à la hauteur jaune de f.` : `En rose : « F’ ≠ f : ce n’est pas une primitive » ; « ${t(C.piege)} » ; encadré vert : ${t(C.corr)}. Au point glissable, la pente de F et la hauteur de f sont différentes.`,
+        };
+      },
+      explication: [
+        { repere: 'derivee', texte: 'Pour vérifier, on dérive le F proposé et on compare à f.' },
+        { repere: 'verdict', texte: 'Si F’ = f partout, F est une primitive ; sinon on corrige le coefficient.' },
+      ],
+      finale: 'Une primitive se vérifie en dérivant : F’ = f.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
