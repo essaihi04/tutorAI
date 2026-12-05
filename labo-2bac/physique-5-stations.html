@@ -442,7 +442,7 @@ const S3 = {
   goal() { return `Choisis la masse du solide pour obtenir une période propre <span class="target">T₀ = ${fmt(this.TT)} s</span> (à ±2 %).`; },
   data() { return `K = ${this.K} N/m · amplitude Xₘ = 5 cm · frottements négligés`; },
   cap: "Courbe x(t). En pointillés : l'oscillation visée. La période T₀ se lit entre deux maximums successifs.",
-  action() { const T = this.Tof(this.p.m); this.run = { T, m: this.p.m }; return { anim: 3 * T, speed: Math.min(1, (3 * T) / 2.5) }; },
+  action() { const T = this.Tof(this.p.m); this.run = { T, m: this.p.m }; return { anim: 3 * T, speed: 1 }; }, // temps réel : la période vue est la vraie (pas de ralenti)
   evaluate() {
     const T = this.run.T;
     if (Math.abs(T - this.TT) / this.TT <= 0.02) return { ok: true, msg: `T₀ = ${fmt(T, 3)} s : le solide oscille au bon rythme.` };
@@ -585,7 +585,7 @@ const S5 = {
   scene(cv) {
     const { c, W, H } = setup(cv);
     const t = this.running ? this.t : this.counted ? this.p.t : 0;
-    const size = Math.min(H - 28, W * 0.55), cell = size / 20, ox = 14, oy = (H - size) / 2;
+    const size = Math.max(80, Math.min(H - 28, W * 0.55)), cell = size / 20, ox = 14, oy = (H - size) / 2;
     let n = 0;
     for (let k = 0; k < 400; k++) {
       const x = ox + (k % 20) * cell + cell / 2, y = oy + Math.floor(k / 20) * cell + cell / 2, alive = this.dec[k] > t;
@@ -625,7 +625,13 @@ const cvS = $("#scene"), cvG = $("#graph");
 function resetStation(st) { st.fails = 0; st.done = false; st.qcmDone = false; st.qcmFirst = null; st.fb = null; st.run = null; st.t = 0; st.running = false; st.init(); }
 function points(st) { return (st.done ? clamp(3 - 0.5 * st.fails, 1, 3) : 0) + (st.qcmDone && st.qcmFirst ? 1 : 0); }
 function show(id) { for (const s of ["welcome", "station", "report"]) $("#" + s).hidden = s !== id; }
-function draw() { if (cur < 0) return; readColors(); const st = S[cur]; st.scene(cvS); st.graph(cvG); }
+function draw() { if (cur < 0) return; readColors(); const st = S[cur]; st.scene(cvS); st.graph(cvG); speedTag(st); }
+function speedTag(st) { // échelle de temps honnête : l'animation dit quand elle est accélérée (le temps affiché reste le vrai)
+  if (!st.running || !st.spd || st.id === "nucleaire" || Math.abs(st.spd - 1) < 0.05) return;
+  const c = cvS.getContext("2d"), r = cvS.getBoundingClientRect(), s = (st.spd > 1 ? "⏩ accéléré ×" : "⏪ ralenti ×") + fmt(st.spd > 1 ? st.spd : 1 / st.spd, 1);
+  c.font = "700 12px " + getComputedStyle(document.body).fontFamily; const w = c.measureText(s).width + 14;
+  c.fillStyle = K.well || "#e9eff6"; c.fillRect(8, r.height - 26, w, 20); txt(c, s, 15, r.height - 11, { s: 12, b: true, col: K.muted }); // en bas à gauche : ne cache pas t
+}
 
 function renderTabs() {
   const nav = $("#tabs"); nav.innerHTML = "";
@@ -690,7 +696,7 @@ function play(st, dur, speed) {
   let last = performance.now();
   const f = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    st.t = Math.min(dur, st.t + dt * speed); draw();
+    st.t = Math.min(dur, st.t + dt * speed); st.spd = speed; try { draw(); } catch (e) { /* un dessin raté ne doit pas figer l'animation */ }
     if (st.t < dur) raf = requestAnimationFrame(f);
     else { st.running = false; finish(st, st.evaluate()); }
   };

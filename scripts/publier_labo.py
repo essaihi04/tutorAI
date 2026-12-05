@@ -69,6 +69,10 @@ ANCIENNES = {
 RETIREES = ["svt-sol-chimie.html", "chimie-savon.html"]  # savon : retiré du 2ᵉ Bac (demande de l'enseignant, nov. 2026), remplacé par l'acétate de linalyle (tronc commun)
 
 _LIGNE_LAB = re.compile(r'\{\s*g:\s*"([^"]*)",\s*t:\s*"([^"]*)",\s*n:\s*"([^"]*)",\s*u:\s*"([^"]*)"\s*\}')
+# Seules les manips du 2ᵉ Bac PC BIOF sont proposées (demande de l'enseignant, déc. 2026) : celles du tronc commun et de
+# 1ʳᵉ Bac restent publiées à leur adresse mais disparaissent du menu des manips, du sommaire et de la partie Labo du site.
+VISIBLE = "2ᵉ Bac"
+_LIGNE_LAB_ENTIERE = re.compile(r'^[ \t]*\{\s*g:\s*"([^"]*)",\s*t:\s*"[^"]*",\s*n:\s*"[^"]*",\s*u:\s*"[^"]*"\s*\},?[ \t]*\n', re.M)
 _OUVERTURE = re.compile(
     r'const w = window\.open\(l\.u, "_blank", "noopener"\); if \(!w\) \{ try \{ window\.top\.location\.href = l\.u; \} '
     r'catch \(e\) \{ location\.href = l\.u; \} \}'
@@ -202,6 +206,7 @@ def main() -> None:
     if not labs:
         sys.exit("labs-nav.html : tableau LABS introuvable")
 
+    visibles = [l for l in labs if VISIBLE in l[0]]
     CIBLE.mkdir(parents=True, exist_ok=True)
     for ancien in CIBLE.glob("*.html"):
         ancien.unlink()
@@ -215,6 +220,7 @@ def main() -> None:
                 if not fichier:
                     sys.exit(f"Manip du menu sans page : « {t} »")
                 sortie = sortie.replace(f'u: "{u}"', f'u: "{fichier}"')
+            sortie = _LIGNE_LAB_ENTIERE.sub(lambda m: m.group(0) if VISIBLE in m.group(1) else "", sortie)
             sortie, remplacements = _OUVERTURE.subn("location.href = l.u;", sortie)
             if remplacements != 1:
                 sys.exit(f"{nom} : ouverture du menu non reconnue ({remplacements})")
@@ -226,7 +232,7 @@ def main() -> None:
             )
             sortie = sortie.replace(
                 "const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;",
-                'if (sel.value === "home") { location.href = "./"; return; } const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;',
+                'if (sel.value === "home") { if (window.parent !== window) { try { window.parent.postMessage({ labo: "fermer" }, location.origin); return; } catch (e) {} } location.href = "./"; return; } const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;',
                 1,
             )
             if "claude.ai/artifact" in sortie:
@@ -239,10 +245,10 @@ def main() -> None:
 
     copier_audio()
     groupes: dict[str, list[tuple[str, str]]] = {}
-    for g, t, n, _u in labs:
+    for g, t, n, _u in visibles:
         groupes.setdefault(g, []).append((n, publie_par_titre[t]))
     io.open(CIBLE / "index.html", "w", encoding="utf-8", newline="\n").write(sommaire(groupes, pages))
-    io.open(CIBLE / "manips.json", "w", encoding="utf-8", newline="\n").write(catalogue(labs, publie_par_titre, pages))
+    io.open(CIBLE / "manips.json", "w", encoding="utf-8", newline="\n").write(catalogue(visibles, publie_par_titre, pages))
     print("catalogue (partie Labo du site)  -> labo/manips.json")
     print("sommaire                         -> labo/index.html")
     for nom in RETIREES:
@@ -286,7 +292,7 @@ def sommaire(groupes: dict[str, list[tuple[str, str]]], pages: dict[str, str]) -
         cartes.append(f'<section class="old"><h2>Premières versions</h2><ul>{anciennes}</ul></section>')
     return f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Labo virtuel 3D · Tronc commun, 1ʳᵉ et 2ᵉ Bac — Moalim</title>
+<title>Labo virtuel 3D · 2ᵉ Bac PC BIOF — Moalim</title>
 <meta name="description" content="Laboratoire virtuel 3D de physique-chimie et SVT pour le 2ᵉ Bac PC BIOF : manipulations libres, mesures, bilan.">
 <link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,7 +315,7 @@ footer{{color:var(--mut);font-size:14px;margin-top:28px}}footer a{{display:inlin
 </style></head>
 <body><main>
 <div class="kicker">Moalim · laboratoire virtuel</div>
-<h1>Labo virtuel 3D — Tronc commun, 1ʳᵉ et 2ᵉ Bac</h1>
+<h1>Labo virtuel 3D — 2ᵉ Bac PC BIOF</h1>
 <p class="intro">Manipulations libres sur une paillasse en 3D : on pèse, on verse, on mesure comme au lycée, on peut se tromper et recommencer. Chaque manip a un mode démonstration, un carnet qui explique chaque geste et un bilan qui compare ce que tu crois à ce qui est vraiment dans le récipient. À ouvrir sur ordinateur de préférence.</p>
 {''.join(cartes)}
 <footer>Retour au <a href="/">site Moalim</a>.</footer>

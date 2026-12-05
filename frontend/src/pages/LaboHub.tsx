@@ -1,26 +1,24 @@
 /**
  * La partie « Labo » (décembre 2026), à côté de Cours et Exercices : les manipulations du labo virtuel 3D, filtrées par
- * matière (physique, chimie, SVT) et par niveau. Le catalogue `/labo/manips.json` est écrit par scripts/publier_labo.py
- * à partir du menu des manips (labo-2bac/labs-nav.html) ; chaque carte ouvre la manip (/labo/<page>.html), servie
- * telle quelle par nginx, dans un nouvel onglet pour garder l'application ouverte.
+ * matière (physique, chimie, SVT), pour le 2ᵉ Bac PC BIOF. Le catalogue `/labo/manips.json` est écrit par scripts/publier_labo.py
+ * à partir du menu des manips (labo-2bac/labs-nav.html), réduit au 2ᵉ Bac PC BIOF ; chaque carte ouvre la manip
+ * (/labo/<page>.html, servie telle quelle par nginx) en plein écran DANS l'application, sans nouvel onglet ni changement
+ * d'adresse (demande de l'enseignant, déc. 2026). « Retour », le bouton précédent du navigateur ou « 🏠 Toutes les manips »
+ * du menu de la manip (message `{ labo: "fermer" }`) ramènent à la liste.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { FlaskConical, PlayCircle, Volume2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ArrowLeft, FlaskConical, PlayCircle, Volume2 } from 'lucide-react';
 import MoalimShell from '../components/MoalimShell';
 import StudentNavigation from '../components/StudentNavigation';
 import MobileBottomNav from '../components/MobileBottomNav';
 
 type Matiere = 'physique' | 'chimie' | 'svt';
-type Niveau = '2bac' | '1bac' | 'tc';
-interface Manip { fichier: string; titre: string; groupe: string; matiere: Matiere; niveau: Niveau; demo: boolean; voix: boolean; audio: number }
+interface Manip { fichier: string; titre: string; groupe: string; matiere: Matiere; niveau: string; demo: boolean; voix: boolean; audio: number }
 
 const MATIERES: { cle: Matiere; nom: string; icone: string; accent: string; teinte: string }[] = [
   { cle: 'physique', nom: 'Physique', icone: '⚡', accent: '#fbbf24', teinte: 'from-amber-500/25 to-orange-500/10' },
   { cle: 'chimie', nom: 'Chimie', icone: '⚗', accent: '#a78bfa', teinte: 'from-violet-500/25 to-indigo-500/10' },
   { cle: 'svt', nom: 'SVT', icone: '🧬', accent: '#34d399', teinte: 'from-emerald-500/25 to-teal-500/10' },
-];
-const NIVEAUX: { cle: Niveau; nom: string }[] = [
-  { cle: '2bac', nom: '2ᵉ Bac PC' }, { cle: '1bac', nom: '1ʳᵉ Bac' }, { cle: 'tc', nom: 'Tronc commun' },
 ];
 const CLE_FILTRES = 'moalim:labo:filtres';
 
@@ -29,20 +27,32 @@ export default function LaboHub() {
   const [manips, setManips] = useState<Manip[] | null>(null);
   const [erreur, setErreur] = useState(false);
   const [matiere, setMatiere] = useState<Matiere | 'toutes'>(init.matiere || 'toutes');
-  const [niveau, setNiveau] = useState<Niveau | ''>(init.niveau ?? '2bac');
   const [cherche, setCherche] = useState('');
+  const [ouverte, setOuverte] = useState<Manip | null>(null);
+  const historique = useRef(false);
 
   useEffect(() => {
     fetch('/labo/manips.json').then(r => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(d => setManips(d.manips || [])).catch(() => { setErreur(true); setManips([]); });
+      .then(d => setManips((d.manips || []).filter((m: Manip) => m.niveau === '2bac'))).catch(() => { setErreur(true); setManips([]); });
   }, []);
-  useEffect(() => { try { localStorage.setItem(CLE_FILTRES, JSON.stringify({ matiere, niveau })); } catch { /* stockage refusé */ } }, [matiere, niveau]);
+  useEffect(() => { try { localStorage.setItem(CLE_FILTRES, JSON.stringify({ matiere })); } catch { /* stockage refusé */ } }, [matiere]);
+
+  // Manip ouverte dans la page : une entrée d'historique à la même adresse, pour que « précédent » referme la manip.
+  const ouvrir = (m: Manip) => { history.pushState({ laboManip: m.fichier }, '', location.href); historique.current = true; setOuverte(m); };
+  const fermer = () => { if (historique.current) history.back(); else setOuverte(null); };
+  useEffect(() => {
+    const surRetour = () => { historique.current = false; setOuverte(null); };
+    const surMessage = (e: MessageEvent) => { if (e.origin === location.origin && e.data && e.data.labo === 'fermer') fermer(); };
+    addEventListener('popstate', surRetour); addEventListener('message', surMessage);
+    return () => { removeEventListener('popstate', surRetour); removeEventListener('message', surMessage); };
+  }, []);
+  useEffect(() => { if (!ouverte) return; const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, [ouverte]);
 
   const liste = useMemo(() => {
     const q = cherche.trim().toLowerCase();
-    return (manips || []).filter(m => (matiere === 'toutes' || m.matiere === matiere) && (!niveau || m.niveau === niveau) && (!q || m.titre.toLowerCase().includes(q)));
-  }, [manips, matiere, niveau, cherche]);
-  const compte = (c: Matiere) => (manips || []).filter(m => m.matiere === c && (!niveau || m.niveau === niveau)).length;
+    return (manips || []).filter(m => (matiere === 'toutes' || m.matiere === matiere) && (!q || m.titre.toLowerCase().includes(q)));
+  }, [manips, matiere, cherche]);
+  const compte = (c: Matiere) => (manips || []).filter(m => m.matiere === c).length;
   const puce = (actif: boolean) => `rounded-full border px-3 py-1 text-xs transition ${actif ? 'border-amber-200 bg-amber-200 text-slate-900' : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'}`;
 
   return (
@@ -71,9 +81,6 @@ export default function LaboHub() {
           {MATIERES.map(m => <button key={m.cle} onClick={() => setMatiere(m.cle)}
             className={matiere === m.cle ? 'rounded-full border px-3 py-1 text-xs font-semibold text-slate-900 transition' : puce(false)}
             style={matiere === m.cle ? { background: m.accent, borderColor: m.accent } : undefined}>{m.icone} {m.nom}</button>)}
-          <span className="mx-1 h-4 w-px bg-white/15" />
-          {NIVEAUX.map(n => <button key={n.cle} onClick={() => setNiveau(niveau === n.cle ? '' : n.cle)} className={puce(niveau === n.cle)}>{n.nom}</button>)}
-          <button onClick={() => setNiveau('')} className={puce(!niveau)}>Tous niveaux</button>
           <input value={cherche} onChange={e => setCherche(e.target.value)} placeholder="🔍 Chercher une manip…"
             className="ml-auto min-w-[180px] flex-1 rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-sm text-white outline-none placeholder:text-white/40 focus:border-amber-200/60 sm:flex-none" />
         </section>
@@ -85,11 +92,11 @@ export default function LaboHub() {
               const mt = MATIERES.find(x => x.cle === m.matiere)!;
               const style: CSSProperties = { animationDelay: `${Math.min(i, 11) * 45}ms`, borderColor: `${mt.accent}40` };
               return (
-                <a key={m.fichier} href={`/labo/${m.fichier}`} target="_blank" rel="noopener"
+                <a key={m.fichier} href={`/labo/${m.fichier}`} onClick={e => { if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); ouvrir(m); } }}
                   className="labo-carte group flex flex-col gap-3 rounded-2xl border bg-white/[0.04] p-4 transition hover:-translate-y-0.5 hover:bg-white/[0.07]" style={style}>
                   <div className="flex items-center gap-2 text-[11px] font-semibold">
                     <span className="rounded-full px-2 py-0.5 text-slate-900" style={{ background: mt.accent }}>{mt.icone} {mt.nom}</span>
-                    <span className="text-white/50">{NIVEAUX.find(n => n.cle === m.niveau)?.nom}</span>
+                    <span className="text-white/50">2ᵉ Bac PC BIOF</span>
                   </div>
                   <p className="flex-1 text-sm font-semibold leading-snug text-white group-hover:text-amber-100">{m.titre}</p>
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/60">
@@ -105,6 +112,15 @@ export default function LaboHub() {
         </>)}
       </main>
       <MobileBottomNav active="labo" />
+      {ouverte && (
+        <div className="fixed inset-0 z-[100] bg-[#0b111a]" role="dialog" aria-label={ouverte.titre}>
+          <iframe key={ouverte.fichier} src={`/labo/${ouverte.fichier}`} title={ouverte.titre}
+            allow="microphone; autoplay; fullscreen" className="h-full w-full border-0" />
+          <button onClick={fermer} title="Revenir à la liste des manips"
+            className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/85 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800">
+            <ArrowLeft className="h-3.5 w-3.5" /> Manips
+          </button>
+        </div>)}
     </MoalimShell>
   );
 }

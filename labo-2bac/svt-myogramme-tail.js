@@ -91,6 +91,8 @@ function buildBench(g) {
   rbox(0.018, 0.016, 0.014, 0.003, std(0xf2f2ee, 0.5), er, 0.012, 0, 0);
   for (const s of [-1, 1]) { const w = cyl(0.0006, 0.0006, 0.014, M.chrome, er, -0.004, s * 0.004, 0, 8); w.rotation.z = Math.PI / 2; sph(0.0011, M.chrome, er, -0.011, s * 0.004, 0); }
   const hitE = box(0.05, 0.03, 0.03, new THREE.MeshBasicMaterial({ visible: false }), er, 0.02, 0, 0); hitE.castShadow = false;
+  X.spark = new THREE.Group(); X.spark.position.set(-0.011, 0, 0); er.add(X.spark); X.spark.visible = false; // étincelle d'excitation aux pointes des électrodes
+  for (const s of [-1, 1]) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 64, (x) => { const g2 = x.createRadialGradient(32, 32, 1, 32, 32, 30); g2.addColorStop(0, "rgba(255,255,255,1)"); g2.addColorStop(0.3, "rgba(150,210,255,.9)"); g2.addColorStop(1, "rgba(80,140,255,0)"); x.fillStyle = g2; x.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.set(0.007, 0.007, 1); sp.position.set(0, s * 0.004, 0); sp.renderOrder = 6; sp.raycast = () => {}; X.spark.add(sp); }
   X.elecHome = MX + 0.075 - EX; er.position.x = X.elecHome;
   tool("elec", arm, [-0.06, 0.03, 0]);
   X.cabE = [std(0xd8262b, 0.5), std(0x1a1a1c, 0.5)].map((m) => { const c = mesh(new THREE.BufferGeometry(), m, g); c.castShadow = false; c.userData.tool = "elec"; return c; });

@@ -208,16 +208,6 @@ body.zon #toast{left:calc(50% - 290px)}
     { g: "SVT · 2ᵉ Bac PC BIOF", t: "Électrophorèse de l'hémoglobine 2BAC", n: "Électrophorèse HbA / HbS", u: "svt-electrophorese.html" },
     { g: "SVT · 2ᵉ Bac PC BIOF", t: "Observation de la méiose 2BAC", n: "Observation de la méiose (anthère de lis)", u: "svt-meiose.html" },
     { g: "SVT · 2ᵉ Bac PC BIOF", t: "Croisements de drosophiles 2BAC", n: "Croisements de drosophiles : monohybridisme, dihybridisme, hérédité liée au sexe", u: "svt-croisements.html" },
-    { g: "Physique-Chimie · Tronc commun", t: "Synthèse de l'acétate de linalyle TC", n: "Synthèse de l'acétate de linalyle : reflux, ampoule à décanter, NaHCO₃, filtration", u: "chimie-linalyle.html" },
-    { g: "SVT · Tronc commun", t: "Rétention et perméabilité des sols", n: "Facteurs édaphiques (1) : rétention en eau et perméabilité", u: "svt-sol-retention.html" },
-    { g: "SVT · Tronc commun", t: "Le pH du sol", n: "Facteurs édaphiques (2) : pH du sol (papier pH, pH-mètre)", u: "svt-sol-ph.html" },
-    { g: "SVT · Tronc commun", t: "Le calcaire du sol", n: "Facteurs édaphiques (3) : calcaire du sol (test au HCl)", u: "svt-sol-calcaire.html" },
-    { g: "SVT · Tronc commun", t: "Le complexe argilo-humique", n: "Facteurs édaphiques (4) : complexe argilo-humique (floculation, électrophorèse)", u: "svt-sol-cah.html" },
-    { g: "SVT · Tronc commun", t: "Fixation des cations par le sol", n: "Facteurs édaphiques (5) : fixation des cations (bleu de méthylène, éosine)", u: "svt-sol-cations.html" },
-    { g: "SVT · Tronc commun", t: "Les trois formes d'eau du sol", n: "Facteurs édaphiques (6) : eau de gravité, capillaire, hygroscopique", u: "svt-sol-eau.html" },
-    { g: "SVT · Tronc commun", t: "Rôle de la faune du sol", n: "Facteurs édaphiques (7) : rôle de la faune du sol (lombrics)", u: "svt-sol-lombrics.html" },
-    { g: "SVT · 1ʳᵉ Bac Sc. Ex.", t: "Turgescence et plasmolyse 1BAC", n: "Absorption de l'eau : épiderme d'oignon dans NaCl 2 g/L et 50 g/L, microscope", u: "svt-oignon.html" },
-    { g: "SVT · 1ʳᵉ Bac Sc. Ex.", t: "La loi de l'osmose 1BAC SVT", n: "Absorption de l'eau : osmomètre (sulfate de cuivre, membrane semi-perméable)", u: "svt-osmose.html" },
   ];
   function mount() {
     const top = document.getElementById("top"); if (!top || top.querySelector(".labnav")) return;
@@ -228,7 +218,7 @@ body.zon #toast{left:calc(50% - 290px)}
     const groups = {};
     LABS.forEach((l, i) => { let og = groups[l.g]; if (!og) { og = groups[l.g] = document.createElement("optgroup"); og.label = l.g; sel.append(og); } const o = document.createElement("option"); o.value = String(i); o.textContent = (i === cur ? "✓ " : "") + l.n; if (i === cur) o.selected = true; og.append(o); });
     sel.addEventListener("change", () => {
-      if (sel.value === "home") { location.href = "./"; return; } const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;
+      if (sel.value === "home") { if (window.parent !== window) { try { window.parent.postMessage({ labo: "fermer" }, location.origin); return; } catch (e) {} } location.href = "./"; return; } const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;
       location.href = l.u;
       sel.value = cur >= 0 ? String(cur) : "";
     });
@@ -522,7 +512,7 @@ function buildBench(g) {
   const E = new THREE.Group(); E.position.set(ETB.x, 0, ETB.z); g.add(E); X.etherB = E;
   const amber = new THREE.MeshPhysicalMaterial({ color: 0x7a3a0c, roughness: 0.1, transparent: true, opacity: 0.82, clearcoat: 1 });
   lathe([[0, 0], [0.024, 0], [0.026, 0.004], [0.026, 0.07], [0.016, 0.085], [0.011, 0.088], [0.011, 0.1], [0, 0.1]], amber, E, 0, 0, 0, 40).castShadow = false;
-  const eliq = cyl(0.0235, 0.0235, 0.05, liquidMat(0xb8d4ef, 0.55), E, 0, 0.027, 0, 32); eliq.castShadow = false; eliq.renderOrder = 3.5;
+  const eliq = cyl(0.0235, 0.0235, 0.05, liquidMat(0xb8d4ef, 0.55), E, 0, 0.027, 0, 32); eliq.castShadow = false; eliq.renderOrder = 3.5; X.eliq = eliq;
   X.etherCap = knurlCap(E, 0.0125, 0.016, M.black, 0, 0.106, 0, 24); X.etherCap.userData.home = X.etherCap.position.clone();
   mesh(new THREE.CylinderGeometry(0.0263, 0.0263, 0.045, 40, 1, true, -1.2, 2.4), std(0xffffff, 0.6, 0, { map: canvasTex(768, 384, (x, w, h) => {
     x.fillStyle = "#fbfbf8"; x.fillRect(0, 0, w, h); x.fillStyle = "#c8302b"; x.fillRect(0, 0, w, 54); x.fillStyle = "#fff"; x.font = "bold 30px Arial"; x.textAlign = "left"; x.fillText("ANESTHÉSIQUE POUR DROSOPHILES", 22, 38);
@@ -533,12 +523,12 @@ function buildBench(g) {
   tool("ether", E, [0, 0.14, 0]);
   const T = new THREE.Group(); T.position.set(ETH.x, 0, ETH.z); g.add(T); X.eth = T;
   lathe([[0, 0], [0.026, 0], [0.028, 0.004], [0.028, 0.06], [0.022, 0.07], [0.017, 0.074], [0.017, 0.082], [0, 0.082]], M.glass, T, 0, 0, 0, 40).castShadow = false;
-  X.cotton = cyl(0.022, 0.024, 0.01, std(0xf6f4ee, 1), T, 0, 0.0065, 0, 24);
-  for (let i = 0; i < 10; i++) sph(0.006, std(0xf3f1ea, 1), T, Math.cos(i) * 0.014, 0.011, Math.sin(i * 1.7) * 0.014).castShadow = false;
+  X.cotMat = std(0xf6f4ee, 1); X.cotton = cyl(0.022, 0.024, 0.01, X.cotMat, T, 0, 0.0065, 0, 24); // coton : il se mouille (teinte grise bleutée, brillant) quand l'éther y coule
+  for (let i = 0; i < 10; i++) sph(0.006, X.cotMat, T, Math.cos(i) * 0.014, 0.011, Math.sin(i * 1.7) * 0.014).castShadow = false;
+  X.wetSpot = noRay(mesh(new THREE.CircleGeometry(0.0205, 28), new THREE.MeshBasicMaterial({ color: 0x8aa3bd, transparent: true, opacity: 0, depthWrite: false }), T, 0, 0.0118, 0)); X.wetSpot.rotation.x = -Math.PI / 2; X.wetSpot.castShadow = false; X.wetSpot.renderOrder = 3;
   const fun = new THREE.Group(); fun.position.set(0, 0.078, 0); T.add(fun); X.funnel = fun;
   lathe([[0.006, 0], [0.0075, 0], [0.0075, 0.02], [0.03, 0.05], [0.0315, 0.052], [0.0285, 0.052], [0.006, 0.022]], std(0xf2f4f6, 0.35, 0, { side: THREE.DoubleSide }), fun, 0, 0, 0, 36);
   pr(0.05, 0.012, T, 0, 0.04, 0.0287, [{ t: "ÉTHÉRISEUR", b: true, s: 0.9, c: "#1d2836" }]);
-  const pE = noRay(new THREE.Points(new THREE.BufferGeometry(), dotMat(0x2e2218, 0.0032))); pE.renderOrder = 3; T.add(pE); X.ethPts = pE;
   tool("eth", T, [0, 0.16, 0]);
   // --- loupe binoculaire et plaque de tri
   const Lp = new THREE.Group(); Lp.position.set(LP.x, 0, LP.z); g.add(Lp); X.loupe = Lp;
@@ -556,7 +546,6 @@ function buildBench(g) {
   tool("loupe", Lp, [0, 0.31, 0]);
   const Pl = new THREE.Group(); Pl.position.set(...PLATE()); g.add(Pl); X.plate = Pl;
   rbox(0.07, 0.004, 0.06, 0.002, std(0xf7f7f3, 0.25), Pl, 0, 0.002, 0);
-  const pP = noRay(new THREE.Points(new THREE.BufferGeometry(), dotMat(0x2e2218, 0.003))); pP.renderOrder = 3; Pl.add(pP); X.platePts = pP;
   box(0.08, 0.02, 0.07, new THREE.MeshBasicMaterial({ visible: false }), Pl, 0, 0.01, 0).castShadow = false;
   tool("plate", Pl, [0, 0.05, 0]);
   // --- pinceau, compteur à main, morgue
@@ -571,7 +560,6 @@ function buildBench(g) {
   const Mg = new THREE.Group(); Mg.position.set(MG.x, 0, MG.z); g.add(Mg); X.morgue = Mg;
   lathe([[0, 0], [0.03, 0], [0.032, 0.004], [0.032, 0.07], [0.029, 0.074], [0.029, 0.08], [0, 0.08]], M.glass, Mg, 0, 0, 0, 40).castShadow = false;
   const ml = cyl(0.0305, 0.0305, 0.03, liquidMat(0xd9b84a, 0.62), Mg, 0, 0.018, 0, 32); ml.castShadow = false; ml.renderOrder = 3.5;
-  const pM = noRay(new THREE.Points(new THREE.BufferGeometry(), dotMat(0x2e2218, 0.003))); pM.renderOrder = 4; Mg.add(pM); X.morgPts = pM;
   wrapLabel(0.0325, 0.022, Mg, 0, 0.052, 0, [{ t: "MORGUE", b: true, s: 0.42 }, { t: "huile · mouches comptées", s: 0.3 }], "#f4ead0").castShadow = false;
   tool("morgue", Mg, [0, 0.13, 0]);
   // --- calendrier (salle à 25 °C, temps accéléré)
@@ -637,12 +625,13 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   if (STEP) { STEP.skip.clear(); STEP.focus = null; }
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0, camNext: null,
     day: 0, dayT: 0, eth: { charge: 0, sample: null, fl: null, asleep: false, tS: 0, dry: false }, plate: null, target: 0, morgN: 0, fl: Array.from({ length: NFL }, (_, i) => newFlask(i)),
-    miss: { p: 0, i: 0, e: 0 }, tblShown: false, ethDryUse: 0 });
+    miss: { p: 0, i: 0, e: 0 }, tblShown: false, ethDryUse: 0, chain: [], noBusy: false, ethSoon: false });
   if (!X.fl) return;
   for (const k in TOOLS) { const t = TOOLS[k]; if (!t || !t.home) continue; t.obj.position.copy(t.home); t.obj.rotation.copy(t.homeRot); }
   X.fl.forEach((V) => { V.userData.key = ""; V.userData.plug.position.set(0, PLUG, 0); V.userData.plug.rotation.set(0, 0, 0); V.userData.lbl = ""; });
   X.etherCap.position.copy(X.etherCap.userData.home); X.etherCap.rotation.set(0, 0, 0); X.calPage.k = "";
-  pts(X.ethPts, []); pts(X.platePts, []); pts(X.morgPts, []); X.cntLcd.set("0000"); X.plateKey = ""; X.ethKey = "";
+  X.cntLcd.set("0000"); X.plateKey = ""; X.ethKey = ""; X.sortVis = null; X.cotWetT = 0; X.streamOn = false; X.eliq.scale.y = 1; X.eliq.position.y = 0.027;
+  FALL.length = 0; DROPS.length = 0; if (FS.pools) FS.pools.forEach((P) => { P.list.length = 0; P.key = ""; P.hold = false; }); FS.dirty = true;
   if (L.ctl) L.ctl.enabled = true; $("#events").innerHTML = ""; renderTable(); drawLoupe(true);
 }
 
@@ -751,7 +740,7 @@ function camLabel(obj, side = null, up = 0.55) { // side null : on essaie plusie
 const camPour = (N, k = 1) => ({ p: [N.x - 0.01, N.y + 0.12 - 0.07 * (k - 1), N.z + 0.44 * k], t: [N.x - 0.045, N.y - 0.03 - 0.07 * (k - 1), N.z] });
 function showProduct(obj, after, trigger, side, up, wait = 0.9) { CAMS["@lbl"] = camLabel(obj, side, up); look("@lbl"); if (wait > 0) ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur: wait, up: 0 }); ST.camNext = after ? { obj: trigger || obj, cam: after } : null; }
 function lookAt(key, cam) { CAMS[key] = cam; look(key); }
-const isBusy = () => ST.busy || ST.q.length > 0;
+const isBusy = () => !ST.noBusy && (ST.busy || ST.q.length > 0 || (ST.chain && ST.chain.length > 0));
 const busyToast = () => { toast("Attends la fin du geste."); return true; };
 /* ------------------------------------------------------------ étapes libres (demande de l'enseignant, nov. 2026)
    L'élève peut passer une étape ou changer l'ordre. Le guide d'origine (suggestAll) est parcouru dans l'ordre conseillé :
@@ -817,47 +806,42 @@ const pendingFl = () => ST.fl.find((f) => f.t0 == null && (f.fem || f.mal)) || n
 const firstEmpty = () => { const f = ST.fl.find((x) => x.t0 == null && !x.fem && !x.mal); return f ? f.i : -1; };
 const tgtFl = () => { const t = ST.fl[ST.target]; if (t && t.t0 == null) return t; const p = pendingFl(); if (p) return p; const e = firstEmpty(); return e >= 0 ? ST.fl[e] : null; };
 const srcTxt = (src) => (src[0] === "@" ? "la " + srcLabel(src) : "la lignée " + srcLabel(src));
-function setupSteps(p) {
+function setupSteps(p) { // un seul geste par croisement : clic sur le flacon cible → 5 ♀ vierges + 5 ♂ endormis et placés au pinceau
   const [r, fs, ms] = p; if (flOfRole(r)) return;
   if ((!STOCK[fs] && !readyRole(fs)) || (!STOCK[ms] && !readyRole(ms))) return;
   const f = srcFor(fs), m = srcFor(ms), pt = pendingFl(), T = tgtFl(); if (!T) return;
-  if (pt && ((pt.fem && pt.fem.src !== f) || (pt.mal && pt.mal.src !== m))) return; // un flacon est en préparation pour un autre croisement
-  const vir = r !== "A2" && r !== "B2", cam = (s) => (s[0] === "@" ? "crosses" : "stocks");
-  if (!(pt && pt.fem)) __step({ on: srcName(f), k: ROLE_K[r], t: "Croisement " + ROLE_T[r] + " : place 5 femelles " + (vir ? "vierges " : "") + "de " + srcTxt(f) + " dans le flacon " + (T.i + 1) + ".", why: vir ? "vierges" : "F2", cam: cam(f) });
-  if (!(pt && pt.mal)) __step({ on: srcName(m), k: ROLE_K[r], t: "Ajoute 5 mâles de " + srcTxt(m) + " dans le flacon " + (T.i + 1) + ".", why: "males", cam: cam(m) });
+  if (pt) { if (!pt.fem) __step({ on: srcName(f), k: ROLE_K[r], t: "Complète le flacon " + (pt.i + 1) + " : 5 femelles vierges de " + srcTxt(f) + ".", why: "vierges", cam: "stocks" }); else if (!pt.mal) __step({ on: srcName(m), k: ROLE_K[r], t: "Complète le flacon " + (pt.i + 1) + " : 5 mâles de " + srcTxt(m) + ".", why: "males", cam: "stocks" }); return; }
+  __step({ on: "f" + T.i, k: ROLE_K[r], t: "Clique sur le flacon " + (T.i + 1) + " : croisement " + ROLE_T[r] + ", ♀ vierges de " + srcTxt(f) + " × ♂ de " + srcTxt(m) + ".", why: r === "A2" || r === "B2" ? "F2" : "vierges", cam: "crosses" });
 }
-function etherStep() { if (ST.eth.charge <= 0) __step({ on: "ether", k: "Éthériseur", t: "Imbibe d'éther le coton de l'éthériseur : il faut endormir les mouches pour les manipuler.", why: "ether", cam: "eth" }); }
+function etherStep() {}
 function parentSteps(r) {
   const fl = flOfRole(r); if (!fl || fl.count || !fl.parents) return; const R = rel(fl);
-  if (R < 7) __step({ on: "cal", k: "Ponte", t: "Flacon " + (fl.i + 1) + " : avance le calendrier jusqu'au jour " + Math.ceil(fl.t0 + 7) + " (J+7), les larves se développent dans le milieu.", why: "temps", cam: "cal", v: dayTxt() });
+  if (R < 7) __step({ on: "cal", k: "Retirer les parents", t: "Calendrier : avance à J+7 (jour " + Math.ceil(fl.t0 + 7) + ") ; les larves sont dans le milieu, les parents du flacon " + (fl.i + 1) + " partent à la morgue.", why: "parents", cam: "cal", v: dayTxt() });
   else __step({ on: "f" + fl.i, k: "Retirer les parents", t: "Retire les parents du flacon " + (fl.i + 1) + " (à la morgue) pour ne pas mélanger deux générations.", why: "parents", cam: "crosses" });
 }
 function countSteps(r) {
   const fl = flOfRole(r); if (!fl || fl.count) return;
-  if (rel(fl) < EM1 - 0.3) { __step({ on: "cal", k: "Émergence", t: "Flacon " + (fl.i + 1) + " : avance jusqu'au jour " + Math.ceil(fl.t0 + EM1) + " (J+13), toute la génération est née.", why: "emergence", cam: "cal", v: dayTxt() }); return; }
-  etherStep(); __step({ on: "f" + fl.i, k: "Endormir", t: "Endors les adultes du flacon " + (fl.i + 1) + " à l'éthériseur.", why: "endormir", cam: "crosses" });
+  if (rel(fl) < EM1 - 0.3) { __step({ on: "cal", k: "Émergence", t: "Calendrier : avance jusqu'à l'émergence (jour " + Math.ceil(fl.t0 + EM1) + ", J+13), toute la génération est née.", why: "emergence", cam: "cal", v: dayTxt() }); return; }
+  __step({ on: "f" + fl.i, k: "Compter", t: "Flacon " + (fl.i + 1) + " : endors, trie et compte les adultes (un seul clic).", why: "endormir", cam: "crosses" });
 }
-function answerSteps(r) {
+function answerSteps(r) { // proportions (la dernière se complète seule) et interprétation ; l'échiquier reste facultatif
   const fl = flOfRole(r); if (!fl || !fl.count) return; const C = fl.count, n = "flacon " + (fl.i + 1);
-  if (C.cls.length > 1 && C.cls.some((c, j) => fl.ans.p[j] == null)) __step({ on: "f" + fl.i, k: "Proportions", t: "Dans le tableau Mesures (" + n + "), calcule la proportion de chaque phénotype : effectif ÷ effectif total, 2 chiffres après la virgule.", why: "proportion", cam: null });
+  if (C.cls.length > 1 && C.cls.some((c, j) => fl.ans.p[j] == null)) __step({ on: "f" + fl.i, k: "Proportions", t: "Dans le tableau Mesures (" + n + "), calcule la proportion : effectif ÷ effectif total, 2 chiffres après la virgule.", why: "proportion", cam: null });
   if (!fl.ans.i) __step({ on: "f" + fl.i, k: "Interprétation", t: "Dans le tableau (" + n + "), choisis l'interprétation de la répartition observée.", why: "interp", cam: null });
-  if (echOK(fl) && !fl.ans.e && r !== "A1" && r !== "B1" && r !== "C1") __step({ on: "f" + fl.i, k: "Échiquier", t: "Complète l'échiquier du " + n + " : choisis les gamètes de la femelle et du mâle.", why: "echiquier", cam: null });
 }
 function suggestAll() {
-  const P = ST.plate;
-  if (P) { const wx = ST.fl[P.fl].genes.includes("w");
+  const P = ST.plate, busyChain = ST.chain && ST.chain.length;
+  if (P && !busyChain && !P.counted) { const wx = ST.fl[P.fl].genes.includes("w");
     if (!P.sorted) __step({ on: "brush", k: "Trier", t: wx ? "Trie les mouches au pinceau sous la loupe, par phénotype ET par sexe (gène porté par X)." : "Trie les mouches au pinceau sous la loupe : un tas par phénotype.", why: wx ? "triSexe" : "tri", cam: "loupe" });
-    else if (!P.counted) __step({ on: "counter", k: "Compter", t: "Compte chaque tas avec le compteur : les effectifs s'inscrivent dans le tableau.", why: "compteur", cam: "loupe" });
-    else __step({ on: "morgue", k: "Morgue", t: "Mets les mouches comptées à la morgue pour libérer la plaque de tri.", why: "morgue", cam: "loupe" }); }
-  if (ST.eth.sample) { if (ST.eth.asleep) __step({ on: "eth", k: "Plaque de tri", t: "Les mouches dorment : verse-les sur la plaque de tri, sous la loupe.", why: "endormir", cam: "eth" });
+    else __step({ on: "counter", k: "Compter", t: "Compte chaque tas avec le compteur : les effectifs s'inscrivent dans le tableau.", why: "compteur", cam: "loupe" }); }
+  if (ST.eth.sample && !busyChain) { if (ST.eth.asleep) __step({ on: "eth", k: "Plaque de tri", t: "Les mouches dorment : verse-les sur la plaque de tri, sous la loupe.", why: "endormir", cam: "eth" });
     else if (ST.eth.dry) __step({ on: "ether", k: "Éthériseur sec", t: "Les mouches ne s'endorment pas : imbibe d'éther le coton de l'éthériseur.", why: "etherSec", cam: "eth" });
     else __step({ on: "eth", k: "Endormissement", t: "Attends que les mouches soient immobiles (≈ 30 s).", why: "ether", cam: "eth" }); }
   setupSteps(PLANS.A[0]); parentSteps("A1"); countSteps("A1"); answerSteps("A1");
   setupSteps(PLANS.A[1]); setupSteps(PLANS.A[2]); for (const f of [parentSteps, countSteps, answerSteps]) { f("A2"); f("A3"); }
-  setupSteps(PLANS.B[0]); parentSteps("B1"); countSteps("B1"); answerSteps("B1");
-  setupSteps(PLANS.B[1]); setupSteps(PLANS.B[2]); for (const f of [parentSteps, countSteps, answerSteps]) { f("B2"); f("B3"); }
-  setupSteps(PLANS.C[0]); setupSteps(PLANS.C[1]); for (const f of [parentSteps, countSteps, answerSteps]) { f("C1"); f("C2"); }
-  { __step({ on: "cal", k: "Bilan", t: "Clique sur Évaluer pour le bilan de tes croisements (monohybridisme, dihybridisme, hérédité liée au sexe).", why: "bilan", cam: "wide" }); }
+  // dihybridisme et gène lié à X : accessibles depuis le menu d'un flacon vide (« pour aller plus loin »), sans alourdir le guide
+  for (const r of ["B1", "B2", "B3", "C1", "C2"]) if (flOfRole(r)) for (const f of [parentSteps, countSteps, answerSteps]) f(r);
+  { __step({ on: "cal", k: "Bilan", t: "Clique sur Évaluer pour le bilan de tes croisements (F1, F2 et croisement-test).", why: "bilan", cam: "wide" }); }
 }
 let lastKey = "";
 function updGuide() {
@@ -880,17 +864,125 @@ function runQueue(dt) {
 const later = (f, dur = 0.05) => ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur, up: 0, at: f });
 function gpos(obj, local = [0, 0, 0]) { const v = obj.localToWorld(V3(local)); return L.g.worldToLocal(v); }
 
-/* ------------------------------------------------------------ effets : mouches qui tombent ou s'envolent, gouttes d'éther */
-const FALL = [], DROPS = [];
-function spawn(list, n, from, y1, mode = "fall", spread = 0.008) { for (let i = 0; i < n; i++) list.push({ p: [from[0] + (Math.random() - 0.5) * spread, from[1], from[2] + (Math.random() - 0.5) * spread], v: mode === "up" ? [(Math.random() - 0.5) * 0.25, 0.18 + Math.random() * 0.2, (Math.random() - 0.5) * 0.25] : [0, 0, 0], y1, mode, t: 0, d: Math.random() * 0.3 }); }
-function tickFx(dt) {
-  for (const L of [FALL, DROPS]) for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; f.t += dt; if (f.t < f.d) continue;
-    if (f.mode === "up") { for (let j = 0; j < 3; j++) f.p[j] += f.v[j] * dt; if (f.t > 1.6) L.splice(i, 1); }
-    else { f.v[1] -= 2.5 * dt; f.p[1] += f.v[1] * dt; if (f.p[1] <= f.y1) L.splice(i, 1); } }
-  const sh = (m, L) => { if (!m) return; const k = L.length ? L.map((f) => f.p[1].toFixed(4)).join() : ""; if (m.userData.k === k) return; m.userData.k = k; pts(m, L.filter((f) => f.t >= f.d).map((f) => f.p)); };
-  sh(X.fallPts, FALL); sh(X.dropPts, DROPS);
+/* ------------------------------------------------------------ drosophiles en 3D (passe de réalisme, déc. 2026)
+   Chaque mouche visible est une petite drosophile 3D (corps, tête, yeux, ailes) dessinée par 3 InstancedMesh partagés :
+   corps gris (sauvage) ou ebony (noir), yeux rouges ou blancs, ailes longues ou vestigiales, femelle un peu plus grande.
+   Taille ≈ 1,7 × la taille réelle (≈ 2,5 mm) pour rester lisible à l'écran. Des « réservoirs » (pools) rangent les mouches
+   de chaque contenant : flacons (elles marchent sur la paroi et le milieu), éthériseur (elles s'agitent puis dorment
+   couchées), plaque de tri (couchées, en vrac puis en tas), pinceau (portées au bout des poils), morgue (flottent sur l'huile).
+   Un geste fait passer les mouches d'un réservoir à l'autre : elles tombent (FALL), jamais elles n'apparaissent d'un coup.
+   Le nombre affiché suit l'état (adultes du flacon), réduit (une mouche dessinée pour plusieurs vraies). */
+const FALL = [], DROPS = [], FLYS = 1.7, FLYMAX = 900;
+const FLYC = { gris: new THREE.Color(0x7a5a32).convertSRGBToLinear(), ebony: new THREE.Color(0x1c1714).convertSRGBToLinear(), rouge: new THREE.Color(0xb3140c).convertSRGBToLinear(), cotSec: new THREE.Color(0xf4f2ec).convertSRGBToLinear(), cotHum: new THREE.Color(0x6a88a8).convertSRGBToLinear(), blanc: new THREE.Color(0xf4f2ea).convertSRGBToLinear() }; // couleurs (sRGB → linéaire)
+const flyCls = (k) => { const p = phen(k); return (p.vg ? "1" : "0") + (p.eb ? "1" : "0") + (p.w ? "1" : "0") + p.s; }; // classe visible : ailes, corps, yeux, sexe
+const FS = { pools: [], flip: false, dirty: true, m: new THREE.Matrix4(), m2: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), s: new THREE.Vector3(), gi: new THREE.Matrix4(), c: new THREE.Color() };
+function mergeGeo(list) { // fusion simple de géométries (positions + normales), sans dépendance
+  let n = 0; const gs = list.map((g) => { const x = g.index ? g.toNonIndexed() : g; n += x.attributes.position.count; return x; });
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0; gs.forEach((g) => { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; });
+  const r = new THREE.BufferGeometry(); r.setAttribute("position", new THREE.BufferAttribute(P, 3)); r.setAttribute("normal", new THREE.BufferAttribute(N, 3)); return r;
 }
-function initFx() { const mk = (c, s) => { const p = noRay(new THREE.Points(new THREE.BufferGeometry(), dotMat(c, s))); p.renderOrder = 4; p.userData.k = "x"; L.g.add(p); return p; }; X.fallPts = mk(0x2e2218, 0.0032); X.dropPts = mk(0x8fb8e6, 0.0035); }
+const geoAt = (g, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0) => { g.scale(sx, sy, sz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); g.translate(x, y, z); return g; };
+function initFlies() { // repère de la mouche : tête vers +z, dos vers +y, origine sous le thorax (pattes posées en y = 0)
+  const S = (r) => new THREE.SphereGeometry(r, 10, 8);
+  const leg = (sx, z, rx) => { const g = new THREE.CylinderGeometry(0.00007, 0.00005, 0.0012, 4); g.rotateZ(sx * 1.05); g.rotateX(rx); g.translate(sx * 0.0006, 0.0004, z); return g; };
+  const body = mergeGeo([geoAt(S(1), 0, 0.00075, -0.0008, 0.00068, 0.00062, 0.00125), geoAt(S(1), 0, 0.0008, 0.00045, 0.00058, 0.00055, 0.0006), geoAt(S(1), 0, 0.00075, 0.00125, 0.00042, 0.0004, 0.00036),
+    ...[-1, 1].flatMap((sx) => [[0.0007, -0.35], [0.00035, 0], [0, 0.4]].map(([z, rx]) => leg(sx, z, rx)))]);
+  const eyes = mergeGeo([-1, 1].map((sx) => geoAt(S(1), sx * 0.00033, 0.0008, 0.0013, 0.00024, 0.00028, 0.00024)));
+  const wing = mergeGeo([-1, 1].map((sx) => { const g = new THREE.CircleGeometry(1, 14); g.rotateX(-Math.PI / 2); g.scale(0.00055, 1, 0.00125); g.translate(0, 0, -0.0012); g.rotateY(sx * 0.22); g.translate(sx * 0.00012, 0.00128, 0.00045); return g; }));
+  const mk = (geo, mat, ro, col) => { const m = new THREE.InstancedMesh(geo, mat, FLYMAX); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (col) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FLYMAX * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } m.count = 0; m.frustumCulled = false; m.renderOrder = ro; m.castShadow = false; m.receiveShadow = false; noRay(m); L.g.add(m); return m; };
+  FS.body = mk(body, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0 }), 1, true); FS.eyes = mk(eyes, new THREE.MeshStandardMaterial({ roughness: 0.35 }), 1, true);
+  FS.wing = mk(wing, new THREE.MeshStandardMaterial({ color: 0xc9d3dc, roughness: 0.25, transparent: true, opacity: 0.4, envMapIntensity: 0.4, side: THREE.DoubleSide, depthWrite: false }), 4);
+}
+function pool(parent, kind, o = {}) { const P = Object.assign({ parent, kind, list: [], hold: false, key: "" }, o); FS.pools.push(P); return P; }
+const rnd = (a, b) => a + Math.random() * (b - a);
+function placeFly(P, f) { // position de départ selon le contenant
+  if (P.kind === "vial") { if (Math.random() < 0.72) { f.surf = "wall"; f.a = rnd(0, 6.283); f.y = rnd(FOOD + 0.003, PLUG - 0.006); } else { f.surf = "food"; const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * (VR - 0.004); f.x = Math.cos(a) * r; f.z = Math.sin(a) * r; } f.h = rnd(0, 6.283); f.mode = "walk"; }
+  else if (P.kind === "eth") { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 0.018; f.surf = "food"; f.x = Math.cos(a) * r; f.z = Math.sin(a) * r; f.h = rnd(0, 6.283); f.fy = 0.0158; }
+  else if (P.kind === "morgue") { const a = rnd(0, 6.283), r = Math.sqrt(Math.random()) * 0.026; f.surf = "food"; f.x = Math.cos(a) * r; f.z = Math.sin(a) * r; f.h = rnd(0, 6.283); f.fy = 0.0332; f.mode = "sleep"; }
+  f.roll = f.roll != null ? f.roll : (Math.random() < 0.5 ? 1 : -1) * rnd(1.25, 1.6) + (Math.random() < 0.3 ? Math.PI * 0.6 : 0); f.pitch = rnd(-0.25, 0.25); return f;
+}
+function addFly(P, k, at) { const f = placeFly(P, { k, cls: flyCls(k), mode: P.kind === "vial" ? "walk" : P.sleep ? "sleep" : "walk", t: rnd(0, 3), pause: rnd(0, 1.5), sp: rnd(0.6, 1.3) }); if (at) Object.assign(f, at); P.list.push(f); FS.dirty = true; return f; }
+function syncPool(P, dist, n) { // dist : { clé de génotype : effectif } ; n : nombre de mouches dessinées
+  const keys = Object.keys(dist || {}).filter((k) => dist[k] > 0), tot = keys.reduce((a, k) => a + dist[k], 0); if (!tot) n = 0;
+  const want = {}, rep = {}; let left = n; keys.forEach((k) => { const c = flyCls(k), x = (dist[k] / tot) * n; want[c] = (want[c] || 0) + x; rep[c] = rep[c] || k; });
+  const cs = Object.keys(want), fl = {}; cs.forEach((c) => { fl[c] = Math.floor(want[c]); left -= fl[c]; }); cs.sort((a, b) => (want[b] - fl[b]) - (want[a] - fl[a])).forEach((c) => { if (left > 0) { fl[c]++; left--; } });
+  const have = {}; P.list.forEach((f) => (have[f.cls] = (have[f.cls] || 0) + 1));
+  for (let i = P.list.length - 1; i >= 0; i--) { const c = P.list[i].cls; if ((have[c] || 0) > (fl[c] || 0)) { have[c]--; P.list.splice(i, 1); FS.dirty = true; } }
+  if (P.hold) return; for (const c of cs) for (let j = have[c] || 0; j < fl[c]; j++) addFly(P, rep[c]);
+}
+function popFlies(P, n) { const out = []; for (let i = 0; i < n && P.list.length; i++) out.push(P.list.splice(Math.floor(Math.random() * P.list.length), 1)[0]); if (out.length) FS.dirty = true; return out; }
+function localToBench(obj, x, y, z) { obj.updateWorldMatrix(true, false); const v = new THREE.Vector3(x, y, z).applyMatrix4(obj.matrixWorld); return L.g.worldToLocal(v); }
+function flyPos(P, f) { // position (repère du contenant) d'une mouche
+  if (f.surf === "wall") return [Math.cos(f.a) * (VR - 0.0013), f.y, Math.sin(f.a) * (VR - 0.0013)];
+  return [f.x, f.fy != null ? f.fy : FOOD, f.z];
+}
+/* chute : des mouches (ou une goutte) partent d'un point du repère de la paillasse et tombent jusqu'à y1, puis rejoignent le réservoir dest */
+function spawn(list, n, from, y1, mode = "fall", spread = 0.008, flies = null, dest = null) {
+  for (let i = 0; i < n; i++) { const f = flies && flies[i] ? flies[i] : null; if (flies && !f) break;
+    list.push({ k: f ? f.k : null, cls: f ? f.cls : null, p: [from[0] + (Math.random() - 0.5) * spread, from[1] - Math.random() * 0.004, from[2] + (Math.random() - 0.5) * spread],
+      v: mode === "up" ? [(Math.random() - 0.5) * 0.25, 0.18 + Math.random() * 0.2, (Math.random() - 0.5) * 0.25] : [0, 0, 0], y1, mode, t: 0, d: Math.random() * 0.3, rx: rnd(0, 6), ry: rnd(0, 6), sx: rnd(-9, 9), sy: rnd(-9, 9), dest }); }
+}
+function dropFrom(P, n, from, y1, dest, spread = 0.008) { // n mouches du réservoir P tombent de « from » vers y1 (réservoir dest à l'arrivée)
+  let fl = popFlies(P, n); if (fl.length < n && P.dist) { const ks = Object.keys(P.dist).filter((k) => P.dist[k] > 0); for (let i = fl.length; i < n && ks.length; i++) { const k = ks[Math.floor(Math.random() * ks.length)]; fl.push({ k, cls: flyCls(k) }); } }
+  spawn(FALL, fl.length, from, y1, "fall", spread, fl, dest);
+}
+function landFly(f) { // arrivée d'une mouche qui tombe
+  const D = f.dest; if (!D || !f.k) return; const P = D.pool;
+  if (P.kind === "vial") { if (P.list.length < 60) addFly(P, f.k, { surf: "food", x: rnd(-1, 1) * (VR - 0.004) * 0.7, z: rnd(-1, 1) * (VR - 0.004) * 0.7, pause: 1.5 }); return; }
+  if (P.kind === "plate") { if (P.list.length < 120) P.list.push({ k: f.k, cls: f.cls, x: rnd(-0.026, 0.026), z: rnd(-0.02, 0.02), h: rnd(0, 6.28), roll: (Math.random() < 0.5 ? 1 : -1) * rnd(1.2, 1.6), pitch: 0, fy: 0.0046, surf: "food", mode: "sleep" }); FS.dirty = true; return; }
+  if (P.list.length < 70) addFly(P, f.k, P.kind === "eth" && ST.eth.sample == null && !P.sleep ? { mode: "sleep" } : P.kind === "morgue" ? { mode: "sleep" } : null);
+}
+function walk(P, f, dt) { // marche au hasard sur la paroi ou sur le milieu ; pauses fréquentes
+  if (f.mode !== "walk") return; f.pause -= dt; if (f.pause > 0) return; f.t += dt; if (f.t > f.next) { f.t = 0; f.next = rnd(0.4, 2.2); f.pause = Math.random() < 0.35 ? rnd(0.3, 1.8) : 0; f.dh = rnd(-2.2, 2.2); }
+  f.h += (f.dh || 0) * dt; const s = 0.006 * f.sp * dt; FS.dirty = true;
+  if (f.surf === "wall") { const r = VR - 0.0013; f.y += Math.cos(f.h) * s; f.a += (Math.sin(f.h) * s) / r; if (f.y > PLUG - 0.005) { f.y = PLUG - 0.005; f.h = Math.PI - f.h; } if (f.y < FOOD + 0.0015) { if (Math.random() < 0.5) { f.surf = "food"; const rr = VR - 0.004; f.x = Math.cos(f.a) * rr; f.z = Math.sin(f.a) * rr; f.h = f.a + Math.PI; } else { f.y = FOOD + 0.0015; f.h = Math.PI - f.h; } } }
+  else { const R = P.kind === "eth" ? 0.019 : VR - 0.0025; f.x += Math.sin(f.h) * s; f.z += Math.cos(f.h) * s; const d = Math.hypot(f.x, f.z); if (d > R) { if (P.kind === "vial" && Math.random() < 0.6) { f.surf = "wall"; f.a = Math.atan2(f.z, f.x); f.y = FOOD + 0.002; f.h = rnd(-0.6, 0.6); } else { f.x *= R / d; f.z *= R / d; f.h += Math.PI; } } }
+}
+function flyMatrix(P, f, out) { // matrice locale (repère du contenant) d'une mouche posée, qui marche ou dort
+  const [x, y, z] = flyPos(P, f), sc = FLYS * (f.cls[3] === "F" ? 1.08 : 0.9); FS.s.set(sc, sc, sc);
+  if (f.surf === "wall") { // dos vers l'axe du flacon, tête selon le cap h (h = 0 : vers le haut)
+    const n = new THREE.Vector3(-Math.cos(f.a), 0, -Math.sin(f.a)), t = new THREE.Vector3(-Math.sin(f.a), 0, Math.cos(f.a)), fw = new THREE.Vector3(0, 1, 0).multiplyScalar(Math.cos(f.h)).addScaledVector(t, Math.sin(f.h)), sd = new THREE.Vector3().crossVectors(n, fw);
+    out.makeBasis(sd, n, fw); out.scale(FS.s); out.setPosition(x, y, z); return out; }
+  FS.e.set(0, f.h, 0, "YXZ"); FS.q.setFromEuler(FS.e); if (f.mode === "sleep" || f.mode === "wake") { const qr = new THREE.Quaternion().setFromEuler(new THREE.Euler(f.pitch || 0, 0, f.roll * (f.mode === "wake" ? 0.6 + 0.4 * Math.sin(ST.clk * 9 + f.h * 5) : 1), "XYZ")); FS.q.multiply(qr); }
+  out.compose(FS.v.set(x, y + (f.mode === "sleep" ? 0.0006 * FLYS : 0), z), FS.q, FS.s); return out;
+}
+function writeFly(i, M, cls) { // corps, yeux et ailes d'une mouche dans les InstancedMesh
+  FS.body.setMatrixAt(i, M); FS.eyes.setMatrixAt(i, M); FS.body.setColorAt(i, cls[1] === "1" ? FLYC.gris : FLYC.ebony); FS.eyes.setColorAt(i, cls[2] === "1" ? FLYC.rouge : FLYC.blanc);
+  FS.m2.copy(M); if (cls[0] !== "1") FS.m2.multiply(new THREE.Matrix4().makeScale(0.75, 1, 0.32)); FS.wing.setMatrixAt(i, FS.m2);
+}
+const camNear = (obj, d = 0.75) => { obj.getWorldPosition(FS.v); return FS.v.distanceTo(L.cam.position) < d; };
+function tickFlies(dt) {
+  for (const P of FS.pools) { if (!P.list.length) continue; const near = camNear(P.parent); if (P.kind === "vial" || P.kind === "eth") { if (near) for (const f of P.list) walk(P, f, dt); }
+    else if (P.kind === "plate") for (const f of P.list) if (f.tx != null && Math.abs(f.tx - f.x) + Math.abs(f.tz - f.z) > 2e-5) { const k = Math.min(1, dt * (2 + (f.h % 1) * 2)); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; FS.dirty = true; } }
+  for (let i = FALL.length - 1; i >= 0; i--) { const f = FALL[i]; f.t += dt; if (f.t < f.d) continue; FS.dirty = true;
+    if (f.mode === "up") { for (let j = 0; j < 3; j++) f.p[j] += f.v[j] * dt; if (f.t > 1.6) FALL.splice(i, 1); }
+    else { f.v[1] -= 2.5 * dt; f.p[1] += f.v[1] * dt; f.rx += f.sx * dt; f.ry += f.sy * dt; if (f.p[1] <= f.y1) { FALL.splice(i, 1); landFly(f); } } }
+  for (let i = DROPS.length - 1; i >= 0; i--) { const f = DROPS[i]; f.t += dt; if (f.t < f.d) continue; f.v[1] -= 2.5 * dt; f.p[1] += f.v[1] * dt; if (f.p[1] <= f.y1) { DROPS.splice(i, 1); X.cotWetT = Math.min(1, (X.cotWetT || 0) + 0.25); } }
+  const dk = DROPS.length ? DROPS.map((f) => f.p[1].toFixed(4)).join() : ""; if (X.dropPts.userData.k !== dk) { X.dropPts.userData.k = dk; pts(X.dropPts, DROPS.filter((f) => f.t >= f.d).map((f) => f.p)); }
+  if (!FS.dirty) return; FS.dirty = false;
+  let n = 0; FS.gi.copy(L.g.matrixWorld).invert();
+  for (const P of FS.pools) { if (!P.list.length) continue; P.parent.updateWorldMatrix(true, false); let vis = true, o = P.parent; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } if (!vis) continue;
+    FS.m.multiplyMatrices(FS.gi, P.parent.matrixWorld); for (const f of P.list) { if (n >= FLYMAX) break; flyMatrix(P, f, FS.m2); FS.m2.premultiply(FS.m); const M = FS.m2.clone(); writeFly(n++, M, f.cls); } }
+  for (const f of FALL) { if (n >= FLYMAX || f.t < f.d || !f.cls) continue; FS.q.setFromEuler(FS.e.set(f.rx, f.ry, f.mode === "up" ? 0 : f.rx * 0.7)); if (f.mode === "up") FS.q.setFromEuler(FS.e.set(-0.3, Math.atan2(f.v[0], f.v[2]), 0)); const sc = FLYS; writeFly(n++, new THREE.Matrix4().compose(FS.v.set(f.p[0], f.p[1], f.p[2]), FS.q, FS.s.set(sc, sc, sc)), f.cls); }
+  for (const m of [FS.body, FS.eyes, FS.wing]) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  FS.flip = !FS.flip; FS.body.position.x = FS.flip ? 1e-7 : 0; // rendu à la demande : signale que les mouches ont bougé
+}
+function tickFx(dt) { tickFlies(dt); updCotton(dt); }
+function initFx() {
+  const p = noRay(new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xbfe0ff, size: 0.0042, map: canvasTex(64, 64, (x) => { x.clearRect(0, 0, 64, 64); const g = x.createRadialGradient(26, 24, 2, 32, 32, 28); g.addColorStop(0, "#ffffff"); g.addColorStop(0.45, "#a9d2f5"); g.addColorStop(1, "rgba(80,140,200,0)"); x.fillStyle = g; x.beginPath(); x.ellipse(32, 34, 20, 27, 0, 0, 7); x.fill(); }), transparent: true, depthWrite: false, sizeAttenuation: true })));
+  p.renderOrder = 5; p.userData.k = "x"; L.g.add(p); X.dropPts = p;
+  initFlies();
+  X.stock && Object.values(X.stock).forEach((V) => (V.userData.pool = pool(V, "vial"))); X.fl.forEach((V) => (V.userData.pool = pool(V, "vial")));
+  X.ethPool = pool(X.eth, "eth"); X.platePool = pool(X.plate, "plate"); X.morgPool = pool(X.morgue, "morgue", { sleep: true }); X.brushPool = pool(X.brush, "brush");
+  // filet d'éther : un cylindre fin du goulot du flacon au coton, visible pendant le versement
+  const sm = liquidMat(0xcfe6ff, 0.75); sm.depthWrite = false; X.stream = noRay(new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0005, 1, 8, 1, true), sm)); X.stream.renderOrder = 5; X.stream.visible = false; X.stream.castShadow = false; L.g.add(X.stream);
+}
+function streamFrom(a, b) { const S = X.stream; if (!a) { S.visible = false; return; } const d = Math.max(0.001, a[1] - b[1]); S.visible = true; S.position.set(a[0], (a[1] + b[1]) / 2, a[2]); S.scale.set(1, d, 1); }
+function updCotton(dt) { // coton qui se mouille (gouttes d'éther) et sèche quand l'éther s'évapore (usages épuisés)
+  if (ST.eth.charge <= 0) X.cotWetT = Math.max(0, (X.cotWetT || 0) - dt * 0.05); const tgt = ST.eth.charge > 0 ? Math.max(X.cotWetT || 0, 0.6 + 0.04 * ST.eth.charge) : X.cotWetT || 0;
+  X.cotWet = X.cotWet == null ? 0 : X.cotWet + (Math.min(1, tgt) - X.cotWet) * Math.min(1, dt * 2.5); const k = X.cotWet;
+  if (Math.abs((X.cotK || -1) - k) < 0.004) return; X.cotK = k; X.cotMat.color.copy(FLYC.cotSec).lerp(FLYC.cotHum, k); X.cotMat.roughness = lerp(1, 0.45, k); X.wetSpot.material.opacity = 0.55 * k; X.wetSpot.scale.setScalar(0.4 + 0.6 * k);
+}
 
 /* ------------------------------------------------------------ gestes */
 const MOUTH = { eth: () => [ETH.x, 0.132, ETH.z], plate: () => { const p = PLATE(); return [p[0], 0.04, p[2]]; }, morgue: () => [MG.x, 0.084, MG.z] };
@@ -901,32 +993,44 @@ const vialOf = (src) => (src[0] === "@" ? X.fl[+src.slice(1)] : X.stock[src]);
 const vialName = (V) => Object.keys(TOOLS).find((k) => TOOLS[k].obj === V);
 function plugAway(V, spot) { const p = V.userData.plug; go(p, [{ pre: () => g0.attach(p), to: () => va(gpos(V, [0, PLUG + 0.035, 0])), dur: 0.3, up: 0 }, { to: [spot[0], 0.025, spot[1]], rot: [Math.PI, 0, 0], dur: 0.45, up: 0.02 }]); }
 function plugBack(V) { const p = V.userData.plug; go(p, [{ to: () => va(gpos(V, [0, PLUG + 0.035, 0])), rot: [0, 0, 0], dur: 0.45, up: 0.03 }, { to: () => va(gpos(V, [0, PLUG, 0])), dur: 0.25, up: 0, at: () => { V.attach(p); p.position.set(0, PLUG, 0); p.rotation.set(0, 0, 0); } }]); }
-function invertOver(V, where, taps = 3, nFly = 4) { // flacon débouché retourné au-dessus de l'entonnoir (ou de la plaque, de la morgue), tapoté : les mouches tombent
-  const T = MOUTH[where](), y = T[1] + VH + 0.008;
-  const st = [{ to: () => [V.position.x, 0.17, V.position.z], dur: 0.4, up: 0 }, { to: [T[0], y + 0.05, T[2]], dur: 0.6, up: 0.02 }, { to: [T[0], y, T[2]], rot: [Math.PI, 0, 0], dur: 0.5, up: 0 }];
-  for (let k = 0; k < taps; k++) st.push({ to: [T[0], y + 0.006, T[2]], dur: 0.1, up: 0 }, { to: [T[0], y, T[2]], dur: 0.1, up: 0, at: () => spawn(FALL, nFly, [T[0], T[1] + 0.004, T[2]], BOTTOM[where]) });
+const DEST = { eth: () => ({ pool: X.ethPool }), plate: () => ({ pool: X.platePool }), morgue: () => ({ pool: X.morgPool }) };
+function invertOver(V, where, taps = 3, nFly = 4, all = false) { // flacon débouché retourné au-dessus de l'entonnoir (ou de la plaque, de la morgue), tapoté : les mouches tombent
+  const T = MOUTH[where](), y = T[1] + VH + 0.008, P = V.userData.pool;
+  const st = [{ pre: () => { P.hold = true; if (where === "eth" && !ST.eth.sample) X.ethPool.list.length = 0; }, to: () => [V.position.x, 0.17, V.position.z], dur: 0.4, up: 0 }, { to: [T[0], y + 0.05, T[2]], dur: 0.6, up: 0.02 }, { to: [T[0], y, T[2]], rot: [Math.PI, 0, 0], dur: 0.5, up: 0 }];
+  for (let k = 0; k < taps; k++) st.push({ to: [T[0], y + 0.006, T[2]], dur: 0.1, up: 0 }, { to: [T[0], y, T[2]], dur: 0.12, up: 0, at: () => dropFrom(P, all ? Math.ceil(P.list.length / (taps - k)) : nFly, [T[0], T[1] + 0.006, T[2]], BOTTOM[where] + (where === "eth" ? 0.002 : 0), DEST[where](), 0.006) });
   st.push({ to: [T[0], y + 0.05, T[2]], rot: [0, 0, 0], dur: 0.5, up: 0 });
   go(V, st);
 }
-function homeVial(V) { const h = TOOLS[vialName(V)].home; go(V, [{ to: [h.x, 0.17, h.z], dur: 0.6, up: 0.01 }, { to: h.toArray(), rot: [0, 0, 0], dur: 0.4, up: 0 }]); }
+function homeVial(V) { const h = TOOLS[vialName(V)].home; go(V, [{ to: [h.x, 0.17, h.z], dur: 0.5, up: 0.01 }, { to: h.toArray(), rot: [0, 0, 0], dur: 0.35, up: 0 }]); }
 const plugSpot = (V) => { const h = TOOLS[vialName(V)].home; return [h.x, h.z + 0.06]; };
 const camAt = (x, z, y = 0.1, d = 0.36) => ({ p: [x + 0.03, y + 0.2, z + d], t: [x, y, z] });
+const CAM_ETH = () => ({ p: [ETH.x + 0.03, 0.2, ETH.z + 0.33], t: [ETH.x, 0.115, ETH.z] }); // geste au-dessus de l'entonnoir : flacon retourné, mouches qui tombent, coton
+const camVial = (V) => ({ p: [V.position.x + 0.02, 0.17, V.position.z + 0.27], t: [V.position.x, 0.075, V.position.z] }); // pinceau qui dépose les mouches dans un flacon
 function lift(V, on) { const p = V.userData.plug; if (p.parent === V) { p.position.y = on ? PLUG + 0.04 : PLUG; p.rotation.x = on ? 0.5 : 0; } }
+function brushCarry(flies) { // mouches endormies collées aux poils du pinceau
+  X.brushPool.list = flies.map((f, j) => ({ k: f.k, cls: f.cls, x: (Math.random() - 0.5) * 0.003, z: (Math.random() - 0.5) * 0.003, fy: 0.1545 - j * 0.0009, h: Math.random() * 6.28, roll: (Math.random() < 0.5 ? 1 : -1) * 1.4, pitch: 0, surf: "food", mode: "sleep" })); FS.dirty = true;
+}
+function brushDrop(y1, dest) { const fl = X.brushPool.list.splice(0); FS.dirty = true; const p = localToBench(X.brush, 0, 0.155, 0); spawn(FALL, fl.length, [p.x, p.y, p.z], y1, "fall", 0.003, fl, dest); }
+function sexFlies(P, n, sex, d) { // n mouches du sexe voulu prises dans l'éthériseur (complétées d'après la population d'origine)
+  const out = []; for (let i = P.list.length - 1; i >= 0 && out.length < n; i--) if (P.list[i].cls[3] === sex) out.push(P.list.splice(i, 1)[0]);
+  const ks = Object.keys(d || {}).filter((k) => d[k] > 0); while (out.length < n && ks.length) { const k = ks[Math.floor(Math.random() * ks.length)]; out.push({ k, cls: flyCls(k) }); } FS.dirty = true; return out;
+}
+const Q = (f) => (...a) => { const s = ST.noBusy; ST.noBusy = true; try { return f(...a); } finally { ST.noBusy = s; } }; // geste enchaîné : pas de « attends la fin du geste »
 function pick(src, sex, virgin) {
   if (isBusy()) return busyToast();
   const T = tgtFl(); if (!T) return toast("Plus de flacon libre : vide un flacon dont tu n'as plus besoin (menu du flacon).", "bad");
   if (src === "@" + T.i) return toast("On ne prélève pas dans le flacon que l'on remplit.", "bad");
   if (sex === "F" ? T.fem : T.mal) return toast("Le flacon " + (T.i + 1) + " a déjà ses " + (sex === "F" ? "femelles" : "mâles") + ".", "bad");
   if (!srcAvail(src, sex)) return toast("Pas assez d'adultes dans ce flacon : attends l'émergence des descendants.", "bad");
-  if (ST.eth.charge <= 0) { toast("Imbibe d'abord d'éther le coton de l'éthériseur : il faut endormir les mouches pour choisir leur sexe.", "bad"); log("info", "Prélèvement impossible : l'éthériseur est sec.", "ether"); return; }
   if (ST.eth.sample) return toast("L'éthériseur contient déjà des mouches : verse-les d'abord sur la plaque de tri.", "bad");
+  if (ST.eth.charge <= 0 && !ST.ethSoon) { Q(chargeEther)(); ST.ethSoon = true; } // le coton est imbibé d'éther d'abord, automatiquement (étiquette lue)
   const V = vialOf(src), TV = X.fl[T.i], sfl = srcFl(src); ST.target = T.i;
-  showProduct(V, camAt(ETH.x - 0.06, ETH.z - 0.04, 0.12, 0.42), V, 0, 0.35);
-  plugAway(V, plugSpot(V)); invertOver(V, "eth", 2, 3); homeVial(V); plugBack(V);
-  later(() => lookAt("@pour", camAt((ETH.x + TV.position.x) / 2, -0.05, 0.1, 0.5)), 0.2);
-  go(X.brush, [{ to: brushAt([ETH.x, 0.14, ETH.z]), rot: BR, dur: 0.6, up: 0.04 }, { to: brushAt([ETH.x, 0.03, ETH.z]), dur: 0.4, up: 0 }, { to: brushAt([ETH.x, 0.15, ETH.z]), dur: 0.35, up: 0 },
-    { pre: () => lift(TV, true), to: () => brushAt(va(gpos(TV, [0, VH + 0.012, 0]))), dur: 0.8, up: 0.03 }, { to: () => brushAt(va(gpos(TV, [0, 0.058, 0]))), dur: 0.35, up: 0 },
-    { to: () => brushAt(va(gpos(TV, [0, VH + 0.02, 0]))), dur: 0.3, up: 0, at: () => lift(TV, false) }, { to: TOOLS.brush.home.toArray(), rot: [TOOLS.brush.homeRot.x, TOOLS.brush.homeRot.y, TOOLS.brush.homeRot.z], dur: 0.7, up: 0.03 }]);
+  if (!ST.q.length) showProduct(V, CAM_ETH(), V, 0, 0.35, 0.6); else later(() => showProduct(V, CAM_ETH(), V, 0, 0.35, 0), 0.01);
+  later(() => { X.ethPool.pickSleep = true; }, 0.01);
+  plugAway(V, plugSpot(V)); invertOver(V, "eth", 2, 4); homeVial(V); plugBack(V);
+  go(X.brush, [{ pre: () => lookAt("@pour", CAM_ETH()), to: brushAt([ETH.x, 0.14, ETH.z]), rot: BR, dur: 0.5, up: 0.04 }, { to: brushAt([ETH.x, 0.03, ETH.z]), dur: 0.35, up: 0, at: () => brushCarry(sexFlies(X.ethPool, NPICK, sex, srcDist(src, sex))) }, { to: brushAt([ETH.x, 0.15, ETH.z]), dur: 0.3, up: 0 },
+    { pre: () => { lift(TV, true); TV.userData.pool.hold = true; lookAt("@pour", camVial(TV)); }, to: () => brushAt(va(gpos(TV, [0, VH + 0.012, 0]))), dur: 0.7, up: 0.03 }, { to: () => brushAt(va(gpos(TV, [0, 0.058, 0]))), dur: 0.35, up: 0, at: () => brushDrop(TV.position.y + FOOD + 0.001, { pool: TV.userData.pool }) },
+    { to: () => brushAt(va(gpos(TV, [0, VH + 0.02, 0]))), dur: 0.3, up: 0, at: () => lift(TV, false) }, { to: TOOLS.brush.home.toArray(), rot: [TOOLS.brush.homeRot.x, TOOLS.brush.homeRot.y, TOOLS.brush.homeRot.z], dur: 0.6, up: 0.03 }]);
   later(() => {
     ST.eth.charge--; const d = srcDist(src, sex), late = sfl && (lateF(sfl) > 0.02 || sfl.parents);
     const rec = { src, n: NPICK, virgin: sex === "F" ? virgin : true, d, mates: sex === "F" && !virgin ? srcDist(src, "M") : null, nom: srcNom(src, sex), late };
@@ -936,62 +1040,79 @@ function pick(src, sex, virgin) {
     if (late && sfl) log("warn", "Prélèvement dans le flacon " + (sfl.i + 1) + (sfl.parents ? " où les parents sont encore là" : " après J+20 : deux générations y sont mélangées") + ".", sfl.parents ? "parentsIn" : "tard");
     if (T.fem && T.mal) { startCross(T); log("good", "Croisement lancé dans le flacon " + (T.i + 1) + " (" + crossTxt(T) + "), jour " + Math.floor(ST.day) + ".", role(T) && role(T)[0] === "C" ? "lieX" : role(T) === "A2" || role(T) === "B2" ? "F2" : "F1"); }
   });
+  return true;
+}
+/* croisement en un geste (simplification demandée par l'enseignant) : 5 femelles vierges puis 5 mâles, endormis et placés au pinceau */
+function pickPair(fs, ms, i) {
+  if (isBusy()) return busyToast(); if (i != null) ST.target = i; const T = tgtFl(); if (!T) return toast("Plus de flacon libre : vide un flacon dont tu n'as plus besoin (menu du flacon).", "bad");
+  if (T.fem || T.mal) return toast("Le flacon " + (T.i + 1) + " est déjà en préparation : vide-le ou complète-le depuis une lignée.", "bad");
+  if (fs === "@" + T.i || ms === "@" + T.i) return toast("On ne prélève pas dans le flacon que l'on remplit.", "bad");
+  if (!srcAvail(fs, "F") || !srcAvail(ms, "M")) return toast("Pas assez d'adultes : attends l'émergence des descendants.", "bad");
+  if (ST.eth.sample) return toast("L'éthériseur contient déjà des mouches : verse-les d'abord sur la plaque de tri.", "bad");
+  Q(pick)(fs, "F", true); Q(pick)(ms, "M", true); return true;
 }
 const crossTxt = (fl) => "♀ " + (fl.fem ? srcLabel(fl.fem.src) : "…") + " × ♂ " + (fl.mal ? srcLabel(fl.mal.src) : "…");
 function removeParents(i) {
   const fl = ST.fl[i]; if (isBusy()) return busyToast(); if (!fl.parents) return toast("Il n'y a plus de parents dans ce flacon.", "");
-  const V = X.fl[i]; lookAt("@pour", camAt((V.position.x + MG.x) / 2, -0.12, 0.1, 0.62));
-  plugAway(V, plugSpot(V)); invertOver(V, "morgue", 3, 3); homeVial(V); plugBack(V);
+  const V = X.fl[i]; lookAt("@pour", { p: [MG.x - 0.02, 0.27, MG.z + 0.34], t: [MG.x - 0.03, 0.12, MG.z] }); // flacon retourné au-dessus de la morgue : les parents y tombent
+  plugAway(V, plugSpot(V)); invertOver(V, "morgue", 3, 3, true); homeVial(V); plugBack(V);
   later(() => { const R = rel(fl), e = em(fl), r = takeAll(fl), n = sum(r.a);
     if (R < 5 && fl.kids) { const k = CL(0.2 + 0.16 * R, 0.2, 1); for (const c in fl.kids.final) fl.kids.final[c] = Array.from({ length: fl.kids.final[c] }).filter(() => Math.random() < k).length; fl.earlyOut = R;
       log("warn", "Parents retirés du flacon " + (i + 1) + " à J+" + Math.floor(R) + " : la ponte était à peine commencée, il y aura peu de descendants.", "tropTot"); }
     else log("good", "Parents du flacon " + (i + 1) + " retirés à la morgue (J+" + Math.floor(R) + ")" + (e > 0 ? " avec " + (n - 10) + " descendants déjà nés." : "."), "parents");
     ST.morgN += n; });
+  return true;
 }
 function etherize(i) {
   const fl = ST.fl[i]; if (isBusy()) return busyToast();
   if (ST.eth.sample) return toast("L'éthériseur contient déjà des mouches : verse-les d'abord sur la plaque.", "bad");
   if (!sum(adults(fl))) return toast(fl.t0 == null ? "Ce flacon ne contient pas de mouches." : "Aucun adulte dans ce flacon pour l'instant : les descendants ne sont pas encore nés.", "bad");
-  const V = X.fl[i]; lookAt("@pour", camAt(ETH.x - 0.08, -0.06, 0.12, 0.48));
-  plugAway(V, plugSpot(V)); invertOver(V, "eth", 3, 5); homeVial(V); plugBack(V);
-  later(() => { const r = takeAll(fl), dry = ST.eth.charge <= 0; Object.assign(ST.eth, { sample: r.a, meta: r.meta, fl: i, asleep: false, tS: ST.clk + 1.2, dry }); if (!dry) ST.eth.charge--; look("eth");
+  const V = X.fl[i]; lookAt("@pour", CAM_ETH());
+  plugAway(V, plugSpot(V)); invertOver(V, "eth", 3, 5, true); homeVial(V); plugBack(V);
+  later(() => { const r = takeAll(fl), dry = ST.eth.charge <= 0; Object.assign(ST.eth, { sample: r.a, meta: r.meta, fl: i, asleep: false, tS: ST.clk + 1.2, dry }); if (!dry) ST.eth.charge--; X.ethPool.pickSleep = false; X.ethPool.list.forEach((f) => { f.mode = "walk"; }); look("eth");
     log(dry ? "bad" : "info", sum(r.a) + " adultes du flacon " + (i + 1) + " dans l'éthériseur" + (dry ? " : le coton est sec, elles ne s'endorment pas !" : "."), dry ? "etherSec" : "endormir");
     if (r.meta.parents) log("warn", "Les parents étaient encore dans le flacon " + (i + 1) + " : ils sont mélangés aux descendants.", "parentsIn");
     if (r.meta.late) log("warn", "Flacon " + (i + 1) + " à J+" + Math.floor(r.meta.rel) + " : la génération suivante a commencé à émerger.", "tard"); });
+  return true;
 }
+function flyAway(P, n) { const fl = popFlies(P, n == null ? P.list.length : n); fl.forEach((f) => { const p = localToBench(P.parent, ...flyPos(P, f)); spawn(FALL, 1, [p.x, p.y, p.z], 0, "up", 0.002, [f]); }); }
 function escape(s) { const o = {}; let lost = 0; for (const k in s) { const keep = phen(k).vg ? Math.round(s[k] * 0.12) : s[k]; if (keep) o[k] = keep; lost += s[k] - keep; } return { s: o, lost }; }
 function toPlate(sample, meta, fl, awake) {
-  let s = Object.assign({}, sample), lost = 0; if (awake) { const e = escape(s); s = e.s; lost = e.lost; spawn(FALL, 18, MOUTH.plate(), 0, "up", 0.03); }
-  ST.plate = { fl, sample: s, sorted: null, counted: false, escaped: lost, awake, meta, seed: Math.floor(Math.random() * 1e6) }; X.plateKey = ""; showTable();
+  let s = Object.assign({}, sample), lost = 0; if (awake) { const e = escape(s); s = e.s; lost = e.lost; flyAway(X.platePool, Math.ceil(X.platePool.list.length * 0.8)); }
+  ST.plate = { fl, sample: s, sorted: null, counted: false, escaped: lost, awake, meta, seed: Math.floor(Math.random() * 1e6) }; X.plateKey = ""; X.sortVis = null; showTable();
   if (awake) log("bad", "Mouches non endormies : " + lost + " se sont envolées ; seules " + sum(s) + " restent sur la plaque (surtout des ailes vestigiales, qui ne volent pas).", "envol");
   else log("good", sum(s) + " mouches endormies sur la plaque de tri, sous la loupe.", "tri");
 }
 function pourPlate() {
   if (isBusy()) return busyToast(); const E = ST.eth; if (!E.sample) return toast("L'éthériseur est vide.", "");
   if (ST.plate) return toast("La plaque de tri est occupée : mets d'abord les mouches comptées à la morgue.", "bad");
-  const p = PLATE(), th = -1.9, o = [p[0] - 0.13 * Math.sin(-th) * 0.95, 0.075 + 0.042, p[2]]; look("loupe");
-  go(X.eth, [{ to: [ETH.x, 0.1, ETH.z + 0.08], dur: 0.5, up: 0 }, { to: [o[0], o[1] + 0.03, o[2] + 0.04], dur: 0.7, up: 0.02 }, { to: o, rot: [0, 0, th], dur: 0.5, up: 0, at: () => spawn(FALL, 16, MOUTH.plate(), BOTTOM.plate, "fall", 0.03) },
-    { to: o, rot: [0, 0, th], dur: 0.5, up: 0 }, { to: [o[0], o[1] + 0.03, o[2] + 0.06], rot: [0, 0, 0], dur: 0.5, up: 0 }, { to: TOOLS.eth.home.toArray(), dur: 0.7, up: 0.02 }]);
-  later(() => { const s = E.sample, awake = !E.asleep; toPlate(s, E.meta, E.fl, awake); E.sample = null; E.asleep = false; });
+  const p = PLATE(), th = -1.9, o = [p[0] - 0.13 * Math.sin(-th) * 0.95, 0.075 + 0.042, p[2]], M = MOUTH.plate(), dr = (k) => () => dropFrom(X.ethPool, Math.ceil(X.ethPool.list.length / k), [M[0], M[1] + 0.004, M[2]], BOTTOM.plate + 0.0005, DEST.plate(), 0.02);
+  lookAt("@pour", { p: [p[0] - 0.06, 0.2, p[2] + 0.3], t: [p[0] - 0.05, 0.07, p[2]] }); X.platePool.list.length = 0;
+  go(X.eth, [{ to: [ETH.x, 0.1, ETH.z + 0.08], dur: 0.45, up: 0 }, { to: [o[0], o[1] + 0.03, o[2] + 0.04], dur: 0.6, up: 0.02 }, { to: o, rot: [0, 0, th], dur: 0.45, up: 0, at: dr(3) },
+    { to: [o[0], o[1] + 0.004, o[2]], rot: [0, 0, th], dur: 0.15, up: 0, at: dr(2) }, { to: o, rot: [0, 0, th], dur: 0.25, up: 0, at: dr(1) }, { to: [o[0], o[1] + 0.03, o[2] + 0.06], rot: [0, 0, 0], dur: 0.45, up: 0 }, { to: TOOLS.eth.home.toArray(), dur: 0.6, up: 0.02 }]);
+  later(() => { const s = E.sample, awake = !E.asleep; toPlate(s, E.meta, E.fl, awake); E.sample = null; E.asleep = false; look("loupe"); });
+  return true;
 }
 function pourAwake(i) {
   const fl = ST.fl[i]; if (isBusy()) return busyToast(); if (ST.plate) return toast("La plaque de tri est occupée : mets d'abord les mouches comptées à la morgue.", "bad");
   if (!sum(adults(fl))) return toast("Aucun adulte dans ce flacon pour l'instant.", "bad");
-  const V = X.fl[i]; look("loupe"); plugAway(V, plugSpot(V)); invertOver(V, "plate", 3, 4); homeVial(V); plugBack(V);
+  const V = X.fl[i]; look("loupe"); X.platePool.list.length = 0; plugAway(V, plugSpot(V)); invertOver(V, "plate", 3, 4, true); homeVial(V); plugBack(V);
   later(() => { const r = takeAll(fl); toPlate(r.a, r.meta, i, true); });
+  return true;
 }
 function sortPlate(sx) {
   if (isBusy()) return busyToast(); const P = ST.plate; if (!P) return toast("La plaque de tri est vide.", ""); if (P.counted) return toast("Ces mouches sont déjà comptées : mets-les à la morgue.", "");
-  look("loupe"); const p = PLATE(), zig = []; for (let k = 0; k < 5; k++) zig.push({ to: brushAt([p[0] - 0.025 + k * 0.0125, 0.037, p[2] + (k % 2 ? 0.018 : -0.018)]), dur: 0.28, up: 0 });
-  go(X.brush, [{ to: brushAt([p[0] - 0.03, 0.07, p[2]]), rot: BR, dur: 0.6, up: 0.03 }, ...zig, { to: TOOLS.brush.home.toArray(), rot: [TOOLS.brush.homeRot.x, TOOLS.brush.homeRot.y, TOOLS.brush.homeRot.z], dur: 0.6, up: 0.03 }]);
+  look("loupe"); const p = PLATE(), zig = []; for (let k = 0; k < 5; k++) zig.push({ to: brushAt([p[0] - 0.025 + k * 0.0125, 0.037, p[2] + (k % 2 ? 0.018 : -0.018)]), dur: 0.26, up: 0, at: k === 0 ? () => { X.sortVis = sx ? "ps" : "p"; } : null });
+  go(X.brush, [{ to: brushAt([p[0] - 0.03, 0.07, p[2]]), rot: BR, dur: 0.5, up: 0.03 }, ...zig, { to: TOOLS.brush.home.toArray(), rot: [TOOLS.brush.homeRot.x, TOOLS.brush.homeRot.y, TOOLS.brush.homeRot.z], dur: 0.5, up: 0.03 }]);
   later(() => { P.sorted = sx ? "ps" : "p"; X.plateKey = ""; log("info", "Mouches triées au pinceau par phénotype" + (sx ? " et par sexe" : "") + ".", sx ? "triSexe" : "tri"); });
+  return true;
 }
 const clsSort = (G) => (a, b) => { const x = a.slice(0, G.length), y = b.slice(0, G.length); return x !== y ? (x < y ? 1 : -1) : a > b ? 1 : -1; };
 function plateClasses(P) { const fl = ST.fl[P.fl], G = fl.genes, sx = P.sorted === "ps", o = {}; for (const k in P.sample) { const c = clsKey(k, G, sx); o[c] = (o[c] || 0) + P.sample[k]; } return Object.keys(o).sort(clsSort(G)).map((c) => ({ c, n: o[c] })); }
 function countPlate() {
   if (isBusy()) return busyToast(); const P = ST.plate; if (!P) return toast("La plaque de tri est vide.", ""); if (!P.sorted) return toast("Trie d'abord les mouches au pinceau : un tas par phénotype.", "bad"); if (P.counted) return toast("Déjà compté.", "");
-  look("loupe"); const C = X.counter, h = TOOLS.counter.home, cls = plateClasses(P), tot = sum(P.sample), st = [{ to: [h.x, 0.04, h.z], dur: 0.35, up: 0 }]; let run = 0;
-  cls.forEach((c) => { for (let j = 0; j < 3; j++) st.push({ to: [h.x, 0.034, h.z], dur: 0.09, up: 0 }, { to: [h.x, 0.04, h.z], dur: 0.09, up: 0, at: ((n) => () => X.cntLcd.set(String(n).padStart(4, "0")))(Math.round(run + (c.n * (j + 1)) / 3)) }); run += c.n; });
+  look("loupe"); const C = X.counter, h = TOOLS.counter.home, cls = plateClasses(P), tot = sum(P.sample), st = [{ to: [h.x, 0.04, h.z], dur: 0.3, up: 0 }]; let run = 0;
+  cls.forEach((c) => { for (let j = 0; j < 3; j++) st.push({ to: [h.x, 0.034, h.z], dur: 0.08, up: 0 }, { to: [h.x, 0.04, h.z], dur: 0.08, up: 0, at: ((n) => () => X.cntLcd.set(String(n).padStart(4, "0")))(Math.round(run + (c.n * (j + 1)) / 3)) }); run += c.n; });
   st.push({ to: h.toArray(), dur: 0.3, up: 0 }); go(C, st);
   later(() => { const fl = ST.fl[P.fl]; P.counted = true; X.plateKey = "";
     fl.count = { cls, N: tot, sx: P.sorted === "ps", rel: P.meta.rel, parents: P.meta.parents, late: P.meta.late, early: P.meta.early, awake: P.awake, escaped: P.escaped, day: ST.day };
@@ -999,44 +1120,75 @@ function countPlate() {
     log(tot < NMIN ? "warn" : "good", "Flacon " + (fl.i + 1) + " compté : " + cls.map((c) => clsName(c.c, fl.genes) + " " + c.n).join(" · ") + " (N = " + tot + ").", tot < NMIN ? "effectif" : "compteur");
     if (fl.genes.includes("w") && !fl.count.sx) log("warn", "Croisement avec le gène w compté sans trier les sexes.", "sexes");
     ST.tblShown = false; showTable(); renderTable(); });
+  return true;
 }
-function toMorgue() {
+function toMorgue() { // la plaque est inclinée au-dessus de la morgue : les mouches y glissent
   if (isBusy()) return busyToast(); const P = ST.plate; if (!P) return toast("La plaque de tri est vide.", "");
   if (!P.counted) log("warn", "Mouches mises à la morgue sans être comptées.", "morgue");
-  const p = PLATE(), m = MOUTH.morgue(); look("loupe");
-  go(X.brush, [{ to: brushAt([p[0], 0.06, p[2]]), rot: BR, dur: 0.6, up: 0.03 }, { to: brushAt([p[0], 0.037, p[2]]), dur: 0.25, up: 0 }, { to: brushAt([m[0], m[1] + 0.01, m[2]]), dur: 0.7, up: 0.04, at: () => { spawn(FALL, 8, m, BOTTOM.morgue); pts(X.platePts, []); X.plateKey = "gone"; } },
-    { to: TOOLS.brush.home.toArray(), rot: [TOOLS.brush.homeRot.x, TOOLS.brush.homeRot.y, TOOLS.brush.homeRot.z], dur: 0.7, up: 0.03 }]);
+  const p = PLATE(), m = MOUTH.morgue(), c = [m[0] - 0.02, m[1] + 0.036, m[2]], dr = (k) => () => dropFrom(X.platePool, Math.ceil(X.platePool.list.length / k), [m[0], m[1] + 0.008, m[2]], BOTTOM.morgue, DEST.morgue(), 0.012);
+  lookAt("@pour", { p: [(p[0] + m[0]) / 2, 0.24, -0.1 + 0.36], t: [(p[0] + m[0]) / 2 + 0.02, 0.06, -0.11] });
+  go(X.plate, [{ to: [p[0], 0.06, p[2] + 0.07], dur: 0.45, up: 0 }, { to: [c[0], c[1] + 0.02, c[2] + 0.02], dur: 0.7, up: 0.02 }, { to: c, rot: [0, 0, -1.0], dur: 0.4, up: 0, at: dr(3) }, { to: [c[0], c[1] + 0.004, c[2]], rot: [0, 0, -1.05], dur: 0.15, up: 0, at: dr(2) }, { to: c, rot: [0, 0, -1.0], dur: 0.2, up: 0, at: dr(1) },
+    { to: [p[0], 0.06, p[2] + 0.07], rot: [0, 0, 0], dur: 0.7, up: 0.02 }, { to: () => TOOLS.plate.home.toArray(), dur: 0.4, up: 0 }]);
   later(() => { ST.morgN += sum(P.sample); ST.plate = null; X.plateKey = ""; X.cntLcd.set("0000"); log("info", "Mouches comptées mises à la morgue (huile).", "morgue"); });
+  return true;
 }
 function ethToMorgue() {
   if (isBusy()) return busyToast(); const E = ST.eth; if (!E.sample) return; const m = MOUTH.morgue();
-  go(X.eth, [{ to: [ETH.x, 0.12, ETH.z + 0.05], dur: 0.5, up: 0 }, { to: [m[0] - 0.12, 0.12, m[2]], dur: 0.9, up: 0.03 }, { to: [m[0] - 0.12, 0.12, m[2]], rot: [0, 0, -1.9], dur: 0.5, up: 0, at: () => spawn(FALL, 10, m, BOTTOM.morgue) }, { to: [m[0] - 0.12, 0.12, m[2]], rot: [0, 0, 0], dur: 0.4, up: 0 }, { to: TOOLS.eth.home.toArray(), dur: 0.9, up: 0.03 }]);
+  go(X.eth, [{ to: [ETH.x, 0.12, ETH.z + 0.05], dur: 0.5, up: 0 }, { to: [m[0] - 0.12, 0.12, m[2]], dur: 0.9, up: 0.03 }, { to: [m[0] - 0.12, 0.12, m[2]], rot: [0, 0, -1.9], dur: 0.5, up: 0, at: () => dropFrom(X.ethPool, X.ethPool.list.length, m, BOTTOM.morgue, DEST.morgue(), 0.012) }, { to: [m[0] - 0.12, 0.12, m[2]], rot: [0, 0, 0], dur: 0.4, up: 0 }, { to: TOOLS.eth.home.toArray(), dur: 0.9, up: 0.03 }]);
   later(() => { ST.morgN += sum(E.sample); E.sample = null; E.asleep = false; log("info", "Mouches de l'éthériseur mises à la morgue sans être comptées.", "morgue"); });
+  return true;
 }
-function chargeEther() {
+function chargeEther() { // le flacon d'éther s'incline au-dessus de l'entonnoir : un filet puis des gouttes nettes coulent sur le coton, qui se mouille
   if (isBusy()) return busyToast(); const B = X.etherB, cap = X.etherCap, h = TOOLS.ether.home, th = 1.9, mo = [ETH.x + 0.0946 + 0.004, 0.152 + 0.032, ETH.z];
-  showProduct(B, camAt(ETH.x + 0.02, ETH.z - 0.03, 0.1, 0.42), B, 0, 0.35);
-  go(cap, [{ pre: () => g0.attach(cap), to: [h.x, 0.14, h.z], dur: 0.4, up: 0 }, { to: [h.x + 0.05, 0.008, h.z + 0.04], rot: [Math.PI, 0, 0], dur: 0.5, up: 0.02 }]);
-  go(B, [{ to: [h.x, 0.08, h.z + 0.1], dur: 0.5, up: 0.02 }, { to: [mo[0], mo[1] + 0.03, mo[2]], dur: 0.6, up: 0.02 }, { to: mo, rot: [0, 0, th], dur: 0.5, up: 0 }]);
-  for (let k = 0; k < 4; k++) later(() => spawn(DROPS, 1, [ETH.x + 0.002, 0.15, ETH.z], 0.014, "fall", 0.002), 0.28);
-  go(B, [{ to: [mo[0], mo[1] + 0.03, mo[2]], rot: [0, 0, 0], dur: 0.5, up: 0 }, { to: [h.x, 0.08, h.z + 0.1], dur: 0.6, up: 0.02 }, { to: h.toArray(), dur: 0.4, up: 0 }]);
-  go(cap, [{ to: () => va(gpos(B, [0, 0.13, 0])), rot: [0, 0, 0], dur: 0.5, up: 0.02 }, { to: () => va(gpos(B, [0, 0.106, 0])), dur: 0.3, up: 0, at: () => { B.attach(cap); cap.position.copy(cap.userData.home); cap.rotation.set(0, 0, 0); } }]);
-  later(() => { ST.eth.charge = 10; const E = ST.eth; if (E.sample && !E.asleep) { E.dry = false; E.tS = ST.clk + 1.2; } look("eth"); log("good", "Coton de l'éthériseur imbibé de quelques gouttes d'éther ; flacon d'éther refermé.", "ether"); });
+  showProduct(B, { p: [ETH.x + 0.06, 0.2, ETH.z + 0.32], t: [ETH.x + 0.035, 0.11, ETH.z] }, B, null, 0.35);
+  go(cap, [{ pre: () => g0.attach(cap), to: [h.x, 0.14, h.z], dur: 0.35, up: 0 }, { to: [h.x + 0.05, 0.008, h.z + 0.04], rot: [Math.PI, 0, 0], dur: 0.45, up: 0.02 }]);
+  go(B, [{ to: [h.x, 0.08, h.z + 0.1], dur: 0.45, up: 0.02 }, { to: [mo[0], mo[1] + 0.03, mo[2]], dur: 0.55, up: 0.02 }, { to: mo, rot: [0, 0, th], dur: 0.45, up: 0 }]);
+  later(() => { X.streamOn = true; }, 0.05); later(() => { X.streamOn = false; }, 0.5);
+  for (let k = 0; k < 4; k++) later(() => { const a = localToBench(B, 0, 0.1, 0); spawn(DROPS, 1, [a.x, a.y - 0.004, a.z], 0.013, "fall", 0.001); }, 0.26);
+  go(B, [{ to: [mo[0], mo[1] + 0.03, mo[2]], rot: [0, 0, 0], dur: 0.45, up: 0, pre: () => { X.eliq.scale.y = Math.max(0.4, X.eliq.scale.y - 0.06); X.eliq.position.y = 0.002 + 0.025 * X.eliq.scale.y; } }, { to: [h.x, 0.08, h.z + 0.1], dur: 0.5, up: 0.02 }, { to: h.toArray(), dur: 0.35, up: 0 }]);
+  go(cap, [{ to: () => va(gpos(B, [0, 0.13, 0])), rot: [0, 0, 0], dur: 0.45, up: 0.02 }, { to: () => va(gpos(B, [0, 0.106, 0])), dur: 0.25, up: 0, at: () => { B.attach(cap); cap.position.copy(cap.userData.home); cap.rotation.set(0, 0, 0); } }]);
+  later(() => { ST.eth.charge = 10; ST.ethSoon = false; const E = ST.eth; if (E.sample && !E.asleep) { E.dry = false; E.tS = ST.clk + 1.2; } log("good", "Coton de l'éthériseur imbibé de quelques gouttes d'éther ; flacon d'éther refermé.", "ether"); });
+  return true;
 }
 function advance(n) {
   if (isBusy()) return busyToast(); look("cal");
   if (ST.plate && !ST.plate.counted) log("warn", "Les mouches laissées sur la plaque se sont réveillées et se sont envolées.", "envol");
   if (ST.eth.sample) log("warn", "Les mouches laissées dans l'éthériseur se sont réveillées et se sont échappées.", "envol");
-  if (ST.plate) { spawn(FALL, 10, MOUTH.plate(), 0, "up", 0.03); ST.plate = null; X.plateKey = ""; } if (ST.eth.sample) { ST.eth.sample = null; ST.eth.asleep = false; }
+  if (ST.plate) { flyAway(X.platePool); ST.plate = null; X.plateKey = ""; } if (ST.eth.sample) { flyAway(X.ethPool); ST.eth.sample = null; ST.eth.asleep = false; }
   ST.dayT = Math.round(ST.dayT) + n; log("info", "Le calendrier avance de " + n + " jour" + (n > 1 ? "s" : "") + " (temps accéléré) : jour " + ST.dayT + ".", "temps");
+  return true;
 }
 function emptyFlask(i) {
   if (isBusy()) return busyToast(); const fl = ST.fl[i]; if (ST.plate && ST.plate.fl === i || ST.eth.sample && ST.eth.fl === i) return toast("Les mouches de ce flacon sont sur la plaque ou dans l'éthériseur.", "bad");
   const V = X.fl[i]; look("crosses");
-  if (fl.t0 != null && sum(adults(fl))) { plugAway(V, plugSpot(V)); invertOver(V, "morgue", 2, 3); homeVial(V); plugBack(V); }
+  if (fl.t0 != null && sum(adults(fl))) { plugAway(V, plugSpot(V)); invertOver(V, "morgue", 2, 3, true); homeVial(V); plugBack(V); }
   later(() => { ST.fl[i] = newFlask(i); V.userData.key = ""; V.userData.lbl = ""; log("info", "Flacon " + (i + 1) + " vidé et garni d'un milieu nutritif neuf.", "morgue"); renderTable(); });
+  return true;
 }
 function chooseTarget(i) { ST.target = i; look("crosses"); toast("Le flacon " + (i + 1) + " recevra les prochaines mouches prélevées.", "good"); }
+/* ------------------------------------------------------------ enchaînements en un clic (simplification demandée par l'enseignant)
+   ST.chain : suite de gestes joués l'un après l'autre (attente de l'endormissement comprise). Un geste refusé arrête la suite. */
+function chain(steps) { if (isBusy()) return busyToast(); ST.chain = steps.filter(Boolean); return true; }
+function chainTick() {
+  if (!ST.chain.length || ST.busy || ST.q.length) return; const c = ST.chain[0];
+  if (c.until) { if (!c.until()) return; ST.chain.shift(); return; }
+  ST.chain.shift(); const r = Q(c.f)(); if (!c.opt && r !== true) ST.chain.length = 0;
+}
+/* endormir, verser sur la plaque, trier et compter un flacon (la plaque est d'abord vidée à la morgue) */
+function countAll(i, sx) {
+  const fl = ST.fl[i]; if (!sum(adults(fl))) return toast(fl.t0 == null ? "Ce flacon ne contient pas de mouches." : "Aucun adulte dans ce flacon pour l'instant : avance jusqu'à l'émergence.", "bad");
+  return chain([ST.plate && { f: toMorgue }, ST.eth.sample && { f: ethToMorgue, opt: true }, { f: () => (ST.eth.charge <= 0 ? chargeEther() : null), opt: true }, { f: () => etherize(i) }, { until: () => ST.eth.asleep || ST.eth.dry }, { f: pourPlate }, { f: () => sortPlate(sx) }, { f: countPlate }]);
+}
+/* calendrier : jusqu'à J+7 (les parents partent à la morgue) ou jusqu'à la fin de l'émergence (J+13) */
+const parDay = () => { const d = ST.fl.filter((f) => f.t0 != null && f.parents && rel(f) < 7).map((f) => f.t0 + 7); return d.length ? Math.min(...d) : null; };
+const emDay = () => { const d = ST.fl.filter((f) => f.t0 != null && f.kids && !f.count && rel(f) < EM1).map((f) => f.t0 + EM1); return d.length ? Math.min(...d) : null; };
+function calParents() {
+  const d = parDay(), due = ST.fl.filter((f) => f.t0 != null && f.parents && rel(f) >= 7);
+  if (d == null && !due.length) return toast("Aucun flacon n'a de parents à retirer.", "");
+  const n = d == null ? 0 : Math.ceil(d - Math.round(ST.dayT) - 1e-6);
+  return chain([n > 0 && { f: () => advance(n) }, { until: () => ST.day >= ST.dayT }, { f: () => { const L2 = ST.fl.filter((f) => f.t0 != null && f.parents && rel(f) >= 6.99).map((f) => f.i); ST.chain.unshift(...L2.map((i) => ({ f: () => removeParents(i) }))); return true; } }]);
+}
+function calEmerge() { const d = emDay(); if (d == null) return toast("Aucune génération en attente d'émergence.", ""); const n = Math.ceil(d - Math.round(ST.dayT) - 1e-6); return chain([n > 0 && { f: () => advance(n) }, { until: () => ST.day >= ST.dayT }]); }
 
 /* ------------------------------------------------------------ menus */
 function menuFor(name) {
@@ -1045,9 +1197,10 @@ function menuFor(name) {
   if (STOCK[name]) { srcMenu(name); I("👁", "Lire l'étiquette de la lignée", () => { CAMS["@lbl"] = camLabel(X.stock[name], 0, 0.35); look("@lbl"); }); }
   const m = /^f(\d)$/.exec(name);
   if (m) { const i = +m[1], fl = ST.fl[i];
-    if (fl.t0 == null) { if (!(T && T.i === i)) I("🎯", "Utiliser ce flacon pour le prochain croisement", () => chooseTarget(i)); if (fl.fem || fl.mal) I("🗑", "Vider le flacon", () => emptyFlask(i)); if (!items.length) I("ℹ", "Flacon prêt : prélève des mouches dans une lignée, elles iront ici", () => { look("stocks"); toast("Clique sur une lignée pure pour prélever 5 femelles ou 5 mâles : ils iront dans le flacon " + (i + 1) + ".", ""); }); }
+    if (fl.t0 == null) { if (!fl.fem && !fl.mal) crossOptions().forEach((c) => I("⚥", "Croiser ici : " + c.t, () => pickPair(c.f, c.m, i), { s: c.s }));
+      if (!(T && T.i === i) && (fl.fem || fl.mal)) I("🎯", "Utiliser ce flacon pour le prochain croisement", () => chooseTarget(i)); if (fl.fem || fl.mal) I("🗑", "Vider le flacon", () => emptyFlask(i)); if (!items.length) I("ℹ", "Flacon prêt : prélève des mouches dans une lignée, elles iront ici", () => { look("stocks"); toast("Clique sur une lignée pure pour prélever 5 femelles ou 5 mâles : ils iront dans le flacon " + (i + 1) + ".", ""); }); }
     else { if (fl.parents) I("⬇", "Retirer les parents (morgue)", () => removeParents(i), { s: "J+" + Math.floor(rel(fl)) });
-      if (sum(adults(fl))) { I("💤", "Endormir les adultes (éthériseur)", () => etherize(i)); I("⚠", "Verser les adultes sur la plaque sans les endormir", () => pourAwake(i), { d: true }); }
+      if (sum(adults(fl))) { I("💤", "Endormir, trier et compter (par phénotype)", () => countAll(i, false), { s: "éther → loupe → pinceau → compteur" }); I("💤", "Endormir, trier et compter (phénotype et sexe)", () => countAll(i, true)); I("⚠", "Verser les adultes sur la plaque sans les endormir", () => pourAwake(i), { d: true }); }
       if (em(fl) >= 0.3) srcMenu("@" + i);
       if (fl.count) I("📋", "Voir ses résultats dans le tableau", () => { $("#exao").hidden = false; ST.tblShown = true; renderTable(); });
       I("🗑", "Vider le flacon (milieu nutritif neuf)", () => emptyFlask(i), { d: true }); }
@@ -1061,8 +1214,15 @@ function menuFor(name) {
   if ((name === "loupe" || name === "plate") && P) I("🔍", "Regarder la plaque à la loupe", () => look("loupe"));
   if (name === "morgue" && !P && ST.eth.sample) I("🗑", "Mettre les mouches de l'éthériseur à la morgue", ethToMorgue);
   if (!items.length && ["loupe", "plate", "brush", "counter", "morgue"].includes(name)) I("ℹ", "À quoi sert cet objet ?", () => { look("loupe"); toast((INFO[name] || "").replace(/<[^>]+>/g, ""), ""); });
-  if (name === "cal") [1, 3, 7].forEach((n) => I("📅", "Avancer de " + n + " jour" + (n > 1 ? "s" : ""), () => advance(n), { s: "→ jour " + (Math.round(ST.dayT) + n) }));
+  if (name === "cal") { const pd = parDay(), ed = emDay();
+    if (pd != null || ST.fl.some((f) => f.t0 != null && f.parents && rel(f) >= 7)) I("⏩", "Avancer à J+7 et retirer les parents", calParents, { s: pd != null && pd > ST.dayT ? "→ jour " + Math.ceil(pd) : "maintenant" });
+    if (ed != null) I("⏩", "Avancer jusqu'à l'émergence (J+13)", calEmerge, { s: "→ jour " + Math.ceil(ed) });
+    [1, 7].forEach((n) => I("📅", "Avancer de " + n + " jour" + (n > 1 ? "s" : ""), () => advance(n), { s: "→ jour " + (Math.round(ST.dayT) + n) })); }
   return items;
+}
+function crossOptions() { // croisements du protocole dont les mouches sont disponibles (lignées pures, ou F1 déjà comptée)
+  const o = []; for (const p of [...PLANS.A, ...PLANS.B, ...PLANS.C]) { const [r, fs, ms] = p; if (flOfRole(r)) continue; if ((!STOCK[fs] && !readyRole(fs)) || (!STOCK[ms] && !readyRole(ms))) continue; const f = srcFor(fs), m = srcFor(ms); o.push({ f, m, t: "♀ " + srcLabel(f) + " × ♂ " + srcLabel(m), s: ROLE_T[r] }); }
+  return o;
 }
 const NAMES = { sv: "Lignée sauvage", vg: "Lignée vg", vgeb: "Lignée vg eb", w: "Lignée w", ether: "Flacon d'éther", eth: "Éthériseur", loupe: "Loupe binoculaire", plate: "Plaque de tri", brush: "Pinceau", counter: "Compteur", morgue: "Morgue", cal: "Calendrier" };
 for (let i = 0; i < NFL; i++) NAMES["f" + i] = "Flacon " + (i + 1);
@@ -1170,7 +1330,9 @@ function tick(dt) {
   if ($("#overlay").hidden === false) return;
   ST.clk += dt;
   if (L.tw) { const k = Math.min(1, (performance.now() - L.tw.t0) / 1200), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; L.cam.position.lerpVectors(L.tw.p0, L.tw.p1, e); L.ctl.target.lerpVectors(L.tw.q0, L.tw.q1, e); if (k >= 1) L.tw = null; }
-  runQueue(dt);
+  runQueue(dt); chainTick();
+  if (!ST.q.length && !ST.chain.length) for (const P of FS.pools) if (P.hold) { P.hold = false; P.key = ""; } // geste fini : chaque contenant retrouve le nombre de mouches de l'état
+  if (X.streamOn) { const a = localToBench(X.etherB, 0, 0.1, 0); streamFrom([a.x, a.y - 0.002, a.z], [a.x, 0.0125, a.z]); } else if (X.stream.visible) streamFrom(null);
   /*camera-suivi*/ if (ST.camNext && ST.q[0] && ST.q[0].obj === ST.camNext.obj) { CAMS["@pour"] = ST.camNext.cam; ST.camNext = null; look("@pour"); } else if (ST.camNext && !ST.q.length) ST.camNext = null;
   if (ST.q.length) camBusy = true; else if (camBusy) { camBusy = false; if (camFocus) look(camFocus); }
   if (ST.day < ST.dayT) ST.day = Math.min(ST.dayT, ST.day + dt * 4 * (window.__fast ? 50 : 1)); // calendrier : 4 jours par seconde (temps accéléré)
@@ -1181,7 +1343,9 @@ function tick(dt) {
 function updVials() {
   ST.fl.forEach((fl, i) => { const V = X.fl[i], R = rel(fl), a = fl.t0 == null ? 0 : sum(adults(fl)), nA = fl.t0 == null ? (fl.fem ? 5 : 0) + (fl.mal ? 5 : 0) : Math.min(34, (fl.parents ? 10 : 0) + Math.round(Math.max(0, a - (fl.parents ? 10 : 0)) * 0.1));
     const nL = fl.kids && R >= 1 && R < 10 ? Math.round((fl.earlyOut != null ? 6 : 14) * Math.min(1, R / 3)) : 0, nP = fl.kids && R >= 5 ? Math.round((fl.earlyOut != null ? 5 : 13) * CL((R - 5) / 3, 0, 1)) : 0;
-    vialPts(V, nA, nL, nP, 101 + i * 17 + Math.floor(Math.max(0, R)) * 3);
+    vialPts(V, 0, nL, nP, 101 + i * 17 + Math.floor(Math.max(0, R)) * 3);
+    const dist = fl.t0 == null ? Object.assign({}, fl.fem ? scaleD(fl.fem.d, 5) : {}, fl.mal ? scaleD(fl.mal.d, 5) : {}) : adults(fl), P = V.userData.pool, nD = fl.t0 == null ? nA : Math.min(44, (fl.parents ? 10 : 0) + Math.round(Math.max(0, a - (fl.parents ? 10 : 0)) * 0.15)); // descendants : une mouche dessinée pour ≈ 7
+    const pk = nD + "|" + Object.keys(dist).map((k) => k + Math.round(dist[k])).join(); if (P && !P.hold && P.key !== pk) { P.key = pk; P.dist = dist; syncPool(P, dist, nD); }
     const lines = [{ t: "Flacon " + (i + 1), b: true, s: 40, y: 64 }], cr = fl.fem || fl.mal ? crossTxt(fl) : "vide";
     lines.push({ t: cr, b: true, s: 30, y: 112, c: fl.fem || fl.mal ? "#1d2836" : "#777" }); if (fl.t0 != null) lines.push({ t: "début : jour " + Math.floor(fl.t0) + (fl.parents ? "" : " · parents retirés"), s: 26, y: 160, c: "#555" }); else if (fl.fem || fl.mal) lines.push({ t: "en préparation", s: 26, y: 160, c: "#a05a00" });
     const k = JSON.stringify(lines); if (V.userData.lbl !== k) { V.userData.lbl = k; V.userData.tex.redraw(lines, fl.t0 != null ? "#1f7a4d" : fl.fem || fl.mal ? "#c98a12" : "#5d6670"); } });
@@ -1192,9 +1356,13 @@ function updCal() {
     c.font = "28px Arial"; c.fillStyle = "#666"; c.fillText("temps accéléré", 256, 392); P.t.needsUpdate = true; X.calFlip = 1; }
   if (X.calFlip > 0) { X.calFlip = Math.max(0, X.calFlip - 0.08); X.calMesh.rotation.x = -0.25 - Math.sin(X.calFlip * Math.PI) * 0.9; }
 }
-function updEth() {
-  const E = ST.eth, n = E.sample ? Math.min(30, Math.ceil(sum(E.sample) / 8)) : 0, k = n + "|" + (E.asleep ? 1 : 0) + "|" + (n && !E.asleep ? Math.floor(ST.clk * 6) : 0); if (X.ethKey === k) return; X.ethKey = k;
-  const R = rngS(E.asleep ? 77 : 77 + Math.floor(ST.clk * 6)); pts(X.ethPts, Array.from({ length: n }, () => { const a = R() * 6.283, r = R() * 0.018; return [Math.cos(a) * r, 0.0135 + (E.asleep ? 0 : R() * 0.04), Math.sin(a) * r]; }));
+const scaleD = (d, n) => { const o = {}; for (const k in d || {}) o[k] = d[k] * n; return o; };
+function updStocks() { STOCKS.forEach((n) => { const P = X.stock[n].userData.pool; if (P.hold || P.key) return; P.key = "s"; P.dist = { [stockKey(n, "F")]: 1, [stockKey(n, "M")]: 1 }; syncPool(P, P.dist, 20); }); }
+function updEth() { // mouches de l'éthériseur : elles s'agitent sur le coton, puis s'endorment couchées (sur le flanc ou sur le dos)
+  const E = ST.eth, P = X.ethPool; updStocks();
+  if (E.sample && !P.hold && !ST.q.length) { const n = Math.min(36, Math.ceil(sum(E.sample) / 7)), k = n + "|" + Object.keys(E.sample).join(); if (P.key !== k) { P.key = k; syncPool(P, E.sample, n); } }
+  for (const f of P.list) { if (f.born == null) f.born = ST.clk; const sleepy = E.sample ? E.asleep : P.pickSleep && E.charge > 0 && ST.clk - f.born > 0.6;
+    if (f.mode === "walk" && sleepy && Math.random() < 0.2) { f.mode = "sleep"; FS.dirty = true; } }
 }
 function plateLayout(P) { // positions des mouches sur la plaque (repère de la plaque) : en vrac, puis en tas par phénotype
   const R = rngS(P.seed), out = [], tot = sum(P.sample), sc = Math.min(1, 90 / Math.max(1, tot));
@@ -1204,11 +1372,15 @@ function plateLayout(P) { // positions des mouches sur la plaque (repère de la 
     const key = Object.keys(P.sample).find((k) => clsKey(k, ST.fl[P.fl].genes, P.sorted === "ps") === c.c); for (let q = 0; q < m; q++) { const a = R() * 6.283, d = Math.sqrt(R()) * r; out.push({ k: key, x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, a: R() * 6.283, g: j }); } });
   return out;
 }
-function updPlate() {
-  const P = ST.plate, k = P ? P.seed + "|" + P.sorted + "|" + P.counted : ""; if (X.plateKey === k || X.plateKey === "gone" && P) return; X.plateKey = k;
-  if (!P) { pts(X.platePts, []); return; } P.lay = plateLayout(P); pts(X.platePts, P.lay.map((f) => [f.x, 0.0046, f.z]));
+function updPlate() { // mouches couchées sur la plaque : en vrac, puis poussées en tas par le pinceau (elles glissent vers leur tas)
+  const P = ST.plate, so = P ? P.sorted || X.sortVis : null, k = P ? P.seed + "|" + so + "|" + P.counted : ""; if (X.plateKey === k) return; X.plateKey = k; const PP = X.platePool;
+  if (!P) { PP.list.length = 0; FS.dirty = true; return; }
+  const lay = plateLayout(so === P.sorted ? P : Object.assign({}, P, { sorted: so })); P.lay = lay; const stk = {};
+  PP.list.forEach((f) => (stk[f.cls.slice(0, 3)] = stk[f.cls.slice(0, 3)] || []).push(f));
+  PP.list = lay.map((l) => { const c = flyCls(l.k), s = stk[c.slice(0, 3)], f = s && s.length ? s.pop() : { k: l.k, cls: c, x: l.x, z: l.z, h: l.a, roll: (l.a > 3.14 ? 1 : -1) * (1.2 + (l.a % 0.4)), pitch: 0, fy: 0.0046, surf: "food", mode: "sleep" }; f.tx = l.x; f.tz = l.z; return f; });
+  FS.dirty = true;
 }
-function updMorg() { const n = Math.min(40, Math.ceil(ST.morgN / 12)); if (X.morgN === n) return; X.morgN = n; const R = rngS(5); pts(X.morgPts, Array.from({ length: n }, () => { const a = R() * 6.283, r = Math.sqrt(R()) * 0.026; return [Math.cos(a) * r, 0.0335, Math.sin(a) * r]; })); }
+function updMorg() { const P = X.morgPool, n = Math.min(45, Math.ceil(ST.morgN / 10)); if (P.list.length < n && !ST.q.length) { while (P.list.length < n) addFly(P, P.list.length ? P.list[P.list.length - 1].k : "F111111"); } }
 
 /* ------------------------------------------------------------ vue dans la loupe binoculaire (dessinée d'après les mouches de la plaque) */
 function drawFly(c, x, y, Lf, a, k) {
@@ -1283,7 +1455,7 @@ const frac = (p) => { for (const d of [1, 2, 4, 8, 16]) { const n = p * d; if (M
 function checkProp(i, j, txt) {
   const fl = ST.fl[i], C = fl.count, c = C.cls[j], w = r2(c.n / C.N), v = numIn(txt);
   if (isNaN(v)) { toast("Écris un nombre, par exemple 0,74.", "bad"); return false; }
-  if (Math.abs(v - w) <= 0.011) { fl.ans.p[j] = w; log("good", "Flacon " + (i + 1) + " : proportion " + clsName(c.c, fl.genes) + " = " + c.n + " ÷ " + C.N + " = " + fmt(w, 2) + ". Bravo !", "proportion"); toast("✓ Bravo ! " + fmt(w, 2), "good"); renderTable(); return true; }
+  if (Math.abs(v - w) <= 0.011) { fl.ans.p[j] = w; const rest = C.cls.map((x, jj) => jj).filter((jj) => fl.ans.p[jj] == null); if (rest.length === 1) fl.ans.p[rest[0]] = r2(C.cls[rest[0]].n / C.N); /* la dernière proportion se complète seule (moins de saisies) */ log("good", "Flacon " + (i + 1) + " : proportion " + clsName(c.c, fl.genes) + " = " + c.n + " ÷ " + C.N + " = " + fmt(w, 2) + ". Bravo !", "proportion"); toast("✓ Bravo ! " + fmt(w, 2), "good"); renderTable(); return true; }
   ST.miss.p++; fl.missP = (fl.missP || 0) + 1; log("warn", "Proportion refusée (flacon " + (i + 1) + ", " + clsName(c.c, fl.genes) + ") : " + String(txt).trim() + ".", "proportion");
   toast(v > 1 ? "Refusé : une proportion est comprise entre 0 et 1 (effectif ÷ effectif total)." : "✗ Faux, refusé : effectif ÷ effectif total, 2 chiffres après la virgule.", "bad"); return false;
 }
@@ -1305,7 +1477,7 @@ function checkEch(i) {
 function echHTML(fl) {
   const G = fl.genes, gf = gamGroups(fl.nomF, G), gm = gamGroups(fl.nomM, G);
   if (!fl.ans.e) { const opts = gamOptions(G), sel = (s, n) => Array.from({ length: n }, (_, j) => `<select data-ech="${s}" data-f="${fl.i}" data-j="${j}"><option value="">?</option>${opts.map((o) => `<option>${o}</option>`).join("")}</select>`).join(" ");
-    return `<div class="ech"><b>Échiquier</b> <small>choisis les gamètes de chaque parent (un seul allèle de chaque gène par gamète)</small><div>♀ ${clsName(clsKey(fl.nomF, G, false), G)} : ${sel("F", gf.length)}</div><div>♂ ${clsName(clsKey(fl.nomM, G, false), G)} : ${sel("M", gm.length)}</div><button type="button" class="sb" data-echok="${fl.i}">Valider les gamètes</button></div>`; }
+    return `<div class="ech"><b>Échiquier (facultatif)</b> <small>choisis les gamètes de chaque parent (un seul allèle de chaque gène par gamète)</small><div>♀ ${clsName(clsKey(fl.nomF, G, false), G)} : ${sel("F", gf.length)}</div><div>♂ ${clsName(clsKey(fl.nomM, G, false), G)} : ${sel("M", gm.length)}</div><button type="button" class="sb" data-echok="${fl.i}">Valider les gamètes</button></div>`; }
   const sx = G.includes("w"), T = theoCls(fl, sx) || {};
   return `<div class="ech"><b>Échiquier</b><table class="eg"><tr><th>♀ \\ ♂</th>${gm.map((g) => `<th>${g.n}<small>${frac(g.p)}</small></th>`).join("")}</tr>${gf.map((a) => `<tr><th>${a.n}<small>${frac(a.p)}</small></th>${gm.map((b) => { const k = child(a.r, b.r); return `<td>${genoName(k, G)}<small>${clsName(clsKey(k, G, sx), G)}</small></td>`; }).join("")}</tr>`).join("")}</table>
     <small>Proportions théoriques : ${Object.keys(T).sort(clsSort(G)).map((c) => clsName(c, G) + " " + frac(T[c])).join(" · ")}</small></div>`;
@@ -1376,27 +1548,20 @@ function evaluate() { /*fini*/
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const idle = () => untilD(() => !isBusy());
 async function dayTo(d) { if (ST.dayT < d) advance(d - Math.round(ST.dayT)); await untilD(() => ST.day >= ST.dayT && !isBusy()); }
-async function countFlow(i, sx) { if (ST.plate) { toMorgue(); await idle(); } etherize(i); await idle(); await untilD(() => ST.eth.asleep); pourPlate(); await idle(); sortPlate(sx); await idle(); countPlate(); await idle(); }
 async function demoTable(i) {
   const fl = ST.fl[i]; if (!fl || !fl.count) return; $("#exao").hidden = false; ST.tblShown = true; renderTable();
   for (let j = 0; j < fl.count.cls.length && fl.count.cls.length > 1; j++) { const q = () => $(`#tbl input[data-f="${i}"][data-j="${j}"]`); if (!q()) continue; q().focus(); for (const ch of fmt(fl.count.cls[j].n / fl.count.N, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.08); } await demoWait(0.3); if (q()) submit(q()); await demoWait(0.4); }
   if (!fl.ans.i) { const s = $(`#tbl select[data-int="${i}"]`), v = [...expectedInterp(fl)][0]; if (s) { s.value = v; await demoWait(0.5); checkInterp(i, v); await demoWait(0.6); } }
-  if (echOK(fl) && !fl.ans.e && role(fl) !== "A1") { for (const s of ["F", "M"]) { const want = gamGroups(s === "F" ? fl.nomF : fl.nomM, fl.genes).map((g) => g.n); $(`#tbl`).querySelectorAll(`select[data-ech="${s}"][data-f="${i}"]`).forEach((x, j) => (x.value = want[j])); await demoWait(0.5); } checkEch(i); await demoWait(1); }
 }
 const DEMO = [
-  { k: "Éthériseur", t: "On lit l'étiquette du flacon d'éther, puis on imbibe de quelques gouttes le coton de l'éthériseur : c'est là qu'on endort les mouches.", why: "ether", cam: "eth", run: chargeEther, wait: 0.8 },
-  { k: "Femelles vierges", t: "Lignée vg (ailes vestigiales) : on endort des mouches et l'on place 5 femelles vierges dans le flacon 1.", why: "vierges", cam: "stocks", run: () => pick("vg", "F", true), wait: 0.8 },
-  { k: "Mâles", t: "On ajoute 5 mâles de la lignée sauvage (ailes longues) : le croisement P ♀ [vg] × ♂ [vg+] commence au jour 0.", why: "males", cam: "stocks", run: () => pick("sv", "M", true), wait: 1 },
-  { k: "Retirer les parents", t: "Le calendrier avance jusqu'au jour 7 : les larves sont dans le milieu. On retire les parents à la morgue.", why: "parents", cam: "cal", run: async () => { await dayTo(7); removeParents(0); }, wait: 0.8 },
-  { k: "Endormir la F1", t: "Jour 13 : toute la F1 est née. On endort les adultes du flacon 1 à l'éthériseur.", why: "endormir", cam: "cal", run: async () => { await dayTo(13); etherize(0); await idle(); await untilD(() => ST.eth.asleep); }, wait: 0.6 },
-  { k: "Trier et compter la F1", t: "Les mouches endormies vont sur la plaque de tri : on les trie au pinceau sous la loupe, puis on compte chaque tas.", why: "tri", cam: "loupe", run: async () => { pourPlate(); await idle(); sortPlate(false); await idle(); countPlate(); await idle(); }, wait: 1.2 },
+  { k: "Croisement P", t: "Flacon 1 : 5 femelles vierges de la lignée vg (ailes vestigiales) et 5 mâles de la lignée sauvage (ailes longues), endormis à l'éther et posés au pinceau : le croisement P commence au jour 0.", why: "vierges", cam: "stocks", run: () => pickPair("vg", "sv", 0), wait: 0.8 },
+  { k: "Retirer les parents", t: "Le calendrier avance jusqu'au jour 7 : les larves sont dans le milieu. On retire les parents à la morgue.", why: "parents", cam: "cal", run: calParents, wait: 0.8 },
+  { k: "Compter la F1", t: "Jour 13 : toute la F1 est née. On l'endort à l'éther, on la verse sous la loupe, on la trie au pinceau et on compte chaque tas.", why: "endormir", cam: "cal", run: async () => { calEmerge(); await idle(); countAll(0, false); }, wait: 1 },
   { k: "Dominance", t: "Toute la F1 a des ailes longues : la F1 est homogène, l'allèle vg+ est dominant et vg est récessif.", why: "F1", cam: "loupe", run: () => demoTable(0), wait: 1 },
-  { k: "F1 × F1", t: "Flacon 2 : 5 femelles et 5 mâles de la F1 du flacon 1 (F1 × F1). Les mouches comptées partent d'abord à la morgue.", why: "F2", cam: "crosses", run: async () => { $("#exao").hidden = true; toMorgue(); await idle(); pick("@0", "F", true); await idle(); pick("@0", "M", true); }, wait: 0.8 },
-  { k: "Croisement-test", t: "Flacon 3 : 5 femelles vierges de la F1 et 5 mâles de la lignée vg, récessive : c'est le croisement-test.", why: "testcross", cam: "crosses", run: async () => { pick("@0", "F", true); await idle(); pick("vg", "M", true); }, wait: 0.8 },
-  { k: "Parents retirés", t: "Jour 20 (J+7 pour les flacons 2 et 3) : on retire les parents de ces deux flacons.", why: "parents", cam: "crosses", run: async () => { await dayTo(20); removeParents(1); await idle(); removeParents(2); }, wait: 0.8 },
-  { k: "Compter la F2", t: "Jour 26 : la F2 est née. On l'endort, on la trie sous la loupe et on compte : environ 3/4 d'ailes longues, 1/4 d'ailes vestigiales.", why: "F2", cam: "loupe", run: async () => { await dayTo(26); await countFlow(1, false); }, wait: 1.2 },
-  { k: "Compter le croisement-test", t: "Même chose pour le flacon 3 : environ 1/2 d'ailes longues et 1/2 d'ailes vestigiales.", why: "testcross", cam: "loupe", run: () => countFlow(2, false), wait: 1.2 },
-  { k: "Tableau et échiquier", t: "Dans le tableau : proportion = effectif ÷ effectif total, interprétation de chaque répartition, puis gamètes de chaque parent dans l'échiquier.", why: "echiquier", cam: "loupe", run: async () => { await demoTable(1); await demoTable(2); }, wait: 1.2 },
+  { k: "F1 × F1 et croisement-test", t: "Flacon 2 : F1 × F1. Flacon 3 : femelles vierges de la F1 × mâles de la lignée vg, récessive : c'est le croisement-test.", why: "testcross", cam: "crosses", run: async () => { $("#exao").hidden = true; pickPair("@0", "@0", 1); await idle(); pickPair("@0", "vg", 2); }, wait: 0.8 },
+  { k: "Parents retirés", t: "Jour 20 (J+7 pour les flacons 2 et 3) : on retire les parents de ces deux flacons.", why: "parents", cam: "cal", run: calParents, wait: 0.8 },
+  { k: "Compter la F2 et le croisement-test", t: "Jour 26 : on endort, trie et compte les flacons 2 et 3 : environ 3/4 d'ailes longues et 1/4 d'ailes vestigiales en F2, environ 1/2 – 1/2 pour le croisement-test.", why: "F2", cam: "cal", run: async () => { calEmerge(); await idle(); countAll(1, false); await idle(); countAll(2, false); }, wait: 1.2 },
+  { k: "Proportions", t: "Dans le tableau : proportion = effectif ÷ effectif total (2 chiffres après la virgule), puis l'interprétation de chaque répartition.", why: "proportion", cam: "loupe", run: async () => { await demoTable(1); await demoTable(2); }, wait: 1.2 },
   { k: "Bilan", t: "F1 homogène, F2 3/4 – 1/4, croisement-test 1/2 – 1/2 : un couple d'allèles, vg+ dominant sur vg.", why: "bilan", cam: "wide", run: () => { $("#exao").hidden = true; evaluate(); }, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -1449,12 +1614,12 @@ init3d(); initFx(); resetState(); stepButtons(); cadrages(); demoButtons();
   STOCKS.forEach((n) => (RESVIEW[n] = "stocks")); X.fl.forEach((V, i) => (RESVIEW["f" + i] = "crosses")); ["loupe", "plate", "brush", "counter", "morgue", "eth", "ether"].forEach((n) => (RESVIEW[n] = "loupe"));
 }
 window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, openMenu, focusTool, closeMenu, resetState, NAMES, INFO, DEMO, runDemo, stopDemo,
-  pick, removeParents, etherize, pourPlate, pourAwake, sortPlate, countPlate, toMorgue, chargeEther, advance, emptyFlask, chooseTarget, checkProp, checkInterp, checkEch, expectedInterp, renderTable, role, adults, crossD, gametes, theoCls };
+  pick, pickPair, countAll, calParents, calEmerge, removeParents, etherize, pourPlate, pourAwake, sortPlate, countPlate, toMorgue, chargeEther, advance, emptyFlask, chooseTarget, checkProp, checkInterp, checkEch, expectedInterp, renderTable, role, adults, crossD, gametes, theoCls };
 /* pas de mains (demande de l'enseignant, nov. 2026) */
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-croisements", "page": "svt-croisements.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-croisements_00", "etape": 0, "texte": "مرحبا ، اليوم غادي نديرو des croisements ديال les drosophiles ، و نحسبو les descendants باش نلقاو les lois statistiques ديال l'hérédité.", "sens": "Accueil : croisements de drosophiles, comptages, lois statistiques de l'hérédité."}, {"id": "svt-croisements_01", "etape": 1, "texte": "كنقراو l'étiquette ديال le flacon d'éther ، حيت l'éther très inflammable ، و ما كنقربوش منو حتى شي flamme.", "sens": "On lit l'étiquette : l'éther est très inflammable, aucune flamme."}, {"id": "svt-croisements_02", "etape": 1, "texte": "من بعد كنزيدو شوية د les gouttes د l'éther ف le coton ديال l'éthériseur ، باش نعسو les mouches.", "sens": "Quelques gouttes d'éther sur le coton de l'éthériseur."}, {"id": "svt-croisements_03", "etape": 2, "texte": "ف la lignée vg ، les ailes vestigiales. كناخدو les cinq femelles vierges و كنحطوهم ف le flacon un.", "sens": "Lignée vg : cinq femelles vierges dans le flacon 1."}, {"id": "svt-croisements_04", "etape": 2, "texte": "خاص les femelles vierges ، حيت la femelle كتخبى le sperme ، و يلا كانت fécondée ، les résultats كيتغلطو.", "sens": "Femelles vierges : une femelle déjà fécondée garde le sperme et fausse les résultats."}, {"id": "svt-croisements_05", "etape": 3, "texte": "دابا كنزيدو les cinq mâles ديال la lignée sauvage ، اللي عندهم les ailes longues ، و كيبدا le croisement P.", "sens": "Cinq mâles sauvages : le croisement P commence."}, {"id": "svt-croisements_06", "etape": 4, "texte": "le calendrier كيزيد حتى le jour sept ، les larves راهم ف le milieu ، و كنحيدو les parents ل la morgue.", "sens": "Jour 7 : les larves sont là, on retire les parents."}, {"id": "svt-croisements_07", "etape": 4, "texte": "يلا خلينا les parents ، غادي يتخلطو مع les descendants ف le comptage.", "sens": "Sinon les parents seraient comptés avec les descendants."}, {"id": "svt-croisements_08", "etape": 5, "texte": "ف le jour treize ، la génération F un كاملة خرجات ، و كنعسو les adultes ف l'éthériseur.", "sens": "Jour 13 : la F1 est née, on l'endort à l'éthériseur."}, {"id": "svt-croisements_09", "etape": 6, "texte": "كنكبو les mouches اللي ناعسين فوق la plaque de tri ، و كنفرزوهم ب le pinceau تحت la loupe binoculaire.", "sens": "Les mouches endormies sur la plaque, tri au pinceau sous la loupe."}, {"id": "svt-croisements_10", "etape": 6, "texte": "من بعد كنحسبو كل كومة ب le compteur ، و les effectifs كيتكتبو ف le tableau.", "sens": "On compte chaque tas avec le compteur."}, {"id": "svt-croisements_11", "etape": 7, "texte": "la génération F un كاملة عندها les ailes longues ، يعني la F un homogène.", "sens": "Toute la F1 a des ailes longues : F1 homogène."}, {"id": "svt-croisements_12", "etape": 7, "texte": "إذن l'allèle vg plus dominant ، و l'allèle vg récessif.", "sens": "L'allèle vg+ est dominant, vg est récessif."}, {"id": "svt-croisements_13", "etape": 8, "texte": "ف le flacon deux ، كنحطو les cinq femelles و les cinq mâles ديال la F un : هادا le croisement F un par F un.", "sens": "Flacon 2 : F1 × F1."}, {"id": "svt-croisements_14", "etape": 9, "texte": "ف le flacon trois ، les femelles ديال la F un مع les mâles ديال la lignée vg ، هادا le croisement-test.", "sens": "Flacon 3 : F1 × lignée vg récessive, le croisement-test."}, {"id": "svt-croisements_15", "etape": 10, "texte": "ف le jour vingt ، كنحيدو les parents ديال le flacon deux و le flacon trois ل la morgue.", "sens": "Jour 20 : on retire les parents des flacons 2 et 3."}, {"id": "svt-croisements_16", "etape": 11, "texte": "ف le jour vingt-six ، كنعسو la F deux ، كنفرزوها و كنحسبوها.", "sens": "Jour 26 : on endort, trie et compte la F2."}, {"id": "svt-croisements_17", "etape": 11, "texte": "كنلقاو تقريبا les trois quarts ب les ailes longues et un quart ب les ailes vestigiales.", "sens": "Environ 3/4 ailes longues et 1/4 ailes vestigiales."}, {"id": "svt-croisements_18", "etape": 12, "texte": "نفس الحاجة ل le flacon trois : تقريبا la moitié ب les ailes longues و la moitié ب les ailes vestigiales.", "sens": "Flacon 3 : environ 1/2 – 1/2."}, {"id": "svt-croisements_19", "etape": 13, "texte": "ف le tableau ، la proportion هي l'effectif تقسيم l'effectif total ، و كنكتبوها avec deux chiffres après la virgule.", "sens": "Proportion = effectif ÷ effectif total, deux décimales."}, {"id": "svt-croisements_20", "etape": 13, "texte": "من بعد كنختارو l'interprétation ، و كنكملو l'échiquier ب les gamètes ديال كل parent.", "sens": "Interprétation, puis gamètes des parents dans l'échiquier."}, {"id": "svt-croisements_21", "etape": 14, "texte": "la F un homogène ، la F deux trois quarts et un quart ، و le croisement-test la moitié و la moitié.", "sens": "Bilan : F1 homogène, F2 3/4–1/4, test-cross 1/2–1/2."}, {"id": "svt-croisements_22", "etape": 14, "texte": "يعني couple d'allèles واحد ، و l'allèle vg plus dominant على l'allèle vg.", "sens": "Un couple d'allèles, vg+ dominant sur vg."}]}; window.__FICHE = {"manip": "svt-croisements", "titre": "Croisements de drosophiles (monohybridisme, dihybridisme, hérédité liée au sexe)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Lois statistiques de la transmission des caractères héréditaires chez les diploïdes (monohybridisme, dihybridisme, hérédité liée au sexe)", "principe": "On croise des lignées pures de drosophiles qui diffèrent par un ou deux caractères (ailes longues [vg+] / vestigiales [vg], corps gris [eb+] / ébène [eb], yeux rouges [w+] / blancs [w]), puis on endort, trie et compte les descendants. À la formation des gamètes, les deux allèles d'un gène se séparent : chaque gamète n'en reçoit qu'un, et la fécondation les réunit au hasard. Les proportions observées (proportion = effectif ÷ effectif total) se rapprochent donc des proportions théoriques 3/4 – 1/4, 1/2 – 1/2, 9/16 – 3/16 – 3/16 – 1/16 ou 1/4 × 4, d'autant mieux que l'effectif est grand.", "principe_dit": "كنكروازيو des lignées pures ديال les drosophiles ، و من بعد كنعسو les descendants و كنفرزوهم و كنحسبوهم. ملي كيتكونو les gamètes ، les deux allèles كيتفارقو ، و كل gamète كياخد غير allèle واحد. لهذا la proportion ، اللي هي l'effectif تقسيم l'effectif total ، كتقرب من la proportion théorique ، خصوصا يلا كان l'effectif كبير.", "competences": [{"id": "", "texte": "Réaliser des croisements de drosophiles (lignées pures, F1, F2, croisement-test) et exploiter les résultats statistiques des descendants."}, {"id": "", "texte": "Expliquer les résultats du monohybridisme (dominance, ségrégation des allèles) et du dihybridisme (gènes indépendants) à l'aide de l'échiquier de croisement."}, {"id": "", "texte": "Montrer l'hérédité liée au sexe à partir de croisements réciproques (gène porté par le chromosome X)."}, {"id": "", "texte": "Calculer des proportions et les comparer aux proportions théoriques ; justifier l'importance d'un effectif suffisant."}], "utilite": "Ces croisements retrouvent les lois de Mendel à partir de comptages réels : ils permettent d'écrire les génotypes, les gamètes et l'échiquier de croisement, exercice très fréquent à l'examen national.", "utilite_dit": "هاد les croisements كيخلونا نلقاو les lois de Mendel من les comptages ، و نكتبو les génotypes و les gamètes و l'échiquier de croisement ، و هادشي كيجي بزاف ف l'examen national.", "essentiel": ["F1 homogène : le phénotype de la F1 est dominant (vg+ dominant sur vg, eb+ sur eb).", "Monohybridisme : F2 = F1 × F1 → 3/4 – 1/4 ; croisement-test (F1 × récessif) → 1/2 – 1/2.", "Dihybridisme, deux gènes indépendants : F2 → 9/16 – 3/16 – 3/16 – 1/16 ; croisement-test → 1/4 – 1/4 – 1/4 – 1/4.", "Gène lié à X (w) : les croisements réciproques donnent des résultats différents ; ♀ w × ♂ sauvage → fils [w], filles [w+].", "Proportion = effectif ÷ effectif total ; plus l'effectif est grand, plus elle se rapproche de la proportion théorique.", "Femelles vierges, mouches endormies, parents retirés à J+7 : sinon les comptages sont faussés."], "essentiel_dit": "يلا كانت la F un homogène ، le phénotype ديالها dominant. ف le monohybridisme ، la F deux كتعطي les trois quarts et un quart ، و le croisement-test كيعطي la moitié و la moitié. ف le dihybridisme avec deux gènes indépendants ، la F deux كتعطي les proportions neuf ، trois ، trois et un sur seize. و يلا كان le gène ف le chromosome X ، les croisements réciproques ما كيعطيوش نفس les résultats.", "evaluation": [{"q": "On croise ♀ [vg] × ♂ [vg+] (lignées pures) : toute la F1 a des ailes longues. Que peut-on conclure ?", "choix": ["vg est dominant sur vg+", "vg+ est dominant sur vg", "Les deux allèles sont codominants"], "bonne": 1, "explication": "La F1 hétérozygote (vg+//vg) montre le phénotype [vg+] : vg+ est dominant, vg récessif."}, {"q": "Pourquoi utilise-t-on des femelles vierges pour un croisement ?", "choix": ["Une femelle déjà fécondée garde le sperme d'un mâle de sa lignée", "Les femelles vierges pondent plus d'œufs", "Les femelles vierges vivent plus longtemps"], "bonne": 0, "explication": "La femelle stocke le sperme : déjà fécondée dans son flacon d'origine, une partie des descendants aurait pour père un mâle de sa lignée."}, {"q": "F2 : 216 [vg+] et 56 [vg]. Quelle est la proportion de [vg] ?", "choix": ["0,26", "0,79", "0,21"], "bonne": 2, "explication": "56 ÷ (216 + 56) = 56 ÷ 272 ≈ 0,21, proche de 1/4 attendu en F2."}, {"q": "Un croisement-test d'un dihybride (gènes indépendants) donne :", "choix": ["9/16 – 3/16 – 3/16 – 1/16", "1/4 – 1/4 – 1/4 – 1/4", "3/4 – 1/4"], "bonne": 1, "explication": "Le dihybride produit 4 types de gamètes équiprobables ; le parent récessif n'en produit qu'un : 4 phénotypes à 1/4."}, {"q": "Les deux croisements réciproques pour le gène w donnent des résultats différents. Pourquoi ?", "choix": ["Le gène w est porté par le chromosome X", "Les femelles n'étaient pas vierges", "L'effectif était trop faible"], "bonne": 0, "explication": "Le mâle (XY) transmet son X à ses filles seulement : les résultats dépendent du sens du croisement, c'est l'hérédité liée au sexe."}], "faq": [{"q": "Pourquoi faut-il endormir les mouches ?", "mots": ["endormir", "éther", "éthériseur", "علاش نعسو", "كيطيرو"], "reponse": "Éveillées, les mouches aux ailes longues s'envolent : il resterait surtout des [vg] sur la plaque, l'échantillon serait faible et biaisé. On les endort à l'éther dans l'éthériseur.", "reponse_dit": "يلا ما عسيناش les mouches ، اللي عندهم les ailes longues كيطيرو ، و كيبقاو غير les ailes vestigiales ، و les résultats كيتغلطو. لهذا كنعسوهم ب l'éther ف l'éthériseur.", "actions": [{"type": "etape", "k": "Endormir la F1"}, {"type": "objet", "nom": "eth"}]}, {"q": "Pourquoi retirer les parents du flacon ?", "mots": ["parents", "retirer", "morgue", "نحيدو les parents", "علاش نحيدو"], "reponse": "Laissés dans le flacon, les parents seraient comptés avec leurs descendants (générations mélangées). On les retire vers J+7, quand les larves sont dans le milieu, avant l'émergence.", "reponse_dit": "يلا خلينا les parents ف le flacon ، غادي نحسبوهم مع les descendants. لهذا كنحيدوهم ف le jour sept ، قبل ما تخرج la nouvelle génération.", "actions": [{"type": "etape", "k": "Retirer les parents"}]}, {"q": "Pourquoi des femelles vierges ?", "mots": ["vierge", "vierges", "fécondée", "علاش vierges", "les femelles"], "reponse": "La femelle garde le sperme du premier accouplement. Prise dans son flacon d'origine, elle est déjà fécondée par un mâle de sa lignée : environ un descendant sur cinq aurait le mauvais père.", "reponse_dit": "la femelle كتخبى le sperme. يلا كانت déjà fécondée ف le flacon ديالها ، شي descendants غادي يكونو من mâle ديال la même lignée ، و les proportions كيتغلطو.", "actions": [{"type": "etape", "k": "Femelles vierges"}]}, {"q": "Comment calculer une proportion ?", "mots": ["proportion", "calculer", "effectif", "كيفاش نحسب", "تقسيم"], "reponse": "Proportion = effectif de la classe ÷ effectif total, écrite avec 2 chiffres après la virgule (ex. 56 ÷ 272 ≈ 0,21). On la compare ensuite aux proportions théoriques.", "reponse_dit": "la proportion هي l'effectif ديال la classe تقسيم l'effectif total ، و كنكتبوها avec deux chiffres après la virgule ، و من بعد كنقارنوها مع la proportion théorique.", "actions": [{"type": "etape", "k": "Tableau et échiquier"}]}, {"q": "Pourquoi les proportions observées ne sont-elles pas exactement 3/4 et 1/4 ?", "mots": ["hasard", "écart", "pas exact", "علاش ماشي بالضبط", "statistique"], "reponse": "La rencontre des gamètes se fait au hasard : les lois de Mendel sont statistiques. L'écart diminue quand l'effectif augmente ; avec moins d'une centaine de mouches, le hasard pèse trop.", "reponse_dit": "la fécondation كتكون au hasard ، يعني les lois de Mendel statistiques. كل ما كان l'effectif كبير ، كل ما كانت la proportion قريبة من la proportion théorique.", "actions": [{"type": "objet", "nom": "counter"}]}, {"q": "À quoi sert le croisement-test ?", "mots": ["croisement-test", "test-cross", "récessif", "علاش le croisement-test", "hétérozygote"], "reponse": "On croise un individu de phénotype dominant avec un homozygote récessif : les descendants révèlent directement les gamètes de l'individu testé (1/2 – 1/2 si hétérozygote pour un gène, 1/4 × 4 pour deux gènes indépendants).", "reponse_dit": "كنكروازيو l'individu ديال le phénotype dominant مع l'homozygote récessif ، و les descendants كيبينو مباشرة les gamètes ديالو ، و يلا كان hétérozygote كنلقاو la moitié و la moitié.", "actions": [{"type": "etape", "k": "Croisement-test"}]}, {"q": "Comment montrer que le gène w est lié au sexe ?", "mots": ["lié au sexe", "chromosome X", "réciproque", "les yeux blancs", "كيفاش نعرفو"], "reponse": "On fait les deux croisements réciproques (♀ sauvage × ♂ w et ♀ w × ♂ sauvage) et on trie les descendants par phénotype ET par sexe : les résultats diffèrent (fils [w] dans le second), le gène est porté par X.", "reponse_dit": "كنديرو les deux croisements réciproques ، و كنفرزو les descendants حسب le phénotype و حسب le sexe. يلا كانو les résultats ماشي بحال بحال ، le gène كاين ف le chromosome X.", "actions": [{"type": "objet", "nom": "w"}]}, {"q": "À quoi sert l'échiquier de croisement ?", "mots": ["échiquier", "gamètes", "génotypes", "شنو هو l'échiquier", "tableau de croisement"], "reponse": "On écrit les gamètes de chaque parent (un seul allèle de chaque gène par gamète) sur les bords, puis les génotypes des descendants dans les cases : on retrouve les proportions théoriques.", "reponse_dit": "كنكتبو les gamètes ديال كل parent ، و ف كل gamète allèle واحد من كل gène ، و من بعد كنكتبو les génotypes ف les cases ، و كنلقاو les proportions théoriques.", "actions": [{"type": "etape", "k": "Tableau et échiquier"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-croisements", "page": "svt-croisements.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-croisements_00", "etape": 0, "texte": "مرحبا ، اليوم غادي نديرو des croisements ديال les drosophiles ، و نحسبو les descendants باش نلقاو les lois statistiques ديال l'hérédité.", "sens": "Accueil : croisements de drosophiles, comptages, lois statistiques de l'hérédité."}, {"id": "svt-croisements_01", "etape": 1, "texte": "كنديرو شوية د les gouttes د l'éther ف le coton ديال l'éthériseur ، و le coton كيولي فيه l'éther.", "sens": "Quelques gouttes d'éther mouillent le coton de l'éthériseur."}, {"id": "svt-croisements_02", "etape": 1, "texte": "ف le flacon un ، كنحطو les cinq femelles vierges ديال la lignée vg و les cinq mâles ديال la lignée sauvage.", "sens": "Flacon 1 : cinq femelles vierges vg et cinq mâles sauvages, le croisement P commence."}, {"id": "svt-croisements_03", "etape": 1, "texte": "خاص les femelles vierges ، حيت la femelle كتخبى le sperme ، و يلا كانت fécondée ، les résultats كيتغلطو.", "sens": "Femelles vierges : une femelle déjà fécondée garde le sperme et fausse les résultats."}, {"id": "svt-croisements_04", "etape": 2, "texte": "le calendrier كيزيد حتى le jour sept ، les larves راهم ف le milieu ، و كنحيدو les parents ل la morgue.", "sens": "Jour 7 : les larves sont là, on retire les parents."}, {"id": "svt-croisements_05", "etape": 2, "texte": "يلا خلينا les parents ، غادي يتخلطو مع les descendants ف le comptage.", "sens": "Sinon les parents seraient comptés avec les descendants."}, {"id": "svt-croisements_06", "etape": 3, "texte": "ف le jour treize ، la génération F un كاملة خرجات ، و كنعسو les adultes ف l'éthériseur.", "sens": "Jour 13 : toute la F1 est née, on l'endort à l'éther."}, {"id": "svt-croisements_07", "etape": 3, "texte": "كنكبو les mouches اللي ناعسين فوق la plaque de tri ، كنفرزوهم ب le pinceau ، و كنحسبو كل كومة ب le compteur.", "sens": "On verse les mouches endormies sur la plaque, on les trie au pinceau et on compte chaque tas."}, {"id": "svt-croisements_08", "etape": 4, "texte": "la génération F un كاملة عندها les ailes longues ، يعني la F un homogène.", "sens": "Toute la F1 a des ailes longues : la F1 est homogène."}, {"id": "svt-croisements_09", "etape": 4, "texte": "إذن l'allèle vg plus dominant ، و l'allèle vg récessif.", "sens": "Donc vg+ est dominant et vg est récessif."}, {"id": "svt-croisements_10", "etape": 5, "texte": "ف le flacon deux ، كنحطو les femelles و les mâles ديال la F un : هادا le croisement F un par F un.", "sens": "Flacon 2 : femelles et mâles de la F1, croisement F1 × F1."}, {"id": "svt-croisements_11", "etape": 5, "texte": "ف le flacon trois ، les femelles ديال la F un مع les mâles ديال la lignée vg ، هادا le croisement-test.", "sens": "Flacon 3 : femelles F1 × mâles vg, c'est le croisement-test."}, {"id": "svt-croisements_12", "etape": 6, "texte": "ف le jour vingt ، كنحيدو les parents ديال le flacon deux و le flacon trois ل la morgue.", "sens": "Jour 20 : on retire les parents des flacons 2 et 3."}, {"id": "svt-croisements_13", "etape": 7, "texte": "ف le jour vingt-six ، كنعسو les mouches ديال le flacon deux و le flacon trois ، و كنحسبو كل كومة.", "sens": "Jour 26 : on endort, trie et compte les flacons 2 et 3."}, {"id": "svt-croisements_14", "etape": 7, "texte": "ف la F deux ، تقريبا les trois quarts ب les ailes longues ، و ف le croisement-test ، تقريبا la moitié و la moitié.", "sens": "F2 : environ trois quarts d'ailes longues ; croisement-test : environ moitié-moitié."}, {"id": "svt-croisements_15", "etape": 8, "texte": "ف le tableau ، la proportion هي l'effectif تقسيم l'effectif total ، و كنكتبوها avec deux chiffres après la virgule.", "sens": "Proportion = effectif ÷ effectif total, avec deux chiffres après la virgule."}, {"id": "svt-croisements_16", "etape": 8, "texte": "من بعد كنختارو l'interprétation ديال كل répartition ف le tableau.", "sens": "Puis on choisit l'interprétation de chaque répartition."}, {"id": "svt-croisements_17", "etape": 9, "texte": "la F un homogène ، la F deux trois quarts et un quart ، و le croisement-test la moitié و la moitié.", "sens": "F1 homogène, F2 3/4 – 1/4, croisement-test 1/2 – 1/2."}, {"id": "svt-croisements_18", "etape": 9, "texte": "يعني couple d'allèles واحد ، و l'allèle vg plus dominant على l'allèle vg.", "sens": "Un couple d'allèles, vg+ dominant sur vg."}]}; window.__FICHE = {"manip": "svt-croisements", "titre": "Croisements de drosophiles (monohybridisme, dihybridisme, hérédité liée au sexe)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Lois statistiques de la transmission des caractères héréditaires chez les diploïdes (monohybridisme, dihybridisme, hérédité liée au sexe)", "principe": "On croise des lignées pures de drosophiles qui diffèrent par un ou deux caractères (ailes longues [vg+] / vestigiales [vg], corps gris [eb+] / ébène [eb], yeux rouges [w+] / blancs [w]), puis on endort, trie et compte les descendants. À la formation des gamètes, les deux allèles d'un gène se séparent : chaque gamète n'en reçoit qu'un, et la fécondation les réunit au hasard. Les proportions observées (proportion = effectif ÷ effectif total) se rapprochent donc des proportions théoriques 3/4 – 1/4, 1/2 – 1/2, 9/16 – 3/16 – 3/16 – 1/16 ou 1/4 × 4, d'autant mieux que l'effectif est grand.", "principe_dit": "كنكروازيو des lignées pures ديال les drosophiles ، و من بعد كنعسو les descendants و كنفرزوهم و كنحسبوهم. ملي كيتكونو les gamètes ، les deux allèles كيتفارقو ، و كل gamète كياخد غير allèle واحد. لهذا la proportion ، اللي هي l'effectif تقسيم l'effectif total ، كتقرب من la proportion théorique ، خصوصا يلا كان l'effectif كبير.", "competences": [{"id": "", "texte": "Réaliser des croisements de drosophiles (lignées pures, F1, F2, croisement-test) et exploiter les résultats statistiques des descendants."}, {"id": "", "texte": "Expliquer les résultats du monohybridisme (dominance, ségrégation des allèles) et du dihybridisme (gènes indépendants) à l'aide de l'échiquier de croisement."}, {"id": "", "texte": "Montrer l'hérédité liée au sexe à partir de croisements réciproques (gène porté par le chromosome X)."}, {"id": "", "texte": "Calculer des proportions et les comparer aux proportions théoriques ; justifier l'importance d'un effectif suffisant."}], "utilite": "Ces croisements retrouvent les lois de Mendel à partir de comptages réels : ils permettent d'écrire les génotypes, les gamètes et l'échiquier de croisement, exercice très fréquent à l'examen national.", "utilite_dit": "هاد les croisements كيخلونا نلقاو les lois de Mendel من les comptages ، و نكتبو les génotypes و les gamètes و l'échiquier de croisement ، و هادشي كيجي بزاف ف l'examen national.", "essentiel": ["F1 homogène : le phénotype de la F1 est dominant (vg+ dominant sur vg, eb+ sur eb).", "Monohybridisme : F2 = F1 × F1 → 3/4 – 1/4 ; croisement-test (F1 × récessif) → 1/2 – 1/2.", "Dihybridisme, deux gènes indépendants : F2 → 9/16 – 3/16 – 3/16 – 1/16 ; croisement-test → 1/4 – 1/4 – 1/4 – 1/4.", "Gène lié à X (w) : les croisements réciproques donnent des résultats différents ; ♀ w × ♂ sauvage → fils [w], filles [w+].", "Proportion = effectif ÷ effectif total ; plus l'effectif est grand, plus elle se rapproche de la proportion théorique.", "Femelles vierges, mouches endormies, parents retirés à J+7 : sinon les comptages sont faussés."], "essentiel_dit": "يلا كانت la F un homogène ، le phénotype ديالها dominant. ف le monohybridisme ، la F deux كتعطي les trois quarts et un quart ، و le croisement-test كيعطي la moitié و la moitié. ف le dihybridisme avec deux gènes indépendants ، la F deux كتعطي les proportions neuf ، trois ، trois et un sur seize. و يلا كان le gène ف le chromosome X ، les croisements réciproques ما كيعطيوش نفس les résultats.", "evaluation": [{"q": "On croise ♀ [vg] × ♂ [vg+] (lignées pures) : toute la F1 a des ailes longues. Que peut-on conclure ?", "choix": ["vg est dominant sur vg+", "vg+ est dominant sur vg", "Les deux allèles sont codominants"], "bonne": 1, "explication": "La F1 hétérozygote (vg+//vg) montre le phénotype [vg+] : vg+ est dominant, vg récessif."}, {"q": "Pourquoi utilise-t-on des femelles vierges pour un croisement ?", "choix": ["Une femelle déjà fécondée garde le sperme d'un mâle de sa lignée", "Les femelles vierges pondent plus d'œufs", "Les femelles vierges vivent plus longtemps"], "bonne": 0, "explication": "La femelle stocke le sperme : déjà fécondée dans son flacon d'origine, une partie des descendants aurait pour père un mâle de sa lignée."}, {"q": "F2 : 216 [vg+] et 56 [vg]. Quelle est la proportion de [vg] ?", "choix": ["0,26", "0,79", "0,21"], "bonne": 2, "explication": "56 ÷ (216 + 56) = 56 ÷ 272 ≈ 0,21, proche de 1/4 attendu en F2."}, {"q": "Un croisement-test d'un dihybride (gènes indépendants) donne :", "choix": ["9/16 – 3/16 – 3/16 – 1/16", "1/4 – 1/4 – 1/4 – 1/4", "3/4 – 1/4"], "bonne": 1, "explication": "Le dihybride produit 4 types de gamètes équiprobables ; le parent récessif n'en produit qu'un : 4 phénotypes à 1/4."}, {"q": "Les deux croisements réciproques pour le gène w donnent des résultats différents. Pourquoi ?", "choix": ["Le gène w est porté par le chromosome X", "Les femelles n'étaient pas vierges", "L'effectif était trop faible"], "bonne": 0, "explication": "Le mâle (XY) transmet son X à ses filles seulement : les résultats dépendent du sens du croisement, c'est l'hérédité liée au sexe."}], "faq": [{"q": "Pourquoi faut-il endormir les mouches ?", "mots": ["endormir", "éther", "éthériseur", "علاش نعسو", "كيطيرو"], "reponse": "Éveillées, les mouches aux ailes longues s'envolent : il resterait surtout des [vg] sur la plaque, l'échantillon serait faible et biaisé. On les endort à l'éther dans l'éthériseur.", "reponse_dit": "يلا ما عسيناش les mouches ، اللي عندهم les ailes longues كيطيرو ، و كيبقاو غير les ailes vestigiales ، و les résultats كيتغلطو. لهذا كنعسوهم ب l'éther ف l'éthériseur.", "actions": [{"type": "etape", "k": "Compter la F1"}, {"type": "objet", "nom": "eth"}]}, {"q": "Pourquoi retirer les parents du flacon ?", "mots": ["parents", "retirer", "morgue", "نحيدو les parents", "علاش نحيدو"], "reponse": "Laissés dans le flacon, les parents seraient comptés avec leurs descendants (générations mélangées). On les retire vers J+7, quand les larves sont dans le milieu, avant l'émergence.", "reponse_dit": "يلا خلينا les parents ف le flacon ، غادي نحسبوهم مع les descendants. لهذا كنحيدوهم ف le jour sept ، قبل ما تخرج la nouvelle génération.", "actions": [{"type": "etape", "k": "Retirer les parents"}]}, {"q": "Pourquoi des femelles vierges ?", "mots": ["vierge", "vierges", "fécondée", "علاش vierges", "les femelles"], "reponse": "La femelle garde le sperme du premier accouplement. Prise dans son flacon d'origine, elle est déjà fécondée par un mâle de sa lignée : environ un descendant sur cinq aurait le mauvais père.", "reponse_dit": "la femelle كتخبى le sperme. يلا كانت déjà fécondée ف le flacon ديالها ، شي descendants غادي يكونو من mâle ديال la même lignée ، و les proportions كيتغلطو.", "actions": [{"type": "etape", "k": "Croisement P"}]}, {"q": "Comment calculer une proportion ?", "mots": ["proportion", "calculer", "effectif", "كيفاش نحسب", "تقسيم"], "reponse": "Proportion = effectif de la classe ÷ effectif total, écrite avec 2 chiffres après la virgule (ex. 56 ÷ 272 ≈ 0,21). On la compare ensuite aux proportions théoriques.", "reponse_dit": "la proportion هي l'effectif ديال la classe تقسيم l'effectif total ، و كنكتبوها avec deux chiffres après la virgule ، و من بعد كنقارنوها مع la proportion théorique.", "actions": [{"type": "etape", "k": "Proportions"}]}, {"q": "Pourquoi les proportions observées ne sont-elles pas exactement 3/4 et 1/4 ?", "mots": ["hasard", "écart", "pas exact", "علاش ماشي بالضبط", "statistique"], "reponse": "La rencontre des gamètes se fait au hasard : les lois de Mendel sont statistiques. L'écart diminue quand l'effectif augmente ; avec moins d'une centaine de mouches, le hasard pèse trop.", "reponse_dit": "la fécondation كتكون au hasard ، يعني les lois de Mendel statistiques. كل ما كان l'effectif كبير ، كل ما كانت la proportion قريبة من la proportion théorique.", "actions": [{"type": "objet", "nom": "counter"}]}, {"q": "À quoi sert le croisement-test ?", "mots": ["croisement-test", "test-cross", "récessif", "علاش le croisement-test", "hétérozygote"], "reponse": "On croise un individu de phénotype dominant avec un homozygote récessif : les descendants révèlent directement les gamètes de l'individu testé (1/2 – 1/2 si hétérozygote pour un gène, 1/4 × 4 pour deux gènes indépendants).", "reponse_dit": "كنكروازيو l'individu ديال le phénotype dominant مع l'homozygote récessif ، و les descendants كيبينو مباشرة les gamètes ديالو ، و يلا كان hétérozygote كنلقاو la moitié و la moitié.", "actions": [{"type": "etape", "k": "F1 × F1 et croisement-test"}]}, {"q": "Comment montrer que le gène w est lié au sexe ?", "mots": ["lié au sexe", "chromosome X", "réciproque", "les yeux blancs", "كيفاش نعرفو"], "reponse": "On fait les deux croisements réciproques (♀ sauvage × ♂ w et ♀ w × ♂ sauvage) et on trie les descendants par phénotype ET par sexe : les résultats diffèrent (fils [w] dans le second), le gène est porté par X.", "reponse_dit": "كنديرو les deux croisements réciproques ، و كنفرزو les descendants حسب le phénotype و حسب le sexe. يلا كانو les résultats ماشي بحال بحال ، le gène كاين ف le chromosome X.", "actions": [{"type": "objet", "nom": "w"}]}, {"q": "À quoi sert l'échiquier de croisement ?", "mots": ["échiquier", "gamètes", "génotypes", "شنو هو l'échiquier", "tableau de croisement"], "reponse": "On écrit les gamètes de chaque parent (un seul allèle de chaque gène par gamète) sur les bords, puis les génotypes des descendants dans les cases : on retrouve les proportions théoriques.", "reponse_dit": "كنكتبو les gamètes ديال كل parent ، و ف كل gamète allèle واحد من كل gène ، و من بعد كنكتبو les génotypes ف les cases ، و كنلقاو les proportions théoriques.", "actions": [{"type": "etape", "k": "Proportions"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json

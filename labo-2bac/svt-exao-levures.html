@@ -406,6 +406,8 @@ function buildBench(g) {
   const grad = mesh(new THREE.CylinderGeometry(0.0493, 0.0493, 0.14, 32, 1, true, -0.5, 1.0), new THREE.MeshStandardMaterial({ map: canvasTex(256, 512, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "#1d2b3a"; x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 5; x.lineJoin = "round"; x.font = "bold 24px Arial"; for (let i = 1; i <= 7; i++) { const y = h - i * 62; x.fillRect(90, y, i % 2 ? 24 : 40, 3); if (i % 2 === 0) x.strokeText(String(i * 25), 136, y + 9); x.fillText(String(i * 25), 136, y + 9); } x.font = "bold 20px Arial"; x.strokeText("mL", 140, 30); x.fillText("mL", 140, 30); }), transparent: true, depthWrite: false, roughness: 0.4 }), enc, 0, 0.08, 0);  grad.castShadow = false; grad.renderOrder = 4;
   X.liq = cyl(0.0455, 0.0455, 1, M.yeast, enc, 0, 0, 0, 48); X.liq.castShadow = false; X.liq.renderOrder = 2; X.liq.visible = false;
   X.bubbles = new THREE.Group(); enc.add(X.bubbles); for (let i = 0; i < 18; i++) { const b = sph(0.0012 + Math.random() * 0.0012, std(0xffffff, 0.2, 0, { transparent: true, opacity: 0.75 }), X.bubbles, (Math.random() - 0.5) * 0.07, Math.random() * 0.1, (Math.random() - 0.5) * 0.07); b.castShadow = false; b.userData.v = 0.01 + Math.random() * 0.02; }
+  X.gluJet = cyl(0.0012, 0.0009, 1, new THREE.MeshStandardMaterial({ color: 0x9cc0ec, emissive: 0x2a4e80, roughness: 0.15, transparent: true, opacity: 0.9, depthWrite: false }), g, 0, 0, 0, 8); X.gluJet.castShadow = false; X.gluJet.visible = false; X.gluJet.renderOrder = 4; // filet de glucose qui sort de l'aiguille
+  X.swirl = mesh(new THREE.CircleGeometry(0.0445, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, map: canvasTex(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = "rgba(120,92,40,.55)"; x.lineWidth = 5; for (let a = 0; a < 3; a++) { x.beginPath(); for (let t = 0; t < 1; t += 0.02) { const r = t * w * 0.48, q = a * 2.09 + t * 5; x.lineTo(w / 2 + r * Math.cos(q), h / 2 + r * Math.sin(q)); } x.stroke(); } x.fillStyle = "rgba(90,70,30,.35)"; x.beginPath(); x.arc(w / 2, h / 2, w * 0.07, 0, 6.3); x.fill(); }) }), enc, 0, 0.075, 0); X.swirl.rotation.x = -Math.PI / 2; X.swirl.castShadow = false; X.swirl.renderOrder = 3.6; X.swirl.visible = false; // tourbillon de l'agitation à la surface
   X.bar = cyl(0.0038, 0.0038, 0.022, M.ptfe, enc, 0, 0.008, 0, 14); X.bar.rotation.z = Math.PI / 2; sph(0.0038, M.ptfe, X.bar, 0, 0.011, 0); sph(0.0038, M.ptfe, X.bar, 0, -0.011, 0);
   tool("enc", enc, [0.03, 0.2, 0.04]);
   X.lid = new THREE.Group(); X.lid.position.set(0, 0.17, 0); enc.add(X.lid);
@@ -481,9 +483,9 @@ const ST = {};
 const SIM = 6; // 1 s réel = 6 s simulé (signalé dans WHY). O₂ saturation à 25 °C ≈ 8,3 mg/L (Benson & Krause 1984).
 function resetState() { /*fini-reset*/ ST.fini = false;
   if (STEP) { STEP.skip.clear(); STEP.focus = null; } // étapes libres
-  Object.assign(ST, { yeast: 0, o2: 8.3, co2: 0.5, glu: 0, eth: 0, lidOn: false, stir: false, o2In: false, co2In: false, cal: false, acq: false, ts: 0, data: [], inj: [], syrFull: true, anaer: false, q: [], busy: false, guide: true, started: performance.now(), attempts: 1, ev: [], flags: {}, rO2: 0, rdO2: 8.3, rdCO2: 0.5, noise: 0 });
+  Object.assign(ST, { yeast: 0, o2: 8.3, co2: 0.5, glu: 0, eth: 0, lidOn: false, stir: false, o2In: false, co2In: false, cal: false, acq: false, ts: 0, data: [], inj: [], syrFull: false, anaer: false, injFx: 0, q: [], busy: false, guide: true, started: performance.now(), attempts: 1, ev: [], flags: {}, rO2: 0, rdO2: 8.3, rdCO2: 0.5, noise: 0 });
   for (const k in TOOLS) { const t = TOOLS[k]; if (!t || !t.home) continue; t.obj.position.copy(t.home); t.obj.rotation.copy(t.homeRot); }
-  X.liq.visible = false; X.lid.position.set(0.1, 0.0, 0.09); X.lid.rotation.set(0, 0, 0); X.lid.visible = true; // couvercle posé à côté : l'enceinte est ouverte au départ (lidOn = false) X.agLed.material.emissiveIntensity = 0.05; X.ifLed.material.emissiveIntensity = 0.1; X.syrLiq.scale.y = 0.05; X.syrLiq.position.y = -0.01; X.plunger.position.y = 0.06;
+  X.liq.visible = false; X.lid.position.set(0.1, 0.0, 0.09); X.lid.rotation.set(0, 0, 0); X.lid.visible = true; // couvercle posé à côté : l'enceinte est ouverte au départ (lidOn = false) X.agLed.material.emissiveIntensity = 0.05; X.ifLed.material.emissiveIntensity = 0.1; X.syrLiq.scale.y = 0.001; X.syrLiq.position.y = -0.035; X.plunger.position.y = 0.03; if (X.gluJet) X.gluJet.visible = false;
   X.lidOff = false; $("#events").innerHTML = ""; $("#btnEval").hidden = true; drawScreen();
 }
 const WHY = {
@@ -523,7 +525,7 @@ function log(kind, txt, why) { const w = why ? WHY[why] : ""; ST.ev.push({ kind,
 function once(flag, kind, txt, why) { if (ST.flags[flag]) return; ST.flags[flag] = true; log(kind, txt, why); }
 function toast(msg, kind = "") { const t = $("#toast"); t.textContent = msg; t.className = "show " + kind; clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3200); }
 
-const CAMS = { enc: { p: [0.05, 0.42, 0.46], t: [0.0, 0.18, -0.17] }, pc: { p: [0.5, 0.42, 0.4], t: [0.45, 0.14, -0.14] }, fl: { p: [-0.25, 0.4, 0.4], t: [-0.25, 0.08, -0.15] }, bin: { p: [-0.45, 0.4, 0.5], t: [-0.5, 0.05, 0.0] }, wide: { p: [0.05, 0.62, 0.95], t: [0.0, 0.1, -0.18] } };
+const CAMS = { enc: { p: [0.05, 0.42, 0.46], t: [0.0, 0.18, -0.17] }, inj: { p: [0.12, 0.36, 0.17], t: [0.0, 0.22, -0.16] }, pc: { p: [0.5, 0.42, 0.4], t: [0.45, 0.14, -0.14] }, fl: { p: [-0.25, 0.4, 0.4], t: [-0.25, 0.08, -0.15] }, bin: { p: [-0.45, 0.4, 0.5], t: [-0.5, 0.05, 0.0] }, wide: { p: [0.05, 0.62, 0.95], t: [0.0, 0.1, -0.18] } };
 let camFocus = null, camBusy = false; // dernière vue voulue (action ou guide), rétablie à la fin de chaque geste
 const look = (k) => { camFocus = k; focusCam(CAMS[k]) };
 /*legende*/ /* légende d'une vue d'observation : chaque objet ou résultat est nommé (étiquette + trait de rappel), sans donner la réponse attendue dans le tableau */
@@ -641,7 +643,7 @@ function suggestAll() {
   if (!ST.co2In) { __step({ on: "pCO2", k: "Sonde CO₂", t: "Place la sonde CO₂ dans l'enceinte.", why: "probes", cam: "enc" }); }
   if (!ST.lidOn) { __step({ on: "lid", k: "Couvercle", t: "Ferme le couvercle pour isoler la suspension de l'air.", why: "lid", cam: "enc" }); }
   if (!ST.acq) { __step({ on: "pc", k: "Ordinateur", t: "Démarre l'acquisition et laisse une ligne de base d'au moins 30 s.", why: "acq", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
-  if (ST.inj.length === 0) { const base = ST.data.length ? ST.ts - ST.data[0].t : 0; if (base < 30) { __step({ on: "pc", k: "Ligne de base", t: "Attends 30 s d'enregistrement avant d'injecter.", why: "acq", cam: "pc", v: fmt(base, 0) + " s" }); } if (!ST.syrFull) { __step({ on: "glu", k: "Glucose", t: "Remplis la seringue au flacon de glucose (1 mL).", why: "refill", cam: "fl" }); } { __step({ on: "syr", k: "Seringue", t: "Injecte 1 mL de glucose par le passage du couvercle.", why: "inj", cam: "enc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); } }
+  if (ST.inj.length === 0) { const base = ST.data.length ? ST.ts - ST.data[0].t : 0; if (base < 30) { __step({ on: "pc", k: "Ligne de base", t: "Attends 30 s d'enregistrement avant d'injecter.", why: "acq", cam: "pc", v: fmt(base, 0) + " s" }); } { __step({ on: "syr", k: "Seringue", t: ST.syrFull ? "Injecte 1 mL de glucose par le passage du couvercle." : "Clique sur la seringue : elle se remplit au flacon de glucose (1 mL), puis injecte par le passage du couvercle.", why: "inj", cam: "enc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); } }
   if (sinceInj() < 60) { __step({ on: "pc", k: "Ordinateur", t: "Laisse agir le glucose : observe la pente de O₂ pendant 60 s.", why: "slope", cam: "pc", v: fmt(sinceInj(), 0) + " s" }); }
   { __step({ on: "pc", k: "Ordinateur", t: "Arrête l'acquisition et clique sur Évaluer pour comparer les pentes.", why: "slope", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
 }
@@ -661,6 +663,7 @@ function runQueue(dt) {
   a.t += window.__fast ? 9 : dt; const k = Math.min(1, a.t / a.dur), e = k * k * (3 - 2 * k);
   a.obj.position.lerpVectors(a.p0, a.p1, e); a.obj.position.y += a.up * Math.sin(Math.PI * e);
   a.obj.rotation.set(lerp(a.r0.x, a.r1.x, e), lerp(a.r0.y, a.r1.y, e), lerp(a.r0.z, a.r1.z, e));
+  if (a.tick) a.tick(k);
   if (k >= 1) { ST.q.shift(); if (a.at) a.at(); }
 }
 const homeOf = (n) => { const t = TOOLS[n]; return { to: [t.home.x, t.home.y, t.home.z], rot: [t.homeRot.x, t.homeRot.y, t.homeRot.z] }; };
@@ -696,17 +699,24 @@ function doAcq() {
   if (!ST.acq) { ST.acq = true; ST.data = []; ST.inj = []; ST.acqT0 = ST.ts; X.ifLed.material.emissiveIntensity = 2.5; log("good", "Acquisition démarrée (1 point / 2 s simulées).", "acq"); toast("Acquisition en cours.", "good"); }
   else { ST.acq = false; X.ifLed.material.emissiveIntensity = 0.1; log("info", "Acquisition arrêtée : " + ST.data.length + " points enregistrés.", "slope"); }
 }
-function doRefill() { if (ST.busy) return busyToast(); if (ST.syrFull) return toast("La seringue est déjà pleine."); const s = TOOLS.syr.obj; showProduct(TOOLS.glu.obj, CAMS.fl, s); go(s, [{ to: [-0.28, 0.16, -0.06], rot: [0, 0.35, Math.PI], dur: 0.7, up: 0.08, at: () => { ST.syrFull = true; X.syrLiq.scale.y = 0.06; X.syrLiq.position.y = -0.005; X.plunger.position.y = 0.06; } }, Object.assign(homeOf("syr"), { dur: 0.7, up: 0.08, at: () => log("info", "Seringue remplie : 1 mL de glucose à 100 g/L.", "refill") })]); }
+/* seringue : le piston recule (remplissage) ou avance (injection) et la colonne de liquide suit ; aiguille vers le bas */
+function syrFill(k) { X.plunger.position.y = lerp(0.03, 0.06, k); X.syrLiq.scale.y = Math.max(0.001, 0.05 * k); X.syrLiq.position.y = -0.035 + X.syrLiq.scale.y / 2; }
+function refillSteps(home) { const s = TOOLS.syr.obj; return [{ to: [-0.28, 0.19, -0.06], rot: [0, 0.35, 0], dur: 0.7, up: 0.08 }, { to: [-0.28, 0.135, -0.06], rot: [0, 0.35, 0], dur: 0.35, up: 0 },
+  { to: null, dur: 0.8, up: 0, tick: syrFill, at: () => { ST.syrFull = true; syrFill(1); log("info", "Seringue remplie : 1 mL de glucose à 100 g/L.", "refill"); } }, { to: [-0.28, 0.2, -0.06], dur: 0.35, up: 0 }].concat(home ? [Object.assign(homeOf("syr"), { dur: 0.7, up: 0.08 })] : []); }
+function doRefill() { if (ST.busy) return busyToast(); if (ST.syrFull) return toast("La seringue est déjà pleine."); const s = TOOLS.syr.obj; showProduct(TOOLS.glu.obj, CAMS.fl, s); go(s, refillSteps(true)); }
 function doInject() {
-  if (ST.busy) return busyToast(); if (!ST.syrFull) return toast("Remplis d'abord la seringue au flacon de glucose."); if (!ST.lidOn) return toast("Ferme le couvercle : on injecte par son passage."); if (ST.yeast === 0) return toast("L'enceinte est vide.");
-  look("enc"); const s = TOOLS.syr.obj;
-  go(s, [{ to: [0, 0.3, -0.153], rot: [0, 0, Math.PI], dur: 0.8, up: 0.1 }, { to: [0, 0.27, -0.153], rot: [0, 0, Math.PI], dur: 0.7, up: 0, at: () => {
-    ST.glu += 1; ST.syrFull = false; X.syrLiq.scale.y = 0.001; X.plunger.position.y = 0.03; const n = ST.inj.length;
+  if (ST.busy) return busyToast(); if (!ST.lidOn) return toast("Ferme le couvercle : on injecte par son passage."); if (ST.yeast === 0) return toast("L'enceinte est vide.");
+  const s = TOOLS.syr.obj; if (!ST.syrFull) { showProduct(TOOLS.glu.obj, CAMS.fl, s, undefined, undefined, 0.5); go(s, refillSteps(false)); ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur: 0.01, up: 0, at: () => look("inj") }); } else look("inj");
+  const tipW = () => gpos(s, [0, -0.07, 0]), surf = () => gpos(X.enc, [0, 0.004 + 0.07, 0]);
+  const push = (k) => { syrFill(1 - k); const a = tipW(), b = surf(), J = X.gluJet, on = k > 0.08 && k < 0.98; J.visible = on; if (on) { const L0 = Math.max(0.001, a.y - b.y); J.scale.y = L0; J.position.set(a.x, (a.y + b.y) / 2, a.z); } if (on) ST.injFx = 1.6; };
+  go(s, [{ to: [0, 0.37, -0.153], rot: [0, 0.35, 0], dur: 0.8, up: 0.06 }, { to: [0, 0.322, -0.153], rot: [0, 0.35, 0], dur: 0.4, up: 0 }, { to: null, dur: 0.9, up: 0, tick: push }, { to: null, dur: 0.05, up: 0, at: () => {
+    X.gluJet.visible = false;
+    ST.glu += 1; ST.syrFull = false; syrFill(0); const n = ST.inj.length;
     if (!ST.acq) once("injNoAcq", "warn", "Glucose injecté sans acquisition en cours : rien n'est enregistré.", "injNoAcq");
     else { const base = ST.ts - ST.acqT0; if (n === 0 && base < 30) log("warn", "Glucose injecté après seulement " + fmt(base, 0) + " s de ligne de base.", "injEarly"); ST.inj.push(ST.ts); }
     if (n >= 1) log("info", "Deuxième injection : glucose à " + ST.glu + " g/L.", "twice"); else log("good", "1 mL de glucose injecté : suspension à 1 g/L.", "inj");
     toast("Glucose injecté.", "good");
-  } }, Object.assign(homeOf("syr"), { dur: 0.7, up: 0.1 })]);
+  } }, { to: [0, 0.37, -0.153], dur: 0.35, up: 0 }, Object.assign(homeOf("syr"), { dur: 0.7, up: 0.1 })]);
 }
 function doEmpty() {
   if (ST.busy) return busyToast(); look("enc");
@@ -724,7 +734,7 @@ function menuFor(name) {
   if (name === "pO2") { if (!ST.o2In) { if (!ST.cal) I("🎯", "Étalonner à l'air (100 %)", doCal); I("⬇", "Placer dans l'enceinte", () => placeProbe("pO2"), { d: !ST.cal }); } else I("⬆", "Retirer de l'enceinte", () => placeProbe("pO2")); }
   if (name === "pCO2") I(ST.co2In ? "⬆" : "⬇", ST.co2In ? "Retirer de l'enceinte" : "Placer dans l'enceinte", () => placeProbe("pCO2"));
   if (name === "pc" || name === "iface") { I(ST.acq ? "⏹" : "▶", ST.acq ? "Arrêter l'acquisition" : "Démarrer l'acquisition", doAcq); I("📈", "Agrandir l'écran ExAO", openExao); }
-  if (name === "syr") { if (ST.syrFull) I("💉", "Injecter 1 mL de glucose", doInject); else I("🧪", "Remplir au flacon de glucose", doRefill); }
+  if (name === "syr") { I("💉", ST.syrFull ? "Injecter 1 mL de glucose" : "Remplir (1 mL de glucose) et injecter", doInject); if (!ST.syrFull) I("🧪", "Remplir seulement", doRefill); }
   if (name === "glu") I("🧪", "Remplir la seringue (1 mL)", doRefill);
   if (name === "bin") { if (ST.yeast > 0) I("🗑", "Vider l'enceinte", doEmpty, { d: true }); else I("🗑", "Rien à jeter", () => toast("L'enceinte est vide.")); }
   return items;
@@ -882,7 +892,11 @@ function tick(dt) {
   }
   if (ST.yPour > 0) { ST.yPour = Math.max(0, ST.yPour - dt); const fr = 1 - ST.yPour / 1.6, h = 0.07 * fr; X.liq.visible = h > 0.001; X.liq.scale.y = Math.max(0.001, h); X.liq.position.y = 0.004 + h / 2; X.yeastLiq.scale.y = 1 - 0.65 * fr; arcPourY(X.arcY, gpos(TOOLS.yeast.obj, [0, 0.156, 0]), gpos(X.enc, [0, 0.004 + h, 0])); } else if (X.arcY) X.arcY.visible = false;
   if (ST.stir) X.bar.rotation.y += dt * 18;
-  X.bubbles.visible = ST.yeast > 0 && ST.co2 > 8; X.bubbles.children.forEach((b) => { b.position.y += b.userData.v * dt * (ST.anaer ? 3 : 1); if (b.position.y > 0.07) b.position.y = 0.005; });
+  X.swirl.visible = X.liq.visible && ST.stir && X.liq.scale.y > 0.02; if (X.swirl.visible) { X.swirl.position.y = 0.004 + X.liq.scale.y + 0.0006; X.swirl.rotation.z -= dt * 7; }
+  /* bulles : quelques bulles d'air au point d'injection, puis de fines bulles de CO₂ d'autant plus nombreuses que la production de CO₂ est rapide */
+  ST.injFx = Math.max(0, (ST.injFx || 0) - dt);
+  const nB = ST.yeast > 0 ? Math.round(clamp((ST.glu > 0 ? ST.rO2 * 60 * 6 : 0) + (ST.anaer ? 10 : 0) + (ST.co2 > 8 ? 6 : 0), 0, 14)) + (ST.injFx > 0 ? 4 : 0) : 0;
+  X.bubbles.visible = nB > 0; X.bubbles.children.forEach((b, i) => { b.visible = i < nB; b.position.y += b.userData.v * dt * (ST.anaer ? 3 : 1); if (b.position.y > 0.07) b.position.y = 0.005; if (i >= nB - 4 && ST.injFx > 0 && b.position.y > 0.06) { b.position.x = (Math.random() - 0.5) * 0.01; b.position.z = 0.022 + (Math.random() - 0.5) * 0.008; } });
   // lectures des sondes : temps de réponse, bruit sans agitation, décalage sans étalonnage
   const tau = ST.stir ? 3 : 12, k = 1 - Math.exp(-ds / tau);
   const o2True = ST.o2In ? (ST.yeast > 0 ? ST.o2 : NaN) : NaN, co2True = ST.co2In ? (ST.yeast > 0 ? ST.co2 : NaN) : NaN;
@@ -968,7 +982,7 @@ const DEMO = [
   { k: "Sondes", t: "On place la sonde O₂ puis la sonde CO₂ dans l'enceinte.", why: "probes", cam: "enc", run: async () => { placeProbe("pO2"); await demoWait(0.3); placeProbe("pCO2"); }, wait: 1 },
   { k: "Couvercle", t: "On ferme le couvercle : la suspension est isolée de l'air.", why: "lid", cam: "enc", run: async () => { if (!ST.lidOn) doLid(); }, wait: 1 },
   { k: "Acquisition", t: "On démarre l'acquisition et on enregistre une ligne de base d'au moins 30 s : sans glucose, O₂ reste presque stable.", why: "acq", cam: "pc", run: async () => { if (!ST.acq) doAcq(); await demoUntil(() => ST.ts - ST.acqT0 >= 32); }, wait: 0.5 },
-  { k: "Glucose", t: "On remplit la seringue au flacon de glucose et on l'injecte par le passage du couvercle.", why: "inj", cam: "enc", run: async () => { doRefill(); await demoWait(0.3); doInject(); }, wait: 0.5 },
+  { k: "Glucose", t: "On remplit la seringue au flacon de glucose et on l'injecte par le passage du couvercle.", why: "inj", cam: "enc", run: () => doInject(), wait: 0.5 },
   { k: "Respiration", t: "Après l'injection, O₂ diminue et CO₂ augmente : les levures respirent le glucose. On observe la pente pendant 60 s.", why: "slope", cam: "pc", run: () => demoUntil(() => sinceInj() >= 65), wait: 0.5 },
   { k: "Bilan", t: "On arrête l'acquisition et on compare les pentes avant et après l'injection.", why: "slope", cam: "pc", run: async () => { if (ST.acq) doAcq(); evaluate(); }, wait: 0.5 },
 ];

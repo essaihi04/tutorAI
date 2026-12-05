@@ -553,7 +553,7 @@ function addWater(v) { startPour(); if (ST.pouring) ST.addTo = Math.min(CYL_CAP,
 function doPourWater(i) {
   if (isBusy()) return busyToast(); if (ST.e0 < 0.5) return toast("L'éprouvette de mesure est vide."); const s = ST.st[i];
   if (soilIn(s) < 1) return toast("Le pot " + LET[i] + " est vide : mets d'abord le sol.");
-  look(s.onBal ? "bal" : "st" + i); const E = X.E0, V = ST.e0, p = X.pot[i].position, at = [p.x + 0.262, p.y + 0.31, p.z + 0.02];
+  look(s.onBal ? "bal" : "st" + i); const E = X.E0, V = ST.e0, p = X.pot[i].position, at = [p.x + 0.262, p.y + 0.31, p.z + 0.02]; if (!s.onBal) { CAMS["@pour"] = { p: [p.x + 0.2, p.y + 0.3, p.z + 0.42], t: [p.x + 0.1, p.y + 0.14, p.z] }; look("@pour"); } // vue fixe : filet d'eau du bec de l'éprouvette jusqu'au sol du pot
   if (!s.tm.run && s.tm.t > 0) once("noTimer" + i, "warn", "Minuteur " + LET[i] + " arrêté mais pas remis à zéro : il ne sera pas relancé.", "timer");
   go(E, [
     { to: at, dur: 1.1, up: 0.06 },
@@ -877,7 +877,7 @@ function tick(dt) {
   ST.st.forEach((s, i) => { if (s.tm.run) s.tm.t += dtm; const txt = clk(Math.min(s.tm.t, 5999.98)); if (txt !== s.tm.shown) { s.tm.shown = txt; X.tlcd[i].set(txt, ""); } });
   { const txt = "J" + dayNo() + " " + hhmm(); if (txt !== ST.calTxt) { ST.calTxt = txt; X.calLcd.set(txt, ""); } }
   // arrosage d'un pot avec l'éprouvette de mesure
-  if (ST.wPour) { const P = ST.wPour, s = ST.st[P.i], dv = Math.min(P.left, window.__fast ? P.left : P.rate * dt); P.left -= dv; ST.e0 = Math.max(0, ST.e0 - dv); s.Vin += dv; s.W += dv; const tp = gpos(X.pot[P.i], [0, POT_IN + potH(soilVol(s) + s.W) + 0.004, 0]); arcPour(X.arcE, gpos(X.E0, [-(CYL_R + 0.003), 0.258, 0]), tp, 0.0038, 0.2); if (P.left <= 0.01) { ST.wPour = null; X.arcE.visible = false; } } else X.arcE.visible = false;
+  if (ST.wPour) { const P = ST.wPour, s = ST.st[P.i], dv = Math.min(P.left, window.__fast ? P.left : P.rate * dt); P.left -= dv; ST.e0 = Math.max(0, ST.e0 - dv); s.Vin += dv; s.W += dv; const tp = gpos(X.pot[P.i], [0, POT_IN + potH(soilVol(s) + s.W) + 0.004, 0]); arcPour(X.arcE, gpos(X.E0, [-(CYL_R + 0.003), 0.258, 0]), tp, 0.0048, 0.2); if (P.left <= 0.01) { ST.wPour = null; X.arcE.visible = false; } } else X.arcE.visible = false;
   // infiltration, égouttage, évapotranspiration, aspect de chaque pot
   ST.st.forEach((s, i) => {
     const fc = fcOf(s), wp = wpOf(s), sat = satOf(s), tau = tauOf(s.ms, s.mc), ti = 0.45 * tau, td = 0.55 * tau, onSup = !s.onBal && !s.lift;

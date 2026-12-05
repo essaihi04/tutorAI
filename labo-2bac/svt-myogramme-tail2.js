@@ -240,9 +240,14 @@ function rebuildCables() {
 }
 function animPrep(dt) {
   const A = ST.acq, el = acqEl(A), F = A && !A.done ? Fof(A, el) : 0, c = clamp(F / 1.0, 0, 1.3);
-  X.belly.scale.set(1 + 0.07 * c, 1 - 0.05 * c, 1 + 0.07 * c); X.tendon.position.y = ML * (1 - 0.05 * c);
-  const top = MB + ML * (1 - 0.05 * c) + TEND, hk = HOOK - 0.006 - 0.002 * c; X.thread.scale.y = Math.max(0.001, hk - top); X.thread.position.y = (hk + top) / 2;
-  X.beam.rotation.z = -0.02 * c;
+  /* contraction visible (passe de réalisme) : la force fléchit la poutre du capteur, son crochet descend ; le fil reste tendu
+     (longueur constante), donc le muscle raccourcit d'autant et son ventre se gonfle (volume ≈ constant) ; les électrodes
+     restent posées sur la surface qui bombe ; une étincelle brille à leurs pointes à chaque excitation */
+  const th = 0.075 * c, hk = HOOK - 0.006 - X.beamLen * Math.sin(th), L0 = HOOK - 0.006 - (MB + ML + TEND), top = hk - L0, sy = (top - TEND - MB) / ML, sx = 1 / Math.sqrt(Math.max(0.6, sy)) + 0.1 * c;
+  X.belly.scale.set(sx, sy, sx); X.tendon.position.y = ML * sy; X.thread.scale.y = Math.max(0.001, hk - top); X.thread.position.y = (hk + top) / 2;
+  X.beam.rotation.z = -th;
+  if (ST.elec === "muscle" && !ST.q.length) { const hy = 0.034 / (ML * sy), s1 = Math.min(1, hy * 1.02), rr = 0.0035 + 0.0105 * Math.pow(Math.sin(Math.PI * s1), 0.75) * (1 - 0.32 * hy); X.elecRod.position.x = MX + rr * sx + 0.0011 + 0.011 - EX; X.elecArm.position.y = MB + 0.034 * (0.5 + 0.5 * sy); }
+  const spk = A && !A.done && A.on && ST.elec && A.excAll.some((t) => el - t >= 0 && el - t < Math.max(0.006, A.win / 90)); X.spark.visible = !!spk; if (spk) X.spark.scale.setScalar(0.7 + Math.random() * 0.6);
   const fl = A && !A.done && A.on && A.excAll.some((t) => el - t >= 0 && el - t < A.win / 60); X.excLed.material.emissive.setHex(fl ? 0xff3322 : 0x000000);
   X.stLed.material.emissive.setHex(ST.on ? 0x22ff55 : 0x000000); X.ifLed.material.emissive.setHex(A && !A.done ? 0x22cc55 : 0x000000);
   const w = ST.wet, wk = Math.round(w * 40); if (X.wetK !== wk) { X.wetK = wk; setCol(M.muscle, new THREE.Color(0xffffff).lerp(new THREE.Color(0x8a6a5c), (1 - w) * 0.6)); M.muscle.clearcoat = 0.15 + 0.85 * w; M.muscle.roughness = 0.75 - 0.35 * w; }
@@ -384,7 +389,11 @@ function init3d() {
   pipEl.firstChild.style.cssText = "position:absolute;left:8px;top:6px;font:700 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:999px";
   document.body.appendChild(pipEl);
   const pipRect = () => { const W = innerWidth, H = innerHeight, w = Math.round(Math.min(W * 0.24, 250, (H - 130) * 0.8)), h = Math.round(w * 1.15);
-    return { x: Math.max(10, W * 0.012), y: H - h - (H < 420 ? 50 : 74), w, h }; };
+    const r = { x: Math.max(10, W * 0.012), y: H - h - (H < 420 ? 50 : 74), w, h };
+    const g = [$("#demo"), $("#instr")].find((e) => e && !e.hidden && e.offsetWidth), b = g && g.getBoundingClientRect(); // l'incrustation ne passe jamais sous le guide ou la démo
+    if (b && b.bottom > r.y - 6 && b.right > r.x) { const hb = H - Math.round(b.bottom + 8) - 12; // sous le panneau s'il reste de la place, sinon à droite de l'écran
+      if (hb >= 140) { r.y = Math.round(b.bottom + 8); r.h = Math.min(h, hb); r.w = Math.round(r.h / 1.15); r.y = H - r.h - 12; } else { const k = H < 420 ? Math.min(1, 140 / h) : 1; r.w = Math.round(w * k); r.h = Math.round(h * k); r.x = W - r.w - 10; r.y = H - r.h - 10; } }
+    return r; };
   const pipOn = () => !ST.demoPaused && (camFocus === "scr" || camFocus === "pc") && !!ST.acq && innerHeight > 300;
   const pipShow = (on) => { if (on) { const r = pipRect(); Object.assign(pipEl.style, { display: "block", left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" }); } else pipEl.style.display = "none"; pipEl.dataset.on = on ? "1" : ""; };
   const drawPip = (R, scene) => {
@@ -567,18 +576,14 @@ async function demoSel(t, key, val) { $("#exao").hidden = false; ST.tblShown = t
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 async function demoExcite() { const n = ST.acqN; excite(); await untilD(() => ST.acqN > n && ST.acq.done && !isBusy()); }
 const DEMO = [
-  { k: "Humidifier", t: "On lit l'étiquette du liquide de Ringer, puis on arrose le muscle : il doit rester humide pendant toute la manip.", why: "ringer", cam: "ringer", run: doWet, wait: 0.8 },
-  { k: "Électrodes", t: "On pose les électrodes excitatrices au contact du muscle, sur le ventre musculaire.", why: "elec", cam: "prep", run: () => placeElec("muscle"), wait: 0.8 },
+  { k: "Préparation", t: "On lit l'étiquette du liquide de Ringer et on arrose le muscle (il doit rester humide), puis on pose les électrodes excitatrices au contact du muscle, sur le ventre musculaire.", why: "ringer", cam: "ringer", run: async () => { await doWet(); await untilD(() => !isBusy()); look("prep"); await demoWait(0.6); placeElec("muscle"); }, wait: 0.8 },
   { k: "Réglages", t: "On allume le stimulateur : excitation unique, intensité faible (0,3 V) ; dans le logiciel, durée d'acquisition 0,2 s.", why: "stim", cam: "stim", run: async () => { stimOn(true); await untilD(() => !isBusy()); setMode("unique"); setI(0.3); await demoWait(0.6); setWin(0.2); }, wait: 1 },
   { k: "Seuil", t: "On excite, puis on augmente l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil d'excitation.", why: "seuil", cam: "scr", run: async () => { for (let n = 0; n < 30; n++) { await demoExcite(); if (ST.acq.A0 > 0) break; await demoWait(0.4); setI(ST.I + 0.1); } await demoWait(0.6); await demoType("seuil", ST.I); }, wait: 0.8 },
   { k: "Recrutement", t: "On augmente l'intensité par 0,5 V : l'amplitude grandit (de plus en plus de fibres répondent), puis ne change plus.", why: "recrut", cam: "scr", run: async () => { for (let n = 0; n < 12 && !maxFound(); n++) { setI(ST.I + 0.5); await demoWait(0.4); await demoExcite(); } await demoSel("rec", "rec", "recrut"); }, wait: 0.8 },
   { k: "Secousse isolée", t: "À l'intensité maximale, une seule excitation : une secousse, sur 0,2 s.", why: "secousse", cam: "scr", run: async () => { await demoWait(1); await demoExcite(); }, wait: 1 },
-  { k: "Lire les phases", t: "On place les curseurs : début de la contraction t₁, sommet t₂ (amplitude), fin du relâchement t₃.", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); }, wait: 1.2 },
-  { k: "Durées des phases", t: "Latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ : le relâchement est le plus long.", why: "cursor", cam: "scr", run: async () => { await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
-  { k: "Fusion incomplète", t: "Deux excitations séparées de 60 ms, sur 0,5 s : la seconde tombe pendant le relâchement, deux sommets, le second plus haut.", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); }, wait: 0.8 },
-  { k: "Fusion complète", t: "Δt = 20 ms : la seconde excitation tombe pendant la contraction, un seul sommet, plus haut : sommation.", why: "double", cam: "scr", run: async () => { setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
-  { k: "Tétanos imparfait", t: "Excitations répétées à 15 Hz pendant 1 s, sur 1,5 s : chacune tombe pendant le relâchement de la précédente, plateau dentelé.", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); }, wait: 0.8 },
-  { k: "Tétanos parfait", t: "À 40 Hz, chaque excitation tombe pendant la contraction de la précédente : plateau lisse, la contraction la plus forte.", why: "train", cam: "scr", run: async () => { setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); await demoType("d", want.d()); }, wait: 0.8 },
+  { k: "Phases de la secousse", t: "On place les curseurs (début de la contraction t₁, sommet t₂, fin du relâchement t₃), puis latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ : le relâchement est le plus long.", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); await demoWait(1.2); await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
+  { k: "Sommation", t: "Deux excitations séparées de 60 ms, sur 0,5 s : la seconde tombe pendant le relâchement, deux sommets (fusion incomplète). Avec Δt = 20 ms, elle tombe pendant la contraction : un seul sommet, plus haut (fusion complète).", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); await demoWait(0.8); setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
+  { k: "Tétanos", t: "Excitations répétées pendant 1 s, sur 1,5 s : à 15 Hz, chacune tombe pendant le relâchement de la précédente, plateau dentelé (tétanos imparfait) ; à 40 Hz, plateau lisse, la contraction la plus forte (tétanos parfait).", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); await demoWait(0.8); setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); await demoType("d", want.d()); }, wait: 0.8 },
   { k: "Fatigue", t: "Série prolongée (2 excitations par seconde) sur 40 s : l'amplitude diminue et le relâchement s'allonge.", why: "fatigue", cam: "scr", run: async () => { setMode("fatigue"); setWin(40); await demoWait(0.8); await demoExcite(); await demoSel("fat", "fat", "baisse"); await demoType("e", want.e()); }, wait: 0.8 },
   { k: "Bilan", t: "Secousse, seuil et recrutement, sommation et tétanos, fatigue : le muscle convertit l'énergie de l'ATP en travail mécanique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];

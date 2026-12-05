@@ -191,7 +191,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   if (STEP) { STEP.skip.clear(); STEP.focus = null; }
   if (X.stock) for (const o of [X.stock, X.f50, X.f100]) { const cap = o.userData.cap, u = cap.userData; if (u.off) { u.par.attach(cap); cap.position.copy(u.p); cap.rotation.copy(u.r); u.off = false; } }
   const sgn = Math.random() < 0.5 ? -1 : 1;
-  Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide,
+  Object.assign(ST, { q: [], stockOut: 0, busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide,
     pip: { V: 0, at: "home", lu: null }, F: { f50: { Va: 0, Vw: 0, homog: false, adds: [] }, f100: { Va: 0, Vw: 0, homog: false, adds: [] } },
     B: SOLS.map(() => ({ V: 0, C: 0, b: 0, dC: 0, dirty: null, inh: false, fill: null })),
     probe: { at: "home", wet: "eau" }, rd: NaN, tg: NaN, noise: 0, cal7: false, cal4: false, off: sgn * (0.12 + Math.random() * 0.12), sr: 0.93 + Math.random() * 0.04,

@@ -92,11 +92,11 @@ body.mvon #exao{z-index:9}#mv .mvz{display:flex;align-items:center;gap:8px;font-
 }
 function moveZ(dz) { const st = onStage(); MV.z = clamp(MV.z + dz, 0, MAX_Z); if (st >= 0 && MV.obj === 40 && MV.z > zf() + 380) crash(st); stage3d(); MV.dirty = true; }
 function openView() {
-  if (!MVV) buildView(); MV.open = true; MV.dirty = true; $("#mv").hidden = false; document.body.classList.add("mvon"); closeMenu(); showTip(null); look("mview"); // le microscope reste visible à gauche de l'oculaire : on voit la platine monter et les vis tourner
+  if (!MVV) buildView(); MV.open = true; MV.dirty = true; $("#mv").hidden = false; $("#exao").hidden = true; // l'œil à l'oculaire : le tableau se range (bouton « Mesures » pour le rouvrir), l'image n'est jamais cachée document.body.classList.add("mvon"); closeMenu(); showTip(null); look("mview"); // le microscope reste visible à gauche de l'oculaire : on voit la platine monter et les vis tourner
   if (!ST.lamp) toast("Tout est noir : allume la lampe du microscope.", "bad");
   once("view", "info", "Œil à l'oculaire. On commence au plus faible grossissement (objectif ×4).", "low");
 }
-function closeView(silent) { const was = MV.open; MV.open = false; MV.hold = null; MV.goal = null; if (MVV) $("#mv").hidden = true; document.body.classList.remove("mvon"); knobGlow(null); if (was && !silent && L.cam) look("micro"); if (ST.tblPend) { ST.tblPend = false; showTable(); } }
+function closeView(silent) { const was = MV.open; MV.open = false; MV.hold = null; MV.goal = null; if (MVV) $("#mv").hidden = true; document.body.classList.remove("mvon"); knobGlow(null); if (was && !silent && L.cam) look("micro"); if (ST.tblPend && !ST.demo) { ST.tblPend = false; showTable(); } }
 function viewOffset() { // cadre la paillasse dans la partie visible à gauche du panneau de l'oculaire
   const W = window.innerWidth, H = window.innerHeight;
   if (MV.open && W >= 760 && MVV) { const left = $("#mv").getBoundingClientRect().left, l0 = W >= 1100 && !$("#instr").hidden ? 290 : W >= 1100 && !$("#demo").hidden ? 320 : 0, cx = (l0 + left) / 2; L.cam.setViewOffset(W, H, W / 2 - cx, 0, W, H); }
@@ -239,7 +239,7 @@ function tick(dt, rdt = dt) {
   if (ST.pourArc) { const P = ST.pourArc; P.t -= dt; const j = P.sol === 2 ? X.b2 : X.b50; if (P.t > 0) arcPour(X.arcPour, gpos(j, [0, 0.136, 0]), wgSurf(P.k), 0.0014, 0.2); else ST.pourArc = null; }
   for (const bt of [X.b2, X.b50]) { const u = bt.userData, kk = clamp((Math.abs(bt.rotation.z) - 1.15) / 0.5, 0, 1); u.liq.scale.y = 1 - 0.25 * kk; u.liq.position.y = lerp(0.047, 0.1 - (0.085 * 0.75) / 2, kk); }
   if (ST.fall) { const f = ST.fall; f.t += dt; const k = clamp(f.t / f.dur, 0, 1); X.drop.visible = k < 1; X.drop.position.lerpVectors(f.a, f.b, k); X.drop.position.y = lerp(f.a.y, f.b.y, k * k); if (k >= 1) ST.fall = null; }
-  wgMesh("A"); wgMesh("B");
+  wgMesh("A"); wgMesh("B"); dropTick(dt);
   // --- temps de l'expérience (accéléré) : échanges d'eau dans chaque fragment
   const dtm = (dt * ST.acc) / 60; if (ST.frags.some((f) => f.at !== "bin")) ST.simT += dtm;
   const st = onStage(), fOn = st >= 0 ? fragOn(st) : null;
@@ -440,7 +440,7 @@ const DEMO = [
   { k: "Lame 2", t: "On revient au ×4, on retire la lame 1 et on place la lame 2.", why: "stage", cam: "stage", run: async () => { setObj(4); await until(() => !isBusy()); closeView(); slideBack(0); await until(() => !isBusy()); slideToStage(1); }, wait: 0.6 },
   { k: "Préparation 2", t: "Même méthode : ×4 et vis macrométrique, puis ×10 à la vis micrométrique.", why: "low", cam: "micro", run: async () => { await demoLook(1); setObj(10); await demoWait(0.6); await focusTo("micro"); }, wait: 2 },
   { k: "Plasmolyse", t: "Objectif ×40, G = ×600 : dans NaCl à 50 g/L, la vacuole a rétréci et la membrane cytoplasmique s'est décollée de la paroi. Le bouton « 🏷 Afficher la légende » nomme chaque partie de la cellule.", why: "plasm", cam: "micro", run: async () => { setObj(40); setOc(15); await demoWait(0.6); await focusTo("micro"); }, wait: 7 },
-  { k: "Mesures", t: "Dans le tableau : G = objectif × oculaire, l'état des cellules et le milieu (hypotonique ou hypertonique) pour chaque préparation, puis l'osmose.", why: "osmose", cam: "micro", run: () => { for (let i = 0; i < 2; i++) { const o = ST.obs[i]; if (!o) continue; ST.ans["g" + i] = o.G; ST.ans["e" + i] = stateWord(o.p) === "plasm" ? 1 : 0; if (o.c != null) ST.ans["m" + i] = o.c < CC_ISO ? 0 : 1; } for (const k in QS) if (QS[k].need()) ST.ans[k] = qOk(QS[k]); renderTable(); showTable(); }, wait: 3 },
+  { k: "Mesures", t: "Dans le tableau : G = objectif × oculaire, l'état des cellules et le milieu (hypotonique ou hypertonique) pour chaque préparation, puis l'osmose.", why: "osmose", cam: "micro", run: () => { for (let i = 0; i < 2; i++) { const o = ST.obs[i]; if (!o) continue; ST.ans["g" + i] = o.G; ST.ans["e" + i] = stateWord(o.p) === "plasm" ? 1 : 0; if (o.c != null) ST.ans["m" + i] = o.c < CC_ISO ? 0 : 1; } for (const k in QS) if (QS[k].need()) ST.ans[k] = qOk(QS[k]); renderTable(); showTable(); $("#exao").hidden = false; }, wait: 3 },
   { k: "Bilan", t: "Fin de la démonstration : à toi de refaire les deux préparations, avec ou sans erreurs.", why: null, cam: "wide", run: () => { closeView(); evaluate(); }, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });

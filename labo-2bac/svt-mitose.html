@@ -441,6 +441,20 @@ function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >
 const r2 = (v) => Math.round(v * 100) / 100;
 
 /* ------------------------------------------------------------ matériel */
+/* bain-marie chaud : une vingtaine de volutes de buée (sprite doux, mélange additif) au-dessus de l'eau et quelques microbulles dans l'eau */
+function hotWater(par, yTop, rIn) {
+  const sprite = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.5, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const mk = (n, size, op) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: sprite, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true })); p.frustumCulled = false; p.renderOrder = 6; p.raycast = () => {}; p.noRay = true; par.add(p); return p; };
+  const st = mk(22, 0.05, 0.5), bu = mk(14, 0.0032, 0.9), S = Array.from({ length: 22 }, (_, i) => ({ a: Math.random() * 6.28, r: Math.random() * rIn * 0.8, t: i / 22 })), B = Array.from({ length: 14 }, () => ({ a: Math.random() * 6.28, t: Math.random() }));
+  return { tick(dt) { const P = st.geometry.attributes.position, C = st.geometry.attributes.color;
+      S.forEach((s, i) => { s.t += dt / 3.2; if (s.t > 1) { s.t -= 1; s.a = Math.random() * 6.28; s.r = Math.random() * rIn * 0.8; } const h = s.t * 0.07, sw = 0.006 * Math.sin(s.t * 6 + i);
+        P.setXYZ(i, Math.cos(s.a) * s.r * (1 + s.t) + sw, yTop + 0.004 + h, Math.sin(s.a) * s.r * (1 + s.t)); const f = Math.sin(Math.PI * s.t) * 0.13; C.setXYZ(i, f, f, f); });
+      P.needsUpdate = C.needsUpdate = true;
+      const Q = bu.geometry.attributes.position, D = bu.geometry.attributes.color;
+      B.forEach((b, i) => { b.t += dt / 2.4; if (b.t > 1) { b.t -= 1; b.a = Math.random() * 6.28; } Q.setXYZ(i, Math.cos(b.a) * rIn * 0.97, yTop - 0.044 + b.t * 0.042, Math.sin(b.a) * rIn * 0.97); const f = b.t < 0.95 ? 0.7 : 0; D.setXYZ(i, f, f, f); });
+      Q.needsUpdate = D.needsUpdate = true; } };
+}
 function buildBench(g) {
   Object.assign(M.glass, { opacity: 0.17, roughness: 0.02, color: new THREE.Color(0xe6f4ff), envMapIntensity: 1.4, clearcoat: 1, clearcoatRoughness: 0.02 });
   M.rubber = std(0x15171a, 0.9); M.lcdBezel = std(0x111317, 0.35); M.pp = new THREE.MeshPhysicalMaterial({ color: 0x8e98a3, roughness: 0.55, clearcoat: 0.2 });
@@ -503,6 +517,7 @@ function buildBench(g) {
   noShadow(mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.03, 28, 1, true, -1.3, 2.6), std(0xffffff, 0.6, 0, { map: labelTex("HCl 1 mol/L", ["acide chlorhydrique", "corrosif : gants, lunettes"], "#b2342a", 768, 384, true) }), tb, 0, 0.088, 0));
   rod([0.0075, 0.1, 0], [0.04, 0.1, 0], 0.0012, M.steel, tb); rbox(0.006, 0.012, 0.006, 0.001, std(0xd8b077, 0.6), tb, 0.04, 0.095, 0); // pince en bois sur le bord du bécher
   tool("hcl", tb, [0, 0.135, 0]); hit(new THREE.CylinderGeometry(0.014, 0.014, 0.13, 10), tb, "hcl", 0, 0.06, 0);
+  X.steam = hotWater(bm, 0.1, 0.033); // eau à 60 °C : buée qui monte et petites bulles contre la paroi (Points, peu coûteux)
   tool("bain", bm, [0.04, 0.06, 0.05]); hit(new THREE.BoxGeometry(0.15, 0.05, 0.16), bm, "bain", 0, 0.0225, 0);
 
   // --- verre de montre d'orcéine acétique (carton devant)
@@ -533,7 +548,7 @@ function buildBench(g) {
   { const fr = print(0.019, 0.024, s, 0.027, 0.0006, 0, [{ t: "M", b: true, s: 0.5, c: "#33404d" }], "#eef0ee", "#222"); fr.rotation.x = -Math.PI / 2; fr.rotation.z = Math.PI / 2; }
   { const dr = noShadow(sph(1, liq(0x7a1838, 0.75), s, -0.004, 0.0006, 0), 3.5); dr.scale.set(0.0001, 0.0001, 0.0001); dr.visible = false; s.userData.drop = dr; }
   { const st = new THREE.Group(); st.position.set(-0.004, 0.0009, 0); s.add(st); st.visible = false; X.slTipM = std(0xf3efe4, 0.5); const c = cyl(0.0009, 0.0009, 0.0095, X.slTipM, st, 0, 0, 0, 10); c.rotation.z = Math.PI / 2; c.castShadow = false; s.userData.tip = st;
-    X.sqM = new THREE.MeshStandardMaterial({ color: 0xb04870, roughness: 0.6, transparent: true, opacity: 0.75, depthWrite: false }); const sq = noShadow(mesh(new THREE.CircleGeometry(1, 28), X.sqM, s, -0.004, 0.00095, 0), 4.5); sq.rotation.x = -Math.PI / 2; sq.visible = false; s.userData.sq = sq; }
+    X.sqM = new THREE.MeshStandardMaterial({ color: 0x8e2560, roughness: 0.6, transparent: true, opacity: 0.85, depthWrite: false }); /* cellules étalées par l'écrasement : tache rouge violacé, plus foncée que la goutte */ const sq = noShadow(mesh(new THREE.CircleGeometry(1, 28), X.sqM, s, -0.004, 0.00095, 0), 4.5); sq.rotation.x = -Math.PI / 2; sq.visible = false; s.userData.sq = sq; }
   { const lp = new THREE.Group(); lp.position.set(-0.015, 0.0008, 0); s.add(lp); lp.visible = false; s.userData.lamP = lp; noShadow(box(0.022, 0.00022, 0.022, M.slide, lp, 0.011, 0, 0), 4);
     X.crackM = new THREE.LineBasicMaterial({ color: 0x20262c }); const cr = new THREE.Group(); lp.add(cr); cr.visible = false; s.userData.cracks = cr; const R0 = rng(77); for (let k = 0; k < 4; k++) { const pts = []; let x = 0.011 + (R0() - 0.5) * 0.004, z = (R0() - 0.5) * 0.004; const a = R0() * 6.28; for (let j = 0; j < 6; j++) { pts.push(new THREE.Vector3(x, 0.00016, z)); x += Math.cos(a + (R0() - 0.5)) * 0.0022; z += Math.sin(a + (R0() - 0.5)) * 0.0022; } cr.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), X.crackM)); } }
   tool("lame", s, [0, 0.02, 0]); hit(new THREE.BoxGeometry(0.08, 0.012, 0.03), s, "lame", 0, 0.004, 0);
@@ -610,7 +625,7 @@ function resetState(keepAttempt) { /*fini-reset*/ ST.fini = false;
   for (const c of [X.fix.userData.cap]) { const u = c.userData; if (u.off && u.par) { u.par.attach(c); c.position.copy(u.p); c.rotation.copy(u.r); u.off = false; } }
   for (const r of X.roots) { r.cut = 0; r.mesh.geometry.dispose(); r.mesh.geometry = X.rootGeo(r); }
   if (X.tips.parent !== L.g) L.g.attach(X.tips); X.tips.visible = false; X.tips.children.forEach((t) => (t.visible = true));
-  const u = X.lame.userData; u.drop.visible = false; u.tip.visible = false; u.tip.scale.set(1, 1, 1); u.sq.visible = false; u.lamP.visible = false; u.lamP.rotation.set(0, 0, 0); u.cracks.visible = false;
+  const u = X.lame.userData; u.drop.userData.tgt = null; u.drop.userData.lamK = null; (u.bub || []).forEach((b) => (b.visible = false)); u.drop.visible = false; u.tip.visible = false; u.tip.scale.set(1, 1, 1); u.sq.visible = false; u.lamP.visible = false; u.lamP.rotation.set(0, 0, 0); u.cracks.visible = false;
   X.drop.visible = false; if (X.oneTip) X.oneTip.visible = false; X.dp.position.set(0, 0, 0); X.dp.rotation.set(0, 0, 0); X.blA.rotation.y = X.blB.rotation.y = 0;
   X.lampM.emissiveIntensity = 0.02; setObj3d(4); stage3d(); ocular3d(); clips3d(false);
   if (!keepAttempt) $("#events").innerHTML = ""; $("#btnEval").hidden = true; const sp = $("#btnSpeed"); if (sp) sp.textContent = "⏩ ×" + ST.acc;
@@ -932,14 +947,24 @@ function dropOn() {
     { to: null, dur: 0.35, up: 0, at: () => { S.drop++; drop3d(); log("good", "Une goutte d'orcéine acétique au centre de la lame.", "drop"); } },
     { to: [0, 0.1, 0], dur: 1.0, up: 0.03 }, { to: [0, 0.03, 0], dur: 0.4, up: 0 }, { to: [0, 0, 0], rot: [0, 0, 0], dur: 0.7, up: 0 }]);
 }
-function drop3d() { const S = ST.sl, d = X.lame.userData.drop, r = Math.min(0.0075, 0.0042 * Math.cbrt(Math.max(1, S.drop))); d.visible = S.drop > 0; if (!d.visible) return; if (S.lam) { d.scale.set(0.0105, 0.0003, 0.0105); d.position.y = 0.00062; } else { d.scale.set(r, r * 0.32, r); d.position.y = 0.00055; } }
+function drop3d(now) { const S = ST.sl, d = X.lame.userData.drop, r = Math.min(0.0075, 0.0042 * Math.cbrt(Math.max(1, S.drop))); d.visible = S.drop > 0; if (!d.visible) { d.userData.tgt = null; return; } dropTgt(d, S.lam ? [0.0105, 0.0003, 0.0105, 0.00062] : [r, r * 0.32, r, 0.00055], now); }
+/* réalisme : la goutte s'étale (≈ 0,4 s) au lieu d'apparaître d'un coup ; sous la lamelle qui descend, le liquide avance et chasse des bulles d'air */
+function dropTgt(d, t, now) { d.userData.tgt = t; if (now || d.scale.x < 0.0006) { const k = now ? 1 : 0.35; d.scale.set(t[0] * k, t[1] * k * 1.6, t[2] * k); d.position.y = t[3]; } }
+function dropTick(dt) { const d = X.lame.userData.drop, t = d.userData.tgt; if (!d.visible || !t || d.userData.lamK != null) return; const k = 1 - Math.exp(-dt * 9); d.scale.set(lerp(d.scale.x, t[0], k), lerp(d.scale.y, t[1], k), lerp(d.scale.z, t[2], k)); d.position.y = lerp(d.position.y, t[3], k); }
+function lamSpread(flat, seed) { const u = X.lame.userData, dr = u.drop, R = rng(seed), bubs = u.bub || (u.bub = Array.from({ length: 5 }, () => { const b = X.noShadow(sph(1, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }), X.lame, 0, 0.0008, 0), 5); b.visible = false; b.noRay = true; return b; }));
+  const a0 = dr.scale.clone(), y0 = dr.position.y, B0 = bubs.map((b, k) => [-0.012 + 0.004 * k + R() * 0.002, (R() - 0.5) * 0.016, 0.0005 + R() * 0.0005]);
+  return (kk) => { if (!dr.visible) return; const e = kk * kk * (3 - 2 * kk); dr.userData.lamK = e; dr.scale.set(lerp(a0.x, 0.0105, e), lerp(a0.y, 0.0003, e), lerp(a0.z, 0.0105, e)); dr.position.y = lerp(y0, 0.00062, e);
+    const front = -0.015 + 0.022 * e; bubs.forEach((bb, k) => { const p = B0[k], x = Math.max(p[0], front + 0.002 + k * 0.0006); bb.visible = !flat && e > 0.05 && x < 0.0072; bb.position.set(x, 0.00085, p[1]); bb.scale.setScalar(p[2] * (1 - 0.5 * e)); }); }; }
+function lamDone() { const u = X.lame.userData; u.drop.userData.lamK = null; (u.bub || []).forEach((b) => (b.visible = false)); }
+
 function lamelle(flat) {
   if (isBusy()) return busyToast(); const S = ST.sl; if (S.lam) return toast("La lamelle est déjà posée."); if (S.on) return toast("Retire d'abord la lame de la platine.");
   const lp = X.lame.userData.lamP; look("lame");
   lp.visible = true; lp.position.set(-0.015, 0.0008 + 0.04, 0); lp.rotation.set(0, 0, flat ? 0 : 0.8);
-  go(lp, [{ to: [-0.015, flat ? 0.012 : 0.0014, 0], rot: [0, 0, flat ? 0 : 0.8], dur: 0.7, up: 0 }, flat ? { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 0.12, up: 0 } : { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 1.4, up: 0 }]);
+  let spread = null; const sp = (kk) => { if (!spread) spread = lamSpread(flat, ST.seed + 91 + ST.attempts); spread(kk); };
+  go(lp, [{ to: [-0.015, flat ? 0.012 : 0.0014, 0], rot: [0, 0, flat ? 0 : 0.8], dur: 0.7, up: 0 }, flat ? { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 0.12, up: 0, tick: sp } : { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 1.4, up: 0, tick: sp }]);
   ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur: 0.05, up: 0, at: () => {
-    S.lam = flat ? 2 : 1; drop3d(); const R = rng(ST.seed + 31); if (flat || !S.drop) for (let k = 0; k < (S.drop ? 4 : 9); k++) S.bubbles.push({ x: (R() - 0.5) * 3000, y: (R() - 0.5) * 1600, r: 60 + R() * 260 });
+    S.lam = flat ? 2 : 1; lamDone(); drop3d(true); const R = rng(ST.seed + 31); if (flat || !S.drop) for (let k = 0; k < (S.drop ? 4 : 9); k++) S.bubbles.push({ x: (R() - 0.5) * 3000, y: (R() - 0.5) * 1600, r: 60 + R() * 260 });
     log(flat ? "warn" : "good", flat ? "Lamelle lâchée à plat : de l'air reste piégé." : "Lamelle posée inclinée puis descendue doucement : pas de bulles.", "lamelle"); MV.dirty = true;
   } });
 }
@@ -947,7 +972,7 @@ function squash(strong) {
   if (isBusy()) return busyToast(); const S = ST.sl; if (!S.lam) return toast("Pose d'abord la lamelle : on écrase à travers la lamelle."); if (S.on) return toast("Retire d'abord la lame de la platine.");
   const c = X.crayon, top = () => gpos(X.lame, [-0.004, 0.0012, 0]), n = strong ? 6 : 4, amp = strong ? 0.009 : 0.005; look("lame");
   go(c, [{ to: () => { const t = top(); return [t.x, t.y + 0.075 + 0.03, t.z]; }, rot: [0, 0, 0], dur: 1.0, up: 0.04 },
-    { to: null, dur: n * 0.32, up: 0, tick: (k) => { const t = top(), ph = (k * n) % 1; c.position.set(t.x, t.y + 0.0755 + amp * Math.abs(Math.cos(Math.PI * ph)) * (1 - 0.15 * k), t.z); } },
+    { to: null, dur: n * 0.32, up: 0, tick: (k) => { const t = top(), ph = (k * n) % 1; c.position.set(t.x, t.y + 0.0755 + amp * Math.abs(Math.cos(Math.PI * ph)) * (1 - 0.15 * k), t.z); squashStep(Math.min(1, Math.floor(k * n + 0.5) / n), strong); } },
     { to: () => { const t = top(); return [t.x, t.y + 0.075 + 0.03, t.z]; }, dur: 0.4, up: 0, at: () => {
       const was = S.squash; S.squash = strong ? 2 : Math.max(1, S.squash); squash3d(); MV.dirty = true;
       if (strong) { S.broken = true; ST.flags.squashHard = true; log("bad", "Écrasement très fort : la lamelle se fêle, beaucoup de cellules éclatent.", "squashHard"); toast("La lamelle est fêlée !", "bad"); }
@@ -956,7 +981,9 @@ function squash(strong) {
     } },
     Object.assign(homeOf("crayon"), { dur: 0.9, up: 0.04 })]);
 }
-function squash3d() { const S = ST.sl, u = X.lame.userData, k = S.squash; u.tip.scale.set(k ? 1.3 : 1, k ? 0.3 : 1, k ? 1.8 : 1); u.sq.visible = !!(S.tip && k && S.tip.h >= 0.6); const r = k === 2 ? 0.0065 : 0.0042; u.sq.scale.set(r * 1.4, r, 1); u.cracks.visible = !!S.broken; }
+function squashStep(pg, strong) { const S = ST.sl, u = X.lame.userData; if (!S.tip) return; const k0 = S.squash ? 1 : 0, e = Math.max(k0, pg), sx = lerp(1, 0.8, e), sy = lerp(1, 0.25, e), sz = lerp(1, 3, e); u.tip.scale.set(sx, sy, sz);
+  if (S.tip.h >= 0.6) { const r1 = strong ? 0.0065 : 0.0042, r0 = S.squash === 2 ? 0.0065 : S.squash ? 0.0042 : 0; const r = lerp(r0, Math.max(r0, r1), pg); u.sq.visible = r > 0.0003; u.sq.scale.set(r * 1.4, r, 1); } }
+function squash3d() { const S = ST.sl, u = X.lame.userData, k = S.squash; u.tip.scale.set(k ? 0.8 : 1, k ? 0.25 : 1, k ? 3 : 1); u.sq.visible = !!(S.tip && k && S.tip.h >= 0.6); const r = k === 2 ? 0.0065 : 0.0042; u.sq.scale.set(r * 1.4, r, 1); u.cracks.visible = !!S.broken; }
 const stageTop = () => gpos(X.stage, [0, 0.0045, 0]);
 function slideToStage() {
   if (isBusy()) return busyToast(); const S = ST.sl; if (S.on) return; const sl = X.lame; look("stage");
@@ -970,7 +997,7 @@ function trashSlide() {
   if (isBusy()) return busyToast(); const S = ST.sl; if (S.on) return toast("Retire d'abord la lame de la platine."); const sl = X.lame;
   go(sl, [{ to: [-0.6, 0.12, -0.36], dur: 1.1, up: 0.08 }, { to: [-0.6, 0.1, -0.36], rot: [0, 0, 1.2], dur: 0.4, up: 0, at: () => {
     Object.assign(S, { drop: 0, tip: null, lam: 0, squash: 0, broken: false, wet: false, seen: {}, bubbles: [] }); ST.prep = null; ST.cls.clear();
-    const u = sl.userData; u.drop.visible = u.tip.visible = u.sq.visible = u.lamP.visible = u.cracks.visible = false; u.tip.scale.set(1, 1, 1); u.lamP.rotation.set(0, 0, 0);
+    const u = sl.userData; lamDone(); u.drop.visible = u.tip.visible = u.sq.visible = u.lamP.visible = u.cracks.visible = false; u.tip.scale.set(1, 1, 1); u.lamP.rotation.set(0, 0, 0);
     log("info", "Préparation jetée ; une lame propre la remplace (le comptage déjà fait est gardé).", null); } }, Object.assign(homeOf("lame"), { dur: 1.0, up: 0.06 })]);
 }
 function setLamp(on) { ST.lamp = on; X.lampM.emissiveIntensity = on ? 0.9 * (0.4 + 0.6 * MV.light) : 0.02; MV.dirty = true; log("info", on ? "Lampe du microscope allumée." : "Lampe éteinte.", "lamp"); }
@@ -1314,6 +1341,7 @@ function tick(dt, rdt = dt) {
   if (ST.q[0] && ST.q[0].obj && ST.q[0].obj.parent && !L.tw && !CAM_FIX.has(camFocus) && !MV.open) { const wp = new THREE.Vector3(); ST.q[0].obj.getWorldPosition(wp); wp.y -= 0.03; const d = wp.sub(L.ctl.target).multiplyScalar(Math.min(1, dt * 3)); L.ctl.target.add(d); L.cam.position.add(d); } if (ST.q.length) camBusy = true; else if (camBusy) { camBusy = false; if (camFocus) look(camFocus); }
   for (const m of LIQS) m.emissive.copy(m.color).multiplyScalar(0.45);
   L.g.updateMatrixWorld();
+  dropTick(dt); if (X.steam) X.steam.tick(Math.min(dt, 0.1));
   if (ST.fall) { const f = ST.fall; f.t += dt; const k = clamp(f.t / f.dur, 0, 1); X.drop.visible = k < 1; X.drop.position.lerpVectors(f.a, f.b, k); X.drop.position.y = lerp(f.a.y, f.b.y, k * k); if (k >= 1) ST.fall = null; }
   if (ST.tipFall) { const f = ST.tipFall; f.t += dt; const k = clamp(f.t / f.dur, 0, 1); X.tips.position.lerpVectors(f.a, f.b, k); X.tips.position.y = lerp(f.a.y, f.b.y, k * k); if (k >= 1) { X.tips.rotation.set(...f.rot); ST.tipFall = null; } }
   // temps de l'expérience (accéléré, mais pas pendant un geste) : fixation, hydrolyse, coloration
