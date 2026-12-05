@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useCallback, memo } from 'react';
 import { focusProfessor } from '../../services/professorFocus';
 import { boardExplaining } from '../../services/boardExplaining';
+import { voixEnCours } from '../../services/voixEnCours';
+import { choisirCible } from '../../services/cibleDuDoigt';
 import 'katex/dist/katex.min.css';
 import {
   renderMixedContent, renderDisplayMath, containsArabic,
@@ -41,6 +43,8 @@ interface LiveLine {
   type?: string; // title | subtitle | text | math | step | box | note | tip | warning | separator
   content: string;
   color?: string;
+  /** Zone du schéma que la ligne résume (id d'annotation) : la ligne et la zone désignent la même chose. */
+  cible?: string;
   /**
    * Les champs des lignes EN BLOC — en-tetes et cellules d'un tableau, choix
    * d'un QCM, noeuds d'une carte mentale. Le tableau en direct ne les lit pas
@@ -372,6 +376,8 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
   // narrate/ask qui remet voiceReveal à 0 faisait disparaître puis réapparaître
   // la dernière ligne écrite (c'est elle qui suivait voiceReveal par défaut).
   const [voiceKey, setVoiceKey] = useState<number | null>(null);
+  /** Ce que le tableau DIT en expliquant (le `say` d'une ligne, une narration) : le doigt va sur ce qu'il nomme. */
+  const [phraseTableau, setPhraseTableau] = useState<string | null>(null);
 
   // ── Question du professeur (step `ask`) : le tableau attend l'élève ──
   const [pendingAsk, setPendingAsk] = useState<{ text: string; options: string[] } | null>(null);
@@ -430,16 +436,6 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
     if (!script || !playing || finished || awaitingReply) return;
     return boardExplaining.begin();
   }, [script, playing, finished, awaitingReply]);
-  useEffect(() => {
-    if (!playing || finished || erasingZone) { focusProfessor(null); return; }
-    const frame = requestAnimationFrame(() => {
-      const action = script?.steps?.[stepIndex]?.action;
-      const drawing = action === 'draw' || action === 'figure' || (action === 'zoom' && script?.steps?.[stepIndex]?.target !== 'text');
-      const lines = textZoneRef.current?.querySelectorAll<HTMLElement>('.live-line');
-      focusProfessor(drawing ? drawZoneRef.current : lines?.[lines.length - 1] || null);
-    });
-    return () => { cancelAnimationFrame(frame); focusProfessor(null); };
-  }, [written, drawn, figure, stepIndex, playing, finished, erasingZone, script]);
   // Zoom piloté par le prof — via ref car défini après play() dans le fichier.
   const zoomToPointRef = useRef<(x: number, y: number, s: number) => void>(() => {});
   // État de la voix du chat, vu depuis la boucle de lecture (voir plus bas).
@@ -619,6 +615,78 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
     paroleRef.current?.();
     paroleRef.current = null;
   }, []);
+
+  // ── Le doigt se pose sur ce que la voix dit À CET INSTANT (05/12/2026) ──
+  //
+  // Il visait toujours la dernière ligne écrite. Or dans la salle du mode libre, le tableau d'un schéma s'écrit
+  // EN SILENCE pendant que la voix du chat explique autre chose : le doigt restait sur « Cycle de Krebs » pendant
+  // que le prof parlait de la mitochondrie. La phrase dite (celle du tableau quand il explique lui-même, sinon le
+  // morceau que la voix du chat joue, publié par la page) choisit la cible : un mot du schéma, une zone du schéma,
+  // ou la ligne de craie qu'elle nomme (services/cibleDuDoigt.js). Rien de nommé : il écrit (la plume), sans
+  // garder le doigt sur une ligne dont on ne parle pas. Les positions viennent de getBoundingClientRect, relu à
+  // chaque image par le tuteur : elles suivent le zoom, le déplacement et le redimensionnement du tableau.
+  const [phraseChat, setPhraseChat] = useState<string | null>(voixEnCours.texte);
+  useEffect(() => voixEnCours.subscribe(setPhraseChat), []);
+  const chercherCible = useCallback((phrase: string): Element | null => {
+    const visible = (el: Element | null | undefined): el is Element => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const elements = new Map<string, Element>();
+    const candidats: { id: string; texte: string; priorite: number }[] = [];
+    textZoneRef.current?.querySelectorAll<HTMLElement>('[data-ligne-craie]').forEach((enveloppe, i) => {
+      const ligne = enveloppe.querySelector('.live-line');
+      if (!visible(ligne)) return;
+      elements.set(`l${i}`, ligne);
+      candidats.push({ id: `l${i}`, texte: ligne.textContent || '', priorite: 1 });
+    });
+    const zone = drawZoneRef.current;
+    if (zone) {
+      const schema = figure?.kind === 'schema' ? getSchemaById(figure.id) : undefined;
+      zone.querySelectorAll('[data-ann-id]').forEach(groupe => {
+        const id = groupe.getAttribute('data-ann-id') || '';
+        const annotation = schema?.annotations.find(a => a.id === id);
+        const forme = groupe.querySelector('rect') || groupe;
+        if (!annotation || !visible(forme)) return;
+        elements.set(`z${id}`, forme);
+        candidats.push({ id: `z${id}`, texte: `${annotation.label} ${annotation.cle || ''}`, priorite: 2 });
+      });
+      zone.querySelectorAll('svg text').forEach((mot, i) => {
+        const texte = (mot.textContent || '').trim();
+        if (!texte || texte.length > 40 || !visible(mot)) return;
+        elements.set(`t${i}`, mot);
+        candidats.push({ id: `t${i}`, texte, priorite: 3 });
+      });
+    }
+    const choisi = choisirCible(phrase, candidats);
+    return choisi ? elements.get(choisi) || null : null;
+  }, [figure]);
+  useEffect(() => {
+    if (erasingZone || (!playing && !finished)) { focusProfessor(null); return; }
+    // Le tableau a la parole : seule SA phrase compte ; sinon c'est le morceau que la voix du chat joue.
+    const tableauParle = !!paroleRef.current && !finished;
+    const phrase = phraseTableau || (tableauParle ? null : phraseChat);
+    const frame = requestAnimationFrame(() => {
+      if (phrase) {
+        const cible = chercherCible(phrase);
+        if (cible) { focusProfessor(cible); return; }
+      }
+      if (finished) { focusProfessor(null); return; }
+      const action = script?.steps?.[stepIndex]?.action;
+      const drawing = action === 'draw' || action === 'figure' || (action === 'zoom' && script?.steps?.[stepIndex]?.target !== 'text');
+      const lines = textZoneRef.current?.querySelectorAll<HTMLElement>('.live-line');
+      const derniere = lines?.[lines.length - 1] || null;
+      if (!tableauParle && (phrase || !voiceEnabled)) {
+        // Le tableau écrit en silence pendant qu'une autre voix parle : il tient la craie le temps d'écrire, puis
+        // rend la main ; il ne montre ni la figure entière ni la ligne finie, dont la voix ne parle pas.
+        focusProfessor(drawing ? null : derniere, { ecritureSeule: true });
+        return;
+      }
+      focusProfessor(drawing ? drawZoneRef.current : derniere);
+    });
+    return () => { cancelAnimationFrame(frame); focusProfessor(null); };
+  }, [written, drawn, figure, stepIndex, playing, finished, erasingZone, script, phraseChat, phraseTableau, voiceEnabled, chercherCible]);
 
   const attendreLeSilence = useCallback(async (runId: number): Promise<boolean> => {
     if (!voiceEnabled) return true;
@@ -864,7 +932,13 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
             }
             // Temps 2 — il explique. Rien ne s'écrit pendant ce temps-là :
             // l'élève regarde la ligne finie et écoute ce qu'elle veut dire.
-            if (explication && !(await dire(explication, runId))) return;
+            if (explication) {
+              // Il explique la ligne : le doigt va sur ce que l'explication nomme (le schéma, sinon la ligne).
+              setPhraseTableau(explication);
+              const suite = await dire(explication, runId);
+              setPhraseTableau(null);
+              if (!suite) return;
+            }
             if (!(await wait(250, runId))) return;
           } else {
             if (!(await wait(entry.revealMs * speedRef.current + 300, runId))) return;
@@ -954,6 +1028,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
             || !!step.simulation?.url;
           if (dit && soundOnRef.current) {
             if (!(await attendreLaParoleDeFond())) return;
+            setPhraseTableau(dit);
             const handle = boardVoice.speak(toSpokenText(dit), langRef.current, undefined, prendreLaParole);
             voiceHandleRef.current = handle;
             if (!playingRef.current) handle.pause();
@@ -961,6 +1036,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
               handle.done,
               wait(animee ? 3500 : 1200, runId),
             ]);
+            setPhraseTableau(null);
             if (voiceHandleRef.current === handle) voiceHandleRef.current = null;
             if (!waited || runId !== runIdRef.current) return;
           } else if (!(await wait(
@@ -1008,7 +1084,9 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
               }
               break;
             }
+            if (soundOnRef.current) setPhraseTableau(text);
             const spoke = await speakAndReveal(text, runId, langRef.current, step.audio_url);
+            setPhraseTableau(null);
             if (runId !== runIdRef.current) return;
             // Son coupé ou voix indisponible : on laisse le temps de lire.
             if (!spoke && !(await wait(narrateDuration(text), runId))) return;
@@ -1753,7 +1831,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
         onDoubleClick={onDoubleClick}
       >
       <div
-        className={`moalim-board-content w-full h-full flex flex-col md:flex-row ${sansDefilement ? 'court:flex-row md:pr-[var(--colonne-tuteur,0px)] court:pr-[var(--colonne-tuteur,0px)]' : ''} ${playing ? '' : 'live-paused'}`}
+        className={`moalim-board-content w-full h-full flex flex-col md:flex-row ${sansDefilement ? 'moalim-board-content--colonne court:flex-row md:pr-[var(--colonne-tuteur,0px)] court:pr-[var(--colonne-tuteur,0px)]' : ''} ${playing ? '' : 'live-paused'}`}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
           transformOrigin: '0 0',
@@ -1780,8 +1858,10 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
         >
           <EnveloppeSansDefilement actif={sansDefilement}>
           {written.map((entry, i) => (
+            // `display: contents` : l'enveloppe ne change rien à la mise en page ; elle dit au doigt quelles lignes
+            // sont de la craie (et quelle zone du schéma chacune résume).
+            <div key={entry.key} style={{ display: 'contents' }} data-ligne-craie="" data-cible={typeof entry.line.cible === 'string' ? entry.line.cible : undefined}>
             <LiveWrittenLine
-              key={entry.key}
               entry={entry}
               isActive={!finished && i === written.length - 1 && erasingZone === null}
               // Seule la ligne que la voix est EN TRAIN de dire se dévoile à
@@ -1793,6 +1873,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
                   : undefined
               }
             />
+            </div>
           ))}
           {written.length === 0 && drawn.length === 0 && !finished && (
             <div className="text-white/30 text-sm italic mt-6 text-center" style={{ fontFamily: "'Patrick Hand', cursive" }}>
@@ -1806,7 +1887,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
         {hasDrawSteps && (
           <div
             ref={drawZoneRef}
-            className={`shrink-0 ${figure?.kind === 'scientific' && figure.spec.engine === 'preset' && figure.spec.presetId === 'svt_ch1_schema_bilan_annote' ? 'md:w-[70%] h-[72%]' : figureSeule ? 'flex-1 w-full h-full' : sansDefilement ? 'md:w-[58%] h-[55%] court:w-[55%] court:h-auto court:border-t-0 court:border-l' : 'md:w-[42%] h-[45%]'} md:h-auto min-h-0 border-t md:border-t-0 md:border-l`}
+            className={`shrink-0 ${figure?.kind === 'scientific' && figure.spec.engine === 'preset' && figure.spec.presetId === 'svt_ch1_schema_bilan_annote' ? 'md:w-[70%] h-[72%]' : figureSeule ? 'flex-1 w-full h-full' : sansDefilement ? 'md:w-[64%] h-[58%] court:w-[64%] court:h-auto court:border-t-0 court:border-l' : 'md:w-[42%] h-[45%]'} md:h-auto min-h-0 border-t md:border-t-0 md:border-l`}
             style={{
               borderColor: 'rgba(255,255,255,0.1)',
               background: 'rgba(0,0,0,0.15)',

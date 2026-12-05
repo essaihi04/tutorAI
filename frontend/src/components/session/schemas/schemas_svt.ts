@@ -147,9 +147,9 @@ export const svt_respiration_cellulaire: ScientificSchema = {
       <text x="40" y="612" font-size="21" fill="${EN_ATP}" font-family="${EN_FONT}">total ≈ 36 à 38 ATP / glucose</text>` },
   ],
   annotations: [
-    { id: 'a1', x: 30, y: 120, width: 300, height: 300, label: 'Glycolyse', description: 'Dans le cytoplasme, le glucose (C₆) est coupé en 2 acides pyruviques (C₃). Bilan : 2 ATP et 2 NADH,H⁺.', color: '#2563eb' },
-    { id: 'a2', x: 430, y: 300, width: 100, height: 100, label: 'Cycle de Krebs', description: 'Dans la matrice mitochondriale, le pyruvate est oxydé complètement : le carbone part en CO₂, les transporteurs sont réduits. Pour 2 tours : 2 ATP, 8 NADH,H⁺ (avec la formation de l’acétyl-CoA) et 2 FADH₂.', color: '#16a34a' },
-    { id: 'a3', x: 670, y: 290, width: 120, height: 220, label: 'Chaîne respiratoire', description: 'Sur la membrane interne, les électrons des transporteurs réduits vont jusqu’à O₂, accepteur final, qui devient H₂O ; le flux de H⁺ fait tourner l’ATP synthase : 32 à 34 ATP.', color: '#dc2626' },
+    { id: 'a1', x: 30, y: 120, width: 300, height: 300, label: 'Glycolyse', cle: 'cytoplasme : glucose → 2 pyruvates, 2 ATP', description: 'Dans le cytoplasme, le glucose (C₆) est coupé en 2 acides pyruviques (C₃). Bilan : 2 ATP et 2 NADH,H⁺.', color: '#2563eb' },
+    { id: 'a2', x: 430, y: 300, width: 100, height: 100, label: 'Cycle de Krebs', cle: 'matrice : CO₂, NADH,H⁺, FADH₂, 2 ATP', description: 'Dans la matrice mitochondriale, le pyruvate est oxydé complètement : le carbone part en CO₂, les transporteurs sont réduits. Pour 2 tours : 2 ATP, 8 NADH,H⁺ (avec la formation de l’acétyl-CoA) et 2 FADH₂.', color: '#16a34a' },
+    { id: 'a3', x: 670, y: 290, width: 120, height: 220, label: 'Chaîne respiratoire', cle: 'membrane interne : O₂ → H₂O, 32 à 34 ATP', description: 'Sur la membrane interne, les électrons des transporteurs réduits vont jusqu’à O₂, accepteur final, qui devient H₂O ; le flux de H⁺ fait tourner l’ATP synthase : 32 à 34 ATP.', color: '#dc2626' },
   ],
   highlights: [
     { id: 'h1', cx: 150, cy: 240, radius: 110, label: 'Glycolyse' },

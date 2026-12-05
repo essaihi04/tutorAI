@@ -1,0 +1,92 @@
+/**
+ * Où le doigt du tuteur se pose pendant qu'une phrase est dite (05/12/2026).
+ *
+ * Règle maison « nombre dit = nombre allumé, le doigt s'y pose » : le doigt va sur ce que la voix nomme à cet
+ * instant — une ligne de craie, ou un élément du schéma (mitochondrie, glycolyse, CO₂…) — et sur rien d'autre.
+ * Faute d'élément nommé, il ne vise rien (le tuteur garde sa colonne) : mieux vaut pas de doigt qu'un doigt faux.
+ *
+ * La phrase peut être en darija écrite en arabe : seuls les mots en lettres latines (les mots techniques, que
+ * l'oral garde en français) et les nombres comptent.
+ */
+
+const INDICES = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+
+/** Mots trop communs pour désigner quoi que ce soit. */
+const MOTS_VIDES = new Set(('les des une dans est sont pour avec sur par qui que quoi aux elle elles ils lui leur '
+  + 'cette ces son ses sous entre comme mais donc car pas plus moins tres tout tous toute toutes fait faire '
+  + 'regarde regardez voici voila ici ainsi alors puis aussi bien encore deja chaque meme autre autres nous vous '
+  + 'the and deux trois quatre cinq six sept huit neuf dix').split(' '));
+
+/** Minuscules, sans accents, indices en chiffres. */
+export function normaliser(texte) {
+  return String(texte || '')
+    .replace(/[₀-₉⁰¹²³⁴-⁹]/g, c => INDICES[c] || c)
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+/** Racine grossière : « pyruvates » et « pyruvate », « mitochondries » et « mitochondrie » se rejoignent. */
+const racine = mot => (mot.length > 4 ? mot.replace(/(es|s|x)$/, '') : mot);
+
+/** Les mots qui désignent : `forts` (racines de 3 lettres et plus) et `nombres`. */
+export function motsCles(texte) {
+  const forts = new Set();
+  const nombres = new Set();
+  for (const jeton of normaliser(texte).match(/[a-z0-9]+/g) || []) {
+    if (/^\d+$/.test(jeton)) { nombres.add(jeton); continue; }
+    if (jeton.length < 3 || MOTS_VIDES.has(jeton)) continue;
+    forts.add(racine(jeton));
+  }
+  return { forts, nombres };
+}
+
+/**
+ * Le candidat que la phrase nomme le mieux, ou null.
+ *
+ * Score = mots forts communs (pesés par leur longueur, jusqu'à 8 lettres), + 0,5 par nombre commun (qui départage « 2 ATP » de « 32 ATP » mais ne suffit jamais
+ * seul). À égalité : la plus haute `priorite` (le schéma passe avant la ligne qui le résume), puis le texte le plus
+ * court (le plus précis).
+ *
+ * @param {string} phrase
+ * @param {{ id: string, texte: string, priorite?: number }[]} candidats
+ * @returns {string | null}
+ */
+export function choisirCible(phrase, candidats) {
+  const dit = motsCles(phrase);
+  if (dit.forts.size === 0) return null;
+  let meilleur = null;
+  for (const candidat of candidats || []) {
+    if (!candidat || !candidat.texte) continue;
+    const cle = motsCles(candidat.texte);
+    // Un mot long et précis (« mitochondrie ») pèse plus qu'un sigle court (« ATP ») que dix éléments portent.
+    let forts = 0;
+    cle.forts.forEach(m => { if (dit.forts.has(m)) forts += Math.min(m.length, 8) / 8; });
+    if (forts === 0) continue;
+    let score = forts;
+    cle.nombres.forEach(n => { if (dit.nombres.has(n)) score += 0.5; });
+    const priorite = candidat.priorite || 0;
+    const longueur = candidat.texte.length;
+    if (!meilleur
+      || score > meilleur.score
+      || (score === meilleur.score && priorite > meilleur.priorite)
+      || (score === meilleur.score && priorite === meilleur.priorite && longueur < meilleur.longueur)) {
+      meilleur = { id: candidat.id, score, priorite, longueur };
+    }
+  }
+  return meilleur ? meilleur.id : null;
+}
+
+/**
+ * La ligne de craie d'un intitulé de schéma : l'intitulé et seulement les mots-clés qui le suivent.
+ * `cle` (écrite à la main dans le schéma) d'abord ; sinon le « Bilan : … » de la description s'il est court ;
+ * sinon l'intitulé seul. La description entière reste dans la voix et dans la bulle du schéma.
+ */
+export function ligneDeCraie(intitule, description, cle) {
+  const titre = String(intitule || '').trim();
+  const resume = String(cle || '').trim();
+  if (resume) return titre ? `${titre} → ${resume}` : resume;
+  const bilan = /bilan\s*:\s*([^.;]+)/i.exec(String(description || ''));
+  if (titre && bilan && bilan[1].trim().split(/\s+/).length <= 7) return `${titre} → ${bilan[1].trim()}`;
+  return titre || String(description || '').trim().split(/\s+/).slice(0, 8).join(' ');
+}

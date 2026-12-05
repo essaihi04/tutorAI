@@ -243,8 +243,10 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
 
   // Tableau : il vole vers la ligne écrite et, tant que la plume ✍️ avance, il écrit lui-même.
   useEffect(() => {
-    let element: HTMLElement | null = null;
+    let element: Element | null = null;
     let frame = 0, deadline = 0;
+    // (05/12/2026) « écriture seule » : il suit la plume, puis rend la main dès que la ligne est écrite.
+    let ecritureSeule = false, plumeVue = false, debut = 0;
     const same = (a: DOMRect, b: DOMRect) => Math.abs(a.x - b.x) < .5 && Math.abs(a.y - b.y) < .5 && Math.abs(a.width - b.width) < .5 && Math.abs(a.height - b.height) < .5;
     const track = () => {
       if (!element?.isConnected) { setFocus(null); return; }
@@ -254,11 +256,12 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
       const penBounds = element.querySelector<HTMLElement>('.live-pen')?.getBoundingClientRect();
       const writing = !!penBounds && penBounds.width > 0;
       // Une ligne longue peut s'écrire plus de 6,5 s : tant que la plume avance, il la garde en main.
-      if (writing) deadline = Math.max(deadline, now + 2000);
+      if (writing) { deadline = Math.max(deadline, now + 2000); plumeVue = true; }
+      if (ecritureSeule && !writing && (plumeVue || now > debut + 700)) { element = null; setFocus(null); return; }
       if (now > deadline) { element = null; setFocus(null); return; }
       const rect = writing ? new DOMRect(penBounds!.left - 2, penBounds!.top + penBounds!.height * 0.55, 4, 4) : bounds;
       if (visible) {
-        const point = writing ? { x: rect.left, y: rect.top } : { x: bounds.right - 14, y: bounds.top + bounds.height / 2 };
+        const point = writing ? { x: rect.left, y: rect.top } : { x: Math.max(bounds.left + bounds.width / 2, bounds.right - 14), y: bounds.top + bounds.height / 2 };
         fly(reachPosition(point, writing, rig.current, null, discret, colonneStricte));
         aimSide(point);
       }
@@ -267,10 +270,15 @@ export default function AIAvatar({ isSpeaking, isProcessing, processingStage, is
     };
     const receive = (event: Event) => {
       cancelAnimationFrame(frame);
-      const candidate = (event as CustomEvent<unknown>).detail;
-      element = candidate instanceof HTMLElement && candidate.isConnected ? candidate : null;
+      // La ligne, la zone ou l'élément du schéma (un <text> ou un <rect> SVG est un Element, pas un HTMLElement).
+      const detail = (event as CustomEvent<unknown>).detail as { element?: unknown; ecritureSeule?: boolean } | Element | null;
+      const candidate = detail instanceof Element ? detail : detail?.element;
+      element = candidate instanceof Element && candidate.isConnected ? candidate : null;
+      ecritureSeule = !(detail instanceof Element) && !!detail?.ecritureSeule;
+      plumeVue = false;
       if (!element) { setFocus(null); return; }
-      deadline = performance.now() + 6500;
+      debut = performance.now();
+      deadline = debut + 6500;
       track();
     };
     window.addEventListener(PROFESSOR_FOCUS, receive);

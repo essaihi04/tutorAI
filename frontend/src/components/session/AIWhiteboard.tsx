@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { getSchemaById } from './schemas';
 import type { ScientificControlCommand, ScientificSimulationUpdate, ScientificVisualSpec } from './scientific/types';
 import LiveBoard, { type LiveScript } from './LiveBoard';
+import { ligneDeCraie } from '../../services/cibleDuDoigt';
 
 // Types for drawing elements
 interface DrawPoint {
@@ -187,19 +188,22 @@ function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: strin
   // schéma, donc dites à voix haute par le tableau — c'est exactement ce qu'un
   // professeur fait en désignant sa planche du doigt.
   //
-  // La borne à six lignes n'est pas décorative : au-delà, la colonne défile et
-  // l'élève ne voit plus la figure dont on lui parle.
-  const annotations = (getSchemaById(schemaId)?.annotations || []).slice(0, 6);
+  // La borne (titre + cinq lignes, comme la craie du mode libre) n'est pas décorative : au-delà, la colonne défile
+  // et l'élève ne voit plus la figure dont on lui parle.
+  //
+  // (05/12/2026) Mais la craie ne recopie plus la phrase entière : « Glycolyse : Dans le cytoplasme, le glucose (C₆)
+  // est coupé en 2 acides pyruviques… » faisait un paragraphe par intitulé. Elle écrit l'intitulé et ses mots-clés
+  // (`cle` du schéma, sinon son bilan court, sinon l'intitulé seul) ; la phrase entière se DIT (`say`) quand le
+  // tableau a la parole, et reste dans la bulle de l'annotation. La ligne garde l'id de sa zone (`cible`).
+  const annotations = (getSchemaById(schemaId)?.annotations || []).slice(0, 5);
   for (const annotation of annotations) {
     const intitule = (annotation.label || '').trim();
     const explication = (annotation.description || '').trim();
     if (!intitule && !explication) continue;
     steps.push({
       action: 'write',
-      line: {
-        type: 'text',
-        content: intitule && explication ? `${intitule} : ${explication}` : intitule || explication,
-      },
+      line: { type: 'text', content: ligneDeCraie(intitule, explication, annotation.cle), cible: annotation.id },
+      ...(explication ? { say: explication } : {}),
     });
   }
 

@@ -34,6 +34,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
+from app.services.craie_courte import CONSIGNE_CRAIE
+
 DATA = Path(__file__).resolve().parents[2] / "data"
 COURS = DATA / "courses"
 MANQUES = DATA / "banque_manques.jsonl"
@@ -456,7 +458,7 @@ def bloc_prompt(choisis: list[dict], methode: Optional[dict] = None) -> str:
     entete = "── BANQUE : figures prêtes pour CE tour (c'est TOI qui choisis) ──\n"
     if not choisis:
         return (entete + "Rien de prêt dans la banque pour cette question. Un tableau court suffit ; ne dessine une "
-                "figure toi-même (ligne scientific) que si l'idée doit absolument se voir.")
+                "figure toi-même (ligne scientific) que si l'idée doit absolument se voir.\n" + CONSIGNE_CRAIE)
     lignes = [
         f"- {it['id']} | {METHODES.get(it.get('methode', ''), TYPES.get(it['type'], it['type']))} | {it['titre']}"
         + (f" ({it['chapitre']})" if it["chapitre"] and it["chapitre"] not in it["titre"] else "")
@@ -485,7 +487,8 @@ def bloc_prompt(choisis: list[dict], methode: Optional[dict] = None) -> str:
         "de la notion exacte (ex. <exam_exercise>svt_ch2_role_muscle_strie_squelettique:C2 myogramme sommation "
         "tétanos</exam_exercise>). Sans compétence visée : les mots-clés seuls. Seuls les exercices du national "
         "câblés sur cette compétence et ces notions s'ouvrent. L'exercice s'ouvre tout "
-        "seul quand tu as fini de parler : ne lis pas l'énoncé, ne donne pas la réponse, pas de tableau."
+        "seul quand tu as fini de parler : ne lis pas l'énoncé, ne donne pas la réponse, pas de tableau.\n- "
+        + CONSIGNE_CRAIE
     )
 
 

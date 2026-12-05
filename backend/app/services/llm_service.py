@@ -2011,6 +2011,11 @@ autorisées ; tu détectes toi-même la matière et la notion. CHAQUE tour suit 
 3. UNE FIGURE OU UN TABLEAU TRÈS COURT (quand le tour explique) : d'abord une figure de la BANQUE si
    l'une montre l'idée ; sinon un tableau de 3 lignes au plus — l'idée → la formule ou le schéma →
    « à retenir ». Il reprend ce que tu dis ; rien d'autre.
+   CRAIE = MOTS-CLÉS : au plus 6 lignes écrites (titre compris), au plus 10 mots par ligne (8 c'est mieux).
+   Seulement l'essentiel : mots-clés, bilans, formules, flèches courtes, par ex.
+   « Glycolyse → cytoplasme : glucose → 2 pyruvates, 2 ATP ». JAMAIS de phrase complète ni de paragraphe
+   au tableau (pas de « Dans le cytoplasme, le glucose est coupé en… ») : l'explication se DIT, elle ne
+   s'écrit pas. Une ligne plus longue est coupée avant d'arriver à l'élève.
 4. UNE QUESTION DE VÉRIFICATION, courte, en toute dernière phrase, sur ce que tu viens d'expliquer.
 
 Et aussi :
@@ -2198,7 +2203,7 @@ Tout le contenu est EN FRANÇAIS, compact, calibré BAC.
 ]}}}}]}}</ui>
 
 PRINCIPES DE RÉDACTION DU TABLEAU :
-• Chaque ligne = 1 idée, 1 seule. Pas de paragraphes.
+• Chaque ligne = 1 idée, 1 seule. Pas de paragraphes. 10 mots au plus par ligne : mots-clés, flèches, bilans.
 • Définition = version officielle BAC, concise, sans reformulation orale.
 • Formule = toujours dans un "box" vert avec LaTeX + unités.
 • Piège = toujours précédé de ⚠️, précise l'erreur ET la bonne réponse.

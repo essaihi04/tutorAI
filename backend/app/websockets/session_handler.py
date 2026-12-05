@@ -4672,6 +4672,16 @@ RÈGLES :
         if _ecrit_en_arabe(title):
             title = "Cours en direct"
 
+        # (05/12/2026) Mode libre : la craie ne porte que les mots-clés — lignes courtes, peu de lignes. Le prompt le
+        # demande ; ici le garde-fou découpe ou resserre ce qui déborde encore (services/craie_courte.py).
+        if getattr(self, "session_mode", "") == "libre":
+            from app.services.craie_courte import raccourcir_lignes
+            lines, retouches = raccourcir_lignes(lines)
+            if retouches:
+                _safe_log(f"[Board] craie courte : {retouches} ligne(s) découpée(s), resserrée(s) ou écartée(s)")
+            if not lines:
+                return
+
         if self._board_is_live_renderable(lines):
             steps = self._board_lines_to_live_steps(lines)
             if steps:

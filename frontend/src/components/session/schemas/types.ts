@@ -10,6 +10,11 @@ export interface SchemaAnnotation {
   height: number;
   label: string;
   description: string;
+  /**
+   * Ce que la craie écrit à côté de l'intitulé : les mots-clés seulement (« cytoplasme : glucose → 2 pyruvates,
+   * 2 ATP »). La description entière se dit et reste dans la bulle du schéma (05/12/2026).
+   */
+  cle?: string;
   color?: string;
 }
 

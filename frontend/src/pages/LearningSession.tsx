@@ -18,6 +18,7 @@ import {
 } from '../services/api';
 import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
+import { voixEnCours } from '../services/voixEnCours';
 import { audioUnlock } from '../services/audioUnlock';
 import VoiceInput from '../components/session/VoiceInput';
 import AIAvatar, { type LabControlCommand, useColonneTuteur } from '../components/session/AIAvatar';
@@ -824,7 +825,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const audioReceivedRef = useRef(false);
   const pendingMediaRef = useRef<any>(null);
   const lastAiTextRef = useRef<string>('');
-  const audioChunksRef = useRef<Array<{index: number, audio: string, format: string}>>([]);
+  const audioChunksRef = useRef<Array<{index: number, audio: string, format: string, text?: string}>>([]);
   const isPlayingChunksRef = useRef(false);
   const expectedChunksRef = useRef<number>(0);
   /**
@@ -905,9 +906,35 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   /** Le contexte audio de l'application — partagé, jamais recréé ici. */
   const contexteAudio = (): AudioContext | null => audioUnlock.context();
 
+  /**
+   * Flux PCM (05/12/2026) : il n'apporte pas son texte. La phrase dite est ESTIMÉE sur l'horloge de lecture, au
+   * prorata des caractères du texte de la réponse (≈ 14 caractères par seconde), pour que le doigt du tuteur suive
+   * à peu près la voix ; les morceaux, eux, portent leur texte exact.
+   */
+  const suiviFluxRef = useRef<{ debut: number | null; minuteur: number } | null>(null);
+  const derniereReponseRef = useRef('');
+  const arreterSuiviFlux = () => {
+    if (suiviFluxRef.current) window.clearInterval(suiviFluxRef.current.minuteur);
+    suiviFluxRef.current = null;
+  };
+  const lancerSuiviFlux = (ctx: AudioContext) => {
+    if (suiviFluxRef.current) return;   // le second flux d'un même tour continue le premier
+    const suivi = { debut: null as number | null, minuteur: 0 };
+    suivi.minuteur = window.setInterval(() => {
+      if (suivi.debut === null) return;
+      const phrases = derniereReponseRef.current.split(/(?<=[.!?؟؛\n])\s+/).map(p => p.trim()).filter(Boolean);
+      const ecoule = (ctx.currentTime - suivi.debut) * TTS_PLAYBACK_RATE;
+      let fin = 0;
+      const enCours = phrases.find(p => { fin += p.length / 14; return ecoule < fin; });
+      voixEnCours.publier(enCours ?? null);
+    }, 250);
+    suiviFluxRef.current = suivi;
+  };
+
   const demarrerFluxPcm = (sampleRate: number) => {
     const ctx = contexteAudio();
     if (!ctx) return;
+    lancerSuiviFlux(ctx);
     fluxSampleRateRef.current = sampleRate;
     fluxTermineRef.current = false;
     // Le prof parle en deux temps : l'ouverture pendant qu'il rédige, la
@@ -991,6 +1018,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       depart = maintenant + avanceRef.current;
     }
     premierBlocRef.current = false;
+    if (suiviFluxRef.current && suiviFluxRef.current.debut === null) suiviFluxRef.current.debut = depart;
     source.start(depart);
     prochainDepartRef.current = depart + buffer.duration / TTS_PLAYBACK_RATE;
 
@@ -1164,6 +1192,18 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     const t = setTimeout(ouvrirExamenEnAttente, examVuParlerRef.current ? 1500 : 8000);
     return () => clearTimeout(t);
   }, [examEnAttente, isSpeaking, isProcessing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // La voix s'est tue (fin, coupure par l'élève, tableau qui prend la parole) : plus de phrase en cours, le doigt
+  // ne vise plus rien de ce qu'elle disait.
+  useEffect(() => {
+    if (isSpeaking) return;
+    arreterSuiviFlux();
+    voixEnCours.publier(null);
+  }, [isSpeaking]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le texte de la dernière réponse du professeur, pour estimer la phrase dite pendant un flux PCM.
+  useEffect(() => {
+    derniereReponseRef.current = [...conversation].reverse().find(m => m.speaker === 'ai')?.text ?? '';
+  }, [conversation]);
   useEffect(() => {
     if (!examEnAttente) return;
     const t = setTimeout(ouvrirExamenEnAttente, 60000);
@@ -1354,7 +1394,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       audioChunksRef.current.push({
         index: data.chunk_index,
         audio: data.audio,
-        format: data.format
+        format: data.format,
+        // le texte du morceau : quand il se joue, le doigt du tuteur va sur ce qu'il nomme (voixEnCours)
+        text: typeof data.text === 'string' ? data.text : undefined,
       });
       audioChunksRef.current.sort((a, b) => a.index - b.index);
       expectedChunksRef.current = data.total_chunks;
@@ -1831,7 +1873,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       if (chunk) {
         const total = totalChunksFinalRef.current || expectedChunksRef.current;
         console.log(`[Audio] Playing chunk ${nextIndex + 1}/${total}`);
-        playAudioChunk(chunk.audio, chunk.format, () => {
+        playAudioChunk(chunk.audio, chunk.format, chunk.text, () => {
           nextIndex++;
           if (fileEpuisee()) {
             terminerFile('All chunks played');
@@ -1881,7 +1923,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     playNext();
   };
 
-  const playAudioChunk = (base64Audio: string, mimeType: string, onEnd: () => void) => {
+  const playAudioChunk = (base64Audio: string, mimeType: string, texte: string | undefined, onEnd: () => void) => {
     const byteCharacters = atob(base64Audio);
     const byteNumbers = new Array(byteCharacters.length);
     for (let i = 0; i < byteCharacters.length; i += 1) {
@@ -1897,6 +1939,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     
     audio.onplay = () => {
       setSpeaking(true);
+      voixEnCours.publier(texte ?? null);
       revealPendingMedia();
     };
     
