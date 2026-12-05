@@ -46,9 +46,9 @@ export const PHYS_CH9_OX_RED_RECONNAITRE: ScientificSchema = {
       ${txt(450, 50, 'Qui gagne, qui perd des électrons ?', { t: 26, c: P.control, a: 'middle' })}
       ${txt(450, 225, 'Zn(s)  +  Cu²⁺(aq)  →  Zn²⁺(aq)  +  Cu(s)', { t: 34, a: 'middle' })}` },
     { id: 'reduction', label: 'Cu²⁺ gagne 2 e⁻', delay: 500, svgContent: `
-      <path d="M392 182 C430 105 600 105 680 182" fill="none" stroke="${P.alert}" stroke-width="3.5" marker-end="url(#ch9-oxred-alert-arrow)"/>
-      ${txt(540, 100, 'Cu²⁺ + 2e⁻ → Cu : il GAGNE 2 e⁻', { t: 21, c: P.alert, a: 'middle' })}
-      ${txt(540, 130, 'réduction → Cu²⁺ est l’OXYDANT', { t: 21, c: P.alert, a: 'middle' })}` },
+      <path d="M392 182 C440 140 600 140 680 182" fill="none" stroke="${P.alert}" stroke-width="3.5" marker-end="url(#ch9-oxred-alert-arrow)"/>
+      ${txt(540, 92, 'Cu²⁺ + 2e⁻ → Cu : il GAGNE 2 e⁻', { t: 21, c: P.alert, a: 'middle' })}
+      ${txt(540, 120, 'réduction → Cu²⁺ est l’OXYDANT', { t: 21, c: P.alert, a: 'middle' })}` },
     { id: 'oxydation', label: 'Zn perd 2 e⁻', delay: 1000, svgContent: `
       <path d="M190 245 C240 330 440 330 520 245" fill="none" stroke="${P.positive}" stroke-width="3.5" marker-end="url(#ch9-oxred-green-arrow)"/>
       ${txt(355, 345, 'Zn → Zn²⁺ + 2e⁻ : il PERD 2 e⁻', { t: 21, c: P.positive, a: 'middle' })}
@@ -193,13 +193,12 @@ export const PHYS_CH9_ECHELLE_DUREES: ScientificSchema = {
       ${[[0.1, '0,1 s'], [1, '1 s'], [60, '1 min'], [3600, '1 h'], [86400, '1 jour'], [31536000, '1 an']].map(([s, l]) => `<line x1="${ex(+s)}" y1="252" x2="${ex(+s)}" y2="268" stroke="${P.ink}" stroke-width="2"/>${txt(ex(+s), 292, String(l), { t: 17, c: P.muted, a: 'middle' })}`).join('')}` },
     { id: 'zones', label: 'Rapide / lente', delay: 500, svgContent: `
       <rect x="70" y="80" width="${ex(1) - 70}" height="150" rx="14" fill="${P.positive}" fill-opacity="0.08" stroke="${P.positive}" stroke-width="2.5"/>
-      ${txt((70 + ex(1)) / 2, 110, 'RAPIDE', { t: 23, c: P.positive, a: 'middle' })}${txt((70 + ex(1)) / 2, 136, 'on ne voit', { t: 17, c: P.positive, a: 'middle' })}${txt((70 + ex(1)) / 2, 158, 'pas l’évolution', { t: 17, c: P.positive, a: 'middle' })}
+      ${txt((70 + ex(1)) / 2, 110, 'RAPIDE', { t: 20, c: P.positive, a: 'middle' })}${txt((70 + ex(1)) / 2, 140, 'quasi', { t: 16, c: P.positive, a: 'middle' })}${txt((70 + ex(1)) / 2, 162, 'instantanée', { t: 16, c: P.positive, a: 'middle' })}
       <rect x="${ex(1) + 10}" y="80" width="${850 - ex(1) - 10}" height="150" rx="14" fill="${P.observed}" fill-opacity="0.06" stroke="${P.observed}" stroke-width="2.5"/>
       ${txt((ex(1) + 860) / 2, 110, 'LENTE : on peut suivre l’évolution (secondes, minutes, heures…)', { t: 20, c: P.observed, a: 'middle' })}` },
     { id: 'exemples', label: 'Exemples', delay: 1000, svgContent: `
       <circle cx="${ex(0.2)}" cy="200" r="7" fill="${P.positive}"/>${txt(ex(0.2), 330, 'précipité', { t: 17, c: P.positive, a: 'middle' })}${txt(ex(0.2), 352, 'Ag⁺ + Cl⁻', { t: 17, c: P.positive, a: 'middle' })}
-      <circle cx="${ex(0.5)}" cy="180" r="7" fill="${P.positive}"/>${txt(ex(0.5) + 30, 390, 'titrage (I₂ + S₂O₃²⁻)', { t: 17, c: P.positive, a: 'middle' })}
-      <line x1="${ex(0.5)}" y1="188" x2="${ex(0.5) + 20}" y2="372" stroke="${P.positive}" stroke-width="1.2" stroke-dasharray="4 4"/>
+      ${txt(ex(0.2) + 40, 384, 'titrage du diiode', { t: 17, c: P.positive, a: 'middle' })}
       <circle cx="${ex(1200)}" cy="200" r="7" fill="${P.observed}"/>${txt(ex(1200), 330, 'H₂O₂ + I⁻', { t: 17, c: P.observed, a: 'middle' })}${txt(ex(1200), 352, '(minutes)', { t: 17, c: P.observed, a: 'middle' })}
       <circle cx="${ex(86400 * 3)}" cy="200" r="7" fill="${P.observed}"/>${txt(ex(86400 * 3), 330, 'estérification', { t: 17, c: P.observed, a: 'middle' })}${txt(ex(86400 * 3), 352, '(jours)', { t: 17, c: P.observed, a: 'middle' })}
       <circle cx="${ex(31536000)}" cy="200" r="7" fill="${P.observed}"/>${txt(ex(31536000) - 10, 330, 'rouille du fer', { t: 17, c: P.observed, a: 'middle' })}${txt(ex(31536000) - 10, 352, '(années)', { t: 17, c: P.observed, a: 'middle' })}` },
