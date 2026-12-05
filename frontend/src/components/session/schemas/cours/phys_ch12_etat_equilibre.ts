@@ -360,8 +360,8 @@ export const PHYS_CH12_CROQUIS_CONDUCTIMETRIE: ScientificSchema = {
       ${frac(250, 258, 'σ', 'λ(H₃O⁺) + λ(CH₃COO⁻)', 210, { s: 20 })}
       ${t(362, 266, '=', { s: 21 })}${frac(460, 258, '4,6·10⁻³', '39,09·10⁻³', 120, { s: 20 })}
       ${t(530, 266, '= 0,118 mol/m³', { s: 21, c: VIOLET })}
-      <path d="M680 272 C 700 300 700 320 680 334" fill="none" stroke="${ROSE}" stroke-width="2.4" marker-end="url(#ch12-co-f)"/>
-      ${t(706, 308, '÷ 1000', { s: 20, c: ROSE })}
+      ${marqueur('ch12-co-r', ROSE)}<path d="M540 278 C 515 296 515 316 528 328" fill="none" stroke="${ROSE}" stroke-width="2.4" marker-end="url(#ch12-co-r)"/>
+      ${t(506, 314, '÷ 1000', { s: 20, c: ROSE, a: 'end' })}
       ${t(530, 346, '= 1,18·10⁻⁴ mol/L', { s: 21, c: VIOLET })}
       ${t(40, 410, 'τ =', { s: 22, c: ORANGE })}${frac(120, 402, '[H₃O⁺]' + sub('éq'), 'C', 90, { s: 20, c: ORANGE })}${t(176, 410, '=', { s: 22 })}${frac(260, 402, '1,18·10⁻⁴', '1,0·10⁻³', 110, { s: 19 })}${t(322, 410, '= 0,118', { s: 22, c: ORANGE })}
       ${t(470, 410, 'K =', { s: 22 })}${frac(580, 402, 'C·τ' + sup('2'), '1 − τ', 70, { s: 20 })}${t(624, 410, '=', { s: 22 })}${t(650, 410, '1,58·10⁻⁵', { s: 24, c: VERT })}` },
@@ -408,17 +408,17 @@ export const PHYS_CH12_CROQUIS_TAU_FACTEURS: ScientificSchema = {
       <line x1="${TG.x0}" y1="${TG.y0}" x2="${TG.x0}" y2="${TG.y0 - TG.h - 26}" stroke="${P.muted}" stroke-width="2" marker-end="url(#ch12-tf-ax)"/>
       ${[-4, -3, -2, -1].map(lc => `<line x1="${XT(lc)}" y1="${TG.y0 - 5}" x2="${XT(lc)}" y2="${TG.y0 + 5}" stroke="${P.muted}" stroke-width="1.6"/>${t(XT(lc), TG.y0 + 28, '10' + sup(String(lc).replace('-', '−')), { s: 18, c: P.muted, a: 'middle' })}`).join('')}
       ${[0.25, 0.5, 0.75, 1].map(v => `<line x1="${TG.x0 - 5}" y1="${YT(v)}" x2="${TG.x0 + 5}" y2="${YT(v)}" stroke="${P.muted}" stroke-width="1.6"/>${t(TG.x0 - 10, YT(v) + 6, String(v).replace('.', ','), { s: 17, c: P.muted, a: 'end' })}`).join('')}
-      ${t(TG.x0 + TG.w + 20, TG.y0 + 30, 'C (mol/L)', { s: 18, a: 'end' })}${t(TG.x0 + 12, TG.y0 - TG.h - 14, 'τ', { s: 24, c: ORANGE })}` },
+      ${t(TG.x0 + TG.w + 20, TG.y0 + 58, 'C (mol/L)', { s: 18, a: 'end' })}${t(TG.x0 + 12, TG.y0 - TG.h - 14, 'τ', { s: 24, c: ORANGE })}` },
     { id: 'courbes', label: 'Les deux courbes (calculées)', delay: 500, svgContent: `
       <path d="${cheminTau(KM)}" fill="none" stroke="${VIOLET}" stroke-width="3.2" stroke-linecap="round"/>
       <path d="${cheminTau(KA)}" fill="none" stroke="${CYAN}" stroke-width="3.2" stroke-linecap="round"/>
-      ${t(XT(-3.75), YT(tauDe(KM, 10 ** -3.75)) - 18, 'méthanoïque K = 1,8·10⁻⁴', { s: 17, c: VIOLET })}
-      ${t(XT(-1.9), YT(tauDe(KA, 10 ** -1.9)) - 30, 'éthanoïque', { s: 17, c: CYAN })}${t(XT(-1.9), YT(tauDe(KA, 10 ** -1.9)) - 10, 'K = 1,6·10⁻⁵', { s: 17, c: CYAN })}` },
+      <line x1="${XT(-2.6)}" y1="${YT(0.92)}" x2="${XT(-2.35)}" y2="${YT(0.92)}" stroke="${VIOLET}" stroke-width="3.2"/>${t(XT(-2.3), YT(0.92) + 6, 'méthanoïque K = 1,8·10⁻⁴', { s: 17, c: VIOLET })}
+      <line x1="${XT(-2.6)}" y1="${YT(0.82)}" x2="${XT(-2.35)}" y2="${YT(0.82)}" stroke="${CYAN}" stroke-width="3.2"/>${t(XT(-2.3), YT(0.82) + 6, 'éthanoïque K = 1,6·10⁻⁵', { s: 17, c: CYAN })}` },
     { id: 'lectures', label: 'Les deux lectures', delay: 1000, svgContent: `
       ${pt(KA, -2, CYAN)}${pt(KA, -3, CYAN)}${pt(KM, -2, VIOLET)}
       <path d="M${XT(-2) - 8} ${YT(tauDe(KA, 1e-2)) - 10} L${XT(-3) + 10} ${YT(tauDe(KA, 1e-3)) + 8}" fill="none" stroke="${VERT}" stroke-width="2.4" stroke-dasharray="6 5" marker-end="url(#ch12-tf-vert)"/>
       <path d="M${XT(-2)} ${YT(tauDe(KA, 1e-2)) - 10} L${XT(-2)} ${YT(tauDe(KM, 1e-2)) + 10}" fill="none" stroke="${VERT}" stroke-width="2.4" stroke-dasharray="6 5" marker-end="url(#ch12-tf-vert)"/>
-      ${t(XT(-2) + 10, YT(tauDe(KA, 1e-2)) + 26, '0,039', { s: 16, c: CYAN })}${t(XT(-3) - 8, YT(tauDe(KA, 1e-3)) - 12, '0,12', { s: 16, c: CYAN, a: 'end' })}${t(XT(-2) + 10, YT(tauDe(KM, 1e-2)) - 6, '0,13', { s: 16, c: VIOLET })}` },
+      ${t(XT(-2) + 14, YT(tauDe(KA, 1e-2)) + 4, '0,039', { s: 16, c: CYAN })}${t(XT(-3) - 8, YT(tauDe(KA, 1e-3)) - 12, '0,12', { s: 16, c: CYAN, a: 'end' })}${t(XT(-2) + 10, YT(tauDe(KM, 1e-2)) - 6, '0,13', { s: 16, c: VIOLET })}` },
     { id: 'bilan', label: 'Bilan', delay: 1500, svgContent: `
       ${cadre(540, 76, 340, 112, VERT, 2.2)}${t(556, 108, 'même K, C ÷ 10 (diluer)', { s: 19, c: VERT })}${t(556, 140, 'τ : 0,039 → 0,12', { s: 19, c: VERT })}${t(556, 170, 'τ augmente', { s: 19, c: VERT })}
       ${cadre(540, 204, 340, 112, VERT, 2.2)}${t(556, 236, 'même C = 1,0·10⁻² mol/L', { s: 19, c: VERT })}${t(556, 268, 'K plus grande → τ plus grand', { s: 19, c: VERT })}${t(556, 298, '0,039 (éthanoïque) < 0,13', { s: 18, c: VERT })}
@@ -450,10 +450,10 @@ export const PHYS_CH12_CROQUIS_REDIGER_NATIONAL: ScientificSchema = {
       ${t(450, 38, 'Au national : cinq étapes, dans l’ordre', { s: 26, c: JAUNE, a: 'middle' })}` },
     { id: 'etapes', label: 'Les étapes', delay: 400, svgContent: [
       ['1', 'L’équation, avec les états', 'AH' + sub('(aq)') + ' + H₂O' + sub('(l)') + ' ⇌ A⁻' + sub('(aq)') + ' + H₃O⁺' + sub('(aq)')],
-      ['2', 'L’expression littérale', 'Q' + sub('r,éq') + ' = [A⁻]' + sub('éq') + '·[H₃O⁺]' + sub('éq') + ' / [AH]' + sub('éq')],
+      ['2', 'L’expression littérale', 'Q' + sub('r,éq') + ' : [A⁻]' + sub('éq') + '·[H₃O⁺]' + sub('éq') + ' en haut, [AH]' + sub('éq') + ' en bas'],
       ['3', 'Le tableau d’avancement', 'x' + sub('éq') + ' = [H₃O⁺]' + sub('éq') + '·V ; [AH]' + sub('éq') + ' = C − [H₃O⁺]' + sub('éq')],
       ['4', 'L’application numérique', 'on remplace : C en mol/L, τ sans unité'],
-      ['5', 'Le résultat, sans unité', 'Q' + sub('r,éq') + ' = 5,0·10⁻⁴ (2022 R : C·τ²/(1 − τ))'],
+      ['5', 'Le résultat, sans unité', 'Q' + sub('r,éq') + ' = 5,0·10⁻⁴ (national 2022 R)'],
     ].map(([n, titre, ex], i) => {
       const y = 92 + i * 80;
       return `<circle cx="64" cy="${y + 14}" r="22" fill="none" stroke="${JAUNE}" stroke-width="2.6"/>${t(64, y + 22, n, { s: 22, c: JAUNE, a: 'middle' })}

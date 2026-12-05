@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>De la courbe L = f(1/a) à λ — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-lumineuses-tableau/lumiere.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Quatre mesures (a, 1/a, L) s'allument une à une dans le tableau et se placent sur le graphique L = f(1/a) ; la droite passant par l'origine est tracée, sa pente est lue avec un triangle, identifiée à 2λD, et λ = 650 nm en sort"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/physics/ondes-lumineuses-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026) — Exploiter la courbe L = f(1/a) : de la pente à λ.
+ * Mesures (D = 2,0 m, laser inconnu) : a = 0,40 ; 0,20 ; 0,10 ; 0,08 mm → 1/a = 2,5 ; 5 ; 10 ; 12,5 mm⁻¹ → L = 0,65 ; 1,30 ;
+ * 2,60 ; 3,25 cm. Chaque mesure s'allume puis son point se place (règle 16 : un à la fois). La droite (calculée) passe par
+ * l'origine ; pente lue entre O et (20 mm⁻¹ ; 5,2 cm) : k = 5,2·10⁻² / 2,0·10⁴ = 2,6·10⁻⁶ m² ; L = 2λD·(1/a) → k = 2λD →
+ * λ = k/(2D) = 6,5·10⁻⁷ m = 650 nm. Couleurs : Lexique.maths.ROLES (courbe cyan, points jaunes, pente orange).
+ */
+const { Anim, Peint } = window.BanqueOL;
+const ROLES = (window.Lexique && window.Lexique.maths && window.Lexique.maths.ROLES) || {};
+const coul = (r, d) => (ROLES[r] && (ROLES[r].craie || ROLES[r].couleur)) || d;
+const C_COURBE = coul('courbe', 'cyan'), C_POINT = coul('point', 'jaune'), C_PENTE = coul('tangente', 'orange');
+const MES = [[0.40, 2.5, 0.65], [0.20, 5, 1.30], [0.10, 10, 2.60], [0.08, 12.5, 3.25]];
+const G = { x0: 64, y0: 330, w: 330, h: 270, xmax: 25, ymax: 7 };
+const X = u => G.x0 + G.w * u / G.xmax, Y = v => G.y0 - G.h * v / G.ymax;
+const fr = window.Tableau.fr;
+const A = Anim({
+  id: 'banque_ol_courbe_pente', titre: 'De la courbe L = f(1/a) à λ', canvas: document.getElementById('canvas'),
+  moments: [
+    ['p1', 1.8, 'mesure 1 : a = 0,40 mm, 1/a = 2,5 mm⁻¹, L = 0,65 cm'],
+    ['p2', 3.4, 'mesure 2 : a = 0,20 mm, 1/a = 5 mm⁻¹, L = 1,30 cm'],
+    ['p3', 5.0, 'mesure 3 : a = 0,10 mm, 1/a = 10 mm⁻¹, L = 2,60 cm'],
+    ['p4', 6.6, 'mesure 4 : a = 0,08 mm, 1/a = 12,5 mm⁻¹, L = 3,25 cm'],
+    ['droite', 8.6, 'les points sont alignés avec l’origine : une droite L = k·(1/a)'],
+    ['pente', 12.0, 'la pente, lue avec deux points éloignés : k = 2,6·10⁻⁶ m²'],
+    ['identifier', 15.0, 'L = 2λD × (1/a) : la pente vaut k = 2λD'],
+    ['lambda', 18.0, 'λ = k/(2D) = 6,5·10⁻⁷ m = 650 nm'],
+    ['verifier', 20.4, '650 nm est entre 400 et 800 nm : du rouge visible'],
+    ['fin', 21.6, 'fin, tout est écrit'],
+  ],
+  accueil: 'Lance : quatre fentes, quatre mesures, une droite.',
+  finMessage: () => 'Pente k = 2λD = 2,6·10⁻⁶ m², donc λ = 650 nm.',
+  texte: 'Exploiter la courbe L = f(1/a) (D = 2,0 m) : quatre mesures placées une à une, droite passant par l’origine, pente k = 2,6·10⁻⁶ m² lue entre O et (20 mm⁻¹ ; 5,2 cm), k = 2λD donc λ = k/(2D) = 650 nm, rouge visible.',
+  ceQuiSeVoit: A => {
+    const n = MES.filter((m, i) => A.vu('p' + (i + 1))).length;
+    const m = [`Graphique L (cm) en fonction de 1/a (mm⁻¹), D = 2,0 m. ${n} point(s) placé(s) sur 4 ; le tableau des mesures à droite.`];
+    if (A.vu('droite')) m.push('La droite cyan passe par l’origine et par les points.');
+    if (A.vu('pente')) m.push('Triangle orange : Δ(1/a) = 20 mm⁻¹ = 2,0·10⁴ m⁻¹, ΔL = 5,2 cm = 5,2·10⁻² m ; k = 2,6·10⁻⁶ m².');
+    if (A.vu('identifier')) m.push('Écrit : L = 2λD × 1/a, donc k = 2λD.');
+    if (A.vu('lambda')) m.push('Écrit en vert : λ = k/(2D) = 6,5·10⁻⁷ m = 650 nm.');
+    if (A.vu('verifier')) m.push('400 nm < 650 nm < 800 nm : rouge ; ⚠ k en m².');
+    return m.join(' ');
+  },
+  explication: { principale: [
+    { repere: 'mesures', texte: 'Le tableau : a, puis 1 sur a, puis L.' },
+    { repere: 'droite', texte: 'Une droite qui passe par l’origine : L est proportionnelle à 1 sur a.' },
+    { repere: 'pente', texte: 'La pente se lit avec deux points éloignés, en unités du système international.' },
+    { repere: 'identifier', texte: 'On compare avec L = 2λD fois 1 sur a : la pente vaut 2λD.' },
+    { repere: 'lambda', texte: 'λ = k sur 2D = 650 nanomètres.' },
+  ] },
+  dessiner(c, A) {
+    const M = A.M;
+    // repère
+    c.fleche(G.x0, G.y0, G.x0 + G.w + 18, G.y0, { couleur: 'blanc', largeur: 2 });
+    c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 18, { couleur: 'blanc', largeur: 2 });
+    for (const u of [5, 10, 15, 20]) { c.ligne(X(u), G.y0 - 4, X(u), G.y0 + 4, { couleur: 'blanc', largeur: 1.4, duree: .02 }); c.texte(String(u), X(u), G.y0 + 22, { taille: 16, align: 'center', couleur: 'faible' }); }
+    for (const v of [1, 2, 3, 4, 5, 6]) { c.ligne(G.x0 - 4, Y(v), G.x0 + 4, Y(v), { couleur: 'blanc', largeur: 1.4, duree: .02 }); c.texte(String(v), G.x0 - 10, Y(v) + 6, { taille: 16, align: 'right', couleur: 'faible' }); }
+    c.texte('1/a (mm⁻¹)', G.x0 + G.w + 16, G.y0 + 44, { taille: 17, align: 'right' });
+    c.texte('L (cm)', G.x0 + 10, G.y0 - G.h - 8, { taille: 17 });
+    c.texte('O', G.x0 - 14, G.y0 + 18, { taille: 16, couleur: 'faible' });
+    // tableau des mesures
+    const TX = 452, TY = 30, cw = [92, 100, 84], rh = 28;
+    const cols = ['a (mm)', '1/a (mm⁻¹)', 'L (cm)'];
+    let x = TX; cols.forEach((s, j) => { c.texte(s, x + cw[j] / 2, TY + 20, { taille: 16, align: 'center', couleur: 'jaune' }); x += cw[j]; });
+    c.ligne(TX, TY + 28, TX + 276, TY + 28, { couleur: 'faible', largeur: 1.4 });
+    c.repere('mesures', TX, TY, 276, rh * 5 + 6, 'le tableau des mesures');
+    MES.forEach((m, i) => {
+      const nom = 'p' + (i + 1), y = TY + 28 + rh * (i + 1) - 6;
+      if (A.vu(nom) && A.S.t < M[nom] + 1.2 && !A.S.fait) c.direct(() => { c.ctx.fillStyle = 'rgba(250,204,21,.16)'; c.ctx.fillRect(TX, y - 20, 276, rh); });
+      A.ecrit(c, M[nom] - 1.2, () => {
+        let xx = TX; [fr(m[0], 2), fr(m[1], m[1] % 1 ? 1 : 0), fr(m[2], 2)].forEach((s, j) => { c.texte(s, xx + cw[j] / 2, y, { taille: 17, align: 'center' }); xx += cw[j]; });
+        c.point(X(m[1]), Y(m[2]), 6, C_POINT);
+      });
+      if (A.vu(nom) && A.S.t < M[nom] + 1.2 && !A.S.fait) c.direct(() => Peint.lueur(c.ctx, X(m[1]), Y(m[2]), 18));
+    });
+    // la droite, calculée : L = 0,26 × (1/a)
+    A.ecrit(c, M.droite - 1.6, () => c.courbe(u => { const v = 0.26 * u * G.xmax; return v <= G.ymax ? [X(u * G.xmax), Y(v)] : null; }, 60, { couleur: C_COURBE, largeur: 2.8 }));
+    if (A.vu('droite')) c.repere('droite', G.x0, G.y0 - G.h, G.w, G.h, 'la droite L = f(1/a)');
+    // la pente
+    A.ecrit(c, M.pente - 2.6, () => {
+      c.ligne(X(0), Y(0), X(20), Y(0), { couleur: C_PENTE, largeur: 2.4, pointille: [7, 5] });
+      c.ligne(X(20), Y(0), X(20), Y(5.2), { couleur: C_PENTE, largeur: 2.4, pointille: [7, 5] });
+      c.point(X(20), Y(5.2), 5, C_PENTE);
+      c.texte('20 mm⁻¹ = 2,0·10⁴ m⁻¹', X(10), Y(0) - 10, { taille: 15, couleur: C_PENTE, align: 'center' });
+      c.texte('5,2 cm', X(20) + 8, Y(2.6), { taille: 16, couleur: C_PENTE });
+    });
+    const RX = 446;
+    A.ecrit(c, M.pente - .9, () => c.texte('k = ⟦5,2·10⁻²|2,0·10⁴⟧ = 2,6·10⁻⁶ m²', RX, 216, { taille: 19, couleur: 'blanc', max: 305 }));
+    if (A.vu('pente')) c.repere('pente', RX - 6, 186, 306, 44, 'la pente k');
+    A.ecrit(c, M.identifier - 1.6, () => c.texte('L = 2λD × ⟦1|a⟧  →  k = 2λD', RX, 270, { taille: 19, couleur: 'jaune', max: 305 }));
+    if (A.vu('identifier')) c.repere('identifier', RX - 6, 240, 306, 44, 'k = 2λD');
+    if (A.S.fait || A.S.t >= M.lambda - 1.8) A.ecrit(c, M.lambda - 1.8, () => {
+      c.rect(RX - 8, 290, 310, 52, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 2 });
+      c.texte('λ = ⟦k|2D⟧ = 6,5·10⁻⁷ m = 650 nm', RX, 324, { taille: 19, couleur: 'vert', max: 296 });
+    });
+    if (A.vu('lambda')) c.repere('lambda', RX - 8, 290, 310, 52, 'λ = 650 nm');
+    A.ecrit(c, M.verifier - 1.4, () => {
+      c.texte('400 nm < λ < 800 nm : rouge ✓', RX, 372, { taille: 18, couleur: 'vert' });
+      c.texte('⚠ k en m² : 1/a en m⁻¹, L en m', RX, 402, { taille: 17, couleur: 'rose' });
+    });
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
