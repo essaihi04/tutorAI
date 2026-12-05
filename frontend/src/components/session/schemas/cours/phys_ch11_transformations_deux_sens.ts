@@ -18,12 +18,13 @@ type O = { taille?: number; couleur?: string; ancre?: 'start' | 'middle' | 'end'
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** Un texte à la craie ; « ^(…) » en exposant. */
 function t(x: number, y: number, s: string, o: O = {}): string {
-  const corps = esc(s).replace(/\^\(([^)]+)\)/g, '<tspan baseline-shift="super" font-size="68%">$1</tspan>');
+  const corps = esc(s).replace(/\^\(([^)]+)\)/g, '<tspan baseline-shift="super" font-size="68%">$1</tspan>')
+    .replace(/([A-Za-z])_(max|f|i)/g, '$1<tspan baseline-shift="sub" font-size="70%">$2</tspan>');
   return `<text x="${x}" y="${y}" font-size="${o.taille ?? 20}" fill="${o.couleur ?? P.ink}" text-anchor="${o.ancre ?? 'start'}"${o.gras ? ' font-weight="700"' : ''} font-family="${FONT}">${corps}</text>`;
 }
 /** Une vraie fraction (numérateur, trait, dénominateur) ; renvoie [svg, largeur]. */
 function frac(x: number, y: number, num: string, den: string, o: O = {}): [string, number] {
-  const k = o.taille ?? 20, n = (s: string) => s.replace(/\^\(([^)]+)\)/g, '$1').length;
+  const k = o.taille ?? 20, n = (s: string) => s.replace(/\^\(([^)]+)\)/g, '$1').replace(/_/g, '').length;
   const w = Math.max(n(num), n(den)) * k * 0.5 + 12, c = o.couleur ?? P.ink, cx = x + w / 2;
   return [`${t(cx, y - k * 0.45, num, { ...o, ancre: 'middle' })}<line x1="${x}" y1="${y - k * 0.28}" x2="${x + w}" y2="${y - k * 0.28}" stroke="${c}" stroke-width="2"/>${t(cx, y + k * 0.75, den, { ...o, ancre: 'middle' })}`, w];
 }
@@ -223,13 +224,13 @@ export const PHYS_CH11_CONDUCTIMETRIE_CHAINE: ScientificSchema = {
       ${cadre(20, 100, 200, 120, CYAN)}${t(120, 132, 'σ mesurée', { taille: 18, couleur: JAUNE, ancre: 'middle' })}${t(120, 168, '15,6 mS/m', { taille: 19, ancre: 'middle' })}${t(120, 200, '= 1,56·10^(−2) S/m', { taille: 17, ancre: 'middle' })}
       ${cadre(250, 100, 210, 120, P.ink)}${t(355, 132, '[H₃O⁺] (SI)', { taille: 18, couleur: JAUNE, ancre: 'middle' })}
       ${frac(275, 172, 'σ', 'λ(H₃O⁺) + λ(A⁻)', { taille: 15 })[0]}${t(355, 210, '= 0,40 mol/m³', { taille: 17, ancre: 'middle' })}
-      ${cadre(490, 100, 180, 120, P.ink)}${t(580, 132, 'en mol/L', { taille: 18, couleur: JAUNE, ancre: 'middle' })}${t(580, 168, '÷ 1000', { taille: 19, couleur: ROSE, ancre: 'middle' })}${t(580, 200, '4,0·10^(−4) mol/L', { taille: 17, ancre: 'middle' })}
+      ${cadre(490, 100, 180, 120, P.ink)}${t(580, 132, 'en mol/L', { taille: 18, couleur: JAUNE, ancre: 'middle' })}${t(580, 168, '× 10^(−3)', { taille: 19, couleur: ROSE, ancre: 'middle' })}${t(580, 200, '4,0·10^(−4) mol/L', { taille: 17, ancre: 'middle' })}
       ${cadre(700, 100, 180, 120, VERT)}${t(790, 132, 'x_f puis τ', { taille: 18, couleur: JAUNE, ancre: 'middle' })}${t(790, 168, 'x_f = [H₃O⁺]·V', { taille: 17, ancre: 'middle' })}${t(790, 200, 'τ = 0,040', { taille: 20, couleur: VERT, ancre: 'middle' })}
       ${fleche('c11-sig', 222, 160, 248, 160)}${fleche('c11-sig', 462, 160, 488, 160)}${fleche('c11-sig', 672, 160, 698, 160)}` },
     { id: 'donnees', label: 'Données', delay: 900, svgContent: `
       ${t(60, 270, 'λ(H₃O⁺) = 35,0 mS·m²·mol⁻¹ = 35,0·10^(−3) S·m²·mol⁻¹', { taille: 18 })}
       ${t(60, 302, 'λ(CH₃COO⁻) = 4,09 mS·m²·mol⁻¹ = 4,09·10^(−3) S·m²·mol⁻¹', { taille: 18 })}
-      ${t(60, 346, 'Somme : 39,1·10^(−3) S·m²·mol⁻¹ ;  1,56·10^(−2) ÷ 39,1·10^(−3) = 0,40 mol/m³', { taille: 18, couleur: VERT })}
+      ${t(60, 346, 'λ(H₃O⁺) + λ(A⁻) = 39,1·10^(−3) S·m²·mol⁻¹  ⇒  [H₃O⁺] = 0,40 mol/m³', { taille: 18, couleur: VERT })}
       ${ligneFrac(60, 410, 'Relation littérale :  τ = ', 'σ', 'C·(λ(H₃O⁺) + λ(A⁻))', '(C en mol/m³)', { taille: 19, couleur: JAUNE })}` },
     { id: 'pieges', label: 'Pièges', delay: 1400, svgContent: `
       ${t(60, 466, '⚠ Tout en SI : σ en S/m, λ en S·m²·mol⁻¹ → [X] en mol/m³', { taille: 19, couleur: ROSE })}
@@ -239,7 +240,7 @@ export const PHYS_CH11_CONDUCTIMETRIE_CHAINE: ScientificSchema = {
     { id: 'chaine', x: 20, y: 100, width: 860, height: 120, label: 'La chaîne', description: 'σ → [H₃O⁺] en mol/m³ → mol/L → x_f → τ.', color: JAUNE },
     { id: 'conv', x: 490, y: 100, width: 180, height: 120, label: 'Conversion', description: 'Le piège : diviser par 1000.', color: ROSE },
   ],
-  highlights: [{ id: 'c', cx: 580, cy: 168, radius: 50, label: '÷ 1000' }],
+  highlights: [{ id: 'c', cx: 580, cy: 168, radius: 50, label: '× 10⁻³' }],
 };
 
 /* ─────────────────────────── 6. C6 — Dilution et nature de l'acide ─────────────────────────── */
