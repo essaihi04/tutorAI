@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’équation : les électrons cédés sont captés — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-lentes-rapides-tableau/tlr.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux demi-équations l’une sous l’autre ; les électrons, en billes bleu ciel, passent de la demi-équation du réducteur à celle de l’oxydant ; ils sont barrés puis l’équation bilan s’écrit dans un cadre vert"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/exposants.js"></script>
+<script src="etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch9_transformations_lentes_rapides, compétence C3 (équation d’oxydoréduction à partir des deux couples).
+ * Approche : les électrons SE VOIENT. Les électrons cédés par le réducteur (billes bleu ciel du lexique, Lexique.electron) partent
+ * de sa demi-équation et vont un à un vers celle de l’oxydant, qui les capte : on voit qu’il faut autant d’électrons des deux
+ * côtés (le facteur × n), puis ils sont barrés et l’équation bilan s’écrit (états physiques ajoutés par Etats, commun.js du cours).
+ * Vues (?vue=) : thiosulfate (défaut, le titrage du diiode) | dichromate_fer.
+ * Moments : couples multiplier transfert barrer bilan verifier fin.
+ * Vérifié : I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻ (I 2/2, S 4/4, O 6/6, charges −4/−4) ;
+ *           Cr₂O₇²⁻ + 14H⁺ + 6Fe²⁺ → 2Cr³⁺ + 6Fe³⁺ + 7H₂O (Cr 2/2, O 7/7, H 14/14, Fe 6/6, charges +24/+24).
+ */
+const VUES = {
+  thiosulfate: {
+    couples: 'couples I₂/I⁻ et S₄O₆²⁻/S₂O₃²⁻', n: 2, kRed: 1, kOx: 1,
+    reduction: [['I₂(aq)', 'rouge'], ['2e⁻', 'cyan', 'e'], '⇌', ['2I⁻(aq)', 'rouge']],
+    oxydation: [['2S₂O₃²⁻(aq)', 'vert'], '⇌', ['S₄O₆²⁻(aq)', 'vert'], ['2e⁻', 'cyan', 'e']],
+    bilan: 'I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻', verif: 'charges : −4 à gauche, −4 à droite',
+    capte: '2 e⁻ captés par I₂', cede: '2 e⁻ cédés par 2S₂O₃²⁻',
+  },
+  dichromate_fer: {
+    couples: 'couples Cr₂O₇²⁻/Cr³⁺ et Fe³⁺/Fe²⁺', n: 6, kRed: 1, kOx: 6,
+    reduction: [['Cr₂O₇²⁻(aq)', 'rouge'], ['14H⁺(aq)', 'rouge'], ['6e⁻', 'cyan', 'e'], '⇌', ['2Cr³⁺(aq)', 'rouge'], ['7H₂O(l)', 'rouge']],
+    oxydation: [['Fe²⁺(aq)', 'vert'], '⇌', ['Fe³⁺(aq)', 'vert'], ['e⁻', 'cyan', 'e']],
+    bilan: 'Cr₂O₇²⁻ + 14H⁺ + 6Fe²⁺ → 2Cr³⁺ + 6Fe³⁺ + 7H₂O', verif: 'charges : −2 + 14 + 12 = +24 ; 6 + 18 = +24',
+    capte: '6 e⁻ captés par Cr₂O₇²⁻', cede: '1 e⁻ cédé par Fe²⁺ : il en faut 6',
+  },
+};
+let M = null;
+const D = () => VUES[M.S.vue];
+const T = 27, X0 = 150, Y1 = 96, Y2 = 178, XF = 690;
+function largeur(c, s, t) { const m = /\((aq|l|s|g)\)$/.exec(s); return c.largeurTexte(m ? s.slice(0, m.index) : s, t) + (m ? c.largeurTexte(m[0], t) * .62 : 0); }
+/** Une demi-équation en morceaux (⇌ dessinée) ; renvoie la boîte de son terme e⁻. */
+function ligne(c, morceaux, y, etape, barre) {
+  const PL = c.largeurTexte(' + ', T), FL = 50; let x = X0, boiteE = null;
+  morceaux.forEach((m, i) => {
+    if (m === '⇌') {
+      const xa = x + 6;
+      M.etape(c, etape, () => {
+        c.ligne(xa, y - 14, xa + FL, y - 14, { couleur: 'blanc', largeur: 2, duree: .12 }); c.ligne(xa + FL - 10, y - 20, xa + FL, y - 14, { couleur: 'blanc', largeur: 2, duree: .04 });
+        c.ligne(xa, y - 6, xa + FL, y - 6, { couleur: 'blanc', largeur: 2, duree: .12 }); c.ligne(xa, y - 6, xa + 10, y, { couleur: 'blanc', largeur: 2, duree: .04 });
+      });
+      x += FL + 12; return;
+    }
+    if (i && morceaux[i - 1] !== '⇌') { const xp = x; M.etape(c, etape, () => c.texte('+', xp + PL / 2, y, { couleur: 'blanc', taille: T, align: 'center' })); x += PL; }
+    const [s, coul, role] = m, w = largeur(c, s, T), xt = x;
+    M.etape(c, etape, () => c.texte(s, xt, y, { couleur: coul, taille: T }));
+    if (role === 'e') {
+      boiteE = { x: xt, y: y - T, w, h: T + 8 };
+      if (barre) M.etape(c, 'barrer', () => c.ligne(xt - 4, y + 4, xt + w + 4, y - T + 2, { couleur: 'jaune', largeur: 3, duree: .25 }));
+    }
+    x += w;
+  });
+  return boiteE;
+}
+function dessiner(c) {
+  M.scene.cadre(41);
+  const d = D(), S = M.S;
+  c.texte(d.couples, 380, 34, { couleur: 'jaune', taille: 24, align: 'center' });
+  if (S.t <= 0) { c.texte('Lance : on suit les électrons d’une demi-équation à l’autre.', 380, 200, { couleur: 'faible', taille: 22, align: 'center' }); return c.fin(); }
+  M.etape(c, 'couples', () => { c.texte('réduction', 20, Y1, { couleur: 'rouge', taille: 21 }); c.texte('oxydation', 20, Y2, { couleur: 'vert', taille: 21 }); });
+  const eR = ligne(c, d.reduction, Y1, 'couples', true), eO = ligne(c, d.oxydation, Y2, 'couples', true);
+  c.repere('reduction', X0 - 6, Y1 - 34, XF - X0 + 60, 44, 'la réduction de l’oxydant : il capte les électrons');
+  c.repere('oxydation', X0 - 6, Y2 - 34, XF - X0 + 60, 44, 'l’oxydation du réducteur : il cède les électrons');
+  M.etape(c, 'multiplier', () => {
+    c.texte('× ' + d.kRed, XF, Y1, { couleur: 'jaune', taille: T + 2 });
+    c.texte('× ' + d.kOx, XF, Y2, { couleur: 'jaune', taille: T + 2 });
+    c.texte(d.capte, XF + 70, Y1 - 4, { couleur: 'faible', taille: 17, max: 0 });
+  });
+  c.repere('facteurs', XF - 8, Y1 - 34, 70, Y2 - Y1 + 44, 'les facteurs : autant d’électrons cédés que captés');
+  M.etape(c, 'multiplier', () => c.texte(d.cede, 380, Y2 + 42, { couleur: 'blanc', taille: 20, align: 'center' }));
+  // ── Les électrons voyagent : n billes, du terme e⁻ de l’oxydation vers le terme e⁻ de la réduction.
+  if (eR && eO && M.commence('transfert') && !M.vu('barrer')) {
+    const p = M.p('transfert'), n = d.n;
+    c.direct(() => {
+      for (let i = 0; i < n; i++) {
+        const q = Math.min(1, Math.max(0, (p * (n + 2) - i) / 3)), f = q * q * (3 - 2 * q);
+        const xa = eO.x + eO.w / 2 + (i - (n - 1) / 2) * 15, ya = eO.y - 14, xb = eR.x + eR.w / 2 + (i - (n - 1) / 2) * 15, yb = eR.y + eR.h + 14;
+        const x = xa + (xb - xa) * f, y = ya + (yb - ya) * f - Math.sin(Math.PI * f) * 22;
+        window.Lexique.electron(c.ctx, x, y, { r: 7 });
+      }
+    });
+    M.etape(c, 'transfert', () => c.texte(`${d.n} e⁻ cédés = ${d.n} e⁻ captés`, XF + 20, (Y1 + Y2) / 2 - 2, { couleur: 'cyan', taille: 19, align: 'center', max: 140 }));
+  }
+  c.repere('electrons', Math.min(eR?.x ?? 0, eO?.x ?? 0) - 10, Y1 - 10, 200, Y2 - Y1, 'les électrons qui passent du réducteur à l’oxydant');
+  M.etape(c, 'barrer', () => c.texte('les électrons n’apparaissent pas dans le bilan', 380, Y2 + 42, { couleur: 'jaune', taille: 20, align: 'center' }));
+  c.ligne(X0 - 10, Y2 + 62, XF + 60, Y2 + 62, { couleur: 'tresfaible', largeur: 1.4 });
+  const yB = 300, wB = c.largeurTexte(d.bilan, T) * 1.12;
+  M.etape(c, 'bilan', () => { c.texte(d.bilan, 380, yB, { couleur: 'blanc', taille: T, align: 'center' }); });
+  M.etape(c, 'verifier', () => {
+    c.rect(380 - wB / 2 - 16, yB - T - 8, wB + 32, T + 26, { couleur: 'vert', largeur: 2.6 });
+    c.texte(d.verif + ' ✔ conservées', 380, yB + 54, { couleur: 'vert', taille: 21, align: 'center' });
+  });
+  c.repere('bilan', 380 - wB / 2 - 16, yB - T - 8, wB + 32, T + 26, 'l’équation bilan');
+  return c.fin();
+}
+const etapes = () => [
+  { nom: 'couples', anim: .2, motif: 'les deux demi-équations, dans le sens de la réaction', bulle: 'On écrit les deux demi-équations : l’oxydant capte, le réducteur cède.' },
+  { nom: 'multiplier', anim: .2, motif: 'les facteurs : autant d’électrons des deux côtés', bulle: 'On multiplie pour avoir le même nombre d’électrons.' },
+  { nom: 'transfert', anim: 3.2, motif: 'les électrons passent du réducteur à l’oxydant', bulle: 'Regarde : tous les électrons cédés sont captés.' },
+  { nom: 'barrer', anim: .2, motif: 'les électrons barrés', bulle: 'Ils sont transférés : on les barre, ils ne restent pas dans le bilan.' },
+  { nom: 'bilan', anim: .2, motif: 'l’équation bilan', bulle: 'On additionne ce qui reste : l’équation de la réaction.' },
+  { nom: 'verifier', anim: .2, motif: 'la vérification : éléments et charges', bulle: 'On vérifie les éléments et les charges.' },
+];
+M = BanqueEtapes({
+  id: 'banque_tlr_electrons_echanges', titre: 'L’équation : les électrons cédés sont captés', vues: Object.keys(VUES),
+  titres: { thiosulfate: 'I₂ et S₂O₃²⁻', dichromate_fer: 'Cr₂O₇²⁻ et Fe²⁺' }, etapes, dessiner,
+  accueil: 'Lance : les électrons vont du réducteur à l’oxydant.', depart: () => 'Les deux demi-équations…',
+  fin: () => 'Autant d’électrons cédés que captés : ils disparaissent du bilan, qui conserve éléments et charges.',
+  texte: 'Équation d’oxydoréduction à partir de deux demi-équations : facteurs pour égaliser les électrons, électrons (billes bleu ciel) transférés du réducteur à l’oxydant, barrés, puis bilan. Vues : I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻ ; Cr₂O₇²⁻ + 14H⁺ + 6Fe²⁺ → 2Cr³⁺ + 6Fe³⁺ + 7H₂O.',
+  voir: M => { const d = D(); const fait = ['couples', 'multiplier', 'transfert', 'barrer', 'bilan', 'verifier'].filter(n => M.vu(n)); return `${d.couples}. Étapes faites : ${fait.join(', ') || 'aucune'}. ${M.vu('bilan') ? 'Bilan écrit : ' + d.bilan + '.' : ''}`; },
+  explications: {
+    thiosulfate: [{ repere: 'electrons', texte: 'Deux électrons cédés par les ions thiosulfate, deux captés par le diiode.' }, { repere: 'bilan', texte: 'Le bilan, sans électrons.' }],
+    dichromate_fer: [{ repere: 'facteurs', texte: 'Un ion fer II cède un seul électron : il en faut six pour un ion dichromate.' }, { repere: 'bilan', texte: 'Le bilan : six Fe²⁺ pour un Cr₂O₇²⁻.' }],
+  },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
