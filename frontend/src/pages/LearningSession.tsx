@@ -2789,7 +2789,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           ) : showMedia && currentMedia ? (
             <>
               {/* Close button */}
-              <div className="absolute top-2 left-2 z-20">
+              <div className="absolute top-2 left-2 z-20 flex items-center">
                 <button
                   onClick={() => setShowMedia(false)}
                   className="flex items-center gap-2 text-white/50 hover:text-white/90 text-xs px-2.5 py-1 rounded-xl bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/10 transition-all"
@@ -2798,6 +2798,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   <span>✕</span>
                   <span>Fermer</span>
                 </button>
+                {salleLibre && examExercises.length > 0 && (
+                  /* 05/12/2026 : l'aide d'une question d'examen peut ouvrir une scène ; l'examen attend derrière. */
+                  <button
+                    onClick={() => { setShowMedia(false); setShowExamPanel(true); }}
+                    className="ml-2 inline-flex items-center gap-2 text-amber-300 hover:text-amber-200 text-xs px-2.5 py-1 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 backdrop-blur-sm border border-amber-500/30 transition-all"
+                    title="Retour à l'examen"
+                  >
+                    <span>📝</span>
+                    <span>Retour à l'examen</span>
+                  </button>
+                )}
               </div>
 
               {/* Media fills the entire center zone */}
@@ -2914,10 +2925,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               /* Salle du mode libre (04/12/2026, « laisser seulement les boutons ») : plus de bande en bas, le tableau
                  prend toute la hauteur ; les boutons flottent au pied de la colonne du tuteur, sous lui, là où le
                  tableau ne met pas d'écriture. */
-              /* 05/12/2026 (l'utilisateur) : micro et saisie AU MILIEU, sous le contenu ; au pied de la colonne du
-                 tuteur, le champ de saisie tombait sur l'écriture du tableau. La suite de la réponse est dans la barre. */
-              <div className="absolute bottom-1.5 court:bottom-0.5 left-0 right-0 md:right-[var(--colonne-tuteur)] court:right-[var(--colonne-tuteur)] z-[70] flex justify-center pointer-events-none px-2">
-                <div className="pointer-events-auto min-w-0 w-full max-w-3xl flex items-center justify-center gap-2">
+              /* 05/12/2026 (l'utilisateur) : les boutons à DROITE, en bas, sous le tuteur (dans sa colonne, que le
+                 contenu laisse libre) ; au milieu, ils recouvraient la question de l'examen. Le champ de saisie
+                 s'ouvre à leur gauche, dans la bande du bas, et « Suite » juste avant lui. */
+              <div className="absolute bottom-1.5 court:bottom-0.5 left-0 right-0 z-[70] flex justify-end pointer-events-none pl-2">
+                <div className="pointer-events-auto min-w-0 max-w-full flex items-center justify-end gap-2">
                   {suiteTitre && !examEnAttente && !(showExamPanel && examExercises.length > 0) && (
                     <button
                       onClick={() => { const t = suiteTitre; setSuiteTitre(null); handleQuickSend(`Suite : ${t}`); }}
@@ -2929,7 +2941,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                       <span aria-hidden>➜</span>
                     </button>
                   )}
-                  <div className="flex-1 min-w-0 max-w-xl">
+                  <div className="min-w-0">
                   <VoiceInput
                     onTextSend={handleSendText}
                     disabled={!connected}
@@ -2938,6 +2950,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     onStartRecording={interrompreLeProf}
                     transparent
                     compact
+                    largeurBoutons="var(--colonne-tuteur)"
                     apres={<>
                       <button onClick={() => setShowChat(v => !v)} className="relative h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title="Discussion : ce que le professeur a dit et écrit">
                         💬

@@ -2096,7 +2096,7 @@ class SessionHandler:
         """Les quelques figures de la banque les plus proches de la question, proposées au tuteur."""
         try:
             from app.services import banque
-            demande = self._derniere_demande()
+            demande = self._demande_a_rapprocher()
             dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
@@ -2181,7 +2181,7 @@ class SessionHandler:
         self._sujet_change = False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
-            demande = self._derniere_demande()
+            demande = self._demande_a_rapprocher()
             if not demande.strip():
                 return ""
             dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
@@ -2218,6 +2218,12 @@ class SessionHandler:
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
+            comp_examen = self._competence_de_l_examen()
+            if comp_examen:
+                # 05/12/2026 : l'aide sur une question d'examen porte sur la compétence de CETTE question (câblage des
+                # examens), pas sur les mots de la phrase du bouton.
+                comp = comp_examen
+                _safe_log(f"[Préparation] question d'examen affichée : {comp['deck_id']} / {comp['id']}")
             precedente = getattr(self, "_competence_du_tour", None)
             nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
             # changement de sujet : un autre cours que le tour d'avant, ou une notion sans cours nouvelle
@@ -2244,7 +2250,7 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
-            return bloc + self._ligne_national(demande)
+            return bloc + ("" if comp_examen else self._ligne_national(demande))
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
             return ""
@@ -2377,6 +2383,50 @@ class SessionHandler:
             self._banque_deja = deja[-30:]
             _safe_log(f"[Banque] montré : {ident} ({it['type']}) — {it['titre'][:60]}")
         return ok
+
+    def _competence_de_l_examen(self) -> Optional[dict]:
+        """Pendant un tour venu du panneau d'examen : la compétence principale de la question affichée, d'après le
+        câblage des examens (data/examens_cablage.json) ; None sinon."""
+        v = getattr(self, "current_exam_view", None)
+        if not (getattr(self, "_tour_exam_context", False) and isinstance(v, dict) and v.get("exam_id")):
+            return None
+        try:
+            from app.services import examens_cablage as ec, fiche_libre
+            cab = ec.cablage()
+            if cab is None:
+                return None
+            entree = cab.entrees.get(ec.cle_unite(str(v["exam_id"]), v.get("exercise_name") or None,
+                                                  v.get("part_name") or None, None))
+            if entree is None and not v.get("exercise_name"):
+                # question de restitution prise seule : on retrouve son index dans la banque par son énoncé
+                from app.services.exam_bank_service import exam_bank
+                debut = str(v.get("question_content") or "")[:120].strip()
+                q = next((q for q in getattr(exam_bank, "_questions", []) if q.get("exam_id") == v["exam_id"]
+                          and debut and str(q.get("content") or "").strip().startswith(debut[:80])), None)
+                if q:
+                    entree = cab.entrees.get(ec.cle_unite(q["exam_id"], None, q.get("part_name") or None,
+                                                          q.get("question_index")))
+            cle = ((entree or {}).get("competences") or [None])[0]
+            if not cle or "/" not in cle:
+                return None
+            deck_id, comp_id = cle.split("/", 1)
+            return next((c for c in fiche_libre.competences() if c["deck_id"] == deck_id and c["id"] == comp_id), None)
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Préparation] compétence de l'examen introuvable : {e}")
+            return None
+
+    def _demande_a_rapprocher(self) -> str:
+        """La demande de l'élève ; venue du panneau d'examen, la question affichée s'y ajoute (05/12/2026 : « comment
+        résoudre la question 1… la méthode », pour une question sur les ondes sonores, préparait les équations
+        avec ln — les mots « résoudre » et « méthode »)."""
+        demande = self._derniere_demande()
+        v = getattr(self, "current_exam_view", None)
+        if getattr(self, "_tour_exam_context", False) and isinstance(v, dict):
+            question = " ".join(filter(None, [str(v.get("topic") or ""), str(v.get("exercise_name") or ""),
+                                              str(v.get("question_content") or "")[:500]]))
+            if question.strip():
+                return f"{question} — {demande}"
+        return demande
 
     @staticmethod
     def _figure_promise_sans_balise(reponse: str) -> bool:
@@ -3141,6 +3191,11 @@ class SessionHandler:
 
     async def _process_student_input(self, student_text: str, exam_context: bool = False, force_suppress_whiteboard: bool = False, exam_question_number: int = None, exam_total_questions: int = None, course_player_question: bool = False):
         """Process student text through streaming LLM and return TTS audio."""
+        # 05/12/2026 : le tour vient-il du panneau d'examen (« Aide au tableau », « Vérifier ») ? La préparation et la
+        # banque rapprochent alors la QUESTION AFFICHÉE, pas la phrase toute faite du bouton.
+        self._tour_exam_context = bool(exam_context)
+        if not exam_context and (student_text or "").strip():
+            self._dernier_texte_libre = student_text
         if self.session_mode == "libre" and self.allowed_subject_keys:
             from app.services.subject_access_service import canonical_subject_key
 
@@ -3507,7 +3562,12 @@ RÈGLES:
         system_prompt += self._build_turn_guidance(student_text, self.conversation_history)
         # La langue du message de l'élève décide de celle de l'oral (choix du
         # 2026-10-25) : darija écrite → réponse en darija, notions en français.
-        system_prompt += bloc_langue_du_tour(student_text, self.session_context.get("subject", ""))
+        texte_langue = student_text
+        if exam_context and self.language == "mixed":
+            # 05/12/2026 : « Explique-moi comment résoudre la question 1… » est écrit par le bouton du panneau, pas
+            # par l'élève : la langue reste celle de l'élève (darija par défaut dans la salle en darija).
+            texte_langue = getattr(self, "_dernier_texte_libre", "") or "شرح ليا"
+        system_prompt += bloc_langue_du_tour(texte_langue, self.session_context.get("subject", ""))
         reaction, self._reaction_dite = getattr(self, "_reaction_dite", ""), ""
         if reaction:
             system_prompt += (
@@ -5508,9 +5568,13 @@ RÈGLES :
         if self.session_mode == "libre":
             from app.services import banque
             choix = banque.lire_choix(ai_response)
-            if choix and not exam_context:
+            if exam_context and (choix or self._figure_promise_sans_balise(ai_response))                     and getattr(self, "_banque_proposes", None):
+                # 05/12/2026 : l'aide sur une question d'examen peut s'appuyer sur une figure ; le panneau se range
+                # (« Retour à l'examen » le rouvre). Avant, la figure choisie n'était jamais ouverte.
+                await self.websocket.send_json({"type": "hide_exercise"})
+            if choix:
                 banque_ouverte = await self._ouvrir_de_la_banque(choix)
-            if not banque_ouverte and not exam_context and (choix or self._figure_promise_sans_balise(ai_response)):
+            if not banque_ouverte and (choix or self._figure_promise_sans_balise(ai_response)):
                 # 05/12/2026 (prod, l'utilisateur : « rien n'est affiché après la troisième question ») : le tuteur
                 # dit « شوف هاد la scène » mais oublie <montrer> (2 tours sur 6 au banc) ; la page venait d'être
                 # vidée pour la nouvelle notion → écran vide. On ouvre la première figure proposée pour CE tour
@@ -6713,29 +6777,17 @@ RÈGLES :
                     )
                 if exercises:
                     _safe_log(f"[AI Commands] Found {len(exercises)} full exercises for '{exam_query}' with {sum(len(e['questions']) for e in exercises)} questions")
-                    if self.session_mode == "libre" and not exam_context:
-                        # Mode libre (04/12/2026) : l'explication AVANT l'exercice. La figure de la notion reste à
-                        # l'écran pendant que le tuteur rappelle l'idée et la méthode ; l'exercice s'ouvre à la fin
-                        # de sa voix (apres_explication), ou au clic de l'élève.
-                        if not banque_ouverte:
-                            banque_ouverte = await self._figure_avant_exercice(exam_query)
-                        await self.websocket.send_json({
-                            "type": "exam_exercise",
-                            "exercises": exercises,
-                            "query": exam_query,
-                            "apres_explication": True,
-                        })
-                        exam_exercises_sent = True
-                    else:
-                        # Hide any whiteboard/media before showing exam panel
-                        await self.websocket.send_json({"type": "hide_whiteboard"})
-                        await self.websocket.send_json({"type": "hide_media"})
-                        await self.websocket.send_json({
-                            "type": "exam_exercise",
-                            "exercises": exercises,
-                            "query": exam_query,
-                        })
-                        exam_exercises_sent = True
+                    # 05/12/2026 (l'utilisateur) : « l'explication à la demande, pas au départ de l'examen » : en
+                    # mode libre aussi, l'exercice s'ouvre tout de suite (avant : figure + explication, puis l'exercice).
+                    # Hide any whiteboard/media before showing exam panel
+                    await self.websocket.send_json({"type": "hide_whiteboard"})
+                    await self.websocket.send_json({"type": "hide_media"})
+                    await self.websocket.send_json({
+                        "type": "exam_exercise",
+                        "exercises": exercises,
+                        "query": exam_query,
+                    })
+                    exam_exercises_sent = True
                 else:
                     # Defer hide_exam_panel when force_exam_panel fallback is
                     # about to run — otherwise the user sees a close/reopen
@@ -6911,7 +6963,7 @@ RÈGLES :
 
                 if exercises:
                     _safe_log(f"[AI Commands] Force exam panel fallback: found {len(exercises)} exercises")
-                    libre_apres = self.session_mode == "libre"
+                    libre_apres = False   # 05/12/2026 : l'exercice s'ouvre tout de suite, l'explication à la demande
                     if libre_apres:
                         # même règle qu'avec la balise : la figure de la notion pendant l'explication, puis l'exercice
                         if not banque_ouverte:

@@ -16,6 +16,8 @@ interface VoiceInputProps {
   injectKey?: number;
   /** (04/12/2026) L'élève clique le micro : la page fait taire le professeur. */
   onStartRecording?: () => void;
+  /** compact : largeur de la rangée des boutons (salle du mode libre : la colonne du tuteur, 05/12/2026). */
+  largeurBoutons?: string;
   /** Sans fond propre : posé sur le vert de la salle du mode libre (04/12/2026). */
   transparent?: boolean;
   /** Boutons seuls, sans libellé ni marges : posés sous le tuteur, sur le tableau (salle du mode libre). */
@@ -44,7 +46,7 @@ function pickMimeType(): string {
   return '';
 }
 
-export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false, compact = false, apres }: VoiceInputProps) {
+export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false, compact = false, apres, largeurBoutons }: VoiceInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [textInput, setTextInput] = useState('');
@@ -483,8 +485,8 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
   return (
     <div className={transparent ? 'shrink-0' : 'shrink-0 border-t border-white/5 bg-[#0c0c1d]/90 backdrop-blur-xl'}>
-      {/* compact (salle du mode libre, 05/12/2026) : le champ de saisie se range DANS la ligne du micro ; au-dessus, il
-          recouvrait le bas du tableau. */}
+      {/* compact (salle du mode libre, 05/12/2026) : le champ de saisie se range DANS la ligne du micro, à sa gauche ;
+          au-dessus, il recouvrait le bas du tableau. */}
       <div className={compact ? 'px-1 py-1 relative flex items-center gap-2' : 'max-w-3xl mx-auto px-4 py-2.5 sm:py-4 court:py-1'}>
 
         {/* Mic error */}
@@ -503,7 +505,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
         {/* Text input area (collapsible) */}
         {inputMode === 'text' ? (
-          <form onSubmit={handleTextSubmit} className={compact ? 'flex gap-1.5 flex-1 min-w-0' : 'flex gap-2 mb-2 sm:mb-3'}>
+          <form onSubmit={handleTextSubmit} className={compact ? 'flex gap-1.5 w-[22rem] max-w-[45vw] court:w-[16rem]' : 'flex gap-2 mb-2 sm:mb-3'}>
             <input
               ref={textFieldRef}
               type="text"
@@ -527,7 +529,8 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         ) : null}
 
         {/* Controls row */}
-        <div className={`flex items-center justify-center ${compact ? 'gap-1.5 shrink-0' : 'gap-4'}`}>
+        <div className={`flex items-center justify-center ${compact ? 'gap-1.5 shrink-0' : 'gap-4'}`}
+          style={compact && largeurBoutons ? { minWidth: largeurBoutons } : undefined}>
           {/* Text toggle */}
           <button
             onClick={() => setInputMode(inputMode === 'voice' ? 'text' : 'voice')}
