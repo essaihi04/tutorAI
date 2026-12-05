@@ -23,7 +23,7 @@
  */
 const { Anim, Peint } = window.BanqueOL;
 const ROLES = (window.Lexique && window.Lexique.maths && window.Lexique.maths.ROLES) || {};
-const coul = (r, d) => (ROLES[r] && (ROLES[r].craie || ROLES[r].couleur)) || d;
+const coul = (r, d) => (typeof ROLES[r] === 'string' ? ROLES[r] : d);
 const C_COURBE = coul('courbe', 'cyan'), C_POINT = coul('point', 'jaune'), C_PENTE = coul('tangente', 'orange');
 const MES = [[0.40, 2.5, 0.65], [0.20, 5, 1.30], [0.10, 10, 2.60], [0.08, 12.5, 3.25]];
 const G = { x0: 64, y0: 330, w: 330, h: 270, xmax: 25, ymax: 7 };
