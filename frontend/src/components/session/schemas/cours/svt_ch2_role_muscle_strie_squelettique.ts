@@ -117,9 +117,9 @@ export const SVT_CH2_CROQUIS_SECOUSSE_LEGENDEE: ScientificSchema = {
     { id: 'mesures', label: 'Amplitude et durées', delay: 1500, svgContent: `
       ${ligne(X1(LAT + CON), Y1(20), X1(LAT + CON), Y1(0), VERT, 2.4, `${fl(P1, 'flv')} marker-start="url(#${P1}-flv)"`)}
       ${texte(X1(LAT + CON) - 10, Y1(10), 'amplitude', { c: VERT, t: 20, a: 'end' })}${texte(X1(LAT + CON) - 10, Y1(10) + 24, '20 mm', { c: VERT, t: 20, a: 'end', g: true })}
-      ${[[0, LAT, PHASE.latence, 'latence', '0,01 s', 440], [LAT, LAT + CON, PHASE.contraction, 'contraction', '0,04 s', 440], [LAT + CON, LAT + CON + REL, PHASE.relachement, 'relâchement', '0,05 s', 440]]
-        .map(([a, b, c, n, v, y]) => ligne(X1(+a) + 2, +y, X1(+b) - 2, +y, String(c), 2.2, `marker-start="url(#${P1}-fl)" marker-end="url(#${P1}-fl)"`)
-          + (n === 'latence' ? texte(X1(+a), +y + 28, `${n} ${v}`, { c: String(c), t: 18 }) : texte((X1(+a) + X1(+b)) / 2, +y + 28, `${n} ${v}`, { c: String(c), t: 19, a: 'middle' }))).join('')}
+      ${([[0, LAT, PHASE.latence, 'latence 0,01 s'], [LAT, LAT + CON, PHASE.contraction, 'contraction 0,04 s'], [LAT + CON, LAT + CON + REL, PHASE.relachement, 'relâchement 0,05 s']] as [number, number, string, string][])
+        .map(([a, b, c, n], i) => ligne(X1(a) + 2, 440, X1(b) - 2, 440, c, 3) + ligne(X1(a) + 2, 432, X1(a) + 2, 448, c, 2) + ligne(X1(b) - 2, 432, X1(b) - 2, 448, c, 2)
+          + (i === 0 ? texte(X1(a), 425, n, { c, t: 18 }) : texte((X1(a) + X1(b)) / 2, 468, n, { c, t: 19, a: 'middle' }))).join('')}
       ${ligne(X1(0), 500, X1(TF1), 500, VERT, 2.2, `marker-start="url(#${P1}-flv)" marker-end="url(#${P1}-flv)"`)}
       ${texte(X1(TF1) + 14, 506, 'durée de la secousse = 0,10 s', { c: VERT, t: 20, g: true })}` },
     { id: 'piege', label: 'Le piège', delay: 2100, svgContent: `
@@ -223,7 +223,7 @@ function sarcomere(cx: number, y: number, demi: number, titre: string, ouvert: b
     ${cote(zg, zd, c2, INK, `sarcomère = ${demi === 1.25 ? '2,5' : '2,0'} µm`, 'fl')}
     ${cote(xg, xd, c1, BLEU, 'bande A = 1,5 µm', 'flb')}
     ${cote(zg, xg, c1, MUTED, demi === 1.25 ? '½ I' : '', 'fl')}
-    ${ouvert ? cote(hG, hD, y - 50, ROSE, 'H = 0,5', 'flr') : texte(cx, y - 52, 'H = 0', { c: ROSE, t: 17, a: 'middle' })}`;
+    ${ouvert ? cote(hG, hD, y - 92, ROSE, 'H = 0,5', 'flr') : texte(cx, y - 92, 'H = 0', { c: ROSE, t: 17, a: 'middle' })}`;
 }
 export const SVT_CH2_CROQUIS_SARCOMERE_RELACHE_CONTRACTE: ScientificSchema = {
   id: 'svt_ch2_croquis_sarcomere_relache_contracte',
