@@ -1594,6 +1594,8 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
            Placée sur le bord exact de la zone révélée, elle avance donc le
            long du texte à mesure qu'il s'écrit, au lieu d'attendre à la fin
            de la ligne. Le léger tremblement imite le geste de la main. */
+        .live-pen.live-pen-suit { animation: livePenSuit 0.45s ease-in-out infinite; }
+        @keyframes livePenSuit { 0%,100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -1.5px; rotate: 6deg; } }
         .live-pen {
           position: absolute;
           bottom: -0.2em;
@@ -2107,13 +2109,61 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
 
 // ── Ligne écrite avec révélation manuscrite ────────────────────────
 
+/** Une ligne VISUELLE d'un bloc de texte (après retour à la ligne automatique), en px dans le bloc. */
+interface RangeeEcrite { haut: number; bas: number; gauche: number; droite: number }
+
+/** Les lignes visuelles d'un élément : les rectangles du texte regroupés par hauteur. */
+function mesurerRangees(el: HTMLElement): RangeeEcrite[] {
+  const boite = el.getBoundingClientRect();
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const rangees: RangeeEcrite[] = [];
+  for (const rect of Array.from(r.getClientRects())) {
+    if (rect.width < 1 || rect.height < 1) continue;
+    const haut = rect.top - boite.top, bas = rect.bottom - boite.top;
+    const g = rect.left - boite.left, d = rect.right - boite.left;
+    // même ligne visuelle : les rectangles se recouvrent verticalement de plus de moitié
+    const meme = rangees.find(x => Math.min(x.bas, bas) - Math.max(x.haut, haut) > 0.5 * Math.min(x.bas - x.haut, bas - haut));
+    if (meme) {
+      meme.haut = Math.min(meme.haut, haut); meme.bas = Math.max(meme.bas, bas);
+      meme.gauche = Math.min(meme.gauche, g); meme.droite = Math.max(meme.droite, d);
+    } else {
+      rangees.push({ haut, bas, gauche: g, droite: d });
+    }
+  }
+  rangees.sort((x, y) => x.haut - y.haut);
+  // les lignes se touchent : pas de trou entre elles (descendantes, exposants)
+  for (let i = 1; i < rangees.length; i++) {
+    const milieu = (rangees[i - 1].bas + rangees[i].haut) / 2;
+    if (rangees[i].haut > rangees[i - 1].bas) { rangees[i - 1].bas = milieu; rangees[i].haut = milieu; }
+  }
+  return rangees;
+}
+
+/**
+ * Où en est l'écriture : la ligne visuelle courante et l'abscisse de la main.
+ * La progression est répartie sur les lignes au prorata de leur longueur, pour une vitesse d'écriture constante.
+ */
+function positionEcriture(rangees: RangeeEcrite[], pct: number): { ligne: number; x: number } {
+  const total = rangees.reduce((t, r) => t + (r.droite - r.gauche), 0);
+  let reste = Math.max(0, Math.min(1, pct)) * total;
+  for (let i = 0; i < rangees.length; i++) {
+    const largeur = rangees[i].droite - rangees[i].gauche;
+    if (reste <= largeur || i === rangees.length - 1) return { ligne: i, x: rangees[i].gauche + Math.min(reste, largeur) };
+    reste -= largeur;
+  }
+  return { ligne: 0, x: 0 };
+}
+
 /**
  * Texte qui s'écrit, avec la main du professeur au bout du trait.
  *
- * Le texte est dévoilé par un `clip-path` qui balaie de gauche à droite —
- * les lettres apparaissent donc au fur et à mesure, en se formant — et la
- * main ✍️ est positionnée exactement sur ce bord, si bien qu'elle avance
- * le long de l'écriture au lieu de rester collée à la fin de la ligne.
+ * 05/12/2026 (l'utilisateur) : « l'écriture ne se fait pas mot par mot, elle s'écrit par phrases même si la phrase a
+ * plusieurs lignes ». Le texte était dévoilé par UN balayage `clip-path` de gauche à droite sur tout le bloc : une
+ * phrase repliée sur trois lignes se découvrait sur les trois lignes à la fois, colonne par colonne. Désormais le
+ * texte s'écrit ligne VISUELLE après ligne visuelle, dans l'ordre de lecture : les lignes finies restent, la ligne
+ * courante se découvre de gauche à droite (un polygone en escalier), et la main suit le trait d'une ligne à l'autre.
+ * Les lignes visuelles sont mesurées sur le rendu réel (retours à la ligne, KaTeX), et remesurées si la largeur change.
  */
 function WritingSpan({ html, style, pct, revealMs, showPen }: {
   html: string;
@@ -2124,32 +2174,68 @@ function WritingSpan({ html, style, pct, revealMs, showPen }: {
   showPen: boolean;
 }) {
   const voiceMode = pct !== undefined;
-  // Léger surplomb : le trait est écrit juste avant d'être prononcé, comme
-  // une main qui devance d'un ou deux caractères ce qu'elle dit.
-  const shown = voiceMode ? Math.min(100, pct * 100 + 6) : 0;
+  const ref = useRef<HTMLSpanElement>(null);
+  const [rangees, setRangees] = useState<RangeeEcrite[]>([]);
+  const [taille, setTaille] = useState({ w: 0, h: 0 });
+  // Mode minuté : une horloge à nous (setInterval : rAF s'arrête quand l'onglet passe en arrière-plan).
+  const [minute, setMinute] = useState(revealMs > 0 ? 0 : 1);
 
-  const clip: React.CSSProperties = voiceMode
-    ? { clipPath: `inset(0 ${Math.max(0, 100 - shown)}% 0 0)`, transition: 'clip-path 120ms linear' }
-    : revealMs > 0
-    ? { animation: `liveReveal ${revealMs}ms linear both` }
-    : {};
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mesurer = () => {
+      setRangees(mesurerRangees(el));
+      setTaille({ w: el.offsetWidth, h: el.offsetHeight });
+    };
+    mesurer();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(mesurer) : null;
+    ro?.observe(el);
+    // les polices de craie arrivent parfois après le premier rendu
+    const t = window.setTimeout(mesurer, 300);
+    return () => { ro?.disconnect(); window.clearTimeout(t); };
+  }, [html]);
 
-  const penStyle: React.CSSProperties = voiceMode
-    // En mode voix la position vient de React ; le tremblement reste porté
-    // par la classe CSS.
-    ? { left: `${shown}%`, transition: 'left 120ms linear' }
-    // En mode minuté, l'animation inline écrase celle de la classe : on
-    // rejoue donc le tremblement en même temps que le déplacement.
-    : { animation: `livePenTravel ${revealMs}ms linear both, livePenWiggle 0.45s ease-in-out infinite` };
+  useEffect(() => {
+    if (voiceMode || revealMs <= 0) { setMinute(1); return; }
+    setMinute(0);
+    const debut = performance.now();
+    const h = window.setInterval(() => {
+      const p = Math.min(1, (performance.now() - debut) / revealMs);
+      setMinute(p);
+      if (p >= 1) window.clearInterval(h);
+    }, 40);
+    return () => window.clearInterval(h);
+  }, [voiceMode, revealMs, html]);
+
+  // Léger surplomb en mode voix : le trait est écrit juste avant d'être prononcé.
+  const avance = voiceMode ? Math.min(1, (pct as number) + 0.06) : minute;
+  const fini = avance >= 1;
+
+  let clip: React.CSSProperties = {};
+  let penStyle: React.CSSProperties = { display: 'none' };
+  if (!fini) {
+    if (rangees.length === 0) {
+      // pas encore mesuré : rien de visible plutôt qu'un bloc entier qui clignote
+      clip = { clipPath: 'inset(0 100% 0 0)' };
+    } else {
+      const { ligne, x } = positionEcriture(rangees, avance);
+      const r = rangees[ligne];
+      const W = Math.max(taille.w, ...rangees.map(z => z.droite)) + 2;
+      // escalier : tout ce qui est au-dessus de la ligne courante, puis la ligne courante jusqu'à la main
+      clip = { clipPath: `polygon(0px 0px, ${W}px 0px, ${W}px ${r.haut}px, ${x}px ${r.haut}px, ${x}px ${r.bas}px, 0px ${r.bas}px)` };
+      penStyle = { left: `${x}px`, top: `${r.bas}px`, bottom: 'auto', transform: 'translate(-30%, -85%) rotate(-8deg)' };
+    }
+  }
 
   return (
     <span className="live-write" style={{ display: 'inline-block', maxWidth: '100%', position: 'relative' }}>
       <span
+        ref={ref}
         className="katex-dark"
         style={{ ...style, ...clip, display: 'inline-block', maxWidth: '100%' }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
-      {showPen && <span className="live-pen" style={penStyle} aria-hidden="true">✍️</span>}
+      {showPen && !fini && rangees.length > 0 && <span className="live-pen live-pen-suit" style={penStyle} aria-hidden="true">✍️</span>}
     </span>
   );
 }
