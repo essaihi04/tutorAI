@@ -1,0 +1,902 @@
+{
+ "deck_id": "phys_ch6_dipole_RC",
+ "matiere": "pc",
+ "titre": "Dipôle RC",
+ "competences": [
+  {
+   "id": "C1",
+   "label": "Décrire le condensateur et utiliser q = C·u_C et i = C·du_C/dt",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "q = C·u_C et i = C·du_C/dt servent dans chaque exercice RC du national ; le signe de i (convention récepteur, i < 0 en décharge) est une erreur fréquente."
+  },
+  {
+   "id": "C2",
+   "label": "Calculer une capacité équivalente et déterminer C par une charge à courant constant",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "Associations peu demandées au national ; la charge à courant constant (pente de u_C(t) ou de q(u)) revient de temps en temps."
+  },
+  {
+   "id": "C3",
+   "label": "Décrire la réponse d'un dipôle RC à un échelon de tension et brancher l'acquisition",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "Le branchement (entrée Y à la tête de flèche de u_C, masse à l'autre borne) et la continuité de u_C / saut de i trompent souvent les élèves."
+  },
+  {
+   "id": "C4",
+   "label": "Établir l'équation différentielle (u_C, q, u_R, i) en charge et en décharge",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Question 1 de presque tous les exercices RC du national ; oublis fréquents de R·C devant la dérivée ou du second membre nul en décharge."
+  },
+  {
+   "id": "C5",
+   "label": "Déterminer les constantes d'une solution et en déduire q(t), i(t), u_R(t)",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Trouver A, τ (ou α) et B par l'équation et la condition initiale tombe chaque année ; i(t) et u_R(t) en charge et décharge mélangés."
+  },
+  {
+   "id": "C6",
+   "label": "Connaître τ = R·C, son unité, l'influence de R et de C",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "L'analyse dimensionnelle de τ = R·C est une question classique du national."
+  },
+  {
+   "id": "C7",
+   "label": "Déterminer τ graphiquement et exploiter les courbes pour trouver E, R, C",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Lecture de τ (tangente, 63 %, 37 %) puis calcul de R ou C : présent dans tous les sujets ; 63 % et 37 % souvent confondus."
+  },
+  {
+   "id": "C8",
+   "label": "Calculer l'énergie emmagasinée E_e = ½·C·u_C²",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Question courte presque systématique ; erreurs d'unités (µF en F) et oubli du carré."
+  }
+ ],
+ "items": [
+  {
+   "id": "scene:phys_ch6_dipole_RC/condensateur-plaques",
+   "type": "scene",
+   "titre": "Deux armatures, un isolant, puis le symbole du condensateur",
+   "competences": [
+    "C1"
+   ],
+   "methode": "scene",
+   "approche": "l'objet réel peint puis son symbole, armatures et isolant",
+   "notions": [
+    "condensateur",
+    "armature",
+    "isolant",
+    "symbole du condensateur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/condensateur.html?vue=plaques",
+    "caption": "Deux armatures, un isolant, puis le symbole du condensateur"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/condensateur-charge",
+   "type": "scene",
+   "titre": "On ferme K : les électrons font le tour, les aiguilles bougent",
+   "competences": [
+    "C1"
+   ],
+   "methode": "animation",
+   "approche": "la charge vue de l'intérieur : électrons qui circulent, armatures qui se chargent",
+   "notions": [
+    "charge du condensateur",
+    "électrons",
+    "armature",
+    "courant de charge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/condensateur.html?vue=charge",
+    "caption": "On ferme K : les électrons font le tour, les aiguilles bougent"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/unites-capacite",
+   "type": "scene",
+   "titre": "q = C·u_C, ses unités et les sous-multiples du farad",
+   "competences": [
+    "C1"
+   ],
+   "methode": "scene",
+   "approche": "la relation q = C·u_C avec farad, µF, nF",
+   "notions": [
+    "capacité",
+    "farad",
+    "microfarad",
+    "q = C u_C"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_unites",
+    "caption": "q = C·u_C, ses unités et les sous-multiples du farad"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/intensite-pente",
+   "type": "simulation",
+   "titre": "De la corde à la tangente : i = dq/dt",
+   "competences": [
+    "C1"
+   ],
+   "methode": "simulation",
+   "approche": "on glisse un point sur q(t) : la pente de la tangente est i",
+   "notions": [
+    "intensité",
+    "i = dq/dt",
+    "pente",
+    "tangente",
+    "dérivée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/intensite.html",
+    "caption": "De la corde à la tangente : i = dq/dt"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/boite-relations",
+   "type": "scene",
+   "titre": "La boîte des relations du chapitre : i = C·du_C/dt",
+   "competences": [
+    "C1",
+    "C4"
+   ],
+   "methode": "scene",
+   "approche": "toutes les relations du chapitre rangées dans une boîte",
+   "notions": [
+    "i = C du_C/dt",
+    "relations du condensateur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_boite",
+    "caption": "La boîte des relations du chapitre : i = C·du_C/dt"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/association-parallele",
+   "type": "simulation",
+   "titre": "Deux condensateurs en parallèle : C_eq = C₁ + C₂",
+   "competences": [
+    "C2"
+   ],
+   "methode": "simulation",
+   "approche": "curseurs C₁ et C₂ : les charges s'ajoutent sous la même tension",
+   "notions": [
+    "parallèle",
+    "capacité équivalente",
+    "association"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/associations.html?vue=parallele",
+    "caption": "Deux condensateurs en parallèle : C_eq = C₁ + C₂"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/association-serie",
+   "type": "simulation",
+   "titre": "Deux condensateurs en série : même charge, C_eq plus petite",
+   "competences": [
+    "C2"
+   ],
+   "methode": "simulation",
+   "approche": "curseurs C₁ et C₂ : même charge, les tensions s'ajoutent",
+   "notions": [
+    "série",
+    "capacité équivalente",
+    "association"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/associations.html?vue=serie",
+    "caption": "Deux condensateurs en série : même charge, C_eq plus petite"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/generateur-courant",
+   "type": "scene",
+   "titre": "Charge à courant constant : la droite u_C(t) et C",
+   "competences": [
+    "C2"
+   ],
+   "methode": "animation",
+   "approche": "générateur de courant : u_C monte en droite, la pente donne C",
+   "notions": [
+    "courant constant",
+    "générateur de courant",
+    "q = I t",
+    "pente",
+    "déterminer C"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/generateur-courant.html",
+    "caption": "Charge à courant constant : la droite u_C(t) et C"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/droite-q-u",
+   "type": "scene",
+   "titre": "2018 N : la droite q = f(u), la pente est C",
+   "competences": [
+    "C2"
+   ],
+   "methode": "scene",
+   "approche": "document du bac : lire C comme pente de q(u)",
+   "notions": [
+    "q = f(u)",
+    "pente",
+    "capacité",
+    "national 2018"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_q_u",
+    "caption": "2018 N : la droite q = f(u), la pente est C"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/montage-acquisition",
+   "type": "scene",
+   "titre": "Le montage à interrupteur K, les flèches et l'acquisition",
+   "competences": [
+    "C3"
+   ],
+   "methode": "animation",
+   "approche": "le montage se dessine, puis l'entrée Y et la masse se branchent",
+   "notions": [
+    "montage RC",
+    "acquisition",
+    "entrée Y",
+    "masse",
+    "interrupteur K",
+    "échelon"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/circuit-rc.html?vue=montage",
+    "caption": "Le montage à interrupteur K, les flèches et l'acquisition"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/enregistrement-charge",
+   "type": "scene",
+   "titre": "K en position 1 : u_C(t) s'enregistre",
+   "competences": [
+    "C3",
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la courbe de charge s'enregistre sur l'écran d'acquisition",
+   "notions": [
+    "régime transitoire",
+    "régime permanent",
+    "courbe de charge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/circuit-rc.html?vue=charge",
+    "caption": "K en position 1 : u_C(t) s'enregistre"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/continuite-uc-i",
+   "type": "scene",
+   "titre": "u_C ne saute pas, i saute (charge puis décharge)",
+   "competences": [
+    "C3",
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "u_C en haut, i en bas, côte à côte au basculement de K",
+   "notions": [
+    "continuité de u_C",
+    "discontinuité de i",
+    "i change de sens"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/continuite.html?vue=enchaine",
+    "caption": "u_C ne saute pas, i saute (charge puis décharge)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/ed-charge",
+   "type": "scene",
+   "titre": "L'équation différentielle de la charge, ligne par ligne",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "sur le circuit peint, l'équation s'écrit ligne par ligne comme au corrigé",
+   "notions": [
+    "équation différentielle",
+    "charge",
+    "loi d'additivité",
+    "RC du_C/dt + u_C = E"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_ed_charge",
+    "caption": "L'équation différentielle de la charge, ligne par ligne"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/ed-decharge",
+   "type": "scene",
+   "titre": "L'équation de la décharge : sans générateur",
+   "competences": [
+    "C4"
+   ],
+   "methode": "animation",
+   "approche": "même méthode, sans générateur : second membre nul",
+   "notions": [
+    "équation différentielle",
+    "décharge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_ed_decharge",
+    "caption": "L'équation de la décharge : sans générateur"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/tableau-huit-equations",
+   "type": "scene",
+   "titre": "Le tableau des équations : u_C, q, u_R, i en charge et décharge",
+   "competences": [
+    "C4"
+   ],
+   "methode": "scene",
+   "approche": "les huit équations dans un tableau à comparer",
+   "notions": [
+    "équation de q",
+    "équation de i",
+    "équation de u_R",
+    "tableau"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_tableau_ed",
+    "caption": "Le tableau des équations : u_C, q, u_R, i en charge et décharge"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/resolution-constantes",
+   "type": "scene",
+   "titre": "Trouver A et τ : dériver, remplacer, factoriser",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la solution injectée dans l'équation, identification pas à pas",
+   "notions": [
+    "solution",
+    "constantes",
+    "dériver",
+    "remplacer",
+    "A et τ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_resolution",
+    "caption": "Trouver A et τ : dériver, remplacer, factoriser"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/condition-initiale",
+   "type": "scene",
+   "titre": "La forme A + B·e^(−αt) et la condition initiale (national 2019)",
+   "competences": [
+    "C5"
+   ],
+   "methode": "scene",
+   "approche": "la condition initiale u_C(0) = 0 donne B",
+   "notions": [
+    "condition initiale",
+    "constante B",
+    "national 2019"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_condition_initiale",
+    "caption": "La forme A + B·e^(−αt) et la condition initiale (national 2019)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/q-et-i-charge",
+   "type": "scene",
+   "titre": "q(t) et i(t) pendant la charge",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "q(t) puis i(t) tracés et reliés à u_C",
+   "notions": [
+    "q(t)",
+    "i(t)",
+    "charge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/quatre-courbes.html?vue=q_i",
+    "caption": "q(t) et i(t) pendant la charge"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/uc-ur-somme",
+   "type": "scene",
+   "titre": "u_C monte, u_R descend, leur somme reste E",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "les deux tensions ensemble : u_C + u_R = E à chaque instant",
+   "notions": [
+    "u_R(t)",
+    "u_C(t)",
+    "somme E"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/quatre-courbes.html?vue=uC_uR",
+    "caption": "u_C monte, u_R descend, leur somme reste E"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/decharge-solution",
+   "type": "scene",
+   "titre": "La solution de la décharge : u_C = E·e^(−t/τ)",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "la résolution de la décharge ligne par ligne",
+   "notions": [
+    "décharge",
+    "solution",
+    "exponentielle"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_decharge_solution",
+    "caption": "La solution de la décharge : u_C = E·e^(−t/τ)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/decharge-uc-i",
+   "type": "scene",
+   "titre": "La décharge : u_C(t) en haut, i(t) négatif en bas",
+   "competences": [
+    "C5"
+   ],
+   "methode": "animation",
+   "approche": "décharge seule : i négatif, de −E/R vers 0",
+   "notions": [
+    "décharge",
+    "i négatif",
+    "courbes"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/continuite.html?vue=decharge",
+    "caption": "La décharge : u_C(t) en haut, i(t) négatif en bas"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/dimension-tau",
+   "type": "scene",
+   "titre": "τ est un temps : la dimension de R, de C, puis du produit",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "l'analyse dimensionnelle écrite pas à pas",
+   "notions": [
+    "analyse dimensionnelle",
+    "τ = RC",
+    "unité de τ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_dimension",
+    "caption": "τ est un temps : la dimension de R, de C, puis du produit"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/tau-curseurs",
+   "type": "simulation",
+   "titre": "Régler R et C : la charge plus lente ou plus rapide",
+   "competences": [
+    "C6"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève règle R et C, la courbe d'avant reste en pointillés",
+   "notions": [
+    "influence de R",
+    "influence de C",
+    "constante de temps"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/tau-rc.html",
+    "caption": "Régler R et C : la charge plus lente ou plus rapide"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/courbe-R-C-double",
+   "type": "scene",
+   "titre": "R double ou C double : τ double, même courbe",
+   "competences": [
+    "C6"
+   ],
+   "methode": "animation",
+   "approche": "deux courbes calculées : seul le produit R·C compte",
+   "notions": [
+    "τ double",
+    "influence de R et C"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/courbe-charge.html?vue=R",
+    "caption": "R double ou C double : τ double, même courbe"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/tau-tangente",
+   "type": "scene",
+   "titre": "τ par la tangente à l'origine (charge)",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "la tangente à l'origine coupe l'asymptote en t = τ",
+   "notions": [
+    "tangente à l'origine",
+    "asymptote",
+    "lecture de τ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/courbe-charge.html?vue=tangente",
+    "caption": "τ par la tangente à l'origine (charge)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/tau-63",
+   "type": "scene",
+   "titre": "τ par les 63 % (charge)",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "horizontale à 0,63·E puis verticale vers l'axe des temps",
+   "notions": [
+    "63 %",
+    "lecture de τ",
+    "0,63 E"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/courbe-charge.html?vue=pourcent",
+    "caption": "τ par les 63 % (charge)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/tau-37-descente",
+   "type": "scene",
+   "titre": "Courbes qui descendent : tangente et 37 %",
+   "competences": [
+    "C7"
+   ],
+   "methode": "animation",
+   "approche": "τ sur une courbe décroissante (i(t) ou décharge)",
+   "notions": [
+    "37 %",
+    "décharge",
+    "lecture de τ"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/quatre-courbes.html?vue=descente",
+    "caption": "Courbes qui descendent : tangente et 37 %"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/droite-du-dt",
+   "type": "scene",
+   "titre": "2021 N : la droite du_C/dt = f(u_C)",
+   "competences": [
+    "C7",
+    "C4"
+   ],
+   "methode": "scene",
+   "approche": "document du bac : τ et E lus sur une droite sans le temps",
+   "notions": [
+    "du_C/dt = f(u_C)",
+    "pente",
+    "national 2021"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/figures.html?fig=fig_du_dt",
+    "caption": "2021 N : la droite du_C/dt = f(u_C)"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/national-2022-tangente",
+   "type": "scene",
+   "titre": "National 2022 N : τ par la tangente sur la figure du sujet",
+   "competences": [
+    "C7"
+   ],
+   "methode": "scene",
+   "approche": "la figure du national animée : la tangente tracée sur le sujet",
+   "notions": [
+    "national 2022",
+    "tangente",
+    "τ",
+    "exercice du bac"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/national-pas-a-pas.html?sujet=rc2022n&etape=5",
+    "caption": "National 2022 N : τ par la tangente sur la figure du sujet"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/energie-lampe",
+   "type": "scene",
+   "titre": "Le condensateur chargé allume la lampe",
+   "competences": [
+    "C8"
+   ],
+   "methode": "animation",
+   "approche": "l'énergie stockée se voit : la lampe s'allume à la décharge",
+   "notions": [
+    "énergie",
+    "lampe",
+    "décharge"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/energie.html?vue=lampe",
+    "caption": "Le condensateur chargé allume la lampe"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/energie-calcul",
+   "type": "scene",
+   "titre": "Calculer l'énergie au régime permanent, à τ, et ce qui reste",
+   "competences": [
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "le calcul de E_e en plusieurs instants",
+   "notions": [
+    "énergie emmagasinée",
+    "E_e = ½ C u_C²",
+    "calcul"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/energie.html?vue=calcul",
+    "caption": "Calculer l'énergie au régime permanent, à τ, et ce qui reste"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:phys_ch6_dipole_RC/bilan",
+   "type": "scene",
+   "titre": "La fiche du chapitre : ce qu'il faut retenir",
+   "competences": [
+    "C1",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "methode": "scene",
+   "approche": "toute la fiche de révision écrite au tableau",
+   "notions": [
+    "bilan",
+    "résumé",
+    "fiche"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/physics/dipole-rc-tableau/bilan.html",
+    "caption": "La fiche du chapitre : ce qu'il faut retenir"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_condensateur_relations",
+   "competences": [
+    "C1"
+   ],
+   "methode": "croquis",
+   "approche": "une seule figure fixe : armatures ±q, flèches i et u_C, les deux relations et le piège du signe de i",
+   "notions": [
+    "condensateur",
+    "q = C u_C",
+    "i = C du_C/dt",
+    "convention récepteur",
+    "signe de i"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_associations",
+   "competences": [
+    "C2"
+   ],
+   "methode": "croquis",
+   "approche": "parallèle et série côte à côte avec ce qui est commun (u ou q) et le piège « inverse des résistors »",
+   "notions": [
+    "capacité équivalente",
+    "série",
+    "parallèle"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_montage_acquisition",
+   "competences": [
+    "C3"
+   ],
+   "methode": "croquis",
+   "approche": "montage à deux positions, branchement entrée Y / masse et les deux échelons sur une seule figure",
+   "notions": [
+    "acquisition",
+    "entrée Y",
+    "masse",
+    "échelon de tension",
+    "brancher l'oscilloscope"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_equation_differentielle",
+   "competences": [
+    "C4"
+   ],
+   "methode": "croquis",
+   "approche": "la méthode en quatre lignes numérotées, puis la décharge, à recopier",
+   "notions": [
+    "équation différentielle",
+    "méthode",
+    "additivité",
+    "loi d'Ohm",
+    "décharge"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_quatre_courbes",
+   "competences": [
+    "C5",
+    "C3"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre grandeurs en charge et en décharge sur un même tableau, courbes calculées",
+   "notions": [
+    "u_C(t)",
+    "q(t)",
+    "i(t)",
+    "u_R(t)",
+    "allure des courbes"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_dimension_tau",
+   "competences": [
+    "C6"
+   ],
+   "methode": "croquis",
+   "approche": "l'analyse dimensionnelle avec les simplifications barrées et le piège des µF",
+   "notions": [
+    "analyse dimensionnelle",
+    "τ = RC",
+    "seconde",
+    "unité"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:phys_ch6_croquis_lectures_tau",
+   "competences": [
+    "C7"
+   ],
+   "methode": "croquis",
+   "approche": "les trois lectures de τ (tangente, 63 %, 37 %) réunies sur deux courbes calculées",
+   "notions": [
+    "τ graphiquement",
+    "tangente",
+    "63 %",
+    "37 %"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "sim:phys_ch6_dipole_RC/lecture-tau",
+   "type": "simulation",
+   "titre": "Lire τ : glisser un point sur la courbe de charge ou de décharge",
+   "competences": [
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse P le long de la courbe : il voit u_C/E, et la tangente en P qui coupe toujours l'asymptote τ plus loin",
+   "notions": [
+    "τ graphiquement",
+    "63 %",
+    "37 %",
+    "tangente",
+    "pourcentage de E",
+    "constante de temps"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch6_dipole_RC/lecture-tau.html?vue=charge",
+    "caption": "Glisse P : à 63 % de E, t = τ"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:phys_ch6_dipole_RC/lecture-tau-decharge",
+   "type": "simulation",
+   "titre": "Lire τ sur la décharge : 37 % et tangente",
+   "competences": [
+    "C7"
+   ],
+   "methode": "simulation",
+   "approche": "même manipulation sur la décharge : à 37 % de E, t = τ ; la tangente coupe l'axe des temps τ plus loin",
+   "notions": [
+    "décharge",
+    "37 %",
+    "τ",
+    "tangente"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch6_dipole_RC/lecture-tau.html?vue=decharge",
+    "caption": "Glisse P : à 37 % de E, t = τ"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:phys_ch6_dipole_RC/energie-uc",
+   "type": "simulation",
+   "titre": "L'énergie E_e = ½·C·u_C² : glisser u_C sur la parabole",
+   "competences": [
+    "C8"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève fait varier u_C sur la parabole calculée, une jauge peinte suit E_e : u_C double → E_e × 4",
+   "notions": [
+    "énergie emmagasinée",
+    "E_e = ½ C u_C²",
+    "parabole",
+    "joule",
+    "u_C double"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/phys_ch6_dipole_RC/energie-uc.html",
+    "caption": "E_e = ½·C·u_C² : u_C double, énergie × 4"
+   },
+   "origine": "cree"
+  }
+ ]
+}
