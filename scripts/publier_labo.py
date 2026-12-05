@@ -51,6 +51,7 @@ PAGES = {
     "physique-rc.html": "physique-rc.html",
     "physique-diffraction.html": "physique-diffraction.html",
     "physique-rl.html": "physique-rl.html",
+    "physique-rlc.html": "physique-rlc.html",
     "chimie-equilibre.html": "chimie-equilibre.html",
     "svt-myogramme.html": "svt-myogramme.html",
     "svt-mitose.html": "svt-mitose.html",
@@ -142,6 +143,10 @@ def voix_et_tuteur(page: str, publie: str) -> str:
         (_MENU, _CTL + _MENU),
         ('<script src="vendor/OrbitControls-r128.js"></script>', '<script src="vendor/OrbitControls-r128.js"></script>\n' + _GLTF),
     ):
+        if avant == _MENU and page.count(avant) == 0:              # variante avec un paramètre de plus (ex. physique-rlc : again)
+            m = re.findall(r"function openMenu\(name, x, y[^)]*\) \{", page)
+            if len(m) == 1:
+                avant, apres = m[0], _CTL + m[0]
         if page.count(avant) != 1:
             sys.exit(f"{publie} : crochet de la voix introuvable ou multiple : {avant[:50]}")
         page = page.replace(avant, apres)

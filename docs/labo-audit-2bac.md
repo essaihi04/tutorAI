@@ -24,17 +24,17 @@
 
 | Manip | TP officiel | Sessions /20 | Faisab. 3D | Labo | Priorité |
 |---|---|---|---|---|---|
-| Oscillations libres RLC série / LC, entretien | oui | ≈15 | ★★★ | ❌ | **1** |
+| Oscillations libres RLC série / LC, entretien | oui | ≈15 | ★★★ | 🆕 `physique-rlc` | **fait** |
 | Pendules (élastique, pesant, torsion), résonance | oui | 12 | ★★★ | 🟡 pendule élastique 2D (5 stations) | **2** |
 | Charge d'un condensateur (RC, τ = RC) | oui | 11 | ★★★ | 🆕 `physique-rc` ; 🟡 anciennes versions 2D | **fait** |
 | Modulation et démodulation d'amplitude | oui | 11 | ★★ | ❌ | **3** |
-| Tension aux bornes d'une bobine (RL, τ = L/R) | oui | 10 | ★★★ | ❌ (même banc que RC) | **4** |
+| Tension aux bornes d'une bobine (RL, τ = L/R) | oui | 10 | ★★★ | 🆕 `physique-rl` | **fait** |
 | Célérité d'une onde mécanique, ultrasons (v = d/τ, λ = v/N) | oui (2 TP) | ≈10 | ★★★ | 🆕 `physique-ultrasons` | **fait** |
 | Diffraction d'une onde sonore ou ultrasonore, cuve à ondes | oui | ≈8 | ★★★ | ❌ | 6 |
 | Lois de Newton (plan incliné) | oui | ≈7 | ★★★ | ❌ | 7 |
 | Chute verticale avec frottement (v_lim, Euler) | oui | 6 | ★★★ | 🟡 chute de bille 2D | 8 |
 | Mouvement d'un projectile | oui | 6 | ★★★ | 🟡 2D | 8 |
-| Diffraction de la lumière (θ = λ/a) | oui | 5 | ★★★ | ❌ | 9 |
+| Diffraction de la lumière (θ = λ/a) | oui | 5 | ★★★ | 🆕 `physique-diffraction` | **fait** |
 | Dispersion de la lumière blanche (prisme) | oui | 3 | ★★ | ❌ | 11 |
 | Décroissance radioactive, t½ (simulée) | non | 13 | ★★ | 🟡 demi-vie 2D | 10 (pas un TP) |
 
@@ -43,8 +43,8 @@
 | Manip | TP officiel | Sessions /20 | Faisab. 3D | Labo | Priorité |
 |---|---|---|---|---|---|
 | Dosage par mesure de pH (V_E, pKa à la demi-équivalence) | oui | 12 | ★★★ | ✅ `chimie-dosage-acide-base` | fait |
-| Avancement final d'une réaction acide-base (taux τ par pH ou σ) | oui | 10 | ★★★ | ❌ | **5** |
-| Constante d'équilibre (conductimétrie ou pH, Qr,éq) | oui | ≈14 calculent K | ★★★ | ❌ (avec le précédent) | **5** |
+| Avancement final d'une réaction acide-base (taux τ par pH ou σ) | oui | 10 | ★★★ | 🆕 `chimie-equilibre` | **fait** |
+| Constante d'équilibre (conductimétrie ou pH, Qr,éq) | oui | ≈14 calculent K | ★★★ | 🆕 `chimie-equilibre` | **fait** |
 | Suivi temporel par conductance (x(t), t½) | oui | 9 (conductimétrie seule : 3) | ★★★ | 🆕 `chimie-cinetique` | **fait** |
 | Estérification et hydrolyse (reflux, rendement ≈ 67 %) | oui | 9 | ★★ | ❌ (le reflux existe déjà dans `chimie-linalyle`, tronc commun) | 6 |
 | Électrolyse en solution aqueuse | oui | 8 (pile + électrolyse : 15) | ★★★ | ❌ | 7 |
@@ -62,11 +62,11 @@ L'épreuve de SVT est documentaire. On ne garde ici qu'une expérience clé par 
 | Cours | Expérience clé | Sessions /20 | Labo | Priorité |
 |---|---|---|---|---|
 | Libération de l'énergie (respiration, fermentation) | Levures en aérobie et en anaérobie (ExAO O₂/CO₂) | ≈11 | ✅ `svt-exao-levures` | fait |
-| Rôle du muscle strié squelettique | Myogramme : secousse, sommation, tétanos | 6 | 🟡 2D dans `labo-3-manips` | **3** |
-| Notion d'information génétique | Observation de la mitose (racine d'oignon) | ≈6 | ❌ | **2** |
-| Relation gène – protéine | Électrophorèse de l'hémoglobine (drépanocytose) | documents (thème : 18) | ❌ | 5 |
-| Reproduction sexuée (méiose, fécondation) | Observation de la méiose (anthère) | ≈4 | ❌ | 4 |
-| Lois statistiques de la transmission | Croisements de drosophiles et échiquier | 19 | ❌ | **1** |
+| Rôle du muscle strié squelettique | Myogramme : secousse, sommation, tétanos | 6 | 🆕 `svt-myogramme` | **fait** |
+| Notion d'information génétique | Observation de la mitose (racine d'oignon) | ≈6 | 🆕 `svt-mitose` | **fait** |
+| Relation gène – protéine | Électrophorèse de l'hémoglobine (drépanocytose) | documents (thème : 18) | 🆕 `svt-electrophorese` | **fait** |
+| Reproduction sexuée (méiose, fécondation) | Observation de la méiose (anthère) | ≈4 | 🆕 `svt-meiose` | **fait** |
+| Lois statistiques de la transmission | Croisements de drosophiles et échiquier | 19 | 🆕 `svt-croisements` | **fait** |
 | Déchets ménagers, pollution | Qualité de l'eau (pH, O₂ dissous, nitrates) | ≈6 | ❌ | 6 |
 
 Les manips de tronc commun et de 1ʳᵉ Bac (sols, oignon, osmomètre, acétate de linalyle) restent dans le labo et dans la partie « Labo » de l'application, avec le filtre de niveau. Elles ne comptent pas dans cet audit.
@@ -96,9 +96,30 @@ Les manips de tronc commun et de 1ʳᵉ Bac (sols, oignon, osmomètre, acétate 
 - **Le backend** : `POST /api/v1/labo/question` (`backend/app/api/v1/endpoints/labo.py`) répond par la parole, l'écrit et des actions filtrées.
 - **La partie « Labo » de l'application** (`/laboratoire`), à côté de Cours et d'Exercices, avec des filtres par matière, par niveau et par recherche. Elle s'appuie sur le catalogue `frontend/public/labo/manips.json`.
 
+## 6 bis. Lot du premier semestre (programme_semestre1.json)
+
+Une expérience clé par cours du premier semestre. Tous les cours de PC et de SVT du semestre 1 ont maintenant la leur, sauf les deux cours de nucléaire, qui n'ont pas de TP officiel.
+
+| Cours du semestre 1 | Manip |
+|---|---|
+| Ondes mécaniques progressives et périodiques | `physique-ultrasons` |
+| Propagation d'une onde lumineuse | `physique-diffraction` |
+| Dipôle RC | `physique-rc` |
+| Dipôle RL | `physique-rl` |
+| Oscillations libres RLC | `physique-rlc` (sans régime critique ni « résistance négative », hors cadre ; entretien par un générateur u_G = k·i) |
+| Transformations lentes et rapides, suivi temporel | `chimie-cinetique` |
+| Transformations dans les deux sens, état d'équilibre | `chimie-equilibre` |
+| Réactions acido-basiques | `chimie-dosage-acide-base` |
+| Libération de l'énergie | `svt-exao-levures` |
+| Rôle du muscle strié | `svt-myogramme` |
+| Notion d'information génétique | `svt-mitose` |
+| Expression de l'information génétique | `svt-electrophorese` (notations HbA//HbS et génotype : à valider par l'enseignant) |
+| Méiose et fécondation | `svt-meiose` |
+| Monohybridisme, dihybridisme, hérédité liée au sexe | `svt-croisements` (la démo montre le monohybridisme ; dihybridisme et liée au sexe sont faisables par l'élève) |
+
 ## 7. Ce qui reste
 
-1. Manips à créer, par ordre de priorité : oscillations RLC, pendules et résonance, modulation et démodulation, dipôle RL (même banc que RC), avancement final et K, estérification, pile et électrolyse, diffraction (ultrasons puis lumière), lois de Newton, chute avec frottement et projectile (à refaire en 3D). En SVT (une expérience clé par cours, §4) : croisements de drosophiles, mitose, myogramme en 3D, méiose, électrophorèse, qualité de l'eau.
+1. Semestre 2, à faire plus tard : pendules et résonance, modulation et démodulation, estérification, pile et électrolyse, lois de Newton, chute avec frottement et projectile (à refaire en 3D), qualité de l'eau.
 2. Générer l'audio Bodi des phrases de démo hors de cette session, avec `outils_voix.py lot`, puis `poser`, puis la republication.
 3. Tester le tuteur du serveur en conditions réelles (LLM et micro MoulSot) avec un compte connecté. Sans connexion, la page répond seule à partir de la fiche.
 4. Faire un essai sur un vrai téléphone (portrait et paysage).
