@@ -247,6 +247,13 @@ async def profil_eleve(student: dict = Depends(get_current_student)):
     return {**p, "bloc_prompt": pe.bloc_prompt(p)}
 
 
+@router.get("/accueil-libre")
+async def accueil_libre(student: dict = Depends(get_current_student)):
+    """Les questions de l'accueil du mode libre, tirées des lacunes de l'élève (examen, exercice, cours, autre)."""
+    from app.services import accueil_libre as al
+    return {"suggestions": al.suggestions(str(student["id"]))}
+
+
 class ReexplicationRequest(BaseModel):
     """Une réponse fausse : le tuteur réexplique autrement et pose une question jumelle (cycle 1 à 3)."""
     deck_id: Optional[str] = None

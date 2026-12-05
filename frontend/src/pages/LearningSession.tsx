@@ -14,7 +14,9 @@ import {
   startSession,
   endSession,
   getFreshAccessToken,
+  getAccueilLibre,
   type CourseIntentResolution,
+  type SuggestionAccueil,
 } from '../services/api';
 import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
@@ -295,6 +297,21 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     };
     window.addEventListener('pointerdown', auPremierGeste, { once: true });
     return () => window.removeEventListener('pointerdown', auPremierGeste);
+  }, [salleLibre]);
+  // Les questions de l'accueil, tirées des lacunes de l'élève : examen, exercice, cours, sinon générales (05/12/2026).
+  const [suggestionsAccueil, setSuggestionsAccueil] = useState<SuggestionAccueil[]>([
+    { source: 'autre', label: 'Explique-moi le tétanos', prompt: 'Explique-moi le tétanos' },
+    { source: 'autre', label: 'شرح ليا la glycolyse', prompt: 'شرح ليا la glycolyse' },
+    { source: 'autre', label: "C'est quoi une asymptote ?", prompt: "C'est quoi une asymptote ?" },
+    { source: 'autre', label: 'Donne-moi un exercice du bac', prompt: 'Donne-moi un exercice du bac' },
+  ]);
+  useEffect(() => {
+    if (!salleLibre) return;
+    let vivant = true;
+    getAccueilLibre()
+      .then(r => { if (vivant && r.data?.suggestions?.length) setSuggestionsAccueil(r.data.suggestions); })
+      .catch(() => { /* on garde les propositions générales */ });
+    return () => { vivant = false; };
   }, [salleLibre]);
 
   const navigate = useNavigate();
@@ -2841,10 +2858,19 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     Pose ta question au micro ou par écrit : une idée claire, une figure, puis une question pour vérifier.
                   </div>
                   <div className="flex flex-wrap justify-center gap-2 court:gap-1.5 mt-1" style={{ fontFamily: 'inherit' }}>
-                    {['Explique-moi le tétanos', 'شرح ليا la glycolyse', "C'est quoi une asymptote ?", 'Donne-moi un exercice du bac'].map(t => (
-                      <button key={t} onClick={() => handleQuickSend(t)} disabled={!connected || isProcessing}
-                        className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition">
-                        {t}
+                    {suggestionsAccueil.map(s => (
+                      <button key={s.label} onClick={() => handleQuickSend(s.prompt)} disabled={!connected || isProcessing}
+                        title={s.prompt}
+                        className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
+                        {s.source !== 'autre' && (
+                          <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
+                            s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
+                              : s.source === 'exercice' ? 'bg-amber-400/20 text-amber-200'
+                                : 'bg-sky-400/20 text-sky-200'}`}>
+                            {s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
+                          </span>
+                        )}
+                        {s.label}
                       </button>
                     ))}
                   </div>

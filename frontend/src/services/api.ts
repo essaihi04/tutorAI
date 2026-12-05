@@ -205,6 +205,14 @@ export interface TableauCours {
 }
 export const getTableauDeBord = () =>
   api.get<{ cours: Record<string, TableauCours> }>('/course-player/tableau-de-bord');
+/** Une question proposée à l'accueil du mode libre, tirée des lacunes de l'élève (GET /course-player/accueil-libre). */
+export interface SuggestionAccueil {
+  source: 'examen' | 'exercice' | 'cours' | 'autre';
+  label: string;
+  prompt: string;
+}
+export const getAccueilLibre = () =>
+  api.get<{ suggestions: SuggestionAccueil[] }>('/course-player/accueil-libre');
 export interface CourseIntentResolution {
   matched: boolean;
   reason: string;
