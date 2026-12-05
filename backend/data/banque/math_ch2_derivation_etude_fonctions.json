@@ -1,0 +1,917 @@
+{
+ "deck_id": "math_ch2_derivation_etude_fonctions",
+ "matiere": "maths",
+ "titre": "Dérivation et étude des fonctions",
+ "competences": [
+  {
+   "id": "K1",
+   "label": "Étudier la dérivabilité d'une fonction en un point, à droite et à gauche",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Tombe presque chaque année au national (« étudier la dérivabilité de f à droite en a et interpréter ») ; difficile : forme 0/0 du taux à lever (factoriser, conjugué), séparer droite et gauche."
+  },
+  {
+   "id": "K2",
+   "label": "Interpréter géométriquement et écrire l'équation d'une tangente ou d'une demi-tangente",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "L'équation de la tangente est une question d'application directe fréquente ; l'interprétation (point anguleux, demi-tangente verticale vers le haut ou le bas) est une source d'erreurs classique."
+  },
+  {
+   "id": "K3",
+   "label": "Calculer une dérivée (produit, quotient, uⁿ, √u, ⁿ√u)",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Toute étude de fonction commence par f'(x) (« montrer que f'(x) = … ») ; technique mais mécanique : erreurs surtout dans le quotient et u' oublié."
+  },
+  {
+   "id": "K4",
+   "label": "Dresser un tableau de variations, déterminer un extremum et un signe",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Le tableau de variations est demandé à chaque problème d'analyse ; difficile quand le signe de f' passe par une fonction auxiliaire ou une factorisation."
+  },
+  {
+   "id": "K5",
+   "label": "Étudier la concavité et déterminer un point d'inflexion",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "« Montrer que le point I est un point d'inflexion » revient souvent ; piège : f''(x₀) = 0 sans changement de signe (x⁴)."
+  },
+  {
+   "id": "K6",
+   "label": "Déterminer une branche infinie et l'interpréter par une phrase",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Chaque problème demande les branches infinies et leur phrase d'interprétation ; les élèves confondent asymptote oblique et branche parabolique, et dessinent mal l'asymptote verticale."
+  },
+  {
+   "id": "K7",
+   "label": "Étudier la position relative d'une courbe et d'une droite",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "Souvent liée à l'asymptote oblique (« étudier la position relative de (C) et (Δ) ») : un signe à étudier, peu de pièges."
+  },
+  {
+   "id": "K8",
+   "label": "Justifier un axe ou un centre de symétrie",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "Moins fréquent au national ; deux conditions à rédiger, sans grande difficulté."
+  },
+  {
+   "id": "K9",
+   "label": "Construire une courbe à partir de son étude et la lire",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "« Construire (C) » vaut une grande part des points du problème ; difficile car il faut tout rassembler (asymptotes, tangentes, points) et lire la courbe (nombre de solutions)."
+  },
+  {
+   "id": "K10",
+   "label": "Calculer la dérivée d'une fonction réciproque en un point et construire sa courbe",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "Presque chaque année : existence de f⁻¹, calcul de (f⁻¹)'(y₀), courbe symétrique ; difficile : trouver x₀ tel que f(x₀) = y₀ et la condition f'(x₀) ≠ 0."
+  }
+ ],
+ "items": [
+  {
+   "id": "schema:math_derivation",
+   "competences": [
+    "K3",
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "la fiche générale : tableau des dérivées, opérations, tangente et étapes d'une étude (contient aussi eˣ et ln, vus plus tard)",
+   "notions": [
+    "tableau des dérivées",
+    "formules de dérivation",
+    "étude de fonction"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_croquis_asymptotes",
+   "competences": [
+    "K6"
+   ],
+   "methode": "croquis",
+   "approche": "les asymptotes verticale et horizontale côte à côte avec leurs limites (croquis du cours Limites)",
+   "notions": [
+    "asymptote verticale",
+    "asymptote horizontale"
+   ],
+   "origine": "existant"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/secante-tangente",
+   "type": "simulation",
+   "titre": "La sécante (AM) devient la tangente en A",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse M vers A sur la parabole : la pente de (AM) tend vers f'(1) = 2",
+   "notions": [
+    "taux d'accroissement",
+    "nombre dérivé",
+    "sécante",
+    "tangente"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/secante.html?vue=secante",
+    "caption": "y = x² : M glisse vers A(1 ; 1), la pente x + 1 tend vers 2."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/calcul-nombre-derive",
+   "type": "scene",
+   "titre": "Le calcul du nombre dérivé, ligne par ligne",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "le calcul écrit pas à pas : taux, forme 0/0, factorisation ou conjugué, limite",
+   "notions": [
+    "limite du taux",
+    "forme indéterminée 0/0",
+    "conjugué",
+    "factoriser"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=nd4",
+    "caption": "Le taux d'accroissement calculé ligne par ligne."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/point-anguleux",
+   "type": "simulation",
+   "titre": "Deux demi-tangentes en A : un point anguleux",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "simulation",
+   "approche": "M arrive à droite puis à gauche de A sur |x² − 1| : deux pentes différentes, point anguleux",
+   "notions": [
+    "dérivable à droite",
+    "dérivable à gauche",
+    "point anguleux",
+    "demi-tangente"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/demi-tangentes.html?vue=coin",
+    "caption": "f(x) = |x² − 1| en 1 : f'_d(1) = 2, f'_g(1) = −2."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/demi-tangente-verticale",
+   "type": "simulation",
+   "titre": "Une demi-tangente verticale en O",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "simulation",
+   "approche": "sur √x en 0, la pente de la sécante explose : demi-tangente verticale",
+   "notions": [
+    "demi-tangente verticale",
+    "taux infini",
+    "non dérivable à droite"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/demi-tangentes.html?vue=verticale",
+    "caption": "f(x) = √x : le taux 1/√x tend vers +∞."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/sens-demi-tangente",
+   "type": "scene",
+   "titre": "Le sens de la demi-tangente verticale",
+   "competences": [
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "les quatre cas joués : à droite / à gauche, +∞ / −∞, vers le haut ou le bas",
+   "notions": [
+    "demi-tangente verticale vers le haut",
+    "vers le bas"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/demi-tangentes.html?vue=sens",
+    "caption": "Les quatre cas de demi-tangente verticale."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/equation-tangente",
+   "type": "simulation",
+   "titre": "L'équation de la tangente en A(a ; f(a))",
+   "competences": [
+    "K2"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève déplace A : l'équation y = f'(a)(x − a) + f(a) se réécrit avec les valeurs",
+   "notions": [
+    "équation de la tangente",
+    "tangente horizontale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/secante.html?vue=equation",
+    "caption": "f(x) = x + 1/x : tangente en A, y = f'(a)(x − a) + f(a)."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/morceaux-national",
+   "type": "scene",
+   "titre": "Une fonction en deux morceaux, comme au national",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "l'exercice type du national : dérivabilité à droite et à gauche d'une fonction définie par morceaux",
+   "notions": [
+    "fonction par morceaux",
+    "dérivabilité à droite et à gauche",
+    "exercice national"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=dt6",
+    "caption": "Dérivabilité d'une fonction en deux morceaux."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/produit-rectangle",
+   "type": "scene",
+   "titre": "La dérivée d'un produit : l'aire d'un rectangle qui grandit",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "l'image du rectangle u × v qui grandit explique (uv)' = u'v + uv'",
+   "notions": [
+    "dérivée d'un produit",
+    "(uv)'"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/produit.html?vue=rectangle",
+    "caption": "(uv)' = u'v + uv' lu sur un rectangle."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/tableau-derivees",
+   "type": "scene",
+   "titre": "Le tableau des dérivées : 1/x, √x, sin, cos",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "les dérivées usuelles écrites et appliquées",
+   "notions": [
+    "dérivées usuelles",
+    "dérivée de 1/x",
+    "dérivée de racine"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=dv1",
+    "caption": "Les dérivées usuelles du chapitre."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/produit-quotient",
+   "type": "scene",
+   "titre": "Produit et quotient, un exemple calculé",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "un quotient dérivé pas à pas, le dénominateur laissé factorisé",
+   "notions": [
+    "dérivée d'un quotient",
+    "(u/v)'"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=dv2",
+    "caption": "(u/v)' = (u'v − uv')/v² sur un exemple."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/signe-variations",
+   "type": "simulation",
+   "titre": "Le signe de f' donne le sens de variation",
+   "competences": [
+    "K4"
+   ],
+   "methode": "simulation",
+   "approche": "un point P glisse sur x³ − 3x avec sa tangente ; le signe de f'(x) et le tableau se remplissent",
+   "notions": [
+    "signe de f'",
+    "croissante",
+    "décroissante",
+    "tableau de variations"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/variations.html?vue=glisse",
+    "caption": "f(x) = x³ − 3x : la pente en P et le tableau de variations."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/minimum-inegalite",
+   "type": "simulation",
+   "titre": "Le minimum lu, l'inégalité gagnée",
+   "competences": [
+    "K4"
+   ],
+   "methode": "simulation",
+   "approche": "le minimum du tableau donne x + 1/x ≥ 2 ; l'élève déplace un point d'essai",
+   "notions": [
+    "minimum",
+    "extremum",
+    "inégalité",
+    "signe d'une fonction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/minimum.html?vue=minimum",
+    "caption": "f(x) = x + 1/x : minimum 2 en 1, donc f(x) ≥ 2."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/fonction-auxiliaire",
+   "type": "scene",
+   "titre": "Exercice : le signe de f' vient d'une fonction auxiliaire g",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "la méthode de la fonction auxiliaire jouée sur un exercice : g', tableau de g, signe de g",
+   "notions": [
+    "fonction auxiliaire",
+    "signe de g",
+    "tableau de variations"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=aux_g",
+    "caption": "Partie I : étudier g pour connaître le signe de f'."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/tangente-roule",
+   "type": "simulation",
+   "titre": "La tangente roule : concave, point d'inflexion, convexe",
+   "competences": [
+    "K5"
+   ],
+   "methode": "simulation",
+   "approche": "la tangente roule sur x³ − 3x ; la courbe passe de sous à au-dessus de sa tangente",
+   "notions": [
+    "concavité",
+    "concave",
+    "convexe",
+    "point d'inflexion"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/concavite.html?vue=roule",
+    "caption": "f(x) = x³ − 3x : la tangente traverse la courbe en O."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/x4-sans-inflexion",
+   "type": "scene",
+   "titre": "f(x) = x⁴ : f''(0) = 0 sans point d'inflexion",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "le contre-exemple : f'' s'annule sans changer de signe",
+   "notions": [
+    "f'' s'annule",
+    "en changeant de signe",
+    "pas de point d'inflexion"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/concavite.html?vue=x4",
+    "caption": "x⁴ : f''(0) = 0 mais pas de point d'inflexion."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/branche-verticale",
+   "type": "simulation",
+   "titre": "Asymptote verticale : f(x) = 1/(x − 2) + 1 quand x → 2⁺",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "M remonte la branche le long de x = 2",
+   "notions": [
+    "asymptote verticale",
+    "limite infinie"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/branches.html?vue=verticale",
+    "caption": "La courbe longe la droite x = 2."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/branche-oblique",
+   "type": "simulation",
+   "titre": "Asymptote oblique : f(x) = 2x + 1 + 1/x",
+   "competences": [
+    "K6",
+    "K7"
+   ],
+   "methode": "simulation",
+   "approche": "l'écart f(x) − (2x + 1) se mesure et tend vers 0",
+   "notions": [
+    "asymptote oblique",
+    "f(x) − (ax + b)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/branches.html?vue=oblique",
+    "caption": "La courbe longe (Δ) : y = 2x + 1."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/branche-parabolique-oy",
+   "type": "simulation",
+   "titre": "Branche parabolique de direction (Oy) : f(x) = x²",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "aucune droite à longer : la pente de (OM) part à l'infini",
+   "notions": [
+    "branche parabolique",
+    "direction axe des ordonnées",
+    "f(x)/x"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/branches.html?vue=oy",
+    "caption": "f(x)/x → +∞ : direction (Oy)."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/branche-direction",
+   "type": "simulation",
+   "titre": "Branche parabolique de direction y = x : f(x) = x + √x",
+   "competences": [
+    "K6"
+   ],
+   "methode": "simulation",
+   "approche": "f(x)/x → 1 mais f(x) − x → +∞ : direction sans asymptote",
+   "notions": [
+    "direction y = ax",
+    "branche parabolique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/branches.html?vue=direction",
+    "caption": "Direction y = x sans asymptote."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/arbre-branches",
+   "type": "scene",
+   "titre": "L'arbre de décision des branches infinies",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "l'arbre des calculs : lim f, puis lim f(x)/x, puis lim f(x) − ax",
+   "notions": [
+    "arbre des branches infinies",
+    "méthode"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/branches.html?vue=arbre",
+    "caption": "L'arbre de décision des branches infinies."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/position-relative",
+   "type": "simulation",
+   "titre": "Le signe de f(x) − y donne la position",
+   "competences": [
+    "K7"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève glisse x : l'écart vertical entre la courbe et la droite change de signe",
+   "notions": [
+    "position relative",
+    "au-dessus",
+    "en dessous",
+    "signe de la différence"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/position.html?vue=ecart",
+    "caption": "La position relative lue sur le signe de f(x) − y."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/axe-symetrie",
+   "type": "simulation",
+   "titre": "La droite x = 2, axe de symétrie de (Cf)",
+   "competences": [
+    "K8"
+   ],
+   "methode": "simulation",
+   "approche": "un point et son symétrique : f(4 − x) = f(x)",
+   "notions": [
+    "axe de symétrie",
+    "f(2a − x) = f(x)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/symetrie.html?vue=axe",
+    "caption": "x = 2 axe de symétrie."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/centre-symetrie",
+   "type": "simulation",
+   "titre": "Le point Ω(2 ; 1), centre de symétrie de (Cf)",
+   "competences": [
+    "K8"
+   ],
+   "methode": "simulation",
+   "approche": "un point et son symétrique par Ω : f(4 − x) + f(x) = 2",
+   "notions": [
+    "centre de symétrie",
+    "f(2a − x) + f(x) = 2b"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/symetrie.html?vue=centre",
+    "caption": "Ω(2 ; 1) centre de symétrie."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/trace-etapes",
+   "type": "scene",
+   "titre": "Du tableau de variations à la courbe",
+   "competences": [
+    "K9"
+   ],
+   "methode": "animation",
+   "approche": "l'ordre du tracé : droites, points, courbe d'un seul trait, symétrie",
+   "notions": [
+    "construire la courbe",
+    "tracé",
+    "tableau de variations"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/trace.html?vue=etapes",
+    "caption": "Construire la courbe à partir de son étude."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/lire-solutions",
+   "type": "simulation",
+   "titre": "Lire le nombre de solutions de f(x) = m",
+   "competences": [
+    "K9"
+   ],
+   "methode": "simulation",
+   "approche": "l'élève déplace la droite y = m et compte les points d'intersection",
+   "notions": [
+    "résolution graphique",
+    "nombre de solutions",
+    "f(x) = m"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/trace.html?vue=lecture",
+    "caption": "Lire graphiquement le nombre de solutions."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/etude-complete",
+   "type": "scene",
+   "titre": "Étude de f(x) = x√(x + 1), une question à la fois",
+   "competences": [
+    "K9",
+    "K1",
+    "K4",
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "une étude complète du problème d'analyse, question par question, jusqu'au tracé",
+   "notions": [
+    "étude complète",
+    "problème d'analyse"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/trace.html?vue=etude_pas",
+    "caption": "Étude complète de x√(x + 1)."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/miroir-reflet",
+   "type": "simulation",
+   "titre": "La courbe de f⁻¹ : le reflet de celle de f par y = x",
+   "competences": [
+    "K10"
+   ],
+   "methode": "simulation",
+   "approche": "un point et son reflet par la droite y = x",
+   "notions": [
+    "fonction réciproque",
+    "symétrie par rapport à y = x",
+    "courbe de f⁻¹"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/miroir.html?vue=reflet",
+    "caption": "La courbe de f⁻¹, reflet de celle de f."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/miroir-pentes",
+   "type": "simulation",
+   "titre": "La pente de la tangente reflétée : 1/f'(a)",
+   "competences": [
+    "K10"
+   ],
+   "methode": "simulation",
+   "approche": "la tangente et sa reflétée : la pente devient l'inverse",
+   "notions": [
+    "dérivée de la réciproque",
+    "(f⁻¹)'(y₀) = 1/f'(x₀)"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/miroir.html?vue=pentes",
+    "caption": "La pente dans le miroir : 1/f'(a)."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/miroir-verticale",
+   "type": "scene",
+   "titre": "Si f'(x₀) = 0 : la tangente reflétée est verticale",
+   "competences": [
+    "K10"
+   ],
+   "methode": "animation",
+   "approche": "pourquoi la condition f'(x₀) ≠ 0",
+   "notions": [
+    "condition f'(x₀) ≠ 0",
+    "tangente verticale"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/miroir.html?vue=verticale",
+    "caption": "f'(x₀) = 0 : tangente verticale pour f⁻¹."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch2_derivation_etude_fonctions/reciproque-national",
+   "type": "scene",
+   "titre": "(f⁻¹)'(y₀) en trois lignes, comme au national",
+   "competences": [
+    "K10"
+   ],
+   "methode": "animation",
+   "approche": "la rédaction type du national en trois lignes",
+   "notions": [
+    "calculer (f⁻¹)'(y₀)",
+    "rédaction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=rec5",
+    "caption": "(f⁻¹)'(y₀) en trois lignes."
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "anim:math_ch2_derivation_etude_fonctions/taux-derivable",
+   "type": "scene",
+   "titre": "Le taux pour h = 1 ; 0,5 ; 0,1 ; 0,01 : les deux côtés donnent 2",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "approche numérique : un tableau de valeurs du taux à droite et à gauche, chaque valeur allumée, la sécante qui pivote",
+   "notions": [
+    "taux d'accroissement",
+    "tableau de valeurs",
+    "h tend vers 0",
+    "nombre dérivé",
+    "dérivable"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch2_derivation_etude_fonctions/taux-accroissement.html?vue=derivable",
+    "caption": "f(x) = x² en 1 : taux 2 + h et 2 − h → 2, tangente y = 2x − 1."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch2_derivation_etude_fonctions/taux-anguleux",
+   "type": "scene",
+   "titre": "Le taux à droite et à gauche : deux limites différentes",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "les valeurs du taux à droite (→ 2) et à gauche (→ −2) allumées côte à côte : point anguleux",
+   "notions": [
+    "dérivable à droite",
+    "dérivable à gauche",
+    "point anguleux",
+    "f'_d",
+    "f'_g"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch2_derivation_etude_fonctions/taux-accroissement.html?vue=anguleux",
+    "caption": "f(x) = |x² − 1| en 1 : f'_d(1) = 2 ≠ f'_g(1) = −2."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch2_derivation_etude_fonctions/taux-verticale",
+   "type": "scene",
+   "titre": "Le taux qui grandit sans limite : demi-tangente verticale",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "les valeurs 1, 2, 10, 100 du taux de √x en 0 s'allument : la sécante se redresse jusqu'à la verticale",
+   "notions": [
+    "demi-tangente verticale",
+    "taux infini",
+    "non dérivable à droite",
+    "racine"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch2_derivation_etude_fonctions/taux-accroissement.html?vue=verticale",
+    "caption": "f(x) = √x en 0 : taux 1/√h → +∞."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch2_derivation_etude_fonctions/asymptote-verticale",
+   "type": "scene",
+   "titre": "Asymptote verticale : la courbe part vers l'infini près de x = 1",
+   "competences": [
+    "K6",
+    "K9"
+   ],
+   "methode": "animation",
+   "approche": "par le signe du dénominateur et les valeurs de f allumées une à une, la branche calculée part vers −∞ et +∞ le long de x = 1 (jamais un pic)",
+   "notions": [
+    "asymptote verticale",
+    "valeur interdite",
+    "limite infinie",
+    "2 sur 0⁺",
+    "signe du dénominateur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch2_derivation_etude_fonctions/asymptote-verticale.html",
+    "caption": "f(x) = (x + 1)/(x − 1) : 2/0⁻ = −∞, 2/0⁺ = +∞."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch2_derivation_etude_fonctions/pentes-inflexion",
+   "type": "scene",
+   "titre": "Les pentes des tangentes baissent puis remontent : point d'inflexion",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "neuf tangentes posées, leurs pentes comptées en les allumant : décroissantes (concave) puis croissantes (convexe)",
+   "notions": [
+    "concavité",
+    "concave",
+    "convexe",
+    "point d'inflexion",
+    "f'' change de signe",
+    "pente de la tangente"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch2_derivation_etude_fonctions/pentes-inflexion.html",
+    "caption": "f(x) = x³ − 3x : f' baisse puis remonte, f''(x) = 6x, inflexion en O."
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch2_croquis_interpretations",
+   "competences": [
+    "K1",
+    "K2"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre réponses possibles du taux côte à côte (réel, 0, deux limites, infini) avec leur dessin calculé",
+   "notions": [
+    "interprétation géométrique",
+    "tangente",
+    "tangente horizontale",
+    "point anguleux",
+    "demi-tangente verticale"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch2_croquis_sens_demi_tangente",
+   "competences": [
+    "K2"
+   ],
+   "methode": "croquis",
+   "approche": "les quatre cas de demi-tangente verticale (droite/gauche, +∞/−∞) et le piège « à gauche, +∞ ⇒ vers le bas »",
+   "notions": [
+    "demi-tangente verticale",
+    "vers le haut",
+    "vers le bas"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch2_croquis_branches_infinies",
+   "competences": [
+    "K6"
+   ],
+   "methode": "croquis",
+   "approche": "les six branches infinies en une planche, chacune avec sa limite et sa phrase de conclusion",
+   "notions": [
+    "branche infinie",
+    "asymptote oblique",
+    "branche parabolique",
+    "direction (Ox)",
+    "direction (Oy)",
+    "f(x)/x"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch2_croquis_signe_derivee_variations",
+   "competences": [
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "la courbe de f au-dessus de celle de f' (zones de signe colorées) reliée au tableau de variations",
+   "notions": [
+    "signe de f'",
+    "tableau de variations",
+    "maximum",
+    "minimum",
+    "extremum"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch2_croquis_position_relative",
+   "competences": [
+    "K7"
+   ],
+   "methode": "croquis",
+   "approche": "l'écart entre la courbe et la droite colorié (vert au-dessus, rouge en dessous) et le tableau de signe de f(x) − x",
+   "notions": [
+    "position relative",
+    "au-dessus",
+    "en dessous",
+    "signe de f(x) − y"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch2_croquis_formulaire_derivees",
+   "competences": [
+    "K3"
+   ],
+   "methode": "croquis",
+   "approche": "le formulaire du chapitre seulement (sans exp ni ln), en vraies fractions, avec les pièges en rose",
+   "notions": [
+    "formules de dérivation",
+    "dérivée quotient",
+    "dérivée racine",
+    "uⁿ",
+    "composée"
+   ],
+   "origine": "cree"
+  }
+ ]
+}
