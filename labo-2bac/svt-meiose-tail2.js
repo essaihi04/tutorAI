@@ -257,6 +257,7 @@ function tick(dt, rdt = dt) {
   if (ST.q[0] && ST.q[0].obj && ST.q[0].obj.parent && !L.tw && !CAM_FIX.has(camFocus) && !MV.open) { const wp = new THREE.Vector3(); ST.q[0].obj.getWorldPosition(wp); wp.y -= 0.03; const d = wp.sub(L.ctl.target).multiplyScalar(Math.min(1, dt * 3)); L.ctl.target.add(d); L.cam.position.add(d); } if (ST.q.length) camBusy = true; else if (camBusy) { camBusy = false; if (camFocus) look(camFocus); }
   for (const m of LIQS) m.emissive.copy(m.color).multiplyScalar(0.45);
   L.g.updateMatrixWorld();
+  dropTick(dt);
   if (ST.fall) { const f = ST.fall; f.t += dt; const k = clamp(f.t / f.dur, 0, 1); X.drop.visible = k < 1; X.drop.position.lerpVectors(f.a, f.b, k); X.drop.position.y = lerp(f.a.y, f.b.y, k * k); if (k >= 1) ST.fall = null; }
   { const u = X.dropper.userData; u.liq.visible = X.dropper.parent !== X.carmin; }
   // --- temps de l'expérience (accéléré, sauf pendant un geste) : coloration au carmin acétique

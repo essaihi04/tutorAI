@@ -192,7 +192,7 @@ function resetState(keepAttempt) { /*fini-reset*/ ST.fini = false;
   for (const k in TOOLS) { const t = TOOLS[k]; if (!t || !t.home) continue; if (k === "lame" && t.obj.parent !== L.g) L.g.attach(t.obj); if (/^bouton/.test(k)) continue; t.obj.position.copy(t.home); t.obj.rotation.copy(t.homeRot); t.obj.scale.set(1, 1, 1); }
   { const u = X.dropper.userData; if (X.dropper.parent !== X.carmin) X.carmin.add(X.dropper); X.dropper.position.set(0, 0.08, 0); X.dropper.rotation.set(0, 0, 0); u.teat.scale.set(1, 1, 1); }
   if (X.pinceAnth && X.pinceAnth.parent) X.pinceAnth.parent.remove(X.pinceAnth);
-  const s = X.lame.userData; s.drop.visible = false; s.lamP.visible = false; s.lamP.rotation.set(0, 0, 0); s.anth.visible = false; s.deb.visible = false;
+  const s = X.lame.userData; s.drop.userData.tgt = null; s.drop.userData.lamK = null; (s.bub || []).forEach((b) => (b.visible = false)); s.anth.scale.setScalar(1); s.deb.scale.set(1, 1, 1); s.drop.visible = false; s.lamP.visible = false; s.lamP.rotation.set(0, 0, 0); s.anth.visible = false; s.deb.visible = false;
   X.drop.visible = false; X.anthM.color.set(0xe8c23a).convertSRGBToLinear(); X.debM.color.set(0xe8c23a).convertSRGBToLinear();
   buds3d();
   X.lampM.emissiveIntensity = 0.02; X.lcdA.set("COL --:--"); setObj3d(4); stage3d(); ocular3d(); clips3d(false);
@@ -251,7 +251,7 @@ function toast(msg, kind = "") { const t = $("#toast"); t.textContent = msg; t.c
 const CAMS = {
   wide: { p: [0.0, 0.66, 0.92], t: [-0.02, 0.1, -0.04] }, boutons: { p: [-0.39, 0.17, 0.2], t: [-0.43, 0.012, 0.02] },
   flac: { p: [-0.06, 0.26, 0.36], t: [-0.06, 0.03, 0.06] }, outils: { p: [-0.18, 0.25, 0.42], t: [-0.2, 0.0, 0.18] },
-  lame: { p: [0.04, 0.1, 0.27], t: [0.04, 0.0, 0.175] },
+  lame: { p: [0.04, 0.1, 0.27], t: [0.04, 0.0, 0.175] }, crush: { p: [0.03, 0.06, 0.235], t: [0.036, 0.0, 0.175] }, // crush : plus près, pour voir l'anthère s'ouvrir sous l'aiguille
   micro: { p: [0.5, 0.45, 0.32], t: [0.22, 0.17, -0.15] }, mview: { p: [0.5, 0.38, 0.38], t: [0.235, 0.165, -0.17] }, stage: { p: [0.33, 0.25, 0.04], t: [0.24, 0.14, -0.145] },
   timer: { p: [0.38, 0.19, 0.38], t: [0.35, 0.03, 0.17] }, bin: { p: [-0.42, 0.4, 0.2], t: [-0.6, 0.06, -0.34] },
 };
@@ -292,7 +292,7 @@ function legendTick() {
   el.querySelector("svg").innerHTML = it.map((i) => `<line x1="${i.a[0]}" y1="${i.a[1]}" x2="${i.x}" y2="${i.y}" stroke="${i.c || "#5d6670"}" stroke-width="2"/><circle cx="${i.a[0]}" cy="${i.a[1]}" r="4" fill="none" stroke="${i.c || "#5d6670"}" stroke-width="2"/>`).join("");
 }
 /*camera-produit*/ /* produit utilisé : la caméra montre d'abord son étiquette (nom lisible), puis le geste en entier */
-const CAM_FIX = new Set(["@lbl", "@pour", "@obs", "boutons", "lame"]);
+const CAM_FIX = new Set(["@lbl", "@pour", "@obs", "boutons", "lame", "crush"]);
 function camLabel(obj, side = null, up = 0.55) {
   const b = new THREE.Box3().setFromObject(obj), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()); L.g.worldToLocal(c);
   const d = Math.max(sz.y, sz.x) * 1.5 + 0.11; c.y -= sz.y * 0.1;
@@ -458,15 +458,24 @@ function dropCarmin() {
     { to: () => { const p = gpos(fl, [0, 0.08, 0]); return [p.x, p.y, p.z]; }, rot: [0, 2 * Math.PI, 0], dur: 0.8, up: 0, at: () => { fl.attach(dp); dp.position.set(0, 0.08, 0); dp.rotation.set(0, 0, 0); } }, // revissé
   ]);
 }
-function drop3d() { const s = ST.sl, u = X.lame.userData; if (s.anth) u.anth.position.y = 0.0006 + (s.carm && !s.lam ? 0.0012 : 0.0002) + (s.anth.aL || 0.004) / 7; u.deb.position.y = s.lam ? 0.0007 : s.carm ? 0.0016 : 0.0009; const d = u.drop, r = Math.min(0.0085, 0.0045 * Math.cbrt(Math.max(1, s.carm / 2))); d.visible = s.carm > 0; if (!d.visible) return; if (s.lam) { d.scale.set(0.0105, 0.0003, 0.0105); d.position.y = 0.00062; } else { d.scale.set(r, r * 0.3, r); d.position.y = 0.00055; } }
+function drop3d(now) { const s = ST.sl, u = X.lame.userData; if (s.anth) u.anth.position.y = 0.0006 + (s.carm && !s.lam ? 0.0012 : 0.0002) + (s.anth.aL || 0.004) / 7; u.deb.position.y = s.lam ? 0.0007 : s.carm ? 0.0016 : 0.0009; const d = u.drop, r = Math.min(0.0085, 0.0045 * Math.cbrt(Math.max(1, s.carm / 2))); d.visible = s.carm > 0; if (!d.visible) { d.userData.tgt = null; return; } dropTgt(d, s.lam ? [0.0105, 0.0003, 0.0105, 0.00062] : [r, r * 0.3, r, 0.00055], now); }
+/* réalisme : la goutte s'étale (≈ 0,4 s) au lieu d'apparaître d'un coup ; sous la lamelle qui descend, le liquide avance et chasse des bulles d'air */
+function dropTgt(d, t, now) { d.userData.tgt = t; if (now || d.scale.x < 0.0006) { const k = now ? 1 : 0.35; d.scale.set(t[0] * k, t[1] * k * 1.6, t[2] * k); d.position.y = t[3]; } }
+function dropTick(dt) { const d = X.lame.userData.drop, t = d.userData.tgt; if (!d.visible || !t || d.userData.lamK != null) return; const k = 1 - Math.exp(-dt * 9); d.scale.set(lerp(d.scale.x, t[0], k), lerp(d.scale.y, t[1], k), lerp(d.scale.z, t[2], k)); d.position.y = lerp(d.position.y, t[3], k); }
+function lamSpread(flat, seed) { const u = X.lame.userData, dr = u.drop, R = rng(seed), bubs = u.bub || (u.bub = Array.from({ length: 5 }, () => { const b = X.noShadow(sph(1, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }), X.lame, 0, 0.0008, 0), 5); b.visible = false; b.noRay = true; return b; }));
+  const a0 = dr.scale.clone(), y0 = dr.position.y, B0 = bubs.map((b, k) => [-0.012 + 0.004 * k + R() * 0.002, (R() - 0.5) * 0.016, 0.0005 + R() * 0.0005]);
+  return (kk) => { if (!dr.visible) return; const e = kk * kk * (3 - 2 * kk); dr.userData.lamK = e; dr.scale.set(lerp(a0.x, 0.0105, e), lerp(a0.y, 0.0003, e), lerp(a0.z, 0.0105, e)); dr.position.y = lerp(y0, 0.00062, e);
+    const front = -0.015 + 0.022 * e; bubs.forEach((bb, k) => { const p = B0[k], x = Math.max(p[0], front + 0.002 + k * 0.0006); bb.visible = !flat && e > 0.05 && x < 0.0072; bb.position.set(x, 0.00085, p[1]); bb.scale.setScalar(p[2] * (1 - 0.5 * e)); }); }; }
+function lamDone() { const u = X.lame.userData; u.drop.userData.lamK = null; (u.bub || []).forEach((b) => (b.visible = false)); }
+
 function crush() {
   if (isBusy()) return busyToast(); const s = ST.sl; if (!s.anth) return toast("Pas d'anthère sur la lame."); if (s.anth.crushed) return toast("L'anthère est déjà écrasée."); if (s.lam) return toast("La lamelle est posée : on écrase l'anthère avant.");
   if (s.on) return toast("Retire d'abord la lame de la platine.");
   const ai = X.aiguille, rA = [0, 0.4, -0.5], tip = [0.048, 0], at = (up) => () => { const t = slideTop(); return toolAtR({ x: t.x, y: t.y + up, z: t.z }, tip, rA); };
-  look("lame");
+  look("crush");
   go(ai, [{ to: at(0.03), rot: rA, dur: 0.9, up: 0.05 }, { to: at(0.002), dur: 0.4, up: 0 },
-    { to: null, dur: 1.8, up: 0, tick: (kk) => { const t = slideTop(), d = 0.0025 * Math.abs(Math.sin(kk * Math.PI * 6)), j = 0.0018 * Math.sin(kk * 17); const p = toolAtR({ x: t.x + j, y: t.y + d, z: t.z + j * 0.6 }, tip, rA); ai.position.set(p[0], p[1], p[2]); X.anthE.scale.y = Math.max(0.00012, X.anthE.scale.y * (1 - 0.02)); },
-      at: () => { s.anth.crushed = true; s.anth.dry = !s.carm; s.field = null; const u = X.lame.userData; u.anth.visible = false; u.deb.visible = true; MV.dirty = true; drop3d();
+    { to: null, dur: 1.8, up: 0, tick: (kk) => { const t = slideTop(), d = 0.0025 * Math.abs(Math.sin(kk * Math.PI * 6)), j = 0.0018 * Math.sin(kk * 17); const p = toolAtR({ x: t.x + j, y: t.y + d, z: t.z + j * 0.6 }, tip, rA); ai.position.set(p[0], p[1], p[2]); X.anthE.scale.y = Math.max(0.00012, X.anthE.scale.y * (1 - 0.02)); const u = X.lame.userData, e = clamp((kk - 0.25) / 0.75, 0, 1); if (e > 0) { u.deb.visible = true; const sc = lerp(0.2, 1, e * e * (3 - 2 * e)); u.deb.scale.set(sc, 1, sc); u.anth.scale.setScalar(1 - 0.7 * e); } },
+      at: () => { s.anth.crushed = true; s.anth.dry = !s.carm; s.field = null; const u = X.lame.userData; u.anth.visible = false; u.anth.scale.setScalar(1); u.deb.visible = true; u.deb.scale.set(1, 1, 1); MV.dirty = true; drop3d();
         log(s.carm ? "good" : "warn", s.carm ? "Anthère écrasée dans le carmin : sa paroi s'ouvre, les cellules mères des grains de pollen s'étalent dans la goutte." : "Anthère écrasée à sec, sans carmin : les cellules se dessèchent.", s.carm ? "ecraser" : "dry"); if (!s.carm) ST.flags.dry = true; } },
     Object.assign(homeOf("aiguille"), { dur: 0.9, up: 0.05 })]);
 }
@@ -477,9 +486,10 @@ function lamelle(flat) {
   const lp = X.lame.userData.lamP; look("lame");
   const R = rng(ST.seed + 77 + ST.attempts * 5), bub = (n, r0, r1, spread) => { for (let k = 0; k < n; k++) s.bubbles.push({ x: (R() - 0.5) * spread, y: (R() - 0.5) * spread * 0.7, r: r0 + R() * (r1 - r0) }); };
   lp.visible = true; lp.position.set(-0.015, 0.0008 + 0.04, 0); lp.rotation.set(0, 0, flat ? 0 : 0.8);
-  go(lp, [{ to: [-0.015, flat ? 0.012 : 0.0014, 0], rot: [0, 0, flat ? 0 : 0.8], dur: 0.7, up: 0 }, flat ? { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 0.12, up: 0 } : { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 1.6, up: 0 }]);
+  let spread = null; const sp = (kk) => { if (!spread) spread = lamSpread(flat, ST.seed + 91 + ST.attempts); spread(kk); };
+  go(lp, [{ to: [-0.015, flat ? 0.012 : 0.0014, 0], rot: [0, 0, flat ? 0 : 0.8], dur: 0.7, up: 0 }, flat ? { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 0.12, up: 0, tick: sp } : { to: [-0.015, 0.0009, 0], rot: [0, 0, 0], dur: 1.6, up: 0, tick: sp }]);
   ST.q.push({ obj: new THREE.Object3D(), to: [0, 0, 0], dur: 0.05, up: 0, at: () => {
-    s.lam = flat ? 2 : 1; drop3d();
+    s.lam = flat ? 2 : 1; lamDone(); drop3d(true);
     if (!s.carm) bub(9, 120, 420, 2600); else if (flat) bub(5 + Math.floor(R() * 3), 60, 260, 1800); else if (R() < 0.35) bub(1, 30, 70, 1500);
     log(flat ? "warn" : "good", flat ? "Lamelle lâchée à plat : de l'air reste piégé." : "Lamelle posée inclinée puis descendue doucement : le liquide chasse l'air.", flat ? "lamFlat" : "lamelle");
     if (s.anth && !s.anth.crushed) once("lamNoCrush", "warn", "Lamelle posée sur une anthère entière, non écrasée.", "noCrush");
@@ -500,7 +510,7 @@ function trashSlide() {
   if (isBusy()) return busyToast(); const s = ST.sl; if (s.on) return toast("Retire d'abord la lame de la platine."); const sl = X.lame;
   go(sl, [{ to: [-0.6, 0.12, -0.36], dur: 1.1, up: 0.08 }, { to: [-0.6, 0.1, -0.36], rot: [0, 0, 1.2], dur: 0.4, up: 0, at: () => {
     Object.assign(s, { anth: null, carm: 0, stainT: 0, lam: 0, bubbles: [], broken: false, wet: false, seen: {}, cracks: null, field: null, dz: (Math.random() - 0.5) * 60 });
-    const u = sl.userData; u.lamP.visible = false; u.anth.visible = false; u.deb.visible = false; X.debM.color.set(0xe8c23a).convertSRGBToLinear(); drop3d();
+    const u = sl.userData; lamDone(); u.lamP.visible = false; u.anth.visible = false; u.deb.visible = false; X.debM.color.set(0xe8c23a).convertSRGBToLinear(); drop3d();
     ST.found = {}; for (const k of Object.keys(ST.ans)) if (!QS[k]) delete ST.ans[k]; log("info", "Préparation jetée ; une lame propre la remplace.", null); renderTable(); } }, Object.assign(homeOf("lame"), { dur: 1.0, up: 0.06 })]);
 }
 function setLamp(on) { ST.lamp = on; X.lampM.emissiveIntensity = on ? 0.9 * (0.4 + 0.6 * MV.light) : 0.02; MV.dirty = true; log("info", on ? "Lampe du microscope allumée." : "Lampe éteinte.", "lamp"); }
