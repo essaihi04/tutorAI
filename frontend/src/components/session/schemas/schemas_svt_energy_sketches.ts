@@ -1,9 +1,10 @@
 import type { ScientificSchema } from './types';
 import { BAC_PENCIL, BAC_PENCIL_FONT } from './pencilPalette';
 import {
-  anime, billeSvt, brasSvt, bullesSvt, carteAtp, celluleSvt, chrono, co2Svt, coureur, defsPeinture, defsSvt,
-  echantillons, eclatSvt, ecranExao, erlenmeyerSvt, glucoseSvt, levureSvt, mitochondrieSvt, muscleGrenouille,
-  myofibrilleSvt, myographeSvt, o2Svt, piSvt, protonSvt, reservoir, solQuiDefile, tensionMuscle,
+  anime, ballonSvt, billeSvt, brasSvt, bullesSvt, carteAtp, celluleSvt, chrono, co2Svt, coureur, defsPeinture,
+  defsSvt, echantillons, eclatSvt, ecranExao, electronSvt, erlenmeyerSvt, ethanolSvt, glucoseSvt, h2oSvt,
+  lactiqueSvt, levureSvt, mitochondrieSvt, moleculeSvt, muscleGrenouille, myofibrilleSvt, myographeSvt, o2Svt, piSvt,
+  protonSvt, pyruvateSvt, reservoir, solQuiDefile, taxiSvt, tensionMuscle, thermometreSvt,
 } from './peintureSvg';
 
 // Croquis sobres conçus pour le Live Board : fond transparent, traits clairs
@@ -293,11 +294,21 @@ export const SVT_CROQUIS_EXPERIENCE_LEVURES: ScientificSchema = {
   ],
 };
 
+// 05/12/2026 : la glycolyse EN MOUVEMENT dans le cytoplasme peint — le glucose (6 billes jaunes) reçoit 2 ATP, se coupe
+// en deux acides pyruviques (2 × 3 billes) qui s'écartent ; 4 ATP se forment, 2 NAD⁺ deviennent NADH,H⁺. Cycle de 6 s.
+const GLY = 'glycolyse';
+const GLY_DUR = 6;
+const gly = (...v: number[]) => v;                                       // 13 valeurs : toutes les 0,5 s
+const GLY_COUPE = gly(0, 0, 0, 0, 0, 0.5, 1, 1, 1, 1, 1, 1, 0);           // 0 : glucose entier → 1 : deux acides pyruviques
+const glyMoitie = (s: -1 | 1) => ({ dur: GLY_DUR, x: GLY_COUPE.map(u => 210 + s * 42 + u * (430 - 210 - s * 42 + s * 0)), y: GLY_COUPE.map(u => 262 + s * u * 92) });
+const GLY_INVEST = [0, 1].map(j => ({ dur: GLY_DUR, x: gly(120, 120, 160, 190, 190, 190, 190, 190, 190, 190, 190, 120, 120).map(v => v + j * 56), y: gly(120, 120, 150, 185, 185, 185, 185, 185, 185, 185, 185, 120, 120) }));
+const GLY_ATP_O = gly(1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1), GLY_ADP_O = gly(0, 0, 0, 0, 1, 1, 1, 0.6, 0, 0, 0, 0, 0);
+const GLY_NEW = gly(0, 0, 0, 0, 0, 0, 0, 0.5, 1, 1, 1, 1, 0);
 export const SVT_CROQUIS_GLYCOLYSE: ScientificSchema = {
   id: 'svt_croquis_glycolyse',
-  title: 'Croquis au crayon — Bilan de la glycolyse',
+  title: 'Bilan de la glycolyse — le glucose coupé en deux',
   subject: 'svt',
-  keywords: ['glycolyse', 'bilan glycolyse', 'glucose pyruvate', '2 ATP nets', '2 NADH H+', 'cytoplasme', 'تحلل سكري'],
+  keywords: ['glycolyse', 'bilan glycolyse', 'glucose pyruvate', '2 ATP nets', '2 NADH H+', 'cytoplasme', 'acide pyruvique', 'تحلل سكري'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
@@ -306,40 +317,37 @@ export const SVT_CROQUIS_GLYCOLYSE: ScientificSchema = {
     resourceRole: 'teacher_sketch',
     learningObjectives: ['Établir le bilan carboné et énergétique de la glycolyse', 'Localiser la glycolyse dans le cytoplasme'],
     llmIntents: ['dessiner le bilan de la glycolyse', 'montrer le passage glucose-pyruvate', 'expliquer les 2 ATP nets'],
-    drawingSteps: ['Écrire glucose C₆', 'Tracer la phase d’activation et la coupure', 'Dessiner deux pyruvates C₃', 'Ajouter le bilan net ATP et NADH,H⁺'],
+    drawingSteps: ['Le glucose (6 carbones) dans le cytoplasme', '2 ATP sont investis', 'La chaîne se coupe : deux acides pyruviques (3 carbones)', '4 ATP formés et 2 NADH,H⁺ : gain net 2 ATP'],
   },
   category: 'process',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'carbone', label: 'Carbone', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <rect x="55" y="45" width="790" height="425" rx="28" fill="none" stroke="${MUTED}" stroke-width="2" stroke-dasharray="10 8"/>
-      <text x="90" y="85" font-size="18" fill="${MUTED}" font-family="${FONT}">cytoplasme</text>
-      <text x="150" y="235" text-anchor="middle" font-size="28" fill="${INK}" font-family="${FONT}">Glucose</text>
-      <text x="150" y="275" text-anchor="middle" font-size="23" fill="${MUTED}" font-family="${FONT}">C₆</text>
-      <g fill="none" stroke="${INK}" stroke-width="3">
-        <circle cx="105" cy="320" r="15"/><circle cx="123" cy="320" r="15"/><circle cx="141" cy="320" r="15"/>
-        <circle cx="159" cy="320" r="15"/><circle cx="177" cy="320" r="15"/><circle cx="195" cy="320" r="15"/>
-      </g>
-      <path d="M230 275 C325 275 350 275 420 275" fill="none" stroke="${INK}" stroke-width="4" marker-end="url(#pencilArrow)"/>
-      <path d="M470 270 C545 220 585 195 650 185" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <path d="M470 280 C545 330 585 355 650 365" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="735" y="175" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Pyruvate C₃</text>
-      <text x="735" y="355" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Pyruvate C₃</text>` },
-    { id: 'energie', label: 'Bilan', delay: 650, svgContent: `
-      <text x="350" y="220" text-anchor="middle" font-size="18" fill="${ALERT}" font-family="${FONT}">− 2 ATP investis</text>
-      <text x="525" y="410" text-anchor="middle" font-size="18" fill="${PRODUCT}" font-family="${FONT}">+ 4 ATP formés</text>
-      <path d="M300 130 Q450 95 600 130" fill="none" stroke="${ATP}" stroke-width="3"/>
-      <text x="450" y="105" text-anchor="middle" font-size="24" font-weight="700" fill="${ATP}" font-family="${FONT}">gain net : 2 ATP</text>
-      <text x="450" y="455" text-anchor="middle" font-size="21" fill="${OXYGEN}" font-family="${FONT}">+ 2 NADH,H⁺ · aucun O₂ consommé directement</text>` },
+      ${PENCIL_DEFS}${defsSvt(GLY)}
+      <path d="M80 36 L820 36 Q868 36 868 84 L868 446 Q868 494 820 494 L80 494 Q32 494 32 446 L32 84 Q32 36 80 36Z" fill="url(#${GLY}-hyalo)" stroke="rgb(250,204,96)" stroke-width="4"/>
+      <text x="60" y="476" font-size="20" fill="#a7f3d0" font-family="${FONT}">cytoplasme</text>
+      <line x1="196" y1="262" x2="224" y2="262" stroke="rgb(200,200,190)" stroke-width="4">${anime('opacity', GLY_COUPE.map(u => (u > 0.2 ? 0 : 1)), GLY_DUR)}</line>
+      ${pyruvateSvt(GLY, 168, 262, 1, glyMoitie(-1))}${pyruvateSvt(GLY, 252, 262, 1, glyMoitie(1))}
+      <text x="210" y="226" text-anchor="middle" font-size="21" fill="#facc15" font-family="${FONT}" opacity="1">glucose (C₆)${anime('opacity', GLY_COUPE.map(u => 1 - u), GLY_DUR)}</text>
+      <text x="580" y="140" text-anchor="middle" font-size="21" fill="#facc15" font-family="${FONT}" opacity="0">acide pyruvique (C₃)${anime('opacity', GLY_COUPE, GLY_DUR)}</text>
+      <text x="580" y="412" text-anchor="middle" font-size="21" fill="#facc15" font-family="${FONT}" opacity="0">acide pyruvique (C₃)${anime('opacity', GLY_COUPE, GLY_DUR)}</text>` },
+    { id: 'energie', label: 'Bilan', delay: 600, svgContent: `
+      ${GLY_INVEST.map(m => carteAtp(GLY, 0, 0, 'atp', 1.1, { ...m, o: GLY_ATP_O }) + carteAtp(GLY, 0, 0, 'adp', 1.1, { ...m, o: GLY_ADP_O })).join('')}
+      <text x="120" y="84" font-size="20" fill="${ALERT}" font-family="${FONT}">− 2 ATP investis</text>
+      ${[0, 1, 2, 3].map(i => carteAtp(GLY, 700 + (i % 2) * 60, 236 + Math.floor(i / 2) * 32, 'atp', 1.1, { dur: GLY_DUR, o: GLY_NEW })).join('')}
+      <text x="730" y="214" text-anchor="middle" font-size="20" fill="${PRODUCT}" font-family="${FONT}">+ 4 ATP formés</text>
+      ${[0, 1].map(i => taxiSvt(GLY, 360 + i * 100, 440, 'nad', false, 1, { dur: GLY_DUR, o: GLY_NEW.map(v => 1 - v) }) + taxiSvt(GLY, 360 + i * 100, 440, 'nad', true, 1, { dur: GLY_DUR, o: GLY_NEW })).join('')}
+      <text x="560" y="447" font-size="20" fill="#67e8f9" font-family="${FONT}">2 NADH,H⁺</text>
+      <text x="730" y="330" text-anchor="middle" font-size="23" font-weight="700" fill="${ATP}" font-family="${FONT}">gain net : 2 ATP</text>
+      <text x="730" y="362" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">sans O₂ consommé</text>` },
   ],
   annotations: [
-    { id: 'carbon', x: 80, y: 150, width: 730, height: 240, label: 'Bilan carboné', description: 'Les 6 carbones du glucose se retrouvent dans deux pyruvates à 3 carbones.', color: INK },
-    { id: 'energy', x: 255, y: 70, width: 390, height: 100, label: 'Bilan énergétique', description: '4 ATP sont formés mais 2 ont été investis : le gain net vaut 2 ATP.', color: ATP },
+    { id: 'carbon', x: 120, y: 120, width: 560, height: 310, label: 'Bilan carboné', description: 'Les 6 carbones du glucose se retrouvent dans deux acides pyruviques à 3 carbones.', color: INK },
+    { id: 'energy', x: 620, y: 190, width: 230, height: 190, label: 'Bilan énergétique', description: '4 ATP sont formés mais 2 ont été investis : le gain net vaut 2 ATP, et 2 NADH,H⁺ sont produits.', color: ATP },
   ],
   highlights: [
-    { id: 'bilan_net', cx: 450, cy: 120, radius: 150, label: '2 ATP nets' },
-    { id: 'pyruvates', cx: 730, cy: 270, radius: 135, label: '2 pyruvates' },
+    { id: 'bilan_net', cx: 730, cy: 280, radius: 120, label: '2 ATP nets' },
+    { id: 'pyruvates', cx: 470, cy: 262, radius: 130, label: '2 acides pyruviques' },
   ],
 };
 
@@ -397,221 +405,252 @@ export const SVT_CROQUIS_MITOCHONDRIE: ScientificSchema = {
   ],
 };
 
+// 05/12/2026 : dans la matrice d'une mitochondrie peinte, le cycle TOURNE : l'acétyl-CoA (2 carbones) entre, les billes de
+// carbone circulent, CO₂, NADH,H⁺, FADH₂ et ATP sortent. Les nombres sont pour un glucose (2 tours).
+const KRE = 'krebs';
+const KRE_C: [number, number] = [420, 290];
+const KRE_DUR = 4;
+const kreRoue = (j: number, n: number) => Array.from({ length: 13 }, (_, i) => { const a = 2 * Math.PI * (i / 12 + j / n); return [KRE_C[0] + 82 * Math.cos(a), KRE_C[1] + 82 * Math.sin(a)] as [number, number]; });
+const kreSortie = (a: [number, number], b: [number, number]) => ({ x: [a[0], (a[0] + b[0]) / 2, b[0]], y: [a[1], (a[1] + b[1]) / 2, b[1]], o: [0, 1, 0] });
 export const SVT_CROQUIS_KREBS: ScientificSchema = {
   id: 'svt_croquis_krebs',
-  title: 'Croquis au crayon — Bilan du cycle de Krebs',
+  title: 'Cycle de Krebs — la roue de la matrice',
   subject: 'svt',
-  keywords: ['krebs', 'cycle de Krebs', 'bilan cycle Krebs', 'acétyl CoA oxaloacétate', 'matrice mitochondriale', 'NADH FADH2 CO2', 'دورة كريبس'],
+  keywords: ['cycle de Krebs', 'Krebs', 'acétyl-CoA', 'matrice mitochondriale', 'NADH FADH2', 'décarboxylation', 'حلقة كريبس'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
     lesson: 'Libération de l\'énergie emmagasinée dans la matière organique',
     visualStyle: 'pencil',
     resourceRole: 'teacher_sketch',
-    learningObjectives: ['Établir le bilan du cycle de Krebs pour un glucose', 'Montrer le rôle majeur des transporteurs réduits'],
-    llmIntents: ['dessiner le cycle de Krebs', 'résumer les entrées et sorties de Krebs', 'expliquer NADH et FADH2 avant la chaîne'],
-    drawingSteps: ['Tracer un cycle simple dans la matrice', 'Faire entrer deux acétyl-CoA', 'Faire sortir CO₂, NADH,H⁺, FADH₂ et ATP', 'Préciser deux tours par glucose'],
+    learningObjectives: ['Établir le bilan du cycle de Krebs', 'Relier Krebs, CO₂ et transporteurs réduits'],
+    llmIntents: ['dessiner le cycle de Krebs en croquis', 'faire le bilan de Krebs', 'montrer les transporteurs réduits'],
+    drawingSteps: ['Zoom dans la matrice de la mitochondrie', 'L’acétyl-CoA entre dans le cycle qui tourne', 'Sortent CO₂, NADH,H⁺, FADH₂ et ATP', 'Deux tours par glucose'],
   },
   category: 'cycle',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'cycle', label: 'Cycle', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <rect x="45" y="45" width="810" height="430" rx="28" fill="none" stroke="${MUTED}" stroke-width="2" stroke-dasharray="10 8"/>
-      <text x="80" y="82" font-size="18" fill="${MUTED}" font-family="${FONT}">matrice mitochondriale</text>
-      <path d="M360 150 C555 105 650 250 585 365 C515 485 300 420 290 275 C285 215 310 175 360 150" fill="none" stroke="${INK}" stroke-width="4" marker-end="url(#pencilArrow)"/>
-      <text x="455" y="250" text-anchor="middle" font-size="31" fill="${INK}" font-family="${FONT}">Cycle de Krebs</text>
-      <text x="455" y="290" text-anchor="middle" font-size="20" fill="${MUTED}" font-family="${FONT}">2 tours par glucose</text>
-      <path d="M105 190 L300 205" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="100" y="155" font-size="22" fill="${INK}" font-family="${FONT}">2 acétyl-CoA</text>` },
-    { id: 'bilan', label: 'Bilan', delay: 650, svgContent: `
-      <path d="M590 180 L790 130" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="795" y="120" font-size="20" fill="${PRODUCT}" font-family="${FONT}">4 CO₂</text>
-      <path d="M640 250 L815 250" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="815" y="238" text-anchor="end" font-size="20" fill="${OXYGEN}" font-family="${FONT}">6 NADH,H⁺</text>
-      <path d="M600 330 L790 390" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="800" y="402" font-size="20" fill="${OXYGEN}" font-family="${FONT}">2 FADH₂</text>
-      <path d="M355 410 L205 440" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="90" y="455" font-size="22" fill="${ATP}" font-family="${FONT}">2 ATP</text>
-      <text x="450" y="505" text-anchor="middle" font-size="17" fill="${MUTED}" font-family="${FONT}">Les transporteurs réduits gardent l’essentiel de l’énergie.</text>` },
+      ${PENCIL_DEFS}${defsSvt(KRE)}
+      ${mitochondrieSvt(KRE, 100, 72, 80, 46, { cretes: 4, graine: 2 })}
+      <path d="M150 100 L210 140 M120 116 L175 190" stroke="${MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      <ellipse cx="${KRE_C[0] + 4}" cy="${KRE_C[1] + 8}" rx="255" ry="200" fill="#000" fill-opacity="0.28"/>
+      <ellipse cx="${KRE_C[0]}" cy="${KRE_C[1]}" rx="255" ry="200" fill="url(#${KRE}-matrice)" stroke="rgb(255,222,150)" stroke-width="4"/>
+      <circle cx="${KRE_C[0]}" cy="${KRE_C[1]}" r="82" fill="none" stroke="#fde68a" stroke-width="8" stroke-opacity="0.85" stroke-dasharray="22 12">${anime('stroke-dashoffset', [0, -68.7], KRE_DUR / 2)}</circle>
+      ${[0, 1, 2, 3].map(j => { const r = kreRoue(j, 4); return billeSvt(KRE, 'carbone', 0, 0, 10, { dur: KRE_DUR, x: r.map(q => q[0]), y: r.map(q => q[1]) }); }).join('')}
+      <text x="${KRE_C[0]}" y="${KRE_C[1] + 8}" text-anchor="middle" font-size="22" fill="${INK}" font-family="${FONT}">Krebs</text>
+      <text x="230" y="490" text-anchor="middle" font-size="20" fill="#7dd3fc" font-family="${FONT}">matrice</text>` },
+    { id: 'entree', label: 'Entrée', delay: 500, svgContent: `
+      ${moleculeSvt(KRE, 0, 0, [['carbone', -14, 0, 11], ['carbone', 14, 0, 11]], [[0, 1]], { dur: KRE_DUR, x: [210, 270, 330], y: [180, 205, 235], o: [0, 1, 0] })}
+      ${taxiSvt(KRE, 0, 0, 'nad', false, 0.9, { dur: KRE_DUR, x: [250, 300, 250], y: [160, 182, 160], o: [0, 1, 0] }).replace(/NAD⁺/g, 'CoA').replace(/c-nad/g, 'c-proteine')}
+      <text x="40" y="236" font-size="20" fill="#facc15" font-family="${FONT}">acétyl-CoA</text>` },
+    { id: 'bilan', label: 'Bilan', delay: 900, svgContent: `
+      ${[0, 2].map(d => co2Svt(KRE, 0, 0, 1, { dur: KRE_DUR, debut: -d, ...kreSortie([470, 220], [640, 120]) })).join('')}
+      ${[0, 2].map(d => taxiSvt(KRE, 0, 0, 'nad', true, 0.9, { dur: KRE_DUR, debut: -d, ...kreSortie([500, 272], [640, 244]) })).join('')}
+      ${taxiSvt(KRE, 0, 0, 'fad', true, 0.9, { dur: KRE_DUR, debut: -1, ...kreSortie([495, 325], [640, 332]) })}
+      ${carteAtp(KRE, 0, 0, 'atp', 1, { dur: KRE_DUR, debut: -2, ...kreSortie([470, 360], [630, 420]) })}
+      <text x="700" y="112" font-size="21" fill="${INK}" font-family="${FONT}">4 CO₂</text>
+      <text x="700" y="246" font-size="21" fill="#67e8f9" font-family="${FONT}">6 NADH,H⁺</text>
+      <text x="700" y="336" font-size="21" fill="#86efac" font-family="${FONT}">2 FADH₂</text>
+      <text x="700" y="426" font-size="21" fill="${ATP}" font-family="${FONT}">2 ATP</text>
+      <text x="${KRE_C[0]}" y="512" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">2 tours par glucose</text>` },
   ],
   annotations: [
-    { id: 'cycle', x: 275, y: 105, width: 390, height: 330, label: 'Cycle de Krebs', description: 'Pour un glucose, le cycle tourne deux fois et régénère l’oxaloacétate.', color: INK },
-    { id: 'carriers', x: 600, y: 195, width: 245, height: 230, label: 'Transporteurs réduits', description: 'NADH,H⁺ et FADH₂ livrent ensuite leurs électrons à la chaîne respiratoire.', color: OXYGEN },
+    { id: 'cycle', x: 300, y: 170, width: 240, height: 240, label: 'Cycle de Krebs', description: 'Pour un glucose, le cycle tourne deux fois et régénère sa molécule de départ ; les carbones de l’acétyl-CoA repartent en CO₂.', color: INK },
+    { id: 'carriers', x: 640, y: 210, width: 230, height: 150, label: 'Transporteurs réduits', description: 'NADH,H⁺ et FADH₂ livrent ensuite leurs électrons à la chaîne respiratoire : ils gardent l’essentiel de l’énergie.', color: OXYGEN },
   ],
   highlights: [
-    { id: 'cycle_krebs', cx: 455, cy: 275, radius: 175, label: 'Cycle' },
-    { id: 'transporteurs', cx: 735, cy: 300, radius: 125, label: 'Transporteurs réduits' },
+    { id: 'cycle_krebs', cx: KRE_C[0], cy: KRE_C[1], radius: 120, label: 'Cycle' },
+    { id: 'transporteurs', cx: 735, cy: 290, radius: 110, label: 'Transporteurs réduits' },
   ],
 };
 
+// 05/12/2026 : la membrane interne vue de près, peinte (bicouche de phospholipides dorés, protéines violettes, sphère
+// pédonculée) et EN MARCHE : NADH,H⁺ cède ses électrons, qui passent de protéine en protéine jusqu'à O₂ ; les H⁺ sont
+// pompés vers l'espace intermembranaire puis reviennent par l'ATP synthase, qui forme l'ATP. Aucun nom de complexe (programme).
+const CHA2 = 'chaineresp';
+const CR_DUR = 6;
+const cr = (...v: number[]) => v;                                         // 13 valeurs : toutes les 0,5 s
+const CR_PROT = [210, 370, 530];
+const CR_E = { x: cr(200, 200, 210, 290, 370, 450, 530, 555, 575, 575, 575, 200, 200), y: cr(330, 300, 240, 240, 240, 240, 240, 300, 360, 360, 360, 330, 330) };
+const CR_E_O = cr(0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0);
+const CR_H2O = cr(0, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 1, 1, 0);
+const crPompe = (x: number, d: number) => protonSvt(CHA2, 0, 0, 1, { dur: 2.4, debut: -d, x: [x - 6, x, x + 6, x + 10], y: [350, 250, 160, 120], o: [0, 1, 1, 0] });
 export const SVT_CROQUIS_CHAINE_RESPIRATOIRE: ScientificSchema = {
   id: 'svt_croquis_chaine_respiratoire',
-  title: 'Croquis au crayon — Chaîne respiratoire et ATP synthase',
+  title: 'Chaîne respiratoire et ATP synthase — la membrane interne',
   subject: 'svt',
-  keywords: ['chaîne respiratoire', 'croquis chaîne respiratoire', 'phosphorylation oxydative', 'gradient H+', 'ATP synthase', 'dioxygène accepteur final', 'NADH électrons', 'السلسلة التنفسية', 'أكسجين'],
+  keywords: ['chaîne respiratoire', 'membrane interne', 'gradient de protons', 'ATP synthase', 'phosphorylation oxydative', 'accepteur final O2', 'السلسلة التنفسية'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
     lesson: 'Libération de l\'énergie emmagasinée dans la matière organique',
     visualStyle: 'pencil',
     resourceRole: 'teacher_sketch',
-    learningObjectives: ['Distinguer flux d’électrons, pompage de H⁺ et synthèse d’ATP', 'Expliquer le rôle final de O₂'],
-    llmIntents: ['dessiner la chaîne respiratoire', 'expliquer le gradient protonique', 'montrer le rôle de ATP synthase et O2'],
-    drawingSteps: ['Tracer la membrane interne', 'Placer les complexes et le trajet des électrons', 'Dessiner le pompage des H⁺', 'Ajouter l’ATP synthase et le retour des H⁺'],
+    learningObjectives: ['Expliquer le transfert des électrons jusqu’au dioxygène', 'Relier gradient de protons et synthèse d’ATP'],
+    llmIntents: ['dessiner la chaîne respiratoire en croquis', 'expliquer le gradient H+', 'montrer l ATP synthase'],
+    drawingSteps: ['La membrane interne de près : bicouche, protéines', 'NADH,H⁺ cède ses électrons, qui vont jusqu’à O₂', 'Les H⁺ pompés s’accumulent dans l’espace intermembranaire', 'Ils reviennent par l’ATP synthase : ADP + Pi → ATP'],
   },
   category: 'process',
   viewBox: '0 0 900 520',
   layers: [
-    { id: 'chaine', label: 'Chaîne', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <text x="70" y="75" font-size="19" fill="${MUTED}" font-family="${FONT}">espace intermembranaire</text>
-      <path d="M55 205 Q120 180 185 205 T315 205 T445 205 T575 205 T705 205 T845 205" fill="none" stroke="${INK}" stroke-width="4"/>
-      <path d="M55 245 Q120 220 185 245 T315 245 T445 245 T575 245 T705 245 T845 245" fill="none" stroke="${MUTED}" stroke-width="4"/>
-      <text x="70" y="470" font-size="19" fill="${MUTED}" font-family="${FONT}">matrice</text>
-      <g fill="none" stroke="${INK}" stroke-width="3">
-        <rect x="190" y="170" width="70" height="115" rx="18"/>
-        <rect x="370" y="170" width="70" height="115" rx="18"/>
-        <rect x="550" y="170" width="70" height="115" rx="18"/>
-      </g>
-      <text x="225" y="235" text-anchor="middle" font-size="22" fill="${INK}" font-family="${FONT}">I</text>
-      <text x="405" y="235" text-anchor="middle" font-size="22" fill="${INK}" font-family="${FONT}">III</text>
-      <text x="585" y="235" text-anchor="middle" font-size="22" fill="${INK}" font-family="${FONT}">IV</text>
-      <path d="M105 335 C180 330 180 275 210 260 L370 260 L550 260 L690 330" fill="none" stroke="${OXYGEN}" stroke-width="3" marker-end="url(#oxygenArrow)"/>
-      <text x="85" y="355" font-size="18" fill="${OXYGEN}" font-family="${FONT}">NADH,H⁺ → e⁻</text>
-      <text x="700" y="350" font-size="18" fill="${OXYGEN}" font-family="${FONT}">O₂ → H₂O</text>` },
-    { id: 'gradient', label: 'Gradient et ATP', delay: 650, svgContent: `
-      <g fill="none" stroke="${ATP}" stroke-width="3" marker-end="url(#pencilArrow)">
-        <path d="M225 180 L225 105"/><path d="M405 180 L405 105"/><path d="M585 180 L585 105"/>
-      </g>
-      <g fill="none" stroke="${ATP}" stroke-width="2">
-        <circle cx="190" cy="110" r="12"/><circle cx="265" cy="105" r="12"/><circle cx="365" cy="110" r="12"/>
-        <circle cx="445" cy="105" r="12"/><circle cx="545" cy="110" r="12"/><circle cx="625" cy="105" r="12"/>
-      </g>
-      <text x="410" y="65" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">accumulation de H⁺</text>
-      <path d="M735 165 L790 165 L790 285 L735 285Z" fill="none" stroke="${PRODUCT}" stroke-width="4"/>
-      <circle cx="762" cy="305" r="34" fill="none" stroke="${PRODUCT}" stroke-width="4"/>
-      <path d="M760 105 L760 270" fill="none" stroke="${PRODUCT}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="760" y="390" text-anchor="middle" font-size="18" fill="${PRODUCT}" font-family="${FONT}">ATP synthase</text>
-      <text x="760" y="430" text-anchor="middle" font-size="22" fill="${ATP}" font-family="${FONT}">ADP + Pi → ATP</text>` },
+    { id: 'chaine', label: 'La membrane', delay: 0, svgContent: `
+      ${PENCIL_DEFS}${defsSvt(CHA2)}
+      <rect x="20" y="30" width="860" height="182" rx="16" fill="url(#${CHA2}-mito-esp)" fill-opacity="0.22"/>
+      <rect x="20" y="268" width="860" height="236" rx="16" fill="url(#${CHA2}-matrice)" fill-opacity="0.3"/>
+      ${Array.from({ length: 64 }, (_, i) => { const x = 30 + i * 13.3; return `<path d="M${x.toFixed(1)} 222 L${(x - 1).toFixed(1)} 238 M${(x + 3).toFixed(1)} 222 L${(x + 4).toFixed(1)} 238 M${x.toFixed(1)} 258 L${(x - 1).toFixed(1)} 242 M${(x + 3).toFixed(1)} 258 L${(x + 4).toFixed(1)} 242" stroke="rgb(250,204,96)" stroke-opacity="0.55" stroke-width="1.2"/><circle cx="${(x + 1.5).toFixed(1)}" cy="217" r="5.5" fill="url(#${CHA2}-b-atp)"/><circle cx="${(x + 1.5).toFixed(1)}" cy="263" r="5.5" fill="url(#${CHA2}-b-atp)"/>`; }).join('')}
+      ${CR_PROT.map(x => `<rect x="${x - 34}" y="188" width="68" height="104" rx="26" fill="url(#${CHA2}-c-proteine)" stroke="#3b1d6e" stroke-width="1.5"/><rect x="${x - 24}" y="194" width="48" height="12" rx="6" fill="#fff" fill-opacity="0.3"/>`).join('')}
+      <rect x="718" y="196" width="26" height="90" rx="8" fill="rgb(200,150,80)" stroke="#78350f" stroke-width="1.5"/>
+      <rect x="726" y="282" width="10" height="30" fill="#d4a14a"/>
+      <circle cx="731" cy="338" r="34" fill="url(#${CHA2}-b-atp)" stroke="#8a5a06" stroke-width="1.5"/>
+      <text x="40" y="62" font-size="20" fill="#fdba74" font-family="${FONT}">espace intermembranaire</text>
+      <text x="40" y="492" font-size="20" fill="#7dd3fc" font-family="${FONT}">matrice</text>
+      <text x="32" y="306" font-size="19" fill="#fde68a" font-family="${FONT}">membrane interne</text>` },
+    { id: 'electrons', label: 'Électrons et protons', delay: 500, svgContent: `
+      ${taxiSvt(CHA2, 0, 0, 'nad', true, 1, { dur: CR_DUR, x: cr(110, 150, 190, 190, 190, 150, 110, 110, 110, 110, 110, 110, 110), y: cr(440, 380, 330, 330, 330, 380, 440, 440, 440, 440, 440, 440, 440), o: cr(0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) })}
+      ${taxiSvt(CHA2, 0, 0, 'nad', false, 1, { dur: CR_DUR, x: cr(190, 190, 190, 190, 170, 140, 110, 110, 110, 110, 110, 110, 110), y: cr(330, 330, 330, 330, 360, 400, 440, 440, 440, 440, 440, 440, 440), o: cr(0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0) })}
+      ${[0, 14].map(dy => electronSvt(CHA2, 0, 0, 1, { dur: CR_DUR, x: CR_E.x.map(v => v + dy), y: CR_E.y.map(v => v + dy * 0.5), o: CR_E_O })).join('')}
+      ${o2Svt(CHA2, 590, 382, 1.2)}
+      ${h2oSvt(CHA2, 652, 410, 1.3, { dur: CR_DUR, o: CR_H2O })}
+      ${CR_PROT.map((x, j) => crPompe(x, j * 0.8) + crPompe(x, j * 0.8 + 1.2)).join('')}
+      ${[[110, 120], [290, 90], [450, 140], [600, 80], [640, 160], [380, 70]].map(([x, y], j) => protonSvt(CHA2, 0, 0, 1, { dur: 3 + j * 0.4, x: [x, x + 12, x - 8, x], y: [y, y - 8, y + 6, y] })).join('')}
+      <text x="560" y="452" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">½ O₂ + 2 H⁺ + 2 e⁻ → H₂O</text>
+      <text x="300" y="120" text-anchor="middle" font-size="20" fill="#f9a8d4" font-family="${FONT}">H⁺ pompés</text>` },
+    { id: 'synthase', label: 'ATP synthase', delay: 900, svgContent: `
+      ${[0, 0.8, 1.6].map(d => protonSvt(CHA2, 0, 0, 1, { dur: 2.4, debut: -d, x: [731, 731, 731, 731], y: [110, 200, 300, 370], o: [0, 1, 1, 0] })).join('')}
+      ${carteAtp(CHA2, 0, 0, 'adp', 1.15, { dur: 2.4, x: [840, 800, 800], y: [440, 405, 405], o: [0, 1, 0] })}
+      ${carteAtp(CHA2, 0, 0, 'atp', 1.15, { dur: 2.4, x: [800, 800, 840], y: [405, 405, 455], o: [0, 0.2, 1] })}
+      <text x="772" y="330" font-size="19" fill="${ATP}" font-family="${FONT}">ATP</text><text x="772" y="352" font-size="19" fill="${ATP}" font-family="${FONT}">synthase</text>
+      <text x="780" y="498" text-anchor="middle" font-size="20" fill="${PRODUCT}" font-family="${FONT}">ADP + Pi → ATP</text>` },
   ],
   annotations: [
-    { id: 'electrons', x: 80, y: 250, width: 660, height: 135, label: 'Flux d’électrons', description: 'Les électrons des transporteurs réduits passent entre les complexes jusqu’au dioxygène, accepteur final.', color: OXYGEN },
-    { id: 'gradient', x: 160, y: 45, width: 500, height: 150, label: 'Gradient de protons', description: 'L’énergie des transferts pompe des H⁺ vers l’espace intermembranaire.', color: ATP },
-    { id: 'synthase', x: 700, y: 120, width: 150, height: 330, label: 'ATP synthase', description: 'Le retour des H⁺ vers la matrice fournit l’énergie de phosphorylation de l’ADP.', color: PRODUCT },
+    { id: 'electrons', x: 140, y: 180, width: 470, height: 200, label: 'Flux d’électrons', description: 'Les électrons des transporteurs réduits passent d’une protéine à l’autre de la membrane interne jusqu’au dioxygène, accepteur final.', color: OXYGEN },
+    { id: 'gradient', x: 60, y: 60, width: 620, height: 140, label: 'Gradient de protons', description: 'L’énergie des transferts pompe des H⁺ vers l’espace intermembranaire, où ils s’accumulent.', color: ATP },
+    { id: 'synthase', x: 690, y: 100, width: 190, height: 380, label: 'ATP synthase', description: 'Le retour des H⁺ vers la matrice, à travers la sphère pédonculée, fournit l’énergie de phosphorylation de l’ADP.', color: PRODUCT },
   ],
   highlights: [
-    { id: 'flux_electrons', cx: 405, cy: 300, radius: 190, label: 'Électrons' },
-    { id: 'gradient_h', cx: 405, cy: 105, radius: 160, label: 'Gradient H⁺' },
-    { id: 'atp_synthase', cx: 760, cy: 265, radius: 95, label: 'ATP synthase' },
+    { id: 'flux_electrons', cx: 380, cy: 260, radius: 200, label: 'Électrons' },
+    { id: 'gradient_h', cx: 380, cy: 120, radius: 160, label: 'Gradient H⁺' },
+    { id: 'atp_synthase', cx: 740, cy: 290, radius: 100, label: 'ATP synthase' },
   ],
 };
 
+// 05/12/2026 : la glycolyse commune (le glucose se coupe en deux), puis deux mondes réels : avec O₂ la mitochondrie
+// respire (O₂ entre, CO₂ et H₂O sortent, l'ATP pleut) ; sans O₂ la levure fermente dans la bouteille (le ballon se gonfle
+// de CO₂, éthanol) — ou le muscle produit de l'acide lactique.
+const RF = 'respferm';
+const RF_DUR = 4;
 export const SVT_CROQUIS_RESPIRATION_FERMENTATION: ScientificSchema = {
   id: 'svt_croquis_respiration_fermentation',
-  title: 'Croquis au crayon — Respiration ou fermentation',
+  title: 'Respiration ou fermentation — avec ou sans O₂',
   subject: 'svt',
-  keywords: ['respiration', 'fermentation', 'respiration versus fermentation', 'avec sans dioxygène', 'pyruvate bifurcation', 'rendement ATP comparé', 'fermentation lactique alcoolique', 'تنفس', 'تخمر'],
+  keywords: ['respiration fermentation', 'aérobie anaérobie', 'pyruvate', 'éthanol', 'lactate', 'carrefour métabolique', 'comparaison respiration fermentation', 'تنفس', 'تخمر'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
     lesson: 'Libération de l\'énergie emmagasinée dans la matière organique',
     visualStyle: 'pencil',
     resourceRole: 'teacher_sketch',
-    learningObjectives: ['Comparer respiration et fermentation', 'Expliquer l’effet de O₂ sur l’oxydation et le rendement'],
-    llmIntents: ['dessiner la bifurcation respiration-fermentation', 'comparer les voies avec et sans O2', 'expliquer pourquoi la respiration produit plus ATP'],
-    drawingSteps: ['Tracer la glycolyse commune', 'Faire bifurquer les pyruvates selon la présence de O₂', 'Écrire les produits finaux', 'Comparer les rendements ATP'],
+    learningObjectives: ['Comparer respiration et fermentation', 'Identifier le devenir du pyruvate selon la présence de O₂'],
+    llmIntents: ['dessiner respiration versus fermentation', 'faire un carrefour du pyruvate', 'comparer rendement aérobie anaérobie'],
+    drawingSteps: ['La glycolyse commune : le glucose coupé en deux acides pyruviques', 'Avec O₂ : la mitochondrie respire', 'Sans O₂ : la levure fermente (éthanol + CO₂), le muscle produit de l’acide lactique', 'Comparer les rendements en ATP'],
   },
   category: 'comparison',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'commun', label: 'Voie commune', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <text x="450" y="65" text-anchor="middle" font-size="27" fill="${INK}" font-family="${FONT}">Glucose C₆</text>
-      <path d="M450 85 L450 155" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <rect x="335" y="160" width="230" height="62" rx="18" fill="none" stroke="${MUTED}" stroke-width="3"/>
-      <text x="450" y="199" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Glycolyse : +2 ATP</text>
-      <path d="M450 225 L450 275" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="450" y="305" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">2 pyruvates C₃</text>` },
-    { id: 'branches', label: 'Deux voies', delay: 650, svgContent: `
-      <path d="M400 315 C330 350 250 365 180 385" fill="none" stroke="${OXYGEN}" stroke-width="3" marker-end="url(#oxygenArrow)"/>
-      <path d="M500 315 C570 350 650 365 720 385" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="250" y="340" text-anchor="middle" font-size="20" fill="${OXYGEN}" font-family="${FONT}">avec O₂</text>
-      <text x="650" y="340" text-anchor="middle" font-size="20" fill="${ALERT}" font-family="${FONT}">sans O₂</text>
-      <rect x="55" y="385" width="310" height="105" rx="20" fill="none" stroke="${OXYGEN}" stroke-width="3"/>
-      <text x="210" y="420" text-anchor="middle" font-size="23" fill="${OXYGEN}" font-family="${FONT}">Respiration</text>
-      <text x="210" y="452" text-anchor="middle" font-size="18" fill="${PRODUCT}" font-family="${FONT}">CO₂ + H₂O</text>
-      <text x="210" y="478" text-anchor="middle" font-size="18" fill="${ATP}" font-family="${FONT}">plusieurs dizaines d’ATP</text>
-      <rect x="535" y="385" width="310" height="105" rx="20" fill="none" stroke="${ALERT}" stroke-width="3"/>
-      <text x="690" y="420" text-anchor="middle" font-size="23" fill="${ALERT}" font-family="${FONT}">Fermentation</text>
-      <text x="690" y="452" text-anchor="middle" font-size="17" fill="${PRODUCT}" font-family="${FONT}">lactate ou éthanol + CO₂</text>
-      <text x="690" y="478" text-anchor="middle" font-size="18" fill="${ATP}" font-family="${FONT}">2 ATP nets</text>` },
+      ${PENCIL_DEFS}${defsSvt(RF)}
+      ${pyruvateSvt(RF, 0, 0, 0.9, { dur: RF_DUR, x: [408, 408, 380, 380, 408], y: [62, 62, 128, 128, 62] })}${pyruvateSvt(RF, 0, 0, 0.9, { dur: RF_DUR, x: [492, 492, 520, 520, 492], y: [62, 62, 128, 128, 62] })}
+      <text x="450" y="34" text-anchor="middle" font-size="20" fill="#facc15" font-family="${FONT}">glucose</text>
+      <text x="610" y="104" font-size="20" fill="${MUTED}" font-family="${FONT}">glycolyse : + 2 ATP</text>
+      <text x="290" y="104" text-anchor="end" font-size="20" fill="#facc15" font-family="${FONT}">2 acides pyruviques</text>
+      <path d="M380 150 C350 165 320 175 300 192" fill="none" stroke="${OXYGEN}" stroke-width="3" marker-end="url(#oxygenArrow)"/>
+      <path d="M520 150 C580 180 630 190 660 215" fill="none" stroke="${ALERT}" stroke-width="3" marker-end="url(#pencilArrow)"/>
+      <text x="330" y="150" text-anchor="end" font-size="21" fill="${OXYGEN}" font-family="${FONT}">avec O₂</text>
+      <text x="600" y="168" font-size="21" fill="${ALERT}" font-family="${FONT}">sans O₂</text>` },
+    { id: 'branches', label: 'Deux voies', delay: 600, svgContent: `
+      ${mitochondrieSvt(RF, 210, 320, 150, 85, { cretes: 6, angle: -6, graine: 7 })}
+      ${o2Svt(RF, 0, 0, 1, { dur: 3, x: [30, 60, 90], y: [240, 270, 300], o: [0, 1, 0] })}
+      ${co2Svt(RF, 0, 0, 1, { dur: 3, x: [330, 365, 400], y: [380, 420, 460], o: [0, 1, 0] })}${h2oSvt(RF, 0, 0, 1.2, { dur: 3, debut: -1.5, x: [300, 330, 360], y: [395, 440, 485], o: [0, 1, 0] })}
+      ${Array.from({ length: 6 }, (_, i) => carteAtp(RF, 0, 0, 'atp', 0.95, { dur: 3, debut: -i * 0.5, x: [150 + (i % 3) * 30, 110 + (i % 3) * 30, 70 + (i % 3) * 30], y: [380, 430, 480], o: [0, 1, 0] })).join('')}
+      <text x="150" y="208" text-anchor="middle" font-size="22" fill="${OXYGEN}" font-family="${FONT}">respiration</text>
+      <text x="420" y="512" text-anchor="end" font-size="20" fill="${INK}" font-family="${FONT}">CO₂ + H₂O</text>
+      <text x="30" y="512" font-size="20" fill="${ATP}" font-family="${FONT}">≈ 36 à 38 ATP</text>
+      <path d="M602 465 L602 380 Q602 352 618 344 L628 338 L628 306 L660 306 L660 338 L670 344 Q686 352 686 380 L686 465 Q686 475 676 475 L612 475 Q602 475 602 465Z" fill="url(#${RF}-verre)" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="2.4"/>
+      <path d="M604 400 L684 400 L684 465 Q684 473 676 473 L612 473 Q604 473 604 465Z" fill="url(#${RF}-jus)"/>
+      ${bullesSvt(612, 676, 466, 404, 5, 1.6, { r: 3, couleur: '#bbf7d0', graine: 4 })}
+      ${ballonSvt(644, 306, 12, 27, RF_DUR * 1.5)}
+      ${levureSvt(RF, 628, 440, 8, { bourgeon: true })}${levureSvt(RF, 662, 455, 7)}
+      <text x="790" y="232" text-anchor="middle" font-size="22" fill="${ALERT}" font-family="${FONT}">fermentation</text>
+      ${ethanolSvt(RF, 735, 290, 0.9)}<text x="765" y="296" font-size="19" fill="#fde68a" font-family="${FONT}">éthanol</text>
+      ${co2Svt(RF, 735, 340, 0.9)}<text x="765" y="346" font-size="19" fill="${INK}" font-family="${FONT}">CO₂</text>
+      <text x="735" y="390" font-size="19" fill="${MUTED}" font-family="${FONT}">ou (muscle)</text>${lactiqueSvt(RF, 735, 432, 0.8)}<text x="776" y="438" font-size="19" fill="#fda4af" font-family="${FONT}">acide lactique</text>
+      ${carteAtp(RF, 760, 492, 'atp', 1)}${carteAtp(RF, 818, 492, 'atp', 1)}
+      <text x="725" y="498" text-anchor="end" font-size="20" fill="${ATP}" font-family="${FONT}">2 ATP</text>` },
   ],
   annotations: [
-    { id: 'common', x: 315, y: 35, width: 270, height: 285, label: 'Étape commune', description: 'La glycolyse précède aussi bien la respiration que les fermentations.', color: MUTED },
-    { id: 'respiration', x: 45, y: 330, width: 330, height: 170, label: 'Respiration', description: 'En présence de dioxygène, le glucose est oxydé plus complètement et le rendement est élevé.', color: OXYGEN },
-    { id: 'fermentation', x: 525, y: 330, width: 330, height: 170, label: 'Fermentation', description: 'Sans dioxygène, les produits restent organiques et le gain se limite aux 2 ATP nets de la glycolyse.', color: ALERT },
+    { id: 'common', x: 330, y: 20, width: 240, height: 130, label: 'Étape commune', description: 'La glycolyse précède aussi bien la respiration que les fermentations.', color: MUTED },
+    { id: 'respiration', x: 30, y: 210, width: 400, height: 300, label: 'Respiration', description: 'En présence de dioxygène, le glucose est oxydé complètement en CO₂ et H₂O dans la mitochondrie : le rendement est élevé.', color: OXYGEN },
+    { id: 'fermentation', x: 590, y: 200, width: 300, height: 310, label: 'Fermentation', description: 'Sans dioxygène, les produits restent organiques (éthanol et CO₂ chez la levure, acide lactique dans le muscle) et le gain se limite aux 2 ATP nets de la glycolyse.', color: ALERT },
   ],
   highlights: [
-    { id: 'voie_commune', cx: 450, cy: 185, radius: 145, label: 'Glycolyse' },
-    { id: 'comparaison', cx: 450, cy: 420, radius: 390, label: 'Deux voies' },
+    { id: 'voie_commune', cx: 450, cy: 90, radius: 120, label: 'Glycolyse' },
+    { id: 'comparaison', cx: 450, cy: 360, radius: 390, label: 'Deux voies' },
   ],
 };
 
+// 05/12/2026 : le bilan montré sur une vraie cellule peinte — le glucose entre et se coupe dans le cytoplasme, l'acide
+// pyruvique entre dans la mitochondrie, O₂ entre, CO₂ et H₂O sortent, l'ATP part et le thermomètre monte (chaleur).
+const BIL = 'bilanresp';
 export const SVT_CROQUIS_BILAN_RESPIRATION: ScientificSchema = {
   id: 'svt_croquis_bilan_respiration',
-  title: 'Croquis au crayon — Bilan de la respiration cellulaire',
+  title: 'Bilan de la respiration cellulaire — dans la cellule',
   subject: 'svt',
-  keywords: ['respiration cellulaire', 'bilan respiration cellulaire', 'glucose O2 CO2 H2O ATP', 'glycolyse Krebs chaîne respiratoire', 'bilan énergétique global', 'libération énergie', 'تنفس خلوي'],
+  keywords: ['bilan respiration', 'respiration cellulaire', 'équation respiration', 'glucose O2 CO2 H2O', 'ATP chaleur', 'تنفس خلوي'],
   metadata: {
     courseId: 'svt_ch1_energy',
     chapter: 'Consommation de la matière organique et libération de l\'énergie',
     lesson: 'Libération de l\'énergie emmagasinée dans la matière organique',
     visualStyle: 'pencil',
     resourceRole: 'teacher_sketch',
-    learningObjectives: ['Organiser les étapes de la respiration et leurs lieux', 'Construire le bilan global de l’oxydation du glucose'],
-    llmIntents: ['dessiner le schéma-bilan de la respiration', 'résumer tout le premier cours', 'relier glycolyse Krebs chaîne et ATP'],
-    drawingSteps: ['Écrire le glucose à l’entrée', 'Aligner glycolyse, Krebs et chaîne respiratoire', 'Associer cytoplasme, matrice et membrane interne', 'Ajouter O₂, CO₂, H₂O, ATP et chaleur'],
+    learningObjectives: ['Établir le bilan global de la respiration', 'Localiser les étapes de la respiration'],
+    llmIntents: ['dessiner le bilan de la respiration', 'écrire l équation de la respiration', 'localiser glycolyse Krebs chaîne'],
+    drawingSteps: ['La cellule peinte et sa mitochondrie', 'Le glucose entre et se coupe dans le cytoplasme (glycolyse)', 'L’acide pyruvique entre dans la mitochondrie (Krebs, chaîne respiratoire) ; O₂ entre', 'CO₂, H₂O, ATP et chaleur sortent : l’équation bilan'],
   },
-  category: 'diagram',
+  category: 'process',
   viewBox: '0 0 900 520',
   layers: [
     { id: 'etapes', label: 'Étapes', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <text x="95" y="185" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Glucose</text>
-      <path d="M150 180 L230 180" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <rect x="235" y="125" width="170" height="110" rx="22" fill="none" stroke="${MUTED}" stroke-width="3"/>
-      <text x="320" y="175" text-anchor="middle" font-size="23" fill="${INK}" font-family="${FONT}">Glycolyse</text>
-      <text x="320" y="207" text-anchor="middle" font-size="17" fill="${MUTED}" font-family="${FONT}">cytoplasme</text>
-      <path d="M410 180 L490 180" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <ellipse cx="650" cy="250" rx="155" ry="150" fill="none" stroke="${INK}" stroke-width="4"/>
-      <path d="M518 250 C518 170 575 116 641 112 C658 111 670 119 668 132 C665 150 646 166 638 181 C632 193 640 205 652 205 C670 205 681 184 693 168 C706 151 727 151 739 166 C751 181 747 196 737 210 C726 225 714 236 717 250 C720 264 734 270 745 262 C759 252 765 232 780 226 C792 222 801 232 803 245 C807 280 792 319 765 345 C751 359 735 368 717 375 C702 380 690 372 690 358 C691 339 707 323 706 306 C705 293 694 286 683 293 C668 303 663 327 651 340 C640 352 623 352 612 341 C601 330 604 316 614 304 C626 289 638 278 635 265 C632 252 619 247 608 256 C592 269 587 293 573 304 C558 315 540 307 530 292 C522 280 518 265 518 250Z" fill="none" stroke="${MUTED}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="660" y="235" text-anchor="middle" font-size="22" fill="${PRODUCT}" font-family="${FONT}">Krebs</text>
-      <text x="660" y="264" text-anchor="middle" font-size="17" fill="${MUTED}" font-family="${FONT}">matrice</text>
-      <text x="650" y="355" text-anchor="middle" font-size="21" fill="${OXYGEN}" font-family="${FONT}">chaîne respiratoire</text>
-      <text x="650" y="385" text-anchor="middle" font-size="16" fill="${MUTED}" font-family="${FONT}">membrane interne</text>` },
-    { id: 'bilan', label: 'Bilan global', delay: 650, svgContent: `
-      <path d="M320 100 C400 45 515 45 560 105" fill="none" stroke="${OXYGEN}" stroke-width="3" marker-end="url(#oxygenArrow)"/>
-      <text x="455" y="42" text-anchor="middle" font-size="22" fill="${OXYGEN}" font-family="${FONT}">O₂ consommé en fin de chaîne</text>
-      <path d="M730 120 L825 75" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="830" y="65" text-anchor="end" font-size="20" fill="${PRODUCT}" font-family="${FONT}">CO₂</text>
-      <path d="M775 245 L850 245" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="850" y="235" text-anchor="end" font-size="20" fill="${PRODUCT}" font-family="${FONT}">H₂O</text>
-      <path d="M650 405 L650 470" fill="none" stroke="${ATP}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <text x="650" y="505" text-anchor="middle" font-size="25" font-weight="700" fill="${ATP}" font-family="${FONT}">ATP + chaleur</text>
-      <text x="240" y="430" font-size="22" fill="${INK}" font-family="${FONT}">Glucose + O₂</text>
-      <text x="430" y="430" font-size="22" fill="${INK}" font-family="${FONT}">→</text>
-      <text x="470" y="430" font-size="22" fill="${PRODUCT}" font-family="${FONT}">CO₂ + H₂O</text>` },
+      ${PENCIL_DEFS}${defsSvt(BIL)}
+      ${celluleSvt(BIL, 345, 245, 265, 190, { noyau: [190, 170, 42], graine: 8, grains: 90 })}
+      ${mitochondrieSvt(BIL, 440, 270, 150, 85, { cretes: 6, angle: -4, graine: 5 })}
+      ${glucoseSvt(BIL, 0, 0, 0.6, { dur: 4, x: [10, 60, 110, 140], y: [300, 300, 300, 300], o: [0, 1, 1, 0] })}
+      ${pyruvateSvt(BIL, 0, 0, 0.6, { dur: 4, x: [140, 190, 260, 330], y: [290, 270, 255, 255], o: [0, 1, 1, 0] })}${pyruvateSvt(BIL, 0, 0, 0.6, { dur: 4, x: [140, 190, 260, 330], y: [310, 330, 300, 285], o: [0, 1, 1, 0] })}
+      <path d="M110 452 L170 318" stroke="#a7f3d0" stroke-width="2"/><text x="20" y="474" font-size="20" fill="#a7f3d0" font-family="${FONT}">cytoplasme : glycolyse</text>
+      <path d="M560 455 L470 300" stroke="#7dd3fc" stroke-width="2"/><text x="560" y="478" text-anchor="middle" font-size="20" fill="#7dd3fc" font-family="${FONT}">matrice : Krebs</text>
+      <path d="M520 42 L520 222" stroke="#fde68a" stroke-width="2"/><text x="480" y="34" font-size="20" fill="#fde68a" font-family="${FONT}">crêtes : chaîne respiratoire</text>` },
+    { id: 'bilan', label: 'Bilan global', delay: 600, svgContent: `
+      ${[0, 1.5].map(d => o2Svt(BIL, 0, 0, 1, { dur: 3, debut: -d, x: [400, 410, 420], y: [10, 100, 205], o: [0, 1, 0] })).join('')}
+      ${[0, 1.5].map(d => co2Svt(BIL, 0, 0, 1, { dur: 3, debut: -d, x: [560, 650, 740], y: [230, 185, 140], o: [0, 1, 0] })).join('')}
+      ${[0, 1.5].map(d => h2oSvt(BIL, 0, 0, 1.2, { dur: 3, debut: -d, x: [560, 660, 760], y: [320, 350, 380], o: [0, 1, 0] })).join('')}
+      ${[0, 1, 2].map(d => carteAtp(BIL, 0, 0, 'atp', 1.05, { dur: 3, debut: -d, x: [580, 680, 770], y: [275, 270, 265], o: [0, 1, 0] })).join('')}
+      ${thermometreSvt(BIL, 862, 150, 230, [0.3, 0.75, 0.3], 4)}
+      <text x="388" y="34" text-anchor="end" font-size="20" fill="#fca5a5" font-family="${FONT}">O₂</text>
+      <text x="762" y="146" font-size="20" fill="${INK}" font-family="${FONT}">CO₂</text>
+      <text x="740" y="414" font-size="20" fill="${INK}" font-family="${FONT}">H₂O</text>
+      <text x="758" y="236" font-size="20" fill="${ATP}" font-family="${FONT}">ATP</text>
+      <text x="862" y="412" text-anchor="middle" font-size="19" fill="#fca5a5" font-family="${FONT}">chaleur</text>
+      <text x="450" y="508" text-anchor="middle" font-size="22" fill="${PRODUCT}" font-family="${FONT}">C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + énergie</text>` },
   ],
   annotations: [
-    { id: 'glycolysis', x: 220, y: 105, width: 200, height: 150, label: 'Glycolyse', description: 'Dans le cytoplasme : glucose → 2 pyruvates, 2 ATP nets et 2 NADH,H⁺.', color: MUTED },
-    { id: 'mitochondrial', x: 485, y: 80, width: 330, height: 350, label: 'Étapes mitochondriales', description: 'Le cycle de Krebs fournit les transporteurs réduits ; la chaîne respiratoire produit la majorité de l’ATP.', color: OXYGEN },
-    { id: 'equation', x: 210, y: 395, width: 410, height: 70, label: 'Bilan global', description: 'L’oxydation complète du glucose consomme du dioxygène et produit CO₂, H₂O, ATP et chaleur.', color: PRODUCT },
+    { id: 'glycolysis', x: 80, y: 230, width: 220, height: 140, label: 'Glycolyse', description: 'Dans le cytoplasme : glucose → 2 acides pyruviques, 2 ATP nets et 2 NADH,H⁺.', color: MUTED },
+    { id: 'mitochondrial', x: 290, y: 180, width: 310, height: 180, label: 'Étapes mitochondriales', description: 'Le cycle de Krebs, dans la matrice, fournit les transporteurs réduits ; la chaîne respiratoire, sur les crêtes, produit la majorité de l’ATP.', color: OXYGEN },
+    { id: 'equation', x: 200, y: 485, width: 500, height: 32, label: 'Bilan global', description: 'L’oxydation complète du glucose consomme du dioxygène et produit CO₂, H₂O, de l’ATP et de la chaleur.', color: PRODUCT },
   ],
   highlights: [
-    { id: 'glycolyse', cx: 320, cy: 180, radius: 100, label: 'Glycolyse' },
-    { id: 'mitochondrie', cx: 650, cy: 250, radius: 170, label: 'Mitochondrie' },
-    { id: 'atp', cx: 650, cy: 465, radius: 120, label: 'ATP' },
+    { id: 'glycolyse', cx: 190, cy: 290, radius: 100, label: 'Glycolyse' },
+    { id: 'mitochondrie', cx: 440, cy: 270, radius: 165, label: 'Mitochondrie' },
+    { id: 'atp', cx: 700, cy: 270, radius: 110, label: 'ATP' },
   ],
 };
 
