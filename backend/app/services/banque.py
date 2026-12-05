@@ -13,6 +13,15 @@ sache ce qui allait s'ouvrir. Désormais :
 
 Un manque (rien de proche dans la banque) s'écrit dans ``data/banque_manques.jsonl`` : c'est la liste des
 figures à ajouter.
+
+Index par compétence (05/12/2026). Constat de l'utilisateur : sur « asymptote verticale », le tuteur a dessiné à main
+levée une courbe fausse au lieu de prendre la figure de la banque. Chaque élément porte désormais :
+  - ``competences`` : les compétences qu'il sert, « deck_id/K1 » (les scènes des cours les tiennent de leurs
+    diapositives ; les autres sont rangées dans ``data/banque/index/<deck_id>.json``, voir docs/banque-index.md) ;
+  - ``methode`` : l'approche qu'il propose (croquis légendé, animation pas à pas, simulation à manipuler, scène du
+    cours…), pour réexpliquer AUTREMENT quand la première approche n'a pas marché.
+Quand la compétence du tour est connue, ``candidats`` met d'abord les éléments de CETTE compétence, une approche
+de chaque sorte, celle qui marche avec l'élève en tête.
 """
 from __future__ import annotations
 
@@ -28,6 +37,7 @@ from typing import Any, Iterable, Optional
 DATA = Path(__file__).resolve().parents[2] / "data"
 COURS = DATA / "courses"
 MANQUES = DATA / "banque_manques.jsonl"
+INDEX = DATA / "banque" / "index"
 
 BALISE_MONTRER = re.compile(r"<montrer>\s*([^<\s]+)\s*</montrer>", re.IGNORECASE)
 
@@ -42,6 +52,26 @@ TYPES = {
     "simulation": "simulation",
     "video": "vidéo",
 }
+
+#: Les approches, dites au tuteur. Deux éléments de méthodes différentes = deux façons d'expliquer.
+METHODES = {
+    "croquis": "croquis légendé",
+    "schema": "schéma bilan",
+    "animation": "animation pas à pas",
+    "manipulable": "simulation à manipuler",
+    "scene": "scène du cours à la craie",
+    "modele3d": "modèle 3D",
+    "image": "image réelle",
+}
+#: L'approche par défaut de chaque type d'élément.
+METHODE_DU_TYPE = {"croquis": "croquis", "schema": "schema", "animation": "animation", "modele3d": "modele3d",
+                   "scene": "scene", "simulation": "manipulable", "image": "image", "video": "animation"}
+#: Les approches proches : deux approches d'une même famille ne font pas deux façons d'expliquer.
+FAMILLE = {"scene": "deroule", "animation": "deroule", "croquis": "fixe", "schema": "fixe",
+           "manipulable": "manipule", "modele3d": "manipule", "image": "reel"}
+#: Le type d'élément d'un visuel créé pour la banque, selon son approche.
+TYPE_DE_METHODE = {"croquis": "croquis", "schema": "schema", "animation": "animation", "manipulable": "simulation",
+                   "scene": "scene", "modele3d": "modele3d", "image": "image"}
 
 _MOTS_VIDES = set("""
 le la les un une des du de d l et ou a au aux en dans sur sous par pour avec sans ce cet cette ces son sa ses
@@ -114,7 +144,7 @@ def matiere_de(texte: str) -> str:
 
 
 def _item(ident: str, genre: str, titre: str, matiere: str, chapitre: str, notions: Iterable[str],
-          ouvrir: dict[str, Any]) -> dict[str, Any]:
+          ouvrir: dict[str, Any], competences: Iterable[str] = (), methode: str = "") -> dict[str, Any]:
     notions = [n for n in notions if n]
     return {
         "id": ident,
@@ -124,6 +154,8 @@ def _item(ident: str, genre: str, titre: str, matiere: str, chapitre: str, notio
         "chapitre": (chapitre or "").strip()[:100],
         "notions": notions[:12],
         "ouvrir": ouvrir,
+        "competences": sorted(set(competences)),
+        "methode": methode or METHODE_DU_TYPE.get(genre, genre),
         "_mots_titre": mots(titre),
         "_mots": mots(" ".join([titre or "", chapitre or "", *notions])),
     }
@@ -161,42 +193,135 @@ def _modeles_3d() -> list[dict]:
     ]
 
 
+def ident_de_scene(url: str) -> str:
+    return "scene:" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
+
+
+def _fichiers_des_cours() -> list[Path]:
+    """Les cours, la version à jour (`en_attente/`) d'abord."""
+    return sorted(COURS.glob("en_attente/*.json")) + sorted(COURS.glob("*.json"))
+
+
 def _scenes_des_cours() -> list[dict]:
-    """Les scènes à la craie des cours : les dessins de meilleure qualité de l'application."""
+    """Les scènes à la craie des cours : les dessins de meilleure qualité de l'application.
+
+    Chaque scène garde les compétences de ses diapositives (05/12/2026) : c'est ce qui la fait remonter quand la
+    compétence du tour est connue, même si l'élève l'a demandée avec d'autres mots. Les cours refaits (`en_attente/`)
+    sont lus d'abord, et les images réelles des diapositives entrent aussi (type « image »)."""
     vues: dict[str, dict] = {}
-    for f in sorted(COURS.glob("*.json")):
+    for f in _fichiers_des_cours():
         try:
             cours = json.loads(f.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             continue
         if not isinstance(cours, dict) or not cours.get("activities"):
             continue
+        deck_id = str(cours.get("stable_id") or cours.get("id") or f.stem)
         matiere = matiere_de(f.name)
         for activite in cours.get("activities") or []:
             for diapo in activite.get("slides") or []:
                 visuel = diapo.get("visual") if isinstance(diapo, dict) else None
-                if not isinstance(visuel, dict) or visuel.get("kind") != "simulation":
+                if not isinstance(visuel, dict) or visuel.get("kind") not in ("simulation", "image"):
                     continue
                 url = str(visuel.get("url") or "")
-                if not url.startswith("/media/simulations/") or "/shared/" in url or url in vues:
+                comps = [f"{deck_id}/{c}" for c in diapo.get("competence_ids") or [] if c]
+                if url in vues:
+                    vues[url]["competences"] = sorted(set(vues[url]["competences"]) | set(comps))
                     continue
                 legende = visuel.get("caption") or diapo.get("title") or ""
-                ident = "scene:" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
-                vues[url] = _item(ident, "scene", legende, matiere, cours.get("title", ""),
-                                  [diapo.get("title", ""), visuel.get("alt", "")],
-                                  {"url": url, "caption": legende})
+                notions = [diapo.get("title", ""), visuel.get("alt", "")]
+                if visuel["kind"] == "image":
+                    if url.startswith("/media/images/"):
+                        ident = "image:" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
+                        vues[url] = _item(ident, "image", legende, matiere, cours.get("title", ""), notions,
+                                          {"url": url, "caption": legende, "media_type": "image"}, comps)
+                    continue
+                if not url.startswith("/media/simulations/") or "/shared/" in url:
+                    continue
+                vues[url] = _item(ident_de_scene(url), "scene", legende, matiere, cours.get("title", ""), notions,
+                                  {"url": url, "caption": legende}, comps)
     return list(vues.values())
+
+
+def _lire_index() -> list[tuple[str, dict]]:
+    sortie = []
+    for f in sorted(INDEX.glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except Exception as e:  # noqa: BLE001
+            print(f"[Banque] index {f.name} illisible : {e}")
+            continue
+        if isinstance(d, dict):
+            sortie.append((str(d.get("deck_id") or f.stem), d))
+    return sortie
+
+
+def _visuels_crees() -> list[dict]:
+    """Les visuels créés pour la banque (``nouveaux`` de chaque fichier d'index)."""
+    sortie = []
+    for deck_id, d in _lire_index():
+        matiere = matiere_de(deck_id)
+        for v in d.get("nouveaux") or []:
+            if not isinstance(v, dict) or not v.get("id") or not v.get("url"):
+                continue
+            methode = v.get("methode") if v.get("methode") in METHODES else "animation"
+            sortie.append(_item(v["id"], TYPE_DE_METHODE[methode], v.get("titre", ""), matiere,
+                                v.get("chapitre") or d.get("titre", ""), v.get("notions") or [],
+                                {"url": v["url"], "caption": v.get("titre", "")},
+                                [f"{deck_id}/{c}" for c in v.get("competences") or []], methode))
+    return sortie
+
+
+def _annotations() -> dict[str, dict]:
+    """id d'un élément existant → {competences, methode} rangés dans l'index (``existants``)."""
+    out: dict[str, dict] = {}
+    for deck_id, d in _lire_index():
+        for e in d.get("existants") or []:
+            if not isinstance(e, dict):
+                continue
+            ident = e.get("id") or (ident_de_scene(e["url"]) if e.get("url") else "")
+            if not ident:
+                continue
+            a = out.setdefault(ident, {"competences": set(), "methode": ""})
+            a["competences"] |= {f"{deck_id}/{c}" for c in e.get("competences") or []}
+            a["methode"] = e.get("methode") or a["methode"]
+    return out
 
 
 @lru_cache(maxsize=1)
 def banque_fixe() -> tuple[dict, ...]:
     items: list[dict] = []
-    for source in (_schemas, _animations, _modeles_3d, _scenes_des_cours):
+    vus: set[str] = set()
+    for source in (_schemas, _animations, _modeles_3d, _scenes_des_cours, _visuels_crees):
         try:
-            items.extend(source())
+            for it in source():
+                if it["id"] not in vus:
+                    vus.add(it["id"])
+                    items.append(it)
         except Exception as e:  # noqa: BLE001 — une source cassée ne prive pas des autres
             print(f"[Banque] source {source.__name__} ignorée : {e}")
+    try:
+        annotations = _annotations()
+    except Exception as e:  # noqa: BLE001
+        print(f"[Banque] annotations ignorées : {e}")
+        annotations = {}
+    for it in items:
+        a = annotations.get(it["id"])
+        if a:
+            it["competences"] = sorted(set(it["competences"]) | a["competences"])
+            if a["methode"] in METHODES:
+                it["methode"] = a["methode"]
     return tuple(items)
+
+
+def cle_competence(comp: Optional[dict]) -> str:
+    """« deck_id/K1 » : la clé d'une compétence dans l'index de la banque."""
+    return f"{comp['deck_id']}/{comp['id']}" if comp and comp.get("deck_id") and comp.get("id") else ""
+
+
+def de_la_competence(items: Iterable[dict], competence: str) -> list[dict]:
+    """Les éléments rangés sous une compétence « deck_id/K1 »."""
+    return [it for it in items if competence and competence in it.get("competences", ())]
 
 
 def items_des_ressources(ressources: Iterable[dict], matieres_des_lecons: Optional[dict] = None) -> list[dict]:
@@ -220,23 +345,73 @@ def items_des_ressources(ressources: Iterable[dict], matieres_des_lecons: Option
 
 # ── Le choix des candidats ────────────────────────────────────────────────────
 
+def _note_texte(it: dict, m_demande: set, m_contexte: set) -> float:
+    return (2.0 * len(m_demande & it["_mots"]) + 1.0 * len(m_demande & it["_mots_titre"])
+            + 0.5 * len(m_contexte & it["_mots"]))
+
+
+def _de_la_competence_varies(items: Iterable[dict], competence: str, m_demande: set, m_contexte: set,
+                             preferees: list[str], evitees: set[str], deja: set[str], n: int) -> list[dict]:
+    """Les éléments de la compétence du tour : une approche de chaque sorte, l'approche préférée en tête.
+
+    Dans une même approche, le plus proche de la demande gagne (et celui qui n'a pas encore été montré) ; les approches
+    qui ont échoué sur cette compétence passent en dernier ; une approche de chaque FAMILLE passe avant une deuxième
+    approche d'une même famille (une scène puis une animation, c'est presque la même explication)."""
+    meilleurs: dict[str, tuple[float, dict]] = {}
+    for it in de_la_competence(items, competence):
+        note = _note_texte(it, m_demande, m_contexte) + 1.0
+        if it["id"] in deja:
+            note *= 0.4
+        m = it.get("methode") or ""
+        if m not in meilleurs or note > meilleurs[m][0]:
+            meilleurs[m] = (note, it)
+
+    def rang(m: str) -> tuple:
+        famille = FAMILLE.get(m, m)
+        pref = next((i for i, p in enumerate(preferees) if p == m), None)
+        pref_famille = next((i for i, p in enumerate(preferees) if FAMILLE.get(p, p) == famille), None)
+        place = pref if pref is not None else (pref_famille + 0.5 if pref_famille is not None else 99)
+        return (m in evitees, place, -meilleurs[m][0])
+
+    ordre = sorted(meilleurs, key=rang)
+    choisis, familles = [], set()
+    for m in ordre:                                   # d'abord une approche par famille
+        if FAMILLE.get(m, m) not in familles:
+            familles.add(FAMILLE.get(m, m))
+            choisis.append(meilleurs[m][1])
+    for m in ordre:                                   # puis les autres approches
+        if meilleurs[m][1] not in choisis:
+            choisis.append(meilleurs[m][1])
+    return choisis[:n]
+
+
 def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: str = "",
-              n: int = 8, deja_montres: Iterable[str] = (), chapitre_vise: str = "") -> list[dict]:
+              n: int = 8, deja_montres: Iterable[str] = (), chapitre_vise: str = "", competence: str = "",
+              methodes_preferees: Iterable[str] = (), methodes_evitees: Iterable[str] = ()) -> list[dict]:
     """Les éléments les plus proches de la demande, variés (pas plus de 3 du même type).
 
     ``chapitre_vise`` : le cours de la compétence du tour. Un élément rangé dans un AUTRE cours est fortement
     déclassé (04/12/2026 : pour la secousse, trois feuilles du national sur la respiration remontaient par des mots
-    comme « sujet » ou « examen »)."""
+    comme « sujet » ou « examen »).
+
+    ``competence`` (« deck_id/K1 », 05/12/2026) : quand la compétence du tour est connue, ses éléments passent en tête,
+    une approche de chaque sorte (au plus 4), ``methodes_preferees`` d'abord (ce qui marche avec l'élève dans la
+    matière), ``methodes_evitees`` en dernier (ce qui a déjà échoué sur cette compétence). Le tuteur a ainsi toujours
+    une figure de la banque, et de quoi réexpliquer autrement."""
+    items = list(items)
     m_chapitre = mots(chapitre_vise)
     m_demande = mots(demande)
     m_contexte = mots(contexte) - m_demande
-    if not m_demande and not m_contexte:
-        return []
     deja = set(deja_montres)
+    choisis: list[dict] = []
+    if competence:
+        choisis = _de_la_competence_varies(items, competence, m_demande, m_contexte, list(methodes_preferees),
+                                           set(methodes_evitees), deja, min(4, n))
+    if not m_demande and not m_contexte:
+        return choisis
     notes = []
     for it in items:
-        score = 2.0 * len(m_demande & it["_mots"]) + 1.0 * len(m_demande & it["_mots_titre"])
-        score += 0.5 * len(m_contexte & it["_mots"])
+        score = _note_texte(it, m_demande, m_contexte)
         if score <= 0:
             continue
         if matiere and it["matiere"] and it["matiere"] != matiere:
@@ -245,38 +420,44 @@ def candidats(demande: str, items: Iterable[dict], contexte: str = "", matiere: 
             score *= 0.3
         if it["id"] in deja:
             score *= 0.5
-        if it["type"] in ("scene", "croquis", "animation", "modele3d"):
+        if it["type"] in ("scene", "croquis", "animation", "modele3d", "simulation"):
             score *= 1.15          # dessinés et validés : la meilleure qualité
         notes.append((score, it))
     notes.sort(key=lambda x: -x[0])
-    choisis, par_type = [], {}
+    par_type: dict[str, int] = {}
+    for it in choisis:
+        par_type[it["type"]] = par_type.get(it["type"], 0) + 1
     for score, it in notes:
-        if score < 2.0:
+        if len(choisis) >= n or score < 2.0:
             break
-        if par_type.get(it["type"], 0) >= 3:
+        if it in choisis or par_type.get(it["type"], 0) >= 3:
             continue
         par_type[it["type"]] = par_type.get(it["type"], 0) + 1
         choisis.append(it)
-        if len(choisis) >= n:
-            break
     return choisis
 
 
-def bloc_prompt(choisis: list[dict]) -> str:
-    """Placé à la FIN de la consigne (04/12/2026) : au début, les consignes d'écran venues après le contredisaient."""
+def bloc_prompt(choisis: list[dict], methode: Optional[dict] = None) -> str:
+    """Placé à la FIN de la consigne (04/12/2026) : au début, les consignes d'écran venues après le contredisaient.
+
+    ``methode`` (05/12/2026) : l'approche à essayer d'abord et l'autre (suivi_acquis.methode_a_essayer)."""
     entete = "── BANQUE : figures prêtes pour CE tour (c'est TOI qui choisis) ──\n"
     if not choisis:
         return (entete + "Rien de prêt dans la banque pour cette question. Un tableau court suffit ; ne dessine une "
                 "figure toi-même (ligne scientific) que si l'idée doit absolument se voir.")
     lignes = [
-        f"- {it['id']} | {TYPES.get(it['type'], it['type'])} | {it['titre']}"
+        f"- {it['id']} | {METHODES.get(it.get('methode', ''), TYPES.get(it['type'], it['type']))} | {it['titre']}"
         + (f" ({it['chapitre']})" if it["chapitre"] and it["chapitre"] not in it["titre"] else "")
         for it in choisis
     ]
     return (
         entete
         + "\n".join(lignes)
+        + _ligne_approche(choisis, methode)
         + "\n\nCes règles passent AVANT toute autre consigne sur le tableau ou les écrans :\n"
+        "- JAMAIS de courbe, de graphe ou de figure dessinée par toi (ligne scientific, SVG, tableau qui imite une "
+        "courbe) quand une de ces figures montre la notion : un dessin improvisé est faux (05/12/2026 : une asymptote "
+        "verticale dessinée en pic plat au lieu d'une branche qui part à l'infini).\n"
         "- Tu EXPLIQUES une notion et l'une de ces figures la montre : écris <montrer>ID</montrer> avec l'ID "
         "complet tel qu'il est écrit ci-dessus (une seule), AU LIEU d'écrire un tableau. Elle s'ouvre pendant que "
         "tu parles : guide le regard (« شوف… », « regarde… »), puis finis par ta question de vérification.\n"
@@ -290,6 +471,20 @@ def bloc_prompt(choisis: list[dict]) -> str:
         "figure de la notion ; puis <exam_exercise>mots-clés de la notion</exam_exercise>. L'exercice s'ouvre tout "
         "seul quand tu as fini de parler : ne lis pas l'énoncé, ne donne pas la réponse, pas de tableau."
     )
+
+
+def _ligne_approche(choisis: list[dict], methode: Optional[dict]) -> str:
+    if not methode or not methode.get("d_abord"):
+        return ""
+    d, autre = methode["d_abord"], methode.get("sinon", "")
+    present = {it.get("methode") for it in choisis}
+    texte = ""
+    if d in present:
+        texte = f"\nApproche à prendre d'abord avec CET élève : {METHODES.get(d, d)}."
+    if autre and autre in present:
+        texte += (f" Si sa réponse est fausse, le tour suivant montre plutôt une figure « {METHODES.get(autre, autre)} »"
+                  " (une autre façon d'expliquer), pas la même figure.")
+    return texte
 
 
 def lire_choix(reponse: str) -> Optional[str]:

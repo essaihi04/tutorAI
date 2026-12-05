@@ -19,6 +19,10 @@ Ce qu'on en tire :
   3. « cours » : un cours commencé et pas fini → la prochaine diapositive non vue (« cours à entendre ») ;
   4. « element » : une compétence d'un cours commencé jamais évaluée → l'élément à apprendre, avec ses diapositives.
 Les règles de choix (dosage, rappels espacés de la mémoire longue, examens…) viendront ici, au même endroit.
+
+`methodes` (05/12/2026) : par matière (maths, pc, svt), l'approche avec laquelle l'élève comprend le mieux CES DERNIERS
+TEMPS (essais récents pesant plus que les anciens), l'autre approche à prendre si elle échoue, et le classement complet
+(suivi_acquis.methode_a_essayer). Le mode libre s'en sert à chaque tour.
 """
 from __future__ import annotations
 
@@ -92,6 +96,7 @@ def profil(student_id: str) -> dict[str, Any]:
         if prochaine:
             actions.append({"type": "cours", "priorite": 3, "cours": cle, "titre_cours": t.get("titre", ""),
                             "diapo": prochaine, "vu_pourcent": t["vu_pourcent"], "derniere": (st or {}).get("derniere")})
+    methodes = methodes_par_matiere(student_id)
     # même priorité : le cours travaillé le plus récemment d'abord (il est encore frais)
     actions.sort(key=lambda a: (a["priorite"], -_horodatage(a.get("derniere"))))
     return {
@@ -100,7 +105,24 @@ def profil(student_id: str) -> dict[str, Any]:
                    "pourcent_acquis": round(acquises * 100 / total_comp) if total_comp else 0},
         "cours": cours,
         "a_faire": actions[:MAX_ACTIONS],
+        "methodes": methodes,
     }
+
+
+MATIERES = ("maths", "pc", "svt")
+
+
+def methodes_par_matiere(student_id: str) -> dict[str, dict]:
+    """matière → {d_abord, sinon, classement, connu} : la méthode qui marche avec l'élève, récente, par matière."""
+    try:
+        evs = suivi_acquis.lire(student_id)
+    except Exception:  # noqa: BLE001
+        evs = []
+    out = {}
+    for m in MATIERES:
+        r = suivi_acquis.methode_a_essayer(evs, m)
+        out[m] = {k: r[k] for k in ("d_abord", "sinon", "classement", "connu")}
+    return out
 
 
 def _horodatage(iso: Optional[str]) -> float:
@@ -126,6 +148,13 @@ def bloc_prompt(p: dict, max_car: int = 2500) -> str:
         lignes.append(f"- {c['titre']} : vu {c['vu_pourcent']} %, {c['seances']} séances, {c['minutes']} min, "
                       f"acquises {k['acquis']}/{k['total']}, partielles {k['partiel']}, à revoir {k['non_acquis']}, "
                       f"pas encore évaluées {k['non_evalue']}.")
+    connues = {m: v for m, v in (p.get("methodes") or {}).items() if v.get("connu") and v.get("d_abord")}
+    if connues:
+        dits = {"maths": "en maths", "pc": "en physique-chimie", "svt": "en SVT"}
+        lignes.append("Ce qui marche avec lui ces derniers temps : " + " ; ".join(
+            f"{dits.get(m, m)}, {suivi_acquis.NOMS_METHODES.get(v['d_abord'], v['d_abord'])}"
+            + (f" (sinon {suivi_acquis.NOMS_METHODES.get(v['sinon'], v['sinon'])})" if v.get("sinon") else "")
+            for m, v in connues.items()) + ".")
     noms = {"exercice": "Exercice", "cours": "Cours à entendre", "element": "Élément à apprendre"}
     if p["a_faire"]:
         lignes.append("CE QUE L'ÉLÈVE DOIT FAIRE, dans l'ordre (propose la première action quand il demande quoi faire, "

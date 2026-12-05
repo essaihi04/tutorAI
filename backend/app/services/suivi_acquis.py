@@ -263,3 +263,128 @@ def bloc_prompt(b: dict, titre_cours: str = "") -> str:
     if b["methodes_qui_marchent"]:
         lignes.append("Ce qui marche avec cet élève : " + ", ".join(NOMS_METHODES.get(m, m) for m in b["methodes_qui_marchent"][:4]) + ".")
     return "\n".join(lignes)
+
+
+# ── La méthode qui marche, par matière et récente (05/12/2026) ──────────────
+#
+# Demande de l'utilisateur : la méthode qui marche avec l'élève se calcule PAR MATIÈRE (un élève peut comprendre les
+# maths en manipulant et la SVT avec un croquis), pèse les essais récents plus que les anciens (elle peut changer avec
+# le temps), et le tuteur essaie d'abord celle-là, puis une AUTRE approche si elle a échoué sur la compétence.
+# Le vocabulaire est celui des approches de la banque (banque.METHODES) ; les méthodes notées pendant les cours sont
+# ramenées à ce vocabulaire (une simulation de diapositive EST une scène du cours).
+
+#: Les essais d'il y a deux semaines comptent moitié moins que ceux d'aujourd'hui.
+DEMI_VIE_JOURS = 14.0
+#: Ce qu'on suppose d'une approche jamais essayée : une chance sur deux, qui vaut un essai (lissage).
+A_PRIORI, POIDS_A_PRIORI = 0.5, 1.0
+
+#: méthode notée (cours ou mode libre) → approche de la banque.
+VERS_BANQUE = {"simulation": "scene", "scene": "scene", "eleve_manipule": "manipulable", "manipulable": "manipulable",
+               "schema": "croquis", "croquis": "croquis", "scientific": "croquis", "image": "image",
+               "animation": "animation", "modele3d": "modele3d"}
+#: Les approches proches (à ne pas proposer comme « autre approche » l'une de l'autre) : celles de la banque.
+from app.services.banque import FAMILLE  # noqa: E402
+#: Quand on ne sait encore rien de l'élève dans une matière : l'ordre qui marche le plus souvent dans nos cours.
+ORDRE_PAR_DEFAUT = {"maths": ["manipulable", "scene", "croquis", "animation"],
+                    "pc": ["animation", "manipulable", "scene", "croquis"],
+                    "svt": ["animation", "croquis", "scene", "modele3d", "image"]}
+
+NOMS_METHODES.update({
+    "croquis": "un croquis légendé",
+    "animation": "une animation pas à pas",
+    "scene": "une scène du cours à la craie",
+    "manipulable": "une simulation que l'élève manipule",
+    "modele3d": "un modèle 3D",
+})
+
+
+def _matiere(deck_id: str) -> str:
+    from app.services.banque import matiere_de
+    return matiere_de(deck_id or "")
+
+
+def _age_jours(quand: Any, maintenant: datetime) -> float:
+    try:
+        t = datetime.fromisoformat(str(quand))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return max(0.0, (maintenant - t).total_seconds() / 86400.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def essais_par_approche(evenements: Iterable[dict], maintenant: Optional[datetime] = None) -> list[dict]:
+    """Chaque question jugée, ramenée à : matière, cours, compétences, approches de la banque, score, poids récent."""
+    maintenant = maintenant or datetime.now(timezone.utc)
+    questions: dict[tuple, list[dict]] = defaultdict(list)
+    for e in evenements:
+        if e.get("type") in TYPES_RAPPEL or e.get("type") == "prediction":
+            continue
+        questions[(e.get("deck_id", ""), e.get("slide_id", ""), e.get("cle", "q"))].append(e)
+    out = []
+    for (deck_id, _, _), tent in questions.items():
+        sc = score_question(tent)
+        if sc is None:
+            continue
+        premier = min(tent, key=lambda t: t.get("tentative", 1))
+        approches = []
+        for m in methodes_de(premier):
+            a = VERS_BANQUE.get(m)
+            if a and a not in approches:
+                approches.append(a)
+        if not approches:
+            continue
+        dernier = max((str(t.get("quand") or "") for t in tent), default="")
+        out.append({"matiere": _matiere(deck_id), "deck_id": deck_id, "competences": premier.get("competence_ids") or [],
+                    "approches": approches, "score": sc, "quand": dernier,
+                    "poids": 0.5 ** (_age_jours(dernier, maintenant) / DEMI_VIE_JOURS)})
+    return out
+
+
+def methodes_par_matiere(evenements: Iterable[dict], maintenant: Optional[datetime] = None) -> dict[str, dict]:
+    """matière → approche → {taux (pondéré par la récence, lissé vers 0,5), essais, poids}."""
+    somme: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0]))
+    for q in essais_par_approche(evenements, maintenant):
+        for a in q["approches"]:
+            s = somme[q["matiere"]][a]
+            s[0] += q["poids"] * q["score"]
+            s[1] += q["poids"]
+            s[2] += 1
+    return {matiere: {a: {"taux": round((s[0] + A_PRIORI * POIDS_A_PRIORI) / (s[1] + POIDS_A_PRIORI), 3),
+                          "essais": int(s[2]), "poids": round(s[1], 3)} for a, s in par.items()}
+            for matiere, par in somme.items()}
+
+
+def approches_echouees(evenements: Iterable[dict], deck_id: str, competence_id: str,
+                       maintenant: Optional[datetime] = None) -> list[str]:
+    """Les approches dont le DERNIER essai sur cette compétence a échoué (réussir ensuite avec elle l'efface)."""
+    dernier: dict[str, tuple[str, float]] = {}
+    for q in essais_par_approche(evenements, maintenant):
+        if q["deck_id"] != deck_id or competence_id not in q["competences"]:
+            continue
+        for a in q["approches"]:
+            if a not in dernier or q["quand"] >= dernier[a][0]:
+                dernier[a] = (q["quand"], q["score"])
+    return sorted(a for a, (_, sc) in dernier.items() if sc < SEUIL_ACQUIS)
+
+
+def methode_a_essayer(evenements: Iterable[dict], matiere: str, deck_id: str = "", competence_id: str = "",
+                      maintenant: Optional[datetime] = None) -> dict:
+    """L'approche à essayer d'abord avec cet élève dans cette matière, et l'AUTRE approche si elle échoue.
+
+    - d_abord : la mieux réussie récemment dans la matière (taux lissé ≥ 0,5), sauf si son dernier essai sur CETTE
+      compétence a échoué ; à défaut, l'ordre par défaut de la matière ;
+    - sinon : la suivante d'une autre famille (croquis ≠ scène ≠ manipulation…), elle aussi pas déjà ratée ici.
+    """
+    evs = list(evenements)
+    par = methodes_par_matiere(evs, maintenant).get(matiere, {})
+    classement = [a for a, _ in sorted(par.items(), key=lambda kv: (-kv[1]["taux"], -kv[1]["poids"]))]
+    echouees = approches_echouees(evs, deck_id, competence_id, maintenant) if deck_id and competence_id else []
+    ordre = [a for a in classement if par[a]["taux"] >= 0.5 and a not in echouees]
+    defaut = [a for a in ORDRE_PAR_DEFAUT.get(matiere, ORDRE_PAR_DEFAUT["pc"]) if a not in echouees]
+    ordre += [a for a in defaut if a not in ordre and a not in par]          # jamais essayées : à découvrir
+    ordre += [a for a in defaut if a not in ordre]                           # essayées, peu réussies : en dernier
+    d_abord = ordre[0] if ordre else ""
+    sinon = next((a for a in ordre[1:] if FAMILLE.get(a) != FAMILLE.get(d_abord)), ordre[1] if len(ordre) > 1 else "")
+    return {"matiere": matiere, "d_abord": d_abord, "sinon": sinon, "echouees_ici": echouees,
+            "classement": [{"methode": a, **par[a]} for a in classement], "connu": bool(par)}

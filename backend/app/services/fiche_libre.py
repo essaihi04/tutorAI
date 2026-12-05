@@ -167,7 +167,10 @@ def etat_de_l_eleve(evenements: Iterable[dict], comp: dict) -> dict:
     moyenne = {m: sum(v) / len(v) for m, v in taux.items() if v}
     marchent = [m for m, t in sorted(moyenne.items(), key=lambda kv: -kv[1])
                 if t >= suivi_acquis.SEUIL_ACQUIS and m not in ("question_cours", "exercice", "qcm", "vrai_faux", "directe")]
-    return {"statut": statut, "echoue": echoue, "reprendre": reprendre, "marchent": marchent[:3]}
+    # 05/12/2026 : l'approche à essayer d'abord, calculée dans la MATIÈRE de la compétence et pondérée par la récence,
+    # puis l'autre approche si elle a déjà échoué ici (suivi_acquis.methode_a_essayer).
+    methode = suivi_acquis.methode_a_essayer(evs, comp.get("matiere", ""), comp["deck_id"], comp["id"])
+    return {"statut": statut, "echoue": echoue, "reprendre": reprendre, "marchent": marchent[:3], "methode": methode}
 
 
 def _les_plus_proches(demande: str, textes: list[str], n: int, exiger: bool = False) -> list[str]:
@@ -213,6 +216,26 @@ def nom_de_matiere(comp: dict) -> str:
     return "la chimie" if str(comp.get("deck_id", "")).startswith("chem") else "la physique"
 
 
+def ligne_methode(m: Optional[dict], comp: dict) -> str:
+    """L'approche à essayer d'abord, puis l'autre si elle échoue : dite au tuteur avec les mots de la banque."""
+    from app.services.banque import METHODES
+    if not m or not m.get("d_abord"):
+        return "APPROCHE : une figure de la banque ; si sa réponse est fausse, ensuite une figure d'une AUTRE approche."
+    d, autre = METHODES.get(m["d_abord"], m["d_abord"]), METHODES.get(m.get("sinon", ""), "")
+    matiere = nom_de_matiere(comp)
+    if m.get("echouees_ici"):
+        deja = ", ".join(METHODES.get(x, x) for x in m["echouees_ici"])
+        texte = (f"APPROCHE : sur cette compétence, {deja} n'a pas suffi : réexplique AUTREMENT, avec un(e) {d} "
+                 f"de la banque.")
+    elif m.get("connu"):
+        texte = f"APPROCHE : en {matiere}, ces derniers temps, il comprend le mieux avec un(e) {d} : prends-la d'abord."
+    else:
+        texte = f"APPROCHE : rien de connu en {matiere} pour lui : commence par un(e) {d}."
+    if autre:
+        texte += f" S'il ne comprend pas (réponse fausse), change d'approche : un(e) {autre}, pas la même figure redite."
+    return texte
+
+
 def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None, perimetre: str = "",
                 nouvelle: bool = True) -> str:
     """Ce que le tuteur lit juste avant de répondre : court, dans l'ordre où il doit penser."""
@@ -241,9 +264,9 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
             ligne += f" Reprends-la avec {' ou '.join(nom(m) for m in e['reprendre'][:2])}."
         if e.get("marchent"):
             ligne += f" Ce qui marche avec lui : {', '.join(nom(m) for m in e['marchent'])}."
-        else:
-            ligne += " On ne sait pas encore ce qui marche avec lui : essaie une figure (banque) et observe sa réponse."
         lignes.append(ligne)
+        if "methode" in e:
+            lignes.append(ligne_methode(e.get("methode"), comp))
         question = _les_plus_proches(demande, comp["questions"], 1, exiger=True)
         if question:
             lignes.append(f"6. Question de vérification, sur le modèle de : « {question[0][:200]} »")

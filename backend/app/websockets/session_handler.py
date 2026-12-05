@@ -2097,10 +2097,17 @@ class SessionHandler:
             contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
             matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
             comp_vise = getattr(self, "_competence_du_tour", None)
+            # 05/12/2026 : la compétence du tour fait remonter SES figures, une approche de chaque sorte, celle qui
+            # marche avec l'élève dans la matière d'abord, celles qui ont échoué ici en dernier.
+            methode = (getattr(self, "_etat_du_tour", None) or {}).get("methode") if comp_vise else None
             choisis = banque.candidats(demande, self._items_de_la_banque().values(), contexte=contexte,
                                        matiere=(comp_vise or {}).get("matiere") or matiere,
                                        deja_montres=getattr(self, "_banque_deja", []),
-                                       chapitre_vise=(comp_vise or {}).get("deck_titre", ""))
+                                       chapitre_vise=(comp_vise or {}).get("deck_titre", ""),
+                                       competence=banque.cle_competence(comp_vise),
+                                       methodes_preferees=[m for m in ((methode or {}).get("d_abord"),
+                                                                       (methode or {}).get("sinon")) if m],
+                                       methodes_evitees=(methode or {}).get("echouees_ici") or [])
             comp = getattr(self, "_competence_du_tour", None)
             if not choisis and comp:
                 # demande vague mais compétence connue (préparation) : on cherche avec la compétence
@@ -2112,7 +2119,7 @@ class SessionHandler:
             self._banque_proposes = [c["id"] for c in choisis]
             if not choisis and demande:
                 banque.noter_manque(demande, matiere)
-            return banque.bloc_prompt(choisis)
+            return banque.bloc_prompt(choisis, methode)
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Banque] bloc non construit : {e}")
             return ""
@@ -2144,8 +2151,10 @@ class SessionHandler:
             nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
             self._competence_du_tour = comp
             etat, perimetre_txt = None, ""
+            self._etat_du_tour = None
             if comp:
                 etat = fiche_libre.etat_de_l_eleve(suivi_acquis.lire(str(self.student_id)), comp)
+                self._etat_du_tour = etat
                 try:
                     from app.services import perimetre, prerequis
                     nom = {"svt": "SVT", "maths": "Mathématiques"}.get(
@@ -2182,7 +2191,8 @@ class SessionHandler:
                 it = (banque.retrouver(choix, self._items_de_la_banque(), getattr(self, "_banque_proposes", []))
                       if choix else None)
                 if it:
-                    visuel = fiche_libre.VISUEL_DU_TYPE.get(it["type"], "schema")
+                    # l'approche de la banque (croquis, animation, manipulable…) : la méthode par matière en dépend
+                    visuel = it.get("methode") or fiche_libre.VISUEL_DU_TYPE.get(it["type"], "schema")
                 else:
                     visuel = "tableau" if "<ui>" in (ai_response or "") else "aucun"
                 phrases = [x for x in re.split(r"(?<=[.!?؟])\s+", texte_affiche or "") if x.strip()]
@@ -2202,7 +2212,8 @@ class SessionHandler:
             texte = f"{requete} {(comp or {}).get('label', '')}".strip()
             choisis = [c for c in banque.candidats(texte, self._items_de_la_banque().values(), matiere=matiere,
                                                    deja_montres=getattr(self, "_banque_deja", []),
-                                                   chapitre_vise=(comp or {}).get("deck_titre", ""))
+                                                   chapitre_vise=(comp or {}).get("deck_titre", ""),
+                                                   competence=banque.cle_competence(comp))
                        if not str(c.get("id", "")).startswith(("scene:", "resource:"))]
             if not choisis:
                 _safe_log(f"[Banque] aucune figure avant l'exercice « {requete[:60]} »")
@@ -2241,6 +2252,11 @@ class SessionHandler:
                 normalize_scientific_visual({"engine": "three", "model": o["model_id"], "title": it["titre"],
                                              "autoplay": True, "labels": True, "focus": "all"}),
                 it["titre"], o["model_id"])
+        elif "url" in o and o.get("media_type") == "image":
+            await self.websocket.send_json({"type": "show_media", "media": {
+                "type": "image", "url": o["url"], "caption": o.get("caption") or it["titre"]}})
+            self._last_resource_surface = "media"
+            ok = True
         elif "url" in o:
             # Une scène de cours, seule : `lecture=auto` la fait se dessiner sans le lecteur de cours.
             url = o["url"] + ("&" if "?" in o["url"] else "?") + "lecture=auto"
