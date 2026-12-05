@@ -368,14 +368,17 @@
     }
     // (19 novembre 2026) `allumes` : ce que la démonstration a allumé (ids de repères ou de moments, le dernier en fin de
     // liste) ; une vue peut dessiner elle-même ce qu'elle allume (ex. les brins d'une chromatide) en lisant k.allume(id).
-    const k = () => ({ t: S.t, S, P, vue: S.vue, ecrit, T, rampe, lisse, entre, fin: V().fin, fr,
+    // (05/12/2026, « la simulation doit être réelle et bouger ») `h` : l'horloge murale en secondes. Une vue qui déclare
+    // `vivant: true` est redessinée à chaque image, même scène finie ou en pause : ce qui vit (souris qui respire,
+    // bactéries qui s'agitent, colonies qui brillent, tube qui tourne) bouge avec `k.h`, la leçon avance avec `k.t`.
+    const k = () => ({ t: S.t, h: performance.now() / 1000, S, P, vue: S.vue, ecrit, T, rampe, lisse, entre, fin: V().fin, fr,
       allumes: S.allumes.slice(), allume: id => S.allumes.includes(id), dernier: S.allumes[S.allumes.length - 1] || null });
 
     const canvas = $('canvas');
     scene = window.GenetiqueTableau.Scene(canvas, (c) => {
       scene.cadre(def.graine || 17);
       const v = V();
-      if (estLarge(v)) { dessinerBlocs(c, v); return c.fin(); }
+      if (estLarge(v)) { dessinerBlocs(c, v); return c.fin() && !v.vivant; }
       // (17 novembre 2026, règle 9 : « pas de titre interne qui répète la diapositive ») hors disposition en blocs, le titre
       // de la vue (écrit en cyan tout en haut à gauche) est écrit invisible : l'écriture en direct garde son rythme.
       const texte = Object.getPrototypeOf(c).texte;
@@ -385,7 +388,7 @@
         if (scene.L > 760 && !scene.zoom && !scene.mesurant) { c.ctx.save(); c.ctx.translate((scene.L - 760) / 2, 0); try { v.dessiner(c, k()); } finally { c.ctx.restore(); } }
         else v.dessiner(c, k());
       } finally { delete c.texte; }
-      return c.fin();
+      return c.fin() && !v.vivant;
     }, {
       large: true,
       /* « La simulation d'abord » (18 novembre 2026) : une vue dessinée d'un seul tenant (sans blocs) remplit le cadre —

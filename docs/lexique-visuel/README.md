@@ -19,10 +19,10 @@ dans les prochains cours, le glucose doit garder la même forme et les mêmes co
 
 | Module | Objet global | Contenu | Branché sur |
 |---|---|---|---|
-| `lexique.js` | `window.Lexique` | atomes et molécules (glucose, acides pyruvique et lactique, éthanol, CO₂, H₂O, O₂, H₃O⁺, HO⁻), proton, électron, neutron, modèle de l'atome (noyau, nuage, couches K L M, charge d'un ion), Ca²⁺, ATP/ADP/Pi, NAD, FAD, CoA, cellule, mitochondrie, membrane, protéine, levure, bécher simple | SVT ch1 (via `peinture.js`), chimie TC atome |
+| `lexique.js` | `window.Lexique` | atomes et molécules (glucose, acides pyruvique et lactique, éthanol, CO₂, H₂O, O₂, H₃O⁺, HO⁻), proton, électron, neutron, modèle de l'atome (noyau, nuage, couches K L M, charge d'un ion), Ca²⁺, ATP/ADP/Pi, NAD, FAD, CoA, cellule, mitochondrie, membrane, protéine, levure, personne, bécher simple | SVT ch1 (via `peinture.js`), chimie TC atome |
 | `lexique-physique.js` | `Lexique.physique` | générateur, bornes, condensateur (réaliste, armatures, symbole), résistor, interrupteur, bobine (réaliste, symbole), noyau de fer, lampe, ampèremètre/voltmètre, ohmmètre, oscilloscope, GBF, cordons ; ondes (corde, perle, poignée, micro, écran, trace, front) ; `lumiere.couleurDe(λ)` ; `GRANDEURS` ; mécanique : `MECANIQUE` (couleurs des vecteurs), `mecanique` (point d'enregistrement, G, table à coussin d'air, autoporteur, règle, chrono, flèche), `ECRITURE` (code de la craie) | RC, RL, RLC (15 pages) ; mouvement et inertie (TC, 14 pages) |
 | `lexique-chimie.js` | `Lexique.chimie` | bécher, bain, goutte, filet, pipette, compte-gouttes, glaçon, pH-mètre et sonde, conductimètre et cellule, bulles ; `SOLUTIONS`, `BBT` ; montage à reflux (`montageReflux`, ballon, réfrigérant à boules, chauffe-ballon, potence, élévateur, tuyau, pierre ponce, vapeur, gouttelette), CCM (plaque, cuve, capillaire, lampe UV, diiode), filtration (entonnoir, flocons), éprouvette, tube, flacon, thermomètre, balance, ions (`ion`, `IONS`) ; `LIQUIDES` | chimie ch9 à ch13 (25 pages), TC synthèse (7 pages) |
-| `lexique-genetique.js` | `window.Molecules` = `Lexique.genetique` | ADN, ARN, bases, nucléotides, ribosome, ARNt, acides aminés, protéine, noyau, cytoplasme, hématie | SVT ch4 (12 pages) |
+| `lexique-genetique.js` | `window.Molecules` = `Lexique.genetique` | ADN, ARN, bases, nucléotides, ribosome, ARNt, acides aminés, protéine, noyau, cytoplasme, hématie, vaisseau, boîte de Petri, tube de centrifugation, rotor | SVT ch4 (12 pages) |
 | `lexique-muscle.js` | `window.MoleculesPeintes` = `Lexique.muscle` | actine, myosine, tropomyosine, troponine, Ca²⁺, pastille ATP, réticulum, cuve, fibre | SVT ch2 (4 pages) |
 | `lexique-maths.js` | `Lexique.maths` | `ROLES` (courbe cyan, point jaune, tangente orange, asymptote pointillé blanc, + vert, − rouge), `tangente()`, `asymptote()`, `couleurSigne()` | les six cours de maths (chargé par `maths-tableau.js`) |
 
@@ -80,6 +80,7 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Mitochondrie, membrane interne, sphère pédonculée | [mitochondrie.md](mitochondrie.md) | `mitochondrie`, `membrane`, `spherePedonculee` |
 | Protéine | [proteine.md](proteine.md) | `proteine` |
 | Levure | [levure.md](levure.md) | `levure` |
+| Personne (saine, malade) | [personne.md](personne.md) | `personne` |
 | Bécher | [becher.md](becher.md) | `becher` |
 | Montage à reflux (ballon, réfrigérant, chauffe-ballon, potence) | [montage-reflux.md](montage-reflux.md) | `Lexique.chimie.montageReflux`, `ballon`, `refrigerant`, `chauffeBallon` |
 | CCM (plaque, cuve, capillaire, lampe UV) | [ccm.md](ccm.md) | `Lexique.chimie.plaque`, `cuve`, `cuveDevant` |
@@ -105,6 +106,8 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Teintes des solutions | [solutions.md](solutions.md) | `chimie.SOLUTIONS`, `BBT` |
 | **SVT** | | |
 | Génétique (ADN, ARN…) | [genetique.md](genetique.md) | `Molecules.*` |
+| Boîte de Petri, colonies S et R | [boite-petri.md](boite-petri.md) | `Molecules.boitePetri` |
+| Tube de centrifugation, rotor | [tube-centrifugation.md](tube-centrifugation.md) | `Molecules.tubeCentrifugation`, `rotorCentrifugeuse` |
 | Muscle (actine, myosine…) | [muscle.md](muscle.md) | `MoleculesPeintes.*` |
 | **Maths** | | |
 | Rôles (courbe, point, tangente, asymptote, signes) | [maths.md](maths.md) | `Lexique.maths` |

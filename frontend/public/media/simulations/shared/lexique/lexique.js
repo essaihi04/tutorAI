@@ -686,6 +686,58 @@
   /** Le coenzyme A : capsule indigo « CoA ». */
   const coa = (ctx, x, y, o = {}) => taxi(ctx, x, y, { wVide: 48, wPlein: 48, ...o, etat: 'oxyde' }, C.coa, 'CoA', 'CoA');
 
+  /**
+   * Une PERSONNE peinte, debout, de face (05/12/2026, « des personnages au lieu du texte ») : pieds au sol en (x, ySol),
+   * taille h. Fiche : docs/lexique-visuel/personne.md. o.etat : 'sain' (droit, teint coloré, sourire, respiration calme)
+   * ou 'malade' (voûté, teint pâle, yeux mi-clos, main sur la poitrine, respiration rapide et courte : l'anémie) ;
+   * o.h (horloge, s) : la personne respire (épaules qui montent) ; o.habit : couleur du haut ; o.alpha.
+   */
+  function personne(ctx, x, ySol, h, o = {}) {
+    const a = o.alpha ?? 1; if (a <= 0) return;
+    const malade = o.etat === 'malade', t = o.h ?? 0;
+    const souffle = malade ? Math.sin(t * TAU / 1.4) * .012 : Math.sin(t * TAU / 3.6) * .008;   // fréquence respiratoire plus haute si anémie
+    const pench = malade ? .16 : 0;   // le buste se voûte
+    const k = h / 100, peau = malade ? ['#f3e3d3', '#d8bfa8', '#a88a72'] : ['#f6c99d', '#d99a68', '#a3633b'];
+    ctx.save(); ctx.globalAlpha *= a;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, ySol + 2 * k, 24 * k, 5 * k, 0, 0, TAU); ctx.fill();
+    const hanche = [x, ySol - 47 * k], cou = [x + pench * 30 * k, ySol - (80 + souffle * 100) * k], tete = [x + pench * 44 * k, ySol - (91 + souffle * 100 - pench * 6) * k];
+    const membre = (pts, ep, c) => { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = c; ctx.lineWidth = ep * k; ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke(); };
+    // jambes (pantalon) et chaussures
+    for (const s of [-1, 1]) {
+      membre([[hanche[0] + s * 6 * k, hanche[1]], [x + s * 8 * k, ySol - 22 * k], [x + s * 9 * k, ySol - 3 * k]], 11, '#334155');
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(x + s * 10 * k, ySol - 2 * k, 7 * k, 3.5 * k, 0, 0, TAU); ctx.fill();
+    }
+    // buste (haut coloré, ombré)
+    const hb = o.habit || (malade ? '#94a3b8' : '#22c55e');
+    const gb = ctx.createLinearGradient(x - 16 * k, 0, x + 16 * k, 0); gb.addColorStop(0, hb); gb.addColorStop(1, 'rgba(15,23,42,.55)');
+    ctx.fillStyle = hb; ctx.beginPath();
+    ctx.moveTo(hanche[0] - 13 * k, hanche[1] + 3 * k); ctx.lineTo(cou[0] - 16 * k, cou[1] + 4 * k); ctx.quadraticCurveTo(cou[0], cou[1] - 3 * k, cou[0] + 16 * k, cou[1] + 4 * k); ctx.lineTo(hanche[0] + 13 * k, hanche[1] + 3 * k); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = gb; ctx.globalAlpha *= .45; ctx.fill(); ctx.globalAlpha /= .45;
+    // bras : le malade pose une main sur sa poitrine
+    const epG = [cou[0] - 15 * k, cou[1] + 6 * k], epD = [cou[0] + 15 * k, cou[1] + 6 * k];
+    membre([epG, [epG[0] - 5 * k, epG[1] + 17 * k], [epG[0] - 4 * k, epG[1] + 33 * k]], 7.5, peau[1]);
+    if (malade) membre([epD, [epD[0] + 2 * k, epD[1] + 17 * k], [cou[0] + 2 * k, cou[1] + 15 * k]], 7.5, peau[1]);
+    else membre([epD, [epD[0] + 5 * k, epD[1] + 17 * k], [epD[0] + 4 * k, epD[1] + 33 * k]], 7.5, peau[1]);
+    // cou et tête
+    membre([cou, [tete[0], tete[1] + 6 * k]], 6, peau[1]);
+    const r = 10.5 * k, gt = ctx.createRadialGradient(tete[0] - r * .35, tete[1] - r * .35, r * .1, tete[0], tete[1], r);
+    gt.addColorStop(0, peau[0]); gt.addColorStop(.6, peau[1]); gt.addColorStop(1, peau[2]);
+    ctx.fillStyle = gt; ctx.beginPath(); ctx.arc(tete[0], tete[1], r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(tete[0], tete[1] - r * .15, r * 1.02, Math.PI * 1.02, Math.PI * 1.98); ctx.quadraticCurveTo(tete[0], tete[1] - r * .55, tete[0] - r * 1.02, tete[1] - r * .2); ctx.fill();
+    // visage : yeux, bouche (sourire ou bouche tombante), goutte de sueur si malade
+    ctx.fillStyle = '#1c110a';
+    for (const s of [-1, 1]) {
+      if (malade) { ctx.strokeStyle = '#1c110a'; ctx.lineWidth = 1.2 * k; ctx.beginPath(); ctx.moveTo(tete[0] + s * 4 * k - 2 * k, tete[1] + 1 * k); ctx.lineTo(tete[0] + s * 4 * k + 2 * k, tete[1] + 1 * k); ctx.stroke(); }
+      else { ctx.beginPath(); ctx.arc(tete[0] + s * 4 * k, tete[1], 1.3 * k, 0, TAU); ctx.fill(); }
+    }
+    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 1.2 * k; ctx.beginPath();
+    if (malade) ctx.arc(tete[0], tete[1] + 8 * k, 3.2 * k, Math.PI * 1.15, Math.PI * 1.85); else ctx.arc(tete[0], tete[1] + 3.5 * k, 3.6 * k, Math.PI * .15, Math.PI * .85);
+    ctx.stroke();
+    if (malade) { const yg = tete[1] - 2 * k + ((t * 6) % 8) * k; ctx.fillStyle = 'rgba(186,230,253,.85)'; ctx.beginPath(); ctx.ellipse(tete[0] + r * 1.05, yg, 1.4 * k, 2.2 * k, 0, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    return { tete, r, haut: tete[1] - r };
+  }
+
   window.Lexique = {
     version: '2026-11-25', T, C, R, PAS, POLICE, ENCRE, graine, rgba,
     // peinture de base
@@ -698,5 +750,7 @@
     // l'atome (25 novembre 2026) : noyau, nuage, couches K L M, ions
     COUCHES, CAPACITE, nucleons, allume, noyau, nuage, placesNuage, couche, placesCouche, placeVide, repartition, atomeModele, charge,
     atp, pi, nad, fad, coa,
+    // (05/12/2026) les êtres vivants de la vie réelle
+    personne,
   };
 })();

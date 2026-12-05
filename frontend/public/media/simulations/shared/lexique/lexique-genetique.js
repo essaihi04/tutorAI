@@ -288,7 +288,122 @@
   /** Point noir d’autoradiographie (grain d’argent) — quelques pixels sombres et flous. */
   function grain(x, px, py, a = 1) { x.save(); x.globalAlpha *= a; x.fillStyle = 'rgba(10,10,10,.9)'; x.beginPath(); x.arc(px, py, 2.1, 0, TAU); x.fill(); x.fillStyle = 'rgba(10,10,10,.35)'; x.beginPath(); x.arc(px + .8, py - .6, 3.4, 0, TAU); x.fill(); x.restore(); }
 
+  /* ── Objets de laboratoire de la génétique (05/12/2026, « des objets réels, peints, qui bougent ») ── */
+  /** Générateur pseudo-aléatoire déterministe (même dessin à chaque image). */
+  function hasard(graine) { let s = (graine >>> 0) || 7; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+  /**
+   * Boîte de Petri vue de trois quarts : verre, gélose ambrée, colonies de bactéries. Fiche : docs/lexique-visuel/boite-petri.md.
+   * o.colonies = suite de 'S' et de 'R' (une lettre = une colonie) ; S = colonie LISSE, bombée et brillante (bactéries à
+   * capsule) ; R = colonie RUGUEUSE, plus petite, mate, au bord irrégulier (sans capsule). o.croissance 0 → 1 : les colonies
+   * grandissent ; o.h (horloge, s) : le reflet des colonies S scintille ; o.graine : leur disposition ; o.alpha.
+   */
+  function boitePetri(x, cx, cy, r, o = {}) {
+    const a = o.alpha ?? 1; if (a <= 0) return;
+    const ry = r * .42, k = Math.max(0, Math.min(1, o.croissance ?? 1)), h = o.h ?? 0, rnd = hasard(o.graine ?? 11);
+    x.save(); x.globalAlpha *= a;
+    x.fillStyle = 'rgba(0,0,0,.2)'; x.beginPath(); x.ellipse(cx + 3, cy + ry * .45 + 6, r * .98, ry * .8, 0, 0, TAU); x.fill();
+    // le flanc du verre (épaisseur de la boîte), puis la gélose
+    const gv = x.createLinearGradient(cx - r, 0, cx + r, 0); gv.addColorStop(0, 'rgba(203,213,225,.55)'); gv.addColorStop(.5, 'rgba(241,245,249,.25)'); gv.addColorStop(1, 'rgba(148,163,184,.55)');
+    x.fillStyle = gv; x.beginPath(); x.ellipse(cx, cy + 7, r, ry, 0, 0, Math.PI); x.lineTo(cx - r, cy); x.ellipse(cx, cy, r, ry, 0, Math.PI, 0, true); x.closePath(); x.fill();
+    const ga = x.createRadialGradient(cx - r * .3, cy - ry * .4, r * .05, cx, cy, r);
+    ga.addColorStop(0, 'rgba(254,240,170,.95)'); ga.addColorStop(.6, 'rgba(245,180,60,.92)'); ga.addColorStop(1, 'rgba(180,100,20,.95)');
+    x.fillStyle = ga; x.beginPath(); x.ellipse(cx, cy, r * .94, ry * .94, 0, 0, TAU); x.fill();
+    // les colonies
+    const cols = String(o.colonies || '');
+    for (let i = 0; i < cols.length; i++) {
+      const rr = .15 + .7 * Math.sqrt(rnd()), th = rnd() * TAU, px = cx + Math.cos(th) * r * .9 * rr, py = cy + Math.sin(th) * ry * .9 * rr, v = .8 + .4 * rnd();
+      if (cols[i] === 'S') {
+        const rc = r * .13 * v * k; if (rc < .5) continue;
+        x.fillStyle = 'rgba(80,40,0,.3)'; x.beginPath(); x.ellipse(px + rc * .15, py + rc * .25, rc, rc * .5, 0, 0, TAU); x.fill();
+        const g = x.createRadialGradient(px - rc * .35, py - rc * .3, rc * .05, px, py, rc);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(.35, '#fffbeb'); g.addColorStop(1, '#d6c49a');
+        x.fillStyle = g; x.beginPath(); x.ellipse(px, py, rc, rc * .62, 0, 0, TAU); x.fill();
+        x.fillStyle = `rgba(255,255,255,${(.55 + .4 * Math.sin(h * 2.2 + i * 1.7)).toFixed(2)})`;   // colonie lisse et brillante : son reflet bouge
+        x.beginPath(); x.ellipse(px - rc * .35, py - rc * .22, rc * .3, rc * .14, -.3, 0, TAU); x.fill();
+      } else {
+        const rc = r * .095 * v * k; if (rc < .5) continue;
+        x.fillStyle = 'rgba(80,40,0,.25)'; x.beginPath(); x.ellipse(px + rc * .1, py + rc * .2, rc, rc * .5, 0, 0, TAU); x.fill();
+        const g = x.createRadialGradient(px - rc * .2, py - rc * .2, rc * .1, px, py, rc);
+        g.addColorStop(0, '#e7e0d0'); g.addColorStop(1, '#9c9384');
+        x.fillStyle = g; x.beginPath();
+        for (let j = 0; j <= 10; j++) { const tj = j / 10 * TAU, q = rc * (.72 + .32 * Math.abs(Math.sin(j * 2.7 + i))); const qx = px + Math.cos(tj) * q, qy = py + Math.sin(tj) * q * .62; j ? x.lineTo(qx, qy) : x.moveTo(qx, qy); }
+        x.closePath(); x.fill();
+        x.fillStyle = 'rgba(90,80,60,.45)'; for (let j = 0; j < 3; j++) { x.beginPath(); x.arc(px + Math.cos(j * 2.1 + i) * rc * .4, py + Math.sin(j * 2.1 + i) * rc * .22, Math.max(.6, rc * .12), 0, TAU); x.fill(); }
+      }
+    }
+    // le bord du verre et son reflet
+    x.strokeStyle = 'rgba(226,240,250,.85)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(cx, cy, r, ry, 0, 0, TAU); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2.2; x.lineCap = 'round'; x.beginPath(); x.ellipse(cx, cy, r * .97, ry * .9, 0, Math.PI * 1.08, Math.PI * 1.45); x.stroke();
+    x.restore();
+    return { cx, cy, r, ry };
+  }
+  /**
+   * Tube de centrifugation (plastique, fond conique, bouchon à vis) rempli d'une solution de chlorure de césium dont la
+   * densité augmente vers le fond. Fiche : docs/lexique-visuel/tube-centrifugation.md. (cx, y0) = haut du liquide côté
+   * bouchon, h = hauteur du tube sous le bouchon, w = largeur. o.bandes = [[y, f]] : une bande d'ADN à l'ordonnée y
+   * (absolue), d'intensité f (0 → 1) ; o.net (0 → 1) : la bande se resserre de la traînée diffuse à la bande fine ;
+   * o.h : la lueur des bandes respire ; o.alpha.
+   */
+  function tubeCentrifugation(x, cx, y0, h, w, o = {}) {
+    const a = o.alpha ?? 1; if (a <= 0) return;
+    const net = Math.max(0, Math.min(1, o.net ?? 1)), hh = o.h ?? 0;
+    x.save(); x.globalAlpha *= a;
+    const yCone = y0 + h * .8, yBas = y0 + h;
+    const corps = () => { x.beginPath(); x.moveTo(cx - w / 2, y0 - 4); x.lineTo(cx - w / 2, yCone); x.quadraticCurveTo(cx - w * .12, yBas - 4, cx, yBas); x.quadraticCurveTo(cx + w * .12, yBas - 4, cx + w / 2, yCone); x.lineTo(cx + w / 2, y0 - 4); x.closePath(); };
+    // la solution de CsCl : plus dense (plus sombre) vers le fond
+    x.save(); corps(); x.clip();
+    const gl = x.createLinearGradient(0, y0 + 6, 0, yBas); gl.addColorStop(0, 'rgba(224,242,254,.16)'); gl.addColorStop(1, 'rgba(96,150,210,.48)');
+    x.fillStyle = gl; x.fillRect(cx - w, y0 + 6, 2 * w, yBas - y0);
+    for (const [yb, f] of o.bandes || []) {
+      const ep = (2 + 6 * f) + (1 - net) * 26, lueur = .45 + .15 * Math.sin(hh * 2 + yb);
+      const g = x.createLinearGradient(0, yb - ep, 0, yb + ep); g.addColorStop(0, 'rgba(125,211,252,0)'); g.addColorStop(.5, `rgba(186,230,253,${((.35 + .6 * f) * (.4 + .6 * net)).toFixed(2)})`); g.addColorStop(1, 'rgba(125,211,252,0)');
+      x.fillStyle = g; x.fillRect(cx - w, yb - ep, 2 * w, 2 * ep);
+      if (net > .6) { x.fillStyle = `rgba(240,249,255,${(lueur * net).toFixed(2)})`; x.fillRect(cx - w, yb - (1 + 3 * f) / 2, 2 * w, 1 + 3 * f); }
+    }
+    // reflets du plastique
+    const gp = x.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); gp.addColorStop(0, 'rgba(203,213,225,.38)'); gp.addColorStop(.25, 'rgba(255,255,255,.05)'); gp.addColorStop(.8, 'rgba(255,255,255,.04)'); gp.addColorStop(1, 'rgba(148,163,184,.4)');
+    x.fillStyle = gp; x.fillRect(cx - w, y0 - 4, 2 * w, h + 4);
+    x.restore();
+    x.strokeStyle = 'rgba(226,232,240,.8)'; x.lineWidth = 1.3; corps(); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - w / 2 + 4, y0 + 4); x.lineTo(cx - w / 2 + 4, yCone - 6); x.stroke();
+    x.strokeStyle = 'rgba(226,232,240,.55)'; x.lineWidth = 1; for (let i = 1; i < 6; i++) { const yy = y0 + i * h * .13; x.beginPath(); x.moveTo(cx + w / 2 - 6, yy); x.lineTo(cx + w / 2, yy); x.stroke(); }   // graduations
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1; x.beginPath(); x.ellipse(cx, y0 + 6, w / 2 - 1, 2, 0, 0, TAU); x.stroke();   // ménisque
+    // le bouchon à vis
+    const gb = x.createLinearGradient(cx - w / 2 - 3, 0, cx + w / 2 + 3, 0); gb.addColorStop(0, '#1e40af'); gb.addColorStop(.4, '#60a5fa'); gb.addColorStop(1, '#1e3a8a');
+    x.fillStyle = gb; x.beginPath(); x.roundRect ? x.roundRect(cx - w / 2 - 3, y0 - 20, w + 6, 17, 3) : x.rect(cx - w / 2 - 3, y0 - 20, w + 6, 17); x.fill();
+    x.strokeStyle = 'rgba(15,23,42,.45)'; x.lineWidth = 1; for (let i = 1; i < 7; i++) { const xx = cx - w / 2 - 3 + i * (w + 6) / 7; x.beginPath(); x.moveTo(xx, y0 - 18); x.lineTo(xx, y0 - 5); x.stroke(); }
+    x.restore();
+    return { yCone, yBas };
+  }
+
+  /**
+   * Rotor d'ultracentrifugeuse vu de dessus : disque de métal, logements des tubes ; il TOURNE (o.h, horloge en s ;
+   * o.vitesse en tours par seconde, affichée ralentie : à 40 000 tr/min réels on ne verrait qu'un flou). Fiche :
+   * docs/lexique-visuel/tube-centrifugation.md.
+   */
+  function rotorCentrifugeuse(x, cx, cy, r, o = {}) {
+    const a = o.alpha ?? 1; if (a <= 0) return;
+    const ang = (o.h ?? 0) * TAU * (o.vitesse ?? .6), n = o.tubes ?? 6;
+    x.save(); x.globalAlpha *= a;
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(cx + 3, cy + 5, r, r, 0, 0, TAU); x.fill();
+    const gm = x.createRadialGradient(cx - r * .35, cy - r * .35, r * .05, cx, cy, r);
+    gm.addColorStop(0, '#f1f5f9'); gm.addColorStop(.55, '#94a3b8'); gm.addColorStop(1, '#475569');
+    x.fillStyle = gm; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
+    x.strokeStyle = 'rgba(15,23,42,.6)'; x.lineWidth = 1.4; x.stroke();
+    // traînées de rotation
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const a0 = ang + i * TAU / 3; x.beginPath(); x.arc(cx, cy, r * .88, a0, a0 + .7); x.stroke(); }
+    for (let i = 0; i < n; i++) {
+      const ai = ang + i * TAU / n, px = cx + Math.cos(ai) * r * .62, py = cy + Math.sin(ai) * r * .62;
+      x.fillStyle = '#1e293b'; x.beginPath(); x.arc(px, py, r * .16, 0, TAU); x.fill();
+      x.fillStyle = '#3b82f6'; x.beginPath(); x.arc(px, py, r * .1, 0, TAU); x.fill();   // le bouchon bleu d'un tube
+    }
+    const gc = x.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, r * .2); gc.addColorStop(0, '#fff'); gc.addColorStop(1, '#64748b');
+    x.fillStyle = gc; x.beginPath(); x.arc(cx, cy, r * .2, 0, TAU); x.fill();
+    x.restore();
+  }
+
   window.Molecules = { pastille, encre, lettreSur, ENCRE, BASE, COMP_ADN, COMP_ARN, AA, CODE, traduire, couleurAA, sphere, ombre, brin, nucleotide, ribosome, arnt, perle, chaine,
-    noyau, pore, cytoplasme, milieu, hematie, vaisseau, grain };
+    noyau, pore, cytoplasme, milieu, hematie, vaisseau, grain, boitePetri, tubeCentrifugation, rotorCentrifugeuse };
   window.Lexique = window.Lexique || {}; window.Lexique.genetique = window.Molecules;
 })();

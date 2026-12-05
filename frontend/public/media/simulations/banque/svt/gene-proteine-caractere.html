@@ -12,6 +12,7 @@
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
 <script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
 <script>
 /*
@@ -21,9 +22,31 @@
  * CCT GTG GAG (muté) ; acides aminés 1 à 7 de la chaîne β : Val His Leu Thr Pro Glu Glu ; le 6ᵉ devient Val (HbS).
  * Les acides aminés des codons sont CALCULÉS avec le code génétique du lexique (Molecules.traduire) : Pro Glu Glu / Pro Val Glu.
  * Dessins du lexique génétique (window.Molecules) : brin d’ADN (squelette indigo, bases colorées), perles d’acides aminés, hématie.
+ * (05/12/2026, « des personnages au lieu du texte », « la simulation doit être réelle et bouger ») La colonne « cellule »
+ * montre les hématies DANS un capillaire (Molecules.vaisseau) : disques qui circulent (allèle normal) / faucilles rigides
+ * coincées à l’étranglement, qui tressautent (allèle muté). La colonne « organisme » montre une personne peinte
+ * (Lexique.personne) : saine, ou drépanocytaire (pâle, voûtée, essoufflée). Scène vivante (`vivant`, horloge k.h).
  */
 const { rampe } = window.Etapes;
-const Mo = window.Molecules;
+const Mo = window.Molecules, Lx = window.Lexique;
+const VX0 = 488, VX1 = 608, VX = 548;   // le capillaire de la colonne « cellule »
+/** Hématies dans le capillaire : f = 0 elles circulent (période 4 s) ; f = 1 les faucilles s’entassent à l’étranglement. */
+function capillaire(x, y, f, a, h) {
+  const ht = Mo.vaisseau(x, VX0, VX1, y, 24, { etranglement: [VX, 13], alpha: a });
+  x.save(); x.beginPath(); x.rect(VX0, y - 26, VX1 - VX0, 52); x.clip();
+  if (!f) {
+    for (let i = 0; i < 5; i++) {
+      const px = VX0 - 12 + (((h / 4 + i / 5) % 1) * (VX1 - VX0 + 24)), dy = Math.sin(i * 2.1) * Math.max(0, ht(px) - 13);
+      const ecrase = Math.min(1, ht(px) / 22);   // l’hématie souple se plie pour passer l’étranglement
+      Mo.hematie(x, px, y + dy, 11, 0, 0, a * (.6 + .4 * ecrase));
+    }
+  } else {
+    const coin = [[-30, -6, .3], [-20, 8, -.4], [-12, -2, .1], [-38, 9, -.2], [-46, -8, .5]];
+    coin.forEach(([dx, dy, an], i) => { const tr = Math.sin(h * 9 + i * 1.7) * 1.2; Mo.hematie(x, VX + dx + tr, y + dy * .9, 11, 1, an + Math.sin(h * 5 + i) * .05, a); });
+    for (let i = 0; i < 2; i++) { const px = VX + 12 + ((h / 9 + i / 2) % 1) * 50; Mo.hematie(x, px, y + (i ? 6 : -5), 9, 1, i ? .3 : -.2, a * .8); }   // quelques-unes passent, lentement
+  }
+  x.restore();
+}
 const CHAINE = ['Val', 'His', 'Leu', 'Thr', 'Pro', 'Glu', 'Glu'];
 const L = [
   { id: 'normal', lib: 'allèle normal (HbA)', adn: 'CCTGAGGAG', mut: null, y: 160, f: 0, cel: ['hématie', 'normale'], org: ['sain'], t0: 1.4 },
@@ -48,12 +71,13 @@ function dessiner(c, k) {
         Mo.chaine(x, noms.map((n, i) => [xP(i), R.y]), noms, 11, { texte: false, alpha: b });
         if (R.mut != null) { x.save(); x.globalAlpha = b; x.strokeStyle = '#ff2d2d'; x.lineWidth = 2.6; x.beginPath(); x.arc(xP(5), R.y, 16, 0, Math.PI * 2); x.stroke(); x.restore(); }
       }
-      if (t >= R.t0 + 2.0) Mo.hematie(x, 548, R.y - 6, 30, R.f, R.f ? -.15 : 0, rampe(t, R.t0 + 2.0, .5));
+      if (t >= R.t0 + 2.0) capillaire(x, R.y - 6, R.f, rampe(t, R.t0 + 2.0, .5), k.h);
+      if (t >= R.t0 + 2.8) Lx.personne(x, 682, R.y + 34, 78, { etat: R.f ? 'malade' : 'sain', h: k.h, habit: R.f ? '#64748b' : '#0ea5e9', alpha: rampe(t, R.t0 + 2.8, .5) });
     }
   });
   if (k.ecrit(c, 'ent', .3)) {
-    for (const [s, cx] of [['gène', 98], ['protéine (chaîne β)', 341], ['cellule', 548], ['organisme', 682]]) k.T(c, s, cx, 76, { couleur: 'jaune', taille: 17, align: 'center' });
-    for (const xs of [196, 476, 604]) c.ligne(xs, 62, xs, 344, { couleur: 'tresfaible', largeur: 1, pointille: [4, 6] });
+    for (const [s, cx] of [['gène', 98], ['protéine (chaîne β)', 341], ['cellule', 548], ['organisme', 690]]) k.T(c, s, cx, 76, { couleur: 'jaune', taille: 17, align: 'center' });
+    for (const xs of [196, 476, 620]) c.ligne(xs, 62, xs, 372, { couleur: 'tresfaible', largeur: 1, pointille: [4, 6] });
   }
   for (const R of L) {
     if (!k.ecrit(c, R.id, R.t0)) continue;
@@ -69,22 +93,22 @@ function dessiner(c, k) {
       c.repere('proteine_' + R.id, 216, y - 30, 250, 74, 'la chaîne β : 6ᵉ acide aminé ' + aa[1]);
     }
     if (k.ecrit(c, 'c' + R.id, R.t0 + 2.0)) {
-      R.cel.forEach((s, i) => k.T(c, s, 548, y + 40 + 18 * i, { couleur: 'blanc', taille: 15, align: 'center' }));
-      c.repere('cellule_' + R.id, 506, y - 44, 84, 104, R.cel.join(' '));
+      R.cel.forEach((s, i) => k.T(c, s, VX, y + 40 + 18 * i, { couleur: 'blanc', taille: 15, align: 'center' }));
+      c.repere('cellule_' + R.id, VX0, y - 44, VX1 - VX0, 104, R.cel.join(' '));
     }
     if (k.ecrit(c, 'o' + R.id, R.t0 + 2.8)) {
-      R.org.forEach((s, i) => k.T(c, s, 682, y + 4 + 20 * i, { couleur: R.mut != null ? 'rose' : 'vert', taille: 16, align: 'center' }));
-      c.repere('organisme_' + R.id, 616, y - 24, 136, 64, 'organisme ' + R.org.join(' '));
+      R.org.forEach((s, i) => k.T(c, s, 690, y + 54 + 18 * i, { couleur: R.mut != null ? 'rose' : 'vert', taille: 15, align: 'center' }));
+      c.repere('organisme_' + R.id, 626, y - 50, 128, 126, 'organisme ' + R.org.join(' '));
     }
   }
   if (k.ecrit(c, 'conclusion', MOM.conclusion - .9)) {
-    c.rect(56, 362, 648, 30, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
-    k.T(c, 'allèle muté → protéine anormale → hématie déformée → caractère modifié', 380, 383, { couleur: 'vert', taille: 16, align: 'center' });
-    c.repere('conclusion', 56, 362, 648, 30, 'la relation gène – protéine – caractère');
+    c.rect(56, 388, 648, 28, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+    k.T(c, 'allèle muté → protéine anormale → hématie déformée → caractère modifié', 380, 408, { couleur: 'vert', taille: 16, align: 'center' });
+    c.repere('conclusion', 56, 388, 648, 28, 'la relation gène – protéine – caractère');
   }
 }
 function voit(k) {
-  const t = k.t, m = ['Croquis en tableau : colonnes gène, protéine (chaîne β), cellule, organisme ; ligne du haut allèle normal (HbA), ligne du bas allèle muté (HbS).'];
+  const t = k.t, m = ['Croquis en tableau : colonnes gène, protéine (chaîne β), cellule, organisme ; ligne du haut allèle normal (HbA), ligne du bas allèle muté (HbS). Dans la colonne cellule, un capillaire peint : les hématies normales y circulent en se pliant à l’étranglement, les faucilles rigides s’y coincent et tressautent. Dans la colonne organisme, une personne peinte : debout et souriante (saine), ou pâle, voûtée, la main sur la poitrine, respirant vite (drépanocytaire).'];
   for (const R of L) {
     if (t < R.t0) continue;
     const aa = aaDe(R.adn);
@@ -96,7 +120,7 @@ function voit(k) {
 window.Etapes.lancer({
   id: 'banque_svt_gene_proteine_caractere', titre: 'Gène, protéine, caractère', graine: 47,
   vues: {
-    croquis: { titre: 'Gène, protéine, caractère', fin: 11.2, moments: MOM, dessiner, voit,
+    croquis: { titre: 'Gène, protéine, caractère', fin: 11.2, moments: MOM, dessiner, voit, vivant: true,
       motifs: { echelles: 'quatre échelles : gène, protéine, cellule, organisme', normal: 'allèle normal : GAG, Glu, hématie normale, sain', mute: 'allèle muté : GTG, Val, hématie en faucille, drépanocytaire', conclusion: 'la relation gène – protéine – caractère' },
       conclusion: 'Un allèle muté donne une protéine anormale, qui modifie le caractère : relation gène – protéine – caractère.',
       texte: 'Croquis drépanocytose : allèle normal CCT GAG GAG → chaîne β Val His Leu Thr Pro Glu Glu → hématie normale → sain ; allèle muté CCT GTG GAG → 6ᵉ acide aminé Val (HbS) → hématie en faucille → drépanocytaire (anémie).',
