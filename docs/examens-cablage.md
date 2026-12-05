@@ -5,17 +5,15 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 ## Chiffres
 
 - Examens : 60 (SVT 20, physique-chimie 20, maths 20).
-- Questions indexées : 1932.
+- Questions indexées : 1937.
 - Unités vérifiées et classées : 425 — 249 exercices à documents ou problèmes, 176 questions de restitution prises une par une.
 - Relues et corrigées à la main : 277 — physique-chimie 86/86, SVT 191/246 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
-- Câblées sur un cours et au moins une compétence : 230.
-- Sans cours : 195 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
-- Anomalies relevées : 3.
+- Câblées sur un cours et au moins une compétence : 231.
+- Sans cours : 194 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
+- Anomalies relevées : 0.
 
 | Anomalie | Nombre |
 |---|---|
-| somme des points incohérente | 2 |
-| énoncé vide ou trop court | 1 |
 
 ## Répartition par chapitre du programme
 
@@ -60,13 +58,13 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 | Libération de l'énergie emmagasinée dans la matière organique (`svt_ch1_reactions_responsables_liberation_energie`) | oui | 43 | 54 |
 | Rôle du muscle strié squelettique dans la conversion de l'énergie (`svt_ch2_role_muscle_strie_squelettique`) | oui | 32 | 38 |
 | Notion de l'information génétique (`svt_ch3_notion_information_genetique`) | oui | 7 | 11 |
-| Expression de l'information génétique (`svt_ch4_relation_gene_proteine`) | oui | 20 | 24 |
-| Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) (`svt_prog_chaines_montagnes`) | non | 29 | 38 |
+| Expression de l'information génétique (`svt_ch4_relation_gene_proteine`) | oui | 21 | 25 |
+| Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) (`svt_prog_chaines_montagnes`) | non | 30 | 39 |
 | Ordures ménagères : traitement et valorisation (`svt_prog_dechets`) | non | 18 | 22 |
-| Lois statistiques de la transmission des caractères héréditaires chez les diploïdes (`svt_prog_lois_statistiques`) | non | 12 | 20 |
+| Lois statistiques de la transmission des caractères héréditaires chez les diploïdes (`svt_prog_lois_statistiques`) | non | 11 | 20 |
 | Matières radioactives et énergie nucléaire (`svt_prog_matieres_radioactives`) | non | 14 | 15 |
 | Transfert de l'information génétique par la reproduction sexuée (méiose, fécondation) (`svt_prog_meiose_fecondation`) | non | 6 | 6 |
-| Métamorphisme et granitisation (`svt_prog_metamorphisme_granitisation`) | non | 24 | 33 |
+| Métamorphisme et granitisation (`svt_prog_metamorphisme_granitisation`) | non | 23 | 33 |
 | Pollution des milieux naturels (`svt_prog_pollution`) | non | 36 | 42 |
 | Contrôle de la qualité et de la salubrité des milieux (`svt_prog_qualite_milieux`) | non | 5 | 8 |
 
@@ -75,14 +73,14 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 Toutes sont dans le programme du 2e Bac PC BIOF ; aucune n'est hors programme ni d'un ancien programme. Leur seule lacune : le cours de leur chapitre n'est pas encore écrit.
 
 - cours pas encore écrit : « Pollution des milieux naturels » : 36
-- cours pas encore écrit : « Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) » : 29
-- cours pas encore écrit : « Métamorphisme et granitisation » : 24
+- cours pas encore écrit : « Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) » : 30
+- cours pas encore écrit : « Métamorphisme et granitisation » : 23
 - cours pas encore écrit : « Ordures ménagères : traitement et valorisation » : 18
 - cours pas encore écrit : « Géométrie dans l'espace (produit scalaire, produit vectoriel, sphère) » : 16
 - cours pas encore écrit : « Dénombrement et probabilités » : 16
 - cours pas encore écrit : « Matières radioactives et énergie nucléaire » : 14
 - cours pas encore écrit : « Lois de Newton, chute verticale d'un solide » : 11
-- cours pas encore écrit : « Lois statistiques de la transmission des caractères héréditaires chez les diploïdes » : 10
+- cours pas encore écrit : « Lois statistiques de la transmission des caractères héréditaires chez les diploïdes » : 9
 - cours pas encore écrit : « Mouvements plans (projectile, particule dans un champ uniforme) » : 6
 - cours pas encore écrit : « Contrôle de la qualité et de la salubrité des milieux » : 5
 - cours pas encore écrit : « Transfert de l'information génétique par la reproduction sexuée (méiose, fécondation) » : 5
@@ -331,12 +329,11 @@ Les 83 anomalies du premier relevé ont été reprises le 05/12/2026 d'après le
 
 - aucune
 
-### svt_2016_normale — 1 anomalie(s)
+### svt_2016_normale — 0 anomalie(s)
 
-- question 4 (Première partie) : q4 : énoncé vide ou trop court ('gneiss')
+- aucune
 
-### svt_2016_rattrapage — 2 anomalie(s)
+### svt_2016_rattrapage — 0 anomalie(s)
 
-- Exercice 1 - Sujet 1 : somme des points des questions 2 ≠ 5 points annoncés pour l'exercice
-- Exercice 2 : somme des points des questions 2.5 ≠ 5 points annoncés pour l'exercice
+- aucune
 

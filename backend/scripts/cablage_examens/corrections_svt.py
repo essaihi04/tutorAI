@@ -139,10 +139,10 @@ O = [
     # 2016 normale
     ("svt_2016_normale", 0, dict(n=["métamorphisme", "minéral indicateur"])),
     ("svt_2016_normale", 1, dict(chs=[CHA, MET], ch=CHA, n=["chaîne de subduction", "granite d'anatexie", "schiste bleu", "subduction"])),
-    ("svt_2016_normale", 2, dict(ch=CHA, chs=[CHA], n=["volcanisme andésitique", "andésite", "subduction"])),
-    ("svt_2016_normale", 3, dict(n=["anatexie", "fusion partielle", "granite d'anatexie"])),
-    ("svt_2016_normale", 4, dict(n=["gneiss", "roche métamorphique", "foliation"])),
-    ("svt_2016_normale", 5, dict(n=["faciès métamorphique", "minéraux index", "pression et température"])),
+    ("svt_2016_normale", 2, dict(ch=CHA, chs=[CHA, MET], n=["magma andésitique", "fusion partielle", "péridotite", "subduction"])),
+    ("svt_2016_normale", 3, dict(ch=CHA, chs=[CHA], n=["chaîne de collision", "collision", "fermeture d'un ancien océan", "blocs continentaux"])),
+    ("svt_2016_normale", 4, dict(ch=MET, chs=[MET], n=["séquence métamorphique", "roche mère", "roches métamorphiques"])),
+    ("svt_2016_normale", 5, dict(ch=MET, chs=[MET], n=["migmatite", "texture mixte", "anatexie", "fusion partielle"])),
     ("svt_2016_normale", 6, dict(n=["volcanisme andésitique", "anatexie", "gneiss", "faciès métamorphique"])),
     ("svt_2016_normale", "Sujet 1", dict(n=["acide lactique", "consommation de dioxygène", "chaîne respiratoire", "fermentation lactique", "mitochondrie", "respiration"])),
     ("svt_2016_normale", "Sujet 2", dict(ch=MEI, chs=[MEI, LOI], c=[], p=None, n=["méiose", "brassage interchromosomique", "anaphase I", "formation des gamètes", "carte factorielle", "croisement"])),
@@ -152,8 +152,8 @@ O = [
     ("svt_2016_rattrapage", 4, dict(ch=POL, chs=[POL, DEC], n=["lixiviat", "infiltration", "pollution du sol", "nappe phréatique"])),
     ("svt_2016_rattrapage", 8, dict(ch=RAD, chs=[RAD], c=[], p=None, n=["désintégration", "noyaux atomiques", "substances radioactives"])),
     ("svt_2016_rattrapage", 9, dict(ch=POL, chs=[POL], n=["dioxyde de carbone atmosphérique", "activités agricoles et industrielles", "effet de serre"])),
-    ("svt_2016_rattrapage", "Exercice 1", dict(n=["mitochondrie", "pyruvate", "chaîne respiratoire", "ATP", "ADP", "membrane interne"])),
-    ("svt_2016_rattrapage", "Exercice 2", dict(n=["croisement", "gène létal", "échiquier de croisement", "monohybridisme"])),
+    ("svt_2016_rattrapage", "Exercice 1", dict(n=["mitochondrie", "pyruvate", "complexes transporteurs", "NADH,H+", "sphère pédonculée", "pHi et pHe", "membrane interne"])),
+    ("svt_2016_rattrapage", "Exercice 2", dict(chs=[S4, LOI], n=["mutation", "codon non-sens", "ARNm", "code génétique", "séquence d'acides aminés", "résistance aux antibiotiques", "croisement", "gène létal", "échiquier de croisement", "monohybridisme"])),
     ("svt_2016_rattrapage", "Exercice 3", dict(ch=MET, chs=[MET, CHA], n=["métamorphisme", "glaucophane", "jadéite", "grenat", "gabbro", "subduction"])),
 ]
 
