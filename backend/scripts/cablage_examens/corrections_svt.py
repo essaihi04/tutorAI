@@ -7,6 +7,9 @@ CHA, MET = "svt_prog_chaines_montagnes", "svt_prog_metamorphisme_granitisation"
 O = [
     # 2026 normale (05/12/2026) : « fusion » tirait la question vers le cours du muscle (fusion des secousses)
     ("svt_2026_normale", "Exercice 1", dict(n=["konzo", "manioc", "HCN", "cytochrome oxydase", "chaîne respiratoire", "mitochondrie", "consommation de dioxygène"])),
+    ("svt_2026_normale", "Exercice 3", dict(n=["pergélisol", "réchauffement climatique", "méthane", "dioxyde de carbone", "effet de serre", "gaz à effet de serre", "dégel"])),
+    ("svt_2026_rattrapage", "Exercice 1", dict(n=["DICS", "IL2RG", "déficit immunitaire", "mutation", "ARNm", "code génétique", "séquence d'acides aminés"])),
+    ("svt_2026_rattrapage", "Exercice 3", dict(n=["cadmium", "Jorf Lasfar", "métaux lourds", "pollution", "bioaccumulation"])),
     ("svt_2026_normale", 9, dict(ch=MET, chs=[MET, CHA], c=[], p=None, n=["fusion partielle", "anatexie", "granite d'anatexie", "croûte continentale", "subduction"])),
     # 2025 normale
     ("svt_2025_normale", 10, dict(ch=MET, chs=[MET, CHA], n=["éclogite", "andésite", "granodiorite", "schiste", "roches métamorphiques", "roches magmatiques"])),

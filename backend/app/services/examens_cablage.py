@@ -265,3 +265,28 @@ def cablage() -> Optional[_Cablage]:
         _log.error("[Cablage] lecture impossible de %s : %s", FICHIER, e)
         return None
     return _Cablage(data)
+
+
+def au_national(demande: Optional[str]) -> Optional[dict]:
+    """L'unité du national dont la demande nomme une notion, ou None (05/12/2026).
+
+    Essai réel en prod : « exercice du bac sur le pergélisol » — le tuteur répondait « hors programme », alors que
+    le pergélisol est tombé au national 2026. Une notion du national est dans le programme : c'est la preuve qu'on
+    donne au tuteur. Exigé : la demande touche EN ENTIER une notion de l'unité, et cette notion est rare dans la
+    banque (un mot comme « exercice » ou « ATP » ne suffit pas)."""
+    c = cablage()
+    q = mots(demande)
+    if c is None or not q:
+        return None
+    meilleur, note_max = None, 0.0
+    for e in c.entrees.values():
+        entieres = [nn for nn in e["_notions"] if all(any(meme_mot(qm, m) for qm in q) for m in nn)]
+        if not entieres:
+            continue
+        rarete = max(sum(c.idf.get(m, 0.0) for m in nn) for nn in entieres)
+        if rarete < 3.0:
+            continue
+        note = c.score(e, q) + (0.5 if e.get("type") == "exercice" else 0.0) + 0.01 * (e.get("annee") or 0) / 100
+        if note > note_max:
+            meilleur, note_max = e, note
+    return meilleur

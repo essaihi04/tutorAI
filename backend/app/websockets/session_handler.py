@@ -2243,10 +2243,33 @@ class SessionHandler:
                     perimetre_txt = ""
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
-            return fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            return bloc + self._ligne_national(demande)
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
             return ""
+
+    @staticmethod
+    def _ligne_national(demande: str) -> str:
+        """05/12/2026 (essai en prod, exercices 2026) : « exercice du bac sur le pergélisol », « la maladie Konzo » →
+        le tuteur répondait « hors programme », alors que ces notions sont tombées au national 2026. Si la demande
+        nomme une notion d'un exercice du national, on le lui dit, avec l'examen : c'est la preuve du programme."""
+        try:
+            from app.services import examens_cablage
+            e = examens_cablage.au_national(demande)
+        except Exception:  # noqa: BLE001
+            e = None
+        if not e:
+            return ""
+        nom = {"svt": "SVT", "physique": "Physique-Chimie", "mathematiques": "Mathématiques"}.get(
+            str(e.get("matiere")), str(e.get("matiere") or ""))
+        ou = f"{nom} {e.get('annee')} {e.get('session') or ''}".strip()
+        exo = str(e.get("exercise_name") or "").split(" — ")[0].strip()
+        notions = ", ".join(str(n) for n in (e.get("notions") or [])[:4])
+        _safe_log(f"[Préparation] notion du national : {e.get('exam_id')} / {exo or e.get('question_index')}")
+        return (f"\n\nNotion tombée au bac national ({ou}{', ' + exo if exo else ''} : {notions}). Elle est DANS le "
+                "programme : ne dis jamais qu'elle est hors programme, explique-la. Si l'élève demande un exercice "
+                "du bac là-dessus, émets <exam_exercise>" + notions + "</exam_exercise>.")
 
     def _noter_reponse_libre(self, evaluation: str, ai_response: str, texte_affiche: str, student_text: str) -> None:
         """Mode libre : la réponse jugée entre dans le suivi des acquis, avec la méthode qui l'a précédée. C'est

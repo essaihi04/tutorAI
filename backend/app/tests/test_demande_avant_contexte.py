@@ -38,3 +38,17 @@ def test_l_eleve_qui_parle_de_l_exercice_garde_l_examen():
         assert _PARLE_DE_L_EXAMEN.search(t), t
     for t in ("la radioactivité c'est quoi ?", "bghit la génétique mendélienne", "شنو هي la demi-vie"):
         assert not _PARLE_DE_L_EXAMEN.search(t), t
+
+
+def test_notion_du_national_dite_au_tuteur():
+    """05/12/2026 : pergélisol et Konzo (national 2026) ne sont jamais « hors programme »."""
+    from app.services import examens_cablage
+    from app.websockets.session_handler import SessionHandler
+    e = examens_cablage.au_national("exercice du bac sur le pergélisol et le réchauffement climatique")
+    assert e and e["exam_id"] == "svt_2026_normale" and e["exercise_name"].startswith("Exercice 3")
+    e = examens_cablage.au_national("عطيني exercice على la maladie Konzo و le manioc")
+    assert e and e["exam_id"] == "svt_2026_normale" and e["exercise_name"].startswith("Exercice 1")
+    ligne = SessionHandler._ligne_national("le pergélisol")
+    assert "DANS le" in ligne and "2026" in ligne and "<exam_exercise>" in ligne
+    assert examens_cablage.au_national("exercice bac") is None
+    assert SessionHandler._ligne_national("c'est quoi une asymptote") == ""

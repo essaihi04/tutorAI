@@ -7,7 +7,7 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 - Examens : 65 (SVT 22, physique-chimie 22, maths 21).
 - Questions indexées : 2084.
 - Unités vérifiées et classées : 466 — 270 exercices à documents ou problèmes, 196 questions de restitution prises une par une.
-- Relues et corrigées à la main : 279 — physique-chimie 86/94, SVT 193/273 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
+- Relues et corrigées à la main : 282 — physique-chimie 86/94, SVT 196/273 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
 - Câblées sur un cours et au moins une compétence : 254.
 - Sans cours : 212 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
 - Anomalies relevées : 0.
