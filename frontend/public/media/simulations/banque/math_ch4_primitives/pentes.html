@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Construire F avec les pentes données par f</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux repères : en bas la courbe de f ; en haut, à chaque x, un petit trait de pente f(x) se pose ; la courbe de F passe par tous ces traits et par le point A que l’on glisse"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque des visuels, cours « Fonctions primitives » (math_ch4_primitives), compétences K8 et K3.
+ * f(x) = 1 − x² ; F(x) = x − x³/3 + k, avec F(0) = k (point A(0 ; k), poignée verticale).
+ * Vue ?vue=pentes (param k ∈ [−1 ; 1], pas 0,1). En bas la courbe de f ; en haut, de x = −2 à x = 2, un petit trait de
+ * pente f(x) se pose à chaque pas (la valeur f(x) s’allume en bas au même x) ; puis la courbe de F passe par tous ces
+ * traits et par A ; puis les signes : f > 0 → F monte (vert), f < 0 → F descend (rouge) ; min en −1, max en 1.
+ * Moments : courbe_f, point_A, pentes, courbe_F, signes. Repères : courbe_f, point_A, pentes, courbe_F, signes.
+ */
+const fr = MathsTableau.fr;
+const f = x => 1 - x * x;
+const F0 = x => x - x * x * x / 3;
+const A = 2.1;
+const OPT1 = { x0: 50, y0: 40, w: 430, h: 180, xmin: -2.3, xmax: 2.3, ymin: -2.6, ymax: 2.6, gx: [[-1, ''], [1, '']], gy: [[1, '1'], [-1, '−1'], [2, '2'], [-2, '−2']], origine: false, nomy: 'F' };
+const OPT2 = { x0: 50, y0: 262, w: 430, h: 130, xmin: -2.3, xmax: 2.3, ymin: -3.8, ymax: 1.6, gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[1, '1'], [-2, '−2']], origine: false, nomy: 'f' };
+const XS = []; for (let x = -2; x <= 2.001; x += 0.25) XS.push(+x.toFixed(2));
+const XR = 510;
+MathsTableau.page({ net: true,
+  id: 'banque_pr_pentes', titre: 'Construire F avec les pentes',
+  texte: 'Banque des visuels (math_ch4_primitives, K8 et K3) : f(x) = 1 − x² donne, en chaque x, la pente de la courbe de F ; F(x) = x − x³/3 + k passe par A(0 ; k) ; f > 0 : F croissante ; f < 0 : F décroissante ; f s’annule en changeant de signe : extremum de F.',
+  vues: {
+    pentes: {
+      titre: 'f donne la pente de F en chaque x',
+      params: { k: { min: -1, max: 1, pas: 0.1, defaut: 0.5, sens: 'F(0) = k : le point A(0 ; k) par lequel passe la primitive' } },
+      dessiner(c, K) {
+        const k = K.P.k, F = x => F0(x) + k;
+        const G2 = K.axes(OPT2);
+        K.anime(1.4, p => K.courbePart(G2, f, -A, A, p, { couleur: 'jaune' }));
+        c.texte('f(x) = 1 − x²', G2.X(0.9), G2.Y(1.25), { couleur: 'jaune', taille: 19 });
+        c.repere('courbe_f', G2.x0, G2.y0, G2.w, G2.h, 'la courbe de f');
+        K.marque('courbe_f');
+        c.pause(.3);
+        const G1 = K.axes(OPT1);
+        K.rond(G1, 0, k, true, 'jaune');
+        c.texte('A(0 ; ' + fr(k, 1) + ')', G1.X(0) + 12, G1.Y(k) - 12, { couleur: 'jaune', taille: 19 });
+        c.repere('point_A', G1.X(0) - 14, G1.Y(k) - 34, 110, 48, 'le point A(0 ; k)');
+        K.marque('point_A');
+        // les petits traits de pente f(x), posés un par un ; la valeur f(x) s'allume en bas au même x
+        c.pause(.3);
+        const n = XS.length;
+        K.anime(n * 0.32, p => {
+          const m = Math.min(n, Math.floor(p * n + 1e-9) + (p >= 1 ? 0 : 1));
+          for (let i = 0; i < m; i++) {
+            const x = XS[i], dernier = i === m - 1 && p < 1;
+            Lexique.maths.tangente(c, G1, x, F(x), f(x), { demi: 13, largeur: dernier ? 3.2 : 2.2 });
+            c.ligne(G2.X(x), G2.Y(0), G2.X(x), G2.Y(Math.max(-3.8, f(x))), { couleur: f(x) >= 0 ? 'vert' : 'rouge', largeur: dernier ? 3 : 1.6 });
+            if (dernier) c.ligne(G1.X(x), G1.Y(F(x)), G2.X(x), G2.Y(0), { couleur: 'faible', largeur: 1.2, pointille: [5, 5] });
+          }
+        });
+        c.texte('en chaque x :', XR, 64, { couleur: 'blanc', taille: 21 });
+        c.texte('pente de F = f(x)', XR, 94, { couleur: 'orange', taille: 22 });
+        c.repere('pentes', G1.x0, G1.y0, G1.w, G1.h, 'les traits de pente f(x)');
+        K.marque('pentes');
+        c.pause(.3);
+        K.anime(1.8, p => K.courbePart(G1, F, -A, A, p, { couleur: 'cyan', largeur: 3 }));
+        K.rond(G1, 0, k, true, 'jaune');
+        c.texte('F(x) = x − ⟦x³|3⟧ + k', XR, 144, { couleur: 'cyan', taille: 22 });
+        c.texte('passe par A : k = ' + fr(k, 1), XR, 180, { couleur: 'cyan', taille: 21 });
+        c.repere('courbe_F', G1.x0, G1.y0, G1.w, G1.h, 'la courbe de F');
+        K.marque('courbe_F');
+        c.pause(.3);
+        K.courbe(G1, F, -A, -1, { couleur: 'rouge', largeur: 3.4, duree: .5 });
+        K.courbe(G1, F, -1, 1, { couleur: 'vert', largeur: 3.4, duree: .5 });
+        K.courbe(G1, F, 1, A, { couleur: 'rouge', largeur: 3.4, duree: .5 });
+        c.texte('f > 0 sur ]−1 ; 1[ : F croît', XR, 236, { couleur: 'vert', taille: 20 });
+        c.texte('f < 0 ailleurs : F décroît', XR, 266, { couleur: 'rouge', taille: 20 });
+        c.texte('f(−1) = f(1) = 0 :', XR, 306, { couleur: 'blanc', taille: 20 });
+        c.texte('min en −1, max en 1', XR, 336, { couleur: 'vert', taille: 20 });
+        c.repere('signes', XR - 6, 214, 240, 132, 'signe de f, sens de F');
+        K.marque('signes');
+      },
+      poignees(K) { const G = K.grille(OPT1); return [{ id: 'k', x: G.X(0), y: G.Y(K.P.k), bouger: (px, py) => ({ k: G.inv(px, py)[1] }) }]; },
+      lecture: K => `F(0) = ${fr(K.P.k, 1)} : la primitive F(x) = x − x³/3 + ${fr(K.P.k, 1)} ; les pentes ne changent pas, toute la courbe monte ou descend (F + k).`,
+      decrire: K => ({
+        courbe_f: 'En bas : la courbe de f(x) = 1 − x² (jaune).',
+        point_A: `En haut : le point A(0 ; ${fr(K.P.k, 1)}) (jaune) dans le repère de F.`,
+        pentes: 'De x = −2 à x = 2, un petit trait orange de pente f(x) se pose dans le repère du haut à chaque pas de 0,25 ; en bas, au même x, la valeur f(x) s’allume (trait vert si f > 0, rouge si f < 0). À droite : pente de F = f(x).',
+        courbe_F: `La courbe de F(x) = x − x³/3 + ${fr(K.P.k, 1)} (cyan) passe par tous les traits et par A.`,
+        signes: 'F repassée en vert sur ]−1 ; 1[ (f > 0, F croît), en rouge ailleurs (f < 0, F décroît) ; minimum en −1, maximum en 1.',
+      }),
+      motifs: { courbe_f: 'la courbe de f', point_A: 'le point A', pentes: 'les pentes', courbe_F: 'la courbe de F', signes: 'signe de f, sens de F' },
+      explication: [
+        { repere: 'courbe_f', texte: 'En bas, f : chaque valeur est une pente.' },
+        { repere: 'pentes', texte: 'En chaque x, F a pour pente f(x).' },
+        { repere: 'courbe_F', texte: 'La courbe de F suit toutes ces pentes et passe par A.' },
+        { repere: 'point_A', texte: 'Glisse A : toute la courbe se translate, c’est F + k.' },
+        { repere: 'signes', texte: 'f positive : F monte ; f négative : F descend.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -82,7 +82,7 @@ function dessiner(c) {
     c.texte('× ' + d.kOx, XF, Y2, { couleur: 'jaune', taille: T + 2 });
   });
   c.repere('facteurs', XF - 8, Y1 - 34, 70, Y2 - Y1 + 44, 'les facteurs : autant d’électrons cédés que captés');
-  M.etape(c, 'multiplier', () => c.texte(d.cede, 380, Y2 + 42, { couleur: 'blanc', taille: 20, align: 'center' }));
+  if (!M.commence('transfert')) M.etape(c, 'multiplier', () => c.texte(d.cede, 380, Y2 + 42, { couleur: 'blanc', taille: 20, align: 'center' }));
   // ── Les électrons voyagent : n billes, du terme e⁻ de l’oxydation vers le terme e⁻ de la réduction.
   if (eR && eO && M.commence('transfert') && !M.vu('barrer')) {
     const p = M.p('transfert'), n = d.n;
@@ -94,12 +94,13 @@ function dessiner(c) {
         window.Lexique.electron(c.ctx, x, y, { r: 7 });
       }
     });
-    M.etape(c, 'transfert', () => c.texte(`${d.n} e⁻ cédés = ${d.n} e⁻ captés`, XF + 20, (Y1 + Y2) / 2 - 2, { couleur: 'cyan', taille: 19, align: 'center', max: 140 }));
+    c.texte(`${d.n} e⁻ cédés = ${d.n} e⁻ captés`, 380, Y2 + 42, { couleur: 'cyan', taille: 21, align: 'center' });
   }
   c.repere('electrons', Math.min(eR?.x ?? 0, eO?.x ?? 0) - 10, Y1 - 10, 200, Y2 - Y1, 'les électrons qui passent du réducteur à l’oxydant');
   M.etape(c, 'barrer', () => c.texte('les électrons n’apparaissent pas dans le bilan', 380, Y2 + 42, { couleur: 'jaune', taille: 20, align: 'center' }));
   c.ligne(X0 - 10, Y2 + 62, XF + 60, Y2 + 62, { couleur: 'tresfaible', largeur: 1.4 });
-  const yB = 300, wB = c.largeurTexte(d.bilan, T) * 1.12;
+  const yB = 300, annote = window.Etats ? window.Etats.annote(d.bilan) : d.bilan, nEtats = (annote.match(/\((aq|l|s|g)\)/g) || []).join('');
+  const wB = c.largeurTexte(annote.replace(/\((aq|l|s|g)\)/g, ''), T) + c.largeurTexte(nEtats, T) * .62;
   M.etape(c, 'bilan', () => { c.texte(d.bilan, 380, yB, { couleur: 'blanc', taille: T, align: 'center' }); });
   M.etape(c, 'verifier', () => {
     c.rect(380 - wB / 2 - 16, yB - T - 8, wB + 32, T + 26, { couleur: 'vert', largeur: 2.6 });
