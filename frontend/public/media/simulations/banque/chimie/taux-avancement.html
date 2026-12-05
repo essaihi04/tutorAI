@@ -79,6 +79,15 @@ function etapes(vue) {
 }
 
 /* ── le matériel peint (lexique chimie) ── */
+const LO = { x: 678, y: 262, r: 68 };   // la loupe : la solution vue de très près (vue ph)
+/** Ce que montre la loupe (qualitatif, d’après τ) : acide faible → surtout des molécules, un proton H⁺ qui passe à l’eau puis
+ *  revient (réaction limitée, équilibre dynamique) ; acide chlorhydrique → des ions H₃O⁺ et Cl⁻ seulement (totale). */
+function zoom(R) {
+  if (R.totale) return { especes: [['Cl⁻', 3], ['H3O⁺', 3], ['H2O', 2]], manche: -Math.PI / 4 };
+  const m = R.a.id === 'ethanoique' ? ['CH3COOH', 'CH3COO⁻'] : ['HCOOH', 'HCOO⁻'], ions = Math.min(3, Math.round(R.tau * 4));
+  return { especes: [[m[0], 4 - ions], [m[1], ions], ['H3O⁺', ions], ['H2O', 2]], manche: -Math.PI / 4,
+    echange: { donneur: m, accepteur: ['H2O', 'H3O⁺'], periode: 4 } };
+}
 function becher(c, R, part) {
   c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = Math.min(1, part * 2); window.Lexique.chimie.becher(ctx, { x: 46, y: 196, w: 132, h: 132 }, .64, window.Lexique.chimie.SOLUTIONS.incolore); ctx.restore(); });
   c.texte(R.a.nom, 112, 356, { taille: 16, align: 'center', max: 210 });
@@ -94,7 +103,7 @@ function vuePh(c, D, R) {
       const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(140, 158); ctx.bezierCurveTo(150, 176, 132, 170, 132, 186); ctx.stroke(); ctx.restore();
       window.Lexique.chimie.sonde(c.ctx, 132, 182, 300);
     });
-    window.Lexique.chimie.phmetre(c, { x: 40, y: 80, w: 150, h: 78 }, part < .6 ? '- - -' : fr(R.pH, 2));
+    window.Lexique.chimie.phmetre(c, { x: 40, y: 80, w: 150, h: 78 }, part < .6 ? '- - -' : fr(R.pH, 2), { voyant: .5 + .5 * Math.sin(B.horloge() * 4) });
     c.repere('phmetre', 36, 76, 158, 86, 'le pH-mètre');
   }
   c.direct(() => c.texte(equation(R.a), PX, 46, { taille: 19, max: 500 }));
@@ -104,7 +113,7 @@ function vuePh(c, D, R) {
   if (D.commence('tau')) {
     D.ecrire(c, 'tau');
     c.direct(() => B.frac(c, PX, 204, ['τ = ', { n: 'x_f', d: 'x_max' }, ' = ', { n: '10^{−pH}', d: 'C' }, ` = ${fTau(R.tau)}`], { couleur: 'vert', taille: 19 }));
-    const p = D.p('tau'), L = 380, x0 = PX + 74;
+    const p = D.p('tau'), L = 260, x0 = PX + 74;
     c.texte('x_max', PX, 252, { taille: 16 }); c.texte('x_f', PX, 284, { taille: 16 });
     c.direct(() => {
       const ctx = c.ctx; ctx.save();
@@ -113,6 +122,11 @@ function vuePh(c, D, R) {
       ctx.restore();
     });
     c.repere('barres', PX - 6, 232, L + 84, 62, 'x_f posé contre x_max');
+    // La solution vue de très près : molécules d’acide, eau, ions, et le proton H⁺ (rose) qui passe et revient.
+    const aL = Math.min(1, p * 2);
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = aL; B.loupe(ctx, LO.x, LO.y, LO.r, B.horloge(), zoom(R)); ctx.restore(); });
+    c.texte('vue de très près', LO.x - 8, LO.y + LO.r + 24, { couleur: 'faible', taille: 15, align: 'center' });
+    c.repere('loupe', LO.x - LO.r, LO.y - LO.r, 2 * LO.r, 2 * LO.r, 'la solution vue de près');
   }
   if (D.commence('K')) {
     D.ecrire(c, 'K');
@@ -121,7 +135,7 @@ function vuePh(c, D, R) {
   }
   if (D.commence('conclusion')) {
     D.ecrire(c, 'conclusion');
-    c.direct(() => c.texte(R.totale ? 'τ = 1 : réaction totale' : 'τ < 1 : réaction limitée ; on dilue : τ augmente, K ne change pas', PX, 382, { couleur: 'jaune', taille: 17, max: 500 }));
+    c.direct(() => c.texte(R.totale ? 'τ = 1 : réaction totale' : 'τ < 1 : limitée ; diluer : τ ↑, K fixe', PX, 382, { couleur: 'jaune', taille: 17, max: 500 }));
     c.repere('conclusion', PX - 6, 362, 500, 28, 'la conclusion');
   }
 }
@@ -133,6 +147,15 @@ function vueConductimetrie(c, D, R) {
     c.direct(() => {
       const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(112, 162); ctx.bezierCurveTo(112, 176, 112, 170, 112, 184); ctx.stroke(); ctx.restore();
       window.Lexique.chimie.cellule(c.ctx, 112, 184, 268, 30, 44);
+      // Entre les plaques, les ions suivent la tension alternative de l’appareil : les cations (H₃O⁺) d’un côté, les
+      // anions de l’autre, puis l’inverse — c’est ce mouvement qui fait passer le courant (σ).
+      if (part >= .6) {
+        const t = B.horloge(), ctx = c.ctx, s = Math.sin(t * 2 * Math.PI * .8) * 7;
+        ctx.save(); ctx.globalAlpha = Math.min(1, (part - .6) * 4);
+        [[104, 278], [118, 302]].forEach(([x, y], i) => window.Lexique.h3o(ctx, x + s, y + Math.sin(t * 3 + i) * 2, { echelle: .42, texte: false }));
+        [[120, 282], [104, 304]].forEach(([x, y], i) => { const yy = y + Math.cos(t * 3 + i) * 2; if (R.totale) window.Rendu.atome(ctx, x - s, yy, 5, 'Cl'); else B.espece(ctx, R.a.id === 'ethanoique' ? 'CH3COO⁻' : 'HCOO⁻', x - s, yy, .5, 0); });
+        ctx.restore();
+      }
     });
     window.Lexique.chimie.appareil(c, { x: 26, y: 84, w: 172, h: 78 }, part < .6 ? '- - -' : `${fS(R.sAff)} mS/m`, { taille: 17 });
     c.repere('conductimetre', 22, 80, 180, 86, 'le conductimètre');
@@ -162,7 +185,7 @@ function vueConductimetrie(c, D, R) {
   }
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
-    c.texte('⚠ σ en mS/m et λ en mS·m²/mol donnent [H₃O⁺] en mol/m³ (÷ 1000 → mol/L)', PX, 384, { couleur: 'rose', taille: 16, max: 500 });
+    c.texte('⚠ [H₃O⁺] en mol/m³ : ÷ 1000 → mol/L', PX, 384, { couleur: 'rose', taille: 17, max: 500 });
     c.repere('piege', PX - 6, 364, 500, 28, 'le piège des unités');
   }
 }
@@ -171,6 +194,31 @@ function vueConductimetrie(c, D, R) {
 const GE = { x0: 66, y0: 352, w: 330, h: 220, tmax: 40, ymax: .6 };
 const XE = t => GE.x0 + t / GE.tmax * GE.w, YE = v => GE.y0 - v / GE.ymax * GE.h;
 const xEq = t => .33 * (1 - Math.exp(-t / 6));
+const LQ = { x: 512, y: 268, r: 64 };   // la loupe de l’équilibre dynamique
+const MOL = { A: [251, 176, 120], B: [190, 214, 130], C: [150, 170, 250], D: [226, 150, 206] };   // espèces génériques (lettre dessus)
+function mol(ctx, nom, x, y, a = 1) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha *= a; window.Rendu.atome(ctx, x, y, 12, MOL[nom]); ctx.restore();
+  window.Lexique.etiquette(ctx, nom, x, y, { taille: 15, alpha: a });
+}
+/** Deux chocs efficaces en même temps, en boucle : A + B → C + D en haut (1), C + D → A + B en bas (2) ; d’autres molécules s’agitent. */
+function loupeEquilibre(ctx, cx, cy, r, t) {
+  const P = window.Peinture;
+  P.loupeFond(ctx, cx, cy, r);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, Math.PI * 2); ctx.clip();
+  [['C', -.3, -.72], ['A', .3, -.7], ['B', -.28, .72], ['D', .3, .7]].forEach(([n, dx, dy], i) => {
+    mol(ctx, n, cx + dx * r + Math.sin(t * (.9 + i * .13) + i) * r * .07, cy + dy * r + Math.cos(t * (.8 + i * .11) + i * 2) * r * .04);
+  });
+  const u = (t / 3.2) % 1, va = Math.min(1, u / .45), s = va * va * (3 - 2 * va), choc = u >= .45 && u < .6 ? 1 - (u - .45) / .15 : 0, ap = u >= .45 ? (u - .45) / .55 : 0;
+  const a = u > .9 ? (1 - u) / .1 : u < .08 ? u / .08 : 1;
+  for (const [y0, avant, apres] of [[cy - r * .26, ['A', 'B'], ['C', 'D']], [cy + r * .26, ['C', 'D'], ['A', 'B']]]) {
+    if (u < .45) { mol(ctx, avant[0], cx - r * .62 + s * r * .46, y0, a); mol(ctx, avant[1], cx + r * .62 - s * r * .46, y0, a); }
+    else { mol(ctx, apres[0], cx - r * .16 - ap * r * .4, y0 - ap * r * .08, a); mol(ctx, apres[1], cx + r * .16 + ap * r * .4, y0 + ap * r * .08, a); }
+    window.Rendu.choc(ctx, cx, y0, 11, choc);
+  }
+  ctx.restore();
+  P.loupeCadre(ctx, cx, cy, r, Math.PI * .25);
+}
 function vueEquilibre(c, D) {
   if (D.commence('equation')) {
     D.ecrire(c, 'equation');
@@ -199,13 +247,17 @@ function vueEquilibre(c, D) {
     c.repere('tau', 424, 134, 320, 44, 'τ < 1');
   }
   if (D.commence('dynamique')) {
+    // La solution vue de très près : à chaque instant, un A et un B donnent C + D (sens 1) pendant qu’un C et un D redonnent
+    // A + B (sens 2) : autant de chaque espèce formée que détruite, la composition ne change plus.
+    const aL = Math.min(1, D.p('dynamique') * 2);
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = aL; loupeEquilibre(ctx, LQ.x, LQ.y, LQ.r, B.horloge()); ctx.restore(); });
     D.ecrire(c, 'dynamique');
-    c.texte('À l’équilibre, (1) et (2) continuent', 430, 216, { taille: 17, max: 320 });
-    c.texte('à la même vitesse : autant de', 430, 242, { taille: 17, max: 320 });
-    c.texte('molécules formées que détruites.', 430, 268, { taille: 17, max: 320 });
-    c.texte('Équilibre dynamique : la', 430, 304, { couleur: 'jaune', taille: 17, max: 320 });
-    c.texte('composition ne change plus.', 430, 330, { couleur: 'jaune', taille: 17, max: 320 });
-    c.repere('dynamique', 424, 196, 320, 142, 'l’équilibre dynamique');
+    c.texte('(1)', LQ.x - LQ.r - 10, LQ.y - LQ.r * .26 + 6, { couleur: 'vert', taille: 16, align: 'right' });
+    c.texte('(2)', LQ.x - LQ.r - 10, LQ.y + LQ.r * .26 + 6, { couleur: 'rose', taille: 16, align: 'right' });
+    c.texte('(1) et (2) à la', 596, 236, { taille: 17, max: 160 });
+    c.texte('même vitesse', 596, 262, { taille: 17, max: 160 });
+    c.texte('composition fixe', 596, 306, { couleur: 'jaune', taille: 17, max: 160 });
+    c.repere('dynamique', LQ.x - LQ.r - 40, LQ.y - LQ.r, 760 - (LQ.x - LQ.r - 40) - 8, 2 * LQ.r, 'l’équilibre dynamique');
   }
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
@@ -229,13 +281,13 @@ function voir(D) {
     m.push('Croquis : réaction limitée A + B ⇌ C + D, sens direct (1, vert) et inverse (2, rose).');
     if (D.commence('courbe')) m.push('Courbe x(t) : palier x_f = 0,33 mol sous x_max = 0,50 mol.');
     if (D.commence('tau')) m.push('τ = 0,33/0,50 = 0,66 < 1.');
-    if (D.commence('dynamique')) m.push('À l’équilibre les deux sens continuent à la même vitesse : équilibre dynamique.');
+    if (D.commence('dynamique')) m.push('Loupe (vue de très près) : en haut un A et un B se heurtent et donnent C + D (sens 1), en bas un C et un D redonnent A + B (sens 2), en même temps et sans arrêt ; la composition ne change plus : équilibre dynamique.');
     if (D.commence('piege')) m.push('Piège : équilibre n’est pas arrêt.');
     return m.join(' ');
   }
   m.push(`${R.a.nom}, C = ${sci(R.C, 1)} mol/L (curseurs acide et C), V = ${V_ML} mL.`);
   if (v === 'conductimetrie') {
-    if (D.commence('mesure')) m.push(`Le conductimètre affiche σ = ${fS(R.sAff)} mS/m.`);
+    if (D.commence('mesure')) m.push(`Le conductimètre affiche σ = ${fS(R.sAff)} mS/m ; entre les plaques de la cellule, les ions oscillent (tension alternative).`);
     if (D.commence('h')) m.push(`[H₃O⁺] = σ/(λ(H₃O⁺) + λ(A⁻)) = ${fr(R.hLu, 3)} mol/m³.`);
     if (D.commence('tau')) m.push(`τ = ${fTau(R.tauS)}.`);
     if (D.commence('K')) m.push(R.totale ? 'Réaction totale.' : `K ≈ ${sci(R.KS, 1)}.`);
@@ -243,7 +295,8 @@ function voir(D) {
     if (D.commence('mesure')) m.push(`Le pH-mètre affiche ${fr(R.pH, 2)}.`);
     if (D.commence('xmax')) m.push(`x_max = ${sci(R.xmax, 1)} mol.`);
     if (D.commence('xf')) m.push(`x_f = ${sci(R.xf, 1)} mol.`);
-    if (D.commence('tau')) m.push(`τ = ${fTau(R.tau)} : la barre x_f vaut ${fTau(R.tau)} fois la barre x_max.`);
+    if (D.commence('tau')) m.push(`τ = ${fTau(R.tau)} : la barre x_f vaut ${fTau(R.tau)} fois la barre x_max. ` + (R.totale ? 'Loupe (la solution vue de très près) : des ions H₃O⁺ et Cl⁻ qui s’agitent, plus de molécules HCl.'
+      : 'Loupe (la solution vue de très près) : surtout des molécules d’acide et d’eau qui s’agitent ; un proton H⁺ (bille rose) passe de l’acide à l’eau (H₃O⁺) puis revient : équilibre dynamique.'));
     if (D.commence('K')) m.push(R.totale ? 'τ = 1 : réaction totale.' : `K = C·τ²/(1 − τ) ≈ ${sci(R.K, 1)}.`);
   }
   return m.join(' ');
@@ -276,6 +329,7 @@ const DER = window.Deroule({
   apresReglage: () => { const R = calcul(); return R.totale ? `${R.a.nom} : τ = 1, réaction totale.` : `${R.a.nom} à ${sci(R.C, 1)} mol/L : pH ${fr(R.pH, 2)}, τ = ${fTau(R.tau)}, K ≈ ${sci(R.K, 1)} (toujours la même pour cet acide).`; },
   messageFin: D => { if (D.S.vue === 'equilibre') return 'x final 0,33 mol < x max 0,50 mol : τ = 0,66, équilibre dynamique.'; const R = calcul(); return R.totale ? 'τ = 1 : réaction totale.' : `τ = ${fTau(D.S.vue === 'conductimetrie' ? R.tauS : R.tau)} < 1 : réaction limitée ; K ≈ ${sci(D.S.vue === 'conductimetrie' ? R.KS : R.K, 1)}.`; },
   texte: 'Visuel de la banque. Vue ph (à manipuler : acide et C) : pH affiché → x_max = C·V, x_f = 10^(−pH)·V, τ = x_f/x_max (barres), K = C·τ²/(1 − τ). Acide éthanoïque 1,0·10⁻² mol/L : pH 3,40, τ = 0,040, K ≈ 1,6·10⁻⁵ ; méthanoïque : pH 2,90, τ = 0,13, K ≈ 1,8·10⁻⁴ ; chlorhydrique : τ = 1. Diluer augmente τ, K ne change pas. Vue conductimetrie : σ = (λ(H₃O⁺) + λ(A⁻))·[H₃O⁺] (15,6 mS/m à 1,0·10⁻² mol/L), [H₃O⁺] en mol/m³, puis τ et K. Vue equilibre (croquis) : x_f = 0,33 mol < x_max = 0,50 mol, τ = 0,66, sens direct et inverse, équilibre dynamique.',
+  anime: () => true,
   explication: {
     ph: [
       { repere: 'phmetre', texte: 'Le pH-mètre donne la concentration des ions oxonium.' },

@@ -14,6 +14,8 @@
 <script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
 <script src="banque-chimie.js"></script>
 <script>
 /*
@@ -37,6 +39,44 @@ const Qr = (C, y) => C * y * y / (1 - y);
 const G = { x0: 70, y0: 356, w: 380, h: 260, ymax: .4, qmax: 2.5e-5 };
 const X = y => G.x0 + y / G.ymax * G.w, Y = q => G.y0 - q / G.qmax * G.h;
 const fT = t => (t < .1 ? fr(t, 3) : fr(t, 2));
+const PQ = { x: 486, y: 314, w: 136, h: 72 }, BQ = { x: 654, y: 316, w: 84, h: 80 };   // pH-mètre et bécher (vue vers_k)
+/** L’avancement relatif du point qui court : de 0 à τ en 4 s, arrêt 2,5 s sur l’équilibre, puis on recommence. */
+function yCourant(tau) { const u = B.horloge() % 6.5; return u < 4 ? tau * (1 - (1 - u / 4) ** 2) : tau; }
+const LC = () => window.Lexique.chimie, ecran = B.ecran;
+const melange = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+
+/* ── Les objets réels qui bougent (05/12/2026 : « la simulation doit être réelle et BOUGER ») ──
+ * Vue regles : à droite de chaque exemple, l’expérience elle-même, en boucle (horloge réelle) — la solution d’acide
+ * éthanoïque vue de très près (l’eau partout : c’est le solvant ; un proton H⁺ passe à l’eau et revient) ; une lame de
+ * zinc qui se couvre de cuivre pendant que le bleu des ions Cu²⁺ pâlit ; le diiode brun qui pâlit sous les gouttes de
+ * thiosulfate. Vue vers_k : un point court sur la courbe Qr(y) exacte, le pH-mètre du bécher suit pH = −log(C·y). */
+function avance(per, tenue = .25) { const u = (B.horloge() / per) % 1; return Math.min(1, u / (1 - tenue)); }
+function lameZinc(ctx, x, yH, yB, p) {
+  const g = ctx.createLinearGradient(x - 8, 0, x + 8, 0); g.addColorStop(0, '#7b848c'); g.addColorStop(.45, '#e2e6ea'); g.addColorStop(1, '#6b737b');
+  ctx.save(); ctx.fillStyle = g; ctx.fillRect(x - 8, yH, 16, yB - yH);
+  // Le dépôt de cuivre (rouge-brun, grumeleux) sur la partie plongée : il s’épaissit avec l’avancement p.
+  if (p > 0) for (let i = 0; i < 16; i++) {
+    const yy = yB - 4 - (i % 8) * ((yB - yH) * .55 / 8), xx = x + (i < 8 ? -8.5 : 8.5);
+    ctx.fillStyle = `rgba(184,92,52,${Math.min(1, p * 1.4).toFixed(2)})`; ctx.beginPath(); ctx.arc(xx, yy, 1.6 + p * 2.2 * (.6 + B.hasard(i) * .6), 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+function objetsRegles(c, D) {
+  const t = B.horloge();
+  B.boite(c, D, 590, 116, 720, 376);
+  if (D.commence('eau')) c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = Math.min(1, D.p('eau') * 2);
+    B.loupe(ctx, 660, 158, 40, t, { especes: [['H2O', 4]], echange: { donneur: ['CH3COOH', 'CH3COO⁻'], accepteur: ['H2O', 'H3O⁺'], periode: 4 }, manche: Math.PI * .25 }); ctx.restore(); });
+  if (D.commence('solides')) c.direct(() => {
+    const ctx = c.ctx, p = avance(9); ctx.save(); ctx.globalAlpha = Math.min(1, D.p('solides') * 2);
+    const Bk = { x: 604, y: 222, w: 68, h: 62 }, _ = LC().becher(ctx, Bk, .62, melange(LC().SOLUTIONS.cuivre, LC().SOLUTIONS.incolore, p * .8));
+    lameZinc(ctx, 638, 212, 276, p); ctx.restore(); });
+  if (D.commence('exposants')) c.direct(() => {
+    const ctx = c.ctx, p = avance(8), ph = (t / .5) % 1; ctx.save(); ctx.globalAlpha = Math.min(1, D.p('exposants') * 2);
+    const Bk = { x: 640, y: 312, w: 64, h: 58 }, yS = LC().becher(ctx, Bk, .6, melange(LC().SOLUTIONS.diiode, LC().SOLUTIONS.incolore, p * .9));
+    LC().compteGouttes(ctx, 680, 300, LC().SOLUTIONS.incolore);
+    if (p < 1) LC().goutte(ctx, 680, 304 + ph * ph * (yS - 306), LC().SOLUTIONS.incolore);
+    ctx.restore(); });
+}
 
 function etapes(vue) {
   if (vue === 'vers_k') return [
@@ -71,6 +111,7 @@ function regles(c, D) {
   ligne('eau', 170, 'CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', ['Q_r = ', { n: '[CH₃COO⁻]·[H₃O⁺]', d: '[CH₃COOH]' }], '⚠ H₂O, le solvant, n’apparaît pas', 'l’eau absente de Qr');
   ligne('solides', 256, 'Zn + Cu²⁺ ⇌ Zn²⁺ + Cu', ['Q_r = ', { n: '[Zn²⁺]', d: '[Cu²⁺]' }], '⚠ Zn et Cu solides : absents', 'les solides absents de Qr');
   ligne('exposants', 342, 'I₂ + 2S₂O₃²⁻ ⇌ 2I⁻ + S₄O₆²⁻', ['Q_r = ', { n: '[I⁻]²·[S₄O₆²⁻]', d: '[I₂]·[S₂O₃²⁻]²' }], 'coefficient 2 → carré', 'les coefficients en exposants');
+  objetsRegles(c, D);
   if (D.commence('unite')) {
     D.ecrire(c, 'unite');
     c.texte('Q_r est sans unité ; [X] en mol/L', 380, 404, { couleur: 'jaune', taille: 17, align: 'center' });
@@ -115,29 +156,41 @@ function versK(c, D) {
     c.repere('K', G.x0, yK - 40, G.w, 50, 'la constante K');
   }
   const PX = 486;
-  if (D.commence('courbe')) { D.ecrire(c, 'courbe'); c.texte('Q_{r,i} = 0 : aucun produit', PX, 84, { taille: 17, max: 270 }); c.texte('puis Q_r augmente avec x', PX, 112, { taille: 17, max: 270 }); }
+  if (D.commence('courbe')) { D.ecrire(c, 'courbe'); c.texte('Q_{r,i} = 0, puis Q_r augmente', PX, 84, { taille: 17, max: 270 }); }
   if (D.commence('K')) {
-    const C = LISTE_C[P.iC], tau = tauDe(C);
     D.ecrire(c, 'K');
-    c.texte('À l’équilibre : Q_{r,éq} = K', PX, 156, { couleur: 'jaune', taille: 18, max: 270 });
-    c.direct(() => c.texte(`C = ${sci(C, 0)} mol/L : τ = ${fT(tau)}`, PX, 186, { couleur: 'vert', taille: 17, max: 270 }));
+    c.texte('À l’équilibre : Q_{r,éq} = K', PX, 122, { couleur: 'jaune', taille: 18, max: 270 });
+    c.direct(() => c.texte(`C = ${sci(C, 0)} mol/L : τ = ${fT(tau)}`, PX, 150, { couleur: 'vert', taille: 17, max: 270 }));
   }
   if (D.commence('autres')) {
     D.ecrire(c, 'autres');
-    c.texte('autre C : même K,', PX, 230, { taille: 17, max: 270 });
-    c.texte('τ différent (dilué : τ plus grand)', PX, 256, { taille: 17, max: 270 });
-    c.repere('autres', PX - 8, 210, 276, 56, 'même K pour toutes les concentrations');
+    c.texte('autre C : même K, autre τ', PX, 190, { taille: 17, max: 270 });
+    c.repere('autres', PX - 8, 170, 276, 30, 'même K pour toutes les concentrations');
   }
   if (D.commence('inverse')) {
     D.ecrire(c, 'inverse');
-    B.frac(c, PX, 304, ['sens inverse : K′ = ', { n: '1', d: 'K' }, ' = 6,3·10⁴'], { taille: 17, max: 270 });
-    c.repere('inverse', PX - 8, 280, 276, 44, 'K de la réaction inverse');
+    B.frac(c, PX, 234, ['sens inverse : K′ = ', { n: '1', d: 'K' }, ' = 6,3·10⁴'], { taille: 17, max: 270 });
+    c.repere('inverse', PX - 8, 210, 276, 44, 'K de la réaction inverse');
   }
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
-    c.texte('⚠ K ne dépend que de la', PX, 356, { couleur: 'rose', taille: 17, max: 270 });
-    c.texte('température, pas de l’état initial', PX + 14, 382, { couleur: 'rose', taille: 17, max: 256 });
-    c.repere('piege', PX - 8, 336, 276, 56, 'le piège');
+    c.texte('⚠ K ne dépend que de T', PX, 280, { couleur: 'rose', taille: 17, max: 270 });
+    c.repere('piege', PX - 8, 260, 276, 28, 'le piège');
+  }
+  // Le bécher d’acide et son pH-mètre : pendant que le point court sur la courbe (y de 0 à τ), le pH-mètre affiche
+  // pH = −log[H₃O⁺] avec [H₃O⁺] = C·y (l’eau pure : 7,00 au départ), puis se fige à l’équilibre.
+  if (D.vu('courbe')) {
+    const y = yCourant(tau), t = B.horloge(), ph = y > 0 ? Math.min(7, -Math.log10(C * y)) : 7;
+    c.direct(() => {
+      const ctx = c.ctx, x0 = X(y), y0 = Y(Qr(C, y)), g = ctx.createRadialGradient(x0, y0, 0, x0, y0, 12);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.35, 'rgba(125,211,252,.75)'); g.addColorStop(1, 'rgba(125,211,252,0)');
+      ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x0, y0, 12, 0, 7); ctx.fill(); ctx.restore();
+      LC().becher(ctx, BQ, .6, LC().SOLUTIONS.incolore);
+      LC().sonde(ctx, BQ.x + BQ.w * .62, BQ.y - 26, BQ.y + BQ.h - 12);
+      ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(BQ.x + BQ.w * .62, BQ.y - 26); ctx.bezierCurveTo(BQ.x + BQ.w * .62, BQ.y - 52, PQ.x + PQ.w + 24, PQ.y + 20, PQ.x + PQ.w, PQ.y + 28); ctx.stroke(); ctx.restore();
+    });
+    LC().phmetre(c, PQ, fr(ph, 2), { voyant: .5 + .5 * Math.sin(t * 4) });
+    c.repere('phmetre', PQ.x - 4, PQ.y - 4, BQ.x + BQ.w - PQ.x + 8, BQ.y + BQ.h - PQ.y + 8, 'le bécher et son pH-mètre');
   }
 }
 
@@ -151,6 +204,7 @@ function voir(D) {
   if (D.S.vue === 'vers_k') {
     const C = LISTE_C[P.iC], tau = tauDe(C), m = [`Acide éthanoïque, C = ${sci(C, 0)} mol/L (curseur). Graphe Qr en fonction de y = x/x_max.`];
     if (D.commence('courbe')) m.push('Qr part de 0 et monte.');
+    if (D.vu('courbe')) { const y = yCourant(tau), ph = y > 0 ? Math.min(7, -Math.log10(C * y)) : 7; m.push(`En boucle, un point lumineux court sur la courbe de y = 0 à τ ; le pH-mètre du bécher affiche pH = −log(C·y) (en ce moment ${fr(ph, 2)}), puis ${fr(-Math.log10(C * tau), 2)} à l’équilibre.`); }
     if (D.commence('K')) m.push(`Qr s’arrête sur la droite K = 1,6·10⁻⁵ en y = τ = ${fT(tau)}.`);
     if (D.commence('autres')) m.push('Les courbes des autres concentrations (pâles) s’arrêtent au même K, à des τ différents.');
     if (D.commence('inverse')) m.push('Réaction inverse : K′ = 1/K = 6,3·10⁴.');
@@ -158,6 +212,9 @@ function voir(D) {
     return m.join(' ');
   }
   const m = ['Croquis : règles d’écriture de Qr.'];
+  if (D.commence('eau')) m.push('À droite de l’acide éthanoïque, une loupe : l’eau partout (le solvant), un proton H⁺ passe d’une molécule d’acide à l’eau et revient.');
+  if (D.commence('solides')) m.push('À droite de Zn + Cu²⁺ : une lame de zinc dans une solution bleue qui pâlit pendant qu’un dépôt de cuivre rouge-brun la couvre, en boucle.');
+  if (D.commence('exposants')) m.push('À droite de I₂ + 2S₂O₃²⁻ : des gouttes de thiosulfate tombent d’un compte-gouttes, la solution brune de diiode pâlit, en boucle.');
   if (D.commence('general')) m.push('Qr = [C]^c·[D]^d/([A]^a·[B]^b).');
   if (D.commence('eau')) m.push('Acide éthanoïque : Qr = [CH₃COO⁻]·[H₃O⁺]/[CH₃COOH], l’eau absente.');
   if (D.commence('solides')) m.push('Zn + Cu²⁺ : Qr = [Zn²⁺]/[Cu²⁺], solides absents.');
@@ -181,7 +238,7 @@ const DER = window.Deroule({
     let best = 0; LISTE_C.forEach((c, i) => { if (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(LISTE_C[best] / v))) best = i; });
     P.iC = best; if (window.__rC) window.__rC.maj(best); return true;
   },
-  schema: { concentration_mol_l: '1e-1 | 1e-2 | 1e-3 | 1e-4 (vue vers_k)' },
+  schema: { concentration_mol_l: '1e-1 | 1e-2 | 1e-3 | 1e-4 (vue vers_k)' }, anime: () => true,
   depart: D => D.S.vue === 'vers_k' ? 'Qr part de zéro et monte jusqu’à K.' : 'Trois règles pour écrire Qr.',
   accueil: D => D.S.vue === 'vers_k' ? 'Choisis la concentration, puis lance.' : 'Trois règles pour écrire Qr.',
   apresReglage: () => `C = ${sci(LISTE_C[P.iC], 0)} mol/L : Qr s’arrête au même K = 1,6·10⁻⁵, en τ = ${fT(tauDe(LISTE_C[P.iC]))}.`,

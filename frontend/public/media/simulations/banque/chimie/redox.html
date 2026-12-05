@@ -13,6 +13,9 @@
 <script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="banque-chimie.js"></script>
 <script>
 /*
  * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Transformations lentes et rapides » (2 BAC PC).
@@ -23,6 +26,54 @@
  *           MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O (charges −1 + 8 + 10 = 17 = 2 + 15).
  */
 const XG = 26, XE = 300, Y0 = 92, DY = 52;
+const B = window.BanqueChimie, LC = () => window.Lexique.chimie;
+
+/* ── Les objets réels qui bougent (05/12/2026 : « la simulation doit être réelle et BOUGER ») ── horloge réelle.
+ * Vue demi : la burette de permanganate (violet) goutte dans un bécher d’ions fer II acidifié ; chaque goutte violette
+ *   se décolore en arrivant (MnO₄⁻ est réduit en Mn²⁺, incolore) ; le barreau tourne.
+ * Vue equation : la solution vue de très près — cinq ions Fe²⁺ cèdent chacun un électron (bille bleu ciel e⁻ du lexique)
+ *   à un ion MnO₄⁻ ; chaque Fe²⁺ devient Fe³⁺ (rouille), et après le 5ᵉ électron MnO₄⁻ devient Mn²⁺ ; puis on recommence. */
+const MN = [190, 90, 200, .9];
+const BU = { x: 690, yH: 64, yR: 138, yp: 156 }, BK = { x: 650, y: 162, w: 80, h: 64 }, AGR = { x: 640, y: 228, w: 100, h: 18 };
+function montage(c, D) {
+  const t = B.horloge(), V = 4 + (t * .6) % 22, ph = (t / .7) % 1;
+  B.boite(c, D, 604, 52, 752, 274);
+  c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = Math.min(1, D.p('couple') * 2);
+    LC().potence(ctx, 630, 252, 196, { socle: 120, pinces: [{ y: 92, x2: BU.x, ouverture: 9 }] });
+    LC().agitateur(ctx, AGR, 1, { voyant: .6 + .4 * Math.sin(t * 5) });
+    const yS = LC().becher(ctx, BK, .6, LC().SOLUTIONS.fer2);
+    LC().barreau(ctx, BK.x + BK.w / 2, BK.y + BK.h - 8, t * 9);
+    LC().burette(ctx, BU, V, 1, { col: MN });
+    // La goutte violette tombe, puis s’étale en un nuage violet qui pâlit : MnO₄⁻ réduit en Mn²⁺ (incolore).
+    if (ph < .5) LC().goutte(ctx, BU.x, BU.yp + 4 + (ph / .5) ** 2 * (yS - BU.yp - 6), MN);
+    else { const f = (ph - .5) / .5; ctx.fillStyle = `rgba(170,70,190,${(.6 * (1 - f)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(BU.x - 2, yS + 6 + f * 8, 5 + f * 16, 3 + f * 6, 0, 0, 7); ctx.fill(); }
+    ctx.restore();
+  });
+  c.texte('violet', 718, 82, { couleur: 'violet', taille: 15 });
+  c.texte('goutte → incolore', 690, 270, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.repere('montage', 604, 52, 150, 222, 'la burette de permanganate et le bécher d’ions fer II');
+}
+/** MnO₄⁻ peint : Mn (violet) entouré de 4 O (rouges), anneau de charge − (bleu ciel, comme HO⁻ dans le lexique). */
+function permanganate(ctx, x, y, k, a = 1) {
+  const R = window.Rendu; ctx.save(); ctx.globalAlpha *= a;
+  ctx.strokeStyle = 'rgba(96,200,250,.8)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 19 * k, 0, 7); ctx.stroke();
+  for (const [dx, dy, z] of [[-9, -7, 0], [9, -8, 0]]) R.atome(ctx, x + dx * k, y + dy * k, 6.2 * k, 'O');
+  R.atome(ctx, x, y, 8 * k, 'Mn');
+  for (const [dx, dy] of [[-10, 7], [10, 8]]) R.atome(ctx, x + dx * k, y + dy * k, 6.2 * k, 'O');
+  ctx.restore();
+}
+function loupeElectrons(ctx, cx, cy, r, t) {
+  const P = window.Peinture, per = 7, u = (t % per) / per, n = Math.min(5, Math.floor(u * 6.5)), f = (u * 6.5) % 1;
+  P.loupeFond(ctx, cx, cy, r);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, Math.PI * 2); ctx.clip();
+  const fe = [0, 1, 2, 3, 4].map(i => { const an = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + Math.cos(an) * r * .64 + Math.sin(t * 1.3 + i) * 2, cy + Math.sin(an) * r * .64 + Math.cos(t * 1.1 + i) * 2]; });
+  fe.forEach(([x, y], i) => LC().ion(ctx, x, y, 13, i < n ? 'Fe³⁺' : 'Fe²⁺'));
+  if (n >= 5) LC().ion(ctx, cx, cy, 13, 'Mn²⁺'); else permanganate(ctx, cx, cy, .95);
+  if (n < 5) { const [x, y] = fe[n], s = f * f * (3 - 2 * f); window.Lexique.electron(ctx, x + (cx - x) * s, y + (cy - y) * s, { r: 6.5 }); }
+  ctx.restore();
+  P.loupeCadre(ctx, cx, cy, r, -Math.PI / 4);
+}
 
 function etapes(vue) {
   if (vue === 'equation') return [
@@ -53,7 +104,8 @@ function ligne(c, D, nom, i, geste, eq, o = {}) {
 }
 
 function dessinerDemi(c, D) {
-  c.texte('Demi-équation en milieu acide : les quatre gestes', 380, 34, { couleur: 'jaune', taille: 21, align: 'center' });
+  c.texte('Demi-équation en milieu acide : quatre gestes', 330, 34, { couleur: 'jaune', taille: 21, align: 'center' });
+  if (D.commence('couple')) montage(c, D);
   if (D.commence('couple')) {
     D.ecrire(c, 'couple');
     c.texte('Couple MnO₄⁻/Mn²⁺', XG, Y0, { couleur: 'jaune', taille: 18 });
@@ -76,7 +128,7 @@ function dessinerDemi(c, D) {
   }
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
-    c.texte('⚠ les électrons s’écrivent du côté de l’oxydant (Ox + n e⁻ ⇌ Red)', 380, 382, { couleur: 'rose', taille: 17, align: 'center', max: 700 });
+    c.texte('⚠ les e⁻ du côté de l’oxydant : Ox + n e⁻ ⇌ Red', 380, 382, { couleur: 'rose', taille: 17, align: 'center', max: 700 });
     c.repere('piege', 40, 362, 680, 28, 'le piège : le côté des électrons');
   }
 }
@@ -103,6 +155,13 @@ function dessinerEquation(c, D) {
     c.texte('MnO₄⁻ + 8H⁺ + 5Fe²⁺   →   Mn²⁺ + 5Fe³⁺ + 4H₂O', 382, 198, { couleur: 'vert', taille: 22, align: 'center', max: 650 });
     c.repere('somme', 44, 166, 676, 46, 'l’équation bilan');
   }
+  if (D.commence('somme')) {
+    // La solution vue de très près : les électrons passent des ions Fe²⁺ (réducteur) à l’ion MnO₄⁻ (oxydant), en boucle.
+    B.boite(c, D, 572, 226, 720, 360);
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.globalAlpha = Math.min(1, D.p('somme') * 2); loupeElectrons(ctx, 640, 298, 58, B.horloge()); ctx.restore(); });
+    c.texte('e⁻ : réducteur → oxydant', 640, 232, { couleur: 'cyan', taille: 15, align: 'center' });
+    c.repere('loupe', 582, 240, 116, 116, 'les électrons passent du fer au permanganate');
+  }
   if (D.commence('verifier')) {
     D.ecrire(c, 'verifier');
     c.texte('Charges : −1 + 8 + 10 = 17   et   2 + 15 = 17  ✓', 60, 252, { taille: 18, max: 640 });
@@ -110,13 +169,13 @@ function dessinerEquation(c, D) {
   }
   if (D.commence('roles')) {
     D.ecrire(c, 'roles');
-    c.texte('Oxydant : MnO₄⁻ (il capte des e⁻, il est réduit)', 60, 292, { couleur: 'cyan', taille: 18, max: 640 });
-    c.texte('Réducteur : Fe²⁺ (il cède des e⁻, il est oxydé)', 60, 322, { couleur: 'orange', taille: 18, max: 640 });
+    c.texte('Oxydant : MnO₄⁻ (capte des e⁻ : réduit)', 60, 292, { couleur: 'cyan', taille: 18, max: 480 });
+    c.texte('Réducteur : Fe²⁺ (cède des e⁻ : oxydé)', 60, 322, { couleur: 'orange', taille: 18, max: 480 });
     c.repere('roles', 50, 272, 650, 58, 'l’oxydant et le réducteur');
   }
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
-    c.texte('⚠ les électrons ne figurent jamais dans l’équation bilan', 380, 372, { couleur: 'rose', taille: 17, align: 'center', max: 700 });
+    c.texte('⚠ jamais d’e⁻ dans l’équation bilan', 330, 372, { couleur: 'rose', taille: 17, align: 'center', max: 700 });
     c.repere('piege', 60, 352, 640, 28, 'le piège : pas d’électrons dans le bilan');
   }
 }
@@ -133,12 +192,12 @@ function voir(D) {
     m.push('Croquis : équation de la réaction des ions permanganate avec les ions fer II.');
     if (D.commence('demis')) m.push('Écrit : Fe²⁺ ⇌ Fe³⁺ + e⁻ et MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O.');
     if (D.commence('egaliser')) m.push('× 5 pour le fer, × 1 pour le permanganate : 5 électrons cédés, 5 captés.');
-    if (D.commence('somme')) m.push('Encadré en vert : MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O.');
+    if (D.commence('somme')) m.push('Encadré en vert : MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O. À droite, une loupe : cinq ions Fe²⁺ cèdent un à un un électron (bille bleu ciel) à l’ion MnO₄⁻ ; chacun devient Fe³⁺, et MnO₄⁻ devient Mn²⁺ ; en boucle.');
     if (D.commence('verifier')) m.push('Charges : 17 de chaque côté.');
     if (D.commence('roles')) m.push('Oxydant MnO₄⁻ (réduit), réducteur Fe²⁺ (oxydé).');
     if (D.commence('piege')) m.push('Piège en rose : pas d’électrons dans l’équation bilan.');
   } else {
-    m.push('Croquis : les quatre gestes de la demi-équation du couple MnO₄⁻/Mn²⁺ en milieu acide.');
+    m.push('Croquis : les quatre gestes de la demi-équation du couple MnO₄⁻/Mn²⁺ en milieu acide. À droite, une burette de permanganate (violet) sur potence goutte dans un bécher d’ions fer II acidifié posé sur un agitateur : chaque goutte violette se décolore (MnO₄⁻ réduit en Mn²⁺, incolore).');
     if (D.commence('geste1')) m.push('Geste 1 : Mn équilibré.');
     if (D.commence('geste2')) m.push('Geste 2 : 4H₂O à droite.');
     if (D.commence('geste3')) m.push('Geste 3 : 8H⁺ à gauche.');
@@ -150,7 +209,7 @@ function voir(D) {
 
 window.Deroule({
   id: 'banque_chimie_redox', titre: 'Demi-équation et équation d’oxydoréduction', vues: ['demi', 'equation'], etapes, dessiner, voir,
-  params: () => ({}), appliquer: () => false, schema: {},
+  params: () => ({}), appliquer: () => false, schema: {}, anime: () => true,
   depart: D => D.S.vue === 'equation' ? 'Deux demi-équations, puis l’équation de la réaction.' : 'La demi-équation du couple MnO₄⁻/Mn²⁺, geste par geste.',
   messageFin: D => D.S.vue === 'equation' ? 'MnO₄⁻ + 8H⁺ + 5Fe²⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O : 5 électrons échangés, charges 17 = 17.'
     : 'MnO₄⁻ + 8H⁺ + 5e⁻ ⇌ Mn²⁺ + 4H₂O : élément, O, H, puis charges.',

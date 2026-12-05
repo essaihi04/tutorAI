@@ -14,6 +14,7 @@ goutte à goutte.** Le précipité (le savon dans l'eau salée) se peint en floc
 | flacon de produit | verre, bouchon, étiquette écrite en sombre, pictogramme corrosif | — | le nom sur l'étiquette | réactifs | `flacon(ctx, x, y, w, h, { nom, col, niveau, danger: 'corrosif' })`, `picto` |
 | thermomètre, balance | colonne rouge ; afficheur vert sur fond sombre | — | la valeur sur l'afficheur | mesures | `thermometre(ctx, x, y, h, frac)`, `balance(ctx, x, y, w, h, '8 g')` |
 | ion d'une eau minérale | bille, charge écrite dessus | Ca²⁺ gris bleuté (celui du lexique), Mg²⁺ turquoise, Na⁺ lilas, Cl⁻ vert clair | sa formule | eau minérale, solutions | `ion(ctx, x, y, r, 'Na⁺')` |
+| ion d'une solution (05/12/2026) | même bille | Fe²⁺ vert pâle, Fe³⁺ rouille, Mn²⁺ rose très pâle, Cu²⁺ bleu, Zn²⁺ gris | sa formule (r ≥ 13 pour qu'elle se lise) | oxydoréduction, loupes | `ion(ctx, x, y, 13, 'Fe²⁺')` |
 
 ## Où il apparaît
 

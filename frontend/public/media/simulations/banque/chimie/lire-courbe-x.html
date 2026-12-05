@@ -13,10 +13,15 @@
 <script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="banque-chimie.js"></script>
 <script>
 /*
  * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Suivi temporel, vitesse de réaction » (2 BAC PC).
  * Exemple A du cours (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL, x_f = x_max = 2,0 mmol).
+ * Mouvement (05/12/2026) : à côté de la courbe, le bécher qui brunit, le chronomètre et un point qui court sur la courbe.
  * Modèle POUR LE CALCUL seulement (jamais écrit) : x(t) = 2,0·(1 − e^(−t/8)), t en min — celui des scènes du cours (20 °C).
  * Vues (?vue=) :
  *   lecture (défaut) : x(10 min) = 2,0·(1 − e^(−1,25)) = 1,43 mmol ; palier x_f = 2,0 mmol ; x_f/2 = 1,0 mmol → t₁/₂ = 8·ln2 = 5,5 min.
@@ -31,6 +36,32 @@ const pente = t => XF / TAU * Math.exp(-t / TAU);
 const G = { x0: 70, y0: 360, w: 384, h: 268, tmax: 40, xmax: 2.5 };
 const X = t => G.x0 + t / G.tmax * G.w, Y = v => G.y0 - v / G.xmax * G.h;
 const PX = 494;   // colonne des écritures
+
+/* ── L’expérience qui tourne à côté de la courbe (05/12/2026 : « la simulation doit être réelle et BOUGER ») ──
+ * Horloge réelle : la date t parcourt 0 → 40 min (4 min par seconde), le point lumineux court sur la courbe EXACTE x(t),
+ * le chronomètre affiche t, et le bécher brunit avec le diiode formé (teinte ∝ x/x_f) ; puis on recommence. */
+const LC = () => window.Lexique.chimie, B = window.BanqueChimie;
+const BX = { x: 332, y: 234, w: 90, h: 94 }, AGX = { x: 320, y: 331, w: 114, h: 21 }, CHR = { x: 377, y: 198, r: 19 };
+const ecran = A => ({ x: A.x + 10, y: A.y + 10, w: A.w - 20, h: 38 });
+function dateExp() { const u = (B.horloge() % 12); return Math.min(40, u * 4); }
+const melange = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+function experience(c, D) {
+  if (!D.vu('courbe')) return;
+  const t = dateExp(), v = x(t), h = B.horloge();
+  c.direct(() => {
+    const ctx = c.ctx;
+    LC().agitateur(ctx, AGX, 1, { voyant: .6 + .4 * Math.sin(h * 5) });
+    LC().becher(ctx, BX, .62, melange(LC().SOLUTIONS.incolore, LC().SOLUTIONS.diiode, v / XF));
+    LC().barreau(ctx, BX.x + BX.w / 2, BX.y + BX.h - 9, h * 9);
+    window.Lexique.physique.mecanique.chrono(ctx, CHR.x, CHR.y, CHR.r, String(Math.floor(t)).padStart(2, '0'));
+    const px = X(t), py = Y(v), g = ctx.createRadialGradient(px, py, 0, px, py, 13);
+    g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.35, 'rgba(253,186,116,.8)'); g.addColorStop(1, 'rgba(253,186,116,0)');
+    ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 13, 0, 7); ctx.fill(); ctx.restore();
+  });
+  c.texte('I₂ formé : brun', BX.x - 10, BX.y + 58, { couleur: 'orange', taille: 15, align: 'right' });
+  c.direct(() => c.texte(`t = ${Math.floor(t)} min`, CHR.x + CHR.r + 8, CHR.y + 6, { couleur: 'blanc', taille: 16 }));
+  c.repere('experience', BX.x - 6, CHR.y - CHR.r * 1.4, BX.w + 12, AGX.y + AGX.h - CHR.y + CHR.r * 1.4, 'le mélange qui brunit');
+}
 
 function etapes(vue) {
   const debut = [
@@ -161,13 +192,14 @@ function dessinerVitesse(c, D) {
 function dessiner(c, D) {
   D.scene.cadre(9);
   c.texte('H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O', 300, 30, { couleur: 'blanc', taille: 17, align: 'center' });
-  axes(c, D); courbe(c, D);
+  axes(c, D); courbe(c, D); experience(c, D);
   if (D.S.vue === 'vitesse') dessinerVitesse(c, D); else dessinerLecture(c, D);
   return c.fin();
 }
 
 function voir(D) {
   const m = ['Croquis : courbe x (mmol) en fonction de t (min), x_f = 2,0 mmol, V = 100 mL.'];
+  if (D.vu('courbe')) { const t = dateExp(); m.push(`À côté, l’expérience rejouée en boucle : bécher sur agitateur (le barreau tourne), chronomètre, un point lumineux court sur la courbe ; le mélange brunit à mesure que le diiode se forme (en ce moment t = ${fr(t, 0)} min, x = ${fr(x(t), 2)} mmol).`); }
   if (D.S.vue === 'vitesse') {
     if (D.commence('tangente0')) m.push('Tangente orange à l’origine par A(0 ; 0) et B(8 ; 2,0) : pente 0,25 mmol/min.');
     if (D.commence('v0')) m.push('Écrit : v(0) = (1/V)·dx/dt = 0,25/0,100 = 2,5 mmol·L⁻¹·min⁻¹.');
@@ -185,7 +217,7 @@ function voir(D) {
 
 window.Deroule({
   id: 'banque_chimie_lire_courbe_x', titre: 'Lire la courbe x(t)', vues: ['lecture', 'vitesse'], etapes, dessiner, voir,
-  params: () => ({}), appliquer: () => false, schema: {},
+  params: () => ({}), appliquer: () => false, schema: {}, anime: () => true,
   depart: D => D.S.vue === 'vitesse' ? 'La vitesse se lit sur la pente de la tangente.' : 'Lire x à une date, l’avancement final et t₁/₂ sur la courbe.',
   messageFin: D => D.S.vue === 'vitesse' ? 'v(0) = 2,5 et v(10 min) = 0,72 mmol·L⁻¹·min⁻¹, puis 0 sur le palier : la vitesse diminue.'
     : 'x(10 min) ≈ 1,43 mmol ; x_f = 2,0 mmol ; t₁/₂ ≈ 5,5 min.',

@@ -15,6 +15,7 @@
 <script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
 <script src="/media/simulations/shared/lexique/lexique.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="banque-chimie.js"></script>
 <script>
 /*
  * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Suivi temporel d’une transformation » (2 BAC PC).
@@ -27,6 +28,19 @@
 const ecran = A => ({ x: A.x + 10, y: A.y + 10, w: A.w - 20, h: 38 });   // écran des appareils (lexique-chimie l’attend de la page)
 const LC = () => window.Lexique.chimie;
 const BRUN = [150, 82, 20, .72];
+const { fr } = window.Tableau, B = window.BanqueChimie;
+const melange = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+
+/* ── Les trois expériences tournent (05/12/2026 : « la simulation doit être réelle et BOUGER ») ──
+ * Une date t (min) commune, en temps accéléré (3 min par seconde, de 0 à 40 min, puis on recommence), et pour chaque
+ * montage le modèle de l’exemple du cours (jamais écrit) :
+ *   ① exemple A (H₂O₂ + I⁻) : x = 2,0·(1 − e^(−t/8)) mmol, le mélange brunit avec I₂ ; la pipette verse le prélèvement
+ *      goutte à goutte dans l’eau glacée (il garde la teinte du moment : la réaction y est stoppée), les glaçons flottent ;
+ *   ② exemple B (conductimétrie) : x/x_max = t/(t + 10), σ = 0,249 − 0,158·x/x_max (S/m) affiché en mS/m ; le barreau tourne ;
+ *   ③ exemple C (pression) : x = 1,0·(1 − e^(−t/4)) mmol, P = 101,3 + 2,49·x (kPa) ; les bulles de H₂ montent du ruban de
+ *      magnésium (d’autant plus vite que dx/dt est grand) et le ruban raccourcit. */
+function date() { return Math.min(40, (B.horloge() % 16) * 3); }
+const xA = t => 1 - Math.exp(-t / 8), sigmaB = t => .249 - .158 * t / (t + 10), xC = t => 1 - Math.exp(-t / 4);
 
 function etapes() {
   return [
@@ -46,14 +60,18 @@ function colonne(c, D, nom, x, titre, lignes) {
 function dessiner(c, D) {
   D.scene.cadre(5);
   c.texte('Suivre x(t) : trois mesures possibles', 380, 28, { couleur: 'jaune', taille: 21, align: 'center' });
+  const t = date(), h = B.horloge(), vivant = D.vu('titrage');
   if (D.commence('titrage')) {
-    const a = Math.min(1, D.p('titrage') * 2.2);
+    const a = Math.min(1, D.p('titrage') * 2.2), brun = melange(LC().SOLUTIONS.incolore, BRUN, vivant ? .25 + .75 * xA(t) : .8);
     c.direct(() => {
       const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
-      LC().becher(ctx, { x: 26, y: 120, w: 86, h: 112 }, .62, BRUN);
-      LC().becher(ctx, { x: 150, y: 168, w: 76, h: 64 }, .58, LC().SOLUTIONS.incolore);
-      LC().glacon(ctx, 172, 196, 16, .3); LC().glacon(ctx, 204, 192, 14, -.4);
-      LC().pipette(ctx, 190, 186, .45, BRUN);
+      LC().becher(ctx, { x: 26, y: 120, w: 86, h: 112 }, .62, brun);
+      const ys = LC().becher(ctx, { x: 150, y: 168, w: 76, h: 64 }, .58, melange(LC().SOLUTIONS.incolore, BRUN, vivant ? .12 + .2 * (t / 40) : .2));
+      LC().glacon(ctx, 172, 196 + Math.sin(h * 1.6) * 1.5, 16, .3 + Math.sin(h * 1.1) * .06); LC().glacon(ctx, 206, 192 + Math.sin(h * 1.3 + 1) * 1.5, 14, -.4 + Math.sin(h * .9) * .06);
+      // La pipette se vide goutte à goutte dans l’eau glacée (le prélèvement), puis on recommence.
+      const rempli = vivant ? .5 * (1 - t / 40) + .04 : .45;
+      LC().pipette(ctx, 190, 178, rempli, brun);
+      if (vivant && t < 40) { const ph = (h / .45) % 1; LC().goutte(ctx, 190, 184 + ph * ph * (ys - 186), brun); }
       ctx.restore();
     });
     c.fleche(110, 112, 168, 90, { couleur: 'faible', largeur: 1.6 });
@@ -66,40 +84,45 @@ function dessiner(c, D) {
     const a = Math.min(1, D.p('conductimetrie') * 2.2);
     c.direct(() => {
       const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
+      LC().agitateur(ctx, { x: 280, y: 236, w: 116, h: 22 }, 1, { voyant: .6 + .4 * Math.sin(h * 5) });
       LC().becher(ctx, { x: 290, y: 132, w: 96, h: 100 }, .66, LC().SOLUTIONS.incolore);
+      LC().barreau(ctx, 360, 223, h * 9);
       ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(338, 96); ctx.bezierCurveTo(338, 74, 404, 74, 414, 104); ctx.stroke();
       LC().cellule(ctx, 338, 96, 176, 26, 40);
       ctx.restore();
     });
-    if (a > .4) LC().appareil(c, { x: 398, y: 100, w: 106, h: 74 }, 'σ');
+    if (a > .4) LC().appareil(c, { x: 398, y: 100, w: 106, h: 74 }, vivant ? `${fr(sigmaB(t) * 1000, 0)} mS/m` : 'σ', { taille: 15 });
     c.texte('cellule', 300, 112, { couleur: 'blanc', taille: 15, align: 'right' });
     c.texte('conductimètre', 451, 196, { couleur: 'blanc', taille: 15, align: 'center' });
     colonne(c, D, 'conductimetrie', 384, '② Conductimétrie', [['les ions changent avec x'], ['σ = Σ λᵢ·[Xᵢ]', { couleur: 'jaune' }], ['σ mesurée → [Xᵢ] → x']]);
     c.repere('conductimetrie', 268, 46, 240, 316, 'la conductimétrie');
   }
   if (D.commence('pression')) {
-    const a = Math.min(1, D.p('pression') * 2.2), r = 44, bx = 596, by = 192;
+    const a = Math.min(1, D.p('pression') * 2.2), r = 44, bx = 596, by = 192, x = vivant ? xC(t) : .3;
     c.direct(() => {
       const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
       LC().tuyau(ctx, [[bx, by - r * 1.75 - 6], [bx, 98], [650, 98]]);
       LC().ballon(ctx, bx, by, r, { couches: [{ f: .48, col: LC().LIQUIDES.acide }] });
-      // Le bouchon et le ruban de magnésium (gris métal) au fond ; quelques bulles de dihydrogène.
+      // Le bouchon et le ruban de magnésium (gris métal) au fond : il raccourcit à mesure qu’il réagit.
       ctx.fillStyle = '#3a2a1c'; ctx.beginPath(); ctx.roundRect(bx - r * .38, by - r * 1.75 - 10, r * .76, 14, 3); ctx.fill();
+      const Lr = 36 * (1 - x) + 2;
       ctx.save(); ctx.translate(bx - 8, by + r - 14); ctx.rotate(-.25);
       const g = ctx.createLinearGradient(0, -3, 0, 3); g.addColorStop(0, '#e5e7eb'); g.addColorStop(1, '#6b7280');
-      ctx.fillStyle = g; ctx.fillRect(-18, -2.5, 36, 5); ctx.restore();
-      for (let i = 0; i < 7; i++) { const yy = by + r - 20 - i * 6, xx = bx - 10 + (i * 37 % 22); ctx.strokeStyle = 'rgba(240,248,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(xx, yy, 1.8 + (i % 3) * .7, 0, 7); ctx.stroke(); }
+      ctx.fillStyle = g; ctx.fillRect(-18, -2.5, Lr, 5); ctx.restore();
+      // Les bulles de dihydrogène montent du ruban, d’autant plus nombreuses que la réaction est rapide (dx/dt).
+      LC().bulles(ctx, bx - 22, bx + 14, by + r - 16, by + 4, h * 1.2, vivant ? Math.exp(-t / 4) * 1.1 : .6, 12);
       ctx.restore();
     });
-    if (a > .4) LC().appareil(c, { x: 640, y: 70, w: 106, h: 74 }, 'P');
+    if (a > .4) LC().appareil(c, { x: 640, y: 70, w: 106, h: 74 }, vivant ? `${fr(101.3 + 2.49 * x, 1)} kPa` : 'P', { taille: 15 });
     c.texte('capteur de pression', 693, 166, { couleur: 'blanc', taille: 15, align: 'center', max: 140 });
     c.texte('Mg', bx + 48, by + r - 4, { couleur: 'blanc', taille: 15 });
     colonne(c, D, 'pression', 632, '③ Pression du gaz', [['Mg + 2H⁺ → Mg²⁺ + H₂', { taille: 15 }], ['P monte avec n(H₂) = x'], ['x = ⟦(P − P₀)·V|R·T⟧', { couleur: 'jaune', taille: 19 }]]);
     c.repere('pression', 520, 46, 236, 330, 'la mesure de pression');
   }
+  if (vivant) c.direct(() => c.texte(`t = ${Math.floor(t)} min`, 752, 28, { couleur: 'blanc', taille: 16, align: 'right' }));
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
-    c.texte('⚠ sans trempe, le prélèvement continue de réagir pendant le dosage', 380, 404, { couleur: 'rose', taille: 17, align: 'center', max: 720 });
+    c.texte('⚠ sans trempe : la réaction continue', 380, 404, { couleur: 'rose', taille: 17, align: 'center', max: 720 });
     c.repere('piege', 30, 384, 700, 28, 'le piège : la trempe');
   }
   return c.fin();
@@ -111,12 +134,13 @@ function voir(D) {
   if (D.commence('conductimetrie')) m.push('② Bécher, cellule et conductimètre : σ = Σ λᵢ·[Xᵢ] change avec x.');
   if (D.commence('pression')) m.push('③ Ballon fermé avec un ruban de magnésium dans l’acide, relié à un capteur de pression : x = (P − P₀)·V/(R·T).');
   if (D.commence('piege')) m.push('Piège en rose : sans trempe, le prélèvement continue de réagir.');
+  if (D.vu('titrage')) { const t = date(); m.push(`Les montages tournent en temps accéléré (t = ${Math.floor(t)} min, en haut à droite) : le mélange brunit, la pipette verse le prélèvement goutte à goutte dans l’eau glacée où flottent les glaçons ; le conductimètre affiche ${fr(sigmaB(t) * 1000, 0)} mS/m (exemple B), le barreau tourne ; les bulles de H₂ montent du ruban de magnésium qui raccourcit et le capteur affiche ${fr(101.3 + 2.49 * xC(t), 1)} kPa (exemple C).`); }
   return m.join(' ');
 }
 
 window.Deroule({
   id: 'banque_chimie_suivi_temporel', titre: 'Suivre x(t) : trois mesures', etapes, dessiner, voir,
-  params: () => ({}), appliquer: () => false, schema: {},
+  params: () => ({}), appliquer: () => false, schema: {}, anime: () => true,
   depart: () => 'Trois façons de suivre une transformation lente.',
   messageFin: () => 'Titrage après trempe, conductimétrie, pression : trois mesures qui donnent x à chaque date.',
   texte: 'Croquis de la banque : les trois méthodes de suivi temporel du programme. ① Titrage d’un prélèvement après trempe (eau glacée : refroidir et diluer arrête la réaction) : n(I₂) dosé = x. ② Conductimétrie : σ = Σ λᵢ·[Xᵢ] varie avec x. ③ Pression d’un gaz formé (Mg + 2H⁺ → Mg²⁺ + H₂, ballon fermé) : x = (P − P₀)·V/(R·T). Piège : sans trempe le prélèvement continue de réagir.',

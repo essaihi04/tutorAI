@@ -8,6 +8,7 @@
  *   Lexique.chimie.phmetre(c, {x, y, w, h}, '3,4')                    // pH-mètre (objet Craie : il peint dans c.direct)
  *   Lexique.chimie.appareil(c, {x, y, w, h}, '2,49 mS')               // conductimètre
  *   Lexique.chimie.SOLUTIONS.incolore, Lexique.chimie.BBT.jaune        // les teintes des solutions
+ *   Lexique.chimie.burette(ctx, {x, yH, yR, yp}, V), agitateur(ctx, {x, y, w, h}), barreau(ctx, cx, y, angle)   // le dosage (05/12/2026)
  * Les atomes, molécules et ions (C jaune, H blanc, O rouge, H⁺ rose, H₃O⁺, HO⁻, électron) sont dans lexique.js.
  */
 (function () {
@@ -106,6 +107,46 @@
       ctx.fillStyle = '#8e1d12'; ctx.fillRect(x - 4, yH + 17, 8, 4);
       ctx.restore();
     },
+    /**
+     * Burette graduée (05/12/2026, venue du dosage du cours chimie/acides-bases-tableau/dosage.html, objet Mat) : tube de verre
+     * gradué de 0 (en haut, yH) à 50 mL (yR), solution titrante, robinet, pointe effilée en (x, yp).
+     * Bu = { x, yH, yR, yp } ; V = volume déjà versé (mL, la surface descend) ; o.col : la solution (soude par défaut).
+     * Renvoie l'ordonnée de la surface du liquide.
+     */
+    burette(ctx, Bu, V, a = 1, o = {}) {
+      const { x, yH, yR, yp } = Bu, k = (yR - yH) / 50, col = o.col || [112, 194, 248, .38];
+      ctx.save(); ctx.globalAlpha *= a;
+      const yl = yH + clamp(V, 0, 50) * k;
+      const g = ctx.createLinearGradient(x - 5, 0, x + 5, 0); g.addColorStop(0, rgba(sombre(col, .1), 1.6)); g.addColorStop(.5, rgba(eclair(col, .4), 1.2)); g.addColorStop(1, rgba(col, 1.8));
+      ctx.fillStyle = g; ctx.fillRect(x - 5, yl, 10, yR - yl);
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 5, yl); ctx.lineTo(x + 5, yl); ctx.stroke();
+      ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(x - 6.5, yH - 6, 13, yR - yH + 6, 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(225,238,250,.5)'; ctx.lineWidth = 1;
+      for (let v = 0; v <= 50; v += 5) { const gy = yH + v * k; ctx.beginPath(); ctx.moveTo(x - 6, gy); ctx.lineTo(x - (v % 10 ? 2 : 0), gy); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 2, yH, 2, yR - yH);
+      ctx.fillStyle = '#3b4148'; ctx.fillRect(x - 3.5, yR, 7, 9); ctx.fillStyle = '#c7ccd2'; ctx.fillRect(x - 12, yR + 2.5, 24, 4);
+      ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - 2, yR + 9); ctx.lineTo(x - .7, yp); ctx.moveTo(x + 2, yR + 9); ctx.lineTo(x + .7, yp); ctx.stroke();
+      ctx.restore();
+      return yl;
+    },
+    /** Agitateur magnétique (boîtier gris, bouton, voyant vert) ; A = { x, y, w, h } ; o.voyant 0 → 1 : éclat du voyant. */
+    agitateur(ctx, A, a = 1, o = {}) {
+      const { x, y, w, h } = A;
+      ctx.save(); ctx.globalAlpha *= a;
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 6); ctx.fill();
+      const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#d9dde1'); g.addColorStop(.18, '#9aa3ab'); g.addColorStop(1, '#5d656d');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
+      Peint.sphere(ctx, x + w - 18, y + h * .6, Math.min(7, h * .3), ['#f1f3f5', '#9aa3ab', '#3a4148']);
+      const v = o.voyant ?? 1;
+      if (v > 0) { ctx.save(); ctx.shadowColor = 'rgba(110,231,183,.9)'; ctx.shadowBlur = 6 * v; ctx.fillStyle = `rgba(110,231,183,${(.45 + .55 * v).toFixed(2)})`; ctx.beginPath(); ctx.arc(x + 14, y + h * .6, 3, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.restore();
+    },
+    /** Barreau aimanté qui tourne au fond du bécher (centre cx, hauteur y) ; angle en radians (vu de profil : il s'allonge et se raccourcit). */
+    barreau(ctx, cx, y, angle, a = 1) {
+      const L = 13 + 15 * Math.abs(Math.cos(angle));
+      ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = '#f4f6f8'; ctx.strokeStyle = 'rgba(60,70,80,.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(cx - L / 2, y - 3.5, L, 7, 3.5); ctx.fill(); ctx.stroke(); ctx.restore();
+    },
     glacon(ctx, x, y, s, ang, a = 1) {
       ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(ang);
       const g = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(245,252,255,.85)'); g.addColorStop(1, 'rgba(170,215,240,.55)');
@@ -117,7 +158,8 @@
   };
 
   /* ── Appareils (pH-mètre, sonde, conductimètre et sa cellule, bulles de gaz) ── */
-  function phmetre(c, A, texte) {
+  /** o.voyant (0 → 1, facultatif) : le petit voyant vert de mesure, allumé selon o.voyant (absent : pas de voyant, rendu d'origine). */
+  function phmetre(c, A, texte, o = {}) {
     c.direct(() => {
       const ctx = c.ctx, { x, y, w, h } = A; ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x + 4, y + 5, w, h, 9); ctx.fill();
@@ -131,6 +173,10 @@
       ctx.fillText(texte, e.x + e.w - 7, e.y + e.h / 2 + 1);
       ctx.fillStyle = '#05080b'; ctx.font = '700 13px Arial, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('pH-mètre', x + 10, y + h - 10);
       Peint.sphere(ctx, x + w - 16, y + h - 12, 5.5, ['#e5e9ec', '#9aa3ab', '#4a5158']);
+      if (o.voyant != null) {
+        const v = clamp(o.voyant, 0, 1); ctx.shadowColor = 'rgba(110,231,183,.9)'; ctx.shadowBlur = 7 * v;
+        ctx.fillStyle = `rgba(${Math.round(40 + 70 * v)},${Math.round(90 + 141 * v)},${Math.round(70 + 113 * v)},1)`; ctx.beginPath(); if (w >= 140) ctx.arc(x + w - 32, y + h - 12, 3, 0, 7); else ctx.arc(x + w - 4.5, y + 4.5, 2.4, 0, 7); ctx.fill();
+      }
       ctx.restore();
     });
   }
@@ -584,7 +630,9 @@
   /* Les ions d’une eau minérale (25 novembre 2026) : une couleur fixe par ion, la charge écrite dessus en sombre et gras.
    * Ca²⁺ garde la couleur du calcium du lexique commun (lexique.js, `C.calcium`) ; aucune ne reprend une couleur qui a déjà
    * un sens (jaune = carbone, rose = proton, bleu ciel = électron). */
-  const IONS = { 'Ca²⁺': [207, 219, 232], 'Mg²⁺': [94, 234, 212], 'Na⁺': [192, 132, 252], 'Cl⁻': [134, 239, 172] };
+  /* 05/12/2026 : + Fe²⁺ (vert pâle, la teinte de ses solutions), Fe³⁺ (rouille), Mn²⁺ (rose très pâle), Cu²⁺ (bleu), Zn²⁺ (gris). */
+  const IONS = { 'Ca²⁺': [207, 219, 232], 'Mg²⁺': [94, 234, 212], 'Na⁺': [192, 132, 252], 'Cl⁻': [134, 239, 172],
+    'Fe²⁺': [170, 226, 150], 'Fe³⁺': [222, 140, 70], 'Mn²⁺': [251, 207, 232], 'Cu²⁺': [96, 165, 250], 'Zn²⁺': [203, 213, 225] };
   function ion(ctx, x, y, r, nom) {
     const col = (nom === 'Ca²⁺' && window.Lexique.C && window.Lexique.C.calcium) || IONS[nom] || [203, 213, 225];
     ctx.save();
@@ -597,7 +645,9 @@
   }
 
   /* Les teintes des solutions (une seule valeur par sens) : incolore = eau claire un peu bleutée ; BBT ; ions colorés. */
-  const SOLUTIONS = { incolore: [112, 194, 248, .36], cuivre: [58, 123, 213, .84], permanganate: [123, 42, 140, .9], diiode: [138, 75, 18, .9] };
+  /* 05/12/2026 : + fer2 (ions fer II, vert très pâle) et phenolphtaleine (sa teinte rose en milieu basique, pH > 10). */
+  const SOLUTIONS = { incolore: [112, 194, 248, .36], cuivre: [58, 123, 213, .84], permanganate: [123, 42, 140, .9], diiode: [138, 75, 18, .9],
+    fer2: [176, 222, 168, .42], phenolphtaleine: [236, 72, 153, .62] };
   const BBT = { jaune: [246, 206, 42, .62], vert: [64, 168, 84, .6], bleu: [44, 96, 208, .64] };
 
   window.Lexique.chimie = Object.assign(Peint, Labo, { ion, IONS, phmetre, ecranPH, sonde, appareil, conductimetre: appareil, cellule, bulles, SOLUTIONS, BBT, rgba, eclair, sombre });

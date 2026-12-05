@@ -14,13 +14,16 @@
 <script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
 <script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
 <script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="banque-chimie.js"></script>
 <script>
 /*
  * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Transformations dans les deux sens » (2 BAC PC).
  * Modèles moléculaires peints du dossier (window.Rendu : C jaune, H blanc, O rouge, N bleu, le H acide en rose) et le proton
  * du lexique commun (Lexique.proton : bille rose « H+ »). L’acide éthanoïque cède son proton, l’ammoniac le capte :
  * CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺ ; couples CH₃COOH/CH₃COO⁻ et NH₄⁺/NH₃ ; AH ⇌ A⁻ + H⁺ ; l’eau dans deux couples.
- * La figure se dessine pas à pas puis reste (croquis à lire).
+ * La figure se dessine pas à pas puis reste, et BOUGE (05/12/2026) : molécules qui vibrent, proton qui refait son trajet,
+ * l’eau qui gagne ou perd un proton (H₃O⁺, H₂O, HO⁻ peints du lexique).
  */
 const K = 3.2;   // échelle des modèles moléculaires
 const R1 = 104, R2 = 262;   // ordonnées des deux lignes : l’acide, la base
@@ -32,6 +35,11 @@ function arc(u) {
   const cx = 236, cy = (PR0[1] + PR1[1]) / 2, v = 1 - u;
   return [v * v * PR0[0] + 2 * u * v * cx + u * u * (PR1[0] + 20), v * v * PR0[1] + 2 * u * v * cy + u * u * PR1[1]];
 }
+
+/* Mouvement (05/12/2026 : « la simulation doit être réelle et BOUGER ») : horloge réelle ; les molécules vibrent un peu,
+ * le proton refait sans cesse le trajet de l’acide à la base, et l’eau gagne ou perd son proton dans le piège. */
+const H = () => window.BanqueChimie.horloge();
+const vib = (i, a = 1) => { const t = H(); return { dy: Math.sin(t * 2.1 + i) * 1.6 * a, ang: Math.sin(t * 1.7 + 2 * i) * .07 * a }; };
 
 function etapes() {
   return [
@@ -52,7 +60,7 @@ function dessiner(c, D) {
   if (D.commence('acide')) {
     const a = Math.min(1, D.p('acide') * 2), parti = D.commence('transfert');
     // Après le passage du proton, l’acide reste à sa place, estompé (règle 13 : ce qui a réagi reste visible).
-    c.direct(() => { Rd.molecule(ctx, 'CH3COO', XA, R1, K, 0, parti && D.vu('transfert') ? .35 : a); if (!parti) window.Lexique.proton(ctx, PR0[0], PR0[1], { r: 8, alpha: a }); });
+    c.direct(() => { const v = vib(1); Rd.molecule(ctx, 'CH3COO', XA, R1 + v.dy, K, v.ang, parti && D.vu('transfert') ? .35 : a); if (!parti) window.Lexique.proton(ctx, PR0[0], PR0[1] + v.dy, { r: 8, alpha: a }); });
     D.ecrire(c, 'acide');
     c.texte('CH₃COOH', XA, R1 + 50, { taille: 18, align: 'center' });
     c.texte('acide : cède H⁺', XA, R1 + 74, { couleur: 'cyan', taille: 16, align: 'center' });
@@ -60,7 +68,7 @@ function dessiner(c, D) {
   }
   if (D.commence('base')) {
     const a = Math.min(1, D.p('base') * 2), arrive = D.vu('transfert');
-    c.direct(() => Rd.molecule(ctx, 'NH3', XA, R2, K, 0, arrive ? .35 : a));
+    c.direct(() => { const v = vib(2); Rd.molecule(ctx, 'NH3', XA, R2 + v.dy, K, v.ang, arrive ? .35 : a); });
     D.ecrire(c, 'base');
     c.texte('NH₃', XA, R2 + 46, { taille: 18, align: 'center' });
     c.texte('base : capte H⁺', XA, R2 + 70, { couleur: 'orange', taille: 16, align: 'center' });
@@ -69,7 +77,13 @@ function dessiner(c, D) {
   if (D.commence('transfert')) {
     const p = Rd.doux ? Rd.doux(D.p('transfert')) : D.p('transfert');
     const [x, y] = arc(p);
-    c.direct(() => { if (!D.vu('transfert')) window.Lexique.proton(ctx, x, y, { r: 8 }); });
+    c.direct(() => {
+      if (!D.vu('transfert')) window.Lexique.proton(ctx, x, y, { r: 8 });
+      else {   // le trajet rejoué en boucle : le proton part de l’acide et arrive sur la base
+        const u = (H() / 3.2) % 1, q = Math.min(1, u / .7), s2 = q * q * (3 - 2 * q), [xx, yy] = arc(.06 + .9 * s2);
+        window.Lexique.proton(ctx, xx, yy, { r: 8, alpha: u < .08 ? u / .08 : u > .7 ? Math.max(0, 1 - (u - .7) / .2) : 1 });
+      }
+    });
     c.courbe(u => arc(.08 + u * .78), 30, { couleur: 'rose', largeur: 1.8, pointille: [6, 5] });
     { const [x1, y1] = arc(.82), [x2, y2] = arc(.88); c.fleche(x1, y1, x2, y2, { couleur: 'rose', largeur: 1.8 }); }
     c.texte('H⁺', arc(.5)[0] + 12, arc(.5)[1] + 6, { couleur: 'rose', taille: 18 });
@@ -78,8 +92,9 @@ function dessiner(c, D) {
   if (D.commence('produits')) {
     const a = Math.min(1, D.p('produits') * 2);
     c.direct(() => {
-      Rd.molecule(ctx, 'CH3COO', XB, R1, K, 0, a);
-      Rd.molecule(ctx, 'NH4', XB, R2, K, 0, a);
+      const v3 = vib(3), v4 = vib(4);
+      Rd.molecule(ctx, 'CH3COO', XB, R1 + v3.dy, K, v3.ang, a);
+      Rd.molecule(ctx, 'NH4', XB, R2 + v4.dy, K, v4.ang, a);
     });
     D.ecrire(c, 'produits');
     c.fleche(XA + 70, R1, XB - 70, R1, { couleur: 'faible', largeur: 1.8 }); c.fleche(XA + 70, R2, XB - 70, R2, { couleur: 'faible', largeur: 1.8 });
@@ -100,17 +115,33 @@ function dessiner(c, D) {
   }
   if (D.commence('equation')) {
     D.ecrire(c, 'equation');
-    c.texte('Réaction acido-basique : le H⁺ passe', PX, 218, { taille: 16, max: 306 });
-    c.texte('de l’acide d’un couple à la base de l’autre', PX, 242, { taille: 16, max: 306 });
+    c.texte('Réaction acido-basique :', PX, 238, { taille: 17, max: 306 });
     c.rect(PX - 8, 256, 318, 42, { couleur: 'vert', fond: 'vert', fondAlpha: .1 });
-    c.texte('CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺', PX + 151, 284, { couleur: 'vert', taille: 18, align: 'center', max: 300 });
+    c.texte('CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺', PX + 151, 284, { couleur: 'vert', taille: 16, align: 'center', max: 300 });
     c.repere('equation', PX - 8, 200, 318, 100, 'la réaction acido-basique');
   }
   if (D.commence('piege')) {
     D.ecrire(c, 'piege');
-    c.texte('⚠ l’eau est dans deux couples :', PX, 334, { couleur: 'rose', taille: 16, max: 306 });
-    c.texte('H₃O⁺/H₂O (base) et H₂O/HO⁻ (acide)', PX + 14, 360, { couleur: 'rose', taille: 16, max: 292 });
-    c.repere('piege', PX - 8, 314, 318, 56, 'l’eau, acide ou base');
+    c.texte('⚠ l’eau : base et acide', PX, 326, { couleur: 'rose', taille: 17, max: 306 });
+    // Les trois espèces PEINTES (lexique) ; un proton arrive sur H₂O (→ H₃O⁺ : base), un autre en part (→ HO⁻ : acide).
+    const aP = Math.min(1, D.p('piege') * 2), xs = [PX + 30, PX + 146, PX + 262], yM = 362;
+    c.direct(() => {
+      const ctx = c.ctx, Lx = window.Lexique, t = H();
+      Lx.h3o(ctx, xs[0], yM + vib(5).dy, { echelle: 1.15, alpha: aP });
+      Lx.h2o(ctx, xs[1], yM + vib(6).dy, { echelle: 1.2, alpha: aP });
+      Lx.ho(ctx, xs[2], yM + vib(7).dy, { echelle: 1.15, alpha: aP });
+      const u1 = (t / 2.6) % 1, u2 = ((t + 1.3) / 2.6) % 1, f = u => Math.min(1, u / .75);
+      Lx.proton(ctx, xs[1] - 22 - (xs[1] - xs[0] - 50) * f(u1), yM - 4 - Math.sin(f(u1) * Math.PI) * 8, { r: 6.5, alpha: aP * (u1 > .75 ? 1 - (u1 - .75) / .25 : 1) });
+      Lx.proton(ctx, xs[1] + 22 + (xs[2] - xs[1] - 50) * f(u2), yM - 4 - Math.sin(f(u2) * Math.PI) * 8, { r: 6.5, alpha: aP * (u2 < .1 ? u2 / .1 : u2 > .75 ? 1 - (u2 - .75) / .25 : 1) });
+    });
+    c.fleche(xs[1] - 24, yM + 16, xs[0] + 26, yM + 16, { couleur: 'rose', largeur: 1.6, tete: 7 });
+    c.fleche(xs[1] + 24, yM + 16, xs[2] - 26, yM + 16, { couleur: 'rose', largeur: 1.6, tete: 7 });
+    c.texte('base', (xs[0] + xs[1]) / 2, yM + 36, { couleur: 'rose', taille: 15, align: 'center' });
+    c.texte('acide', (xs[1] + xs[2]) / 2, yM + 36, { couleur: 'rose', taille: 15, align: 'center' });
+    c.texte('H₃O⁺', xs[0], yM + 46, { taille: 16, align: 'center' });
+    c.texte('H₂O', xs[1], yM + 46, { taille: 16, align: 'center' });
+    c.texte('HO⁻', xs[2], yM + 46, { taille: 16, align: 'center' });
+    c.repere('piege', PX - 8, 306, 318, 110, 'l’eau, acide ou base');
   }
   return c.fin();
 }
@@ -121,13 +152,14 @@ function voir(D) {
   if (D.commence('produits')) m.push('Il se forme CH₃COO⁻ (base conjuguée) et NH₄⁺ (acide conjugué).');
   if (D.commence('couples')) m.push('Écrit : acide cède un proton, base capte un proton ; couple AH/A⁻ : AH ⇌ A⁻ + H⁺.');
   if (D.commence('equation')) m.push('Encadré vert : CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺.');
-  if (D.commence('piege')) m.push('Piège en rose : l’eau est base dans H₃O⁺/H₂O et acide dans H₂O/HO⁻.');
+  if (D.commence('piege')) m.push('Piège en rose : l’eau est base dans H₃O⁺/H₂O et acide dans H₂O/HO⁻ — trois espèces peintes H₃O⁺, H₂O, HO⁻ ; en boucle, un proton rose arrive sur l’eau (→ H₃O⁺, rôle de base) et un autre en part (→ HO⁻, rôle d’acide).');
+  if (D.vu('transfert')) m.push('Les molécules vibrent ; le proton refait sans cesse le trajet de l’acide à la base.');
   return m.join(' ');
 }
 
 window.Deroule({
   id: 'banque_chimie_acide_base_bronsted', titre: 'Acide et base selon Brønsted', etapes, dessiner, voir,
-  params: () => ({}), appliquer: () => false, schema: {},
+  params: () => ({}), appliquer: () => false, schema: {}, anime: () => true,
   depart: () => 'Un acide cède un proton, une base le capte.',
   messageFin: () => 'CH₃COOH cède H⁺ à NH₃ : CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺.',
   texte: 'Croquis de la banque (Brønsted) : CH₃COOH (acide) cède son proton H⁺ (bille rose) à NH₃ (base) ; il se forme CH₃COO⁻ (base conjuguée) et NH₄⁺ (acide conjugué). Acide : espèce qui cède un proton ; base : espèce qui capte un proton ; couple AH/A⁻ : AH ⇌ A⁻ + H⁺ ; réaction acido-basique : CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺. L’eau appartient à deux couples : H₃O⁺/H₂O et H₂O/HO⁻.',

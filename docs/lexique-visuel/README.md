@@ -21,7 +21,7 @@ dans les prochains cours, le glucose doit garder la même forme et les mêmes co
 |---|---|---|---|
 | `lexique.js` | `window.Lexique` | atomes et molécules (glucose, acides pyruvique et lactique, éthanol, CO₂, H₂O, O₂, H₃O⁺, HO⁻), proton, électron, neutron, modèle de l'atome (noyau, nuage, couches K L M, charge d'un ion), Ca²⁺, ATP/ADP/Pi, NAD, FAD, CoA, cellule, mitochondrie, membrane, protéine, levure, personne, bécher simple | SVT ch1 (via `peinture.js`), chimie TC atome |
 | `lexique-physique.js` | `Lexique.physique` | générateur, bornes, condensateur (réaliste, armatures, symbole), résistor, interrupteur, bobine (réaliste, symbole), noyau de fer, lampe, ampèremètre/voltmètre, ohmmètre, oscilloscope, GBF, cordons ; ondes (corde, perle, poignée, micro, écran, trace, front) ; `lumiere.couleurDe(λ)` ; `GRANDEURS` ; mécanique : `MECANIQUE` (couleurs des vecteurs), `mecanique` (point d'enregistrement, G, table à coussin d'air, autoporteur, règle, chrono, flèche), `ECRITURE` (code de la craie) | RC, RL, RLC (15 pages) ; mouvement et inertie (TC, 14 pages) |
-| `lexique-chimie.js` | `Lexique.chimie` | bécher, bain, goutte, filet, pipette, compte-gouttes, glaçon, pH-mètre et sonde, conductimètre et cellule, bulles ; `SOLUTIONS`, `BBT` ; montage à reflux (`montageReflux`, ballon, réfrigérant à boules, chauffe-ballon, potence, élévateur, tuyau, pierre ponce, vapeur, gouttelette), CCM (plaque, cuve, capillaire, lampe UV, diiode), filtration (entonnoir, flocons), éprouvette, tube, flacon, thermomètre, balance, ions (`ion`, `IONS`) ; `LIQUIDES` | chimie ch9 à ch13 (25 pages), TC synthèse (7 pages) |
+| `lexique-chimie.js` | `Lexique.chimie` | bécher, bain, goutte, filet, pipette, compte-gouttes, glaçon, burette, agitateur magnétique et barreau aimanté, pH-mètre et sonde, conductimètre et cellule, bulles ; `SOLUTIONS`, `BBT` ; montage à reflux (`montageReflux`, ballon, réfrigérant à boules, chauffe-ballon, potence, élévateur, tuyau, pierre ponce, vapeur, gouttelette), CCM (plaque, cuve, capillaire, lampe UV, diiode), filtration (entonnoir, flocons), éprouvette, tube, flacon, thermomètre, balance, ions (`ion`, `IONS`) ; `LIQUIDES` | chimie ch9 à ch13 (25 pages), TC synthèse (7 pages) |
 | `lexique-genetique.js` | `window.Molecules` = `Lexique.genetique` | ADN, ARN, bases, nucléotides, ribosome, ARNt, acides aminés, protéine, noyau, cytoplasme, hématie, vaisseau, boîte de Petri, tube de centrifugation, rotor | SVT ch4 (12 pages) |
 | `lexique-muscle.js` | `window.MoleculesPeintes` = `Lexique.muscle` | actine, myosine, tropomyosine, troponine, Ca²⁺, pastille ATP, réticulum, cuve, fibre | SVT ch2 (4 pages) |
 | `lexique-maths.js` | `Lexique.maths` | `ROLES` (courbe cyan, point jaune, tangente orange, asymptote pointillé blanc, + vert, − rouge), `tangente()`, `asymptote()`, `couleurSigne()` | les six cours de maths (chargé par `maths-tableau.js`) |
@@ -102,6 +102,8 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | **Chimie** | | |
 | Verrerie | [verrerie.md](verrerie.md) | `chimie.becher`, `bain`, `goutte`, `pipette`… |
 | pH-mètre | [ph-metre.md](ph-metre.md) | `chimie.phmetre`, `sonde` |
+| Burette graduée | [burette.md](burette.md) | `chimie.burette` |
+| Agitateur magnétique, barreau aimanté | [agitateur.md](agitateur.md) | `chimie.agitateur`, `barreau` |
 | Conductimètre | [conductimetre.md](conductimetre.md) | `chimie.conductimetre`, `cellule` |
 | Teintes des solutions | [solutions.md](solutions.md) | `chimie.SOLUTIONS`, `BBT` |
 | **SVT** | | |
