@@ -28,9 +28,9 @@ function tissu(p: string, nom: string, c: string): string {
   return `<linearGradient id="${p}-${nom}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0.72"/></linearGradient>`;
 }
 
-type Pt = [number, number];
+export type Pt = [number, number];
 /** Une pose de coureur : articulations en unités du dessin, pieds au sol en y = 0, hanche vers y = −78. */
-interface Pose {
+export interface Pose {
   hanche: Pt; cou: Pt; tete: Pt;
   genouAv: Pt; piedAv: Pt; genouAr: Pt; piedAr: Pt;
   coudeAv: Pt; mainAv: Pt; coudeAr: Pt; mainAr: Pt;
@@ -94,39 +94,44 @@ function poseAuTemps(q: Pose, phase: number): Pose {
  * `userSpaceOnUse` sur la surface du schéma ; dans un groupe déplacé ou agrandi, sa région ne couvre plus la forme et
  * la forme disparaît. L'animation change donc les coordonnées elles-mêmes (`<animate>` sur `d`, `cx`, `cy`).
  */
-export function coureur(p: string, x: number, y: number, { pose = 'endurance', echelle = 1, maillot = '#38bdf8', short = '#1e293b', dossard = '', foulee = 0 }:
-  { pose?: keyof typeof POSES_COURSE; echelle?: number; maillot?: string; short?: string; dossard?: string; foulee?: number } = {}): string {
+export function coureur(p: string, x: number, y: number, { pose = 'endurance', echelle = 1, maillot = '#38bdf8', short = '#1e293b', dossard = '', foulee = 0, nom = '', glisse = [], duree = 0, sens = 1 }:
+  { pose?: keyof typeof POSES_COURSE | Pose; echelle?: number; maillot?: string; short?: string; dossard?: string; foulee?: number;
+    /** nom du personnage quand `pose` est une pose sur mesure (id de ses dégradés) */ nom?: string;
+    /** déplacement horizontal (unités du schéma) à chaque image, sur `duree` secondes : le personnage AVANCE (Physique) */ glisse?: number[]; duree?: number;
+    /** 1 : regarde vers la droite ; −1 : vers la gauche (dessin en miroir) */ sens?: 1 | -1 } = {}): string {
   const k = echelle;
   const f = (v: number) => v.toFixed(1);
   const P = (b: Pt) => `${f(b[0])} ${f(b[1])}`;
-  const id = `${p}-${pose}`;
-  const ref = POSES_COURSE[pose];
-  const N = foulee > 0 ? 12 : 1;
+  const id = `${p}-${typeof pose === 'string' ? pose : nom || 'perso'}`;
+  const ref = typeof pose === 'string' ? POSES_COURSE[pose] : pose;
+  const N = glisse.length > 1 ? glisse.length : foulee > 0 ? 12 : 1;
   // la géométrie de chaque image du cycle
   const images = Array.from({ length: N }, (_, i) => {
-    const q0 = N > 1 ? poseAuTemps(ref, i / N) : ref;
-    const T = (b: Pt): Pt => [x + b[0] * k, y + b[1] * k];
+    const phase = glisse.length > 1 ? (foulee > 0 ? (i / N) * duree / foulee : 0) : i / N;
+    const q0 = N > 1 && foulee > 0 ? poseAuTemps(ref, phase) : ref;
+    const gx = glisse.length > 1 ? glisse[i] : 0;
+    const T = (b: Pt): Pt => [x + gx + sens * b[0] * k, y + b[1] * k];
     const q = Object.fromEntries(Object.entries(q0).map(([n, v]) => [n, T(v as Pt)])) as unknown as Pose;
     const epaule: Pt = [q.cou[0] - 2 * k, q.cou[1] + 6 * k];
     const dx = q.cou[0] - q.hanche[0], dy = q.cou[1] - q.hanche[1];
     const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
     const dec = (b: Pt, d: number): string => P([b[0] + nx * d * k, b[1] + ny * d * k]);
     const vers = (a: Pt, b: Pt, t: number, d = 0): Pt => [a[0] + (b[0] - a[0]) * t + d * k, a[1] + (b[1] - a[1]) * t];
-    const t = q.tete, r = 12.5 * k;
+    const t = q.tete, r = 12.5 * k, rs = sens * r;
     const ligne = (a: Pt, b2: Pt) => `M${P(a)} L${P(b2)}`;
     return {
       brasArH: ligne(epaule, q.coudeAr), brasArB: ligne(q.coudeAr, q.mainAr),
       jambeArH: ligne(q.hanche, q.genouAr), jambeArB: ligne(q.genouAr, q.piedAr),
       jambeAvH: ligne(q.hanche, q.genouAv), jambeAvB: ligne(q.genouAv, q.piedAv),
       brasAvH: ligne(epaule, q.coudeAv), brasAvB: ligne(q.coudeAv, q.mainAv),
-      piedArX: f(q.piedAr[0] + 5 * k), piedArY: f(q.piedAr[1] + 2 * k),
-      piedAvX: f(q.piedAv[0] + 5 * k), piedAvY: f(q.piedAv[1] + 2 * k),
+      piedArX: f(q.piedAr[0] + 5 * sens * k), piedArY: f(q.piedAr[1] + 2 * k),
+      piedAvX: f(q.piedAv[0] + 5 * sens * k), piedAvY: f(q.piedAv[1] + 2 * k),
       short: `M${dec(q.hanche, 12)} L${dec(q.hanche, -12)} L${P(vers(q.hanche, q.genouAr, 0.35, -6))} L${P(vers(q.hanche, q.genouAv, 0.4, 6))} Z`,
       buste: `M${dec(q.cou, 13)} L${dec(q.hanche, 11)} L${dec(q.hanche, -11)} L${dec(q.cou, -12)} Z`,
-      cou: ligne(q.cou, [t[0] - 3 * k, t[1] + 8 * k]),
+      cou: ligne(q.cou, [t[0] - 3 * sens * k, t[1] + 8 * k]),
       teteX: f(t[0]), teteY: f(t[1]),
-      cheveux: `M${P([t[0] - r, t[1] - 0.15 * r])} C${P([t[0] - r, t[1] - 1.3 * r])} ${P([t[0] + 0.8 * r, t[1] - 1.45 * r])} ${P([t[0] + r, t[1] - 0.4 * r])} C${P([t[0] + 0.3 * r, t[1] - 0.7 * r])} ${P([t[0] - 0.3 * r, t[1] - 0.65 * r])} ${P([t[0] - r, t[1] - 0.15 * r])} Z`,
-      oeilX: f(t[0] + 0.56 * r), oeilY: f(t[1] - 0.08 * r),
+      cheveux: `M${P([t[0] - rs, t[1] - 0.15 * r])} C${P([t[0] - rs, t[1] - 1.3 * r])} ${P([t[0] + 0.8 * rs, t[1] - 1.45 * r])} ${P([t[0] + rs, t[1] - 0.4 * r])} C${P([t[0] + 0.3 * rs, t[1] - 0.7 * r])} ${P([t[0] - 0.3 * rs, t[1] - 0.65 * r])} ${P([t[0] - rs, t[1] - 0.15 * r])} Z`,
+      oeilX: f(t[0] + 0.56 * rs), oeilY: f(t[1] - 0.08 * r),
       dossard: vers(q.hanche, q.cou, 0.55), angle: Math.atan2(dy, dx) * 180 / Math.PI + 90,
     };
   });
@@ -134,7 +139,7 @@ export function coureur(p: string, x: number, y: number, { pose = 'endurance', e
   const i0 = images[0];
   // un attribut : sa valeur à l'image 0, et son animation sur le cycle si le coureur court
   const anim = (cle: keyof Image, attr: string) => N > 1
-    ? `<animate attributeName="${attr}" values="${[...images, images[0]].map(im => im[cle]).join(';')}" dur="${foulee}s" repeatCount="indefinite"/>`
+    ? `<animate attributeName="${attr}" values="${[...images, images[0]].map(im => im[cle]).join(';')}" dur="${glisse.length > 1 ? duree : foulee}s" repeatCount="indefinite"/>`
     : '';
   const chemin = (cle: keyof Image, style: string) => `<path d="${i0[cle]}" ${style}>${anim(cle, 'd')}</path>`;
   const membre = (h: keyof Image, b2: keyof Image, w1: number, w2: number, fond = false) => {
@@ -147,7 +152,7 @@ export function coureur(p: string, x: number, y: number, { pose = 'endurance', e
   const d = i0.dossard;
   return `<g>
     <defs>${tissu(p, `${pose}-m`, maillot)}${tissu(p, `${pose}-s`, short)}</defs>
-    <ellipse cx="${f(x)}" cy="${f(y + 2 * k)}" rx="${f(46 * k)}" ry="${f(7 * k)}" fill="url(#${p}-ombre)"/>
+    <ellipse cx="${f(x + (glisse[0] || 0))}" cy="${f(y + 2 * k)}" rx="${f(46 * k)}" ry="${f(7 * k)}" fill="url(#${p}-ombre)">${glisse.length > 1 ? `<animate attributeName="cx" values="${[...glisse, glisse[0]].map(g => f(x + g)).join(';')}" dur="${duree}s" repeatCount="indefinite"/>` : ''}</ellipse>
     ${membre('brasArH', 'brasArB', 10, 8, true)}
     ${membre('jambeArH', 'jambeArB', 17, 11, true)}${chaussure('piedArX', 'piedArY')}
     ${chemin('short', `fill="url(#${id}-s)"`)}
@@ -156,9 +161,9 @@ export function coureur(p: string, x: number, y: number, { pose = 'endurance', e
     ${dossard && N === 1 ? `<g transform="rotate(${i0.angle.toFixed(0)} ${P(d)})"><rect x="${f(d[0] - 11 * k)}" y="${f(d[1] - 7 * k)}" width="${f(22 * k)}" height="${f(14 * k)}" rx="2" fill="#f8fafc"/><text x="${f(d[0])}" y="${f(d[1] + 3.5 * k)}" text-anchor="middle" font-size="${f(8.5 * k)}" font-weight="700" fill="#0b1f2a" font-family="system-ui">${dossard}</text></g>` : ''}
     ${chemin('cou', `stroke="url(#${p}-membre)" stroke-width="${f(8 * k)}" stroke-linecap="round" fill="none"`)}
     ${membre('brasAvH', 'brasAvB', 10, 8)}
-    <circle cx="${i0.teteX}" cy="${i0.teteY}" r="${f(12.5 * k)}" fill="url(#${p}-peau)">${anim('teteY', 'cy')}</circle>
+    <circle cx="${i0.teteX}" cy="${i0.teteY}" r="${f(12.5 * k)}" fill="url(#${p}-peau)">${anim('teteX', 'cx')}${anim('teteY', 'cy')}</circle>
     ${chemin('cheveux', `fill="url(#${p}-cheveux)"`)}
-    <circle cx="${i0.oeilX}" cy="${i0.oeilY}" r="${f(1.4 * k)}" fill="#1c110a">${anim('oeilY', 'cy')}</circle>
+    <circle cx="${i0.oeilX}" cy="${i0.oeilY}" r="${f(1.4 * k)}" fill="#1c110a">${anim('oeilX', 'cx')}${anim('oeilY', 'cy')}</circle>
   </g>`;
 }
 
@@ -199,6 +204,7 @@ export function chrono(p: string, x: number, y: number, r: number, affichage: st
     <text x="${x}" y="${y + r * 0.22}" text-anchor="middle" font-size="${(r * (affichage.length > 4 ? 0.46 : 0.62)).toFixed(0)}" font-weight="700" fill="${couleur}" font-family="system-ui">${affichage}</text>
   </g>`;
 }
+
 
 // ── SVT énergie et muscle ──
 // (05/12/2026) Objets peints des chapitres « énergie » et « muscle » : molécules du lexique (glucose = 6 billes jaunes,
@@ -881,3 +887,404 @@ export function carte(p: string, x: number, y: number, l: number, valeur: string
     <text x="${x + l / 2}" y="${y + h * 0.66}" text-anchor="middle" font-size="${(l * 0.6).toFixed(0)}" fill="${c}" font-family="Georgia, serif">${enseigne}</text>
   </g>`;
 }
+
+// ── Physique ──
+// Objets peints des schémas de physique (ondes, mécanique), 05/12/2026. Mêmes règles : coordonnées absolues, préfixe
+// unique `p`, mouvement par `<animate values>` sur la géométrie. Les ondes suivent leur VRAIE équation y(x, t) : chaque
+// image de l'animation est calculée à son instant, rien n'est dessiné à la main.
+
+/** Un nombre court pour les chemins animés (au demi-pixel : les listes de valeurs restent légères). */
+const nb = (v: number): string => { const r = Math.round(v * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+
+/** Une animation en boucle à partir de la valeur de chaque image (la première est répétée à la fin : boucle sans saut). */
+export function animerValeurs(attr: string, valeurs: (string | number)[], dur: number): string {
+  return `<animate attributeName="${attr}" values="${[...valeurs, valeurs[0]].join(';')}" dur="${dur}s" repeatCount="indefinite"/>`;
+}
+
+/** Les instants des `n` images d'un cycle de `dur` secondes. */
+export function instants(dur: number, n: number): number[] {
+  return Array.from({ length: n }, (_, i) => (i * dur) / n);
+}
+
+/** Une bosse d'impulsion : la source s'écarte puis revient, en θ secondes (0 hors de ]0, θ[). */
+export function bosse(u: number, theta: number, A: number): number {
+  return u > 0 && u < theta ? A * Math.sin((Math.PI * u) / theta) ** 2 : 0;
+}
+
+/** Dégradés de la physique : métaux, plastique noir, bois, verre, eau, glace, flamme. */
+export function defsPhysique(p: string): string {
+  return `<defs>
+    <linearGradient id="${p}-metalV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="0.35" stop-color="#cbd5e1"/><stop offset="0.75" stop-color="#64748b"/><stop offset="1" stop-color="#334155"/></linearGradient>
+    <linearGradient id="${p}-metalH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#475569"/><stop offset="0.4" stop-color="#e2e8f0"/><stop offset="0.7" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
+    <linearGradient id="${p}-laiton" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#78350f"/><stop offset="0.4" stop-color="#fde68a"/><stop offset="0.7" stop-color="#d97706"/><stop offset="1" stop-color="#78350f"/></linearGradient>
+    <linearGradient id="${p}-noir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset="0.5" stop-color="#1f2937"/><stop offset="1" stop-color="#0b0f14"/></linearGradient>
+    <linearGradient id="${p}-bois" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2a86a"/><stop offset="0.6" stop-color="#b7793f"/><stop offset="1" stop-color="#7a4a22"/></linearGradient>
+    <linearGradient id="${p}-boisH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a3216"/><stop offset="0.35" stop-color="#c8894a"/><stop offset="0.6" stop-color="#b0733b"/><stop offset="1" stop-color="#4a2810"/></linearGradient>
+    <linearGradient id="${p}-verre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0f2fe" stop-opacity="0.38"/><stop offset="0.25" stop-color="#e0f2fe" stop-opacity="0.08"/><stop offset="0.8" stop-color="#e0f2fe" stop-opacity="0.05"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0.3"/></linearGradient>
+    <linearGradient id="${p}-eauV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3d9"/><stop offset="0.5" stop-color="#1f7fa8"/><stop offset="1" stop-color="#0b3f5c"/></linearGradient>
+    <radialGradient id="${p}-eau" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#5fbfdf"/><stop offset="0.6" stop-color="#1f7fa8"/><stop offset="1" stop-color="#0b4a6b"/></radialGradient>
+    <linearGradient id="${p}-glace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f9ff"/><stop offset="0.5" stop-color="#bae6fd"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
+    <radialGradient id="${p}-flamme" cx="50%" cy="15%" r="85%"><stop offset="0" stop-color="#fffbeb"/><stop offset="0.3" stop-color="#fde047"/><stop offset="0.65" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}-led" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="#fca5a5"/><stop offset="1" stop-color="#dc2626"/></radialGradient>
+    <radialGradient id="${p}-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f87171" stop-opacity="0.75"/><stop offset="1" stop-color="#f87171" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}-cone" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#9ca3af"/><stop offset="0.7" stop-color="#374151"/><stop offset="1" stop-color="#111827"/></radialGradient>
+    <radialGradient id="${p}-bille" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff7ed"/><stop offset="0.45" stop-color="#fb923c"/><stop offset="1" stop-color="#7c2d12"/></radialGradient>
+    <radialGradient id="${p}-liege" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f5d0a0"/><stop offset="0.6" stop-color="#c08040"/><stop offset="1" stop-color="#6b3f1a"/></radialGradient>
+  </defs>`;
+}
+
+/** Un chemin dont le tracé `d` change à chaque image (le même nombre de points à chaque image). */
+function cheminAnime(ds: string[], dur: number, style: string): string {
+  return `<path d="${ds[0]}" ${style}>${ds.length > 1 ? animerValeurs('d', ds, dur) : ''}</path>`;
+}
+
+/**
+ * Une corde de chanvre tendue de x0 à x1 (repos en y0), qui suit l'élongation `y(x, t)` (vers le HAUT, unités du
+ * schéma) à chaque image : c'est l'équation de l'onde qui fait bouger la corde. Couleurs du lexique (#6b4521 / #c99a5b).
+ */
+export function cordeOndulante(x0: number, x1: number, y0: number, y: (x: number, t: number) => number,
+  { dur = 4, images = 40, pas = 12, epaisseur = 7 }: { dur?: number; images?: number; pas?: number; epaisseur?: number } = {}): string {
+  const xs: number[] = [];
+  for (let x = x0; x < x1; x += pas) xs.push(x);
+  xs.push(x1);
+  const ts = instants(dur, images);
+  const ds = (dy: number) => ts.map(t => 'M' + xs.map(x => `${nb(x)} ${nb(y0 - y(x, t) + dy)}`).join(' L'));
+  return `<g>
+    ${cheminAnime(ds(6), dur, `fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="${epaisseur + 2}" stroke-linecap="round" stroke-linejoin="round"`)}
+    ${cheminAnime(ds(0), dur, `fill="none" stroke="#6b4521" stroke-width="${epaisseur}" stroke-linecap="round" stroke-linejoin="round"`)}
+    ${cheminAnime(ds(-1), dur, `fill="none" stroke="#c99a5b" stroke-width="${epaisseur - 3}" stroke-linecap="round" stroke-linejoin="round"`)}
+  </g>`;
+}
+
+/** Une perle (point M du lexique) sur la corde en x : elle monte et descend sur place, avec la corde. */
+export function perleSurCorde(p: string, x: number, y0: number, y: (x: number, t: number) => number, { dur = 4, images = 40, r = 9 } = {}): string {
+  const cy = instants(dur, images).map(t => nb(y0 - y(x, t)));
+  return `<circle cx="${x}" cy="${cy[0]}" r="${r}" fill="url(#${p}-bille)" stroke="#7c2d12" stroke-width="1">${animerValeurs('cy', cy, dur)}</circle>`;
+}
+
+/**
+ * Un avant-bras et une main qui tiennent une poignée de bois au point `centre(t)` : la main qui agite la corde
+ * (ou pousse le ressort). Le coude suit à moitié, comme un vrai bras. `depuis` : côté d'où vient le bras.
+ */
+export function mainQuiTient(p: string, centre: (t: number) => Pt, { dur = 4, images = 40, manche = '#2563eb', poignee = true, depuis = 'gauche' }:
+  { dur?: number; images?: number; manche?: string; poignee?: boolean; depuis?: 'gauche' | 'bas' } = {}): string {
+  const ts = instants(dur, images);
+  const c = ts.map(centre);
+  const c0 = centre(-1); // position de repos (avant le geste)
+  const coude = (q: Pt): Pt => depuis === 'gauche'
+    ? [c0[0] - 92 + (q[0] - c0[0]) * 0.5, c0[1] + 64 + (q[1] - c0[1]) * 0.4]
+    : [c0[0] - 30 + (q[0] - c0[0]) * 0.5, c0[1] + 96 + (q[1] - c0[1]) * 0.4];
+  const epaule = (q: Pt): Pt => depuis === 'gauche' ? [c0[0] - 150, c0[1] + 120 + (q[1] - c0[1]) * 0.1] : [c0[0] - 60, c0[1] + 170];
+  const avantBras = c.map(q => { const e = coude(q); return `M${nb(e[0])} ${nb(e[1])} L${nb(q[0] - 12)} ${nb(q[1] + 8)}`; });
+  const bras = c.map(q => { const e = coude(q), s = epaule(q); return `M${nb(s[0])} ${nb(s[1])} L${nb(e[0])} ${nb(e[1])}`; });
+  const doigts = c.map(q => `M${nb(q[0] - 2)} ${nb(q[1] - 9)} q7 2 0 6 M${nb(q[0] - 2)} ${nb(q[1] - 3)} q7 2 0 6 M${nb(q[0] - 2)} ${nb(q[1] + 3)} q7 2 0 6`);
+  const pouce = c.map(q => `M${nb(q[0] - 16)} ${nb(q[1] - 4)} Q${nb(q[0] - 8)} ${nb(q[1] - 16)} ${nb(q[0] + 2)} ${nb(q[1] - 11)}`);
+  return `<g>
+    ${cheminAnime(bras, dur, `stroke="${manche}" stroke-width="30" stroke-linecap="round" fill="none"`)}
+    ${cheminAnime(avantBras, dur, `stroke="url(#${p}-membre)" stroke-width="17" stroke-linecap="round" fill="none"`)}
+    ${poignee ? `<rect x="${nb(c[0][0] - 2)}" y="${nb(c[0][1] - 24)}" width="13" height="48" rx="6" fill="url(#${p}-boisH)">${animerValeurs('x', c.map(q => nb(q[0] - 2)), dur)}${animerValeurs('y', c.map(q => nb(q[1] - 24)), dur)}</rect>` : ''}
+    <ellipse cx="${nb(c[0][0] - 6)}" cy="${nb(c[0][1])}" rx="15" ry="14" fill="url(#${p}-peau)">${animerValeurs('cx', c.map(q => nb(q[0] - 6)), dur)}${animerValeurs('cy', c.map(q => nb(q[1])), dur)}</ellipse>
+    ${cheminAnime(doigts, dur, `stroke="#a8673f" stroke-width="1.6" fill="none" stroke-linecap="round"`)}
+    ${cheminAnime(pouce, dur, `stroke="#c98a5c" stroke-width="7" fill="none" stroke-linecap="round"`)}
+  </g>`;
+}
+
+/** Un piquet de bois planté (l'autre bout de la corde y est noué). */
+export function piquet(p: string, x: number, y: number, h = 90): string {
+  return `<g><ellipse cx="${x + 2}" cy="${y + h / 2 + 4}" rx="18" ry="5" fill="url(#${p}-ombre)"/>
+    <rect x="${x - 7}" y="${y - h / 2}" width="14" height="${h}" rx="4" fill="url(#${p}-boisH)"/>
+    <ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="none" stroke="#6b4521" stroke-width="4"/></g>`;
+}
+
+/**
+ * Un capteur optique sur sa tige (boîtier noir, lentille bleue, diode rouge). `allume[i]` (0→1) : la diode et le
+ * faisceau s'allument quand la perturbation passe sous le capteur, image par image.
+ */
+export function capteur(p: string, x: number, yTete: number, ySol: number, allume: number[], dur: number, { bague = '#67e8f9', faisceau = 70 } = {}): string {
+  const op = allume.map(a => a.toFixed(2));
+  return `<g>
+    <ellipse cx="${x + 2}" cy="${ySol + 3}" rx="26" ry="6" fill="url(#${p}-ombre)"/>
+    <rect x="${x - 22}" y="${ySol - 9}" width="44" height="10" rx="4" fill="url(#${p}-noir)"/>
+    <rect x="${x - 3}" y="${yTete + 26}" width="6" height="${ySol - yTete - 34}" fill="url(#${p}-metalH)"/>
+    <rect x="${x - 18}" y="${yTete - 16}" width="36" height="42" rx="6" fill="url(#${p}-noir)" stroke="#000" stroke-opacity="0.5"/>
+    <rect x="${x - 18}" y="${yTete - 2}" width="36" height="5" fill="${bague}"/>
+    <circle cx="${x}" cy="${yTete + 17}" r="6" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.5"/>
+    <circle cx="${x + 9}" cy="${yTete - 9}" r="9" fill="url(#${p}-halo)" opacity="${op[0]}">${animerValeurs('opacity', op, dur)}</circle>
+    <circle cx="${x + 9}" cy="${yTete - 9}" r="3.6" fill="#450a0a"/>
+    <circle cx="${x + 9}" cy="${yTete - 9}" r="3.6" fill="url(#${p}-led)" opacity="${op[0]}">${animerValeurs('opacity', op, dur)}</circle>
+    <line x1="${x}" y1="${yTete + 24}" x2="${x}" y2="${yTete + 24 + faisceau}" stroke="#f87171" stroke-width="2" stroke-dasharray="4 4" opacity="${(0.25 + 0.6 * allume[0]).toFixed(2)}">${animerValeurs('opacity', allume.map(a => (0.25 + 0.6 * a).toFixed(2)), dur)}</line>
+  </g>`;
+}
+
+/** Un afficheur numérique (fond sombre, chiffres verts) ; `visible[i]` : son opacité à chaque image (s'il apparaît). */
+export function afficheur(x: number, y: number, texte: string, { couleur = '#7dfc8a', taille = 22, visible = [] as number[], dur = 1 } = {}): string {
+  const w = texte.length * taille * 0.62 + 18;
+  const op = visible.length ? `opacity="${visible[0]}">${animerValeurs('opacity', visible, dur)}` : '>';
+  return `<g ${op}<rect x="${nb(x - w / 2)}" y="${y - taille}" width="${nb(w)}" height="${nb(taille * 1.45)}" rx="5" fill="#0d1a10" stroke="#4b5563" stroke-width="2"/>
+    <text x="${x}" y="${nb(y + taille * 0.08)}" text-anchor="middle" font-size="${taille}" font-weight="700" fill="${couleur}" font-family="ui-monospace, monospace">${texte}</text></g>`;
+}
+
+/**
+ * Un ressort à boudin horizontal de x0 à x1 (axe y, rayon R, `spires` spires). Chaque demi-spire d'abscisse de repos
+ * x se déplace de ξ(x, t) le long de l'axe : une onde longitudinale (compression qui avance).
+ */
+export function ressortAnime(x0: number, x1: number, y: number, R: number, spires: number, xi: (x: number, t: number) => number,
+  { dur = 2, images = 40 }: { dur?: number; images?: number } = {}): string {
+  const ts = instants(dur, images);
+  const n = 2 * spires, e = 0.55 * (x1 - x0) / spires; // e : largeur apparente des boucles (le ressort est vu de biais)
+  // hélice vue de côté : angle θ, abscisse de repos xr(θ), hauteur y − R·cos θ ; le brin de devant (sin θ > 0)
+  // se bombe vers la droite, celui de derrière vers la gauche. Chaque point se déplace de ξ(xr, t).
+  const brins = (devant: boolean, dy = 0) => ts.map(t => {
+    let d = '';
+    for (let j = devant ? 0 : 1; j < n; j += 2) {
+      d += Array.from({ length: 5 }, (_, k) => {
+        const th = Math.PI * (j + k / 4), xr = x0 + ((x1 - x0) * (j + k / 4)) / n;
+        return `${k ? 'L' : 'M'}${nb(xr + xi(xr, t) + e * Math.sin(th))} ${nb(y - R * Math.cos(th) + dy)}`;
+      }).join(' ') + ' ';
+    }
+    return d.trim();
+  });
+  return `<g>
+    ${cheminAnime(brins(false), dur, 'stroke="#64748b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"')}
+    ${cheminAnime(brins(true), dur, 'stroke="#334155" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"')}
+    ${cheminAnime(brins(true, -1), dur, 'stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"')}
+  </g>`;
+}
+
+/**
+ * Un haut-parleur dans son caisson, tourné vers la droite (vu de trois quarts) : la membrane avance et recule de
+ * `m(t)` (unités du schéma) — c'est elle qui pousse les couches d'air.
+ */
+export function hautParleur(p: string, x: number, y: number, h: number, m: (t: number) => number, { dur = 1, images = 24 } = {}): string {
+  const ts = instants(dur, images);
+  const mv = ts.map(m);
+  return `<g>
+    <ellipse cx="${x - 30}" cy="${y + h / 2 + 18}" rx="${h * 0.55}" ry="9" fill="url(#${p}-ombre)"/>
+    <path d="M${x - 70} ${y - h / 2 - 14} L${x - 6} ${y - h / 2 - 22} L${x - 6} ${y + h / 2 + 22} L${x - 70} ${y + h / 2 + 14} Z" fill="url(#${p}-bois)"/>
+    <path d="M${x - 6} ${y - h / 2 - 22} L${x + 18} ${y - h / 2 - 14} L${x + 18} ${y + h / 2 + 14} L${x - 6} ${y + h / 2 + 22} Z" fill="#1f2937"/>
+    <ellipse cx="${x + 6}" cy="${y}" rx="${h * 0.17}" ry="${h * 0.47}" fill="#0b0f14" stroke="#4b5563" stroke-width="2"/>
+    <ellipse cx="${nb(x + 6 + mv[0] * 0.5)}" cy="${y}" rx="${h * 0.14}" ry="${h * 0.4}" fill="url(#${p}-cone)">${animerValeurs('cx', mv.map(v => nb(x + 6 + v * 0.5)), dur)}</ellipse>
+    <ellipse cx="${nb(x + 8 + mv[0])}" cy="${y}" rx="${h * 0.055}" ry="${h * 0.13}" fill="#4b5563" stroke="#9ca3af" stroke-width="1">${animerValeurs('cx', mv.map(v => nb(x + 8 + v)), dur)}</ellipse>
+  </g>`;
+}
+
+/**
+ * Une sonnette électrique sous une cloche de verre posée sur sa platine, reliée à une pompe à vide avec son
+ * manomètre. `air(t)` (1 → 0) : la part d'air restant ; les grains d'air disparaissent, l'aiguille du manomètre
+ * descend et les arcs du son faiblissent, pendant que le marteau de la sonnette frappe toujours.
+ */
+export function clocheAVide(p: string, x: number, ySol: number, air: (t: number) => number, { dur = 8, images = 32 } = {}): string {
+  const ts = instants(dur, images);
+  const a = ts.map(air);
+  const op = (k: number) => a.map(v => Math.max(0, Math.min(1, v * 1.15 - k * 0.12)).toFixed(2));
+  const grains = [[-60, -60], [-25, -120], [30, -95], [62, -48], [-10, -170], [45, -150], [-55, -130], [10, -60], [-75, -25], [70, -110]]
+    .map(([dx, dy], k) => `<circle cx="${x + dx}" cy="${ySol + dy}" r="4.5" fill="#bae6fd" opacity="${op(k % 5)[0]}">${animerValeurs('opacity', op(k % 5), dur)}</circle>`).join('');
+  const arcs = [0, 1, 2].map(k => {
+    const r = 128 + k * 26;
+    const o = a.map(v => (v * (0.9 - k * 0.22)).toFixed(2));
+    const yc = ySol - 130, c = Math.cos(0.62), s = Math.sin(0.62);
+    return `<path d="M${nb(x - r * c)} ${nb(yc - r * s)} A${r} ${r} 0 0 0 ${nb(x - r * c)} ${nb(yc + r * s)}" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" opacity="${o[0]}">${animerValeurs('opacity', o, dur)}</path>`;
+  }).join('');
+  // aiguille du manomètre : de « 1 bar » (air) à « 0 » (vide)
+  const mx = x + 210, my = ySol - 70, mr = 30;
+  const aig = a.map(v => { const an = Math.PI * (1.15 - 0.85 * v); return [nb(mx + Math.cos(an) * mr * 0.8), nb(my - Math.sin(an) * mr * 0.8)]; });
+  const marteau = [`${x + 22}`, `${x + 12}`];
+  return `<g>
+    <ellipse cx="${x + 40}" cy="${ySol + 16}" rx="190" ry="12" fill="url(#${p}-ombre)"/>
+    <rect x="${x - 125}" y="${ySol}" width="250" height="14" rx="5" fill="url(#${p}-metalV)"/>
+    <path d="M${x + 125} ${ySol + 8} C${x + 165} ${ySol + 10} ${x + 160} ${ySol - 30} ${mx - 22} ${ySol - 32}" fill="none" stroke="#111827" stroke-width="10" stroke-linecap="round"/>
+    <rect x="${mx - 44}" y="${ySol - 30}" width="88" height="44" rx="8" fill="url(#${p}-noir)"/>
+    <circle cx="${mx - 20}" cy="${ySol - 8}" r="11" fill="url(#${p}-metalV)"/><circle cx="${mx + 18}" cy="${ySol - 8}" r="6" fill="#16a34a"/>
+    <circle cx="${mx}" cy="${my}" r="${mr + 5}" fill="url(#${p}-metalV)"/><circle cx="${mx}" cy="${my}" r="${mr}" fill="#fffaf0"/>
+    <path d="M${nb(mx + Math.cos(Math.PI * 1.15) * mr * 0.86)} ${nb(my - Math.sin(Math.PI * 1.15) * mr * 0.86)} A${mr * 0.86} ${mr * 0.86} 0 0 1 ${nb(mx + Math.cos(Math.PI * 0.3) * mr * 0.86)} ${nb(my - Math.sin(Math.PI * 0.3) * mr * 0.86)}" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="2 5"/>
+    <line x1="${mx}" y1="${my}" x2="${aig[0][0]}" y2="${aig[0][1]}" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round">${animerValeurs('x2', aig.map(q => q[0]), dur)}${animerValeurs('y2', aig.map(q => q[1]), dur)}</line>
+    <circle cx="${mx}" cy="${my}" r="3" fill="#111827"/>
+    <rect x="${x - 6}" y="${ySol - 120}" width="12" height="120" fill="url(#${p}-metalH)"/>
+    <path d="M${x - 42} ${ySol - 112} Q${x} ${ySol - 170} ${x + 42} ${ySol - 112} Z" fill="url(#${p}-laiton)"/>
+    <rect x="${x - 34}" y="${ySol - 40}" width="40" height="30" rx="4" fill="url(#${p}-noir)"/>
+    <line x1="${x - 4}" y1="${ySol - 28}" x2="${marteau[0]}" y2="${ySol - 106}" stroke="#94a3b8" stroke-width="3">${animerValeurs('x2', [marteau[0], marteau[1], marteau[0], marteau[1]], 0.16)}</line>
+    <circle cx="${marteau[0]}" cy="${ySol - 108}" r="7" fill="url(#${p}-metalV)">${animerValeurs('cx', [marteau[0], marteau[1], marteau[0], marteau[1]], 0.16)}</circle>
+    ${grains}
+    <path d="M${x - 112} ${ySol} L${x - 112} ${ySol - 150} C${x - 112} ${ySol - 255} ${x + 112} ${ySol - 255} ${x + 112} ${ySol - 150} L${x + 112} ${ySol} Z" fill="url(#${p}-verre)" stroke="#e0f2fe" stroke-opacity="0.75" stroke-width="3"/>
+    <path d="M${x - 92} ${ySol - 20} L${x - 92} ${ySol - 150} C${x - 90} ${ySol - 200} ${x - 60} ${ySol - 222} ${x - 30} ${ySol - 228}" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round"/>
+    <rect x="${x - 10}" y="${ySol - 252}" width="20" height="18" rx="5" fill="url(#${p}-metalV)"/>
+    ${arcs}
+  </g>`;
+}
+
+/**
+ * Un diapason sur sa caisse de résonance, dont les branches vibrent ; une bille pendue à un fil touche une branche et
+ * elle est repoussée à chaque retour : la vibration de la source met la matière voisine en mouvement.
+ */
+export function diapasonEtBille(p: string, x: number, ySol: number, { dur = 1.6, images = 32 } = {}): string {
+  const yb = ySol - 50, h = 190, e = 26; // haut de la caisse, longueur des branches, écart
+  const vib = (s: number) => [0, s, 0, -s].map(v => `M${x - e} ${yb - 28} L${nb(x - e - v)} ${yb - 28 - h} M${x + e} ${yb - 28} L${nb(x + e + v)} ${yb - 28 - h}`);
+  const vibH = (s: number) => [0, s, 0, -s].map(v => `M${x - e + 2} ${yb - 34} L${nb(x - e - v + 2)} ${yb - 22 - h} M${x + e - 2} ${yb - 34} L${nb(x + e + v - 2)} ${yb - 22 - h}`);
+  // pendule : point d'attache, longueur L ; la bille repose contre la branche droite puis s'en écarte (demi-sinus)
+  const ax = x + e + 70, ay = yb - h - 70, L = 175, r = 12;
+  const a0 = Math.asin((ax - (x + e + 9 + r)) / L);
+  const pos = instants(dur, images).map(t => { const an = -a0 + 0.42 * Math.abs(Math.sin(Math.PI * t / dur)); return [nb(ax + Math.sin(an) * L), nb(ay + Math.cos(an) * L)]; });
+  return `<g>
+    <ellipse cx="${x + 30}" cy="${ySol + 4}" rx="150" ry="9" fill="url(#${p}-ombre)"/>
+    <rect x="${x - 110}" y="${yb}" width="220" height="50" rx="6" fill="url(#${p}-bois)"/>
+    <ellipse cx="${x + 80}" cy="${yb + 25}" rx="14" ry="10" fill="#3b2410"/>
+    <rect x="${x - 7}" y="${yb - 30}" width="14" height="32" fill="url(#${p}-metalH)"/>
+    <path d="M${x - e} ${yb - 28} Q${x} ${yb + 8} ${x + e} ${yb - 28}" fill="none" stroke="#475569" stroke-width="14"/>
+    <path d="${vib(2.5)[0]}" stroke="#475569" stroke-width="14" stroke-linecap="round" fill="none">${animerValeurs('d', vib(2.5), 0.1)}</path>
+    <path d="${vibH(2.5)[0]}" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" fill="none">${animerValeurs('d', vibH(2.5), 0.1)}</path>
+    <rect x="${ax - 60}" y="${ay - 8}" width="90" height="10" rx="4" fill="url(#${p}-metalV)"/>
+    <line x1="${ax}" y1="${ay}" x2="${pos[0][0]}" y2="${pos[0][1]}" stroke="#e5e7eb" stroke-width="1.5">${animerValeurs('x2', pos.map(q => q[0]), dur)}${animerValeurs('y2', pos.map(q => q[1]), dur)}</line>
+    <circle cx="${pos[0][0]}" cy="${pos[0][1]}" r="${r}" fill="url(#${p}-bille)">${animerValeurs('cx', pos.map(q => q[0]), dur)}${animerValeurs('cy', pos.map(q => q[1]), dur)}</circle>
+  </g>`;
+}
+
+/**
+ * Une cuve d'eau vue en perspective, un compte-gouttes au-dessus : une goutte tombe toutes les `periode` secondes et
+ * des rides circulaires s'étalent à la célérité `v` (unités du schéma par seconde), r = v·(t − t_chute).
+ */
+export function cuveEtGouttes(p: string, cx: number, cy: number, rx: number, ry: number, { v = 120, periode = 1, rides = 4, dur = 0, images = 40, pipette = true } = {}): string {
+  const D = dur || periode * rides;
+  const ts = instants(D, images);
+  const k = ry / rx; // aplatissement de la perspective
+  const tChute = 0.22 * periode; // la goutte touche l'eau à t ≡ tChute (mod période)
+  const clip = `${p}-cuve`;
+  const ride = (j: number) => {
+    const age = ts.map(t => (((t - tChute - j * periode) % D) + D) % D);
+    const R = age.map(u => v * u);
+    const op = age.map((u, i) => (R[i] > rx * 1.05 || u > D - 0.05 ? 0 : Math.max(0, 1 - R[i] / (rx * 1.1))).toFixed(2));
+    return `<ellipse cx="${cx}" cy="${cy}" rx="${nb(R[0])}" ry="${nb(R[0] * k)}" fill="none" stroke="#e0f2fe" stroke-width="3" opacity="${op[0]}" clip-path="url(#${clip})">${animerValeurs('rx', R.map(nb), D)}${animerValeurs('ry', R.map(q => nb(q * k)), D)}${animerValeurs('opacity', op, D)}</ellipse>`;
+  };
+  const yPip = cy - 175;
+  const goutteY = ts.map(t => { const u = ((t % periode) + periode) % periode; return u < tChute ? nb(yPip + 32 + (cy - yPip - 32) * (u / tChute) ** 2) : nb(yPip + 32); });
+  const goutteO = ts.map(t => { const u = ((t % periode) + periode) % periode; return u < tChute || u > 0.8 * periode ? '1' : '0'; });
+  return `<g>
+    <defs><clipPath id="${clip}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>
+    <ellipse cx="${cx}" cy="${cy + ry * 0.35 + 22}" rx="${rx + 20}" ry="${ry * 0.6}" fill="url(#${p}-ombre)"/>
+    <path d="M${cx - rx} ${cy} L${cx - rx} ${cy + 30} A${rx} ${ry} 0 0 0 ${cx + rx} ${cy + 30} L${cx + rx} ${cy} Z" fill="#0b4a6b" stroke="#e0f2fe" stroke-opacity="0.5" stroke-width="2"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${p}-eau)" stroke="#e0f2fe" stroke-opacity="0.7" stroke-width="3"/>
+    <ellipse cx="${cx - rx * 0.35}" cy="${cy - ry * 0.4}" rx="${rx * 0.3}" ry="${ry * 0.18}" fill="#fff" opacity="0.12"/>
+    ${Array.from({ length: rides }, (_, j) => ride(j)).join('')}
+    ${pipette ? `<rect x="${cx - 5}" y="${yPip - 70}" width="10" height="100" rx="4" fill="url(#${p}-verre)" stroke="#e0f2fe" stroke-opacity="0.8" stroke-width="2"/>
+    <rect x="${cx - 4}" y="${yPip - 20}" width="8" height="48" rx="3" fill="#7dd3fc" opacity="0.7"/>
+    <path d="M${cx - 12} ${yPip - 70} Q${cx - 14} ${yPip - 112} ${cx} ${yPip - 114} Q${cx + 14} ${yPip - 112} ${cx + 12} ${yPip - 70} Z" fill="#dc2626"/>
+    <ellipse cx="${cx}" cy="${goutteY[0]}" rx="4.5" ry="6" fill="#7dd3fc" opacity="${goutteO[0]}">${animerValeurs('cy', goutteY, D)}${animerValeurs('opacity', goutteO, D)}</ellipse>` : ''}
+  </g>`;
+}
+
+/** De l'eau vue de côté, de x0 à x1 : sa surface suit y(x, t) (vers le haut) et le fond est en yFond. */
+export function surfaceEau(p: string, x0: number, x1: number, ySurf: number, yFond: number, y: (x: number, t: number) => number,
+  { dur = 4, images = 40, pas = 15 }: { dur?: number; images?: number; pas?: number } = {}): string {
+  const xs: number[] = [];
+  for (let x = x0; x < x1; x += pas) xs.push(x);
+  xs.push(x1);
+  const ts = instants(dur, images);
+  const ligne = (t: number, dy = 0) => xs.map(x => `${nb(x)} ${nb(ySurf - y(x, t) + dy)}`).join(' L');
+  return `<g>
+    ${cheminAnime(ts.map(t => `M${x0} ${yFond} L${ligne(t)} L${x1} ${yFond} Z`), dur, `fill="url(#${p}-eauV)"`)}
+    ${cheminAnime(ts.map(t => `M${ligne(t, 1)}`), dur, 'fill="none" stroke="#e0f2fe" stroke-opacity="0.8" stroke-width="2.5"')}
+  </g>`;
+}
+
+/** Un bouchon de liège qui flotte en (x, y(t)) : il monte et descend sur place quand l'onde passe. */
+export function bouchon(p: string, x: number, y: (t: number) => number, { dur = 4, images = 40 } = {}): string {
+  const cy = instants(dur, images).map(t => nb(y(t)));
+  return `<g><ellipse cx="${x}" cy="${cy[0]}" rx="17" ry="11" fill="url(#${p}-liege)" stroke="#5a3216" stroke-width="1">${animerValeurs('cy', cy, dur)}</ellipse>
+    <ellipse cx="${x - 5}" cy="${cy[0]}" rx="6" ry="3" fill="#fff" opacity="0.35">${animerValeurs('cy', cy.map(c => nb(+c - 4)), dur)}</ellipse></g>`;
+}
+
+/** Une règle graduée en bois clair, de x à x + longueur, un trait tous les `pas` (traits longs tous les 5). */
+export function regle(x: number, y: number, longueur: number, pas: number): string {
+  let traits = '';
+  for (let i = 0, u = x; u <= x + longueur + 0.1; i++, u += pas) traits += `M${nb(u)} ${y} L${nb(u)} ${y + (i % 5 ? 7 : 13)} `;
+  return `<g><rect x="${x - 8}" y="${y}" width="${longueur + 16}" height="22" rx="3" fill="#fde68a" stroke="#a16207" stroke-width="1.2"/>
+    <rect x="${x - 8}" y="${y + 16}" width="${longueur + 16}" height="6" rx="2" fill="#ca8a04" opacity="0.45"/>
+    <path d="${traits.trim()}" stroke="#422006" stroke-width="1.4"/></g>`;
+}
+
+/** Le cadre d'un écran d'oscilloscope (boîtier gris, écran vert sombre, grille nx × ny) ; les traces sont ajoutées par l'appelant. */
+export function ecranOscillo(p: string, x: number, y: number, w: number, h: number, nx = 10, ny = 6): string {
+  let grille = '';
+  for (let i = 1; i < nx; i++) grille += `M${nb(x + (i * w) / nx)} ${y} L${nb(x + (i * w) / nx)} ${y + h} `;
+  for (let j = 1; j < ny; j++) grille += `M${x} ${nb(y + (j * h) / ny)} L${x + w} ${nb(y + (j * h) / ny)} `;
+  return `<g>
+    <defs><radialGradient id="${p}-ecran" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#12382a"/><stop offset="1" stop-color="#06180f"/></radialGradient></defs>
+    <rect x="${x - 14 + 5}" y="${y - 14 + 7}" width="${w + 28}" height="${h + 28}" rx="10" fill="#000" opacity="0.35"/>
+    <rect x="${x - 14}" y="${y - 14}" width="${w + 28}" height="${h + 28}" rx="10" fill="url(#${p}-noir)" stroke="#6b7480" stroke-width="2"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="url(#${p}-ecran)"/>
+    <path d="${grille.trim()}" stroke="#86efac" stroke-opacity="0.16" stroke-width="1"/>
+  </g>`;
+}
+
+/** Une trace lumineuse d'oscilloscope qui se dessine de gauche à droite en `dur` secondes, puis repart (balayage). */
+export function traceBalayee(d: string, couleur: string, longueur: number, dur: number, { images = 30, tenue = 0.25 } = {}): string {
+  const n = images, off = Array.from({ length: n }, (_, i) => { const u = i / (n - 1); return nb(longueur * Math.max(0, 1 - u / (1 - tenue))); });
+  return `<path d="${d}" fill="none" stroke="${couleur}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${nb(longueur)} ${nb(longueur)}" stroke-dashoffset="${off[0]}">
+    <animate attributeName="stroke-dashoffset" values="${off.join(';')}" dur="${dur}s" repeatCount="indefinite"/></path>`;
+}
+
+/**
+ * Un balayage d'écran : un `clipPath` (id donné) dont la largeur suit le temps, de 0 à w entre tDebut et tFin, puis
+ * reste pleine jusqu'à la fin du cycle. Une trace calculée, découpée par lui, s'écrit au même rythme que l'expérience.
+ */
+export function clipBalayage(id: string, x: number, y: number, w: number, h: number, dur: number, { tDebut = 0, tFin = dur, images = 48 } = {}): string {
+  const l = instants(dur, images).map(t => nb(w * Math.max(0, Math.min(1, (t - tDebut) / (tFin - tDebut)))));
+  return `<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${l[0]}" height="${h}">${animerValeurs('width', l, dur)}</rect></clipPath></defs>`;
+}
+
+/** Une flèche de force (vecteur) dont le tracé suit l'objet : `de(t)` → `a(t)`. Couleurs du lexique mécanique. */
+export function flecheAnimee(de: (t: number) => Pt, a: (t: number) => Pt, couleur: string, { dur = 2, images = 30, largeur = 5 } = {}): string {
+  const ts = instants(dur, images);
+  const d = ts.map(t => {
+    const [x0, y0] = de(t), [x1, y1] = a(t);
+    const an = Math.atan2(y1 - y0, x1 - x0), l = 13;
+    const g = [x1 - l * Math.cos(an - 0.45), y1 - l * Math.sin(an - 0.45)], h = [x1 - l * Math.cos(an + 0.45), y1 - l * Math.sin(an + 0.45)];
+    return `M${nb(x0)} ${nb(y0)} L${nb(x1)} ${nb(y1)} M${nb(g[0])} ${nb(g[1])} L${nb(x1)} ${nb(y1)} L${nb(h[0])} ${nb(h[1])}`;
+  });
+  return cheminAnime(d, dur, `stroke="${couleur}" stroke-width="${largeur}" stroke-linecap="round" stroke-linejoin="round" fill="none"`);
+}
+
+/** Un chariot de supermarché (panier grillagé, poignée, roues) décalé de `dx(t)` : il avance avec celui qui le pousse. */
+export function chariot(p: string, x: number, ySol: number, dx: (t: number) => number, { dur = 2, images = 30 } = {}): string {
+  const ts = instants(dur, images), o = ts.map(dx);
+  const d = (f: (g: number) => string) => o.map(f);
+  const panier = d(g => `M${nb(x + g)} ${ySol - 112} L${nb(x + 150 + g)} ${ySol - 112} L${nb(x + 132 + g)} ${ySol - 48} L${nb(x + 16 + g)} ${ySol - 48} Z`);
+  let grille = '';
+  const grilleD = d(g => { grille = ''; for (let i = 1; i < 7; i++) grille += `M${nb(x + 2.3 * i + g + i * 19)} ${ySol - 112} L${nb(x + 16 + g + i * 16.6)} ${ySol - 48} `; return grille + `M${nb(x + 5 + g)} ${ySol - 90} L${nb(x + 144 + g)} ${ySol - 90} M${nb(x + 10 + g)} ${ySol - 69} L${nb(x + 138 + g)} ${ySol - 69}`; });
+  const chassis = d(g => `M${nb(x - 22 + g)} ${ySol - 120} L${nb(x + g)} ${ySol - 112} M${nb(x + 16 + g)} ${ySol - 48} L${nb(x + 22 + g)} ${ySol - 18} L${nb(x + 128 + g)} ${ySol - 18} L${nb(x + 132 + g)} ${ySol - 48}`);
+  const roue = (rx: number) => `<circle cx="${nb(x + rx + o[0])}" cy="${ySol - 9}" r="9" fill="#111827" stroke="#9ca3af" stroke-width="3">${animerValeurs('cx', o.map(g => nb(x + rx + g)), dur)}</circle>`;
+  return `<g>
+    <ellipse cx="${nb(x + 75 + o[0])}" cy="${ySol + 2}" rx="85" ry="6" fill="url(#${p}-ombre)">${animerValeurs('cx', o.map(g => nb(x + 75 + g)), dur)}</ellipse>
+    ${cheminAnime(panier, dur, `fill="#94a3b8" fill-opacity="0.22" stroke="#cbd5e1" stroke-width="4" stroke-linejoin="round"`)}
+    ${cheminAnime(grilleD, dur, 'stroke="#cbd5e1" stroke-opacity="0.75" stroke-width="1.8" fill="none"')}
+    ${cheminAnime(chassis, dur, 'stroke="#94a3b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"')}
+    ${cheminAnime(d(g => `M${nb(x - 30 + g)} ${ySol - 120} L${nb(x - 14 + g)} ${ySol - 120}`), dur, 'stroke="#dc2626" stroke-width="9" stroke-linecap="round" fill="none"')}
+    ${roue(30)}${roue(120)}
+  </g>`;
+}
+
+/**
+ * Une fusée qui décolle, décalée de `dy(t)` vers le haut : flamme qui vacille, gaz éjectés vers le bas. Les gaz
+ * sont poussés vers le bas par la fusée ; ils poussent la fusée vers le haut (3ᵉ loi).
+ */
+export function fusee(p: string, x: number, yBase: number, dy: (t: number) => number, { dur = 3, images = 36 } = {}): string {
+  const ts = instants(dur, images), o = ts.map(dy);
+  const corps = o.map(g => { const b = yBase - g; return `M${x - 22} ${nb(b)} L${x - 22} ${nb(b - 120)} Q${x - 22} ${nb(b - 170)} ${x} ${nb(b - 200)} Q${x + 22} ${nb(b - 170)} ${x + 22} ${nb(b - 120)} L${x + 22} ${nb(b)} Z`; });
+  const ailerons = o.map(g => { const b = yBase - g; return `M${x - 22} ${nb(b - 40)} L${x - 46} ${nb(b + 8)} L${x - 22} ${nb(b)} Z M${x + 22} ${nb(b - 40)} L${x + 46} ${nb(b + 8)} L${x + 22} ${nb(b)} Z`; });
+  const nez = o.map(g => { const b = yBase - g; return `M${x - 17} ${nb(b - 150)} Q${x} ${nb(b - 160)} ${x + 17} ${nb(b - 150)} Q${x + 12} ${nb(b - 178)} ${x} ${nb(b - 198)} Q${x - 12} ${nb(b - 178)} ${x - 17} ${nb(b - 150)} Z`; });
+  const flamme = o.map((g, i) => { const b = yBase - g, l = 70 + 18 * Math.sin(i * 2.1) + 10 * Math.sin(i * 5.3); return `M${x - 17} ${nb(b)} Q${x - 20} ${nb(b + l * 0.5)} ${x} ${nb(b + l)} Q${x + 20} ${nb(b + l * 0.5)} ${x + 17} ${nb(b)} Z`; });
+  const hublot = o.map(g => nb(yBase - g - 105));
+  return `<g>
+    ${cheminAnime(flamme, dur, `fill="url(#${p}-flamme)"`)}
+    ${cheminAnime(ailerons, dur, 'fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"')}
+    ${cheminAnime(corps, dur, `fill="url(#${p}-metalH)" stroke="#334155" stroke-width="1.5"`)}
+    ${cheminAnime(nez, dur, 'fill="#dc2626"')}
+    <circle cx="${x}" cy="${hublot[0]}" r="10" fill="#1e3a8a" stroke="#cbd5e1" stroke-width="3">${animerValeurs('cy', hublot, dur)}</circle>
+  </g>`;
+}
+
+/** Une pose de patineur qui glisse : jambe d'appui tendue, l'autre jambe en arrière, bras écartés. */
+export const POSE_PATINEUR: Pose = { hanche: [0, -82], cou: [10, -132], tete: [15, -149], genouAv: [6, -42], piedAv: [8, 0], genouAr: [-30, -52], piedAr: [-62, -30],
+  coudeAv: [36, -120], mainAv: [62, -112], coudeAr: [-20, -118], mainAr: [-46, -108] };
+/** Une pose de quelqu'un qui pousse : buste penché en avant, bras tendus vers la poignée. */
+export const POSE_POUSSE: Pose = { hanche: [0, -76], cou: [30, -118], tete: [42, -132], genouAv: [24, -44], piedAv: [30, -2], genouAr: [-16, -40], piedAr: [-40, -6],
+  coudeAv: [52, -104], mainAv: [74, -100], coudeAr: [52, -104], mainAr: [74, -100] };
