@@ -1570,3 +1570,440 @@ export function appareilPhoto(p: string, x: number, y: number, flash: number[], 
     <circle cx="${x + 19}" cy="${y - 11}" r="22" fill="#fff" opacity="${op[0]}">${animerValeurs('opacity', op, dur)}</circle>
   </g>`;
 }
+
+// ── Chimie ── (05/12/2026) Verrerie et appareils PEINTS pour les schémas SVG, réutilisables par la SVT.
+// Mêmes formes et mêmes teintes que le lexique des pages canvas (`shared/lexique/lexique-chimie.js`,
+// fiches `docs/lexique-visuel/verrerie.md`, `solutions.md`, `ph-metre.md`, `montage-reflux.md`, `electron.md`).
+// Tout bouge par `<animate values="…">` sur des coordonnées ou une opacité (le nettoyeur de SVGSchemaViewer garde
+// `begin` et `keyTimes`, pas `calcMode`). Coordonnées absolues, jamais de `transform` de groupe.
+
+/** Une teinte de solution : couleur et opacité (celles de `Lexique.chimie.SOLUTIONS` et `BBT`). */
+export type Teinte = readonly [string, number];
+export const TEINTES = {
+  incolore: ['#70c2f8', 0.36], eau: ['#3ca0d2', 0.42], cuivre: ['#3a7bd5', 0.84], permanganate: ['#7b2a8c', 0.9],
+  diiode: ['#8a4b12', 0.9], bbtJaune: ['#f6ce2a', 0.62], bbtVert: ['#40a854', 0.6], bbtBleu: ['#2c60d0', 0.64],
+  melange: ['#fae08c', 0.6], huile: ['#eab308', 0.72], precipite: ['#f1f5f9', 0.85], acide: ['#c8e6a0', 0.45],
+} as const satisfies Record<string, Teinte>;
+
+/** Bleu ciel de l'électron, rose du proton H⁺ (lexique commun). */
+export const COULEUR_ELECTRON = '#60c8fa';
+export const COULEUR_PROTON = '#f472b6';
+
+const c1 = (v: number) => v.toFixed(1);
+/** Un nombre pseudo-aléatoire stable dans [0, 1[ (même dessin à chaque affichage). */
+function alea(i: number): number { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+/** Dégradés communs de la verrerie : verre, reflet, métal, laiton. Une fois par schéma, avec `defsPeinture`. */
+export function defsChimie(p: string): string {
+  return `<defs>
+    <linearGradient id="${p}-verre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0f2fe" stop-opacity="0.28"/><stop offset="0.18" stop-color="#e0f2fe" stop-opacity="0.06"/><stop offset="0.8" stop-color="#e0f2fe" stop-opacity="0.05"/><stop offset="1" stop-color="#e0f2fe" stop-opacity="0.24"/></linearGradient>
+    <linearGradient id="${p}-acier" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b7280"/><stop offset="0.45" stop-color="#e5e7eb"/><stop offset="1" stop-color="#4b5563"/></linearGradient>
+    <linearGradient id="${p}-boitier" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9b1b8"/><stop offset="1" stop-color="#6b737b"/></linearGradient>
+    <linearGradient id="${p}-ecran" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9f0a0"/><stop offset="1" stop-color="#79c36a"/></linearGradient>
+    <linearGradient id="${p}-zinc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c8794"/><stop offset="0.5" stop-color="#d6dde4"/><stop offset="1" stop-color="#6b7480"/></linearGradient>
+    <linearGradient id="${p}-cuivre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a4a24"/><stop offset="0.5" stop-color="#e59a6a"/><stop offset="1" stop-color="#8a3f1e"/></linearGradient>
+    <linearGradient id="${p}-graphite" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f2937"/><stop offset="0.5" stop-color="#6b7280"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <radialGradient id="${p}-electron" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#e0f6ff"/><stop offset="0.45" stop-color="${COULEUR_ELECTRON}"/><stop offset="1" stop-color="#1d6fa5"/></radialGradient>
+    <radialGradient id="${p}-proton" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fde2f0"/><stop offset="0.45" stop-color="${COULEUR_PROTON}"/><stop offset="1" stop-color="#9d2766"/></radialGradient>
+    <radialGradient id="${p}-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff7c2" stop-opacity="0.95"/><stop offset="0.4" stop-color="#fde047" stop-opacity="0.45"/><stop offset="1" stop-color="#fde047" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${p}-ombreC" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  </defs>`;
+}
+
+/** Un dégradé de liquide (plus foncé au fond). */
+function degradeLiquide(id: string, t: Teinte): string {
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t[0]}" stop-opacity="${(t[1] * 0.8).toFixed(2)}"/><stop offset="1" stop-color="${t[0]}" stop-opacity="${Math.min(1, t[1] * 1.15).toFixed(2)}"/></linearGradient>`;
+}
+
+/**
+ * Des bulles qui montent de `yBas` à `yHaut` entre x0 et x1, en boucle (chaque bulle décalée par `begin` négatif).
+ * `periode` : durée d'une montée (s) — plus court = dégagement plus vif. Les bulles ondulent un peu et s'effacent en surface.
+ */
+export function bulles(x0: number, x1: number, yBas: number, yHaut: number, { n = 6, periode = 2, r = [2, 4.5], graine = 1, couleur = '#f0f9ff' }:
+  { n?: number; periode?: number; r?: number[]; graine?: number; couleur?: string } = {}): string {
+  return Array.from({ length: n }, (_, i) => {
+    const a = alea(graine * 31 + i), b = alea(graine * 17 + i * 7);
+    const x = x0 + (x1 - x0) * a, rr = r[0] + (r[1] - r[0]) * b, w = 2 + 3 * b;
+    const dur = periode * (0.8 + 0.4 * alea(graine + i * 3));
+    return `<circle cx="${c1(x)}" cy="${c1(yBas)}" r="${c1(rr)}" fill="${couleur}" fill-opacity="0.25" stroke="${couleur}" stroke-width="1.2" opacity="0">
+      <animate attributeName="cy" values="${c1(yBas)};${c1(yHaut)}" dur="${dur.toFixed(2)}s" begin="${(-dur * i / n).toFixed(2)}s" repeatCount="indefinite"/>
+      <animate attributeName="cx" values="${c1(x)};${c1(x + w)};${c1(x - w)};${c1(x)}" dur="${dur.toFixed(2)}s" begin="${(-dur * i / n).toFixed(2)}s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.95;0.9;0" keyTimes="0;0.1;0.85;1" dur="${dur.toFixed(2)}s" begin="${(-dur * i / n).toFixed(2)}s" repeatCount="indefinite"/>
+    </circle>`;
+  }).join('');
+}
+
+/**
+ * Un bécher peint (verre net, bec verseur, graduations, ménisque, reflet, ombre) ; (x, y) = coin haut gauche.
+ * `niveau` 0→1 ; `teinte` du liquide ; `dedans` : ce qui est DANS le liquide (bulles, lames, comprimé…), peint
+ * entre le liquide et la face avant du verre ; `virage` : une seconde teinte qui apparaît (opacité animée `valeurs`) ;
+ * `palit` : la teinte d'origine qui s'efface (opacité animée), ex. les ions Cu²⁺ bleus consommés.
+ * Renvoie le SVG ; la surface du liquide est en y + h·(1 − niveau).
+ */
+export function becher(p: string, nom: string, x: number, y: number, w: number, h: number,
+  { niveau = 0.6, teinte = TEINTES.incolore as Teinte, dedans = '', virage, palit, graduations = true }:
+  { niveau?: number; teinte?: Teinte; dedans?: string; virage?: { teinte: Teinte; valeurs: string; dur: number; keyTimes?: string };
+    palit?: { valeurs: string; dur: number; keyTimes?: string }; graduations?: boolean } = {}): string {
+  const r = Math.min(10, w * 0.12), b = y + h, ys = y + h * (1 - niveau), e = 2.5;
+  const fond = (yy: number, d: number) => `M${c1(x + d)} ${c1(yy)} L${c1(x + d)} ${c1(b - r)} Q${c1(x + d)} ${c1(b - d)} ${c1(x + r)} ${c1(b - d)} L${c1(x + w - r)} ${c1(b - d)} Q${c1(x + w - d)} ${c1(b - d)} ${c1(x + w - d)} ${c1(b - r)} L${c1(x + w - d)} ${c1(yy)} Z`;
+  const id = `${p}-liq-${nom}`;
+  const grad = Array.from({ length: 4 }, (_, i) => {
+    const gy = b - (h - 12) * (i + 1) / 5;
+    return `<line x1="${c1(x + w - 4)}" y1="${c1(gy)}" x2="${c1(x + w - (i % 2 ? 11 : 16))}" y2="${c1(gy)}" stroke="#e2e8f0" stroke-opacity="0.55" stroke-width="1.4"/>`;
+  }).join('');
+  return `<g>
+    <defs>${degradeLiquide(id, teinte)}${virage ? degradeLiquide(id + '-v', virage.teinte) : ''}</defs>
+    <ellipse cx="${c1(x + w / 2)}" cy="${c1(b + 3)}" rx="${c1(w * 0.62)}" ry="${c1(Math.max(4, w * 0.06))}" fill="url(#${p}-ombreC)"/>
+    <path d="${fond(y, 0)}" fill="#0b1220" fill-opacity="0.35"/>
+    ${niveau > 0 ? `<path d="${fond(ys, e)}" fill="url(#${id})">${palit ? `<animate attributeName="opacity" values="${palit.valeurs}" ${palit.keyTimes ? `keyTimes="${palit.keyTimes}" ` : ''}dur="${palit.dur}s" repeatCount="indefinite"/>` : ''}</path>` : ''}
+    ${virage && niveau > 0 ? `<path d="${fond(ys, e)}" fill="url(#${id}-v)" opacity="0"><animate attributeName="opacity" values="${virage.valeurs}" ${virage.keyTimes ? `keyTimes="${virage.keyTimes}" ` : ''}dur="${virage.dur}s" repeatCount="indefinite"/></path>` : ''}
+    ${niveau > 0 ? `<ellipse cx="${c1(x + w / 2)}" cy="${c1(ys)}" rx="${c1(w / 2 - e)}" ry="${c1(Math.max(2, w * 0.035))}" fill="#e0f2fe" fill-opacity="0.35"/>` : ''}
+    ${dedans}
+    <path d="${fond(y, 0)}" fill="url(#${p}-verre)" stroke="#e2e8f0" stroke-opacity="0.9" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M${c1(x - 7)} ${c1(y - 5)} Q${c1(x - 1)} ${c1(y - 3)} ${c1(x)} ${c1(y + 6)}" fill="none" stroke="#e2e8f0" stroke-opacity="0.9" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="${c1(x)}" y1="${c1(y)}" x2="${c1(x + w + 3)}" y2="${c1(y)}" stroke="#f8fafc" stroke-opacity="0.85" stroke-width="3" stroke-linecap="round"/>
+    <rect x="${c1(x + 5)}" y="${c1(y + 8)}" width="${c1(Math.max(3, w * 0.07))}" height="${c1(h - 22)}" rx="2" fill="#fff" fill-opacity="0.22"/>
+    ${graduations ? grad : ''}
+  </g>`;
+}
+
+/** Un thermomètre à alcool rouge : réservoir en (x, yBas) ; la colonne monte jusqu'à `frac` (0→1), ou oscille entre `de` et `frac` si `dur`. */
+export function thermometre(x: number, yHaut: number, yBas: number, frac: number, { de, dur = 3 }: { de?: number; dur?: number } = {}): string {
+  const L = yBas - yHaut - 10, yc = (f: number) => yBas - 8 - L * f;
+  const graduations = Array.from({ length: 6 }, (_, i) => `<line x1="${c1(x + 5)}" y1="${c1(yc(i / 5))}" x2="${c1(x + (i % 5 === 0 ? 11 : 9))}" y2="${c1(yc(i / 5))}" stroke="#334155" stroke-width="1.2"/>`).join('');
+  const anim = de != null ? `<animate attributeName="y" values="${c1(yc(de))};${c1(yc(frac))};${c1(yc(frac))};${c1(yc(de))}" keyTimes="0;0.45;0.8;1" dur="${dur}s" repeatCount="indefinite"/>`
+    + `<animate attributeName="height" values="${c1(yBas - yc(de))};${c1(yBas - yc(frac))};${c1(yBas - yc(frac))};${c1(yBas - yc(de))}" keyTimes="0;0.45;0.8;1" dur="${dur}s" repeatCount="indefinite"/>` : '';
+  return `<g>
+    <rect x="${c1(x - 6)}" y="${c1(yHaut)}" width="12" height="${c1(yBas - yHaut)}" rx="6" fill="#f8fafc" fill-opacity="0.9" stroke="#94a3b8" stroke-width="1.2"/>
+    ${graduations}
+    <rect x="${c1(x - 2)}" y="${c1(yc(frac))}" width="4" height="${c1(yBas - yc(frac))}" rx="2" fill="#dc2626">${anim}</rect>
+    <circle cx="${c1(x)}" cy="${c1(yBas)}" r="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.2"/>
+    <circle cx="${c1(x - 2.5)}" cy="${c1(yBas - 2.5)}" r="2.2" fill="#fecaca"/>
+    <rect x="${c1(x - 4)}" y="${c1(yHaut + 4)}" width="2" height="${c1(yBas - yHaut - 16)}" rx="1" fill="#fff" fill-opacity="0.7"/>
+  </g>`;
+}
+
+/**
+ * Un pH-mètre peint (boîtier gris, afficheur vert vif) ; (x, y) = coin haut gauche, 120 × 78 à `k` = 1.
+ * `valeurs` : les nombres affichés tour à tour (« 3,4 »…), chacun pendant `dur / valeurs.length` secondes, sans fondu.
+ * `unite` s'écrit sous l'écran (« pH », « mS/m », « hPa ») : c'est l'appareil, pas une phrase.
+ */
+export function phmetre(p: string, x: number, y: number, valeurs: string[], { dur = 4, k = 1, unite = 'pH' }: { dur?: number; k?: number; unite?: string } = {}): string {
+  const w = 130 * k, h = 80 * k, n = valeurs.length;
+  const textes = valeurs.map((v, i) => {
+    // affichée de i/n à (i+1)/n du cycle : deux instants égaux de suite dans keyTimes font un saut net
+    const a = (i / n).toFixed(4), z = ((i + 1) / n).toFixed(4);
+    const op = n > 1 ? `<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;${a};${a};${z};${z};1" dur="${dur}s" repeatCount="indefinite"/>` : '';
+    return `<text x="${c1(x + w / 2)}" y="${c1(y + 37 * k)}" text-anchor="middle" font-size="${c1(26 * k)}" font-weight="700" fill="#0b2a12" font-family="system-ui" opacity="${i === 0 ? 1 : 0}">${v}${op}</text>`;
+  }).join('');
+  return `<g>
+    <rect x="${c1(x + 4)}" y="${c1(y + 6)}" width="${c1(w)}" height="${c1(h)}" rx="${c1(9 * k)}" fill="#000" fill-opacity="0.35"/>
+    <rect x="${c1(x)}" y="${c1(y)}" width="${c1(w)}" height="${c1(h)}" rx="${c1(9 * k)}" fill="url(#${p}-boitier)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="${c1(x + 10 * k)}" y="${c1(y + 9 * k)}" width="${c1(w - 20 * k)}" height="${c1(38 * k)}" rx="${c1(4 * k)}" fill="url(#${p}-ecran)" stroke="#334155" stroke-width="1.2"/>
+    ${textes}
+    <text x="${c1(x + w / 2)}" y="${c1(y + h - 11 * k)}" text-anchor="middle" font-size="${c1((unite.length > 4 ? 15 : 18) * k)}" font-weight="700" fill="#1e293b" font-family="system-ui">${unite}</text>
+    <circle cx="${c1(x + 16 * k)}" cy="${c1(y + h - 16 * k)}" r="${c1(4 * k)}" fill="#334155"/><circle cx="${c1(x + w - 16 * k)}" cy="${c1(y + h - 16 * k)}" r="${c1(4 * k)}" fill="#334155"/>
+  </g>`;
+}
+
+/** Un fil électrique (ou de sonde) : une polyligne noire gainée. */
+export function fil(points: [number, number][], couleur = '#1e293b'): string {
+  const d = points.map((q, i) => `${i ? 'L' : 'M'}${c1(q[0])} ${c1(q[1])}`).join(' ');
+  return `<path d="${d}" fill="none" stroke="${couleur}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.2" stroke-linejoin="round"/>`;
+}
+
+/** La sonde de verre du pH-mètre : tête sombre, tige de verre, boule en bas en (x, yBas). */
+export function sonde(x: number, yHaut: number, yBas: number): string {
+  return `<g>
+    <rect x="${c1(x - 6)}" y="${c1(yHaut)}" width="12" height="26" rx="3" fill="#1e293b"/>
+    <rect x="${c1(x - 4)}" y="${c1(yHaut + 24)}" width="8" height="${c1(yBas - yHaut - 30)}" fill="#e0f2fe" fill-opacity="0.5" stroke="#cbd5e1" stroke-width="1"/>
+    <circle cx="${c1(x)}" cy="${c1(yBas - 5)}" r="6.5" fill="#e0f2fe" fill-opacity="0.55" stroke="#cbd5e1" stroke-width="1.2"/>
+  </g>`;
+}
+
+/** Des points le long d'une polyligne (abscisse curviligne), pour faire voyager une bille dessus. */
+function lePlong(points: [number, number][], m: number): [number, number][] {
+  const L: number[] = [0];
+  for (let i = 1; i < points.length; i++) L.push(L[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  const tot = L[L.length - 1];
+  return Array.from({ length: m + 1 }, (_, j) => {
+    const s = tot * j / m;
+    let i = 1; while (i < L.length - 1 && L[i] < s) i++;
+    const t = (s - L[i - 1]) / Math.max(1e-9, L[i] - L[i - 1]);
+    return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
+  });
+}
+
+/** Une bille d'électron (bleu ciel) en (x, y), immobile. */
+export function electron(p: string, x: number, y: number, r = 6): string {
+  return `<circle cx="${c1(x)}" cy="${c1(y)}" r="${c1(r)}" fill="url(#${p}-electron)" stroke="#0c4a6e" stroke-width="0.8"/>`;
+}
+
+/**
+ * Des billes qui voyagent le long d'une polyligne, en boucle, régulièrement espacées : électrons dans un fil
+ * (`couleur` 'electron'), proton H⁺ ('proton'). `dur` : temps d'un parcours complet ; `fondu` : la bille apparaît au
+ * départ et s'efface à l'arrivée (un transfert plutôt qu'un circuit fermé).
+ */
+export function billesQuiVoyagent(p: string, points: [number, number][], { n = 4, dur = 3, r = 6, couleur = 'electron', fondu = false }:
+  { n?: number; dur?: number; r?: number; couleur?: 'electron' | 'proton'; fondu?: boolean } = {}): string {
+  const pts = lePlong(points, Math.max(8, points.length * 6));
+  const xs = pts.map(q => c1(q[0])).join(';'), ys = pts.map(q => c1(q[1])).join(';');
+  return Array.from({ length: n }, (_, i) => {
+    const begin = (-dur * i / n).toFixed(2);
+    const op = fondu ? `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>` : '';
+    return `<circle cx="${c1(pts[0][0])}" cy="${c1(pts[0][1])}" r="${c1(r)}" fill="url(#${p}-${couleur})" stroke="#0f172a" stroke-opacity="0.5" stroke-width="0.8">
+      <animate attributeName="cx" values="${xs}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="${ys}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>${op}
+    </circle>`;
+  }).join('');
+}
+
+/** Une potence de labo : socle, tige d'acier ; (x, yTable) = pied de la tige. */
+export function potence(p: string, x: number, yTable: number, h: number): string {
+  return `<g>
+    <rect x="${c1(x - 34)}" y="${c1(yTable - 9)}" width="74" height="10" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1"/>
+    <rect x="${c1(x - 3)}" y="${c1(yTable - h)}" width="6" height="${c1(h - 8)}" rx="2" fill="url(#${p}-acier)"/>
+  </g>`;
+}
+
+/**
+ * Une burette graduée tenue par une pince ; (x, yHaut) = haut du tube, robinet en yHaut + h. `niveau` 0→1 ; la goutte
+ * se forme au bec et tombe jusqu'à `yChute` toutes les `periode` s (0 : robinet fermé). `potenceX` : la tige qui la tient.
+ */
+export function burette(p: string, x: number, yHaut: number, h: number, { niveau = 0.8, teinte = TEINTES.incolore as Teinte, periode = 1.2, yChute, potenceX }:
+  { niveau?: number; teinte?: Teinte; periode?: number; yChute?: number; potenceX?: number } = {}): string {
+  const yR = yHaut + h, yl = yHaut + 6 + (h - 10) * (1 - niveau), bec = yR + 26;
+  const grads = Array.from({ length: 10 }, (_, i) => { const gy = yHaut + 10 + (h - 16) * i / 9; return `<line x1="${c1(x - 7)}" y1="${c1(gy)}" x2="${c1(x - (i % 5 ? 2 : -1))}" y2="${c1(gy)}" stroke="#e2e8f0" stroke-opacity="0.7" stroke-width="1"/>`; }).join('');
+  const chute = periode > 0 && yChute ? `<ellipse cx="${c1(x)}" cy="${c1(bec + 3)}" rx="3" ry="4" fill="${teinte[0]}" fill-opacity="${Math.max(0.6, teinte[1]).toFixed(2)}" stroke="#e0f2fe" stroke-opacity="0.8" stroke-width="0.8">
+      <animate attributeName="cy" values="${c1(bec + 2)};${c1(bec + 4)};${c1(yChute)};${c1(yChute)}" keyTimes="0;0.55;0.85;1" dur="${periode}s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="2;4.5;4;0" keyTimes="0;0.55;0.85;1" dur="${periode}s" repeatCount="indefinite"/>
+    </ellipse>` : '';
+  return `<g>
+    ${potenceX != null ? `<rect x="${c1(Math.min(potenceX, x))}" y="${c1(yHaut + h * 0.3 - 3)}" width="${c1(Math.abs(potenceX - x))}" height="6" rx="2" fill="url(#${p}-acier)"/><rect x="${c1(x - 9)}" y="${c1(yHaut + h * 0.3 - 7)}" width="18" height="14" rx="3" fill="#475569"/>` : ''}
+    <rect x="${c1(x - 7)}" y="${c1(yHaut)}" width="14" height="${c1(h)}" rx="3" fill="url(#${p}-verre)" stroke="#e2e8f0" stroke-opacity="0.9" stroke-width="1.8"/>
+    <rect x="${c1(x - 5)}" y="${c1(yl)}" width="10" height="${c1(yR - yl - 2)}" fill="${teinte[0]}" fill-opacity="${Math.max(0.45, teinte[1]).toFixed(2)}"/>
+    <ellipse cx="${c1(x)}" cy="${c1(yl)}" rx="5" ry="1.6" fill="#e0f2fe" fill-opacity="0.6"/>
+    ${grads}
+    <path d="M${c1(x - 5)} ${c1(yR)} L${c1(x - 2)} ${c1(yR + 14)} L${c1(x - 1.4)} ${c1(bec)} L${c1(x + 1.4)} ${c1(bec)} L${c1(x + 2)} ${c1(yR + 14)} L${c1(x + 5)} ${c1(yR)} Z" fill="url(#${p}-verre)" stroke="#e2e8f0" stroke-opacity="0.9" stroke-width="1.4"/>
+    <rect x="${c1(x - 14)}" y="${c1(yR + 4)}" width="28" height="7" rx="3" fill="#1e40af" stroke="#172554" stroke-width="1"/>
+    <rect x="${c1(x - 3)}" y="${c1(yR + 1)}" width="6" height="13" rx="2" fill="#e2e8f0"/>
+    ${chute}
+  </g>`;
+}
+
+/** Un agitateur magnétique (boîtier, voyant) et son barreau aimanté qui TOURNE dans le bécher (vu de face : il s'élargit et rétrécit). */
+export function agitateur(p: string, x: number, y: number, w: number, { yBarreau, dur = 0.5 }: { yBarreau?: number; dur?: number } = {}): string {
+  return `<g>
+    <rect x="${c1(x - w / 2 + 4)}" y="${c1(y + 5)}" width="${c1(w)}" height="30" rx="7" fill="#000" fill-opacity="0.35"/>
+    <rect x="${c1(x - w / 2)}" y="${c1(y)}" width="${c1(w)}" height="30" rx="7" fill="url(#${p}-boitier)" stroke="#475569" stroke-width="1.4"/>
+    <rect x="${c1(x - w / 2 + 6)}" y="${c1(y + 2)}" width="${c1(w - 12)}" height="5" rx="2" fill="#e2e8f0" fill-opacity="0.5"/>
+    <circle cx="${c1(x + w / 2 - 16)}" cy="${c1(y + 17)}" r="6" fill="#475569" stroke="#1e293b"/><circle cx="${c1(x - w / 2 + 14)}" cy="${c1(y + 17)}" r="3" fill="#22c55e"/>
+    ${yBarreau != null ? `<rect x="${c1(x - 13)}" y="${c1(yBarreau - 3.5)}" width="26" height="7" rx="3.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1">
+      <animate attributeName="x" values="${c1(x - 13)};${c1(x - 4)};${c1(x - 13)}" dur="${dur}s" repeatCount="indefinite"/>
+      <animate attributeName="width" values="26;8;26" dur="${dur}s" repeatCount="indefinite"/>
+    </rect>` : ''}
+  </g>`;
+}
+
+/**
+ * Une lame de métal (électrode) plongée : (x, yHaut) coin haut gauche, `l` × `h`. `metal` : zinc, cuivre ou graphite.
+ * `ronge` : la lame s'amincit (oxydation : le métal part en ions) ; `depot` : un dépôt de cuivre grossit dessus (réduction).
+ */
+export function lame(p: string, x: number, yHaut: number, l: number, h: number, metal: 'zinc' | 'cuivre' | 'graphite',
+  { ronge = false, depot = false, ySurface, dur = 6 }: { ronge?: boolean; depot?: boolean; ySurface?: number; dur?: number } = {}): string {
+  const ys = ySurface ?? yHaut + h * 0.4, bas = yHaut + h;
+  const rongeA = ronge ? `<animate attributeName="width" values="${c1(l)};${c1(l * 0.62)};${c1(l)}" keyTimes="0;0.95;1" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="x" values="${c1(x)};${c1(x + l * 0.19)};${c1(x)}" keyTimes="0;0.95;1" dur="${dur}s" repeatCount="indefinite"/>` : '';
+  const couche = depot ? `<rect x="${c1(x - 1)}" y="${c1(ys + 2)}" width="${c1(l + 2)}" height="${c1(bas - ys - 2)}" rx="2" fill="#b4532a" opacity="0"><animate attributeName="opacity" values="0;0.95;0" keyTimes="0;0.95;1" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="x" values="${c1(x)};${c1(x - 4)};${c1(x)}" keyTimes="0;0.95;1" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="width" values="${c1(l)};${c1(l + 8)};${c1(l)}" keyTimes="0;0.95;1" dur="${dur}s" repeatCount="indefinite"/></rect>` : '';
+  return `<g>
+    <rect x="${c1(x)}" y="${c1(ys)}" width="${c1(l)}" height="${c1(bas - ys)}" rx="2" fill="url(#${p}-${metal})" stroke="#0f172a" stroke-opacity="0.5" stroke-width="1">${rongeA}</rect>
+    <rect x="${c1(x)}" y="${c1(yHaut)}" width="${c1(l)}" height="${c1(ys - yHaut + 1)}" rx="2" fill="url(#${p}-${metal})" stroke="#0f172a" stroke-opacity="0.5" stroke-width="1"/>
+    ${couche}
+    <rect x="${c1(x + l * 0.2)}" y="${c1(yHaut + 3)}" width="${c1(Math.max(1.5, l * 0.14))}" height="${c1(h - 8)}" fill="#fff" fill-opacity="0.25"/>
+    <circle cx="${c1(x + l / 2)}" cy="${c1(yHaut + 5)}" r="3" fill="#cbd5e1" stroke="#475569"/>
+  </g>`;
+}
+
+/** Un pont salin : tube de verre en U renversé rempli de gel (KNO₃ ou KCl), coton aux deux bouts. */
+export function pontSalin(x1: number, x2: number, yHaut: number, yBas: number): string {
+  const d = `M${c1(x1)} ${c1(yBas)} L${c1(x1)} ${c1(yHaut + 14)} Q${c1(x1)} ${c1(yHaut)} ${c1(x1 + 14)} ${c1(yHaut)} L${c1(x2 - 14)} ${c1(yHaut)} Q${c1(x2)} ${c1(yHaut)} ${c1(x2)} ${c1(yHaut + 14)} L${c1(x2)} ${c1(yBas)}`;
+  return `<g>
+    <path d="${d}" fill="none" stroke="#e2e8f0" stroke-opacity="0.85" stroke-width="16" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="#fef9c3" stroke-opacity="0.75" stroke-width="11" stroke-linejoin="round"/>
+    <rect x="${c1(x1 - 7)}" y="${c1(yBas - 4)}" width="14" height="7" rx="3" fill="#f8fafc"/><rect x="${c1(x2 - 7)}" y="${c1(yBas - 4)}" width="14" height="7" rx="3" fill="#f8fafc"/>
+  </g>`;
+}
+
+/** Une lampe à incandescence sur son socle ; (x, y) = centre de l'ampoule. `allumee` : le filament rougeoie et un halo pulse. */
+export function lampe(p: string, x: number, y: number, r: number, { allumee = true, dur = 1.6 }: { allumee?: boolean; dur?: number } = {}): string {
+  return `<g>
+    ${allumee ? `<circle cx="${c1(x)}" cy="${c1(y)}" r="${c1(r * 2.4)}" fill="url(#${p}-halo)"><animate attributeName="r" values="${c1(r * 2.1)};${c1(r * 2.7)};${c1(r * 2.1)}" dur="${dur}s" repeatCount="indefinite"/></circle>` : ''}
+    <circle cx="${c1(x)}" cy="${c1(y)}" r="${c1(r)}" fill="${allumee ? '#fef9c3' : '#e0f2fe'}" fill-opacity="${allumee ? 0.92 : 0.25}" stroke="#e2e8f0" stroke-width="1.6"/>
+    <path d="M${c1(x - r * 0.4)} ${c1(y + r * 0.6)} L${c1(x - r * 0.3)} ${c1(y - r * 0.1)} Q${c1(x)} ${c1(y - r * 0.55)} ${c1(x + r * 0.3)} ${c1(y - r * 0.1)} L${c1(x + r * 0.4)} ${c1(y + r * 0.6)}" fill="none" stroke="${allumee ? '#f97316' : '#64748b'}" stroke-width="2"/>
+    <rect x="${c1(x - r * 0.55)}" y="${c1(y + r * 0.8)}" width="${c1(r * 1.1)}" height="${c1(r * 0.7)}" rx="2" fill="#d6d3c4" stroke="#78716c"/>
+    <rect x="${c1(x - r * 1.1)}" y="${c1(y + r * 1.45)}" width="${c1(r * 2.2)}" height="${c1(r * 0.55)}" rx="3" fill="#334155"/>
+    <ellipse cx="${c1(x - r * 0.35)}" cy="${c1(y - r * 0.4)}" rx="${c1(r * 0.22)}" ry="${c1(r * 0.35)}" fill="#fff" fill-opacity="0.55"/>
+  </g>`;
+}
+
+/** Un générateur de tension continue (boîtier, bornes + rouge et − noire) ; (x, y) coin haut gauche, 110 × 60. */
+export function generateur(x: number, y: number): string {
+  return `<g>
+    <rect x="${c1(x + 4)}" y="${c1(y + 5)}" width="110" height="60" rx="8" fill="#000" fill-opacity="0.35"/>
+    <rect x="${c1(x)}" y="${c1(y)}" width="110" height="60" rx="8" fill="#1f2937" stroke="#475569" stroke-width="1.5"/>
+    <rect x="${c1(x + 10)}" y="${c1(y + 8)}" width="54" height="20" rx="3" fill="#0b1220" stroke="#334155"/>
+    <text x="${c1(x + 37)}" y="${c1(y + 24)}" text-anchor="middle" font-size="17" font-weight="700" fill="#f87171" font-family="system-ui">6,0 V</text>
+    <circle cx="${c1(x + 86)}" cy="${c1(y + 18)}" r="9" fill="#334155" stroke="#94a3b8"/>
+    <circle cx="${c1(x + 24)}" cy="${c1(y + 45)}" r="7" fill="#dc2626" stroke="#7f1d1d"/><circle cx="${c1(x + 86)}" cy="${c1(y + 45)}" r="7" fill="#111827" stroke="#94a3b8"/>
+  </g>`;
+}
+
+/**
+ * Le montage de chauffage à reflux qui BOUT (fiche montage-reflux.md) : chauffe-ballon dont la cuvette rougeoie,
+ * ballon à col droit avec son mélange, pierre ponce et bulles d'ébullition, réfrigérant à boules vertical où l'eau froide
+ * entre en bas et sort en haut, vapeurs qui montent et gouttelettes qui retombent. (cx, yTable) = pied du chauffe-ballon.
+ */
+export function montageReflux(p: string, cx: number, yTable: number, { r = 46, teinte = TEINTES.melange as Teinte, hRefrigerant = 170 } = {}): string {
+  const yc = yTable - 46 - r * 0.72, yCol = yc - r * 0.92, yHautCol = yCol - 26;
+  const yRb = yHautCol, yRh = yRb - hRefrigerant, id = `${p}-reflux`;
+  const boules = Array.from({ length: 5 }, (_, i) => {
+    const by = yRh + 22 + (hRefrigerant - 40) * (i + 0.5) / 5;
+    return `<ellipse cx="${c1(cx)}" cy="${c1(by)}" rx="9" ry="12" fill="#e0f2fe" fill-opacity="0.18" stroke="#e2e8f0" stroke-opacity="0.8" stroke-width="1.4"/>`;
+  }).join('');
+  const gouttes = [0, 1, 2].map(i => {
+    const d = 1.8 + i * 0.4, b = (-d * i / 3).toFixed(2);
+    return `<ellipse cx="${c1(cx + (i - 1) * 2)}" cy="${c1(yRh + 40)}" rx="2.2" ry="3" fill="#bae6fd" fill-opacity="0.9" opacity="0">
+      <animate attributeName="cy" values="${c1(yRh + 40)};${c1(yCol)};${c1(yc - r * 0.35)}" keyTimes="0;0.8;1" dur="${d}s" begin="${b}s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.9;1" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></ellipse>`;
+  }).join('');
+  const vapeurs = [0, 1, 2, 3].map(i => {
+    const d = 2.4, b = (-d * i / 4).toFixed(2), x = cx + (i % 2 ? 4 : -4);
+    return `<circle cx="${c1(x)}" cy="${c1(yc - r * 0.4)}" r="5" fill="#f8fafc" fill-opacity="0.4" opacity="0">
+      <animate attributeName="cy" values="${c1(yc - r * 0.4)};${c1(yRh + 50)}" dur="${d}s" begin="${b}s" repeatCount="indefinite"/>
+      <animate attributeName="r" values="4;7;3" dur="${d}s" begin="${b}s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.8;0.5;0" dur="${d}s" begin="${b}s" repeatCount="indefinite"/></circle>`;
+  }).join('');
+  // eau froide du réfrigérant : des tirets qui montent dans le manchon (entrée en bas, sortie en haut)
+  const eau = `<line x1="${c1(cx + 13)}" y1="${c1(yRb - 8)}" x2="${c1(cx + 13)}" y2="${c1(yRh + 8)}" stroke="#60a5fa" stroke-width="3" stroke-dasharray="6 10" stroke-linecap="round"><animate attributeName="stroke-dashoffset" values="0;32" dur="1s" repeatCount="indefinite"/></line>`;
+  return `<g>
+    <defs>${degradeLiquide(id, teinte)}<radialGradient id="${id}-cuve" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#7c2d12"/></radialGradient></defs>
+    ${potence(p, cx - r - 46, yTable, hRefrigerant + 2 * r + 120)}
+    <rect x="${c1(cx - r - 46)}" y="${c1(yRh + 50)}" width="${c1(r + 40)}" height="6" rx="2" fill="url(#${p}-acier)"/><rect x="${c1(cx - 14)}" y="${c1(yRh + 45)}" width="10" height="16" rx="3" fill="#475569"/>
+    <ellipse cx="${c1(cx)}" cy="${c1(yTable + 2)}" rx="${c1(r * 1.5)}" ry="6" fill="url(#${p}-ombreC)"/>
+    <path d="M${c1(cx - r * 1.25)} ${c1(yTable)} L${c1(cx - r * 1.25)} ${c1(yc - r * 0.1)} Q${c1(cx)} ${c1(yc + r * 0.55)} ${c1(cx + r * 1.25)} ${c1(yc - r * 0.1)} L${c1(cx + r * 1.25)} ${c1(yTable)} Z" fill="#27272a" stroke="#52525b" stroke-width="1.5"/>
+    <ellipse cx="${c1(cx)}" cy="${c1(yc + r * 0.55)}" rx="${c1(r * 0.95)}" ry="${c1(r * 0.42)}" fill="url(#${id}-cuve)"><animate attributeName="opacity" values="0.75;1;0.75" dur="1.4s" repeatCount="indefinite"/></ellipse>
+    <circle cx="${c1(cx + r * 0.95)}" cy="${c1(yTable - 14)}" r="4" fill="#ef4444"><animate attributeName="opacity" values="1;0.4;1" dur="1.4s" repeatCount="indefinite"/></circle>
+    <path d="M${c1(cx - r * 0.98)} ${c1(yc + r * 0.05)} A${c1(r)} ${c1(r)} 0 0 0 ${c1(cx + r * 0.98)} ${c1(yc + r * 0.05)} Z" fill="url(#${id})"/>
+    <ellipse cx="${c1(cx)}" cy="${c1(yc + r * 0.05)}" rx="${c1(r * 0.97)}" ry="3" fill="#fef3c7" fill-opacity="0.5"/>
+    <circle cx="${c1(cx - r * 0.2)}" cy="${c1(yc + r * 0.82)}" r="4" fill="#9ca3af"/><circle cx="${c1(cx + r * 0.15)}" cy="${c1(yc + r * 0.86)}" r="3.2" fill="#6b7280"/>
+    ${bulles(cx - r * 0.6, cx + r * 0.6, yc + r * 0.8, yc + r * 0.1, { n: 9, periode: 0.9, r: [1.6, 3.6], graine: 5 })}
+    <path d="M${c1(cx - 9)} ${c1(yHautCol)} L${c1(cx - 9)} ${c1(yc - r * 0.92)} A${c1(r)} ${c1(r)} 0 1 0 ${c1(cx + 9)} ${c1(yc - r * 0.92)} L${c1(cx + 9)} ${c1(yHautCol)}" fill="url(#${p}-verre)" stroke="#e2e8f0" stroke-opacity="0.9" stroke-width="2.2"/>
+    <path d="M${c1(cx - r * 0.65)} ${c1(yc - r * 0.3)} A${c1(r * 0.75)} ${c1(r * 0.75)} 0 0 1 ${c1(cx - r * 0.2)} ${c1(yc - r * 0.72)}" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>
+    ${vapeurs}
+    <rect x="${c1(cx - 17)}" y="${c1(yRh)}" width="34" height="${c1(hRefrigerant)}" rx="6" fill="#bfdbfe" fill-opacity="0.22" stroke="#e2e8f0" stroke-opacity="0.85" stroke-width="2"/>
+    ${eau}${boules}${gouttes}
+    <path d="M${c1(cx + 17)} ${c1(yRb - 16)} L${c1(cx + 42)} ${c1(yRb - 16)} M${c1(cx + 17)} ${c1(yRh + 16)} L${c1(cx + 42)} ${c1(yRh + 16)}" stroke="#e2e8f0" stroke-opacity="0.85" stroke-width="7" stroke-linecap="round"/>
+    <path d="M${c1(cx + 42)} ${c1(yRb - 16)} C${c1(cx + 70)} ${c1(yRb - 16)} ${c1(cx + 70)} ${c1(yRb + 20)} ${c1(cx + 92)} ${c1(yRb + 24)} M${c1(cx + 42)} ${c1(yRh + 16)} C${c1(cx + 70)} ${c1(yRh + 16)} ${c1(cx + 72)} ${c1(yRh - 2)} ${c1(cx + 92)} ${c1(yRh - 6)}" fill="none" stroke="#2563eb" stroke-width="7" stroke-linecap="round"/>
+    <path d="M${c1(cx - 12)} ${c1(yRb - 2)} L${c1(cx + 12)} ${c1(yRb - 2)} L${c1(cx + 10)} ${c1(yRb + 10)} L${c1(cx - 10)} ${c1(yRb + 10)} Z" fill="#475569"/>
+  </g>`;
+}
+
+/** Un comprimé (vu de profil) posé au fond en (x, yFond) ; `effervescent` : il fond en `dur` s en dégageant des bulles de CO₂. */
+export function comprime(x: number, yFond: number, l: number, { effervescent = false, dur = 8, graine = 3, ySurface = yFond - 120 }:
+  { effervescent?: boolean; dur?: number; graine?: number; ySurface?: number } = {}): string {
+  const h = l * 0.32;
+  const fond = effervescent ? `<animate attributeName="width" values="${c1(l)};${c1(l * 0.15)};${c1(l * 0.15)};${c1(l)}" keyTimes="0;0.85;0.97;1" dur="${dur}s" repeatCount="indefinite"/>`
+    + `<animate attributeName="x" values="${c1(x - l / 2)};${c1(x - l * 0.075)};${c1(x - l * 0.075)};${c1(x - l / 2)}" keyTimes="0;0.85;0.97;1" dur="${dur}s" repeatCount="indefinite"/>`
+    + `<animate attributeName="height" values="${c1(h)};${c1(h * 0.3)};${c1(h * 0.3)};${c1(h)}" keyTimes="0;0.85;0.97;1" dur="${dur}s" repeatCount="indefinite"/>`
+    + `<animate attributeName="y" values="${c1(yFond - h)};${c1(yFond - h * 0.3)};${c1(yFond - h * 0.3)};${c1(yFond - h)}" keyTimes="0;0.85;0.97;1" dur="${dur}s" repeatCount="indefinite"/>` : '';
+  return `<g>
+    <rect x="${c1(x - l / 2)}" y="${c1(yFond - h)}" width="${c1(l)}" height="${c1(h)}" rx="${c1(h / 2)}" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2">${fond}</rect>
+    ${effervescent ? bulles(x - l * 0.45, x + l * 0.45, yFond - h, ySurface, { n: 7, periode: 1.4, r: [1.5, 3.5], graine }) : ''}
+  </g>`;
+}
+
+/** De la poudre au fond (même masse que le comprimé) : de petits grains blancs. `effervescent` : beaucoup de bulles vives. */
+export function poudre(x0: number, x1: number, yFond: number, { effervescent = false, ySurface = yFond - 120, graine = 9, dur = 2.4 } = {}): string {
+  const grains = Array.from({ length: 26 }, (_, i) => {
+    const gx = x0 + (x1 - x0) * alea(graine + i), gy = yFond - 2 - 5 * alea(graine * 3 + i);
+    const g = `<circle cx="${c1(gx)}" cy="${c1(gy)}" r="${c1(1.6 + alea(i * 5) * 1.6)}" fill="#f8fafc">`;
+    return effervescent ? `${g}<animate attributeName="opacity" values="1;0;0;1" keyTimes="0;0.8;0.97;1" dur="${dur}s" repeatCount="indefinite"/></circle>` : `${g}</circle>`;
+  }).join('');
+  return `<g>${grains}${effervescent ? bulles(x0, x1, yFond - 3, ySurface, { n: 18, periode: 0.9, r: [1.4, 3.2], graine }) : ''}</g>`;
+}
+
+/** Un glaçon (cube translucide) en (x, y), côté s. */
+export function glacon(x: number, y: number, s: number): string {
+  return `<g><rect x="${c1(x - s / 2)}" y="${c1(y - s / 2)}" width="${c1(s)}" height="${c1(s)}" rx="${c1(s * 0.22)}" fill="#e0f2fe" fill-opacity="0.75" stroke="#f8fafc" stroke-width="1.2"/><path d="M${c1(x - s * 0.3)} ${c1(y - s * 0.25)} L${c1(x - s * 0.05)} ${c1(y - s * 0.3)}" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>`;
+}
+
+/** Un bain (cristallisoir) : eau froide avec glaçons, tiède, ou chaude avec vapeur qui monte. (x, y) coin haut gauche. */
+export function bain(p: string, nom: string, x: number, y: number, w: number, h: number, genre: 'froid' | 'tiede' | 'chaud'): string {
+  const t: Teinte = genre === 'froid' ? ['#7dd3fc', 0.45] : genre === 'chaud' ? ['#fb923c', 0.35] : ['#60a5fa', 0.35];
+  const extra = genre === 'froid' ? glacon(x + w * 0.12, y + h * 0.35, 15) + glacon(x + w * 0.88, y + h * 0.42, 13)
+    : genre === 'chaud' ? [0, 1, 2].map(i => `<path d="M${c1(x + w * (0.2 + 0.3 * i))} ${c1(y)} q6 -10 0 -20 q-6 -10 0 -20" fill="none" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;0.7;0" dur="2.2s" begin="${-0.7 * i}s" repeatCount="indefinite"/><animate attributeName="d" values="M${c1(x + w * (0.2 + 0.3 * i))} ${c1(y)} q6 -10 0 -20 q-6 -10 0 -20;M${c1(x + w * (0.2 + 0.3 * i))} ${c1(y - 14)} q-6 -10 0 -20 q6 -10 0 -20" dur="2.2s" begin="${-0.7 * i}s" repeatCount="indefinite"/></path>`).join('') : '';
+  return becher(p, nom, x, y, w, h, { niveau: 0.62, teinte: t, graduations: false }) + extra;
+}
+
+/** Un manomètre à aiguille (capteur de pression) ; l'aiguille TOURNE de l'angle a0 à a1 (degrés, 0 = vers la gauche) et revient. */
+export function manometre(p: string, x: number, y: number, r: number, { a0 = 20, a1 = 150, dur = 6 } = {}): string {
+  const pt = (a: number, k: number) => [x - Math.cos(a * Math.PI / 180) * r * k, y - Math.sin(a * Math.PI / 180) * r * k];
+  const ticks = Array.from({ length: 9 }, (_, i) => { const a = i * 22.5, [u, v] = pt(a, 0.88), [u2, v2] = pt(a, 0.72); return `<line x1="${c1(u)}" y1="${c1(v)}" x2="${c1(u2)}" y2="${c1(v2)}" stroke="#1e293b" stroke-width="${i % 2 ? 1.2 : 2}"/>`; }).join('');
+  const etapes = Array.from({ length: 9 }, (_, i) => a0 + (a1 - a0) * (1 - Math.exp(-3 * i / 8)) / (1 - Math.exp(-3)));
+  const pts = [...etapes, a0].map(a => pt(a, 0.7));
+  const kt = [...etapes.map((_, i) => (i / 8 * 0.85).toFixed(3)), '1'].join(';');
+  return `<g>
+    <circle cx="${c1(x + 3)}" cy="${c1(y + 4)}" r="${c1(r)}" fill="#000" fill-opacity="0.35"/>
+    <circle cx="${c1(x)}" cy="${c1(y)}" r="${c1(r)}" fill="url(#${p}-acier)" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="${c1(x)}" cy="${c1(y)}" r="${c1(r * 0.86)}" fill="#f8fafc"/>
+    ${ticks}
+    <line x1="${c1(x)}" y1="${c1(y)}" x2="${c1(pts[0][0])}" y2="${c1(pts[0][1])}" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round">
+      <animate attributeName="x2" values="${pts.map(q => c1(q[0])).join(';')}" keyTimes="${kt}" dur="${dur}s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="${pts.map(q => c1(q[1])).join(';')}" keyTimes="${kt}" dur="${dur}s" repeatCount="indefinite"/>
+    </line>
+    <circle cx="${c1(x)}" cy="${c1(y)}" r="3.5" fill="#1e293b"/>
+  </g>`;
+}
+
+/**
+ * Des particules (entités du soluté) qui s'agitent dans un rectangle : `n` billes, `vif` = vitesse de l'agitation
+ * (température), `couleur`. Chaque bille suit un petit trajet fermé pseudo-aléatoire.
+ */
+export function agitation(x0: number, y0: number, x1: number, y1: number, { n = 8, vif = 1, couleur = '#fbbf24', r = 4, graine = 2 } = {}): string {
+  return Array.from({ length: n }, (_, i) => {
+    const pts = Array.from({ length: 5 }, (_, j) => [x0 + r + (x1 - x0 - 2 * r) * alea(graine * 13 + i * 7 + j), y0 + r + (y1 - y0 - 2 * r) * alea(graine * 29 + i * 11 + j * 3)]);
+    pts.push(pts[0]);
+    const d = (3.2 / vif).toFixed(2);
+    return `<circle cx="${c1(pts[0][0])}" cy="${c1(pts[0][1])}" r="${r}" fill="${couleur}" stroke="#0f172a" stroke-opacity="0.4" stroke-width="0.8">
+      <animate attributeName="cx" values="${pts.map(q => c1(q[0])).join(';')}" dur="${d}s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="${pts.map(q => c1(q[1])).join(';')}" dur="${d}s" repeatCount="indefinite"/></circle>`;
+  }).join('');
+}
+
+/** Un compte-gouttes (poire rouge, tube de verre) au-dessus de (x, yBec) ; une goutte tombe jusqu'à `yChute` toutes les `periode` s. */
+export function compteGouttes(x: number, yBec: number, { teinte = TEINTES.incolore as Teinte, yChute, periode = 1.6 }: { teinte?: Teinte; yChute?: number; periode?: number } = {}): string {
+  return `<g>
+    <path d="M${c1(x - 4)} ${c1(yBec - 50)} L${c1(x - 2)} ${c1(yBec)} L${c1(x + 2)} ${c1(yBec)} L${c1(x + 4)} ${c1(yBec - 50)} Z" fill="#e0f2fe" fill-opacity="0.35" stroke="#e2e8f0" stroke-width="1.2"/>
+    <rect x="${c1(x - 8)}" y="${c1(yBec - 78)}" width="16" height="30" rx="8" fill="#b91c1c" stroke="#7f1d1d"/>
+    ${yChute ? `<ellipse cx="${c1(x)}" cy="${c1(yBec + 3)}" rx="3" ry="4" fill="${teinte[0]}" fill-opacity="${Math.max(0.65, teinte[1]).toFixed(2)}" stroke="#e0f2fe" stroke-width="0.8">
+      <animate attributeName="cy" values="${c1(yBec + 2)};${c1(yBec + 4)};${c1(yChute)};${c1(yChute)}" keyTimes="0;0.5;0.8;1" dur="${periode}s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="2;4.5;4;0" keyTimes="0;0.5;0.8;1" dur="${periode}s" repeatCount="indefinite"/></ellipse>` : ''}
+  </g>`;
+}
+
+/**
+ * Un tube à essai gradué (verre, fond rond) ; (x, y) coin haut gauche. `niveau` 0→1 ; `monte` (s) : le liquide monte de 0
+ * à `niveau` en `monte` secondes, y reste, puis le cycle recommence.
+ */
+export function tube(p: string, nom: string, x: number, y: number, w: number, h: number, niveau: number,
+  { teinte = TEINTES.huile as Teinte, monte = 0 }: { teinte?: Teinte; monte?: number } = {}): string {
+  const id = `${p}-tube-${nom}`, b = y + h, r = w / 2, hl = (h - 6) * niveau, yl = b - 3 - hl;
+  const anim = monte > 0 ? `<animate attributeName="y" values="${c1(b - 3)};${c1(yl)};${c1(yl)}" keyTimes="0;0.6;1" dur="${monte}s" repeatCount="indefinite"/><animate attributeName="height" values="0;${c1(hl)};${c1(hl)}" keyTimes="0;0.6;1" dur="${monte}s" repeatCount="indefinite"/>` : '';
+  return `<g>
+    <defs>${degradeLiquide(id, teinte)}<clipPath id="${id}-c"><path d="M${c1(x + 3)} ${c1(y)} L${c1(x + 3)} ${c1(b - r)} A${c1(r - 3)} ${c1(r - 3)} 0 0 0 ${c1(x + w - 3)} ${c1(b - r)} L${c1(x + w - 3)} ${c1(y)} Z"/></clipPath></defs>
+    <ellipse cx="${c1(x + w / 2)}" cy="${c1(b + 3)}" rx="${c1(w * 0.7)}" ry="4" fill="url(#${p}-ombreC)"/>
+    <rect x="${c1(x)}" y="${c1(yl)}" width="${c1(w)}" height="${c1(hl + 3)}" fill="url(#${id})" clip-path="url(#${id}-c)">${anim}</rect>
+    <path d="M${c1(x)} ${c1(y)} L${c1(x)} ${c1(b - r)} A${c1(r)} ${c1(r)} 0 0 0 ${c1(x + w)} ${c1(b - r)} L${c1(x + w)} ${c1(y)}" fill="url(#${p}-verre)" stroke="#e2e8f0" stroke-opacity="0.9" stroke-width="2.2"/>
+    <line x1="${c1(x - 3)}" y1="${c1(y)}" x2="${c1(x + w + 3)}" y2="${c1(y)}" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+    <rect x="${c1(x + 4)}" y="${c1(y + 6)}" width="3" height="${c1(h - r - 10)}" rx="1.5" fill="#fff" fill-opacity="0.3"/>
+  </g>`;
+}
