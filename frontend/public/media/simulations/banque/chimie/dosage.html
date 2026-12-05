@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dosage pH-métrique — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Dosage pH-métrique de l’acide éthanoïque par la soude : montage peint (burette, bécher, agitateur, pH-mètre) et courbe pH = f(V_B) avec la méthode des tangentes"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="banque-chimie.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis légendés, chapitre « Réactions acido-basiques » (2 BAC PC).
+ * Les données du dosage du cours (chimie/acides-bases-tableau/dosage.html) : acide éthanoïque V_A = 20,0 mL, C_A inconnue
+ * (1,0·10⁻² mol/L), soude C_B = 1,0·10⁻² mol/L ; pH initial 3,41 ; V_BE = 20,0 mL ; pH_E ≈ 8,2 ; pKa = 4,8.
+ * Vues (?vue=) :
+ *   montage (défaut) : le montage peint (burette sur potence, bécher, barreau, agitateur, sonde, pH-mètre), la réaction de
+ *            dosage (totale et rapide), la relation à l’équivalence C_A·V_A = C_B·V_BE et le calcul de C_A.
+ *   tangentes : la courbe pH = f(V_B) EXACTE (électroneutralité résolue par dichotomie, pKa 4,8), deux tangentes parallèles
+ *            (V₁ ≈ 17,6 mL et V₂ = 22 mL, même pente calculée), la parallèle à égale distance coupe la courbe en E (20,0 mL ; 8,2) ;
+ *            demi-équivalence V_BE/2 = 10,0 mL → pH = pKa = 4,8 ; indicateur : phénolphtaléine (8,2 – 10) contient pH_E.
+ * Les pièces burette, agitateur et barreau sont COPIÉES de chimie/acides-bases-tableau/dosage.html (objet Mat), pour que le
+ * même objet ait le même dessin (lexique visuel) ; la potence, le bécher, la sonde et le pH-mètre viennent du lexique commun.
+ */
+const { fr } = window.Tableau, B = window.BanqueChimie, LC = window.Lexique.chimie;
+const ecran = B.ecran;
+const { rgba, eclair, sombre } = LC;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ── Le calcul de la courbe (jamais écrit) ── */
+const KA = 10 ** -4.8, KE = 1e-14, CA = 1e-2, VA = 20, CB = 1e-2, VBE = CA * VA / CB;
+function pH(V) {
+  const Ct = CA * VA / (VA + V), Na = CB * V / (VA + V);
+  let lo = 0, hi = 14;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2, h = 10 ** -m; if (Na + h - Ct * KA / (KA + h) - KE / h > 0) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+const derive = V => (pH(V + 1e-3) - pH(V - 1e-3)) / 2e-3;
+const V2 = 22, PENTE = derive(V2);
+const V1 = (() => { let lo = 10, hi = VBE - .01; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (derive(m) < PENTE) lo = m; else hi = m; } return (lo + hi) / 2; })();
+const B1 = pH(V1) - PENTE * V1, B2 = pH(V2) - PENTE * V2, BM = (B1 + B2) / 2;
+const VE = (() => { let a = 15, b = 25; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (pH(m) < PENTE * m + BM) a = m; else b = m; } return (a + b) / 2; })();
+const PH_E = pH(VE), PH_DEMI = pH(VBE / 2);
+
+/* ── Pièces peintes copiées du cours (chimie/acides-bases-tableau/dosage.html, objet Mat) ── */
+const SOUDE = [112, 194, 248, .38];
+const Mat = {
+  burette(ctx, Bu, V, a = 1) {
+    const { x, yH, yR, yp } = Bu, k = (yR - yH) / 50;
+    ctx.save(); ctx.globalAlpha = a;
+    const yl = yH + clamp(V, 0, 50) * k;
+    const g = ctx.createLinearGradient(x - 5, 0, x + 5, 0); g.addColorStop(0, rgba(sombre(SOUDE, .1), 1.6)); g.addColorStop(.5, rgba(eclair(SOUDE, .4), 1.2)); g.addColorStop(1, rgba(SOUDE, 1.8));
+    ctx.fillStyle = g; ctx.fillRect(x - 5, yl, 10, yR - yl);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 5, yl); ctx.lineTo(x + 5, yl); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(x - 6.5, yH - 6, 13, yR - yH + 6, 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,238,250,.5)'; ctx.lineWidth = 1;
+    for (let v = 0; v <= 50; v += 5) { const gy = yH + v * k; ctx.beginPath(); ctx.moveTo(x - 6, gy); ctx.lineTo(x - (v % 10 ? 2 : 0), gy); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 2, yH, 2, yR - yH);
+    ctx.fillStyle = '#3b4148'; ctx.fillRect(x - 3.5, yR, 7, 9); ctx.fillStyle = '#c7ccd2'; ctx.fillRect(x - 12, yR + 2.5, 24, 4);
+    ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - 2, yR + 9); ctx.lineTo(x - .7, yp); ctx.moveTo(x + 2, yR + 9); ctx.lineTo(x + .7, yp); ctx.stroke();
+    ctx.restore();
+  },
+  agitateur(ctx, A, a = 1) {
+    const { x, y, w, h } = A;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 6); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#d9dde1'); g.addColorStop(.18, '#9aa3ab'); g.addColorStop(1, '#5d656d');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
+    LC.sphere(ctx, x + w - 18, y + h * .6, Math.min(7, h * .3), ['#f1f3f5', '#9aa3ab', '#3a4148']);
+    ctx.fillStyle = '#6ee7b7'; ctx.beginPath(); ctx.arc(x + 14, y + h * .6, 3, 0, 7); ctx.fill();
+    ctx.restore();
+  },
+  barreau(ctx, cx, y, angle, a = 1) {
+    const L = 13 + 15 * Math.abs(Math.cos(angle));
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#f4f6f8'; ctx.strokeStyle = 'rgba(60,70,80,.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(cx - L / 2, y - 3.5, L, 7, 3.5); ctx.fill(); ctx.stroke(); ctx.restore();
+  },
+};
+
+/* ── Mise en page ── */
+const BU = { x: 196, yH: 64, yR: 214, yp: 238 };
+const BE = { x: 148, y: 262, w: 96, h: 88 };
+const AG = { x: 136, y: 352, w: 120, h: 28 };
+const PM = { x: 20, y: 96, w: 128, h: 66 };
+const SO = { x: 226, yH: 196, yB: 336 };
+const PX = 330;   // colonne des écritures (montage)
+const G = { x0: 66, y0: 372, w: 384, h: 308, vmax: 40, phmax: 14 };
+const X = v => G.x0 + v / G.vmax * G.w, Y = p => G.y0 - p / G.phmax * G.h;
+const QX = 494;   // colonne des écritures (tangentes)
+
+function etapes(vue) {
+  if (vue === 'tangentes') return [
+    { nom: 'axes', duree: .8, motif: 'les axes : pH en fonction du volume de soude versé' },
+    { nom: 'courbe', duree: 2.6, motif: 'la courbe du pH et son saut', bulle: () => 'Le pH monte lentement, puis saute brusquement près de 20 mL.' },
+    { nom: 'tangentes', duree: 2.4, motif: 'deux tangentes parallèles, de part et d’autre du saut', bulle: () => 'Deux tangentes parallèles, une avant le saut, une après.' },
+    { nom: 'milieu', duree: 2, motif: 'la parallèle à égale distance coupe la courbe en E', bulle: () => 'La droite du milieu coupe la courbe : c’est le point d’équivalence.' },
+    { nom: 'lecture', duree: 1.6, motif: 'E : volume équivalent 20,0 mL et pH ≈ 8,2' },
+    { nom: 'demi', duree: 2, motif: 'à la demi-équivalence (10,0 mL) : pH = pKa = 4,8', bulle: () => 'À la moitié du volume équivalent, le pH vaut le pKa.' },
+    { nom: 'indicateur', duree: 1.4, motif: 'indicateur : sa zone de virage contient le pH à l’équivalence (phénolphtaléine)' },
+  ];
+  return [
+    { nom: 'burette', duree: 1.4, motif: 'la burette : la soude à 1,0·10⁻² mol/L', bulle: () => 'Dans la burette, la solution titrante : la soude.' },
+    { nom: 'becher', duree: 1.4, motif: 'le bécher : 20,0 mL d’acide éthanoïque', bulle: () => 'Dans le bécher, la solution titrée : l’acide.' },
+    { nom: 'mesure', duree: 1.4, motif: 'agitateur, sonde et pH-mètre' },
+    { nom: 'reaction', duree: 1.6, motif: 'la réaction du dosage : totale et rapide' },
+    { nom: 'equivalence', duree: 1.8, motif: 'à l’équivalence : la relation entre les quantités', bulle: () => 'À l’équivalence, les réactifs sont mélangés dans les proportions de l’équation.' },
+    { nom: 'calcul', duree: 1.6, motif: 'la concentration de l’acide : 1,0·10⁻² mol/L' },
+    { nom: 'piege', duree: 1, motif: 'l’équivalence n’est pas pH = 7' },
+  ];
+}
+
+function dessinerMontage(c, D) {
+  const a = n => D.commence(n) ? Math.min(1, D.p(n) * 2) : 0;
+  const aB = a('burette'), aBe = a('becher'), aM = a('mesure');
+  c.direct(() => {
+    const ctx = c.ctx;
+    if (aB > 0) {
+      ctx.save(); ctx.globalAlpha = aB; LC.potence(ctx, 290, 392, 330, { socle: 90, pinces: [{ y: 110, x2: BU.x, ouverture: 9 }] }); ctx.restore();
+      Mat.burette(ctx, BU, 0, aB);
+    }
+    if (aM > 0) Mat.agitateur(ctx, AG, aM);
+    if (aBe > 0) { ctx.save(); ctx.globalAlpha = aBe; LC.becher(ctx, BE, .55, LC.SOLUTIONS.incolore); ctx.restore(); }
+    if (aM > 0 && aBe > 0) Mat.barreau(ctx, BE.x + BE.w / 2, BE.y + BE.h - 9, D.S.t * 7, aM);
+    if (aM > 0) {
+      ctx.save(); ctx.globalAlpha = aM; LC.sonde(ctx, SO.x, SO.yH, SO.yB);
+      ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(SO.x, SO.yH); ctx.bezierCurveTo(SO.x, SO.yH - 40, PM.x + PM.w + 40, PM.y + 30, PM.x + PM.w, PM.y + 34); ctx.stroke();
+      ctx.restore();
+    }
+  });
+  if (aM > 0) LC.phmetre(c, PM, D.p('mesure') < .6 ? '- - -' : '3,41');
+  if (D.commence('burette')) {
+    D.ecrire(c, 'burette');
+    c.texte('burette : soude', 20, 50, { couleur: 'cyan', taille: 16 });
+    c.texte('C_B = 1,0·10⁻² mol/L', 20, 72, { taille: 15 });
+    c.repere('burette', BU.x - 16, BU.yH - 10, 32, BU.yp - BU.yH + 14, 'la burette de soude');
+  }
+  if (D.commence('becher')) {
+    D.ecrire(c, 'becher');
+    c.texte('acide éthanoïque', 20, 300, { couleur: 'cyan', taille: 16 });
+    c.texte('V_A = 20,0 mL', 20, 322, { taille: 15 });
+    c.texte('C_A = ?', 20, 344, { couleur: 'jaune', taille: 16 });
+    c.repere('becher', BE.x - 6, BE.y - 6, BE.w + 12, BE.h + 12, 'le bécher d’acide');
+  }
+  if (D.commence('mesure')) {
+    D.ecrire(c, 'mesure');
+    c.texte('agitateur', 20, 380, { couleur: 'cyan', taille: 15 });
+    c.repere('mesure', PM.x - 4, PM.y - 4, PM.w + 8, PM.h + 8, 'le pH-mètre');
+  }
+  c.texte('Dosage pH-métrique', PX + 205, 34, { couleur: 'jaune', taille: 21, align: 'center' });
+  if (D.commence('reaction')) {
+    D.ecrire(c, 'reaction');
+    c.texte('Réaction du dosage (totale et rapide) :', PX, 76, { taille: 16, max: 410 });
+    c.direct(() => c.texte('CH₃COOH + HO⁻ → CH₃COO⁻ + H₂O', PX + 10, 106, { taille: 19, max: 400 }));
+    c.repere('reaction', PX - 6, 56, 418, 60, 'la réaction du dosage');
+  }
+  if (D.commence('equivalence')) {
+    D.ecrire(c, 'equivalence');
+    c.texte('À l’équivalence : n(acide initial) = n(HO⁻ versé)', PX, 150, { taille: 16, max: 410 });
+    c.rect(PX + 70, 166, 260, 42, { couleur: 'jaune', largeur: 2 });
+    c.texte('C_A·V_A = C_B·V_BE', PX + 200, 194, { couleur: 'jaune', taille: 20, align: 'center' });
+    c.repere('equivalence', PX - 6, 130, 418, 84, 'la relation à l’équivalence');
+  }
+  if (D.commence('calcul')) {
+    D.ecrire(c, 'calcul');
+    c.texte('V_BE = 20,0 mL (lu sur la courbe)', PX, 240, { taille: 16, max: 410 });
+    c.direct(() => B.frac(c, PX, 286, ['C_A = ', { n: 'C_B·V_BE', d: 'V_A' }, ' = ', { n: '1,0·10⁻² × 20,0', d: '20,0' }], { taille: 18, max: 410 }));
+    c.texte('C_A = 1,0·10⁻² mol/L', PX + 30, 334, { couleur: 'vert', taille: 20 });
+    c.repere('calcul', PX - 6, 222, 418, 122, 'le calcul de C_A');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ acide faible : à l’équivalence pH_E ≈ 8,2, pas 7', PX, 378, { couleur: 'rose', taille: 16, max: 410 });
+    c.repere('piege', PX - 6, 360, 418, 26, 'le piège du pH 7');
+  }
+}
+
+function dessinerTangentes(c, D) {
+  c.texte('CH₃COOH + HO⁻ → CH₃COO⁻ + H₂O', 258, 30, { taille: 17, align: 'center' });
+  const L = G.w + 20, H = G.h + 16;
+  c.axe(G.x0, G.y0, G.x0 + L, G.y0, [0, 10, 20, 30, 40].map(v => [v / G.vmax * G.w / L, String(v)]), { taille: 15 });
+  c.axe(G.x0, G.y0, G.x0, G.y0 - H, [2, 4, 6, 8, 10, 12, 14].map(p => [p / G.phmax * G.h / H, String(p)]), { vertical: true, taille: 15 });
+  c.texte('V_B (mL)', G.x0 + L, G.y0 + 40, { couleur: 'faible', taille: 15, align: 'right' });
+  c.texte('pH', G.x0 + 14, G.y0 - H + 10, { couleur: 'faible', taille: 15 });
+  c.repere('axes', G.x0 - 40, G.y0 - H - 10, L + 50, H + 54, 'les axes pH = f(V_B)');
+  if (D.commence('courbe')) {
+    const p = D.p('courbe');
+    c.direct(() => c.courbe(u => [X(u * p * G.vmax), Y(pH(u * p * G.vmax))], 400, { net: true, couleur: 'cyan', largeur: 2.6 }));
+    c.repere('courbe', X(15), Y(11), X(25) - X(15), Y(5) - Y(11), 'le saut de pH');
+  }
+  if (D.commence('tangentes')) {
+    const p = D.p('tangentes');
+    const tr = (V, b, va, vb, k) => c.direct(() => { const e = va + (vb - va) * Math.min(1, p * 2 - k); if (e > va) c.ligne(X(va), Y(PENTE * va + b), X(e), Y(PENTE * e + b), { couleur: 'orange', largeur: 2, pointille: [8, 5] }); });
+    tr(V1, B1, 6, 27, 0); tr(V2, B2, 13, 34, 1);
+    c.direct(() => { c.point(X(V1), Y(pH(V1)), 4.5, 'orange'); if (p > .5) c.point(X(V2), Y(pH(V2)), 4.5, 'orange'); });
+    D.ecrire(c, 'tangentes');
+    c.texte('1) deux tangentes parallèles', QX, 76, { couleur: 'orange', taille: 17, max: 260 });
+    c.texte('avant et après le saut', QX + 20, 100, { couleur: 'orange', taille: 16, max: 240 });
+    c.repere('tangentes', X(6), Y(13), X(34) - X(6), Y(3) - Y(13), 'les deux tangentes');
+  }
+  if (D.commence('milieu')) {
+    const p = D.p('milieu'), va = 9, vb = 31, e = va + (vb - va) * p;
+    c.direct(() => c.ligne(X(va), Y(PENTE * va + BM), X(e), Y(PENTE * e + BM), { couleur: 'jaune', largeur: 2.2 }));
+    D.ecrire(c, 'milieu');
+    c.texte('2) la parallèle à égale distance', QX, 138, { couleur: 'jaune', taille: 17, max: 260 });
+    c.texte('coupe la courbe en E', QX + 20, 162, { couleur: 'jaune', taille: 16, max: 240 });
+    c.repere('milieu', X(9), Y(12), X(31) - X(9), Y(5) - Y(12), 'la droite du milieu');
+  }
+  if (D.commence('lecture')) {
+    const p = D.p('lecture'), a = Math.min(1, p * 2), b = Math.max(0, p * 2 - 1);
+    c.direct(() => {
+      c.point(X(VE), Y(PH_E), 6, 'vert');
+      c.ligne(X(VE), Y(PH_E), X(VE), Y(PH_E) + (G.y0 - Y(PH_E)) * a, { couleur: 'vert', largeur: 1.6, pointille: [5, 5] });
+      if (b > 0) c.ligne(X(VE), Y(PH_E), X(VE) + (G.x0 - X(VE)) * b, Y(PH_E), { couleur: 'vert', largeur: 1.6, pointille: [5, 5] });
+    });
+    c.texte('E', X(VE) + 8, Y(PH_E) + 18, { couleur: 'vert', taille: 18 });
+    D.ecrire(c, 'lecture');
+    c.texte(`V_BE = ${fr(VE, 1)} mL`, QX, 204, { couleur: 'vert', taille: 19 });
+    c.texte(`pH_E ≈ ${fr(PH_E, 1)}`, QX, 232, { couleur: 'vert', taille: 19 });
+    c.repere('lecture', QX - 8, 184, 262, 58, 'les coordonnées de E');
+  }
+  if (D.commence('demi')) {
+    const p = D.p('demi'), V = VBE / 2, a = Math.min(1, p * 2), b = Math.max(0, p * 2 - 1);
+    c.direct(() => {
+      c.ligne(X(V), G.y0, X(V), G.y0 + (Y(PH_DEMI) - G.y0) * a, { couleur: 'rose', largeur: 1.6, pointille: [5, 5] });
+      if (b > 0) c.ligne(X(V), Y(PH_DEMI), X(V) + (G.x0 - X(V)) * b, Y(PH_DEMI), { couleur: 'rose', largeur: 1.6, pointille: [5, 5] });
+      c.point(X(V), Y(PH_DEMI), 5, 'rose');
+    });
+    D.ecrire(c, 'demi');
+    c.texte('à V_BE/2 = 10,0 mL :', QX, 276, { taille: 17, max: 260 });
+    c.texte(`pH = pKa = ${fr(PH_DEMI, 1)}`, QX + 20, 304, { couleur: 'vert', taille: 19, max: 240 });
+    c.repere('demi', QX - 8, 256, 262, 58, 'la demi-équivalence');
+  }
+  if (D.commence('indicateur')) {
+    D.ecrire(c, 'indicateur');
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.fillStyle = 'rgba(236,72,153,.24)'; ctx.fillRect(G.x0 + 1, Y(10), G.w, Y(8.2) - Y(10)); ctx.restore(); });
+    c.texte('phénolphtaléine (8,2 – 10)', X(23.5), Y(9.1) + 5, { couleur: 'rose', taille: 15 });
+    c.texte('indicateur : sa zone de virage', QX, 344, { taille: 16, max: 260 });
+    c.texte('contient pH_E', QX + 20, 368, { taille: 16, max: 240 });
+    c.repere('indicateur', QX - 8, 326, 262, 50, 'le choix de l’indicateur');
+  }
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(41);
+  if (D.S.vue === 'tangentes') dessinerTangentes(c, D); else dessinerMontage(c, D);
+  return c.fin();
+}
+
+function voir(D) {
+  if (D.S.vue === 'tangentes') {
+    const m = ['Croquis : courbe pH = f(V_B) du dosage de 20,0 mL d’acide éthanoïque par la soude 1,0·10⁻² mol/L ; pH initial 3,41, saut vers 20 mL.'];
+    if (D.commence('tangentes')) m.push(`Deux tangentes orange parallèles, à ${fr(V1, 1)} mL et ${V2} mL.`);
+    if (D.commence('milieu')) m.push('La parallèle jaune à égale distance coupe la courbe en E.');
+    if (D.commence('lecture')) m.push(`E : V_BE = ${fr(VE, 1)} mL, pH_E ≈ ${fr(PH_E, 1)}.`);
+    if (D.commence('demi')) m.push(`À 10,0 mL, pH = pKa = ${fr(PH_DEMI, 1)}.`);
+    if (D.commence('indicateur')) m.push('Bande rose : zone de virage de la phénolphtaléine (8,2 – 10), elle contient pH_E.');
+    return m.join(' ');
+  }
+  const m = ['Croquis peint du montage de dosage.'];
+  if (D.commence('burette')) m.push('Burette graduée sur potence : soude C_B = 1,0·10⁻² mol/L.');
+  if (D.commence('becher')) m.push('Bécher : 20,0 mL d’acide éthanoïque, C_A inconnue.');
+  if (D.commence('mesure')) m.push('Agitateur magnétique, sonde, pH-mètre (3,41).');
+  if (D.commence('reaction')) m.push('Écrit : CH₃COOH + HO⁻ → CH₃COO⁻ + H₂O (totale, rapide).');
+  if (D.commence('equivalence')) m.push('Encadré jaune : C_A·V_A = C_B·V_BE.');
+  if (D.commence('calcul')) m.push('V_BE = 20,0 mL, C_A = 1,0·10⁻² mol/L.');
+  if (D.commence('piege')) m.push('Piège : à l’équivalence pH_E ≈ 8,2, pas 7.');
+  return m.join(' ');
+}
+
+window.Deroule({
+  id: 'banque_chimie_dosage', titre: 'Dosage pH-métrique', vues: ['montage', 'tangentes'], etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false, schema: {},
+  depart: D => D.S.vue === 'tangentes' ? 'Sur la courbe, la méthode des tangentes donne le point d’équivalence.' : 'Le montage du dosage, puis la relation à l’équivalence.',
+  messageFin: D => D.S.vue === 'tangentes' ? `E : volume équivalent ${fr(VE, 1)} mL, pH ≈ ${fr(PH_E, 1)} ; à 10,0 mL, pH = pKa = 4,8.` : 'À l’équivalence, la concentration de l’acide vaut 1,0·10⁻² mol/L.',
+  texte: 'Croquis de la banque sur le dosage pH-métrique de l’acide éthanoïque (V_A = 20,0 mL) par la soude (C_B = 1,0·10⁻² mol/L). Vue montage : burette, bécher, agitateur magnétique, sonde et pH-mètre ; réaction du dosage totale et rapide CH₃COOH + HO⁻ → CH₃COO⁻ + H₂O ; à l’équivalence C_A·V_A = C_B·V_BE ; V_BE = 20,0 mL donne C_A = 1,0·10⁻² mol/L ; piège : pH_E ≈ 8,2 et non 7. Vue tangentes : deux tangentes parallèles de part et d’autre du saut, la parallèle à égale distance coupe la courbe en E (V_BE = 20,0 mL ; pH_E ≈ 8,2) ; à la demi-équivalence (10,0 mL) pH = pKa = 4,8 ; l’indicateur convenable a une zone de virage qui contient pH_E (phénolphtaléine 8,2 – 10).',
+  explication: {
+    montage: [
+      { repere: 'burette', texte: 'La burette contient la solution titrante.' },
+      { repere: 'equivalence', texte: 'À l’équivalence, C A fois V A égale C B fois V B E.' },
+      { repere: 'calcul', texte: 'On en tire la concentration de l’acide.' },
+    ],
+    tangentes: [
+      { repere: 'tangentes', texte: 'Deux tangentes parallèles, de part et d’autre du saut.' },
+      { repere: 'milieu', texte: 'La droite du milieu coupe la courbe au point d’équivalence.' },
+      { repere: 'demi', texte: 'À la demi-équivalence, pH égale pKa.' },
+    ],
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quotient de réaction et constante d’équilibre — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les règles d’écriture du quotient de réaction Qr avec trois exemples ; ou Qr qui augmente avec l’avancement jusqu’à la même constante K quelle que soit la concentration"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="banque-chimie.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — chapitre « État d’équilibre d’un système chimique » (2 BAC PC).
+ * Vues (?vue=) :
+ *   regles (défaut, croquis) : Qr = [C]^c·[D]^d/([A]^a·[B]^b) ; l’eau solvant et les solides n’apparaissent pas ; sans unité.
+ *        Exemples : acide éthanoïque + eau ; Zn + Cu²⁺ ; I₂ + 2S₂O₃²⁻ (coefficients 2 → carrés).
+ *   vers_k (à manipuler) : acide éthanoïque de concentration C (curseur) ; en fonction de l’avancement relatif y = x/x_max,
+ *        Qr = C·y²/(1 − y) part de Qr,i = 0 et monte jusqu’à K = 1,6·10⁻⁵ (valeur du cours), atteinte en y = τ :
+ *        τ = 0,013 (0,1 mol/L), 0,039 (10⁻² mol/L), 0,12 (10⁻³ mol/L), 0,33 (10⁻⁴ mol/L). Même K, τ différent.
+ *        Réaction inverse : K′ = 1/K = 6,3·10⁴. Tout est calculé point par point.
+ */
+const { fr } = window.Tableau, sci = window.Deroule.sci, B = window.BanqueChimie;
+const KA = 1.6e-5;
+const LISTE_C = [1e-1, 1e-2, 1e-3, 1e-4];
+const P = { iC: 1 };
+const vueURL = new URLSearchParams(location.search).get('vue');
+const VUE = vueURL === 'vers_k' ? 'vers_k' : 'regles';
+const tauDe = C => { const h = (-KA + Math.sqrt(KA * KA + 4 * KA * C)) / 2; return h / C; };
+const Qr = (C, y) => C * y * y / (1 - y);
+const G = { x0: 70, y0: 356, w: 380, h: 260, ymax: .4, qmax: 2.5e-5 };
+const X = y => G.x0 + y / G.ymax * G.w, Y = q => G.y0 - q / G.qmax * G.h;
+const fT = t => (t < .1 ? fr(t, 3) : fr(t, 2));
+
+function etapes(vue) {
+  if (vue === 'vers_k') return [
+    { nom: 'axes', duree: .8, motif: 'les axes : Qr en fonction de y = x/x max' },
+    { nom: 'courbe', duree: 2.6, motif: 'Qr part de 0 et augmente quand x avance', bulle: () => 'Au départ, aucun produit : Qr,i = 0. Puis Qr augmente.' },
+    { nom: 'K', duree: 1.4, motif: 'Qr s’arrête à K : l’équilibre', bulle: () => 'Qr cesse d’augmenter quand il atteint K : c’est l’équilibre.' },
+    { nom: 'autres', duree: 2, motif: 'les autres concentrations : même K, τ différent', bulle: () => 'Pour d’autres concentrations, Qr s’arrête au même K, mais à un autre τ.' },
+    { nom: 'inverse', duree: 1.2, motif: 'la réaction inverse : K′ = 1/K' },
+    { nom: 'piege', duree: 1, motif: 'K ne dépend que de la température' },
+  ];
+  return [
+    { nom: 'general', duree: 2.2, motif: 'Qr : produits en haut, réactifs en bas, coefficients en exposants', bulle: () => 'Les produits au numérateur, les réactifs au dénominateur, les coefficients deviennent des exposants.' },
+    { nom: 'eau', duree: 2, motif: 'l’eau, solvant, n’apparaît pas', bulle: () => 'L’eau est le solvant : elle n’entre pas dans Qr.' },
+    { nom: 'solides', duree: 1.8, motif: 'les solides n’apparaissent pas', bulle: () => 'Le zinc et le cuivre sont solides : seuls les ions entrent dans Qr.' },
+    { nom: 'exposants', duree: 2, motif: 'coefficient 2 : un carré', bulle: () => 'Un coefficient 2 devient un carré.' },
+    { nom: 'unite', duree: 1, motif: 'Qr sans unité, concentrations en mol/L' },
+  ];
+}
+
+function regles(c, D) {
+  const XQ = 384;
+  const ligne = (nom, y, eq, parts, note, label) => {
+    if (!D.commence(nom)) return;
+    D.ecrire(c, nom);
+    c.texte(eq, 24, y, { taille: 18, max: 340 });
+    B.frac(c, XQ, y, parts, { taille: 19, max: 370 });
+    if (note) c.texte(note, 36, y + 28, { couleur: 'rose', taille: 15, max: 330 });
+    c.repere(nom, 16, y - 34, 740, 70, label);
+  };
+  c.texte('Écrire le quotient de réaction Q_r', 380, 30, { couleur: 'jaune', taille: 21, align: 'center' });
+  ligne('general', 84, 'a A + b B  ⇌  c C + d D', ['Q_r = ', { n: '[C]^{c}·[D]^{d}', d: '[A]^{a}·[B]^{b}' }], 'produits en haut, réactifs en bas', 'la règle générale');
+  ligne('eau', 170, 'CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', ['Q_r = ', { n: '[CH₃COO⁻]·[H₃O⁺]', d: '[CH₃COOH]' }], '⚠ H₂O, le solvant, n’apparaît pas', 'l’eau absente de Qr');
+  ligne('solides', 256, 'Zn + Cu²⁺ ⇌ Zn²⁺ + Cu', ['Q_r = ', { n: '[Zn²⁺]', d: '[Cu²⁺]' }], '⚠ Zn et Cu solides : absents', 'les solides absents de Qr');
+  ligne('exposants', 342, 'I₂ + 2S₂O₃²⁻ ⇌ 2I⁻ + S₄O₆²⁻', ['Q_r = ', { n: '[I⁻]²·[S₄O₆²⁻]', d: '[I₂]·[S₂O₃²⁻]²' }], 'coefficient 2 → carré', 'les coefficients en exposants');
+  if (D.commence('unite')) {
+    D.ecrire(c, 'unite');
+    c.texte('Q_r est sans unité ; [X] en mol/L', 380, 404, { couleur: 'jaune', taille: 17, align: 'center' });
+    c.repere('unite', 200, 384, 360, 28, 'sans unité');
+  }
+}
+
+function versK(c, D) {
+  const C = LISTE_C[P.iC], tau = tauDe(C);
+  const L = G.w + 20, H = G.h + 20;
+  c.axe(G.x0, G.y0, G.x0 + L, G.y0, [0, .1, .2, .3, .4].map(v => [v / G.ymax * G.w / L, fr(v, 1)]), { taille: 15 });
+  c.axe(G.x0, G.y0, G.x0, G.y0 - H, [.5, 1, 1.5, 2].map(v => [v * 1e-5 / G.qmax * G.h / H, fr(v, 1)]), { vertical: true, taille: 15 });
+  c.texte('y = x/x_max', G.x0 + L, G.y0 + 40, { couleur: 'faible', taille: 15, align: 'right' });
+  c.texte('Q_r (×10⁻⁵)', G.x0 + 8, G.y0 - H - 4, { couleur: 'faible', taille: 15 });
+  c.repere('axes', G.x0 - 46, G.y0 - H - 20, L + 56, H + 64, 'Qr en fonction de l’avancement');
+  c.direct(() => c.texte('CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', 380, 26, { taille: 17, align: 'center' }));
+  const yK = Y(KA);
+  if (D.commence('autres')) {
+    const p = D.p('autres');
+    LISTE_C.forEach((Ci, i) => {
+      if (i === P.iC) return;
+      const ti = tauDe(Ci);
+      c.direct(() => {
+        c.courbe(u => [X(u * ti * p), Y(Qr(Ci, u * ti * p))], 60, { net: true, couleur: 'rgba(34,211,238,.4)', largeur: 1.8 });
+        if (p >= 1) { c.point(X(ti), yK, 4, 'jaune'); c.texte(sci(Ci, 0), X(ti) + 2, yK - 10 - (i % 2) * 20, { couleur: 'faible', taille: 14 }); }
+      });
+    });
+  }
+  if (D.commence('courbe')) {
+    const p = D.p('courbe');
+    c.direct(() => {
+      c.courbe(u => [X(u * tau * p), Y(Qr(C, u * tau * p))], 80, { net: true, couleur: 'cyan', largeur: 3 });
+      c.point(X(tau * p), Y(Qr(C, tau * p)), 5, p < 1 ? 'cyan' : 'jaune');
+    });
+    c.repere('courbe', G.x0, yK - 10, X(tau) - G.x0 + 10, G.y0 - yK + 10, 'Qr qui augmente');
+  }
+  if (D.commence('K')) {
+    D.ecrire(c, 'K');
+    c.direct(() => c.ligne(G.x0, yK, G.x0 + G.w, yK, { couleur: 'jaune', largeur: 2, pointille: [7, 6] }));
+    c.texte('K = 1,6·10⁻⁵', G.x0 + G.w + 6, yK - 10, { couleur: 'jaune', taille: 17, align: 'right' });
+    c.direct(() => { c.ligne(X(tau), yK, X(tau), G.y0, { couleur: 'jaune', largeur: 1.4, pointille: [4, 5] }); c.texte(`τ = ${fT(tau)}`, X(tau) + 6, G.y0 - 30, { couleur: 'vert', taille: 16 }); });
+    c.repere('K', G.x0, yK - 40, G.w, 50, 'la constante K');
+  }
+  const PX = 486;
+  if (D.commence('courbe')) { D.ecrire(c, 'courbe'); c.texte('Q_{r,i} = 0 : aucun produit', PX, 84, { taille: 17, max: 270 }); c.texte('puis Q_r augmente avec x', PX, 112, { taille: 17, max: 270 }); }
+  if (D.commence('K')) {
+    const C = LISTE_C[P.iC], tau = tauDe(C);
+    D.ecrire(c, 'K');
+    c.texte('À l’équilibre : Q_{r,éq} = K', PX, 156, { couleur: 'jaune', taille: 18, max: 270 });
+    c.direct(() => c.texte(`C = ${sci(C, 0)} mol/L : τ = ${fT(tau)}`, PX, 186, { couleur: 'vert', taille: 17, max: 270 }));
+  }
+  if (D.commence('autres')) {
+    D.ecrire(c, 'autres');
+    c.texte('autre C : même K,', PX, 230, { taille: 17, max: 270 });
+    c.texte('τ différent (dilué : τ plus grand)', PX, 256, { taille: 17, max: 270 });
+    c.repere('autres', PX - 8, 210, 276, 56, 'même K pour toutes les concentrations');
+  }
+  if (D.commence('inverse')) {
+    D.ecrire(c, 'inverse');
+    B.frac(c, PX, 304, ['sens inverse : K′ = ', { n: '1', d: 'K' }, ' = 6,3·10⁴'], { taille: 17, max: 270 });
+    c.repere('inverse', PX - 8, 280, 276, 44, 'K de la réaction inverse');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ K ne dépend que de la', PX, 356, { couleur: 'rose', taille: 17, max: 270 });
+    c.texte('température, pas de l’état initial', PX + 14, 382, { couleur: 'rose', taille: 17, max: 256 });
+    c.repere('piege', PX - 8, 336, 276, 56, 'le piège');
+  }
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(19);
+  if (D.S.vue === 'vers_k') versK(c, D); else regles(c, D);
+  return c.fin();
+}
+
+function voir(D) {
+  if (D.S.vue === 'vers_k') {
+    const C = LISTE_C[P.iC], tau = tauDe(C), m = [`Acide éthanoïque, C = ${sci(C, 0)} mol/L (curseur). Graphe Qr en fonction de y = x/x_max.`];
+    if (D.commence('courbe')) m.push('Qr part de 0 et monte.');
+    if (D.commence('K')) m.push(`Qr s’arrête sur la droite K = 1,6·10⁻⁵ en y = τ = ${fT(tau)}.`);
+    if (D.commence('autres')) m.push('Les courbes des autres concentrations (pâles) s’arrêtent au même K, à des τ différents.');
+    if (D.commence('inverse')) m.push('Réaction inverse : K′ = 1/K = 6,3·10⁴.');
+    if (D.commence('piege')) m.push('Piège : K ne dépend que de la température.');
+    return m.join(' ');
+  }
+  const m = ['Croquis : règles d’écriture de Qr.'];
+  if (D.commence('general')) m.push('Qr = [C]^c·[D]^d/([A]^a·[B]^b).');
+  if (D.commence('eau')) m.push('Acide éthanoïque : Qr = [CH₃COO⁻]·[H₃O⁺]/[CH₃COOH], l’eau absente.');
+  if (D.commence('solides')) m.push('Zn + Cu²⁺ : Qr = [Zn²⁺]/[Cu²⁺], solides absents.');
+  if (D.commence('exposants')) m.push('I₂ + 2S₂O₃²⁻ : Qr = [I⁻]²·[S₄O₆²⁻]/([I₂]·[S₂O₃²⁻]²).');
+  if (D.commence('unite')) m.push('Qr sans unité.');
+  return m.join(' ');
+}
+
+if (VUE === 'vers_k') {
+  const rC = B.choix({ id: 'C', label: 'C =', liste: LISTE_C, texte: v => `${sci(v, 0)} mol/L`, valeur: P.iC, onchange: v => DER.setParameters({ concentration_mol_l: v }) });
+  document.getElementById('reglage').replaceChildren(rC);
+  window.__rC = rC;
+}
+
+const DER = window.Deroule({
+  id: 'banque_chimie_quotient_reaction', titre: 'Quotient de réaction et constante d’équilibre', vues: ['regles', 'vers_k'], etapes, dessiner, voir,
+  params: () => (VUE === 'vers_k' ? { concentration_mol_l: LISTE_C[P.iC] } : {}),
+  appliquer: p => {
+    if (VUE !== 'vers_k') return false;
+    const v = +p.concentration_mol_l; if (!(v > 0)) return false;
+    let best = 0; LISTE_C.forEach((c, i) => { if (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(LISTE_C[best] / v))) best = i; });
+    P.iC = best; if (window.__rC) window.__rC.maj(best); return true;
+  },
+  schema: { concentration_mol_l: '1e-1 | 1e-2 | 1e-3 | 1e-4 (vue vers_k)' },
+  depart: D => D.S.vue === 'vers_k' ? 'Qr part de zéro et monte jusqu’à K.' : 'Trois règles pour écrire Qr.',
+  accueil: D => D.S.vue === 'vers_k' ? 'Choisis la concentration, puis lance.' : 'Trois règles pour écrire Qr.',
+  apresReglage: () => `C = ${sci(LISTE_C[P.iC], 0)} mol/L : Qr s’arrête au même K = 1,6·10⁻⁵, en τ = ${fT(tauDe(LISTE_C[P.iC]))}.`,
+  messageFin: D => D.S.vue === 'vers_k' ? `Même K = 1,6·10⁻⁵ pour toutes les concentrations ; ici τ = ${fT(tauDe(LISTE_C[P.iC]))}.` : 'Produits en haut, réactifs en bas, ni eau ni solides, coefficients en exposants, sans unité.',
+  texte: 'Visuel de la banque sur le quotient de réaction. Vue regles (croquis) : Qr = [C]^c·[D]^d/([A]^a·[B]^b) ; acide éthanoïque + eau : Qr = [CH₃COO⁻]·[H₃O⁺]/[CH₃COOH] (eau absente) ; Zn + Cu²⁺ : Qr = [Zn²⁺]/[Cu²⁺] (solides absents) ; I₂ + 2S₂O₃²⁻ : Qr = [I⁻]²·[S₄O₆²⁻]/([I₂]·[S₂O₃²⁻]²) ; sans unité. Vue vers_k (à manipuler, curseur C) : Qr = C·y²/(1 − y) monte de Qr,i = 0 jusqu’à K = 1,6·10⁻⁵ ; τ = 0,013 ; 0,039 ; 0,12 ; 0,33 pour C = 10⁻¹ à 10⁻⁴ mol/L ; réaction inverse K′ = 1/K = 6,3·10⁴ ; K ne dépend que de la température.',
+  explication: {
+    regles: [
+      { repere: 'general', texte: 'Les produits en haut, les réactifs en bas, les coefficients en exposants.' },
+      { repere: 'eau', texte: 'L’eau est le solvant : on ne l’écrit pas.' },
+      { repere: 'solides', texte: 'Les solides non plus.' },
+    ],
+    vers_k: [
+      { repere: 'courbe', texte: 'Au départ, pas de produits : Qr vaut zéro.' },
+      { repere: 'K', texte: 'Qr monte jusqu’à K et s’arrête : c’est l’équilibre.' },
+      { repere: 'autres', texte: 'Change la concentration : même K, mais un autre tau.' },
+    ],
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

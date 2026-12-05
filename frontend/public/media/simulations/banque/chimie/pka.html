@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ka, pKa et axe des pKa — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Axe des pKa à la craie : couples de l’eau à 0 et 14, acide méthanoïque, acide éthanoïque, ammonium ; force des acides et des bases ; ou la constante d’une réaction acide-base entre deux couples choisis"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="banque-chimie.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — chapitre « Réactions acido-basiques » (2 BAC PC).
+ * Couples (25 °C) : H₃O⁺/H₂O pKa = 0 ; HCOOH/HCOO⁻ 3,8 ; CH₃COOH/CH₃COO⁻ 4,8 ; NH₄⁺/NH₃ 9,2 ; H₂O/HO⁻ 14.
+ * Vues (?vue=) :
+ *   axe (défaut, croquis) : Ka = [A⁻]éq·[H₃O⁺]éq/[AH]éq, pKa = −log Ka ; axe des pKa ; acide plus fort vers les petits pKa,
+ *        base plus forte vers les grands ; même C = 1,0·10⁻² mol/L : pH calculé (h² + Ka·h − Ka·C = 0) 2,93 contre 3,41.
+ *   constante (à manipuler) : l’acide d’un couple (curseur) et la base d’un autre (curseur) ;
+ *        AH₁ + A₂⁻ ⇌ A₁⁻ + AH₂, K = Ka₁/Ka₂ = 10^(pKa₂ − pKa₁) (avec HO⁻ : K = Ka/Ke). Ex. CH₃COOH + NH₃ : K = 10^4,4 = 2,5·10⁴.
+ */
+const { fr } = window.Tableau, sci = window.Deroule.sci, B = window.BanqueChimie;
+const COUPLES = [
+  { id: 'h3o', AH: 'H₃O⁺', A: 'H₂O', pKa: 0, y: 150 },
+  { id: 'methanoique', AH: 'HCOOH', A: 'HCOO⁻', pKa: 3.8, y: 118 },
+  { id: 'ethanoique', AH: 'CH₃COOH', A: 'CH₃COO⁻', pKa: 4.8, y: 172 },
+  { id: 'ammonium', AH: 'NH₄⁺', A: 'NH₃', pKa: 9.2, y: 150 },
+  { id: 'eau', AH: 'H₂O', A: 'HO⁻', pKa: 14, y: 150 },
+];
+const ACIDES = [1, 2, 3], BASES = [1, 2, 3, 4];   // indices dans COUPLES
+const P = { a: 2, b: 3 };
+const vueURL = new URLSearchParams(location.search).get('vue');
+const VUE = vueURL === 'constante' ? 'constante' : 'axe';
+const AX = { x0: 70, x1: 690, y: 214 };
+const XP = pk => AX.x0 + pk / 14 * (AX.x1 - AX.x0);
+const pH = (pKa, C) => { const Ka = 10 ** -pKa, h = (-Ka + Math.sqrt(Ka * Ka + 4 * Ka * C)) / 2; return -Math.log10(h); };
+
+function etapes(vue) {
+  if (vue === 'constante') return [
+    { nom: 'axe', duree: 1.6, motif: 'l’axe des pKa et ses couples' },
+    { nom: 'choix', duree: 1.4, motif: 'l’acide d’un couple, la base de l’autre', bulle: () => 'On choisit l’acide d’un couple et la base d’un autre.' },
+    { nom: 'equation', duree: 1.4, motif: 'l’équation de la réaction acide-base' },
+    { nom: 'K', duree: 1.8, motif: 'K = Ka₁/Ka₂ = 10^(pKa₂ − pKa₁)', bulle: () => 'K se calcule avec l’écart des pKa.' },
+  ];
+  return [
+    { nom: 'definition', duree: 2, motif: 'Ka et pKa = −log Ka', bulle: () => 'Ka, la constante de la réaction de l’acide avec l’eau ; pKa, moins son logarithme.' },
+    { nom: 'axe', duree: 2.4, motif: 'l’axe des pKa, de 0 (H₃O⁺/H₂O) à 14 (H₂O/HO⁻)' },
+    { nom: 'force', duree: 1.8, motif: 'acide plus fort à gauche, base plus forte à droite', bulle: () => 'Plus le pKa est petit, plus l’acide est fort ; plus il est grand, plus la base est forte.' },
+    { nom: 'comparer', duree: 1.8, motif: 'même concentration : pH et τ comparés' },
+    { nom: 'piege', duree: 1, motif: 'Ka grand ↔ pKa petit' },
+  ];
+}
+
+function axe(c, D, nom, marques = []) {
+  if (!D.commence(nom)) return;
+  D.ecrire(c, nom);
+  c.fleche(AX.x0 - 20, AX.y, AX.x1 + 34, AX.y, { couleur: 'blanc', largeur: 2 });
+  c.texte('pKa', AX.x1 + 40, AX.y + 6, { couleur: 'jaune', taille: 18 });
+  for (const k of COUPLES) {
+    const x = XP(k.pKa), hi = marques.includes(k.id);
+    c.ligne(x, AX.y - 7, x, AX.y + 7, { couleur: 'blanc', largeur: 2, duree: .05 });
+    c.texte(fr(k.pKa, k.pKa % 1 ? 1 : 0), x, AX.y + 28, { taille: 16, align: 'center' });
+    c.ligne(x, AX.y - 9, x, k.y + 8, { couleur: hi ? 'jaune' : 'tresfaible', largeur: 1.2, duree: .05 });
+    const al = k.pKa === 0 ? 'left' : k.pKa === 14 ? 'right' : 'center', dx = k.pKa === 0 ? -14 : k.pKa === 14 ? 14 : 0;
+    c.texte(`${k.AH}/${k.A}`, x + dx, k.y, { couleur: hi ? 'jaune' : 'blanc', taille: 16, align: al });
+  }
+  c.repere('axe', AX.x0 - 30, 96, AX.x1 - AX.x0 + 90, 146, 'l’axe des pKa');
+}
+
+function vueAxe(c, D) {
+  if (D.commence('definition')) {
+    D.ecrire(c, 'definition');
+    B.frac(c, 30, 54, ['Ka = ', { n: '[A⁻]éq·[H₃O⁺]éq', d: '[AH]éq' }], { couleur: 'jaune', taille: 19 });
+    c.texte('pKa = −log Ka     Ka = 10^{−pKa}', 400, 54, { couleur: 'jaune', taille: 19 });
+    c.repere('definition', 24, 22, 700, 52, 'Ka et pKa');
+  }
+  axe(c, D, 'axe');
+  if (D.commence('force')) {
+    D.ecrire(c, 'force');
+    c.fleche(AX.x1, 268, AX.x0, 268, { couleur: 'rose', largeur: 2 });
+    c.texte('acide de plus en plus fort', (AX.x0 + AX.x1) / 2, 260, { couleur: 'rose', taille: 16, align: 'center' });
+    c.fleche(AX.x0, 300, AX.x1, 300, { couleur: 'cyan', largeur: 2 });
+    c.texte('base de plus en plus forte', (AX.x0 + AX.x1) / 2, 322, { couleur: 'cyan', taille: 16, align: 'center' });
+    c.repere('force', AX.x0, 244, AX.x1 - AX.x0, 86, 'la force des acides et des bases');
+  }
+  if (D.commence('comparer')) {
+    D.ecrire(c, 'comparer');
+    const C = 1e-2, p1 = pH(3.8, C), p2 = pH(4.8, C), t1 = 10 ** -p1 / C, t2 = 10 ** -p2 / C;
+    c.texte('Même C = 1,0·10⁻² mol/L :', 30, 360, { taille: 17 });
+    c.texte(`HCOOH : pH = ${fr(p1, 2)}, τ = ${fr(t1, 2)}`, 270, 360, { couleur: 'vert', taille: 17 });
+    c.texte(`CH₃COOH : pH = ${fr(p2, 2)}, τ = ${fr(t2, 3)}`, 500, 360, { couleur: 'vert', taille: 17, max: 250 });
+    c.texte('pKa plus petit → τ plus grand, pH plus petit', 30, 388, { couleur: 'jaune', taille: 17 });
+    c.repere('comparer', 24, 340, 720, 56, 'deux acides comparés');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ Ka grand ↔ pKa petit', 560, 388, { couleur: 'rose', taille: 17 });
+    c.repere('piege', 554, 368, 200, 28, 'le piège');
+  }
+}
+
+function vueConstante(c, D) {
+  const a = COUPLES[ACIDES.includes(P.a) ? P.a : 2], b = COUPLES[P.b];
+  axe(c, D, 'axe', D.commence('choix') ? [a.id, b.id] : []);
+  if (D.commence('choix')) {
+    D.ecrire(c, 'choix');
+    c.direct(() => {
+      const xa = XP(a.pKa), xb = XP(b.pKa);
+      c.point(xa, AX.y, 7, 'rose'); c.point(xb, AX.y, 7, 'cyan');
+      c.texte(`acide : ${a.AH}`, xa, AX.y + 54, { couleur: 'rose', taille: 16, align: xa > 600 ? 'right' : 'center' });
+      c.texte(`base : ${b.A}`, xb, AX.y + 78, { couleur: 'cyan', taille: 16, align: xb > 600 ? 'right' : xb < 120 ? 'left' : 'center' });
+      if (xa !== xb) c.cote(xa, AX.y + 92, xb, AX.y + 92, `écart : ${fr(b.pKa - a.pKa, 1)}`, { couleur: 'jaune', dessous: true, taille: 16 });
+    });
+    c.repere('choix', AX.x0, AX.y + 30, AX.x1 - AX.x0, 90, 'les deux couples choisis');
+  }
+  if (D.commence('equation')) {
+    D.ecrire(c, 'equation');
+    c.direct(() => c.texte(`${a.AH} + ${b.A}  ⇌  ${a.A} + ${b.AH}`, 380, 54, { taille: 20, align: 'center', max: 700 }));
+    c.repere('equation', 60, 28, 640, 36, 'l’équation');
+  }
+  if (D.commence('K')) {
+    D.ecrire(c, 'K');
+    const e = b.pKa - a.pKa, K = 10 ** e;
+    c.direct(() => {
+      const fin = Math.abs(e) < 1e-9 ? ['1'] : ['10', { e: fr(e, 1).replace('-', '−') }, ` ≈ ${sci(K, 1)}`];
+      const w = B.frac(c, 40, 372, ['K = ', { n: 'Ka₁', d: 'Ka₂' }, ' = 10', { e: 'pKa₂ − pKa₁' }, ' = ', ...fin], { couleur: 'vert', taille: 20, max: 560 });
+      if (b.id === 'eau') B.frac(c, 40 + w + 24, 372, ['ici K = ', { n: 'Ka', d: 'Ke' }], { couleur: 'jaune', taille: 18 });
+    });
+    c.repere('K', 30, 344, 700, 44, 'la constante K');
+  }
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(23);
+  if (D.S.vue === 'constante') vueConstante(c, D); else vueAxe(c, D);
+  return c.fin();
+}
+
+function voir(D) {
+  const m = ['Axe des pKa : H₃O⁺/H₂O 0 ; HCOOH/HCOO⁻ 3,8 ; CH₃COOH/CH₃COO⁻ 4,8 ; NH₄⁺/NH₃ 9,2 ; H₂O/HO⁻ 14.'];
+  if (D.S.vue === 'constante') {
+    const a = COUPLES[P.a], b = COUPLES[P.b], e = b.pKa - a.pKa;
+    if (D.commence('choix')) m.push(`Acide choisi : ${a.AH} (pKa ${fr(a.pKa, 1)}) ; base choisie : ${b.A} (pKa ${fr(b.pKa, 1)}).`);
+    if (D.commence('equation')) m.push(`${a.AH} + ${b.A} ⇌ ${a.A} + ${b.AH}.`);
+    if (D.commence('K')) m.push(`K = 10^(${fr(e, 1)}) ≈ ${sci(10 ** e, 1)}.`);
+  } else {
+    if (D.commence('definition')) m.push('Ka = [A⁻]éq·[H₃O⁺]éq/[AH]éq ; pKa = −log Ka.');
+    if (D.commence('force')) m.push('Acide de plus en plus fort vers la gauche, base de plus en plus forte vers la droite.');
+    if (D.commence('comparer')) m.push(`Même C : HCOOH pH ${fr(pH(3.8, .01), 2)}, CH₃COOH pH ${fr(pH(4.8, .01), 2)}.`);
+  }
+  return m.join(' ');
+}
+
+if (VUE === 'constante') {
+  const rA = B.choix({ id: 'acide', label: 'Acide :', liste: ACIDES, texte: i => COUPLES[i].AH, valeur: ACIDES.indexOf(P.a), onchange: i => DER.setParameters({ acide: COUPLES[i].id }) });
+  const rB = B.choix({ id: 'base', label: 'Base :', liste: BASES, texte: i => COUPLES[i].A, valeur: BASES.indexOf(P.b), onchange: i => DER.setParameters({ base: COUPLES[i].id }) });
+  document.getElementById('reglage').replaceChildren(rA, rB);
+  window.__r = { rA, rB };
+}
+
+const DER = window.Deroule({
+  id: 'banque_chimie_pka', titre: 'Ka, pKa et axe des pKa', vues: ['axe', 'constante'], etapes, dessiner, voir,
+  params: () => (VUE === 'constante' ? { acide: COUPLES[P.a].id, base: COUPLES[P.b].id } : {}),
+  appliquer: p => {
+    if (VUE !== 'constante') return false;
+    let ok = false;
+    const ia = COUPLES.findIndex(k => k.id === p.acide); if (ACIDES.includes(ia)) { P.a = ia; ok = true; }
+    const ib = COUPLES.findIndex(k => k.id === p.base); if (BASES.includes(ib)) { P.b = ib; ok = true; }
+    if (ok && window.__r) { window.__r.rA.maj(ACIDES.indexOf(P.a)); window.__r.rB.maj(BASES.indexOf(P.b)); }
+    return ok;
+  },
+  schema: { acide: 'methanoique | ethanoique | ammonium', base: 'methanoique | ethanoique | ammonium | eau (HO⁻)' },
+  depart: D => D.S.vue === 'constante' ? 'Deux couples, une réaction, une constante.' : 'Ka, pKa et l’axe des pKa.',
+  accueil: D => D.S.vue === 'constante' ? 'Choisis l’acide et la base, puis lance.' : 'Ka, pKa et l’axe des pKa.',
+  apresReglage: () => { const a = COUPLES[P.a], b = COUPLES[P.b], e = b.pKa - a.pKa; return `${a.AH} + ${b.A} : K = 10^(${fr(e, 1)}) ≈ ${sci(10 ** e, 1)}.`; },
+  messageFin: D => { if (D.S.vue !== 'constante') return 'Petit pKa : acide fort ; grand pKa : base forte.'; const a = COUPLES[P.a], b = COUPLES[P.b], e = b.pKa - a.pKa; return `K = Ka₁/Ka₂ = 10^(${fr(e, 1)}) ≈ ${sci(10 ** e, 1)}.`; },
+  texte: 'Visuel de la banque. Vue axe (croquis) : Ka = [A⁻]éq·[H₃O⁺]éq/[AH]éq, pKa = −log Ka ; axe des pKa (H₃O⁺/H₂O 0, HCOOH/HCOO⁻ 3,8, CH₃COOH/CH₃COO⁻ 4,8, NH₄⁺/NH₃ 9,2, H₂O/HO⁻ 14) ; acide plus fort aux petits pKa, base plus forte aux grands ; même C = 1,0·10⁻² mol/L : HCOOH pH 2,93, CH₃COOH pH 3,41. Vue constante (à manipuler : acide et base) : AH₁ + A₂⁻ ⇌ A₁⁻ + AH₂, K = Ka₁/Ka₂ = 10^(pKa₂ − pKa₁) ; CH₃COOH + NH₃ : K = 2,5·10⁴ ; avec HO⁻ : K = Ka/Ke.',
+  explication: {
+    axe: [
+      { repere: 'axe', texte: 'Chaque couple à sa place sur l’axe des pKa.' },
+      { repere: 'force', texte: 'Vers la gauche, l’acide est plus fort ; vers la droite, la base est plus forte.' },
+      { repere: 'comparer', texte: 'À même concentration, le plus petit pKa donne le plus petit pH.' },
+    ],
+    constante: [
+      { repere: 'choix', texte: 'L’acide d’un couple, la base de l’autre : on lit l’écart des pKa.' },
+      { repere: 'K', texte: 'K vaut dix puissance cet écart.' },
+    ],
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

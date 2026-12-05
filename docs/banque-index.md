@@ -61,3 +61,20 @@ sorte, celle qui marche avec l'élève en tête.
 Une compétence clé ou difficile doit avoir au moins **deux familles** (par exemple une scène du cours + un croquis
 légendé, ou une animation + une simulation à manipuler). `python tools/inventaire_banque.py --manques` liste celles
 qui n'y sont pas ; `--markdown docs/banque-manques.md` réécrit le rapport.
+
+## Figures écartées
+
+`backend/data/banque/ecartes.json` retire de la banque les figures que le tuteur ne doit jamais montrer : courbes de
+Bézier à main levée inexactes (croquis des asymptotes, exp/ln, intégrales, dipôle RC, radioactivité) et contenus hors
+programme (régime forcé RLC, v = √(T/μ), superposition, intermédiaires de la glycolyse et de Krebs). Elles restent dans
+le code ; une figure refaite juste peut sortir de la liste.
+
+## Restes à décider (relevés par les agents, 05/12/2026)
+
+- Les pages de la banque chargent quelques scripts des dossiers de cours (`maths/commun`, `physics/dipole-rc-tableau/exposants.js`,
+  `svt/notion_information_genetique-tableau/etapes.js`) : les changer change aussi la banque.
+- Dessins recopiés faute de module partagé (pneumocoques, seringue, tube de Meselson) : à verser dans `shared/lexique/`.
+- Le prime ′ est presque invisible dans la police du tableau ; les pages de la banque écrivent f’.
+- Les scènes « à légender » (étiquettes à glisser) sont rangées `manipulable`.
+- Le croquis du catalyseur (`schema:chem_croquis_catalyseur`) n'est pas rangé, bien que la compétence C7 de ch9 cite le catalyseur.
+- La 2ᵉ partie des complexes (forme exponentielle, équations dans ℂ, transformations) n'a pas encore de cours, donc pas de visuels.

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acide et base selon Brønsted — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis peint : la molécule d’acide éthanoïque cède son proton H⁺ (rose) à la molécule d’ammoniac ; couples acide/base et réaction acido-basique"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script>
+/*
+ * Banque du mode libre (05/12/2026) — croquis légendé, chapitre « Transformations dans les deux sens » (2 BAC PC).
+ * Modèles moléculaires peints du dossier (window.Rendu : C jaune, H blanc, O rouge, N bleu, le H acide en rose) et le proton
+ * du lexique commun (Lexique.proton : bille rose « H+ »). L’acide éthanoïque cède son proton, l’ammoniac le capte :
+ * CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺ ; couples CH₃COOH/CH₃COO⁻ et NH₄⁺/NH₃ ; AH ⇌ A⁻ + H⁺ ; l’eau dans deux couples.
+ * La figure se dessine pas à pas puis reste (croquis à lire).
+ */
+const K = 3.2;   // échelle des modèles moléculaires
+const R1 = 104, R2 = 262;   // ordonnées des deux lignes : l’acide, la base
+const XA = 96, XB = 326;    // avant, après
+const PR0 = [XA + 13.6 * K, R1 + 3.2 * K], PR1 = [XA, R2 - 8 * K];   // trajet du proton
+
+/** Trajet du proton : une courbe qui contourne les étiquettes par la droite (u : 0 → 1). */
+function arc(u) {
+  const cx = 236, cy = (PR0[1] + PR1[1]) / 2, v = 1 - u;
+  return [v * v * PR0[0] + 2 * u * v * cx + u * u * (PR1[0] + 20), v * v * PR0[1] + 2 * u * v * cy + u * u * PR1[1]];
+}
+
+function etapes() {
+  return [
+    { nom: 'acide', duree: 1.6, motif: 'CH₃COOH : un acide, il peut céder un proton H⁺', bulle: () => 'L’acide éthanoïque porte un H qui peut partir : le proton H⁺, en rose.' },
+    { nom: 'base', duree: 1.4, motif: 'NH₃ : une base, elle peut capter un proton H⁺', bulle: () => 'L’ammoniac peut capter un proton.' },
+    { nom: 'transfert', duree: 2.2, motif: 'le proton passe de l’acide à la base', bulle: () => 'Le proton passe de CH₃COOH à NH₃.' },
+    { nom: 'produits', duree: 1.6, motif: 'CH₃COO⁻ (base conjuguée) et NH₄⁺ (acide conjugué)' },
+    { nom: 'couples', duree: 2, motif: 'définitions et couple AH/A⁻ : AH ⇌ A⁻ + H⁺' },
+    { nom: 'equation', duree: 1.6, motif: 'la réaction acido-basique' },
+    { nom: 'piege', duree: 1, motif: 'l’eau appartient à deux couples' },
+  ];
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(17);
+  const Rd = window.Rendu, ctx = c.ctx;
+  c.texte('Acide et base selon Brønsted', 230, 30, { couleur: 'jaune', taille: 21, align: 'center' });
+  if (D.commence('acide')) {
+    const a = Math.min(1, D.p('acide') * 2), parti = D.commence('transfert');
+    // Après le passage du proton, l’acide reste à sa place, estompé (règle 13 : ce qui a réagi reste visible).
+    c.direct(() => { Rd.molecule(ctx, 'CH3COO', XA, R1, K, 0, parti && D.vu('transfert') ? .35 : a); if (!parti) window.Lexique.proton(ctx, PR0[0], PR0[1], { r: 8, alpha: a }); });
+    D.ecrire(c, 'acide');
+    c.texte('CH₃COOH', XA, R1 + 50, { taille: 18, align: 'center' });
+    c.texte('acide : cède H⁺', XA, R1 + 74, { couleur: 'cyan', taille: 16, align: 'center' });
+    c.repere('acide', XA - 60, R1 - 34, 140, 116, 'l’acide CH₃COOH');
+  }
+  if (D.commence('base')) {
+    const a = Math.min(1, D.p('base') * 2), arrive = D.vu('transfert');
+    c.direct(() => Rd.molecule(ctx, 'NH3', XA, R2, K, 0, arrive ? .35 : a));
+    D.ecrire(c, 'base');
+    c.texte('NH₃', XA, R2 + 46, { taille: 18, align: 'center' });
+    c.texte('base : capte H⁺', XA, R2 + 70, { couleur: 'orange', taille: 16, align: 'center' });
+    c.repere('base', XA - 60, R2 - 34, 140, 112, 'la base NH₃');
+  }
+  if (D.commence('transfert')) {
+    const p = Rd.doux ? Rd.doux(D.p('transfert')) : D.p('transfert');
+    const [x, y] = arc(p);
+    c.direct(() => { if (!D.vu('transfert')) window.Lexique.proton(ctx, x, y, { r: 8 }); });
+    c.courbe(u => arc(.08 + u * .78), 30, { couleur: 'rose', largeur: 1.8, pointille: [6, 5] });
+    { const [x1, y1] = arc(.82), [x2, y2] = arc(.88); c.fleche(x1, y1, x2, y2, { couleur: 'rose', largeur: 1.8 }); }
+    c.texte('H⁺', arc(.5)[0] + 12, arc(.5)[1] + 6, { couleur: 'rose', taille: 18 });
+    c.repere('transfert', PR0[0], PR0[1] - 30, PR1[0] - PR0[0] + 20, PR1[1] - PR0[1] + 40, 'le proton qui passe');
+  }
+  if (D.commence('produits')) {
+    const a = Math.min(1, D.p('produits') * 2);
+    c.direct(() => {
+      Rd.molecule(ctx, 'CH3COO', XB, R1, K, 0, a);
+      Rd.molecule(ctx, 'NH4', XB, R2, K, 0, a);
+    });
+    D.ecrire(c, 'produits');
+    c.fleche(XA + 70, R1, XB - 70, R1, { couleur: 'faible', largeur: 1.8 }); c.fleche(XA + 70, R2, XB - 70, R2, { couleur: 'faible', largeur: 1.8 });
+    c.texte('CH₃COO⁻', XB, R1 + 50, { taille: 18, align: 'center' });
+    c.texte('sa base conjuguée', XB, R1 + 74, { couleur: 'cyan', taille: 16, align: 'center' });
+    c.texte('NH₄⁺', XB, R2 + 46, { taille: 18, align: 'center' });
+    c.texte('son acide conjugué', XB, R2 + 70, { couleur: 'orange', taille: 16, align: 'center' });
+    c.repere('produits', XB - 70, R1 - 34, 150, R2 - R1 + 112, 'la base et l’acide conjugués');
+  }
+  const PX = 446;
+  if (D.commence('couples')) {
+    D.ecrire(c, 'couples');
+    c.texte('Acide : cède un proton H⁺', PX, 70, { taille: 17, max: 306 });
+    c.texte('Base : capte un proton H⁺', PX, 100, { taille: 17, max: 306 });
+    c.texte('Couple AH/A⁻ :  AH ⇌ A⁻ + H⁺', PX, 140, { couleur: 'jaune', taille: 19, max: 306 });
+    c.texte('CH₃COOH/CH₃COO⁻   ·   NH₄⁺/NH₃', PX, 174, { couleur: 'blanc', taille: 17, max: 306 });
+    c.repere('couples', PX - 8, 50, 314, 136, 'définitions et couples');
+  }
+  if (D.commence('equation')) {
+    D.ecrire(c, 'equation');
+    c.texte('Réaction acido-basique : le H⁺ passe', PX, 218, { taille: 16, max: 306 });
+    c.texte('de l’acide d’un couple à la base de l’autre', PX, 242, { taille: 16, max: 306 });
+    c.rect(PX - 8, 256, 318, 42, { couleur: 'vert', fond: 'vert', fondAlpha: .1 });
+    c.texte('CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺', PX + 151, 284, { couleur: 'vert', taille: 18, align: 'center', max: 300 });
+    c.repere('equation', PX - 8, 200, 318, 100, 'la réaction acido-basique');
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ l’eau est dans deux couples :', PX, 334, { couleur: 'rose', taille: 16, max: 306 });
+    c.texte('H₃O⁺/H₂O (base) et H₂O/HO⁻ (acide)', PX + 14, 360, { couleur: 'rose', taille: 16, max: 292 });
+    c.repere('piege', PX - 8, 314, 318, 56, 'l’eau, acide ou base');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const m = ['Croquis peint : acide éthanoïque (modèle moléculaire, le H acide en rose) et ammoniac.'];
+  if (D.commence('transfert')) m.push('Le proton H⁺ (bille rose) passe de CH₃COOH à NH₃' + (D.vu('transfert') ? '.' : ' en ce moment.'));
+  if (D.commence('produits')) m.push('Il se forme CH₃COO⁻ (base conjuguée) et NH₄⁺ (acide conjugué).');
+  if (D.commence('couples')) m.push('Écrit : acide cède un proton, base capte un proton ; couple AH/A⁻ : AH ⇌ A⁻ + H⁺.');
+  if (D.commence('equation')) m.push('Encadré vert : CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺.');
+  if (D.commence('piege')) m.push('Piège en rose : l’eau est base dans H₃O⁺/H₂O et acide dans H₂O/HO⁻.');
+  return m.join(' ');
+}
+
+window.Deroule({
+  id: 'banque_chimie_acide_base_bronsted', titre: 'Acide et base selon Brønsted', etapes, dessiner, voir,
+  params: () => ({}), appliquer: () => false, schema: {},
+  depart: () => 'Un acide cède un proton, une base le capte.',
+  messageFin: () => 'CH₃COOH cède H⁺ à NH₃ : CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺.',
+  texte: 'Croquis de la banque (Brønsted) : CH₃COOH (acide) cède son proton H⁺ (bille rose) à NH₃ (base) ; il se forme CH₃COO⁻ (base conjuguée) et NH₄⁺ (acide conjugué). Acide : espèce qui cède un proton ; base : espèce qui capte un proton ; couple AH/A⁻ : AH ⇌ A⁻ + H⁺ ; réaction acido-basique : CH₃COOH + NH₃ → CH₃COO⁻ + NH₄⁺. L’eau appartient à deux couples : H₃O⁺/H₂O et H₂O/HO⁻.',
+  explication: [
+    { repere: 'acide', texte: 'L’acide porte un proton qui peut partir.' },
+    { repere: 'transfert', texte: 'Le proton passe de l’acide à la base.' },
+    { repere: 'couples', texte: 'Chaque acide a sa base conjuguée : c’est un couple.' },
+    { repere: 'piege', texte: 'L’eau joue les deux rôles.' },
+  ],
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

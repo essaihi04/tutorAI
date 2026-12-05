@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aspect de la corde et mouvement d’un point — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="banque.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis à la craie : en haut la corde à un instant (y en fonction de x), en bas le mouvement d’un point (y en fonction de t) ; même forme retournée"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="banque-commun.js"></script>
+<script>
+/*
+ * Banque du mode libre (ondes mécaniques progressives, cours phys_ch1_waves_exemple) — croquis légendés, calculés :
+ *  - vue « miroir » (C6) : la corde à t₁ = 0,9 s, y(x) ; puis le point M (x_M = 0,6 m), y_M(t). Même perturbation
+ *    (montée rapide sur 30 % de θ, descente lente), donc même forme retournée : sur y(x) la montée est devant (front),
+ *    sur y(t) elle vient en premier. A (x = 0,85 m) monte, M descend à t₁ : chaque point refait plus tard le mouvement
+ *    du point placé avant lui (côté S).
+ *  - vue « longueur » (C5) : y_S(t) de la source (θ = 0,4 s lu sur un axe de temps), puis la corde à t = 1,0 s
+ *    (L = 0,4 m lu sur un axe de distances) ; L = v·θ = 1 × 0,4 = 0,4 m.
+ * Modèle exact : y(x, t) = y_S(t − x/v), v = 1 m/s, θ = 0,4 s, y_S(t) = A·g(t/θ).
+ */
+const { axes, pointille, resultat, fx } = window.BanquePhysique;
+const O = window.Lexique.physique.ondes;
+const V = 1, TH = 0.4, A = 62;                         // m/s, s, px
+const X0 = 70, K = 430;                                // 1 m (ou 1 s) = 430 px
+const YA = 122, YB = 322;                              // lignes de base des deux graphes
+const X = v => X0 + K * v;
+/* forme de la perturbation : montée rapide (30 % de θ), descente lente — asymétrique pour voir le miroir */
+const g = u => (u < 0 || u > 1) ? 0 : u < 0.3 ? Math.sin(Math.PI / 2 * u / 0.3) : Math.cos(Math.PI / 2 * (u - 0.3) / 0.7);
+const yS = t => A * g(t / TH);                         // élongation de la source (px)
+const yCorde = (x, t) => yS(t - x / V);                // y(x, t) = y_S(t − x/v)
+const gradX = () => [0, 0.2, 0.4, 0.6, 0.8, 1].map(v => [X(v), fx(v, 1)]);
+
+function cordePeinte(ctx, t, y0) {
+  const pts = []; for (let i = 0; i <= 220; i++) { const x = 1.1 * i / 220; pts.push([X(x), y0 - yCorde(x, t)]); }
+  O.corde(ctx, pts, 5);
+}
+function courbeT(c, xM, y0) {
+  c.courbe(u => { const t = 1.1 * u; return [X(t), y0 - yS(t - xM / V)]; }, 220, { couleur: 'cyan', largeur: 2.8 });
+}
+
+function miroir(c, B) {
+  const t1 = 0.9, xM = 0.6, xA = 0.85;
+  c.texte('La corde à t_1 = 0,9 s : y en fonction de x', X0 - 10, 30, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: X0, y0: YA, lx: 510, ly: 82, nomX: 'x (m)', nomY: 'y', gradX: gradX() });
+  B.peint(ctx => cordePeinte(ctx, t1, YA));
+  c.repere('corde', X0, YA - A - 10, 510, A + 30, 'la corde à t₁ = 0,9 s');
+  c.fleche(X(0.02), YA - 30, X(0.24), YA - 30, { couleur: 'vert' }).texte('propagation', X(0.13), YA - 40, { couleur: 'vert', taille: 16, align: 'center' });
+  c.texte('front', X(t1) + 8, YA - 8, { couleur: 'blanc', taille: 16 });
+  B.marque('corde');
+  // A monte, M descend (lus sur la corde)
+  const yA = YA - yCorde(xA, t1), yM = YA - yCorde(xM, t1);
+  B.peint(ctx => { O.perle(ctx, X(xA), yA, 6, 'jaune'); O.perle(ctx, X(xM), yM, 6, 'orange'); });
+  c.fleche(X(xA) + 14, yA + 6, X(xA) + 14, yA - 22, { couleur: 'jaune', largeur: 2.4 }).texte('A monte', X(xA) + 22, yA - 22, { couleur: 'jaune', taille: 16 });
+  c.fleche(X(xM) - 14, yM - 16, X(xM) - 14, yM + 14, { couleur: 'orange', largeur: 2.4 }).texte('M descend', X(xM) - 22, yM - 18, { couleur: 'orange', taille: 16, align: 'right' });
+  c.repere('sens', X(xM) - 100, YA - A - 20, X(xA) - X(xM) + 160, A + 30, 'A monte, M descend');
+  c.texte('Chaque point refait, plus tard, le mouvement du point placé avant lui (côté S) :', X0 - 10, 178, { couleur: 'blanc', taille: 16 });
+  c.texte('devant M (côté S) la corde est plus basse : M descend ; devant A elle est plus haute : A monte.', X0 - 10, 200, { couleur: 'blanc', taille: 16 });
+  B.marque('sens');
+  c.texte('Le point M (x_M = 0,6 m) : y_M en fonction de t', X0 - 10, 236, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: X0, y0: YB, lx: 510, ly: 82, nomX: 't (s)', nomY: 'y_M', gradX: gradX() });
+  courbeT(c, xM, YB);
+  c.repere('courbe_t', X0, YB - A - 10, 510, A + 30, 'y_M(t), le film du point M');
+  // l'instant t₁ sur le film de M : il descend
+  const y1 = YB - yS(t1 - xM / V);
+  c.point(X(t1), y1, 5, 'orange');
+  pointille(c, X(t1), y1, X(t1), YB, { couleur: 'orange' });
+  c.fleche(X(t1) + 14, y1 - 14, X(t1) + 14, y1 + 16, { couleur: 'orange', largeur: 2.4 }).texte('à t_1 : M descend', X(t1) + 22, y1 - 14, { couleur: 'orange', taille: 16 });
+  c.texte('début', X(xM) - 6, YB + 42, { couleur: 'faible', taille: 15, align: 'center' });
+  B.marque('film');
+  // colonne : le miroir
+  const CX = 588;
+  c.texte('Même forme,', CX, 70, { couleur: 'jaune', taille: 21 });
+  c.texte('retournée', CX, 96, { couleur: 'jaune', taille: 21 });
+  c.texte('sur y(x) : la montée', CX, 250, { couleur: 'blanc', taille: 16 });
+  c.texte('est devant (front)', CX, 270, { couleur: 'blanc', taille: 16 });
+  c.texte('sur y(t) : la montée', CX, 298, { couleur: 'blanc', taille: 16 });
+  c.texte('vient en premier', CX, 318, { couleur: 'blanc', taille: 16 });
+  c.texte('⚠ ne pas lire y(x)', CX, 362, { couleur: 'rose', taille: 17 });
+  c.texte('comme y(t)', CX, 384, { couleur: 'rose', taille: 17 });
+  c.repere('miroir', CX - 6, 236, 170, 160, 'même forme, retournée');
+  B.marque('miroir');
+}
+
+function longueur(c, B) {
+  const t = 1.0;
+  c.texte('La source S : y_S en fonction de t', X0 - 10, 30, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: X0, y0: YA, lx: 510, ly: 82, nomX: 't (s)', nomY: 'y_S', gradX: gradX() });
+  courbeT(c, 0, YA);
+  c.cote(X(0), YA + 40, X(TH), YA + 40, 'θ = 0,4 s', { couleur: 'cyan', dessous: true, taille: 18 });
+  c.repere('theta', X(0) - 6, YA - A - 10, X(TH) - X(0) + 12, A + 80, 'la durée θ de la perturbation');
+  c.texte('θ : une durée, lue sur l’axe des temps', X(0.5), YA - 30, { couleur: 'faible', taille: 16 });
+  B.marque('theta');
+  c.texte('La corde à t = 1,0 s : y en fonction de x', X0 - 10, 232, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: X0, y0: YB, lx: 510, ly: 82, nomX: 'x (m)', nomY: 'y', gradX: gradX() });
+  B.peint(ctx => cordePeinte(ctx, t, YB));
+  c.texte('front', X(1.0) + 8, YB - 8, { couleur: 'blanc', taille: 16 });
+  c.cote(X(t - TH), YB + 40, X(t), YB + 40, 'L', { couleur: 'orange', dessous: true, taille: 18 });
+  c.texte('L : une longueur, lue sur l’axe des x', X(0.02), YB - 40, { couleur: 'faible', taille: 16 });
+  c.repere('L', X(t - TH) - 6, YB - A - 10, X(t) - X(t - TH) + 12, A + 80, 'la longueur L de la perturbation');
+  B.marque('longueur');
+  const CX = 588;
+  c.texte('Pendant θ, le front', CX, 70, { couleur: 'blanc', taille: 16 });
+  c.texte('avance de L :', CX, 90, { couleur: 'blanc', taille: 16 });
+  c.texte('L = v · θ', CX + 4, 132, { couleur: 'jaune', taille: 26 });
+  c.repere('relation', CX - 6, 104, 160, 40, 'L = v · θ');
+  B.marque('relation');
+  c.texte('v = 1 m/s', CX, 178, { couleur: 'blanc', taille: 18 });
+  c.texte('θ = 0,4 s', CX, 202, { couleur: 'blanc', taille: 18 });
+  resultat(c, 'L = 1 × 0,4 = 0,4 m', CX, 246, { taille: 18 });
+  c.repere('calcul', CX - 12, 160, 180, 100, 'L = 1 × 0,4 = 0,4 m');
+  B.marque('calcul');
+  c.texte('⚠ θ en s, sur y(t) ;', CX, 360, { couleur: 'rose', taille: 16 });
+  c.texte('L en m, sur y(x)', CX, 382, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+window.BanquePhysique.page({
+  id: 'banque_phys_ondes_aspect', titre: 'Aspect de la corde et mouvement d’un point', defaut: 'miroir',
+  vues: {
+    miroir: {
+      label: 'Aspect y(x) et élongation y(t) : le miroir', dessiner: miroir,
+      consigne: 'Regarde : en haut la corde à un instant, en bas le film d’un point.',
+      fin: 'Même forme, retournée : sur y(x) la montée est devant, sur y(t) elle vient en premier.',
+      texte: 'Croquis calculé (v = 1 m/s, θ = 0,4 s, montée rapide puis descente lente). En haut, la corde à t₁ = 0,9 s, y en fonction de x : la perturbation va de x = 0,5 m à x = 0,9 m (front à droite). Le point A (x = 0,85 m, jaune) monte, M (x = 0,6 m, orange) descend : chaque point refait plus tard le mouvement du point placé avant lui côté S. En bas, y_M(t) pour x_M = 0,6 m : la perturbation passe de t = 0,6 s à t = 1,0 s ; la montée vient en premier. Même forme retournée. Piège : lire y(x) comme y(t).',
+      voir: B => ['Deux graphes à la craie.',
+        B.vu('corde') ? 'En haut : la corde peinte à t₁ = 0,9 s, perturbation entre 0,5 m et 0,9 m, front à droite, flèche verte « propagation ».' : '',
+        B.vu('sens') ? 'Sur la corde : A (jaune, x = 0,85 m) avec une flèche vers le haut « A monte », M (orange, x = 0,6 m) avec une flèche vers le bas « M descend » ; phrase : chaque point refait plus tard le mouvement du point avant lui (côté S).' : '',
+        B.vu('film') ? 'En bas : y_M(t) en cyan, de t = 0,6 s à 1,0 s, montée rapide d’abord ; à t₁ = 0,9 s le point orange descend.' : '',
+        B.vu('miroir') ? 'Colonne : « Même forme, retournée » ; sur y(x) la montée est devant (front), sur y(t) elle vient en premier ; ⚠ ne pas lire y(x) comme y(t).' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'corde', texte: 'En haut, une photo de la corde : y en fonction de x.' }, { repere: 'sens', texte: 'A monte, M descend : chacun refait ce que faisait le point avant lui.' }, { repere: 'courbe_t', texte: 'En bas, le film du point M : y en fonction du temps.' }, { repere: 'miroir', texte: 'Même forme, mais retournée.' }],
+    },
+    longueur: {
+      label: 'Durée θ et longueur L : L = v·θ', dessiner: longueur,
+      consigne: 'Regarde : la durée θ se lit sur le temps, la longueur L sur la corde.',
+      fin: 'L = v·θ = 1 × 0,4 = 0,4 m.',
+      texte: 'Croquis calculé : en haut y_S(t) de la source, la perturbation dure θ = 0,4 s (lue sur l’axe des temps). En bas, la corde à t = 1,0 s : la perturbation occupe de x = 0,6 m à x = 1,0 m, sa longueur L (lue sur l’axe des x). Pendant θ le front avance de L : L = v·θ = 1 × 0,4 = 0,4 m. Piège : θ est en secondes sur y(t), L en mètres sur y(x).',
+      voir: B => ['Deux graphes à la craie.',
+        B.vu('theta') ? 'En haut : y_S(t) en cyan, cote θ = 0,4 s entre t = 0 et t = 0,4 s.' : '',
+        B.vu('longueur') ? 'En bas : la corde peinte à t = 1,0 s, perturbation entre 0,6 m et 1,0 m, cote orange L.' : '',
+        B.vu('relation') ? 'Écrit en jaune : L = v · θ.' : '',
+        B.vu('calcul') ? 'v = 1 m/s, θ = 0,4 s ; encadré vert : L = 1 × 0,4 = 0,4 m.' : '',
+        B.vu('piege') ? 'En rose : ⚠ θ en s sur y(t), L en m sur y(x).' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'theta', texte: 'La source vibre pendant θ : une durée.' }, { repere: 'L', texte: 'Sur la corde, la perturbation occupe une longueur L.' }, { repere: 'relation', texte: 'Pendant θ, le front avance de L : L = v · θ.' }, { repere: 'calcul', texte: 'L = 1 × 0,4 = 0,4 m.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
