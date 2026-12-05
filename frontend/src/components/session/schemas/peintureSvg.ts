@@ -1433,7 +1433,7 @@ export function ribosomePeint(p: string, xs: number[], y: number, periode: numbe
 
 /** Le dégradé d'une perle d'acide aminé. */
 export function defsPerle(p: string, nom: string, couleur: string): string {
-  return defsSphere(`${p}-aa-${nom}`, couleur, '#1f2937');
+  return `<radialGradient id="${p}-aa-${nom}" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="0.3" stop-color="${couleur}"/><stop offset="0.8" stop-color="${couleur}"/><stop offset="1" stop-color="#0f172a"/></radialGradient>`;
 }
 
 // ── géologie ──

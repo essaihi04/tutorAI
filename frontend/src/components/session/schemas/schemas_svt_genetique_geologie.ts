@@ -657,39 +657,46 @@ const arnmCroissant = () => {
 
 // — traduction : ARNm AUG GCU AAA UGG UAA → Met-Ala-Lys-Trp, puis le codon stop —
 const TT_CODONS = ['AUG', 'GCU', 'AAA', 'UGG', 'UAA'];
-const TT_AA: [string, string, string][] = [['Met', '#dc2626', 'UAC'], ['Ala', '#f59e0b', 'CGA'], ['Lys', '#3b82f6', 'UUU'], ['Trp', '#a855f7', 'ACC']];
+// couleurs des perles du lexique génétique (lexique-genetique.js, AA) : Met rouge, Ala bleu ciel, Lys framboise, Trp lime
+const TT_AA: [string, string, string][] = [['Met', '#ef4444', 'UAC'], ['Ala', '#0ea5e9', 'CGA'], ['Lys', '#e11d48', 'UUU'], ['Trp', '#84cc16', 'ACC']];
 const TT_ARNM_Y = 336;
 const codonX = (j: number) => 504 + 48 * j; // centre du codon j
 // avancée du ribosome : un codon à chaque translocation (t = 2, 4, 6 s)
 const pas = (t: number) => lisse(t, 2, 2.5) + lisse(t, 4, 4.5) + lisse(t, 6, 6.5);
 const riboX = (t: number) => 528 + 48 * pas(t);
-const TT_LIE = TT_ARNM_Y - 22; // bas de l'ARNt apparié au codon
+const TT_LIE = TT_ARNM_Y - 14; // bas de l'ARNt : son anticodon touche le codon
 const arriveeArnt = (j: number) => (j === 0 ? -1 : 2 * (j - 1) + 0.6);
 const departArnt = (j: number) => (j < 3 ? 2 * (j + 1) + 0.5 : 8.6);
 const arntY = (j: number) => (t: number) => {
-  if (j > 0 && t < arriveeArnt(j) + 0.8) return 190 + (TT_LIE - 190) * lisse(t, arriveeArnt(j), arriveeArnt(j) + 0.8);
-  return TT_LIE - 80 * lisse(t, departArnt(j), departArnt(j) + 0.7);
+  if (j > 0 && t < arriveeArnt(j) + 0.8) return 175 + (TT_LIE - 175) * lisse(t, arriveeArnt(j), arriveeArnt(j) + 0.8);
+  return TT_LIE - 90 * lisse(t, departArnt(j), departArnt(j) + 0.7);
 };
 const arntOp = (j: number) => (t: number) => (j > 0 ? lisse(t, arriveeArnt(j), arriveeArnt(j) + 0.5) : 1) * (1 - lisse(t, departArnt(j), departArnt(j) + 0.7));
-/** Un ARNt peint (vert pâle, en trèfle), son anticodon en bas, son acide aminé en haut tant qu'il ne l'a pas donné. */
+/**
+ * La silhouette de l'ARNt du lexique (lexique-genetique.js, `arnt`) : pas de trèfle (hors programme) — une tige fine en
+ * haut qui porte l'acide aminé, une base large en bas qui porte l'anticodon. (x, yb) = milieu du bas de l'anticodon.
+ */
+const formeArnt = (x: number, yb: number) => {
+  const w = 56, h = 46, yt = yb - h - 26, ye = yb - h + 4, yl = yb - 16, r = 6, f = (v: number) => v.toFixed(1);
+  return `M${x - 5} ${f(yt + 3)} Q${x - 5} ${f(yt)} ${x} ${f(yt)} Q${x + 5} ${f(yt)} ${x + 5} ${f(yt + 3)} L${x + 5} ${f(ye - 12)} C${x + 5} ${f(ye)} ${x + w / 2} ${f(ye - 4)} ${x + w / 2} ${f(ye + 12)} L${x + w / 2} ${f(yl - r)} Q${x + w / 2} ${f(yl)} ${x + w / 2 - r} ${f(yl)} L${x - w / 2 + r} ${f(yl)} Q${x - w / 2} ${f(yl)} ${x - w / 2} ${f(yl - r)} L${x - w / 2} ${f(ye + 12)} C${x - w / 2} ${f(ye - 4)} ${x - 5} ${f(ye)} ${x - 5} ${f(ye - 12)} Z`;
+};
+/** Un ARNt peint, son anticodon en bas, son acide aminé en haut tant qu'il ne l'a pas donné à la chaîne. */
 const arnt = (j: number) => {
   const x = codonX(j), fy = arntY(j), anti = TT_AA[j][2];
   const Y = (dy: number) => anim('y', t => fy(t) + dy), CY = (dy: number) => anim('cy', t => fy(t) + dy);
   const y0 = fy(0);
   const donne = j === 0 ? 0 : 2 * j; // l'acide aminé passe à la chaîne pendant la translocation
   return `<g opacity="${arntOp(j)(0).toFixed(2)}">${anim('opacity', arntOp(j))}
-    <rect x="${x - 11}" y="${y0 - 52}" width="22" height="44" rx="9" fill="url(#${TT}-arnt)" stroke="#166534" stroke-width="1.5">${Y(-52)}</rect>
-    <circle cx="${x - 15}" cy="${y0 - 34}" r="9" fill="url(#${TT}-arnt)" stroke="#166534" stroke-width="1.5">${CY(-34)}</circle>
-    <circle cx="${x + 15}" cy="${y0 - 34}" r="9" fill="url(#${TT}-arnt)" stroke="#166534" stroke-width="1.5">${CY(-34)}</circle>
-    ${[...anti].map((b, k) => `<rect x="${x - 14 + k * 10}" y="${y0 - 10}" width="8" height="11" rx="1.5" fill="${BASE_COULEUR[b]}">${Y(-10)}</rect>`).join('')}
-    <circle cx="${x}" cy="${y0 - 64}" r="10" fill="url(#${TT}-aa-${j})" opacity="${j === 0 ? 0 : 1}">${CY(-64)}${anim('opacity', t => (j === 0 || t >= donne ? 0 : 1))}</circle>
+    <path d="${formeArnt(x, y0)}" fill="url(#${TT}-arnt)" stroke="#1e4608" stroke-width="1.2">${animer('d', ttTemps.map(t => formeArnt(x, fy(t))), TT_DUR, { fermer: false })}</path>
+    ${[...anti].map((b, k) => `<rect x="${x - 21.5 + k * 16}" y="${y0 - 18}" width="11" height="18" rx="2" fill="${BASE_COULEUR[b]}">${Y(-18)}</rect>`).join('')}
+    <circle cx="${x}" cy="${y0 - 82}" r="11" fill="url(#${TT}-aa-${j})" opacity="${j === 0 ? 0 : 1}">${CY(-82)}${anim('opacity', t => (j === 0 || t >= donne ? 0 : 1))}</circle>
   </g>`;
 };
 /** La chaîne d'acides aminés qui s'allonge au-dessus du ribosome, puis la protéine libérée au codon stop. */
 const chaine = () => TT_AA.map((_, i) => {
   const entre = i === 0 ? 0 : 2 * i;
   const X = (t: number) => codonX(0) + 48 * pas(t) - 22 * Math.max(0, pas(t) - i) - 30 * lisse(t, 9, 9.8);
-  const Yc = (t: number) => TT_LIE - 64 - 16 * Math.max(0, pas(t) - i) - 60 * lisse(t, 9, 9.8);
+  const Yc = (t: number) => TT_LIE - 82 - 16 * Math.max(0, pas(t) - i) - 60 * lisse(t, 9, 9.8);
   const op = (t: number) => (t >= entre ? 1 : 0) * (1 - lisse(t, 9.3, 9.9));
   return `<circle cx="${X(0).toFixed(1)}" cy="${Yc(0).toFixed(1)}" r="11" fill="url(#${TT}-aa-${i})" opacity="${op(0)}">${anim('cx', X)}${anim('cy', Yc)}${anim('opacity', op)}</circle>`;
 }).join('');
@@ -713,7 +720,7 @@ export const svt_transcription_traduction: ScientificSchema = {
   viewBox: '0 0 850 550',
   layers: [
     { id: 'cellule', label: 'Cellule', delay: 0, svgContent: `${defsPeinture(TT)}${defsCellule(TT)}${marqueurs(TT)}
-      <defs><linearGradient id="${TT}-arnt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0fdf4"/><stop offset="1" stop-color="#86efac"/></linearGradient>
+      <defs><linearGradient id="${TT}-arnt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3f8f12"/><stop offset="0.38" stop-color="#b6f24a"/><stop offset="0.62" stop-color="#84cc16"/><stop offset="1" stop-color="#2f6f0e"/></linearGradient>
       ${TT_AA.map(([, c], i) => defsPerle(TT, String(i), c)).join('')}</defs>
       <radialGradient id="${TT}-cyto2" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#f9a8d4" stop-opacity="0.16"/><stop offset="0.8" stop-color="#db2777" stop-opacity="0.2"/><stop offset="1" stop-color="#9d174d" stop-opacity="0.45"/></radialGradient>
       <ellipse cx="430" cy="${282 + 236}" rx="360" ry="16" fill="url(#${TT}-ombre)"/>
@@ -737,7 +744,7 @@ export const svt_transcription_traduction: ScientificSchema = {
       ${craie(404, 250, 'pore', { c: '#ddd6fe', t: 17 })}
       ${craie(800, 324, 'ARNm', { c: '#fdba74', a: 'end', t: 19 })}
       ${craie(780, 214, 'ARNt', { c: VERT, a: 'end', t: 20 })}
-      ${craie(470, 186, 'protéine', { c: '#fca5a5', a: 'end', t: 20 })}
+      ${craie(462, 176, 'protéine', { c: '#fca5a5', a: 'end', t: 20 })}
       <rect x="478" y="370" width="52" height="30" rx="6" fill="none" stroke="${JAUNE}" stroke-width="1.6" stroke-dasharray="4 3"/>
       ${craie(504, 422, 'codon', { c: JAUNE, a: 'middle', t: 18 })}
       ${craie(696, 422, 'stop', { c: MAGMA, a: 'middle', t: 18 })}
