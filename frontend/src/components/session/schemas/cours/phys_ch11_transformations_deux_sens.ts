@@ -190,8 +190,8 @@ export const PHYS_CH11_EQUILIBRE_DYNAMIQUE: ScientificSchema = {
       ${t(230, 352, '→ état d’équilibre', { taille: 20, couleur: VERT, ancre: 'middle' })}` },
     { id: 'micro', label: 'À l’échelle des molécules', delay: 900, svgContent: `
       ${cadre(470, 160, 400, 230, P.reference)}${t(670, 190, 'À l’échelle des molécules', { taille: 19, couleur: JAUNE, ancre: 'middle' })}
-      ${fleche('c11-eq', 520, 240, 820, 240, VERT, 5, 'green-arrow')}${t(670, 228, 'chocs efficaces sens 1 / seconde', { taille: 16, couleur: VERT, ancre: 'middle' })}
-      ${fleche('c11-eq', 820, 290, 520, 290, ROSE, 5, 'alert-arrow')}${t(670, 318, 'chocs efficaces sens 2 / seconde', { taille: 16, couleur: ROSE, ancre: 'middle' })}
+      ${fleche('c11-eq', 520, 240, 820, 240, VERT, 5, 'green-arrow')}${t(670, 228, 'chocs efficaces sens 1 par seconde', { taille: 16, couleur: VERT, ancre: 'middle' })}
+      ${fleche('c11-eq', 820, 290, 520, 290, ROSE, 5, 'alert-arrow')}${t(670, 318, 'chocs efficaces sens 2 par seconde', { taille: 16, couleur: ROSE, ancre: 'middle' })}
       ${t(670, 362, 'même nombre par seconde', { taille: 20, couleur: VERT, ancre: 'middle' })}` },
     { id: 'piege', label: 'Piège', delay: 1400, svgContent: `
       ${bande(30, 410, 840, 46, VERT)}${t(450, 441, 'Équilibre dynamique : les deux sens continuent, à la même vitesse', { taille: 20, couleur: VERT, ancre: 'middle' })}
@@ -297,7 +297,7 @@ export const PHYS_CH11_REDACTION_NATIONAL: ScientificSchema = {
     { id: 'lignes', label: 'Les cinq lignes', delay: 300, svgContent: [
       ['1', 'Équation avec ⇌ et les états', 'HCOOH(aq) + H₂O(l) ⇌ HCOO⁻(aq) + H₃O⁺(aq)'],
       ['2', 'Tableau d’avancement', 'état initial, état final x_f, (si totale) x_max'],
-      ['3', 'Relation littérale d’abord', 'τ = x_f/x_max = 10^(−pH)/C'],
+      ['3', 'Relation littérale d’abord', 'τ en fraction : x_f sur x_max, puis 10^(−pH) sur C'],
       ['4', 'Application numérique + unité', 'valeurs du sujet, unités cohérentes (L, mol/L)'],
       ['5', 'Conclusion', 'τ < 1 : limitée  ;  τ = 1 : totale'],
     ].map(([n, a, b], i) => `<circle cx="50" cy="${100 + i * 70}" r="18" fill="none" stroke="${JAUNE}" stroke-width="2.5"/>${t(50, 107 + i * 70, n, { taille: 20, couleur: JAUNE, ancre: 'middle' })}${t(84, 100 + i * 70, a, { taille: 20, couleur: i === 4 ? VERT : P.ink })}${t(84, 126 + i * 70, b, { taille: 17, couleur: i === 4 ? VERT : CYAN })}`).join('') },
