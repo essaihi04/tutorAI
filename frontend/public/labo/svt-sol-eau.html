@@ -1781,7 +1781,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     const W = innerWidth, H = innerHeight, s = st(); let L = 0, R = W, T = 0, B = H;
     const P = vis(box), dd = s.demo ? vis(document.getElementById("demo")) : null, gi = vis(document.getElementById("instr"));
     const gauche = (r) => { if (r.width < W * 0.6 && r.left < W * 0.3) L = Math.max(L, Math.min(r.right + 8, W * 0.5)); else if (r.top < H * 0.35) T = Math.max(T, Math.min(r.bottom + 6, H * 0.5)); };
-    if (dd) gauche(dd); if (gi && gi.width < W * 0.6) gauche(gi);
+    if (dd) gauche(dd); if (gi && gi.width < W * 0.6) gauche(gi); const pp = vis(document.getElementById("pipMuscle")); if (pp) gauche(pp);   // incrustation d'une manip (myogramme : le muscle en direct)
     if (P) {
       if (P.top > H * 0.35) B = Math.min(B, Math.max(P.top - 6, H * 0.5));                           // bloc en bas (portrait)
       else if (P.left > W / 2) R = Math.min(R, Math.max(P.left - 8, W * 0.5));
@@ -1922,11 +1922,48 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       Object.keys(T).forEach((n) => { let acts = []; try { acts = (mf ? mf(n) : []).map((it) => sansHtml(it.t) + (it.hold ? " (maintenu)" : "")); } catch (e) {} out.push({ nom: n, libelle: sansHtml(N[n] || n), actions: acts.slice(0, 12) }); });
       return out.slice(0, 40);
     },
-    etat() {
+    /* ---- ce que l'élève voit sur la paillasse, en clair (lu au moment de la question) :
+       le tableau de mesures (#tbl : valeurs relevées, calculs et choix de l'élève), le journal des gestes et des lectures
+       (ST.ev, comme le carnet), l'étape du guide, et les grandeurs de la paillasse (ST), sans les tirages cachés. */
+    tableau(max) {
+      const tb = document.getElementById("tbl"); if (!tb) return "";
+      const val = (c) => {
+        const f = c.querySelector("input,select,textarea");
+        if (f) { const v = f.tagName === "SELECT" ? (f.selectedIndex > 0 ? f.options[f.selectedIndex].text : "") : f.value; return v ? "« " + v.trim() + " »" + (c.querySelector(".ok,.good") ? " ✓" : c.querySelector(".ko,.bad") ? " ✗" : "") : "(vide)"; }
+        return c.innerText.replace(/\s+/g, " ").trim();
+      };
+      const out = [];
+      tb.querySelectorAll("tr").forEach((tr) => {
+        const cells = [...tr.children].map(val).filter((t) => t && t !== "…" && t !== "—");
+        if (cells.length > 1 || (cells.length === 1 && tr.querySelector("th"))) out.push(cells.join(" | "));
+      });
+      return out.join("\n").slice(0, max || 1800);
+    },
+    journal(n) {
+      const ev = (st().ev || []).slice(-(n || 8)).map((e) => "- " + sansHtml(e.txt || e.t || e));
+      return ev.join("\n").slice(0, 1200);
+    },
+    grandeurs() {
       const S = st(), o = {}; let n = 0;
-      for (const k in S) { const v = S[k]; if (n > 45) break; if (typeof v === "number" && isFinite(v)) { o[k] = Math.round(v * 1000) / 1000; n++; } else if (typeof v === "boolean" || (typeof v === "string" && v.length < 40)) { o[k] = v; n++; } }
-      const g = document.querySelector("#instr .t"), k = document.querySelector("#instr .k");
-      return ("Guide : " + (k ? k.textContent + " — " : "") + (g ? g.textContent : "") + " | expérience finie : " + (S.fini ? "oui" : "non") + " | " + JSON.stringify(o)).slice(0, 2400);
+      const cache = /^(demo|busy|guide|started|attempts|acc$|kf$|calF$|contam|vrai|true|real|reel|err|bias|biais|noise|bruit|alea|seed|offset|rnd|rand|hidden|cache|tbl|ev$|q$)/i;
+      for (const k in S) { const v = S[k]; if (n > 40) break; if (cache.test(k)) continue;
+        if (typeof v === "number" && isFinite(v)) { o[k] = Math.round(v * 1000) / 1000; n++; } else if (typeof v === "boolean" || (typeof v === "string" && v.length < 40)) { o[k] = v; n++; } }
+      return JSON.stringify(o).slice(0, 1200);
+    },
+    etat() {
+      const S = st(), g = document.querySelector("#instr .t"), k = document.querySelector("#instr .k");
+      const t = this.tableau(), j = this.journal();
+      return ("Étape du guide : " + (k ? k.textContent + " — " : "") + (g ? g.textContent : "") + "\nExpérience finie : " + (S.fini ? "oui" : "non")
+        + (t ? "\nTableau de l'élève (ses valeurs entre « », ✓ juste, ✗ faux) :\n" + t : "")
+        + (j ? "\nDerniers gestes et lectures :\n" + j : "")
+        + "\nGrandeurs de la paillasse (noms du code) : " + this.grandeurs()).slice(0, 5800);
+    },
+    /* réponse locale (sans connexion) : les valeurs lues et le tableau */
+    resumeMesures() {
+      const t = this.tableau(900), j = this.journal(5);
+      if (!t && !j) return null;
+      return { dit: "هادي هي les valeurs اللي عندك دابا.", fr: "Voici ce que tu as relevé pour l'instant.",
+        html: '<div class="fiche">' + (t ? "<h4>Ton tableau</h4><p>" + esc(t).replace(/\n/g, "<br>") + "</p>" : "") + (j ? "<h4>Dernières lectures</h4><p>" + esc(j).replace(/\n/g, "<br>") + "</p>" : "") + "</div>" };
     },
     guideOn: false, demoPanel: false, chips: false,
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
@@ -2044,6 +2081,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (has(/\b(competence|objectif|cadre)|الهدف/)) return { fiche: "competences" };
       if (has(/\b(retenir|essentiel|resume|a savoir)|نحفظ|الخلاصة|ملخص/)) return { fiche: "essentiel" };
       if (has(/\b(a quoi sert|utilite|ca sert)/) && !Object.keys(N).some((n) => t.includes(norm(N[n])))) return { fiche: "principe" };
+      if (has(/\b(valeurs?|mesures?|combien|tableau|resultats?|releve|lu|affiche|lecture)\b|شحال|القيمة|النتيجة/) && !has(/\b(pourquoi|comment)\b|علاش|كيفاش/)) { const r = this.resumeMesures(); if (r) return { ...r, actions: [], faible: true }; }
       if (has(/\b(remet|reinitialise|a zero|vider tout)/)) return { dit: "", fr: "Je remets la paillasse à zéro.", actions: [{ type: "reset" }] };
       const n = ks.findIndex((k) => norm(k).length > 2 && t.includes(norm(k)));
       if (n >= 0 && has(/\b(etape|montre|comment|fais)|ورّيني|وريني|شوف/)) return { dit: "شوف مزيان هاد l'étape : " + ks[n] + ".", fr: "Regarde l'étape « " + ks[n] + " ».", actions: [{ type: "etape", n: n + 1 }] };
@@ -2064,7 +2102,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         const L = q ? this.local(q) : null;
         if (L && L.quiz) { this.quiz(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
-        if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q); return; }
+        if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
           try {
             const r = await fetch("/api/v1/labo/question", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() },
@@ -2075,13 +2113,13 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
             if (r.status === 409) { const d = await r.json().catch(() => ({})); this.ecrire("", d.detail || "Je n'ai rien entendu : réessaie ou écris ta question."); return; }
           } catch (e) { /* serveur injoignable : réponse locale */ }
         }
-        if (L) { await this.repondre(L.dit, L.fr, L.actions, q); return; }
+        if (L) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         this.ecrire("ما فهمتش مزيان السؤال. جرب : عاود l'expérience، ولا l'étape، ولا l'évaluation.", "Je n'ai pas bien compris. Essaie : « refais l'expérience », « montre l'étape … », « le principe », « à retenir », « évaluation »" + (jeton() ? "." : ", ou connecte-toi sur Moalim pour poser des questions libres."));
       } finally { this.occupe = false; }
     },
-    async repondre(dit, fr, actions, q) {
+    async repondre(dit, fr, actions, q, html) {
       this.hist.push({ qui: "eleve", texte: q || "" }, { qui: "prof", texte: fr || dit || "" }); this.hist = this.hist.slice(-8);
-      const voix = this.dire(dit, fr, "");
+      const voix = this.dire(dit, fr, html || "");
       await sleep(600); await this.faire(actions || [], null, null); await voix;
     },
     /* ---- agir sur la paillasse */
