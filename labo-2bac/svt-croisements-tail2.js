@@ -5,9 +5,10 @@ function menuFor(name) {
   if (STOCK[name]) { srcMenu(name); I("👁", "Lire l'étiquette de la lignée", () => { CAMS["@lbl"] = camLabel(X.stock[name], 0, 0.35); look("@lbl"); }); }
   const m = /^f(\d)$/.exec(name);
   if (m) { const i = +m[1], fl = ST.fl[i];
-    if (fl.t0 == null) { if (!(T && T.i === i)) I("🎯", "Utiliser ce flacon pour le prochain croisement", () => chooseTarget(i)); if (fl.fem || fl.mal) I("🗑", "Vider le flacon", () => emptyFlask(i)); if (!items.length) I("ℹ", "Flacon prêt : prélève des mouches dans une lignée, elles iront ici", () => { look("stocks"); toast("Clique sur une lignée pure pour prélever 5 femelles ou 5 mâles : ils iront dans le flacon " + (i + 1) + ".", ""); }); }
+    if (fl.t0 == null) { if (!fl.fem && !fl.mal) crossOptions().forEach((c) => I("⚥", "Croiser ici : " + c.t, () => pickPair(c.f, c.m, i), { s: c.s }));
+      if (!(T && T.i === i) && (fl.fem || fl.mal)) I("🎯", "Utiliser ce flacon pour le prochain croisement", () => chooseTarget(i)); if (fl.fem || fl.mal) I("🗑", "Vider le flacon", () => emptyFlask(i)); if (!items.length) I("ℹ", "Flacon prêt : prélève des mouches dans une lignée, elles iront ici", () => { look("stocks"); toast("Clique sur une lignée pure pour prélever 5 femelles ou 5 mâles : ils iront dans le flacon " + (i + 1) + ".", ""); }); }
     else { if (fl.parents) I("⬇", "Retirer les parents (morgue)", () => removeParents(i), { s: "J+" + Math.floor(rel(fl)) });
-      if (sum(adults(fl))) { I("💤", "Endormir les adultes (éthériseur)", () => etherize(i)); I("⚠", "Verser les adultes sur la plaque sans les endormir", () => pourAwake(i), { d: true }); }
+      if (sum(adults(fl))) { I("💤", "Endormir, trier et compter (par phénotype)", () => countAll(i, false), { s: "éther → loupe → pinceau → compteur" }); I("💤", "Endormir, trier et compter (phénotype et sexe)", () => countAll(i, true)); I("⚠", "Verser les adultes sur la plaque sans les endormir", () => pourAwake(i), { d: true }); }
       if (em(fl) >= 0.3) srcMenu("@" + i);
       if (fl.count) I("📋", "Voir ses résultats dans le tableau", () => { $("#exao").hidden = false; ST.tblShown = true; renderTable(); });
       I("🗑", "Vider le flacon (milieu nutritif neuf)", () => emptyFlask(i), { d: true }); }
@@ -21,8 +22,15 @@ function menuFor(name) {
   if ((name === "loupe" || name === "plate") && P) I("🔍", "Regarder la plaque à la loupe", () => look("loupe"));
   if (name === "morgue" && !P && ST.eth.sample) I("🗑", "Mettre les mouches de l'éthériseur à la morgue", ethToMorgue);
   if (!items.length && ["loupe", "plate", "brush", "counter", "morgue"].includes(name)) I("ℹ", "À quoi sert cet objet ?", () => { look("loupe"); toast((INFO[name] || "").replace(/<[^>]+>/g, ""), ""); });
-  if (name === "cal") [1, 3, 7].forEach((n) => I("📅", "Avancer de " + n + " jour" + (n > 1 ? "s" : ""), () => advance(n), { s: "→ jour " + (Math.round(ST.dayT) + n) }));
+  if (name === "cal") { const pd = parDay(), ed = emDay();
+    if (pd != null || ST.fl.some((f) => f.t0 != null && f.parents && rel(f) >= 7)) I("⏩", "Avancer à J+7 et retirer les parents", calParents, { s: pd != null && pd > ST.dayT ? "→ jour " + Math.ceil(pd) : "maintenant" });
+    if (ed != null) I("⏩", "Avancer jusqu'à l'émergence (J+13)", calEmerge, { s: "→ jour " + Math.ceil(ed) });
+    [1, 7].forEach((n) => I("📅", "Avancer de " + n + " jour" + (n > 1 ? "s" : ""), () => advance(n), { s: "→ jour " + (Math.round(ST.dayT) + n) })); }
   return items;
+}
+function crossOptions() { // croisements du protocole dont les mouches sont disponibles (lignées pures, ou F1 déjà comptée)
+  const o = []; for (const p of [...PLANS.A, ...PLANS.B, ...PLANS.C]) { const [r, fs, ms] = p; if (flOfRole(r)) continue; if ((!STOCK[fs] && !readyRole(fs)) || (!STOCK[ms] && !readyRole(ms))) continue; const f = srcFor(fs), m = srcFor(ms); o.push({ f, m, t: "♀ " + srcLabel(f) + " × ♂ " + srcLabel(m), s: ROLE_T[r] }); }
+  return o;
 }
 const NAMES = { sv: "Lignée sauvage", vg: "Lignée vg", vgeb: "Lignée vg eb", w: "Lignée w", ether: "Flacon d'éther", eth: "Éthériseur", loupe: "Loupe binoculaire", plate: "Plaque de tri", brush: "Pinceau", counter: "Compteur", morgue: "Morgue", cal: "Calendrier" };
 for (let i = 0; i < NFL; i++) NAMES["f" + i] = "Flacon " + (i + 1);
@@ -129,7 +137,9 @@ function tick(dt) {
   if ($("#overlay").hidden === false) return;
   ST.clk += dt;
   if (L.tw) { const k = Math.min(1, (performance.now() - L.tw.t0) / 1200), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; L.cam.position.lerpVectors(L.tw.p0, L.tw.p1, e); L.ctl.target.lerpVectors(L.tw.q0, L.tw.q1, e); if (k >= 1) L.tw = null; }
-  runQueue(dt);
+  runQueue(dt); chainTick();
+  if (!ST.q.length && !ST.chain.length) for (const P of FS.pools) if (P.hold) { P.hold = false; P.key = ""; } // geste fini : chaque contenant retrouve le nombre de mouches de l'état
+  if (X.streamOn) { const a = localToBench(X.etherB, 0, 0.1, 0); streamFrom([a.x, a.y - 0.002, a.z], [a.x, 0.0125, a.z]); } else if (X.stream.visible) streamFrom(null);
   /*camera-suivi*/ if (ST.camNext && ST.q[0] && ST.q[0].obj === ST.camNext.obj) { CAMS["@pour"] = ST.camNext.cam; ST.camNext = null; look("@pour"); } else if (ST.camNext && !ST.q.length) ST.camNext = null;
   if (ST.q.length) camBusy = true; else if (camBusy) { camBusy = false; if (camFocus) look(camFocus); }
   if (ST.day < ST.dayT) ST.day = Math.min(ST.dayT, ST.day + dt * 4 * (window.__fast ? 50 : 1)); // calendrier : 4 jours par seconde (temps accéléré)
@@ -140,7 +150,9 @@ function tick(dt) {
 function updVials() {
   ST.fl.forEach((fl, i) => { const V = X.fl[i], R = rel(fl), a = fl.t0 == null ? 0 : sum(adults(fl)), nA = fl.t0 == null ? (fl.fem ? 5 : 0) + (fl.mal ? 5 : 0) : Math.min(34, (fl.parents ? 10 : 0) + Math.round(Math.max(0, a - (fl.parents ? 10 : 0)) * 0.1));
     const nL = fl.kids && R >= 1 && R < 10 ? Math.round((fl.earlyOut != null ? 6 : 14) * Math.min(1, R / 3)) : 0, nP = fl.kids && R >= 5 ? Math.round((fl.earlyOut != null ? 5 : 13) * CL((R - 5) / 3, 0, 1)) : 0;
-    vialPts(V, nA, nL, nP, 101 + i * 17 + Math.floor(Math.max(0, R)) * 3);
+    vialPts(V, 0, nL, nP, 101 + i * 17 + Math.floor(Math.max(0, R)) * 3);
+    const dist = fl.t0 == null ? Object.assign({}, fl.fem ? scaleD(fl.fem.d, 5) : {}, fl.mal ? scaleD(fl.mal.d, 5) : {}) : adults(fl), P = V.userData.pool, nD = fl.t0 == null ? nA : Math.min(44, (fl.parents ? 10 : 0) + Math.round(Math.max(0, a - (fl.parents ? 10 : 0)) * 0.15)); // descendants : une mouche dessinée pour ≈ 7
+    const pk = nD + "|" + Object.keys(dist).map((k) => k + Math.round(dist[k])).join(); if (P && !P.hold && P.key !== pk) { P.key = pk; P.dist = dist; syncPool(P, dist, nD); }
     const lines = [{ t: "Flacon " + (i + 1), b: true, s: 40, y: 64 }], cr = fl.fem || fl.mal ? crossTxt(fl) : "vide";
     lines.push({ t: cr, b: true, s: 30, y: 112, c: fl.fem || fl.mal ? "#1d2836" : "#777" }); if (fl.t0 != null) lines.push({ t: "début : jour " + Math.floor(fl.t0) + (fl.parents ? "" : " · parents retirés"), s: 26, y: 160, c: "#555" }); else if (fl.fem || fl.mal) lines.push({ t: "en préparation", s: 26, y: 160, c: "#a05a00" });
     const k = JSON.stringify(lines); if (V.userData.lbl !== k) { V.userData.lbl = k; V.userData.tex.redraw(lines, fl.t0 != null ? "#1f7a4d" : fl.fem || fl.mal ? "#c98a12" : "#5d6670"); } });
@@ -151,9 +163,13 @@ function updCal() {
     c.font = "28px Arial"; c.fillStyle = "#666"; c.fillText("temps accéléré", 256, 392); P.t.needsUpdate = true; X.calFlip = 1; }
   if (X.calFlip > 0) { X.calFlip = Math.max(0, X.calFlip - 0.08); X.calMesh.rotation.x = -0.25 - Math.sin(X.calFlip * Math.PI) * 0.9; }
 }
-function updEth() {
-  const E = ST.eth, n = E.sample ? Math.min(30, Math.ceil(sum(E.sample) / 8)) : 0, k = n + "|" + (E.asleep ? 1 : 0) + "|" + (n && !E.asleep ? Math.floor(ST.clk * 6) : 0); if (X.ethKey === k) return; X.ethKey = k;
-  const R = rngS(E.asleep ? 77 : 77 + Math.floor(ST.clk * 6)); pts(X.ethPts, Array.from({ length: n }, () => { const a = R() * 6.283, r = R() * 0.018; return [Math.cos(a) * r, 0.0135 + (E.asleep ? 0 : R() * 0.04), Math.sin(a) * r]; }));
+const scaleD = (d, n) => { const o = {}; for (const k in d || {}) o[k] = d[k] * n; return o; };
+function updStocks() { STOCKS.forEach((n) => { const P = X.stock[n].userData.pool; if (P.hold || P.key) return; P.key = "s"; P.dist = { [stockKey(n, "F")]: 1, [stockKey(n, "M")]: 1 }; syncPool(P, P.dist, 20); }); }
+function updEth() { // mouches de l'éthériseur : elles s'agitent sur le coton, puis s'endorment couchées (sur le flanc ou sur le dos)
+  const E = ST.eth, P = X.ethPool; updStocks();
+  if (E.sample && !P.hold && !ST.q.length) { const n = Math.min(36, Math.ceil(sum(E.sample) / 7)), k = n + "|" + Object.keys(E.sample).join(); if (P.key !== k) { P.key = k; syncPool(P, E.sample, n); } }
+  for (const f of P.list) { if (f.born == null) f.born = ST.clk; const sleepy = E.sample ? E.asleep : P.pickSleep && E.charge > 0 && ST.clk - f.born > 0.6;
+    if (f.mode === "walk" && sleepy && Math.random() < 0.2) { f.mode = "sleep"; FS.dirty = true; } }
 }
 function plateLayout(P) { // positions des mouches sur la plaque (repère de la plaque) : en vrac, puis en tas par phénotype
   const R = rngS(P.seed), out = [], tot = sum(P.sample), sc = Math.min(1, 90 / Math.max(1, tot));
@@ -163,11 +179,15 @@ function plateLayout(P) { // positions des mouches sur la plaque (repère de la 
     const key = Object.keys(P.sample).find((k) => clsKey(k, ST.fl[P.fl].genes, P.sorted === "ps") === c.c); for (let q = 0; q < m; q++) { const a = R() * 6.283, d = Math.sqrt(R()) * r; out.push({ k: key, x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, a: R() * 6.283, g: j }); } });
   return out;
 }
-function updPlate() {
-  const P = ST.plate, k = P ? P.seed + "|" + P.sorted + "|" + P.counted : ""; if (X.plateKey === k || X.plateKey === "gone" && P) return; X.plateKey = k;
-  if (!P) { pts(X.platePts, []); return; } P.lay = plateLayout(P); pts(X.platePts, P.lay.map((f) => [f.x, 0.0046, f.z]));
+function updPlate() { // mouches couchées sur la plaque : en vrac, puis poussées en tas par le pinceau (elles glissent vers leur tas)
+  const P = ST.plate, so = P ? P.sorted || X.sortVis : null, k = P ? P.seed + "|" + so + "|" + P.counted : ""; if (X.plateKey === k) return; X.plateKey = k; const PP = X.platePool;
+  if (!P) { PP.list.length = 0; FS.dirty = true; return; }
+  const lay = plateLayout(so === P.sorted ? P : Object.assign({}, P, { sorted: so })); P.lay = lay; const stk = {};
+  PP.list.forEach((f) => (stk[f.cls.slice(0, 3)] = stk[f.cls.slice(0, 3)] || []).push(f));
+  PP.list = lay.map((l) => { const c = flyCls(l.k), s = stk[c.slice(0, 3)], f = s && s.length ? s.pop() : { k: l.k, cls: c, x: l.x, z: l.z, h: l.a, roll: (l.a > 3.14 ? 1 : -1) * (1.2 + (l.a % 0.4)), pitch: 0, fy: 0.0046, surf: "food", mode: "sleep" }; f.tx = l.x; f.tz = l.z; return f; });
+  FS.dirty = true;
 }
-function updMorg() { const n = Math.min(40, Math.ceil(ST.morgN / 12)); if (X.morgN === n) return; X.morgN = n; const R = rngS(5); pts(X.morgPts, Array.from({ length: n }, () => { const a = R() * 6.283, r = Math.sqrt(R()) * 0.026; return [Math.cos(a) * r, 0.0335, Math.sin(a) * r]; })); }
+function updMorg() { const P = X.morgPool, n = Math.min(45, Math.ceil(ST.morgN / 10)); if (P.list.length < n && !ST.q.length) { while (P.list.length < n) addFly(P, P.list.length ? P.list[P.list.length - 1].k : "F111111"); } }
 
 /* ------------------------------------------------------------ vue dans la loupe binoculaire (dessinée d'après les mouches de la plaque) */
 function drawFly(c, x, y, Lf, a, k) {
@@ -242,7 +262,7 @@ const frac = (p) => { for (const d of [1, 2, 4, 8, 16]) { const n = p * d; if (M
 function checkProp(i, j, txt) {
   const fl = ST.fl[i], C = fl.count, c = C.cls[j], w = r2(c.n / C.N), v = numIn(txt);
   if (isNaN(v)) { toast("Écris un nombre, par exemple 0,74.", "bad"); return false; }
-  if (Math.abs(v - w) <= 0.011) { fl.ans.p[j] = w; log("good", "Flacon " + (i + 1) + " : proportion " + clsName(c.c, fl.genes) + " = " + c.n + " ÷ " + C.N + " = " + fmt(w, 2) + ". Bravo !", "proportion"); toast("✓ Bravo ! " + fmt(w, 2), "good"); renderTable(); return true; }
+  if (Math.abs(v - w) <= 0.011) { fl.ans.p[j] = w; const rest = C.cls.map((x, jj) => jj).filter((jj) => fl.ans.p[jj] == null); if (rest.length === 1) fl.ans.p[rest[0]] = r2(C.cls[rest[0]].n / C.N); /* la dernière proportion se complète seule (moins de saisies) */ log("good", "Flacon " + (i + 1) + " : proportion " + clsName(c.c, fl.genes) + " = " + c.n + " ÷ " + C.N + " = " + fmt(w, 2) + ". Bravo !", "proportion"); toast("✓ Bravo ! " + fmt(w, 2), "good"); renderTable(); return true; }
   ST.miss.p++; fl.missP = (fl.missP || 0) + 1; log("warn", "Proportion refusée (flacon " + (i + 1) + ", " + clsName(c.c, fl.genes) + ") : " + String(txt).trim() + ".", "proportion");
   toast(v > 1 ? "Refusé : une proportion est comprise entre 0 et 1 (effectif ÷ effectif total)." : "✗ Faux, refusé : effectif ÷ effectif total, 2 chiffres après la virgule.", "bad"); return false;
 }
@@ -264,7 +284,7 @@ function checkEch(i) {
 function echHTML(fl) {
   const G = fl.genes, gf = gamGroups(fl.nomF, G), gm = gamGroups(fl.nomM, G);
   if (!fl.ans.e) { const opts = gamOptions(G), sel = (s, n) => Array.from({ length: n }, (_, j) => `<select data-ech="${s}" data-f="${fl.i}" data-j="${j}"><option value="">?</option>${opts.map((o) => `<option>${o}</option>`).join("")}</select>`).join(" ");
-    return `<div class="ech"><b>Échiquier</b> <small>choisis les gamètes de chaque parent (un seul allèle de chaque gène par gamète)</small><div>♀ ${clsName(clsKey(fl.nomF, G, false), G)} : ${sel("F", gf.length)}</div><div>♂ ${clsName(clsKey(fl.nomM, G, false), G)} : ${sel("M", gm.length)}</div><button type="button" class="sb" data-echok="${fl.i}">Valider les gamètes</button></div>`; }
+    return `<div class="ech"><b>Échiquier (facultatif)</b> <small>choisis les gamètes de chaque parent (un seul allèle de chaque gène par gamète)</small><div>♀ ${clsName(clsKey(fl.nomF, G, false), G)} : ${sel("F", gf.length)}</div><div>♂ ${clsName(clsKey(fl.nomM, G, false), G)} : ${sel("M", gm.length)}</div><button type="button" class="sb" data-echok="${fl.i}">Valider les gamètes</button></div>`; }
   const sx = G.includes("w"), T = theoCls(fl, sx) || {};
   return `<div class="ech"><b>Échiquier</b><table class="eg"><tr><th>♀ \\ ♂</th>${gm.map((g) => `<th>${g.n}<small>${frac(g.p)}</small></th>`).join("")}</tr>${gf.map((a) => `<tr><th>${a.n}<small>${frac(a.p)}</small></th>${gm.map((b) => { const k = child(a.r, b.r); return `<td>${genoName(k, G)}<small>${clsName(clsKey(k, G, sx), G)}</small></td>`; }).join("")}</tr>`).join("")}</table>
     <small>Proportions théoriques : ${Object.keys(T).sort(clsSort(G)).map((c) => clsName(c, G) + " " + frac(T[c])).join(" · ")}</small></div>`;
@@ -335,27 +355,20 @@ function evaluate() { /*fini*/
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const idle = () => untilD(() => !isBusy());
 async function dayTo(d) { if (ST.dayT < d) advance(d - Math.round(ST.dayT)); await untilD(() => ST.day >= ST.dayT && !isBusy()); }
-async function countFlow(i, sx) { if (ST.plate) { toMorgue(); await idle(); } etherize(i); await idle(); await untilD(() => ST.eth.asleep); pourPlate(); await idle(); sortPlate(sx); await idle(); countPlate(); await idle(); }
 async function demoTable(i) {
   const fl = ST.fl[i]; if (!fl || !fl.count) return; $("#exao").hidden = false; ST.tblShown = true; renderTable();
   for (let j = 0; j < fl.count.cls.length && fl.count.cls.length > 1; j++) { const q = () => $(`#tbl input[data-f="${i}"][data-j="${j}"]`); if (!q()) continue; q().focus(); for (const ch of fmt(fl.count.cls[j].n / fl.count.N, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.08); } await demoWait(0.3); if (q()) submit(q()); await demoWait(0.4); }
   if (!fl.ans.i) { const s = $(`#tbl select[data-int="${i}"]`), v = [...expectedInterp(fl)][0]; if (s) { s.value = v; await demoWait(0.5); checkInterp(i, v); await demoWait(0.6); } }
-  if (echOK(fl) && !fl.ans.e && role(fl) !== "A1") { for (const s of ["F", "M"]) { const want = gamGroups(s === "F" ? fl.nomF : fl.nomM, fl.genes).map((g) => g.n); $(`#tbl`).querySelectorAll(`select[data-ech="${s}"][data-f="${i}"]`).forEach((x, j) => (x.value = want[j])); await demoWait(0.5); } checkEch(i); await demoWait(1); }
 }
 const DEMO = [
-  { k: "Éthériseur", t: "On lit l'étiquette du flacon d'éther, puis on imbibe de quelques gouttes le coton de l'éthériseur : c'est là qu'on endort les mouches.", why: "ether", cam: "eth", run: chargeEther, wait: 0.8 },
-  { k: "Femelles vierges", t: "Lignée vg (ailes vestigiales) : on endort des mouches et l'on place 5 femelles vierges dans le flacon 1.", why: "vierges", cam: "stocks", run: () => pick("vg", "F", true), wait: 0.8 },
-  { k: "Mâles", t: "On ajoute 5 mâles de la lignée sauvage (ailes longues) : le croisement P ♀ [vg] × ♂ [vg+] commence au jour 0.", why: "males", cam: "stocks", run: () => pick("sv", "M", true), wait: 1 },
-  { k: "Retirer les parents", t: "Le calendrier avance jusqu'au jour 7 : les larves sont dans le milieu. On retire les parents à la morgue.", why: "parents", cam: "cal", run: async () => { await dayTo(7); removeParents(0); }, wait: 0.8 },
-  { k: "Endormir la F1", t: "Jour 13 : toute la F1 est née. On endort les adultes du flacon 1 à l'éthériseur.", why: "endormir", cam: "cal", run: async () => { await dayTo(13); etherize(0); await idle(); await untilD(() => ST.eth.asleep); }, wait: 0.6 },
-  { k: "Trier et compter la F1", t: "Les mouches endormies vont sur la plaque de tri : on les trie au pinceau sous la loupe, puis on compte chaque tas.", why: "tri", cam: "loupe", run: async () => { pourPlate(); await idle(); sortPlate(false); await idle(); countPlate(); await idle(); }, wait: 1.2 },
+  { k: "Croisement P", t: "Flacon 1 : 5 femelles vierges de la lignée vg (ailes vestigiales) et 5 mâles de la lignée sauvage (ailes longues), endormis à l'éther et posés au pinceau : le croisement P commence au jour 0.", why: "vierges", cam: "stocks", run: () => pickPair("vg", "sv", 0), wait: 0.8 },
+  { k: "Retirer les parents", t: "Le calendrier avance jusqu'au jour 7 : les larves sont dans le milieu. On retire les parents à la morgue.", why: "parents", cam: "cal", run: calParents, wait: 0.8 },
+  { k: "Compter la F1", t: "Jour 13 : toute la F1 est née. On l'endort à l'éther, on la verse sous la loupe, on la trie au pinceau et on compte chaque tas.", why: "endormir", cam: "cal", run: async () => { calEmerge(); await idle(); countAll(0, false); }, wait: 1 },
   { k: "Dominance", t: "Toute la F1 a des ailes longues : la F1 est homogène, l'allèle vg+ est dominant et vg est récessif.", why: "F1", cam: "loupe", run: () => demoTable(0), wait: 1 },
-  { k: "F1 × F1", t: "Flacon 2 : 5 femelles et 5 mâles de la F1 du flacon 1 (F1 × F1). Les mouches comptées partent d'abord à la morgue.", why: "F2", cam: "crosses", run: async () => { $("#exao").hidden = true; toMorgue(); await idle(); pick("@0", "F", true); await idle(); pick("@0", "M", true); }, wait: 0.8 },
-  { k: "Croisement-test", t: "Flacon 3 : 5 femelles vierges de la F1 et 5 mâles de la lignée vg, récessive : c'est le croisement-test.", why: "testcross", cam: "crosses", run: async () => { pick("@0", "F", true); await idle(); pick("vg", "M", true); }, wait: 0.8 },
-  { k: "Parents retirés", t: "Jour 20 (J+7 pour les flacons 2 et 3) : on retire les parents de ces deux flacons.", why: "parents", cam: "crosses", run: async () => { await dayTo(20); removeParents(1); await idle(); removeParents(2); }, wait: 0.8 },
-  { k: "Compter la F2", t: "Jour 26 : la F2 est née. On l'endort, on la trie sous la loupe et on compte : environ 3/4 d'ailes longues, 1/4 d'ailes vestigiales.", why: "F2", cam: "loupe", run: async () => { await dayTo(26); await countFlow(1, false); }, wait: 1.2 },
-  { k: "Compter le croisement-test", t: "Même chose pour le flacon 3 : environ 1/2 d'ailes longues et 1/2 d'ailes vestigiales.", why: "testcross", cam: "loupe", run: () => countFlow(2, false), wait: 1.2 },
-  { k: "Tableau et échiquier", t: "Dans le tableau : proportion = effectif ÷ effectif total, interprétation de chaque répartition, puis gamètes de chaque parent dans l'échiquier.", why: "echiquier", cam: "loupe", run: async () => { await demoTable(1); await demoTable(2); }, wait: 1.2 },
+  { k: "F1 × F1 et croisement-test", t: "Flacon 2 : F1 × F1. Flacon 3 : femelles vierges de la F1 × mâles de la lignée vg, récessive : c'est le croisement-test.", why: "testcross", cam: "crosses", run: async () => { $("#exao").hidden = true; pickPair("@0", "@0", 1); await idle(); pickPair("@0", "vg", 2); }, wait: 0.8 },
+  { k: "Parents retirés", t: "Jour 20 (J+7 pour les flacons 2 et 3) : on retire les parents de ces deux flacons.", why: "parents", cam: "cal", run: calParents, wait: 0.8 },
+  { k: "Compter la F2 et le croisement-test", t: "Jour 26 : on endort, trie et compte les flacons 2 et 3 : environ 3/4 d'ailes longues et 1/4 d'ailes vestigiales en F2, environ 1/2 – 1/2 pour le croisement-test.", why: "F2", cam: "cal", run: async () => { calEmerge(); await idle(); countAll(1, false); await idle(); countAll(2, false); }, wait: 1.2 },
+  { k: "Proportions", t: "Dans le tableau : proportion = effectif ÷ effectif total (2 chiffres après la virgule), puis l'interprétation de chaque répartition.", why: "proportion", cam: "loupe", run: async () => { await demoTable(1); await demoTable(2); }, wait: 1.2 },
   { k: "Bilan", t: "F1 homogène, F2 3/4 – 1/4, croisement-test 1/2 – 1/2 : un couple d'allèles, vg+ dominant sur vg.", why: "bilan", cam: "wide", run: () => { $("#exao").hidden = true; evaluate(); }, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -408,5 +421,5 @@ init3d(); initFx(); resetState(); stepButtons(); cadrages(); demoButtons();
   STOCKS.forEach((n) => (RESVIEW[n] = "stocks")); X.fl.forEach((V, i) => (RESVIEW["f" + i] = "crosses")); ["loupe", "plate", "brush", "counter", "morgue", "eth", "ether"].forEach((n) => (RESVIEW[n] = "loupe"));
 }
 window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, openMenu, focusTool, closeMenu, resetState, NAMES, INFO, DEMO, runDemo, stopDemo,
-  pick, removeParents, etherize, pourPlate, pourAwake, sortPlate, countPlate, toMorgue, chargeEther, advance, emptyFlask, chooseTarget, checkProp, checkInterp, checkEch, expectedInterp, renderTable, role, adults, crossD, gametes, theoCls };
+  pick, pickPair, countAll, calParents, calEmerge, removeParents, etherize, pourPlate, pourAwake, sortPlate, countPlate, toMorgue, chargeEther, advance, emptyFlask, chooseTarget, checkProp, checkInterp, checkEch, expectedInterp, renderTable, role, adults, crossD, gametes, theoCls };
 /* pas de mains (demande de l'enseignant, nov. 2026) */

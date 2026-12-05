@@ -2,7 +2,7 @@
 function mix(a, b, k) { return a.map((v, i) => Math.round(v + (b[i] - v) * k)); }
 function drawGel() {
   const S = X.gtex, B = [0, 1, 2, 3].map(bandsOf);
-  const key = [ST.stain.toFixed(2), ST.rinse.toFixed(2), B.map((l) => l.map((b) => b.d.toFixed(1) + b.a.toFixed(2)).join(",")).join("|"), ST.wells.map((w) => (w.s || "") + w.v + w.extra.join("") + w.spillIn.join("")).join("|"), ST.mig !== 0 ? 1 : 0].join("/");
+  const key = [ST.stain.toFixed(2), ST.rinse.toFixed(2), B.map((l) => l.map((b) => b.d.toFixed(1) + b.a.toFixed(2)).join(",")).join("|"), ST.wells.map((w) => (w.s || "") + w.v + w.extra.join("") + w.spillIn.join("")).join("|"), ST.mig !== 0 ? 1 : 0, ST.drip ? ST.drip.i + ":" + (ST.drip.t / ST.drip.dur).toFixed(2) : ""].join("/");
   if (key === S.key) return; S.key = key;
   const c = S.ctx, W = 800, H = 700, px = (mm) => mm * 10, s = clamp(ST.stain, 0, 1), rn = clamp(ST.rinse, 0, 1);
   const bg = mix([223, 233, 238], [240, 160, 178], s * (1 - rn) * 0.85);
@@ -10,13 +10,20 @@ function drawGel() {
   c.fillStyle = "rgba(255,255,255,.18)"; for (let i = 0; i < 40; i++) c.fillRect(Math.random() * W, Math.random() * H, 2, 2);
   c.font = "bold 34px Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "rgba(60,70,80,.55)";
   LANES.forEach((z, i) => c.fillText(String(i + 1), px(2.4), px(z)));
-  ST.wells.forEach((w, i) => { // puits (et l'échantillon qui y attend tant que rien n'a migré)
+  const dr = ST.drip && !ST.drip.done ? ST.drip : null, dk = dr ? clamp(dr.t / dr.dur, 0, 1) : 0;
+  ST.wells.forEach((w, i) => { // puits (l'échantillon s'y dépose peu à peu, puis le quitte au début de la migration)
     const z = px(LANES[i]); c.fillStyle = "rgba(70,80,90,.75)"; c.fillRect(px(WELL) - 6, z - px(4), 12, px(8));
-    if (w.s && ST.mig === 0) { c.fillStyle = w.washed ? "rgba(140,30,25,.35)" : "rgba(140,25,20,.9)"; c.fillRect(px(WELL) - 5, z - px(3.6), 10, px(7.2)); }
+    const d0 = B[i].length ? Math.min(...B[i].map((b) => Math.abs(b.d))) : 0, left = ST.mig === 0 ? 1 : clamp(1 - d0 / 3.5, 0, 1); // l'échantillon sort du puits pendant les premiers millimètres
+    if (w.s && left > 0) { c.fillStyle = `rgba(140,25,20,${(w.washed ? 0.35 : 0.9) * left})`; c.fillRect(px(WELL) - 5, z - px(3.6), 10, px(7.2)); }
+    if (dr && dr.i === i && !w.s) { const h = px(7.2) * (0.25 + 0.75 * dk); c.fillStyle = `rgba(140,25,20,${0.35 + 0.55 * dk})`; c.fillRect(px(WELL) - 5, z - h / 2, 10, h); } // la goutte coule au fond du puits et l'emplit
   });
+  B.forEach((lane, i) => lane.forEach((b) => { // traînée pâle entre le puits et la bande pendant que les hémoglobines avancent
+    if (b.lost || ST.mig <= 0 || b.d < 1) return; const x0 = px(WELL), x1 = px(WELL + b.d), z = px(LANES[i]), g = c.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, "rgba(140,30,25,0)"); g.addColorStop(1, `rgba(140,30,25,${0.1 * clamp(b.a, 0, 1) * (1 - rn)})`); c.fillStyle = g; c.fillRect(x0, z - px(3), x1 - x0, px(6));
+  }));
   B.forEach((lane, i) => lane.forEach((b) => {
     if (b.lost || ST.mig === 0) return; const x = px(WELL + b.d), z = px(LANES[i]), wd = px(b.wd), a = clamp(b.a, 0, 1.3);
-    const col = mix([150, 40, 30], [200, 14, 40], s), al = clamp((0.5 + 0.48 * s) * a, 0, 0.98);
+    const col = mix([128, 26, 20], [200, 14, 40], s), al = clamp((0.72 + 0.26 * s) * a, 0, 0.98); // l'hémoglobine est rouge : on voit les bandes avancer avant même la coloration
     const gr = c.createLinearGradient(x - wd, 0, x + wd, 0); gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.32, `rgba(${col},${al})`); gr.addColorStop(0.68, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`);
     c.fillStyle = gr; c.beginPath(); c.ellipse(x, z, wd, px(3.7), 0, 0, 7); c.fill();
   }));
@@ -59,6 +66,7 @@ function menuFor(name) {
     if (!ST.pip.tip && name !== "poub") I("📌", "Mettre un cône neuf", newTip);
     if (ST.pip.tip && name !== "cones") I("🗑", "Jeter le cône à la poubelle à cônes", ejectTip, { s: ST.pip.tip === "new" ? "cône neuf" : "a servi pour l'échantillon " + SAMP[ST.pip.tip].n });
   }
+  if ((name === "pip" || name[0] === "t" && SAMP[name.slice(1)]) && ST.wells.some((w) => !w.s)) I("💧", "Déposer les 4 échantillons (2 µL, un cône neuf pour chacun)", depositAll, { s: "1 sain · 2 malade · 3 porteur · 4 X" });
   const tk = name[0] === "t" && SAMP[name.slice(1)] ? name.slice(1) : null;
   if (tk) ST.wells.forEach((w, i) => I("💧", "Déposer " + ST.pip.vol + " µL dans le puits " + (i + 1), () => deposit(tk, i), { d: !!w.s || ST.pip.vol > WCAP || (ST.pip.tip && !tipFor(tk)), s: w.s ? "contient déjà l'échantillon " + SAMP[w.s].n : !ST.pip.tip ? "il faut un cône neuf" : !tipFor(tk) ? "cône de l'échantillon " + SAMP[ST.pip.tip].n : "puits vide" }));
   if (name === "ponceau") I("⤵", "Verser le rouge Ponceau dans le bac (60 mL)", pourPonceau);
@@ -176,7 +184,7 @@ function tick(dt) {
   if ($("#overlay").hidden === false) return;
   ST.clk += dt;
   if (L.tw) { const k = Math.min(1, (performance.now() - L.tw.t0) / 1200), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; L.cam.position.lerpVectors(L.tw.p0, L.tw.p1, e); L.ctl.target.lerpVectors(L.tw.q0, L.tw.q1, e); if (k >= 1) L.tw = null; }
-  runQueue(dt);
+  runQueue(dt * (ST.quick ? 2.2 : 1)); // dépôts enchaînés d'un clic : gestes plus rapides
   /*camera-suivi*/ if (ST.camNext && ST.q[0] && ST.q[0].obj === ST.camNext.obj) { CAMS["@pour"] = ST.camNext.cam; ST.camNext = null; look("@pour"); } else if (ST.camNext && !ST.q.length) ST.camNext = null;
   if (ST.q.length) camBusy = true; else if (camBusy) { camBusy = false; if (camFocus) look(camFocus); } // fin du geste : la caméra revient sur la vue de l'action en cours
   const fast = window.__fast ? 20 : 1;
@@ -201,9 +209,10 @@ function tick(dt) {
         go(b, [{ to: () => [PO.x, 0.26, PO.z + 0.03], rot: [0, 0, 0], dur: 0.7, up: 0 }, Object.assign(homeOf("ponceau"), { dur: 0.9, up: 0.03, at: () => { ST.pFlow = null; capOn(b.userData.cap); } })]); } }
   }
   // dépôt : le contenu du cône descend dans le puits
-  if (ST.drip) { const D = ST.drip; D.t += dt * fast; const k = Math.min(1, D.t / D.dur), A = gpos(X.pip, [0, 0.0005, 0]);
-    X.tipLiq.scale.y = Math.max(0.05, (1 - k) * (ST.pip.load && ST.pip.load.v > WCAP ? 2.2 : 1)); arcPour(X.arcS, A, new THREE.Vector3(A.x, A.y - 0.003, A.z), 0.0007, 0.5);
-    if (k >= 1) { ST.drip = null; X.arcS.visible = false; applyDeposit(D.i); pipHome(); } }
+  if (ST.drip) { const D = ST.drip; D.t += dt * fast * (ST.quick ? 2 : 1); const k = Math.min(1, D.t / D.dur), A = gpos(X.pip, [0, 0.0005, 0]);
+    X.tipLiq.scale.y = Math.max(0.05, (1 - k) * (ST.pip.load && ST.pip.load.v > WCAP ? 2.2 : 1)); arcPour(X.arcS, A, new THREE.Vector3(A.x, A.y - 0.0045, A.z), 0.0009 * (1 - 0.5 * k), 0.5);
+    const f = (D.t * 2.2) % 1, dp = X.dropS; dp.visible = k < 0.95; dp.position.set(A.x, A.y - 0.0005 - f * 0.004, A.z); dp.scale.setScalar(0.6 + 0.4 * (1 - f)); // gouttes rouges qui tombent au fond du puits
+    if (k >= 1) { ST.drip = null; X.arcS.visible = false; dp.visible = false; applyDeposit(D.i); pipHome(); } }
   // rinçage à la pissette
   if (ST.rFlow) { const R = ST.rFlow; R.t += dt * fast; ST.rinse = Math.min(1, ST.rinse + (dt * fast) / 2.2);
     arcPour(X.arcW, gpos(X.pis, [0.04, 0.2, 0]), gpos(X.gel, [lx(30 + 20 * Math.sin(R.t * 3)), GT, lz(35)]), 0.0014, 0.25, new THREE.Vector3(0, 0.6, 0));
@@ -220,7 +229,7 @@ function tick(dt) {
   if (ST.gelAt === "bac") ST.stain = Math.min(1, ST.stain + dMin_s(dt, fast) / 5);
   drawGel();
   // bulles de gaz sur les électrodes quand le courant passe
-  const bOn = I > 0, hb = hBuf(ST.vBuf) - 0.002; X.bub.forEach((b, i) => { b.visible = bOn && hb > 0.012; if (!b.visible) return; b.userData.ph = (b.userData.ph + dt * fast * (0.6 + (i % 5) * 0.12)) % 1; b.position.y = 0.0095 + b.userData.ph * (hb - 0.0095); });
+  const bOn = I > 0, hb = hBuf(ST.vBuf) - 0.002; X.bub.forEach((b, i) => { b.visible = bOn && hb > 0.012; if (!b.visible) return; const u = b.userData; u.ph = (u.ph + dt * fast * (0.6 + (i % 5) * 0.12)) % 1; b.position.y = 0.0095 + u.ph * (hb - 0.0095); b.position.x = u.x0 + Math.sin(u.ph * 9 + i) * 0.0008; b.scale.setScalar(0.7 + 0.6 * u.ph); });
   // niveaux, afficheurs, boutons
   X.buf.visible = ST.vBuf > 1; if (X.buf.visible) { const h = hBuf(ST.vBuf) - CF; X.buf.scale.y = h; X.buf.position.y = CF + h / 2; }
   X.tbLiq.scale.y = Math.max(0.002, (ST.vTb / 500) * 0.13); X.tbLiq.position.y = 0.006 + X.tbLiq.scale.y / 2;
@@ -340,15 +349,22 @@ function evaluate() { /*fini*/
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const idle = () => untilD(() => !isBusy());
+/* dépôt des quatre échantillons en un seul geste (élève) : 2 µL, un cône neuf pour chacun, chaque échantillon dans son puits */
+const waitIdle = () => new Promise((r) => { const f = () => (isBusy() ? setTimeout(f, 80) : r()); f(); });
+async function depositAll() {
+  if (isBusy()) return busyToast(); if (ST.gelAt !== "tank") return toast("Place d'abord le gel dans la cuve : les puits sont dans le gel.", "bad");
+  if (ST.lid) return toast("Enlève d'abord le couvercle de la cuve.", "bad");
+  ST.quick = true;
+  try { for (let i = 0; i < 4; i++) { const k = SK[i]; if (ST.wells[i].s) continue;
+    if (ST.pip.vol !== 2) { setVol(2); await waitIdle(); } if (ST.pip.tip && ST.pip.tip !== "new") { ejectTip(); await waitIdle(); } if (!ST.pip.tip) { newTip(); await waitIdle(); }
+    deposit(k, i); await waitIdle(); if (!ST.wells[i].s) return; } } finally { ST.quick = false; }
+}
 async function demoDep(k, i) { if (ST.pip.vol !== 2) { setVol(2); await idle(); } if (ST.pip.tip && !tipFor(k)) { ejectTip(); await idle(); } if (!ST.pip.tip) { newTip(); await idle(); } deposit(k, i); await idle(); }
 async function demoSel(k, v) { $("#exao").hidden = false; renderTable(); const s = $(`#tbl select[data-s="${k}"]`); if (s) { s.value = v; await demoWait(0.6); checkSel(k, v); } await demoWait(0.6); }
 const DEMO = [
   { k: "Tampon", t: "On verse le tampon pH 8,6 dans la cuve jusqu'entre les traits MIN et MAX : il recouvre le gel et les électrodes.", why: "tampon", cam: "cuve", run: () => autoBuf(300), wait: 0.8 },
   { k: "Gel", t: "On pose le gel dans la cuve, les puits du côté de la borne noire (−, cathode).", why: "gel", cam: "cuve", run: () => placeGel(false), wait: 0.8 },
-  { k: "Dépôt 1", t: "Micropipette réglée sur 2 µL, cône neuf : on dépose l'hémoglobine de la personne saine dans le puits 1.", why: "depot", cam: "rack", run: () => demoDep("A", 0), wait: 0.6 },
-  { k: "Dépôt 2", t: "Nouveau cône : l'hémoglobine de la personne malade dans le puits 2.", why: "cone", cam: "rack", run: () => demoDep("S", 1), wait: 0.6 },
-  { k: "Dépôt 3", t: "Nouveau cône : l'hémoglobine de la personne porteuse des deux allèles dans le puits 3.", why: "cone", cam: "rack", run: () => demoDep("AS", 2), wait: 0.6 },
-  { k: "Dépôt 4", t: "Nouveau cône : l'échantillon inconnu X dans le puits 4.", why: "depot", cam: "rack", run: () => demoDep("X", 3), wait: 0.8 },
+  { k: "Dépôts", t: "Micropipette réglée sur 2 µL, un cône neuf par échantillon : puits 1 personne saine, puits 2 personne malade, puits 3 porteuse des deux allèles, puits 4 échantillon X.", why: "depot", cam: "depot", run: async () => { for (let i = 0; i < 4; i++) await demoDep(SK[i], i); }, wait: 0.8 },
   { k: "Branchement", t: "On pose le couvercle, puis on branche le fil rouge sur la borne rouge (+) et le fil noir sur la borne noire (−).", why: "leads", cam: "cuve", run: async () => { doLid(true); await idle(); doLeads("ok"); }, wait: 1 },
   { k: "Migration", t: "Générateur allumé sous 150 V : environ 50 mA, des bulles sur les électrodes. Les hémoglobines avancent vers l'anode pendant 30 minutes.", why: "migration", cam: "gelv", run: async () => { if (ST.gen.U !== 150) { setU(150); await idle(); } doGen(true); await untilD(() => ST.runT >= 30); doGen(false); }, wait: 1 },
   { k: "Coloration", t: "Générateur éteint, couvercle enlevé : on verse le rouge Ponceau dans le bac et on y plonge le gel environ 5 minutes.", why: "ponceau", cam: "bac", run: async () => { doLid(false); await idle(); pourPonceau(); await idle(); gelToBac(); await idle(); await untilD(() => ST.stain >= 0.999); }, wait: 0.6 },
@@ -410,5 +426,5 @@ init3d(); resetState(); stepButtons(); cadrages(); demoButtons();
   RESVIEW.gel = RESVIEW.regle = RESVIEW.plaque = RESVIEW.tA = RESVIEW.tS = RESVIEW.tAS = RESVIEW.tX = RESVIEW.bac = RESVIEW.pissette = "plaque"; RESVIEW.cuve = RESVIEW.gen = RESVIEW.fils = RESVIEW.lid = RESVIEW.tampon = "cuve";
 }
 window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, openMenu, focusTool, closeMenu, resetState, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, NAMES, INFO, DEMO,
-  startBuf, stopBuf, autoBuf, placeGel, gelHome, gelToBac, gelToPlate, doLid, doLeads, doGen, setU, setVol, newTip, ejectTip, deposit, pourPonceau, doRinse, measure, checkAns, checkSel, want, bandsOf, current, renderTable, runDemo, stopDemo, runQueue, drawGel };
+  startBuf, stopBuf, autoBuf, placeGel, gelHome, gelToBac, gelToPlate, doLid, doLeads, doGen, setU, setVol, newTip, ejectTip, deposit, depositAll, pourPonceau, doRinse, measure, checkAns, checkSel, want, bandsOf, current, renderTable, runDemo, stopDemo, runQueue, drawGel };
 /* pas de mains gantées (demande de l'enseignant, nov. 2026) */

@@ -87,12 +87,15 @@ function buildBench(g) {
   const mk = (V, t) => { const y = hBuf(V); box(0.03, 0.0012, 0.0006, std(0x1d2836, 0.6), C, 0.06, y, CD / 2 + 0.0004).castShadow = false; pr(0.022, 0.008, C, 0.09, y, CD / 2 + 0.0006, [{ t, b: true, s: 0.9, c: "#1d2836" }]); };
   mk(VMIN, "MIN"); mk(VMAX, "MAX");
   pr(0.11, 0.01, C, -0.02, 0.0075, CD / 2 + 0.0006, [{ t: "CUVE D'ÉLECTROPHORÈSE HORIZONTALE", b: true, s: 0.8, c: "#1d2836" }]);
-  X.buf = box(CIW - 0.002, 1, CID - 0.002, liquidMat(0x8fbbe8, 0.55), C, 0, 0, 0); X.buf.castShadow = false; X.buf.renderOrder = 3.5; X.buf.visible = false;
-  X.bub = []; for (let i = 0; i < 24; i++) { const s = i < 16 ? -1 : 1, b = sph(0.0011, std(0xffffff, 0.2, 0, { transparent: true, opacity: 0.85 }), C, s * (0.111 + Math.random() * 0.004), 0.01, -0.045 + Math.random() * 0.09); b.castShadow = false; b.visible = false; b.userData.ph = Math.random(); X.bub.push(b); }
+  X.buf = box(CIW - 0.002, 1, CID - 0.002, liquidMat(0x7fb2e6, 0.4), C, 0, 0, 0); X.buf.castShadow = false; X.buf.renderOrder = 3.5; X.buf.visible = false;
+  // bulles : deux fois plus à la cathode (dihydrogène) qu'à l'anode (dioxygène), électrolyse de l'eau du tampon
+  const bm = std(0xffffff, 0.15, 0, { transparent: true, opacity: 0.9, emissive: 0x9ab4c8 });
+  X.bub = []; for (let i = 0; i < 48; i++) { const s = i < 32 ? -1 : 1, x0 = s * (0.111 + Math.random() * 0.004), b = sph(0.0013, bm, C, x0, 0.01, -0.048 + Math.random() * 0.096); b.castShadow = false; b.visible = false; b.renderOrder = 3.6; b.userData.ph = Math.random(); b.userData.x0 = x0; X.bub.push(b); }
   tool("cuve", C, [0, 0.1, 0]);
   // couvercle transparent (sécurité : on ne touche pas le tampon sous tension)
   const Ld = new THREE.Group(); Ld.position.set(CV.x + 0.02, 0.003, CV.z - 0.27); g.add(Ld); X.lid = Ld;
-  const lt = rbox(CW + 0.008, 0.004, CD + 0.008, 0.002, acryl, Ld, 0, 0, 0); lt.castShadow = false; lt.renderOrder = 3;
+  const lidM = acryl.clone(); lidM.opacity = 0.1; lidM.clearcoat = 0.3; // couvercle bien transparent : on suit la migration à travers
+  const lt = rbox(CW + 0.008, 0.004, CD + 0.008, 0.002, lidM, Ld, 0, 0, 0); lt.castShadow = false; lt.renderOrder = 3;
   for (const s of [-1, 1]) rbox(0.03, 0.008, 0.012, 0.003, std(0x3a3f46, 0.5), Ld, s * 0.07, 0.006, 0);
   pr(0.07, 0.008, Ld, 0.075, 0.0025, 0.058, [{ t: "DANGER · HAUTE TENSION", b: true, s: 0.8, c: "#c8302b" }]).rotation.x = -Math.PI / 2;
   tool("lid", Ld, [0, 0.05, 0]);
@@ -184,7 +187,7 @@ function buildBench(g) {
   tool("regle", rg, [0, 0.04, 0]);
   // filets de liquide (un par versement)
   const arc = (c, op) => { const m = mesh(new THREE.BufferGeometry(), liquidMat(c, op), g); m.castShadow = false; m.renderOrder = 3.6; m.visible = false; return m; };
-  X.arcB = arc(0x9fc4ea, 0.75); X.arcP = arc(0xc8102e, 0.9); X.arcW = arc(0x9fc4ea, 0.8); X.arcS = arc(0x8e1b16, 0.95);
+  X.arcB = arc(0x9fc4ea, 0.75); X.arcP = arc(0xc8102e, 0.9); X.arcW = arc(0x9fc4ea, 0.8); X.arcS = arc(0x8e1b16, 0.95); X.dropS = sph(0.0011, liquidMat(0x8e1b16, 0.95), g, 0, 0, 0); X.dropS.visible = false; X.dropS.castShadow = false; X.dropS.renderOrder = 5;
   // --- cahier de TP
   const cah = rbox(0.2, 0.008, 0.26, 0.002, std(0x2c5f9e, 0.6), g, 0.68, 0.004, 0.06); cah.rotation.y = -0.1;
   pr(0.18, 0.24, cah, 0, 0.0045, 0, [{ t: "TP · Électrophorèse de l'hémoglobine", b: true, s: 0.04, y: 0.07 }, { t: "tampon pH 8,6 : Hb chargées −", s: 0.034, y: 0.15 }, { t: "elles migrent vers l'anode (+)", s: 0.034, y: 0.21 }, { t: "dépôt côté cathode (−)", b: true, s: 0.036, y: 0.29 }, { t: "chaîne β, acide aminé 6 :", s: 0.034, y: 0.38 }, { t: "HbA : Glu (charge −)", s: 0.034, y: 0.44 }, { t: "HbS : Val (sans charge)", s: 0.034, y: 0.5 }, { t: "GAG → GTG (brin non transcrit)", s: 0.032, y: 0.58 }, { t: "codon GAG → GUG : faux-sens", s: 0.032, y: 0.64 }, { t: "distance mesurée depuis les puits", b: true, s: 0.032, y: 0.73 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
@@ -233,7 +236,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   for (const o of [X.tb, X.po]) { const cp = o.userData.cap, u = cp.userData; if (u.off) { u.par.attach(cp); cp.position.copy(u.p); cp.rotation.copy(u.r); u.off = false; } }
   SK.forEach((k) => X.tubes[k].userData.cap.rotation.set(0, 0, 0));
   X.plugR.position.set(CV.x + 0.02, 0.0045, CV.z + 0.13); X.plugR.rotation.set(0, 0.3, 0); X.plugB.position.set(CV.x - 0.03, 0.0045, CV.z + 0.135); X.plugB.rotation.set(0, -0.2, 0); X.cabKey = "";
-  for (const m of [X.arcB, X.arcP, X.arcW, X.arcS, X.tbNeck, X.poNeck, X.cone, X.tipLiq]) m.visible = false;
+  for (const m of [X.arcB, X.arcP, X.arcW, X.arcS, X.dropS, X.tbNeck, X.poNeck, X.cone, X.tipLiq]) m.visible = false;
   if (L.ctl) L.ctl.enabled = true; X.gtex.key = "";
   $("#events").innerHTML = ""; renderTable();
 }
@@ -288,7 +291,7 @@ function toast(msg, kind = "") { const t = $("#toast"); t.textContent = msg; t.c
 
 /* ------------------------------------------------------------ caméra, guide */
 const CAMS = { wide: { p: [-0.02, 0.6, 0.92], t: [-0.02, 0.06, -0.05] }, gen: { p: [-0.53, 0.28, 0.33], t: [-0.55, 0.08, -0.1] },
-  cuve: { p: [CV.x + 0.01, 0.3, CV.z + 0.3], t: [CV.x, 0.02, CV.z] }, gelv: { p: [CV.x, 0.21, CV.z + 0.13], t: [CV.x, 0.008, CV.z] },
+  cuve: { p: [CV.x + 0.01, 0.3, CV.z + 0.3], t: [CV.x, 0.02, CV.z] }, gelv: { p: [CV.x, 0.25, CV.z + 0.17], t: [CV.x, 0.0, CV.z - 0.01] },
   depot: { p: [CV.x - 0.02, 0.2, CV.z + 0.16], t: [CV.x - 0.03, 0.01, CV.z] }, rack: { p: [RK.x + 0.06, 0.26, RK.z + 0.33], t: [RK.x + 0.08, 0.04, RK.z - 0.02] },
   bac: { p: [BAC.x + 0.1, 0.33, BAC.z + 0.22], t: [BAC.x - 0.03, 0.02, BAC.z] }, plaque: { p: [PL.x + 0.035, 0.25, PL.z + 0.075], t: [PL.x + 0.035, 0.004, PL.z + 0.008] },
   gelh: { p: [GH.x, 0.24, GH.z + 0.25], t: [GH.x - 0.05, 0.01, GH.z - 0.04] } };
@@ -411,13 +414,10 @@ function suggestAll() {
     if (ST.vBuf < VMIN && !deps) __step({ on: "tampon", k: "Tampon", t: "Verse le tampon pH 8,6 dans la cuve jusqu'au trait MIN (maintiens le bouton) : il doit recouvrir le gel.", why: "tampon", cam: "cuve", v: Math.round(ST.vBuf) + " mL" });
     if (ST.gelAt === "home") __step({ on: "gel", k: "Gel", t: "Place le gel dans la cuve, puits du côté de la borne noire (−, cathode).", why: "gel", cam: "cuve" });
     if (gelT && ST.gelRev && !deps) __step({ on: "gel", k: "Gel", t: "Regarde où sont les puits par rapport aux bornes avant de déposer.", why: "gel", cam: "depot" });
-    if (gelT || ST.gelAt === "home") SK.forEach((k, i) => {
-      if (ST.wells.some((w) => w.s === k)) return;
+    if ((gelT || ST.gelAt === "home") && ST.wells.some((w) => !w.s)) { // les quatre dépôts en un seul geste (simplification demandée par l'enseignant)
       if (ST.lid) __step({ on: "lid", k: "Couvercle", t: "Enlève le couvercle pour déposer les échantillons.", why: "lid", cam: "cuve" });
-      if (ST.pip.vol !== 2) __step({ on: "pip", k: "Micropipette", t: "Règle la micropipette sur 2 µL : un puits contient 5 µL au plus.", why: "pip", cam: "rack", v: ST.pip.vol + " µL" });
-      if (!ST.pip.tip || !tipFor(k)) __step({ on: ST.pip.tip ? "poub" : "cones", k: "Cône neuf", t: ST.pip.tip ? "Jette le cône usagé à la poubelle, puis mets un cône neuf." : "Mets un cône neuf sur la micropipette.", why: "cone", cam: "rack" });
-      __step({ on: "t" + k, k: "Dépôt " + SAMP[k].n, t: "Dépose 2 µL de l'échantillon " + SAMP[k].n + " (" + SAMP[k].t + ") dans le puits " + (i + 1) + ".", why: "depot", cam: "rack" });
-    });
+      __step({ on: "pip", k: "Dépôts", t: "Clique sur la micropipette : « Déposer les 4 échantillons » (2 µL, un cône neuf pour chacun, puits 1 à 4).", why: "depot", cam: "rack" });
+    }
     if (!ST.lid) __step({ on: "lid", k: "Couvercle", t: "Pose le couvercle sur la cuve avant de mettre sous tension.", why: "lid", cam: "cuve" });
     if (ST.leads !== "ok") __step({ on: "fils", k: "Branchement", t: "Branche les fils : rouge de la borne + du générateur à la borne rouge (+) de la cuve, noir à la borne noire (−).", why: "leads", cam: "cuve" });
   }
@@ -584,7 +584,7 @@ function deposit(k, i) {
   if (!ST.pip.tip) return toast("Mets d'abord un cône neuf sur la micropipette.", "bad");
   const t = X.tubes[k], cp = t.userData.cap, P = X.pip, tp = t.position, wp = wellPos(i), vol = ST.pip.vol;
   const prev = ST.pip.tip !== "new" && ST.pip.tip !== k ? ST.pip.tip : null;
-  showProduct(t, CAMS.depot, P, 0, 0.4, 0.8);
+  showProduct(t, { p: [wp.x - 0.015, 0.125, wp.z + 0.105], t: [wp.x + 0.012, 0.004, wp.z - 0.004] }, P, 0, 0.4, 0.8); // gros plan sur le puits pendant le dépôt
   go(cp, [{ rot: [-2.3, 0, 0], dur: 0.35, up: 0 }]);
   pipAt([tp.x, 0, tp.z]);
   go(P, [{ to: [tp.x, 0.012, tp.z], dur: 0.6, up: 0, at: () => { ST.pip.load = { k, v: vol, prev }; ST.pip.tip = k; X.tipLiq.visible = true; X.tipLiq.scale.set(1, vol > WCAP ? 2.2 : 1, 1); } }, { to: [tp.x, 0.22, tp.z], dur: 0.5, up: 0 }]);
