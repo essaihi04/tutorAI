@@ -6486,6 +6486,14 @@ RÈGLES :
             exam_ex_match = None
         if exam_ex_match:
             exam_query = exam_ex_match.group(1).strip()
+            # 05/12/2026 : « deck_id:C2 mots-clés » — la compétence visée part à la recherche câblée ; les
+            # mots seuls servent à la matière, à la figure et à l'affichage.
+            from app.services.examens_cablage import extraire_competence
+            from app.services.banque import cle_competence
+            exam_requete = exam_query
+            _comp_tag, _mots_tag = extraire_competence(exam_query)
+            if _comp_tag:
+                exam_query = _mots_tag or exam_query
             # Capture the AI's announcement text right before the tag — this often
             # contains the explicit subject name (e.g. "exercice BAC en SVT sur la
             # gestion des déchets") even when the tag content is just a topic.
@@ -6528,12 +6536,13 @@ RÈGLES :
                 if isinstance(self.current_exam_view, dict):
                     open_exam_id = self.current_exam_view.get("exam_id") or None
                 exercises = exam_bank.search_full_exercises(
-                    query=exam_query,
+                    query=exam_requete,
                     subject=subject_hint,
                     count=1,
                     exclude_exam_id=open_exam_id,
                     student_level=student_level,
                     conversation_context=conv_context if conv_context else None,
+                    competence_indice=cle_competence(getattr(self, "_competence_du_tour", None)) or None,
                 )
                 if not exercises and subject_hint:
                     if subject_from_user:
@@ -6541,7 +6550,7 @@ RÈGLES :
                     else:
                         _safe_log(f"[AI Commands] No exam exercises found with subject='{subject_hint}', retrying without subject filter")
                         exercises = exam_bank.search_full_exercises(
-                            query=exam_query,
+                            query=exam_requete,
                             subject=None,
                             count=1,
                             exclude_exam_id=open_exam_id,
@@ -6556,7 +6565,7 @@ RÈGLES :
                 if not exercises and open_exam_id:
                     _safe_log(f"[AI Commands] Still 0 exercises after exclude_exam_id='{open_exam_id}', retrying WITHOUT exclude (user may only have this one match)")
                     exercises = exam_bank.search_full_exercises(
-                        query=exam_query,
+                        query=exam_requete,
                         subject=subject_hint,
                         count=1,
                         student_level=student_level,

@@ -247,8 +247,8 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
         lignes.append("2. Aucune compétence du programme ne correspond clairement : si c'est une notion du 2e bac "
                       "PC, réponds court ; sinon dis-le en une phrase et ramène-le au programme.")
     else:
-        lignes.append(f"2. Compétence visée : {comp['label']} (cours « {comp['deck_titre']} »). Ton tour doit "
-                      f"rapprocher l'élève de CET objectif.")
+        lignes.append(f"2. Compétence visée : {comp['label']} (cours « {comp['deck_titre']} », identifiant "
+                      f"{comp['deck_id']}:{comp['id']}). Ton tour doit rapprocher l'élève de CET objectif.")
         if comp["cadre"]:
             lignes.append("3. Cadre de référence (seul ce qui y est compte au bac, n'en sors pas) : "
                           + " ".join(comp["cadre"])[:500])

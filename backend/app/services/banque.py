@@ -480,7 +480,11 @@ def bloc_prompt(choisis: list[dict], methode: Optional[dict] = None) -> str:
         "- Tour sans idée nouvelle (tu juges seulement une réponse, tu poses une question) : rien à montrer.\n"
         "- L'élève demande un exercice du bac : l'explication D'ABORD. Deux phrases de rappel, en darija : "
         "l'idée à savoir pour cet exercice, puis la méthode pour répondre (« باش تجاوب… »), avec <montrer> de la "
-        "figure de la notion ; puis <exam_exercise>mots-clés de la notion</exam_exercise>. L'exercice s'ouvre tout "
+        "figure de la notion ; puis <exam_exercise>identifiant:compétence mots-clés précis</exam_exercise> : "
+        "l'identifiant de la compétence visée tel qu'il est écrit dans la préparation du tour, puis 2 à 5 mots "
+        "de la notion exacte (ex. <exam_exercise>svt_ch2_role_muscle_strie_squelettique:C2 myogramme sommation "
+        "tétanos</exam_exercise>). Sans compétence visée : les mots-clés seuls. Seuls les exercices du national "
+        "câblés sur cette compétence et ces notions s'ouvrent. L'exercice s'ouvre tout "
         "seul quand tu as fini de parler : ne lis pas l'énoncé, ne donne pas la réponse, pas de tableau."
     )
 

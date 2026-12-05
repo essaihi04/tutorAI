@@ -11,6 +11,8 @@ import unicodedata
 from pathlib import Path
 from typing import Optional
 
+from app.services import examens_cablage
+
 _log = logging.getLogger(__name__)
 
 
@@ -191,6 +193,10 @@ class ExamBankService:
         q_index = 0
         for part in raw.get("parts", []):
             part_name = part.get("name", "")
+            # Documents rangés au niveau de la partie (myogrammes de la restitution de svt 2020 rattrapage, coupe
+            # d'ophiolite de svt 2022 rattrapage) : les questions les citent par identifiant. 05/12/2026 : ils
+            # n'étaient jamais affichés.
+            part_documents = [self._doc_normalise(d) for d in part.get("documents") or [] if isinstance(d, dict)]
 
             # Direct questions in part (e.g. "Restitution des connaissances")
             for q in part.get("questions", []):
@@ -200,6 +206,7 @@ class ExamBankService:
                             sq, q_index, exam_id, label, subject, year, session,
                             part_name=part_name, topic="", exercise_name="",
                             exercise_context="", parent_q=q, exam_path=exam_path,
+                            exercise_documents=self._docs_cites(sq, part_documents, q),
                         )
                         q_index += 1
                 else:
@@ -207,6 +214,7 @@ class ExamBankService:
                         q, q_index, exam_id, label, subject, year, session,
                         part_name=part_name, topic="", exercise_name="",
                         exercise_context="", exam_path=exam_path,
+                        exercise_documents=self._docs_cites(q, part_documents),
                     )
                     q_index += 1
 
@@ -243,6 +251,30 @@ class ExamBankService:
                 if topic:
                     # Tag all questions from this exercise with the topic
                     pass  # Already handled above
+
+    @staticmethod
+    def _doc_normalise(doc: dict) -> dict:
+        """« tables/table_1.png » → « assets/table_1.png », comme les documents des exercices."""
+        ndoc = dict(doc)
+        src = ndoc.get("src", "")
+        if src:
+            ndoc["src"] = f"assets/{src.rsplit('/', 1)[-1]}"
+        return ndoc
+
+    def _docs_cites(self, q: dict, part_documents: list, parent_q: Optional[dict] = None) -> list:
+        """Documents d'une question sans exercice : ceux qu'elle porte elle-même (dictionnaires complets) et ceux
+        de la partie qu'elle cite par identifiant. Une question qui n'en cite aucun n'en reçoit aucun."""
+        refs = list(q.get("documents") or [])
+        if not refs and parent_q:
+            refs = list(parent_q.get("documents") or [])
+        par_id = {d.get("id"): d for d in part_documents}
+        out = []
+        for r in refs:
+            if isinstance(r, dict):
+                out.append(self._doc_normalise(r))
+            elif isinstance(r, str) and r in par_id:
+                out.append(par_id[r])
+        return out
 
     def _index_legacy_format(self, raw: dict, exam_id: str, label: str,
                              subject: str, year: int, session: str):
@@ -556,18 +588,32 @@ class ExamBankService:
         student_level: Optional[str] = None,
         conversation_context: Optional[str] = None,
         part_filter: Optional[str] = None,  # "part1" or "part2" to filter by part
+        competence_indice: Optional[str] = None,
     ) -> list[dict]:
         """
         Search for the BEST matching exercise across all exams.
         Scores exercises as a whole (aggregating all question scores) rather
         than picking by individual question. Returns exercises grouped with
         all their questions and per-question filtered documents.
-        
+
         part_filter: "part1" for Restitution des connaissances, "part2" for Raisonnement
+
+        05/12/2026 — recherche câblée : la demande peut commencer par une compétence
+        (« svt_ch2_role_muscle_strie_squelettique:K3 myogramme sommation ») ; quand elle désigne des
+        notions ou une compétence du câblage (data/examens_cablage.json), seuls les exercices câblés
+        dessus sont proposés. ``competence_indice`` (« deck/K3 », la compétence du tour) départage à peine
+        les exercices qui collent déjà aux mots. Les mots-clés de l'énoncé ne servent plus qu'en secours.
         """
         self._ensure_loaded()
         if not self._questions:
             return []
+
+        competence, query = examens_cablage.extraire_competence(query)
+        cab = examens_cablage.cablage()
+        if competence and cab:
+            sujet_vise = cab.sujet_du_chapitre(competence.split("/")[0])
+            if sujet_vise:
+                subject = sujet_vise
 
         expanded_query = self._expand_query_aliases(query)
         # Also expand from conversation context if available
@@ -638,12 +684,14 @@ class ExamBankService:
                                                "part 1", "partie 1", "restitution"]):
                 part_filter = "part1"
             elif any(p in query_lower for p in ["deuxième partie", "deuxieme partie", "second partie",
-                                                 "part 2", "partie 2", "raisonnement"]):
+                                                 "part 2", "partie 2", "raisonnement scientifique"]):
+                # 05/12/2026 : « raisonnement » seul figure dans « raisonnement par récurrence » (une
+                # notion de maths) et fermait toute la banque de maths, dont aucune partie ne s'appelle ainsi.
                 part_filter = "part2"
         
         _log.info(f"[ExamSearchFull] query='{query}' subject='{subject}' part_filter={part_filter} "
                   f"expanded_kw={sorted(query_kw)[:15]} level={student_level}")
-        if not query_kw and not is_generic_exam_request:
+        if not query_kw and not is_generic_exam_request and not competence:
             return []
 
         # ── Step 1: Group all questions by exercise key ──
@@ -665,8 +713,10 @@ class ExamBankService:
             # 05/12/2026 : la restitution des connaissances est faite de questions
             # INDÉPENDANTES (QCM, définitions, vrai/faux) rangées sans nom d'exercice.
             # Les regrouper noyait la seule question sur le myogramme parmi six autres
-            # notions : chaque question de restitution est candidate à elle seule.
-            if not q.get("exercise_name") and "restitution" in (q.get("part_name") or "").lower():
+            # notions : chaque question de restitution est candidate à elle seule. Trois
+            # sujets nomment cette partie « Première partie » sans le mot « restitution » :
+            # toute question sans exercice est donc prise seule.
+            if not q.get("exercise_name"):
                 ex_key = ex_key + (q.get("question_index"),)
             exercises_map.setdefault(ex_key, []).append(q)
 
@@ -674,6 +724,98 @@ class ExamBankService:
             _log.info("[ExamSearchFull] No exercises found in index after filtering")
             return []
 
+        # ── Step 2 (05/12/2026) : recherche câblée sur le programme ──
+        # La demande désigne des notions ou une compétence du câblage : on ne propose que des exercices
+        # câblés dessus (notions, puis vrai exercice avant restitution, puis le plus récent). Le filtre de
+        # la leçon ouverte ne s'applique pas : la demande nomme elle-même la notion.
+        exercise_scores: list[tuple[float, tuple, list[dict]]] = []
+        if cab:
+            par_cle = {
+                examens_cablage.cle_unite(k[0], k[1], k[2], k[3] if len(k) > 3 else None): k
+                for k in exercises_map
+            }
+            rang = cab.classer(query, par_cle, competence=competence, indice=competence_indice)
+            exercise_scores = [(s, par_cle[e["cle"]], exercises_map[par_cle[e["cle"]]]) for s, e in rang]
+            if exercise_scores:
+                _log.info(f"[ExamSearchFull] câblage : {len(exercise_scores)} unités (compétence={competence}) ; "
+                          f"meilleure={exercise_scores[0][1]}")
+        if not exercise_scores:
+            # Secours : recherche historique par mots-clés de l'énoncé.
+            exercise_scores = self._classer_par_mots_cles(
+                exercises_map, query_kw, lesson_kw, student_level, is_generic_exam_request)
+        if not exercise_scores:
+            _log.info("[ExamSearchFull] No exercises found matching current lesson")
+            return []
+
+        # ── Step 5: Log top candidates for debugging ──
+        _log.info(f"[ExamSearchFull] {len(exercise_scores)} exercise candidates. Top 5:")
+        for score, ex_key, qs in exercise_scores[:5]:
+            rep = qs[0]
+            _log.info(f"  score={score:.3f} topic='{rep.get('topic','')}' "
+                      f"exercise='{rep.get('exercise_name','')}' "
+                      f"exam={rep.get('exam_label','')} ({len(qs)} questions)")
+
+        # ── Step 6: Build result from top exercises ──
+        exercise_results = []
+        for score, ex_key, questions in exercise_scores[:count]:
+            rep_q = questions[0]
+            # ⚠️ DO NOT filter individual questions out of an exercise.
+            # A BAC exercise is a coherent whole: Q1 introduces the document,
+            # Q2 defines the variables, Q3 builds on them, etc. Removing
+            # earlier questions because their text alone doesn't match the
+            # query keywords leaves the student stranded mid-exercise without
+            # the setup needed to answer. We always keep ALL the questions
+            # of the chosen exercise, ordered by question_index. The
+            # exercise-level selection (Step 2) already ensured this is the
+            # most relevant exercise as a whole.
+            relevant = list(questions)
+            _log.info(
+                f"[ExamSearchFull] Exercise '{rep_q.get('exercise_name','')}' "
+                f"— keeping ALL {len(relevant)} questions to preserve exercise integrity"
+            )
+
+            exercise_questions = []
+            for cand in relevant:
+                all_docs = cand.get("documents", [])
+                filtered_docs = self._extract_referenced_docs(cand.get("content", ""), all_docs, cand.get("type", ""))
+                exercise_questions.append({
+                    "question_index": cand["question_index"],
+                    "content": cand["content"],
+                    "type": cand["type"],
+                    "points": cand["points"],
+                    "correction": cand["correction"],
+                    "choices": cand.get("choices"),
+                    "correct_answer": cand.get("correct_answer"),
+                    "documents": filtered_docs,
+                })
+            exercise_questions.sort(key=lambda x: x["question_index"])
+
+            all_exercise_docs = rep_q.get("documents", [])
+
+            exercise_results.append({
+                "exam_id": rep_q["exam_id"],
+                "exam_path": rep_q.get("exam_path", ""),
+                "exam_label": rep_q["exam_label"],
+                "subject": rep_q["subject"],
+                "year": rep_q["year"],
+                "session": rep_q["session"],
+                "part_name": rep_q["part_name"],
+                "exercise_name": rep_q["exercise_name"],
+                "exercise_context": rep_q["exercise_context"],
+                "topic": rep_q["topic"],
+                "all_documents": all_exercise_docs,
+                "questions": exercise_questions,
+                "total_points": sum(eq["points"] for eq in exercise_questions),
+                "_match_score": round(score, 3),
+            })
+
+        _log.info(f"[ExamSearchFull] Returning {len(exercise_results)} exercises "
+                  f"(best: topic='{exercise_results[0]['topic']}' score={exercise_results[0]['_match_score']})")
+        return exercise_results
+
+    def _classer_par_mots_cles(self, exercises_map: dict, query_kw: set, lesson_kw: set,
+                               student_level: Optional[str], is_generic_exam_request: bool) -> list:
+        """Recherche historique par mots-clés de l'énoncé : secours de la recherche câblée."""
         # ── Step 2: Score each EXERCISE as a whole ──
         # Poids des mots rares (05/12/2026) : « myogramme », « tétanos » désignent la
         # notion ; « musculaire » se trouve dans tous les exercices du muscle. Un mot
@@ -835,75 +977,7 @@ class ExamBankService:
                 _log.info(f"[ExamSearchFull] Post-fallback lesson filter kept {len(filtered_scores)}/{len(exercise_scores)} exercises")
             exercise_scores = filtered_scores
 
-        if not exercise_scores:
-            _log.info("[ExamSearchFull] No exercises found matching current lesson")
-            return []
-
-        # ── Step 5: Log top candidates for debugging ──
-        _log.info(f"[ExamSearchFull] {len(exercise_scores)} exercise candidates. Top 5:")
-        for score, ex_key, qs in exercise_scores[:5]:
-            rep = qs[0]
-            _log.info(f"  score={score:.3f} topic='{rep.get('topic','')}' "
-                      f"exercise='{rep.get('exercise_name','')}' "
-                      f"exam={rep.get('exam_label','')} ({len(qs)} questions)")
-
-        # ── Step 6: Build result from top exercises ──
-        exercise_results = []
-        for score, ex_key, questions in exercise_scores[:count]:
-            rep_q = questions[0]
-            # ⚠️ DO NOT filter individual questions out of an exercise.
-            # A BAC exercise is a coherent whole: Q1 introduces the document,
-            # Q2 defines the variables, Q3 builds on them, etc. Removing
-            # earlier questions because their text alone doesn't match the
-            # query keywords leaves the student stranded mid-exercise without
-            # the setup needed to answer. We always keep ALL the questions
-            # of the chosen exercise, ordered by question_index. The
-            # exercise-level selection (Step 2) already ensured this is the
-            # most relevant exercise as a whole.
-            relevant = list(questions)
-            _log.info(
-                f"[ExamSearchFull] Exercise '{rep_q.get('exercise_name','')}' "
-                f"— keeping ALL {len(relevant)} questions to preserve exercise integrity"
-            )
-
-            exercise_questions = []
-            for cand in relevant:
-                all_docs = cand.get("documents", [])
-                filtered_docs = self._extract_referenced_docs(cand.get("content", ""), all_docs, cand.get("type", ""))
-                exercise_questions.append({
-                    "question_index": cand["question_index"],
-                    "content": cand["content"],
-                    "type": cand["type"],
-                    "points": cand["points"],
-                    "correction": cand["correction"],
-                    "choices": cand.get("choices"),
-                    "correct_answer": cand.get("correct_answer"),
-                    "documents": filtered_docs,
-                })
-            exercise_questions.sort(key=lambda x: x["question_index"])
-
-            all_exercise_docs = rep_q.get("documents", [])
-
-            exercise_results.append({
-                "exam_id": rep_q["exam_id"],
-                "exam_path": rep_q.get("exam_path", ""),
-                "exam_label": rep_q["exam_label"],
-                "subject": rep_q["subject"],
-                "year": rep_q["year"],
-                "session": rep_q["session"],
-                "part_name": rep_q["part_name"],
-                "exercise_name": rep_q["exercise_name"],
-                "exercise_context": rep_q["exercise_context"],
-                "topic": rep_q["topic"],
-                "all_documents": all_exercise_docs,
-                "questions": exercise_questions,
-                "total_points": sum(eq["points"] for eq in exercise_questions),
-                "_match_score": round(score, 3),
-            })
-
-        _log.info(f"[ExamSearchFull] Returning {len(exercise_results)} exercises "
-                  f"(best: topic='{exercise_results[0]['topic']}' score={exercise_results[0]['_match_score']})")
-        return exercise_results
+        return exercise_scores
 
     def _get_topical_keywords(self, query_kw: set) -> set:
         """Filter out generic noise words from query keywords, keeping only topical ones."""
