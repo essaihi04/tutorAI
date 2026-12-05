@@ -97,6 +97,8 @@ function buildBench(g) {
     const fg = lathe([[0.0038, 0], [0.0038, 0.07], [0.0525, 0.14], [0.0534, 0.1436], [0.0506, 0.1428], [0.0028, 0.0712], [0.0028, 0]], M.glass, F, 0, 0, 0, 48); fg.castShadow = false; fg.renderOrder = 3;
     const cot = sph(0.0078, fluffM, F, 0, 0.074, 0); cot.scale.set(1, 0.85, 1); cot.visible = false; X.cot.push(cot);
     const soil = mesh(new THREE.CylinderGeometry(KCONE, 0.0, 1, 44, 1), soilMat(0xd6bd88), F, 0, 0, 0); soil.visible = false; soil.castShadow = false; soil.renderOrder = 1; X.soil.push(soil);
+    // partie encore sèche du sol (même cône, même pointe) : le front d'humidité descend depuis la surface, la terre mouillée fonce par le haut
+    const dry = mesh(new THREE.CylinderGeometry(KCONE * 1.002, 0.0, 1, 44, 1), soilMat(0xd6bd88), F, 0, 0, 0); dry.material.polygonOffset = true; dry.material.polygonOffsetFactor = -2; dry.material.polygonOffsetUnits = -2; dry.visible = false; dry.castShadow = false; dry.renderOrder = 1; (X.dry = X.dry || []).push(dry);
     const pond = mesh(new THREE.CylinderGeometry(KCONE * 0.985, 0.0, 1, 44, 1), liquidMat(0x9cc4e8, 0.55), F, 0, 0, 0); pond.visible = false; pond.castShadow = false; pond.renderOrder = 2; X.pond.push(pond);
     tool("fun" + i, F, [0, 0.16, 0]);
     // éprouvette réceptrice, goutte et filet
@@ -161,7 +163,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   if (!X.wb) return;
   for (const k in TOOLS) { const t = TOOLS[k]; if (!t || !t.home) continue; t.obj.position.copy(t.home); t.obj.rotation.copy(t.homeRot); t.obj.scale.set(1, 1, 1); }
   X.spLoad.visible = false; X.cotBall.visible = false; X.fallP.visible = false; for (const m of [X.arcW, X.arcE, X.arcBin, X.arcS]) m.visible = false; if (L.ctl) L.ctl.enabled = true;
-  for (let i = 0; i < 3; i++) { X.cot[i].visible = false; X.soil[i].visible = false; X.pond[i].visible = false; X.drop[i].visible = false; X.strm[i].visible = false; X.C[i].userData.liq.visible = false; X.tlcd[i].set("00:00", ""); }
+  for (let i = 0; i < 3; i++) { X.cot[i].visible = false; X.soil[i].visible = false; X.dry[i].visible = false; X.pond[i].visible = false; X.drop[i].visible = false; X.strm[i].visible = false; X.C[i].userData.liq.visible = false; X.tlcd[i].set("00:00", ""); }
   X.E0.userData.liq.visible = false; X.lcdB.set("0.00", "g");
   $("#events").innerHTML = ""; renderTable();
 }
@@ -463,7 +465,7 @@ function stopPour() { if (!ST.pouring) return; ST.pouring = false; ST.addTo = nu
 function addWater(v) { startPour(); if (ST.pouring) ST.addTo = Math.min(160, ST.e0 + v); }
 function doPourWater(i) {
   if (ST.busy) return busyToast(); if (ST.e0 < 0.5) return toast("L'éprouvette de mesure est vide."); const s = ST.st[i];
-  look("st" + i); const E = X.E0, x = STX[i], V = ST.e0;
+  look("st" + i); const E = X.E0, x = STX[i], V = ST.e0; CAMS["@pour"] = { p: [x + 0.2, 0.5, 0.2], t: [x + 0.1, 0.33, -0.2] }; look("@pour"); // vue fixe : on voit le filet d'eau du bec jusqu'au sol
   if (!s.tm.run && s.tm.t > 0) once("noTimer" + i, "warn", "Minuteur " + LET[i] + " arrêté mais pas remis à zéro : il ne sera pas relancé au versement.", "timer");
   if (s.ms + s.mc === 0) once("waterFirst" + i, "warn", "Eau versée sur l'entonnoir " + LET[i] + " sans sol.", "waterFirst");
   go(E, [
@@ -654,7 +656,7 @@ function tick(dt) {
   const dtm = (dt * (ST.wPour ? 1 : ST.acc)) / 60; ST.simT += dtm; // pendant qu'on verse l'eau, le temps n'est pas accéléré (verser 100 mL prend quelques secondes)
   ST.st.forEach((s, i) => { if (s.tm.run) s.tm.t += dtm; const txt = clk(s.tm.t); if (txt !== s.tm.shown) { s.tm.shown = txt; X.tlcd[i].set(txt, ""); } });
   // versement de l'eau de l'éprouvette de mesure sur un sol
-  if (ST.wPour) { const P = ST.wPour, s = ST.st[P.i], dv = Math.min(P.left, P.rate * dt); P.left -= dv; ST.e0 = Math.max(0, ST.e0 - dv); s.Vin += dv; s.W += dv; arcPour(X.arcE, gpos(X.E0, [-0.0165, 0.252, 0]), new THREE.Vector3(STX[P.i], FUN_Y + 0.07 + coneH(soilVol(s) + s.W + 1), STZ), 0.0035, 0.2); if (P.left <= 0.01) { ST.wPour = null; X.arcE.visible = false; } } else X.arcE.visible = false;
+  if (ST.wPour) { const P = ST.wPour, s = ST.st[P.i], dv = Math.min(P.left, P.rate * dt); P.left -= dv; ST.e0 = Math.max(0, ST.e0 - dv); s.Vin += dv; s.W += dv; arcPour(X.arcE, gpos(X.E0, [-0.0165, 0.252, 0]), new THREE.Vector3(STX[P.i], FUN_Y + 0.07 + coneH(soilVol(s) + s.W + 1), STZ), 0.0048, 0.2); if (P.left <= 0.01) { ST.wPour = null; X.arcE.visible = false; } } else X.arcE.visible = false;
   // versement du sol pesé dans un entonnoir
   if (ST.sPour) { const P = ST.sPour, s = ST.st[P.i], k = Math.min(dt / P.dur, 1 - P.t); P.t += k; s.ms += P.ms * k; s.mc += P.mc * k; if (P.t >= 0.999) ST.sPour = null; }
   // infiltration et égouttage dans chaque dispositif (pas de temps fin pour la stabilité)
@@ -668,7 +670,7 @@ function tick(dt) {
     if (s.t1 == null && s.Vin > 0 && s.D >= 0.05) { const since = s.tPour == null ? 0 : ST.simT - s.tPour; s.t1 = s.tm.run || s.tm.t > 0 ? s.tm.t : since; s.t1since = since; log("info", "Première goutte dans l'éprouvette " + LET[i] + " : t₁ = " + fmt(s.t1, 2) + " min (" + clk(s.t1) + "), noté dans le tableau.", "t1"); toast("t₁ (" + LET[i] + ") = " + fmt(s.t1, 2) + " min : première goutte", "good"); showTable(); renderTable(); }
     // aspect : sol (couleur selon argile et humidité), eau stagnante, coton, gouttes ou filet, liquide recueilli
     const m = s.ms + s.mc, F = X.F[i], soil = X.soil[i], pond = X.pond[i];
-    if (m > 0.05) { const hs = coneH(vs); soil.visible = true; soil.scale.setScalar(hs); soil.position.y = Y_APEX + hs / 2; setCol(soil.material, soilCol(s.mc / m, R > 0 ? Math.min(s.S, R) / R : 0)); } else soil.visible = false;
+    const dry = X.dry[i]; if (m > 0.05) { const hs = coneH(vs), wf = R > 0 ? Math.min(s.S, R) / R : 0, hd = hs * (1 - wf); soil.visible = true; soil.scale.setScalar(hs); soil.position.y = Y_APEX + hs / 2; setCol(soil.material, soilCol(s.mc / m, wf > 0.002 ? 0.75 + 0.25 * wf : 0)); dry.visible = hd > 0.002; if (dry.visible) { dry.scale.setScalar(hd); dry.position.y = Y_APEX + hd / 2; setCol(dry.material, soilCol(s.mc / m, 0)); } } else { soil.visible = false; dry.visible = false; }
     if (s.W > 0.3) { const hw = coneH(vs + s.W); pond.visible = true; pond.scale.setScalar(hw); pond.position.y = Y_APEX + hw / 2; const turb = !s.cot && m > 0 ? 0.6 : 0; setCol(pond.material, new THREE.Color(0x9cc4e8).lerp(soilCol(m ? s.mc / m : 0, 1), m > 0 ? 0.35 + turb * 0.4 : 0)); } else pond.visible = false;
     const tip = gpos(F, [0, 0, 0]), liqY = CYL_Y0 + cylH(s.D), C = X.C[i], cl = C.userData.liq, tgtY = s.cylAway ? 0.012 : liqY;
     const dps = (qd * ST.acc) / 60 / 0.05; // gouttes par seconde (goutte ≈ 0,05 mL)
