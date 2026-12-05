@@ -290,3 +290,18 @@ def au_national(demande: Optional[str]) -> Optional[dict]:
         if note > note_max:
             meilleur, note_max = e, note
     return meilleur
+
+
+def competence_nomme(competence: Optional[str], demande: Optional[str]) -> bool:
+    """Une unité câblée sur cette compétence (ou ce chapitre) a-t-elle une notion nommée EN ENTIER par la demande ?"""
+    c = cablage()
+    q = mots(demande)
+    if c is None or not q or not competence:
+        return False
+    deck = competence.split("/")[0]
+    for e in c.entrees.values():
+        comps = e.get("competences") or []
+        if competence in comps or ("/" not in competence and any(str(x).split("/")[0] == deck for x in comps)):
+            if any(all(any(meme_mot(qm, m) for qm in q) for m in nn) for nn in e["_notions"]):
+                return True
+    return False

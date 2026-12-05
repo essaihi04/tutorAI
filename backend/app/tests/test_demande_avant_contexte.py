@@ -52,3 +52,15 @@ def test_notion_du_national_dite_au_tuteur():
     assert "DANS le" in ligne and "2026" in ligne and "<exam_exercise>" in ligne
     assert examens_cablage.au_national("exercice bac") is None
     assert SessionHandler._ligne_national("c'est quoi une asymptote") == ""
+
+
+def test_competence_du_tour_ne_cache_pas_le_national():
+    """05/12/2026 (prod) : la balise portait la compétence du muscle ; le pergélisol doit ouvrir 2026 N ex. 3,
+    et une notion du muscle garde la compétence."""
+    from app.services import examens_cablage
+    from app.services.exam_bank_service import exam_bank
+    m = "svt_ch2_role_muscle_strie_squelettique"
+    r = exam_bank.search_full_exercises(f"{m}:C6 pergélisol réchauffement climatique méthane", "SVT", 1)
+    assert r and r[0]["exam_id"] == "svt_2026_normale" and r[0]["exercise_name"].startswith("Exercice 3")
+    assert examens_cablage.competence_nomme(f"{m}/C6", "ATP phosphocréatine")
+    assert not examens_cablage.competence_nomme(f"{m}/C6", "pergélisol méthane")

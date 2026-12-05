@@ -616,6 +616,17 @@ class ExamBankService:
 
         competence, query = examens_cablage.extraire_competence(query)
         cab = examens_cablage.cablage()
+        if competence or competence_indice:
+            # 05/12/2026 (prod) : « <exam_exercise>svt_ch2_…muscle…:C6 pergélisol réchauffement climatique… » — la
+            # compétence du tour, mal devinée, ne gardait que 4 unités du muscle et ouvrait une association de
+            # 2021. Si les MOTS nomment une notion d'un exercice du national que cette compétence ne couvre
+            # pas, les mots l'emportent.
+            nat = examens_cablage.au_national(query)
+            if nat and competence and not examens_cablage.competence_nomme(competence, query):
+                _log.info(f"[ExamSearchFull] compétence {competence} ignorée : les mots visent {nat.get('exam_id')}")
+                competence = None
+            if nat and competence_indice and not examens_cablage.competence_nomme(competence_indice, query):
+                competence_indice = None
         if competence and cab:
             sujet_vise = cab.sujet_du_chapitre(competence.split("/")[0])
             if sujet_vise:
