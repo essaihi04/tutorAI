@@ -1,5 +1,6 @@
 import type { ScientificSchema } from './types';
 import { BAC_PENCIL, BAC_PENCIL_FONT } from './pencilPalette';
+import { chrono, coureur, defsPeinture, reservoir } from './peintureSvg';
 
 // Croquis sobres conçus pour le Live Board : fond transparent, traits clairs
 // et peu de couleurs. Le viewer ajoute la légère irrégularité du crayon et
@@ -677,17 +678,43 @@ export const SVT_CROQUIS_CHALEURS_MUSCLE: ScientificSchema = {
   highlights: [{ id: 'initial', cx: 275, cy: 340, radius: 155, label: 'Chaleur initiale' }, { id: 'delayed', cx: 610, cy: 350, radius: 200, label: 'Chaleur retardée' }],
 };
 
+// 05/12/2026 (l'utilisateur) : « mieux de mettre des athlètes et des personnages au lieu de mettre seulement du texte ;
+// toujours privilégier le réalisme ». Les trois filières sont trois coureurs peints (sprint, 400 m, marathon), chacun
+// avec son chrono et la réserve de sa filière ; la craie ne garde que le nom de la filière et deux mots.
+const FIL = 'filieres';
+const solFiliere = (x: number, route: boolean) => route
+  ? `<path d="M${x - 120} 252 L${x + 120} 252 L${x + 128} 278 L${x - 128} 278 Z" fill="url(#${FIL}-route)"/><path d="M${x - 100} 265 L${x - 70} 265 M${x - 30} 265 L${x} 265 M${x + 40} 265 L${x + 70} 265" stroke="#f8fafc" stroke-width="3" stroke-opacity="0.8"/>`
+  : `<path d="M${x - 120} 252 L${x + 120} 252 L${x + 128} 278 L${x - 128} 278 Z" fill="url(#${FIL}-piste)"/><path d="M${x - 124} 265 L${x + 124} 265" stroke="#f8fafc" stroke-width="2" stroke-opacity="0.85"/>`;
+
 export const SVT_CROQUIS_FILIERES_MUSCLE: ScientificSchema = {
-  id: 'svt_croquis_filieres_muscle', title: 'Croquis au crayon — Filières de régénération de l’ATP', subject: 'svt',
-  keywords: ['filières énergétiques', 'phosphocréatine', 'glycolyse anaérobie', 'respiration aérobie', 'effort bref intense prolongé', 'ATP muscle'],
-  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Identifier la filière de régénération de l’ATP selon l’effort'], llmIntents: ['dessiner les filieres du muscle', 'comparer effort bref intense prolonge'], drawingSteps: ['Placer l’ATP au centre', 'Ajouter phosphocréatine pour l’effort très bref', 'Ajouter glycolyse anaérobie pour l’effort intense', 'Ajouter respiration pour l’effort prolongé'] },
+  id: 'svt_croquis_filieres_muscle', title: 'Filières de régénération de l’ATP — trois coureurs', subject: 'svt',
+  keywords: ['filières énergétiques', 'phosphocréatine', 'glycolyse anaérobie', 'respiration aérobie', 'effort bref intense prolongé', 'ATP muscle', 'sprint', 'marathon', '400 m'],
+  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Identifier la filière de régénération de l’ATP selon l’effort'], llmIntents: ['dessiner les filieres du muscle', 'comparer effort bref intense prolonge', 'sprinteur marathonien filiere'], drawingSteps: ['Trois coureurs : sprint de 10 s, 400 m d’une minute, marathon de deux heures', 'Sous chacun, la filière qui régénère son ATP', 'La réserve de chaque filière : petite, moyenne, énorme', 'La flèche de la durée de l’effort'] },
   category: 'comparison', viewBox: '0 0 900 520',
   layers: [
-    { id: 'timeline', label: 'Durée de l’effort', delay: 0, svgContent: `${PENCIL_DEFS}<line x1="80" y1="440" x2="840" y2="440" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><text x="835" y="475" text-anchor="end" font-size="20" fill="${INK}" font-family="${FONT}">durée de l’effort</text><rect x="90" y="105" width="200" height="270" rx="28" fill="none" stroke="${ATP}" stroke-width="4"/><rect x="350" y="105" width="200" height="270" rx="28" fill="none" stroke="${ALERT}" stroke-width="4"/><rect x="610" y="105" width="200" height="270" rx="28" fill="none" stroke="${OXYGEN}" stroke-width="4"/>` },
-    { id: 'labels', label: 'Trois filières', delay: 500, svgContent: `<text x="190" y="155" text-anchor="middle" font-size="23" fill="${ATP}" font-family="${FONT}">Phosphocréatine</text><text x="190" y="215" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">très rapide</text><text x="190" y="250" text-anchor="middle" font-size="18" fill="${MUTED}" font-family="${FONT}">faible capacité</text><text x="190" y="320" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">effort très bref</text><text x="450" y="155" text-anchor="middle" font-size="23" fill="${ALERT}" font-family="${FONT}">Glycolyse anaérobie</text><text x="450" y="215" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">rapide · sans O₂</text><text x="450" y="250" text-anchor="middle" font-size="18" fill="${MUTED}" font-family="${FONT}">lactate</text><text x="450" y="320" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">effort intense</text><text x="710" y="155" text-anchor="middle" font-size="23" fill="${OXYGEN}" font-family="${FONT}">Respiration</text><text x="710" y="215" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">plus lente · avec O₂</text><text x="710" y="250" text-anchor="middle" font-size="18" fill="${MUTED}" font-family="${FONT}">forte capacité</text><text x="710" y="320" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">effort prolongé</text>` },
+    { id: 'coureurs', label: 'Trois efforts', delay: 0, svgContent: `${PENCIL_DEFS}${defsPeinture(FIL)}
+      ${solFiliere(150, false)}${solFiliere(450, false)}${solFiliere(750, true)}
+      ${coureur(FIL, 130, 258, { pose: 'sprint', echelle: 1.2, maillot: ATP })}
+      ${coureur(FIL, 440, 258, { pose: 'demi_fond', echelle: 1.2, maillot: ALERT })}
+      ${coureur(FIL, 745, 258, { pose: 'endurance', echelle: 1.2, maillot: OXYGEN })}
+      <text x="40" y="74" font-size="19" fill="${MUTED}" font-family="${FONT}">100 m</text><text x="340" y="74" font-size="19" fill="${MUTED}" font-family="${FONT}">400 m</text><text x="640" y="74" font-size="19" fill="${MUTED}" font-family="${FONT}">marathon</text>
+      ${chrono(FIL, 245, 80, 27, '10 s', ATP)}${chrono(FIL + 'b', 545, 80, 27, '1 min', ALERT)}${chrono(FIL + 'c', 845, 80, 27, '2 h', OXYGEN)}` },
+    { id: 'filieres', label: 'Trois filières', delay: 600, svgContent: `
+      <text x="150" y="318" text-anchor="middle" font-size="23" fill="${ATP}" font-family="${FONT}">Phosphocréatine</text>
+      <text x="150" y="346" text-anchor="middle" font-size="18" fill="${INK}" font-family="${FONT}">très rapide</text>
+      <text x="450" y="318" text-anchor="middle" font-size="23" fill="${ALERT}" font-family="${FONT}">Glycolyse anaérobie</text>
+      <text x="450" y="346" text-anchor="middle" font-size="18" fill="${INK}" font-family="${FONT}">rapide · sans O₂ → lactate</text>
+      <text x="750" y="318" text-anchor="middle" font-size="23" fill="${OXYGEN}" font-family="${FONT}">Respiration</text>
+      <text x="750" y="346" text-anchor="middle" font-size="18" fill="${INK}" font-family="${FONT}">lente · avec O₂</text>` },
+    { id: 'reserves', label: 'Réserves', delay: 1100, svgContent: `
+      ${reservoir(FIL, 'pc', 132, 392, 36, 52, 0.18, ATP)}<text x="182" y="428" font-size="17" fill="${MUTED}" font-family="${FONT}">réserve faible</text>
+      ${reservoir(FIL, 'gly', 402, 372, 36, 72, 0.5, ALERT)}<text x="452" y="418" font-size="17" fill="${MUTED}" font-family="${FONT}">moyenne</text>
+      ${reservoir(FIL, 'resp', 690, 362, 36, 82, 1, OXYGEN)}<text x="740" y="412" font-size="17" fill="${MUTED}" font-family="${FONT}">très grande</text>
+      <line x1="60" y1="470" x2="850" y2="470" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
+      <text x="845" y="503" text-anchor="end" font-size="20" fill="${INK}" font-family="${FONT}">durée de l’effort</text>` },
   ],
-  annotations: [{ id: 'pc', x: 85, y: 95, width: 210, height: 290, label: 'Phosphocréatine', description: 'Régénère très vite l’ATP mais ses réserves sont faibles.', color: ATP }, { id: 'anaerobic', x: 345, y: 95, width: 210, height: 290, label: 'Glycolyse anaérobie', description: 'Fournit rapidement peu d’ATP et produit du lactate.', color: ALERT }, { id: 'aerobic', x: 605, y: 95, width: 210, height: 290, label: 'Respiration', description: 'Fournit durablement beaucoup d’ATP en présence de dioxygène.', color: OXYGEN }],
-  highlights: [{ id: 'short', cx: 190, cy: 240, radius: 125, label: 'Très bref' }, { id: 'long', cx: 710, cy: 240, radius: 125, label: 'Prolongé' }],
+  annotations: [{ id: 'pc', x: 30, y: 40, width: 250, height: 410, label: 'Phosphocréatine', description: 'Régénère très vite l’ATP mais ses réserves sont faibles : le sprint de quelques secondes.', color: ATP }, { id: 'anaerobic', x: 325, y: 40, width: 250, height: 410, label: 'Glycolyse anaérobie', description: 'Fournit rapidement peu d’ATP et produit du lactate : l’effort intense d’environ une minute.', color: ALERT }, { id: 'aerobic', x: 620, y: 40, width: 250, height: 410, label: 'Respiration', description: 'Fournit durablement beaucoup d’ATP en présence de dioxygène : l’effort prolongé.', color: OXYGEN }],
+  highlights: [{ id: 'short', cx: 150, cy: 220, radius: 130, label: 'Très bref' }, { id: 'long', cx: 750, cy: 220, radius: 130, label: 'Prolongé' }],
 };
 
 export const SVT_ENERGY_PENCIL_SKETCHES = [
