@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>En phase ou en opposition : les deux films — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-periodiques-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une corde vibre (λ = 4 cm) ; M fixe, P se glisse le long de la corde. En dessous, les films y_M(t) et y_P(t) superposés : confondus en phase, opposés en opposition de phase ; d/λ et la conclusion écrits à droite"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="anim.js"></script>
+<script>
+/*
+ * Banque, C5 « en phase / en opposition de phase » (04/12/2026). Autre approche que methode-phase.html (comptage des λ) :
+ * on GLISSE P sur la corde et on regarde les deux FILMS y_M(t) (rouge) et y_P(t) (orange) superposés en direct — confondus
+ * si d = k·λ, symétriques si d = (2k+1)·λ/2 — avec d/λ et la conclusion. λ = 4 cm comme methode-phase.html.
+ * Modèle : y(x, t) = A sin 2π(t/T − x/λ), onde vers la droite ; P se pose par pas de 0,5 cm (d de 0,5 à 14 cm).
+ * Corde et perles : Lexique.physique.ondes (corde, perle, trace). Mouvement ralenti pour l'œil (T affichée : 2 s).
+ */
+const LAMCM = 4, PXCM = 30, LP = LAMCM * PXCM, XS = 40, XF = 720, XM = 80, Y0 = 104, A = 32, TV = 2;
+const GX0 = 70, GX1 = 540, GY = 290, GA = 52, FEN = 4;           // films : fenêtre de 4 s
+const P = { d_cm: 6 };
+const XP = () => XM + P.d_cm * PXCM;
+const ph = (x, t) => 2 * Math.PI * (t / TV - (x - XS) / LP);
+const M = { corde: 0.3, courbes: 1.5, distance: 3.0, verdict: 4.4 };
+const MOTIFS = { corde: 'la corde vibre, M et P posés', courbes: 'les films de M et de P superposés', distance: 'd écrite', verdict: 'd/λ et la conclusion' };
+const nb = x => (Math.round(x * 100) / 100).toString().replace('.', ',');
+function verdict() {
+  const q = P.d_cm / LAMCM, k = Math.round(q), k2 = Math.round(q - 0.5);
+  if (Math.abs(q - k) < 1e-6) return { mot: 'en phase', detail: `${nb(q)} : un entier`, couleur: 'vert' };
+  if (Math.abs(q - k2 - 0.5) < 1e-6) return { mot: 'en opposition de phase', detail: `${nb(q)} : un entier et demi`, couleur: 'orange' };
+  return { mot: 'ni en phase, ni en opposition', detail: `${nb(q)} : ni l’un ni l’autre`, couleur: 'rose' };
+}
+function dessiner(c, scene, S) {
+  scene.cadre(41);
+  const t = S.phase, O = window.Lexique.physique.ondes;
+  c.direct(() => {
+    const ctx = c.ctx, pts = [];
+    for (let x = XS; x <= XF; x += 3) pts.push([x, Y0 - A * Math.sin(ph(x, t))]);
+    O.corde(ctx, pts, 6);
+    O.perle(ctx, XM, Y0 - A * Math.sin(ph(XM, t)), 8, 'rouge');
+    O.perle(ctx, XP(), Y0 - A * Math.sin(ph(XP(), t)), 9, 'orange');
+    if (S.vu('courbes')) {
+      for (const [x, col] of [[XM, '#f87171'], [XP(), '#fb923c']]) {
+        const f = []; for (let i = 0; i <= 200; i++) { const u = t - FEN + FEN * i / 200; f.push([GX0 + (GX1 - GX0) * i / 200, GY - GA * (u < 0 ? 0 : Math.sin(ph(x, u)))]); }
+        O.trace(ctx, f, col, x === XM ? 3.4 : 2.2);
+      }
+    }
+  });
+  c.texte('M', XM - 7, Y0 + A + 32, { couleur: 'rouge', taille: 20 });
+  c.texte('P', XP() - 6, Y0 + A + 32, { couleur: 'orange', taille: 20 });
+  c.texte('⇔ glisse P', Math.min(XP() + 14, 640), Y0 + A + 32, { couleur: 'faible', taille: 16 });
+  c.texte('λ = 4 cm', XF, 30, { couleur: 'cyan', taille: 19, align: 'right' });
+  c.repere('M', XM - 14, Y0 - A - 12, 28, 2 * A + 24, 'le point M');
+  c.repere('P', XP() - 14, Y0 - A - 12, 28, 2 * A + 24, 'le point P (à glisser)');
+  if (S.vu('courbes')) {
+    c.depuis(M.courbes);
+    c.axe(GX0, GY, GX1 + 24, GY);
+    c.ligne(GX0, GY + GA + 10, GX0, GY - GA - 16, { couleur: 'faible', largeur: 1.6 });
+    c.texte('y_M(t)', GX0 + 6, GY - GA - 18, { couleur: 'rouge', taille: 19 });
+    c.texte('y_P(t)', GX0 + 90, GY - GA - 18, { couleur: 'orange', taille: 19 });
+    c.texte('t', GX1 + 30, GY + 22, { couleur: 'faible', taille: 17 });
+    c.repere('films', GX0, GY - GA - 20, GX1 - GX0, 2 * GA + 30, 'les films de M et de P');
+  }
+  const XR = 572;
+  if (S.vu('distance')) {
+    c.depuis(M.distance);
+    c.cote(XM, 176, XP(), 176, '', { couleur: 'jaune', largeur: 1.8 });
+    c.direct(() => c.texte(`d = ${nb(P.d_cm)} cm`, XR, 236, { couleur: 'blanc', taille: 22 }));
+    c.repere('distance', XM, 166, XP() - XM, 20, 'la distance d = MP');
+  }
+  if (S.vu('verdict')) {
+    c.depuis(M.verdict);
+    const v = verdict();
+    c.direct(() => {
+      c.texte(`⟦d|λ⟧ = ⟦${nb(P.d_cm)}|4⟧ = ${nb(P.d_cm / LAMCM)}`, XR, 290, { couleur: 'blanc', taille: 22 });
+      c.texte(v.detail, XR, 336, { couleur: v.couleur, taille: 19, max: 184 });
+      c.texte(v.mot === 'ni en phase, ni en opposition' ? 'ni en phase, ni opposés' : v.mot === 'en phase' ? 'M et P : en phase' : 'M et P : opposition', XR, 370, { couleur: v.couleur, taille: 21, max: 184 });
+    });
+    c.repere('verdict', XR - 6, 262, 190, 120, 'd/λ et la conclusion');
+  }
+  c.texte('films confondus → en phase ; symétriques → opposition', 380, 408, { couleur: 'jaune', taille: 19, align: 'center' });
+  return c.fin();
+}
+function ceQuiSeVoit(S) {
+  const v = verdict();
+  const m = [`Corde peinte qui vibre (λ = 4 cm) ; M en rouge, P en orange à d = ${nb(P.d_cm)} cm (P se glisse).`];
+  if (S.vu('courbes')) m.push(`Dessous, les films y_M(t) (rouge) et y_P(t) (orange) défilent superposés : ${v.mot === 'en phase' ? 'ils sont confondus' : v.mot === 'en opposition de phase' ? 'ils sont symétriques (l’un en haut quand l’autre est en bas)' : 'ils sont décalés'}.`);
+  if (S.vu('verdict')) m.push(`Écrit : d/λ = ${nb(P.d_cm / LAMCM)} → ${v.mot}.`);
+  return m.join(' ');
+}
+const parametres = {
+  valeurs: () => ({ ...P }), schema: { d_cm: '0.5..14 (pas de 0,5), distance MP en cm ; λ = 4 cm' },
+  appliquer: p => { if (Number.isFinite(+p.d_cm)) P.d_cm = Math.min(14, Math.max(0.5, Math.round(+p.d_cm * 2) / 2)); },
+};
+const A_ = BanqueAnim({ id: 'banque_phys_ch2_phase_deux_courbes', titre: 'En phase ou en opposition : les deux films', moments: M, motifs: MOTIFS, tfin: 5.6, large: false, vivant: true,
+  dessiner, ceQuiSeVoit, parametres,
+  debut: 'Glisse P : regarde si les deux films se superposent.', fin: 'Glisse P à 4, 6 ou 8 cm et compare les films.',
+  texte: 'Corde (λ = 4 cm), M fixe, P à glisser (0,5 à 14 cm). Les films y_M(t) et y_P(t) défilent superposés : confondus si d = k·λ (en phase), symétriques si d = (2k+1)·λ/2 (opposition). Départ d = 6 cm : d/λ = 1,5 → opposition ; 8 cm : 2 → en phase.',
+  explication: [
+    { repere: 'films', texte: 'Les deux films l’un sur l’autre : confondus, en phase ; l’un en haut quand l’autre est en bas, opposition.' },
+    { repere: 'verdict', texte: 'Le calcul le confirme : d sur lambda entier, en phase ; entier et demi, opposition.' },
+  ],
+  glisser: (scene, S, pont) => ({
+    toucher: (x, y) => { const [u, v] = scene.local(x, y); return Math.abs(u - XP()) < 28 && Math.abs(v - Y0) < A + 40 ? 'P' : null; },
+    bouger: (id, x, y) => { const [u] = scene.local(x, y); parametres.appliquer({ d_cm: (u - XM) / PXCM }); if (!(S.running || S.pause || S.fait)) S.fait = true; S.t = Math.max(S.t, M.verdict); scene.sale = true; },
+    lacher: () => { pont().noter('set_parameters', { ...P }); pont().emettre(); },
+  }) });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

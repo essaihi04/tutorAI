@@ -224,6 +224,8 @@ def _appliquer_index(items: list[dict]) -> list[dict]:
     """Relie chaque visuel à ses compétences (deck_id:id) et à sa méthode ; ajoute les visuels définis par un index
     (scènes versées depuis les diapositives, animations et simulations créées pour la banque)."""
     par_id = {it["id"]: it for it in items}
+    # une diapositive d'un cours publié est déjà une scène (`scene:<sha1>`) : l'index la complète, sans doublon
+    par_url = {it["ouvrir"]["url"]: it for it in items if isinstance(it.get("ouvrir"), dict) and it["ouvrir"].get("url")}
     for index in lire_index():
         deck = index["deck_id"]
         matiere = index.get("matiere") or matiere_de(deck)
@@ -231,7 +233,7 @@ def _appliquer_index(items: list[dict]) -> list[dict]:
             ident = str(e.get("id") or "")
             if not ident:
                 continue
-            it = par_id.get(ident)
+            it = par_id.get(ident) or par_url.get(str((e.get("ouvrir") or {}).get("url") or "") or None)
             if it is None:
                 ouvrir = e.get("ouvrir")
                 if not isinstance(ouvrir, dict) or not ouvrir:
@@ -241,6 +243,8 @@ def _appliquer_index(items: list[dict]) -> list[dict]:
                            e.get("chapitre") or index.get("titre", ""), e.get("notions") or [], ouvrir)
                 items.append(it)
                 par_id[ident] = it
+                if ouvrir.get("url"):
+                    par_url[ouvrir["url"]] = it
             for cid in e.get("competences") or []:
                 cle = f"{deck}:{cid}"
                 if cle not in it["competences"]:

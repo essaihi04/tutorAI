@@ -71,7 +71,7 @@ function t(x: number, y: number, s: string, taille = 20, couleur: string = P.ink
 }
 
 /** Largeur approximative d'un texte au crayon (la police du crayon fait ≈ 0,5 em par caractère). */
-const largeur = (s: string, taille: number) => [...s.replace(/<[^>]+>/g, '')].length * taille * 0.5;
+const largeur = (s: string, taille: number) => [...s.replace(/<[^>]+>/g, '')].length * taille * 0.42;
 
 /** Une ligne faite de morceaux : du texte, ou une vraie fraction { n, d } (numérateur sur la barre, dénominateur dessous). */
 type Morceau = string | { n: string; d: string };
@@ -126,6 +126,7 @@ const segAxe = (G: Repere, a: number, b: number, couleur: string) =>
 
 const ln = Math.log;
 const E = Math.E;
+const DF = 'D<tspan baseline-shift="sub" font-size="70%">f</tspan>';
 const META = { courseId: 'math_ch5_fonctions_ln', chapter: 'Fonctions logarithmiques', visualStyle: 'pencil' as const,
   resourceRole: 'teacher_sketch' as const, paletteId: 'bac-pencil-v1', auditStatus: 'curriculum_reviewed' as const };
 
@@ -158,7 +159,7 @@ export const MATH_CH5_LN_CROQUIS_COURBE_REFERENCE: ScientificSchema = {
       <line x1="${r1(X(G1, E))}" y1="${r1(Y(G1, 1))}" x2="${r1(X(G1, E))}" y2="${r1(Y(G1, 0))}" stroke="${POINT}" stroke-width="2" stroke-dasharray="5 5"/>
       <line x1="${r1(X(G1, 0))}" y1="${r1(Y(G1, 1))}" x2="${r1(X(G1, E))}" y2="${r1(Y(G1, 1))}" stroke="${POINT}" stroke-width="2" stroke-dasharray="5 5"/>
       ${point(G1, 1, 0)}${point(G1, E, 1)}
-      ${t(X(G1, E), Y(G1, 0) + 24, 'e', 20, POINT, 'middle')}${t(X(G1, E) + 10, Y(G1, 1) - 14, '(e ; 1)', 18, POINT)}${t(X(G1, 1) + 10, Y(G1, 0) - 32, '(1 ; 0)', 18, POINT)}` },
+      ${t(X(G1, E), Y(G1, 0) + 24, 'e', 20, POINT, 'middle')}${t(X(G1, E) + 10, Y(G1, 1) - 14, '(e ; 1)', 18, POINT)}${t(X(G1, 1.1), Y(G1, 0) + 46, '(1 ; 0)', 18, POINT)}` },
     { id: 'tangente', label: 'Tangente y = x − 1', delay: 1750, svgContent: `${trace(chemin((x) => x - 1, -0.2, 3.6, G1), TANGENTE, 3, '12 7')}
       ${t(X(G1, 3.65) - 4, Y(G1, 2.5) + 6, 'y = x − 1', 18, TANGENTE, 'end')}` },
     { id: 'fiche', label: 'Ce qu’il faut lire', delay: 2100, svgContent: `
@@ -361,7 +362,7 @@ export const MATH_CH5_LN_CROQUIS_DOMAINE: ScientificSchema = {
       ${t(30, 402, 'strictement, jamais u(x) ≥ 0', 19, PIEGE)}` },
     { id: 'exemple', label: 'Exemple : tableau de signe', delay: 600, svgContent: `
       ${ligne(440, 44, ['f(x) = ln ', { n: 'x − 1', d: 'x + 2' }], 22, TITRE)}
-      ${ligne(440, 112, ['x ∈ D_f ⇔ ', { n: 'x − 1', d: 'x + 2' }, ' > 0'], 20)}
+      ${ligne(440, 112, ['x ∈ ' + DF + ' ⇔ ', { n: 'x − 1', d: 'x + 2' }, ' > 0'], 20)}
       <line x1="440" y1="170" x2="886" y2="170" stroke="${P.ink}" stroke-width="2"/>
       <line x1="440" y1="214" x2="886" y2="214" stroke="${P.ink}" stroke-width="1.6"/>
       <line x1="440" y1="258" x2="886" y2="258" stroke="${P.ink}" stroke-width="1.6"/>
@@ -373,7 +374,7 @@ export const MATH_CH5_LN_CROQUIS_DOMAINE: ScientificSchema = {
       <line x1="656" y1="258" x2="656" y2="312" stroke="${P.ink}" stroke-width="1.6"/><line x1="664" y1="258" x2="664" y2="312" stroke="${P.ink}" stroke-width="1.6"/>` },
     { id: 'resultat', label: 'D_f', delay: 1200, svgContent: `
       ${t(440, 350, 'garder les « + » : −2 interdit, 1 exclu', 18, P.ink)}
-      ${cadre(434, 372, 452, 56, PLUS)}${t(660, 410, 'D_f = ]−∞ ; −2[ ∪ ]1 ; +∞[', 23, PLUS, 'middle')}` },
+      ${cadre(434, 372, 452, 56, PLUS)}${t(660, 410, DF + ' = ]−∞ ; −2[ ∪ ]1 ; +∞[', 23, PLUS, 'middle')}` },
   ],
   annotations: [
     { id: 'conditions', x: 14, y: 14, width: 404, height: 410, label: 'Conditions', description: 'Chaque ln impose u(x) > 0 (u(x) ≠ 0 avec une valeur absolue) ; un dénominateur impose ≠ 0 ; une racine impose ≥ 0.', color: PLUS },

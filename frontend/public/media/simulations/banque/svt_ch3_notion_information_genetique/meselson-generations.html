@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meselson et Stahl, génération par génération — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Meselson et Stahl : on glisse le numéro de génération ; les molécules d’ADN de la génération (brins anciens lourds en bleu, brins nouveaux légers en blanc), le tube centrifugé avec ses bandes à leur densité, et les proportions d’ADN hybride et léger calculées"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch3_notion_information_genetique, compétence C7 (NIG9).
+ * Autre approche que meselson.html du cours : l’élève choisit lui-même la génération n (0 à 4, poignée jaune) et voit
+ * d’un coup les 2ⁿ molécules, le tube et les proportions. Semi-conservative : toujours 2 molécules hybrides (les 2 brins
+ * lourds d’origine), 2ⁿ − 2 légères. Densités du cours : léger 1,710 ; hybride 1,717 ; lourd 1,724 g·cm⁻³.
+ * Couleurs du cours (meselson.html) : brin ancien ¹⁵N bleu #3b82f6, brin nouveau ¹⁴N blanc.
+ * Lecture seule : les générations 0, 1, 2, 3 défilent (moments g0 à g3) ; la poignée prend la main.
+ */
+const { rampe, Peint } = window.Etapes;
+const TAU = Math.PI * 2;
+const ANC = '#3b82f6', NOUV = '#f1f5f9';
+const MG = { g0: 1.2, g1: 4.2, g2: 7.2, g3: 10.2 };
+const genDe = (k) => (k.P.n != null ? k.P.n : k.t < 3 ? 0 : k.t < 6 ? 1 : k.t < 9 ? 2 : 3);
+const f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+
+function molecule(x, cx, cy, h, g, d, e) {
+  const sep = 5 * e;
+  for (let j = 1; j < 5; j++) { const yy = cy - h / 2 + j * h / 5; Peint.barreau(x, cx - sep, yy, cx + sep, yy, '#cbd5e1', 1.6 * e); }
+  for (const [xx, c] of [[cx - sep, g], [cx + sep, d]]) Peint.ruban(x, () => { x.beginPath(); x.moveTo(xx, cy - h / 2); x.lineTo(xx, cy + h / 2); }, c, 5.2 * e, 1, { cap: 'butt', ombre: false });
+}
+/* Le tube et ses bandes : position de chaque bande calculée à partir de la densité (axe 1,706 → 1,728). */
+const TB = { x: 600, y0: 70, y1: 330, w: 56 }, dy = d => TB.y0 + 20 + (d - 1.706) / (1.728 - 1.706) * (TB.y1 - TB.y0 - 40);
+function tube(x, fr) {
+  const g = x.createLinearGradient(TB.x - TB.w / 2, 0, TB.x + TB.w / 2, 0); g.addColorStop(0, 'rgba(148,163,184,.25)'); g.addColorStop(.5, 'rgba(226,232,240,.12)'); g.addColorStop(1, 'rgba(148,163,184,.25)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(TB.x - TB.w / 2, TB.y0); x.lineTo(TB.x - TB.w / 2, TB.y1 - TB.w / 2); x.arc(TB.x, TB.y1 - TB.w / 2, TB.w / 2, Math.PI, 0, true); x.lineTo(TB.x + TB.w / 2, TB.y0); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(226,240,250,.85)'; x.lineWidth = 2; x.stroke();
+  for (const [d, f] of fr) if (f > 0) {
+    const y = dy(d), ep = 3 + 12 * f;
+    const b = x.createLinearGradient(0, y - ep, 0, y + ep); b.addColorStop(0, 'rgba(165,243,252,0)'); b.addColorStop(.5, `rgba(165,243,252,${.45 + .5 * f})`); b.addColorStop(1, 'rgba(165,243,252,0)');
+    x.fillStyle = b; x.fillRect(TB.x - TB.w / 2 + 3, y - ep, TB.w - 6, 2 * ep);
+  }
+}
+function dessiner(c, k) {
+  const n = genDe(k), N = 2 ** n, hyb = n === 0 ? 0 : 2, leg = n === 0 ? 0 : N - 2, lourd = n === 0 ? 1 : 0;
+  const fr = [[1.724, lourd], [1.717, hyb / N], [1.710, leg / N]];
+  // la réglette des générations (poignée)
+  const RX = n2 => 70 + n2 * 100;
+  c.direct(() => {
+    const x = c.ctx;
+    x.save(); x.strokeStyle = 'rgba(226,232,240,.75)'; x.lineWidth = 2; x.beginPath(); x.moveTo(RX(0), 60); x.lineTo(RX(4), 60); x.stroke(); x.restore();
+    for (let i = 0; i <= 4; i++) c.texte('G' + i, RX(i), 92, { couleur: i === n ? 'jaune' : 'faible', taille: 18, align: 'center' });
+    Peint.halo(x, RX(n), 60, 18, 'rgba(250,204,21,.6)'); x.save(); x.fillStyle = '#facc15'; x.beginPath(); x.arc(RX(n), 60, 9, 0, TAU); x.fill(); x.restore();
+    // les 2ⁿ molécules de la génération
+    const e = N > 8 ? .62 : N > 4 ? .8 : 1, pas = Math.min(90, 470 / N), x0 = 40 + (480 - pas * N) / 2 + pas / 2;
+    for (let i = 0; i < N; i++) {
+      const hybride = n > 0 && (i === 0 || i === N - 1), cxm = x0 + i * pas;
+      if (n === 0) molecule(x, cxm, 200, 120, ANC, ANC, e);
+      else molecule(x, cxm, 200, 120, hybride ? ANC : NOUV, NOUV, e);
+    }
+    tube(x, fr);
+  });
+  c.texte(`génération ${n} : ${N} molécule${N > 1 ? 's' : ''} d’ADN`, 40, 300, { couleur: 'blanc', taille: 20, duree: .1 });
+  c.direct(() => {
+    if (n === 0) c.texte('100 % ADN lourd (¹⁵N)', 40, 336, { couleur: 'bleu', taille: 20 });
+    else {
+      c.texte(`hybrides : ⟦2|${N}⟧ = ${f1(100 * 2 / N)} %`, 40, 342, { couleur: 'vert', taille: 20 });
+      c.texte(`légères : ⟦${N - 2}|${N}⟧ = ${f1(100 * (N - 2) / N)} %`, 300, 342, { couleur: 'vert', taille: 20 });
+    }
+    for (const [d, lib] of [[1.710, 'léger 1,710'], [1.717, 'hybride 1,717'], [1.724, 'lourd 1,724']]) c.texte(lib, TB.x + TB.w / 2 + 12, dy(d) + 6, { couleur: 'faible', taille: 16 });
+    c.texte('densité (g·cm⁻³)', TB.x, TB.y1 + 26, { couleur: 'faible', taille: 15, align: 'center' });
+  });
+  if (k.ecrit(c, 'piege', .3)) {
+    k.T(c, 'Les 2 brins lourds d’origine ne sont jamais perdus :', 40, 384, { couleur: 'jaune', taille: 17 });
+    k.T(c, 'toujours 2 molécules hybrides (réplication semi-conservative)', 40, 408, { couleur: 'jaune', taille: 17 });
+  }
+  c.repere('generation', RX(0) - 16, 40, RX(4) - RX(0) + 32, 60, 'la génération (poignée)');
+  c.repere('molecules', 40, 130, 480, 140, 'les molécules d’ADN de la génération');
+  c.repere('tube', TB.x - 40, TB.y0, 180, TB.y1 - TB.y0, 'le tube centrifugé et ses bandes');
+  c.repere('proportions', 36, 316, 520, 40, 'les proportions calculées');
+}
+function voit(k) {
+  const n = genDe(k), N = 2 ** n;
+  return [`Génération ${n} (poignée jaune sur la réglette G0 à G4) : ${N} molécule(s) d’ADN dessinée(s), brins anciens ¹⁵N en bleu, nouveaux ¹⁴N en blanc.`,
+    n === 0 ? 'Tube : une seule bande, ADN lourd (1,724).' : `Tube : bande hybride (1,717) = 2/${N} = ${f1(200 / N)} %${N > 2 ? `, bande légère (1,710) = ${N - 2}/${N} = ${f1(100 * (N - 2) / N)} %` : ' (pas encore de bande légère)'}.`,
+    'Écrit en jaune : toujours 2 molécules hybrides (réplication semi-conservative).'];
+}
+window.Etapes.lancer({
+  id: 'banque_nig_meselson_generations', titre: 'Meselson et Stahl, génération par génération', graine: 37,
+  parametres: { n: { defaut: null, schema: '0..4 (numéro de la génération ; vide = défilement)', lire: v => (v === null || v === '' ? null : Math.round(Math.max(0, Math.min(4, +v)))) } },
+  poignees: {
+    toucher: (x, y) => (y > 36 && y < 100 && x > 50 && x < 490 ? 'n' : null),
+    bouger: (id, x, y, k, api) => api.poser({ n: (x - 70) / 100 }),
+  },
+  vues: {
+    generations: { titre: 'Meselson et Stahl, génération par génération', fin: 11, moments: MG, dessiner, voit,
+      motifs: { g0: 'génération 0 : ADN lourd', g1: 'génération 1 : 100 % hybride', g2: 'génération 2 : 50 % hybride, 50 % léger', g3: 'génération 3 : 25 % hybride, 75 % léger' },
+      conclusion: 'À chaque génération : 2 molécules hybrides sur 2ⁿ, les autres légères : la réplication est semi-conservative.',
+      surReglage: () => {},
+      texte: 'Génération n réglable (0 à 4) : 2ⁿ molécules ; 2 hybrides (1,717), 2ⁿ − 2 légères (1,710) ; G0 lourd (1,724).',
+      explication: [{ repere: 'generation', texte: 'Glisse le point pour changer de génération.' }, { repere: 'molecules', texte: 'Chaque molécule garde un brin ancien ou n’a que des brins nouveaux.' }, { repere: 'tube', texte: 'Chaque bande est à la densité de son ADN.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
