@@ -1,6 +1,6 @@
 import type { ScientificSchema } from './types';
 import { BAC_PENCIL, BAC_PENCIL_FONT } from './pencilPalette';
-import { chrono, coureur, defsPeinture, reservoir } from './peintureSvg';
+import { chrono, coureur, defsPeinture, reservoir, solQuiDefile } from './peintureSvg';
 
 // Croquis sobres conçus pour le Live Board : fond transparent, traits clairs
 // et peu de couleurs. Le viewer ajoute la légère irrégularité du crayon et
@@ -679,13 +679,9 @@ export const SVT_CROQUIS_CHALEURS_MUSCLE: ScientificSchema = {
 };
 
 // 05/12/2026 (l'utilisateur) : « mieux de mettre des athlètes et des personnages au lieu de mettre seulement du texte ;
-// toujours privilégier le réalisme ». Les trois filières sont trois coureurs peints (sprint, 400 m, marathon), chacun
+// toujours privilégier le réalisme », puis « il doit courir comme sur le tapis roulant ». Les trois filières sont trois coureurs peints qui courent sur place (sprint, 400 m, marathon), chacun
 // avec son chrono et la réserve de sa filière ; la craie ne garde que le nom de la filière et deux mots.
 const FIL = 'filieres';
-const solFiliere = (x: number, route: boolean) => route
-  ? `<path d="M${x - 120} 252 L${x + 120} 252 L${x + 128} 278 L${x - 128} 278 Z" fill="url(#${FIL}-route)"/><path d="M${x - 100} 265 L${x - 70} 265 M${x - 30} 265 L${x} 265 M${x + 40} 265 L${x + 70} 265" stroke="#f8fafc" stroke-width="3" stroke-opacity="0.8"/>`
-  : `<path d="M${x - 120} 252 L${x + 120} 252 L${x + 128} 278 L${x - 128} 278 Z" fill="url(#${FIL}-piste)"/><path d="M${x - 124} 265 L${x + 124} 265" stroke="#f8fafc" stroke-width="2" stroke-opacity="0.85"/>`;
-
 export const SVT_CROQUIS_FILIERES_MUSCLE: ScientificSchema = {
   id: 'svt_croquis_filieres_muscle', title: 'Filières de régénération de l’ATP — trois coureurs', subject: 'svt',
   keywords: ['filières énergétiques', 'phosphocréatine', 'glycolyse anaérobie', 'respiration aérobie', 'effort bref intense prolongé', 'ATP muscle', 'sprint', 'marathon', '400 m'],
@@ -693,10 +689,10 @@ export const SVT_CROQUIS_FILIERES_MUSCLE: ScientificSchema = {
   category: 'comparison', viewBox: '0 0 900 520',
   layers: [
     { id: 'coureurs', label: 'Trois efforts', delay: 0, svgContent: `${PENCIL_DEFS}${defsPeinture(FIL)}
-      ${solFiliere(150, false)}${solFiliere(450, false)}${solFiliere(750, true)}
-      ${coureur(FIL, 130, 258, { pose: 'sprint', echelle: 1.2, maillot: ATP })}
-      ${coureur(FIL, 440, 258, { pose: 'demi_fond', echelle: 1.2, maillot: ALERT })}
-      ${coureur(FIL, 745, 258, { pose: 'endurance', echelle: 1.2, maillot: OXYGEN })}
+      ${solQuiDefile(FIL, 30, 270, 252, { periode: 0.22 })}${solQuiDefile(FIL, 330, 570, 252, { periode: 0.34 })}${solQuiDefile(FIL, 630, 870, 252, { route: true, periode: 0.9 })}
+      ${coureur(FIL, 130, 258, { pose: 'sprint', echelle: 1.2, maillot: ATP, foulee: 0.42 })}
+      ${coureur(FIL, 440, 258, { pose: 'demi_fond', echelle: 1.2, maillot: ALERT, foulee: 0.56 })}
+      ${coureur(FIL, 745, 258, { pose: 'endurance', echelle: 1.2, maillot: OXYGEN, foulee: 0.8 })}
       <text x="40" y="74" font-size="19" fill="${MUTED}" font-family="${FONT}">100 m</text><text x="340" y="74" font-size="19" fill="${MUTED}" font-family="${FONT}">400 m</text><text x="640" y="74" font-size="19" fill="${MUTED}" font-family="${FONT}">marathon</text>
       ${chrono(FIL, 245, 80, 27, '10 s', ATP)}${chrono(FIL + 'b', 545, 80, 27, '1 min', ALERT)}${chrono(FIL + 'c', 845, 80, 27, '2 h', OXYGEN)}` },
     { id: 'filieres', label: 'Trois filières', delay: 600, svgContent: `

@@ -49,57 +49,132 @@ export const POSES_COURSE: Record<'sprint' | 'demi_fond' | 'endurance', Pose> = 
     coudeAv: [18, -104], mainAv: [28, -114], coudeAr: [-6, -104], mainAr: [-10, -92] },
 };
 
+/** Interpolation cyclique entre des positions clés régulièrement espacées sur un cycle (phase 0→1). */
+function cycle(cles: Pt[], phase: number): Pt {
+  const n = cles.length, u = (((phase % 1) + 1) % 1) * n, i = Math.floor(u), t = u - i;
+  const a = cles[i % n], b = cles[(i + 1) % n];
+  const l = (1 - Math.cos(Math.PI * t)) / 2; // adouci : le pied ralentit aux extrêmes de la foulée
+  return [a[0] + (b[0] - a[0]) * l, a[1] + (b[1] - a[1]) * l];
+}
+
+/**
+ * La pose du coureur à un instant du cycle de course (phase 0→1), à partir de sa pose de référence.
+ * Jambe : pose avant (pied devant) → appui sous la hanche → poussée (pied derrière) → retour genou haut → avant.
+ * L'autre jambe est décalée d'un demi-cycle ; les bras balancent à l'opposé des jambes ; le corps monte et descend.
+ */
+function poseAuTemps(q: Pose, phase: number): Pose {
+  const h = q.hanche;
+  const appuiG: Pt = [h[0] + (q.genouAv[0] - h[0]) * 0.45 + 4, h[1] + 42];
+  const appuiP: Pt = [h[0] + 2, -2];
+  const retourG: Pt = [h[0] + (q.genouAv[0] - h[0]) * 0.75 + 6, h[1] + 26];
+  const retourP: Pt = [h[0] - 14, h[1] + 52];
+  const genoux: Pt[] = [q.genouAv, appuiG, q.genouAr, retourG];
+  const pieds: Pt[] = [q.piedAv, appuiP, q.piedAr, retourP];
+  // le corps est plus bas pendant l'appui (phases 0,25 et 0,75), plus haut pendant les phases de vol
+  const bas = 3 * (1 - Math.cos(4 * Math.PI * phase)) / 2;
+  const B = (v: Pt): Pt => [v[0], v[1] + bas];
+  const brasA = (ph: number): [Pt, Pt] => [cycle([q.coudeAr, q.coudeAv], ph), cycle([q.mainAr, q.mainAv], ph)];
+  const [coudeAv, mainAv] = brasA(phase + 0.5);
+  const [coudeAr, mainAr] = brasA(phase);
+  return {
+    hanche: B(h), cou: B(q.cou), tete: B(q.tete),
+    genouAv: B(cycle(genoux, phase)), piedAv: cycle(pieds, phase),
+    genouAr: B(cycle(genoux, phase + 0.5)), piedAr: cycle(pieds, phase + 0.5),
+    coudeAv: B(coudeAv), mainAv: B(mainAv), coudeAr: B(coudeAr), mainAr: B(mainAr),
+  };
+}
+
 /**
  * Un coureur peint (peau, maillot, short, chaussures, ombre au sol), pieds au sol en (x, y).
  * `maillot` porte la couleur de ce qu'il représente (ex. la filière énergétique), `dossard` s'écrit dessus.
+ * `foulee` (secondes) : il COURT sur place, comme sur un tapis roulant — un cycle complet de foulée par période
+ * (05/12/2026, l'utilisateur : « il doit courir comme sur le tapis roulant »). Le sprinteur a la foulée la plus rapide.
  *
  * Coordonnées ABSOLUES, sans `transform` sur un groupe : le filtre « craie » du lecteur (SVGSchemaViewer) est en
  * `userSpaceOnUse` sur la surface du schéma ; dans un groupe déplacé ou agrandi, sa région ne couvre plus la forme et
- * la forme disparaît (c'est ce qui effaçait le premier essai : seules les chaussures, près de y = 0, restaient).
+ * la forme disparaît. L'animation change donc les coordonnées elles-mêmes (`<animate>` sur `d`, `cx`, `cy`).
  */
-export function coureur(p: string, x: number, y: number, { pose = 'endurance', echelle = 1, maillot = '#38bdf8', short = '#1e293b', dossard = '' }:
-  { pose?: keyof typeof POSES_COURSE; echelle?: number; maillot?: string; short?: string; dossard?: string } = {}): string {
+export function coureur(p: string, x: number, y: number, { pose = 'endurance', echelle = 1, maillot = '#38bdf8', short = '#1e293b', dossard = '', foulee = 0 }:
+  { pose?: keyof typeof POSES_COURSE; echelle?: number; maillot?: string; short?: string; dossard?: string; foulee?: number } = {}): string {
   const k = echelle;
-  const T = (b: Pt): Pt => [x + b[0] * k, y + b[1] * k];
   const f = (v: number) => v.toFixed(1);
   const P = (b: Pt) => `${f(b[0])} ${f(b[1])}`;
-  const q0 = POSES_COURSE[pose];
-  const q = Object.fromEntries(Object.entries(q0).map(([n, v]) => [n, T(v as Pt)])) as unknown as Pose;
   const id = `${p}-${pose}`;
-  const epaule: Pt = [q.cou[0] - 2 * k, q.cou[1] + 6 * k];
-  const dx = q.cou[0] - q.hanche[0], dy = q.cou[1] - q.hanche[1];
-  const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-  const dec = (b: Pt, d: number): string => P([b[0] + nx * d * k, b[1] + ny * d * k]);
-  const vers = (a: Pt, b: Pt, t: number, d = 0): Pt => [a[0] + (b[0] - a[0]) * t + d * k, a[1] + (b[1] - a[1]) * t];
-  const buste = `M${dec(q.cou, 13)} L${dec(q.hanche, 11)} L${dec(q.hanche, -11)} L${dec(q.cou, -12)} Z`;
-  const shortD = `M${dec(q.hanche, 12)} L${dec(q.hanche, -12)} L${P(vers(q.hanche, q.genouAr, 0.35, -6))} L${P(vers(q.hanche, q.genouAv, 0.4, 6))} Z`;
-  const chaussure = (pied: Pt, genou: Pt) => {
-    const a = (Math.atan2(pied[1] - genou[1], pied[0] - genou[0]) - Math.PI / 2) * 180 / Math.PI * 0.35;
-    return `<ellipse cx="${f(pied[0] + 5 * k)}" cy="${f(pied[1] + 2 * k)}" rx="${f(11 * k)}" ry="${f(5 * k)}" transform="rotate(${a.toFixed(0)} ${P(pied)})" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>`;
-  };
-  // un membre en deux segments : cuisse (ou bras) épaisse, mollet (ou avant-bras) plus fin, articulation arrondie
-  const membre = (a: Pt, b: Pt, c: Pt, w1: number, w2: number, fond = false) => {
+  const ref = POSES_COURSE[pose];
+  const N = foulee > 0 ? 12 : 1;
+  // la géométrie de chaque image du cycle
+  const images = Array.from({ length: N }, (_, i) => {
+    const q0 = N > 1 ? poseAuTemps(ref, i / N) : ref;
+    const T = (b: Pt): Pt => [x + b[0] * k, y + b[1] * k];
+    const q = Object.fromEntries(Object.entries(q0).map(([n, v]) => [n, T(v as Pt)])) as unknown as Pose;
+    const epaule: Pt = [q.cou[0] - 2 * k, q.cou[1] + 6 * k];
+    const dx = q.cou[0] - q.hanche[0], dy = q.cou[1] - q.hanche[1];
+    const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    const dec = (b: Pt, d: number): string => P([b[0] + nx * d * k, b[1] + ny * d * k]);
+    const vers = (a: Pt, b: Pt, t: number, d = 0): Pt => [a[0] + (b[0] - a[0]) * t + d * k, a[1] + (b[1] - a[1]) * t];
+    const t = q.tete, r = 12.5 * k;
+    const ligne = (a: Pt, b2: Pt) => `M${P(a)} L${P(b2)}`;
+    return {
+      brasArH: ligne(epaule, q.coudeAr), brasArB: ligne(q.coudeAr, q.mainAr),
+      jambeArH: ligne(q.hanche, q.genouAr), jambeArB: ligne(q.genouAr, q.piedAr),
+      jambeAvH: ligne(q.hanche, q.genouAv), jambeAvB: ligne(q.genouAv, q.piedAv),
+      brasAvH: ligne(epaule, q.coudeAv), brasAvB: ligne(q.coudeAv, q.mainAv),
+      piedArX: f(q.piedAr[0] + 5 * k), piedArY: f(q.piedAr[1] + 2 * k),
+      piedAvX: f(q.piedAv[0] + 5 * k), piedAvY: f(q.piedAv[1] + 2 * k),
+      short: `M${dec(q.hanche, 12)} L${dec(q.hanche, -12)} L${P(vers(q.hanche, q.genouAr, 0.35, -6))} L${P(vers(q.hanche, q.genouAv, 0.4, 6))} Z`,
+      buste: `M${dec(q.cou, 13)} L${dec(q.hanche, 11)} L${dec(q.hanche, -11)} L${dec(q.cou, -12)} Z`,
+      cou: ligne(q.cou, [t[0] - 3 * k, t[1] + 8 * k]),
+      teteX: f(t[0]), teteY: f(t[1]),
+      cheveux: `M${P([t[0] - r, t[1] - 0.15 * r])} C${P([t[0] - r, t[1] - 1.3 * r])} ${P([t[0] + 0.8 * r, t[1] - 1.45 * r])} ${P([t[0] + r, t[1] - 0.4 * r])} C${P([t[0] + 0.3 * r, t[1] - 0.7 * r])} ${P([t[0] - 0.3 * r, t[1] - 0.65 * r])} ${P([t[0] - r, t[1] - 0.15 * r])} Z`,
+      oeilX: f(t[0] + 0.56 * r), oeilY: f(t[1] - 0.08 * r),
+      dossard: vers(q.hanche, q.cou, 0.55), angle: Math.atan2(dy, dx) * 180 / Math.PI + 90,
+    };
+  });
+  type Image = typeof images[number];
+  const i0 = images[0];
+  // un attribut : sa valeur à l'image 0, et son animation sur le cycle si le coureur court
+  const anim = (cle: keyof Image, attr: string) => N > 1
+    ? `<animate attributeName="${attr}" values="${[...images, images[0]].map(im => im[cle]).join(';')}" dur="${foulee}s" repeatCount="indefinite"/>`
+    : '';
+  const chemin = (cle: keyof Image, style: string) => `<path d="${i0[cle]}" ${style}>${anim(cle, 'd')}</path>`;
+  const membre = (h: keyof Image, b2: keyof Image, w1: number, w2: number, fond = false) => {
     const o = fond ? ' opacity="0.8"' : '';
-    return `<path d="M${P(a)} L${P(b)}" stroke="url(#${p}-membre)" stroke-width="${f(w1 * k)}" stroke-linecap="round"${o}/>`
-      + `<path d="M${P(b)} L${P(c)}" stroke="url(#${p}-membre)" stroke-width="${f(w2 * k)}" stroke-linecap="round"${o}/>`;
+    return chemin(h, `stroke="url(#${p}-membre)" stroke-width="${f(w1 * k)}" stroke-linecap="round" fill="none"${o}`)
+      + chemin(b2, `stroke="url(#${p}-membre)" stroke-width="${f(w2 * k)}" stroke-linecap="round" fill="none"${o}`);
   };
-  const t = q.tete, r = 12.5 * k;
-  const centreDossard = vers(q.hanche, q.cou, 0.55);
-  const angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+  const chaussure = (cx: keyof Image, cy: keyof Image) =>
+    `<ellipse cx="${i0[cx]}" cy="${i0[cy]}" rx="${f(11 * k)}" ry="${f(5 * k)}" fill="#f8fafc" stroke="#334155" stroke-width="1.5">${anim(cx, 'cx')}${anim(cy, 'cy')}</ellipse>`;
+  const d = i0.dossard;
   return `<g>
     <defs>${tissu(p, `${pose}-m`, maillot)}${tissu(p, `${pose}-s`, short)}</defs>
     <ellipse cx="${f(x)}" cy="${f(y + 2 * k)}" rx="${f(46 * k)}" ry="${f(7 * k)}" fill="url(#${p}-ombre)"/>
-    ${membre(epaule, q.coudeAr, q.mainAr, 10, 8, true)}
-    ${membre(q.hanche, q.genouAr, q.piedAr, 17, 11, true)}${chaussure(q.piedAr, q.genouAr)}
-    <path d="${shortD}" fill="url(#${id}-s)"/>
-    ${membre(q.hanche, q.genouAv, q.piedAv, 17, 11)}${chaussure(q.piedAv, q.genouAv)}
-    <path d="${buste}" fill="url(#${id}-m)" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1.2" stroke-linejoin="round"/>
-    ${dossard ? `<g transform="rotate(${angle.toFixed(0)} ${P(centreDossard)})"><rect x="${f(centreDossard[0] - 11 * k)}" y="${f(centreDossard[1] - 7 * k)}" width="${f(22 * k)}" height="${f(14 * k)}" rx="2" fill="#f8fafc"/><text x="${f(centreDossard[0])}" y="${f(centreDossard[1] + 3.5 * k)}" text-anchor="middle" font-size="${f(8.5 * k)}" font-weight="700" fill="#0b1f2a" font-family="system-ui">${dossard}</text></g>` : ''}
-    <path d="M${P(q.cou)} L${P([t[0] - 3 * k, t[1] + 8 * k])}" stroke="url(#${p}-membre)" stroke-width="${f(8 * k)}" stroke-linecap="round"/>
-    ${membre(epaule, q.coudeAv, q.mainAv, 10, 8)}
-    <circle cx="${f(t[0])}" cy="${f(t[1])}" r="${f(r)}" fill="url(#${p}-peau)"/>
-    <path d="M${P([t[0] - r, t[1] - 0.15 * r])} C${P([t[0] - r, t[1] - 1.3 * r])} ${P([t[0] + 0.8 * r, t[1] - 1.45 * r])} ${P([t[0] + r, t[1] - 0.4 * r])} C${P([t[0] + 0.3 * r, t[1] - 0.7 * r])} ${P([t[0] - 0.3 * r, t[1] - 0.65 * r])} ${P([t[0] - r, t[1] - 0.15 * r])} Z" fill="url(#${p}-cheveux)"/>
-    <circle cx="${f(t[0] + 0.56 * r)}" cy="${f(t[1] - 0.08 * r)}" r="${f(1.4 * k)}" fill="#1c110a"/>
+    ${membre('brasArH', 'brasArB', 10, 8, true)}
+    ${membre('jambeArH', 'jambeArB', 17, 11, true)}${chaussure('piedArX', 'piedArY')}
+    ${chemin('short', `fill="url(#${id}-s)"`)}
+    ${membre('jambeAvH', 'jambeAvB', 17, 11)}${chaussure('piedAvX', 'piedAvY')}
+    ${chemin('buste', `fill="url(#${id}-m)" stroke="#0f172a" stroke-opacity="0.35" stroke-width="1.2" stroke-linejoin="round"`)}
+    ${dossard && N === 1 ? `<g transform="rotate(${i0.angle.toFixed(0)} ${P(d)})"><rect x="${f(d[0] - 11 * k)}" y="${f(d[1] - 7 * k)}" width="${f(22 * k)}" height="${f(14 * k)}" rx="2" fill="#f8fafc"/><text x="${f(d[0])}" y="${f(d[1] + 3.5 * k)}" text-anchor="middle" font-size="${f(8.5 * k)}" font-weight="700" fill="#0b1f2a" font-family="system-ui">${dossard}</text></g>` : ''}
+    ${chemin('cou', `stroke="url(#${p}-membre)" stroke-width="${f(8 * k)}" stroke-linecap="round" fill="none"`)}
+    ${membre('brasAvH', 'brasAvB', 10, 8)}
+    <circle cx="${i0.teteX}" cy="${i0.teteY}" r="${f(12.5 * k)}" fill="url(#${p}-peau)">${anim('teteY', 'cy')}</circle>
+    ${chemin('cheveux', `fill="url(#${p}-cheveux)"`)}
+    <circle cx="${i0.oeilX}" cy="${i0.oeilY}" r="${f(1.4 * k)}" fill="#1c110a">${anim('oeilY', 'cy')}</circle>
+  </g>`;
+}
+
+/**
+ * Le sol qui défile sous un coureur, comme un tapis roulant : des marques blanches qui filent vers l'arrière.
+ * `periode` (s) : temps pour qu'une marque parcoure un intervalle — plus court = plus vite.
+ */
+export function solQuiDefile(p: string, x1: number, x2: number, y: number, { route = false, periode = 0.5, epaisseur = 26 } = {}): string {
+  const fond = route ? `url(#${p}-route)` : `url(#${p}-piste)`;
+  const pas = route ? 70 : 46, trait = route ? 30 : 14;
+  return `<g>
+    <path d="M${x1} ${y} L${x2} ${y} L${x2 + 8} ${y + epaisseur} L${x1 - 8} ${y + epaisseur} Z" fill="${fond}"/>
+    <line x1="${x1 - 4}" y1="${y + epaisseur / 2}" x2="${x2 + 4}" y2="${y + epaisseur / 2}" stroke="#f8fafc" stroke-opacity="0.85" stroke-width="${route ? 3 : 4}" stroke-dasharray="${trait} ${pas - trait}">
+      <animate attributeName="stroke-dashoffset" values="0;${pas}" dur="${periode}s" repeatCount="indefinite"/>
+    </line>
+    ${route ? '' : `<line x1="${x1 - 6}" y1="${y + epaisseur - 3}" x2="${x2 + 6}" y2="${y + epaisseur - 3}" stroke="#f8fafc" stroke-opacity="0.6" stroke-width="2"/>`}
   </g>`;
 }
 

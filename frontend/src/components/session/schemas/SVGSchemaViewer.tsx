@@ -3,6 +3,22 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScientificSchema, SchemaAnnotation } from './types';
 import { SVG_DEFS } from './svgDefs';
 
+/**
+ * Le nettoyeur des schémas. Il garde `<animate>` (05/12/2026 : les coureurs des filières courent sur place, comme sur un
+ * tapis roulant), mais seulement sur des attributs de géométrie : un `<animate attributeName="href">` pourrait
+ * injecter un lien `javascript:`, il est retiré.
+ */
+const ANIMABLES = new Set(['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-dashoffset', 'points']);
+const purificateurSchema = DOMPurify(window);
+purificateurSchema.addHook('afterSanitizeAttributes', (node) => {
+  if (node.nodeName.toLowerCase() !== 'animate') return;
+  const cible = node.getAttribute('attributeName') || node.getAttribute('attributename') || '';
+  if (!ANIMABLES.has(cible)) node.parentNode?.removeChild(node);
+});
+const nettoyerSchema = (svg: string) => purificateurSchema.sanitize(svg, {
+  USE_PROFILES: { svg: true, svgFilters: true }, ADD_TAGS: ['animate'], FORBID_TAGS: ['foreignObject', 'script', 'set'],
+}) as string;
+
 interface SVGSchemaViewerProps {
   schema: ScientificSchema;
   activeHighlights?: string[];
@@ -158,7 +174,7 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
       {/* SVG Render */}
       <div
         className="flex-1 min-h-0 overflow-hidden rounded-lg"
-        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(fullSVG, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ["foreignObject", "script"] }) }}
+        dangerouslySetInnerHTML={{ __html: nettoyerSchema(fullSVG) }}
         onClick={(e) => {
           const target = e.target as SVGElement;
           const annGroup = target.closest('[data-ann-id]');
