@@ -18,9 +18,12 @@ Puis commit, push et déploiement habituels (deploy/deploy-ubuntu.sh sur le VPS)
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import io
+import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -43,6 +46,18 @@ PAGES = {
     "svt-sol-cations.html": "svt-sol-cations.html",
     "svt-sol-eau.html": "svt-sol-eau.html",
     "svt-sol-lombrics.html": "svt-sol-lombrics.html",
+    "chimie-cinetique.html": "chimie-cinetique.html",
+    "physique-ultrasons.html": "physique-ultrasons.html",
+    "physique-rc.html": "physique-rc.html",
+    "physique-diffraction.html": "physique-diffraction.html",
+    "physique-rl.html": "physique-rl.html",
+    "physique-rlc.html": "physique-rlc.html",
+    "chimie-equilibre.html": "chimie-equilibre.html",
+    "svt-myogramme.html": "svt-myogramme.html",
+    "svt-mitose.html": "svt-mitose.html",
+    "svt-electrophorese.html": "svt-electrophorese.html",
+    "svt-meiose.html": "svt-meiose.html",
+    "svt-croisements.html": "svt-croisements.html",
     "physique-5-stations.html": "physique-5-stations.html",
     "labo-3-manips.html": "labo-3-manips.html",
 }
@@ -91,6 +106,76 @@ def bibliotheques_locales(page: str, nom: str) -> str:
     for cdn, local in _CDN_LOCAL.items():
         page = page.replace(cdn, local)
     return _SECOURS_UNPKG.sub("", page)
+
+
+#: Voix « Bodi » et tuteur 3D de la démonstration (déc. 2026) : le kit `labo-voix-tuteur.js` et le fichier de voix de la
+#: manip (`voix/<page publiée sans .html>.json`) sont ajoutés à chaque page qui a une démonstration, avec deux crochets :
+#: début de chaque étape de runDemo (la voix annonce le geste, la démo attend la fin de la phrase précédente) et caméra
+#: exposée (le kit décale la vue de la paillasse pour que le panneau du tuteur ne la masque jamais).
+_BOUCLE_DEMO = "for (let i = 0; i < DEMO.length && ST.demo; i++) {"
+_CAMERA = "const cam = new THREE.PerspectiveCamera(40, 1.6, 0.02, 40);"
+_GLTF = '<script src="vendor/GLTFLoader-r128.js"></script>'
+#: Le professeur pilote l'expérience avec les fonctions de l'élève (menu de chaque objet, démo, remise à zéro).
+_MENU = "function openMenu(name, x, y) {"
+_CTL = ('window.__labCtl = { DEMO: () => DEMO, NAMES: () => (typeof NAMES !== "undefined" ? NAMES : {}), '
+        'INFO: () => (typeof INFO !== "undefined" ? INFO : {}), hold: (it, on) => (on ? (it.start || startPour)() : (it.stop || stopPour)()), '
+        'focusTool: (n) => focusTool(n), openMenu: (n, x, y) => openMenu(n, x, y), closeMenu: () => closeMenu(), '
+        'runDemo: () => runDemo(), stopDemo: () => stopDemo(), reset: () => resetState(), evaluate: () => evaluate() };\n')
+
+
+def voix_et_tuteur(page: str, publie: str) -> str:
+    if "const DEMO = [" not in page:
+        return page
+    fichier = SOURCE / "voix" / (Path(publie).stem + ".json")
+    if not fichier.is_file():
+        sys.exit(f"{publie} : démonstration sans fichier de voix ({fichier.name})")
+    voix = json.loads(io.open(fichier, encoding="utf-8").read())
+    # Un MP3 ne sert que s'il a été généré pour le texte actuel (empreinte posée par voix/poser_audio.py).
+    for ph in voix.get("phrases", []):
+        mp3 = ph.pop("mp3", None)
+        if mp3 and ph.pop("mp3_texte", None) == empreinte(ph["texte"]) and (SOURCE / mp3).is_file():
+            ph["mp3"] = mp3
+        ph.pop("mp3_texte", None)
+    for avant, apres in (
+        (_BOUCLE_DEMO, _BOUCLE_DEMO + " await (window.LabVoix ? LabVoix.avant(i, DEMO[i] && DEMO[i].k) : 0); if (!ST.demo) break;"),
+        (_CAMERA, _CAMERA + " window.__labCam = cam;"),
+        ("window.__lab = { /*lab-test*/", "window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/"),
+        (_MENU, _CTL + _MENU),
+        ('<script src="vendor/OrbitControls-r128.js"></script>', '<script src="vendor/OrbitControls-r128.js"></script>\n' + _GLTF),
+    ):
+        if avant == _MENU and page.count(avant) == 0:              # variante avec un paramètre de plus (ex. physique-rlc : again)
+            m = re.findall(r"function openMenu\(name, x, y[^)]*\) \{", page)
+            if len(m) == 1:
+                avant, apres = m[0], _CTL + m[0]
+        if page.count(avant) != 1:
+            sys.exit(f"{publie} : crochet de la voix introuvable ou multiple : {avant[:50]}")
+        page = page.replace(avant, apres)
+    kit = lire("labo-voix-tuteur.js")
+    donnees = json.dumps(voix, ensure_ascii=False).replace("</", "<\\/")
+    fiche = SOURCE / "fiches" / (Path(publie).stem + ".json")
+    if not fiche.is_file():
+        print(f"  ({publie} : pas encore de fiche du tuteur, labo-2bac/fiches/{fiche.name})")
+    f_json = json.dumps(json.loads(io.open(fiche, encoding="utf-8").read()), ensure_ascii=False).replace("</", "<\\/") if fiche.is_file() else "null"
+    return (page.rstrip("\n") + f"\n<script>window.__VOIX = {donnees}; window.__FICHE = {f_json};</script>\n<script>\n{kit}</script>\n")
+
+
+def empreinte(texte: str) -> str:
+    return hashlib.sha1(texte.strip().encode("utf-8")).hexdigest()[:12]
+
+
+def copier_audio() -> None:
+    """MP3 de la voix Bodi : labo-2bac/audio/<manip>/<id>.mp3 -> labo/audio/<manip>/<id>.mp3."""
+    src = SOURCE / "audio"
+    if not src.is_dir():
+        return
+    n = 0
+    for f in src.rglob("*.mp3"):
+        dest = CIBLE / "audio" / f.relative_to(src)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.is_file() or dest.read_bytes() != f.read_bytes():
+            shutil.copyfile(f, dest)
+        n += 1
+    print(f"audio de la voix                 -> labo/audio/ ({n} MP3)")
 
 
 def titre(page: str) -> str:
@@ -147,20 +232,42 @@ def main() -> None:
             if "claude.ai/artifact" in sortie:
                 sys.exit(f"{nom} : un lien claude.ai reste dans la page")
         sortie = bibliotheques_locales(sortie, nom)
+        sortie = voix_et_tuteur(sortie, PAGES[nom])
         sortie = squelette(sortie)
         io.open(CIBLE / PAGES[nom], "w", encoding="utf-8", newline="\n").write(sortie)
         print(f"{nom:32s} -> labo/{PAGES[nom]}  ({len(sortie) // 1024} Ko)")
 
+    copier_audio()
     groupes: dict[str, list[tuple[str, str]]] = {}
     for g, t, n, _u in labs:
         groupes.setdefault(g, []).append((n, publie_par_titre[t]))
     io.open(CIBLE / "index.html", "w", encoding="utf-8", newline="\n").write(sommaire(groupes, pages))
+    io.open(CIBLE / "manips.json", "w", encoding="utf-8", newline="\n").write(catalogue(labs, publie_par_titre, pages))
+    print("catalogue (partie Labo du site)  -> labo/manips.json")
     print("sommaire                         -> labo/index.html")
     for nom in RETIREES:
         io.open(CIBLE / nom, "w", encoding="utf-8", newline="\n").write(
             '<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./">'
             '<title>Labo virtuel 3D</title></head><body><p>Cette manip a été retirée ou découpée : <a href="./">voir toutes les manips</a>.</p></body></html>\n')
         print(f"{nom:32s} -> renvoi vers le sommaire")
+
+
+def catalogue(labs, publie_par_titre: dict[str, str], pages: dict[str, str]) -> str:
+    """Liste des manips pour la partie « Labo » de l'application (frontend/src/pages/LaboHub.tsx) : matière, niveau, lien."""
+    source_de = {v: k for k, v in PAGES.items()}
+    manips = []
+    for g, t, n, _u in labs:
+        f = publie_par_titre[t]
+        src = pages.get(source_de.get(f, ""), "")
+        matiere = "svt" if f.startswith("svt-") else "physique" if f.startswith("physique-") else "chimie"
+        niveau = "2bac" if "2ᵉ Bac" in g else "1bac" if "1ʳᵉ Bac" in g else "tc"
+        voix = SOURCE / "voix" / (Path(f).stem + ".json")
+        audio = 0
+        if voix.is_file():
+            audio = sum(1 for ph in json.loads(io.open(voix, encoding="utf-8").read()).get("phrases", []) if ph.get("mp3"))
+        manips.append({"fichier": f, "titre": n, "groupe": g, "matiere": matiere, "niveau": niveau,
+                       "demo": "const DEMO = [" in src, "voix": voix.is_file(), "audio": audio})
+    return json.dumps({"manips": manips}, ensure_ascii=False, indent=1) + "\n"
 
 
 def sommaire(groupes: dict[str, list[tuple[str, str]]], pages: dict[str, str]) -> str:

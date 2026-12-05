@@ -16,6 +16,7 @@ const ApercuBanque = lazy(() => import('./pages/ApercuBanque'));
 const Progress = lazy(() => import('./pages/Progress'));
 const CourseLibrary = lazy(() => import('./pages/CourseLibrary'));
 const ExercicesHub = lazy(() => import('./pages/ExercicesHub'));
+const LaboHub = lazy(() => import('./pages/LaboHub'));
 const ExercicePage = lazy(() => import('./pages/ExercicePage'));
 const TelephoneExercice = lazy(() => import('./pages/TelephoneExercice'));
 const LearningSession = lazy(() => import('./pages/LearningSession'));
@@ -129,6 +130,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ExercicesHub />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/laboratoire"
+            element={
+              <ProtectedRoute>
+                <LaboHub />
               </ProtectedRoute>
             }
           />
