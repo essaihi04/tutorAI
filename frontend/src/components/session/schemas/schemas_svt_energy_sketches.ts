@@ -1,6 +1,9 @@
 import type { ScientificSchema } from './types';
 import { BAC_PENCIL, BAC_PENCIL_FONT } from './pencilPalette';
-import { chrono, coureur, defsPeinture, reservoir, solQuiDefile } from './peintureSvg';
+import {
+  anime, billeSvt, brasSvt, carteAtp, chrono, coureur, defsPeinture, defsSvt, echantillons, eclatSvt,
+  muscleGrenouille, myofibrilleSvt, myographeSvt, o2Svt, piSvt, reservoir, solQuiDefile, tensionMuscle,
+} from './peintureSvg';
 
 // Croquis sobres conçus pour le Live Board : fond transparent, traits clairs
 // et peu de couleurs. Le viewer ajoute la légère irrégularité du crayon et
@@ -584,98 +587,231 @@ export const SVT_CROQUIS_BILAN_RESPIRATION: ScientificSchema = {
   ],
 };
 
+// 05/12/2026 : un vrai bras qui soulève un haltère, son biceps peint qui se contracte, puis le zoom jusqu'au sarcomère —
+// la fibre, la myofibrille et le sarcomère se raccourcissent EN MÊME TEMPS que le bras fléchit (même cycle de 3 s).
+const HIE = 'hierarchie';
+const HIE_DUR = 3;
+const HIE_ANGLES = [25, 118, 25];
+const HIE_FLEX = echantillons(HIE_ANGLES).map(a => (a - 25) / 93);          // 0 relâché → 1 contracté
+const HIE_SARCO = myofibrilleSvt(HIE, 450, 405, { demi: HIE_FLEX.map(f => 175 - 40 * f), dur: HIE_DUR, actine: 120, myosine: 160, h: 78 });
+const HIE_MYOF = myofibrilleSvt(HIE, 735, 150, { n: 3, demi: HIE_FLEX.map(f => 37 - 8 * f), dur: HIE_DUR, actine: 25, myosine: 34, h: 28 });
+const hieZ = (j: number) => HIE_SARCO.zs.map(z => z[j]);
 export const SVT_CROQUIS_HIERARCHIE_MUSCLE: ScientificSchema = {
   id: 'svt_croquis_hierarchie_muscle',
-  title: 'Croquis au crayon — Du muscle au sarcomère',
+  title: 'Du muscle au sarcomère — le bras qui soulève',
   subject: 'svt',
-  keywords: ['muscle', 'myofibrille', 'sarcomère', 'organisation hiérarchique du muscle', 'zoom du muscle au sarcomère', 'عضلة', 'لييف عضلي'],
+  keywords: ['muscle', 'myofibrille', 'sarcomère', 'organisation hiérarchique du muscle', 'zoom du muscle au sarcomère', 'biceps', 'bras haltère', 'عضلة', 'لييف عضلي'],
   metadata: {
     courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch',
     learningObjectives: ['Décrire les niveaux d’organisation du muscle strié', 'Relier fibre, myofibrille et sarcomère'],
-    llmIntents: ['dessiner du muscle au sarcomère', 'faire les niveaux d organisation du muscle', 'montrer fibre myofibrille sarcomère'],
-    drawingSteps: ['Tracer le muscle et son tendon', 'Extraire une fibre musculaire', 'Agrandir une myofibrille', 'Délimiter un sarcomère entre deux stries Z'],
+    llmIntents: ['dessiner du muscle au sarcomère', 'faire les niveaux d organisation du muscle', 'montrer fibre myofibrille sarcomère', 'montrer un biceps qui se contracte'],
+    drawingSteps: ['Un bras soulève un haltère : le biceps se contracte', 'Une fibre musculaire extraite du biceps', 'Une myofibrille et ses sarcomères', 'Le sarcomère agrandi entre deux stries Z : les filaments glissent'],
   },
   category: 'structure', viewBox: '0 0 900 520',
   layers: [
-    { id: 'niveaux', label: 'Niveaux d’organisation', delay: 0, svgContent: `
-      ${PENCIL_DEFS}
-      <path d="M55 120 C125 75 205 92 250 145 C205 198 125 215 55 170Z" fill="none" stroke="${ALERT}" stroke-width="5"/>
-      <path d="M55 145 L20 110 M55 160 L20 195" fill="none" stroke="${MUTED}" stroke-width="5"/>
-      <text x="145" y="255" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Muscle</text>
-      <path d="M260 155 L330 155" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <rect x="340" y="105" width="150" height="100" rx="48" fill="none" stroke="${ALERT}" stroke-width="4"/>
-      <g stroke="${MUTED}" stroke-width="2"><line x1="365" y1="120" x2="365" y2="190"/><line x1="395" y1="115" x2="395" y2="195"/><line x1="425" y1="115" x2="425" y2="195"/><line x1="455" y1="120" x2="455" y2="190"/></g>
-      <text x="415" y="255" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Fibre musculaire</text>
-      <path d="M500 155 L570 155" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <rect x="580" y="125" width="250" height="60" rx="28" fill="none" stroke="${ATP}" stroke-width="4"/>
-      <g stroke="${MUTED}" stroke-width="2"><line x1="610" y1="130" x2="610" y2="180"/><line x1="650" y1="130" x2="650" y2="180"/><line x1="690" y1="130" x2="690" y2="180"/><line x1="730" y1="130" x2="730" y2="180"/><line x1="770" y1="130" x2="770" y2="180"/><line x1="810" y1="130" x2="810" y2="180"/></g>
-      <text x="705" y="255" text-anchor="middle" font-size="24" fill="${INK}" font-family="${FONT}">Myofibrille</text>` },
-    { id: 'sarcomere', label: 'Sarcomère', delay: 700, svgContent: `
-      <path d="M650 195 C630 280 525 315 430 330" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/>
-      <line x1="250" y1="350" x2="250" y2="475" stroke="${ATP}" stroke-width="5"/><line x1="650" y1="350" x2="650" y2="475" stroke="${ATP}" stroke-width="5"/>
-      <g stroke="${ALERT}" stroke-width="4"><line x1="250" y1="385" x2="430" y2="385"/><line x1="470" y1="385" x2="650" y2="385"/><line x1="250" y1="435" x2="430" y2="435"/><line x1="470" y1="435" x2="650" y2="435"/></g>
-      <g stroke="${OXYGEN}" stroke-width="7"><line x1="350" y1="380" x2="550" y2="380"/><line x1="350" y1="430" x2="550" y2="430"/></g>
-      <text x="250" y="340" text-anchor="middle" font-size="18" fill="${ATP}" font-family="${FONT}">Z</text><text x="650" y="340" text-anchor="middle" font-size="18" fill="${ATP}" font-family="${FONT}">Z</text>
-      <path d="M260 490 L640 490" fill="none" stroke="${INK}" stroke-width="3" marker-start="url(#pencilArrow)" marker-end="url(#pencilArrow)"/>
-      <text x="450" y="515" text-anchor="middle" font-size="23" fill="${INK}" font-family="${FONT}">1 sarcomère</text>` },
+    { id: 'bras', label: 'Le biceps', delay: 0, svgContent: `
+      ${PENCIL_DEFS}${defsPeinture(HIE)}${defsSvt(HIE)}
+      ${brasSvt(HIE, 95, 70, { k: 1.05, angles: HIE_ANGLES, dur: HIE_DUR })}
+      <path d="M140 118 L190 92" stroke="${ALERT}" stroke-width="2.5"/>
+      <text x="196" y="92" font-size="21" fill="${ALERT}" font-family="${FONT}">biceps</text>` },
+    { id: 'fibre', label: 'Fibre musculaire', delay: 500, svgContent: `
+      <path d="M150 150 L292 110 M150 175 L292 205" stroke="${MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      <path d="M300 110 L560 110 Q580 158 560 206 L300 206 Q282 158 300 110Z" fill="url(#${HIE}-fibre)" stroke="#fecdd3" stroke-opacity="0.7" stroke-width="1.5"/>
+      ${Array.from({ length: 19 }, (_, i) => `<line x1="${312 + i * 13.5}" y1="114" x2="${312 + i * 13.5}" y2="202" stroke="#6b1028" stroke-opacity="0.45" stroke-width="3"/>`).join('')}
+      ${[[340, 128], [420, 190], [495, 124], [535, 182]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="6" fill="url(#${HIE}-noyau)" stroke="#e9d5ff" stroke-width="1"/>`).join('')}
+      <ellipse cx="560" cy="158" rx="9" ry="48" fill="#fb7f98" stroke="#fecdd3" stroke-width="1.5"/>
+      ${[[556, 132], [562, 150], [556, 168], [562, 184], [557, 146], [560, 176]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#9f1239"/>`).join('')}
+      <text x="430" y="92" text-anchor="middle" font-size="21" fill="${INK}" font-family="${FONT}">fibre musculaire</text>
+      <path d="M420 190 L398 236" stroke="#c4b5fd" stroke-width="2"/><text x="398" y="256" text-anchor="middle" font-size="19" fill="#c4b5fd" font-family="${FONT}">noyaux</text>` },
+    { id: 'myofibrille', label: 'Myofibrille', delay: 900, svgContent: `
+      <path d="M566 140 L616 132 M566 176 L616 168" stroke="${MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      ${HIE_MYOF.svg}
+      <text x="735" y="104" text-anchor="middle" font-size="21" fill="${INK}" font-family="${FONT}">myofibrille</text>` },
+    { id: 'sarcomere', label: 'Sarcomère', delay: 1300, svgContent: `
+      <path d="M700 170 L280 358 M772 170 L622 358" stroke="${MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      ${HIE_SARCO.svg}
+      <text x="${hieZ(0)[0]}" y="345" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">Z${anime('x', hieZ(0), HIE_DUR)}</text>
+      <text x="${hieZ(1)[0]}" y="345" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">Z${anime('x', hieZ(1), HIE_DUR)}</text>
+      <line x1="370" y1="463" x2="530" y2="463" stroke="${OXYGEN}" stroke-width="3"/><line x1="370" y1="456" x2="370" y2="470" stroke="${OXYGEN}" stroke-width="3"/><line x1="530" y1="456" x2="530" y2="470" stroke="${OXYGEN}" stroke-width="3"/>
+      <text x="450" y="492" text-anchor="middle" font-size="20" fill="${OXYGEN}" font-family="${FONT}">bande A (constante)</text>
+      <line x1="${hieZ(0)[0]}" y1="463" x2="370" y2="463" stroke="${ATP}" stroke-width="3">${anime('x1', hieZ(0), HIE_DUR)}</line>
+      <text x="200" y="492" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">demi-bande I</text>
+      <path d="M${hieZ(0)[0]} 512 L${hieZ(1)[0]} 512" stroke="${INK}" stroke-width="2.5" marker-end="url(#pencilArrow)">${anime('d', hieZ(0).map((z, i) => `M${z.toFixed(1)} 512 L${hieZ(1)[i].toFixed(1)} 512`), HIE_DUR)}</path>
+      <text x="740" y="420" font-size="20" fill="${INK}" font-family="${FONT}">1 sarcomère</text>
+      <text x="740" y="446" font-size="19" fill="${MUTED}" font-family="${FONT}">se raccourcit</text>` },
   ],
   annotations: [
-    { id: 'fiber', x: 330, y: 95, width: 170, height: 175, label: 'Fibre musculaire', description: 'Cellule plurinucléée contenant de nombreuses myofibrilles parallèles.', color: ALERT },
-    { id: 'sarcomere', x: 230, y: 330, width: 440, height: 180, label: 'Sarcomère', description: 'Unité contractile répétée d’une myofibrille, comprise entre deux stries Z.', color: ATP },
+    { id: 'muscle', x: 40, y: 40, width: 220, height: 260, label: 'Muscle', description: 'Le biceps raccourcit et s’épaissit quand le bras fléchit : il tire sur l’avant-bras par son tendon.', color: ALERT },
+    { id: 'fiber', x: 290, y: 80, width: 285, height: 185, label: 'Fibre musculaire', description: 'Cellule plurinucléée contenant de nombreuses myofibrilles parallèles.', color: ALERT },
+    { id: 'sarcomere', x: 250, y: 330, width: 400, height: 185, label: 'Sarcomère', description: 'Unité contractile répétée d’une myofibrille, comprise entre deux stries Z. Pendant la contraction les filaments fins d’actine glissent entre les filaments épais de myosine : la bande A reste constante, la bande I et la zone H raccourcissent.', color: ATP },
   ],
   highlights: [{ id: 'levels', cx: 430, cy: 160, radius: 390, label: 'Niveaux d’organisation' }, { id: 'unit', cx: 450, cy: 415, radius: 230, label: 'Sarcomère' }],
 };
 
+// 05/12/2026 : un vrai myographe EN MARCHE — muscle de grenouille, stimulateur, levier inscripteur, cylindre enregistreur
+// qui tourne. La plume inscrit la tension calculée (`tensionMuscle`) : secousse isolée, fusion incomplète (14 Hz), tétanos
+// parfait (40 Hz). En bas, le même enregistrement, fixe, pour le lire.
+const MYO = 'myogrammes';
+const MYO_STIM = [0.03, ...Array.from({ length: 7 }, (_, k) => 0.42 + k * 0.07), ...Array.from({ length: 17 }, (_, k) => 1.17 + k * 0.025)];
+const MYO_DUREE = 2;
+const MYO_APP = myographeSvt(MYO, 40, 70, { stimuli: MYO_STIM, duree: MYO_DUREE, ralenti: 4, v: 160, ampli: 42, largeur: 360 });
+const myoX = (t: number) => 100 + (t / MYO_DUREE) * 750;
+const myoY = (t: number) => 470 - tensionMuscle(t, MYO_STIM) * 40;
+const MYO_COURBE = 'M' + Array.from({ length: 401 }, (_, i) => { const t = (i / 400) * MYO_DUREE; return `${myoX(t).toFixed(1)} ${myoY(t).toFixed(1)}`; }).join(' L');
 export const SVT_CROQUIS_MYOGRAMMES: ScientificSchema = {
-  id: 'svt_croquis_myogrammes', title: 'Croquis au crayon — Secousse, sommation et tétanos', subject: 'svt',
-  keywords: ['muscle', 'myogramme', 'secousse musculaire', 'sommation', 'tétanos incomplet', 'tétanos complet', 'fréquence stimulation', 'تقلص عضلي'],
-  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Analyser une secousse, une sommation et un tétanos'], llmIntents: ['dessiner les myogrammes', 'comparer secousse sommation tetanos'], drawingSteps: ['Tracer les axes tension et temps', 'Dessiner une secousse isolée', 'Rapprocher les stimulations pour la sommation', 'Montrer les tétanos incomplet puis complet'] },
+  id: 'svt_croquis_myogrammes', title: 'Secousse, fusion incomplète et tétanos — le myographe', subject: 'svt',
+  keywords: ['muscle', 'myogramme', 'secousse musculaire', 'sommation', 'tétanos incomplet', 'tétanos complet', 'fréquence stimulation', 'myographe', 'cylindre enregistreur', 'fusion incomplète', 'tétanos parfait', 'تقلص عضلي'],
+  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Analyser une secousse, une sommation et un tétanos'], llmIntents: ['dessiner les myogrammes', 'comparer secousse sommation tetanos', 'montrer un myographe qui enregistre'], drawingSteps: ['Le myographe : muscle de grenouille, stimulateur, levier, cylindre qui tourne', 'Une stimulation isolée : une secousse', 'Des stimulations rapprochées : fusion incomplète', 'Des stimulations très rapprochées : tétanos parfait'] },
   category: 'graph', viewBox: '0 0 900 520',
   layers: [
-    { id: 'axes', label: 'Axes', delay: 0, svgContent: `${PENCIL_DEFS}<line x1="70" y1="455" x2="850" y2="455" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><line x1="70" y1="455" x2="70" y2="55" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><text x="850" y="490" text-anchor="end" font-size="20" fill="${INK}" font-family="${FONT}">temps</text><text x="30" y="75" transform="rotate(-90 30 75)" font-size="20" fill="${INK}" font-family="${FONT}">tension</text>` },
-    { id: 'curves', label: 'Réponses mécaniques', delay: 450, svgContent: `
-      <path d="M95 160 C120 160 125 85 160 85 C195 85 200 160 225 160" fill="none" stroke="${ALERT}" stroke-width="4"/>
-      <text x="160" y="195" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">Secousse</text>
-      <path d="M270 160 C295 160 300 100 330 100 C350 100 355 65 390 65 C430 65 435 160 465 160" fill="none" stroke="${ATP}" stroke-width="4"/>
-      <text x="370" y="195" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">Sommation</text>
-      <path d="M510 160 C520 130 530 75 545 90 C560 55 575 82 590 62 C605 80 620 55 635 78 C650 62 665 90 680 68 C700 92 710 130 720 160" fill="none" stroke="${OXYGEN}" stroke-width="4"/>
-      <text x="615" y="195" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">Tétanos incomplet</text>
-      <path d="M115 370 C125 315 145 285 185 285 L360 285 C400 285 415 330 425 370" fill="none" stroke="${PRODUCT}" stroke-width="5"/>
-      <text x="270" y="410" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">Tétanos complet</text>
-      <g stroke="${MUTED}" stroke-width="2"><line x1="125" y1="455" x2="125" y2="438"/><line x1="305" y1="455" x2="305" y2="438"/><line x1="330" y1="455" x2="330" y2="438"/><line x1="545" y1="455" x2="545" y2="438"/><line x1="575" y1="455" x2="575" y2="438"/><line x1="605" y1="455" x2="605" y2="438"/></g>` },
+    { id: 'myographe', label: 'Le myographe', delay: 0, svgContent: `${PENCIL_DEFS}${defsSvt(MYO)}
+      ${MYO_APP.svg}
+      <text x="${MYO_APP.plumeX + 325}" y="${MYO_APP.ligneY - 54}" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">stimulateur</text>
+      <text x="${MYO_APP.xm - 26}" y="${MYO_APP.ligneY - 92}" text-anchor="end" font-size="19" fill="${ALERT}" font-family="${FONT}">muscle</text>
+      <text x="${MYO_APP.cyl[0] + MYO_APP.cyl[2] / 2}" y="${MYO_APP.cyl[1] - 12}" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">cylindre enregistreur</text>
+      <text x="${MYO_APP.plumeX + 60}" y="${MYO_APP.ligneY + 30}" font-size="19" fill="${MUTED}" font-family="${FONT}">levier</text>` },
+    { id: 'enregistrement', label: 'L’enregistrement', delay: 600, svgContent: `
+      <line x1="100" y1="470" x2="862" y2="470" stroke="${INK}" stroke-width="2.5" marker-end="url(#pencilArrow)"/>
+      <line x1="100" y1="470" x2="100" y2="364" stroke="${INK}" stroke-width="2.5" marker-end="url(#pencilArrow)"/>
+      <text x="108" y="372" font-size="19" fill="${INK}" font-family="${FONT}">tension</text><text x="862" y="500" text-anchor="end" font-size="19" fill="${INK}" font-family="${FONT}">temps</text>
+      <path d="${MYO_COURBE}" fill="none" stroke="${PRODUCT}" stroke-width="3" stroke-linejoin="round"/>
+      ${MYO_STIM.map(t => `<line x1="${myoX(t).toFixed(1)}" y1="474" x2="${myoX(t).toFixed(1)}" y2="486" stroke="${ATP}" stroke-width="2"/>`).join('')}
+      <text x="${myoX(0.1)}" y="412" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">secousse</text>
+      <text x="${myoX(0.63)}" y="402" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">fusion incomplète</text>
+      <text x="${myoX(1.4)}" y="364" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">tétanos parfait</text>
+      <text x="${myoX(0.98)}" y="507" text-anchor="middle" font-size="19" fill="${ATP}" font-family="${FONT}">stimulations</text>` },
   ],
-  annotations: [{ id: 'frequency', x: 90, y: 45, width: 650, height: 390, label: 'Fréquence des stimulations', description: 'Quand l’intervalle entre stimulations diminue, les réponses se somment jusqu’au tétanos.', color: ATP }],
-  highlights: [{ id: 'twitch', cx: 160, cy: 125, radius: 90, label: 'Secousse' }, { id: 'tetany', cx: 270, cy: 330, radius: 180, label: 'Tétanos complet' }],
+  annotations: [
+    { id: 'appareil', x: 20, y: 20, width: 860, height: 300, label: 'Myographe', description: 'Le muscle de grenouille, fixé par le genou, tire sur un levier quand il se contracte ; la plume du levier inscrit sa contraction sur le cylindre qui tourne.', color: MUTED },
+    { id: 'frequency', x: 90, y: 345, width: 780, height: 170, label: 'Fréquence des stimulations', description: 'Une stimulation isolée donne une secousse. Quand l’intervalle entre stimulations diminue, les secousses se somment : fusion incomplète, puis tétanos parfait, plus intense.', color: ATP },
+  ],
+  highlights: [{ id: 'twitch', cx: myoX(0.1), cy: 440, radius: 70, label: 'Secousse' }, { id: 'tetany', cx: myoX(1.4), cy: 420, radius: 120, label: 'Tétanos parfait' }],
 };
 
+// 05/12/2026 : le cycle EN MOUVEMENT — filament d'actine en perles orange, filament épais de myosine bleu, une tête
+// (cou + domaine moteur) qui se fixe, pivote (l'actine glisse d'un pas), reçoit un ATP, se détache, l'hydrolyse et se réarme.
+// Un cycle de 4 s découpé en 16 images ; la légende de l'étape en cours s'allume.
+const ACT = 'actomyosine';
+const ACT_DUR = 4;
+const ACT_N: [number, number] = [445, 292];                                      // le cou part du filament épais
+//                 0    1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16
+const ACT_MX = [470, 466, 462, 462, 462, 452, 442, 432, 432, 432, 432, 432, 432, 444, 456, 468, 470];
+const ACT_MY = [208, 194, 182, 182, 182, 182, 182, 182, 182, 182, 182, 214, 214, 213, 211, 209, 208];
+const ACT_GLISSE = [0, 0, 0, 0, 0, 10, 20, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30];  // l'actine avance d'un pas (2 perles)
+const actPhase = (i0: number, i1: number) => Array.from({ length: 17 }, (_, i) => (i >= i0 && i < i1 ? 1 : 0));
+const ACT_ADP = [1, 1, 1, 1, 1, 1, 0.4, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1];
+const ACT_ATP = [0, 0, 0, 0, 0, 0, 0, 0, 0.3, 1, 1, 1, 1, 0, 0, 0, 0];
+const ACT_ATP_X = [620, 620, 620, 620, 620, 620, 620, 620, 570, 510, 478, 478, 478, 490, 502, 514, 620];
+const ACT_ATP_Y = [250, 250, 250, 250, 250, 250, 250, 250, 245, 225, 214, 246, 246, 245, 243, 241, 250];
+const actActine = (y: number, dec: number) => `<line x1="70" y1="${y}" x2="830" y2="${y}" stroke="#ff7a2f" stroke-width="13" stroke-linecap="round" stroke-dasharray="0 15" stroke-dashoffset="${dec}">${anime('stroke-dashoffset', ACT_GLISSE.map(g => dec + g), ACT_DUR)}</line>`;
+const ACT_ETAPES = [['① fixation', 0, 4], ['② pivotement', 4, 8], ['③ ATP : détachement', 8, 12], ['④ hydrolyse : réarmement', 12, 16]] as const;
 export const SVT_CROQUIS_CYCLE_ACTOMYOSINE: ScientificSchema = {
-  id: 'svt_croquis_cycle_actomyosine', title: 'Croquis au crayon — Cycle actine–myosine et ATP', subject: 'svt',
-  keywords: ['muscle', 'actine myosine', 'cycle ponts', 'ATP contraction', 'Ca2+', 'pivotement myosine', 'détachement', 'تقلص', 'ATP عضلة'],
-  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Expliquer le cycle des ponts actine–myosine et le rôle de l’ATP'], llmIntents: ['dessiner le cycle actomyosine', 'montrer role ATP contraction'], drawingSteps: ['Placer actine et tête de myosine', 'Montrer la fixation autorisée par Ca²⁺', 'Tracer le pivotement', 'Ajouter ATP pour le détachement puis son hydrolyse'] },
+  id: 'svt_croquis_cycle_actomyosine', title: 'Cycle actine–myosine et ATP — la tête qui pivote', subject: 'svt',
+  keywords: ['muscle', 'actine myosine', 'cycle ponts', 'ATP contraction', 'Ca2+', 'pivotement myosine', 'détachement', 'tête de myosine', 'glissement des filaments', 'تقلص', 'ATP عضلة'],
+  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Expliquer le cycle des ponts actine–myosine et le rôle de l’ATP'], llmIntents: ['dessiner le cycle actomyosine', 'montrer role ATP contraction', 'animer la tete de myosine qui pivote'], drawingSteps: ['Le filament fin d’actine et le filament épais de myosine', 'Ca²⁺ libère les sites : la tête se fixe', 'Le pivotement fait glisser l’actine', 'Un ATP détache la tête ; son hydrolyse la réarme'] },
   category: 'cycle', viewBox: '0 0 900 520',
   layers: [
-    { id: 'steps', label: 'Quatre étapes', delay: 0, svgContent: `${PENCIL_DEFS}
-      <g fill="none" stroke="${ALERT}" stroke-width="4"><path d="M105 120 Q170 85 235 120"/><path d="M330 120 Q395 85 460 120"/><path d="M555 120 Q620 85 685 120"/><path d="M330 350 Q395 315 460 350"/></g>
-      <g fill="none" stroke="${OXYGEN}" stroke-width="7"><path d="M170 205 L170 130"/><path d="M395 205 L410 130"/><path d="M620 205 L650 135"/><path d="M395 435 L370 365"/></g>
-      <text x="170" y="245" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">1. Fixation</text><text x="395" y="245" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">2. Pivotement</text><text x="620" y="245" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">3. Détachement</text><text x="395" y="475" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">4. Réactivation</text>
-      <text x="92" y="80" font-size="18" fill="${ATP}" font-family="${FONT}">Ca²⁺ expose les sites</text><text x="565" y="80" font-size="18" fill="${ATP}" font-family="${FONT}">+ ATP</text><text x="505" y="420" font-size="18" fill="${ATP}" font-family="${FONT}">ATP → ADP + Pi</text>` },
-    { id: 'cycle', label: 'Boucle', delay: 650, svgContent: `<path d="M245 160 L315 160" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><path d="M470 160 L540 160" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><path d="M650 260 C640 330 540 360 475 375" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><path d="M315 375 C230 350 175 295 175 260" fill="none" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><text x="785" y="315" text-anchor="middle" font-size="18" fill="${PRODUCT}" font-family="${FONT}">Le cycle répété</text><text x="785" y="342" text-anchor="middle" font-size="18" fill="${PRODUCT}" font-family="${FONT}">fait glisser l’actine</text>` },
+    { id: 'filaments', label: 'Actine et myosine', delay: 0, svgContent: `${PENCIL_DEFS}${defsSvt(ACT)}
+      <line x1="70" y1="150" x2="830" y2="150" stroke="#b3300c" stroke-width="16" stroke-linecap="round" stroke-opacity="0.5"/>
+      ${actActine(144, 0)}${actActine(156, 7.5)}
+      <path d="M70 150 C160 134 250 166 340 150 S520 134 610 150 S790 166 830 150" fill="none" stroke="#fbd36a" stroke-width="3" stroke-opacity="0.9">${anime('d', ACT_GLISSE.map(g => `M${70 - g} 150 C${160 - g} 134 ${250 - g} 166 ${340 - g} 150 S${520 - g} 134 ${610 - g} 150 S${790 - g} 166 ${830 - g} 150`), ACT_DUR)}</path>
+      <rect x="70" y="292" width="760" height="26" rx="13" fill="url(#${ACT}-myosine)"/>
+      <rect x="84" y="296" width="732" height="5" rx="2.5" fill="#fff" fill-opacity="0.35"/>
+      ${[160, 250, 340, 560, 650, 740].map(x => `<line x1="${x}" y1="292" x2="${x + 14}" y2="250" stroke="#2563eb" stroke-width="7" stroke-linecap="round"/><ellipse cx="${x + 18}" cy="236" rx="13" ry="17" fill="#4f9bff" stroke="#1e3a8a" stroke-width="1.2" opacity="0.75"/>`).join('')}
+      ${billeSvt(ACT, 'calcium', 640, 118, 9)}${billeSvt(ACT, 'calcium', 300, 120, 9)}
+      <text x="660" y="104" font-size="19" fill="#e2e8f0" font-family="${FONT}">Ca²⁺</text>
+      <text x="840" y="140" text-anchor="end" font-size="19" fill="#ff9a5c" font-family="${FONT}">actine</text>
+      <text x="840" y="350" text-anchor="end" font-size="19" fill="#93c5fd" font-family="${FONT}">myosine</text>` },
+    { id: 'tete', label: 'La tête qui pivote', delay: 500, svgContent: `
+      <line x1="${ACT_N[0]}" y1="${ACT_N[1]}" x2="${ACT_MX[0]}" y2="${ACT_MY[0] + 22}" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round">${anime('x2', ACT_MX, ACT_DUR)}${anime('y2', ACT_MY.map(y => y + 22), ACT_DUR)}</line>
+      <ellipse cx="${ACT_MX[0]}" cy="${ACT_MY[0]}" rx="17" ry="23" fill="url(#${ACT}-myosine)" stroke="#1e3a8a" stroke-width="1.5">${anime('cx', ACT_MX, ACT_DUR)}${anime('cy', ACT_MY, ACT_DUR)}</ellipse>
+      <ellipse cx="${ACT_MX[0] - 5}" cy="${ACT_MY[0] - 9}" rx="5" ry="7" fill="#fff" fill-opacity="0.4">${anime('cx', ACT_MX.map(x => x - 5), ACT_DUR)}${anime('cy', ACT_MY.map(y => y - 9), ACT_DUR)}</ellipse>
+      ${carteAtp(ACT, 0, 0, 'adp', 1.2, { dur: ACT_DUR, x: ACT_MX.map((x, i) => (i >= 6 && i <= 12 ? 370 - 10 * (i - 6) : x + 48)), y: ACT_MY.map((y, i) => (i >= 6 && i <= 12 ? 240 : y + 30)), o: ACT_ADP })}
+      ${piSvt(ACT, 0, 0, 1.3, { dur: ACT_DUR, x: ACT_MX.map((x, i) => (i >= 5 && i <= 12 ? 372 : x + 100)), y: ACT_MY.map((y, i) => (i >= 5 && i <= 12 ? 205 : y + 30)), o: ACT_ADP.map((a, i) => (i === 5 ? 0.5 : a)) })}
+      ${carteAtp(ACT, 0, 0, 'atp', 1.2, { dur: ACT_DUR, x: ACT_ATP_X, y: ACT_ATP_Y, o: ACT_ATP })}
+      ${eclatSvt(ACT, ACT_N[0], ACT_N[1], 0)}
+      <path d="M520 104 L420 104" stroke="${PRODUCT}" stroke-width="3" marker-end="url(#pencilArrow)"/>
+      <text x="470" y="92" text-anchor="middle" font-size="19" fill="${PRODUCT}" font-family="${FONT}">l’actine glisse</text>` },
+    { id: 'etapes', label: 'Les quatre étapes', delay: 900, svgContent: `
+      ${ACT_ETAPES.map(([t, i0, i1], j) => `<text x="${[95, 270, 480, 745][j]}" y="420" text-anchor="middle" font-size="20" fill="${j === 2 || j === 3 ? ATP : INK}" font-family="${FONT}" opacity="${actPhase(i0, i1)[0] ? 1 : 0.3}">${t}${anime('opacity', actPhase(i0, i1).map(v => 0.3 + 0.7 * v), ACT_DUR)}</text>`).join('')}
+      ${ACT_ETAPES.map((_e, j) => `<circle cx="${[95, 270, 480, 745][j]}" cy="450" r="8" fill="${ATP}" opacity="0.3">${anime('opacity', actPhase(ACT_ETAPES[j][1], ACT_ETAPES[j][2]).map(v => 0.25 + 0.75 * v), ACT_DUR)}</circle>`).join('')}
+      <path d="M110 470 C300 505 560 505 735 470" fill="none" stroke="${MUTED}" stroke-width="2.5" marker-end="url(#pencilArrow)"/>
+      <text x="450" y="512" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">et le cycle recommence</text>` },
   ],
-  annotations: [{ id: 'atp', x: 520, y: 45, width: 200, height: 420, label: 'Double rôle de l’ATP', description: 'La fixation d’ATP détache la myosine ; son hydrolyse réarme la tête pour un nouveau cycle.', color: ATP }],
-  highlights: [{ id: 'power', cx: 395, cy: 165, radius: 95, label: 'Pivotement' }, { id: 'atp', cx: 620, cy: 165, radius: 95, label: 'ATP' }],
+  annotations: [
+    { id: 'tete', x: 330, y: 90, width: 300, height: 240, label: 'Tête de myosine', description: 'Grâce au Ca²⁺ qui libère les sites de l’actine, la tête se fixe puis pivote : l’actine glisse vers le centre du sarcomère.', color: '#93c5fd' },
+    { id: 'atp', x: 440, y: 395, width: 420, height: 70, label: 'Double rôle de l’ATP', description: 'La fixation d’ATP détache la myosine ; son hydrolyse réarme la tête pour un nouveau cycle.', color: ATP },
+  ],
+  highlights: [{ id: 'power', cx: 450, cy: 220, radius: 95, label: 'Pivotement' }, { id: 'atp', cx: 520, cy: 230, radius: 90, label: 'ATP' }],
 };
 
+// 05/12/2026 : l'expérience, peinte et EN MARCHE — muscle de grenouille contre une pile thermoélectrique, reliée à un
+// galvanomètre dont l'aiguille suit la chaleur dégagée : grand coup pendant la secousse (chaleur initiale), petite
+// déviation longue pendant la récupération (chaleur retardée), quand O₂ entre et que l'ATP est régénéré. Un curseur
+// parcourt les courbes calculées en même temps. Deux échelles de temps : la secousse dure ≈ 0,2 s, la récupération des minutes.
+const CHA = 'chaleurs';
+const chaG = (t: number, m: number, s: number) => Math.exp(-(((t - m) / s) ** 2) / 2);
+const chaInit = (t: number) => chaG(t, 0.05, 0.022) + 0.45 * chaG(t, 0.15, 0.035);           // activation + relâchement
+const chaRet = (u: number) => 0.3 * (u / 0.25) * Math.exp(1 - u / 0.25);                    // u : fraction de la récupération
+const chaX1 = (t: number) => 455 + (t / 0.4) * 160, chaX2 = (u: number) => 640 + u * 220;
+const chaTens = (t: number) => tensionMuscle(t, [0.01]);
+const CHA_N1 = 36, CHA_N2 = 30, CHA_GARDE = 4;
+const CHA_DUR = 6.5;
+const chaEtat = [
+  ...Array.from({ length: CHA_N1 }, (_, i) => { const t = (i / CHA_N1) * 0.4; return { x: chaX1(t), h: chaInit(t), T: chaTens(t), rec: 0 }; }),
+  ...Array.from({ length: CHA_N2 }, (_, i) => { const u = i / CHA_N2; return { x: chaX2(u), h: chaRet(u), T: 0, rec: 1 }; }),
+  ...Array(CHA_GARDE).fill({ x: chaX2(1), h: 0, T: 0, rec: 1 }),
+];
+chaEtat.push(chaEtat[0]);
+const CHA_GALVA: [number, number] = [320, 196];
+const chaAiguille = (h: number): [number, number] => { const a = (-60 + 110 * h) * Math.PI / 180; return [CHA_GALVA[0] + 58 * Math.sin(a), CHA_GALVA[1] - 58 * Math.cos(a)]; };
+const chaCourbe = (f: (v: number) => [number, number], n = 120) => 'M' + Array.from({ length: n + 1 }, (_, i) => f(i / n).map(v => v.toFixed(1)).join(' ')).join(' L');
+const CHA_O2 = [0, 1, 2, 3].map(j => chaEtat.map((e, i) => (e.rec ? 1 : 0) * (((i + j * 8) % 30) / 30)));
 export const SVT_CROQUIS_CHALEURS_MUSCLE: ScientificSchema = {
-  id: 'svt_croquis_chaleurs_muscle', title: 'Croquis au crayon — Chaleurs et transformations chimiques du muscle', subject: 'svt',
-  keywords: ['chaleur musculaire', 'chaleur initiale', 'chaleur retardée', 'myogramme chaleur', 'O2 récupération', 'glycogène lactate', 'phénomènes chimiques contraction'],
-  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Exploiter les phénomènes thermiques et chimiques associés à la contraction'], llmIntents: ['dessiner chaleur initiale et retardée', 'relier myogramme chaleur oxygen'], drawingSteps: ['Tracer la secousse musculaire', 'Placer la chaleur initiale pendant contraction et relâchement', 'Ajouter la chaleur retardée de récupération', 'Relier O₂ à la régénération de l’ATP'] },
+  id: 'svt_croquis_chaleurs_muscle', title: 'Chaleurs du muscle — la pile thermoélectrique', subject: 'svt',
+  keywords: ['chaleur musculaire', 'chaleur initiale', 'chaleur retardée', 'myogramme chaleur', 'O2 récupération', 'glycogène lactate', 'phénomènes chimiques contraction', 'thermopile', 'galvanomètre'],
+  metadata: { courseId: 'svt_ch1_muscle', chapter: 'Consommation de la matière organique et libération de l\'énergie', lesson: 'Rôle du muscle strié squelettique dans la conversion de l\'énergie', visualStyle: 'pencil', resourceRole: 'teacher_sketch', learningObjectives: ['Exploiter les phénomènes thermiques et chimiques associés à la contraction'], llmIntents: ['dessiner chaleur initiale et retardée', 'relier myogramme chaleur oxygen', 'montrer la mesure de la chaleur du muscle'], drawingSteps: ['Le muscle contre une pile thermoélectrique reliée à un galvanomètre', 'La secousse et la chaleur initiale, pendant la contraction et le relâchement', 'La chaleur retardée, pendant la récupération', 'O₂ consommé : l’ATP est régénéré'] },
   category: 'graph', viewBox: '0 0 900 520',
   layers: [
-    { id: 'graph', label: 'Myogramme et chaleurs', delay: 0, svgContent: `${PENCIL_DEFS}<line x1="90" y1="430" x2="845" y2="430" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><line x1="90" y1="430" x2="90" y2="65" stroke="${INK}" stroke-width="3" marker-end="url(#pencilArrow)"/><path d="M130 190 C180 190 185 80 270 80 C355 80 360 190 415 190" fill="none" stroke="${INK}" stroke-width="5"/><text x="270" y="55" text-anchor="middle" font-size="20" fill="${INK}" font-family="${FONT}">Secousse musculaire</text><path d="M130 390 C180 390 190 275 275 275 C350 275 360 390 415 390" fill="none" stroke="${ALERT}" stroke-width="5"/><text x="270" y="250" text-anchor="middle" font-size="20" fill="${ALERT}" font-family="${FONT}">Chaleur initiale</text><path d="M415 390 C470 390 485 300 600 300 C725 300 730 390 805 390" fill="none" stroke="${OXYGEN}" stroke-width="5"/><text x="610" y="275" text-anchor="middle" font-size="20" fill="${OXYGEN}" font-family="${FONT}">Chaleur retardée</text>` },
-    { id: 'chemistry', label: 'Bilan chimique', delay: 650, svgContent: `<text x="185" y="470" font-size="18" fill="${ATP}" font-family="${FONT}">ATP → ADP + Pi</text><text x="500" y="470" font-size="18" fill="${OXYGEN}" font-family="${FONT}">O₂ consommé pendant la récupération</text><text x="500" y="500" font-size="17" fill="${MUTED}" font-family="${FONT}">ATP et phosphocréatine sont régénérés</text>` },
+    { id: 'montage', label: 'La mesure', delay: 0, svgContent: `${PENCIL_DEFS}${defsSvt(CHA)}
+      <rect x="60" y="48" width="160" height="9" rx="3" fill="url(#${CHA}-metalv)"/><rect x="56" y="48" width="10" height="300" rx="3" fill="url(#${CHA}-metal)"/><rect x="20" y="340" width="110" height="14" rx="4" fill="url(#${CHA}-metalv)"/>
+      ${muscleGrenouille(CHA, 160, 66, 150, chaEtat.map(e => e.T * 9), CHA_DUR, 1.1)}
+      <rect x="112" y="128" width="22" height="70" rx="4" fill="#3f3f46" stroke="#a1a1aa" stroke-width="1.5"/>
+      ${[138, 152, 166, 180].map(y => `<line x1="114" y1="${y}" x2="132" y2="${y}" stroke="#f59e0b" stroke-width="2"/>`).join('')}
+      <path d="M112 150 C70 150 70 300 150 300 S280 300 285 232" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+      <path d="M112 176 C84 182 90 318 170 318 S330 318 340 232" fill="none" stroke="#64748b" stroke-width="2.2"/>
+      <rect x="250" y="122" width="140" height="110" rx="14" fill="url(#${CHA}-bois)" stroke="#3b2416" stroke-width="2"/>
+      <path d="M268 210 A60 60 0 0 1 372 210 L372 214 L268 214 Z" fill="#fafaf9" stroke="#a8a29e" stroke-width="1.5"/>
+      ${[-60, -30, 0, 30, 60].map(d => { const a = d * Math.PI / 180; return `<line x1="${(CHA_GALVA[0] + 50 * Math.sin(a)).toFixed(1)}" y1="${(CHA_GALVA[1] - 50 * Math.cos(a)).toFixed(1)}" x2="${(CHA_GALVA[0] + 58 * Math.sin(a)).toFixed(1)}" y2="${(CHA_GALVA[1] - 58 * Math.cos(a)).toFixed(1)}" stroke="#44403c" stroke-width="2"/>`; }).join('')}
+      <line x1="${CHA_GALVA[0]}" y1="${CHA_GALVA[1]}" x2="${chaAiguille(0)[0].toFixed(1)}" y2="${chaAiguille(0)[1].toFixed(1)}" stroke="#b91c1c" stroke-width="2.6" stroke-linecap="round">${anime('x2', chaEtat.map(e => chaAiguille(e.h)[0]), CHA_DUR)}${anime('y2', chaEtat.map(e => chaAiguille(e.h)[1]), CHA_DUR)}</line>
+      <circle cx="${CHA_GALVA[0]}" cy="${CHA_GALVA[1]}" r="6" fill="#1c1917"/>
+      ${CHA_O2.map((op, j) => o2Svt(CHA, 0, 0, 1, { dur: CHA_DUR, x: op.map(f => 238 - f * 58), y: op.map(f => 84 + j * 24 + f * 20), o: op.map((f, i) => (chaEtat[i].rec ? Math.min(1, 4 * f * (1 - f) * 1.6) : 0)) })).join('')}
+      ${carteAtp(CHA, 218, 252, 'atp', 1.2, { dur: CHA_DUR, o: chaEtat.map((e, i) => (e.rec ? Math.min(1, (i - CHA_N1) / 20) : Math.max(0, 1 - i / 10))) })}
+      ${carteAtp(CHA, 218, 252, 'adp', 1.2, { dur: CHA_DUR, o: chaEtat.map((e, i) => (e.rec ? Math.max(0, 1 - (i - CHA_N1) / 20) : Math.min(1, i / 10))) })}
+      <text x="320" y="110" text-anchor="middle" font-size="19" fill="${INK}" font-family="${FONT}">galvanomètre</text>
+      <text x="20" y="400" font-size="19" fill="#f59e0b" font-family="${FONT}">pile thermoélectrique</text>
+      <path d="M100 384 L118 202" stroke="#f59e0b" stroke-width="1.8"/>` },
+    { id: 'courbes', label: 'Secousse et chaleurs', delay: 600, svgContent: `
+      <line x1="455" y1="400" x2="872" y2="400" stroke="${INK}" stroke-width="2.5" marker-end="url(#pencilArrow)"/>
+      <line x1="455" y1="400" x2="455" y2="60" stroke="${INK}" stroke-width="2.5" marker-end="url(#pencilArrow)"/>
+      <path d="M620 392 L630 408 M628 392 L638 408" stroke="${INK}" stroke-width="2.5"/>
+      <text x="535" y="428" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">≈ 0,2 s</text>
+      <text x="750" y="428" text-anchor="middle" font-size="19" fill="${MUTED}" font-family="${FONT}">plusieurs minutes</text>
+      <path d="${chaCourbe(v => [chaX1(v * 0.4), 230 - chaTens(v * 0.4) * 110])}" fill="none" stroke="${INK}" stroke-width="3.5"/>
+      <text x="${chaX1(0.16)}" y="112" font-size="19" fill="${INK}" font-family="${FONT}">secousse</text>
+      <path d="${chaCourbe(v => [chaX1(v * 0.4), 400 - chaInit(v * 0.4) * 120])}" fill="none" stroke="${ALERT}" stroke-width="3.5"/>
+      <text x="${chaX1(0.2)}" y="272" font-size="19" fill="${ALERT}" font-family="${FONT}">chaleur initiale</text>
+      <path d="${chaCourbe(v => [chaX2(v), 400 - chaRet(v) * 120])}" fill="none" stroke="${OXYGEN}" stroke-width="3.5"/>
+      <text x="${chaX2(0.32)}" y="342" font-size="19" fill="${OXYGEN}" font-family="${FONT}">chaleur retardée</text>
+      <line x1="${chaEtat[0].x}" y1="70" x2="${chaEtat[0].x}" y2="400" stroke="${ATP}" stroke-width="2" stroke-dasharray="5 5">${anime('x1', chaEtat.map(e => e.x), CHA_DUR)}${anime('x2', chaEtat.map(e => e.x), CHA_DUR)}</line>` },
+    { id: 'chimie', label: 'Bilan chimique', delay: 1100, svgContent: `
+      <text x="535" y="470" text-anchor="middle" font-size="20" fill="${ATP}" font-family="${FONT}">ATP → ADP + Pi</text>
+      <text x="750" y="470" text-anchor="middle" font-size="20" fill="${OXYGEN}" font-family="${FONT}">O₂ consommé</text>
+      <text x="750" y="500" text-anchor="middle" font-size="19" fill="${PRODUCT}" font-family="${FONT}">ATP régénéré</text>
+      <text x="214" y="70" font-size="19" fill="${OXYGEN}" font-family="${FONT}">O₂</text>` },
   ],
-  annotations: [{ id: 'initial', x: 120, y: 240, width: 310, height: 175, label: 'Chaleur initiale', description: 'Elle accompagne la contraction et le relâchement, liés à l’utilisation immédiate de l’ATP.', color: ALERT }, { id: 'delayed', x: 430, y: 260, width: 390, height: 160, label: 'Chaleur retardée', description: 'Elle apparaît pendant la récupération et dépend surtout des réactions oxydatives utilisant O₂.', color: OXYGEN }],
-  highlights: [{ id: 'initial', cx: 275, cy: 340, radius: 155, label: 'Chaleur initiale' }, { id: 'delayed', cx: 610, cy: 350, radius: 200, label: 'Chaleur retardée' }],
+  annotations: [{ id: 'initial', x: 440, y: 240, width: 190, height: 175, label: 'Chaleur initiale', description: 'Elle accompagne la contraction et le relâchement, liés à l’utilisation immédiate de l’ATP.', color: ALERT }, { id: 'delayed', x: 635, y: 290, width: 240, height: 125, label: 'Chaleur retardée', description: 'Elle apparaît pendant la récupération et dépend surtout des réactions oxydatives utilisant O₂ : l’ATP et la phosphocréatine sont régénérés.', color: OXYGEN }],
+  highlights: [{ id: 'initial', cx: 520, cy: 340, radius: 100, label: 'Chaleur initiale' }, { id: 'delayed', cx: 740, cy: 360, radius: 120, label: 'Chaleur retardée' }],
 };
 
 // 05/12/2026 (l'utilisateur) : « mieux de mettre des athlètes et des personnages au lieu de mettre seulement du texte ;
