@@ -721,6 +721,8 @@ export function myofibrilleSvt(p: string, xc: number, y: number, o: { n?: number
   const parts: string[] = [];
   const rangs = [-0.3, 0.3].map(f => y + f * h);
   const rangsA = [-0.45, -0.15, 0.15, 0.45].map(f => y + f * h);
+  const tetes = [...new Set([-1, 1].flatMap(s => [0, 1, 2, 3].map(j => s * (lm / 2 - 8 - j * 8))))].sort((a, b) => a - b);
+  const pointilles = tetes.slice(1).map((t, i) => `0 ${n1(t - tetes[i])}`).join(' ');
   parts.push(`<rect x="${n1(zs[0][0] - 8)}" y="${n1(y - h / 2 - 8)}" width="${n1(zs[0][n] - zs[0][0] + 16)}" height="${n1(h + 16)}" rx="10" fill="url(#${p}-fibre)" fill-opacity="0.2"/>`);
   for (let i = 0; i < n; i++) {
     // myosine : au milieu du sarcomère i
@@ -729,11 +731,10 @@ export function myofibrilleSvt(p: string, xc: number, y: number, o: { n?: number
       const x1 = mid.map(m => m - lm / 2), x2 = mid.map(m => m + lm / 2);
       parts.push(`<line x1="${n1(x1[0])}" y1="${n1(ry)}" x2="${n1(x2[0])}" y2="${n1(ry)}" stroke="#2563eb" stroke-width="11" stroke-linecap="round">${an('x1', x1)}${an('x2', x2)}</line>`
         + `<line x1="${n1(x1[0])}" y1="${n1(ry - 2.5)}" x2="${n1(x2[0])}" y2="${n1(ry - 2.5)}" stroke="#bfdbfe" stroke-opacity="0.8" stroke-width="2" stroke-linecap="round">${an('x1', x1)}${an('x2', x2)}</line>`);
-      for (const s of [-1, 1]) {
-        for (let j = 0; j < 4; j++) {
-          const off = s * (lm / 2 - 8 - j * 8), hx = mid.map(m => m + off);
-          for (const dy of [-1, 1]) parts.push(`<ellipse cx="${n1(hx[0])}" cy="${n1(ry + dy * 8)}" rx="4.5" ry="3" fill="#4f9bff" stroke="#1e3a8a" stroke-width="0.8">${an('cx', hx)}</ellipse>`);
-        }
+      // les têtes : une rangée de points (tirets nuls à bouts ronds) par côté du filament, 2 animations au lieu de 16
+      for (const dy of [-1, 1]) {
+        const a = tetes[0], b = tetes[tetes.length - 1], hx1 = mid.map(m => m + a), hx2 = mid.map(m => m + b);
+        parts.push(`<line x1="${n1(hx1[0])}" y1="${n1(ry + dy * 8)}" x2="${n1(hx2[0])}" y2="${n1(ry + dy * 8)}" stroke="#4f9bff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${pointilles}">${an('x1', hx1)}${an('x2', hx2)}</line>`);
       }
     }
     // la ligne M
@@ -745,8 +746,8 @@ export function myofibrilleSvt(p: string, xc: number, y: number, o: { n?: number
       if ((j === 0 && s < 0) || (j === n && s > 0)) continue;
       for (const ry of rangsA) {
         const x1 = zs.map(z => z[j]), x2 = zs.map(z => z[j] + s * la);
-        parts.push(`<line x1="${n1(x1[0])}" y1="${n1(ry)}" x2="${n1(x2[0])}" y2="${n1(ry)}" stroke="#b3300c" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55">${an('x1', x1)}${an('x2', x2)}</line>`
-          + `<line x1="${n1(x1[0])}" y1="${n1(ry)}" x2="${n1(x2[0])}" y2="${n1(ry)}" stroke="#ff7a2f" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0 7.5">${an('x1', x1)}${an('x2', x2)}</line>`);
+        // un seul trait de perles orange par filament (2 animations au lieu de 4)
+        parts.push(`<line x1="${n1(x1[0])}" y1="${n1(ry)}" x2="${n1(x2[0])}" y2="${n1(ry)}" stroke="#ff7a2f" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 7.5">${an('x1', x1)}${an('x2', x2)}</line>`);
       }
     }
     const zx = zs.map(z => z[j]);

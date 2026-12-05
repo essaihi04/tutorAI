@@ -138,7 +138,10 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
     </pattern>
   ` : '';
 
-  const fullSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${schema.viewBox}" class="${handDrawn ? 'schema-hand-drawn' : ''}"
+  // Un schéma qui bouge ne prend pas le filtre craie sur ses formes : le navigateur le recalcule sur toute la surface,
+  // pour chaque forme, à chaque image (la fibre musculaire tombait à 1 image/s). Le décalage n'est que de 1,15 px.
+  const anime = schema.layers.some(l => l.svgContent.includes('<animate'));
+  const fullSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${schema.viewBox}" class="${handDrawn ? (anime ? 'schema-hand-drawn schema-anime' : 'schema-hand-drawn') : ''}"
     style="width:100%;height:100%;font-family:system-ui,sans-serif">
     <style>
       @keyframes schemaFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -154,6 +157,9 @@ const SVGSchemaViewer: React.FC<SVGSchemaViewerProps> = ({
         filter: url(#schemaHandDrawn);
         stroke-linecap: round;
         stroke-linejoin: round;
+      }
+      .schema-hand-drawn.schema-anime .schema-layer * {
+        filter: none;
       }
       .schema-hand-drawn text {
         font-family: "Segoe Print", "Comic Sans MS", cursive !important;
