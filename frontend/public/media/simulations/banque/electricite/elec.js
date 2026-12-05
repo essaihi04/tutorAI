@@ -114,6 +114,102 @@
     return w;
   }
 
+  /* ── Le banc peint et animé (5 décembre 2026) ────────────────────────── */
+  /*
+   * Règle de l'utilisateur : « la simulation doit être réelle et bouger, avec des instruments plus réels ». Chaque page
+   * montre, en plus de ses courbes exactes, le VRAI montage : générateur, interrupteur à levier qui bascule, résistor à
+   * bandes, armatures du condensateur qui se chargent, bobine de cuivre, voltmètre dont l'aiguille suit la tension, et
+   * les électrons qui circulent. Tout suit la même horloge d'expérience que la courbe (le spot sur la courbe) : le
+   * déplacement des électrons est la charge qui a circulé, q(t) — il s'arrête quand i = 0, il repart en arrière quand i < 0.
+   */
+  /** L'horloge de l'expérience, en ms : un cycle de `periode` ms joué en `duree` s, puis une pause de `pause` s. */
+  function horloge(periode, duree, pause = 1.2) {
+    const s = performance.now() / 1000 % (duree + pause);
+    return Math.min(periode, s / duree * periode);
+  }
+  /** Le chemin d'une maille (polyligne fermée) : longueur, et le point à l'abscisse curviligne s. */
+  function maille(pts) {
+    const L = []; let tot = 0;
+    for (let k = 0; k < pts.length; k++) { const a = pts[k], b = pts[(k + 1) % pts.length]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); L.push(l); tot += l; }
+    return { tot, en(s) { s = ((s % tot) + tot) % tot; for (let k = 0; k < pts.length; k++) { if (s <= L[k]) { const a = pts[k], b = pts[(k + 1) % pts.length], u = L[k] ? s / L[k] : 0; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; } s -= L[k]; } return pts[0]; } };
+  }
+  /** Des charges sur les armatures : f > 0 → + (rouge) en haut, − (bleu) en bas ; f < 0 → l'inverse. */
+  function charges(g, x, yA, yB, f) {
+    const n = Math.min(6, Math.ceil(Math.abs(f) * 6 - 1e-6)), haut = f >= 0;
+    const rouge = ['#ffd0d0', '#ef4444', '#7f1d1d'], bleu = ['#dbeafe', '#3b82f6', '#1e3a8a'];
+    for (let k = 0; k < n; k++) {
+      const xx = x + [-21, -14, -7, 7, 14, 21][k], al = Math.min(1, Math.abs(f) * 6 - k);
+      LP.sphere(g, xx, yA - 8, 3.2, haut ? rouge : bleu, al); LP.sphere(g, xx, yB + 8, 3.2, haut ? bleu : rouge, al);
+    }
+  }
+  function plaque(g, x, y) {
+    const gr = g.createLinearGradient(0, y - 3, 0, y + 3); gr.addColorStop(0, '#f1f5f9'); gr.addColorStop(.5, '#94a3b8'); gr.addColorStop(1, '#475569');
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x - 24, y, 50, 6); g.fillStyle = gr; g.beginPath(); g.roundRect(x - 25, y - 3, 50, 6, 2); g.fill();
+  }
+  /**
+   * Le banc, dans la boîte (x, y) de 212 × 156 (unités du cadre). o = {
+   *   type : 'RC' | 'RL' | 'LC' | 'RLC' ; t : instant de l'expérience (ms) ; K(t) : 1 ou 2 (position de l'interrupteur) ;
+   *   q(t) : charge arrivée sur l'armature du haut depuis t = 0, rapportée à Q (sans unité ; dq : déplacement des électrons pour q = 1) ; f(t) : charge du condensateur / Q (−1 → 1) ;
+   *   u(t) / umax : ce que lit le voltmètre (aiguille de 0 à 1 ; `zeroCentre` pour une tension qui change de signe) ;
+   *   E : affichage du générateur ; ohm : valeur du résistor (bandes) ; spot(t) → [X, Y] : le spot sur la courbe }
+   * À dessiner dans `dessiner` ; il n'apparaît qu'une fois la craie arrivée à lui (A.ecrit()).
+   */
+  function banc(c, A, o) {
+    if (!A.ecrit() || !LP.generateur) return;
+    const t = o.t, x = o.x, y = o.y, Lx = x + 22, Rx = x + 150, Ty = y + 34, By = y + 142, My = (Ty + By) / 2;
+    const K = o.K ? o.K(t) : 1, type = o.type, avecGen = type === 'RC' || type === 'RL';
+    c.direct(() => {
+      const g = c.ctx;
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+      const fil = pts => { g.strokeStyle = '#cbd5e1'; g.lineWidth = 2.2; g.beginPath(); pts.forEach(([px, py], k) => (k ? g.lineTo(px, py) : g.moveTo(px, py))); g.stroke(); };
+      // fils de la maille : à gauche (générateur ou condensateur), en haut (K puis R ou bobine), à droite, en bas
+      const c1 = [x + 50, Ty], c2 = [x + 50, Ty + 32], piv = [x + 84, Ty];
+      fil([[Lx, My], [Lx, Ty], c1]); fil([piv, [Rx, Ty], [Rx, By], [Lx, By], [Lx, My]]);
+      if (avecGen) fil([c2, [x + 50, By]]);
+      // l'interrupteur à levier qui bascule (1 : vers le générateur ; 2 : maille sans générateur)
+      LP.plot(g, c1[0], c1[1]); if (avecGen) LP.plot(g, c2[0], c2[1]); LP.plot(g, piv[0], piv[1]);
+      const bout = K === 1 ? c1 : avecGen ? c2 : [x + 56, Ty - 22];
+      LP.levier(g, piv[0], piv[1], bout[0], bout[1]);
+      g.font = `600 15px ${T.POLICE || 'sans-serif'}`; g.fillStyle = '#e2e8f0'; g.textAlign = 'center';
+      g.fillText('K', piv[0] + 4, Ty + 22);
+      // les dipôles
+      if (avecGen) LP.generateur(g, Lx - 20, My - 30, 40, 58, o.E || '');
+      if (o.G && LP.boiteG) LP.boiteG(g, Lx - 19, My - 14, 38, 28);   // le générateur d'entretien (u_G = k·i)
+      if (type === 'RC') {
+        g.fillStyle = '#1c2a22'; g.fillRect(Rx - 4, My - 7, 8, 14); plaque(g, Rx, My - 7); plaque(g, Rx, My + 7); charges(g, Rx, My - 7, My + 7, o.f ? o.f(t) : 0);
+      }
+      if (type === 'LC' || type === 'RLC') {
+        g.fillStyle = '#1c2a22'; g.fillRect(Rx - 4, My - 7, 8, 14); plaque(g, Rx, My - 7); plaque(g, Rx, My + 7); charges(g, Rx, My - 7, My + 7, o.f ? o.f(t) : 0);
+        g.fillStyle = '#1c2a22'; g.fillRect(x + 66, By - 4, 64, 8); LP.bobine(g, x + 68, By - 34, 60, 18);
+      }
+      if (type === 'RC' || type === 'RLC') { g.fillStyle = '#1c2a22'; g.fillRect(x + 96, Ty - 4, 48, 8); LP.resistor(g, x + 98, Ty - 8, 44, 16, o.ohm || 1000); }
+      if (type === 'RL') {
+        g.fillStyle = '#1c2a22'; g.fillRect(x + 94, Ty - 4, 54, 8); LP.bobine(g, x + 94, Ty - 34, 54, 18);
+        g.fillStyle = '#1c2a22'; g.fillRect(Rx - 4, My - 24, 8, 48);
+        g.save(); g.translate(Rx + 8, My - 22); g.rotate(Math.PI / 2); LP.resistor(g, 0, 0, 44, 16, o.ohm || 1000); g.restore();
+      }
+      // le voltmètre branché aux bornes du dipôle de droite (aiguille : ce qu'il mesure)
+      const lc = type === 'LC' || type === 'RLC', mx = o.mx ?? x + 94, my = o.my ?? (lc ? My - 14 : My - 2), r = o.r ?? (lc ? 16 : 18);
+      LP.cordon(g, mx + r + 3, my - 10, Rx, Ty + 12, true, 6); LP.cordon(g, mx + r + 3, my + 10, Rx, By - 12, false, 6);
+      LP.borne(g, mx + r + 3, my - 10, true); LP.borne(g, mx + r + 3, my + 10, false);
+      const fu = o.u ? (o.zeroCentre ? .5 + .5 * clamp(o.u(t) / o.umax, -1, 1) : clamp(o.u(t) / o.umax, 0, 1)) : 0;
+      LP.cadran(g, mx, my, r, fu, 'V');
+      // les électrons : ils avancent de la charge qui a circulé (sens contraire du courant conventionnel)
+      const chemin = maille(K === 1 || !avecGen ? [[Lx, Ty], c1, piv, [Rx, Ty], [Rx, By], [Lx, By]] : [c2, piv, [Rx, Ty], [Rx, By], [x + 50, By]]);
+      const n = Math.round(chemin.tot / 30), dep = -(o.q ? o.q(t) : 0) * (o.dq || 90);
+      for (let k = 0; k < n; k++) { const [ex, ey] = chemin.en(k * chemin.tot / n + dep); if ((avecGen || o.G) && Math.abs(ex - Lx) < 2 && ey > My - (o.G ? 18 : 34) && ey < My + (o.G ? 18 : 32)) continue; LP.sphere(g, ex, ey, 3.3); }   // pas sur le boîtier
+      // le spot de l'oscilloscope sur la courbe : il avance avec l'expérience
+      if (o.spot) {
+        const sp = o.spot(t);
+        for (const [sx, sy] of Array.isArray(sp[0]) ? sp : [sp]) {
+        const h = g.createRadialGradient(sx, sy, 1, sx, sy, 13); h.addColorStop(0, 'rgba(255,255,255,.95)'); h.addColorStop(.35, 'rgba(250,204,21,.7)'); h.addColorStop(1, 'rgba(250,204,21,0)');
+        g.fillStyle = h; g.beginPath(); g.arc(sx, sy, 13, 0, 7); g.fill();
+        }
+      }
+      g.restore();
+    });
+  }
+
   /* ── La page ─────────────────────────────────────────────────────────── */
   /**
    * def = { id, titre, texte, vues: { nom: { titre, dessiner(c, A), voir(A), explication } }, params: { nom: { min, max, pas, valeur, unite } },
@@ -236,5 +332,5 @@
     return A;
   }
 
-  window.Elec = { page, graphe, trace, lecture, fil, resistorH, resistorV, condoV, bobineV, bobineH, generateurV, boiteG, tension, courant, resultat, fx, clamp, GR, VW, VH };
+  window.Elec = { page, banc, horloge, graphe, trace, lecture, fil, resistorH, resistorV, condoV, bobineV, bobineH, generateurV, boiteG, tension, courant, resultat, fx, clamp, GR, VW, VH };
 })();

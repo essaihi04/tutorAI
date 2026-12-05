@@ -23,46 +23,57 @@
  *  - decharge : axes, courbe, tangente, pourcent, tau, cinq_tau
  *  - courant  : axes, uC, i, sauts, signes   (charge de 0 à 500 ms, K basculé en 2 à 500 ms, décharge jusqu'à 1000 ms)
  */
-const { graphe, trace, lecture, resultat, fx, GR } = window.Elec;
+const Elec = window.Elec, { graphe, trace, lecture, resultat, fx, GR } = Elec;
 const E = 12, R = 10e3, C = 10e-6, TAU = R * C * 1000;      // TAU en ms
 const I0 = E / R * 1000;                                      // mA
 const uCh = t => E * (1 - Math.exp(-t / TAU)), uDe = t => E * Math.exp(-t / TAU);
-const XC = 548, TCOL = (c, s, y, o = {}) => c.texte(s, XC, y, { taille: 18, couleur: 'blanc', max: 205, ...o });
+const XC = 548, BX = 544, BY = 30, TCOL = (c, s, y, o = {}) => c.texte(s, XC, y, { taille: 18, couleur: 'blanc', max: 205, ...o });
 
 function repereU(c, titre, nomY = 'u_C (V)') {
   c.texte(titre, 20, 30, { couleur: 'jaune', taille: 21 });
   return graphe(c, { x: 72, y: 66, w: 420, h: 268, tmax: 600, ymax: 14, gradT: [100, 200, 300, 400, 500, 600], gradY: [2, 4, 6, 8, 10, 12, 14],
     etiqY: v => v % 4 === 0 || v === 14 ? true : false, nomY, couleurNomY: GR.u_C, nomT: 't (ms)' });
 }
-function donnees(c) { TCOL(c, 'E = 12 V', 66); TCOL(c, 'R = 10 kΩ ; C = 10 µF', 92); }
+/*
+ * Le banc réel (générateur 12 V, interrupteur K, résistor 10 kΩ à bandes marron-noir-orange, condensateur, voltmètre aux
+ * bornes de C) : il rejoue l'expérience en boucle, 1 ms d'expérience = 10 ms à l'écran. L'aiguille lit u_C, les charges
+ * s'accumulent sur les armatures (u_C/E), les électrons avancent de la charge qui a circulé, le spot parcourt la courbe.
+ */
+function banc(c, A, o) {
+  const t = Elec.horloge(o.tmax, o.tmax / 100, 1.5);
+  Elec.banc(c, A, { x: BX, y: BY, type: 'RC', E: '12V', ohm: R, umax: E, t, ...o });
+  c.texte('10 kΩ', BX + 120, BY + 14, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('10 µF', BX + 194, BY + 93, { couleur: 'blanc', taille: 15, align: 'center' });
+}
 
 const VUES = {
   charge: {
     titre: 'Charge : u_C(t) = E(1 − e^{−t/τ}), τ lu par la tangente et par 63 %',
     dessiner(c, A) {
-      const g = repereU(c, 'Charge du condensateur'); donnees(c); A.marque('axes'); c.pause(.3);
+      const g = repereU(c, 'Charge du condensateur'); A.marque('axes');
+      banc(c, A, { tmax: 600, K: () => 1, u: uCh, f: t => uCh(t) / E, q: t => uCh(t) / E, spot: t => [g.X(t), g.Y(uCh(t))] }); c.pause(.3);
       trace(c, g, uCh, { couleur: GR.u_C });
-      TCOL(c, 'u_C(t) = E(1 − e^{−t/τ})', 128, { couleur: GR.u_C, taille: 19 }); A.marque('courbe'); c.pause(.4);
+      TCOL(c, 'u_C(t) = E(1 − e^{−t/τ})', 212, { couleur: GR.u_C, taille: 19 }); A.marque('courbe'); c.pause(.4);
       c.ligne(g.X(0), g.Y(E), g.X(600), g.Y(E), { couleur: 'blanc', largeur: 1.6, pointille: [9, 7], duree: .6 });
       c.texte('asymptote u_C = E', g.X(600), g.Y(E) - 10, { couleur: 'blanc', taille: 16, align: 'right' }); A.marque('asymptote'); c.pause(.4);
       c.ligne(g.X(0), g.Y(0), g.X(TAU * 1.16), g.Y(E * 1.16), { couleur: 'orange', largeur: 2.2, duree: .7 });
       c.cercle(g.X(TAU), g.Y(E), 6, { couleur: 'orange', largeur: 2 });
       c.ligne(g.X(TAU), g.Y(E), g.X(TAU), g.y0, { couleur: 'orange', largeur: 1.5, pointille: [4, 5], duree: .4 });
       c.texte('tangente à l’origine', g.X(TAU * 1.16) + 8, g.Y(E * 1.16) + 6, { couleur: 'orange', taille: 16 });
-      TCOL(c, 'la tangente à l’origine', 172, { couleur: 'orange' }); TCOL(c, 'coupe u_C = E en t = τ', 196, { couleur: 'orange' });
+      TCOL(c, 'tangente ∩ (u_C = E) : t = τ', 242, { couleur: 'orange' });
       A.marque('tangente'); c.pause(.4);
       lecture(c, g, TAU, .63 * E, { couleur: 'cyan' });
       c.cercle(g.X(TAU), g.Y(uCh(TAU)), 6, { couleur: 'cyan', largeur: 2 });
       c.texte('0,63·E ≈ 7,6 V', g.X(TAU) + 14, g.Y(.63 * E) + 24, { couleur: 'cyan', taille: 16 });
-      TCOL(c, 'u_C(τ) = 0,63·E ≈ 7,6 V', 232, { couleur: 'cyan' }); A.marque('pourcent'); c.pause(.4);
+      TCOL(c, 'u_C(τ) = 0,63·E ≈ 7,6 V', 270, { couleur: 'cyan' }); A.marque('pourcent'); c.pause(.4);
       c.texte('τ', g.X(TAU), g.y0 + 40, { couleur: 'vert', taille: 22, align: 'center' });
-      resultat(c, 'τ = 100 ms', XC, 274, { taille: 20 });
-      TCOL(c, 'τ = R·C = 10⁴ × 10⁻⁵ = 0,1 s', 306, { taille: 17 }); A.marque('tau'); c.pause(.4);
+      resultat(c, 'τ = 100 ms', XC, 304, { taille: 20 });
+      TCOL(c, 'τ = R·C = 10⁴ × 10⁻⁵ = 0,1 s', 334, { taille: 17 }); A.marque('tau'); c.pause(.4);
       c.ligne(g.X(5 * TAU), g.y0, g.X(5 * TAU), g.Y(E * 1.1), { couleur: 'blanc', largeur: 1.5, pointille: [6, 6], duree: .4 });
       c.texte('5τ', g.X(5 * TAU), g.y0 + 40, { couleur: 'blanc', taille: 19, align: 'center' });
       c.texte('régime transitoire', g.X(2.4 * TAU), g.Y(2.2), { couleur: 'blanc', taille: 16, align: 'center' });
       c.texte('permanent', g.X(5.5 * TAU), g.Y(2.2), { couleur: 'blanc', taille: 16, align: 'center' });
-      TCOL(c, 'après 5τ : u_C ≈ E et i = 0', 344, { couleur: 'vert' }); A.marque('cinq_tau');
+      TCOL(c, 't > 5τ : u_C ≈ E ; i = 0', 364, { couleur: 'vert' }); A.marque('cinq_tau');
       c.repere('courbe', g.X(0), g.Y(E), g.X(600) - g.X(0), g.y0 - g.Y(E), 'la courbe de charge u_C(t)')
         .repere('tangente', g.X(0), g.Y(E) - 6, g.X(TAU * 1.16) - g.X(0), g.y0 - g.Y(E) + 6, 'la tangente à l’origine')
         .repere('tau', g.X(TAU) - 16, g.y0 + 18, 32, 30, 't = τ sur l’axe des temps');
@@ -73,24 +84,25 @@ const VUES = {
   decharge: {
     titre: 'Décharge : u_C(t) = E·e^{−t/τ}, τ lu par la tangente et par 37 %',
     dessiner(c, A) {
-      const g = repereU(c, 'Décharge du condensateur'); donnees(c); A.marque('axes'); c.pause(.3);
+      const g = repereU(c, 'Décharge du condensateur'); A.marque('axes');
+      banc(c, A, { tmax: 600, K: () => 2, u: uDe, f: t => uDe(t) / E, q: t => uDe(t) / E - 1, spot: t => [g.X(t), g.Y(uDe(t))] }); c.pause(.3);
       trace(c, g, uDe, { couleur: GR.u_C });
-      TCOL(c, 'u_C(t) = E·e^{−t/τ}', 128, { couleur: GR.u_C, taille: 19 }); A.marque('courbe'); c.pause(.4);
+      TCOL(c, 'u_C(t) = E·e^{−t/τ}', 212, { couleur: GR.u_C, taille: 19 }); A.marque('courbe'); c.pause(.4);
       c.ligne(g.X(0), g.Y(E), g.X(TAU * 1.08), g.Y(-E * .08), { couleur: 'orange', largeur: 2.2, duree: .7 });
       c.cercle(g.X(TAU), g.y0, 6, { couleur: 'orange', largeur: 2 });
       c.texte('tangente à l’origine', g.X(TAU * .25) + 16, g.Y(E * .95), { couleur: 'orange', taille: 16 });
-      TCOL(c, 'la tangente à l’origine', 172, { couleur: 'orange' }); TCOL(c, 'coupe l’axe des temps en τ', 196, { couleur: 'orange' });
+      TCOL(c, 'tangente ∩ axe des t : t = τ', 242, { couleur: 'orange' });
       A.marque('tangente'); c.pause(.4);
       lecture(c, g, TAU, .37 * E, { couleur: 'cyan' });
       c.cercle(g.X(TAU), g.Y(uDe(TAU)), 6, { couleur: 'cyan', largeur: 2 });
       c.texte('0,37·E ≈ 4,4', g.X(TAU) + 12, g.Y(.37 * E) - 8, { couleur: 'cyan', taille: 16 });
-      TCOL(c, 'u_C(τ) = 0,37·E ≈ 4,4 V', 232, { couleur: 'cyan' }); A.marque('pourcent'); c.pause(.4);
+      TCOL(c, 'u_C(τ) = 0,37·E ≈ 4,4 V', 270, { couleur: 'cyan' }); A.marque('pourcent'); c.pause(.4);
       c.texte('τ', g.X(TAU), g.y0 + 40, { couleur: 'vert', taille: 22, align: 'center' });
-      resultat(c, 'τ = 100 ms', XC, 274, { taille: 20 });
-      TCOL(c, 'τ = R·C = 0,1 s', 306, { taille: 17 }); A.marque('tau'); c.pause(.4);
+      resultat(c, 'τ = 100 ms', XC, 304, { taille: 20 });
+      TCOL(c, 'τ = R·C = 0,1 s', 334, { taille: 17 }); A.marque('tau'); c.pause(.4);
       c.ligne(g.X(5 * TAU), g.y0, g.X(5 * TAU), g.Y(E * .6), { couleur: 'blanc', largeur: 1.5, pointille: [6, 6], duree: .4 });
       c.texte('5τ', g.X(5 * TAU), g.y0 + 40, { couleur: 'blanc', taille: 19, align: 'center' });
-      TCOL(c, 'après 5τ : u_C ≈ 0 et i = 0', 344, { couleur: 'vert' }); A.marque('cinq_tau');
+      TCOL(c, 't > 5τ : u_C ≈ 0 ; i = 0', 364, { couleur: 'vert' }); A.marque('cinq_tau');
       c.repere('courbe', g.X(0), g.Y(E), g.X(600) - g.X(0), g.y0 - g.Y(E), 'la courbe de décharge u_C(t)')
         .repere('tangente', g.X(0), g.Y(E), g.X(TAU * 1.1) - g.X(0), g.y0 - g.Y(E) + 8, 'la tangente à l’origine')
         .repere('tau', g.X(TAU) - 16, g.y0 + 18, 32, 30, 't = τ');
@@ -106,22 +118,23 @@ const VUES = {
         etiqT: v => v % 200 === 0, gradY: [4, 8, 12], nomY: 'u_C (V)', couleurNomY: GR.u_C, nomT: 't (ms)', taille: 15 });
       const gi = graphe(c, { x: 72, y: 236, w: 420, h: 146, tmax: 1000, ymin: -1.5, ymax: 1.5, gradT: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
         etiqT: () => false, gradY: [-1.2, 1.2], fmtY: v => fx(v, 1), nomY: 'i (mA)', couleurNomY: GR.i, nomT: 't', taille: 15 });
-      A.marque('axes'); c.pause(.3);
+      A.marque('axes');
       const u = t => (t <= 500 ? uCh(t) : uCh(500) * Math.exp(-(t - 500) / TAU));
+      banc(c, A, { tmax: 1000, K: t => (t < 500 ? 1 : 2), u, f: t => u(t) / E, q: t => u(t) / E, spot: t => [[gu.X(t), gu.Y(u(t))], [gi.X(t), gi.Y(t < 500 ? I0 * Math.exp(-t / TAU) : -I0 * Math.exp(-(t - 500) / TAU))]] }); c.pause(.3);
       trace(c, gu, u, { couleur: GR.u_C, duree: 2.2, n: 500 });
-      TCOL(c, 'u_C ne saute jamais :', 66, { couleur: GR.u_C }); TCOL(c, 'elle est continue', 90, { couleur: GR.u_C }); A.marque('uC'); c.pause(.4);
+      TCOL(c, 'u_C : continue', 214, { couleur: GR.u_C }); A.marque('uC'); c.pause(.4);
       trace(c, gi, t => I0 * Math.exp(-t / TAU), { couleur: GR.i, t0: 0, t1: 500, duree: 1.2, n: 250 });
       trace(c, gi, t => -I0 * Math.exp(-(t - 500) / TAU), { couleur: GR.i, t0: 500, t1: 1000, duree: 1.2, n: 250 });
-      TCOL(c, 'i = C·⟦du_C|dt⟧', 140, { couleur: GR.i, taille: 19 }); A.marque('i'); c.pause(.4);
+      TCOL(c, 'i = C·⟦du_C|dt⟧', 248, { couleur: GR.i, taille: 19 }); A.marque('i'); c.pause(.4);
       c.ligne(gi.X(0), gi.y0, gi.X(0), gi.Y(I0), { couleur: 'rose', largeur: 2, pointille: [4, 4], duree: .3 });
       c.ligne(gi.X(500), gi.Y(I0 * Math.exp(-5)), gi.X(500), gi.Y(-I0), { couleur: 'rose', largeur: 2, pointille: [4, 4], duree: .3 });
       c.ligne(gu.X(500), gu.y0, gu.X(500), gu.Y(13.5), { couleur: 'faible', largeur: 1.4, pointille: [6, 6], duree: .3 });
       c.texte('K : 1 → 2', gu.X(500) + 6, gu.Y(13.5) + 4, { couleur: 'blanc', taille: 16 });
       c.texte('I₀ = ⟦E|R⟧ = 1,2 mA', gi.X(170), gi.Y(.95), { couleur: GR.i, taille: 16 });
       c.texte('−1,2 mA', gi.X(512), gi.Y(-I0) + 6, { couleur: GR.i, taille: 16 });
-      TCOL(c, '⚠ i saute à t = 0', 188, { couleur: 'rose' }); TCOL(c, 'et à la bascule de K', 212, { couleur: 'rose' }); A.marque('sauts'); c.pause(.4);
-      TCOL(c, 'charge : i > 0', 256, { couleur: 'vert' }); TCOL(c, '(u_C croît)', 280, { couleur: 'faible', taille: 16 });
-      TCOL(c, 'décharge : i < 0', 316, { couleur: 'vert' }); TCOL(c, '(u_C décroît)', 340, { couleur: 'faible', taille: 16 }); A.marque('signes');
+      TCOL(c, '⚠ i saute à t = 0', 284, { couleur: 'rose' }); TCOL(c, 'et à la bascule de K', 306, { couleur: 'rose' }); A.marque('sauts'); c.pause(.4);
+      TCOL(c, 'charge : i > 0', 338, { couleur: 'vert' });
+      TCOL(c, 'décharge : i < 0', 364, { couleur: 'vert' }); A.marque('signes');
       c.repere('u_C', gu.x, gu.y, gu.w, gu.h, 'u_C(t), continue')
         .repere('i', gi.x, gi.y, gi.w, gi.h, 'i(t), qui saute')
         .repere('bascule', gu.X(500) - 12, gu.y, 24, gi.y + gi.h - gu.y, 'la bascule de K à t = 500 ms');
@@ -130,7 +143,7 @@ const VUES = {
     explication: [{ repere: 'u_C', texte: 'u_C ne saute jamais : elle est continue.' }, { repere: 'i', texte: 'i, elle, saute : à la fermeture, puis à la bascule.' }, { repere: 'bascule', texte: 'À la bascule, i change de signe : le condensateur se décharge.' }],
   },
 };
-window.Elec.page({ id: 'banque_elec_rc_courbes', titre: 'Dipôle RC : courbes exactes de charge et de décharge', vues: VUES,
+window.Elec.page({ id: 'banque_elec_rc_courbes', titre: 'Dipôle RC : courbes exactes de charge et de décharge', vues: VUES, tick: () => true,
   texte: 'Croquis exacts du dipôle RC (E = 12 V, R = 10 kΩ, C = 10 µF, τ = 100 ms). Vue charge : u_C = E(1 − e^(−t/τ)), tangente à l’origine, 63 %, 5τ. Vue decharge : u_C = E·e^(−t/τ), tangente, 37 %. Vue courant : u_C continue, i discontinue, signe de i.' });
 </script>
 <script src="/media/simulations/professor-locate.js" defer></script>
