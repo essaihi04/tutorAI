@@ -107,3 +107,21 @@ def test_le_visuel_montre_est_compte_avec_sa_methode():
     assert fiche_libre.visuel_de({"type": "scene", "methode": "animation"}) == "animation"
     assert fiche_libre.visuel_de({"type": "croquis", "methode": "croquis"}) == "schema"
     assert fiche_libre.visuel_de({"type": "modele3d"}) == "simulation"
+
+
+def test_chaque_visuel_des_index_est_dans_la_banque_avec_sa_competence():
+    """Les 23 index (data/banque/) : aucun visuel perdu au chargement, chacun relié à son cours, et la compétence
+    du tour fait sortir au moins deux méthodes quand l'index en a deux."""
+    items = {it["id"]: it for it in banque.banque_fixe()}
+    index = banque.lire_index()
+    assert len(index) == 23
+    par_url = {it["ouvrir"].get("url"): it for it in items.values() if it["ouvrir"].get("url")}
+    for d in index:
+        for e in d["items"]:
+            it = items.get(e["id"]) or par_url.get((e.get("ouvrir") or {}).get("url"))
+            assert it, f"{d['deck_id']} : {e['id']} absent de la banque"
+            for cid in e["competences"]:
+                assert f"{d['deck_id']}:{cid}" in it["competences"]
+    comp = _comp(MATHS, "K1")
+    choisis = banque.candidats("je n'ai pas compris", items.values(), competence=comp, matiere="maths")
+    assert len({c["methode"] for c in choisis if f"{MATHS}:K1" in c["competences"]}) >= 2

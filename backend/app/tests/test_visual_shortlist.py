@@ -115,10 +115,14 @@ def test_la_carte_separe_le_croquis_de_la_planche_de_reference():
         "dessine-moi la mitochondrie",
     )
 
+    from app.services.schema_catalog import SCHEMA_CATALOG
+    role = {e["id"]: (e.get("metadata") or {}).get("resourceRole") for e in SCHEMA_CATALOG}
     assert carte["croquis"] is not None
-    assert carte["croquis"][0].startswith("svt_croquis_")
+    # (05/12/2026) un croquis de la banque peut gagner (un fichier par cours) : on vérifie le rôle, pas le préfixe
+    assert role[carte["croquis"][0]] == "teacher_sketch"
+    assert "mitochondri" in carte["croquis"][0] or "localisation" in carte["croquis"][0]
     assert carte["reference"] is not None
-    assert not carte["reference"][0].startswith("svt_croquis_")
+    assert role.get(carte["reference"][0]) != "teacher_sketch"
 
 
 def test_le_bloc_envoie_au_croquis_quand_l_eleve_dit_dessine():

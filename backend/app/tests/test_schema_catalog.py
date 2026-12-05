@@ -125,10 +125,38 @@ def test_un_sigle_du_programme_vaut_une_notion():
     assert score >= 2
 
 
+def _ids_des_croquis_de_la_banque() -> set:
+    import re
+    from pathlib import Path
+    dossier = Path(__file__).resolve().parents[3] / "frontend/src/components/session/schemas/cours"
+    ids = set()
+    for p in dossier.glob("*.ts"):
+        ids |= set(re.findall(r"\bid:\s*'([^']+)',\s*(?://[^\n]*\s*)*title:", p.read_text(encoding="utf-8")))
+    return ids
+
+
+_CROQUIS_DE_LA_BANQUE = _ids_des_croquis_de_la_banque()
+
+
+def test_les_croquis_de_la_banque_sont_au_catalogue_avec_leur_cours():
+    """(05/12/2026) Les croquis créés pour la banque, un fichier par cours : tous au catalogue, avec le cours
+    auquel ils appartiennent et ce qu'il faut au tuteur pour les choisir (métadonnées lues sur les objets)."""
+    from pathlib import Path
+    par_id = {e["id"]: e for e in SCHEMA_CATALOG}
+    cours = {p.stem for p in (Path(__file__).resolve().parents[2] / "data" / "banque").glob("*.json")}
+    assert len(_CROQUIS_DE_LA_BANQUE) >= 100
+    for ident in _CROQUIS_DE_LA_BANQUE:
+        assert ident in par_id, ident
+        m = par_id[ident].get("metadata") or {}
+        assert m.get("courseId") in cours, ident
+        assert m.get("lesson") and m.get("llmIntents"), ident
+
+
 def test_les_croquis_des_premiers_cours_portent_les_metadonnees_llm():
     croquis = [
         entry for entry in SCHEMA_CATALOG
         if (entry.get("metadata") or {}).get("resourceRole") == "teacher_sketch"
+        and entry["id"] not in _CROQUIS_DE_LA_BANQUE
     ]
 
     assert len(croquis) == 42

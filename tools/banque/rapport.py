@@ -12,6 +12,40 @@ FICHES = RACINE / "docs" / "banque-visuels"
 SORTIE = RACINE / "docs" / "banque-visuels-rapport.md"
 
 
+COMMUN = """## La méthode de l'élève (par matière, récente)
+
+`suivi_acquis.methodes_par_matiere` calcule, dans UNE matière (maths, physique-chimie, SVT), la réussite de
+chaque méthode sur les réponses jugées ; le poids d'un essai est divisé par deux chaque fois que cinq essais plus
+récents de la même matière viennent après lui (`DEMI_VIE_ESSAIS`). `methodes_ratees_sur` donne les méthodes dont
+le dernier essai sur la compétence a échoué. `fiche_libre.bloc_prompt` dit au tuteur la méthode à essayer d'abord
+(« ce qui marche le mieux avec lui en maths, ces derniers temps ») ou, si elle a déjà échoué sur cette
+compétence, une autre approche ; `banque.candidats` met cette méthode en tête et recule celles qui ont échoué.
+Le visuel montré est compté avec sa méthode (croquis, animation, simulation, scène). Tests :
+`backend/app/tests/test_methode_par_matiere.py`.
+
+## Ce qui reste, pour tous les cours
+
+- **Kit craie partagé** (signalé par sept agents, contourné localement dans `ajouts.js` / `outils.js`) :
+  `maths/commun/exposants.js` et les `exposants.js` des dossiers de chimie traitent l'exposant avant la
+  fraction : une chaîne qui contient `⟦num|dén⟧` ET un exposant affiche les crochets. À corriger dans le kit.
+  Aussi : l'indice après un prime (« f'_d ») ; `K.titre` écrit les titres en cyan alors que la charte les veut
+  jaunes ; le prime « ′ » ne s'affiche pas à la craie (écrire « ’ ») ; `Etats` lit « t (s) » comme un état solide.
+- **Lexique commun** : à verser dans `shared/lexique/` (dessinés pour l'instant dans le dossier banque du cours) :
+  plan complexe (math ch6), particule α, positon, rayonnement γ (phys ch4), haut-parleur et falaise (phys ch1),
+  vibreur (phys ch2), laser, fente, écran, prisme (phys ch3), burette (phys ch13).
+- **Anciens schémas à refaire ou retirer** (écartés de l'index : hors programme, courbes à la main ou texte trop
+  petit) : `phys_rlc`, `phys_dipole_rc`, `chem_radioactivite`, `chem_acides_bases`, `math_suites`, `math_exp_ln`,
+  `svt_transcription_traduction`, `svt_adn_structure` (couleurs des bases contraires au lexique), `svt_mitose`,
+  `svt_croquis_myogrammes`, `svt_chaine_respiratoire`, `svt_cycle_krebs`, `svt_croquis_chaine_respiratoire` ;
+  `math_croquis_asymptotes` et `math_croquis_tvi` (courbes de Bézier) restent reliés mais seraient à redessiner.
+- **Dépendances** : beaucoup de pages de la banque chargent les scripts du dossier `*-tableau` de leur cours
+  (`commun.js`, `exposants.js`…) : déplacer ou renommer ce dossier les casserait.
+- **Vérification visuelle** : la machine était saturée pendant le travail ; certaines scènes versées ont été
+  ouvertes par échantillon seulement, et quelques retouches finales n'ont pas été recapturées (signalé dans la
+  fiche de chaque cours). Les manques par compétence sont listés dans chaque fiche ci-dessous.
+"""
+
+
 def main() -> None:
     lignes, total = [], Counter()
     fiches = []
@@ -38,7 +72,7 @@ def main() -> None:
             texte = "\n".join(("#" + l if l.startswith("#") else l) for l in texte.splitlines())
             fiches.append(texte)
     SORTIE.write_text("\n".join([
-        "# Banque des visuels du tuteur — rapport (04/12/2026)",
+        "# Banque des visuels du tuteur — rapport (04–05/12/2026)",
         "",
         "Chaque cours a son index `backend/data/banque/<deck_id>.json` : chaque visuel y est relié aux compétences "
         "du cours et à sa méthode (croquis, animation, simulation, scène). En mode libre, `banque.candidats` fait "
@@ -54,6 +88,8 @@ def main() -> None:
         "|---|---|---|---|---|---|---|---|",
         *lignes,
         f"| **Total** | | | {total['existant']} | {total['verse']} | {total['cree']} | {total['items']} | |",
+        "",
+        COMMUN,
         "",
         *[x + "\n" for x in fiches],
     ]) + "\n", encoding="utf-8")
