@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Noyaux, masse et énergie — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="banque.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis calculés : conversions u, MeV, J ; défaut de masse et énergie de liaison de l’hélium 4 ; fission et fusion ; énergie libérée par les masses ou par un diagramme ; énergie d’un échantillon"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="banque-commun.js"></script>
+<script>
+/*
+ * Banque du mode libre (noyaux, masse et énergie, cours phys_ch5_energie_nucleaire) — croquis calculés, valeurs du cours
+ * (m_p = 1,00728 u ; m_n = 1,00866 u ; m(⁴He) = 4,00150 u ; m(²H) = 2,01355 u ; m(³H) = 3,01550 u ; 1 u = 931,5 MeV/c² ;
+ * 1 MeV = 1,6·10⁻¹³ J ; fission de ²³⁵U ≈ 185 MeV) :
+ *  - « conversion » (C1) : u → MeV → J et retour ; 1 u·c² = 931,5 MeV = 1,49·10⁻¹⁰ J (et par E = m·c² en SI).
+ *  - « defaut » (C2, C3) : 2 m_p + 2 m_n = 4,03188 u > m(⁴He) = 4,00150 u ; Δm = 0,03038 u ; E_ℓ = 28,30 MeV ;
+ *    E_ℓ/A = 7,07 MeV/nucléon ; barres à axe coupé (hauteur ∝ m − 4,000 u).
+ *  - « reactions » (C5) : ²³⁵₉₂U + ¹₀n → ⁹⁴₃₈Sr + ¹⁴⁰₅₄Xe + 2 ¹₀n ; ²₁H + ³₁H → ⁴₂He + ¹₀n (conservation de A et Z).
+ *  - « masses » (C6) : m(avant) = 5,02905 u, m(après) = 5,01016 u, Δm = −0,01889 u, ΔE = −17,60 MeV, E_lib = 17,60 MeV.
+ *  - « diagramme » (C7, C3) : niveaux nucléons séparés / ²H + ³H (−10,70 MeV) / ⁴He + n (−28,30 MeV), à l'échelle ;
+ *    E_lib = 28,30 − (2,22 + 8,48) = 17,60 MeV.
+ *  - « echantillon » (C8) : 1,0 g d'uranium 235 → N = 2,56·10²¹, E = 7,6·10¹⁰ J ; 1,0 g de ²H + ³H (5,0 g/mol) →
+ *    1,20·10²³ réactions, E = 3,4·10¹¹ J ; combustion de 1 g de charbon ≈ 3·10⁴ J ; barres sur l'échelle des puissances de dix.
+ */
+const { pointille, resultat, fx } = window.BanquePhysique;
+const L = window.Lexique;
+
+function boite(c, x, y, w, h, haut, bas) {
+  c.rect(x, y, w, h, { couleur: 'blanc', largeur: 2 });
+  c.texte(haut, x + w / 2, y + h / 2 - 2, { couleur: 'blanc', taille: 20, align: 'center' });
+  if (bas) c.texte(bas, x + w / 2, y + h / 2 + 22, { couleur: 'faible', taille: 15, align: 'center' });
+}
+function conversion(c, B) {
+  c.texte('E = m · c² : une masse a une énergie', 26, 32, { couleur: 'jaune', taille: 20 });
+  boite(c, 24, 104, 170, 80, '1 u', 'masse');
+  boite(c, 296, 104, 170, 80, '931,5 MeV', 'énergie');
+  boite(c, 568, 104, 172, 80, '1,49·10⁻¹⁰ J', 'énergie (SI)');
+  c.repere('boites', 20, 96, 724, 96, 'u, MeV, J');
+  B.marque('boites');
+  c.fleche(200, 96, 290, 96, { couleur: 'vert', largeur: 2.4 }).texte('× 931,5', 245, 86, { couleur: 'vert', taille: 17, align: 'center' });
+  c.fleche(472, 96, 562, 96, { couleur: 'vert', largeur: 2.4 }).texte('× 1,6·10⁻¹³', 517, 86, { couleur: 'vert', taille: 17, align: 'center' });
+  c.fleche(290, 194, 200, 194, { couleur: 'orange', largeur: 2.4 }).texte('÷ 931,5', 245, 216, { couleur: 'orange', taille: 17, align: 'center' });
+  c.fleche(562, 194, 472, 194, { couleur: 'orange', largeur: 2.4 }).texte('÷ 1,6·10⁻¹³', 517, 216, { couleur: 'orange', taille: 17, align: 'center' });
+  c.repere('fleches', 196, 66, 372, 160, 'multiplier ou diviser');
+  B.marque('fleches');
+  c.texte('1 u = 931,5 MeV/c²        1 MeV = 1,6·10⁻¹³ J', 30, 260, { couleur: 'jaune', taille: 18 });
+  B.marque('egalites');
+  c.texte('Vérification avec E = m · c² en unités SI :', 30, 304, { couleur: 'blanc', taille: 17 });
+  c.texte('1 u = 1,66·10⁻²⁷ kg ;  E = 1,66·10⁻²⁷ × (3,00·10⁸)²', 30, 334, { couleur: 'blanc', taille: 17 });
+  resultat(c, 'E = 1,49·10⁻¹⁰ J', 520, 334, { taille: 18 });
+  c.repere('si', 24, 284, 720, 64, 'E = m·c² en kg et m/s');
+  B.marque('si');
+  c.texte('⚠ en J : m en kg et c en m/s ; en MeV : m en u (1 u·c² = 931,5 MeV)', 30, 392, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+function defaut(c, B) {
+  c.texte('Le noyau d’hélium 4 est plus léger que ses nucléons séparés', 26, 32, { couleur: 'jaune', taille: 20 });
+  B.peint(ctx => { L.proton(ctx, 60, 112, { r: 14, nom: '+' }); L.proton(ctx, 104, 140, { r: 14, nom: '+' }); L.neutron(ctx, 150, 104, { r: 14 }); L.neutron(ctx, 196, 136, { r: 14 }); });
+  c.texte('2 protons + 2 neutrons séparés', 22, 186, { couleur: 'blanc', taille: 16 });
+  c.texte('2 m_p + 2 m_n = 4,03188 u', 22, 210, { couleur: 'blanc', taille: 16 });
+  c.repere('nucleons', 30, 84, 200, 136, 'les nucléons séparés');
+  c.fleche(250, 124, 300, 124, { couleur: 'faible', largeur: 2 });
+  B.peint(ctx => L.noyau(ctx, 360, 122, 2, 2, { r: 14 }));
+  c.texte('noyau ⁴He : 4,00150 u', 306, 186, { couleur: 'blanc', taille: 16 });
+  c.repere('noyau', 310, 80, 120, 116, 'le noyau d’hélium 4');
+  B.marque('masses');
+  // barres à axe coupé : hauteur ∝ (m − 4,000 u)
+  const Y0 = 388, K = 3800, xa = 80, xb = 250, w = 80, ha = (4.03188 - 4) * K, hb = (4.00150 - 4) * K;
+  c.ligne(50, Y0, 380, Y0, { couleur: 'faible', largeur: 1.6 });
+  c.texte('4,000 u (axe coupé)', 52, Y0 + 22, { couleur: 'faible', taille: 15 });
+  c.rect(xa, Y0 - ha, w, ha, { couleur: 'rose', largeur: 2, fond: 'rose', fondAlpha: .18 });
+  c.texte('séparés', xa + w / 2, Y0 - ha - 8, { couleur: 'rose', taille: 15, align: 'center' });
+  c.rect(xb, Y0 - hb, w, Math.max(3, hb), { couleur: 'blanc', largeur: 2 });
+  c.texte('noyau', xb + w / 2, Y0 - hb - 8, { couleur: 'blanc', taille: 15, align: 'center' });
+  pointille(c, xa + w, Y0 - ha, xb + w + 30, Y0 - ha, { couleur: 'vert' });
+  c.cote(xb + w + 22, Y0 - ha, xb + w + 22, Y0 - hb, '', { couleur: 'vert' });
+  c.texte('Δm', xb + w + 30, Y0 - ha / 2, { couleur: 'vert', taille: 18 });
+  c.repere('barres', 46, Y0 - ha - 30, 340, ha + 56, 'Δm : la masse qui manque');
+  B.marque('barres');
+  const CX = 470;
+  c.texte('Δm = 2 m_p + 2 m_n − m(⁴He)', CX, 232, { couleur: 'blanc', taille: 16 });
+  resultat(c, 'Δm = 0,03038 u', CX, 266, { taille: 17 });
+  c.texte('E_{ℓ} = Δm · c² = 0,03038 × 931,5', CX, 306, { couleur: 'blanc', taille: 16 });
+  resultat(c, 'E_{ℓ} = 28,30 MeV', CX, 340, { taille: 17 });
+  c.repere('liaison', CX - 12, 210, 280, 140, 'Δm et E_ℓ');
+  B.marque('liaison');
+  c.texte('⟦E_{ℓ}|A⟧ = ⟦28,30|4⟧ = 7,07 MeV/nucléon', CX, 392, { couleur: 'vert', taille: 16 });
+  c.repere('par_nucleon', CX - 8, 366, 280, 44, 'E_ℓ/A = 7,07 MeV par nucléon');
+  B.marque('par_nucleon');
+  c.texte('⚠ Δm > 0 : on ne', 590, 84, { couleur: 'rose', taille: 16 });
+  c.texte('l’écrit jamais négatif', 590, 106, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+function reactions(c, B) {
+  // fission
+  c.texte('Fission', 22, 34, { couleur: 'jaune', taille: 22 });
+  B.peint(ctx => {
+    L.neutron(ctx, 40, 110, { r: 8 });
+    L.noyau(ctx, 130, 110, 92, 143, { r: 2.6 });
+    L.noyau(ctx, 330, 84, 38, 56, { r: 2.6 }); L.noyau(ctx, 330, 150, 54, 86, { r: 2.6 });
+    L.neutron(ctx, 420, 96, { r: 8 }); L.neutron(ctx, 440, 132, { r: 8 });
+  });
+  c.fleche(52, 110, 80, 110, { couleur: 'faible', largeur: 2 }).fleche(190, 112, 270, 112, { couleur: 'faible', largeur: 2.4 });
+  c.texte('²³⁵U', 130, 172, { couleur: 'blanc', taille: 15, align: 'center' }).texte('Sr', 372, 90, { couleur: 'blanc', taille: 15 }).texte('Xe', 374, 168, { couleur: 'blanc', taille: 15 });
+  c.repere('fission', 20, 56, 450, 124, 'la fission de l’uranium 235');
+  c.texte('un noyau lourd, frappé', 500, 72, { couleur: 'blanc', taille: 16 });
+  c.texte('par un neutron, se casse', 500, 94, { couleur: 'blanc', taille: 16 });
+  c.texte('en deux noyaux plus légers', 500, 116, { couleur: 'blanc', taille: 16 });
+  B.marque('fission');
+  c.noyaux('[235,92]U + [1,0]n → [94,38]Sr + [140,54]Xe + 2 [1,0]n', 22, 206, { taille: 20 });
+  c.texte('A : 235 + 1 = 94 + 140 + 2', 500, 194, { couleur: 'faible', taille: 15 });
+  c.texte('Z : 92 + 0 = 38 + 54 + 0', 500, 214, { couleur: 'faible', taille: 15 });
+  c.repere('equation_fission', 18, 180, 730, 40, 'l’équation de la fission');
+  B.marque('equation_fission');
+  // fusion
+  c.texte('Fusion', 22, 252, { couleur: 'jaune', taille: 22 });
+  B.peint(ctx => {
+    L.noyau(ctx, 70, 312, 1, 1, { r: 9 }); L.noyau(ctx, 150, 312, 1, 2, { r: 9 });
+    L.noyau(ctx, 330, 312, 2, 2, { r: 9 }); L.neutron(ctx, 420, 312, { r: 9 });
+  });
+  c.texte('+', 108, 320, { couleur: 'blanc', taille: 20, align: 'center' }).fleche(196, 312, 270, 312, { couleur: 'faible', largeur: 2.4 }).texte('+', 382, 320, { couleur: 'blanc', taille: 20, align: 'center' });
+  c.texte('²H', 70, 350, { couleur: 'blanc', taille: 15, align: 'center' }).texte('³H', 150, 350, { couleur: 'blanc', taille: 15, align: 'center' }).texte('⁴He', 330, 350, { couleur: 'blanc', taille: 15, align: 'center' }).texte('n', 420, 350, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.repere('fusion', 20, 274, 450, 84, 'la fusion du deutérium et du tritium');
+  c.texte('deux noyaux légers', 500, 290, { couleur: 'blanc', taille: 16 });
+  c.texte('s’unissent en un noyau', 500, 312, { couleur: 'blanc', taille: 16 });
+  c.texte('plus lourd', 500, 334, { couleur: 'blanc', taille: 16 });
+  B.marque('fusion');
+  c.noyaux('[2,1]H + [3,1]H → [4,2]He + [1,0]n', 22, 384, { taille: 20 });
+  c.texte('A : 2 + 3 = 4 + 1', 500, 372, { couleur: 'faible', taille: 15 });
+  c.texte('Z : 1 + 1 = 2 + 0', 500, 392, { couleur: 'faible', taille: 15 });
+  c.repere('equation_fusion', 18, 358, 730, 40, 'l’équation de la fusion');
+  B.marque('equation_fusion');
+  c.texte('⚠ deux réactions provoquées (neutron ; très haute température)', 22, 414, { couleur: 'rose', taille: 15 });
+  B.marque('piege');
+}
+
+function masses(c, B) {
+  c.texte('Énergie libérée à partir des masses', 26, 32, { couleur: 'jaune', taille: 20 });
+  c.noyaux('[2,1]H + [3,1]H → [4,2]He + [1,0]n', 26, 74, { taille: 22 });
+  c.texte('m(²H) = 2,01355 u ; m(³H) = 3,01550 u ; m(⁴He) = 4,00150 u ; m(n) = 1,00866 u', 26, 104, { couleur: 'faible', taille: 15 });
+  B.marque('donnees');
+  const Y0 = 392, K = 7000, xa = 70, xb = 190, w = 74, ha = (5.02905 - 5) * K, hb = (5.01016 - 5) * K;
+  c.ligne(46, Y0, 330, Y0, { couleur: 'faible', largeur: 1.6 });
+  c.texte('5,000 u (axe coupé)', 48, Y0 + 22, { couleur: 'faible', taille: 15 });
+  c.rect(xa, Y0 - ha, w, ha, { couleur: 'cyan', largeur: 2, fond: 'cyan', fondAlpha: .16 });
+  c.texte('avant', xa + w / 2, Y0 - ha - 8, { couleur: 'cyan', taille: 16, align: 'center' });
+  c.rect(xb, Y0 - hb, w, hb, { couleur: 'orange', largeur: 2, fond: 'orange', fondAlpha: .16 });
+  c.texte('après', xb + w / 2, Y0 - hb - 8, { couleur: 'orange', taille: 16, align: 'center' });
+  pointille(c, xa + w, Y0 - ha, xb + w + 30, Y0 - ha, { couleur: 'vert' });
+  c.cote(xb + w + 22, Y0 - ha, xb + w + 22, Y0 - hb, '', { couleur: 'vert' });
+  c.texte('|Δm|', xb + w + 30, Y0 - (ha + hb) / 2 + 6, { couleur: 'vert', taille: 17 });
+  c.repere('barres', 42, Y0 - ha - 30, 310, ha + 56, 'la masse diminue');
+  B.marque('barres');
+  const CX = 360;
+  c.texte('m(avant) = 2,01355 + 3,01550 = 5,02905 u', CX, 160, { couleur: 'cyan', taille: 16 });
+  c.texte('m(après) = 4,00150 + 1,00866 = 5,01016 u', CX, 190, { couleur: 'orange', taille: 16 });
+  c.texte('Δm = m(après) − m(avant) = −0,01889 u', CX, 228, { couleur: 'blanc', taille: 16 });
+  c.repere('delta_m', CX - 8, 140, 392, 100, 'Δm = m(après) − m(avant)');
+  B.marque('delta_m');
+  c.texte('ΔE = Δm · c² = −0,01889 × 931,5 MeV', CX, 270, { couleur: 'blanc', taille: 16 });
+  resultat(c, 'ΔE = −17,60 MeV', CX, 312, { taille: 18 });
+  c.texte('E_lib = |ΔE| = 17,60 MeV', CX, 352, { couleur: 'vert', taille: 18 });
+  c.repere('energie', CX - 12, 250, 392, 116, 'ΔE = Δm·c²');
+  B.marque('energie');
+  c.texte('⚠ Δm < 0 et ΔE < 0 : de l’énergie est libérée', CX - 4, 400, { couleur: 'rose', taille: 15 });
+  B.marque('piege');
+}
+
+/* diagramme énergétique, à l'échelle : 28,30 MeV = 300 px */
+function diagramme(c, B) {
+  const YT = 76, KE = 300 / 28.30, YM = YT + 10.70 * KE, YB = YT + 28.30 * KE, X0 = 110, X1 = 400;
+  c.texte('Le diagramme énergétique de la fusion', 26, 30, { couleur: 'jaune', taille: 20 });
+  c.fleche(80, YB + 20, 80, YT - 26, { couleur: 'faible', largeur: 1.8 }).texte('E', 90, YT - 22, { couleur: 'blanc', taille: 18 });
+  c.ligne(X0, YT, X1, YT, { couleur: 'blanc', largeur: 3 }).texte('2 p + 3 n séparés (au repos)', 180, YT - 10, { couleur: 'blanc', taille: 16 });
+  c.ligne(X0, YM, X1, YM, { couleur: 'blanc', largeur: 3 });
+  c.noyaux('[2,1]H + [3,1]H', 180, YM - 10, { taille: 18 });
+  c.ligne(X0, YB, X1, YB, { couleur: 'blanc', largeur: 3 });
+  c.noyaux('[4,2]He + [1,0]n', 180, YB - 10, { taille: 18 });
+  c.repere('niveaux', X0, YT - 30, X1 - X0, YB - YT + 40, 'trois niveaux d’énergie');
+  B.marque('niveaux');
+  c.fleche(150, YM - 2, 150, YT + 2, { couleur: 'orange', largeur: 2.6 });
+  c.texte('10,70 MeV', 144, (YT + YM) / 2 + 6, { couleur: 'orange', taille: 16, align: 'right' });
+  c.repere('casser', 88, YT, 70, YM - YT, 'casser ²H et ³H : 10,70 MeV reçus');
+  B.marque('casser');
+  c.fleche(360, YT + 2, 360, YB - 2, { couleur: 'cyan', largeur: 2.6 });
+  c.texte('28,30 MeV', 370, (YM + YB) / 2 + 6, { couleur: 'cyan', taille: 16 });
+  c.repere('former', 340, YT, 110, YB - YT, 'former ⁴He : 28,30 MeV cédés');
+  B.marque('former');
+  c.fleche(260, YM + 2, 260, YB - 2, { couleur: 'vert', largeur: 3 });
+  c.texte('E_lib', 268, (YM + YB) / 2 + 6, { couleur: 'vert', taille: 18 });
+  c.repere('liberee', 250, YM, 70, YB - YM, 'l’énergie libérée');
+  B.marque('liberee');
+  const CX = 478;
+  c.texte('E_{ℓ}(²H) = 2,22 MeV', CX, 70, { couleur: 'blanc', taille: 16 });
+  c.texte('E_{ℓ}(³H) = 8,48 MeV', CX, 94, { couleur: 'blanc', taille: 16 });
+  c.texte('E_{ℓ}(⁴He) = 28,30 MeV', CX, 118, { couleur: 'blanc', taille: 16 });
+  c.texte('E_lib = E_{ℓ}(produits)', CX, 168, { couleur: 'jaune', taille: 18 });
+  c.texte('− E_{ℓ}(réactifs)', CX + 50, 194, { couleur: 'jaune', taille: 18 });
+  c.texte('= 28,30 − (2,22 + 8,48)', CX, 236, { couleur: 'blanc', taille: 17 });
+  resultat(c, 'E_lib = 17,60 MeV', CX, 284, { taille: 19 });
+  c.texte('la même valeur que par les masses', CX, 322, { couleur: 'faible', taille: 15 });
+  c.repere('calcul', CX - 12, 50, 272, 286, 'E_lib = 28,30 − 10,70 = 17,60 MeV');
+  B.marque('calcul');
+  c.texte('⚠ un neutron seul : E_{ℓ} = 0', CX, 372, { couleur: 'rose', taille: 16 });
+  c.texte('⚠ flèche vers le bas : énergie cédée', CX, 396, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+function echantillon(c, B) {
+  c.texte('Énergie libérée par 1,0 g de combustible', 26, 30, { couleur: 'jaune', taille: 20 });
+  const X1 = 26, X2 = 400;
+  c.texte('Fission ²³⁵U : 185 MeV par noyau', X1, 70, { couleur: 'blanc', taille: 17 });
+  c.texte('N = ⟦m|M⟧ · N_A = ⟦1,0|235⟧ × 6,02·10²³', X1, 110, { couleur: 'blanc', taille: 16 });
+  c.texte('N = 2,56·10²¹ noyaux', X1, 148, { couleur: 'blanc', taille: 16 });
+  c.texte('E = N × 185 MeV = 4,74·10²³ MeV', X1, 174, { couleur: 'blanc', taille: 16 });
+  resultat(c, 'E = 7,6·10¹⁰ J', X1, 210, { taille: 18 });
+  c.repere('fission', X1 - 8, 52, 360, 172, '1,0 g d’uranium 235');
+  B.marque('fission');
+  c.texte('Fusion ²H + ³H : 17,6 MeV par réaction', X2, 70, { couleur: 'blanc', taille: 17 });
+  c.texte('N = ⟦1,0|5,0⟧ × 6,02·10²³ (M = 5,0 g/mol)', X2, 110, { couleur: 'blanc', taille: 16 });
+  c.texte('N = 1,20·10²³ réactions', X2, 148, { couleur: 'blanc', taille: 16 });
+  c.texte('E = N × 17,6 MeV = 2,12·10²⁴ MeV', X2, 174, { couleur: 'blanc', taille: 16 });
+  resultat(c, 'E = 3,4·10¹¹ J', X2, 210, { taille: 18 });
+  c.repere('fusion', X2 - 8, 52, 352, 172, '1,0 g de deutérium et de tritium');
+  B.marque('fusion');
+  // barres : longueur ∝ puissance de dix
+  c.texte('Sur l’échelle des puissances de dix (1 g de chaque) :', X1, 258, { couleur: 'faible', taille: 15 });
+  const BX = 210, KX = 40, rangs = [['charbon (combustion)', 3e4, 'blanc', '≈ 3·10⁴ J'], ['uranium (fission)', 7.6e10, 'orange', '7,6·10¹⁰ J'], ['²H + ³H (fusion)', 3.4e11, 'vert', '3,4·10¹¹ J']];
+  rangs.forEach(([nom, E, coul, txt], k) => {
+    const y = 290 + k * 38, l = Math.log10(E) * KX;
+    c.texte(nom, BX - 10, y + 6, { couleur: coul, taille: 15, align: 'right' });
+    c.rect(BX, y - 11, l, 22, { couleur: coul, largeur: 1.8, fond: coul, fondAlpha: .18, arrondi: 4 });
+    c.texte(txt, BX + l + 10, y + 6, { couleur: coul, taille: 15 });
+    B.marque(`barre_${k + 1}`);
+  });
+  c.repere('barres', 20, 272, 730, 124, 'charbon, fission, fusion');
+  c.texte('À masse égale : fusion > fission, plus d’un million de fois une combustion', X1, 410, { couleur: 'vert', taille: 16 });
+  B.marque('conclusion');
+}
+
+window.BanquePhysique.page({
+  id: 'banque_phys_nucleaire', titre: 'Noyaux, masse et énergie', defaut: 'defaut',
+  vues: {
+    conversion: {
+      label: 'E = m·c² : convertir u, MeV et J', dessiner: conversion,
+      consigne: 'Regarde comment on passe d’une unité à l’autre.',
+      fin: '1 u·c² = 931,5 MeV = 1,49·10⁻¹⁰ J.',
+      texte: 'Croquis : trois cases (1 u → 931,5 MeV → 1,49·10⁻¹⁰ J), flèches vertes « × 931,5 », « × 1,6·10⁻¹³ » et flèches orange de retour « ÷ ». 1 u = 931,5 MeV/c², 1 MeV = 1,6·10⁻¹³ J. Vérification avec E = m·c² en SI : 1 u = 1,66·10⁻²⁷ kg, E = 1,66·10⁻²⁷ × (3,00·10⁸)² = 1,49·10⁻¹⁰ J. Piège : en J, m en kg et c en m/s.',
+      voir: B => ['Trois cases : 1 u (masse), 931,5 MeV (énergie), 1,49·10⁻¹⁰ J (énergie SI).',
+        B.vu('fleches') ? 'Flèches vertes : × 931,5 puis × 1,6·10⁻¹³ ; flèches orange de retour : ÷ 931,5 et ÷ 1,6·10⁻¹³.' : '',
+        B.vu('egalites') ? 'Écrit en jaune : 1 u = 931,5 MeV/c², 1 MeV = 1,6·10⁻¹³ J.' : '',
+        B.vu('si') ? 'Vérification : 1 u = 1,66·10⁻²⁷ kg ; E = 1,66·10⁻²⁷ × (3,00·10⁸)² ; encadré vert E = 1,49·10⁻¹⁰ J.' : '',
+        B.vu('piege') ? 'En rose : en J, m en kg et c en m/s ; en MeV, m en u.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'boites', texte: 'La même chose en trois unités : u, MeV, joule.' }, { repere: 'fleches', texte: 'Vers la droite on multiplie, vers la gauche on divise.' }, { repere: 'si', texte: 'Avec E = m·c² en kilogrammes, on retrouve 1,49·10⁻¹⁰ joule.' }],
+    },
+    defaut: {
+      label: 'Défaut de masse et énergie de liaison (hélium 4)', dessiner: defaut,
+      consigne: 'Compare la masse des nucléons séparés et celle du noyau.',
+      fin: 'Δm = 0,03038 u ; E_ℓ = 28,30 MeV ; E_ℓ/A = 7,07 MeV/nucléon.',
+      texte: 'Croquis calculé : 2 protons et 2 neutrons séparés (2 m_p + 2 m_n = 4,03188 u) et le noyau ⁴He (4,00150 u) ; barres à axe coupé à 4,000 u (hauteur ∝ m − 4,000 u) : la masse qui manque est Δm. Δm = 2 m_p + 2 m_n − m(⁴He) = 0,03038 u ; E_ℓ = Δm·c² = 0,03038 × 931,5 = 28,30 MeV ; E_ℓ/A = 28,30/4 = 7,07 MeV/nucléon. Piège : Δm est positif.',
+      voir: B => ['Croquis de l’hélium 4.',
+        B.vu('masses') ? 'À gauche 2 protons roses et 2 neutrons gris séparés : 2 m_p + 2 m_n = 4,03188 u ; une flèche ; le noyau ⁴He peint : 4,00150 u.' : '',
+        B.vu('barres') ? 'Deux barres (axe coupé à 4,000 u) : « séparés » rose haute, « noyau » presque nulle ; cote verte Δm entre leurs sommets.' : '',
+        B.vu('liaison') ? 'Écrit : Δm = 2 m_p + 2 m_n − m(⁴He), encadré Δm = 0,03038 u ; E_ℓ = Δm·c² = 0,03038 × 931,5, encadré E_ℓ = 28,30 MeV.' : '',
+        B.vu('par_nucleon') ? 'En vert : E_ℓ/A = 28,30/4 = 7,07 MeV/nucléon.' : '',
+        B.vu('piege') ? 'En rose : Δm > 0, jamais négatif.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'nucleons', texte: 'Les quatre nucléons séparés : 4,03188 u.' }, { repere: 'noyau', texte: 'Le noyau fait avec eux : 4,00150 u, un peu moins.' }, { repere: 'barres', texte: 'Ce qui manque, c’est le défaut de masse Δm.' }, { repere: 'liaison', texte: 'E_ℓ = Δm·c² = 28,30 MeV.' }, { repere: 'par_nucleon', texte: 'Par nucléon : 7,07 MeV.' }],
+    },
+    reactions: {
+      label: 'Fission et fusion', dessiner: reactions,
+      consigne: 'Regarde : un noyau lourd qui se casse, deux noyaux légers qui s’unissent.',
+      fin: 'Fission : un noyau lourd se casse ; fusion : deux noyaux légers s’unissent ; A et Z se conservent.',
+      texte: 'Croquis : fission — un neutron frappe un noyau d’uranium 235 (peint), qui se casse en strontium 94 et xénon 140 avec 2 neutrons : ²³⁵₉₂U + ¹₀n → ⁹⁴₃₈Sr + ¹⁴⁰₅₄Xe + 2 ¹₀n (A : 235 + 1 = 94 + 140 + 2 ; Z : 92 = 38 + 54). Fusion — ²₁H + ³₁H → ⁴₂He + ¹₀n (A : 2 + 3 = 4 + 1 ; Z : 1 + 1 = 2). Deux réactions provoquées (neutron ; très haute température).',
+      voir: B => ['Deux bandes : fission en haut, fusion en bas.',
+        B.vu('fission') ? 'Fission : un neutron gris, un gros noyau ²³⁵U, une flèche, deux noyaux plus petits Sr et Xe, deux neutrons ; texte : un noyau lourd frappé par un neutron se casse en deux noyaux plus légers.' : '',
+        B.vu('equation_fission') ? 'Équation : ²³⁵₉₂U + ¹₀n → ⁹⁴₃₈Sr + ¹⁴⁰₅₄Xe + 2 ¹₀n ; A : 235 + 1 = 94 + 140 + 2 ; Z : 92 + 0 = 38 + 54 + 0.' : '',
+        B.vu('fusion') ? 'Fusion : ²H + ³H → ⁴He + n peints ; texte : deux noyaux légers s’unissent en un noyau plus lourd.' : '',
+        B.vu('equation_fusion') ? 'Équation : ²₁H + ³₁H → ⁴₂He + ¹₀n ; A : 2 + 3 = 4 + 1 ; Z : 1 + 1 = 2 + 0.' : '',
+        B.vu('piege') ? 'En rose : deux réactions provoquées.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'fission', texte: 'Fission : le neutron casse le noyau lourd en deux.' }, { repere: 'equation_fission', texte: 'On vérifie A et Z des deux côtés.' }, { repere: 'fusion', texte: 'Fusion : deux noyaux légers s’unissent.' }, { repere: 'equation_fusion', texte: 'Là aussi, A et Z se conservent.' }],
+    },
+    masses: {
+      label: 'Énergie libérée à partir des masses', dessiner: masses,
+      consigne: 'Compare la masse avant et après la réaction.',
+      fin: 'Δm = −0,01889 u ; ΔE = −17,60 MeV ; E_lib = 17,60 MeV.',
+      texte: 'Croquis calculé : ²₁H + ³₁H → ⁴₂He + ¹₀n. m(avant) = 2,01355 + 3,01550 = 5,02905 u ; m(après) = 4,00150 + 1,00866 = 5,01016 u ; barres à axe coupé à 5,000 u. Δm = m(après) − m(avant) = −0,01889 u ; ΔE = Δm·c² = −0,01889 × 931,5 = −17,60 MeV ; E_lib = |ΔE| = 17,60 MeV. Piège : Δm et ΔE sont négatifs, l’énergie libérée est leur valeur absolue.',
+      voir: B => ['Croquis de la fusion par les masses.',
+        B.vu('donnees') ? 'Équation ²₁H + ³₁H → ⁴₂He + ¹₀n et les masses données.' : '',
+        B.vu('barres') ? 'Deux barres (axe coupé à 5,000 u) : « avant » cyan plus haute que « après » orange ; cote verte |Δm|.' : '',
+        B.vu('delta_m') ? 'm(avant) = 5,02905 u, m(après) = 5,01016 u, Δm = −0,01889 u.' : '',
+        B.vu('energie') ? 'ΔE = Δm·c² = −0,01889 × 931,5 ; encadré ΔE = −17,60 MeV ; E_lib = |ΔE| = 17,60 MeV.' : '',
+        B.vu('piege') ? 'En rose : Δm < 0 et ΔE < 0, de l’énergie est libérée.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'barres', texte: 'Après la réaction, la masse est plus petite.' }, { repere: 'delta_m', texte: 'Δm = m après − m avant : négatif.' }, { repere: 'energie', texte: 'ΔE = Δm·c² = −17,60 MeV : 17,60 MeV libérés.' }],
+    },
+    diagramme: {
+      label: 'Diagramme énergétique : énergie libérée par les énergies de liaison', dessiner: diagramme,
+      consigne: 'Suis les flèches : on casse, puis on forme.',
+      fin: 'E_lib = 28,30 − (2,22 + 8,48) = 17,60 MeV.',
+      texte: 'Croquis à l’échelle (28,30 MeV = 300 px) : trois niveaux — nucléons séparés (2 p + 3 n, en haut), ²H + ³H (10,70 MeV plus bas), ⁴He + n (28,30 MeV plus bas). Flèche orange vers le haut : casser ²H et ³H demande E_ℓ(²H) + E_ℓ(³H) = 2,22 + 8,48 = 10,70 MeV ; flèche cyan vers le bas : former ⁴He cède 28,30 MeV ; flèche verte : E_lib = 28,30 − 10,70 = 17,60 MeV (même valeur que par les masses). Pièges : un neutron seul a E_ℓ = 0 ; flèche vers le bas = énergie cédée.',
+      voir: B => ['Diagramme énergétique à l’échelle.',
+        B.vu('niveaux') ? 'Trois niveaux : 2 p + 3 n séparés (haut), ²H + ³H (milieu), ⁴He + n (bas).' : '',
+        B.vu('casser') ? 'Flèche orange vers le haut, du milieu au haut : 10,70 MeV.' : '',
+        B.vu('former') ? 'Flèche cyan vers le bas, du haut au bas : 28,30 MeV.' : '',
+        B.vu('liberee') ? 'Flèche verte du milieu au bas : E_lib.' : '',
+        B.vu('calcul') ? 'Colonne : E_ℓ(²H) = 2,22 MeV, E_ℓ(³H) = 8,48 MeV, E_ℓ(⁴He) = 28,30 MeV ; E_lib = E_ℓ(produits) − E_ℓ(réactifs) = 28,30 − (2,22 + 8,48) ; encadré E_lib = 17,60 MeV.' : '',
+        B.vu('piege') ? 'En rose : un neutron seul, E_ℓ = 0 ; flèche vers le bas : énergie cédée.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'niveaux', texte: 'Trois états du même système de cinq nucléons.' }, { repere: 'casser', texte: 'D’abord on casse ²H et ³H : il faut 10,70 MeV.' }, { repere: 'former', texte: 'Puis on forme ⁴He : 28,30 MeV sont cédés.' }, { repere: 'liberee', texte: 'Le bilan : 17,60 MeV libérés.' }],
+    },
+    echantillon: {
+      label: 'Énergie d’un échantillon : fission, fusion, combustion', dessiner: echantillon,
+      consigne: 'Compte les noyaux dans un gramme, puis l’énergie.',
+      fin: '1 g : fission 7,6·10¹⁰ J, fusion 3,4·10¹¹ J, combustion ≈ 3·10⁴ J.',
+      texte: 'Croquis calculé : 1,0 g d’uranium 235 : N = (m/M)·N_A = (1,0/235) × 6,02·10²³ = 2,56·10²¹ noyaux ; E = N × 185 MeV = 4,74·10²³ MeV = 7,6·10¹⁰ J. 1,0 g de ²H + ³H (M = 5,0 g/mol par réaction) : 1,20·10²³ réactions × 17,6 MeV = 2,12·10²⁴ MeV = 3,4·10¹¹ J. Combustion de 1 g de charbon ≈ 3·10⁴ J. Barres sur l’échelle des puissances de dix : à masse égale, fusion > fission, plus d’un million de fois une combustion.',
+      voir: B => ['Deux calculs côte à côte.',
+        B.vu('fission') ? 'Fission : N = (1,0/235) × 6,02·10²³ = 2,56·10²¹ noyaux ; E = 4,74·10²³ MeV ; encadré 7,6·10¹⁰ J.' : '',
+        B.vu('fusion') ? 'Fusion : N = (1,0/5,0) × 6,02·10²³ = 1,20·10²³ réactions ; E = 2,12·10²⁴ MeV ; encadré 3,4·10¹¹ J.' : '',
+        B.vu('barre_3') ? 'Trois barres (puissances de dix) : charbon ≈ 3·10⁴ J, uranium 7,6·10¹⁰ J, ²H + ³H 3,4·10¹¹ J.' : (B.vu('barre_1') ? 'Les barres s’allument une à une.' : ''),
+        B.vu('conclusion') ? 'En vert : à masse égale, fusion > fission, plus d’un million de fois une combustion.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'fission', texte: 'Dans un gramme d’uranium : 2,56·10²¹ noyaux, chacun 185 MeV.' }, { repere: 'fusion', texte: 'Dans un gramme de deutérium-tritium : 1,20·10²³ réactions de 17,6 MeV.' }, { repere: 'barres', texte: 'À masse égale, la fusion libère le plus.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

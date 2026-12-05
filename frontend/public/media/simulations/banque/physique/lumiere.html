@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumière : prisme et diffraction — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="banque.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis calculé : la lumière blanche dispersée par un prisme, ou la géométrie de la diffraction par une fente (L = 2λD/a)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="banque-commun.js"></script>
+<script>
+/*
+ * Banque du mode libre (propagation d'une onde lumineuse, cours phys_ch3_ondes_lumineuses) — croquis calculés :
+ *  - vue « prisme » (C8, C6, C7) : prisme de verre (angle 60°), lumière blanche incidente à 50° ; chaque radiation est
+ *    réfractée deux fois par la loi n₁·sin i₁ = n₂·sin i₂ (tracé exact) avec n(rouge) = 1,61 et n(violet) = 1,66
+ *    (valeurs du cours ; les couleurs intermédiaires entre les deux) : déviation 47,6° pour le rouge, 53,2° pour le
+ *    violet. n = c/v : v(rouge) = 1,86·10⁸ m/s, v(violet) = 1,81·10⁸ m/s. La fréquence ne change pas.
+ *  - vue « geometrie » (C3, C2) : laser, fente de largeur a, écran à la distance D ; tache centrale de largeur L.
+ *    tan θ = L/(2D) ≈ θ (θ petit, en rad) et θ = λ/a, donc L = 2λD/a. Exemple : λ = 633 nm, a = 0,10 mm, D = 2,00 m
+ *    → θ = 6,33·10⁻³ rad, L = 2,53 cm. Angle agrandi sur le dessin (dit à l'écran).
+ */
+const { pointille, resultat, fx } = window.BanquePhysique;
+const couleurDe = window.Lexique.physique.lumiere.couleurDe;
+
+/* ── prisme : tracé de rayons exact ── */
+const PA = [230, 67], PL = [100, 292], PR = [360, 292];   // équilatéral : hauteur 260·√3/2 = 225
+const unit = v => { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; };
+const N_IN = unit([PA[1] - PL[1], -(PA[0] - PL[0])].map(v => -v));   // normale entrante de la face gauche
+const T_UP = unit([PA[0] - PL[0], PA[1] - PL[1]]);
+const N2 = unit([PR[1] - PA[1], -(PR[0] - PA[0])]);                   // normale sortante de la face droite
+function refracter(d, N, eta) { const c = d[0] * N[0] + d[1] * N[1], k = 1 - eta * eta * (1 - c * c), a = Math.sqrt(k) - eta * c; return unit([eta * d[0] + a * N[0], eta * d[1] + a * N[1]]); }
+function couper(p, d, a, b) { const ex = b[0] - a[0], ey = b[1] - a[1], den = d[0] * -ey - d[1] * -ex; return ((a[0] - p[0]) * -ey - (a[1] - p[1]) * -ex) / den; }
+const I_DEG = 50, I = [(PL[0] + PA[0]) / 2, (PL[1] + PA[1]) / 2];
+const DIN = (() => { const i = I_DEG * Math.PI / 180; return [Math.cos(i) * N_IN[0] + Math.sin(i) * T_UP[0], Math.cos(i) * N_IN[1] + Math.sin(i) * T_UP[1]]; })();
+const ECRAN = 512;
+const nDe = l => 1.66 - (l - 400) / 300 * 0.05;                      // 400 nm → 1,66 ; 700 nm → 1,61
+function rayon(n) {
+  const d1 = refracter(DIN, N_IN, 1 / n), s = couper(I, d1, PA, PR), E = [I[0] + s * d1[0], I[1] + s * d1[1]];
+  const d2 = refracter(d1, N2, n), t = (ECRAN - E[0]) / d2[0], F = [E[0] + t * d2[0], E[1] + t * d2[1]];
+  const dev = (Math.atan2(d2[1], d2[0]) - Math.atan2(DIN[1], DIN[0])) * 180 / Math.PI;
+  return { E, F, dev };
+}
+function faisceau(ctx, pts, coul, w) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = coul; ctx.shadowColor = coul; ctx.shadowBlur = 8; ctx.lineWidth = w;
+  ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+}
+function verre(ctx) {
+  ctx.save();
+  const g = ctx.createLinearGradient(PL[0], PA[1], PR[0], PL[1]); g.addColorStop(0, 'rgba(190,230,255,.30)'); g.addColorStop(.5, 'rgba(150,200,235,.18)'); g.addColorStop(1, 'rgba(210,240,255,.32)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...PA); ctx.lineTo(...PR); ctx.lineTo(...PL); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(235,248,255,.85)'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(PA[0] - 6, PA[1] + 16); ctx.lineTo(PL[0] + 14, PL[1] - 8); ctx.stroke();
+  ctx.restore();
+}
+const LAMS = [700, 650, 600, 570, 530, 480, 440, 400];
+function prisme(c, B) {
+  c.texte('Lumière blanche → prisme de verre', 26, 30, { couleur: 'jaune', taille: 20 });
+  B.peint(ctx => verre(ctx));
+  c.texte('prisme (verre)', PA[0] + 26, PA[1] + 10, { couleur: 'faible', taille: 15 });
+  const D0 = [I[0] - 150 * DIN[0], I[1] - 150 * DIN[1]];
+  B.peint(ctx => faisceau(ctx, [D0, I], 'rgba(255,255,255,.95)', 4.5));
+  c.texte('lumière blanche', 14, 152, { couleur: 'blanc', taille: 16 });
+  c.texte('(polychromatique)', 14, 172, { couleur: 'faible', taille: 15 });
+  c.repere('incident', 8, 132, I[0] - 8, D0[1] - 120, 'la lumière blanche incidente');
+  B.marque('incidente');
+  // écran
+  c.ligne(ECRAN, 150, ECRAN, 380, { couleur: 'blanc', largeur: 3 });
+  c.texte('écran', ECRAN, 404, { couleur: 'faible', taille: 15, align: 'center' });
+  B.peint(ctx => {
+    for (const l of LAMS) { const r = rayon(nDe(l)); faisceau(ctx, [I, r.E], couleurDe(l, .8), 1.6); }
+    for (const l of LAMS) { const r = rayon(nDe(l)); faisceau(ctx, [r.E, r.F], couleurDe(l, .9), 2.2); }
+    const a = rayon(1.61).F, b = rayon(1.66).F, g = ctx.createLinearGradient(0, a[1], 0, b[1]);
+    LAMS.forEach((l, k) => g.addColorStop(k / (LAMS.length - 1), couleurDe(l, 1)));
+    ctx.save(); ctx.fillStyle = g; ctx.shadowColor = 'rgba(255,255,255,.5)'; ctx.shadowBlur = 10; ctx.fillRect(ECRAN - 3, a[1] - 3, 9, b[1] - a[1] + 6); ctx.restore();
+  }, .5);
+  const fr_ = rayon(1.61), fv = rayon(1.66);
+  c.texte('rouge', ECRAN + 12, fr_.F[1] - 4, { couleur: 'rouge', taille: 17 });
+  c.texte('violet', ECRAN + 12, fv.F[1] + 16, { couleur: 'violet', taille: 17 });
+  c.texte('spectre', ECRAN - 10, 136, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.repere('spectre', ECRAN - 20, fr_.F[1] - 26, 90, fv.F[1] - fr_.F[1] + 50, 'le spectre sur l’écran');
+  c.texte(`rouge dévié de ${fx(fr_.dev, 1)}°`, 120, 336, { couleur: 'rouge', taille: 16 });
+  c.texte(`violet dévié de ${fx(fv.dev, 1)}°`, 120, 360, { couleur: 'violet', taille: 16 });
+  B.marque('spectre');
+  const CX = 572;
+  c.texte('n = ⟦c|v⟧', CX, 62, { couleur: 'jaune', taille: 24 });
+  c.texte('n(rouge) = 1,61', CX, 110, { couleur: 'blanc', taille: 17 });
+  c.texte('n(violet) = 1,66', CX, 134, { couleur: 'blanc', taille: 17 });
+  c.texte('v(rouge) = 1,86·10⁸ m/s', CX, 168, { couleur: 'blanc', taille: 16 });
+  c.texte('v(violet) = 1,81·10⁸ m/s', CX, 190, { couleur: 'blanc', taille: 16 });
+  c.repere('indices', CX - 8, 36, 186, 166, 'n = c/v pour chaque couleur');
+  B.marque('indices');
+  resultat(c, 'violet plus dévié', CX, 240, { taille: 18 });
+  c.texte('n dépend de la fréquence :', CX, 280, { couleur: 'vert', taille: 16 });
+  c.texte('le verre est dispersif', CX, 302, { couleur: 'vert', taille: 16 });
+  c.repere('conclusion', CX - 12, 214, 190, 100, 'le verre est dispersif');
+  B.marque('conclusion');
+  c.texte('⚠ dans le verre, ν ne', CX, 352, { couleur: 'rose', taille: 16 });
+  c.texte('change pas ; v et λ oui', CX, 374, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+/* ── géométrie de la diffraction ── */
+const GX = { laser: 34, fente: 140, ecran: 430, y: 200, demi: 70 };
+function laser(ctx) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(GX.laser + 3, GX.y - 16, 66, 32, 6); ctx.fill();
+  const g = ctx.createLinearGradient(0, GX.y - 18, 0, GX.y + 14); g.addColorStop(0, '#6b7280'); g.addColorStop(.5, '#d1d5db'); g.addColorStop(1, '#374151');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(GX.laser, GX.y - 18, 66, 32, 6); ctx.fill();
+  ctx.fillStyle = '#111827'; ctx.fillRect(GX.laser + 66, GX.y - 6, 6, 10);
+  ctx.restore();
+}
+function motif(ctx, x, y0, demiL) {
+  // intensité exacte d'une fente : (sin u / u)², u = π·y/(L/2) : extinctions à ± L/2, taches latérales deux fois plus étroites
+  const col = couleurDe(633);
+  for (let y = -170; y <= 170; y += 1) {
+    const u = Math.PI * y / demiL, I = u === 0 ? 1 : (Math.sin(u) / u) ** 2;
+    if (I < 0.004) continue;
+    ctx.fillStyle = col.replace(/[\d.]+\)$/, `${Math.min(1, Math.pow(I, .7) * 1.2).toFixed(3)})`);
+    ctx.fillRect(x, y0 + y, 26, 1.2);
+  }
+}
+function geometrie(c, B) {
+  const { fente: XF, ecran: XE, y: Y, demi: H } = GX;
+  c.texte('Diffraction par une fente : la tache centrale', 26, 30, { couleur: 'jaune', taille: 20 });
+  B.peint(ctx => laser(ctx));
+  c.texte('laser', GX.laser + 33, Y + 40, { couleur: 'faible', taille: 15, align: 'center' });
+  // plaque et fente
+  c.ligne(XF, 80, XF, Y - 8, { couleur: 'blanc', largeur: 4 }).ligne(XF, Y + 8, XF, 330, { couleur: 'blanc', largeur: 4 });
+  c.texte('fente de largeur a', XF - 8, 72, { couleur: 'blanc', taille: 16 });
+  B.peint(ctx => { ctx.save(); ctx.strokeStyle = couleurDe(633, .95); ctx.shadowColor = couleurDe(633); ctx.shadowBlur = 8; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(GX.laser + 72, Y); ctx.lineTo(XF, Y); ctx.stroke();
+    ctx.fillStyle = couleurDe(633, .09); ctx.beginPath(); ctx.moveTo(XF, Y - 3); ctx.lineTo(XE, Y - H); ctx.lineTo(XE, Y + H); ctx.lineTo(XF, Y + 3); ctx.closePath(); ctx.fill(); ctx.restore(); });
+  c.repere('fente', XF - 20, 64, 150, 270, 'la fente de largeur a');
+  B.marque('montage');
+  // écran et figure
+  c.ligne(XE, 60, XE, 340, { couleur: 'blanc', largeur: 3 });
+  c.texte('écran', XE, 356, { couleur: 'faible', taille: 15, align: 'center' });
+  B.peint(ctx => motif(ctx, XE + 6, Y, H));
+  c.cote(XE + 52, Y - H, XE + 52, Y + H, '', { couleur: 'orange' });
+  c.texte('L', XE + 62, Y + 6, { couleur: 'orange', taille: 22 });
+  c.repere('tache', XE + 10, Y - H - 10, 90, 2 * H + 20, 'la tache centrale de largeur L');
+  B.marque('tache');
+  // le triangle : θ
+  c.ligne(XF, Y, XE, Y - H, { couleur: 'jaune', largeur: 2 }).ligne(XF, Y, XE, Y, { couleur: 'faible', largeur: 1.6 });
+  c.trait(Array.from({ length: 13 }, (_, k) => { const a = -Math.atan(H / (XE - XF)) * k / 12; return [XF + 70 * Math.cos(a), Y + 70 * Math.sin(a)]; }), { couleur: 'jaune', largeur: 2 });
+  c.texte('θ', XF + 80, Y - 6, { couleur: 'jaune', taille: 22 });
+  c.cote(XE - 16, Y - H, XE - 16, Y, '', { couleur: 'orange', largeur: 1.6 });
+  c.texte('⟦L|2⟧', XE - 24, Y - H / 2 + 6, { couleur: 'orange', taille: 17, align: 'right' });
+  c.cote(XF, 372, XE, 372, 'D', { couleur: 'blanc', dessous: true, taille: 18 });
+  c.repere('triangle', XF, Y - H - 10, XE - XF, H + 20, 'le triangle : θ, L/2 et D');
+  c.texte('(angle agrandi sur le dessin)', XF + 110, 330, { couleur: 'faible', taille: 15 });
+  B.marque('triangle');
+  const CX = 548;
+  c.texte('tan θ = ⟦L|2D⟧', CX, 70, { couleur: 'blanc', taille: 20 });
+  c.texte('θ petit : tan θ ≈ θ (rad)', CX, 112, { couleur: 'faible', taille: 16 });
+  c.texte('θ = ⟦λ|a⟧', CX, 158, { couleur: 'jaune', taille: 22 });
+  c.texte('⟦λ|a⟧ = ⟦L|2D⟧', CX, 214, { couleur: 'blanc', taille: 20 });
+  resultat(c, 'L = ⟦2λD|a⟧', CX, 272, { taille: 22 });
+  c.repere('relation', CX - 12, 44, 205, 250, 'θ = λ/a = L/(2D), donc L = 2λD/a');
+  B.marque('relation');
+  c.texte('λ = 633 nm ; a = 0,10 mm', CX, 326, { couleur: 'blanc', taille: 15 });
+  c.texte('D = 2,00 m', CX, 346, { couleur: 'blanc', taille: 15 });
+  c.texte('θ = 6,33·10⁻³ rad ; L = 2,53 cm', CX, 374, { couleur: 'vert', taille: 15 });
+  c.texte('⚠ λ, a, D et L en m', CX, 402, { couleur: 'rose', taille: 15 });
+  B.marque('exemple');
+}
+
+window.BanquePhysique.page({
+  id: 'banque_phys_lumiere', titre: 'Lumière : prisme et diffraction', defaut: 'prisme',
+  vues: {
+    prisme: {
+      label: 'Dispersion de la lumière blanche par un prisme', dessiner: prisme,
+      consigne: 'Regarde ce que devient la lumière blanche dans le prisme.',
+      fin: 'n(violet) > n(rouge) : le violet est plus dévié ; le verre est dispersif.',
+      texte: 'Croquis calculé (tracé exact par n₁·sin i₁ = n₂·sin i₂) : prisme de verre d’angle 60°, lumière blanche incidente à 50°. n(rouge) = 1,61, n(violet) = 1,66 (valeurs du cours) : le rouge est dévié de 47,6°, le violet de 53,2° ; un spectre du rouge (haut) au violet (bas) sur l’écran. n = c/v : v(rouge) = 1,86·10⁸ m/s, v(violet) = 1,81·10⁸ m/s. L’indice dépend de la fréquence : le verre est un milieu dispersif. Piège : dans le verre la fréquence ν ne change pas, v et λ changent.',
+      voir: B => ['Croquis du prisme.',
+        B.vu('incidente') ? 'Un prisme de verre peint ; un faisceau blanc (« lumière blanche, polychromatique ») arrive sur la face gauche.' : '',
+        B.vu('spectre') ? 'Dans le prisme, le faisceau s’ouvre en couleurs ; sur l’écran, le spectre du rouge (en haut) au violet (en bas) ; écrit : rouge dévié de 47,6°, violet dévié de 53,2°.' : '',
+        B.vu('indices') ? 'Colonne : n = c/v ; n(rouge) = 1,61, n(violet) = 1,66 ; v(rouge) = 1,86·10⁸ m/s, v(violet) = 1,81·10⁸ m/s.' : '',
+        B.vu('conclusion') ? 'Encadré vert : violet plus dévié ; n dépend de la fréquence : le verre est dispersif.' : '',
+        B.vu('piege') ? 'En rose : dans le verre, ν ne change pas ; v et λ oui.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'incident', texte: 'La lumière blanche contient toutes les radiations visibles.' }, { repere: 'spectre', texte: 'À la sortie, les radiations sont séparées : c’est la dispersion.' }, { repere: 'indices', texte: 'Le verre n’a pas le même indice pour chaque couleur.' }, { repere: 'conclusion', texte: 'Le violet, plus d’indice, est plus dévié : le verre est dispersif.' }],
+    },
+    geometrie: {
+      label: 'Diffraction : θ = λ/a et L = 2λD/a', dessiner: geometrie,
+      consigne: 'Regarde le triangle entre la fente et l’écran.',
+      fin: 'θ = λ/a et tan θ ≈ θ = L/(2D), donc L = 2λD/a.',
+      texte: 'Croquis : un laser éclaire une fente de largeur a ; sur l’écran à la distance D, la tache centrale a la largeur L (figure de diffraction calculée, extinctions à ± L/2). Dans le triangle fente – bord de la tache : tan θ = L/(2D) ; θ petit donc tan θ ≈ θ en radian. Avec θ = λ/a : L = 2λD/a. Exemple : λ = 633 nm, a = 0,10 mm, D = 2,00 m → θ = 6,33·10⁻³ rad, L = 2,53 cm. Angle agrandi sur le dessin. Piège : toutes les longueurs en mètres.',
+      voir: B => ['Croquis de la diffraction.',
+        B.vu('montage') ? 'Un laser peint, son faisceau rouge, une plaque avec une fente de largeur a ; la lumière s’ouvre après la fente.' : '',
+        B.vu('tache') ? 'Sur l’écran, la figure de diffraction rouge : tache centrale large et taches latérales ; cote orange L sur la tache centrale.' : '',
+        B.vu('triangle') ? 'Le triangle : θ à la fente, L/2 sur l’écran, D en bas (angle agrandi).' : '',
+        B.vu('relation') ? 'Colonne : tan θ = L/(2D) ; θ petit, tan θ ≈ θ ; θ = λ/a ; λ/a = L/(2D) ; encadré vert L = 2λD/a.' : '',
+        B.vu('exemple') ? 'Exemple : λ = 633 nm, a = 0,10 mm, D = 2,00 m → θ = 6,33·10⁻³ rad, L = 2,53 cm ; en rose : λ, a, D et L en m.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'fente', texte: 'La lumière passe par une fente très étroite.' }, { repere: 'tache', texte: 'Sur l’écran, la tache centrale a une largeur L.' }, { repere: 'triangle', texte: 'Le demi-angle θ, la moitié de L et la distance D font un triangle.' }, { repere: 'relation', texte: 'θ = λ/a et θ ≈ L/(2D), donc L = 2λD/a.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

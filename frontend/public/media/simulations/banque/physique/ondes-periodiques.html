@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Période, longueur d’onde et λ = v·T — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="banque.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Onde progressive périodique sur une corde : la période T lue sur le film d’un point, la longueur d’onde λ lue sur la corde, et λ = v·T"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="banque-commun.js"></script>
+<script>
+/*
+ * Banque du mode libre (ondes mécaniques progressives périodiques, cours phys_ch2_ondes_periodiques) :
+ *  - vue « lambda » (manipulable ; C4, C1, C3) : un vibreur entretient une onde sinusoïdale sur une corde (v = 4 m/s,
+ *    même milieu) ; l'élève glisse le point jaune de la réglette N (5 à 20 Hz) : T = 1/N et λ = v·T = v/N sont recalculés,
+ *    la cote orange relie deux crêtes voisines. Film au ralenti (× 1/20) : y(x, t) = A·sin(2π(N·t − x/λ)).
+ *  - vue « double » (croquis ; C3, C2, C4) : en haut y_M(t) (N = 10 Hz) — trois périodes allumées une à une,
+ *    3T = 0,30 s donc T = 0,10 s ; en bas la corde à un instant — trois longueurs d'onde, 3λ = 1,2 m donc λ = 0,40 m ;
+ *    v = λ/T = 4,0 m/s ; T sur un axe de temps, λ sur un axe de distances.
+ *  - vue « phase » (croquis ; C5) : la corde à un instant (λ = 0,40 m) ; M et P séparés de d = λ sont tous deux sur
+ *    une crête (en phase), M et Q séparés de d = λ/2 sont l'un sur une crête, l'autre dans un creux (opposition de
+ *    phase) ; en bas leurs films : y_M(t) et y_P(t) confondus, y_M(t) et y_Q(t) opposés ; puis la méthode d/λ
+ *    (d = 1,0 m, λ = 0,40 m : d/λ = 2,5 → opposition de phase).
+ */
+const { axes, pointille, resultat, fx } = window.BanquePhysique;
+const O = window.Lexique.physique.ondes;
+const VIT = 4;                                          // m/s (même milieu)
+const A = 34;
+
+/* ── vue « lambda » ── */
+const LX0 = 92, LK = 380, LY = 150;                     // corde : x = 0 → 92 px, 1 m = 380 px (1,6 m)
+const R = { x0: 110, x1: 440, y: 318, n0: 5, n1: 20 };  // réglette N (Hz)
+const xN = n => R.x0 + (n - R.n0) / (R.n1 - R.n0) * (R.x1 - R.x0);
+function vibreur(ctx, y) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(28, LY - 34 + 5, 50, 68, 8); ctx.fill();
+  const g = ctx.createLinearGradient(26, 0, 78, 0); g.addColorStop(0, '#4b5563'); g.addColorStop(.5, '#9ca3af'); g.addColorStop(1, '#374151');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(26, LY - 34, 50, 68, 8); ctx.fill();
+  ctx.fillStyle = '#e5e7eb'; ctx.fillRect(76, y - 3, 16, 6);   // la tige qui monte et descend avec le bout de la corde
+  ctx.restore();
+}
+function lambdaVue(c, B) {
+  const N = B.p.N_hz, T = 1 / N, lam = VIT / N, ts = B.temps / 20;
+  c.texte('Une onde sinusoïdale sur une corde (film au ralenti)', 26, 34, { couleur: 'jaune', taille: 20 });
+  B.peint(ctx => {
+    const y = x => LY - A * Math.sin(2 * Math.PI * (N * ts - x / lam));
+    vibreur(ctx, y(0));
+    const pts = []; for (let i = 0; i <= 320; i++) { const x = 1.6 * i / 320; pts.push([LX0 + LK * x, y(x)]); }
+    O.corde(ctx, pts, 5);
+  }, .2);
+  c.texte('vibreur', 52, LY + 58, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('corde', LX0, LY - A - 10, LK * 1.6, 2 * A + 20, 'la corde');
+  B.marque('corde');
+  // deux crêtes voisines : x = λ(N·t − 1/4 − k)
+  const cr = []; for (let k = -40; k < 40; k++) { const x = lam * (N * ts - 0.25 - k); if (x > 0.04 && x < 1.56) cr.push(x); }
+  cr.sort((a, b) => a - b);
+  if (cr.length >= 2 && B.vu('corde')) {
+    const [a, b] = cr, ya = LY - A - 16;
+    c.direct(() => {
+      c.cote(LX0 + LK * a, ya, LX0 + LK * b, ya, 'λ', { couleur: 'orange', taille: 20 });
+      pointille(c, LX0 + LK * a, ya, LX0 + LK * a, LY - A, { couleur: 'orange' });
+      pointille(c, LX0 + LK * b, ya, LX0 + LK * b, LY - A, { couleur: 'orange' });
+    });
+  }
+  c.cote(LX0, LY + 74, LX0 + LK * 1.6, LY + 74, '1,6 m', { couleur: 'faible', dessous: true, taille: 15 });
+  // la réglette N
+  c.texte('Glisse le point : la fréquence N du vibreur', R.x0 - 10, R.y - 36, { couleur: 'blanc', taille: 17 });
+  c.ligne(R.x0, R.y, R.x1, R.y, { couleur: 'faible', largeur: 3 });
+  for (const n of [5, 10, 15, 20]) { c.ligne(xN(n), R.y - 6, xN(n), R.y + 6, { couleur: 'faible', largeur: 1.5, duree: .03 }); c.texte(`${n}`, xN(n), R.y + 26, { couleur: 'faible', taille: 15, align: 'center', duree: .08 }); }
+  c.texte('N (Hz)', R.x0 - 18, R.y + 6, { couleur: 'faible', taille: 15, align: 'right' });
+  B.peint(ctx => { O.perle(ctx, xN(N), R.y, 10, 'jaune'); }, .1);
+  c.repere('reglette', R.x0 - 12, R.y - 20, R.x1 - R.x0 + 70, 56, 'la réglette de la fréquence N');
+  B.marque('reglette');
+  // les relations, recalculées
+  const CX = 500;
+  c.texte(`v = ${VIT} m/s : le milieu ne change pas`, CX, 262, { couleur: 'blanc', taille: 17 });
+  if (B.vu('reglette')) c.direct(() => {
+    c.texte(`N = ${N} Hz   T = ⟦1|N⟧ = ${fx(T, 3)} s`, CX, 302, { couleur: 'blanc', taille: 18 });
+    resultat(c, `λ = v · T = ⟦v|N⟧ = ${fx(lam, 3)} m`, CX, 356, { taille: 19 });
+  });
+  c.repere('relation', CX - 12, 280, 250, 100, 'λ = v · T');
+  c.texte('⚠ N grandit → λ diminue ; v reste la même', CX - 10, 402, { couleur: 'rose', taille: 15 });
+  B.marque('relation');
+}
+
+/* ── vue « double » ── */
+const DX0 = 70, DL = 480, YT = 128, YX = 318;
+const TT = 0.1, LAM = 0.4;
+const XT = t => DX0 + t / 0.35 * DL, XX = x => DX0 + x / 1.4 * DL;
+function compter(c, B, X, debut, pas, n, y, coul, nom) {
+  for (let k = 0; k < n; k++) {
+    const a = X(debut + k * pas), b = X(debut + (k + 1) * pas);
+    if (k === 0) c.point(a, y + 6, 4, 'jaune');
+    c.trait([[a, y + 4], [a + 6, y - 6], [b - 6, y - 6], [b, y + 4]], { couleur: coul, largeur: 2.2 });
+    c.texte(String(k + 1), (a + b) / 2, y - 12, { couleur: coul, taille: 18, align: 'center' });
+    c.point(b, y + 6, 4, 'jaune');
+    B.marque(`${nom}_${k + 1}`);
+    c.pause(.5);
+  }
+}
+function doubleVue(c, B) {
+  c.texte('Le point M : y_M en fonction de t', DX0 - 10, 30, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: DX0, y0: YT, lx: DL + 20, ly: 66, bas: 46, nomX: 't (s)', nomY: 'y_M', gradX: [0, .1, .2, .3].map(t => [XT(t), fx(t, 1)]) });
+  c.courbe(u => { const t = 0.35 * u; return [XT(t), YT - A * Math.sin(2 * Math.PI * t / TT)]; }, 260, { couleur: 'cyan', largeur: 2.8 });
+  c.repere('film', DX0, YT - A - 30, DL, 2 * A + 40, 'y_M(t), le film du point M');
+  B.marque('film');
+  compter(c, B, XT, 0.025, TT, 3, YT - A - 12, 'cyan', 'T');
+  c.texte('3T = 0,30 s  →  T = 0,10 s', DX0 + 160, YT + 66, { couleur: 'blanc', taille: 18 });
+  c.repere('periode', DX0 + 150, YT + 44, 260, 30, 'T = 0,10 s');
+  B.marque('periode');
+  c.texte('La corde à un instant : y en fonction de x', DX0 - 10, 222, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: DX0, y0: YX, lx: DL + 20, ly: 66, bas: 46, nomX: 'x (m)', nomY: 'y', gradX: [0, .4, .8, 1.2].map(x => [XX(x), fx(x, 1)]) });
+  B.peint(ctx => { const pts = []; for (let i = 0; i <= 260; i++) { const x = 1.4 * i / 260; pts.push([XX(x), YX - A * Math.sin(2 * Math.PI * (x - 0.1) / LAM + Math.PI / 2)]); } O.corde(ctx, pts, 5); });
+  c.repere('photo', DX0, YX - A - 30, DL, 2 * A + 40, 'la corde à un instant');
+  B.marque('photo');
+  compter(c, B, XX, 0.1, LAM, 3, YX - A - 12, 'orange', 'lambda');
+  c.texte('3λ = 1,2 m  →  λ = 0,40 m', DX0 + 160, YX + 66, { couleur: 'blanc', taille: 18 });
+  c.repere('longueur_onde', DX0 + 150, YX + 44, 260, 30, 'λ = 0,40 m');
+  B.marque('longueur');
+  const CX = 588;
+  c.texte('λ = v · T', CX, 150, { couleur: 'jaune', taille: 26 });
+  c.texte('v = ⟦λ|T⟧ = ⟦0,40|0,10⟧', CX, 204, { couleur: 'blanc', taille: 18 });
+  resultat(c, 'v = 4,0 m/s', CX, 258, { taille: 20 });
+  c.texte('N = ⟦1|T⟧ = 10 Hz', CX, 306, { couleur: 'blanc', taille: 18 });
+  c.repere('relation', CX - 12, 120, 170, 200, 'λ = v · T');
+  B.marque('relation');
+  c.texte('⚠ T : axe des temps', CX, 362, { couleur: 'rose', taille: 16 });
+  c.texte('λ : axe des distances', CX, 384, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+/* ── vue « phase » ── */
+const PX = x => 70 + x / 0.9 * 440, YC = 132;
+const yc = x => YC - A * Math.cos(2 * Math.PI * (x - 0.1) / LAM);
+function film(c, x0, y0, signe, coul, nom) {
+  axes(c, { x0, y0, lx: 210, ly: 44, bas: 40, nomX: 't', nomY: nom });
+  // l'autre point d'abord, plus épais : quand les deux courbes sont confondues, on voit le bord jaune autour du cyan
+  c.courbe(u => [x0 + 6 + 190 * u, y0 - signe * 28 * Math.cos(2 * Math.PI * 2.5 * u)], 160, { couleur: coul, largeur: signe > 0 ? 6 : 2.6 });
+  c.courbe(u => [x0 + 6 + 190 * u, y0 - 28 * Math.cos(2 * Math.PI * 2.5 * u)], 160, { couleur: 'cyan', largeur: 2.4 });
+}
+function phaseVue(c, B) {
+  c.texte('La corde à un instant (λ = 0,40 m)', 50, 30, { couleur: 'jaune', taille: 20 });
+  axes(c, { x0: 70, y0: YC, lx: 460, ly: 0, nomX: 'x (m)', gradX: [0, .2, .4, .6, .8].map(x => [PX(x), fx(x, 1)]) });
+  B.peint(ctx => { const pts = []; for (let i = 0; i <= 240; i++) { const x = 0.9 * i / 240; pts.push([PX(x), yc(x)]); } O.corde(ctx, pts, 5); });
+  c.repere('corde', 70, YC - A - 10, 440, 2 * A + 20, 'la corde à un instant');
+  B.marque('corde');
+  const PTS = [['M', 0.1, 'jaune'], ['P', 0.5, 'jaune'], ['Q', 0.3, 'orange']];
+  for (const [n, x, coul] of PTS) {
+    B.peint(ctx => O.perle(ctx, PX(x), yc(x), 8, coul), .15);
+    c.texte(n, PX(x) + 12, yc(x) + (yc(x) < YC ? -8 : 22), { couleur: coul, taille: 18 });
+  }
+  B.marque('points');
+  c.cote(PX(0.1), YC - A - 26, PX(0.5), YC - A - 26, 'd = λ', { couleur: 'jaune', taille: 17 });
+  c.repere('en_phase', PX(0.1), YC - A - 50, PX(0.5) - PX(0.1), 30, 'M et P : d = λ');
+  B.marque('en_phase');
+  c.cote(PX(0.1), YC + A + 30, PX(0.3), YC + A + 30, 'd = ⟦λ|2⟧', { couleur: 'orange', taille: 17, dessous: true });
+  c.repere('opposition', PX(0.1), YC + A + 14, PX(0.3) - PX(0.1), 50, 'M et Q : d = λ/2');
+  B.marque('opposition');
+  // les films
+  film(c, 60, 330, 1, 'jaune', 'y_M, y_P');
+  c.texte('en phase', 170, 400, { couleur: 'vert', taille: 17, align: 'center' });
+  c.repere('films_phase', 60, 280, 220, 130, 'y_M(t) et y_P(t) confondus');
+  B.marque('films_phase');
+  film(c, 320, 330, -1, 'orange', 'y_M, y_Q');
+  c.texte('opposition de phase', 430, 400, { couleur: 'vert', taille: 17, align: 'center' });
+  c.repere('films_opposition', 320, 280, 220, 130, 'y_M(t) et y_Q(t) opposés');
+  B.marque('films_opposition');
+  const CX = 566;
+  c.texte('d = k · λ', CX, 80, { couleur: 'blanc', taille: 19 });
+  c.texte('→ en phase', CX + 20, 106, { couleur: 'vert', taille: 17 });
+  c.texte('d = (k + ⟦1|2⟧) · λ', CX, 150, { couleur: 'blanc', taille: 19 });
+  c.texte('→ opposition', CX + 20, 186, { couleur: 'vert', taille: 17 });
+  c.repere('regle', CX - 8, 58, 190, 140, 'la règle');
+  B.marque('regle');
+  c.texte('d = 1,0 m ; λ = 0,40 m', CX, 226, { couleur: 'blanc', taille: 16 });
+  c.texte('⟦d|λ⟧ = ⟦1,0|0,40⟧ = 2,5', CX, 260, { couleur: 'blanc', taille: 17 });
+  resultat(c, 'opposition', CX, 302, { taille: 18 });
+  c.repere('exemple', CX - 8, 206, 190, 116, 'd/λ = 2,5');
+  B.marque('exemple');
+  c.texte('⚠ ⟦d|λ⟧ ni entier', CX - 6, 360, { couleur: 'rose', taille: 15 });
+  c.texte('ni demi-entier : ni l’un', CX - 6, 392, { couleur: 'rose', taille: 15 });
+  c.texte('ni l’autre', CX - 6, 410, { couleur: 'rose', taille: 15 });
+  B.marque('piege');
+}
+
+window.BanquePhysique.page({
+  id: 'banque_phys_ondes_periodiques', titre: 'Période, longueur d’onde, λ = v·T', defaut: 'lambda',
+  vues: {
+    lambda: {
+      label: 'λ = v·T : changer la fréquence', dessiner: lambdaVue, anime: true, params: { N_hz: 10 },
+      consigne: 'Glisse le point jaune de la réglette : change la fréquence N du vibreur.',
+      fin: 'Glisse le point jaune : λ = v/N change, v reste 4 m/s.',
+      schema: { N_hz: '5..20 (pas 1) — fréquence du vibreur' },
+      regler(p, B) { const n = Math.round(+p.N_hz); if (Number.isFinite(n)) B.p.N_hz = Math.min(20, Math.max(5, n)); },
+      toucher(x, y, B) { return Math.abs(y - R.y) < 22 && x > R.x0 - 20 && x < R.x1 + 20 ? 'N' : null; },
+      bouger(id, x, y, B) { B.p.N_hz = Math.min(20, Math.max(5, Math.round(R.n0 + (x - R.x0) / (R.x1 - R.x0) * (R.n1 - R.n0)))); },
+      apres: B => `N = ${B.p.N_hz} Hz : T = ${fx(1 / B.p.N_hz, 3)} s, λ = v/N = ${fx(VIT / B.p.N_hz, 3)} m.`,
+      texte: 'Simulation à manipuler : onde sinusoïdale entretenue par un vibreur sur une corde de 1,6 m, célérité v = 4 m/s (le milieu ne change pas). L’élève glisse le point jaune de la réglette N (5 à 20 Hz). T = 1/N et λ = v·T = v/N sont recalculés ; la cote orange relie deux crêtes voisines. N = 10 Hz : T = 0,1 s, λ = 0,4 m ; N = 20 Hz : λ = 0,2 m ; N = 5 Hz : λ = 0,8 m. Film au ralenti (1/20).',
+      voir: B => { const N = B.p.N_hz; return `Une corde peinte animée au ralenti, vibreur à gauche ; ${Math.round(1.6 * N / VIT * 10) / 10} longueurs d’onde sur 1,6 m ; cote orange λ entre deux crêtes voisines. Réglette N avec le point jaune à ${N} Hz. Écrit : v = 4 m/s ; N = ${N} Hz, T = 1/N = ${fx(1 / N, 3)} s ; encadré vert λ = v·T = v/N = ${fx(VIT / N, 3)} m ; en rose : N grandit → λ diminue, v reste la même.`; },
+      explication: [{ repere: 'corde', texte: 'Le vibreur entretient une onde : la forme se répète le long de la corde.' }, { repere: 'reglette', texte: 'Glisse ce point : tu changes la fréquence N.' }, { repere: 'relation', texte: 'λ = v·T = v/N : plus N est grand, plus λ est petite ; v ne change pas.' }],
+    },
+    double: {
+      label: 'Double périodicité : T sur y(t), λ sur y(x)', dessiner: doubleVue,
+      consigne: 'Regarde : la période se lit sur le temps, la longueur d’onde sur la corde.',
+      fin: 'T = 0,10 s, λ = 0,40 m, v = λ/T = 4,0 m/s.',
+      texte: 'Croquis calculé (N = 10 Hz, v = 4 m/s). En haut, y_M(t) : trois périodes s’allument une à une entre deux crêtes, 3T = 0,30 s donc T = 0,10 s. En bas, la corde à un instant : trois longueurs d’onde, 3λ = 1,2 m donc λ = 0,40 m. λ = v·T, donc v = λ/T = 0,40/0,10 = 4,0 m/s ; N = 1/T = 10 Hz. Piège : T se lit sur un axe de temps, λ sur un axe de distances.',
+      voir: B => ['Deux graphes à la craie.',
+        B.vu('film') ? 'En haut : y_M(t) sinusoïdale en cyan, t de 0 à 0,35 s.' : '',
+        B.vu('periode') ? 'Trois périodes comptées 1, 2, 3 entre crêtes ; écrit 3T = 0,30 s → T = 0,10 s.' : (B.vu('T_1') ? 'Les périodes s’allument une à une.' : ''),
+        B.vu('photo') ? 'En bas : la corde peinte à un instant, x de 0 à 1,4 m.' : '',
+        B.vu('longueur') ? 'Trois longueurs d’onde comptées 1, 2, 3 ; écrit 3λ = 1,2 m → λ = 0,40 m.' : (B.vu('lambda_1') ? 'Les longueurs d’onde s’allument une à une.' : ''),
+        B.vu('relation') ? 'Colonne : λ = v · T ; v = λ/T = 0,40/0,10 ; encadré vert v = 4,0 m/s ; N = 1/T = 10 Hz.' : '',
+        B.vu('piege') ? 'En rose : T sur l’axe des temps, λ sur l’axe des distances.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'film', texte: 'Le film d’un point : y en fonction du temps.' }, { repere: 'periode', texte: 'Entre deux crêtes voisines : une période T.' }, { repere: 'photo', texte: 'La photo de la corde : y en fonction de x.' }, { repere: 'longueur_onde', texte: 'Entre deux crêtes voisines : une longueur d’onde λ.' }, { repere: 'relation', texte: 'λ = v·T, donc v = λ/T = 4 m/s.' }],
+    },
+    phase: {
+      label: 'En phase, en opposition de phase', dessiner: phaseVue,
+      consigne: 'Regarde M, P et Q : où sont-ils au même instant ?',
+      fin: 'd = kλ : en phase ; d = (k + ½)λ : opposition de phase.',
+      texte: 'Croquis calculé : la corde à un instant, λ = 0,40 m. M (x = 0,1 m) et P (x = 0,5 m), séparés de d = λ, sont tous deux sur une crête : ils vibrent en phase. M et Q (x = 0,3 m), séparés de d = λ/2, sont l’un sur une crête, l’autre dans un creux : opposition de phase. En bas, les films : y_M(t) et y_P(t) confondus ; y_M(t) et y_Q(t) opposés. Règle : d = kλ → en phase ; d = (k + ½)λ → opposition. Exemple : d = 1,0 m, λ = 0,40 m, d/λ = 2,5 → opposition. Piège : si d/λ n’est ni entier ni demi-entier, ni l’un ni l’autre.',
+      voir: B => ['Croquis de la corde.',
+        B.vu('corde') ? 'La corde peinte à un instant, x de 0 à 0,9 m.' : '',
+        B.vu('points') ? 'Trois perles : M et P (jaunes) sur des crêtes, Q (orange) dans un creux.' : '',
+        B.vu('en_phase') ? 'Cote jaune d = λ entre M et P.' : '',
+        B.vu('opposition') ? 'Cote orange d = λ/2 entre M et Q.' : '',
+        B.vu('films_phase') ? 'En bas à gauche : y_M(t) et y_P(t) confondus, « en phase ».' : '',
+        B.vu('films_opposition') ? 'En bas au milieu : y_M(t) et y_Q(t) opposés, « opposition de phase ».' : '',
+        B.vu('regle') ? 'Colonne : d = k·λ → en phase ; d = (k + 1/2)·λ → opposition.' : '',
+        B.vu('exemple') ? 'd = 1,0 m, λ = 0,40 m, d/λ = 2,5 ; encadré vert : opposition.' : '',
+        B.vu('piege') ? 'En rose : d/λ ni entier ni demi-entier : ni l’un ni l’autre.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'en_phase', texte: 'M et P sont à une longueur d’onde : même état au même instant.' }, { repere: 'opposition', texte: 'M et Q sont à une demi-longueur d’onde : l’un en haut, l’autre en bas.' }, { repere: 'films_opposition', texte: 'Leurs films sont opposés.' }, { repere: 'exemple', texte: 'On calcule d/λ : 2,5, un demi-entier, donc opposition de phase.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

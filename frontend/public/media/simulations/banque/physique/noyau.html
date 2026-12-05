@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le noyau et ses désintégrations — croquis</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="banque.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Croquis : la composition d’un noyau et les isotopes, les quatre désintégrations avec les lois de Soddy, ou une famille radioactive sur le diagramme (N, Z)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="banque-commun.js"></script>
+<script>
+/*
+ * Banque du mode libre (décroissance radioactive, cours phys_ch4_radioactivite) — croquis légendés :
+ *  - vue « noyau » (C1) : le noyau de carbone 12 peint (Lexique.noyau : 6 protons roses, 6 neutrons gris), la notation
+ *    ¹²₆C (A en jaune, Z en rose), N = A − Z ; puis les isotopes ¹²₆C, ¹³₆C, ¹⁴₆C (même Z, N différent).
+ *  - vue « quatre » (C4) : α (²²⁶₈₈Ra → ²²²₈₆Rn + ⁴₂He), β⁻ (¹⁴₆C → ¹⁴₇N + ⁰₋₁e), β⁺ (³⁰₁₅P → ³⁰₁₄Si + ⁰₁e),
+ *    γ (⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ), chacune avec la conservation de A et de Z (lois de Soddy).
+ *  - vue « famille » (C5) : la famille de l'uranium 238 sur le diagramme (N, Z), Z en abscisse, N en ordonnée (comme
+ *    le cours) : 14 désintégrations, chaque flèche s'allume avec son numéro (8 α, −2 sur Z et sur N ; 6 β⁻, +1 sur Z,
+ *    −1 sur N) jusqu'au plomb 206 ; puis le bilan : 238 = 206 + 4x → x = 8 ; 92 = 82 + 2x − y → y = 6.
+ *  - vue « segre » (C2) : le diagramme (N, Z), Z de 0 à 100 ; la droite N = Z en pointillé ; la vallée de stabilité
+ *    tracée par la relation empirique des noyaux stables Z = A/(1,98 + 0,0155·A^(2/3)) (N ≈ Z pour les noyaux légers,
+ *    N > Z ensuite, jusqu'à ²⁰⁹₈₃Bi) ; les trois zones : au-dessus (trop de neutrons) β⁻, au-dessous (trop de protons)
+ *    β⁺, noyaux lourds (A > 200) α, chacune avec sa flèche (β⁻ : Z + 1, N − 1 ; β⁺ : Z − 1, N + 1 ; α : Z − 2, N − 2)
+ *    qui ramène vers la vallée ; exemples ¹⁴₆C (β⁻), ³⁰₁₅P (β⁺), ²³⁸₉₂U (α).
+ * Couleurs de la charte : A et titres jaune, Z et proton rose, α orange, électron cyan, positon rose, γ violet.
+ */
+const { pointille, resultat } = window.BanquePhysique;
+const L = window.Lexique;
+
+/* notation ᴬ_Z X avec A jaune, Z rose, X blanc (taille t) ; renvoie le x de fin */
+function notation(c, X, A, Z, x, y, t, couleurX = 'blanc') {
+  const p = t * .6, w = Math.max(c.largeurTexte(String(A), p), c.largeurTexte(String(Z), p)), xs = x + w + 2;
+  c.texte(String(A), xs - 1, y - t * .42, { taille: p, couleur: 'jaune', align: 'right' });
+  c.texte(String(Z).replace('-', '−'), xs - 1, y + t * .22, { taille: p, couleur: 'rose', align: 'right' });
+  c.texte(X, xs, y, { taille: t, couleur: couleurX });
+  return xs + c.largeurTexte(X, t);
+}
+
+function noyau(c, B) {
+  c.texte('Le noyau : A nucléons, dont Z protons', 26, 32, { couleur: 'jaune', taille: 20 });
+  B.peint(ctx => L.noyau(ctx, 140, 170, 6, 6, { r: 15 }));
+  c.texte('noyau de carbone 12', 140, 268, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('noyau', 60, 90, 160, 165, 'le noyau : 6 protons et 6 neutrons');
+  B.marque('noyau');
+  const xe = notation(c, 'C', 12, 6, 268, 186, 76);
+  c.repere('notation', 262, 104, xe - 256, 110, 'la notation ¹²₆C');
+  B.marque('notation');
+  const CX = 430;
+  c.fleche(CX - 12, 104, 318, 128, { couleur: 'jaune', largeur: 2 });
+  c.texte('A = 12 : nombre de nucléons', CX, 108, { couleur: 'jaune', taille: 18 });
+  c.fleche(CX - 12, 196, 318, 198, { couleur: 'rose', largeur: 2 });
+  c.texte('Z = 6 : nombre de protons', CX, 200, { couleur: 'rose', taille: 18 });
+  c.texte('N = A − Z = 12 − 6 = 6 neutrons', CX, 252, { couleur: 'blanc', taille: 18 });
+  c.repere('nombres', CX - 8, 84, 320, 180, 'A, Z et N = A − Z');
+  B.marque('nombres');
+  // isotopes
+  c.texte('Trois noyaux de carbone :', 26, 300, { couleur: 'blanc', taille: 17 });
+  const ISO = [[120, 6], [270, 7], [420, 8]];
+  for (const [x, n] of ISO) {
+    B.peint(ctx => L.noyau(ctx, x, 344, 6, n, { r: 6.5 }), .25);
+    notation(c, 'C', 6 + n, 6, x + 40, 360, 26);
+  }
+  c.repere('isotopes', 70, 310, 430, 80, 'trois isotopes du carbone');
+  B.marque('isotopes');
+  resultat(c, 'isotopes : même Z,', 546, 336, { taille: 18 });
+  c.texte('A différent (N différent)', 546, 372, { couleur: 'vert', taille: 16 });
+  c.texte('⚠ Z fixe l’élément', 546, 402, { couleur: 'rose', taille: 16 });
+  B.marque('conclusion');
+}
+
+const DESINT = [
+  { type: 'α', txt: '²²⁶₈₈Ra → ²²²₈₆Rn + ⁴₂He', coul: 'orange', eq: '[226,88]Ra → [222,86]Rn + ', part: '[4,2]He', l1: 'A : 226 = 222 + 4 ;  Z : 88 = 86 + 2', l2: 'un noyau d’hélium est émis' },
+  { type: 'β⁻', txt: '¹⁴₆C → ¹⁴₇N + ⁰₋₁e', coul: 'cyan', eq: '[14,6]C → [14,7]N + ', part: '[0,-1]e', l1: 'A : 14 = 14 + 0 ;  Z : 6 = 7 − 1', l2: 'dans le noyau : n → p + e⁻' },
+  { type: 'β⁺', txt: '³⁰₁₅P → ³⁰₁₄Si + ⁰₁e', coul: 'rose', eq: '[30,15]P → [30,14]Si + ', part: '[0,1]e', l1: 'A : 30 = 30 + 0 ;  Z : 15 = 14 + 1', l2: 'dans le noyau : p → n + e⁺' },
+  { type: 'γ', txt: '⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ', coul: 'violet', eq: '[60,28]Ni* → [60,28]Ni + ', part: 'γ', l1: 'A et Z ne changent pas', l2: 'le noyau fils excité se désexcite' },
+];
+function quatre(c, B) {
+  c.texte('On conserve A et Z (lois de Soddy)', 26, 32, { couleur: 'jaune', taille: 20 });
+  DESINT.forEach((d, k) => {
+    const y = 104 + k * 78;
+    c.texte(d.type, 30, y, { couleur: d.coul, taille: 28 });
+    const xf = c.noyaux(d.eq, 88, y, { taille: 23, couleur: 'blanc' });
+    if (d.part === 'γ') c.texte('γ', xf, y, { couleur: d.coul, taille: 25 });
+    else c.noyaux(d.part, xf, y, { taille: 23, couleur: d.coul });
+    c.texte(d.l1, 470, y - 8, { couleur: 'blanc', taille: 16 });
+    c.texte(d.l2, 470, y + 16, { couleur: 'faible', taille: 15 });
+    c.repere('desintegration_' + ['alpha', 'beta_moins', 'beta_plus', 'gamma'][k], 22, y - 34, 728, 60, `désintégration ${d.type}`);
+    B.marque(['alpha', 'beta_moins', 'beta_plus', 'gamma'][k]);
+    c.pause(.4);
+  });
+  c.texte('⚠ β⁻ : Z augmente de 1 ; β⁺ : Z diminue de 1 ; A ne change pas', 30, 404, { couleur: 'rose', taille: 16 });
+  B.marque('piege');
+}
+
+/* famille de l'uranium 238 : Z en abscisse, N en ordonnée */
+const FX = Z => 70 + (Z - 80) * 33, FY = N => 384 - (N - 122) * 12.4;
+const CHAINE = [[92, 146], [90, 144], [91, 143], [92, 142], [90, 140], [88, 138], [86, 136], [84, 134], [82, 132], [83, 131], [84, 130], [82, 128], [83, 127], [84, 126], [82, 124]];
+function famille(c, B) {
+  c.texte('La famille de l’uranium 238', 26, 30, { couleur: 'jaune', taille: 20 });
+  c.fleche(FX(80), FY(122), FX(93.4), FY(122), { couleur: 'faible', largeur: 1.8 }).fleche(FX(80), FY(122), FX(80), FY(148.5), { couleur: 'faible', largeur: 1.8 });
+  for (let Z = 82; Z <= 92; Z += 2) { c.ligne(FX(Z), FY(122) - 4, FX(Z), FY(122) + 4, { couleur: 'faible', duree: .03 }); c.texte(String(Z), FX(Z), FY(122) + 20, { couleur: 'faible', taille: 15, align: 'center', duree: .08 }); }
+  for (let N = 125; N <= 145; N += 5) { c.ligne(FX(80) - 4, FY(N), FX(80) + 4, FY(N), { couleur: 'faible', duree: .03 }); c.texte(String(N), FX(80) - 8, FY(N) + 5, { couleur: 'faible', taille: 15, align: 'right', duree: .08 }); }
+  c.texte('Z', FX(93.4) - 4, FY(122) + 24, { couleur: 'rose', taille: 18 }).texte('N', FX(80) + 10, FY(148.5) + 6, { couleur: 'blanc', taille: 18 });
+  c.repere('diagramme', FX(80), FY(148), FX(94) - FX(80), FY(122) - FY(148), 'le diagramme (N, Z)');
+  for (const [Z, N] of CHAINE) c.point(FX(Z), FY(N), 4, 'blanc');
+  notation(c, 'U', 238, 92, FX(92) + 10, FY(146) + 6, 20);
+  notation(c, 'Pb', 206, 82, FX(82) - 58, FY(124) + 8, 20);
+  B.marque('noyaux');
+  let na = 0, nb = 0;
+  for (let k = 0; k < CHAINE.length - 1; k++) {
+    const [Z1, N1] = CHAINE[k], [Z2, N2] = CHAINE[k + 1], alpha = Z2 === Z1 - 2;
+    const x1 = FX(Z1), y1 = FY(N1), x2 = FX(Z2), y2 = FY(N2), ux = (x2 - x1) / Math.hypot(x2 - x1, y2 - y1), uy = (y2 - y1) / Math.hypot(x2 - x1, y2 - y1);
+    c.fleche(x1 + ux * 6, y1 + uy * 6, x2 - ux * 6, y2 - uy * 6, { couleur: alpha ? 'orange' : 'cyan', largeur: 2.4, tete: 8 });
+    const n = alpha ? ++na : ++nb, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    // le numéro, à côté de sa flèche : α au-dessus à gauche, β⁻ en dessous à gauche (loin de la flèche α suivante)
+    c.texte(String(n), mx + (alpha ? -12 : -10), my + (alpha ? -11 : 18), { couleur: alpha ? 'orange' : 'cyan', taille: 15, align: 'center' });
+    B.marque(alpha ? `alpha_${n}` : `beta_${n}`);
+    c.pause(.25);
+  }
+  c.repere('fleches', FX(81), FY(147), FX(93) - FX(81), FY(123) - FY(147), '14 désintégrations');
+  B.marque('chaine');
+  const CX = 548;
+  c.texte('α : Z − 2, N − 2', CX, 70, { couleur: 'orange', taille: 17 });
+  c.texte('β⁻ : Z + 1, N − 1', CX, 94, { couleur: 'cyan', taille: 17 });
+  c.noyaux('[238,92]U → [206,82]Pb', CX, 140, { taille: 19 });
+  c.texte('+ x', CX + 10, 176, { taille: 19, couleur: 'blanc' });
+  c.noyaux('[4,2]He', CX + 44, 176, { taille: 19, couleur: 'orange' });
+  c.texte('+ y', CX + 100, 176, { taille: 19, couleur: 'blanc' });
+  c.noyaux('[0,-1]e', CX + 134, 176, { taille: 19, couleur: 'cyan' });
+  c.repere('equation', CX - 8, 112, 205, 76, 'l’équation bilan');
+  B.marque('equation');
+  c.texte('A : 238 = 206 + 4x', CX, 224, { couleur: 'blanc', taille: 17 });
+  c.texte('x = 8', CX + 20, 250, { couleur: 'vert', taille: 19 });
+  c.texte('Z : 92 = 82 + 2x − y', CX, 290, { couleur: 'blanc', taille: 17 });
+  c.texte('y = 6', CX + 20, 316, { couleur: 'vert', taille: 19 });
+  c.repere('systeme', CX - 8, 202, 205, 124, 'A puis Z : x = 8, y = 6');
+  B.marque('systeme');
+  resultat(c, '8 α et 6 β⁻', CX, 368, { taille: 21 });
+  c.texte('⚠ A d’abord (β⁻ ne change pas A)', CX - 8, 408, { couleur: 'rose', taille: 15 });
+  B.marque('bilan');
+}
+
+/* diagramme (N, Z) : Z en abscisse (0 → 100), N en ordonnée (0 → 150) */
+const SX = Z => 70 + Z * 3.5, SY = N => 386 - N * 2.25;
+const vallee = A => { const Z = A / (1.98 + 0.0155 * Math.pow(A, 2 / 3)); return [Z, A - Z]; };
+function segre(c, B) {
+  c.texte('Le diagramme (N, Z) et la vallée de stabilité', 26, 30, { couleur: 'jaune', taille: 20 });
+  c.fleche(SX(0), SY(0), SX(104), SY(0), { couleur: 'faible', largeur: 1.8 }).fleche(SX(0), SY(0), SX(0), SY(146), { couleur: 'faible', largeur: 1.8 });
+  for (let Z = 20; Z <= 100; Z += 20) { c.ligne(SX(Z), SY(0) - 4, SX(Z), SY(0) + 4, { couleur: 'faible', duree: .03 }); c.texte(String(Z), SX(Z), SY(0) + 20, { couleur: 'faible', taille: 15, align: 'center', duree: .08 }); }
+  for (let N = 50; N <= 150; N += 50) { c.ligne(SX(0) - 4, SY(N), SX(0) + 4, SY(N), { couleur: 'faible', duree: .03 }); c.texte(String(N), SX(0) - 8, SY(N) + 5, { couleur: 'faible', taille: 15, align: 'right', duree: .08 }); }
+  c.texte('Z', SX(104) + 6, SY(0) + 6, { couleur: 'rose', taille: 18 }).texte('N', SX(0) + 10, SY(146) + 6, { couleur: 'blanc', taille: 18 });
+  pointille(c, SX(0), SY(0), SX(100), SY(100), { couleur: 'faible' });
+  c.texte('N = Z', SX(62), SY(62) + 22, { couleur: 'faible', taille: 15 });
+  c.repere('axes', SX(0), SY(146), SX(104) - SX(0), SY(0) - SY(146), 'le diagramme (N, Z)');
+  B.marque('axes');
+  // la vallée : bande claire le long des noyaux stables
+  B.peint(ctx => {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(236,233,220,.28)'; ctx.lineWidth = 14; ctx.beginPath();
+    for (let A = 2; A <= 209; A += 1) { const [Z, N] = vallee(A); if (A === 2) ctx.moveTo(SX(Z), SY(N)); else ctx.lineTo(SX(Z), SY(N)); }
+    ctx.stroke(); ctx.restore();
+  });
+  c.courbe(u => { const [Z, N] = vallee(2 + 207 * u); return [SX(Z), SY(N)]; }, 200, { couleur: 'blanc', largeur: 2 });
+  c.texte('noyaux stables', SX(46), SY(80), { couleur: 'blanc', taille: 15, align: 'right' });
+  c.repere('vallee', SX(0), SY(130), SX(84) - SX(0), SY(0) - SY(130), 'la vallée de stabilité');
+  B.marque('vallee');
+  // les trois zones, avec leur flèche de déplacement
+  const zone = (nom, Z, N, dZ, dN, coul, lib, ex, dx, dy) => {
+    c.point(SX(Z), SY(N), 5, coul);
+    c.fleche(SX(Z), SY(N), SX(Z + dZ), SY(N + dN), { couleur: coul, largeur: 2.6, tete: 9 });
+    c.texte(lib, SX(Z) + dx, SY(N) + dy, { couleur: coul, taille: 18 });
+    if (ex) c.noyaux(ex, SX(Z) + dx, SY(N) + dy + 24, { taille: 16, couleur: coul });
+    c.repere(nom, SX(Z) - 30, SY(N) - 30, 120, 70, lib);
+    B.marque(nom); c.pause(.3);
+  };
+  zone('zone_beta_moins', 30, 58, 8, -8, 'cyan', 'β⁻', '', -40, -10);
+  zone('zone_beta_plus', 52, 50, -8, 8, 'rose', 'β⁺', '', 18, 22);
+  zone('zone_alpha', 92, 146, -8, -8, 'orange', 'α', '[238,92]U', 14, 8);
+  const CX = 500;
+  c.texte('Z < 20 : N ≈ Z', CX, 76, { couleur: 'blanc', taille: 17 });
+  c.texte('noyaux plus lourds : N > Z', CX, 102, { couleur: 'blanc', taille: 17 });
+  c.repere('regle', CX - 8, 56, 250, 56, 'N ≈ Z puis N > Z');
+  B.marque('regle');
+  c.texte('au-dessus : trop de neutrons', CX, 150, { couleur: 'cyan', taille: 16 });
+  c.texte('→ β⁻ : Z + 1, N − 1', CX + 14, 174, { couleur: 'cyan', taille: 16 });
+  c.noyaux('ex. [14,6]C', CX + 190, 174, { taille: 16, couleur: 'cyan' });
+  c.texte('au-dessous : trop de protons', CX, 214, { couleur: 'rose', taille: 16 });
+  c.texte('→ β⁺ : Z − 1, N + 1', CX + 14, 238, { couleur: 'rose', taille: 16 });
+  c.noyaux('ex. [30,15]P', CX + 190, 238, { taille: 16, couleur: 'rose' });
+  c.texte('très lourds (A > 200)', CX, 278, { couleur: 'orange', taille: 16 });
+  c.texte('→ α : Z − 2, N − 2', CX + 14, 302, { couleur: 'orange', taille: 16 });
+  c.repere('zones', CX - 8, 130, 250, 182, 'les trois zones');
+  B.marque('zones');
+  resultat(c, 'chaque flèche ramène vers la vallée', CX, 348, { taille: 16 });
+  c.texte('⚠ sur ce diagramme, Z est en abscisse', CX - 4, 398, { couleur: 'rose', taille: 15 });
+  B.marque('piege');
+}
+
+window.BanquePhysique.page({
+  id: 'banque_phys_noyau', titre: 'Le noyau et ses désintégrations', defaut: 'noyau',
+  vues: {
+    noyau: {
+      label: 'Composition d’un noyau et isotopes', dessiner: noyau,
+      consigne: 'Regarde le noyau et sa notation.',
+      fin: '¹²₆C : 12 nucléons, 6 protons, 6 neutrons ; isotopes : même Z, A différent.',
+      texte: 'Croquis : le noyau de carbone 12 peint (6 protons roses « + », 6 neutrons gris), sa notation ¹²₆C (A = 12 en jaune : nombre de nucléons ; Z = 6 en rose : nombre de protons) et N = A − Z = 6 neutrons. En bas : trois noyaux de carbone ¹²₆C, ¹³₆C, ¹⁴₆C, isotopes : même Z = 6, A (donc N) différent. Piège : c’est Z qui fixe l’élément.',
+      voir: B => ['Croquis du noyau.',
+        B.vu('noyau') ? 'Un noyau peint de 6 protons roses et 6 neutrons gris (carbone 12).' : '',
+        B.vu('notation') ? 'La notation ¹²₆C en grand (12 en jaune, 6 en rose).' : '',
+        B.vu('nombres') ? 'Écrit : A = 12 nombre de nucléons (jaune), Z = 6 nombre de protons (rose), N = A − Z = 12 − 6 = 6 neutrons.' : '',
+        B.vu('isotopes') ? 'Trois petits noyaux : ¹²₆C, ¹³₆C, ¹⁴₆C.' : '',
+        B.vu('conclusion') ? 'Encadré vert : isotopes : même Z, A différent (N différent) ; en rose : Z fixe l’élément.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'noyau', texte: 'Le noyau : des protons roses et des neutrons gris.' }, { repere: 'notation', texte: 'En haut A, le nombre de nucléons ; en bas Z, le nombre de protons.' }, { repere: 'nombres', texte: 'Les neutrons : N = A − Z.' }, { repere: 'isotopes', texte: 'Même Z, donc même élément, mais pas le même nombre de neutrons : des isotopes.' }],
+    },
+    quatre: {
+      label: 'Les désintégrations α, β⁻, β⁺ et γ', dessiner: quatre,
+      consigne: 'Regarde chaque désintégration : A et Z se conservent.',
+      fin: 'α : ⁴₂He ; β⁻ : ⁰₋₁e ; β⁺ : ⁰₁e ; γ : A et Z inchangés.',
+      texte: 'Croquis : les quatre équations, avec la conservation du nombre de nucléons A et du nombre de charge Z (lois de Soddy). α : ²²⁶₈₈Ra → ²²²₈₆Rn + ⁴₂He (226 = 222 + 4 ; 88 = 86 + 2). β⁻ : ¹⁴₆C → ¹⁴₇N + ⁰₋₁e (6 = 7 − 1 ; dans le noyau n → p + e⁻). β⁺ : ³⁰₁₅P → ³⁰₁₄Si + ⁰₁e (15 = 14 + 1 ; p → n + e⁺). γ : ⁶⁰₂₈Ni* → ⁶⁰₂₈Ni + γ (A et Z inchangés, le noyau fils excité se désexcite). Piège : β⁻ augmente Z de 1, β⁺ le diminue de 1.',
+      voir: B => ['Quatre lignes à la craie.',
+        ...DESINT.map((d, k) => B.vu(['alpha', 'beta_moins', 'beta_plus', 'gamma'][k]) ? `${d.type} : ${d.txt} ; ${d.l1} ; ${d.l2}.` : ''),
+        B.vu('piege') ? 'En rose : β⁻ : Z augmente de 1 ; β⁺ : Z diminue de 1 ; A ne change pas.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'desintegration_alpha', texte: 'α : le noyau perd un noyau d’hélium, A diminue de 4 et Z de 2.' }, { repere: 'desintegration_beta_moins', texte: 'β⁻ : un électron sort, Z augmente de 1.' }, { repere: 'desintegration_beta_plus', texte: 'β⁺ : un positon sort, Z diminue de 1.' }, { repere: 'desintegration_gamma', texte: 'γ : le noyau excité se calme, A et Z ne changent pas.' }],
+    },
+    famille: {
+      label: 'Famille radioactive : nombre de α et de β⁻', dessiner: famille,
+      consigne: 'Compte les flèches : α en orange, β⁻ en bleu.',
+      fin: 'De ²³⁸₉₂U à ²⁰⁶₈₂Pb : 8 α et 6 β⁻.',
+      texte: 'Croquis : la famille de l’uranium 238 sur le diagramme (N, Z) (Z en abscisse, N en ordonnée), de ²³⁸₉₂U à ²⁰⁶₈₂Pb. Chaque flèche s’allume avec son numéro : 8 flèches α orange (Z − 2, N − 2) et 6 flèches β⁻ cyan (Z + 1, N − 1). Bilan : ²³⁸₉₂U → ²⁰⁶₈₂Pb + x ⁴₂He + y ⁰₋₁e ; A : 238 = 206 + 4x donc x = 8 ; Z : 92 = 82 + 2x − y donc y = 6. Piège : commencer par A (β⁻ ne change pas A).',
+      voir: B => ['Le diagramme (N, Z) de Z = 80 à 94 et N = 122 à 148, 15 noyaux en points blancs de ²³⁸₉₂U (en haut à droite) à ²⁰⁶₈₂Pb (en bas à gauche).',
+        B.vu('chaine') ? '14 flèches numérotées : 8 α orange, 6 β⁻ cyan.' : (B.vu('alpha_1') ? 'Les flèches s’allument une à une avec leur numéro.' : ''),
+        B.vu('equation') ? 'Colonne : α : Z − 2, N − 2 ; β⁻ : Z + 1, N − 1 ; ²³⁸₉₂U → ²⁰⁶₈₂Pb + x ⁴₂He + y ⁰₋₁e.' : '',
+        B.vu('systeme') ? 'A : 238 = 206 + 4x, x = 8 ; Z : 92 = 82 + 2x − y, y = 6.' : '',
+        B.vu('bilan') ? 'Encadré vert : 8 α et 6 β⁻ ; en rose : A d’abord.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'diagramme', texte: 'Chaque point est un noyau de la famille, de l’uranium 238 au plomb 206.' }, { repere: 'fleches', texte: 'Une flèche orange : une désintégration α ; une flèche bleue : une β⁻.' }, { repere: 'equation', texte: 'Le bilan : x particules α et y électrons.' }, { repere: 'systeme', texte: 'A donne x = 8, puis Z donne y = 6.' }],
+    },
+    segre: {
+      label: 'Le diagramme (N, Z) : vallée de stabilité et zones', dessiner: segre,
+      consigne: 'Regarde où est la vallée, puis les trois zones et leurs flèches.',
+      fin: 'Au-dessus de la vallée β⁻, au-dessous β⁺, noyaux lourds α.',
+      texte: 'Croquis : le diagramme (N, Z), Z en abscisse de 0 à 100, N en ordonnée de 0 à 150. La droite N = Z en pointillé ; la vallée de stabilité (bande claire) suit les noyaux stables : N ≈ Z pour Z < 20, puis N > Z (jusqu’au bismuth 209). Trois zones de noyaux instables : au-dessus de la vallée, trop de neutrons, désintégration β⁻ (Z + 1, N − 1), exemple ¹⁴₆C ; au-dessous, trop de protons, β⁺ (Z − 1, N + 1), exemple ³⁰₁₅P ; noyaux très lourds (A > 200), α (Z − 2, N − 2), exemple ²³⁸₉₂U. Chaque flèche ramène le noyau vers la vallée.',
+      voir: B => ['Le diagramme (N, Z) à la craie, Z en abscisse, N en ordonnée.',
+        B.vu('axes') ? 'Droite N = Z en pointillé.' : '',
+        B.vu('vallee') ? 'La vallée de stabilité en bande claire : sur N = Z au début, puis au-dessus de N = Z.' : '',
+        B.vu('zone_beta_moins') ? 'Au-dessus de la vallée : point et flèche cyan β⁻ (vers le bas à droite).' : '',
+        B.vu('zone_beta_plus') ? 'Au-dessous : point et flèche rose β⁺ (vers le haut à gauche).' : '',
+        B.vu('zone_alpha') ? 'En haut à droite : flèche orange α (vers le bas à gauche), ²³⁸₉₂U.' : '',
+        B.vu('regle') ? 'Colonne : Z < 20 : N ≈ Z ; noyaux plus lourds : N > Z.' : '',
+        B.vu('zones') ? 'Au-dessus : trop de neutrons → β⁻ : Z + 1, N − 1 (ex. ¹⁴₆C) ; au-dessous : trop de protons → β⁺ : Z − 1, N + 1 (ex. ³⁰₁₅P) ; très lourds (A > 200) → α : Z − 2, N − 2.' : '',
+        B.vu('piege') ? 'Encadré vert : chaque flèche ramène vers la vallée ; en rose : Z en abscisse.' : ''].filter(Boolean).join(' '),
+      explication: [{ repere: 'vallee', texte: 'Les noyaux stables forment une vallée : N = Z au début, puis plus de neutrons que de protons.' }, { repere: 'zone_beta_moins', texte: 'Trop de neutrons : un neutron devient proton, c’est β⁻.' }, { repere: 'zone_beta_plus', texte: 'Trop de protons : un proton devient neutron, c’est β⁺.' }, { repere: 'zone_alpha', texte: 'Trop lourd : le noyau éjecte un noyau d’hélium, c’est α.' }],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
