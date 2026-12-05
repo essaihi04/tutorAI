@@ -1,0 +1,971 @@
+{
+ "deck_id": "math_ch4_primitives",
+ "matiere": "maths",
+ "titre": "Fonctions primitives",
+ "competences": [
+  {
+   "id": "K1",
+   "label": "Vérifier qu'une fonction est une primitive d'une autre sur un intervalle",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "tombe dans plus d'un sujet national sur deux (11 sur 20) : « montrer que F est une primitive de f sur I » ; erreurs : primitiver f au lieu de dériver F, oublier l'intervalle ou « F dérivable sur I »"
+  },
+  {
+   "id": "K2",
+   "label": "Justifier l'existence de primitives sur un intervalle",
+   "cle": false,
+   "difficile": false,
+   "pourquoi": "une ligne de rédaction (f continue sur un intervalle) dans les exercices bilan ; piège ℝ* qui n'est pas un intervalle, déjà bien couvert par les scènes du cours"
+  },
+  {
+   "id": "K3",
+   "label": "Déterminer toutes les primitives d'une fonction et la primitive qui vérifie une condition",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "la condition F(x₀) = y₀ tombe presque chaque année ; les élèves oublient « + k » avant de remplacer, ou ne voient pas pourquoi la constante est unique"
+  },
+  {
+   "id": "K4",
+   "label": "Utiliser le tableau des primitives usuelles et la linéarité",
+   "cle": true,
+   "difficile": false,
+   "pourquoi": "base de toutes les questions de primitives et du calcul intégral (semestre 2) ; erreurs de signe (−1/x, −cos x) et de coefficient (2√x, 1/a)"
+  },
+  {
+   "id": "K5",
+   "label": "Déterminer une primitive de la forme u′uⁿ ou u′uʳ en faisant apparaître u′",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "la forme la plus fréquente au national (type (ax + b)ⁿ, x(x² + 1)ⁿ) ; difficile : faire apparaître u′ en multipliant et divisant par un nombre, sans « prêter » x"
+  },
+  {
+   "id": "K6",
+   "label": "Déterminer une primitive des formes u′/u², u′/√u, u′·cos u, u′·sin u",
+   "cle": true,
+   "difficile": true,
+   "pourquoi": "tombe dans les exercices bilan (u′/u² surtout) ; confusions fréquentes entre −1/u et 2√u, oubli du moins de −cos u"
+  },
+  {
+   "id": "K7",
+   "label": "Reconnaître une dérivée de produit ou de quotient et transformer l'écriture avant de primitiver",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "erreur classique : primitiver un produit facteur par facteur ; reconnaître u′v + uv′ demande de l'entraînement"
+  },
+  {
+   "id": "K8",
+   "label": "Relier le signe de f aux variations de ses primitives et lire f comme la pente de F",
+   "cle": false,
+   "difficile": true,
+   "pourquoi": "lecture graphique où l'on confond la courbe de f et celle de F ; piège du zéro de f sans changement de signe ; prépare F(x) = ∫ₐˣ f(t)dt du semestre 2"
+  }
+ ],
+ "items": [
+  {
+   "id": "schema:math_derivation",
+   "competences": [
+    "K1",
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "le tableau des dérivées usuelles et des opérations, à lire à l'envers pour retrouver une primitive ou pour vérifier en dérivant",
+   "origine": "existant"
+  },
+  {
+   "id": "schema:math_integrales",
+   "competences": [
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "vue d'ensemble primitives usuelles + intégrale ; attention, déborde sur ln, exp et le calcul intégral (chapitres suivants)",
+   "origine": "existant"
+  },
+  {
+   "id": "scene:math_ch4_primitives/verifier-trois-lignes",
+   "type": "scene",
+   "titre": "Vérifier une primitive : trois lignes",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "la rédaction type écrite ligne par ligne (dérivable, F′ = f, conclusion) sur ]0 ; +∞[",
+   "notions": [
+    "vérifier une primitive",
+    "rédaction",
+    "F prime égale f"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=d3",
+    "caption": "Vérifier une primitive : trois lignes"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/verifier-produit",
+   "type": "scene",
+   "titre": "Vérifier quand F est un produit",
+   "competences": [
+    "K1",
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "vérification quand F = x sin x : u, u′, v, v′ écrits à part puis (uv)′",
+   "notions": [
+    "vérifier une primitive",
+    "dérivée d'un produit"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=d4",
+    "caption": "Vérifier quand F est un produit"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/marche-arriere",
+   "type": "scene",
+   "titre": "La marche arrière : de la dérivée vers la fonction",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "la définition vue comme le chemin inverse de la dérivation (x² → 2x, puis 2x → x²)",
+   "notions": [
+    "définition primitive",
+    "dériver à l'envers"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/marche.html?vue=marche",
+    "caption": "La marche arrière : de la dérivée vers la fonction"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/national-h-primitive",
+   "type": "scene",
+   "titre": "Type national : montrer que H est une primitive de h",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "l'exercice du national avec racine et même dénominateur, corrigé ligne par ligne",
+   "notions": [
+    "exercice national",
+    "montrer que H est une primitive",
+    "même dénominateur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=x1",
+    "caption": "Type national : montrer que H est une primitive de h"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/continuite-existence",
+   "type": "scene",
+   "titre": "Continue sur un intervalle : des primitives",
+   "competences": [
+    "K2"
+   ],
+   "methode": "animation",
+   "approche": "la propriété (f continue sur I ⇒ primitives) puis la rédaction sur un polynôme",
+   "notions": [
+    "existence des primitives",
+    "continuité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=e1",
+    "caption": "Continue sur un intervalle : des primitives"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/toujours-intervalle",
+   "type": "scene",
+   "titre": "Toujours sur un intervalle",
+   "competences": [
+    "K2",
+    "K4"
+   ],
+   "methode": "scene",
+   "approche": "l'axe réel coupé en 0 pour 1/x² : ℝ* n'est pas un intervalle, on travaille sur ]0 ; +∞[",
+   "notions": [
+    "intervalle",
+    "ℝ étoile",
+    "1 sur x carré"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/intervalle.html?vue=trou",
+    "caption": "Toujours sur un intervalle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/bilan-existence-forme",
+   "type": "scene",
+   "titre": "Exercice bilan : existence, formes, condition",
+   "competences": [
+    "K2",
+    "K6",
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "un exercice complet : continuité, forme u′/u², une seule constante, puis F(0) = 0",
+   "notions": [
+    "exercice bilan",
+    "u prime sur u carré",
+    "condition"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=x3",
+    "caption": "Exercice bilan : existence, formes, condition"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/famille-translation",
+   "type": "simulation",
+   "titre": "Une infinité de primitives",
+   "competences": [
+    "K3"
+   ],
+   "methode": "simulation",
+   "approche": "les courbes x² + k glissent verticalement, mêmes pentes au même x ; k se règle à la main",
+   "notions": [
+    "famille de primitives",
+    "F plus k",
+    "translation"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/famille.html?vue=famille",
+    "caption": "Une infinité de primitives"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/primitive-par-un-point",
+   "type": "simulation",
+   "titre": "La primitive qui passe par A",
+   "competences": [
+    "K3"
+   ],
+   "methode": "simulation",
+   "approche": "la courbe épaisse glisse depuis un essai jusqu'à passer par A(1 ; 3)",
+   "notions": [
+    "condition",
+    "primitive qui passe par un point",
+    "F(x0) = y0"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/famille.html?vue=point",
+    "caption": "La primitive qui passe par A"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/toutes-f-plus-k",
+   "type": "scene",
+   "titre": "Toutes les primitives : F + k",
+   "competences": [
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "la démonstration : (G − F)′ = 0 sur un intervalle donc G = F + k",
+   "notions": [
+    "toutes les primitives",
+    "constante"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=e4",
+    "caption": "Toutes les primitives : F + k"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/condition-f0",
+   "type": "scene",
+   "titre": "Forme u′uⁿ, puis la condition F(0) = 1",
+   "competences": [
+    "K3",
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "type national : primitive u′u² puis calcul de k avec F(0) = 1",
+   "notions": [
+    "condition",
+    "exercice national",
+    "u prime u puissance n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=x2",
+    "caption": "Forme u′uⁿ, puis la condition F(0) = 1"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/tableau-envers",
+   "type": "scene",
+   "titre": "Le tableau à l'envers",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "deux colonnes : je connais F je dérive / je connais f je remonte à F",
+   "notions": [
+    "tableau des primitives",
+    "dérivée à l'envers"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/tableau.html?vue=envers",
+    "caption": "Le tableau à l'envers"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/puissance-monter",
+   "type": "scene",
+   "titre": "Monter l'exposant, puis diviser",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "xⁿ → xⁿ⁺¹/(n + 1) sur x⁵, avec la vérification, et k → kx",
+   "notions": [
+    "primitive de x puissance n",
+    "monter l'exposant"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/tableau.html?vue=puissance",
+    "caption": "Monter l'exposant, puis diviser"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/inverse-moins",
+   "type": "scene",
+   "titre": "1/xⁿ : un moins apparaît",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "1/x² écrit x⁻², l'exposant monte à −1 : le moins de −1/x apparaît",
+   "notions": [
+    "primitive de 1 sur x carré",
+    "moins un sur x"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/tableau.html?vue=inverse",
+    "caption": "1/xⁿ : un moins apparaît"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/racines-puissance",
+   "type": "scene",
+   "titre": "Racines : passer en puissance",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "1/√x → 2√x vérifié en dérivant, puis xʳ et la racine cubique",
+   "notions": [
+    "primitive de 1 sur racine de x",
+    "x puissance r",
+    "racine"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/tableau.html?vue=racine",
+    "caption": "Racines : passer en puissance"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/cercle-cos-sin",
+   "type": "scene",
+   "titre": "cos et sin : le cercle",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "le cercle sin → cos → −sin → −cos : dériver dans un sens, primitiver dans l'autre",
+   "notions": [
+    "primitive de cos",
+    "primitive de sin",
+    "moins cos"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/cercle.html?vue=cercle",
+    "caption": "cos et sin : le cercle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/cos-ax-plus-b",
+   "type": "scene",
+   "titre": "cos(ax + b) : diviser par a",
+   "competences": [
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "le nombre collé à x entouré, on divise par a, vérification, fausse simplification barrée",
+   "notions": [
+    "cos(ax+b)",
+    "diviser par a"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/cercle.html?vue=ax_plus_b",
+    "caption": "cos(ax + b) : diviser par a"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/organigramme-methode",
+   "type": "scene",
+   "titre": "Par quoi commencer ? l'organigramme",
+   "competences": [
+    "K4",
+    "K7",
+    "K5"
+   ],
+   "methode": "scene",
+   "approche": "l'organigramme de choix de méthode : somme du tableau, forme composée, u′v + uv′, sinon transformer",
+   "notions": [
+    "choisir la méthode",
+    "organigramme",
+    "linéarité"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/organigramme.html?vue=organigramme",
+    "caption": "Par quoi commencer ? l'organigramme"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/bulle-u-prime",
+   "type": "scene",
+   "titre": "Voir u et sa dérivée : la bulle",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "u souligné, u′ dans une bulle reliée au facteur : la forme u′uⁿ se lit directement",
+   "notions": [
+    "forme u prime u puissance n",
+    "bulle u prime"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/bulle.html?vue=bulle",
+    "caption": "Voir u et sa dérivée : la bulle"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/bulle-il-manque-un-nombre",
+   "type": "scene",
+   "titre": "Il manque un nombre",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "il manque 2 : × 2/2, on ne prête qu'un nombre (cadre de l'erreur barrée)",
+   "notions": [
+    "faire apparaître u prime",
+    "multiplier et diviser",
+    "il manque un nombre"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/bulle.html?vue=facteur",
+    "caption": "Il manque un nombre"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/ax-plus-b-puissance",
+   "type": "scene",
+   "titre": "(2x − 1)³ : la bulle donne un nombre",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "le cas (ax + b)ⁿ, le plus fréquent, et la fausse primitive barrée",
+   "notions": [
+    "(ax+b) puissance n",
+    "forme u prime u puissance n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=c4",
+    "caption": "(2x − 1)³ : la bulle donne un nombre"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/racine-u-puissance-r",
+   "type": "scene",
+   "titre": "Une racine : on passe en puissance",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "u′uʳ avec une racine cubique, réécrite en puissance 1/3",
+   "notions": [
+    "u prime u puissance r",
+    "racine cubique"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=c5",
+    "caption": "Une racine : on passe en puissance"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/u-prime-sur-u-carre",
+   "type": "scene",
+   "titre": "u′/u² : un carré en bas",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "(−1/u)′ = u′/u² rappelé puis appliqué à x/(x² + 1)² en prêtant 2",
+   "notions": [
+    "u prime sur u carré",
+    "moins un sur u"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=c6",
+    "caption": "u′/u² : un carré en bas"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/u-prime-sur-racine-u",
+   "type": "scene",
+   "titre": "u′/√u : une racine en bas",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "(2√u)′ = u′/√u rappelé puis appliqué à x/√(x² + 1)",
+   "notions": [
+    "u prime sur racine de u",
+    "deux racine de u"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=c7",
+    "caption": "u′/√u : une racine en bas"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/trois-denominateurs",
+   "type": "scene",
+   "titre": "Même numérateur, trois dénominateurs",
+   "competences": [
+    "K6"
+   ],
+   "methode": "scene",
+   "approche": "le même numérateur sur u², sur √u et sur u : on compare les trois formes côte à côte",
+   "notions": [
+    "u prime sur u carré",
+    "u prime sur racine de u",
+    "comparer les formes"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/bulle.html?vue=trois",
+    "caption": "Même numérateur, trois dénominateurs"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/u-prime-cos-u",
+   "type": "scene",
+   "titre": "u′·cos u et u′·sin u",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "u′cos u → sin u sur πx cos(πx² + 3), avec la bulle",
+   "notions": [
+    "u prime cos u",
+    "u prime sin u"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=c9",
+    "caption": "u′·cos u et u′·sin u"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/produit-facteur-par-facteur",
+   "type": "scene",
+   "titre": "Un produit : facteur par facteur ?",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "l'essai (x²/2)·sin x dérivé et barré : un produit ne se primitive pas facteur par facteur",
+   "notions": [
+    "primitive d'un produit",
+    "erreur facteur par facteur"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=l2",
+    "caption": "Un produit : facteur par facteur ?"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/transformer-ecriture",
+   "type": "scene",
+   "titre": "Transformer l'écriture avant de primitiver",
+   "competences": [
+    "K7",
+    "K4"
+   ],
+   "methode": "animation",
+   "approche": "(x² + 1)/x² séparé en 1 + 1/x² avant de primitiver",
+   "notions": [
+    "transformer l'écriture",
+    "séparer une fraction"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=l3",
+    "caption": "Transformer l'écriture avant de primitiver"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/reconnaitre-produit",
+   "type": "scene",
+   "titre": "u′v + uv′ : la dérivée d'un produit lue à l'envers",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "sin x + x cos x découpé en u′v + uv′ : primitive x sin x",
+   "notions": [
+    "u prime v plus u v prime",
+    "dérivée d'un produit"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=r1",
+    "caption": "u′v + uv′ : la dérivée d'un produit lue à l'envers"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/reconnaitre-quotient",
+   "type": "scene",
+   "titre": "(u′v − uv′)/v² : la dérivée d'un quotient",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "reconnaître u′v − uv′ sur v² avec u = x², v = x + 1",
+   "notions": [
+    "dérivée d'un quotient",
+    "u sur v"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/calculs.html?vue=r2",
+    "caption": "(u′v − uv′)/v² : la dérivée d'un quotient"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/pente-f-de-F",
+   "type": "simulation",
+   "titre": "La courbe de f est la pente de F",
+   "competences": [
+    "K8"
+   ],
+   "methode": "simulation",
+   "approche": "deux repères superposés, un trait vertical à glisser : f(x) est la pente de F au même x",
+   "notions": [
+    "f est la pente de F",
+    "signe de f",
+    "variations de F"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/pente.html?vue=pente",
+    "caption": "La courbe de f est la pente de F"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "scene:math_ch4_primitives/tableau-variations-F",
+   "type": "scene",
+   "titre": "Signe de f, variations de F",
+   "competences": [
+    "K8"
+   ],
+   "methode": "animation",
+   "approche": "du signe de f(x) = 3 − x au tableau de variations de F, avec la courbe de f à côté",
+   "notions": [
+    "tableau de variations",
+    "signe de f",
+    "maximum de F"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/maths/primitives-tableau/variations.html?vue=complet",
+    "caption": "Signe de f, variations de F"
+   },
+   "origine": "verse"
+  },
+  {
+   "id": "schema:math_ch4_croquis_verifier_primitive",
+   "titre": "Vérifier une primitive : on dérive F, en trois lignes",
+   "competences": [
+    "K1"
+   ],
+   "methode": "croquis",
+   "approche": "une seule figure fixe : le bon sens (dériver F, flèche verte) contre le mauvais (primitiver f, en rose) et la rédaction en trois lignes",
+   "notions": [
+    "vérifier une primitive",
+    "rédaction",
+    "intervalle"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch4_croquis_famille_translation",
+   "titre": "Les primitives F + k : une seule passe par A",
+   "competences": [
+    "K3"
+   ],
+   "methode": "croquis",
+   "approche": "courbes calculées F + k, tangentes parallèles au même x et le calcul de k pour A(0 ; 1) sur la même figure",
+   "notions": [
+    "F plus k",
+    "translation verticale",
+    "condition F(x0) = y0",
+    "primitive qui passe par un point"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch4_croquis_tableau_primitives",
+   "titre": "Le tableau des primitives usuelles",
+   "competences": [
+    "K4"
+   ],
+   "methode": "croquis",
+   "approche": "le tableau complet du programme avec intervalles, les signes et nombres piégeux en rose, la linéarité en bas",
+   "notions": [
+    "tableau des primitives",
+    "primitives usuelles",
+    "linéarité"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch4_croquis_faire_apparaitre_u_prime",
+   "titre": "La forme u′uⁿ : faire apparaître u′ en quatre étapes",
+   "competences": [
+    "K5"
+   ],
+   "methode": "croquis",
+   "approche": "la recette en quatre étapes numérotées sur x(x² + 1)³, u en cyan et u′ en orange, vérification en dérivant",
+   "notions": [
+    "faire apparaître u prime",
+    "multiplier et diviser",
+    "u prime u puissance n"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch4_croquis_formes_composees",
+   "titre": "Les formes composées u′uⁿ, u′/u², u′/√u, u′cos u, u′sin u",
+   "competences": [
+    "K5",
+    "K6"
+   ],
+   "methode": "croquis",
+   "approche": "les six formes composées dans un tableau avec un exemple chacune (même u) et les pièges en rose",
+   "notions": [
+    "formes composées",
+    "u prime sur u carré",
+    "u prime sur racine de u",
+    "u prime cos u"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch4_croquis_produit_reconnaitre",
+   "titre": "Un produit ne se primitive pas facteur par facteur",
+   "competences": [
+    "K7"
+   ],
+   "methode": "croquis",
+   "approche": "le contre-exemple x · x en rose à côté de la reconnaissance de (uv)′ et (u/v)′, puis les trois transformations",
+   "notions": [
+    "primitive d'un produit",
+    "u prime v plus u v prime",
+    "dérivée d'un quotient",
+    "transformer l'écriture"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "schema:math_ch4_croquis_signe_variations",
+   "titre": "Signe de f, variations de F",
+   "competences": [
+    "K8"
+   ],
+   "methode": "croquis",
+   "approche": "f = x²(x − 2) et F calculées l'une sous l'autre, tableau signe/variations et le piège du zéro double (pas d'extremum en 0)",
+   "notions": [
+    "signe de f",
+    "variations de F",
+    "extremum",
+    "tangente horizontale"
+   ],
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch4_primitives/verifier-deriver",
+   "type": "scene",
+   "titre": "Vérifier : on dérive F terme à terme",
+   "competences": [
+    "K1"
+   ],
+   "methode": "animation",
+   "approche": "chaque terme de F et sa dérivée s'allument l'un sous l'autre, on retrouve f, conclusion encadrée",
+   "notions": [
+    "vérifier une primitive",
+    "dériver terme à terme",
+    "F prime égale f"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/verifier.html?vue=deriver",
+    "caption": "Vérifier : on dérive F terme à terme"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch4_primitives/verifier-piege",
+   "type": "scene",
+   "titre": "Le piège : primitiver f et comparer",
+   "competences": [
+    "K1",
+    "K3"
+   ],
+   "methode": "animation",
+   "approche": "deux colonnes : la méthode fausse (primitiver f, conclusion fausse à cause du + 7) contre la juste (dériver F)",
+   "notions": [
+    "vérifier une primitive",
+    "erreur",
+    "constante",
+    "F plus k"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/verifier.html?vue=piege",
+    "caption": "Le piège : primitiver f et comparer"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch4_primitives/faire-apparaitre-u-prime",
+   "type": "scene",
+   "titre": "Faire apparaître u′ : il manque un nombre",
+   "competences": [
+    "K5"
+   ],
+   "methode": "animation",
+   "approche": "un autre exemple, x²(x³ + 2)⁴ : x² et 3x² s'allument, le 3 qui manque, puis la vérification en dérivant",
+   "notions": [
+    "faire apparaître u prime",
+    "il manque un nombre",
+    "u prime u puissance n"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/formes.html?vue=apparaitre",
+    "caption": "Faire apparaître u′ : il manque un nombre"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch4_primitives/pourquoi-moins-et-deux",
+   "type": "scene",
+   "titre": "Pourquoi −1/u et 2√u ? On dérive, on lit à l'envers",
+   "competences": [
+    "K6"
+   ],
+   "methode": "animation",
+   "approche": "les deux formes côte à côte, chaque piège (le moins, le 2) justifié en dérivant, puis u′cos u et u′sin u",
+   "notions": [
+    "u prime sur u carré",
+    "u prime sur racine de u",
+    "moins un sur u",
+    "deux racine de u",
+    "u prime sin u"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/formes.html?vue=pourquoi",
+    "caption": "Pourquoi −1/u et 2√u ? On dérive, on lit à l'envers"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch4_primitives/reconnaitre-produit",
+   "type": "scene",
+   "titre": "Reconnaître u′v + uv′ = (uv)′",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "2x cos x − x² sin x : chaque terme de f s'allume avec u′v puis uv′, primitive x² cos x vérifiée",
+   "notions": [
+    "dérivée d'un produit",
+    "u prime v plus u v prime",
+    "reconnaître une dérivée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/reconnaitre.html?vue=produit",
+    "caption": "Reconnaître u′v + uv′ = (uv)′"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "anim:math_ch4_primitives/reconnaitre-quotient",
+   "type": "scene",
+   "titre": "Reconnaître (u′v − uv′)/v² = (u/v)′",
+   "competences": [
+    "K7"
+   ],
+   "methode": "animation",
+   "approche": "(x cos x − sin x)/x² reconnu comme (sin x / x)′, avec u, v écrits à part",
+   "notions": [
+    "dérivée d'un quotient",
+    "u sur v",
+    "reconnaître une dérivée"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/reconnaitre.html?vue=quotient",
+    "caption": "Reconnaître (u′v − uv′)/v² = (u/v)′"
+   },
+   "origine": "cree"
+  },
+  {
+   "id": "sim:math_ch4_primitives/construire-F-par-les-pentes",
+   "type": "simulation",
+   "titre": "Construire F avec les pentes données par f",
+   "competences": [
+    "K8",
+    "K3"
+   ],
+   "methode": "simulation",
+   "approche": "F se construit trait par trait avec la pente f(x) lue en bas ; on glisse A(0 ; k) et toute la courbe se translate",
+   "notions": [
+    "f est la pente de F",
+    "F prime égale f",
+    "variations de F",
+    "F plus k",
+    "condition F(0) = k"
+   ],
+   "ouvrir": {
+    "url": "/media/simulations/banque/math_ch4_primitives/pentes.html?vue=pentes",
+    "caption": "Construire F avec les pentes données par f"
+   },
+   "origine": "cree"
+  }
+ ]
+}
