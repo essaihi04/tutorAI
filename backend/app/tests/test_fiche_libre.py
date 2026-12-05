@@ -53,3 +53,23 @@ def test_une_nouvelle_notion_est_situee_par_la_matiere_et_le_titre_du_cours():
     bloc = fiche_libre.bloc_prompt("explique-moi la secousse musculaire", comp)
     assert "هادي فـ la SVT" in bloc and comp["deck_titre"] in bloc
     assert "SITUER" not in fiche_libre.bloc_prompt("et après ?", comp, nouvelle=False)
+
+
+def test_une_nouvelle_question_n_est_pas_une_reponse():
+    # 05/12/2026 (prod) : après une question du tuteur sur le muscle, ces demandes restaient sur le muscle
+    assert fiche_libre.nouvelle_question("الفرق بين transformation rapide و transformation lente")
+    assert fiche_libre.nouvelle_question("شرح ليا la glycolyse")
+    assert fiche_libre.nouvelle_question("c'est quoi la radioactivité")
+    assert not fiche_libre.nouvelle_question("l'ATP")          # une réponse
+    assert not fiche_libre.nouvelle_question("علاش ؟")         # relance vague : on reste sur la notion
+
+
+def test_la_chimie_n_est_pas_tiree_vers_le_muscle_par_le_contexte():
+    contexte = "شوف هاد la scène muscle grenouille glycolyse phosphocréatine fibres rapides lentes"
+    c = fiche_libre.trouver("الفرق بين transformation rapide و transformation lente", contexte, "")
+    assert c and c["deck_id"].startswith("phys_ch9")
+
+
+def test_le_ph_est_un_mot_du_cours():
+    c = fiche_libre.trouver("شنو هو le pH ؟")
+    assert c and c["matiere"] == "pc"

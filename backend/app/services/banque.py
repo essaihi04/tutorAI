@@ -118,6 +118,10 @@ def _sans_prefixes(m: str) -> str:
     return m
 
 
+#: Sigles de deux lettres qui SONT la notion (05/12/2026 : « شنو هو le pH ؟ » ne trouvait aucun cours).
+_SIGLES_COURTS = frozenset({"ph", "rc", "rl", "lc", "ka", "ke", "ln"})
+
+
 def mots(texte: str) -> set[str]:
     sortie = set()
     for m in normaliser(texte).split():
@@ -125,7 +129,7 @@ def mots(texte: str) -> set[str]:
             m = _sans_prefixes(m)
             if m in _ARABE:
                 sortie.add(_ARABE[m])
-        if len(m) < 3 or m in _MOTS_VIDES:
+        if (len(m) < 3 and m not in _SIGLES_COURTS) or m in _MOTS_VIDES:
             continue
         sortie.add(m)
         # pluriels et accords simples : « oscillations » trouve « oscillation »

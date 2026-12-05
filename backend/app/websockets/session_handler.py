@@ -2100,7 +2100,7 @@ class SessionHandler:
             dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
-            matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
+            matiere = banque.matiere_de(str(self._detect_subject_from_text(demande) or ""))
             comp_vise = getattr(self, "_competence_du_tour", None)
             # 05/12/2026 : la compétence du tour fait remonter SES figures, une approche de chaque sorte, celle qui
             # marche avec l'élève dans la matière d'abord, celles qui ont échoué ici en dernier.
@@ -2187,7 +2187,10 @@ class SessionHandler:
             dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = str(dernier_prof)[:600]
-            matiere = banque.matiere_de(str(self._detect_subject_from_text(f"{demande} {contexte}") or ""))
+            # 05/12/2026 (prod) : la matière vient de la DEMANDE seule. Devinée sur « demande + dernier message du
+            # tuteur », elle restait celle du sujet d'avant : « les transformations rapides et lentes » juste après
+            # le muscle → SVT (muscle C7), « c'est quoi une asymptote ? » juste après le dipôle RC → RC.
+            matiere = banque.matiere_de(str(self._detect_subject_from_text(demande) or ""))
             sans_cours = fiche_libre.notion_sans_cours(demande)
             self._notion_sans_cours = sans_cours
             comp = fiche_libre.trouver(demande, contexte, matiere)
@@ -2195,6 +2198,12 @@ class SessionHandler:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
             q_libre = getattr(self, "_question_libre", None)
+            if q_libre and fiche_libre.nouvelle_question(demande):
+                # 05/12/2026 (prod) : « الفرق بين transformation rapide و lente », « شرح ليا la glycolyse » juste après
+                # une question du tuteur sur le muscle restaient sur le muscle (les fibres « rapides/lentes », la
+                # glycolyse y sont aussi). Une NOUVELLE question de l'élève n'est pas une réponse : elle ne garde
+                # pas la compétence de la question d'avant.
+                q_libre = None
             if comp is None and not sans_cours and q_libre:
                 comp = q_libre["comp"]        # il répond à la question : même compétence
             elif (comp and q_libre and not sans_cours and "?" not in demande and "؟" not in demande
@@ -2345,6 +2354,18 @@ class SessionHandler:
             self._banque_deja = deja[-30:]
             _safe_log(f"[Banque] montré : {ident} ({it['type']}) — {it['titre'][:60]}")
         return ok
+
+    @staticmethod
+    def _figure_promise_sans_balise(reponse: str) -> bool:
+        """La réponse annonce une figure (« شوف هاد la scène », « regarde le schéma ») sans rien qui l'affiche :
+        ni <montrer>, ni tableau <ui>/<live>/<board>/<draw>, ni visuel scientifique."""
+        from app.services import banque, libre_journal
+        texte = reponse or ""
+        if banque.lire_choix(texte):
+            return False
+        if re.search(r"<(?:ui|live|board|draw|scientific|schema|visual)\b", texte, re.IGNORECASE):
+            return False
+        return bool(libre_journal._ANNONCE.search(texte))
 
     def _derniere_demande(self) -> str:
         """La dernière phrase écrite par l'ÉLÈVE, seule.
@@ -5466,9 +5487,21 @@ RÈGLES :
             choix = banque.lire_choix(ai_response)
             if choix and not exam_context:
                 banque_ouverte = await self._ouvrir_de_la_banque(choix)
-                if banque_ouverte:
-                    # La figure choisie EST le tableau de ce tour : un <ui> écrit en plus l'effacerait.
-                    suppress_whiteboard = True
+            if not banque_ouverte and not exam_context and (choix or self._figure_promise_sans_balise(ai_response)):
+                # 05/12/2026 (prod, l'utilisateur : « rien n'est affiché après la troisième question ») : le tuteur
+                # dit « شوف هاد la scène » mais oublie <montrer> (2 tours sur 6 au banc) ; la page venait d'être
+                # vidée pour la nouvelle notion → écran vide. On ouvre la première figure proposée pour CE tour
+                # (déjà rangée par la compétence de la demande) : la voix ne promet jamais un écran vide.
+                # Même repli quand l'identifiant écrit n'existe pas (« preset:svt_ch1_glycolyse_etapes », inventé).
+                proposes = list(getattr(self, "_banque_proposes", []) or [])
+                premier = next((p for p in proposes if not str(p).startswith("resource:")), None) \
+                    or (proposes[0] if proposes else None)
+                if premier:
+                    _safe_log(f"[Banque] promesse sans <montrer> : ouverture de {premier}")
+                    banque_ouverte = await self._ouvrir_de_la_banque(premier)
+            if banque_ouverte:
+                # La figure choisie EST le tableau de ce tour : un <ui> écrit en plus l'effacerait.
+                suppress_whiteboard = True
         ctx = self.session_context or {}
         sujet_reprise = (
             (student_text or "").strip()
@@ -5501,6 +5534,9 @@ RÈGLES :
             # l'analyse de la réponse du modèle. `suppress_media` signifie alors
             # « ne la recouvre pas », pas « rien n'a été montré ».
             surface = getattr(self, "_last_resource_surface", None)
+            if banque_ouverte:
+                # la figure de la banque est partie : ce n'est pas une promesse non tenue
+                envois.append({"action": "show_media"})
             if suppress_media and surface:
                 envois.append({
                     "action": "show_media" if surface == "media" else "show_board"
@@ -6369,7 +6405,7 @@ RÈGLES :
         # When exam_context=True, we're correcting an answer, so allow whiteboard for explanation
         should_suppress_board = suppress_whiteboard and not exam_context
         if should_suppress_board:
-            _safe_log("[AI Commands] Whiteboard suppressed — exam exercises active, skipping board/schema/draw")
+            _safe_log("[AI Commands] Whiteboard suppressed (figure de la banque, examen ou correction) — skipping board/schema/draw")
         
         # ── 1a-pre. LIVE script tag — professor writes/draws/erases progressively ──
         live_match = re.search(r'<live>(.*?)</live>', ai_response, re.DOTALL)

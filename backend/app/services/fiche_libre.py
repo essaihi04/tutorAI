@@ -16,6 +16,7 @@ Sources, toutes locales et lues une fois :
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Optional
@@ -164,6 +165,18 @@ def _vocabulaire() -> frozenset:
 def demande_vague(demande: str) -> bool:
     """« يلاه أجي », « نبداو », « ok » : aucun mot des cours dans la demande. Seulement alors on part du profil."""
     return not (banque.mots(demande) & _vocabulaire())
+
+
+#: Ce qui fait d'une phrase une QUESTION de l'élève, pas une réponse à celle du tuteur (05/12/2026).
+_MARQUES_DE_QUESTION = re.compile(
+    r"[?؟]|\b(?:expliqu\w*|c'?est quoi|qu'?est[- ]ce|d[ée]finition|diff[ée]rence|comment|pourquoi|fhemni|"
+    r"chno|chnou|achno|bghit nfhem)\b|شرح|شنو|شنا هو|شنا هي|علاش|كيفاش|الفرق|فهمني|فهّمني|نفهم|عرف ليا|عرّف ليا",
+    re.IGNORECASE)
+
+
+def nouvelle_question(demande: str) -> bool:
+    """L'élève pose une nouvelle question qui parle d'une notion des cours (pas « علاش ؟ » seul, ni une réponse)."""
+    return bool(_MARQUES_DE_QUESTION.search(demande or "")) and not demande_vague(demande)
 
 
 def etat_de_l_eleve(evenements: Iterable[dict], comp: dict) -> dict:
