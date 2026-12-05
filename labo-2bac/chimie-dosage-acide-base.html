@@ -421,13 +421,17 @@ function buildBench(g) {
   X.liq = cyl(0.0283, 0.0283, 1, X.liqMat, bk, 0, 0, 0, 48); X.liq.castShadow = false; X.liq.renderOrder = 2; X.liq.visible = false;
   X.tiltLiq = sph(1, X.liqMat, bk, -0.022, 0.066, 0); X.tiltLiq.castShadow = false; X.tiltLiq.visible = false; // liquide contre le bord quand on penche le bécher
   X.swirlMat = new THREE.MeshStandardMaterial({ color: 0xf2318f, emissive: 0xf2318f, emissiveIntensity: 0.25, roughness: 0.4, transparent: true, opacity: 0, depthWrite: false });
-  X.swirl = new THREE.Group(); bk.add(X.swirl); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, r = 0.004 + Math.random() * 0.012; const s = sph(0.005 + Math.random() * 0.004, X.swirlMat, X.swirl, Math.cos(a) * r, -0.004 - Math.random() * 0.018, Math.sin(a) * r); s.scale.set(1.6, 0.5, 1); s.rotation.y = a; s.castShadow = false; s.renderOrder = 3; } X.swirl.visible = false;
+  X.swirl = new THREE.Group(); bk.add(X.swirl); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, r = 0.003 + Math.random() * 0.008; const s = sph(0.005 + Math.random() * 0.003, X.swirlMat, X.swirl, Math.cos(a) * r, -0.002 - Math.random() * 0.012, Math.sin(a) * r); s.scale.set(1.5, 0.45, 1); s.rotation.y = a; s.castShadow = false; s.renderOrder = 5; } X.swirl.visible = false;
   X.pipStream = cyl(0.0014, 0.0014, 1, liquidMat(0xf0e6c0, 0.8), g, 0, 0, 0, 8); X.pipStream.visible = false; X.pipStream.castShadow = false;
   X.wStream = cyl(0.0016, 0.0016, 1, liquidMat(0xd9ecff, 0.8), g, 0, 0, 0, 8); X.wStream.visible = false; X.wStream.castShadow = false;
   X.arcFill = mesh(new THREE.BufferGeometry(), M.naohLiq, g); X.arcPip = mesh(new THREE.BufferGeometry(), liquidMat(0xb9d4f3, 0.9), g); X.arcW = mesh(new THREE.BufferGeometry(), liquidMat(0xd9ecff, 0.85), g); X.arcBin = mesh(new THREE.BufferGeometry(), X.liqMat, g);
   for (const m of [X.arcFill, X.arcPip, X.arcW, X.arcBin]) { m.visible = false; m.castShadow = false; m.renderOrder = 3; }
   X.indDropM = sph(0.0024, liquidMat(0xeef3f8, 0.9), g, 0, 0, -0.155); X.indDropM.visible = false; X.indDropM.castShadow = false;
-  X.bstream = cyl(0.0011, 0.0011, 1, M.naohLiq, g, 0, 0, -0.155, 8); X.bstream.visible = false; X.bstream.castShadow = false;
+  X.bstream = cyl(0.0011, 0.0011, 1, M.naohLiq, g, 0, 0, -0.155, 8); X.bstream.visible = false; X.bstream.castShadow = false; X.bstream.renderOrder = 4; X.bstream.scale.set(1.5, 1, 1.5); X.indDropM.scale.setScalar(1.35);
+  /*realisme*/ // agitation visible : creux du vortex au centre + stries qui tournent à la surface ; ondes là où tombe la goutte
+  X.vortex = mesh(new THREE.ConeGeometry(0.013, 0.011, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x8fb2d6, roughness: 0.1, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }), bk, 0, 0.03, 0); X.vortex.rotation.x = Math.PI; X.vortex.visible = false; X.vortex.castShadow = false; X.vortex.renderOrder = 5;
+  X.streaks = mesh(new THREE.CircleGeometry(0.027, 40), new THREE.MeshBasicMaterial({ map: canvasTex(256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.translate(w / 2, h / 2); x.lineCap = "round"; for (let i = 0; i < 9; i++) { x.rotate((Math.PI * 2) / 9 + 0.3); x.strokeStyle = i % 2 ? "rgba(255,255,255,.85)" : "rgba(30,70,120,.55)"; x.lineWidth = 4 + (i % 3) * 2; x.beginPath(); x.arc(0, 0, 30 + i * 10, 0, 1.3); x.stroke(); } }), transparent: true, opacity: 0.8, depthWrite: false }), bk, 0, 0.03, 0); X.streaks.rotation.x = -Math.PI / 2; X.streaks.visible = false; X.streaks.renderOrder = 5;
+  X.ripples = [0, 1, 2].map(() => { const r = mesh(new THREE.TorusGeometry(1, 0.08, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }), bk, 0, 0.03, 0); r.rotation.x = Math.PI / 2; r.visible = false; r.renderOrder = 5; r.userData.t = 9; return r; });
   X.bar = cyl(0.0038, 0.0038, 0.016, M.ptfeW, bk, 0, 0.0078, 0, 14); X.bar.rotation.z = Math.PI / 2; sph(0.0038, M.ptfeW, X.bar, 0, 0.008, 0); sph(0.0038, M.ptfeW, X.bar, 0, -0.008, 0);
   tool("beaker", bk, [0.02, 0.1, 0.03]);
   // --- potence, burette graduée 25 mL, robinet
@@ -468,11 +472,11 @@ function buildBench(g) {
   // --- flacon de soude, flacon d'acide, pipette jaugée + propipette, pissette, indicateurs
   const nb = new THREE.Group(); nb.position.set(-0.3, 0, -0.1); g.add(nb);
   lathe([[0, 0], [0.033, 0], [0.037, 0.005], [0.037, 0.084], [0.034, 0.094], [0.02, 0.1], [0.02, 0.112], [0, 0.112]], M.hdpe, nb, 0, 0, 0, 56); X.naohCap = knurlCap(nb, 0.024, 0.016, std(0x1e4f9c, 0.45), 0, 0.12, 0, 28);
-  cyl(0.019, 0.019, 0.1, M.naohLiq, nb, 0, 0.052, 0, 24).castShadow = false;
+  X.naohFl = cyl(0.019, 0.019, 0.1, M.naohLiq, nb, 0, 0.052, 0, 24); X.naohFl.castShadow = false; X.naohFl.userData.h0 = 0.1; // niveau du flacon : baisse à chaque remplissage de la burette
   mesh(new THREE.CylinderGeometry(0.0374, 0.0374, 0.062, 56, 1, true, -1.35, 2.7), std(0xffffff, 0.6, 0, { map: labelTex("NaOH", ["hydroxyde de sodium", "C_B = 0,100 mol/L", "solution titrante"], "#1e4f9c", 768, 384, true) }), nb, 0, 0.05, 0).castShadow = false;
   tool("naoh", nb, [0, 0.13, 0]);
   const ac = new THREE.Group(); ac.position.set(-0.3, 0, 0.08); g.add(ac);
-  lathe([[0, 0], [0.028, 0], [0.031, 0.004], [0.031, 0.08], [0.028, 0.09], [0.014, 0.098], [0.014, 0.112], [0, 0.112]], M.glass, ac, 0, 0, 0, 48).castShadow = false; cyl(0.029, 0.029, 0.07, liquidMat(0xf7f2d9, 0.4), ac, 0, 0.04, 0, 32).castShadow = false; X.acidCap = knurlCap(ac, 0.0165, 0.018, M.hdpe, 0, 0.118, 0, 24);
+  lathe([[0, 0], [0.028, 0], [0.031, 0.004], [0.031, 0.08], [0.028, 0.09], [0.014, 0.098], [0.014, 0.112], [0, 0.112]], M.glass, ac, 0, 0, 0, 48).castShadow = false; X.acFl = cyl(0.029, 0.029, 0.07, liquidMat(0xf7f2d9, 0.4), ac, 0, 0.04, 0, 32); X.acFl.castShadow = false; X.acFl.userData.h0 = 0.07; X.acidCap = knurlCap(ac, 0.0165, 0.018, M.hdpe, 0, 0.118, 0, 24); // niveau d'acide : baisse à chaque prélèvement
   mesh(new THREE.CylinderGeometry(0.0315, 0.0315, 0.05, 48, 1, true, -1.2, 2.4), std(0xffffff, 0.6, 0, { map: labelTex("Acide", ["acide éthanoïque", "C_A inconnue (≈ 0,1 mol/L)"], "#2a7d4f") }), ac, 0, 0.05, 0).castShadow = false;
   tool("acid", ac, [0, 0.13, 0]);
   const pp = new THREE.Group(); pp.position.set(-0.18, 0.012, 0.1); pp.rotation.set(0, 0.2, Math.PI / 2); g.add(pp);
@@ -524,6 +528,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { CA: rnd(0.08, 0.12, 0.001), nA: 0, VA: 0, Vw: 0, VB: 0, Vread: 0, bur: 0, burVis: 0, filling: false, pipPour: 0, wPour: 0, VAtarget: 0, Vwtarget: 0, bubble: false, airOut: 0, ind: null, indDrops: 0, stir: false, probeIn: false, pipState: "water", pipFull: false, pouring: false, flow: 0, VEnoted: null, pts: [], q: [], busy: false, guide: true, started: performance.now(), attempts: 1, ev: [], flags: {}, swirl: 0, pH: 7, rdPH: NaN, lastDrop: 0 });
   for (const k in TOOLS) { const t = TOOLS[k]; if (!t || !t.home) continue; t.obj.position.copy(t.home); t.obj.rotation.copy(t.homeRot); }
   X.liq.visible = false; X.liqRing.visible = false; X.bliq.visible = false; X.bubble.visible = false; X.drop.visible = false; X.swirl.visible = false; X.pipLiq.visible = false; ST.pipLvlT = 0; ST.pipLvl = 0; ST.bkFrac = 1; ST.indDrop = null; ST.binPour = 0; ST.pipTo = null; X.menisc.visible = false; X.funnel.visible = false; X.fillStream.visible = false; X.naohCap.visible = true; X.pipStream.visible = false; X.wStream.visible = false; X.bstream.visible = false; X.agLed.material.emissiveIntensity = 0.05; X.lcdPH.set("----", "pH"); X.tap.rotation.y = 0;
+  ST.naohFl = 0; ST.acFl = 0; ST.naohFlVis = 0; ST.acFlVis = 0; ST.ripT = 0;
   $("#events").innerHTML = ""; $("#btnEval").hidden = true;
 }
 const Vtot = () => ST.VA + ST.Vw + ST.VB;
@@ -759,7 +764,7 @@ function doFill() {
   if (ST.busy) return busyToast(); const was = ST.bur, nb = TOOLS.naoh.obj; showProduct(nb, CAMS.fill); ST.burVis = 0; X.funnel.visible = true;
   capOff(X.naohCap, [-0.2, 0.009, -0.03]);
   go(nb, [
-    { to: [-0.115, 0.86, -0.155], rot: [0, 0, -1.25], dur: 1.1, up: 0.2, at: () => { ST.filling = true; ST.naohPour = true; ST.burVis = 0; ST.bur = 25; ST.VB = 0; ST.Vread = 0; ST.bubble = true; ST.airOut = 0; X.bubble.visible = true; } },
+    { to: [-0.115, 0.86, -0.155], rot: [0, 0, -1.25], dur: 1.1, up: 0.2, at: () => { ST.naohFl += 0.022; ST.filling = true; ST.naohPour = true; ST.burVis = 0; ST.bur = 25; ST.VB = 0; ST.Vread = 0; ST.bubble = true; ST.airOut = 0; X.bubble.visible = true; } },
     { to: [-0.115, 0.86, -0.155], rot: [0, 0, -1.32], dur: 2.2, up: 0, at: () => { ST.naohPour = false; } },
     Object.assign(homeOf("naoh"), { dur: 0.9, up: 0.2, at: () => { X.funnel.visible = false; log("info", (was ? "Burette rincée et remplie" : "Burette remplie") + " de NaOH 0,100 mol/L par l'entonnoir, zéro ajusté au bas du ménisque. Une bulle d'air est restée dans la pointe.", "fill"); toast("Burette remplie au zéro.", "good"); } }),
   ]);
@@ -775,8 +780,8 @@ function doRead() { look("lvl"); log("info", "Lecture de la burette : V_B = " + 
 function deliver(dv) {
   if (ST.bur <= 0) { toast("Burette vide !", "bad"); return; } dv = Math.min(dv, ST.bur); ST.bur -= dv; ST.Vread += dv;
   let real = dv; if (ST.bubble) { const air = Math.min(dv, 0.3 - ST.airOut); ST.airOut = (ST.airOut || 0) + air; real = dv - air; if (ST.airOut >= 0.3) { ST.bubble = false; X.bubble.visible = false; once("bubbleOut", "warn", "La bulle d'air est sortie par la pointe : 0,3 mL lus sans soude versée.", "bubble"); } }
-  if (real > 0) { const pHb = ST.pH; ST.VB += real; ST.pH = pHof(ST.VB); if (ST.VA === 0 && ST.ind) once("noAcid", "warn", "Soude versée sans acide : la solution est basique dès la première goutte.", "noAcid"); const I = IND[ST.ind]; if (I && ST.indDrops && ST.stir && ST.pH < I.lo && pHof(ST.VB) > I.lo - 1.2) { ST.swirl = 1; } if (I && ST.indDrops && !ST.stir && ST.pH < I.lo) { ST.swirl = Math.min(1, ST.swirl + 0.5); ST.swirlStuck = true; } }
-  ST.lastDrop = performance.now();
+  if (real > 0) { const pHb = ST.pH; ST.VB += real; ST.pH = pHof(ST.VB); if (ST.VA === 0 && ST.ind) once("noAcid", "warn", "Soude versée sans acide : la solution est basique dès la première goutte.", "noAcid"); const I = IND[ST.ind]; if (I && ST.indDrops && ST.stir && ST.pH < I.lo && (pHof(ST.VB) > I.lo - 1.2 || VEtrue() - ST.VB < 1.2)) { ST.swirl = Math.max(ST.swirl, Math.min(1, pHof(ST.VB) > I.lo - 1.2 ? 1 : 0.6 + 0.4 * (1 - (VEtrue() - ST.VB) / 1.2))); } if (I && ST.indDrops && !ST.stir && ST.pH < I.lo) { ST.swirl = Math.min(1, ST.swirl + 0.5); ST.swirlStuck = true; } }
+  ST.lastDrop = performance.now(); ST.ripT = 0;
 }
 function startPour() { if (ST.bur <= 0) return toast("Remplis d'abord la burette."); look("tap"); ST.pouring = true; X.tap.rotation.y = Math.PI / 2; X.drop.visible = true; }
 function stopPour() { ST.pouring = false; X.tap.rotation.y = 0; X.drop.visible = false; }
@@ -788,7 +793,7 @@ function doRinsePip() {
   capOff(X.acidCap, [-0.24, 0.009, 0.0]);
   go(p, [
     { to: [ax, 0.28, az], rot: [0, 0.2, 0], dur: 0.8, up: 0.08 },
-    { to: [ax, 0.125, az], dur: 0.6, up: 0, at: () => { ST.pipLvlT = 0.3; } },
+    { to: [ax, 0.125, az], dur: 0.6, up: 0, at: () => { ST.pipLvlT = 0.3; ST.acFl += 0.0012; } },
     { to: [ax, 0.125, az], dur: 1.0, up: 0 },
     { to: [ax, 0.28, az], dur: 0.6, up: 0 },
     { to: [-0.47, 0.27, 0.1], rot: [0, 0.2, 0.25], dur: 0.8, up: 0.04, at: () => { ST.pipTo = "bin"; ST.pipLvlT = 0; ST.pipState = "acid"; } },
@@ -803,7 +808,7 @@ function doPipette() {
   capOff(X.acidCap, [-0.24, 0.009, 0.0]);
   go(p, [
     { to: [ax, 0.28, az], rot: [0, 0.2, 0], dur: 0.8, up: 0.08 },
-    { to: [ax, 0.125, az], dur: 0.6, up: 0, at: () => { ST.pipLvlT = 1; } },
+    { to: [ax, 0.125, az], dur: 0.6, up: 0, at: () => { ST.pipLvlT = 1; ST.acFl += 0.0038; } },
     { to: [ax, 0.125, az], dur: 1.0, up: 0 },
     { to: [ax, 0.28, az], dur: 0.6, up: 0 },
     Object.assign(homeOf("pip"), { dur: 0.7, up: 0.08, at: () => { ST.pipFull = true; if (ST.pipState !== "acid") log("warn", "10,0 mL prélevés avec une pipette mouillée d'eau (non rincée à l'acide).", "pipWater"); else log("good", "10,0 mL d'acide prélevés au trait de jauge.", "pip"); } }),
@@ -1019,7 +1024,7 @@ function tick(dt) {
   if (ST.pipLvlT == null) { ST.pipLvlT = 0; ST.pipLvl = 0; }
   ST.pipLvl += Math.sign(ST.pipLvlT - ST.pipLvl) * Math.min(Math.abs(ST.pipLvlT - ST.pipLvl), dt / (ST.pipLvlT > ST.pipLvl ? 0.9 : 1.3));
   X.pipLiq.visible = ST.pipLvl > 0.002; { const yl = lerp(-0.108, 0.055, ST.pipLvl); for (const c of X.pipPieces) { const [y0, y1] = c.userData.y, hh = Math.min(yl, y1) - y0; c.visible = hh > 0; if (hh > 0) { c.scale.y = hh; c.position.y = y0 + hh / 2; } } }
-  if (ST.pipTo && ST.pipLvl > 0.01) { const a = gpos(TOOLS.pip.obj, [0, -0.11, 0]); arcPour(X.arcPip, a, ST.pipTo === "bk" ? new THREE.Vector3(0.0, surfY, -0.13) : new THREE.Vector3(-0.5, 0.012, 0.1), 0.0011, 0.05); } else X.arcPip.visible = false;
+  if (ST.pipTo && ST.pipLvl > 0.01) { const a = gpos(TOOLS.pip.obj, [0, -0.11, 0]); arcPour(X.arcPip, a, ST.pipTo === "bk" ? new THREE.Vector3(0.0, surfY, -0.13) : new THREE.Vector3(-0.5, 0.012, 0.1), 0.0015, 0.05); } else X.arcPip.visible = false;
   X.wStream.visible = false; { const wb = TOOLS.wash.obj;
   if (ST.wPour > 0) { ST.wPour -= dt; const a = gpos(wb, [-0.06, 0.18, 0]), n = gpos(wb, [-0.075, 0.166, 0]).sub(a).normalize(); arcPour(X.arcW, a, new THREE.Vector3(0.006, surfY, -0.155), 0.0013, 0.45, n); ST.Vw = Math.min(ST.Vwtarget, ST.Vw + ST.wRate * dt); const sq = 1 - 0.07 * Math.min(1, ST.wPour * 3, (1.4 - ST.wPour) * 6); wb.scale.set(sq, 1, sq); if (ST.wPour <= 0) { ST.Vw = ST.Vwtarget; X.arcW.visible = false; wb.scale.set(1, 1, 1); } } else { X.arcW.visible = false; wb.scale.set(1, 1, 1); } }
   // compte-gouttes : la tétine est pressée, deux gouttes tombent dans le bécher
@@ -1029,11 +1034,18 @@ function tick(dt) {
   if (ST.binPour > 0) { ST.binPour -= dt; ST.bkFrac = Math.max(0, ST.binPour / 1.2); arcPour(X.arcBin, gpos(X.bk, [-0.033, 0.08, 0]), new THREE.Vector3(-0.5, 0.01, 0.1), 0.0028, 0.15); if (ST.binPour <= 0) X.arcBin.visible = false; } else X.arcBin.visible = false;
   // bécher : volume et couleur (indicateur, coloration fugace)
   const V = Vtot() * (ST.bkFrac == null ? 1 : ST.bkFrac), tiltB = Math.abs(X.bk.rotation.z) > 0.3; X.tiltLiq.visible = tiltB && V > 1; if (X.tiltLiq.visible) { const k = Math.min(1.3, 0.5 + V / 60); X.tiltLiq.scale.set(0.008 * k, 0.022 * k, 0.019 * k); }
-  if (V > 0 && !tiltB) { const h = liqH(V); X.liq.visible = true; X.liq.scale.y = h; X.liq.position.y = 0.004 + h / 2; X.swirl.position.y = 0.004 + h - 0.012; X.liqRing.visible = Math.abs(X.bk.rotation.z) < 0.05; X.liqRing.position.y = 0.004 + h; X.liqRing.material.color.copy(X.liqMat.color).multiplyScalar(0.75); } else { X.liq.visible = false; X.liqRing.visible = false; }
+  if (V > 0 && !tiltB) { const h = liqH(V); X.liq.visible = true; X.liq.scale.y = h; X.liq.position.y = 0.004 + h / 2; X.swirl.position.y = 0.004 + h - Math.min(0.004, h * 0.25); X.swirl.userData.sy = clamp((h * 0.8) / 0.016, 0.15, 1); X.liqRing.visible = Math.abs(X.bk.rotation.z) < 0.05; X.liqRing.position.y = 0.004 + h; X.liqRing.material.color.copy(X.liqMat.color).multiplyScalar(0.75); } else { X.liq.visible = false; X.liqRing.visible = false; }
   const col = indColor(ST.pH); if (col) { X.liqMat.color.setRGB(col[0], col[1], col[2]); if (ST.ind === "phph" && ST.pH < IND.phph.lo) X.liqMat.color.set(0x9fc4ea); const I = IND[ST.ind], k = clamp((ST.pH - I.lo) / (I.hi - I.lo), 0, 1); X.liqMat.opacity = ST.ind === "phph" ? 0.6 + 0.38 * Math.min(1, k * 2.2) : 0.9; } else { X.liqMat.color.set(0x9fc4ea); X.liqMat.opacity = 0.66; }
-  if (ST.swirl > 0) { const I = IND[ST.ind]; if (I) { X.swirlMat.color.setRGB(I.c2[0], I.c2[1], I.c2[2]); X.swirlMat.emissive.setRGB(I.c2[0], I.c2[1], I.c2[2]); } X.swirl.visible = true; X.swirlMat.opacity = 0.6 * Math.min(1, ST.swirl * 1.3); const sc = 0.7 + (1 - ST.swirl) * 1.1; X.swirl.scale.set(sc, 1, sc); X.swirl.rotation.y += dt * (ST.stir ? 5 : 0.3); if (ST.stir) ST.swirl = Math.max(0, ST.swirl - dt * 0.7); else if (!ST.swirlStuck) ST.swirl = Math.max(0, ST.swirl - dt * 0.15); if (ST.swirl <= 0) X.swirl.visible = false; } else X.swirl.visible = false;
+  if (ST.swirl > 0) { const I = IND[ST.ind]; if (I) { X.swirlMat.color.setRGB(I.c2[0], I.c2[1], I.c2[2]); X.swirlMat.emissive.setRGB(I.c2[0], I.c2[1], I.c2[2]); } X.swirl.visible = true; X.swirlMat.opacity = 0.85 * Math.min(1, ST.swirl * 1.3); const sc = 0.6 + (1 - ST.swirl) * 0.55; X.swirl.scale.set(sc, X.swirl.userData.sy || 1, sc); X.swirl.rotation.y += dt * (ST.stir ? 5 : 0.3); if (ST.stir) ST.swirl = Math.max(0, ST.swirl - dt * 0.7); else if (!ST.swirlStuck) ST.swirl = Math.max(0, ST.swirl - dt * 0.15); if (ST.swirl <= 0) X.swirl.visible = false; } else X.swirl.visible = false;
   if (ST.swirl > 0.3 && ST.stir && !ST.flags.fugace && ST.pH < (IND[ST.ind] || { lo: 99 }).lo) once("fugace", "info", "Coloration fugace : la couleur apparaît à la goutte puis disparaît sous agitation. On approche de l'équivalence.", "fugace");
   if (ST.stir) X.bar.rotation.y += dt * 18;
+  /*realisme*/ { const hS = V > 0 && !tiltB ? 0.004 + liqH(V) : 0, on = ST.stir && V > 5 && !tiltB; X.vortex.visible = on; X.streaks.visible = on; if (on) { X.vortex.position.y = hS - 0.005; X.vortex.material.color.copy(X.liqMat.color).multiplyScalar(0.62); X.streaks.position.y = hS + 0.0004; X.streaks.rotation.z -= dt * 9; }
+    if (hS > 0) { const imp = ST.pouring || (X.drop.visible && ((performance.now() - ST.lastDrop) / 320) % 1 > 0.92) || (ST.indDrop && ((ST.indDrop.t / 0.5) % 1) > 0.95) || ST.pipPour > 0 || ST.wPour > 0;
+      ST.ripT = (ST.ripT || 0) - dt; if (imp && ST.ripT <= 0) { const r = X.ripples.find((q) => q.userData.t > 0.6) || X.ripples[0]; r.userData.t = 0; r.position.set(ST.pipPour > 0 ? 0 : ST.wPour > 0 ? 0.006 : 0, hS + 0.0006, ST.pipPour > 0 ? 0.02 : 0); ST.ripT = ST.pouring || ST.pipPour > 0 || ST.wPour > 0 ? 0.18 : 0.3; }
+      for (const r of X.ripples) { const u = r.userData; u.t += dt; r.visible = u.t < 0.6; if (r.visible) { const s = 0.002 + u.t * 0.03; r.scale.set(s, s, s * 0.6); r.position.y = hS + 0.0006; r.material.opacity = 0.7 * (1 - u.t / 0.6); } } } else for (const r of X.ripples) r.visible = false;
+    // flacons sources : le niveau baisse quand on y prélève
+    ST.naohFlVis = lerp(ST.naohFlVis || 0, ST.naohFl || 0, 1 - Math.exp(-dt * 1.2)); ST.acFlVis = lerp(ST.acFlVis || 0, ST.acFl || 0, 1 - Math.exp(-dt * 1.5));
+    for (const [m, d] of [[X.naohFl, ST.naohFlVis], [X.acFl, ST.acFlVis]]) { const h0 = m.userData.h0, h = Math.max(0.01, h0 - Math.min(d, h0 * 0.85)); m.scale.y = h / h0; m.position.y = (m.userData.y0 == null ? (m.userData.y0 = m.position.y - h0 / 2) : m.userData.y0) + h / 2; } }
   // pH-mètre
   if (ST.probeIn) { const tau = ST.stir ? 1.5 : 6, k = 1 - Math.exp(-dt / tau); if (V < 15) { ST.rdPH = NaN; X.lcdPH.set("Err", ""); } else { ST.rdPH = isNaN(ST.rdPH) ? ST.pH : lerp(ST.rdPH, ST.pH, k); X.lcdPH.set(fmt(ST.rdPH, 2), "pH"); } }
   updGuide();

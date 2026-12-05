@@ -7,7 +7,7 @@ function startStock() {
   if (ST.B[0].V >= 90) return toast("Le bécher S0 est plein.");
   const b = X.stock, th = -1.95, P = pose(SOLS[0].x - 0.006, BK_H + 0.035, BKZ, th, 0.19); L.ctl.enabled = false;
   ST.sFlow = { on: true, ready: false, back: false, idle: 0, k: 0, short: 0, V0: ST.B[0].V };
-  showProduct(b, camPour(new THREE.Vector3(SOLS[0].x, BK_H * 0.7, BKZ), 1.15), b, null, 0.55, 0);
+  showProduct(b, { p: [SOLS[0].x + 0.15, 0.29, BKZ + 0.4], t: [SOLS[0].x - 0.035, 0.085, BKZ] }, b, null, 0.55, 0); /*realisme : vue de trois-quarts droite, la pissette ne cache plus le filet*/
   capOff(b.userData.cap, [STOCKP.x + 0.07, 0.011, STOCKP.z + 0.06]);
   go(b, [{ to: [STOCKP.x, 0.3, BKZ - 0.02], dur: 0.8, up: 0.02 }, { to: P, rot: [0, 0, th], dur: 0.8, up: 0, at: () => { if (ST.sFlow) ST.sFlow.ready = true; X.stockNeck.visible = true; } }]);
 }
@@ -42,7 +42,7 @@ function doPipToFio(k) {
   if (X.stock.userData.cap.userData.off) capOn(X.stock.userData.cap);
   if (!cap.userData.off) capOff(cap, [Fx.x + 0.045, 0.009, Fx.z + 0.05]);
   const rn = Fx.prof[Fx.prof.length - 1][1], tip = [Fx.x + rn - 0.0024, Fx.top + FIO_Y0 - 0.022, Fx.z];
-  go(P, [{ to: [tip[0], tip[1] + 0.09, tip[2]], rot: [0, 0, 0], dur: wasIn ? 1.1 : 0.9, up: 0.03 }, { to: tip, rot: [0, 0, -0.03], dur: 0.7, up: 0, at: () => { ST.pDrain = { rate: 1.8, to: k, V0: ST.pip.V }; ST.pip.lu = r2(ST.pip.V); } }]);
+  go(P, [{ to: [tip[0], tip[1] + 0.09, tip[2]], rot: [0, 0, 0], dur: wasIn ? 1.1 : 0.9, up: 0.03 }, { to: tip, rot: [0, 0, -0.03], dur: 0.7, up: 0, at: () => { ST.pDrain = { rate: 4, to: k, V0: ST.pip.V }; ST.pip.lu = r2(ST.pip.V); } }]);
 }
 function doPipBin() {
   if (isBusy()) return busyToast(); if (ST.pip.V < 0.01) return toast("La pipette est vide.");
@@ -310,7 +310,7 @@ function tick(dt) {
   // versement maintenu : solution mère → bécher S0
   if (ST.sFlow) { const F = ST.sFlow, b = X.stock, pour = F.ready && (F.on || F.short > 0);
     if (!F.on && F.short > 0) F.short -= dt;
-    if (pour) { F.k = Math.min(1, F.k + dt * 2.2); const room = 92 - ST.B[0].V; if (room <= 0) { F.on = false; F.short = 0; F.idle = 0.6; L.ctl.enabled = true; toast("Le bécher S0 est plein."); } else addToBk(0, Math.min(room, 8 * fast * F.k * dt * (0.9 + Math.random() * 0.2)), C0);
+    if (pour) { F.k = Math.min(1, F.k + dt * 2.2); const room = 92 - ST.B[0].V; if (room <= 0) { F.on = false; F.short = 0; F.idle = 0.6; L.ctl.enabled = true; toast("Le bécher S0 est plein."); } else { const dv = Math.min(room, 20 * fast * F.k * dt * (0.9 + Math.random() * 0.2)); addToBk(0, dv, C0); ST.stockOut = (ST.stockOut || 0) + dv; } /*moins-effort : ≈ 2,5 s pour 50 mL ; realisme : le flacon baisse*/
       arcPour(X.arc, gpos(b, [0, 0.19, 0]), bkSurf(0, -0.004), 0.0022 + 0.0014 * F.k, 0.12); arcOn = true; }
     else F.k = 0;
     if (!F.on && !(F.short > 0) && F.ready && !F.back) { F.idle -= dt; if (F.idle <= 0 && !ST.q.length) { F.back = true; X.stockNeck.visible = false; if (ST.B[0].V - F.V0 > 0.3) log(ST.B[0].V >= VIMM ? "good" : "warn", "Solution mère versée dans le bécher S0 : ≈ " + Math.round(ST.B[0].V) + " mL." + (ST.B[0].V < VIMM ? " Trop peu pour immerger l'électrode." : ""), ST.B[0].V >= VIMM ? "pourS0" : "dry");
@@ -320,7 +320,7 @@ function tick(dt) {
   // versement maintenu : la pipette prélève la solution mère
   if (ST.pFill) { const F = ST.pFill, pour = F.ready && (F.on || F.short > 0);
     if (!F.on && F.short > 0) F.short -= dt;
-    if (pour) { F.k = Math.min(1, F.k + dt * 3); ST.pip.V = Math.min(11.5, ST.pip.V + 2.2 * fast * F.k * dt * (0.92 + Math.random() * 0.16)); if (ST.pip.V >= 11.5) { F.on = false; F.short = 0; L.ctl.enabled = true; } }
+    if (pour) { F.k = Math.min(1, F.k + dt * 3); { const v0 = ST.pip.V; ST.pip.V = Math.min(11.5, ST.pip.V + 6 * fast * F.k * dt * (0.92 + Math.random() * 0.16)); ST.stockOut = (ST.stockOut || 0) + ST.pip.V - v0; } /*moins-effort : ≈ 2 s pour remplir la pipette*/ if (ST.pip.V >= 11.5) { F.on = false; F.short = 0; L.ctl.enabled = true; } }
     if (!F.on && !(F.short > 0) && F.ready) { F.idle -= dt; if (F.idle <= 0) { ST.pFill = null; log("info", "Pipette : " + fmt(ST.pip.V, 2) + " mL de solution mère prélevés.", "pip"); } }
     if (!F.on && !F.ready && !ST.q.length) F.ready = true;
   }
@@ -336,7 +336,7 @@ function tick(dt) {
   if (ST.wFill) { const F = ST.wFill, k = F.k, Fx = FIO[k], pour = F.ready && (F.on || F.short > 0);
     if (!F.on && F.short > 0) F.short -= dt;
     if (pour) { F.k2 = Math.min(1, F.k2 + dt * 3); const V = fioV(k), room = Fx.Vmax - V; if (room <= 0) { F.on = false; F.short = 0; L.ctl.enabled = true; toast("La fiole est pleine jusqu'en haut du col."); }
-      else { const rate = V < Fx.Vn - 0.8 ? 6 * fast : 0.15; ST.F[k].Vw += Math.min(room, rate * F.k2 * dt * (0.85 + Math.random() * 0.3)); ST.F[k].homog = false; }
+      else { const rate = V < Fx.Vn - 6 ? 30 * fast : V < Fx.Vn - 0.8 ? 6 * fast : 0.2; /*moins-effort : gros du remplissage rapide, puis goutte à goutte près du trait*/ ST.F[k].Vw += Math.min(room, rate * F.k2 * dt * (0.85 + Math.random() * 0.3)); ST.F[k].homog = false; }
       arcPour(X.arcW, gpos(X.wash, [-0.062, 0.178, 0]), fioSurf(k), fioV(k) < Fx.Vn - 0.8 ? 0.0016 : 0.0009, 0.25); }
     else { X.arcW.visible = false; F.k2 = 0; }
     if (!F.on && !(F.short > 0) && F.ready && !F.back) { F.idle -= dt; if (F.idle <= 0 && !ST.q.length) { F.back = true; X.arcW.visible = false; const mm = meniscus(k), ok = Math.abs(fioV(k) - Fx.Vn) <= Fx.tol;
@@ -374,6 +374,7 @@ function tick(dt) {
   for (const k in FIO) { const f = X[k], lq = X[k + "Liq"], fl = X[k + "Flq"], V = fioV(k), tilt = Math.abs(f.rotation.z) > 0.4;
     if (!tilt) { fl.visible = false; lq.visible = V > 0.03; if (lq.visible && Math.abs(lq.userData.V - V) > 0.004) { lq.userData.V = V; if (lq.geometry) lq.geometry.dispose(); lq.geometry = fioLiqGeo(k, V); } }
     else { lq.visible = false; const fr = Math.min(1, V / FIO[k].Vn), hh = 0.004 + 0.03 * fr; fl.visible = V > 0.03; fl.rotation.set(0, 0, -f.rotation.z); fl.scale.set(0.5 + 0.9 * fr, hh, 0.5 + 0.9 * fr); fl.position.set(0.006, FIO[k].prof[3][0] + 0.012, 0); } }
+  /*realisme*/ { const sl = X.stockLiq, h = Math.max(0.03, 0.12 - (ST.stockOut || 0) * 0.000215); sl.scale.y = h / 0.12; sl.position.y = 0.005 + h / 2; } // le flacon de S0 baisse quand on y prélève (≈ 0,2 mm par mL)
   { const h = pipH(ST.pip.V); X.pipLiq.visible = ST.pip.V > 0.002; for (const c of X.pipPieces) { const [y0, y1] = c.userData.y, top = Math.min(y1, h); c.visible = top > y0 + 1e-4; if (c.visible) { c.scale.set(1, top - y0, 1); c.position.set(0, (y0 + top) / 2, 0); } } }
   { const c = X.probe.position, key = c.x.toFixed(4) + c.y.toFixed(4) + c.z.toFixed(4); if (key !== X.cableKey) { X.cableKey = key; const a = gpos(X.probe, [0, 0.094, 0]), z = gpos(X.phm, [0, 0.03, -0.066]), m1 = a.clone().lerp(z, 0.3), m2 = z.clone().add(new THREE.Vector3(0.02, 0.07, -0.06)); m1.y = Math.max(a.y + 0.04, 0.12); if (X.cable.geometry) X.cable.geometry.dispose(); X.cable.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, m1, m2, z]), 40, 0.0018, 8, false); } }
   updGuide();

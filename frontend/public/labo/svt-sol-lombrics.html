@@ -210,16 +210,6 @@ body.zon #toast{left:calc(50% - 290px)}
     { g: "SVT · 2ᵉ Bac PC BIOF", t: "Électrophorèse de l'hémoglobine 2BAC", n: "Électrophorèse HbA / HbS", u: "svt-electrophorese.html" },
     { g: "SVT · 2ᵉ Bac PC BIOF", t: "Observation de la méiose 2BAC", n: "Observation de la méiose (anthère de lis)", u: "svt-meiose.html" },
     { g: "SVT · 2ᵉ Bac PC BIOF", t: "Croisements de drosophiles 2BAC", n: "Croisements de drosophiles : monohybridisme, dihybridisme, hérédité liée au sexe", u: "svt-croisements.html" },
-    { g: "Physique-Chimie · Tronc commun", t: "Synthèse de l'acétate de linalyle TC", n: "Synthèse de l'acétate de linalyle : reflux, ampoule à décanter, NaHCO₃, filtration", u: "chimie-linalyle.html" },
-    { g: "SVT · Tronc commun", t: "Rétention et perméabilité des sols", n: "Facteurs édaphiques (1) : rétention en eau et perméabilité", u: "svt-sol-retention.html" },
-    { g: "SVT · Tronc commun", t: "Le pH du sol", n: "Facteurs édaphiques (2) : pH du sol (papier pH, pH-mètre)", u: "svt-sol-ph.html" },
-    { g: "SVT · Tronc commun", t: "Le calcaire du sol", n: "Facteurs édaphiques (3) : calcaire du sol (test au HCl)", u: "svt-sol-calcaire.html" },
-    { g: "SVT · Tronc commun", t: "Le complexe argilo-humique", n: "Facteurs édaphiques (4) : complexe argilo-humique (floculation, électrophorèse)", u: "svt-sol-cah.html" },
-    { g: "SVT · Tronc commun", t: "Fixation des cations par le sol", n: "Facteurs édaphiques (5) : fixation des cations (bleu de méthylène, éosine)", u: "svt-sol-cations.html" },
-    { g: "SVT · Tronc commun", t: "Les trois formes d'eau du sol", n: "Facteurs édaphiques (6) : eau de gravité, capillaire, hygroscopique", u: "svt-sol-eau.html" },
-    { g: "SVT · Tronc commun", t: "Rôle de la faune du sol", n: "Facteurs édaphiques (7) : rôle de la faune du sol (lombrics)", u: "svt-sol-lombrics.html" },
-    { g: "SVT · 1ʳᵉ Bac Sc. Ex.", t: "Turgescence et plasmolyse 1BAC", n: "Absorption de l'eau : épiderme d'oignon dans NaCl 2 g/L et 50 g/L, microscope", u: "svt-oignon.html" },
-    { g: "SVT · 1ʳᵉ Bac Sc. Ex.", t: "La loi de l'osmose 1BAC SVT", n: "Absorption de l'eau : osmomètre (sulfate de cuivre, membrane semi-perméable)", u: "svt-osmose.html" },
   ];
   function mount() {
     const top = document.getElementById("top"); if (!top || top.querySelector(".labnav")) return;
@@ -230,7 +220,7 @@ body.zon #toast{left:calc(50% - 290px)}
     const groups = {};
     LABS.forEach((l, i) => { let og = groups[l.g]; if (!og) { og = groups[l.g] = document.createElement("optgroup"); og.label = l.g; sel.append(og); } const o = document.createElement("option"); o.value = String(i); o.textContent = (i === cur ? "✓ " : "") + l.n; if (i === cur) o.selected = true; og.append(o); });
     sel.addEventListener("change", () => {
-      if (sel.value === "home") { location.href = "./"; return; } const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;
+      if (sel.value === "home") { if (window.parent !== window) { try { window.parent.postMessage({ labo: "fermer" }, location.origin); return; } catch (e) {} } location.href = "./"; return; } const l = LABS[+sel.value]; if (!l || +sel.value === cur) return;
       location.href = l.u;
       sel.value = cur >= 0 ? String(cur) : "";
     });
@@ -461,12 +451,31 @@ const fx = (v, d) => fmt(v, d);
 function soilMat(hex) { if (!T3.soil) T3.soil = canvasTex(256, 256, (x, w, h) => { x.fillStyle = "#e6e6e6"; x.fillRect(0, 0, w, h); for (let i = 0; i < 3200; i++) { const v = (170 + Math.random() * 85) | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 0.6 + Math.random() * 1.5, 0, 7); x.fill(); } }, [3, 3]); return std(hex, 0.95, 0, { map: T3.soil }); }
 function leafShape() { if (T3.leafG) return T3.leafG; const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(0.22, 0.45, 0.8, 0.4, 1, 0); s.bezierCurveTo(0.8, -0.4, 0.22, -0.45, 0, 0); const g = new THREE.ShapeGeometry(s, 8); g.rotateX(-Math.PI / 2); return (T3.leafG = g); }
 // lombric : tube ondulé rose-brun avec son clitellum (renflement plus clair)
+// lombric : corps annelé (anneaux sombres, bords des segments renflés), effilé aux deux bouts, clitellum clair ; il ondule (wormWiggle)
 function wormMesh(parent, len, seed) {
-  const r = rng(seed), pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push(new THREE.Vector3(t * len - len / 2, 0.0028, Math.sin(t * 5 + r() * 6) * 0.012 * (0.5 + r()))); }
-  const w = new THREE.Group(); parent.add(w); const cur = new THREE.CatmullRomCurve3(pts);
-  mesh(new THREE.TubeGeometry(cur, 40, 0.0027, 10, false), std(0xb46a5c, 0.42), w); const cl = cur.getPoint(0.3); cyl(0.0034, 0.0034, 0.009, std(0xd29a8c, 0.45), w, cl.x, cl.y, cl.z, 12).rotation.z = Math.PI / 2;
-  sph(0.0026, std(0xa45a4c, 0.45), w, pts[0].x, pts[0].y, pts[0].z); sph(0.0024, std(0xa45a4c, 0.45), w, pts[10].x, pts[10].y, pts[10].z);
-  return w;
+  const r = rng(seed), R0 = 0.0027, NS = 56, NR = 8, Y0 = 0.0028, w = new THREE.Group(); parent.add(w);
+  const geo = new THREE.CylinderGeometry(1, 1, 1, NR, NS, false); geo.rotateZ(Math.PI / 2); // axe le long de x, de -0,5 à +0,5
+  const P = geo.attributes.position, base = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) {
+    const u = P.getX(i) + 0.5, ang = Math.atan2(P.getZ(i), P.getY(i)), ring = 0.5 + 0.5 * Math.cos(u * NS * 0.5 * Math.PI * 2), clit = u > 0.24 && u < 0.36;
+    const rad = R0 * Math.pow(Math.sin(Math.PI * Math.min(0.985, Math.max(0.015, u))), 0.45) * (1 + 0.1 * ring) * (clit ? 1.22 : 1) * (u < 0.5 ? 1.08 : 1);
+    base[i * 3] = (u - 0.5) * len; base[i * 3 + 1] = Math.cos(ang) * rad; base[i * 3 + 2] = Math.sin(ang) * rad;
+  }
+  // peau : anneaux sombres (un par segment), clitellum clair vers l'avant ; uv.y = 1 côté tête
+  if (!T3.worm) T3.worm = canvasTex(8, 512, (x, cw, ch) => { const gr = x.createLinearGradient(0, 0, cw, 0); gr.addColorStop(0, "#9b5244"); gr.addColorStop(0.5, "#c47a69"); gr.addColorStop(1, "#9b5244"); x.fillStyle = gr; x.fillRect(0, 0, cw, ch);
+    x.fillStyle = "rgba(70,25,20,0.55)"; for (let k = 0; k < NS / 2; k++) x.fillRect(0, (k / (NS / 2)) * ch, cw, 2.2); x.fillStyle = "#dca58f"; x.fillRect(0, ch * 0.24, cw, ch * 0.12); });
+  const m = mesh(geo, std(0xffffff, 0.36, 0, { map: T3.worm }), w, 0, Y0, 0); m.castShadow = false; m.frustumCulled = false;
+  w.userData.wg = { geo, base, len, ph: r() * 6.28, sp: 0.8 + r() * 0.5, R0 };
+  wormWiggle(w, 0, 1); return w;
+}
+// ondulation latérale (onde qui court de la tête vers la queue) + contraction péristaltique des segments ; amp 0 = immobile
+function wormWiggle(w, t, amp) {
+  const W = w.userData.wg; if (!W) return; const P = W.geo.attributes.position, B = W.base, ph = W.ph + t * 3.2 * W.sp;
+  for (let i = 0; i < P.count; i++) {
+    const x = B[i * 3], u = x / W.len + 0.5, sq = 1 + 0.16 * amp * Math.sin(u * 14 - ph * 1.6), lat = amp * W.len * 0.11 * Math.sin(u * 2 * Math.PI * 1.15 - ph) * (0.5 + 0.5 * u);
+    P.setXYZ(i, x * (1 - 0.04 * amp * Math.sin(ph * 1.6)), B[i * 3 + 1] * sq, B[i * 3 + 2] * sq + lat);
+  }
+  P.needsUpdate = true; W.geo.computeVertexNormals();
 }
 // flacon compte-gouttes (verre ambré, bouchon pipette + tétine) avec son étiquette
 function rDropper(parent, x, z, band, title, line) {
@@ -904,11 +913,12 @@ function doLitter() {
 }
 function doWorms() {
   if (isBusy()) return busyToast(); if (ST.wIn || ST.dead) return toast("Les lombrics sont déjà dans l'aquarium."); if (hTot() < 0.06) return toast("Prépare d'abord le sol de l'aquarium (plusieurs couches).");
-  const b = X.box, p = [AQX + 0.02, 0.44, AQZ]; look("aqTop");
+  const b = X.box, p = [AQX + 0.02, 0.44, AQZ]; look("aqTop"); CAMS["@pour"] = { p: [AQX + 0.05, soilTopY() + 0.3, AQZ + 0.3], t: [AQX - 0.01, soilTopY() + 0.03, AQZ] }; look("@pour"); // vue fixe sur la surface : chute et enfouissement des lombrics
   go(b, [{ to: p, dur: 1.0, up: 0.05 }, { to: p, rot: [0, 0, 1.15], dur: 0.6, up: 0, at: () => {
     X.wormsBox.forEach((w) => (w.visible = false)); const r = rng(5);
-    X.wormsUp.forEach((w, k) => { w.visible = true; w.position.set(-0.11 + k * 0.07 + (r() - 0.5) * 0.02, soilTopY(), (r() - 0.5) * 0.04); w.rotation.set(0, r() * 6.28, 0); });
-    ST.wIn = 10; ST.burrow = { t: 0 }; log("good", "Une dizaine de lombrics introduits en surface : ils s'enfoncent aussitôt (ils fuient la lumière).", "worms"); if (ST.hum < 0.3) once("dryIn", "warn", "Sol presque sec au moment d'introduire les lombrics.", "dry"); } },
+    const mo = X.aq.worldToLocal(gpos(b, [0.07, 0.03, 0])); // bord de la boîte inclinée : les lombrics en glissent et tombent sur le sol
+    X.wormsUp.forEach((w, k) => { w.visible = true; w.userData.to = [-0.11 + k * 0.07 + (r() - 0.5) * 0.02, (r() - 0.5) * 0.04]; w.position.set(mo.x, mo.y, mo.z); w.rotation.set(0, r() * 6.28, 0); });
+    ST.wIn = 10; ST.burrow = { t: 0, mo }; log("good", "Une dizaine de lombrics introduits en surface : ils s'enfoncent aussitôt (ils fuient la lumière).", "worms"); if (ST.hum < 0.3) once("dryIn", "warn", "Sol presque sec au moment d'introduire les lombrics.", "dry"); } },
     { to: p, dur: 0.6, up: 0 }, { to: p, rot: [0, 0, 0], dur: 0.4, up: 0 }, Object.assign(homeOf("box"), { dur: 0.9, up: 0.05 })]);
 }
 function doSpray(heavy) {
@@ -1269,8 +1279,14 @@ function tick(dt) {
   // brume du pulvérisateur
   if (ST.mist) { ST.mist.t -= dt; const s = TOOLS.spray.obj; if (!ST.fall) fall(gpos(s, [0.044, 0.18, 0]), gpos(X.aq, [(Math.random() - 0.5) * 0.3, soilTopY(), (Math.random() - 0.5) * 0.06]), new THREE.Color(0x9fc4ea), 8, 0.3); if (ST.mist.t <= 0) ST.mist = null; }
   // lombrics qui s'enfoncent après l'introduction ; lombrics qui remontent quand le sol est noyé
-  if (ST.burrow) { const B = ST.burrow; B.t += window.__fast ? 9 : dt; const top = soilTopY(); X.wormsUp.forEach((w, k) => { const f = clamp((B.t - k * 0.5) / 2.6, 0, 1); w.position.y = top - 0.03 * f; w.rotation.y += Math.sin(B.t * 4 + k) * dt * 0.8; w.visible = f < 1; }); if (B.t > 5) ST.burrow = null; }
-  else X.wormsUp.forEach((w, k) => { const up = ST.hum > 0.9 && ST.wIn > 0 && k < 2; w.visible = up; if (up) w.position.y = soilTopY(); });
+  if (ST.burrow) { const B = ST.burrow; B.t += window.__fast ? 9 : dt; const top = soilTopY(); X.wormsUp.forEach((w, k) => {
+      // 1) chute depuis la boîte (≈ 0,4 s, décalée d'un ver à l'autre) ; 2) le ver rampe en ondulant, la tête plonge et le corps s'enfonce
+      const to = w.userData.to || [0, 0], tf = clamp((B.t - k * 0.12) / 0.4, 0, 1), f = clamp((B.t - 0.7 - k * 0.35) / 2.2, 0, 1), mo = B.mo || new THREE.Vector3(to[0], top + 0.1, to[1]);
+      if (f <= 0) { w.position.set(lerp(mo.x, to[0], tf), lerp(mo.y, top, tf * tf), lerp(mo.z, to[1], tf)); w.rotation.z = 0; }
+      else { const dx = Math.cos(w.rotation.y) * f * 0.03, dz = -Math.sin(w.rotation.y) * f * 0.03; w.position.set(to[0] - dx, top - 0.04 * f, to[1] - dz); w.rotation.z = 0.75 * Math.min(1, f * 1.6); }
+      wormWiggle(w, B.t + k, tf < 1 ? 0.4 : 1); w.visible = f < 1; }); if (B.t > 5) ST.burrow = null; }
+  else X.wormsUp.forEach((w, k) => { const up = ST.hum > 0.9 && ST.wIn > 0 && k < 2; w.visible = up; if (up) { w.position.y = soilTopY(); w.rotation.z = 0; wormWiggle(w, performance.now() / 1000 + k, 0.7); } });
+  { const tb = performance.now() / 1000; if (X.box.visible !== false) X.wormsBox.forEach((w, k) => { if (w.visible) wormWiggle(w, tb + k * 1.7, 0.75); }); }
   // aspect du sol (texture recalculée seulement si l'état a changé), litière et turricules en surface
   drawSoil(); { const top = soilTopY(); X.soilTop.position.y = top + 0.0004; const nl = Math.round(16 * litSurf()); X.leaves.forEach((l, k) => { l.visible = k < nl; l.position.y = top + 0.0015 + (k % 3) * 0.0008; }); const nt = Math.floor(ST.turr); X.turr.forEach((t, k) => { t.visible = k < nt && !ST.taken.has(k); t.position.y = top; }); }
   // béchers : l'échantillon trouble l'eau puis décante (extrait limpide, dépôt au fond)
