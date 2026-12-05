@@ -266,7 +266,7 @@ function excTimes(mode) {
 }
 function excite() {
   if (isBusy()) return busyToast(); if (acqRun()) { toast("Acquisition en cours : attends la fin du tracé.", "bad"); return; }
-  look("scr");
+  look("scr"); $("#exao").hidden = true;          // la courbe et le muscle en même temps : le tableau se range (bouton Mesures pour le rouvrir)
   go(X.kExc, [{ to: () => { const p = X.kExc.position; return [p.x, p.y, p.z - 0.003]; }, dur: 0.12, up: 0 }, { to: () => { const p = X.kExc.position; return [p.x, p.y, p.z + 0.003]; }, dur: 0.12, up: 0, at: startAcq }]);
 }
 function startAcq() {
@@ -287,7 +287,7 @@ function startAcq() {
   else if (!fr) { log("info", "Excitation de " + fV(ST.I) + " (" + MODES[mode] + ") : aucune réponse.", "subSeuil"); if (mode !== "unique") ST.flags.subTrain = true; }
   else log("info", "Excitation de " + fV(ST.I) + " (" + MODES[mode] + (mode === "double" ? ", Δt = " + ST.dt + " ms" : mode === "train" ? ", " + ST.f + " Hz" : "") + ") : acquisition sur " + fW(ST.win) + ".", mode === "unique" ? "secousse" : mode === "double" ? "double" : mode === "train" ? "train" : "fatigue");
   if (live && !wetOK()) { ST.flags.dry = true; log("warn", "Le muscle n'a pas été humidifié : il se dessèche et se fatigue vite.", "dry"); }
-  showTable();
+  ST.tblShown = true; renderTable();               // le tableau se remplit sans recouvrir la courbe
 }
 function acqDone(A) { // fin du tracé : observations classées d'après la courbe réelle, mesures automatiques du logiciel
   A.done = true; const N = 4000, end = A.mode === "fatigue" ? 41 : A.mode === "train" ? TRAIN0 + TRAINL + 0.3 : 0.5; let mx = 0;

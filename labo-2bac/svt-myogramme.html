@@ -687,7 +687,7 @@ function excTimes(mode) {
 }
 function excite() {
   if (isBusy()) return busyToast(); if (acqRun()) { toast("Acquisition en cours : attends la fin du tracé.", "bad"); return; }
-  look("scr");
+  look("scr"); $("#exao").hidden = true;          // la courbe et le muscle en même temps : le tableau se range (bouton Mesures pour le rouvrir)
   go(X.kExc, [{ to: () => { const p = X.kExc.position; return [p.x, p.y, p.z - 0.003]; }, dur: 0.12, up: 0 }, { to: () => { const p = X.kExc.position; return [p.x, p.y, p.z + 0.003]; }, dur: 0.12, up: 0, at: startAcq }]);
 }
 function startAcq() {
@@ -708,7 +708,7 @@ function startAcq() {
   else if (!fr) { log("info", "Excitation de " + fV(ST.I) + " (" + MODES[mode] + ") : aucune réponse.", "subSeuil"); if (mode !== "unique") ST.flags.subTrain = true; }
   else log("info", "Excitation de " + fV(ST.I) + " (" + MODES[mode] + (mode === "double" ? ", Δt = " + ST.dt + " ms" : mode === "train" ? ", " + ST.f + " Hz" : "") + ") : acquisition sur " + fW(ST.win) + ".", mode === "unique" ? "secousse" : mode === "double" ? "double" : mode === "train" ? "train" : "fatigue");
   if (live && !wetOK()) { ST.flags.dry = true; log("warn", "Le muscle n'a pas été humidifié : il se dessèche et se fatigue vite.", "dry"); }
-  showTable();
+  ST.tblShown = true; renderTable();               // le tableau se remplit sans recouvrir la courbe
 }
 function acqDone(A) { // fin du tracé : observations classées d'après la courbe réelle, mesures automatiques du logiciel
   A.done = true; const N = 4000, end = A.mode === "fatigue" ? 41 : A.mode === "train" ? TRAIN0 + TRAINL + 0.3 : 0.5; let mx = 0;
@@ -1135,7 +1135,25 @@ function init3d() {
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); $("#exao").hidden = true; } });
   R.domElement.addEventListener("dblclick", () => { if (ST.cur && ST.cur.cam) look(ST.cur.cam); });
   let pend = false; const raf = (f) => { if (pend) return; pend = true; requestAnimationFrame((t) => { pend = false; f(t); }); };
-  let prev = performance.now(); const loop = (now) => { raf(loop); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; tick(dt * demoMul()); ctl.update(); if (aRedessiner(R, scene, cam)) R.render(scene, cam); placeLabels(now); }; raf(loop); setInterval(() => { if (performance.now() - prev > 250) loop(performance.now()); }, 120);
+  /* le muscle en direct à côté de la courbe : pendant que l'écran ExAO est regardé, une incrustation montre le muscle
+     (même scène, seconde caméra), qui se contracte en temps réel pendant le tracé */
+  const pipCam = new THREE.PerspectiveCamera(26, 1, 0.01, 10), pipEl = document.createElement("div");
+  pipEl.id = "pipMuscle"; pipEl.innerHTML = "<span>💪 Muscle en direct</span>";
+  pipEl.style.cssText = "position:fixed;z-index:4;pointer-events:none;border:2px solid #f5c04d;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none";
+  pipEl.firstChild.style.cssText = "position:absolute;left:8px;top:6px;font:700 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:999px";
+  document.body.appendChild(pipEl);
+  const pipRect = () => { const W = innerWidth, H = innerHeight, w = Math.round(Math.min(W * 0.24, 250, (H - 130) * 0.8)), h = Math.round(w * 1.15);
+    return { x: Math.max(10, W * 0.012), y: H - h - (H < 420 ? 50 : 74), w, h }; };
+  const pipOn = () => !ST.demoPaused && (camFocus === "scr" || camFocus === "pc") && !!ST.acq && innerHeight > 300;
+  const pipShow = (on) => { if (on) { const r = pipRect(); Object.assign(pipEl.style, { display: "block", left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" }); } else pipEl.style.display = "none"; pipEl.dataset.on = on ? "1" : ""; };
+  const drawPip = (R, scene) => {
+    const r = pipRect(), H = innerHeight; pipCam.aspect = r.w / r.h; pipCam.updateProjectionMatrix();
+    const c = X.mus.localToWorld(new THREE.Vector3(0, ML * 0.55, 0));             // le muscle tel qu'il est dans la scène
+    pipCam.position.set(c.x + 0.05, c.y + 0.035, c.z + 0.19); pipCam.lookAt(c.x, c.y, c.z);
+    R.setScissorTest(true); R.setScissor(r.x, H - r.y - r.h, r.w, r.h); R.setViewport(r.x, H - r.y - r.h, r.w, r.h);
+    R.render(scene, pipCam); R.setScissorTest(false); R.setViewport(0, 0, innerWidth, innerHeight);
+  };
+  let prev = performance.now(); const loop = (now) => { raf(loop); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; tick(dt * demoMul()); ctl.update(); const pip = pipOn(); if (aRedessiner(R, scene, cam) || pip || pipEl.dataset.on === "1") { R.render(scene, cam); if (pip) drawPip(R, scene); } pipShow(pip); placeLabels(now); }; raf(loop); setInterval(() => { if (performance.now() - prev > 250) loop(performance.now()); }, 120);
 }
 function focusCam(c) { if (!c) return; const p1 = new THREE.Vector3(c.p[0], BENCH + c.p[1], c.p[2]), q1 = new THREE.Vector3(c.t[0], BENCH + c.t[1], c.t[2]); if (L.cam.position.distanceTo(p1) < 0.01 && L.ctl.target.distanceTo(q1) < 0.01) return; L.tw = { t0: performance.now(), p0: L.cam.position.clone(), p1, q0: L.ctl.target.clone(), q1 }; }
 
@@ -1260,7 +1278,8 @@ function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown =
 /* ------------------------------------------------------------ bilan */
 function evaluate() { /*fini*/
   if (!ST.acqN) { toast("Fais d'abord au moins une acquisition (bouton EXCITER).", "bad"); return; }
-  ST.fini = true; setTimeout(() => toast("Expérience finie : clique sur l'ordinateur ou sur le muscle pour voir le résultat légendé.", "good"), 1200);
+  ST.fini = true; $("#exao").hidden = true;       // fin de l'expérience : le tableau des résultats se range
+  setTimeout(() => toast("Expérience finie : clique sur l'ordinateur ou sur le muscle pour voir le résultat légendé.", "good"), 1200);
   const pts = [], calc = [], rd = ST.read, T = Object.values(ST.trains), tet = T.filter((r) => r.kind === "parfait" && r.full);
   const r0 = rd.t1 || rd.t2 || rd.t3;
   if (!readSet()) pts.push("Les instants de la secousse isolée n'ont pas tous été relevés (t₁, t₂, t₃) : durées des phases inconnues.");

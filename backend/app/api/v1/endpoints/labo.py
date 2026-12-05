@@ -38,7 +38,7 @@ class QuestionLabo(BaseModel):
     question: str = Field("", max_length=1500)
     audio_b64: Optional[str] = None
     fiche: dict[str, Any] = Field(default_factory=dict)
-    etat: str = Field("", max_length=2500)
+    etat: str = Field("", max_length=6000)
     etapes: list[str] = Field(default_factory=list, max_length=40)
     objets: list[Objet] = Field(default_factory=list, max_length=40)
     historique: list[dict[str, str]] = Field(default_factory=list, max_length=8)
@@ -62,7 +62,8 @@ def prompt_labo(body: QuestionLabo, question: str) -> str:
 Fiche de la manip (programme officiel, rien hors de ce cadre) :
 {_court(body.fiche, 6000)}
 
-État actuel de la paillasse : {body.etat or "inconnu"}
+État actuel de la paillasse, lu au moment de la question (étape du guide, tableau de l'élève avec ses valeurs, derniers gestes et lectures, grandeurs) :
+{body.etat or "inconnu"}
 Étapes de la démonstration :
 {etapes or "  (aucune)"}
 Objets de la paillasse et leurs actions possibles maintenant (numéro: action) :
@@ -72,7 +73,7 @@ Objets de la paillasse et leurs actions possibles maintenant (numéro: action) :
 
 Question de l'élève : « {question} »
 
-Réponds comme un bon professeur : court (3 phrases au plus), juste, dans le cadre du programme de 2e Bac PC BIOF et de cette
+Réponds comme un bon professeur : court (3 phrases au plus), juste, en t'appuyant sur les valeurs réellement lues sur la paillasse et notées par l'élève quand la question les concerne (cite-les, dis si elles sont cohérentes ; ne donne pas la réponse d'un calcul que l'élève doit faire, guide-le ; les « grandeurs de la paillasse » contiennent aussi des valeurs vraies cachées que l'élève doit trouver lui-même (seuil, durées, concentration…) : ne les révèle jamais, sers-t'en seulement pour juger ses mesures), dans le cadre du programme de 2e Bac PC BIOF et de cette
 manip. Si la question sort de la manip ou du programme, dis-le gentiment en une phrase et ramène à l'expérience. Pour faire
 comprendre, MONTRE sur la paillasse quand c'est utile : rejoue la démonstration, montre une étape, utilise un objet, cadre
 une vue ; propose l'évaluation finale si l'élève dit avoir compris ou le demande.
