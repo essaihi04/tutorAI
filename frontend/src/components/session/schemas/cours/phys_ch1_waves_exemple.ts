@@ -357,8 +357,8 @@ export const PHYS_CH1_WX_CELERITE_METHODE: ScientificSchema = {
   layers: [
     { id: 'photos', label: 'Deux photos de la corde', delay: 0, svgContent: `${fleches(V6.p)}
       ${tx(40, 50, 'La célérité : v =', { c: C.jaune, s: 26 })}${frac(232, 50, 'd', 'Δt', C.jaune, 26)}
-      ${tx(60, 84, 'photo 1 : t₁ = 0,15 s', { s: 18 })}${cordePeinte(V6.p, V6.p1)}
-      ${tx(60, 194, 'photo 2 : t₂ = 0,55 s', { s: 18 })}${cordePeinte(V6.p + 'b', V6.p2)}
+      ${tx(420, 100, 'photo 1 : t₁ = 0,15 s', { s: 18 })}${cordePeinte(V6.p, V6.p1)}
+      ${tx(420, 194, 'photo 2 : t₂ = 0,55 s', { s: 18 })}${cordePeinte(V6.p + 'b', V6.p2)}
       ${ligne(V6.X(0.3), V6.ya - 50, V6.X(0.3), V6.yb + 14, C.jaune, { w: 1.6, dash: '5 4' })}
       ${ligne(V6.X(1.1), V6.yb - 50, V6.X(1.1), V6.yb + 14, C.jaune, { w: 1.6, dash: '5 4' })}
       ${tx(V6.X(0.3) + 6, V6.ya + 22, 'front', { c: C.jaune, s: 16 })}${tx(V6.X(1.1) + 6, V6.yb + 22, 'front', { c: C.jaune, s: 16 })}` },
@@ -374,7 +374,7 @@ export const PHYS_CH1_WX_CELERITE_METHODE: ScientificSchema = {
       ${cordePeinte(V6.p + 'c', V6.a1)}${cordePeinte(V6.p + 'd', V6.a2)}
       ${tx(Math.round(V6.Xr(0)), 178, 'petite amplitude', { c: C.faible, s: 16 })}${tx(Math.round(V6.Xr(0)), 288, 'grande amplitude', { c: C.faible, s: 16 })}
       ${ligne(V6.Xr(0.9), 100, V6.Xr(0.9), 280, C.jaune, { w: 1.6, dash: '5 4' })}
-      ${tx(V6.Xr(0.9), 312, 'fronts au même endroit', { c: C.jaune, s: 17, a: 'middle' })}
+      ${tx(880, 312, 'fronts au même endroit', { c: C.jaune, s: 17, a: 'end' })}
       ${tx(550, 360, 'v dépend du milieu :', { c: C.vert, s: 20 })}
       ${tx(550, 388, 'tension et nature de la corde,', { c: C.vert, s: 19 })}
       ${tx(550, 414, 'température de l’air…', { c: C.vert, s: 19 })}

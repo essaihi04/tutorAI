@@ -90,7 +90,7 @@ function icone(ctx, nom, x, y, w, h, a) {
     const T = P.tete(ctx, B, { x: s.x, y: s.y + 3 }, ang, { L: 34, ry: 9, cou: 6 });
     if (nom === 'rotation') {
       P.pastille(ctx, x + w - 46, y + h * .55, 'ADP', { r: 11 }); P.pastille(ctx, x + w - 20, y + h * .55, 'Pi', { r: 9 });
-      P.eclat(ctx, T.siteAtp.x, T.siteAtp.y, .55);
+      P.eclat(ctx, T.siteAtp.x + 16, T.siteAtp.y + 10, .3);
     } else {
       P.pastille(ctx, T.siteAtp.x + 14, T.siteAtp.y + 2, 'ATP', { r: 11 });
     }
@@ -154,7 +154,7 @@ function dessiner(c) {
       const xm = (a.x + a.w / 2 + b.x + b.w / 2) / 2 + 6, yh = GEO.y1 + GEO.h + 4, yb = GEO.y2 - 4;
       c.trait([[a.x + a.w * .3, yb], [a.x + a.w * .3, yh + 24], [b.x + b.w * .25, yh + 24]], { couleur: 'vert', largeur: 2.2 });
       c.fleche(b.x + b.w * .25, yh + 24, b.x + b.w * .25, yh, { couleur: 'vert', largeur: 2.2 });
-      c.texte('nouvel ATP → détachement : le cycle recommence', xm, yh + 19, { couleur: 'vert', taille: 16, align: 'center', max: GEO.w * 2 });
+      c.texte('nouvel ATP → détachement : le cycle recommence', b.x + b.w * .25 - 12, yh + 19, { couleur: 'vert', taille: 16, align: 'right', max: GEO.w * 1.6 });
     });
     c.repere('cycle', rect(4).x, GEO.y1 + GEO.h, GEO.w * 2 + GEO.gap, 40, 'le cycle : un nouvel ATP détache la tête');
   }
