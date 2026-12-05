@@ -1,4 +1,23 @@
 import type { ScientificSchema } from './types';
+import { BAC_PENCIL, BAC_PENCIL_FONT } from './pencilPalette';
+import {
+  anime, ballonSvt, billeSvt, brasSvt, bullesSvt, carteAtp, celluleSvt, co2Svt, defsPeinture, defsSvt, echantillons,
+  eclatSvt, electronSvt, erlenmeyerSvt, ethanolSvt, glucoseSvt, h2oSvt, lactiqueSvt, levureSvt, mitochondrieSvt,
+  myofibrilleSvt, o2Svt, protonSvt, pyruvateSvt, taxiSvt,
+} from './peintureSvg';
+
+// ── SVT énergie et muscle : objets peints et animés (voir peintureSvg) ──
+const EN_INK = BAC_PENCIL.ink;
+const EN_MUTED = BAC_PENCIL.muted;
+const EN_ATP = BAC_PENCIL.control;
+const EN_ALERT = BAC_PENCIL.alert;
+const EN_FONT = BAC_PENCIL_FONT;
+const EN_DEFS = `
+  <defs>
+    <marker id="enArrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0,0 L9,3.5 L0,7" fill="none" stroke="${EN_INK}" stroke-width="1.4"/>
+    </marker>
+  </defs>`;
 
 // ═══════════════════════════════════════════════════════════════
 // SVT — Ch1: Consommation matière organique & flux d'énergie
@@ -72,204 +91,192 @@ export const svt_glycolyse: ScientificSchema = {
   ],
 };
 
+// 05/12/2026 : une vraie cellule peinte, et dedans une vraie mitochondrie. Le glucose entre et se coupe dans le
+// cytoplasme (2 ATP) ; le pyruvate passe dans la matrice où la roue de Krebs tourne (CO₂ sort, NADH,H⁺ part) ; sur la
+// crête, les e⁻ filent jusqu'à O₂, les H⁺ passent dans la crête, l'ATP pleut et H₂O sort.
+const RC = 'respcell';
+const RC_DUR = 4;
+const RC_ROUE: [number, number] = [478, 345];
+const rcRoue = (j: number) => Array.from({ length: 13 }, (_, i) => { const a = 2 * Math.PI * (i / 12 + j / 4); return [RC_ROUE[0] + 40 * Math.cos(a), RC_ROUE[1] + 40 * Math.sin(a)] as [number, number]; });
+const rcTrajet = (pts: [number, number][], o: number[]) => ({ x: pts.map(q => q[0]), y: pts.map(q => q[1]), o });
 export const svt_respiration_cellulaire: ScientificSchema = {
   id: 'svt_respiration_cellulaire',
-  title: 'Respiration cellulaire — Vue d\'ensemble',
+  title: 'Respiration cellulaire — vue d\'ensemble',
   subject: 'svt',
-  keywords: ['respiration', 'cellulaire', 'aérobie', 'mitochondrie', 'krebs', 'chaîne respiratoire', 'atp', 'oxygène', 'تنفس خلوي', 'السلسلة التنفسية'],
+  keywords: ['respiration', 'cellulaire', 'aérobie', 'mitochondrie', 'krebs', 'chaîne respiratoire', 'atp', 'oxygène', 'تنفس خلوي', 'السلسلة التنفسية', 'respiration cellulaire', 'glycolyse'],
   category: 'process',
   viewBox: '0 0 900 620',
-  backgroundColor: '#f8fafc',
   layers: [
-    { id: 'bg', label: 'Fond', delay: 0, svgContent: `
-      <text x="450" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#0f172a" font-family="system-ui">RESPIRATION CELLULAIRE AÉROBIE</text>
-      <text x="450" y="65" text-anchor="middle" font-size="13" fill="#64748b" font-family="system-ui">C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + 36-38 ATP</text>
-      <rect x="20" y="82" width="340" height="490" rx="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="8,4"/>
-      <text x="190" y="108" text-anchor="middle" font-size="14" font-weight="600" fill="#1d4ed8" font-family="system-ui">CYTOPLASME</text>
-      <ellipse cx="635" cy="360" rx="225" ry="210" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
-      <text x="635" y="170" text-anchor="middle" font-size="14" font-weight="600" fill="#92400e" font-family="system-ui">MITOCHONDRIE</text>
-    `},
-    { id: 'glyc', label: 'Glycolyse', delay: 400, svgContent: `
-      <rect x="95" y="130" width="190" height="45" rx="12" fill="url(#grad_blue)" stroke="#2563eb" stroke-width="2"/>
-      <text x="190" y="158" text-anchor="middle" font-size="16" font-weight="bold" fill="white" font-family="system-ui">Glucose (C₆)</text>
-      <line x1="190" y1="175" x2="190" y2="215" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
-      <rect x="80" y="222" width="220" height="50" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-      <text x="190" y="244" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e40af" font-family="system-ui">GLYCOLYSE</text>
-      <text x="190" y="263" text-anchor="middle" font-size="11" fill="#3b82f6" font-family="system-ui">التحلل السكري</text>
-      <text x="320" y="245" font-size="12" font-weight="600" fill="#16a34a" font-family="system-ui">+2 ATP</text>
-      <text x="320" y="262" font-size="11" fill="#0891b2" font-family="system-ui">+2 NADH</text>
-    `},
-    { id: 'pyr', label: 'Pyruvate', delay: 700, svgContent: `
-      <line x1="190" y1="272" x2="190" y2="310" stroke="#ea580c" stroke-width="2.5" marker-end="url(#arrowOrange)"/>
-      <rect x="100" y="315" width="180" height="42" rx="10" fill="url(#grad_orange)" stroke="#ea580c" stroke-width="2"/>
-      <text x="190" y="341" text-anchor="middle" font-size="15" font-weight="bold" fill="white" font-family="system-ui">2 Pyruvate (C₃)</text>
-      <path d="M 280 336 C 330 336, 370 310, 430 300" stroke="#ea580c" stroke-width="2" fill="none" stroke-dasharray="5,3" marker-end="url(#arrowOrange)"/>
-      <text x="355" y="310" font-size="10" fill="#ea580c" font-family="system-ui">→ Acétyl-CoA</text>
-    `},
-    { id: 'krebs', label: 'Cycle de Krebs', delay: 1100, svgContent: `
-      <circle cx="555" cy="320" r="70" fill="#bbf7d0" stroke="#16a34a" stroke-width="2.5"/>
-      <text x="555" y="312" text-anchor="middle" font-size="14" font-weight="bold" fill="#14532d" font-family="system-ui">Cycle de</text>
-      <text x="555" y="332" text-anchor="middle" font-size="14" font-weight="bold" fill="#14532d" font-family="system-ui">Krebs</text>
-      <text x="555" y="350" text-anchor="middle" font-size="10" fill="#16a34a" font-family="system-ui">حلقة كريبس</text>
-      <path d="M 515 260 A 65 65 0 0 1 595 260" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowGreen)"/>
-      <path d="M 618 295 A 65 65 0 0 1 618 345" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowGreen)"/>
-      <path d="M 595 380 A 65 65 0 0 1 515 380" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowGreen)"/>
-      <path d="M 492 345 A 65 65 0 0 1 492 295" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowGreen)"/>
-      <text x="660" y="295" font-size="11" fill="#dc2626" font-family="system-ui">2 CO₂</text>
-      <text x="660" y="312" font-size="11" fill="#16a34a" font-family="system-ui">+2 ATP</text>
-      <text x="660" y="329" font-size="11" fill="#0891b2" font-family="system-ui">+6 NADH</text>
-      <text x="660" y="346" font-size="11" fill="#7c3aed" font-family="system-ui">+2 FADH₂</text>
-    `},
-    { id: 'chain', label: 'Chaîne respiratoire', delay: 1500, svgContent: `
-      <line x1="555" y1="390" x2="585" y2="420" stroke="#dc2626" stroke-width="2" marker-end="url(#arrowRed)"/>
-      <rect x="510" y="425" width="250" height="85" rx="14" fill="url(#grad_red)" stroke="#dc2626" stroke-width="2"/>
-      <text x="635" y="452" text-anchor="middle" font-size="14" font-weight="bold" fill="white" font-family="system-ui">Chaîne respiratoire</text>
-      <text x="635" y="472" text-anchor="middle" font-size="11" fill="#fecaca" font-family="system-ui">NADH + FADH₂ → e⁻ → H₂O</text>
-      <text x="635" y="500" text-anchor="middle" font-size="11" fill="#fecaca" font-family="system-ui">Gradient H⁺ → ATP synthase</text>
-      <text x="790" y="455" font-size="14" font-weight="bold" fill="#16a34a" font-family="system-ui">+32-34</text>
-      <text x="790" y="473" font-size="14" font-weight="bold" fill="#16a34a" font-family="system-ui">ATP</text>
-    `},
-    { id: 'bilan', label: 'Bilan', delay: 1900, svgContent: `
-      <rect x="50" y="475" width="300" height="85" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
-      <text x="200" y="502" text-anchor="middle" font-size="16" font-weight="bold" fill="#065f46" font-family="system-ui">BILAN TOTAL</text>
-      <text x="200" y="528" text-anchor="middle" font-size="22" font-weight="bold" fill="#16a34a" font-family="system-ui">36 à 38 ATP</text>
-      <text x="200" y="550" text-anchor="middle" font-size="12" fill="#64748b" font-family="system-ui">Glycolyse: 2 | Krebs: 2 | Chaîne: 32-34</text>
-    `},
+    { id: 'cellule', label: 'La cellule et sa mitochondrie', delay: 0, svgContent: `
+      ${EN_DEFS}${defsSvt(RC)}
+      ${celluleSvt(RC, 450, 345, 425, 235, { noyau: [118, 455, 42], graine: 3, grains: 90 })}
+      ${mitochondrieSvt(RC, 628, 345, 222, 158, { cretes: 2, graine: 4 })}
+      <text x="450" y="46" text-anchor="middle" font-size="24" fill="${EN_INK}" font-family="${EN_FONT}">C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O</text>
+      <text x="628" y="176" text-anchor="middle" font-size="20" fill="#fb923c" font-family="${EN_FONT}">mitochondrie</text>
+      <text x="240" y="420" text-anchor="middle" font-size="20" fill="#86efac" font-family="${EN_FONT}">cytoplasme</text>` },
+    { id: 'glycolyse', label: 'Glycolyse', delay: 500, svgContent: `
+      ${glucoseSvt(RC, 0, 0, 0.62, { dur: RC_DUR, ...rcTrajet([[40, 150], [95, 182], [150, 215], [150, 215], [150, 215], [150, 215], [150, 215], [150, 215], [40, 150]], [0, 1, 1, 1, 0, 0, 0, 0, 0]) })}
+      ${[-1, 1].map(s => pyruvateSvt(RC, 0, 0, 0.62, { dur: RC_DUR, ...rcTrajet([[150, 215], [150, 215], [150, 215], [150, 215], [160, 215 + 22 * s], [240, 262 + 20 * s], [320, 300 + 18 * s], [400, 338 + 12 * s], [150, 215]], [0, 0, 0, 0, 1, 1, 1, 0, 0]) })).join('')}
+      ${[0, 1].map(i => carteAtp(RC, 0, 0, 'atp', 0.8, { dur: RC_DUR, ...rcTrajet([[150, 250], [150, 250], [150, 250], [150, 250], [140 - i * 30, 280], [125 - i * 30, 310], [110 - i * 30, 340], [95 - i * 30, 370], [150, 250]], [0, 0, 0, 0, 1, 1, 1, 0, 0]) })).join('')}
+      <text x="36" y="128" font-size="20" fill="#facc15" font-family="${EN_FONT}">glucose</text>
+      <text x="196" y="196" font-size="21" fill="${EN_INK}" font-family="${EN_FONT}">glycolyse</text>
+      <text x="300" y="250" font-size="19" fill="#facc15" font-family="${EN_FONT}">pyruvate</text>
+      <text x="40" y="404" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">2 ATP</text>` },
+    { id: 'krebs', label: 'Cycle de Krebs', delay: 1000, svgContent: `
+      <circle cx="${RC_ROUE[0]}" cy="${RC_ROUE[1]}" r="40" fill="none" stroke="#fde68a" stroke-width="7" stroke-opacity="0.85" stroke-dasharray="20 11.4">${anime('stroke-dashoffset', [0, -62.8], RC_DUR / 2)}</circle>
+      ${[0, 1, 2, 3].map(j => { const r = rcRoue(j); return billeSvt(RC, 'carbone', 0, 0, 8, { dur: RC_DUR, x: r.map(q => q[0]), y: r.map(q => q[1]) }); }).join('')}
+      ${[0, 2].map(d => co2Svt(RC, 0, 0, 0.85, { dur: RC_DUR, debut: -d, ...rcTrajet([[490, 300], [520, 230], [545, 150], [565, 80]], [0, 1, 1, 0]) })).join('')}
+      ${[0, 1.33, 2.66].map(d => taxiSvt(RC, 0, 0, 'nad', true, 0.75, { dur: RC_DUR, debut: -d, ...rcTrajet([[505, 385], [580, 430], [660, 420], [735, 405]], [0, 1, 1, 0]) })).join('')}
+      ${carteAtp(RC, 0, 0, 'atp', 0.8, { dur: RC_DUR, debut: -1, ...rcTrajet([[460, 395], [440, 450], [420, 505], [400, 560]], [0, 1, 1, 0]) })}
+      <path d="M440 380 L388 520" stroke="${EN_MUTED}" stroke-width="1.6"/>
+      <text x="380" y="545" text-anchor="end" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">cycle de Krebs</text>
+      <text x="380" y="572" text-anchor="end" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">2 ATP</text>
+      <text x="574" y="76" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">CO₂</text>` },
+    { id: 'chaine', label: 'Chaîne respiratoire', delay: 1500, svgContent: `
+      ${[0, 1, 2, 3].map(i => electronSvt(RC, 0, 0, 0.8, { dur: RC_DUR, debut: -i, ...rcTrajet([[732, 470], [732, 420], [732, 370], [732, 320], [760, 300]], [0, 1, 1, 1, 0]) })).join('')}
+      ${[0, 1, 2].map(i => protonSvt(RC, 0, 0, 0.75, { dur: RC_DUR, debut: -i * 1.33, ...rcTrajet([[760, 400], [705, 380], [693, 430], [693, 488]], [0, 1, 1, 0]) })).join('')}
+      ${[0, 2].map(d => o2Svt(RC, 0, 0, 0.85, { dur: RC_DUR, debut: -d, ...rcTrajet([[892, 250], [850, 272], [805, 292], [768, 305]], [0, 1, 1, 0]) })).join('')}
+      ${[0, 2].map(d => h2oSvt(RC, 0, 0, 1.1, { dur: RC_DUR, debut: -d - 1, ...rcTrajet([[775, 320], [810, 380], [840, 460], [860, 560]], [0, 1, 1, 0]) })).join('')}
+      ${[0, 1, 2, 3, 4, 5].map(i => carteAtp(RC, 0, 0, 'atp', 0.8, { dur: RC_DUR, debut: -i * 0.66, ...rcTrajet([[700, 500], [660, 530], [610, 560], [560, 592]], [0, 1, 1, 0]) })).join('')}
+      <text x="888" y="236" text-anchor="end" font-size="20" fill="#fca5a5" font-family="${EN_FONT}">O₂</text>
+      <text x="868" y="590" text-anchor="end" font-size="20" fill="#7dd3fc" font-family="${EN_FONT}">H₂O</text>
+      <path d="M745 285 L790 172" stroke="${EN_MUTED}" stroke-width="1.6"/>
+      <text x="870" y="140" text-anchor="end" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">chaîne</text>
+      <text x="870" y="164" text-anchor="end" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">respiratoire</text>
+      <text x="600" y="612" text-anchor="end" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">32 à 34 ATP</text>
+      <text x="40" y="612" font-size="21" fill="${EN_ATP}" font-family="${EN_FONT}">total ≈ 36 à 38 ATP / glucose</text>` },
   ],
   annotations: [
-    { id: 'a1', x: 80, y: 222, width: 220, height: 50, label: 'Glycolyse', description: 'Dégradation du glucose (C₆) en 2 pyruvate (C₃) dans le cytoplasme. Bilan: 2 ATP + 2 NADH', color: '#2563eb' },
-    { id: 'a2', x: 485, y: 250, width: 140, height: 140, label: 'Cycle de Krebs', description: 'Oxydation de l\'acétyl-CoA dans la matrice mitochondriale. 2 tours: 2 ATP + 6 NADH + 2 FADH₂', color: '#16a34a' },
-    { id: 'a3', x: 510, y: 425, width: 250, height: 85, label: 'Chaîne respiratoire', description: 'Transfert d\'électrons → gradient H⁺ → ATP synthase. Produit 32-34 ATP. L\'O₂ est l\'accepteur final', color: '#dc2626' },
+    { id: 'a1', x: 30, y: 120, width: 300, height: 300, label: 'Glycolyse', description: 'Dans le cytoplasme, le glucose (C₆) est coupé en 2 acides pyruviques (C₃). Bilan : 2 ATP et 2 NADH,H⁺.', color: '#2563eb' },
+    { id: 'a2', x: 430, y: 300, width: 100, height: 100, label: 'Cycle de Krebs', description: 'Dans la matrice mitochondriale, le pyruvate est oxydé complètement : le carbone part en CO₂, les transporteurs sont réduits. Pour 2 tours : 2 ATP, 8 NADH,H⁺ (avec la formation de l’acétyl-CoA) et 2 FADH₂.', color: '#16a34a' },
+    { id: 'a3', x: 670, y: 290, width: 120, height: 220, label: 'Chaîne respiratoire', description: 'Sur la membrane interne, les électrons des transporteurs réduits vont jusqu’à O₂, accepteur final, qui devient H₂O ; le flux de H⁺ fait tourner l’ATP synthase : 32 à 34 ATP.', color: '#dc2626' },
   ],
   highlights: [
-    { id: 'h1', cx: 190, cy: 245, radius: 120, label: 'Glycolyse' },
-    { id: 'h2', cx: 555, cy: 320, radius: 85, label: 'Krebs' },
-    { id: 'h3', cx: 635, cy: 465, radius: 135, label: 'Chaîne respiratoire' },
+    { id: 'h1', cx: 150, cy: 240, radius: 110, label: 'Glycolyse' },
+    { id: 'h2', cx: RC_ROUE[0], cy: RC_ROUE[1], radius: 60, label: 'Krebs' },
+    { id: 'h3', cx: 720, cy: 400, radius: 110, label: 'Chaîne respiratoire' },
   ],
 };
 
+// 05/12/2026 : la glycolyse commune en haut (le glucose se coupe, 2 ATP), puis deux scènes réelles : à gauche un bras qui
+// soulève un haltère, le pyruvate y devient acide lactique ; à droite la levure fermente dans l'erlenmeyer, le ballon se
+// gonfle de CO₂ et l'éthanol s'accumule. Les NADH,H⁺ descendent et remontent en NAD⁺ : le recyclage qui fait tourner tout.
+const FE = 'ferment';
+const FE_DUR = 4;
+const feTrajet = (pts: [number, number][], o: number[]) => ({ x: pts.map(q => q[0]), y: pts.map(q => q[1]), o });
 export const svt_fermentation: ScientificSchema = {
   id: 'svt_fermentation',
-  title: 'Fermentation — Voies anaérobies',
+  title: 'Fermentation — voies anaérobies',
   subject: 'svt',
-  keywords: ['fermentation', 'anaérobie', 'lactique', 'alcoolique', 'éthanol', 'sans oxygène', 'تخمر', 'comparaison'],
+  keywords: ['fermentation', 'anaérobie', 'lactique', 'alcoolique', 'éthanol', 'sans oxygène', 'تخمر', 'comparaison', 'fermentation lactique', 'fermentation alcoolique', 'levure'],
   category: 'comparison',
   viewBox: '0 0 850 520',
-  backgroundColor: '#fefce8',
   layers: [
-    { id: 'bg', label: 'Titre', delay: 0, svgContent: `
-      <text x="425" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#0f172a" font-family="system-ui">FERMENTATION — Voies anaérobies</text>
-      <text x="425" y="60" text-anchor="middle" font-size="13" fill="#64748b" font-family="system-ui">En absence d'O₂ — Cytoplasme uniquement — Bilan: 2 ATP seulement</text>
-      <line x1="425" y1="75" x2="425" y2="490" stroke="#d1d5db" stroke-width="1" stroke-dasharray="5,4"/>
-      <text x="212" y="90" text-anchor="middle" font-size="15" font-weight="600" fill="#b91c1c" font-family="system-ui">🫙 Fermentation LACTIQUE</text>
-      <text x="637" y="90" text-anchor="middle" font-size="15" font-weight="600" fill="#7c3aed" font-family="system-ui">🍺 Fermentation ALCOOLIQUE</text>
-    `},
-    { id: 'common', label: 'Étape commune', delay: 300, svgContent: `
-      <rect x="310" y="105" width="230" height="45" rx="12" fill="url(#grad_blue)" stroke="#2563eb" stroke-width="2"/>
-      <text x="425" y="133" text-anchor="middle" font-size="16" font-weight="bold" fill="white" font-family="system-ui">Glucose C₆H₁₂O₆</text>
-      <line x1="425" y1="150" x2="425" y2="180" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
-      <rect x="335" y="185" width="180" height="38" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-      <text x="425" y="209" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e40af" font-family="system-ui">GLYCOLYSE → +2 ATP</text>
-      <line x1="425" y1="223" x2="425" y2="252" stroke="#ea580c" stroke-width="2" marker-end="url(#arrowOrange)"/>
-      <rect x="340" y="257" width="170" height="38" rx="8" fill="url(#grad_orange)" stroke="#ea580c" stroke-width="2"/>
-      <text x="425" y="281" text-anchor="middle" font-size="14" font-weight="bold" fill="white" font-family="system-ui">2 Pyruvate (C₃)</text>
-    `},
-    { id: 'lactique', label: 'Voie lactique', delay: 700, svgContent: `
-      <line x1="340" y1="276" x2="212" y2="330" stroke="#b91c1c" stroke-width="2.5" marker-end="url(#arrowRed)"/>
-      <text x="260" y="310" font-size="10" fill="#b91c1c" font-family="system-ui" transform="rotate(-22,260,310)">NADH→NAD⁺</text>
-      <rect x="95" y="340" width="235" height="52" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
-      <text x="212" y="365" text-anchor="middle" font-size="16" font-weight="bold" fill="#dc2626" font-family="system-ui">2 Acide lactique</text>
-      <text x="212" y="385" text-anchor="middle" font-size="12" fill="#b91c1c" font-family="system-ui">(C₃H₆O₃)</text>
-      <rect x="95" y="410" width="235" height="75" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1.5"/>
-      <text x="212" y="432" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2937" font-family="system-ui">Exemples:</text>
-      <text x="212" y="452" text-anchor="middle" font-size="11" fill="#64748b" font-family="system-ui">• Muscle strié (effort intense → crampes)</text>
-      <text x="212" y="470" text-anchor="middle" font-size="11" fill="#64748b" font-family="system-ui">• Bactéries lactiques (yaourt, fromage)</text>
-    `},
-    { id: 'alcoolique', label: 'Voie alcoolique', delay: 700, svgContent: `
-      <line x1="510" y1="276" x2="637" y2="330" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrowPurple)"/>
-      <text x="580" y="310" font-size="10" fill="#7c3aed" font-family="system-ui" transform="rotate(22,580,310)">NADH→NAD⁺</text>
-      <rect x="520" y="340" width="235" height="52" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5"/>
-      <text x="637" y="365" text-anchor="middle" font-size="16" font-weight="bold" fill="#7c3aed" font-family="system-ui">2 Éthanol + 2 CO₂</text>
-      <text x="637" y="385" text-anchor="middle" font-size="12" fill="#6d28d9" font-family="system-ui">(C₂H₅OH)</text>
-      <rect x="520" y="410" width="235" height="75" rx="8" fill="white" stroke="#e5e7eb" stroke-width="1.5"/>
-      <text x="637" y="432" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2937" font-family="system-ui">Exemples:</text>
-      <text x="637" y="452" text-anchor="middle" font-size="11" fill="#64748b" font-family="system-ui">• Levures (bière, vin, pain)</text>
-      <text x="637" y="470" text-anchor="middle" font-size="11" fill="#64748b" font-family="system-ui">• Certaines bactéries anaérobies</text>
-    `},
+    { id: 'commun', label: 'Glycolyse commune', delay: 0, svgContent: `
+      ${EN_DEFS}${defsPeinture(FE)}${defsSvt(FE)}
+      ${glucoseSvt(FE, 0, 0, 0.62, { dur: FE_DUR, ...feTrajet([[425, 20], [425, 52], [425, 52], [425, 52], [425, 52], [425, 52], [425, 52], [425, 52], [425, 20]], [0, 1, 1, 0, 0, 0, 0, 0, 0]) })}
+      ${pyruvateSvt(FE, 0, 0, 0.62, { dur: FE_DUR, ...feTrajet([[425, 52], [425, 52], [425, 52], [400, 90], [350, 135], [300, 180], [255, 225], [255, 225], [425, 52]], [0, 0, 0, 1, 1, 1, 1, 0, 0]) })}
+      ${pyruvateSvt(FE, 0, 0, 0.62, { dur: FE_DUR, ...feTrajet([[425, 52], [425, 52], [425, 52], [450, 90], [500, 135], [550, 180], [595, 225], [595, 225], [425, 52]], [0, 0, 0, 1, 1, 1, 1, 0, 0]) })}
+      ${[0, 1].map(i => carteAtp(FE, 0, 0, 'atp', 0.8, { dur: FE_DUR, ...feTrajet([[425, 80], [425, 80], [425, 80], [425, 105], [425 + (i ? 22 : -22), 130], [425 + (i ? 22 : -22), 150], [425 + (i ? 22 : -22), 150], [425, 80], [425, 80]], [0, 0, 0, 1, 1, 1, 0, 0, 0]) })).join('')}
+      <text x="490" y="40" font-size="20" fill="#facc15" font-family="${EN_FONT}">glucose</text>
+      <text x="360" y="40" text-anchor="end" font-size="21" fill="${EN_INK}" font-family="${EN_FONT}">glycolyse</text>
+      <text x="425" y="186" text-anchor="middle" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">2 ATP</text>
+      <text x="425" y="212" text-anchor="middle" font-size="19" fill="#facc15" font-family="${EN_FONT}">2 pyruvates</text>
+      <text x="425" y="250" text-anchor="middle" font-size="20" fill="${EN_ALERT}" font-family="${EN_FONT}">sans O₂</text>` },
+    { id: 'lactique', label: 'Fermentation lactique', delay: 500, svgContent: `
+      ${brasSvt(FE, 105, 300, { k: 0.95, angles: [25, 25, 125, 125, 25], dur: FE_DUR })}
+      ${[0, 1, 2].map(i => lactiqueSvt(FE, 0, 0, 0.6, { dur: FE_DUR, debut: -i * 1.33, ...feTrajet([[255, 230], [215, 280], [170, 320], [128, 352]], [0, 1, 1, 0]) })).join('')}
+      ${taxiSvt(FE, 0, 0, 'nad', true, 0.72, { dur: FE_DUR, ...feTrajet([[335, 70], [300, 140], [275, 195], [275, 195], [275, 195]], [1, 1, 1, 0, 0]) })}
+      ${taxiSvt(FE, 0, 0, 'nad', false, 0.72, { dur: FE_DUR, ...feTrajet([[275, 195], [275, 195], [275, 195], [300, 140], [335, 70]], [0, 0, 1, 1, 0]) })}
+      <text x="40" y="236" font-size="21" fill="#fda4af" font-family="${EN_FONT}">fermentation lactique</text>
+      <text x="215" y="250" font-size="19" fill="#fda4af" font-family="${EN_FONT}">acide lactique</text>
+      <text x="230" y="505" text-anchor="middle" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">muscle en effort intense</text>` },
+    { id: 'alcoolique', label: 'Fermentation alcoolique', delay: 900, svgContent: `
+      <rect x="610" y="468" width="190" height="30" rx="6" fill="url(#${FE}-metalv)" stroke="#1e293b" stroke-width="1.5"/>
+      ${erlenmeyerSvt(FE, 705, 466, 150, 190, 0.55)}
+      ${bullesSvt(655, 755, 450, 380, 7, 2, { r: 3.5, couleur: '#bbf7d0', graine: 6 })}
+      ${levureSvt(FE, 685, 430, 10, { bourgeon: true, graine: 3 })}${levureSvt(FE, 724, 445, 8, { graine: 8 })}${levureSvt(FE, 708, 410, 7, { graine: 12 })}
+      ${ballonSvt(705, 276, 14, 44, FE_DUR * 2)}
+      ${[0, 2].map(d => co2Svt(FE, 0, 0, 0.75, { dur: FE_DUR, debut: -d, ...feTrajet([[690, 330], [700, 300], [705, 270], [705, 240]], [0, 1, 1, 0]) })).join('')}
+      ${[0, 2].map(d => ethanolSvt(FE, 0, 0, 0.6, { dur: FE_DUR, debut: -d, ...feTrajet([[595, 235], [630, 290], [665, 350], [690, 400]], [0, 1, 1, 0]) })).join('')}
+      ${taxiSvt(FE, 0, 0, 'nad', true, 0.72, { dur: FE_DUR, ...feTrajet([[515, 70], [550, 140], [575, 195], [575, 195], [575, 195]], [1, 1, 1, 0, 0]) })}
+      ${taxiSvt(FE, 0, 0, 'nad', false, 0.72, { dur: FE_DUR, ...feTrajet([[575, 195], [575, 195], [575, 195], [550, 140], [515, 70]], [0, 0, 1, 1, 0]) })}
+      <text x="842" y="150" text-anchor="end" font-size="21" fill="#c4b5fd" font-family="${EN_FONT}">fermentation alcoolique</text>
+      <text x="760" y="230" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">CO₂</text>
+      <text x="635" y="345" text-anchor="end" font-size="19" fill="#fde68a" font-family="${EN_FONT}">éthanol</text>
+      <text x="705" y="514" text-anchor="middle" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">levures dans du jus sucré</text>` },
   ],
   annotations: [
-    { id: 'a1', x: 95, y: 340, width: 235, height: 52, label: 'Ferm. lactique', description: 'Pyruvate réduit en acide lactique par NADH. Muscles lors effort intense (crampes). Réversible.', color: '#dc2626' },
-    { id: 'a2', x: 520, y: 340, width: 235, height: 52, label: 'Ferm. alcoolique', description: 'Pyruvate décarboxylé puis réduit en éthanol. Libère CO₂. Irréversible. Levures.', color: '#7c3aed' },
+    { id: 'a0', x: 330, y: 20, width: 190, height: 200, label: 'Glycolyse', description: 'Étape commune, dans le cytoplasme : C₆H₁₂O₆ → 2 CH₃COCOOH, avec un gain de 2 ATP et 2 NADH,H⁺. Sans O₂, c’est le seul ATP produit.', color: '#2563eb' },
+    { id: 'a1', x: 30, y: 230, width: 330, height: 280, label: 'Ferm. lactique', description: 'Le pyruvate est réduit en acide lactique par NADH,H⁺, ce qui régénère NAD⁺. Cas du muscle en effort intense et des bactéries lactiques (yaourt). Bilan : C₆H₁₂O₆ → 2 CH₃CHOHCOOH + 2 ATP.', color: '#dc2626' },
+    { id: 'a2', x: 500, y: 230, width: 340, height: 280, label: 'Ferm. alcoolique', description: 'Le pyruvate perd un CO₂ puis est réduit en éthanol, ce qui régénère NAD⁺. Cas des levures (pain, boissons fermentées). Bilan : C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂ + 2 ATP.', color: '#7c3aed' },
   ],
   highlights: [
-    { id: 'h1', cx: 212, cy: 366, radius: 130, label: 'Lactique' },
-    { id: 'h2', cx: 637, cy: 366, radius: 130, label: 'Alcoolique' },
+    { id: 'h1', cx: 200, cy: 370, radius: 140, label: 'Lactique' },
+    { id: 'h2', cx: 690, cy: 370, radius: 140, label: 'Alcoolique' },
   ],
 };
 
+// 05/12/2026 : deux sarcomères peints qui se contractent et se relâchent : l'actine glisse le long de la myosine, les
+// stries Z se rapprochent. Au-dessus, l'aspect strié au microscope suit le même mouvement ; en dessous, les accolades
+// suivent les bandes : I et H raccourcissent, A ne change pas. Géométrie exacte (mêmes longueurs que les filaments).
+const SA = 'sarcomere';
+const SA_DUR = 5;
+const SA_XC = 430, SA_Y = 250, SA_LA = 130, SA_LM = 180, SA_H = 150;
+const SA_FLEX = echantillons([0, 0, 1, 1, 0], 16);
+const SA_D = SA_FLEX.map(f => 195 - 45 * f);
+const SA_MYO = myofibrilleSvt(SA, SA_XC, SA_Y, { n: 2, demi: SA_D, dur: SA_DUR, actine: SA_LA, myosine: SA_LM, h: SA_H });
+const saAn = (attr: string, f: (d: number) => number | string) => anime(attr, SA_D.map(f), SA_DUR);
+/** Accolade horizontale animée entre g(d) et h(d), à la hauteur y, avec son mot au milieu (au-dessus si haut). */
+const saAccolade = (y: number, g: (d: number) => number, h: (d: number) => number, mot: string, couleur: string, haut = false) => {
+  const d0 = SA_D[0], ty = haut ? y - 10 : y + 28;
+  return `<line x1="${g(d0)}" y1="${y}" x2="${h(d0)}" y2="${y}" stroke="${couleur}" stroke-width="2.5">${saAn('x1', g)}${saAn('x2', h)}</line>`
+    + [g, h].map(f => `<line x1="${f(d0)}" y1="${y - 9}" x2="${f(d0)}" y2="${y + 9}" stroke="${couleur}" stroke-width="2.5">${saAn('x1', f)}${saAn('x2', f)}</line>`).join('')
+    + `<text x="${(g(d0) + h(d0)) / 2}" y="${ty}" text-anchor="middle" font-size="20" fill="${couleur}" font-family="${EN_FONT}">${mot}${saAn('x', d => (g(d) + h(d)) / 2)}</text>`;
+};
+/** Une bande de l'aspect au microscope (rectangle animé entre g(d) et h(d)). */
+const saBande = (g: (d: number) => number, h: (d: number) => number, fill: string) =>
+  `<rect x="${g(SA_D[0])}" y="78" width="${h(SA_D[0]) - g(SA_D[0])}" height="30" fill="${fill}">${saAn('x', g)}${saAn('width', d => h(d) - g(d))}</rect>`;
 export const svt_muscle_sarcomere: ScientificSchema = {
   id: 'svt_muscle_sarcomere',
-  title: 'Structure du sarcomère',
+  title: 'Structure du sarcomère — il se contracte',
   subject: 'svt',
-  keywords: ['sarcomère', 'sarcomere', 'muscle', 'strié', 'actine', 'myosine', 'contraction', 'عضلة', 'بنية العضلة'],
+  keywords: ['sarcomère', 'sarcomere', 'muscle', 'strié', 'actine', 'myosine', 'contraction', 'عضلة', 'بنية العضلة', 'bande A', 'bande I', 'zone H', 'strie Z', 'glissement des filaments'],
   category: 'structure',
   viewBox: '0 0 860 480',
-  backgroundColor: '#fef2f2',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `
-      <text x="430" y="38" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a" font-family="system-ui">STRUCTURE DU SARCOMÈRE</text>
-      <text x="430" y="58" text-anchor="middle" font-size="13" fill="#64748b" font-family="system-ui">Unité contractile du muscle strié squelettique — القطعة العضلية</text>
-    `},
-    { id: 'z_lines', label: 'Lignes Z', delay: 200, svgContent: `
-      <line x1="140" y1="90" x2="140" y2="330" stroke="#1e40af" stroke-width="4"/>
-      <line x1="720" y1="90" x2="720" y2="330" stroke="#1e40af" stroke-width="4"/>
-      <text x="140" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af" font-family="system-ui">Ligne Z</text>
-      <text x="720" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af" font-family="system-ui">Ligne Z</text>
-      <line x1="140" y1="355" x2="720" y2="355" stroke="#64748b" stroke-width="1.5" marker-start="url(#arrowGray)" marker-end="url(#arrowGray)"/>
-      <text x="430" y="375" text-anchor="middle" font-size="13" font-weight="600" fill="#374151" font-family="system-ui">1 Sarcomère</text>
-    `},
-    { id: 'actine', label: 'Actine (fins)', delay: 500, svgContent: `
-      <line x1="140" y1="140" x2="400" y2="140" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="140" y1="180" x2="400" y2="180" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="140" y1="220" x2="400" y2="220" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="140" y1="260" x2="400" y2="260" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="460" y1="140" x2="720" y2="140" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="460" y1="180" x2="720" y2="180" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="460" y1="220" x2="720" y2="220" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <line x1="460" y1="260" x2="720" y2="260" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-      <rect x="755" y="130" width="90" height="28" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
-      <text x="800" y="149" text-anchor="middle" font-size="12" font-weight="600" fill="#dc2626" font-family="system-ui">Actine</text>
-    `},
-    { id: 'myosine', label: 'Myosine (épais)', delay: 800, svgContent: `
-      <line x1="280" y1="135" x2="580" y2="135" stroke="#2563eb" stroke-width="8" stroke-linecap="round"/>
-      <line x1="280" y1="175" x2="580" y2="175" stroke="#2563eb" stroke-width="8" stroke-linecap="round"/>
-      <line x1="280" y1="215" x2="580" y2="215" stroke="#2563eb" stroke-width="8" stroke-linecap="round"/>
-      <line x1="280" y1="255" x2="580" y2="255" stroke="#2563eb" stroke-width="8" stroke-linecap="round"/>
-      <rect x="755" y="170" width="90" height="28" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-      <text x="800" y="189" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8" font-family="system-ui">Myosine</text>
-      <line x1="430" y1="90" x2="430" y2="330" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5,4"/>
-      <text x="430" y="345" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b" font-family="system-ui">Ligne M</text>
-    `},
-    { id: 'bandes', label: 'Bandes', delay: 1200, svgContent: `
-      <rect x="140" y="280" width="140" height="18" rx="4" fill="#fecaca" opacity="0.5"/>
-      <text x="210" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#dc2626" font-family="system-ui">Bande I (claire)</text>
-      <rect x="280" y="280" width="300" height="18" rx="4" fill="#bfdbfe" opacity="0.5"/>
-      <text x="430" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8" font-family="system-ui">Bande A (sombre)</text>
-      <rect x="580" y="280" width="140" height="18" rx="4" fill="#fecaca" opacity="0.5"/>
-    `},
-    { id: 'note', label: 'Contraction', delay: 1500, svgContent: `
-      <rect x="130" y="400" width="600" height="55" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-      <text x="430" y="425" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46" font-family="system-ui">Contraction: les filaments d'actine GLISSENT sur la myosine</text>
-      <text x="430" y="445" text-anchor="middle" font-size="12" fill="#059669" font-family="system-ui">→ Bande I et zone H raccourcissent | Bande A constante</text>
-    `},
+    { id: 'microscope', label: 'Aspect au microscope', delay: 0, svgContent: `
+      ${EN_DEFS}${defsSvt(SA)}
+      <rect x="${SA_XC - 2 * SA_D[0] - 30}" y="74" width="${4 * SA_D[0] + 60}" height="38" rx="8" fill="#000" fill-opacity="0.35">${saAn('x', d => SA_XC - 2 * d - 30)}${saAn('width', d => 4 * d + 60)}</rect>
+      ${saBande(d => SA_XC - 2 * d - 26, d => SA_XC + 2 * d + 26, 'rgb(250,214,214)')}
+      ${[-1, 1].map(s => saBande(d => SA_XC + s * d - SA_LM / 2, d => SA_XC + s * d + SA_LM / 2, 'rgb(150,40,60)')).join('')}
+      ${[-1, 1].map(s => saBande(d => SA_XC + s * d - (d - SA_LA), d => SA_XC + s * d + (d - SA_LA), 'rgb(196,92,104)')).join('')}
+      ${[-2, 0, 2].map(s => saBande(d => SA_XC + s * d - 2, d => SA_XC + s * d + 2, '#1f2937')).join('')}
+      <text x="20" y="62" font-size="20" fill="${EN_MUTED}" font-family="${EN_FONT}">au microscope</text>` },
+    { id: 'filaments', label: 'Filaments', delay: 400, svgContent: `
+      ${SA_MYO.svg}` },
+    { id: 'bandes', label: 'Bandes', delay: 900, svgContent: `
+      ${saAccolade(146, d => SA_XC - 2 * d, () => SA_XC, 'sarcomère', EN_INK, true)}
+      ${saAccolade(368, d => SA_XC - d - SA_LM / 2, d => SA_XC - d + SA_LM / 2, 'bande A', '#93c5fd')}
+      ${saAccolade(368, d => SA_XC - d + SA_LM / 2, d => SA_XC + d - SA_LM / 2, 'bande I', '#fdba74')}
+      ${saAccolade(368, d => SA_XC + d - (d - SA_LA), d => SA_XC + d + (d - SA_LA), 'zone H', '#e2e8f0')}
+      <text x="${SA_XC + 8}" y="166" font-size="19" fill="${EN_INK}" font-family="${EN_FONT}">strie Z</text>
+      <text x="${SA_XC + SA_D[0]}" y="166" text-anchor="middle" font-size="19" fill="#bfdbfe" font-family="${EN_FONT}">ligne M${saAn('x', d => SA_XC + d)}</text>
+      <path d="M${SA_XC - 2 * SA_D[0] + 30} 318 L70 440" stroke="#fdba74" stroke-width="1.6">${saAn('d', d => `M${SA_XC - 2 * d + 30} 318 L70 440`)}</path>
+      <text x="70" y="462" text-anchor="middle" font-size="20" fill="#fdba74" font-family="${EN_FONT}">actine</text>
+      <path d="M${SA_XC - SA_D[0] - 50} 304 L260 440" stroke="#93c5fd" stroke-width="1.6">${saAn('d', d => `M${SA_XC - d - 50} 304 L260 440`)}</path>
+      <text x="260" y="462" text-anchor="middle" font-size="20" fill="#93c5fd" font-family="${EN_FONT}">myosine</text>
+      <text x="780" y="462" text-anchor="middle" font-size="21" fill="${EN_ALERT}" font-family="${EN_FONT}" opacity="0">contracté${anime('opacity', SA_FLEX.map(f => (f > 0.5 ? 1 : 0)), SA_DUR)}</text>
+      <text x="780" y="462" text-anchor="middle" font-size="21" fill="${EN_MUTED}" font-family="${EN_FONT}">relâché${anime('opacity', SA_FLEX.map(f => (f > 0.5 ? 0 : 1)), SA_DUR)}</text>` },
   ],
   annotations: [
-    { id: 'a1', x: 140, y: 125, width: 260, height: 150, label: 'Actine', description: 'Filaments fins fixés aux lignes Z. Glissent vers le centre lors de la contraction.', color: '#ef4444' },
-    { id: 'a2', x: 280, y: 125, width: 300, height: 150, label: 'Myosine', description: 'Filaments épais avec têtes pivotantes. Cycle des ponts actine-myosine (nécessite ATP+Ca²⁺).', color: '#2563eb' },
+    { id: 'a1', x: 40, y: 170, width: 390, height: 160, label: 'Actine', description: 'Filaments fins fixés aux stries Z. Pendant la contraction, ils glissent vers la ligne M entre les filaments de myosine, sans se raccourcir.', color: '#ef4444' },
+    { id: 'a2', x: 150, y: 170, width: 560, height: 160, label: 'Myosine', description: 'Filaments épais, au centre du sarcomère, portant des têtes qui tirent l’actine (ponts actomyosiques, consommation d’ATP, en présence de Ca²⁺).', color: '#2563eb' },
+    { id: 'a3', x: 40, y: 350, width: 780, height: 90, label: 'Bandes', description: 'Bande A (sombre) = longueur de la myosine : constante. Bande I (claire), de part et d’autre d’une strie Z, et zone H raccourcissent ; le sarcomère raccourcit.', color: '#059669' },
   ],
   highlights: [
-    { id: 'h1', cx: 270, cy: 200, radius: 140, label: 'Actine' },
-    { id: 'h2', cx: 430, cy: 195, radius: 160, label: 'Myosine' },
+    { id: 'h1', cx: SA_XC - SA_D[0], cy: SA_Y, radius: 140, label: 'Sarcomère' },
+    { id: 'h2', cx: SA_XC, cy: 380, radius: 110, label: 'Bande I' },
   ],
 };
 
@@ -285,187 +292,127 @@ export const svt_muscle_sarcomere: ScientificSchema = {
 // ═══════════════════════════════════════════════════════════════
 
 
+// 05/12/2026 : une vraie cellule peinte (noyau, mitochondries) et le zoom sur une mitochondrie peinte. On y voit OÙ se
+// passe chaque étape : le glucose se coupe dans le cytoplasme (glycolyse), le pyruvate entre dans la matrice (Krebs : CO₂
+// sort), les H⁺ passent dans l'espace intermembranaire au niveau des crêtes (chaîne respiratoire) et l'ATP en sort.
+const CM = 'cellmitoz';
+const CM_DUR = 4;
+const CM_M = { cx: 735, cy: 320, rx: 200, ry: 140, n: 4 };
+const cmIx = CM_M.rx - CM_M.ry * 0.13;
+const cmCrete = (i: number) => CM_M.cx - cmIx + ((i + 1) * 2 * cmIx) / (CM_M.n + 1);
+const cmTr = (pts: [number, number][], o: number[]) => ({ x: pts.map(q => q[0]), y: pts.map(q => q[1]), o });
 export const svt_cellule_mitochondrie: ScientificSchema = {
   id: 'svt_cellule_mitochondrie',
   title: 'De la cellule à la mitochondrie',
   subject: 'svt',
-  keywords: ['cellule', 'cellule eucaryote', 'cytoplasme', 'noyau', 'mitochondrie', 'respiration cellulaire', 'خلية', 'الميتوكندري'],
+  keywords: ['cellule', 'cellule eucaryote', 'cytoplasme', 'noyau', 'mitochondrie', 'respiration cellulaire', 'خلية', 'الميتوكندري', 'localisation', 'crêtes', 'matrice'],
   category: 'structure',
   viewBox: '0 0 960 620',
-  backgroundColor: '#fffdf5',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `
-      <text x="480" y="42" text-anchor="middle" font-size="27" font-weight="bold" fill="#172554" font-family="system-ui">DE LA CELLULE À LA MITOCHONDRIE</text>
-      <text x="480" y="68" text-anchor="middle" font-size="13" fill="#475569" font-family="system-ui">Localiser les étapes de la respiration cellulaire</text>
-    `},
-    { id: 'cellule', label: 'Cellule', delay: 250, svgContent: `
-      <path d="M 72 315 C 70 188, 150 108, 288 105 C 423 102, 510 180, 512 310 C 514 447, 421 520, 282 518 C 145 516, 75 444, 72 315 Z" fill="#dbeafe" stroke="#2563eb" stroke-width="5"/>
-      <path d="M 87 314 C 88 198, 158 124, 286 122 C 406 120, 492 192, 495 310 C 498 430, 412 501, 282 500 C 157 499, 89 430, 87 314 Z" fill="#eff6ff" stroke="#60a5fa" stroke-width="2" stroke-dasharray="7,5"/>
-      <text x="285" y="548" text-anchor="middle" font-size="17" font-weight="bold" fill="#1d4ed8" font-family="system-ui">Cellule eucaryote</text>
-      <text x="285" y="570" text-anchor="middle" font-size="12" fill="#475569" font-family="system-ui">La respiration libère l'énergie de la matière organique</text>
-    `},
-    { id: 'noyau', label: 'Noyau', delay: 500, svgContent: `
-      <circle cx="222" cy="303" r="78" fill="#ddd6fe" stroke="#7c3aed" stroke-width="4"/>
-      <circle cx="222" cy="303" r="62" fill="#ede9fe" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5,4"/>
-      <circle cx="242" cy="285" r="17" fill="#c4b5fd" stroke="#7c3aed" stroke-width="2"/>
-      <path d="M 174 324 Q 207 280, 270 331 M 178 284 Q 221 344, 268 276" fill="none" stroke="#8b5cf6" stroke-width="2" opacity="0.6"/>
-      <path d="M 142 258 L 78 210" fill="none" stroke="#7c3aed" stroke-width="2"/>
-      <text x="65" y="201" font-size="15" font-weight="bold" fill="#6d28d9" font-family="system-ui">Noyau</text>
-    `},
-    { id: 'organites', label: 'Organites', delay: 750, svgContent: `
-      <ellipse cx="376" cy="196" rx="53" ry="24" transform="rotate(-18 376 196)" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/>
-      <path d="M 333 199 Q 351 175, 369 198 T 413 192" fill="none" stroke="#c2410c" stroke-width="2.5"/>
-      <ellipse cx="385" cy="365" rx="62" ry="29" transform="rotate(14 385 365)" fill="#fdba74" stroke="#ea580c" stroke-width="4"/>
-      <path d="M 331 357 Q 352 387, 370 354 T 405 374 T 437 357" fill="none" stroke="#c2410c" stroke-width="3"/>
-      <ellipse cx="305" cy="445" rx="46" ry="21" transform="rotate(-12 305 445)" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/>
-      <path d="M 266 446 Q 282 426, 299 448 T 339 441" fill="none" stroke="#c2410c" stroke-width="2.5"/>
-      <circle cx="140" cy="395" r="10" fill="#bfdbfe" stroke="#0284c7" stroke-width="2"/>
-      <circle cx="335" cy="265" r="8" fill="#bfdbfe" stroke="#0284c7" stroke-width="2"/>
-      <circle cx="430" cy="270" r="11" fill="#bfdbfe" stroke="#0284c7" stroke-width="2"/>
-      <path d="M 110 445 L 78 478" fill="none" stroke="#2563eb" stroke-width="2"/>
-      <text x="60" y="497" font-size="14" font-weight="bold" fill="#1d4ed8" font-family="system-ui">Cytoplasme</text>
-      <text x="105" y="516" font-size="11" fill="#475569" font-family="system-ui">Glycolyse</text>
-    `},
-    { id: 'zoom', label: 'Zoom mitochondrie', delay: 1050, svgContent: `
-      <circle cx="385" cy="365" r="48" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="8,5"/>
-      <path d="M 430 337 C 505 250, 535 205, 585 190" fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="7,5"/>
-      <path d="M 430 393 C 505 440, 540 455, 590 448" fill="none" stroke="#f97316" stroke-width="2.5" stroke-dasharray="7,5"/>
-      <text x="530" y="326" text-anchor="middle" font-size="14" font-weight="bold" fill="#c2410c" font-family="system-ui">ZOOM</text>
-      <path d="M 586 315 C 586 218, 662 165, 774 172 C 878 179, 917 237, 909 322 C 901 407, 832 455, 724 451 C 629 448, 586 403, 586 315 Z" fill="#ffedd5" stroke="#ea580c" stroke-width="5"/>
-      <path d="M 608 315 C 608 244, 668 201, 757 196 C 775 195, 789 196, 803 201 C 817 206, 820 218, 812 229 C 800 245, 777 252, 768 268 C 760 282, 772 296, 787 291 C 805 285, 818 263, 835 254 C 853 245, 873 255, 881 274 C 890 295, 887 323, 878 344 C 865 376, 836 397, 799 410 C 783 416, 769 411, 770 397 C 771 381, 786 368, 785 354 C 784 342, 773 336, 762 343 C 745 353, 741 378, 728 393 C 716 406, 699 409, 686 401 C 674 393, 673 380, 680 369 C 689 354, 701 344, 700 331 C 699 319, 687 314, 677 321 C 661 332, 656 354, 644 366 C 630 380, 612 370, 609 350 C 607 338, 606 326, 608 315 Z" fill="#fff7ed" stroke="#fb923c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="748" y="318" text-anchor="middle" font-size="15" font-weight="bold" fill="#9a3412" font-family="system-ui">Matrice</text>
-      <text x="748" y="365" text-anchor="middle" font-size="12" fill="#15803d" font-family="system-ui">Cycle de Krebs</text>
-    `},
-    { id: 'legendes', label: 'Légendes', delay: 1350, svgContent: `
-      <path d="M 608 236 L 557 139" fill="none" stroke="#ea580c" stroke-width="2"/>
-      <text x="548" y="128" text-anchor="end" font-size="14" font-weight="bold" fill="#c2410c" font-family="system-ui">Membrane externe</text>
-      <path d="M 629 253 L 648 127" fill="none" stroke="#f97316" stroke-width="2"/>
-      <text x="650" y="116" font-size="14" font-weight="bold" fill="#c2410c" font-family="system-ui">Membrane interne</text>
-      <text x="650" y="136" font-size="11" fill="#475569" font-family="system-ui">Chaîne respiratoire + ATP synthase</text>
-      <path d="M 850 300 L 928 252" fill="none" stroke="#ea580c" stroke-width="2"/>
-      <text x="928" y="241" text-anchor="end" font-size="14" font-weight="bold" fill="#c2410c" font-family="system-ui">Crêtes</text>
-      <path d="M 901 347 L 933 396" fill="none" stroke="#fb923c" stroke-width="2"/>
-      <text x="935" y="414" text-anchor="end" font-size="13" font-weight="bold" fill="#c2410c" font-family="system-ui">Espace intermembranaire</text>
-    `},
-    { id: 'bilan', label: 'Bilan', delay: 1650, svgContent: `
-      <rect x="557" y="500" width="365" height="82" rx="15" fill="#ecfdf5" stroke="#16a34a" stroke-width="2.5"/>
-      <text x="740" y="526" text-anchor="middle" font-size="15" font-weight="bold" fill="#166534" font-family="system-ui">Organisation fonctionnelle</text>
-      <text x="740" y="550" text-anchor="middle" font-size="12" fill="#166534" font-family="system-ui">Matrice : cycle de Krebs</text>
-      <text x="740" y="570" text-anchor="middle" font-size="12" fill="#166534" font-family="system-ui">Membrane interne : gradient H⁺ et synthèse d'ATP</text>
-    `},
+    { id: 'cellule', label: 'Cellule', delay: 0, svgContent: `
+      ${EN_DEFS}${defsSvt(CM)}
+      ${celluleSvt(CM, 250, 330, 210, 190, { noyau: [190, 345, 58], graine: 5 })}
+      ${[[330, 205, -20], [120, 450, 30], [300, 470, 15], [375, 330, 70]].map(([x, y, a], i) => mitochondrieSvt(CM, x, y, 30, 14, { cretes: 4, angle: a, graine: i + 2 })).join('')}
+      <circle cx="375" cy="330" r="40" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="8 5"/>
+      <path d="M405 303 L560 210 M405 357 L560 440" stroke="${EN_MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      <text x="250" y="560" text-anchor="middle" font-size="21" fill="${EN_INK}" font-family="${EN_FONT}">cellule</text>
+      <text x="190" y="440" text-anchor="middle" font-size="20" fill="#c4b5fd" font-family="${EN_FONT}">noyau</text>` },
+    { id: 'zoom', label: 'Zoom mitochondrie', delay: 500, svgContent: `
+      ${mitochondrieSvt(CM, CM_M.cx, CM_M.cy, CM_M.rx, CM_M.ry, { cretes: CM_M.n, graine: 9 })}
+      <path d="M585 236 L560 150" stroke="#fdba74" stroke-width="1.6"/><text x="560" y="140" text-anchor="middle" font-size="20" fill="#fdba74" font-family="${EN_FONT}">membrane externe</text>
+      <path d="M830 207 L870 150" stroke="#fda4af" stroke-width="1.6"/><text x="940" y="116" text-anchor="end" font-size="20" fill="#fda4af" font-family="${EN_FONT}">espace</text><text x="940" y="140" text-anchor="end" font-size="20" fill="#fda4af" font-family="${EN_FONT}">intermembranaire</text>
+      <path d="M612 402 L580 490" stroke="#fde68a" stroke-width="1.6"/><text x="560" y="512" text-anchor="middle" font-size="20" fill="#fde68a" font-family="${EN_FONT}">membrane interne</text>
+      <path d="M735 380 L745 490" stroke="#7dd3fc" stroke-width="1.6"/><text x="745" y="512" text-anchor="middle" font-size="20" fill="#7dd3fc" font-family="${EN_FONT}">matrice</text>
+      <path d="M${cmCrete(3)} 360 L900 490" stroke="#fde68a" stroke-width="1.6"/><text x="905" y="512" text-anchor="middle" font-size="20" fill="#fde68a" font-family="${EN_FONT}">crête</text>` },
+    { id: 'etapes', label: 'Où se passe quoi', delay: 1000, svgContent: `
+      ${glucoseSvt(CM, 0, 0, 0.55, { dur: CM_DUR, ...cmTr([[20, 150], [80, 185], [140, 215], [140, 215], [140, 215], [140, 215], [140, 215], [20, 150]], [0, 1, 1, 0, 0, 0, 0, 0]) })}
+      ${[-1, 1].map(s => pyruvateSvt(CM, 0, 0, 0.55, { dur: CM_DUR, ...cmTr([[140, 215], [140, 215], [140, 215], [150, 215 + 14 * s], [230, 250 + 14 * s], [300, 290 + 10 * s], [360, 325], [140, 215]], [0, 0, 0, 1, 1, 1, 0, 0]) })).join('')}
+      ${pyruvateSvt(CM, 0, 0, 0.75, { dur: CM_DUR, ...cmTr([[560, 300], [610, 300], [660, 290], [700, 300]], [0, 1, 1, 0]) })}
+      ${[0, 2].map(d => co2Svt(CM, 0, 0, 0.85, { dur: CM_DUR, debut: -d, ...cmTr([[700, 300], [705, 240], [690, 170], [680, 110]], [0, 1, 1, 0]) })).join('')}
+      ${[0, 1, 2, 3].map(i => protonSvt(CM, 0, 0, 0.75, { dur: CM_DUR, debut: -i, ...cmTr([[800, 330], [cmCrete(2) + 22, 300], [cmCrete(2), 280], [cmCrete(2), 230], [cmCrete(2), 200]], [0, 1, 1, 1, 0]) })).join('')}
+      ${[0, 1, 2, 3].map(i => carteAtp(CM, 0, 0, 'atp', 0.7, { dur: CM_DUR, debut: -i, ...cmTr([[cmCrete(1) + 24, 380], [660, 420], [560, 470], [470, 500]], [0, 1, 1, 0]) })).join('')}
+      <text x="130" y="200" font-size="21" fill="${EN_INK}" font-family="${EN_FONT}">glycolyse</text>
+      <text x="745" y="538" text-anchor="middle" font-size="20" fill="#86efac" font-family="${EN_FONT}">cycle de Krebs</text>
+      <text x="560" y="538" text-anchor="middle" font-size="20" fill="#f9a8d4" font-family="${EN_FONT}">chaîne respiratoire</text>
+      <text x="660" y="104" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">CO₂</text>
+      <text x="440" y="560" text-anchor="end" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">ATP</text>` },
   ],
   annotations: [
-    { id: 'cell', x: 72, y: 105, width: 440, height: 413, label: 'Cellule eucaryote', description: 'La glycolyse se déroule dans le cytoplasme. Les étapes suivantes de la respiration ont lieu dans la mitochondrie.', color: '#2563eb' },
-    { id: 'nucleus', x: 144, y: 225, width: 156, height: 156, label: 'Noyau', description: 'Compartiment contenant l’information génétique. Il ne réalise pas la respiration cellulaire.', color: '#7c3aed' },
-    { id: 'mito', x: 586, y: 172, width: 323, height: 279, label: 'Mitochondrie', description: 'La matrice accueille le cycle de Krebs ; la membrane interne porte la chaîne respiratoire et l’ATP synthase.', color: '#ea580c' },
+    { id: 'cell', x: 40, y: 140, width: 420, height: 380, label: 'Cellule eucaryote', description: 'La glycolyse se déroule dans le cytoplasme (hyaloplasme). Les étapes suivantes de la respiration ont lieu dans la mitochondrie.', color: '#2563eb' },
+    { id: 'nucleus', x: 132, y: 287, width: 116, height: 116, label: 'Noyau', description: 'Compartiment contenant l’information génétique. Il ne réalise pas la respiration cellulaire.', color: '#7c3aed' },
+    { id: 'mito', x: 535, y: 180, width: 400, height: 280, label: 'Mitochondrie', description: 'Deux membranes : l’externe, lisse ; l’interne, repliée en crêtes, porte la chaîne respiratoire et l’ATP synthase. La matrice accueille le cycle de Krebs ; les H⁺ sont accumulés dans l’espace intermembranaire.', color: '#ea580c' },
   ],
   highlights: [
-    { id: 'h1', cx: 385, cy: 365, radius: 52, label: 'Mitochondrie cellulaire' },
-    { id: 'h2', cx: 748, cy: 315, radius: 155, label: 'Zoom mitochondrie' },
+    { id: 'h1', cx: 375, cy: 330, radius: 44, label: 'Mitochondrie cellulaire' },
+    { id: 'h2', cx: CM_M.cx, cy: CM_M.cy, radius: 200, label: 'Zoom mitochondrie' },
   ],
 };
 
+// 05/12/2026 : une grande mitochondrie peinte (remplace le dessin importé) : membrane externe lisse, espace
+// intermembranaire, membrane interne repliée en crêtes hérissées de sphères pédonculées (ATP synthase), matrice avec
+// l'ADN mitochondrial en boucle et des ribosomes. Les H⁺ circulent dans l'espace intermembranaire et repassent dans la
+// matrice par les sphères pédonculées, où naît l'ATP.
+const MS = 'mitostruct';
+const MS_DUR = 6;
+const MS_M = { cx: 450, cy: 318, rx: 330, ry: 190, n: 7 };
+const msE = MS_M.ry * 0.13, msIx = MS_M.rx - msE, msIy = MS_M.ry - msE;
+const msW = ((2 * msIx) / (MS_M.n + 1)) * 0.16;
+const msYEll = (x: number) => msIy * Math.sqrt(Math.max(0, 1 - (x * x) / (msIx * msIx)));
+const msPos = (i: number) => -msIx + ((i + 1) * 2 * msIx) / (MS_M.n + 1);
+/** Une crête : x absolu, y de la base (sur la membrane) et y de la pointe. */
+const msCrete = (i: number) => {
+  const x = msPos(i), haut = i % 2 === 0, s = haut ? -1 : 1;
+  return { x: MS_M.cx + x, base: MS_M.cy + s * msYEll(x), pointe: MS_M.cy + s * msYEll(x) - s * 2 * msIy * 0.58 };
+};
+/** Sphères pédonculées : de part et d'autre de chaque crête, tournées vers la matrice. */
+const MS_SPHERES = Array.from({ length: MS_M.n }, (_, i) => msCrete(i)).flatMap(c => [0.3, 0.52, 0.74, 0.94].flatMap(t => [-1, 1].map(s => [c.x + s * msW, c.base + (c.pointe - c.base) * t, s] as [number, number, number])));
+const msAnneau = (j: number, n: number) => Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * (i / 24 + j / n); return [MS_M.cx + (MS_M.rx - msE / 2) * Math.cos(a), MS_M.cy + (MS_M.ry - msE / 2) * Math.sin(a)] as [number, number]; });
 export const svt_mitochondrie_structure: ScientificSchema = {
   id: 'svt_mitochondrie_structure',
-  title: 'Structure de la Mitochondrie — Ultrastructure',
+  title: 'Structure de la mitochondrie — ultrastructure',
   subject: 'svt',
   keywords: ['mitochondrie', 'ultrastructure de la mitochondrie', 'crêtes mitochondriales',
     'membrane interne', 'membrane externe', 'crêtes', 'matrice', 'espace intermembranaire',
-    'الميتوكندري', 'بنية الميتوكندري'],
+    'الميتوكندري', 'بنية الميتوكندري', 'sphères pédonculées', 'ATP synthase', 'ADN mitochondrial'],
   category: 'structure',
   viewBox: '0 0 920 620',
-  backgroundColor: '#fffbf0',
-  // Le dessin de l'organite est importé (Servier Medical Art via Bioicons,
-  // CC BY 3.0) : enveloppe, espace intermembranaire, matrice et crêtes y sont
-  // quatre formes distinctes, ce que le tracé manuel précédent ne rendait pas
-  // — ses crêtes flottaient dans la matrice au lieu d'en être des replis.
-  //
-  // Deux règles apprises en l'important :
-  //   - l'original ombre la matrice avec DEUX roses ; leur donner deux teintes
-  //     franches ferait lire deux compartiments, ce qui est faux ;
-  //   - son vert pâle est un milieu CONTINU (espace intermembranaire), qui se
-  //     prolonge dans chaque crête. C'est ce qui permet de légender la crête
-  //     sans mentir sur ce qu'elle est.
-  //
-  // Tout le légendage reste le nôtre : c'est lui qui rend le schéma conforme
-  // au BAC. Les ancres des repères ont été relevées sur le rendu, compartiment
-  // par compartiment — une flèche qui pointe à côté est pire que pas de flèche.
-  credit: 'Dessin de l\'organite : Servier Medical Art via Bioicons — CC BY 3.0',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `
-      <text x="460" y="36" text-anchor="middle" font-size="28" font-weight="bold" fill="#6b21a8" font-family="system-ui">L'ultrastructure de la Mitochondrie</text>
-      <text x="460" y="64" text-anchor="middle" font-size="16" fill="#64748b" font-family="system-ui">بنية الميتوكندري — « centrale énergétique » de la cellule</text>
-    `},
-    { id: 'organite', label: 'Organite', delay: 300, svgContent: `<g transform="translate(160.0 182.1) scale(2.3715)"><defs><clipPath clipPathUnits="userSpaceOnUse" id="mitoServierClip"><path d="M3.838 3.198h252.727v124.804H3.838z"/></clipPath></defs><path clip-path="url(#mitoServierClip)" d="M5.836 58.005c-4.197 56.326 25.945 61.682 76.994 65.24 42.694 2.679 146.471 15.191 168.218-39.336 20.907-53.647-46.012-75.114-113.811-77.793C73.635 2.558 10.034 1.64 5.837 58.005z" fill="#c2710e" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path clip-path="url(#mitoServierClip)" d="M136.477 11.473c56.926 2.678 96.302 16.11 108.854 37.577 5.837 9.834 5.837 20.548.84 33.06-18.429 46.492-108.854 39.376-152.428 36.658l-10.873-.88c-30.142-2.678-52.768-4.477-64.481-18.788-6.716-8.035-9.235-21.467-7.556-40.216C15.031 8.794 67.8 7.875 136.477 11.473z" fill="#f8e7b8" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M216.749 39.216c-2.519-1.759-2.519 1.8-2.519 3.598.84 13.392 3.358 21.427 1.68 27.663-.84 5.357-3.359 7.156-6.677 7.156-2.518 0-5.037-1.799-5.876-10.714-.84-8.035.84-12.512 0-23.225 0-13.392-10.874-15.191-13.392-16.07-18.429-5.357-11.753 9.833-11.753 12.512.84 8.914 1.679 13.392.84 24.985 0 7.155 0 15.19-4.997 15.19-4.198 0-4.198-6.236-4.198-14.271.84-4.477.84-8.955.84-13.432 0-4.437 0-27.663-14.232-29.462-14.231-.88-12.552 21.427-12.552 27.703-.84 16.07-.84 32.14-1.68 36.618 0 3.558-3.357 5.357-5.876 4.477-2.518 0-5.037-3.598-4.197-6.276.84-3.558.84-27.663.84-50.01 0-3.557.839-16.99-13.392-16.99h-14.232c-15.91 0-14.231 15.191-14.231 15.191s3.358 21.467-5.037 21.467c-8.355 0-4.997-14.31-4.997-22.346 0-13.392-20.108-14.311-20.108 1.799 0 16.95-.84 37.497-.84 39.296 0 2.678-2.518 5.357-5.036 5.357-2.519 0-4.198-2.679-4.198-6.276 0 0 .84-24.106.84-42.854 0-1.8-.84-6.237-5.837-3.558-15.91 6.236-25.984 16.95-26.824 35.698-.84 9.834.84 17.87 4.198 24.146 3.358 5.356 10.873 7.115 10.873-2.719V61.563c0-2.679 1.68-5.357 5.037-5.357 2.519 0 5.037 2.678 5.037 5.357 0 8.914.84 25.025.84 34.819 0 1.798 0 10.713 10.873 10.713s12.552-8.915 12.552-8.915c0-9.834 0-23.225-.839-33.939 0-3.558 1.679-7.156 5.037-7.156 2.518 0 3.358 3.598 4.197 7.156v38.417c0 9.794 10.034 8.035 10.034.88 0-6.237-.84-14.272-.84-14.272.84-3.598 0-9.834 6.717-9.834 7.515 0 3.358 13.392 3.358 22.306 0 4.478 2.478 8.035 4.997 8.955 4.197 0 4.197-4.477 4.197-7.156 0-16.07-2.518-41.095-1.679-50.929 0-8.914 3.358-12.472 5.877-12.472 3.358 0 6.676 1.759 7.515 11.593 1.679 8.035-.84 30.381-.84 46.451 0 2.679 0 14.272 16.75 14.272 17.59 0 18.43-13.392 18.43-16.95 0-14.311.839-32.14.839-39.296 0-2.678 2.518-5.357 5.037-5.357 2.518 0 4.997 2.679 4.997 5.357 0 8.035 0 25.904-.8 40.176 0 3.597-.84 15.19 12.553 15.19 14.23 0 12.552-13.392 13.391-16.07 0-6.236 0-13.392-.84-20.547 0-2.679 2.52-5.357 5.038-5.357 3.318 0 5.836 1.799 5.836 5.357v26.783c0 2.679.84 6.277 5.037 4.478 15.91-4.478 27.624-12.513 32.66-25.025 7.516-18.749-.839-32.14-18.428-41.975z" fill="#f2dda2" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M61.003 34.659c0 10.714 0 23.226-.84 31.261.84-.88.84-.88.84-1.799.84 3.598.84 6.276-.84 9.834 0 2.679-2.478 5.357-4.996 5.357-.84 0-1.68-.88-1.68-.88.84.88.84 1.76.84 1.76.84.919.84.919 1.68.919 0 0 .839-.92.839-1.8C65.2 75.755 66.04 59.645 66.04 51.61c0-5.357 0-9.794 1.679-14.272.84-2.678.84-6.236 3.358-8.035 1.679-.88 5.876-2.678 8.355-1.799-4.997-7.155-18.429-6.236-18.429 7.156zm-15.07-8.035c-15.911 6.236-25.985 16.95-26.825 35.738-.84 9.794.84 17.83 4.198 24.106 3.358 5.356 10.913 7.115 10.913-2.679V69.478c-.84-1.759-1.679-3.558-2.518-5.357-.84-1.759-2.519-4.477-2.519-6.236 0-1.799 1.68-4.477 2.519-6.276 2.518-3.558 7.515-8.035 11.713-8.035 1.679 0 4.197.919 5.037 2.678 1.679 2.678.84 4.477 1.679 7.156l1.679 9.834v-33.06c0-1.76-.84-6.237-5.877-3.558z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M57.725 90.145c.84-1.799.84-3.557.84-6.276 0-3.558 2.558-6.276 2.558-9.874h-.84c0 2.719-2.558 5.397-5.116 5.397-.84 0-.84-.88-1.72-.88.88 1.8 1.72 2.679 1.72 4.478 1.719 3.598 1.719 8.075 0 11.633 1.719-.88 1.719-2.679 2.558-4.478z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M60.204 101.738c-1.68 0-3.358 0-5.877-.88-2.518 0-5.876-1.798-7.555-3.597-2.519-4.437-.84-9.834-1.68-14.311v13.432c0 1.798 0 10.713 10.914 10.713 6.716 0 10.074-2.678 10.913-6.236.84-2.679.84-5.357.84-8.035 0 3.558-4.198 8.035-7.555 8.914zM80.351 81.27c0-4.477 0-8.034-.88-12.472 0-3.598-.839-6.276-3.397-8.954v.92c0 .879.88 1.758.88 3.557v38.337c0 9.794 10.153 8.035 10.153.88v-7.116c-5.916-1.8-6.756-9.795-6.756-15.151zM99.58 83.83c-.84-1.8-1.68-2.72-3.358-2.72 2.518 3.599 0 13.433 0 20.588 0 4.478 2.518 8.035 5.037 8.915 4.157 0 4.157-4.437 4.157-7.116V99.02h-.8c-5.876-2.678-3.357-9.834-5.036-15.19zM87.067 59.804c-1.679-1.8-2.518-3.598-2.518-5.357-5.877-1.799-3.358-14.311-3.358-21.467 0-5.357-4.198-8.915-8.395-9.834-1.68 1.799-2.519 3.598-4.198 5.397-.84.88-.84 6.236-.84 8.035 3.359-6.276 5.038-5.357 6.717-2.679 2.518 2.679.84 7.116 1.679 10.714 0 2.678.84 7.156 1.679 9.834.84 2.678 1.679 3.558 3.358 5.357 1.679 1.759 2.518 4.477 4.197 6.236.84 1.799 2.519 1.799 4.198 3.598 2.518 3.558 1.679 6.236 0 9.794 3.358-2.679 4.157-9.794 1.679-14.271-.84-1.8-2.519-3.598-4.198-5.357zM128.042 39.216c.84 5.357 1.68 10.714 1.68 16.07 0 2.679.839 6.237 1.678 8.915v8.915c.84-2.679.84-4.438 1.68-7.116V35.658c0-3.597.799-16.99-13.393-16.99h-14.19c-15.911 0-14.232 15.191-14.232 15.191s1.679 8.915 0 15.191l1.679 1.76c1.679-3.559 3.358-6.237 4.197-10.714 0-4.438.84-8.915 3.318-11.593 4.198-3.558 11.713-1.8 15.87-1.8 6.716.92 10.034 5.358 11.713 12.513zM133 112.452c4.197 0 7.555-.88 10.033-1.76.84-2.677 0-6.275 0-8.074.84-2.679.84-5.357-.8-7.156-.839-1.759-2.518-2.678-4.197-3.558h-.84v4.478c-.839 1.798-1.678 3.557-2.518 4.477-1.679 2.678-6.716 2.678-10.074.88-3.357-2.679-4.197-7.156-5.036-10.714-.84-7.156-1.68-15.23-1.68-22.387l-.839 1.8c0 8.954-.84 18.788-.84 27.742 0 2.679 0 14.272 16.79 14.272zM169.058 60.723c0-.92.839-1.799 1.679-3.598v-4.477c0-4.477 0-27.743-14.272-29.542-14.271-.92-12.592 21.467-12.592 27.743 0 3.598 0 6.276-.84 8.955l1.68 2.678c1.678-8.035.839-28.623 12.592-25.944 4.197.88 7.555 4.477 9.234 8.035 1.68 4.477 3.358 10.753 2.519 16.15z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M149.07 38.337h3.358c2.478 0 2.478.88 4.157 2.638 2.479 4.437 1.64 6.236 0 10.634 2.479-1.76 3.318-3.518 4.118-7.076 0-3.558 2.518-5.317 5.836-2.678 1.64-4.438-7.475-8.875-10.793-8.875zM203.357 43.694c0-13.432-10.874-15.231-13.392-16.11-18.429-5.397-11.713 9.833-11.713 12.512.84 7.155 1.679 11.633 1.679 20.587l.84 7.156c0-3.558.839-7.156 1.638-10.714.84-4.477.84-8.954 2.519-12.552 1.679-4.477 5.037-3.558 7.555-.88 3.318 1.8 5.837 2.679 7.516 6.277 0 2.678.84 4.477 1.679 7.155 0 1.8-.84 5.357 0 7.156.84-.88.84-.88 1.679-1.799 0-5.357.8-10.753 0-18.788zM216.709 39.096c-2.519-1.799-2.519 1.8-2.519 3.598.84 13.432 3.358 21.507 1.68 27.783-.84 5.397-3.359 7.196-5.877 7.196v.88c1.679.919 5.876-.88 7.555-1.8 4.198-3.557 3.358-8.954 9.235-7.155 4.197.88 7.555 6.276 7.555 10.753a686.649 686.649 0 0 1-2.518 5.357c-.84 1.799-2.519 4.517-3.358 6.276 3.358-3.558 5.036-7.155 6.715-10.753 7.516-18.829-.839-32.26-18.468-42.135z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M201.718 80.311c2.518 2.719 5.876 2.719 8.395 4.518 1.679 1.798 4.197 4.477 2.518 7.155 3.358-3.558 0-10.753-3.358-13.472v-.88c-2.518 0-5.037-2.677-5.876-10.793v-5.396c-3.358 7.195-7.556 14.391-1.68 18.868z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M201.718 88.306c.84-1.758.84-4.437 2.518-5.356 1.68 0 2.519.92 3.358.92l-5.876-9.875c-1.68 0-3.358.92-4.198 2.719v25.024c0 2.679.84 6.237 5.037 4.478 1.68 0 4.198-.92 5.837-1.8-4.997-3.557-7.516-8.954-6.676-16.11zM179.051 93.583c0-2.678.8-4.437-.839-7.115-.84-1.8-1.679-3.598-3.318-5.357v-.92h-.84c-4.157 0-4.157-6.236-4.157-14.271 0-1.799.84-3.558.84-4.477-1.64 2.678-3.318 6.276-3.318 9.834-.84 3.558-.84 11.593 2.478 14.271 4.158 2.679 9.154 1.8 9.154 8.035z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M174.174 111.572c10.074 0 12.553-7.155 12.553-11.593-2.479 3.558-5.837 5.357-10.034 5.357-5.037-.92-7.556-1.799-9.234-7.156a43.788 43.788 0 0 1-4.198-18.788c0-2.678-.84-7.156 0-10.754h-.84c0 8.076 0 18.789-.839 27.744 0 3.597-.84 15.19 12.592 15.19z" fill="#e9d091" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path clip-path="url(#mitoServierClip)" d="M5.876 58.045c-4.197 56.326 25.945 61.682 76.994 65.24 42.694 2.679 146.471 15.191 168.218-39.336 20.907-53.647-46.012-75.114-113.811-77.793C73.675 2.598 10.074 1.68 5.877 58.045" fill="none" stroke="#8b5e3c" stroke-width="1.6789824px" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="4" stroke-dasharray="none" stroke-opacity="1"/><path clip-path="url(#mitoServierClip)" d="M136.517 11.513c56.926 2.678 96.302 16.11 108.854 37.577 5.837 9.834 5.837 20.548.84 33.06-18.43 46.492-108.854 39.376-152.428 36.658l-10.873-.88c-30.142-2.678-52.768-4.477-64.481-18.788-6.716-8.035-9.235-21.467-7.556-40.216 0 0 0 0 0 0C15.071 8.834 67.84 7.915 136.517 11.513" fill="none" stroke="#fff" stroke-width="1.6789824px" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="4" stroke-dasharray="none" stroke-opacity="1"/><path d="M136.437 91.984c6.636.92 7.436 5.397 7.436 9.834M172.416 79.432c6.635 3.598 7.435 8.914 7.435 13.352M207.514 77.593c6.836 5.357 7.676 7.156 5.997 13.352M51.769 77.593c5.996 6.316 3.438 10.793 3.438 14.391M82.79 52.648c3.398 7.116 9.274 10.674 10.114 16.91.84 4.437 0 7.995-4.198 11.553M107.095 40.016c4.158 0 6.636-1.76 6.636-6.157M154.027 51.609c4.197-.88 6.716-2.639 6.716-7.116" fill="none" stroke="#fff" stroke-width=".79951543px" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="4" stroke-dasharray="none" stroke-opacity="1"/><path d="M93.703 21.307c-5.037 5.397-4.197 12.513-4.197 13.432.84 3.558 1.679 14.311-1.68 17.87 0 0-.839.919-1.678.919-.84 0-1.68-.92-2.519-.92-1.639-2.678-1.639-8.954-.84-14.311V32.94c0-8.035-5.836-11.633-11.712-11.633-3.318 0-5.837.92-8.355 2.678-2.518 2.719-3.358 6.277-3.358 10.754l-.84 39.336c0 1.799-1.678 3.558-3.317 3.558-.84 0-2.519 0-2.519-4.437 0 0 .84-24.146.84-42.934 0-2.679-1.68-4.478-2.519-5.357-1.679-.92-3.358-.92-5.876 0-17.55 7.156-26.784 19.668-27.624 37.537-.84 9.834.84 17.91 5.037 25.025 1.68 3.598 5.877 6.276 9.195 5.397 1.679-.92 4.197-2.679 4.197-8.955V61.563c0-1.8.84-3.598 3.358-3.598 1.68 0 3.318 1.799 3.318 3.598l.84 34.859c0 8.035 4.197 12.512 12.552 12.512 11.753 0 14.231-8.915 14.231-10.714l-.84-33.979c0-2.678 1.68-5.357 3.359-5.357.84 0 1.679 2.679 2.518 5.357v38.457c0 2.678.84 4.477 1.68 6.236 1.678 1.799 2.518 2.678 5.036 2.678 3.318 0 6.676-3.557 6.676-8.035l-.84-14.311v-.88c0-1.798 0-4.477 1.68-6.276.84 0 1.679-.88 3.358-.88s1.679.88 1.679.88c1.639 1.8 1.639 8.075.8 12.513l-.8 7.155c0 5.397 2.478 8.955 6.676 9.834 1.679.92 3.358 0 4.197-.88.84-.879 1.68-3.557 1.68-7.155 0-8.035-.84-17.869-.84-26.824-.84-9.834-1.68-18.788-.84-24.145 0-8.035 2.519-10.713 4.158-10.713 4.197 0 5.876 5.356 5.876 9.834.84 5.356 0 17.869 0 30.381l-.84 15.191c0 6.276 1.68 9.874 3.359 11.633 3.357 3.598 8.354 5.357 15.07 5.357 17.55 0 20.068-13.392 20.068-18.749l.84-39.336c0-1.799 1.679-3.598 3.358-3.598s3.358 1.799 3.358 3.598l-.84 40.216v.879c0 2.718 0 8.075 3.318 11.633 2.519 2.678 5.877 4.477 10.874 4.477 5.036 0 8.394-1.799 10.913-4.477 4.157-3.558 4.157-9.834 4.157-12.512l-.84-21.467c0-1.76 1.68-3.558 3.359-3.558s2.518 0 2.518.88c.84.919 1.68 1.798 1.68 2.678v26.823c0 1.8 0 4.478 2.518 6.277.84 0 2.478.879 4.997 0 17.59-5.357 28.463-14.312 33.5-25.945 1.678-4.477 2.518-8.914 2.518-13.392 0-12.512-6.716-23.266-21.787-31.3-1.679-.88-2.518-.88-3.358 0-1.639.879-1.639 4.477-1.639 5.356l.84 14.311c.8 5.357 1.639 9.834.8 12.513-.8 6.276-2.48 6.276-4.998 6.276-.84 0-3.358 0-4.197-8.955-.84-4.477 0-7.155 0-11.633V43.654c-.84-13.392-10.874-16.95-14.232-17.87h-.84c-5.836-1.799-10.033-1.799-12.552.92-3.357 3.558-1.678 8.914-1.678 12.512l.839.88.84 6.276c0 5.357.839 9.834 0 18.749v2.678c0 4.477 0 10.753-3.358 10.753h-.8c-1.679-1.799-1.679-7.155-1.679-12.512l.84-13.432c0-5.357 0-29.502-15.91-31.3-3.359 0-6.717.919-9.195 3.597-5.877 5.357-5.877 17.87-5.037 24.145v1.76c-.84 25.943-.84 33.979-1.68 36.657 0 .92-.839 1.799-1.678 2.718h-2.519c-.84 0-1.679-.92-1.679-.92-.8-.879-.8-2.677-.8-3.557.8-4.477.8-36.658.8-50.09 0-3.557 0-9.834-4.157-14.31-2.519-2.68-5.877-4.478-10.874-4.478h-14.23c-5.038 0-9.235 1.799-11.714 4.477zm-2.518 33.1c4.157-5.357 2.518-18.789 1.679-20.587 0 0 0-6.237 3.318-9.835 1.679-2.678 5.037-3.557 9.234-3.557h14.231c4.158 0 6.676.88 9.195 3.557 2.518 2.719 2.518 8.955 2.518 10.754 0 28.623 0 47.371-.84 50.97 0 1.758 0 3.557.84 5.356 1.68 1.799 2.519 2.678 4.997 2.678 1.68.88 3.358 0 5.037-.88 1.68-.919 2.519-2.678 2.519-4.477.84-4.477.84-16.11 1.679-37.577V49.05c-.84-5.396-.84-16.99 4.157-22.346 1.68-.92 3.358-1.8 6.716-1.8 12.553.88 12.553 23.227 12.553 27.704l-.84 12.513c0 7.155 0 12.512 2.519 15.23.839 1.76 2.518 1.76 3.318 1.76 5.876 0 6.715-8.036 6.715-14.312V65.12c.84-8.915 0-14.312 0-19.669l-.839-5.356-.84-1.8c0-2.678-1.678-7.155 0-8.914 1.68-1.799 5.037-1.799 10.034 0h.84c3.358.88 11.713 3.558 11.713 14.272v11.632c0 3.598-.84 7.156 0 11.633 0 5.357 1.679 12.513 7.555 12.513 4.997 0 6.676-2.679 8.355-8.955V66.04c0-2.678 0-5.397-.84-9.834l-.839-13.432v-2.678h.84c17.589 10.713 23.425 24.145 17.589 40.255-5.037 11.593-15.91 19.668-31.82 24.106-1.68.92-2.48.92-2.48 0-.839 0-.839-1.76-.839-2.679V74.955c0-2.679-.84-4.478-2.518-5.357-.84-.88-3.358-1.8-5.037-1.8-1.68 0-3.358.92-4.198 1.8-1.639 1.799-2.478 3.598-2.478 5.357l.84 21.467c0 2.678 0 7.155-3.359 10.753-1.679 1.759-4.197 2.678-8.394 2.678-4.158 0-6.676-.919-8.355-2.678-2.519-2.718-2.519-7.156-2.519-9.874v-.88l.84-40.215c0-3.598-3.318-7.156-6.676-7.156-4.198 0-6.716 3.558-6.716 7.156l-.84 39.336c0 5.357-2.478 15.19-16.71 15.19-5.876 0-10.074-1.798-12.552-4.476-1.679-1.8-2.518-4.478-2.518-8.036l.839-16.11c0-12.512.84-25.025 0-31.3-.84-10.714-5.876-12.513-9.234-12.513-2.479 0-7.516 1.799-7.516 14.311-.84 5.357 0 14.311.84 24.145 0 8.955.84 18.79.84 26.824 0 3.598-.84 4.478-.84 4.478l-.84.879c-2.518-.88-4.197-3.558-4.197-7.156l.84-7.155c.839-6.237 1.678-11.593-1.68-15.191-.84-.88-2.478-1.8-4.157-1.8-2.519 0-4.198.92-5.877 2.72-2.518 1.758-2.518 5.356-2.518 8.034v.88l.84 14.311c0 2.679-1.68 4.478-3.319 4.478-.84 0-1.679-.88-2.518-1.8-.84-.879-.84-1.798-.84-3.557V64.24c-.84-2.678-.84-4.477-1.679-6.276-.84-1.76-2.518-2.679-5.037-2.679-3.318 0-5.836 5.357-5.836 8.955l.84 33.98s-1.68 7.155-10.914 7.155c-5.836 0-9.194-2.678-9.194-8.954l-.84-34.86c0-3.597-3.358-7.155-6.676-7.155-4.197 0-6.716 3.558-6.716 8.035V83.91c0 1.8 0 4.477-1.679 5.357-1.639 0-4.157-.88-5.836-3.558-3.358-6.276-5.037-13.432-4.198-23.266.84-16.07 8.395-26.824 25.105-33.98 1.68-.879 2.519-.879 3.358-.879 0 .88.84 1.8.84 2.679 0 18.788-.84 42.934-.84 42.934 0 4.437 2.519 8.035 5.877 8.035 4.157 0 6.675-3.598 6.675-7.156l.84-39.336c0-3.598.84-6.276 2.518-8.035 1.68-.92 3.358-1.8 5.837-1.8 4.197 0 8.395 2.68 8.395 8.036v5.357c-.84 6.276-.84 12.512 1.679 16.11 1.639 1.799 3.318 2.678 4.997 2.678 1.679 0 3.358-.88 5.037-2.678zm126.363-16.99z" fill="#f7ecc8" fill-rule="evenodd" fill-opacity="1" stroke="none"/><path d="M93.703 21.307c-5.037 5.397-4.197 12.513-4.197 13.432.84 3.558 1.679 14.311-1.68 17.87 0 0-.839.919-1.678.919-.8 0-1.64-.92-2.479-.92-1.679-2.678-1.679-8.954-.84-14.311V32.94c0-8.035-5.876-11.633-11.712-11.633-3.358 0-5.877.92-8.395 2.678-2.518 2.719-3.358 6.277-3.358 10.754l-.84 39.336c0 1.799-1.638 3.558-3.317 3.558-.84 0-2.519 0-2.519-4.437 0 0 .84-24.146.84-42.934 0-2.679-1.68-4.478-2.519-5.357-1.679-.92-3.358-.92-5.876 0-17.55 7.156-26.784 19.668-27.624 37.537-.84 9.834.84 17.91 5.037 25.025 1.68 3.598 5.877 6.276 9.195 5.397 1.679-.92 4.197-2.679 4.197-8.955V61.563c0-1.8.84-3.598 3.358-3.598 1.68 0 3.358 1.799 3.358 3.598l.84 34.859c0 8.035 4.157 12.512 12.552 12.512 11.713 0 14.231-8.915 14.231-10.714l-.84-33.979c0-2.678 1.68-5.357 3.319-5.357.84 0 1.679 2.679 2.518 5.357v38.457c0 2.678.84 4.477 1.68 6.236 1.678 1.799 2.518 2.678 5.036 2.678 3.358 0 6.676-3.557 6.676-8.035l-.84-14.311v-.88c0-1.798 0-4.477 1.68-6.276.84 0 1.679-.88 3.358-.88s1.679.88 1.679.88c1.679 1.8 1.679 8.075.84 12.513l-.84 7.155c0 5.397 2.518 8.955 6.676 9.834 1.679.92 3.358 0 4.197-.88.84-.879 1.68-3.557 1.68-7.155 0-8.035-.84-17.869-.84-26.824-.84-9.834-1.68-18.788-.84-24.145 0-8.035 2.519-10.713 4.198-10.713 4.157 0 5.836 5.356 5.836 9.834.84 5.356 0 17.869 0 30.381l-.84 15.191c0 6.276 1.68 9.874 3.359 11.633 3.357 3.598 8.394 5.357 15.07 5.357 17.59 0 20.108-13.392 20.108-18.749l.84-39.336c0-1.799 1.639-3.598 3.318-3.598s3.358 1.799 3.358 3.598l-.84 40.216v.879c0 2.718 0 8.075 3.358 11.633 2.519 2.678 5.877 4.477 10.874 4.477 5.036 0 8.394-1.799 10.873-4.477 4.197-3.558 4.197-9.834 4.197-12.512l-.84-21.467c0-1.76 1.68-3.558 3.359-3.558s2.518 0 2.518.88c.84.919 1.68 1.798 1.68 2.678v26.823c0 1.8 0 4.478 2.478 6.277.84 0 2.518.879 5.037 0 17.59-5.357 28.463-14.312 33.5-25.945 1.678-4.477 2.478-8.914 2.478-13.392 0-12.512-6.676-23.266-21.747-31.3-1.679-.88-2.518-.88-3.358 0-1.679.879-1.679 4.477-1.679 5.356l.84 14.311c.84 5.357 1.679 9.834.84 12.513-.84 6.276-2.52 6.276-4.998 6.276-.84 0-3.358 0-4.197-8.955-.84-4.477 0-7.155 0-11.633V43.654c-.84-13.392-10.874-16.95-14.232-17.87h-.84c-5.876-1.799-10.033-1.799-12.552.92-3.357 3.558-1.679 8.914-1.679 12.512l.84.88.84 6.276c0 5.357.839 9.834 0 18.749v2.678c0 4.477 0 10.753-3.358 10.753h-.84c-1.679-1.799-1.679-7.155-1.679-12.512l.84-13.432c0-5.357 0-29.502-15.91-31.3-3.319 0-6.677.919-9.195 3.597-5.837 5.357-5.837 17.87-5.037 24.145v1.76c-.8 25.943-.8 33.979-1.64 36.657 0 .92-.839 1.799-1.678 2.718h-2.519c-.84 0-1.679-.92-1.679-.92-.84-.879-.84-2.677-.84-3.557.84-4.477.84-36.658.84-50.09 0-3.557 0-9.834-4.197-14.31-2.519-2.68-5.837-4.478-10.874-4.478h-14.23c-5.038 0-9.195 1.799-11.714 4.477" fill="none" stroke="#8b5e3c" stroke-width=".79951543px" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="4" stroke-dasharray="none" stroke-opacity="1"/><path d="M216.749 39.216c-2.519-1.759-2.519 1.8-2.519 3.598.84 13.392 3.358 21.427 1.68 27.663-.84 5.357-3.359 7.156-6.677 7.156-2.518 0-5.037-1.799-5.876-10.714-.84-8.035.84-12.512 0-23.225 0-13.392-10.874-15.191-13.392-16.07-18.429-5.357-11.753 9.833-11.753 12.512.84 8.914 1.679 13.392.84 24.985 0 7.155 0 15.19-4.997 15.19-4.198 0-4.198-6.236-4.198-14.271.84-4.477.84-8.955.84-13.432 0-4.437 0-27.663-14.232-29.462-14.231-.88-12.552 21.427-12.552 27.703-.84 16.07-.84 32.14-1.68 36.618 0 3.558-3.357 5.357-5.876 4.477-2.518 0-5.037-3.598-4.197-6.276.84-3.558.84-27.663.84-50.01 0-3.557.839-16.99-13.392-16.99h-14.232c-15.91 0-14.231 15.191-14.231 15.191s3.358 21.467-5.037 21.467c-8.355 0-4.997-14.31-4.997-22.346 0-13.392-20.108-14.311-20.108 1.799 0 16.95-.84 37.497-.84 39.296 0 2.678-2.518 5.357-5.036 5.357-2.519 0-4.198-2.679-4.198-6.276 0 0 .84-24.106.84-42.854 0-1.8-.84-6.237-5.837-3.558-15.91 6.236-25.984 16.95-26.824 35.698-.84 9.834.84 17.87 4.198 24.146 3.358 5.356 10.873 7.115 10.873-2.719V61.563c0-2.679 1.68-5.357 5.037-5.357 2.519 0 5.037 2.678 5.037 5.357 0 8.914.84 25.025.84 34.819 0 1.798 0 10.713 10.873 10.713s12.552-8.915 12.552-8.915c0-9.834 0-23.225-.839-33.939 0-3.558 1.679-7.156 5.037-7.156 2.518 0 3.358 3.598 4.197 7.156v38.417c0 9.794 10.034 8.035 10.034.88 0-6.237-.84-14.272-.84-14.272.84-3.598 0-9.834 6.717-9.834 7.515 0 3.358 13.392 3.358 22.306 0 4.478 2.478 8.035 4.997 8.955 4.197 0 4.197-4.477 4.197-7.156 0-16.07-2.518-41.095-1.679-50.929 0-8.914 3.358-12.472 5.877-12.472 3.358 0 6.676 1.759 7.515 11.593 1.679 8.035-.84 30.381-.84 46.451 0 2.679 0 14.272 16.75 14.272 17.59 0 18.43-13.392 18.43-16.95 0-14.311.839-32.14.839-39.296 0-2.678 2.518-5.357 5.037-5.357 2.518 0 4.997 2.679 4.997 5.357 0 8.035 0 25.904-.8 40.176 0 3.597-.84 15.19 12.553 15.19 14.23 0 12.552-13.392 13.391-16.07 0-6.236 0-13.392-.84-20.547 0-2.679 2.52-5.357 5.038-5.357 3.318 0 5.836 1.799 5.836 5.357v26.783c0 2.679.84 6.277 5.037 4.478 15.91-4.478 27.624-12.513 32.66-25.025 7.516-18.749-.839-32.14-18.428-41.975" fill="none" stroke="#fff" stroke-width=".79951543px" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="4" stroke-dasharray="none" stroke-opacity="1"/></g>` },
-    { id: 'legendes', label: 'Légendes', delay: 900, svgContent: `
-      <line x1="200" y1="300" x2="300" y2="152" stroke="#0e7490" stroke-width="2"/>
-      <circle cx="200" cy="300" r="5" fill="#0e7490"/>
-      <text x="300" y="140" text-anchor="middle" font-size="19" font-weight="700" fill="#0e7490" font-family="system-ui">Espace intermembranaire</text>
-      <text x="300" y="118" text-anchor="middle" font-size="16" fill="#0e7490" font-family="system-ui">الفراغ بين الغشائين</text>
-
-      <line x1="694" y1="250" x2="800" y2="170" stroke="#8b5e3c" stroke-width="2"/>
-      <circle cx="694" cy="250" r="5" fill="#8b5e3c"/>
-      <text x="828" y="158" text-anchor="middle" font-size="19" font-weight="700" fill="#8b5e3c" font-family="system-ui">Membrane</text>
-      <text x="828" y="180" text-anchor="middle" font-size="19" font-weight="700" fill="#8b5e3c" font-family="system-ui">externe</text>
-      <text x="828" y="202" text-anchor="middle" font-size="15" fill="#8b5e3c" font-family="system-ui">الغشاء الخارجي</text>
-
-      <line x1="596" y1="356" x2="806" y2="300" stroke="#7c2d12" stroke-width="2"/>
-      <circle cx="596" cy="356" r="5" fill="#7c2d12"/>
-      <text x="830" y="296" text-anchor="middle" font-size="19" font-weight="700" fill="#7c2d12" font-family="system-ui">Matrice</text>
-      <text x="830" y="318" text-anchor="middle" font-size="15" fill="#7c2d12" font-family="system-ui">المادة الأساسية</text>
-      <!-- Le contenu de la matrice est nommé dans l'encadré du bas : entre deux
-           crêtes, la place manque pour un mot sans le poser sur le dessin. -->
-
-      <line x1="250" y1="390" x2="215" y2="530" stroke="#b8860b" stroke-width="2"/>
-      <circle cx="250" cy="390" r="5" fill="#b8860b"/>
-      <text x="215" y="552" text-anchor="middle" font-size="19" font-weight="700" fill="#b8860b" font-family="system-ui">Crête mitochondriale</text>
-      <text x="215" y="574" text-anchor="middle" font-size="15" fill="#b8860b" font-family="system-ui">عرف الميتوكندري — repli de la membrane interne</text>
-      <!-- Les deux légendes du bas se touchaient : celle du milieu descend
-           d'un cran pour qu'aucune ligne n'en morde une autre. -->
-
-      <line x1="460" y1="452" x2="486" y2="506" stroke="#a16207" stroke-width="2"/>
-      <circle cx="460" cy="452" r="5" fill="#a16207"/>
-      <text x="486" y="524" text-anchor="middle" font-size="19" font-weight="700" fill="#a16207" font-family="system-ui">Membrane interne</text>
-      <text x="486" y="546" text-anchor="middle" font-size="15" fill="#a16207" font-family="system-ui">الغشاء الداخلي — porte l'ATP synthase</text>
-    `},
-    { id: 'contenu_matrice', label: 'Contenu de la matrice', delay: 1300, svgContent: `
-      <!-- ADN mitochondrial : boucle fermée, comme chez les procaryotes -->
-      <ellipse cx="612" cy="306" rx="17" ry="11" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5,3" transform="rotate(-18 612 306)"/>
-      <text x="612" y="290" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626" font-family="system-ui">ADN mt</text>
-
-      <!-- Ribosomes mitochondriaux -->
-      <circle cx="600" cy="338" r="5" fill="#16a34a"/>
-      <circle cx="618" cy="336" r="5" fill="#16a34a"/>
-      <circle cx="609" cy="348" r="5" fill="#16a34a"/>
-    `},
-    { id: 'fonctions', label: 'Fonctions', delay: 1600, svgContent: `
-      <rect x="640" y="444" width="268" height="160" rx="14" fill="#ffffff" stroke="#c084fc" stroke-width="2"/>
-      <text x="774" y="468" text-anchor="middle" font-size="17" font-weight="800" fill="#6b21a8" font-family="system-ui">Où se passe quoi</text>
-      <text x="656" y="492" font-size="13.5" fill="#334155" font-family="system-ui">• Matrice → cycle de Krebs</text>
-      <text x="656" y="513" font-size="13.5" fill="#334155" font-family="system-ui">• Crêtes → chaîne respiratoire</text>
-      <text x="656" y="534" font-size="13.5" fill="#334155" font-family="system-ui">• Espace → réservoir de H⁺</text>
-      <text x="656" y="555" font-size="13.5" fill="#334155" font-family="system-ui">• Membrane interne → ATP synthase</text>
-      <text x="656" y="576" font-size="13.5" fill="#7c2d12" font-family="system-ui">• Dans la matrice : ADN mt, ribosomes</text>
-      <text x="774" y="598" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d" font-family="system-ui">→ 36-38 ATP par glucose</text>
-    `},
+    { id: 'organite', label: 'Organite', delay: 0, svgContent: `
+      ${EN_DEFS}${defsSvt(MS)}
+      ${mitochondrieSvt(MS, MS_M.cx, MS_M.cy, MS_M.rx, MS_M.ry, { cretes: MS_M.n, graine: 3 })}` },
+    { id: 'contenu', label: 'Contenu de la matrice', delay: 500, svgContent: `
+      ${MS_SPHERES.map(([x, y, s]) => `<line x1="${x}" y1="${y}" x2="${x + s * 6}" y2="${y}" stroke="#fde68a" stroke-width="2"/><circle cx="${x + s * 9}" cy="${y}" r="4.2" fill="url(#${MS}-b-atp)" stroke="#8a5a06" stroke-width="0.8"/>`).join('')}
+      <ellipse cx="732" cy="292" rx="20" ry="13" fill="none" stroke="#f87171" stroke-width="3" stroke-dasharray="6 3">${anime('rx', [20, 23, 20], 3)}${anime('ry', [13, 11, 13], 3)}</ellipse>
+      ${[[722, 345], [740, 352], [728, 362], [180, 300], [168, 316]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="url(#${MS}-b-chlorophylle)">${anime('cy', [y, y - 3, y], 2 + i * 0.3)}</circle>`).join('')}` },
+    { id: 'flux', label: 'H⁺ et ATP', delay: 900, svgContent: `
+      ${Array.from({ length: 10 }, (_, j) => { const a = msAnneau(j, 10); return protonSvt(MS, 0, 0, 0.7, { dur: MS_DUR * 3, x: a.map(q => q[0]), y: a.map(q => q[1]) }); }).join('')}
+      ${[1, 3, 5].map((i, k) => { const c = msCrete(i), y0 = c.base + (c.pointe - c.base) * 0.52; return protonSvt(MS, 0, 0, 0.7, { dur: MS_DUR / 2, debut: -k, x: [c.x, c.x, c.x + msW + 9, c.x + msW + 30], y: [c.base, y0, y0, y0], o: [0, 1, 1, 0] }) + carteAtp(MS, 0, 0, 'atp', 0.55, { dur: MS_DUR / 2, debut: -k, x: [c.x + msW + 30, c.x + msW + 30, c.x + msW + 34, c.x + msW + 38], y: [y0, y0, y0 - 18, y0 - 36], o: [0, 0, 1, 0] }); }).join('')}` },
+    { id: 'legendes', label: 'Légendes', delay: 1300, svgContent: `
+      <path d="M200 176 L160 96" stroke="#fdba74" stroke-width="1.8"/><text x="160" y="86" text-anchor="middle" font-size="21" fill="#fdba74" font-family="${EN_FONT}">membrane externe</text>
+      ${(() => { const [x, y] = msAnneau(0, 1)[20]; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} L700 96" stroke="#fda4af" stroke-width="1.8"/>`; })()}<text x="700" y="62" text-anchor="middle" font-size="21" fill="#fda4af" font-family="${EN_FONT}">espace</text><text x="700" y="86" text-anchor="middle" font-size="21" fill="#fda4af" font-family="${EN_FONT}">intermembranaire</text>
+      <path d="M754 292 L800 270" stroke="#f87171" stroke-width="1.8"/><text x="806" y="268" font-size="21" fill="#f87171" font-family="${EN_FONT}">ADN mt</text>
+      <path d="M748 352 L800 345" stroke="#86efac" stroke-width="1.8"/><text x="806" y="352" font-size="21" fill="#86efac" font-family="${EN_FONT}">ribosomes</text>
+      <path d="M760 400 L800 420" stroke="#7dd3fc" stroke-width="1.8"/><text x="806" y="428" font-size="21" fill="#7dd3fc" font-family="${EN_FONT}">matrice</text>
+      ${(() => { const c = msCrete(1); return `<path d="M${c.x.toFixed(1)} ${((c.base + c.pointe) / 2).toFixed(1)} L250 560" stroke="#fde68a" stroke-width="1.8"/>`; })()}<text x="250" y="582" text-anchor="middle" font-size="21" fill="#fde68a" font-family="${EN_FONT}">crête</text>
+      ${(() => { const x = MS_M.cx + 60, y = MS_M.cy + msYEll(60); return `<path d="M${x} ${y.toFixed(1)} L470 560" stroke="#fde68a" stroke-width="1.8"/>`; })()}<text x="470" y="582" text-anchor="middle" font-size="21" fill="#fde68a" font-family="${EN_FONT}">membrane interne</text>
+      ${(() => { const [x, y] = MS_SPHERES[5 * 8 + 1]; return `<path d="M${(x + 9).toFixed(1)} ${y.toFixed(1)} L720 556" stroke="${EN_ATP}" stroke-width="1.8"/>`; })()}<text x="720" y="578" text-anchor="middle" font-size="21" fill="${EN_ATP}" font-family="${EN_FONT}">sphères pédonculées</text><text x="720" y="602" text-anchor="middle" font-size="20" fill="${EN_ATP}" font-family="${EN_FONT}">(ATP synthase)</text>` },
   ],
   annotations: [
-    { id: 'a_membrane_externe', x: 649, y: 210, width: 90, height: 60, label: 'Membrane externe', color: '#8b5e3c',
+    { id: 'a_membrane_externe', x: 160, y: 150, width: 100, height: 60, label: 'Membrane externe', color: '#8b5e3c',
       description: "Lisse et perméable aux petites molécules grâce aux porines. Elle délimite l'organite." },
-    { id: 'a_espace', x: 155, y: 260, width: 70, height: 90, label: 'Espace intermembranaire', color: '#0e7490',
-      description: "Les protons H+ y sont accumulés par la chaîne respiratoire : c'est le réservoir du gradient qui fait tourner l'ATP synthase." },
-    { id: 'a_cretes', x: 205, y: 350, width: 90, height: 80, label: 'Crête mitochondriale', color: '#b8860b',
-      description: "Repli de la membrane interne. Les crêtes multiplient la surface portant les complexes respiratoires et l'ATP synthase." },
-    { id: 'a_matrice', x: 551, y: 316, width: 110, height: 80, label: 'Matrice', color: '#7c2d12',
+    { id: 'a_espace', x: 640, y: 130, width: 100, height: 60, label: 'Espace intermembranaire', color: '#0e7490',
+      description: "Les protons H⁺ y sont accumulés par la chaîne respiratoire : c'est le réservoir du gradient qui fait tourner l'ATP synthase." },
+    { id: 'a_cretes', x: 290, y: 140, width: 60, height: 260, label: 'Crête mitochondriale', color: '#b8860b',
+      description: "Repli de la membrane interne. Les crêtes multiplient la surface portant la chaîne respiratoire et les sphères pédonculées (ATP synthase), où les H⁺ repassent dans la matrice en produisant l'ATP." },
+    { id: 'a_matrice', x: 690, y: 260, width: 90, height: 130, label: 'Matrice', color: '#7c2d12',
       description: "Contient l'ADN mitochondrial, des ribosomes et les enzymes du cycle de Krebs." },
   ],
   highlights: [
-    { id: 'h_membrane_externe', cx: 694, cy: 250, radius: 40, label: 'Membrane externe' },
-    { id: 'h_espace', cx: 200, cy: 300, radius: 34, label: 'Espace intermembranaire' },
-    { id: 'h_cretes', cx: 250, cy: 390, radius: 44, label: 'Crête' },
-    { id: 'h_matrice', cx: 596, cy: 356, radius: 50, label: 'Matrice' },
-    { id: 'h_membrane_interne', cx: 460, cy: 452, radius: 36, label: 'Membrane interne' },
-    { id: 'h_adn', cx: 612, cy: 306, radius: 30, label: 'ADN mitochondrial' },
+    { id: 'h_membrane_externe', cx: 200, cy: 180, radius: 40, label: 'Membrane externe' },
+    { id: 'h_espace', cx: 640, cy: 160, radius: 34, label: 'Espace intermembranaire' },
+    { id: 'h_cretes', cx: msCrete(1).x, cy: 400, radius: 60, label: 'Crête' },
+    { id: 'h_matrice', cx: 735, cy: 330, radius: 50, label: 'Matrice' },
+    { id: 'h_adn', cx: 732, cy: 292, radius: 30, label: 'ADN mitochondrial' },
   ],
 };
 
@@ -655,165 +602,139 @@ export const svt_cycle_krebs: ScientificSchema = {
   ],
 };
 
+// 05/12/2026 : du bras à la fibre : une fibre musculaire peinte, ouverte. Sous le sarcolemme, les noyaux ; dedans, les
+// myofibrilles striées, entourées du réticulum sarcoplasmique, les tubules T et des mitochondries. Le potentiel d'action
+// court sur le sarcolemme et descend dans les tubules T, le réticulum libère Ca²⁺, les myofibrilles se contractent, Ca²⁺
+// est repompé, elles se relâchent ; les mitochondries fournissent l'ATP.
+const FI = 'fibre';
+const FI_DUR = 4;
+const FI_X0 = 250, FI_X1 = 870, FI_Y0 = 120, FI_Y1 = 470, FI_XC = 570;
+const FI_FLEX = echantillons([0, 0, 0, 1, 1, 1, 0, 0], 16);
+const FI_D = FI_FLEX.map(f => 54 - 12 * f);
+const FI_RANGS = [200, 295, 390];
+const FI_MYOS = FI_RANGS.map(y => myofibrilleSvt(FI, FI_XC, y, { n: 5, demi: FI_D, dur: FI_DUR, actine: 34, myosine: 52, h: 54 }));
+const fiAn = (attr: string, v: (number | string)[]) => anime(attr, v, FI_DUR);
+const fiZ = (j: number) => FI_D.map(d => FI_XC + (j - 2.5) * 2 * d);
+/** Calcium : sort des citernes (près de la strie Z j) quand le potentiel arrive, entre dans la myofibrille, puis est repompé. */
+const fiCalcium = (j: number, yc: number, ym: number, dx: number) => {
+  const z = fiZ(j), on = FI_FLEX.map((_f, i) => (i >= 4 && i <= 13 ? 1 : 0));
+  const y = FI_FLEX.map((_f, i) => (i >= 6 && i <= 11 ? ym : yc));
+  return billeSvt(FI, 'calcium', 0, 0, 5.5, { dur: FI_DUR, x: z.map(v => v + dx), y, o: on }, '', '#0f172a');
+};
 export const svt_fibre_musculaire: ScientificSchema = {
   id: 'svt_fibre_musculaire',
   title: 'Ultrastructure de la fibre musculaire striée',
   subject: 'svt',
-  keywords: ['fibre musculaire', 'myofibrille', 'réticulum sarcoplasmique', 'tubule t', 'triade', 'ultrastructure', 'الألياف العضلية', 'بنية العضلة'],
+  keywords: ['fibre musculaire', 'myofibrille', 'réticulum sarcoplasmique', 'tubule t', 'triade', 'ultrastructure', 'الألياف العضلية', 'بنية العضلة', 'sarcolemme', 'calcium', 'Ca2+'],
   category: 'structure',
   viewBox: '0 0 900 560',
-  backgroundColor: '#fef2f2',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `
-      <text x="450" y="35" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a" font-family="system-ui">ULTRASTRUCTURE DE LA FIBRE MUSCULAIRE STRIÉE</text>
-      <text x="450" y="55" text-anchor="middle" font-size="12" fill="#64748b" font-family="system-ui">Du muscle au sarcomère — بنية الليف العضلي المخطط</text>
-    `},
-    { id: 'muscle', label: 'Muscle entier', delay: 200, svgContent: `
-      <path d="M 30 110 Q 50 85, 100 90 Q 180 95, 200 120 Q 210 135, 200 150 Q 180 175, 100 180 Q 50 185, 30 160 Q 20 135, 30 110 Z" fill="#fca5a5" stroke="#dc2626" stroke-width="2"/>
-      <path d="M 200 120 Q 220 110, 240 115 L 260 130 Q 250 145, 230 145 L 200 150" fill="#fca5a5" stroke="#dc2626" stroke-width="1.5"/>
-      <path d="M 30 135 Q 10 125, 0 115" stroke="#dc2626" stroke-width="2"/>
-      <path d="M 30 135 Q 10 145, 0 155" stroke="#dc2626" stroke-width="2"/>
-      <text x="115" y="142" text-anchor="middle" font-size="11" font-weight="bold" fill="#991b1b" font-family="system-ui">Muscle</text>
-      <text x="115" y="200" text-anchor="middle" font-size="10" fill="#dc2626" font-family="system-ui">العضلة</text>
-    `},
-    { id: 'faisceau', label: 'Faisceau', delay: 400, svgContent: `
-      <path d="M 280 95 Q 290 85, 320 88 L 440 88 Q 470 88, 480 95 L 480 175 Q 470 182, 440 182 L 320 182 Q 290 182, 280 175 Z" fill="#fecaca" stroke="#ef4444" stroke-width="2"/>
-      <line x1="300" y1="105" x2="460" y2="105" stroke="#ef4444" stroke-width="1" opacity="0.5"/>
-      <line x1="300" y1="120" x2="460" y2="120" stroke="#ef4444" stroke-width="1" opacity="0.5"/>
-      <line x1="300" y1="135" x2="460" y2="135" stroke="#ef4444" stroke-width="1" opacity="0.5"/>
-      <line x1="300" y1="150" x2="460" y2="150" stroke="#ef4444" stroke-width="1" opacity="0.5"/>
-      <line x1="300" y1="165" x2="460" y2="165" stroke="#ef4444" stroke-width="1" opacity="0.5"/>
-      <text x="380" y="140" text-anchor="middle" font-size="10" font-weight="600" fill="#991b1b" font-family="system-ui">Faisceau</text>
-      <text x="380" y="200" text-anchor="middle" font-size="10" fill="#ef4444" font-family="system-ui">حزمة عضلية</text>
-      <path d="M 200 135 L 280 135" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowRed)"/>
-    `},
-    { id: 'fibre', label: 'Fibre musculaire', delay: 600, svgContent: `
-      <rect x="520" y="80" width="350" height="130" rx="12" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/>
-      <text x="695" y="100" text-anchor="middle" font-size="11" font-weight="bold" fill="#991b1b" font-family="system-ui">FIBRE MUSCULAIRE (= 1 cellule)</text>
-      <ellipse cx="545" cy="135" rx="8" ry="12" fill="#7c3aed" stroke="#6d28d9" stroke-width="1.5"/>
-      <text x="545" y="165" text-anchor="middle" font-size="7" fill="#7c3aed" font-family="system-ui">Noyaux</text>
-      <ellipse cx="565" cy="130" rx="8" ry="12" fill="#7c3aed" stroke="#6d28d9" stroke-width="1.5"/>
-      <rect x="590" y="115" width="260" height="40" rx="4" fill="#fecdd3" stroke="#f43f5e" stroke-width="1.5"/>
-      <text x="720" y="140" text-anchor="middle" font-size="10" font-weight="600" fill="#be123c" font-family="system-ui">Myofibrilles (filaments contractiles)</text>
-      <text x="695" y="185" text-anchor="middle" font-size="9" fill="#ef4444" font-family="system-ui">Sarcolemme (membrane) | Sarcoplasme (cytoplasme)</text>
-      <path d="M 480 135 L 520 135" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowRed)"/>
-    `},
-    { id: 'detail', label: 'Détail ultrastructure', delay: 900, svgContent: `
-      <rect x="60" y="245" width="780" height="230" rx="14" fill="#fff1f2" stroke="#fb7185" stroke-width="2"/>
-      <text x="450" y="270" text-anchor="middle" font-size="13" font-weight="bold" fill="#881337" font-family="system-ui">DÉTAIL — ULTRASTRUCTURE</text>
-      <line x1="130" y1="310" x2="130" y2="440" stroke="#1e40af" stroke-width="3"/>
-      <line x1="450" y1="310" x2="450" y2="440" stroke="#1e40af" stroke-width="3"/>
-      <line x1="770" y1="310" x2="770" y2="440" stroke="#1e40af" stroke-width="3"/>
-      <text x="130" y="305" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af" font-family="system-ui">Z</text>
-      <text x="450" y="305" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af" font-family="system-ui">Z</text>
-      <text x="770" y="305" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af" font-family="system-ui">Z</text>
-      <line x1="150" y1="340" x2="370" y2="340" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-      <line x1="150" y1="370" x2="370" y2="370" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-      <line x1="150" y1="400" x2="370" y2="400" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-      <line x1="220" y1="335" x2="380" y2="335" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-      <line x1="220" y1="365" x2="380" y2="365" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-      <line x1="220" y1="395" x2="380" y2="395" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-      <line x1="470" y1="340" x2="690" y2="340" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-      <line x1="470" y1="370" x2="690" y2="370" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-      <line x1="470" y1="400" x2="690" y2="400" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>
-      <line x1="530" y1="335" x2="700" y2="335" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-      <line x1="530" y1="365" x2="700" y2="365" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-      <line x1="530" y1="395" x2="700" y2="395" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-      <rect x="785" y="330" width="40" height="18" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1"/>
-      <text x="805" y="343" text-anchor="middle" font-size="8" fill="#dc2626" font-family="system-ui">Actine</text>
-      <rect x="785" y="360" width="45" height="18" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1"/>
-      <text x="808" y="373" text-anchor="middle" font-size="8" fill="#1d4ed8" font-family="system-ui">Myosine</text>
-      <text x="290" y="455" text-anchor="middle" font-size="10" font-weight="600" fill="#374151" font-family="system-ui">1 Sarcomère</text>
-      <line x1="130" y1="445" x2="450" y2="445" stroke="#64748b" stroke-width="1.5" marker-start="url(#arrowGray)" marker-end="url(#arrowGray)"/>
-    `},
-    { id: 'organites', label: 'Organites', delay: 1300, svgContent: `
-      <ellipse cx="180" cy="425" rx="22" ry="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-      <path d="M 165 425 Q 170 418, 180 425 Q 190 432, 195 425" fill="none" stroke="#d97706" stroke-width="1"/>
-      <text x="180" y="450" text-anchor="middle" font-size="7" fill="#d97706" font-family="system-ui">Mitochondrie</text>
-      <rect x="80" y="285" width="15" height="150" rx="3" fill="#a5b4fc" stroke="#6366f1" stroke-width="1" opacity="0.6"/>
-      <text x="70" y="360" text-anchor="middle" font-size="7" fill="#6366f1" font-family="system-ui" transform="rotate(-90,70,360)">Rét. sarcoplasmique</text>
-      <line x1="108" y1="370" x2="120" y2="370" stroke="#0891b2" stroke-width="2"/>
-      <text x="105" y="385" text-anchor="middle" font-size="7" fill="#0891b2" font-family="system-ui">Tubule T</text>
-    `},
-    { id: 'note', label: 'Note énergie', delay: 1600, svgContent: `
-      <rect x="140" y="495" width="620" height="45" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-      <text x="450" y="515" text-anchor="middle" font-size="12" font-weight="bold" fill="#065f46" font-family="system-ui">Contraction = ATP (mitochondries) + Ca²⁺ (réticulum sarcoplasmique)</text>
-      <text x="450" y="532" text-anchor="middle" font-size="10" fill="#059669" font-family="system-ui">Tubules T propagent l'influx → libération Ca²⁺ → ponts actine-myosine</text>
-    `},
+    { id: 'muscle', label: 'Le muscle', delay: 0, svgContent: `
+      ${EN_DEFS}${defsPeinture(FI)}${defsSvt(FI)}
+      ${brasSvt(FI, 95, 110, { k: 0.8, angles: FI_FLEX.map(f => 30 + 80 * f).filter((_v, i) => i % 2 === 0), dur: FI_DUR })}
+      <path d="M120 150 L${FI_X0} ${FI_Y0} M118 172 L${FI_X0} ${FI_Y1}" stroke="${EN_MUTED}" stroke-width="1.6" stroke-dasharray="6 5"/>
+      <text x="40" y="60" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">biceps</text>` },
+    { id: 'fibre', label: 'La fibre', delay: 400, svgContent: `
+      <rect x="${FI_X0 + 6}" y="${FI_Y0 + 10}" width="${FI_X1 - FI_X0}" height="${FI_Y1 - FI_Y0}" rx="40" fill="#000" fill-opacity="0.3"/>
+      <rect x="${FI_X0}" y="${FI_Y0}" width="${FI_X1 - FI_X0}" height="${FI_Y1 - FI_Y0}" rx="40" fill="rgb(92,22,36)" stroke="rgb(255,170,170)" stroke-width="4"/>
+      <rect x="${FI_X0 + 8}" y="${FI_Y0 + 8}" width="${FI_X1 - FI_X0 - 16}" height="60" rx="30" fill="url(#${FI}-reflet)"/>
+      ${[[300, FI_Y0 + 12], [700, FI_Y0 + 12], [460, FI_Y1 - 12], [800, FI_Y1 - 12]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="32" ry="9" fill="url(#${FI}-noyau)" stroke="rgb(225,205,255)" stroke-width="1.5"/>`).join('')}
+      ${FI_RANGS.map(y => [-1, 1].map(s => `<rect x="${FI_X0 + 24}" y="${y + s * 38 - 7}" width="${FI_X1 - FI_X0 - 48}" height="14" rx="7" fill="rgb(170,140,240)" fill-opacity="0.55" stroke="rgb(205,190,255)" stroke-width="1"/>`).join('')).join('')}
+      ${[0, 1, 2, 3, 4, 5].map(j => { const z = fiZ(j); return `<line x1="${z[0]}" y1="${FI_Y0 + 2}" x2="${z[0]}" y2="${FI_Y1 - 2}" stroke="#22d3ee" stroke-width="3" stroke-opacity="0.75">${fiAn('x1', z)}${fiAn('x2', z)}</line>`; }).join('')}
+      ${FI_MYOS.map(m => m.svg).join('')}
+      ${[[350, 247], [520, 343], [700, 247], [800, 343]].map(([x, y], i) => mitochondrieSvt(FI, x, y, 30, 8, { cretes: 3, graine: i + 3 })).join('')}` },
+    { id: 'excitation', label: 'Excitation et calcium', delay: 900, svgContent: `
+      <rect x="${FI_X0}" y="${FI_Y0}" width="${FI_X1 - FI_X0}" height="${FI_Y1 - FI_Y0}" rx="40" fill="none" stroke="#fde047" stroke-width="5" stroke-dasharray="90 2000" stroke-dashoffset="0" opacity="0">${fiAn('stroke-dashoffset', FI_FLEX.map((_f, i) => -Math.min(i, 5) * 130))}${fiAn('opacity', FI_FLEX.map((_f, i) => (i <= 5 ? 1 : 0)))}</rect>
+      ${[0, 1, 2, 3, 4, 5].map(j => { const z = fiZ(j); return `<circle cx="${z[0]}" cy="${FI_Y0}" r="6" fill="#fde047" opacity="0">${fiAn('cx', z)}${fiAn('cy', FI_FLEX.map((_f, i) => (i <= 2 ? FI_Y0 : i <= 5 ? FI_Y0 + (FI_Y1 - FI_Y0) * (i - 2) / 3 : FI_Y1)))}${fiAn('opacity', FI_FLEX.map((_f, i) => (i >= 2 && i <= 5 ? 1 : 0)))}</circle>`; }).join('')}
+      ${FI_RANGS.flatMap(y => [0, 1, 2, 3, 4, 5].flatMap(j => [fiCalcium(j, y - 38, y - 16, -10), fiCalcium(j, y + 38, y + 16, 10)])).join('')}
+      ${[0, 2].map(d => carteAtp(FI, 0, 0, 'atp', 0.6, { dur: FI_DUR, debut: -d, x: [700, 712, 724], y: [258, 272, 282], o: [0, 1, 0] })).join('')}
+      ${[0, 2].map(d => carteAtp(FI, 0, 0, 'atp', 0.6, { dur: FI_DUR, debut: -d - 1, x: [520, 532, 544], y: [332, 318, 308], o: [0, 1, 0] })).join('')}` },
+    { id: 'legendes', label: 'Légendes', delay: 1300, svgContent: `
+      <text x="${FI_X0}" y="${FI_Y0 - 14}" font-size="20" fill="#fca5a5" font-family="${EN_FONT}">sarcolemme</text>
+      <path d="M700 ${FI_Y0 + 4} L740 ${FI_Y0 - 30}" stroke="#c4b5fd" stroke-width="1.6"/><text x="744" y="${FI_Y0 - 32}" font-size="20" fill="#c4b5fd" font-family="${EN_FONT}">noyau</text>
+      <text x="440" y="${FI_Y0 - 14}" font-size="20" fill="#fde047" font-family="${EN_FONT}">potentiel d’action</text>
+      <path d="M${FI_X0 + 30} 200 L180 300" stroke="#fda4af" stroke-width="1.6"/><text x="176" y="320" text-anchor="end" font-size="20" fill="#fda4af" font-family="${EN_FONT}">myofibrille</text>
+      <path d="M${FI_X0 + 30} 333 L180 360" stroke="#c4b5fd" stroke-width="1.6"/><text x="176" y="372" text-anchor="end" font-size="20" fill="#c4b5fd" font-family="${EN_FONT}">réticulum</text><text x="176" y="394" text-anchor="end" font-size="20" fill="#c4b5fd" font-family="${EN_FONT}">sarcoplasmique</text>
+      <path d="M${fiZ(0)[0]} ${FI_Y1} L230 460" stroke="#22d3ee" stroke-width="1.6">${fiAn('d', fiZ(0).map(z => `M${z} ${FI_Y1} L230 460`))}</path><text x="226" y="470" text-anchor="end" font-size="20" fill="#22d3ee" font-family="${EN_FONT}">tubule T</text>
+      <path d="M800 351 L800 505" stroke="#fb923c" stroke-width="1.6"/><text x="800" y="528" text-anchor="middle" font-size="20" fill="#fb923c" font-family="${EN_FONT}">mitochondrie → ATP</text>
+      <path d="M${fiZ(2)[0] - 10} 362 L520 505" stroke="${EN_INK}" stroke-width="1.6">${fiAn('d', fiZ(2).map(z => `M${z - 10} 362 L520 505`))}</path><text x="520" y="528" text-anchor="middle" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">Ca²⁺</text>` },
   ],
   annotations: [
-    { id: 'a1', x: 30, y: 75, width: 230, height: 130, label: 'Muscle → Faisceau', description: 'Le muscle est composé de faisceaux de fibres musculaires, entourés de tissu conjonctif (périmysium).', color: '#dc2626' },
-    { id: 'a2', x: 520, y: 75, width: 350, height: 140, label: 'Fibre musculaire', description: 'Cellule géante multinucléée. Contient des myofibrilles (unités contractiles), des mitochondries (énergie) et un réticulum sarcoplasmique (Ca²⁺).', color: '#ef4444' },
-    { id: 'a3', x: 130, y: 295, width: 320, height: 155, label: 'Sarcomère', description: 'Unité fonctionnelle: entre 2 lignes Z. Actine (fins, rouges) et myosine (épais, bleus). Contraction = glissement.', color: '#1e40af' },
+    { id: 'a1', x: 30, y: 40, width: 200, height: 230, label: 'Muscle → fibre', description: 'Le muscle est formé de faisceaux de fibres musculaires ; chaque fibre est une cellule géante à plusieurs noyaux, placés sous le sarcolemme.', color: '#dc2626' },
+    { id: 'a2', x: FI_X0, y: FI_Y0, width: FI_X1 - FI_X0, height: FI_Y1 - FI_Y0, label: 'Fibre musculaire', description: 'Elle contient des myofibrilles striées (succession de sarcomères), des mitochondries qui fournissent l’ATP, et le réticulum sarcoplasmique, réserve de Ca²⁺.', color: '#be123c' },
+    { id: 'a3', x: 440, y: 160, width: 260, height: 260, label: 'Excitation-contraction', description: 'Le potentiel d’action se propage sur le sarcolemme et dans les tubules T ; le réticulum libère Ca²⁺, ce qui permet la formation des ponts actine-myosine : les myofibrilles se raccourcissent. Ca²⁺ est ensuite repompé (avec consommation d’ATP) et la fibre se relâche.', color: '#0891b2' },
   ],
   highlights: [
-    { id: 'h1', cx: 450, cy: 375, radius: 160, label: 'Sarcomère' },
+    { id: 'h1', cx: FI_XC, cy: 295, radius: 200, label: 'Myofibrilles' },
   ],
 };
 
+// 05/12/2026 : un même glucose, deux sorts. À gauche, la mitochondrie respire (O₂ entre, CO₂ et H₂O sortent) et les
+// cartes ATP tombent une à une jusqu'à une pile de 36 ; à droite, la levure fermente : 2 ATP seulement, et l'éthanol
+// (ou l'acide lactique) garde encore de l'énergie — il brille. Les 2 premières cartes, des deux côtés, sont celles de la
+// glycolyse commune.
+const BI = 'bilan';
+const BI_DUR = 10;
+const BI_N = 60;
+/** Une carte qui tombe à son tour (rang i sur `sur`) et se pose en (x, yRepos) ; tout disparaît en fin de cycle. */
+const biCarte = (i: number, sur: number, x: number, yRepos: number, yHaut: number) => {
+  const t0 = 0.04 + (0.62 * i) / sur, t1 = t0 + 0.05;
+  const u = Array.from({ length: BI_N + 1 }, (_, s) => s / BI_N);
+  const y = u.map(v => (v < t0 ? yHaut : v < t1 ? yHaut + ((yRepos - yHaut) * (v - t0)) / (t1 - t0) : yRepos));
+  const o = u.map(v => (v < t0 || v > 0.94 ? 0 : 1));
+  return carteAtp(BI, x, yRepos, 'atp', 0.62, { dur: BI_DUR, x: u.map(() => x), y, o });
+};
+const BI_PILE = Array.from({ length: 36 }, (_, i) => biCarte(i, 36, 120 + (i % 3) * 38, 528 - Math.floor(i / 3) * 14, 300)).join('');
 export const svt_bilan_energetique: ScientificSchema = {
   id: 'svt_bilan_energetique',
-  title: 'Bilan énergétique — Respiration vs Fermentation',
+  title: 'Bilan énergétique — respiration et fermentation',
   subject: 'svt',
-  keywords: ['bilan', 'énergétique', 'rendement', 'comparaison', 'respiration', 'fermentation', 'atp', 'حصيلة طاقية', 'مقارنة'],
+  keywords: ['bilan', 'énergétique', 'rendement', 'comparaison', 'respiration', 'fermentation', 'atp', 'حصيلة طاقية', 'مقارنة', 'bilan énergétique', 'rendement énergétique'],
   category: 'comparison',
   viewBox: '0 0 900 560',
-  backgroundColor: '#f8fafc',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `
-      <text x="450" y="35" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a" font-family="system-ui">BILAN ÉNERGÉTIQUE COMPARÉ</text>
-      <text x="450" y="55" text-anchor="middle" font-size="12" fill="#64748b" font-family="system-ui">Respiration aérobie vs Fermentation — مقارنة الحصيلة الطاقية</text>
-    `},
-    { id: 'glucose_commun', label: 'Glucose commun', delay: 200, svgContent: `
-      <rect x="335" y="75" width="230" height="45" rx="14" fill="url(#grad_blue)" stroke="#2563eb" stroke-width="2"/>
-      <text x="450" y="103" text-anchor="middle" font-size="16" font-weight="bold" fill="white" font-family="system-ui">1 Glucose C₆H₁₂O₆</text>
-      <line x1="450" y1="120" x2="450" y2="155" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
-      <rect x="350" y="160" width="200" height="38" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-      <text x="450" y="184" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e40af" font-family="system-ui">GLYCOLYSE → 2 ATP</text>
-      <text x="450" y="215" text-anchor="middle" font-size="11" fill="#64748b" font-family="system-ui">(étape commune, cytoplasme)</text>
-    `},
-    { id: 'branche_resp', label: 'Respiration', delay: 500, svgContent: `
-      <line x1="380" y1="198" x2="200" y2="260" stroke="#16a34a" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
-      <text x="260" y="245" font-size="10" font-weight="600" fill="#16a34a" font-family="system-ui">Avec O₂</text>
-      <rect x="50" y="270" width="300" height="240" rx="16" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
-      <text x="200" y="298" text-anchor="middle" font-size="16" font-weight="bold" fill="#065f46" font-family="system-ui">RESPIRATION AÉROBIE</text>
-      <text x="200" y="318" text-anchor="middle" font-size="11" fill="#059669" font-family="system-ui">التنفس الهوائي</text>
-      <ellipse cx="200" cy="350" rx="90" ry="18" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-      <text x="200" y="355" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e" font-family="system-ui">Mitochondrie</text>
-      <text x="200" y="385" text-anchor="middle" font-size="11" fill="#374151" font-family="system-ui">Cycle de Krebs → 2 ATP</text>
-      <text x="200" y="405" text-anchor="middle" font-size="11" fill="#374151" font-family="system-ui">Chaîne resp. → 32-34 ATP</text>
-      <line x1="80" y1="425" x2="320" y2="425" stroke="#059669" stroke-width="1" stroke-dasharray="4,3"/>
-      <text x="200" y="450" text-anchor="middle" font-size="18" font-weight="bold" fill="#16a34a" font-family="system-ui">TOTAL: 36-38 ATP</text>
-      <text x="200" y="475" text-anchor="middle" font-size="11" fill="#065f46" font-family="system-ui">Rendement ≈ 40%</text>
-      <text x="200" y="500" text-anchor="middle" font-size="10" fill="#dc2626" font-family="system-ui">Déchets: CO₂ + H₂O</text>
-    `},
-    { id: 'branche_ferm', label: 'Fermentation', delay: 500, svgContent: `
-      <line x1="520" y1="198" x2="700" y2="260" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrowRed)"/>
-      <text x="640" y="245" font-size="10" font-weight="600" fill="#dc2626" font-family="system-ui">Sans O₂</text>
-      <rect x="550" y="270" width="300" height="240" rx="16" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
-      <text x="700" y="298" text-anchor="middle" font-size="16" font-weight="bold" fill="#991b1b" font-family="system-ui">FERMENTATION</text>
-      <text x="700" y="318" text-anchor="middle" font-size="11" fill="#dc2626" font-family="system-ui">التخمر (لاهوائي)</text>
-      <text x="700" y="350" text-anchor="middle" font-size="11" fill="#374151" font-family="system-ui">Cytoplasme uniquement</text>
-      <text x="700" y="370" text-anchor="middle" font-size="11" fill="#374151" font-family="system-ui">(pas de mitochondrie)</text>
-      <text x="700" y="400" text-anchor="middle" font-size="11" fill="#374151" font-family="system-ui">Lactique: → Acide lactique</text>
-      <text x="700" y="420" text-anchor="middle" font-size="11" fill="#374151" font-family="system-ui">Alcoolique: → Éthanol + CO₂</text>
-      <line x1="580" y1="435" x2="820" y2="435" stroke="#dc2626" stroke-width="1" stroke-dasharray="4,3"/>
-      <text x="700" y="460" text-anchor="middle" font-size="18" font-weight="bold" fill="#dc2626" font-family="system-ui">TOTAL: 2 ATP</text>
-      <text x="700" y="480" text-anchor="middle" font-size="11" fill="#991b1b" font-family="system-ui">Rendement ≈ 2%</text>
-      <text x="700" y="500" text-anchor="middle" font-size="10" fill="#ea580c" font-family="system-ui">Molécule organique résiduelle</text>
-    `},
-    { id: 'comparaison', label: 'Comparaison', delay: 900, svgContent: `
-      <rect x="150" y="525" width="600" height="30" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
-      <text x="450" y="545" text-anchor="middle" font-size="13" font-weight="bold" fill="#854d0e" font-family="system-ui">Respiration = 18× plus efficace que la fermentation (36 vs 2 ATP)</text>
-    `},
+    { id: 'glucose', label: 'Un glucose', delay: 0, svgContent: `
+      ${EN_DEFS}${defsSvt(BI)}
+      ${glucoseSvt(BI, 450, 62, 0.8)}
+      <text x="450" y="34" text-anchor="middle" font-size="21" fill="#facc15" font-family="${EN_FONT}">1 glucose</text>
+      <path d="M380 90 C320 120 280 140 250 160" fill="none" stroke="#fca5a5" stroke-width="3" marker-end="url(#enArrow)"/>
+      <path d="M520 90 C580 120 620 140 650 160" fill="none" stroke="${EN_ALERT}" stroke-width="3" marker-end="url(#enArrow)"/>
+      <text x="300" y="112" text-anchor="end" font-size="21" fill="#fca5a5" font-family="${EN_FONT}">avec O₂</text>
+      <text x="600" y="112" font-size="21" fill="${EN_ALERT}" font-family="${EN_FONT}">sans O₂</text>` },
+    { id: 'respiration', label: 'Respiration', delay: 400, svgContent: `
+      ${mitochondrieSvt(BI, 200, 225, 120, 62, { cretes: 5, angle: -4, graine: 6 })}
+      ${[0, 1.5].map(d => o2Svt(BI, 0, 0, 0.9, { dur: 3, debut: -d, x: [30, 55, 80], y: [160, 185, 210], o: [0, 1, 0] })).join('')}
+      ${[0, 1.5].map(d => co2Svt(BI, 0, 0, 0.9, { dur: 3, debut: -d, x: [330, 360, 390], y: [250, 280, 310], o: [0, 1, 0] })).join('')}
+      ${h2oSvt(BI, 0, 0, 1.1, { dur: 3, debut: -0.7, x: [320, 345, 370], y: [270, 310, 350], o: [0, 1, 0] })}
+      <text x="40" y="150" font-size="20" fill="#fca5a5" font-family="${EN_FONT}">O₂</text>
+      <text x="400" y="345" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">CO₂ + H₂O</text>
+      <text x="200" y="316" text-anchor="middle" font-size="22" fill="#fb923c" font-family="${EN_FONT}">respiration</text>
+      ${BI_PILE}
+      <text x="230" y="380" font-size="22" fill="${EN_ATP}" font-family="${EN_FONT}">36 à 38 ATP</text>
+      <text x="230" y="408" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">rendement ≈ 40 %</text>
+      <text x="230" y="436" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">dégradation complète</text>` },
+    { id: 'fermentation', label: 'Fermentation', delay: 700, svgContent: `
+      ${levureSvt(BI, 690, 225, 52, { bourgeon: true, graine: 9 })}
+      ${[0, 1.5].map(d => co2Svt(BI, 0, 0, 0.8, { dur: 3, debut: -d, x: [745, 770, 795], y: [190, 165, 140], o: [0, 1, 0] })).join('')}
+      ${eclatSvt(BI, 800, 268, 34, 1.6)}${ethanolSvt(BI, 800, 268, 0.85)}
+      ${eclatSvt(BI, 800, 338, 34, 1.6, -0.8)}${lactiqueSvt(BI, 800, 338, 0.75)}
+      <text x="812" y="140" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">CO₂</text>
+      <text x="840" y="310" text-anchor="middle" font-size="19" fill="#fde68a" font-family="${EN_FONT}">éthanol</text>
+      <text x="800" y="384" text-anchor="middle" font-size="19" fill="#fda4af" font-family="${EN_FONT}">ou acide lactique</text>
+      <text x="690" y="316" text-anchor="middle" font-size="22" fill="${EN_ALERT}" font-family="${EN_FONT}">fermentation</text>
+      ${biCarte(0, 36, 640, 528, 300)}${biCarte(1, 36, 640, 514, 300)}
+      <text x="680" y="528" font-size="22" fill="${EN_ATP}" font-family="${EN_FONT}">2 ATP</text>
+      <text x="600" y="456" font-size="20" fill="${EN_INK}" font-family="${EN_FONT}">rendement ≈ 2 %</text>
+      <text x="600" y="484" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">dégradation incomplète</text>
+      <text x="800" y="412" text-anchor="middle" font-size="19" fill="#fde68a" font-family="${EN_FONT}">énergie restante</text>` },
   ],
   annotations: [
-    { id: 'a1', x: 50, y: 270, width: 300, height: 240, label: 'Respiration', description: 'Dégradation complète du glucose en présence d\'O₂. Glycolyse + Krebs + chaîne respiratoire = 36-38 ATP. Rendement ≈ 40%.', color: '#16a34a' },
-    { id: 'a2', x: 550, y: 270, width: 300, height: 240, label: 'Fermentation', description: 'Dégradation incomplète sans O₂. Glycolyse seule = 2 ATP. La molécule organique produite (lactate/éthanol) contient encore de l\'énergie.', color: '#dc2626' },
+    { id: 'a1', x: 30, y: 150, width: 380, height: 390, label: 'Respiration', description: 'Avec O₂, le glucose est oxydé complètement en CO₂ et H₂O : glycolyse (2 ATP) + cycle de Krebs (2 ATP) + chaîne respiratoire (32 à 34 ATP) = 36 à 38 ATP. Rendement ≈ 40 %, le reste est dissipé en chaleur.', color: '#16a34a' },
+    { id: 'a2', x: 560, y: 150, width: 320, height: 390, label: 'Fermentation', description: 'Sans O₂, seule la glycolyse produit de l’ATP : 2 ATP. Le produit (éthanol ou acide lactique) est encore une molécule organique riche en énergie : rendement ≈ 2 %.', color: '#dc2626' },
   ],
   highlights: [
-    { id: 'h1', cx: 200, cy: 450, radius: 50, label: '36-38 ATP' },
-    { id: 'h2', cx: 700, cy: 460, radius: 50, label: '2 ATP' },
+    { id: 'h1', cx: 158, cy: 450, radius: 95, label: '36-38 ATP' },
+    { id: 'h2', cx: 640, cy: 520, radius: 45, label: '2 ATP' },
   ],
 };
 
@@ -837,112 +758,84 @@ export const svt_bilan_energetique: ScientificSchema = {
  * (la vacuole), et ce qui est PROPRE au végétal — rappelé en bas, parce que
  * c'est la comparaison qui est demandée, pas la liste.
  */
+// 05/12/2026 : une vraie cellule végétale peinte : paroi de cellulose épaisse, membrane, cytoplasme vert pâle, grande
+// vacuole qui plaque le reste contre la paroi, noyau repoussé dans un coin. Les chloroplastes et les mitochondries
+// tournent autour de la vacuole (cyclose), comme au microscope.
+const CV = 'cellveg';
+const CV_C: [number, number] = [460, 300];
+const CV_DUR = 36;
+/** Boucle de cyclose : un rectangle aux coins arrondis (superellipse) entre la vacuole et la membrane. */
+const cvTour = (j: number, n: number) => Array.from({ length: 41 }, (_, i) => {
+  const a = 2 * Math.PI * (i / 40 + j / n), c = Math.cos(a), s = Math.sin(a);
+  return [CV_C[0] + 152 * Math.sign(c) * Math.abs(c) ** 0.45, CV_C[1] + 166 * Math.sign(s) * Math.abs(s) ** 0.45] as [number, number];
+});
+const cvChloroplaste = (j: number, n: number) => {
+  const tr = cvTour(j, n), X = tr.map(q => q[0]), Y = tr.map(q => q[1]);
+  const a = (dx: number, dy: number) => anime('cx', X.map(v => v + dx), CV_DUR) + anime('cy', Y.map(v => v + dy), CV_DUR);
+  return `<ellipse cx="${X[0]}" cy="${Y[0]}" rx="20" ry="13" fill="url(#${CV}-b-chlorophylle)" stroke="#14532d" stroke-width="1.5">${a(0, 0)}</ellipse>`
+    + [-8, 0, 8].map(dx => `<circle cx="${X[0] + dx}" cy="${Y[0]}" r="3.4" fill="#166534">${a(dx, 0)}</circle>`).join('')
+    + `<circle cx="${X[0] - 7}" cy="${Y[0] - 5}" r="2.6" fill="#fff" fill-opacity="0.45">${a(-7, -5)}</circle>`;
+};
+const cvMito = (j: number, n: number) => {
+  const tr = cvTour(j, n);
+  return `<ellipse cx="${tr[0][0]}" cy="${tr[0][1]}" rx="13" ry="8" fill="rgb(255,176,110)" stroke="rgb(200,60,30)" stroke-width="1.6">${anime('cx', tr.map(q => q[0]), CV_DUR)}${anime('cy', tr.map(q => q[1]), CV_DUR)}</ellipse>`
+    + `<ellipse cx="${tr[0][0]}" cy="${tr[0][1]}" rx="8" ry="4" fill="none" stroke="rgb(200,60,30)" stroke-width="1" stroke-dasharray="3 2">${anime('cx', tr.map(q => q[0]), CV_DUR)}${anime('cy', tr.map(q => q[1]), CV_DUR)}</ellipse>`;
+};
 export const svt_cellule_vegetale: ScientificSchema = {
   id: 'svt_cellule_vegetale',
   title: 'La cellule végétale et ses organites',
   subject: 'svt',
   keywords: ['cellule végétale', 'paroi cellulosique', 'paroi', 'vacuole', 'chloroplaste',
     'chlorophylle', 'photosynthèse', 'membrane plasmique', 'cytoplasme', 'organite',
-    'الخلية النباتية', 'الجدار السليلوزي', 'الفجوة'],
+    'الخلية النباتية', 'الجدار السليلوزي', 'الفجوة', 'cyclose'],
   category: 'structure',
   viewBox: '0 0 920 620',
-  backgroundColor: '#f7fee7',
   layers: [
-    { id: 'title', label: 'Titre', delay: 0, svgContent: `
-      <text x="460" y="34" text-anchor="middle" font-size="27" font-weight="bold" fill="#14532d" font-family="system-ui">La cellule végétale et ses organites</text>
-      <text x="460" y="60" text-anchor="middle" font-size="15" fill="#3f6212" font-family="system-ui">الخلية النباتية ومكوناتها</text>
-    `},
-    { id: 'paroi', label: 'Paroi cellulosique', delay: 300, svgContent: `
-      <rect x="270" y="96" width="430" height="360" rx="24" fill="#fde68a" stroke="#a16207" stroke-width="8"/>
-    `},
-    { id: 'membrane', label: 'Membrane et cytoplasme', delay: 600, svgContent: `
-      <rect x="286" y="112" width="398" height="328" rx="18" fill="#ecfccb" stroke="#4d7c0f" stroke-width="3"/>
-    `},
-    { id: 'vacuole', label: 'Vacuole', delay: 900, svgContent: `
-      <rect x="330" y="160" width="300" height="190" rx="34" fill="#bfdbfe" fill-opacity="0.9" stroke="#2563eb" stroke-width="2.5"/>
-      <text x="480" y="252" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a" font-family="system-ui">Vacuole</text>
-      <text x="480" y="276" text-anchor="middle" font-size="13" fill="#1e40af" font-family="system-ui">elle occupe presque tout le volume</text>
-    `},
-    { id: 'noyau', label: 'Noyau', delay: 1100, svgContent: `
-      <circle cx="345" cy="398" r="28" fill="#f5d0a9" stroke="#92400e" stroke-width="2.5"/>
-      <circle cx="345" cy="398" r="10" fill="#92400e"/>
-    `},
-    { id: 'chloroplastes', label: 'Chloroplastes', delay: 1300, svgContent: `
-      <g fill="#22c55e" stroke="#15803d" stroke-width="2">
-        <ellipse cx="432" cy="398" rx="26" ry="13"/>
-        <ellipse cx="500" cy="400" rx="26" ry="13"/>
-        <ellipse cx="568" cy="396" rx="26" ry="13"/>
-      </g>
-      <g stroke="#14532d" stroke-width="1.5" opacity="0.8">
-        <line x1="418" y1="398" x2="446" y2="398"/>
-        <line x1="486" y1="400" x2="514" y2="400"/>
-        <line x1="554" y1="396" x2="582" y2="396"/>
-      </g>
-    `},
-    { id: 'mitochondries', label: 'Mitochondries', delay: 1450, svgContent: `
-      <g fill="#f97316" stroke="#c2410c" stroke-width="2">
-        <ellipse cx="624" cy="138" rx="16" ry="9"/>
-        <ellipse cx="308" cy="248" rx="16" ry="9"/>
-      </g>
-    `},
+    { id: 'paroi', label: 'Paroi cellulosique', delay: 0, svgContent: `
+      ${EN_DEFS}${defsSvt(CV)}
+      <rect x="258" y="82" width="420" height="450" rx="34" fill="#000" fill-opacity="0.32"/>
+      <rect x="250" y="72" width="420" height="450" rx="34" fill="url(#${CV}-paroi)" stroke="#365314" stroke-width="2"/>
+      ${[0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${262 + i * 60} 76 L${282 + i * 60} 84" stroke="#ecfccb" stroke-opacity="0.35" stroke-width="2"/>`).join('')}` },
+    { id: 'membrane', label: 'Membrane et cytoplasme', delay: 300, svgContent: `
+      <rect x="266" y="88" width="388" height="418" rx="24" fill="#0f2a22"/>
+      <rect x="266" y="88" width="388" height="418" rx="24" fill="url(#${CV}-hyalo)" stroke="rgb(250,204,96)" stroke-width="3"/>
+      <ellipse cx="380" cy="130" rx="90" ry="18" fill="url(#${CV}-reflet)"/>` },
+    { id: 'vacuole', label: 'Vacuole', delay: 600, svgContent: `
+      <path d="M352 170 Q352 146 380 146 L540 146 Q568 146 568 172 L568 428 Q568 454 540 454 L420 454 Q400 454 396 430 Q390 400 360 396 Q352 394 352 380 Z" fill="url(#${CV}-vacuole)" stroke="#7dd3fc" stroke-width="2.5"/>
+      <ellipse cx="450" cy="180" rx="80" ry="16" fill="url(#${CV}-reflet)"/>` },
+    { id: 'organites', label: 'Chloroplastes et mitochondries (cyclose)', delay: 1200, svgContent: `
+      ${Array.from({ length: 9 }, (_, j) => cvChloroplaste(j, 9)).join('')}
+      ${[0.5, 3.5, 6.5].map(j => cvMito(j, 9)).join('')}` },
+    { id: 'noyau', label: 'Noyau', delay: 1400, svgContent: `
+      <circle cx="328" cy="438" r="38" fill="url(#${CV}-noyau)" stroke="rgb(225,205,255)" stroke-width="2.5"/>
+      <circle cx="336" cy="444" r="11" fill="rgb(80,40,140)" fill-opacity="0.65"/>
+      <ellipse cx="318" cy="420" rx="16" ry="7" fill="url(#${CV}-reflet)"/>` },
     { id: 'legendes', label: 'Légendes', delay: 1600, svgContent: `
-      <line x1="274" y1="132" x2="248" y2="146" stroke="#a16207" stroke-width="2"/>
-      <text x="242" y="142" text-anchor="end" font-size="16" font-weight="700" fill="#a16207" font-family="system-ui">Paroi cellulosique</text>
-      <text x="242" y="162" text-anchor="end" font-size="13" fill="#a16207" font-family="system-ui">الجدار السليلوزي — rigide</text>
-
-      <line x1="288" y1="196" x2="248" y2="212" stroke="#4d7c0f" stroke-width="2"/>
-      <text x="242" y="208" text-anchor="end" font-size="16" font-weight="700" fill="#3f6212" font-family="system-ui">Membrane plasmique</text>
-      <text x="242" y="228" text-anchor="end" font-size="13" fill="#3f6212" font-family="system-ui">الغشاء السيتوبلازمي</text>
-
-      <line x1="304" y1="290" x2="248" y2="290" stroke="#4d7c0f" stroke-width="2"/>
-      <text x="242" y="286" text-anchor="end" font-size="16" font-weight="700" fill="#3f6212" font-family="system-ui">Cytoplasme</text>
-      <text x="242" y="306" text-anchor="end" font-size="13" fill="#3f6212" font-family="system-ui">السيتوبلازم</text>
-
-      <line x1="317" y1="398" x2="248" y2="382" stroke="#92400e" stroke-width="2"/>
-      <text x="242" y="378" text-anchor="end" font-size="16" font-weight="700" fill="#92400e" font-family="system-ui">Noyau</text>
-      <text x="242" y="398" text-anchor="end" font-size="13" fill="#92400e" font-family="system-ui">النواة — repoussé par la vacuole</text>
-
-      <line x1="640" y1="138" x2="726" y2="126" stroke="#c2410c" stroke-width="2"/>
-      <text x="732" y="122" font-size="16" font-weight="700" fill="#c2410c" font-family="system-ui">Mitochondrie</text>
-      <text x="732" y="142" font-size="13" fill="#c2410c" font-family="system-ui">الميتوكندري — respiration</text>
-
-      <line x1="622" y1="248" x2="726" y2="216" stroke="#1d4ed8" stroke-width="2"/>
-      <text x="732" y="212" font-size="16" font-weight="700" fill="#1d4ed8" font-family="system-ui">Vacuole</text>
-      <text x="732" y="232" font-size="13" fill="#1d4ed8" font-family="system-ui">الفجوة — eau, sels, pigments</text>
-
-      <line x1="594" y1="392" x2="726" y2="330" stroke="#15803d" stroke-width="2"/>
-      <text x="732" y="326" font-size="16" font-weight="700" fill="#15803d" font-family="system-ui">Chloroplaste</text>
-      <text x="732" y="346" font-size="13" fill="#15803d" font-family="system-ui">البلاستيدة الخضراء</text>
-      <text x="732" y="366" font-size="13" fill="#15803d" font-family="system-ui">siège de la photosynthèse</text>
-    `},
-    { id: 'comparaison', label: 'Végétal vs animal', delay: 1900, svgContent: `
-      <rect x="24" y="480" width="872" height="124" rx="14" fill="#ffffff" stroke="#65a30d" stroke-width="2"/>
-      <text x="44" y="508" font-size="17" font-weight="800" fill="#3f6212" font-family="system-ui">Ce que la cellule ANIMALE n'a pas — ما يميز الخلية النباتية</text>
-      <rect x="44" y="522" width="16" height="16" rx="4" fill="#fde68a" stroke="#a16207" stroke-width="2"/>
-      <text x="70" y="536" font-size="14" fill="#334155" font-family="system-ui">la PAROI cellulosique, qui rigidifie et donne sa forme à la cellule ;</text>
-      <rect x="44" y="548" width="16" height="16" rx="4" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/>
-      <text x="70" y="562" font-size="14" fill="#334155" font-family="system-ui">une GRANDE vacuole, qui stocke l'eau et pousse le reste contre la membrane ;</text>
-      <rect x="44" y="574" width="16" height="16" rx="4" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
-      <text x="70" y="588" font-size="14" fill="#334155" font-family="system-ui">les CHLOROPLASTES, où se fait la photosynthèse. Noyau, cytoplasme et mitochondries, eux, sont communs.</text>
-    `},
+      <path d="M254 140 L214 140" stroke="#a3e635" stroke-width="1.8"/><text x="208" y="134" text-anchor="end" font-size="21" fill="#a3e635" font-family="${EN_FONT}">paroi</text><text x="208" y="158" text-anchor="end" font-size="21" fill="#a3e635" font-family="${EN_FONT}">cellulosique</text>
+      <path d="M268 230 L214 230" stroke="#fcd34d" stroke-width="1.8"/><text x="208" y="224" text-anchor="end" font-size="21" fill="#fcd34d" font-family="${EN_FONT}">membrane</text><text x="208" y="248" text-anchor="end" font-size="21" fill="#fcd34d" font-family="${EN_FONT}">plasmique</text>
+      <path d="M290 320 L214 330" stroke="#86efac" stroke-width="1.8"/><text x="208" y="336" text-anchor="end" font-size="21" fill="#86efac" font-family="${EN_FONT}">cytoplasme</text>
+      <path d="M292 446 L214 470" stroke="#c4b5fd" stroke-width="1.8"/><text x="208" y="476" text-anchor="end" font-size="21" fill="#c4b5fd" font-family="${EN_FONT}">noyau</text>
+      <path d="M560 300 L712 300" stroke="#7dd3fc" stroke-width="1.8"/><text x="718" y="306" font-size="21" fill="#7dd3fc" font-family="${EN_FONT}">vacuole</text>
+      <path d="M640 200 L712 180" stroke="#4ade80" stroke-width="1.8"/><text x="718" y="186" font-size="21" fill="#4ade80" font-family="${EN_FONT}">chloroplaste</text>
+      <path d="M640 420 L712 430" stroke="#fb923c" stroke-width="1.8"/><text x="718" y="436" font-size="21" fill="#fb923c" font-family="${EN_FONT}">mitochondrie</text>
+      <text x="460" y="570" text-anchor="middle" font-size="20" fill="${EN_MUTED}" font-family="${EN_FONT}">les organites circulent : cyclose</text>` },
   ],
   annotations: [
-    { id: 'a_paroi', x: 270, y: 96, width: 430, height: 20, label: 'Paroi cellulosique', color: '#a16207',
-      description: "Enveloppe rigide de cellulose, à l'extérieur de la membrane. Elle donne sa forme à la cellule et l'empêche d'éclater quand elle absorbe l'eau." },
-    { id: 'a_vacuole', x: 330, y: 160, width: 300, height: 190, label: 'Vacuole', color: '#2563eb',
-      description: "Poche remplie de suc cellulaire. Chez une cellule végétale adulte, elle occupe l'essentiel du volume et plaque le cytoplasme contre la membrane." },
-    { id: 'a_chloroplastes', x: 400, y: 378, width: 200, height: 44, label: 'Chloroplastes', color: '#15803d',
-      description: "Organites verts contenant la chlorophylle : ils captent la lumière et réalisent la photosynthèse." },
-    { id: 'a_noyau', x: 313, y: 366, width: 64, height: 64, label: 'Noyau', color: '#92400e',
+    { id: 'a_paroi', x: 250, y: 72, width: 420, height: 18, label: 'Paroi cellulosique', color: '#a16207',
+      description: "Enveloppe rigide de cellulose, à l'extérieur de la membrane. Elle donne sa forme à la cellule et l'empêche d'éclater quand elle absorbe l'eau. La cellule animale n'en a pas." },
+    { id: 'a_vacuole', x: 352, y: 146, width: 216, height: 308, label: 'Vacuole', color: '#2563eb',
+      description: "Poche remplie de suc cellulaire (eau, sels, pigments). Chez une cellule végétale adulte, elle occupe l'essentiel du volume et plaque le cytoplasme contre la membrane." },
+    { id: 'a_chloroplastes', x: 290, y: 110, width: 340, height: 380, label: 'Chloroplastes', color: '#15803d',
+      description: "Organites verts contenant la chlorophylle : ils captent la lumière et réalisent la photosynthèse. Ils sont propres à la cellule végétale ; mitochondries, noyau et cytoplasme sont communs avec la cellule animale." },
+    { id: 'a_noyau', x: 290, y: 400, width: 76, height: 76, label: 'Noyau', color: '#92400e',
       description: "Il contient l'information génétique. Repoussé en périphérie par la vacuole — position typique de la cellule végétale." },
   ],
   highlights: [
-    { id: 'h_paroi', cx: 274, cy: 200, radius: 40, label: 'Paroi cellulosique' },
-    { id: 'h_membrane', cx: 288, cy: 300, radius: 34, label: 'Membrane plasmique' },
-    { id: 'h_vacuole', cx: 480, cy: 254, radius: 90, label: 'Vacuole' },
-    { id: 'h_noyau', cx: 345, cy: 398, radius: 42, label: 'Noyau' },
-    { id: 'h_chloroplastes', cx: 500, cy: 398, radius: 60, label: 'Chloroplastes' },
-    { id: 'h_mitochondries', cx: 624, cy: 138, radius: 32, label: 'Mitochondries' },
+    { id: 'h_paroi', cx: 254, cy: 200, radius: 40, label: 'Paroi cellulosique' },
+    { id: 'h_membrane', cx: 268, cy: 300, radius: 34, label: 'Membrane plasmique' },
+    { id: 'h_vacuole', cx: 460, cy: 300, radius: 110, label: 'Vacuole' },
+    { id: 'h_noyau', cx: 328, cy: 438, radius: 46, label: 'Noyau' },
+    { id: 'h_chloroplastes', cx: 612, cy: 300, radius: 60, label: 'Chloroplastes' },
   ],
 };
 
