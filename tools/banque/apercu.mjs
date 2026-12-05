@@ -62,6 +62,7 @@ if (mode === 'schema') {
   await page.goto(base + url, { waitUntil: 'domcontentloaded' });
   // la page est transparente (elle se pose sur le tableau du lecteur de cours) : on lui peint le fond du tableau
   await page.addStyleTag({ content: 'html, body { background: #0f2a22 !important; }' });
+  await page.evaluate(() => { for (const el of [document.documentElement, document.body]) el.style.setProperty('background', '#0f2a22', 'important'); });
   await page.waitForTimeout(+attente);
   mkdirSync(dirname(resolve(sortie)), { recursive: true });
   await page.screenshot({ path: sortie });
