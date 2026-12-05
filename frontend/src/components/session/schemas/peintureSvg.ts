@@ -752,3 +752,132 @@ export function echantillons(cles: number[], N = 16): number[] {
     return cles[j] + (cles[j + 1] - cles[j]) * l;
   });
 }
+
+// ── Maths ── (05/12/2026 : probabilités — urne, boules, dé, pièce, cartes)
+
+/** Une boule peinte (sphère : reflet, ombre propre). `anim` : ses positions successives (cx;cy) en `values`, sur `dur` s. */
+export function boule(p: string, nom: string, cx: number, cy: number, r: number, couleur: string,
+  anim?: { cx?: string; cy?: string; dur: number }): string {
+  const a = anim
+    ? `${anim.cx ? `<animate attributeName="cx" values="${anim.cx}" dur="${anim.dur}s" repeatCount="indefinite"/>` : ''}${anim.cy ? `<animate attributeName="cy" values="${anim.cy}" dur="${anim.dur}s" repeatCount="indefinite"/>` : ''}`
+    : '';
+  return `<defs><radialGradient id="${p}-boule-${nom}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="0.18" stop-color="${couleur}"/><stop offset="1" stop-color="${couleur}" stop-opacity="0.55"/></radialGradient></defs>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${p}-boule-${nom})" stroke="#0f172a" stroke-opacity="0.45" stroke-width="1">${a}</circle>`;
+}
+
+/** La place (cx, cy) de la boule i (sur `total`) dans l'urne `urne(p, x, y, l, …)`. */
+export function placeDansUrne(x: number, y: number, l: number, i: number, total: number, r = 0): [number, number] {
+  const rb = r || Math.min(l / 7, 16);
+  const parRang = Math.max(1, Math.floor((l - 16) / (2 * rb + 2)));
+  const rang = Math.floor(i / parRang), dans = i % parRang;
+  const n = Math.min(parRang, total - rang * parRang);
+  const decal = rang % 2 ? rb * 0.5 : 0;
+  return [+(x - (n - 1) * (rb + 1) + dans * (2 * rb + 2) + decal).toFixed(1), +(y - 8 - rb - rang * (rb * 1.75)).toFixed(1)];
+}
+
+/**
+ * Une urne de verre (bocal) posée en (x, y) — centre du fond —, de largeur l et de hauteur h, avec ses boules
+ * peintes rangées au fond (une couleur par boule ; '' laisse la place vide, pour une boule tirée qu'on anime à part :
+ * `placeDansUrne` donne sa place). Le verre est dessiné devant les boules (reflets).
+ */
+export function urne(p: string, x: number, y: number, l: number, h: number, boules: string[], r = 0): string {
+  const rb = r || Math.min(l / 7, 16);
+  const g = x - l / 2, d = x + l / 2, col = l * 0.36;
+  const corps = `M${x - col} ${y - h} C${x - col} ${y - h * 0.86} ${g} ${y - h * 0.78} ${g} ${y - h * 0.5} L${g} ${y - h * 0.14} Q${g} ${y} ${x - l * 0.3} ${y} L${x + l * 0.3} ${y} Q${d} ${y} ${d} ${y - h * 0.14} L${d} ${y - h * 0.5} C${d} ${y - h * 0.78} ${x + col} ${y - h * 0.86} ${x + col} ${y - h} Z`;
+  const rangs = boules.map((c, i) => {
+    if (!c) return '';
+    const [bx, by] = placeDansUrne(x, y, l, i, boules.length, rb);
+    return boule(p, `u${i}`, bx, by, rb, c);
+  });
+  return `<g>
+    <defs>
+      <linearGradient id="${p}-verre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bae6fd" stop-opacity="0.32"/><stop offset="0.25" stop-color="#e0f2fe" stop-opacity="0.08"/><stop offset="0.75" stop-color="#e0f2fe" stop-opacity="0.06"/><stop offset="1" stop-color="#bae6fd" stop-opacity="0.3"/></linearGradient>
+    </defs>
+    <ellipse cx="${x}" cy="${y + 4}" rx="${l * 0.55}" ry="${l * 0.07}" fill="url(#${p}-ombre)"/>
+    <path d="${corps}" fill="#0b1f2a" fill-opacity="0.35"/>
+    ${rangs.join('')}
+    <path d="${corps}" fill="url(#${p}-verre)" stroke="#e0f2fe" stroke-opacity="0.75" stroke-width="2.4"/>
+    <path d="M${g + 9} ${y - h * 0.5} L${g + 9} ${y - h * 0.18}" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="${x}" cy="${y - h}" rx="${col + 2}" ry="${Math.max(4, l * 0.05)}" fill="#0b1f2a" fill-opacity="0.4" stroke="#e0f2fe" stroke-opacity="0.85" stroke-width="2.4"/>
+  </g>`;
+}
+
+/** Les points d'une face de dé (1 à 6), dans un carré de côté c dont le coin haut-gauche est (x, y). */
+function pointsDe(x: number, y: number, c: number, n: number): [number, number][] {
+  const a = c * 0.25, m = c * 0.5, b = c * 0.75;
+  const P: Record<number, [number, number][]> = {
+    1: [[m, m]], 2: [[a, a], [b, b]], 3: [[a, a], [m, m], [b, b]], 4: [[a, a], [b, a], [a, b], [b, b]],
+    5: [[a, a], [b, a], [m, m], [a, b], [b, b]], 6: [[a, a], [b, a], [a, m], [b, m], [a, b], [b, b]],
+  };
+  return P[n].map(([u, v]) => [x + u, y + v]);
+}
+
+/**
+ * Un dé peint en perspective (face avant, dessus, côté), coin haut-gauche de la face avant en (x, y), côté c.
+ * `faces` : les faces montrées tour à tour (le dé « roule »), une par `pas` secondes ; une seule face → dé immobile.
+ */
+export function de(p: string, x: number, y: number, c: number, faces: number[] = [6], pas = 0.5): string {
+  const e = c * 0.28;
+  const dur = faces.length * pas;
+  const op = (i: number) => faces.length < 2 ? '' : `<animate attributeName="opacity" values="${faces.flatMap((_, k) => [k === i ? 1 : 0, k === i ? 1 : 0]).join(';')}" keyTimes="${faces.flatMap((_, k) => [k / faces.length, (k + 1) / faces.length - (k + 1 < faces.length ? 0.001 : 0)]).map(t => t.toFixed(3)).join(';')}" dur="${dur}s" repeatCount="indefinite"/>`;
+  const groupes = faces.map((n, i) => `<g opacity="${i === 0 ? 1 : 0}">${op(i)}${pointsDe(x, y, c, n).map(([u, v]) => `<circle cx="${u.toFixed(1)}" cy="${v.toFixed(1)}" r="${(c * 0.085).toFixed(1)}" fill="#0f172a"/>`).join('')}</g>`).join('');
+  return `<g>
+    <defs>
+      <linearGradient id="${p}-de-av" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+      <linearGradient id="${p}-de-cote" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+    </defs>
+    <ellipse cx="${x + c * 0.62}" cy="${y + c + 5}" rx="${c * 0.75}" ry="${c * 0.12}" fill="url(#${p}-ombre)"/>
+    <path d="M${x + 4} ${y} L${x + e + 4} ${y - e} L${x + c + e} ${y - e} L${x + c} ${y} Z" fill="#f1f5f9" stroke="#475569" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M${x + c} ${y + 2} L${x + c + e} ${y - e + 2} L${x + c + e} ${y + c - e - 2} L${x + c} ${y + c - 2} Z" fill="url(#${p}-de-cote)" stroke="#475569" stroke-width="1.4" stroke-linejoin="round"/>
+    <rect x="${x}" y="${y}" width="${c}" height="${c}" rx="${c * 0.16}" fill="url(#${p}-de-av)" stroke="#475569" stroke-width="1.6"/>
+    ${groupes}
+  </g>`;
+}
+
+/**
+ * Une pièce de monnaie peinte LANCÉE : elle monte, tourne sur elle-même (l'ellipse s'aplatit et se retourne),
+ * retombe en (x, y). Une face dorée claire (pile), une face plus sombre (face). `dur` : un lancer.
+ */
+export function pieceLancee(p: string, x: number, y: number, r: number, { dur = 2.4, hauteur = 70 } = {}): string {
+  const n = 24;
+  const cy: string[] = [], ry: string[] = [], opA: string[] = [], opB: string[] = [];
+  for (let k = 0; k <= n; k++) {
+    const u = k / n;
+    const vol = u < 0.7 ? u / 0.7 : 1; // 70 % du temps en vol, puis posée
+    cy.push((y - hauteur * 4 * vol * (1 - vol)).toFixed(1));
+    const ang = u < 0.7 ? vol * 5 * Math.PI : 5 * Math.PI; // deux tours et demi : elle retombe sur l'autre face
+    ry.push((r * Math.max(0.06, Math.abs(Math.cos(ang)))).toFixed(1));
+    const pile = Math.cos(ang) >= 0;
+    opA.push(pile ? '1' : '0'); opB.push(pile ? '0' : '1');
+  }
+  const A = (att: string, v: string[]) => `<animate attributeName="${att}" values="${v.join(';')}" dur="${dur}s" repeatCount="indefinite"/>`;
+  const face = (fill: string, op: string[], motif: string) => `<g opacity="${op[0]}">${A('opacity', op)}
+      <ellipse cx="${x}" cy="${cy[0]}" rx="${r}" ry="${ry[0]}" fill="${fill}" stroke="#78350f" stroke-width="1.6">${A('cy', cy)}${A('ry', ry)}</ellipse>
+      <ellipse cx="${x}" cy="${cy[0]}" rx="${r * 0.74}" ry="${(+ry[0] * 0.74).toFixed(1)}" fill="none" stroke="${motif}" stroke-width="2">${A('cy', cy)}${A('ry', ry.map(v => (+v * 0.74).toFixed(1)))}</ellipse>
+      <ellipse cx="${x}" cy="${cy[0]}" rx="${r * 0.3}" ry="${(+ry[0] * 0.3).toFixed(1)}" fill="${motif}" opacity="0.8">${A('cy', cy)}${A('ry', ry.map(v => (+v * 0.3).toFixed(1)))}</ellipse>
+    </g>`;
+  const ombreRx = Array.from({ length: n + 1 }, (_, k) => { const u = k / n, vol = u < 0.7 ? u / 0.7 : 1; return (r * (1 - 0.5 * 4 * vol * (1 - vol))).toFixed(1); });
+  return `<g>
+    <defs>
+      <radialGradient id="${p}-or" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fef3c7"/><stop offset="0.5" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></radialGradient>
+      <radialGradient id="${p}-or2" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fde68a"/><stop offset="0.6" stop-color="#d97706"/><stop offset="1" stop-color="#92400e"/></radialGradient>
+    </defs>
+    <ellipse cx="${x}" cy="${y + r * 0.35}" rx="${r}" ry="${r * 0.18}" fill="url(#${p}-ombre)">${A('rx', ombreRx)}</ellipse>
+    ${face(`url(#${p}-or)`, opA, '#92400e')}
+    ${face(`url(#${p}-or2)`, opB, '#fef3c7')}
+  </g>`;
+}
+
+/** Une carte à jouer peinte, coin haut-gauche (x, y), largeur l (hauteur 1,4 l) : sa valeur et sa couleur (♥ ♦ ♣ ♠). */
+export function carte(p: string, x: number, y: number, l: number, valeur: string, enseigne: '♥' | '♦' | '♣' | '♠'): string {
+  const h = l * 1.4, rouge = enseigne === '♥' || enseigne === '♦';
+  const c = rouge ? '#dc2626' : '#0f172a';
+  return `<g>
+    <defs><linearGradient id="${p}-carte" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e8f0"/></linearGradient></defs>
+    <rect x="${x + 4}" y="${y + 5}" width="${l}" height="${h}" rx="${l * 0.1}" fill="#000" fill-opacity="0.3"/>
+    <rect x="${x}" y="${y}" width="${l}" height="${h}" rx="${l * 0.1}" fill="url(#${p}-carte)" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="${x + l * 0.1}" y="${y + l * 0.3}" font-size="${(l * 0.26).toFixed(0)}" font-weight="700" fill="${c}" font-family="Georgia, serif">${valeur}</text>
+    <text x="${x + l * 0.1}" y="${y + l * 0.54}" font-size="${(l * 0.22).toFixed(0)}" fill="${c}" font-family="Georgia, serif">${enseigne}</text>
+    <text x="${x + l / 2}" y="${y + h * 0.66}" text-anchor="middle" font-size="${(l * 0.6).toFixed(0)}" fill="${c}" font-family="Georgia, serif">${enseigne}</text>
+  </g>`;
+}
