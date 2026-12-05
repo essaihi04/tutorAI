@@ -188,9 +188,9 @@ export const svt_fermentation: ScientificSchema = {
       ${[0, 1, 2].map(i => lactiqueSvt(FE, 0, 0, 0.6, { dur: FE_DUR, debut: -i * 1.33, ...feTrajet([[255, 230], [215, 280], [170, 320], [128, 352]], [0, 1, 1, 0]) })).join('')}
       ${taxiSvt(FE, 0, 0, 'nad', true, 0.72, { dur: FE_DUR, ...feTrajet([[335, 70], [300, 140], [275, 195], [275, 195], [275, 195]], [1, 1, 1, 0, 0]) })}
       ${taxiSvt(FE, 0, 0, 'nad', false, 0.72, { dur: FE_DUR, ...feTrajet([[275, 195], [275, 195], [275, 195], [300, 140], [335, 70]], [0, 0, 1, 1, 0]) })}
-      <text x="40" y="236" font-size="21" fill="#fda4af" font-family="${EN_FONT}">fermentation lactique</text>
+      <text x="40" y="206" font-size="21" fill="#fda4af" font-family="${EN_FONT}">fermentation lactique</text>
       <text x="215" y="250" font-size="19" fill="#fda4af" font-family="${EN_FONT}">acide lactique</text>
-      <text x="230" y="505" text-anchor="middle" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">muscle en effort intense</text>` },
+      <text x="310" y="505" text-anchor="middle" font-size="19" fill="${EN_MUTED}" font-family="${EN_FONT}">muscle en effort intense</text>` },
     { id: 'alcoolique', label: 'Fermentation alcoolique', delay: 900, svgContent: `
       <rect x="610" y="468" width="190" height="30" rx="6" fill="url(#${FE}-metalv)" stroke="#1e293b" stroke-width="1.5"/>
       ${erlenmeyerSvt(FE, 705, 466, 150, 190, 0.55)}

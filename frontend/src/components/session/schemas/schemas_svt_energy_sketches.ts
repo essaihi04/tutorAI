@@ -393,7 +393,7 @@ export const SVT_CROQUIS_MITOCHONDRIE: ScientificSchema = {
       ${MIT_H.map((c, j) => protonSvt(MIT, 0, 0, 0.95, { dur: 9, debut: -j, x: c.map(q => q[0]), y: c.map(q => q[1]) })).join('')}
       ${[228, 268, 308].map((y, j) => `<line x1="609" y1="${y}" x2="598" y2="${y}" stroke="#d4a14a" stroke-width="3"/><circle cx="592" cy="${y}" r="7" fill="url(#${MIT}-b-atp)"/>`
         + carteAtp(MIT, 0, 0, 'atp', 0.55, { dur: 2.4, debut: -0.8 * j, x: [585, 565, 548], y: [y, y - 4, y - 8], o: [0, 1, 0] })).join('')}
-      <path d="M770 300 L600 270" stroke="${ATP}" stroke-width="2"/><text x="776" y="296" font-size="20" fill="${ATP}" font-family="${FONT}">ATP synthase</text>` },
+      <path d="M770 300 L600 270" stroke="${ATP}" stroke-width="2"/><text x="776" y="290" font-size="20" fill="${ATP}" font-family="${FONT}">ATP</text><text x="776" y="314" font-size="20" fill="${ATP}" font-family="${FONT}">synthase</text>` },
   ],
   annotations: [
     { id: 'matrix', x: 250, y: 185, width: 290, height: 170, label: 'Matrice', description: 'Compartiment où se déroulent l’oxydation du pyruvate et le cycle de Krebs.', color: PRODUCT },

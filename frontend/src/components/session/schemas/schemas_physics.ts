@@ -137,7 +137,7 @@ export const phys_newton: ScientificSchema = {
       ${fusee('phnw', 770, NW_SOL - 6, nwFus, { dur: 3, images: 36 })}
       ${flecheAnimee(t => [800, NW_SOL - 6 - nwFus(t) - 100], t => [800, NW_SOL - 6 - nwFus(t) - 165], '#c4b5fd', { dur: 3, images: 36 })}
       ${flecheAnimee(t => [722, NW_SOL - 6 - nwFus(t) + 10], t => [722, NW_SOL - 6 - nwFus(t) + 75], '#fda4af', { dur: 3, images: 36 })}
-      ${TX(760, 470, 'Fgaz/fusée = −Ffusée/gaz', P.alert, 19)}` },
+      ${TX(760, 505, 'Fgaz/fusée = −Ffusée/gaz', P.alert, 19)}` },
   ],
   annotations: [
     { id: 'a1', x: 20, y: 60, width: 280, height: 410, label: '1ère loi', description: 'Inertie : sur la glace sans frottement, le poids et la réaction se compensent (ΣF⃗ = 0⃗) ; le patineur glisse en ligne droite à vitesse constante : ses positions à intervalles égaux sont également espacées.', color: '#60a5fa' },

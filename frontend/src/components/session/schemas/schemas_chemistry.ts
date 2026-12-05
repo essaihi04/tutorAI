@@ -264,7 +264,7 @@ export const chem_esterification: ScientificSchema = {
       ${T(487, 372, '67 %', P.ink, 20)}${T(557, 372, '60 %', P.ink, 20)}${T(627, 372, '5 %', P.ink, 20)}
       ${T(487, 402, '1°', P.muted, 20)}${T(557, 402, '2°', P.muted, 20)}${T(627, 402, '3°', P.muted, 20)}
       ${T(680, 160, 'rendement ↑', P.positive, 21, 'start')}${T(680, 198, 'excès de réactif', P.ink, 19, 'start')}
-      ${T(680, 232, 'élimination de l’eau', P.ink, 19, 'start')}${T(680, 280, 'anhydride :', P.reference, 19, 'start')}${T(680, 308, 'totale', P.reference, 19, 'start')}` },
+      ${T(680, 226, 'élimination', P.ink, 19, 'start')}${T(680, 250, 'de l’eau', P.ink, 19, 'start')}${T(680, 280, 'anhydride :', P.reference, 19, 'start')}${T(680, 308, 'totale', P.reference, 19, 'start')}` },
   ],
   annotations: [
     { id: 'a1', x: 50, y: 10, width: 750, height: 100, label: 'Réaction', description: 'Réaction réversible entre un acide carboxylique et un alcool formant un ester et de l’eau ; la réaction inverse est l’hydrolyse.', color: '#2563eb' },

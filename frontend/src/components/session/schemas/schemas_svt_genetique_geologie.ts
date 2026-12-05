@@ -162,7 +162,7 @@ ${bandesMagnetiques()}
       ${craie(40, 140, 'océan', { c: '#e0f2fe' })}
       <line x1="380" y1="160" x2="250" y2="160" stroke="${INK}" stroke-width="3" marker-end="url(#${DOR}-fl)"/>
       <line x1="540" y1="160" x2="670" y2="160" stroke="${INK}" stroke-width="3" marker-end="url(#${DOR}-fl)"/>
-      ${craie(315, 150, '≈ 2 cm/an', { a: 'middle', t: 19 })}${craie(605, 150, '≈ 2 cm/an', { a: 'middle', t: 19 })}` },
+      ${craie(315, 146, '≈ 2 cm/an', { a: 'middle', t: 19 })}${craie(605, 146, '≈ 2 cm/an', { a: 'middle', t: 19 })}` },
     { id: 'croute', label: 'Croûte océanique', delay: 600, svgContent: `
       <path d="M24 246 Q240 226 436 200 L444 224 L476 224 L484 200 Q680 226 896 246
                L896 280 Q680 260 484 234 L476 258 L444 258 L436 234 Q240 260 24 280 Z" fill="url(#${DOR}-basalte)" stroke="#0c0a09" stroke-width="1.5"/>
@@ -388,7 +388,7 @@ export const svt_chaine_montagnes: ScientificSchema = {
       ${defilementSur('M890 296 L620 296', { periode: 2.6, trait: 12, vide: 30, opacite: 0.6 })}
       <line x1="60" y1="476" x2="220" y2="476" stroke="${INK}" stroke-width="4" marker-end="url(#${MON}-fl)"/>
       <line x1="860" y1="476" x2="700" y2="476" stroke="${INK}" stroke-width="4" marker-end="url(#${MON}-fl)"/>
-      ${craie(140, 466, 'convergence', { a: 'middle', t: 19 })}${craie(780, 466, 'convergence', { a: 'middle', t: 19 })}` },
+      ${craie(140, 458, 'convergence', { a: 'middle', t: 19 })}${craie(780, 458, 'convergence', { a: 'middle', t: 19 })}` },
   ],
   annotations: [
     { id: 'a_racine', x: 380, y: 350, width: 160, height: 96, label: 'Racine crustale', color: '#fef3c7',
