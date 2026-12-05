@@ -486,12 +486,12 @@ class ExamBankService:
                     if not q.get("correction"):
                         continue
                     ft_norm = q.get("_full_text_norm") or _strip_accents(q.get("_full_text", "")).lower()
-                    hits = sum(1 for kw in topical_norm if kw in ft_norm)
+                    hits = sum(1 for kw in topical_norm if self._word_start_hit(kw, ft_norm))
                     # 5-char prefix fuzzy fallback
                     if hits == 0:
                         hits = sum(
                             1 for kw in topical_norm
-                            if len(kw) >= 6 and kw[:5] in ft_norm
+                            if len(kw) >= 6 and self._word_start_hit(kw[:5], ft_norm)
                         ) * 0.5
                     if hits > 0:
                         scored.append((hits / len(topical_norm), q))
@@ -662,6 +662,12 @@ class ExamBankService:
             if part_filter == "part2" and "raisonnement" not in part_name:
                 continue
             ex_key = (q["exam_id"], q.get("exercise_name", ""), q.get("part_name", ""))
+            # 05/12/2026 : la restitution des connaissances est faite de questions
+            # INDÉPENDANTES (QCM, définitions, vrai/faux) rangées sans nom d'exercice.
+            # Les regrouper noyait la seule question sur le myogramme parmi six autres
+            # notions : chaque question de restitution est candidate à elle seule.
+            if not q.get("exercise_name") and "restitution" in (q.get("part_name") or "").lower():
+                ex_key = ex_key + (q.get("question_index"),)
             exercises_map.setdefault(ex_key, []).append(q)
 
         if not exercises_map:
@@ -669,6 +675,18 @@ class ExamBankService:
             return []
 
         # ── Step 2: Score each EXERCISE as a whole ──
+        # Poids des mots rares (05/12/2026) : « myogramme », « tétanos » désignent la
+        # notion ; « musculaire » se trouve dans tous les exercices du muscle. Un mot
+        # présent dans peu d'exercices rapporte plus (log N/df).
+        import math
+        _topical_norm_q = {_norm_kw(k) for k in self._get_topical_keywords(query_kw) if k}
+        _ex_texts = {
+            k: " ".join((q.get("_full_text_norm") or _strip_accents(q.get("_full_text", "")).lower()) for q in qs)
+            for k, qs in exercises_map.items()
+        }
+        _n_ex = max(len(_ex_texts), 1)
+        _df = {kw: sum(1 for t in _ex_texts.values() if self._word_start_hit(kw, t)) for kw in _topical_norm_q}
+        _idf = {kw: math.log(_n_ex / d) for kw, d in _df.items() if d}
         exercise_scores: list[tuple[float, tuple, list[dict]]] = []
         for ex_key, questions in exercises_map.items():
             # Aggregate: best question score + average score + topic bonus
@@ -697,13 +715,13 @@ class ExamBankService:
             topical_kw = self._get_topical_keywords(query_kw)
 
             if ex_topic:
-                topic_hits = sum(1 for kw in topical_kw if kw in ex_topic)
+                topic_hits = sum(1 for kw in topical_kw if self._word_start_hit(kw, ex_topic))
                 if topic_hits > 0:
                     ex_score += topic_hits * 1.0  # strong topic bonus
 
             # Bonus for exercise context matching
             if ex_context and topical_kw:
-                ctx_hits = sum(1 for kw in topical_kw if kw in ex_context)
+                ctx_hits = sum(1 for kw in topical_kw if self._word_start_hit(kw, ex_context))
                 if ctx_hits > 0:
                     ex_score += ctx_hits * 0.4
 
@@ -717,9 +735,18 @@ class ExamBankService:
                     if total_pts >= 5:
                         ex_score += 0.3  # prefer harder exercises
 
+            # Bonus des mots rares présents dans l'exercice
+            _t = _ex_texts.get(ex_key, "")
+            ex_score += 0.25 * sum(w for kw, w in _idf.items() if self._word_start_hit(kw, _t))
+
             # Year bonus: prefer newer exams slightly
             ex_year = rep_q.get("year", 2019)
             ex_score += (ex_year - 2015) * 0.02
+
+            # Une question isolée de restitution ne passe devant un vrai exercice
+            # (raisonnement, documents) que si elle colle nettement mieux à la notion.
+            if len(ex_key) > 3:
+                ex_score *= 0.6
 
             if ex_score > 0:
                 exercise_scores.append((ex_score, ex_key, questions))
@@ -773,7 +800,7 @@ class ExamBankService:
                             # 5-char prefix fuzzy stem (génétique → génét)
                             fuzzy += sum(
                                 1 for kw in topical_norm
-                                if len(kw) >= 6 and kw[:5] in ft_norm
+                                if len(kw) >= 6 and self._word_start_hit(kw[:5], ft_norm)
                             )
                     weighted = hits + fuzzy * 0.5
                     if weighted > 0:
@@ -1405,6 +1432,23 @@ class ExamBankService:
     # Pre-populated lazily on first use so we don't recompile inside hot loops.
     _WORD_PATTERN_CACHE: dict[str, "re.Pattern[str]"] = {}
 
+    _PREFIX_PATTERN_CACHE: dict[str, "re.Pattern[str]"] = {}
+
+    def _word_start_hit(self, kw: str, haystack: str) -> bool:
+        """True si `kw` apparaît au DÉBUT d'un mot de `haystack` (05/12/2026).
+
+        « secousse » trouve « secousses », mais « sommation » ne trouve plus
+        « consommation » : ce faux positif ouvrait un exercice sur la consommation
+        de la matière organique quand le tuteur demandait le myogramme.
+        """
+        if not kw or not haystack:
+            return False
+        pat = self._PREFIX_PATTERN_CACHE.get(kw)
+        if pat is None:
+            pat = re.compile(rf"(?<![A-Za-zÀ-ÖØ-öø-ÿ0-9_]){re.escape(kw)}", re.IGNORECASE)
+            self._PREFIX_PATTERN_CACHE[kw] = pat
+        return pat.search(haystack) is not None
+
     def _whole_word_hit(self, kw: str, haystack: str) -> bool:
         """Return True if `kw` appears as a whole word in `haystack` (both lower).
 
@@ -1913,20 +1957,20 @@ class ExamBankService:
         search_text = full_text_norm or _strip_accents(full_text or content).lower()
         substring_hits = 0
         for kw in topical_norm:
-            if len(kw) >= 4 and kw in search_text and kw not in overlap:
+            if len(kw) >= 4 and kw not in overlap and self._word_start_hit(kw, search_text):
                 substring_hits += 1
 
         # 3) Fuzzy stem match: 5-char prefix overlap (e.g. "génét" matches
         #    génétique / génétiques / génétiquement). This catches plurals,
         #    feminine forms, derivatives without an explicit alias list.
         fuzzy_hits = 0
-        already = overlap | {kw for kw in topical_norm if kw in search_text}
+        already = overlap | {kw for kw in topical_norm if self._word_start_hit(kw, search_text)}
         for kw in topical_norm - already:
             if len(kw) >= 6:
                 stem = kw[:5]
                 if any(dk.startswith(stem) for dk in doc_kw_norm if len(dk) >= 5):
                     fuzzy_hits += 1
-                elif stem in search_text:
+                elif self._word_start_hit(stem, search_text):
                     fuzzy_hits += 1
 
         total_hits = len(overlap) + substring_hits + fuzzy_hits * 0.5
@@ -1938,13 +1982,13 @@ class ExamBankService:
         # Strong bonus for topic match (most important signal)
         if topic:
             topic_norm = _strip_accents(topic).lower()
-            topic_matches = sum(1 for kw in topical_norm if kw in topic_norm)
+            topic_matches = sum(1 for kw in topical_norm if self._word_start_hit(kw, topic_norm))
             score += topic_matches * 0.8
 
         # Bonus for content containing query words as substrings
         content_norm = _strip_accents(content).lower()
         for kw in topical_norm:
-            if kw in content_norm:
+            if self._word_start_hit(kw, content_norm):
                 score += 0.2
 
         return score
