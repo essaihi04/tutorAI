@@ -431,6 +431,10 @@ class ExamBankService:
             "correction": correction_text,
             "choices": q.get("choices"),
             "correct_answer": q.get("correct_answer"),
+            # Les deux colonnes d'une association (05/12/2026) : sans elles, le panneau du mode libre n'affichait
+            # que « 1, 2, 3, 4 » et « a, b, c, d » (svt 2018 normale, myogrammes).
+            "items_left": q.get("items_left") or (parent_q or {}).get("items_left"),
+            "items_right": q.get("items_right") or (parent_q or {}).get("items_right"),
             "documents": documents,
             "keywords": kws,
             "keywords_norm": kws_norm,
@@ -574,6 +578,8 @@ class ExamBankService:
                 "correction": q["correction"],
                 "choices": q.get("choices"),
                 "correct_answer": q.get("correct_answer"),
+                "items_left": q.get("items_left"),
+                "items_right": q.get("items_right"),
                 "documents": q.get("documents", []),
             })
 
@@ -786,6 +792,8 @@ class ExamBankService:
                     "correction": cand["correction"],
                     "choices": cand.get("choices"),
                     "correct_answer": cand.get("correct_answer"),
+                    "items_left": cand.get("items_left"),
+                    "items_right": cand.get("items_right"),
                     "documents": filtered_docs,
                 })
             exercise_questions.sort(key=lambda x: x["question_index"])
@@ -1144,6 +1152,8 @@ class ExamBankService:
                 "correction": cand["correction"],
                 "choices": cand.get("choices"),
                 "correct_answer": cand.get("correct_answer"),
+                "items_left": cand.get("items_left"),
+                "items_right": cand.get("items_right"),
                 "documents": filtered_docs,
             })
         return {

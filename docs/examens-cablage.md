@@ -5,21 +5,17 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 ## Chiffres
 
 - Examens : 60 (SVT 20, physique-chimie 20, maths 20).
-- Questions indexées : 1929.
-- Unités vérifiées et classées : 422 — 249 exercices à documents ou problèmes, 173 questions de restitution prises une par une.
-- Relues et corrigées à la main : 274 — physique-chimie 86/86, SVT 188/243 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
-- Câblées sur un cours et au moins une compétence : 227.
+- Questions indexées : 1932.
+- Unités vérifiées et classées : 425 — 249 exercices à documents ou problèmes, 176 questions de restitution prises une par une.
+- Relues et corrigées à la main : 277 — physique-chimie 86/86, SVT 191/246 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
+- Câblées sur un cours et au moins une compétence : 230.
 - Sans cours : 195 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
-- Anomalies relevées : 83.
+- Anomalies relevées : 3.
 
 | Anomalie | Nombre |
 |---|---|
-| points illisibles | 41 |
-| question sans correction | 24 |
-| document cité absent | 11 |
-| somme des points incohérente | 3 |
-| énoncé vide ou trop court | 3 |
-| documents en double | 1 |
+| somme des points incohérente | 2 |
+| énoncé vide ou trop court | 1 |
 
 ## Répartition par chapitre du programme
 
@@ -61,16 +57,16 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 | Dipôle RL (`phys_ch7_dipole_RL`) | oui | 7 | 11 |
 | Oscillations libres d'un circuit RLC série (`phys_ch8_circuit_RLC`) | oui | 2 | 16 |
 | Transformations lentes et transformations rapides (`phys_ch9_transformations_lentes_rapides`) | oui | 0 | 1 |
-| Libération de l'énergie emmagasinée dans la matière organique (`svt_ch1_reactions_responsables_liberation_energie`) | oui | 41 | 52 |
-| Rôle du muscle strié squelettique dans la conversion de l'énergie (`svt_ch2_role_muscle_strie_squelettique`) | oui | 31 | 37 |
+| Libération de l'énergie emmagasinée dans la matière organique (`svt_ch1_reactions_responsables_liberation_energie`) | oui | 43 | 54 |
+| Rôle du muscle strié squelettique dans la conversion de l'énergie (`svt_ch2_role_muscle_strie_squelettique`) | oui | 32 | 38 |
 | Notion de l'information génétique (`svt_ch3_notion_information_genetique`) | oui | 7 | 11 |
-| Expression de l'information génétique (`svt_ch4_relation_gene_proteine`) | oui | 20 | 23 |
+| Expression de l'information génétique (`svt_ch4_relation_gene_proteine`) | oui | 20 | 24 |
 | Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) (`svt_prog_chaines_montagnes`) | non | 29 | 38 |
 | Ordures ménagères : traitement et valorisation (`svt_prog_dechets`) | non | 18 | 22 |
 | Lois statistiques de la transmission des caractères héréditaires chez les diploïdes (`svt_prog_lois_statistiques`) | non | 12 | 20 |
 | Matières radioactives et énergie nucléaire (`svt_prog_matieres_radioactives`) | non | 14 | 15 |
 | Transfert de l'information génétique par la reproduction sexuée (méiose, fécondation) (`svt_prog_meiose_fecondation`) | non | 6 | 6 |
-| Métamorphisme et granitisation (`svt_prog_metamorphisme_granitisation`) | non | 24 | 32 |
+| Métamorphisme et granitisation (`svt_prog_metamorphisme_granitisation`) | non | 24 | 33 |
 | Pollution des milieux naturels (`svt_prog_pollution`) | non | 36 | 42 |
 | Contrôle de la qualité et de la salubrité des milieux (`svt_prog_qualite_milieux`) | non | 5 | 8 |
 
@@ -101,7 +97,7 @@ Toutes sont dans le programme du 2e Bac PC BIOF ; aucune n'est hors programme ni
 
 ## Anomalies par examen
 
-Rien n'a été corrigé dans les données des examens : ce sont des points à reprendre dans `backend/data/exams/`. « Points illisibles » : le barème de la question manque (None). « Pas de correction » : la question est ignorée par la recherche tant que la correction manque.
+Les 83 anomalies du premier relevé ont été reprises le 05/12/2026 d'après les sujets et corrigés (barèmes, corrections des sous-questions, figures retrouvées dans assets/ ou découpées du PDF) ; celles qui restent ci-dessous n'ont pas de source dans le dépôt pour être corrigées. « Points illisibles » : le barème de la question manque (None). « Pas de correction » : la question est ignorée par la recherche tant que la correction manque.
 
 ### mathematiques_2025_normale — 0 anomalie(s)
 
@@ -191,17 +187,17 @@ Rien n'a été corrigé dans les données des examens : ce sont des points à re
 
 - aucune
 
-### physique_2024_normale — 1 anomalie(s)
+### physique_2024_normale — 0 anomalie(s)
 
-- Exercice 5 — Physique : Chute verticale d'une bille dans un liquide et mouvement d'un système mécanique : cite figure 1 mais ses documents sont [Figure 2; Figure 3]
+- aucune
 
 ### physique_2024_rattrapage — 0 anomalie(s)
 
 - aucune
 
-### physique_2023_normale — 1 anomalie(s)
+### physique_2023_normale — 0 anomalie(s)
 
-- Exercice 4 — Physique : Étude de la chute d'une balle et du mouvement d'une balançoire : cite figure 1 mais ses documents sont [Figure 3]
+- aucune
 
 ### physique_2023_rattrapage — 0 anomalie(s)
 
@@ -211,9 +207,9 @@ Rien n'a été corrigé dans les données des examens : ce sont des points à re
 
 - aucune
 
-### physique_2022_rattrapage — 1 anomalie(s)
+### physique_2022_rattrapage — 0 anomalie(s)
 
-- Exercice 4 — Physique : Mouvement sur plan incliné et oscillateur mécanique : cite figure 1, figure 2 mais ses documents sont [Figure 3; Figure 4]
+- aucune
 
 ### physique_2021_normale — 0 anomalie(s)
 
@@ -223,9 +219,9 @@ Rien n'a été corrigé dans les données des examens : ce sont des points à re
 
 - aucune
 
-### physique_2020_normale — 1 anomalie(s)
+### physique_2020_normale — 0 anomalie(s)
 
-- Exercice II — Ondes : Propagation des ondes : q13 : points illisibles (-0.5)
+- aucune
 
 ### physique_2020_rattrapage — 0 anomalie(s)
 
@@ -235,147 +231,89 @@ Rien n'a été corrigé dans les données des examens : ce sont des points à re
 
 - aucune
 
-### physique_2019_rattrapage — 2 anomalie(s)
+### physique_2019_rattrapage — 0 anomalie(s)
 
-- Exercice 2 — Ondes : Diffraction de la lumière : q14 : pas de correction (la question est écartée par la recherche)
-- Exercice 4 — Mécanique : Mouvement dans le champ de pesanteur et pendule de torsion : cite figure 3 mais ses documents sont [Figure 1; Figure 2; Figure 4]
+- aucune
 
-### physique_2018_normale — 2 anomalie(s)
+### physique_2018_normale — 0 anomalie(s)
 
-- Exercice 3 — Électricité : Condensateurs et circuit RLC : documents en double (Figure 1, Figure 2, Figure 3, Figure 4, Figure 5, Figure 6)
-- Exercice 4 — Mécanique : Chute visqueuse et oscillateur : cite figure 3 mais ses documents sont [Figure 1; Figure 2; Figure 4]
+- aucune
 
 ### physique_2018_rattrapage — 0 anomalie(s)
 
 - aucune
 
-### physique_2017_normale — 1 anomalie(s)
+### physique_2017_normale — 0 anomalie(s)
 
-- Exercice III — Électricité : Réponse d'un dipôle RL à un échelon de tension et modulation d'amplitude : cite figure 4 mais ses documents sont [Figure 1; Figure 2; Figure 3; Figure]
+- aucune
 
 ### physique_2017_rattrapage — 0 anomalie(s)
 
 - aucune
 
-### physique_2016_normale — 1 anomalie(s)
+### physique_2016_normale — 0 anomalie(s)
 
-- Exercice IV — Physique : Mouvement dans un champ magnétique et pendule simple : cite figure 1 mais ses documents sont [Figure 2; Figure 3]
+- aucune
 
 ### physique_2016_rattrapage — 0 anomalie(s)
 
 - aucune
 
-### svt_2025_normale — 14 anomalie(s)
+### svt_2025_normale — 0 anomalie(s)
 
-- Exercice 1 : q11 : pas de correction (la question est écartée par la recherche)
-- Exercice 1 : q11 : points illisibles (None)
-- Exercice 1 : q12 : points illisibles (None)
-- Exercice 1 : q13 : points illisibles (None)
-- Exercice 2 : q14 : points illisibles (None)
-- Exercice 2 : q15 : points illisibles (None)
-- Exercice 2 : q16 : points illisibles (None)
-- Exercice 2 : q17 : points illisibles (None)
-- Exercice 2 : q18 : points illisibles (None)
-- Exercice 3 : q19 : points illisibles (None)
-- Exercice 3 : q20 : points illisibles (None)
-- Exercice 3 : q21 : pas de correction (la question est écartée par la recherche)
-- Exercice 3 : q21 : points illisibles (None)
-- Exercice 3 : q22 : points illisibles (None)
+- aucune
 
-### svt_2025_rattrapage — 1 anomalie(s)
+### svt_2025_rattrapage — 0 anomalie(s)
 
-- Exercice 1 : q11 : pas de correction (la question est écartée par la recherche)
+- aucune
 
-### svt_2024_normale — 12 anomalie(s)
+### svt_2024_normale — 0 anomalie(s)
 
-- Exercice 1 : q10 : points illisibles (None)
-- Exercice 1 : q11 : points illisibles (None)
-- Exercice 1 : q12 : points illisibles (None)
-- Exercice 1 : q13 : points illisibles (None)
-- Exercice 2 : q14 : points illisibles (None)
-- Exercice 2 : q15 : points illisibles (None)
-- Exercice 2 : q16 : points illisibles (None)
-- Exercice 2 : q17 : points illisibles (None)
-- Exercice 3 : q18 : points illisibles (None)
-- Exercice 3 : q19 : points illisibles (None)
-- Exercice 3 : q20 : points illisibles (None)
-- Exercice 3 : q21 : points illisibles (None)
+- aucune
 
-### svt_2024_rattrapage — 1 anomalie(s)
+### svt_2024_rattrapage — 0 anomalie(s)
 
-- Exercice 2 : q17 : pas de correction (la question est écartée par la recherche)
+- aucune
 
-### svt_2023_normale — 3 anomalie(s)
+### svt_2023_normale — 0 anomalie(s)
 
-- Exercice 1 : q10 : pas de correction (la question est écartée par la recherche)
-- Exercice 1 : q10 : points illisibles (None)
-- Exercice 1 : somme des points des questions 2.75 ≠ 5 points annoncés pour l'exercice
+- aucune
 
-### svt_2023_rattrapage — 5 anomalie(s)
+### svt_2023_rattrapage — 0 anomalie(s)
 
-- question 6 (Première partie : Restitution des connai) : q6 : points illisibles (None)
-- Exercice 2 : q15 : pas de correction (la question est écartée par la recherche)
-- Exercice 2 : cite document 1 mais ses documents sont [aucun]
-- Exercice 4 : q23 : pas de correction (la question est écartée par la recherche)
-- Exercice 4 : cite document 2, document 3 mais ses documents sont [Document 1; Document 4]
+- aucune
 
 ### svt_2022_normale — 0 anomalie(s)
 
 - aucune
 
-### svt_2022_rattrapage — 4 anomalie(s)
+### svt_2022_rattrapage — 0 anomalie(s)
 
-- Exercice 1 : q7 : pas de correction (la question est écartée par la recherche)
-- Exercice 1 : q8 : pas de correction (la question est écartée par la recherche)
-- Exercice 3 : q17 : pas de correction (la question est écartée par la recherche)
-- Exercice 3 : cite document a mais ses documents sont [Document 1; Document 2; Document 3]
+- aucune
 
-### svt_2021_normale — 4 anomalie(s)
+### svt_2021_normale — 0 anomalie(s)
 
-- Exercice 3 : q13 : énoncé vide ou trop court ('')
-- Exercice 3 : q13 : pas de correction (la question est écartée par la recherche)
-- Exercice 3 : q14 : énoncé vide ou trop court ('')
-- Exercice 3 : q14 : pas de correction (la question est écartée par la recherche)
+- aucune
 
-### svt_2021_rattrapage — 2 anomalie(s)
+### svt_2021_rattrapage — 0 anomalie(s)
 
-- Exercice 1 : q11 : pas de correction (la question est écartée par la recherche)
-- Exercice 1 : q12 : pas de correction (la question est écartée par la recherche)
+- aucune
 
-### svt_2020_normale — 2 anomalie(s)
+### svt_2020_normale — 0 anomalie(s)
 
-- Choix 1 — Utilisation des matières organiques et inorganiques : q1 : pas de correction (la question est écartée par la recherche)
-- Choix 2 — Phénomènes géologiques et tectonique des plaques : q5 : pas de correction (la question est écartée par la recherche)
+- aucune
 
-### svt_2020_rattrapage — 19 anomalie(s)
+### svt_2020_rattrapage — 0 anomalie(s)
 
-- Exercice 1 : q7 : points illisibles (None)
-- Exercice 1 : q8 : pas de correction (la question est écartée par la recherche)
-- Exercice 1 : q8 : points illisibles (None)
-- Exercice 2 : q9 : points illisibles (None)
-- Exercice 2 : q10 : pas de correction (la question est écartée par la recherche)
-- Exercice 2 : q10 : points illisibles (None)
-- Exercice 3 : q11 : points illisibles (None)
-- Exercice 3 : q12 : points illisibles (None)
-- Exercice 3 : q13 : points illisibles (None)
-- Exercice 4 : q14 : pas de correction (la question est écartée par la recherche)
-- Exercice 4 : q14 : points illisibles (None)
-- Exercice 4 : q15 : pas de correction (la question est écartée par la recherche)
-- Exercice 4 : q15 : points illisibles (None)
-- Exercice 4 : q16 : points illisibles (None)
-- Exercice 5 : q17 : points illisibles (None)
-- Exercice 5 : q18 : pas de correction (la question est écartée par la recherche)
-- Exercice 5 : q18 : points illisibles (None)
-- Exercice 5 : q19 : points illisibles (None)
-- Exercice 5 : q20 : points illisibles (None)
+- aucune
 
 ### svt_2019_normale — 0 anomalie(s)
 
 - aucune
 
-### svt_2019_rattrapage — 1 anomalie(s)
+### svt_2019_rattrapage — 0 anomalie(s)
 
-- Exercice 3 : q21 : pas de correction (la question est écartée par la recherche)
+- aucune
 
 ### svt_2018_normale — 0 anomalie(s)
 
@@ -385,18 +323,17 @@ Rien n'a été corrigé dans les données des examens : ce sont des points à re
 
 - aucune
 
-### svt_2017_normale — 1 anomalie(s)
+### svt_2017_normale — 0 anomalie(s)
 
-- Exercice 1 : cite document 1 mais ses documents sont [Document 2; Document 3]
+- aucune
 
 ### svt_2017_rattrapage — 0 anomalie(s)
 
 - aucune
 
-### svt_2016_normale — 2 anomalie(s)
+### svt_2016_normale — 1 anomalie(s)
 
 - question 4 (Première partie) : q4 : énoncé vide ou trop court ('gneiss')
-- Sujet 3 : q17 : pas de correction (la question est écartée par la recherche)
 
 ### svt_2016_rattrapage — 2 anomalie(s)
 

@@ -40,7 +40,11 @@ O = [
     ("svt_2023_normale", "Exercice 3", dict(n=["croisement", "dominance", "lié au sexe", "gènes liés", "échiquier de croisement", "chats"])),
     ("svt_2023_normale", "Exercice 4", dict(ch=CHA, chs=[CHA, MET], n=["indices tectoniques", "collision", "métamorphisme", "andalousite", "sillimanite", "migmatite", "gneiss"])),
     # 2023 rattrapage
-    ("svt_2023_rattrapage", 6, dict(ch=S2, chs=[S2, S1], p="S2/C7", c=["S2/C7", "S1/C1"], n=["phosphocréatine", "régénération de l'ATP", "phosphorylation de l'ADP", "ATP"])),
+    # 05/12/2026 : le QCM III de la restitution est devenu 4 questions (6 à 9) ; le schéma IV est passé de 7-10 à 10-13.
+    ("svt_2023_rattrapage", 6, dict(ch=S2, chs=[S2, S1], p="S2/C7", c=["S2/C7", "S1/C1"], n=["phosphocréatine", "hydrolyse", "régénération de l'ATP", "ATP"])),
+    ("svt_2023_rattrapage", 7, dict(ch=S1, chs=[S1], n=["ATP", "phosphorylation de l'ADP", "réaction", "ADP"])),
+    ("svt_2023_rattrapage", 8, dict(ch=S2, chs=[S2], n=["secousse musculaire isolée", "muscle fatigué", "phase de relâchement", "phase de latence"])),
+    ("svt_2023_rattrapage", 9, dict(ch=S1, chs=[S1], n=["acétyl-CoA", "décarboxylation", "pyruvate", "NADH,H+"])),
     ("svt_2023_rattrapage", "Exercice 1", dict(p="S4/C7", c=["S4/C7", "S4/C5", "S4/C2"], n=["xeroderma pigmentosum", "mutation", "ARNm", "séquence d'acides aminés", "réparation de l'ADN", "ultraviolets"])),
     ("svt_2023_rattrapage", "Exercice 2", dict(n=["drosophile", "croisement", "gènes liés", "phénotypes recombinés", "crossing-over", "formation des gamètes"])),
     ("svt_2023_rattrapage", "Exercice 3", dict(n=["plastique", "microplastiques", "pollution", "chaîne alimentaire", "gaz à effet de serre", "bioplastique"])),
@@ -209,10 +213,10 @@ N = [
     ("svt_2016_rattrapage", 11, ["couche d'ozone", "amincissement", "CFC", "dioxyde de carbone"]),
 ]
 N += [
-    ("svt_2023_rattrapage", 7, ["filament d'actine", "sarcomère", "myofibrille", "schéma à légender"]),
-    ("svt_2023_rattrapage", 8, ["filament de myosine", "troponine", "sarcomère", "schéma à légender"]),
-    ("svt_2023_rattrapage", 9, ["filament de myosine", "tropomyosine", "sarcomère", "schéma à légender"]),
-    ("svt_2023_rattrapage", 10, ["tête de myosine", "filament de myosine", "sarcomère", "schéma à légender"]),
+    ("svt_2023_rattrapage", 10, ["filament d'actine", "actine", "contraction musculaire", "schéma à légender"]),
+    ("svt_2023_rattrapage", 11, ["filament d'actine", "troponine", "contraction musculaire", "schéma à légender"]),
+    ("svt_2023_rattrapage", 12, ["filament d'actine", "tropomyosine", "contraction musculaire", "schéma à légender"]),
+    ("svt_2023_rattrapage", 13, ["tête de myosine", "filament de myosine", "contraction musculaire", "schéma à légender"]),
     ("svt_2016_normale", 0, ["métamorphisme", "minéral indicateur", "transformation à l'état solide", "définition"]),
     ("svt_2016_rattrapage", 0, ["effet de serre", "gaz à effet de serre", "réchauffement climatique", "définition"]),
     ("svt_2016_rattrapage", 1, ["eutrophisation", "nitrates", "phosphates", "prolifération des algues", "définition"]),

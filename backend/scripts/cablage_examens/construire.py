@@ -98,7 +98,9 @@ def charger_unites() -> list[dict]:
                                                   "doc_refs": [d for d in (sq.get("documents") or []) if isinstance(d, str)],
                                                   "choices": sq.get("choices"),
                                                   "items": [str(x) for x in (sq.get("items_left") or q.get("items_left") or [])
-                                                            + (sq.get("items_right") or q.get("items_right") or [])]}]})
+                                                            + (sq.get("items_right") or q.get("items_right") or [])],
+                                                  "items_left": [str(x) for x in (sq.get("items_left") or q.get("items_left") or [])],
+                                                  "items_right": [str(x) for x in (sq.get("items_right") or q.get("items_right") or [])]}]})
                     qi += 1
             for ex in part.get("exercises", []):
                 u = {**base, "part_name": pn, "exercise_name": ex.get("name", ""), "question_index": None,
@@ -109,7 +111,11 @@ def charger_unites() -> list[dict]:
                     u["questions"].append({"qi": qi, "content": q.get("content", ""), "points": q.get("points"),
                                            "type": q.get("type"), "correction": _correction(q),
                                            "doc_refs": [d for d in (q.get("documents") or []) if isinstance(d, str)],
-                                           "choices": q.get("choices"), "items": [],
+                                           "choices": q.get("choices"),
+                                           "choix_sous": [c for sq in q.get("sub_questions") or [] for c in sq.get("choices") or []],
+                                           "items": [str(x) for x in (q.get("items_left") or []) + (q.get("items_right") or [])],
+                                           "items_left": [str(x) for x in q.get("items_left") or []],
+                                           "items_right": [str(x) for x in q.get("items_right") or []],
                                            "intro": str(q.get("intro_cles") or q.get("context") or "")})
                     qi += 1
                 unites.append(u)
@@ -143,7 +149,7 @@ def texte(u: dict, avec_corr: bool = False, propre: bool = False) -> str:
 
 # ─────────────────────────── vérification ───────────────────────────
 REF = re.compile(r"\b(documents?|doc\.?|figures?|fig\.?|tableaux?|graphes?|courbes?|sch[ée]mas?)\s*"
-                 r"((?:\(?\s*(?:\d+|[a-h](?![\w’']))\s*\)?\s*(?:,|et|ou|-|à|&)?\s*)+)", re.I)
+                 r"((?:\(?\s*(?:\d+|[a-h](?![\w’'.]))\s*\)?\s*(?:,|et|ou|-|à|&)?\s*)+)", re.I)
 TYPES_REF = {"doc": "document", "fig": "figure", "tab": "tableau", "gra": "graphe", "cou": "courbe", "sch": "schema"}
 
 
@@ -155,6 +161,57 @@ def _refs(t: str) -> set[tuple[str, str]]:
             if (n.isdigit() and int(n) > 20) or (not n.isdigit() and kind != "document"):
                 continue
             out.add((kind, n))
+    return out
+
+
+# 05/12/2026 : une question qui renvoie à une image (« le document ci-dessous », « la figure ci-contre », un
+# myogramme, une courbe numérotée…) alors que son unité n'a aucun document. Une question de restitution prise seule
+# ne reçoit que les documents de sa partie qu'elle cite, ceux qu'elle porte et son schéma : c'est là qu'ils manquent.
+DEICTIQUE = re.compile(r"\b(documents?|figures?|sch[ée]mas?|graphes?|graphiques?|courbes?|tableaux?|myogrammes?|cartes?|"
+                       r"électronographies?|photos?|photographies?|clichés?|diagrammes?|coupes?)\s+"
+                       r"(ci-dessous|ci-contre|ci-dessus|ci-après|suivante?s?)\b", re.I)
+# « Le myogramme est un dispositif… » (vrai/faux) ne renvoie à rien ; « chaque myogramme enregistré », « les myogrammes
+# obtenus », « le myogramme A » renvoient à des enregistrements.
+MYOGRAMME = re.compile(r"\bmyogrammes?\s+(?:enregistr|obtenu|suivant|[A-D1-9]\b|\(\w\))", re.I)
+TRIVIAL = re.compile(r"^\s*\(?\s*(?:\d{1,2}|[a-hA-H])\s*\)?\s*[.)\-–:]?\s*$")
+
+
+def _triviaux(items) -> bool:
+    """Vide, ou rien que des numéros ou des lettres (« 1 », « b) ») : l'élève ne voit pas les propositions."""
+    textes = [str(c.get("text", "") if isinstance(c, dict) else c) for c in (items or [])]
+    return not textes or all(TRIVIAL.match(t) or not t.strip() for t in textes)
+
+
+def cite_sans_document(u: dict) -> list[str]:
+    if u["documents"]:
+        return []
+    out = []
+    for q in u["questions"]:
+        t = f"{q['content'] or ''} {q.get('intro') or ''}" + (f" {u.get('context') or ''}" if not u["exercise_name"] else "")
+        if re.search(r"\|\s*-{3}", t):  # le tableau est écrit dans l'énoncé
+            continue
+        cite = [m.group(0) for m in DEICTIQUE.finditer(t)]
+        cite += [f"{k} {n}" for k, n in sorted(_refs(t)) if k in ("courbe", "graphe", "schema", "tableau")]
+        # « Reliez chaque myogramme (groupe 1)… » : si les myogrammes sont décrits dans la colonne de gauche de
+        # l'association, rien ne manque.
+        if MYOGRAMME.search(t) and _triviaux(q.get("items_left")):
+            cite.append(MYOGRAMME.search(t).group(0))
+        if cite:
+            out.append(f"q{q['qi']} cite « {', '.join(dict.fromkeys(c.lower() for c in cite))} » sans document attaché")
+    return out
+
+
+def choix_vides(u: dict) -> list[str]:
+    out = []
+    for q in u["questions"]:
+        if q["type"] == "association":
+            # Des numéros seuls dans le groupe 1 sont normaux quand ils renvoient aux légendes d'une figure attachée.
+            vides = [c for c, v in (("groupe 1", q.get("items_left")), ("groupe 2", q.get("items_right")))
+                     if _triviaux(v) and not (c == "groupe 1" and u["documents"])]
+            if vides:
+                out.append(f"q{q['qi']} : association aux choix vides ou réduits à des numéros/lettres ({', '.join(vides)})")
+        elif q["type"] == "qcm" and _triviaux(q.get("choices")) and _triviaux(q.get("choix_sous")):
+            out.append(f"q{q['qi']} : QCM aux choix vides ou réduits à des numéros/lettres")
     return out
 
 
@@ -208,6 +265,8 @@ def verifier(u: dict) -> list[str]:
             manque.append(f"{kind} {n}")
     if manque:
         out.append(f"cite {', '.join(manque)} mais ses documents sont [{'; '.join(d.get('title', '?') for d in docs) or 'aucun'}]")
+    out += cite_sans_document(u)
+    out += choix_vides(u)
     if u["subject"] == "Physique-Chimie":
         qq = {"subject": u["subject"], "exercise_name": u["exercise_name"], "part_name": u["part_name"], "topic": u.get("topic", "")}
         ch, ph = _question_matches_subject(qq, "Chimie"), _question_matches_subject(qq, "Physique")
@@ -626,11 +685,13 @@ def rapport(unites, entrees, anomalies) -> str:
     for v in anomalies.values():
         for a in v:
             a2 = a.split(" : ", 1)[-1]
-            for motif, nom in (("pas de correction", "question sans correction"), ("points illisibles", "points illisibles"),
+            for motif, nom in (("sans document attaché", "question qui cite un document sans document attaché"),
+                               ("pas de correction", "question sans correction"), ("points illisibles", "points illisibles"),
                                ("énoncé vide", "énoncé vide ou trop court"), ("cite ", "document cité absent"),
                                ("somme des points", "somme des points incohérente"), ("introuvable", "image introuvable"),
                                ("en double", "documents en double"), ("renvoie au document", "renvoi vers un document absent"),
-                               ("domaine chimie", "domaine chimie/physique illisible"), ("sans image", "document sans image")):
+                               ("domaine chimie", "domaine chimie/physique illisible"), ("sans image", "document sans image"),
+                               ("choix vides", "association ou QCM aux choix vides")):
                 if motif in a2:
                     types[nom] += 1
                     break
@@ -685,7 +746,9 @@ def rapport(unites, entrees, anomalies) -> str:
           "centrale, puis la plus récente. La recherche par mots-clés de l'énoncé ne sert plus qu'en secours. "
           "Une unité dont aucune question n'a de correction n'est jamais proposée.", ""]
     L += ["## Anomalies par examen", "",
-          "Rien n'a été corrigé dans les données des examens : ce sont des points à reprendre dans `backend/data/exams/`. "
+          "Les 83 anomalies du premier relevé ont été reprises le 05/12/2026 d'après les sujets et corrigés (barèmes, "
+          "corrections des sous-questions, figures retrouvées dans assets/ ou découpées du PDF) ; celles qui restent "
+          "ci-dessous n'ont pas de source dans le dépôt pour être corrigées. "
           "« Points illisibles » : le barème de la question manque (None). « Pas de correction » : la question est "
           "ignorée par la recherche tant que la correction manque.", ""]
     for exam in sorted(par_exam, key=lambda e: (e.split("_")[0], -int(e.split("_")[1]), e)):

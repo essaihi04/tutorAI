@@ -38,6 +38,9 @@ interface ExamQuestion {
   points: number;
   correction: string;
   choices?: { letter: string; text: string }[];
+  /** Les deux colonnes d'une association du national (groupe 1 / groupe 2). */
+  items_left?: string[] | null;
+  items_right?: string[] | null;
   correct_answer?: string | boolean;
   documents?: Array<{ id?: string; type: string; title?: string; src: string; description?: string }>;
 }
@@ -402,6 +405,8 @@ ${textPart}
               questionContent={question.content}
               questionType={questionTypeForInput}
               choices={question.choices}
+              itemsLeft={question.items_left ?? undefined}
+              itemsRight={question.items_right ?? undefined}
               value={answers[qKey] || ''}
               onChange={(val) => setAnswers((prev) => ({ ...prev, [qKey]: val }))}
               onImageChange={(img) => setImages((prev) => ({ ...prev, [qKey]: img }))}
@@ -450,6 +455,8 @@ ${textPart}
                 questionContent={question.content}
                 questionType={questionTypeForInput}
                 choices={question.choices}
+                itemsLeft={question.items_left ?? undefined}
+                itemsRight={question.items_right ?? undefined}
                 value={answers[qKey] || ''}
                 onChange={(val) => setAnswers((prev) => ({ ...prev, [qKey]: val }))}
                 onImageChange={(img) => setImages((prev) => ({ ...prev, [qKey]: img }))}
