@@ -572,7 +572,7 @@ export const SVT_CROQUIS_RESPIRATION_FERMENTATION: ScientificSchema = {
       ${mitochondrieSvt(RF, 210, 320, 150, 85, { cretes: 6, angle: -6, graine: 7 })}
       ${o2Svt(RF, 0, 0, 1, { dur: 3, x: [30, 60, 90], y: [240, 270, 300], o: [0, 1, 0] })}
       ${co2Svt(RF, 0, 0, 1, { dur: 3, x: [330, 365, 400], y: [380, 420, 460], o: [0, 1, 0] })}${h2oSvt(RF, 0, 0, 1.2, { dur: 3, debut: -1.5, x: [300, 330, 360], y: [395, 440, 485], o: [0, 1, 0] })}
-      ${Array.from({ length: 6 }, (_, i) => carteAtp(RF, 0, 0, 'atp', 0.95, { dur: 3, debut: -i * 0.5, x: [150 + (i % 3) * 30, 110 + (i % 3) * 30, 70 + (i % 3) * 30], y: [380, 430, 480], o: [0, 1, 0] })).join('')}
+      ${Array.from({ length: 6 }, (_, i) => carteAtp(RF, 0, 0, 'atp', 0.95, { dur: 3, debut: -i * 0.5, x: [130 + (i % 2) * 58, 100 + (i % 2) * 58, 70 + (i % 2) * 58], y: [380, 430, 480], o: [0, 1, 0] })).join('')}
       <text x="150" y="208" text-anchor="middle" font-size="22" fill="${OXYGEN}" font-family="${FONT}">respiration</text>
       <text x="420" y="512" text-anchor="end" font-size="20" fill="${INK}" font-family="${FONT}">CO₂ + H₂O</text>
       <text x="30" y="512" font-size="20" fill="${ATP}" font-family="${FONT}">≈ 36 à 38 ATP</text>
