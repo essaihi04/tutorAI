@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2026 R : l’étude de f(x) = x − ln 2 + ln(1 + e^(−2x))</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie du problème du national 2026 rattrapage : g(x) = e^(2x) − 1 et f(x) = x − ln 2 + ln(1 + e^(−2x)), courbes calculées, écarts et aires colorés"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch2_derivation_etude_fonctions : les scènes du problème du national 2026
+ * rattrapage (RS 22F), demandées par les explications préparées de l'examen (backend/data/explications_examens/maths/
+ * mathematiques_2026_rattrapage.json). Toutes les courbes sont CALCULÉES :
+ *   g(x) = e^(2x) − 1 ;  f(x) = x − ln 2 + ln(1 + e^(−2x)), paire, écrite f(x) = |x| − ln 2 + ln(1 + e^(−2|x|)) (sans débordement) ;
+ *   (Δ) : y = x − ln 2 (asymptote en +∞), (Δ′) : y = −x − ln 2 (en −∞).
+ * Vues : ?vue=signe_g (partie I 1.b), aire_abs (I 2), terme_eteint (II 2.b), miroir (II 3.b), sous_y_x (II 5.b),
+ *        bande (II 5.d), aire_bande (II 6.b).
+ * Valeurs contrôlées : ∫ sur [−ln 2 ; 0] de (1 − e^(2x)) = ln 2 − 3/8 ≈ 0,318 ; ∫ sur [0 ; ln 2] de (e^(2x) − 1) = 3/2 − ln 2 ≈ 0,807 ;
+ * somme 9/8. ln(1 + e^(−2x)) : 0,69 (x = 0), 0,13 (1), 0,018 (2), 0,0025 (3). x − f(x) : 0 ; 0,38 (0,5) ; 0,57 (1) ; 0,68 (2).
+ */
+const { fr } = MathsTableau;
+const { asymptote, codage } = Lexique.maths;
+const LN2 = Math.LN2;
+const g = (x) => Math.exp(2 * x) - 1;
+const f = (x) => { const a = Math.abs(x); return a - LN2 + Math.log1p(Math.exp(-2 * a)); };
+const D = (x) => x - LN2, D2 = (x) => -x - LN2;
+const ecart = (x) => Math.log1p(Math.exp(-2 * x));
+const XT = 410;   // colonne des calculs
+
+function cadreVert(c, s, x, y, t = 20, coul = 'vert') {
+  c.texte(s, x, y, { couleur: coul, taille: t });
+  c.rect(x - 8, y - t - 4, c.largeurTexte(s, t) + 18, t + 14, { couleur: coul, arrondi: 6, largeur: 1.6 });
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_ch2_national_2026r', titre: 'National 2026 R — étude de f',
+  texte: 'Constructions à la craie du problème du national 2026 rattrapage : g(x) = e^(2x) − 1 (signe, intégrale de |g|) et f(x) = x − ln 2 + ln(1 + e^(−2x)) (limites, parité et asymptote (Δ′), f(x) ≤ x, écart avec (Δ) entre 0 et ln 2, aire entre (C_f) et (Δ)). Courbes calculées',
+  vues: {
+    /* ── Partie I, 1.b ─────────────────────────────────────────────── */
+    signe_g: {
+      titre: 'Le signe de g(x) = e^{2x} − 1',
+      dessiner(c, K) {
+        K.titre('Le signe de g(x) = e^{2x} − 1 de part et d’autre de 0');
+        const O = { x0: 40, y0: 56, w: 330, h: 320, xmin: -1.5, xmax: 0.85, ymin: -0.6, ymax: 5.2,
+          gx: [[-1, '−1'], [0.5, '0,5']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        K.anime(1.2, (p) => K.courbePart(G, (x) => Math.exp(2 * x), O.xmin, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('y = e^{2x}', G.X(0.32), G.Y(4.4), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        c.pause(.2);
+        c.ligne(G.X(O.xmin), G.Y(1), G.X(O.xmax), G.Y(1), { couleur: 'blanc', largeur: 1.8, pointille: [8, 6] });
+        c.texte('y = 1', G.X(-1.45), G.Y(1) - 8, { couleur: 'blanc', taille: 17 });
+        K.rond(G, 0, 1, true, 'jaune');
+        c.texte('e⁰ = 1', G.X(0) + 10, G.Y(1) + 22, { couleur: 'jaune', taille: 16 });
+        K.marque('droite');
+        // un point glisse de gauche à droite : l'écart vertical avec y = 1, rouge sous la droite, vert au-dessus
+        c.pause(.3);
+        K.anime(2.6, (p) => {
+          const x = -1.35 + 2.05 * p, y = Math.exp(2 * x);
+          c.ligne(G.X(x), G.Y(1), G.X(x), G.Y(y), { couleur: x < 0 ? 'rouge' : 'vert', largeur: 3 });
+          c.point(G.X(x), G.Y(y), 5, 'jaune');
+        });
+        K.marque('glisse');
+        K.zone(G, (x) => Math.exp(2 * x), 1, O.xmin, 0, { couleur: 'rouge', alpha: .2 });
+        K.zone(G, (x) => Math.exp(2 * x), 1, 0, O.xmax, { couleur: 'vert', alpha: .2 });
+        c.pause(.3);
+        c.texte('g < 0', G.X(-0.95), G.Y(0.55), { couleur: 'rouge', taille: 19 });
+        c.texte('g > 0', G.X(0.38), G.Y(1.6), { couleur: 'vert', taille: 19 });
+        K.marque('zones');
+        // le raisonnement
+        let y = K.lignes(XT, 96, [
+          { t: 'exp est strictement croissante', couleur: 'blanc', pause: .3 },
+          { t: 'x < 0 ⇒ 2x < 0 ⇒ e^{2x} < e⁰ = 1', couleur: 'blanc', pause: .3 },
+          { t: '⇒ g(x) < 0', couleur: 'rouge', moment: 'gauche', repere: 'gauche', label: 'x < 0 : g(x) < 0' },
+          { t: 'x > 0 ⇒ 2x > 0 ⇒ e^{2x} > 1', couleur: 'blanc', pause: .3 },
+          { t: '⇒ g(x) > 0', couleur: 'vert', moment: 'droite_signe', repere: 'droite_signe', label: 'x > 0 : g(x) > 0' },
+        ], 30);
+        // le tableau de signe
+        c.pause(.4);
+        const ty = y + 14;
+        c.ligne(XT, ty + 8, XT + 260, ty + 8, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(XT + 66, ty - 20, XT + 66, ty + 40, { couleur: 'faible', largeur: 1.2 });
+        c.texte('x', XT + 30, ty, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−∞', XT + 92, ty, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('0', XT + 162, ty, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('+∞', XT + 236, ty, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('g(x)', XT + 30, ty + 32, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−', XT + 126, ty + 32, { couleur: 'rouge', taille: 22, align: 'center' });
+        c.texte('0', XT + 162, ty + 32, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('+', XT + 200, ty + 32, { couleur: 'vert', taille: 22, align: 'center' });
+        c.repere('tableau', XT - 4, ty - 24, 270, 66, 'le tableau de signe de g');
+        K.marque('tableau');
+        c.pause(.4);
+        c.texte('⚠ e^{2x} > 0 toujours, mais g(x) = e^{2x} − 1 change de signe', XT, ty + 82, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −1,5 à 0,85, y de −0,6 à 5,2.',
+        courbe: 'La courbe de y = e^(2x) est tracée en cyan.',
+        droite: 'La droite y = 1 en pointillé blanc ; le point (0 ; 1) allumé : e⁰ = 1.',
+        glisse: 'Un point glisse sur la courbe : l’écart vertical avec y = 1 est rouge à gauche de 0 (courbe sous la droite), vert à droite (au-dessus).',
+        zones: 'Zone rouge « g < 0 » à gauche de 0, zone verte « g > 0 » à droite.',
+        gauche: 'Écrit : x < 0 ⇒ 2x < 0 ⇒ e^(2x) < 1 ⇒ g(x) < 0.',
+        droite_signe: 'Écrit : x > 0 ⇒ e^(2x) > 1 ⇒ g(x) > 0.',
+        tableau: 'Tableau de signe : g(x) négatif avant 0, nul en 0, positif après.',
+        piege: 'En rose : e^(2x) est toujours positif, mais g(x) = e^(2x) − 1 change de signe.',
+      },
+      finale: 'g(x) < 0 sur ]−∞ ; 0[ et g(x) > 0 sur ]0 ; +∞[.',
+    },
+
+    /* ── Partie I, 2 ───────────────────────────────────────────────── */
+    aire_abs: {
+      titre: 'L’intégrale de |g| entre −ln 2 et ln 2',
+      dessiner(c, K) {
+        K.titre('∫ |g(x)| dx entre −ln 2 et ln 2 : deux aires');
+        const O = { x0: 40, y0: 56, w: 330, h: 320, xmin: -1.1, xmax: 1.0, ymin: -1.2, ymax: 3.4,
+          gx: [[-LN2, '−ln 2'], [LN2, 'ln 2']], gy: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        K.anime(1.2, (p) => K.courbePart(G, g, O.xmin, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C_g)', G.X(0.74), G.Y(3.1), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        c.pause(.2);
+        for (const b of [-LN2, LN2]) c.ligne(G.X(b), G.Y(O.ymin), G.X(b), G.Y(O.ymax), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+        K.marque('bornes');
+        // à gauche : g < 0, la partie sous l'axe se retourne au-dessus (|g| = −g)
+        c.pause(.3);
+        c.texte('g < 0 : |g| = −g', G.X(-1.05), G.Y(-1.14), { couleur: 'rouge', taille: 16 });
+        K.marque('gauche');
+        c.pause(.3);
+        K.anime(1.6, (p) => {
+          const h = (x) => g(x) * (1 - 2 * p);
+          K.zone(G, h, 0, -LN2, 0, { couleur: 'rouge', alpha: .28 });
+          K.courbe(G, h, -LN2, 0, { couleur: 'violet', largeur: 2.2, duree: 0 });
+        });
+        K.marque('retourne');
+        c.pause(.3);
+        K.anime(1, (p) => K.zone(G, g, 0, 0, LN2, { couleur: 'vert', alpha: .28, part: p }));
+        K.marque('droite');
+        c.texte('ln 2 − ⟦3|8⟧', G.X(-0.62), G.Y(1.25), { couleur: 'rouge', taille: 17 });
+        c.texte('⟦3|2⟧ − ln 2', G.X(0.04), G.Y(2.55), { couleur: 'vert', taille: 17 });
+        K.marque('etiquettes');
+        // les calculs
+        let y = K.lignes(XT, 96, [
+          { t: 'Chasles : on coupe en 0', couleur: 'blanc', pause: .3 },
+          { t: '[−ln 2 ; 0] : ∫ (1 − e^{2x}) dx', couleur: 'rouge', pause: .3 },
+          { t: '= [x − ⟦e^{2x}|2⟧] = ln 2 − ⟦3|8⟧', couleur: 'rouge', moment: 'calc_gauche', inter: 40 },
+          { t: '[0 ; ln 2] : ∫ (e^{2x} − 1) dx', couleur: 'vert', pause: .3 },
+          { t: '= [⟦e^{2x}|2⟧ − x] = ⟦3|2⟧ − ln 2', couleur: 'vert', moment: 'calc_droite', inter: 40 },
+          { t: 'e^{2 ln 2} = 4 ;  e^{−2 ln 2} = ⟦1|4⟧', couleur: 'jaune', pause: .3, inter: 44 },
+        ], 32);
+        c.pause(.4);
+        cadreVert(c, 'total = ⟦9|8⟧', XT, y + 6, 21);
+        c.repere('total', XT - 10, y - 24, 190, 44, 'le total : 9/8');
+        K.marque('total');
+        c.pause(.4);
+        c.texte('⚠ une primitive de e^{2x} est ⟦e^{2x}|2⟧', XT, y + 58, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −1,1 à 1 (graduations −ln 2 et ln 2), y de −1,2 à 3,4.',
+        courbe: 'La courbe (C_g) de g(x) = e^(2x) − 1, en cyan, passe par O.',
+        bornes: 'Pointillés verticaux en x = −ln 2 et x = ln 2.',
+        gauche: 'Écrit en rouge sous l’axe : g < 0, donc |g| = −g.',
+        retourne: 'La partie de la courbe entre −ln 2 et 0, sous l’axe, se retourne au-dessus (courbe violette de |g|), avec l’aire rouge.',
+        droite: 'Entre 0 et ln 2, l’aire sous (C_g) se colore en vert.',
+        etiquettes: 'Aire rouge : ln 2 − 3/8 ; aire verte : 3/2 − ln 2.',
+        calc_gauche: 'Écrit : sur [−ln 2 ; 0], ∫ (1 − e^(2x)) dx = [x − e^(2x)/2] = ln 2 − 3/8.',
+        calc_droite: 'Écrit : sur [0 ; ln 2], ∫ (e^(2x) − 1) dx = [e^(2x)/2 − x] = 3/2 − ln 2.',
+        total: 'Encadré vert : total = 9/8.',
+        piege: 'En rose : une primitive de e^(2x) est e^(2x)/2.',
+      },
+      finale: '∫ |g(x)| dx de −ln 2 à ln 2 = (ln 2 − 3/8) + (3/2 − ln 2) = 9/8.',
+    },
+
+    /* ── Partie II, 2.b ────────────────────────────────────────────── */
+    terme_eteint: {
+      titre: 'En +∞, le terme ln(1 + e^{−2x}) s’éteint',
+      dessiner(c, K) {
+        K.titre('En +∞ : ln(1 + e^{−2x}) s’éteint, x − ln 2 monte');
+        const O = { x0: 40, y0: 56, w: 340, h: 310, xmin: -0.3, xmax: 4.2, ymin: -1, ymax: 4,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        asymptote(c, G, { a: 1, b: -LN2 });
+        c.texte('(Δ) : y = x − ln 2', G.X(2.1), G.Y(0.55), { couleur: 'blanc', taille: 16 });
+        K.anime(1.2, (p) => K.courbePart(G, f, 0, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(1.3), G.Y(2.1), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // le petit tableau : l'écart ln(1 + e^(−2x)) pour x = 0, 1, 2, 3
+        const Y0 = 120, PAS = 30;
+        c.pause(.3);
+        c.texte('x', XT + 24, Y0 - 30, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('ln(1 + e^{−2x})', XT + 150, Y0 - 30, { couleur: 'orange', taille: 18, align: 'center' });
+        c.ligne(XT, Y0 - 20, XT + 250, Y0 - 20, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(XT + 50, Y0 - 46, XT + 50, Y0 + PAS * 3 + 8, { couleur: 'faible', largeur: 1.2 });
+        const VAL = [[0, '0,69'], [1, '0,13'], [2, '0,018'], [3, '0,0025']];
+        VAL.forEach(([x, v], i) => {
+          c.pause(.35);
+          c.ligne(G.X(x), G.Y(D(x)), G.X(x), G.Y(f(x)), { couleur: 'orange', largeur: 3.2 });
+          K.rond(G, x, f(x), true, 'jaune');
+          c.texte(String(x), XT + 24, Y0 + PAS * i, { couleur: 'blanc', taille: 18, align: 'center' });
+          c.texte(v, XT + 150, Y0 + PAS * i, { couleur: 'orange', taille: 19, align: 'center' });
+          c.repere('v' + x, XT, Y0 + PAS * i - 22, 250, 30, `x = ${x} : écart ${v}`);
+          K.marque('v' + x);
+        });
+        let y = K.lignes(XT, Y0 + PAS * 4 + 8, [
+          { t: 'ln(1 + e^{−2x}) → ln 1 = 0', couleur: 'orange', pause: .4 },
+          { t: 'x − ln 2 → +∞', couleur: 'blanc', pause: .3, moment: 'deux_termes' },
+        ], 32);
+        c.pause(.3);
+        cadreVert(c, 'lim f(x) = +∞ en +∞', XT, y + 4, 20);
+        K.marque('limite_plus');
+        c.pause(.4);
+        c.texte('f paire : même limite en −∞', XT, y + 50, { couleur: 'violet', taille: 18 });
+        K.marque('limite_moins');
+        c.pause(.3);
+        c.texte('⚠ en −∞ : on utilise la parité, pas un nouveau calcul', XT, y + 82, { couleur: 'rose', taille: 16, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,3 à 4,2, y de −1 à 4.',
+        courbe: 'La droite (Δ) : y = x − ln 2 en pointillé blanc, et la courbe (C_f) en cyan au-dessus.',
+        v0: 'En x = 0 : le segment orange entre (Δ) et (C_f) vaut ln(1 + e⁰) = ln 2 ≈ 0,69.',
+        v1: 'En x = 1 : l’écart vaut 0,13.',
+        v2: 'En x = 2 : l’écart vaut 0,018.',
+        v3: 'En x = 3 : l’écart vaut 0,0025, presque rien.',
+        deux_termes: 'Écrit : ln(1 + e^(−2x)) → ln 1 = 0 et x − ln 2 → +∞.',
+        limite_plus: 'Encadré vert : la limite de f(x) en +∞ est +∞.',
+        limite_moins: 'Écrit en violet : f paire, même limite en −∞.',
+        piege: 'En rose : en −∞ on utilise la parité.',
+      },
+      finale: 'ln(1 + e^(−2x)) → 0 et x − ln 2 → +∞ : f(x) → +∞ en +∞, et en −∞ par parité.',
+    },
+
+    /* ── Partie II, 3.b ────────────────────────────────────────────── */
+    miroir: {
+      titre: 'Le miroir de l’axe des ordonnées : (Δ) devient (Δ′)',
+      dessiner(c, K) {
+        K.titre('f paire : (Δ) se reflète en (Δ′)');
+        const O = { x0: 30, y0: 56, w: 360, h: 300, xmin: -3.3, xmax: 3.3, ymin: -1.2, ymax: 3.3,
+          gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        c.ligne(G.X(0), G.Y(D(0)), G.X(O.xmax), G.Y(D(O.xmax)), { couleur: 'blanc', largeur: 2, pointille: [8, 6] });
+        c.texte('(Δ)', G.X(2.9), G.Y(1.75), { couleur: 'blanc', taille: 17 });
+        K.anime(1, (p) => K.courbePart(G, f, 0, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(1.55), G.Y(2.35), { couleur: 'cyan', taille: 17 });
+        K.marque('droite_moitie');
+        c.pause(.3);
+        c.ligne(G.X(0), G.Y(O.ymin), G.X(0), G.Y(O.ymax), { couleur: 'jaune', largeur: 3.2 });
+        c.texte('miroir', G.X(0) + 8, G.Y(3.1), { couleur: 'jaune', taille: 17 });
+        K.marque('miroir');
+        // un point et son reflet à la même hauteur
+        c.pause(.3);
+        const x = 2, y = f(2);
+        K.rond(G, x, y, true, 'jaune'); c.texte('M', G.X(x) + 6, G.Y(y) - 10, { couleur: 'jaune', taille: 17 });
+        c.ligne(G.X(x), G.Y(y), G.X(-x), G.Y(y), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+        K.rond(G, -x, y, true, 'jaune'); c.texte('M\'', G.X(-x) - 26, G.Y(y) - 10, { couleur: 'jaune', taille: 17 });
+        c.texte('f(−2) = f(2)', G.X(-1.6), G.Y(y) - 10, { couleur: 'jaune', taille: 16 });
+        K.marque('points');
+        // le reflet : la moitié gauche de (C_f) et (Δ′)
+        c.pause(.3);
+        K.anime(1.6, (p) => {
+          K.courbePart(G, f, 0, O.xmin, p, { couleur: 'cyan' });
+          const xe = O.xmin * p;
+          c.ligne(G.X(0), G.Y(D2(0)), G.X(xe), G.Y(D2(xe)), { couleur: 'blanc', largeur: 2, pointille: [8, 6] });
+        });
+        c.texte('(Δ\')', G.X(-3.1), G.Y(2.75), { couleur: 'blanc', taille: 17 });
+        K.marque('reflet');
+        let y2 = K.lignes(XT, 110, [
+          { t: '(Δ) : y = x − ln 2', couleur: 'blanc', pause: .4 },
+          { t: 'x devient −x :', couleur: 'jaune', pause: .3 },
+        ], 34);
+        c.pause(.3);
+        cadreVert(c, '(Δ\') : y = −x − ln 2', XT, y2 + 4, 20);
+        K.marque('equation');
+        c.pause(.3);
+        K.lignes(XT, y2 + 54, [
+          { t: 'f(x) − (−x − ln 2) = f(X) − (X − ln 2)', couleur: 'blanc', taille: 17 },
+          { t: 'avec X = −x → +∞ : → 0 (3.a)', couleur: 'blanc', taille: 17, moment: 'preuve' },
+        ], 30);
+        c.pause(.4);
+        c.texte('⚠ pas y = −x + ln 2 : seul x change de signe', XT, y2 + 130, { couleur: 'rose', taille: 16, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −3,3 à 3,3, y de −1,2 à 3,3.',
+        droite_moitie: 'À droite de l’axe des ordonnées : (Δ) : y = x − ln 2 en pointillé blanc et la moitié droite de (C_f) en cyan.',
+        miroir: 'L’axe des ordonnées s’allume en jaune : c’est le miroir (f paire).',
+        points: 'M(2 ; f(2)) et son reflet M′(−2 ; f(2)) à la même hauteur : f(−2) = f(2).',
+        reflet: 'La moitié gauche de (C_f) se trace en miroir, et la droite (Δ′) avec elle.',
+        equation: 'Encadré : (Δ′) : y = −x − ln 2.',
+        preuve: 'Écrit : f(x) − (−x − ln 2) = f(X) − (X − ln 2) avec X = −x → +∞, donc → 0 (question 3.a).',
+        piege: 'En rose : pas y = −x + ln 2, seul x change de signe.',
+      },
+      finale: 'f paire : (C_f) est symétrique par rapport à l’axe des ordonnées, et (Δ′) : y = −x − ln 2 est asymptote en −∞.',
+    },
+
+    /* ── Partie II, 5.b ────────────────────────────────────────────── */
+    sous_y_x: {
+      titre: '(C_f) sous la droite y = x sur [0 ; +∞[',
+      dessiner(c, K) {
+        K.titre('Sur [0 ; +∞[ : (C_f) sous la droite y = x');
+        const O = { x0: 40, y0: 56, w: 320, h: 320, xmin: -0.3, xmax: 3.2, ymin: -0.8, ymax: 3.2,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        c.ligne(G.X(-0.3), G.Y(-0.3), G.X(3.2), G.Y(3.2), { couleur: 'violet', largeur: 2.2 });
+        c.texte('y = x', G.X(2.2), G.Y(2.75), { couleur: 'violet', taille: 17 });
+        K.marque('droite');
+        K.anime(1.1, (p) => K.courbePart(G, f, 0, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(2.5), G.Y(1.45), { couleur: 'cyan', taille: 17 });
+        K.marque('courbe');
+        c.pause(.3);
+        K.anime(2.4, (p) => {
+          const x = 2.8 * p;
+          c.ligne(G.X(x), G.Y(f(x)), G.X(x), G.Y(x), { couleur: 'jaune', largeur: 3 });
+          c.point(G.X(x), G.Y(f(x)), 5, 'jaune');
+        });
+        K.marque('glisse');
+        K.rond(G, 0, 0, true, 'jaune');
+        c.texte('en O : f(0) = 0', G.X(0.12), G.Y(-0.42), { couleur: 'jaune', taille: 16 });
+        K.marque('origine');
+        // l'écart x − f(x) pour quelques x
+        const Y0 = 112, PAS = 30;
+        c.pause(.3);
+        c.texte('x', XT + 24, Y0 - 30, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('x − f(x)', XT + 140, Y0 - 30, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.ligne(XT, Y0 - 20, XT + 230, Y0 - 20, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(XT + 50, Y0 - 46, XT + 50, Y0 + PAS * 3 + 8, { couleur: 'faible', largeur: 1.2 });
+        [['0', '0'], ['0,5', '0,38'], ['1', '0,57'], ['2', '0,68']].forEach(([x, v], i) => {
+          c.pause(.25);
+          c.texte(x, XT + 24, Y0 + PAS * i, { couleur: 'blanc', taille: 18, align: 'center' });
+          c.texte(v, XT + 140, Y0 + PAS * i, { couleur: 'vert', taille: 19, align: 'center' });
+        });
+        c.repere('valeurs', XT, Y0 - 50, 240, PAS * 4 + 40, 'x − f(x) pour x = 0 ; 0,5 ; 1 ; 2');
+        K.marque('valeurs');
+        let y = K.lignes(XT, Y0 + PAS * 4 + 6, [
+          { t: 'x ≥ 0 ⇒ e^{−2x} ≤ 1', couleur: 'blanc', pause: .3 },
+          { t: '⇒ ln(1 + e^{−2x}) ≤ ln 2', couleur: 'blanc', pause: .2 },
+          { t: 'f(x) − x = ln(1 + e^{−2x}) − ln 2 ≤ 0', couleur: 'blanc', pause: .2, taille: 17, moment: 'calcul' },
+        ], 30);
+        c.pause(.3);
+        cadreVert(c, 'f(x) ≤ x', XT, y + 6, 21);
+        K.marque('conclusion');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,3 à 3,2, y de −0,8 à 3,2.',
+        droite: 'La droite y = x en violet.',
+        courbe: 'La courbe (C_f) sur [0 ; +∞[ en cyan, sous la droite.',
+        glisse: 'Un point glisse sur (C_f) : le segment jaune jusqu’à la droite y = x reste au-dessus de la courbe.',
+        origine: 'En O le segment est nul : f(0) = 0.',
+        valeurs: 'Tableau : x − f(x) vaut 0 ; 0,38 ; 0,57 ; 0,68 pour x = 0 ; 0,5 ; 1 ; 2.',
+        calcul: 'Écrit : x ≥ 0 ⇒ e^(−2x) ≤ 1 ⇒ ln(1 + e^(−2x)) ≤ ln 2, donc f(x) − x ≤ 0.',
+        conclusion: 'Encadré vert : f(x) ≤ x.',
+      },
+      finale: 'Pour tout x ≥ 0, f(x) ≤ x : (C_f) est sous la droite y = x.',
+    },
+
+    /* ── Partie II, 5.d ────────────────────────────────────────────── */
+    bande: {
+      titre: 'L’écart avec (Δ) coincé entre 0 et ln 2',
+      dessiner(c, K) {
+        K.titre('0 ≤ f(x) − (x − ln 2) ≤ ln 2 : la courbe dans la bande');
+        const O = { x0: 40, y0: 56, w: 320, h: 320, xmin: -0.3, xmax: 3.3, ymin: -1, ymax: 3.3,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[-LN2, '−ln 2'], [1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        c.ligne(G.X(0), G.Y(0), G.X(O.xmax), G.Y(O.xmax), { couleur: 'violet', largeur: 2.2 });
+        c.texte('y = x', G.X(1.7), G.Y(2.35), { couleur: 'violet', taille: 17 });
+        c.ligne(G.X(0), G.Y(D(0)), G.X(O.xmax), G.Y(D(O.xmax)), { couleur: 'blanc', largeur: 2, pointille: [8, 6] });
+        c.texte('(Δ)', G.X(2.75), G.Y(1.55), { couleur: 'blanc', taille: 17 });
+        K.marque('droites');
+        c.pause(.3);
+        K.anime(1, (p) => K.zone(G, (x) => x, D, 0, O.xmax, { couleur: 'jaune', alpha: .14, part: p }));
+        c.cote(G.X(2.6), G.Y(2.6), G.X(2.6), G.Y(D(2.6)), '', { couleur: 'jaune', largeur: 1.8 });
+        c.texte('ln 2', G.X(2.6) + 10, G.Y(2.6 - LN2 / 2) + 6, { couleur: 'jaune', taille: 17 });
+        K.marque('bande');
+        c.pause(.3);
+        K.anime(1.1, (p) => K.courbePart(G, f, 0, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(0.9), G.Y(1.15), { couleur: 'cyan', taille: 17 });
+        K.marque('courbe');
+        c.pause(.3);
+        K.anime(2, (p) => {
+          const x = 0.15 + 2.2 * p;
+          c.ligne(G.X(x), G.Y(D(x)), G.X(x), G.Y(f(x)), { couleur: 'orange', largeur: 3 });
+          c.point(G.X(x), G.Y(f(x)), 5, 'jaune');
+        });
+        K.marque('ecart');
+        let y = K.lignes(XT, 110, [
+          { t: '5.c : f(x) − (x − ln 2) ≥ 0', couleur: 'vert', pause: .3, moment: 'minoration' },
+          { t: '5.b : f(x) ≤ x', couleur: 'violet', pause: .3 },
+          { t: '⇒ f(x) − x + ln 2 ≤ ln 2', couleur: 'blanc', pause: .2, moment: 'majoration' },
+        ], 34);
+        c.pause(.4);
+        cadreVert(c, '0 ≤ f(x) − (x − ln 2) ≤ ln 2', XT, y + 8, 19);
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ « déduire » : on réutilise 5.b et 5.c', XT, y + 58, { couleur: 'rose', taille: 16, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,3 à 3,3, y de −1 à 3,3.',
+        droites: 'La droite y = x en violet et (Δ) : y = x − ln 2 en pointillé blanc, parallèles.',
+        bande: 'La bande entre les deux droites se colore en jaune ; sa hauteur verticale est ln 2.',
+        courbe: '(C_f) se trace dans la bande, de O vers (Δ).',
+        ecart: 'Un point glisse : le segment orange entre (Δ) et (C_f) reste entre 0 et ln 2.',
+        minoration: 'Écrit : 5.c donne f(x) − (x − ln 2) ≥ 0.',
+        majoration: 'Écrit : 5.b donne f(x) ≤ x, donc f(x) − x + ln 2 ≤ ln 2.',
+        conclusion: 'Encadré : 0 ≤ f(x) − (x − ln 2) ≤ ln 2.',
+        piege: 'En rose : la question dit « déduire », on réutilise 5.b et 5.c.',
+      },
+      finale: 'Sur [0 ; +∞[, l’écart vertical entre (C_f) et (Δ) est entre 0 et ln 2.',
+    },
+
+    /* ── Partie II, 6.b ────────────────────────────────────────────── */
+    aire_bande: {
+      titre: 'L’aire entre (C_f) et (Δ) dans la bande',
+      dessiner(c, K) {
+        K.titre('0 ≤ 𝒜 ≤ ln 2 : l’aire dans la bande');
+        const O = { x0: 40, y0: 56, w: 330, h: 330, xmin: -0.3, xmax: 1.6, ymin: -0.9, ymax: 1.6,
+          gx: [[1, '1']], gy: [[-LN2, '−ln 2'], [1, '1']] };
+        const G = K.axes(O); K.marque('repere');
+        c.pause(.2);
+        c.ligne(G.X(-0.3), G.Y(-0.3), G.X(1.6), G.Y(1.6), { couleur: 'violet', largeur: 2.2 });
+        c.texte('y = x', G.X(1.2), G.Y(1.45), { couleur: 'violet', taille: 17 });
+        c.ligne(G.X(-0.2), G.Y(D(-0.2)), G.X(1.6), G.Y(D(1.6)), { couleur: 'blanc', largeur: 2, pointille: [8, 6] });
+        c.texte('(Δ)', G.X(1.42), G.Y(0.55), { couleur: 'blanc', taille: 17 });
+        K.anime(1, (p) => K.courbePart(G, f, 0, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(1.05), G.Y(0.62) + 30, { couleur: 'cyan', taille: 17 });
+        c.ligne(G.X(1), G.Y(O.ymin), G.X(1), G.Y(O.ymax), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+        c.texte('x = 1', G.X(1) + 6, G.Y(-0.75), { couleur: 'faible', taille: 15 });
+        K.marque('figure');
+        c.pause(.3);
+        K.anime(1.2, (p) => K.zone(G, f, D, 0, 1, { couleur: 'cyan', alpha: .38, part: p }));
+        c.texte('𝒜', G.X(0.45), G.Y(0.02), { couleur: 'cyan', taille: 22 });
+        K.marque('aire');
+        c.pause(.4);
+        K.anime(1, (p) => K.zone(G, (x) => x, D, 0, 1, { couleur: 'jaune', alpha: .14, part: p, bord: true }));
+        c.texte('ln 2 × 1 = ln 2', G.X(0.06), G.Y(1.25), { couleur: 'jaune', taille: 17 });
+        K.marque('bande');
+        let y = K.lignes(XT, 110, [
+          { t: '(C_f) au-dessus de (Δ) (5.c) :', couleur: 'blanc', pause: .3, taille: 17 },
+          { t: '𝒜 = ∫ (f(x) − (x − ln 2)) dx, de 0 à 1', couleur: 'cyan', pause: .2, taille: 17, moment: 'integrale' },
+          { t: '5.d : 0 ≤ f(x) − (x − ln 2) ≤ ln 2', couleur: 'blanc', pause: .3, taille: 17 },
+          { t: 'on intègre de 0 à 1 (0 < 1) :', couleur: 'blanc', pause: .2, taille: 17, moment: 'encadrement' },
+        ], 32);
+        c.pause(.4);
+        cadreVert(c, '0 ≤ 𝒜 ≤ ln 2', XT, y + 8, 21);
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ on n’a pas à calculer 𝒜 : un encadrement suffit', XT, y + 58, { couleur: 'rose', taille: 16, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,3 à 1,6, y de −0,9 à 1,6.',
+        figure: 'La droite y = x (violet), (Δ) : y = x − ln 2 (pointillé blanc), (C_f) en cyan entre les deux, et la droite x = 1.',
+        aire: 'L’aire 𝒜 entre (C_f) et (Δ), de x = 0 à x = 1, se colore en cyan.',
+        bande: 'La bande entre (Δ) et y = x sur [0 ; 1] se colore en jaune : base verticale ln 2, largeur 1, aire ln 2 ; 𝒜 est dedans.',
+        integrale: 'Écrit : 𝒜 = ∫ (f(x) − (x − ln 2)) dx de 0 à 1.',
+        encadrement: 'Écrit : 5.d donne 0 ≤ f(x) − (x − ln 2) ≤ ln 2, on intègre de 0 à 1.',
+        conclusion: 'Encadré vert : 0 ≤ 𝒜 ≤ ln 2.',
+        piege: 'En rose : un encadrement suffit, pas de calcul exact de 𝒜.',
+      },
+      finale: 'L’aire 𝒜 est dans la bande d’aire ln 2 : 0 ≤ 𝒜 ≤ ln 2.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
