@@ -2318,6 +2318,7 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            bloc += self._bloc_carte_national(comp, demande, comp_examen)
             retour = getattr(self, "_retour_comprehension", None)
             if retour:
                 from app.services import retour_comprehension
@@ -2327,6 +2328,44 @@ class SessionHandler:
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
             return ""
+
+    def _bloc_carte_national(self, comp: Optional[dict], demande: str, comp_examen: Optional[dict]) -> str:
+        """06/12/2026 : ce que le national demande sur la compétence du tour (services/carte_national.py), pour que le
+        tuteur parle des examens avec des faits vérifiés. La question d'examen affichée donne sa propre compétence."""
+        self._carte_du_tour = None
+        if not comp:
+            return ""
+        try:
+            from app.services import carte_national
+            prep = getattr(self, "_prep_question", None) if comp_examen else None
+            cids = [prep["competence"]] if isinstance(prep, dict) and prep.get("competence") else []
+            cids.append(f"{comp.get('deck_id')}/{comp.get('id')}")
+            texte = f"{comp.get('label', '')} {demande}"
+            bloc = carte_national.bloc_prompt(str(comp.get("deck_id") or ""), texte, cids)
+            if bloc:
+                self._carte_du_tour = (str(comp.get("deck_id") or ""), cids)
+                creer = not comp_examen and carte_national.demande_de_creation(self._derniere_demande())
+                if creer:
+                    # 06/12/2026 : « donne-moi un exercice comme le bac » → il le crée sur un vrai modèle du national
+                    bloc += carte_national.bloc_creation(str(comp.get("deck_id") or ""), texte, cids)
+                _safe_log(f"[Carte national] {comp.get('deck_id')} : {', '.join(cids)}{' — exercice type bac à créer' if creer else ''}")
+            return bloc
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Carte national] non construite : {e}")
+            return ""
+
+    def _controler_annees(self, reponse: str) -> None:
+        """Contrôle : une année d'examen citée qui n'est pas dans la carte du chapitre est notée au journal."""
+        carte = getattr(self, "_carte_du_tour", None)
+        if not carte:
+            return
+        try:
+            from app.services import carte_national
+            hors = carte_national.annees_hors_carte(reponse, carte[0], carte[1])
+            if hors:
+                _safe_log(f"[Carte national][ALERTE] années citées hors carte ({carte[0]}) : {hors}")
+        except Exception:  # noqa: BLE001
+            pass
 
     @staticmethod
     def _ligne_national(demande: str) -> str:
@@ -3886,6 +3925,7 @@ RÈGLES:
         if self.session_mode == "libre":
             self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
                                       student_text)
+            self._controler_annees(ai_response)
         # Le professeur animé montre le jugement avant même les mots : bras levés, non de la tête, hochement.
         if evaluation_declaree in ("correct", "partiel", "faux"):
             asyncio.create_task(self.websocket.send_json({"type": "professor_reaction", "evaluation": evaluation_declaree}))

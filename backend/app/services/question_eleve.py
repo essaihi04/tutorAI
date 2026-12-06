@@ -132,7 +132,8 @@ def avec_simulation(ctx: dict) -> bool:
     return bool(ctx.get("moments") or ctx.get("reperes") or reglages_de(ctx))
 
 
-def prompt_question(ctx: dict, compris: dict, plan: Optional[list[dict]] = None, idx: int = -1, cours: str = "") -> str:
+def prompt_question(ctx: dict, compris: dict, plan: Optional[list[dict]] = None, idx: int = -1, cours: str = "",
+                    national: str = "") -> str:
     moments = ctx.get("moments") or {}
     reperes = ctx.get("reperes") or {}
     reglages = reglages_de(ctx)
@@ -164,7 +165,7 @@ Diapositives qui viennent (id entre crochets) :
 {plan_txt}
 Ce que tu viens d'expliquer : {str(ctx.get('speech') or '')[:1200]}
 Ce que l'élève voit en ce moment : {str(ctx.get('ce_qui_se_voit') or 'la diapositive')[:600]}
-{_parties(compris)}
+{_parties(compris)}{national}
 
 D'ABORD, CLASSE ce qu'il dit (« categorie ») :
 - "conversation" : ce n'est PAS une demande d'explication — un remerciement, « d'accord », « j'ai compris », « مزيان »,

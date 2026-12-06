@@ -525,7 +525,21 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
     from app.services import suivi_acquis
     deck = suivi_acquis.charger_deck(body.deck_id or "") if body.deck_id else None
     plan, idx = qe.plan_du_cours(deck, body.slide_id)
-    prompt = qe.prompt_question(ctx, compris, plan, idx, (deck or {}).get("title", ""))
+    # 06/12/2026 : ce que le national demande sur les compétences de la diapositive (faits vérifiés, sans invention).
+    national, carte = "", None
+    try:
+        from app.services import carte_national
+        if deck:
+            cours = str(deck.get("id") or body.deck_id or "")
+            cids = [f"{cours}/{c}" for c in suivi_acquis.competences_du_cours(deck)[1].get(body.slide_id or "", [])]
+            texte = f"{ctx.get('title') or ''} {compris.get('texte') or compris.get('transcription') or ''}"
+            national = carte_national.bloc_prompt(cours, texte, cids)
+            carte = (cours, cids) if national else None
+            if national and carte_national.demande_de_creation(compris.get("texte") or compris.get("transcription") or ""):
+                national += carte_national.bloc_creation(cours, texte, cids)
+    except Exception:  # noqa: BLE001
+        national = ""
+    prompt = qe.prompt_question(ctx, compris, plan, idx, (deck or {}).get("title", ""), national)
     for _ in range(2):
         try:
             # 03/12/2026 : en flux, pour lancer la voix des premières phrases pendant que le reste s'écrit.
@@ -533,6 +547,10 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"LLM indisponible : {e}") from e
         r = qe.reponse_depuis(texte, ctx, plan, idx)
+        if r and carte:
+            hors = carte_national.annees_hors_carte(texte, *carte)
+            if hors:
+                print(f"[Carte national][ALERTE] cours {carte[0]} : années citées hors carte {hors}")
         if r:
             return {**r, "question_comprise": compris["texte"] or compris["transcription"] or compris["image_texte"][:300]}
     raise HTTPException(status_code=502, detail="Réponse du LLM inutilisable")
