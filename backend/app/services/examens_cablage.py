@@ -188,7 +188,7 @@ class _Cablage:
         return fort + bonus + titre + self._faible(e["_faible"], [qm for qm in q if qm not in pris], 0.3)
 
     def classer(self, requete: str, cles: Iterable[str], competence: Optional[str] = None,
-                indice: Optional[str] = None) -> list[tuple[float, dict]]:
+                indice: Optional[str] = None, chapitre_seul: bool = False) -> list[tuple[float, dict]]:
         """Les unités câblées de ``cles`` qui répondent à la demande, la meilleure d'abord. Liste vide : la
         demande ne désigne aucune notion ni compétence connue (la recherche par mots-clés prend le relais).
 
@@ -220,7 +220,7 @@ class _Cablage:
                     elif e.get("chapitre") == deck:
                         s += 0.3
                     out.append((s, e))
-                return self._trier(out, q)
+                return self._trier(out, q, principal=deck if chapitre_seul else None)
         if not q:
             return []
         out = []
@@ -246,12 +246,19 @@ class _Cablage:
             return 0.0
         return sum(1 for nn in e["_notions"] if all(any(meme_mot(qm, m) for qm in q) for m in nn)) / len(e["_notions"])
 
-    def _trier(self, out: list[tuple[float, dict]], q: Optional[list[str]] = None) -> list[tuple[float, dict]]:
-        """Recouvrement des notions, puis vrai exercice avant question de restitution, puis l'unité dont la
+    def _trier(self, out: list[tuple[float, dict]], q: Optional[list[str]] = None,
+               principal: Optional[str] = None) -> list[tuple[float, dict]]:
+        """06/12/2026 (l'utilisateur : « exercice de limites » ouvrait une partie de suites qui finit par « déterminer
+        sa limite » ; « acide-base » ouvrait un exercice de piles) : quand la demande ne nomme que le chapitre, les
+        unités dont c'est le chapitre PRINCIPAL passent devant celles qui ne font que l'effleurer (une demande faite
+        de notions précises garde l'ordre de ses notions).
+
+        Puis recouvrement des notions, puis vrai exercice avant question de restitution, puis l'unité dont la
         notion demandée est centrale, puis la mieux couverte par la demande, puis la plus récente (session
         normale d'abord)."""
         q = q or []
-        return sorted(out, key=lambda x: (-round(x[0], 2), x[1].get("type") != "exercice", not self.central(x[1], q),
+        return sorted(out, key=lambda x: (bool(principal) and x[1].get("chapitre") != principal,
+                                          -round(x[0], 2), x[1].get("type") != "exercice", not self.central(x[1], q),
                                           -round(self.couverture(x[1], q), 2),
                                           -(x[1].get("annee") or 0), x[1].get("session") != "normale"))
 

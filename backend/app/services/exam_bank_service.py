@@ -11,7 +11,7 @@ import unicodedata
 from pathlib import Path
 from typing import Optional
 
-from app.services import examens_cablage
+from app.services import examens_cablage, questions_du_chapitre
 
 _log = logging.getLogger(__name__)
 
@@ -695,6 +695,15 @@ class ExamBankService:
             if s2 and (vide_s2 or not nat_s2 or examens_cablage.meme_chapitre(nat_s2, s2["chapitre"])):
                 competence = s2["chapitre"]
                 _log.info(f"[ExamSearchFull] chapitre sans cours reconnu : {competence}")
+        if not competence and not competence_indice and cab and not examens_cablage.au_national(query):
+            # 06/12/2026 (l'utilisateur : « exercice de type bac de limites » ouvrait des suites) : sans balise ni
+            # compétence du tour, le chapitre que les mots nomment (« limites », « pH », « myogramme ») devient la
+            # cible, sauf si les mots désignent déjà un exercice précis du national.
+            nomme = questions_du_chapitre.chapitre_nomme(query)
+            if (nomme and questions_du_chapitre.seulement_le_chapitre(query, nomme)
+                    and any(examens_cablage.meme_chapitre(e, nomme) for e in cab.entrees.values())):
+                competence = nomme
+                _log.info(f"[ExamSearchFull] chapitre nommé par les mots : {competence}")
         if competence and cab and "/" not in competence and not any(
                 examens_cablage.meme_chapitre(e, competence) for e in cab.entrees.values()):
             # aucun exercice du national sur ce chapitre (génétique humaine, atome) : rien, plutôt qu'un exercice
@@ -839,13 +848,27 @@ class ExamBankService:
         # câblés dessus (notions, puis vrai exercice avant restitution, puis le plus récent). Le filtre de
         # la leçon ouverte ne s'applique pas : la demande nomme elle-même la notion.
         exercise_scores: list[tuple[float, tuple, list[dict]]] = []
+        # Chapitre visé, pour choisir l'exercice et sa question de départ : celui de la balise, sinon celui que les
+        # mots nomment, sinon celui de la compétence du tour.
+        cible = (competence or questions_du_chapitre.chapitre_nomme(query)
+                 or (competence_indice or "").split("/")[0] or None)
         if cab:
             par_cle = {
                 examens_cablage.cle_unite(k[0], k[1], k[2], k[3] if len(k) > 3 else None): k
                 for k in exercises_map
             }
-            rang = cab.classer(query, par_cle, competence=competence, indice=competence_indice)
+            # la demande ne nomme que le chapitre (« exercice de limites ») : pas de notion précise à suivre
+            chapitre_seul = bool(competence) and "/" not in competence and                 questions_du_chapitre.seulement_le_chapitre(query, competence)
+            rang = cab.classer(query, par_cle, competence=competence, indice=competence_indice,
+                               chapitre_seul=chapitre_seul)
             exercise_scores = [(s, par_cle[e["cle"]], exercises_map[par_cle[e["cle"]]]) for s, e in rang]
+            # 06/12/2026 (l'utilisateur : « limites » ouvrait une partie de suites dont seule la dernière question
+            # cherche une limite) : le câblage ne dit pas quelle question relève du chapitre visé. Quand la demande
+            # ne nomme que le chapitre, l'exercice qui n'a qu'une question (ou aucune) sur ce chapitre recule
+            # derrière ceux qui en ont plusieurs. Une demande faite de notions précises garde l'ordre du câblage.
+            if chapitre_seul and exercise_scores:
+                n_du_chap = {id(x): len(questions_du_chapitre.indices(x[2], competence)) for x in exercise_scores}
+                exercise_scores.sort(key=lambda x: (n_du_chap[id(x)] == 0, n_du_chap[id(x)] < 2))
             if exercise_scores:
                 _log.info(f"[ExamSearchFull] câblage : {len(exercise_scores)} unités (compétence={competence}) ; "
                           f"meilleure={exercise_scores[0][1]}")
@@ -902,6 +925,10 @@ class ExamBankService:
                     "documents": filtered_docs,
                 })
             exercise_questions.sort(key=lambda x: x["question_index"])
+            # 06/12/2026 : l'exercice s'ouvre sur la première question du chapitre demandé (les précédentes restent
+            # accessibles) — « limites » ne commence plus par la récurrence qui ouvre la partie.
+            du_chapitre = questions_du_chapitre.indices(exercise_questions, cible) if cible else []
+            question_depart = du_chapitre[0] if du_chapitre else 0
 
             all_exercise_docs = rep_q.get("documents", [])
 
@@ -918,6 +945,7 @@ class ExamBankService:
                 "topic": rep_q["topic"],
                 "all_documents": all_exercise_docs,
                 "questions": exercise_questions,
+                "question_depart": question_depart,
                 "total_points": sum(eq["points"] for eq in exercise_questions),
                 "_match_score": round(score, 3),
             })

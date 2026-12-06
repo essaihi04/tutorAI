@@ -60,6 +60,8 @@ export interface ExamExercise {
   topic?: string;
   all_documents?: Array<{ id?: string; type: string; title?: string; src: string; description?: string }>;
   questions: ExamQuestion[];
+  /** Rang de la première question du chapitre demandé : l'exercice s'ouvre là (06/12/2026). */
+  question_depart?: number;
   total_points: number;
 }
 
@@ -101,11 +103,17 @@ export default function ExamExercisePanel({ exercises, query: _query, onClose, o
       const didReset = resetExamPanelIfChanged(exerciseSignature);
       if (didReset) {
         console.log('[ExamPanel] New exam loaded, state reset. Signature:', exerciseSignature);
+        // 06/12/2026 (l'utilisateur) : « exercice de limites » s'ouvrait sur une récurrence, « acide-base » sur
+        // une pile — l'exercice s'ouvre sur la première question du chapitre demandé ; les précédentes restent
+        // accessibles par les numéros.
+        const ex0 = exercises[0];
+        const depart = Math.min(Math.max(0, ex0?.question_depart || 0), Math.max(0, (ex0?.questions?.length || 1) - 1));
+        if (depart > 0) setExamPanelState({ currentQIdx: depart });
       } else {
         console.log('[ExamPanel] Same exam, preserving answers. Signature:', exerciseSignature);
       }
     }
-  }, [exerciseSignature, resetExamPanelIfChanged]);
+  }, [exerciseSignature, resetExamPanelIfChanged, exercises, setExamPanelState]);
 
   const ex = exercises[currentExIdx];
   const question = ex?.questions[currentQIdx];
