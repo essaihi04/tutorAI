@@ -66,6 +66,11 @@ def questions_examen(exam_id: str) -> list[dict]:
 def retrouver(cle: str, enonce_debut: str, qs: list[dict]) -> dict | None:
     exercice, partie, index = cle.rsplit("|", 2)
     debut = (enonce_debut or "").strip()
+    # l'index (global dans l'examen) d'abord : plusieurs QCM commencent par la même consigne
+    if index.isdigit() and int(index) < len(qs):
+        q = qs[int(index)]
+        if q["_exercice"] == exercice and (q.get("content") or "").startswith(debut):
+            return q
     candidats = [q for q in qs if q["_exercice"] == exercice and q["_partie"] == partie]
     for q in candidats:
         if debut and (q.get("content") or "").startswith(debut):
