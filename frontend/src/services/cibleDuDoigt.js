@@ -27,7 +27,9 @@ export function normaliser(texte) {
 }
 
 /** Racine grossière : « pyruvates » et « pyruvate », « mitochondries » et « mitochondrie » se rejoignent. */
-const racine = mot => (mot.length > 4 ? mot.replace(/(es|s|x)$/, '') : mot);
+// 06/12/2026 : « déshydrogénases » → « deshydrogenas » mais « déshydrogénase » restait entier : le pluriel d'un mot
+// en -e ne retrouvait plus son singulier (membranes/membrane, matrices/matrice). On retire s/x, puis le e final.
+const racine = mot => (mot.length > 4 ? mot.replace(/[sx]$/, '').replace(/e$/, '') : mot);
 
 /** Les mots qui désignent : `forts` (racines de 3 lettres et plus) et `nombres`. */
 export function motsCles(texte) {
