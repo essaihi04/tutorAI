@@ -126,6 +126,9 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     meilleur, cle_max = None, (0.0, 0.0)
     for c in competences():
         n_dem = 2.0 * len(m_demande & c["_mots"]) + 2.0 * len(m_demande & c["_mots_label"])
+        # 06/12/2026 (prod : « exercice de type bac de limites » tombait sur « limites du logarithme ») : le mot qui
+        # NOMME le chapitre (« limites » → « Limites et continuité ») départage
+        n_dem += 1.0 * len(m_demande & _mots_titre(c.get("deck_titre") or ""))
         n_ctx = 0.5 * len(m_contexte & c["_mots"])
         if matiere and c["matiere"] and c["matiere"] != matiere:
             n_dem, n_ctx = n_dem * 0.3, n_ctx * 0.3
@@ -136,6 +139,11 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     # titre de la compétence (04/12/2026 : « asymptote » était dans huit compétences, toutes sous le seuil).
     seuil = min(seuil, 2.0 * len(m_demande)) if m_demande else seuil
     return meilleur if note_max >= seuil else None
+
+
+@lru_cache(maxsize=None)
+def _mots_titre(titre: str) -> frozenset:
+    return frozenset(banque.mots(titre))
 
 
 def notion_sans_cours(demande: str) -> Optional[dict]:
