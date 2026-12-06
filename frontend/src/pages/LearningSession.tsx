@@ -2661,7 +2661,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           {/* Un cours refait en mode concentration a son propre professeur 3D (il pointe, pilote les simulations et
               réagit aux réponses) : celui de la page s'efface pendant ce cours, pour qu'il n'y en ait qu'un. */}
           {/* Salle du mode libre (04/12/2026) : le tuteur reste à côté de l'exercice du bac, dans sa colonne. */}
-          {!(showExamPanel && examExercises.length > 0 && !salleLibre) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
+          {/* 06/12/2026 (l'utilisateur : « deux tuteurs superposés ») : l'exercice de la banque ouvert par-dessus la
+              séance a son propre professeur (Explication animée) : celui de la séance s'efface pendant ce temps. */}
+          {!exerciceBanque && !(showExamPanel && examExercises.length > 0 && !salleLibre) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
             <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} discret={salleLibre} colonneStricte={salleLibre} />
           )}
           {showExamPanel && examExercises.length > 0 ? (

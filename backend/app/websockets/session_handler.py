@@ -2209,8 +2209,50 @@ class SessionHandler:
         await self.websocket.send_json({"type": "ouvrir_exercice", "exercice": {
             "id": it["id"], "titre": it["titre"], "niveau": it["niveau"], "cours_titre": it["cours_titre"]}})
         self._exercice_ouvert = it["id"]
+        self._exercice_ouvert_ce_tour = True
+        self._memoire().exercice_ouvert(it["id"], it.get("titre", ""))
         _safe_log(f"[Exercices] ouvert : {it['id']} ({it['niveau']}) — {it['titre'][:60]}")
         return True
+
+    def _memoire(self):
+        """Mémoire de la séance (06/12/2026) : examens et exercices ouverts, questions déjà expliquées."""
+        m = getattr(self, "_memoire_seance", None)
+        if m is None:
+            from app.services.memoire_seance import MemoireSeance
+            m = self._memoire_seance = MemoireSeance()
+        return m
+
+    async def _envoyer_examen(self, message: dict) -> None:
+        """Envoie un sujet du national au panneau et le retient (pour y revenir sans nouvelle recherche)."""
+        await self.websocket.send_json(message)
+        try:
+            self._memoire().examen_ouvert(message.get("exercises") or [], str(message.get("query") or ""))
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Mémoire] examen non retenu : {e}")
+
+    def _bloc_memoire(self) -> str:
+        try:
+            return self._memoire().bloc_prompt(rouvert=bool(getattr(self, "_examen_rouvert_ce_tour", False)))
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Mémoire] bloc non construit : {e}")
+            return ""
+
+    async def _rouvrir_examen_si_demande(self, texte: str) -> None:
+        """« retourner sur l'examen » : le MÊME examen, à la question où l'élève en était (06/12/2026 : il ouvrait un
+        nouvel examen)."""
+        from app.services import memoire_seance
+        self._examen_rouvert_ce_tour = False
+        if not memoire_seance.est_retour_examen(texte):
+            return
+        msg = self._memoire().message_reouverture()
+        if not msg:
+            return
+        await self.websocket.send_json({"type": "hide_whiteboard"})
+        await self.websocket.send_json({"type": "hide_media"})
+        await self.websocket.send_json(msg)
+        self._examen_rouvert_ce_tour = True
+        e = self._memoire().dernier_examen()
+        _safe_log(f"[Mémoire] examen rouvert : {e['libelle']} à la question {e['question'] + 1}")
 
     async def _fermer_examen_passe(self, exam_context: bool) -> None:
         """Nouvelle notion, nouvelle page (05/12/2026, demande de l'utilisateur).
@@ -2228,7 +2270,8 @@ class SessionHandler:
             return
         from app.services import banque, fiche_libre
         demande = self._derniere_demande()
-        if not demande.strip() or getattr(self, "_retour_comprehension", None) or fiche_libre.demande_vague(demande):
+        if (not demande.strip() or getattr(self, "_retour_comprehension", None) or getattr(self, "_bouton_suite", False)
+                or getattr(self, "_examen_rouvert_ce_tour", False) or fiche_libre.demande_vague(demande)):
             return              # « ok », « علاش », bouton « compris / pas compris » : l'élève reste sur la même page
         comp = getattr(self, "_competence_du_tour", None)
         nouvelle = banque.cle_competence(comp)
@@ -2330,7 +2373,8 @@ class SessionHandler:
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
-            if getattr(self, "_retour_comprehension", None) and getattr(self, "_competence_du_tour", None):
+            if ((getattr(self, "_retour_comprehension", None) or getattr(self, "_bouton_suite", False))
+                    and getattr(self, "_competence_du_tour", None)):
                 # bouton « compris / pas compris » : la phrase ne parle d'aucune notion, on reste sur celle du tour
                 comp, sans_cours = self._competence_du_tour, None
                 self._notion_sans_cours = None
@@ -2715,7 +2759,8 @@ class SessionHandler:
             if self.session_mode == "libre":
                 # (04/12/2026) La préparation du tour (demande, compétence, cours, cadre, méthode qui marche), puis
                 # la banque : les deux en dernier, juste avant que le modèle écrive.
-                for bloc in (self._bloc_preparation(), self._bloc_banque(), self._bloc_banque_exercices()):
+                for bloc in (self._bloc_preparation(), self._bloc_banque(), self._bloc_banque_exercices(),
+                             self._bloc_memoire()):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
                 from app.services.fiche_libre import RAPPEL_FINAL
@@ -2914,6 +2959,7 @@ class SessionHandler:
             view = message.get("view") or {}
             if isinstance(view, dict) and view:
                 self.current_exam_view = view
+                self._memoire().vue(view)
                 _safe_log(
                     f"[Exam View] Updated: {view.get('subject','?')} {view.get('year','?')} "
                     f"{view.get('session','?')} | {view.get('exercise_name','?')} | "
@@ -3409,8 +3455,16 @@ class SessionHandler:
         self._prep_question = None
         self._animation_examen = None
         self._retour_comprehension = None
+        from app.services import memoire_seance as _mem_s
+        # bouton jaune « Suite : <titre> » : la suite de la même explication (06/12/2026 : le mot « Suite » passait
+        # pour les suites numériques, fermait l'examen et changeait de notion)
+        self._bouton_suite = bool(self.session_mode == "libre" and _mem_s.est_bouton_suite(student_text))
+        self._examen_rouvert_ce_tour = False
+        if self._tour_aide_question:
+            self._memoire().question_expliquee(self.current_exam_view)
         if self.session_mode == "libre" and not exam_context:
             self._noter_retour_comprehension(student_text)
+            await self._rouvrir_examen_si_demande(student_text)
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
         if self.session_mode == "libre" and self.allowed_subject_keys:
@@ -4310,6 +4364,7 @@ RÈGLES:
     async def _init_session(self, message: dict):
         """Initialize session context from lesson data."""
         _safe_log(f"[Session Init] _init_session called with message keys: {list(message.keys())}")
+        self._memoire_seance = None      # nouvelle séance, mémoire neuve
         access_context: Optional[dict] = None
         try:
             from app.services.subject_access_service import canonical_subject_key, subject_access_service
@@ -5789,6 +5844,7 @@ RÈGLES :
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         banque_ouverte = False
+        self._exercice_ouvert_ce_tour = False
         scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace
         if self.session_mode == "libre":
             # « Suite » comme dans le cours (04/12/2026) : la réponse a une partie suivante, annoncée par son titre ;
@@ -6945,6 +7001,12 @@ RÈGLES :
                 "tag so force_exam_panel fallback can recover from student_text"
             )
             exam_ex_match = None
+        if exam_ex_match and (getattr(self, "_exercice_ouvert_ce_tour", False)
+                              or getattr(self, "_examen_rouvert_ce_tour", False)):
+            # 06/12/2026 (l'utilisateur : « il a ouvert deux exercices, de la banque et des examens ») : un seul
+            # exercice par tour — celui de la banque, ou l'examen rouvert, est déjà à l'écran
+            _safe_log("[AI Commands] <exam_exercise> ignoré : un exercice est déjà ouvert à ce tour")
+            exam_ex_match = None
         if exam_ex_match:
             exam_query = exam_ex_match.group(1).strip()
             # 05/12/2026 : « deck_id:C2 mots-clés » — la compétence visée part à la recherche câblée ; les
@@ -7048,7 +7110,7 @@ RÈGLES :
                     # Hide any whiteboard/media before showing exam panel
                     await self.websocket.send_json({"type": "hide_whiteboard"})
                     await self.websocket.send_json({"type": "hide_media"})
-                    await self.websocket.send_json({
+                    await self._envoyer_examen({
                         "type": "exam_exercise",
                         "exercises": exercises,
                         "query": exam_query,
@@ -7076,7 +7138,9 @@ RÈGLES :
                 _safe_log(f"[AI Commands] Error searching exam bank: {e}")
 
         # ── 1b-bis. Force exam panel when decision chose exam but LLM forgot the tag ──
-        if force_exam_panel and not exam_exercises_sent and not exam_context:
+        if (force_exam_panel and not exam_exercises_sent and not exam_context
+                and not getattr(self, "_exercice_ouvert_ce_tour", False)
+                and not getattr(self, "_examen_rouvert_ce_tour", False)):
             _safe_log(f"[AI Commands] Force exam panel fallback for: '{student_text}'")
             try:
                 from app.services.exam_bank_service import exam_bank
@@ -7237,7 +7301,7 @@ RÈGLES :
                     else:
                         await self.websocket.send_json({"type": "hide_whiteboard"})
                         await self.websocket.send_json({"type": "hide_media"})
-                    await self.websocket.send_json({
+                    await self._envoyer_examen({
                         "type": "exam_exercise",
                         "exercises": exercises,
                         "query": search_query,
@@ -7292,7 +7356,7 @@ RÈGLES :
                         _safe_log(f"[AI Commands] Fallback: found {len(exercises)} exam exercises")
                         await self.websocket.send_json({"type": "hide_whiteboard"})
                         await self.websocket.send_json({"type": "hide_media"})
-                        await self.websocket.send_json({
+                        await self._envoyer_examen({
                             "type": "exam_exercise",
                             "exercises": exercises,
                             "query": student_text,
@@ -7310,7 +7374,7 @@ RÈGLES :
                             _safe_log(f"[AI Commands] Fallback (no filter): found {len(exercises)} exam exercises")
                             await self.websocket.send_json({"type": "hide_whiteboard"})
                             await self.websocket.send_json({"type": "hide_media"})
-                            await self.websocket.send_json({
+                            await self._envoyer_examen({
                                 "type": "exam_exercise",
                                 "exercises": exercises,
                                 "query": student_text,
@@ -7568,7 +7632,7 @@ RÈGLES :
                         _safe_log(f"[AI Commands] OUVRIR_EXERCICE: found {len(exercises)} exam exercises")
                         await self.websocket.send_json({"type": "hide_whiteboard"})
                         await self.websocket.send_json({"type": "hide_media"})
-                        await self.websocket.send_json({
+                        await self._envoyer_examen({
                             "type": "exam_exercise",
                             "exercises": exercises,
                             "query": query,

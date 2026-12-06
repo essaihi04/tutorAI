@@ -13,6 +13,7 @@ the UI, tutoring sessions, diagnostics and exams share the same rules.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import uuid
 import logging
 import unicodedata
 from typing import Any, Iterable, Optional
@@ -211,6 +212,12 @@ class SubjectAccessService:
         return self.is_subject_id_allowed(student, str(result.data[0]["subject_id"]))
 
     def is_lesson_allowed(self, student: dict[str, Any], lesson_id: str) -> bool:
+        # 06/12/2026 (prod) : l'« Explication animée » d'un exercice de la banque joue un deck dont l'identifiant est
+        # celui de l'exercice (« math_ex_ch5_ln_3 ») ; Postgres refusait la requête (uuid invalide) → erreur 500.
+        try:
+            uuid.UUID(str(lesson_id))
+        except ValueError:
+            return False
         result = self.client.table("lessons").select("chapter_id").eq("id", lesson_id).limit(1).execute()
         if not result.data:
             return False
