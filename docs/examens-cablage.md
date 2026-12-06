@@ -4,12 +4,12 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-06. Don
 
 ## Chiffres
 
-- Examens : 65 (SVT 22, physique-chimie 22, maths 21).
-- Questions indexées : 2084.
-- Unités vérifiées et classées : 466 — 270 exercices à documents ou problèmes, 196 questions de restitution prises une par une.
+- Examens : 66 (SVT 22, physique-chimie 22, maths 22).
+- Questions indexées : 2127.
+- Unités vérifiées et classées : 472 — 276 exercices à documents ou problèmes, 196 questions de restitution prises une par une.
 - Relues et corrigées à la main : 289 — physique-chimie 86/94, SVT 203/273 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
-- Câblées sur un cours et au moins une compétence : 254.
-- Sans cours : 212 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
+- Câblées sur un cours et au moins une compétence : 258.
+- Sans cours : 214 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
 - Anomalies relevées : 0.
 
 | Anomalie | Nombre |
@@ -21,18 +21,18 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-06. Don
 
 | Chapitre | Cours | Principal | Présent |
 |---|---|---|---|
-| Limites et continuité (`math_ch1_limites_continuite`) | oui | 0 | 29 |
-| Dérivation et étude des fonctions (`math_ch2_derivation_etude_fonctions`) | oui | 29 | 29 |
-| Suites numériques (`math_ch3_suites_numeriques`) | oui | 11 | 22 |
+| Limites et continuité (`math_ch1_limites_continuite`) | oui | 0 | 32 |
+| Dérivation et étude des fonctions (`math_ch2_derivation_etude_fonctions`) | oui | 32 | 32 |
+| Suites numériques (`math_ch3_suites_numeriques`) | oui | 11 | 23 |
 | Fonctions primitives (`math_ch4_primitives`) | oui | 0 | 4 |
-| Fonctions logarithmiques (`math_ch5_fonctions_ln`) | oui | 0 | 22 |
-| Nombres complexes (première partie) (`math_ch6_nombres_complexes`) | oui | 21 | 21 |
-| Nombres complexes (deuxième partie : forme exponentielle, équations, transformations) (`math_prog_complexes_2`) | non | 0 | 21 |
+| Fonctions logarithmiques (`math_ch5_fonctions_ln`) | oui | 0 | 25 |
+| Nombres complexes (première partie) (`math_ch6_nombres_complexes`) | oui | 22 | 22 |
+| Nombres complexes (deuxième partie : forme exponentielle, équations, transformations) (`math_prog_complexes_2`) | non | 0 | 22 |
 | Équations différentielles (`math_prog_equations_differentielles`) | non | 1 | 1 |
-| Fonctions exponentielles (`math_prog_exponentielle`) | non | 0 | 23 |
-| Géométrie dans l'espace (produit scalaire, produit vectoriel, sphère) (`math_prog_geometrie_espace`) | non | 17 | 17 |
-| Calcul intégral (`math_prog_integrales`) | non | 3 | 21 |
-| Dénombrement et probabilités (`math_prog_probabilites`) | non | 17 | 17 |
+| Fonctions exponentielles (`math_prog_exponentielle`) | non | 0 | 25 |
+| Géométrie dans l'espace (produit scalaire, produit vectoriel, sphère) (`math_prog_geometrie_espace`) | non | 18 | 18 |
+| Calcul intégral (`math_prog_integrales`) | non | 3 | 23 |
+| Dénombrement et probabilités (`math_prog_probabilites`) | non | 18 | 18 |
 | Contrôle de l'évolution d'un système chimique (anhydride, saponification) (`pc_prog_controle_evolution`) | non | 0 | 1 |
 | Transformations forcées : l'électrolyse (`pc_prog_electrolyse`) | non | 8 | 8 |
 | Réactions d'estérification et d'hydrolyse (`pc_prog_esterification`) | non | 0 | 7 |
@@ -75,9 +75,9 @@ Toutes sont dans le programme du 2e Bac PC BIOF ; aucune n'est hors programme ni
 - cours pas encore écrit : « Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) » : 38
 - cours pas encore écrit : « Pollution des milieux naturels » : 38
 - cours pas encore écrit : « Métamorphisme et granitisation » : 26
+- cours pas encore écrit : « Géométrie dans l'espace (produit scalaire, produit vectoriel, sphère) » : 18
+- cours pas encore écrit : « Dénombrement et probabilités » : 18
 - cours pas encore écrit : « Ordures ménagères : traitement et valorisation » : 18
-- cours pas encore écrit : « Géométrie dans l'espace (produit scalaire, produit vectoriel, sphère) » : 17
-- cours pas encore écrit : « Dénombrement et probabilités » : 17
 - cours pas encore écrit : « Matières radioactives et énergie nucléaire » : 14
 - cours pas encore écrit : « Lois de Newton, chute verticale d'un solide » : 12
 - cours pas encore écrit : « Lois statistiques de la transmission des caractères héréditaires chez les diploïdes » : 10
@@ -98,6 +98,10 @@ Toutes sont dans le programme du 2e Bac PC BIOF ; aucune n'est hors programme ni
 Les 83 anomalies du premier relevé ont été reprises le 05/12/2026 d'après les sujets et corrigés (barèmes, corrections des sous-questions, figures retrouvées dans assets/ ou découpées du PDF) ; celles qui restent ci-dessous n'ont pas de source dans le dépôt pour être corrigées. « Points illisibles » : le barème de la question manque (None). « Pas de correction » : la question est ignorée par la recherche tant que la correction manque.
 
 ### mathematiques_2026_normale — 0 anomalie(s)
+
+- aucune
+
+### mathematiques_2026_rattrapage — 0 anomalie(s)
 
 - aucune
 
