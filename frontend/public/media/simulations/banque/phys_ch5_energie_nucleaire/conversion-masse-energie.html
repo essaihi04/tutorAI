@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>De la masse à l’énergie : u, MeV, kg, J — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/energie-nucleaire-tableau/nucleaire.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une règle des masses en u (échelle logarithmique de 0,001 u à 2 u) avec une poignée jaune m à glisser ; repères : défaut de masse du deutérium, défaut de masse de l’hélium 4, masse du proton. Dessous, deux chemins de calcul de l’énergie E = m·c² : en MeV avec 931,5, en joules avec les kilogrammes, et la vérification que les deux donnent la même énergie"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/commun.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * De la masse à l’énergie (banque, phys_ch5_energie_nucleaire, C1 et C3) : l’élève glisse la masse m sur une règle (u,
+ * échelle logarithmique 0,001 → 2 u) ; deux chemins donnent la même énergie :
+ *   en MeV : E = m(u) × 931,5 ;   en J : m(kg) = m(u) × 1,66·10⁻²⁷, E = m·c² avec c = 3,00·10⁸ m/s ;
+ *   vérification : E(MeV) × 1,6·10⁻¹³ = E(J) (à l’arrondi près : les constantes du programme sont arrondies).
+ * Repères (la poignée s’y accroche) : Δm(²H) = 0,00239 u (E_ℓ ≈ 2,23 MeV) ; Δm(⁴He) = 0,03038 u (≈ 28,3 MeV) ;
+ * m_p = 1,00728 u (énergie de masse ≈ 938,3 MeV). Valeurs du cours seulement.
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const R = { x0: 70, x1: 690, y: 112, lmin: -3, lmax: Math.log10(2) };
+const xDe = m => R.x0 + (Math.log10(m) - R.lmin) / (R.lmax - R.lmin) * (R.x1 - R.x0);
+const mDe = x => Math.pow(10, R.lmin + clamp((x - R.x0) / (R.x1 - R.x0)) * (R.lmax - R.lmin));
+const REPERES = [
+  { id: 'deuterium', m: 0.00239, nom: 'Δm(²H)', texte: '0,00239', dessous: true },
+  { id: 'helium', m: 0.03038, nom: 'Δm(⁴He)', texte: '0,03038', dessous: true },
+  { id: 'proton', m: 1.00728, nom: 'm_{p}', texte: '1,00728', dessous: true },
+];
+const P = { m: 0.03038, repere: 'helium' };
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const ROLE = (window.Lexique && window.Lexique.maths && window.Lexique.maths.ROLES) || {};
+/** Écriture scientifique à la française : 4,54·10⁻¹² (n chiffres significatifs). */
+function sci(v, n = 3) {
+  const e = Math.floor(Math.log10(Math.abs(v))), mant = v / Math.pow(10, e);
+  let s = mant.toFixed(n - 1), ee = e;
+  if (Math.abs(+s) >= 10) { s = (mant / 10).toFixed(n - 1); ee += 1; }
+  return `${s.replace('.', ',')}·10${String(ee).split('').map(ch => SUP[ch]).join('')}`;
+}
+/** Masse en u : la valeur exacte d’un repère, sinon 3 chiffres significatifs. */
+function texteM() {
+  const r = REPERES.find(q => q.id === P.repere); if (r) return r.texte;
+  const m = P.m, d = Math.max(0, 2 - Math.floor(Math.log10(m)));
+  return m.toFixed(d).replace('.', ',');
+}
+function nombreFr(v) { const d = v >= 100 ? 1 : v >= 10 ? 1 : v >= 1 ? 2 : 3; return v.toFixed(d).replace('.', ','); }
+const calc = () => { const m = P.m, eMeV = m * 931.5, kg = m * 1.66e-27, eJ = kg * 9e16, eJ2 = eMeV * 1.6e-13; return { m, eMeV, kg, eJ, eJ2 }; };
+
+const sim = BanqueEN({
+  id: 'banque_en_conversion_masse_energie', titre: 'De la masse à l’énergie : u, MeV, kg, J',
+  texte: 'E = m·c². Deux chemins : en MeV, E = m(u) × 931,5 (car 1 u = 931,5 MeV/c²) ; en joules, m(kg) = m(u) × 1,66·10⁻²⁷ puis E = m·c² avec c = 3,00·10⁸ m/s. Vérification : 1 MeV = 1,6·10⁻¹³ J, les deux résultats sont égaux à l’arrondi près. L’élève glisse la masse m (poignée jaune) ; repères : Δm(²H) = 0,00239 u, Δm(⁴He) = 0,03038 u, m_p = 1,00728 u.',
+  moments: ['regle', 'route_mev', 'route_kg', 'route_j', 'verification', 'fin'],
+  motifs: { regle: 'la règle des masses, la poignée m', route_mev: 'chemin 1 : E en MeV avec 931,5', route_kg: 'chemin 2 : la masse en kg', route_j: 'chemin 2 : E = m·c² en joules', verification: 'les deux chemins donnent la même énergie', fin: 'tout est écrit' },
+  parametres: () => ({ m_u: +P.m.toPrecision(4), repere: P.repere || 'aucun' }),
+  setParameters(p) {
+    if (p.repere && REPERES.some(r => r.id === p.repere)) { const r = REPERES.find(q => q.id === p.repere); P.m = r.m; P.repere = r.id; }
+    else if (p.m_u !== undefined && Number.isFinite(+p.m_u)) { P.m = clamp(+p.m_u, 0.001, 2); P.repere = (REPERES.find(r => Math.abs(r.m - P.m) / r.m < 1e-3) || {}).id || null; }
+    return true;
+  },
+  schema: { set_parameters: { m_u: '0.001..2 (masse en u)', repere: 'deuterium | helium | proton (place la poignée sur ce repère)' } },
+  bulleReglage: () => { const k = calc(); return `m = ${texteM()} u → E ≈ ${nombreFr(k.eMeV)} MeV ≈ ${sci(k.eJ, 2)} J.`.replace(/_\{?([^}\s]*)\}?/g, '$1'); },
+  dessiner(c, A) {
+    const k = calc(), xm = xDe(P.m);
+    c.texte('De la masse à l’énergie : E = m·c²', 14, 30, { couleur: 'jaune', taille: 22 });
+    // La règle des masses (u), graduée en puissances de dix.
+    c.ligne(R.x0, R.y, R.x1, R.y, { couleur: 'blanc', largeur: 2.4 });
+    c.texte('m (u)', R.x1 + 10, R.y + 6, { couleur: 'blanc', taille: 18 });
+    for (const [m, t] of [[0.001, '0,001'], [0.01, '0,01'], [0.1, '0,1'], [1, '1']]) {
+      c.ligne(xDe(m), R.y - 7, xDe(m), R.y + 7, { couleur: 'faible', largeur: 1.6, duree: .04 });
+      c.texte(t, xDe(m), R.y - 14, { couleur: 'faible', taille: 16, align: 'center', duree: .15 });
+    }
+    for (const r of REPERES) {
+      const x = xDe(r.m);
+      c.trait([[x - 6, R.y + 18], [x, R.y + 9], [x + 6, R.y + 18]], { couleur: 'cyan', largeur: 1.8, duree: .1 });
+      c.texte(r.nom, x, R.y + 38, { couleur: 'cyan', taille: 16, align: 'center', duree: .2 });
+      c.repere('repere_' + r.id, x - 34, R.y + 8, 68, 36, `${r.nom.replace(/_\{?([^}]*)\}?/, '$1')} = ${r.texte} u`);
+    }
+    // La poignée m (point jaune des graphes du lexique) : peinte, dessinée en direct.
+    const tP = c.cur;
+    if (A.vu(c, tP)) c.direct(() => {
+      window.OndesTableau.Net.perle(c.ctx, xm, R.y, 9);
+      c.texte(`m = ${texteM()} u`, clamp(xm, R.x0 + 60, R.x1 - 60), R.y - 40, { couleur: 'jaune', taille: 19, align: 'center' });
+    });
+    c.repere('poignee_m', xm - 14, R.y - 60, 28, 74, `la poignée m = ${texteM()} u (à glisser)`);
+    c.repere('regle', R.x0 - 10, R.y - 30, R.x1 - R.x0 + 60, 74, 'la règle des masses en u (échelle logarithmique)');
+    A.marque(c, 'regle');
+    // Chemin 1 : en MeV.
+    c.pause(.3);
+    c.texte('① en MeV :', 20, 196, { couleur: 'jaune', taille: 20, duree: .5 });
+    c.texte('1 u = 931,5 MeV/c²', 150, 196, { couleur: 'faible', taille: 18, duree: .8 });
+    c.direct(() => {});
+    c.texte(`E = ${texteM()} × 931,5`, 20, 230, { couleur: 'blanc', taille: 20, duree: 1.2 });
+    c.texte(`E ≈ ${nombreFr(k.eMeV)} MeV`, 20, 264, { couleur: 'vert', taille: 22, duree: .8 });
+    c.repere('route_mev', 14, 176, 330, 100, `chemin 1 : E = ${texteM()} × 931,5 ≈ ${nombreFr(k.eMeV)} MeV`);
+    A.marque(c, 'route_mev');
+    // Chemin 2 : en kg puis en J.
+    c.pause(.3);
+    c.texte('② en joules :', 380, 196, { couleur: 'jaune', taille: 20, duree: .5 });
+    c.texte(`m = ${texteM()} × 1,66·10⁻²⁷ = ${sci(k.kg)} kg`, 380, 230, { couleur: 'blanc', taille: 19, duree: 1.4 });
+    A.marque(c, 'route_kg');
+    c.pause(.2);
+    c.texte(`E = m·c² = ${sci(k.kg)} × (3,00·10⁸)²`, 380, 264, { couleur: 'blanc', taille: 19, duree: 1.4 });
+    c.texte(`E ≈ ${sci(k.eJ)} J`, 380, 298, { couleur: 'vert', taille: 22, duree: .8 });
+    c.repere('route_j', 374, 176, 384, 132, `chemin 2 : m = ${sci(k.kg)} kg ; E = m·c² ≈ ${sci(k.eJ)} J`);
+    A.marque(c, 'route_j');
+    // Vérification.
+    c.pause(.4);
+    c.texte(`Vérification : ${nombreFr(k.eMeV)} × 1,6·10⁻¹³ ≈ ${sci(k.eJ2)} J : la même énergie`, 20, 342, { couleur: 'vert', taille: 19, duree: 1.6 });
+    c.texte('⚠ m en kg pour avoir des joules ; m en u (× 931,5) pour avoir des MeV', 20, 380, { couleur: 'rose', taille: 18, duree: 1.4 });
+    c.repere('verification', 14, 322, 744, 70, `vérification : ${nombreFr(k.eMeV)} MeV × 1,6·10⁻¹³ ≈ ${sci(k.eJ2)} J`);
+    A.marque(c, 'verification');
+    c.pause(.6); A.marque(c, 'fin');
+  },
+  ceQuiSeVoit(A) {
+    const k = calc(), m = [];
+    if (A.ok('regle')) m.push(`Règle des masses en u (log, 0,001 → 2 u), repères Δm(²H) = 0,00239 u, Δm(⁴He) = 0,03038 u, m_p = 1,00728 u ; la poignée jaune est sur m = ${texteM()} u${P.repere ? ` (repère ${P.repere})` : ''}.`);
+    if (A.ok('route_mev')) m.push(`Chemin 1 : E = ${texteM()} × 931,5 ≈ ${nombreFr(k.eMeV)} MeV.`);
+    if (A.ok('route_kg')) m.push(`Chemin 2 : m = ${texteM()} × 1,66·10⁻²⁷ = ${sci(k.kg)} kg.`);
+    if (A.ok('route_j')) m.push(`E = m·c² = ${sci(k.kg)} × (3,00·10⁸)² ≈ ${sci(k.eJ)} J.`);
+    if (A.ok('verification')) m.push(`Vérification : ${nombreFr(k.eMeV)} × 1,6·10⁻¹³ ≈ ${sci(k.eJ2)} J, la même énergie (à l’arrondi près).`);
+    return m.join(' ');
+  },
+  glisser: {
+    toucher: (x, y) => (Math.abs(y - R.y) < 26 && x > R.x0 - 14 && x < R.x1 + 14 ? 'm' : null),
+    bouger: (id, x) => {
+      let m = mDe(x); P.repere = null;
+      for (const r of REPERES) if (Math.abs(xDe(r.m) - x) < 10) { m = r.m; P.repere = r.id; }
+      P.m = m;
+    },
+  },
+  finBulle: () => 'Glisse la poignée jaune m : les deux chemins donnent toujours la même énergie.',
+  explication: { defaut: [
+    { repere: 'regle', texte: 'Une masse en u, sur une règle de 0,001 u à 2 u.' },
+    { repere: 'repere_helium', texte: 'Le défaut de masse de l’hélium 4 : 0,03038 u.' },
+    { repere: 'route_mev', texte: 'En MeV : on multiplie la masse en u par 931,5.' },
+    { repere: 'route_j', texte: 'En joules : d’abord la masse en kg, puis E = m·c².' },
+    { repere: 'verification', texte: 'Les deux chemins donnent la même énergie : 1 MeV = 1,6·10⁻¹³ J.' },
+    { repere: 'poignee_m', texte: 'Glisse m : par exemple sur la masse du proton, 938 MeV.' },
+  ] },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

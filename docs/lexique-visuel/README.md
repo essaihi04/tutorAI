@@ -39,6 +39,7 @@ d'aspect, seules les variantes minoritaires prennent le dessin commun. Dans une 
 | rouge | `[235,85,70]` | un atome d'**oxygène** (O₂, H₂O, CO₂, H₃O⁺, HO⁻) |
 | rose | `[244,114,182]` | un **proton = ion H⁺** (« H+ » écrit dessus) ; flèches de pompage des H⁺ en craie rose |
 | bleu ciel | `[96,200,250]` | un **électron** (« e− ») ; anneau de charge négative |
+| jaune-orangé | `[251,191,36]` | un **positon** (« e+ ») ; la **particule α** = 2 protons + 2 neutrons serrés |
 | gris | `[160,168,180]` | un **neutron** ; `[150,150,150]` l'**ADP** (carte vide) |
 | doré | `[250,190,60]` | l'**ATP** (carte d'énergie pleine) |
 | orange | `[240,140,60]` | le **phosphate Pi** (et les P de l'ATP développé) |
@@ -71,6 +72,8 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Électron | [electron.md](electron.md) | `electron` |
 | Proton / H⁺ | [proton.md](proton.md) | `proton` |
 | Neutron | [neutron.md](neutron.md) | `neutron` |
+| Positon | [positon.md](positon.md) | `positon` |
+| Particule α | [particule-alpha.md](particule-alpha.md) | `particuleAlpha` |
 | H₃O⁺ | [h3o.md](h3o.md) | `h3o` |
 | HO⁻ | [ho.md](ho.md) | `ho` |
 | Ca²⁺ | [calcium.md](calcium.md) | `calcium` |
@@ -96,11 +99,13 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Oscilloscope | [oscilloscope.md](oscilloscope.md) | `physique.oscillo`, `ondes.oscillo`, `ondes.trace` |
 | Couleurs des grandeurs (u_C, i, u_R, u_b, E) | [grandeurs-electriques.md](grandeurs-electriques.md) | `physique.GRANDEURS` |
 | Mécanique : v⃗, P⃗, R⃗, T⃗, F⃗, OM⃗, i⃗ j⃗, G, points, trajectoire ; autoporteur, table à coussin d'air | [mecanique.md](mecanique.md) | `physique.MECANIQUE`, `physique.mecanique.*`, `physique.ECRITURE` |
-| Corde, perle, point M | [corde.md](corde.md) | `physique.ondes.corde`, `perle` |
+| Corde, perle, point M, vibreur | [corde.md](corde.md) | `physique.ondes.corde`, `perle`, `vibreur` |
+| Haut-parleur, falaise | [haut-parleur.md](haut-parleur.md) | `physique.ondes.hautParleur`, `falaise` |
 | Micro | [micro.md](micro.md) | `physique.ondes.micro` |
-| Lumière (λ → couleur) | [lumiere.md](lumiere.md) | `physique.lumiere.couleurDe` |
+| Lumière (λ → couleur), laser, fente, écran, figure de diffraction | [lumiere.md](lumiere.md) | `physique.lumiere.couleurDe`, `laser`, `fente`, `figure`… |
 | **Chimie** | | |
 | Verrerie | [verrerie.md](verrerie.md) | `chimie.becher`, `bain`, `goutte`, `pipette`… |
+| Burette | [burette.md](burette.md) | `chimie.burette`, `SOUDE` |
 | pH-mètre | [ph-metre.md](ph-metre.md) | `chimie.phmetre`, `sonde` |
 | Burette graduée | [burette.md](burette.md) | `chimie.burette` |
 | Agitateur magnétique, barreau aimanté | [agitateur.md](agitateur.md) | `chimie.agitateur`, `barreau` |
@@ -112,7 +117,7 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Tube de centrifugation, rotor | [tube-centrifugation.md](tube-centrifugation.md) | `Molecules.tubeCentrifugation`, `rotorCentrifugeuse` |
 | Muscle (actine, myosine…) | [muscle.md](muscle.md) | `MoleculesPeintes.*` |
 | **Maths** | | |
-| Rôles (courbe, point, tangente, asymptote, signes) | [maths.md](maths.md) | `Lexique.maths` |
+| Rôles (courbe, point, tangente, asymptote, signes), plan complexe, angle orienté | [maths.md](maths.md) | `Lexique.maths` |
 
 Primitives : `bille`, `liaison`, `capsule`, `eclat`, `bulleGaz`, `etiquette`, `formule`. Les atomes : C r 12, H r 5,
 O r 9 à l'échelle 1 ; pas d'une chaîne 28 px.

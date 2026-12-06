@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire τ sur l’oscilloscope : compter les divisions</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux micros peints et un oscilloscope ; les deux signaux se tracent, puis les divisions entre les deux débuts s’allument une à une, et on calcule τ puis v"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque — C7 « mesurer la célérité du son avec deux micros » : la lecture de τ en allumant les divisions
+ * (règle 16 : compter en allumant, une à une). Son dans l'air v = 340 m/s, M₁M₂ = d = 0,85 m → τ = 2,5 ms ;
+ * oscilloscope à 0,5 ms/div → 5 divisions. Le signal de M₂ est plus faible et son plus grand sommet ne tombe pas
+ * au début : on compare DÉBUT avec DÉBUT (piège : les sommets).
+ */
+const { fr } = window.Tableau;
+const $ = id => document.getElementById(id);
+const Pt = window.Lexique.physique.ondes;
+const V = 340, D = 0.85, SH = 0.5, T1 = 0.5;            // m/s ; m ; ms/div ; début de la voie 1 (ms)
+const TAU = D / V * 1000, N = TAU / SH;                 // 2,5 ms ; 5 divisions
+// salve : enveloppe qui monte puis s'éteint, porteuse 4 kHz (t en ms)
+const signal = (t, t0, a) => { const u = t - t0; return u < 0 ? 0 : a * (u / 0.3) * Math.exp(1 - u / 0.3) * Math.sin(2 * Math.PI * 4 * u); };
+const T = { son: 1.6, balayage: 4.6, debuts: 5.4, compteDebut: 6.2, pas: 0.7, total: 0, tau: 0, celerite: 0, piege: 0, fin: 0 };
+T.total = T.compteDebut + N * T.pas + 0.2; T.tau = T.total + 1.0; T.celerite = T.tau + 1.6; T.piege = T.celerite + 1.8; T.fin = T.piege + 2.6;
+
+function dessiner(c, t, { quand, scene }) {
+  const L = scene.L, ox = 40, dx = Math.min(58, (L * 0.6 - ox) / 10), dy = 34, oy = 150, W = 10 * dx, H = 6 * dy;
+  const xClap = 70, xM1 = 200, xM2 = Math.min(ox + W - 30, 200 + 300), yM = 66;
+  // ── le montage peint ──
+  c.direct(() => {
+    Pt.micro(c.ctx, xM1, yM, '#22d3ee'); Pt.micro(c.ctx, xM2, yM, '#fb923c');
+    if (t > 0 && t < T.son) { const r = (t / T.son) * (xM2 - xClap + 30); Pt.front(c.ctx, xClap, yM + 4, r, -0.7, 0.7, '250,204,21', 1 - 0.4 * t / T.son); }
+  });
+  c.texte('clap', xClap, yM + 8, { couleur: 'faible', align: 'center', taille: 16 });
+  c.texte('M₁', xM1, yM - 24, { couleur: 'cyan', align: 'center', taille: 18 });
+  c.texte('M₂', xM2, yM - 24, { couleur: 'orange', align: 'center', taille: 18 });
+  c.cote(xM1, yM + 58, xM2, yM + 58, `d = ${fr(D)} m`, { couleur: 'blanc', taille: 18 });
+  // ── l'oscilloscope ──
+  c.direct(() => Pt.oscillo(c.ctx, ox, oy, W, H, 10, 6));
+  c.texte(`Sensibilité horizontale : ${fr(SH, 1)} ms/div`, ox + W + 34, oy + 6, { couleur: 'blanc', taille: 18 });
+  c.repere('sensibilite', ox + W + 30, oy - 14, 300, 26, 'la sensibilité horizontale');
+  c.repere('oscillogramme', ox, oy, W, H, 'l’oscillogramme');
+  const tFin = t <= T.son ? 0 : Math.min(1, (t - T.son) / (T.balayage - T.son)) * 10 * SH;
+  c.direct(() => {
+    const voie = (y0, t0, a, col) => { if (tFin > 0) Pt.trace(c.ctx, Array.from({ length: 321 }, (_, i) => { const u = i / 320 * tFin; return [ox + u / SH * dx, y0 - 24 * signal(u, t0, a)]; }), c.couleur(col), 2); };
+    voie(oy + 1.5 * dy, T1, 1, 'cyan'); voie(oy + 4.5 * dy, T1 + TAU, 0.6, 'orange');
+  });
+  c.texte('voie 1 : M₁', ox + W - 10, oy + 0.6 * dy, { couleur: 'cyan', align: 'right', taille: 15 });
+  c.texte('voie 2 : M₂', ox + W - 10, oy + 3.6 * dy, { couleur: 'orange', align: 'right', taille: 15 });
+  const xa = ox + T1 / SH * dx, xb = ox + (T1 + TAU) / SH * dx, yBas = oy + H;
+  // les deux débuts
+  quand(c, 'debuts', t >= T.debuts, c => {
+    c.ligne(xa, oy + 1.5 * dy - 30, xa, yBas + 6, { couleur: 'jaune', largeur: 1.6, pointille: [5, 4] });
+    c.ligne(xb, oy + 4.5 * dy - 30, xb, yBas + 6, { couleur: 'jaune', largeur: 1.6, pointille: [5, 4] });
+    c.texte('début', xa - 6, oy + 1.5 * dy - 12, { couleur: 'jaune', align: 'right', taille: 15 });
+    c.texte('début', xb - 6, oy + 4.5 * dy - 12, { couleur: 'jaune', align: 'right', taille: 15 });
+    c.repere('debut_1', xa - 10, oy, 20, H, 'le début du signal de M₁');
+    c.repere('debut_2', xb - 10, oy, 20, H, 'le début du signal de M₂');
+  });
+  // les divisions s'allument une à une (et restent allumées), leur numéro sous l'écran
+  for (let k = 1; k <= N; k++) {
+    const tk = T.compteDebut + (k - 1) * T.pas;
+    if (t < tk) continue;
+    const x0 = xa + (k - 1) * dx, dernier = t < tk + T.pas && k <= N;
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.fillStyle = dernier ? 'rgba(250,204,21,.32)' : 'rgba(250,204,21,.16)'; ctx.fillRect(x0 + 1, oy + 1, dx - 2, H - 2); ctx.restore(); });
+    quand(c, 'n' + k, true, c => c.texte(String(k), x0 + dx / 2, yBas + 26, { couleur: 'jaune', align: 'center', taille: 20, duree: .2 }));
+    c.repere('div_' + k, x0, oy, dx, H, `division ${k}`);
+  }
+  quand(c, 'total', t >= T.total, c => {
+    c.cote(xa, yBas + 44, xb, yBas + 44, `${fr(N, 0)} divisions`, { couleur: 'jaune', dessous: true, taille: 19 });
+    c.repere('total', xa, yBas + 34, xb - xa, 40, `${fr(N, 0)} divisions`);
+  });
+  const xr = ox + W + 34;
+  quand(c, 'tau', t >= T.tau, c => {
+    c.texte(`τ = ${fr(N, 0)} div × ${fr(SH, 1)} ms/div`, xr, oy + 58, { couleur: 'blanc', taille: 19, duree: 1 });
+    c.texte(`τ = ${fr(TAU, 1)} ms = 2,5 × 10⁻³ s`, xr, oy + 90, { couleur: 'vert', taille: 19, duree: 1 });
+    c.repere('tau', xr - 4, oy + 38, 300, 60, 'le retard τ');
+  });
+  quand(c, 'celerite', t >= T.celerite, c => {
+    c.texte(`v = ⟦d|τ⟧ = ⟦${fr(D)}|2,5 × 10⁻³⟧`, xr, oy + 142, { couleur: 'blanc', taille: 19, duree: 1 });
+    c.texte(`v = ${fr(V, 0)} m/s`, xr, oy + 190, { couleur: 'vert', taille: 22, duree: .6 });
+    c.repere('celerite', xr - 4, oy + 116, 300, 84, 'la célérité v');
+  });
+  quand(c, 'piege', t >= T.piege, c => {
+    // les deux plus grands sommets, marqués d'une croix rose : on ne les compare pas
+    const pic = (t0, y0, a) => { let best = [0, 0]; for (let i = 0; i <= 400; i++) { const u = t0 + i / 400 * 1.2, v = signal(u, t0, a); if (v > best[1]) best = [u, v]; } return [ox + best[0] / SH * dx, y0 - 24 * best[1]]; };
+    for (const [x, yy] of [pic(T1, oy + 1.5 * dy, 1), pic(T1 + TAU, oy + 4.5 * dy, 0.6)]) {
+      c.ligne(x - 7, yy - 14, x + 7, yy - 2, { couleur: 'rose', largeur: 2.4, duree: .1 }); c.ligne(x + 7, yy - 14, x - 7, yy - 2, { couleur: 'rose', largeur: 2.4, duree: .1 });
+    }
+    c.texte('⚠ Début avec début,', xr, oy + 240, { couleur: 'rose', taille: 18, duree: .8 });
+    c.texte('pas sommet avec sommet.', xr, oy + 264, { couleur: 'rose', taille: 18, duree: .8 });
+    c.repere('piege', xr - 4, oy + 222, 300, 50, 'le piège : les sommets');
+  });
+  return c;
+}
+
+const moments = () => ({ son_part: 0.2, balayage: T.balayage, debuts: T.debuts, div_1: T.compteDebut + 0.3, div_2: T.compteDebut + T.pas + 0.3, div_3: T.compteDebut + 2 * T.pas + 0.3,
+  div_4: T.compteDebut + 3 * T.pas + 0.3, div_5: T.compteDebut + 4 * T.pas + 0.3, total: T.total + 0.6, tau: T.tau + 1.2, celerite: T.celerite + 1.4, piege: T.fin });
+const motifs = { son_part: 'le son part du clap', balayage: 'les deux signaux sont tracés', debuts: 'les deux débuts', div_1: 'division 1', div_2: 'division 2', div_3: 'division 3', div_4: 'division 4', div_5: 'division 5',
+  total: '5 divisions', tau: 'τ = 5 × 0,5 ms', celerite: 'v = d/τ', piege: 'le piège : les sommets' };
+window.BanqueOndes.anim({
+  id: 'banque_phys_ch1_compter_divisions', titre: 'Lire τ : compter les divisions',
+  canvas: $('canvas'), bouton: $('run'), bulle: $('feedback'), duree: T.fin, dessiner, moments, motifs,
+  texte: 'Deux micros, d = 0,85 m, son v = 340 m/s, oscilloscope 0,5 ms/div. Débuts à 1 div et 6 div : 5 divisions allumées une à une, τ = 5 × 0,5 = 2,5 ms, v = d/τ = 340 m/s.',
+  ceQuiSeVoit: t => {
+    const m = ['Micros M₁ (cyan) et M₂ (orange), d = 0,85 m ; oscilloscope 0,5 ms/div.'];
+    if (t < T.son) m.push('Le son voyage vers les micros.');
+    else if (t < T.balayage) m.push('Le spot balaie l’écran : les signaux se tracent.');
+    else m.push('Voie 1 commence à 1 div, voie 2 à 6 div.');
+    const n = Math.max(0, Math.min(N, Math.floor((t - T.compteDebut) / T.pas) + 1));
+    if (t >= T.compteDebut) m.push(`${n} division(s) allumée(s) entre les deux débuts.`);
+    if (t >= T.tau) m.push('Écrit : τ = 5 × 0,5 ms = 2,5 ms.');
+    if (t >= T.celerite) m.push('Écrit : v = d/τ = 340 m/s.');
+    if (t >= T.piege) m.push('Croix roses sur les sommets : on ne compare pas les sommets.');
+    return m.join(' ');
+  },
+  explication: { defaut: [
+    { repere: 'sensibilite', texte: 'D’abord la sensibilité : une division vaut 0,5 ms.' },
+    { repere: 'debut_1', texte: 'Le début du signal de M₁.' },
+    { repere: 'debut_2', texte: 'Le début du signal de M₂.' },
+    { repere: 'total', texte: 'On compte les divisions entre les deux débuts : 5.' },
+    { repere: 'tau', texte: 'τ = 5 × 0,5 ms = 2,5 ms.' },
+  ] },
+  attenteTexte: 'Appuie sur Lancer : on va compter les divisions.', finTexte: 'τ = 2,5 ms, v = 340 m/s.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diagramme de distribution à manipuler — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/acides-bases-tableau/ab.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Diagramme de distribution d’un couple acide/base (pourcentages de la forme acide et de la forme basique en fonction du pH), un curseur pH à glisser : pourcentages, rapport des concentrations et espèce prédominante ; vue BBT : couleur de l’indicateur et zone de virage"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch13_acides_bases, compétence C6 (prédominance, distribution, indicateur coloré).
+ * Deux vues (?vue=) :
+ *   couple : CH₃COOH/CH₃COO⁻ (pKa = 4,8) — les deux courbes de distribution CALCULÉES (%AH = 100/(1 + 10^(pH − pKa))),
+ *            leur croisement à 50 % au pH = pKa, puis un curseur pH : pourcentages, rapport [A⁻]/[AH] = 10^(pH − pKa), espèce
+ *            qui prédomine.
+ *   bbt    : l’indicateur BBT (HInd jaune / Ind⁻ bleu, pKa ≈ 7,0, zone de virage 6,0 – 7,6 : valeurs du cours) : mêmes courbes,
+ *            zone de virage, et un tube peint qui prend la couleur du BBT au pH du curseur.
+ * Moments : axes, acide, base, croisement, curseur (+ zone pour bbt).
+ */
+const { fr } = window.Tableau;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const VUES = ['couple', 'bbt'];
+const vue = VUES.includes(new URLSearchParams(location.search).get('vue')) ? new URLSearchParams(location.search).get('vue') : 'couple';
+const C = vue === 'bbt'
+  ? { pKa: 7.0, pKaTxt: '7,0', AH: 'HInd', A: 'Ind⁻', titre: 'Indicateur coloré BBT : HInd (jaune) / Ind⁻ (bleu)', depart: 6.8, zone: [6.0, 7.6] }
+  : { pKa: 4.8, pKaTxt: '4,8', AH: 'CH₃COOH', A: 'CH₃COO⁻', titre: 'Couple CH₃COOH/CH₃COO⁻ : diagramme de distribution', depart: 3.8 };
+const P = { pH: C.depart };
+const G = { x0: 64, y0: 346, w: 408, h: 262 };
+const X = p => G.x0 + p / 14 * G.w, Y = q => G.y0 - q / 100 * G.h;
+const pAH = pH => 100 / (1 + Math.pow(10, pH - C.pKa));
+const RX = 506;   // colonne de droite
+const COUL = { jaune: [246, 206, 42], vert: [64, 168, 84], bleu: [44, 96, 208] };
+const melange = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+/** Couleur du BBT : jaune (HInd), vert au milieu (mélange des deux formes), bleu (Ind⁻), selon la part de Ind⁻. */
+const couleurBBT = pH => { const f = 1 - pAH(pH) / 100; return f < .5 ? melange(COUL.jaune, COUL.vert, f * 2) : melange(COUL.vert, COUL.bleu, f * 2 - 1); };
+const pct = v => (v >= 99.5 || v <= .5 ? fr(v, 1) : v < 10 || v > 90 ? fr(v, 1) : fr(v, 0));
+function predomine(pH) {
+  if (Math.abs(pH - C.pKa) < .05) return { txt: 'autant des deux : pH = pKa', coul: 'jaune' };
+  return pH < C.pKa ? { txt: `${C.AH} prédomine (pH < pKa)`, coul: 'rose' } : { txt: `${C.A} prédomine (pH > pKa)`, coul: 'vert' };
+}
+/** Une vraie fraction à la craie : numérateur, trait, dénominateur ; renvoie sa largeur. */
+function fraction(c, x, y, num, den, o = {}) {
+  const t = o.taille ?? 18, w = Math.max(c.largeurTexte(num, t), c.largeurTexte(den, t)) + 8;
+  c.texte(num, x + w / 2, y - t * .42, { ...o, taille: t, align: 'center' });
+  c.ligne(x, y - t * .18, x + w, y - t * .18, { couleur: o.couleur, largeur: 1.8, tremble: 0, duree: .05 });
+  c.texte(den, x + w / 2, y + t * .92, { ...o, taille: t, align: 'center' });
+  return w;
+}
+
+function etapes() {
+  const l = [
+    { nom: 'axes', duree: .8, motif: 'les axes : pourcentage (0 à 100 %) et pH (0 à 14)' },
+    { nom: 'acide', duree: 1.4, motif: `la courbe de ${C.AH} (forme acide)`, bulle: () => `À pH faible, presque tout est sous forme ${C.AH}.` },
+    { nom: 'base', duree: 1.4, motif: `la courbe de ${C.A} (forme basique)`, bulle: () => `À pH élevé, presque tout est sous forme ${C.A}.` },
+    { nom: 'croisement', duree: 1.2, motif: `les courbes se croisent à 50 %, au pH = pKa = ${C.pKaTxt}`, bulle: () => 'Les deux courbes se croisent à 50 % : là, pH = pKa.' },
+  ];
+  if (vue === 'bbt') l.push({ nom: 'zone', duree: 1, motif: 'la zone de virage du BBT : 6,0 – 7,6, autour du pKa', bulle: () => 'Dans la zone de virage, les deux formes colorées sont mélangées : teinte verte.' });
+  l.push({ nom: 'curseur', duree: 2.2, motif: `le curseur pH : pourcentages et espèce prédominante à pH = ${fr(C.depart, 1)}`, bulle: () => 'Le curseur pH : on lit les deux pourcentages.' });
+  return l;
+}
+const phCourant = D => (!D.commence('curseur') ? null : D.vu('curseur') ? P.pH : 10.5 + (C.depart - 10.5) * window.Rendu.doux(D.p('curseur')));
+
+function courbe(c, f, col, part) {
+  if (part <= 0) return;
+  const pts = []; const n = Math.ceil(280 * part);
+  for (let i = 0; i <= n; i++) { const p = 14 * i / 280; pts.push([X(p), Y(f(p))]); }
+  c.direct(() => c.trait(pts, { couleur: col, largeur: 3, tremble: 0 }));
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(29);
+  c.texte(C.titre, 18, 26, { couleur: 'jaune', taille: 20, max: 720 });
+  if (D.commence('axes')) {
+    D.ecrire(c, 'axes');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.strokeStyle = 'rgba(226,232,240,.08)'; ctx.lineWidth = 1;
+      for (let p = 2; p <= 14; p += 2) { ctx.beginPath(); ctx.moveTo(X(p), G.y0); ctx.lineTo(X(p), G.y0 - G.h); ctx.stroke(); }
+      for (let q = 25; q <= 100; q += 25) { ctx.beginPath(); ctx.moveTo(G.x0, Y(q)); ctx.lineTo(G.x0 + G.w, Y(q)); ctx.stroke(); }
+      ctx.restore();
+    });
+    c.fleche(G.x0, G.y0, G.x0 + G.w + 16, G.y0, { largeur: 1.8 }); c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 16, { largeur: 1.8 });
+    for (let p = 2; p <= 14; p += 2) c.texte(String(p), X(p), G.y0 + 21, { couleur: 'blanc', taille: 15, align: 'center', duree: .05 });
+    for (const q of [50, 100]) c.texte(`${q}`, G.x0 - 8, Y(q) + 5, { couleur: 'blanc', taille: 15, align: 'right', duree: .05 });
+    c.texte('%', G.x0 + 10, G.y0 - G.h - 4, { taille: 18 });
+    c.texte('pH', G.x0 + G.w + 6, G.y0 + 42, { taille: 18, align: 'right' });
+    c.repere('graphe', G.x0 - 30, G.y0 - G.h - 20, G.w + 50, G.h + 50, 'le diagramme de distribution');
+  }
+  if (vue === 'bbt' && D.commence('zone')) {
+    const a = D.p('zone');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.globalAlpha = .16 * a; ctx.fillStyle = '#4ade80'; ctx.fillRect(X(C.zone[0]), G.y0 - G.h, X(C.zone[1]) - X(C.zone[0]), G.h); ctx.restore();
+    });
+    D.ecrire(c, 'zone');
+    c.texte('zone de virage', (X(C.zone[0]) + X(C.zone[1])) / 2, G.y0 - G.h - 6, { couleur: 'vert', taille: 16, align: 'center' });
+    c.texte('6,0', X(C.zone[0]) - 4, Y(62), { couleur: 'vert', taille: 15, align: 'right' });
+    c.texte('7,6', X(C.zone[1]) + 4, Y(62), { couleur: 'vert', taille: 15 });
+    c.repere('zone', X(C.zone[0]) - 10, G.y0 - G.h - 26, X(C.zone[1]) - X(C.zone[0]) + 20, G.h + 26, 'la zone de virage');
+  }
+  if (D.commence('acide')) {
+    courbe(c, pAH, 'rose', D.p('acide'));
+    D.ecrire(c, 'acide');
+    c.texte(`% ${C.AH}`, X(.4), Y(100) - 8, { couleur: 'rose', taille: 17 });
+    c.repere('courbe_acide', G.x0, Y(100) - 26, X(C.pKa) - G.x0, 60, 'la courbe de la forme acide');
+  }
+  if (D.commence('base')) {
+    courbe(c, p => 100 - pAH(p), 'vert', D.p('base'));
+    D.ecrire(c, 'base');
+    c.texte(`% ${C.A}`, X(13.6), Y(100) - 8, { couleur: 'vert', taille: 17, align: 'right' });
+    c.repere('courbe_base', X(C.pKa), Y(100) - 26, G.x0 + G.w - X(C.pKa), 60, 'la courbe de la forme basique');
+  }
+  if (D.commence('croisement')) {
+    D.ecrire(c, 'croisement');
+    c.ligne(X(C.pKa), Y(50), X(C.pKa), G.y0, { couleur: 'jaune', largeur: 1.8, pointille: [6, 5] });
+    c.ligne(G.x0, Y(50), X(C.pKa), Y(50), { couleur: 'jaune', largeur: 1.8, pointille: [6, 5] });
+    c.point(X(C.pKa), Y(50), 6, 'jaune');
+    c.texte(`pKa = ${C.pKaTxt}`, X(C.pKa) + 8, G.y0 + 40, { couleur: 'jaune', taille: 17, align: 'center' });
+    c.repere('croisement', X(C.pKa) - 25, Y(50) - 25, 50, G.y0 - Y(50) + 50, 'le croisement : pH = pKa');
+  }
+  const pH = phCourant(D);
+  if (pH != null) {
+    const a = pAH(pH), b = 100 - a, pr = predomine(pH);
+    c.direct(() => {
+      c.ligne(X(pH), G.y0 - G.h - 4, X(pH), G.y0, { couleur: 'blanc', largeur: 1.6, pointille: [5, 5], tremble: 0 });
+      c.point(X(pH), Y(a), 6, 'rose'); c.point(X(pH), Y(b), 6, 'vert'); c.point(X(pH), G.y0, 7, 'jaune');
+      // Colonne de droite : le pH, le rapport, les pourcentages en barre collée (100 %), la conclusion.
+      c.texte(`pH = ${fr(pH, 1)}`, RX, 70, { couleur: 'jaune', taille: 22 });
+      c.texte(`pH − pKa = ${fr(pH - C.pKa, 1)}`, RX, 100, { couleur: 'blanc', taille: 18 });
+      const w = fraction(c, RX, 146, `[${C.A}]`, `[${C.AH}]`, { couleur: 'blanc', taille: 18 });
+      const r = Math.pow(10, pH - C.pKa);
+      c.texte(`= 10^{${fr(pH - C.pKa, 1).replace('-', '−')}} = ${r >= 100 || r < .01 ? window.Deroule.sci(r, 1) : fr(r, r < 1 ? 2 : 1)}`, RX + w + 8, 148, { couleur: 'blanc', taille: 18, max: 750 - RX - w - 8 });
+      const BX = RX, BW = 240, BY = 196, BH = 28;
+      window.Rendu.barre(c, BX, BY, BW * a / 100, BH, 'rose'); window.Rendu.barre(c, BX + BW * a / 100, BY, BW * b / 100, BH, 'vert');
+      c.ctx.save(); c.ctx.strokeStyle = 'rgba(226,232,240,.5)'; c.ctx.lineWidth = 1.2; c.ctx.strokeRect(BX, BY, BW, BH); c.ctx.restore();
+      c.texte(`${C.AH} : ${pct(a)} %`, RX, BY + BH + 26, { couleur: 'rose', taille: 18 });
+      c.texte(`${C.A} : ${pct(b)} %`, RX, BY + BH + 52, { couleur: 'vert', taille: 18 });
+      c.texte(pr.txt, RX, BY + BH + 86, { couleur: pr.coul, taille: 18, max: 750 - RX });
+      if (vue === 'bbt') {
+        window.Peinture.tube(c.ctx, 712, 66, 160, 26, { surface: 84, liquide: [...couleurBBT(pH), .88] });
+        const nom = pH < C.zone[0] ? 'jaune' : pH > C.zone[1] ? 'bleu' : 'vert (teinte sensible)';
+        c.texte(`BBT : ${nom}`, RX, BY + BH + 116, { couleur: 'blanc', taille: 17, max: 750 - RX });
+      }
+    });
+    c.repere('poignee_ph', X(pH) - 20, G.y0 - G.h, 40, G.h + 20, 'le curseur pH');
+    c.repere('lecture', RX - 6, 46, 750 - RX + 6, 260, 'les pourcentages et l’espèce prédominante');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const s = [`${C.titre}.`];
+  if (D.commence('acide')) s.push(`Courbe rose : % ${C.AH}, 100 % à pH faible, décroît autour de pKa = ${C.pKaTxt}.`);
+  if (D.commence('base')) s.push(`Courbe verte : % ${C.A}, croît de 0 à 100 %.`);
+  if (D.commence('croisement')) s.push(`Croisement marqué à 50 %, pH = pKa = ${C.pKaTxt}.`);
+  if (vue === 'bbt' && D.commence('zone')) s.push('Zone de virage 6,0 – 7,6 ombrée en vert.');
+  const pH = phCourant(D);
+  if (pH != null) { const a = pAH(pH); s.push(`Curseur à pH = ${fr(pH, 1)} : ${C.AH} ${pct(a)} %, ${C.A} ${pct(100 - a)} % ; ${predomine(pH).txt}.`); }
+  return s.join(' ');
+}
+
+const regl = window.Tableau.curseur({ id: 'pH', label: 'pH =', min: 0, max: 14, step: .1, valeur: P.pH, commande: 'set_parameters', onchange: v => DER.setParameters({ pH: v }) });
+document.getElementById('reglage').replaceChildren(regl);
+const DER = window.Deroule({
+  id: 'banque_ab_distribution_' + vue, titre: 'Diagramme de distribution à manipuler', vues: VUES, etapes, dessiner, voir,
+  params: () => ({ pH: P.pH }),
+  appliquer: p => { const v = +String(p.pH ?? '').replace(',', '.'); if (!Number.isFinite(v)) return false; P.pH = Math.round(clamp(v, 0, 14) * 10) / 10; regl.maj(P.pH); return true; },
+  schema: { pH: '0..14 (au dixième) : le curseur pH ; pourcentages, rapport et espèce prédominante suivent' },
+  depart: () => 'Les axes, puis les deux courbes de distribution.',
+  accueil: () => 'Lance, puis glisse le curseur pH sur le graphe.',
+  apresReglage: () => `pH = ${fr(P.pH, 1)} : ${predomine(P.pH).txt}.`,
+  messageFin: () => 'Glisse le curseur pH : à gauche du pKa la forme acide prédomine, à droite la forme basique.',
+  texte: vue === 'bbt'
+    ? 'Indicateur BBT, couple HInd/Ind⁻ (HInd jaune, Ind⁻ bleu), pKa ≈ 7,0, zone de virage 6,0 – 7,6 (teinte sensible verte). Diagramme de distribution calculé : %HInd = 100/(1 + 10^(pH − pKa)). Curseur pH : pourcentages, rapport [Ind⁻]/[HInd] = 10^(pH − pKa), couleur du tube.'
+    : 'Couple CH₃COOH/CH₃COO⁻, pKa = 4,8. Diagramme de distribution calculé : %CH₃COOH = 100/(1 + 10^(pH − pKa)) ; les courbes se croisent à 50 % au pH = pKa. Curseur pH : pourcentages, rapport [A⁻]/[AH] = 10^(pH − pKa), espèce prédominante (pH < pKa : CH₃COOH ; pH > pKa : CH₃COO⁻).',
+  explication: [
+    { repere: 'courbe_acide', texte: 'La forme acide domine aux petits pH.' },
+    { repere: 'courbe_base', texte: 'La forme basique domine aux grands pH.' },
+    { repere: 'croisement', texte: 'Les deux courbes se croisent à cinquante pour cent : là, le pH est égal au pKa.' },
+    { repere: 'poignee_ph', texte: 'Glisse le curseur et lis les deux pourcentages.' },
+  ],
+});
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => { const [x, y] = DER.scene.local(px, py); return DER.vu('curseur') && x > G.x0 - 10 && x < G.x0 + G.w + 10 && y > G.y0 - G.h - 10 && y < G.y0 + 24 ? 'pH' : null; },
+  bouger: (id, px) => { const [x] = DER.scene.local(px, 0); P.pH = Math.round(clamp((x - G.x0) / G.w * 14, 0, 14) * 10) / 10; regl.maj(P.pH); DER.scene.sale = true; },
+  lacher: () => DER.setParameters({ pH: P.pH }),
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

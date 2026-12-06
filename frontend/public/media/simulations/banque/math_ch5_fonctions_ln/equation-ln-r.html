@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ln x = r et ln x &lt; r : lire sur la courbe</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La courbe de ln coupée par la droite horizontale y = r : la solution de ln x = r est x = e puissance r ; celle de ln x &lt; r est l’intervalle ]0 ; e puissance r["></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Fonctions logarithmiques » (math_ch5_fonctions_ln), compétence K4 (équations, inéquations).
+ * Simulation : la droite y = r (poignée : on la monte, on la descend) coupe la courbe de ln en un seul point, d’abscisse eʳ
+ * (ln est continue et strictement croissante de ]0 ; +∞[ sur ℝ). Lecture : ln x = r ⇔ x = eʳ ; ln x < r ⇔ 0 < x < eʳ
+ * (la partie de la courbe SOUS la droite) ; le piège : oublier x > 0.
+ * Vue : ?vue=lecture (param r). Moments : courbe, droite, solution, equation, inequation, piege.
+ * Repères : droite, solution, equation, inequation, piege.
+ */
+const fr = MathsTableau.fr, R = Lexique.maths.ROLES;
+const OPT = { x0: 46, y0: 56, w: 400, h: 310, xmin: 0, xmax: 8.4, ymin: -3, ymax: 2.6,
+  gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7'], [8, '8']], gy: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], nomx: 'x', nomy: 'y' };
+const XR = 486;
+const E = r => (Math.abs(r - 1) < 1e-9 ? 'e' : 'e^{' + fr(r, 1) + '}');   // e¹ s’écrit e
+const rTexte = r => (r < 0 ? '(' + fr(r, 1) + ')' : fr(r, 1));
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_equation', titre: 'Fonctions logarithmiques',
+  texte: 'Simulation à la craie : la courbe de ln et une droite horizontale y = r que l’élève monte ou descend. Elle coupe la courbe en un seul point, d’abscisse eʳ : ln x = r ⇔ x = eʳ ; la partie de la courbe sous la droite donne ln x < r ⇔ 0 < x < eʳ ; piège : la borne 0 vient du domaine (x > 0)',
+  vues: {
+    lecture: {
+      titre: 'ln x = r ⇔ x = eʳ : une lecture sur la courbe',
+      params: { r: { min: -2, max: 2, pas: 0.1, defaut: 1, sens: 'la hauteur r de la droite y = r' } },
+      dessiner(c, K) {
+        K.titre('ln x = r ⇔ x = eʳ : une lecture sur la courbe');
+        const G = K.axes(OPT);
+        K.anime(1.4, p => LnAjouts.courbeFine(c, G, Math.log, 0, 8.3, p, { couleur: R.courbe, singulier: 'gauche' }));
+        c.texte('ln', G.X(7.6), G.Y(Math.log(7.6)) + 26, { couleur: R.courbe, taille: 22 });
+        K.marque('courbe');
+        c.pause(.3);
+        const r = K.P.r, xs = Math.exp(r);
+        K.anime(1, p => LnAjouts.ligneH(c, G, r, R.courbe2, { x2: G.xmin + (G.xmax - G.xmin) * p }));
+        c.texte('y = ' + fr(r, 1), G.X(8.25), G.Y(r) - 10, { couleur: R.courbe2, taille: 19, align: 'right', duree: .5 });   // durées fixes : les moments ne bougent pas avec r
+        c.repere('droite', G.X(0), G.Y(r) - 14, G.w, 28, 'la droite y = r');
+        K.marque('droite');
+        c.pause(.3);
+        // le point d’intersection, puis sa projection sur l’axe des abscisses
+        K.rond(G, xs, r, true, R.point);
+        c.ligne(G.X(xs), G.Y(r), G.X(xs), G.Y(0), { couleur: R.point, largeur: 1.6, pointille: [5, 5] });
+        c.texte(E(r), G.X(xs), G.Y(0) + (r >= 0 ? 40 : -34), { couleur: R.point, taille: 19, align: 'center', duree: .5 });
+        c.repere('solution', G.X(xs) - 16, Math.min(G.Y(r), G.Y(0)) - 10, 32, Math.abs(G.Y(r) - G.Y(0)) + 20, 'le seul point d’intersection, d’abscisse eʳ');
+        K.marque('solution');
+        c.pause(.3);
+        c.texte('un seul point de rencontre :', XR, 92, { couleur: 'blanc', taille: 18 });
+        c.texte('ln x = ' + fr(r, 1) + '  ⇔  x = ' + E(r) + ' ≈ ' + fr(xs, 2), XR, 122, { couleur: 'vert', taille: 20, duree: 1.6 });
+        c.repere('equation', XR - 6, 72, 268, 60, 'ln x = r ⇔ x = eʳ');
+        K.marque('equation');
+        c.pause(.4);
+        // ln x < r : la partie de la courbe SOUS la droite, au-dessus de ]0 ; eʳ[
+        K.anime(1.2, p => {
+          LnAjouts.courbeFine(c, G, Math.log, 0, xs, p, { couleur: R.positif, singulier: 'gauche', largeur: 4.4 });
+          LnAjouts.segmentAxe(c, G, 0, xs * p, R.positif);
+        });
+        K.rond(G, 0, 0, false, R.positif);
+        K.rond(G, xs, 0, false, R.positif);
+        c.texte('ln x < ' + fr(r, 1) + '  ⇔  0 < x < ' + E(r), XR, 176, { couleur: 'vert', taille: 20, duree: 1.6 });
+        c.texte('S = ]0 ; ' + E(r) + '[', XR, 208, { couleur: 'vert', taille: 20, duree: .8 });
+        c.repere('inequation', XR - 6, 154, 268, 66, 'ln x < r ⇔ 0 < x < eʳ');
+        K.marque('inequation');
+        c.pause(.4);
+        c.rect(XR - 8, 252, 266, 98, { couleur: 'rose', arrondi: 8, largeur: 1.7 });
+        c.texte('⚠ le 0 vient du domaine :', XR, 280, { couleur: 'rose', taille: 18 });
+        c.texte('ln x n’existe que pour x > 0', XR, 307, { couleur: 'rose', taille: 18 });
+        c.texte('S ≠ ]−∞ ; ' + E(r) + '[', XR, 334, { couleur: 'rose', taille: 18, duree: .9 });
+        c.repere('piege', XR - 8, 252, 266, 98, 'le piège : oublier x > 0');
+        K.marque('piege');
+      },
+      poignees: K => { const G = K.grille(OPT); return [{ id: 'r', x: G.X(7.9), y: G.Y(K.P.r), bouger: (px, py) => ({ r: G.inv(px, py)[1] }) }]; },
+      lecture: K => `r = ${fr(K.P.r, 1)} : ln x = ${fr(K.P.r, 1)} ⇔ x = e^${rTexte(K.P.r)} ≈ ${fr(Math.exp(K.P.r), 2)} ; ln x < ${fr(K.P.r, 1)} ⇔ 0 < x < ${fr(Math.exp(K.P.r), 2)}.`,
+      decrire: K => ({
+        courbe: 'Un repère ; la courbe de ln en cyan, qui plonge le long de l’axe des ordonnées près de 0.',
+        droite: `La droite horizontale y = ${fr(K.P.r, 1)} en violet, sur toute la largeur.`,
+        solution: `Un point jaune, le seul où la droite coupe la courbe, et son pointillé vers l’axe : abscisse e^${rTexte(K.P.r)} ≈ ${fr(Math.exp(K.P.r), 2)}.`,
+        equation: `À droite : « un seul point de rencontre : ln x = ${fr(K.P.r, 1)} ⇔ x = e^${rTexte(K.P.r)} ≈ ${fr(Math.exp(K.P.r), 2)} » en vert.`,
+        inequation: `La partie de la courbe sous la droite devient verte, et l’axe des abscisses vert de 0 (exclu) à e^${rTexte(K.P.r)} (exclu) ; écrit « ln x < ${fr(K.P.r, 1)} ⇔ 0 < x < e^${rTexte(K.P.r)} » et « S = ]0 ; e^${rTexte(K.P.r)}[ ».`,
+        piege: 'Encadré rose : « ⚠ le 0 vient du domaine : ln x n’existe que pour x > 0 ; S ≠ ]−∞ ; eʳ[ ».',
+      }),
+      motifs: { courbe: 'la courbe de ln', droite: 'la droite y = r', solution: 'le point de rencontre', equation: 'l’équation', inequation: 'l’inéquation', piege: 'le piège du domaine' },
+      explication: [
+        { repere: 'droite', texte: 'Résoudre ln x = r, c’est chercher où la courbe de ln est à la hauteur r.' },
+        { repere: 'solution', texte: 'ln est continue et strictement croissante : la droite la coupe une seule fois, en x = eʳ.' },
+        { repere: 'inequation', texte: 'ln x < r : la partie de la courbe sous la droite, donc 0 < x < eʳ.' },
+        { repere: 'piege', texte: 'La borne 0 vient du domaine : x > 0, sinon ln x n’existe pas.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

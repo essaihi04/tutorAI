@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>uₙ₊₁ = f(uₙ) avec f décroissante : l’escargot</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La courbe de f(x) = 2/(x + 1), décroissante, et la droite y = x ; depuis u₀ = 3 la construction des termes tourne autour du point (1 ; 1) en escargot : les termes passent d’un côté à l’autre de 1 en s’en rapprochant"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Suites numériques » (math_ch3_suites_numeriques), 04/12/2026.
+ * Construction graphique des termes de uₙ₊₁ = f(uₙ) (SU10) quand f est DÉCROISSANTE : f(x) = 2/(x + 1), u₀ = 3.
+ * Même geste que l'escalier (monter à la courbe, aller à y = x, redescendre), mais les marches tournent autour du
+ * point (1 ; 1) : u₁ = 0,5, u₂ ≈ 1,33, u₃ ≈ 0,86… la suite n'est pas monotone (rangs pairs / impairs).
+ * f(x) = x ⇔ x² + x − 2 = 0 ⇔ x = 1 ou x = −2. Les termes sont calculés (SU.suite n'est pas chargé : boucle locale).
+ */
+const { fr } = MathsTableau;
+const f = x => 2 / (x + 1), U0 = 3, NB = 7;
+const U = [U0]; for (let i = 0; i < NB; i++) U.push(f(U[i]));
+const OPT = { x0: 60, y0: 60, w: 400, h: 300, xmin: -0.15, xmax: 3.4, ymin: -0.12, ymax: 2.3, gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2']] };
+const marche = (c, fn) => MathsTableau.lueur(c, 'jaune', fn, .7);
+
+MathsTableau.page({ net: true,
+  id: 'banque_su_escargot', titre: 'L’escargot : f décroissante',
+  texte: 'Construction graphique des termes de uₙ₊₁ = f(uₙ) avec f(x) = 2/(x + 1) décroissante et u₀ = 3 : monter à la courbe, aller à la droite y = x, redescendre ; les marches tournent autour du point (1 ; 1) (escargot) : u₁ = 0,5, u₂ ≈ 1,33, u₃ ≈ 0,86 ; la suite n’est pas monotone, les termes se rapprochent de 1 ; f croissante donnerait un escalier',
+  vues: {
+    escargot: {
+      titre: 'Les termes tournent autour du point (1 ; 1)',
+      dessiner(c, K) {
+        c.texte('u_0 = 3,  u_{n+1} = f(u_n),  f(x) = ⟦2|x + 1⟧', 20, 36, { couleur: 'jaune', taille: 23 });
+        const G = K.axes(OPT);
+        K.anime(1.2, p => K.courbePart(G, f, 0, 3.35, p, { couleur: 'cyan' }));
+        c.texte('C_f', G.X(0.2) + 10, G.Y(f(0.2)) - 6, { couleur: 'cyan', taille: 18 });
+        K.anime(.8, p => c.ligne(G.X(0), G.Y(0), G.X(2.25 * p), G.Y(2.25 * p), { couleur: 'blanc', largeur: 1.8 }));
+        c.texte('y = x', G.X(2.25) + 6, G.Y(2.25) + 6, { couleur: 'blanc', taille: 17 });
+        c.repere('courbe', G.X(0), G.Y(2), G.X(3.35) - G.X(0), G.Y(0) - G.Y(2), 'la courbe de f, décroissante');
+        K.marque('courbe_et_droite');
+        c.pause(.3);
+        c.point(G.X(U0), G.Y(0), 6, 'orange');
+        c.texte('u_0', G.X(U0), G.Y(0) + 42, { couleur: 'orange', taille: 18, align: 'center' });
+        K.marque('placer_u0');
+        c.pause(.3);
+        for (let i = 0; i < NB; i++) {
+          const a = U[i], b = U[i + 1];
+          marche(c, () => c.ligne(G.X(a), G.Y(i ? a : 0), G.X(a), G.Y(b), { couleur: 'jaune', largeur: 2 }));
+          marche(c, () => c.ligne(G.X(a), G.Y(b), G.X(b), G.Y(b), { couleur: 'jaune', largeur: 2 }));
+          if (i < 3) {
+            c.ligne(G.X(b), G.Y(b), G.X(b), G.Y(0), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+            c.texte('u_' + (i + 1), G.X(b), G.Y(0) + (i === 1 ? 62 : 42), { couleur: 'jaune', taille: 17, align: 'center' });
+            K.marque('u' + (i + 1));
+            c.pause(.35);
+          } else c.pause(.1);
+        }
+        c.cercle(G.X(1), G.Y(1), 13, { couleur: 'vert', largeur: 2 });
+        if (K.apparait(.6) > 0) c.direct(() => MathsTableau.halo(c, G.X(1), G.Y(1), 7, 'vert'));
+        c.repere('point', G.X(1) - 16, G.Y(1) - 16, 32, 32, 'le point (1 ; 1)');
+        K.marque('escargot');
+        c.pause(.4);
+        const xt = 510;
+        K.lignes(xt, 100, [
+          { t: 'u_1 = 0,5   u_2 ≈ 1,33', couleur: 'blanc', taille: 20 },
+          { t: 'u_3 ≈ 0,86   u_4 ≈ 1,08', couleur: 'blanc', taille: 20, inter: 44, moment: 'valeurs' },
+          { t: 'les termes passent', couleur: 'blanc', taille: 20 },
+          { t: 'd’un côté à l’autre de 1', couleur: 'blanc', taille: 20 },
+          { t: '(u_n) n’est pas monotone', couleur: 'rose', taille: 20, inter: 44, moment: 'pas_monotone' },
+          { t: 'f(x) = x : x = 1 ou x = −2', couleur: 'blanc', taille: 20 },
+          { t: 'conjecture : u_n → 1', couleur: 'vert', taille: 22, inter: 44, moment: 'conjecture' },
+          { t: 'f croissante : escalier', couleur: 'jaune', taille: 18 },
+          { t: 'f décroissante : escargot', couleur: 'jaune', taille: 18, moment: 'comparer' },
+        ], 32);
+        K.marque('conclusion');
+      },
+      decrire: {
+        courbe_et_droite: 'La courbe de f(x) = 2/(x + 1) en cyan, décroissante, et la droite y = x en blanc.',
+        placer_u0: 'u₀ = 3 en orange sur l’axe des abscisses.',
+        u1: 'Trait jaune vertical de u₀ à la courbe, puis horizontal jusqu’à y = x : u₁ = f(3) = 0,5, à gauche de 1.',
+        u2: 'Deuxième marche : u₂ = f(0,5) ≈ 1,33, à droite de 1.',
+        u3: 'Troisième marche : u₃ ≈ 0,86, à gauche de 1.',
+        escargot: 'Les marches tournent autour du point (1 ; 1), entouré en vert, en se resserrant : un escargot.',
+        valeurs: 'Écrit : u₁ = 0,5, u₂ ≈ 1,33, u₃ ≈ 0,86, u₄ ≈ 1,08.',
+        pas_monotone: 'Écrit : les termes passent d’un côté à l’autre de 1 ; en rose : (uₙ) n’est pas monotone.',
+        conjecture: 'Écrit : f(x) = x : x = 1 ou x = −2 ; en vert : conjecture uₙ → 1.',
+        comparer: 'Écrit : f croissante : escalier ; f décroissante : escargot.',
+      },
+      motifs: { u1: 'la première marche : u₁', u2: 'u₂, de l’autre côté de 1', u3: 'u₃', escargot: 'l’escargot autour de (1 ; 1)', pas_monotone: 'pas monotone', conjecture: 'la conjecture' },
+      explication: [{ repere: 'courbe', texte: 'f est décroissante.' }, { repere: 'point', texte: 'Les marches tournent autour du point (1 ; 1) et s’en rapprochent.' }],
+      finale: 'f décroissante : les termes tournent autour de 1 (escargot).',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

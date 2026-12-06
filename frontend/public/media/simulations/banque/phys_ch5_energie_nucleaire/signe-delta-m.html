@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le signe de Δm : la masse disparue devient énergie — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/energie-nucleaire-tableau/nucleaire.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Fusion du deutérium et du tritium : deux barres collées, la masse des réactifs et la masse des produits, sur un axe coupé (zoom de 5,000 à 5,035 u) ; la tranche de masse qui manque aux produits s’allume, Δm est négatif, elle devient l’énergie libérée ΔE = Δm·c² ≈ −17,6 MeV, E_lib = |ΔE|"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/commun.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/exposants.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * Le signe de Δm (banque, phys_ch5_energie_nucleaire, C6) : ²₁H + ³₁H → ⁴₂He + ¹₀n, masses du cours (balance.html) :
+ * Σm(réactifs) = 2,01355 + 3,01550 = 5,02905 u ; Σm(produits) = 4,00150 + 1,00866 = 5,01016 u ;
+ * Δm = 5,01016 − 5,02905 = −0,01889 u ; ΔE = Δm·c² = −0,01889 × 931,5 ≈ −17,6 MeV ; E_lib = |ΔE| ≈ 17,6 MeV.
+ * Les deux barres sont collées et calculées à l’échelle sur un axe COUPÉ (5,000 → 5,035 u, écrit au tableau) :
+ * sans ce zoom, une différence de 0,4 % serait invisible. La tranche manquante est la masse disparue.
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const { exprTexte } = window.BanqueEN.noyau;
+const AX = { x: 74, base: 356, haut: 106, m0: 5.000, m1: 5.035 };
+const yM = m => AX.base - (m - AX.m0) / (AX.m1 - AX.m0) * (AX.base - AX.haut);
+const MR = 5.02905, MP = 5.01016;
+const BR = { x: 104, w: 92 }, BP = { x: 196, w: 92 };
+function barre(ctx, x, w, yTop, rgb) {
+  const h = AX.base - yTop; if (h <= .5) return;
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, `rgba(${rgb.map(v => Math.min(255, v + 60)).join(',')},.95)`); g.addColorStop(.55, `rgba(${rgb.join(',')},.9)`); g.addColorStop(1, `rgba(${rgb.map(v => v * .55).join(',')},.9)`);
+  ctx.save(); ctx.fillStyle = g; ctx.fillRect(x, yTop, w, h); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 5, yTop + 2, 7, Math.max(0, h - 4)); ctx.restore();
+}
+const croissance = (c, t0, d) => (Number.isFinite(c.t) ? clamp((c.t - t0) / d) : 1);
+
+BanqueEN({
+  id: 'banque_en_signe_delta_m', titre: 'Le signe de Δm : la masse disparue devient énergie',
+  texte: 'Fusion ²H + ³H → ⁴He + n. Σm(réactifs) = 5,02905 u ; Σm(produits) = 5,01016 u : les produits pèsent moins. Δm = Σm(produits) − Σm(réactifs) = −0,01889 u < 0. ΔE = Δm·c² = −0,01889 × 931,5 ≈ −17,6 MeV < 0 : énergie libérée, E_lib = |ΔE| ≈ 17,6 MeV. Axe coupé (zoom de 5,000 à 5,035 u).',
+  moments: ['equation', 'masse_reactifs', 'masse_produits', 'delta_m', 'energie', 'conclusion', 'fin'],
+  motifs: { equation: 'l’équation de la fusion', masse_reactifs: 'la masse des réactifs : 5,02905 u', masse_produits: 'la masse des produits : 5,01016 u, plus petite',
+    delta_m: 'la masse disparue : Δm = −0,01889 u < 0', energie: 'elle devient de l’énergie : ΔE ≈ −17,6 MeV', conclusion: 'E_lib = |ΔE| ≈ 17,6 MeV', fin: 'tout est écrit' },
+  dessiner(c, A) {
+    c.texte('La masse disparue devient énergie', 14, 30, { couleur: 'jaune', taille: 22 });
+    exprTexte(c, [[2, 1, 'H'], ' + ', [3, 1, 'H'], ' → ', [4, 2, 'He'], ' + ', [1, 0, 'n']], 420, 32, { couleur: 'blanc', taille: 22 });
+    c.repere('equation', 410, 6, 300, 40, 'la réaction : ²₁H + ³₁H → ⁴₂He + ¹₀n');
+    A.marque(c, 'equation');
+    // Axe coupé : m (u) de 5,000 à 5,035.
+    c.fleche(AX.x, AX.base + 18, AX.x, AX.haut - 26, { couleur: 'faible', largeur: 1.8 });
+    c.trait([[AX.x - 8, AX.base + 10], [AX.x + 8, AX.base + 4], [AX.x - 8, AX.base - 2], [AX.x + 8, AX.base - 8]], { couleur: 'faible', largeur: 1.6, duree: .15 });
+    c.ligne(AX.x, AX.base, BP.x + BP.w + 14, AX.base, { couleur: 'faible', largeur: 1.8 });
+    c.texte('m (u)', AX.x + 8, AX.haut - 24, { couleur: 'blanc', taille: 17 });
+    for (const m of [5.00, 5.01, 5.02, 5.03]) {
+      c.ligne(AX.x - 5, yM(m), AX.x + 5, yM(m), { couleur: 'faible', largeur: 1.4, duree: .04 });
+      c.texte(m.toFixed(2).replace('.', ','), AX.x - 9, yM(m) + 6, { couleur: 'faible', taille: 16, align: 'right', duree: .15 });
+    }
+    c.texte('axe coupé (zoom)', 14, 404, { couleur: 'faible', taille: 16 });
+    c.repere('axe_coupe', 4, AX.haut - 40, 80, AX.base - AX.haut + 80, 'l’axe des masses est coupé : on zoome de 5,000 à 5,035 u');
+    // Réactifs.
+    c.pause(.3); const tR = c.cur; c.pause(1.2);
+    const pr = croissance(c, tR, 1.2);
+    c.direct(() => { if (pr > 0) barre(c.ctx, BR.x, BR.w, AX.base - (AX.base - yM(MR)) * pr, [96, 165, 250]); });
+    c.texte('réactifs', BR.x + BR.w / 2, AX.base + 26, { couleur: 'bleu', taille: 18, align: 'center' });
+    c.texte('Σm(réactifs) = 2,01355 + 3,01550', 330, 96, { couleur: 'blanc', taille: 19 });
+    c.texte('= 5,02905 u', 470, 124, { couleur: 'bleu', taille: 20 });
+    c.repere('masse_reactifs', BR.x - 4, yM(MR) - 6, BR.w + 8, AX.base - yM(MR) + 40, 'la masse des réactifs : 5,02905 u');
+    A.marque(c, 'masse_reactifs');
+    // Produits.
+    c.pause(.3); const tP = c.cur; c.pause(1.0);
+    const pp = croissance(c, tP, 1.0);
+    c.direct(() => { if (pp > 0) barre(c.ctx, BP.x, BP.w, AX.base - (AX.base - yM(MP)) * pp, [74, 222, 128]); });
+    c.texte('produits', BP.x + BP.w / 2, AX.base + 26, { couleur: 'vert', taille: 18, align: 'center' });
+    c.texte('Σm(produits) = 4,00150 + 1,00866', 330, 160, { couleur: 'blanc', taille: 19 });
+    c.texte('= 5,01016 u', 470, 188, { couleur: 'vert', taille: 20 });
+    c.repere('masse_produits', BP.x - 4, yM(MP) - 6, BP.w + 8, AX.base - yM(MP) + 40, 'la masse des produits : 5,01016 u, plus petite');
+    A.marque(c, 'masse_produits');
+    // La masse disparue : la tranche manquante au-dessus des produits.
+    c.pause(.4); const tD = c.cur;
+    c.ligne(BP.x, yM(MR), BP.x + BP.w, yM(MR), { couleur: 'rose', largeur: 2, duree: .3 });
+    c.ligne(BP.x + BP.w, yM(MR), BP.x + BP.w, yM(MP), { couleur: 'rose', largeur: 2, duree: .2 });
+    c.cote(BP.x + BP.w + 16, yM(MR), BP.x + BP.w + 16, yM(MP), '', { couleur: 'rose', largeur: 1.8 });
+    c.texte('Δm = Σm(produits) − Σm(réactifs)', 330, 232, { couleur: 'jaune', taille: 19 });
+    c.texte('Δm = 5,01016 − 5,02905 = −0,01889 u < 0', 330, 262, { couleur: 'blanc', taille: 19 });
+    const allumeD = A.vu(c, tD);
+    A.marque(c, 'delta_m');
+    // Elle devient énergie.
+    c.pause(.4); const tE = c.cur;
+    c.texte('ΔE = Δm·c² = −0,01889 × 931,5', 330, 302, { couleur: 'blanc', taille: 19 });
+    c.texte('ΔE ≈ −17,6 MeV', 330, 332, { couleur: 'vert', taille: 21 });
+    const pE = croissance(c, tE, 1.0);
+    c.direct(() => {
+      const ctx = c.ctx;
+      if (allumeD) {   // la tranche disparue : rose pâle, puis jaune lumineux quand elle devient énergie
+        ctx.save(); ctx.fillStyle = pE > 0 ? `rgba(250,204,21,${.18 + .3 * pE})` : 'rgba(244,114,182,.22)';
+        if (pE > 0) { ctx.shadowColor = 'rgba(250,204,21,.9)'; ctx.shadowBlur = 16 * pE; }
+        ctx.fillRect(BP.x + 2, yM(MR) + 1, BP.w - 4, yM(MP) - yM(MR) - 2); ctx.restore();
+        // son nom, écrit DANS la tranche (texte sombre sur fond clair)
+        const ym = (yM(MR) + yM(MP)) / 2, k = Math.max(17, 15 / (c.echelle || 1));
+        ctx.save(); ctx.fillStyle = pE > 0 ? '#3a2a00' : '#f9a8d4'; ctx.font = `700 ${k}px ${window.Tableau.POLICE}`; ctx.textAlign = 'center';
+        ctx.fillText('masse', BP.x + BP.w / 2, ym - 4); ctx.fillText('disparue', BP.x + BP.w / 2, ym + k); ctx.restore();
+      }
+    });
+    c.repere('tranche', BP.x, yM(MR), BP.w + 90, yM(MP) - yM(MR), 'la masse disparue : |Δm| = 0,01889 u, transformée en énergie');
+    c.repere('energie', 324, 284, 380, 58, 'ΔE = Δm·c² ≈ −17,6 MeV');
+    A.marque(c, 'energie');
+    // Conclusion et piège.
+    c.pause(.4);
+    c.rect(324, 344, 430, 32, { couleur: 'vert', largeur: 1.8, arrondi: 8 });
+    c.texte('ΔE < 0 : énergie libérée, E_{lib} = |ΔE| ≈ 17,6 MeV', 539, 367, { couleur: 'vert', taille: 19, align: 'center' });
+    c.texte('⚠ E_{lib} est positive : jamais « E_{lib} = −17,6 MeV »', 324, 404, { couleur: 'rose', taille: 18 });
+    c.repere('conclusion', 320, 340, 438, 72, 'ΔE < 0 : énergie libérée ; E_lib = |ΔE| ≈ 17,6 MeV (toujours positive)');
+    A.marque(c, 'conclusion');
+    c.pause(.6); A.marque(c, 'fin');
+  },
+  ceQuiSeVoit(A) {
+    const m = [];
+    if (A.ok('equation')) m.push('Équation écrite : ²₁H + ³₁H → ⁴₂He + ¹₀n. Axe des masses coupé (zoom de 5,000 à 5,035 u).');
+    if (A.ok('masse_reactifs')) m.push('Barre bleue des réactifs : Σm = 2,01355 + 3,01550 = 5,02905 u.');
+    if (A.ok('masse_produits')) m.push('Barre verte des produits, collée, plus basse : Σm = 4,00150 + 1,00866 = 5,01016 u.');
+    if (A.ok('delta_m')) m.push('La tranche manquante au-dessus des produits est marquée en rose « masse disparue » ; Δm = Σm(produits) − Σm(réactifs) = −0,01889 u < 0.');
+    if (A.ok('energie')) m.push('La tranche s’allume en jaune : ΔE = Δm·c² = −0,01889 × 931,5 ≈ −17,6 MeV.');
+    if (A.ok('conclusion')) m.push('Encadré vert : ΔE < 0, énergie libérée, E_lib = |ΔE| ≈ 17,6 MeV ; en rose : E_lib est positive.');
+    return m.join(' ');
+  },
+  finBulle: () => 'Les produits pèsent moins : Δm < 0, ΔE < 0, et Elib = |ΔE| ≈ 17,6 MeV.',
+  explication: { defaut: [
+    { repere: 'equation', texte: 'La fusion du deutérium et du tritium.' },
+    { repere: 'axe_coupe', texte: 'L’axe est coupé : on zoome, sinon la différence serait invisible.' },
+    { repere: 'masse_reactifs', texte: 'Avant : 5,02905 u.' },
+    { repere: 'masse_produits', texte: 'Après : 5,01016 u, un peu moins.' },
+    { repere: 'tranche', texte: 'La masse disparue : Δm = −0,01889 u.' },
+    { repere: 'energie', texte: 'Elle devient de l’énergie : ΔE = Δm·c² ≈ −17,6 MeV.' },
+    { repere: 'conclusion', texte: 'ΔE < 0 : la réaction libère 17,6 MeV ; E_lib est toujours positive.' },
+  ] },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

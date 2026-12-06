@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>u_b se lit sur la pente de i(t) — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/dipole-rl-tableau/rl.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="En haut, le courant i(t) en segments (montée, palier, descente) tracé en vert avec le triangle de pente orange ; en bas, la tension u_b(t) de la bobine réelle tracée en violet, segment par segment ; à droite, la colonne « Lecture »"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rl-tableau/commun.js"></script>
+<script src="/media/simulations/physics/dipole-rl-tableau/exposants.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * Banque « phys_ch7_dipole_RL », compétence C1 (RL1) : u_b = L·di/dt + r·i se lit sur la PENTE de i(t).
+ * Bobine RÉELLE : L = 0,1 H, r = 10 Ω. Courant en segments (valeurs exactes) :
+ *   montée   0 → 10 ms : i de 0 à 0,2 A, di/dt = 0,2/0,01 = 20 A/s  → u_b = 0,1 × 20 + 10·i = 2 + 10·i : de 2 V à 4 V ;
+ *   palier  10 → 20 ms : i = 0,2 A,       di/dt = 0                 → u_b = r·i = 2 V ;
+ *   descente 20 → 25 ms : i de 0,2 à 0,   di/dt = −0,2/0,005 = −40 A/s → u_b = −4 + 10·i : de −2 V à −4 V ;
+ *   ensuite i = 0 : u_b = 0.
+ * Ce que la page montre autrement que les diapositives (triangle.html : bobine idéale, u_b en créneaux) : le terme r·i
+ * fait pencher u_b pendant la montée et la descente, et u_b SAUTE aux changements de pente alors que i ne saute pas.
+ * Moments : montee, palier, descente, fin. Couleurs (lexique) : i vert, u_b violet, pente orange, résultat vert, piège rose.
+ */
+const { fr } = window.Tableau;
+const G = window.Lexique.physique.GRANDEURS;            // i : vert ; u_b : violet
+const L = 0.1, r = 10;
+const SEG = [
+  { nom: 'montee', t0: 0, t1: 10, i0: 0, i1: 0.2 },
+  { nom: 'palier', t0: 10, t1: 20, i0: 0.2, i1: 0.2 },
+  { nom: 'descente', t0: 20, t1: 25, i0: 0.2, i1: 0 },
+  { nom: 'zero', t0: 25, t1: 30, i0: 0, i1: 0 },
+];
+const pente = s => (s.i1 - s.i0) / ((s.t1 - s.t0) / 1000);   // A/s
+const iT = t => { const s = SEG.find(g => t <= g.t1) || SEG[3]; return s.i0 + (s.i1 - s.i0) * (t - s.t0) / (s.t1 - s.t0); };
+const ubSeg = (s, t) => L * pente(s) + r * (s.i0 + (s.i1 - s.i0) * (t - s.t0) / (s.t1 - s.t0));
+
+/* ── Géométrie (cadre 760 × 420) ── */
+const OX = 70, TMAX = 30, LX = 400;
+const OI = 178, KI = 520;                // i : 0 → 0,25 A sur 130
+const OU = 302, KU = 21;                 // u_b : −4,5 → +4,5 V
+const PX = t => OX + t * LX / TMAX, PI_ = i => OI - i * KI, PU = u => OU - u * KU;
+const CX = 506, CW = 246;                // colonne « Lecture »
+const lire = (c, y, s, o = {}) => c.texte(s, CX + 8, y, { couleur: 'blanc', taille: 17, max: CW - 14, ...o });
+
+function segmentI(c, s) {
+  c.courbe(u => { const t = s.t0 + u * (s.t1 - s.t0); return [PX(t), PI_(iT(t))]; }, 40, { couleur: G.i, largeur: 3, duree: .8, net: true });
+}
+function segmentU(c, s) {
+  c.courbe(u => { const t = s.t0 + u * (s.t1 - s.t0); return [PX(t), PU(ubSeg(s, t))]; }, 40, { couleur: G.u_b, largeur: 3, duree: .8, net: true });
+}
+function triangle(c, s, etiq) {
+  const xa = PX(s.t0), xb = PX(s.t1), ya = PI_(s.i0), yb = PI_(s.i1);
+  c.ligne(xa, ya, xb, ya, { couleur: 'orange', largeur: 1.8, pointille: [6, 5] });
+  c.ligne(xb, ya, xb, yb, { couleur: 'orange', largeur: 1.8, pointille: [6, 5] });
+  c.texte(etiq.dt, (xa + xb) / 2 + (s.i1 > s.i0 ? 22 : 0), ya - 9, { couleur: 'orange', taille: 15, align: 'center' });
+  c.texte(etiq.di, xb + 6, (ya + yb) / 2 + 5, { couleur: 'orange', taille: 15 });
+}
+function sautU(c, t, ua, ub) { c.ligne(PX(t), PU(ua), PX(t), PU(ub), { couleur: 'rose', largeur: 1.4, pointille: [3, 4] }); }
+
+function dessiner(c, api) {
+  c.texte('u_b se lit sur la pente de i(t)', 14, 24, { couleur: 'jaune', taille: 20, duree: .7 });
+  // axes du courant
+  const yi = []; for (let v = .05; v <= .25 + 1e-9; v += .05) yi.push([(OI - PI_(v)) / 138, Math.abs(v - .1) < 1e-9 || Math.abs(v - .2) < 1e-9 ? fr(v, 1) : null]);
+  c.axe(OX, OI, OX + LX + 18, OI, [], { taille: 14 });
+  c.axe(OX, OI, OX, OI - 138, yi, { taille: 14, vertical: true });
+  c.texte('i (A)', OX + 10, OI - 124, { couleur: G.i, taille: 16 });
+  // axes de la tension
+  const yu = []; for (let v = -4; v <= 4; v++) if (v) yu.push([(OU - PU(v)) / 100, v % 2 === 0 ? String(v) : null]);
+  const tg = []; for (let k = 5; k <= TMAX; k += 5) tg.push([(PX(k) - OX) / (LX + 18), k % 10 === 0 ? String(k) : null]);
+  c.ligne(OX, PU(-4.6), OX, PU(4.6), { couleur: 'faible', largeur: 1.6, duree: .2 });
+  c.axe(OX, OU, OX + LX + 18, OU, tg, { taille: 14 });
+  for (const [f, lib] of yu) { const y = OU - f * 100; c.ligne(OX - 5, y, OX + 5, y, { couleur: 'faible', largeur: 1.4, duree: .03 }); if (lib) c.texte(lib, OX - 10, y + 5, { couleur: 'faible', taille: 14, align: 'right', duree: .1 }); }
+  c.texte('u_b (V)', OX + 10, PU(4.6) + 4, { couleur: G.u_b, taille: 16 });
+  c.texte('t (ms)', OX + LX + 18, OU + 38, { couleur: 'blanc', taille: 15, align: 'right' });
+  for (const t of [10, 20, 25]) c.ligne(PX(t), OI - 130, PX(t), PU(-4.6), { couleur: 'tresfaible', largeur: 1, pointille: [4, 6], duree: .15 });
+  // colonne
+  c.rect(CX, 38, CW, 374, { couleur: 'tresfaible', arrondi: 10, duree: .4 });
+  lire(c, 74, 'u_b = L·⟦di|dt⟧ + r·i', { couleur: 'jaune', taille: 19 });
+  lire(c, 108, 'L = 0,1 H ; r = 10 Ω', { couleur: 'blanc', taille: 16 });
+  c.pause(.3);
+
+  // 1. montée
+  const [m, p, d, z] = SEG;
+  segmentI(c, m); triangle(c, m, { dt: 'Δt = 10 ms', di: 'Δi = 0,2 A' });
+  lire(c, 146, 'montée : ⟦di|dt⟧ = ⟦0,2|0,01⟧ = 20 A/s', { couleur: 'orange', taille: 16 });
+  segmentU(c, m);
+  lire(c, 178, 'u_b = 0,1 × 20 + 10·i', { taille: 16 });
+  lire(c, 200, 'de 2 V à 4 V', { couleur: 'vert', taille: 17 });
+  api.marque(c, 'montee');
+  c.pause(.5);
+  // 2. palier
+  segmentI(c, p);
+  lire(c, 236, 'palier : ⟦di|dt⟧ = 0', { couleur: 'orange', taille: 16 });
+  sautU(c, 10, 4, 2); segmentU(c, p);
+  lire(c, 268, 'u_b = r·i = 10 × 0,2 = 2 V', { couleur: 'vert', taille: 16 });
+  api.marque(c, 'palier');
+  c.pause(.5);
+  // 3. descente
+  segmentI(c, d); triangle(c, d, { dt: 'Δt = 5 ms', di: 'Δi = −0,2 A' });
+  lire(c, 306, 'descente : ⟦di|dt⟧ = −40 A/s', { couleur: 'orange', taille: 16 });
+  sautU(c, 20, 2, -2); segmentU(c, d); sautU(c, 25, -4, 0); segmentI(c, z); segmentU(c, z);
+  lire(c, 338, 'u_b = −4 + 10·i', { taille: 16 });
+  lire(c, 360, 'de −2 V à −4 V', { couleur: 'vert', taille: 17 });
+  api.marque(c, 'descente');
+  c.pause(.4);
+  lire(c, 396, '⚠ i ne saute pas, u_b si', { couleur: 'rose', taille: 17 });
+  reperes(c);
+}
+function reperes(c) {
+  c.repere('courbe_i', OX, OI - 120, LX, 124, 'le courant i(t) : montée, palier, descente');
+  c.repere('courbe_ub', OX, PU(4.5), LX, PU(-4.5) - PU(4.5), 'la tension u_b(t) de la bobine réelle');
+  c.repere('montee', PX(0), PU(4.5), PX(10) - PX(0), PU(-1) - PU(4.5), 'la montée : di/dt = 20 A/s, u_b de 2 V à 4 V');
+  c.repere('palier', PX(10), PI_(.25), PX(20) - PX(10), PU(1) - PI_(.25), 'le palier : di/dt = 0, u_b = r·i = 2 V');
+  c.repere('descente', PX(20), PI_(.25), PX(25) - PX(20), PU(-4.5) - PI_(.25), 'la descente : di/dt = −40 A/s, u_b de −2 V à −4 V');
+  c.repere('lecture', CX, 38, CW, 374, 'la colonne « Lecture » : les calculs de chaque segment');
+}
+
+BanqueRL.page({
+  id: 'banque_rl_ub_pente', titre: 'u_b se lit sur la pente de i(t)',
+  VUES: { pente: ['montee', 'palier', 'descente', 'fin'] },
+  MOTIFS: { montee: 'la montée : di/dt = 20 A/s, u_b de 2 V à 4 V', palier: 'le palier : u_b = r·i = 2 V', descente: 'la descente : di/dt = −40 A/s', fin: 'tout est écrit' },
+  ouverture: 'La craie trace i(t) segment par segment, et u_b dessous…',
+  dessiner,
+  conclusion: () => 'u_b = L·di/dt + r·i : montée (20 A/s) → u_b de 2 V à 4 V ; palier → u_b = r·i = 2 V ; descente (−40 A/s) → u_b de −2 V à −4 V. i ne saute jamais, u_b saute quand la pente change.',
+  voit: api => {
+    const L_ = [];
+    if (api.vu('montee')) L_.push('montée de i de 0 à 0,2 A en 10 ms (triangle de pente orange, di/dt = 20 A/s) ; u_b violet monte de 2 V à 4 V (u_b = 0,1 × 20 + 10·i)');
+    if (api.vu('palier')) L_.push('palier i = 0,2 A (di/dt = 0) ; u_b saute à 2 V = r·i');
+    if (api.vu('descente')) L_.push('descente de 0,2 A à 0 en 5 ms (di/dt = −40 A/s) ; u_b saute à −2 V puis va à −4 V, puis revient à 0 ; « i ne saute pas, u_b si » en rose');
+    return 'Bobine réelle L = 0,1 H, r = 10 Ω ; axes : t (ms) de 0 à 30, i (A) de 0 à 0,25, u_b (V) de −4,5 à 4,5. ' + (L_.length ? `Au tableau : ${L_.join(' ; ')}.` : 'Seuls les axes sont tracés.');
+  },
+  texte: 'Bobine réelle (L = 0,1 H, r = 10 Ω) traversée par un courant en segments. u_b = L·di/dt + r·i : montée de 0 à 0,2 A en 10 ms, di/dt = 20 A/s, u_b va de 2 V à 4 V ; palier à 0,2 A, u_b = r·i = 2 V ; descente en 5 ms, di/dt = −40 A/s, u_b va de −2 V à −4 V. i est continue, u_b saute à chaque changement de pente.',
+  parametres: () => ({ L_H: L, r_ohm: r, pente_montee_A_s: 20, pente_descente_A_s: -40 }),
+  explication: { pente: [
+    { repere: 'montee', texte: 'Montée : di/dt = 0,2/0,01 = 20 A/s ; u_b = 0,1 × 20 + 10·i, de 2 V à 4 V.' },
+    { repere: 'palier', texte: 'Palier : di/dt = 0, donc u_b = r·i = 10 × 0,2 = 2 V.' },
+    { repere: 'descente', texte: 'Descente : di/dt = −40 A/s ; u_b = −4 + 10·i, de −2 V à −4 V.' },
+  ] },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

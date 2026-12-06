@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Formes composées : faire apparaître u’</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Calcul à la craie : u souligné, sa dérivée dans une bulle, le nombre qui manque, la primitive encadrée en vert, puis la vérification en dérivant"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch4_primitives/outils.js"></script>
+<script>
+/*
+ * Banque des visuels, cours « Fonctions primitives » (math_ch4_primitives), compétences K5 et K6.
+ * Vues :
+ *   ?vue=apparaitre : f(x) = x²(x³ + 2)⁴ sur ℝ ; u = x³ + 2 souligné, bulle u’ = 3x², « il manque 3 », f = (1/3)·u’u⁴,
+ *                     F = (x³ + 2)⁵/15, puis la vérification F’ = f. Moments : enonce, u, bulle, manque, forme,
+ *                     primitive, verification. Repères : enonce, u, bulle, manque, forme, primitive, verification.
+ *   ?vue=pourquoi   : pourquoi « −1/u » et « 2√u » : on dérive −1/u et 2√u (même u = x² + 1), on lit à l’envers ;
+ *                     puis u’cos u → sin u, u’sin u → −cos u. Moments : carre, racine, trigo, retenir.
+ */
+const { rangee, allumer, encadrer, coche, ecrire, largeur } = window.BanquePrim;
+
+MathsTableau.page({ net: true,
+  id: 'banque_pr_formes', titre: 'Formes composées',
+  texte: 'Banque des visuels (math_ch4_primitives, K5-K6) : reconnaître u et u’, faire apparaître u’ en multipliant et divisant par un nombre, lire la primitive (u’uⁿ → uⁿ⁺¹/(n + 1), u’/u² → −1/u, u’/√u → 2√u, u’cos u → sin u, u’sin u → −cos u) et vérifier en dérivant.',
+  vues: {
+    apparaitre: {
+      titre: 'Faire apparaître u’ : il manque un nombre',
+      dessiner(c, K) {
+        // ligne de f, u souligné en rouge
+        const R = rangee(c, 30, 54, ['f(x) = x²(', { t: 'x³ + 2', couleur: 'blanc' }, ')⁴   sur ℝ'], { taille: 25 });
+        c.repere('enonce', 24, 24, R.x1, 42, 'la fonction f');
+        K.marque('enonce');
+        c.pause(.3);
+        const [ua, ub] = [R.pos[1].x, R.pos[1].x + R.pos[1].w];
+        c.ligne(ua + 2, 64, ub - 2, 64, { couleur: 'rouge', largeur: 2.6 });
+        c.texte('u', (ua + ub) / 2, 88, { couleur: 'rouge', taille: 20, align: 'center' });
+        c.repere('u', ua - 6, 28, ub - ua + 12, 66, 'u(x) = x³ + 2');
+        K.marque('u');
+        // bulle de u’
+        c.pause(.3);
+        const bx = 420, by = 30, sb = '(x³ + 2)’ = 3x²', wb = largeur(c, sb, 23) + 28;
+        c.rect(bx, by, wb, 44, { couleur: 'cyan', arrondi: 14, largeur: 2 });
+        c.texte(sb, bx + 14, by + 31, { couleur: 'cyan', taille: 23 });
+        c.fleche(bx - 4, by + 30, ub + 10, 60, { couleur: 'cyan', largeur: 1.8, tete: 8 });
+        c.repere('bulle', bx - 4, by - 4, wb + 8, 52, 'la bulle : u’(x) = 3x²');
+        K.marque('bulle');
+        // il manque 3 : x² allumé, 3x² allumé
+        c.pause(.3);
+        allumer(c, { pos: [{ x: 30 + largeur(c, 'f(x) = ', 25), w: largeur(c, 'x²', 25) }], y: 54, t: 25 }, 0);
+        allumer(c, { pos: [{ x: bx + 14 + largeur(c, '(x³ + 2)’ = ', 23), w: largeur(c, '3x²', 23) }], y: by + 31, t: 23 }, 0);
+        c.texte('on a x², il faut 3x² : il manque le nombre 3', 30, 140, { couleur: 'orange', taille: 22 });
+        c.repere('manque', 24, 116, 520, 34, 'il manque le nombre 3');
+        K.marque('manque');
+        // on multiplie et on divise par 3
+        c.pause(.4);
+        ecrire(c, 'f(x) = ⟦1|3⟧ × 3x²(x³ + 2)⁴ = ⟦1|3⟧ u’u⁴', 30, 210, { couleur: 'blanc', taille: 25 });
+        c.texte('forme u’uⁿ, n = 4', 560, 210, { couleur: 'jaune', taille: 23 });
+        c.repere('forme', 24, 176, 720, 50, 'f = (1/3) u’u⁴ : forme u’uⁿ');
+        K.marque('forme');
+        // la primitive
+        c.pause(.4);
+        const RP = rangee(c, 40, 288, ['F(x) = ⟦1|3⟧ × ⟦(x³ + 2)⁵|5⟧ = ⟦(x³ + 2)⁵|15⟧'], { taille: 25, couleur: 'vert' });
+        encadrer(c, RP, 'vert');
+        c.texte('(+ k)', RP.x1 + 22, 288, { couleur: 'faible', taille: 20 });
+        c.repere('primitive', 28, 250, RP.x1 + 80, 64, 'la primitive F');
+        K.marque('primitive');
+        // vérification en dérivant
+        c.pause(.4);
+        ecrire(c, 'Vérification : F’(x) = ⟦5 × 3x²(x³ + 2)⁴|15⟧ = x²(x³ + 2)⁴ = f(x)', 30, 372, { couleur: 'blanc', taille: 22 });
+        coche(c, 30 + largeur(c, 'Vérification : F’(x) = ⟦5 × 3x²(x³ + 2)⁴|15⟧ = x²(x³ + 2)⁴ = f(x)', 22) + 12, 368);
+        c.texte('⚠ On ne prête qu’un nombre : le 3 ; jamais x.', 30, 424, { couleur: 'rose', taille: 20 });
+        c.repere('verification', 24, 340, 730, 96, 'la vérification en dérivant');
+        K.marque('verification');
+      },
+      decrire: {
+        enonce: 'En haut : f(x) = x²(x³ + 2)⁴ sur ℝ.',
+        u: 'x³ + 2 est souligné en rouge, marqué « u ».',
+        bulle: 'Une bulle cyan à droite : (x³ + 2)’ = 3x², reliée à u par une flèche.',
+        manque: 'x² (dans f) et 3x² (dans la bulle) s’allument ; en orange : on a x², il faut 3x², il manque le nombre 3.',
+        forme: 'f(x) = (1/3) × 3x²(x³ + 2)⁴ = (1/3) u’u⁴ ; en jaune : forme u’uⁿ, n = 4.',
+        primitive: 'Encadrée en vert : F(x) = (1/3) × (x³ + 2)⁵/5 = (x³ + 2)⁵/15, (+ k).',
+        verification: 'Vérification : F’(x) = 5 × 3x²(x³ + 2)⁴/15 = x²(x³ + 2)⁴ = f(x), coche ; en rose : on ne prête qu’un nombre, jamais x.',
+      },
+      motifs: { enonce: 'f', u: 'u', bulle: 'la bulle u’', manque: 'le nombre qui manque', forme: 'la forme u’uⁿ', primitive: 'la primitive', verification: 'la vérification' },
+      explication: [
+        { repere: 'u', texte: 'On repère u, l’expression élevée à la puissance.' },
+        { repere: 'bulle', texte: 'On calcule u’ dans une bulle.' },
+        { repere: 'manque', texte: 'Il manque un nombre devant x² : 3.' },
+        { repere: 'forme', texte: 'On multiplie et on divise par 3 : f ne change pas.' },
+        { repere: 'primitive', texte: 'u’uⁿ a pour primitive uⁿ⁺¹ sur n + 1.' },
+        { repere: 'verification', texte: 'On vérifie en dérivant F.' },
+      ],
+    },
+    pourquoi: {
+      titre: 'Pourquoi −1/u et 2√u ? On dérive, on lit à l’envers',
+      dessiner(c, K) {
+        c.texte('u(x) = x² + 1   ;   u’(x) = 2x', 30, 44, { couleur: 'jaune', taille: 23 });
+        // colonne gauche : u’/u²
+        c.pause(.3);
+        c.texte('Un carré en bas', 30, 98, { couleur: 'cyan', taille: 22 });
+        ecrire(c, '(⟦1|u⟧)’ = −⟦u’|u²⟧', 30, 152, { couleur: 'blanc', taille: 24 });
+        ecrire(c, 'donc (−⟦1|u⟧)’ = ⟦u’|u²⟧', 30, 214, { couleur: 'blanc', taille: 24 });
+        const R1 = rangee(c, 40, 280, ['⟦u’|u²⟧  →  −⟦1|u⟧'], { taille: 25, couleur: 'vert' });
+        encadrer(c, R1, 'vert');
+        ecrire(c, 'ex. : ⟦2x|(x² + 1)²⟧  →  −⟦1|x² + 1⟧', 30, 352, { couleur: 'blanc', taille: 22 });
+        c.repere('carre', 24, 76, 340, 300, 'u’/u² → −1/u');
+        K.marque('carre');
+        // colonne droite : u’/√u
+        c.pause(.4);
+        c.ligne(388, 80, 388, 372, { couleur: 'tresfaible', largeur: 1.4 });
+        c.texte('Une racine en bas', 410, 98, { couleur: 'cyan', taille: 22 });
+        ecrire(c, '(√u)’ = ⟦u’|2√u⟧', 410, 152, { couleur: 'blanc', taille: 24 });
+        ecrire(c, 'donc (2√u)’ = ⟦u’|√u⟧', 410, 214, { couleur: 'blanc', taille: 24 });
+        const R2 = rangee(c, 420, 280, ['⟦u’|√u⟧  →  2√u   (u > 0)'], { taille: 25, couleur: 'vert' });
+        encadrer(c, R2, 'vert');
+        ecrire(c, 'ex. : ⟦2x|√(x² + 1)⟧  →  2√(x² + 1)', 410, 352, { couleur: 'blanc', taille: 22 });
+        c.repere('racine', 404, 76, 350, 300, 'u’/√u → 2√u');
+        K.marque('racine');
+        // u’ cos u, u’ sin u
+        c.pause(.4);
+        c.texte('(sin u)’ = u’cos u  →  u’cos u a pour primitive sin u', 30, 416, { couleur: 'blanc', taille: 21 });
+        c.texte('(cos u)’ = −u’sin u  →  u’sin u a pour primitive −cos u', 30, 452, { couleur: 'blanc', taille: 21 });
+        c.repere('trigo', 24, 394, 700, 68, 'u’cos u → sin u ; u’sin u → −cos u');
+        K.marque('trigo');
+        c.pause(.3);
+        c.texte('⚠ Le moins de −⟦1|u⟧ et de −cos u, le 2 de 2√u : on les retrouve en dérivant.', 30, 500, { couleur: 'rose', taille: 20, max: 720 });
+        c.repere('retenir', 24, 478, 720, 32, 'les pièges');
+        K.marque('retenir');
+      },
+      decrire: {
+        carre: 'À gauche (« Un carré en bas ») : (1/u)’ = −u’/u², donc (−1/u)’ = u’/u² ; encadré vert : u’/u² → −1/u ; exemple 2x/(x² + 1)² → −1/(x² + 1).',
+        racine: 'À droite (« Une racine en bas ») : (√u)’ = u’/(2√u), donc (2√u)’ = u’/√u ; encadré vert : u’/√u → 2√u (u > 0) ; exemple 2x/√(x² + 1) → 2√(x² + 1).',
+        trigo: 'En bas : (sin u)’ = u’cos u donc u’cos u a pour primitive sin u ; (cos u)’ = −u’sin u donc u’sin u a pour primitive −cos u.',
+        retenir: 'En rose : le moins de −1/u et de −cos u, le 2 de 2√u se retrouvent en dérivant.',
+      },
+      motifs: { carre: 'u’/u²', racine: 'u’/√u', trigo: 'u’cos u et u’sin u', retenir: 'les pièges' },
+      explication: [
+        { repere: 'carre', texte: 'La dérivée de 1/u a un moins : la primitive de u’/u² est −1/u.' },
+        { repere: 'racine', texte: 'La dérivée de √u a un 2 en bas : la primitive de u’/√u est 2√u.' },
+        { repere: 'trigo', texte: 'Même idée pour cos u et sin u.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

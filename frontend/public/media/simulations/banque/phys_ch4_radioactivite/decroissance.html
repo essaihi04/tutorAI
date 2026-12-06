@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demi-vies et datation : glisse le point — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/radioactivite-tableau/radio.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Courbe de décroissance calculée exactement ; un point se glisse sur la courbe et les valeurs lues s’écrivent à côté"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/commun.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (phys_ch4_radioactivite) — une courbe CALCULÉE et un point qu’on glisse (Tableau.glisser) :
+ *  ?vue=demi_vies (C6, C7) : iode 131, N(t) = N₀·e^(−λt), N₀ = 8,0·10²⁰, t½ = 8 jours. La lecture seule fait glisser
+ *    le point jusqu’à t½, 2t½, 3t½ (chaque demi-vie s’allume sur l’axe, numérotée) ; n = t/t½, N = N₀/2ⁿ et deux
+ *    barres collées (restants / désintégrés, en %) suivent le point.
+ *  ?vue=datation (C9) : carbone 14, t½ = 5730 ans ; on glisse le rapport mesuré a/a₀ sur l’axe vertical, on descend
+ *    à l’âge ; t = (1/λ)·ln(a₀/a) s’écrit à côté (a/a₀ = 0,60 → t ≈ 4,22·10³ ans).
+ */
+const { fr, glisser } = window.Tableau;
+const BR = window.BanqueRadio, clamp = BR.clamp, lisse = BR.lisse;
+const $ = id => document.getElementById(id);
+const demande = new URLSearchParams(location.search).get('vue');
+const vue = demande === 'datation' ? 'datation' : 'demi_vies';
+const LN2 = Math.LN2;
+const G = { x0: 70, y0: 330, x1: 440, y1: 80 };          // repère : origine (x0, y0), haut-droite (x1, y1)
+const sup = n => String(n).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const sci = (v, d = 2) => { const e = Math.floor(Math.log10(v)), m = v / 10 ** e; return `${fr(m, d)}·10${sup(e)}`; };
+let libre = null;                                        // valeur posée par la poignée (t en jours, ou rapport a/a₀)
+
+/* ═════════════ Vue « demi-vies » ═════════════ */
+const D = { N0: 8, th: 8, tmax: 40, nmax: 9 };
+const X = t => G.x0 + (G.x1 - G.x0) * t / D.tmax, Y = n => G.y0 - (G.y0 - G.y1) * n / D.nmax;
+const Nde = t => D.N0 * Math.exp(-LN2 / D.th * t);
+const MD = { courbe: 3.2, un_t_demi: 5.4, deux_t_demi: 7.8, trois_t_demi: 10.2, formule: 12.0, fin: 14.0 };
+const MOTD = { courbe: 'la courbe N(t) calculée', un_t_demi: 't = t½ : il reste N₀/2', deux_t_demi: 't = 2t½ : il reste N₀/4', trois_t_demi: 't = 3t½ : il reste N₀/8', formule: 'N = N₀/2ⁿ', fin: 'fin' };
+function tPoint(S) {
+  if (libre != null) return libre;
+  const t = S.fait ? 1e9 : S.t, seg = [[3.6, 5.2, 0, 8], [6.0, 7.6, 8, 16], [8.4, 10.0, 16, 24]];
+  let v = 0; for (const [a, b, u, w] of seg) { if (t >= b) v = w; else if (t > a) { v = u + (w - u) * lisse((t - a) / (b - a)); break; } else break; }
+  return v;
+}
+function dessinerDemiVies(c, S) {
+  const ctx = c.ctx;
+  c.texte('Demi-vies : glisse le point sur la courbe', 24, 32, { couleur: 'jaune', taille: 24 });
+  c.depuis(.2);
+  c.axe(G.x0, G.y0, G.x1 + 18, G.y0, [0, 8, 16, 24, 32, 40].map(v => [(X(v) - G.x0) / (G.x1 + 18 - G.x0), String(v)]), { taille: 16 });
+  c.axe(G.x0, G.y0, G.x0, G.y1 - 18, [0, 2, 4, 6, 8].map(v => [(G.y0 - Y(v)) / (G.y0 - G.y1 + 18), String(v)]), { taille: 16, vertical: true });
+  c.texte('t (jours)', G.x1 - 30, G.y0 + 44, { couleur: 'faible', taille: 17 });
+  c.texte('N (10²⁰ noyaux)', G.x0 + 10, G.y1 - 22, { couleur: 'faible', taille: 17 });
+  window.OndesTableau.Net.courbe(c, u => [X(u * D.tmax), Y(Nde(u * D.tmax))], 160, { couleur: 'cyan', largeur: 3 });
+  c.texte('N₀', G.x0 + 14, Y(8) + 2, { couleur: 'cyan', taille: 18 });
+  c.repere('courbe', G.x0, G.y1, G.x1 - G.x0, G.y0 - G.y1, 'la courbe N(t)');
+  const t = tPoint(S), N = Nde(t), n = t / D.th;
+  c.direct(() => {
+    // les demi-vies parcourues s’allument sur l’axe, numérotées (règle 16)
+    const k = Math.min(5, Math.floor(n + 1e-6));
+    for (let i = 0; i < k; i++) {
+      BR.allume(ctx, X(i * D.th) + 2, G.y0 - 20, X(D.th) - G.x0 - 4, 20, i === k - 1);
+      c.texte(`${i + 1}`, (X(i * D.th) + X((i + 1) * D.th)) / 2, G.y0 - 4, { couleur: 'jaune', taille: 16, align: 'center' });
+    }
+    if (S.t < 3.4 && libre == null && !S.fait) return;
+    // pointillés de lecture (orange) et le point (jaune)
+    c.ligne(X(t), G.y0, X(t), Y(N), { couleur: 'orange', largeur: 1.6, pointille: [6, 5] });
+    c.ligne(G.x0, Y(N), X(t), Y(N), { couleur: 'orange', largeur: 1.6, pointille: [6, 5] });
+    window.OndesTableau.Net.perle(ctx, X(t), Y(N), 9);
+    c.repere('point', X(t) - 14, Y(N) - 14, 28, 28, 'le point lu (à glisser)');
+    // les valeurs lues
+    const xt = 476;
+    c.texte(`t = ${fr(t, 1)} jours`, xt, 92, { couleur: 'blanc', taille: 22 });
+    c.texte(`n = ⟦t|t½⟧ = ${fr(n, 2)}`, xt, 136, { couleur: 'blanc', taille: 22 });
+    c.texte(`N = ⟦N₀|2ⁿ⟧ = ${fr(N, 2)}·10²⁰`, xt, 196, { couleur: 'vert', taille: 22 });
+    c.repere('valeurs', xt - 6, 70, 280, 150, 'les valeurs lues');
+    // deux barres collées : restants / désintégrés (en % de N₀)
+    const pr = 100 * N / D.N0, pd = 100 - pr, bx = 604, by = 360, bw = 64, bh = 120;
+    const barre = (x, p, col) => { ctx.save(); const g = ctx.createLinearGradient(0, by - bh, 0, by); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); ctx.fillStyle = g; ctx.fillRect(x, by - bh * p / 100, bw, bh * p / 100); ctx.restore(); };
+    barre(bx, pr, ['#d8b4fe', '#7e22ce']); barre(bx + bw, pd, ['#cbd5e1', '#475569']);
+    c.rect(bx, by - bh, 2 * bw, bh, { couleur: 'faible', largeur: 1.2, arrondi: 2 });
+    c.texte(`${fr(pr, 1)} %`, bx + bw / 2, by - bh * pr / 100 - 8, { couleur: 'violet', taille: 18, align: 'center' });
+    c.texte(`${fr(pd, 1)} %`, bx + bw * 1.5, by - bh * pd / 100 - 8, { couleur: 'blanc', taille: 18, align: 'center' });
+    c.texte('restants', bx + bw / 2, by + 22, { couleur: 'violet', taille: 16, align: 'center' });
+    c.texte('désintégrés', bx + bw * 1.5, by + 42, { couleur: 'faible', taille: 16, align: 'center' });
+    c.repere('barres', bx - 4, by - bh - 30, 2 * bw + 8, bh + 80, 'restants et désintégrés en %');
+  });
+  c.depuis(MD.trois_t_demi + .2);
+  c.texte('à chaque t½ :', 476, 290, { couleur: 'jaune', taille: 20 });
+  c.texte('N ÷ 2', 476, 320, { couleur: 'jaune', taille: 22 });
+  c.texte('⚠ après 2 t½ il reste 25 % (et non 0 %)', 250, 410, { couleur: 'rose', taille: 19, align: 'center' });
+}
+
+/* ═════════════ Vue « datation » ═════════════ */
+const C = { th: 5730, tmax: 20000 };
+const Xd = t => G.x0 + (G.x1 - G.x0) * t / C.tmax, Yd = r => G.y0 - (G.y0 - G.y1) * r / 1.1;
+const ageDe = r => C.th / LN2 * Math.log(1 / r);
+const MC = { courbe: 3.2, lecture: 6.0, age_lu: 7.2, relation: 9.0, lambda: 10.8, calcul: 12.8, piege: 14.4, fin: 15.6 };
+const MOTC = { courbe: 'la courbe a/a₀ du carbone 14', lecture: 'le rapport mesuré a/a₀ = 0,60', age_lu: 'l’âge lu sur l’axe du temps', relation: 't = (1/λ)·ln(a₀/a)', lambda: 'λ = ln2/t½', calcul: 'l’âge calculé', piege: 'le piège du rapport inversé', fin: 'fin' };
+function rPoint(S) {
+  if (libre != null) return libre;
+  const t = S.fait ? 1e9 : S.t; return t <= 3.6 ? 1 : 1 - .4 * lisse((t - 3.6) / 2.2);
+}
+function dessinerDatation(c, S, vu) {
+  const ctx = c.ctx;
+  c.texte('Dater au carbone 14 : glisse le rapport mesuré', 24, 32, { couleur: 'jaune', taille: 24 });
+  c.depuis(.2);
+  c.axe(G.x0, G.y0, G.x1 + 18, G.y0, [0, 5000, 10000, 15000, 20000].map(v => [(Xd(v) - G.x0) / (G.x1 + 18 - G.x0), String(v / 1000).replace('.', ',')]), { taille: 16 });
+  c.axe(G.x0, G.y0, G.x0, G.y1 - 18, [0, .2, .4, .6, .8, 1].map(v => [(G.y0 - Yd(v)) / (G.y0 - G.y1 + 18), fr(v, 1)]), { taille: 16, vertical: true });
+  c.texte('t (10³ ans)', G.x1 - 40, G.y0 + 44, { couleur: 'faible', taille: 17 });
+  c.texte('⟦a|a₀⟧', G.x0 + 10, G.y1 - 22, { couleur: 'faible', taille: 17 });
+  window.OndesTableau.Net.courbe(c, u => [Xd(u * C.tmax), Yd(Math.exp(-LN2 / C.th * u * C.tmax))], 160, { couleur: 'cyan', largeur: 3 });
+  c.repere('courbe', G.x0, G.y1, G.x1 - G.x0, G.y0 - G.y1, 'la courbe a/a₀');
+  const r = rPoint(S), t = ageDe(r);
+  c.direct(() => {
+    if (S.t < 3.4 && libre == null && !S.fait) return;
+    const enCours = libre == null && !S.fait && S.t < MC.lecture;
+    c.ligne(G.x0, Yd(r), Xd(t), Yd(r), { couleur: 'orange', largeur: 1.8, pointille: [6, 5] });
+    window.OndesTableau.Net.perle(ctx, G.x0, Yd(r), 9);
+    c.texte(fr(r, 2), G.x0 + 14, Yd(r) - 10, { couleur: 'jaune', taille: 18 });
+    c.repere('rapport', G.x0 - 14, Yd(r) - 14, 28, 28, 'le rapport mesuré (à glisser)');
+    const desc = libre != null || S.fait ? 1 : clamp((S.t - 6.2) / .8);
+    if (!enCours && desc > 0) {
+      const yb = Yd(r) + (G.y0 - Yd(r)) * desc;
+      c.ligne(Xd(t), Yd(r), Xd(t), yb, { couleur: 'orange', largeur: 1.8, pointille: [6, 5] });
+      if (desc >= 1) { window.OndesTableau.Net.perle(ctx, Xd(t), G.y0, 7); c.texte(`t ≈ ${fr(t / 1000, 2)}·10³ ans`, Xd(t) + 10, G.y0 - 12, { couleur: 'vert', taille: 18 }); }
+    }
+    c.repere('age', Xd(t) - 14, G.y0 - 30, 160, 34, 'l’âge lu');
+  });
+  const xt = 470;
+  c.depuis(MC.age_lu + .2);
+  c.texte('t = ⟦1|λ⟧·ln⟦a₀|a⟧', xt, 100, { couleur: 'jaune', taille: 24 });
+  c.repere('relation', xt - 6, 66, 260, 54, 'la relation de datation');
+  c.depuis(MC.relation + .2);
+  c.texte(`λ = ⟦ln2|t½⟧ = ${sci(LN2 / C.th, 2)} an⁻¹`, xt, 170, { couleur: 'blanc', taille: 22 });
+  c.repere('lambda', xt - 6, 136, 280, 54, 'la constante radioactive');
+  c.depuis(MC.lambda + .2);
+  c.direct(() => {
+    if (!(S.fait || S.t >= MC.lambda + .2 || libre != null)) return;
+    c.texte(`⟦a₀|a⟧ = ⟦1|${fr(r, 2)}⟧ = ${fr(1 / r, 2)}`, xt, 240, { couleur: 'blanc', taille: 22 });
+    c.texte(`t = ${fr(t, 0)} ans`, xt, 300, { couleur: 'vert', taille: 26 });
+    c.repere('calcul', xt - 6, 206, 280, 106, 'le calcul de l’âge');
+  });
+  c.depuis(MC.calcul + .2);
+  c.texte('⚠ ln⟦a₀|a⟧ et non ln⟦a|a₀⟧ : sinon t < 0', xt, 368, { couleur: 'rose', taille: 19 });
+}
+
+/* ═════════════ Moteur, poignée, protocole ═════════════ */
+const dem = vue === 'demi_vies';
+const moteur = BR.moteur({ id: 'banque_radio_' + vue, titre: dem ? 'Demi-vies : glisse le point' : 'Datation au carbone 14', canvas: $('canvas'), bouton: $('run'), bulle: $('feedback'),
+  moments: dem ? MD : MC, motifs: dem ? MOTD : MOTC, fin: dem ? MD.fin : MC.fin, vue,
+  variantes: [{ id: 'demi_vies', label: 'demi-vies' }, { id: 'datation', label: 'datation' }],
+  dessiner: (c, S, vu) => (dem ? dessinerDemiVies(c, S, vu) : dessinerDatation(c, S, vu)),
+  accueil: dem ? 'Lance, ou glisse toi-même le point sur la courbe.' : 'Lance, ou glisse toi-même le rapport mesuré a/a₀.',
+  conclusion: dem ? 'À chaque demi-vie, le nombre de noyaux restants est divisé par 2 : N = N₀/2ⁿ.' : 't = (1/λ)·ln(a₀/a) : pour a/a₀ = 0,60, t ≈ 4,22·10³ ans.',
+  texte: dem ? 'Iode 131 : N(t) = N₀·e^(−λt), N₀ = 8,0·10²⁰, t½ = 8 jours ; à t½, 2t½, 3t½ il reste N₀/2, N₀/4, N₀/8 ; n = t/t½, N = N₀/2ⁿ ; barres restants/désintégrés en %. Poignée : le point sur la courbe.'
+    : 'Carbone 14, t½ = 5730 ans : rapport mesuré a/a₀ → âge ; t = (1/λ)·ln(a₀/a), λ = ln2/t½ = 1,21·10⁻⁴ an⁻¹ ; a/a₀ = 0,60 → t ≈ 4223 ans. Poignée : le rapport a/a₀.',
+  parametres: () => (dem ? { t_jours: libre } : { rapport: libre }),
+  commandesEnPlus: ['set_parameters'],
+  schemaEnPlus: { set_parameters: dem ? { t_jours: '0..40, date du point sur la courbe' } : { rapport: '0.05..1, rapport mesuré a/a₀' } },
+  executerEnPlus: (cmd, p) => { if (cmd === 'set_parameters') poser(dem ? +p.t_jours : +p.rapport, 'tuteur'); },
+  ceQuiSeVoit: (S, vu) => {
+    if (dem) {
+      const t = tPoint(S), N = Nde(t);
+      return `Courbe N(t) calculée (iode 131, t½ = 8 jours, N₀ = 8,0·10²⁰). Point à t = ${fr(t, 1)} jours : n = ${fr(t / 8, 2)} demi-vies, N = ${fr(N, 2)}·10²⁰, ${fr(100 * N / 8, 1)} % restants, ${fr(100 - 100 * N / 8, 1)} % désintégrés.` + (libre != null ? ' Point placé à la main.' : '');
+    }
+    const r = rPoint(S);
+    return `Courbe a/a₀ du carbone 14 (t½ = 5730 ans). Rapport mesuré a/a₀ = ${fr(r, 2)} → âge t = ${fr(ageDe(r), 0)} ans.` + (vu('calcul') || libre != null ? ' Calcul écrit : t = (1/λ)·ln(a₀/a).' : '') + (libre != null ? ' Rapport placé à la main.' : '');
+  },
+  explication: dem ? { demi_vies: [
+    { repere: 'courbe', texte: 'La courbe N(t), calculée avec N₀·e^(−λt).' },
+    { repere: 'point', texte: 'Le point lu : sa date et son nombre de noyaux.' },
+    { repere: 'valeurs', texte: 'n demi-vies : N₀ divisé par 2 puissance n.' },
+    { repere: 'barres', texte: 'Restants et désintégrés font toujours cent pour cent.' },
+  ] } : { datation: [
+    { repere: 'rapport', texte: 'Le rapport mesuré a sur a zéro.' },
+    { repere: 'age', texte: 'On descend jusqu’à l’axe du temps : c’est l’âge.' },
+    { repere: 'relation', texte: 'La relation de datation.' },
+    { repere: 'calcul', texte: 'Le calcul : a zéro sur a est plus grand que un, donc t est positif.' },
+  ] } });
+const { S, scene, pont } = moteur;
+function poser(v, par) {
+  if (!Number.isFinite(v)) return;
+  libre = dem ? clamp(v, 0, 40) : clamp(v, .05, 1);
+  S.running = false; S.jusqua = null; S.fait = true; S.pause = false; $('run').textContent = 'Rejouer';
+  scene.sale = true; pont.noter('set_parameters', dem ? { t_jours: +libre.toFixed(1) } : { rapport: +libre.toFixed(2) }); pont.emettre();
+}
+const startAvant = $('run').onclick;
+$('run').onclick = () => { if (libre != null && !S.running) { libre = null; } startAvant(); };
+glisser($('canvas'), {
+  toucher: (px, py) => {
+    const [x, y] = scene.local(px, py);
+    if (dem) { const t = tPoint(S), N = Nde(t); return Math.hypot(x - X(t), y - Y(N)) < 26 || (y > G.y1 && y < G.y0 + 10 && x > G.x0 && x < G.x1 && Math.abs(y - Y(Nde((x - G.x0) / (G.x1 - G.x0) * D.tmax))) < 22) ? 'p' : null; }
+    const r = rPoint(S); return Math.hypot(x - G.x0, y - Yd(r)) < 26 || (Math.abs(x - G.x0) < 30 && y > G.y1 && y < G.y0) ? 'r' : null;
+  },
+  bouger: (id, px, py) => {
+    const [x, y] = scene.local(px, py);
+    if (dem) poser((x - G.x0) / (G.x1 - G.x0) * D.tmax, 'eleve');
+    else poser((G.y0 - y) / (G.y0 - G.y1) * 1.1, 'eleve');
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

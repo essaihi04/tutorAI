@@ -14,6 +14,7 @@
  *   jaune  #facc15 [250,204,21]  un atome de CARBONE (glucose = 6 billes jaunes en chaîne droite ; ses produits gardent ses billes)
  *   blanc  [235,240,245]         un atome d'HYDROGÈNE
  *   rouge  [235,85,70]           un atome d'OXYGÈNE (O₂, H₂O, CO₂, H₃O⁺, HO⁻)
+ *   jaune-orangé [251,191,36]     un POSITON (« e+ ») ; la particule α = 2 protons + 2 neutrons serrés
  *   rose   [244,114,182]         un PROTON / ion H⁺ (« H+ » écrit dessus) ; le proton du noyau atomique est le même
  *   bleu ciel [96,200,250]       un ÉLECTRON (« e− » écrit dessus)
  *   gris   [160,168,180]         un NEUTRON ; ADP (carte vide)
@@ -42,7 +43,7 @@
   /* Le code des couleurs des objets (voir l'en-tête). */
   const C = {
     carbone: [250, 204, 21], hydrogene: [235, 240, 245], oxygene: [235, 85, 70], azote: [96, 130, 240], phosphore: [240, 140, 60],
-    proton: [244, 114, 182], electron: [96, 200, 250], neutron: [160, 168, 180],
+    proton: [244, 114, 182], electron: [96, 200, 250], neutron: [160, 168, 180], positon: [251, 191, 36],
     atp: [250, 190, 60], adp: [150, 150, 150], pi: [240, 140, 60], adenosine: [150, 120, 200],
     nad: [34, 190, 220], fad: [110, 200, 90], coa: [110, 120, 230], proteine: T.proteine, calcium: [207, 219, 232],
   };
@@ -468,6 +469,20 @@
     bille(ctx, x, y, r, C.neutron, { alpha: a });
     if ((o.texte || o.nom != null) && r >= 6) etiquette(ctx, o.nom ?? 'n', x, y, { taille: o.taille ?? r * 1.3, couleur: '#111827', alpha: a });
   }
+  /** Un POSITON ⁰₁e (désintégration β⁺) : bille jaune-orangé de la taille de l'électron, marquée « e+ » (5 décembre 2026,
+   *  versé depuis la banque phys_ch4 : mêmes teintes que physics/radioactivite-tableau/desintegration.html). */
+  function positon(ctx, x, y, o = {}) {
+    const r = (o.r ?? 6) * (o.echelle ?? 1), a = o.alpha ?? 1;
+    bille(ctx, x, y, r, C.positon, { alpha: a });
+    if (o.texte !== false && r >= 5.5) etiquette(ctx, o.nom ?? 'e+', x, y, { taille: o.taille ?? Math.max(9, r * 1.5), couleur: '#3a1d00', alpha: a });
+  }
+  /** La PARTICULE α (⁴₂He) : 2 protons (roses) et 2 neutrons (gris) serrés en carré, en diagonale (5 décembre 2026).
+   *  o.r : rayon d'une bille (7), o.echelle, o.alpha. Renvoie { boite }. */
+  function particuleAlpha(ctx, x, y, o = {}) {
+    const r = (o.r ?? 7) * (o.echelle ?? 1), a = o.alpha ?? 1, d = r * .825;
+    for (const [u, v, t] of [[-1, -1, 'p'], [1, -1, 'n'], [-1, 1, 'n'], [1, 1, 'p']]) bille(ctx, x + u * d, y + v * d, r, t === 'p' ? C.proton : C.neutron, { alpha: a });
+    return { boite: { x: x - d - r, y: y - d - r, w: 2 * (d + r), h: 2 * (d + r) } };
+  }
   /** L'ion OXONIUM H₃O⁺ : l'eau (O rouge + H blancs) avec un 3e H et la charge + (anneau rose). */
   function h3o(ctx, x, y, o = {}) {
     const k = o.echelle ?? 1, a = o.alpha ?? 1;
@@ -746,7 +761,7 @@
     cellule, mitochondrie, cheminCretes, membrane, proteine, spherePedonculee, becher, levure,
     // atomes et molécules
     atome, positionsChaine, chaine, glucose, acidePyruvique, acideLactique, ethanol, moleculeOrganique,
-    co2, h2o, o2, hydrogene, proton, electron, neutron, h3o, ho, calcium,
+    co2, h2o, o2, hydrogene, proton, electron, neutron, positon, particuleAlpha, h3o, ho, calcium,
     // l'atome (25 novembre 2026) : noyau, nuage, couches K L M, ions
     COUCHES, CAPACITE, nucleons, allume, noyau, nuage, placesNuage, couche, placesCouche, placeVide, repartition, atomeModele, charge,
     atp, pi, nad, fad, coa,

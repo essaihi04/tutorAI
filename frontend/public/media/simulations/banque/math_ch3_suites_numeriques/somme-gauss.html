@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La somme arithmétique : deux escaliers font un rectangle</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les termes u₀ à u₅ d’une suite arithmétique dessinés comme des barres collées ; une copie retournée vient se poser dessus : chaque colonne vaut premier + dernier, le rectangle vaut 2S"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Suites numériques » (math_ch3_suites_numeriques), 04/12/2026.
+ * La somme de termes consécutifs d'une suite arithmétique (SU1, SU11) : u₀ = 2, r = 1, de u₀ à u₅ (6 termes).
+ * Chaque terme est une barre (barres collées) ; une copie retournée se pose dessus : chaque colonne vaut u₀ + u₅ = 9,
+ * le rectangle 6 × 9 = 54 = 2S, donc S = 27. Puis la formule générale et le piège du nombre de termes (n − p + 1).
+ * Toutes les valeurs sont calculées (U[i] = u0 + i·r).
+ */
+const { fr } = MathsTableau;
+const U0 = 2, R = 1, N = 6, U = Array.from({ length: N }, (_, i) => U0 + i * R);
+const PREMIER = U[0], DERNIER = U[N - 1], COL = PREMIER + DERNIER, S = N * COL / 2;
+const X0 = 40, LB = 50, Y0 = 372, UNITE = 29;              // barres : abscisse de départ, largeur, base, px par unité
+const xb = i => X0 + i * LB, yv = v => Y0 - v * UNITE;
+
+/* Une barre peinte (bloc du kit) pour le terme i, posée de y = bas vers le haut sur v unités. */
+function barre(c, i, bas, v, coul, dx = 0) { MathsTableau.bloc(c, xb(i) + dx, yv(bas + v), LB, v * UNITE, coul, { arrondi: 2 }); }
+
+MathsTableau.page({ net: true,
+  id: 'banque_su_somme_gauss', titre: 'La somme arithmétique',
+  texte: 'Les termes u₀ = 2 à u₅ = 7 d’une suite arithmétique de raison 1 dessinés comme des barres collées ; une copie retournée se pose dessus : chaque colonne vaut premier + dernier = 9, le rectangle 6 × 9 = 2S, donc S = 27 ; puis S = nombre de termes × (premier + dernier)/2 et nombre de termes = n − p + 1',
+  vues: {
+    arith: {
+      titre: 'Deux escaliers font un rectangle',
+      dessiner(c, K) {
+        c.texte('S = u_0 + u_1 + … + u_5', 20, 34, { couleur: 'jaune', taille: 24 });
+        c.texte('suite arithmétique : u_0 = 2, r = 1', 330, 34, { couleur: 'blanc', taille: 19 });
+        c.ligne(X0 - 10, Y0, xb(N) + 10, Y0, { couleur: 'faible', largeur: 1.6 });
+        K.marque('donnees');
+        // 1. les barres, l'une après l'autre, avec leur nom et leur valeur
+        for (let i = 0; i < N; i++) {
+          K.anime(.35, p => barre(c, i, 0, U[i] * p, 'cyan'));
+          c.texte(fr(U[i]), xb(i) + LB / 2, yv(U[i]) + 22, { couleur: 'blanc', taille: 18, align: 'center' });
+          c.texte('u_' + i, xb(i) + LB / 2, Y0 + 24, { couleur: 'cyan', taille: 18, align: 'center' });
+        }
+        c.repere('escalier', xb(0), yv(DERNIER), N * LB, DERNIER * UNITE, 'les termes u₀ à u₅');
+        K.marque('escalier');
+        c.pause(.3);
+        // 2. compter les termes en les allumant, un par un
+        for (let i = 0; i < N; i++) {
+          const ap = K.apparait(.4);
+          if (ap > 0) c.direct(() => MathsTableau.halo(c, xb(i) + LB / 2, Y0 + 48, 6, 'jaune'));
+          c.texte(String(i + 1), xb(i) + LB / 2, Y0 + 54, { couleur: 'jaune', taille: 18, align: 'center' });
+          c.pause(.25);
+        }
+        c.texte('6 termes', xb(N) + 18, Y0 + 54, { couleur: 'jaune', taille: 20 });
+        c.repere('compte', xb(0), Y0 + 34, N * LB + 110, 28, 'on compte les termes : 6');
+        K.marque('compter');
+        c.pause(.3);
+        // 3. la copie retournée glisse et se pose sur l'escalier
+        K.anime(1.6, p => {
+          const dx = (1 - p) * 330;
+          for (let i = 0; i < N; i++) barre(c, i, U[i], U[N - 1 - i], 'violet', dx);
+        });
+        for (let i = 0; i < N; i++) c.texte(fr(U[N - 1 - i]), xb(i) + LB / 2, yv(COL) + 22, { couleur: 'blanc', taille: 18, align: 'center', duree: .1 });
+        c.repere('copie', xb(0), yv(COL), N * LB, (COL - PREMIER) * UNITE, 'la même somme, retournée');
+        K.marque('copie');
+        c.pause(.3);
+        // 4. chaque colonne vaut premier + dernier ; le rectangle
+        c.rect(xb(0) - 3, yv(COL) - 3, N * LB + 6, COL * UNITE + 6, { couleur: 'vert', largeur: 2.6, arrondi: 3 });
+        c.cote(xb(N) + 16, yv(COL), xb(N) + 16, Y0, '', { couleur: 'vert' });
+        c.texte('2 + 7 = 9', xb(N) + 26, yv(COL / 2) + 6, { couleur: 'vert', taille: 20 });
+        c.repere('colonne', xb(N) + 10, yv(COL), 100, COL * UNITE, 'chaque colonne : premier + dernier');
+        K.marque('colonnes');
+        c.pause(.3);
+        // 5. le calcul, à droite
+        const xt = 470;
+        K.lignes(xt, 92, [
+          { t: 'rectangle : 6 colonnes de 9', couleur: 'blanc', taille: 20 },
+          { t: '2S = 6 × 9 = 54', couleur: 'blanc', taille: 22, moment: 'rectangle' },
+          { t: 'S = ⟦54|2⟧ = 27', couleur: 'vert', taille: 24, inter: 64, moment: 'resultat' },
+        ], 34);
+        c.pause(.4);
+        K.lignes(xt, 262, [
+          { t: 'S = ⟦(nombre de termes) × (premier + dernier)|2⟧', couleur: 'jaune', taille: 19, inter: 58, moment: 'formule' },
+          { t: 'de u_p à u_n : n − p + 1 termes', couleur: 'jaune', taille: 20 },
+          { t: '⚠ pas n − p : de u_0 à u_5, 6 termes', couleur: 'rose', taille: 19, moment: 'piege' },
+        ], 34);
+        c.repere('formule', xt - 6, 230, 290, 120, 'la formule et le nombre de termes');
+        K.marque('conclusion');
+      },
+      decrire: {
+        donnees: 'Écrit : S = u₀ + u₁ + … + u₅ ; suite arithmétique u₀ = 2, r = 1.',
+        escalier: 'Six barres cyan collées, de hauteurs 2, 3, 4, 5, 6, 7 : les termes u₀ à u₅, en escalier.',
+        compter: 'Les termes sont comptés un par un sous les barres (1 à 6) : 6 termes.',
+        copie: 'Une copie violette de l’escalier, retournée (7, 6, 5, 4, 3, 2), glisse et se pose sur les barres cyan.',
+        colonnes: 'Chaque colonne vaut 2 + 7 = 9 : un rectangle vert de 6 colonnes de hauteur 9.',
+        rectangle: 'Écrit : 2S = 6 × 9 = 54.',
+        resultat: 'Écrit en vert : S = 54/2 = 27.',
+        formule: 'Écrit : S = (nombre de termes) × (premier + dernier)/2.',
+        piege: 'Écrit : de u_p à u_n il y a n − p + 1 termes ; piège en rose : pas n − p (de u₀ à u₅, 6 termes).',
+      },
+      motifs: { escalier: 'les termes en barres', compter: 'compter les termes', copie: 'la copie retournée', colonnes: 'chaque colonne vaut premier + dernier', resultat: 'S = 27', piege: 'le piège du nombre de termes' },
+      explication: [{ repere: 'escalier', texte: 'Les six termes, en barres.' }, { repere: 'copie', texte: 'La même somme, retournée, posée dessus.' }, { repere: 'colonne', texte: 'Chaque colonne vaut premier + dernier.' }, { repere: 'formule', texte: 'D’où la formule ; attention au nombre de termes.' }],
+      finale: 'S = 6 × (2 + 7)/2 = 27.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

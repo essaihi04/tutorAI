@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparer deux acides ou deux bases par le pKa — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/acides-bases-tableau/ab.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux solutions de même concentration (deux acides ou deux bases) : on glisse le pKa de chaque couple sur un axe des pKa ; les pH-mètres, les taux d’avancement final τ en barres et la conclusion « le plus fort » suivent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch13_acides_bases, compétences C4 (comparer deux acides ou deux bases) et C3 (Ka, pKa).
+ * Deux solutions de même concentration C = 1,0·10⁻² mol/L. L’élève glisse le pKa de chaque couple sur l’axe des pKa :
+ *   acides : [H₃O⁺] racine de x² + Ka·x − Ka·C = 0 (Ka = Qr,éq, autoprotolyse négligée) ; pH = −log[H₃O⁺] ; τ = [H₃O⁺]/C ;
+ *   bases  : [HO⁻] racine de x² + (Ke/Ka)·x − (Ke/Ka)·C = 0 ; pH = 14 + log[HO⁻] ; τ = [HO⁻]/C.
+ * Départ : les couples du cours (acide méthanoïque 3,75 et acide éthanoïque 4,8 → pH 2,90 / 3,41, τ 0,126 / 0,039 ;
+ * ammoniac 9,2 et méthylamine 10,7 → pH 10,60 / 11,30, τ 0,040 / 0,20). Moments : axe, bechers, mesure, tau, conclusion.
+ */
+const { fr } = window.Tableau;
+const sci = window.Deroule.sci;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const VUES = ['acides', 'bases'];
+const vue = VUES.includes(new URLSearchParams(location.search).get('vue')) ? new URLSearchParams(location.search).get('vue') : 'acides';
+const ACIDE = vue === 'acides', CC = 1e-2, KE = 1e-14;
+const CFG = ACIDE
+  ? { min: 1, max: 7, def: [3.75, 4.8], noms: { 3.75: 'acide méthanoïque', 4.8: 'acide éthanoïque' }, mot: 'acide' }
+  : { min: 7.5, max: 13, def: [9.2, 10.7], noms: { 9.2: 'ammoniac', 10.7: 'méthylamine' }, mot: 'base' };
+const P = { pKa1: CFG.def[0], pKa2: CFG.def[1] };
+const COL = ['cyan', 'violet'];
+function calcul(pKa) {
+  const Ka = Math.pow(10, -pKa), K = ACIDE ? Ka : KE / Ka, x = (-K + Math.sqrt(K * K + 4 * K * CC)) / 2;
+  return { Ka, x, pH: ACIDE ? -Math.log10(x) : 14 + Math.log10(x), tau: x / CC };
+}
+const AX = { x: 74, y0: 384, y1: 70 };
+const AY = p => AX.y0 - p / 14 * (AX.y0 - AX.y1);
+const BEC = [{ x: 196, y: 236, w: 100, h: 104 }, { x: 334, y: 236, w: 100, h: 104 }];
+const PMS = [{ x: 186, y: 118, w: 120, h: 62 }, { x: 324, y: 118, w: 120, h: 62 }];
+const TB = { x: 476, w: 78, y0: 340, h: 220 };
+const nom = (k) => CFG.noms[P['pKa' + (k + 1)]] || `${CFG.mot} ${k + 1}`;
+const pk = v => fr(v, Math.abs(v * 10 - Math.round(v * 10)) > 1e-6 ? 2 : 1);
+
+function etapes() {
+  return [
+    { nom: 'axe', duree: .8, motif: 'l’axe des pKa et les deux couples' },
+    { nom: 'bechers', duree: 1, motif: `deux béchers, même concentration 1,0·10⁻² mol/L`, bulle: () => `Deux ${CFG.mot}s, à la même concentration.` },
+    { nom: 'mesure', duree: 1.4, motif: 'les pH-mètres affichent les deux pH', bulle: () => 'On mesure le pH de chaque solution.' },
+    { nom: 'tau', duree: 1.6, motif: 'les taux d’avancement final τ, en barres', bulle: () => 'Le taux d’avancement final de chaque réaction avec l’eau.' },
+    { nom: 'conclusion', duree: 1.2, motif: 'qui est le plus fort ?', bulle: () => ACIDE ? 'Le plus petit pKa : le plus grand τ, le plus petit pH.' : 'Pour les bases : le plus grand pKa donne la base la plus forte.' },
+  ];
+}
+function dessiner(c, D) {
+  D.scene.cadre(41);
+  const R = [calcul(P.pKa1), calcul(P.pKa2)];
+  c.texte(ACIDE ? 'Deux acides, C = 1,0·10⁻² mol/L : glisse les pKa' : 'Deux bases, C = 1,0·10⁻² mol/L : glisse les pKa', 18, 26, { couleur: 'jaune', taille: 20 });
+  if (D.commence('axe')) {
+    D.ecrire(c, 'axe');
+    c.fleche(AX.x, AX.y0 + 8, AX.x, AX.y1 - 16, { largeur: 2 });
+    for (let p = 0; p <= 14; p += 2) { c.ligne(AX.x - 5, AY(p), AX.x + 5, AY(p), { largeur: 1.6, duree: .03 }); c.texte(String(p), AX.x - 10, AY(p) + 5, { couleur: 'blanc', taille: 15, align: 'right', duree: .05 }); }
+    c.texte('pKa', AX.x + 10, AX.y1 - 12, { couleur: 'jaune', taille: 18 });
+    c.direct(() => {
+      [0, 1].forEach(k => {
+        const v = P['pKa' + (k + 1)], y = AY(v);
+        c.ligne(AX.x - 9, y, AX.x + 9, y, { couleur: COL[k], largeur: 3, tremble: 0 });
+        c.point(AX.x + 22, y, 8, COL[k]);
+        c.texte(String(k + 1), AX.x + 22, y + 5, { couleur: '#0b1f2a', taille: 15, align: 'center', gras: true });
+        c.texte(pk(v), AX.x + 36, y + 6, { couleur: COL[k], taille: 16 });
+      });
+    });
+    c.repere('axe_pka', AX.x - 40, AX.y1 - 30, 120, AX.y0 - AX.y1 + 50, 'l’axe des pKa et les deux poignées');
+  }
+  if (D.commence('bechers')) {
+    D.ecrire(c, 'bechers');
+    const a = Math.min(1, D.p('bechers') * 1.5);
+    c.direct(() => BEC.forEach(B => window.Lexique.chimie.becher(c.ctx, B, .62, window.Lexique.chimie.SOLUTIONS.incolore, a)));
+    BEC.forEach((B, k) => {
+      c.texte(nom(k), B.x + B.w / 2, B.y + B.h + 24, { couleur: COL[k], taille: 16, align: 'center', max: 146 });
+      c.texte(`Ka = ${sci(R[k].Ka, 1)}`, B.x + B.w / 2, B.y + B.h + 48, { couleur: 'blanc', taille: 15, align: 'center', max: 146 });
+      c.texte(String(k + 1), B.x + B.w / 2, B.y + B.h * .62, { couleur: COL[k], taille: 22, align: 'center', gras: true });
+    });
+    c.repere('bechers', BEC[0].x - 10, BEC[0].y - 10, BEC[1].x + BEC[1].w - BEC[0].x + 20, BEC[0].h + 70, 'les deux béchers');
+  }
+  if (D.commence('mesure')) {
+    D.ecrire(c, 'mesure');
+    PMS.forEach((A, k) => {
+      window.Lexique.chimie.phmetre(c, A, D.vu('mesure') || D.p('mesure') > .5 + k * .2 ? fr(R[k].pH, 2) : '- -,- -');
+      c.direct(() => window.Lexique.chimie.sonde(c.ctx, BEC[k].x + BEC[k].w / 2 + 22, A.y + A.h + 8, BEC[k].y + BEC[k].h - 8));
+    });
+    c.repere('mesures', PMS[0].x - 6, PMS[0].y - 6, PMS[1].x + PMS[1].w - PMS[0].x + 12, PMS[0].h + 12, 'les pH-mètres');
+  }
+  if (D.commence('tau')) {
+    D.ecrire(c, 'tau');
+    const f = window.Rendu.doux(D.p('tau'));
+    c.direct(() => {
+      c.ligne(TB.x - 12, TB.y0, TB.x + 2 * TB.w + 12, TB.y0, { couleur: 'blanc', largeur: 1.8, tremble: 0 });
+      [0, 1].forEach(k => {
+        const h = TB.h * R[k].tau * f, x = TB.x + k * TB.w;   // barres collées
+        window.Rendu.barre(c, x, TB.y0 - h, TB.w, h, COL[k]);
+        c.texte(`τ${k ? '₂' : '₁'} = ${fr(R[k].tau, R[k].tau < .995 ? 3 : 2)}`, x + TB.w / 2, TB.y0 + 22, { couleur: COL[k], taille: 15, align: 'center', max: TB.w - 2 });
+      });
+    });
+    c.texte('τ = 1 : réaction totale', TB.x + TB.w, TB.y0 - TB.h - 10, { couleur: 'faible', taille: 15, align: 'center' });
+    c.direct(() => c.ligne(TB.x - 8, TB.y0 - TB.h, TB.x + 2 * TB.w + 8, TB.y0 - TB.h, { couleur: 'faible', largeur: 1.2, pointille: [5, 5], tremble: 0 }));
+    c.repere('tau', TB.x - 14, TB.y0 - TB.h - 30, 2 * TB.w + 28, TB.h + 64, 'les taux d’avancement final');
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.direct(() => {
+      const fort = Math.abs(P.pKa1 - P.pKa2) < .05 ? -1 : ACIDE ? (P.pKa1 < P.pKa2 ? 0 : 1) : (P.pKa1 > P.pKa2 ? 0 : 1);
+      const x = 694;
+      if (fort < 0) { c.texte('même pKa :', x, 150, { couleur: 'vert', taille: 18, align: 'center' }); c.texte('même force', x, 176, { couleur: 'vert', taille: 18, align: 'center' }); return; }
+      c.texte(`${CFG.mot} ${fort + 1}`, x, 140, { couleur: COL[fort], taille: 20, align: 'center' });
+      c.texte(ACIDE ? 'le plus fort' : 'la plus forte', x, 166, { couleur: 'vert', taille: 20, align: 'center' });
+      c.texte(ACIDE ? 'pKa plus petit' : 'pKa plus grand', x, 204, { couleur: 'blanc', taille: 16, align: 'center' });
+      c.texte('τ plus grand', x, 228, { couleur: 'blanc', taille: 16, align: 'center' });
+      c.texte(ACIDE ? 'pH plus petit' : 'pH plus grand', x, 252, { couleur: 'blanc', taille: 16, align: 'center' });
+    });
+    if (!ACIDE) c.texte('⚠ base : pKa GRAND = forte', 750, 392, { couleur: 'rose', taille: 16, align: 'right' });
+    c.repere('conclusion', 630, 116, 128, 150, 'la conclusion');
+  }
+  return c.fin();
+}
+function voir(D) {
+  const R = [calcul(P.pKa1), calcul(P.pKa2)], s = [];
+  [0, 1].forEach(k => s.push(`Solution ${k + 1} (${nom(k)}) : pKa = ${pk(P['pKa' + (k + 1)])}, Ka = ${sci(R[k].Ka, 1)}` + (D.commence('mesure') ? `, pH = ${fr(R[k].pH, 2)}` : '') + (D.commence('tau') ? `, τ = ${fr(R[k].tau, 3)}` : '') + '.'));
+  return s.join(' ');
+}
+const DER = window.Deroule({
+  id: 'banque_ab_comparer_' + vue, titre: 'Comparer par le pKa', vues: VUES, etapes, dessiner, voir,
+  params: () => ({ pKa1: P.pKa1, pKa2: P.pKa2 }),
+  appliquer: p => {
+    let ok = false;
+    for (const k of ['pKa1', 'pKa2']) { const v = +String(p[k] ?? '').replace(',', '.'); if (p[k] != null && Number.isFinite(v)) { P[k] = Math.round(clamp(v, CFG.min, CFG.max) * 20) / 20; ok = true; } }
+    return ok;
+  },
+  schema: { pKa1: `${CFG.min}..${CFG.max} : pKa du couple de la solution 1`, pKa2: `${CFG.min}..${CFG.max} : pKa du couple de la solution 2` },
+  depart: () => 'L’axe des pKa, deux béchers, puis la mesure.',
+  accueil: () => 'Lance, puis glisse les pastilles 1 et 2 sur l’axe des pKa.',
+  apresReglage: () => { const R = [calcul(P.pKa1), calcul(P.pKa2)]; return `pKa ${pk(P.pKa1)} → pH ${fr(R[0].pH, 2)}, τ ${fr(R[0].tau, 3)} ; pKa ${pk(P.pKa2)} → pH ${fr(R[1].pH, 2)}, τ ${fr(R[1].tau, 3)}.`; },
+  messageFin: () => 'Glisse les pastilles 1 et 2 sur l’axe : regarde τ et le pH changer.',
+  texte: ACIDE
+    ? 'Deux acides de même concentration C = 1,0·10⁻² mol/L ; poignées pKa₁ et pKa₂ (1 à 7) sur l’axe des pKa. Départ : acide méthanoïque pKa 3,75 (pH 2,90 ; τ 0,126) et acide éthanoïque pKa 4,8 (pH 3,41 ; τ 0,039). Le plus petit pKa (Ka le plus grand) donne le plus grand τ et le plus petit pH : acide le plus fort.'
+    : 'Deux bases de même concentration C = 1,0·10⁻² mol/L ; poignées pKa₁ et pKa₂ (7,5 à 13) du couple de chaque base. Départ : ammoniac pKa 9,2 (pH 10,60 ; τ 0,040) et méthylamine pKa 10,7 (pH 11,30 ; τ 0,20). Le plus grand pKa donne le plus grand τ et le plus grand pH : base la plus forte.',
+  explication: [
+    { repere: 'axe_pka', texte: 'Glisse les pastilles un et deux : chaque pastille est le pKa d’un couple.' },
+    { repere: 'mesures', texte: 'Même concentration : seul le pKa change, et le pH change avec lui.' },
+    { repere: 'tau', texte: 'Le taux d’avancement final dit quelle réaction avec l’eau va le plus loin.' },
+    { repere: 'conclusion', texte: ACIDE ? 'L’acide le plus fort a le plus petit pKa.' : 'La base la plus forte a le plus grand pKa.' },
+  ],
+});
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => {
+    const [x, y] = DER.scene.local(px, py); if (!DER.commence('axe') || x < AX.x - 20 || x > AX.x + 70) return null;
+    const d1 = Math.abs(y - AY(P.pKa1)), d2 = Math.abs(y - AY(P.pKa2));
+    return Math.min(d1, d2) < 22 ? (d1 <= d2 ? 'pKa1' : 'pKa2') : null;
+  },
+  bouger: (id, px, py) => { const [, y] = DER.scene.local(px, py); P[id] = Math.round(clamp((AX.y0 - y) / (AX.y0 - AX.y1) * 14, CFG.min, CFG.max) * 20) / 20; DER.scene.sale = true; },
+  lacher: id => DER.setParameters({ [id]: P[id] }),
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

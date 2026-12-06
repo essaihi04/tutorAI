@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Où tombe la deuxième excitation ? — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="../../svt/role_muscle_strie_squelettique-tableau/muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Trois myogrammes l’un sous l’autre : la deuxième excitation tombe après la fin de la première secousse, pendant son relâchement, puis pendant sa contraction ; les phases de la première secousse sont colorées, les deux secousses seules en pointillés et la réponse réelle en couleur ; le nom de chaque réponse s’écrit à droite"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="../../svt/role_muscle_strie_squelettique-tableau/commun.js"></script>
+<script src="../../svt/role_muscle_strie_squelettique-tableau/recit.js"></script>
+<script src="../../svt/role_muscle_strie_squelettique-tableau/myogramme.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch2_role_muscle_strie_squelettique, compétence C2 (difficile : fusion
+ * incomplète / complète). Autre approche que sommation.html (une seule courbe, Δ réglé à la main) : les TROIS cas
+ * l’un sous l’autre, et pour chacun la PHASE de la première secousse où tombe S2 est colorée et allumée ; les deux
+ * secousses seules sont en pointillés, la réponse réelle en couleur. La règle se lit d’un coup d’œil à la fin :
+ *   S2 après la fin de la secousse → deux secousses isolées ;
+ *   S2 pendant le relâchement     → fusion incomplète (deux sommets) ;
+ *   S2 pendant la contraction     → fusion complète (un seul sommet, plus haut).
+ * Modèle EXACT du cours (myogramme.js) : secousse 0,01 / 0,04 / 0,05 s, 20 mm ; Δ = 0,15 s, 0,07 s, 0,03 s comme
+ * sommation.html (sommets 20 puis ≈ 31 mm ; un seul sommet ≈ 38 mm).
+ * Moments : cas1_s2, cas1_nom, cas2_s2, cas2_nom, cas3_s2, cas3_nom, regle.
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, fr, doux } = window.MuscleRecit;
+const MG = window.Myogramme;
+const $ = id => document.getElementById(id);
+const LAT = MG.LAT, CON = MG.CON, REL = MG.REL, TFIN = LAT + CON + REL;
+const DUREE_CAS = 5.2, T0 = 0.4;
+const CAS = [
+  { d: 0.15, phase: 'apres', pendant: 'après la fin de la secousse', nom: 'deux secousses isolées', couleur: 'blanc' },
+  { d: 0.07, phase: 'relachement', pendant: 'pendant le relâchement', nom: 'fusion incomplète', couleur: 'bleu' },
+  { d: 0.03, phase: 'contraction', pendant: 'pendant la contraction', nom: 'fusion complète', couleur: 'rose' },
+].map((k, i) => ({ ...k, i, debut: T0 + i * DUREE_CAS, y: MG.train([0, k.d]).y }));
+const quand = (k, u) => k.debut + u;          // u : instant dans le cas (s de la scène)
+const U = { s1: 0.6, s1fin: 1.8, s2: 2.1, rep0: 2.8, rep1: 4.2, nom: 4.5 };
+const M = {};
+CAS.forEach(k => { M[`cas${k.i + 1}_s2`] = quand(k, U.s2 + 0.3); M[`cas${k.i + 1}_nom`] = quand(k, U.nom + 0.4); });
+M.regle = T0 + 3 * DUREE_CAS + 0.6;
+const FIN = M.regle + 0.4;
+const MOTIFS = { cas1_s2: 'S2 tombe après la fin de la première secousse', cas1_nom: 'deux secousses isolées',
+  cas2_s2: 'S2 tombe pendant le relâchement de la première secousse', cas2_nom: 'fusion incomplète : deux sommets',
+  cas3_s2: 'S2 tombe pendant la contraction de la première secousse', cas3_nom: 'fusion complète : un seul sommet', regle: 'la règle : c’est la phase où tombe S2 qui compte' };
+const TEINTE = { latence: '251,146,60', contraction: '244,114,182', relachement: '96,165,250' };
+const TMAX = 0.3;
+
+let GEO = null;
+function disposer(L) {
+  const xg1 = Math.round(L * 0.56);
+  GEO = { x0: 92, xg1, px: (xg1 - 20 - 92) / TMAX, py: 1.85, haut: 138, pas: 108, xr: xg1 + 26, wr: L - xg1 - 40 };
+}
+const G = k => ({ x0: GEO.x0, px: GEO.px, y0: GEO.haut + k.i * GEO.pas, py: GEO.py });
+
+function dessiner(c) {
+  scene.cadre(41);
+  disposer(scene.L);
+  const t = chrono.t, T = Math.max(15, Math.min(24, Math.round(GEO.wr / 14)));
+  c.texte('Où tombe S2 dans la première secousse ?', scene.L / 2, 26, { couleur: 'jaune', taille: 21, align: 'center', max: scene.L - 40 });
+  if (t >= quand(CAS[0], U.s1fin)) ecrit.ecrire(c, 'legende_phases', () => {
+    const w1 = c.largeurTexte('phases de S1 :  ', 16), w2 = c.largeurTexte('latence   ', 16), w3 = c.largeurTexte('contraction   ', 16), w4 = c.largeurTexte('relâchement', 16);
+    let x = GEO.x0 - 20;
+    c.texte('phases de S1 :', x, 52, { couleur: 'faible', taille: 16 }); x += w1;
+    c.texte('latence', x, 52, { couleur: 'orange', taille: 16 }); x += w2;
+    c.texte('contraction', x, 52, { couleur: 'rose', taille: 16 }); x += w3;
+    c.texte('relâchement', x, 52, { couleur: 'bleu', taille: 16 });
+  });
+  for (const k of CAS) {
+    if (t < k.debut) continue;
+    const g = G(k), yTop = MG.Y(g, 40), xA = GEO.x0, xB = GEO.xg1;
+    ecrit.ecrire(c, 'axes' + k.i, () => {
+      c.fleche(xA, g.y0, xB, g.y0, { couleur: 'faible', largeur: 1.5 });
+      c.fleche(xA, g.y0, xA, yTop - 6, { couleur: 'faible', largeur: 1.5 });
+      c.ligne(xA - 4, MG.Y(g, 20), xA + 4, MG.Y(g, 20), { couleur: 'faible', largeur: 1.3, duree: .03 });
+      c.texte('20', xA - 7, MG.Y(g, 20) + 5, { couleur: 'faible', taille: 14, align: 'right' });
+      c.texte('mm', xA - 7, yTop + 4, { couleur: 'faible', taille: 14, align: 'right' });
+      if (k.i === 2) c.texte('t (s)', xB, g.y0 + 18, { couleur: 'faible', taille: 14, align: 'right' });
+    });
+    // Phases de la PREMIÈRE secousse (peintes, légères) ; celle où tombe S2 s’allume quand S2 arrive.
+    const vuPhases = t >= quand(k, U.s1fin);
+    c.direct(() => {
+      if (!vuPhases) return;
+      const ctx = c.ctx;
+      for (const [nom, a, b] of [['latence', 0, LAT], ['contraction', LAT, LAT + CON], ['relachement', LAT + CON, TFIN]]) {
+        const vif = nom === k.phase && t >= quand(k, U.s2);
+        ctx.fillStyle = `rgba(${TEINTE[nom]},${vif ? .34 : .12})`;
+        ctx.fillRect(MG.X(g, a), yTop, MG.X(g, b) - MG.X(g, a), g.y0 - yTop);
+      }
+    });
+    // S1 et la première secousse seule (pointillés), écrite au rythme du temps.
+    const u1 = (t - quand(k, U.s1)) / (U.s1fin - U.s1);
+    if (u1 > 0) {
+      ecrit.ecrire(c, 's1_' + k.i, () => c.texte('S1', MG.X(g, 0), g.y0 + 18, { couleur: 'jaune', taille: 15, align: 'center', gras: true }));
+      c.direct(() => MG.courbe(c, g, MG.secousse, 0, Math.min(1, u1) * 0.12, { couleur: 'faible', largeur: 1.8, pointille: [5, 5], net: false }));
+    }
+    // S2 : son trait, et la flèche qui montre la phase où il tombe.
+    if (t >= quand(k, U.s2)) {
+      const x2 = MG.X(g, k.d);
+      ecrit.ecrire(c, 's2_' + k.i, () => {
+        c.texte('S2', x2, g.y0 + 18, { couleur: 'jaune', taille: 15, align: 'center', gras: true });
+        c.fleche(x2, g.y0 - 2, x2, MG.Y(g, 12), { couleur: 'jaune', largeur: 2.2 });
+      });
+      c.repere('s2_' + (k.i + 1), x2 - 12, MG.Y(g, 14), 24, g.y0 + 22 - MG.Y(g, 14), `S2, ${k.pendant}`);
+    }
+    // La deuxième secousse seule (pointillés), puis la réponse réelle (couleur), tracée en même temps que le temps.
+    const ur = (t - quand(k, U.rep0)) / (U.rep1 - U.rep0);
+    if (ur > 0) {
+      const tv = Math.min(1, ur) * TMAX;
+      c.direct(() => {
+        if (tv > k.d) MG.courbe(c, g, tau => MG.secousse(tau - k.d), k.d, Math.min(tv, k.d + 0.12), { couleur: 'faible', largeur: 1.8, pointille: [5, 5], net: false });
+        MG.courbe(c, g, k.y, 0, tv, { couleur: 'cyan', largeur: 3 });
+      });
+      c.repere('reponse_' + (k.i + 1), GEO.x0, MG.Y(g, 40), GEO.xg1 - GEO.x0, g.y0 - MG.Y(g, 40), `la réponse réelle : ${k.nom}`);
+    }
+    // À droite : où tombe S2, puis le nom de la réponse.
+    const yr = g.y0 - 62;
+    if (t >= quand(k, U.s2)) ecrit.ecrire(c, 'pendant' + k.i, () => {
+      c.texte(`Δ = ${fr(k.d, 2)} s : S2 tombe`, GEO.xr, yr, { couleur: 'blanc', taille: T, max: GEO.wr });
+      c.texte(k.pendant, GEO.xr, yr + T + 6, { couleur: k.couleur, taille: T, max: GEO.wr });
+    });
+    if (t >= quand(k, U.nom)) {
+      ecrit.ecrire(c, 'nom' + k.i, () => c.texte('→ ' + k.nom, GEO.xr, yr + 2 * T + 14, { couleur: 'vert', taille: T + 1, max: GEO.wr, gras: true }));
+      c.repere('nom_' + (k.i + 1), GEO.xr - 6, yr - T, GEO.wr, 3 * T + 22, k.nom);
+    }
+  }
+  if (t >= M.regle - 0.5) {
+    const y = GEO.haut + 2 * GEO.pas + 48;
+    ecrit.ecrire(c, 'regle', () => {
+      c.texte('⚠ retiens la phase où tombe S2 : c’est elle qui donne le nom', scene.L / 2, y, { couleur: 'rose', taille: 18, align: 'center', max: scene.L - 40 });
+    });
+    c.repere('regle', 30, y - 20, scene.L - 60, 28, 'la règle : la phase où tombe S2');
+  }
+  return c.fin();
+}
+
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Trois cas : S2 de plus en plus près de S1…', reinit: () => ecrit.oublier(),
+  fini: () => 'Après la fin : isolées ; pendant le relâchement : fusion incomplète ; pendant la contraction : fusion complète.' });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = chrono.clic;
+function ceQuiSeVoit() {
+  const m = ['Trois myogrammes l’un sous l’autre (secousse du cours : 0,01 / 0,04 / 0,05 s, 20 mm) ; les phases de la première secousse colorées (latence orange, contraction rose, relâchement bleu).'];
+  for (const k of CAS) {
+    if (chrono.t < k.debut) break;
+    let s = `Cas ${k.i + 1}, Δ = ${fr(k.d, 2)} s :`;
+    if (chrono.t >= quand(k, U.s2)) s += ` S2 tombe ${k.pendant}`;
+    if (chrono.t >= quand(k, U.nom)) s += ` → ${k.nom}`;
+    m.push(s + '.');
+  }
+  if (chrono.t >= M.regle - 0.5) m.push('Écrit : c’est la phase où tombe S2 qui donne le nom.');
+  return m.join(' ');
+}
+window.Tableau.explication({ fusion: [
+  { repere: 's2_1', texte: 'S2 arrive après la fin : la première secousse est finie.' },
+  { repere: 'nom_1', texte: 'Deux secousses isolées, identiques.' },
+  { repere: 's2_2', texte: 'S2 arrive pendant le relâchement : la deuxième part d’un muscle pas encore revenu au repos.' },
+  { repere: 'nom_2', texte: 'Deux sommets : fusion incomplète.' },
+  { repere: 's2_3', texte: 'S2 arrive pendant la contraction : les deux montées se fondent.' },
+  { repere: 'nom_3', texte: 'Un seul sommet, plus haut : fusion complète.' } ] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until'];
+const config = { id: 'banque_svt_ch2_pourquoi_fusion', version: '1.0', title: 'Où tombe la deuxième excitation ?', variants: [{ id: 'fusion', label: 'trois cas' }], commands: commandes,
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Deux excitations de même intensité, S1 puis S2. Selon la phase de la première secousse où tombe S2 : après la fin, deux secousses isolées ; pendant le relâchement, fusion incomplète ; pendant la contraction, fusion complète.',
+  etat: () => ({ simulation_status: chrono.statut(), ce_qui_se_voit: ceQuiSeVoit(), moments: M, time_s: +chrono.t.toFixed(2), parameters: {} }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: chrono.start, pause: chrono.pause, resume: chrono.resume, reset: chrono.reset,
+    set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p) })[cmd]?.() });
+bulle($('feedback'), 'Trois cas, S2 de plus en plus près de S1.');
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Une oscillation en quatre quarts — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/circuit-rlc-tableau/rlc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le circuit LC à gauche : charges des armatures, flèche du courant i et deux barres d’énergie ; à droite u_C(t) en rouge et i(t) en vert se tracent pendant une période propre, avec un arrêt à chaque quart de période"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/commun.js"></script>
+<script>
+/*
+ * Banque du tuteur, cours phys_ch8_circuit_RLC (04/12/2026) — animation pas à pas « une oscillation en quatre quarts ».
+ * Circuit LC idéal (R + r = 0), valeurs du cours : E = 6 V, C = 4 µF, L = 0,1 H, T₀ = 2π√(LC) ≈ 4 ms.
+ * u_C = E·cos(2πt/T₀), i = C·du_C/dt = −I_m·sin(2πt/T₀), I_m = E·√(C/L) ≈ 38 mA (convention récepteur : i > 0 vers l’armature A).
+ * La période est jouée au ralenti (1 T₀ = 16 s) ; à chaque quart, arrêt 1,6 s et une phrase s’écrit (moments
+ * depart, quart, demi, trois_quarts, periode). Couleurs du lexique : u_C et E_e rouge, i et E_m vert.
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const Peint = window.Lexique.physique;
+const $ = id => document.getElementById(id);
+const lisible = s => String(s).replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, '$1/$2');
+const E = 6, C = 4e-6, L = .1, T0 = 2 * Math.PI * Math.sqrt(L * C) * 1000, IM = E * Math.sqrt(C / L) * 1000;
+const DUREE = 16, ARRET = 1.6;                       // s d’image pour une période, arrêt à chaque quart
+const uC = f => E * Math.cos(2 * Math.PI * f), iC = f => -IM * Math.sin(2 * Math.PI * f);   // f = t / T₀
+const QUARTS = [
+  { id: 'depart', f: 0, t: 't = 0', texte: 'condensateur chargé (u_C = E), i = 0 : toute l’énergie est dans le condensateur' },
+  { id: 'quart', f: .25, t: 't = ⟦T₀|4⟧', texte: 'u_C = 0, |i| maximale : toute l’énergie est dans la bobine' },
+  { id: 'demi', f: .5, t: 't = ⟦T₀|2⟧', texte: 'chargé à l’envers (u_C = −E), i = 0 : l’énergie revient au condensateur' },
+  { id: 'trois_quarts', f: .75, t: 't = ⟦3T₀|4⟧', texte: 'u_C = 0, |i| maximale, i dans l’autre sens : tout dans la bobine' },
+  { id: 'periode', f: 1, t: 't = T₀', texte: 'retour à l’état de départ : une oscillation complète' },
+];
+const ENTRE = [
+  'u_C diminue : le condensateur se vide dans la bobine, |i| augmente',
+  'le courant continue (la bobine s’y oppose) : le condensateur se charge à l’envers',
+  'le condensateur se vide à nouveau, le courant circule dans l’autre sens',
+  'le condensateur se recharge dans le sens de départ, |i| diminue',
+];
+const S = { f: 0, running: false, pause: false, fait: false, arret: 0, cible: null, emis: 0 };
+// Le dessin (cadre 760 × 420).
+const XG = 70, XD = 250, YH = 92, YB = 300, YA = 186, YBp = 210;       // circuit
+const GX0 = 420, GX1 = 735, YU = 118, KU = 9, YI = 292, KI = 1.4;      // courbes
+const GX = f => GX0 + f * (GX1 - GX0), GU = u => YU - u * KU, GI = i => YI - i * KI;
+const dernierQuart = () => QUARTS.filter(q => q.f <= S.f + 1e-6).at(-1);
+
+function dessiner(c) {
+  scene.cadre(11);
+  // Le circuit (symboles du lexique), sans générateur.
+  c.ligne(XG, YH, XD, YH, { largeur: 2 }); c.ligne(XG, YB, XD, YB, { largeur: 2 });
+  Peint.symboleCondo(c, XG, YH, YA, YBp, YB, 44);
+  Peint.symboleBobineV(c, XD, YH, YB, { hauteur: 90 });
+  c.texte('C', XG - 36, (YA + YBp) / 2 + 6, { couleur: 'blanc', taille: 20, align: 'center' });
+  c.texte('L', XD + 30, (YH + YB) / 2 + 6, { couleur: 'blanc', taille: 20 });
+  c.texte('A', XG + 32, YA - 2, { couleur: 'faible', taille: 16 }); c.texte('B', XG + 32, YBp + 16, { couleur: 'faible', taille: 16 });
+  c.repere('circuit', XG - 40, YH - 30, XD - XG + 80, YB - YH + 40, 'le circuit LC : condensateur et bobine');
+  // Les deux réservoirs (barres collées), sous le circuit.
+  const BX = 112, BY = 395, BH = 62, BW = 44;
+  c.rect(BX, BY - BH, BW, BH, { couleur: 'faible', largeur: 1.4 }); c.rect(BX + BW, BY - BH, BW, BH, { couleur: 'faible', largeur: 1.4 });
+  c.texte('E_e', BX - 8, BY - 6, { couleur: 'rouge', taille: 17, align: 'right' }); c.texte('E_m', BX + 2 * BW + 8, BY - 6, { couleur: 'vert', taille: 17 });
+  c.repere('energies', BX - 40, BY - BH - 4, 2 * BW + 90, BH + 8, 'les deux réservoirs : E_e (condensateur) et E_m (bobine)');
+  // Les repères des courbes.
+  c.fleche(GX0 - 6, YU, GX1 + 14, YU, { couleur: 'blanc', largeur: 1.8 }); c.fleche(GX0, YU + 64, GX0, YU - 66, { couleur: 'blanc', largeur: 1.8 });
+  c.fleche(GX0 - 6, YI, GX1 + 14, YI, { couleur: 'blanc', largeur: 1.8 }); c.fleche(GX0, YI + 64, GX0, YI - 66, { couleur: 'blanc', largeur: 1.8 });
+  c.texte('u_C', GX0 - 10, YU - 50, { couleur: 'rouge', taille: 19, align: 'right' }); c.texte('i', GX0 - 10, YI - 50, { couleur: 'vert', taille: 20, align: 'right' });
+  c.texte('t', GX1 + 14, YU + 24, { couleur: 'blanc', taille: 17, align: 'right' }); c.texte('t', GX1 + 14, YI + 24, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte('E', GX0 - 8, GU(E) + 6, { couleur: 'faible', taille: 15, align: 'right' }); c.texte('−E', GX0 - 8, GU(-E) + 6, { couleur: 'faible', taille: 15, align: 'right' });
+  [['⟦T₀|4⟧', .25], ['⟦T₀|2⟧', .5], ['⟦3T₀|4⟧', .75], ['T₀', 1]].forEach(([s, f]) => { c.ligne(GX(f), YI - 4, GX(f), YI + 4, { largeur: 1.6 }); c.texte(s, GX(f), YI + 50, { couleur: 'faible', taille: 15, align: 'center' }); });
+  c.repere('courbes', GX0 - 30, YU - 70, GX1 - GX0 + 60, YI - YU + 140, 'u_C(t) en rouge, i(t) en vert, sur une période propre');
+  c.direct(() => {
+    const f = S.f, u = uC(f), i = iC(f), ctx = c.ctx;
+    // Les charges des armatures (sphères du lexique : + rouge, − bleu), en nombre ∝ |u_C|.
+    const n = Math.round(Math.abs(u) / E * 6), haut = u >= 0;
+    for (let k = 0; k < n; k++) {
+      const xx = XG + [-18, -11, -4, 4, 11, 18][k];
+      Peint.sphere(ctx, xx, YA - 9, 3.6, haut ? ['#ffd0d0', '#ef4444', '#7f1d1d'] : ['#dbeafe', '#3b82f6', '#1e3a8a']);
+      Peint.sphere(ctx, xx, YBp + 9, 3.6, haut ? ['#dbeafe', '#3b82f6', '#1e3a8a'] : ['#ffd0d0', '#ef4444', '#7f1d1d']);
+    }
+    c.texte(`u_C = ${fr(u, 1).replace('-', '−')} V`, XG - 36, YB + 34, { couleur: 'rouge', taille: 17, align: 'left' });
+    // Le courant : flèche verte sur le fil du haut ; i > 0 vers l’armature A (vers la gauche).
+    if (Math.abs(i) > 1) {
+      const l = 18 + 46 * Math.abs(i) / IM, xm = (XG + XD) / 2;
+      if (i > 0) c.fleche(xm + l / 2, YH, xm - l / 2, YH, { couleur: 'vert', largeur: 3.4 }); else c.fleche(xm - l / 2, YH, xm + l / 2, YH, { couleur: 'vert', largeur: 3.4 });
+    }
+    c.texte(Math.abs(i) <= 1 ? 'i = 0' : `i ${i > 0 ? '>' : '<'} 0`, (XG + XD) / 2, YH - 16, { couleur: 'vert', taille: 18, align: 'center' });
+    // Les barres d’énergie.
+    const ee = (u / E) ** 2, em = (i / IM) ** 2;
+    ctx.save(); ctx.globalAlpha = .85;
+    ctx.fillStyle = '#f87171'; ctx.fillRect(BX + 1, BY - BH * ee, BW - 2, BH * ee);
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(BX + BW + 1, BY - BH * em, BW - 2, BH * em);
+    ctx.restore();
+    // Les courbes, tracées jusqu’à f, et le spot.
+    if (f > 0) {
+      c.courbe(s => [GX(s * f), GU(uC(s * f))], Math.max(40, Math.round(f * 160)), { couleur: 'rouge', largeur: 3, net: true });
+      c.courbe(s => [GX(s * f), GI(iC(s * f))], Math.max(40, Math.round(f * 160)), { couleur: 'vert', largeur: 3, net: true });
+    }
+    c.point(GX(f), GU(u), 5, 'jaune'); c.point(GX(f), GI(i), 5, 'jaune');
+    c.ligne(GX(f), GU(u), GX(f), GI(i), { couleur: 'tresfaible', largeur: 1.4, tremble: 0 });
+    // Les quarts déjà atteints : un point jaune ; la phrase du dernier.
+    for (const q of QUARTS) if (q.f <= f + 1e-6) { c.point(GX(q.f), GU(uC(q.f)), 4, 'jaune'); }
+    const q = dernierQuart(), surQuart = q && Math.abs(S.f - q.f) < .004;
+    if (q && (S.f > 0 || S.running || S.fait)) {
+      if (surQuart) { c.texte(q.t, 300, 372, { couleur: 'jaune', taille: 20 }); c.texte(q.texte, 300, 404, { couleur: 'blanc', taille: 17, max: 450 }); }
+      else c.texte(ENTRE[Math.min(3, Math.floor(S.f * 4))], 300, 392, { couleur: 'blanc', taille: 17, max: 450 });
+      c.repere('phrase', 296, 350, 450, 64, 'ce qui se passe à cet instant');
+    }
+  });
+  return c.fin();
+}
+
+const canvas = $('canvas');
+const scene = window.OndesTableau.Scene(canvas, dessiner, { camera: f => { const a = S.f, r = S.running, d = S.fait; S.f = 1; S.running = false; S.fait = true; try { f(); } finally { S.f = a; S.running = r; S.fait = d; } } });
+scene.avancer = dt => {
+  if (!S.running) return false;
+  if (S.arret > 0) { S.arret -= dt; return true; }
+  const avant = S.f; S.f = Math.min(1, S.f + dt / DUREE);
+  const passe = QUARTS.find(q => q.f > avant + 1e-9 && q.f <= S.f + 1e-9);
+  if (passe) {
+    S.f = passe.f; S.arret = ARRET; bulle($('feedback'), `${lisible(passe.t)} : ${passe.texte}.`);
+    if (S.cible === passe.id || passe.f >= 1) {
+      S.running = false; S.pause = passe.f < 1; S.fait = passe.f >= 1; S.cible = null; S.arret = 0;
+      $('run').textContent = S.fait ? 'Rejouer' : 'Reprendre';
+      pont.noter(S.fait ? 'finished' : 'pause'); pont.emettre(); return true;
+    }
+  }
+  if (performance.now() - S.emis > 400) { S.emis = performance.now(); pont.emettre(); }
+  return true;
+};
+function start() { S.f = 0; S.running = true; S.pause = false; S.fait = false; S.arret = ARRET; S.cible = null; $('run').textContent = 'Pause'; bulle($('feedback'), 't = 0 : le condensateur chargé se vide dans la bobine…'); scene.sale = true; pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; $('run').textContent = 'Reprendre'; bulle($('feedback'), 'Arrêt sur image.'); pont.noter('pause'); pont.emettre(); }
+function resume() { if (S.running) return; if (S.fait || !S.pause) return start(); S.running = true; S.pause = false; $('run').textContent = 'Pause'; pont.noter('resume'); pont.emettre(); }
+function reset() { S.f = 0; S.running = false; S.pause = false; S.fait = false; S.arret = 0; S.cible = null; $('run').textContent = 'Lancer'; bulle($('feedback'), accueil); scene.sale = true; pont.emettre(); }
+function moments() { return Object.fromEntries(QUARTS.map(q => [q.id, +(q.f * T0 / 1000).toFixed(5)])); }
+function playUntil(p) {
+  let q = QUARTS.find(x => x.id === p.moment);
+  if (!q && Number.isFinite(+p.time_s)) q = QUARTS.filter(x => x.f * T0 / 1000 <= +p.time_s + 1e-9).at(-1);
+  if (!q) return;
+  if (q.f < S.f - 1e-9 || S.fait) { S.f = 0; S.fait = false; }
+  if (q.f <= S.f + 1e-9) { S.running = false; S.pause = true; bulle($('feedback'), `Arrêt sur image : ${q.texte}.`); scene.sale = true; pont.emettre(); return; }
+  S.cible = q.id; S.running = true; S.pause = false; S.arret = 0; $('run').textContent = 'Pause'; scene.sale = true;
+  pont.noter('play_until', { moment: q.id }); pont.emettre();
+}
+function setTime(p) {
+  const f = Math.max(0, Math.min(1, (+p.time_s * 1000) / T0)); if (!Number.isFinite(f)) return;
+  S.f = f; S.running = false; S.pause = f < 1; S.fait = f >= 1; S.arret = 0; $('run').textContent = S.fait ? 'Rejouer' : 'Reprendre'; scene.sale = true; pont.noter('set_time', { time_s: +p.time_s }); pont.emettre();
+}
+function ceQuiSeVoit() {
+  const u = uC(S.f), i = iC(S.f), q = dernierQuart();
+  return `Circuit LC (C = 4 µF, L = 0,1 H, T₀ ≈ 4 ms), au ralenti. t = ${fr(S.f * T0, 2)} ms (${fr(S.f, 2)} T₀) : u_C = ${fr(u, 1)} V, i = ${fr(i, 1)} mA ; `
+    + `barre rouge E_e = ${Math.round((u / E) ** 2 * 100)} %, barre verte E_m = ${Math.round((i / IM) ** 2 * 100)} % de 72 µJ. `
+    + (!q || (S.f === 0 && !S.running && !S.fait) ? 'Rien encore de lancé.' : Math.abs(S.f - q.f) < .004 ? `Écrit : ${lisible(q.t)} : ${q.texte}.` : `Écrit : ${ENTRE[Math.min(3, Math.floor(S.f * 4))]}.`);
+}
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+const accueil = 'Lance : u_C et i sur une période, arrêt à chaque quart.';
+window.Tableau.explication({ quatre_quarts: [
+  { repere: 'circuit', texte: 'Le condensateur chargé se vide dans la bobine, puis se recharge à l’envers.' },
+  { repere: 'courbes', texte: 'Quand u_C est extrême, i est nul ; quand u_C passe par 0, |i| est maximale.' },
+  { repere: 'energies', texte: 'L’énergie passe du condensateur à la bobine et revient : la somme reste 72 µJ.' },
+] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'play_until', 'set_time'];
+const config = { id: 'banque_rlc_quatre_quarts', version: '1.0', title: 'Une oscillation en quatre quarts', variants: [{ id: 'quatre_quarts', label: 'quatre quarts' }], commands: commandes,
+  command_schema: { play_until: { moment: QUARTS.map(q => q.id).join(' | ') }, set_time: { time_s: `0..${(T0 / 1000).toFixed(5)}` } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Circuit LC idéal (R + r = 0), E = 6 V, C = 4 µF, L = 0,1 H, T₀ ≈ 4 ms. Une période jouée au ralenti avec un arrêt à chaque quart : t = 0 condensateur chargé et i = 0 ; T₀/4 u_C = 0 et |i| maximale (énergie dans la bobine) ; T₀/2 chargé à l’envers ; 3T₀/4 |i| maximale dans l’autre sens ; T₀ retour au départ.',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : (S.fait ? 'finished' : 'idle'), ce_qui_se_voit: ceQuiSeVoit(), moments: moments(),
+    time_s: +(S.f * T0 / 1000).toFixed(6), u_C_V: +uC(S.f).toFixed(2), i_mA: +iC(S.f).toFixed(1) }),
+  progression: () => S.f,
+  executer: (cmd, p) => ({ start, pause, resume, reset, play_until: () => playUntil(p), set_time: () => setTime(p) })[cmd]?.() });
+bulle($('feedback'), accueil);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

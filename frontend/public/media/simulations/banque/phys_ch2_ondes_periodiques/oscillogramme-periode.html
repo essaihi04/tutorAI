@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire T sur un oscillogramme — banque</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-periodiques-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Écran d’oscilloscope : la courbe se trace, on choisit deux crêtes voisines, les divisions entre elles s’allument une à une (1 à 5), puis T = 5 × 0,1 ms = 0,5 ms et N = 1/T = 2 000 Hz"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/commun.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="anim.js"></script>
+<script>
+/*
+ * Banque, C2 « déterminer T et N sur un oscillogramme » (04/12/2026). Autre approche que la diapo du cours
+ * (national.html?vue=oscillo, deux voies) : UNE voie, et le comptage par allumages (règle 16 du skill) — les cinq
+ * divisions entre deux crêtes voisines s'allument une à une et restent allumées, puis T = n × S_h et N = 1/T.
+ * Valeurs du cours : sensibilité horizontale 0,1 ms/div, une période = 5 divisions → T = 0,5 ms, N = 2 000 Hz.
+ * Signal : u(x) = A cos 2π(x − 2)/5 (x en divisions) : crêtes exactement sur les traits 2 et 7 de la grille.
+ * Écran et trace : Lexique.physique.ondes.oscillo / trace (voie 1 cyan, lexique « oscilloscope »).
+ */
+const NX = 10, NY = 6, TP = 5, X1 = 2;               // divisions ; période en divisions ; première crête
+const M = { signal: 3.0, cretes: 3.8, div_1: 4.6, div_2: 5.3, div_3: 6.0, div_4: 6.7, div_5: 7.4, cinq_divisions: 8.2, periode: 9.2, frequence: 10.8, piege: 12.4 };
+const MOTIFS = { signal: 'la courbe est tracée', cretes: 'deux crêtes voisines sont marquées', div_1: 'division 1 allumée', div_2: 'division 2 allumée', div_3: 'division 3 allumée', div_4: 'division 4 allumée', div_5: 'division 5 allumée', cinq_divisions: 'une période = 5 divisions', periode: 'T = 5 × 0,1 ms = 0,5 ms', frequence: 'N = 1/T = 2 000 Hz', piege: 'le piège : T en secondes' };
+const O = { x: 26, y: 58, w: 470, h: 282 };         // l'écran (cadre 760 × 420, élargi avec scene.L)
+const DX = O.w / NX, DY = O.h / NY, YC = O.y + O.h / 2, A = 2 * DY;
+const u = xd => YC - A * Math.cos(2 * Math.PI * (xd - X1) / TP);
+
+function dessiner(c, scene, S) {
+  scene.cadre(23);
+  const L = scene.L, XR = O.x + O.w + 62, tR = L > 900 ? 24 : 21;
+  // 1. l'écran peint et la courbe qui se trace (le spot avance)
+  c.direct(() => {
+    const ondes = window.Lexique.physique.ondes;
+    ondes.oscillo(c.ctx, O.x, O.y, O.w, O.h, NX, NY);
+    // les divisions allumées (douce lueur jaune, la dernière plus vive)
+    for (let k = 1; k <= TP; k++) {
+      if (!S.vu('div_' + k)) continue;
+      const derniere = k === TP ? !S.vu('cinq_divisions') : !S.vu('div_' + (k + 1));
+      c.ctx.save(); c.ctx.fillStyle = `rgba(250,204,21,${derniere ? .30 : .15})`;
+      c.ctx.fillRect(O.x + (X1 + k - 1) * DX + 1, O.y + 1, DX - 2, O.h - 2); c.ctx.restore();
+    }
+    const fin = Math.min(NX, NX * S.t / M.signal), pts = [];
+    for (let i = 0; i <= 200 * fin / NX; i++) { const xd = i * NX / 200; pts.push([O.x + xd * DX, u(xd)]); }
+    if (fin > 0) pts.push([O.x + fin * DX, u(fin)]);
+    ondes.trace(c.ctx, pts, '#22d3ee', 2.6);
+    if (S.t < M.signal && fin > 0) { c.ctx.save(); c.ctx.fillStyle = '#e0fbff'; c.ctx.shadowColor = '#22d3ee'; c.ctx.shadowBlur = 12; c.ctx.beginPath(); c.ctx.arc(O.x + fin * DX, u(fin), 4, 0, 7); c.ctx.fill(); c.ctx.restore(); }
+  });
+  c.repere('ecran', O.x, O.y, O.w, O.h, 'l’écran de l’oscilloscope');
+  c.texte('voie 1', O.x + 8, O.y + 24, { couleur: 'cyan', taille: 17 });
+  // 2. la donnée : la sensibilité horizontale
+  c.texte('Sensibilité horizontale :', XR, 86, { couleur: 'blanc', taille: tR - 2 });
+  c.texte('S_h = 0,1 ms/div', XR, 120, { couleur: 'blanc', taille: tR });
+  c.repere('sensibilite', XR - 6, 64, 300, 66, 'la sensibilité horizontale');
+  // 3. deux crêtes voisines
+  if (S.vu('cretes')) {
+    c.depuis(M.cretes);
+    for (const xd of [X1, X1 + TP]) {
+      c.ligne(O.x + xd * DX, YC - A - 4, O.x + xd * DX, O.y + O.h + 10, { couleur: 'jaune', largeur: 1.8, pointille: [6, 5] });
+      c.point(O.x + xd * DX, YC - A, 6, 'jaune');
+    }
+    c.texte('deux crêtes voisines', O.x + (X1 + TP / 2) * DX, O.y + O.h + 38, { couleur: 'jaune', taille: 19, align: 'center' });
+    c.repere('cretes', O.x + X1 * DX - 10, O.y, TP * DX + 20, O.h + 44, 'deux crêtes voisines');
+  }
+  // 4. on compte : chaque division s'allume, son numéro s'écrit
+  for (let k = 1; k <= TP; k++) {
+    if (!S.vu('div_' + k)) continue;
+    c.depuis(M['div_' + k]);
+    const xa = O.x + (X1 + k - 1) * DX;
+    c.texte(String(k), xa + DX / 2, O.y + O.h - 12, { couleur: 'jaune', taille: 22, align: 'center' });
+    c.repere('div_' + k, xa, O.y, DX, O.h, 'la division ' + k);
+  }
+  if (S.vu('cinq_divisions')) {
+    c.depuis(M.cinq_divisions);
+    c.texte('Une période : n = 5 divisions', XR, 176, { couleur: 'blanc', taille: tR });
+    c.repere('cinq_divisions', XR - 6, 152, 330, 34, 'une période = 5 divisions');
+  }
+  if (S.vu('periode')) {
+    c.depuis(M.periode);
+    c.texte('T = n × S_h', XR, 220, { couleur: 'jaune', taille: tR });
+    c.texte('T = 5 × 0,1 ms = 0,5 ms', XR, 256, { couleur: 'vert', taille: tR + 1 });
+    c.texte('T = 5×10^-4 s', XR, 290, { couleur: 'vert', taille: tR });
+    c.repere('periode', XR - 6, 198, 330, 104, 'la période T');
+  }
+  if (S.vu('frequence')) {
+    c.depuis(M.frequence);
+    c.texte('N = ⟦1|T⟧ = ⟦1|5×10^-4⟧ = 2 000 Hz', XR, 346, { couleur: 'vert', taille: tR });
+    c.repere('frequence', XR - 6, 316, 330, 50, 'la fréquence N');
+  }
+  if (S.vu('piege')) {
+    c.depuis(M.piege);
+    c.texte('⚠ T sans unité : faux ; T en secondes pour calculer N', O.x, 404, { couleur: 'rose', taille: 19 });
+    c.repere('piege', O.x - 4, 380, 460, 32, 'le piège');
+  }
+  return c.fin();
+}
+function ceQuiSeVoit(S) {
+  const m = ['Un écran d’oscilloscope (10 × 6 divisions), voie 1 en cyan, sensibilité horizontale écrite : 0,1 ms/div.'];
+  m.push(S.vu('signal') ? 'La sinusoïde est tracée sur tout l’écran (deux périodes).' : 'Le spot trace la courbe de gauche à droite.');
+  if (S.vu('cretes')) m.push('Deux crêtes voisines sont marquées en jaune, sur les traits 2 et 7 de la grille.');
+  let n = 0; for (let k = 1; k <= TP; k++) if (S.vu('div_' + k)) n = k;
+  if (n) m.push(`Divisions allumées entre les crêtes : ${n} sur 5, numérotées.`);
+  if (S.vu('periode')) m.push('Écrit : T = n × S_h ; T = 5 × 0,1 ms = 0,5 ms = 5×10⁻⁴ s.');
+  if (S.vu('frequence')) m.push('Écrit : N = 1/T = 2 000 Hz.');
+  if (S.vu('piege')) m.push('Piège écrit en rose : T avec son unité, en secondes avant de calculer N.');
+  return m.join(' ');
+}
+BanqueAnim({ id: 'banque_phys_ch2_oscillogramme_periode', titre: 'Lire T sur un oscillogramme', moments: M, motifs: MOTIFS, tfin: 13.4,
+  dessiner, ceQuiSeVoit,
+  debut: 'La courbe se trace ; choisis deux crêtes voisines.', fin: 'T = 5 divisions × 0,1 ms = 0,5 ms ; N = 2 000 Hz.',
+  texte: 'Oscillogramme d’une onde sinusoïdale (voie 1), sensibilité horizontale 0,1 ms/div. Deux crêtes voisines ; les 5 divisions entre elles s’allument une à une ; T = n × S_h = 0,5 ms = 5×10⁻⁴ s ; N = 1/T = 2 000 Hz. Piège : T sans unité, ou N calculé avec T en ms.',
+  explication: [
+    { repere: 'cretes', texte: 'Deux crêtes voisines : une période entre elles.' },
+    { repere: 'div_3', texte: 'On compte les divisions une à une : un, deux, trois, quatre, cinq.' },
+    { repere: 'periode', texte: 'T égale le nombre de divisions fois la sensibilité : zéro virgule cinq milliseconde.' },
+    { repere: 'frequence', texte: 'N égale un sur T, avec T en secondes : deux mille hertz.' },
+  ] });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

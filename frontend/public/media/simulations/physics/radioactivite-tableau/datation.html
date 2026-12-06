@@ -46,7 +46,7 @@ function ageTexte(t = age()) {
 const SUITE = [
   ['vivant', 1.2, 'l’arbre vivant'], ['echanges', 3.0, 'vivant : échanges de CO₂ avec l’air, la proportion de ¹⁴C reste constante (a₀)'],
   ['mort', 4.8, 'l’arbre est coupé : plus d’échanges'], ['desintegration', 6.6, 'le ¹⁴C du bois mort se désintègre : a diminue'],
-  ['mesure', 8.6, 'aujourd’hui : le bois ancien est mesuré au compteur'], ['formule', 12.6, 'les formules : a = a₀·e^{−λt}, t = (1/λ)·ln(a₀/a), λ = ln2/t½'],
+  ['mesure', 8.6, 'aujourd’hui : le bois ancien est mesuré au compteur'], ['formule', 12.6, window.Tableau.lisible('les formules : a = a₀·e^{−λt}, t = ⟦1|λ⟧·ln⟦a₀|a⟧, λ = ⟦ln2|t½⟧')],
   ['application', 14.4, 'l’application numérique'], ['resultat', 16.0, 'le résultat : l’âge du bois'], ['fin', 17.2, 'fin']];
 const M = {}; for (const [n, t] of SUITE) M[n] = t;
 const FIN = M.fin;
@@ -262,7 +262,7 @@ function dessinerCalcul(c) {
   c.texte('Calcul', R2.x + 6, 26, { couleur: 'cyan', taille: 17 });
   c.rect(R2.x, R2.y, R2.w, R2.h, { couleur: 'tresfaible', arrondi: 8, duree: .5 });
   c.repere('vue_calcul', R2.x, R2.y, R2.w, R2.h, 'la colonne du calcul');
-  c.repere('formule', X - 6, 50, R2.w - 12, 162, 'les formules : a = a₀·e^{−λt}, t = (1/λ)·ln(a₀/a), λ = ln2/t½, t = (t½/ln2)·ln(a₀/a)');
+  c.repere('formule', X - 6, 50, R2.w - 12, 162, window.Tableau.lisible('les formules : a = a₀·e^{−λt}, t = ⟦1|λ⟧·ln⟦a₀|a⟧, λ = ⟦ln2|t½⟧, t = ⟦t½|ln2⟧·ln⟦a₀|a⟧'));
   c.repere('application', X - 6, 214, R2.w - 12, 38, `l’application numérique : t = (5730/0,693)·ln(418/${P.a})`);
   c.repere('resultat', X - 6, 252, R2.w - 12, 46, `le résultat : t ≈ ${ageTexte()}`);
   quand(c, 'formule', 3.8, () => {

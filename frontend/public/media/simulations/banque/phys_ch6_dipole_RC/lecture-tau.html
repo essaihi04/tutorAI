@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire τ en glissant un point sur la courbe — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/dipole-rc-tableau/rc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La courbe u_C(t) d’un condensateur tracée à la craie rouge ; un point jaune se glisse le long de la courbe ; sa tangente orange coupe l’asymptote (ou l’axe des temps) toujours τ plus loin ; à droite, t, u_C et le pourcentage de E au point"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/commun.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/exposants.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * Lire τ en glissant un point (banque « Dipôle RC », 04/12/2026 ; compétence C7).
+ * E = 12 V, R = 1 kΩ, C = 220 µF → τ = R·C = 0,22 s. Vues : charge (u_C = E(1 − e^(−t/τ))), decharge (u_C = E·e^(−t/τ)).
+ * Le point P (poignée, jaune) se glisse le long de la courbe : on lit t, u_C et u_C/E. Placé à 63 % (charge) ou 37 %
+ * (décharge), il est en t = τ. Sa tangente (orange) coupe l’asymptote u_C = E (charge) ou l’axe des temps (décharge)
+ * en t_P + τ : à l’origine, c’est la méthode de la tangente. Tout est calculé à partir de la fonction exacte.
+ * Moments : courbe, asymptote, tangente (P à l’origine), pourcent (P glisse jusqu’à t = τ), fin.
+ */
+const { fr } = window.Tableau;
+const fx = (v, d = 2) => fr(v, d).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '');
+const E = 12, TAU = 0.22, TMAX = 1.2, UMAX = 14;
+const O = { x: 74, y: 352 }, AXL = 420, AYL = 290;
+const PX = t => O.x + t * AXL / TMAX, PY = u => O.y - u * AYL / UMAX;
+const LX = 528;
+const uC = (vue, t) => (vue === 'charge' ? E * (1 - Math.exp(-t / TAU)) : E * Math.exp(-t / TAU));
+const pente = (vue, t) => (vue === 'charge' ? E / TAU * Math.exp(-t / TAU) : -E / TAU * Math.exp(-t / TAU));
+/** Instant où la tangente en P rencontre l’asymptote (charge) ou l’axe des temps (décharge) : t_P + τ. */
+const tRencontre = (vue, tp) => tp + (vue === 'charge' ? (E - uC(vue, tp)) / pente(vue, tp) : -uC(vue, tp) / pente(vue, tp));
+const fs = t => `${fx(t, 2)} s`;
+
+function dessinerPage(c, S, marque) {
+  const v = S.vue, ch = v === 'charge';
+  c.texte(ch ? 'Charge : u_C(t) = E(1 − e^{−t/τ})' : 'Décharge : u_C(t) = E·e^{−t/τ}', 18, 30, { couleur: 'jaune', taille: 20, duree: .7 });
+  // axes : noms et unités, graduations rondes (0,1 s ; 2 V)
+  const tg = []; for (let k = 1; k <= 12; k++) tg.push([(PX(k * .1) - O.x) / (AXL + 16), k % 2 === 0 ? fx(k * .1, 1) : null]);
+  c.axe(O.x, O.y, O.x + AXL + 16, O.y, tg, { taille: 15, couleur: 'blanc' });
+  const ug = []; for (let k = 1; k <= 7; k++) ug.push([(O.y - PY(2 * k)) / (AYL + 16), String(2 * k)]);
+  c.axe(O.x, O.y, O.x, O.y - AYL - 16, ug, { taille: 15, vertical: true, couleur: 'blanc' });
+  c.texte('u_C (V)', O.x + 12, O.y - AYL - 4, { couleur: 'blanc', taille: 17 });
+  c.texte('t (s)', O.x + AXL + 16, O.y + 40, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.courbe(u => { const t = u * TMAX; return [PX(t), PY(uC(v, t))]; }, 120, { couleur: 'rouge', largeur: 3, duree: 1.4 });
+  c.texte('E = 12 V ; R = 1 kΩ ; C = 220 µF', LX, 64, { couleur: 'blanc', taille: 16, max: 225 });
+  marque(c, 'courbe');
+  c.pause(.3);
+  if (ch) {
+    c.ligne(O.x, PY(E), PX(TMAX), PY(E), { couleur: 'blanc', largeur: 1.6, pointille: [8, 6] });
+    c.texte('asymptote u_C = E', PX(TMAX), PY(E) - 10, { couleur: 'blanc', taille: 15, align: 'right' });
+  } else c.texte('asymptote : l’axe des temps', PX(TMAX), O.y - 40, { couleur: 'blanc', taille: 15, align: 'right' });
+  marque(c, 'asymptote');
+  c.pause(.3);
+  // le point P et sa tangente (P suit S.tp ; pendant la phase « pourcent », il glisse de 0 à τ)
+  const tp = S.tpVu, up = uC(v, tp), tr = tRencontre(v, tp), ur = ch ? E : 0;
+  const ext = .12, te = tr + ext * TAU, ue = up + pente(v, tp) * (te - tp);
+  c.ligne(PX(Math.max(0, tp - .35 * TAU)), PY(up + pente(v, tp) * (Math.max(0, tp - .35 * TAU) - tp)), PX(te), PY(ue), { couleur: 'orange', largeur: 2.6, duree: .8 });
+  c.cote(PX(tp), PY(ur) + (ch ? -18 : 36), PX(tr), PY(ur) + (ch ? -18 : 36), '', { couleur: 'orange', largeur: 1.6 });
+  c.texte('τ', (PX(tp) + PX(tr)) / 2, PY(ur) + (ch ? -26 : 62), { couleur: 'orange', taille: 20, align: 'center' });
+  if (ch) c.ligne(PX(tr), PY(ur), PX(tr), O.y, { couleur: 'orange', largeur: 1.2, pointille: [3, 5] }); else c.ligne(PX(tr), O.y, PX(tr), O.y + 36, { couleur: 'orange', largeur: 1.2, pointille: [3, 5] });
+  c.ligne(PX(tp), PY(up), PX(tp), ch ? O.y : O.y + 36, { couleur: 'faible', largeur: 1.2, pointille: [3, 5] });
+  c.point(PX(tp), PY(up), 7, 'jaune');
+  c.texte('P', PX(tp) + (ch ? -14 : 12), PY(up) + (ch ? -10 : -10), { couleur: 'jaune', taille: 18, align: ch ? 'right' : 'left' });
+  const pct = Math.round(up / E * 100), surTau = Math.abs(tp - TAU) < .006;
+  c.texte(`P : t = ${fs(tp)}`, LX, 108, { couleur: 'jaune', taille: 19 });
+  c.texte(`u_C = ${fx(up, 2)} V`, LX, 138, { couleur: 'rouge', taille: 19 });
+  c.texte(`⟦u_C|E⟧ = ${pct} %`, LX, 186, { couleur: surTau ? 'vert' : 'blanc', taille: 20 });
+  c.texte('la tangente en P coupe', LX, 236, { couleur: 'orange', taille: 16 });
+  c.texte(ch ? 'l’asymptote τ plus loin' : 'l’axe des temps τ plus loin', LX, 258, { couleur: 'orange', taille: 16 });
+  c.texte(`t_P + τ = ${fs(tr)}`, LX, 284, { couleur: 'orange', taille: 17 });
+  marque(c, 'tangente');
+  c.pause(1.6);   // P glisse jusqu’à τ pendant ce temps
+  c.texte(ch ? 'à 63 % de E : t = τ' : 'à 37 % de E : t = τ', LX, 326, { couleur: surTau ? 'vert' : 'blanc', taille: 18 });
+  c.texte('τ = R·C = 0,22 s', LX, 354, { couleur: 'vert', taille: 20 });
+  c.rect(LX - 6, 333, 172, 30, { couleur: 'vert', largeur: 1.5, arrondi: 6 });
+  marque(c, 'pourcent');
+  c.texte('glisse P le long de la courbe', LX, 396, { couleur: 'faible', taille: 15 });
+  c.repere('courbe', O.x, PY(E), AXL, O.y - PY(E), 'la courbe u_C(t)');
+  c.repere('point', PX(tp) - 14, PY(up) - 14, 28, 28, `le point P (poignée) : t = ${fs(tp)}, u_C = ${fx(up, 2)} V, ${pct} % de E`);
+  c.repere('tangente', Math.min(PX(tp), PX(tr)), Math.min(PY(up), PY(ur)) - 20, Math.abs(PX(tr) - PX(tp)) + 4, Math.abs(PY(up) - PY(ur)) + 40, 'la tangente en P et la cote τ');
+  c.repere('lecture', LX - 6, 90, 230, 210, 'la lecture au point P');
+  c.repere('tau', LX - 6, 310, 230, 60, 'τ = R·C = 0,22 s');
+}
+let PAGE;
+PAGE = window.RCBanque({
+  id: 'banque_rc_lecture_tau', titre: 'Lire τ en glissant un point sur la courbe',
+  vues: { charge: ['courbe', 'asymptote', 'tangente', 'pourcent'], decharge: ['courbe', 'asymptote', 'tangente', 'pourcent'] },
+  titresVues: { charge: 'charge : 63 %', decharge: 'décharge : 37 %' },
+  etat: { tp: 0, tpVu: 0, phase: 0, glisse: 0 },
+  motifs: { courbe: 'la courbe est tracée', asymptote: 'l’asymptote', tangente: 'la tangente à l’origine coupe l’asymptote en t = τ', pourcent: 'le point P est à t = τ', fin: 'tout est écrit' },
+  dessiner: (c, S, marque) => {
+    // pendant le déroulé : P à l’origine jusqu’au moment « tangente », puis il glisse jusqu’à τ (1,2 s de scène)
+    const mT = PAGE ? PAGE.M().tangente : undefined;
+    if (S.manuel) S.tpVu = S.tp;
+    else if (Number.isFinite(mT) && S.t > mT) { const f = Math.min(1, (S.t - mT) / 1.4); S.tpVu = TAU * f * f * (3 - 2 * f); S.phase = f >= 1 ? 1 : 0; }
+    else { S.tpVu = S.t >= 1e5 ? TAU : 0; S.phase = S.t >= 1e5 ? 1 : 0; }
+    dessinerPage(c, S, marque);
+  },
+  conclusion: S => (S.vue === 'charge' ? 'À 63 % de E (7,56 V), le point est en t = τ = 0,22 s ; la tangente en P coupe toujours l’asymptote τ plus loin.' : 'À 37 % de E (4,44 V), le point est en t = τ = 0,22 s ; la tangente en P coupe toujours l’axe des temps τ plus loin.'),
+  texte: 'Lire τ graphiquement : u_C(t) d’un condensateur (E = 12 V, R = 1 kΩ, C = 220 µF, τ = 0,22 s). Un point P se glisse le long de la courbe ; en charge, u_C = 0,63·E à t = τ ; en décharge, u_C = 0,37·E à t = τ. La tangente en P coupe l’asymptote (charge) ou l’axe des temps (décharge) en t_P + τ ; à l’origine, c’est la méthode de la tangente.',
+  ceQuiSeVoit: (S, vu) => {
+    const v = S.vue, up = uC(v, S.tpVu);
+    const m = [`Vue « ${v} » ; E = 12 V, τ = 0,22 s.`];
+    if (vu('courbe')) m.push(`Courbe rouge u_C(t) tracée de 0 à 1,2 s.`);
+    if (vu('tangente')) m.push(`Point P jaune en t = ${fs(S.tpVu)}, u_C = ${fx(up, 2)} V (${Math.round(up / E * 100)} % de E) ; tangente orange qui rencontre ${v === 'charge' ? 'l’asymptote u_C = E' : 'l’axe des temps'} en ${fs(tRencontre(v, S.tpVu))} (τ plus loin).`);
+    if (vu('pourcent')) m.push(`Encadré vert : τ = R·C = 0,22 s (${v === 'charge' ? '63 %' : '37 %'} de E).`);
+    return m.join(' ');
+  },
+  parametres: S => ({ t_P_s: +S.tpVu.toFixed(3), uC_P_V: +uC(S.vue, S.tpVu).toFixed(2), pourcent_E: Math.round(uC(S.vue, S.tpVu) / E * 100) }),
+  schemaParametres: { t_P_s: '0..1 (place le point P, en s)' },
+  regler: (S, p) => { if (p.t_P_s === undefined || !Number.isFinite(+p.t_P_s)) return ''; S.manuel = true; S.tp = Math.max(0, Math.min(1, +p.t_P_s)); return `P en t = ${fs(S.tp)} : u_C = ${fx(uC(S.vue, S.tp), 2)} V.`; },
+  poignees: {
+    toucher: (S, x, y) => (Math.hypot(x - PX(S.tpVu), y - PY(uC(S.vue, S.tpVu))) < 22 ? 'P' : null),
+    bouger: (S, id, x) => { S.manuel = true; let t = Math.max(0, Math.min(1, (x - O.x) * TMAX / AXL)); if (Math.abs(t - TAU) < .012) t = TAU; S.tp = Math.round(t * 1000) / 1000; const up = uC(S.vue, S.tp); return `P : t = ${fs(S.tp)}, u_C = ${fx(up, 2)} V, soit ${Math.round(up / E * 100)} % de E.`; },
+  },
+  explication: {
+    charge: [{ repere: 'tangente', texte: 'À l’origine, la tangente coupe l’asymptote u_C = E en t = τ.' }, { repere: 'point', texte: 'Glisse P : à 63 % de E, il est en t = τ.' }, { repere: 'tau', texte: 'τ = R·C = 0,22 s.' }],
+    decharge: [{ repere: 'tangente', texte: 'À l’origine, la tangente coupe l’axe des temps en t = τ.' }, { repere: 'point', texte: 'Glisse P : à 37 % de E, il est en t = τ.' }, { repere: 'tau', texte: 'τ = R·C = 0,22 s.' }],
+  },
+  debut: 'La courbe se trace, puis la tangente à l’origine…', attente: 'La courbe va s’écrire…',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

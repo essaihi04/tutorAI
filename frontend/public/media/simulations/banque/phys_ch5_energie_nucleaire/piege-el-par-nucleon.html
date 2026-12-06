@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le piège : E_ℓ ou E_ℓ/A ? — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/energie-nucleaire-tableau/nucleaire.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux noyaux peints, le fer 56 et l’uranium 235 ; un premier histogramme de leurs énergies de liaison (l’uranium a la plus grande), puis on divise par A ; un second histogramme des énergies de liaison par nucléon (le fer a la plus grande) : le fer est le plus stable"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/commun.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="moteur.js"></script>
+<script>
+/*
+ * Le piège de la stabilité (banque, phys_ch5_energie_nucleaire, C3 et C4) : comparer E_ℓ ou E_ℓ/A ?
+ * Valeurs du cours (balance.html, cadre EN4) : E_ℓ(⁵⁶Fe) = 56 × 8,79 ≈ 492,2 MeV ; E_ℓ(²³⁵U) = 1783,5 MeV ;
+ * E_ℓ/A : 8,79 et 7,59 MeV/nucléon. Histogrammes à barres collées, calculés à l’échelle (0 → 1800 MeV ; 0 → 9 MeV/nucléon).
+ * Les noyaux sont peints par le lexique (Lexique.noyau : protons roses, neutrons gris), 26 + 30 et 92 + 143 billes.
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const { exprTexte } = window.BanqueEN.noyau;
+const FE = { A: 56, Z: 26, X: 'Fe', El: 492.2, ElA: 8.79, couleur: [103, 232, 249] };
+const U = { A: 235, Z: 92, X: 'U', El: 1783.5, ElA: 7.59, couleur: [196, 181, 253] };
+const G1 = { x: 262, base: 330, haut: 112, max: 1800, larg: 56 };      // histogramme E_ℓ
+const G2 = { x: 452, base: 330, haut: 112, max: 9, larg: 56 };         // histogramme E_ℓ/A
+const fr = (v, d) => v.toFixed(d).replace('.', ',');
+
+/** Une barre peinte (dégradé, reflet) de hauteur h au-dessus de la base. */
+function barre(ctx, x, base, w, h, rgb) {
+  if (h <= .5) return;
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, `rgba(${rgb.map(v => Math.min(255, v + 50)).join(',')},.95)`); g.addColorStop(.55, `rgba(${rgb.join(',')},.9)`); g.addColorStop(1, `rgba(${rgb.map(v => v * .55).join(',')},.9)`);
+  ctx.save(); ctx.fillStyle = g; ctx.fillRect(x, base - h, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 4, base - h + 2, 6, Math.max(0, h - 4)); ctx.restore();
+}
+function histogramme(c, A, G, val, titre, unite, decimales) {
+  const ech = v => (v / G.max) * (G.base - G.haut);
+  c.fleche(G.x, G.base, G.x, G.haut - 22, { couleur: 'faible', largeur: 1.8 });
+  c.ligne(G.x, G.base, G.x + 2 * G.larg + 28, G.base, { couleur: 'faible', largeur: 1.8 });
+  c.texte(titre, G.x - 6, G.haut - 32, { couleur: 'blanc', taille: 18 });
+  const t0 = c.cur; c.pause(1.4);
+  const part = Number.isFinite(c.t) ? clamp((c.t - t0) / 1.4) : 1;
+  const x1 = G.x + 12, x2 = x1 + G.larg;
+  c.direct(() => { if (part > 0) { barre(c.ctx, x1, G.base, G.larg, ech(val(FE)) * part, FE.couleur); barre(c.ctx, x2, G.base, G.larg, ech(val(U)) * part, U.couleur); } });
+  c.texte(fr(val(FE), decimales), x1 + G.larg / 2, G.base - ech(val(FE)) - 8, { couleur: 'blanc', taille: 18, align: 'center' });
+  c.texte(fr(val(U), decimales), x2 + G.larg / 2, G.base - ech(val(U)) - 8, { couleur: 'blanc', taille: 18, align: 'center' });
+  exprTexte(c, [[FE.A, '', FE.X]], x1 + G.larg / 2, G.base + 24, { couleur: 'cyan', taille: 18, align: 'center' });
+  exprTexte(c, [[U.A, '', U.X]], x2 + G.larg / 2, G.base + 24, { couleur: 'violet', taille: 18, align: 'center' });
+  c.repere(unite, G.x - 8, G.haut - 50, 2 * G.larg + 40, G.base - G.haut + 80, `${titre} : ⁵⁶Fe ${fr(val(FE), decimales)} ; ²³⁵U ${fr(val(U), decimales)}`);
+}
+
+const sim = BanqueEN({
+  id: 'banque_en_piege_el_par_nucleon', titre: 'Le piège : E_ℓ ou E_ℓ/A ?',
+  texte: 'Comparer la stabilité de deux noyaux : l’uranium 235 a la plus grande énergie de liaison (1783,5 MeV contre 492,2 MeV pour le fer 56), mais il a 235 nucléons. Par nucléon : E_ℓ/A(Fe) = 492,2/56 ≈ 8,79 MeV ; E_ℓ/A(U) = 1783,5/235 ≈ 7,59 MeV. Le plus stable est celui qui a la plus grande E_ℓ/A : le fer 56.',
+  moments: ['noyaux', 'barres_El', 'piege', 'division', 'barres_EA', 'conclusion', 'fin'],
+  motifs: { noyaux: 'les deux noyaux : fer 56 (56 nucléons) et uranium 235 (235 nucléons)', barres_El: 'les énergies de liaison : l’uranium a la plus grande', piege: 'le piège : la plus grande E_ℓ n’est pas la plus stable',
+    division: 'on divise par A', barres_EA: 'les énergies de liaison par nucléon : le fer a la plus grande', conclusion: 'le fer 56 est le plus stable', fin: 'tout est écrit' },
+  dessiner(c, A) {
+    c.texte('Stabilité : comparer E_{ℓ} ou E_{ℓ}/A ?', 14, 30, { couleur: 'jaune', taille: 22 });
+    // 1. Les deux noyaux peints, A écrit à côté.
+    c.pause(.2); const tN = c.cur;
+    exprTexte(c, [[56, 26, 'Fe']], 108, 118, { couleur: 'cyan', taille: 22 });
+    c.texte('A = 56', 108, 146, { couleur: 'blanc', taille: 18 });
+    exprTexte(c, [[235, 92, 'U']], 150, 260, { couleur: 'violet', taille: 22 });
+    c.texte('A = 235', 150, 288, { couleur: 'blanc', taille: 18 });
+    if (A.vu(c, tN)) c.direct(() => { window.Lexique.noyau(c.ctx, 62, 118, 26, 30, { r: 3.6 }); window.Lexique.noyau(c.ctx, 76, 262, 92, 143, { r: 3.6 }); });
+    c.repere('noyau_fe', 20, 80, 160, 80, 'le noyau de fer 56 : 26 protons, 30 neutrons');
+    c.repere('noyau_u', 10, 196, 220, 120, 'le noyau d’uranium 235 : 92 protons, 143 neutrons');
+    A.marque(c, 'noyaux');
+    // 2. Histogramme des énergies de liaison.
+    c.pause(.3);
+    histogramme(c, A, G1, n => n.El, 'E_{ℓ} (MeV)', 'histogramme_El', 1);
+    A.marque(c, 'barres_El');
+    // 3. Le piège.
+    c.pause(.4);
+    c.texte('⚠ U a la plus grande E_{ℓ}…', 14, 352, { couleur: 'rose', taille: 18 });
+    c.texte('mais il a 235 nucléons à lier !', 14, 376, { couleur: 'rose', taille: 18 });
+    c.repere('piege', 8, 334, 240, 50, 'le piège : la plus grande E_ℓ ne veut pas dire le plus stable');
+    A.marque(c, 'piege');
+    // 4. On divise par A (vraies fractions).
+    c.pause(.4);
+    c.texte('÷ A', 400, 218, { couleur: 'orange', taille: 22, align: 'center' });
+    c.fleche(380, 228, 422, 228, { couleur: 'orange', largeur: 2.4 });
+    c.texte('E_{ℓ}/A :', 616, 120, { couleur: 'jaune', taille: 20 });
+    c.texte('Fe : ⟦492,2|56⟧ ≈ 8,79', 616, 176, { couleur: 'cyan', taille: 19 });
+    c.texte('U : ⟦1783,5|235⟧ ≈ 7,59', 616, 250, { couleur: 'violet', taille: 19 });
+    c.texte('MeV/nucléon', 616, 296, { couleur: 'faible', taille: 17 });
+    c.repere('division', 600, 96, 158, 210, 'on divise par A : E_ℓ/A(Fe) ≈ 8,79 MeV ; E_ℓ/A(U) ≈ 7,59 MeV');
+    A.marque(c, 'division');
+    // 5. Histogramme par nucléon.
+    c.pause(.3);
+    histogramme(c, A, G2, n => n.ElA, 'E_{ℓ}/A (MeV/nucléon)', 'histogramme_ElA', 2);
+    A.marque(c, 'barres_EA');
+    // 6. Conclusion.
+    c.pause(.4);
+    c.texte('⁵⁶Fe est le plus stable : la plus grande E_{ℓ}/A', 262, 376, { couleur: 'vert', taille: 20 });
+    c.rect(256, 388, 498, 28, { couleur: 'jaune', largeur: 1.6, arrondi: 8 });
+    c.texte('Stabilité : on compare E_{ℓ}/A, jamais E_{ℓ}', 505, 409, { couleur: 'jaune', taille: 18, align: 'center' });
+    c.repere('conclusion', 250, 356, 506, 62, 'le fer 56 est le plus stable : il a la plus grande énergie de liaison par nucléon');
+    A.marque(c, 'conclusion');
+    c.pause(.6); A.marque(c, 'fin');
+  },
+  ceQuiSeVoit(A) {
+    const m = [];
+    if (A.ok('noyaux')) m.push('Deux noyaux peints : ⁵⁶₂₆Fe (A = 56) en haut, ²³⁵₉₂U (A = 235, plus gros) en bas.');
+    if (A.ok('barres_El')) m.push('Histogramme E_ℓ (MeV), barres collées : Fe 492,2 ; U 1783,5 (la barre de l’uranium est la plus haute).');
+    if (A.ok('piege')) m.push('Écrit en rose : « U a la plus grande E_ℓ… mais il a 235 nucléons à lier ! ».');
+    if (A.ok('division')) m.push('÷ A : Fe 492,2/56 ≈ 8,79 ; U 1783,5/235 ≈ 7,59 MeV/nucléon (vraies fractions).');
+    if (A.ok('barres_EA')) m.push('Histogramme E_ℓ/A : Fe 8,79 ; U 7,59 (la barre du fer est la plus haute).');
+    if (A.ok('conclusion')) m.push('Conclusion en vert : le fer 56 est le plus stable ; encadré : on compare E_ℓ/A, jamais E_ℓ.');
+    return m.join(' ');
+  },
+  finBulle: () => 'Le fer 56 a la plus petite Eℓ… mais la plus grande Eℓ/A : c’est lui le plus stable.',
+  explication: { defaut: [
+    { repere: 'noyau_fe', texte: 'Le fer 56 : 56 nucléons.' },
+    { repere: 'noyau_u', texte: 'L’uranium 235 : 235 nucléons, quatre fois plus.' },
+    { repere: 'histogramme_El', texte: 'Énergie de liaison : l’uranium gagne, 1783,5 MeV contre 492,2 MeV.' },
+    { repere: 'piege', texte: 'Le piège : il a beaucoup plus de nucléons à lier.' },
+    { repere: 'division', texte: 'On divise par A : 8,79 pour le fer, 7,59 pour l’uranium.' },
+    { repere: 'histogramme_ElA', texte: 'Par nucléon, c’est le fer qui gagne.' },
+    { repere: 'conclusion', texte: 'Le plus stable : la plus grande E_ℓ/A, le fer 56.' },
+  ] },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

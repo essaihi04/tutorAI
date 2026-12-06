@@ -18,6 +18,10 @@ Banque du mode libre (05/12/2026) : `banque/chimie/dosage.html` (soude, dosage r
 (permanganate). Dessin venu de l'objet `Mat` du cours `chimie/acides-bases-tableau/dosage.html` (copie encore locale là-bas,
 à brancher).
 
+Aussi : banque `phys_ch13_acides_bases/dosage-manipulable.html` (via `Ajouts.burette`).
+
+Appel accepté sous deux formes (06/12/2026, deux burettes versées le même jour, réunies) : 5e argument `{ col }` ou la teinte directement (`Lexique.chimie.SOUDE`).
+
 ## Pourquoi ce choix
 
 C'était la burette du dosage du cours (le plus soigné des 5 dessins relevés le 18 novembre 2026) ; il ne doit plus être recopié.

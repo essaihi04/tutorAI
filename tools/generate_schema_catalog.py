@@ -80,10 +80,64 @@ def _metadata_after(source: str, offset: int) -> dict:
     return metadata
 
 
+_CLES_METADATA = ("courseId", "chapter", "lesson", "visualStyle", "resourceRole", "paletteId", "sourceUrl",
+                  "sourceTeacher", "sourceVideoTitle", "auditStatus", "learningObjectives", "llmIntents",
+                  "drawingSteps", "sourceTimecodes")
+
+
+def _metadata_evaluees(chemins: list[Path]) -> dict[str, dict]:
+    """Les métadonnées des croquis de la banque (`cours/*.ts`), lues sur les objets eux-mêmes.
+
+    Ces fichiers écrivent souvent `metadata: { ...META, lesson: … }` ou `metadata: meta(…)` : la lecture par
+    expressions régulières n'y voit rien. On compile donc chaque fichier avec l'esbuild du frontend et l'on
+    garde seulement les chaînes et listes de chaînes. Sans node ni esbuild, on retombe sur la lecture habituelle.
+    """
+    import json
+    import subprocess
+    esbuild = ROOT / "frontend" / "node_modules" / "esbuild"
+    if not chemins or not esbuild.exists():
+        return {}
+    script = r"""
+const { createRequire } = require('module');
+const req = createRequire(process.argv[1] + '/frontend/package.json');
+const esbuild = req('esbuild');
+const out = {};
+for (const f of process.argv.slice(2)) {
+  const r = esbuild.buildSync({ entryPoints: [f], bundle: true, format: 'cjs', write: false, logLevel: 'silent' });
+  const m = { exports: {} };
+  new Function('module', 'exports', 'require', r.outputFiles[0].text)(m, m.exports, require);
+  for (const v of Object.values(m.exports)) {
+    if (v && typeof v === 'object' && v.id && v.layers && v.metadata) out[v.id] = v.metadata;
+  }
+}
+process.stdout.write(JSON.stringify(out));
+"""
+    try:
+        r = subprocess.run(["node", "-e", script, str(ROOT), *map(str, chemins)], capture_output=True,
+                           text=True, timeout=120, check=True)
+        brut = json.loads(r.stdout or "{}")
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as e:
+        print(f"(métadonnées des croquis de la banque non évaluées : {e})")
+        return {}
+    sortie = {}
+    for ident, m in brut.items():
+        propres = {}
+        for k in _CLES_METADATA:
+            v = m.get(k)
+            if isinstance(v, str) and v:
+                propres[k] = v
+            elif isinstance(v, list) and v and all(isinstance(x, str) for x in v):
+                propres[k] = v
+        if propres:
+            sortie[ident] = propres
+    return sortie
+
+
 def collect() -> list[dict[str, str]]:
     found: list[dict[str, str]] = []
     seen: set[str] = set()
-    for path in sorted(SCHEMAS_DIR.glob("schemas_*.ts")):
+    evaluees = _metadata_evaluees(sorted(SCHEMAS_DIR.glob("cours/*.ts")))
+    for path in sorted(SCHEMAS_DIR.glob("schemas_*.ts")) + sorted(SCHEMAS_DIR.glob("cours/*.ts")):
         source = path.read_text(encoding="utf-8")
         for match in ENTRY.finditer(source):
             schema_id = match.group("id")
@@ -103,7 +157,7 @@ def collect() -> list[dict[str, str]]:
                     for mot in MOT.findall(match.group("keywords"))
                 ],
             }
-            metadata = _metadata_after(source, match.end())
+            metadata = evaluees.get(schema_id) or _metadata_after(source, match.end())
             if metadata:
                 entry["metadata"] = metadata
             found.append(entry)

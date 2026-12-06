@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Asymptote verticale : la courbe part vers l’infini près de x = 1</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : f(x) = (x + 1)/(x − 1) ; près de x = 1, les valeurs de f s’allument une à une et la courbe part vers −∞ à gauche et vers +∞ à droite, le long de la droite x = 1"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/commun/compter.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours math_ch2_derivation_etude_fonctions, compétence K6 (branche infinie :
+ * asymptote verticale) ; sert aussi K9 (construire la courbe près d’une valeur interdite).
+ * Pourquoi : le tuteur avait dessiné une asymptote verticale comme un pic plat. Ici la courbe est CALCULÉE :
+ * f(x) = (x + 1)/(x − 1), D_f = ℝ ∖ {1}. Le signe de x − 1 (tableau), puis les valeurs de f pour x = 0 ; 0,5 ; 0,9 ; 0,99
+ * (à gauche : −1 ; −3 ; −19 ; −199) et x = 2 ; 1,5 ; 1,1 ; 1,01 (à droite : 3 ; 5 ; 21 ; 201) s’allument une à une ; la
+ * branche avance avec elles et sort du repère par le bas (resp. par le haut), coupée exactement au bord :
+ * f(x) = −6 en x = 5/7 et f(x) = 8 en x = 9/7. Limites : 2/0⁻ = −∞ et 2/0⁺ = +∞ ⟹ la droite x = 1 est asymptote verticale.
+ * Moments : repere, fonction, interdite, signe, g_1…g_4, limite_gauche, d_1…d_4, limite_droite, conclusion, piege.
+ */
+const { fr } = MathsTableau;
+const f = (x) => (x + 1) / (x - 1);
+const OPT = { x0: 40, y0: 52, w: 330, h: 330, xmin: -2.5, xmax: 4.5, ymin: -6, ymax: 8,
+  gx: [[-2, '−2'], [-1, '−1'], [2, '2'], [3, '3'], [4, '4']], gy: [[-4, '−4'], [-2, '−2'], [2, '2'], [4, '4'], [6, '6']] };
+const X_BAS = (OPT.ymin + 1) / (OPT.ymin - 1);   // f(x) = ymin, à gauche de 1 (5/7)
+const X_HAUT = (OPT.ymax + 1) / (OPT.ymax - 1);  // f(x) = ymax, à droite de 1 (9/7)
+const GAUCHE = [0, 0.5, 0.9, 0.99], DROITE = [2, 1.5, 1.1, 1.01];
+
+MathsTableau.page({ net: true,
+  id: 'banque_ch2_asymptote_verticale', titre: 'Asymptote verticale',
+  texte: 'Construction à la craie (banque, cours Dérivation et étude des fonctions) : f(x) = (x + 1)/(x − 1). Le signe de x − 1, puis les valeurs de f de plus en plus près de 1 s’allument une à une ; la courbe, calculée, part vers −∞ à gauche de 1 et vers +∞ à droite, le long de la droite x = 1 sans jamais la toucher : asymptote verticale',
+  vues: {
+    signe: {
+      titre: 'f(x) = (x + 1)/(x − 1) près de x = 1',
+      dessiner(c, K) {
+        c.texte('Près de x = 1 : la courbe part vers l’infini', 20, 30, { couleur: 'jaune', taille: 20, max: 720 });
+        const G = K.axes(OPT); K.marque('repere');
+        // la fonction et la valeur interdite
+        c.pause(.2);
+        c.texte('f(x) = ⟦x + 1|x − 1⟧', 400, 84, { couleur: 'cyan', taille: 20 });
+        c.texte('D_f = ℝ ∖ {1}', 590, 84, { couleur: 'blanc', taille: 19 });
+        c.repere('fonction', 396, 56, 340, 40, 'la fonction et son ensemble de définition');
+        K.marque('fonction');
+        c.pause(.2);
+        K.anime(.8, (p) => c.ligne(G.X(1), G.Y(OPT.ymax), G.X(1), G.Y(OPT.ymax) + (G.Y(OPT.ymin) - G.Y(OPT.ymax)) * p, { couleur: 'blanc', largeur: 2, pointille: [8, 6] }));
+        c.texte('x = 1', G.X(1) - 8, G.Y(7.3), { couleur: 'blanc', taille: 18, align: 'right' });
+        c.texte('interdit', G.X(1) - 8, G.Y(7.3) + 22, { couleur: 'faible', taille: 16, align: 'right' });
+        c.repere('droite_x1', G.X(1) - 70, G.y0, 80, G.h, 'la droite x = 1');
+        K.marque('interdite');
+        // le signe du dénominateur, et le numérateur en 1
+        c.pause(.3);
+        const tx = 400;
+        c.ligne(tx, 142, tx + 210, 142, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(tx + 66, 114, tx + 66, 172, { couleur: 'faible', largeur: 1.2 });
+        c.texte('x', tx + 24, 134, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−∞', tx + 88, 134, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('1', tx + 140, 134, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('+∞', tx + 192, 134, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('x − 1', tx + 32, 164, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−', tx + 112, 164, { couleur: 'rouge', taille: 21, align: 'center' });
+        c.texte('0', tx + 140, 164, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('+', tx + 168, 164, { couleur: 'vert', taille: 21, align: 'center' });
+        c.texte('x + 1 → 2', 632, 136, { couleur: 'blanc', taille: 18 });
+        c.texte('(en 1)', 640, 162, { couleur: 'faible', taille: 16 });
+        c.repere('signe', tx - 4, 112, 350, 64, 'le signe de x − 1 et le numérateur en 1');
+        K.marque('signe');
+
+        // Les deux tableaux de valeurs.
+        const BL = [{ x: 400, nom: 'x → 1⁻', xs: GAUCHE, coul: 'rouge', id: 'g' }, { x: 588, nom: 'x → 1⁺', xs: DROITE, coul: 'vert', id: 'd' }];
+        const Y0 = 232, PAS = 31;
+        c.pause(.3);
+        for (const b of BL) {
+          c.texte(b.nom, b.x + 35, Y0 - 34, { couleur: 'jaune', taille: 18, align: 'center' });
+          c.texte('f(x)', b.x + 118, Y0 - 34, { couleur: 'blanc', taille: 18, align: 'center' });
+          c.ligne(b.x, Y0 - 24, b.x + 160, Y0 - 24, { couleur: 'faible', largeur: 1.2 });
+          c.ligne(b.x + 70, Y0 - 46, b.x + 70, Y0 + PAS * 3 + 8, { couleur: 'faible', largeur: 1.2 });
+        }
+        c.repere('valeurs', 396, Y0 - 52, 356, PAS * 4 + 36, 'les valeurs de f près de 1');
+        // chaque ligne : la branche avance jusqu'à x, puis f(x) s'allume
+        const ligne = (b, i, xprec, borne) => {
+          const x = b.xs[i], y = Y0 + PAS * i, a = xprec, z = b.id === 'g' ? Math.min(x, borne) : Math.max(x, borne);
+          c.pause(.3);
+          if (z !== a) K.anime(.8, (p) => K.courbePart(G, f, a, z, p, { couleur: 'cyan', n: 80 }));
+          else c.pause(.5);
+          const dedans = f(x) >= OPT.ymin && f(x) <= OPT.ymax;
+          if (dedans) K.rond(G, x, f(x), true, 'jaune');
+          c.texte(fr(x, 2), b.x + 35, y, { couleur: 'blanc', taille: 18, align: 'center' });
+          MathsCompte.allumer(c, { x: b.x + 80, y: y - 20, w: 76, h: 25 }, null, { couleur: b.coul, numero: false });
+          c.texte(fr(f(x), 2), b.x + 118, y, { couleur: b.coul, taille: 19, align: 'center' });
+          c.repere(b.id + '_' + (i + 1), b.x + 76, y - 24, 84, 32, `f(${fr(x, 2)}) = ${fr(f(x), 2)}`);
+          K.marque(b.id + '_' + (i + 1));
+          return z;
+        };
+        // à gauche de 1 : la branche part de x = −2,5
+        let xg = OPT.xmin + 0.02;
+        for (let i = 0; i < 4; i++) xg = ligne(BL[0], i, xg, X_BAS);
+        c.pause(.2);
+        c.fleche(G.X(X_BAS) - 4, G.Y(-4.6), G.X(X_BAS) + 2, G.Y(-5.95), { couleur: 'cyan', largeur: 2.4 });
+        c.texte('vers −∞', G.X(X_BAS) - 14, G.Y(-5.3), { couleur: 'cyan', taille: 18, align: 'right' });
+        c.texte('→ ⟦2|0⁻⟧ = −∞', BL[0].x + 4, Y0 + PAS * 4 + 20, { couleur: 'rouge', taille: 19 });
+        c.repere('limite_gauche', BL[0].x, Y0 + PAS * 4 - 6, 170, 46, 'la limite à gauche : −∞');
+        K.marque('limite_gauche');
+        // à droite de 1 : la branche part de x = 4,5
+        let xd = OPT.xmax - 0.02;
+        for (let i = 0; i < 4; i++) xd = ligne(BL[1], i, xd, X_HAUT);
+        c.pause(.2);
+        c.fleche(G.X(X_HAUT) + 4, G.Y(6.6), G.X(X_HAUT) - 2, G.Y(7.95), { couleur: 'cyan', largeur: 2.4 });
+        c.texte('vers +∞', G.X(X_HAUT) + 14, G.Y(6.9), { couleur: 'cyan', taille: 18 });
+        c.texte('→ ⟦2|0⁺⟧ = +∞', BL[1].x + 4, Y0 + PAS * 4 + 20, { couleur: 'vert', taille: 19 });
+        c.repere('limite_droite', BL[1].x, Y0 + PAS * 4 - 6, 170, 46, 'la limite à droite : +∞');
+        K.marque('limite_droite');
+        // conclusion
+        c.pause(.4);
+        const yc = Y0 + PAS * 4 + 64, s = 'x = 1 : asymptote verticale à (C_f)';
+        c.texte(s, 404, yc, { couleur: 'vert', taille: 20 });
+        c.rect(396, yc - 24, c.largeurTexte(s, 20) + 18, 34, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
+        c.repere('conclusion', 392, yc - 28, 340, 42, 'la droite x = 1, asymptote verticale');
+        K.marque('conclusion');
+        c.pause(.4);
+        c.texte('⚠ jamais de pic : la courbe ne touche pas x = 1', 40, 412, { couleur: 'rose', taille: 18, max: 340 });
+        c.repere('piege', 36, 392, 346, 28, 'le piège : pas de pic');
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −2,5 à 4,5, y de −6 à 8.',
+        fonction: 'Écrit : f(x) = (x + 1)/(x − 1), D_f = ℝ ∖ {1}.',
+        interdite: 'La droite x = 1 est tracée en pointillés blancs, notée « interdit ».',
+        signe: 'Tableau de signe : x − 1 est négatif avant 1, nul en 1, positif après ; x + 1 → 2 en 1.',
+        g_1: 'À gauche de 1, la branche cyan arrive en x = 0 : f(0) = −1 (allumé en rouge).',
+        g_2: 'x = 0,5 : f(0,5) = −3 (allumé).',
+        g_3: 'x = 0,9 : f(0,9) = −19, hors du repère : la branche sort par le bas, coupée au bord en x = 5/7.',
+        g_4: 'x = 0,99 : f(0,99) = −199 (allumé) ; flèche « vers −∞ ».',
+        limite_gauche: 'Écrit : → 2/0⁻ = −∞ (limite à gauche de 1).',
+        d_1: 'À droite de 1, la branche cyan arrive de x = 4,5 jusqu’à x = 2 : f(2) = 3 (allumé en vert).',
+        d_2: 'x = 1,5 : f(1,5) = 5 (allumé).',
+        d_3: 'x = 1,1 : f(1,1) = 21, hors du repère : la branche sort par le haut, coupée au bord en x = 9/7.',
+        d_4: 'x = 1,01 : f(1,01) = 201 (allumé) ; flèche « vers +∞ ».',
+        limite_droite: 'Écrit : → 2/0⁺ = +∞ (limite à droite de 1).',
+        conclusion: 'Encadré vert : x = 1 : asymptote verticale à (C_f).',
+        piege: 'En rose : la courbe ne touche jamais x = 1 : ni pic, ni sommet.',
+      },
+      motifs: { repere: 'le repère', fonction: 'la fonction', interdite: 'la valeur interdite 1', signe: 'le signe de x − 1',
+        g_1: 'f(0) = −1', g_2: 'f(0,5) = −3', g_3: 'f(0,9) = −19', g_4: 'f(0,99) = −199', limite_gauche: 'limite −∞ à gauche',
+        d_1: 'f(2) = 3', d_2: 'f(1,5) = 5', d_3: 'f(1,1) = 21', d_4: 'f(1,01) = 201', limite_droite: 'limite +∞ à droite',
+        conclusion: 'l’asymptote verticale x = 1', piege: 'ni pic ni sommet' },
+      finale: 'La courbe longe la droite x = 1 vers −∞ et vers +∞ : asymptote verticale.',
+      explication: [
+        { repere: 'signe', texte: 'Près de 1, le haut vaut 2 et le bas tend vers 0 : son signe décide.' },
+        { repere: 'g_3', texte: 'À gauche, f(x) devient très négatif : la courbe sort par le bas.' },
+        { repere: 'd_3', texte: 'À droite, f(x) devient très grand : la courbe sort par le haut.' },
+        { repere: 'conclusion', texte: 'Donc la droite x = 1 est asymptote verticale.' },
+        { repere: 'piege', texte: 'La courbe ne touche jamais cette droite : pas de pic.' },
+      ],
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

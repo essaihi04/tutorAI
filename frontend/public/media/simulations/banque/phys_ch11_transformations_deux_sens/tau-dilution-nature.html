@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>τ en fonction de C : la dilution et la nature de l’acide — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-deux-sens-tableau/tds.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Graphe du taux d’avancement final τ en fonction de la concentration C pour l’acide chlorhydrique, l’acide méthanoïque et l’acide éthanoïque ; une poignée C glisse le long de l’axe : en diluant, τ augmente ; à même C, τ dépend de l’acide"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/transformations-deux-sens-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch11_transformations_deux_sens, compétence C6 (TD7 : influence de la
+ * dilution et de la nature de l'acide sur τ).
+ * Simulation à manipuler : le graphe τ = f(C), C sur une échelle de puissances de dix (1,0·10⁻⁴ à 1,0·10⁻¹ mol/L), pour
+ * les trois acides de l'exemple D du cours, couleurs du cours (acide chlorhydrique cyan, méthanoïque violet,
+ * éthanoïque vert). La poignée jaune C glisse le long de l'axe (crans 1, 2, 5 × puissance de dix) ; à droite, le pH et τ
+ * de chaque acide à cette concentration.
+ * Valeurs du cours à C = 1,0·10⁻² mol/L : pH 2,0 / 2,9 / 3,4 → τ = 1 / 0,13 / 0,040 ; éthanoïque dilué : 1,0·10⁻³ → pH 3,9,
+ * τ = 0,13 ; 1,0·10⁻⁴ → pH 4,5, τ = 0,32 (pH mesurés au dixième). Ici pH au centième et τ exact : 0,039 ; 0,12 ; 0,33. Modèle POUR LE CALCUL seulement (jamais écrit : la constante d'acidité est
+ * au chapitre suivant) : [H₃O⁺]²/(C − [H₃O⁺]) = 1,6·10⁻⁵ (éthanoïque, celui de diluer.html du cours) et 1,8·10⁻⁴
+ * (méthanoïque) ; le pH affiché est arrondi au dixième comme sur le pH-mètre du cours, puis τ = 10^(−pH)/C comme le
+ * calcule l'élève ; les courbes sont tracées avec la valeur exacte (écart invisible).
+ */
+const { fr } = window.Tableau;
+const sci = window.Deroule.sci;
+const LISTE = [1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2, 2e-2, 5e-2, 1e-1];
+const ACIDES = [
+  { f: 'HCl', nom: 'acide chlorhydrique', ka: Infinity, craie: 'cyan' },   // réaction totale : [H₃O⁺] = C
+  { f: 'HCOOH', nom: 'acide méthanoïque', ka: 1.8e-4, craie: 'violet' },
+  { f: 'CH₃COOH', nom: 'acide éthanoïque', ka: 1.6e-5, craie: 'vert' },
+];
+const G = { x0: 78, x1: 470, yb: 340, yh: 70, lmin: -4.4, lmax: -1 };
+const gx = C => G.x0 + (Math.log10(C) - G.lmin) / (G.lmax - G.lmin) * (G.x1 - G.x0);
+const gy = t => G.yb - t * (G.yb - G.yh);
+const Cx = x => { const l = G.lmin + (x - G.x0) / (G.x1 - G.x0) * (G.lmax - G.lmin); return 10 ** l; };
+const P = { C: 1e-2, touche: false };
+function exact(a, C) { if (!Number.isFinite(a.ka)) return 1; const h = (-a.ka + Math.sqrt(a.ka * a.ka + 4 * a.ka * C)) / 2; return h / C; }
+function mesure(a, C) {   // pH au centième (au dixième, l'arrondi écartait le point de sa courbe), τ = [H₃O⁺]/C
+  const h = Number.isFinite(a.ka) ? (-a.ka + Math.sqrt(a.ka * a.ka + 4 * a.ka * C)) / 2 : C;
+  return { pH: -Math.log10(h), tau: Math.min(1, h / C) };
+}
+const ftau = t => (t >= .995 ? '1' : t < .1 ? fr(t, 3) : fr(t, 2));
+const proche = v => LISTE.reduce((b, c) => (Math.abs(Math.log10(c / v)) < Math.abs(Math.log10(b / v)) ? c : b), LISTE[0]);
+
+function etapes() {
+  return [
+    { nom: 'axes', duree: 1, motif: 'les axes : τ de 0 à 1, C en puissances de dix', bulle: () => 'τ en fonction de la concentration C.' },
+    { nom: 'courbes', duree: 2.4, motif: 'les trois courbes : HCl (τ = 1), HCOOH, CH₃COOH', bulle: () => 'Trois acides : chlorhydrique, méthanoïque, éthanoïque.' },
+    { nom: 'nature', duree: 1.8, motif: 'à C = 1,0·10⁻² mol/L : τ = 1, 0,13 et 0,039', bulle: () => 'Même concentration : trois τ différents.' },
+    { nom: 'dilue_1', duree: 1.6, motif: 'diluée 10 fois : C = 1,0·10⁻³ mol/L, τ de l’acide éthanoïque = 0,12', bulle: () => 'On dilue dix fois…' },
+    { nom: 'dilue_2', duree: 1.6, motif: 'encore 10 fois : C = 1,0·10⁻⁴ mol/L, τ = 0,33', bulle: () => 'Encore dix fois…' },
+    { nom: 'conclusion', duree: 1.2, motif: 'plus on dilue, plus τ est grand (sauf HCl : τ = 1)' },
+    { nom: 'piege', duree: 1, motif: 'le pH monte aussi quand on dilue' },
+  ];
+}
+/** La concentration de la poignée : celle de l'élève, sinon celle du déroulé (1,0·10⁻² puis glissement vers 10⁻³ et 10⁻⁴). */
+function Cvue(D) {
+  if (P.touche) return P.C;
+  if (D.commence('dilue_2')) return 10 ** (-3 - window.Rendu.doux(Math.min(1, D.p('dilue_2') / .6)));
+  if (D.commence('dilue_1')) return 10 ** (-2 - window.Rendu.doux(Math.min(1, D.p('dilue_1') / .6)));
+  return 1e-2;
+}
+function dessiner(c, D) {
+  D.scene.cadre(31);
+  // ── Axes ──
+  c.fleche(G.x0, G.yb, G.x1 + 18, G.yb, { couleur: 'faible', largeur: 1.8 });
+  c.fleche(G.x0, G.yb, G.x0, G.yh - 30, { couleur: 'faible', largeur: 1.8 });
+  c.texte('τ', G.x0 - 22, G.yh - 26, { couleur: 'jaune', taille: 20 });
+  for (const t of [0, .25, .5, .75, 1]) {
+    c.ligne(G.x0 - 5, gy(t), G.x0 + 5, gy(t), { couleur: 'faible', largeur: 1.4, duree: .04 });
+    c.texte(t === 0 ? '0' : fr(t, t === 1 ? 0 : 2), G.x0 - 9, gy(t) + 5, { couleur: 'faible', taille: 15, align: 'right' });
+  }
+  for (let l = -4; l <= -1; l++) {
+    const x = gx(10 ** l);
+    c.ligne(x, G.yb - 5, x, G.yb + 5, { couleur: 'faible', largeur: 1.4, duree: .04 });
+    c.texte(`10^{${l}}`.replace('-', '−'), x, G.yb + 26, { couleur: 'faible', taille: 16, align: 'center' });
+  }
+  c.texte('C (mol/L)', G.x1 + 4, G.yb + 50, { couleur: 'faible', taille: 15, align: 'right' });
+  c.repere('axes', G.x0 - 40, G.yh - 40, G.x1 - G.x0 + 70, G.yb - G.yh + 100, 'le graphe τ en fonction de C');
+  // ── Les trois courbes, calculées ──
+  if (D.commence('courbes')) {
+    D.ecrire(c, 'courbes');
+    ACIDES.forEach((a, i) => {
+      c.courbe(u => { const C = 10 ** (G.lmin + u * (G.lmax - G.lmin)); return [gx(C), gy(exact(a, C))]; }, 90, { couleur: a.craie, largeur: 3, net: true, duree: .7 });
+    });
+    // légende au-dessus du graphe (la ligne pointillée de la poignée s'arrête sous elle)
+    [[150, 0], [258, 1], [396, 2]].forEach(([x, i]) => { const a = ACIDES[i]; c.ligne(x - 34, 34, x - 8, 34, { couleur: a.craie, largeur: 3.5 }); c.texte(a.f, x, 40, { couleur: a.craie, taille: 17 }); });
+    c.repere('courbes', G.x0, G.yh - 20, G.x1 - G.x0, G.yb - G.yh + 20, 'les trois courbes');
+  }
+  // ── La poignée C et les trois points ──
+  const C = Cvue(D);
+  if (D.commence('nature')) {
+    c.direct(() => {
+      const x = gx(C), ctx = c.ctx;
+      c.ligne(x, G.yb, x, G.yh - 6, { couleur: 'jaune', largeur: 1.6, pointille: [6, 6], alpha: .7 });
+      ACIDES.forEach(a => {
+        const y = gy(exact(a, C));
+        window.Allumage.rond(ctx, x, y, 11, .8);
+        window.Lexique.chimie.sphere(ctx, x, y, 5.5, ['#ffffff', c.couleur(a.craie), '#1e293b']);
+      });
+      ctx.save(); ctx.fillStyle = 'rgba(250,204,21,.18)'; ctx.beginPath(); ctx.arc(x, G.yb, 16, 0, 7); ctx.fill(); ctx.restore();
+      window.Lexique.chimie.sphere(ctx, x, G.yb, 10, ['#fff6c2', '#facc15', '#a16207']);
+      if (!P.touche && D.vu('piege')) c.texte('glisse C', x + 16, G.yb - 12, { couleur: 'jaune', taille: 15 });
+    });
+    c.repere('poignee', gx(C) - 18, G.yb - 18, 36, 36, 'la poignée C : glisse-la le long de l’axe');
+    // ── La colonne des valeurs ──
+    c.direct(() => {
+      c.texte(`C = ${sci(C, 1)} mol/L`, 506, 70, { couleur: 'jaune', taille: 20 });
+      ACIDES.forEach((a, i) => {
+        const m = mesure(a, C), y = 112 + i * 38;
+        if (i === 2 && (D.commence('dilue_1') || P.touche)) window.Allumage.rect(c.ctx, 498, y - 24, 258, 34, .5);
+        c.texte(`${a.f} : pH = ${fr(m.pH, 2)} ; τ = ${ftau(m.tau)}`, 506, y, { couleur: a.craie, taille: 18, max: 248 });
+      });
+    });
+    c.repere('valeurs', 498, 46, 262, 140, 'le pH et τ de chaque acide à cette concentration');
+  }
+  // ── Conclusions ──
+  if (D.commence('nature')) {
+    D.ecrire(c, 'nature');
+    c.texte('À même C, τ dépend de l’acide.', 506, 240, { couleur: 'vert', taille: 18, max: 250 });
+    c.repere('nature', 498, 220, 262, 28, 'conclusion : nature de l’acide');
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.texte('Plus on dilue (C ↓), plus τ est grand.', 506, 276, { couleur: 'vert', taille: 18, max: 250 });
+    c.texte('(HCl : τ = 1 à toute concentration)', 506, 302, { couleur: 'cyan', taille: 15, max: 250 });
+    c.repere('conclusion', 498, 256, 262, 54, 'conclusion : dilution');
+  }
+  if (D.commence('dilue_1')) {
+    D.ecrire(c, 'dilue_1');
+    c.fleche(gx(1e-2) - 6, G.yb + 66, gx(1e-4) + 10, G.yb + 66, { couleur: 'jaune', largeur: 2 });
+    c.texte('on dilue', (gx(1e-2) + gx(1e-4)) / 2, G.yb + 60, { couleur: 'jaune', taille: 16, align: 'center' });
+  }
+  if (D.commence('piege')) {
+    D.ecrire(c, 'piege');
+    c.texte('⚠ En diluant, le pH monte', 506, 346, { couleur: 'rose', taille: 17, max: 250 });
+    c.texte('ET τ augmente.', 506, 370, { couleur: 'rose', taille: 17, max: 250 });
+    c.repere('piege', 498, 326, 262, 52, 'le piège : le pH monte aussi');
+  }
+  return c.fin();
+}
+function voir(D) {
+  const C = Cvue(D), s = [];
+  if (D.commence('courbes')) s.push('Graphe τ = f(C) : HCl à τ = 1 (cyan), HCOOH (violet) au-dessus de CH₃COOH (vert) ; les deux courbes montent quand C diminue.');
+  if (D.commence('nature')) s.push(`Poignée C = ${sci(C, 1)} mol/L${P.touche ? ' (placée par l’élève)' : ''} : ` + ACIDES.map(a => { const m = mesure(a, C); return `${a.f} pH ${fr(m.pH, 2)}, τ = ${ftau(m.tau)}`; }).join(' ; ') + '.');
+  if (D.commence('conclusion')) s.push('Écrit : plus on dilue, plus τ est grand ; à même C, τ dépend de l’acide.');
+  if (D.commence('piege')) s.push('En rose : en diluant, le pH monte ET τ augmente.');
+  return s.join(' ');
+}
+const DER = window.Deroule({
+  id: 'banque_ch11_tau_dilution_nature', titre: 'τ en fonction de C : dilution et nature de l’acide', etapes, dessiner, voir,
+  params: () => ({ concentration_mol_l: P.touche ? P.C : null }),
+  appliquer: p => { const v = +p.concentration_mol_l; if (!(v > 0)) return false; P.C = proche(v); P.touche = true; return true; },
+  schema: { concentration_mol_l: '1e-4 .. 1e-1 mol/L (crans 1, 2, 5 × puissance de dix) : la poignée C' },
+  depart: () => 'Trois acides, et leur taux d’avancement final selon la concentration.',
+  accueil: () => 'Lance, puis glisse la poignée C le long de l’axe.',
+  apresReglage: () => ACIDES.map(a => { const m = mesure(a, P.C); return `${a.f} : τ = ${ftau(m.tau)}`; }).join(' ; ') + ` (C = ${sci(P.C, 1)} mol/L).`,
+  messageFin: () => 'Diluer augmente τ ; à même concentration, τ dépend de l’acide. Glisse C pour comparer.',
+  texte: 'Graphe τ = f(C), C de 1,0·10⁻⁴ à 1,0·10⁻¹ mol/L (pH au centième). Acide chlorhydrique : τ = 1 partout. À C = 1,0·10⁻² mol/L : HCl pH 2,00 τ = 1 ; HCOOH pH 2,90 τ = 0,13 ; CH₃COOH pH 3,41 τ = 0,039 (la nature de l’acide compte). Acide éthanoïque dilué : 1,0·10⁻³ → pH 3,93, τ = 0,12 ; 1,0·10⁻⁴ → pH 4,48, τ = 0,33 : plus on dilue, plus τ est grand, et le pH monte aussi. Poignée C (crans 1, 2, 5 × puissance de dix).',
+  explication: [
+    { repere: 'courbes', texte: 'Chaque acide a sa courbe : l’acide chlorhydrique reste à un.' },
+    { repere: 'valeurs', texte: 'À la même concentration, les trois tau sont différents : c’est la nature de l’acide.' },
+    { repere: 'poignee', texte: 'Glisse C vers la gauche : on dilue, et tau monte.' },
+    { repere: 'piege', texte: 'Attention : le pH monte aussi, mais une plus grande part de l’acide a réagi.' },
+  ],
+});
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => { if (!DER.commence('nature')) return null; const [x, y] = DER.scene.local(px, py); return Math.abs(x - gx(Cvue(DER))) < 22 && y > G.yh - 10 && y < G.yb + 22 ? 'C' : null; },
+  bouger: (id, px, py) => { const [x] = DER.scene.local(px, py); P.C = proche(Cx(Math.min(G.x1, Math.max(G.x0, x)))); P.touche = true; DER.scene.sale = true; },
+  lacher: () => DER.setParameters({ concentration_mol_l: P.C }),
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

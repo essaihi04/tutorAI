@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’écho : le chemin de l’onde dans le temps</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un haut-parleur envoie un son vers une falaise peinte ; sous la scène, le trajet du son est tracé en fonction du temps : un aller puis un retour, la durée τ et la relation 2d = v·τ"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque — C8 « exploiter un écho » : le chemin de l'onde dessiné dans le temps (diagramme espace-temps).
+ * En haut, le son part de l'émetteur, se réfléchit sur la falaise et revient au récepteur. En bas, sur la MÊME
+ * échelle horizontale, la position du son en fonction du temps (le temps descend) : un aller de longueur d,
+ * un retour de longueur d, reçu au bout de τ. D'où 2d = v·τ, d = v·τ/2.
+ * Air : v = 340 m/s. La falaise se glisse (poignée) : d = 17 à 85 m par pas de 17 m → τ = 0,1 à 0,5 s.
+ */
+const { fr } = window.Tableau;
+const $ = id => document.getElementById(id);
+const Pt = window.Lexique.physique.ondes;
+const V = 340, LENT = 0.08;                    // 1 s de scène = 0,08 s de son : on suit le trajet
+const P = { d: 51 };
+const tau = () => 2 * P.d / V;
+const tE = () => tau() / LENT;                 // instant de scène où l'écho revient
+const T = () => ({ part: 0.15, paroi: tE() / 2, echo: tE(), chemin: tE() + 0.8, duree: tE() + 2.0, relation: tE() + 3.2, formule: tE() + 4.6, piege: tE() + 6.2, fin: tE() + 8 });
+let geo = { X0: 120, PX: 7 };
+
+function dessiner(c, t, { quand, scene }) {
+  const L = scene.L, X0 = 130, PX = (L * 0.6 - X0 - 50) / 85, X = x => X0 + x * PX, yS = 82, sol = 136;
+  geo = { X0, PX };
+  const tp = t * LENT, s = V * tp, d = P.d, ta = tau(), tt = T();
+  // ── la scène peinte ──
+  c.direct(() => {
+    const ctx = c.ctx, g = ctx.createLinearGradient(0, 30, 0, sol);
+    g.addColorStop(0, 'rgba(125,211,252,0)'); g.addColorStop(1, 'rgba(125,211,252,0.10)');
+    ctx.fillStyle = g; ctx.fillRect(X0 - 20, 34, X(d) - X0 + 20, sol - 34);          // l'air, très léger
+    window.BanqueOndes.hautParleur(ctx, X0 - 22, yS - 14, 1);
+    Pt.micro(ctx, X0 - 22, yS + 26, '#fb923c', 0.85);
+    window.BanqueOndes.paroi(ctx, X(d), 30, sol);
+    // le son : un front qui va vers la falaise, puis revient (vers la gauche)
+    if (t > 0 && tp <= ta) {
+      if (s <= d) Pt.front(ctx, X(s) - 60, yS, 60, -0.6, 0.6, '250,204,21', 1);
+      else Pt.front(ctx, X(2 * d - s) + 60, yS, 60, Math.PI - 0.6, Math.PI + 0.6, '251,146,60', 1);
+    }
+  });
+  c.ligne(X0 - 70, sol, X(85) + 70, sol, { couleur: 'faible', largeur: 1.6 });
+  c.texte('émetteur', X0 - 52, 18, { couleur: 'blanc', align: 'center', taille: 15 });
+  c.texte('et récepteur', X0 - 52, 36, { couleur: 'blanc', align: 'center', taille: 15 });
+  c.direct(() => {
+    c.texte('falaise', X(d) + 23, 22, { couleur: 'faible', align: 'center', taille: 15 });
+    c.cote(X0, sol - 14, X(d), sol - 14, `d = ${fr(d, 0)} m`, { couleur: 'jaune', taille: 18 });
+    c.repere('falaise', X(d) - 6, 26, 56, sol - 20, 'la falaise (glisse-la)');
+  });
+
+  // ── le trajet dans le temps : même échelle horizontale, le temps descend ──
+  const yT0 = 166, PT = 400, yT = u => yT0 + u * PT;    // 0,5 s → 150 px
+  c.ligne(X0, yT0, X(85) + 20, yT0, { couleur: 'faible', largeur: 1.2, pointille: [3, 5] });
+  c.fleche(X0 - 30, yT0, X0 - 30, yT(0.52), { couleur: 'faible', largeur: 1.6 });
+  c.texte('t (s)', X0 - 18, yT(0.52) + 4, { couleur: 'faible', taille: 15 });
+  for (const u of [0.1, 0.2, 0.3, 0.4, 0.5]) { c.ligne(X0 - 35, yT(u), X0 - 25, yT(u), { couleur: 'faible', largeur: 1.2, duree: .04 }); c.texte(fr(u, 1), X0 - 40, yT(u) + 5, { couleur: 'faible', align: 'right', taille: 15, duree: .1 }); }
+  c.texte('le chemin du son au cours du temps', X0 + 6, yT0 - 8, { couleur: 'cyan', taille: 15 });
+  c.direct(() => {
+    if (t <= 0) return;
+    const u = Math.min(tp, ta), pts1 = [], pts2 = [];
+    for (let i = 0; i <= 40; i++) { const w = Math.min(u, ta / 2) * i / 40; pts1.push([X(V * w), yT(w)]); }
+    if (u > ta / 2) for (let i = 0; i <= 40; i++) { const w = ta / 2 + (u - ta / 2) * i / 40; pts2.push([X(2 * d - V * w), yT(w)]); }
+    Pt.trace(c.ctx, pts1, c.couleur('jaune'), 2.6);
+    if (pts2.length) Pt.trace(c.ctx, pts2, c.couleur('orange'), 2.6);
+    if (tp <= ta) { const [x, yy] = (pts2.length ? pts2 : pts1).at(-1); Pt.perle(c.ctx, x, yy, 5, 'jaune'); }
+  });
+  quand(c, 'chemin', t >= tt.chemin, c => {
+    c.texte('aller : d', X(d * 0.5) + 14, yT(ta / 4) - 4, { couleur: 'jaune', taille: 17 });
+    c.texte('retour : d', X(d * 0.5) + 14, yT(3 * ta / 4) + 16, { couleur: 'orange', taille: 17 });
+    c.repere('aller', X0, yT0, X(d) - X0, yT(ta / 2) - yT0, 'l’aller');
+    c.repere('retour', X0, yT(ta / 2), X(d) - X0, yT(ta / 2) - yT0, 'le retour');
+  });
+  quand(c, 'duree', t >= tt.duree, c => {
+    c.ligne(X0 - 30, yT(ta), X0, yT(ta), { couleur: 'vert', largeur: 1.6, pointille: [4, 4] });
+    c.texte(`τ = ${fr(ta, 1)} s : l’écho revient`, X0 + 12, yT(ta) + 24, { couleur: 'vert', taille: 17 });
+    c.repere('tau', X0 - 40, yT(ta) - 8, 260, 24, 'la durée τ de l’aller-retour');
+  });
+  // ── les relations, à droite ──
+  const xr2 = Math.max(L * 0.62, L - 330);
+  quand(c, 'relation', t >= tt.relation, c => {
+    c.texte('Pendant τ, le son parcourt 2d :', xr2, 220, { couleur: 'blanc', taille: 18 });
+    c.texte('2d = v · τ', xr2, 254, { couleur: 'jaune', taille: 22 });
+    c.repere('relation', xr2 - 4, 200, 280, 64, '2d = v·τ');
+  });
+  quand(c, 'formule', t >= tt.formule, c => {
+    c.texte(`d = ⟦v · τ|2⟧ = ⟦${V} × ${fr(ta, 1)}|2⟧ = ${fr(d, 0)} m`, xr2, 304, { couleur: 'vert', taille: 21 });
+    c.repere('formule', xr2 - 4, 276, 300, 56, 'd = v·τ/2');
+  });
+  quand(c, 'piege', t >= tt.piege, c => {
+    c.texte(`⚠ d = v · τ = ${fr(V * ta, 0)} m : faux,`, xr2, 356, { couleur: 'rose', taille: 18 });
+    c.texte('c’est l’aller ET le retour (2d).', xr2, 380, { couleur: 'rose', taille: 18 });
+    c.repere('piege', xr2 - 4, 336, 300, 54, 'le piège : oublier le 2');
+  });
+  return c;
+}
+
+const moments = () => { const t = T(); return { son_part: t.part, paroi_atteinte: t.paroi, echo_recu: t.echo, aller_retour: t.chemin, duree_tau: t.duree, relation: t.relation, formule: t.formule, piege: t.fin }; };
+const motifs = { son_part: 'le son part de l’émetteur', paroi_atteinte: 'le son touche la falaise et se réfléchit', echo_recu: 'l’écho revient au récepteur', aller_retour: 'un aller d, un retour d', duree_tau: 'la durée τ de l’aller-retour', relation: '2d = v·τ', formule: 'd = v·τ/2', piege: 'le piège : oublier le 2' };
+const app = window.BanqueOndes.anim({
+  id: 'banque_phys_ch1_echo_espace_temps', titre: 'L’écho : le chemin du son dans le temps',
+  canvas: $('canvas'), bouton: $('run'), bulle: $('feedback'), duree: () => T().fin, dessiner, moments, motifs,
+  texte: 'Air, v = 340 m/s. Émetteur et récepteur au même endroit, falaise à d (17 à 85 m, poignée). Diagramme : position du son en fonction du temps (aller jaune, retour orange). τ = 2d/v ; d = v·τ/2.',
+  parametres: () => ({ d_m: P.d }),
+  setParameters: p => { if (Number.isFinite(+p.d_m)) P.d = Math.min(85, Math.max(17, Math.round(+p.d_m / 17) * 17)); },
+  schema: { set_parameters: { d_m: '17..85 (pas de 17 m)' } },
+  toucher: (x, y) => (Math.abs(x - (geo.X0 + P.d * geo.PX + 20)) < 34 && y > 20 && y < 145 ? 'falaise' : null),
+  bouger: (id, x) => { P.d = Math.min(85, Math.max(17, Math.round((x - 20 - geo.X0) / geo.PX / 17) * 17)); },
+  lacher: () => `d = ${fr(P.d, 0)} m : appuie sur Lancer et regarde τ.`,
+  ceQuiSeVoit: t => {
+    const tt = T(), tp = t * LENT, s = V * tp, m = [`Falaise à d = ${fr(P.d, 0)} m ; v = 340 m/s ; τ attendu = ${fr(tau(), 1)} s.`];
+    if (t <= 0) m.push('Rien n’est encore parti.');
+    else if (tp < tau() / 2) m.push(`Le son va vers la falaise (${fr(s, 0)} m parcourus).`);
+    else if (tp < tau()) m.push(`Le son s’est réfléchi et revient (${fr(s, 0)} m parcourus en tout).`);
+    else m.push(`Écho reçu à τ = ${fr(tau(), 1)} s : le son a parcouru 2d = ${fr(2 * P.d, 0)} m.`);
+    if (t >= tt.relation) m.push('Écrit : 2d = v·τ.');
+    if (t >= tt.formule) m.push(`Écrit en vert : d = v·τ/2 = ${fr(P.d, 0)} m.`);
+    if (t >= tt.piege) m.push('Piège en rose : d = v·τ est faux.');
+    return m.join(' ');
+  },
+  explication: { defaut: [
+    { repere: 'aller', texte: 'Le son va jusqu’à la falaise : il parcourt d.' },
+    { repere: 'retour', texte: 'Il revient : encore d.' },
+    { repere: 'tau', texte: 'L’écho arrive au bout de τ : la durée de l’aller ET du retour.' },
+    { repere: 'formule', texte: 'Donc 2d = v·τ, et d = v·τ/2.' },
+  ] },
+  attenteTexte: 'Glisse la falaise si tu veux, puis appuie sur Lancer.', finTexte: 'L’écho a fait l’aller et le retour : 2d = v·τ.',
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

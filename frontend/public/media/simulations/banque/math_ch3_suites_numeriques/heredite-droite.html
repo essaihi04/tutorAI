@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L’hérédité sur la droite des réels</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Trois droites graduées : l’intervalle de l’hypothèse 1 ≤ uₙ < 2, multiplié par un demi puis augmenté de 1, retombe dans [1 ; 2[ ; les inégalités s’écrivent à côté"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Suites numériques » (math_ch3_suites_numeriques), 04/12/2026.
+ * L'hérédité d'une récurrence (SU2) vue sur la droite des réels : u₀ = 1, uₙ₊₁ = ½uₙ + 1, propriété 1 ≤ uₙ < 2.
+ * L'intervalle [1 ; 2[ de l'hypothèse est transporté par chaque opération : × ½ (positif : l'ordre est gardé) donne
+ * [½ ; 1[, puis + 1 donne [3/2 ; 2[, inclus dans [1 ; 2[. Les bornes sont calculées (OPS appliquées à A et B).
+ */
+const { fr } = MathsTableau;
+const A = 1, B = 2;                                  // hypothèse : A ≤ uₙ < B
+const OPS = [x => x / 2, x => x + 1];                // uₙ₊₁ = ½uₙ + 1, opération par opération
+const A1 = OPS[0](A), B1 = OPS[0](B), A2 = OPS[1](A1), B2 = OPS[1](B1);
+const XM = 50, XW = 400, VMIN = -0.25, VMAX = 2.5;  // droites graduées : de VMIN à VMAX sur XW px
+const X = v => XM + (v - VMIN) / (VMAX - VMIN) * XW;
+const LIGNES = [100, 200, 300];
+const GRAD = [[0, '0'], [0.5, '⟦1|2⟧'], [1, '1'], [1.5, '⟦3|2⟧'], [2, '2']];
+
+/* Une droite graduée à l'ordonnée y. */
+function droite(c, y, nom) {
+  c.fleche(XM - 10, y, XM + XW + 14, y, { couleur: 'faible', largeur: 1.6 });
+  for (const [v, l] of GRAD) { c.ligne(X(v), y - 5, X(v), y + 5, { couleur: 'faible', largeur: 1.3, duree: .03 }); c.texte(l, X(v), y + 26, { couleur: 'blanc', taille: 16, align: 'center', duree: .05 }); }
+  c.texte(nom, XM - 14, y - 14, { couleur: 'cyan', taille: 19 });
+}
+/* L'intervalle [a ; b[ peint sur la droite y (bande + bornes : fermée à gauche, ouverte à droite), en fondu. */
+function intervalle(c, K, y, a, b, coul) {
+  const p = K.apparait(.6);
+  if (p > 0) c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = .55 * p; ctx.strokeStyle = c.couleur(coul); ctx.lineWidth = 9; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(X(a), y); ctx.lineTo(X(b), y); ctx.stroke(); ctx.restore();
+  });
+  c.pause(.5);
+  MathsTableau.pastille(c, X(a), y, true, coul);
+  MathsTableau.pastille(c, X(b), y, false, coul);
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_su_heredite_droite', titre: 'L’hérédité sur la droite des réels',
+  texte: 'Récurrence : u₀ = 1, uₙ₊₁ = ½uₙ + 1 ; hypothèse 1 ≤ uₙ < 2 ; sur trois droites graduées, l’intervalle [1 ; 2[ est multiplié par ½ (positif, le sens reste) : [½ ; 1[, puis augmenté de 1 : [3/2 ; 2[, inclus dans [1 ; 2[ ; les inégalités s’écrivent à côté ; piège : multiplier par un négatif change le sens',
+  vues: {
+    heredite: {
+      titre: 'L’hypothèse transportée, opération par opération',
+      dessiner(c, K) {
+        c.texte('u_{n+1} = ⟦1|2⟧ u_n + 1', 20, 40, { couleur: 'jaune', taille: 24 });
+        c.texte('hérédité : 1 ≤ u_n < 2  ⇒  1 ≤ u_{n+1} < 2 ?', 300, 40, { couleur: 'blanc', taille: 20 });
+        K.marque('enonce');
+        // 1. l'hypothèse
+        droite(c, LIGNES[0], 'u_n');
+        intervalle(c, K, LIGNES[0], A, B, 'cyan');
+        c.repere('hypothese', X(A) - 10, LIGNES[0] - 14, X(B) - X(A) + 20, 28, 'l’hypothèse : 1 ≤ uₙ < 2');
+        const xt = 500;
+        c.texte('1 ≤ u_n < 2', xt, LIGNES[0] + 8, { couleur: 'cyan', taille: 22 });
+        K.marque('hypothese');
+        c.pause(.4);
+        // 2. × ½ : les bornes descendent vers 0
+        droite(c, LIGNES[1], '⟦1|2⟧ u_n');
+        c.fleche(X(A), LIGNES[0] + 8, X(A1), LIGNES[1] - 10, { couleur: 'jaune', largeur: 1.8, tete: 9 });
+        c.fleche(X(B), LIGNES[0] + 8, X(B1), LIGNES[1] - 10, { couleur: 'jaune', largeur: 1.8, tete: 9 });
+        c.texte('× ⟦1|2⟧', (X(B) + X(B1)) / 2 + 20, (LIGNES[0] + LIGNES[1]) / 2 + 4, { couleur: 'jaune', taille: 19 });
+        intervalle(c, K, LIGNES[1], A1, B1, 'cyan');
+        c.texte('× ⟦1|2⟧  (positif : le sens reste)', xt, LIGNES[0] + 56, { couleur: 'faible', taille: 17 });
+        c.texte('⟦1|2⟧ ≤ ⟦1|2⟧ u_n < 1', xt, LIGNES[1] + 10, { couleur: 'cyan', taille: 22 });
+        c.repere('fois_demi', X(A1) - 10, LIGNES[1] - 14, X(B1) - X(A1) + 20, 28, '× ½ : [½ ; 1[');
+        K.marque('fois_demi');
+        c.pause(.4);
+        // 3. + 1 : l'intervalle glisse d'une unité
+        droite(c, LIGNES[2], 'u_{n+1}');
+        c.fleche(X(A1), LIGNES[1] + 8, X(A2), LIGNES[2] - 10, { couleur: 'jaune', largeur: 1.8, tete: 9 });
+        c.fleche(X(B1), LIGNES[1] + 8, X(B2), LIGNES[2] - 10, { couleur: 'jaune', largeur: 1.8, tete: 9 });
+        c.texte('+ 1', X(B2) + 10, (LIGNES[1] + LIGNES[2]) / 2 + 4, { couleur: 'jaune', taille: 19 });
+        intervalle(c, K, LIGNES[2], A2, B2, 'vert');
+        c.texte('+ 1', xt, LIGNES[1] + 56, { couleur: 'faible', taille: 17 });
+        c.texte('⟦3|2⟧ ≤ u_{n+1} < 2', xt, LIGNES[2] + 10, { couleur: 'cyan', taille: 22 });
+        c.repere('plus_un', X(A2) - 10, LIGNES[2] - 14, X(B2) - X(A2) + 20, 28, '+ 1 : [3/2 ; 2[');
+        K.marque('plus_un');
+        c.pause(.4);
+        // 4. l'intervalle d'arrivée est dans celui de départ
+        c.ligne(X(A), LIGNES[2] - 26, X(B), LIGNES[2] - 26, { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+        c.ligne(X(A), LIGNES[0] + 34, X(A), LIGNES[2] - 26, { couleur: 'faible', largeur: 1.2, pointille: [3, 6] });
+        c.texte('[1 ; 2[', X(A) - 8, LIGNES[2] - 32, { couleur: 'faible', taille: 16, align: 'right' });
+        c.texte('⟦3|2⟧ ≥ 1, donc 1 ≤ u_{n+1} < 2', xt, LIGNES[2] + 66, { couleur: 'vert', taille: 22 });
+        c.repere('conclusion', xt - 6, LIGNES[2] + 40, 260, 40, 'donc 1 ≤ uₙ₊₁ < 2');
+        K.marque('inclus');
+        c.pause(.5);
+        c.texte('⚠ × un négatif : le sens change', 20, 418, { couleur: 'rose', taille: 19 });
+        c.texte('ex. × (−1) :  −2 < −u_n ≤ −1', 20, 452, { couleur: 'rose', taille: 19 });
+        K.marque('conclusion');
+      },
+      decrire: {
+        enonce: 'Écrit : uₙ₊₁ = ½uₙ + 1 ; hérédité : 1 ≤ uₙ < 2 ⇒ 1 ≤ uₙ₊₁ < 2 ?',
+        hypothese: 'Première droite graduée : l’intervalle [1 ; 2[ de l’hypothèse en cyan (1 fermé, 2 ouvert) ; écrit 1 ≤ uₙ < 2.',
+        fois_demi: 'Deuxième droite : les bornes descendent vers 0 (× ½) : [½ ; 1[ ; écrit : × ½ (positif : le sens reste), ½ ≤ ½uₙ < 1.',
+        plus_un: 'Troisième droite : l’intervalle glisse d’une unité (+ 1) : [3/2 ; 2[ en vert ; écrit 3/2 ≤ uₙ₊₁ < 2.',
+        inclus: 'Le pointillé montre que [3/2 ; 2[ est dans [1 ; 2[ ; écrit en vert : 3/2 ≥ 1, donc 1 ≤ uₙ₊₁ < 2.',
+        conclusion: 'En rose : piège, multiplier par un négatif change le sens (× (−1) : −2 < −uₙ ≤ −1).',
+      },
+      motifs: { hypothese: 'l’hypothèse', fois_demi: 'multiplier par un demi', plus_un: 'ajouter 1', inclus: 'retour dans [1 ; 2[', conclusion: 'le piège du négatif' },
+      explication: [{ repere: 'hypothese', texte: 'On part de l’hypothèse, pour un n.' }, { repere: 'fois_demi', texte: 'Multiplier par ½ (positif) garde le sens.' }, { repere: 'plus_un', texte: 'Ajouter 1 fait glisser l’intervalle.' }, { repere: 'conclusion', texte: 'On retombe dans [1 ; 2[ : la propriété passe au rang n + 1.' }],
+      finale: 'Hérédité : 1 ≤ uₙ < 2 ⇒ 1 ≤ uₙ₊₁ < 2.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

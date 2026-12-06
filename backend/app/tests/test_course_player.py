@@ -581,7 +581,9 @@ def test_schema_catalog_matches_the_browser_registry():
     from app.services.schema_catalog import SCHEMA_IDS
 
     declared = set()
-    for path in (PROJECT_ROOT / "frontend/src/components/session/schemas").glob("schemas_*.ts"):
+    racine = PROJECT_ROOT / "frontend/src/components/session/schemas"
+    # (05/12/2026) les croquis de la banque, un fichier par cours, sont dans schemas/cours/
+    for path in [*racine.glob("schemas_*.ts"), *racine.glob("cours/*.ts")]:
         declared |= set(re.findall(r"\bid:\s*'([a-z]+_[a-z0-9_]+)',\s*\n?\s*title:", path.read_text(encoding="utf-8")))
 
     assert declared, "aucun schéma trouvé dans la bibliothèque du navigateur"

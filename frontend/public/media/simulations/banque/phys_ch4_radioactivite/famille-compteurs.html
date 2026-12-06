@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Famille de l’uranium 238 : compter les α et les β⁻ — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/radioactivite-tableau/radio.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="De l’uranium 238 au plomb 206 : huit particules alpha s’allument une à une et font baisser A de 4 et Z de 2, puis six électrons font remonter Z de 1 ; à droite, le système sur A et Z donne x = 8 et y = 6"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/commun.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (phys_ch4_radioactivite, C5) : la famille de l’uranium 238, ²³⁸₉₂U → ²⁰⁶₈₂Pb + x ⁴₂He + y ⁰₋₁e,
+ * comptée par allumages (règle 16) : chaque α s’allume avec son numéro, les compteurs A et Z descendent de 4 et de 2 ;
+ * chaque β⁻ s’allume, Z remonte de 1 et A ne bouge pas. À droite, le système du bac (A puis Z) donne x = 8, y = 6.
+ * L’ordre réel des désintégrations dans la famille n’est pas celui-ci : on regroupe les α puis les β⁻ pour compter
+ * (le bilan ne dépend pas de l’ordre) ; c’est dit dans ce_qui_se_voit.
+ */
+const BR = window.BanqueRadio;
+const $ = id => document.getElementById(id);
+const NA = 8, NB = 6, TA = 3.6, TB = 13.4, PAS = .8;
+const M = { equation: 3.0, huit_alpha: TA + NA * PAS + .2, x_trouve: 12.9, six_beta: TB + NB * PAS + .2, y_trouve: 21.6, bilan: 24.4, fin: 26.6 };
+const MOTIFS = { equation: 'l’équation bilan avec x et y inconnus', huit_alpha: 'huit désintégrations α comptées', x_trouve: 'x = 8 par la conservation de A', six_beta: 'six désintégrations β⁻ comptées', y_trouve: 'y = 6 par la conservation de Z', bilan: 'le bilan : 8 α et 6 β⁻', fin: 'fin' };
+const nA = t => Math.max(0, Math.min(NA, Math.floor((t - TA) / PAS) + 1));
+const nB = t => Math.max(0, Math.min(NB, Math.floor((t - TB) / PAS) + 1));
+
+function dessiner(c, S, vu) {
+  const ctx = c.ctx, t = S.fait ? 1e9 : S.t;
+  c.texte('Famille de l’uranium 238 : combien de α, combien de β⁻ ?', 24, 32, { couleur: 'jaune', taille: 24 });
+  c.depuis(.3);
+  c.noyaux('[238,92]U → [206,82]Pb + x [4,2]He + y [0,-1]e', 380, 84, { taille: 30, align: 'center', couleur: 'blanc', couleurAZ: 'jaune' });
+  c.repere('equation', 70, 50, 620, 50, 'l’équation bilan');
+  // ── à gauche : les comptes allumés ─────────────────────────────────────────
+  c.depuis(M.equation + .1);
+  c.texte('désintégrations α (A − 4, Z − 2)', 30, 128, { couleur: 'orange', taille: 19 });
+  c.depuis(TB - .6);
+  c.texte('désintégrations β⁻ (A ne change pas, Z + 1)', 30, 268, { couleur: 'cyan', taille: 19 });
+  c.direct(() => {
+    const a = nA(t), b = nB(t);
+    for (let k = 0; k < a; k++) {
+      const x = 52 + k * 44, y = 160;
+      if (k === a - 1 && t < M.huit_alpha + .6) BR.allume(ctx, x - 20, y - 20, 40, 52, true); else BR.allume(ctx, x - 20, y - 20, 40, 52);
+      BR.alpha(ctx, x, y, 7);
+      c.texte(String(k + 1), x, 196, { couleur: 'jaune', taille: 17, align: 'center' });
+    }
+    for (let k = 0; k < b; k++) {
+      const x = 52 + k * 44, y = 298;
+      BR.allume(ctx, x - 20, y - 20, 40, 52, k === b - 1 && t < M.six_beta + .6);
+      BR.electron(ctx, x, y, 9);
+      c.texte(String(k + 1), x, 334, { couleur: 'jaune', taille: 17, align: 'center' });
+    }
+    if (t >= TA - .3) {
+      const A = 238 - 4 * a, Z = 92 - 2 * a + b;
+      c.texte(`A = ${A}`, 40, 238, { couleur: a === NA ? 'vert' : 'blanc', taille: 28 });
+      c.texte(`Z = ${Z}`, 190, 238, { couleur: b === NB ? 'vert' : 'blanc', taille: 28 });
+      if (b === NB) c.texte('→ Pb', 300, 238, { couleur: 'vert', taille: 28 });
+      c.repere('compteurs', 30, 210, 340, 40, 'les compteurs A et Z');
+    }
+    if (a > 0) c.repere('alphas', 28, 136, 360, 68, 'les α comptés');
+    if (b > 0) c.repere('betas', 28, 274, 280, 68, 'les β⁻ comptés');
+  });
+  // ── à droite : le système du bac ──────────────────────────────────────────
+  c.ligne(418, 116, 418, 352, { couleur: 'tresfaible', largeur: 1.4, duree: .2 });
+  c.depuis(M.huit_alpha + .1);
+  c.texte('Conservation de A :', 436, 132, { couleur: 'blanc', taille: 20 });
+  c.texte('238 = 206 + 4x', 436, 166, { couleur: 'blanc', taille: 26 });
+  c.texte('x = ⟦238 − 206|4⟧ = 8', 436, 214, { couleur: 'vert', taille: 26 });
+  c.repere('systeme_A', 428, 110, 320, 120, 'x par la conservation de A');
+  c.depuis(M.six_beta + .1);
+  c.texte('Conservation de Z :', 436, 262, { couleur: 'blanc', taille: 20 });
+  c.texte('92 = 82 + 2x − y', 436, 296, { couleur: 'blanc', taille: 26 });
+  c.texte('y = 82 + 2·8 − 92 = 6', 436, 334, { couleur: 'vert', taille: 26 });
+  c.repere('systeme_Z', 428, 240, 320, 104, 'y par la conservation de Z');
+  c.depuis(M.y_trouve + .2);
+  c.texte('8 désintégrations α et 6 désintégrations β⁻', 380, 378, { couleur: 'vert', taille: 24, align: 'center' });
+  c.texte('⚠ β⁻ ne change pas A : on trouve x avec A seul, puis y avec Z', 380, 410, { couleur: 'rose', taille: 19, align: 'center' });
+}
+BR.moteur({ id: 'banque_radio_famille_u238', titre: 'Famille de l’uranium 238 : compter les α et les β⁻', canvas: $('canvas'), bouton: $('run'), bulle: $('feedback'),
+  moments: M, motifs: MOTIFS, fin: M.fin, dessiner, vue: 'u238',
+  accueil: 'Appuie sur Lancer : on compte les α, puis les β⁻.',
+  conclusion: 'De ²³⁸₉₂U à ²⁰⁶₈₂Pb : 8 désintégrations α et 6 désintégrations β⁻.',
+  texte: 'Famille de l’uranium 238 : ²³⁸₉₂U → ²⁰⁶₈₂Pb + x ⁴₂He + y ⁰₋₁e. Conservation de A : 238 = 206 + 4x, x = 8. Conservation de Z : 92 = 82 + 2x − y, y = 6.',
+  ceQuiSeVoit: (S, vu) => {
+    const t = S.fait ? 1e9 : S.t, a = nA(t), b = nB(t);
+    const m = ['En haut l’équation bilan ²³⁸₉₂U → ²⁰⁶₈₂Pb + x ⁴₂He + y ⁰₋₁e. À gauche, les α puis les β⁻ s’allument un à un (regroupés pour compter : le bilan ne dépend pas de l’ordre).'];
+    m.push(`α allumés : ${a}, β⁻ allumés : ${b} ; compteurs A = ${238 - 4 * a}, Z = ${92 - 2 * a + b}.`);
+    if (vu('x_trouve')) m.push('À droite : 238 = 206 + 4x, x = 8 (vert).'); if (vu('y_trouve')) m.push('92 = 82 + 2x − y, y = 6 (vert).');
+    if (vu('bilan')) m.push('Bilan vert : 8 α et 6 β⁻ ; piège rose : β⁻ ne change pas A.');
+    return m.join(' ');
+  },
+  explication: { u238: [
+    { repere: 'equation', texte: 'x particules α et y électrons entre l’uranium 238 et le plomb 206.' },
+    { repere: 'alphas', texte: 'Chaque α enlève 4 nucléons et 2 charges.' },
+    { repere: 'systeme_A', texte: 'Seules les α changent A : 32 nucléons perdus, divisés par 4, donnent 8.' },
+    { repere: 'betas', texte: 'Chaque β⁻ ajoute une charge sans changer A.' },
+    { repere: 'systeme_Z', texte: 'Z donne ensuite y = 6.' },
+  ] } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

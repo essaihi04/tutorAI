@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calculer la durée d’une phase du cycle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Durée d’une phase du cycle cellulaire : on compte les cellules de chaque phase dans un champ de 40 cellules, puis durée de la phase = nombre de cellules de la phase sur le nombre total, fois la durée du cycle ; deuxième vue : une barre des pourcentages et la durée du cycle à régler en glissant"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch3_notion_information_genetique, compétence C3 (NIG3) : calculer la durée
+ * d’une phase à partir des données d’un document. Relation du cours : durée d’une phase = (n / N) × T, n = nombre de
+ * cellules dans la phase, N = nombre total de cellules observées, T = durée du cycle.
+ * Vue compter (animation) : 40 cellules, cycle de 20 h (valeurs du cours : G1 9 h, S 6 h, G2 4 h, M 1 h) → 18, 12, 8, 2
+ *   cellules ; chaque cellule s’allume à son tour, comptée (règle 16), puis la ligne de calcul de sa phase s’écrit.
+ * Vue regler (simulation) : la barre des pourcentages (trois traits jaunes à glisser, pas de 5 %) et la durée du cycle T
+ *   (point jaune, 10 à 40 h) ; les durées se recalculent. Départ : T = 24 h, G2 = 25 % → 6 h (rappel C3_r2 du cours).
+ * Couleurs des phases du cours (cycle.html) : G1 vert, S orange, G2 bleu, M violet.
+ */
+const { lisse, rampe, entre, Peint } = window.Etapes;
+const TAU = Math.PI * 2;
+const COUL = { G1: '#4ade80', S: '#fb923c', G2: '#60a5fa', M: '#c084fc' };
+const CRAIE = { G1: 'vert', S: 'orange', G2: 'bleu', M: 'violet' };
+const f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+
+/* ── Vue compter ───────────────────────────────────────────────────── */
+const N = 40, T_CYCLE = 20, NB = { G1: 18, S: 12, G2: 8, M: 2 }, ORDRE = ['G1', 'S', 'G2', 'M'];
+// champ de cellules : phases mêlées (ordre fixe, déterministe), comme sur une préparation
+const CHAMP = (() => {
+  const l = []; for (const p of ORDRE) for (let i = 0; i < NB[p]; i++) l.push(p);
+  let s = 97; const r = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return l.map((p, i) => ({ p, x: 52 + (i % 8) * 54, y: 78 + Math.floor(i / 8) * 54, rang: 0 }));
+})();
+for (const p of ORDRE) { let n = 0; for (const c of CHAMP) if (c.p === p) c.rang = ++n; }
+const PAS = .14, PAUSE = .9, DEBUT = 1.2;
+const T0 = {}; { let t = DEBUT; for (const p of ORDRE) { T0[p] = t; t += NB[p] * PAS + PAUSE; } T0.fin = t; }
+const MC = { compte_g1: T0.S - .3, compte_s: T0.G2 - .3, compte_g2: T0.M - .3, compte_m: T0.fin - .3, somme: T0.fin + 1.2 };
+function celluleChamp(x, c, eclat, compte) {
+  // pas encore comptée : estompée ; comptée : vive (on voit le compte avancer) ; en train d’être comptée : halo jaune
+  const r = 20, a = compte ? 1 : .42;
+  if (eclat > 0) Peint.halo(x, c.x, c.y, 34, 'rgba(253,224,71,.85)', eclat);
+  x.save(); x.strokeStyle = COUL[c.p]; x.lineWidth = 3; x.globalAlpha = .9 * a; x.beginPath(); x.arc(c.x, c.y, r + 4, 0, TAU); x.stroke(); x.restore();
+  const rr = c.p === 'G1' ? r * .86 : c.p === 'S' ? r * .93 : r;
+  Peint.cellule(x, c.x, c.y, rr, rr * .9, a);
+  if (c.p === 'M') { Peint.chromosome(x, c.x - 5, c.y, 15, 1.2, Peint.VIOLET, { epaisseur: 4, deux: true, ecart: 2.4, alpha: a }); Peint.chromosome(x, c.x + 6, c.y + 1, 12, 2.1, Peint.BLEU, { epaisseur: 4, deux: true, ecart: 2.4, alpha: a }); }
+  else Peint.noyau(x, c.x, c.y, rr * .46, a, { nucleole: false });
+}
+function dessinerCompter(c, k) {
+  const t = k.t;
+  c.direct(() => { const x = c.ctx; for (const ce of CHAMP) { const ta = T0[ce.p] + (ce.rang - 1) * PAS; celluleChamp(x, ce, t >= ta && t < ta + .6 ? 1 - (t - ta) / .6 : 0, t >= ta); } });
+  // le numéro de chaque cellule comptée, à côté d’elle (il reste)
+  c.direct(() => { for (const ce of CHAMP) { const ta = T0[ce.p] + (ce.rang - 1) * PAS; if (t >= ta) c.texte(String(ce.rang), ce.x + 15, ce.y - 13, { couleur: CRAIE[ce.p], taille: 15, gras: true }); } });
+  c.repere('champ', 26, 52, 436, 270, 'les 40 cellules observées');
+  // légende des couleurs
+  if (k.ecrit(c, 'leg', .2)) ORDRE.forEach((p, i) => { c.cercle(46 + i * 104, 352, 7, { couleur: COUL[p], largeur: 3, duree: .1 }); k.T(c, p === 'M' ? 'M (mitose)' : p, 60 + i * 104, 358, { couleur: CRAIE[p], taille: 17 }); });
+  // colonne du calcul
+  const X = 480;
+  if (k.ecrit(c, 'donnees', .3)) { k.T(c, 'N = 40 cellules ; T = 20 h', X, 60, { couleur: 'blanc', taille: 18 }); k.T(c, 'durée d’une phase = ⟦n|N⟧ × T', X, 108, { couleur: 'jaune', taille: 19 }); }
+  c.repere('relation', X - 4, 80, 270, 44, 'la relation : durée = (n/N) × T');
+  ORDRE.forEach((p, i) => {
+    const y = 172 + i * 54;
+    // le compte en cours s’écrit en direct, la ligne de calcul quand la phase est comptée
+    const fini = T0[p] + NB[p] * PAS;
+    if (t >= T0[p] && t < fini) c.direct(() => c.texte(`${p} : ${Math.min(NB[p], Math.floor((t - T0[p]) / PAS) + 1)}…`, X, y, { couleur: CRAIE[p], taille: 18 }));
+    if (k.ecrit(c, 'l' + p, fini + .05)) { k.T(c, `${p} : ${NB[p]} → ⟦${NB[p]}|40⟧ × 20 h = ${NB[p] * T_CYCLE / N} h`, X, y, { couleur: CRAIE[p], taille: 18 }); c.repere('ligne_' + p.toLowerCase(), X - 4, y - 30, 270, 44, 'la durée de ' + (p === 'M' ? 'la mitose' : 'la phase ' + p)); }
+  });
+  if (k.ecrit(c, 'piege', MC.somme - .4)) k.T(c, '⚠ plus une phase a de cellules, plus elle dure', 30, 400, { couleur: 'rose', taille: 17 });
+  if (k.ecrit(c, 'somme', MC.somme - .2)) { k.T(c, '9 + 6 + 4 + 1 = 20 h = T', X, 396, { couleur: 'vert', taille: 20 }); c.repere('somme', X - 4, 374, 270, 32, 'la vérification : la somme fait T'); }
+}
+function voitCompter(k) {
+  const t = k.t, m = ['À gauche, 40 cellules peintes, chacune entourée de la couleur de sa phase (G1 vert, S orange, G2 bleu, M violet ; les cellules en mitose montrent leurs chromosomes). À droite : N = 40 cellules ; T = 20 h ; durée d’une phase = (n/N) × T.'];
+  const faits = ORDRE.filter(p => t >= T0[p] + NB[p] * PAS);
+  if (faits.length) m.push('Lignes écrites : ' + faits.map(p => `${p} : ${NB[p]} cellules → (${NB[p]}/40) × 20 h = ${NB[p] * T_CYCLE / N} h`).join(' ; ') + '.');
+  const enCours = ORDRE.find(p => t >= T0[p] && t < T0[p] + NB[p] * PAS);
+  if (enCours) m.push(`Les cellules ${enCours} s’allument une à une et sont numérotées.`);
+  if (t >= MC.somme - .2) m.push('Écrit en vert : 9 + 6 + 4 + 1 = 20 h = T ; en rose : plus une phase a de cellules, plus elle dure.');
+  return m;
+}
+
+/* ── Vue regler ────────────────────────────────────────────────────── */
+const B = { x0: 40, x1: 720, y: 108, h: 54 }, bx = p => B.x0 + (B.x1 - B.x0) * p / 100;
+const R = { x0: 150, x1: 650, y: 268 }, rx = T => R.x0 + (R.x1 - R.x0) * (T - 10) / 30;
+const parts = P => [P.b1, P.b2 - P.b1, P.b3 - P.b2, 100 - P.b3];
+function dessinerRegler(c, k) {
+  const P = k.P, pc = parts(P), bornes = [0, P.b1, P.b2, P.b3, 100];
+  if (k.ecrit(c, 'consigne', .1)) k.T(c, 'Glisse les traits jaunes (pourcentages de cellules) et le point jaune (durée du cycle)', B.x0, 40, { couleur: 'faible', taille: 16 });
+  c.direct(() => {
+    const x = c.ctx;
+    ORDRE.forEach((p, i) => {
+      const a = bx(bornes[i]), b = bx(bornes[i + 1]);
+      const g = x.createLinearGradient(0, B.y, 0, B.y + B.h); g.addColorStop(0, Peint.teinte(COUL[p], .35)); g.addColorStop(1, Peint.teinte(COUL[p], -.25));
+      x.fillStyle = g; x.fillRect(a, B.y, b - a, B.h);
+      x.strokeStyle = 'rgba(15,23,42,.6)'; x.lineWidth = 1.2; x.strokeRect(a, B.y, b - a, B.h);
+      // l’étiquette dans le morceau s’il est assez large, sinon sous la barre
+      const lab = `${p} ${pc[i]} %`;
+      x.font = '700 18px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (b - a > x.measureText(lab).width + 10) { x.fillStyle = '#0b1f2a'; x.fillText(lab, (a + b) / 2, B.y + B.h / 2 + 1); }
+    });
+    // poignées : un trait jaune sur chaque frontière, un triangle dessous
+    for (const p of [P.b1, P.b2, P.b3]) {
+      const X = bx(p); x.save(); x.strokeStyle = '#facc15'; x.lineWidth = 4; x.beginPath(); x.moveTo(X, B.y - 10); x.lineTo(X, B.y + B.h + 10); x.stroke();
+      x.fillStyle = '#facc15'; x.beginPath(); x.moveTo(X, B.y + B.h + 8); x.lineTo(X - 9, B.y + B.h + 22); x.lineTo(X + 9, B.y + B.h + 22); x.closePath(); x.fill(); x.restore();
+    }
+    // la réglette de T
+    x.save(); x.strokeStyle = 'rgba(226,232,240,.75)'; x.lineWidth = 2; x.beginPath(); x.moveTo(R.x0, R.y); x.lineTo(R.x1, R.y); x.stroke();
+    for (let T = 10; T <= 40; T += 5) { x.beginPath(); x.moveTo(rx(T), R.y - 6); x.lineTo(rx(T), R.y + 6); x.stroke(); }
+    x.restore();
+    Peint.halo(x, rx(P.T), R.y, 18, 'rgba(250,204,21,.6)'); x.save(); x.fillStyle = '#facc15'; x.beginPath(); x.arc(rx(P.T), R.y, 8, 0, TAU); x.fill(); x.restore();
+  });
+  c.direct(() => {
+    // étiquettes trop étroites pour leur morceau : sous la barre
+    ORDRE.forEach((p, i) => {
+      const a = bx(bornes[i]), b = bx(bornes[i + 1]);
+      c.ctx.font = '700 18px sans-serif';
+      if (!(b - a > c.ctx.measureText(`${p} ${pc[i]} %`).width + 10)) c.texte(`${p} ${pc[i]} %`, (a + b) / 2, B.y + B.h + 44, { couleur: CRAIE[p], taille: 17, align: 'center' });
+    });
+    for (let T = 10; T <= 40; T += 10) c.texte(`${T} h`, rx(T), R.y + 26, { couleur: 'faible', taille: 15, align: 'center' });
+    c.texte(`T = ${P.T} h`, rx(P.T), R.y - 18, { couleur: 'jaune', taille: 20, align: 'center' });
+    c.texte('durée du cycle', R.x0 - 14, R.y + 6, { couleur: 'faible', taille: 16, align: 'right' });
+    // les quatre durées, en deux colonnes
+    ORDRE.forEach((p, i) => {
+      const X = i % 2 ? 410 : 40, y = 344 + Math.floor(i / 2) * 58;
+      c.texte(`${p} : ⟦${pc[i]}|100⟧ × ${P.T} h = ${f1(pc[i] * P.T / 100)} h`, X, y, { couleur: CRAIE[p], taille: 19 });
+    });
+  });
+  c.repere('barre', B.x0, B.y - 10, B.x1 - B.x0, B.h + 34, 'les pourcentages de cellules dans chaque phase');
+  c.repere('cycle', R.x0 - 10, R.y - 40, R.x1 - R.x0 + 20, 70, 'la durée du cycle T');
+  c.repere('durees', 30, 310, 720, 110, 'les durées calculées');
+}
+function voitRegler(k) {
+  const P = k.P, pc = parts(P);
+  return [`Barre des pourcentages de cellules : G1 ${pc[0]} %, S ${pc[1]} %, G2 ${pc[2]} %, M ${pc[3]} % ; durée du cycle T = ${P.T} h (point jaune sur la réglette 10 à 40 h).`,
+    'Durées calculées (pourcentage/100 × T) : ' + ORDRE.map((p, i) => `${p} ${f1(pc[i] * P.T / 100)} h`).join(', ') + '.'];
+}
+const pc5 = v => Math.round(Math.max(0, Math.min(100, +v)) / 5) * 5;
+
+window.Etapes.lancer({
+  id: 'banque_nig_duree_phases', titre: 'Calculer la durée d’une phase du cycle', graine: 31,
+  parametres: {
+    b1: { defaut: 40, schema: '5..85 (fin de G1, en % de cellules ; pas de 5)', lire: (v, S) => Math.min(pc5(v), (S ? S.P.b2 : 70) - 5) },
+    b2: { defaut: 70, schema: '10..90 (fin de S, en %)', lire: (v, S) => Math.max((S ? S.P.b1 : 40) + 5, Math.min(pc5(v), (S ? S.P.b3 : 95) - 5)) },
+    b3: { defaut: 95, schema: '15..95 (fin de G2, en % ; le reste est la mitose)', lire: (v, S) => Math.max((S ? S.P.b2 : 70) + 5, Math.min(pc5(v), 95)) },
+    T: { defaut: 24, schema: '10..40 (durée du cycle en h)', lire: v => Math.round(Math.max(10, Math.min(40, +v))) },
+  },
+  poignees: {
+    toucher: (x, y, k) => {
+      if (k.vue !== 'regler') return null;
+      if (Math.hypot(x - rx(k.P.T), y - R.y) < 20) return 'T';
+      for (const n of ['b1', 'b2', 'b3']) if (Math.abs(x - bx(k.P[n])) < 14 && y > B.y - 16 && y < B.y + B.h + 28) return n;
+      return null;
+    },
+    bouger: (id, x, y, k, api) => {
+      if (id === 'T') api.poser({ T: 10 + 30 * (x - R.x0) / (R.x1 - R.x0) });
+      else api.poser({ [id]: 100 * (x - B.x0) / (B.x1 - B.x0) });
+    },
+  },
+  vues: {
+    compter: { titre: 'Compter les cellules, puis calculer', fin: MC.somme + .4, moments: MC, dessiner: dessinerCompter, voit: voitCompter,
+      motifs: { compte_g1: '18 cellules en G1 : 9 h', compte_s: '12 cellules en S : 6 h', compte_g2: '8 cellules en G2 : 4 h', compte_m: '2 cellules en mitose : 1 h', somme: 'la somme fait bien 20 h' },
+      conclusion: 'Durée d’une phase = (n/N) × T : G1 9 h, S 6 h, G2 4 h, M 1 h.',
+      texte: '40 cellules comptées par phase (18 G1, 12 S, 8 G2, 2 M), cycle de 20 h : durée = (n/N) × T → 9 h, 6 h, 4 h, 1 h ; vérification 9 + 6 + 4 + 1 = 20 h.',
+      explication: [{ repere: 'champ', texte: 'On compte les cellules de chaque phase.' }, { repere: 'relation', texte: 'Durée d’une phase = n sur N, fois T.' }, { repere: 'somme', texte: 'La somme des durées redonne la durée du cycle.' }] },
+    regler: { titre: 'Régler les pourcentages et la durée du cycle', fin: 1.6, moments: { pret: 1.4 }, dessiner: dessinerRegler, voit: voitRegler,
+      motifs: { pret: 'règle les pourcentages et la durée du cycle' }, conclusion: 'Durée d’une phase = pourcentage de cellules × durée du cycle.',
+      surReglage: () => {},
+      texte: 'Barre des pourcentages de cellules par phase et durée du cycle T à régler ; chaque durée = (pourcentage/100) × T. Départ : T = 24 h, G2 25 % → 6 h.',
+      explication: [{ repere: 'barre', texte: 'Le pourcentage de cellules dans une phase.' }, { repere: 'cycle', texte: 'La durée du cycle.' }, { repere: 'durees', texte: 'Chaque durée = pourcentage sur 100, fois T.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

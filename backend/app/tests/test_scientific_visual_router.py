@@ -18,11 +18,12 @@ def test_un_schema_svg_valide_reste_prioritaire():
 
 
 def test_une_notion_manquante_recoit_un_blueprint_disciplinaire():
-    route = route_scientific_visual("dessine la réplication semi-conservative de l'ADN")
+    # (05/12/2026) la réplication de l'ADN a désormais ses croquis dans la banque : la méiose n'en a pas encore
+    route = route_scientific_visual("dessine la méiose et les brassages génétiques")
 
     assert route["source"] == "blueprint"
     assert route["engine"] == "roughsvg"
-    assert "deux brins parentaux" in route["must_show"]
+    assert "crossing-over en prophase I" in route["must_show"]
     assert route["avoid"]
     assert route["explicit"] is True
 

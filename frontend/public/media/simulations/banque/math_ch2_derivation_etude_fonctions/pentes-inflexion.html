@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les pentes des tangentes baissent puis remontent — concavité et point d’inflexion</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : la courbe de x³ − 3x ; neuf tangentes se posent l’une après l’autre et leurs pentes s’allument dans un tableau : elles baissent jusqu’en 0 puis remontent ; f'' change de signe en 0 : point d’inflexion O"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/commun/compter.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours math_ch2_derivation_etude_fonctions, compétence K5 (concavité, point d’inflexion).
+ * Approche « par les pentes » (différente de concavite.html?vue=roule, où une tangente roule) : on POSE neuf tangentes
+ * en x = −2 ; −1,5 ; … ; 2 sur la courbe de f(x) = x³ − 3x (la même fonction que la page du cours) et on COMPTE leurs pentes
+ * f'(x) = 3x² − 3 en les allumant une à une : 9 ; 3,75 ; 0 ; −2,25 ; −3 ; −2,25 ; 0 ; 3,75 ; 9. Elles baissent jusqu’en 0
+ * (f' décroissante, f'' < 0 : concave) puis remontent (f' croissante, f'' > 0 : convexe) ; f''(x) = 6x s’annule en 0 en
+ * changeant de signe : O(0 ; 0) est un point d’inflexion. Tangentes, valeurs et courbe calculées.
+ * Moments : repere, courbe, formules, p_1…p_9, baissent, remontent, f_seconde, inflexion.
+ */
+const { fr } = MathsTableau;
+const f = (x) => x * x * x - 3 * x, fp = (x) => 3 * x * x - 3;
+const OPT = { x0: 40, y0: 52, w: 340, h: 340, xmin: -2.45, xmax: 2.45, ymin: -3.7, ymax: 3.7,
+  gx: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], gy: [[-2, '−2'], [2, '2']] };
+const XS = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+const R = window.Lexique.maths;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ch2_pentes_inflexion', titre: 'Concavité par les pentes',
+  texte: 'Construction à la craie (banque, cours Dérivation et étude des fonctions) : f(x) = x³ − 3x ; neuf tangentes posées l’une après l’autre, leurs pentes f\'(x) allumées dans un tableau : elles baissent jusqu’en 0 puis remontent ; f\'\'(x) = 6x change de signe en 0 : concave puis convexe, point d’inflexion O(0 ; 0)',
+  vues: {
+    pentes: {
+      titre: 'f(x) = x³ − 3x : neuf tangentes, neuf pentes',
+      dessiner(c, K) {
+        c.texte('Les pentes des tangentes baissent, puis remontent', 20, 30, { couleur: 'jaune', taille: 20, max: 720 });
+        const G = K.axes(OPT); K.marque('repere');
+        K.anime(1.6, (p) => K.courbePart(G, f, -2.3, 2.3, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(1.75), G.Y(3.3), { couleur: 'cyan', taille: 18 });
+        c.repere('courbe', G.x0, G.y0, G.w, G.h, 'la courbe de f');
+        K.marque('courbe');
+        c.pause(.2);
+        c.texte('f(x) = x³ − 3x', 404, 72, { couleur: 'cyan', taille: 19 });
+        c.texte("f'(x) = 3x² − 3 : la pente", 404, 100, { couleur: 'orange', taille: 19 });
+        c.repere('formules', 400, 52, 330, 56, 'la fonction et sa dérivée');
+        // l'en-tête du tableau
+        const XC = 430, PC = 510, Y0 = 156, PAS = 26.5;
+        c.texte('x', XC, Y0 - 26, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte("pente f'(x)", PC + 4, Y0 - 26, { couleur: 'orange', taille: 18, align: 'center' });
+        c.ligne(400, Y0 - 18, 560, Y0 - 18, { couleur: 'faible', largeur: 1.2 });
+        c.ligne(458, Y0 - 44, 458, Y0 + PAS * 8 + 6, { couleur: 'faible', largeur: 1.2 });
+        c.repere('tableau', 398, Y0 - 46, 166, PAS * 9 + 34, 'le tableau des pentes');
+        K.marque('formules');
+        // les neuf tangentes : chacune se pose, sa pente s'allume
+        XS.forEach((x, i) => {
+          const y = Y0 + PAS * i, coul = i < 4 ? 'rouge' : i > 4 ? 'vert' : 'jaune';
+          c.pause(i ? .25 : .35);
+          K.anime(.5, (p) => R.tangente(c, G, x, f(x), fp(x), { demi: 8 + 26 * p, largeur: 2.4 }));
+          K.rond(G, x, f(x), true, 'jaune');
+          c.texte(fr(x, 1), XC, y, { couleur: 'blanc', taille: 17, align: 'center' });
+          MathsCompte.allumer(c, { x: PC - 36, y: y - 17, w: 80, h: 19 }, null, { couleur: coul, numero: false });
+          c.texte(fr(fp(x), 2), PC + 4, y, { couleur: 'orange', taille: 18, align: 'center' });
+          c.repere('p_' + (i + 1), PC - 40, y - 21, 88, 28, `pente en x = ${fr(x, 1)} : ${fr(fp(x), 2)}`);
+          K.marque('p_' + (i + 1));
+        });
+        // les deux phases
+        c.pause(.4);
+        const AX = 572;
+        c.fleche(AX, Y0 - 12, AX, Y0 + PAS * 4 - 4, { couleur: 'rouge', largeur: 2.2 });
+        c.texte('baissent', AX + 12, Y0 + 2, { couleur: 'rouge', taille: 18 });
+        c.texte("f' décroissante", AX + 12, Y0 + 28, { couleur: 'blanc', taille: 17 });
+        c.texte("f'' < 0 : concave", AX + 12, Y0 + 54, { couleur: 'rouge', taille: 18 });
+        c.texte('∩', G.X(-1.25), G.Y(2.75), { couleur: 'rouge', taille: 26, align: 'center' });
+        c.texte('concave', G.X(-1.25) + 18, G.Y(2.75) - 2, { couleur: 'rouge', taille: 18 });
+        c.repere('baissent', AX - 6, Y0 - 16, 180, PAS * 4 + 14, 'les pentes baissent : concave');
+        K.marque('baissent');
+        c.pause(.4);
+        c.fleche(AX, Y0 + PAS * 4 + 4, AX, Y0 + PAS * 8 + 6, { couleur: 'vert', largeur: 2.2 });
+        c.texte('remontent', AX + 12, Y0 + PAS * 5 + 2, { couleur: 'vert', taille: 18 });
+        c.texte("f' croissante", AX + 12, Y0 + PAS * 6 + 2, { couleur: 'blanc', taille: 17 });
+        c.texte("f'' > 0 : convexe", AX + 12, Y0 + PAS * 7 + 4, { couleur: 'vert', taille: 18 });
+        c.texte('∪', G.X(1.25), G.Y(-3.05), { couleur: 'vert', taille: 26, align: 'center' });
+        c.texte('convexe', G.X(1.25) + 18, G.Y(-3.05) - 2, { couleur: 'vert', taille: 18 });
+        c.repere('remontent', AX - 6, Y0 + PAS * 4, 180, PAS * 4 + 14, 'les pentes remontent : convexe');
+        K.marque('remontent');
+        // f'' et le point d'inflexion
+        c.pause(.4);
+        const yb = Y0 + PAS * 8 + 46;
+        c.texte("f''(x) = 6x : s'annule en 0 en changeant de signe", 404, yb, { couleur: 'blanc', taille: 18, max: 350 });
+        c.repere('f_seconde', 400, yb - 22, 354, 30, "f''(x) = 6x change de signe en 0");
+        K.marque('f_seconde');
+        c.pause(.4);
+        K.anime(.6, (p) => { c.cercle(G.X(0), G.Y(0), 14 * p + 2, { couleur: 'vert', largeur: 2.2, duree: 0 }); });
+        const s = "O(0 ; 0) : point d'inflexion";
+        c.texte(s, 412, yb + 40, { couleur: 'vert', taille: 20 });
+        c.rect(402, yb + 16, c.largeurTexte(s, 20) + 20, 34, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
+        c.repere('inflexion', 398, yb + 12, 300, 42, "O, point d'inflexion");
+        K.marque('inflexion');
+      },
+      decrire: Object.assign({
+        repere: 'Un repère : x de −2,45 à 2,45.',
+        courbe: 'La courbe de f(x) = x³ − 3x est tracée en cyan.',
+        formules: "Écrit : f(x) = x³ − 3x et f'(x) = 3x² − 3 : la pente ; en-tête du tableau x | pente f'(x).",
+        baissent: "Flèche rouge le long des 5 premières lignes : les pentes baissent, f' décroissante, f'' < 0 : concave ; « ∩ concave » écrit sur la partie gauche de la courbe.",
+        remontent: "Flèche verte le long des 5 dernières : les pentes remontent, f' croissante, f'' > 0 : convexe ; « ∪ convexe » sur la partie droite.",
+        f_seconde: "Écrit : f''(x) = 6x s'annule en 0 en changeant de signe.",
+        inflexion: "O est entouré en vert ; encadré : O(0 ; 0) : point d'inflexion.",
+      }, Object.fromEntries(XS.map((x, i) => ['p_' + (i + 1), `Tangente orange posée en x = ${fr(x, 1)} ; sa pente f'(${fr(x, 1)}) = ${fr(fp(x), 2)} s’allume dans le tableau.`]))),
+      motifs: Object.assign({ repere: 'le repère', courbe: 'la courbe', formules: 'f et f\'', baissent: 'les pentes baissent', remontent: 'les pentes remontent', f_seconde: 'f\'\' change de signe', inflexion: 'le point d’inflexion O' },
+        Object.fromEntries(XS.map((x, i) => ['p_' + (i + 1), `pente en ${fr(x, 1)}`]))),
+      finale: 'Les pentes baissent puis remontent : concave, puis convexe ; O est le point d’inflexion.',
+      explication: [
+        { repere: 'p_1', texte: 'On pose une tangente et on lit sa pente.' },
+        { repere: 'baissent', texte: 'Jusqu’à 0, les pentes baissent : la courbe est concave.' },
+        { repere: 'remontent', texte: 'Après 0, elles remontent : la courbe est convexe.' },
+        { repere: 'inflexion', texte: 'Là où ça bascule, f\'\' change de signe : point d’inflexion.' },
+      ],
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

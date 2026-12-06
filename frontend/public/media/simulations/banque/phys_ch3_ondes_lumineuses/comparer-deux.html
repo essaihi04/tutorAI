@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparer deux expériences de diffraction — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-lumineuses-tableau/lumiere.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux écrans vus de face, l'un sous l'autre : la tache centrale de l'expérience 1 puis celle de l'expérience 2 s'allument avec leur largeur mesurée sur la règle ; à droite, le rapport des deux largeurs s'écrit pas à pas"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-lumineuses-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026) — Comparer deux expériences : on ne recalcule pas tout, on fait le RAPPORT.
+ * ?vue=rapport (défaut) : même laser (650 nm), même D (2,0 m) ; a₁ = 0,10 mm → L₁ = 2,6 cm ; a₂ = 0,05 mm → L₂ = 5,2 cm.
+ * ?vue=cuve : la même fente dans l'air (L = 2,6 cm) puis dans l'eau (n = 1,33) : λ = λ₀/n, L' = L/n = 1,95 cm, n = L/L'.
+ * ?vue=fil  : une fente a = 0,10 mm (L = 2,6 cm) puis un cheveu (L = 3,25 cm) : d = 2λD/L = 8,0·10⁻⁵ m = 80 µm.
+ * Figures CALCULÉES (sinc²) à l'échelle de la règle (40 px par cm).
+ */
+const { Peint, Anim } = window.BanqueOL;
+const VUES = {
+  rapport: {
+    e1: { titre: 'Expérience 1 : fente a₁ = 0,10 mm', L: 2.6, nom: 'L₁', eau: 0 },
+    e2: { titre: 'Expérience 2 : fente a₂ = 0,05 mm', L: 5.2, nom: 'L₂', eau: 0 },
+    commun: 'même laser λ = 650 nm, même D = 2,0 m',
+    lignes: [
+      ['relation', 'L₁ = ⟦2λD|a₁⟧  ;  L₂ = ⟦2λD|a₂⟧', 'blanc'],
+      ['rapport', '⟦L₂|L₁⟧ = ⟦a₁|a₂⟧', 'jaune'],
+      ['application', '⟦L₂|L₁⟧ = ⟦0,10|0,05⟧ = 2', 'blanc'],
+      ['resultat', 'L₂ = 2 L₁ = 5,2 cm', 'vert'],
+      ['piege', '⚠ a plus petite → tache plus large', 'rose'],
+    ],
+    fin: 'a divisée par deux : la tache centrale est deux fois plus large.',
+  },
+  cuve: {
+    e1: { titre: 'Dans l’air : la fente a = 0,10 mm', L: 2.6, nom: 'L', eau: 0 },
+    e2: { titre: 'La même, dans l’eau (n = 1,33)', L: 2.6 / 1.33, nom: 'L’', eau: 1 },
+    commun: 'même laser λ₀ = 650 nm, même fente, même D = 2,0 m',
+    lignes: [
+      ['relation', 'dans l’eau : λ = ⟦λ₀|n⟧', 'jaune'],
+      ['rapport', '⟦L’|L⟧ = ⟦λ|λ₀⟧ = ⟦1|n⟧', 'blanc'],
+      ['application', 'n = ⟦L|L’⟧ = ⟦2,6|1,95⟧', 'blanc'],
+      ['resultat', 'n = 1,33', 'vert'],
+      ['piege', '⚠ ν ne change pas : seule λ diminue', 'rose'],
+    ],
+    fin: 'Dans l’eau la tache se resserre : n = L/L’ = 1,33.',
+  },
+  fil: {
+    e1: { titre: 'Une fente a = 0,10 mm', L: 2.6, nom: 'L', eau: 0 },
+    e2: { titre: 'Un cheveu de diamètre d', L: 3.25, nom: 'L_c', eau: 0 },
+    commun: 'même laser λ = 650 nm, même D = 2,0 m',
+    lignes: [
+      ['relation', 'un fil de diamètre d ↔ une fente a = d', 'jaune'],
+      ['rapport', 'd = ⟦2λD|L_c⟧', 'blanc'],
+      ['application', 'd = ⟦2 × 650·10⁻⁹ × 2,0|3,25·10⁻²⟧', 'blanc'],
+      ['resultat', 'd = 8,0·10⁻⁵ m = 80 µm', 'vert'],
+      ['piege', '⚠ L_c > L : le cheveu est plus fin que la fente', 'rose'],
+    ],
+    fin: 'Le cheveu : d = 2λD/L = 80 µm.',
+  },
+};
+const demande = new URLSearchParams(location.search).get('vue');
+const NOM = demande in VUES ? demande : 'rapport', V = VUES[NOM];
+const KS = 40, LAM = 650;
+const ROWS = [{ R: { x: 10, y: 62, w: 450, h: 120 }, e: V.e1, m: 'exp1' }, { R: { x: 10, y: 236, w: 450, h: 120 }, e: V.e2, m: 'exp2' }];
+const A = Anim({
+  id: 'banque_ol_comparer_' + NOM, vue: NOM, titre: 'Comparer deux expériences de diffraction', canvas: document.getElementById('canvas'),
+  moments: [
+    ['exp1', 1.6, 'expérience 1 : on mesure la tache centrale'],
+    ['exp2', 4.2, 'expérience 2 : on mesure la nouvelle tache'],
+    ['relation', 7.0, 'la relation pour chaque expérience'],
+    ['rapport', 9.8, 'le rapport : ce qui est commun se simplifie'],
+    ['application', 12.6, 'l’application numérique'],
+    ['resultat', 15.0, 'le résultat'],
+    ['piege', 17.4, 'le piège à éviter'],
+    ['fin', 18.6, 'fin, tout est écrit'],
+  ],
+  accueil: 'Lance : deux expériences, une seule chose change.',
+  finMessage: () => V.fin,
+  texte: `Comparer deux expériences de diffraction (vue ${NOM}) : ${V.commun}. ${V.e1.titre} : ${V.e1.nom} = ${window.Tableau.fr(V.e1.L, 2)} cm ; ${V.e2.titre} : ${V.e2.nom} = ${window.Tableau.fr(V.e2.L, 2)} cm. ` + V.lignes.map(l => window.Tableau.lisible(l[1])).join(' ; '),
+  ceQuiSeVoit: A => {
+    const m = [`Deux écrans vus de face l’un sous l’autre, règle en cm (${V.commun}).`];
+    for (const r of ROWS) if (A.vu(r.m)) m.push(`${r.e.titre} : tache centrale ${r.e.nom.replace('_', '')} = ${window.Tableau.fr(r.e.L, 2)} cm.`);
+    const l = V.lignes.filter(x => A.vu(x[0])).map(x => window.Tableau.lisible(x[1]));
+    if (l.length) m.push('Écrit à droite : ' + l.join(' ; ') + '.');
+    return m.join(' ');
+  },
+  explication: { [NOM]: [
+    { repere: 'exp1', texte: 'La première tache : on lit sa largeur sur la règle.' },
+    { repere: 'exp2', texte: 'La deuxième : une seule grandeur a changé.' },
+    { repere: 'rapport', texte: 'Le rapport : tout ce qui est commun se simplifie.' },
+    { repere: 'resultat', texte: 'Le résultat.' },
+  ] },
+  dessiner(c, A) {
+    c.texte(V.commun, 12, 24, { couleur: 'jaune', taille: 18 });
+    for (const r of ROWS) {
+      const a = A.part(A.M[r.m] - 1.2, .8), cx = r.R.x + r.R.w / 2, cy = r.R.y + 50, Lpx = r.e.L * KS;
+      c.direct(() => { const E = Peint.feuille(c.ctx, r.R, r.e.eau); Peint.figure(c.ctx, E, cx, cy, Lpx, LAM, a, 20); });
+      c.texte(r.e.titre, r.R.x + 4, r.R.y - 10, { couleur: 'blanc', taille: 18 });
+      for (let k = -5; k <= 5; k++) { const x = cx + k * KS; c.ligne(x, r.R.y + r.R.h - 26, x, r.R.y + r.R.h - (k % 5 ? 18 : 12), { couleur: 'faible', largeur: 1.3, duree: .02 }); }
+      c.texte('cm', r.R.x + r.R.w - 34, r.R.y + r.R.h - 30, { couleur: 'faible', taille: 15 });
+      A.ecrit(c, A.M[r.m] - .6, () => {
+        c.cote(cx - Lpx / 2, cy + 26, cx + Lpx / 2, cy + 26, '', { couleur: 'orange', largeur: 2 });
+        c.texte(`${r.e.nom} = ${window.Tableau.fr(r.e.L, 2)} cm`, cx, r.R.y + r.R.h + 26, { couleur: 'orange', taille: 20, align: 'center' });
+      });
+      if (A.vu(r.m)) c.repere(r.m, r.R.x, r.R.y, r.R.w, r.R.h + 34, r.e.titre);
+    }
+    const X = 486, Y = [80, 150, 220, 290, 350];
+    V.lignes.forEach(([nom, s, coul], i) => {
+      A.ecrit(c, A.M[nom] - 1.8, () => {
+        if (nom === 'resultat' && (A.S.fait || A.S.t >= A.M[nom] - 1.8)) c.rect(X - 10, Y[i] - 34, 262, 50, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 2 });
+        c.texte(s, X, Y[i], { taille: nom === 'piege' ? 17 : 21, couleur: coul, max: 250 });
+      });
+      if (A.vu(nom)) c.repere(nom, X - 10, Y[i] - 36, 262, 54, window.Tableau.lisible(s));
+    });
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

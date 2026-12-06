@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La tangente qui glisse — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La courbe x(t) de l’exemple A, un point M qu’on fait glisser sur la courbe, sa tangente et son triangle de pente, et la vitesse volumique v(t) calculée à chaque date"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span data-professor-control="set_parameters" hidden></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque des visuels, cours phys_ch10_cinetique (04/12/2026) : la tangente qui glisse.
+ * Compétences C5 (v = (1/V)·dx/dt par la tangente) et C6 (la vitesse diminue, nulle à la fin).
+ * Exemple A du cours : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL = 0,100 L, x_max = 2,0 mmol.
+ * Modèle POUR LE CALCUL seulement (jamais écrit) : x(t) = 2,0·(1 − e^(−t/8)) mmol ; dx/dt = 0,25·e^(−t/8) mmol/min
+ * (mêmes valeurs que vitesse.html du cours : v(0) = 2,5 ; v(8) ≈ 0,92 ; v(20) ≈ 0,21 mmol·L⁻¹·min⁻¹).
+ * La tangente et son triangle sont CALCULÉS (pente exacte), jamais dessinés à main levée. Couleurs du lexique maths :
+ * courbe cyan, point jaune, tangente et triangle de pente orange ; résultat vert ; piège rose.
+ * Poignée : le point M (ou sa date sur l’axe des t) se glisse de 0 à 40 min → set_parameters { date_min }.
+ * Lecture seule (?lecture=auto) : le point part de t = 0, glisse jusqu’à 8, 20 puis 40 min.
+ */
+const { fr } = window.Tableau;
+const R = window.Lexique.maths.ROLES;
+const XF = 2.0, TAU = 8, V_L = 0.100;
+const x = t => XF * (1 - Math.exp(-t / TAU));
+const pente = t => XF / TAU * Math.exp(-t / TAU);          // mmol/min
+const vit = t => pente(t) / V_L;                            // mmol·L⁻¹·min⁻¹
+const G = { x0: 78, y0: 330, w: 420, h: 270, tmax: 40, xmax: 2.5 };
+const X = t => G.x0 + t / G.tmax * G.w, Y = v => G.y0 - v / G.xmax * G.h;
+const P = { t: 8, manuel: false };
+const COL = { x: 540 };
+
+function etapes() {
+  return [
+    { nom: 'courbe', duree: 2.2, motif: 'la courbe x(t) de l’exemple A', bulle: () => 'La courbe x(t) : elle monte vite, puis de moins en moins.' },
+    { nom: 'origine', duree: 2.6, motif: 'à t = 0 : la tangente la plus raide, v(0) = 2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 0, la tangente est très raide : la vitesse est maximale.' },
+    { nom: 'date_8', duree: 2.8, motif: 'le point glisse jusqu’à t = 8 min : v ≈ 0,92 mmol·L⁻¹·min⁻¹', bulle: () => 'Le point glisse : la tangente se couche.' },
+    { nom: 'date_20', duree: 2.8, motif: 'à t = 20 min : v ≈ 0,21 mmol·L⁻¹·min⁻¹', bulle: () => 'À 20 min, elle est presque à plat.' },
+    { nom: 'date_40', duree: 2.6, motif: 'à t = 40 min : tangente horizontale, v ≈ 0', bulle: () => 'Au palier, la tangente est horizontale : v = 0.' },
+    { nom: 'conclusion', duree: 1.6, motif: 'la vitesse diminue au cours du temps, puis s’annule', bulle: () => 'À toi : glisse le point M sur la courbe.' },
+  ];
+}
+
+/* La date affichée : celle du déroulé, ou celle que l’élève (ou le tuteur) a choisie avec la poignée. */
+function dateCourante(D) {
+  if (P.manuel) return P.t;
+  if (!D.commence('origine')) return null;
+  if (!D.commence('date_8')) return 0;
+  const doux = window.Rendu.doux;
+  if (!D.vu('date_8')) return 8 * doux(D.p('date_8'));
+  if (!D.vu('date_20')) return 8 + 12 * doux(D.p('date_20'));
+  if (!D.vu('date_40')) return 20 + 20 * doux(D.p('date_40'));
+  return 40;
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(31);
+  // Repère : t de 0 à 40 min, x de 0 à 2,5 mmol.
+  const L = G.w + 24, H = G.h + 26;
+  c.axe(G.x0, G.y0, G.x0 + L, G.y0, [0, 10, 20, 30, 40].map(t => [t / G.tmax * G.w / L, String(t)]), { taille: 17 });
+  c.axe(G.x0, G.y0, G.x0, G.y0 - H, [.5, 1, 1.5, 2].map(v => [v / G.xmax * G.h / H, fr(v, 1)]), { vertical: true, taille: 17 });
+  c.texte('t (min)', G.x0 + L, G.y0 + 44, { couleur: 'faible', taille: 18, align: 'right' });
+  c.texte('x (mmol)', G.x0 + 10, G.y0 - H - 4, { couleur: 'faible', taille: 18 });
+  c.repere('axes', G.x0 - 50, G.y0 - H - 24, L + 60, H + 76, 'le repère x(t)');
+  if (!D.commence('courbe') && !P.manuel) return c.fin();
+  // La courbe (calculée), écrite pendant l’étape « courbe ».
+  D.ecrire(c, 'courbe');
+  c.courbe(u => [X(u * G.tmax), Y(x(u * G.tmax))], 120, { net: true, couleur: R.courbe, largeur: 3 });
+  c.ligne(G.x0, Y(XF), G.x0 + G.w, Y(XF), { couleur: 'tresfaible', largeur: 1.2, pointille: [6, 6] });
+  c.texte('x_max = 2,0 mmol', G.x0 + 150, Y(XF) - 10, { couleur: 'faible', taille: 16 });
+  c.repere('courbe', G.x0, Y(XF) - 12, G.w, G.y0 - Y(XF) + 12, 'la courbe x(t)');
+
+  const t = dateCourante(D);
+  if (t != null) dessinerTangente(c, D, t);
+  return c.fin();
+}
+
+function dessinerTangente(c, D, t) {
+  const s = pente(t), xm = x(t), v = vit(t);
+  const k = G.h / G.xmax / (G.w / G.tmax);            // conversion pente (mmol/min) → pente à l’écran
+  c.direct(() => {
+    // La tangente (orange), coupée proprement au cadre du repère.
+    const t1 = Math.max(0, t - 14), t2 = Math.min(G.tmax, t + 14);
+    const yA = xm + s * (t1 - t), yB = xm + s * (t2 - t);
+    const clip = (tt, yy) => (yy > G.xmax ? [t + (G.xmax - xm) / s, G.xmax] : [tt, yy]);
+    const [ta, ya] = s > 1e-9 ? clip(t1, yA) : [t1, yA], [tb, yb] = s > 1e-9 ? clip(t2, yB) : [t2, yB];
+    c.ligne(X(ta), Y(ya), X(tb), Y(yb), { couleur: R.tangente, largeur: 2.8 });
+    // Le triangle de pente : Δt = 6 min vers la droite (ou la gauche près du bord), Δx = pente × Δt.
+    const dt = t <= 30 ? 6 : -6, xa = X(t), ya2 = Y(xm), xb = X(t + dt), yb2 = Y(xm + s * dt);
+    if (s * Math.abs(dt) > .02) {
+      c.ligne(xa, ya2, xb, ya2, { couleur: R.tangente, largeur: 1.8, pointille: [5, 4] });
+      c.ligne(xb, ya2, xb, yb2, { couleur: R.tangente, largeur: 1.8, pointille: [5, 4] });
+      c.texte('Δt', (xa + xb) / 2, ya2 + 22, { couleur: R.tangente, taille: 18, align: 'center' });
+      c.texte('Δx', xb + (dt > 0 ? 8 : -8), (ya2 + yb2) / 2 + 6, { couleur: R.tangente, taille: 18, align: dt > 0 ? 'left' : 'right' });
+    }
+    // Le point M (jaune) et sa poignée sur l’axe des t.
+    c.ligne(X(t), Y(xm), X(t), G.y0, { couleur: 'faible', largeur: 1.2, pointille: [4, 5] });
+    c.point(X(t), Y(xm), 7, R.point);
+    c.texte('M', X(t) - 10, Y(xm) - 12, { couleur: R.point, taille: 20, align: 'right' });
+    c.cercle(X(t), G.y0, 10, { couleur: R.point, largeur: 2.4 });
+    c.point(X(t), G.y0, 4, R.point);
+
+    // La colonne de droite : date, pente, relation, résultat.
+    const xc = COL.x;
+    c.texte(`date : t = ${fr(t, 1)} min`, xc, 74, { couleur: R.point, taille: 24 });
+    c.texte(`pente = ⟦Δx|Δt⟧ ≈ ${fr(s, s >= .1 ? 2 : 3)} mmol/min`, xc, 128, { couleur: 'blanc', taille: 21 });
+    c.texte('v(t) = ⟦1|V⟧ · ⟦dx|dt⟧', xc, 196, { couleur: 'jaune', taille: 25 });
+    c.texte(`v = ⟦1|0,100 L⟧ × ${fr(s, s >= .1 ? 2 : 3)}`, xc, 262, { couleur: 'blanc', taille: 21 });
+    const vTxt = v < .005 ? 'v ≈ 0' : `v ≈ ${fr(v, v >= 1 ? 1 : 2)} mmol·L⁻¹·min⁻¹`;
+    c.texte(vTxt, xc, 316, { couleur: 'vert', taille: 23, max: 300 });
+    // La jauge de v (barre peinte) : sa longueur suit v, de 0 à v(0) = 2,5.
+    const lmax = 250, l = lmax * v / vit(0);
+    c.rect(xc, 334, lmax + 4, 22, { couleur: 'tresfaible', largeur: 1.4, arrondi: 5 });
+    window.Rendu.barre(c, xc + 2, 336, Math.max(0, l), 18, 'vert');
+  });
+  c.repere('tangente', X(t) - 40, Y(x(t)) - 60, 120, 110, 'la tangente en M');
+  c.repere('poignee', X(t) - 16, G.y0 - 16, 32, 32, 'la poignée : la date t');
+  c.repere('resultat', COL.x - 6, 290, 300, 72, 'la vitesse v(t)');
+  c.repere('relation', COL.x - 6, 160, 260, 60, 'v = (1/V)·dx/dt');
+  if (D.commence('conclusion') || (P.manuel && D.S.fait)) {
+    D.ecrire(c, 'conclusion');
+    c.texte('la tangente se couche : v diminue, puis v = 0', G.x0 - 20, G.y0 + 78, { couleur: 'vert', taille: 20 });
+    c.texte('⚠ V en litres : 100 mL = 0,100 L', COL.x, 400, { couleur: 'rose', taille: 19 });
+    c.repere('conclusion', G.x0 - 26, G.y0 + 56, 440, 30, 'la conclusion');
+  }
+}
+
+function voir(D) {
+  const t = dateCourante(D), m = ['Exemple A : courbe x(t) (mmol, min), V = 100 mL.'];
+  if (t == null) return m.concat(D.commence('courbe') ? ['La courbe est tracée.'] : ['Le repère seulement.']).join(' ');
+  m.push(`Le point M est à t = ${fr(t, 1)} min, x = ${fr(x(t), 2)} mmol ; tangente de pente ${fr(pente(t), 3)} mmol/min ; v = (1/0,100)×pente ≈ ${fr(vit(t), 2)} mmol·L⁻¹·min⁻¹.`);
+  if (D.commence('conclusion')) m.push('Écrit : la tangente se couche, v diminue puis s’annule ; V en litres.');
+  if (P.manuel) m.push('La date a été choisie avec la poignée.');
+  return m.join(' ');
+}
+
+const DER = window.Deroule({
+  id: 'banque_cinetique_tangente_glissante', titre: 'La tangente qui glisse : v(t) = (1/V)·dx/dt', etapes, dessiner, voir,
+  params: () => ({ date_min: +P.t.toFixed(1) }),
+  appliquer: p => {
+    const v = +p.date_min; if (!Number.isFinite(v)) return false;
+    P.t = Math.min(40, Math.max(0, Math.round(v * 2) / 2)); P.manuel = true; return true;
+  },
+  schema: { date_min: '0..40 (pas de 0,5 min) : la date du point M ; la tangente et v(t) suivent' },
+  depart: () => 'Regarde la tangente pendant que le point glisse.',
+  accueil: () => 'Lance, ou glisse toi-même le point M sur la courbe.',
+  apresReglage: () => `t = ${fr(P.t, 1)} min : pente ≈ ${fr(pente(P.t), 3)} mmol/min, v ≈ ${fr(vit(P.t), 2)} mmol·L⁻¹·min⁻¹.`,
+  messageFin: () => 'Plus le temps passe, plus la tangente est plate : la vitesse diminue, puis s’annule au palier.',
+  texte: 'Exemple A (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL, x_max = 2,0 mmol) : on fait glisser un point M sur la courbe x(t). En M, la tangente (orange) et son triangle de pente donnent dx/dt ; v(t) = (1/V)·dx/dt avec V en litres. v(0) = 2,5 ; v(8 min) ≈ 0,92 ; v(20 min) ≈ 0,21 mmol·L⁻¹·min⁻¹ ; au palier la tangente est horizontale, v = 0. La vitesse volumique diminue au cours du temps.',
+  explication: [
+    { repere: 'courbe', texte: 'La courbe x de t : elle monte vite au début, puis s’aplatit.' },
+    { repere: 'tangente', texte: 'En M, la tangente : sa pente, c’est dx sur dt.' },
+    { repere: 'relation', texte: 'On divise par le volume du mélange, en litres.' },
+    { repere: 'resultat', texte: 'La vitesse à cette date ; la barre verte raccourcit quand le temps passe.' },
+    { repere: 'poignee', texte: 'Glisse le point pour choisir une autre date.' },
+  ],
+});
+
+/* La poignée : le point M ou sa date sur l’axe des t (coordonnées du dessin avec scene.local). */
+window.Tableau.glisser(document.getElementById('canvas'), {
+  toucher: (px, py) => {
+    const [lx, ly] = DER.scene.local(px, py), t = dateCourante(DER) ?? P.t;
+    const pres = (ax, ay) => Math.hypot(lx - ax, ly - ay) < 26;
+    return (pres(X(t), G.y0) || pres(X(t), Y(x(t))) || (Math.abs(ly - G.y0) < 22 && lx > G.x0 - 10 && lx < G.x0 + G.w + 10)) ? 'M' : null;
+  },
+  bouger: (id, px, py) => {
+    const [lx] = DER.scene.local(px, py);
+    if (DER.S.running) DER.pause();
+    DER.setParameters({ date_min: (lx - G.x0) / G.w * G.tmax });
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

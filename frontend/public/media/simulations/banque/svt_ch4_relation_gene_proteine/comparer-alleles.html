@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparer l’allèle normal et l’allèle muté, triplet par triplet — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/relation_gene_proteine-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les brins transcrits de l’allèle HbA et de l’allèle HbS alignés ; une colonne lumineuse les compare triplet par triplet et s’arrête sur le triplet 6 ; puis la chaîne mutation, codon, acide aminé, protéine, caractère se construit"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch4_relation_gene_proteine, compétences C7 (RGP9) et C8 (RGP10) :
+ * la MÉTHODE du barème sur l’exemple de la drépanocytose (mêmes séquences que drepanocytose.html du cours) :
+ * ① aligner les deux allèles, ② les comparer triplet par triplet (une colonne s’allume sur chaque triplet, règle 16),
+ * ③ nommer la mutation et sa position, ④ dérouler la chaîne gène → codon → acide aminé → protéine → caractère.
+ * Brin transcrit HbA (3’→5’) : CAC GTG GAC TGA GGA CTC CTC ; HbS : triplet 6 CTC → CAC. Codons et acides aminés CALCULÉS
+ * (complémentarité et code génétique du lexique génétique commun).
+ */
+const { rampe, lisse } = window.Etapes;
+const M = window.Molecules;
+const VERS_ARN = { A: 'U', T: 'A', C: 'G', G: 'C' };
+const BT_A = 'CACGTGGACTGAGGACTCCTC';
+const MUT = 16;                                         // indice de la base changée (triplet 6, 2e base) : T → A
+const BT_S = BT_A.slice(0, MUT) + 'A' + BT_A.slice(MUT + 1);
+const trip = (s, j) => s.slice(3 * j, 3 * j + 3);
+const arn = s => s.split('').map(b => VERS_ARN[b]).join('');
+const NT = 7, PAS = 27, X0 = 150, Y1 = 96, Y2 = 156, LB = 20;
+const J = Array.from({ length: NT }, (_, j) => j).find(j => trip(BT_A, j) !== trip(BT_S, j));   // 5 (triplet 6)
+const COD_A = trip(arn(BT_A), J), COD_S = trip(arn(BT_S), J), AA_A = M.traduire(COD_A), AA_S = M.traduire(COD_S);
+const T_CMP = 2.4, DC = .7;
+const MO = { alleles: 1.2, comparer: T_CMP, triplet_difference: +(T_CMP + J * DC + .3).toFixed(2), substitution: +(T_CMP + NT * DC + .6).toFixed(2) };
+const T_CH = MO.substitution + .8, DCH = 1.2;
+['gene', 'codon', 'acide_amine', 'proteine', 'caractere'].forEach((n, i) => { MO[n] = +(T_CH + i * DCH + .4).toFixed(2); });
+MO.phrase = +(MO.caractere + 1.8).toFixed(2);
+const FIN = MO.phrase + 1.4;
+const xT = j => X0 + (3 * j + 1.5) * PAS;
+
+function dessiner(c, k) {
+  const t = k.t, jc = Math.floor((t - T_CMP) / DC);     // triplet en cours de comparaison
+  c.direct(() => {
+    const x = c.ctx;
+    M.brin(x, X0, Y1, PAS, BT_A, 'adn', +1, { lb: LB, alpha: rampe(t, .1, .8) });
+    M.brin(x, X0, Y2, PAS, BT_S, 'adn', +1, { lb: LB, alpha: rampe(t, .5, .8), rouge: t >= MO.triplet_difference ? new Set([MUT]) : null });
+    // la colonne qui compare : allumée sur le triplet en cours, les triplets déjà vus restent un peu éclairés
+    for (let j = 0; j < NT; j++) {
+      if (t < T_CMP + j * DC) break;
+      const diff = j === J, cour = j === jc && t < T_CMP + NT * DC;
+      x.save(); x.fillStyle = diff ? 'rgba(244,114,182,.22)' : cour ? 'rgba(250,204,21,.26)' : 'rgba(74,222,128,.08)';
+      if (cour) { x.shadowColor = 'rgba(250,204,21,.8)'; x.shadowBlur = 12; }
+      x.beginPath(); x.roundRect(X0 + 3 * j * PAS + 2, Y1 - 10, 3 * PAS - 4, Y2 + LB + 12 - (Y1 - 10), 7); x.fill(); x.restore();
+    }
+    // les hématies (peintes) au bout de la chaîne
+    if (t >= T_CH + 4 * DCH) {
+      const u = lisse(rampe(t, T_CH + 4 * DCH, .8));
+      M.hematie(x, 680, 372, 20, 0, 0, u * .9); M.hematie(x, 728, 376, 20, 1, .15, u);
+    }
+  });
+  c.texte('Comparer allèle normal et allèle muté', 14, 30, { couleur: 'jaune', taille: 20 });
+  if (k.ecrit(c, 'noms', .4)) {
+    k.T(c, 'HbA (normal)', 14, Y1 + 16, { couleur: 'blanc', taille: 16 }); k.T(c, 'HbS (muté)', 14, Y2 + 16, { couleur: 'blanc', taille: 16 });
+    k.T(c, 'brin transcrit, 3’ → 5’', X0, Y1 - 34, { couleur: 'faible', taille: 15 });
+    for (let j = 0; j < NT; j++) k.T(c, String(j + 1), xT(j), Y1 - 14, { couleur: 'cyan', taille: 15, align: 'center' });
+  }
+  c.repere('alleles', X0, Y1 - 10, NT * 3 * PAS, Y2 + LB + 12 - Y1, 'les deux allèles alignés');
+  for (let j = 0; j < NT; j++) if (t >= T_CMP + j * DC) c.repere('triplet_' + (j + 1), X0 + 3 * j * PAS, Y1 - 10, 3 * PAS, Y2 + LB + 22 - Y1, 'triplet ' + (j + 1));
+  if (k.ecrit(c, 'diff', MO.triplet_difference - .2)) k.T(c, '≠', xT(J), Y2 + LB + 26, { couleur: 'rose', taille: 22, align: 'center' });
+  if (k.ecrit(c, 'subst', MO.substitution - .5)) {
+    k.T(c, `triplet ${J + 1} : ${trip(BT_A, J)} → ${trip(BT_S, J)} (T remplacé par A) : substitution`, 14, 212, { couleur: 'blanc', taille: 17 });
+    c.repere('substitution', 10, 194, 600, 26, 'la mutation et sa position');
+  }
+  // la chaîne de l’origine génétique : cinq cadres reliés par des flèches
+  const BW = 128, BH = 74, BG = 23, YB = 228;
+  const cadres = [['gène (allèle)', `${trip(BT_A, J)} → ${trip(BT_S, J)}`, `triplet ${J + 1}`],
+    ['codon (ARNm)', `${COD_A} → ${COD_S}`, `codon ${J + 1}`], ['acide aminé', `${AA_A} → ${AA_S}`, `${J + 1}e acide aminé`],
+    ['protéine', 'HbA → HbS', 'anormale'], ['caractère', 'hématies', 'en faucille']];
+  const noms = ['gene', 'codon', 'acide_amine', 'proteine', 'caractere'];
+  cadres.forEach(([titre, v, w], i) => {
+    if (!k.ecrit(c, 'cadre' + i, T_CH + i * DCH)) return;
+    const bx = 14 + i * (BW + BG);
+    c.rect(bx, YB, BW, BH, { couleur: i === 4 ? 'rose' : 'blanc', largeur: 2, fond: i === 4 ? 'rose' : 'blanc', fondAlpha: .06 });
+    k.T(c, titre, bx + BW / 2, YB + 20, { couleur: 'jaune', taille: 15, align: 'center' });
+    k.T(c, v, bx + BW / 2, YB + 44, { couleur: i === 4 ? 'rose' : 'blanc', taille: 17, align: 'center' });
+    k.T(c, w, bx + BW / 2, YB + 65, { couleur: 'faible', taille: 15, align: 'center' });
+    if (i > 0) c.fleche(bx - BG + 3, YB + BH / 2, bx - 3, YB + BH / 2, { couleur: 'jaune', largeur: 2, tete: 8 });
+    c.repere(noms[i], bx, YB, BW, BH, titre + ' : ' + v);
+  });
+  if (k.ecrit(c, 'phrase', MO.phrase - .6)) {
+    k.T(c, `Substitution T → A (triplet ${J + 1}) → codon ${COD_S} → ${AA_S} au lieu de ${AA_A}`, 14, 344, { couleur: 'vert', taille: 17 });
+    k.T(c, '→ hémoglobine S anormale → hématies en faucille : drépanocytose', 14, 370, { couleur: 'vert', taille: 17 });
+    k.T(c, '⚠ comparer triplet par triplet, toujours sur le même brin', 14, 402, { couleur: 'rose', taille: 16 });
+    c.repere('phrase', 10, 326, 620, 52, 'la phrase de l’origine génétique');
+  }
+}
+function voit(k) {
+  const t = k.t, m = [`Deux brins transcrits alignés (3’→5’) : HbA ${BT_A.match(/.{3}/g).join(' ')} ; HbS ${BT_S.match(/.{3}/g).join(' ')}.`];
+  if (t >= T_CMP) { const n = Math.min(NT, Math.floor((t - T_CMP) / DC) + 1); m.push(`Comparaison triplet par triplet : ${n} triplet(s) comparé(s)${n > J ? ` ; le triplet ${J + 1} diffère (entouré de rouge)` : ''}.`); }
+  if (t >= MO.substitution - .5) m.push(`Écrit : triplet ${J + 1} ${trip(BT_A, J)} → ${trip(BT_S, J)}, substitution.`);
+  const n = Math.max(0, Math.min(5, Math.floor((t - T_CH) / DCH) + 1));
+  if (t >= T_CH) m.push(['Chaîne : gène', 'codon ' + COD_A + ' → ' + COD_S, 'acide aminé ' + AA_A + ' → ' + AA_S, 'protéine HbA → HbS', 'caractère : hématies en faucille'].slice(0, n).join(' → ') + '.');
+  if (t >= MO.phrase - .6) m.push('En vert : la phrase de l’origine génétique ; en rose : le piège.');
+  return m;
+}
+window.Etapes.lancer({
+  id: 'banque_svt_ch4_comparer_alleles', titre: 'Comparer allèle normal et allèle muté', graine: 47,
+  vues: {
+    drepanocytose: { titre: 'Drépanocytose : comparer, puis remonter la chaîne', fin: FIN, moments: MO, dessiner, voit, comptes: ['triplet'],
+      motifs: { alleles: 'les deux allèles alignés', comparer: 'on compare triplet par triplet', triplet_difference: `le triplet ${J + 1} diffère`, substitution: 'substitution T → A', gene: 'le gène muté', codon: `le codon ${COD_A} devient ${COD_S}`, acide_amine: `${AA_A} remplacé par ${AA_S}`, proteine: 'hémoglobine S anormale', caractere: 'hématies en faucille', phrase: 'la phrase de l’origine génétique' },
+      conclusion: `Substitution T → A au triplet ${J + 1} → codon ${COD_S} → ${AA_S} au lieu de ${AA_A} → HbS → hématies en faucille (drépanocytose).`,
+      texte: `Brins transcrits HbA et HbS comparés triplet par triplet : triplet ${J + 1} ${trip(BT_A, J)} → ${trip(BT_S, J)} (substitution) ; codon ${COD_A} → ${COD_S} ; ${AA_A} → ${AA_S} ; HbS ; hématies en faucille.`,
+      explication: [{ repere: 'alleles', texte: 'Les deux allèles alignés.' }, { repere: 'substitution', texte: 'La mutation et sa position.' }, { repere: 'codon', texte: 'Le codon change.' }, { repere: 'acide_amine', texte: 'L’acide aminé change.' }, { repere: 'caractere', texte: 'Le caractère change.' }, { repere: 'phrase', texte: 'La phrase du barème.' }] },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

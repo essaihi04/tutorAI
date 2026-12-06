@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Construire la courbe de f⁻¹ point par point — limites et continuité</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie : la courbe de f(x) = x² − 2x sur [1 ; +∞[, la droite y = x ; trois points de la courbe sont reflétés un par un par rapport à y = x, puis la courbe de f⁻¹ passe par leurs images"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/limites-continuite-tableau/lc-outils.js"></script>
+<script>
+/*
+ * Banque des visuels du tuteur, cours « Limites et continuité » (math_ch1_limites_continuite), compétence K8 :
+ * construire la courbe de la fonction réciproque par symétrie par rapport à la droite y = x.
+ * f(x) = x² − 2x sur I = [1 ; +∞[ (continue, strictement croissante), J = f(I) = [−1 ; +∞[, f⁻¹(x) = 1 + √(x + 1).
+ * Points : A(1 ; −1) → A′(−1 ; 1) ; B(2 ; 0) → B′(0 ; 2) ; C(3 ; 3) sur la droite y = x, il reste à sa place.
+ * Vue : ?vue=construire. Moments : courbe_f, bissectrice, point_A, point_B, point_C, courbe_reciproque, conclusion (= fin).
+ */
+const R = Lexique.maths.ROLES;
+const f = x => x * x - 2 * x;
+const fi = x => 1 + Math.sqrt(x + 1);
+const OPT = { x0: 64, y0: 50, w: 320, h: 320, xmin: -1.7, xmax: 4.3, ymin: -1.7, ymax: 4.3, gx: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']], gy: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+// repère orthonormé : la symétrie par rapport à y = x se voit (même échelle sur les deux axes)
+const opt = (K) => OPT;
+const POINTS = [
+  { n: 'A', x: 1, y: -1, dx: 10, dy: 22, dx2: -30, dy2: -10 },
+  { n: 'B', x: 2, y: 0, dx: 8, dy: 22, dx2: -30, dy2: -6 },
+];
+
+LC.page({ net: true,
+  id: 'banque_lc_reciproque', titre: 'Construire la courbe de f⁻¹ point par point',
+  texte: 'Banque du tuteur (Limites et continuité) : f(x) = x² − 2x sur [1 ; +∞[ ; la droite y = x ; A(1 ; −1) devient A′(−1 ; 1), B(2 ; 0) devient B′(0 ; 2), C(3 ; 3) reste en place ; la courbe de f⁻¹ passe par A′, B′, C',
+  vues: {
+    construire: {
+      titre: 'f(x) = x² − 2x sur [1 ; +∞[ : le miroir y = x',
+      dessiner(c, K) {
+        const COL = LC.col(K, 430), T = (t) => LC.t(K, t);
+        K.titre('Chaque point a son reflet');
+        const G = K.axes(opt(K));
+        K.anime(1.8, p => K.courbePart(G, f, 1, 3.3, p, { couleur: R.courbe }));
+        c.texte('(C_f)', G.X(2.62) + 10, G.Y(f(2.62)) + 6, { couleur: R.courbe, taille: T(17) });
+        c.texte('f(x) = x² − 2x sur [1 ; +∞[', COL, 80, { couleur: R.courbe, taille: T(18) });
+        K.marque('courbe_f');
+        c.pause(.3);
+        c.ligne(G.X(-1.6), G.Y(-1.6), G.X(4.2), G.Y(4.2), { couleur: 'blanc', largeur: 1.6 });
+        c.texte('y = x', G.X(-1.5) + 14, G.Y(-1.5) - 4, { couleur: 'blanc', taille: T(17) });
+        c.repere('bissectrice', G.X(-1.6), G.Y(4.2), G.X(4.2) - G.X(-1.6), G.Y(-1.6) - G.Y(4.2), 'la droite y = x');
+        K.marque('bissectrice');
+        // chaque point : allumé sur C_f, segment perpendiculaire à y = x, son reflet ; la ligne s'écrit en même temps
+        let y = 130;
+        POINTS.forEach((P) => {
+          c.pause(.4);
+          K.rond(G, P.x, P.y, true, R.point);
+          c.texte(P.n, G.X(P.x) + P.dx, G.Y(P.y) + P.dy, { couleur: R.point, taille: T(18) });
+          c.ligne(G.X(P.x), G.Y(P.y), G.X(P.y), G.Y(P.x), { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+          const mx = (P.x + P.y) / 2;
+          c.point(G.X(mx), G.Y(mx), 3, 'faible');
+          K.rond(G, P.y, P.x, true, 'violet');
+          c.texte(P.n + '’', G.X(P.y) + P.dx2, G.Y(P.x) + P.dy2, { couleur: 'violet', taille: T(18) });
+          c.texte(`${P.n}(${MathsTableau.fr(P.x)} ; ${MathsTableau.fr(P.y)})  →  ${P.n}’(${MathsTableau.fr(P.y)} ; ${MathsTableau.fr(P.x)})`, COL, y, { couleur: 'blanc', taille: T(18) });
+          c.repere('point_' + P.n, G.X(Math.min(P.x, P.y)) - 14, G.Y(Math.max(P.x, P.y)) - 14, Math.abs(G.X(P.x) - G.X(P.y)) + 28, Math.abs(G.Y(P.x) - G.Y(P.y)) + 28, P.n + ' et son reflet ' + P.n + '′');
+          y += 40;
+          K.marque('point_' + P.n);
+        });
+        c.pause(.4);
+        K.rond(G, 3, 3, true, 'vert');
+        c.texte('C', G.X(3) + 12, G.Y(3) + 28, { couleur: 'vert', taille: T(18) });
+        c.texte('C(3 ; 3) est sur y = x : il reste', COL, y, { couleur: 'vert', taille: T(18) }); y += 40;
+        c.repere('point_C', G.X(3) - 14, G.Y(3) - 14, 28, 28, 'C, sur la droite y = x');
+        K.marque('point_C');
+        // la courbe de f⁻¹ : calculée (1 + √(x + 1)), elle passe par A′, B′, C
+        c.pause(.4);
+        K.anime(2, p => K.courbePart(G, fi, -1, f(3.3), p, { couleur: 'violet', n: 220 }));
+        c.texte('(C_f⁻¹)', G.X(3.6), G.Y(2.25), { couleur: 'violet', taille: T(17) });
+        c.repere('courbe_reciproque', G.X(-1), G.Y(4.2), G.X(4.2) - G.X(-1), G.Y(1) - G.Y(4.2), 'la courbe de f⁻¹');
+        K.marque('courbe_reciproque');
+        c.pause(.3);
+        c.texte('(C_f⁻¹) est la symétrique de (C_f)', COL, y + 8, { couleur: 'vert', taille: T(18) });
+        c.texte('par rapport à la droite y = x', COL, y + 40, { couleur: 'vert', taille: T(18) });
+        c.texte('f⁻¹(x) = 1 + √(x + 1) sur [−1 ; +∞[', COL, y + 84, { couleur: 'violet', taille: T(17) });
+        c.repere('conclusion', COL - 4, y - 16, 340, 110, 'la conclusion');
+        K.marque('conclusion');
+      },
+      decrire: {
+        courbe_f: 'La courbe de f(x) = x² − 2x est tracée en cyan à partir de x = 1.',
+        bissectrice: 'La droite y = x est tracée en blanc : c’est le miroir.',
+        point_A: 'A(1 ; −1) est allumé sur la courbe ; un segment perpendiculaire à y = x mène à son reflet A′(−1 ; 1), en violet.',
+        point_B: 'B(2 ; 0) est allumé ; son reflet est B′(0 ; 2), en violet.',
+        point_C: 'C(3 ; 3) est en vert : il est sur la droite y = x, il reste à sa place.',
+        courbe_reciproque: 'La courbe de f⁻¹ (violet) est tracée : elle passe par A′, B′ et C.',
+        conclusion: 'Écrit en vert : (C_f⁻¹) est la symétrique de (C_f) par rapport à la droite y = x ; f⁻¹(x) = 1 + √(x + 1) sur [−1 ; +∞[.',
+      },
+      motifs: { courbe_f: 'la courbe de f', bissectrice: 'le miroir y = x', point_A: 'A et son reflet', point_B: 'B et son reflet', point_C: 'C reste en place', courbe_reciproque: 'la courbe de f⁻¹', conclusion: 'la symétrie' },
+      explication: [
+        { repere: 'point_A', texte: 'On échange les deux coordonnées : (1 ; −1) devient (−1 ; 1).' },
+        { repere: 'point_C', texte: 'Un point de la droite y = x est son propre reflet.' },
+        { repere: 'courbe_reciproque', texte: 'La courbe de f⁻¹ passe par tous les reflets.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

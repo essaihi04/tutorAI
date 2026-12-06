@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Étude complète de f(x) = (ln x)/x</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Étude de f(x) = ln x sur x pas à pas : domaine, limites et asymptotes, dérivée, tableau de variations, puis la courbe avec son maximum en e"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Fonctions logarithmiques » (math_ch5_fonctions_ln), compétence K8 (étude et représentation),
+ * avec K5 (limites, asymptotes) et K6 (dérivée, signe). Animation pas à pas de l’étude de f(x) = (ln x)/x, fonction du
+ * programme (perimetre.json) : D_f, limites aux bornes et leur interprétation, f’(x) = (1 − ln x)/x², signe de 1 − ln x,
+ * tableau de variations (maximum 1/e en e), puis la courbe CALCULÉE avec ses deux points remarquables.
+ * Vue : ?vue=etude. Moments : domaine, limite_0, limite_infini, derivee, signe, tableau, courbe, maximum, zero.
+ * Repères : domaine, limite_0, limite_infini, derivee, tableau, courbe, maximum, zero.
+ */
+const fr = MathsTableau.fr, R = Lexique.maths.ROLES, E = Math.E;
+const f = x => Math.log(x) / x;
+const OPT = { x0: 40, y0: 60, w: 380, h: 300, xmin: 0, xmax: 9.4, ymin: -1.7, ymax: 0.75,
+  gx: [[1, '1'], [2, '2'], [4, '4'], [5, '5'], [6, '6'], [7, '7'], [8, '8'], [9, '9']], gy: [[-1.5, '−1,5'], [-1, '−1'], [-0.5, '−0,5'], [0.5, '0,5']], nomx: 'x', nomy: 'y' };
+const XR = 452;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_etude', titre: 'Fonctions logarithmiques',
+  texte: 'Animation à la craie : étude complète de f(x) = (ln x)/x. D_f = ]0 ; +∞[ ; en 0⁺ f(x) → −∞ (asymptote verticale x = 0) ; en +∞ (ln x)/x → 0 (asymptote horizontale y = 0) ; f’(x) = (1 − ln x)/x², du signe de 1 − ln x : + avant e, − après ; maximum f(e) = 1/e ; la courbe calculée, avec la tangente horizontale en e et le point (1 ; 0)',
+  vues: {
+    etude: {
+      titre: 'Étudier f(x) = ⟦ln x|x⟧ pas à pas',
+      dessiner(c, K) {
+        K.titre('Étudier f(x) = ⟦ln x|x⟧ pas à pas');
+        const G = K.axes(OPT);
+        c.texte('e', G.X(E), G.Y(0) + 19, { couleur: R.point, taille: 16, align: 'center' });
+        // ① le domaine
+        c.texte('① D_f = ]0 ; +∞[  (ln x : x > 0)', XR, 84, { couleur: 'blanc', taille: 18 });
+        c.repere('domaine', XR - 6, 64, 300, 28, 'le domaine ]0 ; +∞[');
+        K.marque('domaine');
+        c.pause(.4);
+        // ② les limites aux bornes et leur sens sur le dessin
+        c.texte('② en 0⁺ : ln x → −∞ et x → 0⁺', XR, 114, { couleur: 'blanc', taille: 17 });
+        c.texte('donc f(x) → −∞ : asymptote x = 0', XR + 22, 138, { couleur: 'vert', taille: 17 });
+        c.ligne(G.X(0), G.Y(G.ymax), G.X(0), G.Y(G.ymin), { couleur: R.asymptote, largeur: 2.2, pointille: Lexique.maths.POINTILLE_ASYMPTOTE });
+        K.anime(1, p => LnAjouts.courbeFine(c, G, f, 0, 0.9, p, { couleur: R.courbe, singulier: 'gauche' }));
+        c.repere('limite_0', XR - 6, 96, 306, 50, 'en 0 à droite : f(x) → −∞, asymptote verticale');
+        K.marque('limite_0');
+        c.pause(.4);
+        c.texte('en +∞ : ⟦ln x|x⟧ → 0 : asymptote y = 0', XR, 174, { couleur: 'vert', taille: 17 });
+        K.anime(1, p => LnAjouts.courbeFine(c, G, f, 6.4, 9.3, p, { couleur: R.courbe }));
+        c.repere('limite_infini', XR - 6, 152, 306, 36, 'en +∞ : (ln x)/x → 0, asymptote horizontale y = 0');
+        K.marque('limite_infini');
+        c.pause(.4);
+        // ③ la dérivée et son signe
+        c.texte('③ f’(x) = ⟦1 − ln x|x²⟧  (quotient)', XR, 222, { couleur: 'blanc', taille: 17 });
+        c.repere('derivee', XR - 6, 196, 306, 40, 'f’(x) = (1 − ln x)/x²');
+        K.marque('derivee');
+        c.pause(.3);
+        c.texte('x² > 0 : signe de 1 − ln x', XR, 260, { couleur: 'blanc', taille: 17 });
+        K.marque('signe');
+        c.pause(.3);
+        // ④ le tableau de variations
+        const tx = XR, ty = 276, tw = 296, c1 = 54, xe = tx + c1 + 120, xinf = tx + tw - 24, x0 = tx + c1 + 20;
+        c.ligne(tx, ty + 24, tx + tw, ty + 24, { couleur: 'blanc', largeur: 1.3 });
+        c.ligne(tx, ty + 50, tx + tw, ty + 50, { couleur: 'blanc', largeur: 1.3 });
+        c.ligne(tx + c1, ty, tx + c1, ty + 118, { couleur: 'blanc', largeur: 1.3 });
+        c.texte('x', tx + 22, ty + 18, { couleur: 'blanc', taille: 17 });
+        c.texte('0', x0 - 6, ty + 18, { couleur: 'blanc', taille: 16 });
+        c.texte('e', xe, ty + 18, { couleur: R.point, taille: 17, align: 'center' });
+        c.texte('+∞', xinf, ty + 18, { couleur: 'blanc', taille: 16, align: 'center' });
+        c.ligne(x0 - 12, ty + 24, x0 - 12, ty + 118, { couleur: 'blanc', largeur: 1.1 });
+        c.ligne(x0 - 8, ty + 24, x0 - 8, ty + 118, { couleur: 'blanc', largeur: 1.1 });
+        c.texte('f’(x)', tx + 6, ty + 44, { couleur: 'blanc', taille: 16 });
+        c.texte('+', (x0 + xe) / 2, ty + 44, { couleur: R.positif, taille: 19, align: 'center' });
+        c.texte('0', xe, ty + 44, { couleur: 'blanc', taille: 16, align: 'center' });
+        c.texte('−', (xe + xinf) / 2, ty + 44, { couleur: R.negatif, taille: 19, align: 'center' });
+        c.pause(.2);
+        c.texte('f', tx + 22, ty + 92, { couleur: R.courbe, taille: 18 });
+        c.texte('⟦1|e⟧', xe, ty + 76, { couleur: R.point, taille: 18, align: 'center' });
+        c.texte('−∞', x0 + 2, ty + 112, { couleur: 'blanc', taille: 16 });
+        c.fleche(x0 + 30, ty + 104, xe - 20, ty + 76, { couleur: R.positif, largeur: 2 });
+        c.fleche(xe + 18, ty + 76, xinf - 14, ty + 100, { couleur: R.negatif, largeur: 2 });
+        c.texte('0', xinf, ty + 112, { couleur: 'blanc', taille: 16, align: 'center' });
+        c.repere('tableau', tx - 4, ty - 4, tw + 8, 126, 'le tableau de variations de f');
+        K.marque('tableau');
+        c.pause(.4);
+        // ⑤ la courbe entière, calculée
+        K.anime(2.2, p => LnAjouts.courbeFine(c, G, f, 0, 9.3, p, { couleur: R.courbe, singulier: 'gauche' }));
+        c.texte('(C_f)', G.X(8.2), G.Y(f(8.2)) - 14, { couleur: R.courbe, taille: 19, align: 'center' });
+        c.repere('courbe', G.X(0.3), G.Y(0.6), G.w - 10, G.h - 10, 'la courbe de f');
+        K.marque('courbe');
+        c.pause(.3);
+        K.rond(G, E, 1 / E, true, R.point);
+        Lexique.maths.tangente(c, G, E, 1 / E, 0, { demi: 70 });
+        c.ligne(G.X(E), G.Y(1 / E), G.X(E), G.Y(0), { couleur: R.axes, largeur: 1.3, pointille: [5, 5] });
+        c.texte('maximum ⟦1|e⟧ ≈ 0,37', G.X(E) + 12, G.Y(1 / E) - 34, { couleur: R.point, taille: 17 });
+        c.repere('maximum', G.X(E) - 74, G.Y(1 / E) - 64, 230, 74, 'le maximum f(e) = 1/e, tangente horizontale');
+        K.marque('maximum');
+        c.pause(.3);
+        K.rond(G, 1, 0, true, R.point);
+        c.texte('f(1) = 0', G.X(1) + 10, G.Y(0) + 40, { couleur: R.point, taille: 17 });
+        c.repere('zero', G.X(1) - 10, G.Y(0) - 10, 90, 56, 'f(1) = 0 : la courbe coupe l’axe en x = 1');
+        K.marque('zero');
+      },
+      decrire: {
+        domaine: 'Un repère vide ; à droite « ① D_f = ]0 ; +∞[ (ln x : x > 0) ».',
+        limite_0: '« ② en 0⁺ : ln x → −∞ et x → 0⁺ », en vert « donc f(x) → −∞ : asymptote x = 0 » ; la droite x = 0 en pointillés blancs et un premier morceau de la courbe qui plonge vers −∞ le long de cet axe.',
+        limite_infini: 'En vert « en +∞ : (ln x)/x → 0 : asymptote y = 0 » ; un morceau de la courbe, à droite, qui descend lentement vers l’axe des abscisses.',
+        derivee: '« ③ f’(x) = (1 − ln x)/x² (quotient) » écrit en fraction.',
+        signe: '« x² > 0 : signe de 1 − ln x ».',
+        tableau: 'Le tableau de variations : x de 0 (double barre) à +∞ avec e ; f’(x) : + puis 0 en e puis − ; f monte de −∞ à 1/e puis descend vers 0.',
+        courbe: 'La courbe de f en entier, en cyan : elle monte depuis −∞ le long de l’axe des ordonnées, coupe l’axe des abscisses, passe par un sommet, puis redescend vers 0.',
+        maximum: 'Le point jaune (e ; 1/e) avec un segment orange horizontal (tangente horizontale) et « maximum 1/e ≈ 0,37 ».',
+        zero: 'Le point jaune (1 ; 0) et « f(1) = 0 ».',
+      },
+      motifs: { domaine: 'le domaine', limite_0: 'la limite en 0⁺', limite_infini: 'la limite en +∞', derivee: 'la dérivée', signe: 'le signe de f’', tableau: 'le tableau de variations', courbe: 'la courbe', maximum: 'le maximum en e', zero: 'f(1) = 0' },
+      explication: [
+        { repere: 'domaine', texte: 'ln x impose x > 0, et x ≠ 0 en plus pour le quotient : D_f = ]0 ; +∞[.' },
+        { repere: 'limite_0', texte: 'En 0⁺, ln x → −∞ et on divise par un petit positif : f(x) → −∞, asymptote verticale x = 0.' },
+        { repere: 'limite_infini', texte: 'En +∞, (ln x)/x → 0 : x l’emporte sur ln x ; asymptote horizontale y = 0.' },
+        { repere: 'derivee', texte: 'Dérivée d’un quotient : f’(x) = (1 − ln x)/x², du signe de 1 − ln x.' },
+        { repere: 'tableau', texte: '1 − ln x > 0 ⇔ x < e : f monte jusqu’en e puis descend ; maximum f(e) = 1/e.' },
+        { repere: 'maximum', texte: 'En e, la tangente est horizontale : f’(e) = 0.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

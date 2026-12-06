@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le produit ionique de l’eau à manipuler — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/acides-bases-tableau/ab.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le produit ionique de l’eau : sur une échelle des concentrations en puissances de dix, la barre de [H₃O⁺] et celle de [HO⁻] se partagent toujours les 14 puissances de dix ; un curseur pH (ou la concentration de la soude) à glisser, les calculs [HO⁻] = Ke/[H₃O⁺] et la nature de la solution"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/acides-bases-tableau/deroule.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch13_acides_bases, compétences C1 (Ke, solution acide/neutre/basique,
+ * [HO⁻] = Ke/[H₃O⁺]) et C2 (pH d’une solution de soude).
+ * L’échelle verticale des concentrations est en puissances de dix (1 en haut, 10⁻¹⁴ en bas) : la barre rose de [H₃O⁺] monte de
+ * 14 − pH crans, la barre cyan de [HO⁻] de pH crans ; collées, elles font toujours 14 crans : c’est Ke = 10⁻¹⁴ (25 °C).
+ *   ?vue=ke    : poignée pH (0 à 14) sur l’axe des pH ; [H₃O⁺] = 10^(−pH), [HO⁻] = Ke/[H₃O⁺], nature de la solution.
+ *   ?vue=soude : poignée C (1,0·10⁻⁴ à 1,0·10⁻¹ mol/L) ; [HO⁻] = C (dissolution totale), [H₃O⁺] = Ke/C, pH = −log[H₃O⁺]
+ *                (départ C = 1,0·10⁻² mol/L : pH = 12,00, valeur du cours).
+ * Moments : echelle, barres, calcul, produit, balayage.
+ */
+const { fr } = window.Tableau;
+const sci = window.Deroule.sci;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const VUES = ['ke', 'soude'];
+const vue = VUES.includes(new URLSearchParams(location.search).get('vue')) ? new URLSearchParams(location.search).get('vue') : 'ke';
+const SOUDE = vue === 'soude';
+const P = SOUDE ? { logC: -2 } : { pH: 10 };
+const AVANT = SOUDE ? -4 : 3;   // la valeur montrée avant le balayage (pH 3 ; C = 1,0·10⁻⁴ mol/L)
+const LG = { x: 84, y0: 368, y1: 66 };                 // échelle verticale : 10⁻¹⁴ en bas, 1 en haut
+const LY = e => LG.y1 - e / 14 * (LG.y0 - LG.y1);      // e : exposant (−14 → 0)
+const BR = { x: 102, w: 62 };
+const AXP = { x0: 300, x1: 740, y: 330 }, PX = p => AXP.x0 + p / 14 * (AXP.x1 - AXP.x0);
+const AXC = { x0: 360, x1: 700, y: 390 }, CX = l => AXC.x0 + (l + 4) / 3 * (AXC.x1 - AXC.x0);
+const RX = 300;
+
+function etapes() {
+  return [
+    { nom: 'echelle', duree: .9, motif: 'l’échelle des concentrations en puissances de dix (1 à 10⁻¹⁴ mol/L)' },
+    { nom: 'barres', duree: 1.4, motif: 'les deux barres collées : [H₃O⁺] (rose) et [HO⁻] (cyan)', bulle: () => 'Les deux barres se partagent toujours les quatorze crans.' },
+    { nom: 'calcul', duree: 2, motif: SOUDE ? 'le calcul : [HO⁻] = C, puis [H₃O⁺] = Ke/[HO⁻], puis le pH' : 'le calcul : [H₃O⁺] = 10^(−pH), puis [HO⁻] = Ke/[H₃O⁺]', bulle: () => SOUDE ? 'La soude se dissout totalement : [HO⁻] = C.' : 'Le pH donne [H₃O⁺] ; Ke donne [HO⁻].' },
+    { nom: 'produit', duree: 1, motif: 'le produit [H₃O⁺]·[HO⁻] = Ke = 1,0·10⁻¹⁴', bulle: () => 'Le produit reste égal à Ke.' },
+    { nom: 'balayage', duree: 3, motif: SOUDE ? 'C passe de 1,0·10⁻⁴ à 1,0·10⁻² mol/L : le pH monte de 10 à 12' : 'le pH passe de 3 à 10 : les barres échangent leurs crans', bulle: () => SOUDE ? 'Plus la soude est concentrée, plus le pH est grand.' : 'Quand [H₃O⁺] baisse, [HO⁻] monte d’autant de crans.' },
+  ];
+}
+/** La valeur réglée : pH (vue ke) ou log C (vue soude), avant / pendant / après le balayage. */
+function valeur(D) {
+  const fin = SOUDE ? P.logC : P.pH;
+  if (!D.commence('balayage')) return AVANT;
+  if (D.vu('balayage')) return fin;
+  return AVANT + (fin - AVANT) * window.Rendu.doux(D.p('balayage'));
+}
+const etat = v => { const pH = SOUDE ? 14 + v : v; return { pH, h: Math.pow(10, -pH), ho: Math.pow(10, pH - 14) }; };
+function nature(pH) {
+  if (Math.abs(pH - 7) < .05) return { txt: 'neutre : [H₃O⁺] = [HO⁻]', coul: 'vert' };
+  return pH < 7 ? { txt: 'acide : [H₃O⁺] > [HO⁻]', coul: 'rose' } : { txt: 'basique : [HO⁻] > [H₃O⁺]', coul: 'cyan' };
+}
+function fraction(c, x, y, num, den, o = {}) {
+  const t = o.taille ?? 18, w = Math.max(c.largeurTexte(num, t), c.largeurTexte(den, t)) + 8;
+  c.texte(num, x + w / 2, y - t * .42, { ...o, taille: t, align: 'center' });
+  c.ligne(x, y - t * .18, x + w, y - t * .18, { couleur: o.couleur, largeur: 1.8, tremble: 0, duree: .05 });
+  c.texte(den, x + w / 2, y + t * .92, { ...o, taille: t, align: 'center' });
+  return w;
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(53);
+  const v = valeur(D), E = etat(v), N = nature(E.pH);
+  c.texte(SOUDE ? 'Une solution de soude : glisse C' : 'Ke = [H₃O⁺]·[HO⁻] : glisse le pH', 18, 26, { couleur: 'jaune', taille: 20 });
+  if (D.commence('echelle')) {
+    D.ecrire(c, 'echelle');
+    c.fleche(LG.x, LG.y0 + 6, LG.x, LG.y1 - 18, { largeur: 1.8 });
+    for (let e = -14; e <= 0; e += 2) {
+      c.ligne(LG.x - 5, LY(e), LG.x + 5, LY(e), { largeur: 1.5, duree: .03 });
+      c.texte(e === 0 ? '1' : `10^{−${-e}}`, LG.x - 9, LY(e) + 5, { couleur: 'blanc', taille: 15, align: 'right', duree: .05 });
+    }
+    c.texte('mol/L', LG.x + 8, LG.y1 - 20, { couleur: 'faible', taille: 15 });
+    c.repere('echelle', 10, LG.y1 - 30, 170, LG.y0 - LG.y1 + 46, 'l’échelle des concentrations');
+  }
+  if (D.commence('barres')) {
+    const f = D.vu('barres') ? 1 : window.Rendu.doux(D.p('barres'));
+    c.direct(() => {
+      const hH = (LY(-14) - LY(-E.pH)) * f, hO = (LY(-14) - LY(E.pH - 14)) * f;
+      window.Rendu.barre(c, BR.x, LG.y0 - hH, BR.w, hH, 'rose');
+      window.Rendu.barre(c, BR.x + BR.w, LG.y0 - hO, BR.w, hO, 'cyan');
+      c.ctx.save(); c.ctx.strokeStyle = 'rgba(226,232,240,.35)'; c.ctx.lineWidth = 1; c.ctx.strokeRect(BR.x, LY(0), 2 * BR.w, LG.y0 - LY(0)); c.ctx.restore();
+      c.texte('[H₃O⁺]', BR.x + BR.w / 2, LG.y0 + 24, { couleur: 'rose', taille: 16, align: 'center' });
+      c.texte('[HO⁻]', BR.x + 1.5 * BR.w, LG.y0 + 24, { couleur: 'cyan', taille: 16, align: 'center' });
+      if (f > .99) {
+        c.texte(`${fr(14 - E.pH, 1)} crans`, BR.x + BR.w / 2, Math.min(LG.y0 - 8, LY(-E.pH) - 8), { couleur: 'rose', taille: 15, align: 'center' });
+        c.texte(`${fr(E.pH, 1)} crans`, BR.x + 1.5 * BR.w, Math.min(LG.y0 - 8, LY(E.pH - 14) - 8), { couleur: 'cyan', taille: 15, align: 'center' });
+      }
+    });
+    c.repere('barres', BR.x - 4, LG.y1 - 10, 2 * BR.w + 8, LG.y0 - LG.y1 + 40, 'les barres de [H₃O⁺] et de [HO⁻]');
+  }
+  if (D.commence('calcul')) {
+    D.ecrire(c, 'calcul');
+    c.direct(() => {
+      if (SOUDE) {
+        c.texte(`soude : C = ${sci(Math.pow(10, v), 1)} mol/L`, RX, 76, { couleur: 'jaune', taille: 20 });
+        c.texte(`[HO⁻] = C = ${sci(E.ho, 1)} mol/L`, RX, 112, { couleur: 'cyan', taille: 19 });
+        const wl = c.largeurTexte('[H₃O⁺] = ', 19) + 6;
+        c.texte('[H₃O⁺] =', RX, 160, { couleur: 'rose', taille: 19 });
+        const w = fraction(c, RX + wl, 160, 'Ke', '[HO⁻]', { couleur: 'rose', taille: 19 });
+        c.texte(`= ${sci(E.h, 1)} mol/L`, RX + wl + w + 8, 160, { couleur: 'rose', taille: 19 });
+        c.texte(`pH = −log[H₃O⁺] = ${fr(E.pH, 2)}`, RX, 214, { couleur: 'vert', taille: 20 });
+      } else {
+        c.texte(`pH = ${fr(E.pH, 1)}`, RX, 76, { couleur: 'jaune', taille: 22 });
+        c.texte(`[H₃O⁺] = 10^{−pH} = ${sci(E.h, 1)} mol/L`, RX, 114, { couleur: 'rose', taille: 19 });
+        const wl = c.largeurTexte('[HO⁻] = ', 19) + 6;
+        c.texte('[HO⁻] =', RX, 166, { couleur: 'cyan', taille: 19 });
+        const w = fraction(c, RX + wl, 166, 'Ke', '[H₃O⁺]', { couleur: 'cyan', taille: 19 });
+        c.texte(`= ${sci(E.ho, 1)} mol/L`, RX + wl + w + 8, 166, { couleur: 'cyan', taille: 19 });
+      }
+    });
+    c.repere('calcul', RX - 6, 50, 750 - RX, 180, 'le calcul');
+  }
+  if (D.commence('produit')) {
+    D.ecrire(c, 'produit');
+    c.direct(() => {
+      c.texte('[H₃O⁺]·[HO⁻] = 1,0·10⁻¹⁴ = Ke', RX, SOUDE ? 254 : 216, { couleur: 'vert', taille: 20 });
+      c.texte(`solution ${N.txt}`, RX, SOUDE ? 284 : 250, { couleur: N.coul, taille: 19, max: 750 - RX });
+    });
+    c.repere('produit', RX - 6, SOUDE ? 232 : 194, 750 - RX, 64, 'le produit ionique');
+  }
+  // L’axe des pH (et, pour la soude, l’axe des C) avec la poignée.
+  if (D.commence('produit')) {
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save();
+      ctx.globalAlpha = .22; ctx.fillStyle = '#f472b6'; ctx.fillRect(AXP.x0, AXP.y - 12, PX(7) - AXP.x0, 12); ctx.fillStyle = '#22d3ee'; ctx.fillRect(PX(7), AXP.y - 12, AXP.x1 - PX(7), 12); ctx.restore();
+      c.ligne(AXP.x0, AXP.y, AXP.x1 + 10, AXP.y, { couleur: 'blanc', largeur: 1.8, tremble: 0 });
+      for (let p = 0; p <= 14; p += 2) { c.ligne(PX(p), AXP.y - 4, PX(p), AXP.y + 4, { couleur: 'blanc', largeur: 1.4, tremble: 0 }); c.texte(String(p), PX(p), AXP.y + 20, { couleur: 'blanc', taille: 15, align: 'center' }); }
+      c.texte('pH', AXP.x1 + 14, AXP.y + 6, { couleur: 'jaune', taille: 17 });
+      c.ligne(PX(7), AXP.y - 16, PX(7), AXP.y + 4, { couleur: 'vert', largeur: 2, tremble: 0 });
+      c.point(PX(E.pH), AXP.y, SOUDE ? 6 : 8, 'jaune');
+      if (SOUDE) {
+        c.ligne(AXC.x0, AXC.y, AXC.x1, AXC.y, { couleur: 'blanc', largeur: 1.8, tremble: 0 });
+        for (let l = -4; l <= -1; l++) { c.ligne(CX(l), AXC.y - 4, CX(l), AXC.y + 4, { couleur: 'blanc', largeur: 1.4, tremble: 0 }); c.texte(`10^{${String(l).replace('-', '−')}}`, CX(l), AXC.y + 20, { couleur: 'blanc', taille: 15, align: 'center' }); }
+        c.texte('C (mol/L)', AXC.x0 - 12, AXC.y + 6, { couleur: 'jaune', taille: 16, align: 'right' });
+        c.point(CX(v), AXC.y, 8, 'jaune');
+      }
+    });
+    if (SOUDE) c.repere('poignee_c', CX(v) - 18, AXC.y - 18, 36, 36, 'la poignée C');
+    else c.repere('poignee_ph', PX(E.pH) - 18, AXP.y - 18, 36, 36, 'la poignée pH');
+  }
+  return c.fin();
+}
+function voir(D) {
+  const v = valeur(D), E = etat(v), s = [];
+  if (SOUDE) s.push(`Soude C = ${sci(Math.pow(10, v), 1)} mol/L : [HO⁻] = ${sci(E.ho, 1)}, [H₃O⁺] = ${sci(E.h, 1)} mol/L, pH = ${fr(E.pH, 2)}.`);
+  else s.push(`pH = ${fr(E.pH, 1)} : [H₃O⁺] = ${sci(E.h, 1)} mol/L, [HO⁻] = ${sci(E.ho, 1)} mol/L.`);
+  if (D.commence('barres')) s.push(`Barre rose ${fr(14 - E.pH, 1)} crans, barre cyan ${fr(E.pH, 1)} crans : 14 en tout (Ke = 10⁻¹⁴).`);
+  if (D.commence('produit')) s.push(`Solution ${nature(E.pH).txt}.`);
+  return s.join(' ');
+}
+const DER = window.Deroule({
+  id: 'banque_ab_ke_' + vue, titre: 'Produit ionique de l’eau à manipuler', vues: VUES, etapes, dessiner, voir,
+  params: () => ({ ...P }),
+  appliquer: p => {
+    if (SOUDE) { const c0 = +String(p.C ?? '').replace(',', '.'); if (!(c0 > 0)) return false; P.logC = Math.round(clamp(Math.log10(c0), -4, -1) * 20) / 20; return true; }
+    const v = +String(p.pH ?? '').replace(',', '.'); if (!Number.isFinite(v)) return false; P.pH = Math.round(clamp(v, 0, 14) * 10) / 10; return true;
+  },
+  schema: SOUDE ? { C: '1e-4..1e-1 (mol/L) : concentration de la soude' } : { pH: '0..14 (au dixième) : le pH de la solution' },
+  depart: () => 'L’échelle des concentrations, puis les deux barres.',
+  accueil: () => SOUDE ? 'Lance, puis glisse C sur son axe.' : 'Lance, puis glisse le point jaune sur l’axe des pH.',
+  apresReglage: () => { const E = etat(SOUDE ? P.logC : P.pH); return `pH = ${fr(E.pH, SOUDE ? 2 : 1)} : [H₃O⁺] = ${sci(E.h, 1)}, [HO⁻] = ${sci(E.ho, 1)} mol/L.`; },
+  messageFin: () => SOUDE ? 'Glisse C : [HO⁻] = C, et le pH suit.' : 'Glisse le pH : les deux barres font toujours quatorze crans.',
+  texte: SOUDE
+    ? 'Solution de soude (dissolution totale) : [HO⁻] = C ; [H₃O⁺] = Ke/[HO⁻] ; pH = −log[H₃O⁺] = 14 + log C. Départ C = 1,0·10⁻² mol/L : [H₃O⁺] = 1,0·10⁻¹² mol/L, pH = 12,00. Poignée C de 1,0·10⁻⁴ à 1,0·10⁻¹ mol/L. Échelle des concentrations en puissances de dix : barre de [H₃O⁺] et barre de [HO⁻] collées, 14 crans en tout.'
+    : 'Produit ionique de l’eau Ke = [H₃O⁺]·[HO⁻] = 1,0·10⁻¹⁴ à 25 °C. Poignée pH (0 à 14) : [H₃O⁺] = 10^(−pH), [HO⁻] = Ke/[H₃O⁺] = 10^(pH − 14). Échelle en puissances de dix : la barre de [H₃O⁺] (14 − pH crans) et celle de [HO⁻] (pH crans) font toujours 14 crans. Acide si pH < 7, neutre à 7, basique si pH > 7 (25 °C).',
+  explication: [
+    { repere: 'barres', texte: 'Les deux barres, collées, font toujours quatorze crans : c’est le produit ionique.' },
+    { repere: 'calcul', texte: SOUDE ? 'La soude donne directement les ions hydroxyde : [HO⁻] = C.' : 'On passe de [H₃O⁺] à [HO⁻] en divisant Ke par [H₃O⁺].' },
+    { repere: 'produit', texte: 'Le produit ne change pas : 1,0 fois dix puissance moins quatorze.' },
+  ],
+});
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => {
+    const [x, y] = DER.scene.local(px, py); if (!DER.vu('balayage')) return null;
+    if (SOUDE) return x > AXC.x0 - 15 && x < AXC.x1 + 15 && Math.abs(y - AXC.y) < 24 ? 'C' : null;
+    return x > AXP.x0 - 15 && x < AXP.x1 + 15 && Math.abs(y - AXP.y) < 24 ? 'pH' : null;
+  },
+  bouger: (id, px) => {
+    const [x] = DER.scene.local(px, 0);
+    if (SOUDE) P.logC = Math.round(clamp(-4 + (x - AXC.x0) / (AXC.x1 - AXC.x0) * 3, -4, -1) * 20) / 20;
+    else P.pH = Math.round(clamp((x - AXP.x0) / (AXP.x1 - AXP.x0) * 14, 0, 14) * 10) / 10;
+    DER.scene.sale = true;
+  },
+  lacher: () => DER.setParameters(SOUDE ? { C: Math.pow(10, P.logC) } : { pH: P.pH }),
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reconnaître une dérivée de produit ou de quotient</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Calcul à la craie : on découpe f en deux termes, on reconnaît u’v et uv’ (ou u’v − uv’ sur v²), chaque morceau s’allume, puis la primitive uv (ou u/v) encadrée en vert"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch4_primitives/outils.js"></script>
+<script>
+/*
+ * Banque des visuels, cours « Fonctions primitives » (math_ch4_primitives), compétence K7.
+ * Vues :
+ *   ?vue=produit  : f(x) = 2x cos x − x² sin x sur ℝ ; u = x², v = cos x ; u’v et uv’ s’allument ; F(x) = x² cos x.
+ *                   Moments : enonce, essai, uv, reconnu, primitive, verification.
+ *   ?vue=quotient : f(x) = (x cos x − sin x)/x² sur ]0 ; +∞[ ; u = sin x, v = x ; F(x) = (sin x)/x.
+ *                   Moments : enonce, essai, uv, reconnu, primitive, verification.
+ */
+const { rangee, allumer, encadrer, coche, ecrire, largeur } = window.BanquePrim;
+function vue(o) {
+  return {
+    titre: o.titre,
+    dessiner(c, K) {
+      const R = rangee(c, 30, 56, o.enonce, { taille: 25 });
+      c.repere('enonce', 24, 20, R.x1, 52, 'la fonction f');
+      K.marque('enonce');
+      c.pause(.3);
+      c.texte(o.question, 30, 118, { couleur: 'jaune', taille: 22 });
+      K.marque('essai');
+      c.pause(.3);
+      c.rect(30, 140, 700, 48, { couleur: 'orange', arrondi: 10, largeur: 1.6 });
+      c.texte(o.uv, 46, 172, { couleur: 'orange', taille: 22 });
+      c.repere('uv', 26, 136, 708, 56, 'u, u’, v, v’ écrits à part');
+      K.marque('uv');
+      c.pause(.3);
+      const R2 = rangee(c, 30, 250, o.reconnaitre, { taille: 24 });
+      for (const [i, j] of o.paires) { allumer(c, R, i); allumer(c, R2, j); }
+      c.texte(o.forme, R2.x1 + 18, 250, { couleur: 'jaune', taille: 22, max: 740 - R2.x1 - 20 });
+      c.repere('reconnu', 24, 214, 720, 56, 'on reconnaît la forme');
+      K.marque('reconnu');
+      c.pause(.4);
+      const RP = rangee(c, 44, 330, [o.primitive], { taille: 26, couleur: 'vert' });
+      encadrer(c, RP, 'vert');
+      c.texte('(+ k)', RP.x1 + 22, 330, { couleur: 'faible', taille: 20 });
+      c.repere('primitive', 30, 292, RP.x1 + 80, 64, 'la primitive');
+      K.marque('primitive');
+      c.pause(.4);
+      ecrire(c, o.verif, 30, 410, { couleur: 'blanc', taille: 21, max: 690 });
+      coche(c, Math.min(720, 30 + largeur(c, o.verif, 21) + 12), 406);
+      c.repere('verification', 24, 380, 720, 44, 'la vérification');
+      K.marque('verification');
+    },
+    decrire: o.decrire,
+    motifs: { enonce: 'f', essai: 'la question', uv: 'u, v et leurs dérivées', reconnu: 'la forme reconnue', primitive: 'la primitive', verification: 'la vérification' },
+    explication: [
+      { repere: 'uv', texte: 'On écrit u, u’, v, v’ à part.' },
+      { repere: 'reconnu', texte: 'Chaque morceau de f est u’v ou uv’ : f est la dérivée de ' + o.nom + '.' },
+      { repere: 'primitive', texte: 'Donc une primitive est ' + o.nom + '.' },
+    ],
+  };
+}
+MathsTableau.page({ net: true,
+  id: 'banque_pr_reconnaitre', titre: 'Reconnaître une dérivée',
+  texte: 'Banque des visuels (math_ch4_primitives, K7) : une primitive d’un produit n’est pas le produit des primitives ; on reconnaît u’v + uv’ = (uv)’ ou (u’v − uv’)/v² = (u/v)’ et on lit la primitive uv ou u/v.',
+  vues: {
+    produit: vue({
+      titre: 'Reconnaître u’v + uv’ = (uv)’', nom: 'x² cos x',
+      enonce: ['f(x) = ', { t: '2x cos x', couleur: 'cyan' }, ' − ', { t: 'x² sin x', couleur: 'cyan' }, '   sur ℝ'],
+      question: 'Pas dans le tableau. Est-ce u’v + uv’ ?',
+      uv: 'u(x) = x²  ;  u’(x) = 2x        v(x) = cos x  ;  v’(x) = −sin x',
+      reconnaitre: ['f(x) = ', { t: 'u’v', couleur: 'cyan' }, ' + ', { t: 'uv’', couleur: 'cyan' }, ' = (uv)’'],
+      paires: [[1, 1], [3, 3]],
+      forme: 'dérivée d’un produit',
+      primitive: 'F(x) = u(x)v(x) = x² cos x',
+      verif: 'F’(x) = 2x cos x + x²(−sin x) = f(x)',
+      decrire: {
+        enonce: 'En haut : f(x) = 2x cos x − x² sin x sur ℝ.', essai: 'En jaune : pas dans le tableau ; est-ce u’v + uv’ ?',
+        uv: 'Cadre orange : u(x) = x², u’(x) = 2x ; v(x) = cos x, v’(x) = −sin x.',
+        reconnu: '2x cos x et u’v s’allument, puis x² sin x (avec le moins) et uv’ : f(x) = u’v + uv’ = (uv)’, dérivée d’un produit.',
+        primitive: 'Encadrée en vert : F(x) = u(x)v(x) = x² cos x (+ k).', verification: 'Vérification : F’(x) = 2x cos x + x²(−sin x) = f(x), coche.',
+      },
+    }),
+    quotient: vue({
+      titre: 'Reconnaître (u’v − uv’)/v² = (u/v)’', nom: '(sin x)/x',
+      enonce: ['f(x) = ', { t: '⟦x cos x − sin x|x²⟧', couleur: 'cyan' }, '   sur ]0 ; +∞['],
+      question: 'Un carré en bas, une différence en haut : (u’v − uv’)/v² ?',
+      uv: 'u(x) = sin x  ;  u’(x) = cos x        v(x) = x  ;  v’(x) = 1',
+      reconnaitre: ['f(x) = ', { t: '⟦u’v − uv’|v²⟧', couleur: 'cyan' }, ' = (⟦u|v⟧)’'],
+      paires: [[1, 1]],
+      forme: 'dérivée d’un quotient',
+      primitive: 'F(x) = ⟦u(x)|v(x)⟧ = ⟦sin x|x⟧',
+      verif: 'F’(x) = ⟦cos x · x − sin x · 1|x²⟧ = f(x)',
+      decrire: {
+        enonce: 'En haut : f(x) = (x cos x − sin x)/x² sur ]0 ; +∞[.', essai: 'En jaune : un carré en bas, une différence en haut : (u’v − uv’)/v² ?',
+        uv: 'Cadre orange : u(x) = sin x, u’(x) = cos x ; v(x) = x, v’(x) = 1.',
+        reconnu: 'La fraction de f et (u’v − uv’)/v² s’allument : f = (u/v)’, dérivée d’un quotient.',
+        primitive: 'Encadrée en vert : F(x) = u(x)/v(x) = (sin x)/x (+ k).', verification: 'Vérification : F’(x) = (cos x · x − sin x · 1)/x² = f(x), coche.',
+      },
+    }),
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

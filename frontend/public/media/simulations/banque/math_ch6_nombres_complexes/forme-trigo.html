@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forme trigonométrique : le bon angle</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie : un point M sur le cercle de rayon 2, ses coordonnées exactes, l’angle de base et l’argument choisi par les signes de a et b ; la méthode complète pour −1 − i√3"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels — cours math_ch6_nombres_complexes (K6, NC6-NC7) : passer à la forme trigonométrique.
+ * Vues : ?vue=quadrants (simulation : M à glisser sur le cercle de rayon 2, angles remarquables ; param t en degrés ;
+ *          moments point, signes, base, theta, forme)
+ *        ?vue=methode (animation : z = −1 − i√3 ; moments point, module, factoriser, cos_sin, base, theta, forme, piege)
+ * Les coordonnées sont exactes (table des angles remarquables) et la figure est calculée : M = (2 cos t ; 2 sin t).
+ */
+const { fr, PI, plan, pol, arc } = NC;
+const XR = 384;
+const RAD = d => d * PI / 180;
+
+/* Les seize angles remarquables de ]−180 ; 180] (multiples de 30° et de 45°). */
+const REMARQUABLES = [0, 30, 45, 60, 90, 120, 135, 150, 180, -30, -45, -60, -90, -120, -135, -150];
+const accrocher = t => REMARQUABLES.reduce((m, d) => {
+  const e = x => Math.abs(((t - x + 540) % 360) - 180);
+  return e(d) < e(m) ? d : m;
+}, 0);
+/* 2 cos d exact pour d ∈ [0 ; 180]. */
+const DEUX_COS = { 0: ['2', 1], 30: ['√3', 1], 45: ['√2', 1], 60: ['1', 1], 90: ['0', 0], 120: ['1', -1], 135: ['√2', -1], 150: ['√3', -1], 180: ['2', -1] };
+/* Fraction de π écrite en vraie fraction (craie : ⟦num|dén⟧). */
+function piFrac(deg) {
+  if (deg === 0) return '0';
+  const pg = (a, b) => (b ? pg(b, a % b) : a), g = pg(Math.abs(deg), 180), n = Math.abs(deg) / g, d = 180 / g;
+  const s = deg < 0 ? '−' : '';
+  if (d === 1) return s + (n === 1 ? 'π' : n + 'π');
+  return s + `⟦${n === 1 ? '' : n}π|${d}⟧`;
+}
+/* Coordonnées exactes de M = 2(cos t + i sin t) : { a, b, sa, sb } (sa, sb : signes −1, 0, 1). */
+function exact(t) {
+  const [va, sa] = DEUX_COS[Math.abs(t)];
+  const tb = Math.abs(90 - Math.abs(t)) , [vb] = DEUX_COS[tb];
+  const sb = t === 0 || t === 180 ? 0 : (t > 0 ? 1 : -1);
+  const a = sa === 0 ? '0' : (sa < 0 ? '−' : '') + va;
+  const b = sb === 0 ? '0' : (sb < 0 ? '−' : '') + vb;
+  return { a, b, sa, sb, va, vb };
+}
+function ecrireZ(e) {
+  const ib = e.vb === '1' ? 'i' : e.vb === '2' ? '2i' : 'i' + e.vb;
+  if (e.sb === 0) return e.a;
+  if (e.sa === 0) return (e.sb < 0 ? '−' : '') + ib;
+  return `${e.a} ${e.sb < 0 ? '−' : '+'} ${ib}`;
+}
+/* Angle de base α (aigu, entre OM et l’axe réel) et argument θ choisi par les signes. */
+function choix(t) {
+  const e = exact(t), al = Math.abs(t) <= 90 ? Math.abs(t) : 180 - Math.abs(t), A = piFrac(al);
+  if (e.sb === 0) return { e, al, signes: e.sa > 0 ? 'b = 0, a > 0 : un réel positif' : 'b = 0, a < 0 : un réel négatif', regle: e.sa > 0 ? 'θ = 0' : 'θ = π' };
+  if (e.sa === 0) return { e, al, signes: e.sb > 0 ? 'a = 0, b > 0 : imaginaire pur' : 'a = 0, b < 0 : imaginaire pur', regle: `θ = ${piFrac(t)}` };
+  if (e.sa > 0 && e.sb > 0) return { e, al, signes: 'a > 0, b > 0', regle: `θ = ${A}` };
+  if (e.sa < 0 && e.sb > 0) return { e, al, signes: 'a < 0, b > 0', regle: `θ = π − ${A} = ${piFrac(t)}` };
+  if (e.sa < 0 && e.sb < 0) return { e, al, signes: 'a < 0, b < 0', regle: `θ = −π + ${A} = ${piFrac(t)}` };
+  return { e, al, signes: 'a > 0, b < 0', regle: `θ = −${A}` };
+}
+const lisible = s => (window.Tableau && Tableau.lisible ? Tableau.lisible(s) : s.replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, '$1/$2'));
+
+const OPT_Q = { x0: 30, y0: 52, w: 316, h: 316, xmin: -2.7, xmax: 2.7, ymin: -2.7, ymax: 2.7, gx: [], gy: [], legendes: false };
+const OPT_M = { x0: 30, y0: 52, w: 316, h: 316, xmin: -2.5, xmax: 1.5, ymin: -2.5, ymax: 1.5,
+  gx: [[-2, '−2'], [-1, ''], [1, '1']], gy: [[-2, '−2'], [-1, '−1'], [1, '1']], legendes: false };
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_forme_trigo', titre: 'Nombres complexes : la forme trigonométrique',
+  texte: 'Construction à la craie : pour écrire z = r(cos θ + i sin θ), on calcule r = |z|, on lit l’angle de base α (aigu) avec |a|/r et |b|/r, puis les signes de a et de b choisissent le quart : θ = α, π − α, −π + α ou −α',
+  vues: {
+    quadrants: {
+      titre: 'Glisse M : les signes choisissent θ',
+      params: { t: { min: -150, max: 180, pas: 15, defaut: 150, sens: 'angle (u, OM) en degrés, accroché aux angles remarquables (multiples de 30° et 45°)' } },
+      dessiner(c, K) {
+        K.titre('Glisse M sur le cercle : les signes de a et b choisissent θ');
+        const G = plan(c, K, OPT_Q), U = G.X(1) - G.X(0);
+        const t = accrocher(K.P.t), ch = choix(t), e = ch.e, a = RAD(t);
+        c.cercle(G.X(0), G.Y(0), 2 * U, { couleur: 'faible', largeur: 1.5 });
+        const [mx, my] = pol(G, 2, a);
+        c.ligne(G.X(0), G.Y(0), mx, my, { couleur: 'cyan', largeur: 2.6 });
+        if (e.sa !== 0 && e.sb !== 0) {
+          c.ligne(mx, my, mx, G.Y(0), { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+          c.ligne(mx, my, G.X(0), my, { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+          c.texte(e.a, mx, G.Y(0) + (e.sb > 0 ? 24 : -12), { couleur: 'vert', taille: 18, align: 'center' });
+          c.texte(e.b, G.X(0) - 10, my - 6, { couleur: 'vert', taille: 18, align: 'right' });
+        }
+        c.point(mx, my, 7, 'cyan');
+        const [lx, ly] = pol(G, 2.32, a);
+        c.texte('M', lx, ly + 7, { couleur: 'cyan', taille: 19, align: 'center' });
+        c.texte(`z = ${ecrireZ(e)}`, XR, 96, { couleur: 'cyan', taille: 24 });
+        c.texte('r = |z| = 2', XR, 136, { couleur: 'blanc', taille: 20 });
+        c.repere('point', mx - 22, my - 22, 44, 44, 'le point M sur le cercle de rayon 2');
+        K.marque('point');
+        c.pause(.2);
+        c.texte(ch.signes, XR, 178, { couleur: 'blanc', taille: 20 });
+        c.repere('signes', XR - 10, 158, 330, 30, 'les signes de a et de b');
+        K.marque('signes');
+        c.pause(.2);
+        // angle de base α : entre OM et le demi-axe réel le plus proche (non orienté, orange)
+        if (e.sa > 0 && e.sb !== 0) {
+          // M à droite : l’angle de base EST l’angle θ (au signe près) ; un seul arc, le jaune, plus bas
+          c.texte(`angle de base : α = ${piFrac(ch.al)}`, XR, 228, { couleur: 'orange', taille: 20 });
+        } else if (e.sa !== 0 && e.sb !== 0) {
+          const depart = e.sa > 0 ? 0 : PI, fin = a;
+          K.anime(.5, p => {
+            const pts = []; const d = ((fin - depart + 3 * PI) % (2 * PI)) - PI;
+            for (let i = 0; i <= 24; i++) { const b = depart + d * p * i / 24; pts.push([G.X(0) + 1.25 * U * Math.cos(b), G.Y(0) - 1.25 * U * Math.sin(b)]); }
+            c.trait(pts, { couleur: 'orange', largeur: 3, tremble: .2 });
+            if (p >= 1) { const b = depart + d / 2; c.texte('α', G.X(0) + 1.5 * U * Math.cos(b), G.Y(0) - 1.5 * U * Math.sin(b) + 7, { couleur: 'orange', taille: 20, align: 'center' }); }
+          });
+          c.texte(`angle de base : α = ${piFrac(ch.al)}`, XR, 228, { couleur: 'orange', taille: 20 });
+        } else {
+          c.texte('M est sur un axe : pas d’angle de base', XR, 228, { couleur: 'faible', taille: 18 });
+        }
+        c.repere('base', XR - 10, 200, 330, 40, 'l’angle de base α');
+        K.marque('base');
+        c.pause(.2);
+        K.anime(.7, p => { arc(c, G, .8, 0, a * p, { couleur: 'jaune' }); if (p >= 1 && Math.abs(a) > .05) c.texte('θ', G.X(0) + 1.08 * U * Math.cos(a / 2), G.Y(0) - 1.08 * U * Math.sin(a / 2) + 7, { couleur: 'jaune', taille: 20, align: 'center' }); });
+        c.texte(ch.regle, XR, 284, { couleur: 'jaune', taille: 22 });
+        c.repere('theta', XR - 10, 254, 330, 44, 'l’argument θ choisi par les signes');
+        K.marque('theta');
+        c.pause(.2);
+        const ang = t < 0 ? `(${piFrac(t)})` : ` ${piFrac(t)}`;
+        const forme = `z = 2(cos${ang} + i sin${ang})`;
+        const w = c.largeurTexte(forme, 21) + 24;
+        c.rect(XR - 12, 318, w, 56, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        c.texte(forme, XR, 354, { couleur: 'vert', taille: 21 });
+        c.repere('forme', XR - 14, 314, w + 4, 64, 'la forme trigonométrique');
+        K.marque('forme');
+      },
+      poignees(K) {
+        const G = K.grille(OPT_Q), [x, y] = pol(G, 2, RAD(accrocher(K.P.t)));
+        return [{ id: 't', x, y, bouger: (px, py) => ({ t: accrocher(Math.atan2(G.Y(0) - py, px - G.X(0)) * 180 / PI) }) }];
+      },
+      lecture: K => { const t = accrocher(K.P.t), ch = choix(t), g = t < 0 ? `(${piFrac(t)})` : ` ${piFrac(t)}`; return lisible(`z = ${ecrireZ(ch.e)} : ${ch.signes} ; ${ch.regle} ; z = 2(cos${g} + i sin${g}).`); },
+      decrire: K => { const t = accrocher(K.P.t), ch = choix(t); return {
+        point: lisible(`Un plan complexe, le cercle de centre O et de rayon 2 ; le point M (à glisser) en z = ${ecrireZ(ch.e)}, ses projections a = ${ch.e.a} et b = ${ch.e.b} ; à droite « r = |z| = 2 ».`),
+        signes: `À droite « ${ch.signes} ».`,
+        base: ch.e.sa < 0 && ch.e.sb ? lisible(`Un arc orange entre l’axe réel négatif et OM : l’angle de base α = ${piFrac(ch.al)}.`) : ch.e.sa > 0 && ch.e.sb ? lisible(`À droite « angle de base : α = ${piFrac(ch.al)} » (M à droite : θ = ±α).`) : 'M est sur un axe : pas d’angle de base.',
+        theta: lisible(`Un arc jaune orienté depuis u jusqu’à OM, marqué θ ; à droite « ${ch.regle} ».`),
+        forme: lisible(`Encadré vert « z = 2(cos${t < 0 ? `(${piFrac(t)})` : ` ${piFrac(t)}`} + i sin${t < 0 ? `(${piFrac(t)})` : ` ${piFrac(t)}`}) ».`),
+      }; },
+      motifs: { point: 'le point M', signes: 'les signes de a et b', base: 'l’angle de base', theta: 'l’argument θ', forme: 'la forme trigonométrique' },
+      explication: [
+        { repere: 'point', texte: 'M est sur le cercle de rayon 2 : r = 2. Glisse-le dans un autre quart.' },
+        { repere: 'base', texte: 'L’angle de base α est l’angle aigu entre OM et l’axe réel.' },
+        { repere: 'theta', texte: 'Les signes de a et b disent si θ vaut α, π − α, −π + α ou −α.' },
+        { repere: 'forme', texte: 'On écrit z = r(cos θ + i sin θ).' },
+      ],
+    },
+    methode: {
+      titre: 'La méthode pour −1 − i√3',
+      dessiner(c, K) {
+        K.titre('Écrire z = −1 − i√3 sous forme trigonométrique');
+        const G = plan(c, K, OPT_M), U = G.X(1) - G.X(0), R3 = Math.sqrt(3);
+        const O = [G.X(0), G.Y(0)], M = [G.X(-1), G.Y(-R3)];
+        c.ligne(M[0], M[1], M[0], O[1], { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+        c.ligne(M[0], M[1], O[0], M[1], { couleur: 'faible', largeur: 1.4, pointille: [5, 5] });
+        c.texte('−1', M[0], O[1] - 12, { couleur: 'vert', taille: 18, align: 'center' });
+        c.texte('−√3', O[0] + 10, M[1] + 6, { couleur: 'vert', taille: 18 });
+        c.point(M[0], M[1], 6, 'cyan');
+        c.texte('M', M[0] - 12, M[1] + 6, { couleur: 'cyan', taille: 19, align: 'right' });
+        c.repere('point', M[0] - 40, M[1] - 20, 60, 40, 'le point M(−1 ; −√3)');
+        K.marque('point');
+        c.pause(.3);
+        c.ligne(O[0], O[1], M[0], M[1], { couleur: 'cyan', largeur: 2.6 });
+        c.texte('2', (O[0] + M[0]) / 2 - 14, (O[1] + M[1]) / 2 + 2, { couleur: 'cyan', taille: 19, align: 'right' });
+        c.texte('① r = √(1 + 3) = 2', XR, 92, { couleur: 'blanc', taille: 21 });
+        c.repere('module', XR - 10, 70, 300, 30, 'le module r = 2');
+        K.marque('module');
+        c.pause(.3);
+        c.texte('② z = 2(−⟦1|2⟧ − i⟦√3|2⟧)', XR, 146, { couleur: 'blanc', taille: 21 });
+        c.repere('factoriser', XR - 10, 118, 300, 44, 'on met r = 2 en facteur');
+        K.marque('factoriser');
+        c.pause(.3);
+        c.texte('cos θ = −⟦1|2⟧ ;  sin θ = −⟦√3|2⟧', XR + 24, 204, { couleur: 'blanc', taille: 20 });
+        c.repere('cos_sin', XR + 14, 178, 310, 44, 'cos θ = −1/2 et sin θ = −√3/2');
+        K.marque('cos_sin');
+        c.pause(.3);
+        K.anime(.6, p => {
+          const pts = [], d = -PI / 3;   // de l’axe réel négatif (angle π) vers OM (angle 4π/3), sens direct
+          for (let i = 0; i <= 24; i++) { const b = PI - d * p * i / 24; pts.push([O[0] + .9 * U * Math.cos(b), O[1] - .9 * U * Math.sin(b)]); }
+          c.trait(pts, { couleur: 'orange', largeur: 3, tremble: .2 });
+          if (p >= 1) c.texte('α', O[0] + .62 * U * Math.cos(PI + PI / 6), O[1] - .62 * U * Math.sin(PI + PI / 6) + 7, { couleur: 'orange', taille: 20, align: 'center' });
+        });
+        c.texte('③ angle de base : α = ⟦π|3⟧', XR, 262, { couleur: 'orange', taille: 21 });
+        c.repere('base', XR - 10, 236, 300, 40, 'l’angle de base π/3');
+        K.marque('base');
+        c.pause(.3);
+        K.anime(.8, p => { arc(c, G, .75, 0, -2 * PI / 3 * p, { couleur: 'jaune' }); if (p >= 1) c.texte('θ', O[0] + 1.02 * U * Math.cos(-PI / 3), O[1] - 1.02 * U * Math.sin(-PI / 3) + 7, { couleur: 'jaune', taille: 20, align: 'center' }); });
+        c.texte('④ a < 0, b < 0 : θ = −π + ⟦π|3⟧ = −⟦2π|3⟧', XR, 318, { couleur: 'jaune', taille: 21 });
+        c.repere('theta', XR - 10, 292, 360, 40, 'θ = −2π/3');
+        K.marque('theta');
+        c.pause(.3);
+        const forme = 'z = 2(cos(−⟦2π|3⟧) + i sin(−⟦2π|3⟧))', w = c.largeurTexte(forme, 21) + 24;
+        c.rect(XR - 12, 344, w, 56, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        c.texte(forme, XR, 380, { couleur: 'vert', taille: 21 });
+        c.repere('forme', XR - 14, 340, w + 4, 64, 'la forme trigonométrique de −1 − i√3');
+        K.marque('forme');
+        c.pause(.4);
+        c.texte('⚠ θ = ⟦π|3⟧ est faux : M n’est pas dans le quart a > 0, b > 0', 30, 410, { couleur: 'rose', taille: 17 });
+        c.repere('piege', 20, 390, 520, 30, 'piège : garder π/3 sans regarder les signes');
+        K.marque('piege');
+      },
+      decrire: {
+        point: 'Un plan complexe ; le point M(−1 ; −√3) en cyan, avec ses projections −1 et −√3 en vert.',
+        module: 'Le segment OM marqué 2 ; à droite « ① r = √(1 + 3) = 2 ».',
+        factoriser: 'À droite « ② z = 2(−1/2 − i√3/2) » (fractions écrites en vraies fractions).',
+        cos_sin: 'Dessous « cos θ = −1/2 ; sin θ = −√3/2 ».',
+        base: 'Un arc orange entre l’axe réel négatif et OM, marqué α ; à droite « ③ angle de base : α = π/3 ».',
+        theta: 'Un arc jaune orienté depuis u, dans le sens indirect, jusqu’à OM, marqué θ ; à droite « ④ a < 0, b < 0 : θ = −π + π/3 = −2π/3 ».',
+        forme: 'Encadré vert « z = 2(cos(−2π/3) + i sin(−2π/3)) ».',
+        piege: 'En bas, en rose : « ⚠ θ = π/3 est faux : M n’est pas dans le quart a > 0, b > 0 ».',
+      },
+      motifs: { point: 'le point M', module: 'le module r = 2', factoriser: 'r en facteur', cos_sin: 'cos θ et sin θ', base: 'l’angle de base π/3', theta: 'θ = −2π/3', forme: 'la forme trigonométrique', piege: 'le piège' },
+      explication: [
+        { repere: 'module', texte: 'On calcule d’abord le module : r = √(1 + 3) = 2.' },
+        { repere: 'factoriser', texte: 'On met 2 en facteur : on lit cos θ et sin θ.' },
+        { repere: 'base', texte: 'Sans les signes, c’est π/3 : l’angle de base.' },
+        { repere: 'theta', texte: 'a < 0 et b < 0 : M est en bas à gauche, θ = −π + π/3 = −2π/3.' },
+        { repere: 'forme', texte: 'Donc z = 2(cos(−2π/3) + i sin(−2π/3)).' },
+      ],
+    },
+  },
+});
+if (window.__maths && !window.__maths.def.vues[window.__maths.vue].params) document.getElementById('run').dataset.professorControl = 'start reset pause resume play_until set_time';
+else document.getElementById('run').dataset.professorControl = 'start reset pause resume play_until set_time set_parameters';
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

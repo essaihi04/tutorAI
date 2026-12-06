@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qr tend vers K, quel que soit le départ — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/etat-equilibre-tableau/ee.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Graphique de Qr en fonction du temps pour un mélange d’acide éthanoïque, d’ions éthanoate et d’ions oxonium : la poignée jaune choisit Qr,i sur l’axe ; la courbe monte ou descend et finit toujours sur la droite K = 1,6·10⁻⁵"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <span id="reglage" data-professor-control="set_parameters"></span>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/exposants.js"></script>
+<script src="/media/simulations/chimie/etat-equilibre-tableau/deroule.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours phys_ch12_etat_equilibre, compétences C2 et C4 :
+ * « Qr évolue au cours de la transformation jusqu’à Qr,éq = K, quel que soit l’état initial ».
+ * Système de l’exemple C du cours : 100 mL contenant au total 5,0·10⁻³ mol/L d’« acide éthanoïque sous ses deux formes » :
+ *   [CH₃COOH]i = (1 − f)·c₀ ; [CH₃COO⁻]i = [H₃O⁺]i = f·c₀ (on a versé de l’éthanoate de sodium dans de l’acide chlorhydrique).
+ * La poignée (anneau jaune sur l’axe) choisit Qr,i ; f s’en déduit (c₀·f² + Qr,i·f − Qr,i = 0).
+ * À l’équilibre : (b + x)²/(a − x) = K = 1,6·10⁻⁵ (25 °C) ; x < 0 : la réaction se fait dans le sens 2.
+ * Le temps est un « film au ralenti » POUR L’ŒIL (une réaction acide-base est très rapide) : x(t) = x_éq·(1 − e^(−t/θ)),
+ * aucune valeur de t n’est écrite. Qr(t) = (b + x)²/(a − x) est calculé exactement à chaque point.
+ */
+const { fr } = window.Tableau;
+const sci = window.Deroule.sci;
+const R = window.Lexique.maths.ROLES;
+const K = 1.6e-5, C0 = 5.0e-3, QMAX = 4.0e-5;
+const G = { x0: 78, y0: 352, w: 360, h: 270 };          // repère Qr(t)
+const X = t => G.x0 + t * G.w, Y = q => G.y0 - q / QMAX * G.h;
+const P = { qi: 0 };                                     // Qr,i choisi (défaut : acide seul, Qr,i = 0)
+let HIST = [];                                           // les départs précédents (courbes en pâle)
+let DRAG = null;
+
+function systeme(qi) {
+  const f = qi > 0 ? (-qi + Math.sqrt(qi * qi + 4 * C0 * qi)) / (2 * C0) : 0;
+  const a = (1 - f) * C0, b = f * C0;
+  const B = 2 * b + K, x = (-B + Math.sqrt(B * B - 4 * (b * b - K * a))) / 2;   // (b + x)² = K(a − x)
+  return { f, a, b, x, Q: t => { const xx = x * (1 - Math.exp(-5 * t)); return (b + xx) ** 2 / (a - xx); } };
+}
+function points(S, p) {
+  const pts = [];
+  for (let i = 0; i <= 160 * p; i++) { const t = i / 160, q = S.Q(t); pts.push([X(t), Math.max(G.y0 - G.h - 6, Y(q))]); }
+  return pts;
+}
+const qtxt = q => (q > 0 ? sci(q, 1) : '0');
+
+function etapes() {
+  return [
+    { nom: 'depart', duree: 1.4, motif: 'le mélange de départ et son Qr,i', bulle: () => 'Au départ : on calcule Qr,i.' },
+    { nom: 'evolution', duree: 3.2, motif: 'Qr évolue pendant la transformation', bulle: () => 'La transformation se fait : regarde Qr.' },
+    { nom: 'equilibre', duree: 1.2, motif: 'Qr s’arrête sur K : c’est l’état d’équilibre' },
+    { nom: 'conclusion', duree: 1, motif: 'quel que soit l’état initial, Qr,éq = K' },
+  ];
+}
+
+function dessiner(c, D) {
+  D.scene.cadre(41);
+  const S = systeme(DRAG != null ? DRAG : P.qi);
+  c.texte('CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺', 380, 30, { couleur: 'blanc', taille: 19, align: 'center' });
+  c.repere('equation', 180, 10, 400, 30, 'l’équation de la réaction');
+  // Le repère : Qr en ordonnée (puissances de dix), le temps en abscisse (sans valeurs : film au ralenti).
+  c.fleche(G.x0, G.y0, G.x0 + G.w + 24, G.y0, { couleur: R.axes, largeur: 1.8 });
+  c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 24, { couleur: R.axes, largeur: 1.8 });
+  c.texte('t', G.x0 + G.w + 30, G.y0 + 6, { couleur: 'blanc', taille: 19 });
+  c.texte('Q_r', G.x0 - 8, G.y0 - G.h - 30, { couleur: 'cyan', taille: 20, align: 'center' });
+  for (let k = 1; k <= 4; k++) {
+    const y = Y(k * 1e-5);
+    c.ligne(G.x0 - 5, y, G.x0 + 5, y, { couleur: R.axes, largeur: 1.4, duree: .03 });
+    c.texte(`${k}·10⁻⁵`, G.x0 - 9, y + 5, { couleur: 'faible', taille: 15, align: 'right' });
+  }
+  c.texte('0', G.x0 - 9, G.y0 + 5, { couleur: 'faible', taille: 15, align: 'right' });
+  c.repere('axe_qr', G.x0 - 60, G.y0 - G.h - 40, 70, G.h + 50, 'l’axe de Qr');
+  // La droite K (pointillé blanc, comme une asymptote), étiquetée en jaune.
+  c.ligne(G.x0, Y(K), G.x0 + G.w + 10, Y(K), { couleur: R.asymptote, largeur: 1.8, pointille: [8, 6], tremble: 0 });
+  c.texte('K = 1,6·10⁻⁵', G.x0 + G.w - 4, S.x < 0 ? Y(K) + 26 : Y(K) - 10, { couleur: 'jaune', taille: 18, align: 'right' });
+  c.repere('droite_k', G.x0, Y(K) - 30, G.w + 10, 40, 'la droite K = 1,6·10⁻⁵ (25 °C)');
+  // Les départs précédents, en pâle.
+  c.direct(() => { for (const q of HIST) c.trait(points(systeme(q), 1), { couleur: 'tresfaible', largeur: 2, tremble: 0 }); });
+
+  // Le mélange de départ (à droite).
+  const XR = 486;
+  c.texte('Mélange de départ (100 mL, 25 °C)', XR, 78, { couleur: 'blanc', taille: 17 });
+  c.direct(() => {
+    c.texte(`[CH₃COOH]_{i} = ${sci(S.a, 1)} mol/L`, XR, 110, { couleur: 'blanc', taille: 17 });
+    c.texte(`[CH₃COO⁻]_{i} = [H₃O⁺]_{i} = ${S.b > 0 ? sci(S.b, 1) : '0'} mol/L`, XR, 138, { couleur: 'blanc', taille: 17, max: 268 });
+  });
+  c.repere('melange', XR - 6, 58, 270, 92, 'les concentrations du mélange de départ');
+  if (D.commence('depart')) {
+    D.ecrire(c, 'depart');
+    c.texte('Q_{r,i} =', XR, 196, { couleur: 'cyan', taille: 19 });
+    window.Fraction(c, XR + 66, 190, '[CH₃COO⁻]_{i}·[H₃O⁺]_{i}', '[CH₃COOH]_{i}', { taille: 17 });
+    c.direct(() => c.texte(`= ${qtxt(S.Q(0))}`, XR + 66, 252, { couleur: 'cyan', taille: 20 }));
+    c.repere('qri', XR - 6, 166, 270, 96, 'le calcul de Qr,i');
+  }
+  // La poignée : un anneau jaune sur l’axe, à Qr,i (toujours visible : c’est le réglage).
+  c.direct(() => {
+    const q0 = S.Q(0), y = Y(Math.min(q0, QMAX));
+    c.cercle(G.x0, y, 9, { couleur: 'jaune', largeur: 2.6 });
+    c.point(G.x0, y, 3.5, 'jaune');
+  });
+  c.repere('poignee_qri', G.x0 - 16, Y(Math.min(S.Q(0), QMAX)) - 16, 32, 32, `la poignée : glisser l’anneau jaune sur l’axe pour choisir Qr,i (ici ${qtxt(S.Q(0))})`);
+
+  // La courbe, tracée au rythme de la transformation, avec le point jaune qui la parcourt.
+  if (D.commence('evolution')) {
+    const p = DRAG != null ? 1 : D.p('evolution');
+    c.direct(() => {
+      const pts = points(S, p);
+      c.trait(pts, { couleur: R.courbe, largeur: 3, tremble: 0 });
+      const t = p, q = S.Q(t);
+      if (Y(q) >= G.y0 - G.h - 6) c.point(X(t), Y(q), 5, R.point);
+      const monte = S.x > 0;
+      if (S.Q(0) > QMAX) c.texte('Q_{r,i} hors du repère ↑', G.x0 + 14, G.y0 - G.h - 6, { couleur: 'faible', taille: 15 });
+      c.texte(Math.abs(S.x) < 1e-9 ? 'Q_r ne change pas' : monte ? 'Q_r augmente' : 'Q_r diminue', G.x0 + 150, monte ? Y(K) + 46 : Y(K) - 46,
+        { couleur: 'cyan', taille: 18 });
+    });
+    c.repere('courbe', G.x0, G.y0 - G.h, G.w, G.h, 'la courbe Qr(t)');
+  }
+  if (D.commence('equilibre')) {
+    D.ecrire(c, 'equilibre');
+    c.texte('état d’équilibre : Q_{r,éq} = K', XR, 290, { couleur: 'vert', taille: 19, max: 270 });
+    c.repere('equilibre', XR - 6, 268, 270, 32, 'Qr,éq = K');
+  }
+  if (D.commence('conclusion')) {
+    D.ecrire(c, 'conclusion');
+    c.rect(XR - 10, 312, 276, 66, { couleur: 'vert', largeur: 2.2, arrondi: 10 });
+    c.texte('Quel que soit l’état initial,', XR + 128, 339, { couleur: 'vert', taille: 17, align: 'center' });
+    c.texte('Q_r finit à la même valeur K', XR + 128, 365, { couleur: 'vert', taille: 17, align: 'center' });
+    c.repere('conclusion', XR - 10, 312, 276, 66, 'quel que soit l’état initial, Qr finit à K');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const S = systeme(P.qi), q0 = S.Q(0);
+  const s = [`Repère Qr(t) : droite K = 1,6·10⁻⁵ en pointillé ; anneau jaune (poignée) à Qr,i = ${qtxt(q0)}.`,
+    `Mélange : [CH₃COOH]i = ${sci(S.a, 2)} mol/L ; [CH₃COO⁻]i = [H₃O⁺]i = ${S.b > 0 ? sci(S.b, 2) : '0'} mol/L.`];
+  if (D.commence('evolution')) s.push(`Courbe cyan : Qr ${S.x > 0 ? 'augmente' : 'diminue'} de ${qtxt(q0)} jusqu’à 1,6·10⁻⁵.`);
+  if (D.commence('equilibre')) s.push('Écrit en vert : état d’équilibre, Qr,éq = K.');
+  if (D.commence('conclusion')) s.push('Cadre vert : quel que soit l’état initial, Qr finit à la même valeur K.');
+  if (HIST.length) s.push(`Courbes pâles : départs précédents Qr,i = ${HIST.map(qtxt).join(' ; ')}.`);
+  return s.join(' ');
+}
+
+function regler(qi) {
+  const v = Math.min(QMAX, Math.max(0, +qi));
+  if (!Number.isFinite(v)) return false;
+  if (Math.abs(v - P.qi) > 2e-7) { HIST = [P.qi, ...HIST.filter(q => Math.abs(q - P.qi) > 2e-7)].slice(0, 3); }
+  P.qi = v; return true;
+}
+
+const DER = window.Deroule({
+  id: 'banque_ee_qr_vers_k', titre: 'Qr tend vers K, quel que soit le départ', bouton: 'Lancer', etapes, dessiner, voir,
+  params: () => ({ qr_i: +P.qi.toExponential(2) }),
+  appliquer: p => (p.qr_i != null ? regler(p.qr_i) : false),
+  schema: { qr_i: '0 .. 4e-5 : Qr,i du mélange de départ (0 = acide seul ; au-dessus de 1,6e-5, Qr diminue jusqu’à K)' },
+  depart: () => 'Mélange de départ : on calcule Qr,i…',
+  accueil: () => 'Appuie sur Lancer. Puis glisse l’anneau jaune sur l’axe pour choisir un autre Qr,i.',
+  apresReglage: () => { const S = systeme(P.qi); return `Qr,i = ${qtxt(S.Q(0))} : Qr ${S.x > 0 ? 'augmente' : 'diminue'} jusqu’à K = 1,6·10⁻⁵.`; },
+  messageFin: () => 'Qr s’arrête sur K = 1,6·10⁻⁵ : l’état d’équilibre. Change Qr,i avec l’anneau jaune.',
+  texte: 'Qr au cours de la transformation pour CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺ (100 mL, 5,0·10⁻³ mol/L d’acide sous ses deux formes, 25 °C). La poignée choisit Qr,i : de 0 (acide seul) à 4·10⁻⁵ (beaucoup d’ions éthanoate et oxonium). Si Qr,i < K, Qr augmente ; si Qr,i > K, Qr diminue ; dans tous les cas Qr s’arrête sur K = 1,6·10⁻⁵ : Qr,éq = K ne dépend pas de l’état initial. Le temps est un film au ralenti, pour l’œil.',
+  explication: [
+    { repere: 'qri', texte: 'Au départ, on calcule Qr,i avec les concentrations du mélange.' },
+    { repere: 'courbe', texte: 'Pendant la transformation, Qr change.' },
+    { repere: 'droite_k', texte: 'Il s’arrête sur la droite K.' },
+    { repere: 'poignee_qri', texte: 'Glisse l’anneau jaune : un autre départ, la même arrivée.' },
+    { repere: 'conclusion', texte: 'Qr,éq = K, quel que soit l’état initial.' },
+  ],
+});
+
+window.Tableau.glisser(DER.scene.craie.canvas, {
+  toucher: (px, py) => {
+    const [x, y] = DER.scene.local(px, py), q = systeme(P.qi).Q(0);
+    return Math.abs(x - G.x0) < 24 && Math.abs(y - Y(Math.min(q, QMAX))) < 24 ? 'qi' : null;
+  },
+  bouger: (id, px, py) => { const [, y] = DER.scene.local(px, py); DRAG = Math.min(QMAX, Math.max(0, (G.y0 - y) / G.h * QMAX)); DER.scene.sale = true; },
+  lacher: () => { if (DRAG != null) { const q = DRAG; DRAG = null; DER.setParameters({ qr_i: q }); DER.start(); } },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

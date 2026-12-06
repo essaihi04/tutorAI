@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le bilan de la matrice, compté sortie par sortie — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Dans la matrice peinte, un acide pyruvique devient acétyl-CoA (1 CO2, 1 NADH,H+) puis fait un tour du cycle de Krebs (2 CO2, 3 NADH,H+, 1 FADH2, 1 ATP) ; chaque sortie vole vers son tableau et s’allume en se comptant ; on additionne par acide pyruvique (3 CO2, 4 NADH,H+, 1 FADH2, 1 ATP), puis on multiplie par 2 pour un glucose (6 CO2, 8 NADH,H+, 2 FADH2, 2 ATP)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/commun.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch1_reactions_responsables_liberation_energie, compétence C5 (et C8).
+ * Autre approche que krebs.html / compteur.html du cours : on suit UN SEUL acide pyruvique dans la matrice et l’on
+ * COMPTE chaque sortie en l’allumant (règle 16 : une à une, numérotée, qui reste allumée), colonne par colonne :
+ *   acétyl-CoA → 1 tour de Krebs → par acide pyruvique (somme) → par glucose (× 2).
+ * Moments (s de la scène) : entree, co2_acetyl, nadh_acetyl, acetyl_coa, co2_krebs, nadh_krebs, fadh2_krebs,
+ * atp_krebs, par_pyruvique, fois_deux, conclusion. Rien hors programme : aucun intermédiaire du cycle nommé.
+ * Formes du lexique (shared/lexique/lexique.js) : acide pyruvique = 3 billes de carbone, CO2, NAD (cyan), FAD (vert),
+ * ATP (carte dorée), CoA (indigo).
+ */
+const { bulle, protocole } = window.Tableau;
+const { Scene, Chrono, Apparitions, doux, mix } = window.SVTTableau;
+const P = window.SVTPeinture, LX = window.Lexique;
+const $ = id => document.getElementById(id);
+
+/* Les sorties, dans l’ordre où elles apparaissent : [ligne, colonne, instant d’arrivée dans la case] */
+const LIGNES = ['co2', 'nadh', 'fadh2', 'atp'];
+const NOMS = { co2: 'CO₂', nadh: 'NADH,H⁺', fadh2: 'FADH₂', atp: 'ATP' };
+const SORTIES = [
+  ['co2', 1, 3.2], ['nadh', 1, 5.0],
+  ['co2', 2, 9.0], ['co2', 2, 10.2], ['nadh', 2, 12.0], ['nadh', 2, 13.0], ['nadh', 2, 14.0], ['fadh2', 2, 15.8], ['atp', 2, 17.4],
+];
+const PAR_PYR = { co2: 3, nadh: 4, fadh2: 1, atp: 1 };
+const M = { entree: 1.2, co2_acetyl: 3.2, nadh_acetyl: 5.0, acetyl_coa: 6.6, co2_krebs: 10.2, nadh_krebs: 14.0, fadh2_krebs: 15.8, atp_krebs: 17.4,
+  par_pyruvique: 19.6, fois_deux: 22.4, conclusion: 25.0 };
+const FIN = 27;
+const MOTIFS = {
+  entree: 'un acide pyruvique entre dans la matrice', co2_acetyl: 'décarboxylation : 1 CO2', nadh_acetyl: 'déshydrogénation : 1 NADH,H+',
+  acetyl_coa: 'le coenzyme A s’accroche : acétyl-CoA', co2_krebs: 'cycle de Krebs : 2 CO2', nadh_krebs: 'cycle de Krebs : 3 NADH,H+',
+  fadh2_krebs: 'cycle de Krebs : 1 FADH2', atp_krebs: 'cycle de Krebs : 1 ATP', par_pyruvique: 'total pour un acide pyruvique',
+  fois_deux: 'un glucose donne deux acides pyruviques : × 2', conclusion: 'bilan de la matrice pour un glucose',
+};
+
+/* ── Géométrie (cadre 760 × 420) ── */
+const MAT = { x: 14, y: 46, w: 282, h: 360 };
+const SRC = { acetyl: [150, 150], krebs: [155, 300] };            // où naissent les sorties
+const TAB = { x: 310, y: 64, col0: 104, col: 86, ent: 50, lig: 52 };
+const colX = (j) => TAB.x + TAB.col0 + (j - 1) * TAB.col + TAB.col / 2;   // j = 1..4
+const ligY = (i) => TAB.y + TAB.ent + i * TAB.lig + TAB.lig / 2;
+const ENTETES = [['acétyl-', 'CoA'], ['1 tour', 'de Krebs'], ['par acide', 'pyruvique'], ['par glucose', '(× 2)']];
+
+const canvas = $('canvas');
+const scene = Scene(canvas, (c) => { scene.cadre(31); dessiner(c); return c.fin(); });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Suivons un seul acide pyruvique dans la matrice…', reinit: () => ecrit.oublier(),
+  fini: () => 'Pour un glucose, la matrice libère 6 CO2 et donne 8 NADH,H+, 2 FADH2 et 2 ATP.' });
+scene.avancer = chrono.avancer;
+
+function jeton(ctx, type, x, y, a = 1, k = 1) {
+  if (type === 'co2') LX.co2(ctx, x, y, { echelle: 1.25 * k, alpha: a });
+  else if (type === 'nadh') LX.nad(ctx, x, y, { etat: 'reduit', echelle: .78 * k, alpha: a, taille: 17 });
+  else if (type === 'fadh2') LX.fad(ctx, x, y, { etat: 'reduit', echelle: .82 * k, alpha: a, taille: 17 });
+  else LX.atp(ctx, x, y, { echelle: .9 * k, alpha: a, taille: 17 });
+}
+function lueur(ctx, x, y, w, h, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(250,204,21,.20)'; ctx.strokeStyle = 'rgba(250,224,120,.9)'; ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(250,204,21,.8)'; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 8) : ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+
+function dessiner(c) {
+  const t = chrono.t, ctx = c.ctx;
+  /* la matrice peinte */
+  c.direct(() => P.fondMatrice(ctx, MAT.x, MAT.y, MAT.w, MAT.h, { arrondi: 22, cx: 120, cy: 160 }));
+  c.texte('matrice', MAT.x + 14, MAT.y + MAT.h - 14, { couleur: 'cyan', taille: 18 });
+  c.repere('matrice', MAT.x, MAT.y, MAT.w, MAT.h, 'la matrice de la mitochondrie');
+
+  /* l’acide pyruvique entre, perd un CO2, devient acétyl-CoA */
+  const uIn = doux(chrono.part(0.2, 1.2, t));
+  const pyrX = mix(-10, 120, uIn), pyrY = 112;
+  if (t < 6.6) c.direct(() => LX.acidePyruvique(ctx, pyrX + (t > 2.4 ? 0 : 0), pyrY, { echelle: 1.1, alphas: t > 2.4 ? [1, 1, Math.max(0, 1 - chrono.part(2.4, 3.0, t))] : undefined }));
+  else c.direct(() => { LX.chaine(ctx, LX.positionsChaine(2, 118, pyrY, { echelle: 1.1 }), { echelle: 1.1 }); LX.coa(ctx, 172, pyrY, { echelle: .95 }); });
+  if (t >= 5.6 && t < 6.6) { const u = doux(chrono.part(5.6, 6.6, t)); c.direct(() => LX.coa(ctx, mix(250, 172, u), pyrY, { echelle: .95, alpha: u })); }
+  if (t >= 0.9) c.texte(t < 6.6 ? 'acide pyruvique (3 C)' : 'acétyl-CoA (2 C)', 34, 80, { couleur: t < 6.6 ? 'jaune' : 'violet', taille: 17 });
+
+  /* le cycle de Krebs : une roue à la craie */
+  if (t >= 6.8) {
+    ecrit.ecrire(c, 'roue', () => {
+      c.courbe(u => { const a = -Math.PI / 2 + u * Math.PI * 1.8; return [155 + 64 * Math.cos(a), 300 + 52 * Math.sin(a)]; }, 40, { couleur: 'blanc', largeur: 2.6 });
+      const a = -Math.PI / 2 + Math.PI * 1.8; c.fleche(155 + 64 * Math.cos(a - .1), 300 + 52 * Math.sin(a - .1), 155 + 64 * Math.cos(a), 300 + 52 * Math.sin(a), { couleur: 'blanc', tete: 10 });
+      c.texte('cycle de', 155, 296, { couleur: 'jaune', taille: 17, align: 'center' });
+      c.texte('Krebs', 155, 316, { couleur: 'jaune', taille: 17, align: 'center' });
+      c.fleche(118, 130, 140, 236, { couleur: 'violet' });
+    });
+    c.repere('cycle', 85, 240, 140, 120, 'le cycle de Krebs');
+    if (t >= 7.4 && t < 18) { const ang = (t - 7.4) * 1.6; c.direct(() => LX.bille(ctx, 155 + 64 * Math.cos(ang), 300 + 52 * Math.sin(ang), 6, LX.C.carbone)); }
+  }
+
+  /* le tableau des sorties */
+  c.direct(() => P.carte(ctx, TAB.x - 6, TAB.y - 8, TAB.col0 + 4 * TAB.col + 12, TAB.ent + 4 * TAB.lig + 16, { arrondi: 14, alpha: .9 }));
+  ENTETES.forEach(([l1, l2], k) => {
+    const x = colX(k + 1), col = k === 3 ? 'vert' : k === 2 ? 'blanc' : 'jaune';
+    c.texte(l1, x, TAB.y + 16, { couleur: col, taille: 15, align: 'center' }); c.texte(l2, x, TAB.y + 36, { couleur: col, taille: 15, align: 'center' });
+  });
+  for (let j = 1; j <= 3; j++) c.ligne(TAB.x + TAB.col0 + j * TAB.col, TAB.y - 2, TAB.x + TAB.col0 + j * TAB.col, TAB.y + TAB.ent + 4 * TAB.lig, { couleur: 'tresfaible', largeur: 1.4 });
+  c.ligne(TAB.x, TAB.y + TAB.ent - 4, TAB.x + TAB.col0 + 4 * TAB.col, TAB.y + TAB.ent - 4, { couleur: 'faible', largeur: 1.6 });
+  LIGNES.forEach((l, i) => c.direct(() => jeton(ctx, l, l === 'co2' ? TAB.x + 30 : TAB.x + TAB.col0 / 2, ligY(i), 1, 1)));
+  c.texte('CO₂', TAB.x + 56, ligY(0) + 7, { couleur: 'blanc', taille: 18 });
+  c.repere('tableau', TAB.x - 6, TAB.y - 8, TAB.col0 + 4 * TAB.col + 12, TAB.ent + 4 * TAB.lig + 16, 'le tableau des sorties');
+
+  /* chaque sortie : naît à sa source, vole vers sa case, s’y compte en s’allumant */
+  const compte = { co2: [0, 0, 0], nadh: [0, 0, 0], fadh2: [0, 0, 0], atp: [0, 0, 0] };
+  SORTIES.forEach(([l, j, ta], n) => {
+    const i = LIGNES.indexOf(l), src = j === 1 ? SRC.acetyl : SRC.krebs, dst = [colX(j), ligY(i)];
+    const t0 = ta - 1.3;
+    if (t < t0) return;
+    if (t < ta) {
+      const u = doux(chrono.part(t0 + .35, ta, t)), apparait = chrono.part(t0, t0 + .35, t);
+      const x = mix(src[0] + 40, dst[0], u), y = mix(src[1] - (j === 1 ? -6 : 0), dst[1], u) - Math.sin(u * Math.PI) * 30;
+      c.direct(() => jeton(ctx, l, x, y, apparait, 1));
+      return;
+    }
+    compte[l][j - 1] += 1;
+  });
+  LIGNES.forEach((l, i) => {
+    for (const j of [1, 2]) {
+      const v = compte[l][j - 1], x = colX(j), y = ligY(i);
+      const dernier = SORTIES.filter(s => s[0] === l && s[1] === j).map(s => s[2]);
+      if (v > 0) {
+        const recent = Math.max(0, 1 - (t - dernier[v - 1]) / 1.2);
+        c.direct(() => lueur(ctx, x - TAB.col / 2 + 5, y - TAB.lig / 2 + 5, TAB.col - 10, TAB.lig - 10, .55 + .45 * recent));
+        ecrit.ecrire(c, `n_${l}_${j}_${v}`, () => c.texte(String(v), x, y + 8, { couleur: 'blanc', taille: 24, align: 'center', gras: true }));
+      } else if (t >= (j === 1 ? M.acetyl_coa : M.atp_krebs + .4)) {
+        ecrit.ecrire(c, `z_${l}_${j}`, () => c.texte('0', x, y + 8, { couleur: 'faible', taille: 22, align: 'center' }));
+      }
+    }
+  });
+  if (t >= 6.6) c.repere('colonne_acetyl', colX(1) - TAB.col / 2, TAB.y, TAB.col, TAB.ent + 4 * TAB.lig, 'la colonne acétyl-CoA');
+  if (t >= M.atp_krebs) c.repere('colonne_krebs', colX(2) - TAB.col / 2, TAB.y, TAB.col, TAB.ent + 4 * TAB.lig, 'la colonne d’un tour de Krebs');
+
+  /* par acide pyruvique : la somme, ligne par ligne (allumée une à une) */
+  LIGNES.forEach((l, i) => {
+    const ti = M.par_pyruvique - 1.4 + i * .45;
+    if (t < ti) return;
+    const x = colX(3), y = ligY(i);
+    c.direct(() => lueur(ctx, x - TAB.col / 2 + 5, y - TAB.lig / 2 + 5, TAB.col - 10, TAB.lig - 10, .5 + .5 * Math.max(0, 1 - (t - ti) / 1.2)));
+    ecrit.ecrire(c, `p_${l}`, () => c.texte(String(PAR_PYR[l]), x, y + 8, { couleur: 'blanc', taille: 24, align: 'center', gras: true }));
+  });
+  if (t >= M.par_pyruvique) c.repere('par_pyruvique', colX(3) - TAB.col / 2, TAB.y, TAB.col, TAB.ent + 4 * TAB.lig, 'le total par acide pyruvique');
+
+  /* × 2 pour un glucose */
+  if (t >= M.fois_deux - 1.6) {
+    ecrit.ecrire(c, 'x2', () => {
+      c.fleche(colX(3) + 22, TAB.y + TAB.ent + 4 * TAB.lig + 24, colX(4) - 22, TAB.y + TAB.ent + 4 * TAB.lig + 24, { couleur: 'vert' });
+      c.texte('× 2', (colX(3) + colX(4)) / 2, TAB.y + TAB.ent + 4 * TAB.lig + 50, { couleur: 'vert', taille: 20, align: 'center', gras: true });
+    });
+    LIGNES.forEach((l, i) => {
+      const ti = M.fois_deux - 1.2 + i * .4;
+      if (t < ti) return;
+      const x = colX(4), y = ligY(i);
+      c.direct(() => lueur(ctx, x - TAB.col / 2 + 5, y - TAB.lig / 2 + 5, TAB.col - 10, TAB.lig - 10, .6 + .4 * Math.max(0, 1 - (t - ti) / 1.2)));
+      ecrit.ecrire(c, `g_${l}`, () => c.texte(String(2 * PAR_PYR[l]), x, y + 8, { couleur: 'vert', taille: 26, align: 'center', gras: true }));
+    });
+    c.repere('par_glucose', colX(4) - TAB.col / 2, TAB.y, TAB.col, TAB.ent + 4 * TAB.lig, 'le total pour un glucose');
+  }
+
+  /* la conclusion */
+  if (t >= M.conclusion - .6) {
+    ecrit.ecrire(c, 'conclusion', () => {
+      c.texte('1 glucose → 2 acide pyruvique → 2 tours de Krebs', 310, 382, { couleur: 'jaune', taille: 17 });
+      c.texte('6 CO₂ = 2 (acétyl-CoA) + 4 (Krebs)', 310, 406, { couleur: 'vert', taille: 17 });
+    });
+    c.repere('conclusion', 304, 362, 450, 52, 'la conclusion');
+  }
+}
+
+function ceQuiSeVoit() {
+  const t = chrono.t;
+  const passes = Object.entries(M).filter(([, v]) => v <= t + 1e-6).sort((a, b) => a[1] - b[1]);
+  const dernier = passes.length ? MOTIFS[passes[passes.length - 1][0]] : 'la matrice, vide';
+  return `t = ${t.toFixed(1)} s. ${dernier}. Tableau : acétyl-CoA 1 CO2, 1 NADH,H+ ; un tour 2 CO2, 3 NADH,H+, 1 FADH2, 1 ATP ; par acide pyruvique 3, 4, 1, 1 ; par glucose 6 CO2, 8 NADH,H+, 2 FADH2, 2 ATP (chaque case s’écrit à son instant).`;
+}
+
+$('run').addEventListener('click', () => chrono.clic());
+const commandes = ['start', 'reset', 'pause', 'resume', 'set_time', 'play_until'];
+const config = { id: 'banque_svt1_compteur_matrice', version: '1.0', title: 'Le bilan de la matrice, compté sortie par sortie', variants: [{ id: 'matrice', label: 'acétyl-CoA et cycle de Krebs' }], commands: commandes,
+  command_schema: { set_time: { time_s: `0..${FIN}` }, play_until: { moment: Object.keys(M).join(' | '), time_s: 'ou un instant en s' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Un acide pyruvique dans la matrice : formation de l’acétyl-CoA (CH3-CO-COOH + CoA-H + NAD+ → CH3-CO-CoA + CO2 + NADH,H+) : 1 CO2, 1 NADH,H+. Un tour du cycle de Krebs : 2 CO2, 3 NADH,H+, 1 FADH2, 1 ATP. Par acide pyruvique : 3 CO2, 4 NADH,H+, 1 FADH2, 1 ATP. Un glucose donne deux acides pyruviques : × 2 → 6 CO2, 8 NADH,H+, 2 FADH2, 2 ATP.',
+  etat: () => ({ simulation_status: chrono.statut(), ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'matrice', time_s: +chrono.t.toFixed(2), parameters: {}, moments: M }),
+  progression: () => chrono.t / FIN,
+  executer: (cmd, p) => ({ start: chrono.start, reset: chrono.reset, pause: chrono.pause, resume: chrono.resume, set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p) })[cmd]?.() });
+window.Tableau.explication && window.Tableau.explication({ matrice: [
+  { repere: 'matrice', texte: 'Tout se passe dans la matrice de la mitochondrie.' },
+  { repere: 'colonne_acetyl', texte: 'Formation de l’acétyl-CoA : 1 CO2 et 1 NADH,H+.' },
+  { repere: 'colonne_krebs', texte: 'Un tour de Krebs : 2 CO2, 3 NADH,H+, 1 FADH2, 1 ATP.' },
+  { repere: 'par_glucose', texte: 'Pour un glucose, deux acides pyruviques : on multiplie par 2.' }] });
+bulle($('feedback'), 'Combien de CO2, de NADH,H+, de FADH2 et d’ATP sortent de la matrice ?');
+setTimeout(() => { if (!chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+window.__sim = { chrono, scene, M };
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

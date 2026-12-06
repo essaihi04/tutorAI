@@ -650,5 +650,29 @@
     fer2: [176, 222, 168, .42], phenolphtaleine: [236, 72, 153, .62] };
   const BBT = { jaune: [246, 206, 42, .62], vert: [64, 168, 84, .6], bleu: [44, 96, 208, .64] };
 
-  window.Lexique.chimie = Object.assign(Peint, Labo, { ion, IONS, phmetre, ecranPH, sonde, appareil, conductimetre: appareil, cellule, bulles, SOLUTIONS, BBT, rgba, eclair, sombre });
+
+  /** La BURETTE graduée 0 → 50 mL (0 en haut) — versée le 5 décembre 2026 (le README relevait « burette en 5 versions » ;
+   *  celle-ci est Mat.burette de chimie/acides-bases-tableau/dosage.html, mot pour mot). Bu = { x, yH, yR, yp } : axe,
+   *  haut de la graduation, robinet, pointe ; V : volume déjà versé (mL) ; col : teinte du titrant (soude par défaut). */
+  const SOUDE = [112, 194, 248, .38];
+  function burette(ctx, Bu, V, a = 1, col = SOUDE) {
+    // 06/12/2026 (intégration) : deux burettes versées le même jour ; celle-ci remplace l'autre dans Lexique.chimie.
+    // Les pages de la banque de main l'appellent avec { col } : les deux appels sont acceptés.
+    if (col && !Array.isArray(col)) col = col.col || SOUDE;
+    const { x, yH, yR, yp } = Bu, k = (yR - yH) / 50;
+    ctx.save(); ctx.globalAlpha = a;
+    const yl = yH + clamp(V, 0, 50) * k;
+    const g = ctx.createLinearGradient(x - 5, 0, x + 5, 0); g.addColorStop(0, rgba(sombre(col, .1), 1.6)); g.addColorStop(.5, rgba(eclair(col, .4), 1.2)); g.addColorStop(1, rgba(col, 1.8));
+    ctx.fillStyle = g; ctx.fillRect(x - 5, yl, 10, yR - yl);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 5, yl); ctx.lineTo(x + 5, yl); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(x - 6.5, yH - 6, 13, yR - yH + 6, 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,238,250,.5)'; ctx.lineWidth = 1;
+    for (let v = 0; v <= 50; v += 5) { const gy = yH + v * k; ctx.beginPath(); ctx.moveTo(x - 6, gy); ctx.lineTo(x - (v % 10 ? 2 : 0), gy); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 2, yH, 2, yR - yH);
+    ctx.fillStyle = '#3b4148'; ctx.fillRect(x - 3.5, yR, 7, 9); ctx.fillStyle = '#c7ccd2'; ctx.fillRect(x - 12, yR + 2.5, 24, 4);
+    ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x - 2, yR + 9); ctx.lineTo(x - .7, yp); ctx.moveTo(x + 2, yR + 9); ctx.lineTo(x + .7, yp); ctx.stroke();
+    ctx.restore();
+    return yl;
+  }
+  window.Lexique.chimie = Object.assign(Peint, Labo, { burette, SOUDE, ion, IONS, phmetre, ecranPH, sonde, appareil, conductimetre: appareil, cellule, bulles, SOLUTIONS, BBT, rgba, eclair, sombre });
 })();

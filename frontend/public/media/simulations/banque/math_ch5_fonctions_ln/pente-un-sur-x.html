@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La pente de ln en x vaut 1/x</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche la courbe de ln et sa tangente en un point M qu’on fait glisser ; à droite, la pente de cette tangente reportée en hauteur dessine la courbe de 1 sur x"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Fonctions logarithmiques » (math_ch5_fonctions_ln), compétences K1 (ln’ = 1/x, ln croissante)
+ * et K6 (dériver avec ln). Simulation : à gauche la courbe de ln et sa tangente au point M d’abscisse a (poignée) avec le
+ * triangle de pente (1 en horizontal, 1/a en vertical) ; à droite, la pente reportée en hauteur : en balayant a, les hauteurs
+ * dessinent la courbe de x ↦ 1/x. Même échelle dans les deux repères : la barre orange a la même longueur des deux côtés.
+ * Vue : ?vue=balayage (param a). Moments : courbe_ln, balayage, point, triangle, report, formule, croissante.
+ * Repères : tangente, triangle, report, formule, croissante.
+ */
+const fr = MathsTableau.fr, R = Lexique.maths.ROLES, ln = Math.log;
+const GA = { x0: 40, y0: 70, w: 300, h: 250, xmin: 0, xmax: 6, ymin: -2.2, ymax: 2.2,
+  gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], gy: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2']], nomx: 'x', nomy: 'y' };
+const GB = { x0: 430, y0: 70, w: 300, h: 250, xmin: 0, xmax: 6, ymin: -0.6, ymax: 3.8,
+  gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], gy: [[1, '1'], [2, '2'], [3, '3']], nomx: 'x', nomy: 'y' };
+
+/** Le triangle de pente au point (a ; ln a) : 1 vers la droite (vers la gauche si on sort du repère), puis 1/a en hauteur. */
+function triangle(c, G, a, o = {}) {
+  const m = 1 / a, gauche = a + 1 > G.xmax - .1;
+  const [x1, y1] = gauche ? [a - 1, ln(a) - m] : [a, ln(a)];
+  const [x2, y2] = [x1 + 1, y1];
+  const [x3, y3] = [x2, y1 + m];
+  c.ligne(G.X(x1), G.Y(y1), G.X(x2), G.Y(y2), { couleur: 'blanc', largeur: 1.8, duree: o.duree });
+  c.ligne(G.X(x2), G.Y(y2), G.X(x3), G.Y(y3), { couleur: R.tangente, largeur: 4.5, duree: o.duree });
+  if (o.etiquettes) {
+    c.texte('1', G.X((x1 + x2) / 2), G.Y(y1) + 20, { couleur: 'blanc', taille: 17, align: 'center' });
+    c.texte('⟦1|a⟧', G.X(x2) + 8, G.Y(y1 + m / 2) + 6, { couleur: R.tangente, taille: 18 });
+  }
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_pente', titre: 'Fonctions logarithmiques',
+  texte: 'Simulation à la craie : à gauche la courbe de ln, sa tangente en M(a ; ln a) et le triangle de pente (1 horizontalement, 1/a verticalement) ; à droite la pente reportée en hauteur au point (a ; 1/a) : en faisant glisser M, ces hauteurs dessinent la courbe de 1/x. Donc (ln x)’ = 1/x > 0 : ln est strictement croissante sur ]0 ; +∞[',
+  vues: {
+    balayage: {
+      titre: 'La pente de ln en x vaut ⟦1|x⟧',
+      params: { a: { min: 0.4, max: 5.6, pas: 0.1, defaut: 2, sens: 'l’abscisse a du point M sur la courbe de ln' } },
+      dessiner(c, K) {
+        K.titre('La pente de ln en x vaut ⟦1|x⟧');
+        const A = K.axes(GA);
+        K.anime(1.2, p => LnAjouts.courbeFine(c, A, ln, 0, 5.9, p, { couleur: R.courbe, singulier: 'gauche' }));
+        c.texte('ln', A.X(5.5), A.Y(ln(5.5)) + 30, { couleur: R.courbe, taille: 21, align: 'center' });
+        const B = K.axes(GB);
+        c.texte('pente de la tangente en x', B.X(0.25), B.Y(3.8) - 22, { couleur: R.tangente, taille: 17 });
+        K.marque('courbe_ln');
+        c.pause(.3);
+        // le balayage : M glisse de 0,4 à 5,6, la tangente suit, la hauteur 1/a dessine la courbe de droite
+        K.anime(4.2, p => {
+          const a = 0.4 + 5.2 * p;
+          LnAjouts.courbeFine(c, B, x => 1 / x, 0.4, a, 1, { couleur: R.courbe2 });
+          if (p < 1) {
+            Lexique.maths.tangente(c, A, a, ln(a), 1 / a, { demi: 60 });
+            MathsTableau.pastille(c, A.X(a), A.Y(ln(a)), true, R.point);
+            c.ligne(B.X(a), B.Y(0), B.X(a), B.Y(1 / a), { couleur: R.tangente, largeur: 4.5 });
+            MathsTableau.pastille(c, B.X(a), B.Y(1 / a), true, R.point);
+          }
+        });
+        c.texte('y = ⟦1|x⟧', B.X(1.05), B.Y(1.75), { couleur: R.courbe2, taille: 19 });
+        K.marque('balayage');
+        c.pause(.3);
+        // arrêt sur le point réglé
+        const a = K.P.a, m = 1 / a;
+        K.rond(A, a, ln(a), true, R.point);
+        c.texte('M', A.X(a) - 18, A.Y(ln(a)) - 10, { couleur: R.point, taille: 18 });
+        Lexique.maths.tangente(c, A, a, ln(a), m, { demi: 70 });
+        c.repere('tangente', A.X(a) - 40, A.Y(ln(a)) - 40, 80, 80, 'la tangente en M');
+        K.marque('point');
+        c.pause(.3);
+        triangle(c, A, a, { etiquettes: true });
+        c.repere('triangle', A.X(a) - 10, A.Y(ln(a) + m) - 16, A.X(a + 1) - A.X(a) + 50, A.Y(ln(a) - m) - A.Y(ln(a) + m) + 32, 'le triangle de pente : 1 en avant, 1/a en hauteur');
+        K.marque('triangle');
+        c.pause(.3);
+        c.ligne(B.X(a), B.Y(0), B.X(a), B.Y(m), { couleur: R.tangente, largeur: 4.5 });
+        K.rond(B, a, m, true, R.point);
+        c.texte('a = ' + fr(a, 1) + ' : pente ⟦1|a⟧ ≈ ' + fr(m, 2), B.X(a) + (a > 3.4 ? -12 : 12), B.Y(m) - 30, { couleur: R.tangente, taille: 17, align: a > 3.4 ? 'right' : 'left', duree: 1.4 });   // durée fixe : les moments ne bougent pas avec a
+        c.repere('report', B.X(a) - 12, B.Y(m) - 50, 160, B.Y(0) - B.Y(m) + 56, 'la pente 1/a reportée en hauteur');
+        K.marque('report');
+        c.pause(.4);
+        c.rect(120, 352, 236, 46, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        c.texte('(ln x)’ = ⟦1|x⟧', 238, 384, { couleur: 'vert', taille: 22, align: 'center' });
+        c.repere('formule', 120, 352, 236, 46, '(ln x)’ = 1/x');
+        K.marque('formule');
+        c.pause(.3);
+        c.texte('⟦1|x⟧ > 0 sur ]0 ; +∞[ ⇒ ln strictement croissante', 380, 384, { couleur: 'vert', taille: 18, max: 370 });
+        c.repere('croissante', 376, 356, 374, 40, '1/x > 0 donc ln est strictement croissante');
+        K.marque('croissante');
+      },
+      poignees: K => { const A = K.grille(GA); return [{ id: 'a', x: A.X(K.P.a), y: A.Y(ln(K.P.a)), bouger: (px) => ({ a: A.inv(px, 0)[0] }) }]; },
+      lecture: K => `M d’abscisse a = ${fr(K.P.a, 1)} : la tangente a pour pente 1/a ≈ ${fr(1 / K.P.a, 2)}, la hauteur du point de la courbe de 1/x.`,
+      decrire: K => ({
+        courbe_ln: 'Deux repères : à gauche la courbe de ln en cyan ; à droite un repère vide titré « pente de la tangente en x ».',
+        balayage: 'Un point jaune glisse sur la courbe de ln avec sa tangente orange ; à droite une barre orange de hauteur égale à la pente monte puis descend, et son sommet dessine en violet la courbe y = 1/x.',
+        point: `Le point M(${fr(K.P.a, 1)} ; ln ${fr(K.P.a, 1)}) et sa tangente orange.`,
+        triangle: `Le triangle de pente sous la tangente : 1 en horizontal (blanc), 1/a ≈ ${fr(1 / K.P.a, 2)} en vertical (orange).`,
+        report: `À droite, la même barre orange en x = ${fr(K.P.a, 1)}, jusqu’au point (a ; 1/a) de la courbe de 1/x ; écrit « a = ${fr(K.P.a, 1)} : pente 1/a ≈ ${fr(1 / K.P.a, 2)} ».`,
+        formule: 'En bas, encadré vert « (ln x)’ = 1/x ».',
+        croissante: 'À côté : « 1/x > 0 sur ]0 ; +∞[ ⇒ ln strictement croissante ».',
+      }),
+      motifs: { courbe_ln: 'les deux repères', balayage: 'la pente reportée', point: 'le point M', triangle: 'le triangle de pente', report: 'la hauteur 1/a', formule: 'la dérivée de ln', croissante: 'ln croissante' },
+      explication: [
+        { repere: 'triangle', texte: 'Sous la tangente en M : on avance de 1, on monte de 1/a. La pente vaut 1/a.' },
+        { repere: 'report', texte: 'On reporte cette pente en hauteur à droite : on tombe sur la courbe de 1/x.' },
+        { repere: 'formule', texte: 'Donc la dérivée de ln est 1/x.' },
+        { repere: 'croissante', texte: '1/x est positif sur ]0 ; +∞[ : ln est strictement croissante.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

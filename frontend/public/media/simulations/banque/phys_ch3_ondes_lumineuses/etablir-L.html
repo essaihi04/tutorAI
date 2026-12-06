@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Établir L = 2λD/a — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-lumineuses-tableau/lumiere.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage de diffraction vu de dessus : le triangle rectangle fente – centre de l'écran – bord de la tache centrale s'allume, puis la démonstration de L = 2λD/a s'écrit étape par étape à côté, avec une application numérique"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-lumineuses-tableau/commun.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026) — Établir L = 2λD/a, la démonstration jouée SUR le triangle du montage.
+ * Chaque étape allume ce qu'elle utilise sur la figure (côté D, côté L/2, angle θ) et écrit sa ligne à côté :
+ * tan θ = (L/2)/D = L/(2D) → θ petit : tan θ ≈ θ → θ = L/(2D) ; or θ = λ/a → L = 2λD/a ; application avec les valeurs
+ * du cours (λ = 650 nm, a = 0,10 mm, D = 2,0 m → L = 2,6 cm). Angle exagéré sur le dessin (dit à la craie).
+ */
+const { Peint, Anim } = window.BanqueOL;
+const R = { x: 10, y: 34, w: 450, h: 252 }, YC = 160, XL = 22, XF = 128, XE = 426, LPX = 150, LAM = 650;
+const A = Anim({
+  id: 'banque_ol_etablir_L', titre: 'Établir L = 2λD/a', canvas: document.getElementById('canvas'), bouton: 'Lancer',
+  moments: [
+    ['allume', 1.4, 'le laser éclaire la fente : la lumière s’étale sur l’écran'],
+    ['triangle', 4.2, 'le triangle rectangle : côté D, côté L/2, angle θ'],
+    ['tan', 7.2, 'tan θ = opposé/adjacent : opposé L/2, adjacent D, donc tan θ = L/(2D)'],
+    ['petit_angle', 10.2, 'θ est petit et en radian : tan θ ≈ θ, donc θ = L/(2D)'],
+    ['diffraction', 13.2, 'la diffraction donne aussi θ = λ/a'],
+    ['egalite', 15.8, 'deux écritures du même angle : L/(2D) = λ/a'],
+    ['resultat', 18.6, 'on isole L : L = 2λD/a'],
+    ['application', 22.2, 'application : λ = 650 nm, a = 0,10 mm, D = 2,0 m → L = 2,6 cm'],
+    ['piege', 25.2, 'piège : tout en mètre, θ en radian'],
+    ['fin', 26.6, 'fin, tout est écrit'],
+  ],
+  accueil: 'Lance : on cherche L, la largeur de la tache centrale.',
+  finMessage: () => 'L = 2λD/a = 2,6 cm : la tache s’élargit si λ ou D augmente, se resserre si a augmente.',
+  texte: 'Démonstration de L = 2λD/a sur le montage vu de dessus (angle exagéré) : triangle rectangle (côté D, côté L/2, angle θ), tan θ = L/(2D), θ petit tan θ ≈ θ, θ = λ/a, d’où L = 2λD/a ; application λ = 650 nm, a = 0,10 mm, D = 2,0 m → L = 2,6 cm.',
+  ceQuiSeVoit: A => {
+    const m = ['À gauche : le montage vu de dessus (laser rouge 650 nm, fente de largeur a, écran à la distance D ; angle exagéré).'];
+    if (A.vu('allume')) m.push('La lumière s’étale derrière la fente ; la tache centrale de largeur L éclaire l’écran.');
+    if (A.vu('triangle')) m.push('Le triangle rectangle est allumé : côté D (orange) de la fente au centre de l’écran, côté L/2 (orange) sur l’écran, angle θ (rose) à la fente.');
+    const l = [];
+    if (A.vu('tan')) l.push('tan θ = opposé/adjacent = L/(2D)');
+    if (A.vu('petit_angle')) l.push('θ petit : tan θ ≈ θ ; θ = L/(2D)');
+    if (A.vu('diffraction')) l.push('or θ = λ/a');
+    if (A.vu('egalite')) l.push('L/(2D) = λ/a');
+    if (A.vu('resultat')) l.push('L = 2λD/a (encadré vert)');
+    if (A.vu('application')) l.push('données λ = 650 nm, a = 0,10 mm, D = 2,0 m ; L = (2 × 650·10⁻⁹ × 2,0)/(0,10·10⁻³) = 2,6·10⁻² m = 2,6 cm');
+    if (A.vu('piege')) l.push('⚠ tout en mètre ; θ en radian');
+    if (l.length) m.push('Écrit à droite et en bas : ' + l.join(' ; ') + '.');
+    return m.join(' ');
+  },
+  explication: { principale: [
+    { repere: 'triangle', texte: 'Le triangle rectangle : D est le côté adjacent, L sur deux le côté opposé à θ.' },
+    { repere: 'tan', texte: 'tan θ = L sur deux D.' },
+    { repere: 'petit_angle', texte: 'θ est petit, en radian : tan θ est presque égal à θ.' },
+    { repere: 'theta', texte: 'La diffraction donne θ = λ sur a.' },
+    { repere: 'resultat', texte: 'On égalise et on isole L : L = deux λ D sur a.' },
+    { repere: 'application', texte: 'Tout en mètre : L = 2,6 centimètres.' },
+  ] },
+  dessiner(c, A) {
+    const S = A.S, M = A.M;
+    const l = A.part(.3, .8), Lpx = LPX;
+    c.direct(() => {
+      const ctx = c.ctx;
+      ctx.save(); Peint.rr(ctx, R, 10); ctx.clip(); Peint.salle(ctx, R);
+      Peint.faisceau(ctx, XL + 68, XF, YC, LAM, l);
+      Peint.eventail(ctx, XF, YC, XE, 120, LAM, Lpx, 10, l);
+      Peint.ecranTranche(ctx, XE, YC, 118, LAM, Lpx, l);
+      Peint.fente(ctx, XF, YC, 10, 108, LAM, l);
+      Peint.laser(ctx, XL, YC, LAM, l);
+      ctx.restore();
+    });
+    // les légendes du montage (écrites dès l'ouverture)
+    c.texte('Vue de dessus (angle exagéré)', R.x + 6, 24, { couleur: 'jaune', taille: 19 });
+    c.texte('laser', XL + 34, YC - 24, { couleur: 'blanc', taille: 17, align: 'center' });
+    c.texte('fente', XF, R.y + 22, { couleur: 'blanc', taille: 17, align: 'center' });
+    c.texte('écran', XE - 8, R.y + 22, { couleur: 'blanc', taille: 17, align: 'center' });
+    c.cote(XF, R.y + R.h + 22, XE, R.y + R.h + 22, '', { couleur: 'orange', largeur: 2 });
+    c.texte('D', (XF + XE) / 2, R.y + R.h + 48, { couleur: 'orange', taille: 21, align: 'center' });
+    c.texte('a', XF - 20, YC - 14, { couleur: 'cyan', taille: 19, align: 'center' });
+    c.repere('figure', R.x, R.y, R.w, R.h, 'le montage vu de dessus');
+    // le triangle (allumé à son moment)
+    const yb = YC - Lpx / 2;
+    A.ecrit(c, M.triangle - 2.2, () => {
+      c.ligne(XF, YC, XE, YC, { couleur: 'orange', largeur: 3 });
+      c.ligne(XE - 10, YC, XE - 10, yb, { couleur: 'orange', largeur: 3 });
+      c.ligne(XF, YC, XE - 10, yb, { couleur: 'rose', largeur: 2.6 });
+      c.trait([[XE - 22, YC], [XE - 22, YC - 12], [XE - 10, YC - 12]], { couleur: 'blanc', largeur: 1.6 });
+      const ang = Math.atan2(YC - yb, XE - 10 - XF), r = 92, pts = [];
+      for (let i = 0; i <= 14; i++) { const a = ang * i / 14; pts.push([XF + r * Math.cos(a), YC - r * Math.sin(a)]); }
+      c.trait(pts, { couleur: 'rose', largeur: 2.2 });
+      c.texte('θ', XF + r + 10, YC - 8, { couleur: 'rose', taille: 22 });
+      c.texte('⟦L|2⟧', XE + 8, (YC + yb) / 2 + 6, { couleur: 'orange', taille: 20 });
+    });
+    if (A.vu('triangle')) c.repere('triangle', XF, yb - 6, XE - XF + 30, YC - yb + 12, 'le triangle rectangle');
+    // la démonstration, à droite
+    const X = 486;
+    const ligne = (nom, y, s, o = {}) => { A.ecrit(c, M[nom] - 1.9, () => c.texte(s, X, y, { taille: 21, couleur: 'blanc', ...o })); if (A.vu(nom)) c.repere(o.repere || nom, X - 6, y - 30, 268, 44, s.replace(/⟦([^|]*)\|([^⟧]*)⟧/g, '$1/$2')); };
+    ligne('tan', 58, 'tan θ = ⟦opposé|adjacent⟧ = ⟦L|2D⟧');
+    ligne('petit_angle', 104, 'θ petit (rad) : tan θ ≈ θ', { couleur: 'jaune', taille: 19 });
+    A.ecrit(c, M.petit_angle - .6, () => c.texte('θ = ⟦L|2D⟧', X, 146, { taille: 21, couleur: 'blanc' }));
+    ligne('diffraction', 196, 'or θ = ⟦λ|a⟧', { couleur: 'jaune', repere: 'theta' });
+    ligne('egalite', 246, '⟦L|2D⟧ = ⟦λ|a⟧');
+    if (S.fait || S.t >= M.resultat - 1.9) A.ecrit(c, M.resultat - 1.9, () => {
+      c.rect(X - 10, 266, 170, 52, { couleur: 'vert', fond: 'vert', fondAlpha: .1, largeur: 2 });
+      c.texte('L = ⟦2λD|a⟧', X + 6, 300, { taille: 25, couleur: 'vert' });
+    });
+    if (A.vu('resultat')) c.repere('resultat', X - 10, 266, 170, 52, 'L = 2λD/a');
+    A.ecrit(c, M.piege - 1.6, () => c.texte('⚠ tout en mètre ; θ en radian', X - 4, 344, { taille: 18, couleur: 'rose' }));
+    // l'application, en bas
+    A.ecrit(c, M.application - 3.2, () => {
+      c.texte('λ = 650 nm = 650·10⁻⁹ m ; a = 0,10 mm = 0,10·10⁻³ m ; D = 2,0 m', 14, 368, { taille: 17, couleur: 'blanc' });
+      const s = 'L = ⟦2 × 650·10⁻⁹ × 2,0|0,10·10⁻³⟧', w = c.largeurTexte(s, 20);
+      c.texte(s, 14, 404, { taille: 20, couleur: 'blanc' });
+      c.texte('= 2,6·10⁻² m = 2,6 cm', 24 + w, 404, { taille: 21, couleur: 'vert' });
+    });
+    if (A.vu('application')) c.repere('application', 8, 348, 520, 70, 'l’application numérique');
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

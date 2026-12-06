@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La distance à la limite est une suite géométrique</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les points (n ; uₙ) de uₙ₊₁ = ½uₙ + 2 et la droite y = 4 ; l’écart de chaque point à la droite est divisé par 2 à chaque rang : vₙ = uₙ − 4 est géométrique de raison ½ ; on glisse u₀"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script>
+/*
+ * Banque des visuels — cours « Suites numériques » (math_ch3_suites_numeriques), 04/12/2026.
+ * La suite auxiliaire (SU5) vue sur le graphe : uₙ₊₁ = ½uₙ + 2, ℓ = 4 (½ℓ + 2 = ℓ), vₙ = uₙ − 4.
+ * L'écart vertical de chaque point (n ; uₙ) à la droite y = 4 vaut |vₙ| et il est divisé par 2 à chaque rang :
+ * vₙ₊₁ = ½vₙ. Poignée : u₀ (glisser le premier point verticalement, de −2 à 10). Tout est calculé.
+ */
+const { fr } = MathsTableau;
+const L = 4, Q = 0.5, f = u => Q * u + 2, NB = 7;
+const OPT = { x0: 60, y0: 70, w: 380, h: 300, xmin: -0.4, xmax: 7.6, ymin: -2.4, ymax: 10.4,
+  gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7']], gy: [[-2, '−2'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10']], nomx: 'n', nomy: '' };
+const termes = u0 => { const U = [u0]; for (let i = 0; i < NB; i++) U.push(f(U[i])); return U; };
+const signe = v => (v > 1e-9 ? 'au-dessus' : v < -1e-9 ? 'au-dessous' : 'sur');
+
+MathsTableau.page({ net: true,
+  id: 'banque_su_distance_limite', titre: 'La distance à la limite',
+  texte: 'Suite auxiliaire : uₙ₊₁ = ½uₙ + 2, ℓ = 4 ; les points (n ; uₙ) et la droite y = 4 ; l’écart de chaque point à la droite, |vₙ| avec vₙ = uₙ − 4, est divisé par 2 à chaque rang : vₙ₊₁ = ½vₙ, vₙ = v₀(½)ⁿ, uₙ = 4 + v₀(½)ⁿ, limite 4 ; poignée : u₀',
+  vues: {
+    distance: {
+      titre: 'L’écart à ℓ est divisé par 2 à chaque rang',
+      params: { u0: { min: -2, max: 10, pas: 0.5, defaut: 10, sens: 'premier terme u₀ (glisser le premier point)' } },
+      dessiner(c, K) {
+        const U = termes(K.P.u0), v0 = K.P.u0 - L;
+        c.texte('u_{n+1} = ⟦1|2⟧ u_n + 2,   v_n = u_n − 4', 20, 36, { couleur: 'jaune', taille: 23 });
+        const G = K.axes(OPT);
+        Lexique.maths.asymptote(c, G, { y: L });
+        c.texte('y = 4', G.X(7.6) + 8, G.Y(L) + 6, { couleur: 'blanc', taille: 17 });
+        c.repere('limite', G.X(0), G.Y(L) - 8, G.w, 16, 'la droite y = 4');
+        K.marque('droite');
+        // les points, l'un après l'autre
+        for (let n = 0; n <= NB; n++) { c.point(G.X(n), G.Y(U[n]), n === 0 ? 6 : 5, n === 0 ? 'orange' : 'cyan'); c.pause(.15); }
+        c.texte('u_0', G.X(0) + 12, G.Y(U[0]) + (v0 >= 0 ? -6 : 20), { couleur: 'orange', taille: 18 });
+        c.repere('u0', G.X(0) - 14, G.Y(U[0]) - 14, 28, 28, 'u₀ : glisse-le');
+        K.marque('points');
+        c.pause(.3);
+        // les écarts, allumés un par un, avec leur valeur
+        for (let n = 0; n <= 4; n++) {
+          const v = U[n] - L;
+          if (Math.abs(v) < 1e-9) continue;
+          MathsTableau.lueur(c, 'orange', () => c.ligne(G.X(n), G.Y(L), G.X(n), G.Y(U[n]), { couleur: 'orange', largeur: 3 }), .8);
+          if (Math.abs(G.Y(U[n]) - G.Y(L)) > 22) c.texte(fr(Math.abs(v), 3), G.X(n) + 8, (G.Y(L) + G.Y(U[n])) / 2 + 6, { couleur: 'orange', taille: 17 });
+          c.pause(.35);
+        }
+        c.repere('ecarts', G.X(0) - 6, Math.min(G.Y(U[0]), G.Y(L)) - 4, G.X(4) - G.X(0) + 40, Math.abs(G.Y(U[0]) - G.Y(L)) + 8, 'les écarts |vₙ|');
+        K.marque('ecarts');
+        c.pause(.3);
+        // le calcul, à droite
+        const xt = 512;
+        if (Math.abs(v0) < 1e-9) {
+          K.lignes(xt, 100, [
+            { t: 'u_0 = 4 : v_0 = 0', couleur: 'blanc', taille: 21 },
+            { t: 'tous les termes valent 4', couleur: 'vert', taille: 21, moment: 'calcul' },
+          ], 38);
+          K.marque('retour'); K.marque('conclusion');
+          return;
+        }
+        K.lignes(xt, 92, [
+          { t: 'v_{n+1} = u_{n+1} − 4', couleur: 'blanc', taille: 21 },
+          { t: '= ⟦1|2⟧ u_n + 2 − 4', couleur: 'blanc', taille: 21, inter: 50 },
+          { t: '= ⟦1|2⟧ (u_n − 4) = ⟦1|2⟧ v_n', couleur: 'vert', taille: 22, inter: 50, moment: 'calcul' },
+        ], 40);
+        c.repere('raison', xt - 6, 160, 250, 44, 'vₙ₊₁ = ½ vₙ : géométrique');
+        c.pause(.3);
+        K.lignes(xt, 250, [
+          { t: 'v_0 = u_0 − 4 = ' + fr(v0, 2), couleur: 'blanc', taille: 21 },
+          { t: 'u_n = 4 ' + (v0 >= 0 ? '+ ' : '− ') + fr(Math.abs(v0), 2) + ' × 0,5^{n}', couleur: 'vert', taille: 21, inter: 50, moment: 'retour' },
+          { t: '−1 < ⟦1|2⟧ < 1 :  lim u_n = 4', couleur: 'vert', taille: 21, moment: 'limite' },
+        ], 42);
+        K.marque('conclusion');
+      },
+      poignees(K) { const G = K.grille(OPT); return [{ id: 'u0', x: G.X(0), y: G.Y(K.P.u0), bouger: (x, y) => ({ u0: G.inv(x, y)[1] }) }]; },
+      lecture: K => { const U = termes(K.P.u0), v0 = K.P.u0 - L; return Math.abs(v0) < 1e-9 ? 'u₀ = 4 : tous les termes valent 4.' : `u₀ = ${fr(K.P.u0, 1)} : v₀ = ${fr(v0, 1)}, écarts ${fr(Math.abs(v0), 2)} ; ${fr(Math.abs(v0) / 2, 2)} ; ${fr(Math.abs(v0) / 4, 3)}… divisés par 2 ; les points sont ${signe(v0)} de la droite y = 4 et s’en rapprochent.`; },
+      decrire: K => {
+        const v0 = K.P.u0 - L;
+        return {
+          droite: 'Un repère ; la droite y = 4 en pointillé blanc.',
+          points: `Les points (n ; uₙ) de n = 0 à 7 ; u₀ = ${fr(K.P.u0, 1)} en orange, les autres en cyan, ${signe(v0)} de la droite.`,
+          ecarts: `Les écarts verticaux à la droite y = 4 sont allumés en orange un par un : ${fr(Math.abs(v0), 2)}, ${fr(Math.abs(v0) / 2, 2)}, ${fr(Math.abs(v0) / 4, 3)}… chaque écart est la moitié du précédent.`,
+          calcul: 'Écrit : vₙ₊₁ = uₙ₊₁ − 4 = ½uₙ + 2 − 4 = ½(uₙ − 4) = ½vₙ (en vert).',
+          retour: `Écrit : v₀ = u₀ − 4 = ${fr(v0, 2)} ; uₙ = 4 ${v0 >= 0 ? '+' : '−'} ${fr(Math.abs(v0), 2)} × 0,5ⁿ.`,
+          limite: 'Écrit : −1 < ½ < 1, donc lim uₙ = 4.',
+        };
+      },
+      motifs: { points: 'les termes', ecarts: 'les écarts à la droite y = 4', calcul: 'vₙ₊₁ = ½ vₙ', retour: 'uₙ en fonction de n', limite: 'la limite' },
+      explication: [{ repere: 'ecarts', texte: 'Chaque écart à la droite y = 4 est la moitié du précédent.' }, { repere: 'raison', texte: 'C’est exactement vₙ₊₁ = ½ vₙ.' }, { repere: 'u0', texte: 'Glisse u₀ : l’écart change, la raison reste ½.' }],
+      finale: 'vₙ₊₁ = ½ vₙ : la distance à 4 est divisée par 2 à chaque rang.',
+    },
+  },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

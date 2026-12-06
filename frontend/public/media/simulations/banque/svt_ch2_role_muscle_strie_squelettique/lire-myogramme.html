@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lire un myogramme au curseur — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="../../svt/role_muscle_strie_squelettique-tableau/muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Myogramme d’une secousse musculaire avec un curseur vertical que l’on glisse le long du temps : à chaque position, le temps, l’amplitude et la phase (latence, contraction, relâchement) sont lus ; les dents de la ligne du temps s’allument une à une"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until set_parameters">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="../../svt/role_muscle_strie_squelettique-tableau/commun.js"></script>
+<script src="../../svt/role_muscle_strie_squelettique-tableau/recit.js"></script>
+<script src="../../svt/role_muscle_strie_squelettique-tableau/myogramme.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours svt_ch2_role_muscle_strie_squelettique, compétence C1 (lire un myogramme).
+ * Autre approche que myographe.html (le montage puis la secousse qui s’écrit) : ici l’élève LIT lui-même la courbe
+ * avec un curseur vertical qu’il glisse le long du temps (poignée jaune) ; à chaque position : t, amplitude, phase.
+ * Les dents de la ligne du temps (1 dent = 0,01 s) entre S et le curseur s’allument une à une, numérotées (règle 16).
+ * Modèle EXACT du cours (myogramme.js, window.Myogramme) : latence 0,01 s, contraction 0,04 s, relâchement 0,05 s,
+ * amplitude 20 mm ; durée totale 0,10 s.
+ * Lecture automatique (Lancer, ou ?lecture=auto) : le curseur va à la fin de la latence, au sommet, au retour au repos,
+ * puis le bilan s’écrit. Moments : latence 3 ; sommet 6,5 ; retour 10 ; bilan 12 ; fin 12,5.
+ * Commandes : start, pause, resume, reset, set_time, play_until {moment}, set_parameters {t_s: 0..0,12}.
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, fr, doux } = window.MuscleRecit;
+const MG = window.Myogramme;
+const $ = id => document.getElementById(id);
+const LAT = MG.LAT, CON = MG.CON, REL = MG.REL, AMP = MG.AMP, TFIN = LAT + CON + REL;
+const M = { latence: 3, sommet: 6.5, retour: 10, bilan: 12 };
+const FIN = 12.5;
+const MOTIFS = { latence: 'fin de la latence : t = 0,01 s, la courbe commence à monter', sommet: 'le sommet : t = 0,05 s, amplitude 20 mm',
+  retour: 'retour au repos : t = 0,10 s', bilan: 'les trois durées et l’amplitude' };
+/* Trajet automatique du curseur : [début, fin, t de départ, t d’arrivée] (secondes de la scène → secondes du myogramme). */
+const TRAJET = [[0.8, 3, 0, LAT], [3.6, 6.5, LAT, LAT + CON], [7.1, 10, LAT + CON, TFIN]];
+const PHASES = {
+  latence: { nom: 'latence', couleur: 'orange', teinte: '251,146,60' },
+  contraction: { nom: 'contraction', couleur: 'rose', teinte: '244,114,182' },
+  relachement: { nom: 'relâchement', couleur: 'bleu', teinte: '96,165,250' },
+  apres: { nom: 'retour au repos', couleur: 'blanc', teinte: '226,232,240' },
+};
+const S = { manuel: null };        // t (s du myogramme) posé à la main, sinon null (trajet automatique)
+function tAuto(t) {
+  let v = 0;
+  for (const [a, b, d, f] of TRAJET) { if (t >= b) v = f; else if (t > a) return d + (f - d) * doux((t - a) / (b - a)); }
+  return v;
+}
+const tCurseur = () => (S.manuel != null ? S.manuel : tAuto(chrono.t));
+const amp = tc => MG.secousse(tc);
+const phaseDe = tc => (tc <= 1e-9 ? 'latence' : MG.phase(tc));
+
+let G = null, GEO = null;
+function disposer(L) {
+  const xr = Math.round(L * 0.6);
+  G = { x0: 96, px: (xr - 60 - 96) / 0.12, y0: 286, py: 8.4 };
+  GEO = { xa: 96, xb: xr - 40, ySig: 334, yDents: 372, xr: xr + 4, wr: L - xr - 16 };
+}
+
+function dessiner(c) {
+  scene.cadre(31);
+  disposer(scene.L);
+  const tc = tCurseur(), ph = phaseDe(tc), x = MG.X(G, tc), yC = MG.Y(G, amp(tc));
+  const T = Math.max(14, Math.round(GEO.wr / 13));
+  // Bandes des phases (peintes, très légères, sous la craie) : elles apparaissent quand le curseur les a parcourues.
+  c.direct(() => {
+    const g = c.ctx, haut = MG.Y(G, 24);
+    for (const [k, a, b] of [['latence', 0, LAT], ['contraction', LAT, LAT + CON], ['relachement', LAT + CON, TFIN]]) {
+      const vu = Math.min(b, Math.max(a, tc));
+      if (vu <= a) continue;
+      g.fillStyle = `rgba(${PHASES[k].teinte},.13)`; g.fillRect(MG.X(G, a), haut, MG.X(G, vu) - MG.X(G, a), G.y0 - haut);
+    }
+  });
+  // Axes, courbe, signal et ligne du temps : écrits une fois, à la craie.
+  MG.axes(c, G, { xa: GEO.xa, xb: GEO.xb, haut: MG.Y(G, 26), mm: [[0, '0'], [5, '5'], [10, '10'], [15, '15'], [20, '20']],
+    t: [[0, '0'], [0.05, '0,05'], [0.1, '0,10']], titreMm: 'amplitude (mm)', titreMmX: GEO.xa + 8, titreMmAlign: 'left', titreT: 't (s)', taille: 15 });
+  MG.courbe(c, G, MG.secousse, 0, 0.12, { couleur: 'cyan', largeur: 3 });
+  c.texte('S', MG.X(G, 0) + 8, GEO.ySig - 14, { couleur: 'jaune', taille: 17, gras: true });
+  MG.signal(c, G, GEO.ySig, GEO.xa, GEO.xb, [0], 1);
+  MG.ligneTemps(c, G, GEO.yDents, GEO.xa, GEO.xb, 0.01);
+  c.texte('1 dent = 0,01 s', GEO.xb, GEO.ySig - 10, { couleur: 'faible', taille: 15, align: 'right' });
+  c.repere('courbe', GEO.xa, MG.Y(G, 22), GEO.xb - GEO.xa, G.y0 - MG.Y(G, 22), 'la secousse : la courbe du myogramme');
+  c.repere('signal', GEO.xa, GEO.ySig - 22, GEO.xb - GEO.xa, 26, 'le signal d’excitation S, à t = 0');
+  c.repere('temps', GEO.xa, GEO.yDents - 12, GEO.xb - GEO.xa, 20, 'la ligne du temps : 1 dent = 0,01 s');
+
+  // Les dents déjà parcourues s’allument, une à une, avec leur numéro (comptage, règle 16).
+  const n = Math.min(12, Math.floor(tc / 0.01 + 1e-6)), d = 0.01 * G.px;
+  c.direct(() => {
+    for (let k = 0; k < n; k++) {
+      const xk = MG.X(G, k * 0.01);
+      window.MuscleTableau.lueur(c, xk + 1, GEO.yDents - 11, d - 2, 14, { vive: k === n - 1 });
+      if (n <= 10 || k % 2 === 1 || k === n - 1) c.texte(String(k + 1), xk + d / 2, GEO.yDents - 16, { couleur: 'jaune', taille: 15, align: 'center', gras: k === n - 1 });
+    }
+  });
+  if (n > 0) c.repere('dents', GEO.xa, GEO.yDents - 30, n * d, 34, `${n} dent${n > 1 ? 's' : ''} comptée${n > 1 ? 's' : ''} depuis S`);
+
+  // Marques fixes laissées par la lecture automatique (fin de latence, sommet, retour).
+  const marques = [['latence', LAT, 'orange'], ['sommet', LAT + CON, 'rose'], ['retour', TFIN, 'bleu']];
+  for (const [k, tm, col] of marques) {
+    if (chrono.t < M[k]) continue;
+    ecrit.ecrire(c, 'marque_' + k, () => c.ligne(MG.X(G, tm), G.y0, MG.X(G, tm), GEO.yDents - 2, { couleur: col, largeur: 1.6, pointille: [5, 5] }));
+  }
+
+  // Le curseur (peint, au-dessus de la craie fixe) : trait vertical jaune, point sur la courbe, poignée en bas.
+  c.direct(() => {
+    const g = c.ctx;
+    g.save(); g.strokeStyle = 'rgba(250,204,21,.85)'; g.lineWidth = 2; g.setLineDash([6, 5]);
+    g.beginPath(); g.moveTo(x, MG.Y(G, 25)); g.lineTo(x, GEO.yDents + 6); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(250,204,21,.9)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(GEO.xa, yC); g.lineTo(x, yC); g.setLineDash([3, 4]); g.stroke(); g.setLineDash([]);
+    const rg = g.createRadialGradient(x - 2, yC - 2, 1, x, yC, 8); rg.addColorStop(0, '#fffbe6'); rg.addColorStop(1, '#eab308');
+    g.fillStyle = rg; g.shadowColor = '#facc15'; g.shadowBlur = 10; g.beginPath(); g.arc(x, yC, 7, 0, 7); g.fill();
+    // poignée : une goutte dorée sous la ligne du temps
+    const yp = GEO.yDents + 16, pg = g.createRadialGradient(x - 3, yp - 3, 1, x, yp, 11); pg.addColorStop(0, '#fff7cc'); pg.addColorStop(.6, '#facc15'); pg.addColorStop(1, '#a16207');
+    g.fillStyle = pg; g.shadowBlur = 8; g.beginPath(); g.moveTo(x, yp - 15); g.quadraticCurveTo(x + 11, yp - 4, x + 9, yp + 4); g.arc(x, yp + 3, 9, 0.1, Math.PI - 0.1); g.quadraticCurveTo(x - 11, yp - 4, x, yp - 15); g.fill();
+    g.restore();
+  });
+  c.repere('curseur', x - 14, MG.Y(G, 25), 28, GEO.yDents + 30 - MG.Y(G, 25), 'le curseur : glisse-le le long du temps');
+
+  // Colonne de droite : la lecture au curseur, puis le bilan.
+  const xr = GEO.xr, wr = GEO.wr;
+  c.texte('Lecture au curseur', xr, 58, { couleur: 'jaune', taille: T + 4, max: wr });
+  c.direct(() => {
+    c.texte(`t = ${fr(tc, 3).replace(/0$/, '')} s`, xr, 96, { couleur: 'blanc', taille: T + 2, max: wr });
+    c.texte(`amplitude = ${fr(amp(tc), 1)} mm`, xr, 128, { couleur: 'cyan', taille: T + 2, max: wr });
+    c.texte(`phase : ${PHASES[ph].nom}`, xr, 160, { couleur: PHASES[ph].couleur, taille: T + 2, max: wr, gras: true });
+  });
+  c.repere('lecture', xr - 6, 72, wr, 100, 'la lecture au curseur : t, amplitude, phase');
+  let y = 200;
+  const ligne = (cle, quand, s, col, o = {}) => {
+    if (chrono.t >= quand) { const yy = y; ecrit.ecrire(c, cle, () => c.texte(s, xr, yy, { couleur: col, taille: o.t || T, max: wr, gras: o.g })); c.repere(cle, xr - 6, yy - T, wr, T + 8, s); }
+    y += o.h || (T + 8);
+  };
+  ligne('l_latence', M.latence, 'latence = 0,01 s', 'orange');
+  ligne('l_contraction', M.sommet, 'contraction = 0,04 s', 'rose');
+  ligne('l_relachement', M.retour, 'relâchement = 0,05 s', 'bleu');
+  ligne('l_amplitude', M.bilan, 'amplitude = 20 mm', 'vert', { g: true });
+  ligne('l_duree', M.bilan, 'durée de la secousse = 0,10 s', 'vert', { g: true, h: T + 14 });
+  if (chrono.t >= M.bilan) {
+    const yy = y;
+    ecrit.ecrire(c, 'piege', () => {
+      c.texte('⚠ latence : de S au début de la montée', xr, yy, { couleur: 'rose', taille: T - 2, max: wr });
+    });
+    c.repere('piege', xr - 6, yy - T, wr, T + 8, 'le piège : la latence commence à l’excitation S');
+  }
+  return c.fin();
+}
+
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Le curseur parcourt la secousse…', reinit: () => { ecrit.oublier(); S.manuel = null; },
+  fini: () => 'Latence 0,01 s, contraction 0,04 s, relâchement 0,05 s ; amplitude 20 mm. Glisse le curseur pour relire.' });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = () => { S.manuel = null; chrono.clic(); };
+
+/* La poignée : on attrape le curseur près de son trait vertical, on le glisse le long du temps. */
+window.Tableau.glisser(canvas, {
+  toucher: (px, py) => { const [x, y] = scene.local(px, py); return Math.abs(x - MG.X(G, tCurseur())) < 22 && y > MG.Y(G, 26) && y < GEO.yDents + 34 ? 'curseur' : null; },
+  bouger: (id, px, py) => {
+    const [x] = scene.local(px, py);
+    if (chrono.running) chrono.pause();
+    S.manuel = Math.max(0, Math.min(0.12, (x - G.x0) / G.px)); scene.sale = true;
+  },
+  lacher: () => { const tc = tCurseur(); bulle($('feedback'), `t = ${fr(tc, 3)} s : ${PHASES[phaseDe(tc)].nom}, amplitude ${fr(amp(tc), 1)} mm.`); pont.noter('set_parameters', { t_s: +tc.toFixed(3) }); pont.emettre(); },
+});
+
+function ceQuiSeVoit() {
+  const tc = tCurseur(), ph = phaseDe(tc);
+  const m = [`Myogramme d’une secousse (latence 0,01 s, contraction 0,04 s, relâchement 0,05 s, amplitude 20 mm). Curseur à t = ${fr(tc, 3)} s : amplitude ${fr(amp(tc), 1)} mm, phase ${PHASES[ph].nom} ; ${Math.min(12, Math.floor(tc / 0.01 + 1e-6))} dents allumées depuis S.`];
+  if (chrono.t >= M.latence) m.push('Écrit : latence = 0,01 s.');
+  if (chrono.t >= M.sommet) m.push('Écrit : contraction = 0,04 s.');
+  if (chrono.t >= M.retour) m.push('Écrit : relâchement = 0,05 s.');
+  if (chrono.t >= M.bilan) m.push('Bilan : amplitude 20 mm, durée 0,10 s ; piège : la latence se lit depuis S.');
+  return m.join(' ');
+}
+window.Tableau.explication({ lecture: [
+  { repere: 'signal', texte: 'S : l’instant de l’excitation, t = 0.' },
+  { repere: 'curseur', texte: 'Le curseur : on le glisse, il lit la courbe.' },
+  { repere: 'dents', texte: 'Chaque dent vaut 0,01 s : on les compte depuis S.' },
+  { repere: 'l_latence', texte: 'Une dent avant que la courbe monte : la latence, 0,01 s.' },
+  { repere: 'l_amplitude', texte: 'Du repos au sommet : l’amplitude, 20 mm.' } ] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'banque_svt_ch2_lire_myogramme', version: '1.0', title: 'Lire un myogramme au curseur', variants: [{ id: 'lecture', label: 'secousse et curseur' }], commands: commandes,
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') }, set_parameters: { t_s: '0..0.12 (position du curseur, en s ; pas 0.005)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Myogramme d’une secousse musculaire (modèle du cours) : latence 0,01 s, contraction 0,04 s, relâchement 0,05 s, amplitude 20 mm, durée totale 0,10 s. Un curseur se glisse le long du temps ; les dents de la ligne du temps (0,01 s) s’allument depuis S.',
+  etat: () => ({ simulation_status: chrono.statut(), ce_qui_se_voit: ceQuiSeVoit(), moments: M, time_s: +chrono.t.toFixed(2), parameters: { t_s: +tCurseur().toFixed(3) } }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: () => { S.manuel = null; chrono.start(); }, pause: chrono.pause, resume: chrono.resume, reset: () => { S.manuel = null; chrono.reset(); },
+    set_time: () => chrono.setTime(p), play_until: () => { S.manuel = null; chrono.playUntil(p); },
+    set_parameters: () => { const v = +(p && p.t_s); if (Number.isFinite(v)) { if (chrono.running) chrono.pause(); S.manuel = Math.max(0, Math.min(0.12, v)); scene.sale = true; } } })[cmd]?.() });
+bulle($('feedback'), 'Glisse le curseur jaune le long du temps, ou appuie sur Lancer.');
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

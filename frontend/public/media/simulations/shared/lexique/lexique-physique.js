@@ -9,6 +9,8 @@
  *   Lexique.physique.symboleBobine(c, …)           // symboles à la craie (objet Craie)
  *   Lexique.physique.ondes.corde(ctx, pts)         // ondes : corde, perle, micro, écran d'oscilloscope, trace, front
  *   Lexique.physique.lumiere.couleurDe(λ)          // la couleur d'une radiation (une seule fonction pour tout le site)
+ *   Lexique.physique.lumiere.laser(ctx, …)          // lumière : salle, laser, faisceau, fente, écran, éventail, figure de diffraction
+ *   Lexique.physique.ondes.vibreur(ctx, …)          // aussi : haut-parleur, falaise (écho)
  *   Lexique.physique.GRANDEURS.u_C                 // la couleur de craie d'une grandeur (voir plus bas)
  *   Lexique.physique.MECANIQUE.v                   // mécanique : v⃗ vert, P⃗ rouge, R⃗ bleu, T⃗ orange, F⃗ violet, OM⃗ rose, i⃗ j⃗ cyan…
  *   Lexique.physique.mecanique.autoporteur(ctx, …)  // mécanique : point d'enregistrement, G, table à coussin d'air, autoporteur, règle, chrono
@@ -329,6 +331,117 @@
     if (l < 590) return 'jaune'; if (l < 620) return 'orange'; return 'rouge';
   }
 
+  /* ── Lumière : objets peints (versés le 5 décembre 2026 depuis la banque phys_ch3, copie mot pour mot des scènes de
+   *    physics/ondes-lumineuses-tableau/diffraction.html) : salle sombre, laser, faisceau, fente, écran (tranche et
+   *    face), éventail diffracté, figure de diffraction calculée (sinc²). Fiche : docs/lexique-visuel/lumiere.md. ── */
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  /** Couleur d'une radiation en [r, g, b] de 0 à 1 (jamais plus sombre que 35 % : le violet et le rouge lointain restent visibles). */
+  function rgb(l) { const x = rgbDe(l); const k = Math.max(.35, x.k); return [x.r * k, x.g * k, x.b * k]; }
+  const css = (c, a = 1) => `rgba(${c.map(v => Math.round(clamp01(v) * 255)).join(',')},${a})`;
+  /** Intensité relative d'une fente : u = x / (L/2), extinctions en u = ±1, ±2… */
+  const sinc2 = u => (Math.abs(u) < 1e-9 ? 1 : (Math.sin(Math.PI * u) / (Math.PI * u)) ** 2);
+  /** Éclat peint (centre saturé vers le blanc, pour l'œil). */
+  function eclat(c, I, gain = 1.7) { const B = gain * Math.sqrt(I), sur = .55 * Math.max(0, B - 1); return c.map(v => Math.min(1, v * B + sur)); }
+  const Lum = {
+    rr(ctx, R, r = 8) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(R.x, R.y, R.w, R.h, r); else ctx.rect(R.x, R.y, R.w, R.h); },
+    /** Salle sombre dans le cadre de la vue. */
+    salle(ctx, R, eau = 0) {
+      const g = ctx.createRadialGradient(R.x + R.w / 2, R.y + R.h / 2, 20, R.x + R.w / 2, R.y + R.h / 2, R.w * .7);
+      g.addColorStop(0, 'rgba(14,17,24,.95)'); g.addColorStop(1, 'rgba(5,7,11,.95)');
+      ctx.fillStyle = g; Lum.rr(ctx, R); ctx.fill();
+      if (eau > 0) {                                                    // eau : teinte bleue translucide, reflet
+        ctx.save(); Lum.rr(ctx, R); ctx.clip();
+        const ge = ctx.createLinearGradient(0, R.y, 0, R.y + R.h); ge.addColorStop(0, `rgba(90,170,230,${.30 * eau})`); ge.addColorStop(1, `rgba(20,80,170,${.42 * eau})`);
+        ctx.fillStyle = ge; ctx.fillRect(R.x, R.y, R.w, R.h);
+        ctx.fillStyle = `rgba(255,255,255,${.08 * eau})`; ctx.fillRect(R.x + 6, R.y + 6, 5, R.h - 12);
+        ctx.restore();
+      }
+    },
+    /** Le laser : boîtier ombré, ouverture de la couleur de la radiation (allumé : lueur). */
+    laser(ctx, x, y, lambda, allume, w = 68, h = 26) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+      const gl = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+      gl.addColorStop(0, '#6b7280'); gl.addColorStop(.35, '#374151'); gl.addColorStop(1, '#111827');
+      ctx.fillStyle = gl; Lum.rr(ctx, { x, y: y - h / 2, w, h }, 5); ctx.fill(); ctx.shadowColor = 'transparent';
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 4, y - h / 2 + 2, w - 8, 2);
+      const c = rgb(lambda), o = ctx.createRadialGradient(x + w, y, 0, x + w, y, 9);
+      o.addColorStop(0, allume > 0 ? css(c.map(v => Math.min(1, v + .4)), 1) : '#0b0f14'); o.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = o; ctx.beginPath(); ctx.arc(x + w, y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    },
+    /** Le faisceau du laser, de x0 à x1 (cœur clair et halo). */
+    faisceau(ctx, x0, x1, y, lambda, a = 1) {
+      if (a <= 0 || x1 <= x0) return;
+      const col = rgb(lambda);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const [w, al] of [[12, .16], [5, .55], [2, .9]]) {
+        const g = ctx.createLinearGradient(0, y - w, 0, y + w);
+        g.addColorStop(0, css(col, 0)); g.addColorStop(.5, css(col.map(v => Math.min(1, v + (w < 3 ? .45 : 0))), al * a)); g.addColorStop(1, css(col, 0));
+        ctx.fillStyle = g; ctx.fillRect(x0, y - w, x1 - x0, 2 * w);
+      }
+      ctx.restore();
+    },
+    /** Fente verticale : deux lèvres métalliques séparées de gap (px), centrées en (x, y) ; arêtes éclairées. */
+    fente(ctx, x, y, gap, demi, lambda, eclaire = 0) {
+      ctx.save();
+      const metal = (yy, h) => { const g = ctx.createLinearGradient(x - 4, 0, x + 4, 0); g.addColorStop(0, '#9ca3af'); g.addColorStop(.4, '#4b5563'); g.addColorStop(1, '#1f2937'); ctx.fillStyle = g; ctx.fillRect(x - 4, yy, 8, h); };
+      metal(y - demi, demi - gap / 2); metal(y + gap / 2, demi - gap / 2);
+      if (eclaire > 0) { ctx.fillStyle = css(rgb(lambda).map(v => Math.min(1, v + .3)), .8 * eclaire); ctx.fillRect(x - 5, y - gap / 2 - 9, 2, 9); ctx.fillRect(x - 5, y + gap / 2, 2, 9); }
+      ctx.restore();
+    },
+    /** L'écran vu par la tranche, éclairé par la figure (Lpx : largeur de la tache centrale sur ce dessin). */
+    ecranTranche(ctx, x, y, demi, lambda, Lpx, a = 0) {
+      const ge = ctx.createLinearGradient(x - 3, 0, x + 5, 0);
+      ge.addColorStop(0, '#5b6472'); ge.addColorStop(.5, '#3b414c'); ge.addColorStop(1, '#22262e');
+      ctx.fillStyle = ge; ctx.fillRect(x - 2, y - demi, 7, 2 * demi);
+      if (a > 0) {
+        const c = rgb(lambda);
+        for (let u = -demi; u < demi; u += 1.5) { ctx.fillStyle = css(eclat(c, sinc2(u / (Lpx / 2))), a); ctx.fillRect(x - 3, y + u, 3, 1.6); }
+      }
+    },
+    /** L'éventail diffracté de la fente (xf, y) vers l'écran xe : coins fins de la couleur et de l'éclat de l'écran en face. */
+    eventail(ctx, xf, y, xe, demi, lambda, Lpx, gap, a = 1) {
+      if (a <= 0) return;
+      const c = rgb(lambda), N = 140, pas = 2 * demi / N;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < N; i++) {
+        const y0 = -demi + pas * i, y1 = y0 + pas, I = sinc2(((y0 + y1) / 2) / (Lpx / 2));
+        const col = eclat(c, I, .55).map(v => v * .5 * a);
+        if (col[0] + col[1] + col[2] < .01) continue;
+        ctx.fillStyle = css(col); ctx.beginPath();
+        ctx.moveTo(xf, y - gap * .2); ctx.lineTo(xe, y + y0 - .3); ctx.lineTo(xe, y + y1 + .3); ctx.lineTo(xf, y + gap * .2); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    },
+    /** Figure de diffraction vue de face (fente verticale → figure horizontale), calculée : tache centrale Lpx. */
+    figure(ctx, R, cx, cy, Lpx, lambda, a = 1, epais = 16) {
+      if (a <= 0) return;
+      const c = rgb(lambda), demi = Math.max(cx - R.x, R.x + R.w - cx), NS = 300;
+      ctx.save(); Lum.rr(ctx, R, 4); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(cx - demi, 0, cx + demi, 0);
+      for (let i = 0; i <= NS; i++) { const u = -demi + 2 * demi * i / NS; g.addColorStop(i / NS, css(eclat(c, sinc2(u / (Lpx / 2))), 1)); }
+      ctx.fillStyle = g; const sig = epais / 4;
+      for (let j = -12; j <= 12; j++) { ctx.globalAlpha = a * Math.exp(-(((j * 1.2) / sig) ** 2) / 2); ctx.fillRect(cx - demi, cy + j * 1.2 - .6, 2 * demi, 1.3); }
+      ctx.filter = 'blur(5px)'; ctx.globalAlpha = .35 * a; ctx.fillRect(cx - demi, cy - 7, 2 * demi, 14);
+      ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.restore();
+    },
+    /** La feuille de l'écran vue de face (dans une salle sombre). */
+    feuille(ctx, R, eau = 0) {
+      Lum.salle(ctx, R, eau);
+      const E = { x: R.x + 8, y: R.y + 8, w: R.w - 16, h: R.h - 16 };
+      const gc = ctx.createLinearGradient(E.x, E.y, E.x + E.w, E.y + E.h);
+      gc.addColorStop(0, '#20242c'); gc.addColorStop(.5, '#262a33'); gc.addColorStop(1, '#1a1d24');
+      ctx.save(); ctx.globalAlpha = eau ? .75 : 1; ctx.fillStyle = gc; ctx.fillRect(E.x, E.y, E.w, E.h); ctx.restore();
+      return E;
+    },
+    /** Lueur douce (repère allumé, point compté). */
+    lueur(ctx, x, y, r, couleur = 'rgba(250,204,21,.45)') {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, couleur); g.addColorStop(1, 'rgba(250,204,21,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    },
+  };
+
   /* ── Ondes : objets peints (corde de chanvre, perles, micro, écran d'oscilloscope, trace lumineuse, front sonore) ── */
   const O = {
 
@@ -419,6 +532,52 @@
       if (r <= 2) return;
       ctx.save(); ctx.lineCap = 'round';
       for (const [w, a] of [[9, .12], [4.5, .3], [1.8, .9]]) { ctx.strokeStyle = `rgba(${couleur},${a * alpha})`; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, a0, a1); ctx.stroke(); }
+      ctx.restore();
+    },
+
+    /* Versés le 5 décembre 2026 depuis la banque (phys_ch1, phys_ch2) : un seul dessin pour ces objets. */
+    /** Le VIBREUR de la corde (physics/ondes-periodiques-tableau/corde.html, peindreVibreur) : boîtier, haut-parleur,
+     *  voyant (vert allumé), guide, tige et pince. xs : abscisse de la tige (S) ; ys : ordonnée de la pince ; haut : dessus du boîtier. */
+    vibreur(ctx, xs, ys, haut, allume = true) {
+      const bx = xs - 64, bw = 76, bh = 44, rr = O.rr;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(ctx, bx + 4, haut + 6, bw, bh, 7); ctx.fill();
+      const g = ctx.createLinearGradient(0, haut, 0, haut + bh);
+      g.addColorStop(0, '#9aa6b2'); g.addColorStop(.45, '#5d6873'); g.addColorStop(1, '#2b3239');
+      ctx.fillStyle = g; rr(ctx, bx, haut, bw, bh, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1; ctx.stroke();
+      const cx = bx + 24, cy = haut + bh / 2, hp = ctx.createRadialGradient(cx - 3, cy - 3, 1, cx, cy, 13);
+      hp.addColorStop(0, '#59636e'); hp.addColorStop(.7, '#15191d'); hp.addColorStop(1, '#a9b4bf');
+      ctx.fillStyle = hp; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = allume ? '#4ade80' : '#334155'; ctx.beginPath(); ctx.arc(bx + bw - 13, haut + 11, 3.2, 0, Math.PI * 2); ctx.fill();
+      if (allume) { ctx.fillStyle = 'rgba(74,222,128,.25)'; ctx.beginPath(); ctx.arc(bx + bw - 13, haut + 11, 6.5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#1f252b'; ctx.fillRect(xs - 6, haut - 4, 12, 5);                     // le guide de la tige
+      const tg = ctx.createLinearGradient(xs - 2.5, 0, xs + 2.5, 0);
+      tg.addColorStop(0, '#6b7280'); tg.addColorStop(.5, '#f1f5f9'); tg.addColorStop(1, '#6b7280');
+      ctx.fillStyle = tg; ctx.fillRect(xs - 2.2, ys, 4.4, haut - ys);                        // la tige
+      ctx.fillStyle = '#22282e'; rr(ctx, xs - 5, ys - 5, 10, 10, 2.5); ctx.fill();         // la pince qui tient la corde
+      ctx.restore();
+    },
+    /** Le HAUT-PARLEUR peint (physics/ondes-tableau/national.html, peindreHP) : boîtier et pavillon ; sens 1 → émet vers la droite. */
+    hautParleur(ctx, x, y, sens = 1, k = 1.3) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(sens * k, k);
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; O.rr(ctx, -14, -15, 22, 34, 4); ctx.fill();
+      ctx.fillStyle = O.lin(ctx, 0, -16, 0, 16, [[0, '#6b7280'], [.5, '#374151'], [1, '#111827']]); O.rr(ctx, -18, -18, 20, 36, 4); ctx.fill();
+      ctx.fillStyle = O.lin(ctx, 2, 0, 16, 0, [[0, '#9ca3af'], [1, '#374151']]);
+      ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(16, -18); ctx.lineTo(16, 18); ctx.lineTo(2, 9); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    },
+    /** Une FALAISE (paroi rocheuse qui renvoie l'écho) : bloc de roche ombré, strates, face gauche verticale en x. */
+    falaise(ctx, x, yHaut, yBas, w = 46) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x + 6, yHaut + 8, w, yBas - yHaut);
+      const g = ctx.createLinearGradient(x, 0, x + w, 0);
+      g.addColorStop(0, '#d6c3a0'); g.addColorStop(.25, '#a88a62'); g.addColorStop(1, '#5b4630');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x, yHaut + 6); ctx.lineTo(x + w * .4, yHaut); ctx.lineTo(x + w, yHaut + 4); ctx.lineTo(x + w, yBas); ctx.lineTo(x, yBas); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,40,20,.45)'; ctx.lineWidth = 1;
+      for (let yy = yHaut + 18; yy < yBas - 4; yy += 17) { ctx.beginPath(); ctx.moveTo(x + 2, yy); ctx.quadraticCurveTo(x + w / 2, yy + 4, x + w - 2, yy - 2); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,245,220,.35)'; ctx.fillRect(x, yHaut + 6, 2.5, yBas - yHaut - 6);
       ctx.restore();
     },
     };
@@ -701,7 +860,7 @@
     condensateur: Peint.chimique, interrupteur: Peint.levier, appareilACadran: Peint.cadran,
     symboleBobine, symboleBobineV, symboleCondo,
     ondes: O,
-    lumiere: { rgbDe, couleurDe, nomCouleur },
+    lumiere: Object.assign(Lum, { rgbDe, couleurDe, nomCouleur, rgb, css, sinc2, eclat }),
     GRANDEURS,
     MECANIQUE, POINTILLE_TRAJECTOIRE, ECRITURE, mecanique: Meca,
   });

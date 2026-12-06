@@ -97,7 +97,8 @@ def test_le_bloc_dit_l_approche_et_interdit_le_dessin_improvise():
     choisis = banque.candidats("limite", _items_d_essai(), competence="d/K1")
     bloc = banque.bloc_prompt(choisis, {"d_abord": "manipulable", "sinon": "croquis"})
     assert "simulation à manipuler" in bloc and "croquis légendé" in bloc
-    assert "JAMAIS de courbe" in bloc and "d'abord avec CET élève" in bloc
+    # 06/12/2026 : la règle couvre aussi les croquis (en mode libre, seule la banque dessine)
+    assert "JAMAIS de croquis, de courbe" in bloc and "d'abord avec CET élève" in bloc
 
 
 def test_asymptote_verticale_la_banque_propose_une_figure_de_la_competence():

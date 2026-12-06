@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le taux d’accroissement, h de plus en plus petit — dérivabilité en un point</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Repère à la craie et tableau des valeurs du taux d’accroissement pour h = 1 ; 0,5 ; 0,1 ; 0,01 : chaque valeur s’allume à son tour, la sécante pivote, la limite se lit"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/commun/compter.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (04/12/2026), cours math_ch2_derivation_etude_fonctions, compétences K1 (dérivabilité en un point,
+ * à droite et à gauche) et K2 (interprétation : tangente, demi-tangentes, point anguleux, demi-tangente verticale).
+ * Approche NUMÉRIQUE : on calcule le taux d’accroissement pour h = 1 ; 0,5 ; 0,1 ; 0,01 (à droite : x_0 + h, à gauche :
+ * x_0 − h), chaque valeur s’allume à son tour dans le tableau (règle 16 : compter en allumant), la sécante (AM) pivote
+ * sur le repère, puis on lit la limite et on l’interprète. Toutes les valeurs et toutes les droites sont CALCULÉES.
+ * Vues :
+ *   derivable : f(x) = x², x_0 = 1 ; taux à droite 2 + h, à gauche 2 − h → 2 : f′(1) = 2, tangente y = 2x − 1.
+ *   anguleux  : f(x) = |x² − 1|, x_0 = 1 ; à droite 2 + h → 2, à gauche −2 + h → −2 : point anguleux A(1 ; 0).
+ *   verticale : f(x) = √x, x_0 = 0 ; à droite seulement, h = 1 ; 0,25 ; 0,01 ; 0,0001 : taux 1/√h = 1 ; 2 ; 10 ; 100 → +∞ :
+ *               pas dérivable à droite en 0, demi-tangente verticale dirigée vers le haut.
+ * Au tableau, f′ s’écrit f' (la police de la craie dessine « ′ » vide).
+ * Moments : repere, courbe, point_a, formule, d_1…d_4 (et g_1…g_4), limites, conclusion, interpretation.
+ */
+const { fr } = MathsTableau;
+const temps = (c) => (Number.isFinite(c.t) ? c.t : Infinity);
+const doux = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : (1 - Math.cos(Math.PI * u)) / 2);
+
+const VUES = {
+  derivable: {
+    titre: 'f(x) = x² en x_0 = 1 : les deux côtés donnent 2',
+    f: (x) => x * x, x0: 1, nomA: 'A(1 ; 1)',
+    hs: [1, 0.5, 0.1, 0.01], gauche: true,
+    tauxD: (h) => 2 + h, tauxG: (h) => 2 - h,
+    G: { x0: 46, y0: 52, w: 320, h: 330, xmin: -0.6, xmax: 2.4, ymin: -0.9, ymax: 5.2, gx: [[1, '1'], [2, '2']], gy: [[1, '1'], [2, '2'], [4, '4']] },
+    nomCourbe: '(C_f) : y = x²', lCourbe: [-0.5, 4.6],
+    limD: '→ 2', limG: '→ 2',
+    conclusion: [
+      { t: "f'_d(1) = f'_g(1) = 2", couleur: 'blanc', taille: 19 },
+      { t: "f est dérivable en 1 :  f'(1) = 2", couleur: 'vert', taille: 20, cadre: 'vert' },
+    ],
+    interpretation: { t: 'tangente en A :  y = 2x − 1', couleur: 'orange', taille: 19 },
+  },
+  anguleux: {
+    titre: 'f(x) = |x² − 1| en x_0 = 1 : deux limites différentes',
+    f: (x) => Math.abs(x * x - 1), x0: 1, nomA: 'A(1 ; 0)',
+    hs: [1, 0.5, 0.1, 0.01], gauche: true,
+    tauxD: (h) => 2 + h, tauxG: (h) => -2 + h,
+    G: { x0: 46, y0: 52, w: 320, h: 330, xmin: -0.7, xmax: 2.4, ymin: -0.8, ymax: 4.2, gx: [[1, '1'], [2, '2']], gy: [[1, '1'], [2, '2'], [3, '3']] },
+    nomCourbe: '(C_f) : y = |x² − 1|', lCourbe: [-0.6, 3.85],
+    limD: '→ 2', limG: '→ −2',
+    conclusion: [
+      { t: "f'_d(1) = 2  ≠  f'_g(1) = −2", couleur: 'blanc', taille: 19 },
+      { t: "f n'est pas dérivable en 1", couleur: 'vert', taille: 20, cadre: 'vert' },
+    ],
+    interpretation: { t: 'A : point anguleux (deux demi-tangentes)', couleur: 'orange', taille: 18 },
+  },
+  verticale: {
+    titre: 'f(x) = √x en x_0 = 0, à droite : le taux part vers +∞',
+    f: (x) => (x >= 0 ? Math.sqrt(x) : NaN), x0: 0, nomA: 'O(0 ; 0)',
+    hs: [1, 0.25, 0.01, 0.0001], gauche: false,
+    tauxD: (h) => 1 / Math.sqrt(h),
+    G: { x0: 46, y0: 52, w: 320, h: 330, xmin: -0.25, xmax: 1.55, ymin: -0.25, ymax: 1.55, gx: [[1, '1']], gy: [[1, '1']], origine: false },
+    nomCourbe: '(C_f) : y = √x', lCourbe: [0.95, 1.36],
+    limD: '→ +∞',
+    conclusion: [
+      { t: 'lim ⟦√x − 0|x − 0⟧ = lim ⟦1|√x⟧ = +∞  (x → 0⁺)', couleur: 'blanc', taille: 18 },
+      { t: "f n'est pas dérivable à droite en 0", couleur: 'vert', taille: 19, cadre: 'vert' },
+    ],
+    interpretation: { t: 'demi-tangente verticale en O, vers le haut', couleur: 'orange', taille: 18 },
+  },
+};
+
+/* Segment de la droite de pente m passant par (xa ; ya), pour x dans [xl ; xr], coupé au cadre du repère (en px). */
+function segment(G, xa, ya, m, xl, xr) {
+  let x1 = Math.max(xl, G.xmin), x2 = Math.min(xr, G.xmax);
+  if (Math.abs(m) > 1e-9) {
+    const xA = xa + (G.ymin - ya) / m, xB = xa + (G.ymax - ya) / m;
+    x1 = Math.max(x1, Math.min(xA, xB)); x2 = Math.min(x2, Math.max(xA, xB));
+  }
+  if (!(x2 > x1)) return null;
+  return [G.X(x1), G.Y(ya + m * (x1 - xa)), G.X(x2), G.Y(ya + m * (x2 - xa))];
+}
+
+function vue(id) {
+  const D = VUES[id];
+  const f = D.f, x0 = D.x0, y0 = f(x0);
+  const taux = (x) => (f(x) - y0) / (x - x0);
+  const cols = D.gauche ? { h: 452, d: 572, g: 690 } : { h: 486, d: 650 };
+  const XT = 404, YT0 = 172, PAS = 33;      // tableau : colonne gauche, première ligne, interligne
+  return {
+    titre: D.titre,
+    dessiner(c, K) {
+      const t = temps(c);
+      c.texte(D.titre, 20, 30, { couleur: 'jaune', taille: 20, max: 720 });
+      const G = K.axes(D.G); K.marque('repere');
+      K.anime(1.6, (p) => K.courbePart(G, f, id === 'verticale' ? 0 : D.G.xmin + 0.02, D.G.xmax - 0.02, p, { couleur: 'cyan' }));
+      c.texte(D.nomCourbe, G.X(D.lCourbe[0]), G.Y(D.lCourbe[1]), { couleur: 'cyan', taille: 18 });
+      c.repere('courbe', G.x0, G.y0, G.w, G.h, 'la courbe de f');
+      K.marque('courbe');
+      c.pause(.2); K.rond(G, x0, y0, true, 'jaune');
+      c.texte(D.nomA, G.X(x0) + 10, G.Y(y0) + 24, { couleur: 'jaune', taille: 18 });
+      c.repere('point_a', G.X(x0) - 14, G.Y(y0) - 14, 100, 44, 'le point ' + D.nomA);
+      K.marque('point_a');
+
+      // La formule du taux, puis l'en-tête du tableau.
+      c.pause(.3);
+      c.texte(`taux = ⟦f(x_0 + h) − f(x_0)|h⟧`, XT, 68, { couleur: 'jaune', taille: 20 });
+      c.repere('formule', XT - 4, 40, 300, 50, 'le taux d’accroissement');
+      c.texte('h', cols.h, YT0 - 34, { couleur: 'blanc', taille: 18, align: 'center' });
+      c.texte(D.gauche ? 'à droite' : 'taux (h > 0)', cols.d, YT0 - 34, { couleur: 'orange', taille: 18, align: 'center' });
+      if (D.gauche) c.texte('à gauche', cols.g, YT0 - 34, { couleur: 'bleu', taille: 18, align: 'center' });
+      const xfin = D.gauche ? 750 : 730;
+      c.ligne(XT + 8, YT0 - 24, xfin, YT0 - 24, { couleur: 'faible', largeur: 1.2 });
+      c.ligne((cols.h + cols.d) / 2 - 8, YT0 - 54, (cols.h + cols.d) / 2 - 8, YT0 + PAS * 4 + 4, { couleur: 'faible', largeur: 1.2 });
+      if (D.gauche) c.ligne((cols.d + cols.g) / 2, YT0 - 54, (cols.d + cols.g) / 2, YT0 + PAS * 4 + 4, { couleur: 'faible', largeur: 1.2 });
+      c.repere('tableau', XT, YT0 - 56, xfin - XT, PAS * 4 + 62, 'le tableau des taux');
+      K.marque('formule');
+
+      // Chaque ligne : M glisse (à droite), la valeur s'allume ; puis M' (à gauche).
+      const glisses = [];   // { cote, t0, dur, de, a }
+      let xd = x0 + D.hs[0] * 1.6, xg = x0 - D.hs[0] * 1.6;
+      D.hs.forEach((h, i) => {
+        const y = YT0 + PAS * i;
+        c.pause(.35);
+        glisses.push({ cote: 'd', t0: c.cur, dur: .9, de: i ? xd : x0 + h, a: x0 + h }); xd = x0 + h;
+        K.anime(.9, () => {});
+        c.texte(fr(h, 4), cols.h, y, { couleur: 'blanc', taille: 18, align: 'center' });
+        MathsCompte.allumer(c, { x: cols.d - 46, y: y - 20, w: 92, h: 25 }, null, { couleur: 'orange', numero: false });
+        c.texte(fr(D.tauxD(h), 2), cols.d, y, { couleur: 'orange', taille: 19, align: 'center' });
+        c.repere('d_' + (i + 1), cols.d - 52, y - 24, 104, 32, `taux à droite pour h = ${fr(h, 4)} : ${fr(D.tauxD(h), 2)}`);
+        K.marque('d_' + (i + 1));
+        if (D.gauche) {
+          c.pause(.3);
+          glisses.push({ cote: 'g', t0: c.cur, dur: .9, de: i ? xg : x0 - h, a: x0 - h }); xg = x0 - h;
+          K.anime(.9, () => {});
+          MathsCompte.allumer(c, { x: cols.g - 46, y: y - 20, w: 92, h: 25 }, null, { couleur: 'bleu', numero: false });
+          c.texte(fr(D.tauxG(h), 2), cols.g, y, { couleur: 'bleu', taille: 19, align: 'center' });
+          c.repere('g_' + (i + 1), cols.g - 52, y - 24, 104, 32, `taux à gauche pour h = ${fr(h, 4)} : ${fr(D.tauxG(h), 2)}`);
+          K.marque('g_' + (i + 1));
+        }
+      });
+
+      // Les limites.
+      c.pause(.4);
+      const yl = YT0 + PAS * 4 + 22;
+      c.texte('h → 0', cols.h, yl, { couleur: 'jaune', taille: 18, align: 'center' });
+      c.texte(D.limD, cols.d, yl, { couleur: 'orange', taille: 21, align: 'center' });
+      if (D.gauche) c.texte(D.limG, cols.g, yl, { couleur: 'bleu', taille: 21, align: 'center' });
+      c.repere('limites', XT, yl - 24, xfin - XT, 34, 'les limites du taux');
+      K.marque('limites');
+
+      // Conclusion.
+      c.pause(.4);
+      let yc = yl + 44;
+      D.conclusion.forEach((l, i) => {
+        if (i) c.pause(.3);
+        c.texte(l.t, XT, yc, { couleur: l.couleur, taille: l.taille, max: 340 });
+        if (l.cadre) { const w = Math.min(348, c.largeurTexte(l.t, l.taille) + 16); c.rect(XT - 8, yc - l.taille - 4, w, l.taille + 14, { couleur: l.cadre, arrondi: 6, largeur: 1.5 }); }
+        yc += /⟦/.test(l.t) ? 46 : 36;
+      });
+      c.repere('conclusion', XT - 8, yl + 14, 352, yc - yl - 24, 'la conclusion');
+      K.marque('conclusion');
+
+      // L'interprétation géométrique, sur le repère.
+      c.pause(.4);
+      const tI = c.cur;
+      K.anime(1, (p) => {
+        const L = (id === 'verticale') ? 0 : 1;
+        if (id === 'derivable') { const s = segment(G, x0, y0, 2, -0.4, 2.3); if (s) c.ligne(s[0], s[1], s[0] + (s[2] - s[0]) * p, s[1] + (s[3] - s[1]) * p, { couleur: 'orange', largeur: 3 }); }
+        if (id === 'anguleux') {
+          const sd = segment(G, x0, y0, 2, x0, 2.4), sg = segment(G, x0, y0, -2, -0.4, x0);
+          if (sd) c.ligne(sd[0], sd[1], sd[0] + (sd[2] - sd[0]) * p, sd[1] + (sd[3] - sd[1]) * p, { couleur: 'orange', largeur: 3 });
+          if (sg) c.ligne(sg[2], sg[3], sg[2] + (sg[0] - sg[2]) * p, sg[3] + (sg[1] - sg[3]) * p, { couleur: 'orange', largeur: 3 });
+        }
+        if (id === 'verticale') c.fleche(G.X(0), G.Y(0), G.X(0), G.Y(0) - (G.Y(0) - G.Y(1.45)) * Math.max(.05, p), { couleur: 'orange', largeur: 3 });
+        return L;
+      });
+      c.texte(D.interpretation.t, XT, yc + 4, { couleur: D.interpretation.couleur, taille: D.interpretation.taille, max: 346 });
+      c.repere('interpretation', XT - 4, yc - 20, 350, 32, D.interpretation.t);
+      K.marque('interpretation');
+
+      // Les sécantes : la dernière en couleur, les précédentes en gris ; M et M' sur la courbe.
+      c.direct(() => {
+        for (const cote of ['d', 'g']) {
+          const liste = glisses.filter((g) => g.cote === cote && t >= g.t0);
+          if (!liste.length) continue;
+          const coul = cote === 'd' ? 'orange' : 'bleu';
+          liste.forEach((g, k) => {
+            const der = k === liste.length - 1;
+            if (der && t >= tI) return;   // l'interprétation remplace la dernière sécante
+            const u = der ? doux((t - g.t0) / g.dur) : 1;
+            const xm = g.de + (g.a - g.de) * u;
+            const m = taux(xm), span = Math.max(Math.abs(xm - x0), .3);
+            const s = segment(G, x0, y0, m, Math.min(x0, xm) - span * .6, Math.max(x0, xm) + span * .6);
+            if (s) c.ligne(s[0], s[1], s[2], s[3], { couleur: der ? coul : 'tresfaible', largeur: der ? 2.4 : 1.3, duree: 0 });
+            if (der) {
+              K.rond(G, xm, f(xm), true, coul);
+              const nom = cote === 'd' ? 'M' : 'M′';
+              c.texte(cote === 'd' ? 'M' : "M'", G.X(xm) + (cote === 'd' ? 10 : -26), G.Y(f(xm)) - 10, { couleur: coul, taille: 18, duree: 0 });
+              c.repere(cote === 'd' ? 'point_m' : 'point_m2', G.X(xm) - 12, G.Y(f(xm)) - 12, 24, 24, 'le point ' + nom);
+            }
+          });
+        }
+      });
+    },
+    decrire: () => {
+      const d = {
+        repere: 'Un repère est tracé à gauche.',
+        courbe: `La courbe ${D.nomCourbe.replace('C_f', 'Cf')} est tracée en cyan.`,
+        point_a: `Le point ${D.nomA} est placé en jaune.`,
+        formule: 'À droite : taux = (f(x₀ + h) − f(x₀))/h, et l’en-tête du tableau h | ' + (D.gauche ? 'à droite | à gauche.' : 'taux.'),
+        limites: `Ligne h → 0 : à droite ${D.limD}` + (D.gauche ? `, à gauche ${D.limG}.` : '.'),
+        conclusion: D.conclusion.map((l) => Tableau.lisible ? Tableau.lisible(l.t) : l.t).join(' ; ') + '.',
+        interpretation: D.interpretation.t + ' (tracé en orange sur le repère).',
+      };
+      D.hs.forEach((h, i) => {
+        d['d_' + (i + 1)] = `h = ${fr(h, 4)} : le point M (x = ${fr(x0 + h, 4)}) glisse vers A, la sécante orange pivote ; taux à droite = ${fr(D.tauxD(h), 2)} (allumé).`;
+        if (D.gauche) d['g_' + (i + 1)] = `h = ${fr(h, 4)} : le point M′ (x = ${fr(x0 - h, 4)}) arrive par la gauche, sécante bleue ; taux à gauche = ${fr(D.tauxG(h), 2)} (allumé).`;
+      });
+      return d;
+    },
+    motifs: Object.assign({ repere: 'le repère', courbe: 'la courbe', point_a: 'le point A', formule: 'la formule du taux', limites: 'les limites', conclusion: 'la conclusion', interpretation: 'l’interprétation géométrique' },
+      Object.fromEntries(D.hs.flatMap((h, i) => [['d_' + (i + 1), `à droite, h = ${fr(h, 4)}`]].concat(D.gauche ? [['g_' + (i + 1), `à gauche, h = ${fr(h, 4)}`]] : [])))),
+    finale: id === 'verticale' ? 'Le taux grandit sans limite : demi-tangente verticale.' : id === 'anguleux' ? 'Deux limites différentes : point anguleux.' : "Les deux côtés donnent 2 : f'(1) = 2.",
+    explication: [
+      { repere: 'formule', texte: 'On calcule le taux pour h de plus en plus petit.' },
+      { repere: 'd_1', texte: 'Chaque valeur s’allume : la sécante pivote autour de A.' },
+      { repere: 'limites', texte: 'On lit vers quoi tend le taux quand h tend vers 0.' },
+      { repere: 'conclusion', texte: 'La limite décide : dérivable ou pas.' },
+      { repere: 'interpretation', texte: 'Et elle se voit sur la courbe.' },
+    ],
+  };
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_ch2_taux', titre: 'Le taux d’accroissement quand h tend vers 0',
+  texte: 'Construction à la craie (banque, cours Dérivation et étude des fonctions) : le taux d’accroissement (f(x₀ + h) − f(x₀))/h calculé pour h = 1 ; 0,5 ; 0,1 ; 0,01 à droite et à gauche, chaque valeur allumée à son tour, la sécante qui pivote sur la courbe, puis la limite et son interprétation (tangente, point anguleux, demi-tangente verticale)',
+  vues: { derivable: vue('derivable'), anguleux: vue('anguleux'), verticale: vue('verticale') },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

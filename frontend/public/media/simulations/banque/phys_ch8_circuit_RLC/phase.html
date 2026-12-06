@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le point qui tourne : trouver φ — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/circuit-rlc-tableau/rlc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche le cercle trigonométrique avec le point M d’angle φ que l’on fait glisser ; à droite la courbe u_C(t) = U_m·cos(2πt/T₀ + φ) qui part de U_m·cos φ, avec sa tangente au départ ; en bas cos φ, le signe de sin φ et le sens de départ"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Faire tourner</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/commun.js"></script>
+<script>
+/*
+ * Banque du tuteur, cours phys_ch8_circuit_RLC (04/12/2026) — simulation « le point qui tourne : trouver φ ».
+ * u_C(t) = U_m·cos(2πt/T₀ + φ), U_m = 6 V, T₀ = 4 ms (valeurs du cours). L’élève fait glisser M sur le cercle (angle φ,
+ * aimanté sur les angles remarquables) : la courbe part de u_C(0) = U_m·cos φ (projection de M sur l’axe des cosinus),
+ * sa tangente au départ a le signe de du_C/dt(0) = −(2π/T₀)·U_m·sin φ : M en haut (sin φ > 0) → la courbe descend ;
+ * M en bas (sin φ < 0) → elle monte. « Faire tourner » : M tourne à la vitesse 2π/T₀ et le spot suit la courbe (une période).
+ * Moments (play_until) : phi_0, phi_plus_pi2, phi_plus_pi3, phi_moins_pi3 (le cas du cours, en dernier) (règle φ, puis fait tourner).
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const $ = id => document.getElementById(id);
+const UM = 6, T0 = 4;
+const S = { phi: -Math.PI / 3, t: 0, running: false, pause: false, fait: false, emis: 0, glisse: false };
+const CX = 150, CY = 215, R = 105;                                   // cercle
+const GX0 = 330, GX1 = 735, Y0 = 215, K = R / UM, TMAX = 1.5 * T0;     // courbe : même échelle verticale que le cercle
+const GX = t => GX0 + t / TMAX * (GX1 - GX0), GY = u => Y0 - u * K;
+const u = t => UM * Math.cos(2 * Math.PI * t / T0 + S.phi);
+// Angles remarquables : multiples de π/12 affichés en fraction de π.
+const NOMS = { 0: '0', 2: '⟦π|6⟧', 3: '⟦π|4⟧', 4: '⟦π|3⟧', 6: '⟦π|2⟧', 8: '⟦2π|3⟧', 9: '⟦3π|4⟧', 10: '⟦5π|6⟧', 12: 'π' };
+function nomPhi(phi) {
+  const k = Math.round(phi / (Math.PI / 12));
+  if (Math.abs(phi - k * Math.PI / 12) < 1e-6 && NOMS[Math.abs(k)] !== undefined) return (k < 0 ? '−' : k > 0 && Math.abs(k) < 12 ? '+' : '') + NOMS[Math.abs(k)];
+  return fr(phi, 2).replace('-', '−');
+}
+const lisible = s => String(s).replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, '$1/$2');
+const f2 = v => fr(Math.abs(v) < 5e-3 ? 0 : v, 2).replace('-', '−');
+const f1 = v => fr(Math.abs(v) < 5e-2 ? 0 : v, 1).replace('-', '−');
+
+function dessiner(c) {
+  scene.cadre(5);
+  // Le cercle et ses axes.
+  c.cercle(CX, CY, R, { couleur: 'blanc', largeur: 2.2 });
+  c.fleche(CX - R - 20, CY, CX + R + 26, CY, { couleur: 'faible', largeur: 1.6 }); c.fleche(CX, CY + R + 18, CX, CY - R - 24, { couleur: 'faible', largeur: 1.6 });
+  c.texte('cos', CX + R + 24, CY + 24, { couleur: 'faible', taille: 16, align: 'right' }); c.texte('sin', CX + 10, CY - R - 12, { couleur: 'faible', taille: 16 });
+  c.repere('cercle', CX - R - 10, CY - R - 10, 2 * R + 20, 2 * R + 20, 'le cercle : le point M d’angle φ');
+  // Le repère de la courbe.
+  c.fleche(GX0 - 6, Y0, GX1 + 14, Y0, { couleur: 'blanc', largeur: 1.8 }); c.fleche(GX0, Y0 + R + 10, GX0, Y0 - R - 22, { couleur: 'blanc', largeur: 1.8 });
+  c.texte('u_C (V)', GX0 + 10, Y0 - R - 14, { couleur: 'rouge', taille: 18 }); c.texte('t', GX1 + 14, Y0 + 24, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.ligne(GX0, GY(UM), GX1, GY(UM), { couleur: 'tresfaible', largeur: 1.2, tremble: 0 }); c.ligne(GX0, GY(-UM), GX1, GY(-UM), { couleur: 'tresfaible', largeur: 1.2, tremble: 0 });
+  c.texte('6', GX0 - 8, GY(UM) + 6, { couleur: 'faible', taille: 15, align: 'right' }); c.texte('−6', GX0 - 8, GY(-UM) + 6, { couleur: 'faible', taille: 15, align: 'right' });
+  c.ligne(GX(T0), Y0 - 4, GX(T0), Y0 + 4, { largeur: 1.6 }); c.texte('T₀', GX(T0), Y0 + 26, { couleur: 'faible', taille: 16, align: 'center' });
+  c.texte('⟦du_C|dt⟧(0) = −⟦2π|T₀⟧·U_m·sin φ', GX1 + 10, 58, { couleur: 'jaune', taille: 18, align: 'right' });
+  c.repere('courbe', GX0, Y0 - R, GX1 - GX0, 2 * R, 'la courbe u_C(t) = U_m·cos(2πt/T₀ + φ)');
+  c.direct(() => {
+    const phi = S.phi, a = phi + 2 * Math.PI * S.t / T0, cp = Math.cos(phi), sp = Math.sin(phi), u0 = UM * cp;
+    // La courbe et sa tangente au départ (pente calculée).
+    c.courbe(s => [GX(s * TMAX), GY(u(s * TMAX))], 160, { couleur: 'rouge', largeur: 3, net: true });
+    const p = -(2 * Math.PI / T0) * UM * sp, d = .28;                // V/ms
+    c.ligne(GX(0), GY(u0), GX(d), GY(u0 + p * d), { couleur: 'orange', largeur: 3.4, tremble: 0 });
+    c.point(GX(0), GY(u0), 6, 'jaune');
+    c.repere('depart', GX0 - 10, GY(u0) - 14, 70, 28, 'le départ de la courbe et sa tangente');
+    // Le point M (angle φ) et sa projection : u_C(0) = U_m·cos φ ; la même hauteur que le départ de la courbe.
+    const mx = CX + R * Math.cos(phi), my = CY - R * Math.sin(phi);
+    c.ligne(CX, CY, mx, my, { couleur: 'jaune', largeur: 2.6, tremble: 0 });
+    c.ligne(mx, my, mx, CY, { couleur: 'jaune', largeur: 1.6, pointille: [5, 5], tremble: 0 });
+    c.point(mx, CY, 4.5, 'jaune');
+    c.point(mx, my, 9, 'jaune');
+    c.texte('M', mx + (Math.cos(phi) >= 0 ? 14 : -14), my + (Math.sin(phi) >= 0 ? -10 : 24), { couleur: 'jaune', taille: 19, align: Math.cos(phi) >= 0 ? 'left' : 'right' });
+    c.texte('φ = ' + nomPhi(phi), CX, CY + R + 52, { couleur: 'jaune', taille: 20, align: 'center' });
+    c.repere('M', mx - 14, my - 14, 28, 28, 'le point M : on le fait glisser');
+    // En mouvement : le point qui tourne et le spot sur la courbe.
+    if (S.running || S.pause || S.t > 0) {
+      const tt = Math.min(S.t, TMAX), qx = CX + R * Math.cos(a), qy = CY - R * Math.sin(a);
+      c.ligne(CX, CY, qx, qy, { couleur: 'cyan', largeur: 2, tremble: 0 }); c.point(qx, qy, 6, 'cyan');
+      c.point(GX(tt), GY(u(tt)), 6, 'cyan');
+      c.ligne(qx, CY, qx, qy, { couleur: 'cyan', largeur: 1.4, pointille: [4, 5], tremble: 0 });
+    }
+    // La lecture, en bas.
+    const sens = Math.abs(sp) < 1e-6 ? (cp > 0 ? 'départ d’un sommet : tangente horizontale' : 'départ d’un creux : tangente horizontale')
+      : sp > 0 ? 'sin φ > 0 : la courbe DESCEND au départ' : 'sin φ < 0 : la courbe MONTE au départ';
+    c.texte(`u_C(0) = U_m·cos φ = 6 × ${f2(cp)} = ${f1(u0)} V`, 300, 372, { couleur: 'blanc', taille: 19 });
+    c.texte(sens, 300, 410, { couleur: 'vert', taille: 19 });
+    if (Math.abs(sp) > 1e-6 && Math.abs(cp) < .999) c.texte(`⚠ même cos φ pour φ = ${nomPhi(-phi)}`, 30, 410, { couleur: 'rose', taille: 16 });
+    c.repere('lecture', 320, 350, 430, 70, 'cos φ et le sens de départ');
+  });
+  return c.fin();
+}
+const canvas = $('canvas');
+const scene = window.OndesTableau.Scene(canvas, dessiner, {});
+scene.avancer = dt => {
+  if (!S.running) return false;
+  S.t = Math.min(TMAX, S.t + dt * T0 / 6);                 // une période en 6 s
+  if (S.t >= TMAX) { S.running = false; S.fait = true; $('run').textContent = 'Faire tourner'; bulle($('feedback'), `φ = ${lisible(nomPhi(S.phi))} : déplace M et compare le départ.`, 'good'); pont.noter('finished'); pont.emettre(); }
+  else if (performance.now() - S.emis > 400) { S.emis = performance.now(); pont.emettre(); }
+  return true;
+};
+function regler(phi, motif) {
+  const k = Math.round(phi / (Math.PI / 12)); phi = k * Math.PI / 12;      // aimanté sur π/12
+  if (phi > Math.PI) phi -= 2 * Math.PI; if (phi <= -Math.PI) phi += 2 * Math.PI;
+  S.phi = phi; S.t = 0; S.running = false; S.pause = false; S.fait = false; scene.sale = true;
+  bulle($('feedback'), motif || `φ = ${lisible(nomPhi(phi))} rad : u_C(0) = ${f1(UM * Math.cos(phi))} V.`);
+}
+function start() { S.t = 0; S.running = true; S.pause = false; S.fait = false; $('run').textContent = 'Pause'; bulle($('feedback'), 'M tourne à la vitesse 2π/T₀ : sa projection donne u_C(t).'); pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; $('run').textContent = 'Reprendre'; pont.noter('pause'); pont.emettre(); }
+function resume() { if (S.running) return; if (!S.pause) return start(); S.running = true; S.pause = false; $('run').textContent = 'Pause'; pont.noter('resume'); pont.emettre(); }
+function reset() { regler(-Math.PI / 3, accueil); $('run').textContent = 'Faire tourner'; pont.emettre(); }
+const PRESETS = { phi_0: 0, phi_plus_pi3: Math.PI / 3, phi_moins_pi3: -Math.PI / 3, phi_plus_pi2: Math.PI / 2 };
+function moments() { return { phi_0: 0, phi_plus_pi2: 1, phi_plus_pi3: 2, phi_moins_pi3: 3 }; }
+function playUntil(p) { if (!(p.moment in PRESETS)) return; regler(PRESETS[p.moment]); start(); pont.noter('play_until', { moment: p.moment }); }
+function setParameters(p) { const v = +p.phi_rad; if (!Number.isFinite(v)) return; regler(v); pont.noter('set_parameters', { phi_rad: S.phi }); pont.emettre(); }
+window.Tableau.glisser(canvas, {
+  toucher: (x, y) => { const [a, b] = scene.local(x, y); const mx = CX + R * Math.cos(S.phi), my = CY - R * Math.sin(S.phi); return Math.hypot(a - mx, b - my) < 26 ? 'M' : null; },
+  bouger: (id, x, y) => { const [a, b] = scene.local(x, y); regler(Math.atan2(CY - b, a - CX)); },
+  lacher: () => { pont.noter('set_parameters', { phi_rad: S.phi }); pont.emettre(); },
+});
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+const accueil = 'Fais glisser M sur le cercle : regarde d’où part la courbe et dans quel sens.';
+function ceQuiSeVoit() {
+  const cp = Math.cos(S.phi), sp = Math.sin(S.phi);
+  return `Cercle : M à l’angle φ = ${lisible(nomPhi(S.phi))} rad (${fr(S.phi, 3)}). Courbe u_C(t) = 6·cos(2πt/T₀ + φ), T₀ = 4 ms : départ u_C(0) = ${f1(UM * cp)} V, `
+    + (Math.abs(sp) < 1e-6 ? 'tangente horizontale au départ.' : sp > 0 ? 'sin φ > 0, la courbe descend au départ.' : 'sin φ < 0, la courbe monte au départ.')
+    + (S.running || S.pause ? ` M tourne : t = ${fr(S.t, 2)} ms.` : '');
+}
+window.Tableau.explication({ phase: [
+  { repere: 'M', texte: 'L’angle de M, c’est φ ; sa projection sur l’axe horizontal donne u_C(0) = U_m·cos φ.' },
+  { repere: 'depart', texte: 'La tangente au départ dit si la courbe monte ou descend : c’est le signe de −sin φ.' },
+  { repere: 'lecture', texte: 'Deux angles opposés ont le même cosinus : le sens de départ choisit le bon.' },
+] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_parameters', 'play_until'];
+const config = { id: 'banque_rlc_phase', version: '1.0', title: 'Le point qui tourne : trouver φ', variants: [{ id: 'phase', label: 'phase' }], commands: commandes,
+  command_schema: { set_parameters: { phi_rad: '-3.1416..3.1416 (aimanté sur π/12)' }, play_until: { moment: Object.keys(PRESETS).join(' | ') + ' (règle φ puis fait tourner M)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'u_C(t) = U_m·cos(2πt/T₀ + φ), U_m = 6 V, T₀ = 4 ms. On fait glisser M (angle φ) sur le cercle : u_C(0) = U_m·cos φ ; du_C/dt(0) = −(2π/T₀)·U_m·sin φ, donc M en haut (sin φ > 0) : la courbe descend au départ ; M en bas : elle monte. Exemple du cours : u_C(0) = 3 V et la courbe monte : φ = −π/3 rad.',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : (S.fait ? 'finished' : 'idle'), ce_qui_se_voit: ceQuiSeVoit(), moments: moments(),
+    parameters: { phi_rad: +S.phi.toFixed(4) }, u_C0_V: +(UM * Math.cos(S.phi)).toFixed(2), time_s: +(S.t / 1000).toFixed(5) }),
+  progression: () => (S.fait ? 1 : 0),
+  executer: (cmd, p) => ({ start, pause, resume, reset, set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
+bulle($('feedback'), accueil);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
