@@ -11,7 +11,15 @@ Lit backend/data/explications_examens/<matiere>/<exam_id>.json et vérifie :
   3. que la compétence est connue (examens_cablage.json) et que la figure de la banque existe ;
   4. la couverture : toutes les questions des unités câblées sur les chapitres demandés (--chapitre), ou, sans
      --chapitre, sur chaque chapitre dont au moins une question est déjà expliquée ;
-  5. qu'aucune explication n'est en double (même idée, ou même méthode, pour deux questions différentes).
+  5. qu'aucune explication n'est en double (même idée, ou même méthode, pour deux questions différentes) ;
+  6. (06/12/2026) la scène et la correction officielle de chaque question :
+     - « animation » = {banque_id, moment, a_creer} : banque_id est l'id d'un élément qui existe vraiment dans la
+       banque (app.services.banque), d'un type qui montre la scène (scène du cours, animation, modèle 3D, simulation,
+       image — jamais un schéma ou un croquis, qui restent dans figure_banque), ou null ; a_creer décrit la scène
+       réaliste à créer (« Titre » — description) quand banque_id est null, et vaut null sinon ; moment est rempli
+       et propre à la question ;
+     - « elements_reponse » : liste non vide des éléments attendus par la correction officielle.
+     Le bilan donne le nombre de questions avec une scène existante et les scènes à créer, regroupées par titre.
 
 Code de sortie 1 au premier problème trouvé (tous sont listés).
 """
@@ -35,7 +43,12 @@ sys.path.insert(0, str(BACKEND / "scripts" / "cablage_examens"))
 sys.path.insert(0, str(BACKEND))
 from construire import charger_unites  # noqa: E402
 
-CHAMPS = {"enonce_debut", "competence", "notions", "idee", "methode", "tableau", "figure_banque", "piege"}
+CHAMPS = {"enonce_debut", "competence", "notions", "idee", "methode", "tableau", "figure_banque", "piege",
+          "animation", "elements_reponse"}
+CHAMPS_ANIMATION = {"banque_id", "moment", "a_creer"}
+#: Les éléments de la banque qui montrent une scène (le reste — schémas, croquis — est un dessin fixe).
+TYPES_SCENE = {"scene", "animation", "modele3d", "simulation", "image", "video"}
+TITRE_A_CREER = re.compile(r"^«\s*([^»]+?)\s*»\s*[—–-]\s*\S")
 
 
 def norm(s: str) -> str:
@@ -43,19 +56,43 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", s)).strip()
 
 
-def ids_banque() -> set[str] | None:
+def types_banque() -> dict[str, str] | None:
+    """id → type de chaque élément de la banque (None si la banque ne se charge pas)."""
     try:
         from app.services import banque
-        return {it["id"] for it in banque.banque_fixe()}
-    except Exception as e:  # la banque demande l'application ; sans elle, on saute ce contrôle
-        print(f"(banque non chargée, figures non vérifiées : {e})")
+        return {it["id"]: it["type"] for it in banque.banque_fixe()}
+    except Exception as e:  # la banque demande l'application ; sans elle, les id ne peuvent pas être vérifiés
+        print(f"(banque non chargée : {e})")
         return None
+
+
+def verifier_animation(ici: str, an, banque: dict[str, str] | None, erreurs: list[str]) -> None:
+    if not isinstance(an, dict) or set(an) != CHAMPS_ANIMATION:
+        erreurs.append(f"{ici}: animation doit être {{banque_id, moment, a_creer}}")
+        return
+    bid, ac = an["banque_id"], an["a_creer"]
+    if not (isinstance(an["moment"], str) and an["moment"].strip()):
+        erreurs.append(f"{ici}: animation.moment vide")
+    if bid is not None:
+        if not (isinstance(bid, str) and bid):
+            erreurs.append(f"{ici}: animation.banque_id doit être un id ou null")
+        elif banque is None:
+            erreurs.append(f"{ici}: animation.banque_id {bid!r} non vérifiable (banque non chargée)")
+        elif bid not in banque:
+            erreurs.append(f"{ici}: animation.banque_id inconnu de la banque {bid!r}")
+        elif banque[bid] not in TYPES_SCENE:
+            erreurs.append(f"{ici}: animation.banque_id {bid!r} est un {banque[bid]}, pas une scène")
+        if ac is not None:
+            erreurs.append(f"{ici}: animation.a_creer doit être null quand banque_id est donné")
+    elif not (isinstance(ac, str) and TITRE_A_CREER.match(ac.strip())):
+        erreurs.append(f"{ici}: sans banque_id, animation.a_creer doit décrire la scène (« Titre » — description)")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--matiere", default="svt")
     ap.add_argument("--chapitre", action="append", default=[])
+    ap.add_argument("--scenes", action="store_true", help="liste les scènes à créer et leurs questions")
     a = ap.parse_args()
 
     cablage = json.loads(CABLAGE.read_text(encoding="utf-8"))
@@ -71,11 +108,14 @@ def main() -> int:
             enonces[u["exam_id"]][k] = q["content"] or ""
             cles_unite.setdefault(u["cle"], []).append(k)
 
-    banque = ids_banque()
+    banque = types_banque()
     erreurs: list[str] = []
     faites: dict[str, set[str]] = defaultdict(set)
     idees: dict[str, list[str]] = defaultdict(list)
     methodes: dict[str, list[str]] = defaultdict(list)
+    moments: dict[str, list[str]] = defaultdict(list)
+    existantes: dict[str, int] = defaultdict(int)
+    a_creer: dict[str, list[str]] = defaultdict(list)
 
     dossier = SORTIES / a.matiere
     fichiers = sorted(dossier.glob("*.json")) if dossier.exists() else []
@@ -141,12 +181,23 @@ def main() -> int:
                 erreurs.append(f"{ici}: figure_banque inconnue {fb!r}")
             if x["piege"] is not None and not (isinstance(x["piege"], str) and x["piege"].strip()):
                 erreurs.append(f"{ici}: piege doit être un texte ou null")
+            verifier_animation(ici, x["animation"], banque, erreurs)
+            an = x["animation"] if isinstance(x["animation"], dict) else {}
+            if isinstance(an.get("moment"), str) and an["moment"].strip():
+                moments[norm(an["moment"])].append(f"{exam_id} [{k}]")
+            if isinstance(an.get("banque_id"), str):
+                existantes[an["banque_id"]] += 1
+            elif isinstance(an.get("a_creer"), str) and (m := TITRE_A_CREER.match(an["a_creer"].strip())):
+                a_creer[m.group(1)].append(f"{exam_id} [{k}]")
+            er = x["elements_reponse"]
+            if not (isinstance(er, list) and er and all(isinstance(e, str) and e.strip() for e in er)):
+                erreurs.append(f"{ici}: elements_reponse doit être une liste non vide de textes")
             if isinstance(x["idee"], str):
                 idees[norm(x["idee"])].append(f"{exam_id} [{k}]")
             if isinstance(x["methode"], list):
                 methodes[norm(" ".join(map(str, x["methode"])))].append(f"{exam_id} [{k}]")
 
-    for nom, table in (("idée", idees), ("méthode", methodes)):
+    for nom, table in (("idée", idees), ("méthode", methodes), ("moment de la scène", moments)):
         for _, ou in table.items():
             if len(ou) > 1:
                 erreurs.append(f"{nom} en double : {', '.join(ou)}")
@@ -168,6 +219,12 @@ def main() -> int:
 
     for err in erreurs:
         print("✗", err)
+    n_exist, n_creer = sum(existantes.values()), sum(map(len, a_creer.values()))
+    print(f"scènes : {n_exist} question(s) avec une scène de la banque ({len(existantes)} scènes distinctes), "
+          f"{n_creer} avec une scène à créer ({len(a_creer)} scènes à créer)")
+    if a_creer and a.scenes:
+        for titre, ou in sorted(a_creer.items(), key=lambda t: (-len(t[1]), t[0])):
+            print(f"  « {titre} » : {len(ou)} — {', '.join(ou)}")
     print(f"{len(fichiers)} fichiers, {sum(map(len, faites.values()))} explications ; "
           f"chapitres {sorted(chapitres)} : {total - manque}/{total} questions couvertes ; {len(erreurs)} problème(s)")
     return 1 if erreurs else 0
