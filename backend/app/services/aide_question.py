@@ -77,7 +77,8 @@ def _lire(p: Path, exam_id: str) -> dict:
         if not isinstance(k, str) or not isinstance(v, dict):
             continue
         e = _nettoyer(v)
-        if e.get("idee") or e.get("methode") or e.get("tableau"):
+        if (e.get("idee") or e.get("methode") or e.get("tableau") or e.get("elements_reponse")
+                or (e.get("animation") or {}).get("banque_id")):
             propres[k] = e
     return propres
 
@@ -121,6 +122,17 @@ def _texte(v) -> Optional[str]:
     return str(v).strip() if isinstance(v, (str, int, float)) and str(v).strip() else None
 
 
+def _animation(v) -> Optional[dict]:
+    """Le champ « animation » (06/12/2026, ajouté en parallèle par d'autres sessions) : absent, null ou mal formé →
+    None ; sinon {banque_id, moment, a_creer}, chaque valeur un texte ou None."""
+    if not isinstance(v, dict):
+        return None
+    a = {"banque_id": _texte(v.get("banque_id")), "moment": _texte(v.get("moment")), "a_creer": _texte(v.get("a_creer"))}
+    if a["moment"] and len(a["moment"]) > 600:
+        a["moment"] = _court(a["moment"], 600)
+    return a if any(a.values()) else None
+
+
 def _nettoyer(v: dict) -> dict:
     comp = _texte(v.get("competence"))
     return {
@@ -132,6 +144,10 @@ def _nettoyer(v: dict) -> dict:
         "tableau": _liste(v.get("tableau"))[:6],
         "figure_banque": _texte(v.get("figure_banque")),
         "piege": _texte(v.get("piege")),
+        # 06/12/2026 : la scène réaliste à faire jouer d'abord, et ce que la correction officielle attend
+        # (champs absents des fichiers pas encore mis à jour : None et [])
+        "animation": _animation(v.get("animation")),
+        "elements_reponse": _liste(v.get("elements_reponse"))[:10],
     }
 
 
@@ -257,9 +273,45 @@ def _court(s: Optional[str], n: int) -> str:
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + " …"
 
 
-def bloc_question(view: dict, prep: Optional[dict] = None, apres_reponse: bool = False) -> str:
+def banque_id_de(prep: Optional[dict]) -> Optional[str]:
+    """L'identifiant de la scène préparée pour la question (« animation.banque_id »), ou None."""
+    return ((prep or {}).get("animation") or {}).get("banque_id") or None
+
+
+def bloc_animation(item: dict, moment: Optional[str]) -> str:
+    """La scène de la banque est DÉJÀ ouverte à l'écran (le serveur l'a ouverte avant la réponse) : le tuteur la
+    pilote selon « moment », avec les commandes qui jouent, figent et pointent ; le tableau ne vient qu'après."""
+    ident, titre = item.get("id", ""), item.get("titre", "")
+    exemple_moment = ('<ui>{"actions":[{"type":"simulation","action":"control","payload":'
+                      '{"command":"play_until","parameters":{"moment":"nom_de_l_instant"}}}]}</ui>')
+    exemple_pointer = ('<ui>{"actions":[{"type":"simulation","action":"control","payload":'
+                       '{"command":"highlight","parameters":{"target":"repere"}}}]}</ui>')
+    lignes = [
+        f"[ANIMATION DE LA QUESTION — DÉJÀ OUVERTE À L'ÉCRAN] {ident} — {titre}",
+        "La vraie scène, en mouvement, est devant l'élève MAINTENANT. Ton explication passe D'ABORD par elle.",
+    ]
+    if moment:
+        lignes.append(f"Ce qu'elle doit montrer pour cette question : {moment}")
+    lignes += [
+        "PILOTAGE : ce que tu dis, la scène le montre au même instant. Écris la phrase, puis juste après la commande "
+        "qui la montre : play_until {moment} pour jouer jusqu'à l'instant dont tu parles (ou pause / set_time "
+        "{time_s} quand la scène les a), set_parameters pour régler un paramètre, highlight {target} pour pointer "
+        f"la zone que tu nommes. Exemples : « شوف هنا… » {exemple_moment} puis {exemple_pointer}. "
+        "Au plus 4 commandes, dans l'ordre de ta parole. Une commande que la scène n'a pas : ne l'invente pas, "
+        "décris ce qui est réellement à l'écran.",
+        "N'émets PAS <montrer> (la scène est déjà là) et PAS de tableau <ui>/<board>/<live> dans cette réponse : il "
+        "remplacerait la scène. LE TABLEAU VIENT APRÈS, en complément : termine par <suite>Le tableau de la "
+        "méthode</suite> ; l'élève l'aura d'un clic, une fois la scène vue.",
+    ]
+    return "\n".join(lignes)
+
+
+def bloc_question(view: dict, prep: Optional[dict] = None, apres_reponse: bool = False,
+                  animation: Optional[dict] = None) -> str:
     """Le bloc du tour « Aide au tableau » : le contexte de l'exercice, les questions d'avant en résumé, la question
-    affichée, l'explication préparée s'il y en a une, et la consigne. Les questions suivantes n'y sont jamais."""
+    affichée, l'explication préparée s'il y en a une, et la consigne. Les questions suivantes n'y sont jamais.
+
+    ``animation`` : l'élément de la banque déjà ouvert pour cette question (``animation.banque_id`` valide)."""
     q_num = view.get("question_number")
     q_total = view.get("question_total")
     ref = f"question {q_num}" + (f"/{q_total}" if q_total else "") if q_num else "question affichée"
@@ -294,12 +346,21 @@ def bloc_question(view: dict, prep: Optional[dict] = None, apres_reponse: bool =
             p.append("- méthode : " + " → ".join(prep["methode"]))
         if prep.get("tableau"):
             p.append("- lignes du tableau (craie, dans cet ordre) : " + " ‖ ".join(prep["tableau"]))
-        if prep.get("figure_banque"):
+        if prep.get("figure_banque") and not animation:
             p.append(f"- figure de la banque à montrer : {prep['figure_banque']} (<montrer>{prep['figure_banque']}"
                      "</montrer>)")
         if prep.get("piege"):
             p.append(f"- piège à signaler : {prep['piege']}")
         lignes.append("\n".join(p))
+    elements = (prep or {}).get("elements_reponse") or []
+    if elements:
+        lignes.append(
+            "ÉLÉMENTS DE RÉPONSE DE LA CORRECTION OFFICIELLE (barème) — ta méthode suit CES étapes, dans cet ordre et "
+            "avec CE vocabulaire ; dis à l'élève ce que le correcteur attend (relation, justification, unité, "
+            "conclusion), sans donner le résultat final :\n"
+            + "\n".join(f"- {e}" for e in elements))
+    if animation:
+        lignes.append(bloc_animation(animation, ((prep or {}).get("animation") or {}).get("moment")))
     lignes.append(
         "CONSIGNE : explique SEULEMENT cette question, en partant de ce que l'énoncé et ses documents donnent. "
         "Ne parle d'aucune autre question de l'exercice, surtout pas des suivantes : l'élève ne les a pas encore vues. "
@@ -308,7 +369,9 @@ def bloc_question(view: dict, prep: Optional[dict] = None, apres_reponse: bool =
            "Donne l'idée et la méthode, fais faire le calcul ou la rédaction à l'élève : n'annonce PAS la réponse "
            "finale (il a déjà le bouton de la correction officielle). Termine par une petite question qui le fait "
            "avancer sur cette question-ci.")
-        + " Au tableau : quelques lignes courtes en notation, ou la figure de la banque si elle aide.")
+        + (" D'abord la scène ouverte, pilotée pendant que tu parles ; le tableau ensuite, en complément (<suite>)."
+           if animation else
+           " Au tableau : quelques lignes courtes en notation, ou la figure de la banque si elle aide."))
     return "\n".join(lignes)
 
 
