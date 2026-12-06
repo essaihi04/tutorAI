@@ -215,6 +215,8 @@ class _Cablage:
                         s += 1.0
                     elif competence in (e.get("competences") or []):
                         s += 0.5
+                    elif indice and indice in (e.get("competences") or []):
+                        s += 0.5          # chapitre visé par la compétence du tour : la sienne d'abord
                     elif e.get("chapitre") == deck:
                         s += 0.3
                     out.append((s, e))
@@ -267,19 +269,33 @@ def cablage() -> Optional[_Cablage]:
     return _Cablage(data)
 
 
-def au_national(demande: Optional[str]) -> Optional[dict]:
+def matiere_du_deck(competence: Optional[str]) -> str:
+    """« math_ch5_fonctions_ln/K5 » → « maths » ; svt_ → svt ; phys_/chem_ → pc (comme le câblage) ; sinon ""."""
+    deck = str(competence or "").split("/")[0].split(":")[0]
+    for prefixe, matiere in (("svt", "svt"), ("math", "maths"), ("phys", "pc"), ("chem", "pc")):
+        if deck.startswith(prefixe):
+            return matiere
+    return ""
+
+
+def au_national(demande: Optional[str], matiere: str = "") -> Optional[dict]:
     """L'unité du national dont la demande nomme une notion, ou None (05/12/2026).
 
     Essai réel en prod : « exercice du bac sur le pergélisol » — le tuteur répondait « hors programme », alors que
     le pergélisol est tombé au national 2026. Une notion du national est dans le programme : c'est la preuve qu'on
     donne au tuteur. Exigé : la demande touche EN ENTIER une notion de l'unité, et cette notion est rare dans la
-    banque (un mot comme « exercice » ou « ATP » ne suffit pas)."""
+    banque (un mot comme « exercice » ou « ATP » ne suffit pas).
+
+    ``matiere`` (06/12/2026, prod) : seulement les unités de cette matière — « limites logarithme croissances
+    comparées » (maths) touchait une notion d'un examen de SVT 2025 par « croissance »."""
     c = cablage()
     q = mots(demande)
     if c is None or not q:
         return None
     meilleur, note_max = None, 0.0
     for e in c.entrees.values():
+        if matiere and e.get("matiere") != matiere:
+            continue
         entieres = [nn for nn in e["_notions"] if all(any(meme_mot(qm, m) for qm in q) for m in nn)]
         if not entieres:
             continue
@@ -290,6 +306,29 @@ def au_national(demande: Optional[str]) -> Optional[dict]:
         if note > note_max:
             meilleur, note_max = e, note
     return meilleur
+
+
+def meme_chapitre(unite: Optional[dict], competence: Optional[str]) -> bool:
+    """L'unité du national est-elle câblée sur le chapitre (cours) de cette compétence ? (06/12/2026)"""
+    deck = str(competence or "").split("/")[0]
+    if not unite or not deck:
+        return False
+    return deck in (unite.get("chapitres") or []) or any(
+        str(x).split("/")[0] == deck for x in unite.get("competences") or [])
+
+
+def chapitre_touche(competence: Optional[str], demande: Optional[str]) -> bool:
+    """Les mots touchent-ils au moins une unité câblée sur le chapitre de cette compétence ? (06/12/2026)
+
+    Banc sur tous les cours : « Qr dans l'état initial », « régime permanent » nommaient une notion d'un exercice
+    d'un autre chapitre et la compétence du tuteur (état d'équilibre, dipôle RL) était écartée. Elle ne l'est plus
+    que si ses propres exercices ne répondent à AUCUN mot de la demande (« pergélisol » pour le muscle)."""
+    c = cablage()
+    q = mots(demande)
+    deck = str(competence or "").split("/")[0]
+    if c is None or not q or not deck:
+        return False
+    return any(c.score(e, q) > 0 for e in c.entrees.values() if meme_chapitre(e, deck))
 
 
 def competence_nomme(competence: Optional[str], demande: Optional[str]) -> bool:

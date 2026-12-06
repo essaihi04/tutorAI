@@ -2340,7 +2340,7 @@ class SessionHandler:
             e = None
         if not e:
             return ""
-        nom = {"svt": "SVT", "physique": "Physique-Chimie", "mathematiques": "Mathématiques"}.get(
+        nom = {"svt": "SVT", "physique": "Physique-Chimie", "pc": "Physique-Chimie", "mathematiques": "Mathématiques", "maths": "Mathématiques"}.get(
             str(e.get("matiere")), str(e.get("matiere") or ""))
         ou = f"{nom} {e.get('annee')} {e.get('session') or ''}".strip()
         exo = str(e.get("exercise_name") or "").split(" — ")[0].strip()
@@ -6862,6 +6862,15 @@ RÈGLES :
                     subject_hint = None
                 elif subject_hint:
                     subject_from_user = True  # Subject explicitly set from session context (coaching mode)
+                # 06/12/2026 (banc sur tous les cours) : la compétence écrite par le tuteur dit la matière, mieux que
+                # ses mots — « Qr dans un état donné » ne nomme aucune matière, et la banque sépare Physique et Chimie.
+                if not subject_hint and _comp_tag:
+                    from app.services.examens_cablage import cablage as _cablage
+                    _cab = _cablage()
+                    subject_hint = _cab.sujet_du_chapitre(_comp_tag.split("/")[0]) if _cab else None
+                    if subject_hint:
+                        subject_from_user = True
+                        _safe_log(f"[SubjectDetect] compétence {_comp_tag} -> {subject_hint}")
                 # ── Detect subject from the LLM's exam query text (libre/explain mode) ──
                 if not subject_hint and self.session_mode in ("libre", "explain"):
                     subject_hint = self._detect_subject_from_text(exam_query)

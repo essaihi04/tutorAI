@@ -664,16 +664,45 @@ class ExamBankService:
             # compétence du tour, mal devinée, ne gardait que 4 unités du muscle et ouvrait une association de
             # 2021. Si les MOTS nomment une notion d'un exercice du national que cette compétence ne couvre
             # pas, les mots l'emportent.
-            nat = examens_cablage.au_national(query)
-            if nat and competence and not examens_cablage.competence_nomme(competence, query):
+            # 06/12/2026 : dans la matière de la compétence seulement (une notion de SVT n'écarte pas une compétence
+            # de maths : « limites logarithme croissances » ouvrait un exercice de suites).
+            nat = examens_cablage.au_national(query, examens_cablage.matiere_du_deck(competence or competence_indice))
+            # … et seulement si l'exercice visé est d'un AUTRE chapitre : « limites logarithme » nomme une notion d'un
+            # exercice de 2020 du chapitre ln (K1) ; la compétence ln/K5 du tuteur reste bonne.
+            if (nat and competence and not examens_cablage.meme_chapitre(nat, competence)
+                    and not examens_cablage.competence_nomme(competence, query)
+                    and not examens_cablage.chapitre_touche(competence, query)):
                 _log.info(f"[ExamSearchFull] compétence {competence} ignorée : les mots visent {nat.get('exam_id')}")
                 competence = None
-            if nat and competence_indice and not examens_cablage.competence_nomme(competence_indice, query):
+                # la matière suit l'exercice visé (Physique ≠ Chimie dans la banque)
+                sujet_nat = next((s for s in (cab.sujet_du_chapitre(ch) for ch in nat.get("chapitres") or [])
+                                  if s), None) if cab else None
+                if sujet_nat:
+                    subject = sujet_nat
+            if (nat and competence_indice and not examens_cablage.meme_chapitre(nat, competence_indice)
+                    and not examens_cablage.competence_nomme(competence_indice, query)
+                    and not examens_cablage.chapitre_touche(competence_indice, query)):
                 competence_indice = None
+        if not competence and competence_indice and cab:
+            # 06/12/2026 (banc sur tous les cours) : le tuteur oublie parfois la compétence dans sa balise ; la
+            # compétence du tour ne faisait que départager (+0,3) et « Établir l'équation différentielle (u_C, q…) »
+            # ouvrait un exercice de maths, « θ = λ/a » un exercice de chimie. Si les mots touchent les exercices
+            # de son chapitre, ce chapitre devient la cible — même contre la matière devinée sur les mots
+            # (« Décrire la glycolyse : … réaction globale » était lu comme de la chimie).
+            deck_indice = competence_indice.split("/")[0]
+            sujet_indice = cab.sujet_du_chapitre(deck_indice)
+            if sujet_indice and examens_cablage.chapitre_touche(competence_indice, query):
+                competence = deck_indice
+                _log.info(f"[ExamSearchFull] chapitre de la compétence du tour visé : {deck_indice}")
         if competence and cab:
             sujet_vise = cab.sujet_du_chapitre(competence.split("/")[0])
             if sujet_vise:
                 subject = sujet_vise
+        elif competence_indice and cab and not subject:
+            # 06/12/2026 (banc sur tous les cours) : sans matière dans les mots (« transformations lentes et
+            # rapides »), la recherche partait sur toutes les matières et « transformations » ouvrait le nucléaire.
+            # La compétence du tour donne la matière (Chimie ≠ Physique dans la banque).
+            subject = cab.sujet_du_chapitre(competence_indice.split("/")[0]) or subject
 
         expanded_query = self._expand_query_aliases(query)
         # Also expand from conversation context if available
@@ -739,7 +768,10 @@ class ExamBankService:
         
         # Detect part filter from query if not explicitly provided
         query_lower = query.lower()
-        if not part_filter:
+        # 06/12/2026 (banc) : les « parties » restitution/raisonnement n'existent qu'en SVT ; « Nombres complexes
+        # (première partie) », titre du cours de maths, fermait toute la banque de maths.
+        partie_svt = not subject or _subject_matches("SVT", subject)
+        if not part_filter and partie_svt:
             if any(p in query_lower for p in ["première partie", "premiere partie", "premier partie", 
                                                "part 1", "partie 1", "restitution"]):
                 part_filter = "part1"
