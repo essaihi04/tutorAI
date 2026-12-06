@@ -42,6 +42,8 @@ interface ExamQuestion {
   items_left?: string[] | null;
   items_right?: string[] | null;
   correct_answer?: string | boolean;
+  /** Texte de la partie du sujet (intros) que cite la question — 06/12/2026. */
+  intro_partie?: string;
   documents?: Array<{ id?: string; type: string; title?: string; src: string; description?: string }>;
 }
 
@@ -128,7 +130,7 @@ export default function ExamExercisePanel({ exercises, query: _query, onClose, o
       exercise_name: ex.exercise_name || '',
       part_name: ex.part_name || '',
       topic: ex.topic || '',
-      exercise_context: (ex.exercise_context || '').substring(0, 1500),
+      exercise_context: [ex.exercise_context || '', question.intro_partie || ''].filter(Boolean).join('\n\n').substring(0, 1500),
       question_index: question.question_index,
       question_number: currentQIdx + 1,
       question_total: ex.questions.length,
@@ -182,6 +184,8 @@ export default function ExamExercisePanel({ exercises, query: _query, onClose, o
       if (mm) activePreamble = mm[1].trim();
       if (i === currentQIdx && mm) content = mm[2].trim();
     }
+    // 06/12/2026 : texte de la partie envoyé par le serveur (intros du sujet).
+    if (question.intro_partie) activePreamble = question.intro_partie;
     const exerciseContext = [ex.exercise_context || '', activePreamble]
       .filter(Boolean)
       .join('\n\n');

@@ -135,6 +135,18 @@ def _question_matches_subject(q: dict, wanted: Optional[str]) -> bool:
 EXAMS_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "exams"
 
 
+
+def texte_de_partie(exercice: dict, question: dict) -> str:
+    """Textes de partie d'un exercice (« intros » du sujet) que cite la question par « intro_cles » (06/12/2026)."""
+    intros = (exercice or {}).get("intros") or {}
+    if not isinstance(intros, dict):
+        return ""
+    cles = (question or {}).get("intro_cles") or []
+    if isinstance(cles, str):
+        cles = [cles]
+    return "\n\n".join(str(intros[c]).strip() for c in cles if c in intros and str(intros[c]).strip())
+
+
 class ExamBankService:
     def __init__(self):
         self._questions: list[dict] = []
@@ -241,6 +253,7 @@ class ExamBankService:
                         part_name=part_name, topic=ex_topic,
                         exercise_name=ex_name, exercise_context=ex_context,
                         exercise_documents=normalized_docs, exam_path=exam_path,
+                        intro_partie=texte_de_partie(ex, q),
                     )
                     q_index += 1
 
@@ -358,7 +371,7 @@ class ExamBankService:
                       part_name: str = "", topic: str = "",
                       exercise_name: str = "", exercise_context: str = "",
                       parent_q: dict = None, exercise_documents: list = None,
-                      exam_path: str = ""):
+                      exam_path: str = "", intro_partie: str = ""):
         """Add a single question to the index."""
         content = q.get("content", "")
         if not parent_q and q.get("sub_questions"):
@@ -450,6 +463,9 @@ class ExamBankService:
             "part_name": part_name,
             "exercise_name": exercise_name,
             "exercise_context": exercise_context,
+            # 06/12/2026 : texte de la partie (intros du sujet) — sans lui, « Les deux parties sont indépendantes. »
+            # était tout l'énoncé affiché (PC 2017 rattrapage, ex. II, et 39 autres exercices).
+            "intro_partie": intro_partie,
             "topic": inferred_topic,
             "content": content,
             "type": q_type,
@@ -606,6 +622,7 @@ class ExamBankService:
                 "correct_answer": q.get("correct_answer"),
                 "items_left": q.get("items_left"),
                 "items_right": q.get("items_right"),
+                "intro_partie": q.get("intro_partie", ""),
                 "documents": q.get("documents", []),
             })
 
@@ -831,6 +848,7 @@ class ExamBankService:
                     "correct_answer": cand.get("correct_answer"),
                     "items_left": cand.get("items_left"),
                     "items_right": cand.get("items_right"),
+                    "intro_partie": cand.get("intro_partie", ""),
                     "documents": filtered_docs,
                 })
             exercise_questions.sort(key=lambda x: x["question_index"])
@@ -1191,6 +1209,7 @@ class ExamBankService:
                 "correct_answer": cand.get("correct_answer"),
                 "items_left": cand.get("items_left"),
                 "items_right": cand.get("items_right"),
+                "intro_partie": cand.get("intro_partie", ""),
                 "documents": filtered_docs,
             })
         return {

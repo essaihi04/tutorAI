@@ -1125,6 +1125,11 @@ class ExamService:
         # then parent question context, then exercise-level context.
         # This lets different questions in the same exercise show different contexts.
         ex_context = q.get("context") or (parent_q.get("context") if parent_q else None) or (exercise.get("context") if exercise else None)
+        # 06/12/2026 : le texte de la partie (intros du sujet) que cite la question, après le contexte de l'exercice.
+        from app.services.exam_bank_service import texte_de_partie
+        intro = texte_de_partie(exercise, parent_q or q) or texte_de_partie(exercise, q)
+        if intro:
+            ex_context = "\n\n".join(t for t in (ex_context, intro) if t)
         if ex_context:
             ex_context = self._clean_text_latex(ex_context)
 
