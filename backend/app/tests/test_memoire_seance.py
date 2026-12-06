@@ -89,3 +89,14 @@ def test_sans_examen_en_memoire_rien_ne_se_rouvre():
     h = _handler()
     asyncio.run(h._rouvrir_examen_si_demande("retourner sur examen"))
     assert not h._examen_rouvert_ce_tour and not h.websocket.envois
+
+
+def test_la_banque_ne_montre_jamais_la_feuille_d_un_sujet():
+    """Aide sur la question 5 de SVT 2019 rattrapage : la banque montrait « National 2016, session normale : la
+    feuille du sujet » — un autre examen."""
+    from app.services import banque
+    b = banque.banque_fixe()
+    assert not [i["id"] for i in b if banque.feuille_d_examen(i)]
+    assert "scene:597dd5ef48" not in {i["id"] for i in b}
+    assert banque.feuille_d_examen({"titre": "National 2024, session normale, exercice 2 : la feuille de l’examen"})
+    assert not banque.feuille_d_examen({"titre": "La suite coincée entre 0 et une borne", "ouvrir": {"url": "/x.html"}})

@@ -37,7 +37,9 @@ def test_les_cours_refaits_entrent_dans_la_banque_avec_leurs_images():
         for a in cours["activities"]:
             for s in a["slides"]:
                 v = s.get("visual") or {}
-                if v.get("kind") == "simulation" and "/shared/" not in v["url"]:
+                # sauf la feuille d'un sujet du national (06/12/2026 : jamais montrée comme figure en mode libre)
+                if (v.get("kind") == "simulation" and "/shared/" not in v["url"]
+                        and not banque.feuille_d_examen({"ouvrir": v, "titre": v.get("caption", "")})):
                     assert v["url"] in urls
                 if v.get("kind") == "image" and v["url"].startswith("/media/images/"):
                     assert v["url"] in urls

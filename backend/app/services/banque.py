@@ -307,7 +307,7 @@ def banque_fixe() -> tuple[dict, ...]:
                     items.append(it)
         except Exception as e:  # noqa: BLE001 — une source cassée ne prive pas des autres
             print(f"[Banque] source {source.__name__} ignorée : {e}")
-    items = [it for it in items if it["id"] not in ecartes()]
+    items = [it for it in items if it["id"] not in ecartes() and not feuille_d_examen(it)]
     try:
         annotations = _annotations()
     except Exception as e:  # noqa: BLE001
@@ -320,6 +320,19 @@ def banque_fixe() -> tuple[dict, ...]:
             if a["methode"] in METHODES:
                 it["methode"] = a["methode"]
     return tuple(items)
+
+
+_FEUILLE_URL = re.compile(r"/enonce[^/]*\.html", re.I)
+_FEUILLE_TITRE = re.compile(r"la feuille (?:du sujet|de l.examen)", re.I)
+
+
+def feuille_d_examen(it: dict) -> bool:
+    """La feuille d'un sujet du national reproduite dans un cours (« National 2016, session normale : la feuille du
+    sujet »). 06/12/2026 (l'utilisateur, aide sur la question 5 de SVT 2019 rattrapage) : la banque l'a montrée
+    comme figure d'explication — l'élève a vu la feuille d'un AUTRE examen. Elle reste dans son cours ; en mode
+    libre, les sujets du national s'ouvrent dans le panneau d'examen, jamais comme une figure."""
+    url = str((it.get("ouvrir") or {}).get("url") or "")
+    return bool(_FEUILLE_URL.search(url) or _FEUILLE_TITRE.search(str(it.get("titre") or "")))
 
 
 def ecartes() -> set[str]:
