@@ -1,13 +1,13 @@
 # Câblage des examens nationaux sur le programme
 
-Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Données : `backend/data/examens_cablage.json`. Ne pas modifier ce fichier à la main : corriger le vocabulaire ou les corrections relues, puis relancer le script.
+Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-06. Données : `backend/data/examens_cablage.json`. Ne pas modifier ce fichier à la main : corriger le vocabulaire ou les corrections relues, puis relancer le script.
 
 ## Chiffres
 
 - Examens : 65 (SVT 22, physique-chimie 22, maths 21).
 - Questions indexées : 2084.
 - Unités vérifiées et classées : 466 — 270 exercices à documents ou problèmes, 196 questions de restitution prises une par une.
-- Relues et corrigées à la main : 282 — physique-chimie 86/94, SVT 196/273 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
+- Relues et corrigées à la main : 289 — physique-chimie 86/94, SVT 203/273 (les autres SVT, des restitutions courtes, sont classées par le vocabulaire du programme puis relues en liste) ; les maths sont classées par règles de famille d'exercice (géométrie, probabilités, complexes, suites, équations différentielles, intégrales, étude de fonction), relues en liste.
 - Câblées sur un cours et au moins une compétence : 254.
 - Sans cours : 212 (raison détaillée plus bas : le chapitre du programme n'a pas encore de cours dans `backend/data/courses/en_attente/`). Elles restent câblées sur leur chapitre et leurs notions : la recherche les trouve quand même.
 - Anomalies relevées : 0.
@@ -55,10 +55,10 @@ Généré par `backend/scripts/cablage_examens/construire.py` le 2026-12-05. Don
 | Dipôle RL (`phys_ch7_dipole_RL`) | oui | 7 | 12 |
 | Oscillations libres d'un circuit RLC série (`phys_ch8_circuit_RLC`) | oui | 2 | 16 |
 | Transformations lentes et transformations rapides (`phys_ch9_transformations_lentes_rapides`) | oui | 0 | 1 |
-| Libération de l'énergie emmagasinée dans la matière organique (`svt_ch1_reactions_responsables_liberation_energie`) | oui | 51 | 62 |
-| Rôle du muscle strié squelettique dans la conversion de l'énergie (`svt_ch2_role_muscle_strie_squelettique`) | oui | 35 | 42 |
+| Libération de l'énergie emmagasinée dans la matière organique (`svt_ch1_reactions_responsables_liberation_energie`) | oui | 50 | 60 |
+| Rôle du muscle strié squelettique dans la conversion de l'énergie (`svt_ch2_role_muscle_strie_squelettique`) | oui | 36 | 43 |
 | Notion de l'information génétique (`svt_ch3_notion_information_genetique`) | oui | 7 | 12 |
-| Expression de l'information génétique (`svt_ch4_relation_gene_proteine`) | oui | 22 | 27 |
+| Expression de l'information génétique (`svt_ch4_relation_gene_proteine`) | oui | 22 | 26 |
 | Chaînes de montagnes récentes et tectonique des plaques (subduction, obduction, collision) (`svt_prog_chaines_montagnes`) | non | 38 | 48 |
 | Ordures ménagères : traitement et valorisation (`svt_prog_dechets`) | non | 18 | 22 |
 | Lois statistiques de la transmission des caractères héréditaires chez les diploïdes (`svt_prog_lois_statistiques`) | non | 13 | 23 |

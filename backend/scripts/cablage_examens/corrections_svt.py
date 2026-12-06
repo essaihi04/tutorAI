@@ -247,3 +247,40 @@ O += [
     ("svt_2018_rattrapage", 0, dict(p="S4/C1", c=["S4/C1", "S4/C7"], n=["allèle", "mutation", "gène", "définition"])),
     ("svt_2017_rattrapage", 5, dict(n=["migmatites", "anatexie", "granite d'anatexie", "roches métamorphiques"])),
 ]
+
+# Audit des explications préparées des chapitres 1 et 2 (06/12/2026) : compétences reprises question par question
+# (backend/data/explications_examens/svt). Une entrée déjà présente est complétée (ses notions sont gardées).
+_AUDIT_CH1_CH2 = [
+    ("svt_2016_normale", "Sujet 1", dict(chs=[S1, S2], p="S1/C6", c=["S1/C6", "S1/C7", "S2/C8", "S1/C9"])),
+    ("svt_2016_rattrapage", "Exercice 1", dict(p="S1/C6", c=["S1/C6", "S1/C4"])),
+    ("svt_2017_normale", 3, dict(p="S2/C5", c=["S2/C5", "S2/C4"])),
+    ("svt_2018_normale", 0, dict(p="S1/C7", c=["S1/C7", "S1/C6"])),
+    ("svt_2018_normale", 2, dict(p="S1/C6", c=["S1/C6", "S1/C4"])),
+    ("svt_2018_rattrapage", "Exercice 1", dict(ch=S2, chs=[S2, S1], p="S2/C8", c=["S2/C8", "S2/C9", "S1/C6"])),
+    ("svt_2019_normale", "Exercice 1", dict(chs=[S1, S2], p="S1/C6", c=["S1/C6", "S1/C9", "S2/C8"])),
+    ("svt_2019_rattrapage", "Exercice 1", dict(p="S1/C2", c=["S1/C2", "S1/C8", "S1/C9"])),
+    ("svt_2020_normale", "Exercice 1", dict(ch=S2, chs=[S2], p="S2/C8", c=["S2/C8", "S2/C7", "S2/C9", "S2/C4"])),
+    ("svt_2020_rattrapage", "Exercice 1", dict(chs=[S1, S2], p="S1/C6", c=["S1/C6", "S2/C8", "S2/C7"])),
+    ("svt_2022_normale", 0, dict(p="S1/C6", c=["S1/C6", "S1/C8"])),
+    ("svt_2022_normale", 2, dict(p="S1/C6", c=["S1/C6", "S1/C4"])),
+    ("svt_2022_rattrapage", "Exercice 1", dict(ch=S2, chs=[S2], p="S2/C8", c=["S2/C8", "S2/C7", "S2/C9"])),
+    ("svt_2023_rattrapage", 8, dict(p="S2/C2", c=["S2/C2", "S2/C1"])),
+    ("svt_2023_rattrapage", 10, dict(p="S2/C4", c=["S2/C4", "S2/C6"])),
+    ("svt_2023_rattrapage", 11, dict(p="S2/C4", c=["S2/C4", "S2/C6"])),
+    ("svt_2023_rattrapage", 12, dict(p="S2/C4", c=["S2/C4", "S2/C6"])),
+    ("svt_2024_normale", 1, dict(p="S1/C7", c=["S1/C7", "S1/C3"])),
+    ("svt_2024_normale", 4, dict(p="S2/C5", c=["S2/C5", "S2/C4"])),
+    ("svt_2024_rattrapage", 1, dict(p="S1/C6", c=["S1/C6", "S1/C4"])),
+    ("svt_2025_normale", "Exercice 1", dict(p="S1/C6", c=["S1/C6", "S1/C4", "S1/C9"])),
+    ("svt_2025_rattrapage", "Exercice 1", dict(chs=[S1], p="S1/C6", c=["S1/C6", "S1/C5", "S1/C9"])),
+    ("svt_2026_normale", "Exercice 1", dict(p="S1/C6", c=["S1/C6", "S1/C9", "S1/C4"])),
+    ("svt_2026_rattrapage", 2, dict(ch=S2, chs=[S2, S1], p="S2/C8", c=["S2/C8", "S2/C7"])),
+    ("svt_2026_rattrapage", 3, dict(p="S2/C2", c=["S2/C2", "S2/C1"])),
+]
+_RANG = {(e, s): i for i, (e, s, _) in enumerate(O)}
+for _e, _s, _d in _AUDIT_CH1_CH2:
+    if (_e, _s) in _RANG:
+        _i = _RANG[(_e, _s)]
+        O[_i] = (_e, _s, {**O[_i][2], **_d})
+    else:
+        O.append((_e, _s, _d))
