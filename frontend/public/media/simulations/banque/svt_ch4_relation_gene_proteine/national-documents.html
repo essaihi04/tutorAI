@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documents du national : protéines, cellules et caractères — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/relation_gene_proteine-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Scènes des documents du national (svt ch4) : pompes d’efflux, glucokinase, BRCA1, cycle pilaire, LDL, dimères de thymine"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours svt_ch4_relation_gene_proteine : scènes des explications du national (lot H).
+ * Une vue par document de l’examen, avec les valeurs du sujet ; la scène réelle peinte bouge, la craie écrit les légendes,
+ * le résultat arrive à la fin dans l’encadré vert, le piège en rose.
+ */
+/* ── Outils communs des pages « national-documents » et « national-proteines » (banque, svt_ch4, 06/12/2026) ── */
+const { rampe, lisse, entre, Peint } = window.Etapes;
+const LX = window.Lexique, M = window.Molecules;
+const TAU = Math.PI * 2;
+const fr = v => String(v).replace('.', ',');
+const pas = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+function hasard(g) { let s = g >>> 0 || 7; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+/** Texte peint (pas à la craie) : valeurs qui changent à chaque image (compteurs). */
+function ecrire(x, s, px, py, o = {}) {
+  x.save(); x.globalAlpha *= o.alpha ?? 1; x.font = `${o.gras === false ? '' : '700 '}${o.taille || 16}px ${window.Tableau.POLICE || 'sans-serif'}`;
+  x.textAlign = o.align || 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = o.couleur || '#e2e8f0'; x.fillText(s, px, py); x.restore();
+}
+/** Afficheur d'appareil : boîtier sombre, chiffres lumineux. */
+function afficheur(x, cx, cy, w, s, o = {}) {
+  const h = o.h || 30;
+  x.save(); x.globalAlpha *= o.alpha ?? 1;
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.roundRect(cx - w / 2 + 2, cy - h / 2 + 3, w, h, 6); x.fill();
+  const g = x.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); g.addColorStop(0, '#334155'); g.addColorStop(1, '#0f172a');
+  x.fillStyle = g; x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, 6); x.fill();
+  x.strokeStyle = 'rgba(148,163,184,.8)'; x.lineWidth = 1.2; x.stroke();
+  x.fillStyle = '#052e16'; x.beginPath(); x.roundRect(cx - w / 2 + 4, cy - h / 2 + 4, w - 8, h - 8, 4); x.fill();
+  ecrire(x, s, cx, cy + 6, { taille: o.taille || 16, couleur: o.couleur || '#86efac', align: 'center' });
+  x.restore();
+}
+/** Repère d'un graphique : g = {x, y, w, h, x0, x1, y0, y1}. */
+const GX = (g, v) => g.x + (v - g.x0) / (g.x1 - g.x0) * g.w;
+const GY = (g, v) => g.y + g.h - (v - g.y0) / (g.y1 - g.y0) * g.h;
+/** Axes à la craie, graduations écrites ; g.xt, g.yt : valeurs ; g.xl, g.yl : titres. */
+function axes(c, k, nom, t0, g) {
+  if (!k.ecrit(c, nom, t0)) return false;
+  const b = g.y + g.h;
+  c.fleche(g.x, b, g.x + g.w + 16, b, { couleur: 'blanc', largeur: 2, tete: 8 });
+  c.fleche(g.x, b, g.x, g.y - 14, { couleur: 'blanc', largeur: 2, tete: 8 });
+  (g.xt || []).forEach(v => { const px = GX(g, v); c.ligne(px, b, px, b + 5, { couleur: 'blanc', largeur: 1.4, duree: .03 }); k.T(c, g.xf ? g.xf(v) : fr(v), px, b + 20, { couleur: 'blanc', taille: 15, align: 'center' }); });
+  (g.yt || []).forEach(v => { const py = GY(g, v); c.ligne(g.x - 5, py, g.x, py, { couleur: 'blanc', largeur: 1.4, duree: .03 }); k.T(c, g.yf ? g.yf(v) : fr(v), g.x - 8, py + 5, { couleur: 'blanc', taille: 15, align: 'right' }); });
+  if (g.yl) k.T(c, g.yl, g.x - 6, g.y - 22, { couleur: 'cyan', taille: 15 });
+  if (g.xl) k.T(c, g.xl, g.x + g.w + 16, b + (g.xlDy || 40), { couleur: 'cyan', taille: 15, align: 'right' });
+  return true;
+}
+/** Valeur d'une courbe définie par points [[x, y], …] (interpolation linéaire). */
+function val(pts, v) {
+  if (v <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (v <= pts[i][0]) { const [a, b] = pts[i - 1], [c2, d] = pts[i]; return b + (d - b) * (v - a) / (c2 - a); }
+  return pts[pts.length - 1][1];
+}
+/** Courbe peinte jusqu'à l'abscisse `xs` (elle avance avec le phénomène). */
+function trace(x, g, pts, xs, coul, o = {}) {
+  if (xs <= pts[0][0]) return;
+  x.save(); x.globalAlpha *= o.alpha ?? 1; x.strokeStyle = coul; x.lineWidth = o.lw || 3; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (o.tirets) x.setLineDash(o.tirets);
+  x.shadowColor = coul; x.shadowBlur = o.lueur ?? 5;
+  x.beginPath(); x.moveTo(GX(g, pts[0][0]), GY(g, pts[0][1]));
+  const n = 60, a = pts[0][0], b = Math.min(xs, pts[pts.length - 1][0]);
+  for (let i = 1; i <= n; i++) { const v = a + (b - a) * i / n; x.lineTo(GX(g, v), GY(g, val(pts, v))); }
+  x.stroke(); x.restore();
+  if (o.tete !== false && xs < pts[pts.length - 1][0]) { const px = GX(g, b), py = GY(g, val(pts, b)); M.sphere(x, px, py, 5, o.teteCouleur || '#fde047'); }
+}
+/** Barre peinte (histogramme) : base (bx, by) en bas, largeur w, hauteur h. */
+function barre(x, bx, by, w, h, coul, a = 1) {
+  if (h <= .5) return;
+  x.save(); x.globalAlpha *= a;
+  const g = x.createLinearGradient(bx, 0, bx + w, 0); g.addColorStop(0, coul); g.addColorStop(.45, '#ffffff'); g.addColorStop(.55, coul); g.addColorStop(1, 'rgba(0,0,0,.35)');
+  x.fillStyle = coul; x.fillRect(bx, by - h, w, h); x.globalAlpha *= .35; x.fillStyle = g; x.fillRect(bx, by - h, w, h);
+  x.restore();
+}
+/** Cadre vert de la conclusion (charte : le résultat en vert, encadré). */
+function encadre(c, k, nom, t0, lignes, bx, by, w, o = {}) {
+  if (!k.ecrit(c, nom, t0)) return false;
+  const lh = o.lh || 22, h = lignes.length * lh + 14;
+  c.rect(bx, by, w, h, { couleur: 'vert', largeur: 2.2, fond: 'vert', fondAlpha: .08 });
+  lignes.forEach((s, i) => k.T(c, s, bx + 10, by + 22 + i * lh, { couleur: 'vert', taille: o.taille || 16 }));
+  c.repere(nom, bx, by, w, h, 'la conclusion');
+  return true;
+}
+/** Une flèche de mouvement peinte (molécule qui part). */
+function pointe(x, x1, y1, x2, y2, coul = 'rgba(253,224,71,.9)', ep = 2.4) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  x.save(); x.strokeStyle = coul; x.fillStyle = coul; x.lineWidth = ep; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+  x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 9 * Math.cos(a - .45), y2 - 9 * Math.sin(a - .45)); x.lineTo(x2 - 9 * Math.cos(a + .45), y2 - 9 * Math.sin(a + .45)); x.closePath(); x.fill();
+  x.restore();
+}
+/** Pastille numérotée qui s'allume (compter en allumant, règle 16). */
+function numero(x, px, py, n, a = 1) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha *= a; x.shadowColor = 'rgba(253,224,71,.9)'; x.shadowBlur = 10;
+  x.fillStyle = 'rgba(12,22,28,.92)'; x.strokeStyle = '#fde047'; x.lineWidth = 1.6; x.beginPath(); x.arc(px, py, 10, 0, TAU); x.fill(); x.stroke();
+  x.shadowBlur = 0; ecrire(x, String(n), px, py + 5.5, { taille: 15, couleur: '#fde047', align: 'center' }); x.restore();
+}
+/** Protéine violette tournée (axe long selon `ang`) ; o.deformee : forme cabossée, teinte rosée (anormale). */
+function proteineTournee(x, px, py, w, h, ang, o = {}) {
+  if ((o.a ?? 1) <= .01) return;
+  x.save(); x.translate(px, py); x.rotate(ang);
+  if (o.lueur) Peint.halo(x, 0, 0, Math.max(w, h) * .9, 'rgba(250,204,21,.45)', o.lueur);
+  if (o.deformee) {
+    x.save(); x.scale(1, .82); x.rotate(.25);
+    LX.proteine(x, 0, 0, w * 1.05, h, { couleur: [200, 120, 170], alpha: (o.alpha ?? .9) * (o.a ?? 1) }); x.restore();
+  } else LX.proteine(x, 0, 0, w, h, { alpha: (o.alpha ?? .9) * (o.a ?? 1) });
+  x.restore();
+}
+
+/* ═════════ 1. 2016 R : pompes d'efflux MexAB-OprM et macrolides ═════════ */
+const EF = (() => {
+  const RX = 100, RY = 56, N = 20;
+  const BAC = [{ nom: 'souche sauvage', cle: 'sauvage', cx: 320, cy: 150, dedans: 17, dehors: 3, pompes: [-.55, 2.55] },
+    { nom: 'souche mutante', cle: 'mutante', cx: 600, cy: 150, dedans: 4, dehors: 16, pompes: [-2.75, -2.25, -.9, -.4, .4, 2.75] }];
+  const MO = { tubes: 1, dose: 2.6, zoom: 4.4, entree: 5.6, pompes: 11.2, jauges: 14.4, ribosomes: 16.8, conclusion: 19.4 };
+  const FIN = 22.5;
+  const surBord = (b, th, f = 1) => [b.cx + Math.cos(th) * RX * f, b.cy + Math.sin(th) * RY * f];
+  const normale = th => { const nx = Math.cos(th) / RX, ny = Math.sin(th) / RY, n = Math.hypot(nx, ny); return [nx / n, ny / n]; };
+  // trajectoire de chaque macrolide (déterministe)
+  BAC.forEach((b, ib) => {
+    const r = hasard(31 + ib * 17);
+    b.ribo = [[-.45, -.18], [.05, .3], [.45, -.12]].map(([u, v]) => [b.cx + u * RX, b.cy + v * RY]);
+    b.billes = Array.from({ length: N }, (_, i) => {
+      const a0 = r() * TAU, f0 = 1.25 + .2 * r();
+      const dep = [b.cx + Math.cos(a0) * RX * f0, b.cy + Math.sin(a0) * RY * f0];
+      const sort = i >= b.dedans;   // celles que les pompes rejettent
+      let fin;
+      if (!sort && i < 3 && ib === 0) fin = [b.ribo[i][0] + 9, b.ribo[i][1] - 22];   // sauvage : fixées sur les ribosomes
+      else { const a1 = r() * TAU, d = .25 + .45 * Math.sqrt(r()); fin = [b.cx + Math.cos(a1) * RX * d, b.cy + Math.sin(a1) * RY * d]; }
+      const tE = MO.entree + 3.2 * i / N + .15 * r();
+      let p = null, sortie = null;
+      if (sort) {
+        const th = b.pompes[i % b.pompes.length]; p = surBord(b, th); const [nx, ny] = normale(th);
+        const d = 26 + 22 * r(), lat = (r() - .5) * 34;
+        sortie = [p[0] + nx * d - ny * lat, p[1] + ny * d + nx * lat];
+      }
+      return { dep, fin, tE, sort, p, sortie };
+    });
+  });
+  function position(o, t) {
+    if (t < o.tE) return o.dep;
+    if (!o.sort) { const u = lisse((t - o.tE) / 1); return [entre(o.dep[0], o.fin[0], u), entre(o.dep[1], o.fin[1], u)]; }
+    const u1 = lisse((t - o.tE) / .8), mi = [(o.dep[0] + o.p[0]) / 2 * .2 + o.fin[0] * .8, (o.dep[1] + o.p[1]) / 2 * .2 + o.fin[1] * .8];
+    if (t < o.tE + .8) return [entre(o.dep[0], mi[0], u1), entre(o.dep[1], mi[1], u1)];
+    if (t < o.tE + 1.5) { const u = lisse((t - o.tE - .8) / .7); return [entre(mi[0], o.p[0], u), entre(mi[1], o.p[1], u)]; }
+    const u = lisse((t - o.tE - 1.5) / .7); return [entre(o.p[0], o.sortie[0], u), entre(o.p[1], o.sortie[1], u)];
+  }
+  function bacterie(x, b, a) {
+    x.save(); x.globalAlpha *= a;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 14; x.shadowOffsetY = 5;
+    const g = x.createRadialGradient(b.cx - RX * .35, b.cy - RY * .4, 4, b.cx, b.cy, RX);
+    g.addColorStop(0, 'rgba(214,240,190,.62)'); g.addColorStop(.6, 'rgba(150,200,130,.5)'); g.addColorStop(1, 'rgba(80,140,90,.55)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(b.cx, b.cy, RX, RY, 0, 0, TAU); x.fill(); x.restore();
+    // l'enveloppe : deux membranes (paroi épaisse dorée, membrane interne fine)
+    x.strokeStyle = 'rgba(250,204,96,.95)'; x.lineWidth = 6; x.beginPath(); x.ellipse(b.cx, b.cy, RX, RY, 0, 0, TAU); x.stroke();
+    x.strokeStyle = 'rgba(255,240,190,.55)'; x.lineWidth = 1.4; x.beginPath(); x.ellipse(b.cx, b.cy, RX - 7, RY - 7, 0, 0, TAU); x.stroke();
+    x.fillStyle = 'rgba(30,80,40,.25)'; const r = hasard(5); for (let i = 0; i < 40; i++) { const a2 = r() * TAU, d = Math.sqrt(r()) * .85; x.beginPath(); x.arc(b.cx + Math.cos(a2) * RX * d, b.cy + Math.sin(a2) * RY * d, 1.2, 0, TAU); x.fill(); }
+    x.restore();
+  }
+  function dessiner(c, k) {
+    const t = k.t;
+    c.texte('Macrolides et pompes MexAB-OprM (2016 R)', 14, 26, { couleur: 'jaune', taille: 19 });
+    c.direct(() => {
+      const x = c.ctx;
+      // les deux tubes de culture, la même dose d'antibiotique
+      [[50, 'sauvage'], [140, 'mutante']].forEach(([cx], i) => {
+        Peint.tube(x, cx, 70, 110, 30, ['rgba(214,190,120,.55)', 'rgba(245,228,170,.8)'], rampe(t, .2, .8), .62);
+        if (t > MO.dose) for (let j = 0; j < 5; j++) LX.bille(x, cx - 9 + (j % 3) * 9, 150 - Math.floor(j / 3) * 9 + 4, 3.6, [251, 146, 60], { alpha: rampe(t, MO.dose + .3, .5) });
+        // la micropipette : une goutte tombe
+        const u = rampe(t, MO.dose - .8 + i * .3, .7), y = 30 + u * 70;
+        if (t > MO.dose - 1 && t < MO.dose + .6) { x.fillStyle = 'rgba(203,213,225,.9)'; x.fillRect(cx - 3, 14, 6, 34); x.fillStyle = 'rgba(251,146,60,.95)'; x.beginPath(); x.arc(cx, y + 20, 4, 0, TAU); x.fill(); }
+      });
+      const az = rampe(t, MO.zoom, .9);
+      BAC.forEach((b, ib) => {
+        if (az <= 0) return;
+        bacterie(x, b, az);
+        // ribosomes (deux sous-unités turquoise) ; ils fabriquent des protéines si aucun macrolide ne les bloque
+        b.ribo.forEach(([rx, ry], j) => {
+          const bloque = ib === 0 && t > MO.entree + 3.2 * j / N + 1.1;
+          x.save(); x.globalAlpha *= az * (bloque ? .55 : 1); M.ribosome(x, rx, ry, .24); x.restore();
+          if (!bloque && t > MO.ribosomes) {   // la chaîne d'acides aminés s'allonge
+            const n = Math.min(5, Math.floor((t - MO.ribosomes) * 2.2) + 1), pts = Array.from({ length: n }, (_, q) => [rx + 14 + q * 7, ry - 14 - q * 4]);
+            M.chaine(x, pts, Array(n).fill('Gly'), 3.5, { texte: false });
+          }
+          if (bloque && t > MO.ribosomes) { x.strokeStyle = '#f472b6'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(rx - 9, ry - 9); x.lineTo(rx + 9, ry + 9); x.moveTo(rx + 9, ry - 9); x.lineTo(rx - 9, ry + 9); x.stroke(); }
+        });
+        // les pompes MexAB-OprM sur l'enveloppe ; comptées une à une
+        b.pompes.forEach((th, j) => {
+          const [px, py] = surBord(b, th), [nx, ny] = normale(th), rang = ib === 0 ? j : 2 + j;
+          const tl = MO.pompes + rang * .38, lu = t >= tl && t < MO.jauges ? 1 : 0;
+          proteineTournee(x, px, py, 15, 26, Math.atan2(ny, nx) + Math.PI / 2, { lueur: lu * .9, a: az });
+          if (t >= tl) numero(x, px + nx * 24, py + ny * 24, j + 1, rampe(t, tl, .2));
+        });
+        // les macrolides
+        b.billes.forEach(o => { const [bx, by] = position(o, t); LX.bille(x, bx, by, 4.6, [251, 146, 60], { alpha: az }); });
+        // jauges intérieur / extérieur
+        if (t > MO.jauges) {
+          const u = lisse(rampe(t, MO.jauges, 1.6));
+          barre(x, b.cx - 30, 244, 0, 0, '#000');
+          x.save(); x.fillStyle = '#fb923c'; x.fillRect(b.cx - 30, 229, b.dedans * 6 * u, 15); x.fillStyle = '#fdba74'; x.fillRect(b.cx - 30, 255, b.dehors * 6 * u, 15); x.restore();
+          ecrire(x, `${Math.round(b.dedans * u)} U.A`, b.cx - 24 + b.dedans * 6 * u, 242, { taille: 15, couleur: '#fdba74' });
+          ecrire(x, `${Math.round(b.dehors * u)} U.A`, b.cx - 24 + b.dehors * 6 * u, 268, { taille: 15, couleur: '#fdba74' });
+        }
+      });
+    });
+    if (k.ecrit(c, 'noms', MO.zoom)) {
+      c.fleche(168, 120, 205, 120, { couleur: 'faible', largeur: 1.8, tete: 7 });
+      BAC.forEach(b => { k.T(c, b.nom, b.cx, 58, { couleur: b.cle === 'mutante' ? 'rose' : 'vert', taille: 17, align: 'center' }); c.repere(b.cle, b.cx - RX, b.cy - RY, 2 * RX, 2 * RY, b.nom); });
+    }
+    if (k.ecrit(c, 'tubes_n', .6)) { k.T(c, 'sauvage', 50, 204, { couleur: 'blanc', taille: 15, align: 'center' }); k.T(c, 'mutante', 140, 204, { couleur: 'blanc', taille: 15, align: 'center' }); }
+    if (k.ecrit(c, 'legende', MO.entree)) {
+      c.direct(() => { LX.bille(c.ctx, 22, 238, 4.6, [251, 146, 60]); proteineTournee(c.ctx, 22, 268, 13, 22, 0); c.ctx.save(); M.ribosome(c.ctx, 22, 304, .2); c.ctx.restore(); });
+      k.T(c, 'macrolide', 36, 243, { couleur: 'orange', taille: 15 }); k.T(c, 'MexAB-OprM', 36, 273, { couleur: 'violet', taille: 15 }); k.T(c, 'ribosome', 36, 308, { couleur: 'cyan', taille: 15 });
+    }
+    if (k.ecrit(c, 'jauges_n', MO.jauges)) BAC.forEach(b => { k.T(c, 'intérieur', b.cx - 36, 242, { couleur: 'blanc', taille: 15, align: 'right' }); k.T(c, 'extérieur', b.cx - 36, 268, { couleur: 'blanc', taille: 15, align: 'right' }); c.repere('jauges_' + b.cle, b.cx - 110, 226, 230, 46, 'macrolides dedans / dehors : ' + b.nom); });
+    if (k.ecrit(c, 'pompes_n', MO.pompes + 8 * .38)) { k.T(c, 'pompes : 2 → faible', 320, 296, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, 'pompes : 6 → élevé', 600, 296, { couleur: 'blanc', taille: 16, align: 'center' }); }
+    if (k.ecrit(c, 'piege', MO.jauges + 1)) { k.T(c, '⚠ compare aussi', 14, 350, { couleur: 'rose', taille: 15 }); k.T(c, 'l’intérieur et', 14, 372, { couleur: 'rose', taille: 15 }); k.T(c, 'l’extérieur', 14, 394, { couleur: 'rose', taille: 15 }); }
+    encadre(c, k, 'conclusion', MO.conclusion, ['Mutante : beaucoup de pompes MexAB-OprM', '→ macrolides rejetés (16 U.A dehors, 4 U.A dedans)', '→ ribosomes non bloqués → résistance aux macrolides'], 200, 314, 545);
+  }
+  function voit(k) {
+    const t = k.t, m = ['Deux tubes de culture de Pseudomonas aeruginosa (souche sauvage, souche mutante) reçoivent la même dose de macrolides (billes orange).'];
+    if (t >= MO.zoom) m.push('Zoom : deux bactéries peintes côte à côte, enveloppe dorée, ribosomes turquoise, pompes MexAB-OprM violettes sur l’enveloppe (2 chez la sauvage, 6 chez la mutante).');
+    if (t >= MO.entree) m.push('Les macrolides entrent ; les pompes en rejettent dehors : la sauvage en garde la plupart dedans, la mutante en rejette la plupart.');
+    if (t >= MO.pompes) m.push('Les pompes s’allument une à une avec leur numéro : 2 (faible) chez la sauvage, 6 (élevé) chez la mutante.');
+    if (t >= MO.jauges) m.push('Jauges : sauvage intérieur 17 U.A, extérieur 3 U.A ; mutante intérieur 4 U.A, extérieur 16 U.A.');
+    if (t >= MO.ribosomes) m.push('Chez la sauvage, les ribosomes portant un macrolide sont barrés en rose (bloqués) ; chez la mutante, ils fabriquent des chaînes d’acides aminés.');
+    if (t >= MO.conclusion) m.push('Encadré vert : beaucoup de pompes → macrolides rejetés → ribosomes non bloqués → résistance.');
+    return m;
+  }
+  return { titre: 'Bactéries résistantes : pompes d’efflux et macrolides (2016 R)', fin: FIN, moments: MO, dessiner, voit, comptes: ['pompe'],
+    motifs: { tubes: 'deux souches, deux tubes', dose: 'la même dose de macrolides', zoom: 'zoom sur une bactérie de chaque souche', entree: 'les macrolides entrent, les pompes en rejettent', pompes: 'on compte les pompes', jauges: 'intérieur et extérieur, souche par souche', ribosomes: 'ribosomes bloqués ou actifs', conclusion: 'l’origine de la résistance' },
+    conclusion: 'Souche mutante : beaucoup de pompes MexAB-OprM → macrolides rejetés (16 U.A dehors, 4 dedans) → ribosomes non bloqués → résistance.',
+    texte: 'Pompes MexAB-OprM : sauvage 2 (faible), mutante 6 (élevé) ; macrolides sauvage 17/3 U.A, mutante 4/16 U.A (intérieur/extérieur).',
+    explication: [{ repere: 'sauvage', texte: 'La souche sauvage.' }, { repere: 'mutante', texte: 'La souche mutante.' }, { repere: 'jauges_mutante', texte: 'Les macrolides restent dehors.' }, { repere: 'conclusion', texte: 'La résistance.' }] };
+})();
+
+/* ═════════ 2. 2018 N : glucokinase, glycogène et Mody-2 ═════════ */
+const GK = (() => {
+  const G = { x: 450, y: 70, w: 270, h: 170, x0: 0, x1: 25, y0: 0, y1: 1, xt: [5, 10, 15, 20, 25], yt: [.25, .5, .75, 1], yf: v => v.toFixed(2).replace('.', ','), yl: 'activité de la glucokinase (U.A)', xl: 'glucose sanguin (mmol/L)' };
+  const SAIN = [[0, 0], [2, .04], [5, .2], [8, .34], [10, .43], [12, .51], [15, .62], [18, .71], [20, .76], [22, .8], [25, .83]];
+  const MODY = [[0, 0], [12, .05], [25, .1]];
+  const MO = { graphe: 1.2, sain: 2.2, sain_fin: 6.4, mody: 6.8, mody_fin: 11, glycogene: 11.8, glycemie: 14.8, conclusion: 17.4 };
+  const FIN = 20.5;
+  const CEL = [{ nom: 'individu sain', cy: 130, act: SAIN, t0: MO.sain, t1: MO.sain_fin, coul: '#4ade80', etat: 'sain' },
+    { nom: 'individu Mody-2', cy: 300, act: MODY, t0: MO.mody, t1: MO.mody_fin, coul: '#f472b6', etat: 'malade' }];
+  const glyc = (cel, t) => t < cel.t0 ? 0 : Math.min(25, 25 * (t - cel.t0) / (cel.t1 - cel.t0));
+  function dessiner(c, k) {
+    const t = k.t;
+    c.texte('Foie : glucokinase et glycogène (2018 N)', 14, 26, { couleur: 'jaune', taille: 19 });
+    axes(c, k, 'axes', MO.graphe, G);
+    c.direct(() => {
+      const x = c.ctx;
+      CEL.forEach((cel, i) => {
+        const cy = cel.cy, gl = glyc(cel, t), act = val(cel.act, gl);
+        LX.personne(x, 40, cy + 40, 74, { etat: cel.etat, h: t + i });
+        M.vaisseau(x, 86, 372, cy - 56, 13);
+        LX.cellule(x, 228, cy + 8, 140, 44, { graine: 3 + i });
+        // le glucose du sang (chaînes de 6 billes jaunes) : il y en a d'autant plus que la glycémie est haute
+        const nG = Math.round(gl / 5), r = hasard(9 + i);
+        const reste = t > MO.glycemie && i === 0 ? Math.round(nG * (1 - .75 * rampe(t, MO.glycemie, 2))) : nG;
+        for (let j = 0; j < reste; j++) { const gx = 112 + ((j * 52 + t * 26 + i * 20) % 250); LX.glucose(x, gx, cy - 56, { echelle: .3 }); }
+        // la chaîne des enzymes dans le hyaloplasme : GK → E1 → E2 → E3 → glycogène
+        const ens = ['GK', 'E1', 'E2', 'E3'], vif = gl > 0 ? Math.min(1, act / .8) : 0;
+        ens.forEach((nom, j) => {
+          const ex = 128 + j * 50, ey = cy + 8;
+          if (j === 0) Peint.halo(x, ex, ey, 26, 'rgba(250,204,21,.6)', vif);
+          LX.proteine(x, ex, ey, 30, 22, {}); M.lettreSur(x, nom, ex, ey + 1, '#a078f0', 13);
+          if (j < 3) pointe(x, ex + 17, ey, ex + 33, ey, 'rgba(226,232,240,.8)', 1.6);
+        });
+        pointe(x, 312, cy + 8, 328, cy + 8, 'rgba(226,232,240,.8)', 1.6);
+        // les grains de glycogène : ils grossissent selon l'activité de la glucokinase
+        const g = t < MO.glycogene ? 0 : rampe(t, MO.glycogene, 2.4) * (i === 0 ? 1 : .12);
+        for (let j = 0; j < 7; j++) { const r2 = (3 + 7 * g) * (.7 + .3 * ((j * 7) % 5) / 5); if (g > 0) LX.bille(x, 338 + (j % 3) * 9 - 2, cy - 4 + Math.floor(j / 3) * 11, r2 * .55, [120, 60, 30]); }
+        // la glucokinase de cet individu sur le graphique : le point avance avec la glycémie
+        if (t > cel.t0) trace(x, G, cel.act, gl, cel.coul, { tirets: i ? [7, 6] : null, lw: 3 });
+        if (t > cel.t0 && t < MO.glycogene) afficheur(x, 590, 318, 196, `glycémie : ${Math.round(gl)} mmol/L`, { taille: 16 });
+      });
+    });
+    CEL.forEach((cel, i) => {
+      if (k.ecrit(c, 'nom' + i, .5 + i * .4)) { k.T(c, cel.nom, 86, cel.cy - 78, { couleur: i ? 'rose' : 'vert', taille: 16 }); k.T(c, 'cellule du foie', 228, cel.cy + 74, { couleur: 'faible', taille: 15, align: 'center' }); }
+      c.repere('cellule_' + (i ? 'mody' : 'sain'), 88, cel.cy - 36, 280, 88, 'cellule du foie : ' + cel.nom);
+    });
+    if (k.ecrit(c, 'gk', 1.6)) k.T(c, 'GK : glucokinase', 470, 26, { couleur: 'violet', taille: 15 });
+    if (k.ecrit(c, 'c_sain', MO.sain_fin)) { k.T(c, 'sain', GX(G, 25) + 6, GY(G, .83) + 5, { couleur: 'vert', taille: 15 }); c.repere('courbe_sain', G.x, G.y, G.w, G.h, 'activité chez le sain'); }
+    if (k.ecrit(c, 'c_mody', MO.mody_fin)) k.T(c, 'Mody-2', GX(G, 25) + 6, GY(G, .1) + 5, { couleur: 'rose', taille: 15 });
+    if (k.ecrit(c, 'glyco', MO.glycogene + 1.5)) { k.T(c, 'glycogène formé', 300, 204, { couleur: 'vert', taille: 15 }); k.T(c, 'presque pas de glycogène', 300, 374, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'glycem', MO.glycemie + 1)) { k.T(c, 'le glucose quitte le sang', 200, 52, { couleur: 'vert', taille: 15 }); k.T(c, 'le glucose reste dans le sang', 200, 222, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'piege', MO.glycogene)) k.T(c, '⚠ a : décrire (valeurs) ; b : expliquer', 14, 404, { couleur: 'rose', taille: 15 });
+    encadre(c, k, 'conclusion', MO.conclusion, ['Mody-2 : glucokinase peu active', '→ peu de glycogène formé', '→ le glucose reste dans le sang', '→ hyperglycémie permanente'], 476, 300, 270, { lh: 21, taille: 15 });
+  }
+  function voit(k) {
+    const t = k.t, m = ['Deux personnes (saine, Mody-2), chacune avec un vaisseau sanguin et une cellule du foie où quatre enzymes violettes (GK = glucokinase, E1, E2, E3) mènent le glucose (chaînes de 6 billes jaunes) au glycogène.'];
+    if (t >= MO.sain) m.push(`Graphique (document 2) : la glycémie monte de 0 à 25 mmol/L ; activité de la glucokinase du sain : ${fr(val(SAIN, glyc(CEL[0], t)).toFixed(2))} U.A.`);
+    if (t >= MO.mody) m.push('Chez Mody-2 (tirets roses) : activité presque nulle, 0,1 U.A au plus à 25 mmol/L.');
+    if (t >= MO.glycogene) m.push('À glycémie élevée : chez le sain les grains de glycogène grossissent ; chez Mody-2 presque pas de glycogène.');
+    if (t >= MO.glycemie) m.push('Le glucose quitte le sang du sain ; il reste dans le sang chez Mody-2.');
+    if (t >= MO.conclusion) m.push('Encadré vert : glucokinase peu active → peu de glycogène → glucose reste dans le sang → hyperglycémie permanente.');
+    return m;
+  }
+  return { titre: 'Foie : glucokinase et mise en réserve du glucose (2018 N)', fin: FIN, moments: MO, dessiner, voit,
+    motifs: { graphe: 'le graphique du document 2', sain: 'la glycémie monte chez le sain', sain_fin: 'courbe du sain complète', mody: 'même chose chez Mody-2', mody_fin: 'les deux courbes', glycogene: 'le glycogène se forme ou non', glycemie: 'le glucose quitte le sang ou y reste', conclusion: 'l’explication de l’hyperglycémie' },
+    conclusion: 'Mody-2 : glucokinase peu active → peu de glycogène → glucose reste dans le sang → hyperglycémie permanente.',
+    texte: 'Activité de la glucokinase de 0 à 25 mmol/L : sain jusqu’à ≈ 0,83 U.A, Mody-2 ≈ 0,1 U.A ; glycogène formé ou non ; hyperglycémie.',
+    explication: [{ repere: 'courbe_sain', texte: 'Les deux courbes.' }, { repere: 'cellule_sain', texte: 'Le glycogène se forme.' }, { repere: 'cellule_mody', texte: 'Presque pas de glycogène.' }, { repere: 'conclusion', texte: 'L’hyperglycémie.' }] };
+})();
+
+/* ═════════ 3. 2019 N : BRCA1, réparation de l'ADN et cancer du sein ═════════ */
+const BR = (() => {
+  const G = { x: 470, y: 70, w: 250, h: 200, x0: 30, x1: 80, y0: 0, y1: 100, xt: [30, 40, 50, 60, 70, 80], yt: [50, 100], yl: 'femmes atteintes (%)', xl: 'âge (années)' };
+  const MUT = [[30, 0], [35, 4], [40, 13], [45, 24], [48, 33], [50, 37], [55, 45], [60, 51], [65, 57], [70, 62], [75, 67], [78, 72]];
+  const NOR = [[30, 0], [80, 10]];
+  const MO = { cohorte: 1, vieillir: 2, age_50: 6, age_80: 12, comparer: 12.8, zoom: 14.6, rayons: 15.8, cassure: 16.6, reparation: 17.6, mutant: 19.4, mutations: 20.6, proliferation: 22.6, courbe: 25.2, conclusion: 26.4 };
+  const FIN = 29;
+  const age = t => 30 + 50 * rampe(t, MO.vieillir, MO.age_80 - MO.vieillir) ** 1;
+  const ageL = t => t <= MO.vieillir ? 30 : Math.min(80, 30 + 50 * (t - MO.vieillir) / (MO.age_80 - MO.vieillir));
+  const ROWS = [{ nom: 'porteuses de l’allèle normal', y: 170, courbe: NOR, coul: 'vert' }, { nom: 'porteuses de l’allèle mutant', y: 330, courbe: MUT, coul: 'rose' }];
+  const SEQ = 'GATCCTAGGATCA', COMP = SEQ.split('').map(b => M.COMP_ADN[b]).join(''), PB = 19, CUT = 6, MUTS = [0, 2, 4, 5];
+  function adn(x, x0, y, ecart, rouge, a) {
+    const g = SEQ.slice(0, CUT), d = SEQ.slice(CUT), cg = COMP.slice(0, CUT), cd = COMP.slice(CUT);
+    M.brin(x, x0, y, PB, g, 'adn', +1, { lb: 17, alpha: a });
+    M.brin(x, x0, y + 44, PB, cg, 'adn', -1, { lb: 17, alpha: a });
+    M.brin(x, x0 + CUT * PB + ecart, y, PB, d, 'adn', +1, { lb: 17, alpha: a, rouge });
+    M.brin(x, x0 + CUT * PB + ecart, y + 44, PB, cd, 'adn', -1, { lb: 17, alpha: a });
+  }
+  function dessiner(c, k) {
+    const t = k.t, az = rampe(t, MO.zoom, .9), ac = 1 - az, ag = ageL(t);
+    c.texte('BRCA1 et cancer du sein (2019 N)', 14, 26, { couleur: 'jaune', taille: 19 });
+    axes(c, k, 'axes', MO.cohorte, G);
+    c.direct(() => {
+      const x = c.ctx;
+      if (t < MO.zoom + 1) afficheur(x, 395, 26, 130, `âge : ${Math.round(ag)} ans`, { alpha: ac });
+      // la cohorte : deux groupes de dix femmes qui vieillissent ; les atteintes s'allument une à une
+      if (ac > 0) ROWS.forEach((row, ir) => {
+        const n = Math.round(val(row.courbe, Math.min(ag, row.courbe[row.courbe.length - 1][0])) / 10);
+        for (let i = 0; i < 10; i++) {
+          const px = 44 + i * 37, malade = i < n;
+          if (malade) Peint.halo(x, px, row.y - 30, 30, 'rgba(244,114,182,.55)', ac);
+          LX.personne(x, px, row.y, 58, { etat: malade ? 'malade' : 'sain', h: t + i * .3, habit: malade ? '#be185d' : '#a855f7', alpha: ac });
+          if (malade) numero(x, px + 13, row.y - 68, i + 1, ac);
+        }
+        ecrire(x, `atteintes : ${n} sur 10`, 26, row.y + 26, { taille: 16, couleur: ir ? '#f9a8d4' : '#86efac', alpha: ac });
+      });
+      // les deux courbes du document 1 : elles se tracent avec l'âge
+      trace(x, G, NOR, ag, '#4ade80', { tirets: [8, 6] });
+      trace(x, G, MUT, Math.min(ag, 78), '#f472b6', { lw: t > MO.courbe ? 5 : 3, lueur: t > MO.courbe ? 16 : 5 });
+      // la cellule mammaire : l'ADN cassé par les rayons X / UV, réparé ou non par BRCA1
+      if (az > 0) [{ y0: 66, mut: false }, { y0: 226, mut: true }].forEach(p => {
+        M.milieu(x, 18, p.y0, 400, 130, 'noyau', az);
+        const yb = p.y0 + 30, x0 = 40, nm = p.mut && t >= MO.mutations ? Math.min(4, Math.floor((t - MO.mutations) / .45) + 1) : 0;
+        // les rayons
+        if (t > MO.rayons && t < MO.cassure + .6) {
+          const u = rampe(t, MO.rayons, .7); x.save(); x.globalAlpha *= az * (1 - rampe(t, MO.cassure + .1, .5)); x.strokeStyle = '#c4b5fd'; x.lineWidth = 3; x.shadowColor = '#a78bfa'; x.shadowBlur = 10;
+          x.beginPath(); const cx = x0 + CUT * PB; x.moveTo(cx + 40, p.y0 + 4); x.lineTo(cx + 14, p.y0 + 4 + 14 * u); x.lineTo(cx + 22, p.y0 + 4 + 20 * u); x.lineTo(cx, p.y0 + 4 + 34 * u); x.stroke(); x.restore();
+        }
+        // la cassure : la partie droite s'écarte ; BRCA1 normale la recolle, la mutée non
+        let ec = 22 * rampe(t, MO.cassure, .5);
+        const tp = p.mut ? MO.mutant : MO.reparation;
+        if (!p.mut) ec *= 1 - rampe(t, MO.reparation + 1, .9);
+        adn(x, x0, yb, ec, nm ? new Set(MUTS.slice(0, nm)) : null, az);
+        // la protéine BRCA1 (violette, normale ; rosée et déformée si l'allèle est muté) arrive sur la cassure
+        if (t > tp) {
+          const u = lisse(rampe(t, tp, 1)), part = !p.mut ? rampe(t, MO.reparation + 2.2, .8) : 0;
+          const px = entre(390, x0 + CUT * PB + ec / 2, u) + part * 120, py = yb + 22;
+          proteineTournee(x, px, py, 34, 26, 0, { deformee: p.mut, a: az * (1 - part) });
+        }
+        for (let i = 0; i < nm; i++) numero(x, x0 + (CUT + MUTS[i]) * PB + ec + PB / 2, yb - 14, i + 1, az);
+        // à droite : la cellule mammaire ; chez la mutante elle se divise sans contrôle
+        const nC = p.mut ? (t < MO.proliferation ? 1 : 2 ** Math.min(3, 1 + Math.floor((t - MO.proliferation) / .8))) : 1;
+        for (let i = 0; i < nC; i++) { const cx = 340 + (i % 4) * 19 - (nC > 1 ? 18 : 0), cy = p.y0 + 34 + Math.floor(i / 4) * 21 + (nC === 1 ? 20 : 0); LX.cellule(x, cx, cy, nC === 1 ? 26 : 10, nC === 1 ? 22 : 9, { graine: 4 + i, grains: 12, noyau: { x: cx, y: cy, r: nC === 1 ? 8 : 3.5 } }); }
+      });
+    });
+    if (az < 1) ROWS.forEach((row, i) => { if (k.ecrit(c, 'row' + i, .6 + i * .5)) { k.T(c, row.nom, 26, row.y - 92, { couleur: row.coul, taille: 16, alpha: ac }); c.repere('groupe_' + (i ? 'mutant' : 'normal'), 20, row.y - 100, 380, 130, row.nom); } });
+    if (k.ecrit(c, 'noms_courbes', MO.age_80)) { k.T(c, 'allèle mutant', GX(G, 70), GY(G, 75), { couleur: 'rose', taille: 15, align: 'center' }); k.T(c, 'allèle normal', GX(G, 66), GY(G, 18), { couleur: 'vert', taille: 15, align: 'center' }); c.repere('courbes', G.x, G.y, G.w, G.h, 'les deux courbes du document 1'); }
+    if (t < MO.conclusion && k.ecrit(c, 'comparer', MO.comparer)) { k.T(c, 'à 60 ans : ≈ 50 % (mutant)', 470, 338, { couleur: 'blanc', taille: 16 }); k.T(c, 'contre ≈ 6 % (normal)', 470, 362, { couleur: 'blanc', taille: 16 }); c.repere('comparer', 466, 320, 270, 50, 'la comparaison à un même âge'); }
+    if (t < MO.zoom && k.ecrit(c, 'piege1', MO.comparer)) k.T(c, '⚠ des valeurs lues, pas seulement « plus » ou « moins »', 14, 408, { couleur: 'rose', taille: 15 });
+    if (az > 0) {
+      if (k.ecrit(c, 'z_noms', MO.zoom + .6)) { k.T(c, 'cellule mammaire, allèle normal', 30, 60, { couleur: 'vert', taille: 16, alpha: az }); k.T(c, 'cellule mammaire, allèle mutant', 30, 220, { couleur: 'rose', taille: 16, alpha: az }); }
+      if (k.ecrit(c, 'z_rayons', MO.cassure)) k.T(c, 'rayons X / UV : cassure', 40, 182, { couleur: 'violet', taille: 15 });
+      if (k.ecrit(c, 'z_rep', MO.reparation + 1.6)) { k.T(c, 'BRCA1 répare l’ADN', 240, 182, { couleur: 'vert', taille: 15 }); c.repere('reparation', 18, 66, 400, 130, 'BRCA1 normale répare'); }
+      if (k.ecrit(c, 'z_mut', MO.mutations + 1)) { k.T(c, 'BRCA1 anormale : pas de réparation', 30, 340, { couleur: 'rose', taille: 15 }); c.repere('mutations', 18, 226, 400, 130, 'mutations accumulées'); }
+      if (k.ecrit(c, 'z_prol', MO.proliferation + 1.5)) { k.T(c, 'divisions', 300, 318, { couleur: 'rose', taille: 15 }); k.T(c, 'sans contrôle', 300, 340, { couleur: 'rose', taille: 15 }); }
+      if (k.ecrit(c, 'piege2', MO.courbe)) k.T(c, '⚠ relie le schéma à la courbe du document 1', 14, 408, { couleur: 'rose', taille: 15 });
+    }
+    encadre(c, k, 'conclusion', MO.conclusion, ['BRCA1 mutée : ADN cassé non réparé', '→ mutations accumulées → prolifération', '→ % de cancer qui monte vite avec l’âge'], 466, 322, 280, { lh: 21, taille: 15 });
+  }
+  function voit(k) {
+    const t = k.t, ag = Math.round(ageL(t)), m = [];
+    if (t < MO.zoom) m.push(`Cohorte : deux groupes de 10 femmes (allèle normal, allèle mutant de BRCA1) vieillissent ; âge ${ag} ans ; atteintes : normal ${Math.round(val(NOR, ag) / 10)}/10, mutant ${Math.round(val(MUT, Math.min(ag, 78)) / 10)}/10, allumées une à une.`);
+    m.push(`Graphique (document 1) : % de femmes atteintes selon l’âge ; mutant ${Math.round(val(MUT, Math.min(ag, 78)))} %, normal ${Math.round(val(NOR, ag))} % à ${ag} ans ; la courbe du mutant monte beaucoup plus vite.`);
+    if (t >= MO.comparer) m.push('Écrit : à 60 ans ≈ 50 % (mutant) contre ≈ 6 % (normal).');
+    if (t >= MO.zoom) m.push('Zoom dans deux cellules mammaires (noyau violet, double hélice peinte).');
+    if (t >= MO.cassure) m.push('Les rayons X / UV cassent l’ADN dans les deux.');
+    if (t >= MO.reparation) m.push('Allèle normal : la protéine BRCA1 violette se pose sur la cassure et la recolle.');
+    if (t >= MO.mutant) m.push('Allèle mutant : la protéine BRCA1 anormale (rosée, déformée) ne répare pas ; des mutations (bases entourées de rouge) s’accumulent, numérotées 1 à 4.');
+    if (t >= MO.proliferation) m.push('La cellule mutante se divise sans contrôle (1, 2, 4, 8 cellules).');
+    if (t >= MO.courbe) m.push('La courbe des porteuses de l’allèle mutant s’allume.');
+    if (t >= MO.conclusion) m.push('Encadré vert : ADN non réparé → mutations → prolifération → % de cancer qui monte vite avec l’âge.');
+    return m;
+  }
+  return { titre: 'BRCA1 : réparation de l’ADN et cancer du sein (2019 N)', fin: FIN, moments: MO, dessiner, voit, comptes: ['mutation'],
+    motifs: { cohorte: 'deux groupes de femmes', vieillir: 'les femmes vieillissent', age_50: '50 ans', age_80: '80 ans : les deux courbes', comparer: 'comparer à un même âge', zoom: 'zoom dans une cellule mammaire', rayons: 'rayons X / UV', cassure: 'l’ADN est cassé', reparation: 'BRCA1 normale répare', mutant: 'BRCA1 anormale ne répare pas', mutations: 'les mutations s’accumulent', proliferation: 'les divisions s’emballent', courbe: 'retour à la courbe du mutant', conclusion: 'l’explication' },
+    conclusion: 'BRCA1 mutée : ADN non réparé → mutations → prolifération → % de cancer qui augmente vite avec l’âge.',
+    texte: 'Document 1 : % de cancer du sein selon l’âge (allèle mutant jusqu’à ≈ 72 %, normal ≈ 10 %) ; document 2 : BRCA1 répare l’ADN cassé par les rayons X/UV.',
+    explication: [{ repere: 'courbes', texte: 'Les deux courbes.' }, { repere: 'comparer', texte: 'À un même âge.' }, { repere: 'reparation', texte: 'BRCA1 répare.' }, { repere: 'mutations', texte: 'Pas de réparation.' }, { repere: 'conclusion', texte: 'L’explication.' }] };
+})();
+
+/* ═════════ 4. 2019 R : cycle pilaire, souris normale et hairless ═════════ */
+const HR = (() => {
+  const MO = { souris: .8, cycle_1: 2, cycle_2: 6, cycle_3: 10, rides: 13.6, gel: 14.6, bandes: 15.6, conclusion: 18.6 };
+  const FIN = 21.5, YS = 140, YB = 300;
+  const COL = [{ nom: 'souris normale', cx: 142, hl: false }, { nom: 'souris hairless', cx: 418, hl: true }];
+  function souris(x, cx, cy, s, pelage, rides) {
+    x.save(); x.translate(cx, cy); x.scale(s, s);
+    const g = x.createRadialGradient(-6, -8, 2, 0, 0, 26);
+    g.addColorStop(0, pelage ? '#d6cfc4' : '#fde2e7'); g.addColorStop(1, pelage ? '#6b6258' : '#e7a3b4');
+    x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(2, 13, 26, 4, 0, 0, TAU); x.fill();
+    x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 24, 13, 0, 0, TAU); x.fill(); x.beginPath(); x.ellipse(24, -4, 11, 8, -.2, 0, TAU); x.fill();
+    if (pelage) { x.strokeStyle = 'rgba(80,70,60,.55)'; x.lineWidth = .9; for (let i = 0; i < 22; i++) { const a = i * .6, px = -20 + (i * 1.9) % 40, py = -10 + (i * 3.7) % 18; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 3 * Math.cos(a), py - 3); x.stroke(); } }
+    if (rides > 0) { x.strokeStyle = `rgba(190,80,110,${.8 * rides})`; x.lineWidth = 1; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(-18 + i * 6, -9); x.quadraticCurveTo(-15 + i * 6, -2, -18 + i * 6, 6); x.stroke(); } }
+    x.fillStyle = '#f9a8d4'; x.beginPath(); x.arc(22, -13, 4.5, 0, TAU); x.fill(); x.beginPath(); x.arc(34, -2, 2, 0, TAU); x.fill();
+    x.fillStyle = '#111'; x.beginPath(); x.arc(28, -6, 1.5, 0, TAU); x.fill();
+    x.strokeStyle = pelage ? '#9ca3af' : '#f0a5b5'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-24, 2); x.quadraticCurveTo(-40, 0, -46, 10); x.stroke();
+    x.restore();
+  }
+  /** État du follicule d'une souris à l'instant t. */
+  function etat(col, t) {
+    const e = { prof: 30, larg: 22, bulbe: 13, poil: 0, ancien: null, frag: 0, kystes: 0, rupture: 0, phase: '' };
+    if (t < MO.cycle_1) return { ...e, phase: 'repos' };
+    const n = Math.min(2, Math.floor((t - MO.cycle_1) / 4)), u = Math.min(1, (t - MO.cycle_1 - 4 * n) / 4);
+    if (!col.hl || n === 0) {
+      if (u < .5) { const v = u / .5; e.prof = 30 + 95 * v; e.poil = 12 + 58 * v; e.phase = 'croissance du poil'; }
+      else if (u < .75) { const v = (u - .5) / .25; e.prof = 125 - 85 * v; e.poil = 70; e.phase = 'régression'; }
+      else { const v = (u - .75) / .25; e.prof = 40 - 10 * v; e.ancien = v; e.poil = 70; e.phase = 'régénération, chute du poil'; }
+      if (n === 2 && u >= 1 - 1e-9) e.phase = 'régénération, chute du poil';
+      return e;
+    }
+    // hairless, à partir du 2ᵉ cycle : désintégration, dilatation, kystes, rupture
+    e.poil = 70 * (n === 1 ? 1 - rampe(u, 0, .4) : 0); e.frag = n === 1 ? rampe(u, 0, .4) : 1;
+    e.prof = 70; e.larg = 22 + 20 * (n === 1 ? rampe(u, .3, .6) : 1); e.bulbe = 13 + 14 * (n === 1 ? rampe(u, .3, .6) : 1);
+    e.kystes = n === 2 ? rampe(u, 0, .5) : 0; e.rupture = n === 2 ? rampe(u, .5, .4) : 0;
+    e.phase = n === 1 ? (u < .4 ? 'désintégration du poil' : 'dilatation du follicule') : (u < .5 ? 'kystes dermiques' : 'rupture, rides');
+    return e;
+  }
+  function peau(x, cx, e, t, hl) {
+    const x0 = cx - 112, w = 224, rides = hl ? rampe(t, MO.rides, 1) : 0;
+    // derme
+    const gd = x.createLinearGradient(0, YS, 0, YB); gd.addColorStop(0, 'rgba(251,207,214,.75)'); gd.addColorStop(1, 'rgba(219,150,170,.6)');
+    x.fillStyle = gd; x.fillRect(x0, YS, w, YB - YS);
+    // épiderme (ondulé si la peau se ride)
+    x.fillStyle = 'rgba(244,190,160,.95)'; x.beginPath(); x.moveTo(x0, YS + 14);
+    for (let i = 0; i <= 28; i++) { const px = x0 + i * w / 28; x.lineTo(px, YS - 3 + Math.sin(i * 1.3) * 6 * rides); }
+    x.lineTo(x0 + w, YS + 14); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(190,110,90,.9)'; x.lineWidth = 1.4; x.stroke();
+    // le follicule
+    const fy = YS + 10, fb = YS + e.prof;
+    x.save(); if (e.rupture > 0) x.setLineDash([6, 4 + 6 * e.rupture]);
+    x.fillStyle = 'rgba(253,230,200,.85)'; x.strokeStyle = 'rgba(150,80,60,.9)'; x.lineWidth = 2;
+    const rb = Math.max(e.bulbe, e.larg / 2 + 2), yl = fb - Math.sqrt(Math.max(0, rb * rb - (e.larg / 2) ** 2));
+    x.beginPath(); x.moveTo(cx - e.larg / 2, fy); x.lineTo(cx - e.larg / 2, yl); x.arc(cx, fb, rb, Math.PI + Math.asin(Math.min(1, (fb - yl) / rb)), -Math.asin(Math.min(1, (fb - yl) / rb)), true); x.lineTo(cx + e.larg / 2, fy); x.fill(); x.stroke(); x.restore();
+    const gb = x.createRadialGradient(cx - 3, fb - 3, 2, cx, fb, e.bulbe); gb.addColorStop(0, '#fcd9b6'); gb.addColorStop(1, '#c2410c');
+    x.fillStyle = gb; x.beginPath(); x.arc(cx, fb, e.bulbe * .72, 0, TAU); x.fill();
+    // le poil
+    if (e.poil > 0) { x.strokeStyle = '#3f2a1e'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, fb - 6); x.lineTo(cx, YS - e.poil * .45); x.stroke(); }
+    if (e.ancien != null) { x.save(); x.globalAlpha *= 1 - e.ancien; x.translate(cx + 40 * e.ancien, YS - 10 - 20 * e.ancien); x.rotate(e.ancien * 1.3); x.strokeStyle = '#3f2a1e'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, 20); x.lineTo(0, -30); x.stroke(); x.restore(); }
+    if (e.frag > 0 && e.frag < 1) for (let i = 0; i < 6; i++) { x.save(); x.globalAlpha *= 1 - e.frag; x.fillStyle = '#3f2a1e'; x.fillRect(cx - 2 + (i % 2 ? 8 : -8) * e.frag, YS - 28 + i * 9 - 14 * e.frag, 4, 6); x.restore(); }
+    // les kystes dermiques
+    if (e.kystes > 0) [[cx - 60, YS + 90, 16], [cx + 58, YS + 70, 13], [cx + 40, YS + 132, 18]].forEach(([kx, ky, r]) => {
+      x.save(); x.globalAlpha *= e.kystes; const g = x.createRadialGradient(kx - 4, ky - 4, 2, kx, ky, r * e.kystes);
+      g.addColorStop(0, '#fffbeb'); g.addColorStop(1, '#e9c99a'); x.fillStyle = g; x.beginPath(); x.arc(kx, ky, r * e.kystes, 0, TAU); x.fill();
+      x.strokeStyle = 'rgba(150,90,60,.9)'; x.lineWidth = 1.6; x.stroke(); x.restore();
+    });
+  }
+  function dessiner(c, k) {
+    const t = k.t;
+    c.texte('Cycle pilaire et protéine HR (2019 R)', 14, 26, { couleur: 'jaune', taille: 19 });
+    c.direct(() => {
+      const x = c.ctx;
+      COL.forEach(col => {
+        const e = etat(col, t), aide = rampe(t, .2, .8);
+        x.save(); x.globalAlpha *= aide;
+        const poils = !col.hl || t < MO.cycle_2 + 1.6;
+        souris(x, col.cx, 78, 1.15, poils, col.hl ? rampe(t, MO.rides, 1) : 0);
+        peau(x, col.cx, e, t, col.hl);
+        x.restore();
+        ecrire(x, e.phase, col.cx, 322, { taille: 16, couleur: col.hl && t >= MO.cycle_2 ? '#f9a8d4' : '#86efac', align: 'center', alpha: aide });
+      });
+      // le compteur des cycles : chaque numéro s'allume à son tour
+      [1, 2, 3].forEach((n, i) => { if (t >= MO.cycle_1 + 4 * i) numero(x, 618 + i * 34, 62, n, rampe(t, MO.cycle_1 + 4 * i, .3)); });
+      // le gel d'électrophorèse de la protéine HR
+      const ag = rampe(t, MO.gel, .8);
+      if (ag > 0) {
+        x.save(); x.globalAlpha *= ag;
+        const gg = x.createLinearGradient(590, 0, 740, 0); gg.addColorStop(0, 'rgba(147,197,253,.28)'); gg.addColorStop(1, 'rgba(96,165,250,.38)');
+        x.fillStyle = gg; x.beginPath(); x.roundRect(592, 112, 146, 190, 8); x.fill(); x.strokeStyle = 'rgba(191,219,254,.8)'; x.lineWidth = 1.4; x.stroke();
+        [628, 702].forEach(px => { x.fillStyle = 'rgba(15,23,42,.6)'; x.fillRect(px - 16, 120, 32, 7); });
+        const yb = entre(124, 214, lisse(rampe(t, MO.bandes, 1.6)));
+        if (t > MO.bandes) {
+          x.shadowColor = '#e0f2fe'; x.shadowBlur = 8;
+          x.fillStyle = 'rgba(224,242,254,.85)'; x.fillRect(628 - 15, yb - 2.5, 30, 5);
+          x.fillStyle = 'rgba(240,249,255,.98)'; x.fillRect(702 - 15, yb - 7, 30, 14);
+        }
+        x.restore();
+      }
+    });
+    COL.forEach((col, i) => { if (k.ecrit(c, 'nom' + i, MO.souris + i * .4)) { k.T(c, col.nom, col.cx, 52, { couleur: i ? 'rose' : 'vert', taille: 17, align: 'center' }); } c.repere('follicule_' + (i ? 'hairless' : 'normale'), col.cx - 112, YS - 10, 224, YB - YS + 10, 'follicule pileux : ' + col.nom); });
+    if (k.ecrit(c, 'cycles', MO.cycle_1)) k.T(c, 'cycles :', 600, 68, { couleur: 'blanc', taille: 15, align: 'right' });
+    if (k.ecrit(c, 'piege', MO.souris + 1)) k.T(c, '⚠ les données des souris sont dans le document 2', 290, 26, { couleur: 'rose', taille: 15 });
+    if (k.ecrit(c, 'gel_n', MO.gel)) { k.T(c, 'protéine HR', 665, 100, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'N', 628, 296, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'H', 702, 296, { couleur: 'rose', taille: 15, align: 'center' }); c.repere('gel', 592, 112, 146, 190, 'gel de la protéine HR'); }
+    if (k.ecrit(c, 'gel_l', MO.bandes + 1.8)) { k.T(c, 'même position :', 590, 326, { couleur: 'blanc', taille: 15 }); k.T(c, 'même taille', 590, 346, { couleur: 'blanc', taille: 15 }); k.T(c, 'H plus épaisse :', 590, 372, { couleur: 'blanc', taille: 15 }); k.T(c, 'quantité élevée', 590, 392, { couleur: 'blanc', taille: 15 }); }
+    encadre(c, k, 'conclusion', MO.conclusion, ['normale : HR normale → follicule renouvelé → poils', 'hairless : HR anormale, quantité élevée → kystes, pas de poils', '⇒ la protéine HR détermine le caractère « pilosité »'], 14, 340, 560, { lh: 20, taille: 15 });
+  }
+  function voit(k) {
+    const t = k.t, m = ['Deux souris peintes (normale, hairless) ; sous chacune une coupe de peau avec un follicule pileux qui parcourt ses cycles.'];
+    if (t >= MO.cycle_1) m.push(`Cycle ${Math.min(3, Math.floor((t - MO.cycle_1) / 4) + 1)} (numéros allumés en haut à droite). Normale : ${etat(COL[0], t).phase}. Hairless : ${etat(COL[1], t).phase}.`);
+    if (t >= MO.cycle_2) m.push('Hairless : après un premier cycle normal, le poil se désintègre, le follicule se dilate.');
+    if (t >= MO.cycle_3) m.push('Hairless : kystes dermiques, rupture du follicule ; la normale renouvelle son poil.');
+    if (t >= MO.rides) m.push('La peau de la hairless se ride ; elle n’a plus de poils.');
+    if (t >= MO.bandes) m.push('Gel de la protéine HR : bandes N et H à la même position (même taille), bande H plus épaisse (quantité élevée).');
+    if (t >= MO.conclusion) m.push('Encadré vert : la protéine HR détermine le caractère « pilosité ».');
+    return m;
+  }
+  return { titre: 'Cycle pilaire de la souris : follicule normal et hairless (2019 R)', fin: FIN, moments: MO, dessiner, voit,
+    motifs: { souris: 'deux souris', cycle_1: 'premier cycle, pareil chez les deux', cycle_2: 'deuxième cycle', cycle_3: 'troisième cycle', rides: 'la peau se ride', gel: 'le gel de la protéine HR', bandes: 'taille et quantité de HR', conclusion: 'la relation protéine – caractère' },
+    conclusion: 'Protéine HR normale → poils renouvelés ; HR anormale en grande quantité → kystes, rides, pas de poils : la protéine détermine le caractère.',
+    texte: 'Cycles pilaires des souris normale et hairless (document 2) ; gel : HR de même taille, quantité élevée chez la hairless.',
+    explication: [{ repere: 'follicule_normale', texte: 'Le follicule normal.' }, { repere: 'follicule_hairless', texte: 'Le follicule hairless.' }, { repere: 'gel', texte: 'La protéine HR.' }, { repere: 'conclusion', texte: 'La relation.' }] };
+})();
+
+/* ═════════ 5. 2023 N : LDL radioactives, surface et intérieur des cellules ═════════ */
+const LD = (() => {
+  const G1 = { x: 470, y: 56, w: 250, h: 96, x0: 0, x1: 30, y0: 0, y1: 12, xt: [0, 10, 20, 30], yt: [4, 8, 12], yl: 'LDL (U.A)' };
+  const G2 = { x: 470, y: 222, w: 250, h: 96, x0: 0, x1: 30, y0: 0, y1: 12, xt: [0, 10, 20, 30], yt: [4, 8, 12], yl: 'LDL (U.A)', xl: 'temps (min)', xlDy: 38 };
+  const S_SURF = [[0, 11], [3, 7.5], [5, 5], [10, 4], [12, 3.6], [20, 2.8], [30, 2]], S_INT = [[0, 2], [3, 8.8], [5, 9.7], [10, 9.9], [20, 10.1], [30, 9.7]];
+  const M_SURF = [[0, 11], [30, 10]], M_INT = [[0, 2], [3, 2], [6, 2.3], [12, 1.8], [30, 2]];
+  const MO = { culture: 1.2, ajout: 2, min_10: 6.4, min_20: 10.4, min_30: 14.4, comparer: 15.2, conclusion: 17.2 };
+  const FIN = 20;
+  const T0 = 2.4, tau = t => Math.max(0, Math.min(30, 30 * (t - T0) / (MO.min_30 - T0)));
+  const PAN = [{ nom: 'personne saine', y0: 40, sain: true, G: G1, surf: S_SURF, int: S_INT }, { nom: 'personne malade (HCF)', y0: 190, sain: false, G: G2, surf: M_SURF, int: M_INT }];
+  const RECX = [80, 140, 200, 260];
+  const yMb = (p, rx) => { const cx = 175, cy = p.y0 + 172, a = 165, b = 100; const u = (rx - cx) / a; return cy - b * Math.sqrt(Math.max(0, 1 - u * u)); };
+  function ldl(x, px, py, a = 1) { Peint.halo(x, px, py, 14, 'rgba(250,204,21,.45)', a); LX.bille(x, px, py, 7, [250, 204, 21], { alpha: a }); }
+  function dessiner(c, k) {
+    const t = k.t, m = tau(t);
+    c.texte('LDL radioactives et cellules en culture (2023 N)', 14, 24, { couleur: 'jaune', taille: 19 });
+    axes(c, k, 'axes1', MO.culture, G1); axes(c, k, 'axes2', MO.culture + .6, G2);
+    c.direct(() => {
+      const x = c.ctx;
+      PAN.forEach((p, ip) => {
+        // la cellule en culture (le haut d'un fibroblaste) et le milieu de culture
+        x.save(); x.beginPath(); x.roundRect(14, p.y0, 350, 132, 10); x.clip();
+        x.fillStyle = 'rgba(186,230,253,.12)'; x.fillRect(14, p.y0, 350, 132);
+        LX.cellule(x, 175, p.y0 + 172, 165, 100, { graine: 7 + ip });
+        // les récepteurs LDL de la membrane (protéines) : normaux en coupe, anormaux déformés
+        RECX.forEach(rx => { const ry = yMb(p, rx); proteineTournee(x, rx, ry - 4, 12, 18, 0, { deformee: !p.sain }); x.strokeStyle = p.sain ? '#c4b5fd' : '#f9a8d4'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); if (p.sain) { x.moveTo(rx - 7, ry - 22); x.lineTo(rx, ry - 13); x.lineTo(rx + 7, ry - 22); } else { x.moveTo(rx - 7, ry - 15); x.lineTo(rx, ry - 13); x.lineTo(rx + 5, ry - 19); } x.stroke(); });
+        // les LDL radioactives ajoutées par la micropipette
+        const r = hasard(41 + ip);
+        for (let i = 0; i < 8; i++) {
+          const dep = [40 + r() * 200, p.y0 + 40 + r() * 16], rec = RECX[i % 4], tFix = .4 + i * .45, tIn = 1.6 + i * .7;
+          const app = rampe(t, MO.ajout + i * .08, .4); if (app <= 0) continue;
+          let px = dep[0] + Math.sin(t * 1.3 + i) * 6, py = dep[1] + Math.cos(t * 1.1 + i * 2) * 4;
+          if (p.sain && m > tFix) {
+            const ry = yMb(p, rec), u = lisse(Math.min(1, (m - tFix) / 1)), v = lisse(Math.max(0, Math.min(1, (m - tIn) / 1.4)));
+            px = entre(px, rec, u); py = entre(py, ry - 30, u) + v * (78 + (i % 3) * 8); px += v * ((i % 2) ? 14 : -14);
+            if (v > 0 && v < 1) { x.strokeStyle = 'rgba(250,204,96,.8)'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 12, 0, TAU); x.stroke(); }   // l'invagination devient une vésicule
+          } else if (!p.sain && m > tFix) {   // elles touchent le récepteur anormal et repartent
+            const ry = yMb(p, rec), u = Math.sin(Math.PI * Math.min(1, ((m - tFix) % 6) / 3)) * (((m - tFix) % 6) < 3 ? 1 : 0);
+            px = entre(px, rec, u * .8); py = entre(py, ry - 34, u * .8);
+          }
+          ldl(x, px, py, app);
+        }
+        x.restore();
+        x.strokeStyle = 'rgba(226,232,240,.35)'; x.lineWidth = 1.2; x.beginPath(); x.roundRect(14, p.y0, 350, 132, 10); x.stroke();
+        // les compteurs de radioactivité et les courbes, prélèvement après prélèvement
+        if (t > T0) {
+          afficheur(x, 296, p.y0 + 20, 128, `surface : ${fr(val(p.surf, m).toFixed(1))}`, { taille: 15, h: 26 });
+          afficheur(x, 296, p.y0 + 50, 128, `intérieur : ${fr(val(p.int, m).toFixed(1))}`, { taille: 15, h: 26, couleur: '#fde68a' });
+          trace(x, p.G, p.surf, m, '#93c5fd', { tirets: [8, 6] });
+          trace(x, p.G, p.int, m, '#fde047');
+          [0, 10, 20, 30].forEach(v => { if (m >= v) { LX.bille(x, GX(p.G, v), GY(p.G, val(p.surf, v)), 3.5, [147, 197, 253]); LX.bille(x, GX(p.G, v), GY(p.G, val(p.int, v)), 3.5, [253, 224, 71]); } });
+        }
+      });
+      if (t > T0 - .3) afficheur(x, 650, 24, 150, `t = ${Math.round(m)} min`, { taille: 16 });
+    });
+    PAN.forEach((p, i) => {
+      if (k.ecrit(c, 'nom' + i, .5 + i * .4)) { k.T(c, p.nom, 24, p.y0 + 22, { couleur: i ? 'rose' : 'vert', taille: 16 }); k.T(c, i ? 'figure c' : 'figure b', 720, p.G.y + 4, { couleur: i ? 'rose' : 'vert', taille: 15, align: 'right' }); }
+      c.repere('culture_' + (i ? 'malade' : 'saine'), 14, p.y0, 350, 132, 'cellules : ' + p.nom);
+      if (k.ecrit(c, 'fin' + i, MO.min_30)) {
+        k.T(c, 'surface', GX(p.G, 30) + 8, GY(p.G, val(p.surf, 30)) + 5, { couleur: 'bleu', taille: 15 });
+        k.T(c, 'intérieur', GX(p.G, 30) + 8, GY(p.G, val(p.int, 30)) + (i ? -6 : 5) + (i ? 0 : -2), { couleur: 'jaune', taille: 15 });
+        c.repere('courbes_' + (i ? 'malade' : 'saine'), p.G.x, p.G.y, p.G.w, p.G.h, 'les courbes : ' + p.nom);
+      }
+    });
+    if (k.ecrit(c, 'piege', MO.comparer)) k.T(c, '⚠ compare malade / saine, en surface ET à l’intérieur', 14, 346, { couleur: 'rose', taille: 15 });
+    encadre(c, k, 'conclusion', MO.conclusion, ['saine : surface 11 → 2 U.A (vite) ; intérieur 2 → 10 U.A puis stable', 'malade : surface 11 → 10 U.A (lentement) ; intérieur reste ≈ 2 U.A'], 14, 358, 732, { lh: 21, taille: 16 });
+  }
+  function voit(k) {
+    const t = k.t, m = tau(t), r = [`Deux cultures (saine, malade HCF) reçoivent des LDL radioactives (sphères jaunes à halo) ; t = ${Math.round(m)} min.`];
+    if (t > T0) r.push(`Saine : les LDL se fixent sur les récepteurs puis entrent (vésicules) ; surface ${fr(val(S_SURF, m).toFixed(1))} U.A, intérieur ${fr(val(S_INT, m).toFixed(1))} U.A. Malade : les LDL touchent les récepteurs déformés et restent dehors ; surface ${fr(val(M_SURF, m).toFixed(1))} U.A, intérieur ${fr(val(M_INT, m).toFixed(1))} U.A.`);
+    r.push('Figures b (saine) et c (malade) : surface en tirets bleus, intérieur en trait jaune, tracés à chaque prélèvement (0, 10, 20, 30 min).');
+    if (t >= MO.conclusion) r.push('Encadré vert : la comparaison courbe à courbe.');
+    return r;
+  }
+  return { titre: 'Cellules en culture et LDL radioactives (2023 N)', fin: FIN, moments: MO, dessiner, voit,
+    motifs: { culture: 'deux cultures', ajout: 'on ajoute les LDL radioactives', min_10: '10 minutes', min_20: '20 minutes', min_30: '30 minutes : les quatre courbes', comparer: 'comparer', conclusion: 'la comparaison' },
+    conclusion: 'Saine : surface 11 → 2 U.A vite, intérieur 2 → 10 U.A ; malade : surface 11 → 10 U.A lentement, intérieur ≈ 2 U.A.',
+    texte: 'Document 1 (2023 N) : LDL à la surface et à l’intérieur des cellules, personne saine (figure b) et malade (figure c), de 0 à 30 min.',
+    explication: [{ repere: 'culture_saine', texte: 'Les LDL entrent.' }, { repere: 'culture_malade', texte: 'Les LDL restent dehors.' }, { repere: 'courbes_saine', texte: 'Figure b.' }, { repere: 'courbes_malade', texte: 'Figure c.' }, { repere: 'conclusion', texte: 'La comparaison.' }] };
+})();
+
+/* ═════════ 6. 2023 R : cellules de peau sous UV, dimères de thymine et réparation (xpc) ═════════ */
+const UV = (() => {
+  const GB = { x: 480, y: 56, w: 240, h: 120, x0: 0, x1: 125, y0: 0, y1: 20, xt: [25, 50, 75, 100], yt: [5, 10, 15, 20], yl: 'dimères de thymine (U.A)', xl: 'intensité des UV (U.A)', xlDy: 36 };
+  const GC = { x: 480, y: 262, w: 240, h: 100, x0: 0, x1: 24, y0: 0, y1: .1, xt: [0, 12, 24], yt: [.05, .1], yf: v => v.toFixed(2).replace('.', ','), yl: 'dimères de thymine (%)', xl: 'temps (h)', xlDy: 36 };
+  const INT = [25, 50, 75, 100], SAIN = [2, 2, 3, 3.5], MAL = [5, 7, 11, 16.5];
+  const MO = { lampe: 1, palier_25: 2.6, palier_50: 4.6, palier_75: 6.6, palier_100: 8.6, comparer: 10.6, reparation: 12.6, heure_12: 16.2, heure_24: 19.8, lesions: 20.8, conclusion: 22.4 };
+  const FIN = 25.5;
+  const SEQ = 'TTCATTGTTACTT', TT = [0, 4, 7, 11], PB = 18;
+  const palier = t => INT.reduce((n, v, i) => (t >= MO['palier_' + v] ? i : n), -1);
+  const heure = t => Math.max(0, Math.min(24, 24 * (t - MO.reparation - .6) / (MO.heure_24 - MO.reparation - .6)));
+  const P2 = t => t >= MO.reparation;
+  /** Nombre de dimères visibles dans la loupe : partie 1 selon l'intensité, partie 2 selon la réparation. */
+  function dimeres(sain, t) {
+    if (!P2(t)) { const i = palier(t); if (i < 0) return 0; return Math.min(4, Math.max(1, Math.round((sain ? SAIN : MAL)[i] / 4))); }
+    if (!sain) return 4;
+    return 4 - TT.slice(0, 3).filter((_, j) => t > xpcArrive(j) + 1.2).length;
+  }
+  const xpcX = t => entre(70, 70 + 13 * PB, rampe(t, MO.reparation + .6, MO.heure_24 - MO.reparation - .6));
+  const xpcArrive = j => MO.reparation + .6 + (MO.heure_24 - MO.reparation - .6) * ((TT[j] + 1) * PB) / (13 * PB);
+  function boite(x, cx, cy, r, a, malade) {
+    x.save(); x.globalAlpha *= a;
+    x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(cx + 3, cy + 10, r, r * .42, 0, 0, TAU); x.fill();
+    const g = x.createRadialGradient(cx - r * .3, cy - 6, 3, cx, cy, r); g.addColorStop(0, 'rgba(254,205,211,.95)'); g.addColorStop(1, 'rgba(244,114,182,.75)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, r * .94, r * .38, 0, 0, TAU); x.fill();
+    const rr = hasard(malade ? 3 : 9); x.fillStyle = 'rgba(157,23,77,.55)'; for (let i = 0; i < 40; i++) { const a2 = rr() * TAU, d = Math.sqrt(rr()) * .85; x.beginPath(); x.ellipse(cx + Math.cos(a2) * r * d, cy + Math.sin(a2) * r * .36 * d, 2.6, 1.6, a2, 0, TAU); x.fill(); }
+    x.strokeStyle = 'rgba(226,240,250,.85)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(cx, cy, r, r * .42, 0, 0, TAU); x.stroke();
+    x.restore();
+  }
+  function adn(x, y, n, sain, t, a) {
+    const comp = SEQ.split('').map(b => M.COMP_ADN[b]).join(''), x0 = 70;
+    // la partie 2 : chez le sain, la portion excisée disparaît puis revient (nucléotides remplacés)
+    const trou = new Set();
+    if (P2(t) && sain) TT.slice(0, 3).forEach((p, j) => { const ta = xpcArrive(j); if (t > ta + .3 && t < ta + 1.1) { trou.add(p); trou.add(p + 1); } });
+    const lettres = SEQ.split('').map((b, i) => (trou.has(i) ? ' ' : b)).join('');
+    M.brin(x, x0, y, PB, lettres, 'adn', +1, { lb: 15, alpha: a });
+    M.brin(x, x0, y + 36, PB, comp, 'adn', -1, { lb: 15, alpha: a });
+    // les dimères : les deux T voisines du même brin soudées (liaison rose allumée), l'hélice se plie
+    const liste = P2(t) ? TT.filter((p, j) => !(sain && j < 3 && t > xpcArrive(j) + .3)) : TT.slice(0, n);
+    liste.forEach((p, j) => {
+      const px = x0 + (p + 1) * PB;
+      x.save(); x.globalAlpha *= a; x.shadowColor = '#f472b6'; x.shadowBlur = 10; x.strokeStyle = '#f472b6'; x.lineWidth = 4; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(px - PB * .5, y + 9); x.quadraticCurveTo(px, y + 2, px + PB * .5, y + 9); x.stroke(); x.restore();
+      if (!P2(t) && !sain) numero(x, px, y - 14, j + 1, a);
+    });
+  }
+  function dessiner(c, k) {
+    const t = k.t, p2 = rampe(t, MO.reparation, .6), al = rampe(t, MO.lesions, .8);
+    c.texte('Dimères de thymine sous UV (2023 R)', 14, 24, { couleur: 'jaune', taille: 19 });
+    axes(c, k, 'axes_b', MO.lampe, GB);
+    if (t >= MO.reparation) axes(c, k, 'axes_c', MO.reparation + .2, GC);
+    c.direct(() => {
+      const x = c.ctx, on = !P2(t) && palier(t) >= 0, iv = palier(t) >= 0 ? INT[palier(t)] : 0;
+      // la lampe UV de laboratoire
+      x.save(); x.globalAlpha *= 1 - al;
+      const gh = x.createLinearGradient(0, 40, 0, 66); gh.addColorStop(0, '#64748b'); gh.addColorStop(1, '#1e293b');
+      x.fillStyle = gh; x.beginPath(); x.roundRect(40, 40, 300, 26, 6); x.fill();
+      if (on) { x.fillStyle = `rgba(167,139,250,${.18 + .12 * iv / 100})`; x.beginPath(); x.moveTo(52, 66); x.lineTo(328, 66); x.lineTo(350, 180); x.lineTo(30, 180); x.closePath(); x.fill();
+        x.fillStyle = '#ddd6fe'; x.shadowColor = '#a78bfa'; x.shadowBlur = 16; x.fillRect(52, 64, 276, 4); x.shadowBlur = 0; }
+      x.restore();
+      if (al < 1) {
+        boite(x, 110, 158, 62, 1 - al, false); boite(x, 270, 158, 62, 1 - al, true);
+        afficheur(x, 190, 53, 170, P2(t) ? `UV éteints · ${Math.round(heure(t))} h` : `UV : ${iv} U.A`, { taille: 15, h: 22, alpha: 1 - al, couleur: P2(t) ? '#86efac' : '#ddd6fe' });
+      }
+      // les deux enfants (partie finale) : peau exposée, lésions chez l'enfant XP
+      if (al > 0) {
+        LX.personne(x, 110, 196, 120, { etat: 'sain', h: t, alpha: al });
+        const pe = LX.personne(x, 270, 196, 120, { etat: 'malade', h: t, alpha: al });
+        x.save(); x.globalAlpha *= al; x.fillStyle = 'rgba(153,27,27,.85)';
+        [[-5, -4], [4, 2], [-2, 6], [6, -6], [0, -1]].forEach(([dx, dy]) => { x.beginPath(); x.arc(pe.tete[0] + dx, pe.tete[1] + dy, 1.8, 0, TAU); x.fill(); });
+        [[-18, 30], [-20, 44], [16, 36]].forEach(([dx, dy]) => { x.beginPath(); x.arc(270 + dx, 196 - 120 + dy + 30, 2.4, 0, TAU); x.fill(); });
+        x.restore();
+      }
+      // la loupe dans le noyau : un fragment d'ADN de chaque culture
+      M.milieu(x, 14, 214, 400, 124, 'noyau');
+      adn(x, 230, dimeres(true, t), true, t, 1);
+      adn(x, 290, dimeres(false, t), false, t, 1);
+      // l'enzyme xpc glisse sur l'ADN (partie 2) : normale chez le sain, anormale chez le malade
+      if (P2(t) && t < MO.heure_24 + .4) { const px = xpcX(t); proteineTournee(x, px, 238, 30, 22, 0, { a: p2 }); proteineTournee(x, px, 298, 30, 22, 0, { deformee: true, a: p2 }); }
+      // histogramme du document 1 (figure b) : les barres montent palier après palier
+      INT.forEach((v, i) => {
+        const tp = MO['palier_' + v]; if (t < tp) return;
+        const u = lisse(rampe(t, tp + .6, 1));
+        barre(x, GX(GB, v) - 19, GB.y + GB.h, 16, (GY(GB, 0) - GY(GB, SAIN[i])) * u, '#e5e7eb');
+        barre(x, GX(GB, v) + 3, GB.y + GB.h, 16, (GY(GB, 0) - GY(GB, MAL[i])) * u, '#f472b6');
+      });
+      // la courbe du document 3 (figure a), heure après heure
+      if (P2(t)) { const h = heure(t); trace(x, GC, [[0, .1], [24, .1]], h, '#f472b6'); trace(x, GC, [[0, .1], [24, .025]], h, '#e5e7eb', { tirets: [8, 6] }); }
+      x.fillStyle = '#e5e7eb'; x.fillRect(500, 62, 12, 12); x.fillStyle = '#f472b6'; x.fillRect(500, 84, 12, 12);
+    });
+    if (k.ecrit(c, 'leg', MO.lampe)) { k.T(c, 'sain', 518, 74, { couleur: 'blanc', taille: 15 }); k.T(c, 'malade', 518, 96, { couleur: 'rose', taille: 15 }); c.repere('histogramme', GB.x, GB.y, GB.w, GB.h, 'les dimères selon l’intensité des UV'); }
+    if (al < 1 && k.ecrit(c, 'boites', .6)) { k.T(c, 'cellules saines', 110, 206, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'cellules malades', 270, 206, { couleur: 'rose', taille: 15, align: 'center' }); }
+    if (al > 0 && k.ecrit(c, 'enfants', MO.lesions + .6)) { k.T(c, 'enfant sain', 110, 214 - 6, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'enfant XP : lésions', 270, 208, { couleur: 'rose', taille: 15, align: 'center' }); }
+    if (k.ecrit(c, 'loupe', MO.palier_25)) { k.T(c, 'sain', 22, 244, { couleur: 'vert', taille: 15 }); k.T(c, 'malade', 18, 304, { couleur: 'rose', taille: 15 }); k.T(c, 'dimère T–T', 330, 236, { couleur: 'rose', taille: 15 }); c.repere('loupe', 14, 214, 400, 124, 'l’ADN dans la loupe'); }
+    if (P2(t) && k.ecrit(c, 'xpc', MO.reparation + 1)) k.T(c, 'enzyme xpc', 330, 268, { couleur: 'violet', taille: 15 });
+    if (t >= MO.heure_24 && k.ecrit(c, 'c_noms', MO.heure_24)) { k.T(c, 'malade 0,10 %', GX(GC, 24) - 4, GY(GC, .1) - 8, { couleur: 'rose', taille: 15, align: 'right' }); k.T(c, 'sain 0,025 %', GX(GC, 24) - 30, GY(GC, 0) - 8, { couleur: 'blanc', taille: 15, align: 'right' }); c.repere('courbe_reparation', GC.x, GC.y, GC.w, GC.h, 'le % de dimères en 24 h'); }
+    if (!P2(t) && k.ecrit(c, 'comparer', MO.comparer)) { k.T(c, 'malade : beaucoup plus de dimères à chaque intensité', 14, 366, { couleur: 'blanc', taille: 15 }); k.T(c, '→ les UV forment de plus en plus de dimères chez le malade', 14, 388, { couleur: 'blanc', taille: 15 }); k.T(c, '⚠ dégager la différence, puis déduire', 14, 410, { couleur: 'rose', taille: 15 }); c.repere('difference', 10, 350, 420, 64, 'la différence et la déduction'); }
+    encadre(c, k, 'conclusion', MO.conclusion, ['sain : xpc reconnaît et répare : 0,10 → 0,025 %', 'malade : xpc anormale, dimères non réparés : 0,10 %', '→ lésions cutanées : symptômes de XP'], 14, 346, 430, { lh: 20, taille: 15 });
+  }
+  function voit(k) {
+    const t = k.t, m = [];
+    if (!P2(t)) {
+      m.push('Lampe UV au-dessus de deux boîtes de culture (cellules saines, cellules malades) ; loupe sur un fragment d’ADN de chacune.');
+      const i = palier(t); if (i >= 0) m.push(`Intensité ${INT[i]} U.A : dimères (figure b) sain ≈ ${fr(SAIN[i])} U.A, malade ≈ ${fr(MAL[i])} U.A ; dans la loupe, les T voisines soudées (liaison rose), comptées chez le malade.`);
+      if (t >= MO.comparer) m.push('Écrit : malade, beaucoup plus de dimères à chaque intensité ; les UV en forment de plus en plus.');
+    } else {
+      m.push(`Lampe éteinte, ${Math.round(heure(t))} h après l’exposition. L’enzyme xpc glisse sur l’ADN : chez le sain elle reconnaît chaque dimère, l’excise et le fait remplacer ; chez le malade (xpc anormale, rosée) elle passe sans reconnaître.`);
+      m.push(`Courbe (document 3) : sain ${fr((.1 - .075 * heure(t) / 24).toFixed(3))} %, malade 0,10 %.`);
+      if (t >= MO.lesions) m.push('Deux enfants : l’enfant XP a des lésions sur la peau exposée.');
+      if (t >= MO.conclusion) m.push('Encadré vert : xpc anormale → dimères non réparés → symptômes de XP.');
+    }
+    return m;
+  }
+  return { titre: 'Cellules de peau sous UV : dimères de thymine et réparation (2023 R)', fin: FIN, moments: MO, dessiner, voit,
+    motifs: { lampe: 'la lampe et les deux cultures', palier_25: 'UV 25 U.A', palier_50: 'UV 50 U.A', palier_75: 'UV 75 U.A', palier_100: 'UV 100 U.A : toutes les barres', comparer: 'la différence', reparation: 'lampe éteinte : la réparation', heure_12: '12 h', heure_24: '24 h : les deux courbes', lesions: 'la peau de l’enfant', conclusion: 'la relation avec les symptômes' },
+    conclusion: 'xpc anormale → dimères de thymine non réparés (0,10 % au bout de 24 h, contre 0,025 % chez le sain) → symptômes de XP.',
+    texte: 'Figure b (doc 1) : dimères à 25, 50, 75, 100 U.A d’UV, sain ≈ 2 à 3,5, malade ≈ 5 à 16,5 U.A ; doc 3 : % de dimères 0,10 → 0,025 % (sain) en 24 h, 0,10 % (malade).',
+    explication: [{ repere: 'histogramme', texte: 'Les barres.' }, { repere: 'loupe', texte: 'Les dimères dans l’ADN.' }, { repere: 'courbe_reparation', texte: 'La réparation en 24 h.' }, { repere: 'conclusion', texte: 'Les symptômes.' }] };
+})();
+
+
+window.Etapes.lancer({ id: 'banque_svt_ch4_national_documents', titre: 'Documents du national (svt ch4)', graine: 53, vues: { efflux: EF, glucokinase: GK, brca1: BR, hairless: HR, ldl: LD, uv: UV } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

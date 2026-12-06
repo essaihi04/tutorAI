@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nationaux 2022 : deux cercles, angles orientés, points cocycliques</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, nationaux 2022 : cercles (Γ) et (Γ′) tangents en −4 ; A(1 + 5i), D(3 + i), E(1), F(−1 + i), angles orientés et cercle de diamètre [AE]"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : nationaux 2022, demandés par les explications préparées.
+ *  - 2022 N, exercice 2, 4.c : (Γ) centre D(−2), rayon 2 ; (Γ′) centre O, rayon 4 ; z + z̄ = −8 ⇒ x = −4 ⇒ y = 0 : point unique −4.
+ *  - 2022 R, exercice 3 : Z_A = 1 + 5i, Z_D = 3 + i, Z_E = 1, Z_F = −1 + i.
+ *    4.b : (AF⃗, AD⃗) ≈ 53,13° et (ED⃗, EF⃗) ≈ 126,87° : somme 180° = π.
+ *    4.d : (Z_E − Z_F)/(Z_A − Z_F) = −i/2 : angle droit en F (FA⃗·FE⃗ = 2·2 + 4·(−1) = 0) ; hypoténuse [AE] ;
+ *          centre (1 ; 2,5), rayon 2,5 ; D(3 ; 1) : 2² + 1,5² = 6,25 = 2,5² ⇒ D sur le cercle.
+ * Vues : ?vue=cercles (2022 N 4.c), ?vue=angles (2022 R 4.b), ?vue=cocycliques (2022 R 4.d).
+ */
+const { plan, arc, codage } = NC;
+const { ecrire, cadre, nommer, seg, vec, angleDroit, clignote, numero } = NCN;
+const DEG = Math.PI / 180;
+const R = { A: [1, 5], D: [3, 1], E: [1, 0], F: [-1, 1] };
+const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+const OPT_R = { x0: 30, y0: 60, w: 310.6, h: 330, xmin: -2, xmax: 4.4, ymin: -1, ymax: 5.8,
+  gx: [[2, '2'], [4, '4']], gy: [[2, '2'], [4, '4']], legendes: false };
+
+function pointsR(c, G) {
+  nommer(c, G, 'A', R.A, 10, -4);
+  nommer(c, G, 'D', R.D, 10, 4);
+  nommer(c, G, 'E', R.E, 8, 22);
+  nommer(c, G, 'F', R.F, -22, -6);
+}
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2022', titre: 'Nationaux 2022 — nombres complexes',
+  texte: 'Constructions à la craie des nationaux 2022 : normale, deux cercles (Γ) et (Γ′) qui se touchent en un seul point d’affixe −4 ; rattrapage, A(1 + 5i), D(3 + i), E(1), F(−1 + i) : angles orientés lus comme arguments, puis le cercle de diamètre [AE] qui passe par les quatre points',
+  vues: {
+    cercles: {
+      titre: 'Deux cercles, un seul point commun',
+      dessiner(c, K) {
+        K.titre('2022 N — 4.c : (Γ) et (Γ′) se coupent en un seul point');
+        const G = plan(c, K, { x0: 30, y0: 66, w: 359, h: 330, xmin: -5.2, xmax: 5.2, ymin: -4.78, ymax: 4.78,
+          gx: [[-2, '−2'], [2, '2']], gy: [[2, '2'], [-2, '−2']], legendes: false });
+        K.marque('plan');
+        const XT = 420, U = G.X(1) - G.X(0);
+        // ① (Γ)
+        c.pause(.3);
+        nommer(c, G, '', [-2, 0], 0, 0, 'cyan');
+        c.texte('D', G.X(-2) - 4, G.Y(0) - 10, { couleur: 'cyan', taille: 17, align: 'right' });
+        c.cercle(G.X(-2), G.Y(0), 2 * U, { couleur: 'cyan', largeur: 2.4, depart: -Math.PI / 2 });
+        seg(c, G, [-2, 0], [-2, 2], { couleur: 'cyan', largeur: 1.4, pointille: [5, 4] });
+        c.texte('2', G.X(-2) + 6, G.Y(1.1), { couleur: 'cyan', taille: 17 });
+        c.texte('(Γ)', G.X(-2), G.Y(2) - 10, { couleur: 'cyan', taille: 18, align: 'center' });
+        c.texte('(Γ) : centre D(−2), rayon 2', XT, 76, { couleur: 'cyan', taille: 18 });
+        K.marque('gamma');
+        // ② (Γ′)
+        c.pause(.3);
+        c.cercle(G.X(0), G.Y(0), 4 * U, { couleur: 'jaune', largeur: 2.4, depart: -Math.PI / 2 });
+        seg(c, G, [0, 0], [2.83, 2.83], { couleur: 'jaune', largeur: 1.4, pointille: [5, 4] });
+        c.texte('4', G.X(1.6), G.Y(1.3), { couleur: 'jaune', taille: 17 });
+        c.texte('(Γ′)', G.X(3.2), G.Y(3.2), { couleur: 'jaune', taille: 18 });
+        c.texte('(Γ′) : centre O, rayon 4', XT, 108, { couleur: 'jaune', taille: 18 });
+        K.marque('gamma_prime');
+        // ③ la droite x = −4
+        c.pause(.3);
+        ecrire(c, ['z = x + iy : ', 'z + z̄ = 2x'], XT, 150, { taille: 18 });
+        ecrire(c, ['4.b : 2x = −8  ⇒  ', ['x = −4', 'orange']], XT, 184, { taille: 18 });
+        K.anime(1.2, (p) => c.ligne(G.X(-4), G.Y(-4.6 * p), G.X(-4), G.Y(4.6 * p), { couleur: 'orange', largeur: 2.6 }));
+        c.texte('x = −4', G.X(-4) - 6, G.Y(-3.9), { couleur: 'orange', taille: 17, align: 'right' });
+        K.marque('droite');
+        // ④ sur (Γ′) : y² = 0
+        c.pause(.3);
+        ecrire(c, ['|z| = 4  ⇔  x² + y² = 16'], XT, 226, { taille: 18, couleur: 'jaune' });
+        ecrire(c, ['16 + y² = 16  ⇒  ', ['y = 0', 'orange']], XT, 260, { taille: 18 });
+        c.point(G.X(-4), G.Y(0), 7, 'vert');
+        c.texte('M(−4)', G.X(-4) - 8, G.Y(0) + 24, { couleur: 'vert', taille: 17, align: 'right' });
+        K.marque('point');
+        // ⑤ test sur (Γ)
+        c.pause(.3);
+        seg(c, G, [-2, 0], [-4, 0], { couleur: 'vert', largeur: 3.4 });
+        ecrire(c, ['|z + 2| = |−4 + 2| = |−2| = ', ['2', 'vert'], ' ✓'], XT, 302, { taille: 18, couleur: 'cyan' });
+        c.texte('DM = 2 = rayon de (Γ) : M ∈ (Γ)', XT, 334, { couleur: 'cyan', taille: 17 });
+        K.marque('test');
+        // ⑥
+        c.pause(.3);
+        cadre(c, 'un seul point commun : M(−4)', XT + 8, 380, { taille: 20 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ vérifier aussi |z + 2| = 2', XT, 412, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v), gradué de −4 à 4.',
+        gamma: '① Le cercle (Γ) en cyan, centre D(−2), rayon 2.',
+        gamma_prime: '② Le cercle (Γ′) en jaune, centre O, rayon 4.',
+        droite: '③ Écrit : z + z̄ = 2x et, par 4.b, 2x = −8 donc x = −4 ; la droite verticale x = −4 s’allume en orange.',
+        point: '④ Écrit : |z| = 4 ⇔ x² + y² = 16, donc 16 + y² = 16 et y = 0 : le point M(−4) s’allume en vert, seul point de la droite sur (Γ′).',
+        test: '⑤ Le segment [DM] en vert ; écrit : |z + 2| = |−4 + 2| = |−2| = 2 : DM = rayon de (Γ), M est aussi sur (Γ).',
+        conclusion: '⑥ Encadré vert : un seul point commun, M d’affixe −4.',
+        piege: 'En rose : vérifier aussi |z + 2| = 2.',
+      },
+      finale: 'x = −4 et y = 0 : (Γ) et (Γ′) se touchent en un seul point, d’affixe −4.',
+    },
+
+    angles: {
+      titre: 'Deux angles orientés bout à bout : un demi-tour',
+      dessiner(c, K) {
+        K.titre('2022 R — 4.b : deux angles orientés, leur somme vaut π');
+        const G = plan(c, K, OPT_R);
+        K.marque('plan');
+        const XT = 380, U = G.X(1) - G.X(0);
+        c.pause(.2);
+        pointsR(c, G);
+        ecrire(c, ['4.a : ⟦Z_D − Z_A|Z_F − Z_A⟧ × ⟦Z_F − Z_E|Z_D − Z_E⟧ = −1'], XT, 82, { taille: 18 });
+        K.marque('points');
+        // ① en A : AF⃗ (dénominateur) puis AD⃗ (numérateur)
+        const a0 = ang(R.A, R.F), a1 = ang(R.A, R.D), e0 = ang(R.E, R.D), e1 = ang(R.E, R.F);
+        c.pause(.3);
+        vec(c, G, R.A, R.F, { couleur: 'orange', largeur: 2.6 });
+        K.marque('vecteur_af');
+        c.pause(.2);
+        vec(c, G, R.A, R.D, { couleur: 'jaune', largeur: 2.6 });
+        K.marque('vecteur_ad');
+        c.pause(.2);
+        arc(c, G, .85, a0, a1, { cx: R.A[0], cy: R.A[1], couleur: 'vert', tete: 8 });
+        c.texte('α', G.X(R.A[0]) - 4, G.Y(R.A[1]) + 64, { couleur: 'vert', taille: 19, align: 'center' });
+        ecrire(c, [['α', 'vert'], ' = (', '→AF', ', ', '→AD', ') ≡ arg ⟦Z_D − Z_A|Z_F − Z_A⟧'], XT, 140, { taille: 18 });
+        K.marque('alpha');
+        // ② en E : ED⃗ puis EF⃗
+        c.pause(.3);
+        vec(c, G, R.E, R.D, { couleur: 'orange', largeur: 2.6 });
+        vec(c, G, R.E, R.F, { couleur: 'jaune', largeur: 2.6 });
+        arc(c, G, .6, e0, e1, { cx: R.E[0], cy: R.E[1], couleur: 'violet', tete: 8 });
+        c.texte('β', G.X(R.E[0]) + 2, G.Y(R.E[1]) - 34, { couleur: 'violet', taille: 19, align: 'center' });
+        ecrire(c, [['β', 'violet'], ' = (', '→ED', ', ', '→EF', ') ≡ arg ⟦Z_F − Z_E|Z_D − Z_E⟧'], XT, 196, { taille: 18 });
+        K.marque('beta');
+        // ③ la règle, les deux arcs bout à bout
+        c.pause(.3);
+        ecrire(c, 'arg(z₁z₂) ≡ arg z₁ + arg z₂ [2π]', XT, 244, { taille: 18 });
+        K.marque('regle');
+        const C0 = [3.3, 3.3], r = 1;
+        c.ligne(G.X(C0[0] - 1.15), G.Y(C0[1]), G.X(C0[0] + 1.15), G.Y(C0[1]), { couleur: 'faible', largeur: 1.4 });
+        c.point(G.X(C0[0]), G.Y(C0[1]), 3, 'blanc');
+        K.anime(1.2, (p) => arc(c, G, r, 0, (a1 - a0) * p, { cx: C0[0], cy: C0[1], couleur: 'vert', largeur: 3, tete: 0 }));
+        c.texte('α', G.X(C0[0] + 1.0), G.Y(C0[1] + .55), { couleur: 'vert', taille: 18 });
+        K.anime(1.4, (p) => arc(c, G, r, a1 - a0, a1 - a0 + (e1 - e0) * p, { cx: C0[0], cy: C0[1], couleur: 'violet', largeur: 3, tete: 0 }));
+        c.texte('β', G.X(C0[0] - 1.05), G.Y(C0[1] + .55), { couleur: 'violet', taille: 18, align: 'right' });
+        c.texte('un demi-tour : π', G.X(C0[0]), G.Y(C0[1]) + 22, { couleur: 'vert', taille: 17, align: 'center' });
+        K.marque('bout_a_bout');
+        // ④ arg(−1) = π
+        c.pause(.3);
+        ecrire(c, ['α + β ≡ arg(−1) ≡ ', ['π', 'vert'], ' [2π]'], XT, 284, { taille: 18 });
+        K.marque('arg_moins1');
+        c.pause(.3);
+        cadre(c, [['(', 'vert'], '→AF', ', ', '→AD', ') + (', '→ED', ', ', '→EF', ') ≡ π [2π]'], XT + 8, 336, { taille: 19 });
+        K.marque('conclusion');
+        c.pause(.3);
+        ecrire(c, ['⚠ arg ⟦z_C − z_A|z_B − z_A⟧ = (', '→AB', ', ', '→AC', ') : le bas d’abord'], XT, 400, { taille: 16, couleur: 'rose' });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v).',
+        points: 'Les points A(1 + 5i), D(3 + i), E(1) et F(−1 + i) ; écrit : d’après 4.a, (Z_D − Z_A)/(Z_F − Z_A) × (Z_F − Z_E)/(Z_D − Z_E) = −1.',
+        vecteur_af: '① En A, la flèche orange vers F : AF⃗, le vecteur du dénominateur, en premier.',
+        vecteur_ad: 'Puis la flèche jaune de A vers D : AD⃗, le vecteur du numérateur.',
+        alpha: 'L’arc vert α tourne de AF⃗ vers AD⃗ ; écrit : α = (AF⃗, AD⃗) ≡ arg((Z_D − Z_A)/(Z_F − Z_A)).',
+        beta: '② En E, ED⃗ (orange) puis EF⃗ (jaune) et l’arc violet β de ED⃗ vers EF⃗ ; écrit : β = (ED⃗, EF⃗) ≡ arg((Z_F − Z_E)/(Z_D − Z_E)).',
+        regle: '③ Écrit : arg(z₁z₂) ≡ arg z₁ + arg z₂ [2π].',
+        bout_a_bout: 'En haut à droite du plan, α (vert) puis β (violet) se posent bout à bout sur un même centre : ils font un demi-tour, π.',
+        arg_moins1: '④ Écrit : α + β ≡ arg(−1) ≡ π [2π].',
+        conclusion: 'Encadré vert : (AF⃗, AD⃗) + (ED⃗, EF⃗) ≡ π [2π].',
+        piege: 'En rose : arg((z_C − z_A)/(z_B − z_A)) = (AB⃗, AC⃗), le vecteur du bas d’abord.',
+      },
+      finale: 'Les deux arguments s’ajoutent : (AF⃗, AD⃗) + (ED⃗, EF⃗) ≡ arg(−1) ≡ π [2π].',
+    },
+
+    cocycliques: {
+      titre: 'A, D, E, F sur le cercle de diamètre [AE]',
+      dessiner(c, K) {
+        K.titre('2022 R — 4.d : A, D, E, F sur un même cercle');
+        const G = plan(c, K, OPT_R);
+        K.marque('plan');
+        const XT = 380, U = G.X(1) - G.X(0);
+        c.pause(.2);
+        pointsR(c, G);
+        K.marque('points');
+        // ② les deux arcs de 4.b
+        c.pause(.3);
+        for (const [p, q] of [[R.A, R.F], [R.A, R.D], [R.E, R.D], [R.E, R.F]]) seg(c, G, p, q, { couleur: 'faible', largeur: 1.6 });
+        arc(c, G, .85, ang(R.A, R.F), ang(R.A, R.D), { cx: R.A[0], cy: R.A[1], couleur: 'vert', tete: 8 });
+        arc(c, G, .6, ang(R.E, R.D), ang(R.E, R.F), { cx: R.E[0], cy: R.E[1], couleur: 'violet', tete: 8 });
+        ecrire(c, ['4.b : (', '→AF', ', ', '→AD', ') + (', '→ED', ', ', '→EF', ') ≡ π'], XT, 82, { taille: 17 });
+        c.texte('⇒ A, D, E, F cocycliques', XT, 114, { couleur: 'blanc', taille: 18 });
+        K.marque('relation');
+        // ③ le triangle AEF rectangle en F
+        c.pause(.3);
+        MathsTableau.remplir(c, [R.A, R.E, R.F].map(([x, y]) => [G.X(x), G.Y(y)]), { couleur: 'jaune', alpha: .16 });
+        seg(c, G, R.F, R.A, { couleur: 'jaune', largeur: 2.4 });
+        seg(c, G, R.F, R.E, { couleur: 'jaune', largeur: 2.4 });
+        angleDroit(c, G, R.F, R.A, R.E, 'jaune', 14);
+        ecrire(c, ['4.c : ⟦Z_E − Z_F|Z_A − Z_F⟧ = −⟦1|2⟧i'], XT, 162, { taille: 18 });
+        ecrire(c, ['⇒ (', '→FA', ', ', '→FE', ') ≡ −⟦π|2⟧ : angle droit en ', ['F', 'jaune']], XT, 212, { taille: 18 });
+        K.marque('angle_droit');
+        // ④ l'hypoténuse [AE] et son milieu
+        c.pause(.3);
+        seg(c, G, R.A, R.E, { couleur: 'vert', largeur: 4.2 });
+        nommer(c, G, '', [1, 2.5], 0, 0, 'vert');
+        c.texte('Ω', G.X(1) + 9, G.Y(2.5) + 6, { couleur: 'vert', taille: 18 });
+        ecrire(c, ['hypoténuse ', ['[AE]', 'vert'], ' ; milieu Ω(1 + ⟦5|2⟧i)'], XT, 258, { taille: 18 });
+        K.marque('hypotenuse');
+        // ⑤ le cercle, chaque point s'allume quand il passe
+        c.pause(.3);
+        const ctr = [1, 2.5], Rc = 2.5, depart = 90;
+        const pts = [['A', R.A], ['F', R.F], ['E', R.E], ['D', R.D]].map(([n, p]) => {
+          let t = Math.atan2(p[1] - ctr[1], p[0] - ctr[0]) / DEG - depart; t = ((t % 360) + 360) % 360; return [n, p, t / 360];
+        });
+        K.anime(3.2, (p) => {
+          arc(c, G, Rc, depart * DEG, (depart + 360 * p) * DEG, { cx: ctr[0], cy: ctr[1], couleur: 'vert', largeur: 2.4, tete: 0 });
+          pts.forEach(([n, q, f], k) => {
+            if (p >= f - 1e-6) {
+              MathsTableau.halo(c, G.X(q[0]), G.Y(q[1]), 7, 'vert');
+              const dx = q[0] - ctr[0], dy = q[1] - ctr[1], L = Math.hypot(dx, dy);
+              numero(c, k + 1, G.X(q[0]) + dx / L * 26 + (k === 0 || k === 2 ? 26 : 0), G.Y(q[1]) - dy / L * 26 + 6 - (k === 2 ? 14 : 0), 'vert');
+            }
+          });
+        });
+        c.texte('R = ⟦AE|2⟧ = ⟦5|2⟧', XT, 304, { couleur: 'vert', taille: 18 });
+        K.marque('cercle');
+        c.pause(.3);
+        cadre(c, 'un diamètre : [AE]', XT + 8, 356, { taille: 21 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ le diamètre est le côté opposé à l’angle droit', XT, 404, { couleur: 'rose', taille: 16 });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v).',
+        points: 'Les quatre points A(1 + 5i), D(3 + i), E(1) et F(−1 + i) sont placés.',
+        relation: 'Les arcs α en A (de AF⃗ vers AD⃗, vert) et β en E (de ED⃗ vers EF⃗, violet) ; écrit : 4.b, leur somme ≡ π, donc A, D, E, F cocycliques.',
+        angle_droit: 'Le triangle AEF se colore, [FA] et [FE] en jaune, le petit carré de l’angle droit en F ; écrit : 4.c, (Z_E − Z_F)/(Z_A − Z_F) = −i/2, donc (FA⃗, FE⃗) ≡ −π/2 : angle droit en F.',
+        hypotenuse: 'L’hypoténuse [AE], opposée à F, s’épaissit en vert ; son milieu Ω(1 + 5i/2) s’allume.',
+        cercle: 'Le cercle de centre Ω et de rayon 5/2 se trace depuis A ; chaque point s’allume quand il passe dessus : ① A, ② F, ③ E, ④ D.',
+        conclusion: 'Encadré vert : un diamètre du cercle est [AE].',
+        piege: 'En rose : le diamètre est le côté opposé à l’angle droit.',
+      },
+      finale: 'AEF est rectangle en F, donc [AE] est un diamètre ; le cercle de diamètre [AE] passe aussi par D.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

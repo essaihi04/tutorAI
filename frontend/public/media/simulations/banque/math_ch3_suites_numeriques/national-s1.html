@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : questions de suites (2016 N, 2016 R, 2020 N)</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Questions de suites du national jouées à la craie : isoler uₙ (2016 normale), le signe de uₙ₊₁ − uₙ (2016 rattrapage), le calcul de u₁ (2020 normale)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch3_suites_numeriques : trois questions de suites du national, avec les
+ * valeurs des sujets (backend/data/exams/mathematiques/<année>-<session>/exam.json).
+ * Vues :
+ *   ?vue=isoler_2016n  2016 N, ex. 1, 2.b : vₙ = (uₙ − 1)/(3 − uₙ), vₙ = (1/2)ⁿ ⇒ uₙ = (1 + 3vₙ)/(1 + vₙ) ;
+ *                      u₀ = 2, u₁ = 5/3, u₂ = 7/5, u₃ = 11/9.
+ *   ?vue=diff_2016r    2016 R, ex. 1, 1.b : u₀ = 2, uₙ₊₁ = uₙ/16 + 15/16 ; u₁ = 17/16, u₂ = 257/256 ;
+ *                      uₙ₊₁ − uₙ = −(15/16)(uₙ − 1) < 0.
+ *   ?vue=u1_2020n      2020 N, ex. 1, 1 : u₀ = 3/2, uₙ₊₁ = 2uₙ/(2uₙ + 5) ; u₁ = 3/(3 + 5) = 3/8.
+ */
+const { fr } = MathsTableau;
+/* Largeur écrite d'un texte (indices, exposants, fractions ; plancher du petit tableau compris). */
+const W = (c, s, t) => { const tt = MathsTableau.tailleEcrite(c, t); return String(s).includes('⟦') ? c.largeurTexte(s, tt) : c._largeur(s, tt); };
+
+function cadreVert(c, s, x, y, t = 20, coul = 'vert') {
+  c.texte(s, x, y, { couleur: coul, taille: t });
+  const frac = s.includes('⟦'), h = frac ? t * 2.1 : t + 14, haut = frac ? y - t * 1.45 : y - t - 4;
+  c.rect(x - 8, haut, W(c, s, t) + 18, h, { couleur: coul, arrondi: 6, largeur: 1.6 });
+}
+/* Un texte qui vole de (x0 ; y0) à (x1 ; y1) en suivant un arc (dessin direct, dans K.anime). */
+function voler(c, s, x0, y0, x1, y1, p, o) {
+  const x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p - Math.sin(Math.PI * p) * (o.arc ?? 26);
+  c.texte(s, x, y, { taille: 20, ...o });
+}
+
+MathsTableau.page({ net: true,
+  id: 'banque_su_national_s1', titre: 'National — suites',
+  texte: 'Questions de suites du national jouées au tableau avec les valeurs des sujets : isoler uₙ à partir de vₙ (2016 normale), signe de uₙ₊₁ − uₙ et décroissance (2016 rattrapage), calcul de u₁ par la relation de récurrence (2020 normale)',
+  vues: {
+    /* ── 2016 normale, exercice 1, question 2.b ─────────────────────── */
+    isoler_2016n: {
+      titre: 'Isoler uₙ, puis uₙ en fonction de n',
+      dessiner(c, K) {
+        K.titre('2016 N — 2.b : de v_{n} à u_{n}');
+        const XA = 24, T = 21;
+        c.texte('v_{n} = ⟦u_{n} − 1|3 − u_{n}⟧', XA, 84, { couleur: 'blanc', taille: T });
+        c.repere('depart', XA - 4, 50, 190, 50, 'vₙ = (uₙ − 1)/(3 − uₙ)');
+        K.marque('depart');
+        // ① le dénominateur (3 − uₙ) monte multiplier vₙ
+        c.pause(.3);
+        const wv = W(c, 'v_{n}', T);
+        K.anime(1.3, (p) => { if (p < 1) voler(c, '(3 − u_{n})', XA + 70, 100, XA + wv, 132, p, { couleur: 'orange', arc: 34 }); });
+        c.texte('v_{n}', XA, 132, { couleur: 'blanc', taille: T, duree: .1 });
+        c.texte('(3 − u_{n})', XA + wv, 132, { couleur: 'orange', taille: T, duree: .3 });
+        c.texte(' = u_{n} − 1', XA + wv + W(c, '(3 − u_{n})', T), 132, { couleur: 'blanc', taille: T });
+        K.marque('produit');
+        // ② on développe
+        c.pause(.3);
+        const L3 = 172, g3 = '3v_{n} ', m3 = '− v_{n}u_{n}', e3 = ' = u_{n} ', r3 = '− 1';
+        const xm3 = XA + W(c, g3, T), xe3 = xm3 + W(c, m3, T), xr3 = xe3 + W(c, e3, T);
+        const d3 = K.vu('glisse') ? .55 : 1;
+        c.texte(g3, XA, L3, { couleur: 'blanc', taille: T });
+        c.texte(m3, xm3, L3, { couleur: 'orange', taille: T, alpha: d3 });
+        c.texte(e3, xe3, L3, { couleur: 'blanc', taille: T });
+        c.texte(r3, xr3, L3, { couleur: 'orange', taille: T, alpha: d3 });
+        K.marque('developpe');
+        // ③ −vₙuₙ passe à droite, −1 passe à gauche : ils changent de signe en traversant « = »
+        c.pause(.4);
+        const L4 = 226, g4 = '3v_{n} ', p4 = '+ 1', e4 = ' = u_{n} ', q4 = '+ v_{n}u_{n}';
+        const xp4 = XA + W(c, g4, T), xe4 = xp4 + W(c, p4, T), xq4 = xe4 + W(c, e4, T);
+        K.anime(1.8, (p) => {
+          if (p >= 1) return;
+          const s1 = p < .5 ? m3 : q4, s2 = p < .5 ? r3 : p4;
+          voler(c, s1, xm3, L3, xq4, L4, p, { couleur: p < .5 ? 'orange' : 'vert', arc: 30 });
+          voler(c, s2, xr3, L3, xp4, L4, p, { couleur: p < .5 ? 'orange' : 'vert', arc: 30 });
+        });
+        c.texte(g4, XA, L4, { couleur: 'blanc', taille: T, duree: .1 });
+        c.texte(p4, xp4, L4, { couleur: 'vert', taille: T, duree: .1 });
+        c.texte(e4, xe4, L4, { couleur: 'blanc', taille: T, duree: .2 });
+        c.texte(q4, xq4, L4, { couleur: 'vert', taille: T, duree: .2 });
+        K.marque('glisse');
+        // ④ on factorise par uₙ ; la parenthèse clignote
+        c.pause(.4);
+        const L5 = 272, a5 = 'u_{n}', b5 = '(1 + v_{n})', xb5 = XA + W(c, a5, T) + 9, wb5 = W(c, b5, T);
+        c.texte(a5, XA, L5, { couleur: 'blanc', taille: T });
+        c.texte(b5, xb5, L5, { couleur: 'jaune', taille: T });
+        c.texte(' = 1 + 3v_{n}', xb5 + wb5, L5, { couleur: 'blanc', taille: T });
+        K.anime(1.6, (p) => { const a = .35 + .65 * Math.abs(Math.sin(p * Math.PI * 3)); c.ctx.save(); c.ctx.globalAlpha = p < 1 ? a : 1; c.rect(xb5 - 5, L5 - T - 2, wb5 + 10, T + 12, { couleur: 'jaune', arrondi: 6, largeur: 1.6, duree: 0 }); c.ctx.restore(); });
+        c.texte('> 0 car v_{n} = (⟦1|2⟧)^{n} > 0', XA + 6, L5 + 44, { couleur: 'jaune', taille: 18 });
+        c.repere('parenthese', xb5 - 6, L5 - 26, wb5 + 12, 34, '1 + vₙ > 0');
+        K.marque('factorise');
+        // ⑤ on divise par 1 + vₙ (non nul)
+        c.pause(.4);
+        cadreVert(c, 'u_{n} = ⟦1 + 3v_{n}|1 + v_{n}⟧', XA, 382, 22);
+        c.repere('formule', XA - 10, 348, 200, 50, 'uₙ = (1 + 3vₙ)/(1 + vₙ)');
+        K.marque('divise');
+        // ⑥ vₙ = (1/2)ⁿ : uₙ en fonction de n, puis les points (n ; uₙ)
+        c.pause(.4);
+        const XB = 420;
+        c.texte('v_{n} = (⟦1|2⟧)^{n} = 2^{−n}', XB, 300, { couleur: 'blanc', taille: 19 });
+        cadreVert(c, 'u_{n} = ⟦1 + 3 × 2^{−n}|1 + 2^{−n}⟧', XB, 360, 21);
+        K.marque('fonction_n');
+        const O = { x0: 440, y0: 60, w: 290, h: 180, xmin: -0.3, xmax: 3.6, ymin: 0, ymax: 2.3, gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2']], nomx: 'n', nomy: 'u_n' };
+        const G = K.axes(O);
+        c.ligne(G.X(0), G.Y(1), G.X(3.5), G.Y(1), { couleur: 'tresfaible', largeur: 1.2, pointille: [5, 5] });
+        const U = [[2, '2'], [5 / 3, '⟦5|3⟧'], [7 / 5, '⟦7|5⟧'], [11 / 9, '⟦11|9⟧']];
+        U.forEach(([u, s], n) => {
+          c.pause(.35);
+          K.rond(G, n, u, true, 'jaune');
+          c.texte(s, G.X(n) + 9, G.Y(u) - 10, { couleur: 'jaune', taille: 17 });
+          c.repere('u' + n, G.X(n) - 10, G.Y(u) - 30, 50, 40, `u${'₀₁₂₃'[n]}`);
+          K.marque('u' + n);
+        });
+        c.pause(.3);
+        c.texte('⚠ diviser par 1 + v_{n} : dire d’abord 1 + v_{n} ≠ 0', XB, 400, { couleur: 'rose', taille: 16, max: 330 });
+        K.marque('piege');
+      },
+      decrire: {
+        depart: 'Écrit : vₙ = (uₙ − 1)/(3 − uₙ).',
+        produit: 'Le dénominateur (3 − uₙ), en orange, monte multiplier vₙ : vₙ(3 − uₙ) = uₙ − 1.',
+        developpe: 'On développe : 3vₙ − vₙuₙ = uₙ − 1 ; les termes −vₙuₙ et −1 sont en orange.',
+        glisse: '−vₙuₙ glisse à droite et −1 glisse à gauche en changeant de signe : 3vₙ + 1 = uₙ + vₙuₙ.',
+        factorise: 'On factorise : uₙ(1 + vₙ) = 1 + 3vₙ ; la parenthèse (1 + vₙ) clignote, avec « > 0 car vₙ = (1/2)ⁿ > 0 ».',
+        divise: 'Encadré vert : uₙ = (1 + 3vₙ)/(1 + vₙ).',
+        fonction_n: 'À droite : vₙ = (1/2)ⁿ = 2⁻ⁿ, et l’encadré vert uₙ = (1 + 3 × 2⁻ⁿ)/(1 + 2⁻ⁿ).',
+        u0: 'Le point (0 ; u₀ = 2) s’allume sur le repère.',
+        u1: 'Le point (1 ; u₁ = 5/3) s’allume.',
+        u2: 'Le point (2 ; u₂ = 7/5) s’allume.',
+        u3: 'Le point (3 ; u₃ = 11/9) s’allume ; les points descendent vers la droite y = 1.',
+        piege: 'En rose : avant de diviser par 1 + vₙ, dire qu’il n’est pas nul.',
+      },
+      motifs: { produit: 'le dénominateur monte', glisse: 'les termes changent de côté', factorise: 'la factorisation par uₙ', divise: 'uₙ isolé' },
+      finale: 'uₙ = (1 + 3vₙ)/(1 + vₙ) = (1 + 3(1/2)ⁿ)/(1 + (1/2)ⁿ).',
+    },
+
+    /* ── 2016 rattrapage, exercice 1, question 1.b ──────────────────── */
+    diff_2016r: {
+      titre: 'Le signe de uₙ₊₁ − uₙ : la suite décroît',
+      dessiner(c, K) {
+        K.titre('2016 R — 1.b : u_{n+1} − u_{n} = −⟦15|16⟧(u_{n} − 1)');
+        const O = { x0: 40, y0: 70, w: 320, h: 300, xmin: -0.3, xmax: 3.6, ymin: 0, ymax: 2.35, gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2']], nomx: 'n', nomy: 'u_n' };
+        const G = K.axes(O); K.marque('repere');
+        // ① y = 1 en pointillé, u₀ = 2
+        c.pause(.2);
+        c.ligne(G.X(-0.2), G.Y(1), G.X(3.5), G.Y(1), { couleur: 'blanc', largeur: 1.8, pointille: [8, 6] });
+        c.texte('y = 1', G.X(2.7), G.Y(1) + 22, { couleur: 'blanc', taille: 17 });
+        K.rond(G, 0, 2, true, 'jaune');
+        c.texte('u_0 = 2', G.X(0) + 12, G.Y(2) - 6, { couleur: 'jaune', taille: 18 });
+        K.marque('u0');
+        // ② u₁, u₂ (u₃) et une flèche rouge vers le bas à chaque pas
+        const U = [2, 17 / 16, 257 / 256, 4097 / 4096];
+        const LAB = [null, ['u_1 = ⟦17|16⟧', 8, -34], ['u_2 = ⟦257|256⟧', 8, -44], null];
+        for (let n = 1; n <= 3; n++) {
+          c.pause(.35);
+          c.fleche(G.X(n - 1) + 8, G.Y(U[n - 1]), G.X(n) - 6, G.Y(U[n]) - 3, { couleur: 'rouge', largeur: 2.2, tete: 9 });
+          K.rond(G, n, U[n], true, 'jaune');
+          if (LAB[n]) c.texte(LAB[n][0], G.X(n) + LAB[n][1], G.Y(U[n]) + LAB[n][2], { couleur: 'jaune', taille: 17 });
+          K.marque('u' + n);
+        }
+        c.repere('points', G.X(0) - 10, G.Y(2.1), G.X(3.2) - G.X(0), G.Y(0.9) - G.Y(2.1), 'les termes au-dessus de y = 1, qui descendent');
+        // ③ le calcul
+        const XT = 400, T = 20;
+        let y = K.lignes(XT, 96, [
+          { t: 'u_{n+1} − u_{n} = ⟦1|16⟧u_{n} + ⟦15|16⟧ − u_{n}', couleur: 'blanc', taille: T, pause: .5, inter: 52 },
+          { t: '= (⟦1|16⟧ − 1)u_{n} + ⟦15|16⟧', couleur: 'blanc', taille: T, pause: .3, inter: 52 },
+          { t: '= −⟦15|16⟧u_{n} + ⟦15|16⟧', couleur: 'blanc', taille: T, pause: .3, inter: 52, moment: 'regroupe' },
+        ], 52);
+        c.pause(.3);
+        const a = '= ', b = '−⟦15|16⟧', d = '(u_{n} − 1)', xb = XT + W(c, a, T), xd = xb + W(c, b + ' × ', T), wd = W(c, d, T);
+        c.texte(a, XT, y, { couleur: 'blanc', taille: T });
+        c.texte(b, xb, y, { couleur: 'orange', taille: T });
+        c.texte('×', xb + W(c, b + ' ', T), y, { couleur: 'blanc', taille: T });
+        c.texte(d, xd, y, { couleur: 'vert', taille: T });
+        K.marque('factorise');
+        // ④ le signe de chaque facteur, puis du produit
+        c.pause(.4);
+        c.texte('< 0', xb, y + 46, { couleur: 'orange', taille: 19 });
+        c.repere('facteur1', xb - 4, y - 30, W(c, b, T) + 8, 80, '−15/16 < 0');
+        K.marque('signe_1');
+        c.pause(.4);
+        c.texte('> 0 (1.a)', xd + 6, y + 46, { couleur: 'vert', taille: 19 });
+        c.repere('facteur2', xd - 4, y - 26, wd + 8, 76, 'uₙ − 1 > 0 d’après 1.a');
+        K.marque('signe_2');
+        c.pause(.4);
+        c.texte('⇒ u_{n+1} − u_{n} < 0', XT, y + 92, { couleur: 'rouge', taille: 21 });
+        K.marque('produit');
+        c.pause(.3);
+        cadreVert(c, '(u_{n}) est décroissante', XT, y + 140, 21);
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ citer 1.a : u_{n} > 1, donc u_{n} − 1 > 0', XT, y + 184, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : n de 0 à 3,5, uₙ de 0 à 2,35.',
+        u0: 'La droite y = 1 en pointillé ; le point (0 ; u₀ = 2) s’allume.',
+        u1: 'Une flèche rouge descend de u₀ à u₁ = 17/16, juste au-dessus de y = 1.',
+        u2: 'Une flèche rouge descend encore : u₂ = 257/256.',
+        u3: 'Encore une flèche vers le bas : u₃, collé au-dessus de y = 1.',
+        regroupe: 'Écrit : uₙ₊₁ − uₙ = (1/16)uₙ + 15/16 − uₙ = (1/16 − 1)uₙ + 15/16 = −(15/16)uₙ + 15/16.',
+        factorise: 'Écrit : = −(15/16)(uₙ − 1), le facteur −15/16 en orange, le facteur (uₙ − 1) en vert.',
+        signe_1: 'Sous −15/16 : « < 0 » en orange.',
+        signe_2: 'Sous (uₙ − 1) : « > 0 (1.a) » en vert.',
+        produit: 'En rouge, couleur des flèches : uₙ₊₁ − uₙ < 0.',
+        conclusion: 'Encadré vert : (uₙ) est décroissante.',
+        piege: 'En rose : citer 1.a, uₙ > 1 donc uₙ − 1 > 0.',
+      },
+      motifs: { factorise: 'la différence factorisée', signe_1: 'le signe de −15/16', signe_2: 'le signe de uₙ − 1', produit: 'le signe du produit' },
+      finale: 'uₙ₊₁ − uₙ = −(15/16)(uₙ − 1) < 0 car uₙ > 1 : (uₙ) est décroissante.',
+    },
+
+    /* ── 2020 normale, exercice 1, question 1 ───────────────────────── */
+    u1_2020n: {
+      titre: 'Calculer u₁ avec la machine uₙ₊₁ = 2uₙ/(2uₙ + 5)',
+      dessiner(c, K) {
+        K.titre('2020 N — 1 : calculer u_1');
+        // la rangée de cases
+        const Y = 70, H = 70, BW = 104;
+        const box = { u0: 24, u1: 540, u2: 656 };
+        for (const [k, x] of Object.entries(box)) {
+          c.rect(x, Y, BW, H, { couleur: k === 'u2' ? 'faible' : 'blanc', arrondi: 8, largeur: 1.8, duree: .2 });
+          c.texte('u_' + k[1], x + BW / 2, Y + H + 26, { couleur: 'faible', taille: 18, align: 'center' });
+        }
+        c.rect(190, Y - 6, 290, H + 12, { couleur: 'jaune', arrondi: 12, largeur: 2.4 });
+        c.texte('u_{n+1} = ⟦2u_{n}|2u_{n} + 5⟧', 335, Y + 46, { couleur: 'jaune', taille: 22, align: 'center' });
+        c.fleche(132, Y + H / 2, 184, Y + H / 2, { couleur: 'faible', largeur: 1.8 });
+        c.fleche(484, Y + H / 2, 534, Y + H / 2, { couleur: 'faible', largeur: 1.8 });
+        c.repere('machine', 186, Y - 8, 298, H + 16, 'la relation uₙ₊₁ = 2uₙ/(2uₙ + 5)');
+        K.marque('cases');
+        // ① u₀ = 3/2 s'allume
+        c.pause(.3);
+        if (K.apparait(.6) > 0) c.direct(() => MathsTableau.remplir(c, [[box.u0, Y], [box.u0 + BW, Y], [box.u0 + BW, Y + H], [box.u0, Y + H]], { couleur: 'jaune', alpha: .16 * K.apparait(.6) }));
+        c.texte('⟦3|2⟧', box.u0 + BW / 2, Y + 46, { couleur: 'jaune', taille: 24, align: 'center' });
+        c.repere('u0', box.u0, Y, BW, H, 'u₀ = 3/2');
+        K.marque('u0');
+        // ② la machine avale 3/2 (n = 0)
+        c.pause(.3);
+        K.anime(1.2, (p) => { if (p < 1) c.texte('⟦3|2⟧', box.u0 + BW / 2 + (220 - box.u0 - BW / 2) * p, Y + 46, { couleur: 'jaune', taille: 24, align: 'center', alpha: 1 - .7 * p }); });
+        c.texte('n = 0 :  u_1 = ⟦2u_{0}|2u_{0} + 5⟧', 40, 226, { couleur: 'blanc', taille: 21 });
+        K.marque('avale');
+        // ③ le numérateur, ④ le dénominateur (le « + 5 » dedans)
+        const XU = 70, XF = 140, YB = 300, T = 21;
+        const n1 = '2 × ⟦3|2⟧ = 3', d1 = '2 × ⟦3|2⟧ ', d2 = '+ 5', d3 = ' = 3 + 5 = 8';
+        const xd2 = XF + 14 + W(c, d1, T), xd3 = xd2 + W(c, d2, T) + 10;
+        const LB = Math.max(W(c, n1, T), xd3 + W(c, d3, T) - XF - 14) + 28;
+        c.pause(.3);
+        c.texte('u_1 =', XU, YB + 8, { couleur: 'blanc', taille: 22 });
+        c.texte(n1, XF + LB / 2, YB - 14, { couleur: 'vert', taille: T, align: 'center' });
+        c.repere('numerateur', XF + LB / 2 - 90, YB - 54, 180, 48, 'le numérateur 2 × 3/2 = 3');
+        K.marque('numerateur');
+        c.pause(.2);
+        c.ligne(XF, YB, XF + LB, YB, { couleur: 'blanc', largeur: 2 });
+        c.pause(.3);
+        c.texte(d1, XF + 14, YB + 44, { couleur: 'orange', taille: T });
+        c.texte(d2, xd2, YB + 44, { couleur: 'orange', taille: T });
+        c.texte(d3, xd3, YB + 44, { couleur: 'orange', taille: T });
+        c.rect(xd2 - 6, YB + 44 - T - 2, W(c, d2, T) + 12, T + 12, { couleur: 'orange', arrondi: 8, largeur: 1.6 });
+        c.repere('denominateur', XF + 8, YB + 10, LB, 50, 'le dénominateur 2 × 3/2 + 5 = 8');
+        K.marque('denominateur');
+        // ⑤ la fraction simplifiée tombe dans la case u₁
+        c.pause(.5);
+        c.texte('= ⟦3|8⟧', XF + LB + 14, YB + 8, { couleur: 'vert', taille: 24 });
+        K.anime(1.3, (p) => { if (p < 1) voler(c, '⟦3|8⟧', XF + LB + 50, YB + 8, box.u1 + BW / 2, Y + 46, p, { couleur: 'vert', taille: 24, align: 'center', arc: 40 }); });
+        c.texte('⟦3|8⟧', box.u1 + BW / 2, Y + 46, { couleur: 'vert', taille: 24, align: 'center' });
+        c.repere('u1', box.u1, Y, BW, H, 'u₁ = 3/8');
+        K.marque('resultat');
+        c.pause(.3);
+        cadreVert(c, 'u_1 = ⟦3|8⟧', 560, 300, 24);
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ tout 2u_{0} + 5 au dénominateur, pas seulement 2u_{0}', 40, 400, { couleur: 'rose', taille: 17, max: 640 });
+        K.marque('piege');
+      },
+      decrire: {
+        cases: 'Trois cases u₀, u₁, u₂ et, entre u₀ et u₁, la machine (cadre jaune) uₙ₊₁ = 2uₙ/(2uₙ + 5).',
+        u0: 'La case u₀ s’allume : 3/2.',
+        avale: 'La machine avale 3/2 ; écrit : n = 0, u₁ = 2u₀/(2u₀ + 5).',
+        numerateur: 'Le numérateur s’écrit en vert : 2 × 3/2 = 3.',
+        denominateur: 'Le dénominateur s’écrit en orange : 2 × 3/2 + 5 = 3 + 5 = 8, le « + 5 » entouré.',
+        resultat: 'La fraction simplifiée 3/8 tombe dans la case u₁.',
+        conclusion: 'Encadré vert : u₁ = 3/8.',
+        piege: 'En rose : tout 2u₀ + 5 est au dénominateur.',
+      },
+      motifs: { u0: 'la case u₀ = 3/2', numerateur: 'le numérateur', denominateur: 'le dénominateur', resultat: 'u₁ dans sa case' },
+      finale: 'u₁ = (2 × 3/2)/(2 × 3/2 + 5) = 3/8.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : mitochondries isolées à l’oxygraphe — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Paillasse d’ExAO : une ou deux cuves thermostatées et agitées contenant des mitochondries isolées, une sonde à dioxygène ; une seringue injecte les substances du sujet une à une et les courbes de concentration se tracent en direct ; les cadrans affichent les valeurs du document."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétences C2 et C6 : mitochondries isolées à l’oxygraphe (ExAO), explications du
+ * national. Vues : ajouts_2019 (2019 N, documents 3 et 4 : deux ajouts de RH₂ + ADP + Pi, puis le zoom de la chaîne),
+ * sain_malade_2023 (2023 N, document 2 : deux milieux, trois cadrans), succinate_kcn_2025 (2025 N, document 2 : suspensions
+ * A et B, succinate puis KCN). Les courbes ont la forme et les valeurs des documents du sujet.
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const L = window.Lexique, SP = window.SVTPeinture, N = window.NAT;
+const { clamp, fr } = N;
+
+/* Une injection : la seringue au-dessus de la cuve, le piston s’enfonce à tI, une goutte tombe. */
+function injection(c, k, x, yCuve, tI, coul, nom) {
+  const ctx = c.ctx, u = rampe(k.t, tI, .6), g = (k.t - tI - .3) / .6;
+  c.direct(() => {
+    if (k.t > tI - 1.5 && k.t < tI + 2.2) N.seringue(ctx, x, yCuve - 26, u, coul);
+    if (g > 0 && g < 1) N.goutte(ctx, x, entre(yCuve - 22, yCuve + 30, g), coul);
+  });
+  if (k.t > tI - 1.5 && k.t < tI + 2.2) c.direct(() => c.texte(nom, x + 14, yCuve - 70, { couleur: 'jaune', taille: 15 }));
+}
+/* La marque d’une injection sur le graphe : flèche verticale et nom, écrits à l’instant de l’injection. */
+function marque(c, k, G, xv, tI, nom, cle, dy = 0) {
+  if (!k.ecrit(c, cle, tI)) return;
+  const x = N.gx(G, xv);
+  c.fleche(x, G.y - G.h - 4 + dy, x, G.y - G.h + 26 + dy, { couleur: 'jaune', largeur: 2 });
+  k.T(c, nom, x + 6, G.y - G.h - 8 + dy, { couleur: 'jaune', taille: 15 });
+}
+
+/* ═════ 2019 N : deux ajouts de RH₂ + ADP + Pi (document 3), puis la chaîne (document 4) ═════ */
+const A1 = 3, A2 = 7, t2x = t => (t - 1) * 1.1;   // temps de la scène → abscisse du graphe (UA)
+const o2_19 = x => x < A1 ? .86 - .015 * x : x < A1 + 1.2 ? entre(.815, .45, lisse((x - A1) / 1.2)) : Math.max(.05, .45 - .13 * (x - A1 - 1.2));
+const atp_19 = x => x < A1 ? .1 : x < A1 + .5 ? entre(.1, .56, lisse((x - A1) / .5)) : .56 + .004 * Math.min(x - A1 - .5, 3);
+const ZOOM = 12.5;
+const G19 = { x: 300, y: 330, w: 420, h: 250, x0: 0, x1: 10, y0: 0, y1: 1, tx: 'temps', ty: '' };
+const ajouts_2019 = {
+  titre: 'Mitochondries isolées : deux ajouts de RH₂ + ADP + Pi', fin: 21, vivant: true,
+  moments: { ajout1: 5, atp_monte: 6.6, ajout2: 9.6, atp_ne_monte_plus: 11.6, zoom_chaine: 14, o2_accepteur: 16, flux_atp_synthase: 18 },
+  motifs: { ajout1: '1ᵉʳ ajout de RH₂ + ADP + Pi : [O₂] baisse vite', atp_monte: '[ATP] monte', ajout2: '2ᵉ ajout, O₂ presque épuisé', atp_ne_monte_plus: 'l’ATP ne monte plus', zoom_chaine: 'zoom sur la chaîne respiratoire (document 4)', o2_accepteur: 'O₂ : accepteur final des électrons', flux_atp_synthase: 'les H⁺ traversent l’ATP synthase : ATP' },
+  dessiner(c, k) {
+    const ctx = c.ctx;
+    if (k.t < ZOOM) {
+      const xg = t2x(Math.min(k.t, 11.5)), o2 = o2_19(xg), atp = atp_19(xg);
+      c.direct(() => N.cuve(ctx, 60, 120, 130, 150, k.h, { mitos: 9 }));
+      c.direct(() => { c.texte('mitochondries isolées', 125, 302, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('sonde à O₂', 214, 84, { couleur: 'faible', taille: 15 }); });
+      c.repere('cuve', 50, 80, 160, 200, 'la cuve d’ExAO et ses mitochondries isolées');
+      injection(c, k, 110, 120, 1 + A1 / 1.1, [250, 204, 21], 'RH₂ + ADP + Pi');
+      injection(c, k, 110, 120, 1 + A2 / 1.1, [250, 204, 21], 'RH₂ + ADP + Pi');
+      N.graphe(c, k, G19, .2, 'axes19');
+      c.direct(() => { c.texte('[O₂] (UA)', G19.x - 4, G19.y - G19.h - 16, { couleur: 'rose', taille: 16 }); c.texte('[ATP] (UA)', G19.x + G19.w - 70, G19.y - G19.h - 16, { couleur: 'jaune', taille: 16 }); });
+      N.courbe(c, G19, o2_19, xg, '#f472b6', { pointille: true });
+      N.courbe(c, G19, atp_19, xg, '#facc15');
+      marque(c, k, G19, A1, 1 + A1 / 1.1, '1ᵉʳ ajout', 'm1', 30);
+      marque(c, k, G19, A2, 1 + A2 / 1.1, '2ᵉ ajout', 'm2', 30);
+      c.repere('courbes', G19.x, G19.y - G19.h, G19.w, G19.h, 'les courbes de [O₂] (pointillés) et de [ATP] (trait plein)');
+      N.jauge(c, 40, 340, 200, '[O₂] dans la cuve', o2, '#f472b6'); N.jauge(c, 40, 380, 200, '[ATP]', atp / .7, '#facc15');
+      if (k.ecrit(c, 'piege', 10.4)) k.T(c, '⚠ sans O₂, RH₂ + ADP + Pi ne suffisent pas', G19.x + 10, G19.y + 40, { couleur: 'rose', taille: 16 });
+    } else {
+      const R = N.regime({});
+      N.membrane(c, k, R, { x: 0, y: 20, s: 1 }, {});
+      N.cadran(c, 580, 30, 180, 70, 'document 4', null);
+      c.direct(() => { c.texte('RH₂ → e⁻ → chaîne → O₂', 670, 80, { couleur: 'cyan', taille: 15, align: 'center' }); });
+      if (k.ecrit(c, 'accepteur', 15.6)) { k.T(c, 'O₂ : accepteur final', 580, 150, { couleur: 'rose', taille: 17 }); k.T(c, 'des électrons → H₂O', 580, 172, { couleur: 'rose', taille: 17 }); }
+      if (k.ecrit(c, 'h_as', 17.4)) { k.T(c, 'H⁺ → ATP synthase', 580, 220, { couleur: 'jaune', taille: 17 }); k.T(c, 'ADP + Pi → ATP', 580, 242, { couleur: 'jaune', taille: 17 }); }
+      N.encadre(c, k, 19.2, 0, 364, 560, ['O₂ présent → e⁻ transférés jusqu’à O₂ → gradient de H⁺ → ATP synthase → ATP', 'O₂ épuisé → plus de transfert → plus d’ATP : la production d’ATP exige O₂']);
+    }
+  },
+  voit(k) {
+    if (k.t >= ZOOM) return ['Zoom sur la membrane interne (document 4) : les électrons des RH₂ vont de complexe en complexe jusqu’à O2, qui devient H2O ; les H+ pompés reviennent par l’ATP synthase qui fabrique l’ATP.'];
+    const xg = t2x(Math.min(k.t, 11.5));
+    return [`Cuve d’ExAO de mitochondries isolées ; [O2] = ${fr(o2_19(xg), 2)} UA, [ATP] = ${fr(atp_19(xg), 2)} UA.`, xg < A1 ? 'Avant tout ajout.' : xg < A2 ? 'Après le 1er ajout de RH2 + ADP + Pi : [O2] baisse vite et [ATP] monte.' : 'Après le 2e ajout : O2 presque épuisé, [ATP] ne monte plus.'];
+  },
+  texte: '2019 N : document 3 (O₂ et ATP, deux ajouts) et document 4 (la chaîne respiratoire).',
+  conclusion: 'Sans O₂, accepteur final des électrons, la chaîne s’arrête et l’ATP n’est plus produit.',
+  explication: [{ repere: 'courbes', texte: 'Au 1er ajout, O2 baisse et l’ATP monte ; au 2e, plus rien.' }, { repere: 'complexe_iv', texte: 'Les électrons finissent sur O2.' }, { repere: 'atp_synthase', texte: 'L’ATP synthase fabrique l’ATP.' }],
+};
+
+/* ═════ 2023 N : milieu 1 (sain) et milieu 2 (malade) (document 2) ═════ */
+const S1 = 3, S2 = 6;
+const G23 = { x: 300, y: 250, w: 440, h: 200, x0: 0, x1: 10, y0: 0, y1: 100, tx: 'temps', gy: [[100, '100 %']] };
+const o2_23 = (x, pente) => x < S1 ? 100 - .5 * x : x < S2 ? 98.5 - (x - S1) * pente * .6 : 98.5 - 3 * pente * .6 - (x - S2) * pente * 14;
+const sain_malade_2023 = {
+  titre: 'Mitochondries du sain et du malade : O₂, ATP synthase, ATP', fin: 15.5, vivant: true,
+  moments: { injections: 6.8, courbes: 9.5, cadran_o2: 11, cadran_atp_synthase: 12.5, cadran_pourcentage: 14 },
+  motifs: { injections: 'substrat puis ADP + Pi injectés dans les deux enceintes', courbes: 'milieu 1 : [O₂] baisse vite ; milieu 2 : à peine', cadran_o2: 'O₂ consommé : 0,179 / 0,021 UA', cadran_atp_synthase: 'activité de l’ATP synthase : 0,301 / 0,030 UA', cadran_pourcentage: 'pourcentage d’ATP produite : élevé / faible' },
+  dessiner(c, k) {
+    const ctx = c.ctx, xg = Math.min(9.6, (k.t - .6) * 1.1);
+    for (const [x, nom, coul, g] of [[30, 'milieu 1 : sain', 'vert', 3], [160, 'milieu 2 : malade', 'rose', 9]]) {
+      c.direct(() => { N.cuve(ctx, x, 110, 100, 120, k.h, { mitos: 6, graine: g }); c.texte(nom, x + 50, 262, { couleur: coul, taille: 15, align: 'center' }); });
+      injection(c, k, x + 40, 110, .6 + S1 / 1.1, [250, 204, 21], x < 100 ? 'substrat' : '');
+      injection(c, k, x + 40, 110, .6 + S2 / 1.1, [150, 150, 150], x < 100 ? 'ADP + Pi' : '');
+    }
+    c.repere('enceintes', 20, 70, 260, 200, 'les deux enceintes : milieu 1 (sain) et milieu 2 (malade)');
+    N.graphe(c, k, G23, .2, 'axes23');
+    c.direct(() => c.texte('[O₂] dans le milieu', G23.x - 4, G23.y - G23.h - 16, { couleur: 'faible', taille: 15 }));
+    const p1 = N.courbe(c, G23, x => o2_23(x, 1.15), xg, '#4ade80'), p2 = N.courbe(c, G23, x => o2_23(x, .13), xg, '#f472b6', { pointille: true });
+    if (p1 && xg > 8) c.direct(() => { c.texte('milieu 1', p1[0] - 30, p1[1] + 26, { couleur: 'vert', taille: 15 }); c.texte('milieu 2', p2[0] - 50, p2[1] - 12, { couleur: 'rose', taille: 15 }); });
+    marque(c, k, G23, S1, .6 + S1 / 1.1, 'substrat', 'm1', G23.h - 70); marque(c, k, G23, S2, .6 + S2 / 1.1, 'ADP + Pi', 'm2', G23.h - 70);
+    c.repere('courbes', G23.x, G23.y - G23.h, G23.w, G23.h, 'les deux courbes de [O₂]');
+    // les trois cadrans, dans l’ordre du document 2
+    const rang = [['O₂ consommé (UA)', '0,179', '0,021', 11], ['activité de l’ATP synthase (UA)', '0,301', '0,030', 12.5], ['% d’ATP produite', 'élevé', 'faible', 14]];
+    rang.forEach(([t, v1, v2, tt], i) => {
+      const y = 290 + i * 42;
+      if (k.ecrit(c, 'cad' + i, tt - .8)) {
+        k.T(c, t, 20, y + 26, { couleur: 'blanc', taille: 16 });
+        N.cadran(c, 330, y, 150, 38, null, null); N.cadran(c, 500, y, 150, 38, null, null);
+        k.T(c, v1, 405, y + 27, { couleur: 'vert', taille: 20, align: 'center' }); k.T(c, v2, 575, y + 27, { couleur: 'rose', taille: 20, align: 'center' });
+        c.repere('cadran_' + i, 10, y, 650, 40, t);
+      }
+    });
+    if (k.ecrit(c, 'tetes', 10.2)) { k.T(c, 'milieu 1', 405, 284, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'milieu 2', 575, 284, { couleur: 'rose', taille: 15, align: 'center' }); }
+    if (k.ecrit(c, 'res', 14.6)) { c.rect(668, 290, 90, 122, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['malade :', 'O₂ ↓', 'ATP', 'synthase ↓', 'ATP ↓'].forEach((s, i) => k.T(c, s, 713, 312 + i * 22, { couleur: 'vert', taille: 15, align: 'center' })); c.repere('resultat', 668, 290, 90, 122, 'le résultat'); }
+  },
+  voit(k) { return ['Deux enceintes : milieu 1 = mitochondries de l’individu sain, milieu 2 = mitochondries de l’individu malade.', k.t > 7 ? 'Après substrat puis ADP + Pi, [O2] baisse vite dans le milieu 1 et à peine dans le milieu 2.' : 'Les injections se font dans les deux enceintes.', k.t > 10.5 ? 'Cadrans (document 2) : O2 consommé 0,179 / 0,021 UA ; activité de l’ATP synthase 0,301 / 0,030 UA ; % d’ATP produite élevé / faible.' : '']; },
+  texte: '2023 N : document 2 et donnée 2 (milieu 1 = sain, milieu 2 = malade).',
+  conclusion: 'Chez le malade : O₂ consommé, activité de l’ATP synthase et ATP produite bien plus faibles.',
+  explication: [{ repere: 'courbes', texte: 'Le milieu 2 consomme à peine O2.' }, { repere: 'cadran_1', texte: 'L’ATP synthase est dix fois moins active.' }],
+};
+
+/* ═════ 2025 N : suspensions A et B, succinate puis KCN (document 2) ═════ */
+const t2m = t => (t - 1) / 3;   // temps de la scène → minutes du document
+const oA = m => m < 1.25 ? 100 : m < 2.5 ? 100 - 32 * (m - 1.25) : 60;
+const oB = m => m < 1.25 ? 100 : Math.max(20, 100 - 32 * (m - 1.25));
+const G25 = { x: 330, y: 340, w: 400, h: 280, x0: 0, x1: 4, y0: 0, y1: 110, tx: 'temps (min)', gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[20, '20'], [60, '60'], [100, '100']] };
+const succinate_kcn_2025 = {
+  titre: 'Chou puant : suspensions A et B, succinate puis KCN', fin: 13.5, vivant: true,
+  moments: { depart: 2, succinate: 5.2, descente: 7, kcn: 8.8, palier_a: 10.6, fin_enregistrement: 12.3 },
+  motifs: { depart: 'A et B : [O₂] = 100 %', succinate: 'ajout de succinate (1,25 min)', descente: 'les deux courbes descendent', kcn: 'ajout de KCN (2,5 min)', palier_a: 'A : palier à 60 %', fin_enregistrement: 'B continue de descendre jusqu’à 20 %' },
+  dessiner(c, k) {
+    const ctx = c.ctx, m = clamp(t2m(k.t), 0, 3.7);
+    for (const [x, nom, g, tint] of [[30, 'A : non reproductrices', 4, [130, 190, 110]], [170, 'B : reproductrices', 8, [214, 120, 150]]]) {
+      c.direct(() => { N.cuve(ctx, x, 120, 100, 120, k.h, { mitos: 6, graine: g, teinte: tint }); c.texte(nom.split(' : ')[0], x + 50, 268, { couleur: x < 100 ? 'vert' : 'rose', taille: 18, align: 'center' }); c.texte(nom.split(' : ')[1], x + 50, 290, { couleur: 'faible', taille: 15, align: 'center' }); });
+      injection(c, k, x + 40, 120, 1 + 1.25 * 3, [250, 204, 21], x < 100 ? 'succinate' : '');
+      injection(c, k, x + 40, 120, 1 + 2.5 * 3, [148, 163, 184], x < 100 ? 'KCN' : '');
+    }
+    c.repere('cuves', 20, 70, 270, 230, 'les deux suspensions de mitochondries');
+    N.graphe(c, k, G25, .2, 'axes25');
+    c.direct(() => c.texte('[O₂] en %', G25.x - 4, G25.y - G25.h - 16, { couleur: 'faible', taille: 15 }));
+    const pa = N.courbe(c, G25, oA, m, '#4ade80'), pb = N.courbe(c, G25, oB, m, '#f472b6', { pointille: true });
+    if (m > 1.6) c.direct(() => { c.texte('A', pa[0] + 10, pa[1] - 8, { couleur: 'vert', taille: 18 }); c.texte('B', pb[0] + 10, pb[1] + 6, { couleur: 'rose', taille: 18 }); });
+    marque(c, k, G25, 1.25, 1 + 1.25 * 3, 'succinate', 'm1', 0); marque(c, k, G25, 2.5, 1 + 2.5 * 3, 'KCN', 'm2', 60);
+    c.repere('courbes', G25.x, G25.y - G25.h, G25.w, G25.h, 'les courbes de [O₂] de A et de B');
+    if (pa && m > 2.6) c.repere('palier_a', pa[0] - 60, N.gy(G25, 60) - 14, 70, 28, 'le palier de A à 60 %');
+    if (k.ecrit(c, 'res', 12.6)) { c.rect(10, 318, 300, 92, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['KCN : A bloquée (palier 60 %)', 'alors que B continue (→ 20 %)', 'B : une voie insensible au KCN ?'].forEach((s, i) => k.T(c, s, 160, 342 + i * 26, { couleur: 'vert', taille: 16, align: 'center' })); c.repere('resultat', 10, 318, 300, 92, 'le résultat'); }
+  },
+  voit(k) { const m = clamp(t2m(k.t), 0, 3.7); return [`Enregistrement à ${fr(m, 2)} min : [O2] de A = ${Math.round(oA(m))} %, de B = ${Math.round(oB(m))} %.`, m < 1.25 ? 'Avant le succinate : 100 % dans les deux suspensions.' : m < 2.5 ? 'Après le succinate : les deux courbes descendent.' : 'Après le KCN : A reste en palier à 60 % alors que B continue de descendre.']; },
+  texte: '2025 N : document 2, suspensions A (parties non reproductrices) et B (parties reproductrices).',
+  conclusion: 'Le KCN arrête la consommation d’O₂ en A mais pas en B.',
+  explication: [{ repere: 'courbes', texte: 'Les deux descendent après le succinate.' }, { repere: 'palier_a', texte: 'A s’arrête après le KCN, B non.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_oxygraphe', titre: 'National : mitochondries isolées à l’oxygraphe', graine: 31,
+  vues: { ajouts_2019, sain_malade_2023, succinate_kcn_2025 } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mutation pas à pas : du nucléotide à la protéine (national) — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/relation_gene_proteine-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Les deux allèles du sujet alignés avec leurs numéros de triplets ; l’ARNm de chacun s’écrit, un ribosome le lit codon par codon et les acides aminés s’accrochent ; une colonne compare triplet par triplet et s’arrête sur la mutation ; la chaîne gène, codon, acide aminé, protéine, caractère se construit"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours svt_ch4_relation_gene_proteine, compétences C5 et C7 : « Mutation pas à pas :
+ * du nucléotide à la protéine », une vue par sujet du national (2016 R à 2026 R), avec les séquences EXACTES du document
+ * de l’examen (brin donné, numéros des triplets). Molécules du lexique génétique commun (brin d’ADN indigo, bases
+ * A rouge, T jaune, C bleu, G vert, U magenta ; ARNm orange ; ribosome turquoise ; perles d’acides aminés).
+ * Étapes (ordre du sujet) : ① les deux allèles alignés ; ② l’ARNm de chaque allèle s’écrit base par base (T → U pour le
+ * brin non transcrit, complémentarité pour le brin transcrit) ; ③ un ribosome lit codon par codon, chaque acide aminé
+ * s’accroche, arrêt au codon STOP ; ④ une colonne lumineuse compare triplet par triplet et s’arrête sur la différence
+ * (base entourée de rouge, nucléotides perdus comptés un par un) ; ⑤ la chaîne gène → ARNm → acide aminé → protéine →
+ * caractère, puis la conclusion dans l’encadré vert et le piège en rose.
+ * Codons et acides aminés CALCULÉS (complémentarité, code génétique complet du lexique) et vérifiés contre les corrigés.
+ */
+const { rampe, lisse } = window.Etapes;
+const M = window.Molecules;
+const VERS_ARN = { A: 'U', T: 'A', C: 'G', G: 'C' };
+const DC = .55, DT = .5, DCH = 1.1, VBASES = 16;
+const X0 = 146, YB = 172;                       // début des brins ; décalage vertical du bloc de l’allèle muté
+const XR = 712, WR = 286;                       // colonne de droite : la chaîne de l’origine génétique
+const Y = { tete: 48, num: 66, adn: 74, arn: 142, perle: 162, nom: 190 };
+
+function vueMutation(D) {
+  const arnDe = s => (D.brin === 'nt' ? s.replace(/T/g, 'U') : s.split('').map(b => VERS_ARN[b]).join(''));
+  const SQ = [D.s1, D.s2], AR = SQ.map(arnDe);
+  const nb = Math.max(SQ[0].length, SQ[1].length), PAS = Math.min(27, 528 / nb);
+  const xb = i => X0 + (i + .5) * PAS, xc = j => X0 + (3 * j + 1.5) * PAS;
+  const trip = (s, j) => s.slice(3 * j, 3 * j + 3);
+  // traduction de chaque ARNm (codons complets, arrêt au STOP)
+  const TR = AR.map(a => { const out = []; for (let j = 0; 3 * j + 3 <= a.length; j++) { const cod = trip(a, j), aa = M.traduire(cod); out.push({ j, cod, aa }); if (aa === 'Stop') break; } return out; });
+  // comparaison triplet par triplet (sur les triplets complets des deux allèles)
+  const NT = Math.min(Math.floor(SQ[0].length / 3), Math.floor(SQ[1].length / 3));
+  const DIFF = []; for (let j = 0; j < NT; j++) if (trip(SQ[0], j) !== trip(SQ[1], j)) DIFF.push(j);
+  const decalage = D.type !== 'substitution';
+  const POINTS = decalage ? [DIFF[0]] : DIFF;           // triplets où la colonne s’arrête
+  // bases entourées de rouge
+  let R1 = [], R2 = [];
+  if (D.type === 'substitution') for (let i = 0; i < SQ[0].length; i++) { if (SQ[0][i] !== SQ[1][i]) { R1.push(i); R2.push(i); } }
+  else if (D.type === 'deletion') R1 = D.indices.slice();
+  else R2 = D.indices.slice();
+  const numero = j => D.n1 + j;
+  const ntrip0 = D.ntrip || Math.ceil(SQ[0].length / 3);
+  const NOMS = D.noms, CLES = ['normal', 'mute'];
+
+  // ── le déroulé ──
+  const MO = { alleles: 1.5 }, SEG = { arn: [], tr: [] };
+  let t = 1.7, tCompte = [];
+  for (const s of D.ordre) {
+    if (s === 'arnm') {
+      for (let k = 0; k < 2; k++) { const d = AR[k].length / VBASES + .4; SEG.arn[k] = [t, t + d]; t += d; MO['arnm_' + CLES[k]] = +t.toFixed(2); t += .3; }
+    } else if (s === 'traduction') {
+      for (let k = 0; k < 2; k++) {
+        SEG.tr[k] = t; t += TR[k].length * DT + .5;
+        MO['traduction_' + CLES[k]] = +(t - .1).toFixed(2);
+        if (k === 1 && TR[1].length && TR[1][TR[1].length - 1].aa === 'Stop') MO.codon_stop = +(SEG.tr[1] + (TR[1].length - 1) * DT + .45).toFixed(2);
+        t += .3;
+      }
+    } else if (s === 'comparer') {
+      SEG.cmp = t;
+      const fin = t + (D.jusquauBout || !decalage ? NT : DIFF[0] + 1 + (NT - DIFF[0] - 1)) * DC;
+      POINTS.forEach((j, n) => { MO[n ? 'difference_' + (n + 1) : 'difference'] = +(t + j * DC + .35).toFixed(2); });
+      t = fin + .3;
+      const nr = (D.type === 'deletion' ? R1.length : D.type === 'addition' ? R2.length : 0);
+      SEG.compte = t; tCompte = Array.from({ length: nr }, (_, i) => t + i * .4); t += nr * .4 + (nr ? .3 : 0);
+      if (nr) MO.compte = +(t - .1).toFixed(2);
+      SEG.enonce = t; t += 1.6; MO.mutation = +t.toFixed(2); t += .3;
+    }
+  }
+  SEG.ch = t;
+  D.chaine.forEach((b, i) => { MO[b.id] = +(t + i * DCH + .8).toFixed(2); });
+  t += D.chaine.length * DCH + .3;
+  SEG.concl = t; MO.conclusion = +(t + 2.4).toFixed(2);
+  const FIN = MO.conclusion + .8;
+  const tDiff = n => (SEG.cmp == null ? Infinity : SEG.cmp + POINTS[n] * DC + .1);
+  const tCmpFin = SEG.cmp == null ? Infinity : SEG.cmp + NT * DC;
+
+  function dessiner(c, k) {
+    const t = k.t;
+    const vu = (k2) => SEG.arn[k2] && t >= SEG.arn[k2][0];
+    c.direct(() => {
+      const x = c.ctx;
+      for (let a = 0; a < 2; a++) {
+        const dy = a * YB;
+        // le brin d’ADN de l’allèle (base entourée de rouge quand la colonne l’a trouvée)
+        const rouge = new Set();
+        const RR = a ? R2 : R1;
+        if (D.type === 'substitution') RR.forEach(i => { const n = POINTS.indexOf(Math.floor(i / 3)); if (n >= 0 && t >= tDiff(n)) rouge.add(i); });
+        else if ((D.type === 'deletion' && a === 0) || (D.type === 'addition' && a === 1)) RR.forEach((i, n) => { if (t >= tCompte[n]) rouge.add(i); });
+        M.brin(x, X0, Y.adn + dy, PAS, SQ[a], 'adn', +1, { lb: 20, alpha: rampe(t, .1 + a * .45, .8), rouge: rouge.size ? rouge : null });
+        // l’ARNm, base par base
+        if (vu(a)) {
+          const [t0, t1] = SEG.arn[a], n = Math.min(AR[a].length, Math.floor((t - t0) * VBASES) + 1);
+          const rA = new Set(); if (D.type === 'substitution') rouge.forEach(i => { if (i < n) rA.add(i); });
+          M.brin(x, X0, Y.arn + dy, PAS, AR[a].slice(0, n), 'arn', -1, { lb: 20, rouge: rA.size ? rA : null });
+          // la base qui arrive : elle descend en face de sa partenaire
+          if (t < t1 && n < AR[a].length + 1) { const u = ((t - t0) * VBASES) % 1; M.nucleotide(x, xb(n - 1), Y.arn + dy - 30 + 26 * lisse(u), AR[a][n - 1] || 'U', 'arn', Math.PI / 2, 1 - .3 * u); }
+        }
+        // la traduction : cadres des codons lus, ribosome qui avance, perles qui s’accrochent
+        const t0 = SEG.tr[a];
+        if (t0 != null && t >= t0) {
+          const tr = TR[a], pts = [], noms = [];
+          tr.forEach((r, i) => {
+            const ti = t0 + i * DT; if (t < ti) return;
+            const cour = t < ti + DT && t < t0 + tr.length * DT;
+            x.save(); x.strokeStyle = cour ? 'rgba(253,224,71,.95)' : 'rgba(251,146,60,.75)'; x.lineWidth = cour ? 2.6 : 1.6;
+            if (cour) { x.shadowColor = 'rgba(253,224,71,.8)'; x.shadowBlur = 10; }
+            x.beginPath(); x.roundRect(X0 + 3 * r.j * PAS + 2, Y.arn + dy - 25, 3 * PAS - 4, 32, 6); x.stroke(); x.restore();
+            if (r.aa !== 'Stop' && t >= ti + .3) {
+              const u = lisse(rampe(t, ti + .3, .25));
+              pts.push([xc(r.j), Y.arn + dy + 8 + (Y.perle - Y.arn - 8) * u]); noms.push(r.aa);
+            }
+          });
+          // liaisons peptidiques puis perles (sans lettres : le nom est écrit à la craie dessous, ≥ 15 px)
+          M.chaine(x, pts, noms, 9, { texte: false });
+          // acide aminé changé (allèle muté) : anneau rose quand la comparaison l’a désigné
+          if (a === 1) tr.forEach((r, i) => { const n0 = TR[0][i]; if (r.aa === 'Stop' || !n0 || n0.aa === r.aa || t < t0 + i * DT + .55) return; if (t < tCmpFin && SEG.cmp != null && SEG.cmp > t0) return; x.save(); x.strokeStyle = '#f472b6'; x.lineWidth = 2.6; x.beginPath(); x.arc(xc(r.j), Y.perle + dy, 13, 0, Math.PI * 2); x.stroke(); x.restore(); });
+          const fin = t0 + tr.length * DT, ia = Math.min(tr.length - 1, Math.max(0, Math.floor((t - t0) / DT)));
+          const al = t < fin ? 1 : 1 - rampe(t, fin, .5);
+          if (al > 0 && tr.length) {
+            const glisse = Math.min(1, ((t - t0) % DT) / (DT * .4)), j0 = tr[Math.max(0, ia - 1)].j, j1 = tr[ia].j;
+            const xr = t < fin ? xc(j0) + (xc(j1) - xc(j0)) * lisse(ia === 0 ? 1 : glisse) : xc(tr[tr.length - 1].j) + 30 * rampe(t, fin, .5);
+            x.save(); x.globalAlpha = .82 * al; M.ribosome(x, xr, Y.arn + dy - 6, .44); x.restore();
+          }
+        }
+      }
+      // la colonne qui compare triplet par triplet
+      if (SEG.cmp != null && t >= SEG.cmp) {
+        const jc = Math.floor((t - SEG.cmp) / DC);
+        for (let j = 0; j < NT; j++) {
+          if (t < SEG.cmp + j * DC) break;
+          const diff = DIFF.includes(j), cour = j === jc && t < tCmpFin;
+          x.save(); x.fillStyle = diff ? 'rgba(244,114,182,.20)' : cour ? 'rgba(250,204,21,.26)' : 'rgba(74,222,128,.07)';
+          if (cour) { x.shadowColor = 'rgba(250,204,21,.8)'; x.shadowBlur = 12; }
+          x.beginPath(); x.roundRect(X0 + 3 * j * PAS + 2, Y.adn - 8, 3 * PAS - 4, YB + 32, 7); x.fill();
+          if (diff) { x.strokeStyle = 'rgba(244,114,182,.7)'; x.lineWidth = 1.6; x.stroke(); }
+          x.restore();
+        }
+      }
+    });
+
+    // ── la craie ──
+    c.texte(D.titre, 14, 22, { couleur: 'jaune', taille: 20 });
+    if (k.ecrit(c, 'noms', .2)) {
+      for (let a = 0; a < 2; a++) {
+        const dy = a * YB;
+        k.T(c, `${NOMS[a]} · ${D.brin === 'nt' ? 'brin non transcrit' : 'brin transcrit'}`, 14, Y.tete + dy - (a ? 0 : 4), { couleur: 'blanc', taille: 16 });
+        k.T(c, 'ADN', 14, Y.adn + dy + 16, { couleur: 'cyan', taille: 15 });
+      }
+      if (D.nucl) { D.nucl.forEach(([i, n]) => { k.T(c, String(n), xb(i), Y.num, { couleur: 'cyan', taille: 15, align: 'center' }); c.fleche(xb(i), Y.num + 2, xb(i), Y.adn - 9, { couleur: 'cyan', largeur: 1.4, tete: 5 }); }); }
+      else for (let j = 0; j < ntrip0; j++) k.T(c, String(numero(j)), xc(j), Y.num, { couleur: 'cyan', taille: 15, align: 'center' });
+      k.T(c, 'sens de lecture →', X0 + nb * PAS, Y.tete - 4, { couleur: 'faible', taille: 15, align: 'right' });
+    }
+    c.repere('alleles', X0, Y.adn - 10, nb * PAS, YB + 34, 'les deux allèles alignés');
+    for (let a = 0; a < 2; a++) {
+      const dy = a * YB;
+      if (SEG.arn[a] && k.ecrit(c, 'larn' + a, SEG.arn[a][0])) {
+        k.T(c, 'ARNm', 14, Y.arn + dy - 6, { couleur: 'orange', taille: 15 });
+        k.T(c, D.brin === 'nt' ? '(T → U)' : '(complémentarité)', 14, Y.arn + dy + 13, { couleur: 'faible', taille: 15 });
+        c.repere('arnm_' + CLES[a], X0, Y.arn + dy - 24, AR[a].length * PAS, 28, 'l’ARNm de l’' + (a ? 'allèle muté' : 'allèle normal'));
+      }
+      const t0 = SEG.tr[a];
+      if (t0 != null && t >= t0) {
+        if (k.ecrit(c, 'laa' + a, t0)) k.T(c, 'acides aminés', 14, Y.nom + dy, { couleur: 'blanc', taille: 15 });
+        TR[a].forEach((r, i) => {
+          const ti = t0 + i * DT + .35;
+          if (!k.ecrit(c, `aa${a}_${i}`, ti)) return;
+          const n0 = TR[0][i], change = a === 1 && n0 && n0.aa !== r.aa && !(SEG.cmp != null && SEG.cmp > t0 && t < tCmpFin);
+          if (r.aa === 'Stop') k.T(c, 'STOP', xc(r.j), Y.perle + dy + 6, { couleur: 'rose', taille: 16, align: 'center' });
+          else k.T(c, r.aa, xc(r.j), Y.nom + dy, { couleur: change ? 'rose' : 'blanc', taille: 15, align: 'center' });
+          if (a === 0) c.repere('codon_' + (i + 1), X0 + 3 * r.j * PAS, Y.arn - 25, 3 * PAS, 32, 'codon ' + r.cod);
+        });
+        c.repere('chaine_' + CLES[a], X0, Y.perle + dy - 12, TR[a].length * 3 * PAS, Y.nom - Y.perle + 16, 'la séquence d’acides aminés de l’' + (a ? 'allèle muté' : 'allèle normal'));
+      }
+    }
+    if (SEG.cmp != null) for (let j = 0; j < NT; j++) if (t >= SEG.cmp + j * DC) c.repere('triplet_' + numero(j), X0 + 3 * j * PAS, Y.adn - 8, 3 * PAS, YB + 32, 'triplet ' + numero(j));
+    // nucléotides perdus (ou ajoutés) comptés un par un
+    tCompte.forEach((tc, n) => {
+      if (!k.ecrit(c, 'compte' + n, tc)) return;
+      const i = (D.type === 'deletion' ? R1 : R2)[n], dy = D.type === 'deletion' ? 0 : YB;
+      k.T(c, String(n + 1), xb(i), Y.adn + dy + 35, { couleur: 'jaune', taille: 15, align: 'center' });
+    });
+    if (SEG.enonce != null && k.ecrit(c, 'enonce', SEG.enonce)) {
+      k.T(c, D.enonce, 14, Y.nom + YB + 30, { couleur: 'blanc', taille: 17, max: XR - 40 });
+      c.repere('mutation', 10, Y.nom + YB + 12, XR - 30, 24, 'la mutation et sa position');
+    }
+    // la chaîne, case par case
+    const n = D.chaine.length, G = 18, H = Math.min(74, (Y.nom + YB + 96 - 34 - G * (n - 1)) / n);
+    D.chaine.forEach((b, i) => {
+      if (!k.ecrit(c, 'case' + i, SEG.ch + i * DCH)) return;
+      const by = 34 + i * (H + G), der = i === n - 1;
+      c.rect(XR, by, WR, H, { couleur: der ? 'vert' : 'blanc', largeur: 2, fond: der ? 'vert' : 'blanc', fondAlpha: .07 });
+      k.T(c, b.titre, XR + 12, by + 21, { couleur: 'jaune', taille: 15 });
+      b.lignes.forEach((l, m) => k.T(c, l, XR + 12, by + 42 + m * 20, { couleur: der ? 'vert' : 'blanc', taille: 16, max: WR - 22 }));
+      if (i > 0) c.fleche(XR + WR / 2, by - G + 2, XR + WR / 2, by - 2, { couleur: 'jaune', largeur: 2, tete: 7 });
+      c.repere(b.id, XR, by, WR, H, b.titre + ' : ' + b.lignes.join(' '));
+    });
+    if (k.ecrit(c, 'conclusion', SEG.concl)) {
+      const yc = Y.nom + YB + 44;
+      c.rect(10, yc, XR - 30, 62, { couleur: 'vert', largeur: 2.2, fond: 'vert', fondAlpha: .08 });
+      D.conclusion.forEach((l, m) => k.T(c, l, 22, yc + 25 + m * 24, { couleur: 'vert', taille: 16, max: XR - 56 }));
+      k.T(c, D.piege, 14, yc + 90, { couleur: 'rose', taille: 16, max: XR + WR - 20 });
+      c.repere('conclusion', 10, yc, XR - 30, 62, 'la conclusion');
+    }
+  }
+  function voit(k) {
+    const t = k.t, m = [`${D.titre}. ${NOMS[0]} (${D.brin === 'nt' ? 'brin non transcrit' : 'brin transcrit'}) : ${SQ[0].match(/.{1,3}/g).join(' ')} ; ${NOMS[1]} : ${SQ[1].match(/.{1,3}/g).join(' ')}.`];
+    for (let a = 0; a < 2; a++) {
+      if (SEG.arn[a] && t >= SEG.arn[a][0]) m.push(`ARNm (${NOMS[a]}) : ${AR[a].match(/.{1,3}/g).join(' ')}${t < SEG.arn[a][1] ? ' (en cours d’écriture)' : ''}.`);
+      const t0 = SEG.tr[a]; if (t0 != null && t >= t0) { const nlu = Math.min(TR[a].length, Math.floor((t - t0) / DT) + 1); m.push(`Traduction (${NOMS[a]}) : ${TR[a].slice(0, nlu).map(r => (r.aa === 'Stop' ? 'STOP' : r.aa)).join(' – ')}.`); }
+    }
+    if (SEG.cmp != null && t >= SEG.cmp) { const nc = Math.min(NT, Math.floor((t - SEG.cmp) / DC) + 1); m.push(`Comparaison triplet par triplet : ${nc} triplet(s) comparé(s)${t >= tDiff(0) ? ` ; différence au triplet ${numero(DIFF[0])} (en rose)` : ''}.`); }
+    if (SEG.enonce != null && t >= SEG.enonce) m.push('Écrit : ' + D.enonce + '.');
+    const nch = Math.max(0, Math.min(D.chaine.length, Math.floor((t - SEG.ch) / DCH) + 1));
+    if (t >= SEG.ch) m.push('Chaîne : ' + D.chaine.slice(0, nch).map(b => b.titre + ' (' + b.lignes.join(' ') + ')').join(' → ') + '.');
+    if (t >= SEG.concl) m.push('Encadré vert : ' + D.conclusion.join(' ') + ' En rose : ' + D.piege);
+    return m;
+  }
+  const motifs = { alleles: 'les deux allèles alignés', arnm_normal: 'l’ARNm de l’allèle normal', arnm_mute: 'l’ARNm de l’allèle muté', traduction_normal: 'la chaîne d’acides aminés de l’allèle normal', traduction_mute: 'la chaîne d’acides aminés de l’allèle muté', codon_stop: 'le codon STOP de l’allèle muté', difference: `le triplet ${numero(DIFF[0])} diffère`, difference_2: POINTS[1] != null ? `le triplet ${numero(POINTS[1])} diffère aussi` : '', compte: 'les nucléotides comptés', mutation: 'la mutation et sa position', conclusion: 'la conclusion' };
+  D.chaine.forEach(b => { motifs[b.id] = b.titre + ' : ' + b.lignes.join(' '); });
+  return { titre: D.titre, fin: FIN, moments: MO, dessiner, voit, comptes: ['codon', 'triplet'], motifs,
+    conclusion: D.conclusion.join(' '), texte: D.titre + ' : ' + D.enonce,
+    explication: [{ repere: 'alleles', texte: 'Les deux allèles alignés, avec les numéros des triplets du sujet.' }, { repere: 'arnm_normal', texte: 'L’ARNm de l’allèle normal.' }, { repere: 'chaine_mute', texte: 'La séquence d’acides aminés de l’allèle muté.' }, { repere: 'mutation', texte: 'La mutation et sa position.' }, { repere: 'conclusion', texte: 'La phrase de l’origine génétique.' }] };
+}
+
+/* ── Les sujets du national (séquences recopiées des documents ; vérifiées contre les corrigés) ── */
+const SUJETS = {
+  mexr_2016r: { titre: 'Gène Mex.R (2016 R) : souche sauvage et souche mutante', brin: 'nt', n1: 107, noms: ['Souche sauvage', 'Souche mutante'],
+    s1: 'CATGCGGAAGCCATCATGTCATGCGTG', s2: 'CATGCGGAAGCCATCATGTCATGAGTG', type: 'substitution', ordre: ['comparer', 'arnm', 'traduction'],
+    enonce: 'Triplet 114 : TGC → TGA, substitution de C par A (3e nucléotide, brin non transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène Mex.R', lignes: ['triplet 114 : TGC → TGA'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon UGC → UGA', 'codon non-sens'] },
+      { id: 'proteine', titre: 'protéine Mex-R', lignes: ['arrêt après Ser : courte', 'inefficace'] }, { id: 'pompes', titre: 'pompes MexAB-OprM', lignes: ['synthèse plus inhibée', 'pompes nombreuses'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['macrolides expulsés', 'souche résistante'] }],
+    conclusion: ['Substitution C → A (triplet 114) → codon non-sens UGA → Mex-R courte et inefficace', '→ MexAB-OprM plus inhibée → pompes nombreuses → macrolides expulsés → résistance'],
+    piege: '⚠ Nommer le brin : sur le brin transcrit, le même changement s’écrit G → T' },
+  mc1r_2017n: { titre: 'Gène Mc1-R de la caille (2017 N) : allèle normal et allèle mutant', brin: 'nt', n1: 225, noms: ['Allèle normal', 'Allèle mutant'],
+    s1: 'CAGCCCACCATCTACCGCACCAGCAGCCTGA', s2: 'CAGCCCACCGCACCAGCAGCCTGA', type: 'deletion', indices: [9, 10, 11, 12, 13, 14, 15], ordre: ['comparer', 'arnm', 'traduction'],
+    enonce: 'Délétion de 7 nucléotides : ATC TAC C (triplets 228, 229 et 1er nucléotide du 230)',
+    chaine: [{ id: 'gene', titre: 'gène Mc1-R', lignes: ['7 nucléotides perdus', 'à partir du triplet 228'] }, { id: 'codon', titre: 'ARNm', lignes: ['cadre de lecture décalé', 'codon stop UGA (232)'] },
+      { id: 'acide_amine', titre: 'acides aminés', lignes: ['Ala-Pro-Ala-Ala, puis arrêt'] }, { id: 'proteine', titre: 'protéine Mc1-R', lignes: ['raccourcie, anormale'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['phéomélanine au lieu d’eumélanine', 'plumage rouge-jaune'] }],
+    conclusion: ['Délétion de 7 nucléotides (triplets 228 à 230) → cadre décalé → stop précoce (UGA)', '→ Mc1-R raccourcie → phéomélanine → plumage rouge-jaune : gène → protéine → caractère'],
+    piege: '⚠ Compter nucléotide par nucléotide, pas en triplets entiers' },
+  ercc3_2017r: { titre: 'Gène ERCC3 (2017 R) : individu sain et individu atteint de XPB', brin: 'nt', n1: 66, noms: ['Individu sain', 'Individu atteint'],
+    s1: 'CCAACTTGTGATAACTGC', s2: 'CCAATTGTGATAACTGCA', type: 'deletion', indices: [4], ordre: ['arnm', 'comparer', 'traduction'],
+    enonce: 'Triplet 67 : délétion de C (2e nucléotide, brin non transcrit ; G sur le brin transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène ERCC3', lignes: ['délétion d’un nucléotide (67)'] }, { id: 'codon', titre: 'ARNm', lignes: ['tous les codons changent', 'à partir du codon 67'] },
+      { id: 'acide_amine', titre: 'acides aminés', lignes: ['Ile-Val-Ile-Thr-Ala au lieu de', 'Thr-Cys-Asp-Asn-Cys'] }, { id: 'proteine', titre: 'protéine ERCC3', lignes: ['inefficace : ne répare plus', 'les erreurs de l’ADN'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['xeroderma pigmentosum', '(XPB)'] }],
+    conclusion: ['Délétion de C au triplet 67 → décalage : acides aminés changés à partir du 67e', '→ ERCC3 inefficace → erreurs de l’ADN non réparées → maladie XPB'],
+    piege: '⚠ Beaucoup d’acides aminés changés à partir d’un point : un nucléotide perdu ou ajouté' },
+  glucokinase_2018n: { titre: 'Gène de la glucokinase (2018 N) : individu sain et individu Mody-2', brin: 't', n1: 277, noms: ['Individu sain', 'Individu Mody-2'],
+    s1: 'CACCTGCTCTCGAGACGT', s2: 'CACCTGATCTCGAGACGT', type: 'substitution', ordre: ['comparer', 'arnm', 'traduction'],
+    enonce: 'Triplet 279 : CTC → ATC, substitution de C par A (1er nucléotide, brin transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène de la glucokinase', lignes: ['triplet 279 : CTC → ATC'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon GAG → UAG', 'codon non-sens'] },
+      { id: 'traduction', titre: 'traduction', lignes: ['arrêt après Asp', 'séquence incomplète'] }, { id: 'proteine', titre: 'glucokinase', lignes: ['non fonctionnelle'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['glycogène non formé', 'hyperglycémie : Mody-2'] }],
+    conclusion: ['Substitution C → A (triplet 279) → codon non-sens UAG → glucokinase incomplète', '→ moins de glycogène formé à partir du glucose → glycémie élevée → diabète Mody-2'],
+    piege: '⚠ Le document donne le brin transcrit : ARNm par complémentarité' },
+  brca1_2019n: { titre: 'Gène BRCA1 (2019 N) : allèle normal et allèle mutant', brin: 't', n1: 368, noms: ['Allèle normal', 'Allèle mutant'],
+    s1: 'CTTCTACAAGGAACCTATTGTGATTT', s2: 'CTTCTACAAGGAACCTATTTGATTT', type: 'deletion', indices: [19], ntrip: 8, ordre: ['comparer', 'arnm', 'traduction'],
+    enonce: 'Triplet 374 : TGT → TTG…, délétion de G (2e nucléotide, brin transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène BRCA1', lignes: ['délétion de G (triplet 374)'] }, { id: 'codon', titre: 'ARNm', lignes: ['codons changés dès le 374e', 'stop UAA au 375e'] },
+      { id: 'acide_amine', titre: 'acides aminés', lignes: ['Asn au lieu de Thr', 'puis arrêt'] }, { id: 'proteine', titre: 'protéine BRCA1', lignes: ['courte, non fonctionnelle', 'l’ADN n’est plus réparé'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['mutations accumulées', 'cancer du sein'] }],
+    conclusion: ['Délétion de G (triplet 374) → décalage → codon stop UAA → BRCA1 courte', '→ pas de réparation de l’ADN → mutations accumulées → prolifération → cancer du sein'],
+    piege: '⚠ Après un nucléotide perdu tout change : une seule mutation, pas une par triplet' },
+  hr_2019r: { titre: 'Gène HR de la souris (2019 R) : souris normale et souris hairless', brin: 'nt', n1: 957, noms: ['Souris normale', 'Souris hairless'],
+    s1: 'GCCCACCAAGGGAAACTCAAC', s2: 'GCCCACCAATGGAAACTCAAC', type: 'substitution', ordre: ['arnm', 'comparer', 'traduction'],
+    enonce: 'Triplet 960 : GGG → TGG, substitution de G par T (1er nucléotide, brin non transcrit ; C → A sur le transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène HR', lignes: ['triplet 960 : GGG → TGG'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon GGG → UGG'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Gly → Trp'] }, { id: 'proteine', titre: 'protéine HR', lignes: ['non fonctionnelle'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['poil non renouvelé', 'souris hairless'] }],
+    conclusion: ['Substitution G → T (triplet 960) → codon UGG → Trp au lieu de Gly → HR non fonctionnelle', '→ le follicule ne renouvelle plus le poil → caractère hairless'],
+    piege: '⚠ Donner la mutation sur les deux brins si possible' },
+  egfr_2020r: { titre: 'Gène EGFR (2020 R) : personne saine et personne malade', brin: 't', n1: 1, noms: ['Personne saine', 'Personne malade'],
+    s1: 'CCCGTCGCTATCAAGGAATTAAGA', s2: 'CCCGTCCGCTATCAAGGAATTAAG', type: 'addition', indices: [6], ordre: ['arnm', 'comparer', 'traduction'],
+    enonce: 'Addition de C au début du triplet 3 (brin transcrit) : tous les triplets suivants changent',
+    chaine: [{ id: 'gene', titre: 'gène EGFR', lignes: ['addition de C (triplet 3)'] }, { id: 'codon', titre: 'ARNm', lignes: ['codons changés dès le 3e', 'stop au 7e au lieu du 4e'] },
+      { id: 'acide_amine', titre: 'acides aminés', lignes: ['6 au lieu de 3', 'chaîne plus longue, modifiée'] }, { id: 'proteine', titre: 'protéine EGFR', lignes: ['non fonctionnelle'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['prolifération aléatoire', 'cancer du poumon'] }],
+    conclusion: ['Addition de C (triplet 3) → codons changés → stop au 7e codon au lieu du 4e', '→ protéine plus longue, non fonctionnelle → prolifération → cancer du poumon'],
+    piege: '⚠ Pas d’acide aminé après un codon stop ; et ce n’est pas une substitution' },
+  hfe_2021n: { titre: 'Gène HFE (2021 N) : allèle sauvage et allèle muté', brin: 'nt', n1: 278, noms: ['Allèle sauvage', 'Allèle muté'],
+    s1: 'CAGAGATATACGTGCCAGGTG', s2: 'CAGAGATATACGTACCAGGTG', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Triplet 282 : TGC → TAC, substitution de G par A (2e nucléotide, brin non transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène HFE', lignes: ['triplet 282 : TGC → TAC'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon UGC → UAC'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Cys → Tyr'] }, { id: 'proteine', titre: 'protéine HFE', lignes: ['non fonctionnelle', 'foie sans hepcidine'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['fer sanguin ↑ (foie, pancréas,', 'cœur) : hémochromatose'] }],
+    conclusion: ['Substitution G → A (triplet 282) → Tyr au lieu de Cys → HFE non fonctionnelle', '→ pas d’hepcidine → fer accumulé → hémochromatose : gène → protéine → caractère'],
+    piege: '⚠ Écrire l’ARNm au brouillon même si on ne demande que les acides aminés' },
+  atp7b_2021r: { titre: 'Gène ATP7B (2021 R) : personne saine et personne atteinte', brin: 'nt', n1: 776, noms: ['Personne saine', 'Personne atteinte'],
+    s1: 'CTGGGCCGGTGGCTG', s2: 'CTGGGCCTGTGGCTG', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Triplet 778 : CGG → CTG, substitution de G par T (2e nucléotide, brin non transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène ATP7B', lignes: ['triplet 778 : CGG → CTG'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon CGG → CUG'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Arg → Leu (position 778)'] }, { id: 'proteine', titre: 'protéine ATP7B', lignes: ['ne fixe plus le cuivre'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['cuivre accumulé dans le foie', 'maladie de Wilson'] }],
+    conclusion: ['Substitution G → T (triplet 778) → Leu au lieu d’Arg → ATP7B non fonctionnelle', '→ le cuivre n’est plus fixé ni éliminé → il s’accumule → maladie de Wilson'],
+    piege: '⚠ Chaque codon a exactement trois nucléotides ; ne pas mélanger les deux lignes' },
+  rsp19_2022n: { titre: 'Gène de RSP19 (2022 N) : allèle normal et allèle anormal', brin: 'nt', n1: 11, noms: ['Allèle normal', 'Allèle anormal'],
+    s1: 'CAGCAGGAGTTCGTCAGAGCCCTAAGAAGA', s2: 'CAGCAGGAGTTCTTCAGAGCCCGAAGAAGA', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Deux substitutions : triplet 15 GTC → TTC (G → T) ; triplet 18 CTA → CGA (T → G)',
+    chaine: [{ id: 'gene', titre: 'gène de RSP19', lignes: ['2 substitutions (15 et 18)'] }, { id: 'acide_amine', titre: 'acides aminés', lignes: ['Val → Phe ; Leu → Arg'] },
+      { id: 'proteine', titre: 'protéine RSP19', lignes: ['anormale : petites', 'sous-unités en baisse'] }, { id: 'ribosomes', titre: 'ribosomes', lignes: ['peu de ribosomes fonctionnels', 'peu d’hémoglobine'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['anémie : maladie', 'de Blackfan-Diamond'] }],
+    conclusion: ['Deux substitutions (triplets 15 et 18) → Phe et Arg au lieu de Val et Leu → RSP19 anormale', '→ peu de ribosomes fonctionnels → peu d’hémoglobine → anémie (Blackfan-Diamond)'],
+    piege: '⚠ Comparer jusqu’au bout du fragment : ne pas s’arrêter à la première différence' },
+  mcr1_2022r: { titre: 'Gène MCR1 (2022 R) : allèle sauvage et allèle muté', brin: 't', n1: 1, noms: ['Allèle sauvage', 'Allèle muté'],
+    s1: 'AGCATAGCTTAAGGTACATCG', s2: 'AGCATAGCTTGAGGTACATCG', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Triplet 4 : TAA → TGA, substitution de A par G (2e nucléotide, brin transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène MCR1', lignes: ['triplet 4 : TAA → TGA'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon AUU → ACU'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Ile → Thr'] }, { id: 'proteine', titre: 'protéine MCR1', lignes: ['anormale : MSH non fixée'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['phéomélanine', 'cheveux roux'] }],
+    conclusion: ['Substitution A → G (triplet 4, brin transcrit) → ACU au lieu de AUU → Thr au lieu d’Ile', '→ MCR1 anormale → phéomélanine → cheveux roux'],
+    piege: '⚠ Brin transcrit : face à A, l’ARNm porte U (l’ARN n’a pas de T)' },
+  xpc_2023r: { titre: 'Gène XPC (2023 R) : allèle normal et allèle anormal', brin: 't', n1: 1, nucl: [[0, 2440], [10, 2450]], noms: ['Allèle normal', 'Allèle anormal'],
+    s1: 'ACGCTCCTTAAGTTTCTG', s2: 'ACGCTCCTTAAGGTTCTG', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Nucléotide n° 2452 : T remplacé par G (brin transcrit) : substitution',
+    chaine: [{ id: 'gene', titre: 'gène XPC', lignes: ['nucléotide 2452 : T → G'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon AAA → CAA'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Lys → Gln'] }, { id: 'proteine', titre: 'enzyme xpc', lignes: ['anormale : les dimères', 'de thymine non réparés'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['lésions sous UV', 'symptômes de XP'] }],
+    conclusion: ['Substitution T → G (n° 2452, brin transcrit) → codon CAA → Gln au lieu de Lys → xpc anormale', '→ dimères de thymine non réparés après les UV → symptômes de XP'],
+    piege: '⚠ Brin transcrit : ARNm par complémentarité ; compter les numéros depuis 2440' },
+  prg_2024r: { titre: 'Gène PRG (2024 R) : personne saine et personne atteinte de DLFT', brin: 't', n1: 489, noms: ['Personne saine', 'Personne atteinte'],
+    s1: 'TTGCACTTCCGAGCTAGGACGCTCTTC', s2: 'TTGCACTTCCGAACTAGGACGCTCTTC', type: 'substitution', ordre: ['comparer', 'arnm', 'traduction'],
+    enonce: 'Triplet 493 : GCT → ACT, substitution de G par A (1er nucléotide, brin transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène PRG', lignes: ['triplet 493 : GCT → ACT'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon CGA → UGA', 'codon STOP'] },
+      { id: 'traduction', titre: 'traduction', lignes: ['arrêt : 4 acides aminés', 'au lieu de 9'] }, { id: 'proteine', titre: 'progranuline', lignes: ['incomplète, non fonctionnelle', 'taux < 75 ng/ml'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['neurones qui dégénèrent', 'DLFT'] }],
+    conclusion: ['Substitution G → A (triplet 493) → codon STOP UGA → progranuline incomplète', '→ taux de progranuline normale sous le seuil → neurones dégénérés → DLFT'],
+    piege: '⚠ ARNm : complémentarité du brin transcrit OU T → U du non transcrit, sans mélanger' },
+  abcd1_2025n: { titre: 'Gène ABCD1 (2025 N) : allèle normal et allèle muté', brin: 'nt', n1: 147, noms: ['Allèle normal', 'Allèle muté'],
+    s1: 'GTCAACAGTGCCATCCGT', s2: 'GTCAACAGAGCCATCCGT', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Triplet 149 : AGT → AGA, substitution de T par A (3e nucléotide, brin non transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène ABCD1', lignes: ['triplet 149 : AGT → AGA'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon AGU → AGA'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Ser → Arg'] }, { id: 'proteine', titre: 'protéine ALDP', lignes: ['non fonctionnelle'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['AGLC accumulés', 'dans le cytoplasme : ALD'] }],
+    conclusion: ['Substitution T → A (3e nucléotide, triplet 149) → codon AGA → Arg au lieu de Ser', '→ ALDP non fonctionnelle → AGLC accumulés → cellule anormale → ALD'],
+    piege: '⚠ Brin non transcrit : remplacer T par U, pas de complémentarité' },
+  fbn1_2025r: { titre: 'Gène FBN1 (2025 R) : allèle normal et allèle muté', brin: 'nt', n1: 476, noms: ['Allèle normal', 'Allèle muté'],
+    s1: 'GGAGGAAGGTGTGTGGCC', s2: 'GGAGGAAGGTATGTGGCC', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Triplet 479 : TGT → TAT, substitution de G par A (2e nucléotide, brin non transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène FBN1', lignes: ['triplet 479 : TGT → TAT'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon UGU → UAU'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Cys → Tyr'] }, { id: 'proteine', titre: 'fibrilline-1 (FIB-1)', lignes: ['anormale : microfibrilles', 'mal assemblées'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['tissu conjonctif dégradé', 'syndrome de Marfan'] }],
+    conclusion: ['Substitution G → A (2e nucléotide, triplet 479) → codon UAU → Tyr au lieu de Cys', '→ FIB-1 anormale → tissu conjonctif dégradé, moins élastique → syndrome de Marfan'],
+    piege: '⚠ Donner le rang du nucléotide dans le triplet et dire si l’acide aminé change' },
+  il2rg_2026r: { titre: 'Gène IL2RG (2026 R) : allèle normal et allèle muté', brin: 'nt', n1: 266, noms: ['Allèle normal', 'Allèle muté'],
+    s1: 'TCTGTTGGCTCC', s2: 'TCTGTTCGCTCC', type: 'substitution', ordre: ['arnm', 'traduction', 'comparer'],
+    enonce: 'Triplet 268 : GGC → CGC, substitution de G par C (1er nucléotide, brin non transcrit)',
+    chaine: [{ id: 'gene', titre: 'gène IL2RG', lignes: ['triplet 268 : GGC → CGC'] }, { id: 'codon', titre: 'ARNm', lignes: ['codon GGC → CGC'] },
+      { id: 'acide_amine', titre: 'acide aminé', lignes: ['Gly → Arg'] }, { id: 'proteine', titre: 'récepteur de l’IL2', lignes: ['non fonctionnel', 'l’IL2 ne s’y fixe plus'] },
+      { id: 'caractere', titre: 'caractère', lignes: ['pas de lymphocytes', 'déficit immunitaire : DICS'] }],
+    conclusion: ['Substitution G → C (1er nucléotide, triplet 268) → codon CGC → Arg au lieu de Gly', '→ récepteur de l’IL2 non fonctionnel → lymphocytes non différenciés → DICS'],
+    piege: '⚠ Code génétique : 1re lettre à gauche, 2e en haut, 3e à droite' },
+};
+
+const vues = {};
+for (const [nom, D] of Object.entries(SUJETS)) vues[nom] = vueMutation(D);
+window.__sujets = SUJETS;
+window.Etapes.lancer({ id: 'banque_svt_ch4_national_mutations', titre: 'Mutation pas à pas : du nucléotide à la protéine (national)', graine: 53, vues });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : circuit LC et décharge RLC à l’oscilloscope — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/circuit-rlc-tableau/rlc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage du sujet national redessiné : le condensateur chargé bascule sur la bobine ; l’oscilloscope trace u_C(t) (et u_R(t)) ; les électrons vont et viennent ; les barres d’énergie E_e et E_m s’échangent ; les lectures demandées s’allument"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/commun.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/exposants.js"></script>
+<script src="/media/simulations/banque/phys_ch6_dipole_RC/moteur.js"></script>
+<script>
+/*
+ * Banque « Circuit RLC » — explications du national (6 décembre 2026).
+ * Vues :
+ *  - lc_equation (2023 N, ex. 3, question 2.1 ; C3) : figure 3 du sujet ; le condensateur (C = 0,1 µF) est chargé par
+ *    le générateur (K en 1), puis basculé sur la bobine (b) (L = 1 H, r négligeable) ; flèches u_C, u_L, i en convention
+ *    récepteur ; u_L + u_C = 0, i = C·du_C/dt, u_L = L·C·d²u_C/dt² ⇒ d²u_C/dt² + u_C/(L·C) = 0 ; puis l’oscillation.
+ *    Moments : montage, charge, bascule, fleches, additivite, courant, bobine, equation, oscillations.
+ *  - lc_energie (2023 N, question 2.2.2 ; C6) : même montage ; la trace u_C(t) (figure 4 : 10 V d’amplitude,
+ *    T₀ = 2 ms, 5 V/div, 0,5 ms/div) s’arrête à t = 1,8 ms : u_C = 8 V ; E_T = ½·C·u_Cmax² = 5·10⁻⁶ J,
+ *    E_e = ½·C·u_C² = 3,2·10⁻⁶ J, E_m = E_T − E_e = 1,8·10⁻⁶ J. Moments : montage, charge, bascule, trace, t18, totale, electrique, magnetique.
+ *  - rlc_joule (2024 R, ex. 4, question 2.3 ; C7) : figure 1, K en 2 ; C = 0,10 µF chargé sous E = 5 V se décharge
+ *    dans R = 50 Ω et la bobine (L = 20 mH, r) ; deux voies : u_C en V (figure 3) et u_R en mV (figure 4) ;
+ *    t = 0 : u_C = 5 V, u_R = 0 ⇒ E_t(0) = 1,25 µJ ; t₁ : u_C ≈ −1,5 V, u_R ≈ 4,7 mV ⇒ E_t(t₁) ≈ 0,11 µJ ;
+ *    E_j = |ΔE_t| ≈ 1,1 µJ. Moments : montage, bascule, oscillations, t0, t1, expression, joule.
+ * Valeurs relevées sur les figures des sujets (2023 N fig. 4 ; 2024 R fig. 3 et 4). Couleurs du lexique : u_C et E_e
+ * rouges, i, u_R et E_m verts, u_L violet, électrons bleus, charges + rouges / − bleues.
+ */
+const { fr } = window.Tableau;
+const Peint = window.Lexique.physique, Ondes = Peint.ondes;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = f => f * f * (3 - 2 * f);
+const prog = (S, t0, d) => clamp((S.t - t0) / d);
+const ROUGE = '#f87171', VERT = '#4ade80';
+/** Instants de l’écriture relevés au dessin précédent (les parties peintes sont dessinées avant d’être placées dans le temps). */
+const TT = { eq: 1e9, en: 1e9, jo: 1e9, osc: 1e9 };
+/** Les cordons de l’oscilloscope, peints AVANT le montage : ils passent derrière les fils et la bobine. */
+function cordons(c, S, liste) { c.direct(() => { const a = prog(S, TT.osc, .5); if (a > 0) for (const [x1, y1, x2, y2, r, p] of liste) Peint.cordon(c.ctx, x1, y1, x2, y2, r, p, a); }); }
+const fx = (v, d = 1) => fr(v, d).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '').replace('-', '−');
+function apparait(c, S, d, fn) { const t0 = c.cur; c.pause(d); c.direct(() => { const a = prog(S, t0, d); if (a > 0) fn(c.ctx, a); }); return t0; }
+function resistorV(ctx, x, y, len, ohm, a = 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2); Peint.resistor(ctx, -len / 2, -8, len, 16, ohm, a); ctx.restore(); }
+function bobineV(ctx, x, y, len, a = 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2); Peint.bobine(ctx, -len / 2, -11, len, 22, a); ctx.restore(); }
+function chemin(pts) {
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1];
+  return { L, at(s) { s = clamp(s, 0, L); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const f = (s - cum[i - 1]) / Math.max(1e-9, cum[i] - cum[i - 1]); return [pts[i - 1][0] + f * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + f * (pts[i][1] - pts[i - 1][1])]; } };
+}
+function electrons(ctx, ch, d, pas = 24) {
+  const P = ch.L + pas;
+  for (let s0 = 6; s0 < P; s0 += pas) { let s = (s0 + d) % P; if (s < 0) s += P; if (s > ch.L - 4) continue; const [x, y] = ch.at(s); Peint.sphere(ctx, x, y, 3.3); }
+}
+/** L’interrupteur inverseur : angle animé de la position `de` vers `vers` ('haut' ouvert, 1, 2). */
+function inverseur(ctx, K, pos) {
+  const ang = p => (p === 1 ? Math.atan2(K.p1[1] - K.piv[1], K.p1[0] - K.piv[0]) : p === 2 ? Math.atan2(K.p2[1] - K.piv[1], K.p2[0] - K.piv[0]) : -Math.PI / 2);
+  const l = Math.hypot(K.p1[0] - K.piv[0], K.p1[1] - K.piv[1]);
+  const a = ang(pos.de) + (ang(pos.vers) - ang(pos.de)) * lisse(pos.f);
+  Peint.levier(ctx, K.piv[0], K.piv[1], K.piv[0] + l * Math.cos(a), K.piv[1] + l * Math.sin(a));
+}
+
+/* ── Le montage : générateur, inverseur K, branche du milieu (C, et R pour 2024 R), bobine à droite ── */
+function montage(c, S, K, o) {
+  c.ligne(K.gx, K.gy, K.gx, K.top, { largeur: 2 }); c.ligne(K.gx, K.top, K.p1[0], K.top, { largeur: 2 });
+  c.ligne(K.p2[0], K.top, K.xb, K.top, { largeur: 2 }); c.ligne(K.xb, K.top, K.xb, K.bot, { largeur: 2 });
+  c.ligne(K.gx, K.gy + K.gh, K.gx, K.bot, { largeur: 2 }); c.ligne(K.gx, K.bot, K.xb, K.bot, { largeur: 2 });
+  c.ligne(K.x, K.piv[1], K.x, K.yA, { largeur: 2 });
+  if (o.R) { c.ligne(K.x, K.yB, K.x, K.rY - K.rL / 2, { largeur: 2 }); c.ligne(K.x, K.rY + K.rL / 2, K.x, K.bot, { largeur: 2 }); }
+  else c.ligne(K.x, K.yB, K.x, K.bot, { largeur: 2 });
+  c.ligne(K.x - 22, K.yA, K.x + 22, K.yA, { largeur: 3.4 }); c.ligne(K.x - 22, K.yB, K.x + 22, K.yB, { largeur: 3.4 });
+  apparait(c, S, .5, (ctx, a) => {
+    Peint.generateur(ctx, K.gx - 28, K.gy, 56, K.gh, o.E, a); Peint.borne(ctx, K.gx, K.gy, true, a); Peint.borne(ctx, K.gx, K.gy + K.gh, false, a);
+    if (o.R) resistorV(ctx, K.x, K.rY, K.rL, 50, a);
+    bobineV(ctx, K.xb, K.bY, K.bL, a);
+    Peint.plot(ctx, K.p1[0], K.p1[1], a); Peint.plot(ctx, K.p2[0], K.p2[1], a);
+  });
+  c.texte('(1)', K.p1[0], K.top - 14, { couleur: 'blanc', taille: 16, align: 'center' }); c.texte('(2)', K.p2[0], K.top - 14, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.texte('K', K.x + 14, K.piv[1] + 8, { couleur: 'blanc', taille: 17 });
+  c.texte(o.nomE, K.gx - 36, K.gy + K.gh / 2 + 6, { couleur: 'blanc', taille: 18, align: 'right' });
+  c.texte(o.nomC, K.x + 28, K.yB, { couleur: 'blanc', taille: 17 });
+  c.texte(o.nomB, K.xb + 18, K.bY - K.bL / 2 - 8, { couleur: 'blanc', taille: 16 });
+  if (o.R) c.texte('R = 50 Ω', K.x - 22, K.rY + 6, { couleur: 'blanc', taille: 16, align: 'right' });
+}
+
+/* ══════════════ 2023 N : circuit LC ══════════════ */
+const LC = { C: 1e-7, L: 1, U: 10, T0: 2 };                 // T₀ en ms
+const KL = { gx: 50, gy: 108, gh: 76, top: 60, bot: 250, p1: [150, 60], p2: [214, 60], piv: [182, 94], x: 182, yA: 140, yB: 156, xb: 272, bY: 150, bL: 96 };
+const SL = { x: 372, y: 42, w: 362, h: 206 };
+const OL = { x: 400, yc: 145 };
+const PXL = t => OL.x + t * 320 / 3, PYL = u => OL.yc - u * 8;
+const uLC = t => LC.U * Math.cos(2 * Math.PI * t / LC.T0);
+const chLC = chemin([[KL.x, KL.yA - 8], [KL.x, KL.piv[1]], KL.p2, [KL.xb, KL.top], [KL.xb, KL.bot], [KL.x, KL.bot], [KL.x, KL.yB + 8]]);
+
+function ecranLC(c, S) {
+  TT.osc = c.cur;
+  apparait(c, S, .5, (ctx, a) => {
+    Peint.oscillo(ctx, SL.x - 22, SL.y - 12, SL.w + 34, SL.h + 40, SL, [[358, 120], [358, 176, true]], a);
+  });
+  const tg = []; for (let k = 1; k <= 6; k++) tg.push([(PXL(k / 2) - OL.x) / 326, k % 2 === 0 ? String(k / 2) : null]);
+  c.axe(OL.x, OL.yc, OL.x + 326, OL.yc, tg, { taille: 15, couleur: 'blanc' });
+  c.axe(OL.x, PYL(-11), OL.x, PYL(11.5), [[(PYL(-11) - PYL(-10)) / (PYL(-11) - PYL(11.5)), '−10'], [(PYL(-11) - PYL(-5)) / (PYL(-11) - PYL(11.5)), null], [(PYL(-11) - PYL(5)) / (PYL(-11) - PYL(11.5)), null], [(PYL(-11) - PYL(10)) / (PYL(-11) - PYL(11.5)), '10']], { taille: 15, vertical: true, couleur: 'blanc' });
+  c.texte('u_C (V)', OL.x + 10, PYL(-8.6), { couleur: 'rouge', taille: 16 });
+  c.texte('t (ms)', SL.x + SL.w - 8, OL.yc - 8, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.texte('5 V/div ; 0,5 ms/div', SL.x + SL.w, SL.y + SL.h + 22, { couleur: 'blanc', taille: 15, align: 'right' });
+  c.repere('ecran', SL.x, SL.y, SL.w, SL.h, 'l’écran : u_C(t), 5 V/div, 0,5 ms/div');
+}
+/** Le déroulé commun : montage, oscilloscope, charge (K en 1), bascule (K en 2). Renvoie l’instant de la bascule. */
+function departLC(c, S, marque, titre) {
+  c.texte(titre, 14, 24, { couleur: 'jaune', taille: 18, duree: .6 });
+  cordons(c, S, [[KL.x + 4, KL.yA - 24, 358, 120, true, 6], [KL.x + 4, KL.bot - 4, 358, 176, false, 30]]);
+  montage(c, S, KL, { E: 'E₀', nomE: 'E₀', nomC: 'C', nomB: '(b)' });
+  c.repere('montage', 8, 36, 300, 222, 'le montage de la figure 3 : générateur, inverseur K, condensateur C = 0,1 µF, bobine (b) L = 1 H');
+  ecranLC(c, S);
+  marque(c, 'montage');
+  const tK1 = c.cur; c.pause(1.6);
+  marque(c, 'charge');
+  const tK2 = c.cur; c.pause(.9);
+  c.direct(() => {
+    const ctx = c.ctx;
+    const pos = S.t < tK2 ? { de: 'haut', vers: 1, f: prog(S, tK1, .6) } : { de: 1, vers: 2, f: prog(S, tK2, .7) };
+    inverseur(ctx, KL, pos);
+  });
+  marque(c, 'bascule');
+  return { tK1, tK2 };
+}
+/** Charges, électrons, trace : `t` = instant physique (ms) affiché ; `charge` de 0 à 1 pendant la charge. */
+function vivantLC(c, S, tK1, tK2, tphys) {
+  c.direct(() => {
+    const ctx = c.ctx;
+    if (S.t < tK1) return;
+    const t = tphys(), u = S.t < tK2 ? LC.U * prog(S, tK1 + .5, 1) : uLC(t);
+    // charges des armatures (+ rouges en haut si u_C > 0)
+    const n = Math.round(Math.abs(u) / LC.U * 6), haut = u >= 0;
+    for (let k = 0; k < 6; k++) {
+      const xx = KL.x + [-18, -11, -4, 4, 11, 18][k], al = k < n ? 1 : 0; if (!al) continue;
+      Peint.sphere(ctx, xx, KL.yA - 8, 3.4, haut ? ['#ffd0d0', '#ef4444', '#7f1d1d'] : ['#dbeafe', '#3b82f6', '#1e3a8a']);
+      Peint.sphere(ctx, xx, KL.yB + 8, 3.4, haut ? ['#dbeafe', '#3b82f6', '#1e3a8a'] : ['#ffd0d0', '#ef4444', '#7f1d1d']);
+    }
+    c.texte(`u_C = ${fx(u, 1)} V`, KL.x - 34, KL.yA - 12, { couleur: 'rouge', taille: 16, align: 'right' });
+    if (S.t >= tK2) {
+      electrons(ctx, chLC, 46 * (1 - u / LC.U));
+      if (t > 0) { const pts = []; for (let k = 0; k <= 160; k++) { const tt = t * k / 160; pts.push([PXL(tt), PYL(uLC(tt))]); } Ondes.trace(ctx, pts, ROUGE, 2.6); }
+      Peint.sphere(ctx, PXL(t), PYL(uLC(t)), 4, ['#fff', '#fecaca', '#991b1b']);
+    }
+  });
+}
+
+function dessinerEquation(c, S, marque) {
+  const { tK1, tK2 } = departLC(c, S, marque, 'National 2023 N : le condensateur chargé bascule sur la bobine');
+  vivantLC(c, S, tK1, tK2, () => (S.t < TT.eq ? 0 : 3 * prog(S, TT.eq, 4)));
+  // Les flèches (convention récepteur) : i vers l’armature du haut, u_C vers le haut, u_L vers le bas de la bobine.
+  c.fleche(236, KL.top, 206, KL.top, { couleur: 'vert', largeur: 2.6 }); c.texte('i', 230, KL.top + 22, { couleur: 'vert', taille: 18 });
+  c.fleche(KL.x - 36, KL.yB + 6, KL.x - 36, KL.yA - 10, { couleur: 'rouge', largeur: 2 }); c.texte('u_C', KL.x - 44, KL.yB, { couleur: 'rouge', taille: 17, align: 'right' });
+  c.fleche(KL.xb + 28, KL.bY - 36, KL.xb + 28, KL.bY + 36, { couleur: 'violet', largeur: 2 }); c.texte('u_L', KL.xb + 36, KL.bY + 30, { couleur: 'violet', taille: 17 });
+  c.repere('fleches', KL.x - 60, KL.top - 10, KL.xb - KL.x + 70, KL.bot - KL.top + 10, 'les flèches u_C, u_L et i en convention récepteur');
+  marque(c, 'fleches');
+  c.texte('u_L + u_C = 0', 14, 292, { couleur: 'blanc', taille: 19 });
+  c.texte('(pas de générateur)', 150, 292, { couleur: 'faible', taille: 16 });
+  c.repere('additivite', 8, 270, 330, 32, 'loi d’additivité : u_L + u_C = 0');
+  marque(c, 'additivite');
+  c.texte('i = ⟦dq|dt⟧ = C·⟦du_C|dt⟧', 14, 342, { couleur: 'vert', taille: 19 });
+  c.repere('courant', 8, 314, 330, 42, 'i = C·du_C/dt');
+  marque(c, 'courant');
+  c.texte('u_L = L·⟦di|dt⟧ = L·C·⟦d²u_C|dt²⟧', 372, 306, { couleur: 'violet', taille: 19 });
+  c.repere('bobine', 366, 276, 380, 44, 'u_L = L·di/dt = L·C·d²u_C/dt²');
+  marque(c, 'bobine');
+  c.texte('⟦d²u_C|dt²⟧ + ⟦1|L·C⟧·u_C = 0', 400, 374, { couleur: 'vert', taille: 21 });
+  c.rect(386, 342, 248, 48, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('⚠ pas de E : le second membre vaut 0', 14, 398, { couleur: 'rose', taille: 16 });
+  c.repere('equation', 382, 338, 256, 56, 'l’équation différentielle : d²u_C/dt² + u_C/(L·C) = 0');
+  marque(c, 'equation');
+  TT.eq = c.cur; c.pause(4.2);
+  marque(c, 'oscillations');
+}
+
+/* Barres d’énergie (2023 N) : E_e rouge, E_m verte, E_T en pointillés (5 µJ). */
+const BAR = { x: 30, w: 40, y: 404, h: 92 };
+function barresLC(c, S, u) {
+  const ee = (u / LC.U) ** 2, em = 1 - ee, ctx = c.ctx;
+  ctx.save(); ctx.globalAlpha = .88;
+  ctx.fillStyle = ROUGE; ctx.fillRect(BAR.x + 1, BAR.y - BAR.h * ee, BAR.w - 2, BAR.h * ee);
+  ctx.fillStyle = VERT; ctx.fillRect(BAR.x + BAR.w + 1, BAR.y - BAR.h * em, BAR.w - 2, BAR.h * em);
+  ctx.restore();
+}
+function dessinerEnergie(c, S, marque) {
+  const { tK1, tK2 } = departLC(c, S, marque, 'National 2023 N : l’énergie à t = 1,8 ms');
+  // barres (cadres à la craie)
+  c.rect(BAR.x, BAR.y - BAR.h, BAR.w, BAR.h, { couleur: 'faible', largeur: 1.4 }); c.rect(BAR.x + BAR.w, BAR.y - BAR.h, BAR.w, BAR.h, { couleur: 'faible', largeur: 1.4 });
+  c.ligne(BAR.x - 6, BAR.y - BAR.h, BAR.x + 2 * BAR.w + 6, BAR.y - BAR.h, { couleur: 'blanc', largeur: 1.4, pointille: [5, 4] });
+  c.texte('E_e', BAR.x + BAR.w / 2, BAR.y - BAR.h - 8, { couleur: 'rouge', taille: 16, align: 'center' });
+  c.texte('E_m', BAR.x + 1.5 * BAR.w, BAR.y - BAR.h - 8, { couleur: 'vert', taille: 16, align: 'center' });
+  c.texte('E_T', BAR.x + 2 * BAR.w + 10, BAR.y - BAR.h + 6, { couleur: 'blanc', taille: 16 });
+  c.repere('barres', BAR.x - 6, BAR.y - BAR.h - 26, 2 * BAR.w + 50, BAR.h + 30, 'les barres E_e (rouge) et E_m (verte) ; leur somme E_T reste constante');
+  const tphys = () => (S.t < TT.en ? 0 : 1.8 * prog(S, TT.en, 3.4));
+  vivantLC(c, S, tK1, tK2, tphys);
+  c.direct(() => { if (S.t >= tK2) barresLC(c, S, uLC(tphys())); else if (S.t >= tK1) barresLC(c, S, LC.U * prog(S, tK1 + .5, 1)); });
+  c.direct(() => { if (S.t >= tK2) c.texte(`t = ${fx(tphys(), 2)} ms`, SL.x + SL.w - 10, 64, { couleur: 'blanc', taille: 16, align: 'right' }); });
+  TT.en = c.cur; c.pause(3.6);
+  marque(c, 'trace');
+  // arrêt à 1,8 ms : lecture de u_C
+  c.ligne(PXL(1.8), PYL(-10.5), PXL(1.8), PYL(10.5), { couleur: 'jaune', largeur: 1.4, pointille: [4, 4] });
+  c.point(PXL(1.8), PYL(uLC(1.8)), 6, 'jaune');
+  c.ligne(OL.x, PYL(8), PXL(1.8), PYL(8), { couleur: 'jaune', largeur: 1.2, pointille: [3, 5] });
+  c.texte('u_C = 8 V', PXL(1.8) - 10, PYL(8) - 8, { couleur: 'jaune', taille: 17, align: 'right' });
+  c.texte('1,8 ms', PXL(1.8) - 6, OL.yc + 20, { couleur: 'jaune', taille: 15, align: 'right' });
+  c.repere('t18', PXL(1.8) - 90, PYL(8) - 26, 110, 40, 'à t = 1,8 ms : u_C = 8 V');
+  marque(c, 't18');
+  c.point(OL.x, PYL(10), 6, 'rouge');
+  c.texte('u_Cmax = 10 V', OL.x + 14, PYL(10) - 6, { couleur: 'rouge', taille: 16 });
+  c.texte('E_T = ½·C·u_Cmax² = ½ × 10⁻⁷ × 10² = 5·10⁻⁶ J', 170, 300, { couleur: 'blanc', taille: 18 });
+  c.repere('totale', 164, 280, 440, 30, 'E_T = ½·C·u_Cmax² = 5·10⁻⁶ J');
+  marque(c, 'totale');
+  c.texte('E_e = ½·C·u_C² = ½ × 10⁻⁷ × 8² = 3,2·10⁻⁶ J', 170, 332, { couleur: 'rouge', taille: 18 });
+  c.repere('electrique', 164, 312, 440, 30, 'E_e = ½·C·u_C² = 3,2·10⁻⁶ J');
+  marque(c, 'electrique');
+  c.texte('E_m = E_T − E_e = 1,8·10⁻⁶ J', 182, 370, { couleur: 'vert', taille: 20 });
+  c.rect(170, 346, 290, 36, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('⚠ pas ½·L·i² (i inconnu) ; u_Cmax au carré', 170, 408, { couleur: 'rose', taille: 16 });
+  c.repere('magnetique', 164, 342, 300, 44, 'E_m = E_T − E_e = 1,8·10⁻⁶ J');
+  marque(c, 'magnetique');
+}
+
+/* ══════════════ 2024 R : décharge RLC, énergie dissipée ══════════════ */
+const RL = { E: 5, C: 1e-7, L: 20e-3, R: 50, lam: -Math.log(.674), XMAX: 3 };   // x = t/T
+const KR = { gx: 50, gy: 108, gh: 76, top: 60, bot: 262, p1: [150, 60], p2: [214, 60], piv: [182, 94], x: 182, yA: 124, yB: 140, rY: 200, rL: 50, xb: 272, bY: 160, bL: 96 };
+const SR = { x: 380, y: 40, w: 358, h: 266 };
+const OR = { x: 408, y1: 106, y2: 240, x1: 724 };
+const PXR = x => OR.x + x * (OR.x1 - OR.x) / RL.XMAX, PY1 = u => OR.y1 - u * 10;
+const W = 2 * Math.PI, AR = RL.lam / W;
+const uCR = x => RL.E * Math.exp(-RL.lam * x) * (Math.cos(W * x) + AR * Math.sin(W * x));
+/** t₁ : là où u_C = −1,5 V (lecture de la figure 3), entre 1,5 T et 1,75 T. */
+const X1 = (() => { let a = 1.5, b = 1.75; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (uCR(m) < -1.5) a = m; else b = m; } return (a + b) / 2; })();
+const sR = x => -Math.exp(-RL.lam * x) * Math.sin(W * x);
+const AmV = 4.7 / sR(X1);                              // u_R(t₁) ≈ 4,7 mV (lecture de la figure 4)
+const uRR = x => AmV * sR(x), PY2 = u => OR.y2 - u * 4.2;
+
+function dessinerJoule(c, S, marque) {
+  c.texte('National 2024 R : K en position (2), décharge dans R et la bobine', 14, 24, { couleur: 'jaune', taille: 18, duree: .6 });
+  cordons(c, S, [[KR.x + 4, KR.yA - 20, 366, 112, true, 6], [KR.x + 4, (KR.yB + KR.rY - KR.rL / 2) / 2, 366, 200, false, 6], [KR.x + 4, KR.rY + KR.rL / 2 + 8, 366, 250, true, 8]]);
+  montage(c, S, KR, { R: true, E: 'E', nomE: 'E', nomC: 'C', nomB: '(L, r)' });
+  TT.osc = c.cur;
+  c.repere('montage', 8, 36, 300, 234, 'la figure 1 : K en 2, C = 0,10 µF chargé sous E = 5 V, R = 50 Ω, bobine L = 20 mH');
+  apparait(c, S, .5, (ctx, a) => {
+    Peint.oscillo(ctx, SR.x - 26, SR.y - 12, SR.w + 38, SR.h + 24, SR, [[366, 112], [366, 200, true], [366, 250]], a);
+  });
+  // deux graphes sur l’écran : u_C (V) en haut, u_R (mV) en bas
+  c.ligne(SR.x + 6, (OR.y1 + OR.y2) / 2 + 6, SR.x + SR.w - 6, (OR.y1 + OR.y2) / 2 + 6, { couleur: 'tresfaible', largeur: 1.2 });
+  c.axe(OR.x, OR.y1, OR.x1 + 8, OR.y1, [], { couleur: 'blanc' }); c.axe(OR.x, OR.y1 + 56, OR.x, OR.y1 - 60, [[(56 - 50) / 116, '−5'], [(56 + 50) / 116, '5']], { taille: 15, vertical: true, couleur: 'blanc' });
+  c.axe(OR.x, OR.y2, OR.x1 + 8, OR.y2, [], { couleur: 'blanc' }); c.axe(OR.x, OR.y2 + 58, OR.x, OR.y2 - 58, [[(58 - 42) / 116, '−10'], [(58 + 42) / 116, '10']], { taille: 15, vertical: true, couleur: 'blanc' });
+  c.texte('u_C (V)', OR.x1 - 4, OR.y1 - 42, { couleur: 'rouge', taille: 16, align: 'right' }); c.texte('u_R (mV)', OR.x1 - 4, OR.y2 - 42, { couleur: 'vert', taille: 16, align: 'right' });
+  c.texte('t', OR.x1 + 8, OR.y1 - 8, { couleur: 'blanc', taille: 16, align: 'right' }); c.texte('t', OR.x1 + 8, OR.y2 - 8, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.repere('ecran_uc', SR.x, SR.y, SR.w, 130, 'la figure 3 : u_C(t) en V');
+  c.repere('ecran_ur', SR.x, SR.y + 136, SR.w, 130, 'la figure 4 : u_R(t) en mV');
+  // barres (horizontales) : E_e, E_m, E_t ; échelle 1,25 µJ → 150 px
+  const BX = 60, BY = [300, 326, 352], BL = 150;
+  ['E_e', 'E_m', 'E_t'].forEach((n, k) => { c.texte(n, BX - 8, BY[k] + 6, { couleur: ['rouge', 'vert', 'blanc'][k], taille: 16, align: 'right' }); c.rect(BX, BY[k] - 8, BL, 16, { couleur: 'tresfaible', largeur: 1.2, arrondi: 3 }); });
+  c.repere('barres', 10, 286, 220, 76, 'les barres E_e, E_m et leur somme E_t');
+  marque(c, 'montage');
+  const tK = c.cur; c.pause(.9);
+  marque(c, 'bascule');
+  const xphys = () => (S.t < TT.jo ? 0 : X1 * prog(S, TT.jo, 4.4));
+  const chR = chemin([[KR.x, KR.yA - 8], [KR.x, KR.piv[1]], KR.p2, [KR.xb, KR.top], [KR.xb, KR.bot], [KR.x, KR.bot], [KR.x, KR.rY + KR.rL / 2], [KR.x, KR.rY - KR.rL / 2], [KR.x, KR.yB + 8]]);
+  c.direct(() => {
+    const ctx = c.ctx;
+    inverseur(ctx, KR, { de: 1, vers: 2, f: prog(S, tK, .7) });
+    const x = xphys(), u = uCR(x);
+    if (S.t >= tK) {
+      // le résistor rougit un peu tant que le courant passe (effet Joule)
+      const chaud = clamp(Math.abs(uRR(x)) / 10);
+      if (chaud > .05) { const g = ctx.createRadialGradient(KR.x, KR.rY, 2, KR.x, KR.rY, 30); g.addColorStop(0, `rgba(255,120,60,${.45 * chaud})`); g.addColorStop(1, 'rgba(255,120,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(KR.x, KR.rY, 30, 0, 7); ctx.fill(); }
+      const n = Math.round(Math.abs(u) / RL.E * 6), haut = u >= 0;
+      for (let k = 0; k < n; k++) {
+        const xx = KR.x + [-18, -11, -4, 4, 11, 18][k];
+        Peint.sphere(ctx, xx, KR.yA - 8, 3.4, haut ? ['#ffd0d0', '#ef4444', '#7f1d1d'] : ['#dbeafe', '#3b82f6', '#1e3a8a']);
+        Peint.sphere(ctx, xx, KR.yB + 8, 3.4, haut ? ['#dbeafe', '#3b82f6', '#1e3a8a'] : ['#ffd0d0', '#ef4444', '#7f1d1d']);
+      }
+      electrons(ctx, chR, 40 * (1 - u / RL.E));
+      if (x > 0) {
+        const p1 = [], p2 = []; for (let k = 0; k <= 200; k++) { const xx = x * k / 200; p1.push([PXR(xx), PY1(uCR(xx))]); p2.push([PXR(xx), PY2(uRR(xx))]); }
+        Ondes.trace(ctx, p1, ROUGE, 2.4); Ondes.trace(ctx, p2, VERT, 2.4);
+      }
+      // barres : E_e = ½·C·u_C², E_m = ½·(L/R²)·u_R² (u_R en mV : négligeable), E_t = somme
+      const E0 = .5 * RL.C * RL.E ** 2, ee = .5 * RL.C * u * u, em = .5 * RL.L / RL.R ** 2 * (uRR(x) * 1e-3) ** 2, et = ee + em;
+      ctx.save(); ctx.globalAlpha = .85;
+      ctx.fillStyle = ROUGE; ctx.fillRect(BX + 1, BY[0] - 7, (BL - 2) * ee / E0, 14);
+      ctx.fillStyle = VERT; ctx.fillRect(BX + 1, BY[1] - 7, Math.max(0, (BL - 2) * em / E0), 14);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(BX + 1, BY[2] - 7, (BL - 2) * et / E0, 14);
+      ctx.restore();
+      c.texte(`${fx(et * 1e6, 2)} µJ`, BX + BL + 8, BY[2] + 6, { couleur: 'blanc', taille: 15 });
+    }
+  });
+  c.texte('E_m ≈ 0 (u_R en mV)', BX + BL + 8, BY[1] + 6, { couleur: 'vert', taille: 15 });
+  TT.jo = c.cur; c.pause(4.6);
+  marque(c, 'oscillations');
+  // t = 0
+  c.point(OR.x, PY1(5), 6, 'jaune'); c.point(OR.x, OR.y2, 6, 'jaune');
+  c.texte('t = 0 : u_C = E = 5 V, u_R = 0 ⇒ E_t(0) = 1,25 µJ', 372, 332, { couleur: 'blanc', taille: 16 });
+  c.repere('t0', OR.x - 14, PY1(5) - 20, 130, OR.y2 - PY1(5) + 44, 'à t = 0 : u_C = 5 V, u_R = 0');
+  marque(c, 't0');
+  // t₁ sur les deux écrans
+  c.ligne(PXR(X1), OR.y1 - 56, PXR(X1), OR.y2 + 56, { couleur: 'jaune', largeur: 1.2, pointille: [4, 4] });
+  c.texte('t₁', PXR(X1) + 6, OR.y1 - 40, { couleur: 'jaune', taille: 17 });
+  c.point(PXR(X1), PY1(uCR(X1)), 6, 'jaune'); c.texte('u_C ≈ −1,5 V', PXR(X1) + 10, PY1(uCR(X1)) + 18, { couleur: 'jaune', taille: 16 });
+  c.point(PXR(X1), PY2(uRR(X1)), 6, 'jaune'); c.texte('u_R ≈ 4,7 mV', PXR(X1) + 10, PY2(uRR(X1)) - 6, { couleur: 'jaune', taille: 16 });
+  c.texte('t₁ : E_t(t₁) ≈ ½ × 10⁻⁷ × (1,5)² ≈ 0,11 µJ', 372, 362, { couleur: 'blanc', taille: 16 });
+  c.repere('t1', PXR(X1) - 14, OR.y1 - 56, 130, OR.y2 - OR.y1 + 112, 'à t₁ : u_C ≈ −1,5 V (figure 3), u_R ≈ 4,7 mV (figure 4)');
+  marque(c, 't1');
+  c.texte('E_t = ½·C·u_C² + ½·⟦L|R²⟧·u_R²', 14, 392, { couleur: 'blanc', taille: 17 });
+  c.texte('⚠ u_R en mV : 4,7·10⁻³ V', 14, 414, { couleur: 'rose', taille: 15 });
+  c.repere('expression', 8, 366, 340, 50, 'E_t = ½·C·u_C² + ½·(L/R²)·u_R² ; u_R en mV');
+  marque(c, 'expression');
+  c.texte('E_j = |E_t(t₁) − E_t(0)| ≈ 1,1 µJ', 386, 400, { couleur: 'vert', taille: 19 });
+  c.rect(374, 378, 300, 34, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.repere('joule', 370, 374, 308, 42, 'E_j = |ΔE_t| ≈ 1,1 µJ');
+  marque(c, 'joule');
+}
+
+const VUES = {
+  lc_equation: ['montage', 'charge', 'bascule', 'fleches', 'additivite', 'courant', 'bobine', 'equation', 'oscillations'],
+  lc_energie: ['montage', 'charge', 'bascule', 'trace', 't18', 'totale', 'electrique', 'magnetique'],
+  rlc_joule: ['montage', 'bascule', 'oscillations', 't0', 't1', 'expression', 'joule'],
+};
+const MOTIFS = {
+  montage: 'le montage du sujet', charge: 'K en (1) : le condensateur se charge', bascule: 'K bascule en (2)',
+  fleches: 'les flèches u_C, u_L et i (convention récepteur)', additivite: 'u_L + u_C = 0', courant: 'i = C·du_C/dt',
+  bobine: 'u_L = L·C·d²u_C/dt²', equation: 'l’équation différentielle', oscillations: 'les oscillations', trace: 'la trace jusqu’à 1,8 ms',
+  t18: 'à t = 1,8 ms : u_C = 8 V', totale: 'E_T = ½·C·u_Cmax²', electrique: 'E_e = ½·C·u_C²', magnetique: 'E_m = E_T − E_e',
+  t0: 'à t = 0 : u_C = 5 V, u_R = 0', t1: 'à t₁ : u_C ≈ −1,5 V, u_R ≈ 4,7 mV', expression: 'E_t en fonction de u_C et u_R', joule: 'E_j ≈ 1,1 µJ', fin: 'tout est écrit',
+};
+const PAGE = window.RCBanque({
+  id: 'banque_rlc_national_lc', titre: 'National : circuit LC et décharge RLC à l’oscilloscope',
+  vues: VUES, titresVues: { lc_equation: '2023 N : équation', lc_energie: '2023 N : énergie', rlc_joule: '2024 R : effet Joule' },
+  motifs: MOTIFS, vitesse: 1.4, graine: 23,
+  dessiner: (c, S, marque) => { if (S.vue === 'lc_equation') dessinerEquation(c, S, marque); else if (S.vue === 'lc_energie') dessinerEnergie(c, S, marque); else dessinerJoule(c, S, marque); },
+  conclusion: S => ({
+    lc_equation: 'u_L + u_C = 0, i = C·du_C/dt, u_L = L·C·d²u_C/dt² : d²u_C/dt² + u_C/(L·C) = 0.',
+    lc_energie: 'E_T = ½·C·u_Cmax² = 5·10⁻⁶ J ; à 1,8 ms, E_e = ½·C·u_C² = 3,2·10⁻⁶ J ; E_m = 1,8·10⁻⁶ J.',
+    rlc_joule: 'E_t(0) = 1,25 µJ ; E_t(t₁) ≈ 0,11 µJ ; l’énergie dissipée par effet Joule E_j ≈ 1,1 µJ.',
+  })[S.vue],
+  texte: 'Explications du national, circuit RLC. 2023 N : condensateur C = 0,1 µF chargé (u_C = 10 V) basculé sur la bobine L = 1 H (r négligeable) ; u_L + u_C = 0, i = C·du_C/dt, u_L = L·C·d²u_C/dt², d’où d²u_C/dt² + u_C/(L·C) = 0 ; trace u_C(t) d’amplitude 10 V, T₀ = 2 ms ; à 1,8 ms u_C = 8 V : E_T = 5·10⁻⁶ J, E_e = 3,2·10⁻⁶ J, E_m = 1,8·10⁻⁶ J. 2024 R : décharge de C = 0,10 µF (E = 5 V) dans R = 50 Ω et la bobine L = 20 mH ; u_C en V, u_R en mV ; E_t = ½·C·u_C² + ½·(L/R²)·u_R² ; E_t(0) = 1,25 µJ, E_t(t₁) ≈ 0,11 µJ, E_j ≈ 1,1 µJ.',
+  ceQuiSeVoit: (S, vu) => {
+    const m = [];
+    if (S.vue !== 'rlc_joule') {
+      m.push('Figure 3 du sujet 2023 N : générateur E₀, inverseur K, condensateur C = 0,1 µF, bobine (b) L = 1 H ; oscilloscope aux bornes de C (5 V/div, 0,5 ms/div).');
+      if (vu('charge')) m.push('K en (1) : le condensateur est chargé, u_C = 10 V.');
+      if (vu('bascule')) m.push('K est basculé en (2).');
+    }
+    if (S.vue === 'lc_equation') {
+      if (vu('fleches')) m.push('Flèches : i (vert) vers l’armature du haut, u_C (rouge), u_L (violet), convention récepteur.');
+      if (vu('additivite')) m.push('Écrit : u_L + u_C = 0 (pas de générateur).');
+      if (vu('courant')) m.push('Écrit : i = dq/dt = C·du_C/dt.');
+      if (vu('bobine')) m.push('Écrit : u_L = L·di/dt = L·C·d²u_C/dt².');
+      if (vu('equation')) m.push('Encadré vert : d²u_C/dt² + (1/(L·C))·u_C = 0 ; piège rose : pas de E, le second membre vaut 0.');
+      if (vu('oscillations')) m.push('La trace rouge u_C(t) oscille : amplitude 10 V, période 2 ms ; les électrons vont et viennent.');
+    } else if (S.vue === 'lc_energie') {
+      if (vu('trace')) m.push('La trace rouge u_C(t) est allée jusqu’à 1,8 ms ; les barres E_e (rouge) et E_m (verte) se sont échangées.');
+      if (vu('t18')) m.push('Arrêt à t = 1,8 ms : point jaune, u_C = 8 V.');
+      if (vu('totale')) m.push('E_T = ½·C·u_Cmax² = ½ × 10⁻⁷ × 10² = 5·10⁻⁶ J.');
+      if (vu('electrique')) m.push('E_e = ½·C·u_C² = ½ × 10⁻⁷ × 8² = 3,2·10⁻⁶ J.');
+      if (vu('magnetique')) m.push('Encadré vert : E_m = E_T − E_e = 1,8·10⁻⁶ J ; piège rose : pas ½·L·i².');
+    } else {
+      m.push('Figure 1 du sujet 2024 R : K en (2), C = 0,10 µF chargé sous E = 5 V, R = 50 Ω, bobine (L = 20 mH, r) ; deux voies : u_C (V) en haut, u_R (mV) en bas ; barres E_e, E_m, E_t.');
+      if (vu('oscillations')) m.push('Les traces rouge u_C(t) et verte u_R(t) oscillent en s’amortissant jusqu’à t₁ ; le résistor chauffe ; E_t baisse.');
+      if (vu('t0')) m.push('À t = 0 : u_C = 5 V, u_R = 0 ; E_t(0) = 1,25 µJ.');
+      if (vu('t1')) m.push('À t₁ : u_C ≈ −1,5 V sur la figure 3, u_R ≈ 4,7 mV sur la figure 4 ; E_t(t₁) ≈ 0,11 µJ.');
+      if (vu('expression')) m.push('Écrit : E_t = ½·C·u_C² + ½·(L/R²)·u_R² ; piège rose : u_R en mV.');
+      if (vu('joule')) m.push('Encadré vert : E_j = |E_t(t₁) − E_t(0)| ≈ 1,1 µJ.');
+    }
+    return m.join(' ');
+  },
+  explication: {
+    lc_equation: [{ repere: 'fleches', texte: 'Les flèches en convention récepteur.' }, { repere: 'additivite', texte: 'Pas de générateur : u_L + u_C = 0.' }, { repere: 'equation', texte: 'd²u_C/dt² + u_C/(L·C) = 0.' }],
+    lc_energie: [{ repere: 't18', texte: 'À 1,8 ms, u_C = 8 V.' }, { repere: 'barres', texte: 'E_e et E_m s’échangent, E_T reste 5·10⁻⁶ J.' }, { repere: 'magnetique', texte: 'E_m = E_T − E_e = 1,8·10⁻⁶ J.' }],
+    rlc_joule: [{ repere: 't0', texte: 'À t = 0 : u_C = 5 V, u_R = 0.' }, { repere: 't1', texte: 'À t₁ : on lit u_C (V) et u_R (mV).' }, { repere: 'joule', texte: 'E_j = |ΔE_t| ≈ 1,1 µJ.' }],
+  },
+  debut: 'La craie dessine le montage du sujet…', attente: 'Le montage du sujet va s’écrire…',
+});
+window.__page = PAGE;
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

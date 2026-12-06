@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2024 N : la célérité v = √(g·h) dans une cuve peu profonde — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une cuve d’eau peu profonde vue de dessus et vue de côté : un caillou tombe en O, une ride circulaire part ; une règle plongée mesure la profondeur h ; une bille lâchée devant une règle rappelle que g est une accélération ; selon la vue, les dimensions de v et de √(g·h) sont comparées, ou la profondeur h est réglée jusqu’à ce que √(g·h) égale la célérité mesurée"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/physics/ondes-tableau/commun.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/eau.js"></script>
+<script src="/media/simulations/banque/phys_ch9_transformations_lentes_rapides/etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch1_waves_exemple, compétence C3 (célérité), explications du national 2024 N, exercice 2
+ * (06/12/2026). Moteur : BanqueEtapes (banque/phys_ch9…/etapes.js). Eau peinte : EauPeinte (ondes-periodiques-tableau/eau.js).
+ * Données du sujet : v = √(g·h), g = 9,8 m·s⁻² ; r₁ = 14 cm à t₁, r₂ = 56 cm à t₂ = t₁ + 1,5 s → v = 0,42/1,5 = 0,28 m·s⁻¹ (2-1).
+ * Vues (?vue=) :
+ *   dimensions (3-1) : la bille lâchée devant la règle (chronophotographie : g est une accélération, m·s⁻²), la règle plongée
+ *                      (h est une longueur) ; [v] = L·T⁻¹, [g] = L·T⁻², [h] = L, [g·h] = L²·T⁻², [√(g·h)] = L·T⁻¹ : homogène.
+ *                      Moments : ride v_dim g_dim h_dim produit racine conclusion fin.
+ *   profondeur (3-2) : h = v²/g ; on règle h de 20 mm à 8 mm : l’afficheur √(g·h) descend jusqu’à 0,28 m·s⁻¹, la célérité
+ *                      mesurée ; h = 0,28²/9,8 = 8·10⁻³ m = 8 mm. Moments : ride relation reglage calcul piege resultat fin.
+ * Échelles pour l’œil : vue de dessus 2 px/cm ; vue de côté 5 px/mm. La ride de la vue de dessus va à √(g·h) (à l’échelle du temps de la scène).
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
+const lerp = (a, b, f) => a + (b - a) * f;
+const fr = (v, d) => v.toFixed(d).replace('.', ',');
+let M = null;
+const E = () => window.EauPeinte;
+const DESSUS = { x: 20, y: 52, w: 312, h: 150 }, O = [176, 127], PXCM = 2;
+const COTE = { x0: 34, x1: 318, bas: 378, k: 5 };   // vue de côté : fond de la cuve en y = 378, 5 px par mm
+const G = 9.8;
+function borne(c, x0, y0, x1, y1) { c.point(x0, y0, .01, 'rgba(0,0,0,0)'); c.point(x1, y1, .01, 'rgba(0,0,0,0)'); }
+function ecritPeint(ctx, s, x, y, taille = 16, couleur = '#e2e8f0', align = 'left') {
+  ctx.save(); ctx.font = `${taille}px ${window.Tableau.POLICE}`; ctx.fillStyle = couleur; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.restore();
+}
+/** La profondeur h (mm) à l’instant de la scène. */
+function hMm() {
+  if (M.S.vue !== 'profondeur') return 12;
+  if (!M.commence('reglage')) return 20;
+  return lerp(20, 8, lisse(M.vu('reglage') ? 1 : M.p('reglage')));
+}
+/** Une ride (impulsion) de rayon R (px) : élévation et pente normalisées pour EauPeinte.rides. */
+function pulse(R, w = 7) { return u => { const d = (u - R) / w, h = Math.exp(-d * d); return h < .01 ? null : { h, s: -d * h * 1.4, amp: 1 }; }; }
+function vueDessus(ctx, R, fronts) {
+  ctx.save(); E().chemin(ctx, DESSUS); ctx.clip();
+  E().fond(ctx, DESSUS, { temps: M.S.t * 1000 });
+  if (R > 1) { E().rides(ctx, { forme: 'radial', x: O[0], y: O[1], umax: R + 30, pas: 2, onde: pulse(R), zone: DESSUS }); E().liseres(ctx, { forme: 'radial', x: O[0], y: O[1] }, [{ u: R, a: .6 }]); }
+  for (const [r, a] of fronts) { ctx.strokeStyle = `rgba(250,204,21,${a})`; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(O[0], O[1], r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(200,225,240,.8)'; ctx.lineWidth = 2; E().chemin(ctx, DESSUS); ctx.stroke();
+}
+function vueCote(ctx, h) {
+  const z = { ...COTE, y: COTE.bas - h * COTE.k };
+  // le verre de la cuve, puis l’eau, puis la règle plongée
+  ctx.fillStyle = 'rgba(190,220,240,.07)'; ctx.fillRect(COTE.x0 - 4, COTE.bas - 130, COTE.x1 - COTE.x0 + 8, 134);
+  E().cote(ctx, z, () => 0);
+  E().paroi(ctx, COTE.x0 - 12, COTE.bas - 130, COTE.bas + 8, 8);
+  E().paroi(ctx, COTE.x1 + 4, COTE.bas - 130, COTE.bas + 8, 8);
+  ctx.fillStyle = '#5d6b76'; ctx.fillRect(COTE.x0 - 12, COTE.bas, COTE.x1 - COTE.x0 + 24, 8);
+  // la règle graduée en mm, posée au fond (0 en bas)
+  const xr = 70, haut = COTE.bas - 128;
+  const g = ctx.createLinearGradient(xr, 0, xr + 26, 0); g.addColorStop(0, 'rgba(250,246,225,.92)'); g.addColorStop(1, 'rgba(220,212,180,.85)');
+  ctx.fillStyle = g; ctx.fillRect(xr, haut, 26, COTE.bas - haut);
+  ctx.strokeStyle = 'rgba(60,50,30,.9)'; ctx.lineWidth = 1;
+  for (let mm = 0; mm <= 24; mm++) { const y = COTE.bas - mm * COTE.k; ctx.beginPath(); ctx.moveTo(xr, y); ctx.lineTo(xr + (mm % 10 === 0 ? 14 : mm % 5 === 0 ? 10 : 6), y); ctx.stroke(); }
+  ctx.save(); ctx.font = `700 12px ${window.Tableau.POLICE}`; ctx.fillStyle = '#1f1a10'; ctx.fillText('1 cm', xr + 3, COTE.bas - 10 * COTE.k + 13); ctx.fillText('2 cm', xr + 3, COTE.bas - 20 * COTE.k + 13); ctx.restore();
+  // l’eau devant la règle (elle est plongée)
+  ctx.save(); ctx.globalAlpha = .45; E().cote(ctx, { ...z, x0: xr - 2, x1: xr + 28 }, () => 0); ctx.restore();
+  return z.y;
+}
+/** La bille lâchée devant une règle (chronophotographie : intervalles égaux, chutes de plus en plus grandes). */
+function chrono(ctx, k) {
+  const x = 388, y0 = 70, n = 6, dt = .05, pxm = 1200 / 1.2;   // 1 m ↔ ... (pour l’œil : position y = y0 + ½gt² à l’échelle)
+  const gr = ctx.createLinearGradient(x - 40, 0, x - 18, 0); gr.addColorStop(0, 'rgba(250,246,225,.9)'); gr.addColorStop(1, 'rgba(220,212,180,.82)');
+  ctx.fillStyle = gr; ctx.fillRect(x - 40, y0 - 10, 20, 250);
+  ctx.strokeStyle = 'rgba(60,50,30,.9)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 25; i++) { const y = y0 - 10 + i * 10; ctx.beginPath(); ctx.moveTo(x - 20, y); ctx.lineTo(x - 20 - (i % 5 ? 5 : 10), y); ctx.stroke(); }
+  const nb = Math.floor(k * (n + 1));
+  for (let i = 0; i < Math.min(n + 1, nb); i++) {
+    const t = i * dt, y = y0 + .5 * G * t * t * 1100 / 1.2 * .4;
+    const r = 8, g = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, r); g.addColorStop(0, '#fde68a'); g.addColorStop(.5, '#f59e0b'); g.addColorStop(1, '#78350f');
+    ctx.globalAlpha = i === nb - 1 ? 1 : .55; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+
+function dessiner(c) {
+  M.scene.cadre(51);
+  const ctx = c.ctx, S = M.S, vue = S.vue, h = hMm(), v = Math.sqrt(G * h / 1000);
+  borne(c, 14, 36, 748, 404);
+  c.texte('National 2024 N : v = √(g·h) dans une cuve peu profonde', 380, 24, { couleur: 'jaune', taille: 20, align: 'center' });
+  // la ride : pendant « ride », elle part de O et va jusqu’à r₂ ; pendant le réglage, de nouvelles rides partent à √(g·h)
+  const pr = M.vu('ride') ? 1 : M.p('ride');
+  let R = 0;
+  if (M.commence('ride') && !M.vu('ride')) R = pr * 56 * PXCM * 1.15;
+  if (vue === 'profondeur' && M.commence('reglage') && !M.vu('reglage')) R = ((S.t * v * 100 * PXCM * 1.6) % 160);
+  const fronts = M.vu('ride') || pr > .78 ? [[14 * PXCM, .85], [56 * PXCM, .85]] : pr > .2 ? [[14 * PXCM, .85]] : [];
+  let ySurf = 0;
+  c.direct(() => {
+    vueDessus(ctx, R, fronts);
+    // le caillou qui tombe en O
+    if (M.commence('ride') && pr < .12) { const u = pr / .12, y = lerp(DESSUS.y - 30, O[1], u * u); ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.ellipse(O[0], y, 6, 5, 0, 0, 7); ctx.fill(); }
+    ySurf = vueCote(ctx, h);
+    if (vue === 'dimensions') chrono(ctx, M.vu('g_dim') ? 1 : M.p('g_dim'));
+    if (vue === 'profondeur') {
+      const ok = M.vu('reglage') || Math.abs(v - .28) < .004;
+      ctx.save(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(150, 234, 176, 34, 6); ctx.fill(); ctx.strokeStyle = ok ? '#4ade80' : 'rgba(148,163,184,.7)'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore();
+      ecritPeint(ctx, `√(g·h) = ${fr(v, 2)} m·s⁻¹`, 238, 257, 17, ok ? '#4ade80' : '#22d3ee', 'center');
+    }
+  });
+  c.texte('O', O[0] - 14, O[1] + 4, { couleur: 'blanc', taille: 16 });
+  c.texte('vue de dessus', DESSUS.x + 4, DESSUS.y + DESSUS.h + 20, { couleur: 'faible', taille: 16 });
+  c.texte('vue de côté', COTE.x0 + 70, COTE.bas + 26, { couleur: 'faible', taille: 16 });
+  c.repere('vue_dessus', DESSUS.x, DESSUS.y, DESSUS.w, DESSUS.h, 'la surface de l’eau vue de dessus : la ride part de O');
+  c.repere('vue_cote', COTE.x0 - 12, COTE.bas - 130, COTE.x1 - COTE.x0 + 24, 140, 'la cuve vue de côté : la règle plongée mesure h');
+  // la cote h, toujours à sa vraie hauteur (elle suit le réglage)
+  c.direct(() => {
+    ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(130, COTE.bas); ctx.lineTo(130, ySurf); ctx.stroke();
+    for (const y of [COTE.bas, ySurf]) { ctx.beginPath(); ctx.moveTo(124, y); ctx.lineTo(136, y); ctx.stroke(); }
+    ctx.restore();
+    ecritPeint(ctx, vue === 'profondeur' ? `h = ${fr(h, 1)} mm` : 'h', 142, (COTE.bas + ySurf) / 2 + 6, 18, '#facc15');
+  });
+  c.repere('h', 120, ySurf - 6, 90, COTE.bas - ySurf + 12, 'la profondeur h de l’eau');
+  M.etape(c, 'ride', () => {
+    c.texte('r₁ = 14 cm', O[0] + 30, O[1] - 2, { couleur: 'jaune', taille: 16 });
+    c.texte('v = 0,28 m·s⁻¹ (question 2-1)', DESSUS.x + DESSUS.w, DESSUS.y + DESSUS.h + 20, { couleur: 'cyan', taille: 16, align: 'right' });
+  });
+  c.repere('fronts', O[0] - 112, DESSUS.y, 224, DESSUS.h, 'les fronts r₁ = 14 cm et r₂ = 56 cm, 1,5 s plus tard : v = 0,28 m·s⁻¹');
+  const X = 412;
+  if (vue === 'dimensions') {
+    c.texte('bille lâchée', 380, 340, { couleur: 'faible', taille: 16, align: 'center' });
+    c.repere('bille', 344, 56, 56, 290, 'la bille accélère : g est une accélération, en m·s⁻²');
+    M.etape(c, 'v_dim', () => c.texte('v en m·s⁻¹ : [v] = L·T⁻¹', X, 74, { couleur: 'blanc', taille: 20 }));
+    M.etape(c, 'g_dim', () => c.texte('g en m·s⁻² : [g] = L·T⁻²', X, 120, { couleur: 'blanc', taille: 20 }));
+    M.etape(c, 'h_dim', () => c.texte('h en m : [h] = L', X, 166, { couleur: 'blanc', taille: 20 }));
+    M.etape(c, 'produit', () => c.texte('[g·h] = L·T⁻² × L = L²·T⁻²', X, 212, { couleur: 'blanc', taille: 20 }));
+    M.etape(c, 'racine', () => {
+      c.texte('[√(g·h)] = √(L²·T⁻²) = L·T⁻¹', X, 258, { couleur: 'blanc', taille: 20 });
+      c.texte('⚠ la racine de toute la dimension [g·h]', X, 296, { couleur: 'rose', taille: 17 });
+    });
+    M.etape(c, 'conclusion', () => {
+      c.rect(X - 8, 316, 334, 70, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+      c.texte('[√(g·h)] = [v] = L·T⁻¹', X + 159, 344, { couleur: 'vert', taille: 20, align: 'center' });
+      c.texte('la relation v = √(g·h) est homogène', X + 159, 374, { couleur: 'vert', taille: 18, align: 'center' });
+    });
+    c.repere('dimensions', X - 8, 50, 334, 260, 'les dimensions de v, g, h, g·h et √(g·h)');
+    c.repere('conclusion', X - 8, 316, 334, 70, '[√(g·h)] = [v] : homogène');
+  } else {
+    M.etape(c, 'relation', () => {
+      c.texte('v = √(g·h) ⇒ v² = g·h', X, 74, { couleur: 'blanc', taille: 20 });
+      c.texte('h = ⟦v²|g⟧', X, 124, { couleur: 'blanc', taille: 21 });
+    });
+    c.repere('relation', X - 4, 50, 300, 90, 'h = v²/g');
+    M.etape(c, 'reglage', () => c.texte('√(g·h) = 0,28 m·s⁻¹ = v mesurée', X, 176, { couleur: 'cyan', taille: 18 }));
+    M.etape(c, 'calcul', () => {
+      c.texte('v = 0,28 m·s⁻¹ ; g = 9,8 m·s⁻²', X, 216, { couleur: 'blanc', taille: 19 });
+      c.texte('h = ⟦0,28²|9,8⟧ = 8·10⁻³ m', X, 266, { couleur: 'blanc', taille: 20 });
+    });
+    c.repere('calcul', X - 4, 196, 300, 90, 'h = 0,28²/9,8 = 8·10⁻³ m');
+    M.etape(c, 'piege', () => c.texte('⚠ v en m·s⁻¹ (0,28), pas 28 cm·s⁻¹', X, 312, { couleur: 'rose', taille: 17 }));
+    M.etape(c, 'resultat', () => {
+      c.rect(X - 8, 330, 260, 44, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+      c.texte('h = 8·10⁻³ m = 8 mm', X + 122, 360, { couleur: 'vert', taille: 21, align: 'center' });
+    });
+    c.repere('resultat', X - 8, 330, 260, 44, 'h = 8 mm');
+  }
+  return c.fin();
+}
+const ETAPES = {
+  dimensions: [
+    { nom: 'ride', anim: 3, motif: 'le caillou tombe en O, la ride passe r₁ = 14 cm puis r₂ = 56 cm : v = 0,28 m·s⁻¹', bulle: 'Le caillou tombe en O : la ride s’élargit.' },
+    { nom: 'v_dim', anim: .2, motif: '[v] = L·T⁻¹', bulle: 'Une vitesse : des mètres par seconde.' },
+    { nom: 'g_dim', anim: 2.4, motif: 'la bille accélère devant la règle : g en m·s⁻², [g] = L·T⁻²', bulle: 'La bille tombe de plus en plus vite : g est une accélération.' },
+    { nom: 'h_dim', anim: .8, motif: 'la règle plongée mesure h : [h] = L', bulle: 'h se lit sur la règle : une longueur.' },
+    { nom: 'produit', anim: .2, motif: '[g·h] = L²·T⁻²', bulle: 'On multiplie les dimensions.' },
+    { nom: 'racine', anim: .2, motif: '[√(g·h)] = √(L²·T⁻²) = L·T⁻¹', bulle: 'Puis la racine de toute la dimension.' },
+    { nom: 'conclusion', anim: .2, motif: '[√(g·h)] = [v] : la relation est homogène', bulle: 'Les deux membres ont la même dimension.' },
+  ],
+  profondeur: [
+    { nom: 'ride', anim: 3, motif: 'le caillou tombe en O, la ride passe r₁ = 14 cm puis r₂ = 56 cm : v = 0,28 m·s⁻¹', bulle: 'Le caillou tombe en O : la ride s’élargit.' },
+    { nom: 'relation', anim: .2, motif: 'v² = g·h, donc h = v²/g', bulle: 'On isole h.' },
+    { nom: 'reglage', anim: 5, motif: 'on baisse h de 20 mm à 8 mm : √(g·h) descend jusqu’à 0,28 m·s⁻¹', bulle: 'On baisse l’eau : la ride ralentit, √(g·h) diminue.' },
+    { nom: 'calcul', anim: .2, motif: 'h = 0,28²/9,8 = 8·10⁻³ m', bulle: 'Le calcul.' },
+    { nom: 'piege', anim: .2, motif: 'piège : v en m·s⁻¹', bulle: 'Attention aux unités.' },
+    { nom: 'resultat', anim: .2, motif: 'h = 8 mm, lu aussi sur la règle', bulle: 'La profondeur de l’eau.' },
+  ],
+};
+M = BanqueEtapes({
+  id: 'banque_ondes_national_cuve_gh', titre: 'National 2024 N : v = √(g·h)', vues: ['dimensions', 'profondeur'],
+  titres: { dimensions: 'Homogénéité de v = √(g·h) (3-1)', profondeur: 'Calcul de h (3-2)' }, etapes: vue => ETAPES[vue], dessiner,
+  accueil: 'Lance : le caillou tombe dans la cuve.', depart: () => 'La cuve…',
+  fin: () => (M.S.vue === 'dimensions' ? '[√(g·h)] = L·T⁻¹ = [v] : la relation est homogène.' : 'h = v²/g = 0,28²/9,8 = 8·10⁻³ m = 8 mm.'),
+  texte: 'Cuve à eau peu profonde (national 2024 N) : v = √(g·h), v = 0,28 m·s⁻¹ (r₁ = 14 cm, r₂ = 56 cm, Δt = 1,5 s), g = 9,8 m·s⁻². Vue dimensions : [g] = L·T⁻², [h] = L, [√(g·h)] = L·T⁻¹ = [v]. Vue profondeur : h = v²/g = 8·10⁻³ m = 8 mm (h réglé de 20 à 8 mm, l’afficheur √(g·h) rejoint 0,28 m·s⁻¹).',
+  voir: M => { const fait = ETAPES[M.S.vue].map(e => e.nom).filter(n => M.vu(n)); return `Vue ${M.S.vue}. h = ${fr(hMm(), 1)} mm, √(g·h) = ${fr(Math.sqrt(G * hMm() / 1000), 2)} m/s. Étapes faites : ${fait.join(', ') || 'aucune'}.`; },
+  explications: {
+    dimensions: [{ repere: 'bille', texte: 'g est une accélération.' }, { repere: 'h', texte: 'h est une longueur.' }, { repere: 'conclusion', texte: 'Homogène.' }],
+    profondeur: [{ repere: 'h', texte: 'La profondeur se lit sur la règle.' }, { repere: 'resultat', texte: 'h = 8 mm.' }],
+  },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

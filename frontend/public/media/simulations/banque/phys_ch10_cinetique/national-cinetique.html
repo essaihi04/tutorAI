@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinétique au national : quantités initiales, rendement, temps de demi-réaction — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/cinetique-tableau/cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Paillasse de chimie au tableau : selon la vue, la pesée d’un comprimé et le prélèvement à la pipette avant le mélange effervescent, la synthèse à reflux puis le dosage de l’acide restant et le tableau d’avancement, ou les dosages successifs qui construisent la courbe n_ac(t) jusqu’au temps de demi-réaction"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/cinetique-tableau/exposants.js"></script>
+<script src="/media/simulations/banque/phys_ch9_transformations_lentes_rapides/etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch10_cinetique, explications du national (06/12/2026). Moteur de déroulé : BanqueEtapes
+ * (banque/phys_ch9…/etapes.js). Verrerie et appareils du lexique commun (Lexique.chimie : balance, flacon, pipette, ballon,
+ * bulles, montageReflux, burette, bécher, agitateur, glaçon). Les données sont celles des sujets.
+ * Vues (?vue=) :
+ *   aspirine_2019r   (2019 R, II.1, C2) : m = 0,5 g pesé, M = 180 g·mol⁻¹ → n₀ = 2,78·10⁻³ mol ≈ 2,8 mmol ;
+ *                    pipette de 10 mL de HCO₃⁻ à 0,5 mol·L⁻¹ → n₀ = 0,5 × 10·10⁻³ = 5·10⁻³ mol = 5 mmol ; puis le mélange effervescent.
+ *                    Moments : pesee n_acide prelevement n_hco3 piege calcul melange resultat fin.
+ *   rendement_2025r  (2025 R, 2-2, C2) : 0,100 mol d’acide + 0,100 mol d’éthanol à reflux ; dosage C_B = 1,50 mol·L⁻¹,
+ *                    V_BE = 22,0 mL → n_r = 0,033 mol ; x_f = 0,100 − 0,033 = 0,067 mol ; x_max = 0,100 mol ; r = 67 %.
+ *                    Moments : reflux dosage tableau x_f x_max rendement fin.
+ *   demi_2026n       (2026 N, 2.3, C7) : n₀ = 100 mmol, asymptote n_ac,f = 33 mmol (courbe relevée sur le sujet) ;
+ *                    x_f = 67 mmol ; n_ac(t½) = 100 − 33,5 = 66,5 mmol ; lecture t½ ≈ 15 min (14,7 sur la courbe relevée).
+ *                    Moments : dosages asymptote x_f horizontale projection piege fin.
+ * Le résultat demandé est écrit à la fin, dans le cadre vert. Les états physiques sont écrits à la main.
+ * Pas de loupe moléculaire dans la vue rendement (non dessinée : la place est prise par le tableau d’avancement).
+ */
+/* ── Formules chimiques à la craie : indices ₂ et charges ⁺ ⁻ ²⁻ rendus (sans modifier exposants.js ni le kit ; repris de chimie/transformations-lentes-rapides-tableau/courbes.html) ──────────
+ * « MnO₄⁻ » devient « MnO_{4}^{−} » ; le découpage « _{…} » accepte tout caractère avant (« [I⁻]₀ »). */
+(function () {
+  const C = window.Tableau.Craie, P = C.prototype, texteAvant = P.texte, segAvant = C.segments;
+  const SUP = { '⁺': '+', '⁻': '−', '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+  const SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+  const chim = s => String(s).replace(/[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, g => '^{' + [...g].map(ch => SUP[ch]).join('') + '}')
+    .replace(/[₀₁₂₃₄₅₆₇₈₉]+/g, g => '_{' + [...g].map(ch => SUB[ch]).join('') + '}');
+  C.segments = function (s) {
+    const out = [], re = /_\{([^}]+)\}/g; let i = 0, m;
+    while ((m = re.exec(s))) { if (m.index > i) out.push(...segAvant(s.slice(i, m.index))); out.push({ t: m[1], sub: true }); i = re.lastIndex; }
+    if (i < s.length) out.push(...segAvant(s.slice(i)));
+    return out;
+  };
+  P.texte = function (s, x, y, o) { return texteAvant.call(this, chim(s), x, y, o); };
+  window.chim = chim;
+})();
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
+const lerp = (a, b, f) => a + (b - a) * f;
+const L = () => window.Lexique.chimie;
+const fr = (v, d) => v.toFixed(d).replace('.', ',');
+let M = null;
+function borne(c, x0, y0, x1, y1) { c.point(x0, y0, .01, 'rgba(0,0,0,0)'); c.point(x1, y1, .01, 'rgba(0,0,0,0)'); }
+function ecritPeint(ctx, s, x, y, taille = 16, couleur = '#e2e8f0', align = 'left') {
+  ctx.save(); ctx.font = `${taille}px ${window.Tableau.POLICE}`; ctx.fillStyle = couleur; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.restore();
+}
+function cadreVert(c, x, y, w, h) { c.rect(x, y, w, h, { couleur: 'vert', largeur: 2.4, arrondi: 8 }); }
+
+/* ═════════════ Vue 1 : 2019 R, les quantités initiales ═════════════ */
+const A1 = { bal: { x: 96, y: 296, w: 150, h: 62 }, fl: { x: 240, y: 196, w: 88, h: 136 }, bn: { x: 392, y: 300, r: 60 } };
+function comprime(ctx, x, y, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + 2, y + 5, 15, 4, 0, 0, 7); ctx.fill();
+  const g = ctx.createLinearGradient(0, y - 6, 0, y + 6); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cbd5e1');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, 15, 6, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(100,116,139,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.stroke();
+  ctx.restore();
+}
+function aspirine(c) {
+  const ctx = c.ctx, S = M.S, { bal, fl, bn } = A1;
+  borne(c, 20, 40, 744, 404);
+  c.texte('National 2019 R : les quantités initiales des réactifs', 380, 26, { couleur: 'jaune', taille: 21, align: 'center' });
+  const pp = M.p('pesee'), pr = M.p('prelevement'), pm = M.vu('melange') ? 1 : M.p('melange');
+  const haut = bn.y - bn.r * 1.75;
+  c.direct(() => {
+    // le comprimé : il tombe sur la balance, puis il est porté dans le ballon
+    const yPlat = bal.y - 8 - 6;
+    let cx = bal.x, cy = lerp(bal.y - 150, yPlat, lisse(clamp(pp / .6))), ca = M.commence('pesee') ? 1 : 0;
+    if (pm > .55) { const u = lisse(clamp((pm - .55) / .25)); cx = lerp(bal.x, bn.x, u); cy = lerp(yPlat, bn.y + 10, u) - Math.sin(Math.PI * u) * 150; ca = pm > .8 ? 1 - clamp((pm - .8) / .15) : 1; }
+    const masse = pm > .55 ? 0 : .5 * lisse(clamp((pp - .55) / .4));
+    L().balance(ctx, bal.x, bal.y, bal.w, bal.h, fr(masse, 2) + ' g');
+    // le flacon d’hydrogénocarbonate de sodium
+    L().flacon(ctx, fl.x, fl.y, fl.w, fl.h, { col: L().SOLUTIONS.incolore, nom: 'NaHCO₃', niveau: .62 - .06 * clamp(pr * 2) });
+    // le ballon : vide, puis la solution versée, puis l’effervescence
+    const verse = clamp((pm - .35) / .2), couches = verse > 0 ? [{ f: .42 * verse, col: L().SOLUTIONS.incolore }] : [];
+    L().ballon(ctx, bn.x, bn.y, bn.r, { couches });
+    if (pm > .8) {
+      const k = clamp((pm - .8) / .2);
+      ctx.save(); ctx.beginPath(); ctx.arc(bn.x, bn.y, bn.r - 3, 0, 7); ctx.clip();
+      L().bulles(ctx, bn.x - bn.r * .7, bn.x + bn.r * .7, bn.y + bn.r - 6, bn.y + bn.r - 2 * bn.r * .42, S.t, k, 16); ctx.restore();
+      L().bulles(ctx, bn.x - 6, bn.x + 6, haut + 6, haut - 50, S.t * 1.3, k, 6);
+    }
+    if (ca > 0) comprime(ctx, cx, cy, ca);
+    // la pipette jaugée de 10 mL : elle prélève dans le flacon, puis vide dans le ballon
+    let px = fl.x, py = fl.y - 6, rempli = 0;
+    if (M.commence('prelevement')) {
+      const desc = Math.sin(Math.PI * clamp(pr)); py = fl.y - 6 + desc * 92; rempli = clamp((pr - .3) / .4);
+    }
+    if (pm > 0) { const u = lisse(clamp(pm / .35)); px = lerp(fl.x, bn.x, u); py = lerp(fl.y - 6, haut - 4, u) - Math.sin(Math.PI * u) * 30; rempli = 1 - clamp((pm - .35) / .2); }
+    L().pipette(ctx, px, py, rempli, L().SOLUTIONS.incolore);
+    if (pm > .35 && pm < .55) L().goutte(ctx, bn.x, haut + 10 + ((S.t * 90) % 40), L().SOLUTIONS.incolore);
+  });
+  c.texte('comprimé d’aspirine', bal.x, bal.y + bal.h + 24, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('C = 0,5 mol·L⁻¹', fl.x, fl.y + fl.h + 24, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('ballon', bn.x, bn.y + bn.r + 30, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.repere('balance', bal.x - bal.w / 2, bal.y - 40, bal.w, bal.h + 66, 'la balance : m = 0,5 g d’acide acétylsalicylique');
+  c.repere('pipette', fl.x - 40, fl.y - 110, 80, fl.h + 140, 'la pipette jaugée : V = 10 mL de solution d’hydrogénocarbonate');
+  c.repere('ballon', bn.x - bn.r, bn.y - bn.r * 1.9, 2 * bn.r, bn.r * 3, 'le ballon : le mélange, le dioxyde de carbone se dégage');
+  const X = 474;
+  M.etape(c, 'pesee', () => c.texte('m = 0,5 g', bal.x, bal.y - 52, { couleur: 'cyan', taille: 19, align: 'center' }));
+  M.etape(c, 'n_acide', () => {
+    c.texte('n₀(C₉H₈O₄) = ⟦m|M⟧ = ⟦0,5|180⟧', X, 82, { couleur: 'blanc', taille: 19 });
+    c.texte('≈ 2,78·10⁻³ mol ≈ 2,8 mmol', X + 20, 132, { couleur: 'vert', taille: 19 });
+  });
+  c.repere('n_acide', X - 4, 50, 276, 92, 'n₀(C₉H₈O₄) = m/M ≈ 2,8 mmol');
+  M.etape(c, 'prelevement', () => c.texte('V = 10 mL', fl.x + 44, fl.y - 30, { couleur: 'cyan', taille: 19 }));
+  M.etape(c, 'piege', () => c.texte('⚠ V = 10 mL = 10·10⁻³ L', X, 216, { couleur: 'rose', taille: 19 }));
+  c.repere('piege', X - 4, 196, 270, 28, 'piège : le volume en litres');
+  M.etape(c, 'n_hco3', () => c.texte('n₀(HCO₃⁻) = C·V', X, 182, { couleur: 'blanc', taille: 19 }));
+  M.etape(c, 'calcul', () => {
+    c.texte('= 0,5 × 10·10⁻³ = 5·10⁻³ mol', X + 20, 252, { couleur: 'blanc', taille: 19 });
+    c.texte('= 5 mmol', X + 20, 284, { couleur: 'vert', taille: 19 });
+  });
+  c.repere('n_hco3', X - 4, 160, 276, 134, 'n₀(HCO₃⁻) = C·V = 5 mmol');
+  M.etape(c, 'melange', () => c.texte('CO₂(g)', bn.x + 22, haut + 22, { couleur: 'blanc', taille: 17 }));
+  M.etape(c, 'resultat', () => {
+    cadreVert(c, X - 8, 316, 272, 80);
+    c.texte('n₀(C₉H₈O₄) ≈ 2,8 mmol', X + 128, 348, { couleur: 'vert', taille: 20, align: 'center' });
+    c.texte('n₀(HCO₃⁻) = 5 mmol', X + 128, 382, { couleur: 'vert', taille: 20, align: 'center' });
+  });
+  c.repere('resultat', X - 8, 316, 272, 80, 'les deux quantités initiales');
+}
+const ETAPES_ASPIRINE = [
+  { nom: 'pesee', anim: 2.2, motif: 'la balance : le comprimé pèse m = 0,5 g', bulle: 'On pose le comprimé sur la balance.' },
+  { nom: 'n_acide', anim: .2, motif: 'n₀(C₉H₈O₄) = m/M = 0,5/180 ≈ 2,8 mmol', bulle: 'Une masse : on divise par la masse molaire.' },
+  { nom: 'prelevement', anim: 2.6, motif: 'la pipette prélève V = 10 mL de solution à 0,5 mol·L⁻¹', bulle: 'La pipette jaugée prélève 10 mL.' },
+  { nom: 'n_hco3', anim: .2, motif: 'n₀(HCO₃⁻) = C·V', bulle: 'Une solution : concentration fois volume.' },
+  { nom: 'piege', anim: .2, motif: 'piège : V = 10 mL = 10·10⁻³ L', bulle: 'Attention : le volume en litres.' },
+  { nom: 'calcul', anim: .2, motif: 'n₀(HCO₃⁻) = 0,5 × 10·10⁻³ = 5·10⁻³ mol = 5 mmol', bulle: 'Le calcul, puis en millimoles.' },
+  { nom: 'melange', anim: 4, motif: 'le mélange dans le ballon : effervescence, le CO₂ se dégage', bulle: 'On verse, on ajoute le comprimé : ça mousse.' },
+  { nom: 'resultat', anim: .2, motif: 'n₀(C₉H₈O₄) ≈ 2,8 mmol ; n₀(HCO₃⁻) = 5 mmol', bulle: 'Les deux quantités initiales.' },
+];
+
+/* ═════════════ Vue 2 : 2025 R, le rendement ═════════════ */
+const COMPTEURS = [['acide', .100, .033, 'blanc'], ['alcool', .100, .033, 'blanc'], ['ester', 0, .067, 'cyan'], ['eau', 0, .067, 'cyan']];
+const TX = [338, 400, 444, 530, 616, 680, 744], TY = [82, 108, 136, 164, 192];
+function rendement(c) {
+  const ctx = c.ctx, S = M.S;
+  borne(c, 14, 40, 748, 404);
+  c.texte('National 2025 R : le rendement de l’estérification', 380, 26, { couleur: 'jaune', taille: 21, align: 'center' });
+  const pf = M.vu('reflux') ? 1 : M.p('reflux'), pd = M.vu('dosage') ? 1 : M.p('dosage');
+  const fondu = 1 - clamp(pd * 4), dos = clamp(pd * 4 - .5);
+  c.direct(() => {
+    if (fondu > 0) {
+      ctx.save(); ctx.globalAlpha = fondu;
+      const cpl = [{ f: .5, col: L().LIQUIDES.melange }];
+      L().montageReflux(ctx, 130, 392, { s: .82, couches: cpl, ponce: true, bulles: S.t, agite: M.commence('reflux') ? .7 : 0, chaud: M.commence('reflux') ? 1 : 0, phase: S.t, vapeur: M.commence('reflux') ? { t: S.t, k: .8, condense: 1, gouttes: 1 } : null });
+      ecritPeint(ctx, 'chauffage à reflux', 130, 414, 16, '#e2e8f0', 'center');
+      // les compteurs (mol) : ils se figent à l’état final
+      const f = 1 - Math.exp(-4 * pf), fin = pf >= 1;
+      COMPTEURS.forEach(([nom, a, b, col], i) => {
+        const y = 130 + i * 52, v = lerp(a, b, f / (1 - Math.exp(-4)));
+        ctx.save(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(238, y - 20, 92, 30, 5); ctx.fill();
+        ctx.strokeStyle = fin ? 'rgba(74,222,128,.8)' : 'rgba(148,163,184,.6)'; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+        ecritPeint(ctx, nom, 284, y - 25, 15, '#cbd5e1', 'center');
+        ecritPeint(ctx, fr(v, 3), 284, y, 19, col === 'cyan' ? '#22d3ee' : '#4ade80', 'center');
+      });
+      ecritPeint(ctx, fin ? 'état final (mol)' : 'en mol', 284, 326, 15, fin ? '#4ade80' : '#cbd5e1', 'center');
+      ctx.restore();
+    }
+    if (dos > 0) {
+      ctx.save(); ctx.globalAlpha = dos;
+      const V = 22 * lisse(clamp((pd - .25) / .65)), vire = pd > .92;
+      L().agitateur(ctx, { x: 46, y: 352, w: 120, h: 26 });
+      const B = { x: 66, y: 282, w: 80, h: 70 };
+      L().becher(ctx, B, .45, vire ? L().SOLUTIONS.phenolphtaleine : L().LIQUIDES.melange);
+      L().barreau(ctx, 106, 344, S.t * 9);
+      L().burette(ctx, { x: 106, yH: 70, yR: 236, yp: 272 }, V);
+      if (pd > .25 && pd < .92) L().goutte(ctx, 106, 274 + ((S.t * 80) % 16), L().SOUDE || L().SOLUTIONS.incolore);
+      ctx.restore();
+    }
+  });
+  if (M.commence('dosage')) borne(c, 40, 60, 330, 380);
+  c.repere('montage', 14, 60, 320, 340, 'le montage à reflux : 0,100 mol d’acide et 0,100 mol d’éthanol');
+  M.etape(c, 'dosage', () => {
+    c.texte('C_B = 1,50 mol·L⁻¹', 150, 96, { couleur: 'blanc', taille: 17 });
+    c.texte('V_{BE} = 22,0 mL', 150, 230, { couleur: 'cyan', taille: 18 });
+    c.texte('n_r = C_B·V_{BE}', 176, 132, { couleur: 'blanc', taille: 18 });
+    c.texte('= 1,50 × 22,0·10⁻³', 176, 162, { couleur: 'blanc', taille: 18 });
+    c.texte('= 0,033 mol', 176, 192, { couleur: 'cyan', taille: 18 });
+  });
+  c.repere('dosage', 40, 60, 290, 320, 'le dosage de l’acide restant : n_r = C_B·V_BE = 0,033 mol');
+  // le tableau d’avancement
+  M.etape(c, 'tableau', () => {
+    c.texte('CH₃COOH(l) + C₂H₅OH(l) ⇌ CH₃COOC₂H₅(l) + H₂O(l)', 541, 64, { couleur: 'blanc', taille: 16, align: 'center' });
+    for (const y of TY) c.ligne(TX[0], y, TX[6], y, { couleur: 'faible', largeur: 1.4, duree: .05 });
+    for (const x of TX) c.ligne(x, TY[0], x, TY[4], { couleur: 'faible', largeur: 1.4, duree: .05 });
+    const cel = (i, j, s, col = 'blanc') => c.texte(s, (TX[i] + TX[i + 1]) / 2, TY[j] + 20, { couleur: col, taille: 16, align: 'center' });
+    ['état', 'x', 'acide', 'alcool', 'ester', 'eau'].forEach((s, i) => cel(i, 0, s, 'jaune'));
+    ['initial', '0', '0,100', '0,100', '0', '0'].forEach((s, i) => cel(i, 1, s));
+    ['en cours', 'x', '0,100 − x', '0,100 − x', 'x', 'x'].forEach((s, i) => cel(i, 2, s));
+    ['final', 'x_f', '0,100 − x_f', '0,100 − x_f', 'x_f', 'x_f'].forEach((s, i) => cel(i, 3, s, i === 2 ? 'cyan' : 'blanc'));
+  });
+  c.repere('tableau', TX[0], TY[0], TX[6] - TX[0], TY[4] - TY[0], 'le tableau d’avancement (mol)');
+  M.etape(c, 'x_f', () => {
+    c.texte('acide restant : 0,100 − x_f = n_r', TX[0], 226, { couleur: 'blanc', taille: 18 });
+    c.texte('x_f = 0,100 − 0,033 = 0,067 mol', TX[0], 256, { couleur: 'blanc', taille: 18 });
+  });
+  c.repere('x_f', TX[0], 206, 380, 58, 'x_f = 0,100 − n_r = 0,067 mol');
+  M.etape(c, 'x_max', () => c.texte('x_max = 0,100 mol (proportions stœchiométriques)', TX[0], 288, { couleur: 'jaune', taille: 17 }));
+  c.repere('x_max', TX[0], 268, 400, 28, 'x_max = 0,100 mol');
+  M.etape(c, 'rendement', () => {
+    cadreVert(c, TX[0] - 4, 304, 312, 64);
+    c.texte('r = ⟦x_f|x_{max}⟧ = ⟦0,067|0,100⟧ = 67 %', TX[0] + 10, 343, { couleur: 'vert', taille: 20 });
+    c.texte('⚠ n_r est l’acide restant, pas x_f', TX[0], 396, { couleur: 'rose', taille: 18 });
+  });
+  c.repere('rendement', TX[0] - 4, 304, 312, 64, 'r = x_f/x_max = 67 %');
+}
+const ETAPES_RENDEMENT = [
+  { nom: 'reflux', anim: 3.6, motif: 'à reflux : les compteurs se figent à l’état final (acide 0,033 mol, ester 0,067 mol)', bulle: 'On chauffe à reflux : la réaction avance, puis s’arrête.' },
+  { nom: 'dosage', anim: 4.2, motif: 'le dosage de l’acide restant : V_BE = 22,0 mL, n_r = 0,033 mol', bulle: 'On dose l’acide restant par la soude.' },
+  { nom: 'tableau', anim: .2, motif: 'le tableau d’avancement : 0,100 − x ; x', bulle: 'Le tableau d’avancement.' },
+  { nom: 'x_f', anim: .2, motif: '0,100 − x_f = n_r, donc x_f = 0,067 mol', bulle: 'L’acide restant donne x_f.' },
+  { nom: 'x_max', anim: .2, motif: 'x_max = 0,100 mol : mélange équimolaire', bulle: 'Et si la réaction était totale ?' },
+  { nom: 'rendement', anim: .2, motif: 'r = x_f/x_max = 67 %', bulle: 'Le rendement.' },
+];
+
+/* ═════════════ Vue 3 : 2026 N, le temps de demi-réaction ═════════════ */
+// Courbe relevée sur la figure du sujet (pixels → t en min, n_ac en mmol).
+const RELEVE = [[0, 100], [1.58, 98.1], [4.74, 88.7], [7.9, 80.4], [11.05, 73.4], [14.2, 67.2], [17.4, 62.3], [20.5, 58.1], [23.7, 54.4], [26.8, 51.2], [30, 48.7], [34.7, 45.2], [39.5, 42.7], [45.8, 39.9], [53.7, 37.8], [61.6, 36.3], [71, 35], [80.5, 34.3], [93.2, 33.7], [109, 33.4], [124.7, 33.1], [150, 33]];
+const nAc = t => { for (let i = 1; i < RELEVE.length; i++) if (t <= RELEVE[i][0]) { const [t0, n0] = RELEVE[i - 1], [t1, n1] = RELEVE[i]; return lerp(n0, n1, (t - t0) / (t1 - t0)); } return 33; };
+const T_DEMI = (() => { for (let t = 0; t < 60; t += .01) if (nAc(t) <= 66.5) return t; return 15; })();
+const G = { x0: 330, y0: 372, w: 400, h: 300, tmax: 150, nmax: 120 };
+const GX = t => G.x0 + t / G.tmax * G.w, GY = n => G.y0 - n / G.nmax * G.h;
+const DOSAGES = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150];
+function demi(c) {
+  const ctx = c.ctx, S = M.S;
+  borne(c, 14, 40, 748, 404);
+  c.texte('National 2026 N : le temps de demi-réaction', 380, 26, { couleur: 'jaune', taille: 21, align: 'center' });
+  const pd = M.vu('dosages') ? 1 : M.p('dosages'), nD = DOSAGES.length, kf = pd * nD, k = Math.min(nD - 1, Math.floor(kf)), q = kf - k;
+  const tCour = M.commence('dosages') ? DOSAGES[k] : 0;
+  // ── La paillasse : ballon au bain-marie, pipette, bécher d’eau glacée, burette de soude
+  c.direct(() => {
+    const bain = { x: 18, y: 112, w: 112, h: 72 }, bn = { x: 74, y: 128, r: 32 };
+    L().ballon(ctx, bn.x, bn.y, bn.r, { couches: [{ f: .55, col: L().LIQUIDES.melange }], bulles: S.t, agite: .3 });
+    L().bain(ctx, bain, 120, L().LIQUIDES.eau);
+    const Bg = { x: 168, y: 130, w: 64, h: 54 };
+    const vire = M.commence('dosages') && q > .85 && pd < 1;
+    L().becher(ctx, Bg, .55, vire ? L().SOLUTIONS.phenolphtaleine : L().SOLUTIONS.incolore);
+    L().glacon(ctx, 186, 168, 12, .3); L().glacon(ctx, 210, 172, 11, -.4);
+    const V = M.commence('dosages') && pd < 1 ? 18 * nAc(DOSAGES[k]) / 100 * clamp((q - .45) / .4) : 0;
+    L().burette(ctx, { x: 200, yH: 44, yR: 100, yp: 120 }, V * 3);
+    // la pipette : du ballon vers l’eau glacée (trempe)
+    if (M.commence('dosages') && pd < 1) {
+      const u = lisse(clamp(q / .4)), px = lerp(bn.x, 184, u), py = lerp(bn.y - 20, Bg.y - 4, u) - Math.sin(Math.PI * u) * 26;
+      L().pipette(ctx, px, py, 1 - clamp((q - .35) / .1), L().LIQUIDES.melange);
+    }
+    // le chronomètre
+    ctx.save(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(238, 136, 86, 32, 6); ctx.fill(); ctx.strokeStyle = 'rgba(148,163,184,.7)'; ctx.stroke(); ctx.restore();
+    ecritPeint(ctx, `t = ${tCour} min`, 281, 158, 17, '#4ade80', 'center');
+  });
+  c.repere('paillasse', 14, 44, 250, 150, 'les prélèvements : trempe dans l’eau glacée, puis dosage par la soude');
+  // ── Le graphe n_ac(t), comme la figure du sujet
+  for (let n = 10; n <= G.nmax; n += 10) c.ligne(G.x0, GY(n), G.x0 + G.w, GY(n), { couleur: 'tresfaible', largeur: n % 20 ? .6 : 1.1, duree: .02 });
+  for (let t = 15; t <= G.tmax; t += 15) c.ligne(GX(t), G.y0, GX(t), G.y0 - G.h, { couleur: 'tresfaible', largeur: t % 30 ? .6 : 1.1, duree: .02 });
+  c.fleche(G.x0, G.y0, G.x0 + G.w + 14, G.y0, { couleur: 'blanc', largeur: 1.8 });
+  c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 16, { couleur: 'blanc', largeur: 1.8 });
+  c.texte('n_{ac} (mmol)', G.x0 + 8, G.y0 - G.h - 8, { couleur: 'blanc', taille: 17 });
+  c.texte('t (min)', G.x0 + G.w - 4, G.y0 - 10, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte('0', G.x0 - 8, G.y0 + 18, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.texte('20', G.x0 - 8, GY(20) + 6, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.texte('30', GX(30), G.y0 + 20, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.repere('graphe', G.x0, G.y0 - G.h, G.w, G.h, 'la courbe n_ac(t) de l’acide restant');
+  // les points des dosages, puis la courbe
+  c.direct(() => {
+    const nb = M.vu('dosages') ? nD : (M.commence('dosages') ? k + (q > .9 ? 1 : 0) : 0);
+    if (nb > 0) {
+      const tFin = M.vu('dosages') ? G.tmax : DOSAGES[Math.max(0, nb - 1)];
+      ctx.save(); ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.6; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 8; ctx.beginPath();
+      for (let t = 0; t <= tFin + 1e-9; t += .5) { const x = GX(t), y = GY(nAc(t)); t ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); ctx.restore();
+      for (let i = 0; i < nb; i++) { ctx.save(); ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(GX(DOSAGES[i]), GY(nAc(DOSAGES[i])), 4, 0, 7); ctx.fill(); ctx.restore(); }
+    }
+  });
+  c.texte('100', G.x0 - 8, GY(100) + 6, { couleur: 'blanc', taille: 16, align: 'right' });
+  const XL = 22;
+  M.etape(c, 'dosages', () => c.texte('n_{ac} = n₀ − x', XL, 230, { couleur: 'blanc', taille: 19 }));
+  M.etape(c, 'asymptote', () => {
+    c.ligne(G.x0, GY(33), G.x0 + G.w, GY(33), { couleur: 'blanc', largeur: 1.6, pointille: [7, 6] });
+    c.texte('33', G.x0 - 8, GY(33) + 6, { couleur: 'blanc', taille: 16, align: 'right' });
+    c.texte('n_{ac,f} = 33 mmol', GX(96), GY(33) - 10, { couleur: 'blanc', taille: 17 });
+  });
+  c.repere('asymptote', G.x0, GY(33) - 30, G.w, 40, 'l’asymptote : n_ac,f = 33 mmol');
+  M.etape(c, 'x_f', () => {
+    c.texte('x_f = n₀ − n_{ac,f}', XL, 264, { couleur: 'blanc', taille: 19 });
+    c.texte('= 100 − 33 = 67 mmol', XL + 18, 294, { couleur: 'blanc', taille: 19 });
+  });
+  c.repere('x_f', XL - 4, 244, 250, 58, 'x_f = 100 − 33 = 67 mmol');
+  M.etape(c, 'horizontale', () => {
+    c.texte('n_{ac}(t½) = n₀ − ⟦x_f|2⟧', XL, 334, { couleur: 'blanc', taille: 19 });
+    c.texte('= 100 − 33,5 = 66,5 mmol', XL + 18, 374, { couleur: 'cyan', taille: 19 });
+    c.ligne(G.x0, GY(66.5), GX(T_DEMI), GY(66.5), { couleur: 'cyan', largeur: 2.2 });
+    c.texte('66,5', G.x0 - 8, GY(66.5) + 6, { couleur: 'cyan', taille: 16, align: 'right' });
+  });
+  c.repere('horizontale', G.x0, GY(66.5) - 12, GX(T_DEMI) - G.x0 + 12, 24, 'l’horizontale n_ac = 66,5 mmol');
+  M.etape(c, 'projection', () => {
+    c.point(GX(T_DEMI), GY(66.5), 5, 'jaune');
+    c.ligne(GX(T_DEMI), GY(66.5), GX(T_DEMI), G.y0, { couleur: 'jaune', largeur: 2, pointille: [5, 5] });
+    c.texte('t½', GX(T_DEMI), G.y0 + 20, { couleur: 'jaune', taille: 17, align: 'center' });
+  });
+  c.repere('projection', GX(T_DEMI) - 14, GY(66.5) - 10, 28, G.y0 - GY(66.5) + 30, 't½ : projection du point sur l’axe des temps');
+  M.etape(c, 'piege', () => {
+    c.ligne(G.x0, GY(50), GX(54), GY(50), { couleur: 'rose', largeur: 1.6, pointille: [4, 5] });
+    c.ligne(GX(4), GY(50) - 10, GX(12), GY(50) + 10, { couleur: 'rose', largeur: 2.2 });
+    c.texte('⚠ pas n₀/2 = 50 : réaction limitée', GX(58), GY(50) + 6, { couleur: 'rose', taille: 17 });
+  });
+  c.repere('piege', G.x0, GY(50) - 14, 380, 28, 'piège : la demi-réaction n’est pas à n₀/2');
+  M.etape(c, 'resultat', () => {
+    cadreVert(c, XL - 6, 386, 236, 34);
+    c.texte('t½ ≈ 15 min', XL + 112, 410, { couleur: 'vert', taille: 21, align: 'center' });
+  });
+  c.repere('resultat', XL - 6, 386, 236, 34, 't½ ≈ 15 min');
+}
+const ETAPES_DEMI = [
+  { nom: 'dosages', anim: 9, motif: 'les dosages successifs placent les points de n_ac(t) : de 100 mmol vers un palier', bulle: 'À chaque prélèvement : trempe, dosage, un point.' },
+  { nom: 'asymptote', anim: .2, motif: 'l’asymptote : n_ac,f = 33 mmol', bulle: 'La courbe tend vers une asymptote.' },
+  { nom: 'x_f', anim: .2, motif: 'x_f = n₀ − n_ac,f = 67 mmol', bulle: 'L’avancement final.' },
+  { nom: 'horizontale', anim: .2, motif: 'à t½ : n_ac = n₀ − x_f/2 = 66,5 mmol', bulle: 'À t½, x vaut x_f/2.' },
+  { nom: 'projection', anim: .2, motif: 'le point de la courbe projeté sur l’axe des temps : t½', bulle: 'On projette sur l’axe des temps.' },
+  { nom: 'piege', anim: .2, motif: 'piège : pas l’horizontale n₀/2 = 50 mmol', bulle: 'Le piège : la réaction est limitée.' },
+  { nom: 'resultat', anim: .2, motif: 't½ ≈ 15 min', bulle: 'Le temps de demi-réaction.' },
+];
+
+/* ═════════════ Les vues ═════════════ */
+const VUES = {
+  aspirine_2019r: { titre: 'Quantités initiales (2019 R)', dessin: aspirine, etapes: ETAPES_ASPIRINE,
+    fin: 'n₀(C₉H₈O₄) = m/M ≈ 2,8 mmol ; n₀(HCO₃⁻) = C·V = 5 mmol.' },
+  rendement_2025r: { titre: 'Rendement (2025 R)', dessin: rendement, etapes: ETAPES_RENDEMENT,
+    fin: 'x_f = 0,100 − 0,033 = 0,067 mol ; x_max = 0,100 mol ; r = 67 %.' },
+  demi_2026n: { titre: 'Temps de demi-réaction (2026 N)', dessin: demi, etapes: ETAPES_DEMI,
+    fin: 'n_ac(t½) = 100 − 67/2 = 66,5 mmol : t½ ≈ 15 min.' },
+};
+function dessiner(c) {
+  M.scene.cadre(47);
+  VUES[M.S.vue].dessin(c);
+  return c.fin();
+}
+M = BanqueEtapes({
+  id: 'banque_cinetique_national', titre: 'Cinétique au national : quantités initiales, rendement, t½', vues: Object.keys(VUES),
+  titres: Object.fromEntries(Object.entries(VUES).map(([k, v]) => [k, v.titre])), etapes: vue => VUES[vue].etapes, dessiner,
+  accueil: 'Lance : la manipulation du sujet, puis le calcul.', depart: () => 'La paillasse…',
+  fin: () => VUES[M.S.vue].fin,
+  texte: 'Cinétique, explications du national. aspirine_2019r : n₀ = m/M = 0,5/180 ≈ 2,8 mmol ; n₀ = C·V = 0,5 × 10·10⁻³ = 5 mmol. rendement_2025r : n_r = 1,50 × 22,0·10⁻³ = 0,033 mol ; x_f = 0,067 mol ; x_max = 0,100 mol ; r = 67 %. demi_2026n : n₀ = 100 mmol, asymptote 33 mmol, x_f = 67 mmol, n_ac(t½) = 66,5 mmol, t½ ≈ 15 min.',
+  voir: M => { const v = VUES[M.S.vue]; const fait = v.etapes.map(e => e.nom).filter(n => M.vu(n)); return `${v.titre}. Étapes faites : ${fait.join(', ') || 'aucune'}.${M.vu('fin') ? ' ' + v.fin : ''}`; },
+  explications: {
+    aspirine_2019r: [{ repere: 'balance', texte: 'La masse pesée : 0,5 g.' }, { repere: 'piege', texte: 'Le volume se convertit en litres.' }, { repere: 'resultat', texte: '2,8 mmol et 5 mmol.' }],
+    rendement_2025r: [{ repere: 'dosage', texte: 'Le dosage donne l’acide restant.' }, { repere: 'x_f', texte: 'x_f = 0,100 − 0,033.' }, { repere: 'rendement', texte: 'r = 67 %.' }],
+    demi_2026n: [{ repere: 'asymptote', texte: 'L’asymptote donne x_f.' }, { repere: 'horizontale', texte: 'n_ac = 66,5 mmol à t½.' }, { repere: 'projection', texte: 't½ ≈ 15 min.' }],
+  },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

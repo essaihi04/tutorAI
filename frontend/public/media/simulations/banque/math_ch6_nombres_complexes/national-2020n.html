@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2020 N : discriminant, solutions de (E) et b·c̄ = a</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, national 2020 normale : (E) z² − 2(√2 + √6)z + 16 = 0, discriminant en deux colonnes, solutions conjuguées, produit b·c̄ développé et ac = 4b"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : exercice 2 du national 2020 normale, demandé par
+ * les explications préparées. (E) : z² − 2(√2 + √6)z + 16 = 0 ; a = (√6 + √2) + i(√6 − √2), b = 1 + i√3, c = √2 + i√2.
+ * Contrôles : (√2 + √6)² = 8 + 4√3 ; Δ = 4(8 + 4√3) − 64 = 16√3 − 32 ; (√6 − √2)² = 8 − 4√3 ; −4(8 − 4√3) = 16√3 − 32 ;
+ * z = √2 + √6 ± i(√6 − √2) ≈ 3,86 ± 1,04i ; b·c̄ = √2 + √6 + i(√6 − √2) = a ; c̄·c = 2 + 2 = 4.
+ * Vues : ?vue=discriminant (1.a), ?vue=solutions (1.b), ?vue=conjugue (2.a).
+ */
+const { plan } = NC;
+const { ecrire, cadre, nommer, seg, clignote, numero, barrer, largeur } = NCN;
+const R2 = Math.SQRT2, R3 = Math.sqrt(3), R6 = Math.sqrt(6);
+
+function arche(c, xa, xb, yb, h, coul) {
+  const Q = (u) => [xa + (xb - xa) * u, yb + 4 * h * u * (1 - u)];
+  c.courbe(Q, 28, { couleur: coul, largeur: 2.2 });
+  const [x1, y1] = Q(.93), [x2, y2] = Q(1), a = Math.atan2(y2 - y1, x2 - x1), t = 9;
+  c.trait([[x2 - t * Math.cos(a - .5), y2 - t * Math.sin(a - .5)], [x2, y2], [x2 - t * Math.cos(a + .5), y2 - t * Math.sin(a + .5)]], { couleur: coul, largeur: 2.2, duree: .08 });
+  return [(xa + xb) / 2, yb + h];
+}
+function lueur(c, K, L, i, j, y, t, coul, fois = 2) {
+  const x0 = L.pos[i].x - 4, x1 = L.pos[j].x + L.pos[j].w + 4;
+  clignote(c, K, x0, y - t - 2, x1 - x0, t + 10, coul, 1, fois);
+}
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2020n', titre: 'National 2020 N — exercice 2',
+  texte: 'Constructions à la craie de l’exercice 2 du national 2020 normale : (E) : z² − 2(√2 + √6)z + 16 = 0 ; le discriminant calculé de deux façons, les solutions conjuguées placées dans le plan, puis b·c̄ = a et ac = 4b',
+  vues: {
+    discriminant: {
+      titre: 'Δ calculé en deux colonnes',
+      dessiner(c, K) {
+        K.titre('2020 N — 1.a : vérifier que Δ = −4(√6 − √2)²');
+        const E = ecrire(c, ['(E) : ', ['z²', 'jaune'], ' ', ['− 2(√2 + √6)', 'orange'], 'z + ', ['16', 'cyan'], ' = 0'], 24, 76, { taille: 22 });
+        K.marque('equation');
+        c.pause(.2);
+        lueur(c, K, E, 1, 1, 76, 22, 'jaune'); c.texte('a = 1', 24, 114, { couleur: 'jaune', taille: 19 });
+        lueur(c, K, E, 3, 3, 76, 22, 'orange'); c.texte('b = −2(√2 + √6)', 110, 114, { couleur: 'orange', taille: 19 });
+        lueur(c, K, E, 5, 5, 76, 22, 'cyan'); c.texte('c = 16', 280, 114, { couleur: 'cyan', taille: 19 });
+        K.marque('coefficients');
+        c.pause(.2);
+        c.ligne(392, 132, 392, 330, { couleur: 'faible', largeur: 1.4 });
+        c.texte('Δ = b² − 4ac', 24, 156, { couleur: 'jaune', taille: 20 });
+        c.texte('−4(√6 − √2)²', 410, 156, { couleur: 'jaune', taille: 20 });
+        K.marque('colonnes');
+        // colonne gauche
+        c.pause(.3);
+        ecrire(c, ['b² = ', ['4', 'orange'], '(√2 + √6)²'], 24, 196, { taille: 19 });
+        K.marque('b_carre');
+        c.pause(.2);
+        ecrire(c, '(√2 + √6)² = 2 + 6 + 2√12', 24, 236, { taille: 19 });
+        K.marque('developpe_g');
+        c.pause(.2);
+        const L12 = ecrire(c, [['√12 = 2√3', 'orange'], '  ⇒  (√2 + √6)² = 8 + 4√3'], 24, 276, { taille: 19 });
+        c.rect(L12.pos[0].x - 6, 276 - 23, L12.pos[0].w + 12, 32, { couleur: 'orange', arrondi: 10, largeur: 1.6 });
+        K.marque('racine12');
+        c.pause(.2);
+        ecrire(c, 'Δ = 4(8 + 4√3) − 64', 24, 316, { taille: 19 });
+        K.marque('delta_g');
+        c.pause(.2);
+        const Fg = ecrire(c, ['Δ = ', ['16√3 − 32', 'vert']], 24, 356, { taille: 21 });
+        K.marque('final_g');
+        // colonne droite
+        c.pause(.3);
+        ecrire(c, '(√6 − √2)² = 6 + 2 − 2√12', 410, 196, { taille: 19 });
+        K.marque('developpe_d');
+        c.pause(.2);
+        ecrire(c, '= 8 − 4√3 = 4(2 − √3)', 430, 236, { taille: 19 });
+        K.marque('reduit_d');
+        c.pause(.2);
+        ecrire(c, '−4(√6 − √2)² = −4 × 4(2 − √3)', 410, 276, { taille: 19 });
+        K.marque('fois_moins4');
+        c.pause(.2);
+        ecrire(c, '= −16(2 − √3) = −32 + 16√3', 430, 316, { taille: 19 });
+        const Fd = ecrire(c, ['= ', ['16√3 − 32', 'vert']], 430, 356, { taille: 21 });
+        K.marque('final_d');
+        // les deux lignes finales s'allument ensemble
+        c.pause(.3);
+        const a = Fg.pos[1], b = Fd.pos[1], pts = (p) => [[p.x - 5, 356 - 25], [p.x + p.w + 5, 356 - 25], [p.x + p.w + 5, 356 + 8], [p.x - 5, 356 + 8]];
+        K.anime(1.4, (p) => { const al = .45 * Math.abs(Math.sin(3 * Math.PI * p)); if (al > .01) { MathsTableau.remplir(c, pts(a), { couleur: 'vert', alpha: al }); MathsTableau.remplir(c, pts(b), { couleur: 'vert', alpha: al }); } });
+        c.texte('=', 392, 356, { couleur: 'vert', taille: 26, align: 'center' });
+        K.marque('egales');
+        c.pause(.3);
+        cadre(c, 'Δ = −4(√6 − √2)²', 120, 406, { taille: 22 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ √12 = 2√3 (pas 4√3) ; b² = 4(√2 + √6)²', 410, 406, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        equation: 'Écrit : (E) : z² − 2(√2 + √6)z + 16 = 0.',
+        coefficients: 'Les coefficients s’allument : a = 1 (jaune), b = −2(√2 + √6) (orange), c = 16 (cyan).',
+        colonnes: 'Deux colonnes séparées par un trait : à gauche Δ = b² − 4ac, à droite −4(√6 − √2)².',
+        b_carre: 'Colonne gauche : b² = 4(√2 + √6)².',
+        developpe_g: 'Colonne gauche : (√2 + √6)² = 2 + 6 + 2√12.',
+        racine12: '√12 = 2√3 entouré en orange, donc (√2 + √6)² = 8 + 4√3.',
+        delta_g: 'Colonne gauche : Δ = 4(8 + 4√3) − 64.',
+        final_g: 'Colonne gauche, en vert : Δ = 16√3 − 32.',
+        developpe_d: 'Colonne droite : (√6 − √2)² = 6 + 2 − 2√12.',
+        reduit_d: 'Colonne droite : = 8 − 4√3 = 4(2 − √3).',
+        fois_moins4: 'Colonne droite : −4(√6 − √2)² = −4 × 4(2 − √3).',
+        final_d: 'Colonne droite : = −16(2 − √3) = −32 + 16√3, puis en vert : = 16√3 − 32.',
+        egales: 'Les deux lignes finales 16√3 − 32 clignotent ensemble en vert, reliées par « = ».',
+        conclusion: 'Encadré vert : Δ = −4(√6 − √2)².',
+        piege: 'En rose : √12 = 2√3 (pas 4√3) et b² = 4(√2 + √6)², avec le 4.',
+      },
+      finale: 'Les deux calculs donnent 16√3 − 32 : Δ = −4(√6 − √2)².',
+    },
+
+    solutions: {
+      titre: 'Les deux solutions conjuguées de (E)',
+      dessiner(c, K) {
+        K.titre('2020 N — 1.b : les solutions de (E)');
+        const XT = 420;
+        ecrire(c, ['1.a : Δ = −4(√6 − √2)² = ', ['[2i(√6 − √2)]²', 'orange']], XT, 76, { taille: 18 });
+        K.marque('delta');
+        c.pause(.2);
+        ecrire(c, ['√6 > √2  ⇒  ', ['δ = 2(√6 − √2) > 0', 'orange']], XT, 114, { taille: 18 });
+        K.marque('delta_positif');
+        const G = plan(c, K, { x0: 30, y0: 110, w: 360, h: 249.2, xmin: -0.6, xmax: 4.6, ymin: -1.8, ymax: 1.8,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [-1, '−1']], legendes: false });
+        const xm = R2 + R6, h = R6 - R2;
+        c.pause(.3);
+        K.anime(1.2, (p) => c.ligne(G.X(0), G.Y(0), G.X(xm * p), G.Y(0), { couleur: 'cyan', largeur: 3.4 }));
+        c.point(G.X(xm), G.Y(0), 6, 'cyan');
+        c.texte('√2 + √6', G.X(xm) + 12, G.Y(0) + 24, { couleur: 'cyan', taille: 17 });
+        ecrire(c, ['⟦−b|2a⟧ = ', ['√2 + √6', 'cyan']], XT, 164, { taille: 18 });
+        K.marque('milieu');
+        c.pause(.3);
+        K.anime(1.1, (p) => {
+          c.ligne(G.X(xm), G.Y(0), G.X(xm), G.Y(h * p), { couleur: 'orange', largeur: 3.2 });
+          c.point(G.X(xm), G.Y(h * p), 6, 'jaune');
+        });
+        c.texte('√6 − √2', G.X(xm) - 10, G.Y(h / 2) + 6, { couleur: 'orange', taille: 17, align: 'right' });
+        nommer(c, G, 'z₁', [xm, h], 10, -6);
+        ecrire(c, ['⟦δ|2a⟧ = ', ['√6 − √2', 'orange']], XT + 170, 164, { taille: 18 });
+        K.marque('monte');
+        c.pause(.3);
+        K.anime(1.1, (p) => {
+          c.ligne(G.X(xm), G.Y(0), G.X(xm), G.Y(-h * p), { couleur: 'orange', largeur: 3.2 });
+          c.point(G.X(xm), G.Y(-h * p), 6, 'jaune');
+        });
+        c.texte('√6 − √2', G.X(xm) - 10, G.Y(-h / 2) + 6, { couleur: 'orange', taille: 17, align: 'right' });
+        nommer(c, G, 'z₂', [xm, -h], 10, 18);
+        c.texte('reflet par l’axe réel', G.X(1.2), G.Y(-1.35), { couleur: 'faible', taille: 16 });
+        K.marque('descend');
+        c.pause(.3);
+        const F = ecrire(c, ['z = ', ['⟦−b ± iδ|2a⟧', 'jaune']], XT, 222, { taille: 20 });
+        K.marque('formule_ecrite');
+        // le numérateur −b ± iδ clignote : le ± donne les deux solutions
+        clignote(c, K, F.pos[1].x, 222 - 38, F.pos[1].w, 24, 'jaune', 1.3, 3);
+        K.marque('plus_moins');
+        c.pause(.2);
+        ecrire(c, 'z = ⟦2(√2 + √6) ± 2i(√6 − √2)|2⟧', XT, 280, { taille: 19 });
+        K.marque('remplace');
+        c.pause(.3);
+        ecrire(c, ['z₁ = √2 + √6 ', ['+ i(√6 − √2)', 'vert']], XT + 10, 336, { taille: 19, couleur: 'vert' });
+        ecrire(c, ['z₂ = √2 + √6 ', ['− i(√6 − √2)', 'vert']], XT + 10, 372, { taille: 19, couleur: 'vert' });
+        c.rect(XT, 336 - 26, 300, 76, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ Δ < 0 : pas de √Δ, on écrit Δ = (iδ)²', 30, 404, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        delta: 'Écrit : d’après 1.a, Δ = −4(√6 − √2)² = [2i(√6 − √2)]².',
+        delta_positif: 'Écrit : √6 > √2 donc δ = 2(√6 − √2) > 0.',
+        milieu: 'Dans le plan, un trait cyan avance sur l’axe réel jusqu’au point d’abscisse √2 + √6 = −b/2a.',
+        monte: 'Un segment orange de longueur √6 − √2 monte : le point z₁ ; écrit : δ/2a = √6 − √2.',
+        descend: 'Le même segment descend sous l’axe : le point z₂, reflet de z₁ par l’axe réel.',
+        formule_ecrite: 'Écrit : z = (−b ± iδ)/2a.',
+        plus_moins: 'Le numérateur −b ± iδ clignote en jaune : le ± donne les deux solutions.',
+        remplace: 'Écrit : z = [2(√2 + √6) ± 2i(√6 − √2)]/2.',
+        conclusion: 'Encadré vert : z₁ = √2 + √6 + i(√6 − √2) et z₂ = √2 + √6 − i(√6 − √2).',
+        piege: 'En rose : Δ < 0, pas de √Δ ; on écrit Δ = (iδ)².',
+      },
+      finale: 'z₁ = √2 + √6 + i(√6 − √2) et z₂ = z̄₁ : deux points symétriques par rapport à l’axe réel.',
+    },
+
+    conjugue: {
+      titre: 'b·c̄ = a, puis ac = 4b',
+      dessiner(c, K) {
+        K.titre('2020 N — 2.a : b·c̄ = a, puis ac = 4b');
+        const G = plan(c, K, { x0: 24, y0: 84, w: 197.4, h: 300, xmin: -0.5, xmax: 2.0, ymin: -1.8, ymax: 2.0,
+          gx: [[1, '1']], gy: [[1, '1'], [-1, '−1']], legendes: false });
+        c.pause(.2);
+        nommer(c, G, 'B', [1, R3], -20, -8);
+        nommer(c, G, 'C', [R2, R2], 10, 4, 'cyan');
+        ecrire(c, ['b = ', ['1 + i√3', 'jaune'], ' ;  c = ', ['√2 + i√2', 'cyan']], 260, 72, { taille: 18 });
+        K.marque('points');
+        c.pause(.3);
+        K.anime(1.2, (p) => {
+          c.ligne(G.X(R2), G.Y(R2), G.X(R2), G.Y(R2 - 2 * R2 * p), { couleur: 'blanc', largeur: 1.4, pointille: [6, 5] });
+          c.point(G.X(R2), G.Y(R2 - 2 * R2 * p), 6, 'cyan');
+        });
+        ecrire(c, ['c̄'], G.X(R2) + 10, G.Y(-R2) + 18, { taille: 18, couleur: 'cyan' });
+        ecrire(c, [' ⇒  ', ['c̄ = √2 − i√2', 'cyan']], 520, 72, { taille: 18 });
+        K.marque('reflet');
+        // le produit et ses quatre flèches
+        c.pause(.3);
+        const Y0 = 178, T0 = 24;
+        const Pr = ecrire(c, ['b · c̄ = (', ['1', 'jaune'], ' + ', ['i√3', 'jaune'], ')(', ['√2', 'cyan'], ' − ', ['i√2', 'cyan'], ')'], 270, Y0, { taille: T0 });
+        K.marque('produit');
+        const m = (k) => Pr.pos[k].x + Pr.pos[k].w / 2, haut = Y0 - T0 * .85, bas = Y0 + 10;
+        const fl = [[m(1), m(5), haut, -24], [m(1), m(7), haut, -60], [m(3), m(5), bas, 24], [m(3), m(7), bas, 60]];
+        const termes = ['√2', ' − i√2', ' + i√6', ' − i²√6'], coul = ['vert', 'orange', 'orange', 'blanc'];
+        const Y1 = 292, T1 = 23;
+        let x = 270;
+        c.texte('=', x, Y1, { taille: T1 }); x += largeur(c, '= ', T1);
+        const posT = [];
+        fl.forEach(([xa, xb, yb, h], k) => {
+          c.pause(.25);
+          const [ax, ay] = arche(c, xa, xb, yb, h, 'jaune');
+          numero(c, k + 1, ax, ay + 6, 'jaune');
+          const w = largeur(c, termes[k], T1);
+          c.texte(termes[k], x, Y1, { couleur: coul[k], taille: T1 });
+          posT.push([x, w]); x += w;
+          K.marque('terme' + (k + 1));
+        });
+        c.pause(.3);
+        const [xi, wi] = posT[3];
+        clignote(c, K, xi, Y1 - T1 - 4, wi + 6, T1 + 12, 'rose', 1.3);
+        barrer(c, xi + 8, Y1, wi - 8, T1);
+        c.texte('+ √6', xi + wi / 2 + 4, Y1 + 34, { couleur: 'vert', taille: T1, align: 'center' });
+        c.texte('car i² = −1', xi + wi / 2 + 44, Y1 + 34, { couleur: 'rose', taille: 17 });
+        K.marque('signe');
+        c.pause(.3);
+        ecrire(c, ['= ', ['(√2 + √6)', 'vert'], ' + ', ['i(√6 − √2)', 'orange'], ' = a'], 270, 382, { taille: 22 });
+        K.marque('egal_a');
+        // temps 2 : multiplier par c
+        c.pause(.4);
+        const XR = 590;
+        ecrire(c, 'a = b · c̄', XR, 178, { taille: 19 });
+        K.marque('rappel');
+        c.pause(.2);
+        const Lc = ecrire(c, ['a · c = b · ', ['c̄ · c', 'cyan']], XR, 222, { taille: 19 });
+        c.rect(Lc.pos[1].x - 5, 222 - 24, Lc.pos[1].w + 10, 32, { couleur: 'cyan', arrondi: 12, largeur: 1.6 });
+        K.marque('entoure');
+        c.pause(.2);
+        ecrire(c, [['c̄ · c', 'cyan'], ' = |c|²'], XR, 266, { taille: 19 });
+        ecrire(c, '= (√2)² + (√2)²', XR + 20, 302, { taille: 19 });
+        ecrire(c, ['= 2 + 2 = ', ['4', 'vert']], XR + 20, 338, { taille: 19 });
+        K.marque('module');
+        c.pause(.3);
+        cadre(c, 'a · c = 4b', XR + 10, 392, { taille: 23 });
+        K.marque('conclusion');
+        c.pause(.3);
+        ecrire(c, [['⚠ c · c̄ = |c|² : un réel positif, ni 2c ni c²', 'rose']], 24, 414, { taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        points: 'Le plan à gauche : B(1 + i√3) et C(√2 + i√2) ; écrit : b = 1 + i√3 ; c = √2 + i√2.',
+        reflet: 'Un point descend de C à travers l’axe réel jusqu’à son reflet c̄ ; écrit : c̄ = √2 − i√2.',
+        produit: 'Écrit en grand : b · c̄ = (1 + i√3)(√2 − i√2).',
+        terme1: 'Flèche ① : 1 × √2 = √2, en vert.',
+        terme2: 'Flèche ② : 1 × (−i√2) = − i√2, en orange.',
+        terme3: 'Flèche ③ : i√3 × √2 = + i√6, en orange.',
+        terme4: 'Flèche ④ : i√3 × (−i√2) = − i²√6.',
+        signe: '− i²√6 clignote en rose, il est barré et devient + √6 (vert) : i² = −1 change le signe.',
+        egal_a: 'Écrit : = (√2 + √6) + i(√6 − √2) = a, partie réelle en vert, partie imaginaire en orange.',
+        rappel: 'À droite, temps 2 : a = b · c̄.',
+        entoure: 'Écrit : a · c = b · c̄ · c, le bloc c̄ · c entouré en cyan.',
+        module: 'Écrit : c̄ · c = |c|² = (√2)² + (√2)² = 2 + 2 = 4.',
+        conclusion: 'Encadré vert : a · c = 4b.',
+        piege: 'En rose : c · c̄ = |c|², un réel positif, ni 2c ni c².',
+      },
+      finale: 'b · c̄ = (√2 + √6) + i(√6 − √2) = a ; en multipliant par c : ac = b · |c|² = 4b.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

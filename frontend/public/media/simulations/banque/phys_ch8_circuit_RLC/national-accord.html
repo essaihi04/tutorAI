@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : le circuit d’accord d’un récepteur radio — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/circuit-rlc-tableau/rlc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une antenne capte une onde radio ; le circuit d’accord (bobine et condensateur réglable en parallèle) est relié à un oscilloscope ; on tourne le bouton du condensateur : l’amplitude reçue passe par un maximum quand la fréquence propre du circuit égale la fréquence de l’onde"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/commun.js"></script>
+<script src="/media/simulations/physics/circuit-rlc-tableau/exposants.js"></script>
+<script src="/media/simulations/banque/phys_ch6_dipole_RC/moteur.js"></script>
+<script>
+/*
+ * Banque « Circuit RLC » — le circuit d’accord d’un récepteur AM (explications du national, 6 décembre 2026).
+ * Partie 1 du récepteur : antenne, bobine et condensateur réglable en parallèle ; un oscilloscope montre la tension
+ * reçue (porteuse modulée) ; son amplitude suit la courbe de résonance A(f₀) : maximale quand f₀ = 1/(2π√(LC)) égale
+ * la fréquence de l’onde (accord). Q = 6 (forme de la courbe, pour l’œil).
+ * Vues :
+ *  - accord_2016r (2016 R, ex. 3, partie 2, question 1.2 ; C5) : L₁ = 1,44 mH, onde à f₀ = 594 kHz ; le bouton essaie
+ *    tour à tour 499 pF, 49,9 pF, 4,99 pF, 0,499 pF (f₀ ≈ 188 kHz, 594 kHz, 1,88 MHz, 5,94 MHz : × √10 à chaque fois) ;
+ *    seul 49,9 pF donne le pic ; C = 1/(4π²·f₀²·L₁) = 4,99·10⁻¹¹ F = 49,9 pF.
+ *    Moments : montage, formule, essai_499, essai_49_9, essai_4_99, essai_0_499, calcul.
+ *  - accord_2026n (2026 N, ex. 3, question II.2 ; C5) : L₀ = 2 mH, onde de fréquence F = 10⁴ Hz = 10 kHz (question II.1 :
+ *    4 périodes de la porteuse sur une division de 0,4 ms) ; on tourne le bouton : l’amplitude grandit puis décroît ;
+ *    arrêt sur le maximum (f₀ = F) ; C₀ = 1/(4π²·L₀·F²) = 1/(40 × 2·10⁻³ × 10⁸) = 1,25·10⁻⁷ F = 125 nF (π² = 10). Moments : montage, balayage, accord, relation, expression, application.
+ *  - accord_2026r (2026 R, ex. 3, question 2.2 ; C4) : L₀ = 1 mH, C₀ = 2,5 nF ; cinq stations (le sujet n’en donne pas :
+ *    fréquences d’illustration 60, 80, 100, 125 et 160 kHz, jamais affichées) passent une à une, numérotées ; une seule donne l’amplitude maximale ; sa fréquence,
+ *    masquée, est calculée : F = 1/(2π√(L₀C₀)) = 1/√(40 × 2,5·10⁻¹²) = 10⁵ Hz = 100 kHz (π² = 10).
+ *    Moments : montage, station_1 … station_5, accord, calcul, resultat.
+ */
+const { fr } = window.Tableau;
+const Peint = window.Lexique.physique, Ondes = Peint.ondes;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = f => f * f * (3 - 2 * f);
+const prog = (S, t0, d) => clamp((S.t - t0) / d);
+const Q = 6;
+const A = r => 1 / Math.sqrt(1 + Q * Q * (r - 1 / r) ** 2);           // r = f₀ / f (amplitude relative)
+function apparait(c, S, d, fn) { const t0 = c.cur; c.pause(d); c.direct(() => { const a = prog(S, t0, d); if (a > 0) fn(c.ctx, a); }); return t0; }
+function bobineV(ctx, x, y, len, a = 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2); Peint.bobine(ctx, -len / 2, -11, len, 22, a); ctx.restore(); }
+/** Antenne : tige métallique, boule au sommet, isolant à la base. */
+function antenne(ctx, x, yTop, yBase, a = 1) {
+  ctx.save(); ctx.globalAlpha = a;
+  const g = ctx.createLinearGradient(x - 3, 0, x + 3, 0); g.addColorStop(0, '#6b7280'); g.addColorStop(.5, '#f1f5f9'); g.addColorStop(1, '#4b5563');
+  ctx.fillStyle = g; ctx.fillRect(x - 2.5, yTop, 5, yBase - yTop - 14);
+  ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.arc(x, yTop, 4.5, 0, 7); ctx.fill();
+  const gi = ctx.createLinearGradient(x - 8, 0, x + 8, 0); gi.addColorStop(0, '#7c2d12'); gi.addColorStop(.5, '#d97706'); gi.addColorStop(1, '#7c2d12');
+  ctx.fillStyle = gi; ctx.beginPath(); ctx.roundRect(x - 8, yBase - 16, 16, 16, 3); ctx.fill();
+  ctx.restore();
+}
+/** Afficheur à cristaux liquides (petit écran gris-vert, texte sombre). */
+function afficheur(ctx, x, y, w, h, texte, a = 1) {
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.roundRect(x - 4, y - 4, w + 8, h + 8, 6); ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#c9d3c0'); g.addColorStop(1, '#a9b49e');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 3); ctx.fill();
+  ctx.fillStyle = '#111827'; ctx.font = `600 ${Math.round(h * .62)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(texte, x + w / 2, y + h / 2 + 1); ctx.restore();
+}
+/** Bouton tournant (angle en radians), avec son repère. */
+function bouton(ctx, x, y, r, ang, a = 1) {
+  Peint.sphere(ctx, x, y, r, ['#cfd4d9', '#59616a', '#14181c'], a);
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * .8 * Math.cos(ang), y + r * .8 * Math.sin(ang)); ctx.stroke(); ctx.restore();
+}
+
+const P = { ax: 46, aTop: 54, top: 150, bot: 262, xL: 112, xC: 206, yA: 198, yB: 214, xr: 250, kx: 292, ky: 226 };
+const SC = { x: 374, y: 42, w: 364, h: 118 };
+const G = { x: 404, y: 300, w: 316, h: 100 };
+
+/** Le montage commun : antenne, onde qui arrive, bobine ∥ condensateur réglable, oscilloscope. */
+function montage(c, S, cfg, marque) {
+  c.texte(cfg.titre, 14, 24, { couleur: 'jaune', taille: 18, duree: .6 });
+  c.ligne(P.ax, P.top, P.xr, P.top, { largeur: 2 }); c.ligne(P.xL, P.bot, P.xr, P.bot, { largeur: 2 });
+  c.ligne(P.xL, P.top, P.xL, P.top + 16, { largeur: 2 }); c.ligne(P.xL, P.bot - 16, P.xL, P.bot, { largeur: 2 });
+  c.ligne(P.xC, P.top, P.xC, P.yA, { largeur: 2 }); c.ligne(P.xC, P.yB, P.xC, P.bot, { largeur: 2 });
+  c.ligne(P.xC - 22, P.yA, P.xC + 22, P.yA, { largeur: 3.4 }); c.ligne(P.xC - 22, P.yB, P.xC + 22, P.yB, { largeur: 3.4 });
+  c.fleche(P.xC - 26, P.yB + 20, P.xC + 28, P.yA - 20, { couleur: 'blanc', largeur: 1.8 });
+  c.ligne(160, P.bot, 160, P.bot + 12, { largeur: 2 }); c.ligne(146, P.bot + 12, 174, P.bot + 12, { largeur: 2 }); c.ligne(151, P.bot + 18, 169, P.bot + 18, { largeur: 2 }); c.ligne(156, P.bot + 24, 164, P.bot + 24, { largeur: 2 });
+  apparait(c, S, .5, (ctx, a) => {
+    antenne(ctx, P.ax, P.aTop, P.top, a); bobineV(ctx, P.xL, (P.top + P.bot) / 2, 80, a);
+    Peint.oscillo(ctx, SC.x - 22, SC.y - 10, SC.w + 32, SC.h + 20, SC, [[360, 82], [360, 130, true]], a);
+    Peint.cordon(ctx, P.xr, P.top, 360, 82, true, 8, a); Peint.cordon(ctx, P.xr, P.bot, 360, 130, false, 8, a);
+  });
+  c.texte(cfg.nomL, P.xL - 20, (P.top + P.bot) / 2 + 6, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte(cfg.nomC, P.xC - 30, P.yA - 4, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte('antenne', P.ax + 12, P.aTop + 4, { couleur: 'faible', taille: 15 });
+  c.repere('accord', P.ax - 10, P.top - 10, P.kx - P.ax + 40, P.bot - P.top + 40, 'le circuit d’accord : bobine et condensateur réglable en parallèle');
+  c.repere('ecran', SC.x, SC.y, SC.w, SC.h, 'l’oscilloscope : la tension reçue par le circuit d’accord');
+  // le graphe de l’amplitude
+  c.axe(G.x, G.y, G.x + G.w + 14, G.y, [], { couleur: 'blanc' }); c.axe(G.x, G.y, G.x, G.y - G.h - 14, [], { couleur: 'blanc' });
+  c.texte('amplitude reçue', G.x + 8, G.y - G.h - 4, { couleur: 'cyan', taille: 16 });
+  c.texte(cfg.axeX, G.x + G.w + 14, G.y - 8, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.repere('graphe', G.x, G.y - G.h - 10, G.w + 20, G.h + 30, 'l’amplitude reçue en fonction du réglage');
+  marque(c, 'montage');
+}
+/** L’onde qui arrive sur l’antenne, l’écran (porteuse modulée d’amplitude `amp`) et le bouton. */
+function vivant(c, S, etat) {
+  c.direct(() => {
+    const ctx = c.ctx, e = etat(), ph = (performance.now() / 1000) % 1;
+    if (!e) return;
+    for (let k = 0; k < 4; k++) Ondes.front(ctx, -40, 70, 40 + (k + ph) * 22, -.35, .55, '125,211,252', .5 * (1 - k / 4));
+    // l’écran : porteuse modulée, amplitude ∝ A
+    const yc = SC.y + SC.h / 2, pts = [];
+    for (let k = 0; k <= 600; k++) { const u = k / 600, env = 1 + .5 * Math.cos(2 * Math.PI * (3 * u + ph * .5)); pts.push([SC.x + 8 + u * (SC.w - 16), yc - e.amp * 34 * env * Math.sin(2 * Math.PI * 46 * u)]); }
+    Ondes.trace(ctx, pts, '#4ade80', 1.4);
+    // le bouton du condensateur et son afficheur
+    bouton(ctx, P.kx, P.ky, 17, -Math.PI * .75 + e.bouton * Math.PI * 1.5);
+    if (e.affiche) afficheur(ctx, P.kx - 40, P.ky - 64, 80, 26, e.affiche);
+    ctx.save(); ctx.strokeStyle = 'rgba(226,232,240,.45)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(P.kx - 18, P.ky); ctx.lineTo(P.xC + 26, P.ky - 12); ctx.stroke(); ctx.restore();
+    if (e.info) c.texte(e.info, SC.x + SC.w + 8, SC.y + SC.h + 30, { couleur: e.infoCouleur || 'blanc', taille: 17, align: 'right' });
+  });
+}
+/** Déroulé du bouton : étapes { s (position 0..1), move (s), stop (s), mark }. Renvoie s(t) et les instants. */
+function deroule(t0, etapes) {
+  const pts = []; let t = t0, s = etapes[0].s;
+  for (const e of etapes) { pts.push({ t, s }); t += e.move; pts.push({ t, s: e.s }); e.tArret = t; t += e.stop; pts.push({ t, s: e.s }); s = e.s; }
+  const sAt = tt => { if (tt <= pts[0].t) return pts[0].s; for (let i = 1; i < pts.length; i++) if (tt <= pts[i].t) { const a = pts[i - 1], b = pts[i]; return a.s + (b.s - a.s) * lisse((tt - a.t) / Math.max(1e-6, b.t - a.t)); } return pts[pts.length - 1].s; };
+  return { sAt, fin: t };
+}
+
+/* ══════════ 2016 R : 594 kHz, L₁ = 1,44 mH, quatre propositions ══════════ */
+const L1 = 1.44e-3, F16 = 594e3;
+const C16 = s => 499e-12 * 10 ** (-3 * s);                    // s = 0 → 499 pF … s = 1 → 0,499 pF
+const f0de = (L, C) => 1 / (2 * Math.PI * Math.sqrt(L * C));
+const X16 = f => G.x + G.w * (Math.log10(f) - 5) / 2;          // de 100 kHz à 10 MHz (échelle log)
+const pF = C => { const v = C * 1e12; return v >= 100 ? `${Math.round(v)} pF` : v >= 10 ? `${fr(v, 1)} pF` : v >= 1 ? `${fr(v, 2)} pF` : `${fr(v, 3)} pF`; };
+const kHz = f => (f >= 1e6 ? `${fr(f / 1e6, 2)} MHz` : `${Math.round(f / 1e3)} kHz`);
+const ESSAIS = [{ s: 0, mark: 'essai_499' }, { s: 1 / 3, mark: 'essai_49_9' }, { s: 2 / 3, mark: 'essai_4_99' }, { s: 1, mark: 'essai_0_499' }];
+function dessiner2016(c, S, marque) {
+  montage(c, S, { titre: 'National 2016 R : capter l’onde de 594 kHz', nomL: 'L₁', nomC: 'C', axeX: 'f₀' }, marque);
+  c.texte('onde reçue : 594 kHz', 66, 92, { couleur: 'cyan', taille: 16 });
+  c.ligne(X16(F16), G.y, X16(F16), G.y - G.h - 4, { couleur: 'cyan', largeur: 1.2, pointille: [4, 5] });
+  c.texte('594 kHz', X16(F16), G.y + 20, { couleur: 'cyan', taille: 15, align: 'center' });
+  c.texte('f₀ = ⟦1|2π√(L₁·C)⟧', 14, 322, { couleur: 'blanc', taille: 19 });
+  c.texte('L₁ = 1,44 mH = 1,44·10⁻³ H', 14, 364, { couleur: 'blanc', taille: 17 });
+  c.repere('formule', 8, 296, 330, 76, 'la fréquence propre f₀ = 1/(2π√(L₁·C))');
+  marque(c, 'formule');
+  const t0 = c.cur, et = ESSAIS.map(e => ({ ...e, move: e.s === 0 ? .4 : 1.6, stop: 2.2 })), D = deroule(t0, et);
+  vivant(c, S, () => {
+    if (S.t < t0) return { amp: .05, bouton: 0, affiche: '— pF' };
+    const s = D.sAt(S.t), f = f0de(L1, C16(s));
+    return { amp: A(f / F16), bouton: s, affiche: pF(C16(s)), info: `f₀ ≈ ${kHz(f)}`, infoCouleur: Math.abs(f / F16 - 1) < .02 ? 'vert' : 'blanc' };
+  });
+  // la courbe de résonance se trace avec le bouton ; un point par proposition
+  c.direct(() => {
+    if (S.t < t0) return; const s = D.sAt(S.t), pts = [];
+    for (let k = 0; k <= 160; k++) { const ss = s * k / 160, f = f0de(L1, C16(ss)); pts.push([X16(f), G.y - G.h * A(f / F16)]); }
+    if (s > 0) Ondes.trace(c.ctx, pts, '#22d3ee', 2.2);
+  });
+  et.forEach((e, k) => {
+    c.pause(Math.max(0, e.tArret - c.cur));
+    const f = f0de(L1, C16(e.s)), yy = G.y - G.h * A(f / F16), pic = k === 1;
+    c.point(X16(f), yy, pic ? 7 : 5, pic ? 'jaune' : 'blanc');
+    c.texte(pF(C16(e.s)).replace(' pF', ''), X16(f) + (pic ? 12 : 0), pic ? yy + 6 : yy - 12, { couleur: pic ? 'jaune' : 'blanc', taille: 15, align: pic ? 'left' : 'center' });
+    if (!pic) c.texte(kHz(f), X16(f), G.y + 20, { couleur: 'faible', taille: 15, align: 'center' });
+    c.repere(e.mark, X16(f) - 20, yy - 26, 60, 40, `C = ${pF(C16(e.s))} : f₀ ≈ ${kHz(f)}${pic ? ' : le pic, accord' : ', trop loin de 594 kHz'}`);
+    c.pause(.5);
+    marque(c, e.mark);
+  });
+  c.texte('(C en pF)', G.x + G.w + 14, G.y - G.h + 26, { couleur: 'faible', taille: 15, align: 'right' });
+  c.texte('C = ⟦1|4π²·f₀²·L₁⟧', 362, 346, { couleur: 'blanc', taille: 20 });
+  c.texte('f₀ = 5,94·10⁵ Hz', 540, 346, { couleur: 'blanc', taille: 17 });
+  c.texte('C ≈ 4,99·10⁻¹¹ F = 49,9 pF', 374, 398, { couleur: 'vert', taille: 19 });
+  c.rect(362, 374, 246, 34, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('⚠ 1 pF = 10⁻¹² F', 14, 402, { couleur: 'rose', taille: 17 });
+  c.repere('calcul', 356, 322, 394, 92, 'C = 1/(4π²·f₀²·L₁) ≈ 49,9 pF');
+  marque(c, 'calcul');
+}
+
+/* ══════════ 2026 N : L₀ = 2 mH, trouver C₀ (F de la question II.1) ══════════ */
+const XC = r => G.x + G.w * (r - .2) / 2.4;                     // r = C / C₀ de 0,2 à 2,6
+function dessiner2026n(c, S, marque) {
+  montage(c, S, { titre: 'National 2026 N : régler C pour sélectionner l’onde de fréquence F', nomL: 'L₀', nomC: 'C', axeX: 'C' }, marque);
+  c.texte('onde reçue : F = 10 kHz', 66, 92, { couleur: 'cyan', taille: 16 });
+  c.texte('L₀ = 2 mH', P.xL - 20, (P.top + P.bot) / 2 + 30, { couleur: 'blanc', taille: 16, align: 'right' });
+  // balayage : r de 0,3 à 2,4 puis retour au maximum (r = 1)
+  const t0 = c.cur, D = deroule(t0, [{ s: 0, move: .2, stop: .4 }, { s: 1, move: 4.2, stop: .5 }, { s: 1 / 2.1 * .7, move: 1.8, stop: .6 }]);
+  const rDe = s => .3 + 2.1 * s;
+  vivant(c, S, () => {
+    if (S.t < t0) return { amp: .05, bouton: 0 };
+    const s = D.sAt(S.t), r = rDe(s), f = 1 / Math.sqrt(r);       // f₀/F = √(C₀/C)
+    return { amp: A(f), bouton: s, info: Math.abs(f - 1) < .02 ? 'f₀ = F : accord' : f > 1 ? 'f₀ > F' : 'f₀ < F', infoCouleur: Math.abs(f - 1) < .02 ? 'vert' : 'blanc' };
+  });
+  c.direct(() => {
+    if (S.t < t0) return; const pts = [];
+    // la courbe déjà balayée (jusqu’au plus grand r atteint)
+    const sMax = S.t >= t0 + .6 + 4.2 ? 1 : D.sAt(S.t);
+    for (let k = 0; k <= 160; k++) { const r = rDe(sMax * k / 160); pts.push([XC(r), G.y - G.h * A(1 / Math.sqrt(r))]); }
+    if (sMax > 0) Ondes.trace(c.ctx, pts, '#22d3ee', 2.2);
+    const r = rDe(D.sAt(S.t)); Peint.sphere(c.ctx, XC(r), G.y - G.h * A(1 / Math.sqrt(r)), 4.5, ['#fff', '#a5f3fc', '#0e7490']);
+  });
+  c.pause(.6 + 4.2 + .5);
+  marque(c, 'balayage');
+  c.pause(1.8);
+  c.point(XC(1), G.y - G.h, 7, 'jaune');
+  c.ligne(XC(1), G.y - G.h, XC(1), G.y, { couleur: 'jaune', largeur: 1.2, pointille: [4, 5] });
+  c.texte('C₀ = ?', XC(1), G.y + 20, { couleur: 'jaune', taille: 16, align: 'center' });
+  c.repere('accord_max', XC(1) - 24, G.y - G.h - 16, 48, G.h + 44, 'le maximum : C = C₀, la fréquence propre égale F');
+  marque(c, 'accord');
+  c.texte('accord : f₀ = F = ⟦1|2π√(L₀·C₀)⟧', 14, 326, { couleur: 'blanc', taille: 18 });
+  c.repere('relation', 8, 300, 340, 40, 'à l’accord : F = 1/(2π√(L₀·C₀))');
+  marque(c, 'relation');
+  c.texte('C₀ = ⟦1|4π²·L₀·F²⟧', 380, 340, { couleur: 'blanc', taille: 19 });
+  c.repere('expression', 374, 314, 220, 40, 'C₀ = 1/(4π²·L₀·F²)');
+  marque(c, 'expression');
+  c.texte('L₀ = 2·10⁻³ H ; F = 10⁴ Hz ; π² = 10', 14, 372, { couleur: 'blanc', taille: 16 });
+  c.texte('C₀ = ⟦1|40 × 2·10⁻³ × 10⁸⟧ = 1,25·10⁻⁷ F = 125 nF', 380, 398, { couleur: 'vert', taille: 17 });
+  c.rect(370, 372, 374, 40, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('⚠ L₀ en H ; F au carré', 14, 404, { couleur: 'rose', taille: 17 });
+  c.repere('application', 366, 368, 382, 46, 'C₀ = 1/(40 × 2·10⁻³ × 10⁸) = 1,25·10⁻⁷ F = 125 nF');
+  marque(c, 'application');
+}
+
+/* ══════════ 2026 R : L₀ = 1 mH, C₀ = 2,5 nF, quelle fréquence F ? ══════════ */
+const L0r = 1e-3, C0r = 2.5e-9, F0r = f0de(L0r, C0r);
+const STATIONS = [60e3, 80e3, 100e3, 125e3, 160e3];
+const XB = k => G.x + 24 + k * 58;
+const DEB26R = [1e9, 1e9, 1e9, 1e9, 1e9];   // début de chaque station (relevé au dessin précédent)
+function dessiner2026r(c, S, marque) {
+  montage(c, S, { titre: 'National 2026 R : quelle onde le circuit d’accord sélectionne-t-il ?', nomL: 'L₀', nomC: 'C₀', axeX: 'stations' }, marque);
+  c.texte('L₀ = 1 mH', P.xL - 20, (P.top + P.bot) / 2 + 30, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.texte('onde reçue : une station à la fois', 66, 92, { couleur: 'cyan', taille: 16 });
+  const dur = 1.9;
+  vivant(c, S, () => {
+    if (S.t < DEB26R[0]) return { amp: .05, bouton: .5, affiche: '2,5 nF' };
+    let k = 0; while (k < 4 && S.t >= DEB26R[k + 1]) k++;
+    const fini = S.t >= DEB26R[4] + dur, kk = fini ? 2 : k;
+    return { amp: A(F0r / STATIONS[kk]), bouton: .5, affiche: '2,5 nF', info: `station ${kk + 1}`, infoCouleur: kk === 2 ? 'vert' : 'blanc' };
+  });
+  STATIONS.forEach((f, k) => {
+    const a = A(F0r / f), h = Math.max(4, G.h * a), x = XB(k), t1 = c.cur; DEB26R[k] = t1;
+    c.direct(() => {
+      const p = prog(S, t1, .9); if (p <= 0) return; const ctx = c.ctx;
+      ctx.save(); ctx.globalAlpha = .85; ctx.fillStyle = k === 2 ? '#4ade80' : '#22d3ee'; ctx.fillRect(x - 16, G.y - h * lisse(p), 32, h * lisse(p)); ctx.restore();
+      if (S.t < t1 + dur && S.t >= t1) { const g = ctx.createRadialGradient(x, G.y - h / 2, 4, x, G.y - h / 2, 40); g.addColorStop(0, 'rgba(250,204,21,.35)'); g.addColorStop(1, 'rgba(250,204,21,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, G.y - h / 2, 40, 0, 7); ctx.fill(); }
+    });
+    c.pause(.9);
+    c.texte(String(k + 1), x, G.y + 20, { couleur: 'jaune', taille: 17, align: 'center' });
+    c.repere(`station_${k + 1}`, x - 20, G.y - G.h - 4, 40, G.h + 30, `station ${k + 1} : amplitude ${Math.round(a * 100)} % du maximum`);
+    c.pause(dur - 1.05);
+    marque(c, `station_${k + 1}`);
+  });
+  c.cercle(XB(2), G.y - G.h - 12, 10, { couleur: 'jaune', largeur: 2 });
+  c.texte('F = ?', XB(2) + 22, G.y - G.h - 6, { couleur: 'jaune', taille: 17 });
+  c.repere('accord_max', XB(2) - 24, G.y - G.h - 24, 80, G.h + 40, 'la seule station reçue avec l’amplitude maximale : sa fréquence F est la fréquence propre');
+  marque(c, 'accord');
+  c.texte('F = ⟦1|2π√(L₀·C₀)⟧ = ⟦1|√(4π²·L₀·C₀)⟧', 14, 326, { couleur: 'blanc', taille: 18 });
+  c.texte('L₀ = 10⁻³ H ; C₀ = 2,5·10⁻⁹ F ; π² = 10', 14, 368, { couleur: 'blanc', taille: 16 });
+  c.texte('F = ⟦1|√(40 × 2,5·10⁻¹²)⟧ = ⟦1|√(10⁻¹⁰)⟧ = ⟦1|10⁻⁵⟧', 380, 344, { couleur: 'blanc', taille: 17 });
+  c.repere('calcul', 8, 300, 742, 76, 'F = 1/(2π√(L₀·C₀)) avec L₀ = 1 mH et C₀ = 2,5 nF');
+  marque(c, 'calcul');
+  c.texte('F = 10⁵ Hz = 100 kHz', 392, 400, { couleur: 'vert', taille: 20 });
+  c.rect(380, 376, 222, 36, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('100 kHz', XB(2) + 26, G.y - G.h + 16, { couleur: 'vert', taille: 16 });
+  c.texte('⚠ la racine : F varie avec √(L₀·C₀)', 14, 404, { couleur: 'rose', taille: 16 });
+  c.repere('resultat', 376, 372, 230, 44, 'F = 10⁵ Hz = 100 kHz');
+  marque(c, 'resultat');
+}
+
+const VUES = {
+  accord_2016r: ['montage', 'formule', 'essai_499', 'essai_49_9', 'essai_4_99', 'essai_0_499', 'calcul'],
+  accord_2026n: ['montage', 'balayage', 'accord', 'relation', 'expression', 'application'],
+  accord_2026r: ['montage', 'station_1', 'station_2', 'station_3', 'station_4', 'station_5', 'accord', 'calcul', 'resultat'],
+};
+const MOTIFS = {
+  montage: 'le circuit d’accord et l’oscilloscope', formule: 'f₀ = 1/(2π√(L₁·C))',
+  essai_499: 'C = 499 pF : f₀ ≈ 188 kHz, presque rien', essai_49_9: 'C = 49,9 pF : f₀ = 594 kHz, le pic', essai_4_99: 'C = 4,99 pF : f₀ ≈ 1,88 MHz, presque rien', essai_0_499: 'C = 0,499 pF : f₀ ≈ 5,94 MHz, presque rien',
+  calcul: 'le calcul', balayage: 'on tourne le bouton : l’amplitude grandit puis décroît', accord: 'le maximum : l’accord', relation: 'F = 1/(2π√(L₀·C₀))',
+  expression: 'C₀ = 1/(4π²·L₀·F²)', application: 'C₀ = 125 nF', station_1: 'station 1', station_2: 'station 2', station_3: 'station 3 : le maximum', station_4: 'station 4', station_5: 'station 5',
+  resultat: 'F = 100 kHz', fin: 'tout est écrit',
+};
+const PAGE = window.RCBanque({
+  id: 'banque_rlc_national_accord', titre: 'National : le circuit d’accord d’un récepteur radio',
+  vues: VUES, titresVues: { accord_2016r: '2016 R : 594 kHz', accord_2026n: '2026 N : C₀', accord_2026r: '2026 R : F' },
+  motifs: MOTIFS, vitesse: 1.4, graine: 29,
+  dessiner: (c, S, marque) => { if (S.vue === 'accord_2016r') dessiner2016(c, S, marque); else if (S.vue === 'accord_2026n') dessiner2026n(c, S, marque); else dessiner2026r(c, S, marque); },
+  conclusion: S => ({
+    accord_2016r: 'Seul C = 49,9 pF donne f₀ = 594 kHz (le pic) ; les autres valeurs donnent une fréquence propre √10, 10 ou 10√10 fois trop loin. C = 1/(4π²·f₀²·L₁) ≈ 4,99·10⁻¹¹ F = 49,9 pF.',
+    accord_2026n: 'À l’accord, la fréquence propre égale F = 10 kHz : C₀ = 1/(4π²·L₀·F²) = 1/(40 × 2·10⁻³ × 10⁸) = 1,25·10⁻⁷ F = 125 nF.',
+    accord_2026r: 'La station reçue au maximum a la fréquence propre du circuit : F = 1/(2π√(L₀·C₀)) = 10⁵ Hz = 100 kHz.',
+  })[S.vue],
+  texte: 'Le circuit d’accord d’un récepteur AM : antenne, bobine et condensateur réglable en parallèle, oscilloscope. L’amplitude reçue est maximale quand la fréquence propre f₀ = 1/(2π√(LC)) égale la fréquence de l’onde. 2016 R : L₁ = 1,44 mH, 594 kHz, les quatre propositions essayées : seule 49,9 pF convient. 2026 N : L₀ = 2 mH, F = 10 kHz, C₀ = 1/(4π²·L₀·F²) = 125 nF. 2026 R : L₀ = 1 mH, C₀ = 2,5 nF, F = 100 kHz (cinq stations d’illustration numérotées 1 à 5, la 3 est sélectionnée).',
+  ceQuiSeVoit: (S, vu) => {
+    const m = ['Antenne, circuit d’accord (bobine ∥ condensateur réglable avec bouton), oscilloscope montrant la tension reçue (porteuse modulée), graphe de l’amplitude reçue.'];
+    if (S.vue === 'accord_2016r') {
+      m.push('L₁ = 1,44 mH ; onde de 594 kHz.');
+      if (vu('formule')) m.push('Écrit : f₀ = 1/(2π√(L₁·C)).');
+      for (const [n, t] of [['essai_499', '499 pF → 188 kHz, amplitude presque nulle'], ['essai_49_9', '49,9 pF → 594 kHz, le pic (point jaune)'], ['essai_4_99', '4,99 pF → 1,88 MHz, presque nulle'], ['essai_0_499', '0,499 pF → 5,94 MHz, presque nulle']]) if (vu(n)) m.push(t + '.');
+      if (vu('calcul')) m.push('Encadré vert : C = 1/(4π²·f₀²·L₁) ≈ 4,99·10⁻¹¹ F = 49,9 pF ; piège rose : 1 pF = 10⁻¹² F.');
+    } else if (S.vue === 'accord_2026n') {
+      m.push('L₀ = 2 mH ; onde de fréquence F = 10 kHz (question II.1).');
+      if (vu('balayage')) m.push('Le bouton a balayé C : l’amplitude a grandi puis décru (courbe cyan).');
+      if (vu('accord')) m.push('Arrêt au maximum : C = C₀ (valeur masquée), f₀ = F.');
+      if (vu('relation')) m.push('Écrit : F = 1/(2π√(L₀·C₀)).');
+      if (vu('expression')) m.push('Écrit : C₀ = 1/(4π²·L₀·F²).');
+      if (vu('application')) m.push('Encadré vert : C₀ = 1/(40 × 2·10⁻³ × 10⁸) = 1,25·10⁻⁷ F = 125 nF.');
+    } else {
+      m.push('L₀ = 1 mH ; C₀ = 2,5 nF (afficheur) ; cinq stations d’exemple numérotées passent une à une.');
+      for (let k = 1; k <= 5; k++) if (vu(`station_${k}`)) m.push(`Station ${k} allumée${k === 3 ? ' : amplitude maximale' : ''}.`);
+      if (vu('accord')) m.push('La barre 3 est la plus haute : F = ? (masquée).');
+      if (vu('calcul')) m.push('Écrit : F = 1/(2π√(L₀·C₀)) = 1/√(40 × 2,5·10⁻¹²) = 1/10⁻⁵.');
+      if (vu('resultat')) m.push('Encadré vert : F = 10⁵ Hz = 100 kHz.');
+    }
+    return m.join(' ');
+  },
+  explication: {
+    accord_2016r: [{ repere: 'formule', texte: 'La fréquence propre dépend de L₁ et de C.' }, { repere: 'essai_49_9', texte: 'Seul 49,9 pF donne le pic à 594 kHz.' }, { repere: 'calcul', texte: 'C = 1/(4π²·f₀²·L₁) = 49,9 pF.' }],
+    accord_2026n: [{ repere: 'accord_max', texte: 'Au maximum, la fréquence propre égale F.' }, { repere: 'expression', texte: 'C₀ = 1/(4π²·L₀·F²).' }, { repere: 'application', texte: 'Avec π² = 10 et F = 10⁴ Hz : C₀ = 125 nF.' }],
+    accord_2026r: [{ repere: 'accord_max', texte: 'Une seule station donne le maximum.' }, { repere: 'calcul', texte: 'F = 1/(2π√(L₀·C₀)).' }, { repere: 'resultat', texte: 'F = 100 kHz.' }],
+  },
+  debut: 'La craie dessine le récepteur…', attente: 'Le récepteur va s’écrire…',
+});
+window.__page = PAGE;
+// l’onde et la porteuse bougent : on redessine doucement tant que la page est ouverte
+setInterval(() => { if (PAGE.scene) PAGE.scene.sale = true; }, 80);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

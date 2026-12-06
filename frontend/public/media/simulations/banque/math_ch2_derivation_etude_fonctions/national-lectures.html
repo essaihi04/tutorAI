@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : lire, comparer, dériver (2016 à 2023)</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Questions d’étude de fonction du national jouées à la craie sur la courbe du sujet : résolution graphique, intersection, signe lu sur une courbe, fonction auxiliaire, trinôme, dérivabilité, parité, tableau de f′"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch2_derivation_etude_fonctions : dix questions des problèmes du national,
+ * chacune jouée sur la courbe CALCULÉE du sujet (backend/data/exams/mathematiques/<année>-<session>/exam.json).
+ *   ?vue=ineq_2016r      2016 R, II.6 : (x + 1) ln x ≥ (3/2)(x − 1) ⇔ f(x) ≥ 0, f(x) = 3 − 3x + 2(x + 1) ln x ; S = [1 ; +∞[.
+ *   ?vue=inter_2017n     2017 N, II.4.b : f(x) = x + (1 − 2/x) ln x = x ⇔ x = 1 ou x = 2 : (1 ; 1) et (2 ; 2).
+ *   ?vue=signe_2017r     2017 R, I.2 : g(x) = 1 − (x + 1)²e^x, g(0) = 0 ; g ≥ 0 sur ]−∞ ; 0], g ≤ 0 sur [0 ; +∞[.
+ *   ?vue=h_2018r         2018 R, III.1.a : h(x) = f(x) − x, f(1) = 1 ⇒ h(1) = 0.
+ *   ?vue=trinome_2019r   2019 R, 3.b : x² − 2x + 4, Δ = −12 < 0, a = 1 > 0, (x − 1)² + 3.
+ *   ?vue=demi_2021n      2021 N, 8.b : h(x) = x³ + 3x (x ≤ 0) ; taux x² + 3 → 3 = h′_g(0).
+ *   ?vue=paire_2022r     2022 R, 6.a : g(x) = f(|x|), f(x) = x⁴(ln x − 1)² ; g(−x) = g(x).
+ *   ?vue=fprime_2023n    2023 N, 3.a : f′(x) = 2(1 − x + x ln x)/x², minimum f′(1) = 0, β ≈ 4,9.
+ *   ?vue=signe_2023n     2023 N, 4.a : g(x) = f(x) − x, f(x) = 2 − 2/x + (1 − ln x)² ; zéros α ≈ 0,3 et 1.
+ *   ?vue=tangente_2023r  2023 R, 2.c : f(x) = 1 + (x − 2)² ln(x − 2) (x > 2), (x − 1)²e^{x(2 − x)} (x ≤ 2) ; f′(2) = 0.
+ */
+const { fr } = MathsTableau;
+const { tangente } = Lexique.maths;
+const LN = Math.log, EX = Math.exp;
+const XT = 410;
+const W = (c, s, t) => { const tt = MathsTableau.tailleEcrite(c, t); return String(s).includes('⟦') ? c.largeurTexte(s, tt) : c._largeur(s, tt); };
+function cadreVert(c, s, x, y, t = 20, coul = 'vert') {
+  c.texte(s, x, y, { couleur: coul, taille: t });
+  const frac = s.includes('⟦'), h = frac ? t * 2.1 : t + 14, haut = frac ? y - t * 1.45 : y - t - 4;
+  c.rect(x - 8, haut, W(c, s, t) + 18, h, { couleur: coul, arrondi: 6, largeur: 1.6 });
+}
+function bornes(G, a, b, x0 = G.xmin, x1 = G.xmax) {
+  if (a !== 0) { const xa = (G.ymin - b) / a, xb = (G.ymax - b) / a; x0 = Math.max(x0, Math.min(xa, xb)); x1 = Math.min(x1, Math.max(xa, xb)); }
+  return [x0, x1];
+}
+/* La droite y = a·x + b entre x0 et x1, coupée au cadre du repère. */
+function droite(c, G, a, b, o = {}) {
+  const [x0, x1] = bornes(G, a, b, o.x0 ?? G.xmin, o.x1 ?? G.xmax), p = o.part ?? 1, xe = x0 + (x1 - x0) * p;
+  if (!(x1 > x0)) return;
+  c.ligne(G.X(x0), G.Y(a * x0 + b), G.X(xe), G.Y(a * xe + b), { couleur: o.couleur || 'blanc', largeur: o.largeur ?? 2, pointille: o.pointille, duree: o.duree });
+}
+/* Un petit tableau (signe ou variations) : lignes de séparation, puis les cases écrites une à une. */
+function grilleTab(c, X, Y, L, H, col1 = 66) {
+  c.ligne(X, Y + 10, X + L, Y + 10, { couleur: 'faible', largeur: 1.2, duree: .1 });
+  c.ligne(X + col1, Y - 20, X + col1, Y + H, { couleur: 'faible', largeur: 1.2, duree: .1 });
+}
+const piege = (c, s, x, y, max = 340) => c.texte(s, x, y, { couleur: 'rose', taille: 17, max });
+
+MathsTableau.page({ net: true,
+  id: 'banque_ch2_national_lectures', titre: 'National — lire et justifier sur la courbe',
+  texte: 'Dix questions des problèmes du national (2016 à 2023) jouées sur la courbe calculée du sujet : résolution graphique, intersection courbe/droite, signe lu sur une courbe, fonction auxiliaire h = f − x, signe d’un trinôme, dérivabilité à gauche et demi-tangente, parité de f(|x|), signe de f′ lu sur son tableau, tangente horizontale en un point de raccord',
+  vues: {
+    /* ── 2016 rattrapage, II.6 ───────────────────────────────────── */
+    ineq_2016r: {
+      titre: '2016 R : résoudre graphiquement (x + 1) ln x ≥ (3/2)(x − 1)',
+      dessiner(c, K) {
+        K.titre('2016 R — II.6 : résolution graphique');
+        const f = (x) => 3 - 3 * x + 2 * (x + 1) * LN(x);
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -0.4, xmax: 3.4, ymin: -3.4, ymax: 3.4,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① l'inéquation devient f(x) ≥ 0
+        c.pause(.3);
+        let y = K.lignes(XT, 96, [
+          { t: '(x + 1) ln x ≥ ⟦3|2⟧(x − 1)', couleur: 'blanc', taille: 19, inter: 46, moment: 'inequation' },
+          { t: '× 2 :  2(x + 1) ln x ≥ 3(x − 1)', couleur: 'blanc', taille: 19, pause: .3, moment: 'fois_2' },
+          { t: '⇔  3 − 3x + 2(x + 1) ln x ≥ 0', couleur: 'blanc', taille: 19, pause: .3, moment: 'a_gauche' },
+        ], 36);
+        const e = '3 − 3x + 2(x + 1) ln x', xe = XT + W(c, '⇔  ', 19), we = W(c, e, 19);
+        c.pause(.3);
+        c.rect(xe - 5, y - 36 - 21, we + 10, 30, { couleur: 'jaune', arrondi: 6, largeur: 1.6 });
+        c.texte('= f(x)', xe + we / 2 - 22, y + 2, { couleur: 'jaune', taille: 19 });
+        c.texte('⇔  f(x) ≥ 0', XT, y + 40, { couleur: 'jaune', taille: 21 });
+        c.repere('equivalence', XT - 4, y + 14, 150, 34, 'f(x) ≥ 0');
+        K.marque('f_positive');
+        y += 40;
+        // ② la courbe, le point où elle coupe l'axe
+        c.pause(.4);
+        K.anime(1.8, (p) => K.courbePart(G, f, 0.035, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(0.3), G.Y(-3), { couleur: 'cyan', taille: 18 });
+        c.pause(.2);
+        K.rond(G, 1, 0, true, 'jaune');
+        c.texte('f(1) = 0', G.X(1) - 82, G.Y(0) - 12, { couleur: 'jaune', taille: 17 });
+        K.marque('zero');
+        // ③ au-dessus de l'axe : vert ; en dessous : gris
+        c.pause(.3);
+        K.anime(1.2, (p) => {
+          K.courbe(G, f, 1, 1 + (O.xmax - 1) * p, { couleur: 'vert', largeur: 3.6, duree: 0 });
+          K.courbe(G, f, 0.035, 0.035 + (1 - 0.035) * p, { couleur: 'faible', largeur: 3.6, duree: 0 });
+        });
+        K.marque('couleurs');
+        // ④ projections : l'intervalle solution sur l'axe
+        c.pause(.3);
+        for (const x of [1.5, 2, 2.5, 3]) { c.ligne(G.X(x), G.Y(f(x)), G.X(x), G.Y(0), { couleur: 'vert', largeur: 1.3, pointille: [5, 5], duree: .15 }); }
+        K.anime(1, (p) => c.ligne(G.X(1), G.Y(0), G.X(1 + (O.xmax - 1) * p), G.Y(0), { couleur: 'vert', largeur: 5 }));
+        K.marque('projection');
+        c.pause(.3);
+        cadreVert(c, 'S = [1 ; +∞[', XT, y + 50, 22);
+        K.marque('solution');
+        c.pause(.3);
+        piege(c, '⚠ « graphiquement » : on lit sur (C), x ∈ ]0 ; +∞[', XT, y + 96);
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −0,4 à 3,4, y de −3,4 à 3,4.',
+        inequation: 'Écrit : (x + 1) ln x ≥ (3/2)(x − 1).',
+        fois_2: 'On multiplie par 2 : 2(x + 1) ln x ≥ 3(x − 1).',
+        a_gauche: 'Tout passe à gauche : 3 − 3x + 2(x + 1) ln x ≥ 0.',
+        f_positive: 'L’expression est encadrée en jaune « = f(x) » : l’inéquation équivaut à f(x) ≥ 0.',
+        zero: '(C) se trace ; le point (1 ; 0) où elle coupe l’axe des abscisses s’allume : f(1) = 0.',
+        couleurs: 'La partie de (C) au-dessus de l’axe (x ≥ 1) devient verte, celle en dessous (0 < x < 1) grise.',
+        projection: 'Des pointillés verticaux projettent la partie verte sur l’axe ; l’intervalle [1 ; +∞[ se colore en vert.',
+        solution: 'Encadré vert : S = [1 ; +∞[.',
+        piege: 'En rose : on lit sur la courbe, et x reste dans ]0 ; +∞[.',
+      },
+      motifs: { f_positive: 'l’inéquation devient f(x) ≥ 0', zero: 'le point (1 ; 0)', couleurs: 'la partie au-dessus de l’axe', projection: 'la projection sur l’axe' },
+      finale: '(x + 1) ln x ≥ (3/2)(x − 1) ⇔ f(x) ≥ 0 ⇔ x ≥ 1 : S = [1 ; +∞[.',
+    },
+
+    /* ── 2017 normale, II.4.b ────────────────────────────────────── */
+    inter_2017n: {
+      titre: '2017 N : (C) coupe (D) en deux points',
+      dessiner(c, K) {
+        K.titre('2017 N — II.4.b : (C) ∩ (D)');
+        const f = (x) => x + (1 - 2 / x) * LN(x);
+        const O = { x0: 40, y0: 70, w: 320, h: 320, xmin: -0.4, xmax: 4.2, ymin: -0.4, ymax: 4.2,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] };
+        const G = K.axes(O);
+        c.pause(.2);
+        droite(c, G, 1, 0, { couleur: 'violet', largeur: 2.2 });
+        c.texte('(D) : y = x', G.X(3.0), G.Y(2.5), { couleur: 'violet', taille: 17 });
+        K.anime(1.4, (p) => K.courbePart(G, f, 0.34, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(0.55), G.Y(3.9), { couleur: 'cyan', taille: 18 });
+        K.marque('figure');
+        // ① f(x) = x : x se barre des deux côtés
+        c.pause(.3);
+        const T = 20, Y1 = 150;
+        c.texte('M ∈ (C) ∩ (D) ⇔ f(x) = x', XT, 100, { couleur: 'blanc', taille: T });
+        const s1 = 'x', s2 = ' + (1 − ⟦2|x⟧) ln x = ', x2 = XT + W(c, s1, T), x3 = x2 + W(c, s2, T);
+        c.texte(s1, XT, Y1, { couleur: 'blanc', taille: T });
+        c.texte(s2, x2, Y1, { couleur: 'blanc', taille: T });
+        c.texte(s1, x3, Y1, { couleur: 'blanc', taille: T });
+        K.marque('equation');
+        c.pause(.3);
+        for (const xx of [XT, x3]) c.ligne(xx - 3, Y1 + 3, xx + W(c, 'x', T) + 3, Y1 - 15, { couleur: 'rose', largeur: 2.4 });
+        c.texte('⇔  (1 − ⟦2|x⟧) ln x = 0', XT, Y1 + 52, { couleur: 'jaune', taille: T });
+        K.marque('barre');
+        // ② les solutions de II.4.a s'allument sur l'axe
+        c.pause(.3);
+        c.texte('II.4.a : x = 1 ou x = 2', XT, Y1 + 100, { couleur: 'orange', taille: T });
+        K.rond(G, 1, 0, true, 'orange'); K.rond(G, 2, 0, true, 'orange');
+        K.marque('solutions');
+        // ③ pointillés jusqu'à (D)
+        c.pause(.3);
+        K.anime(1, (p) => { for (const x of [1, 2]) c.ligne(G.X(x), G.Y(0), G.X(x), G.Y(x * p), { couleur: 'orange', largeur: 1.6, pointille: [5, 5] }); });
+        K.marque('montee');
+        // ④ les deux points communs clignotent, y = x
+        c.pause(.2);
+        K.anime(1.4, (p) => { const a = .5 + .5 * Math.abs(Math.sin(p * Math.PI * 3)); for (const x of [1, 2]) c.cercle(G.X(x), G.Y(x), 11, { couleur: 'jaune', largeur: 2, alpha: p < 1 ? a : 1, duree: 0 }); });
+        K.rond(G, 1, 1, true, 'jaune'); K.rond(G, 2, 2, true, 'jaune');
+        c.texte('A(1 ; 1)', G.X(1) + 14, G.Y(1) + 22, { couleur: 'jaune', taille: 17 });
+        c.texte('B(2 ; 2)', G.X(2) + 14, G.Y(2) + 22, { couleur: 'jaune', taille: 17 });
+        c.texte('y = x ⇒ y = 1 et y = 2', XT, Y1 + 146, { couleur: 'blanc', taille: T });
+        K.marque('points');
+        c.pause(.3);
+        cadreVert(c, 'A(1 ; 1) et B(2 ; 2)', XT, Y1 + 196, 21);
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, '⚠ l’ordonnée est y = x : le point est sur (D)', XT, Y1 + 240);
+        K.marque('piege');
+      },
+      decrire: {
+        figure: 'La droite (D) : y = x en violet et la courbe (C) en cyan.',
+        equation: 'Écrit : M ∈ (C) ∩ (D) ⇔ f(x) = x, soit x + (1 − 2/x) ln x = x.',
+        barre: 'Le terme x est barré en rose des deux côtés : (1 − 2/x) ln x = 0.',
+        solutions: 'Les solutions de II.4.a, x = 1 et x = 2, s’allument en orange sur l’axe des abscisses.',
+        montee: 'Depuis chacune, un pointillé vertical monte jusqu’à (D).',
+        points: 'Les deux points communs A(1 ; 1) et B(2 ; 2) clignotent ; écrit : y = x donne y = 1 et y = 2.',
+        conclusion: 'Encadré vert : A(1 ; 1) et B(2 ; 2).',
+        piege: 'En rose : l’ordonnée est donnée par y = x.',
+      },
+      motifs: { barre: 'x barré des deux côtés', solutions: 'x = 1 et x = 2', montee: 'les pointillés jusqu’à (D)', points: 'les deux points communs' },
+      finale: '(C) et (D) se coupent en A(1 ; 1) et B(2 ; 2).',
+    },
+
+    /* ── 2017 rattrapage, I.2 ────────────────────────────────────── */
+    signe_2017r: {
+      titre: '2017 R : le signe de g lu sur (C_g)',
+      dessiner(c, K) {
+        K.titre('2017 R — I.2 : le signe de g sur (C_g)');
+        const g = (x) => 1 - (x + 1) ** 2 * EX(x);
+        const O = { x0: 40, y0: 70, w: 340, h: 300, xmin: -5.4, xmax: 1.2, ymin: -2.8, ymax: 1.6,
+          gx: [[-5, '−5'], [-4, '−4'], [-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1']], gy: [[-2, '−2'], [-1, '−1'], [1, '1']] };
+        const G = K.axes(O);
+        K.anime(1.4, (p) => K.courbePart(G, g, O.xmin, 0.52, p, { couleur: 'cyan' }));
+        c.texte('(C_g)', G.X(-4.9), G.Y(1.25), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // ① O(0 ; 0)
+        c.pause(.3);
+        K.rond(G, 0, 0, true, 'jaune');
+        c.texte('g(0) = 0 (I.1)', G.X(0) + 10, G.Y(0) - 12, { couleur: 'jaune', taille: 17 });
+        K.marque('origine');
+        // ② de la gauche vers O : vert, hauteur positive
+        c.pause(.3);
+        K.anime(2.2, (p) => {
+          const x = O.xmin + 0.1 + (0 - O.xmin - 0.1) * p;
+          K.courbe(G, g, O.xmin + 0.1, x, { couleur: 'vert', largeur: 3.6, duree: 0 });
+          if (p < 1) { c.ligne(G.X(x), G.Y(0), G.X(x), G.Y(g(x)), { couleur: 'vert', largeur: 4 }); c.point(G.X(x), G.Y(g(x)), 5, 'jaune'); }
+        });
+        K.zone(G, g, 0, O.xmin + 0.1, 0, { couleur: 'vert', alpha: .14 });
+        c.texte('g(x) ≥ 0', G.X(-3.2), G.Y(0.45), { couleur: 'vert', taille: 19 });
+        K.marque('gauche');
+        // ③ après O : orange, hauteur vers le bas
+        c.pause(.3);
+        K.anime(1.4, (p) => {
+          const x = 0.52 * p;
+          K.courbe(G, g, 0, x, { couleur: 'orange', largeur: 3.6, duree: 0 });
+          if (p < 1) { c.ligne(G.X(x), G.Y(0), G.X(x), G.Y(g(x)), { couleur: 'orange', largeur: 4 }); c.point(G.X(x), G.Y(g(x)), 5, 'jaune'); }
+        });
+        K.zone(G, g, 0, 0, 0.52, { couleur: 'orange', alpha: .16 });
+        c.texte('g(x) ≤ 0', G.X(-1.5), G.Y(-1.6), { couleur: 'orange', taille: 19 });
+        c.ligne(G.X(-0.6), G.Y(-1.45), G.X(0.2), G.Y(-0.5), { couleur: 'faible', largeur: 1 });
+        K.marque('droite');
+        // ④ la ligne de signe de g
+        const TY = 140;
+        c.pause(.4);
+        grilleTab(c, XT, TY, 270, 50);
+        c.texte('x', XT + 30, TY, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−∞', XT + 100, TY, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('0', XT + 170, TY, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('+∞', XT + 246, TY, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('g(x)', XT + 30, TY + 36, { couleur: 'blanc', taille: 18, align: 'center' });
+        K.marque('tableau');
+        c.pause(.3); c.texte('+', XT + 135, TY + 36, { couleur: 'vert', taille: 24, align: 'center' }); K.marque('case_plus');
+        c.pause(.3); c.texte('0', XT + 170, TY + 36, { couleur: 'jaune', taille: 19, align: 'center' }); K.marque('case_zero');
+        c.pause(.3); c.texte('−', XT + 208, TY + 36, { couleur: 'orange', taille: 24, align: 'center' }); K.marque('case_moins');
+        c.repere('signe', XT - 4, TY - 24, 280, 72, 'la ligne de signe de g');
+        let y = K.lignes(XT, TY + 100, [
+          { t: '(C_g) au-dessus de (Ox) sur ]−∞ ; 0]', couleur: 'vert', taille: 18, pause: .3 },
+          { t: '(C_g) en dessous de (Ox) sur [0 ; +∞[', couleur: 'orange', taille: 18, pause: .2, moment: 'lecture' },
+        ], 32);
+        c.pause(.3);
+        cadreVert(c, 'g(x) ≥ 0 sur ]−∞ ; 0] ;  g(x) ≤ 0 sur [0 ; +∞[', XT, y + 8, 17);
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, '⚠ g(x) ≥ 0 : la courbe est au-dessus de l’axe,', XT, y + 54);
+        piege(c, 'cela ne veut pas dire « g croissante »', XT + 20, y + 80, 320);
+        K.marque('piege');
+      },
+      decrire: {
+        courbe: 'La courbe (C_g) de g(x) = 1 − (x + 1)²e^x, en cyan.',
+        origine: 'Le point O(0 ; 0) s’allume : g(0) = 0 (I.1).',
+        gauche: 'Un point glisse sur (C_g) de la gauche vers O : la partie parcourue devient verte, la hauteur au-dessus de (Ox) est positive ; « g(x) ≥ 0 ».',
+        droite: 'Après O, la partie devient orange, la hauteur pointe vers le bas ; « g(x) ≤ 0 ».',
+        tableau: 'À droite, la ligne de signe de g : x de −∞ à +∞, avec 0.',
+        case_plus: 'Case « + » en vert sur ]−∞ ; 0[.',
+        case_zero: '« 0 » en 0.',
+        case_moins: 'Case « − » en orange sur ]0 ; +∞[.',
+        lecture: 'Écrit : (C_g) au-dessus de (Ox) sur ]−∞ ; 0], en dessous sur [0 ; +∞[.',
+        conclusion: 'Encadré vert : g(x) ≥ 0 sur ]−∞ ; 0] et g(x) ≤ 0 sur [0 ; +∞[.',
+        piege: 'En rose : g(x) ≥ 0 veut dire courbe au-dessus de l’axe, pas g croissante.',
+      },
+      motifs: { origine: 'O(0 ; 0)', gauche: 'la partie verte', droite: 'la partie orange', tableau: 'la ligne de signe' },
+      finale: 'g(x) ≥ 0 sur ]−∞ ; 0] et g(x) ≤ 0 sur [0 ; +∞[.',
+    },
+
+    /* ── 2018 rattrapage, III.1.a ────────────────────────────────── */
+    h_2018r: {
+      titre: '2018 R : h(x) = f(x) − x, vérifier h(1) = 0',
+      dessiner(c, K) {
+        K.titre('2018 R — III.1.a : h(1) = 0');
+        const f = (x) => x - 0.5 + 1 / (2 * x * x) + (LN(x) / x) ** 2;
+        const O = { x0: 40, y0: 70, w: 330, h: 320, xmin: -0.3, xmax: 3.5, ymin: -0.4, ymax: 3.6,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O);
+        K.anime(1.2, (p) => K.courbePart(G, f, 0.42, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(0.12), G.Y(3.1), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // ① h(x) = f(x) − x
+        c.pause(.3);
+        c.texte('h(x) = f(x) − x', XT, 100, { couleur: 'jaune', taille: 21 });
+        K.marque('definition');
+        // ② la droite y = x
+        c.pause(.3);
+        K.anime(.9, (p) => droite(c, G, 1, 0, { couleur: 'violet', largeur: 2.2, part: p, duree: 0 }));
+        c.texte('y = x', G.X(2.9), G.Y(3.35), { couleur: 'violet', taille: 17 });
+        K.marque('droite');
+        // ③ le segment vertical : h(x) pour un x quelconque
+        c.pause(.3);
+        const seg = (x) => {
+          c.ligne(G.X(x), G.Y(x), G.X(x), G.Y(f(x)), { couleur: 'jaune', largeur: 3.4 });
+          c.texte('h(x)', G.X(x) + 8, G.Y((x + f(x)) / 2) + 6, { couleur: 'jaune', taille: 17 });
+        };
+        K.anime(.5, (p) => { if (p < 1) seg(3); });
+        c.texte('h(x) : l’écart vertical', XT, 140, { couleur: 'blanc', taille: 18 });
+        c.texte('entre (C) et la droite y = x', XT, 166, { couleur: 'blanc', taille: 18 });
+        K.marque('segment');
+        // ④ x glisse jusqu'à 1
+        c.pause(.2);
+        K.anime(2.2, (p) => { if (p < 1) seg(3 - 2 * p); });
+        K.marque('glisse');
+        // ⑤ f(1) = 1, ⑥ le segment devient un point
+        c.pause(.2);
+        K.rond(G, 1, 1, true, 'jaune');
+        c.cercle(G.X(1), G.Y(1), 12, { couleur: 'jaune', largeur: 1.8 });
+        K.proj(G, 1, 1);
+        c.texte('f(1) = 1 (II.3.c)', XT, 214, { couleur: 'jaune', taille: 19 });
+        K.marque('f1');
+        c.pause(.3);
+        c.texte('h(1) = f(1) − 1 = 1 − 1', XT, 256, { couleur: 'blanc', taille: 20 });
+        c.pause(.3);
+        cadreVert(c, 'h(1) = 0', XT, 306, 23);
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('en x = 1, (C) coupe la droite y = x', XT, 350, { couleur: 'vert', taille: 17, max: 340 });
+        K.marque('lecture');
+      },
+      decrire: {
+        courbe: 'La courbe (C) de f en cyan.',
+        definition: 'Écrit en haut : h(x) = f(x) − x.',
+        droite: 'La droite y = x se trace en violet.',
+        segment: 'Un segment vertical jaune entre (C) et y = x, en x = 3, montre h(x).',
+        glisse: 'x glisse de 3 jusqu’à 1 : le segment raccourcit.',
+        f1: 'En x = 1, le segment n’est plus qu’un point : (1 ; 1), entouré ; écrit f(1) = 1 (II.3.c).',
+        conclusion: 'Écrit : h(1) = f(1) − 1 = 1 − 1 ; encadré vert : h(1) = 0.',
+        lecture: 'Écrit en vert : en x = 1, (C) coupe la droite y = x.',
+      },
+      motifs: { segment: 'l’écart h(x)', glisse: 'x glisse vers 1', f1: 'f(1) = 1', conclusion: 'h(1) = 0' },
+      finale: 'h(1) = f(1) − 1 = 1 − 1 = 0.',
+    },
+
+    /* ── 2019 rattrapage, 3.b ────────────────────────────────────── */
+    trinome_2019r: {
+      titre: '2019 R : x² − 2x + 4 > 0 pour tout x',
+      dessiner(c, K) {
+        K.titre('2019 R — 3.b : le signe de x² − 2x + 4');
+        const t = (x) => x * x - 2 * x + 4;
+        const O = { x0: 40, y0: 70, w: 320, h: 320, xmin: -1.7, xmax: 3.7, ymin: -1, ymax: 9.8,
+          gx: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [3, '3'], [5, '5'], [7, '7'], [9, '9']] };
+        const G = K.axes(O);
+        // ① le trinôme, ② Δ
+        c.pause(.3);
+        let y = K.lignes(XT, 100, [
+          { t: 'x² − 2x + 4 :  a = 1, b = −2, c = 4', couleur: 'blanc', taille: 19, moment: 'trinome' },
+          { t: 'Δ = (−2)² − 4 × 1 × 4', couleur: 'orange', taille: 19, pause: .3 },
+          { t: '= 4 − 16 = −12 < 0', couleur: 'orange', taille: 19, moment: 'delta' },
+        ], 36);
+        // ③ la parabole sans toucher l'axe
+        c.pause(.3);
+        K.anime(2, (p) => K.courbePart(G, t, -1.6, 3.6, p, { couleur: 'cyan' }));
+        c.texte('aucun point sur (Ox)', G.X(1.5), G.Y(0.55), { couleur: 'orange', taille: 16 });
+        K.marque('parabole');
+        // ④ le sommet (1 ; 3)
+        c.pause(.3);
+        K.rond(G, 1, 3, true, 'jaune'); K.proj(G, 1, 3);
+        c.texte('S(1 ; 3)', G.X(1) + 10, G.Y(3) + 24, { couleur: 'jaune', taille: 17 });
+        y = K.lignes(XT, y + 6, [{ t: 'x² − 2x + 4 = (x − 1)² + 3', couleur: 'jaune', taille: 19, moment: 'sommet' }], 36);
+        // ⑤ toute la courbe en vert : signe de a
+        c.pause(.3);
+        K.anime(1.2, (p) => K.courbe(G, t, -1.6, -1.6 + 5.2 * p, { couleur: 'vert', largeur: 3.6, duree: 0 }));
+        K.zone(G, t, 0, -1.6, 3.6, { couleur: 'vert', alpha: .12 });
+        y = K.lignes(XT, y, [{ t: 'Δ < 0 : signe de a = 1 > 0 sur ℝ', couleur: 'vert', taille: 19, moment: 'signe_a' }], 36);
+        c.pause(.3);
+        cadreVert(c, 'x² − 2x + 4 > 0 pour tout x ∈ ℝ', XT, y + 12, 20);
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, '⚠ Δ < 0 seul ne suffit pas : dire aussi a > 0', XT, y + 58);
+        K.marque('piege');
+      },
+      decrire: {
+        trinome: 'Écrit : x² − 2x + 4, avec a = 1, b = −2, c = 4.',
+        delta: 'Écrit en orange : Δ = (−2)² − 4 × 1 × 4 = 4 − 16 = −12 < 0.',
+        parabole: 'La parabole se trace de gauche à droite sans jamais toucher l’axe des abscisses.',
+        sommet: 'Le sommet S(1 ; 3) s’allume ; écrit : x² − 2x + 4 = (x − 1)² + 3.',
+        signe_a: 'Toute la courbe devient verte : Δ < 0, le trinôme a le signe de a = 1 > 0.',
+        conclusion: 'Encadré vert : x² − 2x + 4 > 0 pour tout x ∈ ℝ.',
+        piege: 'En rose : Δ < 0 ne suffit pas, il faut aussi le signe de a.',
+      },
+      motifs: { delta: 'Δ = −12', parabole: 'la parabole au-dessus de l’axe', sommet: 'le sommet (1 ; 3)', signe_a: 'le signe de a' },
+      finale: 'Δ = −12 < 0 et a = 1 > 0 : x² − 2x + 4 > 0 sur ℝ.',
+    },
+
+    /* ── 2021 normale, 8.b ───────────────────────────────────────── */
+    demi_2021n: {
+      titre: '2021 N : h dérivable à gauche en 0, demi-tangente',
+      dessiner(c, K) {
+        K.titre('2021 N — 8.b : dérivabilité à gauche en 0');
+        const h = (x) => x ** 3 + 3 * x, hd = (x) => 2 * x * LN(x) - 2 * x;
+        const O = { x0: 40, y0: 70, w: 320, h: 320, xmin: -1.5, xmax: 0.9, ymin: -5.4, ymax: 1.4,
+          gx: [[-1, '−1'], [-0.5, '−0,5']], gy: [[-4, '−4'], [-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1']] };
+        const G = K.axes(O);
+        K.anime(1.2, (p) => K.courbePart(G, h, O.xmin, 0, p, { couleur: 'cyan' }));
+        K.courbe(G, hd, 0.001, O.xmax, { couleur: 'faible', largeur: 1.8 });
+        c.texte('x³ + 3x', G.X(-0.95), G.Y(-4.5), { couleur: 'cyan', taille: 17 });
+        K.rond(G, 0, 0, true, 'jaune');
+        K.marque('courbe');
+        const T = 19;
+        c.texte('x < 0 :  ⟦h(x) − h(0)|x − 0⟧ = ⟦x³ + 3x|x⟧ = x² + 3', XT, 104, { couleur: 'blanc', taille: T });
+        K.marque('taux');
+        // le petit tableau des pentes
+        const TY = 166;
+        grilleTab(c, XT, TY, 230, 96, 80);
+        c.texte('x', XT + 40, TY, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('pente x² + 3', XT + 150, TY, { couleur: 'violet', taille: 18, align: 'center' });
+        const sec = (x) => { const m = x * x + 3; droite(c, G, m, 0, { couleur: 'violet', largeur: 2, x0: O.xmin, x1: 0.5 }); K.rond(G, x, h(x), true, 'jaune'); c.texte('M', G.X(x) - 22, G.Y(h(x)) + 4, { couleur: 'jaune', taille: 17 }); };
+        // ① M en −1, ② M glisse vers O
+        const PTS = [[-1, '−1', '4'], [-0.5, '−0,5', '3,25'], [-0.1, '−0,1', '3,01']];
+        let xm = -1; const DEB = [];
+        PTS.forEach(([x, sx, sp], i) => {
+          c.pause(.3);
+          DEB[i] = c.cur;
+          if (i > 0) { const a = xm; K.anime(1.3, (p) => { if (p < 1) sec(a + (x - a) * p); }); }
+          xm = x;
+          c.texte(sx, XT + 40, TY + 32 + 28 * i, { couleur: 'jaune', taille: 18, align: 'center' });
+          c.texte(sp, XT + 150, TY + 32 + 28 * i, { couleur: 'violet', taille: 19, align: 'center' });
+          K.marque('m' + (i + 1));
+        });
+        // la sécante du moment courant (dessin direct : une seule à la fois)
+        const tour = ['m1', 'm2', 'm3'].filter((n) => K.vu(n)).length;
+        const fige = K.vu('fige');
+        if (tour > 0 && !fige && (tour === 3 || !(c.t >= DEB[tour]))) c.direct(() => sec(PTS[tour - 1][0]));
+        // ③ la sécante se fige sur la demi-tangente de pente 3
+        c.pause(.4);
+        K.anime(.8, (p) => droite(c, G, 3, 0, { couleur: 'orange', largeur: 3, x0: O.xmin + (1 - p) * -O.xmin, x1: 0, duree: 0 }));
+        c.texte('pente 3', G.X(-1.2), G.Y(-2.4), { couleur: 'orange', taille: 18 });
+        K.marque('fige');
+        c.pause(.3);
+        c.texte('x → 0⁻ :  x² + 3 → 3', XT, TY + 136, { couleur: 'blanc', taille: T });
+        cadreVert(c, "h'_g(0) = 3", XT, TY + 182, 22);
+        K.marque('limite');
+        // ④ la phrase
+        c.pause(.3);
+        c.texte('h dérivable à gauche en 0 ;', XT, TY + 226, { couleur: 'vert', taille: 18 });
+        c.texte('demi-tangente à gauche en O, de pente 3', XT, TY + 252, { couleur: 'vert', taille: 18, max: 340 });
+        K.marque('phrase');
+      },
+      decrire: {
+        courbe: 'La courbe de h(x) = x³ + 3x pour x ≤ 0, en cyan (la partie x > 0, 2x ln x − 2x, en pâle) ; O allumé.',
+        taux: 'Écrit : pour x < 0, (h(x) − h(0))/(x − 0) = (x³ + 3x)/x = x² + 3.',
+        m1: 'M se place en x = −1 ; la sécante (OM) en violet ; dans le tableau : pente 4.',
+        m2: 'M glisse en x = −0,5 : la sécante pivote, pente 3,25.',
+        m3: 'M glisse en x = −0,1 : pente 3,01.',
+        fige: 'La sécante se fige sur la demi-droite orange de pente 3, tracée seulement pour x ≤ 0.',
+        limite: 'Écrit : x → 0⁻, x² + 3 → 3 ; encadré vert : h′_g(0) = 3.',
+        phrase: 'Écrit : h dérivable à gauche en 0 ; demi-tangente à gauche en O, de pente 3.',
+      },
+      motifs: { m1: 'M en −1, pente 4', m2: 'pente 3,25', m3: 'pente 3,01', fige: 'la demi-tangente de pente 3' },
+      finale: 'h′_g(0) = lim (x² + 3) = 3 : demi-tangente à gauche en O de pente 3.',
+    },
+
+    /* ── 2022 rattrapage, 6.a ────────────────────────────────────── */
+    paire_2022r: {
+      titre: '2022 R : g(x) = f(|x|) est paire',
+      dessiner(c, K) {
+        K.titre('2022 R — 6.a : g(x) = f(|x|) est paire');
+        const f = (x) => (x <= 0 ? 0 : x ** 4 * (LN(x) - 1) ** 2), g = (x) => f(Math.abs(x)), X2 = 2, F2 = f(2);
+        const O = { x0: 30, y0: 70, w: 350, h: 300, xmin: -3.4, xmax: 3.4, ymin: -0.7, ymax: 3.2,
+          gx: [[-3, '−3'], [-1, '−1'], [1, '1'], [3, '3']], gy: [[1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O);
+        K.anime(1.2, (p) => K.courbePart(G, f, 0, 3.27, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(2.75), G.Y(2.75), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // ① D_g = ℝ, symétrique par rapport à 0
+        c.pause(.3);
+        K.anime(1, (p) => c.ligne(G.X(-3.3 * p), G.Y(0), G.X(3.3 * p), G.Y(0), { couleur: 'violet', largeur: 5 }));
+        let y = K.lignes(XT, 100, [
+          { t: 'D_g = ℝ : si x ∈ ℝ, −x ∈ ℝ', couleur: 'violet', taille: 19, moment: 'domaine' },
+        ], 36);
+        // ② x et −x
+        c.pause(.3);
+        K.rond(G, X2, 0, true, 'jaune'); K.rond(G, -X2, 0, true, 'jaune');
+        c.texte('x', G.X(X2) - 4, G.Y(0) + 40, { couleur: 'jaune', taille: 19 });
+        c.texte('−x', G.X(-X2) - 12, G.Y(0) + 40, { couleur: 'jaune', taille: 19 });
+        K.marque('x_moins_x');
+        // ③ les images
+        c.pause(.3);
+        y = K.lignes(XT, y + 4, [
+          { t: 'g(−x) = f(|−x|)', couleur: 'blanc', taille: 19 },
+          { t: '= f(|x|)   car |−x| = |x|', couleur: 'blanc', taille: 19, pause: .3 },
+          { t: '= g(x)', couleur: 'jaune', taille: 19, pause: .3, moment: 'images' },
+        ], 34);
+        c.texte('ex. : g(−2) = f(2) = g(2) ≈ 1,5', XT, y + 2, { couleur: 'faible', taille: 17 });
+        // ④ les deux points à la même hauteur
+        c.pause(.3);
+        K.anime(.8, (p) => { for (const s of [1, -1]) c.ligne(G.X(s * X2), G.Y(0), G.X(s * X2), G.Y(F2 * p), { couleur: 'jaune', largeur: 1.4, pointille: [5, 5] }); });
+        K.rond(G, X2, F2, true, 'jaune'); K.rond(G, -X2, F2, true, 'jaune');
+        c.ligne(G.X(-X2), G.Y(F2), G.X(X2), G.Y(F2), { couleur: 'jaune', largeur: 1.6, pointille: [8, 5] });
+        c.ligne(G.X(-1), G.Y(F2) - 6, G.X(-1), G.Y(F2) + 6, { couleur: 'jaune', largeur: 2 });
+        c.ligne(G.X(1), G.Y(F2) - 6, G.X(1), G.Y(F2) + 6, { couleur: 'jaune', largeur: 2 });
+        K.marque('miroir');
+        // ⑤ x glisse : le point symétrique suit en miroir et trace (C_g)
+        c.pause(.3);
+        K.anime(2.6, (p) => {
+          const x = 0.02 + 3.25 * p;
+          K.courbe(G, g, -x, 0, { couleur: 'vert', largeur: 2.8, duree: 0 });
+          if (p < 1) { K.rond(G, x, g(x), true, 'orange'); K.rond(G, -x, g(x), true, 'orange'); c.ligne(G.X(-x), G.Y(g(x)), G.X(x), G.Y(g(x)), { couleur: 'orange', largeur: 1.2, pointille: [5, 5] }); }
+        });
+        c.texte('(C_g)', G.X(-2.5), G.Y(2.6), { couleur: 'vert', taille: 18 });
+        K.marque('glisse');
+        c.pause(.3);
+        cadreVert(c, 'g est paire : (C_g) symétrique / (Oy)', XT, y + 52, 19);
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, '⚠ d’abord : x ∈ D_g ⇒ −x ∈ D_g', XT, y + 98);
+        K.marque('piege');
+      },
+      decrire: {
+        courbe: 'La courbe (C) de f sur [0 ; +∞[ en cyan.',
+        domaine: 'L’axe des abscisses se colore en violet : D_g = ℝ, symétrique par rapport à 0 (si x ∈ ℝ, −x ∈ ℝ).',
+        x_moins_x: 'Un point x = 2 s’allume sur l’axe, et son symétrique −x = −2.',
+        images: 'Écrit : g(−x) = f(|−x|) = f(|x|) = g(x) ; exemple g(−2) = f(2) = g(2) ≈ 1,5.',
+        miroir: 'Les deux points (2 ; g(2)) et (−2 ; g(−2)) se placent à la même hauteur, reliés par un segment horizontal coupé en son milieu par (Oy).',
+        glisse: 'x glisse de 0 à 3,3 : le point symétrique suit en miroir et trace la moitié gauche de (C_g) en vert.',
+        conclusion: 'Encadré vert : g est paire, (C_g) symétrique par rapport à (Oy).',
+        piege: 'En rose : vérifier d’abord que −x ∈ D_g.',
+      },
+      motifs: { domaine: 'D_g = ℝ', x_moins_x: 'x et −x', images: 'g(−x) = g(x)', miroir: 'les deux points à la même hauteur', glisse: 'le miroir de (Oy)' },
+      finale: 'Pour tout x ∈ ℝ, −x ∈ ℝ et g(−x) = f(|−x|) = f(|x|) = g(x) : g est paire.',
+    },
+
+    /* ── 2023 normale, 3.a ───────────────────────────────────────── */
+    fprime_2023n: {
+      titre: '2023 N : du tableau de f′ au sens de variation de f',
+      dessiner(c, K) {
+        K.titre('2023 N — 3.a : le signe de f′, puis f');
+        const fp = (x) => 2 * (1 - x + x * LN(x)) / (x * x), BE = 4.9;
+        // le tableau de variations de f′ (donné par le sujet)
+        const TX = 30, TY = 74, CX = [128, 200, 272, 346];
+        grilleTab(c, TX, TY, 350, 78, 62);
+        c.texte('x', TX + 30, TY, { couleur: 'blanc', taille: 18, align: 'center' });
+        [['0', 0], ['1', 1], ['β', 2], ['+∞', 3]].forEach(([s, i]) => c.texte(s, CX[i], TY, { couleur: 'blanc', taille: 18, align: 'center' }));
+        c.texte("f'(x)", TX + 30, TY + 46, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('+∞', CX[0], TY + 34, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte("f'(β)", CX[2], TY + 34, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('0', CX[3], TY + 68, { couleur: 'blanc', taille: 17, align: 'center' });
+        if (!K.vu('minimum')) c.texte('?', CX[1], TY + 68, { couleur: 'orange', taille: 18, align: 'center' });
+        c.repere('tableau_fp', TX, TY - 22, 350, 100, 'le tableau de variations de f′');
+        K.marque('tableau');
+        const O = { x0: 40, y0: 200, w: 330, h: 190, xmin: -0.3, xmax: 8.2, ymin: -0.15, ymax: 1.3,
+          gx: [[1, '1'], [BE, 'β'], [8, '8']], gy: [[0.5, '0,5'], [1, '1']] };
+        const G = K.axes(O);
+        // ① chaque flèche du tableau s'allume avec son morceau
+        const MORCEAUX = [[0.47, 1, [CX[0] + 14, TY + 30, CX[1] - 12, TY + 60]], [1, BE, [CX[1] + 12, TY + 60, CX[2] - 22, TY + 30]], [BE, 8.2, [CX[2] + 22, TY + 30, CX[3] - 12, TY + 60]]];
+        MORCEAUX.forEach(([a, b, fl], i) => {
+          c.pause(.25);
+          c.fleche(fl[0], fl[1], fl[2], fl[3], { couleur: 'cyan', largeur: 1.8, tete: 8 });
+          K.anime(1, (p) => K.courbePart(G, fp, a, b, p, { couleur: 'cyan' }));
+          K.marque('morceau_' + (i + 1));
+        });
+        c.texte("C_{f'}", G.X(0.55), G.Y(1.18), { couleur: 'cyan', taille: 17 });
+        // ② le minimum (1 ; f′(1))
+        c.pause(.3);
+        K.rond(G, 1, 0, true, 'jaune');
+        c.texte('0', CX[1], TY + 68, { couleur: 'jaune', taille: 19, align: 'center' });
+        let y = K.lignes(XT, 100, [
+          { t: "f'(1) = ⟦2(1 − 1 + 1 × ln 1)|1²⟧ = 0", couleur: 'jaune', taille: 19, moment: 'minimum', inter: 46 },
+          { t: "minimum de f' : f'(x) ≥ f'(1) = 0", couleur: 'blanc', taille: 18, pause: .3 },
+        ], 34);
+        // ③ la zone au-dessus de l'axe
+        c.pause(.3);
+        K.anime(1, (p) => K.zone(G, fp, 0, 0.47, 0.47 + (8.2 - 0.47) * p, { couleur: 'vert', alpha: .2 }));
+        y = K.lignes(XT, y, [{ t: "f' ≥ 0, nulle seulement en 1", couleur: 'vert', taille: 18, moment: 'zone' }], 34);
+        // ④ le tableau de f
+        const FY = y + 18, FX = [XT + 100, XT + 175, XT + 250];
+        c.pause(.4);
+        grilleTab(c, XT, FY, 280, 110, 62);
+        c.ligne(XT, FY + 44, XT + 280, FY + 44, { couleur: 'faible', largeur: 1.2, duree: .1 });
+        c.texte('x', XT + 30, FY, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('0', FX[0], FY, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('1', FX[1], FY, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('+∞', FX[2], FY, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte("f'(x)", XT + 30, FY + 34, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('+', (FX[0] + FX[1]) / 2, FY + 34, { couleur: 'vert', taille: 22, align: 'center' });
+        c.texte('0', FX[1], FY + 34, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('+', (FX[1] + FX[2]) / 2, FY + 34, { couleur: 'vert', taille: 22, align: 'center' });
+        c.texte('f(x)', XT + 30, FY + 82, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('−∞', FX[0], FY + 102, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.texte('+∞', FX[2], FY + 64, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.fleche(FX[0] + 18, FY + 96, FX[2] - 20, FY + 66, { couleur: 'vert', largeur: 2 });
+        c.texte('(1.c)', FX[0] - 4, FY + 126, { couleur: 'faible', taille: 15, align: 'center' });
+        c.texte('(1.d)', FX[2] + 4, FY + 126, { couleur: 'faible', taille: 15, align: 'center' });
+        c.repere('tableau_f', XT - 4, FY - 22, 290, 152, 'le tableau de variations de f');
+        K.marque('tableau_f');
+        c.pause(.3);
+        cadreVert(c, 'f strictement croissante sur ]0 ; +∞[', XT, FY + 166, 18);
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, "⚠ f'(1) = 0 en un seul point : f reste strictement croissante", XT, FY + 206);
+        K.marque('piege');
+      },
+      decrire: {
+        tableau: 'En haut, le tableau de variations de f′ donné par le sujet : x : 0, 1, β, +∞ ; f′ : +∞, ?, f′(β), 0.',
+        morceau_1: 'Sous le tableau, la courbe de f′ se trace sur ]0 ; 1] en descendant, avec la première flèche du tableau.',
+        morceau_2: 'Elle remonte de 1 à β (≈ 4,9), avec la deuxième flèche.',
+        morceau_3: 'Elle redescend vers 0 après β sans toucher l’axe, avec la troisième flèche.',
+        minimum: 'Le point (1 ; 0) s’allume : f′(1) = 2(1 − 1 + 1 × ln 1)/1² = 0, le « ? » du tableau devient 0 ; c’est le minimum de f′.',
+        zone: 'La zone entre la courbe de f′ et l’axe se colore en vert : f′ ≥ 0, nulle seulement en 1.',
+        tableau_f: 'À droite, le tableau de f se remplit : f′ positive avec 0 en 1, flèche montante de −∞ (1.c) à +∞ (1.d).',
+        conclusion: 'Encadré vert : f strictement croissante sur ]0 ; +∞[.',
+        piege: 'En rose : f′ s’annule en un seul point, f reste strictement croissante.',
+      },
+      motifs: { tableau: 'le tableau de f′', minimum: 'f′(1) = 0', zone: 'f′ ≥ 0', tableau_f: 'le tableau de f' },
+      finale: 'f′(x) ≥ f′(1) = 0, nulle seulement en 1 : f est strictement croissante sur ]0 ; +∞[, de −∞ à +∞.',
+    },
+
+    /* ── 2023 normale, 4.a ───────────────────────────────────────── */
+    signe_2023n: {
+      titre: '2023 N : le signe de g(x) = f(x) − x lu sur (C_g)',
+      dessiner(c, K) {
+        K.titre('2023 N — 4.a : le signe de g sur (C_g)');
+        const g = (x) => 2 - 2 / x + (1 - LN(x)) ** 2 - x, AL = 0.3178, X0 = 0.17, X1 = 5.2;
+        const O = { x0: 40, y0: 70, w: 340, h: 300, xmin: -0.25, xmax: 5.4, ymin: -2.5, ymax: 0.8,
+          gx: [[2, '2'], [3, '3'], [4, '4'], [5, '5']], gy: [[-2, '−2'], [-1, '−1']] };
+        const G = K.axes(O);
+        K.anime(1.4, (p) => K.courbePart(G, g, X0, X1, p, { couleur: 'cyan' }));
+        c.texte('(C_g)', G.X(4.1), G.Y(-1.9), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // ① α, ② 1
+        c.pause(.3);
+        K.rond(G, AL, 0, true, 'orange');
+        c.ligne(G.X(AL) + 3, G.Y(0) + 8, G.X(0.5), G.Y(-0.72), { couleur: 'orange', largeur: 1.2, pointille: [4, 4], duree: .2 });
+        c.texte('α ≈ 0,3', G.X(0.45), G.Y(-0.72) + 20, { couleur: 'orange', taille: 17 });
+        K.marque('alpha');
+        c.pause(.3);
+        K.rond(G, 1, 0, true, 'orange');
+        c.texte('1', G.X(1) + 8, G.Y(0) - 10, { couleur: 'orange', taille: 18 });
+        K.marque('un');
+        // ③ un point glisse : vert au-dessus, orange en dessous
+        c.pause(.3);
+        K.anime(3.2, (p) => {
+          const x = X0 + (X1 - X0) * p;
+          K.courbe(G, g, X0, Math.min(x, AL), { couleur: 'orange', largeur: 3.6, duree: 0 });
+          if (x > AL) K.courbe(G, g, AL, Math.min(x, 1), { couleur: 'vert', largeur: 3.6, duree: 0 });
+          if (x > 1) K.courbe(G, g, 1, x, { couleur: 'orange', largeur: 3.6, duree: 0 });
+          if (p < 1) c.point(G.X(x), G.Y(g(x)), 5, 'jaune');
+        });
+        K.zone(G, g, 0, AL, 1, { couleur: 'vert', alpha: .3 });
+        c.texte('g(x) ≥ 0', G.X(0.55), G.Y(0.62), { couleur: 'vert', taille: 18 });
+        c.texte('g(x) ≤ 0', G.X(2.3), G.Y(-2.15), { couleur: 'orange', taille: 18 });
+        K.marque('couleurs');
+        // ④ le tableau de signe, case par case
+        const TY = 130, CX = [XT + 96, XT + 146, XT + 196, XT + 252];
+        c.pause(.4);
+        grilleTab(c, XT, TY, 280, 50);
+        c.texte('x', XT + 30, TY, { couleur: 'blanc', taille: 18, align: 'center' });
+        [['0', 'blanc'], ['α', 'orange'], ['1', 'orange'], ['+∞', 'blanc']].forEach(([s, col], i) => c.texte(s, CX[i], TY, { couleur: col, taille: 18, align: 'center' }));
+        c.texte('g(x)', XT + 30, TY + 36, { couleur: 'blanc', taille: 18, align: 'center' });
+        K.marque('tableau');
+        const CASES = [['−', (CX[0] + CX[1]) / 2, 'orange'], ['0', CX[1], 'jaune'], ['+', (CX[1] + CX[2]) / 2, 'vert'], ['0', CX[2], 'jaune'], ['−', (CX[2] + CX[3]) / 2, 'orange']];
+        CASES.forEach(([s, x, col], i) => { c.pause(.3); c.texte(s, x, TY + 36, { couleur: col, taille: s === '0' ? 18 : 24, align: 'center' }); K.marque('case_' + (i + 1)); });
+        c.repere('signe', XT - 4, TY - 24, 290, 72, 'le tableau de signe de g');
+        c.pause(.3);
+        let y = K.lignes(XT, TY + 100, [
+          { t: 'g(x) ≥ 0 sur [α ; 1]', couleur: 'vert', taille: 19 },
+          { t: 'g(x) ≤ 0 sur ]0 ; α] ∪ [1 ; +∞[', couleur: 'orange', taille: 19 },
+        ], 34);
+        c.rect(XT - 8, TY + 76, 300, 72, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, '⚠ le signe de g, pas ses variations :', XT, y + 30);
+        piege(c, 'on regarde la hauteur, pas la pente', XT + 20, y + 56, 320);
+        K.marque('piege');
+      },
+      decrire: {
+        courbe: 'La courbe (C_g) de g(x) = f(x) − x sur ]0 ; 5], en cyan.',
+        alpha: 'Le zéro α ≈ 0,3 s’allume sur l’axe des abscisses.',
+        un: 'Le zéro 1 s’allume.',
+        couleurs: 'Un point glisse sur la courbe : le morceau entre α et 1, au-dessus de l’axe, devient vert (« g(x) ≥ 0 ») ; les morceaux sur ]0 ; α] et [1 ; +∞[, en dessous, orange (« g(x) ≤ 0 »).',
+        tableau: 'À droite, le tableau de signe de g : x : 0, α, 1, +∞.',
+        case_1: 'Première case : « − » en orange sur ]0 ; α[.',
+        case_2: '« 0 » en α.',
+        case_3: '« + » en vert sur ]α ; 1[.',
+        case_4: '« 0 » en 1.',
+        case_5: '« − » en orange sur ]1 ; +∞[.',
+        conclusion: 'Encadré vert : g(x) ≥ 0 sur [α ; 1] ; g(x) ≤ 0 sur ]0 ; α] ∪ [1 ; +∞[.',
+        piege: 'En rose : on lit le signe (la hauteur), pas les variations.',
+      },
+      motifs: { alpha: 'le zéro α', un: 'le zéro 1', couleurs: 'les couleurs au-dessus / en dessous', tableau: 'le tableau de signe' },
+      finale: 'g(x) ≥ 0 sur [α ; 1] et g(x) ≤ 0 sur ]0 ; α] ∪ [1 ; +∞[.',
+    },
+
+    /* ── 2023 rattrapage, 2.c ────────────────────────────────────── */
+    tangente_2023r: {
+      titre: '2023 R : f dérivable en 2, f′(2) = 0',
+      dessiner(c, K) {
+        K.titre("2023 R — 2.c : f dérivable en 2 et f'(2) = 0");
+        const f = (x) => (x <= 2 ? (x - 1) ** 2 * EX(x * (2 - x)) : 1 + (x - 2) ** 2 * LN(x - 2));
+        const O = { x0: 40, y0: 70, w: 340, h: 300, xmin: -0.3, xmax: 3.7, ymin: -0.4, ymax: 2.1,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[1, '1'], [2, '2']] };
+        const G = K.axes(O);
+        K.anime(1.4, (p) => K.courbePart(G, f, O.xmin, 3.65, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(3.2), G.Y(1.75), { couleur: 'cyan', taille: 18 });
+        // ① A(2 ; 1)
+        c.pause(.3);
+        K.rond(G, 2, 1, true, 'jaune');
+        c.texte('A(2 ; 1)', G.X(2) - 30, G.Y(1) - 30, { couleur: 'jaune', taille: 17 });
+        K.marque('point_A');
+        const sec = (x) => { const m = (f(x) - 1) / (x - 2); droite(c, G, m, 1 - 2 * m, { couleur: 'violet', largeur: 2, x0: 0.6, x1: 3.5 }); c.point(G.X(x), G.Y(f(x)), 5, 'jaune'); };
+        // ② d'abord par la gauche (rappel 2.b)
+        c.pause(.3);
+        K.anime(2, (p) => { if (p < 1) sec(1.4 + 0.58 * p); });
+        tangente(c, G, 2, 1, 0, { seulementGauche: true, demi: 70 });
+        c.texte("à gauche (2.b) : f'_g(2) = 0", XT, 100, { couleur: 'faible', taille: 18 });
+        K.marque('gauche');
+        // ③ puis par la droite : le taux pour trois valeurs
+        const T = 19, TY = 196;
+        c.pause(.3);
+        c.texte('x > 2 :  ⟦f(x) − f(2)|x − 2⟧ = (x − 2) ln(x − 2)', XT, 146, { couleur: 'blanc', taille: T });
+        grilleTab(c, XT, TY, 250, 96, 80);
+        c.texte('x', XT + 40, TY, { couleur: 'jaune', taille: 18, align: 'center' });
+        c.texte('taux', XT + 160, TY, { couleur: 'violet', taille: 18, align: 'center' });
+        K.marque('taux');
+        const PTS = [[2.5, '2,5', '−0,35'], [2.1, '2,1', '−0,23'], [2.01, '2,01', '−0,05']];
+        let xm = 3.3; const DEB = [];
+        PTS.forEach(([x, sx, sp], i) => {
+          c.pause(.3);
+          DEB[i] = c.cur;
+          const a = xm; K.anime(1.2, (p) => { if (p < 1) sec(a + (x - a) * p); });
+          xm = x;
+          c.texte(sx, XT + 40, TY + 32 + 28 * i, { couleur: 'jaune', taille: 18, align: 'center' });
+          c.texte(sp, XT + 160, TY + 32 + 28 * i, { couleur: 'violet', taille: 19, align: 'center' });
+          K.marque('d' + (i + 1));
+        });
+        const tour = ['d1', 'd2', 'd3'].filter((n) => K.vu(n)).length;
+        if (tour > 0 && !K.vu('tangente') && (tour === 3 || !(c.t >= DEB[tour]))) c.direct(() => sec(PTS[tour - 1][0]));
+        // ④ la limite usuelle, entourée
+        c.pause(.4);
+        const s = 't = x − 2 → 0⁺ :  t ln t → 0';
+        c.texte(s, XT, TY + 136, { couleur: 'jaune', taille: T });
+        c.rect(XT + W(c, 't = x − 2 → 0⁺ :  ', T) - 6, TY + 136 - T - 3, W(c, 't ln t → 0', T) + 12, T + 12, { couleur: 'jaune', arrondi: 9, largeur: 1.6 });
+        c.texte("f'_d(2) = 0 = f'_g(2)", XT, TY + 176, { couleur: 'blanc', taille: T });
+        K.marque('limite');
+        // ⑤ les deux demi-tangentes coïncident : la tangente y = 1
+        c.pause(.3);
+        K.anime(1, (p) => c.ligne(G.X(2 - 1.3 * p), G.Y(1), G.X(2 + 1.3 * p), G.Y(1), { couleur: 'orange', largeur: 3 }));
+        c.texte('y = 1', G.X(3.0), G.Y(1) + 24, { couleur: 'orange', taille: 17 });
+        K.marque('tangente');
+        c.pause(.3);
+        cadreVert(c, "f'(2) = 0 : tangente horizontale y = 1", XT, TY + 222, 18);
+        K.marque('conclusion');
+        c.pause(.3);
+        piege(c, "⚠ f'(2) = 0 : tangente horizontale, pas verticale", XT, TY + 262);
+        K.marque('piege');
+      },
+      decrire: {
+        point_A: 'La courbe (C) en cyan ; le point A(2 ; f(2)) = A(2 ; 1) s’allume.',
+        gauche: 'M arrive d’abord par la gauche : la sécante (AM) en violet pivote jusqu’à l’horizontale ; demi-tangente à gauche horizontale, écrit f′_g(2) = 0 (2.b).',
+        taux: 'Écrit : pour x > 2, (f(x) − f(2))/(x − 2) = (x − 2) ln(x − 2) ; un tableau x | taux.',
+        d1: 'M arrive par la droite, en x = 2,5 : taux −0,35.',
+        d2: 'M en x = 2,1 : taux −0,23.',
+        d3: 'M en x = 2,01 : taux −0,05 ; la sécante est presque horizontale.',
+        limite: 'Écrit : t = x − 2 → 0⁺, t ln t → 0 (limite usuelle entourée) ; f′_d(2) = 0 = f′_g(2).',
+        tangente: 'Les deux demi-tangentes coïncident : la tangente horizontale y = 1 se trace en entier en orange.',
+        conclusion: 'Encadré vert : f′(2) = 0, tangente horizontale y = 1.',
+        piege: 'En rose : f′(2) = 0 donne une tangente horizontale, pas verticale.',
+      },
+      motifs: { point_A: 'le point A(2 ; 1)', gauche: 'la demi-tangente à gauche', d3: 'M tout près de A par la droite', limite: 't ln t → 0', tangente: 'la tangente y = 1' },
+      finale: 'f′_d(2) = f′_g(2) = 0 : f est dérivable en 2, f′(2) = 0, tangente horizontale y = 1 en A(2 ; 1).',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le national au tableau : myographe, chaleur et ATP — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/role_muscle_strie_squelettique-tableau/muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une question du national rejouée : des muscles montés sur myographe, leurs enregistrements, l’intérieur de la fibre et de la mitochondrie, les valeurs du sujet qui s’écrivent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours svt_ch2_role_muscle_strie_squelettique : explications des questions du national
+ * (myographe, chaleur, structures de la fibre). Valeurs des sujets (backend/data/exams/svt/<année>/exam.json et figures) :
+ *   ?vue=trois_muscles  2020 R, ex. 1, q. 2 (documents 2 et 3) — excitation, m3_arret, duree, jauges, compare2, compare3, reactions
+ *   ?vue=cyanure        2021 R, ex. 1, q. 1 et 4 (document 1) — excitations, plateaux, amplitudes, hypothese, zoom, verification
+ *   ?vue=definitions    2021 N, 1re partie, q. 1 — fibre, sphere, atp, actomyosine, definitions
+ *   ?vue=couples        2021 N, 1re partie, q. 4 — secousse, pc, retardee, co2, gradient, couples
+ * Moteur : Etapes.lancer ; outils : ajouts.js (window.NatMuscle) ; objets : lexique partagé.
+ */
+const N = window.NatMuscle, Lx = window.Lexique, MG = window.Molecules, MP = window.MoleculesPeintes;
+const { part, doux, fr } = N;
+const TAU = Math.PI * 2;
+const E = (c, k, nom, t, fn) => { if (k.ecrit(c, nom, t)) fn(); };
+const titre = (c, k, s) => E(c, k, 'titre', 0, () => c.texte(s, 14, 28, { couleur: 'jaune', taille: 19, max: 730 }));
+
+/* Peintures propres à cette page */
+// un muscle de grenouille suspendu à une pince ; k (0..1) = raccourcissement ; renvoie le bas du muscle
+function muscle(x, cx, y0, L, k) {
+  x.save();
+  x.fillStyle = '#94a3b8'; x.fillRect(cx - 14, y0, 28, 7);
+  const l = L * (1 - .18 * k), g = x.createRadialGradient(cx - 3, y0 + 7 + l * .4, 2, cx, y0 + 7 + l / 2, l / 2);
+  g.addColorStop(0, '#f87171'); g.addColorStop(1, '#7f1d1d');
+  x.fillStyle = g; x.beginPath(); x.ellipse(cx, y0 + 7 + l / 2, 8 + 2 * k, l / 2, 0, 0, TAU); x.fill();
+  x.strokeStyle = 'rgba(255,230,230,.35)'; x.lineWidth = 1; for (const d of [-3, 0, 3]) { x.beginPath(); x.moveTo(cx + d, y0 + 10); x.lineTo(cx + d, y0 + 4 + l); x.stroke(); }
+  x.restore(); return y0 + 7 + l;
+}
+// le cylindre enregistreur (papier) : rect x, y, w, h ; f(s) = hauteur 0..1 de la trace pour s de 0 à s1
+function cylindre(x, x0, y0, w, h, f, s1) {
+  x.save(); const g = x.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, '#cbd5e1'); g.addColorStop(.5, '#f8fafc'); g.addColorStop(1, '#cbd5e1');
+  x.fillStyle = g; x.beginPath(); x.roundRect(x0, y0, w, h, 6); x.fill();
+  x.strokeStyle = '#1c1917'; x.lineWidth = 1.8; x.beginPath();
+  const n = Math.max(1, Math.floor(160 * s1)); for (let i = 0; i <= n; i++) { const s = i / 160, px = x0 + 6 + s * (w - 12), py = y0 + h - 8 - f(s) * (h - 20); i ? x.lineTo(px, py) : x.moveTo(px, py); }
+  x.stroke(); x.restore();
+}
+// un éclair d'excitation (jaune)
+function eclair(x, cx, cy, s = 1) {
+  x.save(); x.fillStyle = '#fde047'; x.beginPath(); x.moveTo(cx + 2 * s, cy - 9 * s); x.lineTo(cx - 4 * s, cy + 1 * s); x.lineTo(cx, cy + 1 * s); x.lineTo(cx - 2 * s, cy + 9 * s); x.lineTo(cx + 4 * s, cy - 1 * s); x.lineTo(cx, cy - 1 * s); x.closePath(); x.fill(); x.restore();
+}
+// la roue du cycle de Krebs (arc fléché qui tourne)
+function roue(x, cx, cy, r, ang, coul = '#facc15') {
+  x.save(); x.strokeStyle = coul; x.lineWidth = 2.4; x.beginPath(); x.arc(cx, cy, r, ang, ang + TAU * .82); x.stroke();
+  const a = ang + TAU * .82, px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, d = a + Math.PI / 2;
+  x.fillStyle = coul; x.beginPath(); x.moveTo(px + Math.cos(d) * 6, py + Math.sin(d) * 6); x.lineTo(px + Math.cos(d + 2.4) * 6, py + Math.sin(d + 2.4) * 6); x.lineTo(px + Math.cos(d - 2.4) * 6, py + Math.sin(d - 2.4) * 6); x.closePath(); x.fill(); x.restore();
+}
+// la membrane interne et sa chaîne : complexes I, III, IV, sphère pédonculée ; bloque = cyanure fixé sur le complexe IV
+function chaine(x, x0, y, w, t, bloque) {
+  Lx.membrane(x, x0, y, w, 18);
+  const X = [x0 + w * .14, x0 + w * .38, x0 + w * .6];
+  X.forEach((cx, i) => Lx.proteine(x, cx, y + 9, 26, 36, { couleur: [120, 90, 200] }));
+  Lx.spherePedonculee(x, x0 + w * .86, y + 9, 18, 1, { r: 11 });
+  const u = (t * .6) % 1;
+  if (!bloque) { Lx.electron(x, X[0] + (X[2] - X[0]) * u, y + 9, { r: 6 }); for (let i = 0; i < 6; i++) Lx.proton(x, x0 + 20 + i * (w - 40) / 5, y - 14, { r: 6.5 }); }
+  else { Lx.electron(x, X[2] - 24, y + 9, { r: 6 }); Lx.electron(x, X[1], y + 9, { r: 6 }); Lx.proton(x, x0 + 30, y - 14, { r: 6.5 }); Lx.bille(x, X[2], y - 22, 8, [244, 114, 182]); }
+  const na = bloque ? 1 : 3; for (let i = 0; i < na; i++) { const v = ((t * (bloque ? .25 : .9)) + i / na) % 1; MP.pastille(x, x0 + w * .86 + 16 + v * 34, y + 38 + i * 4, 'ATP', { r: 9, alpha: 1 - v * .5 }); }
+  return X;
+}
+
+/* ═══ 2020 R, exercice 1, question 2 : trois muscles et deux inhibiteurs (documents 2 et 3) ═══ */
+const troisMuscles = (() => {
+  const MO = { excitation: 1.2, m3_arret: 2.6, duree: 6.4, jauges: 8.6, compare2: 10.8, compare3: 13, reactions: 15.4 }, FIN = 16.4;
+  const BANDES = [58, 146, 234], S = t => part(t, 1, 6.2);
+  const trace = i => s => { if (s < .01) return s / .01; if (i < 2) return .92 + .05 * Math.sin(s * 300); return s < .03 ? .92 : Math.max(0, .92 * (1 - (s - .03) / .05)); };
+  const NOMS = [['muscle 1', 'témoin'], ['muscle 2', 'iodo-acétique'], ['muscle 3', '+ inhibiteur CK']];
+  const ATP = [[2, 2], [2, 2], [2, 0]], PC = [[1.5, 1.5], [1.5, .4], [1.5, 1.5]];
+  function dessiner(c, k) {
+    const t = k.t, s = S(t), j = doux(part(t, 7.4, 8.4));
+    titre(c, k, 'Trois muscles, deux inhibiteurs (2020 R, documents 2 et 3)');
+    c.direct(() => {
+      const x = c.ctx;
+      BANDES.forEach((y, i) => {
+        const h = t >= 1 ? trace(i)(s) : 0, actif = t >= 1 && t < 6.2 && h > .1;
+        const bas = muscle(x, 152, y + 2, 50, actif ? h : 0);
+        x.save(); x.strokeStyle = '#e2e8f0'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(152, bas); x.lineTo(152, y + 70); x.lineTo(186, y + 66 - 14 * (actif ? h : 0)); x.stroke(); x.restore();
+        if (actif && Math.floor(t * 6) % 2) eclair(x, 170, y + 24, .9);
+        cylindre(x, 186, y + 4, 174, 70, trace(i), t >= 1 ? s : 0);
+        MG.milieu(x, 372, y + 2, 190, 76, 'cytoplasme');
+        Lx.glucose(x, 400, y + 24, { echelle: .3 }); Lx.acidePyruvique(x, 486, y + 24, { echelle: .45 });
+        MP.pastille(x, 392, y + 56, 'PC', { r: 11 }); MP.pastille(x, 420, y + 56, 'ADP', { r: 11 }); MP.pastille(x, 488, y + 56, 'ATP', { r: 11 });
+        // jauges ATP et phosphocréatine : avant puis après la contraction
+        N.jauge(x, 574, y + 8, 16, 60, (ATP[i][0] + (ATP[i][1] - ATP[i][0]) * j) / 2.5, [250, 190, 60]);
+        N.jauge(x, 660, y + 8, 16, 60, (PC[i][0] + (PC[i][1] - PC[i][0]) * j) / 2.5, [160, 160, 170]);
+      });
+    });
+    E(c, k, 'tetes', .2, () => { c.texte('myogramme (3 min)', 190, 52, { couleur: 'faible', taille: 15 }); c.texte('dans la fibre', 376, 52, { couleur: 'faible', taille: 15 }); c.texte('ATP', 568, 52, { couleur: 'jaune', taille: 15 }); c.texte('PC', 656, 52, { couleur: 'faible', taille: 15 }); });
+    BANDES.forEach((y, i) => E(c, k, 'nom' + i, .3 + i * .2, () => {
+      c.texte(NOMS[i][0], 14, y + 30, { couleur: 'blanc', taille: 15 }); c.texte(NOMS[i][1], 14, y + 52, { couleur: i ? 'rose' : 'cyan', taille: 15, max: 122 });
+      c.fleche(418, y + 24, 458, y + 24, { couleur: 'jaune', largeur: 2, tete: 6 }); c.fleche(436, y + 56, 470, y + 56, { couleur: 'jaune', largeur: 2, tete: 6 });
+      c.repere('muscle_' + (i + 1), 10, y, 552, 80, NOMS[i].join(' : '));
+    }));
+    E(c, k, 'x2', 1, () => { for (const y of [146, 234]) c.texte('✕', 438, y + 30, { couleur: 'rose', taille: 22, align: 'center' }); });
+    E(c, k, 'x3', 1.2, () => c.texte('✕', 453, 234 + 62, { couleur: 'rose', taille: 22, align: 'center' }));
+    if (t >= MO.m3_arret - .4) E(c, k, 'arret', MO.m3_arret - .4, () => c.texte('quelques secondes', 14, 234 + 74, { couleur: 'rose', taille: 15 }));
+    if (t >= 6.2) E(c, k, 'duree', 6.2, () => { c.texte('3 min', 14, 58 + 74, { couleur: 'vert', taille: 15 }); c.texte('3 min', 14, 146 + 74, { couleur: 'vert', taille: 15 }); });
+    BANDES.forEach((y, i) => { if (t >= 7.4) E(c, k, 'val' + i, 8.4 + i * .1, () => {
+      c.texte(`${fr(ATP[i][0])}→${fr(ATP[i][1])}`, 594, y + 44, { couleur: i === 2 ? 'rose' : 'vert', taille: 15 });
+      c.texte(`${fr(PC[i][0])}→${fr(PC[i][1])}`, 680, y + 44, { couleur: i === 1 ? 'rose' : 'vert', taille: 15 });
+      c.repere('jauges_' + (i + 1), 568, y + 4, 182, 72, `${NOMS[i][0]} : ATP ${fr(ATP[i][0])} → ${fr(ATP[i][1])}, PC ${fr(PC[i][0])} → ${fr(PC[i][1])} mg/g`);
+    }); });
+    if (t >= MO.compare2 - .6) E(c, k, 'cadre', MO.compare2 - .6, () => c.rect(14, 322, 736, 92, { couleur: 'vert', largeur: 2, arrondi: 10 }));
+    if (t >= MO.compare2 - .4) E(c, k, 'c2', MO.compare2 - .4, () => { c.texte('2 : glycolyse bloquée → ATP gardé (2) grâce à la phosphocréatine (1,5 → 0,4) ; 3 min', 26, 344, { couleur: 'vert', taille: 15, max: 712 }); c.repere('compare2', 14, 326, 736, 24, 'muscle 2 comparé au témoin'); });
+    if (t >= MO.compare3 - .4) E(c, k, 'c3', MO.compare3 - .4, () => { c.texte('3 : glycolyse et créatine kinase bloquées → ATP 2 → 0, arrêt en quelques secondes', 26, 368, { couleur: 'vert', taille: 15, max: 712 }); c.repere('compare3', 14, 350, 736, 24, 'muscle 3 comparé au témoin'); });
+    if (t >= MO.reactions - .4) E(c, k, 'reac', MO.reactions - .4, () => { c.texte('C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O ;  C₆H₁₂O₆ → 2 C₃H₆O₃ ;  PC + ADP → C + ATP', 26, 396, { couleur: 'blanc', taille: 15, max: 712 }); c.repere('reactions', 14, 376, 736, 30, 'les réactions de renouvellement de l’ATP'); });
+  }
+  return { titre: 'Myographe : trois muscles et inhibiteurs des voies de l’ATP', fin: FIN, moments: MO, dessiner,
+    motifs: { excitation: 'les trois muscles reçoivent la même série d’excitations', m3_arret: 'le muscle 3 s’arrête au bout de quelques secondes', duree: 'les muscles 1 et 2 se contractent 3 min', jauges: 'ATP et phosphocréatine avant puis après (mg/g)', compare2: 'muscle 2 : l’ATP reste à 2, la phosphocréatine tombe de 1,5 à 0,4', compare3: 'muscle 3 : l’ATP tombe de 2 à 0, la phosphocréatine reste à 1,5', reactions: 'les réactions qui renouvellent l’ATP' },
+    voit: k => { const t = k.t, m = ['Trois muscles de grenouille sur myographe, reliés au même excitateur : 1 témoin, 2 dans l’acide iodo-acétique (glycolyse barrée), 3 avec en plus un inhibiteur de la créatine kinase (PC + ADP → ATP barrée).'];
+      if (t >= 2.6) m.push('Le myogramme du muscle 3 retombe au bout de quelques secondes.'); if (t >= 6.4) m.push('Muscles 1 et 2 : contraction pendant 3 min.');
+      if (t >= 8.6) m.push('Jauges (mg/g) : ATP 2→2, 2→2, 2→0 ; phosphocréatine 1,5→1,5, 1,5→0,4, 1,5→1,5.');
+      if (t >= 15.4) m.push('Réactions écrites : respiration, fermentation lactique, phosphocréatine + ADP → créatine + ATP.'); return m; },
+    conclusion: 'Muscle 2 : la phosphocréatine (1,5 → 0,4 mg/g) garde l’ATP à 2 mg/g pendant 3 min ; muscle 3 : sans glycolyse ni créatine kinase, l’ATP tombe à 0 et le muscle s’arrête en quelques secondes.',
+    texte: '2020 R documents 2 et 3 : contraction 3 min, 3 min, quelques secondes ; ATP (mg/g) 2/2, 2/2, 2/0 ; phosphocréatine 1,5/1,5, 1,5/0,4, 1,5/1,5.',
+    explication: [{ repere: 'muscle_2', texte: 'Le muscle 2.' }, { repere: 'jauges_2', texte: 'Sa phosphocréatine baisse.' }, { repere: 'muscle_3', texte: 'Le muscle 3.' }, { repere: 'jauges_3', texte: 'Son ATP tombe à 0.' }, { repere: 'reactions', texte: 'Les réactions.' }] };
+})();
+
+/* ═══ 2021 R, exercice 1, questions 1 et 4 : le cyanure (document 1) ═══ */
+const cyanure = (() => {
+  const MO = { excitations: 1.4, plateaux: 4, amplitudes: 6.4, hypothese: 8.6, zoom: 11.6, verification: 14.4 }, FIN = 15.4;
+  const Xm = ms => 330 + ms * .58, Yv = v => 210 - v * 2.4;
+  const f = (ms, v) => ms < 40 ? v * Math.sin(ms / 40 * Math.PI / 2) : ms <= 500 ? v : v * Math.exp(-(ms - 500) / 45);
+  function cuve(x, x0, y0, w, h, teinte) {
+    x.save(); x.fillStyle = teinte; x.fillRect(x0 + 3, y0 + h * .3, w - 6, h * .7 - 3);
+    x.strokeStyle = 'rgba(226,232,240,.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0, y0 + h); x.lineTo(x0 + w, y0 + h); x.lineTo(x0 + w, y0); x.stroke(); x.restore();
+  }
+  function dessiner(c, k) {
+    const t = k.t, ms = 700 * part(t, 1.2, 5);
+    titre(c, k, 'Le cyanure et le tétanos (2021 R, document 1)');
+    c.direct(() => {
+      const x = c.ctx;
+      N.appareil(x, 104, 52, 92, 30, 'excitateur', { coul: '#fde047', taille: 15 });
+      for (const [cx, v, teinte] of [[70, 57, 'rgba(56,189,248,.28)'], [230, 42, 'rgba(244,114,182,.28)']]) {
+        cuve(x, cx - 44, 96, 88, 110, teinte);
+        const h = t >= 1.2 && t < 5 ? f(ms, 1) : 0; muscle(x, cx, 100, 64, h * v / 57);
+        x.save(); x.strokeStyle = '#fde047'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx < 150 ? 120 : 180, 82); x.lineTo(cx, 130); x.stroke(); x.restore();
+        if (h > 0 && ms < 500 && Math.floor(t * 8) % 2) eclair(x, cx + 18, 140, .9);
+      }
+      if (t >= 9.6) {
+        MG.milieu(x, 20, 256, 352, 78, 'cytoplasme', doux(part(t, 9.6, 10.2))); MG.milieu(x, 392, 256, 352, 78, 'cytoplasme', doux(part(t, 9.6, 10.2)));
+        chaine(x, 30, 278, 300, t, false); chaine(x, 402, 278, 300, t, true);
+      }
+    });
+    E(c, k, 'cuves', .4, () => { c.texte('témoin', 70, 226, { couleur: 'cyan', taille: 16, align: 'center' }); c.texte('+ cyanure', 230, 226, { couleur: 'rose', taille: 16, align: 'center' }); });
+    N.axes(c, k, { id: 'myo', x: 330, y: 210, w: 420, h: 160, t: .6, gx: [[0, Xm(0)], [250, Xm(250)], [500, Xm(500)]], gy: [[0, Yv(0)], [20, Yv(20)], [40, Yv(40)], [60, Yv(60)]], ly: 'amplitude (UA)', lx: 't (ms)', lxDy: -8 });
+    c.direct(() => {
+      const x = c.ctx;
+      for (const [v, col, p] of [[57, '#22d3ee', false], [42, '#f472b6', true]]) {
+        if (t < 1.2) continue; x.save(); x.strokeStyle = col; x.lineWidth = 2.4; if (p) x.setLineDash([7, 5]); x.beginPath();
+        for (let m = 0; m <= ms; m += 4) { const px = Xm(m), py = Yv(f(m, v)); m ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); x.restore();
+      }
+    });
+    if (t >= 3) E(c, k, 'tet', 3.2, () => { c.texte('tétanos parfait', Xm(150), Yv(60) - 6, { couleur: 'jaune', taille: 16 }); c.repere('plateaux', Xm(40), Yv(60), Xm(500) - Xm(40), Yv(0) - Yv(60), 'les deux tétanos parfaits'); });
+    if (t >= 5.6) E(c, k, 'amp', 5.8, () => { c.texte('57', Xm(500) + 8, Yv(57) - 2, { couleur: 'cyan', taille: 17, gras: true }); c.texte('42', Xm(430), Yv(42) + 20, { couleur: 'rose', taille: 17, gras: true }); c.repere('amplitudes', Xm(500), Yv(60), 50, 60, 'amplitudes : 57 contre 42 UA'); });
+    if (t >= MO.hypothese - .6) E(c, k, 'hyp', MO.hypothese - .6, () => { c.texte('hypothèse :', 20, 246, { couleur: 'jaune', taille: 15 }); c.texte('le cyanure réduirait la production d’ATP par respiration → moins de ponts actomyosine', 108, 246, { couleur: 'blanc', taille: 15, max: 640 }); c.repere('hypothese', 14, 230, 736, 22, 'l’hypothèse'); });
+    if (t >= 10) E(c, k, 'z', 10.2, () => { c.texte('complexe IV', 210, 328, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('cyanure fixé', 582, 328, { couleur: 'rose', taille: 15, align: 'center' }); c.repere('zoom', 20, 256, 724, 78, 'la chaîne respiratoire : témoin et cyanure'); });
+    N.encadre(c, k, 'verification', ['hypothèse acceptée : cyanure fixé sur le complexe IV → chaîne respiratoire bloquée', '→ ATP par les voies anaérobies, faible rendement → amplitude 42 UA au lieu de 57'], MO.verification - .6, 20, 342, 730, { taille: 15 });
+  }
+  return { titre: 'Myographe : muscle témoin et muscle au cyanure', fin: FIN, moments: MO, dessiner,
+    motifs: { excitations: 'les deux muscles reçoivent la même série d’excitations (0 à 500 ms)', plateaux: 'deux tétanos parfaits', amplitudes: 'amplitude : 57 UA sans cyanure, 42 UA avec', hypothese: 'l’hypothèse : moins d’ATP par respiration', zoom: 'dans la mitochondrie : le cyanure fixé sur le complexe IV arrête la chaîne', verification: 'l’hypothèse est acceptée' },
+    voit: k => { const t = k.t, m = ['Deux muscles dans leurs cuves (témoin, cyanure) reliés au même excitateur ; myogramme tracé en ms.'];
+      if (t >= 4) m.push('Deux tétanos parfaits pendant les excitations (0 à 500 ms), puis relâchement.'); if (t >= 6.4) m.push('Plateaux : 57 UA (témoin), 42 UA (cyanure, pointillés).');
+      if (t >= 8.6) m.push('Hypothèse écrite : moins d’ATP par respiration.'); if (t >= 11.6) m.push('Chaîne respiratoire : électrons qui passent et 3 ATP chez le témoin ; cyanure fixé sur le complexe IV, électrons arrêtés, un seul ATP.'); return m; },
+    conclusion: 'Le cyanure se fixe sur le complexe IV et bloque la chaîne respiratoire : l’ATP vient des voies anaérobies, de faible rendement, d’où un tétanos de 42 UA au lieu de 57.',
+    texte: '2021 R document 1 : tétanos parfait pendant 500 ms ; plateau 57 UA sans cyanure, 42 UA avec cyanure (valeurs lues).',
+    explication: [{ repere: 'plateaux', texte: 'Deux tétanos parfaits.' }, { repere: 'amplitudes', texte: '57 contre 42.' }, { repere: 'hypothese', texte: 'L’hypothèse.' }, { repere: 'zoom', texte: 'Le complexe IV bloqué.' }, { repere: 'verification', texte: 'La vérification.' }] };
+})();
+
+/* ═══ 2021 N, 1re partie, question 1 : sphère pédonculée et complexe actomyosine ═══ */
+const definitions = (() => {
+  const MO = { fibre: 1.6, sphere: 4.6, atp: 7.4, actomyosine: 10.6, definitions: 13.6 }, FIN = 14.6;
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'Deux structures de la fibre musculaire (2021 N, question 1)');
+    c.direct(() => {
+      const x = c.ctx;
+      MP.fibre(x, 80, 60, 300, 70);
+      for (let i = 0; i < 4; i++) Lx.mitochondrie(x, 80 + (i % 2 ? 14 : -14), 92 + i * 56, 16, 8, { cretes: 3, graine: i, angle: Math.PI / 2 });
+      if (t >= 2.4) {
+        // zoom 1 : la membrane interne et la sphère pédonculée
+        MG.milieu(x, 260, 50, 490, 140, 'cytoplasme', doux(part(t, 2.4, 3)));
+        Lx.membrane(x, 270, 96, 470, 20);
+        Lx.spherePedonculee(x, 500, 106, 20, 1, { r: 14 });
+        for (let i = 0; i < 5; i++) Lx.proton(x, 300 + i * 40, 76, { r: 7 });
+        if (t >= 4.6) { const u = (t * .5) % 1; Lx.proton(x, 500, 80 + 40 * u, { r: 6, alpha: 1 - u * .3 }); }
+        if (t >= 5.6) { const u = (t * .45) % 1; if (u < .5) { MP.pastille(x, 430 + 50 * u, 160, 'ADP', { r: 11 }); MP.pastille(x, 456 + 40 * u, 172, 'Pi', { r: 8 }); } else MP.pastille(x, 520 + 80 * (u - .5), 160, 'ATP', { r: 12 }); }
+      }
+      if (t >= 8.4) {
+        // zoom 2 : l'actine et les têtes de myosine liées : le complexe actomyosine
+        MG.milieu(x, 260, 200, 490, 116, 'cytoplasme', doux(part(t, 8.4, 9)));
+        const dx = 10 * doux(part(t, 11, 12.4));
+        const g = MP.filamentFin(x, { X0: 270, x0: 276, x1: 740, y: 226, dx: -dx, pas: 12, r: 7, amp: 4, ouverture: 1, caFixe: 1, tnTous: 8, tnDecal: 4 });
+        MP.filamentEpais(x, 300, 720, 296, { h: 13 });
+        const lie = t >= 9.8, sites = g.sites.filter((s, i) => i % 3 === 1).slice(0, 5);
+        sites.forEach(s => { const B = { x: s.x + 24, y: 290 }; MP.tete(x, B, lie ? { x: s.x, y: s.y + 3 } : { x: s.x + 14, y: s.y + 22 }, -115 * Math.PI / 180, { L: 32, ry: 8, cou: 5 }); });
+      }
+    });
+    E(c, k, 'f', .4, () => { c.texte('fibre', 80, 330, { couleur: 'blanc', taille: 16, align: 'center' }); c.texte('mitochondries', 20, 352, { couleur: 'faible', taille: 15 }); c.repere('fibre', 40, 56, 80, 250, 'la fibre et ses mitochondries'); });
+    if (t >= 2.4) E(c, k, 'z1', 2.8, () => { c.fleche(110, 110, 256, 110, { couleur: 'faible', largeur: 1.4, tete: 7 }); c.texte('espace intermembranaire', 270, 66, { couleur: 'faible', taille: 15 }); c.texte('membrane interne', 590, 92, { couleur: 'faible', taille: 15 }); c.texte('matrice', 270, 180, { couleur: 'faible', taille: 15 }); });
+    if (t >= 4.4) E(c, k, 'sp', 4.4, () => { c.texte('sphère pédonculée', 530, 140, { couleur: 'jaune', taille: 16 }); c.repere('sphere', 470, 96, 260, 70, 'la sphère pédonculée'); });
+    if (t >= 7) E(c, k, 'a', 7.2, () => { c.texte('ADP + Pi → ATP', 600, 186, { couleur: 'jaune', taille: 15 }); c.repere('atp', 420, 146, 320, 44, 'ADP + Pi → ATP'); });
+    if (t >= 8.4) E(c, k, 'z2', 8.6, () => { c.fleche(110, 250, 256, 250, { couleur: 'faible', largeur: 1.4, tete: 7 }); c.texte('actine', 680, 214, { couleur: 'faible', taille: 15 }); c.texte('myosine', 680, 312, { couleur: 'faible', taille: 15 }); });
+    if (t >= 10) E(c, k, 'am', 10.2, () => { c.texte('complexe', 132, 280, { couleur: 'jaune', taille: 16 }); c.texte('actomyosine', 132, 300, { couleur: 'jaune', taille: 16 }); c.repere('actomyosine', 260, 200, 490, 116, 'le complexe actomyosine'); });
+    N.encadre(c, k, 'definitions', ['sphère pédonculée : structure protéique de la membrane interne', '   de la mitochondrie, qui catalyse ADP + Pi → ATP', 'complexe actomyosine : têtes de myosine liées à l’actine ;', '   il fait glisser les filaments : la contraction'], MO.definitions - .6, 150, 318, 600, { taille: 15 });
+  }
+  return { titre: 'Fibre en zoom : sphère pédonculée et complexe actomyosine', fin: FIN, moments: MO, dessiner,
+    motifs: { fibre: 'la fibre et ses mitochondries', sphere: 'la sphère pédonculée dans la membrane interne, traversée par les H⁺', atp: 'elle fabrique l’ATP à partir de l’ADP et du Pi', actomyosine: 'les têtes de myosine se lient à l’actine : le complexe actomyosine, qui fait glisser les filaments', definitions: 'les deux définitions' },
+    voit: k => { const t = k.t, m = ['Une fibre musculaire et ses mitochondries.'];
+      if (t >= 4.6) m.push('Zoom 1 : membrane interne, sphère pédonculée traversée par les H⁺.'); if (t >= 7.4) m.push('ADP + Pi → ATP au niveau de la sphère.');
+      if (t >= 10.6) m.push('Zoom 2 : les têtes de myosine (bleues) se lient à l’actine : complexe actomyosine, glissement.'); return m; },
+    conclusion: 'Sphère pédonculée : structure protéique de la membrane interne mitochondriale qui synthétise l’ATP (ADP + Pi → ATP) ; complexe actomyosine : actine liée aux têtes de myosine, responsable de la contraction.',
+    texte: '2021 N question 1 : définir la sphère pédonculée (membrane interne, ATP synthase) et le complexe actomyosine (liaison actine-myosine, contraction).',
+    explication: [{ repere: 'sphere', texte: 'La sphère pédonculée.' }, { repere: 'atp', texte: 'Elle fabrique l’ATP.' }, { repere: 'actomyosine', texte: 'Le complexe actomyosine.' }, { repere: 'definitions', texte: 'Les définitions.' }] };
+})();
+
+/* ═══ 2021 N, 1re partie, question 4 : chaleurs et réactions (couples) ═══ */
+const couples = (() => {
+  const MO = { secousse: 1.8, pc: 4, retardee: 6.6, co2: 9.2, gradient: 11.6, couples: 14.2 }, FIN = 15.2;
+  const Xc = s => 240 + s * 120, Yc = q => 180 - q * 110;
+  const chal = s => s < .1 ? Math.sin(s / .1 * Math.PI) * .95 + (s > .05 ? .1 : 0) : (s < .25 ? .1 : .1 + .2 * Math.sin((s - .25) / 3.5 * Math.PI)) * (s < 3.75 ? 1 : 0);
+  function dessiner(c, k) {
+    const t = k.t, k1 = Math.max(0, Math.sin(part(t, 1, 1.8) * Math.PI));
+    titre(c, k, 'Chaleur initiale, chaleur retardée et réactions (2021 N, question 4)');
+    c.direct(() => {
+      const x = c.ctx;
+      muscle(x, 60, 56, 70, k1);
+      N.appareil(x, 96, 92, 112, 32, 'thermopile', { coul: '#fb923c', taille: 15 });
+      x.save(); x.strokeStyle = '#fb923c'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(68, 108); x.lineTo(96, 108); x.stroke(); x.restore();
+      // courbe de la chaleur (s en secondes, tracée de 0 à 4 s)
+      const s1 = 4 * part(t, 1, 8);
+      x.save(); x.strokeStyle = '#fb923c'; x.lineWidth = 2.4; x.beginPath();
+      for (let s = 0; s <= s1; s += .01) { const px = Xc(s), py = Yc(chal(s)); s ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); x.restore();
+      // panneau 1 : la phosphocréatine (chaleur initiale)
+      if (t >= 3) { MG.milieu(x, 20, 204, 200, 110, 'cytoplasme'); const u = (t * .5) % 1; MP.pastille(x, 60, 250, 'PC', { r: 13 }); MP.pastille(x, 96, 250, 'ADP', { r: 13 }); MP.pastille(x, 150 + 30 * u, 290, 'ATP', { r: 13 }); }
+      // panneau 2 : la matrice, le cycle de Krebs et le CO₂
+      if (t >= 8) { MG.milieu(x, 236, 204, 200, 110, 'cytoplasme'); Lx.mitochondrie(x, 326, 272, 80, 34, { cretes: 5 }); roue(x, 326, 272, 14, t * 2.6); const u = (t * .5) % 1; Lx.co2(x, 360 + 56 * u, 276 + 22 * u, { echelle: .8, alpha: 1 - u * .5 }); }
+      // panneau 3 : la membrane interne, la chaîne et le gradient de H⁺
+      if (t >= 10.4) { MG.milieu(x, 452, 204, 296, 110, 'cytoplasme'); chaine(x, 462, 264, 276, t, false); }
+    });
+    E(c, k, 'thermo', .4, () => { c.texte('muscle', 26, 160, { couleur: 'faible', taille: 15 }); });
+    N.axes(c, k, { id: 'chaleur', x: 240, y: 180, w: 500, h: 130, t: .6, gx: [[0, Xc(0)], [1, Xc(1)], [2, Xc(2)], [3, Xc(3)], [4, Xc(4)]], ly: 'chaleur dégagée', lx: 't (s)', lxDy: -8 });
+    if (t >= MO.secousse) E(c, k, 'ci', MO.secousse, () => { c.texte('chaleur initiale', Xc(.12) + 8, Yc(.85), { couleur: 'orange', taille: 15 }); c.repere('chaleur_initiale', Xc(0), Yc(1), 60, 110, 'la chaleur initiale'); });
+    if (t >= 3.2) E(c, k, 'pc_t', 3.4, () => { c.texte('2', 28, 226, { couleur: 'vert', taille: 18, gras: true }); c.texte('d : PC → ATP', 46, 226, { couleur: 'vert', taille: 15 }); c.fleche(118, 252, 150, 284, { couleur: 'jaune', largeur: 2, tete: 6 }); c.repere('pc', 20, 204, 200, 110, '(2 ; d) : la phosphocréatine'); });
+    if (t >= MO.retardee - .4) E(c, k, 'cr', MO.retardee - .4, () => { c.texte('1', Xc(1.6), Yc(.36) - 6, { couleur: 'vert', taille: 18, gras: true }); c.texte('chaleur retardée ; c : ATP aérobie', Xc(1.6) + 16, Yc(.36) - 6, { couleur: 'vert', taille: 15 }); c.repere('chaleur_retardee', Xc(.3), Yc(.4), Xc(3.75) - Xc(.3), 50, '(1 ; c) : la chaleur retardée'); });
+    if (t >= MO.co2 - .4) E(c, k, 'co', MO.co2 - .4, () => { c.texte('4', 244, 226, { couleur: 'vert', taille: 18, gras: true }); c.texte('a : Krebs → CO₂', 262, 226, { couleur: 'vert', taille: 15 }); c.repere('co2', 236, 204, 200, 110, '(4 ; a) : le CO₂ du cycle de Krebs'); });
+    if (t >= MO.gradient - .4) E(c, k, 'gr', MO.gradient - .4, () => { c.texte('3', 460, 226, { couleur: 'vert', taille: 18, gras: true }); c.texte('b : chaîne → gradient H⁺', 478, 226, { couleur: 'vert', taille: 15 }); c.repere('gradient', 452, 204, 296, 110, '(3 ; b) : le gradient de H⁺'); });
+    N.encadre(c, k, 'couples', ['(1 ; c)   (2 ; d)   (3 ; b)   (4 ; a)'], MO.couples - .6, 20, 328, 360, { taille: 18 });
+    N.piege(c, k, 'piege', 'la chaleur initiale ne demande pas de O₂', MO.couples - .2, 400, 356, { max: 350, taille: 15 });
+  }
+  return { titre: 'Chaleurs du muscle et réactions : les couples', fin: FIN, moments: MO, dessiner,
+    motifs: { secousse: 'la secousse : un pic de chaleur initiale', pc: '(2 ; d) : la phosphocréatine régénère l’ATP pendant la secousse', retardee: '(1 ; c) : la chaleur retardée, longue et faible, vient de la synthèse aérobie d’ATP', co2: '(4 ; a) : le cycle de Krebs, dans la matrice, libère le CO₂', gradient: '(3 ; b) : la chaîne respiratoire forme le gradient de H⁺', couples: 'les quatre couples' },
+    voit: k => { const t = k.t, m = ['Muscle sur myographe relié à une thermopile ; courbe de la chaleur dégagée en fonction du temps.'];
+      if (t >= 4) m.push('Pic de chaleur initiale et, dans la fibre, PC + ADP → ATP (couple 2 ; d).'); if (t >= 6.6) m.push('Chaleur retardée, faible et longue (couple 1 ; c).');
+      if (t >= 9.2) m.push('Matrice : roue du cycle de Krebs qui libère le CO₂ (couple 4 ; a).'); if (t >= 11.6) m.push('Membrane interne : chaîne respiratoire qui fait passer les électrons et accumule les H⁺ (couple 3 ; b).'); return m; },
+    conclusion: '(1 ; c) (2 ; d) (3 ; b) (4 ; a).',
+    texte: '2021 N question 4 : chaleur retardée ↔ synthèse d’ATP aérobie ; chaleur initiale ↔ ATP de la phosphocréatine ; gradient H⁺ ↔ chaîne respiratoire ; CO₂ ↔ cycle de Krebs.',
+    explication: [{ repere: 'chaleur_initiale', texte: 'Chaleur initiale.' }, { repere: 'pc', texte: 'Couple 2.' }, { repere: 'chaleur_retardee', texte: 'Couple 1.' }, { repere: 'co2', texte: 'Couple 4.' }, { repere: 'gradient', texte: 'Couple 3.' }, { repere: 'couples', texte: 'Les couples.' }] };
+})();
+
+window.Etapes.lancer({
+  id: 'banque_svt_ch2_national_myographe', titre: 'Le national au tableau : myographe, chaleur et ATP', graine: 63,
+  vues: { trois_muscles: troisMuscles, cyanure, definitions, couples },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

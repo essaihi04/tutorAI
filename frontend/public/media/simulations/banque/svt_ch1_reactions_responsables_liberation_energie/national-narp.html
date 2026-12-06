@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2023 : syndrome NARP, pyruvate et lactate — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un patient à qui l’on prélève du sang : l’analyseur affiche le pyruvate et le lactate de l’individu sain et du malade ; deux cellules musculaires, saine et malade, avec autant de mitochondries ; dans la cellule malade, les mitochondries peu actives n’oxydent presque pas l’acide pyruvique, qui s’accumule et devient acide lactique."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétence C7 : national 2023 N, exercice 1 (syndrome NARP).
+ * Vues : pyruvate_lactate (document 1 : figures a, b, c), symptomes (relation voies métaboliques → symptômes).
+ * Valeurs du sujet : pyruvate 0,08 (sain) / 0,12 mmol/L (malade) ; lactate 1 / 2,2 mmol/L ; figure c : mitochondries
+ * +++ / +++, enzymes de la glycolyse +++ / +++, activité mitochondriale +++ / +.
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const L = window.Lexique, SP = window.SVTPeinture, N = window.NAT;
+const { clamp, fr } = N;
+
+/* Une cellule musculaire (lexique cellule) avec ses 5 mitochondries ; actif = activité mitochondriale (0..1). */
+const MITOS = [[-48, -26], [40, -30], [-58, 18], [8, 30], [56, 14]];
+function celluleMusc(c, k, cx, cy, nom, coul, actif, o = {}) {
+  const ctx = c.ctx;
+  c.direct(() => {
+    L.cellule(ctx, cx, cy, 104, 68, { graine: o.graine || 3, grains: 40 });
+    MITOS.forEach(([dx, dy], i) => {
+      if (actif > .5) Peint.halo(ctx, cx + dx, cy + dy, 20, 'rgba(250,204,21,.35)');
+      ctx.save(); ctx.globalAlpha = .45 + .55 * actif; L.mitochondrie(ctx, cx + dx, cy + dy, 17, 9, { cretes: 4, angle: i * .7, graine: i + 1 }); ctx.restore();
+    });
+    c.texte(nom, cx, cy - 80, { couleur: coul, taille: 17, align: 'center' });
+  });
+}
+/* Le trajet d’un acide pyruvique : la glycolyse le produit au centre ; chez le sain il entre dans une mitochondrie ;
+   chez le malade il attend, s’accumule, puis reçoit les H d’un NADH,H⁺ et devient acide lactique. */
+function pyruvates(c, k, cx, cy, sain, t0, nAccu) {
+  const ctx = c.ctx;
+  c.direct(() => {
+    if (k.t < t0) return;
+    for (let i = 0; i < 3; i++) {
+      const u = ((k.h * .3 + i / 3) % 1);
+      if (sain) { const [dx, dy] = MITOS[i % 5]; L.acidePyruvique(ctx, entre(cx, cx + dx, u), entre(cy, cy + dy, u), { echelle: .45, alpha: 1 - u * .8 }); }
+      else { const [dx, dy] = MITOS[(i + 2) % 5]; L.acidePyruvique(ctx, entre(cx, cx + dx * .5, u), entre(cy, cy + dy * .5, u), { echelle: .45 }); }
+    }
+    if (!sain) for (let j = 0; j < nAccu; j++) { const px = cx - 40 + (j % 4) * 26, py = cy + 6 + Math.floor(j / 4) * 14; j % 2 ? L.acideLactique(ctx, px, py, { echelle: .4 }) : L.acidePyruvique(ctx, px, py, { echelle: .4 }); }
+  });
+}
+
+/* ═════ q1 : pyruvate et lactate (document 1) ═════ */
+const FIGC = [['mitochondries par cellule', '+++', '+++'], ['enzymes de la glycolyse', '+++', '+++'], ['activité mitochondriale', '+++', '+']];
+const pyruvate_lactate = {
+  titre: 'NARP : pyruvate, lactate et activité mitochondriale (document 1)', fin: 19, vivant: true,
+  moments: { prelevement: 2, pyruvate: 4.5, lactate: 6.5, figure_c: 9.4, activite_basse: 10.5, suivre_pyruvate: 13, lactate_monte: 15.5, resultat: 17.5 },
+  motifs: { prelevement: 'prise de sang', pyruvate: 'pyruvate : 0,08 / 0,12 mmol/L', lactate: 'lactate : 1 / 2,2 mmol/L', figure_c: 'mitochondries et enzymes de la glycolyse : +++ chez les deux', activite_basse: 'activité mitochondriale : + chez le malade', suivre_pyruvate: 'le pyruvate du malade n’est presque pas oxydé', lactate_monte: 'il s’accumule et devient lactate', resultat: 'le résultat' },
+  dessiner(c, k) {
+    const ctx = c.ctx;
+    c.direct(() => {
+      L.personne(ctx, 60, 190, 130, { etat: 'malade', h: k.h });
+      N.tube(ctx, 118, 120, 54, 16, { niveau: rampe(k.t, .8, 1.4) * .8 });
+      SP.carte(ctx, 150, 34, 230, 150, { arrondi: 10 });
+      c.texte('analyseur (mmol/L)', 265, 58, { couleur: 'faible', taille: 15, align: 'center' });
+      c.texte('sain', 290, 86, { couleur: 'vert', taille: 15, align: 'center' }); c.texte('malade', 350, 86, { couleur: 'rose', taille: 15, align: 'center' });
+    });
+    c.repere('analyseur', 150, 34, 230, 150, 'l’analyseur du sang (figures a et b)');
+    if (k.ecrit(c, 'pyr', 3.8)) { k.T(c, 'pyruvate', 160, 120, { couleur: 'blanc', taille: 16 }); k.T(c, '0,08', 290, 120, { couleur: 'vert', taille: 18, align: 'center' }); k.T(c, '0,12', 350, 120, { couleur: 'rose', taille: 18, align: 'center' }); }
+    if (k.ecrit(c, 'lac', 5.8)) { k.T(c, 'lactate', 160, 160, { couleur: 'blanc', taille: 16 }); k.T(c, '1', 290, 160, { couleur: 'vert', taille: 18, align: 'center' }); k.T(c, '2,2', 350, 160, { couleur: 'rose', taille: 18, align: 'center' }); }
+    const actM = 1 - .8 * rampe(k.t, 9.6, 1);
+    celluleMusc(c, k, 510, 110, 'cellule saine', 'vert', 1, { graine: 3 }); celluleMusc(c, k, 510, 280, 'cellule malade', 'rose', actM, { graine: 4 });
+    pyruvates(c, k, 510, 110, true, 11.5, 0); pyruvates(c, k, 510, 280, false, 11.5, Math.round(clamp((k.t - 12.5) / 3) * 8));
+    c.repere('cellules', 400, 20, 230, 360, 'les deux cellules musculaires');
+    N.jauge(c, 640, 250, 110, 'lactate', clamp((k.t - 12.5) / 3) * .9 + .1 * (k.t > 11.5), '#f472b6'); N.jauge(c, 640, 80, 110, 'lactate', .1 * (k.t > 11.5), '#4ade80');
+    if (k.ecrit(c, 'figc', 8.5)) {
+      c.rect(20, 214, 370, 110, { couleur: 'faible', largeur: 1.4, arrondi: 6 }); c.ligne(20, 240, 390, 240, { couleur: 'faible', largeur: 1.2 }); c.ligne(230, 214, 230, 324, { couleur: 'faible', largeur: 1.2 }); c.ligne(310, 214, 310, 324, { couleur: 'faible', largeur: 1.2 });
+      k.T(c, 'figure c', 125, 233, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'sain', 270, 233, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'malade', 350, 233, { couleur: 'rose', taille: 15, align: 'center' });
+      c.repere('figure_c', 20, 214, 370, 110, 'le tableau de la figure c');
+    }
+    FIGC.forEach(([n, a, b], i) => { if (k.ecrit(c, 'fc' + i, 9 + i * .6)) { const y = 264 + i * 26; k.T(c, n, 28, y, { couleur: 'blanc', taille: 15 }); k.T(c, a, 270, y, { couleur: 'vert', taille: 16, align: 'center' }); k.T(c, b, 350, y, { couleur: i === 2 ? 'rose' : 'vert', taille: 16, align: 'center' }); } });
+    if (k.ecrit(c, 'nadh', 14.2)) k.T(c, 'NADH,H⁺ cède ses H : pyruvate → lactate', 400, 372, { couleur: 'cyan', taille: 15 });
+    N.encadre(c, k, 17, 20, 332, 370, ['malade : activité mitochondriale +', '→ pyruvate peu oxydé : 0,12 mmol/L', '→ réduit en lactate : 2,2 mmol/L']);
+  },
+  voit(k) { return ['Analyseur : pyruvate 0,08 (sain) et 0,12 mmol/L (malade) ; lactate 1 et 2,2 mmol/L.', 'Figure c : mitochondries +++ / +++ ; enzymes de la glycolyse +++ / +++ ; activité mitochondriale +++ / +.', k.t > 12 ? 'Dans la cellule malade, l’acide pyruvique n’entre presque pas dans les mitochondries peu actives, s’accumule et devient acide lactique.' : '']; },
+  texte: '2023 N, document 1 : concentrations sanguines de pyruvate et de lactate, propriétés des cellules.',
+  conclusion: 'Activité mitochondriale faible → pyruvate peu oxydé, il s’accumule (0,12 mmol/L) et est réduit en lactate (2,2 mmol/L).',
+  explication: [{ repere: 'analyseur', texte: 'Pyruvate et lactate plus élevés chez le malade.' }, { repere: 'figure_c', texte: 'Seule l’activité mitochondriale diffère.' }],
+};
+
+/* ═════ q4 : voies métaboliques → symptômes ═════ */
+function myogramme(c, k, x, y, w, amp, coul) {
+  const ctx = c.ctx;
+  c.direct(() => { ctx.save(); ctx.strokeStyle = coul; ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i <= 120; i++) { const u = i / 120, tt = k.h * 2 + u * 12, a = amp * Math.max(0, Math.sin(tt)) ** 3 * (1 - .3 * u * (coul === '#f472b6')); const px = x + u * w, py = y - a * 34; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); });
+}
+const symptomes = {
+  titre: 'Des voies métaboliques aux symptômes du NARP', fin: 18, vivant: true,
+  moments: { effort: 2.5, atp_lent: 5, myogramme_faible: 7, lactate_sang: 9.5, ph_baisse: 11, chaines: 14, resultat: 16.5 },
+  motifs: { effort: 'les deux cellules à l’effort', atp_lent: 'malade : l’ATP monte lentement', myogramme_faible: 'myogramme affaibli : fatigue', lactate_sang: 'le lactate sort dans le sang', ph_baisse: 'pH ↓ : acidose', chaines: 'chaque symptôme relié à sa voie', resultat: 'le résultat' },
+  dessiner(c, k) {
+    const ctx = c.ctx, u = rampe(k.t, 2, 4);
+    celluleMusc(c, k, 130, 110, 'cellule saine', 'vert', 1, { graine: 3 }); celluleMusc(c, k, 380, 110, 'cellule malade', 'rose', .2, { graine: 4 });
+    pyruvates(c, k, 130, 110, true, 1, 0); pyruvates(c, k, 380, 110, false, 1, Math.round(u * 8));
+    c.repere('cellules', 20, 20, 480, 190, 'les deux cellules à l’effort');
+    N.jauge(c, 30, 196, 190, 'ATP produit', .9 * u, '#facc15'); N.jauge(c, 280, 196, 190, 'ATP produit', .25 * u, '#facc15');
+    if (k.t > 5.5) { myogramme(c, k, 30, 290, 190, 1, '#4ade80'); myogramme(c, k, 280, 290, 190, .35, '#f472b6'); c.direct(() => { c.texte('myogramme', 30, 250, { couleur: 'faible', taille: 15 }); c.texte('myogramme : fatigue', 280, 250, { couleur: 'rose', taille: 15 }); }); c.repere('myogrammes', 20, 240, 480, 60, 'les myogrammes'); }
+    // le sang : le lactate sort, le pH baisse
+    c.direct(() => {
+      ctx.save(); const g = ctx.createLinearGradient(520, 0, 750, 0); g.addColorStop(0, '#7f1d1d'); g.addColorStop(1, '#b91c1c'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(520, 60, 230, 50, 25); ctx.fill(); ctx.restore();
+      if (k.t > 8.5) { const n = Math.round(rampe(k.t, 8.5, 2) * 6); for (let i = 0; i < n; i++) L.acideLactique(ctx, 545 + i * 34, 86 + Math.sin(k.h + i) * 4, { echelle: .38 }); }
+      c.texte('sang', 635, 48, { couleur: 'faible', taille: 15, align: 'center' });
+      c.texte(k.t > 10.5 ? 'pH ↓' : 'pH normal', 635, 140, { couleur: k.t > 10.5 ? 'rose' : 'blanc', taille: 18, align: 'center' });
+    });
+    if (k.ecrit(c, 'fl', 8.5)) c.fleche(470, 110, 518, 90, { couleur: 'rose', largeur: 2 });
+    c.repere('sang', 520, 40, 230, 110, 'le sang : lactate et pH');
+    if (k.ecrit(c, 'acid', 10.8)) k.T(c, '⚠ acidose lactique', 560, 178, { couleur: 'rose', taille: 16 });
+    [['respiration peu active → peu d’ATP → fatigue musculaire', 13.2], ['fermentation lactique active → lactate ↑ → acidose', 14.2]].forEach(([s, t0], i) => {
+      if (k.ecrit(c, 'ch' + i, t0)) { k.T(c, s, 30, 322 + i * 24, { couleur: i ? 'rose' : 'cyan', taille: 16 }); c.repere('chaine_' + i, 20, 306 + i * 24, 520, 24, s); }
+    });
+    N.encadre(c, k, 16.2, 540, 220, 210, ['respiration ↓', '→ ATP ↓ → fatigue', 'fermentation ↑', '→ lactate ↑', '→ acidose']);
+  },
+  voit(k) { return ['À l’effort : la cellule saine produit beaucoup d’ATP, la cellule malade peu ; son myogramme est faible.', k.t > 9 ? 'Le lactate de la cellule malade passe dans le sang ; le pH baisse : acidose.' : '']; },
+  texte: '2023 N, question 4 : relier les voies métaboliques aux symptômes (acidose lactique, fatigue musculaire).',
+  conclusion: 'Respiration peu active → peu d’ATP → fatigue ; fermentation lactique accrue → lactate ↑ → acidose.',
+  explication: [{ repere: 'chaine_0', texte: 'Peu d’ATP : fatigue.' }, { repere: 'chaine_1', texte: 'Beaucoup de lactate : acidose.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_narp', titre: 'National 2023 : syndrome NARP', graine: 47,
+  vues: { pyruvate_lactate, symptomes } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

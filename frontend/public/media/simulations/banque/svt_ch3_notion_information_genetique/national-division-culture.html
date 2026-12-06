@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : anaphases de mitose et de méiose, cellules en culture — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/notion_information_genetique-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux cellules animales 2n = 4 côte à côte, une mitose et une première division de méiose, jusqu’à l’anaphase : on compte les chromatides de chaque chromosome qui migre ; puis deux flacons de culture, cellules pulmonaires normales et cancéreuses, l’ADN synthétisé et le nombre de cellules qui se tracent."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch3, explications du national.
+ * Vues : anaphases_2018r (2018 R, première partie 1 : anaphase de mitose / anaphase I de méiose, cellule 2n = 4,
+ * homologues violet / bleu), culture_2020r (2020 R, exercice 2, document 1 : ADN synthétisé ≈ 6 / ≈ 3 U.A à 20 min ;
+ * nombre de cellules ≈ 22 / ≈ 12 millions à 120 h, cellules cancéreuses / normales).
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const fr = (v, d = 1) => v.toFixed(d).replace('.', ',');
+
+/* ═════ 2018 R : anaphase de mitose et anaphase I ═════ */
+const CELL = [{ cx: 190, nom: 'mitose', coul: 'cyan' }, { cx: 570, nom: 'méiose : 1ʳᵉ division', coul: 'jaune' }];
+const CY = 140, POLE = 104;
+// 2n = 4 : une paire longue (violet, bleu), une paire courte (violet, bleu)
+const CHR = [{ L: 46, c: Peint.VIOLET }, { L: 46, c: Peint.BLEU }, { L: 28, c: Peint.VIOLET }, { L: 28, c: Peint.BLEU }];
+function fuseau(x, cx, pts) {
+  x.save(); x.strokeStyle = 'rgba(203,213,225,.45)'; x.lineWidth = 1.2;
+  for (const [px, py] of pts) for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx, CY + s * POLE); x.lineTo(px, py); x.stroke(); }
+  for (const s of [-1, 1]) Peint.halo(x, cx, CY + s * POLE, 14, 'rgba(250,250,210,.7)');
+  x.restore();
+}
+const anaphases_2018r = {
+  titre: 'Anaphase de mitose et anaphase I de méiose (cellules 2n = 4)', fin: 17, vivant: true,
+  moments: { metaphases: 2.5, clivage_centromeres: 4.6, homologues_separes: 5.6, migration: 7.5, compter_mitose: 9.6, compter_meiose: 11.4, tableau: 14, resultat: 15.6 },
+  motifs: { metaphases: 'les deux cellules en métaphase', clivage_centromeres: 'mitose : les centromères se clivent', homologues_separes: 'méiose I : les homologues se séparent', migration: 'migration vers les pôles', compter_mitose: 'mitose : chromosome à 1 chromatide', compter_meiose: 'anaphase I : chromosome à 2 chromatides', tableau: 'le tableau', resultat: 'le résultat' },
+  dessiner(c, k) {
+    const x = c.ctx, u = lisse(rampe(k.t, 4.4, 3.4));
+    const zm = k.t > 9.2, zM = k.t > 11;
+    c.direct(() => {
+      CELL.forEach(({ cx, nom, coul }, ic) => {
+        Peint.cellule(x, cx, CY, 170, 118);
+        const pts = [], dessins = [];
+        if (ic === 0) {   // mitose : 4 chromosomes à 2 chromatides alignés ; à l’anaphase, chaque chromatide part vers un pôle
+          CHR.forEach((h, i) => {
+            const px = cx - 66 + i * 44;
+            if (u <= 0) { dessins.push(() => Peint.chromosome(x, px, CY, h.L, Math.PI / 2, h.c, { deux: true, centromere: .5, epaisseur: 8 })); pts.push([px, CY]); }
+            else for (const s of [-1, 1]) { const py = CY + s * (6 + u * 62); dessins.push(() => Peint.chromosome(x, px, py, h.L * (1 - .15 * u), Math.PI / 2, h.c, { deux: false, centromere: s < 0 ? .1 : .9, epaisseur: 8 })); pts.push([px, py - s * h.L * .4]); }
+          });
+        } else {          // méiose I : 2 bivalents ; à l’anaphase I, les homologues (2 chromatides chacun) se séparent
+          [[0, 1, -1], [2, 3, 1]].forEach(([a, b, sens], j) => {
+            const px = cx - 44 + j * 88;
+            [[a, -sens], [b, sens]].forEach(([i, s]) => { const h = CHR[i], py = CY + s * (h.L * .55 + 2 + u * 56); dessins.push(() => Peint.chromosome(x, px, py, h.L, Math.PI / 2, h.c, { deux: true, ecart: 6, centromere: s < 0 ? .25 : .75, epaisseur: 8 })); pts.push([px, py - s * h.L * .25]); });
+          });
+        }
+        fuseau(x, cx, pts); dessins.forEach(f => f());
+        c.texte(nom, cx, 14 + 6, { couleur: coul, taille: 17, align: 'center' });
+      });
+      // un chromosome de chaque cellule s’allume : on compte ses chromatides
+      if (zm) { Peint.halo(x, 190 - 66, CY - 6 - 62, 30, 'rgba(34,211,238,.45)'); }
+      if (zM) { Peint.halo(x, 570 - 44, CY - (46 * .55 + 2 + 56), 34, 'rgba(250,204,21,.45)'); }
+    });
+    if (k.ecrit(c, 'n1', 9.4)) { k.T(c, '1', 98, 80, { couleur: 'bleu', taille: 22 }); }
+    if (k.ecrit(c, 'n2', 11.2)) { k.T(c, '1', 496, 70, { couleur: 'bleu', taille: 22 }); k.T(c, '2', 546, 70, { couleur: 'bleu', taille: 22 }); }
+    c.repere('mitose', 20, 22, 340, 236, 'la cellule en mitose');
+    c.repere('meiose', 400, 22, 340, 236, 'la cellule en première division de méiose');
+    if (k.ecrit(c, 'tab', 12.6)) {
+      c.rect(20, 268, 560, 96, { couleur: 'faible', largeur: 1.4, arrondi: 6 }); c.ligne(20, 292, 580, 292, { couleur: 'faible', largeur: 1.2 }); c.ligne(20, 328, 580, 328, { couleur: 'faible', largeur: 1.2 }); c.ligne(190, 268, 190, 364, { couleur: 'faible', largeur: 1.2 }); c.ligne(380, 268, 380, 364, { couleur: 'faible', largeur: 1.2 });
+      k.T(c, 'anaphase', 105, 286, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'de mitose', 285, 286, { couleur: 'cyan', taille: 15, align: 'center' }); k.T(c, 'I de méiose', 480, 286, { couleur: 'jaune', taille: 15, align: 'center' });
+      k.T(c, 'ce qui se sépare', 28, 316, { couleur: 'blanc', taille: 15 }); k.T(c, 'chromatides sœurs', 285, 316, { couleur: 'blanc', taille: 15, align: 'center' }); k.T(c, 'homologues', 480, 316, { couleur: 'blanc', taille: 15, align: 'center' });
+      k.T(c, 'chromosome à', 28, 352, { couleur: 'blanc', taille: 15 }); k.T(c, '1 chromatide', 285, 352, { couleur: 'cyan', taille: 15, align: 'center' }); k.T(c, '2 chromatides', 480, 352, { couleur: 'jaune', taille: 15, align: 'center' });
+      c.repere('tableau', 20, 268, 560, 96, 'le tableau des deux anaphases');
+    }
+    if (k.ecrit(c, 'res', 15.2)) { c.rect(592, 268, 160, 142, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['mitose : 4', 'chromatides', 'par pôle', 'méiose I : 2', 'chromosomes', 'par pôle'].forEach((s, i) => k.T(c, s, 672, 290 + i * 22, { couleur: 'vert', taille: 15, align: 'center' })); c.repere('resultat', 592, 268, 160, 142, 'le résultat'); }
+  },
+  voit(k) { return ['Deux cellules 2n = 4 : mitose à gauche, première division de méiose à droite.', k.t < 4.4 ? 'Métaphase : chromosomes à deux chromatides au plan équatorial (bivalents en méiose).' : 'Anaphase : en mitose les chromatides sœurs se séparent ; en méiose I les homologues (violet / bleu) se séparent avec leurs deux chromatides.', k.t > 11 ? 'Comptage : 1 chromatide par chromosome qui migre en mitose, 2 en anaphase I.' : '']; },
+  texte: '2018 R, première partie 1 : caractéristiques des chromosomes à l’anaphase de mitose et à l’anaphase I de méiose.',
+  conclusion: 'Anaphase de mitose : les chromatides sœurs se séparent, chromosomes à 1 chromatide ; anaphase I : les homologues se séparent, chromosomes à 2 chromatides.',
+  explication: [{ repere: 'mitose', texte: 'Les centromères se clivent.' }, { repere: 'meiose', texte: 'Les homologues se séparent entiers.' }],
+};
+
+/* ═════ 2020 R : cellules normales et cancéreuses en culture (document 1) ═════ */
+const GA = { x: 300, y: 190, w: 180, h: 140, x0: 0, x1: 25, y0: 0, y1: 7.5 };
+const GB = { x: 540, y: 190, w: 200, h: 140, x0: 0, x1: 120, y0: 0, y1: 25 };
+const adn = (t, max) => max * (1 - Math.exp(-t / 5));
+const sig = (h, max) => 1 + (max - 1) / (1 + Math.exp(-(h - 66) / 14)) - (max - 1) / (1 + Math.exp(66 / 14));
+function axes(c, G, gx, gy) {
+  c.axe(G.x, G.y, G.x + G.w + 8, G.y, gx.map(([v, l]) => [(v - G.x0) / (G.x1 - G.x0) * G.w / (G.w + 8), l]), { couleur: 'faible', taille: 15 });
+  c.axe(G.x, G.y, G.x, G.y - G.h - 8, gy.map(([v, l]) => [(v - G.y0) / (G.y1 - G.y0) * G.h / (G.h + 8), l]), { couleur: 'faible', taille: 15, vertical: true });
+}
+const P = (G, v, w) => [G.x + (v - G.x0) / (G.x1 - G.x0) * G.w, G.y - (w - G.y0) / (G.y1 - G.y0) * G.h];
+function trace(c, G, fn, xmax, couleur, pointille) {
+  const x = c.ctx, pts = []; for (let i = 0; i <= 100; i++) { const v = G.x0 + (Math.min(xmax, G.x1) - G.x0) * i / 100; pts.push(P(G, v, fn(v))); }
+  c.direct(() => { x.save(); x.strokeStyle = couleur; x.lineWidth = 3; if (pointille) x.setLineDash([7, 5]); x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); x.restore(); Peint.halo(x, pts[100][0], pts[100][1], 9, 'rgba(250,204,21,.8)'); });
+  return pts[100];
+}
+function flacon(x, cx, y, n, t, phaseS, graine) {
+  x.save(); x.fillStyle = 'rgba(226,232,240,.16)'; x.strokeStyle = 'rgba(226,232,240,.75)'; x.lineWidth = 1.6;
+  x.beginPath(); x.moveTo(cx - 60, y); x.lineTo(cx + 40, y); x.lineTo(cx + 60, y - 20); x.lineTo(cx + 80, y - 20); x.lineTo(cx + 80, y + 10); x.lineTo(cx + 60, y + 10); x.lineTo(cx + 40, y + 80); x.lineTo(cx - 60, y + 80); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = 'rgba(251,146,160,.25)'; x.fillRect(cx - 58, y + 52, 96, 26); x.restore();
+  let s = graine; const r = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
+  for (let i = 0; i < n; i++) { const px = cx - 50 + r() * 84, py = y + 12 + r() * 56; Peint.cellule(x, px, py, 9, 7); x.save(); x.fillStyle = (i + Math.floor(t * 2)) % 3 === 0 && phaseS ? 'rgba(250,204,21,.95)' : 'rgba(124,58,216,.9)'; x.beginPath(); x.arc(px, py, 3.4, 0, 6.283); x.fill(); x.restore(); }
+}
+const culture_2020r = {
+  titre: 'Cellules pulmonaires normales et cancéreuses en culture (document 1)', fin: 17, vivant: true,
+  moments: { flacons: 2, phase_s: 4.5, adn_20min: 7.5, comptage: 9.5, divergence: 12.5, cellules_120h: 14, resultat: 15.6 },
+  motifs: { flacons: 'deux flacons, mêmes conditions', phase_s: 'pendant la phase S l’ADN marqué s’allume', adn_20min: '20 min : ≈ 6 U.A (cancéreuses) / ≈ 3 U.A (normales)', comptage: 'le compteur de cellules', divergence: 'les deux courbes divergent', cellules_120h: '120 h : ≈ 22 / ≈ 12 millions', resultat: 'le résultat' },
+  dessiner(c, k) {
+    const x = c.ctx, ta = clamp((k.t - 3) / 4.5) * 25, hb = clamp((k.t - 8.5) / 5.5) * 120;
+    const nN = Math.round(sig(hb, 12) * 2.2) + 3, nC = Math.round(sig(hb, 22) * 1.6) + 3;
+    c.direct(() => {
+      flacon(x, 100, 50, Math.min(nN, 28), k.h, k.t > 3 && k.t < 8, 7); flacon(x, 100, 190, Math.min(nC, 40), k.h, k.t > 3 && k.t < 8, 9);
+      c.texte('normales', 100, 150, { couleur: 'cyan', taille: 16, align: 'center' }); c.texte('cancéreuses', 100, 290, { couleur: 'rose', taille: 16, align: 'center' });
+    });
+    c.repere('flacons', 30, 20, 160, 280, 'les deux flacons de culture');
+    if (k.ecrit(c, 'ta', 2.6)) k.T(c, '(a) ADN synthétisé (U.A)', 290, 32, { couleur: 'jaune', taille: 15 });
+    if (k.ecrit(c, 'axa', 2.8)) axes(c, GA, [[0, '0'], [20, '20']], [[5, '5']]);
+    if (k.t > 3) { trace(c, GA, v => adn(v, 3.1), ta, '#22d3ee', true); const pc = trace(c, GA, v => adn(v, 6.3), ta, '#f472b6', false); }
+    c.direct(() => c.texte('min', GA.x + GA.w + 8, GA.y + 34, { couleur: 'faible', taille: 15, align: 'right' }));
+    if (k.ecrit(c, 'va', 7.4)) { k.T(c, '≈ 6', P(GA, 20, 6)[0] + 6, P(GA, 20, 6)[1] - 10, { couleur: 'rose', taille: 16 }); k.T(c, '≈ 3', P(GA, 20, 3)[0] + 6, P(GA, 20, 3)[1] + 20, { couleur: 'cyan', taille: 16 }); }
+    c.repere('figure_a', GA.x, GA.y - GA.h, GA.w, GA.h, 'figure a : ADN synthétisé');
+    if (k.ecrit(c, 'tb', 8.6)) k.T(c, '(b) cellules par boîte (millions)', 530, 32, { couleur: 'jaune', taille: 15 });
+    if (k.ecrit(c, 'axb', 8.8)) axes(c, GB, [[0, '0'], [48, '48'], [96, '96'], [120, '120']], [[5, '5'], [10, '10'], [15, '15'], [20, '20']]);
+    if (k.t > 8.8) { trace(c, GB, v => sig(v, 12), hb, '#22d3ee', true); trace(c, GB, v => sig(v, 22), hb, '#f472b6', false); }
+    c.direct(() => c.texte('heures', GB.x + GB.w + 8, GB.y + 34, { couleur: 'faible', taille: 15, align: 'right' }));
+    if (k.ecrit(c, 'vb', 13.8)) { k.T(c, '≈ 22', P(GB, 120, 22)[0] - 34, P(GB, 120, 22)[1] - 10, { couleur: 'rose', taille: 16 }); k.T(c, '≈ 12', P(GB, 120, 12)[0] - 30, P(GB, 120, 12)[1] + 22, { couleur: 'cyan', taille: 16 }); }
+    c.repere('figure_b', GB.x, GB.y - GB.h, GB.w, GB.h, 'figure b : nombre de cellules');
+    c.direct(() => { c.texte('— cancéreuses', 300, 262, { couleur: 'rose', taille: 15 }); c.texte('- - normales', 470, 262, { couleur: 'cyan', taille: 15 }); });
+    if (k.ecrit(c, 'res', 15.2)) { c.rect(210, 290, 540, 120, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['cancéreuses : ADN répliqué plus vite (≈ 6 / ≈ 3 U.A à 20 min)', 'et cellules plus nombreuses (≈ 22 / ≈ 12 millions à 120 h)', '→ mitoses plus rapides : multiplication incontrôlée', 'hypothèse : une mutation (gène EGFR) en serait la cause'].forEach((s, i) => k.T(c, s, 480, 316 + i * 26, { couleur: 'vert', taille: 16, align: 'center' })); c.repere('resultat', 210, 290, 540, 120, 'le résultat'); }
+  },
+  voit(k) { return ['Deux flacons de culture : cellules pulmonaires normales et cancéreuses.', k.t > 7.5 ? 'Figure a : à 20 min, ≈ 6 U.A d’ADN synthétisé (cancéreuses) contre ≈ 3 U.A (normales).' : 'L’ADN marqué s’allume pendant la phase S.', k.t > 14 ? 'Figure b : à 120 h, ≈ 22 millions de cellules cancéreuses contre ≈ 12 millions de normales.' : '']; },
+  texte: '2020 R, exercice 2, document 1 : ADN synthétisé et nombre de cellules en culture.',
+  conclusion: 'Les cellules cancéreuses répliquent leur ADN plus vite et se multiplient davantage : hypothèse d’une mutation du gène EGFR.',
+  explication: [{ repere: 'figure_a', texte: 'L’ADN des cancéreuses se réplique plus vite.' }, { repere: 'figure_b', texte: 'Elles deviennent bien plus nombreuses.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt3_national_division_culture', titre: 'National : anaphases et cellules en culture', graine: 61,
+  vues: { anaphases_2018r, culture_2020r } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

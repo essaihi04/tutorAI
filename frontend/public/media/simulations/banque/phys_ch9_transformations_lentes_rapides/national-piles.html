@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Une pile en fonctionnement : les demi-équations aux électrodes et le bilan — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/chimie/transformations-lentes-rapides-tableau/tlr.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une pile en fonctionnement : deux béchers reliés par un pont salin, deux lames métalliques reliées par un fil avec un ampèremètre ; deux loupes s’ouvrent sur les lames : à l’anode un atome métallique part en ion et laisse ses électrons, à la cathode les ions argent captent chacun un électron ; les demi-équations, le facteur qui égalise les électrons, puis l’équation bilan dans un cadre vert"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/commun.js"></script>
+<script src="/media/simulations/chimie/transformations-lentes-rapides-tableau/exposants.js"></script>
+<script src="etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch9_transformations_lentes_rapides, compétence C3 (équation d’oxydoréduction),
+ * explications du national (06/12/2026). La pile RÉELLE en fonctionnement : béchers (Lexique.chimie.becher), lames,
+ * pont salin, fil avec ampèremètre à cadran (Lexique.physique.cadran) ; les électrons (billes bleu ciel, Lexique.electron)
+ * sortent de l’anode, passent dans le fil et arrivent à la cathode. Deux loupes s’ouvrent sur les lames :
+ *   anode : un atome M quitte la lame en ion Mⁿ⁺ et laisse n électrons, comptés en s’allumant (1, 2, 3) ;
+ *   cathode : les ions Ag⁺ captent chacun un électron et se déposent, comptés en s’allumant.
+ * Puis les deux demi-équations, le facteur qui égalise les électrons (cédés = captés), et le bilan (cadre vert).
+ * Vues (?vue=) : argent_chrome (national 2020 N, ex. I) | nickel_argent (national 2021 R, ex. 1 : I = 60 mA, lampe).
+ * Moments : montage fonctionnement oxydation reduction egaliser bilan fin.
+ * Vérifié : Cr → Cr³⁺ + 3e⁻ ; 3 × (Ag⁺ + e⁻ → Ag) ; 3Ag⁺ + Cr → 3Ag + Cr³⁺ (Ag 3/3, Cr 1/1, charges +3/+3).
+ *           Ni → Ni²⁺ + 2e⁻ ; 2 × (Ag⁺ + e⁻ → Ag) ; 2Ag⁺ + Ni → 2Ag + Ni²⁺ (charges +2/+2).
+ * Teinte de la solution de Cr³⁺ (vert-violacé) et de Ni²⁺ (vert) : locales, absentes de Lexique.chimie.SOLUTIONS.
+ * Les états physiques sont écrits à la main (Cr et Ni ne sont pas dans la liste des solides de window.Etats).
+ */
+const VUES = {
+  argent_chrome: {
+    titre: 'National 2020 N : la pile argent-chrome', M: 'Cr', ion: 'Cr³⁺', n: 3, col: [128, 104, 176, .6], colIon: [150, 120, 190],
+    demiOx: 'Cr(s) → Cr³⁺(aq) + 3e⁻', demiRed: 'Ag⁺(aq) + e⁻ → Ag(s)', bilan: '3Ag⁺(aq) + Cr(s) → 3Ag(s) + Cr³⁺(aq)',
+    dipole: 'resistor', solG: 'Cr³⁺ + 3NO₃⁻', solD: 'Ag⁺ + NO₃⁻',
+  },
+  nickel_argent: {
+    titre: 'National 2021 R : la pile nickel-argent', M: 'Ni', ion: 'Ni²⁺', n: 2, col: [92, 176, 112, .6], colIon: [110, 200, 130],
+    demiOx: 'Ni(s) → Ni²⁺(aq) + 2e⁻', demiRed: 'Ag⁺(aq) + e⁻ → Ag(s)', bilan: '2Ag⁺(aq) + Ni(s) → 2Ag(s) + Ni²⁺(aq)',
+    dipole: 'lampe', solG: 'Ni²⁺ (0,2 mol/L)', solD: 'Ag⁺', I: 'I = 60 mA', immerge: true,
+  },
+};
+let M = null;
+const D = () => VUES[M.S.vue];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
+const B1 = { x: 190, y: 166, w: 132, h: 118 }, B2 = { x: 438, y: 166, w: 132, h: 118 };
+const LG = { x: 238, y: 100, w: 18, h: 158 }, LD = { x: 504, y: 100, w: 18, h: 158 };
+const YF = 66;                                   // hauteur du fil
+const FIL = [[247, 100], [247, YF], [513, YF], [513, 100]];
+const LOUPE_G = { x: 88, y: 186, r: 70 }, LOUPE_D = { x: 672, y: 186, r: 70 };
+const AG = [218, 222, 230];
+/** Un point le long du fil (f de 0 à 1, de l’anode à la cathode). */
+function surFil(f) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < FIL.length; i++) { const l = Math.hypot(FIL[i][0] - FIL[i - 1][0], FIL[i][1] - FIL[i - 1][1]); seg.push(l); tot += l; }
+  let d = clamp(f) * tot;
+  for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const u = d / seg[i]; return [FIL[i][0] + (FIL[i + 1][0] - FIL[i][0]) * u, FIL[i][1] + (FIL[i + 1][1] - FIL[i][1]) * u]; } d -= seg[i]; }
+  return FIL[FIL.length - 1];
+}
+function metal(ctx, L, rgb, ep = 0) {
+  const g = ctx.createLinearGradient(L.x - ep, 0, L.x + L.w + ep, 0);
+  g.addColorStop(0, `rgb(${rgb.map(v => v * .55).join(',')})`); g.addColorStop(.4, `rgb(${rgb.join(',')})`); g.addColorStop(1, `rgb(${rgb.map(v => v * .6).join(',')})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(L.x - ep, L.y, L.w + 2 * ep, L.h, 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(L.x + 3 - ep, L.y + 4, 2, L.h - 8);
+}
+/** Le pont salin : tube en U de verre rempli de gel. */
+function pont(ctx) {
+  const pts = [[300, 244], [300, 136], [460, 136], [460, 244]];
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 17; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  ctx.strokeStyle = 'rgba(214,232,206,.95)'; ctx.lineWidth = 12; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(296, 240); ctx.lineTo(296, 140); ctx.lineTo(456, 140); ctx.stroke();
+  ctx.restore();
+}
+function fils(ctx) {
+  ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 5; ctx.beginPath(); FIL.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+}
+/** Une loupe : disque sombre cerclé de laiton, relié à la lame ; contenu dessiné par fn (clip). */
+function loupe(ctx, Lp, vers, k, fn) {
+  if (k <= 0) return;
+  const r = Lp.r * (.25 + .75 * lisse(k));
+  ctx.save(); ctx.globalAlpha *= Math.min(1, k * 2);
+  ctx.strokeStyle = 'rgba(250,204,21,.6)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(vers[0], vers[1]); ctx.lineTo(Lp.x + Math.sign(vers[0] - Lp.x) * r, Lp.y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(Lp.x, Lp.y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,25,22,.92)'; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.translate(Lp.x, Lp.y); ctx.scale(r / Lp.r, r / Lp.r); fn(ctx); ctx.restore();
+  ctx.strokeStyle = '#c8a24a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(Lp.x, Lp.y, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,240,200,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(Lp.x, Lp.y, r - 3, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke();
+  ctx.restore();
+}
+/** Un atome métallique (bille), un ion (bille + charge écrite). */
+function atome(ctx, x, y, rgb, r = 9) {
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, `rgb(${rgb.map(v => Math.min(255, v + 70)).join(',')})`); g.addColorStop(.5, `rgb(${rgb.join(',')})`); g.addColorStop(1, `rgb(${rgb.map(v => v * .45).join(',')})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+function ion(ctx, x, y, rgb, charge, r = 9) {
+  atome(ctx, x, y, rgb, r);
+  ctx.save(); ctx.strokeStyle = 'rgba(244,114,182,.85)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke();
+  ctx.font = `700 13px ${window.Tableau.POLICE}`; ctx.fillStyle = '#fbcfe8'; ctx.textAlign = 'left'; ctx.fillText(charge, x + r + 2, y - r + 2); ctx.restore();
+}
+function halo(ctx, x, y, r, vive) {
+  ctx.save(); ctx.shadowColor = 'rgba(250,204,21,.95)'; ctx.shadowBlur = vive ? 16 : 9; ctx.fillStyle = `rgba(250,204,21,${vive ? .5 : .3})`;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function numero(ctx, s, x, y) { ctx.save(); ctx.font = `700 16px ${window.Tableau.POLICE}`; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center'; ctx.fillText(s, x, y); ctx.restore(); }
+/** Intérieur de la loupe de l’anode (coordonnées centrées) : la lame à droite (réseau d’atomes), la solution à gauche. */
+function dansAnode(ctx, p) {
+  const d = D(), rgb = d.M === 'Cr' ? [150, 160, 176] : [170, 176, 160], n = d.n;
+  ctx.fillStyle = `rgba(${d.col.slice(0, 3).join(',')},.28)`; ctx.fillRect(-80, -80, 160, 160);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) {
+    const x = 18 + i * 19, y = -57 + j * 19;
+    if (i === 0 && j <= 3) continue; atome(ctx, x, y, rgb);   // la colonne du bord : l’atome qui part, et la place de ses électrons
+  }
+  // l’atome qui part : de la lame (18, 0) vers la solution, il devient ion ; ses n électrons montent dans la lame
+  const q = lisse(clamp(p * 1.6)), xa = 18 - q * 62;
+  if (q < .5) atome(ctx, xa, 0, rgb); else ion(ctx, xa, 0, d.colIon, n + '+');
+  for (let k = 0; k < n; k++) {
+    const u = lisse(clamp((p - .35 - k * .12) * 2.2)), x0 = 18, y0 = 0;
+    const x = x0, y = y0 - u * (57 - k * 19);
+    if (p > .3) {
+      const allu = p >= .55 + k * .12;
+      if (allu) halo(ctx, x, y, 10, k === n - 1 || p < .55 + (k + 1) * .12);
+      window.Lexique.electron(ctx, x, y, { r: 7 });
+      if (allu) numero(ctx, String(k + 1), x - 17, y + 5);
+    }
+  }
+  ctx.save(); ctx.font = `700 17px ${window.Tableau.POLICE}`; ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center';
+  ctx.fillText(d.M, 52, 70); ctx.restore();
+}
+/** Intérieur de la loupe de la cathode : la lame d’argent à gauche, n ions Ag⁺ arrivent et captent chacun un électron. */
+function dansCathode(ctx, p) {
+  const n = D().n;
+  ctx.fillStyle = 'rgba(112,194,248,.18)'; ctx.fillRect(-80, -80, 160, 160);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 7; j++) atome(ctx, -70 + i * 19, -57 + j * 19, AG);
+  for (let k = 0; k < n; k++) {
+    const yk = (k - (n - 1) / 2) * 30, t0 = k / n, u = lisse(clamp((p - t0 * .7) * 2.6));
+    const xIon = 60 - u * (60 - (-13)), capte = u >= .98;
+    const ue = lisse(clamp((p - t0 * .7 - .05) * 2.6)), xe = -52 + ue * 20, ye = -75 + ue * (yk + 75);
+    if (!capte) { ion(ctx, xIon, yk, AG, '+'); if (p > t0 * .7) window.Lexique.electron(ctx, xe, ye, { r: 7 }); }
+    else { halo(ctx, -13, yk, 12, k === n - 1 || p < (k + 1) / n * .7 + .4); atome(ctx, -13, yk, AG); numero(ctx, String(k + 1), 8, yk + 5); }
+  }
+  ctx.save(); ctx.font = `700 17px ${window.Tableau.POLICE}`; ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center';
+  ctx.fillText('Ag', -50, 70); ctx.restore();
+}
+function borne(c, x0, y0, x1, y1) { c.point(x0, y0, .01, 'rgba(0,0,0,0)'); c.point(x1, y1, .01, 'rgba(0,0,0,0)'); }
+
+function dessiner(c) {
+  M.scene.cadre(43);
+  const d = D(), S = M.S, ctx = c.ctx;
+  borne(c, 14, 20, 746, 300);
+  c.texte(d.titre, 380, 24, { couleur: 'jaune', taille: 22, align: 'center' });
+  const pf = M.p('fonctionnement'), marche = M.commence('fonctionnement');
+  const usure = M.vu('fonctionnement') ? 1 : pf;
+  // ── La pile peinte ──
+  c.direct(() => {
+    Lexique.chimie.becher(ctx, B1, .72, d.col);
+    Lexique.chimie.becher(ctx, B2, .72, Lexique.chimie.SOLUTIONS.incolore);
+    pont(ctx);
+    fils(ctx);
+    metal(ctx, { ...LG, x: LG.x + usure * 1.5, w: LG.w - usure * 3 }, d.M === 'Cr' ? [150, 160, 176] : [170, 176, 160]);
+    metal(ctx, LD, AG, usure * 2);
+    Lexique.physique.cadran(ctx, 330, YF, 21, marche ? .55 + .02 * Math.sin(S.t * 3) : 0, 'A');
+    if (d.dipole === 'resistor') Lexique.physique.resistor(ctx, 410, YF - 8, 54, 16, 100);
+    else Lexique.physique.lampe(ctx, 437, YF + 30, marche ? .75 : 0);
+    if (marche) {
+      for (let i = 0; i < 9; i++) { const f = ((S.t * .18) + i / 9) % 1; const [x, y] = surFil(f); window.Lexique.electron(ctx, x, y, { r: 6, texte: false }); }
+    }
+  });
+  c.texte('pont salin', 380, 126, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte(d.M, 247, 94, { couleur: 'blanc', taille: 18, align: 'center' });
+  c.texte('Ag', 513, 94, { couleur: 'blanc', taille: 18, align: 'center' });
+  c.texte(d.solG, B1.x + B1.w / 2, B1.y + B1.h + 24, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte(d.solD, B2.x + B2.w / 2, B2.y + B2.h + 24, { couleur: 'blanc', taille: 17, align: 'center' });
+  if (d.I) c.texte(d.I, 296, YF - 16, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.repere('pile', B1.x - 6, 44, B2.x + B2.w - B1.x + 12, 250, 'la pile en fonctionnement');
+  M.etape(c, 'montage', () => {
+    if (d.immerge) { c.rect(LG.x - 5, 184, LG.w + 10, 78, { couleur: 'jaune', largeur: 2 }); c.ligne(160, 100, LG.x - 6, 188, { couleur: 'jaune', largeur: 1.6 }); c.texte('partie immergée', 100, 98, { couleur: 'jaune', taille: 17, align: 'center' }); }
+  });
+  M.etape(c, 'fonctionnement', () => {
+    c.texte('⊖', 222, 94, { couleur: 'bleu', taille: 22, align: 'center' });
+    c.texte('⊕', 538, 94, { couleur: 'rose', taille: 22, align: 'center' });
+    c.fleche(362, YF - 12, 402, YF - 12, { couleur: 'cyan', largeur: 2 });
+    c.texte('e⁻', 382, YF - 20, { couleur: 'cyan', taille: 18, align: 'center' });
+  });
+  c.repere('fil', 247, YF - 26, 266, 40, 'les électrons sortent de la lame ' + d.M + ' et vont vers la lame d’argent');
+  // ── Les loupes ──
+  const po = M.p('oxydation'), pr = M.p('reduction');
+  c.direct(() => {
+    loupe(ctx, LOUPE_G, [LG.x, 228], M.commence('oxydation') ? Math.min(1, po * 3) : 0, cx => dansAnode(cx, M.vu('oxydation') ? 1 : po));
+    loupe(ctx, LOUPE_D, [LD.x + LD.w, 228], M.commence('reduction') ? Math.min(1, pr * 3) : 0, cx => dansCathode(cx, M.vu('reduction') ? 1 : pr));
+  });
+  if (M.commence('oxydation')) borne(c, LOUPE_G.x - LOUPE_G.r, LOUPE_G.y - LOUPE_G.r, LOUPE_G.x + LOUPE_G.r, LOUPE_G.y + LOUPE_G.r);
+  if (M.commence('reduction')) borne(c, LOUPE_D.x - LOUPE_D.r, LOUPE_D.y - LOUPE_D.r, LOUPE_D.x + LOUPE_D.r, LOUPE_D.y + LOUPE_D.r);
+  c.repere('loupe_anode', LOUPE_G.x - LOUPE_G.r, LOUPE_G.y - LOUPE_G.r, 2 * LOUPE_G.r, 2 * LOUPE_G.r, `anode : un atome ${d.M} part en ion ${d.ion} et laisse ${d.n} électrons`);
+  c.repere('loupe_cathode', LOUPE_D.x - LOUPE_D.r, LOUPE_D.y - LOUPE_D.r, 2 * LOUPE_D.r, 2 * LOUPE_D.r, `cathode : ${d.n} ions Ag⁺ captent chacun un électron`);
+  const Y1 = 318, Y2 = 350;
+  M.etape(c, 'oxydation', () => {
+    c.texte('oxydation (anode)', 120, Y1, { couleur: 'bleu', taille: 18, align: 'center' });
+    c.texte(d.demiOx, 120, Y2, { couleur: 'blanc', taille: 21, align: 'center' });
+  });
+  M.etape(c, 'reduction', () => {
+    c.texte('réduction (cathode)', 640, Y1, { couleur: 'rose', taille: 18, align: 'center' });
+    c.texte(d.demiRed, 625, Y2, { couleur: 'blanc', taille: 21, align: 'center' });
+  });
+  M.etape(c, 'egaliser', () => {
+    c.texte('× ' + d.n, 742, Y2, { couleur: 'jaune', taille: 24, align: 'right' });
+    c.texte(`${d.n} e⁻ cédés = ${d.n} e⁻ captés`, 375, Y2, { couleur: 'cyan', taille: 19, align: 'center' });
+  });
+  c.repere('facteur', 700, Y2 - 26, 50, 34, `le facteur ${d.n} : autant d’électrons captés que cédés`);
+  const yB = 398, TB = 23, etats = (d.bilan.match(/\((aq|s|l|g)\)/g) || []).join('');
+  const wB = c.largeurTexte(d.bilan.replace(/\((aq|s|l|g)\)/g, ''), TB) + c.largeurTexte(etats, TB) * .62 + 30;
+  M.etape(c, 'bilan', () => {
+    c.texte(d.bilan, 360, yB, { couleur: 'vert', taille: TB, align: 'center' });
+    c.rect(360 - wB / 2, yB - 30, wB, 44, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+    c.texte('⚠ sans e⁻', 360 + wB / 2 + 14, yB, { couleur: 'rose', taille: 18 });
+  });
+  c.repere('bilan', 360 - wB / 2, yB - 32, wB, 48, 'l’équation bilan : ' + d.bilan);
+  return c.fin();
+}
+const etapes = vue => {
+  const d = VUES[vue];
+  return [
+    { nom: 'montage', anim: .2, motif: 'la pile : deux lames, deux solutions, le pont salin, le fil', bulle: 'La pile branchée sur le circuit.' },
+    { nom: 'fonctionnement', anim: 3, motif: `le courant passe : les électrons sortent de la lame ${d.M} (pôle ⊖) vers la lame Ag (pôle ⊕)`, bulle: 'L’ampèremètre dévie : les électrons circulent dans le fil.' },
+    { nom: 'oxydation', anim: 3.4, motif: `anode : ${d.M} → ${d.ion} + ${d.n} électrons, comptés 1 à ${d.n}`, bulle: `Loupe sur la lame ${d.M} : un atome part en ion et laisse ${d.n} électrons.` },
+    { nom: 'reduction', anim: 3.6, motif: `cathode : ${d.n} ions Ag⁺ captent chacun un électron et se déposent`, bulle: 'Loupe sur la lame d’argent : chaque ion Ag⁺ capte un seul électron.' },
+    { nom: 'egaliser', anim: .2, motif: `× ${d.n} sur la demi-équation de l’argent : ${d.n} e⁻ cédés = ${d.n} e⁻ captés`, bulle: `Il faut ${d.n} ions Ag⁺ pour les ${d.n} électrons cédés.` },
+    { nom: 'bilan', anim: .2, motif: 'l’équation bilan, sans électrons', bulle: 'On additionne : les électrons disparaissent du bilan.' },
+  ];
+};
+M = BanqueEtapes({
+  id: 'banque_tlr_national_piles', titre: 'Une pile en fonctionnement : demi-équations et bilan', vues: Object.keys(VUES),
+  titres: { argent_chrome: 'Pile argent-chrome (2020 N)', nickel_argent: 'Pile nickel-argent (2021 R)' }, etapes, dessiner,
+  accueil: 'Lance : la pile débite, puis on regarde les lames à la loupe.', depart: () => 'La pile…',
+  fin: () => { const d = D(); return `Bilan : ${d.bilan.replace(/\((aq|s)\)/g, '')} — autant d’électrons cédés que captés.`; },
+  texte: 'Pile en fonctionnement (national) : lames, solutions, pont salin, fil avec ampèremètre ; loupe sur l’anode (oxydation du métal, n électrons comptés) et sur la cathode d’argent (Ag⁺ + e⁻ → Ag), facteur n sur la demi-équation de l’argent, bilan. Vues : argent-chrome (3Ag⁺ + Cr → 3Ag + Cr³⁺) ; nickel-argent (2Ag⁺ + Ni → 2Ag + Ni²⁺).',
+  voir: M => { const d = D(); const fait = ['montage', 'fonctionnement', 'oxydation', 'reduction', 'egaliser', 'bilan'].filter(n => M.vu(n)); return `${d.titre}. Étapes faites : ${fait.join(', ') || 'aucune'}.${M.vu('oxydation') ? ' Anode : ' + d.demiOx + '.' : ''}${M.vu('reduction') ? ' Cathode : ' + d.demiRed + (M.vu('egaliser') ? ' × ' + d.n : '') + '.' : ''}${M.vu('bilan') ? ' Bilan : ' + d.bilan + '.' : ''}`; },
+  explications: {
+    argent_chrome: [{ repere: 'loupe_anode', texte: 'À l’anode, un atome de chrome cède trois électrons.' }, { repere: 'loupe_cathode', texte: 'À la cathode, trois ions argent captent chacun un électron.' }, { repere: 'bilan', texte: 'Le bilan : 3Ag⁺ + Cr → 3Ag + Cr³⁺.' }],
+    nickel_argent: [{ repere: 'loupe_anode', texte: 'À l’anode, un atome de nickel cède deux électrons.' }, { repere: 'loupe_cathode', texte: 'Deux ions argent captent chacun un électron.' }, { repere: 'bilan', texte: 'Le bilan : 2Ag⁺ + Ni → 2Ag + Ni²⁺.' }],
+  },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

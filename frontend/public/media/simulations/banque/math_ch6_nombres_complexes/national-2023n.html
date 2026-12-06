@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2023 N : l’angle orienté (AC, AB)</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, national 2023 normale : A(√2 + i√2), B(1 + √2 + i), C(1 + √2 − i), quotient (b − a)/(c − a) et angle (AC, AB) égal à arg a = π/4"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : exercice 2 du national 2023 normale, question 4.b
+ * (b − a)/(c − a) = ((√2 − 1)/2)a et l'angle (AC⃗, AB⃗), demandée par les explications préparées.
+ * a = √2 + i√2, b = 1 + √2 + i, c = b̄ = 1 + √2 − i ; ac = 2b (3.a).
+ * Contrôles : AC⃗ fait −67,5° avec u⃗, AB⃗ −22,5° : (AC⃗, AB⃗) = 45° = π/4 = arg a ;
+ * (√2 − 1 − i)(1 + i(1 + √2)) = 2√2 + 0i ; 1 + (1 + √2)² = 4 + 2√2 ; 2√2/(4 + 2√2) = √2 − 1.
+ * Vue : ?vue=angle (4.b).
+ */
+const { plan, arc } = NC;
+const { ecrire, cadre, nommer, seg, vec, clignote } = NCN;
+const R2 = Math.SQRT2, DEG = Math.PI / 180;
+const P = { A: [R2, R2], B: [1 + R2, 1], C: [1 + R2, -1] };
+const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2023n', titre: 'National 2023 N — exercice 2',
+  texte: 'Construction à la craie de la question 4.b de l’exercice 2 du national 2023 normale : A(√2 + i√2), B(1 + √2 + i), C(1 + √2 − i) ; (b − a)/(c − a) = ((√2 − 1)/2)a, réel positif fois a, donc (AC⃗, AB⃗) ≡ arg a ≡ π/4 [2π]',
+  vues: {
+    angle: {
+      titre: 'L’angle (AC, AB) a la mesure de arg a',
+      dessiner(c, K) {
+        K.titre('2023 N — 4.b : l’angle orienté (AC, AB)');
+        const G = plan(c, K, { x0: 30, y0: 60, w: 312.6, h: 330, xmin: -0.6, xmax: 3.0, ymin: -1.6, ymax: 2.2,
+          gx: [[1, '1'], [2, '2']], gy: [[1, '1'], [-1, '−1']], legendes: false });
+        K.marque('plan');
+        const XT = 380;
+        c.pause(.2);
+        nommer(c, G, 'A', P.A, -22, -8);
+        nommer(c, G, 'B', P.B, 10, -6);
+        nommer(c, G, 'C', P.C, 10, 18);
+        K.marque('points');
+        // ① les deux flèches qui partent de A
+        c.pause(.3);
+        vec(c, G, P.A, P.C, { couleur: 'orange', largeur: 2.6 });
+        vec(c, G, P.A, P.B, { couleur: 'jaune', largeur: 2.6 });
+        K.marque('vecteurs');
+        // ② b − a = ½a(c − 2)
+        c.pause(.3);
+        ecrire(c, ['3.a : ac = 2b  ⇒  b = ⟦1|2⟧ac'], XT, 80, { taille: 18 });
+        ecrire(c, ['b − a = ⟦1|2⟧ac − a = ', ['⟦1|2⟧a(c − 2)', 'jaune']], XT, 126, { taille: 18 });
+        K.marque('b_moins_a');
+        // ③ le quotient devient réel
+        c.pause(.3);
+        ecrire(c, 'c − 2 = √2 − 1 − i ;  c − a = 1 − i(1 + √2)', XT, 166, { taille: 17 });
+        K.marque('differences');
+        c.pause(.2);
+        ecrire(c, ['⟦c − 2|c − a⟧ = ', '⟦(√2 − 1 − i)(1 + i(1 + √2))|1 + (1 + √2)²⟧'], XT, 214, { taille: 18 });
+        c.texte('× le conjugué du bas', XT + 60, 246, { couleur: 'cyan', taille: 16 });
+        K.marque('conjugue');
+        c.pause(.3);
+        const Lr = ecrire(c, '= ⟦2√2 + 0i|4 + 2√2⟧', XT, 288, { taille: 18 });
+        const xn = Lr.x0 + NCN.largeur(c, '= ', 18);
+        clignote(c, K, xn, 288 - 36, Lr.x1 - xn, 22, 'orange', 1.2, 2);
+        K.marque('numerateur');
+        ecrire(c, [' = ⟦2√2|4 + 2√2⟧ = ', ['√2 − 1', 'vert'], ' : réel'], Lr.x1, 288, { taille: 18 });
+        K.marque('reel');
+        c.pause(.3);
+        ecrire(c, ['⟦b − a|c − a⟧ = ', ['⟦√2 − 1|2⟧', 'vert'], ' · a   avec  ', ['⟦√2 − 1|2⟧ > 0', 'vert']], XT, 338, { taille: 18 });
+        K.marque('quotient');
+        // ④ l'arc de AC⃗ vers AB⃗, puis celui de arg a qui vient s'y poser
+        const t0 = ang(P.A, P.C), t1 = ang(P.A, P.B);
+        c.pause(.3);
+        arc(c, G, .75, t0, t1, { cx: P.A[0], cy: P.A[1], couleur: 'vert', largeur: 3, tete: 8 });
+        K.marque('arc_a');
+        c.pause(.3);
+        seg(c, G, [0, 0], P.A, { couleur: 'cyan', largeur: 1.4, pointille: [6, 5] });
+        arc(c, G, .75, 0, 45 * DEG, { couleur: 'cyan', largeur: 2.4, tete: 8 });
+        c.texte('arg a = ⟦π|4⟧', G.X(.85), G.Y(.25), { couleur: 'cyan', taille: 17 });
+        K.marque('arg_a');
+        c.pause(.2);
+        K.anime(2, (p) => {
+          const cx = P.A[0] * p, cy = P.A[1] * p, s = t0 * p;
+          arc(c, G, .75, s, s + 45 * DEG, { cx, cy, couleur: 'cyan', largeur: 2.4, tete: 8 });
+        });
+        c.texte('même mesure : ⟦π|4⟧', G.X(0.15), G.Y(-1.4), { couleur: 'vert', taille: 17 });
+        K.marque('glisse');
+        c.pause(.3);
+        cadre(c, ['(', '→AC', ', ', '→AB', ') ≡ arg a ≡ ⟦π|4⟧ [2π]'], XT + 8, 386, { taille: 19, frac: true });
+        K.marque('conclusion');
+        c.pause(.3);
+        ecrire(c, ['⚠ pour (', '→AC', ', ', '→AB', ') : b − a en haut, c − a en bas'], 30, 414, { taille: 16, couleur: 'rose' });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v).',
+        points: 'Les points A(√2 + i√2), B(1 + √2 + i) et C(1 + √2 − i) sont placés.',
+        vecteurs: '① Les flèches AC⃗ (orange) et AB⃗ (jaune) partent de A.',
+        b_moins_a: '② Écrit : 3.a, ac = 2b donc b = ½ac, puis b − a = ½ac − a = ½a(c − 2).',
+        differences: 'Écrit : c − 2 = √2 − 1 − i et c − a = 1 − i(1 + √2).',
+        conjugue: '③ Écrit : (c − 2)/(c − a) = (√2 − 1 − i)(1 + i(1 + √2)) / [1 + (1 + √2)²] : haut et bas multipliés par le conjugué du bas.',
+        numerateur: 'Écrit : = (2√2 + 0i)/(4 + 2√2) ; le numérateur clignote en orange : la partie imaginaire s’annule (0i).',
+        reel: 'Écrit : = 2√2/(4 + 2√2) = √2 − 1, un réel (en vert).',
+        quotient: 'Écrit : (b − a)/(c − a) = ((√2 − 1)/2) · a avec (√2 − 1)/2 > 0.',
+        arc_a: '④ L’arc vert en A tourne de AC⃗ vers AB⃗.',
+        arg_a: 'L’arc cyan en O, de u⃗ vers OA, marque arg a = π/4.',
+        glisse: 'L’arc cyan glisse de O jusqu’à A en tournant, et se pose exactement sur l’arc vert : même mesure π/4.',
+        conclusion: 'Encadré vert : (AC⃗, AB⃗) ≡ arg a ≡ π/4 [2π].',
+        piege: 'En rose : pour (AC⃗, AB⃗), b − a en haut et c − a en bas (le second vecteur au numérateur).',
+      },
+      finale: '(b − a)/(c − a) = k·a avec k = (√2 − 1)/2 > 0 : (AC⃗, AB⃗) ≡ arg a ≡ π/4 [2π].',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

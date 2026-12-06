@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2022 : O₂, Ca²⁺, NADH,H⁺ et ATP dans la fibre — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux zooms dans une fibre musculaire : la membrane interne d’une mitochondrie (NADH,H⁺ qui apporte ses hydrogènes, électrons qui finissent sur O₂) et un sarcomère (Ca²⁺ qui se fixe sur la troponine, ATP qui se fixe sur la tête de myosine) ; les couples s’écrivent un à un."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétence C6 : national 2022 N, première partie, III (couples).
+ * Ensemble 1 : 1 dioxygène, 2 Ca²⁺, 3 NADH,H⁺, 4 ATP. Ensemble 2 : a se fixe sur la troponine ; b se fixe sur la tête de
+ * myosine ; c accepteur final des électrons ; d hydrolyse l’ATP ; e transporteur d’hydrogène.
+ * Couples : (1, c) ; (2, a) ; (3, e) ; (4, b) ; d n’appartient à aucun des quatre.
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const L = window.Lexique, MP = window.MoleculesPeintes, N = window.NAT;
+const { clamp, fr } = N;
+const COUPLES = [
+  ['(3, e)', 'NADH,H⁺ : transporteur d’hydrogène', 3.2, 'cyan', 'nadh'],
+  ['(1, c)', 'O₂ : accepteur final des électrons', 5.8, 'cyan', 'complexe_iv'],
+  ['(2, a)', 'Ca²⁺ : se fixe sur la troponine', 9.2, 'blanc', 'troponine'],
+  ['(4, b)', 'ATP : se fixe sur la tête de myosine', 12, 'jaune', 'tete'],
+];
+const couples_2022 = {
+  titre: 'Fibre musculaire en zoom : mitochondrie et sarcomère', fin: 18, vivant: true,
+  moments: { nadh: 3.6, o2: 6.2, ca_troponine: 9.6, atp_myosine: 12.4, action_d: 14.4, couples: 16.5 },
+  motifs: { nadh: 'NADH,H⁺ apporte ses hydrogènes à la chaîne', o2: 'les électrons finissent sur O₂ → H₂O', ca_troponine: 'Ca²⁺ se fixe sur la troponine', atp_myosine: 'ATP se fixe sur la tête de myosine', action_d: '« hydrolyse l’ATP » : la myosine, pas une des quatre', couples: 'les quatre couples' },
+  dessiner(c, k) {
+    const ctx = c.ctx;
+    // zoom 1 : la membrane interne de la mitochondrie
+    N.membrane(c, k, N.regime({}), { x: 0, y: 40, s: .66 }, {});
+    if (k.ecrit(c, 'z1', .3)) k.T(c, 'zoom 1 : mitochondrie', 10, 24 + 6, { couleur: 'jaune', taille: 16 });
+    if (k.t > 2.6 && k.t < 7) c.direct(() => { Peint.halo(ctx, 30, 40 + 150 * .66 + 40, 34, 'rgba(34,211,238,.35)'); });
+    if (k.t > 5.2 && k.t < 8) c.direct(() => { Peint.halo(ctx, (N.X.civ + 22) * .66, 40 + 232 * .66, 28, 'rgba(244,114,182,.45)'); });
+    // zoom 2 : le sarcomère
+    const ouv = rampe(k.t, 8.2, 1.2), caF = rampe(k.t, 8.4, 1), x0 = 400, x1 = 750, yA = 110, yE = 200;
+    c.direct(() => {
+      const g = MP.filamentFin(ctx, { x0, x1, X0: x0, dx: 0, y: yA, ouverture: ouv, caFixe: caF });
+      if (k.t > 7 && k.t < 9) for (let i = 0; i < 4; i++) { const u = clamp((k.t - 7 - i * .2) / 1.4), t = g.troponines[i % g.troponines.length]; if (t) MP.ca(ctx, entre(t.x + 20, t.x, u), entre(50, t.y, u), 4.6, 1 - (u >= 1)); }
+      MP.filamentEpais(ctx, x0 + 20, x1 - 20, yE, { h: 16 });
+      const bases = [470, 560, 650], fixe = rampe(k.t, 10.6, 1.2);
+      bases.forEach((bx, i) => {
+        const B = { x: bx, y: yE - 8 }, P = { x: bx + 34, y: entre(yE - 56, yA + 18, ouv * (i === 1 ? 1 : .9)) };
+        const T = MP.tete(ctx, B, P, -1.1, { L: 40, ry: 10 }); MP.sitesTete(ctx, T);
+        if (i === 1 && k.t > 10.4) { const s = T.siteAtp; MP.pastille(ctx, entre(s.x + 60, s.x, fixe), entre(s.y + 50, s.y, fixe), 'ATP'); }
+      });
+      c.texte('actine', x1 - 4, yA - 22, { couleur: 'blanc', taille: 15, align: 'right' });
+      c.texte('myosine', x1 - 4, yE + 32, { couleur: 'blanc', taille: 15, align: 'right' });
+      if (k.t > 8.6) c.texte('troponine', x0 + 2, yA - 22, { couleur: 'faible', taille: 15 });
+    });
+    if (k.ecrit(c, 'z2', 6.8)) k.T(c, 'zoom 2 : sarcomère', 400, 30, { couleur: 'jaune', taille: 16 });
+    c.repere('troponine', x0, yA - 30, x1 - x0, 50, 'les troponines du filament d’actine');
+    c.repere('tete', 520, yA, 120, yE - yA + 10, 'la tête de myosine et son site de l’ATP');
+    // les couples, écrits un à un
+    COUPLES.forEach(([cp, txt, t0, coul], i) => {
+      if (!k.ecrit(c, 'c' + i, t0)) return;
+      const x = 20 + (i % 2) * 370, y = 284 + Math.floor(i / 2) * 26;
+      k.T(c, cp, x, y, { couleur: 'jaune', taille: 17 }); k.T(c, txt, x + 62, y, { couleur: coul, taille: 16 });
+    });
+    if (k.ecrit(c, 'd', 14)) { k.T(c, '⚠ d « hydrolyse l’ATP » : c’est la tête de myosine, aucun des quatre', 20, 340, { couleur: 'rose', taille: 16 }); c.repere('piege', 10, 322, 600, 26, 'l’action d, écartée'); }
+    N.encadre(c, k, 16, 20, 352, 730, ['(1, c) ; (2, a) ; (3, e) ; (4, b)', 'O₂ accepteur final ; Ca²⁺ sur la troponine ; NADH,H⁺ transporteur d’H ; ATP sur la myosine']);
+  },
+  voit(k) { return ['Zoom 1 : membrane interne de la mitochondrie, chaîne respiratoire et ATP synthase.', 'Zoom 2 : sarcomère, filament d’actine (troponine, tropomyosine) et filament de myosine.', ...COUPLES.filter(c => k.t >= c[2]).map(c => `${c[0]} ${c[1]}.`)]; },
+  texte: '2022 N, première partie III : relier O₂, Ca²⁺, NADH,H⁺ et ATP à leur action.',
+  conclusion: '(1, c) ; (2, a) ; (3, e) ; (4, b) — l’action d (hydrolyse de l’ATP) revient à la tête de myosine.',
+  explication: [{ repere: 'nadh', texte: 'NADH,H+ transporte l’hydrogène.' }, { repere: 'troponine', texte: 'Ca2+ se fixe sur la troponine.' }, { repere: 'tete', texte: 'L’ATP se fixe sur la tête de myosine.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_fibre_zoom', titre: 'National 2022 : la fibre musculaire en zoom', graine: 59,
+  vues: { couples_2022 } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

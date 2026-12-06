@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2025 N : le cercle circonscrit de centre Ω</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, national 2025 normale : A(1 + 2i), B(1 − 2i), C(3(3 + i)/2), Ω(5/2), trois rayons égaux et le cercle circonscrit"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : exercice 2 du national 2025 normale, question 2.b
+ * « Ω est le centre du cercle circonscrit au triangle ABC », demandée par les explications préparées.
+ * a = 1 + 2i, b = ā = 1 − 2i, c = 3(3 + i)/2 = 4,5 + 1,5i, ω = 5/2.
+ * Contrôles : ω − a = 3/2 − 2i, ω − b = 3/2 + 2i, ω − c = −2 − 3i/2 : modules 5/2 (triplet 3-4-5).
+ * Vue : ?vue=cercle (2.b).
+ */
+const { plan, codage } = NC;
+const { ecrire, cadre, nommer, seg, numero } = NCN;
+const DEG = Math.PI / 180;
+const P = { A: [1, 2], B: [1, -2], C: [4.5, 1.5], W: [2.5, 0] };
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2025n', titre: 'National 2025 N — exercice 2',
+  texte: 'Construction à la craie de la question 2.b de l’exercice 2 du national 2025 normale : A(1 + 2i), B(1 − 2i), C(3(3 + i)/2), Ω(5/2) ; ΩA = ΩB = ΩC = 5/2, le cercle de centre Ω passe par A, B et C',
+  vues: {
+    cercle: {
+      titre: 'Trois distances égales : le cercle circonscrit',
+      dessiner(c, K) {
+        K.titre('2025 N — 2.b : Ω, centre du cercle circonscrit à ABC');
+        const G = plan(c, K, { x0: 30, y0: 62, w: 341.4, h: 330, xmin: -0.6, xmax: 5.4, ymin: -2.9, ymax: 2.9,
+          gx: [[2, '2'], [4, '4']], gy: [[1, '1'], [-1, '−1']], legendes: false });
+        K.marque('plan');
+        const XT = 410, U = G.X(1) - G.X(0);
+        c.pause(.2);
+        nommer(c, G, 'A', P.A, -22, -8);
+        nommer(c, G, 'B', P.B, -22, 18);
+        nommer(c, G, 'C', P.C, 10, -8);
+        for (const [p, q] of [[P.A, P.B], [P.B, P.C], [P.C, P.A]]) seg(c, G, p, q, { couleur: 'blanc', largeur: 1.6 });
+        ecrire(c, 'a = 1 + 2i ; b = 1 − 2i ; c = ⟦3(3 + i)|2⟧', XT, 80, { taille: 17, couleur: 'faible' });
+        K.marque('triangle');
+        // ① Ω
+        c.pause(.3);
+        nommer(c, G, 'Ω', P.W, -6, -12, 'vert');
+        ecrire(c, ['ω = ', ['⟦5|2⟧', 'vert']], XT, 130, { taille: 18 });
+        K.marque('omega');
+        // ②③④ les trois rayons, un à un, même codage
+        const rayons = [['A', 'a', P.A, 'rayon_a'], ['B', 'b', P.B, 'rayon_b'], ['C', 'c', P.C, 'rayon_c']];
+        rayons.forEach(([N, n, p, mom], k) => {
+          c.pause(.3);
+          seg(c, G, P.W, p, { couleur: 'cyan', largeur: 2.6 });
+          codage(c, G.X(P.W[0]), G.Y(P.W[1]), G.X(p[0]), G.Y(p[1]), 1, 'cyan');
+          numero(c, k + 1, XT + 10, 178 + 44 * k, 'cyan');
+          ecrire(c, ['|ω − ' + n + '| = Ω' + N + ' = ', ['⟦5|2⟧', 'cyan']], XT + 30, 178 + 44 * k, { taille: 18 });
+          K.marque(mom);
+        });
+        // ⑤ le cercle d'un trait, chaque sommet s'allume quand il passe
+        c.pause(.3);
+        const R = 2.5, depart = Math.atan2(P.C[1], P.C[0] - P.W[0]) / DEG;
+        const som = [['C', P.C], ['A', P.A], ['B', P.B]].map(([n, p]) => {
+          let t = Math.atan2(p[1] - P.W[1], p[0] - P.W[0]) / DEG - depart; t = ((t % 360) + 360) % 360; return [n, p, t / 360];
+        });
+        K.anime(3, (p) => {
+          NC.arc(c, G, R, depart * DEG, (depart + 360 * p) * DEG, { cx: P.W[0], cy: P.W[1], couleur: 'vert', largeur: 2.4, tete: 0 });
+          for (const [n, q, f] of som) if (p >= f - 1e-6) MathsTableau.halo(c, G.X(q[0]), G.Y(q[1]), 8, 'vert');
+        });
+        c.texte('ΩA = ΩB = ΩC (2.a)', XT, 318, { couleur: 'vert', taille: 18 });
+        K.marque('cercle');
+        c.pause(.3);
+        ecrire(c, 'Ω équidistant de A, B et C', XT + 8, 358, { taille: 19, couleur: 'vert' });
+        ecrire(c, '⇒ centre du cercle circonscrit', XT + 8, 388, { taille: 19, couleur: 'vert' });
+        c.rect(XT - 2, 358 - 24, 300, 66, { couleur: 'vert', arrondi: 6, largeur: 1.6 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ ΩA = ΩB seul : Ω est seulement sur la médiatrice de [AB]', 30, 414, { couleur: 'rose', taille: 16 });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v).',
+        triangle: 'Les points A(1 + 2i), B(1 − 2i), C(3(3 + i)/2) et le triangle ABC.',
+        omega: '① Le point Ω(5/2) apparaît en vert sur l’axe réel ; écrit : ω = 5/2.',
+        rayon_a: '② Le segment [ΩA] s’allume en cyan, un trait de codage ; écrit : |ω − a| = ΩA = 5/2.',
+        rayon_b: '③ [ΩB] s’allume, même codage ; écrit : |ω − b| = ΩB = 5/2.',
+        rayon_c: '④ [ΩC] s’allume, même codage ; écrit : |ω − c| = ΩC = 5/2.',
+        cercle: '⑤ Le cercle de centre Ω et de rayon 5/2 se trace d’un trait depuis C ; C, puis A, puis B s’allument quand il passe ; écrit : ΩA = ΩB = ΩC.',
+        conclusion: 'Encadré vert : Ω équidistant de A, B et C, donc centre du cercle circonscrit à ABC.',
+        piege: 'En rose : ΩA = ΩB seul place Ω seulement sur la médiatrice de [AB].',
+      },
+      finale: 'ΩA = ΩB = ΩC = 5/2 : le cercle de centre Ω passe par A, B et C, Ω est le centre du cercle circonscrit.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

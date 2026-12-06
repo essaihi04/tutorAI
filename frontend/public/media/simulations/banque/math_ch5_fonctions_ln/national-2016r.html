@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2016 R : g(x) = 2/x − 1 + 2 ln x et f(x) = 3 − 3x + 2(x + 1) ln x</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie du problème du national 2016 rattrapage : g(1) lu dans le tableau et sur la courbe de g, puis la limite de f en +∞ par factorisation"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch5_fonctions_ln : scènes du problème du national 2016 rattrapage,
+ * demandées par les explications préparées (backend/data/explications_examens/maths/mathematiques_2016_rattrapage.json).
+ * Courbes CALCULÉES : g(x) = 2/x − 1 + 2 ln x (minimum g(1) = 1) ; f(x) = 3 − 3x + 2(x + 1) ln x.
+ * Vues : ?vue=g_de_1 (question « Calculer g(1) »), limite_plus (« lim f(x) = +∞ en +∞ » avec l'écriture factorisée).
+ * Valeurs contrôlées : f(12) ≈ 31,6 ; −3 × 12 = −36 ; 2 × 13 × ln 12 ≈ 64,6 ;
+ * crochet 3/x − 3 + 2(1 + 1/x) ln x : 2,37 (x = 10) ; 6,33 (100) ; 10,83 (1000).
+ */
+const { fr } = MathsTableau;
+const { cadreVert, morceaux, lueur, barrer, clignote, pointe } = LnNational;
+const g = (x) => 2 / x - 1 + 2 * Math.log(x);
+const f = (x) => 3 - 3 * x + 2 * (x + 1) * Math.log(x);
+const XT = 410;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_national_2016r', titre: 'National 2016 R — g et f',
+  texte: 'Constructions à la craie du problème du national 2016 rattrapage : g(x) = 2/x − 1 + 2 ln x (la case g(1) du tableau de variations, calculée terme par terme) et f(x) = 3 − 3x + 2(x + 1) ln x (limite en +∞ : forme ∞ − ∞ levée par l’écriture f(x) = x[3/x − 3 + 2(1 + 1/x) ln x]). Courbes calculées',
+  vues: {
+    /* ── Partie I : calculer g(1) ─────────────────────────────────── */
+    g_de_1: {
+      titre: 'g(1) : la case vide du tableau de g',
+      dessiner(c, K) {
+        K.titre('g(1) : la case vide du tableau de variations de g');
+        // ① le tableau de variations donné, case g(1) vide
+        const ty = 86, xs = { z: XT + 82, u: XT + 190, inf: XT + 300 };
+        c.texte('x', XT + 28, ty, { couleur: 'jaune', taille: 19, align: 'center' });
+        c.texte('0', xs.z, ty, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.texte('1', xs.u, ty, { couleur: 'jaune', taille: 19, align: 'center' });
+        c.texte('+∞', xs.inf, ty, { couleur: 'blanc', taille: 18, align: 'center' });
+        c.ligne(XT, ty + 10, XT + 335, ty + 10, { couleur: 'faible', largeur: 1.3 });
+        c.ligne(XT + 58, ty - 22, XT + 58, ty + 112, { couleur: 'faible', largeur: 1.3 });
+        c.ligne(xs.z - 3, ty + 10, xs.z - 3, ty + 112, { couleur: 'blanc', largeur: 1.3 });
+        c.ligne(xs.z + 3, ty + 10, xs.z + 3, ty + 112, { couleur: 'blanc', largeur: 1.3 });
+        c.texte('g(x)', XT + 28, ty + 64, { couleur: 'blanc', taille: 19, align: 'center' });
+        c.texte('+∞', xs.z + 26, ty + 36, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.fleche(xs.z + 40, ty + 44, xs.u - 26, ty + 84, { couleur: 'blanc', largeur: 1.6 });
+        c.fleche(xs.u + 26, ty + 84, xs.inf - 18, ty + 44, { couleur: 'blanc', largeur: 1.6 });
+        c.texte('+∞', xs.inf, ty + 36, { couleur: 'blanc', taille: 17, align: 'center' });
+        c.repere('tableau', XT - 4, ty - 26, 345, 142, 'le tableau de variations de g');
+        K.marque('tableau');
+        const cell = { x: xs.u - 20, y: ty + 76, w: 40, h: 30 };
+        clignote(K, c, cell.x, cell.y, cell.w, cell.h, 1.8, 'jaune');
+        c.texte('g(1) = ?', xs.u + 12, ty + 134, { couleur: 'jaune', taille: 17 });
+        c.repere('case', cell.x - 4, cell.y - 4, cell.w + 8, cell.h + 8, 'la case vide g(1)');
+        K.marque('case_vide');
+        // ② la courbe de g sur ]0 ; 4]
+        const O = { x0: 40, y0: 60, w: 320, h: 320, xmin: -0.3, xmax: 4.3, ymin: -0.6, ymax: 4.4,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] };
+        c.pause(.2);
+        const G = K.axes(O);
+        K.anime(1.4, (p) => K.courbePart(G, g, 0.2, 4.1, p, { couleur: 'cyan', n: 260 }));
+        c.texte('(C_g)', G.X(3.2), G.Y(2.75), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        c.pause(.3);
+        K.anime(1.2, (p) => {
+          const x = 3.4 - 2.4 * p;
+          pointe(c, G.X(x), G.Y(g(x)), 5.5, 'jaune');
+        });
+        c.ligne(G.X(1), G.Y(0), G.X(1), G.Y(1), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+        c.texte('le creux, en x = 1', G.X(1) + 10, G.Y(0.45), { couleur: 'jaune', taille: 16 });
+        c.repere('creux', G.X(1) - 12, G.Y(1) - 12, 24, 24, 'le point d’abscisse 1');
+        K.marque('creux');
+        // ③ les trois termes de g(1), un par un
+        const y1 = 262;
+        c.pause(.3);
+        const B = morceaux(c, XT, y1, ['g(1) =  ', '⟦2|1⟧', '   − 1   ', '+ 2 ', 'ln 1'], 20);
+        K.marque('remplace');
+        c.pause(.4); lueur(c, B[1], 'jaune', 1); K.marque('terme_1');
+        c.pause(.5); lueur(c, B[2], 'jaune', 2); K.marque('terme_2');
+        c.pause(.5); lueur(c, [B[3], B[4]], 'jaune', 3); K.marque('terme_3');
+        c.pause(.5);
+        barrer(c, B[4], 'rose');
+        c.texte('0', B[4].x + B[4].w / 2, B[4].bas + 20, { couleur: 'vert', taille: 20, align: 'center' });
+        c.texte('ln 1 = 0', XT, y1 + 48, { couleur: 'jaune', taille: 19 });
+        c.texte('⚠ ln 1 = 0, pas 1', XT + 112, y1 + 48, { couleur: 'rose', taille: 17 });
+        K.marque('ln1');
+        c.pause(.4);
+        c.texte('g(1) = 2 − 1 + 2 × 0', XT, y1 + 86, { couleur: 'blanc', taille: 19 });
+        K.marque('calcul');
+        c.pause(.4);
+        cadreVert(c, 'g(1) = 1', XT, y1 + 128, 21);
+        c.repere('resultat', XT - 10, y1 + 102, 120, 40, 'g(1) = 1');
+        K.marque('resultat');
+        // ④ la valeur remonte dans la case et marque la hauteur du creux
+        c.pause(.3);
+        K.anime(1.2, (p) => {
+          const x = XT + 70 + (xs.u - XT - 70) * p, y = y1 + 128 + (cell.y + 23 - y1 - 128) * p;
+          c.texte('1', x, y, { couleur: 'vert', taille: 21, align: 'center' });
+        });
+        K.marque('remonte');
+        c.pause(.2);
+        c.ligne(G.X(0), G.Y(1), G.X(1), G.Y(1), { couleur: 'vert', largeur: 1.6, pointille: [5, 5] });
+        K.rond(G, 1, 1, true, 'vert');
+        c.texte('(1 ; 1)', G.X(1) - 22, G.Y(1) - 14, { couleur: 'vert', taille: 17, align: 'right' });
+        K.marque('hauteur');
+      },
+      decrire: {
+        tableau: 'Le tableau de variations de g : x de 0 à +∞ ; g décroît de +∞ jusqu’à x = 1 puis croît vers +∞.',
+        case_vide: 'La case de g(1), sous x = 1, est vide et clignote : « g(1) = ? ».',
+        courbe: 'La courbe (C_g) de g(x) = 2/x − 1 + 2 ln x est tracée en cyan sur ]0 ; 4].',
+        creux: 'Un point glisse sur la courbe jusqu’au creux, en x = 1.',
+        remplace: 'Écrit : g(1) = 2/1 − 1 + 2 ln 1 (x remplacé par 1).',
+        terme_1: 'Le terme 2/1 s’allume (numéro 1).',
+        terme_2: 'Le terme −1 s’allume (numéro 2).',
+        terme_3: 'Le terme 2 ln 1 s’allume (numéro 3).',
+        ln1: 'ln 1 est barré et remplacé par 0 ; écrit : ln 1 = 0, et en rose : ln 1 = 0, pas 1.',
+        calcul: 'Écrit : g(1) = 2 − 1 + 2 × 0.',
+        resultat: 'Encadré vert : g(1) = 1.',
+        remonte: 'La valeur 1 remonte remplir la case vide du tableau.',
+        hauteur: 'Sur la courbe, le creux (1 ; 1) est marqué en vert : sa hauteur est 1.',
+      },
+      finale: 'g(1) = 2/1 − 1 + 2 ln 1 = 2 − 1 + 0 = 1 : c’est la valeur du creux de g.',
+    },
+
+    /* ── Partie II : lim f(x) en +∞ ───────────────────────────────── */
+    limite_plus: {
+      titre: 'lim f(x) en +∞ : l’écriture x[ … ] lève ∞ − ∞',
+      dessiner(c, K) {
+        K.titre('En +∞ : f(x) = 3 − 3x + 2(x + 1) ln x');
+        const O = { x0: 40, y0: 60, w: 320, h: 296, xmin: -0.6, xmax: 13, ymin: -4, ymax: 34,
+          gx: [[1, '1'], [4, '4'], [8, '8'], [12, '12']], gy: [[10, '10'], [20, '20'], [30, '30']] };
+        const G = K.axes(O);
+        K.anime(1.4, (p) => K.courbePart(G, f, 1, 12.4, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(4.2), G.Y(19), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // ② M glisse ; les deux termes tirent en sens contraires
+        const XC = XT + 132, YB = 104, k = 2.8;
+        c.texte('f(x) = 3 − 3x + 2(x + 1) ln x', XT, 76, { couleur: 'blanc', taille: 18 });
+        c.ligne(XC, YB - 14, XC, YB + 18, { couleur: 'faible', largeur: 1.4 });
+        c.pause(.3);
+        const barres = (x) => {
+          const a = 3 * x, b = 2 * (x + 1) * Math.log(x);
+          c.rect(XC - k * a, YB - 6, k * a, 14, { couleur: 'rouge', fond: 'rouge', fondAlpha: .45, arrondi: 3, largeur: 1.2 });
+          if (b > .05) c.rect(XC, YB - 6, k * b, 14, { couleur: 'vert', fond: 'vert', fondAlpha: .45, arrondi: 3, largeur: 1.2 });
+          c.texte(`−3x = −${fr(a, 1)}`, XC - 6, YB + 38, { couleur: 'rouge', taille: 16, align: 'right' });
+          c.texte(`2(x + 1) ln x ≈ ${fr(b, 1)}`, XC + 6, YB + 38, { couleur: 'vert', taille: 16 });
+        };
+        K.anime(3.2, (p) => {
+          const x = 1 + 11 * p;
+          if (!K.vu('sortie')) pointe(c, G.X(x), G.Y(f(x)), 5.5, 'jaune');
+          if (!K.vu('sortie')) c.texte('M', G.X(x) - 22, G.Y(f(x)) - 8, { couleur: 'jaune', taille: 17 });
+          c.texte(`x = ${fr(x, 1)}`, G.X(x), G.Y(-4) + 2, { couleur: 'jaune', taille: 15, align: 'center' });
+          barres(x);
+        });
+        c.repere('barres', XT - 4, YB - 20, 345, 66, 'les deux termes −3x et 2(x + 1) ln x');
+        K.marque('tire');
+        c.pause(.2);
+        K.anime(1.6, (p) => {
+          const a = p >= 1 ? .95 : .35 + .6 * Math.abs(Math.sin(p * Math.PI * 4));
+          c.texte('∞ − ∞ : forme indéterminée', XC, 176, { couleur: 'rose', taille: 19, align: 'center', alpha: a });
+        });
+        c.texte('⚠ on ne conclut pas avec cette écriture', XC, 200, { couleur: 'rose', taille: 15, align: 'center' });
+        K.marque('indetermine');
+        // ③ l'écriture factorisée et ses morceaux pour x = 10, 100, 1000
+        c.pause(.4);
+        c.texte('f(x) = x [ ⟦3|x⟧ − 3 + 2(1 + ⟦1|x⟧) ln x ]', XT, 244, { couleur: 'jaune', taille: 18 });
+        c.repere('ecriture', XT - 4, 216, 345, 42, 'l’écriture factorisée par x');
+        K.marque('ecriture');
+        const cols = [XT + 26, XT + 92, XT + 170, XT + 240, XT + 308], yh = 288;
+        c.pause(.3);
+        c.texte('x', cols[0], yh, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('⟦3|x⟧', cols[1] - 8, yh, { couleur: 'blanc', taille: 17 });
+        c.texte('1 + ⟦1|x⟧', cols[2] - 30, yh, { couleur: 'jaune', taille: 17 });
+        c.texte('ln x', cols[3], yh, { couleur: 'vert', taille: 17, align: 'center' });
+        c.texte('[ … ]', cols[4], yh, { couleur: 'cyan', taille: 17, align: 'center' });
+        c.ligne(XT, yh + 12, XT + 340, yh + 12, { couleur: 'faible', largeur: 1.2 });
+        const crochet = (x) => 3 / x - 3 + 2 * (1 + 1 / x) * Math.log(x);
+        [[10, '10'], [100, '100'], [1000, '1000']].forEach(([x, s], i) => {
+          const y = yh + 36 + 26 * i;
+          c.pause(.45);
+          c.texte(s, cols[0], y, { couleur: 'blanc', taille: 17, align: 'center' });
+          c.texte(fr(3 / x, 3), cols[1], y, { couleur: 'blanc', taille: 17, align: 'center', alpha: .95 - .2 * i });
+          c.texte(fr(1 + 1 / x, 3), cols[2], y, { couleur: 'jaune', taille: 17, align: 'center' });
+          c.texte(fr(Math.log(x), 2), cols[3], y, { couleur: 'vert', taille: 17, align: 'center' });
+          c.texte(fr(crochet(x), 2), cols[4], y, { couleur: 'cyan', taille: 17, align: 'center' });
+          c.repere('x' + s, XT, y - 20, 340, 26, `x = ${s}`);
+          K.marque('x' + s);
+        });
+        c.pause(.3);
+        c.texte('⟦3|x⟧ → 0 ; 1 + ⟦1|x⟧ → 1 ; ln x → +∞', XT, 412, { couleur: 'blanc', taille: 17 });
+        K.marque('morceaux');
+        // ④ crochet et x montent ensemble : M sort par le haut
+        c.pause(.3);
+        K.marque('sortie');
+        K.anime(1.4, (p) => {
+          const x = 12 + 1.6 * p, y = f(x);
+          if (y <= O.ymax && x <= O.xmax) pointe(c, G.X(x), G.Y(y), 5.5, 'jaune');
+        });
+        c.fleche(G.X(12.7), G.Y(29), G.X(12.7), G.Y(34) - 6, { couleur: 'vert', largeur: 2.4 });
+        cadreVert(c, 'crochet → +∞ et x → +∞ ⇒ lim f(x) = +∞', 50, 412, 17);
+        c.repere('conclusion', 40, 390, 360, 32, 'lim f(x) = +∞ en +∞');
+        K.marque('conclusion');
+      },
+      decrire: {
+        courbe: 'La courbe (C) de f(x) = 3 − 3x + 2(x + 1) ln x est tracée en cyan sur [1 ; 12], elle monte.',
+        tire: 'Un point M glisse sur (C) de x = 1 à x = 12 ; à droite, la barre rouge −3x part vers la gauche (−36 en x = 12) et la barre verte 2(x + 1) ln x vers la droite (environ 64,6) : elles tirent en sens contraires.',
+        indetermine: 'En rose, clignotant : ∞ − ∞, forme indéterminée ; on ne conclut pas avec cette écriture.',
+        ecriture: 'Écrit en jaune : f(x) = x[3/x − 3 + 2(1 + 1/x) ln x].',
+        x10: 'Ligne x = 10 : 3/x = 0,3 ; 1 + 1/x = 1,1 ; ln x ≈ 2,3 ; crochet ≈ 2,37.',
+        x100: 'Ligne x = 100 : 3/x = 0,03 ; 1 + 1/x = 1,01 ; ln x ≈ 4,61 ; crochet ≈ 6,33.',
+        x1000: 'Ligne x = 1000 : 3/x = 0,003 (s’éteint) ; 1 + 1/x = 1,001 (se fige à 1) ; ln x ≈ 6,91 ; crochet ≈ 10,83 (grandit sans fin).',
+        morceaux: 'Écrit : 3/x → 0 ; 1 + 1/x → 1 ; ln x → +∞.',
+        sortie: 'M repart de x = 12 vers la droite.',
+        conclusion: 'M sort par le haut du repère (flèche verte) ; encadré vert : le crochet → +∞ et x → +∞, donc lim f(x) = +∞.',
+      },
+      finale: 'f(x) = x[3/x − 3 + 2(1 + 1/x) ln x] : le crochet tend vers +∞, x aussi, donc f(x) → +∞ en +∞.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

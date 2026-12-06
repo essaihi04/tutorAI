@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2022 N : l’énergie libérée par la désintégration de l’iode 131 — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/energie-nucleaire-tableau/nucleaire.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une balance à deux plateaux : à gauche le noyau d’iode 131, à droite le noyau de xénon 131 et l’électron β⁻ ; le fléau penche du côté de l’iode, Δm = −4,9442·10⁻⁴ u s’écrit, puis devient l’énergie libérée |ΔE| ≈ 0,46 MeV dans un éclair"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/commun.js"></script>
+<script src="/media/simulations/physics/energie-nucleaire-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
+<script src="/media/simulations/banque/phys_ch9_transformations_lentes_rapides/etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch5_energie_nucleaire, compétence C6, explication du national 2022 N, exercice 2 (06/12/2026).
+ * Moteur : BanqueEtapes (banque/phys_ch9…/etapes.js). Balance : même dessin que physics/energie-nucleaire-tableau/balance.html
+ * (fléau, couteau, plateaux en métal ; inclinaison exagérée pour l’œil). Nucléons : lexique commun (proton rose, neutron gris).
+ * Données du sujet : ¹³¹₅₃I → ¹³¹₅₄Xe + ⁰₋₁e ; m(I) = 130,906125 u ; m(Xe) = 130,905082 u ; m(β⁻) = 5,48580·10⁻⁴ u ;
+ * 1 u·c² = 931,5 MeV. Δm = 130,905082 + 0,000548580 − 130,906125 = −4,9442·10⁻⁴ u ; ΔE = Δm·c² ≈ −0,46 MeV ; |ΔE| ≈ 0,46 MeV.
+ * Piège : sans m(β⁻), Δm = −1,043·10⁻³ u (faux).
+ * Vue (?vue=) : iode2022n. Moments : plateaux penche delta_m piege energie resultat fin.
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
+let M = null;
+const pv = nom => (M.vu(nom) ? 1 : M.p(nom));
+const PX = 196, PY = 128, BRAS = 130, FIL = 104, DEMI = 66, PHI = 7 * Math.PI / 180;
+function borne(c, x0, y0, x1, y1) { c.point(x0, y0, .01, 'rgba(0,0,0,0)'); c.point(x1, y1, .01, 'rgba(0,0,0,0)'); }
+function metal(ctx, x0, y0, x1, y1, stops) { const g = ctx.createLinearGradient(x0, y0, x1, y1); (stops || [[0, '#e5e7eb'], [.35, '#9ca3af'], [.7, '#4b5563'], [1, '#1f2937']]).forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+/** Noyau en grappe compacte de Z protons et N neutrons (mélange fixe). */
+function grappe(ctx, cx, cy, Z, N, r) {
+  const n = Z + N, R = r * Math.sqrt(n) * 1.05, pts = [], rnd = window.Tableau.graine(n * 7 + Z);
+  for (let i = 0; i < n; i++) { const k = Math.sqrt((i + .5) / n) * R, th = i * 2.39996; pts.push([cx + k * Math.cos(th), cy + k * Math.sin(th)]); }
+  const types = Array.from({ length: n }, (_, i) => (i < Z ? 'p' : 'n'));
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
+  for (let i = n - 1; i >= 0; i--) (types[i] === 'p' ? window.Lexique.proton : window.Lexique.neutron)(ctx, pts[i][0], pts[i][1], { r, texte: false });
+  return R + r;
+}
+function phi() { const p = pv('penche'); return p <= 0 ? 0 : PHI * (1 - Math.exp(-4 * p) * Math.cos(9 * p)); }
+function crochets() { const f = phi(), cs = Math.cos(f), sn = Math.sin(f); return { g: [PX - BRAS * cs, PY + BRAS * sn], d: [PX + BRAS * cs, PY - BRAS * sn] }; }
+function balance(ctx) {
+  const socle = PY + 214;
+  ctx.fillStyle = metal(ctx, 0, socle - 16, 0, socle, [[0, '#9ca3af'], [1, '#1f2937']]);
+  ctx.beginPath(); ctx.moveTo(PX - 52, socle); ctx.lineTo(PX - 40, socle - 16); ctx.lineTo(PX + 40, socle - 16); ctx.lineTo(PX + 52, socle); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = metal(ctx, PX - 6, 0, PX + 6, 0, [[0, '#4b5563'], [.35, '#e5e7eb'], [1, '#1f2937']]); ctx.fillRect(PX - 6, PY + 4, 12, socle - 16 - PY - 4);
+  ctx.save(); ctx.translate(PX, PY); ctx.rotate(-phi());
+  ctx.fillStyle = metal(ctx, 0, -46, 0, 0, [[0, '#cbd5e1'], [1, '#475569']]); ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(0, -46); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = metal(ctx, 0, -6, 0, 6); ctx.beginPath(); ctx.roundRect(-BRAS - 8, -5, 2 * BRAS + 16, 10, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-BRAS, -4, 2 * BRAS, 1.4);
+  ctx.restore();
+  ctx.fillStyle = metal(ctx, 0, PY - 8, 0, PY + 10, [[0, '#f3f4f6'], [1, '#374151']]);
+  ctx.beginPath(); ctx.moveTo(PX, PY - 4); ctx.lineTo(PX - 9, PY + 10); ctx.lineTo(PX + 9, PY + 10); ctx.closePath(); ctx.fill();
+  const cr = crochets(), pp = pv('plateaux');
+  for (const k of ['g', 'd']) {
+    const [hx, hy] = cr[k], x = hx, y = hy + FIL;
+    ctx.strokeStyle = 'rgba(203,213,225,.75)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(hx, hy + 6); ctx.lineTo(x - DEMI + 6, y); ctx.moveTo(hx, hy + 6); ctx.lineTo(x + DEMI - 6, y); ctx.stroke();
+    ctx.fillStyle = metal(ctx, 0, hy, 0, hy + 10); ctx.beginPath(); ctx.arc(hx, hy + 6, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = metal(ctx, x - DEMI, 0, x + DEMI, 0, [[0, '#4b5563'], [.3, '#d1d5db'], [.55, '#9ca3af'], [1, '#374151']]);
+    ctx.beginPath(); ctx.moveTo(x - DEMI, y); ctx.quadraticCurveTo(x, y + 24, x + DEMI, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = metal(ctx, 0, y - 5, 0, y + 5, [[0, '#f3f4f6'], [1, '#6b7280']]); ctx.beginPath(); ctx.ellipse(x, y, DEMI, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // les noyaux tombent sur les plateaux
+    const chute = (1 - lisse(k === 'g' ? pp / .6 : (pp - .4) / .6)) * 120, a = k === 'g' ? pp > 0 : pp > .4;
+    if (!a) continue;
+    if (k === 'g') grappe(ctx, x, y - 38 - chute, 53, 78, 3.1);
+    else { grappe(ctx, x - 14, y - 38 - chute, 54, 77, 3.1); window.Lexique.electron(ctx, x + 40, y - 9 - chute, { r: 7, texte: false }); }
+  }
+  const pe = pv('energie');
+  if (pe > 0 && pe < 1) {
+    const [x, y] = [cr.d[0], cr.d[1] + FIL - 40], R = 16 + 90 * Math.sqrt(pe), al = Math.sin(Math.PI * pe) * .9;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(255,250,215,${al})`); g.addColorStop(.25, `rgba(255,214,102,${al * .8})`); g.addColorStop(.6, `rgba(251,146,60,${al * .35})`); g.addColorStop(1, 'rgba(251,146,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(255,230,150,${al * .7})`; ctx.lineWidth = 2;
+    for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + .2, r0 = R * .35, r1 = R * .85; ctx.beginPath(); ctx.moveTo(x + r0 * Math.cos(a), y + r0 * Math.sin(a)); ctx.lineTo(x + r1 * Math.cos(a), y + r1 * Math.sin(a)); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+function dessiner(c) {
+  M.scene.cadre(61);
+  const ctx = c.ctx;
+  c.texte('National 2022 N : l’énergie libérée par l’iode 131', 380, 24, { couleur: 'jaune', taille: 20, align: 'center' });
+  c.direct(() => balance(ctx));
+  borne(c, PX - BRAS - DEMI - 8, PY - 60, PX + BRAS + DEMI + 8, PY + 216);
+  c.noyaux('[131,53]I', PX - BRAS, 366, { couleur: 'blanc', taille: 20, align: 'center' });
+  c.texte('130,906125 u', PX - BRAS, 392, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.noyaux('[131,54]Xe + [0,-1]e', PX + BRAS, 366, { couleur: 'blanc', taille: 20, align: 'center' });
+  c.texte('130,905082 u + 5,4858·10⁻⁴ u', PX + BRAS - 24, 392, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.repere('balance', PX - BRAS - DEMI, PY - 50, 2 * (BRAS + DEMI), 250, 'la balance : l’iode 131 à gauche, le xénon et l’électron à droite');
+  c.repere('plateau_droit', PX + BRAS - DEMI, PY - 20, 2 * DEMI, 150, 'les produits : ¹³¹₅₄Xe et l’électron β⁻');
+  const X = 420;
+  c.noyaux('[131,53]I → [131,54]Xe + [0,-1]e', X, 64, { couleur: 'blanc', taille: 21 });
+  M.etape(c, 'penche', () => c.texte('les produits pèsent moins : Δm < 0', X, 100, { couleur: 'cyan', taille: 17 }));
+  M.etape(c, 'delta_m', () => {
+    c.texte('Δm = m(Xe) + m(β⁻) − m(I)', X, 138, { couleur: 'blanc', taille: 18 });
+    c.texte('Δm = 130,905082 + 0,00054858 − 130,906125', X, 166, { couleur: 'blanc', taille: 15 });
+    c.texte('Δm = −4,9442·10⁻⁴ u', X, 196, { couleur: 'blanc', taille: 19 });
+  });
+  c.repere('delta_m', X - 6, 120, 330, 84, 'Δm = −4,9442·10⁻⁴ u');
+  M.etape(c, 'piege', () => {
+    c.texte('⚠ ne pas oublier m(β⁻) :', X, 232, { couleur: 'rose', taille: 17 });
+    c.texte('sans elle, Δm = −1,043·10⁻³ u (faux)', X, 258, { couleur: 'rose', taille: 17 });
+  });
+  M.etape(c, 'energie', () => {
+    c.texte('ΔE = Δm·c² = −4,9442·10⁻⁴ × 931,5 MeV', X, 296, { couleur: 'blanc', taille: 16 });
+    c.texte('ΔE ≈ −0,46 MeV', X, 324, { couleur: 'blanc', taille: 19 });
+  });
+  M.etape(c, 'resultat', () => {
+    c.rect(X - 8, 342, 250, 46, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+    c.texte('|ΔE| ≈ 0,46 MeV', X + 117, 373, { couleur: 'vert', taille: 22, align: 'center' });
+  });
+  c.repere('resultat', X - 8, 342, 250, 46, '|ΔE| ≈ 0,46 MeV');
+  return c.fin();
+}
+const ETAPES = {
+  iode2022n: [
+    { nom: 'plateaux', anim: 2.6, motif: '¹³¹₅₃I sur le plateau gauche ; ¹³¹₅₄Xe et l’électron β⁻ sur le plateau droit', bulle: 'L’iode 131 à gauche ; le xénon et l’électron à droite.' },
+    { nom: 'penche', anim: 2.2, motif: 'le fléau penche du côté de l’iode : les produits pèsent moins', bulle: 'On libère le fléau : il penche du côté de l’iode.' },
+    { nom: 'delta_m', anim: .2, motif: 'Δm = m(Xe) + m(β⁻) − m(I) = −4,9442·10⁻⁴ u', bulle: 'La variation de masse, en u.' },
+    { nom: 'piege', anim: .2, motif: 'piège : sans m(β⁻), Δm = −1,043·10⁻³ u', bulle: 'La masse de l’électron compte.' },
+    { nom: 'energie', anim: 2.4, motif: 'ΔE = Δm × 931,5 MeV ≈ −0,46 MeV : l’éclair', bulle: 'La masse perdue devient énergie libérée.' },
+    { nom: 'resultat', anim: .2, motif: '|ΔE| ≈ 0,46 MeV', bulle: 'L’énergie libérée : 0,46 MeV.' },
+  ],
+};
+M = BanqueEtapes({
+  id: 'banque_en_national_iode131', titre: 'National 2022 N : |ΔE| de l’iode 131', vues: ['iode2022n'],
+  titres: { iode2022n: 'Énergie libérée par la désintégration de l’iode 131' }, etapes: vue => ETAPES[vue], dessiner,
+  accueil: 'Lance : les noyaux tombent sur les plateaux.', depart: () => 'La balance des masses…',
+  fin: () => 'Δm = −4,9442·10⁻⁴ u ; |ΔE| ≈ 0,46 MeV.',
+  texte: 'Iode 131 (national 2022 N) : ¹³¹₅₃I → ¹³¹₅₄Xe + ⁰₋₁e. m(I) = 130,906125 u, m(Xe) = 130,905082 u, m(β⁻) = 5,48580·10⁻⁴ u. Δm = m(Xe) + m(β⁻) − m(I) = −4,9442·10⁻⁴ u ; ΔE = Δm·c² = −4,9442·10⁻⁴ × 931,5 ≈ −0,46 MeV ; |ΔE| ≈ 0,46 MeV. Piège : sans m(β⁻), Δm = −1,043·10⁻³ u.',
+  voir: M => { const fait = ETAPES.iode2022n.map(e => e.nom).filter(n => M.vu(n)); return `Fléau incliné de ${(phi() * 180 / Math.PI).toFixed(1)}° (exagéré). Étapes faites : ${fait.join(', ') || 'aucune'}.`; },
+  explications: { iode2022n: [{ repere: 'balance', texte: 'Les produits pèsent moins.' }, { repere: 'delta_m', texte: 'Δm en u.' }, { repere: 'resultat', texte: '|ΔE| ≈ 0,46 MeV.' }] },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

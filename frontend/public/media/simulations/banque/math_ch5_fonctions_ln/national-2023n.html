@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2023 N : f(x) = 2 − 2/x + (1 − ln x)², limite en 0⁺</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie du problème du national 2023 normale : limite de f en 0⁺, numérateur proche de −2 et dénominateur x qui fond vers 0⁺, asymptote verticale x = 0"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch5_fonctions_ln : scène du problème du national 2023 normale,
+ * demandée par les explications préparées (backend/data/explications_examens/maths/mathematiques_2023_normale.json).
+ * Courbe CALCULÉE : f(x) = 2 − 2/x + (1 − ln x)² = (3x − 2 − 2x ln x + x(ln x)²)/x (question 1.a).
+ * Vue : ?vue=limite_zero (question 1.c : lim f(x) = −∞ en 0⁺, asymptote x = 0).
+ * Valeurs contrôlées (x = 0,1 ; 0,01 ; 0,001) : −2x ln x ≈ 0,461 ; 0,092 ; 0,014 ; x(ln x)² ≈ 0,530 ; 0,212 ; 0,048 ;
+ * numérateur ≈ −0,71 ; −1,67 ; −1,94 ; f(x) ≈ −7,1 ; −167 ; −1935. (En x = 0,5 le numérateur vaut encore +0,43 :
+ * on ne prend que des x déjà petits.)
+ */
+const { fr } = MathsTableau;
+const { asymptote } = Lexique.maths;
+const { cadreVert, lueur, pointe } = LnNational;
+const L = Math.log;
+const f = (x) => 2 - 2 / x + (1 - L(x)) ** 2;
+const N = (x) => 3 * x - 2 - 2 * x * L(x) + x * L(x) ** 2;
+const XT = 400;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_national_2023n', titre: 'National 2023 N — limite en 0⁺',
+  texte: 'Construction à la craie de la question 1.c du national 2023 normale : f(x) = 2 − 2/x + (1 − ln x)² = (3x − 2 − 2x ln x + x(ln x)²)/x ; quand x → 0⁺ le numérateur tend vers −2 (les termes en x ln x et x(ln x)² s’éteignent) et le dénominateur x vers 0⁺ : f(x) → −∞, la droite x = 0 est asymptote verticale. Courbe calculée',
+  vues: {
+    limite_zero: {
+      titre: 'lim f(x) en 0⁺ : la courbe plonge le long de x = 0',
+      dessiner(c, K) {
+        K.titre('1.c : la limite de f en 0⁺');
+        const O = { x0: 40, y0: 60, w: 320, h: 300, xmin: -0.25, xmax: 2.2, ymin: -8.6, ymax: 2.4,
+          gx: [[0.5, '0,5'], [1, '1'], [1.5, '1,5'], [2, '2']], gy: [[-8, '−8'], [-6, '−6'], [-4, '−4'], [-2, '−2'], [2, '2']] };
+        const G = K.axes(O);
+        K.anime(1.3, (p) => K.courbePart(G, f, 2.1, 0.088, p, { couleur: 'cyan', n: 300 }));
+        c.texte('(C_f)', G.X(1.55), G.Y(2.0), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // ① M glisse vers la gauche
+        c.pause(.3);
+        K.anime(2.2, (p) => {
+          if (K.vu('plonge')) return;
+          const x = 1.5 - 1.4 * p;
+          pointe(c, G.X(x), G.Y(f(x)), 5.5, 'jaune');
+          c.texte('M', G.X(x) + 10, G.Y(f(x)) + 4, { couleur: 'jaune', taille: 17 });
+        });
+        K.marque('glisse');
+        // l'écriture de 1.a et le tableau
+        c.texte('f(x) = ⟦3x − 2 − 2x ln x + x(ln x)²|x⟧', XT, 90, { couleur: 'blanc', taille: 18 });
+        c.texte('(1.a)', XT + 300, 90, { couleur: 'faible', taille: 15 });
+        const cols = [XT + 26, XT + 100, XT + 176, XT + 254, XT + 326], yh = 150, rang = (i) => yh + 36 + 28 * i;
+        c.pause(.3);
+        c.texte('x', cols[0], yh, { couleur: 'jaune', taille: 16, align: 'center' });
+        c.texte('−2x ln x', cols[1], yh, { couleur: 'orange', taille: 16, align: 'center' });
+        c.texte('x(ln x)²', cols[2], yh, { couleur: 'orange', taille: 16, align: 'center' });
+        c.texte('numér.', cols[3], yh, { couleur: 'rouge', taille: 16, align: 'center' });
+        c.texte('f(x)', cols[4], yh, { couleur: 'cyan', taille: 16, align: 'center' });
+        c.ligne(XT, yh + 12, XT + 360, yh + 12, { couleur: 'faible', largeur: 1.2 });
+        // ② pour chaque x : les deux termes qui s'éteignent, le numérateur (proche de −2), le dénominateur x
+        const XS = [[0.1, '0,1'], [0.01, '0,01'], [0.001, '0,001']];
+        XS.forEach(([x, s], i) => {
+          c.pause(.45);
+          const y = rang(i), al = 1 - .18 * i;
+          c.texte(s, cols[0], y, { couleur: 'jaune', taille: 17, align: 'center' });
+          c.texte(fr(-2 * x * L(x), 3), cols[1], y, { couleur: 'orange', taille: 17, align: 'center', alpha: al });
+          c.texte(fr(x * L(x) ** 2, 3), cols[2], y, { couleur: 'orange', taille: 17, align: 'center', alpha: al });
+          c.pause(.2);
+          c.texte(fr(N(x), 2), cols[3], y, { couleur: 'rouge', taille: 17, align: 'center' });
+          c.pause(.2);
+          c.texte(fr(f(x), x < 0.05 ? 0 : 1), cols[4], y, { couleur: 'cyan', taille: 17, align: 'center' });
+          c.repere('x' + i, XT, y - 20, 360, 26, `x = ${s}`);
+          K.marque(['x_0_1', 'x_0_01', 'x_0_001'][i]);
+        });
+        let y = K.lignes(XT, rang(3) + 10, [
+          { t: 'x ln x → 0 et x(ln x)² → 0 (1.b)', couleur: 'orange', taille: 18, pause: .3, moment: 'eteints' },
+          { t: 'numérateur → −2 ; dénominateur x → 0⁺', couleur: 'blanc', taille: 18, pause: .3, moment: 'num_den', inter: 50 },
+        ], 38);
+        // ③ le quotient « −2 / 0⁺ » : M descend sans fin
+        c.pause(.3);
+        const B = [{ s: '⟦−2|0⁺⟧', x: XT, y, t: 20, w: c.largeurTexte('⟦−2|0⁺⟧', 20), haut: y - 29, bas: y + 16 }];
+        c.texte('⟦−2|0⁺⟧  → −∞', XT, y, { couleur: 'rouge', taille: 20 });
+        lueur(c, B, 'rouge');
+        K.marque('quotient');
+        K.anime(1.4, (p) => {
+          const x = 0.1 - 0.012 * p, yy = f(x);
+          if (yy >= O.ymin) pointe(c, G.X(x), G.Y(yy), 5.5, 'jaune');
+        });
+        c.fleche(G.X(0.14), G.Y(-6.5), G.X(0.14), G.Y(-8.6) + 4, { couleur: 'rouge', largeur: 2.4 });
+        K.marque('plonge');
+        c.pause(.3);
+        cadreVert(c, 'lim f(x) = −∞ en 0⁺', XT + 140, y, 20);
+        K.marque('limite');
+        // ④ la droite x = 0 : asymptote verticale
+        c.pause(.4);
+        asymptote(c, G, { x: 0 }, { largeur: 2.4 });
+        c.texte('x = 0 : asymptote verticale', G.X(0.22), G.Y(-7.7), { couleur: 'blanc', taille: 17 });
+        c.repere('asymptote', G.X(0) - 8, G.y0, 16, G.h, 'la droite x = 0');
+        K.marque('asymptote');
+        c.pause(.3);
+        c.texte('⚠ le signe du numérateur (−2) donne −∞, pas +∞', XT, y + 50, { couleur: 'rose', taille: 16, max: 360 });
+        K.marque('piege');
+      },
+      decrire: {
+        courbe: 'La courbe (C_f) de f(x) = 2 − 2/x + (1 − ln x)² en cyan sur ]0 ; 2,1] : elle plonge vers le bas près de l’axe des ordonnées.',
+        glisse: 'Un point M glisse sur (C_f) vers la gauche, de x = 1,5 à x = 0,1 (f(0,1) ≈ −7,1).',
+        x_0_1: 'Ligne x = 0,1 : −2x ln x ≈ 0,461 ; x(ln x)² ≈ 0,53 ; numérateur ≈ −0,71 ; f(x) ≈ −7,1.',
+        x_0_01: 'Ligne x = 0,01 : −2x ln x ≈ 0,092 ; x(ln x)² ≈ 0,212 (ils s’éteignent) ; numérateur ≈ −1,67 ; f(x) ≈ −167.',
+        x_0_001: 'Ligne x = 0,001 : −2x ln x ≈ 0,014 ; x(ln x)² ≈ 0,048 ; numérateur ≈ −1,94, proche de −2 ; f(x) ≈ −1935.',
+        eteints: 'Écrit : x ln x → 0 et x(ln x)² → 0 (question 1.b).',
+        num_den: 'Écrit : le numérateur → −2, le dénominateur x → 0⁺.',
+        quotient: 'Écrit et allumé en rouge : −2/0⁺ → −∞.',
+        plonge: 'M descend sans fin le long de l’axe des ordonnées ; une flèche rouge vers le bas.',
+        limite: 'Encadré vert : lim f(x) = −∞ en 0⁺.',
+        asymptote: 'La droite x = 0 en pointillé blanc : asymptote verticale à (C_f).',
+        piege: 'En rose : c’est le signe du numérateur (−2) qui donne −∞.',
+      },
+      finale: 'Numérateur → −2 et x → 0⁺ : f(x) → −∞ en 0⁺ ; la droite x = 0 est asymptote verticale à (C_f).',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

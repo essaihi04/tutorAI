@@ -77,3 +77,64 @@
 
   window.LnAjouts = { courbeFine, segmentAxe, promenade, ligneH };
 })();
+
+/*
+ * LnNational (06/12/2026) — aides des pages « national-*.html » de ce cours (scènes des explications du national) :
+ *   LnNational.cadreVert(c, s, x, y, t, coul)      résultat écrit dans un encadré vert (charte : résultat = vert)
+ *   LnNational.morceaux(c, x, y, liste, t)         écrit une ligne en morceaux ([texte, couleur] ou texte) ; renvoie leurs boîtes
+ *   LnNational.lueur(c, b, coul, n)                allume un morceau (fond doux + cadre) ; n : son numéro écrit au-dessus (on compte)
+ *   LnNational.barrer(c, b, coul)                  barre un morceau (remplacé ensuite par sa valeur)
+ *   LnNational.clignote(K, c, x, y, w, h, duree, coul)   une case qui clignote pendant `duree` s (temps réservé)
+ *   LnNational.pointe(c, x, y, r, coul)            point peint plus gros (le point M qui glisse)
+ */
+(function () {
+  'use strict';
+  /* taille réellement écrite : le kit relève l'écriture au plancher du petit écran (c.tailleMin / c.echelle) */
+  const reelle = (c, t) => (c.echelle && c.tailleMin ? Math.max(t, c.tailleMin / c.echelle) : t);
+  function cadreVert(c, s, x, y, t = 20, coul = 'vert') {
+    c.texte(s, x, y, { couleur: coul, taille: t });
+    const frac = String(s).includes('⟦'), te = reelle(c, t);
+    const h = frac ? te * 2.3 : te + 14, haut = frac ? y - te * 1.55 : y - te - 4;
+    c.rect(x - 8, haut, c.largeurTexte(s, te) + 18, h, { couleur: coul, arrondi: 6, largeur: 1.6 });
+  }
+  function boite(c, s, x, y, t) {
+    const frac = String(s).includes('⟦'), te = reelle(c, t);
+    return { s, x, y, t: te, w: c.largeurTexte(s, te), haut: frac ? y - te * 1.45 : y - te - 1, bas: frac ? y + te * .78 : y + te * .32 };
+  }
+  function morceaux(c, x, y, liste, t = 19) {
+    const out = [];
+    for (const m of liste) {
+      const [s, coul] = Array.isArray(m) ? m : [m, 'blanc'];
+      const b = boite(c, s, x, y, t);
+      c.texte(s, x, y, { couleur: coul, taille: t });
+      out.push(b); x += b.w;
+    }
+    return out;
+  }
+  /* b : une boîte de morceaux(), ou une liste de boîtes voisines allumées ensemble ; le texte est réécrit dans la couleur */
+  function lueur(c, b, coul = 'jaune', n = null) {
+    const L = [].concat(b), larg = (s, t) => (s ? c.largeurTexte(s, t) : 0);
+    const a = L[0], z = L[L.length - 1], sa = String(a.s || ''), sz = String(z.s || '');
+    const x0 = a.x + larg(sa.slice(0, sa.length - sa.trimStart().length), a.t);
+    const x1 = z.x + z.w - larg(sz.slice(sz.trimEnd().length), z.t);
+    const haut = Math.min(...L.map((q) => q.haut)), bas = Math.max(...L.map((q) => q.bas));
+    c.rect(x0 - 3, haut - 3, x1 - x0 + 6, bas - haut + 6, { couleur: coul, fond: coul, fondAlpha: .1, arrondi: 6, largeur: 1.4 });
+    for (const q of L) if (q.s) c.texte(q.s, q.x, q.y, { couleur: coul, taille: q.t, duree: .05 });
+    if (n != null) c.texte(String(n), (x0 + x1) / 2, haut - 8, { couleur: coul, taille: 15, align: 'center' });
+  }
+  function barrer(c, b, coul = 'rose') {
+    c.ligne(b.x - 2, (b.haut + b.bas) / 2 + 2, b.x + b.w + 2, (b.haut + b.bas) / 2 - 2, { couleur: coul, largeur: 2.4 });
+  }
+  function clignote(K, c, x, y, w, h, duree = 1.6, coul = 'jaune') {
+    K.anime(duree, (p) => {
+      const a = .25 + .7 * Math.abs(Math.sin(p * Math.PI * 4));
+      c.rect(x, y, w, h, { couleur: coul, alpha: a, fond: coul, fondAlpha: .1 + .2 * a, arrondi: 4, largeur: 2 });
+    });
+  }
+  function pointe(c, x, y, r = 6, coul = 'jaune') {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = .28; ctx.fillStyle = c.couleur(coul);
+    ctx.beginPath(); ctx.arc(x, y, r * 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    c.point(x, y, r, coul);
+  }
+  window.LnNational = { cadreVert, morceaux, lueur, barrer, clignote, pointe };
+})();

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le national au tableau : effort, sang et muscle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/role_muscle_strie_squelettique-tableau/muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une question du national rejouée : des sportifs sur tapis roulant ou dans l’eau, les prélèvements de sang et les biopsies, les valeurs du sujet qui s’écrivent, puis ce qui se passe dans la fibre musculaire"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours svt_ch2_role_muscle_strie_squelettique : explications des questions du national
+ * (effort, sang, voies de l'ATP). Une vue par question (ou par groupe de questions d'un même document), valeurs des sujets
+ * (backend/data/exams/svt/<année>/exam.json et leurs figures) :
+ *   ?vue=fumeurs        2016 N, sujet 1, q. 4 (document 6) — moments effort, repos, fin_effort, zoom, chaine
+ *   ?vue=entrainement   2017 R, ex. 1, q. 2 (documents 3 et 4) — semaines_21, arret, courbes, meme_vitesse, voies, conclusion
+ *   ?vue=dopage         2017 R, ex. 1, q. 3 (document 5) — injection, compteurs, oxygene, barres, phosphocreatine, conclusion
+ *   ?vue=sans_dopage    2017 R, ex. 1, q. 4 — entrainement, altitude, test, conclusion
+ *   ?vue=altitude       2019 N, ex. 1, q. 5.b (document 5) — la_paz, avant, tableau, apres, atp, conclusion
+ *   ?vue=mcardle_mesures 2022 R, ex. 1, q. 2 et 4 (documents 2 et 3) — effort, glycogene, lactate, myophosphorylase, granule, facteur
+ *   ?vue=mcardle_fibre  2022 R, ex. 1, q. 3 et 5 (documents 1 à 3) — voie_sain, voie_malade, cause, atp, verification
+ *   ?vue=endurance_vma  2024 R, ex. 1, q. 1 (document 1) — vma_ne, vma_e, tableau, comparaison
+ *   ?vue=endurance_course 2024 R, ex. 1, q. 4 — course, fibres, atp, fatigue, conclusion
+ * Moteur : Etapes.lancer (play_until, set_time, allume…) ; outils : ajouts.js (window.NatMuscle) ; objets : lexique partagé.
+ */
+const N = window.NatMuscle, Lx = window.Lexique, MG = window.Molecules, P = window.Etapes.Peint;
+const { part, doux, fr } = N;
+const TAU = Math.PI * 2;
+const E = (c, k, nom, t, fn) => { if (k.ecrit(c, nom, t)) fn(); };
+const titre = (c, k, s) => E(c, k, 'titre', 0, () => c.texte(s, 14, 28, { couleur: 'jaune', taille: 19, max: 730 }));
+const OR = [250, 190, 60], CY = [34, 211, 238], RO = [244, 114, 182], GR = [120, 120, 130], BL = [230, 230, 236], VE = [74, 222, 128];
+// le glycogène : des glucoses (chaînes de 6 billes jaunes, lexique) liés en grain ; `sans` = indice d'une place vide
+const glycogene = (x, cx, cy, sans = -1) => [[-30, -18], [30, -18], [-30, 0], [30, 0], [-30, 18], [30, 18]]
+  .forEach(([dx, dy], i) => { if (i !== sans) Lx.glucose(x, cx + dx, cy + dy, { echelle: .3 }); });
+
+/* ═══ 2016 N, sujet 1, question 4 : non-fumeur et fumeur, sang veineux après l'effort (document 6) ═══ */
+const fumeurs = (() => {
+  const MO = { effort: 1.6, repos: 3.4, fin_effort: 7.6, zoom: 11.6, chaine: 14.6 }, FIN = 15.6;
+  function dessiner(c, k) {
+    const t = k.t, court = t > 1 && t < 6.6, ph = t * 7;
+    titre(c, k, 'Effort et sang veineux : non-fumeur, fumeur (2016 N, document 6)');
+    c.direct(() => {
+      const x = c.ctx;
+      N.tapis(x, 30, 160, 152, court ? ph : 0); N.coureur(x, 90, 152, ph, court);
+      N.tapis(x, 200, 330, 152, court ? ph * 1.05 : 0); N.coureur(x, 260, 152, ph * 1.05 + 1, court, { maillot: ['#cbd5e1', '#64748b', '#334155'] });
+      // le prélèvement : un tube part du pli du coude vers le tableau, au repos puis en fin d'effort
+      for (const [a, xs] of [[2.0, 90], [2.3, 260], [6.7, 90], [7.0, 260]]) {
+        const u = part(t, a, a + .9); if (u <= 0 || u >= 1) continue;
+        N.tube(x, xs + (560 - xs) * doux(u), 100 - 30 * Math.sin(u * Math.PI), 28);
+      }
+    });
+    E(c, k, 'noms', .3, () => { c.texte('non-fumeur', 95, 196, { couleur: 'cyan', taille: 17, align: 'center' }); c.texte('fumeur', 265, 196, { couleur: 'orange', taille: 17, align: 'center' }); });
+    c.repere('non_fumeur', 30, 80, 140, 124, 'le non-fumeur'); c.repere('fumeur', 200, 80, 140, 124, 'le fumeur');
+    if (t >= 1) E(c, k, 'groupes', 1, () => { c.texte('non-fumeurs', 565, 64, { couleur: 'cyan', taille: 16, align: 'center' }); c.texte('fumeurs', 695, 64, { couleur: 'orange', taille: 16, align: 'center' }); });
+    if (t >= 1) N.tableau(c, k, { id: 'tableau', x: 370, y: 74, cols: [130, 65, 65, 65, 65], h: 40, t: 1, nom: 'le tableau du document 6', lignes: [
+      [{ s: '' }, { s: 'avant' }, { s: 'après' }, { s: 'avant' }, { s: 'après' }],
+      [{ s: 'lactique (mg/L)', coul: 'faible' }, { s: '50', t: 3.0, id: 'nf_avant' }, { s: '150', t: 7.4, coul: 'cyan', id: 'nf_apres' }, { s: '50', t: 3.2, id: 'f_avant' }, { s: '500', t: 7.6, coul: 'orange', id: 'lactique', gras: true }],
+      [{ s: 'pH', coul: 'faible' }, { s: '7,4', t: 3.1 }, { s: '7,38', t: 7.5, coul: 'cyan' }, { s: '7,4', t: 3.3 }, { s: '7,35', t: 7.7, coul: 'orange', id: 'ph', gras: true }]] });
+    // zoom dans une fibre du fumeur
+    if (t >= 8) {
+      c.direct(() => {
+        const x = c.ctx;
+        MG.milieu(x, 20, 214, 500, 186, 'cytoplasme', doux(part(t, 8, 8.6)));
+        Lx.mitochondrie(x, 430, 300, 72, 36, { cretes: 6 });
+        // CO (carbone jaune, oxygène rouge) fixé sur la mitochondrie ; une seule molécule d'O₂ arrive
+        for (const [px, py] of [[402, 270], [448, 330], [472, 284]]) { Lx.bille(x, px - 6, py, 7, Lx.C.carbone); Lx.bille(x, px + 6, py, 7, Lx.C.oxygene); }
+        Lx.o2(x, 320, 232);
+        const u = part(t, 8.6, 9.4), w = part(t, 9.6, 10.4);
+        if (t < 9.6) Lx.glucose(x, 100, 306, { coupe: u, echelle: .85 });
+        else for (const yy of [280, 336]) {
+          const px = 100 + 110 * doux(w);
+          if (t < 11) Lx.acidePyruvique(x, px, yy, { echelle: .85 }); else Lx.acideLactique(x, px, yy, { echelle: .85 });
+        }
+      });
+      E(c, k, 'z_titre', 8.2, () => c.texte('fibre du fumeur', 30, 238, { couleur: 'jaune', taille: 17 }));
+      E(c, k, 'z_mito', 8.6, () => { c.texte('CO fixé, peu de O₂', 352, 362, { couleur: 'rose', taille: 16 }); c.texte('mitochondrie', 360, 384, { couleur: 'blanc', taille: 16 }); });
+      if (t < 9.6) E(c, k, 'z_gluc', 8.6, () => c.texte('glucose', 100, 350, { couleur: 'blanc', taille: 16, align: 'center' }));
+      if (t >= 9.6 && t < 11) E(c, k, 'z_pyr', 9.8, () => c.texte('2 acides pyruviques', 210, 384, { couleur: 'blanc', taille: 16, align: 'center' }));
+      if (t >= 10.4) E(c, k, 'z_barre', 10.4, () => { c.fleche(260, 308, 336, 308, { couleur: 'rose', largeur: 2, tete: 7 }); c.texte('✕', 298, 300, { couleur: 'rose', taille: 22, align: 'center' }); });
+      if (t >= 11) E(c, k, 'z_lact', 11, () => { c.texte('acide lactique', 150, 372, { couleur: 'orange', taille: 17 }); c.texte('→ sang veineux', 150, 394, { couleur: 'orange', taille: 16 }); });
+      c.repere('fibre', 20, 214, 500, 186, 'la fibre du fumeur');
+      c.repere('mitochondrie', 355, 260, 150, 80, 'la mitochondrie : CO fixé');
+    }
+    N.encadre(c, k, 'chaine', ['acide lactique ↑ (500 mg/L)', '→ pH ↓ (7,35)', '→ enzymes moins actives', '→ ATP ↓ : fatigue, crampes'], MO.chaine - .6, 534, 214, 222, { taille: 16 });
+    N.piege(c, k, 'piege', 'pH : écart petit mais réel', MO.chaine - .2, 534, 360, { max: 222 });
+  }
+  return { titre: 'Fumeurs : acide lactique et pH après l’effort', fin: FIN, moments: MO, dessiner,
+    motifs: { effort: 'les deux élèves courent', repos: 'au repos : 50 mg/L et pH 7,4 chez les deux', fin_effort: 'fin d’effort : 150 et 500 mg/L ; pH 7,38 et 7,35', zoom: 'dans la fibre du fumeur : l’acide pyruvique devient acide lactique', chaine: 'la chaîne jusqu’à la fatigue et aux crampes' },
+    voit: k => { const t = k.t, m = ['Non-fumeur et fumeur sur tapis roulant ; sang veineux prélevé au repos puis en fin d’effort ; tableau du document 6.'];
+      if (t >= 3.4) m.push('Repos : acide lactique 50 mg/L, pH 7,4 chez les deux.');
+      if (t >= 7.6) m.push('Fin d’effort : non-fumeur 150 mg/L, pH 7,38 ; fumeur 500 mg/L, pH 7,35.');
+      if (t >= 9) m.push('Fibre du fumeur : CO fixé sur la mitochondrie, peu de O₂ ; le glucose donne deux acides pyruviques qui ne peuvent entrer dans la mitochondrie' + (t >= 11 ? ' et deviennent acide lactique, envoyé dans le sang veineux.' : '.'));
+      if (t >= 14) m.push('Encadré vert : acide lactique ↑ → pH ↓ → enzymes moins actives → ATP ↓ → fatigue et crampes.'); return m; },
+    conclusion: 'Fumeur : CO → respiration ↓ → fermentation lactique → acide lactique 500 mg/L → pH 7,35 → enzymes ↓ → ATP ↓ → faible endurance et crampes.',
+    texte: '2016 N, document 6 : acide lactique 50 → 150 mg/L (non-fumeur) et 50 → 500 mg/L (fumeur), pH 7,4 → 7,38 et 7,35 ; dans la fibre du fumeur, fermentation lactique.',
+    explication: [{ repere: 'tableau', texte: 'Le tableau du document 6.' }, { repere: 'lactique', texte: '500 mg/L chez le fumeur.' }, { repere: 'ph', texte: 'Le pH baisse à 7,35.' }, { repere: 'fibre', texte: 'Dans la fibre du fumeur : fermentation lactique.' }, { repere: 'chaine', texte: 'La chaîne jusqu’à la fatigue et aux crampes.' }] };
+})();
+
+/* ═══ 2017 R, exercice 1, question 2 : l'entraînement (documents 3 et 4) ═══ */
+const entrainement = (() => {
+  const MO = { semaines_21: 6.0, arret: 8.4, courbes: 14.6, meme_vitesse: 16.4, voies: 18.8, conclusion: 21.2 }, FIN = 22.2;
+  const SEM = t => 30 * part(t, 1, 8.4);
+  const D3 = [[0, 1], [2, 1.25], [4, 1.42], [6, 1.6], [8, 1.75], [10, 1.88], [12, 1.98], [14, 2.05], [16, 2.08], [18, 2.12], [20, 2.18], [21, 2.2], [22, 2.18], [23, 2.1], [24, 1.95], [25, 1.72], [26, 1.35], [27, 1.06], [28, 1.02], [30, 1.02]];
+  const NE = [[14, 4.5], [15, 5.5], [16, 7], [17, 11.5], [18, 17.5], [19, 19], [19.5, 19.4]], EN = [[14, 4.5], [15, 4.6], [16, 5], [17, 5.8], [18, 6.8], [19, 7.8], [20, 9.8], [21, 12.4], [22, 15], [23, 17.8]];
+  const X3 = w => 420 + w * 10.8, Y3 = a => 330 - (a - 1) * 120;
+  const X4 = v => 70 + (v - 14) * 32, Y4 = l => 370 - (l - 2) * 14.5;
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'L’entraînement et le métabolisme du muscle (2017 R, documents 3 et 4)');
+    if (t < 9.2) {
+      const sem = SEM(t), entraine = Math.min(sem, 21) / 21, apres = part(sem, 21, 28);
+      const f = entraine * (1 - apres);   // l'effet de l'entraînement, perdu après l'arrêt
+      c.direct(() => {
+        const x = c.ctx;
+        N.eau(x, 20, 84, 340, 52, t);
+        N.nageur(x, 60 + ((t * 45) % 270), 92, t);
+        N.fibreH(x, 24, 190, 334, 104);
+        const nb = 3 + Math.round(3 * f), sc = 1 + .35 * f;
+        for (let i = 0; i < nb; i++) Lx.mitochondrie(x, 64 + i * (270 / Math.max(1, nb - 1)) * (nb > 1 ? 1 : 0), i % 2 ? 222 : 262, 30 * sc, 13 * sc, { cretes: 5, graine: i + 3 });
+      });
+      c.direct(() => c.texte(`semaine ${Math.floor(sem)}`, 240, 62, { couleur: 'cyan', taille: 18 }));
+      E(c, k, 'biopsie', 1.2, () => { c.texte('biopsie de la cuisse : la fibre et ses mitochondries', 24, 176, { couleur: 'blanc', taille: 16 }); });
+      if (t >= 1) N.axes(c, k, { id: 'd3', x: 420, y: 330, w: 330, h: 200, t: 1, gx: [[0, X3(0)], [10, X3(10)], [20, X3(20)], [30, X3(30)]], gy: [[1, Y3(1)], [1.5, Y3(1.5)], [2, Y3(2)]], ly: 'enzymes du cycle de Krebs (U.A.)', lx: 'semaines' });
+      N.courbe(c, k, { id: 'courbe_krebs', X: X3, Y: Y3, pts: D3, t0: 1, t1: 8.4, coul: '#facc15', nom: 'activité des enzymes du cycle de Krebs' });
+      E(c, k, 'effets', MO.semaines_21 - .4, () => { c.texte('21 semaines : mitochondries', 24, 324, { couleur: 'vert', taille: 17 }); c.texte('nombre +120 % ; taille +14 à 40 %', 24, 348, { couleur: 'vert', taille: 17 }); c.texte('Krebs : de 1 à 2,2 U.A.', 24, 372, { couleur: 'vert', taille: 17 }); c.repere('semaines_21', 20, 306, 330, 74, 'après 21 semaines'); });
+      if (t >= 6) E(c, k, 'arret_l', MO.semaines_21, () => { c.ligne(X3(21), Y3(2.2) - 6, X3(21), 330, { couleur: 'rose', largeur: 1.6, pointille: [5, 5] }); c.texte('arrêt', X3(21) - 4, Y3(2.3) - 6, { couleur: 'rose', taille: 16, align: 'center' }); });
+      E(c, k, 'retour', MO.arret - .3, () => c.texte('après l’arrêt : retour vers 1 U.A.', 420, 400, { couleur: 'orange', taille: 16 }));
+      c.repere('fibre', 24, 190, 334, 104, 'la fibre et ses mitochondries');
+    } else {
+      N.axes(c, k, { id: 'd4', x: 70, y: 370, w: 410, h: 290, t: 9.2, gx: [[14, X4(14)], [16, X4(16)], [18, X4(18)], [20, X4(20)], [22, X4(22)], [24, X4(24)], [26, X4(26)]], gy: [[4, Y4(4)], [8, Y4(8)], [12, Y4(12)], [16, Y4(16)], [20, Y4(20)]], ly: 'acide lactique (mmol/L)', lx: 'vitesse (km/h)', lxDy: 40 });
+      N.courbe(c, k, { id: 'non_entraine', X: X4, Y: Y4, pts: NE, t0: 9.8, t1: 12, coul: '#fb923c', pointille: true, lab: 'non entraîné', labX: X4(17.4) - 112, labY: Y4(17) - 14, labCoul: 'orange' });
+      N.courbe(c, k, { id: 'entraine', X: X4, Y: Y4, pts: EN, t0: 12.2, t1: 14.4, coul: '#22d3ee', lab: 'entraîné', labX: X4(21.6) + 8, labY: Y4(12.4), labCoul: 'cyan' });
+      if (t >= MO.courbes + .2) E(c, k, 'meme_v', MO.courbes + .2, () => {
+        c.ligne(X4(18), 370, X4(18), Y4(17.5) - 8, { couleur: 'jaune', largeur: 2, pointille: [6, 5] });
+        c.texte('17,5', X4(18) + 10, Y4(17.5) + 24, { couleur: 'orange', taille: 17, gras: true });
+        c.texte('6,8', X4(18) + 10, Y4(6.8) + 4, { couleur: 'cyan', taille: 17, gras: true });
+        c.texte('à 18 km/h', X4(18) - 6, 342, { couleur: 'jaune', taille: 16, align: 'right' });
+        c.repere('meme_vitesse', X4(18) - 10, Y4(17.5) - 12, 60, 370 - Y4(17.5) + 12, 'même vitesse : 18 km/h');
+      });
+      N.piege(c, k, 'piege', 'comparer à la même vitesse', 10, 270, 96, { max: 220 });
+      // les deux fibres : où partent les acides pyruviques
+      if (t >= 16.6) {
+        const cyc = (t * .55) % 1;
+        c.direct(() => {
+          const x = c.ctx;
+          for (const [y0, ent] of [[52, false], [168, true]]) {
+            MG.milieu(x, 500, y0, 250, 104, 'cytoplasme');
+            Lx.mitochondrie(x, 690, y0 + 54, ent ? 46 : 30, ent ? 24 : 15, { cretes: ent ? 6 : 4 });
+            if (ent) Lx.acidePyruvique(x, 530 + 160 * cyc, y0 + 54, { echelle: .7, alpha: 1 - Math.max(0, cyc - .8) * 4 });
+            else if (cyc < .7) Lx.acidePyruvique(x, 530 + 80 * cyc / .7, y0 + 50, { echelle: .7 });
+            else Lx.acideLactique(x, 610, y0 + 52, { echelle: .7 });
+          }
+        });
+        E(c, k, 'f_noms', 16.8, () => {
+          c.texte('non entraîné', 510, 74, { couleur: 'orange', taille: 16 });
+          c.texte('→ acide lactique', 510, 146, { couleur: 'orange', taille: 15 });
+          c.texte('entraîné', 510, 190, { couleur: 'cyan', taille: 16 });
+          c.texte('→ mitochondrie', 510, 262, { couleur: 'cyan', taille: 15 });
+        });
+        c.repere('voies', 500, 52, 250, 220, 'où partent les acides pyruviques');
+      }
+      N.encadre(c, k, 'conclusion', ['entraînement : mitochondries', '+ nombreuses, + grandes,', 'enzymes de Krebs ↑', '→ respiration favorisée', '→ moins d’acide lactique'], MO.conclusion - .6, 500, 282, 250, { taille: 16 });
+    }
+  }
+  return { titre: 'Entraînement : mitochondries, enzymes de Krebs, acide lactique', fin: FIN, moments: MO, dessiner, comptes: [],
+    motifs: { semaines_21: '21 semaines d’entraînement : mitochondries plus nombreuses et plus grandes, enzymes de Krebs à 2,2 U.A.', arret: 'après l’arrêt, l’activité revient vers 1 U.A.', courbes: 'acide lactique selon la vitesse : les deux nageurs', meme_vitesse: 'à 18 km/h : 17,5 contre 6,8 mmol/L', voies: 'où partent les acides pyruviques', conclusion: 'l’effet de l’entraînement' },
+    voit: k => { const t = k.t, m = [];
+      if (t < 9.2) { m.push(`Nageur à l’entraînement, semaine ${Math.floor(SEM(t))} ; biopsie : fibre et mitochondries ; courbe du document 3 (enzymes du cycle de Krebs, de 1 à 2,2 U.A. en 21 semaines, puis retour vers 1 après l’arrêt).`); }
+      else { m.push('Document 4 : acide lactique selon la vitesse de nage, non entraîné (pointillés) et entraîné (trait plein).'); if (t >= 16.4) m.push('À 18 km/h : 17,5 mmol/L (non entraîné) contre 6,8 mmol/L (entraîné).'); if (t >= 17) m.push('Fibres : chez l’entraîné les acides pyruviques entrent dans la mitochondrie ; chez le non entraîné ils deviennent acide lactique.'); if (t >= 21) m.push('Encadré vert : l’entraînement favorise la respiration.'); }
+      return m; },
+    conclusion: 'Entraînement → mitochondries plus nombreuses et plus grandes, enzymes de Krebs ↑ → respiration favorisée, moins de fermentation lactique.',
+    texte: '2017 R documents 3 et 4 : enzymes du cycle de Krebs 1 → 2,2 U.A. en 21 semaines ; acide lactique plus faible chez le nageur entraîné à la même vitesse.',
+    explication: [{ repere: 'courbe_krebs', texte: 'Le document 3 se trace.' }, { repere: 'semaines_21', texte: 'Après 21 semaines.' }, { repere: 'meme_vitesse', texte: 'Même vitesse.' }, { repere: 'voies', texte: 'Où va l’acide pyruvique.' }, { repere: 'conclusion', texte: 'L’effet de l’entraînement.' }] };
+})();
+
+/* ═══ 2017 R, exercice 1, question 3 : EPO et créatine (document 5) ═══ */
+const dopage = (() => {
+  const MO = { injection: 1.8, compteurs: 5.2, oxygene: 8.2, barres: 12.6, phosphocreatine: 15.6, conclusion: 17.6 }, FIN = 18.6;
+  const Yb = v => 250 - v * 28;
+  function dessiner(c, k) {
+    const t = k.t, epo = t >= 4.2;
+    titre(c, k, 'EPO et créatine (2017 R, document 5)');
+    c.direct(() => {
+      const x = c.ctx;
+      Lx.personne(x, 62, 196, 118, { h: t, habit: '#2563eb' });
+      if (t > .8 && t < 2.6) {   // la seringue d'EPO au bras
+        const u = part(t, .8, 1.6);
+        x.save(); x.translate(26 - 10 * (1 - u), 128); x.rotate(-.5);
+        x.fillStyle = 'rgba(226,240,250,.85)'; x.fillRect(-26, -4, 26, 8); x.fillStyle = '#facc15'; x.fillRect(-24 + 18 * part(t, 1.6, 2.4), -3, 6, 6); x.strokeStyle = '#94a3b8'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, 0); x.lineTo(10, 0); x.stroke(); x.restore();
+      }
+      MG.vaisseau(x, 20, 370, 252, 18);
+      const n = epo ? 7 : 5;
+      for (let i = 0; i < n; i++) { const px = 20 + ((i / n * 350 + t * 40) % 350); MG.hematie(x, px, 252, 11, 0, i * .7); Lx.o2(x, px + 6, 240, { echelle: .6 }); }
+      N.fibreH(x, 20, 300, 350, 80);
+      Lx.mitochondrie(x, 120, 340, 40, 18, { cretes: 5 }); Lx.mitochondrie(x, 270, 340, 40, 18, { cretes: 5, graine: 9 });
+      if (t >= 6) { const na = epo ? 1 + Math.min(4, Math.floor((t - 6) * 1.2)) : 1; for (let i = 0; i < na; i++) Lx.atp(x, 170 + (i % 2) * 54, 316 + Math.floor(i / 2) * 26, { echelle: .8 }); }
+      if (t >= 13.6) {
+        MG.milieu(x, 400, 296, 350, 56, 'cytoplasme');
+        const u = part(t, 14, 15.4);
+        Lx.atp(x, 560 + 70 * doux(u), 324, { etat: u < .5 ? 'adp' : undefined, echelle: .9 });
+      }
+    });
+    E(c, k, 'epo_mot', MO.injection - .5, () => c.texte('injection d’EPO', 20, 222, { couleur: 'jaune', taille: 16 }));
+    N.tableau(c, k, { id: 'figure_a', x: 120, y: 54, cols: [112, 74, 74], h: 36, t: 2.2, nom: 'la figure a', lignes: [
+      [{ s: '' }, { s: 'avant' }, { s: 'après' }],
+      [{ s: 'GR (par L)', coul: 'faible' }, { s: '4,9·10¹²', t: 3.0 }, { s: '6·10¹²', t: 4.6, coul: 'vert', id: 'gr' }],
+      [{ s: 'Hb (g/L)', coul: 'faible' }, { s: '150', t: 3.3 }, { s: '200', t: 4.9, coul: 'vert', id: 'hb' }]] });
+    E(c, k, 'o2_mot', 6.4, () => { c.texte('plus d’hématies chargées de O₂', 20, 288, { couleur: 'rouge', taille: 16 }); });
+    E(c, k, 'atp_mot', 7.6, () => c.texte('→ plus d’ATP', 270, 400, { couleur: 'jaune', taille: 16 }));
+    c.repere('vaisseau', 20, 230, 350, 44, 'le sang : les hématies'); c.repere('fibre_epo', 20, 300, 350, 80, 'la fibre et ses mitochondries');
+    if (t >= 9) {
+      N.axes(c, k, { id: 'fig_b', x: 430, y: 250, w: 316, h: 186, t: 9, gy: [[0, Yb(0)], [2, Yb(2)], [4, Yb(4)], [6, Yb(6)]], ly: 'ATP (mmol/kg)' });
+      const B = [[5.5, 5.5], [4, 4.5], [4.5, 5]], noms = ['repos', 'fin', 'récup. 3 min'];
+      N.barres(c, k, { id: 'barres', y: 250, echelle: 28, barres: B.flatMap((p, g) => [
+        { x: 460 + g * 100, w: 30, v: p[0], coul: GR, t: 9.6 + g * .9, craie: 'faible', nom: `placebo, ${noms[g]}` },
+        { x: 494 + g * 100, w: 30, v: p[1], coul: BL, t: 10 + g * .9, nom: `créatine, ${noms[g]}` }]) });
+      E(c, k, 'b_noms', 9.4, () => { noms.forEach((s, g) => c.texte(s, 492 + g * 100, 272, { couleur: 'blanc', taille: 15, align: 'center' })); });
+      E(c, k, 'b_leg', 9.4, () => { c.texte('■ placebo', 600, 58, { couleur: 'faible', taille: 16 }); c.texte('□ créatine', 600, 78, { couleur: 'blanc', taille: 16 }); });
+    }
+    if (t >= 13.6) E(c, k, 'pc', 13.8, () => { c.texte('créatine → phosphocréatine :', 410, 316, { couleur: 'blanc', taille: 15 }); c.texte('PC + ADP → créatine + ATP', 410, 342, { couleur: 'jaune', taille: 16 }); c.repere('phosphocreatine', 400, 296, 350, 56, 'la phosphocréatine recharge l’ADP'); });
+    N.encadre(c, k, 'conclusion', ['EPO : GR, Hb ↑ → O₂ ↑ → respiration → ATP ↑', 'créatine : PC ↑ → ATP régénéré plus vite'], MO.conclusion - .6, 400, 358, 350, { taille: 15 });
+  }
+  return { titre: 'Dopage : EPO et créatine', fin: FIN, moments: MO, dessiner,
+    motifs: { injection: 'injection d’EPO', compteurs: 'GR 4,9·10¹² → 6·10¹² par litre ; Hb 150 → 200 g/L', oxygene: 'plus d’hématies chargées de O₂ → plus d’ATP dans la fibre', barres: 'ATP : placebo et créatine au repos, en fin d’exercice, après 3 min', phosphocreatine: 'la phosphocréatine recharge l’ADP en ATP', conclusion: 'l’effet des deux produits' },
+    voit: k => { const t = k.t, m = ['Partie EPO : injection, tableau figure a (GR, Hb avant et après), vaisseau avec hématies, fibre et mitochondries.'];
+      if (t >= 5) m.push('GR 4,9·10¹² → 6·10¹² /L ; Hb 150 → 200 g/L.');
+      if (t >= 12.6) m.push('Figure b : ATP (mmol/kg) placebo / créatine : repos 5,5 / 5,5 ; fin d’exercice 4 / 4,5 ; après 3 min 4,5 / 5.');
+      if (t >= 15) m.push('Fibre : PC + ADP → créatine + ATP.'); return m; },
+    conclusion: 'EPO : plus de GR et d’hémoglobine → plus de O₂ → respiration → plus d’ATP ; créatine : plus de phosphocréatine → ATP régénéré plus vite.',
+    texte: '2017 R document 5 : EPO (GR 4,9·10¹² → 6·10¹² /L, Hb 150 → 200 g/L) ; créatine : ATP 4,5 au lieu de 4 en fin d’exercice, 5 au lieu de 4,5 après 3 min.',
+    explication: [{ repere: 'figure_a', texte: 'La figure a.' }, { repere: 'vaisseau', texte: 'Plus d’hématies.' }, { repere: 'barres_3', texte: 'Créatine en fin d’exercice.' }, { repere: 'phosphocreatine', texte: 'La phosphocréatine.' }] };
+})();
+
+/* ═══ 2017 R, exercice 1, question 4 : améliorer la performance sans EPO ═══ */
+const sansDopage = (() => {
+  const MO = { entrainement: 4.6, altitude: 7, test: 10.6, conclusion: 13.2 }, FIN = 14.2;
+  function dessiner(c, k) {
+    const t = k.t, test = part(t, 8, 10.6);
+    titre(c, k, 'Améliorer la performance sans EPO (2017 R, question 4)');
+    c.direct(() => {
+      const x = c.ctx;
+      N.eau(x, 20, 72, 340, 50, t); N.nageur(x, 60 + ((t * (t > 8 ? 70 : 40)) % 270), 80, t * (t > 8 ? 1.4 : 1), { bonnet: '#22d3ee' });
+      N.eau(x, 20, 214, 340, 50, t + 1); N.nageur(x, 60 + ((t * 40) % 270), 222, t, { bonnet: '#fb923c' });
+      if (t >= 5.6) { MG.vaisseau(x, 20, 360, 160, 14); for (let i = 0; i < 7; i++) MG.hematie(x, 20 + ((i * 50 + t * 35) % 340), 160, 9, 0, i); }
+      N.jauge(x, 420, 250, 34, 110, .2 + .7 * doux(test), [250, 190, 60]);
+      N.jauge(x, 560, 250, 34, 110, .2 + .3 * doux(test), [250, 190, 60]);
+    });
+    E(c, k, 'noms', .3, () => { c.texte('entraîné régulièrement', 20, 60, { couleur: 'cyan', taille: 16 }); c.texte('non entraîné', 20, 202, { couleur: 'orange', taille: 16 }); });
+    const L = [['mitochondries : nombre +120 %', 1.4], ['taille : +14 à 40 %', 2.4], ['enzymes de Krebs : 1 → 2,2 U.A.', 3.4], ['à même vitesse : moins d’acide lactique', 4.2]];
+    L.forEach(([s, a], i) => E(c, k, 'l' + i, a, () => { c.texte(s, 390, 70 + i * 28, { couleur: 'vert', taille: 16 }); c.repere('effet_' + (i + 1), 386, 52 + i * 28, 360, 26, s); }));
+    E(c, k, 'alt', 5.6, () => { c.texte('en altitude : GR et Hb ↑ (comme l’EPO)', 390, 194, { couleur: 'rouge', taille: 16 }); c.texte('plus de O₂ apporté', 200, 198, { couleur: 'rouge', taille: 15 }); c.repere('altitude', 20, 140, 730, 60, 'l’entraînement en altitude'); });
+    E(c, k, 'jauges', 8, () => { c.texte('ATP par respiration', 420, 240, { couleur: 'jaune', taille: 16 }); c.texte('entraîné', 437, 384, { couleur: 'cyan', taille: 15, align: 'center' }); c.texte('non entraîné', 577, 384, { couleur: 'orange', taille: 15, align: 'center' }); c.repere('test', 410, 222, 200, 170, 'le test d’effort : ATP par respiration'); });
+    N.encadre(c, k, 'conclusion', ['entraînement régulier (et en altitude)', '→ mitochondries, Krebs et O₂ ↑', '→ ATP par respiration ↑', '→ performance ↑ sans EPO'], MO.conclusion - .6, 20, 284, 350, { taille: 16 });
+    N.piege(c, k, 'piege', '« montrer » : s’appuyer sur les réponses d’avant', MO.conclusion - .2, 390, 412, { max: 360, taille: 15 });
+  }
+  return { titre: 'Performance sans dopage', fin: FIN, moments: MO, dessiner,
+    motifs: { entrainement: 'les effets de l’entraînement régulier', altitude: 'en altitude : GR et Hb augmentent comme sous EPO', test: 'même test : ATP par respiration plus élevé chez l’entraîné', conclusion: 'la performance s’améliore sans EPO' },
+    voit: k => { const t = k.t, m = ['Deux nageurs : entraîné régulièrement, non entraîné.'];
+      if (t >= 4.6) m.push('Effets : mitochondries +120 % en nombre, taille +14 à 40 %, enzymes de Krebs 1 → 2,2 U.A., moins d’acide lactique à même vitesse.');
+      if (t >= 7) m.push('En altitude : GR et hémoglobine augmentent comme sous EPO.');
+      if (t >= 10.6) m.push('Test : jauge d’ATP par respiration haute chez l’entraîné, basse chez le non entraîné.'); return m; },
+    conclusion: 'Entraînement régulier (et en altitude) → mitochondries, enzymes de Krebs et O₂ ↑ → ATP par respiration ↑ → performance ↑ sans EPO.',
+    texte: '2017 R question 4 : l’entraînement régulier et en altitude donne le même effet que l’EPO sur l’apport d’O₂ et la respiration.',
+    explication: [{ repere: 'effet_1', texte: 'Plus de mitochondries.' }, { repere: 'altitude', texte: 'L’altitude.' }, { repere: 'test', texte: 'Le test.' }, { repere: 'conclusion', texte: 'Conclusion.' }] };
+})();
+
+/* ═══ 2019 N, exercice 1, question 5.b : l'entraînement en altitude (document 5) ═══ */
+const altitude = (() => {
+  const MO = { la_paz: 2.6, avant: 5.6, tableau: 8.2, apres: 10.8, atp: 13.6, conclusion: 16 }, FIN = 17;
+  function capillaire(x, x0, t, n) {
+    MG.vaisseau(x, x0, x0 + 340, 262, 20);
+    for (let i = 0; i < n; i++) { const px = x0 + 8 + ((i / n * 330 + t * 35) % 330); MG.hematie(x, px, 262, 10, 0, i * .6); Lx.o2(x, px + 6, 252, { echelle: .55 }); }
+  }
+  function dessiner(c, k) {
+    const t = k.t, ph = t * 7;
+    titre(c, k, 'Le coureur à La Paz, avant et après le stage (2019 N, document 5)');
+    c.direct(() => {
+      const x = c.ctx;
+      const g = x.createLinearGradient(0, 60, 0, 170); g.addColorStop(0, '#e2e8f0'); g.addColorStop(.25, '#94a3b8'); g.addColorStop(1, '#475569');
+      x.fillStyle = g; x.beginPath(); x.moveTo(20, 170); x.lineTo(80, 96); x.lineTo(110, 112); x.lineTo(160, 64); x.lineTo(210, 100); x.lineTo(240, 86); x.lineTo(300, 170); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.8)'; x.beginPath(); x.moveTo(146, 78); x.lineTo(160, 64); x.lineTo(174, 78); x.lineTo(165, 74); x.lineTo(155, 80); x.closePath(); x.fill();
+      N.coureur(x, 90 + ((t * 18) % 160), 168, ph, true, { s: .85 });
+      N.appareil(x, 222, 112, 108, 40, t >= 1.4 ? '97 mmHg' : '', { coul: '#22d3ee', taille: 17 });
+      if (t >= 3.4) capillaire(x, 20, t, 8);
+      if (t >= 9) capillaire(x, 400, t, 9);
+      for (const [x0, a, n] of [[20, 4.4, 3], [400, 11.6, 4]]) {
+        if (t < a) continue;
+        Lx.mitochondrie(x, x0 + 90, 318, 58, 24, { cretes: 6 });
+        const na = Math.min(n, 1 + Math.floor((t - a) * 1.4)); for (let i = 0; i < na; i++) Lx.atp(x, x0 + 190 + (i % 2) * 56, 304 + Math.floor(i / 2) * 28, { echelle: .85 });
+      }
+    });
+    E(c, k, 'lapaz', 1.2, () => { c.texte('La Paz : 3 658 m', 20, 194, { couleur: 'blanc', taille: 16 }); c.texte('pO₂', 340, 138, { couleur: 'cyan', taille: 16 }); c.repere('la_paz', 20, 60, 330, 140, 'La Paz, 3 658 m : pO₂ 97 mmHg'); });
+    N.tableau(c, k, { id: 'tableau', x: 400, y: 50, cols: [140, 100, 100], h: 34, t: 6.4, nom: 'le tableau du document 5', lignes: [
+      [{ s: '' }, { s: 'avant' }, { s: 'après' }],
+      [{ s: 'GR (par mm³)', coul: 'faible' }, { s: '4,58·10⁶', t: 7 }, { s: '5,17·10⁶', t: 7.6, coul: 'vert', id: 'gr' }],
+      [{ s: 'GB (par mm³)', coul: 'tresfaible' }, { s: '7400', t: 7.2, coul: 'faible' }, { s: '8400', t: 7.8, coul: 'faible' }],
+      [{ s: 'Hb (g/100 mL)', coul: 'faible' }, { s: '13,5', t: 7.4 }, { s: '15,9', t: 8, coul: 'vert', id: 'hb' }]] });
+    N.piege(c, k, 'piege', 'les globules blancs ne transportent pas O₂', 8.2, 400, 206, { max: 340, taille: 15 });
+    E(c, k, 'avant_mot', 3.6, () => { c.texte('avant le stage', 20, 232, { couleur: 'faible', taille: 16 }); c.repere('avant', 20, 222, 340, 124, 'avant le stage'); });
+    E(c, k, 'apres_mot', 9.2, () => { c.texte('après le stage : plus de GR chargés de O₂', 400, 232, { couleur: 'vert', taille: 16 }); c.repere('apres', 400, 222, 350, 124, 'après le stage'); });
+    E(c, k, 'mito_a', 4.6, () => c.texte('ATP', 300, 324, { couleur: 'jaune', taille: 16 }));
+    E(c, k, 'mito_b', 12, () => { c.texte('ATP ↑', 700, 324, { couleur: 'jaune', taille: 16 }); c.repere('atp', 400, 286, 350, 64, 'plus d’ATP après le stage'); });
+    N.encadre(c, k, 'conclusion', ['GR et Hb ↑ → plus de O₂ transporté → chaîne respiratoire ↑ → ATP ↑ → rendement ↑'], MO.conclusion - .6, 20, 364, 736, { taille: 16 });
+  }
+  return { titre: 'Entraînement en altitude : air, sang et muscle', fin: FIN, moments: MO, dessiner,
+    motifs: { la_paz: 'à La Paz : pression partielle de O₂ 97 mmHg', avant: 'avant le stage : le capillaire et la mitochondrie', tableau: 'GR 4,58 → 5,17·10⁶/mm³ ; Hb 13,5 → 15,9 g/100 mL', apres: 'après le stage : plus d’hématies chargées de O₂', atp: 'plus d’ATP dans la mitochondrie', conclusion: 'l’impact sur le rendement' },
+    voit: k => { const t = k.t, m = ['Coureur à La Paz (3 658 m), baromètre pO₂ = 97 mmHg.'];
+      if (t >= 5) m.push('Avant le stage : capillaire (8 hématies portant O₂), mitochondrie et 3 ATP.');
+      if (t >= 8) m.push('Tableau : GR 4,58·10⁶ → 5,17·10⁶ /mm³ ; GB 7400 → 8400 ; Hb 13,5 → 15,9 g/100 mL.');
+      if (t >= 10) m.push('Après le stage : 9 hématies chargées de O₂, mitochondrie qui produit plus d’ATP.'); return m; },
+    conclusion: 'Après le stage en altitude : GR et Hb ↑ → plus de O₂ transporté malgré la faible pO₂ → chaîne respiratoire ↑ → ATP ↑ → meilleur rendement.',
+    texte: '2019 N document 5 : GR 4,58 → 5,17·10⁶/mm³, Hb 13,5 → 15,9 g/100 mL après l’entraînement à La Paz (3 658 m, pO₂ 97 mmHg).',
+    explication: [{ repere: 'la_paz', texte: 'La Paz.' }, { repere: 'tableau', texte: 'Le document 5.' }, { repere: 'apres', texte: 'Après le stage.' }, { repere: 'conclusion', texte: 'L’impact.' }] };
+})();
+
+/* ═══ 2022 R, exercice 1, questions 2 et 4 : glycogène, lactate, myophosphorylase (documents 2 et 3) ═══ */
+const mcardleMesures = (() => {
+  const MO = { effort: 2, glycogene: 5.6, lactate: 9.6, myophosphorylase: 12.8, granule: 15.6, facteur: 17.6 }, FIN = 18.6;
+  const Xl = m => 470 + m * 66, Yl = v => 200 - v * 120;
+  function granule(x, cx, cy, enzyme, t) {
+    // chez le sain la myophosphorylase (violette) détache un glucose du grain, qui descend
+    glycogene(x, cx, cy, enzyme ? 5 : -1);
+    if (enzyme) { Lx.proteine(x, cx + 70, cy + 6, 22, 16); const u = (t * .5) % 1; Lx.glucose(x, cx + 30 + 8 * u, cy + 18 + 30 * u, { echelle: .3 }); }
+  }
+  function dessiner(c, k) {
+    const t = k.t, court = t > .8 && t < 4.6, ph = t * 8;
+    titre(c, k, 'Myopathie : glycogène, lactate, myophosphorylase (2022 R)');
+    c.direct(() => {
+      const x = c.ctx;
+      N.tapis(x, 24, 150, 126, court ? ph : 0); N.coureur(x, 80, 126, ph, court, { s: .9, maillot: ['#a5f3fc', '#06b6d4', '#155e75'] });
+      N.tapis(x, 24, 150, 256, court ? ph : 0); N.coureur(x, 80, 256, ph + 1, court, { s: .9, maillot: ['#fbcfe8', '#ec4899', '#831843'] });
+      if (t >= 13.4) { MG.milieu(x, 430, 250, 150, 150, 'cytoplasme'); MG.milieu(x, 598, 250, 150, 150, 'cytoplasme'); granule(x, 495, 322, true, t); granule(x, 665, 322, false, t); }
+    });
+    E(c, k, 'noms', .3, () => { c.texte('sain', 30, 160, { couleur: 'cyan', taille: 16 }); c.texte('malade', 30, 290, { couleur: 'rose', taille: 16 }); });
+    if (t >= 2.4) {
+      N.axes(c, k, { id: 'glyc', x: 200, y: 200, w: 210, h: 140, t: 2.4, gy: [[0, 200], [400, 200 - 400 * .13], [800, 200 - 800 * .13]], ly: 'glycogène (mmol/kg)' });
+      N.barres(c, k, { id: 'glycogene', y: 200, echelle: .13, barres: [
+        { x: 226, w: 28, v: 450, coul: CY, t: 3, nom: 'sain, repos : 450' }, { x: 258, w: 28, v: 800, coul: RO, t: 3.4, nom: 'malade, repos : 800' },
+        { x: 326, w: 28, v: 300, coul: CY, t: 4.2, nom: 'sain, après : 300' }, { x: 358, w: 28, v: 800, coul: RO, t: 4.6, nom: 'malade, après : 800' }] });
+      E(c, k, 'g_noms', 2.8, () => { c.texte('repos', 256, 220, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('après', 356, 220, { couleur: 'blanc', taille: 15, align: 'center' }); });
+    }
+    if (t >= 6) {
+      N.axes(c, k, { id: 'lact', x: 470, y: 200, w: 284, h: 140, t: 6, gx: [[0, Xl(0)], [1, Xl(1)], [2, Xl(2)], [3, Xl(3)], [4, Xl(4)]], gy: [['0,5', Yl(.5)], [1, Yl(1)]], ly: 'lactate sanguin (mmol/L)', lx: 't (min)', lxDy: 40 });
+      N.courbe(c, k, { id: 'lactate_sain', X: Xl, Y: Yl, pts: [[0, .5], [1, .75], [2, 1], [3, 1], [4, .9]], t0: 6.6, t1: 8.6, coul: '#22d3ee', points: true, lab: 'sain', labX: Xl(2.6), labY: Yl(1) - 12, labCoul: 'cyan' });
+      N.courbe(c, k, { id: 'lactate_malade', X: Xl, Y: Yl, pts: [[0, .5], [1, .5], [2, .5], [3, .5], [4, .5]], t0: 7, t1: 9, coul: '#f472b6', points: true, lab: 'malade', labX: Xl(2.6), labY: Yl(.5) + 26, labCoul: 'rose' });
+    }
+    if (t >= 10.2) {
+      N.axes(c, k, { id: 'myo', x: 200, y: 392, w: 210, h: 140, t: 10.2, gy: [[0, 392], [25, 392 - 25 * 2.2], [50, 392 - 50 * 2.2]], ly: 'myophosphorylase (UA/g)' });
+      N.barres(c, k, { id: 'myophosphorylase', y: 392, echelle: 2.2, barres: [
+        { x: 250, w: 40, v: 1, coul: RO, t: 10.8, texte: '1', nom: 'malade : 1 UA/g' }, { x: 330, w: 40, v: 52, plage: 34, coul: CY, t: 11.4, texte: '34 à 52', nom: 'sain : 34 à 52 UA/g' }] });
+      E(c, k, 'm_noms', 10.6, () => { c.texte('malade', 270, 412, { couleur: 'rose', taille: 15, align: 'center' }); c.texte('sain', 350, 412, { couleur: 'cyan', taille: 15, align: 'center' }); });
+    }
+    if (t >= 13.4) E(c, k, 'gr_noms', 13.6, () => {
+      c.texte('glycogène', 440, 274, { couleur: 'blanc', taille: 15 }); c.texte('enzyme → glucose', 470, 392, { couleur: 'cyan', taille: 15 });
+      c.texte('glycogène', 608, 272, { couleur: 'blanc', taille: 15 }); c.texte('enzyme absente', 612, 392, { couleur: 'rose', taille: 15 });
+      c.repere('granule', 430, 250, 318, 150, 'un granule de glycogène : sain et malade');
+    });
+    N.encadre(c, k, 'facteur', ['facteur :', 'peu de', 'myophospho-', 'rylase active'], MO.facteur - .6, 16, 304, 166, { taille: 16 });
+  }
+  return { titre: 'Myopathie : les mesures', fin: FIN, moments: MO, dessiner,
+    motifs: { effort: 'effort court et intense', glycogene: 'glycogène : malade 800 puis 800 ; sain 450 puis 300 mmol/kg', lactate: 'lactate : sain de 0,5 à 1 mmol/L à 2 min puis légère baisse ; malade 0,5', myophosphorylase: 'myophosphorylase active : malade 1 UA/g ; sain 34 à 52 UA/g', granule: 'le granule de glycogène : l’enzyme en détache des glucoses chez le sain', facteur: 'le facteur responsable' },
+    voit: k => { const t = k.t, m = ['Deux sujets sur tapis, sain et malade.'];
+      if (t >= 5) m.push('Glycogène (mmol/kg) : sain 450 → 300 ; malade 800 → 800.');
+      if (t >= 9) m.push('Lactate : sain 0,5 → 0,75 (1 min) → 1 (2 et 3 min) → 0,9 (4 min) ; malade 0,5 constant.');
+      if (t >= 12) m.push('Myophosphorylase active : malade 1 UA/g ; sain 34 à 52 UA/g.');
+      if (t >= 15) m.push('Granule : chez le sain l’enzyme violette détache des glucoses ; chez le malade elle manque.'); return m; },
+    conclusion: 'Le malade n’a presque pas de myophosphorylase active (1 UA/g contre 34 à 52) : son glycogène reste à 800 mmol/kg et son lactate à 0,5 mmol/L.',
+    texte: '2022 R documents 2 et 3 : glycogène 800/800 (malade), 450/300 (sain) ; lactate sain 0,5 → 1 mmol/L à 2 min, malade 0,5 ; myophosphorylase 1 contre 34 à 52 UA/g.',
+    explication: [{ repere: 'glycogene_3', texte: 'Le glycogène du malade ne baisse pas.' }, { repere: 'lactate_sain', texte: 'Le lactate du sain monte.' }, { repere: 'lactate_malade', texte: 'Celui du malade reste plat.' }, { repere: 'myophosphorylase_0', texte: '1 UA/g.' }, { repere: 'facteur', texte: 'Le facteur.' }] };
+})();
+
+/* ═══ 2022 R, exercice 1, questions 3 et 5 : la voie bloquée et son origine (documents 1 à 3) ═══ */
+const mcardleFibre = (() => {
+  const MO = { voie_sain: 5, voie_malade: 8.4, cause: 11, atp: 14, verification: 16.8 }, FIN = 17.8;
+  function voie(x, y0, malade, t) {
+    MG.milieu(x, 20, y0, 450, 124, 'cytoplasme');
+    glycogene(x, 80, y0 + 62, malade ? -1 : 5);
+    if (!malade) Lx.proteine(x, 128, y0 + 28, 24, 18);
+    if (malade) return;
+    const cyc = (t * .45) % 1;
+    if (cyc < .33) Lx.glucose(x, 205, y0 + 62, { echelle: .45, coupe: cyc * 3 });
+    else if (cyc < .66) { Lx.acidePyruvique(x, 310, y0 + 44, { echelle: .7 }); Lx.acidePyruvique(x, 310, y0 + 82, { echelle: .7 }); Lx.atp(x, 310, y0 + 108, { echelle: .7 }); }
+    else { Lx.acideLactique(x, 392, y0 + 50, { echelle: .7 }); Lx.acideLactique(x, 392 + 30 * (cyc - .66) * 3, y0 + 86, { echelle: .7 }); }
+  }
+  function dessiner(c, k) {
+    const t = k.t, malCourt = t < MO.atp - 1.2, ph = t * 8, lent = t > MO.atp - 1.6 ? Math.max(0, 1 - (t - (MO.atp - 1.6)) / 1.6) : 1;
+    titre(c, k, 'Myopathie : la voie qui ne fonctionne pas (2022 R, documents 1 à 3)');
+    c.direct(() => {
+      const x = c.ctx;
+      voie(x, 50, false, t); if (t >= 5.4) voie(x, 190, true, t);
+      N.tapis(x, 590, 720, 150, ph); N.coureur(x, 650, 150, ph, true, { s: .9, maillot: ['#a5f3fc', '#06b6d4', '#155e75'] });
+      N.appareil(x, 476, 60, 110, 34, `${fr(.5 + .5 * part(t, 1, 4.5), 2)} mmol/L`, { coul: '#22d3ee', taille: 15 });
+      if (t >= 5.4) {
+        N.tapis(x, 590, 720, 296, malCourt ? ph : ph * lent);
+        N.coureur(x, t >= MO.atp ? 742 : 650, 296, ph * lent, malCourt || lent > 0, { s: .9, maillot: ['#fbcfe8', '#ec4899', '#831843'] });
+        N.appareil(x, 476, 206, 110, 34, '0,5 mmol/L', { coul: '#f472b6', taille: 15 });
+        N.jauge(x, 548, 250, 22, 60, t < 11.6 ? .6 : .6 - .5 * part(t, 11.6, 13.6), OR);
+      }
+    });
+    E(c, k, 'sain', .3, () => {
+      c.texte('sain', 30, 72, { couleur: 'cyan', taille: 16 });
+      c.fleche(138, 108, 166, 112, { couleur: 'jaune', largeur: 2, tete: 7 }); c.texte('a', 148, 134, { couleur: 'jaune', taille: 16 });
+      c.fleche(244, 112, 276, 112, { couleur: 'jaune', largeur: 2, tete: 7 }); c.texte('b', 256, 132, { couleur: 'jaune', taille: 16 });
+      c.fleche(338, 112, 368, 112, { couleur: 'jaune', largeur: 2, tete: 7 }); c.texte('d', 350, 132, { couleur: 'jaune', taille: 16 });
+      c.fleche(426, 112, 466, 112, { couleur: 'orange', largeur: 2, tete: 7 }); c.texte('sang', 428, 100, { couleur: 'orange', taille: 15 });
+      c.texte('lactate sanguin', 476, 52, { couleur: 'cyan', taille: 15 });
+      c.repere('voie_sain', 20, 50, 450, 124, 'la voie chez le sain : a, b puis d');
+    });
+    if (t >= 5.4) E(c, k, 'malade', 5.6, () => {
+      c.texte('malade', 30, 212, { couleur: 'rose', taille: 16 });
+      for (const [x1, x2, l] of [[138, 166, 'a'], [244, 276, 'b'], [338, 368, 'd'], [426, 466, '']]) { c.fleche(x1, 252, x2, 252, { couleur: 'tresfaible', largeur: 2, tete: 7 }); if (l) c.texte(l, (x1 + x2) / 2 - 4, 272, { couleur: 'faible', taille: 16 }); }
+      c.texte('pas de lactate', 340, 300, { couleur: 'rose', taille: 15 });
+      c.texte('lactate sanguin', 476, 198, { couleur: 'rose', taille: 15 });
+      c.repere('voie_malade', 20, 190, 450, 124, 'la voie chez le malade : éteinte');
+    });
+    if (t >= MO.cause - .8) E(c, k, 'cause', MO.cause - .8, () => {
+      c.rect(116, 206, 26, 22, { couleur: 'rose', largeur: 1.6, pointille: [4, 4], arrondi: 6 });
+      c.texte('myophosphorylase absente', 150, 224, { couleur: 'rose', taille: 15 });
+      c.texte('✕', 152, 260, { couleur: 'rose', taille: 22, align: 'center' });
+      c.repere('cause', 100, 196, 260, 74, 'la myophosphorylase manque : pas de réaction a');
+    });
+    if (t >= MO.atp - 1.6) E(c, k, 'atp_m', MO.atp - 1.6, () => { c.texte('ATP ↓', 482, 290, { couleur: 'jaune', taille: 15 }); c.texte('il s’arrête', 610, 192, { couleur: 'rose', taille: 15 }); c.repere('atp', 476, 180, 284, 140, 'peu d’ATP : le malade s’arrête'); });
+    N.encadre(c, k, 'verification', ['myophosphorylase absente → pas de réaction a → pas de glucose → pas de b ni de d', '→ pas de lactate → peu d’ATP → intolérance à l’effort court et intense'], MO.verification - .6, 20, 326, 736, { taille: 15 });
+    N.piege(c, k, 'piege', 'vérifier = comparer la réaction de ton hypothèse 1.a à la réaction a bloquée', MO.verification - .2, 20, 410, { max: 736, taille: 15 });
+  }
+  return { titre: 'Myopathie : la fibre du sain et celle du malade', fin: FIN, moments: MO, dessiner,
+    motifs: { voie_sain: 'sain : glycogène → glucose (a) → acide pyruvique (b) → lactate (d) dans le sang', voie_malade: 'malade : la voie reste éteinte, le lactate reste à 0,5 mmol/L', cause: 'la cause : la myophosphorylase manque, pas de réaction a', atp: 'peu d’ATP : le malade ralentit et descend du tapis', verification: 'la chaîne de l’explication' },
+    voit: k => { const t = k.t, m = ['Fibre du sain : glycogène → glucose (a) → deux acides pyruviques et 2 ATP (b) → acide lactique (d) envoyé dans le sang ; lactate sanguin qui monte jusqu’à 1 mmol/L.'];
+      if (t >= 6) m.push('Fibre du malade : flèches a, b, d éteintes, pas de lactate ; lactatomètre à 0,5 mmol/L.');
+      if (t >= 10.2) m.push('Place de la myophosphorylase vide chez le malade : la réaction a n’a pas lieu.');
+      if (t >= 12.4) m.push('Jauge d’ATP du malade qui chute ; il ralentit et descend du tapis.'); return m; },
+    conclusion: 'Myophosphorylase absente → pas de réaction a → pas de glucose → pas de réactions b et d → pas de lactate → peu d’ATP → intolérance à l’effort court et intense.',
+    texte: '2022 R documents 1 à 3 : chez le malade la voie 1 (fermentation lactique, réactions b et d) ne fonctionne pas, faute de glucose venu du glycogène (réaction a).',
+    explication: [{ repere: 'voie_sain', texte: 'La voie chez le sain.' }, { repere: 'voie_malade', texte: 'Chez le malade.' }, { repere: 'cause', texte: 'La cause.' }, { repere: 'verification', texte: 'La chaîne.' }] };
+})();
+
+/* ═══ 2024 R, exercice 1, question 1 : le test d'endurance (document 1) ═══ */
+const enduranceVma = (() => {
+  const MO = { vma_ne: 6.6, vma_e: 12.6, tableau: 15, comparaison: 17 }, FIN = 18;
+  const Xv = v => 230 + (v - 8) * 21, Yo = o => 340 - o * 42;
+  const ne = v => (v <= 14 ? 1 + 1.5 * (v - 8) / 6 : 2.5), en = v => (v <= 20.5 ? 1 + 4.5 * (v - 8) / 12.5 : 5.5);
+  const vit = (t, a, b, vmax) => 8 + (vmax - 8) * part(t, a, b);
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'Le test d’endurance : VMA, O₂ et lactate (2024 R, document 1)');
+    const vNE = vit(t, .6, 6.2, 15.5), vE = vit(t, 6.8, 12.2, 22);
+    const courtNE = t > .6 && t < 6.6, courtE = t > 6.8 && t < 12.6;
+    c.direct(() => {
+      const x = c.ctx;
+      N.tapis(x, 24, 160, 140, courtNE ? t * 8 : 0); N.coureur(x, 84, 140, t * (4 + vNE * .3), courtNE, { masque: [174, 85], maillot: ['#fed7aa', '#fb923c', '#9a3412'] });
+      N.appareil(x, 174, 70, 52, 30, 'O₂', { coul: '#e2e8f0', taille: 15 }); N.appareil(x, 174, 230, 52, 30, 'O₂', { coul: '#e2e8f0', taille: 15 });
+      N.tapis(x, 24, 160, 300, courtE ? t * 9 : 0); N.coureur(x, 84, 300, t * (4 + vE * .3), courtE, { masque: [174, 245], maillot: ['#a5f3fc', '#06b6d4', '#155e75'] });
+    });
+    c.direct(() => { c.texte(`non entraîné : ${fr(Math.min(vNE, 15.5), 1)} km/h`, 26, 172, { couleur: 'orange', taille: 16 }); c.texte(`entraîné : ${fr(Math.min(vE, 22), 1)} km/h`, 26, 332, { couleur: 'cyan', taille: 16 }); });
+    N.axes(c, k, { id: 'o2', x: 230, y: 340, w: 310, h: 280, t: .4, gx: [[8, Xv(8)], [12, Xv(12)], [16, Xv(16)], [20, Xv(20)]], gy: [[1, Yo(1)], [3, Yo(3)], [5, Yo(5)]], ly: 'O₂ consommé (L/min)', lx: 'vitesse (km/h)', lxDy: 40 });
+    const pts = (f, vmax) => { const p = []; for (let v = 8; v <= vmax + 1e-6; v += .5) p.push([v, f(v)]); return p; };
+    N.courbe(c, k, { id: 'courbe_ne', X: Xv, Y: Yo, pts: pts(ne, 15.5), t0: .6, t1: 6.2, coul: '#fb923c', nom: 'O₂ du non entraîné' });
+    N.courbe(c, k, { id: 'courbe_e', X: Xv, Y: Yo, pts: pts(en, 22), t0: 6.8, t1: 12.2, coul: '#22d3ee', nom: 'O₂ de l’entraîné' });
+    E(c, k, 'vma1', MO.vma_ne - .4, () => { c.ligne(Xv(14), 340, Xv(14), Yo(2.5), { couleur: 'orange', largeur: 1.6, pointille: [5, 5] }); c.texte('VMA 14', Xv(14) + 8, Yo(2.5) + 24, { couleur: 'orange', taille: 16 }); c.texte('2,5', Xv(15.5) + 8, Yo(2.5) + 5, { couleur: 'orange', taille: 16 }); c.repere('vma_ne', Xv(14) - 30, Yo(2.5) - 28, 110, 340 - Yo(2.5) + 28, 'VMA 14 km/h ; 2,5 L/min'); });
+    E(c, k, 'vma2', MO.vma_e - .4, () => { c.ligne(Xv(20.5), 340, Xv(20.5), Yo(5.5), { couleur: 'cyan', largeur: 1.6, pointille: [5, 5] }); c.texte('VMA 20,5', Xv(20.5) - 6, Yo(5.5) - 10, { couleur: 'cyan', taille: 16, align: 'right' }); c.texte('5,5', Xv(22) + 8, Yo(5.5) + 5, { couleur: 'cyan', taille: 16 }); c.repere('vma_e', Xv(20.5) - 80, Yo(5.5) - 28, 120, 340 - Yo(5.5) + 28, 'VMA 20,5 km/h ; 5,5 L/min'); });
+    c.direct(() => { const x = c.ctx; if (t >= 6.2) N.appareil(x, 590, 54, 160, 38, '16 mmol/L', { coul: '#fb923c', taille: 17 }); if (t >= 12.2) N.appareil(x, 590, 104, 160, 38, '4 mmol/L', { coul: '#22d3ee', taille: 17 }); });
+    E(c, k, 'lactato', 6.2, () => c.texte('lactate (fin du test)', 590, 46, { couleur: 'faible', taille: 15 }));
+    N.tableau(c, k, { id: 'tableau', x: 560, y: 160, cols: [120, 40, 40], h: 34, t: 13.4, nom: 'le tableau du document 1', lignes: [
+      [{ s: '' }, { s: 'NE', coul: 'orange' }, { s: 'E', coul: 'cyan' }],
+      [{ s: 'VMA (km/h)', coul: 'faible' }, { s: '14', t: 13.8 }, { s: '20,5', t: 14, coul: 'vert', id: 'vma' }],
+      [{ s: 'O₂ (L/min)', coul: 'faible' }, { s: '2,5', t: 14.2 }, { s: '5,5', t: 14.4, coul: 'vert', id: 'o2_e' }],
+      [{ s: 'lactate (mmol/L)', coul: 'faible', taille: 15 }, { s: '16', t: 14.6 }, { s: '4', t: 14.8, coul: 'vert', id: 'lactate' }]] });
+    N.encadre(c, k, 'comparaison', ['entraîné : VMA et O₂ ↑', 'lactate ↓'], MO.comparaison - .6, 560, 312, 200, { taille: 16 });
+    N.piege(c, k, 'piege', 'l’hypothèse s’écrit au conditionnel', MO.comparaison - .2, 230, 404, { max: 320 });
+  }
+  return { titre: 'Endurance : le test et la VMA', fin: FIN, moments: MO, dessiner,
+    motifs: { vma_ne: 'non entraîné : O₂ plafonne à 2,5 L/min, VMA 14 km/h ; lactate 16 mmol/L', vma_e: 'entraîné : O₂ plafonne à 5,5 L/min, VMA 20,5 km/h ; lactate 4 mmol/L', tableau: 'le tableau du document 1', comparaison: 'la comparaison' },
+    voit: k => { const t = k.t, m = ['Coureurs sur tapis à vitesse croissante, masque relié à l’analyseur ; courbe de O₂ consommé selon la vitesse.'];
+      if (t >= 6.6) m.push('Non entraîné : O₂ plafonne à 2,5 L/min dès 14 km/h (VMA) ; lactate 16 mmol/L.');
+      if (t >= 12.6) m.push('Entraîné : O₂ plafonne à 5,5 L/min à 20,5 km/h (VMA) ; lactate 4 mmol/L.');
+      if (t >= 15) m.push('Tableau du document 1 rempli.'); return m; },
+    conclusion: 'Entraîné : VMA 20,5 km/h (contre 14), O₂ 5,5 L/min (contre 2,5), lactate 4 mmol/L (contre 16).',
+    texte: '2024 R document 1 : VMA 14 et 20,5 km/h ; O₂ 2,5 et 5,5 L/min ; lactate 16 et 4 mmol/L. La montée de O₂ avant la VMA est schématique ; les valeurs du plafond sont celles du sujet.',
+    explication: [{ repere: 'vma_ne', texte: 'VMA du non entraîné.' }, { repere: 'vma_e', texte: 'VMA de l’entraîné.' }, { repere: 'tableau', texte: 'Le tableau.' }, { repere: 'comparaison', texte: 'La comparaison.' }] };
+})();
+
+/* ═══ 2024 R, exercice 1, question 4 : l'entraînement et l'endurance ═══ */
+const enduranceCourse = (() => {
+  const MO = { course: 2.4, fibres: 5, atp: 8, fatigue: 11.6, conclusion: 14 }, FIN = 15;
+  const TNE = 'I II II I II II II I II I II II I II II', TE = 'I I II I I II I I I II I I II I I';
+  function dessiner(c, k) {
+    const t = k.t, stopNE = t > 11 ? Math.max(0, 1 - (t - 11) / 1) : 1;
+    titre(c, k, 'Course longue : fibres, ATP, fatigue (2024 R, question 4)');
+    c.direct(() => {
+      const x = c.ctx;
+      N.tapis(x, 24, 160, 140, t * 8 * stopNE); N.coureur(x, t > 12 ? 186 : 84, 140, t * 7 * stopNE, stopNE > .2, { maillot: ['#fed7aa', '#fb923c', '#9a3412'] });
+      N.tapis(x, 24, 160, 290, t * 8); N.coureur(x, 84, 290, t * 7, true, { maillot: ['#a5f3fc', '#06b6d4', '#155e75'] });
+      if (t >= 3) { N.coupe(x, 270, 104, 54, TNE); N.coupe(x, 270, 254, 54, TE); }
+      if (t >= 5.6) for (const [y, ent] of [[104, false], [254, true]]) {
+        Lx.mitochondrie(x, 420, y, 50, 24, { cretes: 6 });
+        const r = ent ? 1.1 : .45, n = 3; for (let i = 0; i < n; i++) { const u = ((t - 5.6) * r + i / n) % 1; Lx.atp(x, 480 + u * 70, y - 16 + i * 16, { echelle: .7, alpha: 1 - u * .6 }); }
+      }
+      if (t >= 8.6) { N.jauge(x, 600, 60, 28, 96, part(t, 8.6, 11) * 1, [244, 114, 182]); N.jauge(x, 600, 210, 28, 96, part(t, 8.6, 11) * .4, [244, 114, 182]); }
+    });
+    E(c, k, 'noms', .2, () => { c.texte('non entraîné', 26, 70, { couleur: 'orange', taille: 16 }); c.texte('entraîné', 26, 220, { couleur: 'cyan', taille: 16 }); });
+    E(c, k, 'f_txt', 3.2, () => { c.texte('peu de type I', 220, 176, { couleur: 'orange', taille: 15 }); c.texte('beaucoup de type I', 210, 326, { couleur: 'cyan', taille: 15 }); c.texte('type I : rouge sombre', 330, 46, { couleur: 'faible', taille: 15 }); c.repere('fibres', 210, 44, 120, 290, 'les fibres de type I dans la cuisse'); });
+    E(c, k, 'a_txt', 6, () => { c.texte('ATP lent', 470, 150, { couleur: 'jaune', taille: 15 }); c.texte('ATP rapide', 470, 300, { couleur: 'jaune', taille: 15 }); c.repere('atp', 370, 70, 200, 240, 'l’ATP des mitochondries'); });
+    E(c, k, 'fat', 8.8, () => { c.texte('fatigue', 640, 80, { couleur: 'rose', taille: 16 }); c.texte('fatigue', 640, 230, { couleur: 'rose', taille: 16 }); });
+    E(c, k, 'stop', 11.2, () => { c.texte('il ralentit, s’arrête', 640, 130, { couleur: 'rose', taille: 15 }); c.texte('il continue', 640, 280, { couleur: 'vert', taille: 15 }); c.repere('fatigue', 590, 50, 170, 270, 'la fatigue : l’un s’arrête, l’autre continue'); });
+    N.encadre(c, k, 'conclusion', ['entraînement → fibres de type I ↑ (capillaires, myoglobine, mitochondries) et enzymes de Krebs ↑', '→ ATP par respiration plus rapide → résistance à la fatigue → effort prolongé : endurance ↑'], MO.conclusion - .6, 20, 342, 736, { taille: 15 });
+  }
+  return { titre: 'Endurance : course longue', fin: FIN, moments: MO, dessiner,
+    motifs: { course: 'course longue à vitesse constante', fibres: 'la cuisse : peu de fibres de type I chez le non entraîné, beaucoup chez l’entraîné', atp: 'les mitochondries : ATP plus rapide chez l’entraîné', fatigue: 'la fatigue : le non entraîné ralentit et s’arrête', conclusion: 'l’effet de l’entraînement sur l’endurance' },
+    voit: k => { const t = k.t, m = ['Deux coureurs à vitesse constante, non entraîné et entraîné.'];
+      if (t >= 4) m.push('Coupe de cuisse : fibres de type I (rouge sombre) peu nombreuses chez le non entraîné, nombreuses chez l’entraîné.');
+      if (t >= 7) m.push('Mitochondries : ATP produit lentement chez le non entraîné, vite chez l’entraîné.');
+      if (t >= 11) m.push('Jauge de fatigue pleine chez le non entraîné, qui ralentit et s’arrête ; l’entraîné continue.'); return m; },
+    conclusion: 'Entraînement → fibres de type I et enzymes de Krebs ↑ → ATP par respiration plus rapide → résistance à la fatigue → endurance.',
+    texte: '2024 R question 4 : l’entraînement augmente les fibres de type I et l’activité des enzymes de Krebs, d’où une meilleure résistance à la fatigue.',
+    explication: [{ repere: 'fibres', texte: 'Les fibres.' }, { repere: 'atp', texte: 'L’ATP.' }, { repere: 'fatigue', texte: 'La fatigue.' }, { repere: 'conclusion', texte: 'L’endurance.' }] };
+})();
+
+window.Etapes.lancer({
+  id: 'banque_svt_ch2_national_effort', titre: 'Le national au tableau : effort, sang et muscle', graine: 61,
+  vues: { fumeurs, entrainement, dopage, sans_dopage: sansDopage, altitude, mcardle_mesures: mcardleMesures, mcardle_fibre: mcardleFibre, endurance_vma: enduranceVma, endurance_course: enduranceCourse },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2024 R : le carré ADBC</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, national 2024 rattrapage : A(2 + i√5), D(2 + √5), B(2 − i√5), C(2 − √5), du parallélogramme au carré ADBC"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : exercice 2 du national 2024 rattrapage, question II.3.b
+ * « ADBC est un carré », demandée par les explications préparées.
+ * a = 2 + i√5, b = 2 − i√5, c = 2 − √5, d = 2 + √5 (II.3.a).
+ * Contrôles : d − a = √5 − i√5 = b − c (AD⃗ = CB⃗) ; CA = CB = √10 ; (a − c)/(b − c) = i (angle droit en C, II.2.b) ;
+ * C + (A − C) = A : la flèche CB⃗ translatée de A − C tombe sur AD⃗.
+ * Vue : ?vue=carre (II.3.b).
+ */
+const { plan, codage, vecNom } = NC;
+const { ecrire, cadre, nommer, seg, vec, angleDroit, numero } = NCN;
+const R5 = Math.sqrt(5);
+const P = { A: [2, R5], D: [2 + R5, 0], B: [2, -R5], C: [2 - R5, 0] };
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2024r', titre: 'National 2024 R — exercice 2',
+  texte: 'Construction à la craie de la question II.3.b de l’exercice 2 du national 2024 rattrapage : A(2 + i√5), D(2 + √5), B(2 − i√5), C(2 − √5) ; AD⃗ = CB⃗ (parallélogramme), CA = CB et angle droit en C : ADBC est un carré',
+  vues: {
+    carre: {
+      titre: 'Du parallélogramme au carré ADBC',
+      dessiner(c, K) {
+        K.titre('2024 R — II.3.b : ADBC est un carré');
+        const G = plan(c, K, { x0: 30, y0: 62, w: 341.4, h: 330, xmin: -1, xmax: 5, ymin: -2.9, ymax: 2.9, origine: false,
+          gx: [[1, '1'], [3, '3']], gy: [[1, '1'], [-1, '−1']], legendes: false });
+        K.marque('plan');
+        const XT = 410;
+        // ① les sommets dans l'ordre du nom
+        const noms = [['A', P.A, -24, -8, 26, -18], ['D', P.D, 8, -10, 20, 24], ['B', P.B, -24, 20, 26, 30], ['C', P.C, -24, -10, -22, 26]];
+        noms.forEach(([n, p, dx, dy, nx, ny], k) => {
+          c.pause(.25);
+          nommer(c, G, n, p, dx, dy);
+          numero(c, k + 1, G.X(p[0]) + nx, G.Y(p[1]) + ny, 'jaune');
+          K.marque('sommet_' + n);
+        });
+        c.pause(.2);
+        for (const [p, q] of [[P.A, P.D], [P.D, P.B], [P.B, P.C], [P.C, P.A]]) seg(c, G, p, q, { couleur: 'blanc', largeur: 1.4, pointille: [6, 5] });
+        c.texte('a = 2 + i√5 ; b = 2 − i√5', XT, 76, { couleur: 'faible', taille: 17 });
+        c.texte('c = 2 − √5 ; d = 2 + √5', XT, 104, { couleur: 'faible', taille: 17 });
+        K.marque('contour');
+        // ② AD⃗ et CB⃗ : la flèche CB⃗ glisse sur AD⃗
+        c.pause(.3);
+        vec(c, G, P.A, P.D, { couleur: 'orange', largeur: 2.8 });
+        vec(c, G, P.C, P.B, { couleur: 'orange', largeur: 2.8 });
+        ecrire(c, ['d − a = √5 − i√5 = b − c'], XT, 150, { taille: 18, couleur: 'orange' });
+        K.marque('vecteurs');
+        c.pause(.2);
+        const T = [P.A[0] - P.C[0], P.A[1] - P.C[1]];
+        K.anime(1.8, (p) => {
+          const o = [P.C[0] + T[0] * p, P.C[1] + T[1] * p];
+          c.fleche(G.X(o[0]), G.Y(o[1]), G.X(o[0] + R5), G.Y(o[1] - R5), { couleur: 'jaune', largeur: 2.2, pointille: [7, 4] });
+        });
+        ecrire(c, ['⇒ ', '→AD', ' = ', '→CB', ' : parallélogramme'], XT, 188, { taille: 18, couleur: 'orange' });
+        K.marque('parallelogramme');
+        // ③ deux côtés consécutifs égaux
+        c.pause(.3);
+        seg(c, G, P.C, P.A, { couleur: 'cyan', largeur: 3 });
+        seg(c, G, P.C, P.B, { couleur: 'cyan', largeur: 3 });
+        codage(c, G.X(P.C[0]), G.Y(P.C[1]), G.X(P.A[0]), G.Y(P.A[1]), 2, 'cyan');
+        codage(c, G.X(P.C[0]), G.Y(P.C[1]), G.X(P.B[0]), G.Y(P.B[1]), 2, 'cyan');
+        c.texte('2.b : CA = CB = √10', XT, 234, { couleur: 'cyan', taille: 18 });
+        K.marque('egaux');
+        // ④ l'angle droit en C
+        c.pause(.3);
+        angleDroit(c, G, P.C, P.A, P.B, 'cyan', 16);
+        ecrire(c, ['2.b : (', '→CB', ', ', '→CA', ') ≡ ⟦π|2⟧ [2π]'], XT, 280, { taille: 18, couleur: 'cyan' });
+        K.marque('angle_droit');
+        // ⑤ le carré
+        c.pause(.3);
+        MathsTableau.remplir(c, [P.A, P.D, P.B, P.C].map(([x, y]) => [G.X(x), G.Y(y)]), { couleur: 'vert', alpha: .16 });
+        c.texte('carré', G.X(2), G.Y(.35), { couleur: 'vert', taille: 22, align: 'center' });
+        cadre(c, 'ADBC est un carré', XT + 8, 340, { taille: 22 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ ordre A, D, B, C : diagonales [AB] et [DC]', XT, 400, { couleur: 'rose', taille: 16 });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v).',
+        sommet_A: '① Le sommet A(2 + i√5) s’allume.',
+        sommet_D: '② Le sommet D(2 + √5) s’allume.',
+        sommet_B: '③ Le sommet B(2 − i√5) s’allume.',
+        sommet_C: '④ Le sommet C(2 − √5) s’allume.',
+        contour: 'Le contour ADBC se trace en pointillé, dans l’ordre du nom.',
+        vecteurs: 'Les flèches orange AD⃗ et CB⃗ ; écrit : d − a = √5 − i√5 = b − c.',
+        parallelogramme: 'Une copie jaune de CB⃗ glisse de C jusqu’à A et se pose sur AD⃗ ; écrit : AD⃗ = CB⃗ : parallélogramme.',
+        egaux: '[CA] et [CB] en cyan avec le même codage ; écrit : 2.b, CA = CB = √10.',
+        angle_droit: 'Le petit carré de l’angle droit en C ; écrit : 2.b, (CB⃗, CA⃗) ≡ π/2 [2π].',
+        conclusion: 'L’intérieur se colore en vert, « carré » écrit dedans ; encadré vert : ADBC est un carré.',
+        piege: 'En rose : ordre A, D, B, C, les diagonales sont [AB] et [DC].',
+      },
+      finale: 'AD⃗ = CB⃗ (parallélogramme), CA = CB et un angle droit en C : ADBC est un carré.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

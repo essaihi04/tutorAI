@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2021 R : le trapèze isocèle ABED</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, national 2021 rattrapage : A(3 + 2i), B(3 − 2i), E(1 − 4i), D(−3 − 4i), (AD) parallèle à (BE), AB = DE = 4, ABED trapèze isocèle"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : exercice 2 du national 2021 rattrapage, question 5.b,
+ * demandée par les explications préparées. a = 3 + 2i, b = 3 − 2i, d = −3 − 4i, m = 1 − 4i (affixe de E, question 4.c).
+ * Contrôles : d − a = −6 − 6i, m − b = −2 − 2i, (d − a)/(m − b) = 3 ; AD = 6√2, BE = 2√2 (différentes) ;
+ * AB = |b − a| = |−4i| = 4 ; DE = |m − d| = |4| = 4.
+ * Vue : ?vue=trapeze (5.b).
+ */
+const { plan, codage } = NC;
+const { ecrire, cadre, nommer, seg, clignote } = NCN;
+const P = { A: [3, 2], B: [3, -2], E: [1, -4], D: [-3, -4] };
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2021r', titre: 'National 2021 R — exercice 2',
+  texte: 'Construction à la craie de la question 5.b de l’exercice 2 du national 2021 rattrapage : A(3 + 2i), B(3 − 2i), E(1 − 4i), D(−3 − 4i) ; (AD) ∥ (BE) car (d − a)/(m − b) = 3, AD ≠ BE, AB = DE = 4 : ABED trapèze isocèle',
+  vues: {
+    trapeze: {
+      titre: 'ABED : deux côtés parallèles, deux côtés égaux',
+      dessiner(c, K) {
+        K.titre('2021 R — 5.b : ABED est un trapèze isocèle');
+        const G = plan(c, K, { x0: 30, y0: 62, w: 330, h: 330, xmin: -3.8, xmax: 3.8, ymin: -4.8, ymax: 2.8,
+          gx: [[-3, '−3'], [1, '1']], gy: [[2, '2'], [-2, '−2']], legendes: false });
+        K.marque('plan');
+        const XT = 400;
+        c.pause(.2);
+        nommer(c, G, 'A', P.A, 10, -6);
+        nommer(c, G, 'B', P.B, 10, 6);
+        nommer(c, G, 'E', P.E, 4, 24);
+        nommer(c, G, 'D', P.D, -10, 24);
+        for (const [p, q] of [[P.A, P.B], [P.B, P.E], [P.E, P.D], [P.D, P.A]]) seg(c, G, p, q, { couleur: 'blanc', largeur: 1.4, pointille: [6, 5] });
+        c.texte('a = 3 + 2i ; b = 3 − 2i', XT, 76, { couleur: 'faible', taille: 17 });
+        c.texte('d = −3 − 4i ; m = 1 − 4i', XT, 104, { couleur: 'faible', taille: 17 });
+        K.marque('points');
+        // ② les côtés parallèles
+        c.pause(.3);
+        seg(c, G, P.A, P.D, { couleur: 'vert', largeur: 3 });
+        seg(c, G, P.B, P.E, { couleur: 'vert', largeur: 3 });
+        ecrire(c, ['5.a : ', ['⟦d − a|m − b⟧ = 3 ∈ ℝ', 'vert']], XT, 150, { taille: 18 });
+        c.texte('⇒ (AD) ∥ (BE) : un trapèze', XT, 188, { couleur: 'vert', taille: 18 });
+        K.marque('paralleles');
+        // ③ leurs longueurs : différentes
+        c.pause(.3);
+        c.texte('6√2', G.X(0) - 8, G.Y(-1) - 6, { couleur: 'vert', taille: 17, align: 'right' });
+        c.texte('2√2', G.X(2) + 10, G.Y(-3) + 4, { couleur: 'vert', taille: 17 });
+        ecrire(c, ['AD = 6√2 ≠ BE = 2√2'], XT, 226, { taille: 18, couleur: 'vert' });
+        c.texte('pas un parallélogramme', XT + 20, 256, { couleur: 'vert', taille: 17 });
+        K.marque('longueurs_paralleles');
+        // ④ les côtés non parallèles
+        c.pause(.3);
+        seg(c, G, P.A, P.B, { couleur: 'orange', largeur: 3 });
+        seg(c, G, P.D, P.E, { couleur: 'orange', largeur: 3 });
+        c.texte('4', G.X(3) + 10, G.Y(-1) + 6, { couleur: 'orange', taille: 18 });
+        c.texte('4', G.X(-1), G.Y(-4) + 24, { couleur: 'orange', taille: 18, align: 'center' });
+        ecrire(c, ['AB = |b − a| = |−4i| = ', ['4', 'orange']], XT, 300, { taille: 18, couleur: 'orange' });
+        ecrire(c, ['DE = |m − d| = |4| = ', ['4', 'orange']], XT, 336, { taille: 18, couleur: 'orange' });
+        K.marque('cotes');
+        // ⑤ égales : codées
+        c.pause(.3);
+        codage(c, G.X(3), G.Y(2), G.X(3), G.Y(-1), 2, 'orange');
+        codage(c, G.X(-3), G.Y(-4), G.X(1), G.Y(-4), 2, 'orange');
+        MathsTableau.remplir(c, [P.A, P.B, P.E, P.D].map(([x, y]) => [G.X(x), G.Y(y)]), { couleur: 'vert', alpha: .14 });
+        cadre(c, 'ABED : trapèze isocèle', XT + 8, 384, { taille: 21 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ si AD = BE, ce serait un parallélogramme', XT, 414, { couleur: 'rose', taille: 16 });
+        K.marque('piege');
+      },
+      decrire: {
+        plan: 'Le plan complexe (O, u, v).',
+        points: 'Les points A(3 + 2i), B(3 − 2i), E(1 − 4i), D(−3 − 4i) sont placés ; le contour ABED se trace en pointillé.',
+        paralleles: '[AD] et [BE] s’allument en vert ; écrit : (d − a)/(m − b) = 3 ∈ ℝ, donc (AD) ∥ (BE) : un trapèze.',
+        longueurs_paralleles: 'Leurs longueurs s’affichent : AD = 6√2 et BE = 2√2, différentes : pas un parallélogramme.',
+        cotes: '[AB] et [DE] s’allument en orange, chacun marqué 4 ; écrit : AB = |b − a| = |−4i| = 4 et DE = |m − d| = |4| = 4.',
+        conclusion: '[AB] et [DE] reçoivent le même codage, ABED se colore ; encadré vert : ABED est un trapèze isocèle.',
+        piege: 'En rose : si AD = BE, ce serait un parallélogramme.',
+      },
+      finale: '(AD) ∥ (BE) avec AD ≠ BE, et AB = DE = 4 : ABED est un trapèze isocèle.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

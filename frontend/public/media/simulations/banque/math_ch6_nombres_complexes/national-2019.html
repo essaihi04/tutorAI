@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2019 : équations du second degré à discriminant négatif</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Plan complexe à la craie, nationaux 2019 normale et rattrapage : z² − 2z + 4 = 0 et z² − 3z + 3 = 0, discriminant négatif et deux solutions conjuguées symétriques par rapport à l’axe réel"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch6_nombres_complexes/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch6_nombres_complexes : question 1 de l'exercice 2 des nationaux 2019
+ * (normale : z² − 2z + 4 = 0 ; rattrapage : z² − 3z + 3 = 0), demandée par les explications préparées.
+ * Contrôles : 2019 N : Δ = 4 − 16 = −12, √12 = 2√3, z = 1 ± i√3 (√3 ≈ 1,73) ;
+ *             2019 R : Δ = 9 − 12 = −3, −b/2a = 3/2, √3/2 ≈ 0,87, z = (3 ± i√3)/2.
+ * Vues : ?vue=normale, ?vue=rattrapage.
+ */
+const { plan } = NC;
+const { ecrire, cadre, nommer, seg, clignote } = NCN;
+const R3 = Math.sqrt(3);
+
+/* Le petit cadre lumineux autour des morceaux i..j d'une ligne écrite par ecrire. */
+function autour(c, K, L, i, j, y, t, coul) {
+  const x0 = L.pos[i].x - 4, x1 = L.pos[j].x + L.pos[j].w + 4;
+  clignote(c, K, x0, y - t - 2, x1 - x0, t + 10, coul, 1, 2);
+}
+
+MathsTableau.page({ net: true,
+  id: 'nc_banque_national_2019', titre: 'National 2019 — exercice 2, question 1',
+  texte: 'Équations du second degré du national 2019 : z² − 2z + 4 = 0 (normale) et z² − 3z + 3 = 0 (rattrapage) ; coefficients, discriminant négatif, puis les deux solutions conjuguées placées dans le plan, symétriques par rapport à l’axe réel',
+  vues: {
+    normale: {
+      titre: 'z² − 2z + 4 = 0 : Δ = −12, deux solutions conjuguées',
+      dessiner(c, K) {
+        K.titre('2019 N — 1 : résoudre z² − 2z + 4 = 0');
+        const XL = 24;
+        const E = ecrire(c, [['z²', 'jaune'], ' − ', ['2', 'orange'], 'z + ', ['4', 'cyan'], ' = 0'], XL, 76, { taille: 26 });
+        K.marque('equation');
+        c.pause(.2);
+        autour(c, K, E, 0, 0, 76, 26, 'jaune');
+        c.texte('a = 1', XL, 116, { couleur: 'jaune', taille: 19 });
+        K.marque('coef_a');
+        autour(c, K, E, 1, 2, 76, 26, 'orange');
+        c.texte('b = −2', XL + 90, 116, { couleur: 'orange', taille: 19 });
+        K.marque('coef_b');
+        autour(c, K, E, 4, 4, 76, 26, 'cyan');
+        c.texte('c = 4', XL + 196, 116, { couleur: 'cyan', taille: 19 });
+        K.marque('coef_c');
+        c.pause(.3);
+        ecrire(c, ['Δ = ', ['(−2)²', 'orange'], ' − 4 × ', ['1', 'jaune'], ' × ', ['4', 'cyan'], ' = 4 − 16 = ', ['−12', 'orange']], XL, 162, { taille: 19 });
+        K.marque('delta');
+        // la droite des réels : Δ se pose à −12, du côté négatif
+        c.pause(.3);
+        const Xd = (v) => XL + 10 + (v + 14) * (320 / 18), Yd = 210;
+        MathsTableau.remplir(c, [[Xd(-14), Yd - 7], [Xd(0), Yd - 7], [Xd(0), Yd + 7], [Xd(-14), Yd + 7]], { couleur: 'orange', alpha: .18 });
+        c.fleche(Xd(-14.3), Yd, Xd(4.3), Yd, { couleur: 'faible', largeur: 1.6 });
+        for (const v of [-12, -8, -4, 0, 4]) {
+          c.ligne(Xd(v), Yd - 5, Xd(v), Yd + 5, { couleur: 'faible', largeur: 1.2, duree: .02 });
+          c.texte(v < 0 ? '−' + (-v) : String(v), Xd(v), Yd + 23, { couleur: 'faible', taille: 15, align: 'center', duree: .05 });
+        }
+        K.anime(1.3, (p) => c.point(Xd(-12 * p), Yd, 6, 'orange'));
+        c.texte('Δ < 0', Xd(-12), Yd - 14, { couleur: 'orange', taille: 18, align: 'center' });
+        K.marque('droite');
+        c.pause(.3);
+        const Lr = ecrire(c, ['√(−Δ) = ', ['√12', 'orange'], ' = √(4 × 3) = ', ['2√3', 'vert']], XL, 264, { taille: 19 });
+        autour(c, K, Lr, 1, 1, 264, 19, 'orange');
+        K.marque('racine');
+        // le plan : z₁ puis son reflet z₂
+        const G = plan(c, K, { x0: 440, y0: 70, w: 240, h: 280, xmin: -1, xmax: 2.6, ymin: -2.1, ymax: 2.1,
+          gx: [[2, '2']], gy: [], legendes: false });
+        c.pause(.2);
+        ecrire(c, ['z₁ = ', '⟦2 + i·2√3|2⟧', ' = ', ['1 + i√3', 'jaune']], XL, 314, { taille: 19 });
+        K.anime(1.4, (p) => {
+          const q = Math.min(1, p * 2), r = Math.max(0, p * 2 - 1);
+          c.ligne(G.X(0), G.Y(0), G.X(q), G.Y(0), { couleur: 'vert', largeur: 3 });
+          if (r > 0) c.ligne(G.X(1), G.Y(0), G.X(1), G.Y(R3 * r), { couleur: 'orange', largeur: 3 });
+          c.point(G.X(q), G.Y(R3 * r), 6, 'jaune');
+        });
+        c.texte('√3', G.X(1) + 8, G.Y(R3 / 2) + 6, { couleur: 'orange', taille: 17 });
+        nommer(c, G, 'z₁', [1, R3], 10, -6);
+        K.marque('z1');
+        // ⑤ le miroir
+        c.pause(.3);
+        c.ligne(G.X(-1), G.Y(0), G.X(2.6), G.Y(0), { couleur: 'cyan', largeur: 3.2 });
+        c.texte('miroir', G.X(2.6), G.Y(0) - 10, { couleur: 'cyan', taille: 16, align: 'right' });
+        K.anime(1.3, (p) => {
+          c.ligne(G.X(1), G.Y(R3), G.X(1), G.Y(R3 - 2 * R3 * p), { couleur: 'blanc', largeur: 1.4, pointille: [6, 5] });
+          c.point(G.X(1), G.Y(R3 - 2 * R3 * p), 6, 'jaune');
+        });
+        c.texte('−√3', G.X(1) + 8, G.Y(-R3 / 2) + 6, { couleur: 'orange', taille: 17 });
+        nommer(c, G, 'z₂', [1, -R3], 10, 16);
+        ecrire(c, ['z₂ = z̄₁ = ', ['1 − i√3', 'jaune']], XL, 362, { taille: 19 });
+        K.marque('z2');
+        c.pause(.3);
+        cadre(c, 'S = {1 + i√3 ; 1 − i√3}', 450, 402, { taille: 20 });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ −b = +2 : z = (2 ± 2i√3) / 2', XL, 408, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        equation: 'Écrit : z² − 2z + 4 = 0.',
+        coef_a: 'z² s’allume en jaune : a = 1.',
+        coef_b: '− 2 s’allume en orange : b = −2.',
+        coef_c: '4 s’allume en cyan : c = 4.',
+        delta: 'Écrit : Δ = (−2)² − 4 × 1 × 4 = 4 − 16 = −12.',
+        droite: 'Sur une droite graduée, un point orange glisse de 0 à −12, du côté négatif coloré : Δ < 0.',
+        racine: 'Écrit : √(−Δ) = √12 = √(4 × 3) = 2√3 (√12 s’allume, 2√3 en vert).',
+        z1: 'Dans le plan, on avance de 1 (vert) puis on monte de √3 (orange) : le point z₁ = 1 + i√3 ; écrit : z₁ = (2 + i·2√3)/2 = 1 + i√3.',
+        z2: 'L’axe réel devient un miroir (cyan) : un point descend de z₁ à travers l’axe jusqu’à z₂ = 1 − i√3, son reflet ; écrit : z₂ = z̄₁.',
+        conclusion: 'Encadré vert : S = {1 + i√3 ; 1 − i√3}.',
+        piege: 'En rose : −b = +2, donc z = (2 ± 2i√3)/2.',
+      },
+      finale: 'Δ = −12 < 0 : deux solutions conjuguées 1 + i√3 et 1 − i√3, symétriques par rapport à l’axe réel.',
+    },
+
+    rattrapage: {
+      titre: 'z² − 3z + 3 = 0 : Δ = −3, les solutions à l’abscisse 3/2',
+      dessiner(c, K) {
+        K.titre('2019 R — 1.a : résoudre z² − 3z + 3 = 0');
+        const XL = 24;
+        const E = ecrire(c, [['z²', 'jaune'], ' − ', ['3', 'orange'], 'z + ', ['3', 'cyan'], ' = 0'], XL, 76, { taille: 26 });
+        K.marque('equation');
+        c.pause(.2);
+        autour(c, K, E, 0, 0, 76, 26, 'jaune');
+        c.texte('a = 1', XL, 116, { couleur: 'jaune', taille: 19 });
+        autour(c, K, E, 1, 2, 76, 26, 'orange');
+        c.texte('b = −3', XL + 90, 116, { couleur: 'orange', taille: 19 });
+        autour(c, K, E, 4, 4, 76, 26, 'cyan');
+        c.texte('c = 3', XL + 196, 116, { couleur: 'cyan', taille: 19 });
+        K.marque('coefficients');
+        c.pause(.3);
+        ecrire(c, ['Δ = ', ['(−3)²', 'orange'], ' − 4 × ', ['1', 'jaune'], ' × ', ['3', 'cyan'], ' = 9 − 12 = ', ['−3', 'orange']], XL, 162, { taille: 19 });
+        K.marque('delta');
+        // la jauge descend sous 0
+        c.pause(.2);
+        const xj = XL + 30, y0 = 200, u = 15;
+        c.rect(xj - 9, y0 - 2 * u - 4, 18, 6 * u + 8, { couleur: 'faible', arrondi: 4, largeur: 1.4 });
+        c.ligne(xj - 16, y0, xj + 16, y0, { couleur: 'blanc', largeur: 1.6 });
+        c.texte('0', xj + 22, y0 + 6, { couleur: 'blanc', taille: 16 });
+        K.anime(1.3, (p) => {
+          const h = 3 * u * p;
+          MathsTableau.remplir(c, [[xj - 7, y0], [xj + 7, y0], [xj + 7, y0 + h], [xj - 7, y0 + h]], { couleur: 'orange', alpha: .75, dessus: true });
+        });
+        c.ligne(xj - 16, y0 + 3 * u, xj + 16, y0 + 3 * u, { couleur: 'orange', largeur: 1.6 });
+        c.texte('−3', xj + 22, y0 + 3 * u + 6, { couleur: 'orange', taille: 16 });
+        c.texte('Δ < 0 : deux solutions conjuguées', xj + 60, y0 + 30, { couleur: 'orange', taille: 18 });
+        K.marque('jauge');
+        // le plan
+        const G = plan(c, K, { x0: 430, y0: 70, w: 300, h: 280, xmin: -0.6, xmax: 2.4, ymin: -1.4, ymax: 1.4,
+          gx: [[1, '1'], [2, '2']], gy: [[1, '1'], [-1, '−1']], legendes: false });
+        c.pause(.3);
+        const Lx = ecrire(c, ['⟦−b|2a⟧ = ', ['⟦3|2⟧', 'cyan']], XL, 300, { taille: 19 });
+        K.anime(1, (p) => c.ligne(G.X(1.5), G.Y(-1.3 * p), G.X(1.5), G.Y(1.3 * p), { couleur: 'cyan', largeur: 1.6, pointille: [7, 5] }));
+        c.point(G.X(1.5), G.Y(0), 5, 'cyan');
+        c.texte('⟦3|2⟧', G.X(1.5) + 18, G.Y(0) + 36, { couleur: 'cyan', taille: 17, align: 'center' });
+        K.marque('verticale');
+        c.pause(.3);
+        ecrire(c, [' ;   ⟦√(−Δ)|2a⟧ = ', ['⟦√3|2⟧', 'orange']], Lx.x1, 300, { taille: 19 });
+        K.anime(1.1, (p) => {
+          c.ligne(G.X(1.5), G.Y(0), G.X(1.5), G.Y(R3 / 2 * p), { couleur: 'orange', largeur: 3.2 });
+          c.point(G.X(1.5), G.Y(R3 / 2 * p), 6, 'jaune');
+        });
+        c.texte('⟦√3|2⟧', G.X(1.5) - 10, G.Y(R3 / 4) + 6, { couleur: 'orange', taille: 17, align: 'right' });
+        nommer(c, G, 'z₂', [1.5, R3 / 2], 10, -8);
+        K.marque('monte');
+        c.pause(.3);
+        K.anime(1.1, (p) => {
+          c.ligne(G.X(1.5), G.Y(0), G.X(1.5), G.Y(-R3 / 2 * p), { couleur: 'orange', largeur: 3.2 });
+          c.point(G.X(1.5), G.Y(-R3 / 2 * p), 6, 'jaune');
+        });
+        c.texte('⟦√3|2⟧', G.X(1.5) - 10, G.Y(-R3 / 4) + 6, { couleur: 'orange', taille: 17, align: 'right' });
+        nommer(c, G, 'z₁', [1.5, -R3 / 2], 10, 18);
+        ecrire(c, ['z = ', ['⟦3 ± i√3|2⟧', 'jaune'], '  (reflets par l’axe réel)'], XL, 354, { taille: 19 });
+        K.marque('descend');
+        c.pause(.3);
+        cadre(c, 'S = {⟦3 − i√3|2⟧ ; ⟦3 + i√3|2⟧}', 450, 402, { taille: 20, frac: true });
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ −b = +3 ; √(−Δ) = √3 donne i√3', XL, 408, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        equation: 'Écrit : z² − 3z + 3 = 0.',
+        coefficients: 'Les coefficients s’allument un à un : a = 1 (jaune), b = −3 (orange), c = 3 (cyan).',
+        delta: 'Écrit : Δ = (−3)² − 4 × 1 × 3 = 9 − 12 = −3.',
+        jauge: 'Une jauge se vide sous 0 jusqu’à −3 (orange) ; écrit : Δ < 0, deux solutions conjuguées.',
+        verticale: 'Dans le plan, la verticale d’abscisse 3/2 se trace en pointillé cyan ; écrit : −b/2a = 3/2.',
+        monte: 'On monte de √3/2 (orange) sur cette verticale : le point z₂ = (3 + i√3)/2 ; écrit : √(−Δ)/2a = √3/2.',
+        descend: 'On descend de √3/2 : le point z₁ = (3 − i√3)/2, reflet de z₂ par l’axe réel ; écrit : z = (3 ± i√3)/2.',
+        conclusion: 'Encadré vert : S = {(3 − i√3)/2 ; (3 + i√3)/2}.',
+        piege: 'En rose : −b = +3 et √(−Δ) = √3 donne i√3.',
+      },
+      finale: 'Δ = −3 < 0 : z₁ = (3 − i√3)/2 et z₂ = (3 + i√3)/2, à la même abscisse 3/2, de part et d’autre de l’axe réel.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

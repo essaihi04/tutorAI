@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Du gène au caractère : la protéine au travail chez le sain et le malade — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/relation_gene_proteine-tableau/genetique.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux cellules côte à côte, saine et malade : la protéine étudiée fonctionne ou non, jusqu’au caractère"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours svt_ch4_relation_gene_proteine : scènes des explications du national (lot H).
+ * Une vue par document de l’examen, avec les valeurs du sujet ; la scène réelle peinte bouge, la craie écrit les légendes,
+ * le résultat arrive à la fin dans l’encadré vert, le piège en rose.
+ */
+/* ── Outils communs des pages « national-documents » et « national-proteines » (banque, svt_ch4, 06/12/2026) ── */
+const { rampe, lisse, entre, Peint } = window.Etapes;
+const LX = window.Lexique, M = window.Molecules;
+const TAU = Math.PI * 2;
+const fr = v => String(v).replace('.', ',');
+const pas = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+function hasard(g) { let s = g >>> 0 || 7; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+/** Texte peint (pas à la craie) : valeurs qui changent à chaque image (compteurs). */
+function ecrire(x, s, px, py, o = {}) {
+  x.save(); x.globalAlpha *= o.alpha ?? 1; x.font = `${o.gras === false ? '' : '700 '}${o.taille || 16}px ${window.Tableau.POLICE || 'sans-serif'}`;
+  x.textAlign = o.align || 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = o.couleur || '#e2e8f0'; x.fillText(s, px, py); x.restore();
+}
+/** Afficheur d'appareil : boîtier sombre, chiffres lumineux. */
+function afficheur(x, cx, cy, w, s, o = {}) {
+  const h = o.h || 30;
+  x.save(); x.globalAlpha *= o.alpha ?? 1;
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.roundRect(cx - w / 2 + 2, cy - h / 2 + 3, w, h, 6); x.fill();
+  const g = x.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); g.addColorStop(0, '#334155'); g.addColorStop(1, '#0f172a');
+  x.fillStyle = g; x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, 6); x.fill();
+  x.strokeStyle = 'rgba(148,163,184,.8)'; x.lineWidth = 1.2; x.stroke();
+  x.fillStyle = '#052e16'; x.beginPath(); x.roundRect(cx - w / 2 + 4, cy - h / 2 + 4, w - 8, h - 8, 4); x.fill();
+  ecrire(x, s, cx, cy + 6, { taille: o.taille || 16, couleur: o.couleur || '#86efac', align: 'center' });
+  x.restore();
+}
+/** Repère d'un graphique : g = {x, y, w, h, x0, x1, y0, y1}. */
+const GX = (g, v) => g.x + (v - g.x0) / (g.x1 - g.x0) * g.w;
+const GY = (g, v) => g.y + g.h - (v - g.y0) / (g.y1 - g.y0) * g.h;
+/** Axes à la craie, graduations écrites ; g.xt, g.yt : valeurs ; g.xl, g.yl : titres. */
+function axes(c, k, nom, t0, g) {
+  if (!k.ecrit(c, nom, t0)) return false;
+  const b = g.y + g.h;
+  c.fleche(g.x, b, g.x + g.w + 16, b, { couleur: 'blanc', largeur: 2, tete: 8 });
+  c.fleche(g.x, b, g.x, g.y - 14, { couleur: 'blanc', largeur: 2, tete: 8 });
+  (g.xt || []).forEach(v => { const px = GX(g, v); c.ligne(px, b, px, b + 5, { couleur: 'blanc', largeur: 1.4, duree: .03 }); k.T(c, g.xf ? g.xf(v) : fr(v), px, b + 20, { couleur: 'blanc', taille: 15, align: 'center' }); });
+  (g.yt || []).forEach(v => { const py = GY(g, v); c.ligne(g.x - 5, py, g.x, py, { couleur: 'blanc', largeur: 1.4, duree: .03 }); k.T(c, g.yf ? g.yf(v) : fr(v), g.x - 8, py + 5, { couleur: 'blanc', taille: 15, align: 'right' }); });
+  if (g.yl) k.T(c, g.yl, g.x - 6, g.y - 22, { couleur: 'cyan', taille: 15 });
+  if (g.xl) k.T(c, g.xl, g.x + g.w + 16, b + (g.xlDy || 40), { couleur: 'cyan', taille: 15, align: 'right' });
+  return true;
+}
+/** Valeur d'une courbe définie par points [[x, y], …] (interpolation linéaire). */
+function val(pts, v) {
+  if (v <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (v <= pts[i][0]) { const [a, b] = pts[i - 1], [c2, d] = pts[i]; return b + (d - b) * (v - a) / (c2 - a); }
+  return pts[pts.length - 1][1];
+}
+/** Courbe peinte jusqu'à l'abscisse `xs` (elle avance avec le phénomène). */
+function trace(x, g, pts, xs, coul, o = {}) {
+  if (xs <= pts[0][0]) return;
+  x.save(); x.globalAlpha *= o.alpha ?? 1; x.strokeStyle = coul; x.lineWidth = o.lw || 3; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (o.tirets) x.setLineDash(o.tirets);
+  x.shadowColor = coul; x.shadowBlur = o.lueur ?? 5;
+  x.beginPath(); x.moveTo(GX(g, pts[0][0]), GY(g, pts[0][1]));
+  const n = 60, a = pts[0][0], b = Math.min(xs, pts[pts.length - 1][0]);
+  for (let i = 1; i <= n; i++) { const v = a + (b - a) * i / n; x.lineTo(GX(g, v), GY(g, val(pts, v))); }
+  x.stroke(); x.restore();
+  if (o.tete !== false && xs < pts[pts.length - 1][0]) { const px = GX(g, b), py = GY(g, val(pts, b)); M.sphere(x, px, py, 5, o.teteCouleur || '#fde047'); }
+}
+/** Barre peinte (histogramme) : base (bx, by) en bas, largeur w, hauteur h. */
+function barre(x, bx, by, w, h, coul, a = 1) {
+  if (h <= .5) return;
+  x.save(); x.globalAlpha *= a;
+  const g = x.createLinearGradient(bx, 0, bx + w, 0); g.addColorStop(0, coul); g.addColorStop(.45, '#ffffff'); g.addColorStop(.55, coul); g.addColorStop(1, 'rgba(0,0,0,.35)');
+  x.fillStyle = coul; x.fillRect(bx, by - h, w, h); x.globalAlpha *= .35; x.fillStyle = g; x.fillRect(bx, by - h, w, h);
+  x.restore();
+}
+/** Cadre vert de la conclusion (charte : le résultat en vert, encadré). */
+function encadre(c, k, nom, t0, lignes, bx, by, w, o = {}) {
+  if (!k.ecrit(c, nom, t0)) return false;
+  const lh = o.lh || 22, h = lignes.length * lh + 14;
+  c.rect(bx, by, w, h, { couleur: 'vert', largeur: 2.2, fond: 'vert', fondAlpha: .08 });
+  lignes.forEach((s, i) => k.T(c, s, bx + 10, by + 22 + i * lh, { couleur: 'vert', taille: o.taille || 16 }));
+  c.repere(nom, bx, by, w, h, 'la conclusion');
+  return true;
+}
+/** Une flèche de mouvement peinte (molécule qui part). */
+function pointe(x, x1, y1, x2, y2, coul = 'rgba(253,224,71,.9)', ep = 2.4) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  x.save(); x.strokeStyle = coul; x.fillStyle = coul; x.lineWidth = ep; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+  x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 9 * Math.cos(a - .45), y2 - 9 * Math.sin(a - .45)); x.lineTo(x2 - 9 * Math.cos(a + .45), y2 - 9 * Math.sin(a + .45)); x.closePath(); x.fill();
+  x.restore();
+}
+/** Pastille numérotée qui s'allume (compter en allumant, règle 16). */
+function numero(x, px, py, n, a = 1) {
+  if (a <= 0) return;
+  x.save(); x.globalAlpha *= a; x.shadowColor = 'rgba(253,224,71,.9)'; x.shadowBlur = 10;
+  x.fillStyle = 'rgba(12,22,28,.92)'; x.strokeStyle = '#fde047'; x.lineWidth = 1.6; x.beginPath(); x.arc(px, py, 10, 0, TAU); x.fill(); x.stroke();
+  x.shadowBlur = 0; ecrire(x, String(n), px, py + 5.5, { taille: 15, couleur: '#fde047', align: 'center' }); x.restore();
+}
+/** Protéine violette tournée (axe long selon `ang`) ; o.deformee : forme cabossée, teinte rosée (anormale). */
+function proteineTournee(x, px, py, w, h, ang, o = {}) {
+  if ((o.a ?? 1) <= .01) return;
+  x.save(); x.translate(px, py); x.rotate(ang);
+  if (o.lueur) Peint.halo(x, 0, 0, Math.max(w, h) * .9, 'rgba(250,204,21,.45)', o.lueur);
+  if (o.deformee) {
+    x.save(); x.scale(1, .82); x.rotate(.25);
+    LX.proteine(x, 0, 0, w * 1.05, h, { couleur: [200, 120, 170], alpha: (o.alpha ?? .9) * (o.a ?? 1) }); x.restore();
+  } else LX.proteine(x, 0, 0, w, h, { alpha: (o.alpha ?? .9) * (o.a ?? 1) });
+  x.restore();
+}
+
+/* ═════════ Cadre commun : deux cellules côte à côte (saine à gauche, malade à droite), la personne en bas à gauche de chaque fenêtre ═════════ */
+const chemin = (pts, u) => { u = Math.max(0, Math.min(1, u)); const n = pts.length - 1, f = u * n, i = Math.min(n - 1, Math.floor(f)); return [entre(pts[i][0], pts[i + 1][0], f - i), entre(pts[i][1], pts[i + 1][1], f - i)]; };
+const cyc = (t, t0, per, dec) => (t < t0 ? -1 : (((t - t0) / per + dec) % 1));
+function vueProteine(cfg) {
+  const MO = cfg.MO;
+  const PAN = [0, 1].map(i => { const x0 = i ? 388 : 14; return { i, sain: !i, x0, y0: 58, w: 358, h: 250, X0: x0 + 80, X1: x0 + 352, cx: x0 + 216, cy: 183 }; });
+  function dessiner(c, k) {
+    const t = k.t;
+    c.texte(cfg.tableau, 14, 24, { couleur: 'jaune', taille: 19 });
+    c.direct(() => {
+      const x = c.ctx;
+      PAN.forEach(p => {
+        x.save(); x.beginPath(); x.roundRect(p.x0, p.y0, p.w, p.h, 10); x.clip();
+        const g = x.createRadialGradient(p.cx, p.cy, 20, p.cx, p.cy, 260); g.addColorStop(0, cfg.fond || 'rgba(251,207,232,.13)'); g.addColorStop(1, 'rgba(15,23,42,.25)');
+        x.fillStyle = g; x.fillRect(p.x0, p.y0, p.w, p.h);
+        cfg.scene(x, p, t);
+        x.fillStyle = 'rgba(10,25,20,.5)'; x.fillRect(p.x0, p.y0 + p.h - 132, 76, 132);
+        x.restore();
+        x.strokeStyle = 'rgba(226,232,240,.35)'; x.lineWidth = 1.2; x.beginPath(); x.roundRect(p.x0, p.y0, p.w, p.h, 10); x.stroke();
+        const hp = (cfg.taillePersonne || [100, 100])[p.i];
+        const pe = LX.personne(x, p.x0 + 38, p.y0 + p.h - 10, hp, { etat: (cfg.etats || ['sain', 'malade'])[p.i], h: t });
+        if (cfg.surPersonne) cfg.surPersonne(x, p, pe, t);
+      });
+      if (cfg.devant) cfg.devant(x, t, PAN);
+    });
+    PAN.forEach(p => { if (k.ecrit(c, 'nom' + p.i, .3 + p.i * .4)) k.T(c, cfg.noms[p.i], p.x0 + 4, 50, { couleur: p.i ? 'rose' : 'vert', taille: 16 }); c.repere(p.i ? 'cellule_malade' : 'cellule_saine', p.x0, p.y0, p.w, p.h, cfg.noms[p.i]); });
+    if (cfg.craie) cfg.craie(c, k, PAN, t);
+    if (cfg.piege && k.ecrit(c, 'piege', cfg.tPiege)) k.T(c, '⚠ ' + cfg.piege, 14, 330, { couleur: 'rose', taille: 15 });
+    encadre(c, k, 'conclusion', MO.conclusion, cfg.lignes, 14, 340, 732, { lh: 20, taille: 15 });
+  }
+  return { titre: cfg.titre, fin: cfg.fin, moments: MO, motifs: cfg.motifs, dessiner, voit: k => cfg.voit(k.t), comptes: cfg.comptes, conclusion: cfg.conclusion, texte: cfg.texte,
+    explication: [{ repere: 'cellule_saine', texte: cfg.noms[0] }, { repere: 'cellule_malade', texte: cfg.noms[1] }, { repere: 'conclusion', texte: 'La chaîne protéine → caractère.' }] };
+}
+/** Une flèche de craie courte qui désigne un objet. */
+const montre = (c, x1, y1, x2, y2, coul) => c.fleche(x1, y1, x2, y2, { couleur: coul || 'blanc', largeur: 1.6, tete: 6 });
+
+/* ═════════ 1. 2021 N : régulation du stock de fer (entérocyte, ferroportine, hepcidine) ═════════ */
+const FE = (() => {
+  const MO = { entree: 1, passage: 2.6, stock: 7.6, hepcidine: 9, degradation: 11.6, ferritine: 13.8, conclusion: 16.4 };
+  const FER = [190, 90, 40];
+  const geo = p => ({ tr: [p.cx - 70, 116], fp: [p.cx + 10, 210], lys: [p.cx + 40, 192], frt: [p.cx - 54, 176], nx: p.cx + 70, ny: 146 });
+  function fer(x, px, py, a = 1) { LX.bille(x, px, py, 5.5, FER, { alpha: a }); }
+  function scene(x, p, t) {
+    const G = geo(p), deg = !p.sain ? rampe(t, MO.degradation, 1.6) : 0, hep = !p.sain && t > MO.hepcidine;
+    x.fillStyle = 'rgba(253,230,138,.10)'; x.fillRect(p.X0 - 6, p.y0, p.X1 - p.X0 + 12, 46);
+    LX.cellule(x, p.cx, 162, 136, 54, { graine: 4 + p.i, noyau: { x: G.nx, y: G.ny, r: 17 } });
+    M.vaisseau(x, p.X0 - 6, p.X1 + 6, 266, 20);
+    // la ferritine (dépôt de fer) chez la personne au stock élevé, qui se remplit quand le passage est bloqué
+    if (!p.sain && t > MO.degradation) {
+      x.save(); x.globalAlpha *= rampe(t, MO.degradation, .6); x.strokeStyle = '#fbbf24'; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.arc(G.frt[0], G.frt[1], 20, 0, TAU); x.stroke(); x.restore();
+      const n = Math.min(9, Math.floor((t - MO.degradation) * 1.6)); for (let j = 0; j < n; j++) { const a = j * 2.4, d = 4 + (j % 3) * 5; fer(x, G.frt[0] + Math.cos(a) * d, G.frt[1] + Math.sin(a) * d); }
+    }
+    // le lysosome qui digère la ferroportine
+    if (!p.sain && t > MO.hepcidine + 1) { x.save(); x.globalAlpha *= rampe(t, MO.hepcidine + 1, .6); const gl = x.createRadialGradient(G.lys[0] - 4, G.lys[1] - 4, 2, G.lys[0], G.lys[1], 15); gl.addColorStop(0, '#fbcfe8'); gl.addColorStop(1, '#9d174d'); x.fillStyle = gl; x.beginPath(); x.arc(G.lys[0], G.lys[1], 15, 0, TAU); x.fill(); x.restore(); }
+    // le transporteur (membrane du côté de la lumière) et la ferroportine (membrane du côté du sang)
+    proteineTournee(x, G.tr[0], G.tr[1], 22, 16, Math.PI / 2);
+    const fpX = entre(G.fp[0], G.lys[0], lisse(deg)), fpY = entre(G.fp[1], G.lys[1], lisse(deg));
+    proteineTournee(x, fpX, fpY, 22, 16, Math.PI / 2, { a: 1 - rampe(t, MO.degradation + 1.6, 1) });
+    // l'hepcidine (du foie) arrive par le sang et se fixe sur la ferroportine
+    if (hep) for (let j = 0; j < 3; j++) {
+      const u = lisse(rampe(t, MO.hepcidine + j * .3, 1.4)), cible = [fpX - 8 + j * 8, fpY + 12];
+      const [hx, hy] = chemin([[p.X1 + 10, 262 + j * 4], [G.fp[0] + 20, 262], cible], u);
+      LX.bille(x, hx, hy, 4.5, [74, 222, 128], { alpha: 1 - rampe(t, MO.degradation + 1.6, 1) });
+    }
+    // le fer : lumière → transporteur → cytoplasme → ferroportine → sang (bloqué : il reste dans la cellule)
+    for (let i = 0; i < 6; i++) {
+      const u = cyc(t, MO.entree, 5, i / 6); if (u < 0) continue;
+      const debut = MO.entree + 5 * Math.max(0, Math.floor((t - MO.entree) / 5 + i / 6) - i / 6);   // début du cycle de cette particule
+      const bloque = !p.sain && debut > MO.degradation - 1;
+      const d0 = [p.X0 + 14 + i * 34, 72], pr = bloque ? [d0, G.tr, [G.tr[0] + 10, 150], G.frt] : [d0, G.tr, [G.tr[0] + 30, 160], [G.fp[0] - 2, G.fp[1] - 8], [G.fp[0], 252], [p.X1 + 10, 270]];
+      if (bloque && u > .8) continue;
+      const [fx, fy] = chemin(pr, bloque ? u / .8 : u); fer(x, fx, fy);
+    }
+    afficheur(x, p.X1 - 52, p.y0 + 22, 100, p.sain ? 'stock : normal' : 'stock : élevé', { taille: 15, h: 24, couleur: p.sain ? '#86efac' : '#fda4af' });
+    if (!p.sain && t > MO.ferritine) afficheur(x, p.X1 - 64, 296, 124, 'fer sanguin ↓', { taille: 15, h: 22, couleur: '#fda4af' });
+    if (p.sain && t > MO.passage) afficheur(x, p.X1 - 64, 296, 124, 'fer sanguin : normal', { taille: 15, h: 22 });
+  }
+  function craie(c, k, PAN, t) {
+    const p = PAN[0], G = geo(p), q = PAN[1], H = geo(q);
+    if (k.ecrit(c, 'leg', MO.entree)) { k.T(c, 'fer', p.X0 + 2, 96, { couleur: 'orange', taille: 15 }); k.T(c, 'entérocyte', p.cx - 34, 202, { couleur: 'blanc', taille: 15 }); k.T(c, 'sang', p.X0 + 2, 268, { couleur: 'rouge', taille: 15 }); }
+    if (k.ecrit(c, 'leg2', MO.passage)) { k.T(c, 'transporteur', G.tr[0] + 16, 100, { couleur: 'violet', taille: 15 }); k.T(c, 'ferroportine', G.fp[0] + 18, 232, { couleur: 'violet', taille: 15 }); }
+    if (k.ecrit(c, 'hep', MO.hepcidine)) k.T(c, 'hepcidine (du foie)', q.X1 - 6, 241, { couleur: 'vert', taille: 15, align: 'right' });
+    if (k.ecrit(c, 'lys', MO.degradation)) k.T(c, 'lysosome', H.lys[0] + 18, H.lys[1] + 5, { couleur: 'rose', taille: 15 });
+    if (k.ecrit(c, 'frt', MO.ferritine)) k.T(c, 'ferritine', H.frt[0] - 28, H.frt[1] - 26, { couleur: 'orange', taille: 15 });
+  }
+  function voit(t) {
+    const r = ['Deux entérocytes de la paroi intestinale ; à gauche, stock de fer normal ; à droite, stock de fer élevé. Le fer (billes brun-orange) passe de la lumière intestinale par le transporteur, traverse la cellule et sort dans le sang par la ferroportine.'];
+    if (t >= MO.hepcidine) r.push('À droite, le foie sécrète l’hepcidine (billes vertes) qui arrive par le sang et se fixe sur la ferroportine.');
+    if (t >= MO.degradation) r.push('La ferroportine liée à l’hepcidine entre dans la cellule et est dégradée dans un lysosome ; le fer ne passe plus dans le sang.');
+    if (t >= MO.ferritine) r.push('Le fer reste stocké dans la ferritine ; l’afficheur indique : fer sanguin ↓.');
+    if (t >= MO.conclusion) r.push('Encadré vert : l’hepcidine diminue le fer circulant.');
+    return r;
+  }
+  return vueProteine({ titre: 'Régulation du stock de fer : ferroportine et hepcidine (2021 N)', tableau: 'Régulation du stock de fer (2021 N)', fin: 19.5, MO,
+    noms: ['stock de fer normal', 'stock de fer élevé'], etats: ['sain', 'sain'], fond: 'rgba(253,186,116,.12)', scene, craie, voit,
+    tPiege: MO.ferritine + .8, piege: 'l’hepcidine ne détruit pas le fer : elle dégrade la ferroportine',
+    lignes: ['absorption : lumière → transporteur → entérocyte → ferroportine → sang', 'stock de fer ↑ → le foie sécrète l’hepcidine → ferroportine dégradée → fer bloqué (ferritine)', '→ l’hepcidine diminue le fer circulant (plasmatique)'],
+    motifs: { entree: 'le fer entre', passage: 'il passe dans le sang', stock: 'stock élevé', hepcidine: 'l’hepcidine arrive', degradation: 'la ferroportine est dégradée', ferritine: 'le fer reste dans la cellule', conclusion: 'l’effet de l’hepcidine' },
+    conclusion: 'Stock de fer élevé → hepcidine → dégradation de la ferroportine → fer bloqué dans l’entérocyte (ferritine) → fer circulant ↓.',
+    texte: 'Document 1 (2021 N) : absorption du fer par l’entérocyte, passage dans le sang par la ferroportine, régulation par l’hepcidine du foie.' });
+})();
+
+/* ═════════ 2. 2021 R : trajet du cuivre dans la cellule hépatique (ATP7B, maladie de Wilson) ═════════ */
+const CU = (() => {
+  const MO = { entree: 1, transport: 2.6, bile: 5.6, accumulation: 8, comparer: 12.4, conclusion: 14.8 };
+  const CUIVRE = [217, 119, 6];
+  const geo = p => ({ atp: [p.cx + 50, 236], nx: p.cx - 60, ny: 176 });
+  const ACC = (() => { const r = hasard(77), a = []; for (let j = 0; j < 18; j++) { const an = r() * TAU, d = .35 + r() * .55; a.push([Math.cos(an) * d * 112, Math.sin(an) * d * 48]); } return a; })();
+  function scene(x, p, t) {
+    const G = geo(p);
+    M.vaisseau(x, p.X0 - 6, p.X1 + 6, 86, 18);
+    LX.cellule(x, p.cx, 182, 132, 60, { graine: 11 + p.i, noyau: { x: G.nx, y: G.ny, r: 20 } });
+    // le canalicule biliaire en bas
+    const gb = x.createLinearGradient(0, 264, 0, 292); gb.addColorStop(0, 'rgba(74,222,128,.55)'); gb.addColorStop(.5, 'rgba(187,247,208,.35)'); gb.addColorStop(1, 'rgba(22,163,74,.55)');
+    x.fillStyle = gb; x.fillRect(p.X0 - 6, 266, p.X1 - p.X0 + 12, 26); x.strokeStyle = '#15803d'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(p.X0 - 6, 266); x.lineTo(p.X1 + 6, 266); x.moveTo(p.X0 - 6, 292); x.lineTo(p.X1 + 6, 292); x.stroke();
+    proteineTournee(x, G.atp[0], G.atp[1], 24, 18, Math.PI / 2, { deformee: !p.sain, lueur: p.sain && t > MO.transport ? .5 + .3 * Math.sin(t * 5) : 0 });
+    // le cuivre accumulé chez le malade (il ne se fixe pas sur ATP7B)
+    let n = 0;
+    if (!p.sain && t > MO.transport) { n = Math.min(ACC.length, Math.floor((t - MO.transport) * 1.6)); for (let j = 0; j < n; j++) LX.bille(x, p.cx + 30 + ACC[j][0] * .7, 186 + ACC[j][1], 5, CUIVRE); }
+    // le cuivre en mouvement : sang → cellule → ATP7B → bile (sain) ; sang → cellule → ATP7B, rebond, reste (malade)
+    for (let i = 0; i < 5; i++) {
+      const u = cyc(t, MO.entree, 4.5, i / 5); if (u < 0) continue;
+      const d0 = [p.X0 + 10 + i * 50, 86], e = [p.X0 + 40 + i * 44, 126];
+      if (p.sain) { const [cx2, cy2] = chemin([d0, e, [G.atp[0] - 14, 214], [G.atp[0], G.atp[1] - 6], [G.atp[0], 279], [p.X1 + 12, 279]], u); LX.bille(x, cx2, cy2, 5, CUIVRE); }
+      else { if (u > .75) continue; const [cx2, cy2] = chemin([d0, e, [G.atp[0] - 14, 214], [G.atp[0] - 20, 200]], u / .75); LX.bille(x, cx2, cy2, 5, CUIVRE); }
+    }
+    if (t > MO.transport) afficheur(x, p.X1 - 58, p.y0 + 52, 112, p.sain ? 'Cu stocké : 0' : `Cu stocké : ${n}`, { taille: 15, h: 24, couleur: p.sain ? '#86efac' : '#fda4af' });
+    if (!p.sain && t > MO.transport + .6) { const a = rampe(t, MO.transport + .6, .4); x.save(); x.globalAlpha *= a; x.strokeStyle = '#f472b6'; x.lineWidth = 3; x.lineCap = 'round'; const [ax, ay] = [G.atp[0] - 22, G.atp[1] - 26]; x.beginPath(); x.moveTo(ax - 6, ay - 6); x.lineTo(ax + 6, ay + 6); x.moveTo(ax + 6, ay - 6); x.lineTo(ax - 6, ay + 6); x.stroke(); x.restore(); }
+  }
+  function craie(c, k, PAN) {
+    const p = PAN[0], G = geo(p), q = PAN[1], H = geo(q);
+    if (k.ecrit(c, 'leg', MO.entree)) { k.T(c, 'sang', p.X0 + 2, 92, { couleur: 'rouge', taille: 15 }); k.T(c, 'cuivre', p.X0 + 2, 120, { couleur: 'orange', taille: 15 }); k.T(c, 'cellule hépatique', p.cx - 50, 152, { couleur: 'blanc', taille: 15 }); }
+    if (k.ecrit(c, 'atp', MO.transport)) { k.T(c, 'ATP7B', G.atp[0] + 18, 230, { couleur: 'violet', taille: 15 }); k.T(c, 'ATP7B anormale', H.atp[0] - 14, 259, { couleur: 'rose', taille: 15, align: 'center' }); }
+    if (k.ecrit(c, 'bile', MO.bile)) { k.T(c, 'bile : cuivre éliminé', p.X0 + 2, 284, { couleur: 'vert', taille: 15 }); k.T(c, 'bile : pas de cuivre', q.X0 + 2, 284, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'acc', MO.accumulation)) k.T(c, 'cuivre accumulé', q.X0 + 2, 120, { couleur: 'orange', taille: 15 });
+  }
+  function voit(t) {
+    const n = t > MO.transport ? Math.min(18, Math.floor((t - MO.transport) * 1.6)) : 0;
+    const r = ['Deux cellules hépatiques entre le sang (en haut) et le canalicule biliaire (en bas, vert) ; le cuivre (billes cuivrées) entre depuis le sang.'];
+    if (t >= MO.transport) r.push(`Saine : le cuivre se fixe sur ATP7B (protéine violette qui s’allume) puis passe dans la bile. Malade : ATP7B anormale (déformée, rosée), le cuivre ne s’y fixe pas (croix rose) ; ${n} billes de cuivre restent dans la cellule.`);
+    if (t >= MO.conclusion) r.push('Encadré vert : la comparaison des deux trajets.');
+    return r;
+  }
+  return vueProteine({ titre: 'Trajet du cuivre dans la cellule hépatique : ATP7B (2021 R)', tableau: 'Le cuivre dans la cellule hépatique (2021 R)', fin: 18, MO,
+    noms: ['personne saine', 'maladie de Wilson'], fond: 'rgba(253,186,116,.10)', scene, craie, voit,
+    tPiege: MO.comparer, piege: 'comparer le trajet : où va le cuivre dans chaque cellule ?',
+    lignes: ['saine : le cuivre se fixe sur ATP7B → éliminé dans la bile', 'malade : ATP7B anormale → le cuivre ne s’y fixe pas → accumulé dans la cellule hépatique', '→ troubles hépatiques de la maladie de Wilson'],
+    motifs: { entree: 'le cuivre entre', transport: 'il rencontre ATP7B', bile: 'la bile', accumulation: 'le cuivre s’accumule', comparer: 'comparer les trajets', conclusion: 'la comparaison' },
+    conclusion: 'Saine : cuivre fixé sur ATP7B puis éliminé dans la bile ; malade : ATP7B anormale, le cuivre ne se fixe pas et s’accumule dans la cellule hépatique.',
+    texte: 'Document 1 (2021 R) : trajet du cuivre dans une cellule hépatique saine (figure a) et d’une personne atteinte de la maladie de Wilson (figure b).' });
+})();
+
+/* ═════════ 3. 2022 R : récepteur MCR1, hormone MSH et couleur des cheveux ═════════ */
+const MC = (() => {
+  const MO = { msh: 1, fixation: 2.8, tyrosine: 5, melanine: 6.6, cheveu: 10, conclusion: 14 };
+  const EU = [62, 36, 20], PHEO = [234, 118, 38];
+  const geo = p => ({ cx: p.cx - 40, cy: 196, rec: [-48, 0, 48].map(d => p.cx - 40 + d), poil: p.X1 - 34 });
+  const yMb = (p, rx) => { const G = geo(p), u = (rx - G.cx) / 92; return G.cy - 52 * Math.sqrt(Math.max(0, 1 - u * u)); };
+  function scene(x, p, t) {
+    const G = geo(p), coul = p.sain ? EU : PHEO, pig = lisse(rampe(t, MO.melanine + 1, MO.cheveu - MO.melanine));
+    // le cheveu en coupe longitudinale : il se colore avec le pigment reçu
+    const gp = x.createLinearGradient(G.poil - 14, 0, G.poil + 14, 0);
+    const cc = `rgba(${coul.join(',')},${.25 + .7 * pig})`;
+    gp.addColorStop(0, 'rgba(250,240,220,.35)'); gp.addColorStop(.5, cc); gp.addColorStop(1, 'rgba(250,240,220,.35)');
+    x.fillStyle = gp; x.beginPath(); x.roundRect(G.poil - 13, p.y0 - 10, 26, 252, 12); x.fill(); x.strokeStyle = 'rgba(253,230,138,.6)'; x.lineWidth = 1.4; x.stroke();
+    // dendrites du mélanocyte vers le cheveu
+    x.strokeStyle = 'rgba(253,230,200,.5)'; x.lineWidth = 9; x.lineCap = 'round';
+    [[G.cx + 80, G.cy - 10, G.poil - 12, G.cy - 50], [G.cx + 84, G.cy + 12, G.poil - 12, G.cy + 40]].forEach(([a, b, c2, d]) => { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo((a + c2) / 2, (b + d) / 2 - 20, c2, d); x.stroke(); });
+    LX.cellule(x, G.cx, G.cy, 92, 52, { graine: 21 + p.i, noyau: { x: G.cx - 30, y: G.cy + 8, r: 16 } });
+    // les récepteurs MCR1 de la membrane
+    G.rec.forEach(rx => proteineTournee(x, rx, yMb(p, rx) - 2, 14, 20, 0, { deformee: !p.sain }));
+    // l'hormone MSH arrive : fixée (saine) ou repoussée (malade)
+    G.rec.forEach((rx, j) => {
+      const ry = yMb(p, rx) - 16;
+      if (p.sain) { const u = lisse(rampe(t, MO.msh + j * .4, 1.6)); if (u > 0) { const [mx, my] = chemin([[rx - 20, p.y0 + 8], [rx, ry]], u); LX.bille(x, mx, my, 6, [96, 165, 250]); if (u >= 1) Peint.halo(x, mx, my, 16, 'rgba(96,165,250,.5)', .5 + .3 * Math.sin(t * 4 + j)); } }
+      else { const u = cyc(t, MO.msh + j * .4, 3, 0); if (u >= 0) { const v = u < .5 ? u / .5 : 1 - (u - .5) / .5; const [mx, my] = chemin([[rx - 20, p.y0 + 8], [rx, ry - 6]], lisse(v)); LX.bille(x, mx, my, 6, [96, 165, 250]); } }
+    });
+    // tyrosine → mélanine (eumélanine brune ou phéomélanine rousse) dans les mélanosomes, qui partent vers le cheveu
+    if (t > MO.tyrosine) for (let i = 0; i < 7; i++) {
+      const u = cyc(t, MO.tyrosine, 3.6, i / 7);
+      const a0 = [G.cx - 4 + (i % 3) * 14, G.cy + 22 - (i % 2) * 14], route = i % 2 ? [a0, [G.cx + 80, G.cy - 10], [G.poil - 4, G.cy - 50], [G.poil, G.cy - 110]] : [a0, [G.cx + 84, G.cy + 12], [G.poil - 4, G.cy + 40], [G.poil, G.cy + 90]];
+      if (t < MO.melanine || u < .25) { const [tx2, ty2] = t < MO.melanine ? a0 : chemin(route, 0); LX.bille(x, tx2 + (t < MO.melanine ? Math.sin(t * 3 + i) * 3 : 0), ty2, 3.6, [203, 213, 225]); continue; }
+      const [mx, my] = chemin(route, (u - .25) / .75); LX.bille(x, mx, my, 5, coul);
+    }
+  }
+  function surPersonne(x, p, pe) {
+    const [hx, hy] = pe.tete, r = pe.r, coul = p.sain ? '#2a170c' : '#d4531c';
+    x.save(); x.fillStyle = coul; x.beginPath(); x.ellipse(hx, hy - r * .45, r * 1.08, r * .7, 0, Math.PI, TAU); x.fill();
+    x.beginPath(); x.ellipse(hx - r * .85, hy - r * .1, r * .3, r * .55, 0, 0, TAU); x.ellipse(hx + r * .85, hy - r * .1, r * .3, r * .55, 0, 0, TAU); x.fill(); x.restore();
+  }
+  function craie(c, k, PAN) {
+    const p = PAN[0], G = geo(p), q = PAN[1], H = geo(q);
+    if (k.ecrit(c, 'leg', MO.msh)) { k.T(c, 'MSH', p.X0 - 2, p.y0 + 30, { couleur: 'bleu', taille: 15 }); k.T(c, 'mélanocyte', G.cx - 40, 268, { couleur: 'blanc', taille: 15 }); k.T(c, 'cheveu', G.poil, 300, { couleur: 'jaune', taille: 15, align: 'center' }); }
+    if (k.ecrit(c, 'rec', MO.fixation)) { k.T(c, 'MCR1', G.rec[2] + 14, yMb(p, G.rec[2]) - 18, { couleur: 'violet', taille: 15 }); k.T(c, 'MCR1', H.rec[2] + 14, yMb(q, H.rec[2]) - 18, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'tyr', MO.tyrosine)) { k.T(c, 'tyrosine', G.cx - 6, 246, { couleur: 'blanc', taille: 15 }); }
+    if (k.ecrit(c, 'mel', MO.melanine + .6)) { k.T(c, 'eumélanine', p.X0 + 112, p.y0 + 30, { couleur: 'orange', taille: 15 }); k.T(c, 'phéomélanine', q.X0 + 112, q.y0 + 30, { couleur: 'orange', taille: 15 }); }
+    if (k.ecrit(c, 'cheveu', MO.cheveu)) { k.T(c, 'cheveux bruns', p.X0 - 76, 170, { couleur: 'vert', taille: 15 }); k.T(c, 'cheveux roux', q.X0 - 76, 170, { couleur: 'rose', taille: 15 }); }
+  }
+  function voit(t) {
+    const r = ['Deux mélanocytes à la base d’un cheveu ; récepteurs MCR1 sur la membrane ; l’hormone MSH (billes bleues) arrive.'];
+    if (t >= MO.fixation) r.push('Gauche : MCR1 normal, la MSH se fixe (halo bleu). Droite : MCR1 anormal (déformé, rosé), la MSH ne se fixe pas et repart.');
+    if (t >= MO.melanine) r.push('La tyrosine (billes grises) devient de l’eumélanine brune à gauche, de la phéomélanine rousse à droite ; les mélanosomes partent par les dendrites vers le cheveu, qui se colore.');
+    if (t >= MO.cheveu) r.push('Les deux personnes : cheveux bruns (MCR1 normal), cheveux roux (MCR1 anormal).');
+    if (t >= MO.conclusion) r.push('Encadré vert : la relation caractère – protéine.');
+    return r;
+  }
+  return vueProteine({ titre: 'Couleur des cheveux : récepteur MCR1 et hormone MSH (2022 R)', tableau: 'Couleur des cheveux et récepteur MCR1 (2022 R)', fin: 17, MO,
+    noms: ['récepteur MCR1 normal', 'récepteur MCR1 anormal'], etats: ['sain', 'sain'], fond: 'rgba(253,230,200,.12)', scene, surPersonne, craie, voit,
+    tPiege: MO.cheveu + 1.2, piege: 'les deux personnes sont saines : le caractère étudié est la couleur des cheveux',
+    lignes: ['MCR1 normal → la MSH se fixe → synthèse d’eumélanine → cheveux bruns', 'MCR1 anormal → la MSH ne se fixe pas → synthèse de phéomélanine → cheveux roux', '→ la protéine MCR1 détermine le caractère « couleur des cheveux »'],
+    motifs: { msh: 'l’hormone MSH', fixation: 'fixée ou non', tyrosine: 'la tyrosine', melanine: 'quelle mélanine ?', cheveu: 'la couleur du cheveu', conclusion: 'la relation caractère – protéine' },
+    conclusion: 'MCR1 normal + MSH → eumélanine → cheveux bruns ; MCR1 anormal, MSH non fixée → phéomélanine → cheveux roux.',
+    texte: 'Document 1 (2022 R) : production de mélanine dans le mélanocyte selon l’état du récepteur MCR1 et la fixation de l’hormone MSH.' });
+})();
+
+/* ═════════ 4. 2024 R : progranuline, cellule de soutien et cellule nerveuse (DLFT) ═════════ */
+const PG = (() => {
+  const MO = { secretion: 1, fixation: 3.4, taux: 5.4, maturation: 7.6, degenerescence: 9.6, seuil: 12, conclusion: 14.6 };
+  const geo = p => ({ sx: p.X0 + 50, sy: 250, nx: p.cx + 30, ny: 140, rec: [[-36, 26], [-14, 38], [10, 40]] });
+  function neurone(x, G, etat, t, a = 1) {
+    const ok = etat === 'mature', deg = etat === 'degenere' ? 1 : 0;
+    x.save(); x.globalAlpha *= a;
+    if (ok) Peint.halo(x, G.nx, G.ny, 70, 'rgba(250,204,21,.28)', .6 + .2 * Math.sin(t * 3));
+    x.globalAlpha = a * (1 - .5 * deg);
+    // dendrites
+    x.strokeStyle = deg ? 'rgba(148,163,184,.7)' : 'rgba(253,224,171,.85)'; x.lineCap = 'round';
+    [[-1.9, 52], [-1.2, 46], [-2.6, 44], [.6, 40]].forEach(([an, L]) => { x.lineWidth = 5; x.beginPath(); x.moveTo(G.nx, G.ny); x.lineTo(G.nx + Math.cos(an) * L, G.ny + Math.sin(an) * L); x.stroke(); });
+    // l'axone : long et entouré de myéline (mûr), fragmenté (dégénéré)
+    const L = ok ? 130 : 96;
+    if (deg) { x.setLineDash([10, 9]); x.strokeStyle = 'rgba(148,163,184,.8)'; } else x.strokeStyle = 'rgba(253,224,171,.9)';
+    x.lineWidth = 6; x.beginPath(); x.moveTo(G.nx + 20, G.ny + 20); x.lineTo(G.nx + 20 + L * .55, G.ny + 20 + L * .85); x.stroke(); x.setLineDash([]);
+    if (ok) for (let j = 1; j <= 4; j++) { const u = j / 5; x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(G.nx + 20 + L * .55 * u, G.ny + 20 + L * .85 * u, 8, 5, Math.atan2(.85, .55), 0, TAU); x.fill(); }
+    x.restore();
+    LX.cellule(x, G.nx, G.ny, 40, 32, { graine: 9, noyau: { x: G.nx + 4, y: G.ny - 2, r: 11 } });
+    if (deg) { x.save(); x.globalAlpha = .62 * a * deg; x.fillStyle = '#475569'; x.beginPath(); x.ellipse(G.nx, G.ny, 41, 33, 0, 0, TAU); x.fill(); x.restore(); }
+  }
+  function scene(x, p, t) {
+    const G = geo(p), etat = p.sain ? (t > MO.maturation ? 'mature' : 'jeune') : (t > MO.degenerescence ? 'degenere' : 'jeune');
+    neurone(x, G, etat, t);
+    G.rec.forEach(([dx, dy]) => proteineTournee(x, G.nx + dx, G.ny + dy, 12, 16, Math.atan2(dy, dx) - Math.PI / 2, { alpha: .85 }));
+    LX.cellule(x, G.sx, G.sy, 40, 28, { graine: 31 + p.i, noyau: { x: G.sx - 6, y: G.sy, r: 10 } });
+    // la progranuline sécrétée : beaucoup (125 ng/ml) chez le sain, peu (25 ng/ml) chez le malade
+    const n = p.sain ? 10 : 2;
+    for (let i = 0; i < n; i++) {
+      const u = cyc(t, MO.secretion, 3.2, i / n), rc = G.rec[i % 3]; if (u < 0) continue;
+      const fin = [G.nx + rc[0] * 1.35, G.ny + rc[1] * 1.3];
+      const [px2, py2] = chemin([[G.sx + 30, G.sy - 10], [entre(G.sx + 30, fin[0], .5) + (i % 3) * 6 - 6, entre(G.sy - 10, fin[1], .5) + 8], fin], u);
+      LX.bille(x, px2, py2, 4.5, [167, 139, 250]);
+    }
+    if (t > MO.fixation) G.rec.forEach(([dx, dy], j) => { if (p.sain || j === 0) { const bx = G.nx + dx * 1.35, by = G.ny + dy * 1.3; LX.bille(x, bx, by, 4.5, [167, 139, 250]); Peint.halo(x, bx, by, 12, 'rgba(167,139,250,.6)', .6); } });
+    if (t > MO.taux) afficheur(x, p.X1 - 80, 292, 152, p.sain ? 'taux : 125 ng/ml' : 'taux : 25 ng/ml', { taille: 15, h: 24, couleur: p.sain ? '#86efac' : '#fda4af' });
+  }
+  function craie(c, k, PAN) {
+    const p = PAN[0], G = geo(p), q = PAN[1], H = geo(q);
+    if (k.ecrit(c, 'leg', MO.secretion)) { k.T(c, 'cellule de soutien', p.X0 + 2, 292, { couleur: 'blanc', taille: 15 }); k.T(c, 'cellule nerveuse', G.nx - 52, G.ny - 4, { couleur: 'blanc', taille: 15, align: 'right' }); k.T(c, 'progranuline', p.X0 + 4, 206, { couleur: 'violet', taille: 15 }); }
+    if (k.ecrit(c, 'rec', MO.fixation)) k.T(c, 'récepteurs', G.nx - 108, G.ny + 30, { couleur: 'violet', taille: 15 });
+    if (k.ecrit(c, 'mat', MO.maturation)) k.T(c, 'maturation et protection', p.X1 - 4, p.y0 + 24, { couleur: 'vert', taille: 15, align: 'right' });
+    if (k.ecrit(c, 'deg', MO.degenerescence)) k.T(c, 'dégénérescence', q.X1 - 4, q.y0 + 24, { couleur: 'rose', taille: 15, align: 'right' });
+  }
+  function voit(t) {
+    const r = ['Dans le cortex, une cellule de soutien sécrète la progranuline (billes violettes) qui va vers la cellule nerveuse.'];
+    if (t >= MO.fixation) r.push('Elle se fixe sur ses récepteurs à la surface de la cellule nerveuse : les trois récepteurs occupés chez le sain, un seul chez le malade.');
+    if (t >= MO.taux) r.push('Taux plasmatique : 125 ng/ml chez le sain, 25 ng/ml chez le malade (seuil 75 ng/ml).');
+    if (t >= MO.maturation) r.push('Sain : la cellule nerveuse mûrit (axone long, myéline) et est protégée.');
+    if (t >= MO.degenerescence) r.push('Malade : la cellule nerveuse dégénère (grisée, axone fragmenté) : DLFT.');
+    return r;
+  }
+  return vueProteine({ titre: 'Mode d’action de la progranuline sur la cellule nerveuse (2024 R)', tableau: 'Progranuline et cellule nerveuse (2024 R)', fin: 17.5, MO,
+    noms: ['personne saine', 'personne atteinte de DLFT'], fond: 'rgba(196,181,253,.12)', scene, craie, voit,
+    tPiege: MO.seuil, piege: 'seuil 75 ng/ml : 125 > 75 (sain) ; 25 < 75 (DLFT)',
+    lignes: ['la progranuline sécrétée par la cellule de soutien se fixe sur les récepteurs de la cellule nerveuse', '→ maturation et protection de la cellule nerveuse (taux 125 ng/ml > 75 ng/ml)', 'taux 25 ng/ml < 75 ng/ml → dégénérescence des cellules nerveuses → DLFT'],
+    motifs: { secretion: 'la sécrétion', fixation: 'la fixation', taux: 'les taux', maturation: 'la maturation', degenerescence: 'la dégénérescence', seuil: 'le seuil', conclusion: 'le mode d’action' },
+    conclusion: 'Progranuline sécrétée par la cellule de soutien → fixation sur les récepteurs de la cellule nerveuse → maturation et protection ; taux < 75 ng/ml → dégénérescence (DLFT).',
+    texte: 'Document 1 (2024 R) : figure a, cellule de soutien et cellule nerveuse ; figure b, taux plasmatique de progranuline 125 ng/ml (sain), 25 ng/ml (DLFT), seuil 75 ng/ml.' });
+})();
+
+/* ═════════ 5. 2025 N : ALDP, peroxysome et acides gras à longue chaîne (ALD) ═════════ */
+const AL = (() => {
+  const MO = { entree: 1, transport: 3, degradation: 5.4, accumulation: 7.6, fonctionnement: 10.6, conclusion: 13.6 };
+  const geo = p => ({ cy: 180, nx: p.cx - 84, ny: 150, px: p.cx + 52, py: 200, al: [p.cx + 14, 200] });
+  const ACC = (() => { const r = hasard(55), a = []; while (a.length < 16) { const x2 = -110 + r() * 150, y2 = -60 + r() * 140; if (Math.hypot(x2 + 84, y2 + 30) > 34 && Math.hypot(x2 - 52, y2 - 20) > 48 && (x2 / 118) ** 2 + (y2 / 86) ** 2 < 1) a.push([x2, y2, r() * TAU]); } return a; })();
+  /** Un acide gras à longue chaîne : chaîne en zigzag (n maillons) et sa tête acide rouge. */
+  function aglc(x, px, py, n, ang = 0, a = 1) {
+    if (a <= 0 || n < 1) return;
+    x.save(); x.globalAlpha *= a; x.translate(px, py); x.rotate(ang);
+    x.strokeStyle = '#e2e8f0'; x.lineWidth = 2.6; x.lineJoin = 'round'; x.beginPath(); x.moveTo(0, 0);
+    for (let j = 1; j <= n; j++) x.lineTo(j * 5, j % 2 ? 3.5 : -3.5);
+    x.stroke(); x.fillStyle = '#ef4444'; x.beginPath(); x.arc(-2, 0, 3.4, 0, TAU); x.fill(); x.restore();
+  }
+  function scene(x, p, t) {
+    const G = geo(p), mal = !p.sain, dys = mal ? rampe(t, MO.fonctionnement, 1) : 0;
+    if (p.sain && t > MO.fonctionnement) Peint.halo(x, p.cx, G.cy, 150, 'rgba(134,239,172,.25)', .5 + .15 * Math.sin(t * 3));
+    LX.cellule(x, p.cx, G.cy, 130, 100, { graine: 41 + p.i, noyau: { x: G.nx, y: G.ny, r: 20 } });
+    if (dys > 0) { x.save(); x.globalAlpha *= .3 * dys * (.75 + .25 * Math.sin(t * 4)); x.fillStyle = '#be123c'; x.beginPath(); x.ellipse(p.cx, G.cy, 128, 98, 0, 0, TAU); x.fill(); x.restore(); }
+    // le peroxysome et l'ALDP de sa membrane
+    const gp = x.createRadialGradient(G.px - 8, G.py - 8, 4, G.px, G.py, 38); gp.addColorStop(0, 'rgba(187,247,208,.55)'); gp.addColorStop(1, 'rgba(22,101,52,.55)');
+    x.fillStyle = gp; x.beginPath(); x.arc(G.px, G.py, 38, 0, TAU); x.fill(); x.strokeStyle = '#86efac'; x.lineWidth = 2.4; x.stroke();
+    proteineTournee(x, G.al[0], G.al[1], 22, 16, Math.PI / 2, { deformee: mal, lueur: p.sain && t > MO.transport ? .4 + .3 * Math.sin(t * 5) : 0 });
+    // les AGLC accumulés dans le cytoplasme du malade
+    let n = 0;
+    if (mal && t > MO.transport) { n = Math.min(ACC.length, Math.floor((t - MO.transport) * 1.6)); for (let j = 0; j < n; j++) aglc(x, p.cx + ACC[j][0], G.cy + ACC[j][1], 9, ACC[j][2]); }
+    // les AGLC en mouvement : entrée dans la cellule → ALDP → peroxysome (dégradés en morceaux) ; malade : arrêtés devant l'ALDP
+    for (let i = 0; i < 4; i++) {
+      const u = cyc(t, MO.entree, 5, i / 4); if (u < 0) continue;
+      const pr = [[p.X0 + 30 + i * 52, p.y0 + 8], [p.cx - 40 + i * 12, 130 + i * 6], [G.al[0] - 30, G.al[1]], [G.px - 10, G.py]];
+      if (mal) { if (u > .7) continue; const [ax, ay] = chemin(pr.slice(0, 3), u / .7); aglc(x, ax, ay, 9, .3); continue; }
+      const [ax, ay] = chemin(pr, Math.min(1, u / .7));
+      if (u <= .7) aglc(x, ax, ay, 9, .3);
+      else if (t > MO.degradation) { const v = (u - .7) / .3; [0, 1, 2].forEach(m => aglc(x, ax - 12 + m * 12 + Math.cos(m * 2 + t) * v * 6, ay + (m - 1) * 10 * v, Math.max(1, Math.round(3 * (1 - v))), m, 1 - v)); }
+      else aglc(x, ax - 16, ay, 9, .3);
+    }
+    if (mal && t > MO.transport + .5) { x.save(); x.globalAlpha *= rampe(t, MO.transport + .5, .4); x.strokeStyle = '#f472b6'; x.lineWidth = 3; x.lineCap = 'round'; const cx2 = G.al[0] - 18, cy2 = G.al[1] - 22; x.beginPath(); x.moveTo(cx2 - 6, cy2 - 6); x.lineTo(cx2 + 6, cy2 + 6); x.moveTo(cx2 + 6, cy2 - 6); x.lineTo(cx2 - 6, cy2 + 6); x.stroke(); x.restore(); }
+    if (t > MO.transport) afficheur(x, p.X1 - 66, p.y0 + 22, 128, `AGLC libres : ${mal ? n : 0}`, { taille: 15, h: 24, couleur: mal ? '#fda4af' : '#86efac' });
+  }
+  function craie(c, k, PAN) {
+    const p = PAN[0], G = geo(p), q = PAN[1], H = geo(q);
+    if (k.ecrit(c, 'leg', MO.entree)) { k.T(c, 'AGLC', p.X0 + 2, p.y0 + 24, { couleur: 'blanc', taille: 15 }); k.T(c, 'peroxysome', G.px - 36, G.py + 58, { couleur: 'vert', taille: 15 }); }
+    if (k.ecrit(c, 'aldp', MO.transport)) { k.T(c, 'ALDP', G.al[0] - 16, G.al[1] + 34, { couleur: 'violet', taille: 15 }); k.T(c, 'ALDP non fonctionnelle', H.al[0] - 70, H.al[1] + 62, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'deg', MO.degradation)) k.T(c, 'dégradés', G.px + 4, G.py - 46, { couleur: 'vert', taille: 15, align: 'center' });
+    if (k.ecrit(c, 'acc', MO.accumulation)) k.T(c, 'accumulés', q.X0 + 2, q.y0 + 24 + 20, { couleur: 'rose', taille: 15 });
+    if (k.ecrit(c, 'fct', MO.fonctionnement)) { k.T(c, 'fonctionnement normal', p.X1 - 2, 300, { couleur: 'vert', taille: 15, align: 'right' }); k.T(c, 'fonctionnement anormal', q.X1 - 2, 300, { couleur: 'rose', taille: 15, align: 'right' }); }
+  }
+  function voit(t) {
+    const n = t > MO.transport ? Math.min(16, Math.floor((t - MO.transport) * 1.6)) : 0;
+    const r = ['Deux cellules : les acides gras à longue chaîne (AGLC, chaînes en zigzag à tête rouge) entrent dans le cytoplasme et vont vers le peroxysome (vert), dont la membrane porte l’ALDP.'];
+    if (t >= MO.transport) r.push(`Saine : l’ALDP (qui s’allume) fait entrer les AGLC dans le peroxysome, où ils sont dégradés en morceaux. Malade : ALDP non fonctionnelle (déformée, croix rose), les AGLC restent dans le cytoplasme : ${n} accumulés.`);
+    if (t >= MO.fonctionnement) r.push('Cellule saine : fonctionnement normal (halo vert) ; cellule malade : fonctionnement anormal (rougeur qui bat) : ALD.');
+    return r;
+  }
+  return vueProteine({ titre: 'ALDP et peroxysome : relation protéine – caractère (2025 N)', tableau: 'ALDP et acides gras à longue chaîne (2025 N)', fin: 16.5, MO,
+    noms: ['personne saine', 'personne atteinte d’ALD'], fond: 'rgba(187,247,208,.10)', scene, craie, voit,
+    tPiege: MO.fonctionnement + 1.2, piege: 'aller jusqu’au phénotype : protéine → cellule → personne',
+    lignes: ['saine : ALDP fonctionnelle → AGLC entrent et sont dégradés dans le peroxysome → cellule normale → phénotype sain', 'malade : ALDP non fonctionnelle → AGLC accumulés dans le cytoplasme → cellule anormale → ALD', '→ un changement de la protéine change le phénotype : relation protéine – caractère'],
+    motifs: { entree: 'les AGLC arrivent', transport: 'le passage par l’ALDP', degradation: 'la dégradation', accumulation: 'l’accumulation', fonctionnement: 'le fonctionnement de la cellule', conclusion: 'la relation protéine – caractère' },
+    conclusion: 'ALDP fonctionnelle → AGLC dégradés dans le peroxysome → phénotype sain ; ALDP non fonctionnelle → AGLC accumulés → fonctionnement anormal → ALD.',
+    texte: 'Document 1 (2025 N) : fonctionnement cellulaire avec une ALDP fonctionnelle (à gauche) et non fonctionnelle (à droite, ALD).' });
+})();
+
+/* ═════════ 6. 2025 R : fibrilline-1, microfibrilles et élasticité du tissu conjonctif (Marfan) ═════════ */
+const FB = (() => {
+  const MO = { secretion: 1, microfibrilles: 3.4, assemblage: 6, elastine: 8, etirement: 10, relache: 12, conclusion: 14.6 };
+  const RANGS = [182, 214, 246], NB = 12;
+  const geo = p => ({ fx: p.X0 + 40, fy: 110, a0: p.X0 + 22, a1: p.X1 - 18 });
+  const DES = (() => { const r = hasard(19), a = []; for (let j = 0; j < 3 * NB; j++) a.push([(r() - .5) * 9, (r() - .5) * 10, r() < .5, r() < .18]); return a; })();
+  function scene(x, p, t) {
+    const G = geo(p), mal = !p.sain;
+    const s = t < MO.etirement ? 1 : t < MO.relache ? 1 + .28 * lisse(rampe(t, MO.etirement, 1.2)) : 1 + .28 * (mal ? 1 - .35 * lisse(rampe(t, MO.relache, 1.2)) : 1 - lisse(rampe(t, MO.relache, 1.2)));
+    const sx = v => G.a0 + (v - G.a0) * s;
+    LX.cellule(x, G.fx, G.fy, 42, 30, { graine: 61 + p.i, noyau: { x: G.fx - 6, y: G.fy, r: 11 } });
+    // l'élastine : bande ondulée jaune pâle entre les microfibrilles
+    const ae = rampe(t, MO.elastine, 1);
+    if (ae > 0) [198, 230].forEach((yy, r2) => { x.save(); x.globalAlpha *= ae * (mal && t > MO.relache ? .55 : 1); x.strokeStyle = 'rgba(253,230,138,.75)'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath();
+      for (let v = G.a0; v <= G.a1; v += 6) { const amp = mal && t > MO.relache + .6 ? 1.5 : 4 / s; const yy2 = yy + Math.sin(v * .12 + r2) * amp; if (v === G.a0) x.moveTo(sx(v), yy2); else x.lineTo(sx(v), yy2); }
+      x.stroke(); x.restore(); });
+    // les microfibrilles : unités de FIB-1 alignées (saine) ou en désordre (malade : moitié anormale)
+    const nb = Math.floor(NB * rampe(t, MO.microfibrilles, MO.assemblage - MO.microfibrilles + .6));
+    RANGS.forEach((yy, r2) => {
+      for (let j = 0; j < nb; j++) {
+        const d = DES[r2 * NB + j], v = G.a0 + 6 + j * (G.a1 - G.a0 - 12) / (NB - 1);
+        const casse = mal && t > MO.relache + .4 && d[3];
+        if (casse) continue;
+        const ox = mal ? d[0] : 0, oy = mal ? d[1] : 0;
+        proteineTournee(x, sx(v) + ox, yy + oy, 16, 11, mal ? d[0] * .12 : 0, { deformee: mal && d[2], alpha: .9 });
+      }
+      if (nb >= NB && !mal) { x.save(); x.strokeStyle = 'rgba(196,181,253,.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(sx(G.a0), yy); x.lineTo(sx(G.a1), yy); x.stroke(); x.restore(); }
+    });
+    // les unités de FIB-1 sécrétées qui vont s'assembler
+    if (t < MO.assemblage + 1) for (let i = 0; i < 4; i++) {
+      const u = cyc(t, MO.secretion, 3, i / 4); if (u < 0) continue;
+      const [mx, my] = chemin([[G.fx + 40, G.fy + 4], [G.fx + 90 + i * 30, 150], [G.fx + 110 + i * 34, RANGS[i % 3]]], u);
+      proteineTournee(x, mx, my, 16, 11, 0, { deformee: mal && i % 2 === 1, a: 1 - rampe(t, MO.assemblage, 1) });
+    }
+    // les pinces qui étirent le tissu
+    if (t > MO.etirement - .6) {
+      const a = rampe(t, MO.etirement - .6, .5);
+      [[sx(G.a0) - 12, -1], [sx(G.a1) + 12, 1]].forEach(([px2, sg]) => { x.save(); x.globalAlpha *= a; const gg = x.createLinearGradient(px2 - 6, 0, px2 + 6, 0); gg.addColorStop(0, '#94a3b8'); gg.addColorStop(.5, '#e2e8f0'); gg.addColorStop(1, '#64748b'); x.fillStyle = gg; x.beginPath(); x.roundRect(px2 - 6, 166, 12, 96, 3); x.fill(); x.restore();
+        if (t < MO.relache) pointe(x, px2 + sg * 8, 270, px2 + sg * 26, 270, 'rgba(226,232,240,.9)'); });
+    }
+    if (t > MO.relache + 1.2) afficheur(x, p.X1 - 70, p.y0 + 22, 136, mal ? 'reste étiré' : 'reprend sa forme', { taille: 15, h: 24, couleur: mal ? '#fda4af' : '#86efac' });
+  }
+  function craie(c, k, PAN) {
+    const p = PAN[0], G = geo(p), q = PAN[1];
+    if (k.ecrit(c, 'leg', MO.secretion)) { k.T(c, 'cellule', G.fx - 26, G.fy - 38, { couleur: 'blanc', taille: 15 }); k.T(c, 'FIB-1', G.fx + 60, G.fy + 2, { couleur: 'violet', taille: 15 }); k.T(c, 'FIB-1 normale et anormale', q.X0 + 90, G.fy + 2, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'mf', MO.assemblage)) { k.T(c, 'microfibrilles normales', p.X0 + 4, 290, { couleur: 'violet', taille: 15 }); k.T(c, 'assemblage anormal', q.X0 + 4, 290, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'el', MO.elastine)) k.T(c, 'élastine', p.X1 - 2, 160, { couleur: 'jaune', taille: 15, align: 'right' });
+    if (k.ecrit(c, 'tissu', MO.relache + 1.2)) { k.T(c, 'tissu élastique', p.X1 - 2, 306, { couleur: 'vert', taille: 15, align: 'right' }); k.T(c, 'tissu dégradé', q.X1 - 2, 306, { couleur: 'rose', taille: 15, align: 'right' }); }
+  }
+  function voit(t) {
+    const r = ['Deux portions de tissu conjonctif : à gauche génotype WT//WT, à droite WT//MUT. Une cellule sécrète la fibrilline-1 (FIB-1, protéines violettes ; anormales déformées et rosées à droite).'];
+    if (t >= MO.assemblage) r.push('Les unités de FIB-1 s’assemblent en microfibrilles : alignées régulièrement à gauche, en désordre à droite.');
+    if (t >= MO.elastine) r.push('L’élastine (bande jaune ondulée) se fixe entre les microfibrilles.');
+    if (t >= MO.etirement) r.push('Deux pinces étirent les deux tissus du même allongement.');
+    if (t >= MO.relache) r.push('On relâche : le tissu WT//WT reprend sa forme (élastique) ; le tissu WT//MUT reste étiré, des microfibrilles cassent : tissu dégradé, moins élastique.');
+    return r;
+  }
+  return vueProteine({ titre: 'Fibrilline-1 et élasticité du tissu conjonctif : génotype → phénotype (2025 R)', tableau: 'Fibrilline-1 et syndrome de Marfan (2025 R)', fin: 17.5, MO,
+    noms: ['WT//WT : personne saine', 'WT//MUT : syndrome de Marfan'], taillePersonne: [100, 112], fond: 'rgba(253,230,138,.08)', scene, craie, voit,
+    tPiege: MO.relache + 1.6, piege: 'WT//MUT est hétérozygote, et pourtant malade',
+    lignes: ['WT//WT → FIB-1 normales → microfibrilles normales, assemblage normal → tissu conservé et élastique → sain', 'WT//MUT → FIB-1 normales et anormales → assemblage anormal → tissu dégradé, moins élastique → Marfan', '→ le génotype détermine le phénotype'],
+    motifs: { secretion: 'la sécrétion de FIB-1', microfibrilles: 'les microfibrilles', assemblage: 'l’assemblage', elastine: 'l’élastine', etirement: 'on étire', relache: 'on relâche', conclusion: 'génotype → phénotype' },
+    conclusion: 'WT//WT : FIB-1 normales, microfibrilles normales, tissu élastique (sain) ; WT//MUT : FIB-1 normales et anormales, assemblage anormal, tissu dégradé et moins élastique (Marfan).',
+    texte: 'Document 1 (2025 R) : génotype, fibrilline-1, microfibrilles et état du tissu conjonctif chez une personne WT//WT et une personne WT//MUT.' });
+})();
+
+/* ═════════ 7. 2026 R : récepteur de l'IL2, lymphocyte et déficit immunitaire (DICS) ═════════ */
+const IL = (() => {
+  const MO = { il2: 1, fixation: 3, differenciation: 5.4, lymphocyte: 7.6, infection: 9.6, conclusion: 13.6 };
+  const geo = p => ({ sx: p.X0 + 54, sy: 128, lx: p.cx + 78, ly: 128, rec: [[30, -18], [36, 4], [28, 24]] });
+  const BAC = (() => { const r = hasard(83), a = []; for (let j = 0; j < 16; j++) a.push([r(), r(), r() * TAU]); return a; })();
+  function bacterie(x, px, py, ang, a = 1) { x.save(); x.globalAlpha *= a; x.translate(px, py); x.rotate(ang); const g = x.createLinearGradient(0, -5, 0, 5); g.addColorStop(0, '#bef264'); g.addColorStop(1, '#4d7c0f'); x.fillStyle = g; x.beginPath(); x.roundRect(-10, -4.5, 20, 9, 4.5); x.fill(); x.strokeStyle = '#365314'; x.lineWidth = 1; x.stroke(); x.restore(); }
+  const nBac = (sain, t) => (t < MO.infection ? 3 : sain ? Math.max(0, 3 - Math.floor((t - MO.infection) * 1.2)) : Math.min(16, 3 * Math.pow(2, Math.floor((t - MO.infection) / 1.1))));
+  function scene(x, p, t) {
+    const G = geo(p), mal = !p.sain, dif = p.sain ? lisse(rampe(t, MO.differenciation, 2)) : 0;
+    // la cellule souche (et, chez le sain, sa transformation en lymphocyte qui se déplace)
+    const cx2 = entre(G.sx, G.lx, dif), r2 = entre(36, 26, dif);
+    if (dif > .9) Peint.halo(x, cx2, G.ly, 46, 'rgba(134,239,172,.35)', .6 + .2 * Math.sin(t * 3));
+    LX.cellule(x, cx2, G.sy, r2, r2 * .95, { graine: 71 + p.i, noyau: { x: cx2 - 2, y: G.sy, r: entre(20, 17, dif) } });
+    if (mal && t > MO.differenciation) { x.save(); x.globalAlpha *= .4 * rampe(t, MO.differenciation, 1); x.fillStyle = '#475569'; x.beginPath(); x.arc(G.sx, G.sy, 36, 0, TAU); x.fill(); x.restore(); }
+    G.rec.forEach(([dx, dy]) => proteineTournee(x, cx2 + dx * r2 / 36, G.sy + dy * r2 / 36, 12, 15, Math.atan2(dy, dx) + Math.PI / 2, { deformee: mal }));
+    // l'IL2 : fixée sur le récepteur (sain) ; repoussée (malade)
+    G.rec.forEach(([dx, dy], j) => {
+      const fin = [cx2 + dx * r2 / 36 * 1.45, G.sy + dy * r2 / 36 * 1.45], dep = [p.X1 - 20 - j * 16, p.y0 + 12 + j * 10];
+      if (p.sain) { const u = lisse(rampe(t, MO.il2 + j * .4, 1.6)); if (u > 0) { const [ix, iy] = chemin([dep, fin], u); LX.bille(x, ix, iy, 5.5, [250, 204, 21]); } }
+      else { const u = cyc(t, MO.il2 + j * .4, 3, 0); if (u >= 0) { const v = u < .5 ? u / .5 : 1 - (u - .5) / .5; const [ix, iy] = chemin([dep, [fin[0] + 8, fin[1]]], lisse(v)); LX.bille(x, ix, iy, 5.5, [250, 204, 21]); } }
+    });
+    // la zone d'infection : bactéries détruites (sain) ou qui se multiplient (malade)
+    const n = nBac(p.sain, t);
+    if (t > MO.lymphocyte) for (let j = 0; j < (mal ? n : 3); j++) {
+      const b = BAC[j], bx = p.X0 + 20 + b[0] * (p.X1 - p.X0 - 40), by = 212 + b[1] * 74;
+      const a = p.sain ? (j < n ? 1 : 1 - rampe(t, MO.infection + (3 - j) / 1.2 - .8, .8)) : 1;
+      bacterie(x, bx, by, b[2] + t * .2, a);
+    }
+    if (p.sain && t > MO.infection - 1) { const u = lisse(rampe(t, MO.infection - 1, 1.2)); const [lx2, ly2] = chemin([[G.lx, G.ly + 40], [p.cx + 10, 250]], u); x.save(); x.globalAlpha *= u; LX.cellule(x, lx2, ly2, 18, 17, { graine: 5, noyau: { x: lx2, y: ly2, r: 11 } }); x.restore(); }
+    if (t > MO.infection) afficheur(x, p.X1 - 60, 296, 116, `bactéries : ${n}`, { taille: 15, h: 22, couleur: mal ? '#fda4af' : '#86efac' });
+  }
+  function craie(c, k, PAN) {
+    const p = PAN[0], G = geo(p), q = PAN[1], H = geo(q);
+    if (k.ecrit(c, 'leg', MO.il2)) { k.T(c, 'cellule souche', p.X0 + 2, 186, { couleur: 'blanc', taille: 15 }); k.T(c, 'IL2', p.X1 - 40, p.y0 + 54, { couleur: 'jaune', taille: 15 }); }
+    if (k.ecrit(c, 'rec', MO.fixation)) { k.T(c, 'récepteur de l’IL2', G.sx + 40, G.sy + 46, { couleur: 'violet', taille: 15 }); k.T(c, 'récepteur non fonctionnel', H.sx + 50, H.sy - 12, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'lym', MO.lymphocyte)) { k.T(c, 'lymphocyte différencié', G.lx, G.ly - 40, { couleur: 'vert', taille: 15, align: 'center' }); k.T(c, 'pas de différenciation', q.X0 + 2, 186, { couleur: 'rose', taille: 15 }); }
+    if (k.ecrit(c, 'inf', MO.infection)) { k.T(c, 'bactéries éliminées', p.X0 + 2, 306, { couleur: 'vert', taille: 15 }); k.T(c, 'infections', q.X0 + 2, 306, { couleur: 'rose', taille: 15 }); }
+  }
+  function voit(t) {
+    const r = ['Deux cellules souches du système immunitaire, portant le récepteur de l’IL2 (protéines violettes ; déformées et rosées à droite) ; l’IL2 (billes jaunes) arrive.'];
+    if (t >= MO.fixation) r.push('Enfant sain : l’IL2 se fixe sur son récepteur. Enfant atteint : l’IL2 ne se fixe pas, elle repart.');
+    if (t >= MO.differenciation) r.push('Sain : la cellule souche se différencie en lymphocyte (plus petit, halo vert). Atteint : la cellule reste non différenciée (grisée).');
+    if (t >= MO.infection) r.push(`Des bactéries : chez le sain le lymphocyte les élimine (${nBac(true, t)}) ; chez l’enfant atteint elles se multiplient (${nBac(false, t)}) : infections du DICS.`);
+    return r;
+  }
+  return vueProteine({ titre: 'Récepteur de l’IL2 et lymphocyte : relation protéine – caractère (2026 R)', tableau: 'Récepteur de l’IL2 et enfant bulle (2026 R)', fin: 16.5, MO,
+    noms: ['enfant sain', 'enfant atteint de DICS'], taillePersonne: [80, 80], fond: 'rgba(186,230,253,.10)', scene, craie, voit,
+    tPiege: MO.infection + 1.6, piege: 'le récepteur est la protéine ; le caractère est l’état de santé',
+    lignes: ['sain : récepteur fonctionnel → l’IL2 se fixe → lymphocyte différencié → système immunitaire fonctionnel', 'atteint : récepteur non fonctionnel → l’IL2 ne se fixe pas → pas de lymphocyte → infections (DICS)', '→ la modification de la protéine modifie le caractère'],
+    motifs: { il2: 'l’IL2 arrive', fixation: 'fixée ou non', differenciation: 'la différenciation', lymphocyte: 'le lymphocyte', infection: 'les bactéries', conclusion: 'la relation protéine – caractère' },
+    conclusion: 'Récepteur de l’IL2 fonctionnel → fixation de l’IL2 → lymphocyte différencié → enfant sain ; récepteur non fonctionnel → pas de fixation → pas de lymphocyte → DICS.',
+    texte: 'Document 1 (2026 R) : cellule souche et récepteur de l’IL2 chez l’enfant sain et l’enfant atteint du DICS (enfant bulle).' });
+})();
+
+
+window.Etapes.lancer({ id: 'banque_svt_ch4_national_proteines', titre: 'Du gène au caractère (national)', graine: 53, vues: { fer: FE, cuivre: CU, mcr1: MC, progranuline: PG, aldp: AL, fibrilline: FB, il2: IL } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

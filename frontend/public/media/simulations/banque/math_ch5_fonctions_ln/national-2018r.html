@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2018 R : g(x) = x³ − 1 − 2 ln²x + 2 ln x</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie du problème du national 2018 rattrapage : g(1) calculé terme par terme avec ln 1 = 0, le point (1 ; 0) sur la courbe de g"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch5_fonctions_ln : scène du problème du national 2018 rattrapage,
+ * demandée par les explications préparées (backend/data/explications_examens/maths/mathematiques_2018_rattrapage.json).
+ * Courbe CALCULÉE : g(x) = x³ − 1 − 2 ln²x + 2 ln x (ln²x = (ln x)²) ; g(1) = 0.
+ * Vue : ?vue=g_de_1 (partie I, « Calculer g(1) »). Valeurs : g(0,5) ≈ −3,22 ; g(1,5) ≈ 2,86.
+ */
+const { cadreVert, morceaux, lueur, barrer, pointe } = LnNational;
+const L = Math.log;
+const g = (x) => x ** 3 - 1 - 2 * L(x) ** 2 + 2 * L(x);
+const XT = 410;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_national_2018r', titre: 'National 2018 R — g(1)',
+  texte: 'Construction à la craie de la partie I du national 2018 rattrapage : g(x) = x³ − 1 − 2 ln²x + 2 ln x ; g(1) calculé terme par terme (ln 1 = 0, donc ln²1 = 0), puis le point (1 ; 0) se pose sur la courbe de g, sur l’axe des abscisses. Courbe calculée',
+  vues: {
+    g_de_1: {
+      titre: 'g(1) terme par terme : ln 1 = 0 éteint deux termes',
+      dessiner(c, K) {
+        K.titre('Calculer g(1) pour g(x) = x³ − 1 − 2 ln²x + 2 ln x');
+        const O = { x0: 40, y0: 60, w: 320, h: 320, xmin: -0.15, xmax: 1.75, ymin: -4.4, ymax: 4.5,
+          gx: [[0.5, '0,5'], [1, '1'], [1.5, '1,5']], gy: [[-4, '−4'], [-2, '−2'], [2, '2'], [4, '4']] };
+        const G = K.axes(O);
+        K.anime(1.3, (p) => K.courbePart(G, g, 0.3, 1.7, p, { couleur: 'cyan', n: 220 }));
+        c.texte('(C_g)', G.X(0.42), G.Y(-0.95), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // x remplacé par 1
+        const y1 = 110;
+        c.pause(.3);
+        const B = morceaux(c, XT, y1, ['g(1) = ', '1³', '   − 1   ', '− 2(ln 1)²', '   + 2 ', 'ln 1'], 20);
+        K.marque('remplace');
+        c.pause(.3);
+        c.texte('⚠ ln²1 veut dire (ln 1)², pas ln(1²)', XT, y1 + 44, { couleur: 'rose', taille: 16 });
+        K.marque('piege');
+        // ① 1³  ② −1
+        c.pause(.4); lueur(c, B[1], 'jaune', 1); K.marque('terme_1');
+        c.pause(.5); lueur(c, B[2], 'jaune', 2); K.marque('terme_2');
+        // ③ ln 1 entouré, devient 0 : −2(ln 1)² s'éteint
+        c.pause(.5);
+        c.texte('ln 1 = 0', XT, y1 + 88, { couleur: 'jaune', taille: 20 });
+        c.rect(XT - 10, y1 + 66, c.largeurTexte('ln 1 = 0', 20) + 20, 32, { couleur: 'jaune', arrondi: 16, largeur: 1.6 });
+        K.marque('ln1');
+        c.pause(.4);
+        lueur(c, B[3], 'orange', 3);
+        barrer(c, B[3], 'rose');
+        c.texte('0', B[3].x + B[3].w / 2, B[3].bas + 22, { couleur: 'vert', taille: 19, align: 'center' });
+        K.marque('terme_3');
+        // ④ 2 ln 1 s'éteint aussi
+        c.pause(.5);
+        lueur(c, [B[4], B[5]], 'orange', 4);
+        barrer(c, B[4], 'rose'); barrer(c, B[5], 'rose');
+        c.texte('0', (B[4].x + B[5].x + B[5].w) / 2, B[5].bas + 22, { couleur: 'vert', taille: 19, align: 'center' });
+        K.marque('terme_4');
+        // ⑤ la somme
+        c.pause(.4);
+        c.texte('g(1) = 1 − 1 − 2 × 0² + 2 × 0', XT, y1 + 150, { couleur: 'blanc', taille: 19 });
+        c.texte('g(1) = 1 − 1', XT, y1 + 190, { couleur: 'blanc', taille: 19 });
+        K.marque('somme');
+        c.pause(.4);
+        cadreVert(c, 'g(1) = 0', XT, y1 + 238, 22);
+        c.repere('resultat', XT - 10, y1 + 210, 130, 42, 'g(1) = 0');
+        K.marque('resultat');
+        // ⑥ un point descend et se pose à l'abscisse 1, sur l'axe
+        c.pause(.3);
+        K.anime(1.4, (p) => {
+          const y = 3.6 * (1 - p);
+          c.ligne(G.X(1), G.Y(3.6), G.X(1), G.Y(y), { couleur: 'faible', largeur: 1.3, pointille: [5, 5] });
+          pointe(c, G.X(1), G.Y(y), 5.5, 'jaune');
+        });
+        K.rond(G, 1, 0, true, 'vert');
+        c.texte('(1 ; 0)', G.X(1) + 12, G.Y(0) + 24, { couleur: 'vert', taille: 18 });
+        c.repere('point', G.X(1) - 12, G.Y(0) - 12, 24, 24, 'le point (1 ; g(1)) = (1 ; 0)');
+        K.marque('point');
+      },
+      decrire: {
+        courbe: 'La courbe (C_g) de g(x) = x³ − 1 − 2 ln²x + 2 ln x est tracée en cyan sur [0,3 ; 1,7].',
+        remplace: 'Écrit : g(1) = 1³ − 1 − 2(ln 1)² + 2 ln 1.',
+        piege: 'En rose : ln²1 veut dire (ln 1)², pas ln(1²).',
+        terme_1: 'Le terme 1³ s’allume (numéro 1).',
+        terme_2: 'Le terme − 1 s’allume (numéro 2).',
+        ln1: 'Écrit et entouré : ln 1 = 0.',
+        terme_3: 'Le terme − 2(ln 1)² s’allume (numéro 3) puis est barré : il vaut 0.',
+        terme_4: 'Le terme + 2 ln 1 s’allume (numéro 4) puis est barré : il vaut 0.',
+        somme: 'Écrit : g(1) = 1 − 1 − 2 × 0² + 2 × 0, puis g(1) = 1 − 1.',
+        resultat: 'Encadré vert : g(1) = 0.',
+        point: 'Sur le repère, un point descend le long de x = 1 et se pose sur l’axe des abscisses : (1 ; 0) est sur la courbe de g.',
+      },
+      finale: 'g(1) = 1³ − 1 − 2(ln 1)² + 2 ln 1 = 1 − 1 − 0 + 0 = 0 : la courbe de g passe par (1 ; 0).',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

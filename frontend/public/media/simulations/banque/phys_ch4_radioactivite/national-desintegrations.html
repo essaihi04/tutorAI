@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : désintégrations du tritium, du bismuth 212 et du soufre 35 — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/radioactivite-tableau/radio.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Selon la vue : le noyau de tritium dont un neutron devient proton et éjecte un électron vers un compteur Geiger ; le bismuth 212 qui éjecte une particule α, sa balance des masses puis une source qui se vide pendant 15 min ; un fût de soufre 35 devant un compteur Geiger dont l’activité descend jusqu’au seuil de 10⁸ Bq"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/commun.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/exposants.js"></script>
+<script src="/media/simulations/physics/radioactivite-tableau/noyaux.js"></script>
+<script src="ajouts.js"></script>
+<script src="/media/simulations/banque/phys_ch9_transformations_lentes_rapides/etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch4_radioactivite, explications du national (06/12/2026). Moteur : BanqueEtapes
+ * (banque/phys_ch9…/etapes.js). Particules et noyaux : BanqueRadio (ajouts.js de ce dossier, lexique commun).
+ * Vues (?vue=) :
+ *   tritium_2023n (C3, 2023 N ex. 2) : ³₁H (1 p, 2 n) ; un neutron devient proton, l’électron part vers le compteur Geiger ;
+ *     ³₁H → ᴬ_Z X + ⁰₋₁e ; 3 = A + 0 ; 1 = Z + (−1) ; Z = 2 : He. Moments : noyau transformation emission equation
+ *     conservation_A conservation_Z piege resultat fin.
+ *   bismuth_2024r (C7, 2024 R ex. 3) : ²¹²₈₃Bi → ²⁰⁸₈₁Tl + ⁴₂He ; m(Bi) = 211,991286 u, m(Tl) = 207,982019 u,
+ *     m(α) = 4,002603 u → Δm = 6,664·10⁻³ u, E_lib ≈ 6,21 MeV ; N₀ = 2,84·10²⁰, N₁ = 4,484·10¹⁹ (Tl formés) à t₁ = 15 min
+ *     → λ = ln(N₀/(N₀ − N₁))/t₁ ≈ 1,15·10⁻² min⁻¹, t½ ≈ 60,5 min. Moments : emission soddy balance delta_m energie
+ *     source decroissance lambda demi_vie piege resultat fin. La balance laisse sa place à la source à l’étape « source ».
+ *   soufre_2026n (C9, 2026 N ex. 2) : a₀ = 8·10¹⁶ Bq (figure), t½ = 87,4 j, seuil 10⁸ Bq ;
+ *     t_d = (t½/ln2)·ln(a₀/10⁸) = 126,1 × ln(8·10⁸) ≈ 2585 j ≈ 7 ans. Moments : stockage courbe loi seuil calcul piege resultat fin.
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
+const lerp = (a, b, f) => a + (b - a) * f;
+const fr = (v, d) => v.toFixed(d).replace('.', ',');
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+const sup = n => String(n).split('').map(ch => SUP[ch]).join('');
+function sci(v, d = 2) { let e = Math.floor(Math.log10(v) + 1e-9), m = v / 10 ** e; if (+m.toFixed(d) >= 10) { m /= 10; e += 1; } return `${fr(m, d)}·10${sup(e)}`; }
+let M = null;
+const R = () => window.BanqueRadio;
+function borne(c, x0, y0, x1, y1) { c.point(x0, y0, .01, 'rgba(0,0,0,0)'); c.point(x1, y1, .01, 'rgba(0,0,0,0)'); }
+function ecritPeint(ctx, s, x, y, taille = 16, couleur = '#e2e8f0', align = 'center', police) {
+  ctx.save(); ctx.font = police || `${taille}px ${window.Tableau.POLICE}`; ctx.fillStyle = couleur; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.restore();
+}
+const pv = nom => (M.vu(nom) ? 1 : M.p(nom));
+
+/** Compteur Geiger : tube (fenêtre à gauche en T.x), câble, boîtier B et son afficheur ; voyant rouge (clic) ou vert (ok). */
+function geiger(ctx, T, B, lcd, clic, ok, taille = 22) {
+  ctx.save();
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(T.x + T.w, T.y);
+  ctx.bezierCurveTo(T.x + T.w + 20, T.y, B.x + B.w / 2, B.y - 24, B.x + B.w / 2, B.y); ctx.stroke();
+  const gt = ctx.createLinearGradient(0, T.y - T.r, 0, T.y + T.r);
+  gt.addColorStop(0, '#d1d5db'); gt.addColorStop(.3, '#9ca3af'); gt.addColorStop(.7, '#4b5563'); gt.addColorStop(1, '#1f2937');
+  ctx.fillStyle = gt; ctx.beginPath(); ctx.roundRect(T.x, T.y - T.r, T.w, 2 * T.r, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; for (const dx of [.28, .7]) ctx.fillRect(T.x + T.w * dx, T.y - T.r, 3, 2 * T.r);
+  const gf = ctx.createRadialGradient(T.x - 1, T.y - 3, 1, T.x, T.y, T.r);
+  gf.addColorStop(0, '#fef3c7'); gf.addColorStop(.6, '#a16207'); gf.addColorStop(1, '#422006');
+  ctx.fillStyle = gf; ctx.beginPath(); ctx.ellipse(T.x, T.y, 4, T.r - 1, 0, 0, Math.PI * 2); ctx.fill();
+  const gb = ctx.createLinearGradient(0, B.y, 0, B.y + B.h); gb.addColorStop(0, '#4b5563'); gb.addColorStop(.2, '#374151'); gb.addColorStop(1, '#111827');
+  ctx.fillStyle = gb; ctx.beginPath(); ctx.roundRect(B.x, B.y, B.w, B.h, 8); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(B.x + 6, B.y + 3, B.w - 12, 2);
+  const L = { x: B.x + 8, y: B.y + 9, w: B.w - 16, h: taille + 14 };
+  ctx.fillStyle = '#06170d'; ctx.beginPath(); ctx.roundRect(L.x, L.y, L.w, L.h, 4); ctx.fill();
+  ctx.font = `600 ${taille}px Consolas, "Courier New", monospace`; ctx.textAlign = 'right'; ctx.fillStyle = '#86efac'; ctx.shadowColor = '#22c55e'; ctx.shadowBlur = 8;
+  ctx.fillText(lcd, L.x + L.w - 6, L.y + L.h - 8); ctx.shadowBlur = 0;
+  const vx = B.x + B.w - 16, vy = B.y + B.h - 14;
+  const col = ok ? ['#ecfdf5', '#4ade80', '#14532d'] : clic ? ['#fff', '#f87171', '#991b1b'] : ['#7f1d1d', '#450a0a', '#1c0505'];
+  const gv = ctx.createRadialGradient(vx - 1, vy - 1, .5, vx, vy, 6); gv.addColorStop(0, col[0]); gv.addColorStop(.5, col[1]); gv.addColorStop(1, col[2]);
+  ctx.fillStyle = gv; ctx.beginPath(); ctx.arc(vx, vy, 6, 0, Math.PI * 2); ctx.fill();
+  if (clic || ok) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = ok ? 'rgba(74,222,128,.3)' : 'rgba(248,113,113,.35)'; ctx.beginPath(); ctx.arc(vx, vy, 12, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function eclat(ctx, x, y, r, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,250,215,${a})`); g.addColorStop(.4, `rgba(255,214,102,${a * .6})`); g.addColorStop(1, 'rgba(251,146,60,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
+}
+/** Petite légende peinte : bille + mot. */
+function legende(c, x, y, liste) {
+  let px = x;
+  for (const [nom, f] of liste) {
+    c.direct(() => f(c.ctx, px + 7, y - 5));
+    c.texte(nom, px + 18, y, { couleur: 'faible', taille: 15 });
+    px += 26 + c.largeurTexte(nom, 15) + 14;
+  }
+}
+
+/* ══════════════ Vue tritium ══════════════ */
+const NT = { x: 112, y: 140, r: 22 }, TUT = { x: 236, y: 140, w: 96, r: 12 }, BT = { x: 236, y: 182, w: 130, h: 70 };
+function dessinerTritium(c) {
+  const ctx = c.ctx, d = 1.7 * NT.r;
+  const P = [[NT.x, NT.y - .58 * d], [NT.x - .5 * d, NT.y + .29 * d], [NT.x + .5 * d, NT.y + .29 * d]];
+  c.texte('National 2023 N : la désintégration β⁻ du tritium', 380, 24, { couleur: 'jaune', taille: 20, align: 'center' });
+  c.direct(() => {
+    const pn = pv('noyau'), pt = pv('transformation'), pe = pv('emission');
+    if (pn <= 0) return;
+    const al = lisse(pn * 2);
+    R().proton(ctx, P[0][0], P[0][1], NT.r, al);
+    R().neutron(ctx, P[1][0], P[1][1], NT.r, al);
+    const vib = pt > 0 && pt < .6 ? Math.sin(pt * 90) * 2.5 : 0, f = lisse((pt - .6) / .4);
+    if (f < 1) R().neutron(ctx, P[2][0] + vib, P[2][1], NT.r, al * (1 - f));
+    if (f > 0) R().proton(ctx, P[2][0], P[2][1], NT.r, f);
+    if (pt > .6 && pe <= 0) eclat(ctx, P[2][0], P[2][1], 26, .5 * (1 - Math.abs(f - .5) * 2));
+    const n = pe >= 1 ? 1 : 0;
+    geiger(ctx, TUT, BT, String(n), pe > .85 && !M.vu('emission'), false);
+    if (pe > 0 && pe < 1) {
+      const u = lisse(pe / .85), ex = lerp(P[2][0] + 10, TUT.x - 4, u), ey = lerp(P[2][1], TUT.y, u);
+      R().electron(ctx, ex, ey, 7, 1);
+      ctx.save(); ctx.strokeStyle = 'rgba(125,211,252,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P[2][0] + 10, P[2][1]); ctx.lineTo(ex - 8, ey); ctx.stroke(); ctx.restore();
+      if (pe > .85) eclat(ctx, TUT.x, TUT.y, 22, .8);
+    }
+  });
+  borne(c, NT.x - 50, NT.y - 50, BT.x + BT.w + 6, BT.y + BT.h + 6);
+  c.texte('compteur Geiger', BT.x + BT.w / 2, BT.y + BT.h + 22, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('noyau', NT.x - 36, NT.y - 40, 72, 76, 'le noyau de tritium : 1 proton, 2 neutrons');
+  c.repere('geiger', TUT.x - 6, TUT.y - 16, BT.x + BT.w - TUT.x + 10, BT.y + BT.h - TUT.y + 20, 'le compteur Geiger détecte l’électron');
+  legende(c, 28, 404, [['proton', (x, a, b) => R().proton(x, a, b, 6)], ['neutron', (x, a, b) => R().neutron(x, a, b, 6)], ['électron', (x, a, b) => R().electron(x, a, b, 5)]]);
+  M.etape(c, 'noyau', () => {
+    c.noyaux('[3,1]H : 1 proton, 2 neutrons', 28, 292, { taille: 18, couleur: 'blanc' });
+    c.texte('N = 2 > Z = 1 : trop de neutrons', 28, 322, { couleur: 'cyan', taille: 17 });
+  });
+  M.etape(c, 'transformation', () => c.noyaux('[1,0]n → [1,1]p + [0,-1]e', 28, 364, { taille: 20, couleur: 'blanc' }));
+  const X = 410;
+  M.etape(c, 'equation', () => {
+    let px = c.noyaux('[3,1]H → ', X, 70, { taille: 22, couleur: 'blanc' });
+    px = c.nucleide('X', 'A', 'Z', px, 70, { taille: 22, couleur: 'blanc', couleurAZ: 'jaune' });
+    c.noyaux(' + [0,-1]e', px, 70, { taille: 22, couleur: 'blanc' });
+  });
+  M.etape(c, 'conservation_A', () => c.texte('conservation de A : 3 = A + 0 ⇒ A = 3', X, 118, { couleur: 'blanc', taille: 18 }));
+  M.etape(c, 'conservation_Z', () => c.texte('conservation de Z : 1 = Z + (−1) ⇒ Z = 2', X, 154, { couleur: 'blanc', taille: 18 }));
+  c.repere('conservations', X - 6, 96, 340, 70, '3 = A + 0 ; 1 = Z + (−1)');
+  M.etape(c, 'piege', () => {
+    c.texte('⚠ l’électron : A = 0, Z = −1', X, 196, { couleur: 'rose', taille: 17 });
+    c.noyaux('(on écrit [0,-1]e, jamais [0,1]e)', X, 224, { couleur: 'rose', taille: 17 });
+  });
+  M.etape(c, 'resultat', () => {
+    c.texte('Z = 2 : X est l’hélium He', X, 268, { couleur: 'vert', taille: 18 });
+    c.rect(X - 8, 284, 300, 52, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+    c.noyaux('[3,1]H → [3,2]He + [0,-1]e', X + 142, 318, { couleur: 'vert', taille: 22, align: 'center' });
+  });
+  c.repere('resultat', X - 8, 284, 300, 52, '³₁H → ³₂He + ⁰₋₁e');
+}
+
+/* ══════════════ Vue bismuth ══════════════ */
+const BI = { x: 92, y: 104 }, AL = { x0: 132, x1: 300 };
+const PX = 200, PY = 246, BRAS = 112, FIL = 64, DEMI = 52, PHI = 6 * Math.PI / 180;
+const N0 = 2.84e20, N1 = 4.484e19, T1 = 15, LAMBDA = Math.log(N0 / (N0 - N1)) / T1;
+function metal(ctx, x0, y0, x1, y1, stops) { const g = ctx.createLinearGradient(x0, y0, x1, y1); (stops || [[0, '#e5e7eb'], [.35, '#9ca3af'], [.7, '#4b5563'], [1, '#1f2937']]).forEach(([o, c]) => g.addColorStop(o, c)); return g; }
+/** Balance à deux plateaux (même dessin que physics/energie-nucleaire-tableau/balance.html), fléau incliné de phi (> 0 : gauche en bas). */
+function balance(ctx, phi, contenu) {
+  const cs = Math.cos(phi), sn = Math.sin(phi), cr = { g: [PX - BRAS * cs, PY + BRAS * sn], d: [PX + BRAS * cs, PY - BRAS * sn] };
+  const socle = PY + 128;
+  ctx.fillStyle = metal(ctx, 0, socle - 14, 0, socle, [[0, '#9ca3af'], [1, '#1f2937']]);
+  ctx.beginPath(); ctx.moveTo(PX - 46, socle); ctx.lineTo(PX - 36, socle - 14); ctx.lineTo(PX + 36, socle - 14); ctx.lineTo(PX + 46, socle); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = metal(ctx, PX - 6, 0, PX + 6, 0, [[0, '#4b5563'], [.35, '#e5e7eb'], [1, '#1f2937']]); ctx.fillRect(PX - 5, PY + 4, 10, socle - 14 - PY - 4);
+  ctx.save(); ctx.translate(PX, PY); ctx.rotate(-phi);
+  ctx.fillStyle = metal(ctx, 0, -40, 0, 0, [[0, '#cbd5e1'], [1, '#475569']]); ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(0, -40); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = metal(ctx, 0, -5, 0, 5); ctx.beginPath(); ctx.roundRect(-BRAS - 8, -4, 2 * BRAS + 16, 8, 4); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = metal(ctx, 0, PY - 8, 0, PY + 10, [[0, '#f3f4f6'], [1, '#374151']]);
+  ctx.beginPath(); ctx.moveTo(PX, PY - 4); ctx.lineTo(PX - 8, PY + 9); ctx.lineTo(PX + 8, PY + 9); ctx.closePath(); ctx.fill();
+  for (const k of ['g', 'd']) {
+    const [hx, hy] = cr[k], x = hx, y = hy + FIL;
+    ctx.strokeStyle = 'rgba(203,213,225,.75)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(hx, hy + 5); ctx.lineTo(x - DEMI + 6, y); ctx.moveTo(hx, hy + 5); ctx.lineTo(x + DEMI - 6, y); ctx.stroke();
+    ctx.fillStyle = metal(ctx, x - DEMI, 0, x + DEMI, 0, [[0, '#4b5563'], [.3, '#d1d5db'], [.55, '#9ca3af'], [1, '#374151']]);
+    ctx.beginPath(); ctx.moveTo(x - DEMI, y); ctx.quadraticCurveTo(x, y + 22, x + DEMI, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = metal(ctx, 0, y - 4, 0, y + 4, [[0, '#f3f4f6'], [1, '#6b7280']]); ctx.beginPath(); ctx.ellipse(x, y, DEMI, 4, 0, 0, Math.PI * 2); ctx.fill();
+    contenu(k, x, y - 2);
+  }
+}
+/** Ordre fixe dans lequel les 48 noyaux de la source se désintègrent. */
+const ORDRE = (() => { const a = Array.from({ length: 48 }, (_, i) => i); let s = 7; for (let i = 47; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
+const GB = { x0: 210, x1: 380, y0: 392, y1: 296, tmax: 20, nmax: 3e20 };
+const gx = t => GB.x0 + t / GB.tmax * (GB.x1 - GB.x0), gy = n => GB.y0 - n / GB.nmax * (GB.y0 - GB.y1);
+function dessinerBismuth(c) {
+  const ctx = c.ctx;
+  c.texte('National 2024 R : désintégration α du bismuth 212', 380, 24, { couleur: 'jaune', taille: 20, align: 'center' });
+  const source = M.commence('source');
+  c.direct(() => {
+    const pe = pv('emission'), u = lisse(pe);
+    // 2-1 : le noyau éjecte la particule α ; les compteurs A et Z
+    const fait = pe > .25;
+    R().grappe(ctx, BI.x, BI.y, fait ? 81 : 83, fait ? 127 : 129, 2.7, 1);
+    if (pe > 0) { const ax = lerp(BI.x + 30, AL.x1, lisse((pe - .2) / .8)); if (pe > .2) R().alpha(ctx, ax, BI.y, 8, 1); if (pe > .2 && pe < .45) eclat(ctx, BI.x + 34, BI.y, 30, .7); }
+    const cpt = (x, A, Z, vif) => {
+      ctx.save(); ctx.fillStyle = 'rgba(6,23,13,.92)'; ctx.beginPath(); ctx.roundRect(x - 54, 154, 108, 30, 5); ctx.fill();
+      if (vif) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6; ctx.stroke(); } ctx.restore();
+      ecritPeint(ctx, `A = ${A}   Z = ${Z}`, x, 175, 16, '#86efac');
+    };
+    cpt(BI.x, fait ? 208 : 212, fait ? 81 : 83, fait && !M.vu('emission'));
+    if (pe >= 1) cpt(AL.x1, 4, 2, !M.vu('soddy'));
+    if (!source) {
+      // 2-2 : la balance (Bi à gauche, Tl + α à droite : le plateau de droite remonte)
+      const pb = pv('balance'), phi = pb <= 0 ? 0 : PHI * (1 - Math.exp(-4 * pb) * Math.cos(9 * pb));
+      if (M.commence('balance')) balance(ctx, phi, (k, x, y) => {
+        if (k === 'g') R().grappe(ctx, x, y - 30, 83, 129, 2.1, 1);
+        else { R().grappe(ctx, x - 12, y - 30, 81, 127, 2.1, 1); R().alpha(ctx, x + 32, y - 9, 7, 1); }
+      });
+      const pg = pv('energie');
+      if (pg > 0 && pg < 1) { const cs = Math.cos(PHI), sn = Math.sin(PHI); eclat(ctx, PX + BRAS * cs, PY - BRAS * sn + FIL - 30, 20 + 70 * Math.sqrt(pg), .9 * Math.sin(Math.PI * pg)); }
+    } else {
+      // 2-3 : la source qui se vide (48 noyaux dessinés), le chrono, les compteurs et la courbe N_Bi(t)
+      const ps = pv('decroissance'), t = T1 * ps, f = 1 - Math.exp(-LAMBDA * t), nTl = Math.round(48 * f * 1.0001);
+      ctx.save(); ctx.fillStyle = 'rgba(15,23,42,.75)'; ctx.beginPath(); ctx.roundRect(28, 214, 150, 112, 8); ctx.fill(); ctx.strokeStyle = 'rgba(148,163,184,.5)'; ctx.stroke(); ctx.restore();
+      const tl = new Set(ORDRE.slice(0, nTl));
+      for (let i = 0; i < 48; i++) {
+        const x = 42 + (i % 8) * 17.5, y = 228 + Math.floor(i / 8) * 17;
+        const g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, 7);
+        if (tl.has(i)) { g.addColorStop(0, '#fed7aa'); g.addColorStop(.5, '#fb923c'); g.addColorStop(1, '#7c2d12'); }
+        else { g.addColorStop(0, '#ede9fe'); g.addColorStop(.5, '#a78bfa'); g.addColorStop(1, '#4c1d95'); }
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fill();
+      }
+      ctx.save(); ctx.fillStyle = '#06170d'; ctx.beginPath(); ctx.roundRect(28, 336, 150, 32, 5); ctx.fill(); ctx.restore();
+      ecritPeint(ctx, `t = ${fr(t, 1)} min`, 103, 358, 19, '#86efac', 'center', '600 19px Consolas, "Courier New", monospace');
+      const lcd = (y, s, col) => { ctx.save(); ctx.fillStyle = '#06170d'; ctx.beginPath(); ctx.roundRect(196, y, 190, 30, 5); ctx.fill(); ctx.restore(); ecritPeint(ctx, s, 206, y + 22, 17, col, 'left'); };
+      lcd(212, `N_Bi = ${sci(N0 * (1 - f))}`.replace('_Bi', ' Bi'), '#c4b5fd');
+      lcd(248, `N_Tl = ${sci(Math.max(N0 * f, 1))}`.replace('_Tl', ' Tl').replace('1,00·10⁰', '0'), '#fdba74');
+      if (ps > 0) {
+        const pts = []; for (let i = 0; i <= 60; i++) { const tt = t * i / 60; pts.push([gx(tt), gy(N0 * Math.exp(-LAMBDA * tt))]); }
+        ctx.save(); ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.6; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+        ctx.fillStyle = '#ede9fe'; ctx.beginPath(); ctx.arc(pts[60][0], pts[60][1], 4, 0, 7); ctx.fill(); ctx.restore();
+      }
+    }
+  });
+  borne(c, 30, 56, 330, 190);
+  c.repere('emission', 40, 56, 300, 134, 'le noyau ²¹²₈₃Bi éjecte une particule α et devient ²⁰⁸₈₁Tl');
+  if (!source) {
+    borne(c, PX - BRAS - DEMI - 6, PY - 50, PX + BRAS + DEMI + 6, PY + 130);
+    if (M.commence('balance')) {
+      c.texte('Bi', PX - BRAS, 396, { couleur: 'violet', taille: 16, align: 'center' });
+      c.texte('Tl + α', PX + BRAS, 396, { couleur: 'orange', taille: 16, align: 'center' });
+    }
+    c.repere('balance', PX - BRAS - DEMI, PY - 50, 2 * (BRAS + DEMI), 180, 'la balance : Bi pèse plus que Tl + α');
+  } else {
+    borne(c, 26, 206, 388, 400);
+    c.ligne(GB.x0, GB.y0, GB.x1 + 6, GB.y0, { largeur: 1.6, couleur: 'faible' }); c.ligne(GB.x0, GB.y0, GB.x0, GB.y1 - 8, { largeur: 1.6, couleur: 'faible' });
+    c.texte('t (min)', GB.x1 + 6, GB.y0 - 8, { couleur: 'faible', taille: 15, align: 'right' });
+    c.texte('N_Bi', GB.x0 + 6, GB.y1 - 2, { couleur: 'violet', taille: 15 });
+    c.repere('source', 26, 206, 362, 196, 'la source : les noyaux Bi (violets) deviennent Tl (orange) ; N_Bi(t)');
+    M.etape(c, 'decroissance', () => {
+      c.ligne(gx(T1), GB.y0, gx(T1), gy(N0 - N1), { couleur: 'jaune', largeur: 1.4, pointille: [4, 4] });
+      c.texte('t₁ = 15', gx(T1), GB.y0 + 20, { couleur: 'jaune', taille: 15, align: 'center' });
+    });
+  }
+  const X = 410;
+  M.etape(c, 'emission', () => { const px = c.noyaux('2-1 : [212,83]Bi → [208,81]Tl + ', X, 62, { couleur: 'blanc', taille: 19 }); c.nucleide('Y', 'A', 'Z', px, 62, { couleur: 'blanc', taille: 19, couleurAZ: 'jaune' }); });
+  M.etape(c, 'soddy', () => { c.texte('212 = 208 + A ; 83 = 81 + Z ⇒', X, 92, { couleur: 'blanc', taille: 17 }); c.noyaux('[4,2]He (α)', X + c.largeurTexte('212 = 208 + A ; 83 = 81 + Z ⇒ ', 17), 92, { couleur: 'blanc', taille: 17 }); });
+  M.etape(c, 'delta_m', () => {
+    c.texte('2-2 : Δm = m(Bi) − [m(Tl) + m(α)]', X, 132, { couleur: 'blanc', taille: 17 });
+    c.texte('Δm = 211,991286 − 211,984622 = 6,664·10⁻³ u', X, 158, { couleur: 'blanc', taille: 16 });
+  });
+  M.etape(c, 'energie', () => c.texte('E_lib = Δm × 931,5 ≈ 6,21 MeV', X, 186, { couleur: 'vert', taille: 18 }));
+  c.repere('energie', X - 6, 114, 344, 80, 'Δm = 6,664·10⁻³ u ; E_lib ≈ 6,21 MeV');
+  M.etape(c, 'lambda', () => {
+    c.texte('2-3 : N₀ − N₁ = N₀·e^{−λ·t₁}', X, 224, { couleur: 'blanc', taille: 17 });
+    c.texte('λ = ⟦1|t₁⟧·ln⟦N₀|N₀ − N₁⟧ ≈ 1,15·10⁻² min⁻¹', X, 266, { couleur: 'blanc', taille: 17 });
+  });
+  M.etape(c, 'demi_vie', () => c.texte('t½ = ⟦ln 2|λ⟧ ≈ 60,5 min', X, 314, { couleur: 'blanc', taille: 18 }));
+  M.etape(c, 'piege', () => c.texte('⚠ N₁ : Tl formés ; Bi restants : N₀ − N₁', X, 350, { couleur: 'rose', taille: 17 }));
+  M.etape(c, 'resultat', () => {
+    c.rect(X - 8, 364, 330, 42, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+    c.texte('E_lib ≈ 6,21 MeV ; t½ ≈ 60,5 min', X + 157, 392, { couleur: 'vert', taille: 19, align: 'center' });
+  });
+  c.repere('resultat', X - 8, 364, 330, 42, 'E_lib ≈ 6,21 MeV ; t½ ≈ 60,5 min');
+}
+
+/* ══════════════ Vue soufre ══════════════ */
+const TS = 87.4, A0 = 8e16, SEUIL = 1e8, TD = TS / Math.LN2 * Math.log(A0 / SEUIL);
+const GS = { x0: 60, x1: 370, y0: 386, y1: 250, tmax: 400, amax: 9 };
+const sx = t => GS.x0 + t / GS.tmax * (GS.x1 - GS.x0), sy = a => GS.y0 - a / GS.amax * (GS.y0 - GS.y1);
+/** Le jour affiché par le calendrier. */
+function jour() { if (M.commence('seuil')) return lerp(400, TD, Math.pow(pv('seuil'), 1.6)); return 400 * pv('courbe'); }
+function fut(ctx, x, y, w, h) {
+  const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#78716c'); g.addColorStop(.35, '#facc15'); g.addColorStop(.6, '#ca8a04'); g.addColorStop(1, '#57534e');
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x + w / 2 + 4, y + h + 3, w / 2, 6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 3; for (const k of [.22, .78]) { ctx.beginPath(); ctx.moveTo(x, y + h * k); ctx.lineTo(x + w, y + h * k); ctx.stroke(); }
+  ctx.fillStyle = '#e7e5e4'; ctx.beginPath(); ctx.ellipse(x + w / 2, y, w / 2, 7, 0, 0, 7); ctx.fill();
+  const cx = x + w / 2, cy = y + h / 2; ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fill();
+  for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 17, a - .5, a + .5); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function dessinerSoufre(c) {
+  const ctx = c.ctx;
+  c.texte('National 2026 N : stocker le soufre 35 jusqu’à 10⁸ Bq', 380, 24, { couleur: 'jaune', taille: 20, align: 'center' });
+  c.direct(() => {
+    const j = jour(), a = A0 * Math.exp(-Math.LN2 * j / TS), ok = a <= SEUIL * 1.0001 && M.vu('seuil');
+    ctx.save(); ctx.fillStyle = 'rgba(30,41,59,.55)'; ctx.fillRect(24, 44, 362, 168); ctx.strokeStyle = 'rgba(148,163,184,.35)'; ctx.strokeRect(24, 44, 362, 168); ctx.restore();
+    fut(ctx, 46, 82, 84, 112);
+    const tic = M.S.t * 13, clic = !ok && M.commence('stockage') && (Math.floor(tic) % 3 === 0);
+    if (M.commence('stockage') && !ok) for (let k = 0; k < 3; k++) { const u = (tic * .37 + k / 3) % 1; R().electron(ctx, 130 + u * 26, 132 + (k - 1) * 14 * u, 4, 1 - u); }
+    geiger(ctx, { x: 160, y: 132, w: 74, r: 10 }, { x: 236, y: 56, w: 142, h: 70 }, M.commence('stockage') ? sci(Math.max(a, 1e7), 1) + ' Bq' : '', clic, ok, 18);
+    const cx = 304, cy = 150, w = 70, h = 48;
+    ctx.save(); ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy, w, h, 3); ctx.fill();
+    ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy, w, 12, [3, 3, 0, 0]); ctx.fill(); ctx.restore();
+    ecritPeint(ctx, String(Math.round(j)), cx, cy + 40, 22, '#111827', 'center', '700 22px Consolas, "Courier New", monospace');
+    if (ok) ecritPeint(ctx, 'déchet ordinaire', 307, 144, 15, '#4ade80');
+    // la courbe a(t) de la figure (0 → 400 jours)
+    const pc = pv('courbe');
+    if (pc > 0) {
+      const tt = 400 * pc, pts = []; for (let i = 0; i <= 120; i++) { const t = tt * i / 120; pts.push([sx(t), sy(8 * Math.exp(-Math.LN2 * t / TS))]); }
+      ctx.save(); ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.6; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+    }
+  });
+  borne(c, 22, 42, 388, 214);
+  c.texte('jours', 344, 190, { couleur: 'faible', taille: 15 });
+  c.repere('stockage', 24, 44, 362, 168, 'le fût de soufre 35 devant le compteur Geiger ; le calendrier en jours');
+  // les axes de la figure
+  c.ligne(GS.x0, GS.y0, GS.x1 + 8, GS.y0, { largeur: 1.6, couleur: 'faible' }); c.ligne(GS.x0, GS.y0, GS.x0, GS.y1 - 10, { largeur: 1.6, couleur: 'faible' });
+  for (const a of [2, 4, 6, 8]) { c.ligne(GS.x0 - 4, sy(a), GS.x0 + 4, sy(a), { largeur: 1.4, couleur: 'faible' }); c.texte(String(a), GS.x0 - 8, sy(a) + 5, { couleur: 'faible', taille: 15, align: 'right' }); }
+  for (const t of [100, 200, 300, 400]) { c.ligne(sx(t), GS.y0 - 4, sx(t), GS.y0 + 4, { largeur: 1.4, couleur: 'faible' }); c.texte(String(t), sx(t), GS.y0 + 20, { couleur: 'faible', taille: 15, align: 'center' }); }
+  c.texte('a (10¹⁶ Bq)', GS.x0 + 8, GS.y1 - 4, { couleur: 'faible', taille: 15 });
+  c.texte('t (j)', GS.x0 - 6, GS.y0 + 20, { couleur: 'faible', taille: 15, align: 'right' });
+  c.repere('courbe', GS.x0, GS.y1 - 16, GS.x1 - GS.x0, GS.y0 - GS.y1 + 20, 'la courbe a(t) de la figure : a₀ = 8·10¹⁶ Bq');
+  M.etape(c, 'courbe', () => {
+    c.ligne(GS.x0, sy(8), sx(60), sy(8), { couleur: 'jaune', largeur: 1.4, pointille: [4, 4] });
+    c.texte('a₀ = 8·10¹⁶ Bq', sx(60) + 8, sy(8) + 5, { couleur: 'jaune', taille: 16 });
+  });
+  const X = 410;
+  M.etape(c, 'stockage', () => {
+    c.texte('a₀ = 8·10¹⁶ Bq (lu sur la figure)', X, 62, { couleur: 'blanc', taille: 17 });
+    c.texte('t½ = 87,4 jours ; seuil : 10⁸ Bq', X, 90, { couleur: 'blanc', taille: 17 });
+  });
+  M.etape(c, 'loi', () => c.texte('a(t) = a₀·e^{−λt} avec λ = ⟦ln 2|t½⟧', X, 134, { couleur: 'blanc', taille: 18 }));
+  M.etape(c, 'seuil', () => c.texte('a(t_d) = 10⁸ Bq ⇒ λ·t_d = ln⟦a₀|10⁸⟧', X, 184, { couleur: 'blanc', taille: 18 }));
+  M.etape(c, 'calcul', () => {
+    c.texte('t_d = ⟦t½|ln 2⟧·ln⟦a₀|10⁸⟧', X, 236, { couleur: 'blanc', taille: 18 });
+    c.texte('t_d = ⟦87,4|0,693⟧ × ln(8·10⁸) ≈ 2585 j', X, 288, { couleur: 'blanc', taille: 18 });
+  });
+  c.repere('calcul', X - 6, 210, 344, 100, 't_d = (t½/ln2)·ln(a₀/10⁸) ≈ 2585 jours');
+  M.etape(c, 'piege', () => c.texte('⚠ a₀ = 8·10¹⁶ : garder 10¹⁶ dans le ln', X, 330, { couleur: 'rose', taille: 17 }));
+  M.etape(c, 'resultat', () => {
+    c.rect(X - 8, 346, 300, 44, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+    c.texte('t_d ≈ 2585 jours ≈ 7 ans', X + 142, 375, { couleur: 'vert', taille: 20, align: 'center' });
+  });
+  c.repere('resultat', X - 8, 346, 300, 44, 't_d ≈ 2585 jours');
+}
+
+function dessiner(c) {
+  M.scene.cadre(53);
+  const v = M.S.vue;
+  if (v === 'tritium_2023n') dessinerTritium(c); else if (v === 'bismuth_2024r') dessinerBismuth(c); else dessinerSoufre(c);
+  return c.fin();
+}
+const ETAPES = {
+  tritium_2023n: [
+    { nom: 'noyau', anim: 1.5, motif: 'le noyau ³₁H : 1 proton, 2 neutrons (N = 2 > Z = 1)', bulle: 'Le noyau de tritium : un proton, deux neutrons.' },
+    { nom: 'transformation', anim: 3, motif: 'un neutron vibre puis devient proton : ¹₀n → ¹₁p + ⁰₋₁e', bulle: 'Un neutron se change en proton.' },
+    { nom: 'emission', anim: 2.4, motif: 'l’électron est éjecté et le compteur Geiger le détecte', bulle: 'L’électron part : le compteur Geiger le détecte.' },
+    { nom: 'equation', anim: .2, motif: '³₁H → ᴬ_Z X + ⁰₋₁e', bulle: 'L’équation, X inconnu.' },
+    { nom: 'conservation_A', anim: .2, motif: 'conservation de A : 3 = A + 0', bulle: 'On conserve le nombre de nucléons.' },
+    { nom: 'conservation_Z', anim: .2, motif: 'conservation de Z : 1 = Z + (−1)', bulle: 'On conserve le nombre de charge.' },
+    { nom: 'piege', anim: .2, motif: 'piège : l’électron s’écrit ⁰₋₁e', bulle: 'Attention au Z de l’électron.' },
+    { nom: 'resultat', anim: .2, motif: 'Z = 2 : ³₁H → ³₂He + ⁰₋₁e', bulle: 'Le noyau fils est l’hélium 3.' },
+  ],
+  bismuth_2024r: [
+    { nom: 'emission', anim: 3, motif: '²¹²₈₃Bi éjecte une particule α ; les compteurs passent à A = 208, Z = 81', bulle: 'Le bismuth éjecte une particule α.' },
+    { nom: 'soddy', anim: .2, motif: '212 = 208 + A, 83 = 81 + Z : A = 4, Z = 2, particule α', bulle: 'Les lois de Soddy.' },
+    { nom: 'balance', anim: 2.4, motif: 'la balance : Bi (211,991286 u) contre Tl + α : le plateau de droite remonte', bulle: 'Le noyau père pèse plus que les produits.' },
+    { nom: 'delta_m', anim: .2, motif: 'Δm = 6,664·10⁻³ u', bulle: 'La masse perdue.' },
+    { nom: 'energie', anim: 2.4, motif: 'E_lib = Δm × 931,5 ≈ 6,21 MeV (éclair)', bulle: 'Elle devient énergie libérée.' },
+    { nom: 'source', anim: .6, motif: 'la source de N₀ = 2,84·10²⁰ noyaux de bismuth', bulle: 'Une source de bismuth.' },
+    { nom: 'decroissance', anim: 5, motif: 'jusqu’à t₁ = 15 min : N_Tl = 4,48·10¹⁹ formés, N_Bi = N₀ − N₁ = 2,39·10²⁰ restants', bulle: 'Le chrono défile : des noyaux Bi deviennent Tl.' },
+    { nom: 'lambda', anim: .2, motif: 'N₀ − N₁ = N₀·e^(−λt₁) : λ ≈ 1,15·10⁻² min⁻¹', bulle: 'On isole λ.' },
+    { nom: 'demi_vie', anim: .2, motif: 't½ = ln2/λ ≈ 60,5 min', bulle: 'La demi-vie.' },
+    { nom: 'piege', anim: .2, motif: 'piège : N₁ compte les noyaux formés', bulle: 'N₁ : les noyaux formés, pas ceux qui restent.' },
+    { nom: 'resultat', anim: .2, motif: 'E_lib ≈ 6,21 MeV ; t½ ≈ 60,5 min', bulle: 'Les deux résultats.' },
+  ],
+  soufre_2026n: [
+    { nom: 'stockage', anim: 1.6, motif: 'le fût de soufre 35 devant le compteur Geiger : a₀ = 8·10¹⁶ Bq', bulle: 'Le fût de soufre 35 et le compteur Geiger.' },
+    { nom: 'courbe', anim: 4, motif: 'le calendrier défile jusqu’à 400 jours, l’activité chute, la courbe a(t) se trace', bulle: 'Les jours passent : l’activité diminue.' },
+    { nom: 'loi', anim: .2, motif: 'a(t) = a₀·e^(−λt), λ = ln2/t½', bulle: 'La loi de décroissance.' },
+    { nom: 'seuil', anim: 4.5, motif: 'le calendrier file jusqu’à 2585 jours : l’activité passe sous 10⁸ Bq, voyant vert « déchet ordinaire »', bulle: 'On attend que l’activité tombe à 10⁸ Bq.' },
+    { nom: 'calcul', anim: .2, motif: 't_d = (t½/ln2)·ln(a₀/10⁸) ≈ 2585 jours', bulle: 'Le calcul de la durée.' },
+    { nom: 'piege', anim: .2, motif: 'piège : la puissance de dix de a₀', bulle: 'Attention à 10¹⁶.' },
+    { nom: 'resultat', anim: .2, motif: 't_d ≈ 2585 jours ≈ 7 ans', bulle: 'Environ 2585 jours.' },
+  ],
+};
+const VUES = ['tritium_2023n', 'bismuth_2024r', 'soufre_2026n'];
+M = BanqueEtapes({
+  id: 'banque_radio_national_desintegrations', titre: 'National : désintégrations', vues: VUES,
+  titres: { tritium_2023n: 'Désintégration β⁻ du tritium (2023 N)', bismuth_2024r: 'Bismuth 212 : α, énergie, demi-vie (2024 R)', soufre_2026n: 'Stockage du soufre 35 (2026 N)' },
+  etapes: vue => ETAPES[vue], dessiner,
+  accueil: 'Lance la scène.', depart: () => 'Regarde le noyau…',
+  fin: () => ({ tritium_2023n: '³₁H → ³₂He + ⁰₋₁e.', bismuth_2024r: 'E_lib ≈ 6,21 MeV ; t½ ≈ 60,5 min.', soufre_2026n: 't_d ≈ 2585 jours ≈ 7 ans.' })[M.S.vue],
+  texte: 'Explications du national, radioactivité. Tritium (2023 N) : ³₁H → ᴬ_Z X + ⁰₋₁e, 3 = A + 0, 1 = Z + (−1), X = ³₂He. Bismuth 212 (2024 R) : ²¹²₈₃Bi → ²⁰⁸₈₁Tl + ⁴₂He, Δm = 6,664·10⁻³ u, E_lib ≈ 6,21 MeV ; N₀ = 2,84·10²⁰, N₁ = 4,484·10¹⁹ à 15 min, λ ≈ 1,15·10⁻² min⁻¹, t½ ≈ 60,5 min. Soufre 35 (2026 N) : a₀ = 8·10¹⁶ Bq, t½ = 87,4 j, seuil 10⁸ Bq, t_d ≈ 2585 jours.',
+  voir: M => { const fait = ETAPES[M.S.vue].map(e => e.nom).filter(n => M.vu(n)); return `Vue ${M.S.vue}. Étapes faites : ${fait.join(', ') || 'aucune'}.`; },
+  explications: {
+    tritium_2023n: [{ repere: 'noyau', texte: 'Un neutron devient proton.' }, { repere: 'conservations', texte: 'Conservation de A et de Z.' }, { repere: 'resultat', texte: 'Le noyau fils est l’hélium 3.' }],
+    bismuth_2024r: [{ repere: 'emission', texte: 'Émission α.' }, { repere: 'energie', texte: 'E_lib ≈ 6,21 MeV.' }, { repere: 'resultat', texte: 't½ ≈ 60,5 min.' }],
+    soufre_2026n: [{ repere: 'stockage', texte: 'L’activité baisse jour après jour.' }, { repere: 'calcul', texte: 't_d ≈ 2585 jours.' }],
+  },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

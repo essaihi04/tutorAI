@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : construire la courbe (2016 à 2020)</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Constructions à la craie des courbes des problèmes du national 2016 à 2020 : droite, asymptotes, points remarquables, puis la courbe calculée tracée d’un trait"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch2_derivation_etude_fonctions/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch2_derivation_etude_fonctions : la question « Construire (C) » de sept
+ * problèmes du national, dans l'ordre des résultats (droite, asymptotes, points remarquables, puis la courbe d'un trait).
+ * Les courbes sont CALCULÉES avec la fonction du sujet (backend/data/exams/mathematiques/<année>-<session>/exam.json) :
+ *   ?vue=c2016n  f(x) = 2x − 2 + e^{2x} − 4e^x ; (D) : y = 2x − 2 ; I(0 ; −5) ; (C) ∩ (D) en ln 4 ; f(α) = 0, α ≈ 1,36.
+ *   ?vue=c2016r  f(x) = 3 − 3x + 2(x + 1) ln x ; (T) : y = x − 1 ; I(1 ; 0) ; f(2) = −3 + 6 ln 2 ≈ 1,16 (unité 2 cm).
+ *   ?vue=c2017n  f(x) = x + (1 − 2/x) ln x ; (D) : y = x ; min (1 ; 1) ; (C) ∩ (D) : (1 ; 1), (2 ; 2) ; inflexion ≈ 2,45.
+ *   ?vue=c2017r  f(x) = x + 1 − (x² + 1)e^x ; (D) : y = x + 1 ; I₁(−3 ; −2,5), I₂(−1 ; −0,74) ; max O (unité 2 cm).
+ *   ?vue=c2018n  f(x) = (x² − x)e^{−x} + x ; (D) : y = x ; min O ; I₁(1 ; 1), I₂(4 ; 4,22).
+ *   ?vue=c2018r  f(x) = x − 1/2 + 1/(2x²) + (ln x / x)² ; (D) : y = x − 1/2 ; min (1 ; 1) ; (C) au-dessus de (D).
+ *   ?vue=c2020r  f(x) = (1 − x)e^{1 − x} − x² + 5x − 3 − 2 ln x ; f(1) = 1, f(2) ≈ 1,25, f(3) ≈ 0,5, f(4) ≈ −1,9, α ≈ 3,3.
+ */
+const { fr } = MathsTableau;
+const { tangente } = Lexique.maths;
+const LN = Math.log, EX = Math.exp;
+const XT = 410;   // colonne de l'écriture
+const W = (c, s, t) => { const tt = MathsTableau.tailleEcrite(c, t); return String(s).includes('⟦') ? c.largeurTexte(s, tt) : c._largeur(s, tt); };
+function cadreVert(c, s, x, y, t = 20, coul = 'vert') {
+  c.texte(s, x, y, { couleur: coul, taille: t });
+  const frac = s.includes('⟦'), h = frac ? t * 2.1 : t + 14, haut = frac ? y - t * 1.45 : y - t - 4;
+  c.rect(x - 8, haut, W(c, s, t) + 18, h, { couleur: coul, arrondi: 6, largeur: 1.6 });
+}
+/* La droite y = a·x + b, coupée au cadre du repère (aucun trait hors du repère). */
+function bornes(G, a, b) {
+  let x0 = G.xmin, x1 = G.xmax;
+  if (a !== 0) { const xa = (G.ymin - b) / a, xb = (G.ymax - b) / a; x0 = Math.max(x0, Math.min(xa, xb)); x1 = Math.min(x1, Math.max(xa, xb)); }
+  return [x0, x1];
+}
+function droite(c, G, a, b, o = {}) {
+  const [x0, x1] = bornes(G, a, b), p = o.part ?? 1, xe = x0 + (x1 - x0) * p;
+  c.ligne(G.X(x0), G.Y(a * x0 + b), G.X(xe), G.Y(a * xe + b), { couleur: o.couleur || 'blanc', largeur: o.largeur ?? 2, pointille: o.pointille, duree: o.duree });
+}
+const tangH = (c, G, x, y, demi = 30) => tangente(c, G, x, y, 0, { demi });
+/* L'axe des ordonnées repassé en rouge : asymptote verticale x = 0. */
+function axeRouge(c, G) { c.ligne(G.X(0), G.Y(G.ymin), G.X(0), G.Y(G.ymax), { couleur: 'rouge', largeur: 3.4 }); }
+
+MathsTableau.page({ net: true,
+  id: 'banque_ch2_national_constructions', titre: 'National — construire la courbe',
+  texte: 'La question « Construire (C) » de sept problèmes du national (2016 N et R, 2017 N et R, 2018 N et R, 2020 R) : la droite et les asymptotes d’abord, puis les points remarquables (extremums, points d’inflexion, intersections), puis la courbe calculée tracée d’un trait en respectant positions et branches infinies',
+  vues: {
+    /* ── 2016 normale, I.4.c ─────────────────────────────────────── */
+    c2016n: {
+      titre: '2016 N : (D) et (C_f), f(x) = 2x − 2 + e^{2x} − 4e^x',
+      dessiner(c, K) {
+        K.titre('2016 N — construire (D) et (C_f)');
+        const f = (x) => 2 * x - 2 + EX(2 * x) - 4 * EX(x), L4 = LN(4), AL = 1.3557;
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -3.2, xmax: 2.8, ymin: -8.6, ymax: 3.6,
+          gx: [[-2, '−2'], [-1, '−1'], [2, '2']], gy: [[-6, '−6'], [-4, '−4'], [-2, '−2'], [2, '2']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① (D) par (0 ; −2) et (1 ; 0)
+        c.pause(.3);
+        K.rond(G, 0, -2, true, 'blanc'); K.rond(G, 1, 0, true, 'blanc');
+        K.anime(1, (p) => droite(c, G, 2, -2, { part: p, duree: 0 }));
+        c.texte('(D)', G.X(2.2), G.Y(1.2), { couleur: 'blanc', taille: 18 });
+        let y = K.lignes(XT, 90, [{ t: '(D) : y = 2x − 2, asymptote en −∞', couleur: 'blanc', taille: 18, moment: 'droite' }], 34);
+        // ② I(0 ; −5) et sa tangente horizontale
+        c.pause(.3);
+        K.rond(G, 0, -5, true, 'jaune'); tangH(c, G, 0, -5, 34);
+        c.texte('I(0 ; −5)', G.X(0) + 10, G.Y(-5) + 24, { couleur: 'jaune', taille: 17 });
+        c.repere('inflexion', G.X(0) - 36, G.Y(-5) - 14, 120, 44, 'I(0 ; −5), tangente horizontale');
+        y = K.lignes(XT, y, [{ t: "I(0 ; −5) : inflexion, f'(0) = 0", couleur: 'jaune', taille: 18, moment: 'inflexion' }], 34);
+        // ③ (C_f) ∩ (D) en x = ln 4, puis α
+        c.pause(.3);
+        K.rond(G, L4, 2 * L4 - 2, true, 'jaune');
+        K.proj(G, L4, 2 * L4 - 2, { versY: false });
+        c.ligne(G.X(L4), G.Y(0), G.X(1.95), G.Y(-0.75), { couleur: 'faible', largeur: 1 });
+        c.texte('ln 4 ≈ 1,4', G.X(1.98), G.Y(-0.75) + 5, { couleur: 'jaune', taille: 16 });
+        y = K.lignes(XT, y, [{ t: '(C_f) ∩ (D) : x = ln 4 ≈ 1,4', couleur: 'jaune', taille: 18, moment: 'croisement' }], 34);
+        c.pause(.3);
+        K.rond(G, AL, 0, true, 'orange');
+        c.ligne(G.X(AL), G.Y(0), G.X(1.95), G.Y(-1.8), { couleur: 'faible', largeur: 1 });
+        c.texte('α ≈ 1,3', G.X(1.98), G.Y(-1.8) + 5, { couleur: 'orange', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'f(α) = 0, α ≈ 1,3', couleur: 'orange', taille: 18, moment: 'alpha' }], 34);
+        // ④ la courbe d'un trait
+        c.pause(.4);
+        K.anime(2.6, (p) => K.courbePart(G, f, O.xmin, 1.75, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(-0.6), G.Y(-6.6), { couleur: 'cyan', taille: 18 });
+        K.zone(G, f, (x) => 2 * x - 2, O.xmin, L4, { couleur: 'rouge', alpha: .12 });
+        K.zone(G, f, (x) => 2 * x - 2, L4, 1.55, { couleur: 'vert', alpha: .16 });
+        y = K.lignes(XT, y + 6, [
+          { t: '(C_f) sous (D) sur ]−∞ ; ln 4[', couleur: 'rouge', taille: 18 },
+          { t: 'au-dessus sur ]ln 4 ; +∞[', couleur: 'vert', taille: 18, moment: 'courbe' },
+          { t: '+∞ : branche parabolique (Oy)', couleur: 'blanc', taille: 18, pause: .3, moment: 'branche' },
+        ], 32);
+        c.pause(.4);
+        c.texte('⚠ en (0 ; −5) : tangente horizontale', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        c.texte('et la concavité change', XT + 22, y + 40, { couleur: 'rose', taille: 17, max: 320 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère : x de −3,2 à 2,8, y de −8,6 à 3,6.',
+        droite: 'La droite (D) : y = 2x − 2 tracée par (0 ; −2) et (1 ; 0), asymptote en −∞.',
+        inflexion: 'Le point I(0 ; −5) s’allume avec un petit segment horizontal orange : f′(0) = 0.',
+        croisement: 'Sur (D), le point d’abscisse ln 4 ≈ 1,4 s’allume : (C_f) y coupe (D).',
+        alpha: 'Le point (α ; 0), α ≈ 1,3, s’allume sur l’axe des abscisses.',
+        courbe: '(C_f) se trace de gauche à droite, collée sous (D) en −∞ (zone rouge), passe par (0 ; −5), traverse (D) en ln 4 puis passe au-dessus (zone verte).',
+        branche: 'Écrit : en +∞, branche parabolique de direction (Oy) ; la courbe monte presque verticalement.',
+        piege: 'En rose : en (0 ; −5), tangente horizontale et changement de concavité.',
+      },
+      motifs: { droite: 'la droite (D)', inflexion: 'le point I(0 ; −5)', croisement: '(C_f) coupe (D) en ln 4', alpha: 'α ≈ 1,3', courbe: 'la courbe tracée' },
+      finale: '(D) : y = 2x − 2 ; (C_f) sous (D) avant ln 4, au-dessus après ; I(0 ; −5) ; α ≈ 1,3 ; branche parabolique (Oy).',
+    },
+
+    /* ── 2016 rattrapage, II.4.c ─────────────────────────────────── */
+    c2016r: {
+      titre: '2016 R : (T) et (C), f(x) = 3 − 3x + 2(x + 1) ln x',
+      dessiner(c, K) {
+        K.titre('2016 R — construire (T) et (C), unité 2 cm');
+        const f = (x) => 3 - 3 * x + 2 * (x + 1) * LN(x), f2 = -3 + 6 * LN(2);
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -0.5, xmax: 3.3, ymin: -3.6, ymax: 3.4,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① (T) : y = x − 1
+        c.pause(.3);
+        K.rond(G, 0, -1, true, 'blanc'); K.rond(G, 1, 0, true, 'blanc');
+        K.anime(1, (p) => droite(c, G, 1, -1, { part: p, duree: 0, couleur: 'orange' }));
+        c.texte('(T)', G.X(2.55), G.Y(1.1), { couleur: 'orange', taille: 18 });
+        let y = K.lignes(XT, 90, [{ t: '(T) : y = x − 1, par (0 ; −1) et (1 ; 0)', couleur: 'orange', taille: 18, moment: 'tangente' }], 34);
+        // ② l'axe des ordonnées : asymptote verticale
+        c.pause(.3);
+        axeRouge(c, G);
+        y = K.lignes(XT, y, [{ t: 'x = 0 : asymptote verticale (II.1)', couleur: 'rouge', taille: 18, moment: 'asymptote' }], 34);
+        // ③ I(1 ; 0) et f(2)
+        c.pause(.3);
+        K.rond(G, 1, 0, true, 'jaune');
+        c.texte('I', G.X(1) - 4, G.Y(0) + 24, { couleur: 'jaune', taille: 18 });
+        c.pause(.3);
+        K.rond(G, 2, f2, true, 'jaune'); K.proj(G, 2, f2);
+        c.texte('(2 ; −3 + 6 ln 2)', G.X(2) + 10, G.Y(f2) + 24, { couleur: 'jaune', taille: 16 });
+        y = K.lignes(XT, y, [
+          { t: 'I(1 ; 0) : point d’inflexion', couleur: 'jaune', taille: 18, moment: 'point_I' },
+          { t: 'f(2) = −3 + 6 ln 2 ≈ 1,16', couleur: 'jaune', taille: 18, moment: 'point_2' },
+        ], 34);
+        // ④ la courbe d'un trait
+        c.pause(.4);
+        K.anime(2.6, (p) => K.courbePart(G, f, 0.035, O.xmax, p, { couleur: 'cyan' }));
+        K.zone(G, f, (x) => x - 1, 0.12, 1, { couleur: 'rouge', alpha: .16 });
+        K.zone(G, f, (x) => x - 1, 1, 3.1, { couleur: 'vert', alpha: .16 });
+        c.texte('(C)', G.X(0.32), G.Y(-3.1), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y + 6, [
+          { t: '(C) monte le long de l’axe depuis −∞', couleur: 'cyan', taille: 18 },
+          { t: 'sous (T) avant I, au-dessus après', couleur: 'blanc', taille: 18, moment: 'courbe' },
+          { t: '+∞ : branche parabolique (Oy)', couleur: 'blanc', taille: 18, pause: .3, moment: 'branche' },
+        ], 32);
+        c.pause(.4);
+        c.texte('⚠ en I, (C) traverse (T) : elle ne fait', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        c.texte('pas que la toucher', XT + 22, y + 40, { couleur: 'rose', taille: 17, max: 320 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère (unité 2 cm) : x de −0,5 à 3,3, y de −3,6 à 3,4.',
+        tangente: 'La tangente (T) : y = x − 1, en orange, tracée par (0 ; −1) et (1 ; 0).',
+        asymptote: 'L’axe des ordonnées s’allume en rouge : asymptote verticale x = 0 (II.1).',
+        point_I: 'Le point d’inflexion I(1 ; 0) s’allume.',
+        point_2: 'Le point (2 ; −3 + 6 ln 2) ≈ (2 ; 1,16) s’allume, avec ses projections.',
+        courbe: '(C) se trace de gauche à droite : elle monte depuis −∞ le long de l’axe, sous (T) avant I (zone rouge), traverse (T) en I, au-dessus après (zone verte).',
+        branche: 'Écrit : en +∞, branche parabolique de direction (Oy).',
+        piege: 'En rose : au point d’inflexion, la courbe traverse sa tangente.',
+      },
+      motifs: { tangente: 'la tangente (T)', asymptote: 'l’asymptote x = 0', point_I: 'le point I(1 ; 0)', courbe: 'la courbe tracée' },
+      finale: '(C) monte de −∞ le long de l’axe, sous (T) avant I(1 ; 0), au-dessus après, branche parabolique (Oy).',
+    },
+
+    /* ── 2017 normale, II.5 ──────────────────────────────────────── */
+    c2017n: {
+      titre: '2017 N : (D) et (C), f(x) = x + (1 − 2/x) ln x',
+      dessiner(c, K) {
+        K.titre('2017 N — construire (D) et (C)');
+        const f = (x) => x + (1 - 2 / x) * LN(x), XI = 2.45;
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -0.5, xmax: 6.5, ymin: -0.5, ymax: 6.5,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① (D) : y = x
+        c.pause(.3);
+        K.anime(1, (p) => droite(c, G, 1, 0, { part: p, duree: 0 }));
+        c.texte('(D)', G.X(5.6), G.Y(5.15), { couleur: 'blanc', taille: 18 });
+        let y = K.lignes(XT, 90, [{ t: '(D) : y = x', couleur: 'blanc', taille: 18, moment: 'droite' }], 34);
+        // ② asymptote verticale : un morceau de (C) descend le long de l'axe
+        c.pause(.3);
+        axeRouge(c, G);
+        K.anime(1, (p) => K.courbePart(G, f, 0.27, 0.75, p, { couleur: 'cyan' }));
+        y = K.lignes(XT, y, [{ t: 'x = 0 : asymptote verticale (II.1)', couleur: 'rouge', taille: 18, moment: 'asymptote' }], 34);
+        // ③ le minimum (1 ; 1), tangente horizontale
+        c.pause(.3);
+        K.rond(G, 1, 1, true, 'jaune'); tangH(c, G, 1, 1, 28);
+        y = K.lignes(XT, y, [{ t: 'minimum : f(1) = 1, tangente horizontale', couleur: 'jaune', taille: 18, moment: 'minimum' }], 34);
+        // ④ les deux points communs avec (D)
+        c.pause(.3);
+        K.rond(G, 2, 2, true, 'jaune');
+        c.texte('(1 ; 1)', G.X(1) + 8, G.Y(1) + 24, { couleur: 'jaune', taille: 16 });
+        c.texte('(2 ; 2)', G.X(2) + 10, G.Y(2) + 22, { couleur: 'jaune', taille: 16 });
+        y = K.lignes(XT, y, [{ t: '(C) ∩ (D) : (1 ; 1) et (2 ; 2) (II.4.b)', couleur: 'jaune', taille: 18, moment: 'intersections' }], 34);
+        // ⑤ le point d'inflexion
+        c.pause(.3);
+        const xi = G.X(XI), yi = G.Y(f(XI));
+        c.ligne(xi - 7, yi - 7, xi + 7, yi + 7, { couleur: 'violet', largeur: 2.4 }); c.ligne(xi - 7, yi + 7, xi + 7, yi - 7, { couleur: 'violet', largeur: 2.4 });
+        c.texte('inflexion', xi + 10, yi + 26, { couleur: 'violet', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'inflexion : 2,4 < x < 2,5', couleur: 'violet', taille: 18, moment: 'inflexion' }], 34);
+        // ⑥ la courbe se prolonge
+        c.pause(.4);
+        K.anime(2.4, (p) => K.courbePart(G, f, 0.75, O.xmax, p, { couleur: 'cyan' }));
+        K.zone(G, f, (x) => x, 1, 2, { couleur: 'rouge', alpha: .3 });
+        c.texte('(C)', G.X(0.55), G.Y(5.6), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y + 6, [
+          { t: 'sur [1 ; 2] : (C) sous (D)', couleur: 'rouge', taille: 18 },
+          { t: '+∞ : branche parabolique de direction (D)', couleur: 'blanc', taille: 18, moment: 'courbe' },
+        ], 32);
+        c.pause(.4);
+        c.texte('⚠ (D) n’est pas asymptote : f(x) − x → +∞', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère orthonormé : x et y de −0,5 à 6,5.',
+        droite: 'La droite (D) : y = x en blanc.',
+        asymptote: 'L’axe des ordonnées s’allume en rouge (asymptote verticale) ; un morceau de (C) descend le long de cet axe.',
+        minimum: 'Le point (1 ; f(1)) = (1 ; 1) apparaît avec une petite tangente horizontale orange.',
+        intersections: 'Les deux points communs à (C) et (D), (1 ; 1) et (2 ; 2), s’allument.',
+        inflexion: 'Une croix violette marque le point d’inflexion, d’abscisse entre 2,4 et 2,5.',
+        courbe: 'La courbe se prolonge : sous (D) entre 1 et 2 (zone rouge), puis au-dessus de (D) en s’en écartant, avec une pente qui tend vers 1.',
+        piege: 'En rose : (D) n’est pas asymptote, f(x) − x → +∞.',
+      },
+      motifs: { asymptote: 'l’asymptote x = 0', minimum: 'le minimum (1 ; 1)', intersections: 'les points (1 ; 1) et (2 ; 2)', inflexion: 'le point d’inflexion' },
+      finale: '(C) descend le long de l’axe, minimum (1 ; 1), sous (D) sur [1 ; 2], inflexion vers 2,45, branche parabolique de direction (D).',
+    },
+
+    /* ── 2017 rattrapage, II.4 ───────────────────────────────────── */
+    c2017r: {
+      titre: '2017 R : (D) et (C_f), f(x) = x + 1 − (x² + 1)e^x',
+      dessiner(c, K) {
+        K.titre('2017 R — construire (D) et (C_f), unité 2 cm');
+        const f = (x) => x + 1 - (x * x + 1) * EX(x);
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -5.4, xmax: 1.4, ymin: -4.6, ymax: 1.8,
+          gx: [[-5, '−5'], [-4, '−4'], [-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1']], gy: [[-4, '−4'], [-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① (D) : y = x + 1
+        c.pause(.3);
+        K.rond(G, -1, 0, true, 'blanc'); K.rond(G, 0, 1, true, 'blanc');
+        K.anime(1, (p) => droite(c, G, 1, 1, { part: p, duree: 0 }));
+        c.texte('(D)', G.X(-4.9), G.Y(-3.0), { couleur: 'blanc', taille: 18 });
+        let y = K.lignes(XT, 90, [{ t: '(D) : y = x + 1, asymptote en −∞', couleur: 'blanc', taille: 18, moment: 'droite' }], 34);
+        // ② (C_f) arrive de la gauche juste sous (D)
+        c.pause(.3);
+        K.anime(1.2, (p) => K.courbePart(G, f, O.xmin, -3, p, { couleur: 'cyan' }));
+        y = K.lignes(XT, y, [{ t: '−∞ : (C_f) juste sous (D)', couleur: 'cyan', taille: 18, moment: 'gauche' }], 34);
+        // ③ ④ les deux points d'inflexion
+        c.pause(.3);
+        K.rond(G, -3, f(-3), true, 'violet');
+        c.texte('I_1(−3 ; −2,5)', G.X(-3) + 8, G.Y(f(-3)) + 26, { couleur: 'violet', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'I_1(−3 ; −2,5) : inflexion', couleur: 'violet', taille: 18, moment: 'inflexion_1' }], 34);
+        K.anime(1, (p) => K.courbePart(G, f, -3, -1, p, { couleur: 'cyan' }));
+        K.rond(G, -1, f(-1), true, 'violet');
+        c.texte('I_2(−1 ; −0,75)', G.X(-1) - 128, G.Y(f(-1)) + 4, { couleur: 'violet', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'I_2(−1 ; −0,75) : inflexion', couleur: 'violet', taille: 18, moment: 'inflexion_2' }], 34);
+        // ⑤ le sommet O, tangente horizontale
+        c.pause(.3);
+        K.anime(.8, (p) => K.courbePart(G, f, -1, 0, p, { couleur: 'cyan' }));
+        K.rond(G, 0, 0, true, 'jaune'); tangH(c, G, 0, 0, 30);
+        y = K.lignes(XT, y, [{ t: 'maximum : f(0) = 0, tangente horizontale', couleur: 'jaune', taille: 18, moment: 'sommet' }], 34);
+        // ⑥ la courbe plonge
+        c.pause(.3);
+        K.anime(1.2, (p) => K.courbePart(G, f, 0, 1.2, p, { couleur: 'cyan' }));
+        c.texte('(C_f)', G.X(-0.8), G.Y(-1.9), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y + 6, [
+          { t: '+∞ : branche parabolique (Oy) vers le bas', couleur: 'blanc', taille: 18 },
+          { t: '(C_f) toujours sous (D)', couleur: 'cyan', taille: 18, moment: 'plonge' },
+        ], 32);
+        c.pause(.4);
+        c.texte('⚠ unité 2 cm : une unité = 2 carreaux de 1 cm', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère orthonormé (unité 2 cm) : x de −5,4 à 1,4, y de −4,6 à 1,8.',
+        droite: 'La droite (D) : y = x + 1 tracée par (−1 ; 0) et (0 ; 1).',
+        gauche: 'Un morceau de (C_f) arrive de la gauche juste sous (D).',
+        inflexion_1: 'Le point d’inflexion I₁(−3 ; −2,5) s’allume en violet, la courbe le traverse.',
+        inflexion_2: 'Le point d’inflexion I₂(−1 ; −0,75) s’allume.',
+        sommet: 'Le sommet O(0 ; 0) apparaît avec une tangente horizontale.',
+        plonge: 'La courbe redescend et plonge verticalement (branche parabolique de direction (Oy)), toujours sous (D).',
+        piege: 'En rose : l’unité est 2 cm.',
+      },
+      motifs: { gauche: 'la courbe sous (D) en −∞', inflexion_1: 'I₁(−3 ; −2,5)', inflexion_2: 'I₂(−1 ; −0,75)', sommet: 'le sommet O', plonge: 'la branche qui plonge' },
+      finale: '(C_f) sous (D), inflexions en −3 et −1, maximum en O, branche parabolique (Oy) vers le bas.',
+    },
+
+    /* ── 2018 normale, II.5 ──────────────────────────────────────── */
+    c2018n: {
+      titre: '2018 N : (D) et (C), f(x) = (x² − x)e^{−x} + x',
+      dessiner(c, K) {
+        K.titre('2018 N — construire (D) et (C)');
+        const f = (x) => (x * x - x) * EX(-x) + x;
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -1.6, xmax: 7.2, ymin: -1.2, ymax: 7.6,
+          gx: [[-1, '−1'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① (D) : y = x
+        c.pause(.3);
+        K.anime(1, (p) => droite(c, G, 1, 0, { part: p, duree: 0 }));
+        c.texte('(D)', G.X(6.3), G.Y(5.7), { couleur: 'blanc', taille: 18 });
+        let y = K.lignes(XT, 90, [{ t: '(D) : y = x, asymptote en +∞', couleur: 'blanc', taille: 18, moment: 'droite' }], 34);
+        // ② O, minimum, tangente horizontale
+        c.pause(.3);
+        K.rond(G, 0, 0, true, 'jaune'); tangH(c, G, 0, 0, 26);
+        y = K.lignes(XT, y, [{ t: "O(0 ; 0) : minimum, f'(0) = 0", couleur: 'jaune', taille: 18, moment: 'minimum' }], 34);
+        // ③ ④ les points d'inflexion
+        c.pause(.3);
+        K.rond(G, 1, 1, true, 'violet');
+        c.texte('I_1(1 ; 1)', G.X(1) + 10, G.Y(1) + 24, { couleur: 'violet', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'I_1(1 ; f(1)) = (1 ; 1), sur (D)', couleur: 'violet', taille: 18, moment: 'inflexion_1' }], 34);
+        c.pause(.3);
+        K.rond(G, 4, f(4), true, 'violet');
+        c.texte('I_2(4 ; 4,2)', G.X(4) + 10, G.Y(f(4)) + 26, { couleur: 'violet', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'I_2(4 ; f(4)) ≈ (4 ; 4,2)', couleur: 'violet', taille: 18, moment: 'inflexion_2' }], 34);
+        // ⑤ la branche gauche monte verticalement
+        c.pause(.3);
+        K.anime(1.1, (p) => K.courbePart(G, f, 0, -1.4, p, { couleur: 'cyan' }));
+        y = K.lignes(XT, y, [{ t: '−∞ : branche parabolique (Oy)', couleur: 'cyan', taille: 18, moment: 'branche' }], 34);
+        // ⑥ la courbe de 0 vers +∞
+        c.pause(.3);
+        K.anime(2.4, (p) => K.courbePart(G, f, 0, O.xmax, p, { couleur: 'cyan' }));
+        K.zone(G, f, (x) => x, 0, 1, { couleur: 'rouge', alpha: .35 });
+        K.zone(G, f, (x) => x, 1, O.xmax, { couleur: 'vert', alpha: .16 });
+        c.texte('(C)', G.X(-1.5), G.Y(2.9), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y + 6, [
+          { t: 'sous (D) sur [0 ; 1], au-dessus ailleurs', couleur: 'blanc', taille: 18 },
+          { t: 'puis (C) se colle à (D) en +∞', couleur: 'cyan', taille: 18, moment: 'courbe' },
+        ], 32);
+        c.pause(.4);
+        c.texte('⚠ en x = 0 et x = 1, (C) coupe (D)', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère orthonormé (unité 1 cm) : x de −1,6 à 7,2, y de −1,2 à 7,6.',
+        droite: 'La droite (D) : y = x.',
+        minimum: 'Le point O(0 ; 0) s’allume avec une petite tangente horizontale : f′(0) = 0.',
+        inflexion_1: 'Le point d’inflexion I₁(1 ; 1), sur (D), s’allume.',
+        inflexion_2: 'Le point d’inflexion I₂(4 ; ≈ 4,2) s’allume.',
+        branche: 'La branche gauche monte verticalement depuis O : branche parabolique de direction (Oy) en −∞.',
+        courbe: '(C) se trace de O vers la droite : sous (D) entre 0 et 1 (zone rouge), au-dessus après (zone verte), change de courbure en I₁ et I₂ puis se colle à (D).',
+        piege: 'En rose : en x = 0 et x = 1, (C) coupe (D).',
+      },
+      motifs: { minimum: 'le minimum O', inflexion_1: 'I₁(1 ; 1)', inflexion_2: 'I₂(4 ; 4,2)', branche: 'la branche en −∞', courbe: 'la courbe tracée' },
+      finale: '(C) : branche (Oy) en −∞, minimum O, sous (D) sur [0 ; 1], inflexions en 1 et 4, asymptote (D) en +∞.',
+    },
+
+    /* ── 2018 rattrapage, II.4 ───────────────────────────────────── */
+    c2018r: {
+      titre: '2018 R : (D) et (C), f(x) = x − 1/2 + 1/(2x²) + (ln x / x)²',
+      dessiner(c, K) {
+        K.titre('2018 R — construire (D) et (C)');
+        const f = (x) => x - 0.5 + 1 / (2 * x * x) + (LN(x) / x) ** 2, D = (x) => x - 0.5;
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -0.6, xmax: 5.2, ymin: -1, ymax: 5.4,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① l'axe des ordonnées
+        c.pause(.3);
+        axeRouge(c, G);
+        let y = K.lignes(XT, 90, [{ t: 'x = 0 : asymptote verticale (II.2)', couleur: 'rouge', taille: 18, moment: 'asymptote' }], 34);
+        // ② (D)
+        c.pause(.3);
+        K.rond(G, 0, -0.5, true, 'blanc'); K.rond(G, 1, 0.5, true, 'blanc');
+        K.anime(1, (p) => droite(c, G, 1, -0.5, { part: p, duree: 0 }));
+        c.texte('(D)', G.X(4.55), G.Y(3.45), { couleur: 'blanc', taille: 18 });
+        y = K.lignes(XT, y, [{ t: '(D) : y = x − ⟦1|2⟧ par (0 ; −⟦1|2⟧) et (1 ; ⟦1|2⟧)', couleur: 'blanc', taille: 18, moment: 'droite', inter: 44 }], 34);
+        // ③ le minimum (1 ; 1)
+        c.pause(.3);
+        K.rond(G, 1, 1, true, 'jaune'); tangH(c, G, 1, 1, 28);
+        c.texte('(1 ; 1)', G.X(1) + 4, G.Y(1.8), { couleur: 'jaune', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'minimum : f(1) = 1, tangente horizontale', couleur: 'jaune', taille: 18, moment: 'minimum' }], 34);
+        // ④ de 0⁺ vers 1, ⑤ de 1 vers +∞
+        c.pause(.3);
+        K.anime(1.2, (p) => K.courbePart(G, f, 0.36, 1, p, { couleur: 'cyan' }));
+        y = K.lignes(XT, y, [{ t: 'décroissante sur ]0 ; 1]', couleur: 'cyan', taille: 18, moment: 'descend' }], 34);
+        K.anime(1.6, (p) => K.courbePart(G, f, 1, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(0.6), G.Y(4.7), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y, [{ t: 'croissante sur [1 ; +∞[', couleur: 'cyan', taille: 18, moment: 'monte' }], 34);
+        // ⑥ le segment vert : (C) au-dessus de (D), l'écart fond
+        c.pause(.3);
+        K.anime(2.2, (p) => {
+          const x = 1.3 + 3.6 * p;
+          c.ligne(G.X(x), G.Y(D(x)), G.X(x), G.Y(f(x)), { couleur: 'vert', largeur: 3.4 });
+        });
+        c.ligne(G.X(1.3), G.Y(D(1.3)), G.X(1.3), G.Y(f(1.3)), { couleur: 'vert', largeur: 2, duree: .05 });
+        y = K.lignes(XT, y + 6, [{ t: '(C) au-dessus de (D) (II.1.c), l’écart → 0', couleur: 'vert', taille: 18, moment: 'ecart' }], 34);
+        c.pause(.4);
+        c.texte('⚠ unité 1 cm ; (C) ne coupe jamais (D)', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère orthonormé (unité 1 cm) : x de −0,6 à 5,2, y de −1 à 5,4.',
+        asymptote: 'L’axe des ordonnées s’allume en rouge : asymptote verticale (II.2).',
+        droite: '(D) : y = x − 1/2 tracée par (0 ; −1/2) et (1 ; 1/2).',
+        minimum: 'Le minimum (1 ; f(1)) = (1 ; 1) s’allume avec une tangente horizontale.',
+        descend: '(C) se trace de 0⁺ vers 1 en descendant le long de l’axe.',
+        monte: '(C) se trace de 1 vers +∞ en montant, au-dessus de (D).',
+        ecart: 'Un segment vertical vert entre (D) et (C) glisse vers la droite : (C) reste au-dessus de (D) et l’écart fond en +∞.',
+        piege: 'En rose : unité 1 cm, (C) ne coupe jamais (D).',
+      },
+      motifs: { asymptote: 'l’asymptote x = 0', droite: 'la droite (D)', minimum: 'le minimum (1 ; 1)', ecart: 'l’écart qui fond' },
+      finale: '(C) descend de l’axe jusqu’au minimum (1 ; 1), remonte au-dessus de (D) et s’en rapproche en +∞.',
+    },
+
+    /* ── 2020 rattrapage, II.5 ───────────────────────────────────── */
+    c2020r: {
+      titre: '2020 R : (C), f(x) = (1 − x)e^{1 − x} − x² + 5x − 3 − 2 ln x',
+      dessiner(c, K) {
+        K.titre('2020 R — construire (C), unité 2 cm');
+        const f = (x) => (1 - x) * EX(1 - x) - x * x + 5 * x - 3 - 2 * LN(x), AL = 3.297;
+        const O = { x0: 40, y0: 70, w: 340, h: 320, xmin: -0.4, xmax: 4.6, ymin: -2.6, ymax: 4.8,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4']], gy: [[-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3'], [4, '4']] };
+        const G = K.axes(O); K.marque('repere');
+        // ① asymptote verticale
+        c.pause(.3);
+        axeRouge(c, G);
+        let y = K.lignes(XT, 90, [{ t: 'x = 0 : asymptote verticale (II.1)', couleur: 'rouge', taille: 18, moment: 'asymptote' }], 34);
+        // ② (1 ; f(1)) et (2 ; 1,25), tangentes horizontales
+        c.pause(.3);
+        K.rond(G, 1, f(1), true, 'jaune'); tangH(c, G, 1, f(1), 26);
+        c.texte('(1 ; 1)', G.X(1) - 24, G.Y(1) + 28, { couleur: 'jaune', taille: 16 });
+        c.pause(.2);
+        K.rond(G, 2, f(2), true, 'jaune'); tangH(c, G, 2, f(2), 26);
+        c.texte('(2 ; 1,25)', G.X(2) - 20, G.Y(f(2)) - 14, { couleur: 'jaune', taille: 16 });
+        y = K.lignes(XT, y, [{ t: "f'(1) = f'(2) = 0 : tangentes horizontales", couleur: 'jaune', taille: 18, moment: 'tangentes' }], 34);
+        // ③ (3 ; 0,5), α, (4 ; −1,9)
+        c.pause(.3);
+        K.rond(G, 3, f(3), true, 'blanc');
+        c.texte('(3 ; 0,5)', G.X(3) + 10, G.Y(f(3)) - 10, { couleur: 'blanc', taille: 16 });
+        c.pause(.2);
+        K.rond(G, AL, 0, true, 'orange');
+        c.texte('α', G.X(AL) + 6, G.Y(0) + 22, { couleur: 'orange', taille: 18 });
+        c.pause(.2);
+        K.rond(G, 4, f(4), true, 'blanc');
+        c.texte('(4 ; −1,9)', G.X(4) - 92, G.Y(f(4)) + 6, { couleur: 'blanc', taille: 16 });
+        y = K.lignes(XT, y, [{ t: 'f(3) ≈ 0,5 ; f(4) ≈ −1,9 ; 3 < α < 4', couleur: 'blanc', taille: 18, moment: 'points' }], 34);
+        // ④ la branche parabolique
+        c.pause(.3);
+        c.fleche(G.X(4.45), G.Y(-1.2), G.X(4.45), G.Y(-2.45), { couleur: 'orange', largeur: 2.2 });
+        y = K.lignes(XT, y, [{ t: '+∞ : branche parabolique (Oy) (II.2.b)', couleur: 'orange', taille: 18, moment: 'branche' }], 34);
+        // ⑤ la courbe d'un trait
+        c.pause(.4);
+        K.anime(3, (p) => K.courbePart(G, f, 0.04, O.xmax, p, { couleur: 'cyan' }));
+        c.texte('(C)', G.X(0.35), G.Y(4.2), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y + 6, [
+          { t: 'descend de l’asymptote jusqu’à (1 ; 1),', couleur: 'cyan', taille: 18 },
+          { t: 'remonte jusqu’à (2 ; 1,25),', couleur: 'cyan', taille: 18 },
+          { t: 'redescend en passant par α', couleur: 'cyan', taille: 18, moment: 'courbe' },
+        ], 30);
+        c.pause(.4);
+        c.texte('⚠ en 1 et 2 : tangente horizontale, pas une pointe', XT, y + 14, { couleur: 'rose', taille: 17, max: 340 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère (unité 2 cm) : x de −0,4 à 4,6, y de −2,6 à 4,8.',
+        asymptote: 'L’axe des ordonnées s’épaissit en rouge : asymptote verticale x = 0 (II.1).',
+        tangentes: 'Les points (1 ; f(1)) = (1 ; 1) et (2 ; 1,25) s’allument avec de petits segments horizontaux (f′ = 0).',
+        points: 'Les points (3 ; 0,5) et (4 ; −1,9) s’allument, et α entre 3 et 4 sur l’axe des abscisses.',
+        branche: 'Une flèche orange vers le bas, à droite : branche parabolique de direction (Oy) (II.2.b).',
+        courbe: 'La courbe se trace d’un trait : elle descend depuis l’asymptote jusqu’en (1 ; 1), remonte jusqu’en (2 ; 1,25), puis redescend en passant par α et plonge.',
+        piege: 'En rose : en 1 et 2, tangente horizontale, pas une pointe.',
+      },
+      motifs: { asymptote: 'l’asymptote x = 0', tangentes: 'les deux tangentes horizontales', points: 'les points (3 ; 0,5), α, (4 ; −1,9)', courbe: 'la courbe tracée' },
+      finale: '(C) descend de l’asymptote x = 0 à (1 ; 1), remonte à (2 ; 1,25), redescend par α ≈ 3,3 et plonge (branche (Oy)).',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2019 N : f(x) = x + 1/2 − ln x + (1/2)(ln x)²</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie du problème du national 2019 normale : factorisation par ln x, limite de f en +∞, signe de (x − 1) + ln x, dérivée de f"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch5_fonctions_ln : scènes du problème du national 2019 normale,
+ * demandées par les explications préparées (backend/data/explications_examens/maths/mathematiques_2019_normale.json).
+ * Courbes CALCULÉES : f(x) = x + 1/2 − ln x + (1/2)(ln x)² = x + 1/2 + ((1/2) ln x − 1) ln x ; g(x) = (x − 1) + ln x.
+ * Vues : ?vue=factorise (question 2.a), limite_plus (2.b), signe_g (3.a), derivee (3.b).
+ * Valeurs contrôlées : ln x : 2,30 ; 4,61 ; 6,91 et (1/2) ln x − 1 : 0,15 ; 1,30 ; 2,45 pour x = 10 ; 100 ; 1000 ;
+ * produit : 0,35 ; 6 ; 16,95. f(20) ≈ 21,99. g(1) = 0, g croissante (g’(x) = 1 + 1/x).
+ * Couleurs du lexique maths : courbe cyan, − rouge, + vert ; la courbe de ln est rouge dans tout le cours ln.
+ */
+const { fr } = MathsTableau;
+const { cadreVert, morceaux, lueur, pointe } = LnNational;
+const L = Math.log;
+const f = (x) => x + 0.5 - L(x) + 0.5 * L(x) ** 2;
+const g = (x) => x - 1 + L(x);
+const XT = 410;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_national_2019n', titre: 'National 2019 N — étude de f',
+  texte: 'Constructions à la craie du problème du national 2019 normale : f(x) = x + 1/2 − ln x + (1/2)(ln x)² ; factorisation par ln x (2.a), limite en +∞ par produit puis somme (2.b), signe de g(x) = (x − 1) + ln x de part et d’autre de 1 (3.a), dérivée f’(x) = (x − 1 + ln x)/x terme par terme (3.b). Courbes calculées',
+  vues: {
+    /* ── 2.a : mettre ln x en facteur ─────────────────────────────── */
+    factorise: {
+      titre: 'Mettre ln x en facteur dans −ln x + ½(ln x)²',
+      dessiner(c, K) {
+        K.titre('2.a : le même facteur ln x dans deux termes');
+        const XL = 40, T = 24;
+        // ① f(x) s'écrit
+        const B = morceaux(c, XL, 110, ['f(x) = x + ', '⟦1|2⟧', '   ', '− ln x', '   + ', '⟦1|2⟧(ln x)²'], T);
+        c.repere('expression', XL - 6, 76, 460, 50, 'l’expression de f(x)');
+        K.marque('expression');
+        // ② les deux termes en ln x s'allument
+        c.pause(.4); lueur(c, B[3], 'orange', 1); K.marque('terme_1');
+        c.pause(.4); lueur(c, B[5], 'orange', 2); K.marque('terme_2');
+        // ③ le facteur ln x souligné dans chacun
+        c.pause(.4);
+        const d1 = c.largeurTexte('− ', B[3].t), d2 = c.largeurTexte('⟦1|2⟧(', B[5].t), wl = c.largeurTexte('ln x', B[3].t);
+        const s1 = { x: B[3].x + d1, y: B[3].y + 7 }, s2 = { x: B[5].x + d2, y: B[5].y + 7 };
+        c.ligne(s1.x, s1.y, s1.x + wl, s1.y, { couleur: 'jaune', largeur: 3 });
+        c.ligne(s2.x, s2.y, s2.x + wl, s2.y, { couleur: 'jaune', largeur: 3 });
+        K.marque('souligne');
+        const E1 = morceaux(c, XL + 20, 176, ['− ln x = ', ['ln x', 'jaune'], ' × (−1)'], 20);
+        c.pause(.2);
+        morceaux(c, XL + 20, 226, ['⟦1|2⟧(ln x)² = ', ['ln x', 'jaune'], ' × ⟦1|2⟧ ln x'], 20);
+        K.marque('decompose');
+        // ④ ln x glisse devant la parenthèse ; il reste (½ ln x − 1)
+        const y3 = 306, debut = 'f(x) = x + ⟦1|2⟧ + ', paren = '(⟦1|2⟧ ln x − 1)', fois = ' × ';
+        const xa = XL + c.largeurTexte(debut, T), xb = xa + c.largeurTexte(paren, T), xc = xb + c.largeurTexte(fois, T);
+        c.pause(.3);
+        c.texte(debut, XL, y3, { couleur: 'blanc', taille: T });
+        K.anime(1.4, (p) => {
+          for (const s of [s1, s2]) {
+            const x = s.x + (xc - s.x) * p, y = (s.y - 7) + (y3 - s.y + 7) * p;
+            c.texte('ln x', x, y, { couleur: 'jaune', taille: T, alpha: .55 + .4 * p });
+          }
+        });
+        K.marque('glisse');
+        c.texte(paren, xa, y3, { couleur: 'cyan', taille: T });
+        c.texte(fois, xb, y3, { couleur: 'blanc', taille: T });
+        c.repere('reste', xa - 4, y3 - 40, xb - xa + 8, 58, 'la parenthèse (½ ln x − 1)');
+        K.marque('reste');
+        c.pause(.3);
+        c.rect(XL - 10, y3 - 42, xc + c.largeurTexte('ln x', T) - XL + 22, 62, { couleur: 'vert', arrondi: 8, largeur: 1.8 });
+        K.marque('resultat');
+        // ⑤ pourquoi cette écriture : ∞ − ∞ devient un produit
+        c.pause(.4);
+        c.texte('avant : −ln x + ⟦1|2⟧(ln x)² → −∞ + ∞ : on ne conclut pas', XL, 378, { couleur: 'rose', taille: 18 });
+        K.marque('avant');
+        c.pause(.3);
+        c.texte('après : (⟦1|2⟧ ln x − 1) → +∞ et ln x → +∞ : un produit', XL, 422, { couleur: 'vert', taille: 18 });
+        c.repere('apres', XL - 4, 396, 520, 40, 'deux facteurs qui tendent vers +∞');
+        K.marque('apres');
+        void E1;
+      },
+      decrire: {
+        expression: 'Écrit : f(x) = x + 1/2 − ln x + (1/2)(ln x)².',
+        terme_1: 'Le terme − ln x s’allume en orange (numéro 1).',
+        terme_2: 'Le terme (1/2)(ln x)² s’allume en orange (numéro 2).',
+        souligne: 'Dans chacun des deux termes, ln x est souligné en jaune : c’est le facteur commun.',
+        decompose: 'Écrit : − ln x = ln x × (−1) et (1/2)(ln x)² = ln x × (1/2) ln x.',
+        glisse: 'Les deux ln x soulignés glissent et se rejoignent au bout de la nouvelle ligne.',
+        reste: 'Il reste la parenthèse ((1/2) ln x − 1), en cyan : f(x) = x + 1/2 + ((1/2) ln x − 1) × ln x.',
+        resultat: 'La nouvelle écriture est encadrée en vert.',
+        avant: 'En rose : avec − ln x + (1/2)(ln x)², en +∞ on a −∞ + ∞, on ne conclut pas.',
+        apres: 'En vert : avec la nouvelle écriture, (1/2) ln x − 1 → +∞ et ln x → +∞ : c’est un produit (question 2.b).',
+      },
+      finale: '− ln x + (1/2)(ln x)² = ((1/2) ln x − 1) ln x, donc f(x) = x + 1/2 + ((1/2) ln x − 1) ln x.',
+    },
+
+    /* ── 2.b : lim f(x) en +∞ ─────────────────────────────────────── */
+    limite_plus: {
+      titre: 'lim f(x) en +∞ : produit, puis somme',
+      dessiner(c, K) {
+        K.titre('2.b : la limite de f en +∞ avec l’écriture de 2.a');
+        const O = { x0: 40, y0: 60, w: 320, h: 310, xmin: -0.8, xmax: 21.5, ymin: -1.5, ymax: 25,
+          gx: [[1, '1'], [5, '5'], [10, '10'], [15, '15'], [20, '20']], gy: [[5, '5'], [10, '10'], [15, '15'], [20, '20']] };
+        const G = K.axes(O);
+        K.anime(1.3, (p) => K.courbePart(G, f, 0.12, 20.8, p, { couleur: 'cyan', n: 260 }));
+        c.texte('(C)', G.X(6), G.Y(12), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        c.pause(.3);
+        K.anime(2.4, (p) => {
+          if (K.vu('sortie')) return;
+          const x = 1 + 19 * p;
+          pointe(c, G.X(x), G.Y(f(x)), 5.5, 'jaune');
+          c.texte('M', G.X(x) - 22, G.Y(f(x)) - 8, { couleur: 'jaune', taille: 17 });
+        });
+        K.marque('glisse');
+        c.texte('f(x) = x + ⟦1|2⟧ + (⟦1|2⟧ ln x − 1) ln x', XT, 86, { couleur: 'blanc', taille: 19 });
+        // le tableau x = 10, 100, 1000 : chaque facteur s'allume
+        const cols = [XT + 24, XT + 96, XT + 186, XT + 290], yh = 146, rang = (i) => yh + 38 + 28 * i, XS = [10, 100, 1000];
+        c.pause(.3);
+        c.texte('x', cols[0], yh, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('ln x', cols[1], yh, { couleur: 'rouge', taille: 17, align: 'center' });
+        c.texte('⟦1|2⟧ ln x − 1', cols[2] - 44, yh, { couleur: 'cyan', taille: 17 });
+        c.texte('produit', cols[3], yh, { couleur: 'vert', taille: 17, align: 'center' });
+        c.ligne(XT, yh + 14, XT + 345, yh + 14, { couleur: 'faible', largeur: 1.2 });
+        XS.forEach((x, i) => c.texte(String(x), cols[0], rang(i), { couleur: 'blanc', taille: 17, align: 'center' }));
+        c.pause(.3);
+        XS.forEach((x, i) => { c.pause(.25); c.texte(fr(L(x), 2), cols[1], rang(i), { couleur: 'rouge', taille: 17, align: 'center' }); });
+        c.texte('ln x → +∞', XT, 290, { couleur: 'rouge', taille: 18 });
+        c.repere('ln', cols[1] - 34, yh - 22, 68, 120, 'ln x → +∞');
+        K.marque('ln');
+        c.pause(.3);
+        XS.forEach((x, i) => { c.pause(.25); c.texte(fr(0.5 * L(x) - 1, 2), cols[2], rang(i), { couleur: 'cyan', taille: 17, align: 'center' }); });
+        c.texte('⟦1|2⟧ ln x − 1 → +∞', XT + 130, 290, { couleur: 'cyan', taille: 18 });
+        c.repere('facteur', cols[2] - 50, yh - 34, 100, 132, '½ ln x − 1 → +∞');
+        K.marque('facteur');
+        c.pause(.3);
+        XS.forEach((x, i) => { c.pause(.25); c.texte(fr((0.5 * L(x) - 1) * L(x), 2), cols[3], rang(i), { couleur: 'vert', taille: 17, align: 'center' }); });
+        c.texte('produit → +∞ ; x + ⟦1|2⟧ → +∞', XT, 336, { couleur: 'vert', taille: 18 });
+        K.marque('produit');
+        c.pause(.3);
+        cadreVert(c, 'lim f(x) = +∞ en +∞', XT, 386, 21);
+        K.marque('conclusion');
+        c.pause(.3);
+        K.marque('sortie');
+        K.anime(1.2, (p) => {
+          const x = 20 + 2 * p;
+          if (x <= O.xmax && f(x) <= O.ymax) pointe(c, G.X(x), G.Y(f(x)), 5.5, 'jaune');
+        });
+        c.fleche(G.X(20.8), G.Y(20.5), G.X(20.8), G.Y(25) - 6, { couleur: 'vert', largeur: 2.4 });
+        c.texte('⚠ −ln x + ⟦1|2⟧(ln x)² donnerait ∞ − ∞ : on prend 2.a', 40, 414, { couleur: 'rose', taille: 16, max: 345 });
+        K.marque('monte');
+      },
+      decrire: {
+        courbe: 'La courbe (C) de f en cyan sur ]0 ; 20,8].',
+        glisse: 'Un point M glisse sur (C) vers la droite, de x = 1 à x = 20.',
+        ln: 'Colonne ln x : 2,3 ; 4,61 ; 6,91 pour x = 10, 100, 1000 ; écrit : ln x → +∞.',
+        facteur: 'Colonne (1/2) ln x − 1 : 0,15 ; 1,3 ; 2,45 ; écrit : (1/2) ln x − 1 → +∞.',
+        produit: 'Colonne du produit : 0,35 ; 6 ; 16,95 ; écrit : produit → +∞ et x + 1/2 → +∞.',
+        conclusion: 'Encadré vert : lim f(x) = +∞ en +∞.',
+        sortie: 'M repart de x = 20.',
+        monte: 'M sort par le haut, flèche verte vers le haut ; en rose : −ln x + (1/2)(ln x)² donnerait ∞ − ∞, on prend l’écriture de 2.a.',
+      },
+      finale: '(1/2) ln x − 1 → +∞ et ln x → +∞ : le produit → +∞ ; avec x + 1/2 → +∞, f(x) → +∞ en +∞.',
+    },
+
+    /* ── 3.a : signe de (x − 1) + ln x ────────────────────────────── */
+    signe_g: {
+      titre: '(x − 1) + ln x : négatif sur ]0 ; 1], positif sur [1 ; +∞[',
+      dessiner(c, K) {
+        K.titre('3.a : le signe de g(x) = (x − 1) + ln x');
+        const O = { x0: 40, y0: 60, w: 320, h: 320, xmin: -0.25, xmax: 3.3, ymin: -3.3, ymax: 3.4,
+          gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[-3, '−3'], [-2, '−2'], [-1, '−1'], [1, '1'], [2, '2'], [3, '3']] };
+        const G = K.axes(O);
+        // ① la dérivée
+        let y = K.lignes(XT, 96, [
+          { t: 'g’(x) = 1 + ⟦1|x⟧ > 0 sur ]0 ; +∞[', couleur: 'blanc', taille: 19, moment: 'derivee', inter: 42 },
+        ]);
+        // ② la courbe monte
+        c.pause(.3);
+        K.anime(1.4, (p) => K.courbePart(G, g, 0.07, 3.2, p, { couleur: 'cyan', n: 220 }));
+        c.texte('(C_g)', G.X(1.4), G.Y(2.4), { couleur: 'cyan', taille: 18 });
+        y = K.lignes(XT, y, [{ t: 'g strictement croissante', couleur: 'blanc', taille: 19, moment: 'monte' }], 40);
+        // ③ le point (1 ; g(1))
+        c.pause(.3);
+        K.rond(G, 1, 0, true, 'jaune');
+        c.texte('(1 ; 0)', G.X(1) + 14, G.Y(0) + 24, { couleur: 'jaune', taille: 17 });
+        y = K.lignes(XT, y, [{ t: 'g(1) = 0 + ln 1 = 0', couleur: 'jaune', taille: 19, moment: 'point', repere: 'g1', label: 'g(1) = 0' }], 46);
+        // ④ sur ]0 ; 1] : sous l'axe, en rouge
+        c.pause(.3);
+        K.anime(1.6, (p) => {
+          const x = 1 - 0.93 * p;
+          K.courbePart(G, g, 1, 0.07, p, { couleur: 'rouge', largeur: 4.2 });
+          if (p < 1) pointe(c, G.X(x), G.Y(Math.max(g(x), O.ymin)), 5, 'jaune');
+        });
+        K.zone(G, g, 0, 0.27, 1, { couleur: 'rouge', alpha: .18 });
+        c.texte('g < 0', G.X(0.08), G.Y(-0.6), { couleur: 'rouge', taille: 18 });
+        y = K.lignes(XT, y, [{ t: '0 < x ≤ 1 ⇒ g(x) ≤ g(1) = 0', couleur: 'rouge', taille: 19, moment: 'gauche' }], 40);
+        // ⑤ sur [1 ; +∞[ : au-dessus, en vert
+        c.pause(.3);
+        K.anime(1.6, (p) => {
+          const x = 1 + 2.2 * p;
+          K.courbePart(G, g, 1, 3.2, p, { couleur: 'vert', largeur: 4.2 });
+          pointe(c, G.X(x), G.Y(g(x)), 5, 'jaune');
+        });
+        K.zone(G, g, 0, 1, 3.2, { couleur: 'vert', alpha: .18 });
+        c.texte('g > 0', G.X(2.3), G.Y(0.5), { couleur: 'vert', taille: 18 });
+        y = K.lignes(XT, y, [{ t: 'x ≥ 1 ⇒ g(x) ≥ g(1) = 0', couleur: 'vert', taille: 19, moment: 'droite' }], 46);
+        c.pause(.3);
+        cadreVert(c, '(x − 1) + ln x ≤ 0 sur ]0 ; 1]', XT, y, 18);
+        cadreVert(c, '(x − 1) + ln x ≥ 0 sur [1 ; +∞[', XT, y + 44, 18);
+        c.repere('conclusion', XT - 10, y - 24, 320, 76, 'les deux inégalités');
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ ln x ≤ 0 seulement sur ]0 ; 1], pas sur ]0 ; +∞[', XT, y + 90, { couleur: 'rose', taille: 16, max: 345 });
+        K.marque('piege');
+      },
+      decrire: {
+        derivee: 'Écrit : g’(x) = 1 + 1/x > 0 sur ]0 ; +∞[.',
+        monte: 'La courbe (C_g) de g(x) = (x − 1) + ln x se trace en cyan en montant de gauche à droite ; écrit : g strictement croissante.',
+        point: 'Le point (1 ; 0) s’allume sur l’axe ; écrit : g(1) = 0 + ln 1 = 0.',
+        gauche: 'Un point glisse sur ]0 ; 1] : la courbe, sous l’axe, se colore en rouge (g < 0) ; écrit : 0 < x ≤ 1 ⇒ g(x) ≤ g(1) = 0.',
+        droite: 'Un point glisse sur [1 ; +∞[ : la courbe, au-dessus de l’axe, se colore en vert (g > 0) ; écrit : x ≥ 1 ⇒ g(x) ≥ g(1) = 0.',
+        conclusion: 'Encadrés verts : (x − 1) + ln x ≤ 0 sur ]0 ; 1] et (x − 1) + ln x ≥ 0 sur [1 ; +∞[.',
+        piege: 'En rose : ln x ≤ 0 seulement sur ]0 ; 1].',
+      },
+      finale: 'g croissante et g(1) = 0 : (x − 1) + ln x ≤ 0 sur ]0 ; 1] et ≥ 0 sur [1 ; +∞[.',
+    },
+
+    /* ── 3.b : la dérivée de f ────────────────────────────────────── */
+    derivee: {
+      titre: 'f’(x) terme par terme, puis sur le dénominateur x',
+      dessiner(c, K) {
+        K.titre('3.b : dériver f, terme par terme');
+        const yc = 112, T = 22;
+        c.texte('f(x) =', 24, yc, { couleur: 'blanc', taille: T });
+        const cases = [['x', 108], ['+ ⟦1|2⟧', 196], ['− ln x', 300], ['+ ⟦1|2⟧(ln x)²', 452]];
+        const B = cases.map(([s, x]) => {
+          const w = c.largeurTexte(s, T);
+          c.texte(s, x - w / 2, yc, { couleur: 'blanc', taille: T });
+          c.rect(x - w / 2 - 12, yc - 40, w + 24, 60, { couleur: 'faible', arrondi: 8, largeur: 1.3 });
+          return { x, w };
+        });
+        c.texte('f’(x) =', 14, yc + 86, { couleur: 'jaune', taille: T });
+        K.marque('cases');
+        // ② les trois premières dérivées
+        const D = [['1', 'vert'], ['0', 'vert'], ['− ⟦1|x⟧', 'vert']];
+        D.forEach(([s, coul], i) => {
+          c.pause(.45);
+          c.fleche(B[i].x, yc + 26, B[i].x, yc + 52, { couleur: 'faible', largeur: 1.4 });
+          c.texte(s, B[i].x, yc + 86, { couleur: coul, taille: T, align: 'center' });
+          K.marque('derivee_' + (i + 1));
+        });
+        // ③ la bulle de (u²)’ pour ½(ln x)²
+        c.pause(.4);
+        c.fleche(B[3].x, yc + 26, B[3].x, yc + 52, { couleur: 'faible', largeur: 1.4 });
+        const bx = 400, by = 268;
+        c.rect(bx - 12, by - 30, 350, 150, { couleur: 'jaune', arrondi: 16, largeur: 1.5, fond: 'jaune', fondAlpha: .06 });
+        K.lignes(bx, by, [
+          { t: 'u = ln x  ;  u’ = ⟦1|x⟧', couleur: 'blanc', taille: 19, inter: 42 },
+          { t: '(u²)’ = 2 u u’', couleur: 'jaune', taille: 19, pause: .3, inter: 46 },
+          { t: '⟦1|2⟧ × 2 ln x × ⟦1|x⟧ = ⟦ln x|x⟧', couleur: 'blanc', taille: 19, pause: .3 },
+        ]);
+        K.marque('bulle');
+        c.pause(.3);
+        c.texte('+ ⟦ln x|x⟧', B[3].x, yc + 86, { couleur: 'vert', taille: T, align: 'center' });
+        K.marque('derivee_4');
+        // ④ tout sur le dénominateur x
+        c.pause(.4);
+        let y = K.lignes(24, 268, [
+          { t: 'f’(x) = 1 − ⟦1|x⟧ + ⟦ln x|x⟧', couleur: 'blanc', taille: 20, inter: 54 },
+          { t: '= ⟦x|x⟧ − ⟦1|x⟧ + ⟦ln x|x⟧', couleur: 'blanc', taille: 20, pause: .3, dx: 52, moment: 'meme_denominateur', inter: 58 },
+        ]);
+        c.pause(.3);
+        cadreVert(c, 'f’(x) = ⟦x − 1 + ln x|x⟧', 24, y, 22);
+        c.repere('resultat', 14, y - 40, 260, 66, 'f’(x) = (x − 1 + ln x)/x');
+        K.marque('resultat');
+        c.pause(.3);
+        c.texte('⚠ ((ln x)²)’ = 2 ln x × ⟦1|x⟧, pas 2 ln x', bx - 10, y + 34, { couleur: 'rose', taille: 17, max: 360 });
+        K.marque('piege');
+      },
+      decrire: {
+        cases: 'f(x) écrit en quatre cases : x, + 1/2, − ln x, + (1/2)(ln x)² ; dessous : f’(x) =.',
+        derivee_1: 'Sous x s’écrit 1.',
+        derivee_2: 'Sous + 1/2 s’écrit 0.',
+        derivee_3: 'Sous − ln x s’écrit − 1/x.',
+        bulle: 'Une bulle pour (1/2)(ln x)² : u = ln x, u’ = 1/x ; (u²)’ = 2uu’ ; (1/2) × 2 ln x × 1/x = (ln x)/x.',
+        derivee_4: 'Sous (1/2)(ln x)² s’écrit + (ln x)/x.',
+        meme_denominateur: 'Écrit : f’(x) = 1 − 1/x + (ln x)/x = x/x − 1/x + (ln x)/x.',
+        resultat: 'Encadré vert : f’(x) = (x − 1 + ln x)/x.',
+        piege: 'En rose : ((ln x)²)’ = 2 ln x × 1/x, pas 2 ln x.',
+      },
+      finale: 'f’(x) = 1 − 1/x + (ln x)/x = (x − 1 + ln x)/x.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

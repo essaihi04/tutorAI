@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : la membrane interne réglée comme dans le sujet — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La membrane interne mitochondriale en grand : NADH,H+ et FADH2 cèdent leurs électrons aux complexes de la chaîne respiratoire jusqu’au dioxygène, les H+ sont pompés vers l’espace intermembranaire et reviennent par l’ATP synthase (ATP) ou par l’UCP (chaleur). Les réglages du sujet (poison, enzymes, canal, UCP, AOX, succinate) changent les flux ; à droite l’organe réel et les compteurs."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1_reactions_responsables_liberation_energie, compétences C5 et C6 : explications du
+ * national. Une vue par question ; chaque vue règle la même membrane interne (ajouts.js, NAT.membrane) comme le sujet
+ * et montre l’organe réel dans le cadre de droite. Les flux sont calculés (NAT.regime) ; les seuls nombres écrits sont
+ * ceux des documents du sujet.
+ *   co_2016 (2016 N, CO), sarcopenie_2018 (2018 R), canal_2023 (2023 N), ucp_2024 et solution_2024 (2024 N),
+ *   entrainement_2024r (2024 R), aox_differences_2025 et aox_chaleur_2025 (2025 N), sperme_enzymes_2025r et
+ *   sperme_succinate_2025r (2025 R), hcn_neurone_2026 (2026 N).
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const L = window.Lexique, SP = window.SVTPeinture;
+const { regime, chrono, membrane, jauge, encadre, clamp, fr } = window.NAT;
+const TAU = Math.PI * 2;
+const COL = { x: 580, y: 20, w: 180, h: 172 };
+const G0 = { x: 0, y: 20, s: 1 };
+const JC = { e: '#60c8fa', h: '#f472b6', atp: '#fbbf24', o2: '#f87171', chal: '#ef4444', enz: '#a78bfa', krebs: '#facc15' };
+
+/* ───── Organes réels (cadre de droite) ───── */
+function cadreOrgane(c, titre) {
+  c.direct(() => SP.carte(c.ctx, COL.x, COL.y, COL.w, COL.h, { alpha: .5, arrondi: 12, bord: 'rgba(250,204,21,.45)' }));
+  if (titre) c.direct(() => c.texte(titre, COL.x + COL.w / 2, COL.y + 20, { couleur: 'jaune', taille: 15, align: 'center' }));
+}
+function thermometre(ctx, x, y, h, niveau, coul = '#ef4444') {
+  ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.strokeStyle = 'rgba(226,232,240,.8)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 5, y, 10, h, 5) : ctx.rect(x - 5, y, 10, h); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y + h + 6, 9, 0, TAU); ctx.fillStyle = coul; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = coul; const hh = (h - 4) * clamp(niveau); ctx.fillRect(x - 2.5, y + h - hh, 5, hh + 4); ctx.restore();
+}
+function spermatozoide(ctx, x, y, k, t, vit, mitosAllumees = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  const g = ctx.createRadialGradient(-6, -5, 2, 0, 0, 18); g.addColorStop(0, '#e2e8f0'); g.addColorStop(1, '#64748b');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(-2, 0, 11, 7, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#94a3b8'; ctx.fillRect(17, -6, 46, 12);
+  for (let i = 0; i < 4; i++) { L.mitochondrie(ctx, 25 + i * 11, 0, 6, 4.5, { cretes: 2, grains: 0, alpha: .9 }); }
+  if (mitosAllumees < 1) { ctx.fillStyle = `rgba(15,23,42,${.6 * (1 - mitosAllumees)})`; ctx.fillRect(18, -6, 44, 12); }
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath();
+  for (let i = 0; i <= 40; i++) { const u = i / 40, px = 63 + u * 90, py = Math.sin(u * 9 - t * 10 * vit) * (2 + u * 10) * clamp(vit * 1.4 + .1); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.stroke(); ctx.restore();
+}
+function chouPuant(ctx, x, ySol, t, chaleur, neige) {
+  ctx.save();
+  // neige au sol (elle fond autour de la plante quand la chaleur monte)
+  const trou = 26 + 30 * clamp(chaleur);
+  ctx.fillStyle = 'rgba(241,245,249,.92)'; ctx.fillRect(x - 70, ySol, 140, 14);
+  ctx.fillStyle = 'rgba(101,67,33,.95)'; ctx.beginPath(); ctx.ellipse(x, ySol + 4, trou * (1 - neige * .5), 6, 0, 0, TAU); ctx.fill();
+  // spathe pourpre et spadice
+  const g = ctx.createLinearGradient(x - 22, 0, x + 22, 0); g.addColorStop(0, '#4c0519'); g.addColorStop(.5, '#9f1239'); g.addColorStop(1, '#4c0519');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 20, ySol + 2); ctx.quadraticCurveTo(x - 30, ySol - 50, x, ySol - 82); ctx.quadraticCurveTo(x + 30, ySol - 50, x + 20, ySol + 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.ellipse(x + 2, ySol - 30, 7, 15, 0, 0, TAU); ctx.fill();
+  for (let i = 0; i < 3; i++) { const u = (t * .5 + i / 3) % 1; L.eclat(ctx, x + Math.sin(i * 2 + t) * 10, ySol - 40 - u * 40, 12, clamp(chaleur) * (1 - u)); }
+  // flocons
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 10; i++) { const u = ((t * .12 + i * .1) % 1); ctx.beginPath(); ctx.arc(x - 66 + i * 14, ySol - 100 + u * 96, 1.8, 0, TAU); ctx.globalAlpha = neige; ctx.fill(); }
+  ctx.restore();
+}
+function neurone(ctx, x, y, t, atp, n) {
+  ctx.save();
+  // corps cellulaire et axone vers le muscle de la jambe
+  const g = ctx.createRadialGradient(x - 6, y - 6, 2, x, y, 24); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#b45309');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; for (let i = 0; i < 5; i++) { const a = Math.PI * .8 + i * .35; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 20, y + Math.sin(a) * 20); ctx.lineTo(x + Math.cos(a) * 36, y + Math.sin(a) * 36); ctx.stroke(); }
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x + 20, y + 6); ctx.quadraticCurveTo(x + 50, y + 20, x + 74, y + 54); ctx.stroke();
+  for (let i = 0; i < n; i++) { const a = i * 2.4; L.mitochondrie(ctx, x + Math.cos(a) * 11, y + Math.sin(a) * 11, 6, 3.5, { cretes: 2, grains: 0, angle: a }); }
+  ctx.fillStyle = `rgba(15,23,42,${.65 * (1 - atp)})`; ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.fill();
+  // l'influx qui part vers le muscle (d'autant moins fréquent que l'ATP manque)
+  for (let i = 0; i < 2; i++) { const u = (t * (.2 + .8 * atp) + i / 2) % 1; if (atp < .15) break; const px = entre(x + 20, x + 74, u), py = entre(y + 6, y + 54, u * u); L.eclat(ctx, px, py, 9, atp); }
+  ctx.restore();
+}
+function jambe(ctx, x, y, t, force) {
+  ctx.save(); ctx.lineCap = 'round';
+  const a = .5 + Math.sin(t * 3) * .35 * force;
+  ctx.strokeStyle = '#d99a68'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 28); ctx.stroke();
+  const kx = x + 8, ky = y + 28; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx + Math.sin(a) * 26, ky + Math.cos(a) * 26); ctx.stroke();
+  ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.ellipse(kx + Math.sin(a) * 26 + 6, ky + Math.cos(a) * 26 + 2, 9, 4, a, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(220,38,38,.45)'; ctx.beginPath(); ctx.ellipse(x + 4, y + 14, 8, 13, -.2, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* ───── Le constructeur commun des vues ───── */
+function vue(d) {
+  return {
+    titre: d.titre, fin: d.fin, moments: d.moments, motifs: d.motifs, vivant: true, texte: d.texte, conclusion: d.conclusion, explication: d.explication,
+    dessiner(c, k) {
+      const cfg = d.cfg(k.t), R = regime(cfg);
+      membrane(c, k, R, d.G || G0, d.opts || {});
+      if (d.avant) d.avant(c, k, R, cfg);
+      cadreOrgane(c, d.titreOrgane);
+      d.organe(c, k, R, cfg);
+      c.repere('organe', COL.x, COL.y, COL.w, COL.h, d.nomOrgane || 'l’organe réel');
+      (d.jauges ? d.jauges(R, cfg, k) : []).forEach(([id, nom, v, coul, val], i) => {
+        const y = (d.yJ || 218) + i * (d.pasJ || 40);
+        jauge(c, COL.x, y, COL.w, nom, v, coul, val); c.repere(id, COL.x - 2, y - 16, COL.w + 4, 40, nom);
+      });
+      if (d.extra) d.extra(c, k, R, cfg);
+      if (d.resultat) encadre(c, k, d.resultat.t, d.resultat.x ?? 0, d.resultat.y ?? 364, d.resultat.w ?? 560, d.resultat.lignes);
+    },
+    voit(k) { const cfg = d.cfg(k.t), R = regime(cfg); return d.voit(k, R, cfg); },
+  };
+}
+const etat = (R) => `Flux calculés : électrons ${Math.round(R.J * 100)} %, gradient de H+ ${Math.round(R.grad * 100)} %, ATP ${Math.round(R.atp * 100)} %, chaleur ${Math.round(R.chaleur * 100)} %.`;
+const REF = regime({});
+
+/* ═════ 2016 N : le monoxyde de carbone (documents 4 et 5) ═════ */
+const coCfg = chrono([{ t: 0, cfg: {} }, { t: 9.6, d: 7, cfg: { poison: 1 } }]);
+const co_2016 = vue({
+  titre: 'Monoxyde de carbone : du sang à T₆', fin: 23.5,
+  moments: { tubes: 4.5, chaine_sans_co: 8.5, co_fixe: 11, electrons_arretes: 13, pompage_arrete: 15, gradient_efface: 17.5, atp_arrete: 20 },
+  motifs: { tubes: 'document 4 : O₂ fixé 1,328 / 1,210 mL/g d’hémoglobine ; CO 0,280 / 2,200 mL/100 mL de sang', chaine_sans_co: 'sans CO : la chaîne T₁ → T₆ transfère les électrons jusqu’à O₂', co_fixe: 'le CO se fixe sur T₆', electrons_arretes: 'les électrons s’arrêtent et s’entassent avant T₆', pompage_arrete: 'plus de pompage des H⁺', gradient_efface: 'le gradient de H⁺ s’efface', atp_arrete: 'la sphère pédonculée s’arrête : plus d’ATP' },
+  cfg: coCfg, opts: { poison: 'CO', mobiles: true, noms: { ci: 'T₁', cii: 'T₂', ciii: 'T₄', civ: 'T₆' } },
+  titreOrgane: '', nomOrgane: 'les deux tubes de sang : non-fumeur et fumeur',
+  organe(c, k) {
+    const ctx = c.ctx, u = rampe(k.t, .4, 3);
+    c.direct(() => {
+      for (const [x, n] of [[628, 0], [714, 1]]) {
+        window.NAT.tube(ctx, x, 54, 70, 26, { niveau: .82, bouchon: n ? '#f97316' : '#22c55e' });
+        // l'hémoglobine des hématies porte O₂ (rouge) ou CO (gris)
+        for (let i = 0; i < 6; i++) { const y = 92 + (i % 3) * 9, xx = x - 6 + (i >> 1 & 1) * 10; if (i < (n ? 2 : 1)) L.bille(ctx, xx, y, 3.5, [150, 156, 168], { alpha: u }); else L.o2(ctx, xx, y, { echelle: .45, alpha: u }); }
+      }
+      c.texte('non-fumeur', 628, 46, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('fumeur', 714, 46, { couleur: 'blanc', taille: 15, align: 'center' });
+      if (u > .05) { c.texte('O₂ ' + '1,328', 628, 154, { couleur: 'rose', taille: 15, align: 'center', alpha: u }); c.texte('O₂ ' + '1,210', 714, 154, { couleur: 'rose', taille: 15, align: 'center', alpha: u });
+        c.texte('CO 0,280', 628, 176, { couleur: 'faible', taille: 15, align: 'center', alpha: u }); c.texte('CO 2,200', 714, 176, { couleur: 'orange', taille: 15, align: 'center', alpha: u }); }
+    });
+  },
+  avant(c, k) { c.direct(() => { c.texte('O₂ : mL/g d’hémoglobine', COL.x, 214, { couleur: 'faible', taille: 15 }); c.texte('CO : mL/100 mL de sang', COL.x, 234, { couleur: 'faible', taille: 15 }); }); },
+  yJ: 270, pasJ: 36,
+  jauges: (R) => [['j_e', 'e⁻ transférés', R.J / REF.J, JC.e], ['j_h', 'H⁺ pompés', (R.pompeCI + R.pompeIII) / (REF.pompeCI + REF.pompeIII), JC.h], ['j_g', 'gradient de H⁺', R.grad / REF.grad, '#fb7185'], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp]],
+  resultat: { t: 21.5, lignes: ['CO fixé sur T₆ → transfert des e⁻ arrêté → plus de pompage des H⁺', '→ plus de gradient → ATP synthase arrêtée → plus d’ATP'] },
+  voit: (k, R) => [k.t < 6 ? 'Deux tubes de sang : non-fumeur (O₂ fixé 1,328 mL/g d’hémoglobine, CO 0,280 mL/100 mL) et fumeur (O₂ 1,210, CO 2,200).' : '', k.t < 10 ? 'Sans CO, les électrons de NADH,H+ passent de T₁ à T₆ puis à O₂ ; les H+ sont pompés et reviennent par la sphère pédonculée : ATP.' : 'Le CO est fixé sur T₆ : les électrons s’entassent avant T₆, le pompage s’arrête, le gradient s’efface, la sphère pédonculée ralentit.', etat(R)],
+  texte: '2016 N : documents 4 (sang des fumeurs) et 5 (le CO se fixe sur T₆ de la chaîne respiratoire).',
+  conclusion: 'Le CO bloque T₆ : plus de transfert d’électrons, plus de gradient, plus d’ATP.',
+  explication: [{ repere: 'organe', texte: 'Chez le fumeur, moins d’O₂ fixé et beaucoup plus de CO.' }, { repere: 'complexe_iv', texte: 'Le CO se fixe sur T₆.' }, { repere: 'gradient', texte: 'Plus de pompage : le gradient disparaît.' }, { repere: 'atp_synthase', texte: 'Plus d’ATP.' }],
+});
+
+/* ═════ 2018 R : sarcopénie, enzymes et âge (documents 4 et 5) ═════ */
+const age = t => 20 + 70 * rampe(t, 5, 4.5);
+const cs = a => 130 + (75 - 130) * (a - 20) / 70, cox = a => 210 + (140 - 210) * (a - 20) / 70;
+const sarcopenie_2018 = vue({
+  titre: 'Sarcopénie : citrate synthase et cytochrome c oxydase avec l’âge', fin: 21,
+  moments: { vingt_ans: 4, age_monte: 9.5, krebs_lent: 12, chaine_lente: 14.5, atp_baisse: 17 },
+  motifs: { vingt_ans: 'à 20 ans : citrate synthase ≈ 130, cytochrome c oxydase ≈ 210 µmol/min/g', age_monte: 'à 90 ans : ≈ 75 et ≈ 140 µmol/min/g (document 4)', krebs_lent: 'le cycle de Krebs ralentit : moins de NADH,H⁺ et de FADH₂', chaine_lente: 'les électrons arrivent moins vite à O₂ par le complexe IV : moins de pompage', atp_baisse: 'l’ATP de la respiration baisse' },
+  cfg: t => { const a = age(t); return { krebs: cs(a) / 130, civ: .7 * cox(a) / 210, succ: .25 * cs(a) / 130 }; },
+  opts: { krebs: true },
+  titreOrgane: '', nomOrgane: 'document 4 : l’activité des deux enzymes en fonction de l’âge',
+  organe(c, k) {
+    const G = { x: 618, y: 150, w: 126, h: 92, x0: 0, x1: 100, y0: 0, y1: 300, gx: [[20, '20'], [90, '90']], gy: [[100, '100'], [200, '200']], tx: 'âge' };
+    window.NAT.graphe(c, k, G, .2, 'axes_doc4');
+    const a = age(k.t);
+    window.NAT.courbe(c, G, v => cox(v), a, '#e2e8f0', { depuis: 20 });
+    window.NAT.courbe(c, G, v => cs(v), a, '#facc15', { depuis: 20, pointille: true });
+    c.direct(() => { c.texte(`${Math.round(a)} ans`, 680, 44, { couleur: 'jaune', taille: 17, align: 'center' }); });
+  },
+  jauges: (R, cfg, k) => { const a = age(k.t); return [['j_cs', 'citrate synthase', cs(a) / 210, JC.krebs, String(Math.round(cs(a)))], ['j_cox', 'cyt. c oxydase', cox(a) / 210, JC.enz, String(Math.round(cox(a)))], ['j_rh2', 'NADH,H⁺ et FADH₂', R.cfg.krebs, '#22d3ee'], ['j_h', 'H⁺ pompés', (R.pompeCI + R.pompeIII) / (REF.pompeCI + REF.pompeIII), JC.h], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp]]; },
+  resultat: { t: 19, lignes: ['âge ↑ → citrate synthase ↓ (Krebs : moins de RH₂) et cytochrome c oxydase ↓', '→ chaîne respiratoire ralentie → gradient ↓ → ATP ↓ (sarcopénie)'] },
+  voit: (k, R) => [`Âge réglé : ${Math.round(age(k.t))} ans ; citrate synthase ${Math.round(cs(age(k.t)))}, cytochrome c oxydase ${Math.round(cox(age(k.t)))} µmol/min/g de protéine (document 4).`, 'Dans la matrice le cycle de Krebs tourne au rythme de la citrate synthase ; le complexe IV limite le passage des électrons vers O₂.', etat(R)],
+  texte: '2018 R : documents 4 et 5 ; deux enzymes oxydatives baissent avec l’âge.',
+  conclusion: 'Avec l’âge, moins de RH₂ produits et moins d’électrons transférés à O₂ : moins d’ATP.',
+  explication: [{ repere: 'organe', texte: 'Les deux activités baissent de 20 à 90 ans.' }, { repere: 'krebs', texte: 'La citrate synthase : le cycle de Krebs.' }, { repere: 'complexe_iv', texte: 'La cytochrome c oxydase : le complexe IV.' }, { repere: 'j_atp', texte: 'L’ATP baisse.' }],
+});
+
+/* ═════ 2023 N : le canal de l’ATP synthase déformé (document 3) ═════ */
+const canal_2023 = vue({
+  titre: 'NARP : le canal de l’ATP synthase déformé', fin: 21,
+  moments: { reference: 6, canal_deforme: 9.5, peu_de_h_repassent: 11, atp_stagne: 12.5, h_entassent: 14, chaine_ralentit: 15.8, o2_plafonne: 17.5 },
+  motifs: { reference: 'canal normal : les H⁺ reviennent, l’ATP se forme, O₂ est consommé', canal_deforme: 'canal déformé (individu malade)', peu_de_h_repassent: 'peu de H⁺ repassent par le canal', atp_stagne: 'la sphère pédonculée tourne à peine : l’ATP stagne', h_entassent: 'les H⁺ s’entassent dans l’espace intermembranaire', chaine_ralentit: 'les pompes ralentissent, les électrons n’avancent plus guère', o2_plafonne: 'O₂ consommé : bas' },
+  cfg: chrono([{ t: 0, cfg: {} }, { t: 8, d: 3, cfg: { canal: .08 } }]),
+  titreOrgane: 'individu sain → malade', nomOrgane: 'la personne dont on étudie les mitochondries',
+  organe(c, k, R, cfg) { const m = cfg.canal < .5; c.direct(() => { L.personne(c.ctx, 670, 180, 120, { etat: m ? 'malade' : 'sain', h: k.h }); c.texte(m ? 'malade' : 'sain', 724, 176, { couleur: m ? 'rose' : 'vert', taille: 16 }); }); },
+  jauges: (R) => [['j_h', 'H⁺ dans l’espace', R.grad, JC.h], ['j_o2', 'O₂ consommé', R.o2 / REF.o2, JC.o2], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp]],
+  resultat: { t: 19.2, lignes: ['canal déformé → peu de H⁺ rentrent → ATP synthase peu active → peu d’ATP', 'H⁺ entassés → chaîne ralentie → peu d’O₂ consommé'] },
+  voit: (k, R, cfg) => [cfg.canal > .5 ? 'Canal de l’ATP synthase normal : les H+ reviennent vers la matrice, des ATP se forment.' : 'Canal de l’ATP synthase déformé (contour rose en pointillés) : peu de H+ repassent, ils s’entassent dans l’espace intermembranaire, la chaîne ralentit.', etat(R)],
+  texte: '2023 N : document 3 (canal de l’ATP synthase) et document 2 (O₂ consommé, ATP).',
+  conclusion: 'Canal déformé : peu d’ATP, et les H⁺ entassés freinent la chaîne : peu d’O₂ consommé.',
+  explication: [{ repere: 'atp_synthase', texte: 'Le canal est déformé : peu de H+ le traversent.' }, { repere: 'gradient', texte: 'Les H+ s’entassent.' }, { repere: 'j_o2', texte: 'La chaîne ralentit : moins d’O2 consommé.' }],
+});
+
+/* ═════ 2024 N : Cox6A, UCP et chaleur (documents 3 et 4) ═════ */
+function sourisOrgane(c, k, cfg, nom) {
+  const ctx = c.ctx, gras = 1 - clamp((cfg.ucp - .1) / 1.3) * .25, chaud = clamp((cfg.ucp - .1) / 1.3);
+  c.direct(() => {
+    Peint.souris(ctx, 660, 120, 1.35 * gras + .15, false);
+    thermometre(ctx, 734, 52, 86, .45 + .35 * chaud);
+    c.texte(nom, 650, 176, { couleur: 'blanc', taille: 16, align: 'center' });
+    for (let i = 0; i < 4; i++) L.bille(ctx, 616 + i * 16, 156, 5 * gras, [253, 230, 138], { alpha: .9 * gras });
+  });
+}
+const ucp_2024 = vue({
+  titre: 'Cox6A : complexe IV faible, UCP abondante, chaleur', fin: 21,
+  moments: { wt: 6, cox6a: 9.5, h_par_ucp: 11.5, gradient_effondre: 13.2, chaleur: 15, lipides: 17.2 },
+  motifs: { wt: 'souris WT : complexe IV actif, peu d’UCP ; les H⁺ rentrent par l’ATP synthase', cox6a: 'souris Cox6A : complexe IV faible, UCP abondante', h_par_ucp: 'les H⁺ repassent en masse par l’UCP, sans former d’ATP', gradient_effondre: 'le gradient s’effondre', chaleur: 'l’énergie du gradient part en chaleur', lipides: 'plus de dépenses : les réserves de lipides fondent' },
+  cfg: chrono([{ t: 0, cfg: {} }, { t: 8, d: 3, cfg: { civ: .5, ucp: 1.4 } }]),
+  opts: { ucp: true },
+  titreOrgane: 'souris (muscle de la jambe)', nomOrgane: 'la souris, son thermomètre et ses réserves de lipides',
+  organe(c, k, R, cfg) { sourisOrgane(c, k, cfg, cfg.ucp > .7 ? 'Cox6A' : 'WT'); },
+  jauges: (R, cfg) => [['j_civ', 'complexe IV', cfg.civ, JC.enz], ['j_ucp', 'UCP', cfg.ucp / 1.4, '#e879f9'], ['j_g', 'gradient de H⁺', R.grad / REF.grad, JC.h], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp], ['j_ch', 'chaleur libérée', R.chaleur / .6, JC.chal]],
+  resultat: { t: 19, lignes: ['Cox6A : CIV faible → UCP ↑ → H⁺ rentrent par l’UCP → gradient dissipé en chaleur', '→ dépenses ↑ → lipides consommés → poids ↓ : hypothèse vérifiée'] },
+  voit: (k, R, cfg) => [cfg.ucp < .7 ? 'Réglage WT : complexe IV actif, peu d’UCP ; les H+ rentrent par l’ATP synthase.' : 'Réglage Cox6A : complexe IV faible, beaucoup d’UCP ; les H+ rentrent par l’UCP (éclats de chaleur), le thermomètre monte, les gouttes de lipides de la souris rétrécissent.', etat(R)],
+  texte: '2024 N : document 4, rôle de l’UCP chez la souris Cox6A.',
+  conclusion: 'L’UCP dissipe le gradient en chaleur : la souris Cox6A dépense plus et grossit moins.',
+  explication: [{ repere: 'ucp', texte: 'Les H+ rentrent par l’UCP.' }, { repere: 'j_ch', texte: 'L’énergie part en chaleur.' }, { repere: 'organe', texte: 'Les réserves de lipides fondent.' }],
+});
+const solution_2024 = vue({
+  titre: 'Une solution : agir sur le complexe IV ou sur l’UCP', fin: 21,
+  moments: { wt: 4, agir_civ: 7.5, chaleur_civ: 10, retour_wt: 12.5, agir_ucp: 15.5, chaleur_ucp: 17.5 },
+  motifs: { wt: 'membrane d’une souris WT', agir_civ: 'réglage 1 : on baisse l’activité du complexe IV (l’UCP augmente, document 4)', chaleur_civ: 'chaleur libérée : elle monte', retour_wt: 'retour à l’état WT', agir_ucp: 'réglage 2 : on augmente la quantité d’UCP', chaleur_ucp: 'chaleur libérée : elle monte aussi, comme chez Cox6A' },
+  cfg: chrono([{ t: 0, cfg: {} }, { t: 5.5, d: 2, cfg: { civ: .5, ucp: 1.4 } }, { t: 11, d: 1.4, cfg: { civ: 1, ucp: .1 } }, { t: 13.5, d: 2, cfg: { ucp: 1.4 } }]),
+  opts: { ucp: true },
+  titreOrgane: 'souris sous régime gras', nomOrgane: 'la souris et son thermomètre',
+  organe(c, k, R, cfg) { sourisOrgane(c, k, cfg, 'souris traitée ?'); },
+  jauges: (R, cfg) => [['j_civ', 'complexe IV', cfg.civ, JC.enz], ['j_ucp', 'UCP', cfg.ucp / 1.4, '#e879f9'], ['j_hu', 'H⁺ par l’UCP', R.retourUCP / .35, JC.h], ['j_ch', 'chaleur libérée', R.chaleur / .6, JC.chal]],
+  resultat: { t: 19.4, lignes: ['agir sur l’UCP (plus d’UCP) ou sur le complexe IV → chaleur ↑', '→ dépenses énergétiques ↑ → poids ↓, sans sport ni régime'] },
+  voit: (k, R, cfg) => [`Réglage : complexe IV ${Math.round(cfg.civ * 100)} %, UCP ${Math.round(cfg.ucp / 1.4 * 100)} % ; H+ qui passent par l’UCP ${Math.round(R.retourUCP / .35 * 100)} %.`, etat(R)],
+  texte: '2024 N : proposer une solution à partir des documents (sans sport ni régime).',
+  conclusion: 'Plus d’UCP (ou un complexe IV moins actif) : plus de chaleur, plus de dépenses.',
+  explication: [{ repere: 'j_ch', texte: 'La chaleur monte dans les deux réglages.' }, { repere: 'ucp', texte: 'Les H+ passent par l’UCP.' }],
+});
+
+/* ═════ 2024 R : l’entraînement accélère le cycle de Krebs (document 4) ═════ */
+const ent = t => rampe(t, 6, 4);
+const entrainement_2024r = vue({
+  titre: 'Cuisse du coureur : enzymes du cycle de Krebs avant / après l’entraînement', fin: 21,
+  moments: { avant: 4.5, krebs_accelere: 10.5, rh2: 12.3, electrons: 14, flux_h: 15.6, atp_par_seconde: 17.5 },
+  motifs: { avant: 'avant l’entraînement : CS 3, SDH 2, MDH 9 UA ; ATP 25 UA', krebs_accelere: 'après : CS 4, SDH 4, MDH 11 UA : le cycle de Krebs accélère', rh2: 'plus de RH₂ produits', electrons: 'plus d’électrons dans la chaîne respiratoire', flux_h: 'plus de H⁺ à travers l’ATP synthase', atp_par_seconde: 'ATP : 25 → 55 UA' },
+  cfg: t => ({ krebs: entre(.62, 1.05, ent(t)), succ: entre(.12, .3, ent(t)) }),
+  opts: { krebs: true },
+  titreOrgane: '', nomOrgane: 'le coureur et sa cuisse',
+  organe(c, k, R) {
+    const ctx = c.ctx;
+    c.direct(() => {
+      ctx.save(); ctx.fillStyle = 'rgba(194,120,70,.55)'; ctx.fillRect(592, 160, 156, 10); ctx.restore();
+      const p = window.NAT.coureur(ctx, 668, 160, 120, k.h * (4 + 3 * ent(k.t)), {});
+      ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(p.cuisse[0] - 12, p.cuisse[1] - 10, 24, 22); ctx.restore();
+      c.texte(ent(k.t) > .5 ? 'après' : 'avant', 726, 60, { couleur: ent(k.t) > .5 ? 'vert' : 'blanc', taille: 16, align: 'center' });
+    });
+  },
+  jauges: (R, cfg, k) => { const u = ent(k.t), v = (a, b) => entre(a, b, u); return [['j_cs', 'CS (UA)', v(3, 4) / 11, JC.krebs, fr(v(3, 4), 0)], ['j_sdh', 'SDH (UA)', v(2, 4) / 11, JC.krebs, fr(v(2, 4), 0)], ['j_mdh', 'MDH (UA)', v(9, 11) / 11, JC.krebs, fr(v(9, 11), 0)], ['j_rh2', 'RH₂ produits', R.cfg.krebs, '#22d3ee'], ['j_atp', 'ATP (UA)', v(25, 55) / 60, JC.atp, fr(v(25, 55), 0)]]; },
+  resultat: { t: 19.3, lignes: ['enzymes de Krebs ↑ → RH₂ ↑ → chaîne respiratoire plus active', '→ gradient de H⁺ → ATP synthase plus active → ATP : 25 → 55 UA'] },
+  voit: (k, R) => [`Activités du cycle de Krebs (figure a) : CS ${fr(entre(3, 4, ent(k.t)), 1)}, SDH ${fr(entre(2, 4, ent(k.t)), 1)}, MDH ${fr(entre(9, 11, ent(k.t)), 1)} UA ; vitesse de production d’ATP (figure b) ${Math.round(entre(25, 55, ent(k.t)))} UA.`, 'L’anneau du cycle de Krebs tourne plus vite, les NADH,H+ arrivent plus nombreux au complexe I.', etat(R)],
+  texte: '2024 R : document 4 (enzymes CS, SDH, MDH ; vitesse de production d’ATP) et document 5.',
+  conclusion: 'L’entraînement active les enzymes de Krebs : plus de RH₂, plus d’ATP par voie aérobie.',
+  explication: [{ repere: 'krebs', texte: 'Le cycle de Krebs accélère.' }, { repere: 'electrons', texte: 'Plus d’électrons dans la chaîne.' }, { repere: 'j_atp', texte: 'L’ATP passe de 25 à 55 UA.' }],
+});
+
+/* ═════ 2025 N : chou puant, AOX (documents 2 et 3) ═════ */
+const G_AOX = { x: 0, y: 8, s: .8 };
+const aoxCfg = chrono([{ t: 0, cfg: {} }, { t: 9, d: 2, cfg: { aox: 1 } }]);
+const LIGNES = [['complexes qui pompent les H⁺', 'CI, CIII, CIV', 'CI seul'], ['O₂ réduit en H₂O par', 'complexe IV', 'AOX'], ['H⁺ par l’ATP synthase, ATP', 'fort : beaucoup', 'faible : peu'], ['chaleur libérée', 'faible', 'forte']];
+const aox_differences_2025 = vue({
+  titre: 'Chou puant : mitochondries des parties non reproductrices et reproductrices', fin: 21,
+  moments: { pompes_non_repro: 4.5, o2_non_repro: 6, atp_non_repro: 7.5, reglage_repro: 11, pompes_repro: 13, o2_repro: 14.5, atp_chaleur_repro: 16.5 },
+  motifs: { pompes_non_repro: 'non reproductrices : trois complexes pompent les H⁺ (CI, CIII, CIV)', o2_non_repro: 'O₂ réduit en H₂O par le complexe IV', atp_non_repro: 'beaucoup de H⁺ par l’ATP synthase : ATP élevé, peu de chaleur', reglage_repro: 'parties reproductrices : l’AOX prend les électrons', pompes_repro: 'un seul complexe pompe : CI', o2_repro: 'O₂ réduit en H₂O par l’AOX', atp_chaleur_repro: 'peu d’ATP, beaucoup de chaleur' },
+  cfg: aoxCfg, G: G_AOX, opts: { aox: true },
+  titreOrgane: 'chou puant sous la neige', nomOrgane: 'le chou puant',
+  organe(c, k, R, cfg) { c.direct(() => { chouPuant(c.ctx, 670, 172, k.h, cfg.aox, 1); c.texte(cfg.aox > .5 ? 'reproductrices' : 'non reproductrices', 670, 64, { couleur: 'blanc', taille: 15, align: 'center' }); }); },
+  jauges: (R) => [['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp], ['j_ch', 'chaleur libérée', R.chaleur / 1, JC.chal]],
+  extra(c, k, R, cfg) {
+    // pompes comptées en les allumant (1, 2, 3)
+    const ids = cfg.aox > .5 ? ['ci'] : ['ci', 'ciii', 'civ'], debut = cfg.aox > .5 ? 12 : 3, n = ids.filter((_, i) => k.t >= debut + i * .5).length;
+    c.direct(() => ids.slice(0, n).forEach((id, i) => { const x = window.NAT.X[id] * G_AOX.s, y = G_AOX.y + 130 * G_AOX.s; Peint.halo(c.ctx, x, y, 40, 'rgba(250,204,21,.5)'); c.ctx.save(); c.ctx.fillStyle = '#ffe27a'; c.ctx.beginPath(); c.ctx.arc(x + 26, y - 40, 11, 0, TAU); c.ctx.fill(); c.ctx.restore(); L.etiquette(c.ctx, String(i + 1), x + 26, y - 40, { taille: 15, couleur: '#2b1d00' }); }));
+    // le tableau des différences, rempli au fil des deux réglages
+    const X0 = 8, Y0 = 297, W = [218, 166, 166], H = 24;
+    if (k.ecrit(c, 'tab', 1)) {
+      c.rect(X0, Y0 - 18, W[0] + W[1] + W[2], H * 5 + 4, { couleur: 'faible', largeur: 1.3, arrondi: 4 });
+      c.ligne(X0 + W[0], Y0 - 18, X0 + W[0], Y0 - 14 + H * 5, { couleur: 'faible', largeur: 1.2 }); c.ligne(X0 + W[0] + W[1], Y0 - 18, X0 + W[0] + W[1], Y0 - 14 + H * 5, { couleur: 'faible', largeur: 1.2 });
+      k.T(c, 'critère', X0 + 8, Y0, { couleur: 'jaune', taille: 15 }); k.T(c, 'non reproductrices', X0 + W[0] + 8, Y0, { couleur: 'jaune', taille: 15 }); k.T(c, 'reproductrices', X0 + W[0] + W[1] + 8, Y0, { couleur: 'jaune', taille: 15 });
+      LIGNES.forEach((l, i) => k.T(c, l[0], X0 + 8, Y0 + H * (i + 1), { couleur: 'blanc', taille: 15 }));
+    }
+    const tNR = [4.5, 6, 7.5, 7.5], tR = [13, 14.5, 16.5, 16.5];
+    LIGNES.forEach((l, i) => {
+      if (k.ecrit(c, 'nr' + i, tNR[i])) k.T(c, l[1], X0 + W[0] + 8, Y0 + H * (i + 1), { couleur: 'cyan', taille: 15 });
+      if (k.ecrit(c, 'r' + i, tR[i])) k.T(c, l[2], X0 + W[0] + W[1] + 8, Y0 + H * (i + 1), { couleur: 'rose', taille: 15 });
+    });
+    c.repere('tableau', X0, Y0 - 18, W[0] + W[1] + W[2], H * 5 + 4, 'le tableau des différences');
+  },
+  resultat: { t: 18.5, x: COL.x, y: 304, w: COL.w, lignes: ['reproductrices :', 'AOX, 1 pompe (CI)', 'peu d’ATP', 'beaucoup de chaleur'] },
+  voit: (k, R, cfg) => [cfg.aox < .5 ? 'Réglage « parties non reproductrices » : les électrons passent par CI, CIII, CIV jusqu’à O2 ; trois complexes pompent les H+.' : 'Réglage « parties reproductrices » : l’AOX prend les électrons et réduit O2 en H2O sans passer par CIII-CIV ; seul CI pompe ; peu d’ATP, des éclats de chaleur.', etat(R)],
+  texte: '2025 N : document 3, deux types de mitochondries du chou puant.',
+  conclusion: 'Parties reproductrices : l’AOX court-circuite CIII et CIV, peu d’ATP, beaucoup de chaleur.',
+  explication: [{ repere: 'chaine', texte: 'Qui pompe les H+ ?' }, { repere: 'aox', texte: 'L’AOX réduit O2 sans pomper.' }, { repere: 'tableau', texte: 'Chaque différence oppose les deux mitochondries.' }],
+});
+const froid = t => rampe(t, 2.5, 2.5);
+const aox_chaleur_2025 = vue({
+  titre: 'Chou puant : le froid active l’AOX, la neige fond', fin: 20,
+  moments: { froid: 4.8, aox_active: 7.5, contourne: 9, gradient_faible: 10.5, chaleur: 12, neige_fond: 13.8, kcn: 17 },
+  motifs: { froid: 'la température extérieure baisse', aox_active: 'l’AOX s’active dans les parties reproductrices', contourne: 'les électrons contournent CIII et CIV', gradient_faible: 'seul CI pompe : le gradient reste faible, l’ATP synthase presque immobile', chaleur: 'l’énergie est libérée en chaleur : le thermomètre monte', neige_fond: 'la neige fond autour de la plante', kcn: 'avec du KCN, cette voie continue : l’AOX n’est pas bloquée' },
+  cfg: chrono([{ t: 0, cfg: {} }, { t: 5, d: 2.5, cfg: { aox: 1 } }, { t: 15, d: 1.6, cfg: { poison: 1 } }]),
+  opts: { aox: true, poison: 'CN⁻' },
+  titreOrgane: 'chou puant sous la neige', nomOrgane: 'le chou puant, la neige et la température',
+  organe(c, k, R, cfg) { c.direct(() => { chouPuant(c.ctx, 660, 172, k.h, cfg.aox * clamp(R.chaleur), 1 - rampe(k.t, 12, 2.5) * .7); thermometre(c.ctx, 742, 50, 88, .7 - .45 * froid(k.t), '#60a5fa'); c.texte(k.t < 3 ? '8 °C' : '−5 °C', 712, 66, { couleur: 'cyan', taille: 15, align: 'center' }); }); },
+  jauges: (R, cfg, k) => [['j_t', 'T° extérieure', 1 - .7 * froid(k.t), '#60a5fa'], ['j_g', 'gradient de H⁺', R.grad / REF.grad, JC.h], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp], ['j_ch', 'chaleur libérée', R.chaleur, JC.chal], ['j_o2', 'O₂ consommé', R.o2 / REF.o2, JC.o2]],
+  resultat: { t: 18.4, lignes: ['froid → AOX : RH₂ → e⁻ → AOX → O₂ (seul CI pompe) → gradient faible → peu d’ATP', '→ énergie libérée en chaleur → la neige fond ; KCN sans effet : hypothèse vérifiée'] },
+  voit: (k, R, cfg) => [`Température extérieure en baisse (${k.t < 3 ? 'douce' : 'froide'}) ; AOX ${cfg.aox > .5 ? 'active' : 'inactive'}${cfg.poison > .5 ? ', KCN ajouté (CIV bloqué)' : ''}.`, etat(R)],
+  texte: '2025 N : mécanisme de la production de chaleur et vérification de l’hypothèse (KCN).',
+  conclusion: 'Par l’AOX, l’énergie des électrons part en chaleur, même avec du KCN.',
+  explication: [{ repere: 'aox', texte: 'Les électrons passent par l’AOX.' }, { repere: 'j_ch', texte: 'La chaleur monte.' }, { repere: 'organe', texte: 'La neige fond.' }],
+});
+
+/* ═════ 2025 R : spermatozoïdes, citrate synthase et complexe I (document 2) ═════ */
+const balaye = t => rampe(t, 1.5, 6);
+const CSv = t => t < 9 ? entre(200, 380, balaye(t)) : 200, CIv = t => t < 9 ? entre(460, 600, balaye(t)) : 500;
+const spermeOrgane = (c, k, R, avecGraphe) => {
+  const ctx = c.ctx, vit = clamp(R.atp / REF.atp);
+  c.direct(() => spermatozoide(ctx, 600, avecGraphe ? 52 : 100, avecGraphe ? .95 : 1.05, k.h, vit, clamp(R.atp / REF.atp + .2)));
+  if (!avecGraphe) return;
+  const G = { x: 614, y: 176, w: 132, h: 80, x0: 150, x1: 650, y0: 0, y1: 60, gx: [[200, '200'], [600, '600']], gy: [[60, '60']] };
+  window.NAT.graphe(c, k, G, .2, 'axes_fig_b');
+  const u = k.t < 9 ? balaye(k.t) : 1;
+  const mobCS = v => (v - 190) * 60 / 200, mobCI = v => (v - 460) * 60 / 140;
+  window.NAT.courbe(c, G, v => mobCS(v), entre(190, 390, u), '#facc15', { depuis: 190 });
+  window.NAT.courbe(c, G, v => mobCI(v), entre(460, 600, u), '#a78bfa', { depuis: 460, pointille: true });
+  c.direct(() => c.texte('mobilité (%)', 618, 84, { couleur: 'faible', taille: 15 }));
+};
+const sperme_enzymes_2025r = vue({
+  titre: 'Spermatozoïde : citrate synthase, complexe I et mobilité', fin: 21.5,
+  moments: { activite_monte: 8, atteint: 10.5, peu_nadh: 12, ci_lent: 13.5, peu_h: 15, atp_synthase_lente: 16.5, atp: 18.3 },
+  motifs: { activite_monte: 'activité ↑ : la mobilité augmente (figure b)', atteint: 'individu atteint : CI 500 UA (normal 700), CS 200 UA (normal 300)', peu_nadh: 'peu de NADH,H⁺ produits par le cycle de Krebs', ci_lent: 'le complexe I est lent', peu_h: 'peu de H⁺ pompés', atp_synthase_lente: 'l’ATP synthase ralentit', atp: 'peu d’ATP : le flagelle bat à peine' },
+  cfg: t => t < 9 ? { krebs: CSv(t) / 300, ci: CIv(t) / 700 } : { krebs: entre(1, 200 / 300, rampe(t, 9, 1.5)), ci: entre(1, 500 / 700, rampe(t, 9, 1.5)) },
+  opts: { krebs: true },
+  titreOrgane: '', nomOrgane: 'le spermatozoïde et la figure b (mobilité / activité)',
+  organe(c, k, R) { spermeOrgane(c, k, R, true); },
+  jauges: (R, cfg, k) => { const csv = k.t < 9 ? CSv(k.t) : entre(300, 200, rampe(k.t, 9, 1.5)), civ = k.t < 9 ? CIv(k.t) : entre(700, 500, rampe(k.t, 9, 1.5)); return [['j_cs', 'citrate synthase', csv / 800, JC.krebs, String(Math.round(csv))], ['j_ci', 'complexe I', civ / 800, JC.enz, String(Math.round(civ))], ['j_rh2', 'NADH,H⁺ produits', R.cfg.krebs, '#22d3ee'], ['j_h', 'H⁺ pompés', (R.pompeCI + R.pompeIII) / (REF.pompeCI + REF.pompeIII), JC.h], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp]]; },
+  resultat: { t: 19.8, lignes: ['CS et CI peu actifs → peu de NADH,H⁺ oxydés → peu d’e⁻ et de H⁺ pompés', '→ ATP ↓ → flagelle peu mobile → infertilité'] },
+  voit: (k, R) => [k.t < 9 ? 'Les activités de la citrate synthase et du complexe I augmentent ensemble : les points montent sur les deux droites de la figure b, le flagelle bat plus vite.' : 'Valeurs de l’individu atteint (figure d) : complexe I 500 UA, citrate synthase 200 UA.', etat(R)],
+  texte: '2025 R : document 2 (figures b, c, d).',
+  conclusion: 'Enzymes moins actives : moins d’ATP, spermatozoïdes peu mobiles.',
+  explication: [{ repere: 'organe', texte: 'La mobilité suit l’activité.' }, { repere: 'complexe_ci', texte: 'Le complexe I est lent.' }, { repere: 'j_atp', texte: 'Peu d’ATP.' }],
+});
+const sperme_succinate_2025r = vue({
+  titre: 'Spermatozoïde : le succinate contourne le complexe I', fin: 19,
+  moments: { atteint: 4.5, succinate: 7, fadh2_cii: 8.6, ciii_civ_pompent: 10.5, atp_synthase: 12.5, flagelle: 14.3, atp_remonte: 16 },
+  motifs: { atteint: 'individu atteint : complexe I faible', succinate: 'on injecte du succinate dans la matrice', fadh2_cii: 'le FADH₂ cède ses électrons au complexe II', ciii_civ_pompent: 'les électrons passent par CIII et CIV, qui pompent des H⁺', atp_synthase: 'l’ATP synthase reprend', flagelle: 'le flagelle bat plus vite', atp_remonte: 'le compteur d’ATP remonte' },
+  cfg: chrono([{ t: 0, cfg: { krebs: 200 / 300, ci: 500 / 700 } }, { t: 6.5, d: 3, cfg: { succ: .8 } }]),
+  titreOrgane: 'spermatozoïde (atteint)', nomOrgane: 'le spermatozoïde et son flagelle',
+  organe(c, k, R) { spermeOrgane(c, k, R, false); },
+  jauges: (R, cfg) => [['j_fad', 'FADH₂ (succinate)', cfg.succ, '#86efac'], ['j_ci', 'H⁺ pompés par CI', R.pompeCI / REF.pompeCI, JC.h], ['j_civ', 'H⁺ pompés CIII, CIV', R.pompeIII / REF.pompeIII, JC.h], ['j_atp', 'ATP produit', R.atp / REF.atp, JC.atp]],
+  resultat: { t: 17.4, lignes: ['succinate → FADH₂ → CII (sans CI) → e⁻ → CIII → CIV → O₂ ; CIII et CIV pompent', '→ gradient → ATP ↑ → mobilité des spermatozoïdes ↑'] },
+  voit: (k, R, cfg) => [cfg.succ > .1 ? 'Succinate ajouté : le FADH2 vert cède ses électrons au complexe II, qui ne pompe pas ; CIII et CIV pompent les H+.' : 'Individu atteint : le complexe I est peu actif, peu d’électrons.', etat(R)],
+  texte: '2025 R : figure c du document 2 (succinate, FADH₂, complexe II).',
+  conclusion: 'Le succinate apporte des électrons par CII : CIII et CIV pompent, l’ATP remonte.',
+  explication: [{ repere: 'complexe_ii', texte: 'Le complexe II reçoit les électrons du FADH2, sans pomper.' }, { repere: 'chaine', texte: 'CIII et CIV pompent.' }, { repere: 'j_atp', texte: 'L’ATP remonte.' }],
+});
+
+/* ═════ 2026 N : le HCN du manioc et les neurones moteurs (donnée 3) ═════ */
+const HCN_O2 = [100, 80, 70, 60, 53, 45];                       // document 2 a : O₂ consommé (UA), minute 0 à 5, HCN 100 µM
+const HCN_ATP = [['100', 270], ['200', 205], ['500', 135], ['1000', 15]]; // document 2 b : ATP (UA) selon [HCN] (µM)
+const hcn_neurone_2026 = vue({
+  titre: 'Neurone moteur : le HCN bloque le complexe IV', fin: 26,
+  moments: { normal: 5, hcn: 7.6, civ_bloque: 9.2, o2_baisse: 13.8, electrons_arretes: 15.2, pompage_arrete: 16.4, atp_doses: 20, influx_faible: 21.6, fatigue: 23 },
+  motifs: { normal: 'neurone moteur : nombreuses mitochondries, beaucoup d’ATP', hcn: 'le HCN du manioc peu cuit arrive', civ_bloque: 'le complexe IV se bloque', o2_baisse: 'document 2 a : O₂ consommé 100 → ≈ 45 UA en 5 min (HCN 100 µM)', electrons_arretes: 'les électrons s’arrêtent', pompage_arrete: 'les H⁺ ne sont plus pompés', atp_doses: 'document 2 b : ATP ≈ 270 / 205 / 135 / 15 UA pour HCN 100 / 200 / 500 / 1000 µM', influx_faible: 'l’influx vers le muscle faiblit', fatigue: 'la jambe bouge peu : fatigue (Konzo)' },
+  cfg: chrono([{ t: 0, cfg: {} }, { t: 7, d: 6, cfg: { poison: 1 } }]),
+  opts: { poison: 'CN⁻' },
+  titreOrgane: 'neurone moteur → muscle', nomOrgane: 'le neurone moteur et le muscle de la jambe',
+  organe(c, k, R) { const a = clamp(R.atp / REF.atp); c.direct(() => { neurone(c.ctx, 626, 100, k.h, a, 9); jambe(c.ctx, 704, 122, k.h, a); }); },
+  extra(c, k) {
+    const N = window.NAT, ctx = c.ctx;
+    // ── document 2 a : la consommation de O₂ baisse pendant 5 min (HCN 100 µM)
+    const GA = { x: 612, y: 286, w: 136, h: 56, x0: 0, x1: 5, y0: 0, y1: 100, gx: [[0, '0'], [2.5, 't (min)'], [5, '5']] };
+    if (k.ecrit(c, 'titreA', 9.4)) k.T(c, 'a · O₂ consommé (UA)', 580, 212, { couleur: 'jaune', taille: 15 });
+    N.graphe(c, k, GA, 9.6, 'axesA');
+    const m = 5 * clamp((k.t - 10) / 3.6);
+    const f = (v) => { const i = Math.min(4, Math.floor(v)); return HCN_O2[i] + (HCN_O2[i + 1] - HCN_O2[i]) * (v - i); };
+    if (k.t > 10) {
+      N.courbe(c, GA, f, Math.max(.01, m), '#22d3ee', { point: false });
+      c.direct(() => HCN_O2.forEach((v, i) => { if (i <= m + 1e-6) window.Etapes.Peint.halo(ctx, N.gx(GA, i), N.gy(GA, v), 7, 'rgba(250,204,21,.9)'); }));
+      k.T(c, '100', 606, 236, { couleur: 'jaune', taille: 15, align: 'right' });
+      if (m >= 5) k.T(c, '≈ 45', 748, 280, { couleur: 'vert', taille: 16, align: 'right' });
+      c.repere('o2_doc2', 578, 196, 184, 112, 'document 2 a : O₂ consommé');
+    }
+    // ── document 2 b : l'ATP produit selon la concentration de HCN (barres allumées une à une)
+    const GB = { x: 612, y: 396, w: 142, h: 50, x0: 0, x1: 4, y0: 0, y1: 280 };
+    if (k.ecrit(c, 'titreB', 16.6)) k.T(c, 'b · ATP (UA) / HCN (µM)', 580, 324, { couleur: 'jaune', taille: 15 });
+    N.graphe(c, k, GB, 16.8, 'axesB');
+    HCN_ATP.forEach(([dose, v], i) => {
+      const t0 = 17.2 + i * .8; if (k.t < t0) return;
+      const xc = 612 + 18 + i * 35, y1 = N.barre(c, GB, xc, 22, v, JC.atp, clamp((k.t - t0) / .5));
+      k.T(c, dose, xc, 414, { couleur: 'faible', taille: 15, align: 'center' });
+      if (k.t > t0 + .5) k.T(c, String(v), xc, y1 - 5, { couleur: i === 3 ? 'rose' : 'jaune', taille: 15, align: 'center' });
+    });
+    if (k.t > 17.2) c.repere('atp_doc2', 578, 304, 184, 116, 'document 2 b : l’ATP selon le HCN');
+  },
+  resultat: { t: 23.8, lignes: ['HCN → complexe IV bloqué → O₂ 100 → ≈ 45 UA ; ATP 270 → 15 UA', '→ neurones moteurs riches en mitochondries → Konzo : hypothèse vérifiée'] },
+  voit: (k, R, cfg) => [cfg.poison > .1 ? 'Le HCN (CN−) est fixé sur le complexe IV : les électrons s’entassent, le pompage s’arrête, l’ATP du neurone chute, l’influx vers la jambe faiblit.' : 'Neurone moteur riche en mitochondries : chaîne active, beaucoup d’ATP, la jambe bouge.', k.t > 13.6 ? 'Document 2 a : avec 100 µM de HCN, l’O₂ consommé passe de 100 à environ 45 UA en 5 min.' : '', k.t > 20 ? 'Document 2 b : ATP ≈ 270, 205, 135 et 15 UA pour 100, 200, 500 et 1000 µM de HCN.' : '', etat(R)].filter(Boolean),
+  texte: '2026 N : documents 2 et 3, neurones moteurs et Konzo.',
+  conclusion: 'Le HCN bloque le complexe IV : moins d’O₂ consommé, moins d’ATP plus la dose monte ; les neurones moteurs manquent d’ATP.',
+  explication: [{ repere: 'complexe_iv', texte: 'Le HCN bloque le complexe IV.' }, { repere: 'o2_doc2', texte: 'L’O₂ consommé baisse : 100 → 45 UA en 5 min.' }, { repere: 'atp_doc2', texte: 'L’ATP chute : 270 → 15 UA quand le HCN passe de 100 à 1000 µM.' }, { repere: 'organe', texte: 'Le muscle est peu commandé.' }],
+});
+
+window.Etapes.lancer({
+  id: 'banque_svt1_national_membrane', titre: 'National : la membrane interne réglée comme dans le sujet', graine: 29,
+  vues: { co_2016, sarcopenie_2018, canal_2023, ucp_2024, solution_2024, entrainement_2024r, aox_differences_2025, aox_chaleur_2025, sperme_enzymes_2025r, sperme_succinate_2025r, hcn_neurone_2026 },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

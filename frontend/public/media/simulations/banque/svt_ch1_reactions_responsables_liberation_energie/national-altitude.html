@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2019 : marathonien en altitude — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un marathonien court dans quatre villes de plus en plus hautes, de Rabat (29 m) à La Paz (3 658 m) ; un chronomètre affiche le record de chaque ville ; un baromètre donne la pression partielle de O₂ ; un capillaire du muscle livre l’O₂ aux fibres ; une prise de sang avant et après l’entraînement en altitude."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétence C9 : national 2019 N, exercice 1 (marathonien en altitude).
+ * Vues : records (document 1), hypothese (documents 1 et 2), verification (documents 1 à 4), prise_sang (document 5).
+ * Valeurs du sujet : altitudes 29 / 1 823 / 2 240 / 3 658 m ; records 2h10min36s / 2h18min06s / 2h19min24s / 2h26min00s ;
+ * P(O₂) 159 / 125 / 110 / 97 mmHg ; document 2 : niveau de la mer ≈ 100 → ≈ 50 mmHg, Everest ≈ 37 → ≈ 25 mmHg ;
+ * document 5 : GR 4,58×10⁶ → 5,17×10⁶ /mm³, GB 7 400 → 8 400 /mm³, Hb 13,5 → 15,9 g/100 mL.
+ */
+const { rampe, entre, lisse } = window.Etapes;
+const L = window.Lexique, M = window.Molecules, SP = window.SVTPeinture, N = window.NAT;
+const { clamp, fr } = N;
+const VILLES = [
+  { nom: 'Rabat', alt: 29, a: '29', rec: '2h10min36s', p: 159, x: 90 },
+  { nom: 'Colorado', alt: 1823, a: '1 823', rec: '2h18min06s', p: 125, x: 280 },
+  { nom: 'Mexico', alt: 2240, a: '2 240', rec: '2h19min24s', p: 110, x: 460 },
+  { nom: 'La Paz', alt: 3658, a: '3 658', rec: '2h26min00s', p: 97, x: 650 },
+];
+const ARR = [3, 6, 9, 12];   // instants d’arrivée dans chaque ville
+const SOL = 220, yVille = v => SOL - v.alt / 3658 * 120;
+function solY(x) {   // le relief : interpolation entre les villes
+  const P = [[20, SOL]].concat(VILLES.map(v => [v.x, yVille(v)]), [[740, yVille(VILLES[3])]]);
+  for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return entre(P[i - 1][1], P[i][1], lisse((x - P[i - 1][0]) / (P[i][0] - P[i - 1][0])));
+  return P[P.length - 1][1];
+}
+function relief(ctx) {
+  ctx.save();
+  const g = ctx.createLinearGradient(0, 80, 0, SOL + 20); g.addColorStop(0, '#a8a29e'); g.addColorStop(.45, '#78716c'); g.addColorStop(1, '#3f6212');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(20, SOL + 14);
+  for (let x = 20; x <= 740; x += 6) ctx.lineTo(x, solY(x) + 4);
+  ctx.lineTo(740, SOL + 14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(248,250,252,.85)';   // neige du sommet de La Paz
+  ctx.beginPath(); ctx.moveTo(600, solY(600) + 4); ctx.lineTo(650, solY(650) + 2); ctx.lineTo(700, solY(700) + 4); ctx.lineTo(650, solY(650) + 14); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drapeau(ctx, x, y, coul = '#facc15') { ctx.save(); ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 30); ctx.stroke(); ctx.fillStyle = coul; ctx.beginPath(); ctx.moveTo(x, y - 30); ctx.lineTo(x + 18, y - 24); ctx.lineTo(x, y - 18); ctx.fill(); ctx.restore(); }
+/* Position du coureur : il traverse les villes l’une après l’autre (arrêt bref à l’arrivée). */
+function posCoureur(t) {
+  if (t < 1.2) return VILLES[0].x - 50;
+  for (let i = 0; i < 4; i++) { const t0 = i ? ARR[i - 1] + .6 : 1.2, x0 = i ? VILLES[i - 1].x : VILLES[0].x - 50; if (t < ARR[i]) return entre(x0, VILLES[i].x, (t - t0) / (ARR[i] - t0)); if (t < ARR[i] + .6) return VILLES[i].x; }
+  return VILLES[3].x;
+}
+
+/* ═════ q1 : les records (document 1) ═════ */
+const records = {
+  titre: 'Records du marathon et altitude (document 1)', fin: 17.5, vivant: true,
+  moments: { rabat: 3.4, colorado: 6.4, mexico: 9.4, la_paz: 12.4, records_allongent: 14.2, resultat: 16 },
+  motifs: { rabat: 'Rabat, 29 m : 2h10min36s', colorado: 'Colorado, 1 823 m : 2h18min06s', mexico: 'Mexico, 2 240 m : 2h19min24s', la_paz: 'La Paz, 3 658 m : 2h26min00s', records_allongent: 'altitude ↑ : le record s’allonge', resultat: 'le résultat : 2h10min36s → 2h26min00s' },
+  dessiner(c, k) {
+    const ctx = c.ctx, x = posCoureur(k.t), court = k.t > 1.2 && VILLES.every((v, i) => !(k.t >= ARR[i] && k.t < ARR[i] + .6)) && k.t < ARR[3];
+    c.direct(() => {
+      relief(ctx);
+      VILLES.forEach(v => drapeau(ctx, v.x + 4, yVille(v)));
+      N.coureur(ctx, x, solY(x), 54, court ? k.h * 9 : 0, { sueur: k.t > ARR[2] });
+    });
+    VILLES.forEach((v, i) => {
+      c.direct(() => c.texte(v.nom, v.x - 10, yVille(v) + 26, { couleur: 'blanc', taille: 15, align: 'center' }));
+      if (k.ecrit(c, 'v' + i, ARR[i])) {
+        N.cadran(c, v.x - 62, yVille(v) - 92, 124, 48, `${v.a} m`, null);
+        k.T(c, v.rec, v.x, yVille(v) - 52, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.repere('ville_' + i, v.x - 62, yVille(v) - 92, 124, 48, `${v.nom} : ${v.alt} m, record ${v.rec}`);
+      }
+    });
+    // le tableau du document 1, recréé et rempli à chaque arrivée
+    if (k.ecrit(c, 'tab', .3)) {
+      c.rect(20, 252, 430, 150, { couleur: 'faible', largeur: 1.4, arrondi: 6 });
+      c.ligne(20, 282, 450, 282, { couleur: 'faible', largeur: 1.2 }); c.ligne(140, 252, 140, 402, { couleur: 'faible', largeur: 1.2 }); c.ligne(290, 252, 290, 402, { couleur: 'faible', largeur: 1.2 });
+      k.T(c, 'ville', 80, 274, { couleur: 'jaune', taille: 16, align: 'center' }); k.T(c, 'altitude (m)', 215, 274, { couleur: 'jaune', taille: 16, align: 'center' }); k.T(c, 'record', 370, 274, { couleur: 'jaune', taille: 16, align: 'center' });
+      c.repere('tableau', 20, 252, 430, 150, 'le tableau du document 1');
+    }
+    VILLES.forEach((v, i) => {
+      if (!k.ecrit(c, 'l' + i, ARR[i] + .3)) return;
+      const y = 304 + i * 29;
+      k.T(c, v.nom, 80, y, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, v.a, 215, y, { couleur: 'cyan', taille: 16, align: 'center' }); k.T(c, v.rec, 370, y, { couleur: 'jaune', taille: 16, align: 'center' });
+    });
+    if (k.ecrit(c, 'fl', 14)) { c.fleche(462, 296, 462, 392, { couleur: 'rose', largeur: 2.4 }); k.T(c, '↑', 476, 350, { couleur: 'rose', taille: 18 }); }
+    N.encadre(c, k, 15.6, 496, 262, 254, ['altitude ↑ : 29 → 3 658 m', 'record ↑ : 2h10min36s', '→ 2h26min00s', 'plus haut = plus lent']);
+  },
+  voit(k) { const i = ARR.filter(a => k.t >= a).length; return [`Le marathonien a couru dans ${i} ville(s) sur 4.`, ...VILLES.slice(0, i).map(v => `${v.nom} : ${v.alt} m, record ${v.rec}.`)]; },
+  texte: '2019 N, document 1 : records du marathon dans quatre villes d’altitudes différentes.',
+  conclusion: 'Plus l’altitude augmente, plus le record est long : de 2h10min36s à Rabat (29 m) à 2h26min00s à La Paz (3 658 m).',
+  explication: [{ repere: 'tableau', texte: 'Le tableau se remplit à chaque arrivée.' }, { repere: 'resultat', texte: 'Le temps du record s’allonge avec l’altitude.' }],
+};
+
+/* ═════ q2 : hypothèse (documents 1 et 2) ═════ */
+const GP = { x: 50, y: 200, w: 300, h: 140, x0: 0, x1: 4, y0: 0, y1: 170, gy: [[50, '50'], [100, '100'], [150, '150']] };
+function capillaire(c, k, y, nom, pa, pv, deliv, t0, coulNom) {
+  const ctx = c.ctx;
+  c.direct(() => {
+    // la fibre musculaire sous le capillaire
+    ctx.save(); const g = ctx.createLinearGradient(0, y + 30, 0, y + 70); g.addColorStop(0, '#b45309'); g.addColorStop(1, '#7c2d12');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(420, y + 34, 320, 34, 14) : ctx.rect(420, y + 34, 320, 34); ctx.fill();
+    ctx.strokeStyle = 'rgba(253,186,116,.35)'; ctx.lineWidth = 1; for (let s = 432; s < 736; s += 12) { ctx.beginPath(); ctx.moveTo(s, y + 38); ctx.lineTo(s, y + 64); ctx.stroke(); }
+    ctx.restore();
+    M.vaisseau(ctx, 420, 740, y, 22);
+    for (let i = 0; i < 6; i++) { const u = ((k.h * .12 + i / 6) % 1), hx = 420 + u * 320; M.hematie(ctx, hx, y + Math.sin(i * 2) * 6, 11, 0, i); const nO = Math.round(entre(pa, pv, u) / 25); for (let j = 0; j < nO; j++) L.o2(ctx, hx - 10 + j * 7, y - 13, { echelle: .55 }); }
+    // l’O₂ qui passe vers la fibre : un flux proportionnel à ce qui est délivré
+    if (k.t > t0) { const n = Math.round(deliv / 8); for (let i = 0; i < n; i++) { const u = (k.h * .5 + i / n) % 1; L.o2(ctx, 450 + i * (270 / n), y + 18 + u * 30, { echelle: .7, alpha: 1 - u * .5 }); } }
+    c.texte(nom, 420, y - 34, { couleur: coulNom, taille: 15 });
+  });
+  if (k.ecrit(c, 'cap' + nom, t0)) {
+    k.T(c, `artère ≈ ${pa}`, 420, y + 92, { couleur: 'blanc', taille: 15 }); k.T(c, `veine ≈ ${pv} mmHg`, 740, y + 92, { couleur: 'blanc', taille: 15, align: 'right' });
+    k.T(c, `délivré ≈ ${pa - pv}`, 580, y + 92, { couleur: coulNom, taille: 16, align: 'center' });
+  }
+}
+const hypothese = {
+  titre: 'Altitude, P(O₂) et O₂ délivré aux muscles (documents 1 et 2)', fin: 19, vivant: true,
+  moments: { p_rabat: 2, p_la_paz: 5.8, p_baisse: 7, capillaire_mer: 9.5, capillaire_everest: 12, moins_o2_cellules: 14, hypothese: 17 },
+  motifs: { p_rabat: 'Rabat : P(O₂) = 159 mmHg', p_la_paz: 'La Paz : P(O₂) = 97 mmHg', p_baisse: 'altitude ↑ : P(O₂) ↓', capillaire_mer: 'niveau de la mer : ≈ 100 → ≈ 50 mmHg', capillaire_everest: 'Everest : ≈ 37 → ≈ 25 mmHg', moins_o2_cellules: 'moins d’O₂ délivré aux fibres', hypothese: 'l’hypothèse' },
+  dessiner(c, k) {
+    if (k.ecrit(c, 'tp', .2)) k.T(c, 'P(O₂) de l’air (mmHg)', 40, 44, { couleur: 'jaune', taille: 17 });
+    N.graphe(c, k, GP, .3, 'axesP');
+    VILLES.forEach((v, i) => {
+      const t0 = 1.2 + i * 1.4, u = rampe(k.t, t0, 1);
+      if (k.t > t0) { const y1 = N.barre(c, GP, N.gx(GP, i + .5), 56, v.p, '#38bdf8', u); if (k.ecrit(c, 'pv' + i, t0 + .8)) k.T(c, String(v.p), N.gx(GP, i + .5), y1 - 8, { couleur: 'cyan', taille: 17, align: 'center' }); }
+      c.direct(() => { c.texte(v.nom, N.gx(GP, i + .5), GP.y + 22, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte(`${v.a} m`, N.gx(GP, i + .5), GP.y + 42, { couleur: 'faible', taille: 15, align: 'center' }); });
+    });
+    c.repere('barres', GP.x, GP.y - GP.h, GP.w, GP.h, 'P(O₂) dans les quatre villes');
+    if (k.ecrit(c, 'pb', 7)) k.T(c, 'altitude ↑ → P(O₂) ↓ : 159 → 97 mmHg', 50, 272, { couleur: 'rose', taille: 16 });
+    if (k.t > 8) capillaire(c, k, 70, 'niveau de la mer', 100, 50, 50, 8.8, 'vert');
+    if (k.t > 10.5) capillaire(c, k, 220, 'Everest (haute altitude)', 37, 25, 12, 11.3, 'rose');
+    if (k.t > 8) c.repere('capillaires', 410, 30, 340, 280, 'les capillaires du muscle (document 2)');
+    if (k.ecrit(c, 'moins', 13.6)) k.T(c, '⚠ 12 au lieu de 50 : moins d’O₂ pour les mitochondries', 420, 336, { couleur: 'rose', taille: 15 });
+    N.encadre(c, k, 16.4, 20, 350, 720, ['Hypothèse : la baisse des records en altitude serait due à la baisse de P(O₂) → moins d’O₂', 'délivré aux cellules musculaires → moins d’ATP produit → moins d’énergie pour l’effort']);
+  },
+  voit(k) { return ['Barres : P(O2) = 159 (Rabat), 125 (Colorado), 110 (Mexico), 97 mmHg (La Paz).', k.t > 8 ? 'Capillaire au niveau de la mer : artère ≈ 100, veine ≈ 50 mmHg (≈ 50 délivrés).' : '', k.t > 11 ? 'Capillaire de l’Everest : artère ≈ 37, veine ≈ 25 mmHg (≈ 12 délivrés).' : '']; },
+  texte: '2019 N, documents 1 et 2 : pression partielle de O₂ et quantité d’O₂ délivrée aux cellules.',
+  conclusion: 'Hypothèse : en altitude, moins d’O₂ arrive aux cellules, donc moins d’ATP et un rendement plus faible.',
+  explication: [{ repere: 'barres', texte: 'P(O2) baisse quand l’altitude monte.' }, { repere: 'capillaires', texte: 'En altitude, le sang délivre beaucoup moins d’O2.' }],
+};
+
+/* ═════ q4 : vérification (documents 1 à 4) ═════ */
+const MAILLONS = [
+  ['doc 1', 'altitude ↑ → P(O₂) ↓ (159 → 97 mmHg)', 3],
+  ['doc 2', 'O₂ délivré aux cellules ↓ (≈ 50 → ≈ 12)', 5.5],
+  ['docs 3-4', 'O₂ accepteur final : chaîne ↓ → ATP ↓', 9],
+  ['doc 1', 'énergie ↓ → rendement ↓ (record ↑)', 12],
+];
+const CHR = N.chrono([{ t: 0, cfg: {} }, { t: 6.5, d: 2, cfg: { o2: .55 } }]);
+const verification = {
+  titre: 'Vérifier l’hypothèse : de l’air à l’ATP', fin: 17, vivant: true,
+  moments: { hypothese: 1.5, doc1: 3.4, doc2: 5.9, chaine_ralentit: 8.6, doc34: 9.4, doc1_rendement: 12.4, validee: 15 },
+  motifs: { hypothese: 'l’hypothèse rappelée', doc1: 'doc 1 : P(O₂) ↓', doc2: 'doc 2 : O₂ délivré ↓', chaine_ralentit: 'peu d’O₂ : la chaîne ralentit', doc34: 'docs 3-4 : moins d’ATP', doc1_rendement: 'rendement ↓', validee: 'l’hypothèse est vérifiée' },
+  dessiner(c, k) {
+    if (k.ecrit(c, 'hyp', .6)) { k.T(c, 'Hypothèse : record ↑ en altitude ← O₂ ↓ → ATP ↓', 20, 44, { couleur: 'jaune', taille: 17 }); }
+    const R = N.regime(CHR(k.t));
+    N.membrane(c, k, R, { x: 0, y: 70, s: .72 }, {});
+    N.jauge(c, 20, 330, 190, 'O₂ arrivant à la chaîne', R.cfg.o2, '#f472b6'); N.jauge(c, 230, 330, 170, 'ATP produit', R.atp, '#facc15');
+    MAILLONS.forEach(([doc, txt, t0], i) => {
+      if (!k.ecrit(c, 'm' + i, t0)) return;
+      const y = 70 + i * 62;
+      c.rect(424, y, 326, 50, { couleur: i === 3 ? 'vert' : 'cyan', largeur: 1.4, arrondi: 8 });
+      k.T(c, doc, 434, y + 20, { couleur: 'jaune', taille: 15 }); k.T(c, txt, 434, y + 41, { couleur: 'blanc', taille: 15 });
+      if (i) c.fleche(586, y - 12, 586, y, { couleur: 'cyan', largeur: 2 });
+      c.repere('maillon_' + i, 424, y, 326, 50, txt);
+    });
+    N.encadre(c, k, 14.6, 20, 364, 730, ['Les documents confirment chaque maillon : l’hypothèse est vérifiée (validée)']);
+  },
+  voit(k) { return ['Membrane interne de la mitochondrie : la chaîne respiratoire et l’ATP synthase.', k.t > 7 ? 'L’O2 se fait rare : les électrons avancent moins, moins de H+ pompés, moins d’ATP.' : 'O2 abondant : la chaîne tourne et l’ATP est produit.', ...MAILLONS.filter(m => k.t >= m[2]).map(m => `${m[0]} : ${m[1]}.`)]; },
+  texte: '2019 N : vérification de l’hypothèse à partir des documents 1, 2, 3 et 4.',
+  conclusion: 'P(O₂) ↓ → O₂ cellulaire ↓ → chaîne respiratoire ↓ → ATP ↓ → rendement ↓ : l’hypothèse est vérifiée.',
+  explication: [{ repere: 'chaine', texte: 'Sans assez d’O2, la chaîne ralentit.' }, { repere: 'maillon_2', texte: 'Moins d’ATP pour les muscles.' }],
+};
+
+/* ═════ q5 : prise de sang avant / après l’entraînement en altitude (document 5) ═════ */
+const LIGNES = [
+  ['globules rouges (/mm³)', '4,58×10⁶', '5,17×10⁶', 4.5],
+  ['globules blancs (/mm³)', '7 400', '8 400', 6.5],
+  ['hémoglobine (g/100 mL)', '13,5', '15,9', 8.5],
+];
+function champ(ctx, cx, cy, r, n, t, graine, sombre) {
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#fde7e7'; ctx.fill(); ctx.clip();
+  const g = L.graine(graine);
+  for (let i = 0; i < n; i++) { const x = cx - r + g() * 2 * r, y = cy - r + g() * 2 * r; M.hematie(ctx, x + Math.sin(t + i) * 1.2, y, 8, 0, g() * 3, sombre); }
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+}
+const prise_sang = {
+  titre: 'Prise de sang avant et après l’entraînement en altitude (document 5)', fin: 15.5, vivant: true,
+  moments: { prelevements: 2.5, globules_rouges: 5, globules_blancs: 7, hemoglobine: 9, comparaison: 11.5, resultat: 14 },
+  motifs: { prelevements: 'deux tubes : avant et après', globules_rouges: 'GR : 4,58×10⁶ → 5,17×10⁶ /mm³', globules_blancs: 'GB : 7 400 → 8 400 /mm³', hemoglobine: 'Hb : 13,5 → 15,9 g/100 mL', comparaison: 'les trois augmentent', resultat: 'plus de GR et d’Hb : plus d’O₂ transporté' },
+  dessiner(c, k) {
+    const ctx = c.ctx;
+    c.direct(() => {
+      N.tube(ctx, 50, 80, 110, 26, { niveau: rampe(k.t, .5, 1.5) * .75 }); N.tube(ctx, 110, 80, 110, 26, { niveau: rampe(k.t, 1.5, 1.5) * .75 });
+      c.texte('avant', 50, 214, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('après', 110, 214, { couleur: 'blanc', taille: 15, align: 'center' });
+      if (k.t > 2.5) { champ(ctx, 210, 130, 52, 30, k.h, 5, .8); champ(ctx, 340, 130, 52, 36, k.h, 6, 1); c.texte('frottis : avant', 210, 206, { couleur: 'faible', taille: 15, align: 'center' }); c.texte('frottis : après', 340, 206, { couleur: 'faible', taille: 15, align: 'center' }); }
+    });
+    c.repere('tubes', 20, 60, 380, 160, 'les deux prélèvements et leurs frottis');
+    if (k.ecrit(c, 'tab', 3)) {
+      c.rect(20, 236, 560, 120, { couleur: 'faible', largeur: 1.4, arrondi: 6 });
+      c.ligne(20, 264, 580, 264, { couleur: 'faible', largeur: 1.2 }); [230, 345, 460].forEach(x => c.ligne(x, 236, x, 356, { couleur: 'faible', largeur: 1.2 }));
+      k.T(c, 'variable', 125, 256, { couleur: 'jaune', taille: 16, align: 'center' }); k.T(c, 'avant', 287, 256, { couleur: 'jaune', taille: 16, align: 'center' }); k.T(c, 'après', 402, 256, { couleur: 'jaune', taille: 16, align: 'center' }); k.T(c, 'variation', 520, 256, { couleur: 'jaune', taille: 16, align: 'center' });
+      c.repere('tableau', 20, 236, 560, 120, 'le tableau du document 5');
+    }
+    LIGNES.forEach(([v, a, b, t0], i) => {
+      const y = 288 + i * 28;
+      if (k.ecrit(c, 'l' + i, t0)) { k.T(c, v, 28, y, { couleur: 'blanc', taille: 15 }); k.T(c, a, 287, y, { couleur: 'cyan', taille: 16, align: 'center' }); k.T(c, b, 402, y, { couleur: 'cyan', taille: 16, align: 'center' }); }
+      if (k.ecrit(c, 'f' + i, 11 + i * .4)) k.T(c, 'augmente ↑', 520, y, { couleur: 'vert', taille: 16, align: 'center' });
+    });
+    // l’analyseur : il compte en allumant
+    c.direct(() => {
+      SP.carte(ctx, 430, 60, 320, 150, { arrondi: 12 });
+      c.texte('analyseur', 590, 84, { couleur: 'faible', taille: 15, align: 'center' });
+      const i = LIGNES.filter(l => k.t >= l[3]).length - 1;
+      if (i >= 0) { const [v, a, b] = LIGNES[i]; c.texte(v, 590, 116, { couleur: 'blanc', taille: 16, align: 'center' }); c.texte(a, 520, 160, { couleur: 'cyan', taille: 22, align: 'center' }); c.texte('→', 590, 160, { couleur: 'faible', taille: 22, align: 'center' }); c.texte(b, 665, 160, { couleur: 'vert', taille: 22, align: 'center' }); c.texte('avant          après', 590, 192, { couleur: 'faible', taille: 15, align: 'center' }); }
+    });
+    if (k.ecrit(c, 'res', 13.6)) { c.rect(596, 236, 154, 170, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['après le stage :', 'GR ↑', 'GB ↑', 'Hb ↑', 'plus d’O₂', 'transporté'].forEach((s, i) => k.T(c, s, 673, 260 + i * 25, { couleur: 'vert', taille: 16, align: 'center' })); c.repere('resultat', 596, 236, 154, 170, 'le résultat'); }
+  },
+  voit(k) { return ['Deux tubes de sang : avant et après l’entraînement en altitude ; les frottis montrent plus d’hématies après.', ...LIGNES.filter(l => k.t >= l[3]).map(l => `${l[0]} : ${l[1]} avant, ${l[2]} après.`)]; },
+  texte: '2019 N, document 5 : analyse du sang de l’athlète avant et après l’entraînement en altitude.',
+  conclusion: 'Après l’entraînement en altitude, les globules rouges, les globules blancs et l’hémoglobine augmentent.',
+  explication: [{ repere: 'tableau', texte: 'Les trois valeurs augmentent.' }, { repere: 'resultat', texte: 'Plus d’hémoglobine : plus d’O2 transporté.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_altitude', titre: 'National 2019 : marathonien en altitude', graine: 37,
+  vues: { records, hypothese, verification, prise_sang } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

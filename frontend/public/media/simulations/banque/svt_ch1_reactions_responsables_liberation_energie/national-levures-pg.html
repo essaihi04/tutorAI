@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2019 R : deux souches de levure P et G — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux boîtes de Petri ensemencées avec les souches de levure G et P sur une gélose à 5 % de glucose, aérée : les cellules bourgeonnent et les colonies grossissent ; une cuve d’ExAO avec sonde à O₂ reçoit du glucose ; une coupe au microscope électronique montre les mitochondries de chaque souche, comptées une à une."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétences C9 et C2 : national 2019 R, exercice 1 (souches de levure P et G).
+ * Vues : colonies (document 1), hypothese (question 2 : « voie ? »), exao_microscope (documents 2 et 3),
+ * verification (mise en lien colonies, structure, voie). Valeurs du sujet : gélose à 5 % de glucose, aérée ;
+ * document 2 : [O₂] baisse après le glucose chez G, reste stable chez P ; document 3 : G ≈ 15 mitochondries développées
+ * à crêtes nombreuses, P 4 à 5 petites mitochondries peu développées.
+ */
+const { rampe, entre, lisse } = window.Etapes;
+const L = window.Lexique, M = window.Molecules, SP = window.SVTPeinture, N = window.NAT;
+const { clamp, fr } = N;
+
+/* Une boîte de Petri (lexique) avec des colonies de levure crème qui grossissent (rayon rMax × u). */
+function boite(c, k, cx, cy, r, nom, rMax, u, graine) {
+  const ctx = c.ctx;
+  c.direct(() => {
+    M.boitePetri(ctx, cx, cy, r, { colonies: '', h: k.h });
+    const g = L.graine(graine);
+    for (let i = 0; i < 7; i++) {
+      const a = g() * 6.283, d = Math.sqrt(g()) * r * .62, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .42, rc = Math.max(1.5, rMax * u * (.8 + g() * .3));
+      ctx.save(); const gc = ctx.createRadialGradient(x - rc * .3, y - rc * .3, .5, x, y, rc);
+      gc.addColorStop(0, '#fffbeb'); gc.addColorStop(1, '#e7d7a8'); ctx.fillStyle = gc; ctx.beginPath(); ctx.ellipse(x, y, rc, rc * .5, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,90,40,.5)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
+    c.texte(nom, cx, cy + r * .42 + 34, { couleur: 'jaune', taille: 18, align: 'center' });
+  });
+}
+/* Un hublot de loupe : levures qui bourgeonnent (le nombre de cellules double). */
+function hublot(c, k, cx, cy, r, n) {
+  const ctx = c.ctx;
+  c.direct(() => {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fillStyle = 'rgba(254,243,199,.18)'; ctx.fill(); ctx.clip();
+    const g = L.graine(17);
+    for (let i = 0; i < n; i++) L.levure(ctx, cx - r * .7 + g() * r * 1.4, cy - r * .7 + g() * r * 1.4, 9, { bourgeon: true, graine: 5 + i });
+    ctx.restore(); ctx.save(); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, 6.283); ctx.stroke(); ctx.restore();
+  });
+}
+
+/* ═════ q1 : les colonies (document 1) ═════ */
+const colonies = {
+  titre: 'Souches G et P : colonies sur gélose à 5 % de glucose', fin: 15, vivant: true,
+  moments: { ensemencement: 2, bourgeonnement: 4.5, colonies_poussent: 8, fin_culture: 11, comparaison: 13 },
+  motifs: { ensemencement: 'début : cellules isolées sur les deux boîtes', bourgeonnement: 'les levures bourgeonnent : multiplication', colonies_poussent: 'les colonies grossissent', fin_culture: 'fin : G grandes, P petites', comparaison: 'G > P' },
+  dessiner(c, k) {
+    const u = lisse(rampe(k.t, 5, 6));
+    if (k.ecrit(c, 'cond', .3)) k.T(c, 'gélose à 5 % de glucose, bien aérée, température constante', 20, 44, { couleur: 'jaune', taille: 16 });
+    boite(c, k, 150, 150, 120, 'souche G', 20, u, 3); boite(c, k, 420, 150, 120, 'souche P', 8, u, 4);
+    c.repere('boites', 30, 80, 510, 160, 'les deux boîtes de Petri');
+    if (k.t > 2.5) { hublot(c, k, 660, 140, 70, Math.min(12, 1 + Math.floor((k.t - 2.5) * 1.6))); c.direct(() => c.texte('à la loupe', 660, 238, { couleur: 'faible', taille: 15, align: 'center' })); c.repere('hublot', 590, 70, 140, 140, 'les levures qui bourgeonnent'); }
+    c.direct(() => c.texte(`jour ${Math.min(5, Math.floor(rampe(k.t, 4, 7.5) * 5))}`, 285, 76, { couleur: 'cyan', taille: 16, align: 'center' }));
+    if (k.ecrit(c, 'tab', 2)) {
+      c.rect(20, 258, 500, 98, { couleur: 'faible', largeur: 1.4, arrondi: 6 }); c.ligne(20, 288, 520, 288, { couleur: 'faible', largeur: 1.2 }); c.ligne(20, 322, 520, 322, { couleur: 'faible', largeur: 1.2 }); c.ligne(110, 258, 110, 356, { couleur: 'faible', largeur: 1.2 }); c.ligne(315, 258, 315, 356, { couleur: 'faible', largeur: 1.2 });
+      k.T(c, 'souche G', 212, 280, { couleur: 'jaune', taille: 16, align: 'center' }); k.T(c, 'souche P', 418, 280, { couleur: 'jaune', taille: 16, align: 'center' });
+      k.T(c, 'début', 64, 312, { couleur: 'faible', taille: 15, align: 'center' }); k.T(c, 'fin', 64, 346, { couleur: 'faible', taille: 15, align: 'center' });
+    }
+    if (k.ecrit(c, 'deb', 3.2)) { k.T(c, 'cellules isolées', 212, 312, { couleur: 'blanc', taille: 15, align: 'center' }); k.T(c, 'cellules isolées', 418, 312, { couleur: 'blanc', taille: 15, align: 'center' }); }
+    if (k.ecrit(c, 'fin', 11)) { k.T(c, 'grandes colonies', 212, 346, { couleur: 'vert', taille: 16, align: 'center' }); k.T(c, 'petites colonies', 418, 346, { couleur: 'rose', taille: 16, align: 'center' }); c.repere('tableau', 20, 258, 500, 98, 'début et fin de culture'); }
+    N.encadre(c, k, 13, 20, 366, 730, ['Les deux souches se multiplient, mais les colonies de G sont plus grandes que celles de P']);
+  },
+  voit(k) { return ['Deux boîtes de Petri : souche G à gauche, souche P à droite, gélose à 5 % de glucose aérée.', k.t < 5 ? 'Début : cellules isolées ; à la loupe, elles bourgeonnent.' : k.t < 11 ? 'Les colonies grossissent, plus vite chez G.' : 'Fin : les colonies de G sont grandes, celles de P petites.']; },
+  texte: '2019 R, document 1 : culture des souches G et P.',
+  conclusion: 'À la fin de la culture, les colonies de la souche G sont plus grandes que celles de la souche P.',
+  explication: [{ repere: 'hublot', texte: 'Une colonie, c’est la multiplication des cellules.' }, { repere: 'tableau', texte: 'G : grandes colonies ; P : petites.' }],
+};
+
+/* ═════ q2 : l’hypothèse (« voie ? ») ═════ */
+const hypothese = {
+  titre: 'Hypothèse : quelle voie alimente la multiplication ?', fin: 15, vivant: true,
+  moments: { fin_culture: 2, besoin_atp: 4.5, voie_inconnue: 7, deux_voies: 9.5, hypothese: 13 },
+  motifs: { fin_culture: 'G : grandes colonies ; P : petites', besoin_atp: 'multiplication ← énergie (ATP)', voie_inconnue: 'voie ? au-dessus de chaque boîte', deux_voies: 'respiration ou fermentation ?', hypothese: 'l’hypothèse' },
+  dessiner(c, k) {
+    boite(c, k, 150, 200, 110, 'souche G', 20, 1, 3); boite(c, k, 420, 200, 110, 'souche P', 8, 1, 4);
+    c.repere('boites', 30, 140, 510, 150, 'les deux boîtes à la fin de la culture');
+    if (k.ecrit(c, 'atp', 4)) { k.T(c, 'multiplication ← énergie (ATP) ← voie ?', 20, 44, { couleur: 'jaune', taille: 17 }); }
+    if (k.t > 6.3) [[150, 'G'], [420, 'P']].forEach(([x, s]) => {
+      N.jauge(c, x - 80, 84, 160, `voie ? (${s})`, 0, '#facc15');
+      c.direct(() => c.texte('?', x, 136, { couleur: 'rose', taille: 30, align: 'center' }));
+    });
+    if (k.t > 6.3) c.repere('jauges', 60, 70, 460, 80, 'les deux jauges « voie ? »');
+    if (k.ecrit(c, 'voies', 9)) {
+      c.rect(560, 70, 190, 210, { couleur: 'cyan', largeur: 1.4, arrondi: 8 });
+      k.T(c, 'deux voies', 655, 96, { couleur: 'jaune', taille: 16, align: 'center' });
+      k.T(c, 'respiration :', 655, 130, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, 'beaucoup d’ATP', 655, 154, { couleur: 'cyan', taille: 16, align: 'center' });
+      k.T(c, 'fermentation :', 655, 200, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, 'peu d’ATP', 655, 224, { couleur: 'cyan', taille: 16, align: 'center' });
+      c.repere('voies', 560, 70, 190, 210, 'les deux voies et leur rendement');
+    }
+    N.encadre(c, k, 12.6, 20, 320, 730, ['Hypothèse : la souche G adopterait la respiration (beaucoup d’ATP → grandes colonies),', 'la souche P la fermentation (peu d’ATP → petites colonies)']);
+  },
+  voit(k) { return ['Fin de culture : grandes colonies de G, petites colonies de P.', k.t > 6.3 ? 'Au-dessus de chaque boîte, une jauge vide « voie ? ».' : '']; },
+  texte: '2019 R, question 2 : hypothèse sur la différence des colonies.',
+  conclusion: 'Hypothèse : G respirerait (rendement élevé), P fermenterait (rendement faible).',
+  explication: [{ repere: 'jauges', texte: 'Quelle voie remplit chaque jauge ?' }, { repere: 'resultat', texte: 'Une hypothèse au conditionnel.' }],
+};
+
+/* ═════ q3 : ExAO (document 2) et microscope électronique (document 3) ═════ */
+const GLU = 3.2;
+const G2 = { x: 250, y: 200, w: 230, h: 140, x0: 0, x1: 10, y0: 0, y1: 100, tx: 'temps' };
+const oG = x => x < GLU ? 92 : Math.max(18, 92 - (x - GLU) * 11), oP = x => x < GLU ? 92 : 92 - (x - GLU) * .4;
+function positions(n, cx, cy, rx, ry, graine) { const g = L.graine(graine), o = []; let essais = 0; while (o.length < n && essais++ < 3000) { const a = g() * 6.283, d = Math.sqrt(g()) * .78, p = [cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d]; if (o.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 30)) o.push(p); } return o; }
+const MG = positions(15, 640, 118, 96, 78, 21), MP = positions(5, 640, 290, 96, 66, 22);
+function coupe(c, k, cx, cy, rx, ry, mitos, gros, t0, nom, coul) {
+  const ctx = c.ctx, nAllume = clamp(Math.floor((k.t - t0) / .32) + 1, 0, mitos.length);
+  c.direct(() => {
+    ctx.save(); const g = ctx.createRadialGradient(cx - 20, cy - 20, 10, cx, cy, rx); g.addColorStop(0, 'rgba(240,224,180,.55)'); g.addColorStop(1, 'rgba(180,150,90,.5)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(150,120,70,.9)'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = 'rgba(170,190,200,.35)'; ctx.beginPath(); ctx.ellipse(cx + 8, cy + 6, rx * .25, ry * .22, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    mitos.forEach(([x, y], i) => L.mitochondrie(ctx, x, y, gros ? 14 : 8, gros ? 8 : 5, { cretes: gros ? 5 : 1, angle: (i * 1.3) % 3, graine: i + 3 }));
+    for (let i = 0; i < (k.t >= t0 ? nAllume : 0); i++) { const [x, y] = mitos[i]; window.Etapes.Peint.halo(ctx, x, y, 14, 'rgba(250,204,21,.45)'); c.texte(String(i + 1), x, y - 10, { couleur: 'jaune', taille: 15, align: 'center' }); }
+    c.texte(nom, cx - rx - 8, cy - ry + 6, { couleur: coul, taille: 18, align: 'right' });
+  });
+  return k.t >= t0 ? nAllume : 0;
+}
+const exao_microscope = {
+  titre: 'ExAO puis microscope électronique : souches G et P', fin: 17, vivant: true,
+  moments: { glucose: 4.5, o2_g_baisse: 6.5, o2_p_stable: 7.5, microscope: 9, mitos_g: 11.5, mitos_p: 13.4, tableau: 15.5 },
+  motifs: { glucose: 'glucose injecté dans les deux suspensions', o2_g_baisse: 'G : [O₂] baisse', o2_p_stable: 'P : [O₂] presque stable', microscope: 'coupes au microscope électronique', mitos_g: 'G : ≈ 15 mitochondries développées', mitos_p: 'P : 4 à 5 petites mitochondries', tableau: 'le tableau rempli' },
+  dessiner(c, k) {
+    const ctx = c.ctx, xg = clamp((k.t - .4) * 1.15, 0, 10);
+    c.direct(() => { N.cuve(ctx, 20, 100, 90, 96, k.h, { mitos: 0, teinte: [230, 210, 160] }); N.cuve(ctx, 130, 100, 90, 96, k.h, { mitos: 0, teinte: [230, 210, 160] });
+      const g = L.graine(9); for (let i = 0; i < 6; i++) { L.levure(ctx, 36 + g() * 56, 140 + g() * 40, 7, { bourgeon: false }); L.levure(ctx, 146 + g() * 56, 140 + g() * 40, 7, { bourgeon: false }); }
+      c.texte('G', 65, 226, { couleur: 'vert', taille: 18, align: 'center' }); c.texte('P', 175, 226, { couleur: 'rose', taille: 18, align: 'center' }); });
+    for (const x of [60, 170]) {
+      const tI = .4 + GLU / 1.15, u = rampe(k.t, tI, .6);
+      if (k.t > tI - 1.4 && k.t < tI + 2) c.direct(() => N.seringue(ctx, x, 74, u, [250, 250, 250]));
+    }
+    if (k.t > 1.5 && k.t < 5.2) c.direct(() => c.texte('glucose', 115, 34 + 26, { couleur: 'jaune', taille: 15, align: 'center' }));
+    c.repere('cuves', 10, 60, 230, 180, 'les deux suspensions dans l’ExAO');
+    N.graphe(c, k, G2, .2, 'axes2');
+    c.direct(() => c.texte('[O₂] du milieu', G2.x - 4, G2.y - G2.h - 16, { couleur: 'faible', taille: 15 }));
+    const pg = N.courbe(c, G2, oG, xg, '#4ade80'), pp = N.courbe(c, G2, oP, xg, '#f472b6', { pointille: true });
+    if (pg && xg > 7) c.direct(() => { c.texte('G', pg[0] + 8, pg[1] + 4, { couleur: 'vert', taille: 17 }); c.texte('P', pp[0] + 8, pp[1] + 4, { couleur: 'rose', taille: 17 }); });
+    if (k.ecrit(c, 'mg', .4 + GLU / 1.15)) { const x = N.gx(G2, GLU); c.fleche(x, G2.y - G2.h - 4, x, G2.y - G2.h + 22, { couleur: 'jaune', largeur: 2 }); k.T(c, 'glucose', x + 6, G2.y - G2.h - 6, { couleur: 'jaune', taille: 15 }); }
+    c.repere('courbes', G2.x, G2.y - G2.h, G2.w, G2.h, 'les courbes de [O₂] (document 2)');
+    if (k.t > 8.5) {
+      const nG = coupe(c, k, 640, 118, 100, 82, MG, true, 9.6, 'G', 'vert'), nP = coupe(c, k, 640, 290, 100, 70, MP, false, 12.2, 'P', 'rose');
+      c.repere('coupes', 520, 30, 240, 340, 'les deux coupes au microscope électronique (document 3)');
+      c.direct(() => c.texte('microscope électronique', 640, 24 + 6, { couleur: 'faible', taille: 15, align: 'center' }));
+    }
+    if (k.ecrit(c, 'tab', 14.2)) {
+      c.rect(20, 252, 490, 98, { couleur: 'faible', largeur: 1.4, arrondi: 6 }); c.ligne(20, 280, 510, 280, { couleur: 'faible', largeur: 1.2 }); c.ligne(20, 315, 510, 315, { couleur: 'faible', largeur: 1.2 }); c.ligne(70, 252, 70, 350, { couleur: 'faible', largeur: 1.2 }); c.ligne(250, 252, 250, 350, { couleur: 'faible', largeur: 1.2 });
+      k.T(c, 'souche', 45, 272, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'O₂ après glucose', 160, 272, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'mitochondries', 380, 272, { couleur: 'jaune', taille: 15, align: 'center' });
+      k.T(c, 'G', 45, 304, { couleur: 'vert', taille: 17, align: 'center' }); k.T(c, 'consommé (baisse)', 160, 304, { couleur: 'blanc', taille: 15, align: 'center' }); k.T(c, '≈ 15, développées', 380, 304, { couleur: 'blanc', taille: 15, align: 'center' });
+      k.T(c, 'P', 45, 340, { couleur: 'rose', taille: 17, align: 'center' }); k.T(c, 'presque pas', 160, 340, { couleur: 'blanc', taille: 15, align: 'center' }); k.T(c, '4 à 5, peu développées', 380, 340, { couleur: 'blanc', taille: 15, align: 'center' });
+      c.repere('tableau', 20, 252, 490, 98, 'le bilan des documents 2 et 3');
+    }
+    N.encadre(c, k, 16, 20, 364, 730, ['G : respiration (consomme O₂, mitochondries nombreuses) ; P : fermentation alcoolique']);
+  },
+  voit(k) { const xg = clamp((k.t - .4) * 1.15, 0, 10); return [`ExAO : [O2] de G = ${Math.round(oG(xg))}, de P = ${Math.round(oP(xg))} (UA).`, k.t > 9.6 ? 'Coupe de G : les mitochondries s’allument une à une, ≈ 15, grandes, à crêtes nombreuses.' : '', k.t > 12.2 ? 'Coupe de P : 4 à 5 petites mitochondries peu développées.' : '']; },
+  texte: '2019 R, documents 2 et 3 : consommation d’O₂ et ultrastructure des deux souches.',
+  conclusion: 'G consomme O₂ et a des mitochondries nombreuses et développées : respiration ; P : fermentation alcoolique.',
+  explication: [{ repere: 'courbes', texte: 'Seule G consomme O2 après le glucose.' }, { repere: 'coupes', texte: '≈ 15 mitochondries chez G, 4 à 5 chez P.' }],
+};
+
+/* ═════ q4 : mise en lien et vérification ═════ */
+const CHAINE = [['mitochondries', 'nombreuses, développées', 'rares, peu développées'], ['voie', 'respiration', 'fermentation'], ['rendement', 'élevé', 'faible'], ['ATP', 'beaucoup', 'peu'], ['colonies', 'grandes', 'petites']];
+const verification = {
+  titre: 'Mettre en lien : structure, voie, rendement, colonies', fin: 16.5, vivant: true,
+  moments: { chaine_g: 6, chaine_p: 11, comparaison: 13, hypothese_verifiee: 15 },
+  motifs: { chaine_g: 'G : mitochondries développées → respiration → rendement élevé → grandes colonies', chaine_p: 'P : peu de mitochondries → fermentation → rendement faible → petites colonies', comparaison: 'les deux chaînes comparées', hypothese_verifiee: 'l’hypothèse est vérifiée' },
+  dessiner(c, k) {
+    const ctx = c.ctx;
+    [['G', 'vert', 60, 1, true, 3, 20], ['P', 'rose', 210, 6, false, 4, 8]].forEach(([s, coul, y, t0, gros, gr, rc]) => {
+      c.direct(() => { c.texte(s, 30, y + 56, { couleur: coul, taille: 24, align: 'center' }); });
+      CHAINE.forEach(([nom, vG, vP], i) => {
+        const x = 60 + i * 140, tt = t0 + i * .9;
+        if (!k.ecrit(c, s + i, tt)) return;
+        c.rect(x, y, 120, 110, { couleur: coul, largeur: 1.3, arrondi: 8 });
+        k.T(c, nom, x + 60, y + 20, { couleur: 'jaune', taille: 15, align: 'center' });
+        k.T(c, gros ? vG : vP, x + 60, y + 100, { couleur: 'blanc', taille: 15, align: 'center' });
+        if (i) c.fleche(x - 18, y + 55, x - 2, y + 55, { couleur: coul, largeur: 2 });
+        c.repere(`${s}_${i}`, x, y, 120, 110, `${s} : ${nom}`);
+      });
+      // les petits dessins dans les cases
+      c.direct(() => {
+        const n = CHAINE.filter((_, i) => k.t >= t0 + i * .9).length;
+        if (n > 0) { const m = gros ? [[-36, -14], [0, -10], [34, -14], [-20, 14], [22, 14]] : [[-10, 0], [16, 6]]; m.forEach(([dx, dy], j) => L.mitochondrie(ctx, 120 + dx, y + 58 + dy, gros ? 11 : 8, gros ? 6 : 5, { cretes: gros ? 4 : 1, angle: j })); }
+        if (n > 1) { if (gros) { L.o2(ctx, 250, y + 50, { echelle: 1 }); L.h2o(ctx, 288, y + 62, { echelle: 1 }); } else { L.bulleGaz(ctx, 252, y + 54, 8); L.bulleGaz(ctx, 274, y + 64, 6); } }
+        if (n > 2) N.jauge(c, 352, y + 46, 96, '', gros ? .95 : .15, '#facc15');
+        if (n > 3) { const na = gros ? 4 : 1; for (let j = 0; j < na; j++) L.atp(ctx, 494 + (j % 2) * 50, y + 40 + Math.floor(j / 2) * 26, {}); }
+        if (n > 4) M.boitePetri(ctx, 690, y + 58, 40, { colonies: '' }), (() => { const g = L.graine(gr); for (let j = 0; j < 4; j++) { const x = 676 + g() * 28, yy = y + 54 + g() * 8, r = rc * .45; ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.ellipse(x, yy, r, r * .5, 0, 0, 6.283); ctx.fill(); } })();
+      });
+    });
+    if (k.ecrit(c, 'cmp', 12.6)) k.T(c, '⚠ comparer chaque maillon de G et de P à l’hypothèse de la question 2', 30, 350, { couleur: 'rose', taille: 15 });
+    N.encadre(c, k, 14.6, 20, 362, 730, ['G respire (rendement élevé), P fermente (rendement faible) : l’hypothèse est vérifiée']);
+  },
+  voit(k) { return ['Deux chaînes : G en haut, P en bas.', ...CHAINE.map(([n, g, p], i) => (k.t >= 1 + i * .9 ? `${n} : G ${g}` : '') + (k.t >= 6 + i * .9 ? `, P ${p}.` : '')).filter(Boolean)]; },
+  texte: '2019 R, question 4 : mise en lien de la taille des colonies, de la structure cellulaire et de la voie métabolique.',
+  conclusion: 'La respiration (G) fournit beaucoup plus d’ATP que la fermentation (P) : d’où des colonies plus grandes ; l’hypothèse est vérifiée.',
+  explication: [{ repere: 'G_2', texte: 'Le rendement de la respiration est élevé.' }, { repere: 'P_2', texte: 'Celui de la fermentation est faible.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_levures_pg', titre: 'National 2019 R : souches de levure P et G', graine: 41,
+  vues: { colonies, hypothese, exao_microscope, verification } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

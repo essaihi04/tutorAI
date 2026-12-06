@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2026 N : u_AM à l’oscilloscope et la fréquence F de la porteuse — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/ondes-periodiques-tableau/ondes.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le récepteur radio de la figure 4 (antenne, circuit d’accord L₀C, diode, R et C′, C₁ et R₁) : la sonde de l’oscilloscope se pose sur A, la tension modulée en amplitude se trace (oscillogramme b) ; une division de 0,4 ms est agrandie et les quatre périodes de la porteuse s’allument une à une ; T_p = 0,1 ms et F = 10⁴ Hz"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/commun.js"></script>
+<script src="/media/simulations/physics/ondes-periodiques-tableau/exposants.js"></script>
+<script src="/media/simulations/banque/phys_ch9_transformations_lentes_rapides/etapes.js"></script>
+<script>
+/*
+ * Banque du tuteur — cours phys_ch2_ondes_periodiques, compétence C2 (lire une période sur un oscillogramme),
+ * explication du national 2026 N, exercice 3, partie II (06/12/2026). Moteur : BanqueEtapes (banque/phys_ch9…/etapes.js).
+ * Données du sujet (figure 5) : 1 V/div, 0,4 ms/div ; (a) sinusoïde centrée, (b) modulée en amplitude (entre 0,6 et 1,8 V),
+ * (c) sinusoïde lente toujours positive. u_AM = tension aux bornes du circuit d’accord → (b).
+ * Sur (b) : 4 périodes de la porteuse dans une division → 4·T_p = 0,4 ms, T_p = 0,1 ms, F = 1/T_p = 10⁴ Hz.
+ * Trace : u(t) = (1,2 + 0,6·cos 2πt/0,8 ms)·cos 2πt/0,1 ms (enveloppe de période 0,8 ms = 2 divisions, comme la figure).
+ * Vue (?vue=) : porteuse. Moments : montage sonde trace compter periode frequence piege resultat fin.
+ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = u => { u = clamp(u); return u * u * (3 - 2 * u); };
+let M = null;
+const YH = 70, YB = 150;                                        // fils du haut et masse du récepteur
+const SC = { x: 30, y: 196, w: 400, h: 168 }, NX = 5, NY = 4;  // l’écran : 5 × 4 divisions
+const DX = SC.w / NX, DY = SC.h / NY, Y0 = SC.y + SC.h / 2;     // 0,4 ms par DX, 1 V par DY
+const ZM = { x: 476, y: 40, w: 270, h: 100 }, ZK = 26;         // l’agrandissement d’une division (26 px par volt)
+const DIV = 2, TP = .1, TE = .8;                                // division agrandie : 0,8 → 1,2 ms
+const XT = 478;                                                 // colonne de la craie
+const u = t => (1.2 + .6 * Math.cos(2 * Math.PI * t / TE)) * Math.cos(2 * Math.PI * t / TP);
+const xEcran = t => SC.x + t / .4 * DX, yEcran = v => Y0 - v * DY;
+const xZoom = t => ZM.x + (t - DIV * .4) / .4 * ZM.w, yZoom = v => ZM.y + ZM.h / 2 - v * ZK;
+function borne(c, x0, y0, x1, y1) { c.point(x0, y0, .01, 'rgba(0,0,0,0)'); c.point(x1, y1, .01, 'rgba(0,0,0,0)'); }
+function ecritPeint(ctx, s, x, y, taille = 16, couleur = '#e2e8f0', align = 'center') {
+  ctx.save(); ctx.font = `${taille}px ${window.Tableau.POLICE}`; ctx.fillStyle = couleur; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.restore();
+}
+function pointsTrace(t0, t1, X, Y, n) { const p = []; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; p.push([X(t), Y(u(t))]); } return p; }
+/** Combien de périodes de la porteuse sont allumées (0 → 4), pendant l’étape « compter ». */
+function allumees() { return M.vu('compter') ? 4 : M.commence('compter') ? Math.min(4, Math.floor(M.p('compter') * 4.6)) : 0; }
+
+/** La sonde de l’oscilloscope (corps gris, crochet, câble cyan de la voie 1), pointe en (x, y). */
+function sonde(ctx, x, y) {
+  ctx.save();
+  ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y + 52);
+  ctx.bezierCurveTo(x, y + 80, 150, SC.y - 40, 150, SC.y - 10); ctx.stroke();
+  const g = ctx.createLinearGradient(x - 6, 0, x + 6, 0); g.addColorStop(0, '#4b5563'); g.addColorStop(.5, '#cbd5e1'); g.addColorStop(1, '#374151');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - 6, y + 12, 12, 40, 4); ctx.fill();
+  ctx.fillStyle = '#22d3ee'; ctx.fillRect(x - 6, y + 40, 12, 4);
+  ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.lineTo(x, y + 3); ctx.arc(x - 3, y + 3, 3, 0, -Math.PI, true); ctx.stroke();
+  ctx.restore();
+}
+
+function dessiner(c) {
+  M.scene.cadre(41);
+  const ctx = c.ctx, P = window.Lexique.physique;
+  c.texte('National 2026 N : u_AM et la fréquence F de la porteuse', 400, 22, { couleur: 'jaune', taille: 20, align: 'center' });
+  // ── le récepteur de la figure 4, à la craie
+  c.ligne(40, YH, 40, 40, { largeur: 2 }); c.ligne(40, 40, 30, 28, { largeur: 2 }); c.ligne(40, 40, 50, 28, { largeur: 2 }); c.ligne(40, 40, 40, 28, { largeur: 2 });
+  c.ligne(40, YH, 410, YH, { largeur: 2 });
+  P.symboleBobineV(c, 80, YH, YB, { hauteur: 46, h: 12 });
+  c.texte('L₀', 100, 116, { couleur: 'blanc', taille: 17 });
+  P.symboleCondo(c, 140, YH, 106, 114, YB, 34);
+  c.fleche(122, 130, 158, 90, { largeur: 1.6, tete: 9 });
+  c.texte('C', 160, 140, { couleur: 'blanc', taille: 17 });
+  c.point(180, YH, 4); c.texte('A', 180, 58, { couleur: 'jaune', taille: 18, align: 'center' });
+  c.ligne(198, 58, 198, 82, { largeur: 2 }); c.ligne(198, 58, 218, YH, { largeur: 2 }); c.ligne(198, 82, 218, YH, { largeur: 2 }); c.ligne(218, 58, 218, 82, { largeur: 2.6 });
+  c.texte('D', 208, 50, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.ligne(244, YH, 244, 90, { largeur: 2 }); c.rect(237, 90, 14, 40, { arrondi: 2, largeur: 2 }); c.ligne(244, 130, 244, YB, { largeur: 2 });
+  c.texte('R', 258, 116, { couleur: 'blanc', taille: 17 });
+  P.symboleCondo(c, 290, YH, 106, 114, YB, 30);
+  c.texte('C′', 310, 116, { couleur: 'blanc', taille: 17 });
+  c.point(322, YH, 4); c.texte('Q', 322, 58, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.ligne(344, 58, 344, 82, { largeur: 3.2 }); c.ligne(352, 58, 352, 82, { largeur: 3.2 });
+  c.texte('C₁', 348, 50, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.point(380, YH, 4); c.texte('T', 380, 58, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.ligne(410, YH, 410, 90, { largeur: 2 }); c.rect(403, 90, 14, 40, { arrondi: 2, largeur: 2 }); c.ligne(410, 130, 410, YB, { largeur: 2 });
+  c.texte('R₁', 424, 116, { couleur: 'blanc', taille: 17 });
+  c.ligne(80, YB, 410, YB, { largeur: 2 });
+  c.ligne(260, YB, 260, 158, { largeur: 2 }); c.ligne(248, 158, 272, 158, { largeur: 2.4 }); c.ligne(253, 163, 267, 163, { largeur: 2 }); c.ligne(258, 168, 262, 168, { largeur: 2 });
+  c.texte('M', 280, 170, { couleur: 'blanc', taille: 17 });
+  c.repere('recepteur', 24, 26, 420, 150, 'le récepteur : antenne, circuit d’accord L₀C (point A), diode, R et C′ (Q), C₁ et R₁ (T)');
+  c.repere('accord', 66, 60, 110, 96, 'le circuit d’accord L₀C : u_AM est prise à ses bornes');
+  // ── l’onde captée, la sonde, l’écran et la trace (peints)
+  c.direct(() => {
+    const pm = M.vu('montage') ? 1 : M.p('montage');
+    for (let k = 0; k < 3 && pm > 0; k++) {
+      const r = 6 + ((M.S.t * 18 + k * 9) % 26);
+      P.ondes.front(ctx, 40, 30, r, -Math.PI * .95, -Math.PI * .05, '34,211,238', .55 * (1 - r / 34));
+    }
+    P.ondes.oscillo(ctx, SC.x, SC.y, SC.w, SC.h, NX, NY);
+    ctx.save(); ctx.strokeStyle = 'rgba(134,239,172,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(SC.x, Y0); ctx.lineTo(SC.x + SC.w, Y0); ctx.stroke(); ctx.restore();
+    const ps = M.vu('sonde') ? 1 : lisse(M.p('sonde'));
+    if (M.commence('sonde')) sonde(ctx, 180, YH + 4 + (1 - ps) * 60);
+    // la trace : le spot avance pendant « trace »
+    const pt = M.vu('trace') ? 1 : M.p('trace');
+    if (pt > 0) {
+      const tf = 2 * pt;
+      P.ondes.trace(ctx, pointsTrace(0, tf, xEcran, yEcran, Math.ceil(600 * pt)), '#22d3ee', 2);
+      if (pt < 1) { ctx.save(); ctx.fillStyle = '#e0fbff'; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(xEcran(tf), yEcran(u(tf)), 4, 0, 7); ctx.fill(); ctx.restore(); }
+    }
+    // la division agrandie : cadre jaune sur l’écran et loupe à droite
+    if (M.commence('compter')) {
+      const a = M.vu('compter') ? 1 : lisse(M.p('compter') * 4);
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4;
+      ctx.strokeRect(SC.x + DIV * DX, SC.y + 1, DX, SC.h - 2);
+      ctx.fillStyle = '#04150d'; ctx.beginPath(); ctx.roundRect(ZM.x, ZM.y, ZM.w, ZM.h, 6); ctx.fill(); ctx.strokeRect(ZM.x, ZM.y, ZM.w, ZM.h);
+      ctx.strokeStyle = 'rgba(134,239,172,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ZM.x, ZM.y + ZM.h / 2); ctx.lineTo(ZM.x + ZM.w, ZM.y + ZM.h / 2); ctx.stroke();
+      ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(ZM.x, ZM.y, ZM.w, ZM.h); ctx.clip(); ctx.globalAlpha = a;
+      P.ondes.trace(ctx, pointsTrace(DIV * .4, DIV * .4 + .4, xZoom, yZoom, 240), '#22d3ee', 2.2);
+      ctx.restore();
+      const n = allumees(), t0 = DIV * .4;
+      for (let k = 1; k <= n; k++) {
+        const vive = k === n && !M.vu('compter');
+        const ta = t0 + (k - 1) * TP, tb = t0 + k * TP;
+        P.ondes.trace(ctx, pointsTrace(ta, tb, xZoom, yZoom, 60), vive ? '#fde047' : '#facc15', vive ? 3.6 : 3);
+        P.ondes.trace(ctx, pointsTrace(ta, tb, xEcran, yEcran, 40), '#facc15', 2.6);
+        ctx.save(); ctx.fillStyle = 'rgba(4,21,13,.8)'; ctx.beginPath(); ctx.arc(xZoom(ta + TP / 2), ZM.y + 15, 10, 0, 7); ctx.fill(); ctx.restore();
+        ecritPeint(ctx, String(k), xZoom(ta + TP / 2), ZM.y + 21, vive ? 19 : 17, '#facc15');
+      }
+    }
+  });
+  borne(c, SC.x - 12, SC.y - 12, SC.x + SC.w + 12, SC.y + SC.h + 12);
+  borne(c, ZM.x - 4, ZM.y - 4, ZM.x + ZM.w + 4, ZM.y + ZM.h + 4);
+  c.repere('ecran', SC.x, SC.y, SC.w, SC.h, 'l’écran de l’oscilloscope : la tension u_AM');
+  M.etape(c, 'sonde', () => c.texte('u_AM', 190, 142, { couleur: 'cyan', taille: 17 }));
+  M.etape(c, 'trace', () => {
+    c.texte('1 V/div ; 0,4 ms/div', XT, 188, { couleur: 'faible', taille: 16 });
+    c.texte('u_AM : aux bornes de L₀C', XT, 214, { couleur: 'blanc', taille: 17 });
+    c.texte('modulée en amplitude → (b)', XT, 240, { couleur: 'vert', taille: 17 });
+  });
+  c.repere('identification', XT - 6, 172, 280, 76, 'u_AM est modulée en amplitude : oscillogramme (b)');
+  M.etape(c, 'compter', () => {
+    c.texte('1 division = 0,4 ms', ZM.x + ZM.w / 2, ZM.y + ZM.h + 20, { couleur: 'jaune', taille: 16, align: 'center' });
+    c.texte('4·T_p = 0,4 ms', XT, 274, { couleur: 'blanc', taille: 19 });
+  });
+  c.repere('division', ZM.x, ZM.y, ZM.w, ZM.h, 'une division de 0,4 ms : 4 périodes de la porteuse');
+  M.etape(c, 'periode', () => c.texte('T_p = ⟦0,4|4⟧ = 0,1 ms = 10⁻⁴ s', XT, 314, { couleur: 'blanc', taille: 19 }));
+  M.etape(c, 'frequence', () => c.texte('F = ⟦1|T_p⟧ = ⟦1|10⁻⁴⟧ = 10⁴ Hz', XT, 360, { couleur: 'blanc', taille: 19 }));
+  c.repere('calcul', XT - 6, 256, 280, 124, '4·T_p = 0,4 ms ; T_p = 0,1 ms ; F = 10⁴ Hz');
+  M.etape(c, 'piege', () => {
+    c.cote(xEcran(.8), SC.y + SC.h + 14, xEcran(1.6), SC.y + SC.h + 14, '', { couleur: 'rose', largeur: 2 });
+    c.texte('⚠ 0,8 ms : l’enveloppe, pas T_p', xEcran(1.2), SC.y + SC.h + 34, { couleur: 'rose', taille: 16, align: 'center' });
+  });
+  c.repere('piege', xEcran(.8), SC.y + SC.h + 4, xEcran(1.6) - xEcran(.8), 36, 'la période de l’enveloppe (0,8 ms) n’est pas T_p');
+  M.etape(c, 'resultat', () => {
+    c.rect(XT - 8, 382, 276, 32, { couleur: 'vert', largeur: 2.4, arrondi: 8 });
+    c.texte('u_AM : (b) ; F = 10⁴ Hz', XT + 130, 404, { couleur: 'vert', taille: 19, align: 'center' });
+  });
+  c.repere('resultat', XT - 8, 382, 276, 32, 'u_AM : (b) ; F = 10⁴ Hz');
+  return c.fin();
+}
+const ETAPES = {
+  porteuse: [
+    { nom: 'montage', anim: 2.5, motif: 'l’antenne capte l’onde modulée ; le récepteur de la figure 4', bulle: 'L’antenne capte l’onde ; le circuit d’accord L₀C la sélectionne.' },
+    { nom: 'sonde', anim: 2, motif: 'la sonde de la voie 1 se pose sur A : u_AM', bulle: 'La sonde de l’oscilloscope se pose sur A.' },
+    { nom: 'trace', anim: 3.5, motif: 'la tension modulée en amplitude se trace : oscillogramme (b)', bulle: 'La porteuse rapide, son amplitude varie lentement.' },
+    { nom: 'compter', anim: 4.5, motif: 'une division (0,4 ms) agrandie : 4 périodes de la porteuse s’allument', bulle: 'On compte les périodes de la porteuse dans une division.' },
+    { nom: 'periode', anim: .2, motif: 'T_p = 0,4/4 = 0,1 ms', bulle: 'Une période de la porteuse.' },
+    { nom: 'frequence', anim: .2, motif: 'F = 1/T_p = 10⁴ Hz', bulle: 'La fréquence de la porteuse.' },
+    { nom: 'piege', anim: .2, motif: 'piège : 0,8 ms est la période de l’enveloppe', bulle: 'Ne pas lire la période de l’enveloppe.' },
+    { nom: 'resultat', anim: .2, motif: 'u_AM : (b) ; F = 10⁴ Hz', bulle: 'u_AM est l’oscillogramme (b), F = 10 kHz.' },
+  ],
+};
+M = BanqueEtapes({
+  id: 'banque_ondes_national_radio_am', titre: 'National 2026 N : u_AM et F', vues: ['porteuse'],
+  titres: { porteuse: 'u_AM et la fréquence F de la porteuse' }, etapes: vue => ETAPES[vue], dessiner,
+  accueil: 'Lance : l’antenne capte l’onde.', depart: () => 'Le récepteur de la figure 4…',
+  fin: () => 'u_AM : oscillogramme (b) ; 4·T_p = 0,4 ms, T_p = 0,1 ms, F = 10⁴ Hz.',
+  texte: 'Récepteur radio (national 2026 N, figure 4) : u_AM aux bornes du circuit d’accord L₀C est modulée en amplitude, c’est l’oscillogramme (b) (1 V/div, 0,4 ms/div). Dans une division, 4 périodes de la porteuse : 4·T_p = 0,4 ms, T_p = 0,1 ms, F = 1/T_p = 10⁴ Hz. Piège : 0,8 ms est la période de l’enveloppe.',
+  voir: M => { const fait = ETAPES.porteuse.map(e => e.nom).filter(n => M.vu(n)); return `Périodes allumées : ${allumees()}/4. Étapes faites : ${fait.join(', ') || 'aucune'}.`; },
+  explications: { porteuse: [{ repere: 'accord', texte: 'u_AM est prise aux bornes du circuit d’accord.' }, { repere: 'division', texte: '4 périodes dans 0,4 ms.' }, { repere: 'resultat', texte: 'F = 10⁴ Hz.' }] },
+});
+M.lancer();
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

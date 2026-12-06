@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2024 : souris WT et Cox6A sous régime gras — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux cages de souris, WT et Cox6A, nourries au régime riche en graisses (HFD) : chaque semaine une pesée sur la balance s’ajoute à la courbe du poids ; puis le dosage des complexes de la chaîne respiratoire du muscle ; puis la température du corps et la quantité de protéine UCP."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétence C6 : national 2024 N, exercice 1 (souris Cox6A protégées de l’obésité).
+ * Vues : poids_complexes (documents 1 et 2), temperature_ucp (document 3). Valeurs lues sur les documents du sujet :
+ * poids WT 25,5 / 28,5 / 32,5 / 36 / 40,5 / 45 g et Cox6A 20,5 / 21,8 / 22,7 / 23,5 / 24,5 / 25 g (semaines 6 à 16) ;
+ * complexes (UA) CI 0,3 / 0,3, CII 0,95 / 0,95, CIII 0,42 / 0,42, CIV WT 4 / Cox6A 0,5 ;
+ * température WT 37 °C / Cox6A 38 °C ; UCP WT 2 UA / Cox6A 6 UA.
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const L = window.Lexique, SP = window.SVTPeinture, N = window.NAT;
+const { clamp, fr } = N;
+const SEM = [6, 8, 10, 12, 14, 16], PWT = [25.5, 28.5, 32.5, 36, 40.5, 45], PCX = [20.5, 21.8, 22.7, 23.5, 24.5, 25];
+const interp = (T, V, s) => { if (s <= T[0]) return V[0]; for (let i = 1; i < T.length; i++) if (s <= T[i]) return entre(V[i - 1], V[i], (s - T[i - 1]) / (T[i] - T[i - 1])); return V[V.length - 1]; };
+
+/* Une souris peinte (Peint.souris) dont l’embonpoint suit le poids (g). */
+function sourisPoids(ctx, cx, cy, poids, a = 1) {
+  const gras = clamp((poids - 20) / 25), s = 1.2;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(1 + gras * .35, 1 + gras * .45); Peint.souris(ctx, 0, 0, s, false, a); ctx.restore();
+}
+function cage(ctx, x, y, w, h) {
+  ctx.save(); ctx.fillStyle = 'rgba(203,213,225,.08)'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(203,213,225,.55)'; ctx.lineWidth = 1.2; for (let i = x; i <= x + w; i += 10) { ctx.beginPath(); ctx.moveTo(i, y); ctx.lineTo(i, y + h); ctx.stroke(); }
+  ctx.fillStyle = '#a16207'; ctx.fillRect(x + 6, y + h - 10, w - 12, 10);
+  ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.ellipse(x + w - 24, y + h - 14, 14, 5, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.ellipse(x + w - 24, y + h - 16, 10, 3, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function balance(ctx, x, y, w) { ctx.save(); ctx.fillStyle = '#475569'; ctx.fillRect(x, y, w, 16); ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x + 8, y - 4, w - 16, 5); ctx.fillStyle = '#0f172a'; ctx.fillRect(x + w / 2 - 22, y + 3, 44, 11); ctx.restore(); }
+
+/* ═════ q1 : poids (document 1), puis complexes du muscle (document 2) ═════ */
+const t2s = t => clamp(6 + (t - 1) * 1.1, 6, 16);   // instant → semaine
+const GW = { x: 330, y: 220, w: 300, h: 170, x0: 6, x1: 16, y0: 15, y1: 50, gx: SEM.map(s => [s, String(s)]), gy: [[20, '20'], [30, '30'], [40, '40'], [45, '45']], tx: 'semaines' };
+const GC = { x: 70, y: 376, w: 460, h: 176, x0: 0, x1: 4, y0: 0, y1: 4.4, gy: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] };
+const CPX = [['CI', .3, .3], ['CII', .95, .95], ['CIII', .42, .42], ['CIV', 4, .5]];
+const poids_complexes = {
+  titre: 'Souris WT et Cox6A sous régime HFD : poids, puis complexes du muscle', fin: 20, vivant: true,
+  moments: { semaine6: 1.5, pesees: 6, semaine16: 10.3, silhouettes: 11, complexes_egaux: 14.8, civ_effondre: 16.5, a_formuler: 18.5 },
+  motifs: { semaine6: 'semaine 6 : WT 25,5 g, Cox6A 20,5 g', pesees: 'les pesées s’ajoutent aux courbes', semaine16: 'semaine 16 : WT 45 g, Cox6A 25 g', silhouettes: 'WT obèse, Cox6A non obèse', complexes_egaux: 'CI, CII, CIII : même activité', civ_effondre: 'CIV : 4 UA (WT) contre 0,5 UA (Cox6A)', a_formuler: 'l’hypothèse à formuler' },
+  dessiner(c, k) {
+    const ctx = c.ctx, s = t2s(k.t), pW = interp(SEM, PWT, s), pC = interp(SEM, PCX, s), haut = k.t < 12;
+    if (haut) {
+      c.direct(() => {
+        cage(ctx, 20, 60, 130, 90); cage(ctx, 170, 60, 130, 90);
+        sourisPoids(ctx, 80, 128, pW); sourisPoids(ctx, 230, 128, pC);
+        c.texte('WT', 85, 50, { couleur: 'blanc', taille: 17, align: 'center' }); c.texte('Cox6A', 235, 50, { couleur: 'cyan', taille: 17, align: 'center' });
+        balance(ctx, 40, 186, 90); balance(ctx, 190, 186, 90);
+        c.texte(`${fr(pW, 1)} g`, 85, 222, { couleur: 'blanc', taille: 17, align: 'center' }); c.texte(`${fr(pC, 1)} g`, 235, 222, { couleur: 'cyan', taille: 17, align: 'center' });
+        c.texte(`semaine ${Math.round(s)} · régime HFD`, 160, 254, { couleur: 'jaune', taille: 16, align: 'center' });
+      });
+      c.repere('cages', 10, 40, 300, 200, 'les deux cages et la balance');
+      N.graphe(c, k, GW, .2, 'axesW');
+      c.direct(() => c.texte('poids du corps (g)', GW.x - 4, GW.y - GW.h - 16, { couleur: 'faible', taille: 15 }));
+      const pw = N.courbe(c, GW, x => interp(SEM, PWT, x), s, '#f8fafc'), pc = N.courbe(c, GW, x => interp(SEM, PCX, x), s, '#22d3ee', { pointille: true });
+      c.direct(() => { SEM.filter(w => w <= s + .01).forEach(w => { for (const [V, col] of [[PWT, '#f8fafc'], [PCX, '#22d3ee']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(N.gx(GW, w), N.gy(GW, interp(SEM, V, w)), 4, 0, 6.283); ctx.fill(); } }); });
+      if (pw && s > 15.9) c.direct(() => { c.texte('WT : 45 g', pw[0] + 12, pw[1] + 5, { couleur: 'blanc', taille: 15 }); c.texte('Cox6A : 25 g', pc[0] + 12, pc[1] + 5, { couleur: 'cyan', taille: 15 }); });
+      c.repere('courbes', GW.x, GW.y - GW.h, GW.w, GW.h, 'les courbes du poids (document 1)');
+      if (k.ecrit(c, 'obese', 10.8)) { k.T(c, 'WT : 25,5 → 45 g (obèse)', 20, 300, { couleur: 'blanc', taille: 16 }); k.T(c, 'Cox6A : 20,5 → 25 g (non obèse)', 20, 326, { couleur: 'cyan', taille: 16 }); }
+    } else {
+      c.direct(() => {
+        // le muscle de la jambe d’une souris, puis l’histogramme des complexes
+        sourisPoids(ctx, 640, 100, 45, .9); sourisPoids(ctx, 640, 200, 25, .9);
+        c.texte('WT', 700, 70, { couleur: 'blanc', taille: 16 }); c.texte('Cox6A', 690, 172, { couleur: 'cyan', taille: 16 });
+        c.texte('dosage dans le muscle', 640, 260, { couleur: 'faible', taille: 15, align: 'center' });
+      });
+      if (k.ecrit(c, 'tc', 12.2)) k.T(c, 'activité des complexes de la chaîne respiratoire (UA)', 40, 44, { couleur: 'jaune', taille: 17 });
+      N.graphe(c, k, GC, 12.3, 'axesC');
+      CPX.forEach(([n, w, x], i) => {
+        const t0 = 13 + i * .9, u = rampe(k.t, t0, .8), xc = N.gx(GC, i + .5);
+        if (k.t > t0) { N.barre(c, GC, xc - 24, 40, w, '#f8fafc', u); N.barre(c, GC, xc + 24, 40, x, '#0f172a', u, {}); }
+        if (k.t > t0) c.direct(() => { ctx.save(); ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; const y1 = N.gy(GC, entre(0, x, clamp(u))); ctx.strokeRect(xc + 4, y1, 40, GC.y - y1); ctx.restore(); });
+        c.direct(() => c.texte(n, xc, GC.y + 22, { couleur: 'blanc', taille: 16, align: 'center' }));
+        if (i === 3 && k.ecrit(c, 'vciv', 16.4)) { k.T(c, '4', xc - 24, N.gy(GC, 4) - 8, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, '0,5', xc + 24, N.gy(GC, .5) - 8, { couleur: 'cyan', taille: 16, align: 'center' }); }
+      });
+      c.direct(() => { c.texte('■ WT', 560, 300, { couleur: 'blanc', taille: 15 }); c.texte('■ Cox6A', 560, 324, { couleur: 'cyan', taille: 15 }); });
+      c.repere('histogramme', GC.x, GC.y - GC.h - 30, GC.w, GC.h + 30, 'l’activité des complexes (document 2)');
+      if (k.ecrit(c, 'egaux', 14.8)) k.T(c, 'CI, CII, CIII : égaux', 96, 300, { couleur: 'blanc', taille: 16 });
+      N.encadre(c, k, 18.3, 20, 64, 520, ['WT : 25,5 → 45 g ; Cox6A : 20,5 → 25 g', 'CIV : 4 UA (WT) contre 0,5 UA (Cox6A) ; CI, CII, CIII égaux', 'Hypothèse : la protection viendrait du CIV peu actif']);
+    }
+  },
+  voit(k) { const s = t2s(k.t); return k.t < 12 ? [`Semaine ${Math.round(s)} : WT = ${fr(interp(SEM, PWT, s), 1)} g, Cox6A = ${fr(interp(SEM, PCX, s), 1)} g.`] : ['Histogramme : CI 0,3, CII 0,95, CIII 0,42 UA identiques dans les deux souches ; CIV 4 UA chez WT, 0,5 UA chez Cox6A.']; },
+  texte: '2024 N, documents 1 et 2 : poids des souris sous régime HFD, activité des complexes de la chaîne respiratoire.',
+  conclusion: 'Les Cox6A grossissent peu et leur complexe IV est très peu actif : la protection contre l’obésité serait liée au CIV.',
+  explication: [{ repere: 'courbes', texte: 'WT grossit beaucoup, Cox6A peu.' }, { repere: 'histogramme', texte: 'Seul le CIV diffère.' }],
+};
+
+/* ═════ q2 : température du corps et UCP (document 3) ═════ */
+function thermometre(ctx, x, y, h, v) {   // v : 0..1
+  ctx.save(); ctx.fillStyle = 'rgba(241,245,249,.25)'; ctx.strokeStyle = 'rgba(241,245,249,.8)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x - 6, y, 12, h, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x, y + h + 6, 10, 0, 6.283); ctx.fill(); ctx.fillRect(x - 3, y + h - (h - 8) * v, 6, (h - 8) * v + 4); ctx.restore();
+}
+const GT = { x: 70, y: 370, w: 230, h: 130, x0: 0, x1: 2, y0: 30, y1: 39, gy: [[32, '32'], [34, '34'], [36, '36'], [38, '38']] };
+const GU = { x: 390, y: 370, w: 230, h: 130, x0: 0, x1: 2, y0: 0, y1: 7, gy: [[2, '2'], [4, '4'], [6, '6']] };
+const temperature_ucp = {
+  titre: 'Température du corps et protéine UCP (document 3)', fin: 16, vivant: true,
+  moments: { thermometres: 3, t_37_38: 5, dosage_ucp: 8, ucp_2_6: 10, rappel_chaleur: 12, resultat: 14.2 },
+  motifs: { thermometres: 'thermomètre sur chaque souris', t_37_38: 'WT 37 °C, Cox6A 38 °C', dosage_ucp: 'dosage de l’UCP dans le muscle', ucp_2_6: 'UCP : 2 UA (WT), 6 UA (Cox6A)', rappel_chaleur: 'température ⇔ chaleur libérée', resultat: 'plus d’UCP → plus de chaleur' },
+  dessiner(c, k) {
+    const ctx = c.ctx, uT = rampe(k.t, 2, 2.5);
+    c.direct(() => {
+      cage(ctx, 20, 60, 130, 90); cage(ctx, 170, 60, 130, 90); sourisPoids(ctx, 80, 128, 45); sourisPoids(ctx, 230, 128, 25);
+      c.texte('WT', 85, 50, { couleur: 'blanc', taille: 17, align: 'center' }); c.texte('Cox6A', 235, 50, { couleur: 'cyan', taille: 17, align: 'center' });
+      if (k.t > 1.5) { thermometre(ctx, 136, 70, 60, .55 * uT); thermometre(ctx, 286, 70, 60, .7 * uT); }
+    });
+    if (k.ecrit(c, 'tv', 4.6)) { k.T(c, '37 °C', 85, 180, { couleur: 'blanc', taille: 18, align: 'center' }); k.T(c, '38 °C', 235, 180, { couleur: 'cyan', taille: 18, align: 'center' }); }
+    c.repere('souris', 10, 40, 300, 150, 'les deux souris et leur thermomètre');
+    // dosage de l’UCP : bandes sur un gel, plus épaisse chez Cox6A
+    if (k.t > 7) c.direct(() => {
+      SP.carte(ctx, 380, 50, 260, 130, { arrondi: 10 }); c.texte('dosage de l’UCP (muscle)', 510, 74, { couleur: 'faible', taille: 15, align: 'center' });
+      const u = rampe(k.t, 7.4, 2);
+      ctx.save(); ctx.fillStyle = `rgba(200,90,200,${.9 * u})`; ctx.fillRect(430, 116, 60, 6); ctx.fillRect(540, 110, 60, 18); ctx.restore();
+      c.texte('WT', 460, 160, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('Cox6A', 570, 160, { couleur: 'cyan', taille: 15, align: 'center' });
+    });
+    if (k.t > 7) c.repere('gel', 380, 50, 260, 130, 'le dosage de la protéine UCP');
+    if (k.ecrit(c, 'ga', 3)) k.T(c, '(a) température (°C)', GT.x - 10, GT.y - GT.h - 18, { couleur: 'jaune', taille: 15 });
+    N.graphe(c, k, GT, 3, 'axesT');
+    if (k.t > 3) { N.barre(c, GT, N.gx(GT, .5), 50, 37, '#f8fafc', rampe(k.t, 3.4, 1.4)); N.barre(c, GT, N.gx(GT, 1.5), 50, 38, '#22d3ee', rampe(k.t, 3.4, 1.4)); }
+    if (k.ecrit(c, 'gb', 8.4)) k.T(c, '(b) protéine UCP (UA)', GU.x - 10, GU.y - GU.h - 18, { couleur: 'jaune', taille: 15 });
+    N.graphe(c, k, GU, 8.4, 'axesU');
+    if (k.t > 8.5) { N.barre(c, GU, N.gx(GU, .5), 50, 2, '#f8fafc', rampe(k.t, 8.8, 1.2)); N.barre(c, GU, N.gx(GU, 1.5), 50, 6, '#22d3ee', rampe(k.t, 8.8, 1.2)); }
+    c.direct(() => { for (const G of [GT, GU]) { c.texte('WT', N.gx(G, .5), G.y + 22, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('Cox6A', N.gx(G, 1.5), G.y + 22, { couleur: 'cyan', taille: 15, align: 'center' }); } });
+    if (k.ecrit(c, 'vt', 5)) { k.T(c, '37', N.gx(GT, .5), N.gy(GT, 37) - 8, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, '38', N.gx(GT, 1.5), N.gy(GT, 38) - 8, { couleur: 'cyan', taille: 16, align: 'center' }); }
+    if (k.ecrit(c, 'vu', 10)) { k.T(c, '2', N.gx(GU, .5), N.gy(GU, 2) - 8, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, '6', N.gx(GU, 1.5), N.gy(GU, 6) - 8, { couleur: 'cyan', taille: 16, align: 'center' }); }
+    c.repere('figures', GT.x, 200, 560, 190, 'les figures (a) et (b) du document 3');
+    if (k.ecrit(c, 'rap', 11.6)) k.T(c, '⚠ température du corps = chaleur libérée', 70, 414, { couleur: 'rose', taille: 15 });
+    if (k.ecrit(c, 'res', 13.8)) { c.rect(650, 200, 104, 196, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['Cox6A :', 'UCP ×3', '(6 / 2 UA)', '38 °C', '> 37 °C', 'plus de', 'chaleur'].forEach((s, i) => k.T(c, s, 702, 224 + i * 25, { couleur: 'vert', taille: 15, align: 'center' })); c.repere('resultat', 650, 200, 104, 196, 'le résultat'); }
+  },
+  voit(k) { return ['Deux souris : WT et Cox6A.', k.t > 5 ? 'Température : WT 37 °C, Cox6A 38 °C.' : '', k.t > 10 ? 'UCP dans le muscle : WT 2 UA, Cox6A 6 UA.' : '']; },
+  texte: '2024 N, document 3 : température du corps (figure a) et quantité de protéine UCP (figure b).',
+  conclusion: 'Les Cox6A ont trois fois plus d’UCP (6 contre 2 UA) et une température plus élevée (38 contre 37 °C) : ils libèrent plus de chaleur.',
+  explication: [{ repere: 'figures', texte: 'Plus d’UCP, température plus élevée.' }, { repere: 'resultat', texte: 'Les Cox6A libèrent plus de chaleur.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_souris_hfd', titre: 'National 2024 : souris WT et Cox6A', graine: 43,
+  vues: { poids_complexes, temperature_ucp } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

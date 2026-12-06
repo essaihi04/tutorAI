@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National : mesures au laboratoire (VMA, spermogramme, cuisson du manioc) — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/svt.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Mesures du national : un élève court sur un tapis roulant, palier par palier, et sa VMA s’inscrit sur un histogramme ; un spermogramme (tube gradué, compteur, écran du microscope où les spermatozoïdes mobiles s’allument un à un) ; la cuisson du manioc amer, le HCN qui part avec la vapeur, puis le HCN d’un manioc peu cuit qui atteint un neurone moteur."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/commun.js"></script>
+<script src="/media/simulations/svt/notion_information_genetique-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/svt/reactions_responsables_liberation_energie-tableau/peinture.js"></script>
+<script src="/media/simulations/banque/svt_ch1_reactions_responsables_liberation_energie/ajouts.js"></script>
+<script>
+/*
+ * Banque (06/12/2026), cours svt_ch1, compétence C9 : mesures du national.
+ * Vues : vma_2016 (2016 N, document 3 : VMA ≈ 16 U.A non-fumeurs, ≈ 14,5 U.A fumeurs, axe à partir de 11,5),
+ * spermogramme_2025r (2025 R, document 1 : 2,49 mL > 1,5 ; 65,34 millions/mL > 15 ; 37,98 % < 40),
+ * manioc_2026 (2026 N, document 1 : cuisson 0 / 15 / 30 / 60 / 90 min ; HCN 36,65 / 19,62 / 12,58 / 6,28 / 2,49 mg/kg ;
+ * réduction de la toxicité 0 / 46,5 / 65 / 82,9 / 93,2 %).
+ */
+const { rampe, entre, lisse, Peint } = window.Etapes;
+const L = window.Lexique, SP = window.SVTPeinture, N = window.NAT;
+const { clamp, fr } = N;
+
+/* ═════ 2016 N : VMA des non-fumeurs et des fumeurs ═════ */
+const GV = { x: 450, y: 330, w: 280, h: 260, x0: 0, x1: 2, y0: 11.5, y1: 16.5, gy: [[11.5, '11,5'], [12.5, '12,5'], [13.5, '13,5'], [14.5, '14,5'], [15.5, '15,5'], [16.5, '16,5']] };
+const PROFILS = [{ nom: 'non-fumeur', vma: 16, t0: 1, t1: 6.8, coul: '#4ade80', craie: 'vert' }, { nom: 'fumeur', vma: 14.5, t0: 7.5, t1: 12.8, coul: '#f472b6', craie: 'rose' }];
+const vma_2016 = {
+  titre: 'VMA des élèves non-fumeurs et fumeurs (document 3)', fin: 17, vivant: true,
+  moments: { non_fumeur_court: 3, plafond_non_fumeur: 6.6, fumeur_court: 9.5, plafond_fumeur: 12.6, axe_piege: 14, resultat: 15.8 },
+  motifs: { non_fumeur_court: 'non-fumeur : les paliers montent', plafond_non_fumeur: 'non-fumeur : VMA ≈ 16 U.A', fumeur_court: 'fumeur : même protocole', plafond_fumeur: 'fumeur : VMA ≈ 14,5 U.A', axe_piege: 'l’axe commence à 11,5', resultat: 'le résultat' },
+  dessiner(c, k) {
+    const ctx = c.ctx, P = k.t < 7.2 ? PROFILS[0] : PROFILS[1], u = clamp((k.t - P.t0) / (P.t1 - P.t0)), v = entre(8, P.vma, Math.min(1, u * 1.15));
+    const palier = Math.min(Math.floor(u * 1.15 * 8) + 1, 8), o2 = Math.min(1, u * 1.2);
+    c.direct(() => {
+      N.tapis(ctx, 30, 250, 320, k.h, v / 10);
+      N.coureur(ctx, 190, 250, 140, k.h * (5 + v * .5), { masque: true, sueur: u > .7, maillot: P.coul });
+      c.texte(`élève ${P.nom}`, 190, 60, { couleur: P.craie, taille: 18, align: 'center' });
+    });
+    c.repere('tapis', 20, 60, 340, 210, 'l’élève sur le tapis roulant, masque relié à l’analyseur');
+    // les paliers s’allument un à un, avec leur numéro
+    c.direct(() => { for (let i = 0; i < 8; i++) { const on = i < palier; ctx.save(); ctx.fillStyle = on ? 'rgba(250,204,21,.3)' : 'rgba(255,255,255,.08)'; ctx.strokeStyle = on ? '#facc15' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(46 + i * 38, 287, 12, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.restore(); c.texte(String(i + 1), 46 + i * 38, 293, { couleur: on ? 'jaune' : 'faible', taille: 15, align: 'center' }); } c.texte('paliers', 334, 293, { couleur: 'faible', taille: 15 }); });
+    N.jauge(c, 30, 322, 290, 'O₂ consommé', o2 * (P.vma / 16), '#38bdf8', u > .85 ? 'plafond' : null);
+    // l’histogramme (axe à partir de 11,5)
+    if (k.ecrit(c, 'tv', .4)) k.T(c, 'VMA (U.A)', GV.x - 10, GV.y - GV.h - 18, { couleur: 'jaune', taille: 16 });
+    N.graphe(c, k, GV, .5, 'axesV');
+    PROFILS.forEach((p, i) => {
+      const uu = rampe(k.t, p.t1 - .8, 1), xc = N.gx(GV, i + .5);
+      if (k.t > p.t1 - .8) { const y1 = N.barre(c, GV, xc, 70, p.vma, p.coul, uu); if (k.ecrit(c, 'vv' + i, p.t1 + .2)) k.T(c, `≈ ${fr(p.vma, 1).replace(',0', '')}`, xc, y1 - 8, { couleur: p.craie, taille: 17, align: 'center' }); }
+      c.direct(() => c.texte(p.nom + 's', xc, GV.y + 22, { couleur: 'blanc', taille: 15, align: 'center' }));
+    });
+    c.repere('histogramme', GV.x, GV.y - GV.h, GV.w, GV.h, 'l’histogramme de la VMA (document 3)');
+    if (k.ecrit(c, 'piege', 13.6)) { k.T(c, '⚠ l’axe part de 11,5 et non de 0', 30, 358, { couleur: 'rose', taille: 16 }); c.repere('piege', 20, 340, 300, 24, 'l’axe ne part pas de zéro'); }
+    N.encadre(c, k, 15.4, 20, 370, 730, ['VMA ≈ 16 U.A chez les non-fumeurs alors que ≈ 14,5 U.A chez les fumeurs : endurance plus faible']);
+  },
+  voit(k) { const P = k.t < 7.2 ? PROFILS[0] : PROFILS[1]; return [`Sur le tapis : l’élève ${P.nom}.`, k.t > 6 ? 'Barre des non-fumeurs : ≈ 16 U.A.' : '', k.t > 12 ? 'Barre des fumeurs : ≈ 14,5 U.A.' : '', 'L’axe de la VMA commence à 11,5 U.A.']; },
+  texte: '2016 N, document 3 : vitesse maximale aérobie (VMA) des élèves non-fumeurs et fumeurs.',
+  conclusion: 'VMA ≈ 16 U.A (non-fumeurs) contre ≈ 14,5 U.A (fumeurs) : l’endurance des fumeurs est plus faible.',
+  explication: [{ repere: 'histogramme', texte: 'La barre des fumeurs est plus basse.' }, { repere: 'piege', texte: 'Attention à l’échelle.' }],
+};
+
+/* ═════ 2025 R : spermogramme (document 1) ═════ */
+function spermato(ctx, x, y, ang, phase, mobile, lumiere) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (lumiere) Peint.halo(ctx, 0, 0, 20, 'rgba(250,204,21,.55)');
+  ctx.strokeStyle = 'rgba(241,245,249,.9)'; ctx.lineWidth = 1.6; ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const u = i / 24, px = -8 - u * 34, py = Math.sin(phase * (mobile ? 1 : .15) + u * 9) * (mobile ? 4 : 1.2) * u; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
+  ctx.fillStyle = '#f59e0b'; ctx.fillRect(-9, -1.8, 6, 3.6);   // pièce intermédiaire (mitochondries)
+  const g = ctx.createRadialGradient(1, -1, 1, 2, 0, 7); g.addColorStop(0, '#f8fafc'); g.addColorStop(1, '#94a3b8'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(2, 0, 6.5, 4.2, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+const SPZ = (() => { const g = L.graine(57), o = []; for (let i = 0; i < 21; i++) o.push({ x: g(), y: g(), a: g() * 6.283, m: [1, 4, 6, 9, 12, 14, 17, 19].includes(i) }); return o; })();
+const MOB = SPZ.map((s, i) => (s.m ? i : -1)).filter(i => i >= 0);
+const PARAM = [['volume total (mL)', '2,49', '> 1,5', 'normal', 3.2], ['concentration (millions/mL)', '65,34', '> 15', 'normale', 5.4], ['mobilité totale (%)', '37,98', '> 40', '< 40 : faible', 11.2]];
+const spermogramme_2025r = {
+  titre: 'Spermogramme de l’individu atteint (document 1)', fin: 16.5, vivant: true,
+  moments: { volume: 3.5, concentration: 5.8, microscope: 7.5, mobiles_comptes: 10.6, mobilite: 11.8, resultat: 14.8 },
+  motifs: { volume: 'volume : 2,49 mL (> 1,5)', concentration: 'concentration : 65,34 millions/mL (> 15)', microscope: 'au microscope : beaucoup de spermatozoïdes', mobiles_comptes: '8 mobiles sur 21', mobilite: 'mobilité : 37,98 % (< 40)', resultat: 'la mobilité est en cause' },
+  dessiner(c, k) {
+    const ctx = c.ctx;
+    // le tube gradué : le volume monte jusqu’à 2,49 mL, repère de 1,5 mL
+    c.direct(() => {
+      const y0 = 60, h = 170, niv = 2.49 / 4 * rampe(k.t, .8, 2);
+      N.tube(ctx, 60, y0, h, 34, { niveau: niv, liquide: ['#e7e5e4', '#d6d3d1'], bouchon: '#64748b' });
+      for (let m = 0; m <= 4; m++) { const y = y0 + h - m / 4 * h; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(78, y); ctx.lineTo(88, y); ctx.stroke(); c.texte(String(m), 94, y + 5, { couleur: 'faible', taille: 15 }); }
+      const yr = y0 + h - 1.5 / 4 * h; ctx.save(); ctx.strokeStyle = '#f472b6'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(30, yr); ctx.lineTo(90, yr); ctx.stroke(); ctx.restore();
+      c.texte('mL', 60, 256, { couleur: 'faible', taille: 15, align: 'center' });
+    });
+    c.repere('tube', 20, 40, 100, 220, 'le tube gradué');
+    // le compteur de concentration
+    if (k.t > 4.2) { N.cadran(c, 130, 60, 170, 70, 'concentration', fr(65.34 * rampe(k.t, 4.4, 1.2), 2), { couleur: 'cyan', taille: 22 }); c.direct(() => c.texte('millions/mL', 215, 150, { couleur: 'faible', taille: 15, align: 'center' })); }
+    // l’écran du microscope : les mobiles s’allument un à un, avec leur numéro
+    const nLum = clamp(Math.floor((k.t - 8.2) / .3) + 1, 0, MOB.length);
+    if (k.t > 6.8) {
+      c.direct(() => {
+        ctx.save(); ctx.beginPath(); ctx.arc(445, 140, 110, 0, 6.283); ctx.fillStyle = '#0b1220'; ctx.fill(); ctx.clip();
+        SPZ.forEach((s, i) => { const vit = s.m ? 18 : 0, x = 345 + ((s.x * 200 + Math.cos(s.a) * vit * k.h) % 200 + 200) % 200, y = 40 + ((s.y * 200 + Math.sin(s.a) * vit * k.h) % 200 + 200) % 200; s._x = x; s._y = y; spermato(ctx, x, y, s.a, k.h * 12, s.m, k.t > 8.2 && MOB.indexOf(i) >= 0 && MOB.indexOf(i) < nLum); });
+        ctx.restore(); ctx.strokeStyle = '#475569'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(445, 140, 113, 0, 6.283); ctx.stroke();
+        MOB.slice(0, k.t > 8.2 ? nLum : 0).forEach((i, j) => { const s = SPZ[i]; if (s._x > 340 && s._x < 550) c.texte(String(j + 1), s._x, s._y - 12, { couleur: 'jaune', taille: 15, align: 'center' }); });
+      });
+      c.repere('microscope', 335, 30, 220, 220, 'l’écran du microscope');
+    }
+    if (k.ecrit(c, 'cpt', 10.4)) k.T(c, '8 mobiles / 21 ≈ 38 %', 580, 120, { couleur: 'jaune', taille: 17 });
+    // le tableau du document 1, recréé et rempli
+    if (k.ecrit(c, 'tab', 2.8)) {
+      c.rect(20, 266, 600, 96, { couleur: 'faible', largeur: 1.4, arrondi: 6 }); c.ligne(20, 290, 620, 290, { couleur: 'faible', largeur: 1.2 }); [250, 340, 440].forEach(x => c.ligne(x, 266, x, 362, { couleur: 'faible', largeur: 1.2 }));
+      k.T(c, 'paramètre', 135, 284, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'atteint', 295, 284, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'référence', 390, 284, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'comparaison', 530, 284, { couleur: 'jaune', taille: 15, align: 'center' });
+      c.repere('tableau', 20, 266, 600, 96, 'le tableau du document 1');
+    }
+    PARAM.forEach(([p, v, r, cmp, t0], i) => { if (!k.ecrit(c, 'p' + i, t0)) return; const y = 312 + i * 23; k.T(c, p, 28, y, { couleur: 'blanc', taille: 15 }); k.T(c, v, 295, y, { couleur: 'cyan', taille: 16, align: 'center' }); k.T(c, r, 390, y, { couleur: 'faible', taille: 16, align: 'center' }); k.T(c, cmp, 530, y, { couleur: i === 2 ? 'rose' : 'vert', taille: 16, align: 'center' }); });
+    if (k.ecrit(c, 'res', 14.4)) { c.rect(630, 186, 122, 176, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['volume et', 'concentration', 'normaux ;', 'mobilité', '37,98 % < 40 %', ': cause de', 'l’infertilité'].forEach((s, i) => k.T(c, s, 691, 208 + i * 22, { couleur: 'vert', taille: 15, align: 'center' })); c.repere('resultat', 630, 186, 122, 176, 'le résultat'); }
+  },
+  voit(k) { return ['Tube gradué : 2,49 mL (référence > 1,5 mL).', k.t > 5 ? 'Compteur : 65,34 millions/mL (référence > 15).' : '', k.t > 8 ? 'Écran du microscope : 21 spermatozoïdes, les 8 mobiles s’allument un à un (≈ 38 %).' : '', k.t > 11.5 ? 'Mobilité totale 37,98 % (référence > 40 %).' : '']; },
+  texte: '2025 R, document 1 : spermogramme de l’individu atteint et valeurs de référence d’un individu à fertilité normale.',
+  conclusion: 'Volume (2,49 mL) et concentration (65,34 millions/mL) normaux ; mobilité 37,98 % < 40 % : la mobilité est responsable de l’infertilité.',
+  explication: [{ repere: 'microscope', texte: 'Peu de spermatozoïdes bougent.' }, { repere: 'tableau', texte: 'Seule la mobilité est sous la référence.' }],
+};
+
+/* ═════ 2026 N : cuisson du manioc amer ═════ */
+function feu(ctx, x, y, t) { for (let i = 0; i < 5; i++) { const h = 22 + Math.sin(t * 9 + i * 2) * 6; const g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, 'rgba(250,204,21,0)'); g.addColorStop(.5, 'rgba(251,146,60,.9)'); g.addColorStop(1, 'rgba(239,68,68,.95)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 40 + i * 20, y); ctx.quadraticCurveTo(x - 46 + i * 20, y - h * .5, x - 36 + i * 20, y - h); ctx.quadraticCurveTo(x - 28 + i * 20, y - h * .5, x - 30 + i * 20, y); ctx.fill(); } }
+function hcn(ctx, x, y, a = 1) { ctx.save(); ctx.globalAlpha *= a; L.bille(ctx, x - 7, y, 4, [235, 240, 245]); L.bille(ctx, x, y, 6, [90, 90, 90]); L.bille(ctx, x + 8, y, 6, [96, 130, 240]); ctx.restore(); }
+function neurone(ctx, x, y, t, eteint) {
+  ctx.save(); ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 46, y + Math.sin(a) * 40); ctx.stroke(); }
+  ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x + 30, y); ctx.lineTo(x + 190, y + 10); ctx.stroke();
+  const g = ctx.createRadialGradient(x - 8, y - 8, 4, x, y, 40); g.addColorStop(0, '#ede9fe'); g.addColorStop(1, '#7c3aed'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, 40, 32, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+  [[-18, -10], [14, -14], [-6, 12], [20, 10], [-24, 8]].forEach(([dx, dy], i) => { ctx.save(); ctx.globalAlpha = eteint ? .45 : 1; L.mitochondrie(ctx, x + dx, y + dy, 9, 5, { cretes: 3, angle: i }); ctx.restore(); });
+}
+const T2min = t => clamp((t - 1) / 7 * 90, 0, 90);
+// document 1 (2026 N) : durée (min), HCN (mg/kg), réduction de la toxicité (%), HCN en nombre
+const MAN = [[0, '36,65', '0', 36.65], [15, '19,62', '46,5', 19.62], [30, '12,58', '65', 12.58], [60, '6,28', '82,9', 6.28], [90, '2,49', '93,2', 2.49]];
+const manioc_2026 = {
+  titre: 'Cuisson du manioc amer : HCN et toxicité, puis le manioc peu cuit', fin: 19, vivant: true,
+  moments: { depart: 1.5, cuisson_15: 2.6, cuisson_30: 3.8, cuisson_60: 6, cuisson_90: 8.3, relation: 10.4, peu_cuit: 12.5, hcn_sang: 14.5, neurone_moteur: 16.5 },
+  motifs: { depart: '0 min : 36,65 mg/kg de HCN, réduction 0 %', cuisson_15: '15 min : 19,62 mg/kg, 46,5 %', cuisson_30: '30 min : 12,58 mg/kg, 65 %', cuisson_60: '60 min : 6,28 mg/kg, 82,9 %', cuisson_90: '90 min : 2,49 mg/kg, 93,2 %', relation: 'plus de cuisson → moins de HCN → moins toxique', peu_cuit: 'une bouchée de manioc peu cuit', hcn_sang: 'le HCN passe dans le sang', neurone_moteur: 'le HCN atteint un neurone moteur riche en mitochondries' },
+  dessiner(c, k) {
+    const ctx = c.ctx, m = T2min(k.t), u = m / 90;
+    if (k.t < 11.5) {
+      c.direct(() => {
+        feu(ctx, 150, 240, k.h);
+        ctx.save(); const g = ctx.createLinearGradient(70, 0, 230, 0); g.addColorStop(0, '#334155'); g.addColorStop(.5, '#94a3b8'); g.addColorStop(1, '#334155'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(70, 140); ctx.lineTo(230, 140); ctx.lineTo(220, 228); ctx.lineTo(80, 228); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(147,197,253,.45)'; ctx.fillRect(76, 150, 148, 70);
+        for (let i = 0; i < 6; i++) { ctx.fillStyle = '#f5f5dc'; ctx.beginPath(); ctx.ellipse(96 + i * 22, 190 + Math.sin(k.h * 3 + i) * 3, 12, 7, i, 0, 6.283); ctx.fill(); }
+        ctx.restore();
+        for (let i = 0; i < 6; i++) { const v = ((k.h * .4 + i / 6) % 1); ctx.save(); ctx.globalAlpha = .35 * (1 - v); ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(110 + i * 16 + Math.sin(v * 6) * 6, 130 - v * 90, 9 + v * 8, 0, 6.283); ctx.fill(); ctx.restore(); }
+        const nH = Math.round((1 - u) * 8); for (let i = 0; i < nH; i++) hcn(ctx, 96 + i * 18, 180 + (i % 2) * 18);
+        if (k.t > 2.5 && u < 1) for (let i = 0; i < 3; i++) { const v = ((k.h * .5 + i / 3) % 1); hcn(ctx, 120 + i * 30, 130 - v * 90, 1 - v); }
+      });
+      c.repere('marmite', 60, 40, 190, 210, 'la marmite d’eau bouillante et le manioc');
+      N.cadran(c, 290, 40, 170, 70, 'cuisson', `${Math.round(m)} min`, { couleur: 'jaune', taille: 24 });
+      // l’afficheur du laboratoire : la dernière mesure faite (valeurs du document 1)
+      const j = MAN.filter(r => m >= r[0] - .01).length - 1, r = MAN[Math.max(0, j)];
+      c.direct(() => { SP.carte(ctx, 490, 40, 260, 110, { arrondi: 10 }); c.texte('HCN (mg/kg)', 560, 70, { couleur: 'faible', taille: 15, align: 'center' }); c.texte('réduction (%)', 680, 70, { couleur: 'faible', taille: 15, align: 'center' });
+        c.texte(r[1], 560, 116, { couleur: 'cyan', taille: 24, align: 'center' }); c.texte(r[2], 680, 116, { couleur: 'vert', taille: 24, align: 'center' }); });
+      c.repere('afficheur', 490, 40, 260, 110, 'l’afficheur : HCN et réduction de la toxicité');
+      // le tableau du document 1, recréé à la craie puis rempli à chaque prélèvement
+      if (k.ecrit(c, 'tab', .6)) {
+        c.rect(20, 262, 380, 146, { couleur: 'faible', largeur: 1.4, arrondi: 6 }); c.ligne(20, 288, 400, 288, { couleur: 'faible', largeur: 1.2 }); c.ligne(130, 262, 130, 408, { couleur: 'faible', largeur: 1.2 }); c.ligne(265, 262, 265, 408, { couleur: 'faible', largeur: 1.2 });
+        k.T(c, 'cuisson (min)', 75, 281, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'HCN (mg/kg)', 197, 281, { couleur: 'jaune', taille: 15, align: 'center' }); k.T(c, 'réduction (%)', 332, 281, { couleur: 'jaune', taille: 15, align: 'center' });
+        c.repere('tableau', 20, 262, 380, 146, 'le tableau du document 1');
+      }
+      MAN.forEach(([mm, h, rr], i) => { if (!k.ecrit(c, 'r' + i, 1 + mm / 90 * 7)) return; const y = 308 + i * 24; k.T(c, String(mm), 75, y, { couleur: 'blanc', taille: 16, align: 'center' }); k.T(c, h, 197, y, { couleur: 'cyan', taille: 16, align: 'center' }); k.T(c, rr, 332, y, { couleur: 'vert', taille: 16, align: 'center' }); });
+      // la courbe de la teneur en HCN : chaque prélèvement s’allume sur le graphe
+      const G = { x: 450, y: 278, w: 270, h: 96, x0: 0, x1: 90, y0: 0, y1: 44, gx: [[0, '0'], [15, '15'], [30, '30'], [60, '60'], [90, '90']], gy: [[20, '20'], [40, '40']] };
+      if (k.ecrit(c, 'tg', .7)) k.T(c, 'HCN (mg/kg) selon la cuisson (min)', 440, 166, { couleur: 'jaune', taille: 15 });
+      N.graphe(c, k, G, .8, 'axesM');
+      const hv = x => { for (let i = 1; i < MAN.length; i++) if (x <= MAN[i][0]) return entre(MAN[i - 1][3], MAN[i][3], (x - MAN[i - 1][0]) / (MAN[i][0] - MAN[i - 1][0])); return MAN[4][3]; };
+      N.courbe(c, G, hv, m, '#22d3ee');
+      c.direct(() => MAN.forEach(([mm, , , v]) => { if (m >= mm - .01) { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(N.gx(G, mm), N.gy(G, v), 4.5, 0, 6.283); ctx.fill(); } }));
+      c.repere('courbes', G.x, G.y - G.h, G.w, G.h, 'la teneur en HCN selon la durée de cuisson');
+      if (k.ecrit(c, 'rel', 9.6)) { c.rect(420, 312, 330, 100, { couleur: 'vert', largeur: 1.6, arrondi: 8, fond: 'vert', fondAlpha: .08 }); ['cuisson 0 → 90 min :', 'HCN 36,65 → 2,49 mg/kg', 'toxicité réduite de 0 à 93,2 %', 'plus de cuisson → moins toxique'].forEach((s2, i) => k.T(c, s2, 585, 333 + i * 22, { couleur: 'vert', taille: 16, align: 'center' })); c.repere('resultat', 420, 312, 330, 100, 'la relation'); }
+    } else {
+      const v = rampe(k.t, 12, 4.5);
+      c.direct(() => {
+        L.personne(ctx, 80, 300, 180, { h: k.h });
+        ctx.fillStyle = '#f5f5dc'; ctx.beginPath(); ctx.ellipse(104, 150, 10, 6, 0, 0, 6.283); ctx.fill();
+        ctx.save(); const g = ctx.createLinearGradient(0, 210, 0, 250); g.addColorStop(0, '#991b1b'); g.addColorStop(1, '#7f1d1d'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(160, 214, 330, 36, 18); ctx.fill(); ctx.restore();
+        for (let i = 0; i < 5; i++) { const w = clamp(v * 1.4 - i * .12); if (w > 0 && w < 1) hcn(ctx, entre(170, 520, w), 232 + Math.sin(i) * 5); }
+        neurone(ctx, 580, 220, k.h, k.t > 16.6);
+        c.texte('sang', 320, 274, { couleur: 'faible', taille: 15, align: 'center' });
+        c.texte('neurone moteur', 580, 290, { couleur: 'blanc', taille: 16, align: 'center' });
+        if (k.t > 15.5) for (let i = 0; i < 3; i++) hcn(ctx, 560 + i * 20, 180 + Math.sin(k.h * 2 + i) * 4);
+      });
+      c.repere('neurone', 520, 170, 230, 130, 'le neurone moteur et ses mitochondries');
+      if (k.ecrit(c, 'pc', 12)) k.T(c, 'manioc peu cuit : HCN encore présent', 20, 44, { couleur: 'jaune', taille: 17 });
+      N.encadre(c, k, 17.2, 20, 330, 730, ['Hypothèse : le HCN du manioc peu cuit perturberait la production d’ATP', 'dans les mitochondries des neurones moteurs']);
+    }
+  },
+  voit(k) { const m = T2min(k.t); return k.t < 11.5 ? [`Cuisson : ${Math.round(m)} min.`, ...MAN.filter(r => m >= r[0] - .01).map(r => `${r[0]} min : HCN ${r[1]} mg/kg, réduction de la toxicité ${r[2]} %.`), 'Le HCN part avec la vapeur.'] : ['Une bouchée de manioc peu cuit : le HCN passe dans le sang jusqu’à un neurone moteur riche en mitochondries.']; },
+  texte: '2026 N, document 1 : teneur en HCN et réduction de la toxicité du manioc selon la durée de cuisson.',
+  conclusion: 'De 0 à 90 min de cuisson, le HCN passe de 36,65 à 2,49 mg/kg et la toxicité est réduite de 93,2 % : plus la cuisson est longue, moins le manioc est toxique.',
+  explication: [{ repere: 'courbes', texte: 'HCN ↓ et réduction de la toxicité ↑.' }, { repere: 'neurone', texte: 'Le HCN atteint les mitochondries du neurone.' }],
+};
+
+window.Etapes.lancer({ id: 'banque_svt1_national_mesures', titre: 'National : mesures au laboratoire', graine: 53,
+  vues: { vma_2016, spermogramme_2025r, manioc_2026 } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2020 N : g(x) = 2√x − 2 − ln x</title>
+<style>:root { color-scheme: normal } html, body { background: transparent !important }</style>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Construction à la craie de l’exercice 3 du national 2020 normale : dérivée de g(x) = 2√x − 2 − ln x, encadrement 0 ≤ ln x ≤ 2√x, gendarmes pour (ln x)³/x²"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-maths.js"></script>
+<script src="/media/simulations/banque/math_ch5_fonctions_ln/ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours math_ch5_fonctions_ln : scènes de l'exercice 3 du national 2020 normale,
+ * demandées par les explications préparées (backend/data/explications_examens/maths/mathematiques_2020_normale.json).
+ * Courbes CALCULÉES : g(x) = 2√x − 2 − ln x, g′(x) = (√x − 1)/x ; ln x, 2√x − 2, 2√x ; 8/√x et (ln x)³/x².
+ * Vues : ?vue=derivee_g (question 1.a), encadrement (1.c), gendarmes (2.a).
+ * Valeurs contrôlées : g(10) ≈ 2,02 ; 8/√x : 1,6 ; 0,8 ; 0,57 et (ln x)³/x² : 0,053 ; 0,0098 ; 0,0037 pour x = 25 ; 100 ; 200 ;
+ * maximum de (ln x)³/x² ≈ 0,17 en x = e^1,5.
+ * Vue gendarmes : l'axe des x est resserré (abscisse dessinée = √x), les graduations portent les vraies valeurs de x.
+ * La courbe de ln est rouge dans tout le cours ln (docs/lexique-visuel/maths.md).
+ */
+const { fr } = MathsTableau;
+const { tangente } = Lexique.maths;
+const { cadreVert, morceaux, lueur, pointe } = LnNational;
+const L = Math.log, R = Math.sqrt;
+const g = (x) => 2 * R(x) - 2 - L(x);
+const gp = (x) => (R(x) - 1) / x;
+const XT = 410;
+
+MathsTableau.page({ net: true,
+  id: 'banque_ln_national_2020n', titre: 'National 2020 N — exercice 3',
+  texte: 'Constructions à la craie de l’exercice 3 du national 2020 normale : g(x) = 2√x − 2 − ln x ; dérivée terme par terme et pente de la tangente (1.a), encadrement 0 ≤ ln x ≤ 2√x sur [1 ; +∞[ par g(x) ≥ g(1) (1.c), encadrement 0 ≤ (ln x)³/x² ≤ 8/√x et limite 0 par les gendarmes (2.a). Courbes calculées',
+  vues: {
+    /* ── 1.a : g′(x) = (√x − 1)/x ─────────────────────────────────── */
+    derivee_g: {
+      titre: 'g’(x) = (√x − 1)/x, terme par terme',
+      dessiner(c, K) {
+        K.titre('1.a : dériver g(x) = 2√x − 2 − ln x');
+        const O = { x0: 40, y0: 70, w: 320, h: 300, xmin: -0.3, xmax: 6.3, ymin: -0.6, ymax: 2.3,
+          gx: [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], gy: [[1, '1'], [2, '2']] };
+        const G = K.axes(O);
+        K.anime(1.3, (p) => K.courbePart(G, g, 0.025, 6.1, p, { couleur: 'cyan', n: 260 }));
+        c.texte('(C_g)', G.X(4.9), G.Y(1.35), { couleur: 'cyan', taille: 18 });
+        K.marque('courbe');
+        // les trois termes et leurs dérivées
+        const B = morceaux(c, XT, 90, ['g(x) = ', '2√x', '   − 2   ', '− ln x'], 21);
+        c.pause(.4); lueur(c, B[1], 'jaune', 1);
+        K.lignes(XT, 146, [{ t: '(2√x)’ = 2 × ⟦1|2√x⟧ = ⟦1|√x⟧', couleur: 'jaune', taille: 19, moment: 'terme_1' }]);
+        c.pause(.4); lueur(c, B[2], 'jaune', 2);
+        K.lignes(XT, 196, [{ t: '(−2)’ = 0', couleur: 'jaune', taille: 19, moment: 'terme_2' }]);
+        c.pause(.4); lueur(c, B[3], 'jaune', 3);
+        K.lignes(XT, 240, [{ t: '(−ln x)’ = − ⟦1|x⟧', couleur: 'jaune', taille: 19, moment: 'terme_3' }]);
+        c.pause(.4);
+        K.lignes(XT, 296, [{ t: '⟦1|√x⟧ = ⟦√x|√x × √x⟧ = ⟦√x|x⟧', couleur: 'blanc', taille: 19, moment: 'reecrit' }]);
+        c.pause(.4);
+        cadreVert(c, 'g’(x) = ⟦√x|x⟧ − ⟦1|x⟧ = ⟦√x − 1|x⟧', XT, 356, 20);
+        c.repere('resultat', XT - 10, 322, 300, 52, 'g’(x) = (√x − 1)/x');
+        K.marque('fusion');
+        c.pause(.3);
+        c.texte('⚠ (√x)’ = ⟦1|2√x⟧, pas ⟦1|√x⟧', XT, 410, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+        // M glisse avec sa tangente ; la pente affichée suit (√x − 1)/x
+        c.pause(.3);
+        K.anime(3.4, (p) => {
+          const x = 0.3 + 3.7 * p, y = g(x);
+          tangente(c, G, x, y, gp(x), { demi: 58 });
+          pointe(c, G.X(x), G.Y(y), 5.5, 'jaune');
+          c.texte(`x = ${fr(x, 2)} : pente = ⟦√x − 1|x⟧ ≈ ${fr(gp(x), 2)}`, G.X(0.45), G.Y(2.05), { couleur: 'orange', taille: 17 });
+        });
+        c.repere('tangente', G.X(4) - 60, G.Y(g(4)) - 30, 120, 60, 'M et sa tangente');
+        K.marque('tangente');
+      },
+      decrire: {
+        courbe: 'La courbe (C_g) de g(x) = 2√x − 2 − ln x en cyan sur ]0 ; 6] : elle descend jusqu’à x = 1 puis remonte.',
+        terme_1: 'Le terme 2√x s’allume (numéro 1) ; écrit : (2√x)’ = 2 × 1/(2√x) = 1/√x.',
+        terme_2: 'Le terme − 2 s’allume (numéro 2) ; écrit : (−2)’ = 0.',
+        terme_3: 'Le terme − ln x s’allume (numéro 3) ; écrit : (−ln x)’ = −1/x.',
+        reecrit: 'Écrit : 1/√x = √x/(√x × √x) = √x/x.',
+        fusion: 'Encadré vert : g’(x) = √x/x − 1/x = (√x − 1)/x.',
+        piege: 'En rose : (√x)’ = 1/(2√x), pas 1/√x.',
+        tangente: 'Un point M glisse sur (C_g) de x = 0,3 à x = 4 avec sa tangente orange ; la pente affichée suit (√x − 1)/x : négative avant 1, nulle en 1, positive après (0,25 en x = 4).',
+      },
+      finale: 'g’(x) = 2 × 1/(2√x) − 1/x = 1/√x − 1/x = √x/x − 1/x = (√x − 1)/x.',
+    },
+
+    /* ── 1.c : 0 ≤ ln x ≤ 2√x sur [1 ; +∞[ ─────────────────────────── */
+    encadrement: {
+      titre: '0 ≤ ln x ≤ 2√x sur [1 ; +∞[',
+      dessiner(c, K) {
+        K.titre('1.c : déduire 0 ≤ ln x ≤ 2√x pour x ≥ 1');
+        const O = { x0: 40, y0: 60, w: 320, h: 320, xmin: -0.4, xmax: 10.6, ymin: -0.8, ymax: 7,
+          gx: [[1, '1'], [4, '4'], [7, '7'], [10, '10']], gy: [[2, '2'], [4, '4'], [6, '6']] };
+        const G = K.axes(O);
+        // ① ln x en rouge depuis (1 ; 0)   ② 2√x − 2 en violet, depuis le même point
+        K.anime(1.2, (p) => K.courbePart(G, L, 1, 10.3, p, { couleur: 'rouge' }));
+        c.texte('y = ln x', G.X(8.1), G.Y(1.25), { couleur: 'rouge', taille: 17 });
+        K.marque('ln');
+        c.pause(.2);
+        K.anime(1.2, (p) => K.courbePart(G, (x) => 2 * R(x) - 2, 1, 10.3, p, { couleur: 'violet' }));
+        c.texte('y = 2√x − 2', G.X(3.9), G.Y(3.2), { couleur: 'violet', taille: 17 });
+        K.marque('racine');
+        // ③ g(1) au point de départ
+        c.pause(.3);
+        K.rond(G, 1, 0, true, 'jaune');
+        let y = K.lignes(XT, 92, [
+          { t: 'g(1) = 2√1 − 2 − ln 1 = 0', couleur: 'jaune', taille: 19, moment: 'g1', repere: 'g1', label: 'g(1) = 0' },
+          { t: 'g croissante sur [1 ; +∞[ (1.b)', couleur: 'blanc', taille: 18, pause: .3 },
+        ], 38);
+        // ④ l'écart vertical (c'est g(x)) grandit
+        c.pause(.3);
+        K.anime(2.6, (p) => {
+          const x = 1 + 8.6 * p, a = L(x), b = 2 * R(x) - 2;
+          c.ligne(G.X(x), G.Y(a), G.X(x), G.Y(b), { couleur: 'jaune', largeur: 3.2 });
+          c.texte(`g(x) ≈ ${fr(b - a, 2)}`, G.X(x) - 10, G.Y(b) - 22, { couleur: 'jaune', taille: 16, align: 'right' });
+        });
+        y = K.lignes(XT, y, [
+          { t: 'x ≥ 1 ⇒ g(x) ≥ g(1) = 0', couleur: 'jaune', taille: 19, moment: 'ecart' },
+          { t: '⇒ ln x ≤ 2√x − 2', couleur: 'blanc', taille: 19, pause: .3 },
+        ], 38);
+        // ⑤ 2√x, au-dessus, décalée de 2
+        c.pause(.3);
+        K.anime(1.2, (p) => K.courbePart(G, (x) => 2 * R(x), 1, 10.3, p, { couleur: 'bleu' }));
+        c.cote(G.X(3), G.Y(2 * R(3) - 2), G.X(3), G.Y(2 * R(3)), '', { couleur: 'bleu', largeur: 1.6 });
+        c.texte('2', G.X(3) - 16, G.Y(2 * R(3) - 1) + 6, { couleur: 'bleu', taille: 17 });
+        c.texte('y = 2√x', G.X(2.6), G.Y(5.3), { couleur: 'bleu', taille: 17 });
+        y = K.lignes(XT, y, [
+          { t: '2√x − 2 ≤ 2√x ⇒ ln x ≤ 2√x', couleur: 'bleu', taille: 19, moment: 'majore' },
+        ], 38);
+        // ⑥ la zone entre l'axe et ln x : 0 ≤ ln x
+        c.pause(.3);
+        K.anime(1, (p) => K.zone(G, L, 0, 1, 10.3, { couleur: 'vert', alpha: .2, part: p }));
+        y = K.lignes(XT, y, [
+          { t: 'x ≥ 1 ⇒ ln x ≥ ln 1 = 0', couleur: 'vert', taille: 19, moment: 'minore' },
+        ], 48);
+        c.pause(.3);
+        cadreVert(c, '0 ≤ ln x ≤ 2√x', XT, y, 22);
+        c.repere('conclusion', XT - 10, y - 28, 190, 44, '0 ≤ ln x ≤ 2√x');
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ 0 ≤ ln x vient de x ≥ 1, pas de g', XT, y + 46, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        ln: 'La courbe de ln x se trace en rouge depuis le point (1 ; 0).',
+        racine: 'La courbe de 2√x − 2 se trace en violet depuis le même point (1 ; 0), au-dessus de ln.',
+        g1: 'Le point (1 ; 0) s’allume ; écrit : g(1) = 2√1 − 2 − ln 1 = 0, et g croissante sur [1 ; +∞[ (question 1.b).',
+        ecart: 'Un segment jaune vertical entre les deux courbes (il mesure g(x)) grandit quand x avance de 1 à 9,6 (g(x) ≈ 1,94 à la fin) ; écrit : x ≥ 1 ⇒ g(x) ≥ g(1) = 0, donc ln x ≤ 2√x − 2.',
+        majore: 'La courbe de 2√x se trace en bleu au-dessus de 2√x − 2, décalée de 2 ; écrit : ln x ≤ 2√x.',
+        minore: 'La zone entre l’axe des x et la courbe de ln se colore en vert ; écrit : x ≥ 1 ⇒ ln x ≥ ln 1 = 0.',
+        conclusion: 'Encadré vert : 0 ≤ ln x ≤ 2√x.',
+        piege: 'En rose : 0 ≤ ln x vient de x ≥ 1, pas de g.',
+      },
+      finale: 'Sur [1 ; +∞[ : g(x) ≥ g(1) = 0 donne ln x ≤ 2√x − 2 ≤ 2√x, et ln x ≥ ln 1 = 0 : 0 ≤ ln x ≤ 2√x.',
+    },
+
+    /* ── 2.a : les gendarmes pour (ln x)³/x² ──────────────────────── */
+    gendarmes: {
+      titre: '0 ≤ (ln x)³/x² ≤ 8/√x : le gendarme écrase la courbe',
+      dessiner(c, K) {
+        K.titre('2.a : une courbe coincée entre l’axe et un gendarme');
+        // abscisse dessinée u = √x (axe resserré) ; graduations en x
+        const O = { x0: 40, y0: 60, w: 320, h: 300, xmin: 0, xmax: 15, ymin: -0.18, ymax: 2.35,
+          gx: [[1, '1'], [5, '25'], [10, '100'], [R(200), '200']], gy: [[0.5, '0,5'], [1, '1'], [1.5, '1,5'], [2, '2']] };
+        const G = K.axes(O);
+        c.texte('axe des x resserré', G.X(9), G.Y(-0.18) + 22, { couleur: 'faible', taille: 15 });
+        const haut = (u) => 8 / u, bas = (u) => (2 * L(u)) ** 3 / u ** 4;
+        K.marque('repere');
+        // ① l'encadrement de 1.c  ② au cube  ③ division par x²
+        let y = K.lignes(XT, 90, [
+          { t: '0 ≤ ln x ≤ 2√x (question 1.c)', couleur: 'blanc', taille: 18, moment: 'depart' },
+          { t: 'au cube : 0 ≤ (ln x)³ ≤ (2√x)³ = 8x√x', couleur: 'blanc', taille: 18, pause: .4, moment: 'cube', inter: 46 },
+          { t: '÷ x² > 0 : 0 ≤ ⟦(ln x)³|x²⟧ ≤ ⟦8x√x|x²⟧ = ⟦8|√x⟧', couleur: 'jaune', taille: 18, pause: .4, inter: 50 },
+        ], 38);
+        c.pause(.3);
+        K.anime(1.3, (p) => K.courbePart(G, haut, 3.3, 14.6, p, { couleur: 'violet' }));
+        c.texte('y = ⟦8|√x⟧', G.X(5.3), G.Y(1.85), { couleur: 'violet', taille: 17 });
+        K.marque('gendarme');
+        c.pause(.3);
+        K.anime(1.3, (p) => K.courbePart(G, bas, 1, 14.6, p, { couleur: 'cyan', n: 260 }));
+        c.texte('⟦(ln x)³|x²⟧', G.X(6.8), G.Y(0.4), { couleur: 'cyan', taille: 17 });
+        K.marque('coincee');
+        // les valeurs pour x = 25, 100, 200, une ligne à la fois
+        const cols = [XT + 30, XT + 130, XT + 250], yh = y + 6, rang = (i) => yh + 34 + 26 * i;
+        c.texte('x', cols[0], yh, { couleur: 'jaune', taille: 17, align: 'center' });
+        c.texte('⟦8|√x⟧', cols[1] - 12, yh, { couleur: 'violet', taille: 17 });
+        c.texte('⟦(ln x)³|x²⟧', cols[2] - 26, yh, { couleur: 'cyan', taille: 17 });
+        c.ligne(XT, yh + 14, XT + 330, yh + 14, { couleur: 'faible', largeur: 1.2 });
+        [25, 100, 200].forEach((x, i) => {
+          c.pause(.4);
+          const u = R(x);
+          c.texte(String(x), cols[0], rang(i), { couleur: 'blanc', taille: 17, align: 'center' });
+          c.texte(fr(haut(u), 2), cols[1], rang(i), { couleur: 'violet', taille: 17, align: 'center' });
+          c.texte(fr(bas(u), 4), cols[2], rang(i), { couleur: 'cyan', taille: 17, align: 'center' });
+          c.ligne(G.X(u), G.Y(bas(u)), G.X(u), G.Y(haut(u)), { couleur: 'faible', largeur: 1.2, pointille: [4, 4] });
+          K.rond(G, u, haut(u), true, 'violet'); K.rond(G, u, bas(u), true, 'cyan');
+          K.marque('x' + x);
+        });
+        // ⑤ le curseur part vers la droite : les deux points descendent vers l'axe
+        c.pause(.3);
+        K.anime(2.6, (p) => {
+          const u = 3.4 + 11 * p;
+          c.ligne(G.X(u), G.Y(-0.18), G.X(u), G.Y(2.35), { couleur: 'jaune', largeur: 1.6 });
+          pointe(c, G.X(u), G.Y(haut(u)), 5.5, 'violet');
+          pointe(c, G.X(u), G.Y(bas(u)), 5.5, 'cyan');
+        });
+        K.marque('curseur');
+        y = K.lignes(XT, rang(3) + 16, [
+          { t: '⟦8|√x⟧ → 0 en +∞ : gendarmes', couleur: 'blanc', taille: 18, moment: 'limite_borne' },
+        ], 46);
+        c.pause(.3);
+        cadreVert(c, 'lim ⟦(ln x)³|x²⟧ = 0 en +∞', XT, y + 4, 19);
+        K.marque('conclusion');
+        c.pause(.3);
+        c.texte('⚠ (2√x)³ = 8x√x, pas 2x√x', 44, 414, { couleur: 'rose', taille: 17 });
+        K.marque('piege');
+      },
+      decrire: {
+        repere: 'Un repère dont l’axe des x est resserré (graduations 1, 25, 100, 200), y de 0 à 2,35.',
+        depart: 'Écrit : 0 ≤ ln x ≤ 2√x (question 1.c).',
+        cube: 'Écrit : au cube, 0 ≤ (ln x)³ ≤ (2√x)³ = 8x√x.',
+        gendarme: 'Écrit : en divisant par x² > 0, 0 ≤ (ln x)³/x² ≤ 8x√x/x² = 8/√x ; la courbe de 8/√x se trace en violet.',
+        coincee: 'La courbe de (ln x)³/x² se trace en cyan, coincée entre l’axe et la courbe violette (au plus 0,17).',
+        x25: 'Pour x = 25 : 8/√x = 1,6 et (ln x)³/x² ≈ 0,053, les deux points allumés sur la même verticale.',
+        x100: 'Pour x = 100 : 8/√x = 0,8 et (ln x)³/x² ≈ 0,0098.',
+        x200: 'Pour x = 200 : 8/√x ≈ 0,57 et (ln x)³/x² ≈ 0,0037.',
+        curseur: 'Un curseur jaune part vers la droite : le point violet descend vers l’axe et pousse le point cyan, coincé dessous.',
+        limite_borne: 'Écrit : 8/√x → 0 en +∞, théorème des gendarmes.',
+        conclusion: 'Encadré vert : lim (ln x)³/x² = 0 en +∞.',
+        piege: 'En rose : (2√x)³ = 8x√x, pas 2x√x.',
+      },
+      finale: '0 ≤ (ln x)³/x² ≤ 8/√x et 8/√x → 0 : par les gendarmes, (ln x)³/x² → 0 en +∞.',
+    },
+  },
+});
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { const m = window.__maths; if (m) { m.scene.boite = null; m.scene.sale = true; } });
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

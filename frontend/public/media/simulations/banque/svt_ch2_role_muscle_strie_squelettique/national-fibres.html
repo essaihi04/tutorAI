@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le national au tableau : fibres, enzymes et maladies du muscle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/svt/role_muscle_strie_squelettique-tableau/muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une question du national rejouée : des personnes testées, une biopsie de la cuisse, les fibres au microscope, les enzymes et les valeurs du sujet qui s’écrivent"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/commun.js"></script>
+<script src="/media/simulations/svt/relation_gene_proteine-tableau/etapes.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script src="ajouts.js"></script>
+<script>
+/*
+ * Banque des visuels (06/12/2026), cours svt_ch2_role_muscle_strie_squelettique : explications des questions du national
+ * (fibres, enzymes, sarcopénie, BPCO). Valeurs des sujets (backend/data/exams/svt/<année>/exam.json et leurs figures) :
+ *   ?vue=sarcopenie        2018 R, ex. 1, q. 1 (document 1) — v20, v40, v60, v80, v100, description
+ *   ?vue=fibres_sarcopenie 2018 R, ex. 1, q. 2 (documents 2 et 3) — biopsie, sain, malade, tableau, verdict
+ *   ?vue=activite_physique 2018 R, ex. 1, q. 4 (document 6) — barres_cs, barres_krebs, mitochondrie, atp, conclusion
+ *   ?vue=bpco_cuisse       2020 N, ex. 1, q. 1 (document 1) — electronographie, tension, surface, releve
+ *   ?vue=bpco_enzymes      2020 N, ex. 1, q. 4 (document 3) — sain, bpco, compteurs, conclusion
+ *   ?vue=bpco_entrainement 2020 N, ex. 1, q. 5 (document 4) — semaines, tension, ck, cs_o2, lactique, conclusion
+ *   ?vue=fibres_endurance  2024 R, ex. 1, q. 2 (documents 2 et 3) — biopsie, avant, apres, fiche_I, fiche_II, relation
+ * Moteur : Etapes.lancer ; outils : ajouts.js (window.NatMuscle) ; objets : lexique partagé.
+ */
+const N = window.NatMuscle, Lx = window.Lexique, MG = window.Molecules;
+const { part, doux, fr } = N;
+const TAU = Math.PI * 2;
+const E = (c, k, nom, t, fn) => { if (k.ecrit(c, nom, t)) fn(); };
+const titre = (c, k, s) => E(c, k, 'titre', 0, () => c.texte(s, 14, 28, { couleur: 'jaune', taille: 19, max: 730 }));
+const OR = [250, 190, 60], CY = [34, 211, 238], RO = [244, 114, 182], GR = [150, 150, 160], VE = [74, 222, 128], VI = [167, 139, 250];
+
+/* Peintures propres à cette page */
+// la roue du cycle de Krebs dans la matrice : un arc fléché qui tourne (vitesse = activité des enzymes)
+function roue(x, cx, cy, r, ang, coul = '#facc15') {
+  x.save(); x.strokeStyle = coul; x.lineWidth = 2.4; x.beginPath(); x.arc(cx, cy, r, ang, ang + TAU * .82); x.stroke();
+  const a = ang + TAU * .82, px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r, d = a + Math.PI / 2;
+  x.fillStyle = coul; x.beginPath(); x.moveTo(px + Math.cos(d) * 6, py + Math.sin(d) * 6); x.lineTo(px + Math.cos(d + 2.4) * 6, py + Math.sin(d + 2.4) * 6); x.lineTo(px + Math.cos(d - 2.4) * 6, py + Math.sin(d - 2.4) * 6); x.closePath(); x.fill(); x.restore();
+}
+// une fibre agrandie en coupe : type I (rouge sombre, capillaires autour, beaucoup de mitochondries) ou II (pâle, grosse)
+function fibreZoom(x, cx, cy, r, typeI) {
+  x.save();
+  const g = x.createRadialGradient(cx - r * .3, cy - r * .3, 2, cx, cy, r);
+  if (typeI) { g.addColorStop(0, '#e2566b'); g.addColorStop(1, '#7f1d2d'); } else { g.addColorStop(0, '#fff1f2'); g.addColorStop(1, '#fbb6c4'); }
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); x.strokeStyle = '#9f1239'; x.lineWidth = 1.6; x.stroke(); x.restore();
+  const nm = typeI ? 6 : 2;
+  for (let i = 0; i < nm; i++) { const a = i * TAU / nm + .4, d = r * .5; Lx.mitochondrie(x, cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * .2, r * .11, { cretes: 3, graine: i + 2 }); }
+  const nc = typeI ? 5 : 1;
+  for (let i = 0; i < nc; i++) { const a = i * TAU / nc - .8; MG.hematie(x, cx + Math.cos(a) * (r + 9), cy + Math.sin(a) * (r + 9), 6, 0, a); }
+}
+// une secousse enregistrée : tension en fonction du temps (pic = valeur)
+function secousse(x, x0, y0, w, echelle, pic, u, coul, pointille) {
+  x.save(); x.strokeStyle = coul; x.lineWidth = 2.4; if (pointille) x.setLineDash([6, 5]);
+  x.beginPath(); const n = Math.max(2, Math.floor(60 * u));
+  for (let i = 0; i <= n; i++) { const s = i / 60, f = s < .3 ? Math.sin(s / .3 * Math.PI / 2) : Math.exp(-(s - .3) * 5.5); const px = x0 + s * w, py = y0 - pic * echelle * f; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+  x.stroke(); x.restore();
+}
+
+/* ═══ 2018 R, exercice 1, question 1 : la sarcopénie (document 1) ═══ */
+const sarcopenie = (() => {
+  const AGES = [20, 40, 60, 80, 100], T0 = 1.5, DT = 1.6;
+  const MO = { v20: T0, v40: T0 + DT, v60: T0 + 2 * DT, v80: T0 + 3 * DT, v100: T0 + 4 * DT, description: 11 }, FIN = 12;
+  const force = a => 140 - (a - 20) * 105 / 80, aero = a => 2.8 - (a - 20) * 1.5 / 70;
+  const Xg = (x0, a) => x0 + (a - 20) * 3.4, Yf = f => 380 - f * 1, Ya = v => 380 - v * 50;
+  function dessiner(c, k) {
+    const t = k.t, i = Math.min(4, Math.max(-1, Math.floor((t - T0) / DT)));
+    titre(c, k, 'Le muscle avec l’âge : force et capacité aérobie (2018 R, document 1)');
+    const avantFin = t < MO.description - .6;
+    c.direct(() => {
+      const x = c.ctx;
+      AGES.forEach((a, j) => Lx.personne(x, 60 + j * 74, 168, 100 - j * 4, { h: t + j, habit: ['#2563eb', '#16a34a', '#a16207', '#7c3aed', '#64748b'][j], alpha: j === i ? 1 : .5 }));
+      if (!avantFin) return;
+      N.appareil(x, 420, 70, 140, 38, i >= 0 ? `${fr(force(AGES[i]), 0)} nm` : '', { coul: '#facc15', taille: 17 });
+      N.appareil(x, 590, 70, 140, 38, i >= 0 && AGES[i] <= 90 ? `${fr(aero(AGES[i]), 1)} L/min` : '', { coul: '#22d3ee', taille: 17 });
+      // la fibre de la cuisse : ses mitochondries se raréfient avec l'âge
+      N.fibreH(x, 420, 136, 310, 54);
+      const nm = i < 0 ? 6 : 6 - i; for (let j = 0; j < nm; j++) Lx.mitochondrie(x, 452 + j * 50, 163, 18, 9, { cretes: 3, graine: j });
+    });
+    if (avantFin) E(c, k, 'app', .4, () => { c.texte('intensité de contraction', 420, 62, { couleur: 'jaune', taille: 15 }); c.texte('capacité aérobie', 590, 62, { couleur: 'cyan', taille: 15 }); c.texte('fibre de la cuisse', 420, 210, { couleur: 'faible', taille: 15 }); });
+    AGES.forEach((a, j) => { if (t >= T0 + j * DT) E(c, k, 'age' + j, T0 + j * DT, () => { c.texte(`${a} ans`, 60 + j * 74, 192, { couleur: 'jaune', taille: 16, align: 'center' }); c.repere('v' + a, 60 + j * 74 - 32, 60, 64, 140, `${a} ans`); }); });
+    N.axes(c, k, { id: 'g1', x: 50, y: 380, w: 300, h: 150, t: 1, gx: [[20, Xg(50, 20)], [60, Xg(50, 60)], [100, Xg(50, 100)]], gy: [[35, Yf(35)], [70, Yf(70)], [140, Yf(140)]], ly: 'intensité (nm)', lx: 'âge (ans)', lxDy: 0 });
+    N.axes(c, k, { id: 'g2', x: 430, y: 380, w: 300, h: 150, t: 1, gx: [[20, Xg(430, 20)], [60, Xg(430, 60)], [90, Xg(430, 90)]], gy: [[1.3, Ya(1.3)], [2, Ya(2)], [2.8, Ya(2.8)]], ly: 'capacité aérobie (L/min)', lx: 'âge (ans)', lxDy: 0 });
+    // les points se posent un à un et se relient
+    const pts1 = AGES.filter((a, j) => t >= T0 + j * DT + .3).map(a => [Xg(50, a), Yf(force(a))]);
+    const A2 = [20, 40, 60, 80, 90], pts2 = A2.filter((a, j) => t >= T0 + Math.min(j, 4) * DT + .3).map(a => [Xg(430, a), Ya(aero(a))]);
+    c.direct(() => {
+      const x = c.ctx;
+      for (const [P, col] of [[pts1, '#facc15'], [pts2, '#22d3ee']]) {
+        x.save(); x.strokeStyle = col; x.lineWidth = 2.4; x.beginPath(); P.forEach(([px, py], j) => j ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke();
+        x.fillStyle = col; for (const [px, py] of P) { x.beginPath(); x.arc(px, py, 4.5, 0, TAU); x.fill(); } x.restore();
+      }
+    });
+    if (t >= T0 + 4 * DT + .3) E(c, k, 'v5', T0 + 4 * DT + .4, () => { c.texte('35', Xg(50, 100) + 8, Yf(35) - 8, { couleur: 'jaune', taille: 16 }); c.texte('1,3', Xg(430, 90) + 8, Ya(1.3) - 8, { couleur: 'cyan', taille: 16 }); });
+    c.repere('graphique_1', 50, 230, 300, 150, 'intensité de contraction selon l’âge'); c.repere('graphique_2', 430, 230, 300, 150, 'capacité aérobie selon l’âge');
+    N.encadre(c, k, 'description', ['les deux baissent progressivement', 'avec l’âge :', 'intensité 140 → 35 nm (20 → 100 ans)', 'capacité aérobie 2,8 → 1,3 L/min', '(20 → 90 ans)'], MO.description - .6, 410, 56, 340, { taille: 15 });
+    N.piege(c, k, 'piege', 'décrire = valeurs lues + sens de variation, sans expliquer', MO.description - .2, 380, 412, { max: 370, taille: 15 });
+  }
+  return { titre: 'Sarcopénie : force et capacité aérobie selon l’âge', fin: FIN, moments: MO, dessiner,
+    motifs: { v20: '20 ans : 140 nm et 2,8 L/min', v40: '40 ans', v60: '60 ans', v80: '80 ans', v100: '100 ans : 35 nm ; la capacité aérobie s’arrête à 90 ans (1,3 L/min)', description: 'les deux diminuent progressivement' },
+    voit: k => { const t = k.t, m = ['Cinq volontaires de 20, 40, 60, 80 et 100 ans ; capteur de force (intensité en nm) et analyseur (capacité aérobie en L/min) ; une fibre de la cuisse dont les mitochondries se raréfient.'];
+      if (t >= T0) m.push('Les points des deux graphiques du document 1 se posent un à un et se relient.');
+      if (t >= T0 + 4 * DT) m.push('Intensité : 140 nm à 20 ans → 35 nm à 100 ans ; capacité aérobie : 2,8 L/min à 20 ans → 1,3 L/min à 90 ans.');
+      if (t >= MO.description) m.push('Encadré vert : les deux baissent progressivement avec l’âge.'); return m; },
+    conclusion: 'Avec l’âge, l’intensité de contraction baisse de 140 à 35 nm et la capacité aérobie de 2,8 à 1,3 L/min, progressivement.',
+    texte: '2018 R document 1 : intensité de contraction 140 nm (20 ans) → 35 nm (100 ans) ; capacité aérobie 2,8 L/min (20 ans) → 1,3 L/min (90 ans). Valeurs intermédiaires sur la droite, lues approximativement.',
+    explication: [{ repere: 'v20', texte: '20 ans.' }, { repere: 'graphique_1', texte: 'L’intensité.' }, { repere: 'graphique_2', texte: 'La capacité aérobie.' }, { repere: 'description', texte: 'La description.' }] };
+})();
+
+/* ═══ 2018 R, exercice 1, question 2 : vérifier H1 et H2 (documents 2 et 3) ═══ */
+const fibresSarcopenie = (() => {
+  const MO = { biopsie: 2.4, sain: 5, malade: 7.6, tableau: 11, verdict: 14 }, FIN = 15;
+  const TS = 'I II I II II I II I II I II II I II I I II II I II', TM = 'I II I I II I II I II I I II I II I I II II I II';
+  const Yb = v => 220 - (v - 44) * 17;
+  const allumees = (types, u) => { const s = new Set(); const idx = types.split(' ').map((v, i) => [v, i]).filter(([v]) => v === 'II').map(([, i]) => i); idx.slice(0, Math.round(idx.length * u)).forEach(i => s.add(i)); return s; };
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'Sarcopénie : les types de fibres (2018 R, documents 2 et 3)');
+    c.direct(() => {
+      const x = c.ctx;
+      // la biopsie : l'aiguille entre dans la cuisse puis la coupe apparaît sous le microscope
+      if (t < 3) {
+        N.cuisse(x, 190, 150, 70);
+        const u = part(t, .4, 1.8); x.save(); x.strokeStyle = '#cbd5e1'; x.lineWidth = 4; x.beginPath(); x.moveTo(330 - 100 * doux(u), 80 + 40 * doux(u)); x.lineTo(400 - 100 * doux(u), 50 + 40 * doux(u)); x.stroke(); x.restore();
+      } else {
+        N.coupe(x, 100, 140, 70, TS, { lum: allumees(TS, part(t, 3.4, 4.8)) });
+        if (t >= 5.6) N.coupe(x, 270, 140, 70, TM, { lum: allumees(TM, part(t, 6, 7.4)) });
+      }
+    });
+    E(c, k, 'aiguille', .4, () => c.texte('biopsie de la cuisse', 20, 60, { couleur: 'blanc', taille: 16 }));
+    if (t >= 3) E(c, k, 'n_sain', 3.2, () => { c.texte('sain', 100, 236, { couleur: 'cyan', taille: 16, align: 'center' }); c.repere('coupe_sain', 30, 66, 140, 150, 'la coupe du sain'); });
+    if (t >= 5.6) E(c, k, 'n_mal', 5.8, () => { c.texte('malade', 270, 236, { couleur: 'rose', taille: 16, align: 'center' }); c.repere('coupe_malade', 200, 66, 140, 150, 'la coupe du malade'); });
+    if (t >= 3) E(c, k, 'leg', 3.2, () => c.texte('type II allumées', 130, 262, { couleur: 'jaune', taille: 15 }));
+    N.axes(c, k, { id: 'd2', x: 420, y: 220, w: 320, h: 160, t: 3, gy: [[44, Yb(44)], [48, Yb(48)], [52, Yb(52)]], ly: 'pourcentage (%)' });
+    N.barres(c, k, { id: 'barres', y: 220, echelle: 17, v0: 44, barres: [
+      { x: 460, w: 34, v: 49, coul: [200, 60, 80], t: 4, texte: '49', nom: 'sain, type I : 49 %' }, { x: 498, w: 34, v: 51, coul: [251, 182, 196], t: 4.4, texte: '51', nom: 'sain, type II : 51 %' },
+      { x: 610, w: 34, v: 52, coul: [200, 60, 80], t: 6.6, texte: '52', nom: 'malade, type I : 52 %' }, { x: 648, w: 34, v: 48, coul: [251, 182, 196], t: 7, texte: '48', nom: 'malade, type II : 48 %' }] });
+    E(c, k, 'b_noms', 3.4, () => { c.texte('sain', 496, 242, { couleur: 'cyan', taille: 15, align: 'center' }); c.texte('malade', 646, 242, { couleur: 'rose', taille: 15, align: 'center' }); c.texte('■ type I', 560, 50, { couleur: 'rouge', taille: 15 }); c.texte('■ type II', 640, 50, { couleur: 'rose', taille: 15 }); });
+    N.piege(c, k, 'piege', 'l’axe part de 44 %', 7.4, 420, 262, { max: 320, taille: 15 });
+    N.tableau(c, k, { id: 'tableau', x: 20, y: 274, cols: [160, 100, 100], h: 32, t: 9.4, nom: 'le tableau du document 3', lignes: [
+      [{ s: '' }, { s: 'type I', coul: 'rouge' }, { s: 'type II', coul: 'rose' }],
+      [{ s: 'intensité', coul: 'faible' }, { s: '+', t: 9.8 }, { s: '++++', t: 10, coul: 'jaune', id: 'intensite_II' }],
+      [{ s: 'résistance fatigue', coul: 'faible', taille: 15 }, { s: '++++', t: 10.2 }, { s: '+', t: 10.4 }],
+      [{ s: 'mitochondries', coul: 'faible' }, { s: '++++', t: 10.6, coul: 'jaune', id: 'mito_I' }, { s: '+', t: 10.8 }]] });
+    N.encadre(c, k, 'verdict', ['H1 vérifiée : type II 51 → 48 %,', 'or elles donnent l’intensité (++++)', 'H2 non vérifiée : type I (riches en', 'mitochondries) 49 → 52 %, pas moins'], MO.verdict - .6, 420, 290, 330, { taille: 15 });
+  }
+  return { titre: 'Sarcopénie : vérifier les deux hypothèses', fin: FIN, moments: MO, dessiner,
+    motifs: { biopsie: 'la biopsie de la cuisse', sain: 'coupe du sain : 49 % de type I, 51 % de type II', malade: 'coupe du malade : 52 % de type I, 48 % de type II', tableau: 'document 3 : intensité, résistance à la fatigue, mitochondries', verdict: 'H1 vérifiée, H2 non vérifiée' },
+    voit: k => { const t = k.t, m = ['Biopsie de la cuisse ; coupes colorées : fibres de type I rouge sombre, type II pâles (allumées une à une).'];
+      if (t >= 5) m.push('Document 2 : sain 49 % type I, 51 % type II.'); if (t >= 7.6) m.push('Malade : 52 % type I, 48 % type II.');
+      if (t >= 11) m.push('Document 3 : type I intensité +, résistance ++++, mitochondries ++++ ; type II ++++, +, +.');
+      if (t >= 14) m.push('Encadré vert : H1 vérifiée (moins de fibres II, celles de l’intensité) ; H2 non vérifiée (plus de fibres I, riches en mitochondries).'); return m; },
+    conclusion: 'H1 vérifiée : le malade a moins de fibres de type II (48 % contre 51 %), celles qui donnent l’intensité de contraction ; H2 non vérifiée : il a plus de fibres de type I (52 % contre 49 %), riches en mitochondries.',
+    texte: '2018 R documents 2 et 3 : sain 49 % type I / 51 % type II ; malade 52 % / 48 % ; type I : intensité +, résistance ++++, mitochondries ++++ ; type II : ++++, +, +.',
+    explication: [{ repere: 'barres_1', texte: '51 % chez le sain.' }, { repere: 'barres_3', texte: '48 % chez le malade.' }, { repere: 'intensite_II', texte: 'Le type II donne l’intensité.' }, { repere: 'mito_I', texte: 'Le type I est riche en mitochondries.' }, { repere: 'verdict', texte: 'Le verdict.' }] };
+})();
+
+/* ═══ 2018 R, exercice 1, question 4 : rôle de l'activité physique (document 6) ═══ */
+const activitePhysique = (() => {
+  const MO = { barres_cs: 4, barres_krebs: 6.4, mitochondrie: 9.4, atp: 11.8, conclusion: 14.4 }, FIN = 15.4;
+  const Yb = v => 200 - v * 2;
+  function panneau(x, x0, actif, t) {
+    MG.milieu(x, x0, 232, 350, 96, 'cytoplasme');
+    Lx.mitochondrie(x, x0 + 90, 290, 62, 27, { cretes: 6 });
+    if (t >= 7.4) roue(x, x0 + 90, 290, 14, t * (actif ? 3.2 : 1.1));
+    if (t >= 10) { const r = actif ? 1.3 : .45; for (let i = 0; i < 3; i++) { const u = ((t - 10) * r + i / 3) % 1; Lx.atp(x, x0 + 180 + u * 120, 260 + i * 18, { echelle: .75, alpha: 1 - u * .5 }); } }
+  }
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'Le rôle de l’activité physique (2018 R, document 6)');
+    c.direct(() => {
+      const x = c.ctx;
+      Lx.personne(x, 70, 184, 104, { h: t, habit: '#64748b' });
+      N.tapis(x, 120, 236, 184, t * 8); N.coureur(x, 170, 184, t * 7, true, { s: .95, maillot: ['#a5f3fc', '#06b6d4', '#155e75'] });
+      if (t >= 7) { panneau(x, 20, false, t); panneau(x, 400, true, t); }
+    });
+    E(c, k, 'noms', .3, () => { c.texte('non actif', 70, 206, { couleur: 'orange', taille: 15, align: 'center' }); c.texte('actif', 176, 216, { couleur: 'cyan', taille: 15, align: 'center' }); });
+    N.axes(c, k, { id: 'd6', x: 300, y: 200, w: 440, h: 150, t: 1, gy: [[0, Yb(0)], [20, Yb(20)], [40, Yb(40)], [60, Yb(60)]], ly: 'activité (UA)' });
+    N.barres(c, k, { id: 'barres', y: 200, echelle: 2, barres: [
+      { x: 350, w: 40, v: 20, coul: [251, 146, 60], t: 2, texte: '20', nom: 'citrate synthase, non actifs : 20' }, { x: 396, w: 40, v: 60, coul: CY, t: 2.6, texte: '60', nom: 'citrate synthase, actifs : 60' },
+      { x: 560, w: 40, v: 31, coul: [251, 146, 60], t: 4.6, texte: '31', nom: 'oxydation par Krebs, non actifs : 31' }, { x: 606, w: 40, v: 52, coul: CY, t: 5.2, texte: '52', nom: 'oxydation par Krebs, actifs : 52' }] });
+    E(c, k, 'b_noms', 1.4, () => { c.texte('citrate synthase', 394, 222, { couleur: 'blanc', taille: 15, align: 'center' }); });
+    if (t >= 4) E(c, k, 'b_noms2', 4.2, () => c.texte('oxydation (cycle de Krebs)', 604, 222, { couleur: 'blanc', taille: 15, align: 'center' }));
+    E(c, k, 'leg', 1.4, () => { c.texte('■ non actifs', 640, 70, { couleur: 'orange', taille: 15 }); c.texte('■ actifs', 640, 92, { couleur: 'cyan', taille: 15 }); });
+    if (t >= 7) E(c, k, 'p_noms', 7.2, () => { c.texte('non actif : Krebs lent', 30, 250, { couleur: 'orange', taille: 15 }); c.texte('actif : Krebs rapide', 410, 250, { couleur: 'cyan', taille: 15 }); c.repere('mitochondrie', 20, 232, 730, 96, 'les mitochondries : le cycle de Krebs'); });
+    if (t >= 10) E(c, k, 'p_atp', 10.2, () => { c.texte('peu d’ATP', 220, 320, { couleur: 'jaune', taille: 15 }); c.texte('beaucoup d’ATP', 600, 320, { couleur: 'jaune', taille: 15 }); c.repere('atp', 190, 250, 560, 78, 'l’ATP produit'); });
+    N.encadre(c, k, 'conclusion', ['activité physique → citrate synthase et oxydation par Krebs ↑ → chaîne respiratoire ↑ → ATP ↑', '→ contraction plus forte et capacité aérobie ↑ : elle limite la sarcopénie'], MO.conclusion - .6, 20, 340, 730, { taille: 15 });
+  }
+  return { titre: 'Activité physique : enzymes de Krebs et ATP', fin: FIN, moments: MO, dessiner,
+    motifs: { barres_cs: 'citrate synthase : 20 UA (non actifs) contre 60 UA (actifs)', barres_krebs: 'oxydation par le cycle de Krebs : 31 contre 52 UA', mitochondrie: 'dans les mitochondries, le cycle de Krebs tourne plus vite chez l’actif', atp: 'plus d’ATP chez l’actif', conclusion: 'le rôle de l’activité physique' },
+    voit: k => { const t = k.t, m = ['Une personne non active et une personne active (sur tapis) ; document 6 en barres.'];
+      if (t >= 4) m.push('Citrate synthase : 20 UA (non actifs), 60 UA (actifs).'); if (t >= 6.4) m.push('Oxydation par le cycle de Krebs : 31 et 52 UA.');
+      if (t >= 9) m.push('Mitochondries : la roue du cycle de Krebs tourne lentement chez le non actif, vite chez l’actif.'); if (t >= 11) m.push('ATP : peu chez le non actif, beaucoup chez l’actif.'); return m; },
+    conclusion: 'L’activité physique augmente la citrate synthase (60 contre 20 UA) et l’oxydation par Krebs (52 contre 31) → respiration et ATP ↑ → elle limite la sarcopénie.',
+    texte: '2018 R document 6 : citrate synthase 20 UA (non actifs) / 60 UA (actifs) ; oxydation par le cycle de Krebs 31 / 52 UA (valeurs lues sur le graphique).',
+    explication: [{ repere: 'barres_1', texte: 'Citrate synthase des actifs.' }, { repere: 'barres_3', texte: 'Oxydation des actifs.' }, { repere: 'mitochondrie', texte: 'Le cycle de Krebs.' }, { repere: 'conclusion', texte: 'Le rôle.' }] };
+})();
+
+/* ═══ 2020 N, exercice 1, question 1 : les manifestations de la BPCO (document 1) ═══ */
+const bpcoCuisse = (() => {
+  const MO = { electronographie: 3.4, tension: 7, surface: 10.4, releve: 13.4 }, FIN = 14.4;
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'BPCO : ce que montre le muscle de la cuisse (2020 N, document 1)');
+    c.direct(() => {
+      const x = c.ctx;
+      Lx.personne(x, 50, 150, 96, { etat: 'malade', h: t, habit: '#be185d' });
+      Lx.personne(x, 50, 290, 96, { h: t, habit: '#0891b2' });
+      if (t >= 1) { N.myofibrille(x, 160, 62, 300, 46, { lesions: true }); N.myofibrille(x, 160, 200, 300, 46); }
+      if (t >= 4) {
+        const u = part(t, 4.4, 6.4);
+        for (const [y0, pic, col] of [[150, 60, '#f472b6'], [290, 143, '#22d3ee']]) {
+          x.save(); x.strokeStyle = 'rgba(203,213,225,.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(490, y0); x.lineTo(620, y0); x.moveTo(490, y0); x.lineTo(490, y0 - 64); x.stroke(); x.restore();
+          secousse(x, 492, y0, 120, .42, pic, u, col);
+        }
+      }
+      if (t >= 8) { N.cuisse(x, 690, 104, 40 * Math.sqrt(80 / 110)); N.cuisse(x, 690, 240, 40); }
+    });
+    E(c, k, 'noms', .3, () => { c.texte('BPCO', 50, 172, { couleur: 'rose', taille: 16, align: 'center' }); c.texte('sain', 50, 312, { couleur: 'cyan', taille: 16, align: 'center' }); });
+    if (t >= 1) E(c, k, 'micro', 1.2, () => { c.texte('myofibrilles (microscope électronique)', 160, 54, { couleur: 'faible', taille: 15 }); });
+    if (t >= 2) E(c, k, 'lesion', 2.4, () => { c.texte('sarcomères lésés', 160, 128, { couleur: 'rose', taille: 16 }); c.repere('lesion', 160, 62, 300, 70, 'figure a : sarcomères lésés'); });
+    if (t >= 2.6) E(c, k, 'regulier', 2.8, () => { c.texte('sarcomères réguliers', 160, 266, { couleur: 'cyan', taille: 16 }); c.repere('regulier', 160, 200, 300, 70, 'figure b : sarcomères réguliers'); });
+    if (t >= 4) E(c, k, 'sec_t', 4.2, () => { c.texte('secousse (N)', 490, 54, { couleur: 'faible', taille: 15 }); });
+    if (t >= 6.4) E(c, k, 'sec_v', 6.6, () => { c.texte('60 N', 560, 118, { couleur: 'rose', taille: 17, gras: true }); c.texte('143 N', 560, 222, { couleur: 'cyan', taille: 17, gras: true }); c.repere('tension', 488, 60, 140, 240, 'la tension de la secousse : 60 contre 143 N'); });
+    if (t >= 8) E(c, k, 'cuis', 8.2, () => { c.texte('section de la cuisse', 640, 54, { couleur: 'faible', taille: 15 }); });
+    if (t >= 9.6) E(c, k, 'cuis_v', 9.8, () => { c.texte('80 cm²', 690, 166, { couleur: 'rose', taille: 17, align: 'center', gras: true }); c.texte('110 cm²', 690, 308, { couleur: 'cyan', taille: 17, align: 'center', gras: true }); c.repere('surface', 640, 60, 110, 250, 'la surface de section : 80 contre 110 cm²'); });
+    N.encadre(c, k, 'releve', ['BPCO : sarcomères lésés ; tension de la secousse 60 N au lieu de 143 N ;', 'surface de section de la cuisse 80 cm² au lieu de 110 cm²'], MO.releve - .6, 20, 330, 730, { taille: 15 });
+    N.piege(c, k, 'piege', 'relever = constater, sans expliquer', MO.releve - .2, 20, 410, { max: 400, taille: 15 });
+  }
+  return { titre: 'BPCO : sarcomères, secousse, section de la cuisse', fin: FIN, moments: MO, dessiner,
+    motifs: { electronographie: 'microscope électronique : sarcomères lésés (BPCO), réguliers (sain)', tension: 'secousse : 60 N contre 143 N', surface: 'section de la cuisse : 80 contre 110 cm²', releve: 'les manifestations relevées' },
+    voit: k => { const t = k.t, m = ['Une personne atteinte de BPCO et une personne saine.'];
+      if (t >= 3) m.push('Myofibrilles au microscope électronique : sarcomères lésés chez le malade, réguliers chez le sain.');
+      if (t >= 7) m.push('Secousses enregistrées : 60 N (BPCO) et 143 N (sain).'); if (t >= 10) m.push('Coupes de cuisse : 80 cm² (BPCO) et 110 cm² (sain).'); return m; },
+    conclusion: 'BPCO : sarcomères lésés, tension de la secousse 60 N au lieu de 143 N, surface de section de la cuisse 80 cm² au lieu de 110 cm².',
+    texte: '2020 N document 1 : sarcomères lésés (figure a) contre réguliers (figure b) ; secousse 60 N contre 143 N ; surface de section 80 contre 110 cm².',
+    explication: [{ repere: 'lesion', texte: 'Figure a.' }, { repere: 'tension', texte: 'La tension.' }, { repere: 'surface', texte: 'La surface.' }, { repere: 'releve', texte: 'Le relevé.' }] };
+})();
+
+/* ═══ 2020 N, exercice 1, question 4 : la voie dominante chez le malade (document 3) ═══ */
+const bpcoEnzymes = (() => {
+  const MO = { sain: 3.6, bpco: 6.6, compteurs: 10, conclusion: 13 }, FIN = 14;
+  // trois voies, une par enzyme : respiration (citrate synthase), phosphocréatine (créatine kinase), fermentation (LDH)
+  function panneau(x, y0, niv, t) {
+    MG.milieu(x, 20, y0, 430, 104, 'cytoplasme');
+    Lx.mitochondrie(x, 70, y0 + 52, 36, 18, { cretes: 4 }); roue(x, 70, y0 + 52, 9, t * 3 * niv[0]);
+    window.MoleculesPeintes.pastille(x, 200, y0 + 52, 'PC', { r: 16 });
+    Lx.acideLactique(x, 330, y0 + 56, { echelle: .7 });
+    niv.forEach((n, i) => N.jauge(x, 112 + i * 130, y0 + 14, 18, 76, n, OR));
+  }
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'BPCO : quelle voie domine ? (2020 N, document 3)');
+    c.direct(() => {
+      const x = c.ctx;
+      const s = [.85, .85, .3], b = [.3, .3, .85], u = doux(part(t, 1, 2.6)), v = doux(part(t, 4, 5.6));
+      panneau(x, 54, s.map(n => n * u), t);
+      if (t >= 4) panneau(x, 186, b.map(n => n * v), t);
+    });
+    E(c, k, 's_nom', .6, () => { c.texte('sain', 30, 74, { couleur: 'cyan', taille: 16 }); c.texte('respiration', 28, 150, { couleur: 'faible', taille: 15 }); c.texte('phosphocréatine', 150, 150, { couleur: 'faible', taille: 15 }); c.texte('fermentation', 290, 150, { couleur: 'faible', taille: 15 }); c.repere('sain', 20, 54, 430, 104, 'la fibre du sain'); });
+    if (t >= 4) E(c, k, 'b_nom', 4.2, () => { c.texte('BPCO', 30, 206, { couleur: 'rose', taille: 16 }); c.texte('fermentation : voie dominante', 160, 306, { couleur: 'rose', taille: 15 }); c.repere('bpco', 20, 186, 430, 104, 'la fibre du malade'); });
+    N.tableau(c, k, { id: 'tableau', x: 470, y: 54, cols: [140, 70, 70], h: 38, t: 7, nom: 'le tableau du document 3', lignes: [
+      [{ s: 'enzyme' }, { s: 'BPCO', coul: 'rose' }, { s: 'sain', coul: 'cyan' }],
+      [{ s: 'citrate synthase', coul: 'faible', taille: 15 }, { s: '+', t: 7.6 }, { s: '+++', t: 7.9, id: 'cs' }],
+      [{ s: 'créatine kinase', coul: 'faible', taille: 15 }, { s: '+', t: 8.4 }, { s: '+++', t: 8.7, id: 'ck' }],
+      [{ s: 'LDH', coul: 'faible' }, { s: '+++', t: 9.2, coul: 'rose', gras: true, id: 'ldh' }, { s: '+', t: 9.5 }]] });
+    E(c, k, 'voies', 9.8, () => { c.texte('CS → respiration', 470, 230, { couleur: 'blanc', taille: 15 }); c.texte('CK → phosphocréatine', 470, 252, { couleur: 'blanc', taille: 15 }); c.texte('LDH → fermentation lactique', 470, 274, { couleur: 'blanc', taille: 15 }); });
+    N.encadre(c, k, 'conclusion', ['BPCO : citrate synthase et créatine kinase faibles → respiration et voie de la phosphocréatine réduites ;', 'LDH abondante → la fermentation lactique domine (peu d’ATP, acide lactique, fatigue)'], MO.conclusion - .6, 20, 330, 730, { taille: 15 });
+    N.piege(c, k, 'piege', '« + » : quantité relative, à comparer ligne par ligne', 10.4, 470, 302, { max: 280, taille: 15 });
+  }
+  return { titre: 'BPCO : enzymes et voie dominante', fin: FIN, moments: MO, dessiner,
+    motifs: { sain: 'chez le sain : respiration et phosphocréatine hautes, fermentation basse', bpco: 'chez le malade : fermentation haute, les deux autres basses', compteurs: 'document 3 : CS + / +++, CK + / +++, LDH +++ / +', conclusion: 'la fermentation lactique domine chez le malade' },
+    voit: k => { const t = k.t, m = ['Fibre du sain : trois voies (respiration, phosphocréatine, fermentation) avec leurs jauges.'];
+      if (t >= 5) m.push('Fibre du malade : jauge de la fermentation haute, les deux autres basses.');
+      if (t >= 9.6) m.push('Tableau : citrate synthase + (BPCO) / +++ (sain) ; créatine kinase + / +++ ; LDH +++ / +.');
+      if (t >= 13) m.push('Encadré vert : la fermentation lactique domine chez le malade.'); return m; },
+    conclusion: 'Chez le malade, citrate synthase et créatine kinase faibles, LDH abondante → la fermentation lactique domine.',
+    texte: '2020 N document 3 : citrate synthase BPCO + / sain +++ ; créatine kinase + / +++ ; LDH +++ / +.',
+    explication: [{ repere: 'cs', texte: 'Citrate synthase.' }, { repere: 'ck', texte: 'Créatine kinase.' }, { repere: 'ldh', texte: 'LDH.' }, { repere: 'bpco', texte: 'La fibre du malade.' }, { repere: 'conclusion', texte: 'La voie dominante.' }] };
+})();
+
+/* ═══ 2020 N, exercice 1, question 5 : l'entraînement du malade (document 4) ═══ */
+const bpcoEntrainement = (() => {
+  const MO = { semaines: 3, tension: 5.6, ck: 7.6, cs_o2: 9.6, lactique: 11.6, conclusion: 14.4 }, FIN = 15.4;
+  function dessiner(c, k) {
+    const t = k.t, sem = Math.min(4, Math.floor(part(t, .6, 3) * 4 + .001)), apres = t >= 3;
+    titre(c, k, 'BPCO : quatre semaines d’entraînement (2020 N, document 4)');
+    c.direct(() => {
+      const x = c.ctx;
+      N.tapis(x, 30, 170, 170, t < 3.2 ? t * 5 : 0); N.coureur(x, 96, 170, t * 4, t < 3.2, { s: .95, maillot: ['#fbcfe8', '#ec4899', '#831843'] });
+      x.save(); x.strokeStyle = 'rgba(203,213,225,.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(214, 176); x.lineTo(420, 176); x.moveTo(214, 176); x.lineTo(214, 76); x.stroke(); x.restore();
+      if (t >= 4) secousse(x, 216, 176, 190, 1.2, 60, 1, '#94a3b8', true);
+      if (t >= 4.6) secousse(x, 216, 176, 190, 1.2, 67, part(t, 4.6, 5.6), '#4ade80');
+      // la fibre : trois jauges qui changent après l'entraînement
+      MG.milieu(x, 20, 226, 410, 96, 'cytoplasme');
+      const lv = [[.3, .85, 7.6], [.3, .85, 9.6], [.85, .3, 11.6]];
+      lv.forEach(([a, b, tt], i) => N.jauge(x, 70 + i * 130, 238, 20, 64, a + (b - a) * doux(part(t, tt - 1, tt)), OR));
+      window.MoleculesPeintes.pastille(x, 125, 272, 'PC', { r: 14 }); Lx.mitochondrie(x, 268, 272, 30, 15, { cretes: 4 }); if (t >= 8.6) roue(x, 268, 272, 8, t * 3);
+      Lx.acideLactique(x, 385, 268, { echelle: .65, alpha: t < 11 ? 1 : 1 - .6 * part(t, 11, 11.6) });
+    });
+    for (let s = 1; s <= 4; s++) if (sem >= s) E(c, k, 'sem' + s, .6 + (s - 1) * .6, () => { c.texte(String(s), 30 + (s - 1) * 26, 70, { couleur: 'jaune', taille: 18, gras: true }); });
+    E(c, k, 'sem_t', 3, () => { c.texte('semaines', 140, 70, { couleur: 'jaune', taille: 16 }); c.repere('semaines', 20, 50, 200, 130, '4 semaines d’entraînement'); });
+    E(c, k, 'sec', 3.8, () => c.texte('secousse (N)', 220, 70, { couleur: 'faible', taille: 15 }));
+    if (t >= 5.6) E(c, k, 'sec_v', 5.6, () => { c.texte('avant : 60', 330, 112, { couleur: 'faible', taille: 15 }); c.texte('après : 67', 330, 92, { couleur: 'vert', taille: 16, gras: true }); c.repere('tension', 210, 60, 220, 120, 'la tension : 60 puis 67 N'); });
+    E(c, k, 'j_noms', 6, () => { c.texte('phosphocréatine', 34, 316, { couleur: 'faible', taille: 15 }); c.texte('respiration', 182, 316, { couleur: 'faible', taille: 15 }); c.texte('fermentation', 312, 316, { couleur: 'faible', taille: 15 }); c.repere('fibre', 20, 226, 410, 96, 'la fibre du malade après l’entraînement'); });
+    N.tableau(c, k, { id: 'tableau', x: 450, y: 54, cols: [150, 70, 70], h: 34, t: 3.4, nom: 'le tableau du document 4', lignes: [
+      [{ s: '' }, { s: 'avant' }, { s: 'après' }],
+      [{ s: 'tension (N)', coul: 'faible' }, { s: '60', t: 4 }, { s: '67', t: 5.4, coul: 'vert', id: 'tension_v' }],
+      [{ s: 'créatine kinase', coul: 'faible', taille: 15 }, { s: '+', t: 6.4 }, { s: '+++', t: 7.4, coul: 'vert', id: 'ck' }],
+      [{ s: 'citrate synthase', coul: 'faible', taille: 15 }, { s: '+', t: 8.4 }, { s: '+++', t: 9.2, coul: 'vert', id: 'cs' }],
+      [{ s: 'O₂ consommé', coul: 'faible' }, { s: '+', t: 8.6 }, { s: '+++', t: 9.4, coul: 'vert', id: 'o2' }],
+      [{ s: 'acide lactique', coul: 'faible' }, { s: '+++', t: 10.6 }, { s: '+', t: 11.4, coul: 'vert', id: 'lactique' }]] });
+    N.encadre(c, k, 'conclusion', ['entraînement : CK, CS et O₂ ↑,', 'acide lactique ↓', '→ phosphocréatine et respiration', 'favorisées → plus d’ATP', '→ tension 60 → 67 N'], MO.conclusion - .6, 450, 272, 300, { taille: 15 });
+  }
+  return { titre: 'BPCO : l’entraînement et les voies de l’ATP', fin: FIN, moments: MO, dessiner,
+    motifs: { semaines: 'quatre semaines d’entraînement, comptées une à une', tension: 'secousse : 60 N avant, 67 N après', ck: 'créatine kinase : + → +++', cs_o2: 'citrate synthase et O₂ consommé : + → +++', lactique: 'acide lactique : +++ → +', conclusion: 'la relation entre entraînement, voies de l’ATP et performance' },
+    voit: k => { const t = k.t, m = ['Le malade s’entraîne : les semaines 1 à 4 s’allument.'];
+      if (t >= 5.6) m.push('Secousse : 60 N avant (pointillés), 67 N après.'); if (t >= 7.6) m.push('Créatine kinase + → +++ : jauge de la phosphocréatine qui monte.');
+      if (t >= 9.6) m.push('Citrate synthase et O₂ : + → +++ ; la roue de Krebs tourne.'); if (t >= 11.6) m.push('Acide lactique +++ → + : jauge de la fermentation qui baisse.'); return m; },
+    conclusion: 'Après 4 semaines : CK, citrate synthase et O₂ ↑, acide lactique ↓ → phosphocréatine et respiration favorisées → plus d’ATP → tension 60 → 67 N.',
+    texte: '2020 N document 4 : tension 60 → 67 N ; créatine kinase + → +++ ; citrate synthase + → +++ ; O₂ + → +++ ; acide lactique +++ → +.',
+    explication: [{ repere: 'tension_v', texte: '67 N.' }, { repere: 'ck', texte: 'Créatine kinase.' }, { repere: 'cs', texte: 'Citrate synthase.' }, { repere: 'lactique', texte: 'Acide lactique.' }, { repere: 'conclusion', texte: 'La relation.' }] };
+})();
+
+/* ═══ 2024 R, exercice 1, question 2 : fibres I et II et entraînement (documents 2 et 3) ═══ */
+const fibresEndurance = (() => {
+  const MO = { biopsie: 2, avant: 4.6, apres: 7.2, fiche_I: 10, fiche_II: 12.4, relation: 15 }, FIN = 16;
+  const AV = 'II II I II II II I II II I II II I II II II I II II', AP = 'I II I I II I I II I I II I I II I I II I I';
+  const lumI = (types, u) => { const s = new Set(), idx = types.split(' ').map((v, i) => [v, i]).filter(([v]) => v === 'I').map(([, i]) => i); idx.slice(0, Math.round(idx.length * u)).forEach(i => s.add(i)); return s; };
+  function dessiner(c, k) {
+    const t = k.t;
+    titre(c, k, 'Endurance : types de fibres avant et après (2024 R, documents 2 et 3)');
+    c.direct(() => {
+      const x = c.ctx;
+      if (t < 2.4) { N.cuisse(x, 190, 140, 66); const u = part(t, .3, 1.6); x.save(); x.strokeStyle = '#cbd5e1'; x.lineWidth = 4; x.beginPath(); x.moveTo(330 - 100 * doux(u), 80 + 40 * doux(u)); x.lineTo(400 - 100 * doux(u), 50 + 40 * doux(u)); x.stroke(); x.restore(); }
+      else { N.coupe(x, 100, 140, 70, AV, { lum: lumI(AV, part(t, 3, 4.4)) }); if (t >= 5.2) N.coupe(x, 290, 140, 70, AP, { lum: lumI(AP, part(t, 5.6, 7)) }); }
+      if (t >= 8.6) { fibreZoom(x, 90, 290, 40, true); fibreZoom(x, 290, 290, 52, false); }
+    });
+    E(c, k, 'aiguille', .3, () => c.texte('biopsie de la cuisse', 20, 60, { couleur: 'blanc', taille: 16 }));
+    if (t >= 2.4) E(c, k, 'av', 2.6, () => { c.texte('avant', 100, 236, { couleur: 'orange', taille: 16, align: 'center' }); c.texte('type I allumées', 200, 60, { couleur: 'jaune', taille: 15 }); c.repere('avant', 30, 66, 140, 150, 'avant l’entraînement'); });
+    if (t >= 5.2) E(c, k, 'ap', 5.4, () => { c.texte('après : plus de type I', 290, 236, { couleur: 'cyan', taille: 16, align: 'center' }); c.repere('apres', 220, 66, 140, 150, 'après l’entraînement'); });
+    if (t >= 8.6) E(c, k, 'z', 8.8, () => { c.texte('type I', 150, 286, { couleur: 'rouge', taille: 16 }); c.texte('type II', 354, 286, { couleur: 'rose', taille: 16 }); c.texte('capillaires, mitochondries', 20, 356, { couleur: 'faible', taille: 15 }); c.repere('zoom', 40, 240, 340, 110, 'une fibre de chaque type'); });
+    N.tableau(c, k, { id: 'tableau', x: 420, y: 50, cols: [170, 80, 80], h: 31, t: 8.8, nom: 'le tableau du document 3', lignes: [
+      [{ s: '' }, { s: 'type I', coul: 'rouge' }, { s: 'type II', coul: 'rose' }],
+      [{ s: 'capillaires', coul: 'faible' }, { s: '+++', t: 9.2, coul: 'vert', id: 'f_I' }, { s: '+', t: 11.2 }],
+      [{ s: 'myoglobine', coul: 'faible' }, { s: '+++', t: 9.4, coul: 'vert' }, { s: '+', t: 11.4 }],
+      [{ s: 'mitochondries', coul: 'faible' }, { s: '+++', t: 9.6, coul: 'vert' }, { s: '+', t: 11.6 }],
+      [{ s: 'enzymes de Krebs', coul: 'faible', taille: 15 }, { s: '+++', t: 9.8, coul: 'vert' }, { s: '+', t: 11.8 }],
+      [{ s: 'LDH', coul: 'faible' }, { s: '+', t: 10 }, { s: '+++', t: 12, coul: 'orange', id: 'f_II' }],
+      [{ s: 'résistance fatigue', coul: 'faible', taille: 15 }, { s: '+++', t: 10.2, coul: 'vert' }, { s: '+', t: 12.2 }]] });
+    N.encadre(c, k, 'relation', ['entraînement d’endurance → plus de fibres I', '→ respiration (Krebs, O₂, mitochondries) ↑', '→ ATP pour longtemps, résistance', 'à la fatigue : endurance ↑'], MO.relation - .6, 420, 278, 330, { taille: 15 });
+  }
+  return { titre: 'Endurance : fibres de type I et II', fin: FIN, moments: MO, dessiner,
+    motifs: { biopsie: 'la biopsie de la cuisse', avant: 'avant l’entraînement : les fibres de type I s’allument, peu nombreuses', apres: 'après : les fibres de type I plus nombreuses', fiche_I: 'type I : capillaires, myoglobine, mitochondries, enzymes de Krebs +++ ; LDH + ; résistance +++', fiche_II: 'type II : l’inverse, LDH +++', relation: 'la relation entre entraînement et voie métabolique' },
+    voit: k => { const t = k.t, m = ['Biopsie de la cuisse ; coupes colorées avant et après l’entraînement d’endurance, fibres de type I (rouge sombre) allumées une à une.'];
+      if (t >= 7.2) m.push('Après l’entraînement, la proportion de fibres de type I augmente.');
+      if (t >= 10) m.push('Fibre de type I agrandie : capillaires, nombreuses mitochondries ; tableau : +++ pour capillaires, myoglobine, mitochondries, enzymes de Krebs, résistance ; LDH +.');
+      if (t >= 12.4) m.push('Type II : pâle, peu de mitochondries ; + partout sauf LDH +++.'); return m; },
+    conclusion: 'L’entraînement d’endurance augmente la proportion de fibres de type I, adaptées à la respiration → ATP pour longtemps → résistance à la fatigue.',
+    texte: '2024 R documents 2 et 3 : la proportion de fibres de type I augmente après l’entraînement d’endurance (les coupes sont schématiques, sans pourcentage) ; type I : capillaires, myoglobine, mitochondries, enzymes de Krebs +++, LDH + ; type II l’inverse.',
+    explication: [{ repere: 'avant', texte: 'Avant.' }, { repere: 'apres', texte: 'Après.' }, { repere: 'f_I', texte: 'Le type I.' }, { repere: 'f_II', texte: 'Le type II.' }, { repere: 'relation', texte: 'La relation.' }] };
+})();
+
+window.Etapes.lancer({
+  id: 'banque_svt_ch2_national_fibres', titre: 'Le national au tableau : fibres, enzymes et maladies du muscle', graine: 62,
+  vues: { sarcopenie, fibres_sarcopenie: fibresSarcopenie, activite_physique: activitePhysique, bpco_cuisse: bpcoCuisse, bpco_enzymes: bpcoEnzymes, bpco_entrainement: bpcoEntrainement, fibres_endurance: fibresEndurance },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

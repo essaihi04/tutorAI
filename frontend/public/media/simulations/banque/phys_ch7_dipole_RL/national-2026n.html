@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>National 2026 N : trois établissements du courant dans un dipôle RL — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/physics/dipole-rl-tableau/rl.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage RL du sujet (générateur réglable, interrupteur, conducteur ohmique R, bobine (L, r)) et un oscilloscope aux bornes de R ; l’expérience (3) trace la courbe (b), son palier et sa tangente à l’origine donnent r et τ ; puis l’expérience (1) monte jusqu’au palier calculé de 8 V (courbe (a)) et l’expérience (2) jusqu’à 4 V (courbe (c))"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/physics/dipole-rl-tableau/commun.js"></script>
+<script src="/media/simulations/physics/dipole-rl-tableau/exposants.js"></script>
+<script src="/media/simulations/banque/phys_ch6_dipole_RC/moteur.js"></script>
+<script>
+/*
+ * Banque « Dipôle RL » — explications du national 2026 N, ex. 3 (6 décembre 2026), compétence C7.
+ * Un générateur réglable, un interrupteur K, un conducteur ohmique R réglable et une bobine (L, r) en série ;
+ * oscilloscope aux bornes de R (u_R, image de i). Trois expériences :
+ *   (3) E = 6,4 V, R = 150 Ω : courbe (b) ; palier u_Rp = R·E/(R + r) = 6 V ⇒ r = R·(E/u_Rp − 1) = 10 Ω ;
+ *       tangente (T) à l’origine ∩ asymptote à t = τ = 1,25 ms ⇒ L₃ = τ·(R + r) = 1,25·10⁻³ × 160 = 0,2 H.
+ *   (1) E = 9 V, R = 80 Ω : palier attendu 80 × 9/(80 + 10) = 8 V ⇒ courbe (a).
+ *   (2) E = 4,5 V, R = 80 Ω : palier 80 × 4,5/90 = 4 V ⇒ courbe (c).
+ * Figure 2 du sujet : 2 V et 1,25 ms par grand carreau ; axe des temps 0 → 10 ms. Les τ de (a) et (c) sont relevés
+ * sur la figure (≈ 1,1 ms et ≈ 3,6 ms), pour que les traces aient la forme du sujet. Seuls les paliers servent à
+ * reconnaître la courbe (L₁ inconnue).
+ * Moments : montage, exp3, palier_b, r, tangente_b, tau_b, palier_1, exp1, exp2, conclusion.
+ */
+const { fr } = window.Tableau;
+const Peint = window.Lexique.physique, Ondes = Peint.ondes;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lisse = f => f * f * (3 - 2 * f);
+const prog = (S, t0, d) => clamp((S.t - t0) / d);
+function apparait(c, S, d, fn) { const t0 = c.cur; c.pause(d); c.direct(() => { const a = prog(S, t0, d); if (a > 0) fn(c.ctx, a); }); return t0; }
+function bobineV(ctx, x, y, len, a = 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2); Peint.bobine(ctx, -len / 2, -11, len, 22, a); ctx.restore(); }
+
+const XP = [
+  { id: 'exp3', E: 6.4, R: 150, up: 6, tau: .125, coul: '#22d3ee', nom: 'exp. (3) : courbe (b)' },
+  { id: 'exp1', E: 9, R: 80, up: 8, tau: .113, coul: '#fb923c', nom: 'exp. (1) : courbe (a)' },
+  { id: 'exp2', E: 4.5, R: 80, up: 4, tau: .36, coul: '#c084fc', nom: 'exp. (2) : courbe (c)' },
+];
+const G = { gx: 52, top: 60, bot: 240, p: [112, 60], piv: [152, 60], xb: 292, bY: 120, rx: 190 };
+const SC = { x: 372, y: 48, w: 366, h: 262 };
+const O = { x: 404, y: 282 };
+const PX = f => O.x + f * 316, PY = u => O.y - u * 19;
+const montee = (x, f) => x.up * (1 - Math.exp(-f / x.tau));
+const tTrace = {};   // instants (écriture) où chaque expérience commence : relevés au dessin, lus par les parties peintes
+
+function dessiner(c, S, marque) {
+  c.texte('Trois expériences, un seul montage', 14, 26, { couleur: 'jaune', taille: 18, duree: .6 });
+  // Montage : fils à la craie, composants peints.
+  c.ligne(G.gx, 100, G.gx, G.top, { largeur: 2 }); c.ligne(G.gx, G.top, G.p[0], G.top, { largeur: 2 });
+  c.ligne(G.piv[0], G.top, G.xb, G.top, { largeur: 2 }); c.ligne(G.xb, G.top, G.xb, G.bY - 40, { largeur: 2 }); c.ligne(G.xb, G.bY + 40, G.xb, G.bot, { largeur: 2 });
+  c.ligne(G.xb, G.bot, G.rx + 32, G.bot, { largeur: 2 }); c.ligne(G.rx - 32, G.bot, G.gx, G.bot, { largeur: 2 }); c.ligne(G.gx, G.bot, G.gx, 176, { largeur: 2 });
+  apparait(c, S, .5, (ctx, a) => {
+    const x = S.t > (tTrace.exp2 ?? 1e9) + .05 ? XP[2] : S.t > (tTrace.palier_1 ?? 1e9) + .05 ? XP[1] : XP[0];
+    Peint.generateur(ctx, G.gx - 30, 100, 60, 76, `${fr(x.E, 1).replace(',0', '')} V`, a); Peint.borne(ctx, G.gx, 100, true, a); Peint.borne(ctx, G.gx, 176, false, a);
+    Peint.resistor(ctx, G.rx - 32, G.bot - 8, 64, 16, x.R, a); bobineV(ctx, G.xb, G.bY, 84, a);
+    Peint.plot(ctx, G.p[0], G.p[1], a); Peint.plot(ctx, G.piv[0], G.piv[1], a);
+    const ferme = S.t >= (tTrace.exp3 ?? 1e9);
+    Peint.levier(ctx, G.piv[0], G.piv[1], ferme ? G.p[0] : G.piv[0] - 26, ferme ? G.p[1] : G.p[1] - 28, a);
+    Peint.oscillo(ctx, SC.x - 30, SC.y - 14, SC.w + 44, SC.h + 30, SC, [[350, 214], [350, 262, true]], a);
+    Peint.cordon(ctx, G.rx + 30, G.bot - 6, 350, 214, true, 6, a); Peint.cordon(ctx, G.rx - 30, G.bot + 6, 350, 262, false, 24, a);
+    // valeurs du montage (elles changent avec l’expérience)
+    c.texte(`R = ${x.R} Ω`, G.rx, G.bot - 18, { couleur: 'blanc', taille: 16, align: 'center' });
+    c.texte(x.id === 'exp3' ? 'expérience (3)' : x.id === 'exp1' ? 'expérience (1)' : 'expérience (2)', 172, 116, { couleur: 'jaune', taille: 17, align: 'center' });
+    c.texte(`E = ${fr(x.E, 1).replace(',0', '')} V`, 172, 142, { couleur: 'blanc', taille: 16, align: 'center' });
+  });
+  c.texte('K', (G.p[0] + G.piv[0]) / 2, 44, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('(L, r)', G.xb - 22, G.bY + 6, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.texte('E', G.gx - 40, 144, { couleur: 'blanc', taille: 18, align: 'right' });
+  c.repere('montage', 8, 36, 320, 226, 'le montage : générateur réglable, K, R réglable, bobine (L, r) ; oscilloscope aux bornes de R');
+  // L’écran : axes gradués comme la figure 2 du sujet (1,25 ms et 2 V par grand carreau).
+  const tg = [[1.25, '1,25'], [2.5, '2,5'], [3.75, null], [5, '5'], [6.25, null], [7.5, '7,5'], [8.75, null], [10, '10']].map(([t, l]) => [t / 10 * 316 / 330, l]);
+  c.axe(O.x, O.y, O.x + 330, O.y, tg, { taille: 15, couleur: 'blanc' });
+  const ug = []; for (let k = 1; k <= 9; k++) ug.push([(O.y - PY(k)) / 186, k % 2 === 0 ? String(k) : null]);
+  c.axe(O.x, O.y, O.x, O.y - 186, ug, { taille: 15, vertical: true, couleur: 'blanc' });
+  c.texte('u_R (V)', O.x + 10, 70, { couleur: 'vert', taille: 16 });
+  c.texte('t (ms)', SC.x + SC.w - 10, O.y - 10, { couleur: 'blanc', taille: 16, align: 'right' });
+  c.repere('ecran', SC.x, SC.y, SC.w, SC.h, 'l’écran : u_R(t) des trois expériences');
+  marque(c, 'montage');
+  // Les traces : chacune se trace quand on ferme K, puis reste.
+  const trace = (x, t0, d) => c.direct(() => {
+    if (S.t < t0) return; const f = prog(S, t0, d), pts = [];
+    for (let k = 0; k <= 120; k++) { const ff = f * k / 120; pts.push([PX(ff), PY(montee(x, ff))]); }
+    const ctx = c.ctx;
+    if (x.pointille) { ctx.save(); ctx.setLineDash([7, 6]); Ondes.trace(ctx, pts, x.coul, 2.4); ctx.restore(); } else Ondes.trace(ctx, pts, x.coul, 2.6);
+    if (f < 1) Peint.sphere(ctx, PX(f), PY(montee(x, f)), 4, ['#fff', '#e2e8f0', '#475569']);
+  });
+  tTrace.exp3 = c.cur; trace(XP[0], c.cur, 3); c.pause(3.2);
+  c.texte('(b)', PX(.62), PY(6) + 24, { couleur: 'cyan', taille: 18, align: 'center' });
+  marque(c, 'exp3');
+  // Palier de (b) : 6 V.
+  c.ligne(O.x, PY(6), O.x + 330, PY(6), { couleur: 'blanc', largeur: 1.4, pointille: [8, 6] });
+  c.texte('u_Rp = 6 V', PX(.72), PY(6) - 10, { couleur: 'cyan', taille: 17 });
+  c.repere('palier_b', PX(.7), PY(6) - 28, 100, 36, 'le palier de (b) : u_Rp = 6 V');
+  marque(c, 'palier_b');
+  c.texte('u_Rp = R·I_p = ⟦R·E|R + r⟧', 14, 290, { couleur: 'blanc', taille: 17 });
+  c.texte('r = R·(⟦E|u_Rp⟧ − 1) = 150 × (⟦6,4|6⟧ − 1)', 14, 340, { couleur: 'blanc', taille: 17 });
+  c.texte('r = 10 Ω', 26, 386, { couleur: 'vert', taille: 19 });
+  c.rect(14, 364, 96, 32, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('⚠ E et R de l’expérience (3)', 124, 386, { couleur: 'rose', taille: 16 });
+  c.repere('r', 8, 268, 330, 134, 'r = R·(E/u_Rp − 1) = 10 Ω');
+  marque(c, 'r');
+  // Tangente à l’origine et τ.
+  c.ligne(O.x, O.y, PX(XP[0].tau * 1.12), PY(6 * 1.12), { couleur: 'orange', largeur: 2.6, duree: .7 });
+  c.texte('(T)', PX(XP[0].tau * .75) - 8, PY(4.5), { couleur: 'orange', taille: 17, align: 'right' });
+  marque(c, 'tangente_b');
+  c.point(PX(XP[0].tau), PY(6), 6, 'jaune');
+  c.ligne(PX(XP[0].tau), PY(6), PX(XP[0].tau), O.y, { couleur: 'orange', largeur: 1.4, pointille: [3, 5] });
+  c.texte('τ', PX(XP[0].tau) - 15, PY(6.9), { couleur: 'orange', taille: 20, align: 'right' });
+  c.repere('tau_b', PX(XP[0].tau) - 16, PY(6) - 14, 32, O.y - PY(6) + 44, 'τ = 1,25 ms : (T) coupe l’asymptote ; on projette sur l’axe des temps');
+  c.texte('τ = 1,25 ms ⇒ L₃ = τ·(R + r) = 0,2 H', 362, 352, { couleur: 'vert', taille: 17 });
+  c.rect(350, 326, 380, 40, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  marque(c, 'tau_b');
+  // Expérience (1) : palier calculé, puis la trace qui s’y raccorde.
+  tTrace.palier_1 = c.cur;
+  c.texte('(1) : u_Rp = ⟦80 × 9|80 + 10⟧ = 8 V', 360, 404, { couleur: 'orange', taille: 17 });
+  c.ligne(O.x, PY(8), O.x + 330, PY(8), { couleur: 'orange', largeur: 1.6, pointille: [8, 6] });
+  c.texte('8 V attendu', PX(.72), PY(8) - 10, { couleur: 'orange', taille: 17 });
+  c.repere('palier_1', PX(.7), PY(8) - 28, 110, 36, 'le palier attendu pour (1) : 8 V');
+  marque(c, 'palier_1');
+  trace(XP[1], c.cur, 2.6); c.pause(2.8);
+  c.texte('(a)', PX(.45), PY(8) - 10, { couleur: 'orange', taille: 18, align: 'center' });
+  marque(c, 'exp1');
+  tTrace.exp2 = c.cur; trace(XP[2], c.cur, 2.6); c.pause(2.8);
+  c.texte('(c)', PX(.62), PY(4) + 26, { couleur: 'violet', taille: 18, align: 'center' });
+  c.texte('(2) : ⟦80 × 4,5|90⟧ = 4 V', 572, 404, { couleur: 'violet', taille: 17 });
+  marque(c, 'exp2');
+  c.texte('(a) tend vers 8 V : expérience (1)', 492, 74, { couleur: 'vert', taille: 16 });
+  c.texte('(c) tend vers 4 V : expérience (2)', 492, 96, { couleur: 'vert', taille: 16 });
+  c.rect(484, 55, 246, 50, { couleur: 'vert', largeur: 1.6, arrondi: 6 });
+  c.texte('⚠ pas par la forme : L₁ inconnue', 124, 410, { couleur: 'rose', taille: 16 });
+  c.repere('conclusion', 480, 52, 254, 56, 'courbe (a) = expérience (1), courbe (c) = expérience (2)');
+  marque(c, 'conclusion');
+}
+
+const VUES = { trois_experiences: ['montage', 'exp3', 'palier_b', 'r', 'tangente_b', 'tau_b', 'palier_1', 'exp1', 'exp2', 'conclusion'] };
+const MOTIFS = {
+  montage: 'le montage du sujet', exp3: 'expérience (3) : la courbe (b) monte vers son palier', palier_b: 'le palier de (b) : u_Rp = 6 V',
+  r: 'r = 10 Ω', tangente_b: 'la tangente (T) à l’origine', tau_b: 'τ = 1,25 ms, donc L₃ = 0,2 H',
+  palier_1: 'le palier attendu pour l’expérience (1) : 8 V', exp1: 'la trace de (1) se raccorde à 8 V : courbe (a)', exp2: 'expérience (2) : palier 4 V, courbe (c)', conclusion: '(a) = expérience (1), (c) = expérience (2)', fin: 'tout est écrit',
+};
+const PAGE = window.RCBanque({
+  id: 'banque_rl_national_2026n', titre: 'National 2026 N : trois établissements du courant',
+  vues: VUES, titresVues: { trois_experiences: 'trois expériences' }, motifs: MOTIFS, vitesse: 1.4,
+  dessiner,
+  conclusion: () => 'Expérience (3) : u_Rp = 6 V donne r = 10 Ω, et τ (tangente ∩ asymptote) = 1,25 ms donne L₃ = τ·(R + r) = 0,2 H. Expérience (1) : palier 80 × 9/90 = 8 V, c’est la courbe (a) ; expérience (2) : 4 V, courbe (c).',
+  texte: 'National 2026 N, dipôle RL : générateur réglable, K, R réglable, bobine (L, r) ; oscilloscope aux bornes de R. Expérience (3), E = 6,4 V, R = 150 Ω : courbe (b), palier u_Rp = 6 V, r = R·(E/u_Rp − 1) = 10 Ω ; τ = 1,25 ms à l’intersection de la tangente à l’origine avec l’asymptote ; L₃ = τ·(R + r) = 1,25·10⁻³ × 160 = 0,2 H. Expérience (1), E = 9 V, R = 80 Ω : palier R·E/(R + r) = 8 V, courbe (a). Expérience (2), E = 4,5 V, R = 80 Ω : palier 4 V, courbe (c).',
+  ceQuiSeVoit: (S, vu) => {
+    const m = ['Montage RL (générateur réglable, K, R, bobine (L, r)) et oscilloscope aux bornes de R ; axes gradués comme la figure 2 (1,25 ms et 2 V par carreau).'];
+    if (vu('exp3')) m.push('Expérience (3), E = 6,4 V, R = 150 Ω : la trace cyan (b) est montée.');
+    if (vu('palier_b')) m.push('Palier de (b) en pointillés : u_Rp = 6 V.');
+    if (vu('r')) m.push('Écrit : u_Rp = R·E/(R + r), r = 150 × (6,4/6 − 1) ; encadré vert r = 10 Ω ; piège rose : E et R de l’expérience (3).');
+    if (vu('tangente_b')) m.push('Tangente orange (T) à l’origine.');
+    if (vu('tau_b')) m.push('Point jaune à l’intersection de (T) et de l’asymptote, projeté sur l’axe des temps : τ = 1,25 ms ; encadré vert L₃ = τ·(R + r) = 0,2 H.');
+    if (vu('palier_1')) m.push('Expérience (1), E = 9 V, R = 80 Ω : palier attendu 80 × 9/90 = 8 V tracé en pointillés orange.');
+    if (vu('exp1')) m.push('La trace orange de (1) monte et se raccorde à 8 V : c’est la courbe (a).');
+    if (vu('exp2')) m.push('Expérience (2), E = 4,5 V, R = 80 Ω : palier 80 × 4,5/90 = 4 V, la trace violette est la courbe (c).');
+    if (vu('conclusion')) m.push('Encadré vert : (a) tend vers 8 V, expérience (1) ; (c) tend vers 4 V, expérience (2) ; piège rose : pas par la forme, L₁ inconnue.');
+    return m.join(' ');
+  },
+  explication: { trois_experiences: [{ repere: 'palier_b', texte: 'Le palier de (b) donne r.' }, { repere: 'tau_b', texte: 'La tangente à l’origine coupe l’asymptote à t = τ = 1,25 ms.' }, { repere: 'palier_1', texte: 'Le palier de (1) se calcule : 8 V.' }, { repere: 'conclusion', texte: 'La courbe (a), qui monte à 8 V, est celle de (1).' }] },
+  debut: 'La craie dessine le montage du sujet…', attente: 'Le montage du sujet va s’écrire…',
+});
+window.__page = PAGE;
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
