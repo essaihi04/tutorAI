@@ -2098,6 +2098,24 @@ class SessionHandler:
             self._banque_items, self._banque_nb_ressources = cache, nb
         return cache
 
+    def _figure_la_plus_proche(self, proposes: list, texte: str):
+        """Parmi les figures proposées au tour, celle dont les mots recoupent le plus ce que le tuteur vient de dire
+        et la demande (06/12/2026, prod : « les ondes mécaniques » ouvrait la scène du muscle, 1re proposée, alors
+        que le tuteur parlait de la corde et que le schéma des ondes mécaniques était 6e). Égalité → ordre proposé ;
+        une ressource n'est prise que s'il n'y a rien d'autre."""
+        if not proposes:
+            return None
+        from app.services import banque
+        items = self._items_de_la_banque()
+        mots = banque.mots(texte or "")
+
+        def score(rang_p):
+            rang, p = rang_p
+            it = items.get(p) or {}
+            return (not str(p).startswith("resource:"), len(mots & (it.get("_mots") or set())), -rang)
+
+        return max(enumerate(proposes), key=score)[1]
+
     def _bloc_banque(self) -> str:
         """Les quelques figures de la banque les plus proches de la question, proposées au tuteur."""
         try:
@@ -2187,6 +2205,17 @@ class SessionHandler:
             except Exception:  # noqa: BLE001
                 pass
 
+    @staticmethod
+    def _reste_sur_la_question(demande: str, comp: dict, comp_question: dict) -> bool:
+        """Une réponse (sans « ? ») trouvée dans un AUTRE cours reste sur le cours de la question du tuteur si elle
+        a un mot de ce cours ET au moins autant de mots en commun avec lui qu'avec le nouveau cours."""
+        from app.services import banque
+        if "?" in demande or "؟" in demande or comp.get("deck_id") == comp_question.get("deck_id"):
+            return False
+        m = banque.mots(demande)
+        avec_question = len(m & (comp_question.get("_mots") or set()))
+        return avec_question > 0 and avec_question >= len(m & (comp.get("_mots") or set()))
+
     def _bloc_preparation(self) -> str:
         """Mode libre : ce que le tuteur doit savoir avant de répondre (services/fiche_libre.py)."""
         self._sujet_change = False
@@ -2219,11 +2248,12 @@ class SessionHandler:
                 q_libre = None
             if comp is None and not sans_cours and q_libre:
                 comp = q_libre["comp"]        # il répond à la question : même compétence
-            elif (comp and q_libre and not sans_cours and "?" not in demande and "؟" not in demande
-                  and comp.get("deck_id") != q_libre["comp"].get("deck_id")
-                  and banque.mots(demande) & q_libre["comp"]["_mots"]):
+            elif comp and q_libre and not sans_cours and self._reste_sur_la_question(demande, comp, q_libre["comp"]):
                 # 05/12/2026 : une RÉPONSE à la question du tuteur qui contient un mot du cours de la question reste
                 # sur ce cours (« l'ATP » répond à une question du muscle, même si l'ATP est aussi au chapitre 1).
+                # 06/12/2026 (prod) : seulement si elle colle au moins autant à ce cours qu'au nouveau — « les ondes
+                # mécaniques » après une question du muscle restait sur le muscle par le seul mot « mécanique »
+                # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
             if comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
@@ -5616,8 +5646,8 @@ RÈGLES :
                 # (déjà rangée par la compétence de la demande) : la voix ne promet jamais un écran vide.
                 # Même repli quand l'identifiant écrit n'existe pas (« preset:svt_ch1_glycolyse_etapes », inventé).
                 proposes = list(getattr(self, "_banque_proposes", []) or [])
-                premier = next((p for p in proposes if not str(p).startswith("resource:")), None) \
-                    or (proposes[0] if proposes else None)
+                premier = self._figure_la_plus_proche(
+                    proposes, f"{ai_response or ''} {self._demande_a_rapprocher() or ''}")
                 if premier:
                     _safe_log(f"[Banque] promesse sans <montrer> : ouverture de {premier}")
                     banque_ouverte = await self._ouvrir_de_la_banque(premier)
