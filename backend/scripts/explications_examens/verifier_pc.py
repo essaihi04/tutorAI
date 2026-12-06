@@ -4,7 +4,7 @@ Les exercices visés sont ceux de ``data/examens_cablage.json`` câblés sur un 
 (chapitres ``phys_ch1_waves_exemple`` à ``phys_ch13_acides_bases`` dont le champ ``cours`` n'est pas null).
 Pour chacun, chaque question de ``data/exams/<chemin>/exam.json`` doit avoir son explication dans
 ``data/explications_examens/pc/<exam_id>.json``, sous la clé ``<exercise_name>|<part_name>|<index>`` (index à
-partir de 0 dans la liste ``questions`` de l'exercice).
+partir de 0 compté sur TOUT l'examen, comme exam_bank et ``verifier.py`` ; recalage du 06/12/2026).
 
 Vérifie : le format de chaque entrée, la couverture de toutes les questions (ni manque ni clé en trop),
 l'absence de doublons (deux questions n'ont jamais la même idée, la même méthode ou le même tableau), les
@@ -49,15 +49,15 @@ def perimetre() -> dict[str, list[tuple[str, str]]]:
             continue
         exam = json.loads((DATA / "exams" / index[e["exam_id"]]["path"] / "exam.json").read_text(encoding="utf-8"))
         trouve = False
+        n = 0  # index compté sur tout l'examen
         for part in exam["parts"]:
-            if part["name"] != e["part_name"]:
-                continue
             for ex in part["exercises"]:
-                if ex["name"] != e["exercise_name"]:
-                    continue
-                trouve = True
-                for i, q in enumerate(ex["questions"]):
-                    res.setdefault(e["exam_id"], []).append((f"{ex['name']}|{part['name']}|{i}", q.get("content", "")))
+                if part["name"] == e["part_name"] and ex["name"] == e["exercise_name"]:
+                    trouve = True
+                    for i, q in enumerate(ex["questions"]):
+                        res.setdefault(e["exam_id"], []).append(
+                            (f"{ex['name']}|{part['name']}|{n + i}", q.get("content", "")))
+                n += len(ex["questions"])
         if not trouve:
             raise SystemExit(f"exercice introuvable dans l'examen : {e['cle']}")
     return res
