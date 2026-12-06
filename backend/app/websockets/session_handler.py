@@ -2318,7 +2318,7 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
-            bloc += self._bloc_carte_national(comp, demande, comp_examen)
+            bloc += self._bloc_carte_national(comp, demande, comp_examen, sans_cours)
             retour = getattr(self, "_retour_comprehension", None)
             if retour:
                 from app.services import retour_comprehension
@@ -2329,17 +2329,23 @@ class SessionHandler:
             _safe_log(f"[Préparation] non construite : {e}")
             return ""
 
-    def _bloc_carte_national(self, comp: Optional[dict], demande: str, comp_examen: Optional[dict]) -> str:
+    def _bloc_carte_national(self, comp: Optional[dict], demande: str, comp_examen: Optional[dict],
+                             sans_cours: Optional[dict] = None) -> str:
         """06/12/2026 : ce que le national demande sur la compétence du tour (services/carte_national.py), pour que le
         tuteur parle des examens avec des faits vérifiés. La question d'examen affichée donne sa propre compétence."""
         self._carte_du_tour = None
+        if not comp and sans_cours and sans_cours.get("chapitre"):
+            # 06/12/2026 : une notion d'un chapitre sans cours (2e semestre : géométrie dans l'espace, probabilités…)
+            # a aussi sa carte : les compétences du chapitre qui collent à la demande
+            comp = {"deck_id": sans_cours["chapitre"], "id": "", "label": sans_cours.get("titre", "")}
         if not comp:
             return ""
         try:
             from app.services import carte_national
             prep = getattr(self, "_prep_question", None) if comp_examen else None
             cids = [prep["competence"]] if isinstance(prep, dict) and prep.get("competence") else []
-            cids.append(f"{comp.get('deck_id')}/{comp.get('id')}")
+            if comp.get("id"):
+                cids.append(f"{comp.get('deck_id')}/{comp.get('id')}")
             texte = f"{comp.get('label', '')} {demande}"
             bloc = carte_national.bloc_prompt(str(comp.get("deck_id") or ""), texte, cids)
             if bloc:

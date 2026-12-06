@@ -68,8 +68,14 @@ def _phrase(texte: str, n: int = 170) -> str:
 
 def construire() -> dict:
     cab = json.loads((DATA / "examens_cablage.json").read_text(encoding="utf-8"))
-    noms = cab.get("competences") or {}
+    noms = dict(cab.get("competences") or {})
     chapitres = cab.get("chapitres") or {}
+    # 06/12/2026 : compétences de maths des chapitres sans cours (cadre officiel) et classement des questions de maths
+    # restées sans compétence (scripts/carte_national/competences_maths.py)
+    f_maths = DATA / "competences_maths_examens.json"
+    maths = json.loads(f_maths.read_text(encoding="utf-8")) if f_maths.is_file() else {}
+    noms.update(maths.get("competences") or {})
+    classees = maths.get("questions") or {}
     par_exo = {(e["exam_id"], e.get("exercise_name") or "", e.get("part_name") or ""): e for e in cab["exercices"]}
 
     banque = ExamBankService()
@@ -85,6 +91,9 @@ def construire() -> dict:
             aide_question.cle_question(q.get("exercise_name"), q.get("part_name"), q.get("question_index"))) or {}
         exo = par_exo.get((exam_id, q.get("exercise_name") or "", q.get("part_name") or ""))
         cid = e.get("competence")
+        if cid not in noms:
+            cid = classees.get(f"{exam_id}|" + aide_question.cle_question(
+                q.get("exercise_name"), q.get("part_name"), q.get("question_index"))) or cid
         if not cid and exo and len(exo.get("competences") or []) == 1:
             cid = exo["competences"][0]
         if not cid or cid not in noms:
