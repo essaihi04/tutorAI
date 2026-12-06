@@ -329,6 +329,30 @@ class ExamBankService:
                 ),
             })
 
+    @staticmethod
+    def _avec_sous_questions(content: str, sous: list) -> str:
+        """Énoncé d'une question d'exercice avec ses sous-questions (06/12/2026).
+
+        Une question d'exercice reste une seule question (index inchangés), mais ses sous-questions a/b n'étaient
+        pas affichées quand l'énoncé parent n'en contient que l'amorce (SVT 2021 rattrapage, exercice 1 : seul
+        « En vous basant sur le document 1 : » s'affichait). On ajoute chaque sous-question absente du texte parent.
+        """
+        def _n(t: str) -> str:
+            return re.sub(r"\W+", " ", str(t or "")).strip().lower()
+
+        parent = _n(content)
+        lignes = [content.rstrip()] if content else []
+        for i, sq in enumerate(sous):
+            texte = str(sq.get("content") or "").strip() if isinstance(sq, dict) else ""
+            if not texte or _n(texte)[:60] in parent:
+                continue
+            marque = (sq.get("number") or sq.get("letter") or "") if isinstance(sq, dict) else ""
+            marque = str(marque).strip()
+            if marque and not _n(texte).startswith(_n(marque)):
+                texte = f"{marque}. {texte}" if len(marque) <= 4 else texte
+            lignes.append(texte)
+        return "\n".join(lignes)
+
     def _add_question(self, q: dict, index: int, exam_id: str, label: str,
                       subject: str, year: int, session: str,
                       part_name: str = "", topic: str = "",
@@ -337,6 +361,8 @@ class ExamBankService:
                       exam_path: str = ""):
         """Add a single question to the index."""
         content = q.get("content", "")
+        if not parent_q and q.get("sub_questions"):
+            content = self._avec_sous_questions(content, q["sub_questions"])
         q_type = q.get("type", parent_q.get("type", "open") if parent_q else "open")
         points = q.get("points", 0)
 
