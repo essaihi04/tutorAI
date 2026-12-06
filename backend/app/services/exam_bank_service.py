@@ -658,6 +658,7 @@ class ExamBankService:
             return []
 
         competence, query = examens_cablage.extraire_competence(query)
+        chapitre_du_tour = False      # le chapitre visé vient de la compétence du tour, pas de la demande
         cab = examens_cablage.cablage()
         if competence or competence_indice:
             # 05/12/2026 (prod) : « <exam_exercise>svt_ch2_…muscle…:C6 pergélisol réchauffement climatique… » — la
@@ -720,6 +721,7 @@ class ExamBankService:
             sujet_indice = cab.sujet_du_chapitre(deck_indice)
             if sujet_indice and examens_cablage.chapitre_touche(competence_indice, query):
                 competence = deck_indice
+                chapitre_du_tour = True
                 _log.info(f"[ExamSearchFull] chapitre de la compétence du tour visé : {deck_indice}")
         if competence and cab:
             sujet_vise = cab.sujet_du_chapitre(competence.split("/")[0])
@@ -869,6 +871,12 @@ class ExamBankService:
             if chapitre_seul and exercise_scores:
                 n_du_chap = {id(x): len(questions_du_chapitre.indices(x[2], competence)) for x in exercise_scores}
                 exercise_scores.sort(key=lambda x: (n_du_chap[id(x)] == 0, n_du_chap[id(x)] < 2))
+            elif chapitre_du_tour and exercise_scores:
+                # chapitre deviné par la compétence du tour : l'unité dont AUCUNE question n'en relève recule (prod :
+                # « limites ln croissances comparées », chapitre ln, ouvrait une partie de suites sans aucun ln)
+                n_du_chap = {id(x): len(questions_du_chapitre.indices(x[2], competence)) for x in exercise_scores}
+                if any(n_du_chap.values()):
+                    exercise_scores.sort(key=lambda x: n_du_chap[id(x)] == 0)
             if exercise_scores:
                 _log.info(f"[ExamSearchFull] câblage : {len(exercise_scores)} unités (compétence={competence}) ; "
                           f"meilleure={exercise_scores[0][1]}")
@@ -928,6 +936,9 @@ class ExamBankService:
             # 06/12/2026 : l'exercice s'ouvre sur la première question du chapitre demandé (les précédentes restent
             # accessibles) — « limites » ne commence plus par la récurrence qui ouvre la partie.
             du_chapitre = questions_du_chapitre.indices(exercise_questions, cible) if cible else []
+            if not du_chapitre and cible:
+                du_chapitre = questions_du_chapitre.indices(exercise_questions,
+                                                           questions_du_chapitre.chapitre_nomme(query))
             question_depart = du_chapitre[0] if du_chapitre else 0
 
             all_exercise_docs = rep_q.get("documents", [])

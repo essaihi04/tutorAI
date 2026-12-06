@@ -56,3 +56,12 @@ def test_chaque_chapitre_s_ouvre_sur_une_de_ses_questions():
         if not qc.touche(_depart(r[0]), d):
             fautes.append((d, r[0]["exam_id"], _depart(r[0])[:60]))
     assert not fautes, fautes
+
+
+def test_limites_du_logarithme_sans_partie_de_suites():
+    """Prod, 06/12/2026 : balise « limites ln croissances comparées », compétence du tour ln/K5 — une partie de
+    suites sans aucune question de ln (2026 rattrapage, partie III) passait devant."""
+    r = exam_bank.search_full_exercises("limites ln croissances comparées interprétation", "Mathématiques", 1,
+                                        competence_indice="math_ch5_fonctions_ln/K5")[0]
+    assert qc.indices(r["questions"], "math_ch5_fonctions_ln"), r["exercise_name"]
+    assert "récurrence" not in _depart(r)
