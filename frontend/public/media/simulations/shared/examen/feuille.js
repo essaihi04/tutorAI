@@ -500,7 +500,7 @@
     if (ek) ek.style.display = (PAGE === 1 && !COURTE1) || !NPAGES || (NPAGES === 1 && !COURTE1) ? 'none' : '';
     const zone = document.querySelector('.feuille-zone');
     // une partie (règle 48) n'est jamais coupée en bas : elle peut descendre un peu plus bas (0,44) qu'une feuille entière
-    const zPlancher = (CFG.questions ?? P.get('questions')) || (CFG.partie ?? P.get('partie')) ? 0.44 : 0.5;
+    const zPlancher = Math.max(plancherTelephone(), (CFG.questions ?? P.get('questions')) || (CFG.partie ?? P.get('partie')) ? 0.44 : 0.5);
     let z = BESOIN[PAGE] > DISPO[PAGE] ? Math.max(zPlancher, DISPO[PAGE] / BESOIN[PAGE]) : 1;
     if (zone) zone.style.zoom = z < 1 ? z.toFixed(3) : '';
     // la mesure par blocs sous-estime parfois (figures flottantes) : on resserre tant que la page déborde réellement
@@ -558,7 +558,7 @@
     // 0,5 (19/11/2026, l'utilisateur, capture 2022 N ex. 2 « 3-2 » seule en page 2/2 : « veuillez rassembler à une
     // seule page » ; le cadre réel du lecteur fait ~1126×460 à 1366 px de large).
     const enPartie = !!(CFG.questions ?? P.get('questions')) || !!(CFG.partie ?? P.get('partie'));
-    const ZMIN = enPartie ? 0.5 : 0.75;
+    const ZMIN = Math.max(plancherTelephone(), enPartie ? 0.5 : 0.75);
     if (pleine(1, total) * ZMIN <= innerHeight) {
       blocs.forEach((el) => { el.dataset.page = 1; });
       NPAGES = 1; DISPO[1] = innerHeight; BESOIN[1] = pleine(1, total);
@@ -600,6 +600,15 @@
     for (let p = 1; p <= NPAGES; p++) DISPO[p] = innerHeight;
     if (NPAGES === 1) document.documentElement.classList.remove('en-pages');
     montrerPage(Math.min(PAGE, NPAGES));
+  }
+  /**
+   * Téléphone (06/12/2026, capture d'élève : la feuille réduite à 0,44 devenait une bande illisible, en portrait comme en
+   * paysage) : dans un petit cadre, jamais sous 0,75 (0,9 dans un cadre en hauteur) ; ce qui ne tient pas passe à la page
+   * suivante (boutons de pages). Grand écran : rien ne change.
+   */
+  function plancherTelephone() {
+    if (innerWidth >= 800) return 0;
+    return innerHeight > innerWidth ? 0.9 : 0.75;
   }
   function pageDe(el) {
     for (let e = el; e && e !== document.body; e = e.parentElement) if (e.dataset && e.dataset.page) return +e.dataset.page;

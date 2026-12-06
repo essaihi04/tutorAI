@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import AIAvatar, { useColonneTuteur, type LabControlCommand } from '../session/AIAvatar';
+import AIAvatar, { usePlaceTuteurCours, type LabControlCommand } from '../session/AIAvatar';
 import { observeAvatarMedia } from '../../services/avatarAudio';
 import { audioUnlock } from '../../services/audioUnlock';
 import type { ProfessorEmotionKind } from '../../services/professorEmotion';
@@ -511,7 +511,8 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   // clavier scientifique y restent utilisables (la colonne du tuteur leur laisserait 140 px à 375 px).
   const [etroit, setEtroit] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
   // la colonne de droite laissée au tuteur 3D : plus étroite sur téléphone en paysage, où il rétrécit
-  const COLONNE_TUTEUR = useColonneTuteur();
+  // téléphone tenu droit : pas de colonne, le tuteur se tient dans une bande en bas (06/12/2026)
+  const { colonne: COLONNE_TUTEUR, bande: BANDE_TUTEUR } = usePlaceTuteurCours();
   useEffect(() => {
     const suivre = () => setEtroit(window.innerWidth < 640);
     window.addEventListener('resize', suivre);
@@ -2279,7 +2280,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       <main data-avec-visuel={visuel ? '' : undefined} data-demo-figure={demoSurFigure ? '' : undefined} className="relative flex-1 min-h-0 flex flex-col items-center justify-center gap-2 px-3 pb-1"
         // la colonne de droite est au tuteur 3D ; pendant une démonstration sur la figure, la colonne de la démonstration
         // s'y ajoute : la figure se redessine dans ce qui reste, en grand (sans rien sous la colonne)
-        style={{ ...(tuteur3D ? { paddingRight: COLONNE_TUTEUR } : {}),
+        style={{ ...(tuteur3D ? { paddingRight: COLONNE_TUTEUR, ...(BANDE_TUTEUR ? { paddingBottom: BANDE_TUTEUR } : {}) } : {}),
           ...(demoSurFigure ? { paddingRight: `calc(${COLONNE_DEMO} + ${(tuteur3D && !etroit ? COLONNE_TUTEUR + 4 : 12) + placeClavier + 8}px)` } : {}) } as CSSProperties}>
         {/* ── Le deuxième tableau : les questions descendent du haut et couvrent la scène, tout tient sans défiler ── */}
         {panneau === 'questions' && (
@@ -2336,11 +2337,13 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                 // Nos propres pages (/media/simulations) : même origine, sinon le panneau de test les bloque.
                 sandbox="allow-scripts allow-same-origin allow-modals allow-downloads"
                 src={visuel.url}
-                scrolling="no"
+                // la feuille d'un sujet défile au doigt sur téléphone quand elle ne tient pas à une taille lisible (06/12/2026)
+                scrolling={/\/examen\/feuille\.html/.test(visuel.url) ? undefined : 'no'}
                 className="h-full w-full border-0 bg-transparent"
                 // les tableaux à la craie se redessinent à la taille du cadre : ils remplissent la zone ; les autres
                 // simulations (dessinées pour 760 × 470) gardent leur format
-                style={/-tableau\//.test(visuel.url) ? undefined : { aspectRatio: '760 / 470', maxHeight: '100%' }}
+                // la feuille d'un sujet du national se met elle-même à la taille du cadre : toute la place (06/12/2026)
+                style={/-tableau\/|\/examen\/feuille\.html/.test(visuel.url) ? undefined : { aspectRatio: '760 / 470', maxHeight: '100%' }}
                 onLoad={() => { const url = visuel.url || null; window.setTimeout(() => { urlChargee.current = url; setSimPrete(true); }, 700); }}
               />
             )}

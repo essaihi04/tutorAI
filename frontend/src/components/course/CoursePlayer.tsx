@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LiveBoard from '../session/LiveBoard';
 import CourseFocusStage from './CourseFocusStage';
-import { useColonneTuteur } from '../session/AIAvatar';
+import { usePlaceTuteurCours } from '../session/AIAvatar';
 import { useMemoireDuCours } from './memoire/useMemoireDuCours';
 import { MINUTES_PAR_BLOC } from './memoire/CycleBloc';
 import { saveCourseProgress } from '../../services/api';
@@ -151,7 +151,7 @@ function LecteurCours({
   onChangerParcours,
   onOuvrirResume,
 }: CoursePlayerProps & OptionsParcours) {
-  const COLONNE_TUTEUR = useColonneTuteur();   // plus étroite sur téléphone en paysage
+  const { colonne: COLONNE_TUTEUR } = usePlaceTuteurCours();   // plus étroite en paysage, aucune sur téléphone tenu droit
   const flatSlides = useMemo<FlatSlide[]>(() =>
     deck.activities.flatMap((activity, activityIndex) =>
       (activity.slides || []).map((slide, slideIndex) => ({

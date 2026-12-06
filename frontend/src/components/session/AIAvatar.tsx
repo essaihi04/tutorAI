@@ -45,7 +45,14 @@ const HEIGHT_BASE = 320;
  * le tuteur rétrécit avec elle (180 × 320 px prenaient presque tout l'écran) et sa colonne aussi.
  */
 export const echelleTuteur = () => (typeof window !== 'undefined' && window.innerHeight < 520 && window.innerWidth > window.innerHeight
-  ? Math.max(0.5, Math.min(1, window.innerHeight / 600)) : 1);
+  ? Math.max(0.5, Math.min(1, window.innerHeight / 600)) : portraitEtroit() ? 0.55 : 1);
+/**
+ * Téléphone tenu droit (06/12/2026, capture d'élève : la feuille du national réduite à une bande de 168 px, la colonne du
+ * tuteur prenant le reste) : dans le cours, le tuteur rétrécit et se tient en bas à droite, la figure prend la largeur.
+ */
+export const portraitEtroit = () => typeof window !== 'undefined' && window.innerWidth < 640 && window.innerHeight > window.innerWidth;
+/** Bas de la scène du cours (au-dessus de la barre des boutons). */
+const basScene = () => document.querySelector('[data-scene-cours] > main')?.getBoundingClientRect().bottom ?? window.innerHeight - 100;
 const largeur = () => WIDTH_BASE * echelleTuteur();
 const hauteur = () => HEIGHT_BASE * echelleTuteur();
 /** Le haut de la scène du cours : en mode concentration, il ne monte jamais sur la barre au-dessus du lecteur. */
@@ -88,10 +95,26 @@ export function useColonneTuteur() {
   }, []);
   return colonne;
 }
+/**
+ * La place du tuteur dans le cours : une colonne à droite (`colonne`), ou, téléphone tenu droit, une bande en bas
+ * (`bande`, hauteur en px) et pas de colonne.
+ */
+export function usePlaceTuteurCours() {
+  const lire = () => portraitEtroit() ? { colonne: 0, bande: Math.round(HEIGHT_BASE * echelleTuteur() * 0.8) } : { colonne: colonneTuteur(), bande: 0 };
+  const [place, setPlace] = useState(lire);
+  useEffect(() => {
+    const suivre = () => setPlace(p => { const n = lire(); return n.colonne === p.colonne && n.bande === p.bande ? p : n; });
+    window.addEventListener('resize', suivre);
+    return () => window.removeEventListener('resize', suivre);
+  }, []);
+  return place;
+}
 
 function reachPosition(point: Point, writing: boolean, rigModele: ProfessorRig, avoid?: DOMRect | null, colonne = false, colonneStricte = false) {
   const { shoulderRight: right, shoulderLeft: left, reach } = rigAffiche(rigModele);
   const WIDTH = largeur();
+  // Téléphone tenu droit, dans le cours : il reste en bas à droite ; la baguette relie sa main à ce qu'il montre.
+  if (colonne && !colonneStricte && portraitEtroit()) return clampFlight(window.innerWidth - WIDTH - 2, basScene() - hauteur());
   // Téléphone en paysage : il reste dans sa colonne, même pour écrire ou montrer une réponse (16 novembre 2026 : « il
   // masque l'écriture… et les questions QCM ») ; la baguette relie sa main à ce qu'il montre.
   if (echelleTuteur() < 1) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
@@ -127,8 +150,9 @@ const POINTAGE_SIMULATION = ['highlight', 'point', 'montrer', 'show'];
  * fois à l'ouverture, elle restait au milieu de l'écran quand la fenêtre grandissait ensuite (plein écran, téléphone
  * tourné en paysage) et il revenait se poser sur l'écriture après chaque explication (17 novembre 2026).
  */
-const reposParDefaut = (discret: boolean) => clampPosition(
-  window.innerWidth - largeur() - (discret ? 8 : 20), window.innerHeight - hauteur() - 100);
+const reposParDefaut = (discret: boolean) => discret && portraitEtroit()
+  ? clampPosition(window.innerWidth - largeur() - 2, basScene() - hauteur())
+  : clampPosition(window.innerWidth - largeur() - (discret ? 8 : 20), window.innerHeight - hauteur() - 100);
 
 export default function AIAvatar({ isSpeaking, isProcessing, processingStage, isListening = false, control, labControl, emotion, discret = false, mainOreille = false, colonneStricte = false }: AIAvatarProps) {
   const initial = useMemo(() => reposParDefaut(discret), []); // eslint-disable-line react-hooks/exhaustive-deps
