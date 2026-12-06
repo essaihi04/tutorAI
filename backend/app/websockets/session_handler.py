@@ -2426,6 +2426,40 @@ class SessionHandler:
             _safe_log(f"[Banque] montré : {ident} ({it['type']}) — {it['titre'][:60]}")
         return ok
 
+    async def _ouvrir_animation_de_la_question(self) -> bool:
+        """« Aide au tableau » d'une question d'examen dont l'explication préparée nomme une scène
+        (``animation.banque_id``) : la scène s'ouvre AVANT la réponse du tuteur, qui la pilote pendant qu'il parle ;
+        le tableau ne vient qu'après (06/12/2026, demande de l'utilisateur : « la vraie scène en mouvement, le tableau
+        seulement après »). Identifiant inconnu ou absent : rien ne change (figure la plus proche, sinon tableau).
+        Le panneau d'examen se range ; « Retour à l'examen » le rouvre."""
+        self._animation_examen = None
+        if self.session_mode != "libre" or not getattr(self, "_tour_aide_question", False):
+            return False
+        try:
+            from app.services import aide_question, banque
+            prep = getattr(self, "_prep_question", None)
+            ident = aide_question.banque_id_de(prep)
+            if not ident:
+                a_creer = ((prep or {}).get("animation") or {}).get("a_creer")
+                if a_creer:
+                    _safe_log(f"[Aide question] scène à créer (aucune dans la banque) : {a_creer[:120]}")
+                return False
+            it = banque.retrouver(ident, self._items_de_la_banque(), [])
+            if not it:
+                _safe_log(f"[Aide question] animation.banque_id inconnu, ignoré : {ident!r}")
+                return False
+            await self.websocket.send_json({"type": "hide_exercise"})
+            if not await self._ouvrir_de_la_banque(it["id"]):
+                return False
+            self._animation_examen = it
+            proposes = list(getattr(self, "_banque_proposes", []) or [])
+            self._banque_proposes = [it["id"]] + [p for p in proposes if p != it["id"]]
+            _safe_log(f"[Aide question] scène préparée ouverte avant la réponse : {it['id']}")
+            return True
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Aide question] scène préparée non ouverte : {e}")
+            return False
+
     def _competence_de_l_examen(self) -> Optional[dict]:
         """Pendant un tour venu du panneau d'examen : la compétence de LA question affichée ; None sinon.
 
@@ -3248,6 +3282,7 @@ class SessionHandler:
         self._aide_apres_reponse = bool(self._tour_aide_question and (
             aide == "correction" or _BOUTON_APRES_REPONSE.match(texte_bouton)))
         self._prep_question = None
+        self._animation_examen = None
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
         if self.session_mode == "libre" and self.allowed_subject_keys:
@@ -3379,6 +3414,7 @@ class SessionHandler:
             )
         
         await self._fermer_examen_passe(exam_context)
+        await self._ouvrir_animation_de_la_question()
 
         # ── INJECT CURRENT EXAM PANEL VIEW (anti-hallucination) ──
         # When the exam panel is open on the frontend, we attach the exact
@@ -3427,7 +3463,8 @@ class SessionHandler:
                 # affichée et son explication préparée ; jamais les questions suivantes (services/aide_question.py).
                 from app.services import aide_question
                 exam_view_block += "\n" + aide_question.bloc_question(
-                    v, getattr(self, "_prep_question", None), apres_reponse=getattr(self, "_aide_apres_reponse", False)
+                    v, getattr(self, "_prep_question", None), apres_reponse=getattr(self, "_aide_apres_reponse", False),
+                    animation=getattr(self, "_animation_examen", None),
                 ) + "\n"
             else:
                 exam_view_block += f"""
@@ -5620,6 +5657,7 @@ RÈGLES :
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         banque_ouverte = False
+        scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace
         if self.session_mode == "libre":
             # « Suite » comme dans le cours (04/12/2026) : la réponse a une partie suivante, annoncée par son titre ;
             # l'élève l'obtient d'un clic au lieu de tout recevoir d'un coup.
@@ -5633,6 +5671,13 @@ RÈGLES :
         if self.session_mode == "libre":
             from app.services import banque
             choix = banque.lire_choix(ai_response)
+            if exam_context and getattr(self, "_animation_examen", None):
+                # 06/12/2026 : la scène préparée de la question est déjà ouverte (avant la réponse) ; elle reste à
+                # l'écran. Pas d'autre figure, et le tableau attend la suite (<suite>) : il la remplacerait.
+                choix = None
+                ai_response = banque.BALISE_MONTRER.sub("", ai_response or "")
+                banque_ouverte = True
+                scene_examen = True
             if exam_context and (choix or self._figure_promise_sans_balise(ai_response))                     and getattr(self, "_banque_proposes", None):
                 # 05/12/2026 : l'aide sur une question d'examen peut s'appuyer sur une figure ; le panneau se range
                 # (« Retour à l'examen » le rouvre). Avant, la figure choisie n'était jamais ouverte.
@@ -6264,7 +6309,7 @@ RÈGLES :
 
                 if action_type == "whiteboard":
                     # Allow whiteboard UI action when correcting exam answer (exam_context=True)
-                    if suppress_whiteboard and not exam_context:
+                    if suppress_whiteboard and (not exam_context or scene_examen):
                         _safe_log(f"[AI Commands] Whiteboard UI action '{action_name}' suppressed — exam mode active (flow continues to exam fallback)")
                         # Do NOT mark as handled — flow must continue to exam_exercise detection
                         continue
@@ -6555,7 +6600,7 @@ RÈGLES :
         # ── 1a. BOARD detection — structured math/text content for whiteboard ──
         # Suppress whiteboard only if exam exercises were sent AND it's not a correction context
         # When exam_context=True, we're correcting an answer, so allow whiteboard for explanation
-        should_suppress_board = suppress_whiteboard and not exam_context
+        should_suppress_board = suppress_whiteboard and (not exam_context or scene_examen)
         if should_suppress_board:
             _safe_log("[AI Commands] Whiteboard suppressed (figure de la banque, examen ou correction) — skipping board/schema/draw")
         
@@ -7451,7 +7496,7 @@ RÈGLES :
         promesse_de_tableau = (
             not has_any_visual
             and not question_sans_reponse
-            and not (suppress_whiteboard and not exam_context)
+            and not (suppress_whiteboard and (not exam_context or scene_examen))
             and humanisation.promesse_de_tableau_non_tenue(ai_response)
         )
         if promesse_de_tableau:
