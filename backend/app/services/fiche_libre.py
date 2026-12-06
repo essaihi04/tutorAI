@@ -111,13 +111,14 @@ def competences() -> tuple:
     return tuple(out)
 
 
-def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0) -> Optional[dict]:
+def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
+            _sans_chapitre_s2: bool = False) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
     m_demande = banque.mots(demande)
     m_contexte = banque.mots(contexte) - m_demande
     if not m_demande and not m_contexte:
         return None
-    if notion_sans_cours(demande):
+    if not _sans_chapitre_s2 and notion_sans_cours(demande):
         return None          # notion du programme sans cours écrit : aucune compétence voisine ne la remplace
     # 05/12/2026 : la DEMANDE passe avant le contexte. « La radioactivité : c'est quoi ? » juste après une longue
     # explication sur les ondes restait sur les ondes : les mots du dernier message du tuteur (0,5 chacun) pesaient
@@ -137,24 +138,22 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     return meilleur if note_max >= seuil else None
 
 
-#: Notions du programme qui n'ont pas encore de cours écrit (05/12/2026). Sans cette liste, « la génétique
-#: mendélienne » tombait sur « l'information génétique » (le mot « génétique ») ou restait sur le sujet d'avant
-#: (le muscle), et le tuteur montrait une figure de l'ARNm en parlant d'un croisement.
-NOTIONS_SANS_COURS = (
-    {"id": "genetique_mendelienne", "matiere": "svt",
-     "titre": "Transmission des caractères héréditaires (lois de Mendel, croisements, échiquier)",
-     "mots": frozenset({"mendel", "mendelien", "mendelienne", "mendeliens", "mendeliennes", "monohybridisme",
-                        "dihybridisme", "echiquier", "punnett", "homozygote", "homozygotes", "heterozygote",
-                        "heterozygotes", "genotype", "genotypes", "recessif", "recessive", "codominance",
-                        "brassage", "crossing", "meiose", "gamete", "gametes", "pedigree", "genealogique",
-                        "backcross", "testcross", "hybridation", "hybride", "hybrides", "lignee", "lignees"})},
-)
-
-
 def notion_sans_cours(demande: str) -> Optional[dict]:
-    """La notion sans cours écrit dont parle l'élève, ou None."""
-    m = banque.mots(demande or "")
-    return next((n for n in NOTIONS_SANS_COURS if m & n["mots"]), None)
+    """La notion du programme sans cours écrit dont parle l'élève, ou None.
+
+    05/12/2026 : la génétique mendélienne seule (« la génétique mendélienne » tombait sur l'information génétique
+    ou restait sur le muscle). 06/12/2026 : les 25 chapitres sans cours du câblage des examens (2e semestre surtout),
+    avec leurs mots-clés choisis (services/chapitres_s2.py) ; leurs exercices du national s'ouvrent par le chapitre."""
+    from app.services import chapitres_s2
+    r = chapitres_s2.reconnaitre(demande)
+    if r and r.get("faible"):
+        # « établir l'équation différentielle » : le cours du dipôle RC passe avant — s'il parle des MÊMES mots
+        # (pas le théorème des valeurs intermédiaires, trouvé par « équation… solution »)
+        comp = trouver(demande, _sans_chapitre_s2=True)
+        dits = banque.mots(demande) & r["mots"]
+        if comp and dits and dits <= comp["_mots"]:
+            return None
+    return r
 
 
 @lru_cache(maxsize=1)
@@ -284,9 +283,11 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
               f"1. Ce que l'élève demande : « {demande.strip()[:240]} ». Réponds à CELA, rien d'autre."]
     sans = notion_sans_cours(demande) if comp is None else None
     if sans:
-        lignes.append(f"2. Notion du programme : {sans['titre']}. Pas encore de cours écrit ni de figure prête : "
-                      "explique-la toi-même, court, avec un échiquier de croisement en ligne `table` au tableau "
-                      "quand il y a un croisement. Ne montre AUCUNE figure d'un autre chapitre.")
+        lignes.append(f"2. Notion du programme : {sans['titre']} (chapitre {sans['chapitre']}, au programme du 2e bac "
+                      "PC). Pas encore de cours écrit ni de figure prête : explique-la toi-même, court"
+                      + (f", {sans['consigne']}" if sans.get("consigne") else "")
+                      + ". Ne montre AUCUNE figure d'un autre chapitre. Si l'élève veut un exercice du bac là-dessus, "
+                      f"émets <exam_exercise>{sans['chapitre']}: notions précises</exam_exercise>.")
     elif comp is None:
         lignes.append("2. Aucune compétence du programme ne correspond clairement : si c'est une notion du 2e bac "
                       "PC, réponds court ; sinon dis-le en une phrase et ramène-le au programme.")

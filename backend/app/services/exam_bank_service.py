@@ -683,6 +683,24 @@ class ExamBankService:
                     and not examens_cablage.competence_nomme(competence_indice, query)
                     and not examens_cablage.chapitre_touche(competence_indice, query)):
                 competence_indice = None
+        if not competence and not competence_indice and cab:
+            # 06/12/2026 : un chapitre du programme sans cours écrit (lois de Newton, piles, intégrales…) nommé par
+            # les mots : ses exercices du national, même si le tuteur n'a pas mis l'identifiant du chapitre.
+            from app.services import fiche_libre
+            s2 = fiche_libre.notion_sans_cours(query)
+            nat_s2 = examens_cablage.au_national(query) if s2 else None
+            # les mots désignent déjà un exercice précis d'un autre chapitre : on les laisse faire
+            vide_s2 = bool(s2) and not any(examens_cablage.meme_chapitre(e, s2["chapitre"])
+                                            for e in cab.entrees.values())
+            if s2 and (vide_s2 or not nat_s2 or examens_cablage.meme_chapitre(nat_s2, s2["chapitre"])):
+                competence = s2["chapitre"]
+                _log.info(f"[ExamSearchFull] chapitre sans cours reconnu : {competence}")
+        if competence and cab and "/" not in competence and not any(
+                examens_cablage.meme_chapitre(e, competence) for e in cab.entrees.values()):
+            # aucun exercice du national sur ce chapitre (génétique humaine, atome) : rien, plutôt qu'un exercice
+            # d'un autre chapitre trouvé par les mots
+            _log.info(f"[ExamSearchFull] aucun exercice du national câblé sur {competence}")
+            return []
         if not competence and competence_indice and cab:
             # 06/12/2026 (banc sur tous les cours) : le tuteur oublie parfois la compétence dans sa balise ; la
             # compétence du tour ne faisait que départager (+0,3) et « Établir l'équation différentielle (u_C, q…) »
