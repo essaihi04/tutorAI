@@ -10,6 +10,7 @@ import MoalimShell from '../components/MoalimShell';
 import StudentNavigation from '../components/StudentNavigation';
 import MobileBottomNav from '../components/MobileBottomNav';
 import { FigureCahier } from '../components/course/FigureCahier';
+import BilanExercices from '../components/exercice/BilanExercices';
 import { lireProgresLocal, pts, type FicheIndex, type MatiereExercice } from '../components/exercice/types';
 
 type FiltreMatiere = MatiereExercice | 'toutes';
@@ -145,6 +146,9 @@ export default function ExercicesHub() {
               note chaque réponse et te montre où tu perds des points. Les sujets du national sont dans la partie Examen.</p>
           </div>
         </header>
+
+        {/* 06/12/2026 : les exercices conseillés sur les compétences à reprendre (profil de l'élève) */}
+        <div className="mt-5"><BilanExercices compact /></div>
 
         {/* Ma progression : cours + exercices */}
         <section className="exo-carte mt-5 grid gap-3 lg:grid-cols-[auto_1fr_1fr]" style={{ animationDelay: '40ms' }}>

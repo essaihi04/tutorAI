@@ -1,11 +1,13 @@
 import { observeAvatarMedia, observeAvatarSource } from '../services/avatarAudio';
 import { choisirReaction, prechargerReactions } from '../services/reactionVoice';
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, lazy, Suspense } from 'react';
 import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { useLearningContextStore } from '../stores/learningContextStore';
 import { useSessionStore, type SessionLanguage } from '../stores/sessionStore';
 import { wsService } from '../services/websocket';
+// 06/12/2026 : l'exercice de la banque que le tuteur ouvre dans la séance (même page que la partie Exercices)
+const ExercicePage = lazy(() => import('./ExercicePage'));
 import {
   getLessons,
   getAllLessonProgress,
@@ -503,6 +505,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
    * Exercice du bac qui attend la fin de l'explication (mode libre, 04/12/2026) : le tuteur rappelle d'abord la notion
    * et la méthode, figure à l'appui ; l'exercice s'ouvre quand il a fini de parler (ou au clic de l'élève).
    */
+  const [exerciceBanque, setExerciceBanque] = useState<{ id: string; titre: string } | null>(null);
   const [examEnAttente, setExamEnAttente] = useState<{ exercises: ExamExercise[]; query: string } | null>(null);
   const examVuParlerRef = useRef(false);
   /** Mode libre : la réponse a une partie suivante (balise <suite>) — bouton « Suite », comme dans le cours. */
@@ -1832,6 +1835,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setSuiteTitre(titre || null);
     });
 
+    // 06/12/2026 : le tuteur choisit un exercice de la banque (<exercice>ID</exercice>) ; il s'ouvre en grand dans
+    // la séance. Les réponses partent dans les résultats des Exercices (marqué fait) et dans les acquis.
+    wsService.on('ouvrir_exercice', (data) => {
+      const e = data?.exercice;
+      if (e?.id) setExerciceBanque({ id: String(e.id), titre: String(e.titre || '') });
+    });
     wsService.on('exam_exercise', (data) => {
       console.log('[Display] Exam exercise received:', data?.exercises?.length, 'exercises for query:', data?.query);
       if (data?.exercises?.length > 0 && data?.apres_explication) {
@@ -2312,6 +2321,18 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   return (
     // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
     <div className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
+      {exerciceBanque && (
+        <div className="fixed inset-0 z-[80]">
+          <Suspense fallback={<div className="flex h-full items-center justify-center bg-[#d6d6d0] text-slate-700">Chargement de l’exercice…</div>}>
+            <ExercicePage id={exerciceBanque.id} onFermer={(faites) => {
+              const titre = exerciceBanque.titre;
+              setExerciceBanque(null);
+              // le tuteur reprend : il reçoit le résultat de l'exercice au tour suivant (banque_exercices.resume_resultat)
+              if (faites > 0) void handleSendText(`J'ai fini l'exercice « ${titre} ».`);
+            }} />
+          </Suspense>
+        </div>
+      )}
       {/* Custom CSS for animations */}
       <style>{`
         @keyframes fadeSlideIn {

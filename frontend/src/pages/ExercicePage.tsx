@@ -89,8 +89,11 @@ function deckDe(ex: Exercice, genre: 'explication' | 'facile', slide: CourseSlid
     activities: [{ id: genre, title: genre === 'explication' ? 'Explication animée' : 'Plus facile', phase: 'apply', slides: [slide] } as unknown as CourseDeck['activities'][number]] };
 }
 
-export default function ExercicePage() {
-  const { exerciceId = '' } = useParams();
+/** `id` + `onFermer` (06/12/2026) : l'exercice ouvert par le tuteur DANS la séance du mode libre, sans quitter la
+ *  séance. Même page, mêmes résultats : il est marqué fait dans la partie Exercices et entre dans les acquis. */
+export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?: (faites: number) => void } = {}) {
+  const { exerciceId: idRoute = '' } = useParams();
+  const exerciceId = id || idRoute;
   const navigate = useNavigate();
   const [ex, setEx] = useState<Exercice | null>(null);
   const [erreur, setErreur] = useState('');
@@ -237,7 +240,13 @@ export default function ExercicePage() {
     else if (m.type === 'texte') { jouer(undefined); setOuvert(null); if (m.rendre && q && m.texte.trim()) void repondreA(q, m.texte.trim()); }
   });
 
-  if (erreur) return <Plein><p className="text-slate-700">{erreur}</p><button className="mt-4 underline" onClick={() => navigate('/exercices')}>Retour aux exercices</button></Plein>;
+  const quitter = () => {
+    jouer(undefined);
+    if (onFermer) onFermer(Object.values(etats).filter(e => e && (e.juste !== null || e.correction)).length);
+    else navigate('/exercices');
+  };
+
+  if (erreur) return <Plein><p className="text-slate-700">{erreur}</p><button className="mt-4 underline" onClick={quitter}>{onFermer ? 'Retour au tuteur' : 'Retour aux exercices'}</button></Plein>;
   if (!ex || !enonce || !q || !bilan) return <Plein><p className="text-slate-600">Chargement de l’exercice…</p></Plein>;
   const nbAides = aides[cle(q.id)] || 0;
   const fini = bilan.finies === bilan.total;
@@ -257,7 +266,7 @@ export default function ExercicePage() {
     <div className={`flex h-[100dvh] w-screen flex-col text-black ${sombre ? 'bg-[#1c1c22]' : 'bg-[#d6d6d0]'}`} style={{ fontFamily: 'system-ui, sans-serif' }}>
       {/* En-tête */}
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-400 bg-white px-3 py-2" style={NUIT}>
-        <button onClick={() => { jouer(undefined); navigate('/exercices'); }} className={BTN}>← Exercices</button>
+        <button onClick={quitter} className={BTN}>{onFermer ? '← Retour au tuteur' : '← Exercices'}</button>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{mode === 'similaire' ? ex.similaire.titre : ex.titre}</h1>
         {mode === 'similaire' && <span className="rounded border border-violet-700 px-2 py-0.5 text-sm text-violet-800">Exercice semblable : le tuteur corrige seulement</span>}
         <span className="rounded border border-black px-2 py-0.5 text-sm font-semibold">Note : {pts(note)} / {pts(total)}</span>
@@ -427,7 +436,7 @@ export default function ExercicePage() {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {mode === 'exercice' && <button onClick={() => { jouer(undefined); setMode('similaire'); setQi(0); }} className={conseilSemblable ? 'rounded-md bg-black px-4 py-1.5 text-sm font-semibold text-white' : BTN}>🔁 Exercice semblable</button>}
                     {mode === 'similaire' && <button onClick={() => { setMode('exercice'); setQi(0); }} className={BTN}>Revenir au premier exercice</button>}
-                    <button onClick={() => navigate('/exercices')} className={BTN}>Autres exercices</button>
+                    <button onClick={quitter} className={BTN}>{onFermer ? 'Retour au tuteur' : 'Autres exercices'}</button>
                   </div>
                 </div>)}
             </div>

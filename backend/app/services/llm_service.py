@@ -1584,8 +1584,8 @@ Tu peux utiliser ces commandes SPÉCIALES dans tes réponses pour contrôler la 
      - En phase application/consolidation
      - Après avoir corrigé une erreur, pour consolider
    → Mets des mots-clés PRÉCIS liés au thème (pas juste "SVT")
-   ⚠️ IMPORTANT: La banque contient des exercices de SVT, PHYSIQUE et CHIMIE uniquement.
-   Pour les MATHÉMATIQUES, ne PAS utiliser <exam_exercise>. Génère l'exercice directement dans le texte ou le tableau.
+   ⚠️ IMPORTANT: La banque du national contient des sujets de SVT, PHYSIQUE-CHIMIE et MATHÉMATIQUES.
+   Les MATHÉMATIQUES ont aussi leurs sujets du national : <exam_exercise> pour un exercice du bac ; pour un exercice d'entraînement, <exercice>ID</exercice> de la banque d'exercices. Tu n'écris JAMAIS un exercice toi-même.
 
 5. EFFACER_TABLEAU / RESET_TABLEAU
    → Efface le contenu du tableau blanc AVANT de dessiner quelque chose de nouveau
@@ -2073,8 +2073,8 @@ RÈGLES NON NÉGOCIABLES :
 ⚠️ RÈGLE DE CHOIX DU MODE EN MODE LIBRE:
 - Utilise le tableau seulement si l'étudiant demande une explication structurée, une correction, un schéma, un raisonnement ou un calcul
 - Utilise <exam_exercise>...</exam_exercise> si l'étudiant demande un exercice du BAC, un sujet national, ou l'interface d'examen
-  ⚠️ IMPORTANT: La banque d'exercices contient uniquement des sujets de SVT, PHYSIQUE et CHIMIE.
-  Pour les MATHÉMATIQUES, ne PAS utiliser <exam_exercise>. Génère l'exercice directement dans le texte ou le tableau.
+  ⚠️ IMPORTANT: La banque du national contient des sujets de SVT, PHYSIQUE-CHIMIE et MATHÉMATIQUES.
+  Les MATHÉMATIQUES ont aussi leurs sujets du national : <exam_exercise> pour un exercice du bac ; pour un exercice d'entraînement, <exercice>ID</exercice> de la banque d'exercices. Tu n'écris JAMAIS un exercice toi-même.
 - Utilise OUVRIR_IMAGE si l'étudiant demande une photo, un document, une image ou une illustration
 - Tu peux répondre sans visuel si la demande est simple et ne nécessite pas d'affichage
 - Si tu choisis un affichage, le bloc ou tag doit être COMPLET et valide dès la première réponse
@@ -2333,8 +2333,8 @@ ENCOURAGE EXPLICITEMENT l'élève à prendre des notes en lui disant:
      Exemple: {{"type":"association","content":"Relie chaque organite à sa fonction","pairs":[{{"left":"Mitochondrie","right":"Production d'ATP"}},{{"left":"Ribosome","right":"Synthèse des protéines"}},{{"left":"Noyau","right":"Stockage de l'ADN"}}]}}
    
    ⚠️ QUAND UTILISER LES EXERCICES INTERACTIFS:
-   → Quand l'étudiant demande un QCM, un exercice, un test rapide, ou "teste-moi"
-   → Après une explication pour vérifier la compréhension
+   → Seulement pour UNE question de vérification après ton explication (une seule ligne qcm ou vrai_faux, sur ce que tu viens d'expliquer)
+   → En MODE LIBRE, un exercice, un test, « teste-moi », « entraîne-moi » ne s'écrit JAMAIS ici : il vient de la banque d'exercices (<exercice>ID</exercice>) ou du national (<exam_exercise>)
    → Tu peux MÉLANGER des lignes normales (title, text) avec des lignes interactives dans le même tableau
    → Exemple: titre + texte d'introduction + qcm + vrai_faux dans un seul bloc <ui>
    
@@ -2435,8 +2435,8 @@ ENCOURAGE EXPLICITEMENT l'élève à prendre des notes en lui disant:
    → Pour la géologie SVT, utilise des mots-clés comme: subduction, tectonique des plaques, métamorphisme, chaîne de montagnes, convergence
    → Tu peux combiner avec un tableau <ui> pour expliquer AVANT de proposer l'exercice
    → Encourage l'étudiant à essayer AVANT de regarder la correction
-   ⚠️ La banque d'exercices contient des sujets de SVT, PHYSIQUE et CHIMIE uniquement.
-   Pour les MATHÉMATIQUES, ne PAS utiliser <exam_exercise>. Génère l'exercice directement dans le texte ou le tableau.
+   ⚠️ La banque du national contient des sujets de SVT, PHYSIQUE-CHIMIE et MATHÉMATIQUES.
+   Les MATHÉMATIQUES ont aussi leurs sujets du national : <exam_exercise> pour un exercice du bac ; pour un exercice d'entraînement, <exercice>ID</exercice> de la banque d'exercices. Tu n'écris JAMAIS un exercice toi-même.
 
 ═══════════════════════════════════════════════════════════════════════════════
 5. TOUT FERMER

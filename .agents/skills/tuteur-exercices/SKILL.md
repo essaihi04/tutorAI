@@ -41,3 +41,24 @@ User request: « câbler les résultats des cours avec les résultats des exerci
 - `/api/v1/exercices/progression` crosses them with the course results (competences of `suivi_acquis` through `stats_cours.tableau`): per exercise (note, questions done, status à faire / en cours / réussi ≥ 75 % / à revoir < 50 %, « acquis » when the similar exercise is right alone), per course (course % = acquired + ½ partial competences; exercises % = points obtained / points; course note /20 = 60 % exercises + 40 % course when both exist), per subject (mean of its courses), strengths (≥ 75 %), gaps (< 50 %, with the course's non-acquired competences) and the most frequent points lost.
 - The list page (`ExercicesHub`) shows them: general note and one ring per subject, strengths / gaps / « où je perds des points », filters (subject, course with its note, difficulty, status, search), cards with the figure as thumbnail, difficulty bars, progress bar and note.
 - Next: feed `profil_eleve` (`a_faire`) and the free-mode tutor with these exercise gaps, and the J+7 memory with the similar exercises done alone.
+
+## Mode libre : la banque, jamais un exercice inventé (06/12/2026)
+
+Demande de l'utilisateur : le tuteur (DeepSeek) n'invente plus d'exercice. Il choisit.
+
+- « un exercice », « un exercice comme le bac », « entraîne-moi », « تمرين » → un exercice de la partie Exercices, choisi
+  dans la liste du tour (`services/banque_exercices.py`, `<exercice>ID</exercice>`). Il s'ouvre en grand dans la séance
+  (`ExercicePage` avec `id` + `onFermer`) : mêmes aides, mêmes résultats, donc marqué fait dans la partie Exercices.
+  À la fermeture, l'élève dit « J'ai fini l'exercice » et le tuteur reçoit son résultat (`resume_resultat`).
+- « un exercice DU bac », « type bac », « sujet national » → un vrai exercice du national câblé sur la compétence
+  (`<exam_exercise>`, `examens_cablage`).
+- Rien dans la banque : vrai exercice du national, sinon « pas encore d'exercice prêt » ; la demande est notée dans
+  `data/banque_exercices_manques.jsonl` pour que l'équipe écrive l'exercice.
+- Choix : compétence du tour d'abord (`data/banque_exercices/cablage.json`, ids du cours), pas encore réussi d'abord,
+  niveau selon l'état de la compétence (non acquise → facile, partielle → moyen, acquise → supérieur). Un exercice
+  dont l'audit est « bloquant » n'est jamais servi (`docs/audit-exercices.md`).
+- Chaque réponse notée entre dans le suivi des acquis (`banque_exercices.evenements_acquis`, appelé par
+  `POST /exercices/resultat`) ; les actions « exercice » du profil portent l'exercice à ouvrir ; le tableau de bord et la
+  partie Exercices affichent compétences acquises et exercices conseillés (`BilanExercices.tsx`).
+- Les nouveaux exercices « comme le bac » s'écrivent HORS LIGNE par l'équipe (skill `exercices`), sur les compétences
+  du national sans exercice (`manques` / `peu_couverts` du câblage), vérifiés indépendamment, puis câblés.

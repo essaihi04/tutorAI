@@ -60,6 +60,8 @@ BALISES: tuple[str, ...] = (
     "prerequis",
     # `montrer` (04/12/2026) : le tuteur choisit dans la banque la figure à ouvrir (services/banque.py).
     "montrer",
+    # `exercice` (06/12/2026) : le tuteur choisit dans la banque d'exercices celui à ouvrir (services/banque_exercices.py).
+    "exercice",
     # `suite` (04/12/2026) : la réponse a une partie suivante ; l'élève l'obtient par le bouton « Suite ».
     "suite",
 )

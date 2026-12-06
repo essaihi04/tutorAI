@@ -97,6 +97,7 @@ def profil(student_id: str) -> dict[str, Any]:
             actions.append({"type": "cours", "priorite": 3, "cours": cle, "titre_cours": t.get("titre", ""),
                             "diapo": prochaine, "vu_pourcent": t["vu_pourcent"], "derniere": (st or {}).get("derniere")})
     methodes = methodes_par_matiere(student_id)
+    _joindre_exercices(student_id, actions)
     # même priorité : le cours travaillé le plus récemment d'abord (il est encore frais)
     actions.sort(key=lambda a: (a["priorite"], -_horodatage(a.get("derniere"))))
     return {
@@ -107,6 +108,23 @@ def profil(student_id: str) -> dict[str, Any]:
         "a_faire": actions[:MAX_ACTIONS],
         "methodes": methodes,
     }
+
+
+def _joindre_exercices(student_id: str, actions: list[dict]) -> None:
+    """06/12/2026 : chaque action « exercice » porte l'exercice de la banque à ouvrir sur sa compétence (le meilleur
+    pas encore réussi, au niveau de l'état de la compétence). Sans exercice câblé : l'action reste sans `exercice`."""
+    try:
+        from app.services import banque_exercices
+        st = banque_exercices.statuts(student_id)
+        for a in actions:
+            if a["type"] != "exercice":
+                continue
+            it = banque_exercices.pour_competence(student_id, f"{a['cours']}/{a['competence']}", a.get("statut", ""), st)
+            if it:
+                a["exercice"] = {"id": it["id"], "titre": it["titre"], "niveau": it["niveau"],
+                                 "statut": (st.get(it["id"]) or {}).get("statut", "a_faire")}
+    except Exception:  # noqa: BLE001 — le profil reste juste sans la banque
+        pass
 
 
 MATIERES = ("maths", "pc", "svt")
@@ -164,6 +182,8 @@ def bloc_prompt(p: dict, max_car: int = 2500) -> str:
                 quoi = f"reprendre « {a['titre_cours']} » à la diapositive « {a['diapo']['titre']} » (vu {a['vu_pourcent']} %)"
             else:
                 quoi = f"{a['label']} ({a['titre_cours']})"
+                if a.get("exercice"):
+                    quoi += f", exercice de la banque : {a['exercice']['id']}"
                 if a.get("methode"):
                     quoi += f", à reprendre avec {a['methode'][0]}"
             lignes.append(f"{i}. {noms[a['type']]} : {quoi}.")

@@ -35,7 +35,17 @@ async def enregistrer_resultat(body: ResultatQuestion, student: dict = Depends(g
     e["pertes"] = [str(p)[:160] for p in e["pertes"]]
     e["note"] = min(e["note"], e["sur"]) if e["sur"] else e["note"]
     rx.enregistrer(str(student["id"]), e)
-    return {"ok": True}
+    # 06/12/2026 : la réponse entre aussi dans le suivi des acquis, sous les compétences du cours que la question
+    # entraîne (câblage de la banque d'exercices) : profil de l'élève, lacunes, tableau de bord, mode libre.
+    acquis = 0
+    try:
+        from app.services import banque_exercices, suivi_acquis
+        for ev in banque_exercices.evenements_acquis(e):
+            suivi_acquis.enregistrer(str(student["id"]), ev)
+            acquis += 1
+    except Exception:  # noqa: BLE001 — le résultat de l'exercice est gardé même si le suivi échoue
+        pass
+    return {"ok": True, "acquis": acquis}
 
 
 @router.get("/progression")

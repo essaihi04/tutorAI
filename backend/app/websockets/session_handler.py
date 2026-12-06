@@ -87,7 +87,7 @@ _PARLE_DE_L_EXAMEN = re.compile(
     r"\b(questions?|exercices?|examen|exam|documents?|doc|sujet|corrig\w*|r[ée]ponse|bar[èe]me|q\s?\d)\b"
     r"|سؤال|السؤال|الأسئلة|تمرين|التمرين|الوثيقة|وثيقة|الامتحان|امتحان|الجواب|التصحيح", re.IGNORECASE)
 
-_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer', 'suite')
+_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer', 'suite', 'exercice')
 
 # Le LLM emballe souvent la balise dans du gras (« **<ui>… »). Une fois le
 # bloc retiré, ces marqueurs restent seuls sur leur ligne dans le chat.
@@ -2165,6 +2165,53 @@ class SessionHandler:
             _safe_log(f"[Banque] bloc non construit : {e}")
             return ""
 
+    def _bloc_banque_exercices(self) -> str:
+        """06/12/2026 : les exercices de la banque (partie Exercices) proposés au tuteur pour CE tour. Il n'en invente
+        plus : il choisit (<exercice>ID</exercice>) ou ouvre un vrai sujet du national (<exam_exercise>)."""
+        try:
+            from app.services import banque, banque_exercices, fiche_libre, suivi_acquis
+            demande = self._derniere_demande()
+            comp = getattr(self, "_competence_du_tour", None)
+            etat = (getattr(self, "_etat_du_tour", None) or {}).get("statut", "")
+            statuts = banque_exercices.statuts(str(self.student_id))
+            matiere = (comp or {}).get("matiere") or banque.matiere_de(str(self._detect_subject_from_text(demande) or ""))
+            choisis = banque_exercices.candidats(
+                competence=banque.cle_competence(comp), cours=(comp or {}).get("deck_id", ""),
+                matiere={"maths": "mathematiques", "pc": "physique"}.get(matiere, matiere),
+                demande=f"{demande} {(comp or {}).get('label', '')}", etat_competence=etat, deja_faits=statuts)
+            self._exercices_proposes = [c["id"] for c in choisis]
+            entrainement = banque_exercices.demande_d_entrainement(demande)
+            self._demande_entrainement = entrainement
+            fini = None
+            ouvert = getattr(self, "_exercice_ouvert", None)
+            if ouvert:
+                fini = banque_exercices.resume_resultat(str(self.student_id), ouvert)
+                if fini:
+                    self._exercice_ouvert = None      # dit une fois au tuteur
+            if entrainement and not choisis:
+                banque_exercices.noter_manque(demande, banque.cle_competence(comp), str(matiere or ""))
+            if not (choisis or entrainement or fini):
+                return ""
+            _safe_log(f"[Exercices] {len(choisis)} proposé(s) : {[c['id'] for c in choisis]}"
+                      f"{' — demande d entraînement' if entrainement else ''}")
+            return banque_exercices.bloc_prompt(choisis, statuts, entrainement, fini)
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Exercices] bloc non construit : {e}")
+            return ""
+
+    async def _ouvrir_exercice_de_la_banque(self, ident: str) -> bool:
+        """Ouvre dans la séance l'exercice choisi : la même page que la partie Exercices (résultats, marqué fait)."""
+        from app.services import banque_exercices
+        it = banque_exercices.retrouver(ident, getattr(self, "_exercices_proposes", []))
+        if not it or not it.get("servable"):
+            _safe_log(f"[Exercices] identifiant inconnu ou écarté : {ident!r}")
+            return False
+        await self.websocket.send_json({"type": "ouvrir_exercice", "exercice": {
+            "id": it["id"], "titre": it["titre"], "niveau": it["niveau"], "cours_titre": it["cours_titre"]}})
+        self._exercice_ouvert = it["id"]
+        _safe_log(f"[Exercices] ouvert : {it['id']} ({it['niveau']}) — {it['titre'][:60]}")
+        return True
+
     async def _fermer_examen_passe(self, exam_context: bool) -> None:
         """Nouvelle notion, nouvelle page (05/12/2026, demande de l'utilisateur).
 
@@ -2350,10 +2397,9 @@ class SessionHandler:
             bloc = carte_national.bloc_prompt(str(comp.get("deck_id") or ""), texte, cids)
             if bloc:
                 self._carte_du_tour = (str(comp.get("deck_id") or ""), cids)
-                creer = not comp_examen and carte_national.demande_de_creation(self._derniere_demande())
-                if creer:
-                    # 06/12/2026 : « donne-moi un exercice comme le bac » → il le crée sur un vrai modèle du national
-                    bloc += carte_national.bloc_creation(str(comp.get("deck_id") or ""), texte, cids)
+                # 06/12/2026 (soir, l'utilisateur) : le tuteur ne crée plus d'exercice « comme le bac ». La demande
+                # va à la banque d'exercices (_bloc_banque_exercices) ; un vrai sujet, à <exam_exercise>.
+                creer = False
                 _safe_log(f"[Carte national] {comp.get('deck_id')} : {', '.join(cids)}{' — exercice type bac à créer' if creer else ''}")
             return bloc
         except Exception as e:  # noqa: BLE001
@@ -2669,7 +2715,7 @@ class SessionHandler:
             if self.session_mode == "libre":
                 # (04/12/2026) La préparation du tour (demande, compétence, cours, cadre, méthode qui marche), puis
                 # la banque : les deux en dernier, juste avant que le modèle écrive.
-                for bloc in (self._bloc_preparation(), self._bloc_banque()):
+                for bloc in (self._bloc_preparation(), self._bloc_banque(), self._bloc_banque_exercices()):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
                 from app.services.fiche_libre import RAPPEL_FINAL
@@ -5782,6 +5828,21 @@ RÈGLES :
                 if premier:
                     _safe_log(f"[Banque] promesse sans <montrer> : ouverture de {premier}")
                     banque_ouverte = await self._ouvrir_de_la_banque(premier)
+            from app.services import banque_exercices
+            choix_ex = banque_exercices.lire_choix(ai_response)
+            exercice_ouvert = False
+            if choix_ex:
+                exercice_ouvert = await self._ouvrir_exercice_de_la_banque(choix_ex)
+            if (not exercice_ouvert and getattr(self, "_demande_entrainement", False)
+                    and "<exam_exercise>" not in (ai_response or "") and getattr(self, "_exercices_proposes", None)
+                    and not exam_context):
+                # il demandait un exercice, le tuteur l'annonce sans balise (ou avec un identifiant inventé) :
+                # le premier de la banque pour CE tour s'ouvre, jamais un exercice écrit au tableau
+                _safe_log("[Exercices] demande d'entraînement sans <exercice> valide : premier de la banque")
+                exercice_ouvert = await self._ouvrir_exercice_de_la_banque(self._exercices_proposes[0])
+            self._demande_entrainement = False
+            if exercice_ouvert:
+                banque_ouverte = True
             if banque_ouverte:
                 # La figure choisie EST le tableau de ce tour : un <ui> écrit en plus l'effacerait.
                 suppress_whiteboard = True
