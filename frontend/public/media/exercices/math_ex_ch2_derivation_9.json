@@ -1,0 +1,1649 @@
+{
+  "id": "math_ex_ch2_derivation_9",
+  "type": "exercice",
+  "version": 1,
+  "status": "published",
+  "matiere": "mathematiques",
+  "chapitre": "derivation_etude_fonctions",
+  "cours": "math_ch2_derivation_etude_fonctions",
+  "titre": "Une courbe, deux asymptotes et une tangente : positions et encadrement",
+  "niveau": "difficile",
+  "duree_min": 45,
+  "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre ou d'une série).",
+  "competences": [
+    "Limite par la quantité conjuguée ; asymptote horizontale",
+    "Asymptote oblique d'une fonction avec racine",
+    "Position relative par le signe d'une différence",
+    "Dérivée d'une racine ; sens de variation",
+    "Tangente ; position par rapport à la tangente (carrés de deux positifs)",
+    "Encadrer f(x) − (ax + b)"
+  ],
+  "enonce": {
+    "intro": "On considère la fonction f définie sur ℝ par f(x) = x + √(x² + 3), (C) sa courbe représentative dans un repère orthonormé (O, i⃗, j⃗), (Δ) la droite d'équation y = 2x et (T) la tangente à (C) au point A d'abscisse 1.",
+    "intro_dit": "دابا نقراو l'énoncé. f معرفة على R: f de x égale x plus racine de x carré plus trois. C هي la courbe ديالها، delta هي la droite y égale deux x، و T هي la tangente ف النقطة A اللي l'abscisse ديالها un.",
+    "figures": [
+      {
+        "type": "courbe",
+        "titre": "Allure de (C), de (Δ) et de (T)",
+        "axes": {
+          "x": {
+            "min": -6,
+            "max": 4,
+            "nom": "x",
+            "graduations": [
+              -5,
+              -4,
+              -3,
+              -2,
+              -1,
+              1,
+              2,
+              3
+            ]
+          },
+          "y": {
+            "min": -1,
+            "max": 9,
+            "nom": "y",
+            "graduations": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          }
+        },
+        "legende": "Allure de (C), de la droite (Δ) : y = 2x et de la tangente (T) au point d'abscisse 1 (pointillés) ; les positions sont à démontrer.",
+        "elements": [
+          {
+            "f": "courbe",
+            "expr": "x+sqrt(x^2+3)",
+            "de": -6,
+            "a": 4,
+            "couleur": "cyan",
+            "texte": "(C)",
+            "texte_x": 3,
+            "pos": "no"
+          },
+          {
+            "f": "courbe",
+            "expr": "2*x",
+            "de": -0.5,
+            "a": 4,
+            "couleur": "orange",
+            "trait": "pointille",
+            "texte": "(Δ)",
+            "texte_x": 3.6,
+            "pos": "se"
+          },
+          {
+            "f": "courbe",
+            "expr": "1.5*x+1.5",
+            "de": -3,
+            "a": 4,
+            "couleur": "violet",
+            "trait": "pointille",
+            "texte": "(T)",
+            "texte_x": -2.5,
+            "pos": "no"
+          },
+          {
+            "f": "point",
+            "at": [
+              1,
+              3
+            ],
+            "couleur": "jaune",
+            "t": "A",
+            "pos": "no"
+          }
+        ]
+      }
+    ],
+    "donnees": [
+      "f(x) = x + √(x² + 3), x ∈ ℝ",
+      "(Δ) : y = 2x",
+      "(T) : tangente à (C) au point A d'abscisse 1"
+    ],
+    "questions": [
+      {
+        "id": "1",
+        "texte": "Vérifier que pour tout x ∈ ℝ : f(x) = 3/(√(x² + 3) − x), puis calculer lim f(x) quand x → −∞ et interpréter géométriquement le résultat.",
+        "texte_dit": "السؤال un: تحقق بلي لكل x من R، f de x égale trois، sur، racine de x carré plus trois، moins x. ومن بعد حسب la limite ديال f ف moins l'infini، و interpréter géométriquement.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "√(x² + 3) > √(x²) = |x| ≥ x, donc √(x² + 3) − x > 0 ; f(x) = (√(x² + 3) + x)(√(x² + 3) − x)/(√(x² + 3) − x) = (x² + 3 − x²)/(√(x² + 3) − x) = 3/(√(x² + 3) − x). Quand x → −∞ : √(x² + 3) → +∞ et −x → +∞, donc lim f(x) = 0. La droite d'équation y = 0 (l'axe des abscisses) est une asymptote horizontale à (C) au voisinage de −∞."
+        },
+        "clavier": {
+          "aides": [
+            "√(x² + 3) > |x|",
+            "√(x² + 3) − x > 0",
+            "quantité conjuguée",
+            "(a + b)(a − b) = a² − b²",
+            "x² + 3 − x²",
+            "−x → +∞",
+            "lim f(x) = 0",
+            "asymptote horizontale",
+            "y = 0",
+            "au voisinage de −∞"
+          ],
+          "pieges": [
+            "forme ∞ − ∞ donc lim = 0",
+            "asymptote verticale x = 0",
+            "lim f(x) = −∞"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "En −∞, x → −∞ et √(x² + 3) → +∞ : forme indéterminée. Multiplie et divise par la quantité conjuguée √(x² + 3) − x (qui n'est jamais nulle : pourquoi ?).",
+            "dit": "ف moins l'infini، forme indéterminée. ضرب وقسم على la quantité conjuguée، racine de x carré plus trois moins x. علاش عمرها ما كتساوي zéro؟"
+          },
+          {
+            "texte": "En haut : (√(x² + 3))² − x² = 3. En bas, les deux termes tendent vers +∞. Si f(x) tend vers un nombre b, la droite y = b est asymptote horizontale.",
+            "dit": "الفوق: x carré plus trois moins x carré، égale trois. التحت كيمشي ل plus l'infini. ويلا f كتمشي ل عدد b، la droite y égale b، asymptote horizontale."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "1 : √(x² + 3) > |x| ≥ x, donc √(x² + 3) − x > 0",
+              "mot": "ديما positif"
+            },
+            {
+              "texte": "f(x) = (√(x² + 3) + x)(√(x² + 3) − x)/(√(x² + 3) − x) = 3/(√(x² + 3) − x)",
+              "mot": "la quantité conjuguée"
+            },
+            {
+              "texte": "x → −∞ : √(x² + 3) − x → +∞, donc lim f(x) = 0",
+              "mot": "la limite égale zéro"
+            },
+            {
+              "texte": "la droite d'équation y = 0 est une asymptote horizontale à (C) au voisinage de −∞",
+              "mot": "asymptote horizontale"
+            }
+          ],
+          "parole": "السؤال un. racine de x carré plus trois، كبر من la valeur absolue ديال x، إذن racine de x carré plus trois moins x، ديما positif، ماشي zéro. كنضربو وكنقسمو على la quantité conjuguée: الفوق كيولي x carré plus trois moins x carré، يعني trois. إذن f de x égale trois، sur، racine de x carré plus trois moins x. ف moins l'infini، التحت كيمشي ل plus l'infini، إذن la limite égale zéro. التفسير: la droite y égale zéro، est une asymptote horizontale à la courbe، au voisinage de moins l'infini."
+        },
+        "explication": "ex_d9_1",
+        "facile": "fa_d9_1",
+        "points": 0.75
+      },
+      {
+        "id": "2",
+        "texte": "Montrer que pour tout x ∈ ℝ : f(x) − 2x = 3/(√(x² + 3) + x), puis que la droite (Δ) d'équation y = 2x est une asymptote oblique à (C) au voisinage de +∞.",
+        "texte_dit": "السؤال deux: بين بلي لكل x، f de x moins deux x، égale trois، sur، racine de x carré plus trois، plus x. ومن بعد بين بلي la droite delta، y égale deux x، asymptote oblique، au voisinage de plus l'infini.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "√(x² + 3) > |x| ≥ −x, donc √(x² + 3) + x > 0. f(x) − 2x = √(x² + 3) − x = (x² + 3 − x²)/(√(x² + 3) + x) = 3/(√(x² + 3) + x). Quand x → +∞ : √(x² + 3) + x → +∞, donc lim [f(x) − 2x] = 0 : (Δ) : y = 2x est une asymptote oblique à (C) au voisinage de +∞."
+        },
+        "clavier": {
+          "aides": [
+            "f(x) − 2x = √(x² + 3) − x",
+            "√(x² + 3) + x > 0",
+            "quantité conjuguée",
+            "x² + 3 − x² = 3",
+            "lim [f(x) − 2x] = 0",
+            "asymptote oblique",
+            "(Δ) : y = 2x",
+            "au voisinage de +∞",
+            "donc"
+          ],
+          "pieges": [
+            "lim f(x)/x = 2 suffit",
+            "asymptote en −∞",
+            "y = x"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "f(x) − 2x = √(x² + 3) − x : encore une forme ∞ − ∞ en +∞. Utilise l'autre quantité conjuguée √(x² + 3) + x.",
+            "dit": "f de x moins deux x، égale racine de x carré plus trois moins x. حتى هي forme indéterminée ف plus l'infini. خدم بالـ quantité conjuguée الأخرى، racine plus x."
+          },
+          {
+            "texte": "Le haut vaut 3, le bas tend vers +∞ : la différence tend vers 0. Écris la phrase avec l'équation et le voisinage.",
+            "dit": "الفوق trois، والتحت كيمشي ل plus l'infini: الفرق كيمشي ل zéro. كتب الجملة مع l'équation و le voisinage."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "2 : √(x² + 3) > |x| ≥ −x, donc √(x² + 3) + x > 0",
+              "mot": "ديما positif"
+            },
+            {
+              "texte": "f(x) − 2x = √(x² + 3) − x = (x² + 3 − x²)/(√(x² + 3) + x) = 3/(√(x² + 3) + x)",
+              "mot": "trois، sur"
+            },
+            {
+              "texte": "x → +∞ : √(x² + 3) + x → +∞, donc lim [f(x) − 2x] = 0",
+              "mot": "كيمشي ل zéro"
+            },
+            {
+              "texte": "(Δ) : y = 2x est une asymptote oblique à (C) au voisinage de +∞",
+              "mot": "asymptote oblique"
+            }
+          ],
+          "parole": "السؤال deux. هاد المرة، racine de x carré plus trois، plus x، ديما positif. f de x moins deux x، égale racine de x carré plus trois moins x. كنضربو وكنقسمو على la quantité conjuguée، racine plus x: كنلقاو trois، sur، racine de x carré plus trois، plus x. ف plus l'infini، التحت كيمشي ل plus l'infini، والفرق كيمشي ل zéro. إذن la droite delta، y égale deux x، asymptote oblique، au voisinage de plus l'infini."
+        },
+        "explication": "ex_d9_2",
+        "facile": "fa_d9_2",
+        "points": 0.75
+      },
+      {
+        "id": "3",
+        "texte": "Étudier la position relative de (C) et de (Δ), puis la position de (C) par rapport à l'axe des abscisses.",
+        "texte_dit": "السؤال trois: درس la position relative ديال la courbe و delta، ومن بعد la position ديال la courbe بالنسبة ل l'axe des abscisses.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "D'après la question 2, f(x) − 2x = 3/(√(x² + 3) + x) > 0 pour tout x : (C) est strictement au-dessus de (Δ) sur ℝ. D'après la question 1, f(x) = 3/(√(x² + 3) − x) > 0 pour tout x : (C) est strictement au-dessus de l'axe des abscisses sur ℝ."
+        },
+        "clavier": {
+          "aides": [
+            "f(x) − 2x > 0",
+            "f(x) > 0",
+            "pour tout x ∈ ℝ",
+            "d'après la question 2",
+            "d'après la question 1",
+            "(C) au-dessus de (Δ)",
+            "au-dessus de l'axe des abscisses",
+            "numérateur et dénominateur positifs"
+          ],
+          "pieges": [
+            "(C) coupe (Δ) en 0",
+            "en dessous sur ]−∞ ; 0[",
+            "f(x) − 2x → 0 donc confondues"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Les écritures des questions 1 et 2 sont des fractions : quel est le signe du numérateur 3 et des dénominateurs ?",
+            "dit": "الكتابات ديال السؤال un و deux، fractions. شنو le signe ديال trois، و ديال les dénominateurs؟"
+          },
+          {
+            "texte": "Une différence toujours positive : la courbe est au-dessus sur tout ℝ, sans point commun.",
+            "dit": "فرق ديما positif: la courbe الفوق على R كاملة، بلا حتى نقطة مشتركة."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "3 : f(x) − 2x = 3/(√(x² + 3) + x) > 0 pour tout x ∈ ℝ",
+              "mot": "الفرق ديما positif"
+            },
+            {
+              "texte": "donc (C) est strictement au-dessus de (Δ) sur ℝ",
+              "mot": "au-dessus de delta"
+            },
+            {
+              "texte": "f(x) = 3/(√(x² + 3) − x) > 0 : (C) est au-dessus de l'axe des abscisses sur ℝ",
+              "mot": "l'axe des abscisses"
+            }
+          ],
+          "parole": "السؤال trois. الفرق ديما positif: trois positif، و le dénominateur positif. إذن la courbe au-dessus de delta sur R كاملة. و f de x حتى هي positif: إذن la courbe au-dessus de l'axe des abscisses."
+        },
+        "explication": "ex_d9_3",
+        "facile": "fa_d9_3",
+        "points": 0.5
+      },
+      {
+        "id": "4",
+        "texte": "Montrer que pour tout x ∈ ℝ : f′(x) = f(x)/√(x² + 3), puis en déduire que f est strictement croissante sur ℝ.",
+        "texte_dit": "السؤال quatre: بين بلي f prime de x égale f de x، sur، racine de x carré plus trois. ومن بعد استنتج بلي f strictement croissante sur R.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "x² + 3 > 0, donc f est dérivable sur ℝ et f′(x) = 1 + 2x/(2√(x² + 3)) = 1 + x/√(x² + 3) = (√(x² + 3) + x)/√(x² + 3) = f(x)/√(x² + 3). Comme f(x) > 0 (question 3) et √(x² + 3) > 0, f′(x) > 0 : f est strictement croissante sur ℝ."
+        },
+        "clavier": {
+          "aides": [
+            "(√u)′ = u′/(2√u)",
+            "u = x² + 3 > 0",
+            "1 + x/√(x² + 3)",
+            "même dénominateur",
+            "f(x) > 0",
+            "√(x² + 3) > 0",
+            "f′(x) > 0",
+            "strictement croissante"
+          ],
+          "pieges": [
+            "(√u)′ = 1/(2√u)",
+            "f′(x) = 1 + 2x",
+            "croissante car f(x) > 0"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Dérive √(x² + 3) avec (√u)′ = u′/(2√u), u = x² + 3 > 0 sur ℝ.",
+            "dit": "derive racine de x carré plus trois ب la formule: u prime، sur، deux racine de u، مع u égale x carré plus trois."
+          },
+          {
+            "texte": "Mets 1 + x/√(x² + 3) au même dénominateur : le numérateur est √(x² + 3) + x = f(x). Son signe est connu (question 3).",
+            "dit": "حط un plus x sur racine على نفس le dénominateur: الفوق هو racine de x carré plus trois plus x، يعني f de x. le signe ديالو عرفناه فالسؤال trois."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "4 : f est dérivable sur ℝ (x² + 3 > 0) et f′(x) = 1 + 2x/(2√(x² + 3))",
+              "mot": "la dérivée ديال la racine"
+            },
+            {
+              "texte": "= (√(x² + 3) + x)/√(x² + 3) = f(x)/√(x² + 3)",
+              "mot": "f de x، sur"
+            },
+            {
+              "texte": "f(x) > 0 et √(x² + 3) > 0, donc f′(x) > 0 : f est strictement croissante sur ℝ",
+              "mot": "strictement croissante"
+            }
+          ],
+          "parole": "السؤال quatre. x carré plus trois positif، إذن f dérivable. la dérivée ديال la racine: u prime، sur، deux racine de u، يعني x sur racine de x carré plus trois. f prime de x égale un plus هادشي. على نفس le dénominateur، الفوق هو racine plus x، يعني f de x. إذن f prime de x égale f de x، sur، racine de x carré plus trois. f de x positif و la racine positif: f prime positif، و f strictement croissante."
+        },
+        "explication": "ex_d9_4",
+        "facile": "fa_d9_4",
+        "points": 0.5
+      },
+      {
+        "id": "5",
+        "texte": "Écrire l'équation de la tangente (T) à (C) au point A d'abscisse 1.",
+        "texte_dit": "السؤال cinq: كتب l'équation ديال la tangente T ف النقطة A، اللي l'abscisse ديالها un.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "f(1) = 1 + √4 = 3 ; f′(1) = f(1)/√4 = 3/2 ; (T) : y = f′(1)(x − 1) + f(1) = (3/2)(x − 1) + 3, soit (T) : y = (3/2)x + 3/2."
+        },
+        "clavier": {
+          "aides": [
+            "f(1) = 1 + √4",
+            "f′(1) = f(1)/√4",
+            "y = f′(1)(x − 1) + f(1)",
+            "(3/2)(x − 1) + 3",
+            "(T) : y =",
+            "A(1 ; 3)",
+            "donc"
+          ],
+          "pieges": [
+            "(T) : y = (3/2)x + 3",
+            "f′(1) = 1/2",
+            "y = f(1)(x − 1) + f′(1)"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Calcule f(1) et f′(1) avec l'écriture f′(x) = f(x)/√(x² + 3) de la question 4.",
+            "dit": "حسب f de un، و f prime de un، بالكتابة ديال السؤال quatre."
+          },
+          {
+            "texte": "Puis (T) : y = f′(1)(x − 1) + f(1), et développe.",
+            "dit": "ومن بعد: y égale f prime de un، fois x moins un، plus f de un. ودير le développement."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "5 : f(1) = 1 + √4 = 3 et f′(1) = 3/√4 = 3/2",
+              "mot": "f de un égale un plus racine de quatre"
+            },
+            {
+              "texte": "(T) : y = (3/2)(x − 1) + 3",
+              "mot": "la formule"
+            },
+            {
+              "texte": "donc (T) : y = (3/2)x + 3/2",
+              "mot": "trois demis x، plus trois demis"
+            }
+          ],
+          "parole": "السؤال cinq. f de un égale un plus racine de quatre، يعني trois. f prime de un égale trois sur deux. la formule: y égale trois demis، fois x moins un، plus trois. إذن la tangente: y égale trois demis x، plus trois demis."
+        },
+        "explication": "ex_d9_5",
+        "facile": "fa_d9_5",
+        "points": 0.5
+      },
+      {
+        "id": "6",
+        "texte": "Vérifier que pour tout x ∈ ℝ : (x² + 3) − ((x + 3)/2)² = 3(x − 1)²/4. En déduire la position relative de (C) et de (T) (on distinguera x < −3 et x ≥ −3).",
+        "texte_dit": "السؤال six: تحقق بلي x carré plus trois، moins، x plus trois sur deux au carré، égale trois، x moins un au carré، sur quatre. ومن بعد استنتج la position relative ديال la courbe و la tangente T. فرق بين x صغر من moins trois، و x كبر من moins trois.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "(x² + 3) − (x² + 6x + 9)/4 = (3x² − 6x + 3)/4 = 3(x − 1)²/4. f(x) − ((3/2)x + 3/2) = √(x² + 3) − (x + 3)/2. Si x < −3 : (x + 3)/2 < 0 < √(x² + 3), la différence est > 0. Si x ≥ −3 : les deux nombres sont positifs, donc la différence a le signe de (x² + 3) − ((x + 3)/2)² = 3(x − 1)²/4 ≥ 0, nulle seulement en x = 1. Donc (C) est au-dessus de (T) sur ℝ, et (C) et (T) n'ont que le point A(1 ; 3) en commun."
+        },
+        "clavier": {
+          "aides": [
+            "f(x) − y = √(x² + 3) − (x + 3)/2",
+            "si x < −3",
+            "si x ≥ −3",
+            "deux nombres positifs",
+            "comparer leurs carrés",
+            "3(x − 1)²/4 ≥ 0",
+            "nulle seulement en x = 1",
+            "(C) au-dessus de (T)",
+            "seul point commun A(1 ; 3)",
+            "donc"
+          ],
+          "pieges": [
+            "(C) strictement au-dessus de (T) sur ℝ",
+            "(C) traverse (T) en A",
+            "√a − b a le signe de a − b"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "f(x) − ((3/2)x + 3/2) = √(x² + 3) − (x + 3)/2. Si (x + 3)/2 est négatif, le signe est évident.",
+            "dit": "الفرق هو racine de x carré plus trois، moins، x plus trois sur deux. يلا x plus trois sur deux négatif، le signe واضح."
+          },
+          {
+            "texte": "Si a ≥ 0 et b ≥ 0, a − b a le signe de a² − b² (car a − b = (a² − b²)/(a + b)). Ici a² − b² = 3(x − 1)²/4 : un carré, nul en 1.",
+            "dit": "يلا a و b positifs، a moins b عندو le signe ديال a carré moins b carré. هنا كيعطي trois، x moins un au carré، sur quatre: carré، كيساوي zéro غير ف un."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "6 : (x² + 3) − (x² + 6x + 9)/4 = (3x² − 6x + 3)/4 = 3(x − 1)²/4",
+              "mot": "trois، x moins un au carré"
+            },
+            {
+              "texte": "f(x) − ((3/2)x + 3/2) = √(x² + 3) − (x + 3)/2",
+              "mot": "الفرق"
+            },
+            {
+              "texte": "si x < −3 : (x + 3)/2 < 0 < √(x² + 3), la différence est > 0",
+              "mot": "قبل moins trois"
+            },
+            {
+              "texte": "si x ≥ −3 : deux nombres positifs, la différence a le signe de 3(x − 1)²/4 ≥ 0, nulle seulement en 1",
+              "mot": "deux nombres positifs"
+            },
+            {
+              "texte": "donc (C) est au-dessus de (T) sur ℝ, avec un seul point commun A(1 ; 3)",
+              "mot": "au-dessus de la tangente"
+            }
+          ],
+          "parole": "السؤال six. x carré plus trois، moins، x carré plus six x plus neuf sur quatre، كتعطي trois x carré moins six x plus trois، sur quatre، يعني trois، x moins un au carré، sur quatre. الفرق بين la courbe و la tangente هو racine de x carré plus trois، moins، x plus trois sur deux. قبل moins trois، الجزء الثاني négatif، إذن الفرق positif. من بعد moins trois، deux nombres positifs: كنقارنو les carrés، والفرق ديال les carrés هو trois، x moins un au carré، sur quatre، positif، و zéro غير ف un. إذن la courbe au-dessus de la tangente sur R، و النقطة المشتركة الوحيدة هي A."
+        },
+        "explication": "ex_d9_6",
+        "facile": "fa_d9_6",
+        "points": 1
+      },
+      {
+        "id": "7",
+        "texte": "Montrer que pour tout x ∈ [1 ; +∞[ : 0 < f(x) − 2x ≤ 1. Interpréter ce résultat pour les courbes.",
+        "texte_dit": "السؤال sept: بين بلي لكل x من un حتى plus l'infini: zéro صغر من f de x moins deux x، و هادا inférieur ou égal à un. فسر هاد النتيجة.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "Pour x ≥ 1 : √(x² + 3) ≥ √4 = 2 et x ≥ 1, donc √(x² + 3) + x ≥ 3 > 0 ; ainsi 0 < 3/(√(x² + 3) + x) ≤ 3/3 = 1, c'est-à-dire 0 < f(x) − 2x ≤ 1 (égalité en x = 1). Sur [1 ; +∞[, (C) est au-dessus de (Δ) et l'écart vertical entre (C) et (Δ) ne dépasse pas 1."
+        },
+        "clavier": {
+          "aides": [
+            "x ≥ 1",
+            "√(x² + 3) ≥ 2",
+            "√(x² + 3) + x ≥ 3",
+            "minorer le dénominateur",
+            "1/a ≤ 1/3",
+            "f(x) − 2x = 3/(√(x² + 3) + x)",
+            "égalité en x = 1",
+            "l'écart vertical",
+            "ne dépasse pas 1"
+          ],
+          "pieges": [
+            "0 < f(x) − 2x < 1",
+            "√(x² + 3) ≥ 3",
+            "majorer le dénominateur"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Pars de l'écriture de la question 2 : f(x) − 2x = 3/(√(x² + 3) + x). Pour x ≥ 1, minore le dénominateur.",
+            "dit": "بدا من الكتابة ديال السؤال deux. لكل x كبر من un، صغر le dénominateur، يعني لقا ليه minorant."
+          },
+          {
+            "texte": "Un dénominateur plus grand donne une fraction plus petite : 3/(√(x² + 3) + x) ≤ 3/3. Attention, en x = 1 il y a égalité : ≤, pas <.",
+            "dit": "dénominateur كبير كيعطي fraction صغيرة. رد البال: ف x égale un كاين égalité، إذن inférieur ou égal، ماشي strictement."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "7 : x ≥ 1 : √(x² + 3) ≥ 2 et x ≥ 1, donc √(x² + 3) + x ≥ 3",
+              "mot": "le dénominateur كبر من trois"
+            },
+            {
+              "texte": "0 < 3/(√(x² + 3) + x) ≤ 3/3 = 1",
+              "mot": "inférieur ou égal à un"
+            },
+            {
+              "texte": "donc 0 < f(x) − 2x ≤ 1 (égalité en x = 1)",
+              "mot": "égalité ف un"
+            },
+            {
+              "texte": "sur [1 ; +∞[, (C) est au-dessus de (Δ), à une distance verticale au plus 1",
+              "mot": "au plus un"
+            }
+          ],
+          "parole": "السؤال sept. لكل x كبر من un: racine de x carré plus trois كبر من deux، و x كبر من un، إذن le dénominateur كبر من trois. كنقلبو: الفرق inférieur ou égal à trois sur trois، يعني inférieur ou égal à un، و égalité ف un. وهو positif. التفسير: على هاد l'intervalle، la courbe فوق delta، والمسافة العمودية بيناتهم au plus un."
+        },
+        "explication": "ex_d9_7",
+        "facile": "fa_d9_7",
+        "points": 0.5
+      }
+    ]
+  },
+  "explication": {
+    "activities": [
+      {
+        "id": "explication",
+        "title": "Explication animée",
+        "slides": [
+          {
+            "id": "ex_d9_1",
+            "slide_type": "simulation",
+            "title": "Question 1 : une asymptote horizontale",
+            "screen_content": {
+              "lead": "lim f(x) = b en l'infini : la droite y = b est asymptote horizontale."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/branches.html?vue=horizontale",
+              "caption": "Un point M part vers la droite sur la courbe de 1/(x − 2) + 1"
+            },
+            "speech_text": {
+              "mixed": "شوف هاد l'exemple ديال الدرس: la courbe ديال un sur x moins deux، plus un، و la droite y égale un. النقطة M كتمشي لليمين. l'écart بين la courbe و la droite كيذوب. la limite égale un، إذن la droite y égale un، asymptote horizontale. فالتمرين ديالك: ف moins l'infini، بعد la quantité conjuguée، f de x égale trois sur un nombre كيكبر بلا حد، إذن la limite zéro، و l'asymptote هي y égale zéro."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "f(x) = 3/(√(x² + 3) − x) → 0 en −∞",
+                  "mot": "فالتمرين ديالك"
+                },
+                {
+                  "texte": "y = 0 asymptote horizontale au voisinage de −∞",
+                  "mot": "و l'asymptote هي y égale zéro"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف هاد l'exemple",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "droite_tracee"
+                  }
+                },
+                {
+                  "mot": "النقطة M كتمشي",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "m_part"
+                  }
+                },
+                {
+                  "mot": "كيذوب",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "ecart_fond"
+                  }
+                },
+                {
+                  "mot": "la limite égale un",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "limite_ecrite"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                },
+                {
+                  "mot": "و l'asymptote هي y égale zéro",
+                  "cible": "centre:1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_d9_2",
+            "slide_type": "simulation",
+            "title": "Question 2 : la différence tend vers 0",
+            "screen_content": {
+              "lead": "f(x) − (ax + b) → 0 en +∞ : asymptote oblique y = ax + b."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/calculs.html?vue=bi7",
+              "caption": "La méthode écrite au tableau sur (x² − 2x + 2)/(x − 1)"
+            },
+            "speech_text": {
+              "mixed": "نشوفو la méthode: f de x égale x moins un، plus un sur x moins un. الفرق: f de x moins، x moins un، égale un sur x moins un. la limite ديالو ف plus l'infini égale zéro: asymptote oblique. limite وحدة كافية. فالتمرين ديالك: الفرق هو racine de x carré plus trois moins x، و ب la quantité conjuguée كيولي trois sur racine plus x."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "f(x) − 2x = 3/(√(x² + 3) + x) → 0",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "نشوفو la méthode",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "enonce"
+                  }
+                },
+                {
+                  "mot": "الفرق",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "difference"
+                  }
+                },
+                {
+                  "mot": "la limite ديالو",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "limite"
+                  }
+                },
+                {
+                  "mot": "asymptote oblique",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "conclusion"
+                  }
+                },
+                {
+                  "mot": "limite وحدة كافية",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "remarque"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_d9_3",
+            "slide_type": "simulation",
+            "title": "Question 3 : une différence toujours positive",
+            "screen_content": {
+              "lead": "f(x) − y > 0 pour tout x : la courbe est au-dessus partout."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/position.html?vue=ecart",
+              "caption": "Un segment entre (Δ) et la courbe de 2x + 1 + 1/x"
+            },
+            "speech_text": {
+              "mixed": "شوف l'exemple: الفرق un sur x. ف x égale un، القطعة خضرا: la courbe الفوق. ف x égale moins un، القطعة حمرا: la courbe التحت. le tableau كيعطي la position. فالتمرين ديالك ما كاينش أحمر: الفرق trois sur un nombre positif، ديما positif، إذن la courbe ديما فوق delta."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "3/(√(x² + 3) + x) > 0 : (C) au-dessus de (Δ) sur ℝ",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف l'exemple",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "droite_tracee"
+                  }
+                },
+                {
+                  "mot": "القطعة خضرا",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "ecart_positif"
+                  }
+                },
+                {
+                  "mot": "القطعة حمرا",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "ecart_negatif"
+                  }
+                },
+                {
+                  "mot": "le tableau",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "tableau_rempli"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_d9_4",
+            "slide_type": "simulation",
+            "title": "Question 4 : f′ positive, f monte",
+            "screen_content": {
+              "lead": "f′ > 0 sur un intervalle : f y est strictement croissante."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/variations.html?vue=glisse",
+              "caption": "La tangente glisse sur la courbe de x³ − 3x"
+            },
+            "speech_text": {
+              "mixed": "شوف النقطة P على la courbe ديال x puissance trois moins trois x. ملي la tangente مايلة للفوق، f prime positif و la courbe طالعة. ملي مايلة للتحت، f prime négatif و la courbe هابطة. le tableau كيتعمر بهاد les signes. فالتمرين ديالك: f prime égale f de x sur la racine، والجوج positifs، إذن f prime ديما positif، و f strictement croissante sur R."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "f′(x) = f(x)/√(x² + 3) > 0",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف النقطة P",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "courbe_tracee"
+                  }
+                },
+                {
+                  "mot": "ملي la tangente مايلة للفوق",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "monte"
+                  }
+                },
+                {
+                  "mot": "ملي مايلة للتحت",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "descend"
+                  }
+                },
+                {
+                  "mot": "le tableau كيتعمر",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "tableau_complet"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_d9_5",
+            "slide_type": "simulation",
+            "title": "Question 5 : l'équation de la tangente",
+            "screen_content": {
+              "lead": "(T) : y = f′(a)(x − a) + f(a)."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/secante.html?vue=equation",
+              "caption": "La tangente en un point A de la courbe de x + 1/x"
+            },
+            "speech_text": {
+              "mixed": "شوف la courbe، والنقطة A اللي فيها la tangente. la pente ديال la tangente هي f prime de a. la formule: y égale f prime de a، fois x moins a، plus f de a. قريب من A، la courbe كتختلط مع la tangente ديالها. فالتمرين ديالك: a égale un، f de un égale trois، و f prime de un égale trois demis."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "(T) : y = (3/2)(x − 1) + 3 = (3/2)x + 3/2",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف la courbe",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "point_contact"
+                  }
+                },
+                {
+                  "mot": "la pente ديال la tangente",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "pente_tangente"
+                  }
+                },
+                {
+                  "mot": "la formule",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "equation_generale"
+                  }
+                },
+                {
+                  "mot": "قريب من A",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "se_confond"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_d9_6",
+            "slide_type": "simulation",
+            "title": "Question 6 : la courbe au-dessus de sa tangente",
+            "screen_content": {
+              "lead": "Pour comparer deux nombres positifs, on compare leurs carrés."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/concavite.html?vue=roule",
+              "caption": "La tangente roule sur la courbe de x³ − 3x"
+            },
+            "speech_text": {
+              "mixed": "شوف la tangente كتمشي على la courbe. قبل zéro، la courbe تحت la tangente. ف zéro كتقطعها. من بعد zéro، la courbe فوق la tangente ديالها. فالتمرين ديالك la courbe فوق la tangente T. ولكن ما كنستعملوش f seconde: كنقارنو deux nombres positifs ب les carrés ديالهم. والفرق ديال les carrés هو trois، x moins un au carré، sur quatre، zéro غير ف un."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "√(x² + 3) − (x + 3)/2 : signe de 3(x − 1)²/4 si x ≥ −3",
+                  "mot": "ب les carrés ديالهم"
+                },
+                {
+                  "texte": "(C) au-dessus de (T), contact seulement en A(1 ; 3)",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف la tangente",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "courbe_sous_tangente"
+                  }
+                },
+                {
+                  "mot": "ف zéro كتقطعها",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "tangente_traverse"
+                  }
+                },
+                {
+                  "mot": "من بعد zéro",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "courbe_au_dessus"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:1"
+                },
+                {
+                  "mot": "ب les carrés ديالهم",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_d9_7",
+            "slide_type": "simulation",
+            "title": "Question 7 : minorer le dénominateur",
+            "screen_content": {
+              "lead": "Un dénominateur plus grand donne une fraction plus petite."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/suites-tableau/calculs.html?vue=c5",
+              "caption": "La méthode « minorer le dénominateur » écrite au tableau"
+            },
+            "speech_text": {
+              "mixed": "شوف la méthode فهاد l'exemple ديال les suites: une fraction، و le dénominateur ديالها كبر من cinq. إذن un sur le dénominateur صغر من un sur cinq. هادي هي: minorer le dénominateur باش نصغرو la fraction. فالتمرين ديالك: لكل x كبر من un، le dénominateur كبر من trois، إذن الفرق inférieur ou égal à un."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "√(x² + 3) + x ≥ 3 ⇒ 3/(√(x² + 3) + x) ≤ 1",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف la méthode",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "enonce"
+                  }
+                },
+                {
+                  "mot": "le dénominateur ديالها كبر",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "methode1"
+                  }
+                },
+                {
+                  "mot": "صغر من un sur cinq",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "minorer"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "facile": {
+    "activities": [
+      {
+        "id": "facile",
+        "title": "Plus facile, pour s'entraîner",
+        "slides": [
+          {
+            "id": "fa_d9_1",
+            "slide_type": "exercise",
+            "title": "Plus facile : la quantité conjuguée",
+            "screen_content": {
+              "lead": "(√(x² + 3) + x)(√(x² + 3) − x) = …"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "نتمرنو: شنو كيعطي le produit ديال la racine مع la quantité conjuguée؟"
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "(√(x² + 3) + x)(√(x² + 3) − x) = …",
+              "options": [
+                "3",
+                "2x² + 3",
+                "x² + 3 − x"
+              ],
+              "correct": 0,
+              "enonce_dit": "racine plus x، fois، racine moins x، égale ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! a carré moins b carré: x carré plus trois moins x carré، égale trois.",
+                      "ecrit": "Juste : (a + b)(a − b) = a² − b² = x² + 3 − x² = 3."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. a carré moins b carré، ماشي a carré plus b carré. عاود اختار.",
+                      "ecrit": "C'est a² − b², pas a² + b². Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: trois.",
+                      "ecrit": "Réponse : 3."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن x خاصو يتربع: a carré moins b carré. عاود اختار.",
+                      "ecrit": "b = x doit être élevé au carré. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: trois.",
+                      "ecrit": "Réponse : 3."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fa_d9_2",
+            "slide_type": "exercise",
+            "title": "Plus facile : vrai ou faux",
+            "screen_content": {
+              "lead": "f(x) − 2x = √(x² + 3) − x."
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل: صحيح ولا غالط؟"
+            },
+            "exercises": [
+              {
+                "type": "vrai_faux",
+                "prompt": "Vrai ou faux ?",
+                "statements": [
+                  {
+                    "text": "√(x² + 3) + x est strictement positif pour tout réel x.",
+                    "correct": true,
+                    "explanation": "√(x² + 3) > |x| ≥ −x."
+                  },
+                  {
+                    "text": "lim [f(x) − 2x] = 0 en +∞ montre que y = 2x est asymptote oblique au voisinage de +∞.",
+                    "correct": true,
+                    "explanation": "C'est la définition de l'asymptote oblique."
+                  },
+                  {
+                    "text": "(Δ) : y = 2x est aussi asymptote oblique au voisinage de −∞.",
+                    "correct": false,
+                    "explanation": "En −∞, f(x) → 0 : c'est y = 0 qui est asymptote."
+                  }
+                ]
+              }
+            ],
+            "concentration": {
+              "demarrer": "reset"
+            }
+          },
+          {
+            "id": "fa_d9_3",
+            "slide_type": "exercise",
+            "title": "Plus facile : le signe de la différence",
+            "screen_content": {
+              "lead": "Pour tout x, f(x) − 2x = 3/(√(x² + 3) + x) avec √(x² + 3) + x > 0. Donc (C) est…"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل على le signe."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "Pour tout x, f(x) − 2x = 3/(√(x² + 3) + x) avec √(x² + 3) + x > 0. Donc (C) est…",
+              "options": [
+                "au-dessus de (Δ) sur ℝ",
+                "en dessous de (Δ) sur ℝ",
+                "au-dessus seulement pour x > 0"
+              ],
+              "correct": 0,
+              "enonce_dit": "la différence est positive pour tout x. Donc la courbe est ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! fraction ديال deux nombres positifs، الفرق positif ديما.",
+                      "ecrit": "Juste : la différence est positive pour tout x."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. trois positif و le dénominateur positif: le signe ديال الفرق؟ عاود اختار.",
+                      "ecrit": "3 > 0 et le dénominateur > 0 : quel signe ? Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: au-dessus sur R.",
+                      "ecrit": "Réponse : au-dessus de (Δ) sur ℝ."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن le dénominateur positif حتى ف x négatif. عاود اختار.",
+                      "ecrit": "Le dénominateur est positif même pour x < 0. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: au-dessus sur R كاملة.",
+                      "ecrit": "Réponse : au-dessus de (Δ) sur ℝ."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fa_d9_4",
+            "slide_type": "exercise",
+            "title": "Plus facile : dériver une racine",
+            "screen_content": {
+              "lead": "La dérivée de √(x² + 3) est…"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل: la dérivée ديال la racine."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "La dérivée de √(x² + 3) est…",
+              "options": [
+                "x/√(x² + 3)",
+                "1/(2√(x² + 3))",
+                "2x/√(x² + 3)"
+              ],
+              "correct": 0,
+              "enonce_dit": "la dérivée de racine de x carré plus trois est ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! u prime، deux x، sur deux racine de u: x sur racine.",
+                      "ecrit": "Juste : 2x/(2√(x² + 3)) = x/√(x² + 3)."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. نسيتي u prime فالفوق. عاود اختار.",
+                      "ecrit": "Tu as oublié u′ = 2x en haut. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: x sur racine de x carré plus trois.",
+                      "ecrit": "Réponse : x/√(x² + 3)."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن نسيتي deux فالتحت. عاود اختار.",
+                      "ecrit": "Tu as oublié le 2 du bas : (√u)′ = u′/(2√u). Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: x sur racine.",
+                      "ecrit": "Réponse : x/√(x² + 3)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fa_d9_5",
+            "slide_type": "exercise",
+            "title": "Plus facile : la tangente en 1",
+            "screen_content": {
+              "lead": "f(1) = 3 et f′(1) = 3/2. La tangente en A(1 ; 3) est…"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل على la tangente."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "f(1) = 3 et f′(1) = 3/2. La tangente en A(1 ; 3) est…",
+              "options": [
+                "y = (3/2)x + 3/2",
+                "y = (3/2)x + 3",
+                "y = 3x + 3/2"
+              ],
+              "correct": 0,
+              "enonce_dit": "la tangente en A est ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! trois demis، fois x moins un، plus trois: trois demis x plus trois demis.",
+                      "ecrit": "Juste : (3/2)(x − 1) + 3 = (3/2)x + 3/2."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. نسيتي moins un ف x moins un. عاود اختار.",
+                      "ecrit": "Tu as oublié le « − 1 » de (x − 1). Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: y égale trois demis x plus trois demis.",
+                      "ecrit": "Réponse : y = (3/2)x + 3/2."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن بدلتي f de un و f prime de un. la pente هي f prime. عاود اختار.",
+                      "ecrit": "La pente est f′(1), pas f(1). Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: y égale trois demis x plus trois demis.",
+                      "ecrit": "Réponse : y = (3/2)x + 3/2."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fa_d9_6",
+            "slide_type": "exercise",
+            "title": "Plus facile : comparer avec les carrés",
+            "screen_content": {
+              "lead": "a et b sont deux nombres positifs."
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل: صحيح ولا غالط؟"
+            },
+            "exercises": [
+              {
+                "type": "vrai_faux",
+                "prompt": "Vrai ou faux ?",
+                "statements": [
+                  {
+                    "text": "Si a ≥ 0 et b ≥ 0, alors a − b a le même signe que a² − b².",
+                    "correct": true,
+                    "explanation": "a − b = (a² − b²)/(a + b), et a + b > 0 (sauf a = b = 0)."
+                  },
+                  {
+                    "text": "Si b < 0, alors √(x² + 3) − b est positif.",
+                    "correct": true,
+                    "explanation": "Une racine moins un négatif : une somme de positifs."
+                  },
+                  {
+                    "text": "3(x − 1)²/4 ≥ 0 veut dire que (C) coupe (T) en deux points.",
+                    "correct": false,
+                    "explanation": "Le carré est nul seulement en x = 1 : un seul point commun, A."
+                  }
+                ]
+              }
+            ],
+            "concentration": {
+              "demarrer": "reset"
+            }
+          },
+          {
+            "id": "fa_d9_7",
+            "slide_type": "exercise",
+            "title": "Plus facile : grand dénominateur, petite fraction",
+            "screen_content": {
+              "lead": "Si D ≥ 3, alors 3/D est…"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل: minorer le dénominateur."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "Si D ≥ 3, alors 3/D est…",
+              "options": [
+                "≤ 1",
+                "≥ 1",
+                "≤ 3"
+              ],
+              "correct": 0,
+              "enonce_dit": "si D est plus grand que trois، trois sur D est ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! dénominateur كبر من trois، la fraction صغر من trois sur trois، يعني un.",
+                      "ecrit": "Juste : D ≥ 3 ⇒ 3/D ≤ 3/3 = 1."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. ملي le dénominateur كيكبر، la fraction كتصغر. عاود اختار.",
+                      "ecrit": "Quand le dénominateur grandit, la fraction diminue. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: inférieur ou égal à un.",
+                      "ecrit": "Réponse : 3/D ≤ 1."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! صحيح، ولكن ماشي الأدق: trois sur trois égale un. عاود اختار.",
+                      "ecrit": "Vrai mais pas le meilleur : 3/3 = 1. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: inférieur ou égal à un.",
+                      "ecrit": "Réponse : 3/D ≤ 1."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "similaire": {
+    "id": "math_ex_ch2_derivation_9_b",
+    "titre": "Même exercice, autres données",
+    "enonce": {
+      "intro": "On considère la fonction g définie sur ℝ par g(x) = x + √(x² + 8), (C′) sa courbe, (Δ) la droite d'équation y = 2x et (T′) la tangente à (C′) au point A d'abscisse 1.",
+      "intro_dit": "نفس التمرين، بدالة أخرى: g de x égale x plus racine de x carré plus huit.",
+      "figures": [
+        {
+          "type": "courbe",
+          "titre": "Allure de (C′), de (Δ) et de (T′)",
+          "axes": {
+            "x": {
+              "min": -6,
+              "max": 4,
+              "nom": "x",
+              "graduations": [
+                -5,
+                -4,
+                -3,
+                -2,
+                -1,
+                1,
+                2,
+                3
+              ]
+            },
+            "y": {
+              "min": -1,
+              "max": 9,
+              "nom": "y",
+              "graduations": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          },
+          "legende": "Allure de (C′), de la droite (Δ) : y = 2x et de la tangente (T) au point d'abscisse 1 (pointillés) ; les positions sont à démontrer.",
+          "elements": [
+            {
+              "f": "courbe",
+              "expr": "x+sqrt(x^2+8)",
+              "de": -6,
+              "a": 4,
+              "couleur": "cyan",
+              "texte": "(C′)",
+              "texte_x": 3,
+              "pos": "no"
+            },
+            {
+              "f": "courbe",
+              "expr": "2*x",
+              "de": -0.5,
+              "a": 4,
+              "couleur": "orange",
+              "trait": "pointille",
+              "texte": "(Δ)",
+              "texte_x": 3.6,
+              "pos": "se"
+            },
+            {
+              "f": "courbe",
+              "expr": "4/3*x+8/3",
+              "de": -3,
+              "a": 4,
+              "couleur": "violet",
+              "trait": "pointille",
+              "texte": "(T)",
+              "texte_x": -2.5,
+              "pos": "no"
+            },
+            {
+              "f": "point",
+              "at": [
+                1,
+                4
+              ],
+              "couleur": "jaune",
+              "t": "A",
+              "pos": "no"
+            }
+          ]
+        }
+      ],
+      "donnees": [
+        "g(x) = x + √(x² + 8), x ∈ ℝ",
+        "(Δ) : y = 2x",
+        "(T′) : tangente à (C′) au point A d'abscisse 1"
+      ],
+      "questions": [
+        {
+          "id": "1",
+          "texte": "Vérifier que g(x) = 8/(√(x² + 8) − x), puis calculer lim g(x) quand x → −∞ et interpréter.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "√(x² + 8) − x > 0 ; g(x) = (x² + 8 − x²)/(√(x² + 8) − x) = 8/(√(x² + 8) − x) → 0 en −∞ : la droite d'équation y = 0 est asymptote horizontale à (C′) au voisinage de −∞."
+          },
+          "clavier": {
+            "aides": [
+              "quantité conjuguée",
+              "lim g(x) = 0",
+              "y = 0"
+            ],
+            "pieges": [
+              "asymptote verticale"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "1 : g(x) = 8/(√(x² + 8) − x), lim g(x) = 0 en −∞",
+                "mot": "la limite égale zéro"
+              },
+              {
+                "texte": "y = 0 est asymptote horizontale à (C′) au voisinage de −∞",
+                "mot": "asymptote horizontale"
+              }
+            ],
+            "parole": "ب la quantité conjuguée، g de x égale huit sur racine moins x، و la limite égale zéro ف moins l'infini: asymptote horizontale، y égale zéro."
+          },
+          "points": 0.75
+        },
+        {
+          "id": "2",
+          "texte": "Montrer que g(x) − 2x = 8/(√(x² + 8) + x), puis que (Δ) est asymptote oblique à (C′) au voisinage de +∞.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "g(x) − 2x = √(x² + 8) − x = 8/(√(x² + 8) + x) → 0 en +∞ : (Δ) : y = 2x est asymptote oblique à (C′) au voisinage de +∞."
+          },
+          "clavier": {
+            "aides": [
+              "√(x² + 8) + x > 0",
+              "lim [g(x) − 2x] = 0"
+            ],
+            "pieges": [
+              "y = x"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "2 : g(x) − 2x = 8/(√(x² + 8) + x) → 0 en +∞",
+                "mot": "كيمشي ل zéro"
+              },
+              {
+                "texte": "(Δ) : y = 2x asymptote oblique au voisinage de +∞",
+                "mot": "asymptote oblique"
+              }
+            ],
+            "parole": "الفرق huit sur racine plus x، كيمشي ل zéro ف plus l'infini: delta asymptote oblique."
+          },
+          "points": 0.75
+        },
+        {
+          "id": "3",
+          "texte": "Étudier la position relative de (C′) et de (Δ), puis de (C′) et de l'axe des abscisses.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "g(x) − 2x > 0 et g(x) > 0 pour tout x : (C′) est au-dessus de (Δ) et au-dessus de l'axe des abscisses sur ℝ."
+          },
+          "clavier": {
+            "aides": [
+              "g(x) − 2x > 0",
+              "g(x) > 0"
+            ],
+            "pieges": [
+              "(C′) coupe (Δ)"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "3 : g(x) − 2x > 0 et g(x) > 0 : (C′) au-dessus de (Δ) et de l'axe des abscisses",
+                "mot": "au-dessus"
+              }
+            ],
+            "parole": "الفرق positif و g positif: la courbe au-dessus de delta، و au-dessus de l'axe des abscisses."
+          },
+          "points": 0.5
+        },
+        {
+          "id": "4",
+          "texte": "Montrer que g′(x) = g(x)/√(x² + 8) et en déduire que g est strictement croissante sur ℝ.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "g′(x) = 1 + x/√(x² + 8) = (√(x² + 8) + x)/√(x² + 8) = g(x)/√(x² + 8) > 0 : g est strictement croissante sur ℝ."
+          },
+          "clavier": {
+            "aides": [
+              "(√u)′ = u′/(2√u)",
+              "g(x) > 0"
+            ],
+            "pieges": [
+              "g′(x) = 1 + 2x"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "4 : g′(x) = 1 + x/√(x² + 8) = g(x)/√(x² + 8) > 0",
+                "mot": "g prime de x"
+              },
+              {
+                "texte": "g est strictement croissante sur ℝ",
+                "mot": "strictement croissante"
+              }
+            ],
+            "parole": "g prime de x égale g de x sur la racine، positif: g strictement croissante."
+          },
+          "points": 0.5
+        },
+        {
+          "id": "5",
+          "texte": "Écrire l'équation de la tangente (T′) à (C′) au point d'abscisse 1.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "g(1) = 1 + 3 = 4 ; g′(1) = 4/3 ; (T′) : y = (4/3)(x − 1) + 4 = (4/3)x + 8/3."
+          },
+          "clavier": {
+            "aides": [
+              "g(1) = 4",
+              "g′(1) = 4/3"
+            ],
+            "pieges": [
+              "y = (4/3)x + 4"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "5 : g(1) = 4, g′(1) = 4/3 ; (T′) : y = (4/3)x + 8/3",
+                "mot": "quatre tiers x"
+              }
+            ],
+            "parole": "g de un égale quatre، g prime de un égale quatre tiers: y égale quatre tiers x، plus huit tiers."
+          },
+          "points": 0.5
+        },
+        {
+          "id": "6",
+          "texte": "Vérifier que (x² + 8) − ((x + 8)/3)² = 8(x − 1)²/9, puis étudier la position relative de (C′) et de (T′).",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "(x² + 8) − (x² + 16x + 64)/9 = (8x² − 16x + 8)/9 = 8(x − 1)²/9 ; g(x) − ((4/3)x + 8/3) = √(x² + 8) − (x + 8)/3 : > 0 si x < −8, et du signe de 8(x − 1)²/9 ≥ 0 si x ≥ −8. Donc (C′) est au-dessus de (T′) sur ℝ, avec un seul point commun A(1 ; 4)."
+          },
+          "clavier": {
+            "aides": [
+              "si x < −8",
+              "si x ≥ −8",
+              "8(x − 1)²/9 ≥ 0"
+            ],
+            "pieges": [
+              "(C′) traverse (T′)"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "6 : (x² + 8) − ((x + 8)/3)² = 8(x − 1)²/9",
+                "mot": "huit، x moins un au carré"
+              },
+              {
+                "texte": "(C′) au-dessus de (T′) sur ℝ, seul point commun A(1 ; 4)",
+                "mot": "au-dessus de la tangente"
+              }
+            ],
+            "parole": "الفرق ديال les carrés هو huit، x moins un au carré، sur neuf. la courbe au-dessus de la tangente، و A هي النقطة المشتركة الوحيدة."
+          },
+          "points": 1
+        },
+        {
+          "id": "7",
+          "texte": "Montrer que pour tout x ∈ [1 ; +∞[ : 0 < g(x) − 2x ≤ 2.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "x ≥ 1 : √(x² + 8) ≥ 3 et x ≥ 1, donc √(x² + 8) + x ≥ 4 ; 0 < 8/(√(x² + 8) + x) ≤ 8/4 = 2 : 0 < g(x) − 2x ≤ 2 (égalité en x = 1)."
+          },
+          "clavier": {
+            "aides": [
+              "√(x² + 8) + x ≥ 4",
+              "8/4 = 2"
+            ],
+            "pieges": [
+              "0 < g(x) − 2x < 2"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "7 : x ≥ 1 : √(x² + 8) + x ≥ 4, donc 0 < g(x) − 2x ≤ 2",
+                "mot": "inférieur ou égal à deux"
+              }
+            ],
+            "parole": "لكل x كبر من un، le dénominateur كبر من quatre، إذن الفرق inférieur ou égal à deux، و positif."
+          },
+          "points": 0.5
+        }
+      ]
+    }
+  }
+}

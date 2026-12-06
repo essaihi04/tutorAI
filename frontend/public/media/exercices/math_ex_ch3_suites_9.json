@@ -1,0 +1,1628 @@
+{
+  "id": "math_ex_ch3_suites_9",
+  "type": "exercice",
+  "version": 1,
+  "status": "published",
+  "matiere": "mathematiques",
+  "chapitre": "suites_definition",
+  "cours": "math_ch3_suites_numeriques",
+  "titre": "Suite uₙ₊₁ = f(uₙ) décroissante : étude de f, limite et vitesse",
+  "niveau": "difficile",
+  "duree_min": 40,
+  "origine": "Exercice original écrit pour Moalim (ni sujet du national, ni copie d'un livre ou d'une série).",
+  "competences": [
+    "Calculer un terme de uₙ₊₁ = f(uₙ)",
+    "Étudier f pour trouver l'intervalle où elle est croissante",
+    "Démontrer une minoration par récurrence",
+    "Monotonie par le signe de f(x) − x",
+    "Convergence et limite par f(ℓ) = ℓ",
+    "Majorer uₙ − ℓ par une suite géométrique et conclure"
+  ],
+  "enonce": {
+    "intro": "Soit f la fonction définie sur ]0 ; +∞[ par f(x) = (x² + 4)/(2x), (C_f) sa courbe et (Δ) la droite d'équation y = x. On considère la suite (uₙ) définie par u₀ = 5 et uₙ₊₁ = f(uₙ) pour tout entier naturel n.",
+    "intro_dit": "دابا نقراو l'énoncé. f معرفة على zéro، plus l'infini: f de x égale x carré plus quatre، sur deux x. la suite: u zéro égale cinq، و u n plus un égale f de u n.",
+    "figures": [
+      {
+        "type": "courbe",
+        "titre": "La courbe de f, la droite y = x et les premiers termes",
+        "axes": {
+          "x": {
+            "min": 0,
+            "max": 6,
+            "nom": "x",
+            "graduations": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "y": {
+            "min": 0,
+            "max": 6,
+            "nom": "y",
+            "graduations": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "legende": "Les termes u₀, u₁, u₂ placés sur l'axe des abscisses : l'escalier descend (conjecture à démontrer).",
+        "ratio": 0.8,
+        "elements": [
+          {
+            "f": "courbe",
+            "expr": "(x^2+4)/(2*x)",
+            "de": 0.6,
+            "a": 6,
+            "couleur": "cyan",
+            "texte": "(C_f)",
+            "texte_x": 0.9,
+            "pos": "ne"
+          },
+          {
+            "f": "courbe",
+            "expr": "x",
+            "de": 0,
+            "a": 6,
+            "couleur": "blanc",
+            "texte": "(Δ) : y = x",
+            "texte_x": 5.6,
+            "pos": "se"
+          },
+          {
+            "f": "ligne",
+            "pts": [
+              [
+                5.0,
+                0
+              ],
+              [
+                5.0,
+                2.9
+              ],
+              [
+                2.9,
+                2.9
+              ],
+              [
+                2.9,
+                2.14
+              ],
+              [
+                2.14,
+                2.14
+              ],
+              [
+                2.14,
+                2.005
+              ],
+              [
+                2.005,
+                2.005
+              ]
+            ],
+            "couleur": "jaune"
+          },
+          {
+            "f": "point",
+            "at": [
+              5.0,
+              0
+            ],
+            "couleur": "orange",
+            "t": "u₀",
+            "pos": "s"
+          },
+          {
+            "f": "ligne",
+            "pts": [
+              [
+                2.9,
+                2.9
+              ],
+              [
+                2.9,
+                0
+              ]
+            ],
+            "trait": "pointille",
+            "couleur": "faible"
+          },
+          {
+            "f": "point",
+            "at": [
+              2.9,
+              0
+            ],
+            "couleur": "orange",
+            "t": "u₁",
+            "pos": "s"
+          },
+          {
+            "f": "ligne",
+            "pts": [
+              [
+                2.14,
+                2.14
+              ],
+              [
+                2.14,
+                0
+              ]
+            ],
+            "trait": "pointille",
+            "couleur": "faible"
+          },
+          {
+            "f": "point",
+            "at": [
+              2.14,
+              0
+            ],
+            "couleur": "orange",
+            "t": "u₂",
+            "pos": "s"
+          }
+        ]
+      }
+    ],
+    "donnees": [
+      "f(x) = (x² + 4)/(2x), x > 0",
+      "u₀ = 5 ; uₙ₊₁ = f(uₙ)",
+      "(Δ) : y = x"
+    ],
+    "questions": [
+      {
+        "id": "1",
+        "texte": "Calculer u₁.",
+        "texte_dit": "السؤال un: حسب u un.",
+        "reponse": {
+          "type": "valeur",
+          "grandeur": "u₁",
+          "valeur": 2.9,
+          "tolerance": 0.001,
+          "attendu": "u₁ = f(u₀) = (5² + 4)/(2 × 5) = 29/10 = 2,9"
+        },
+        "clavier": {
+          "aides": [
+            "u₁ = f(u₀)",
+            "u₀ = 5",
+            "(5² + 4)/(2 × 5)",
+            "29/10",
+            "f(x) = (x² + 4)/(2x)",
+            "on remplace x par 5",
+            "=",
+            "virgule"
+          ],
+          "pieges": [
+            "u₁ = 29/5",
+            "u₁ = 5,8",
+            "u₁ = f(1)"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "u₁ = f(u₀) : remplace x par u₀ = 5.",
+            "dit": "u un égale f de u zéro: عوض x ب cinq."
+          },
+          {
+            "texte": "En haut 5² + 4 = 29, en bas 2 × 5 = 10.",
+            "dit": "الفوق vingt-neuf، والتحت dix."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "1 : u₁ = f(5) = (25 + 4)/10",
+              "mot": "f de cinq"
+            },
+            {
+              "texte": "= 29/10 = 2,9",
+              "mot": "deux virgule neuf"
+            }
+          ],
+          "parole": "السؤال un. u un égale f de cinq: vingt-cinq plus quatre، sur dix، يعني vingt-neuf sur dix، deux virgule neuf."
+        },
+        "explication": "ex_s9_1",
+        "facile": "fa_s9_1",
+        "points": 0.25
+      },
+      {
+        "id": "2",
+        "texte": "Montrer que pour tout x > 0 : f′(x) = (x² − 4)/(2x²), puis dresser le tableau de variations de f sur ]0 ; +∞[ (on admet que lim f(x) = +∞ quand x → 0⁺ et quand x → +∞).",
+        "texte_dit": "السؤال deux: بين بلي f prime de x égale x carré moins quatre، sur deux x carré. ومن بعد دير le tableau de variations ديال f sur zéro، plus l'infini.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "f(x) = x/2 + 2/x, donc f′(x) = 1/2 − 2/x² = (x² − 4)/(2x²) = (x − 2)(x + 2)/(2x²). Sur ]0 ; +∞[, x + 2 > 0 et 2x² > 0 : f′(x) a le signe de x − 2. f est strictement décroissante sur ]0 ; 2] et strictement croissante sur [2 ; +∞[ ; minimum f(2) = (4 + 4)/4 = 2. Tableau : x : 0, 2, +∞ ; f′ : − 0 + ; f : +∞ ↘ 2 ↗ +∞."
+        },
+        "clavier": {
+          "aides": [
+            "f(x) = x/2 + 2/x",
+            "f′(x) = 1/2 − 2/x²",
+            "(x − 2)(x + 2)",
+            "le signe de x − 2",
+            "décroissante sur ]0 ; 2]",
+            "croissante sur [2 ; +∞[",
+            "minimum f(2) = 2",
+            "+∞ ↘ 2 ↗ +∞"
+          ],
+          "pieges": [
+            "f croissante sur ]0 ; +∞[",
+            "f′(x) = 2x/2",
+            "minimum f(2) = 4"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Écris f(x) = x/2 + 2/x : c'est plus simple à dériver. Puis mets au même dénominateur 2x².",
+            "dit": "كتب f de x égale x sur deux، plus deux sur x: أسهل ف la dérivée. ومن بعد حط على نفس le dénominateur، deux x carré."
+          },
+          {
+            "texte": "x² − 4 = (x − 2)(x + 2), et x + 2 > 0 pour x > 0 : le signe de f′ est celui de x − 2. Calcule f(2).",
+            "dit": "x carré moins quatre، égale x moins deux، fois x plus deux. x plus deux positif: le signe ديال f prime هو ديال x moins deux. حسب f de deux."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "2 : f(x) = x/2 + 2/x, f′(x) = 1/2 − 2/x² = (x² − 4)/(2x²)",
+              "mot": "un demi moins deux sur x carré"
+            },
+            {
+              "texte": "= (x − 2)(x + 2)/(2x²) : sur ]0 ; +∞[, f′(x) a le signe de x − 2",
+              "mot": "le signe ديال x moins deux"
+            },
+            {
+              "texte": "f strictement décroissante sur ]0 ; 2], strictement croissante sur [2 ; +∞[, f(2) = 2",
+              "mot": "f de deux égale deux"
+            },
+            {
+              "texte": "x : 0, 2, +∞ ; f′ : − 0 + ; f : +∞ ↘ 2 ↗ +∞",
+              "mot": "le tableau"
+            }
+          ],
+          "parole": "السؤال deux. f de x égale x sur deux، plus deux sur x. f prime de x égale un demi moins deux sur x carré، يعني x carré moins quatre، sur deux x carré، يعني x moins deux، fois x plus deux، sur deux x carré. x plus deux positif، إذن le signe ديال x moins deux. f décroissante من zéro حتى deux، و croissante من deux حتى plus l'infini. f de deux égale deux، le minimum. le tableau: plus l'infini، هابطة حتى deux، طالعة حتى plus l'infini."
+        },
+        "explication": "ex_s9_2",
+        "facile": "fa_s9_2",
+        "points": 0.75
+      },
+      {
+        "id": "3",
+        "texte": "Montrer par récurrence que pour tout n ∈ ℕ : uₙ > 2.",
+        "texte_dit": "السؤال trois: بين بالـ récurrence بلي لكل n، u n كبر من deux.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "Initialisation : u₀ = 5 > 2. Hérédité : supposons uₙ > 2 ; f est strictement croissante sur [2 ; +∞[, donc f(uₙ) > f(2), soit uₙ₊₁ > 2. Conclusion : pour tout n ∈ ℕ, uₙ > 2."
+        },
+        "clavier": {
+          "aides": [
+            "Initialisation",
+            "u₀ = 5 > 2",
+            "Hérédité",
+            "supposons uₙ > 2",
+            "f strictement croissante sur [2 ; +∞[",
+            "f(uₙ) > f(2)",
+            "f(2) = 2",
+            "Conclusion",
+            "pour tout n ∈ ℕ"
+          ],
+          "pieges": [
+            "f croissante sur ]0 ; +∞[",
+            "uₙ₊₁ ≥ 2 suffit",
+            "f décroissante sur [2 ; +∞["
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Pour l'hérédité, uₙ > 2 : sur quel intervalle travaille-t-on ? Que dit le tableau de la question 2 sur cet intervalle ?",
+            "dit": "فالـ hérédité، u n كبر من deux: فشمن مجال حنا؟ شنو كيقول le tableau ديال السؤال deux على هاد المجال؟"
+          },
+          {
+            "texte": "f est strictement croissante sur [2 ; +∞[ : appliquée à uₙ > 2, elle donne f(uₙ) > f(2) = 2.",
+            "dit": "f strictement croissante sur deux، plus l'infini: u n كبر من deux، كيعطي f de u n كبر من f de deux، يعني deux."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "3 : Initialisation : u₀ = 5 > 2",
+              "mot": "l'initialisation"
+            },
+            {
+              "texte": "Hérédité : si uₙ > 2, comme f est strictement croissante sur [2 ; +∞[, f(uₙ) > f(2) = 2",
+              "mot": "l'hérédité"
+            },
+            {
+              "texte": "soit uₙ₊₁ > 2",
+              "mot": "u n plus un كبر من deux"
+            },
+            {
+              "texte": "Conclusion : pour tout n ∈ ℕ, uₙ > 2",
+              "mot": "la conclusion"
+            }
+          ],
+          "parole": "السؤال trois. l'initialisation: u zéro égale cinq، كبر من deux. l'hérédité: نفرضو u n كبر من deux. f strictement croissante sur deux، plus l'infini، إذن f de u n كبر من f de deux، اللي هو deux. يعني u n plus un كبر من deux. la conclusion: لكل n، u n كبر من deux."
+        },
+        "explication": "ex_s9_3",
+        "facile": "fa_s9_3",
+        "points": 0.5
+      },
+      {
+        "id": "4",
+        "texte": "Montrer que pour tout x > 0 : f(x) − x = (4 − x²)/(2x), puis en déduire que la suite (uₙ) est strictement décroissante.",
+        "texte_dit": "السؤال quatre: بين بلي f de x moins x، égale quatre moins x carré، sur deux x. ومن بعد استنتج بلي la suite strictement décroissante.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "f(x) − x = (x² + 4 − 2x²)/(2x) = (4 − x²)/(2x). Pour tout n : uₙ₊₁ − uₙ = f(uₙ) − uₙ = (2 − uₙ)(2 + uₙ)/(2uₙ) ; uₙ > 2 donc 2 − uₙ < 0, 2 + uₙ > 0 et 2uₙ > 0 : uₙ₊₁ − uₙ < 0. Donc (uₙ) est strictement décroissante."
+        },
+        "clavier": {
+          "aides": [
+            "(x² + 4 − 2x²)/(2x)",
+            "4 − x² = (2 − x)(2 + x)",
+            "uₙ₊₁ − uₙ = f(uₙ) − uₙ",
+            "uₙ > 2",
+            "2 − uₙ < 0",
+            "2 + uₙ > 0",
+            "uₙ₊₁ − uₙ < 0",
+            "strictement décroissante"
+          ],
+          "pieges": [
+            "(x² − 4)/(2x)",
+            "strictement croissante",
+            "2 − uₙ > 0"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Mets f(x) − x au même dénominateur 2x.",
+            "dit": "حط f de x moins x على نفس le dénominateur، deux x."
+          },
+          {
+            "texte": "Factorise 4 − x² = (2 − x)(2 + x) et utilise uₙ > 2 (question 3) pour le signe de uₙ₊₁ − uₙ.",
+            "dit": "factorise quatre moins x carré: deux moins x، fois deux plus x. وخدم ب u n كبر من deux."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "4 : f(x) − x = (x² + 4 − 2x²)/(2x) = (4 − x²)/(2x)",
+              "mot": "نفس le dénominateur"
+            },
+            {
+              "texte": "uₙ₊₁ − uₙ = (2 − uₙ)(2 + uₙ)/(2uₙ)",
+              "mot": "u n plus un moins u n"
+            },
+            {
+              "texte": "uₙ > 2 : 2 − uₙ < 0, 2 + uₙ > 0, 2uₙ > 0, donc uₙ₊₁ − uₙ < 0",
+              "mot": "négatif"
+            },
+            {
+              "texte": "(uₙ) est strictement décroissante",
+              "mot": "strictement décroissante"
+            }
+          ],
+          "parole": "السؤال quatre. على نفس le dénominateur: x carré plus quatre moins deux x carré، sur deux x، يعني quatre moins x carré، sur deux x. دابا u n plus un moins u n، égale deux moins u n، fois deux plus u n، sur deux u n. u n كبر من deux: الأول négatif، والباقي positif. إذن الفرق négatif، و la suite strictement décroissante."
+        },
+        "explication": "ex_s9_4",
+        "facile": "fa_s9_4",
+        "points": 0.5
+      },
+      {
+        "id": "5",
+        "texte": "En déduire que la suite (uₙ) est convergente, puis déterminer sa limite.",
+        "texte_dit": "السؤال cinq: استنتج بلي la suite convergente، ومن بعد حدد la limite ديالها.",
+        "reponse": {
+          "type": "valeur",
+          "grandeur": "lim uₙ",
+          "valeur": 2,
+          "tolerance": 0.001,
+          "attendu": "(uₙ) est décroissante et minorée par 2 : elle converge ; soit ℓ sa limite. f est continue sur I = [2 ; +∞[, f(I) = [2 ; +∞[ ⊂ I et u₀ ∈ I, donc ℓ ∈ I et f(ℓ) = ℓ ⇔ ℓ² + 4 = 2ℓ² ⇔ ℓ² = 4 ⇔ ℓ = 2 ou ℓ = −2 ; −2 ∉ I, donc lim uₙ = 2"
+        },
+        "clavier": {
+          "aides": [
+            "décroissante et minorée",
+            "convergente",
+            "f continue sur I = [2 ; +∞[",
+            "f(I) ⊂ I",
+            "u₀ ∈ I",
+            "f(ℓ) = ℓ",
+            "ℓ² = 4",
+            "−2 ∉ I",
+            "ℓ ∈ [2 ; +∞["
+          ],
+          "pieges": [
+            "lim uₙ = −2",
+            "décroissante donc tend vers −∞",
+            "lim uₙ = 0"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Décroissante et minorée : convergente. Prends I = [2 ; +∞[ : f y est continue et f(I) ⊂ I (tableau de la question 2).",
+            "dit": "décroissante و minorée: convergente. خود I égale deux، plus l'infini: f continue فيه، و l'image ديالو كاينة فيه."
+          },
+          {
+            "texte": "f(ℓ) = ℓ donne ℓ² = 4 : deux solutions. Laquelle est dans I ?",
+            "dit": "f de l égale l، كتعطي l carré égale quatre: deux solutions. شمن وحدة ف I؟"
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "5 : (uₙ) décroissante et minorée par 2 : convergente ; ℓ = lim uₙ",
+              "mot": "décroissante و minorée"
+            },
+            {
+              "texte": "f continue sur I = [2 ; +∞[, f(I) ⊂ I, u₀ ∈ I : ℓ ∈ I et f(ℓ) = ℓ",
+              "mot": "les conditions"
+            },
+            {
+              "texte": "f(ℓ) = ℓ ⇔ ℓ² = 4 ⇔ ℓ = 2 ou ℓ = −2",
+              "mot": "l carré égale quatre"
+            },
+            {
+              "texte": "−2 ∉ I, donc lim uₙ = 2",
+              "mot": "la limite égale deux"
+            }
+          ],
+          "parole": "السؤال cinq. la suite décroissante و minorée par deux: convergente. نسميو la limite l. les conditions: f continue sur deux، plus l'infini، l'image ديالو فيه، و u zéro فيه. إذن f de l égale l: l carré plus quatre، égale deux l carré، يعني l carré égale quatre: deux ولا moins deux. moins deux ماشي ف I. إذن la limite égale deux."
+        },
+        "explication": "ex_s9_5",
+        "facile": "fa_s9_5",
+        "points": 0.75
+      },
+      {
+        "id": "6",
+        "texte": "a) Montrer que pour tout n ∈ ℕ : uₙ₊₁ − 2 = (uₙ − 2)²/(2uₙ), puis que uₙ₊₁ − 2 ≤ (1/2)(uₙ − 2). b) En déduire que pour tout n ∈ ℕ : 0 < uₙ − 2 ≤ 3(1/2)ⁿ, et retrouver la limite de (uₙ).",
+        "texte_dit": "السؤال six. a: بين بلي u n plus un moins deux، égale u n moins deux au carré، sur deux u n، ومن بعد بلي u n plus un moins deux، inférieur ou égal un demi، fois u n moins deux. b: استنتج بلي u n moins deux بين zéro و trois fois un demi puissance n، وعاود لقا la limite.",
+        "reponse": {
+          "type": "phrase",
+          "attendu": "a) uₙ₊₁ − 2 = (uₙ² + 4 − 4uₙ)/(2uₙ) = (uₙ − 2)²/(2uₙ) = (uₙ − 2) × (uₙ − 2)/(2uₙ). Comme 0 < uₙ − 2 < uₙ, on a (uₙ − 2)/(2uₙ) < 1/2, donc uₙ₊₁ − 2 ≤ (1/2)(uₙ − 2). b) Par récurrence : u₀ − 2 = 3 = 3(1/2)⁰ ; si uₙ − 2 ≤ 3(1/2)ⁿ alors uₙ₊₁ − 2 ≤ (1/2) × 3(1/2)ⁿ = 3(1/2)ⁿ⁺¹ ; et uₙ − 2 > 0 (question 3). Comme −1 < 1/2 < 1, lim 3(1/2)ⁿ = 0 : par encadrement, lim (uₙ − 2) = 0, donc lim uₙ = 2."
+        },
+        "clavier": {
+          "aides": [
+            "(uₙ − 2)²/(2uₙ)",
+            "uₙ² − 4uₙ + 4",
+            "0 < uₙ − 2 < uₙ",
+            "(uₙ − 2)/(2uₙ) < 1/2",
+            "par récurrence",
+            "u₀ − 2 = 3",
+            "3(1/2)ⁿ⁺¹",
+            "lim (1/2)ⁿ = 0",
+            "par encadrement",
+            "lim uₙ = 2"
+          ],
+          "pieges": [
+            "(uₙ − 2)/(2uₙ) ≤ 2",
+            "uₙ − 2 ≤ (1/2)ⁿ",
+            "lim (1/2)ⁿ = 1/2"
+          ]
+        },
+        "aides": [
+          {
+            "texte": "Calcule uₙ₊₁ − 2 = f(uₙ) − 2 au même dénominateur : tu dois reconnaître une identité remarquable. Puis écris (uₙ − 2)² = (uₙ − 2) × (uₙ − 2).",
+            "dit": "حسب u n plus un moins deux، على نفس le dénominateur: غادي تلقى identité remarquable. ومن بعد فرق le carré على جوج."
+          },
+          {
+            "texte": "(uₙ − 2)/(2uₙ) < 1/2 car uₙ − 2 < uₙ. Pour b), recolle les inégalités (récurrence), puis utilise lim (1/2)ⁿ = 0.",
+            "dit": "u n moins deux، sur deux u n، صغر من un demi، حيت u n moins deux صغر من u n. ف b، ربط les inégalités ب la récurrence، ومن بعد un demi puissance n كيمشي ل zéro."
+          }
+        ],
+        "correction": {
+          "lignes": [
+            {
+              "texte": "6-a : uₙ₊₁ − 2 = (uₙ² − 4uₙ + 4)/(2uₙ) = (uₙ − 2)²/(2uₙ)",
+              "mot": "identité remarquable"
+            },
+            {
+              "texte": "0 < uₙ − 2 < uₙ, donc (uₙ − 2)/(2uₙ) < 1/2 et uₙ₊₁ − 2 ≤ (1/2)(uₙ − 2)",
+              "mot": "صغر من un demi"
+            },
+            {
+              "texte": "6-b : u₀ − 2 = 3 ; si uₙ − 2 ≤ 3(1/2)ⁿ alors uₙ₊₁ − 2 ≤ 3(1/2)ⁿ⁺¹ ; donc 0 < uₙ − 2 ≤ 3(1/2)ⁿ",
+              "mot": "la récurrence"
+            },
+            {
+              "texte": "−1 < 1/2 < 1 : lim 3(1/2)ⁿ = 0, donc lim uₙ = 2",
+              "mot": "la limite égale deux"
+            }
+          ],
+          "parole": "السؤال six. a: u n plus un moins deux، على نفس le dénominateur، كيعطي u n carré moins quatre u n plus quatre، sur deux u n، يعني identité remarquable: u n moins deux au carré، sur deux u n. و u n moins deux صغر من u n، إذن u n moins deux، sur deux u n، صغر من un demi. b: ب la récurrence: u zéro moins deux égale trois، وكل مرة كنضربو ف un demi. إذن u n moins deux بين zéro و trois fois un demi puissance n. un demi بين moins un و un: un demi puissance n كيمشي ل zéro. إذن la limite égale deux."
+        },
+        "explication": "ex_s9_6",
+        "facile": "fa_s9_6",
+        "points": 1
+      }
+    ]
+  },
+  "explication": {
+    "activities": [
+      {
+        "id": "explication",
+        "title": "Explication animée",
+        "slides": [
+          {
+            "id": "ex_s9_1",
+            "slide_type": "simulation",
+            "title": "Question 1 : la machine f",
+            "screen_content": {
+              "lead": "uₙ₊₁ = f(uₙ) : le terme suivant sort de la machine."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/suites-tableau/axe.html?vue=machine",
+              "caption": "La machine « × ¼ puis + 12 » du cours"
+            },
+            "speech_text": {
+              "mixed": "شوف الماكينة: u n كيدخل، u n plus un كيخرج. كتدخل dix-sept، وكيخرج seize virgule vingt-cinq. ومن بعد الخارج كيرجع يدخل. فالتمرين ديالك الماكينة هي f: كتدخل cinq، وكيخرج vingt-neuf sur dix."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "u₁ = f(5) = 29/10 = 2,9",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف الماكينة",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "machine"
+                  }
+                },
+                {
+                  "mot": "كتدخل dix-sept",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "u1"
+                  }
+                },
+                {
+                  "mot": "ومن بعد الخارج",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "u2_u3"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_s9_2",
+            "slide_type": "simulation",
+            "title": "Question 2 : le signe de f′ donne le tableau",
+            "screen_content": {
+              "lead": "f′ < 0 : f descend ; f′ = 0 : le creux ; f′ > 0 : f monte."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/derivation-tableau/variations.html?vue=glisse",
+              "caption": "La tangente glisse sur une courbe ; le tableau se remplit"
+            },
+            "speech_text": {
+              "mixed": "شوف النقطة P كتزلق على la courbe. ملي la tangente مايلة للتحت، f prime négatif و la courbe هابطة. ف le creux، la tangente horizontale و f prime égale zéro: minimum. من بعد، f prime positif و la courbe طالعة. فالتمرين ديالك: f prime عندو le signe ديال x moins deux: هابطة حتى deux، le minimum f de deux égale deux، ومن بعد طالعة."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "f′(x) = (x − 2)(x + 2)/(2x²) : − sur ]0 ; 2[, + sur ]2 ; +∞[ ; min f(2) = 2",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف النقطة P",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "courbe_tracee"
+                  }
+                },
+                {
+                  "mot": "ملي la tangente مايلة للتحت",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "descend"
+                  }
+                },
+                {
+                  "mot": "ف le creux",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "creux"
+                  }
+                },
+                {
+                  "mot": "من بعد، f prime positif",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "remonte"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_s9_3",
+            "slide_type": "simulation",
+            "title": "Question 3 : récurrence, f croissante sur le bon intervalle",
+            "screen_content": {
+              "lead": "On applique f croissante sur [2 ; +∞[, là où sont les termes."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/suites-tableau/dominos.html?vue=principe",
+              "caption": "Les dominos : initialisation, hérédité, conclusion"
+            },
+            "speech_text": {
+              "mixed": "la récurrence بحال les dominos. initialisation: الأول كيطيح: u zéro égale cinq، كبر من deux. hérédité: ملي u n كبر من deux، f croissante sur deux، plus l'infini، كتعطي u n plus un كبر من deux. رد البال: f ماشي croissante sur zéro، deux. conclusion: كلهم كيطيحو."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "uₙ > 2 ⇒ f(uₙ) > f(2) = 2 (f croissante sur [2 ; +∞[)",
+                  "mot": "hérédité"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "la récurrence بحال les dominos",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "rangee"
+                  }
+                },
+                {
+                  "mot": "initialisation",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "premier_tombe"
+                  }
+                },
+                {
+                  "mot": "hérédité",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "passage"
+                  }
+                },
+                {
+                  "mot": "hérédité",
+                  "cible": "centre:0"
+                },
+                {
+                  "mot": "conclusion",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "tous"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_s9_4",
+            "slide_type": "simulation",
+            "title": "Question 4 : la courbe sous la droite, la suite descend",
+            "screen_content": {
+              "lead": "f(x) − x ≤ 0 sur I et uₙ ∈ I : uₙ₊₁ ≤ uₙ."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/suites-tableau/escalier.html?vue=zone",
+              "caption": "Courbe sous la droite y = x : l'escalier descend"
+            },
+            "speech_text": {
+              "mixed": "شوف la courbe و la droite y égale x. فوق هاد المجال، la courbe تحت la droite: f de x صغر من x. l'escalier كيبدا من u zéro وكيهبط درجة درجة. إذن u n plus un صغر من u n. فالتمرين ديالك: f de x moins x، égale quatre moins x carré، sur deux x، négatif ملي x كبر من deux."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "f(x) − x = (4 − x²)/(2x) < 0 pour x > 2",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف la courbe",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "courbe_et_droite"
+                  }
+                },
+                {
+                  "mot": "la courbe تحت la droite",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "zone_sous_droite"
+                  }
+                },
+                {
+                  "mot": "l'escalier كيبدا",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "escalier"
+                  }
+                },
+                {
+                  "mot": "إذن u n plus un",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "conclusion"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_s9_5",
+            "slide_type": "simulation",
+            "title": "Question 5 : choisir la bonne solution",
+            "screen_content": {
+              "lead": "ℓ = f(ℓ) a deux solutions ; on garde celle de l'intervalle des termes."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/suites-tableau/escalier.html?vue=point",
+              "caption": "L'escalier descend vers (1 ; 1) ; le point (0 ; 0) est écarté"
+            },
+            "speech_text": {
+              "mixed": "شوف l'escalier كيهبط نحو نقطة التقاطع. la courbe كتقطع la droite ف جوج نقط. les termes كلهم ف المجال الأخضر. النقطة اللي برا المجال كتتشطب. فالتمرين ديالك: l carré égale quatre: deux ولا moins deux، و moins deux برا deux، plus l'infini."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "ℓ² = 4 : ℓ = 2 ou ℓ = −2 ; −2 ∉ [2 ; +∞[ ⇒ ℓ = 2",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "شوف l'escalier",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "escalier"
+                  }
+                },
+                {
+                  "mot": "la courbe كتقطع la droite",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "point_intersection"
+                  }
+                },
+                {
+                  "mot": "les termes كلهم",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "intervalle"
+                  }
+                },
+                {
+                  "mot": "النقطة اللي برا",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "choix"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          },
+          {
+            "id": "ex_s9_6",
+            "slide_type": "simulation",
+            "title": "Question 6 : on recolle les inégalités",
+            "screen_content": {
+              "lead": "uₙ₊₁ − ℓ ≤ k(uₙ − ℓ) ⇒ uₙ − ℓ ≤ kⁿ(u₀ − ℓ)."
+            },
+            "visual": {
+              "kind": "simulation",
+              "url": "/media/simulations/maths/suites-tableau/gendarmes.html?vue=membre",
+              "caption": "Les inégalités recollées ligne par ligne"
+            },
+            "speech_text": {
+              "mixed": "شوف: السطر الأول، u un صغر من deux cinquièmes u zéro. السطر الثاني، u deux صغر من deux cinquièmes u un، وكنلصقو السطر الأول: deux cinquièmes au carré. وهكا حتى u n. البرهان النظيف: la récurrence. فالتمرين ديالك: k égale un demi، و u zéro moins deux égale trois."
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "centre": [
+                {
+                  "texte": "uₙ − 2 ≤ (1/2)ⁿ(u₀ − 2) = 3(1/2)ⁿ → 0",
+                  "mot": "فالتمرين ديالك"
+                }
+              ],
+              "pointage": [
+                {
+                  "mot": "السطر الأول",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "ligne1"
+                  }
+                },
+                {
+                  "mot": "السطر الثاني",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "ligne2"
+                  }
+                },
+                {
+                  "mot": "وكنلصقو",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "recolle"
+                  }
+                },
+                {
+                  "mot": "وهكا حتى u n",
+                  "commande": "play_until",
+                  "parametres": {
+                    "moment": "ligne_n"
+                  }
+                },
+                {
+                  "mot": "فالتمرين ديالك",
+                  "cible": "centre:0"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "facile": {
+    "activities": [
+      {
+        "id": "facile",
+        "title": "Plus facile, pour s'entraîner",
+        "slides": [
+          {
+            "id": "fa_s9_1",
+            "slide_type": "exercise",
+            "title": "Plus facile : le premier terme",
+            "screen_content": {
+              "lead": "u₀ = 5 et uₙ₊₁ = (uₙ² + 4)/(2uₙ). Alors u₁ = …"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "نتمرنو: حسب u un."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "u₀ = 5 et uₙ₊₁ = (uₙ² + 4)/(2uₙ). Alors u₁ = …",
+              "options": [
+                "2,9",
+                "5,8",
+                "14,5"
+              ],
+              "correct": 0,
+              "enonce_dit": "u un égale ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! vingt-neuf sur dix.",
+                      "ecrit": "Juste : (25 + 4)/10 = 2,9."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. التحت هو deux fois cinq، يعني dix، ماشي cinq. عاود اختار.",
+                      "ecrit": "Le bas vaut 2 × 5 = 10. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: deux virgule neuf.",
+                      "ecrit": "Réponse : 2,9."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن نسيتي deux فالتحت. عاود اختار.",
+                      "ecrit": "Tu as oublié le 2 du dénominateur. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: deux virgule neuf.",
+                      "ecrit": "Réponse : 2,9."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fa_s9_2",
+            "slide_type": "exercise",
+            "title": "Plus facile : signe de f′ et sens de f",
+            "screen_content": {
+              "lead": "Relie chaque intervalle au sens de variation de f."
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "نتمرنو: ربط كل intervalle مع le sens ديال f."
+            },
+            "question": {
+              "type": "association",
+              "prompt": "f′(x) a le signe de x − 2 sur ]0 ; +∞[. Relie.",
+              "association": {
+                "gauche": [
+                  {
+                    "id": "1",
+                    "texte": "]0 ; 2]"
+                  },
+                  {
+                    "id": "2",
+                    "texte": "[2 ; +∞["
+                  }
+                ],
+                "droite": [
+                  {
+                    "id": "a",
+                    "texte": "f strictement décroissante"
+                  },
+                  {
+                    "id": "b",
+                    "texte": "f strictement croissante"
+                  }
+                ],
+                "couples": {
+                  "1": "a",
+                  "2": "b"
+                },
+                "retours": {
+                  "1-a": {
+                    "juste": true,
+                    "texte": "Oui : x − 2 < 0, f′ < 0.",
+                    "dit": "برافو: قبل deux، f prime négatif."
+                  },
+                  "1-b": {
+                    "juste": false,
+                    "texte": "Teste x = 1 : 1 − 2 < 0, f′ < 0.",
+                    "dit": "لا، جرب x égale un: négatif."
+                  },
+                  "2-a": {
+                    "juste": false,
+                    "texte": "Teste x = 3 : 3 − 2 > 0, f′ > 0.",
+                    "dit": "لا، جرب x égale trois: positif."
+                  },
+                  "2-b": {
+                    "juste": true,
+                    "texte": "Oui : x − 2 > 0, f′ > 0.",
+                    "dit": "برافو: من بعد deux، f prime positif."
+                  }
+                },
+                "bilan": {
+                  "texte": "(1 ; a) (2 ; b) : minimum f(2) = 2.",
+                  "dit": "le minimum ف deux."
+                },
+                "melanger": true,
+                "essais": 2
+              }
+            },
+            "concentration": {
+              "demarrer": "reset"
+            }
+          },
+          {
+            "id": "fa_s9_3",
+            "slide_type": "exercise",
+            "title": "Plus facile : vrai ou faux",
+            "screen_content": {
+              "lead": "f décroît sur ]0 ; 2], croît sur [2 ; +∞[, f(2) = 2."
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل: صحيح ولا غالط؟"
+            },
+            "exercises": [
+              {
+                "type": "vrai_faux",
+                "prompt": "Vrai ou faux ?",
+                "statements": [
+                  {
+                    "text": "Si uₙ > 2, alors f(uₙ) > f(2).",
+                    "correct": true,
+                    "explanation": "f est strictement croissante sur [2 ; +∞[ et uₙ y est."
+                  },
+                  {
+                    "text": "f est croissante sur ]0 ; +∞[.",
+                    "correct": false,
+                    "explanation": "f décroît sur ]0 ; 2] : on ne peut appliquer la croissance que sur [2 ; +∞[."
+                  },
+                  {
+                    "text": "f(x) ≥ 2 pour tout x > 0.",
+                    "correct": true,
+                    "explanation": "2 est le minimum de f sur ]0 ; +∞[."
+                  }
+                ]
+              }
+            ],
+            "concentration": {
+              "demarrer": "reset"
+            }
+          },
+          {
+            "id": "fa_s9_4",
+            "slide_type": "exercise",
+            "title": "Plus facile : le signe de f(x) − x",
+            "screen_content": {
+              "lead": "Pour x > 2, f(x) − x = (4 − x²)/(2x) est…"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل على le signe."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "Pour x > 2, f(x) − x = (4 − x²)/(2x) est…",
+              "options": [
+                "négatif",
+                "positif",
+                "nul"
+              ],
+              "correct": 0,
+              "enonce_dit": "pour x plus grand que deux، f de x moins x est ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! x كبر من deux: x carré كبر من quatre، الفوق négatif.",
+                      "ecrit": "Juste : x² > 4, le numérateur est négatif."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. جرب x égale trois: quatre moins neuf. عاود اختار.",
+                      "ecrit": "Teste x = 3 : 4 − 9 < 0. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: négatif.",
+                      "ecrit": "Réponse : négatif."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن كيساوي zéro غير ف deux. عاود اختار.",
+                      "ecrit": "Il ne s'annule qu'en 2. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: négatif.",
+                      "ecrit": "Réponse : négatif."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "fa_s9_5",
+            "slide_type": "exercise",
+            "title": "Plus facile : garder la bonne solution",
+            "screen_content": {
+              "lead": "Relie chaque solution de ℓ² = 4 à son sort."
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "نتمرنو: شمن solution كنخليو؟"
+            },
+            "question": {
+              "type": "association",
+              "prompt": "Les termes sont dans [2 ; +∞[. Relie chaque solution à ce qu'on en fait.",
+              "association": {
+                "gauche": [
+                  {
+                    "id": "1",
+                    "texte": "ℓ = 2"
+                  },
+                  {
+                    "id": "2",
+                    "texte": "ℓ = −2"
+                  }
+                ],
+                "droite": [
+                  {
+                    "id": "a",
+                    "texte": "gardée : c'est la limite"
+                  },
+                  {
+                    "id": "b",
+                    "texte": "écartée : hors de [2 ; +∞["
+                  }
+                ],
+                "couples": {
+                  "1": "a",
+                  "2": "b"
+                },
+                "retours": {
+                  "1-a": {
+                    "juste": true,
+                    "texte": "Oui : 2 ∈ [2 ; +∞[.",
+                    "dit": "برافو: deux فالمجال."
+                  },
+                  "1-b": {
+                    "juste": false,
+                    "texte": "2 est bien dans [2 ; +∞[ (crochet fermé).",
+                    "dit": "لا، deux فالمجال."
+                  },
+                  "2-a": {
+                    "juste": false,
+                    "texte": "Les termes sont > 2 : leur limite ne peut pas être −2.",
+                    "dit": "لا، moins deux برا المجال."
+                  },
+                  "2-b": {
+                    "juste": true,
+                    "texte": "Oui : −2 ∉ [2 ; +∞[.",
+                    "dit": "برافو: moins deux كتتشطب."
+                  }
+                },
+                "bilan": {
+                  "texte": "(1 ; a) (2 ; b) : ℓ = 2.",
+                  "dit": "la limite deux."
+                },
+                "melanger": true,
+                "essais": 2
+              }
+            },
+            "concentration": {
+              "demarrer": "reset"
+            }
+          },
+          {
+            "id": "fa_s9_6",
+            "slide_type": "exercise",
+            "title": "Plus facile : la puissance qui tend vers 0",
+            "screen_content": {
+              "lead": "lim 3(1/2)ⁿ quand n → +∞ vaut…"
+            },
+            "visual": {
+              "kind": "none"
+            },
+            "speech_text": {
+              "mixed": "سؤال ساهل على q puissance n."
+            },
+            "question": {
+              "type": "qcm",
+              "prompt": "lim 3(1/2)ⁿ quand n → +∞ vaut…",
+              "options": [
+                "0",
+                "3",
+                "+∞"
+              ],
+              "correct": 0,
+              "enonce_dit": "la limite de trois fois un demi puissance n vaut ?"
+            },
+            "concentration": {
+              "demarrer": "reset",
+              "reponses": {
+                "q": {
+                  "0": {
+                    "juste": {
+                      "parole": "برافو! un demi بين moins un و un: la puissance كتمشي ل zéro.",
+                      "ecrit": "Juste : −1 < 1/2 < 1, donc (1/2)ⁿ → 0."
+                    }
+                  },
+                  "1": {
+                    "1": {
+                      "parole": "ما تقلقش. trois ثابت، ولكن un demi puissance n كتصغر. عاود اختار.",
+                      "ecrit": "3 est fixe mais (1/2)ⁿ diminue. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: zéro.",
+                      "ecrit": "Réponse : 0."
+                    }
+                  },
+                  "2": {
+                    "1": {
+                      "parole": "قريب! ولكن un demi صغر من un: كتصغر، ماشي كتكبر. عاود اختار.",
+                      "ecrit": "1/2 < 1 : la puissance diminue. Réessaie."
+                    },
+                    "2": {
+                      "parole": "الجواب: zéro.",
+                      "ecrit": "Réponse : 0."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "similaire": {
+    "id": "math_ex_ch3_suites_9_b",
+    "titre": "Même exercice, autres données",
+    "enonce": {
+      "intro": "Soit g la fonction définie sur ]0 ; +∞[ par g(x) = (x² + 9)/(2x). On considère la suite (uₙ) définie par u₀ = 7 et uₙ₊₁ = g(uₙ) pour tout entier naturel n.",
+      "intro_dit": "نفس التمرين، بأعداد أخرى: g de x égale x carré plus neuf، sur deux x، و u zéro égale sept.",
+      "figures": [
+        {
+          "type": "courbe",
+          "titre": "La courbe de g, la droite y = x et les premiers termes",
+          "axes": {
+            "x": {
+              "min": 0,
+              "max": 8,
+              "nom": "x",
+              "graduations": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            },
+            "y": {
+              "min": 0,
+              "max": 8,
+              "nom": "y",
+              "graduations": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          },
+          "legende": "Les termes u₀, u₁, u₂ placés sur l'axe des abscisses : l'escalier descend (conjecture à démontrer).",
+          "ratio": 0.8,
+          "elements": [
+            {
+              "f": "courbe",
+              "expr": "(x^2+9)/(2*x)",
+              "de": 0.6,
+              "a": 8,
+              "couleur": "cyan",
+              "texte": "(C_g)",
+              "texte_x": 0.9,
+              "pos": "ne"
+            },
+            {
+              "f": "courbe",
+              "expr": "x",
+              "de": 0,
+              "a": 8,
+              "couleur": "blanc",
+              "texte": "(Δ) : y = x",
+              "texte_x": 7.6,
+              "pos": "se"
+            },
+            {
+              "f": "ligne",
+              "pts": [
+                [
+                  7.0,
+                  0
+                ],
+                [
+                  7.0,
+                  4.143
+                ],
+                [
+                  4.143,
+                  4.143
+                ],
+                [
+                  4.143,
+                  3.158
+                ],
+                [
+                  3.158,
+                  3.158
+                ],
+                [
+                  3.158,
+                  3.004
+                ],
+                [
+                  3.004,
+                  3.004
+                ]
+              ],
+              "couleur": "jaune"
+            },
+            {
+              "f": "point",
+              "at": [
+                7.0,
+                0
+              ],
+              "couleur": "orange",
+              "t": "u₀",
+              "pos": "s"
+            },
+            {
+              "f": "ligne",
+              "pts": [
+                [
+                  4.143,
+                  4.143
+                ],
+                [
+                  4.143,
+                  0
+                ]
+              ],
+              "trait": "pointille",
+              "couleur": "faible"
+            },
+            {
+              "f": "point",
+              "at": [
+                4.143,
+                0
+              ],
+              "couleur": "orange",
+              "t": "u₁",
+              "pos": "s"
+            },
+            {
+              "f": "ligne",
+              "pts": [
+                [
+                  3.158,
+                  3.158
+                ],
+                [
+                  3.158,
+                  0
+                ]
+              ],
+              "trait": "pointille",
+              "couleur": "faible"
+            },
+            {
+              "f": "point",
+              "at": [
+                3.158,
+                0
+              ],
+              "couleur": "orange",
+              "t": "u₂",
+              "pos": "s"
+            }
+          ]
+        }
+      ],
+      "donnees": [
+        "g(x) = (x² + 9)/(2x), x > 0",
+        "u₀ = 7 ; uₙ₊₁ = g(uₙ)"
+      ],
+      "questions": [
+        {
+          "id": "1",
+          "texte": "Calculer u₁ (valeur approchée à 10⁻³ près).",
+          "reponse": {
+            "type": "valeur",
+            "grandeur": "u₁",
+            "valeur": 4.142857142857143,
+            "tolerance": 0.001,
+            "attendu": "u₁ = g(7) = (49 + 9)/14 = 29/7 ≈ 4,143"
+          },
+          "clavier": {
+            "aides": [
+              "u₁ = g(u₀)",
+              "58/14"
+            ],
+            "pieges": [
+              "u₁ = 58/7"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "1 : u₁ = g(7) = 58/14 = 29/7 ≈ 4,143",
+                "mot": "vingt-neuf septièmes"
+              }
+            ],
+            "parole": "u un égale g de sept: cinquante-huit sur quatorze، يعني vingt-neuf septièmes، environ quatre virgule cent quarante-trois."
+          },
+          "points": 0.25
+        },
+        {
+          "id": "2",
+          "texte": "Montrer que g′(x) = (x² − 9)/(2x²), puis dresser le tableau de variations de g sur ]0 ; +∞[ (limites +∞ en 0⁺ et en +∞ admises).",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "g′(x) = 1/2 − 9/(2x²) = (x² − 9)/(2x²) = (x − 3)(x + 3)/(2x²), du signe de x − 3 : g décroissante sur ]0 ; 3], croissante sur [3 ; +∞[, minimum g(3) = 3 ; g : +∞ ↘ 3 ↗ +∞."
+          },
+          "clavier": {
+            "aides": [
+              "(x − 3)(x + 3)",
+              "minimum g(3) = 3"
+            ],
+            "pieges": [
+              "g croissante sur ]0 ; +∞["
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "2 : g′(x) = (x − 3)(x + 3)/(2x²), du signe de x − 3",
+                "mot": "le signe ديال x moins trois"
+              },
+              {
+                "texte": "g ↘ sur ]0 ; 3], ↗ sur [3 ; +∞[, minimum g(3) = 3",
+                "mot": "le minimum"
+              }
+            ],
+            "parole": "g prime عندو le signe ديال x moins trois: هابطة حتى trois، ومن بعد طالعة. le minimum g de trois égale trois."
+          },
+          "points": 0.75
+        },
+        {
+          "id": "3",
+          "texte": "Montrer par récurrence que pour tout n ∈ ℕ : uₙ > 3.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "u₀ = 7 > 3 ; si uₙ > 3, g strictement croissante sur [3 ; +∞[ : uₙ₊₁ = g(uₙ) > g(3) = 3 ; donc pour tout n, uₙ > 3."
+          },
+          "clavier": {
+            "aides": [
+              "g croissante sur [3 ; +∞[",
+              "g(3) = 3"
+            ],
+            "pieges": [
+              "g croissante sur ]0 ; +∞["
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "3 : u₀ = 7 > 3 ; uₙ > 3 ⇒ g(uₙ) > g(3) = 3",
+                "mot": "l'hérédité"
+              },
+              {
+                "texte": "donc pour tout n, uₙ > 3",
+                "mot": "la conclusion"
+              }
+            ],
+            "parole": "l'initialisation: sept كبر من trois. l'hérédité ب g croissante sur trois، plus l'infini. la conclusion: u n كبر من trois."
+          },
+          "points": 0.5
+        },
+        {
+          "id": "4",
+          "texte": "Montrer que g(x) − x = (9 − x²)/(2x), puis en déduire que (uₙ) est strictement décroissante.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "g(x) − x = (9 − x²)/(2x) ; uₙ > 3 : 9 − uₙ² < 0, donc uₙ₊₁ − uₙ < 0 : (uₙ) est strictement décroissante."
+          },
+          "clavier": {
+            "aides": [
+              "(9 − x²)/(2x)",
+              "uₙ > 3"
+            ],
+            "pieges": [
+              "strictement croissante"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "4 : g(x) − x = (9 − x²)/(2x) < 0 pour x > 3 : (uₙ) strictement décroissante",
+                "mot": "strictement décroissante"
+              }
+            ],
+            "parole": "g de x moins x، égale neuf moins x carré، sur deux x، négatif ملي x كبر من trois: la suite strictement décroissante."
+          },
+          "points": 0.5
+        },
+        {
+          "id": "5",
+          "texte": "En déduire que (uₙ) est convergente et déterminer sa limite.",
+          "reponse": {
+            "type": "valeur",
+            "grandeur": "lim uₙ",
+            "valeur": 3,
+            "tolerance": 0.001,
+            "attendu": "décroissante et minorée par 3 : convergente ; g continue sur I = [3 ; +∞[, g(I) ⊂ I : g(ℓ) = ℓ ⇔ ℓ² = 9 ⇔ ℓ = 3 ou ℓ = −3 ; −3 ∉ I, donc lim uₙ = 3"
+          },
+          "clavier": {
+            "aides": [
+              "ℓ² = 9",
+              "−3 ∉ I"
+            ],
+            "pieges": [
+              "lim uₙ = −3"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "5 : convergente ; ℓ² = 9 ; −3 ∉ [3 ; +∞[, donc lim uₙ = 3",
+                "mot": "la limite égale trois"
+              }
+            ],
+            "parole": "convergente. l carré égale neuf: trois ولا moins trois. moins trois برا المجال، إذن la limite égale trois."
+          },
+          "points": 0.75
+        },
+        {
+          "id": "6",
+          "texte": "a) Montrer que uₙ₊₁ − 3 = (uₙ − 3)²/(2uₙ), puis que uₙ₊₁ − 3 ≤ (1/2)(uₙ − 3). b) En déduire que 0 < uₙ − 3 ≤ 4(1/2)ⁿ et retrouver la limite.",
+          "reponse": {
+            "type": "phrase",
+            "attendu": "a) uₙ₊₁ − 3 = (uₙ² − 6uₙ + 9)/(2uₙ) = (uₙ − 3)²/(2uₙ) ; 0 < uₙ − 3 < uₙ, donc uₙ₊₁ − 3 ≤ (1/2)(uₙ − 3). b) u₀ − 3 = 4 ; par récurrence 0 < uₙ − 3 ≤ 4(1/2)ⁿ ; lim 4(1/2)ⁿ = 0, donc lim uₙ = 3."
+          },
+          "clavier": {
+            "aides": [
+              "(uₙ − 3)²/(2uₙ)",
+              "u₀ − 3 = 4",
+              "4(1/2)ⁿ"
+            ],
+            "pieges": [
+              "uₙ − 3 ≤ 3(1/2)ⁿ"
+            ]
+          },
+          "correction": {
+            "lignes": [
+              {
+                "texte": "6 : uₙ₊₁ − 3 = (uₙ − 3)²/(2uₙ) ≤ (1/2)(uₙ − 3)",
+                "mot": "un demi"
+              },
+              {
+                "texte": "0 < uₙ − 3 ≤ 4(1/2)ⁿ → 0, donc lim uₙ = 3",
+                "mot": "la limite égale trois"
+              }
+            ],
+            "parole": "u n plus un moins trois، égale u n moins trois au carré، sur deux u n، صغر من un demi fois u n moins trois. إذن u n moins trois صغر من quatre fois un demi puissance n، و la limite égale trois."
+          },
+          "points": 1
+        }
+      ]
+    }
+  }
+}
