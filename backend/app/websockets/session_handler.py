@@ -79,6 +79,10 @@ def _safe_log(*parts):
 _MATIERES_FICTIVES = {"général", "general", "mode libre", "mes matières", "mes matieres", "toutes", ""}
 
 #: L'élève parle de l'exercice ouvert (« la question 2 », « ce document », « السؤال ») : l'examen reste (05/12/2026).
+# Phrases écrites par le bouton « Aide au tableau » / « Explication au tableau » du panneau d'examen.
+_BOUTON_AIDE = re.compile(r"^Explique-moi (?:comment résoudre|la correction de) la question \d+ au tableau", re.I)
+_BOUTON_APRES_REPONSE = re.compile(r"^Explique-moi la correction de la question", re.I)
+
 _PARLE_DE_L_EXAMEN = re.compile(
     r"\b(questions?|exercices?|examen|exam|documents?|doc|sujet|corrig\w*|r[ée]ponse|bar[èe]me|q\s?\d)\b"
     r"|سؤال|السؤال|الأسئلة|تمرين|التمرين|الوثيقة|وثيقة|الامتحان|امتحان|الجواب|التصحيح", re.IGNORECASE)
@@ -2129,6 +2133,11 @@ class SessionHandler:
                 choisis = [c for c in banque.candidats(demande, self._items_de_la_banque().values(),
                                                        matiere=sans_cours["matiere"])
                            if c.get("_mots", set()) & sans_cours["mots"]]
+            fig = (getattr(self, "_prep_question", None) or {}).get("figure_banque")
+            if fig and getattr(self, "_tour_aide_question", False):
+                it = banque.retrouver(fig, self._items_de_la_banque(), [])
+                if it and it["id"] not in [c["id"] for c in choisis]:
+                    choisis = [it] + list(choisis)
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
             self._banque_proposes = [c["id"] for c in choisis]
             if not choisis and demande:
@@ -2183,6 +2192,8 @@ class SessionHandler:
         self._sujet_change = False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
+            # la question d'examen affichée d'abord : son explication préparée nourrit la demande à rapprocher
+            comp_examen = self._competence_de_l_examen()
             demande = self._demande_a_rapprocher()
             if not demande.strip():
                 return ""
@@ -2220,7 +2231,6 @@ class SessionHandler:
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
-            comp_examen = self._competence_de_l_examen()
             if comp_examen:
                 # 05/12/2026 : l'aide sur une question d'examen porte sur la compétence de CETTE question (câblage des
                 # examens), pas sur les mots de la phrase du bouton.
@@ -2387,32 +2397,23 @@ class SessionHandler:
         return ok
 
     def _competence_de_l_examen(self) -> Optional[dict]:
-        """Pendant un tour venu du panneau d'examen : la compétence principale de la question affichée, d'après le
-        câblage des examens (data/examens_cablage.json) ; None sinon."""
+        """Pendant un tour venu du panneau d'examen : la compétence de LA question affichée ; None sinon.
+
+        05/12/2026 (retour de l'utilisateur : « plusieurs questions donnent la même explication ») : avant, la clé du
+        câblage était celle de l'exercice (index de question None), donc la même compétence pour toutes ses questions.
+        Maintenant : l'explication préparée de la question si elle existe, sinon, parmi les compétences de
+        l'exercice, celle qui colle à l'énoncé (services/aide_question.py)."""
         v = getattr(self, "current_exam_view", None)
         if not (getattr(self, "_tour_exam_context", False) and isinstance(v, dict) and v.get("exam_id")):
             return None
         try:
-            from app.services import examens_cablage as ec, fiche_libre
-            cab = ec.cablage()
-            if cab is None:
-                return None
-            entree = cab.entrees.get(ec.cle_unite(str(v["exam_id"]), v.get("exercise_name") or None,
-                                                  v.get("part_name") or None, None))
-            if entree is None and not v.get("exercise_name"):
-                # question de restitution prise seule : on retrouve son index dans la banque par son énoncé
-                from app.services.exam_bank_service import exam_bank
-                debut = str(v.get("question_content") or "")[:120].strip()
-                q = next((q for q in getattr(exam_bank, "_questions", []) if q.get("exam_id") == v["exam_id"]
-                          and debut and str(q.get("content") or "").strip().startswith(debut[:80])), None)
-                if q:
-                    entree = cab.entrees.get(ec.cle_unite(q["exam_id"], None, q.get("part_name") or None,
-                                                          q.get("question_index")))
-            cle = ((entree or {}).get("competences") or [None])[0]
-            if not cle or "/" not in cle:
-                return None
-            deck_id, comp_id = cle.split("/", 1)
-            return next((c for c in fiche_libre.competences() if c["deck_id"] == deck_id and c["id"] == comp_id), None)
+            from app.services import aide_question
+            comp, prep = aide_question.competence_de_la_question(v)
+            self._prep_question = prep
+            if prep:
+                _safe_log(f"[Aide question] explication préparée trouvée : {v.get('exam_id')} / "
+                          f"{v.get('exercise_name') or v.get('part_name')} / {v.get('question_index')}")
+            return comp
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] compétence de l'examen introuvable : {e}")
             return None
@@ -2424,8 +2425,10 @@ class SessionHandler:
         demande = self._derniere_demande()
         v = getattr(self, "current_exam_view", None)
         if getattr(self, "_tour_exam_context", False) and isinstance(v, dict):
-            question = " ".join(filter(None, [str(v.get("topic") or ""), str(v.get("exercise_name") or ""),
-                                              str(v.get("question_content") or "")[:500]]))
+            # 05/12/2026 : la question affichée SEULE (+ les notions de son explication préparée) ; le thème et le nom
+            # de l'exercice faisaient rapprocher toutes ses questions de la même fiche et de la même figure.
+            from app.services import aide_question
+            question = aide_question.demande_de_la_question(v, getattr(self, "_prep_question", None))
             if question.strip():
                 return f"{question} — {demande}"
         return demande
@@ -2694,6 +2697,16 @@ class SessionHandler:
                             _safe_log(f"[Vision] Extracted {len(extracted)} chars text + {len(diagram)} chars diagram")
                 except Exception as e:
                     _safe_log(f"[Vision] Unexpected error analyzing drawing: {type(e).__name__}: {e}")
+            # 05/12/2026 : « Aide au tableau » envoie la question affichée avec le clic (index, énoncé, questions
+            # précédentes) : l'aide porte sur ELLE, même si `set_exam_panel_view` n'est pas encore arrivé.
+            self._aide_demandee = message.get("exam_help")
+            q_affichee = message.get("exam_question")
+            if exam_context and isinstance(q_affichee, dict) and q_affichee.get("exam_id"):
+                vue = dict(self.current_exam_view) if isinstance(self.current_exam_view, dict) else {}
+                if vue.get("exam_id") and vue.get("exam_id") != q_affichee.get("exam_id"):
+                    vue = {}
+                vue.update({k: v for k, v in q_affichee.items() if v is not None})
+                self.current_exam_view = vue
             await self._process_student_input(
                 student_text,
                 exam_context=exam_context,
@@ -3196,6 +3209,15 @@ class SessionHandler:
         # 05/12/2026 : le tour vient-il du panneau d'examen (« Aide au tableau », « Vérifier ») ? La préparation et la
         # banque rapprochent alors la QUESTION AFFICHÉE, pas la phrase toute faite du bouton.
         self._tour_exam_context = bool(exam_context)
+        aide = getattr(self, "_aide_demandee", None)
+        self._aide_demandee = None
+        texte_bouton = (student_text or "").strip()
+        # Aide sur la question affichée (pas une réponse soumise à corriger) : drapeau du panneau, ou phrase du bouton
+        # pour une page qui ne l'envoie pas encore.
+        self._tour_aide_question = bool(exam_context and (aide or _BOUTON_AIDE.match(texte_bouton)))
+        self._aide_apres_reponse = bool(self._tour_aide_question and (
+            aide == "correction" or _BOUTON_APRES_REPONSE.match(texte_bouton)))
+        self._prep_question = None
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
         if self.session_mode == "libre" and self.allowed_subject_keys:
@@ -3369,12 +3391,21 @@ class SessionHandler:
 📚 Examen : {header}
 📖 {ex_ref}
 ❓ {q_ref}
-
+"""
+            if exam_context and getattr(self, "_tour_aide_question", False):
+                # 05/12/2026 : « Aide au tableau » — l'introduction, les questions d'avant en résumé, la question
+                # affichée et son explication préparée ; jamais les questions suivantes (services/aide_question.py).
+                from app.services import aide_question
+                exam_view_block += "\n" + aide_question.bloc_question(
+                    v, getattr(self, "_prep_question", None), apres_reponse=getattr(self, "_aide_apres_reponse", False)
+                ) + "\n"
+            else:
+                exam_view_block += f"""
 ÉNONCÉ EXACT DE LA QUESTION AFFICHÉE :
 {q_content if q_content else '(non disponible)'}
 """
-            if q_correction:
-                exam_view_block += f"\nCORRECTION OFFICIELLE DE CETTE QUESTION :\n{q_correction}\n"
+                if q_correction:
+                    exam_view_block += f"\nCORRECTION OFFICIELLE DE CETTE QUESTION :\n{q_correction}\n"
             exam_view_block += """
 RÈGLES STRICTES :
 - Si l'étudiant parle de "cette question", "la question N°X", "l'exercice", "l'examen", il parle TOUJOURS de CE qui est affiché ci-dessus.
@@ -3402,7 +3433,9 @@ RÈGLES STRICTES pour la bascule :
             system_prompt = (system_prompt or "") + "\n\n" + exam_view_block
 
         # Add exam correction instruction when student submits answer in exam panel
-        if exam_context:
+        # (05/12/2026 : pas pour « Aide au tableau » : l'élève n'a rien soumis, et cette consigne lui faisait
+        # comparer une réponse inexistante à la correction officielle puis « passer à la question suivante ».)
+        if exam_context and not getattr(self, "_tour_aide_question", False):
             question_ref = ""
             if exam_question_number is not None:
                 total_str = f"/{exam_total_questions}" if exam_total_questions else ""
