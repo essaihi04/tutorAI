@@ -21,6 +21,7 @@ import {
 import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
 import { voixEnCours } from '../services/voixEnCours';
+import { nouveauSuivi, ouvrirFlux, ajouterBloc, fermerFlux, phraseAuTemps, type SuiviPhrase } from '../services/phraseDite';
 import { audioUnlock } from '../services/audioUnlock';
 import VoiceInput from '../components/session/VoiceInput';
 import AIAvatar, { type LabControlCommand, useColonneTuteur } from '../components/session/AIAvatar';
@@ -946,30 +947,32 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
    * prorata des caractères du texte de la réponse (≈ 14 caractères par seconde), pour que le doigt du tuteur suive
    * à peu près la voix ; les morceaux, eux, portent leur texte exact.
    */
-  const suiviFluxRef = useRef<{ debut: number | null; minuteur: number } | null>(null);
+  // 06/12/2026 : chaque flux porte son texte exact (serveur) et seul le son réellement joué compte ; la durée réelle
+  // d'un flux complet recale la proportion, et le débit appris de la voix sert aux suivants (services/phraseDite.js).
+  const suiviFluxRef = useRef<{ minuteur: number } | null>(null);
+  const suiviPhraseRef = useRef<SuiviPhrase>(nouveauSuivi());
   const derniereReponseRef = useRef('');
   const arreterSuiviFlux = () => {
     if (suiviFluxRef.current) window.clearInterval(suiviFluxRef.current.minuteur);
     suiviFluxRef.current = null;
+    const debit = suiviPhraseRef.current.debit;      // le débit appris de la voix survit au tour
+    suiviPhraseRef.current = { ...nouveauSuivi(), debit };
   };
-  const lancerSuiviFlux = (ctx: AudioContext) => {
-    if (suiviFluxRef.current) return;   // le second flux d'un même tour continue le premier
-    const suivi = { debut: null as number | null, minuteur: 0 };
+  const lancerSuiviFlux = (ctx: AudioContext, texte?: string) => {
+    // le texte du flux ; à défaut (ancien serveur), la dernière réponse affichée
+    ouvrirFlux(suiviPhraseRef.current, texte || derniereReponseRef.current);
+    if (suiviFluxRef.current) return;   // le second flux d'un même tour garde le même minuteur
+    const suivi = { minuteur: 0 };
     suivi.minuteur = window.setInterval(() => {
-      if (suivi.debut === null) return;
-      const phrases = derniereReponseRef.current.split(/(?<=[.!?؟؛\n])\s+/).map(p => p.trim()).filter(Boolean);
-      const ecoule = (ctx.currentTime - suivi.debut) * TTS_PLAYBACK_RATE;
-      let fin = 0;
-      const enCours = phrases.find(p => { fin += p.length / 14; return ecoule < fin; });
-      voixEnCours.publier(enCours ?? null);
-    }, 250);
+      voixEnCours.publier(phraseAuTemps(suiviPhraseRef.current, ctx.currentTime, TTS_PLAYBACK_RATE));
+    }, 200);
     suiviFluxRef.current = suivi;
   };
 
-  const demarrerFluxPcm = (sampleRate: number) => {
+  const demarrerFluxPcm = (sampleRate: number, texte?: string) => {
     const ctx = contexteAudio();
     if (!ctx) return;
-    lancerSuiviFlux(ctx);
+    lancerSuiviFlux(ctx, texte);
     fluxSampleRateRef.current = sampleRate;
     fluxTermineRef.current = false;
     // Le prof parle en deux temps : l'ouverture pendant qu'il rédige, la
@@ -1053,7 +1056,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       depart = maintenant + avanceRef.current;
     }
     premierBlocRef.current = false;
-    if (suiviFluxRef.current && suiviFluxRef.current.debut === null) suiviFluxRef.current.debut = depart;
+    ajouterBloc(suiviPhraseRef.current, depart, buffer.duration);
     source.start(depart);
     prochainDepartRef.current = depart + buffer.duration / TTS_PLAYBACK_RATE;
 
@@ -1114,6 +1117,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   }, [connected]);
 
   const terminerFluxPcm = () => {
+    fermerFlux(suiviPhraseRef.current);
     fluxTermineRef.current = true;
     if (sourcesPcmRef.current.length === 0) setSpeaking(false);
   };
@@ -1471,7 +1475,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       audioReceivedRef.current = true;
       setProcessing(false);
       setTtsErrorMessage(null);
-      demarrerFluxPcm(data.sample_rate || 24000);
+      demarrerFluxPcm(data.sample_rate || 24000, typeof data.texte === 'string' ? data.texte : undefined);
     });
 
     wsService.on('audio_stream_chunk', (data) => {

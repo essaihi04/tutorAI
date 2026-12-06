@@ -4187,6 +4187,9 @@ RÈGLES:
                         "sample_rate": sample_rate,
                         "channels": 1,
                         "format": "pcm_s16le",
+                        # 06/12/2026 : le texte que CE flux prononce — la page s'en sert pour poser le doigt du
+                        # tuteur sur la phrase dite (avant, elle la devinait sur toute la réponse à 14 car./s).
+                        "texte": cleaned,
                     })
                     ouvert = True
                 await self.websocket.send_json({
