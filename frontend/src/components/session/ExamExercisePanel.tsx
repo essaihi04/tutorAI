@@ -113,30 +113,43 @@ export default function ExamExercisePanel({ exercises, query: _query, onClose, o
   // is grounded in the real metadata. Without this, the LLM hallucinates
   // a different year/session (e.g. says "2025 Rattrapage" while UI shows
   // "Rattrapage 2023").
-  useEffect(() => {
-    if (!ex || !question) return;
-    wsService.sendJson({
-      type: 'set_exam_panel_view',
-      view: {
-        exam_id: ex.exam_id,
-        subject: ex.subject,
-        year: ex.year,
-        session: ex.session,
-        exam_title: ex.exam_label,
-        exercise_index: currentExIdx,
-        exercise_total: exercises.length,
-        exercise_name: ex.exercise_name || '',
-        part_name: ex.part_name || '',
-        topic: ex.topic || '',
-        question_number: currentQIdx + 1,
-        question_total: ex.questions.length,
-        question_content: (question.content || '').substring(0, 1500),
-        question_correction: (question.correction || '').substring(0, 1500),
-        question_points: question.points || 0,
-        question_type: question.type || 'open',
-      },
-    });
+  // 05/12/2026 : la vue porte aussi l'index de la question dans l'examen, l'introduction de l'exercice, les documents
+  // de la question et les questions PRÉCÉDENTES (jamais les suivantes) : « Aide au tableau » explique cette question-là.
+  const panelView = useMemo(() => {
+    if (!ex || !question) return null;
+    return {
+      exam_id: ex.exam_id,
+      subject: ex.subject,
+      year: ex.year,
+      session: ex.session,
+      exam_title: ex.exam_label,
+      exercise_index: currentExIdx,
+      exercise_total: exercises.length,
+      exercise_name: ex.exercise_name || '',
+      part_name: ex.part_name || '',
+      topic: ex.topic || '',
+      exercise_context: (ex.exercise_context || '').substring(0, 1500),
+      question_index: question.question_index,
+      question_number: currentQIdx + 1,
+      question_total: ex.questions.length,
+      question_content: (question.content || '').substring(0, 1500),
+      question_correction: (question.correction || '').substring(0, 1500),
+      question_points: question.points || 0,
+      question_type: question.type || 'open',
+      question_documents: (question.documents || []).slice(0, 4).map((d) => ({
+        title: d.title || '',
+        description: (d.description || '').substring(0, 200),
+      })),
+      previous_questions: ex.questions
+        .slice(0, currentQIdx)
+        .map((q) => (q.content || '').substring(0, 200)),
+    };
   }, [ex, question, currentExIdx, currentQIdx, exercises.length]);
+
+  useEffect(() => {
+    if (!panelView) return;
+    wsService.sendJson({ type: 'set_exam_panel_view', view: panelView });
+  }, [panelView]);
 
   // Clear the server-side view when the panel unmounts (closed by user).
   useEffect(() => {
@@ -278,7 +291,14 @@ ${textPart}
     const msg = hasAnswered
       ? `Explique-moi la correction de la question ${currentQIdx + 1} au tableau, étape par étape.`
       : `Explique-moi comment résoudre la question ${currentQIdx + 1} au tableau, donne-moi la méthode.`;
-    wsService.sendJson({ type: 'text_input', text: msg, exam_context: true });
+    // L'index et l'énoncé de la question affichée partent avec le clic : l'aide porte sur elle seule.
+    wsService.sendJson({
+      type: 'text_input',
+      text: msg,
+      exam_context: true,
+      exam_help: hasAnswered ? 'correction' : 'methode',
+      exam_question: panelView,
+    });
     addMessage('student', msg);
   };
 
