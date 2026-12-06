@@ -9,7 +9,7 @@ import { slideVersScript } from './slideVersScript';
 import ClavierFlottant, { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from './ClavierFlottant';
 import { matiereDuClavier } from './ClavierScientifique';
 import { enteteDuCahier } from './cahier';
-import { entrerPleinEcran } from './pleinEcran';
+import { demarrerSurTelephone, relacherEcran } from './pleinEcran';
 import { diagnosticsDuRappel, diapoSuivante, type EtatGarde } from './parcours';
 import SommaireDiapos from './SommaireDiapos';
 import ChoixDuParcours from './revision/ChoixDuParcours';
@@ -404,6 +404,7 @@ function LecteurCours({
     setIndex(0);
     setStarted(true);
     setPleinEcranVoulu(true);
+    demarrerSurTelephone();
     persist(0, 0, 'in_progress', []);
     termineeNotee.current = false;
     noterStats(deckIdSuivi, 'ouverture');   // « Recommencer » : une nouvelle lecture
@@ -453,13 +454,16 @@ function LecteurCours({
   // n'a plus l'occasion d'émettre `false` : la page garderait sa colonne de
   // messages repliée sans rien pour la rouvrir.
   useEffect(() => () => onFocusChange?.(false), [onFocusChange]);
+  // le cours fermé : l'écran peut de nouveau s'éteindre
+  useEffect(() => () => relacherEcran(), []);
 
   const commencer = useCallback(() => {
     setStarted(true);
     setPleinEcranVoulu(true);
-    // Téléphone en paysage (16 novembre 2026) : la barre du navigateur prend un quart de la hauteur ; le plein écran
-    // la cache et la rend au tableau. Demandé sur le geste de l'élève (obligatoire) ; refusé (iPhone) : rien ne change.
-    if (window.matchMedia('(max-height: 520px) and (orientation: landscape) and (pointer: coarse)').matches) entrerPleinEcran();
+    // Téléphone (16 novembre 2026, puis 06/12/2026) : plein écran (la barre du navigateur prenait un quart de la hauteur),
+    // verrouillé en paysage, écran toujours allumé. Demandé sur le geste de l'élève (obligatoire) ; refusé (iPhone) :
+    // l'écran reste quand même allumé.
+    demarrerSurTelephone();
   }, []);
 
   // En concentration, le cours prend toute la place dès qu'il démarre.
@@ -721,8 +725,8 @@ export default function CoursePlayer(props: CoursePlayerProps) {
   if (!parcours) {
     return <ChoixDuParcours deck={deck} fiche={fiche} progress={props.progress}
       onChoisir={p => {
-        // téléphone en paysage : le plein écran se demande sur le geste de l'élève (comme « Commencer le cours »)
-        if (window.matchMedia('(max-height: 520px) and (orientation: landscape) and (pointer: coarse)').matches) entrerPleinEcran();
+        // téléphone : plein écran en paysage et écran allumé, sur le geste de l'élève (comme « Commencer le cours »)
+        demarrerSurTelephone();
         setParcours(p);
       }}
       onResume={p => { setParcours(p); setResume('choix'); }} />;

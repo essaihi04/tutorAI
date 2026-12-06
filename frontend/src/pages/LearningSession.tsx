@@ -25,7 +25,7 @@ import { nouveauSuivi, ouvrirFlux, ajouterBloc, fermerFlux, phraseAuTemps, type 
 import { audioUnlock } from '../services/audioUnlock';
 import VoiceInput from '../components/session/VoiceInput';
 import AIAvatar, { type LabControlCommand, useColonneTuteur } from '../components/session/AIAvatar';
-import { usePleinEcran, basculerPleinEcran, entrerPleinEcran } from '../components/course/pleinEcran';
+import { usePleinEcran, basculerPleinEcran, entrerPleinEcran, garderEcranAllume, relacherEcran } from '../components/course/pleinEcran';
 import { PROFESSOR_REACH_MS, PROFESSOR_POINT_HOLD_MS, POINTING_COMMANDS } from '../services/professorFocus';
 import { detectProfessorEmotion, emotionPourEvaluation, emotionPourReponse, PROFESSOR_EMOTIONS, REPONSE_ELEVE_EVENT, type ProfessorEmotionKind } from '../services/professorEmotion';
 import ChatHistory from '../components/session/ChatHistory';
@@ -312,10 +312,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   useEffect(() => {
     if (!salleLibre) return;
     const auPremierGeste = () => {
-      if (window.matchMedia('(max-height: 520px) and (orientation: landscape) and (pointer: coarse)').matches) entrerPleinEcran();
+      // l'écran reste allumé pendant la séance (06/12/2026)
+      garderEcranAllume();
+      if (window.matchMedia('(max-height: 520px) and (orientation: landscape) and (pointer: coarse)').matches) void entrerPleinEcran();
     };
     window.addEventListener('pointerdown', auPremierGeste, { once: true });
-    return () => window.removeEventListener('pointerdown', auPremierGeste);
+    return () => { window.removeEventListener('pointerdown', auPremierGeste); relacherEcran(); };
   }, [salleLibre]);
   // Les questions de l'accueil, tirées des lacunes de l'élève : examen, exercice, cours, sinon générales (05/12/2026).
   const [suggestionsAccueil, setSuggestionsAccueil] = useState<SuggestionAccueil[]>([

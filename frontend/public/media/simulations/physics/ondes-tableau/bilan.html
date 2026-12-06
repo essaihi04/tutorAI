@@ -181,7 +181,9 @@ function disposer() {
 }
 function geo(i) { return POS[i]; }
 function bloc(c, b, i, g) {
-  const col = g || geo(i), x = col.x, y0 = col.y0, HB = col.h, enLumiere = S.focus === b.id;
+  const col = g || geo(i);
+  if (!col) return;   // aucune place trouvée pour ce bloc (très petit cadre) : on ne plante pas toute la fiche
+  const x = col.x, y0 = col.y0, HB = col.h, enLumiere = S.focus === b.id;
   const st = statut(b), mesure = !!c.mesure;
   // Un bloc allumé par la voix s'écrit à partir de cet instant ; les autres suivent l'ordre naturel de la fiche.
   // Rien n'est effacé ni réécrit : chaque bloc garde sa place dans le temps (demande du 8 novembre 2026).

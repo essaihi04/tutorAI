@@ -195,6 +195,9 @@ const ANIMATIONS = `
   [data-scene-cours] > main[data-avec-visuel] > [data-formules-centre] > div { padding: 1px 8px; border-radius: 8px; line-height: 1.15 }
   [data-scene-cours] > main[data-avec-visuel] { row-gap: 3px }
 }
+/* téléphone tenu droit (06/12/2026) : la figure en haut à sa hauteur, l'écriture dessous, rien d'étiré entre les deux */
+[data-scene-cours] > main[data-avec-visuel][data-portrait-tel] { grid-template-rows: auto auto auto; align-content: safe center }
+[data-scene-cours] > main[data-avec-visuel][data-portrait-tel] > [data-formules-centre] { max-height: none; align-self: start }
 /* sans figure : à 15 px, la liste ne tenait pas en une colonne ; les cartes se rangent côte à côte */
 [data-scene-cours] [data-formules-centre][data-serre] { flex-direction: row !important; flex-wrap: wrap; justify-content: center; align-content: safe center }
 [data-scene-cours] > main[data-avec-visuel] > [data-formules-centre] { justify-content: safe center; align-content: safe center }
@@ -513,6 +516,15 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   // la colonne de droite laissée au tuteur 3D : plus étroite sur téléphone en paysage, où il rétrécit
   // téléphone tenu droit : pas de colonne, le tuteur se tient dans une bande en bas (06/12/2026)
   const { colonne: COLONNE_TUTEUR, bande: BANDE_TUTEUR } = usePlaceTuteurCours();
+  // Téléphone tenu droit (06/12/2026) : la largeur du cadre de la figure, pour y poser la simulation à une taille lisible
+  const [largeurCadreTel, setLargeurCadreTel] = useState(0);
+  useEffect(() => {
+    const el = visuelRef.current;
+    if (!BANDE_TUTEUR || !el) { setLargeurCadreTel(0); return; }
+    const ro = new ResizeObserver(() => setLargeurCadreTel(Math.round(el.getBoundingClientRect().width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   useEffect(() => {
     const suivre = () => setEtroit(window.innerWidth < 640);
     window.addEventListener('resize', suivre);
@@ -2231,6 +2243,24 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   const cahier = (conc.cahier || contenu.student_trace || contenu.essential_text || '').trim();
   const exercices = slide.exercises || [];
   const surSim = visuel?.kind === 'simulation';
+  /**
+   * Téléphone tenu droit (06/12/2026, l'utilisateur : « l'animation et sa taille en portrait… le tuteur en bas, tout au-dessus
+   * à une taille convenable ») : une simulation est dessinée pour un tableau large ; dans 340 px, son dessin passait à 45 %
+   * pendant que ses étiquettes gardaient 15 px — elles se chevauchaient et sortaient du cadre. Elle est posée sur un cadre
+   * de 420 px (le format d'un petit tableau) réduit à la largeur de l'écran : dessin et texte gardent leurs proportions, la
+   * figure est en haut, l'écriture de la diapositive dessous, le tuteur en bas. La feuille d'un sujet se règle elle-même.
+   */
+  const simTel = (() => {
+    // les fiches de texte (bilan, carte du chapitre, rappels) se rangent elles-mêmes en hauteur : elles gardent tout le cadre
+    if (!BANDE_TUTEUR || !surSim || !visuel?.url || !largeurCadreTel || /\/examen\/feuille\.html|\/(bilan|carte|rappels|fiche)[^/]*\.html/.test(visuel.url)) return null;
+    const LW = 420, k = Math.min(1, largeurCadreTel / LW);
+    const LH = Math.round(/-tableau\//.test(visuel.url) ? LW * 0.8 : LW * 470 / 760);
+    return {
+      hauteur: Math.round(LH * k),
+      style: { position: 'absolute', left: Math.round((largeurCadreTel - LW * k) / 2), top: 0, width: LW, height: LH, maxHeight: 'none',
+        transform: `scale(${k.toFixed(4)})`, transformOrigin: '0 0' } as CSSProperties,
+    };
+  })();
   useTailleQuiTient(formulesRef, `${slide.id}:${centre.length}:${visuel ? 1 : 0}:${obs ? 1 : 0}`);
 
   return (
@@ -2277,7 +2307,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       {/* ── Au centre : ce qu'on regarde ── */}
       {/* avec une figure, la scène est une grille : la figure d'abord (toute la place), la question d'observation en bande
           fine sous elle, les formules à sa droite (écran large) ou en une rangée fine dessous (CSS « La simulation d'abord ») */}
-      <main data-avec-visuel={visuel ? '' : undefined} data-demo-figure={demoSurFigure ? '' : undefined} className="relative flex-1 min-h-0 flex flex-col items-center justify-center gap-2 px-3 pb-1"
+      <main data-avec-visuel={visuel ? '' : undefined} data-demo-figure={demoSurFigure ? '' : undefined} data-portrait-tel={simTel ? '' : undefined} className="relative flex-1 min-h-0 flex flex-col items-center justify-center gap-2 px-3 pb-1"
         // la colonne de droite est au tuteur 3D ; pendant une démonstration sur la figure, la colonne de la démonstration
         // s'y ajoute : la figure se redessine dans ce qui reste, en grand (sans rien sous la colonne)
         style={{ ...(tuteur3D ? { paddingRight: COLONNE_TUTEUR, ...(BANDE_TUTEUR ? { paddingBottom: BANDE_TUTEUR } : {}) } : {}),
@@ -2327,7 +2357,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
             data-cadre-visuel
             className="relative w-full flex-1 min-h-0 flex items-center justify-center"
             // la simulation prend toute la place (12 novembre 2026) ; une image garde sa largeur de lecture
-            style={{ maxWidth: surSim || visuel.kind === 'examen' ? undefined : 900 }}
+            style={{ maxWidth: surSim || visuel.kind === 'examen' ? undefined : 900, ...(simTel ? { height: simTel.hauteur, flex: 'none', marginBottom: 18 } : {}) }}
           >
             {surSim && visuel.url && (
               <iframe
@@ -2343,9 +2373,14 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                 // les tableaux à la craie se redessinent à la taille du cadre : ils remplissent la zone ; les autres
                 // simulations (dessinées pour 760 × 470) gardent leur format
                 // la feuille d'un sujet du national se met elle-même à la taille du cadre : toute la place (06/12/2026)
-                style={/-tableau\/|\/examen\/feuille\.html/.test(visuel.url) ? undefined : { aspectRatio: '760 / 470', maxHeight: '100%' }}
+                style={simTel ? simTel.style : /-tableau\/|\/examen\/feuille\.html/.test(visuel.url) ? undefined : { aspectRatio: '760 / 470', maxHeight: '100%' }}
                 onLoad={() => { const url = visuel.url || null; window.setTimeout(() => { urlChargee.current = url; setSimPrete(true); }, 700); }}
               />
+            )}
+            {simTel && (
+              // une scène dessinée pour un tableau large ne prend que la largeur d'un téléphone tenu droit : l'élève sait
+              // qu'en le tournant, elle s'agrandit (06/12/2026)
+              <p className="pointer-events-none absolute -bottom-5 right-1 text-[11px] text-white/55" style={{ fontFamily: CRAIE }}>↻ tourne le téléphone pour l'agrandir</p>
             )}
             {/* en haut à droite : en haut à gauche, la simulation a son bouton (Lancer, Pause, Reprendre) */}
             {surSim && boutonEnonce && <div className="absolute right-2 top-2 z-20">{boutonEnonce}</div>}
