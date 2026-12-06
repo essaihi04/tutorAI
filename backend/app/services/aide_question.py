@@ -26,7 +26,7 @@ from typing import Optional
 _log = logging.getLogger(__name__)
 
 DOSSIER = Path(__file__).resolve().parent.parent.parent / "data" / "explications_examens"
-_MATIERES = ("svt", "physique", "mathematiques")
+_MATIERES = ("svt", "pc", "maths", "physique", "mathematiques")  # dossiers produits : svt, pc, maths
 
 _cache: dict[tuple[str, str], tuple[float, Optional[dict]]] = {}
 
