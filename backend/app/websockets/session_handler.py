@@ -2181,8 +2181,8 @@ class SessionHandler:
             return
         from app.services import banque, fiche_libre
         demande = self._derniere_demande()
-        if not demande.strip() or fiche_libre.demande_vague(demande):
-            return              # « ok », « علاش » : l'élève reste sur la même page
+        if not demande.strip() or getattr(self, "_retour_comprehension", None) or fiche_libre.demande_vague(demande):
+            return              # « ok », « علاش », bouton « compris / pas compris » : l'élève reste sur la même page
         comp = getattr(self, "_competence_du_tour", None)
         nouvelle = banque.cle_competence(comp)
         sans_cours = getattr(self, "_notion_sans_cours", None)
@@ -2204,6 +2204,28 @@ class SessionHandler:
                 await self.websocket.send_json({"type": "hide_whiteboard"})
             except Exception:  # noqa: BLE001
                 pass
+
+    def _noter_retour_comprehension(self, texte: str) -> Optional[str]:
+        """Bouton « J'ai compris / Pas compris » du mode libre (services/retour_comprehension.py) : le retour entre
+        dans le suivi avec la méthode de la dernière figure montrée, et le tour garde la compétence."""
+        try:
+            from app.services import retour_comprehension, suivi_acquis
+            retour = retour_comprehension.lire(texte)
+            self._retour_comprehension = retour
+            if not retour:
+                return None
+            comp = getattr(self, "_competence_du_tour", None)
+            vu = getattr(self, "_dernier_visuel_libre", None) or {}
+            meme = comp and (vu.get("comp") or {}).get("deck_id") == comp.get("deck_id")
+            if comp and vu.get("methode") and meme:
+                suivi_acquis.enregistrer(str(self.student_id), retour_comprehension.evenement(
+                    comp, vu["methode"], retour == "compris"))
+            _safe_log(f"[Retour élève] {retour} — {comp['id'] if comp else 'aucune compétence'}"
+                      f" ; méthode jugée : {vu.get('methode') if meme else '-'} ({vu.get('id') if meme else '-'})")
+            return retour
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Retour élève] non noté : {e}")
+            return None
 
     @staticmethod
     def _reste_sur_la_question(demande: str, comp: dict, comp_question: dict) -> bool:
@@ -2261,6 +2283,10 @@ class SessionHandler:
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
+            if getattr(self, "_retour_comprehension", None) and getattr(self, "_competence_du_tour", None):
+                # bouton « compris / pas compris » : la phrase ne parle d'aucune notion, on reste sur celle du tour
+                comp, sans_cours = self._competence_du_tour, None
+                self._notion_sans_cours = None
             if comp_examen:
                 # 05/12/2026 : l'aide sur une question d'examen porte sur la compétence de CETTE question (câblage des
                 # examens), pas sur les mots de la phrase du bouton.
@@ -2292,6 +2318,11 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            retour = getattr(self, "_retour_comprehension", None)
+            if retour:
+                from app.services import retour_comprehension
+                vu = getattr(self, "_dernier_visuel_libre", None) or {}
+                return bloc + retour_comprehension.consigne(retour, vu.get("methode", ""), (etat or {}).get("methode"))
             return bloc + ("" if comp_examen else self._ligne_national(demande))
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
@@ -2423,6 +2454,9 @@ class SessionHandler:
             deja = getattr(self, "_banque_deja", [])
             deja.append(ident)
             self._banque_deja = deja[-30:]
+            # la méthode de la dernière figure montrée : c'est elle que « compris / pas compris » juge (06/12/2026)
+            self._dernier_visuel_libre = {"id": ident, "methode": it.get("methode") or it.get("type") or "",
+                                          "comp": getattr(self, "_competence_du_tour", None)}
             _safe_log(f"[Banque] montré : {ident} ({it['type']}) — {it['titre'][:60]}")
         return ok
 
@@ -3248,6 +3282,9 @@ class SessionHandler:
         self._aide_apres_reponse = bool(self._tour_aide_question and (
             aide == "correction" or _BOUTON_APRES_REPONSE.match(texte_bouton)))
         self._prep_question = None
+        self._retour_comprehension = None
+        if self.session_mode == "libre" and not exam_context:
+            self._noter_retour_comprehension(student_text)
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
         if self.session_mode == "libre" and self.allowed_subject_keys:

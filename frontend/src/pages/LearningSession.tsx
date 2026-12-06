@@ -122,6 +122,24 @@ const COACHING_QUICK_ACTIONS: QuickAction[] = [
 ];
 
 const LIBRE_QUICK_ACTIONS: QuickAction[] = [
+  // 06/12/2026 : l'élève dit s'il a compris ; le serveur reconnaît ces deux phrases EXACTES
+  // (backend/app/services/retour_comprehension.py) et note la méthode de la dernière figure montrée.
+  {
+    id: 'compris',
+    icon: '✅',
+    label: "J'ai compris",
+    prompt: "✅ J'ai compris",
+    mode: 'send',
+    tooltip: "J'ai compris : on vérifie d'une question puis on avance",
+  },
+  {
+    id: 'pas-compris',
+    icon: '❓',
+    label: 'Pas compris',
+    prompt: "❓ Je n'ai pas compris",
+    mode: 'send',
+    tooltip: 'Pas compris : le tuteur réexplique avec une autre méthode',
+  },
   {
     id: 'cours',
     icon: '📚',
