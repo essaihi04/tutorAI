@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import html2canvas from 'html2canvas';
 import { getExamDetail, evaluateExamAnswer, startExam as apiStartExam, saveExamProgress } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
-import QuestionRenderer from '../components/exam/QuestionRenderer';
+import QuestionRenderer, { QuestionCard } from '../components/exam/QuestionRenderer';
 import AnswerInput from '../components/exam/AnswerInput';
 import LatexRenderer from '../components/exam/LatexRenderer';
 import {
@@ -954,13 +954,14 @@ export default function ExamPractice() {
             </div>
 
             {/* Question renderer (no children on desktop) */}
-            <QuestionRenderer question={question} examId={exam.id} showCorrection={false} />
+            <QuestionRenderer question={question} examId={exam.id} showCorrection={false} sansCarteQuestion />
           </div>
         </div>
 
         {/* --- RIGHT PANEL: Answer + Feedback (lg+ only) --- */}
         <div className="lg:w-[52%] flex-shrink-0 overflow-y-auto bg-[#070718]/40 hidden lg:block">
           <div className="px-3 lg:px-5 py-3 space-y-3 max-w-2xl">
+            <QuestionCard question={question} />
             {/* Answer input */}
             <AnswerInput
               questionContent={question.content}

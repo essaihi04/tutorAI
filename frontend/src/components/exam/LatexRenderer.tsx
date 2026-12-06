@@ -90,6 +90,11 @@ function renderMarkdownTable(lines: string[]): string {
   return html;
 }
 
+/** 06/12/2026 : `**a.**` des énoncés en gras (le texte est déjà échappé). */
+function gras(html: string): string {
+  return html.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+}
+
 /**
  * Render a single-line snippet with LaTeX but without worrying about tables.
  * Used for table cells and other inline contexts.
@@ -107,7 +112,7 @@ function renderInlineMixedLatex(text: string): string {
       if (part.startsWith('$') && part.endsWith('$') && part.length >= 2) {
         return renderLatex(part.slice(1, -1), false);
       }
-      return escapeHtml(part);
+      return gras(escapeHtml(part));
     })
     .join('');
 }
@@ -170,7 +175,7 @@ export function renderMixedLatexToHtml(text: string): string {
           if (part.startsWith('$') && part.endsWith('$') && part.length >= 2) {
             return renderLatex(part.slice(1, -1), false);
           }
-          return escapeHtml(part).replace(/\n/g, '<br/>');
+          return gras(escapeHtml(part)).replace(/\n/g, '<br/>');
         })
         .join('');
     })

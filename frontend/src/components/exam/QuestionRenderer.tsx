@@ -40,9 +40,11 @@ interface Props {
   examId: string;
   showCorrection?: boolean;
   children?: React.ReactNode;
+  /** 06/12/2026 : sur grand écran la carte de la question passe en haut de la colonne des réponses (QuestionCard). */
+  sansCarteQuestion?: boolean;
 }
 
-export default function QuestionRenderer({ question, examId, showCorrection = false, children }: Props) {
+export default function QuestionRenderer({ question, examId, showCorrection = false, children, sansCarteQuestion = false }: Props) {
   const [expandedImages, setExpandedImages] = useState<Set<number>>(new Set());
   const [contextOpen, setContextOpen] = useState(true);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; title: string } | null>(null);
@@ -266,36 +268,7 @@ export default function QuestionRenderer({ question, examId, showCorrection = fa
       ))}
 
       {/* ═══════ Question content — main question card ═══════ */}
-      <div className="relative bg-white border border-slate-200/70 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-        {/* Animated rainbow accent bar */}
-        <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 bg-[length:200%_100%] animate-gradient-shift" />
-        <div className="px-4 py-3.5 pt-4">
-          <div className="flex items-start justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative flex-shrink-0">
-                <div className="w-9 h-9 bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 rounded-xl flex items-center justify-center text-white text-sm font-black shadow-lg shadow-indigo-500/30">
-                  {question.index + 1}
-                </div>
-                {/* Subtle ping */}
-                <span className="absolute inset-0 rounded-xl bg-indigo-400/30 animate-ping-slow pointer-events-none" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Question</p>
-                {question.parent_content && (
-                  <LatexRenderer as="p" className="text-[11px] text-slate-400 font-medium truncate">{question.parent_content}</LatexRenderer>
-                )}
-              </div>
-            </div>
-            {question.points > 0 && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 rounded-lg flex-shrink-0 shadow-sm shadow-amber-500/20">
-                <span className="text-[9px]">⚡</span>
-                {question.points} pt{question.points > 1 ? 's' : ''}
-              </span>
-            )}
-          </div>
-          <LatexRenderer as="div" className="text-slate-800 leading-[1.8] text-[15px] font-medium">{question.content}</LatexRenderer>
-        </div>
-      </div>
+      {!sansCarteQuestion && <QuestionCard question={question} />}
 
       {/* Children slot (used for mobile stacked layout) */}
       {children}
@@ -316,6 +289,42 @@ export default function QuestionRenderer({ question, examId, showCorrection = fa
         </div>
       )}
     </div>
+  );
+}
+
+/** Carte de l'énoncé de la question : au-dessus des propositions, pour tous les types de questions. */
+export function QuestionCard({ question }: { question: Pick<QuestionData, 'index' | 'content' | 'points' | 'parent_content'> }) {
+  return (
+  <div className="relative bg-white border border-slate-200/70 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+    {/* Animated rainbow accent bar */}
+    <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 bg-[length:200%_100%] animate-gradient-shift" />
+    <div className="px-4 py-3.5 pt-4">
+      <div className="flex items-start justify-between gap-2 mb-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="relative flex-shrink-0">
+            <div className="w-9 h-9 bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-600 rounded-xl flex items-center justify-center text-white text-sm font-black shadow-lg shadow-indigo-500/30">
+              {question.index + 1}
+            </div>
+            {/* Subtle ping */}
+            <span className="absolute inset-0 rounded-xl bg-indigo-400/30 animate-ping-slow pointer-events-none" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Question</p>
+            {question.parent_content && (
+              <LatexRenderer as="p" className="text-[11px] text-slate-400 font-medium truncate">{question.parent_content}</LatexRenderer>
+            )}
+          </div>
+        </div>
+        {question.points > 0 && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 rounded-lg flex-shrink-0 shadow-sm shadow-amber-500/20">
+            <span className="text-[9px]">⚡</span>
+            {question.points} pt{question.points > 1 ? 's' : ''}
+          </span>
+        )}
+      </div>
+      <LatexRenderer as="div" className="text-slate-800 leading-[1.8] text-[15px] font-medium">{question.content}</LatexRenderer>
+    </div>
+  </div>
   );
 }
 

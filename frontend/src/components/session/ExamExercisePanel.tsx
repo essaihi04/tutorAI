@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { BookOpen, ArrowLeft, ArrowRight, Lightbulb, Award, Eye, EyeOff } from 'lucide-react';
 import { wsService } from '../../services/websocket';
 import { useSessionStore } from '../../stores/sessionStore';
-import QuestionRenderer from '../exam/QuestionRenderer';
+import QuestionRenderer, { QuestionCard } from '../exam/QuestionRenderer';
 import AnswerInput from '../exam/AnswerInput';
 
 /** Compress a base64 image before WebSocket send to avoid frame drops. */
@@ -413,6 +413,7 @@ ${textPart}
               question={adaptedQuestion as any}
               examId={ex.exam_id}
               showCorrection={showCorrection}
+              sansCarteQuestion
             />
           </div>
         </div>
@@ -420,6 +421,7 @@ ${textPart}
         {/* RIGHT: Answer input + Aide au tableau — lg+ only (phones use the stacked layout) */}
         <div className="lg:w-[48%] flex-shrink-0 overflow-y-auto bg-white hidden lg:block">
           <div className="px-3 lg:px-4 py-3 space-y-3 max-w-xl">
+            <QuestionCard question={adaptedQuestion as any} />
             {/* Answer input (Texte / Dessin / Photo / Symboles) */}
             <AnswerInput
               questionContent={question.content}
