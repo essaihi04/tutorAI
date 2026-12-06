@@ -606,7 +606,6 @@ function LecteurCours({
             onSuivant={goToNext}
             libelleSuite={index >= flatSlides.length - 1 ? 'Terminer ✓' : 'Suite →'}
             finDeBloc={memoire.blocAFermer}
-            libelleFinDeBloc={sansCahierDeBloc ? '✏️ Exercice →' : undefined}
             onFermerBloc={memoire.fermerBloc}
             onReponseJugee={memoire.signalerReponse}
             entete={enteteDuCahier(deck, current.slide.id)}

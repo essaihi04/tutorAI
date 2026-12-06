@@ -39,9 +39,9 @@ export default function FinDeSeance({ coursId, seance, seances, debutMs, raison 
             <p className="mt-1 text-white/85">
               {raison === 'saturation' ? `La suite de la séance ${seance + 1}${s?.titre ? ` — ${s.titre}` : ''}` : `Séance ${seance + 2}/${seances.length}${suivante?.titre ? ` — ${suivante.titre}` : ''}`}
             </p>
-            <p className="mt-1 text-white/50">Elle commencera par 3 minutes de rappel. Tu reprendras exactement ici.</p>
+            <p className="mt-1 text-white/50">Tu reprendras exactement ici. Tes rappels t’attendent sur l’accueil.</p>
           </>
-        ) : <p className="text-white/85">C’était la dernière séance du chapitre. Les rappels des prochains jours garderont tout ça en mémoire.</p>}
+        ) : <p className="text-white/85">C’était la dernière séance du chapitre. Les rappels des prochains jours, sur l’accueil, garderont tout ça en mémoire.</p>}
       </div>
       <button type="button" autoFocus onClick={pause}
         className="rounded-full bg-cyan-400/90 px-8 py-3 text-base font-bold text-slate-950 shadow-lg hover:bg-cyan-300" style={{ fontFamily: 'system-ui, sans-serif' }}>
