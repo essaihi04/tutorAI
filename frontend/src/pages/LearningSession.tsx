@@ -1480,12 +1480,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     examEnAttenteRef.current = null;
     setExamEnAttente(null);
     {
-      setWhiteboardData(null);
-      setWhiteboardSchemaId(null);
-      setBoardContent(null);
-      setLiveScript(null);
-      setShowWhiteboard(false);
-      setCurrentMedia(null);
+      setShowWhiteboard(false);   // caché, pas effacé (voir exam_exercise)
       setShowMedia(false);
       setShowExercise(false);
       setCurrentExercise(null);
@@ -1934,14 +1929,28 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       });
       pendingMediaRef.current = null;
       setShowWhiteboard(false);
+      // (07/12/2026, jonglage des écrans) l'examen passe derrière (« Retour à l'examen ») : il est prioritaire à
+      // l'affichage, et une figure ouverte pour aider sur une question restait cachée dessous.
+      setShowExamPanel(false);
       setCurrentMedia(data.media);
       setShowMedia(true);
     });
 
-    wsService.on('hide_media', () => {
-      if (!currentMedia) {
-        console.warn('[Display][WARN] hide_media received while no media is currently shown');
-      }
+    // (07/12/2026) « رجع التابلو », « reviens à l'image » : le serveur rouvre ce que la page a encore sous la main.
+    wsService.on('montrer_tableau', () => {
+      setShowMedia(false);
+      setShowExamPanel(false);
+      setShowWhiteboard(true);
+    });
+    wsService.on('montrer_figure', () => {
+      setShowWhiteboard(false);
+      setShowExamPanel(false);
+      setShowMedia(true);
+    });
+
+    wsService.on('hide_media', (data) => {
+      // `oublier` (nouvelle notion) : la figure d'avant ne reste pas derrière le bouton « Image » de l'en-tête
+      if (data?.oublier) setCurrentMedia(null);
       // Un média EN ATTENTE n'est pas un média affiché : le `hide_media` qui
       // précède un nouveau tableau ne le vise pas. Le jeter ici faisait
       // disparaître pour de bon la simulation que le tuteur venait d'annoncer
@@ -1954,9 +1963,6 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     wsService.on('hide_whiteboard', () => {
-      if (!whiteboardData && !whiteboardSchemaId && !boardContent && !liveScript) {
-        console.warn('[Display][WARN] hide_whiteboard received while the whiteboard is already empty');
-      }
       console.log('[Display] Hiding whiteboard');
       setShowWhiteboard(false);
     });
@@ -2159,13 +2165,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       }
       if (data?.exercises?.length > 0) {
         setExamEnAttente(null);
-        // Open the exam panel - clear ALL other panel state completely
-        setWhiteboardData(null);
-        setWhiteboardSchemaId(null);
-        setBoardContent(null);
-        setLiveScript(null);
+        // (07/12/2026) Le tableau et la figure passent DERRIÈRE l'examen, sans être effacés : souvent sur la même
+        // notion, l'élève y revient (« رجع التابلو », bouton « Tableau » de l'en-tête). Une nouvelle notion les efface
+        // côté serveur (clear_whiteboard, hide_media « oublier »).
         setShowWhiteboard(false);
-        setCurrentMedia(null);
         setShowMedia(false);
         setShowExercise(false);
         setCurrentExercise(null);
@@ -3360,7 +3363,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             <>
               {/* Close button + Return to exam button (salle du mode libre : le ✕ de la barre du tableau suffit, ce
                   bouton tombait sur les réponses suggérées) */}
-              <div className={`absolute top-2 left-2 z-20 flex items-center gap-2 ${salleLibre && examExercises.length === 0 ? 'hidden' : ''}`}>
+              {/* (07/12/2026) salle libre : en bas à gauche, au-dessus de la barre ; en haut, ils couvraient la barre du tableau */}
+              <div className={`absolute ${salleLibre ? 'bottom-[4.25rem] left-3' : 'top-2 left-2'} z-20 flex items-center gap-2 ${salleLibre && examExercises.length === 0 ? 'hidden' : ''}`}>
                 <button
                   onClick={() => setShowWhiteboard(false)}
                   className="flex items-center gap-2 text-white/50 hover:text-white/90 text-xs px-2.5 py-1 rounded-xl bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/10 transition-all"
@@ -3421,7 +3425,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           ) : showMedia && currentMedia ? (
             <>
               {/* Close button */}
-              <div className="absolute top-2 left-2 z-20 flex items-center">
+              <div className={`absolute ${salleLibre ? 'bottom-[4.25rem] left-3' : 'top-2 left-2'} z-20 flex items-center`}>
                 <button
                   onClick={() => setShowMedia(false)}
                   className="flex items-center gap-2 text-white/50 hover:text-white/90 text-xs px-2.5 py-1 rounded-xl bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/10 transition-all"

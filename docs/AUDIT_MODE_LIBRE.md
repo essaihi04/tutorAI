@@ -122,6 +122,28 @@ Tests : `test_memoire_libre.py`.
   bouton jusqu'à l'échelle, « pas compris » deux fois, danger (aucun appel à l'IA), insulte, porte des matières,
   photo lue / illisible / trop lourde, bilan (une seule fois), reprise après coupure.
 
+## Jonglage tableau / image / examen (ajouté le 07/12/2026)
+
+19 situations jouées dans le vrai SessionHandler (IA simulée), puis rejouées dans la page (banc Playwright sur
+`dev/salle-libre`). Problèmes trouvés et corrigés :
+
+| Situation | Avant | Maintenant | Où |
+|---|---|---|---|
+| « ferme le tableau », « سد التصويرة », « ferme tout » | phrase envoyée au modèle, rien ne se fermait | fermé tout de suite, sans le modèle (« واخا ») | commandes_ecran.py, SH `_commande_ecran` |
+| « remontre-moi le tableau », « رجع التابلو », « reviens à l'image » | rien, ou un nouveau tableau | la zone déjà vue revient ; si rien n'a été montré, le tuteur répond normalement | idem + `PorteLibre.ecran`, handlers `montrer_tableau` / `montrer_figure` |
+| Examen ouvert → question sur une notion du même cours (« la demi-vie ? ») | l'examen se fermait pour de bon | tableau d'explication, examen gardé derrière (« Retour à l'examen ») | SH `_fermer_examen_passe` (même cours) |
+| « je reviens à l'exercice » | l'examen se rouvrait ET un exercice de la banque s'ouvrait | seul l'examen revient | SH `_bloc_banque_exercices` |
+| Retour à un tableau après un examen | le tableau avait été effacé par l'examen | l'examen range le tableau et l'image sans les effacer | LearningSession.tsx |
+| « Vérifier ma réponse » dans le panneau | le tableau de correction s'ouvrait par-dessus l'examen | la correction reste dans le panneau / la discussion | SH `_execute_ai_commands` (`_correction_au_panneau`) |
+| « explique-moi la question 2 de l'examen » à la voix | le même examen était renvoyé, l'explication au tableau était coupée | explication au tableau, examen gardé derrière | SH `_process_student_input` (aide parlée) |
+| Nouvelle notion après une figure | l'ancienne figure restait derrière le bouton « Image » de l'en-tête | oubliée (`hide_media` + `oublier`) | SH, LearningSession.tsx |
+| Figure demandée pendant un examen | panneau d'examen et figure se disputaient l'écran | la figure passe devant, « Retour à l'examen » | LearningSession.tsx (`show_media`) |
+| Boutons « Fermer le tableau / Retour à l'examen » | couvraient le titre du tableau et le bouton « Pause » de la scène | en bas à gauche | LearningSession.tsx |
+| « décroissance radioactive, demi-vie » | matière détectée : SVT (« vie » dans « demi-vie ») | Physique | SH `_detect_subject_from_text` |
+
+Voulu, pas un bug : « Aide au tableau » sur une question d'examen ouvre d'abord la scène de la question ; le tableau
+de la méthode vient avec « Suite ». Tests : test_jonglage_ecran.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture

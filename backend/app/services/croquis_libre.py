@@ -114,6 +114,19 @@ class PorteLibre:
         self._ws = websocket
         self._est_libre = est_libre
         self._journal = journal
+        #: ce que la page a sous la main (07/12/2026, commandes d'écran) : un tableau, une figure à remontrer
+        self.ecran = {"tableau": False, "figure": False}
+
+    def _suivre(self, message: Any) -> None:
+        t = message.get("type") if isinstance(message, dict) else None
+        if t in ("whiteboard_live", "whiteboard_draw", "whiteboard_schema", "whiteboard_board"):
+            self.ecran["tableau"] = True
+        elif t == "clear_whiteboard":
+            self.ecran["tableau"] = False
+        elif t == "show_media":
+            self.ecran["figure"] = True
+        elif t == "hide_media" and message.get("oublier"):
+            self.ecran["figure"] = False
 
     async def send_json(self, message: Any, *args, **kwargs):
         if self._est_libre():
@@ -122,6 +135,7 @@ class PorteLibre:
                 self._journal(f"[Croquis libre] {retire} dessin(s) du tuteur retiré(s) — seule la banque dessine")
             if message is None:
                 return None
+        self._suivre(message)
         return await self._ws.send_json(message, *args, **kwargs)
 
     def __getattr__(self, nom):

@@ -1541,6 +1541,9 @@ class SessionHandler:
             "ampère", "ampere", "faraday", "lenz", "induction", "optique",
             "interférence", "diffraction", "lentille", "miroir", "quantique", "photons",
             "photoélectrique", "radioactivité", "radioactivite", "noyau atomique",
+            # (07/12/2026) « décroissance radioactive demi-vie » sortait en SVT : « vie » comptait dans « demi-vie »
+            "radioactive", "radioactif", "radioactifs", "désintégration", "desintegration", "désintégrations",
+            "desintegrations", "demi-vie", "nucléaire", "nucleaire", "nucléide", "nucleide", "becquerel",
             "fission", "fusion nucléaire", "fusion nucleaire",
             # ── Mécanique du point ──
             # Absents jusqu'au 28 août 2026 : « explique-moi la chute libre
@@ -1639,7 +1642,8 @@ class SessionHandler:
             if " " in kw_norm or "-" in kw_norm:
                 return kw_norm in haystack
             # Single token: require word boundaries.
-            return re.search(rf"(?<![a-zA-Z0-9]){re.escape(kw_norm)}(?![a-zA-Z0-9])", haystack) is not None
+            # le trait d'union lie un mot : « vie » ne compte pas dans « demi-vie » (07/12/2026)
+            return re.search(rf"(?<![a-zA-Z0-9-]){re.escape(kw_norm)}(?![a-zA-Z0-9-])", haystack) is not None
 
         _subjects = {
             "Mathématiques": math_kw,
@@ -2270,7 +2274,10 @@ class SessionHandler:
                 matiere={"maths": "mathematiques", "pc": "physique"}.get(matiere, matiere),
                 demande=f"{demande} {(comp or {}).get('label', '')}", etat_competence=etat, deja_faits=statuts)
             self._exercices_proposes = [c["id"] for c in choisis]
-            entrainement = banque_exercices.demande_d_entrainement(demande)
+            from app.services import memoire_seance as _mem_s
+            # « je reviens à l'exercice » rouvre l'examen (mémoire de séance) : ce n'est pas une demande d'entraînement
+            entrainement = (banque_exercices.demande_d_entrainement(demande) and not _mem_s.est_retour_examen(demande)
+                            and not getattr(self, "_examen_rouvert_ce_tour", False))
             self._demande_entrainement = entrainement
             fini = None
             ouvert = getattr(self, "_exercice_ouvert", None)
@@ -2434,6 +2441,33 @@ class SessionHandler:
         _safe_log("[Mémoire] examen fermé à la demande de l'élève")
         return True
 
+    async def _commande_ecran(self, texte: str) -> bool:
+        """« ferme le tableau », « سد التصويرة », « رجع التابلو » (services/commandes_ecran.py) : exécuté ici, sans le
+        modèle. Renvoie True si le tour s'arrête là. Rien à remontrer : la phrase suit le chemin normal (le tuteur
+        peut ouvrir ce qu'on lui demande)."""
+        from app.services import commandes_ecran
+        cas = commandes_ecran.lire(texte)
+        if not cas:
+            return False
+        ecran = getattr(self.websocket, "ecran", None) or {}
+        envois = {
+            "fermer_tableau": [{"type": "hide_whiteboard"}],
+            "fermer_figure": [{"type": "hide_media"}],
+            "fermer_tout": [{"type": "hide_whiteboard"}, {"type": "hide_media"}, {"type": "hide_exam_panel"}],
+            "montrer_tableau": [{"type": "montrer_tableau"}] if ecran.get("tableau") else None,
+            "montrer_figure": [{"type": "montrer_figure"}] if ecran.get("figure") else None,
+        }[cas]
+        if envois is None:
+            return False
+        for m in envois:
+            await self.websocket.send_json(m)
+        reponse = commandes_ecran.message("fait", getattr(self, "language", "mixed"))
+        self._append_history("user", texte)
+        self._append_history("assistant", reponse)
+        await self.websocket.send_json({"type": "ai_response", "text": reponse})
+        _safe_log(f"[Écran] commande de l'élève : {cas}")
+        return True
+
     async def _fermer_examen_passe(self, exam_context: bool) -> None:
         """Nouvelle notion, nouvelle page (05/12/2026, demande de l'utilisateur).
 
@@ -2458,7 +2492,10 @@ class SessionHandler:
         sans_cours = getattr(self, "_notion_sans_cours", None)
         ouvert = getattr(self, "_examen_competence", None)
         parle_de_l_examen = bool(_PARLE_DE_L_EXAMEN.search(demande))
-        if ouvert and not parle_de_l_examen and (sans_cours or (nouvelle and nouvelle != ouvert)):
+        # (07/12/2026) même COURS que l'examen (« c'est quoi la demi-vie ? » pendant l'examen de radioactivité) : l'examen
+        # reste, derrière le tableau, avec « Retour à l'examen » ; avant, la compétence voisine le fermait pour de bon.
+        meme_cours = bool(nouvelle and ouvert and nouvelle.split("/")[0] == ouvert.split("/")[0])
+        if ouvert and not parle_de_l_examen and (sans_cours or (nouvelle and nouvelle != ouvert and not meme_cours)):
             self._examen_competence = None
             self.current_exam_view = None
             _safe_log(f"[Exam] fermé : l'élève passe de {ouvert} à {nouvelle or 'une autre notion'}")
@@ -2469,7 +2506,8 @@ class SessionHandler:
         if getattr(self, "_sujet_change", False) and not (ouvert and parle_de_l_examen):
             _safe_log(f"[Page] nouvelle notion ({nouvelle or (sans_cours or {}).get('id', '?')}) : page précédente fermée")
             try:
-                await self.websocket.send_json({"type": "hide_media"})
+                # `oublier` : la figure de l'ancienne notion ne reste pas derrière le bouton « Image » de l'en-tête
+                await self.websocket.send_json({"type": "hide_media", "oublier": True})
                 await self.websocket.send_json({"type": "clear_whiteboard"})
                 await self.websocket.send_json({"type": "hide_whiteboard"})
             except Exception:  # noqa: BLE001
@@ -4043,6 +4081,8 @@ class SessionHandler:
             self._dernier_texte_libre = student_text
         if await self._securite_du_tour(student_text, exam_context):
             return
+        if self.session_mode == "libre" and not exam_context and await self._commande_ecran(student_text):
+            return
         self._consigne_rappel = self._rappel_demande(student_text) if self.session_mode == "libre" and not exam_context else ""
         if await self._porte_des_matieres(student_text, exam_context):
             return
@@ -4070,6 +4110,7 @@ class SessionHandler:
         # force_suppress_whiteboard=True when the student clicked "Vérifier ma réponse"
         # in the exam panel — the correction must stay in the chat, not open the board.
         exam_sent = bool(force_suppress_whiteboard)
+        self._correction_au_panneau = bool(force_suppress_whiteboard and exam_context)
         is_exam_request = False
         if not exam_context:
             student_lower = student_text.lower()
@@ -4081,8 +4122,11 @@ class SessionHandler:
                              "entraîne", "entraine", "évaluation", "evaluation",
                              "teste moi", "tester", "exercice svt", "exercice physique",
                              "exercice chimie", "exercice math"]
+            # 07/12/2026 (jonglage) : « explique-moi la question 2 de l'examen » à la voix porte sur l'examen DÉJÀ
+            # ouvert (_question_d_examen_parlee) : c'est une aide, pas une demande d'examen. Avant, le mot
+            # « examen » renvoyait le même examen et coupait le tableau de l'explication.
             is_exam_request = any(kw in student_lower for kw in exam_keywords) and not getattr(
-                self, "_fermeture_examen_ce_tour", False)
+                self, "_fermeture_examen_ce_tour", False) and not getattr(self, "_tour_exam_context", False)
         else:
             _safe_log(f"[Exam Context] Follow-up question from exam panel, skipping exam search. AI free to use whiteboard/media.")
         
@@ -4475,6 +4519,12 @@ RÈGLES:
             simulation_active=bool(self.simulation_state.get("id")),
         )
         # If decision engine chose exam mode, also suppress whiteboard
+        aide_examen_parlee = bool(not exam_context and getattr(self, "_tour_exam_context", False))
+        if aide_examen_parlee and (decision.get("primary_mode") == "exam"
+                                   or decision.get("resource_type_for_suggestion") == "exam"):
+            # la question parlée de l'examen ouvert : on l'explique (tableau permis), on ne rouvre pas l'examen
+            _safe_log("[Exam Context] question de l'examen ouvert posée à la voix — aide, pas de nouvel examen")
+            decision = {**decision, "primary_mode": "whiteboard", "resource_type_for_suggestion": None}
         if decision.get("primary_mode") == "exam" or decision.get("resource_type_for_suggestion") == "exam":
             exam_sent = True
         preferred_resource_type = decision.get("preferred_resource_type")
@@ -5020,7 +5070,8 @@ RÈGLES:
         self._mode = ModeSession(message.get("mode", "coaching"))
         _safe_log(f"[Session Init] Mode: {self._mode.courant} ({self.session_mode})")
         self.session_context = {
-            "subject": message.get("subject", "Physique"),
+            # mode libre sans matière : aucune (avant « Physique » : toute recherche d'examen restait en physique)
+            "subject": message.get("subject") or ("Mes matières" if message.get("mode") == "libre" else "Physique"),
             "chapter_title": message.get("chapter_title", ""),
             "lesson_title": message.get("lesson_title", ""),
             "objective": message.get("objective", ""),
@@ -6503,6 +6554,10 @@ RÈGLES :
         banque_ouverte = False
         self._exercice_ouvert_ce_tour = False
         scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace
+        # 07/12/2026 (jonglage) : « Vérifier ma réponse » du panneau d'examen demande la correction DANS le panneau
+        # (suppress_whiteboard du client). Avant, tout contexte d'examen laissait passer le tableau : il s'ouvrait
+        # par-dessus l'examen. « Explication au tableau » n'envoie pas ce drapeau et garde son tableau.
+        correction_au_panneau = bool(getattr(self, "_correction_au_panneau", False))
         if self.session_mode == "libre":
             # « Suite » comme dans le cours (04/12/2026) : la réponse a une partie suivante, annoncée par son titre ;
             # l'élève l'obtient d'un clic au lieu de tout recevoir d'un coup.
@@ -6547,7 +6602,7 @@ RÈGLES :
             from app.services import banque_exercices
             choix_ex = banque_exercices.lire_choix(ai_response)
             exercice_ouvert = False
-            if choix_ex:
+            if choix_ex and not getattr(self, "_examen_rouvert_ce_tour", False):
                 exercice_ouvert = await self._ouvrir_exercice_de_la_banque(choix_ex)
             if (not exercice_ouvert and getattr(self, "_demande_entrainement", False)
                     and "<exam_exercise>" not in (ai_response or "") and getattr(self, "_exercices_proposes", None)
@@ -7172,7 +7227,7 @@ RÈGLES :
 
                 if action_type == "whiteboard":
                     # Allow whiteboard UI action when correcting exam answer (exam_context=True)
-                    if suppress_whiteboard and (not exam_context or scene_examen):
+                    if suppress_whiteboard and (not exam_context or scene_examen or correction_au_panneau):
                         _safe_log(f"[AI Commands] Whiteboard UI action '{action_name}' suppressed — exam mode active (flow continues to exam fallback)")
                         # Do NOT mark as handled — flow must continue to exam_exercise detection
                         continue
@@ -7463,7 +7518,7 @@ RÈGLES :
         # ── 1a. BOARD detection — structured math/text content for whiteboard ──
         # Suppress whiteboard only if exam exercises were sent AND it's not a correction context
         # When exam_context=True, we're correcting an answer, so allow whiteboard for explanation
-        should_suppress_board = suppress_whiteboard and (not exam_context or scene_examen)
+        should_suppress_board = suppress_whiteboard and (not exam_context or scene_examen or correction_au_panneau)
         if should_suppress_board:
             _safe_log("[AI Commands] Whiteboard suppressed (figure de la banque, examen ou correction) — skipping board/schema/draw")
         
@@ -8398,7 +8453,7 @@ RÈGLES :
         promesse_de_tableau = (
             not has_any_visual
             and not question_sans_reponse
-            and not (suppress_whiteboard and (not exam_context or scene_examen))
+            and not (suppress_whiteboard and (not exam_context or scene_examen or correction_au_panneau))
             and humanisation.promesse_de_tableau_non_tenue(ai_response)
         )
         if promesse_de_tableau:
