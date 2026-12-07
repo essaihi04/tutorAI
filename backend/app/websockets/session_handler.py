@@ -4111,6 +4111,10 @@ RÈGLES:
         texte_parle = ""
         coupe_ouverture = 0
         reste_a_dire: "Optional[asyncio.Future[str]]" = None
+        # (07/12/2026) La voix de CE tour se compare à la coupure lue maintenant : si l'élève parle pendant que le
+        # LLM écrit encore, la voix lancée à la fin du tour ne doit pas partir (avant, elle relisait le compteur
+        # au moment de démarrer, après la coupure, et disait toute la réponse).
+        coupure_tour = getattr(self, "_coupure_voix", 0)
         try:
             _filter = _StreamTagFilter()
             _safe_log(f"[LLM Stream] Starting streamed response (max_tokens={max_tokens})")
@@ -4146,6 +4150,7 @@ RÈGLES:
                             _filter.brut[:coupe],
                             reste_a_dire,
                             self._speech_language_for_tts(),
+                            coupure=coupure_tour,
                         ))
             tail = _filter.flush(ai_response)
             if tail:
@@ -4189,7 +4194,7 @@ RÈGLES:
             if not reste_a_dire.done():
                 reste_a_dire.set_result(_filter.brut[coupe_ouverture:])
         else:
-            asyncio.create_task(self.generate_and_send_audio_chunks(ai_response))
+            asyncio.create_task(self.generate_and_send_audio_chunks(ai_response, coupure=coupure_tour))
 
         # Le jugement déclaré (<eval>) compte les essais ; la dernière phrase dit
         # si une question reste en attente pour le tour suivant.
@@ -4291,7 +4296,11 @@ RÈGLES:
         _safe_log(f"[TTS] _tts_and_send deprecated, use generate_and_send_audio_chunks (chunk {index})")
         return
 
-    async def generate_and_send_audio_chunks(self, ai_response: str):
+    def _voix_coupee(self, coupure: int) -> bool:
+        """(07/12/2026) L'élève a pris la parole depuis que `coupure` a été lue."""
+        return getattr(self, "_coupure_voix", 0) != coupure
+
+    async def generate_and_send_audio_chunks(self, ai_response: str, coupure: Optional[int] = None):
         """
         Intelligent hybrid TTS pipeline.
 
@@ -4305,6 +4314,11 @@ RÈGLES:
         No Web Speech API fallback — all audio is server-generated.
         """
         if not ai_response or not ai_response.strip():
+            return
+        if coupure is None:
+            coupure = getattr(self, "_coupure_voix", 0)
+        if self._voix_coupee(coupure):
+            _safe_log("[TTS] réplique non dite : l'élève a pris la parole")
             return
 
         lang = self._speech_language_for_tts()
@@ -4322,7 +4336,9 @@ RÈGLES:
         # segment entier soit synthétisé. Si Academy n'est pas joignable ou
         # que son streaming est coupé, on retombe sans bruit sur le chemin
         # historique par segments complets, juste en dessous.
-        if await self._send_audio_stream(ai_response, lang):
+        # (07/12/2026) True aussi quand l'élève a coupé le flux, même avant le premier bloc : avant, ce cas
+        # rendait False et la réponse ENTIÈRE repartait par segments — « le prof continue de parler ».
+        if await self._send_audio_stream(ai_response, lang, coupure=coupure):
             return
 
         # Progressive streaming: each segment is launched in parallel server-side
@@ -4339,12 +4355,11 @@ RÈGLES:
         #     navigateur patientait 90 s pour rien.
         # Une numerotation contigue supprime les deux cas.
         envoyes = 0
-        coupure = getattr(self, "_coupure_voix", 0)
         try:
             async for i, total, seg in tts_service.stream_synthesize_segments(
                 ai_response, language=lang
             ):
-                if getattr(self, "_coupure_voix", 0) != coupure:
+                if self._voix_coupee(coupure):
                     break         # l'élève a pris la parole
                 try:
                     await self.websocket.send_json({
@@ -4377,16 +4392,16 @@ RÈGLES:
         except Exception:
             pass
 
-        if not envoyes:
+        if not envoyes and not self._voix_coupee(coupure):
             _safe_log("[TTS] No segments produced (empty or all failed)")
-            self._rattraper_replique_muette(ai_response, tour)
+            self._rattraper_replique_muette(ai_response, tour, coupure)
 
     # Une réplique restée muette pendant que la voix Kaggle démarre est dite
     # quand elle arrive — si rien ne s'est passé entre-temps et qu'elle n'a pas
     # plus de 3 minutes. Sinon elle reste écrite à l'écran, sans voix.
     _RATTRAPAGE_MAX_S = 180
 
-    def _rattraper_replique_muette(self, texte: str, tour: int):
+    def _rattraper_replique_muette(self, texte: str, tour: int, coupure: Optional[int] = None):
         from app.services.kaggle_tts import pilote
         if pilote.etat != "demarrage":
             return
@@ -4399,11 +4414,13 @@ RÈGLES:
                 return                      # le prof a déjà dit autre chose
             if getattr(self, "_derniere_entree_eleve", 0) > emise:
                 return                      # l'élève est passé à autre chose
+            if coupure is not None and self._voix_coupee(coupure):
+                return                      # il a pris la parole
             if time.time() - emise > self._RATTRAPAGE_MAX_S:
                 return
             _safe_log(f"[TTS] rattrapage de la réplique muette ({time.time() - emise:.0f} s plus tard)")
             try:
-                await self.generate_and_send_audio_chunks(texte)
+                await self.generate_and_send_audio_chunks(texte, coupure=coupure)
             except Exception as e:
                 _safe_log(f"[TTS] rattrapage échoué : {e}")
 
@@ -4439,7 +4456,7 @@ RÈGLES:
         return 0
 
     async def _parler_en_deux_temps(
-        self, ouverture: str, reste: "asyncio.Future[str]", lang: str
+        self, ouverture: str, reste: "asyncio.Future[str]", lang: str, coupure: Optional[int] = None
     ):
         """Prononce l'ouverture tout de suite, la suite dès qu'elle est écrite.
 
@@ -4453,27 +4470,28 @@ RÈGLES:
         except Exception:
             pass
 
-        coupure = getattr(self, "_coupure_voix", 0)
-        dite = await self._send_audio_stream(ouverture, lang)
+        if coupure is None:
+            coupure = getattr(self, "_coupure_voix", 0)
+        dite = await self._send_audio_stream(ouverture, lang, coupure=coupure)
         try:
             suite = await reste
         except asyncio.CancelledError:
             raise
         except Exception:
             suite = ""
-        if getattr(self, "_coupure_voix", 0) != coupure:
+        if self._voix_coupee(coupure):
             return            # l'élève a pris la parole : la suite n'est pas dite
 
         if not dite:
             # L'ouverture n'a produit aucun son : rien n'a été entendu, on
             # repasse donc la réponse ENTIÈRE par le chemin historique.
-            await self.generate_and_send_audio_chunks(ouverture + suite)
+            await self.generate_and_send_audio_chunks(ouverture + suite, coupure=coupure)
             return
 
-        if suite.strip() and not await self._send_audio_stream(suite, lang):
-            await self.generate_and_send_audio_chunks(suite)
+        if suite.strip() and not await self._send_audio_stream(suite, lang, coupure=coupure):
+            await self.generate_and_send_audio_chunks(suite, coupure=coupure)
 
-    async def _send_audio_stream(self, ai_response: str, lang: str) -> bool:
+    async def _send_audio_stream(self, ai_response: str, lang: str, coupure: Optional[int] = None) -> bool:
         """Diffuse la réponse en PCM continu. Renvoie False si rien n'est parti.
 
         False signifie « ce chemin n'a produit aucun son » — l'appelant doit
@@ -4481,16 +4499,21 @@ RÈGLES:
         renvoie True même si le flux s'interrompt ensuite : rejouer la même
         phrase par un autre chemin la ferait entendre deux fois.
         """
+        # (07/12/2026) True aussi quand l'élève a pris la parole, même avant le
+        # premier bloc : l'appelant ne doit surtout rien rejouer par segments.
+        if coupure is None:
+            coupure = getattr(self, "_coupure_voix", 0)
+        if self._voix_coupee(coupure):
+            return True
         cleaned = tts_service.clean_for_tts(ai_response)
         if not cleaned:
             return False
 
         ouvert = False
         blocs = 0
-        coupure = getattr(self, "_coupure_voix", 0)
         try:
             async for sample_rate, pcm in tts_service.stream_academy_pcm(cleaned, lang):
-                if getattr(self, "_coupure_voix", 0) != coupure:
+                if self._voix_coupee(coupure):
                     _safe_log(f"[TTS][flux] coupé par l'élève après {blocs} blocs")
                     break
                 if not ouvert:
@@ -4522,7 +4545,7 @@ RÈGLES:
             except Exception:
                 pass
             _safe_log(f"[TTS][flux] {blocs} blocs envoyés")
-        return ouvert
+        return ouvert or self._voix_coupee(coupure)
 
     def _speech_language_for_tts(self) -> str:
         """Map the session language to the TTS router input."""

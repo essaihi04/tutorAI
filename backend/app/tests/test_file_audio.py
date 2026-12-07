@@ -51,7 +51,7 @@ def handler(monkeypatch):
     Le chemin PCM continu est court-circuité : ces tests portent sur le repli
     par segments, seul chemin qui numérote des morceaux.
     """
-    async def pas_de_flux_pcm(self, ai_response, lang):
+    async def pas_de_flux_pcm(self, ai_response, lang, coupure=None):
         return False
 
     monkeypatch.setattr(SessionHandler, "_send_audio_stream", pas_de_flux_pcm)
