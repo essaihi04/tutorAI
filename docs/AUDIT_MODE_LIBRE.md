@@ -1,0 +1,127 @@
+# Audit du mode libre — scénarios élève (07/12/2026)
+
+Objectif : lister les scénarios que le mode libre doit tenir pour une bonne expérience élève, et dire pour
+chacun s'il est **couvert** (✅), **partiel** (⚠️) ou **absent** (❌), avec l'endroit du code et les tests.
+
+`SH` = `backend/app/websockets/session_handler.py` · `LS` = `frontend/src/pages/LearningSession.tsx`.
+
+## Constat général
+
+- Les services du mode libre (fiche_libre, banque, examens, mémoire, réponse au tableau…) ont de bons tests
+  unitaires. **Mais aucun test ne fait passer un tour complet du mode libre** (`_process_student_input`,
+  `_handle_text_message`, la branche libre de `_init_session`) : la porte des matières, la vision, l'échec du
+  STT et le repli du LLM ne sont pas testés.
+- **Le frontend n'a aucun test** pour le mode libre (pas de vitest ni de Playwright ; `dev/SalleLibreAudit.tsx`
+  sert seulement de banc manuel).
+
+## Bugs vérifiés (à corriger en priorité)
+
+1. **Un élève sans l'accès Maths voit des questions de physique, de chimie et de SVT refusées** (SH:3762).
+   `_detect_subject` cherche des mots-clés par sous-chaîne, et le gagnant compte même si une matière autorisée
+   correspond aussi. Reproduit :
+   - « Suite : Le dipôle RC » → Mathématiques (le bouton jaune « Suite » est refusé) ;
+   - « la décroissance radioactive en fonction du temps » → Mathématiques ;
+   - « quelle est la fonction de la mitochondrie » → Mathématiques ;
+   - « la base de données du cours de dipôle RL » → Chimie ;
+   - « شرح ليا الموجات » → aucune matière (le darija et l'arabe ne sont jamais reconnus).
+
+   En plus, le refus est en français seulement, sans voix, et n'est pas ajouté à l'historique.
+   Correctif proposé : ne pas filtrer le bouton « Suite » ni le clic sur une compétence ; ne refuser que si
+   **aucune** matière autorisée ne correspond ; écrire le refus en darija.
+2. **La séance libre n'est jamais fermée côté serveur** : `endLibreSession` (`services/api.ts:314`) n'est
+   appelé nulle part, et `sessionId` n'est jamais défini en mode libre (LS:2303).
+3. **Le chat peut rester bloqué en état « streaming »** : si le flux du LLM casse après quelques jetons, le
+   message `ai_response_done` n'est jamais envoyé (SH:4302-4306). De plus, le texte de repli est en français.
+4. **Pas de reconnexion** : quand le WebSocket tombe, l'écran repasse à « Connexion… » sans bannière ni
+   bouton « reconnecter ». Un message tapé pendant la coupure s'affiche comme envoyé, puis il est perdu
+   (`websocket.ts:166-172`).
+5. **« Le prof réfléchit » peut ne jamais finir** : `isProcessing` n'a pas de délai de garde. Sans réponse du
+   serveur, les boutons restent désactivés.
+6. **Ouvrir le tiroir du chat coupe le mode conversation (📞) sans prévenir**, parce que le `VoiceInput` du bas
+   est démonté.
+7. **L'écran d'accueil revient au milieu de la séance** après une réponse sans tableau, parce qu'il ne vérifie
+   pas `conversation.length`.
+
+## Inventaire des scénarios
+
+### 1. Ouverture
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| Init de la séance, accès aux matières, le scénario n'impose pas son mode | ✅ | SH:4698, SH:4784 | test_session_mode*, test_scenario |
+| Salut du prof | ⚠️ cite « Math, Physique, Chimie, SVT » même si l'élève n'y a pas accès ; repli « Commençons notre leçon » en français | SH:5142, SH:5368 | aucun |
+| Questions proposées à partir des lacunes | ✅ (4 suggestions en dur en secours) | accueil_libre.py, LS:327 | test_accueil_libre |
+| Demande vague (« يلاه », « نبداو ») : le prof propose, l'élève accepte | ⚠️ l'aller-retour en deux tours n'est pas testé | SH:2537 | test_fiche_libre (en partie) |
+| Erreur d'init | ⚠️ seulement « Retour au Dashboard », pas de bouton « réessayer » | LS:2319 | aucun |
+
+### 2. Question de cours
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| Trouver la notion ou le chapitre | ✅ | SH:2464 | test_fiche_libre, test_demande_avant_contexte |
+| Rester sur le sujet ou en changer | ✅ | SH:2562 | test_libre_reponse_ou_sujet |
+| Matière nommée sans notion → plan cliquable | ✅ | SH:2489, PlanMatiere.tsx | test_plan_matiere |
+| Matière hors de l'accès de l'élève | ❌ bug 1 | SH:3762 | aucun |
+| Notion hors programme | ⚠️ le refus vient du prompt seulement ; `perimetre` ne fait que journaliser | llm_service.py:2093 | test_perimetre |
+| Question non scolaire (foot, politique, bavardage) | ❌ aucune règle | — | — |
+| Faits sur le national (années, fréquence) | ⚠️ une année fausse est journalisée, jamais corrigée | SH:2626-2687 | test_carte_national, test_sujets_national |
+
+### 3. Exercices et examens nationaux
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| « Donne-moi un exercice » (banque) | ✅ (le repli n'est pas testé) | SH:2217, SH:6224 | test_exercice_mode_libre |
+| Exercice du national, ouverture différée après l'explication | ✅ | SH:7110, LS:1251 | test_examens_cablage, test_exercice_bac_* |
+| Fermer l'examen ; revenir à une question donnée à la voix | ✅ | SH:2319-2375 | test_question_parlee, test_memoire_seance |
+| Mémoire des examens faits, dans la séance et d'une séance à l'autre | ✅ | SH:2268 | test_memoire_seance |
+| Réponse envoyée depuis le panneau d'examen | ⚠️ non testée | SH:3297 | aucun |
+| Exercice de la banque ouvert dans la séance | ⚠️ une erreur réseau s'affiche « Cet exercice n'existe pas » ; si l'élève ferme sans répondre, le prof n'est pas prévenu | ExercicePage.tsx:119 | aucun |
+
+### 4. L'élève répond au prof
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| QCM ou vrai/faux au tableau | ✅ (la case « écrire » est volontairement retirée) | reponse_tableau.py, LS:1617 | test_reponse_tableau |
+| Correction en deux essais, puis suivi des acquis | ✅ | SH:2722, SH:4339 | test_skill_professeur, test_fiche_libre |
+| Réponses courtes (« passe », « 7 ») | ✅ | SH:1278 | test_session_mode_handler |
+| Le tableau ne donne pas la réponse | ✅ | SH:4314 | test_humanisation |
+
+### 5. « Je n'ai pas compris »
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| Boutons Compris / Pas compris | ✅ | SH:2431 | test_retour_comprehension |
+| « ما فهمتش » tapé ou dit | ⚠️ guidé par le prompt seulement, non enregistré ; le cycle `reexplication` (question jumelle) n'existe qu'en mode cours | skill_professeur.py:100 | test_session_mode_handler |
+
+### 6. Figures, « Suite », changement de mode
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| Montrer une figure, une simulation ou un modèle 3D de la banque | ✅ | SH:2165, SH:6193, LS:1637 | test_banque, test_figure_au_tableau |
+| Crash d'un moteur de figure | ❌ aucune error boundary : toute la page devient blanche | — | — |
+| Réponse en plusieurs parties (« Suite ») | ⚠️ bug 1 ; le bouton n'est pas effacé quand l'élève envoie un nouveau message | SH:6186, LS:1870 | test_memoire_seance |
+| Passer au cours | ✅ | SH:3704, LS:2188 | test_course_player |
+
+### 7. Photo, voix, langue
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| Photo d'un exercice pour une question libre | ❌ la photo n'existe que dans le panneau d'examen | ExamExercisePanel.tsx:263 | aucun |
+| Micro (STT serveur, puis reconnaissance du navigateur en secours) | ✅ | VoiceInput.tsx:253, SH:3668 | test_stt_kaggle |
+| Mode conversation 📞 | ⚠️ bug 6 ; après `transcription_echec`, l'indice revient à « Clique pour parler » | VoiceInput.tsx:464 | aucun |
+| Couper la parole au prof | ✅ | LS:1172, SH:3278 | test_coupure_voix, test_voix_taire |
+| Darija par défaut, puis FR / عربي | ⚠️ les boutons restent actifs hors connexion, et l'état local peut se désynchroniser | LS:718, LS:2450 | test_langue_du_tour |
+
+### 8. Robustesse, sécurité, fin de séance
+| Scénario | État | Où | Tests |
+|---|---|---|---|
+| Panne ou délai du LLM | ⚠️ repli DeepSeek → Claude ; voir bug 3 | llm_service.py:3554 | test_llm_claude |
+| Message vide ou très long | ❌ un message vide part au LLM ; un message long est coupé sans avertir (1200 caractères) | SH:1225 | aucun |
+| Insultes, triche (sujet en cours d'examen), détresse | ❌ aucune règle hormis le ton (« jamais d'insulte ») | fiche_libre.py:342 | aucun |
+| Coupure du réseau | ❌ bug 4 | websocket.ts | aucun |
+| Fin de séance | ❌ bug 2 ; aucune confirmation (un seul tap sur ← termine) ; pas de bilan pour l'élève | LS:2301 | aucun |
+| Mémoire d'une séance à l'autre | ⚠️ suivi_acquis oui ; `memoire_longue` et la répétition espacée ne sont pas branchées au mode libre | SH:2268 | test_suivi_acquis |
+| Petit écran / mobile | ⚠️ la barre du haut (3 langues, boutons, « Terminer ») passe sur deux lignes en portrait | LS:2420 | aucun |
+
+## Ordre de travail proposé
+
+1. Bug 1 : la porte des matières, avec un test du tour complet.
+2. Bugs 3, 4 et 5 : les états bloqués (repli du flux, reconnexion, délai de garde sur `isProcessing`).
+3. Bug 2 : fermer la séance libre avec `endLibreSession`, demander confirmation, puis afficher un petit bilan.
+4. Bugs 6 et 7 : le mode conversation et l'écran d'accueil.
+5. Nouveaux scénarios : hors sujet, insultes ou détresse, message vide ou trop long, photo d'un exercice.
+6. Tests : un test pytest qui joue un tour libre de bout en bout, et un smoke test Playwright basé sur
+   `dev/SalleLibreAudit.tsx`.
