@@ -673,10 +673,20 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
     // Le tableau a la parole : seule SA phrase compte ; sinon c'est le morceau que la voix du chat joue.
     const tableauParle = !!paroleRef.current && !finished;
     const phrase = phraseTableau || (tableauParle ? null : phraseChat);
+    // 07/12/2026 (banc, glycolyse) : la phrase arrive pendant que la figure se dessine (calques en fondu) : rien
+    // de visible à montrer à cet instant, et le doigt ne cherchait plus avant l'étape suivante (3 s de retard sur
+    // « le glucose »). Tant que la phrase dure sans cible, il recherche toutes les 300 ms.
+    let relance = 0;
     const frame = requestAnimationFrame(() => {
       if (phrase) {
         const cible = chercherCible(phrase);
         if (cible) { focusProfessor(cible); return; }
+        let essais = 0;
+        relance = window.setInterval(() => {
+          const trouvee = chercherCible(phrase);
+          if (trouvee) focusProfessor(trouvee);
+          if (trouvee || ++essais > 20) window.clearInterval(relance);
+        }, 300);
       }
       if (finished) { focusProfessor(null); return; }
       const action = script?.steps?.[stepIndex]?.action;
@@ -691,7 +701,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
       }
       focusProfessor(drawing ? drawZoneRef.current : derniere);
     });
-    return () => { cancelAnimationFrame(frame); focusProfessor(null); };
+    return () => { cancelAnimationFrame(frame); window.clearInterval(relance); focusProfessor(null); };
   }, [written, drawn, figure, stepIndex, playing, finished, erasingZone, script, phraseChat, phraseTableau, voiceEnabled, chercherCible]);
 
   const attendreLeSilence = useCallback(async (runId: number): Promise<boolean> => {

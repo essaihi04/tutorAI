@@ -170,9 +170,12 @@ const BOARD_BLOC_TYPES = new Set([
  * le professeur écrit. L'élève voyait la figure sans un mot autour.
  */
 function scriptDepuisSchema(schemaId: string, titre: string, surlignages?: string[]): LiveScript {
+  // 07/12/2026 (prod, glycolyse : « il ne pointe pas ce qu'il dit ») : la figure d'ABORD. Le titre s'écrivait en
+  // premier, à la craie, pendant ~3,5 s : la voix expliquait déjà le glucose, la figure n'existait pas encore, et le
+  // doigt n'avait que le titre à montrer (banc /dev/salle-libre : « − 2 ATP investis » visé 3 s trop tard).
   const steps: LiveScript['steps'] = [
-    { action: 'write', line: { type: 'title', content: titre } },
     { action: 'figure', schema_id: schemaId, highlights: surlignages },
+    { action: 'write', line: { type: 'title', content: titre } },
   ];
 
   // ── Le professeur COMMENTE la planche qu'il vient d'accrocher ──
