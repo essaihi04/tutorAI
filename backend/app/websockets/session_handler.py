@@ -1055,6 +1055,14 @@ def bloc_langue_du_tour(student_text: str, matiere: str = "") -> str:
     )
 
 
+def _journal_de(h):
+    """Le journal de la séance pour le bilan de fin (services/bilan_seance.py), créé au premier usage."""
+    from app.services.bilan_seance import JournalSeance
+    if getattr(h, "_journal_seance", None) is None:
+        h._journal_seance = JournalSeance()
+    return h._journal_seance
+
+
 class SessionHandler:
     """Handles a single tutoring session's voice pipeline."""
 
@@ -2465,9 +2473,11 @@ class SessionHandler:
             if retour == "pas_compris":
                 cycles[cle] = cycles.get(cle, 0) + 1
                 self._cycle_reprise = cycles[cle]
+                _journal_de(self).pas_compris(comp)
             else:
                 cycles.pop(cle, None)
                 self._cycle_reprise = 0
+                _journal_de(self).compris(comp)
             if comp and vu.get("methode") and meme:
                 suivi_acquis.enregistrer(str(self.student_id), retour_comprehension.evenement(
                     comp, vu["methode"], retour == "compris"))
@@ -2617,6 +2627,7 @@ class SessionHandler:
                 or (sans_cours and (precedente or (precedente_sans or {}).get("id") != sans_cours["id"])))
             self._notion_sans_cours_avant = sans_cours
             self._competence_du_tour = comp
+            _journal_de(self).notion(comp)
             etat, perimetre_txt = None, ""
             self._etat_du_tour = None
             if comp:
@@ -2778,6 +2789,7 @@ class SessionHandler:
             sid = str(self.student_id)
             e = memoire_longue.enrichir_rappel(suivi_acquis.lire(sid), e)
             suivi_acquis.enregistrer(sid, e)
+            _journal_de(self).rappel(r.get("competence") or r["competence_id"], e.get("correct") is True or e.get("correct_2") is True)
             _safe_log(f"[Rappel libre] {r['competence_id']} : marche {e.get('marche')} → {e.get('marche_apres')}, "
                       f"prochaine {e.get('prochaine')}")
             self._rappel_en_cours = None
@@ -2796,6 +2808,8 @@ class SessionHandler:
                     q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
                     q["tentative"], q["numero"]))
                 _safe_log(f"[Acquis libre] {q['comp']['id']} : {evaluation} (essai {q['tentative']}, {q['visuel']})")
+                if evaluation == "correct" or q["tentative"] >= 2:   # une question compte une fois, à son issue
+                    _journal_de(self).reponse(q["comp"], evaluation == "correct")
                 if evaluation == "correct":
                     self.__dict__.setdefault("_cycles_reprise", {}).pop(f"{q['comp'].get('deck_id')}/{q['comp'].get('id')}", None)
                 if evaluation == "correct" or q["tentative"] >= 2:
@@ -3233,6 +3247,12 @@ class SessionHandler:
             suppress_whiteboard_flag = bool(message.get("suppress_whiteboard", False))
             course_player_question = bool(message.get("course_player_question", False))
             student_image = message.get("student_image")
+            # 07/12/2026 : en mode libre, hors examen, l'image est la PHOTO d'un exercice (📷 de la barre du bas).
+            if student_image and self.session_mode == "libre" and not exam_context:
+                student_text = await self._photo_libre(student_text, student_image)
+                if student_text is None:
+                    return
+                student_image = None
             # If a drawing/photo was attached, run it through the vision service
             # so the LLM can "see" and correct what the student drew.
             if student_image:
@@ -3285,6 +3305,8 @@ class SessionHandler:
                 exam_total_questions=exam_total_questions,
                 course_player_question=course_player_question,
             )
+        elif msg_type == "fin_seance":
+            await self._fin_de_seance()
         elif msg_type == "exam_answer":
             await self._handle_exam_answer(message)
         elif msg_type == "set_exam_panel_view":
@@ -3802,6 +3824,54 @@ class SessionHandler:
         if langue == "ar":
             return "عذرًا، لم أتمكن من الإجابة الآن. أعد صياغة سؤالك من فضلك."
         return "سمح ليا، ما قدرتش نجاوبك دابا. عاود قول ليا السؤال ديالك بطريقة أخرى ؟"
+
+    async def _photo_libre(self, student_text: str, image: str):
+        """La photo d'un exercice en mode libre (services/photo_libre.py) : le texte pour le tuteur, ou None si le tour
+        s'arrête (photo trop lourde ou illisible : l'élève est invité à la reprendre)."""
+        from app.services import photo_libre
+        langue = getattr(self, "language", "mixed")
+        affiche = (student_text or "").strip() or photo_libre.TEXTE_PAR_DEFAUT
+        texte = None
+        if not photo_libre.trop_lourde(str(image)):
+            try:
+                from app.services.vision_service import analyze_student_image
+                await self.websocket.send_json({"type": "processing", "stage": "vision"})
+                lecture = await analyze_student_image(
+                    image_base64=str(image), question_content=(student_text or "")[:300], correction_content="",
+                    question_type="open", subject=self.session_context.get("subject", "") if isinstance(
+                        getattr(self, "session_context", None), dict) else "")
+                texte = photo_libre.texte_pour_le_tuteur(student_text, lecture)
+            except Exception as exc:  # noqa: BLE001
+                _safe_log(f"[Photo libre] lecture impossible : {type(exc).__name__}: {exc}")
+            cas = "illisible"
+        else:
+            cas = "lourde"
+        if texte:
+            _journal_de(self).photos += 1
+            _safe_log(f"[Photo libre] lue ({len(texte)} car.)")
+            return texte
+        reponse = photo_libre.message(cas, langue)
+        self._append_history("user", affiche)
+        self._append_history("assistant", reponse)
+        await self.websocket.send_json({"type": "ai_response", "text": reponse})
+        return None
+
+    async def _fin_de_seance(self) -> None:
+        """L'élève termine la séance : le bilan (ce qu'on a vu, réussi, à revoir, la suite) et la fin notée."""
+        if getattr(self, "_bilan_envoye", False):
+            return
+        self._bilan_envoye = True
+        journal = _journal_de(self)
+        bilan = journal.bilan()
+        try:
+            from app.services import suivi_acquis
+            suivi_acquis.enregistrer(str(self.student_id), {"evenement": "seance_fin", "type": "libre",
+                                                             "duree_s": round(time.time() - journal.debut)})
+        except Exception as exc:  # noqa: BLE001
+            _safe_log(f"[Bilan] fin de séance non notée : {exc}")
+        _safe_log(f"[Bilan] {len(bilan['notions'])} notions, {bilan['justes']}/{bilan['total']} justes, "
+                  f"à revoir : {bilan['a_revoir']}")
+        await self.websocket.send_json({"type": "bilan_seance", "bilan": bilan, "vide": journal.vide})
 
     def _bloc_memoire_ouverture(self) -> str:
         """La consigne de mémoire du salut du mode libre (un souvenir précis, proposé)."""
@@ -4874,6 +4944,8 @@ RÈGLES:
         self._memoire_seance = None      # nouvelle séance, mémoire neuve
         if not message.get("reprise"):
             self._eleve_fragile = False  # une reprise après coupure garde la douceur de la séance
+        self._journal_seance = None      # le bilan de fin de séance part de zéro (services/bilan_seance.py)
+        self._bilan_envoye = False
         access_context: Optional[dict] = None
         try:
             from app.services.subject_access_service import canonical_subject_key, subject_access_service
@@ -5170,6 +5242,14 @@ RÈGLES:
         if self.course_player_enabled:
             _safe_log("[Session Init] Authored course player active; AI opening suppressed")
             return
+
+        # Début de séance libre, noté pour la mémoire longue (heure habituelle de l'élève) ; pas après une reconnexion.
+        if self.session_mode == "libre" and not message.get("reprise"):
+            try:
+                from app.services import suivi_acquis
+                suivi_acquis.enregistrer(str(self.student_id), {"evenement": "seance_debut", "type": "libre"})
+            except Exception as exc:  # noqa: BLE001
+                _safe_log(f"[Mémoire libre] début de séance non noté : {exc}")
 
         # Reconnexion (audit du 07/12/2026) : la page a perdu le WebSocket et rouvre la MÊME séance. On reprend le fil
         # de la conversation qu'elle renvoie, sans redire bonjour ni relancer une ouverture au tableau.

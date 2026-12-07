@@ -129,6 +129,41 @@ const COACHING_QUICK_ACTIONS: QuickAction[] = [
   },
 ];
 
+/** Réduit une photo (côté le plus long ≤ 1600 px) et la rend en JPEG base64 (data URL). */
+function compresserPhoto(fichier: File, cote = 1600, qualite = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, cote / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * k));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { reject(new Error('canvas')); return; }
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', qualite));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+    img.src = url;
+  });
+}
+
+/** Le bilan envoyé par le serveur (backend/app/services/bilan_seance.py). */
+interface BilanSeance {
+  duree_min: number;
+  notions: string[];
+  justes: number;
+  total: number;
+  a_revoir: string[];
+  rappels: { label: string; ok: boolean }[];
+  photos: number;
+  conseil: string;
+}
+
 const LIBRE_QUICK_ACTIONS: QuickAction[] = [
   // 06/12/2026 : l'élève dit s'il a compris ; le serveur reconnaît ces deux phrases EXACTES
   // (backend/app/services/retour_comprehension.py) et note la méthode de la dernière figure montrée.
@@ -589,6 +624,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const conversationLibreIdRef = useRef<string | null>(null);
   const [confirmerFin, setConfirmerFin] = useState(false);
   /** Élève en danger (sécurité, 07/12/2026) : le message du serveur et les numéros d'urgence, en carte. */
+  /** Le bilan de fin de séance libre (07/12/2026) : construit par le serveur à partir de ce qu'il a noté. */
+  const [bilan, setBilan] = useState<BilanSeance | null>(null);
+  const attenteBilanRef = useRef<((b: BilanSeance | null) => void) | null>(null);
   const [soutien, setSoutien] = useState<{ texte: string; ressources: { nom: string; numero: string }[] } | null>(null);
   const fermerSeanceLibre = (pageQuiSeFerme = false) => {
     const id = conversationLibreIdRef.current;
@@ -1546,6 +1584,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     // Sécurité de l'élève (07/12/2026) : un signal de danger ouvre une carte de soutien, au-dessus de tout.
+    wsService.on('bilan_seance', (data) => {
+      const b = (data?.vide ? null : data?.bilan) as BilanSeance | null;
+      attenteBilanRef.current?.(b);
+      attenteBilanRef.current = null;
+    });
+
     wsService.on('soutien_eleve', (data) => {
       setSoutien({
         texte: String(data?.texte || ''),
@@ -2436,6 +2480,33 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     void handleSendText(courseRequest);
   }, [connected, isLibreConnexion, isProcessing, location.pathname, location.state, navigate]);
 
+  /**
+   * 📷 La photo d'un exercice (mode libre, 07/12/2026) : réduite à 1600 px en JPEG avant l'envoi (une photo de
+   * téléphone fait plusieurs Mo) ; le serveur la lit et le prof demande où l'élève bloque (services/photo_libre.py).
+   */
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const envoyerPhoto = async (fichier: File) => {
+    let image: string;
+    try {
+      image = await compresserPhoto(fichier);
+    } catch {
+      addMessage('ai', "Je n'arrive pas à ouvrir cette photo. Essaie une autre image (JPEG ou PNG).");
+      return;
+    }
+    rendreLaVoix();
+    setContextSuggestions([]);
+    setCarteReponse(null);
+    setPlanMatiere(null);
+    const texte = '📷 Photo de mon exercice';
+    addMessage('student', texte);
+    const message = { type: 'text_input', text: '', student_image: image };
+    if (!wsService.sendJson(message)) {
+      fileHorsLigneRef.current.push(message);
+      setConnected(false);
+      planifierReconnexionRef.current();
+    }
+  };
+
   /** Quick-action: envoie directement le prompt. */
   const handleQuickSend = (text: string) => {
     if (!connected || isProcessing) return;
@@ -2517,9 +2588,25 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     void terminerSeance();
   };
 
+  /** Demande le bilan au serveur (2,5 s au plus) ; null si hors ligne, rien d'appris, ou pas de réponse. */
+  const demanderBilan = () => new Promise<BilanSeance | null>((resolve) => {
+    if (!connected || !wsService.sendJson({ type: 'fin_seance' })) { resolve(null); return; }
+    const minuterie = window.setTimeout(() => { attenteBilanRef.current = null; resolve(null); }, 2500);
+    attenteBilanRef.current = (b) => { window.clearTimeout(minuterie); resolve(b); };
+  });
+
   const terminerSeance = async () => {
     setConfirmerFin(false);
     speechService.stop();
+    if (mode === 'libre' && !bilan && conversation.some((m) => m.speaker === 'student')) {
+      const b = await demanderBilan();
+      if (b) { setBilan(b); return; }   // l'élève lit son bilan ; « Retour » termine vraiment (quitterSeance)
+    }
+    await quitterSeance();
+  };
+
+  const quitterSeance = async () => {
+    setBilan(null);
     if (sessionId) {
       await endSession(sessionId).catch(() => {});
     }
@@ -2633,6 +2720,45 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       )}
 
       {/* Quitter une séance libre commencée (bug 2 de l'audit, 07/12/2026) : un seul appui ne la termine plus. */}
+      {bilan && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/70 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="titre-bilan"
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d1c15] p-5 shadow-2xl shadow-black/60 text-white/85"
+            style={{ fontFamily: "'Patrick Hand', cursive" }}>
+            <p id="titre-bilan" className="text-xl text-amber-100 font-semibold text-center">
+              <span dir="rtl">شنو درنا اليوم</span> · Bilan de la séance
+            </p>
+            <p className="mt-1 text-xs text-white/45 text-center">{bilan.duree_min > 0 ? `${bilan.duree_min} min` : "moins d'une minute"}</p>
+            {bilan.notions.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm text-white/50">📚 On a vu</p>
+                <ul className="mt-1 space-y-0.5 text-base">{bilan.notions.map((n) => <li key={n}>• {n}</li>)}</ul>
+              </div>
+            )}
+            {bilan.total > 0 && (
+              <p className="mt-3 text-base">✅ Réponses justes : <b className="text-emerald-300">{bilan.justes}/{bilan.total}</b></p>
+            )}
+            {bilan.rappels.length > 0 && (
+              <p className="mt-2 text-base">🔁 Rappels : {bilan.rappels.map((r) => `${r.ok ? '✓' : '✗'} ${r.label}`).join(' · ')}</p>
+            )}
+            {bilan.photos > 0 && <p className="mt-2 text-base">📷 {bilan.photos} photo(s) d'exercice</p>}
+            {bilan.a_revoir.length > 0 && (
+              <div className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/5 p-3">
+                <p className="text-sm text-amber-200/80">🔎 À revoir</p>
+                <ul className="mt-1 text-base">{bilan.a_revoir.map((n) => <li key={n}>• {n}</li>)}</ul>
+              </div>
+            )}
+            <p className="mt-4 text-base text-sky-100">💡 {bilan.conseil}</p>
+            <div className="mt-5 flex justify-center">
+              <button type="button" autoFocus onClick={() => { void quitterSeance(); }}
+                className="px-5 py-2 rounded-xl text-sm font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 transition">
+                Retour au tableau de bord
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {confirmerFin && (
         <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4" onClick={() => setConfirmerFin(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="titre-fin-seance"
@@ -3405,6 +3531,31 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                  s'ouvre à leur gauche, dans la bande du bas, et « Suite » juste avant lui. */
               <div className={`absolute bottom-1.5 court:bottom-0.5 left-0 right-0 ${showChat ? 'z-[150]' : 'z-[70]'} flex justify-end pointer-events-none pl-2`}>
                 <div className="pointer-events-auto min-w-0 max-w-full flex items-center justify-end gap-2">
+                  {/* (07/12/2026, l'utilisateur) « J'ai compris » / « Pas compris » à côté du micro, dès que le prof a
+                      répondu : avant, ils n'étaient que dans le tiroir de discussion. Les phrases envoyées sont celles que
+                      le serveur reconnaît (services/retour_comprehension.py) : réexplication autrement, puis cycles. */}
+                  {dernierEchange?.reponse && !isProcessing && !(showExamPanel && examExercises.length > 0) && (
+                    <div className="shrink-0 flex items-center gap-1.5 animate-[fadeSlideIn_0.3s_ease-out]" role="group" aria-label="As-tu compris ?">
+                      <button
+                        onClick={() => handleQuickSend("✅ J'ai compris")}
+                        disabled={!connected}
+                        className="h-9 court:h-8 px-3 rounded-full text-sm court:text-xs font-semibold text-emerald-100 bg-emerald-600/30 border border-emerald-300/40 hover:bg-emerald-500/40 disabled:opacity-40 shadow-lg shadow-black/40 transition"
+                        title="J'ai compris : on vérifie d'une question puis on avance"
+                        aria-label="J'ai compris"
+                      >
+                        ✅<span className="hidden sm:inline"> J'ai compris</span>
+                      </button>
+                      <button
+                        onClick={() => handleQuickSend("❓ Je n'ai pas compris")}
+                        disabled={!connected}
+                        className="h-9 court:h-8 px-3 rounded-full text-sm court:text-xs font-semibold text-amber-100 bg-amber-600/25 border border-amber-300/40 hover:bg-amber-500/35 disabled:opacity-40 shadow-lg shadow-black/40 transition"
+                        title="Pas compris : le professeur réexplique autrement"
+                        aria-label="Pas compris"
+                      >
+                        ❓<span className="hidden sm:inline"> Pas compris</span>
+                      </button>
+                    </div>
+                  )}
                   {suiteTitre && !examEnAttente && !(showExamPanel && examExercises.length > 0) && (
                     <button
                       onClick={() => { const t = suiteTitre; setSuiteTitre(null); handleQuickSend(`Suite : ${t}`); }}
@@ -3428,6 +3579,13 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     compact
                     largeurBoutons="var(--colonne-tuteur)"
                     apres={<>
+                      <input ref={photoInputRef} type="file" accept="image/*" className="hidden"
+                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void envoyerPhoto(f); }} />
+                      <button onClick={() => photoInputRef.current?.click()} disabled={!connected || isProcessing}
+                        className="h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition flex items-center justify-center"
+                        title="Envoyer la photo de ton exercice (cahier ou énoncé)" aria-label="Photo de mon exercice">
+                        📷
+                      </button>
                       <button onClick={() => setShowChat(v => !v)} className="relative h-9 w-9 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center" title="Discussion : ce que le professeur a dit et écrit">
                         💬
                         {!showChat && unreadCount > 0 && (

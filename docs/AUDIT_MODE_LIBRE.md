@@ -104,6 +104,24 @@ nouvelle donnée (tout vient du suivi des acquis, où les réponses du mode libr
 
 Tests : `test_memoire_libre.py`.
 
+## Photo, bilan et câblage complet (ajoutés le 07/12/2026)
+
+- **Photo d'un exercice** : bouton 📷 dans la barre du bas. La page réduit la photo (1600 px, JPEG) puis l'envoie ; le
+  serveur la lit (`vision_service`) et le tuteur reçoit le texte lu avec une règle de prof : ne pas faire l'exercice à
+  la place de l'élève, dire de quoi il parle et demander où il bloque. Une photo illisible ou trop lourde reçoit une
+  réponse courte (« reprends la photo ») sans appel à l'IA (`services/photo_libre.py`).
+- **Boutons « J'ai compris / Pas compris »** à côté du micro dès que le prof a répondu (avant : seulement dans le
+  tiroir de discussion). Sur téléphone, seules les icônes ✅ ❓ s'affichent.
+- **Bilan de fin de séance** : « Terminer » demande au serveur ce que la séance a vraiment noté (notions vues, réponses
+  justes sur le total, rappels faits, photos, notions à revoir) et un conseil pour la prochaine fois, affichés avant
+  le retour au tableau de bord (`services/bilan_seance.py`, message `fin_seance` → `bilan_seance`). Hors ligne ou sans
+  réponse en 2,5 s, la page quitte directement. Le début et la fin de séance libre sont notés dans le suivi
+  (`seance_debut`, `seance_fin` avec la durée) pour la mémoire longue.
+- **Test de bout en bout** : `test_parcours_mode_libre.py` fait passer de vrais messages WebSocket dans le vrai
+  `SessionHandler`, avec seulement l'IA, la voix et la lecture d'image simulées : salut avec souvenir, rappel du
+  bouton jusqu'à l'échelle, « pas compris » deux fois, danger (aucun appel à l'IA), insulte, porte des matières,
+  photo lue / illisible / trop lourde, bilan (une seule fois), reprise après coupure.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture
@@ -161,7 +179,7 @@ Tests : `test_memoire_libre.py`.
 ### 7. Photo, voix, langue
 | Scénario | État | Où | Tests |
 |---|---|---|---|
-| Photo d'un exercice pour une question libre | ❌ la photo n'existe que dans le panneau d'examen | ExamExercisePanel.tsx:263 | aucun |
+| Photo d'un exercice pour une question libre | ✅ bouton 📷 ; le prof demande où l'élève bloque | photo_libre.py | test_parcours_mode_libre |
 | Micro (STT serveur, puis reconnaissance du navigateur en secours) | ✅ | VoiceInput.tsx:253, SH:3668 | test_stt_kaggle |
 | Mode conversation 📞 | ⚠️ bug 6 ; après `transcription_echec`, l'indice revient à « Clique pour parler » | VoiceInput.tsx:464 | aucun |
 | Couper la parole au prof | ✅ | LS:1172, SH:3278 | test_coupure_voix, test_voix_taire |
@@ -174,7 +192,7 @@ Tests : `test_memoire_libre.py`.
 | Message vide ou très long | ❌ un message vide part au LLM ; un message long est coupé sans avertir (1200 caractères) | SH:1225 | aucun |
 | Insultes, triche (sujet en cours d'examen), détresse | ✅ voir « Sécurité des élèves » | securite_eleve.py | test_securite_eleve |
 | Coupure du réseau | ❌ bug 4 | websocket.ts | aucun |
-| Fin de séance | ❌ bug 2 ; aucune confirmation (un seul tap sur ← termine) ; pas de bilan pour l'élève | LS:2301 | aucun |
+| Fin de séance | ✅ confirmation, fermeture côté serveur, bilan de la séance | bilan_seance.py | test_parcours_mode_libre |
 | Mémoire d'une séance à l'autre | ✅ salut qui se souvient, rappels espacés en mode libre | memoire_libre.py | test_memoire_libre |
 | Petit écran / mobile | ⚠️ la barre du haut (3 langues, boutons, « Terminer ») passe sur deux lignes en portrait | LS:2420 | aucun |
 
