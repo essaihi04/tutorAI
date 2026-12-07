@@ -1,4 +1,4 @@
-export type ProfessorEmotionKind = 'greet' | 'goodbye' | 'celebrate' | 'love' | 'encourage' | 'laugh' | 'surprise' | 'think' | 'wrong';
+export type ProfessorEmotionKind = 'greet' | 'goodbye' | 'celebrate' | 'love' | 'encourage' | 'laugh' | 'surprise' | 'think' | 'wrong' | 'stern';
 export type ProfessorGestureKind = 'wave' | 'cheer' | 'heart' | 'nod' | 'laugh' | 'startle' | 'shake';
 export const PROFESSOR_EMOTIONS: Record<ProfessorEmotionKind, { gesture: ProfessorGestureKind | null; emojis: string[]; count: number }>;
 export const REPONSE_ELEVE_EVENT: 'moalim:reponse-eleve';

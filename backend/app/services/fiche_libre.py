@@ -304,6 +304,14 @@ STYLE_PROFS = ("STYLE DE NOS PROFS — le concret d'abord, le nom ensuite, la fo
                "ATP », « deux courbes », jamais جوج. Formule : « entre parenthèses », « le tout » ; sigles en lettres "
                "séparées (p K a). Aucun signe sur les lettres arabes (ni chadda ni voyelle).")
 
+#: (07/12/2026, validé à l'écoute par l'utilisateur) La voix v8.1 a appris six tons sans balise, sur les phrases Bodi :
+#: l'émotion passe par ces mots-là, et le rire s'écrit « ههه » à l'endroit où on l'entend.
+EMOTIONS = ("ÉMOTION (la voix connaît ces mots) : il oublie quelque chose (calculatrice, unité, devoir) ou répond une "
+            "chose farfelue → « ههه، … » + petite blague gentille, puis la correction ; il refait une erreur DÉJÀ corrigée "
+            "dans la séance → « شحال من مرة قلت ليك… » + la règle, ferme sur le travail, jamais d'insulte ; juste après "
+            "avoir buté → « تبارك الله عليك! » ; découragé → « الله يعاونك، نتا قادر! ». Une émotion par tour, jamais "
+            "deux tours de suite la même.")
+
 STYLE_MATIERE = {
     "maths": ("EN MATHS — exemple, « عوض وشوف »، « علاش؟ حيت »، la règle, la phrase de copie en français. Opérateurs "
               "en français : plus, moins, fois, sur (jamais زائد، ناقص، ضرب، على) ; « u indice n », « u indice zéro » "
@@ -343,7 +351,7 @@ def cle_de_matiere(comp: Optional[dict]) -> str:
 
 def style_des_profs(comp: Optional[dict]) -> str:
     """Le style commun, plus celui de la matière quand on la connaît."""
-    return " ".join(x for x in (STYLE_PROFS, STYLE_MATIERE.get(cle_de_matiere(comp), "")) if x)
+    return " ".join(x for x in (STYLE_PROFS, EMOTIONS, STYLE_MATIERE.get(cle_de_matiere(comp), "")) if x)
 
 
 #: La toute dernière ligne de la consigne (le modèle suit mieux ce qu'il lit en dernier).

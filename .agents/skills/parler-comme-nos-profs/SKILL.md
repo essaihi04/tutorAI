@@ -88,6 +88,17 @@ La voix a appris sur ces transcriptions. La forme la plus fréquente du corpus e
   - aucun tachkil, aucun point de suspension ;
   - un espace entre mot arabe et mot français, jamais de nombre collé.
 
+## Les émotions (validées à l'écoute le 07/12/2026)
+
+La voix v8.1 a appris six tons sur les phrases Bodi, **sans balise** : l'émotion passe par les mots. Il suffit d'écrire comme elles.
+- **Rire** : « ههه » écrit à l'endroit du rire, une fois. Il sert quand l'élève oublie quelque chose (calculatrice, unité) ou répond une chose farfelue. On fait une petite blague gentille, puis on corrige.
+- **Joie** : « تبارك الله عليك! », « ما شاء الله », surtout juste après une difficulté.
+- **Fermeté de prof** : « شحال من مرة قلت ليك… » suivi de la règle. Elle ne sert que pour une erreur déjà corrigée dans la séance. Elle porte toujours sur le travail : jamais d'insulte ni d'humiliation.
+- **Encourager** : « الله يعاونك »، « ما تخافش »، « نتا قادر، يلاه نعاودو ».
+- **Insister** : « رد البال، فيه فخ ».
+
+On ne met qu'une émotion par tour, et jamais deux tours de suite la même. La phrase émue finit par « ! ». Une explication ordinaire reste posée. Le visage 3D réagit aux mêmes mots (`professorEmotion.js`).
+
 ## Ce qu'on ne reprend jamais des profs
 
 - Les nombres et les opérateurs en darija, que les profs emploient sans arrêt.

@@ -10,6 +10,7 @@
  * - `laugh`     : rire (le corps saute, la moustache tremble), 😂🤣😄 — « Haha », « C'est drôle », « Mdr »…
  * - `surprise`  : sursaut, sourcils hauts, mains levées, 😮❗✨ — « Oh ! », « Incroyable », « Waouh »…
  * - `think`     : 🤔 — quand le tuteur réfléchit vraiment (traitement de plus de 1,5 s), pas aux mots.
+ * - `stern`     : prof ferme sur le travail (tête qui dit non, index levé), ☝️ — « شحال من مرة قلت ليك »… (07/12/2026)
  * - `wrong`     : tête qui dit non et index qui balance, 🤔💡 — une réponse fausse (exercice du tableau,
  *                 vérification d'un laboratoire, ou `<eval>faux</eval>` déclaré par le tuteur) ; jamais aux mots.
  */
@@ -23,10 +24,16 @@ export const PROFESSOR_EMOTIONS = {
   surprise: { gesture: 'startle', emojis: ['😮', '❗', '✨'], count: 4 },
   think: { gesture: null, emojis: ['🤔'], count: 1 },
   wrong: { gesture: 'shake', emojis: ['🤔', '💡'], count: 3 },
+  stern: { gesture: 'shake', emojis: ['☝️'], count: 2 },
 };
 
 const APOSTROPHE = "['’]";
 const TUTOR_RULES = [
+  // (07/12/2026) le tuteur parle en darija : ses mots d'émotion, ceux que la voix v8.1 a appris (rire = « ههه »)
+  ['laugh', /ههه/],
+  ['stern', /شحال من مرة قلت ليك|شحال من مرة قلتها ليك|قلتها ليك من قبل|ركز معايا عافاك/],
+  ['celebrate', /تبارك الله|ما شاء الله|برافو عليك/],
+  ['encourage', /الله يعاونك|ما تخافش|نتا قادر|نتي قادرة|غير خد وقتك|يلاه نعاودو/],
   ['celebrate', new RegExp(`\\b(bravo|excellent|f[ée]licitations?|parfait|g[ée]nial|bien jou[ée]|tr[eè]s bien|exactement|c${APOSTROPHE}est (ça|exact|juste)|mabrou?k|tbarkallah|wa3er)\\b|🎉|👏|🥳`, 'i')],
   ['love', new RegExp(`\\b(je t${APOSTROPHE}adore|je vous adore|fi[eè]re? de (toi|vous)|je t${APOSTROPHE}aime|avec amour|de tout c(œ|oe)ur|mon (petit )?champion|ma (petite )?championne|tu es (formidable|brillante?|g[ée]niale?))\\b|❤|💖|💕|🥰|😍`, 'i')],
   ['laugh', new RegExp(`\\b(ha ?ha|hihi|h[ée]h[ée])|\\b(mdr|lol|c${APOSTROPHE}est dr[ôo]le|rigolo|une blague|je plaisante)\\b|😂|🤣|😄|😆`, 'i')],

@@ -23,7 +23,8 @@ def test_la_preparation_est_courte_et_dans_le_cadre():
     assert "change de méthode" in bloc and "simulation" in bloc
     assert "3 PHRASES" in bloc and "شوف هاد" in bloc
     # 07/12/2026 : + le style de nos profs (environ 850 signes : le commun et la ligne de la matière)
-    assert len(bloc) < 4400
+    # 07/12/2026 (soir) : + les émotions que la voix a apprises (≈ 450 signes) et « فين، لفين » (≈ 90)
+    assert len(bloc) < 5000
 
 
 def test_une_reponse_du_mode_libre_nourrit_le_suivi():
@@ -85,7 +86,7 @@ def test_le_style_de_nos_profs_suit_la_matiere():
         bloc = fiche_libre.bloc_prompt(demande, c, {"statut": "non_evalue"})
         assert "STYLE DE NOS PROFS" in bloc and attendu in bloc
         assert "n'y réponds JAMAIS toi-même" in bloc
-    assert fiche_libre.style_des_profs(None) == fiche_libre.STYLE_PROFS
+    assert fiche_libre.style_des_profs(None) == fiche_libre.STYLE_PROFS + " " + fiche_libre.EMOTIONS
     assert fiche_libre.cle_de_matiere({"matiere": "pc", "deck_id": "chem_ch13"}) == "chimie"
 
 
