@@ -62,6 +62,9 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
   const [inputMode, setInputMode] = useState<'voice' | 'text'>('voice');
   const [micError, setMicError] = useState<string | null>(null);
   const [micHint, setMicHint] = useState<string | null>('Clique pour parler');
+  const ecouteRef = useRef<EcouteContinue | null>(null);
+  /** L'indication au repos : en conversation 📞, on parle quand on veut ; sinon on clique (point 7, 07/12/2026). */
+  const indiceAuRepos = () => (ecouteRef.current ? EN_CONVERSATION : 'Clique pour parler');
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -227,9 +230,9 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         setIsRecording(false);
         if (!browserSttDidFinalRef.current) {
           setMicHint('Aucune voix détectée. Parle plus fort ou vérifie ton micro.');
-          setTimeout(() => setMicHint('Clique pour parler'), 3000);
+          setTimeout(() => setMicHint(indiceAuRepos()), 3000);
         } else {
-          setMicHint('Clique pour parler');
+          setMicHint(indiceAuRepos());
         }
       },
       onError: (error) => {
@@ -237,7 +240,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         setIsRecording(false);
         if (error === 'no-speech') {
           setMicHint('Aucune voix détectée. Parle plus fort ou rapproche-toi du micro.');
-          setTimeout(() => setMicHint('Clique pour parler'), 3000);
+          setTimeout(() => setMicHint(indiceAuRepos()), 3000);
         } else if (error === 'not-allowed') {
           setMicError("Accès micro refusé. Autorise-le dans les paramètres du navigateur.");
         } else if (error === 'network') {
@@ -336,7 +339,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         if (repli) {
           googleTexteRef.current = '';
           setIsUploading(false);
-          setMicHint('Clique pour parler');
+          setMicHint(indiceAuRepos());
           onTextSendRef.current(repli);
           return;
         }
@@ -345,7 +348,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
       if (blob.size < 5000) {
         // < 5 KB ≈ < 0.6 s of audio at 64 kbps → too short for a real sentence
         setMicHint('Enregistrement trop court. Parle pendant 1-2 secondes.');
-        setTimeout(() => setMicHint('Clique pour parler'), 3000);
+        setTimeout(() => setMicHint(indiceAuRepos()), 3000);
         setIsUploading(false);
         return;
       }
@@ -373,7 +376,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
       // then process through LLM. We reset UI state after a safety timeout.
       setTimeout(() => {
         setIsUploading(false);
-        setMicHint('Clique pour parler');
+        setMicHint(indiceAuRepos());
       }, 15000);
     };
     recorder.onerror = (evt: any) => {
@@ -457,18 +460,19 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
     const onTranscription = (_data: any) => {
       googleTexteRef.current = '';
       setIsUploading(false);
-      setMicHint(ecouteRef.current ? EN_CONVERSATION : 'Clique pour parler');
+      setMicHint(indiceAuRepos());
     };
     const onEchec = async () => {
       const repli = await texteRepli(2000);
       googleTexteRef.current = '';
       setIsUploading(false);
+      // (07/12/2026, point 7) en conversation 📞, l'indication revient à « parle quand tu veux », pas « Clique »
       if (repli) {
-        setMicHint('Clique pour parler');
+        setMicHint(indiceAuRepos());
         onTextSendRef.current(repli);
       } else {
         setMicHint("Je n'ai pas bien entendu, répète s'il te plaît.");
-        setTimeout(() => setMicHint('Clique pour parler'), 4000);
+        setTimeout(() => setMicHint(indiceAuRepos()), 4000);
       }
     };
     const onStt = (data: any) => {
@@ -492,7 +496,6 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
   // sur téléphone, elle prend le micro et vide notre enregistrement).
   const [conversation, setConversation] = useState(false);
   const [parleEnCours, setParleEnCours] = useState(false);
-  const ecouteRef = useRef<EcouteContinue | null>(null);
   const fluxConvRef = useRef<MediaStream | null>(null);
   const onStartRecordingRef = useRef(onStartRecording);
   onStartRecordingRef.current = onStartRecording;

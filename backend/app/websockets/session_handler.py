@@ -3396,7 +3396,10 @@ class SessionHandler:
             else:
                 _safe_log(f"[Mode] set_mode refusé: {demande!r}")
         elif msg_type == "set_language":
-            self.language = message.get("language", "mixed")
+            # (07/12/2026, point 6) seules les trois langues de la page ; une valeur inconnue ne change rien
+            langue = message.get("language")
+            if langue in ("fr", "ar", "mixed"):
+                self.language = langue
         elif msg_type == "interrompre":
             # (04/12/2026) L'élève a cliqué le micro : comme en cours particulier, le prof se tait.
             self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
@@ -3847,6 +3850,18 @@ class SessionHandler:
 
         # Step 2: Process through LLM
         await self._process_student_input(transcript)
+
+    def _salut_de_secours(self) -> str:
+        """Le salut quand l'IA ne répond pas au démarrage : langue de la séance (darija par défaut), et selon le mode."""
+        langue = getattr(self, "language", "mixed")
+        libre = getattr(self, "session_mode", "") == "libre"
+        if langue == "fr":
+            return ("Bonjour ! Pose-moi ta question sur tes matières, au micro ou par écrit." if libre
+                    else "Bonjour ! On commence la leçon ensemble.")
+        if langue == "ar":
+            return ("مرحبا ! اطرح سؤالك في موادك، بالصوت أو كتابة." if libre else "مرحبا ! لنبدأ الدرس معا.")
+        return ("السلام ! سولني على أي حاجة ف المواد ديالك، بالصوت ولا بالكتابة." if libre
+                else "السلام ! يلاه نبداو الدرس مع بعض.")
 
     def _repli_llm_en_panne(self) -> str:
         """Ce que dit le prof quand le LLM ne répond pas, dans la langue de la séance (darija par défaut)."""
@@ -5670,9 +5685,11 @@ RÈGLES :
             _safe_log(f"[Session Init] ERROR in streaming opening: {type(e).__name__}: {str(e)}")
             import traceback
             traceback.print_exc()
-            if not opening:
-                opening = "Bienvenue ! Commençons notre leçon."
-                await self._send_ai_response_text(opening)
+        # (07/12/2026, point 9) IA en panne, ou réponse vide : un salut de secours dans la langue et le mode de la
+        # séance (avant : « Bienvenue ! Commençons notre leçon. », en français et pour un cours, même en mode libre).
+        if not (opening or "").strip():
+            opening = self._salut_de_secours()
+            await self._send_ai_response_text(opening)
 
         if opening:
             self._append_history("assistant", opening)

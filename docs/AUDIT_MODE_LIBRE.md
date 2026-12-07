@@ -128,7 +128,7 @@ Tests : `test_memoire_libre.py`.
 | Scénario | État | Où | Tests |
 |---|---|---|---|
 | Init de la séance, accès aux matières, le scénario n'impose pas son mode | ✅ | SH:4698, SH:4784 | test_session_mode*, test_scenario |
-| Salut du prof | ⚠️ cite « Math, Physique, Chimie, SVT » même si l'élève n'y a pas accès ; repli « Commençons notre leçon » en français | SH:5142, SH:5368 | aucun |
+| Salut du prof | ✅ cite les vraies matières de l'élève ; IA en panne : salut de secours dans la langue et le mode de la séance (`_salut_de_secours`) | SH | test_parcours_mode_libre |
 | Questions proposées à partir des lacunes | ✅ (4 suggestions en dur en secours) | accueil_libre.py, LS:327 | test_accueil_libre |
 | Demande vague (« يلاه », « نبداو ») : le prof propose, l'élève accepte | ⚠️ l'aller-retour en deux tours n'est pas testé | SH:2537 | test_fiche_libre (en partie) |
 | Erreur d'init | ✅ bouton « Réessayer », nouvel essai automatique au retour du réseau, message clair hors ligne | LearningSession.tsx | banc Playwright |
@@ -139,7 +139,7 @@ Tests : `test_memoire_libre.py`.
 | Trouver la notion ou le chapitre | ✅ | SH:2464 | test_fiche_libre, test_demande_avant_contexte |
 | Rester sur le sujet ou en changer | ✅ | SH:2562 | test_libre_reponse_ou_sujet |
 | Matière nommée sans notion → plan cliquable | ✅ | SH:2489, PlanMatiere.tsx | test_plan_matiere |
-| Matière hors de l'accès de l'élève | ❌ bug 1 | SH:3762 | aucun |
+| Matière hors de l'accès de l'élève | ✅ bug 1 corrigé (`_porte_des_matieres`) | subject_access_service.py | test_porte_des_matieres, test_parcours_mode_libre |
 | Notion hors programme | ⚠️ le refus vient du prompt seulement ; `perimetre` ne fait que journaliser | llm_service.py:2093 | test_perimetre |
 | Question non scolaire (foot, politique, bavardage) | ⚠️ règle permanente du prompt, sans détection | securite_eleve.py | — |
 | Faits sur le national (années, fréquence) | ⚠️ une année fausse est journalisée, jamais corrigée | SH:2626-2687 | test_carte_national, test_sujets_national |
@@ -173,7 +173,7 @@ Tests : `test_memoire_libre.py`.
 |---|---|---|---|
 | Montrer une figure, une simulation ou un modèle 3D de la banque | ✅ | SH:2165, SH:6193, LS:1637 | test_banque, test_figure_au_tableau |
 | Crash d'un moteur de figure | ✅ chaque figure a son filet (`FigureSure`) : message calme, « Réessayer » / « Fermer », la séance continue | FigureSure.tsx | banc Playwright |
-| Réponse en plusieurs parties (« Suite ») | ⚠️ bug 1 ; le bouton n'est pas effacé quand l'élève envoie un nouveau message | SH:6186, LS:1870 | test_memoire_seance |
+| Réponse en plusieurs parties (« Suite ») | ✅ jamais filtré par la porte ; le bouton s'efface dès que l'élève parle | SH, LearningSession.tsx | test_memoire_seance, banc Playwright |
 | Passer au cours | ✅ | SH:3704, LS:2188 | test_course_player |
 
 ### 7. Photo, voix, langue
@@ -181,9 +181,9 @@ Tests : `test_memoire_libre.py`.
 |---|---|---|---|
 | Photo d'un exercice pour une question libre | ✅ bouton 📷 ; le prof demande où l'élève bloque | photo_libre.py | test_parcours_mode_libre |
 | Micro (STT serveur, puis reconnaissance du navigateur en secours) | ✅ | VoiceInput.tsx:253, SH:3668 | test_stt_kaggle |
-| Mode conversation 📞 | ⚠️ bug 6 ; après `transcription_echec`, l'indice revient à « Clique pour parler » | VoiceInput.tsx:464 | aucun |
+| Mode conversation 📞 | ✅ bug 6 corrigé ; au repos, l'indice reste « parle quand tu veux » en conversation (`indiceAuRepos`) | VoiceInput.tsx | aucun (micro) |
 | Couper la parole au prof | ✅ | LS:1172, SH:3278 | test_coupure_voix, test_voix_taire |
-| Darija par défaut, puis FR / عربي | ⚠️ les boutons restent actifs hors connexion, et l'état local peut se désynchroniser | LS:718, LS:2450 | test_langue_du_tour |
+| Darija par défaut, puis FR / عربي | ✅ boutons désactivés hors connexion ; l'écran ne change que si le serveur a reçu le choix ; langue inconnue ignorée | LearningSession.tsx `choisirLangue` | test_langue_du_tour, test_parcours_mode_libre |
 
 ### 8. Robustesse, sécurité, fin de séance
 | Scénario | État | Où | Tests |
@@ -191,10 +191,10 @@ Tests : `test_memoire_libre.py`.
 | Panne ou délai du LLM | ⚠️ repli DeepSeek → Claude ; voir bug 3 | llm_service.py:3554 | test_llm_claude |
 | Message vide ou très long | ✅ vide : ignoré ; le message du tour passe en entier (avant : coupé à 1 200 car.) ; au-delà de 3 000 car., la page bloque l'envoi avec un compteur, et le serveur prévient l'élève s'il coupe | VoiceInput.tsx, SH `_append_history` | test_parcours_mode_libre |
 | Insultes, triche (sujet en cours d'examen), détresse | ✅ voir « Sécurité des élèves » | securite_eleve.py | test_securite_eleve |
-| Coupure du réseau | ❌ bug 4 | websocket.ts | aucun |
+| Coupure du réseau | ✅ bug 4 corrigé : reconnexion, file des messages, reprise de l'historique | LearningSession.tsx | test_reprise_et_repli, banc Playwright |
 | Fin de séance | ✅ confirmation, fermeture côté serveur, bilan de la séance | bilan_seance.py | test_parcours_mode_libre |
 | Mémoire d'une séance à l'autre | ✅ salut qui se souvient, rappels espacés en mode libre | memoire_libre.py | test_memoire_libre |
-| Petit écran / mobile | ⚠️ la barre du haut (3 langues, boutons, « Terminer ») passe sur deux lignes en portrait | LS:2420 | aucun |
+| Petit écran / mobile | ✅ la barre du haut tient sur une ligne dès 320 px (titre masqué sous 420 px) | LearningSession.tsx | banc Playwright 320 / 390 / 430 px |
 
 ## Ordre de travail proposé
 

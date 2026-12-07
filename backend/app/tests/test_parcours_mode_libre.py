@@ -292,3 +292,27 @@ def test_exercice_referme_sans_reponse(banc, phrase, balise):
         assert h._exercice_ouvert is None
         assert not h.websocket.de_type("ouvrir_exercice")   # la phrase dit « exercice » : rien ne se rouvre seul
     _run(parcours())
+
+
+def test_salut_de_secours_en_darija_si_l_ia_ne_repond_pas(banc, monkeypatch):
+    async def panne(*a, **k):
+        raise RuntimeError("DeepSeek et Claude sans réponse")
+    monkeypatch.setattr(lm.llm_service, "chat", panne)
+
+    async def parcours():
+        h = await _seance()
+        textes = " ".join(str(m.get("text") or m.get("token") or "") for m in h.websocket.out)
+        assert "Commençons notre leçon" not in textes
+        assert h._salut_de_secours() in textes and "سولني" in textes
+        h.language = "fr"
+        assert "Pose-moi ta question" in h._salut_de_secours()
+    _run(parcours())
+
+
+def test_langue_inconnue_ignoree(banc):
+    async def parcours():
+        h = await _seance()
+        await _envoyer(h, type="set_language", language="fr")
+        await _envoyer(h, type="set_language", language="klingon")
+        assert h.language == "fr"
+    _run(parcours())

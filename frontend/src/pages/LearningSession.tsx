@@ -938,6 +938,13 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     };
   }, [conversation]);
 
+  // (07/12/2026, point 5) L'élève parle (écrit, micro, bouton, photo) : le bouton « Suite » de la réponse précédente
+  // s'efface ; le serveur le renvoie (suite_disponible) si la nouvelle réponse a elle aussi une suite.
+  useEffect(() => {
+    const dernier = conversation[conversation.length - 1];
+    if (dernier?.speaker === 'student') setSuiteTitre(null);
+  }, [conversation.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Le message « en retard » part dès que le prof répond enfin.
   useEffect(() => {
     if (reponseEnRetard) setReponseEnRetard(false);
@@ -2597,6 +2604,15 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     wsService.sendJson({ type: 'hide_exercise' });
   };
 
+  /**
+   * (07/12/2026, point 6) Changer de langue : l'écran ne change que si le serveur a bien reçu le choix. Avant, hors
+   * connexion, le bouton passait sur « FR » alors que le prof continuait en darija.
+   */
+  const choisirLangue = (langue: SessionLanguage) => {
+    if (langue === language) return;
+    if (wsService.sendJson({ type: 'set_language', language: langue })) setLanguage(langue);
+  };
+
   /** ← et « Terminer » : une séance libre déjà commencée demande d'abord confirmation (bug 2 de l'audit). */
   const handleEndSession = () => {
     if (mode === 'libre' && conversation.some((m) => m.speaker === 'student')) {
@@ -2846,9 +2862,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
       {/* Header */}
       <header className={`shrink-0 backdrop-blur-xl border-b ${mode === 'libre' ? 'bg-[#0d1c15] border-white/10' : 'bg-[#0c0c1d]/80 border-white/5'}`}>
-        <div className="w-full px-2 sm:px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap">
+        {/* (07/12/2026, point 8) Une seule ligne, même sur un petit téléphone (320 px) : le titre s'efface sous 420 px,
+            puis les boutons se resserrent ; avant, la barre passait sur deux lignes et mangeait le tableau. */}
+        <div className="w-full px-1.5 min-[380px]:px-2 sm:px-3 py-1.5 flex items-center justify-between gap-1.5 min-[380px]:gap-2">
           {/* Left: Back + Title */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 shrink-0 min-[380px]:shrink">
             <button
               onClick={handleEndSession}
               className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors border border-white/5"
@@ -2858,14 +2876,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 hidden min-[420px]:block">
               <h1 className="text-xs font-semibold text-white/90 leading-tight truncate">{titreSession}</h1>
               <p className="text-[10px] text-white/30 leading-tight truncate hidden sm:block">{sousTitreSession}</p>
             </div>
           </div>
 
           {/* Right: Language + Controls */}
-          <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+          <div className="flex items-center gap-1 min-[380px]:gap-1.5 shrink-0 justify-end">
             {/* Explain mode: prominent return button */}
             {mode === 'explain' && (
               <button
@@ -2881,8 +2899,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             {/* Language toggle */}
             <div className="flex bg-white/5 rounded-lg border border-white/5 p-0.5">
               <button
-                onClick={() => { setLanguage('fr'); wsService.sendJson({ type: 'set_language', language: 'fr' }); }}
-                className={`px-2 py-1 text-[11px] rounded-md transition-all ${
+                onClick={() => choisirLangue('fr')}
+                disabled={!connected}
+                title={connected ? undefined : 'Hors connexion : la langue changera au retour du réseau'}
+                className={`px-1.5 min-[380px]:px-2 py-1 text-[11px] rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   language === 'fr'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-white/40 hover:text-white/60'
@@ -2891,8 +2911,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 FR
               </button>
               <button
-                onClick={() => { setLanguage('ar'); wsService.sendJson({ type: 'set_language', language: 'ar' }); }}
-                className={`px-2 py-1 text-[11px] rounded-md transition-all ${
+                onClick={() => choisirLangue('ar')}
+                disabled={!connected}
+                title={connected ? undefined : 'Hors connexion : la langue changera au retour du réseau'}
+                className={`px-1.5 min-[380px]:px-2 py-1 text-[11px] rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   language === 'ar'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-white/40 hover:text-white/60'
@@ -2901,8 +2923,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                 عربي
               </button>
               <button
-                onClick={() => { setLanguage('mixed'); wsService.sendJson({ type: 'set_language', language: 'mixed' }); }}
-                className={`px-2 py-1 text-[11px] rounded-md transition-all ${
+                onClick={() => choisirLangue('mixed')}
+                disabled={!connected}
+                title={connected ? undefined : 'Hors connexion : la langue changera au retour du réseau'}
+                className={`px-1.5 min-[380px]:px-2 py-1 text-[11px] rounded-md transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   language === 'mixed'
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-white/40 hover:text-white/60'
@@ -3012,7 +3036,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             {/* End session */}
             <button
               onClick={handleEndSession}
-              className="px-2.5 py-1 text-[11px] text-red-400/70 hover:text-red-400 border border-red-500/20 hover:border-red-500/30 rounded-lg transition-all hover:bg-red-500/5"
+              className="px-2 min-[380px]:px-2.5 py-1 text-[11px] text-red-400/70 hover:text-red-400 border border-red-500/20 hover:border-red-500/30 rounded-lg transition-all hover:bg-red-500/5"
             >
               Terminer
             </button>
