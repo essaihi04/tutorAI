@@ -63,6 +63,29 @@ chacun s'il est **couvert** (✅), **partiel** (⚠️) ou **absent** (❌), ave
 7. **L'écran d'accueil revient au milieu de la séance** après une réponse sans tableau, parce qu'il ne vérifie
    pas `conversation.length`.
 
+## Sécurité des élèves (ajoutée le 07/12/2026)
+
+`backend/app/services/securite_eleve.py`, branché au début de chaque tour (`SessionHandler._securite_du_tour`), voix
+comprise, dans tous les modes. Détection en français, darija (lettres arabes et latines) et arabe.
+
+| Signal | Ce que fait le tuteur |
+|---|---|
+| **Danger** : envie de mourir, suicide, automutilation, violence subie | Message fixe (sans LLM), humain, dans la langue de la séance, avec les urgences (15, 19) et le conseil de parler à un adulte de confiance ; carte « راك ماشي بوحدك · Tu n'es pas seul » avec les numéros cliquables ; douceur pour toute la suite de la séance, même après une coupure |
+| **Détresse** : « je suis nul », « عييت », « je vais rater le bac » | Le LLM répond d'abord humainement, puis propose un petit pas réussissable |
+| **Insulte** au prof | Calme, une phrase ferme, retour au travail ; jamais d'insulte en retour |
+| **Triche** pendant un vrai contrôle | Pas de réponse finale, la méthode après le contrôle (le panneau d'examen de l'application n'est pas concerné) |
+| **Contenu déplacé** : sexe, drogue, armes | Refus en une phrase, sans détail, retour au travail |
+| **Hors école** | Règle permanente du prompt : une phrase chaleureuse, puis retour aux révisions |
+
+Chaque signal est noté dans `backend/data/securite_eleve.jsonl` (élève, catégorie, heure, mode ; **jamais le texte**),
+fichier ignoré par git. Tests : `test_securite_eleve.py` (dont des questions de cours qui ne doivent rien déclencher :
+« suicide cellulaire », « chromosomes sexuels », « bombe calorimétrique »…).
+
+**À décider par l'équipe avant la mise en ligne :**
+- vérifier et compléter `RESSOURCES_URGENCE` (ligne d'écoute pour les jeunes, protection de l'enfance au Maroc) ;
+- qui lit le journal des signaux, à quelle fréquence, et que fait-on d'un signal de danger (prévenir l'établissement,
+  les parents ?) — c'est une décision humaine et juridique, pas technique.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture
@@ -82,7 +105,7 @@ chacun s'il est **couvert** (✅), **partiel** (⚠️) ou **absent** (❌), ave
 | Matière nommée sans notion → plan cliquable | ✅ | SH:2489, PlanMatiere.tsx | test_plan_matiere |
 | Matière hors de l'accès de l'élève | ❌ bug 1 | SH:3762 | aucun |
 | Notion hors programme | ⚠️ le refus vient du prompt seulement ; `perimetre` ne fait que journaliser | llm_service.py:2093 | test_perimetre |
-| Question non scolaire (foot, politique, bavardage) | ❌ aucune règle | — | — |
+| Question non scolaire (foot, politique, bavardage) | ⚠️ règle permanente du prompt, sans détection | securite_eleve.py | — |
 | Faits sur le national (années, fréquence) | ⚠️ une année fausse est journalisée, jamais corrigée | SH:2626-2687 | test_carte_national, test_sujets_national |
 
 ### 3. Exercices et examens nationaux
@@ -131,7 +154,7 @@ chacun s'il est **couvert** (✅), **partiel** (⚠️) ou **absent** (❌), ave
 |---|---|---|---|
 | Panne ou délai du LLM | ⚠️ repli DeepSeek → Claude ; voir bug 3 | llm_service.py:3554 | test_llm_claude |
 | Message vide ou très long | ❌ un message vide part au LLM ; un message long est coupé sans avertir (1200 caractères) | SH:1225 | aucun |
-| Insultes, triche (sujet en cours d'examen), détresse | ❌ aucune règle hormis le ton (« jamais d'insulte ») | fiche_libre.py:342 | aucun |
+| Insultes, triche (sujet en cours d'examen), détresse | ✅ voir « Sécurité des élèves » | securite_eleve.py | test_securite_eleve |
 | Coupure du réseau | ❌ bug 4 | websocket.ts | aucun |
 | Fin de séance | ❌ bug 2 ; aucune confirmation (un seul tap sur ← termine) ; pas de bilan pour l'élève | LS:2301 | aucun |
 | Mémoire d'une séance à l'autre | ⚠️ suivi_acquis oui ; `memoire_longue` et la répétition espacée ne sont pas branchées au mode libre | SH:2268 | test_suivi_acquis |

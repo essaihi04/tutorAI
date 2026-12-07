@@ -3752,6 +3752,39 @@ class SessionHandler:
             return "عذرًا، لم أتمكن من الإجابة الآن. أعد صياغة سؤالك من فضلك."
         return "سمح ليا، ما قدرتش نجاوبك دابا. عاود قول ليا السؤال ديالك بطريقة أخرى ؟"
 
+    async def _securite_du_tour(self, student_text: str, exam_context: bool = False) -> bool:
+        """Sécurité de l'élève (audit du mode libre, 07/12/2026). Renvoie True si le tour s'arrête là.
+
+        Danger (idées de mort, automutilation, violence subie) : message fixe, humain, avec les numéros d'urgence, sans
+        passer par le LLM, et la suite de la séance reste douce. Détresse, insulte, triche, contenu déplacé : le LLM
+        répond avec une consigne pour ce tour (`self._consigne_securite`). Seule la catégorie est notée, jamais le texte.
+        """
+        from app.services import securite_eleve as sec
+
+        self._consigne_securite = ""
+        signal = sec.evaluer(student_text, en_examen=bool(exam_context))
+        if signal is None:
+            return False
+        sec.journaliser(getattr(self, "student_id", ""), signal, getattr(self, "session_mode", ""))
+        if not signal.urgent:
+            self._consigne_securite = sec.consigne(signal)
+            return False
+        self._eleve_fragile = True
+        texte = sec.reponse_urgente(getattr(self, "language", "mixed"))
+        self._append_history("user", student_text)
+        self._append_history("assistant", texte)
+        await self.websocket.send_json({"type": "ai_response", "text": texte})
+        await self.websocket.send_json({
+            "type": "soutien_eleve",
+            "texte": texte,
+            "ressources": [{"nom": nom, "numero": num} for nom, num in sec.RESSOURCES_URGENCE],
+        })
+        try:
+            asyncio.create_task(self.generate_and_send_audio_chunks(texte))
+        except RuntimeError:
+            pass
+        return True
+
     async def _porte_des_matieres(self, student_text: str, exam_context: bool = False) -> bool:
         """Mode libre : refuse (en le disant à l'élève) une demande qui porte sur une matière hors de son accès.
 
@@ -3806,6 +3839,8 @@ class SessionHandler:
             self._fermeture_examen_ce_tour = False
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
+        if await self._securite_du_tour(student_text, exam_context):
+            return
         if await self._porte_des_matieres(student_text, exam_context):
             return
 
@@ -4171,6 +4206,14 @@ RÈGLES:
         # contenait plusieurs explications. Donner au modèle une indication
         # déterministe du dernier tour évite les répétitions et les inventions.
         system_prompt += self._build_turn_guidance(student_text, self.conversation_history)
+        # Sécurité de l'élève (audit du 07/12/2026) : les règles de toujours, la consigne du tour, et la douceur après un
+        # signal de danger plus tôt dans la séance.
+        from app.services import securite_eleve as _sec
+        system_prompt += "\n\n" + _sec.REGLES_PERMANENTES
+        if getattr(self, "_consigne_securite", ""):
+            system_prompt += "\n" + self._consigne_securite + "\n"
+        if getattr(self, "_eleve_fragile", False):
+            system_prompt += "\n" + _sec.CONSIGNE_APRES_DANGER + "\n"
         # La langue du message de l'élève décide de celle de l'oral (choix du
         # 2026-10-25) : darija écrite → réponse en darija, notions en français.
         texte_langue = student_text
@@ -4740,6 +4783,8 @@ RÈGLES:
         """Initialize session context from lesson data."""
         _safe_log(f"[Session Init] _init_session called with message keys: {list(message.keys())}")
         self._memoire_seance = None      # nouvelle séance, mémoire neuve
+        if not message.get("reprise"):
+            self._eleve_fragile = False  # une reprise après coupure garde la douceur de la séance
         access_context: Optional[dict] = None
         try:
             from app.services.subject_access_service import canonical_subject_key, subject_access_service
@@ -5041,6 +5086,11 @@ RÈGLES:
         # de la conversation qu'elle renvoie, sans redire bonjour ni relancer une ouverture au tableau.
         if message.get("reprise"):
             repris = self._restaurer_historique(message.get("historique"))
+            # la douceur d'après un signal de danger survit à la coupure
+            from app.services import securite_eleve as _sec
+            self._eleve_fragile = any(
+                m.get("role") == "user" and (sig := _sec.evaluer(m.get("content", ""))) is not None and sig.urgent
+                for m in self.conversation_history)
             _safe_log(f"[Session Init] Reprise après coupure : {repris} messages repris, pas d'ouverture")
             return
 

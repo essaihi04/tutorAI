@@ -588,6 +588,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
    */
   const conversationLibreIdRef = useRef<string | null>(null);
   const [confirmerFin, setConfirmerFin] = useState(false);
+  /** Élève en danger (sécurité, 07/12/2026) : le message du serveur et les numéros d'urgence, en carte. */
+  const [soutien, setSoutien] = useState<{ texte: string; ressources: { nom: string; numero: string }[] } | null>(null);
   const fermerSeanceLibre = (pageQuiSeFerme = false) => {
     const id = conversationLibreIdRef.current;
     if (!id) return;
@@ -1541,6 +1543,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         useAuthStore.getState().logout();
         navigate('/login');
       }, 1500);
+    });
+
+    // Sécurité de l'élève (07/12/2026) : un signal de danger ouvre une carte de soutien, au-dessus de tout.
+    wsService.on('soutien_eleve', (data) => {
+      setSoutien({
+        texte: String(data?.texte || ''),
+        ressources: Array.isArray(data?.ressources) ? data.ressources : [],
+      });
     });
 
     wsService.on('ai_response', (data) => {
@@ -2594,6 +2604,33 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
         .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 999px; }
       `}</style>
+
+      {/* Soutien à l'élève (sécurité, 07/12/2026) : calme, lisible, les numéros cliquables ; il la ferme quand il veut. */}
+      {soutien && (
+        <div className="fixed inset-0 z-[320] flex items-center justify-center bg-black/70 p-4">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="titre-soutien"
+            className="w-full max-w-md rounded-2xl border border-sky-300/20 bg-[#0e1b24] p-5 shadow-2xl shadow-black/60">
+            <p id="titre-soutien" className="text-lg font-semibold text-sky-100">💙 <span dir="rtl">راك ماشي بوحدك</span> · Tu n'es pas seul</p>
+            <p className="mt-3 text-[15px] leading-relaxed text-white/85" dir="auto">{soutien.texte}</p>
+            {soutien.ressources.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {soutien.ressources.map((r) => (
+                  <a key={r.numero} href={`tel:${r.numero}`}
+                    className="px-3 py-2 rounded-xl bg-sky-400/15 border border-sky-300/30 text-sky-100 text-sm hover:bg-sky-400/25 transition">
+                    📞 {r.nom} : <span className="font-semibold">{r.numero}</span>
+                  </a>
+                ))}
+              </div>
+            )}
+            <div className="mt-5 flex justify-end">
+              <button type="button" autoFocus onClick={() => setSoutien(null)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-[#0e1b24] bg-sky-200 hover:bg-sky-100 transition">
+                D'accord
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Quitter une séance libre commencée (bug 2 de l'audit, 07/12/2026) : un seul appui ne la termine plus. */}
       {confirmerFin && (
