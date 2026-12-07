@@ -202,7 +202,7 @@ def test_replique_muette_rattrapee(tmp_path, actif, monkeypatch):
         _RATTRAPAGE_MAX_S = 30
         _rattraper_replique_muette = sh_mod.SessionHandler._rattraper_replique_muette
 
-        async def generate_and_send_audio_chunks(self, texte):
+        async def generate_and_send_audio_chunks(self, texte, coupure=None):
             dites.append(texte)
 
     h = H()
