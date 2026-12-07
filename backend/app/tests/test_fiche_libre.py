@@ -120,3 +120,14 @@ def test_changer_de_matiere_sans_notion_ouvre_cette_matiere():
     assert c and c["matiere"] == "svt"
     assert fiche_libre.premiere_de_la_matiere("") is None
     assert "jamais زائد" in fiche_libre.STYLE_MATIERE["maths"]
+
+
+def test_matiere_nommee_en_lettres_arabes():
+    # 07/12/2026 (prod) : « اشرح لنا عفاك اس في تي » passait pour vague, et la scène des suites s'ouvrait
+    assert fiche_libre.matiere_nommee("اشرح لنا عفاك اس في تي") == "svt"
+    assert fiche_libre.matiere_nommee("نبداو الاس بي تي") == "svt"
+    assert fiche_libre.matiere_nommee("شرح لينا الفيزيك") == "pc"
+    assert fiche_libre.matiere_nommee("شرح لينا le maths") == "maths"
+    assert fiche_libre.matiere_nommee("الماتش") == "maths"
+    assert fiche_libre.matiere_nommee("شرح ليا la glycolyse") == ""
+    assert fiche_libre.matiere_nommee("مطاط") == ""
