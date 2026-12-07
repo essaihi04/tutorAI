@@ -24,6 +24,7 @@ l'utilisateur ; la même fonction `enregistrer` pourra écrire dans Supabase ens
 from __future__ import annotations
 
 import json
+import time
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -115,20 +116,70 @@ def competences_du_cours(deck: dict) -> tuple[list[dict], dict[str, list[str]]]:
     return comps, par_diapo
 
 
-def charger_deck(deck_id: str) -> Optional[dict]:
-    """Le cours (manifeste local `data/courses/*.json`) dont l'id ou le stable_id est `deck_id`."""
-    if not deck_id:
+#: (07/12/2026, latence du mode appel) Les cours lus, gardés tant que leur fichier ne change pas : chaque tour du mode
+#: libre appelait `charger_deck` 28 fois, et chaque appel relisait et décodait tous les cours jusqu'au bon (864 fichiers,
+#: 3 776 décodages JSON, 3,1 s sur les 3,3 s avant le LLM, boucle du serveur bloquée pour tous les élèves).
+_COURS_LUS: dict[str, tuple[float, Optional[dict]]] = {}
+_INDEX_DES_COURS: dict = {"signature": None, "par_id": {}}
+
+
+def _cours_du_fichier(p: Path) -> Optional[dict]:
+    """Le cours d'un fichier, relu seulement si le fichier a changé. Partagé : les appelants le lisent sans le modifier."""
+    try:
+        mtime = p.stat().st_mtime
+    except OSError:
         return None
+    vu = _COURS_LUS.get(str(p))
+    if vu and vu[0] == mtime:
+        return vu[1]
+    try:
+        m = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        m = None
+    m = m if isinstance(m, dict) else None
+    _COURS_LUS[str(p)] = (mtime, m)
+    return m
+
+
+def _fichiers_des_cours() -> list[Path]:
     dossier = Path(__file__).resolve().parents[2] / "data" / "courses"
     # en_attente/ ensuite : le mode libre note aussi les compétences des cours refaits (04/12/2026)
-    for p in sorted(dossier.glob("*.json")) + sorted(dossier.glob("en_attente/*.json")):
+    return sorted(dossier.glob("*.json")) + sorted(dossier.glob("en_attente/*.json"))
+
+
+def charger_deck(deck_id: str) -> Optional[dict]:
+    """Le cours (manifeste local `data/courses/*.json`) dont l'id ou le stable_id est `deck_id`.
+
+    Index id → fichier refait quand la liste ou la date d'un fichier change ; le premier fichier qui porte l'id gagne,
+    comme avant (dossier principal, puis en_attente/)."""
+    if not deck_id:
+        return None
+    maintenant = time.monotonic()
+    if maintenant - _INDEX_DES_COURS.get("verifie", -1e9) > 2.0:
+        # la liste des fichiers et leurs dates, revues au plus toutes les 2 s (28 appels par tour)
+        _INDEX_DES_COURS["verifie"] = maintenant
+        fichiers = _fichiers_des_cours()
         try:
-            m = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if isinstance(m, dict) and deck_id in (m.get("id"), m.get("stable_id")):
-            return m
-    return None
+            signature = tuple((str(p), p.stat().st_mtime) for p in fichiers)
+        except OSError:
+            signature = None
+    else:
+        fichiers, signature = [], _INDEX_DES_COURS["signature"]
+    if signature is None or signature != _INDEX_DES_COURS["signature"]:
+        par_id: dict[str, Path] = {}
+        for p in fichiers:
+            m = _cours_du_fichier(p)
+            if m:
+                for cle in (m.get("id"), m.get("stable_id")):
+                    if cle and cle not in par_id:
+                        par_id[str(cle)] = p
+        _INDEX_DES_COURS.update(signature=signature, par_id=par_id)
+    p = _INDEX_DES_COURS["par_id"].get(deck_id)
+    if not p:
+        return None
+    vu = _COURS_LUS.get(str(p))
+    # entre deux vérifications, le cours déjà lu sert tel quel
+    return vu[1] if vu and maintenant - _INDEX_DES_COURS["verifie"] <= 2.0 and fichiers == [] else _cours_du_fichier(p)
 
 
 # ── Enregistrement ──────────────────────────────────────────────────────────
