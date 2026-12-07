@@ -43,6 +43,7 @@ import type { ScientificControlCommand, ScientificControlName, ScientificPresetI
 import { estUnMode, modeDepuisRoute, type TutorMode } from '../services/sessionMode';
 import { boardVoice } from '../services/boardVoice';
 import ReponseAuTableau, { type CarteReponse } from '../components/session/ReponseAuTableau';
+import PlanMatiere, { type PlanDeMatiere } from '../components/session/PlanMatiere';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -540,6 +541,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const [contextSuggestions, setContextSuggestions] = useState<QuickAction[]>([]);
   // (07/12/2026) Mode libre : la question du tuteur ouvre sa réponse au tableau (QCM, vrai/faux, case à écrire).
   const [carteReponse, setCarteReponse] = useState<CarteReponse | null>(null);
+  // (07/12/2026) Changement de matière : le plan de la matière au tableau, cliquable (services/plan_matiere.py).
+  const [planMatiere, setPlanMatiere] = useState<PlanDeMatiere | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   /** Morceau de la file en cours de lecture — pour pouvoir le couper net. */
@@ -1588,6 +1591,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     wsService.on('processing', () => {
       setContextSuggestions([]);
       setCarteReponse(null);
+      setPlanMatiere(null);
+    });
+
+    wsService.on('plan_matiere', (data) => {
+      if (Array.isArray(data?.cours) && data.cours.length) setPlanMatiere(data as PlanDeMatiere);
     });
 
     // (07/12/2026) La question du tuteur ouvre sa réponse au tableau (services/reponse_tableau.py côté serveur).
@@ -2151,16 +2159,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     }
   }, []);
 
-  const handleSendText = async (text: string) => {
+  const handleSendText = async (text: string, competence?: string) => {
     if (!text.trim()) return;
     rendreLaVoix();
     setContextSuggestions([]);
     setCarteReponse(null);
+    setPlanMatiere(null);
     addMessage('student', text);
 
     // Depuis le tuteur libre, une demande explicite de cours ouvre le deck
     // scénarisé correspondant. Les questions ordinaires restent dans le chat.
-    if (isLibreConnexion && looksLikeCourseRequest(text) && !courseIntentRoutingRef.current) {
+    if (isLibreConnexion && !competence && looksLikeCourseRequest(text) && !courseIntentRoutingRef.current) {
       try {
         const resolution = (await resolveCourseIntent(text)).data;
         if (launchResolvedCourse(resolution, text)) return;
@@ -2177,6 +2186,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       type: 'text_input',
       text,
       ...(reactionDite ? { reaction_dite: reactionDite } : {}),
+      ...(competence ? { competence } : {}),
       ...(courseDeck && !isLibreConnexion ? { course_player_question: true } : {}),
     });
   };
@@ -2673,7 +2683,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           )}
           {/* (07/12/2026) La réponse ouverte au tableau : en bas du tableau, à gauche de la colonne du tuteur, au-dessus
               de la barre (micro, saisie). Ce que l'élève choisit ou écrit part au tuteur comme une réponse dite. */}
-          {salleLibre && carteReponse && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
+          {salleLibre && planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
+            <div className="absolute z-[77] left-2 top-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] flex">
+              <PlanMatiere
+                plan={planMatiere}
+                disabled={!connected || isProcessing}
+                onChoisir={(deckId, comp, titreCours) => handleSendText(`نبداو : ${comp.label} (${titreCours})`, `${deckId}:${comp.id}`)}
+                onFermer={() => setPlanMatiere(null)}
+              />
+            </div>
+          )}
+          {salleLibre && carteReponse && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
             <div className="absolute z-[76] left-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] max-h-[48%] flex">
               <ReponseAuTableau
                 carte={carteReponse}

@@ -1793,6 +1793,15 @@ class SessionHandler:
         écrire (services/reponse_tableau.py). L'élève répond là, sans passer par la discussion."""
         if self.session_mode != "libre" or not ai_response:
             return
+        plan = getattr(self, "_plan_a_envoyer", None)
+        if plan:
+            self._plan_a_envoyer = None
+            try:
+                from app.services import plan_matiere
+                await self.websocket.send_json(plan_matiere.pour_la_page(plan))
+            except Exception as e:  # noqa: BLE001
+                _safe_log(f"[Plan] non envoyé : {e}")
+            return
         try:
             from app.services import reponse_tableau
             carte = reponse_tableau.lire(ai_response, self._extract_display_text(ai_response), suggestions)
@@ -2382,7 +2391,38 @@ class SessionHandler:
             if comp is None and matiere and not sans_cours:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
+            # 07/12/2026 (l'utilisateur) : changement de matière → le plan de la matière au tableau, cliquable ; un clic
+            # dans ce plan impose sa compétence (services/plan_matiere.py)
+            from app.services import plan_matiere
+            self._plan_a_envoyer = None
+            forcee = getattr(self, "_competence_forcee", "")
+            self._competence_forcee = ""
+            choisie = None
+            if forcee and ":" in forcee:
+                deck_f, comp_f = forcee.split(":", 1)
+                choisie = next((c for c in fiche_libre.competences()
+                                if c["deck_id"] == deck_f and c["id"] == comp_f), None)
+            famille, partie = plan_matiere.matiere_nommee(demande)
+            avant = getattr(self, "_competence_du_tour", None)
+            if choisie:
+                comp, sans_cours = choisie, None
+                self._notion_sans_cours = None
+                _safe_log(f"[Plan] compétence choisie au plan : {forcee}")
+            elif (famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False)
+                  and (not avant or avant.get("matiere") != famille)):
+                plan = plan_matiere.plan(str(self.student_id), famille, partie)
+                if plan["cours"]:
+                    self._plan_a_envoyer = plan
+                    conseil = plan.get("conseil") or {}
+                    comp = next((c for c in fiche_libre.competences() if c["deck_id"] == conseil.get("deck_id")
+                                 and c["id"] == conseil.get("competence")), None) or comp
+                    sans_cours = None
+                    self._notion_sans_cours = None
+                    _safe_log(f"[Plan] {plan['nom']} : où = {(plan.get('ou') or {}).get('deck_id')} ; "
+                              f"conseil = {conseil.get('deck_id')}/{conseil.get('competence')}")
             q_libre = getattr(self, "_question_libre", None)
+            if choisie or self._plan_a_envoyer:
+                q_libre = None
             if q_libre and fiche_libre.nouvelle_question(demande):
                 # 05/12/2026 (prod) : « الفرق بين transformation rapide و lente », « شرح ليا la glycolyse » juste après
                 # une question du tuteur sur le muscle restaient sur le muscle (les fibres « rapides/lentes », la
@@ -2398,7 +2438,8 @@ class SessionHandler:
                 # mécaniques » après une question du muscle restait sur le muscle par le seul mot « mécanique »
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
-            if comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande):
+            if (comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande)
+                    and not choisie):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
                 # de l'élève met en tête (le briefing), et la banque reçoit la même compétence (04/12/2026).
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
@@ -2413,7 +2454,8 @@ class SessionHandler:
                 comp, sans_cours = self._competence_du_tour, None
                 self._notion_sans_cours = None
             precedente_tour = getattr(self, "_competence_du_tour", None)
-            if (not comp_examen and not getattr(self, "_tour_exam_context", False)
+            if (not comp_examen and not getattr(self, "_tour_exam_context", False) and not choisie
+                    and not self._plan_a_envoyer
                     and fiche_libre.reste_sur_le_sujet(demande, precedente_tour, comp, matiere, sans_cours)):
                 # 07/12/2026 (l'utilisateur, prod) : une réponse, un calcul, « continuer » restent sur le sujet en
                 # cours ; un seul mot commun (« trois », « résultat ») n'ouvre plus un autre cours.
@@ -2453,6 +2495,8 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            if self._plan_a_envoyer:
+                return bloc + "\n" + plan_matiere.bloc_prompt(self._plan_a_envoyer)
             bloc += self._bloc_carte_national(comp, demande, comp_examen, sans_cours)
             retour = getattr(self, "_retour_comprehension", None)
             if retour:
@@ -2803,13 +2847,19 @@ class SessionHandler:
             if self.session_mode == "libre":
                 # (04/12/2026) La préparation du tour (demande, compétence, cours, cadre, méthode qui marche), puis
                 # la banque : les deux en dernier, juste avant que le modèle écrive.
-                for bloc in (self._bloc_preparation(), self._bloc_banque(), self._bloc_banque_exercices(),
-                             self._bloc_memoire()):
+                preparation = self._bloc_preparation()
+                # 07/12/2026 : le tour de changement de matière n'explique rien (le plan s'ouvre au tableau) : ni banque
+                # de figures ni d'exercices, et son propre rappel final à la place de « figure, idée, question »
+                plan_du_tour = getattr(self, "_plan_a_envoyer", None)
+                autres = () if plan_du_tour else (self._bloc_banque(), self._bloc_banque_exercices(), self._bloc_memoire())
+                for bloc in (preparation, *autres):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
                 from app.services.fiche_libre import RAPPEL_FINAL
                 from app.services.reponse_tableau import CONSIGNE as CONSIGNE_REPONSE
-                base_prompt = base_prompt + "\n\n" + CONSIGNE_REPONSE + "\n\n" + RAPPEL_FINAL
+                from app.services.plan_matiere import RAPPEL_FINAL as RAPPEL_PLAN
+                base_prompt = base_prompt + "\n\n" + (RAPPEL_PLAN if plan_du_tour
+                                                      else CONSIGNE_REPONSE + "\n\n" + RAPPEL_FINAL)
             else:
                 bloc_schema = self._bloc_schema_disponible()
                 if bloc_schema:
@@ -2931,6 +2981,8 @@ class SessionHandler:
             # Phrase que la page a déjà fait dire au professeur, tout de suite,
             # pendant que cette réponse se prépare (services/reactionVoice.ts).
             self._reaction_dite = str(message.get("reaction_dite") or "")[:120]
+            # 07/12/2026 : un clic dans le plan de la matière envoie la compétence choisie (« deck_id:comp_id »)
+            self._competence_forcee = str(message.get("competence") or "")[:200]
             from app.services.kaggle_tts import pilote
             pilote.eleve_actif()
             student_text = message.get("text", "")
@@ -4070,6 +4122,11 @@ RÈGLES:
         # bouton de réponse avec. Le tableau part APRÈS le texte (plus bas,
         # `_execute_ai_commands`) : il est encore temps de le retenir.
         tableau_vend_la_meche = humanisation.tableau_qui_donne_la_reponse(ai_response)
+        if getattr(self, "_plan_a_envoyer", None):
+            # 07/12/2026 : le plan de la matière occupe le tableau ce tour ; le tableau que le modèle écrit quand même
+            # (sa consigne générale l'exige à chaque réponse) est retenu, comme une question qui attend sa réponse
+            _safe_log("[Plan] tableau du modèle retenu : le plan de la matière est au tableau")
+            tableau_vend_la_meche = True
         if tableau_vend_la_meche:
             _safe_log("[AI Commands] Le tableau donnait la réponse à la question posée : retiré")
 

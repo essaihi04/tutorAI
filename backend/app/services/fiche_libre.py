@@ -290,7 +290,8 @@ MOTS = ("LES MOTS — darija marocaine simple, comme on parle vraiment, celle de
         "Pas de formule traduite du français (« غادي نشرح ليك ») : commence directement par « شوف… ». En français "
         "SEULEMENT : les mots techniques (notions, formules, unités), les nombres (« soixante-trois pour cent », "
         "jamais en anglais ni en darija), et la réponse que l'élève doit écrire au bac (définition, phrase de "
-        "réponse), dite d'un bloc en français. Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
+        "réponse), dite d'un bloc en français. Darija du Maroc : « فين »، « لفين »، « إلا كان » (jamais وين، لوين، "
+        "يلا كان). Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
         "ni d'Arabizi.")
 
 #: 07/12/2026 (l'utilisateur) : le tuteur parle comme NOS profs. Tiré de 369 vidéos (808 000 mots) et de 400 passages

@@ -68,7 +68,7 @@ La voix a appris sur ces transcriptions. La forme la plus fréquente du corpus e
   - Verbe « égaler » : كتساوي, ou كيساوي avec un sujet masculin.
   - Appréciation : مزيان.
 
-  Jamais هذا, هذه, الآن, كم, جيد, سوف, ni les doublons تتساوي ou تيكون.
+  Jamais هذا, هذه, الآن, كم, جيد, سوف, ni les doublons تتساوي ou تيكون. Jamais وين ni لوين (فين, لفين), jamais « يلا كان » (إلا كان) : ce n'est pas la darija marocaine.
 - **Le français toujours en lettres latines**, avec l'article : « l'énergie », « la bobine », « tau », « thêta », « la mitochondrie ». Jamais لينييرجي, لابوبين, طو, طيطا, فوتوكوبي.
 - **Nombres et opérateurs en mots français** :
   - deux, trois ; plus, moins, fois, sur, puissance, virgule ;
