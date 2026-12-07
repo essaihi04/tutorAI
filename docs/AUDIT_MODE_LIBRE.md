@@ -27,6 +27,15 @@ chacun s'il est **couvert** (✅), **partiel** (⚠️) ou **absent** (❌), ave
 >   (`init_session` avec `reprise` et `historique`), et les messages tapés pendant la coupure partent ensuite.
 >   Tests : `test_reprise_et_repli.py` et `dev/SalleLibreAudit.tsx` (`__couper`, `__reseauKo`).
 > - 5 : délai de garde de 45 s sur « le prof réfléchit » ; ensuite la main revient à l'élève, avec une bannière.
+>
+> **Corrigés ensuite : bugs 2, 6 et 7.**
+> - 7 : une fois que l'élève a parlé, la salle montre le dernier échange (sa question, la réponse du prof, et des
+>   boutons « Rouvrir le tableau », « Revoir la figure », « Toute la conversation ») au lieu de l'accueil. Au passage,
+>   une réponse arrivée en un seul morceau suivi de la fin dans la même image n'était jamais affichée (refus et
+>   messages de repli) : corrigé.
+> - 6 : en mode libre, la barre du bas reste montée au-dessus du tiroir du chat, et le tiroir n'a plus son propre micro.
+> - 2 : la séance libre crée sa ligne `libre_conversations` à l'ouverture et la ferme à la sortie, même quand l'onglet
+>   se ferme (avec le nombre de messages). Quitter une séance commencée demande confirmation.
 
 1. **Un élève sans l'accès Maths voit des questions de physique, de chimie et de SVT refusées** (SH:3762).
    `_detect_subject` cherche des mots-clés par sous-chaîne, et le gagnant compte même si une matière autorisée

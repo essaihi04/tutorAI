@@ -17,6 +17,9 @@ import {
   endSession,
   getFreshAccessToken,
   getAccueilLibre,
+  startLibreSession,
+  endLibreSession,
+  endLibreSessionKeepalive,
   type CourseIntentResolution,
   type SuggestionAccueil,
 } from '../services/api';
@@ -578,6 +581,34 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const reconnexionEnCoursRef = useRef(false);
   const fileHorsLigneRef = useRef<object[]>([]);
   const envoyerInitLibreRef = useRef<(langue: SessionLanguage, reprise: boolean) => boolean>(() => false);
+  /*
+   * Bug 2 de l'audit (07/12/2026) : la séance libre n'était jamais ouverte ni fermée côté serveur (`sessionId` n'existe
+   * qu'en mode cours), et un seul appui sur ← la terminait. Elle a maintenant sa ligne `libre_conversations`, fermée
+   * à la sortie (même onglet fermé), et quitter une séance commencée demande confirmation.
+   */
+  const conversationLibreIdRef = useRef<string | null>(null);
+  const [confirmerFin, setConfirmerFin] = useState(false);
+  const fermerSeanceLibre = (pageQuiSeFerme = false) => {
+    const id = conversationLibreIdRef.current;
+    if (!id) return;
+    conversationLibreIdRef.current = null;
+    const total = useSessionStore.getState().conversation.length;
+    if (pageQuiSeFerme) endLibreSessionKeepalive(id, total);
+    else void endLibreSession(id, total).catch(() => {});
+  };
+  const fermerSeanceLibreRef = useRef(fermerSeanceLibre);
+  fermerSeanceLibreRef.current = fermerSeanceLibre;
+  useEffect(() => {
+    const auDepart = () => fermerSeanceLibreRef.current(true);
+    window.addEventListener('pagehide', auDepart);
+    return () => window.removeEventListener('pagehide', auDepart);
+  }, []);
+  useEffect(() => {
+    if (!confirmerFin) return;
+    const echap = (e: KeyboardEvent) => { if (e.key === 'Escape') setConfirmerFin(false); };
+    window.addEventListener('keydown', echap);
+    return () => window.removeEventListener('keydown', echap);
+  }, [confirmerFin]);
   /** « Le prof réfléchit » depuis trop longtemps (bug 5 de l'audit) : on le dit, on rend la main. */
   const [reponseEnRetard, setReponseEnRetard] = useState(false);
   const showExamPanelRef = useRef(false);
@@ -713,6 +744,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       handlersRegisteredRef.current = false;
       wsService.disconnect();
       if (sessionId) endSession(sessionId).catch(() => {});
+      fermerSeanceLibreRef.current(true);
       clearSession();
     };
   }, []);
@@ -848,6 +880,23 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     return () => clearTimeout(garde);
   }, [isProcessing, processingStage, isLibreConnexion, setProcessing]);
 
+  /**
+   * Le dernier échange de la séance libre (bug 7 de l'audit) : la dernière question de l'élève et la réponse qui la
+   * suit. Rien tant que l'élève n'a pas parlé : le salut d'ouverture laisse l'accueil et ses suggestions.
+   */
+  const dernierEchange = useMemo(() => {
+    let iQuestion = -1;
+    for (let i = conversation.length - 1; i >= 0; i--) {
+      if (conversation[i].speaker === 'student' && conversation[i].text?.trim()) { iQuestion = i; break; }
+    }
+    if (iQuestion < 0) return null;
+    const reponses = conversation.slice(iQuestion + 1).filter((m) => m.speaker === 'ai' && m.text?.trim());
+    return {
+      question: conversation[iQuestion].text.trim(),
+      reponse: reponses.map((m) => m.text.trim()).join('\n\n'),
+    };
+  }, [conversation]);
+
   // Le message « en retard » part dès que le prof répond enfin.
   useEffect(() => {
     if (reponseEnRetard) setReponseEnRetard(false);
@@ -886,6 +935,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         setConnected(true);
 
         envoyerInitLibre(preferredLanguage, false);
+        if (mode === 'libre' && !conversationLibreIdRef.current) {
+          startLibreSession('Séance libre')
+            .then((r) => { conversationLibreIdRef.current = r.data?.id ?? null; })
+            .catch((err) => console.warn('[Libre] Séance non enregistrée', err));
+        }
         console.log(`[Session] init_session sent (${mode})`);
         setIsLoading(false);
         return;
@@ -1535,6 +1589,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       const finalText = streamingTextRef.current.trim();
       if (finalText && streamingMsgIdRef.current) {
         updateMessage(streamingMsgIdRef.current, finalText);
+      } else if (finalText) {
+        // Morceau unique suivi de la fin dans la même image (refus, repli, `_send_ai_response_text`) : le rAF annulé
+        // juste au-dessus n'avait pas encore créé la bulle, et la réponse disparaissait (audit du 07/12/2026).
+        addMessage('ai', finalText);
       }
       if (streamingTextRef.current) {
         lastAiTextRef.current = streamingTextRef.current;
@@ -2440,11 +2498,22 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     wsService.sendJson({ type: 'hide_exercise' });
   };
 
-  const handleEndSession = async () => {
+  /** ← et « Terminer » : une séance libre déjà commencée demande d'abord confirmation (bug 2 de l'audit). */
+  const handleEndSession = () => {
+    if (mode === 'libre' && conversation.some((m) => m.speaker === 'student')) {
+      setConfirmerFin(true);
+      return;
+    }
+    void terminerSeance();
+  };
+
+  const terminerSeance = async () => {
+    setConfirmerFin(false);
     speechService.stop();
     if (sessionId) {
       await endSession(sessionId).catch(() => {});
     }
+    fermerSeanceLibre();
     wsService.disconnect();
     clearSession();
     if (mode === 'explain') {
@@ -2525,6 +2594,28 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
         .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 999px; }
       `}</style>
+
+      {/* Quitter une séance libre commencée (bug 2 de l'audit, 07/12/2026) : un seul appui ne la termine plus. */}
+      {confirmerFin && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4" onClick={() => setConfirmerFin(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titre-fin-seance"
+            className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d1c15] p-5 shadow-2xl shadow-black/60 text-center"
+            onClick={(e) => e.stopPropagation()}>
+            <p id="titre-fin-seance" className="text-lg text-amber-100 font-semibold" dir="rtl">باغي تسالي الحصة دابا؟</p>
+            <p className="mt-1 text-sm text-white/60">Terminer la séance ? Ce que tu as fait est déjà enregistré.</p>
+            <div className="mt-5 flex gap-3 justify-center">
+              <button type="button" autoFocus onClick={() => setConfirmerFin(false)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 transition">
+                Continuer
+              </button>
+              <button type="button" onClick={() => { void terminerSeance(); }}
+                className="px-4 py-2 rounded-xl text-sm text-red-300 border border-red-500/30 hover:bg-red-500/10 transition">
+                Terminer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Son bloqué par le navigateur : un clic suffit, mais il faut le dire —
           sinon l'élève croit que le prof est muet. */}
@@ -2846,14 +2937,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               defaultCollapsed={Boolean(courseDeck)}
             />
 
-            <VoiceInput
-              onTextSend={handleSendText}
-              disabled={!connected}
-              injectedText={injectedText}
-              injectKey={injectKey}
-              onStartRecording={interrompreLeProf}
-              conversationPossible={salleLibre}
-            />
+            {/* Salle du mode libre (bug 6 de l'audit, 07/12/2026) : la barre du bas reste montée, au-dessus du tiroir ;
+                un second micro ici faisait démonter la sienne et raccrochait le mode conversation 📞. */}
+            {salleLibre ? <div className="h-14 shrink-0" aria-hidden /> : (
+              <VoiceInput
+                onTextSend={handleSendText}
+                disabled={!connected}
+                injectedText={injectedText}
+                injectKey={injectKey}
+                onStartRecording={interrompreLeProf}
+              />
+            )}
           </div>
           </>
         )}
@@ -3155,32 +3249,70 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           ) : (
             salleLibre ? (
               <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))] md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
-                <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
-                  <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
-                  <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">
-                    Pose ta question au micro ou par écrit : une idée claire, une figure, puis une question pour vérifier.
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-2 court:gap-1.5 mt-1" style={{ fontFamily: 'inherit' }}>
-                    {suggestionsAccueil.map(s => (
-                      <button key={s.label} onClick={() => handleQuickSend(s.prompt)} disabled={!connected || isProcessing}
-                        title={s.prompt}
-                        className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
-                        {s.source !== 'autre' && (
-                          <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
-                            s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
-                              : s.source === 'exercice' ? 'bg-amber-400/20 text-amber-200'
-                                : 'bg-sky-400/20 text-sky-200'}`}>
-                            {s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
-                          </span>
-                        )}
-                        {s.label}
+                {dernierEchange ? (
+                  /* Bug 7 de l'audit (07/12/2026) : après une réponse sans tableau, ou le tableau fermé, l'accueil
+                     « Séance libre » revenait au milieu de la séance. On garde le dernier échange sous les yeux. */
+                  <div className="w-full h-full flex flex-col items-center justify-center px-6 court:px-3 gap-3 court:gap-2 min-h-0" style={{ fontFamily: "'Patrick Hand', cursive" }}>
+                    {dernierEchange.question && (
+                      <div className="max-w-2xl w-full text-right text-emerald-100/70 text-base court:text-sm line-clamp-2" dir="auto">
+                        <span className="text-xs text-white/40 mr-2">Ta question</span>{dernierEchange.question}
+                      </div>
+                    )}
+                    {dernierEchange.reponse ? (
+                      <div className="max-w-2xl w-full min-h-0 overflow-y-auto scrollbar-thin text-white/90 text-xl sm:text-2xl court:text-lg leading-relaxed whitespace-pre-wrap" dir="auto">
+                        {dernierEchange.reponse}
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap justify-center gap-2 court:gap-1.5" style={{ fontFamily: 'inherit' }}>
+                      {(whiteboardData || boardContent || liveScript) && (
+                        <button type="button" onClick={() => setShowWhiteboard(true)}
+                          className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 transition">
+                          🧑‍🏫 Rouvrir le tableau
+                        </button>
+                      )}
+                      {currentMedia && (
+                        <button type="button" onClick={() => setShowMedia(true)}
+                          className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 transition">
+                          🖼️ Revoir la figure
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setShowChat(true)}
+                        className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 transition">
+                        💬 Toute la conversation
                       </button>
-                    ))}
+                    </div>
+                    <div className="text-xs text-white/40">
+                      {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
+                    </div>
                   </div>
-                  <div className="text-xs text-white/40">
-                    {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
+                    <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
+                    <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">
+                      Pose ta question au micro ou par écrit : une idée claire, une figure, puis une question pour vérifier.
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2 court:gap-1.5 mt-1" style={{ fontFamily: 'inherit' }}>
+                      {suggestionsAccueil.map(s => (
+                        <button key={s.label} onClick={() => handleQuickSend(s.prompt)} disabled={!connected || isProcessing}
+                          title={s.prompt}
+                          className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
+                          {s.source !== 'autre' && (
+                            <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
+                              s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
+                                : s.source === 'exercice' ? 'bg-amber-400/20 text-amber-200'
+                                  : 'bg-sky-400/20 text-sky-200'}`}>
+                              {s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
+                            </span>
+                          )}
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="text-xs text-white/40">
+                      {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             ) : (
             <>
@@ -3225,7 +3357,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               Pas pendant un cours en mode concentration (20/11/2026) : le lecteur a déjà sa propre zone de réponse
               (« Maintiens pour répondre », bouton 🙋 pour poser une question) ; deux espaces de voix et de messages
               l'un sous l'autre volaient la hauteur du cours. Le chat (bouton 💬 de l'en-tête) garde la saisie. */}
-          {!showChat && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
+          {(salleLibre || !showChat) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
             salleLibre ? (
               /* Salle du mode libre (04/12/2026, « laisser seulement les boutons ») : plus de bande en bas, le tableau
                  prend toute la hauteur ; les boutons flottent au pied de la colonne du tuteur, sous lui, là où le
@@ -3233,7 +3365,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               /* 05/12/2026 (l'utilisateur) : les boutons à DROITE, en bas, sous le tuteur (dans sa colonne, que le
                  contenu laisse libre) ; au milieu, ils recouvraient la question de l'examen. Le champ de saisie
                  s'ouvre à leur gauche, dans la bande du bas, et « Suite » juste avant lui. */
-              <div className="absolute bottom-1.5 court:bottom-0.5 left-0 right-0 z-[70] flex justify-end pointer-events-none pl-2">
+              <div className={`absolute bottom-1.5 court:bottom-0.5 left-0 right-0 ${showChat ? 'z-[150]' : 'z-[70]'} flex justify-end pointer-events-none pl-2`}>
                 <div className="pointer-events-auto min-w-0 max-w-full flex items-center justify-end gap-2">
                   {suiteTitre && !examEnAttente && !(showExamPanel && examExercises.length > 0) && (
                     <button

@@ -311,8 +311,23 @@ export const getLibreHistory = (limit = 20) =>
   api.get('/libre/history', { params: { limit } });
 export const getLibreConversation = (conversationId: string) =>
   api.get(`/libre/conversation/${conversationId}`);
-export const endLibreSession = (conversationId: string) =>
-  api.post(`/libre/end/${conversationId}`);
+export const endLibreSession = (conversationId: string, totalMessages?: number) =>
+  api.post(`/libre/end/${conversationId}`, totalMessages === undefined ? {} : { total_messages: totalMessages });
+/**
+ * Même fin de séance, mais qui part encore quand l'onglet se ferme (audit du 07/12/2026) : `keepalive` laisse la
+ * requête finir après la page, ce qu'axios ne sait pas faire.
+ */
+export const endLibreSessionKeepalive = (conversationId: string, totalMessages?: number) => {
+  const token = localStorage.getItem('token');
+  try {
+    void fetch(`/api/v1/libre/end/${conversationId}`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(totalMessages === undefined ? {} : { total_messages: totalMessages }),
+    }).catch(() => {});
+  } catch { /* la page se ferme : rien à faire de plus */ }
+};
 
 // Exam Mode
 export const listExams = (subject?: string, year?: number) =>

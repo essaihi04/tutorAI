@@ -18,6 +18,10 @@ class LibreStartRequest(BaseModel):
     title: Optional[str] = None
 
 
+class LibreEndRequest(BaseModel):
+    total_messages: Optional[int] = None
+
+
 class LibreMessageRequest(BaseModel):
     conversation_id: str
     message: str
@@ -112,16 +116,19 @@ async def get_conversation(
 @router.post("/end/{conversation_id}")
 async def end_libre_session(
     conversation_id: str,
+    data: Optional[LibreEndRequest] = None,
     student: dict = Depends(get_current_student)
 ):
     """
     End a libre conversation session.
-    Updates ended_at timestamp.
+    Updates ended_at timestamp (and the message count the page sends, audit du 07/12/2026).
     """
     try:
-        result = supabase.table('libre_conversations').update({
-            "ended_at": datetime.utcnow().isoformat()
-        }).eq('id', conversation_id).eq('student_id', student['id']).execute()
+        fin = {"ended_at": datetime.utcnow().isoformat()}
+        if data and data.total_messages is not None:
+            fin["total_messages"] = max(0, int(data.total_messages))
+        result = supabase.table('libre_conversations').update(fin).eq(
+            'id', conversation_id).eq('student_id', student['id']).execute()
         
         if not result.data:
             raise HTTPException(status_code=404, detail="Conversation not found")
