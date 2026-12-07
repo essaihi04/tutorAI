@@ -102,6 +102,38 @@ def actif() -> bool:
 
 _CLIENTS: dict = {}
 
+#: (07/12/2026, latence du mode appel) L'élève dont la séance demande la voix (identifiant anonyme de la séance),
+#: envoyé à la voix (en-tête X-Eleve) : quand il coupe le prof, `taire` arrête sur la carte tout ce qui reste à
+#: calculer pour lui. Avant : sa réponse coupée continuait sur le GPU et MoulSot attendait derrière (6 à 7 s).
+import contextvars  # noqa: E402
+
+ELEVE_VOIX: "contextvars.ContextVar[str]" = contextvars.ContextVar("eleve_voix", default="")
+
+
+def entete_eleve() -> dict:
+    e = ELEVE_VOIX.get()
+    return {"X-Eleve": e} if e else {}
+
+
+async def taire(eleve: str) -> None:
+    """Demande à la voix d'abandonner les réponses en cours de cet élève. Sans effet si la voix n'a pas /taire."""
+    if not eleve:
+        return
+    cible = pilote.cible()
+    if not cible:
+        return
+    url, jeton = cible
+    try:
+        t0 = time.time()
+        r = await client_voix().post(f"{url}/taire", json={"eleve": eleve},
+                                     headers={"Authorization": f"Bearer {jeton}"}, timeout=5.0)
+        if r.status_code == 200:
+            d = r.json()
+            log.info(f"[TTS] voix tue sur la carte : {d.get('reponses')} réponse(s), {d.get('morceaux')} morceau(x) "
+                     f"abandonnés en {int((time.time() - t0) * 1000)} ms")
+    except Exception as e:  # noqa: BLE001
+        log.info(f"[TTS] /taire impossible : {type(e).__name__}")
+
 
 def client_voix() -> "httpx.AsyncClient":
     """(07/12/2026) Un client HTTP partagé pour la voix et MoulSot, par boucle asyncio.

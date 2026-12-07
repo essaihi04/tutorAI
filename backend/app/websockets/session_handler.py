@@ -3009,6 +3009,14 @@ class SessionHandler:
     async def handle_connection(self):
         """Main WebSocket handler loop."""
         await manager.connect(self.student_id, self.websocket)
+        # (07/12/2026) identifiant anonyme de la séance pour la voix (X-Eleve, /taire) ; les tâches lancées
+        # ensuite le reçoivent avec leur contexte
+        try:
+            import uuid as _uuid
+            from app.services.kaggle_tts import ELEVE_VOIX
+            ELEVE_VOIX.set(_uuid.uuid4().hex[:12])
+        except Exception:  # noqa: BLE001
+            pass
 
         try:
             # Send ready signal
@@ -3188,6 +3196,13 @@ class SessionHandler:
             # (04/12/2026) L'élève a cliqué le micro : comme en cours particulier, le prof se tait.
             self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
             _safe_log("[TTS] L'élève prend la parole : voix du prof coupée")
+            # (07/12/2026) … et la carte aussi : la suite de sa réponse n'est plus calculée, la phrase de l'élève
+            # passe tout de suite dans MoulSot.
+            try:
+                from app.services.kaggle_tts import ELEVE_VOIX, taire
+                asyncio.get_running_loop().create_task(taire(ELEVE_VOIX.get()))
+            except Exception as e:  # noqa: BLE001
+                _safe_log(f"[TTS] /taire non lancé : {e}")
             # (07/12/2026) Il parle : sa phrase va passer par MoulSot puis appeler la voix. Si la voix Modal dort,
             # on la réveille MAINTENANT (~7 s) plutôt qu'à la fin de sa phrase. Rien de plus : pas de veille gardée.
             try:

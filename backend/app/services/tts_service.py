@@ -491,6 +491,8 @@ async def _synthesize_academy(text: str, lang: str) -> Optional[bytes]:
     }
     if jeton:
         headers["Authorization"] = f"Bearer {jeton}"
+    from app.services.kaggle_tts import entete_eleve
+    headers.update(entete_eleve())
 
     try:
         async with _academy_sem(base):
@@ -533,6 +535,10 @@ async def _synthesize_academy(text: str, lang: str) -> Optional[bytes]:
                     )
                     return audio
 
+                if resp.status_code == 409:
+                    # (07/12/2026) l'élève a coupé le prof : la voix a abandonné cette phrase, personne ne l'écoute
+                    _safe_log(f"[TTS][Academy] phrase abandonnée (l'élève a pris la parole) len={len(text)}")
+                    return None
                 _safe_log(f"[TTS][Academy] HTTP {resp.status_code}: {resp.text[:200]}")
 
                 # Une réponse HTML ne vient JAMAIS de l'API (qui ne parle que
@@ -688,6 +694,8 @@ async def stream_academy_pcm(text: str, lang: str):
     }
     if jeton:
         headers["Authorization"] = f"Bearer {jeton}"
+    from app.services.kaggle_tts import entete_eleve
+    headers.update(entete_eleve())
 
     t0 = time.time()
     sr = 24000
