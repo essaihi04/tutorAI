@@ -2529,6 +2529,7 @@ class SessionHandler:
             if self._plan_a_envoyer:
                 return bloc + "\n" + plan_matiere.bloc_prompt(self._plan_a_envoyer)
             bloc += self._bloc_carte_national(comp, demande, comp_examen, sans_cours)
+            bloc += self._bloc_sujets_national(comp, demande, sans_cours)
             retour = getattr(self, "_retour_comprehension", None)
             if retour:
                 from app.services import retour_comprehension
@@ -2567,6 +2568,37 @@ class SessionHandler:
             return bloc
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Carte national] non construite : {e}")
+            return ""
+
+    def _bloc_sujets_national(self, comp: Optional[dict], demande: str, sans_cours: Optional[dict] = None) -> str:
+        """07/12/2026 (l'utilisateur) : « toutes les années et toutes les sessions, il doit les savoir, dans toutes les
+        matières : à quelle année est tombée cette partie, combien de fois, et me donner un exercice où elle est
+        tombée ». Quand la demande parle du national, la fiche des sujets de la matière (services/sujets_national)."""
+        try:
+            from app.services import sujets_national
+            if not sujets_national.parle_du_national(demande):
+                return ""
+            # « شحال من مرة طاح le dipôle RC فالباك ؟ » en pleine SVT : la fiche du chapitre NOMMÉ
+            nomme = fiche_libre_mod.trouver(demande, "", "")
+            if nomme and nomme.get("deck_id") != (comp or {}).get("deck_id") and (
+                    fiche_libre_mod.banque.mots(demande) & nomme.get("_mots", set())) - fiche_libre_mod._MOTS_DE_L_APPLI                     - sujets_national.MOTS_DU_NATIONAL:
+                comp = nomme
+            matiere = fiche_libre_mod.matiere_nommee(demande) or (comp or {}).get("matiere") or ""
+            chapitre = ""
+            if comp and comp.get("matiere") == matiere:
+                chapitre = str(comp.get("deck_id") or "")
+            elif sans_cours and sans_cours.get("chapitre"):
+                chapitre = str(sans_cours["chapitre"])
+            if not matiere and sans_cours:
+                matiere = str(sans_cours.get("matiere") or "")
+            if matiere not in ("svt", "pc", "maths"):
+                return ""
+            bloc = sujets_national.bloc_prompt(matiere, chapitre, demande)
+            if bloc:
+                _safe_log(f"[Sujets national] fiche {matiere} ({chapitre or 'sans chapitre'}) : {len(bloc)} caractères")
+            return bloc
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Sujets national] non construite : {e}")
             return ""
 
     def _controler_annees(self, reponse: str) -> None:
@@ -7203,8 +7235,27 @@ RÈGLES :
             # exercice par tour — celui de la banque, ou l'examen rouvert, est déjà à l'écran
             _safe_log("[AI Commands] <exam_exercise> ignoré : un exercice est déjà ouvert à ce tour")
             exam_ex_match = None
+        _cible_examen: dict = {}
         if exam_ex_match:
             exam_query = exam_ex_match.group(1).strip()
+            # 07/12/2026 : « notions | 2026 normale partie 1 » — l'année, la session et la partie demandées (balise du
+            # tuteur, ou mots de l'élève à ce tour : « deux mille vingt-six, session normale, la partie اللولة »)
+            exam_query, _, _cible_txt = exam_query.partition("|")
+            exam_query = exam_query.strip() or _cible_txt.strip()
+            try:
+                from app.services import sujets_national
+                _c = sujets_national.annee_session_partie(_cible_txt)
+                _e = sujets_national.annee_session_partie(student_text or "")
+                _annee = _c["annee"] or _e["annee"]
+                if _annee:
+                    _cible_examen["annee"] = _annee
+                    _cible_examen["session"] = _c["session"] or _e["session"]
+                if _c["partie"] or _e["partie"]:
+                    _cible_examen["part_filter"] = _c["partie"] or _e["partie"]
+                if _cible_examen:
+                    _safe_log(f"[AI Commands] Sujet visé : {_cible_examen}")
+            except Exception as _ex:  # noqa: BLE001
+                _safe_log(f"[AI Commands] année/session non lues : {_ex}")
             # 05/12/2026 : « deck_id:C2 mots-clés » — la compétence visée part à la recherche câblée ; les
             # mots seuls servent à la matière, à la figure et à l'affichage.
             from app.services.examens_cablage import extraire_competence
@@ -7271,6 +7322,7 @@ RÈGLES :
                     student_level=student_level,
                     conversation_context=conv_context if conv_context else None,
                     competence_indice=cle_competence(getattr(self, "_competence_du_tour", None)) or None,
+                    **_cible_examen,
                 )
                 if not exercises and subject_hint:
                     if subject_from_user:
@@ -7284,6 +7336,7 @@ RÈGLES :
                             exclude_exam_id=open_exam_id,
                             student_level=student_level,
                             conversation_context=conv_context if conv_context else None,
+                            **_cible_examen,
                         )
                 # Very last resort: drop BOTH the exclude_exam_id and the
                 # subject filter. This covers the edge case where the exam
@@ -7298,6 +7351,7 @@ RÈGLES :
                         count=1,
                         student_level=student_level,
                         conversation_context=conv_context if conv_context else None,
+                        **_cible_examen,
                     )
                 if exercises:
                     _safe_log(f"[AI Commands] Found {len(exercises)} full exercises for '{exam_query}' with {sum(len(e['questions']) for e in exercises)} questions")

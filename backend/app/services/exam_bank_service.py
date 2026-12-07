@@ -638,6 +638,8 @@ class ExamBankService:
         conversation_context: Optional[str] = None,
         part_filter: Optional[str] = None,  # "part1" or "part2" to filter by part
         competence_indice: Optional[str] = None,
+        annee: Optional[int] = None,
+        session: Optional[str] = None,
     ) -> list[dict]:
         """
         Search for the BEST matching exercise across all exams.
@@ -812,7 +814,7 @@ class ExamBankService:
         
         _log.info(f"[ExamSearchFull] query='{query}' subject='{subject}' part_filter={part_filter} "
                   f"expanded_kw={sorted(query_kw)[:15]} level={student_level}")
-        if not query_kw and not is_generic_exam_request and not competence:
+        if not query_kw and not is_generic_exam_request and not competence and not annee:
             return []
 
         # ── Step 1: Group all questions by exercise key ──
@@ -823,6 +825,11 @@ class ExamBankService:
             if exclude_exam_id and q["exam_id"] == exclude_exam_id:
                 continue
             if not q.get("correction"):
+                continue
+            # 07/12/2026 (l'utilisateur : « le national 2026 session normale, il n'a pas pu le ramener »)
+            if annee and q.get("year") != annee:
+                continue
+            if session and str(q.get("session") or "").lower() != session.lower():
                 continue
             # Apply part filter
             part_name = q.get("part_name", "").lower()
@@ -884,6 +891,11 @@ class ExamBankService:
             # Secours : recherche historique par mots-clés de l'énoncé.
             exercise_scores = self._classer_par_mots_cles(
                 exercises_map, query_kw, lesson_kw, student_level, is_generic_exam_request)
+        if not exercise_scores and annee:
+            # l'année (et la session, la partie) demandées l'emportent sur les mots : le sujet dans son ordre
+            exercise_scores = [(0.0, k, v) for k, v in sorted(
+                exercises_map.items(), key=lambda kv: (0 if "restitution" in str(kv[0][2]).lower() else 1,
+                                                       min(q.get("question_index") or 0 for q in kv[1])))]
         if not exercise_scores:
             _log.info("[ExamSearchFull] No exercises found matching current lesson")
             return []
