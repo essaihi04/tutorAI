@@ -244,6 +244,57 @@ MOTS = ("LES MOTS — darija marocaine simple, comme on parle vraiment, celle de
         "réponse), dite d'un bloc en français. Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
         "ni d'Arabizi.")
 
+#: 07/12/2026 (l'utilisateur) : le tuteur parle comme NOS profs. Tiré de 369 vidéos (808 000 mots) et de 400 passages
+#: lus en entier, classés par matière : skill .agents/skills/parler-comme-nos-profs (règles communes + une fiche par
+#: matière). Seul l'essentiel tient ici : la consigne du mode libre est courte.
+STYLE_PROFS = ("STYLE DE NOS PROFS — le concret d'abord, le nom ensuite, la formule en dernier. Ta question finit le "
+               "tour : n'y réponds JAMAIS toi-même. Si l'élève répondait FAUX, ton tout premier mot est « لا، » (jamais "
+               "« مزيان » ni « شوف » avant) : ce qui est juste، « حيت … »، la règle ; « بزاف ديال التلاميذ كيطيحو "
+               "هنا », jamais « غالط ». Piège : « رد البال » + sa raison. Tout nombre en français, même deux : « deux "
+               "ATP », « deux courbes », jamais جوج. Formule : « entre parenthèses », « le tout » ; sigles en lettres "
+               "séparées (p K a). Aucun signe sur les lettres arabes (ni chadda ni voyelle).")
+
+STYLE_MATIERE = {
+    "maths": ("EN MATHS — exemple, « عوض وشوف »، « علاش؟ حيت »، la règle, la phrase de copie en français. « u indice n "
+              "plus un ». Pièges : l'infini sur l'infini ; domaine de ln d'abord."),
+    "physique": ("EN PHYSIQUE — geste ou objet, ce qu'on voit, le nom, la formule. Courbe : axes, valeur limite, "
+                 "régimes, tangente. « grand R plus petit r ». Pièges : le front, pas la fin de l'onde ; une division "
+                 "est un temps."),
+    "chimie": ("EN CHIMIE — une scène de labo, UN exemple gardé. « H trois O plus », « la concentration ديال X », "
+               "« Q r à l'équilibre », « tau » (pas « taux »). Pièges : équivalence et demi-équivalence ; V B et V B E."),
+    "svt": ("EN SVT — le document d'abord, coupé avant et après l'élément perturbateur, avec valeurs et unités ; "
+            "analyse, interprétation, conclusion séparées. « N A D H H plus », « G un ». Pièges : pôles opposés ; "
+            "pas de T dans l'ARN messager."),
+}
+
+
+#: 07/12/2026 (l'utilisateur) : « il dit mathématiques ; normalement les profs disent les maths ». Les matières de
+#: l'accès de l'élève arrivent avec leur nom officiel (« Mathematiques ») et le tuteur le répétait à l'oral.
+_NOMS_DITS = {"mathematiques": "les maths", "maths": "les maths", "math": "les maths", "physique": "la physique",
+              "chimie": "la chimie", "physique-chimie": "la physique-chimie", "svt": "la SVT",
+              "sciences de la vie et de la terre": "la SVT", "sciences de la vie et de la terre (svt)": "la SVT"}
+
+
+def nom_dit(matiere: str) -> str:
+    """Le nom d'une matière tel que nos profs le disent : « Mathématiques » → « les maths »."""
+    import unicodedata
+    cle = "".join(c for c in unicodedata.normalize("NFD", str(matiere or "").strip().lower())
+                  if unicodedata.category(c) != "Mn")
+    return _NOMS_DITS.get(cle, str(matiere or "").strip())
+
+
+def cle_de_matiere(comp: Optional[dict]) -> str:
+    """maths, physique, chimie ou svt : la fiche de style à donner au tuteur."""
+    if not comp:
+        return ""
+    return {"la SVT": "svt", "les maths": "maths", "la chimie": "chimie"}.get(nom_de_matiere(comp), "physique")
+
+
+def style_des_profs(comp: Optional[dict]) -> str:
+    """Le style commun, plus celui de la matière quand on la connaît."""
+    return " ".join(x for x in (STYLE_PROFS, STYLE_MATIERE.get(cle_de_matiere(comp), "")) if x)
+
+
 #: La toute dernière ligne de la consigne (le modèle suit mieux ce qu'il lit en dernier).
 RAPPEL_FINAL = ("RAPPEL FINAL : 3 phrases à l'oral (figure, idée, question), pas une de plus. Phrases ordinaires "
                 "tout en darija ; français seulement pour les mots techniques, les nombres et la réponse à écrire.")
@@ -333,6 +384,7 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
                   "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
                   "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
     lignes.append(MOTS)
+    lignes.append(style_des_profs(comp))
     texte = "\n".join(lignes)
     if perimetre:
         texte += "\n" + perimetre.strip()[:900]

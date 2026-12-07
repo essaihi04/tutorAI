@@ -22,7 +22,8 @@ def test_la_preparation_est_courte_et_dans_le_cadre():
     assert "Cadre de référence" in bloc and "tétanos" in bloc
     assert "change de méthode" in bloc and "simulation" in bloc
     assert "3 PHRASES" in bloc and "شوف هاد" in bloc
-    assert len(bloc) < 3500
+    # 07/12/2026 : + le style de nos profs (environ 850 signes : le commun et la ligne de la matière)
+    assert len(bloc) < 4400
 
 
 def test_une_reponse_du_mode_libre_nourrit_le_suivi():
@@ -73,3 +74,25 @@ def test_la_chimie_n_est_pas_tiree_vers_le_muscle_par_le_contexte():
 def test_le_ph_est_un_mot_du_cours():
     c = fiche_libre.trouver("شنو هو le pH ؟")
     assert c and c["matiere"] == "pc"
+
+
+def test_le_style_de_nos_profs_suit_la_matiere():
+    # 07/12/2026 : skill parler-comme-nos-profs ; le style commun toujours, la fiche de la matière quand on la connaît
+    for demande, matiere, attendu in [("شرح ليا la glycolyse", "svt", "EN SVT"),
+                                      ("c'est quoi une onde longitudinale", "pc", "EN PHYSIQUE"),
+                                      ("c'est quoi une asymptote ?", "", "EN MATHS")]:
+        c = fiche_libre.trouver(demande, matiere=matiere)
+        bloc = fiche_libre.bloc_prompt(demande, c, {"statut": "non_evalue"})
+        assert "STYLE DE NOS PROFS" in bloc and attendu in bloc
+        assert "n'y réponds JAMAIS toi-même" in bloc
+    assert fiche_libre.style_des_profs(None) == fiche_libre.STYLE_PROFS
+    assert fiche_libre.cle_de_matiere({"matiere": "pc", "deck_id": "chem_ch13"}) == "chimie"
+
+
+def test_les_matieres_se_disent_comme_nos_profs():
+    # 07/12/2026 : « il dit mathématiques ; normalement les profs disent les maths »
+    assert fiche_libre.nom_dit("Mathematiques") == "les maths"
+    assert fiche_libre.nom_dit("Mathématiques") == "les maths"
+    assert fiche_libre.nom_dit("SVT") == "la SVT"
+    assert fiche_libre.nom_dit("sciences de la vie et de la terre (svt)") == "la SVT"
+    assert fiche_libre.nom_dit("Anglais") == "Anglais"
