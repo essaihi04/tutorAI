@@ -136,3 +136,14 @@ def test_matiere_nommee_en_lettres_arabes():
     assert fiche_libre.matiere_nommee("الدواب سفيت") == "svt"
     assert fiche_libre.matiere_nommee("نبداو اسفيتي") == "svt"
     assert fiche_libre.matiere_nommee("تسفيتي الدار") == ""
+
+
+def test_le_mode_libre_n_ouvre_pas_le_circuit_rlc():
+    # 07/12/2026 (prod) : en pleine SVT (courbe de l'ADN), « le mode libre » ouvrait le circuit RLC (« libres »)
+    prec = next(c for c in fiche_libre.competences() if c["deck_id"].startswith("svt_ch3") and c["id"] == "C3")
+    d = ("فوكيل دابا دينو، qu'est-ce que nous avons appris، quand nous avons déployé le mode libre، le mode libre il "
+         "commençait jusqu'à huit heures، donc مهم résumé.")
+    assert fiche_libre.reste_sur_le_sujet(d, prec, fiche_libre.trouver(d, "", ""), "pc", None)
+    # une vraie question de physique change toujours de sujet
+    q = "شرح ليا la charge d'un condensateur"
+    assert not fiche_libre.reste_sur_le_sujet(q, prec, fiche_libre.trouver(q, "", ""), "", None)

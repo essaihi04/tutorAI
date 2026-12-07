@@ -169,9 +169,19 @@ def _vocabulaire() -> frozenset:
     return frozenset(w for c in competences() for w in c["_mots"])
 
 
+#: (07/12/2026, prod) Les mots de l'application, pas des cours : « le mode libre » ouvrait le circuit RLC
+#: (« oscillations libres ») au milieu d'une séance de SVT.
+_MOTS_DE_L_APPLI = set(banque.mots("libre libres mode appel tuteur tableau resume résumé question questions cours "
+                                   "lecon leçon seance séance deploye déployé application site"))
+
+
+def _mots_utiles(demande: str) -> set:
+    return banque.mots(demande) - _MOTS_DE_L_APPLI
+
+
 def demande_vague(demande: str) -> bool:
     """« يلاه أجي », « نبداو », « ok » : aucun mot des cours dans la demande. Seulement alors on part du profil."""
-    return not (banque.mots(demande) & _vocabulaire())
+    return not (_mots_utiles(demande) & _vocabulaire())
 
 
 #: Ce qui fait d'une phrase une QUESTION de l'élève, pas une réponse à celle du tuteur (05/12/2026).
@@ -243,13 +253,16 @@ def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Option
         return False
     if trouvee and not sans_cours and trouvee.get("deck_id") == precedente.get("deck_id"):
         return False            # même cours : la compétence trouvée est la bonne
-    if matiere_demandee and precedente.get("matiere") and matiere_demandee != precedente["matiere"]:
+    # (07/12/2026, prod) Seule une matière NOMMÉE fait changer de matière : la matière devinée d'après les mots
+    # (« libre » → physique) ouvrait le circuit RLC en pleine SVT.
+    nommee = matiere_nommee(demande)
+    if nommee and precedente.get("matiere") and nommee != precedente["matiere"]:
         return False            # « en SVT… » pendant les maths : il change lui-même
     if not nouvelle_question(demande):
         return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet
     if sans_cours:
         return False            # nouvelle question sur une notion du programme sans cours
-    m = banque.mots(demande)
+    m = _mots_utiles(demande)
     vers_nouveau = len(m & trouvee["_mots"]) if trouvee else 0
     vers_actuel = len(m & (precedente.get("_mots") or set()))
     return vers_nouveau <= vers_actuel

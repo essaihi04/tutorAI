@@ -32,6 +32,7 @@ const VOIX_MIN_MS = 350;         // en dessous : toux, « euh » isolé, claquem
 const PRISE_MAX_MS = 30000;
 const DEBUT_MS = 90;             // voix tenue avant d'ouvrir une prise (prof silencieux)
 const DEBUT_PENDANT_TUTEUR_MS = 260;  // voix tenue avant de couper le prof
+const SEUIL_MAX_PENDANT_TUTEUR = 0.08; // une voix normale (rms ~0,08-0,2 au téléphone) coupe toujours le prof
 
 export class EcouteContinue {
   private ctx: AudioContext | null = null;
@@ -107,10 +108,14 @@ export class EcouteContinue {
     const blocMs = (entree.length / (this.ctx?.sampleRate || 48000)) * 1000;
 
     const tuteur = this.opts.tuteurParle();
-    // Seuil : au-dessus du bruit de fond ; plus haut pendant que le prof parle (reste d'écho).
-    const seuil = Math.max(tuteur ? 0.045 : 0.018, this.bruit * (tuteur ? 6 : 3));
+    // Seuil : au-dessus du bruit de fond ; plus haut pendant que le prof parle (reste d'écho), mais PLAFONNÉ.
+    // (07/12/2026, prod : « je parle et il ne baisse pas sa voix ») Le bruit de fond se mesurait aussi pendant que le
+    // prof parlait : son écho le faisait monter, et le seuil (× 6) avec lui — il fallait crier pour couper le prof.
+    const seuil = tuteur
+      ? Math.min(SEUIL_MAX_PENDANT_TUTEUR, Math.max(0.045, this.bruit * 6))
+      : Math.max(0.018, this.bruit * 3);
     const voix = rms >= seuil;
-    if (!voix && !this.enPrise) {
+    if (!voix && !this.enPrise && !tuteur) {
       // Le bruit de fond se mesure dans le silence, lentement (une voix ne le fait pas monter).
       this.bruit = this.bruit * 0.97 + Math.min(rms, 0.05) * 0.03;
     }
