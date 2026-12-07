@@ -2406,19 +2406,20 @@ class SessionHandler:
                 choisie = next((c for c in fiche_libre.competences()
                                 if c["deck_id"] == deck_f and c["id"] == comp_f), None)
             famille, partie = plan_matiere.matiere_nommee(demande)
-            avant = getattr(self, "_competence_du_tour", None)
             if choisie:
                 comp, sans_cours = choisie, None
                 self._notion_sans_cours = None
                 _safe_log(f"[Plan] compétence choisie au plan : {forcee}")
-            elif (famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False)
-                  and (not avant or avant.get("matiere") != famille)):
+            elif famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False):
+                # 07/12/2026 (l'utilisateur) : « je demande la SVT : il ne doit pas commencer par le premier cours » ;
+                # la matière nommée sans notion ouvre toujours son écran, même déjà en cours dans cette matière
                 plan = plan_matiere.plan(str(self.student_id), famille, partie)
                 if plan["cours"]:
                     self._plan_a_envoyer = plan
                     conseil = plan.get("conseil") or {}
+                    # sans lacune ni cours commencé, aucune compétence : rien ne s'explique avant son choix
                     comp = next((c for c in fiche_libre.competences() if c["deck_id"] == conseil.get("deck_id")
-                                 and c["id"] == conseil.get("competence")), None) or comp
+                                 and c["id"] == conseil.get("competence")), None)
                     sans_cours = None
                     self._notion_sans_cours = None
                     _safe_log(f"[Plan] {plan['nom']} : où = {(plan.get('ou') or {}).get('deck_id')} ; "
@@ -2442,7 +2443,7 @@ class SessionHandler:
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
             if (comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande)
-                    and not choisie):
+                    and not choisie and not self._plan_a_envoyer):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
                 # de l'élève met en tête (le briefing), et la banque reçoit la même compétence (04/12/2026).
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
@@ -2647,7 +2648,14 @@ class SessionHandler:
             return False
         o = it["ouvrir"]
         ok = False
-        if "schema_id" in o:
+        if "plan_matiere" in o:
+            # 07/12/2026 : l'écran de la matière (le national, les cours cliquables), construit pour CET élève
+            from app.services import plan_matiere
+            p = plan_matiere.plan(str(self.student_id), o["plan_matiere"], o.get("partie") or "")
+            if p["cours"]:
+                await self.websocket.send_json(plan_matiere.pour_la_page(p))
+                ok = True
+        elif "schema_id" in o:
             await self.websocket.send_json({"type": "hide_media"})
             await self.websocket.send_json({"type": "clear_whiteboard"})
             await self.websocket.send_json({"type": "whiteboard_schema", "schema_id": o["schema_id"]})

@@ -250,6 +250,28 @@ def _scenes_des_cours() -> list[dict]:
     return list(vues.values())
 
 
+#: L'écran de chaque matière (07/12/2026, l'utilisateur : « il doit donner des infos sur la matière et poser les
+#: différents cours disponibles avec la possibilité de choisir des écrans… et mettre dans la banque comme pour les
+#: autres »). Il est construit à l'ouverture pour l'élève (services/plan_matiere.py) : l'épreuve du national, les cours
+#: cliquables avec leur fréquence au national et l'état de l'élève.
+ECRANS_DES_MATIERES = (
+    ("plan:svt", "svt", "", "Les cours de SVT et le national : choisir son cours",
+     ["svt", "sciences de la vie et de la terre", "programme", "cours", "chapitres", "national", "examen", "plan"]),
+    ("plan:physique", "pc", "physique", "Les cours de physique et le national : choisir son cours",
+     ["physique", "programme", "cours", "chapitres", "national", "examen", "plan"]),
+    ("plan:chimie", "pc", "chimie", "Les cours de chimie et le national : choisir son cours",
+     ["chimie", "programme", "cours", "chapitres", "national", "examen", "plan"]),
+    ("plan:maths", "maths", "", "Les cours de maths et le national : choisir son cours",
+     ["maths", "mathématiques", "programme", "cours", "chapitres", "national", "examen", "plan"]),
+)
+
+
+def _ecrans_des_matieres() -> list[dict]:
+    return [_item(ident, "scene", titre, matiere, "Programme de la matière", notions,
+                  {"plan_matiere": matiere, "partie": partie}, methode="scene")
+            for ident, matiere, partie, titre, notions in ECRANS_DES_MATIERES]
+
+
 def _lire_index() -> list[tuple[str, dict]]:
     sortie = []
     for f in sorted(INDEX.glob("*.json")):
@@ -299,7 +321,7 @@ def _annotations() -> dict[str, dict]:
 def banque_fixe() -> tuple[dict, ...]:
     items: list[dict] = []
     vus: set[str] = set()
-    for source in (_schemas, _animations, _modeles_3d, _scenes_des_cours, _visuels_crees):
+    for source in (_schemas, _animations, _modeles_3d, _scenes_des_cours, _visuels_crees, _ecrans_des_matieres):
         try:
             for it in source():
                 if it["id"] not in vus:
