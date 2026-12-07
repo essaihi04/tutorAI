@@ -19,7 +19,16 @@ function preparer() {
     connect: () => Promise<void>; sendJson: (m: unknown) => void; handlers: Map<string, ((d: unknown) => void)[]>;
   };
   ws.connect = async () => {};
-  ws.sendJson = () => {};
+  // (07/12/2026) Banc de la conversation : ce que la page envoie est gardé (window.__envois), et le micro
+  // continu se croit connecté.
+  const envois: { t: number; type: string; octets?: number }[] = [];
+  (window as unknown as { __envois: typeof envois }).__envois = envois;
+  ws.sendJson = (m: unknown) => { envois.push({ t: performance.now(), type: String((m as { type?: string })?.type) }); };
+  (ws as unknown as { sendAudio: (b: Blob) => void }).sendAudio = (b: Blob) => {
+    envois.push({ t: performance.now(), type: 'audio', octets: b.size });
+    (window as unknown as { __dernierAudio: Blob }).__dernierAudio = b;
+  };
+  Object.defineProperty(ws, 'isConnected', { get: () => true, configurable: true });
   (window as unknown as { __rejouer: (m: { type: string }[]) => void }).__rejouer = (messages) => {
     for (const m of messages) (ws.handlers.get(m.type) || []).forEach(h => h(m));
   };

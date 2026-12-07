@@ -2620,6 +2620,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               injectedText={injectedText}
               injectKey={injectKey}
               onStartRecording={interrompreLeProf}
+              conversationPossible={salleLibre}
             />
           </div>
           </>
@@ -2995,6 +2996,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     injectedText={injectedText}
                     injectKey={injectKey}
                     onStartRecording={interrompreLeProf}
+                    conversationPossible={salleLibre}
                     transparent
                     compact
                     largeurBoutons="var(--colonne-tuteur)"
@@ -3040,6 +3042,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     injectedText={injectedText}
                     injectKey={injectKey}
                     onStartRecording={interrompreLeProf}
+                    conversationPossible={salleLibre}
                     transparent={salleLibre}
                   />
                 </div>

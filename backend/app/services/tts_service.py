@@ -701,104 +701,105 @@ async def stream_academy_pcm(text: str, lang: str):
         # hacheraient mutuellement. Le sémaphore est le même que pour /tts.
         async with _academy_sem(base):
             timeout = httpx.Timeout(300.0, connect=15.0)
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                async with client.stream(
-                    "POST", f"{base}/tts/stream", json=payload, headers=headers
-                ) as resp:
-                    if resp.status_code != 200:
-                        corps = (await resp.aread())[:200]
+            from app.services.kaggle_tts import client_voix
+            client = client_voix()
+            async with client.stream(
+                "POST", f"{base}/tts/stream", json=payload, headers=headers, timeout=timeout
+            ) as resp:
+                if resp.status_code != 200:
+                    corps = (await resp.aread())[:200]
+                    _safe_log(
+                        f"[TTS][Academy][flux] HTTP {resp.status_code}: {corps!r}"
+                    )
+                    # Un flux refusé n'est PAS une panne du provider : le
+                    # serveur peut très bien servir /tts (streaming coupé,
+                    # file saturée…). On laisse donc le disjoncteur fermé
+                    # et le repli par segments décidera lui-même.
+                    return
+
+                ctype = resp.headers.get("Content-Type", "")
+                if not ctype.startswith("audio"):
+                    _safe_log(
+                        f"[TTS][Academy][flux] Réponse non-audio "
+                        f"(Content-Type={ctype!r})"
+                    )
+                    return
+
+                flux_octets = resp.aiter_bytes()
+                while True:
+                    # Avant le premier son, on borne l'attente nous-mêmes :
+                    # le serveur envoie son en-tête WAV immédiatement puis
+                    # se tait tant que le GPU ne s'est pas libéré, si bien
+                    # qu'un timeout de lecture classique ne se déclenche
+                    # jamais pendant l'attente en file.
+                    try:
+                        if premier_rendu:
+                            morceau = await flux_octets.__anext__()
+                        else:
+                            reste_s = _PREMIER_SON_MAX_S - (time.time() - t0)
+                            if reste_s <= 0:
+                                raise asyncio.TimeoutError
+                            morceau = await asyncio.wait_for(
+                                flux_octets.__anext__(), timeout=reste_s
+                            )
+                    except StopAsyncIteration:
+                        break
+                    except asyncio.TimeoutError:
                         _safe_log(
-                            f"[TTS][Academy][flux] HTTP {resp.status_code}: {corps!r}"
+                            f"[TTS][Academy][flux] pas de son après "
+                            f"{_PREMIER_SON_MAX_S:.0f} s (file engorgée ?) "
+                            f"— repli sur /tts"
                         )
-                        # Un flux refusé n'est PAS une panne du provider : le
-                        # serveur peut très bien servir /tts (streaming coupé,
-                        # file saturée…). On laisse donc le disjoncteur fermé
-                        # et le repli par segments décidera lui-même.
                         return
 
-                    ctype = resp.headers.get("Content-Type", "")
-                    if not ctype.startswith("audio"):
-                        _safe_log(
-                            f"[TTS][Academy][flux] Réponse non-audio "
-                            f"(Content-Type={ctype!r})"
-                        )
-                        return
+                    if not morceau:
+                        continue
+                    tampon += morceau
 
-                    flux_octets = resp.aiter_bytes()
-                    while True:
-                        # Avant le premier son, on borne l'attente nous-mêmes :
-                        # le serveur envoie son en-tête WAV immédiatement puis
-                        # se tait tant que le GPU ne s'est pas libéré, si bien
-                        # qu'un timeout de lecture classique ne se déclenche
-                        # jamais pendant l'attente en file.
-                        try:
-                            if premier_rendu:
-                                morceau = await flux_octets.__anext__()
-                            else:
-                                reste_s = _PREMIER_SON_MAX_S - (time.time() - t0)
-                                if reste_s <= 0:
-                                    raise asyncio.TimeoutError
-                                morceau = await asyncio.wait_for(
-                                    flux_octets.__anext__(), timeout=reste_s
-                                )
-                        except StopAsyncIteration:
-                            break
-                        except asyncio.TimeoutError:
+                    if not entete_lu:
+                        if len(tampon) < _ENTETE_WAV:
+                            continue
+                        if not tampon.startswith(b"RIFF"):
                             _safe_log(
-                                f"[TTS][Academy][flux] pas de son après "
-                                f"{_PREMIER_SON_MAX_S:.0f} s (file engorgée ?) "
-                                f"— repli sur /tts"
+                                "[TTS][Academy][flux] En-tête non-RIFF — "
+                                "flux abandonné"
                             )
                             return
+                        # Le débit réel est annoncé dans l'en-tête : on ne
+                        # présume pas 24 kHz, un checkpoint peut changer.
+                        sr = int.from_bytes(tampon[24:28], "little") or 24000
+                        tampon = tampon[_ENTETE_WAV:]
+                        entete_lu = True
 
-                        if not morceau:
-                            continue
-                        tampon += morceau
+                    # PCM 16 bits : un échantillon ne doit jamais être coupé
+                    # en deux entre deux messages, sinon tout le reste du
+                    # flux est décalé d'un octet et devient du bruit blanc.
+                    pair = len(tampon) - (len(tampon) % 2)
+                    if not pair:
+                        continue
+                    en_attente += tampon[:pair]
+                    tampon = tampon[pair:]
 
-                        if not entete_lu:
-                            if len(tampon) < _ENTETE_WAV:
-                                continue
-                            if not tampon.startswith(b"RIFF"):
-                                _safe_log(
-                                    "[TTS][Academy][flux] En-tête non-RIFF — "
-                                    "flux abandonné"
-                                )
-                                return
-                            # Le débit réel est annoncé dans l'en-tête : on ne
-                            # présume pas 24 kHz, un checkpoint peut changer.
-                            sr = int.from_bytes(tampon[24:28], "little") or 24000
-                            tampon = tampon[_ENTETE_WAV:]
-                            entete_lu = True
-
-                        # PCM 16 bits : un échantillon ne doit jamais être coupé
-                        # en deux entre deux messages, sinon tout le reste du
-                        # flux est décalé d'un octet et devient du bruit blanc.
-                        pair = len(tampon) - (len(tampon) % 2)
-                        if not pair:
-                            continue
-                        en_attente += tampon[:pair]
-                        tampon = tampon[pair:]
-
-                        # Le tout premier bloc part sans attendre : c'est lui
-                        # qui fait la latence perçue.
-                        if not premier_rendu:
-                            _safe_log(
-                                f"[TTS][Academy][flux] premier son en "
-                                f"{int((time.time() - t0) * 1000)} ms"
-                            )
-                            _academy_note_success()
-                            premier_rendu = True
-                            octets += len(en_attente)
-                            yield sr, en_attente
-                            en_attente = b""
-                        elif len(en_attente) >= _PCM_BLOC_MIN:
-                            octets += len(en_attente)
-                            yield sr, en_attente
-                            en_attente = b""
-
-                    if en_attente:
+                    # Le tout premier bloc part sans attendre : c'est lui
+                    # qui fait la latence perçue.
+                    if not premier_rendu:
+                        _safe_log(
+                            f"[TTS][Academy][flux] premier son en "
+                            f"{int((time.time() - t0) * 1000)} ms"
+                        )
+                        _academy_note_success()
+                        premier_rendu = True
                         octets += len(en_attente)
                         yield sr, en_attente
+                        en_attente = b""
+                    elif len(en_attente) >= _PCM_BLOC_MIN:
+                        octets += len(en_attente)
+                        yield sr, en_attente
+                        en_attente = b""
+
+                if en_attente:
+                    octets += len(en_attente)
+                    yield sr, en_attente
     except (httpx.ConnectError, httpx.ReadTimeout) as e:
         # Avant le premier octet, l'appelant peut encore se rabattre sur /tts,
         # qui déclenchera lui-même le disjoncteur si la panne est réelle.
@@ -1835,7 +1836,16 @@ class TTSService:
         Sert à décider AVANT de découper la réponse : sans Academy, parler en
         deux temps n'apporterait rien et compliquerait le repli.
         """
-        return bool(settings.academy_tts_stream) and _academy_is_available()
+        if not settings.academy_tts_stream:
+            return False
+        if _academy_is_available():
+            return True
+        # (07/12/2026) La voix Modal se réveille (~7 s depuis le snapshot) : la première phrase part quand même
+        # sur ce chemin — stream_academy_pcm attend le réveil (attendre_si_presque_pret) et, s'il échoue, le
+        # repli par segments reprend la réponse entière. Avant, on attendait le DERNIER jeton du LLM pour
+        # seulement commencer à attendre la voix.
+        from app.services.kaggle_tts import pilote
+        return pilote.voix_modal_en_reveil()
 
     async def warmup(self) -> dict[str, int]:
         return await warmup_cache()

@@ -102,10 +102,12 @@ async def _transcrire_kaggle(audio_content: bytes, language: str) -> Optional[st
     import time as _t
     t0 = _t.time()
     try:
-        async with httpx.AsyncClient(timeout=settings.kaggle_stt_delai_s) as client:
-            r = await client.post(f"{url}/stt", params={"langue": language}, content=audio_content,
-                                  headers={"Authorization": f"Bearer {jeton}",
-                                           "Content-Type": _mime_for(audio_content)})
+        # (07/12/2026) Client partagé : la connexion TLS vers Modal reste ouverte d'une phrase à l'autre.
+        from app.services.kaggle_tts import client_voix
+        r = await client_voix().post(f"{url}/stt", params={"langue": language}, content=audio_content,
+                                     headers={"Authorization": f"Bearer {jeton}",
+                                              "Content-Type": _mime_for(audio_content)},
+                                     timeout=settings.kaggle_stt_delai_s)
         if r.status_code != 200:
             _safe_log(f"[STT][Kaggle] HTTP {r.status_code} — Gemini en secours")
             return None

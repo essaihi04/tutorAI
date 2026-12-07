@@ -236,7 +236,7 @@ class _StreamTagFilter:
     à la fin du flux.
     """
 
-    __slots__ = ('_pos', '_open', '_pending', '_md_buf', '_emojis_restants')
+    __slots__ = ('_pos', '_open', '_pending', '_md_buf', '_emojis_restants', 'brut')
 
     # Longueur de la plus longue balise : au-delà, un « < » est du vrai texte.
     _MAX_TAG_LEN = max(len(f'</{t}>') for t in _STREAM_TAG_NAMES)
@@ -258,6 +258,11 @@ class _StreamTagFilter:
         # Le quota de pictogrammes de CETTE réponse, partagé par tous les
         # morceaux du flux : sinon chaque chunk aurait droit au sien.
         self._emojis_restants = _EMOJIS_PAR_REPONSE
+        # (07/12/2026) Le texte hors balises tel qu'il arrive, SANS l'attente de fin de ligne du chat : c'est lui
+        # que la voix anticipée lit. Le chat attend la fin de la ligne (tableaux markdown) ; une réplique du mode
+        # libre est souvent un seul paragraphe suivi du tableau, si bien que la première phrase n'arrivait au
+        # découpage qu'avec la fin de la réponse — et la voix partait après le dernier jeton.
+        self.brut = ''
 
     def _hold(self, buf: str) -> str:
         """Émet ``buf`` en retenant un éventuel ``**`` de fin (sort indécis)."""
@@ -269,7 +274,9 @@ class _StreamTagFilter:
 
     def feed(self, acc: str) -> str:
         """Texte nouvellement affichable, balises ET markdown retirés."""
-        return self._clean_stream(self._feed_tags(acc), final=False)
+        nouveau = self._feed_tags(acc)
+        self.brut += nouveau
+        return self._clean_stream(nouveau, final=False)
 
     def _clean_stream(self, raw: str, *, final: bool) -> str:
         """Bufferise par ligne pour nettoyer le markdown de façon fiable.
@@ -369,7 +376,9 @@ class _StreamTagFilter:
 
     def flush(self, acc: str) -> str:
         """Fin du flux : libère tout ce qui restait, nettoyé."""
-        return self._clean_stream(self._flush_tags(acc), final=True)
+        reste = self._flush_tags(acc)
+        self.brut += reste
+        return self._clean_stream(reste, final=True)
 
     def _flush_tags(self, acc: str) -> str:
         """Fin du flux : libère ce qui était retenu, sauf balise inachevée."""
@@ -2882,6 +2891,7 @@ class SessionHandler:
             await self._init_session(message)
         elif msg_type == "text_input":
             self._derniere_entree_eleve = time.time()
+            self._t_entree, self._premier_son_note = time.time(), False
             # Phrase que la page a déjà fait dire au professeur, tout de suite,
             # pendant que cette réponse se prépare (services/reactionVoice.ts).
             self._reaction_dite = str(message.get("reaction_dite") or "")[:120]
@@ -3011,6 +3021,13 @@ class SessionHandler:
             # (04/12/2026) L'élève a cliqué le micro : comme en cours particulier, le prof se tait.
             self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
             _safe_log("[TTS] L'élève prend la parole : voix du prof coupée")
+            # (07/12/2026) Il parle : sa phrase va passer par MoulSot puis appeler la voix. Si la voix Modal dort,
+            # on la réveille MAINTENANT (~7 s) plutôt qu'à la fin de sa phrase. Rien de plus : pas de veille gardée.
+            try:
+                from app.services.kaggle_tts import pilote
+                pilote.eleve_actif()
+            except Exception as e:  # noqa: BLE001
+                _safe_log(f"[TTS] réveil de la voix impossible : {e}")
 
     async def _handle_exam_answer(self, message: dict):
         """Handle structured exam answer from the exam panel for proficiency tracking."""
@@ -3384,6 +3401,8 @@ class SessionHandler:
     async def _handle_audio_message(self, audio_bytes: bytes):
         """Handle audio input: STT -> process -> TTS."""
         _safe_log(f"[STT] Received audio ({len(audio_bytes)} bytes, lang={self.language})")
+        # (07/12/2026) Chronomètre de l'appel : de la phrase reçue au premier son du prof (log [Appel]).
+        self._t_entree, self._premier_son_note = time.time(), False
         # Notify frontend that processing started
         await self.websocket.send_json({"type": "processing", "stage": "stt"})
 
@@ -3404,6 +3423,7 @@ class SessionHandler:
             return
 
         _safe_log(f"[STT] Transcript: {transcript[:100]}")
+        _safe_log(f"[Appel] transcription à {int((time.time() - self._t_entree) * 1000)} ms de l'audio reçu")
 
         # Send transcription to frontend
         await self.websocket.send_json({
@@ -3959,6 +3979,9 @@ RÈGLES:
         try:
             _filter = _StreamTagFilter()
             _safe_log(f"[LLM Stream] Starting streamed response (max_tokens={max_tokens})")
+            t_llm = time.time()
+            if getattr(self, "_t_entree", 0):
+                _safe_log(f"[Appel] LLM lancé à {int((t_llm - self._t_entree) * 1000)} ms de l'entrée de l'élève")
             async for token in llm_service.chat_stream(
                 messages=self.conversation_history,
                 system_prompt=system_prompt,
@@ -3973,19 +3996,22 @@ RÈGLES:
                         "token": clean,
                     })
                     texte_parle += clean
-                    # `texte_parle` est le texte pédagogique SEUL : le filtre
-                    # en a déjà retiré les blocs d'affichage. C'est donc
-                    # exactement ce qui doit être prononcé.
-                    if reste_a_dire is None and tts_service.academy_stream_ready():
-                        coupe = self._fin_de_premiere_phrase(texte_parle)
-                        if coupe:
-                            coupe_ouverture = coupe
-                            reste_a_dire = asyncio.get_running_loop().create_future()
-                            asyncio.create_task(self._parler_en_deux_temps(
-                                texte_parle[:coupe],
-                                reste_a_dire,
-                                self._speech_language_for_tts(),
-                            ))
+                # `_filter.brut` est le texte pédagogique SEUL, sans les blocs
+                # d'affichage, dès qu'il est écrit (le chat, lui, attend la fin
+                # de la ligne). C'est donc ce qui doit être prononcé ; la voix
+                # le nettoie elle-même (clean_for_tts : markdown, commandes).
+                if reste_a_dire is None and _filter.brut:
+                    coupe = self._fin_de_premiere_phrase(_filter.brut)
+                    if coupe and tts_service.academy_stream_ready():
+                        coupe_ouverture = coupe
+                        reste_a_dire = asyncio.get_running_loop().create_future()
+                        _safe_log(f"[TTS][flux] voix anticipée : 1re phrase ({coupe} car.) "
+                                  f"à {int((time.time() - t_llm) * 1000)} ms du début du LLM")
+                        asyncio.create_task(self._parler_en_deux_temps(
+                            _filter.brut[:coupe],
+                            reste_a_dire,
+                            self._speech_language_for_tts(),
+                        ))
             tail = _filter.flush(ai_response)
             if tail:
                 await self.websocket.send_json({
@@ -4021,7 +4047,7 @@ RÈGLES:
         # rien n'est parti et on synthétise la réponse entière comme avant.
         if reste_a_dire is not None:
             if not reste_a_dire.done():
-                reste_a_dire.set_result(texte_parle[coupe_ouverture:])
+                reste_a_dire.set_result(_filter.brut[coupe_ouverture:])
         else:
             asyncio.create_task(self.generate_and_send_audio_chunks(ai_response))
 
@@ -4265,7 +4291,7 @@ RÈGLES:
             return 0
         limite = min(len(texte), SessionHandler._OUVERTURE_MAX)
         for i in range(SessionHandler._OUVERTURE_MIN - 1, limite):
-            if texte[i] in ".!?:" and (i + 1 >= len(texte) or texte[i + 1] in " \n"):
+            if texte[i] in ".!?:؟" and (i + 1 >= len(texte) or texte[i + 1] in " \n"):
                 # La PREMIÈRE frontière, pas la dernière : prendre la dernière
                 # de la fenêtre ferait avaler deux phrases à l'ouverture et
                 # rendrait exactement l'attente qu'on cherche à supprimer.
@@ -4328,6 +4354,10 @@ RÈGLES:
                     _safe_log(f"[TTS][flux] coupé par l'élève après {blocs} blocs")
                     break
                 if not ouvert:
+                    if getattr(self, "_t_entree", 0) and not getattr(self, "_premier_son_note", True):
+                        self._premier_son_note = True
+                        _safe_log(f"[Appel] premier son du prof à {int((time.time() - self._t_entree) * 1000)} ms "
+                                  f"de l'entrée de l'élève")
                     await self.websocket.send_json({
                         "type": "audio_stream_start",
                         "sample_rate": sample_rate,

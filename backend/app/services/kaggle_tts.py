@@ -100,6 +100,30 @@ def actif() -> bool:
     return modal_actif() or kaggle_actif()
 
 
+_CLIENTS: dict = {}
+
+
+def client_voix() -> "httpx.AsyncClient":
+    """(07/12/2026) Un client HTTP partagé pour la voix et MoulSot, par boucle asyncio.
+
+    Un `httpx.AsyncClient()` neuf par phrase coûtait, avant le moindre octet : le contexte TLS (chargement des
+    certificats, 0,7 à 1,4 s mesurés sur le poste de dev) puis la poignée de main TLS vers Modal (us-east). Ici la
+    connexion reste ouverte d'une phrase à l'autre. Les délais se donnent à chaque requête (`timeout=`)."""
+    import httpx
+    try:
+        boucle = asyncio.get_running_loop()
+    except RuntimeError:
+        boucle = None
+    c = _CLIENTS.get(id(boucle))
+    if c is None or c.is_closed:
+        c = httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=15.0),
+                              limits=httpx.Limits(max_connections=64, max_keepalive_connections=16,
+                                                  keepalive_expiry=120.0))
+        _CLIENTS.clear()            # une seule boucle vit à la fois (uvicorn) ; les tests en recréent
+        _CLIENTS[id(boucle)] = c
+    return c
+
+
 @lru_cache(maxsize=1)
 def _env_fichier() -> dict:
     """Variables de backend/.env (en local). En prod, systemd les met déjà dans l'environnement."""
@@ -513,6 +537,10 @@ class PiloteKaggle:
             asyncio.get_running_loop().call_soon(self.besoin_de_voix, "bascule")
         except RuntimeError:
             pass
+
+    def voix_modal_en_reveil(self) -> bool:
+        """La voix Modal démarre (réveil en ~7 s) : la réplique peut déjà lui être confiée."""
+        return modal_actif() and self._modal.disponible(time.time()) and self._modal.etat == "demarrage"
 
     def _demarrages(self) -> list:
         modal = [self._modal] if modal_actif() and self._modal.etat == "demarrage" else []
