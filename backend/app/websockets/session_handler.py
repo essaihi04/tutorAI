@@ -2266,12 +2266,40 @@ class SessionHandler:
         return True
 
     def _memoire(self):
-        """Mémoire de la séance (06/12/2026) : examens et exercices ouverts, questions déjà expliquées."""
+        """Mémoire de la séance (06/12/2026) : examens et exercices ouverts, questions déjà expliquées.
+        07/12/2026 : elle part des questions d'examen faites lors des séances précédentes (suivi de l'élève)."""
         m = getattr(self, "_memoire_seance", None)
         if m is None:
             from app.services.memoire_seance import MemoireSeance
             m = self._memoire_seance = MemoireSeance()
+            try:
+                from app.services import suivi_acquis
+                n = m.charger_passe(suivi_acquis.lire(str(self.student_id)))
+                if n:
+                    _safe_log(f"[Mémoire] {n} question(s) d'examen faites lors des séances précédentes")
+            except Exception as e:  # noqa: BLE001
+                _safe_log(f"[Mémoire] séances précédentes non lues : {e}")
         return m
+
+    def _noter_question_examen(self, resultat: str, view: Optional[dict] = None) -> None:
+        """(07/12/2026) Une question d'examen jugée : retenue pour la séance et écrite au suivi (séances suivantes)."""
+        try:
+            mem = self._memoire()
+            view = view or self.current_exam_view
+            if not view:
+                # le panneau s'est fermé (une figure est venue l'expliquer) : la réponse porte encore sur la question
+                # affichée si l'on parle du même cours
+                comp = getattr(self, "_competence_du_tour", None) or {}
+                if mem.derniere_vue and mem.deck_vue and comp.get("deck_id") == mem.deck_vue:
+                    view = mem.derniere_vue
+            ev = mem.question_faite(view, resultat)
+            if not ev:
+                return
+            from app.services import suivi_acquis
+            suivi_acquis.enregistrer(str(self.student_id), ev)
+            _safe_log(f"[Mémoire] question d'examen faite : {ev['libelle']} — question {ev['question']} ({resultat})")
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[Mémoire] question d'examen non notée : {e}")
 
     async def _envoyer_examen(self, message: dict) -> None:
         """Envoie un sujet du national au panneau et le retient (pour y revenir sans nouvelle recherche)."""
@@ -2493,6 +2521,7 @@ class SessionHandler:
                 # examens), pas sur les mots de la phrase du bouton.
                 comp = comp_examen
                 _safe_log(f"[Préparation] question d'examen affichée : {comp['deck_id']} / {comp['id']}")
+                self._memoire().deck_vue = str(comp.get("deck_id") or "")
             precedente = getattr(self, "_competence_du_tour", None)
             nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
             # changement de sujet : un autre cours que le tour d'avant, ou une notion sans cours nouvelle
@@ -3270,6 +3299,8 @@ class SessionHandler:
 
             _safe_log(f"[ExamAnswer] Recorded: subject={subject} topic={topic} "
                       f"type={question_type} correct={is_correct} score={score}/{max_points}")
+            if self.session_mode == "libre":
+                self._noter_question_examen("correct" if is_correct else "faux")
 
             # Une réponse du panneau est une preuve PLUS SÛRE que celle
             # devinée dans le chat : le QCM et le vrai/faux sont évalués
@@ -4249,6 +4280,8 @@ RÈGLES:
         if self.session_mode == "libre":
             self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
                                       student_text)
+            if evaluation_declaree in ("correct", "partiel", "faux") and not getattr(self, "_tour_aide_question", False):
+                self._noter_question_examen(evaluation_declaree)
             self._controler_annees(ai_response)
         # Le professeur animé montre le jugement avant même les mots : bras levés, non de la tête, hochement.
         if evaluation_declaree in ("correct", "partiel", "faux"):

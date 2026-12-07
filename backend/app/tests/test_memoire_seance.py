@@ -100,3 +100,38 @@ def test_la_banque_ne_montre_jamais_la_feuille_d_un_sujet():
     assert "scene:597dd5ef48" not in {i["id"] for i in b}
     assert banque.feuille_d_examen({"titre": "National 2024, session normale, exercice 2 : la feuille de l’examen"})
     assert not banque.feuille_d_examen({"titre": "La suite coincée entre 0 et une borne", "ouvrir": {"url": "/x.html"}})
+
+
+# ── 07/12/2026 : questions d'examen faites, cette séance et les séances d'avant ──
+def _vue26(n):
+    return {"exam_id": "physique_2026_normale", "subject": "Physique-Chimie", "year": 2026, "session": "Normale",
+            "exercise_name": "Exercice 1 — Chimie", "part_name": "Examen", "question_number": n, "question_total": 11}
+
+
+def _exo26():
+    return [{"exam_id": "physique_2026_normale", "subject": "Physique-Chimie", "year": 2026, "session": "Normale",
+             "exercise_name": "Exercice 1 — Chimie", "part_name": "Examen", "questions": [{}] * 11}]
+
+
+def test_question_faite_puis_retour_a_l_examen_a_la_suivante():
+    from app.services.memoire_seance import MemoireSeance
+    m = MemoireSeance()
+    m.examen_ouvert(_exo26(), "acide butanoïque")
+    m.vue(_vue26(1))
+    ev = m.question_faite(_vue26(1), "correct")
+    assert ev["question"] == 1 and ev["evenement"] == "examen_question"
+    msg = m.message_reouverture()
+    assert msg["exercises"][0]["question_depart"] == 1          # la question deux
+    b = m.bloc_prompt(rouvert=True)
+    assert "DÉJÀ répondues" in b and "1 (juste)" in b
+
+
+def test_seance_suivante_reprend_apres_les_questions_faites():
+    from app.services.memoire_seance import MemoireSeance
+    a = MemoireSeance()
+    evs = [a.question_faite(_vue26(1), "correct"), a.question_faite(_vue26(2), "faux")]
+    b = MemoireSeance()
+    assert b.charger_passe(evs + [{"evenement": "autre"}]) == 2
+    assert "séance précédente" in b.bloc_prompt()
+    b.examen_ouvert(_exo26(), "")
+    assert b.dernier_examen()["question"] == 2                  # la question trois
