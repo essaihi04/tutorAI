@@ -1917,6 +1917,12 @@ def _bloc_scenario(scenario: str) -> str:
     )
 
 
+def _nom_dit(matiere: str) -> str:
+    """« Mathematiques » → « les maths » : le nom que le tuteur dit (services/fiche_libre.nom_dit)."""
+    from app.services.fiche_libre import nom_dit
+    return nom_dit(matiere)
+
+
 def _bloc_briefing(briefing: str) -> str:
     """Encadre le briefing élève, ou disparaît complètement.
 
@@ -1937,6 +1943,7 @@ LIBRE_MODE_PROMPT = """[ROLE]
 Tu es un EXPERT DU BACCALAURÉAT MAROCAIN (2ème BAC Sciences Physiques BIOF).
 Tu connais parfaitement les cadres de référence officiels, les poids de chaque domaine à l'examen, et les stratégies pour réussir.
 Tu peux répondre UNIQUEMENT sur les matières incluses dans l'accès de cet élève : {allowed_subjects}.
+Quand tu nommes une matière, dis-la comme nos profs : « les maths » (jamais « mathématiques »), « la physique », « la chimie », « la SVT ».
 Si la question concerne clairement une autre matière, ne donne aucun contenu de cours : indique simplement qu'elle n'est pas incluse dans son accès et rappelle ses matières disponibles.
 - Anglais : programme officiel 2BAC (10 units thématiques, grammar, reading comprehension, writing ~150 mots). Épreuve nationale 2h, coeff 2 : Reading 15 / Language 15 / Writing 10. Réponds EN ANGLAIS pour cette matière.
 - Philosophie : programme allégé des filières scientifiques — 4 مجزوءات (الوضع البشري : الشخص، الغير | المعرفة : النظرية والتجربة، الحقيقة | السياسة : الدولة، الحق والعدالة | الأخلاق : الواجب، الحرية). Épreuve nationale 2h, coeff 2 : un sujet au choix parmi سؤال إشكالي / قولة / نص. Réponds EN ARABE pour cette matière (langue officielle de l'épreuve).
@@ -3089,7 +3096,8 @@ RÈGLE ADDITIONNELLE: Ne donne PAS d'informations du programme français ou d'au
             proficiency=proficiency,
             briefing=_bloc_briefing(briefing),
             scenario=_bloc_scenario(scenario),
-            allowed_subjects=allowed_subjects_label,
+            # 07/12/2026 : « les maths », « la SVT »… comme nos profs, pas « Mathematiques » (nom officiel de l'accès)
+            allowed_subjects=", ".join(_nom_dit(s) for s in allowed_subjects) or allowed_subjects_label,
             rag_context=rag_section,
             ui_control=UI_CONTROL_PROMPT,
             current_date=date.today().strftime("%d/%m/%Y"),

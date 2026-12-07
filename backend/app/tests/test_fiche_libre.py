@@ -22,7 +22,8 @@ def test_la_preparation_est_courte_et_dans_le_cadre():
     assert "Cadre de référence" in bloc and "tétanos" in bloc
     assert "change de méthode" in bloc and "simulation" in bloc
     assert "3 PHRASES" in bloc and "شوف هاد" in bloc
-    assert len(bloc) < 3500
+    # 07/12/2026 : + le style de nos profs (environ 850 signes : le commun et la ligne de la matière)
+    assert len(bloc) < 4400
 
 
 def test_une_reponse_du_mode_libre_nourrit_le_suivi():
@@ -73,3 +74,49 @@ def test_la_chimie_n_est_pas_tiree_vers_le_muscle_par_le_contexte():
 def test_le_ph_est_un_mot_du_cours():
     c = fiche_libre.trouver("شنو هو le pH ؟")
     assert c and c["matiere"] == "pc"
+
+
+def test_le_style_de_nos_profs_suit_la_matiere():
+    # 07/12/2026 : skill parler-comme-nos-profs ; le style commun toujours, la fiche de la matière quand on la connaît
+    for demande, matiere, attendu in [("شرح ليا la glycolyse", "svt", "EN SVT"),
+                                      ("c'est quoi une onde longitudinale", "pc", "EN PHYSIQUE"),
+                                      ("c'est quoi une asymptote ?", "", "EN MATHS")]:
+        c = fiche_libre.trouver(demande, matiere=matiere)
+        bloc = fiche_libre.bloc_prompt(demande, c, {"statut": "non_evalue"})
+        assert "STYLE DE NOS PROFS" in bloc and attendu in bloc
+        assert "n'y réponds JAMAIS toi-même" in bloc
+    assert fiche_libre.style_des_profs(None) == fiche_libre.STYLE_PROFS
+    assert fiche_libre.cle_de_matiere({"matiere": "pc", "deck_id": "chem_ch13"}) == "chimie"
+
+
+def test_les_matieres_se_disent_comme_nos_profs():
+    # 07/12/2026 : « il dit mathématiques ; normalement les profs disent les maths »
+    assert fiche_libre.nom_dit("Mathematiques") == "les maths"
+    assert fiche_libre.nom_dit("Mathématiques") == "les maths"
+    assert fiche_libre.nom_dit("SVT") == "la SVT"
+    assert fiche_libre.nom_dit("sciences de la vie et de la terre (svt)") == "la SVT"
+    assert fiche_libre.nom_dit("Anglais") == "Anglais"
+
+
+def test_on_reste_sur_le_sujet_jusqu_a_ce_que_l_eleve_change():
+    # 07/12/2026 (prod) : des réponses à une question sur les suites ouvraient le muscle, les ondes lumineuses, le RLC
+    suites = fiche_libre.trouver("suite arithmétique raison premier terme", matiere="maths")
+    assert suites and suites["deck_id"].startswith("math_ch3")
+    for reponse in ["كيزيد بثلاثة, trois.", "continuer.", "كيفاش؟", "فين غادي نعوض؟ فين غادي نعوض؟",
+                    "t'égal deux, t'égal deux.", "le résultat égale deux.", "تلاتة ف ستة هي ثمنطاش.",
+                    "deux sur dix-huit هي un sur neuf, هي zéro virgule zéro zéro zéro."]:
+        trouvee = fiche_libre.trouver(reponse)
+        assert fiche_libre.reste_sur_le_sujet(reponse, suites, trouvee), reponse
+    # il change quand il le demande, ou par une vraie nouvelle question sur un autre cours
+    for demande, matiere in [("c'est quoi une asymptote ?", ""), ("شرح ليا la glycolyse", "svt"),
+                             ("بغيت سؤال آخر", ""), ("on passe à autre chose", "")]:
+        trouvee = fiche_libre.trouver(demande, matiere=matiere)
+        assert not fiche_libre.reste_sur_le_sujet(demande, suites, trouvee, matiere), demande
+
+
+def test_changer_de_matiere_sans_notion_ouvre_cette_matiere():
+    # 07/12/2026 (prod) : « دوز ليا عافاك ال SVT » restait sur les suites
+    c = fiche_libre.premiere_de_la_matiere("svt", "suites numériques glycolyse")
+    assert c and c["matiere"] == "svt"
+    assert fiche_libre.premiere_de_la_matiere("") is None
+    assert "jamais زائد" in fiche_libre.STYLE_MATIERE["maths"]

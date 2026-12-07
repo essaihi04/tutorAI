@@ -186,6 +186,55 @@ def nouvelle_question(demande: str) -> bool:
     return bool(_MARQUES_DE_QUESTION.search(demande or "")) and not demande_vague(demande)
 
 
+#: L'élève demande lui-même à changer de sujet (07/12/2026).
+_CHANGEMENT_DE_SUJET = re.compile(
+    r"\bautre (?:chose|sujet|cours|chapitre|question|notion|mati[eè]re)\b|\bchange(?:r|ons|z)? (?:de )?(?:sujet|cours|"
+    r"chapitre|mati[eè]re)\b|\bpasse(?:r|ons)? (?:à|a) (?:autre|un autre|la|le)\b|موضوع (?:آخر|اخر|خر|ٱخر)|"
+    r"درس (?:آخر|اخر|خر)|سؤال (?:آخر|اخر|خر)|حاجة (?:أخرى|اخرى|خرى|خرا)|بدل (?:الموضوع|الدرس|المادة)|"
+    r"نبدلو|دوز (?:ل|لـ) ?(?:درس|موضوع|chapitre|cours)", re.IGNORECASE)
+
+
+def premiere_de_la_matiere(matiere: str, indice: str = "") -> Optional[dict]:
+    """La compétence de cette matière par où commencer quand l'élève dit seulement « دوز ليا ال SVT » (07/12/2026,
+    prod : le tuteur répondait « واخا نبدلو لـ SVT » et restait sur les suites, la compétence du profil)."""
+    if not matiere:
+        return None
+    m = banque.mots(indice)
+    candidates = [c for c in competences() if c["matiere"] == matiere]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda c: len(m & c["_mots"])) if m else candidates[0]
+
+
+def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Optional[dict],
+                       matiere_demandee: str = "", sans_cours: Optional[dict] = None) -> bool:
+    """Garder le sujet en cours ? (07/12/2026, l'utilisateur, essai en prod.)
+
+    « Je lui réponds à une question qu'il m'a donnée : il ouvre un autre chapitre, un autre cours. Il doit rester
+    sur la chose qu'on est en train de discuter jusqu'à ce que je lui demande de changer. » En prod, la réponse
+    « كيزيد بثلاثة, trois » à une question sur les suites ouvrait le muscle (« trois » phases), « le résultat égale
+    deux » les ondes lumineuses, un calcul de fraction le circuit RLC.
+
+    On reste, sauf si l'élève demande de changer, nomme une autre matière, ou pose une VRAIE nouvelle question qui
+    parle plus d'un autre cours que de celui en cours."""
+    if not precedente or not (demande or "").strip():
+        return False
+    if _CHANGEMENT_DE_SUJET.search(demande):
+        return False
+    if trouvee and not sans_cours and trouvee.get("deck_id") == precedente.get("deck_id"):
+        return False            # même cours : la compétence trouvée est la bonne
+    if matiere_demandee and precedente.get("matiere") and matiere_demandee != precedente["matiere"]:
+        return False            # « en SVT… » pendant les maths : il change lui-même
+    if not nouvelle_question(demande):
+        return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet
+    if sans_cours:
+        return False            # nouvelle question sur une notion du programme sans cours
+    m = banque.mots(demande)
+    vers_nouveau = len(m & trouvee["_mots"]) if trouvee else 0
+    vers_actuel = len(m & (precedente.get("_mots") or set()))
+    return vers_nouveau <= vers_actuel
+
+
 def etat_de_l_eleve(evenements: Iterable[dict], comp: dict) -> dict:
     """Ce que le suivi sait de l'élève sur CETTE compétence, et ce qui marche avec lui en général."""
     from app.services import suivi_acquis
@@ -243,6 +292,58 @@ MOTS = ("LES MOTS — darija marocaine simple, comme on parle vraiment, celle de
         "jamais en anglais ni en darija), et la réponse que l'élève doit écrire au bac (définition, phrase de "
         "réponse), dite d'un bloc en français. Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
         "ni d'Arabizi.")
+
+#: 07/12/2026 (l'utilisateur) : le tuteur parle comme NOS profs. Tiré de 369 vidéos (808 000 mots) et de 400 passages
+#: lus en entier, classés par matière : skill .agents/skills/parler-comme-nos-profs (règles communes + une fiche par
+#: matière). Seul l'essentiel tient ici : la consigne du mode libre est courte.
+STYLE_PROFS = ("STYLE DE NOS PROFS — le concret d'abord, le nom ensuite, la formule en dernier. Ta question finit le "
+               "tour : n'y réponds JAMAIS toi-même. Si l'élève répondait FAUX, ton tout premier mot est « لا، » (jamais "
+               "« مزيان » ni « شوف » avant) : ce qui est juste، « حيت … »، la règle ; « بزاف ديال التلاميذ كيطيحو "
+               "هنا », jamais « غالط ». Piège : « رد البال » + sa raison. Tout nombre en français, même deux : « deux "
+               "ATP », « deux courbes », jamais جوج. Formule : « entre parenthèses », « le tout » ; sigles en lettres "
+               "séparées (p K a). Aucun signe sur les lettres arabes (ni chadda ni voyelle).")
+
+STYLE_MATIERE = {
+    "maths": ("EN MATHS — exemple, « عوض وشوف »، « علاش؟ حيت »، la règle, la phrase de copie en français. Opérateurs "
+              "en français : plus, moins, fois, sur (jamais زائد، ناقص، ضرب، على) ; « u indice n », « u indice zéro » "
+              "(jamais u_n à l'oral). Pièges : l'infini sur l'infini ; domaine de ln d'abord."),
+    "physique": ("EN PHYSIQUE — geste ou objet, ce qu'on voit, le nom, la formule. Courbe : axes, valeur limite, "
+                 "régimes, tangente. « grand R plus petit r ». Pièges : le front, pas la fin de l'onde ; une division "
+                 "est un temps."),
+    "chimie": ("EN CHIMIE — une scène de labo, UN exemple gardé. « H trois O plus », « la concentration ديال X », "
+               "« Q r à l'équilibre », « tau » (pas « taux »). Pièges : équivalence et demi-équivalence ; V B et V B E."),
+    "svt": ("EN SVT — le document d'abord, coupé avant et après l'élément perturbateur, avec valeurs et unités ; "
+            "analyse, interprétation, conclusion séparées. « N A D H H plus », « G un ». Pièges : pôles opposés ; "
+            "pas de T dans l'ARN messager."),
+}
+
+
+#: 07/12/2026 (l'utilisateur) : « il dit mathématiques ; normalement les profs disent les maths ». Les matières de
+#: l'accès de l'élève arrivent avec leur nom officiel (« Mathematiques ») et le tuteur le répétait à l'oral.
+_NOMS_DITS = {"mathematiques": "les maths", "maths": "les maths", "math": "les maths", "physique": "la physique",
+              "chimie": "la chimie", "physique-chimie": "la physique-chimie", "svt": "la SVT",
+              "sciences de la vie et de la terre": "la SVT", "sciences de la vie et de la terre (svt)": "la SVT"}
+
+
+def nom_dit(matiere: str) -> str:
+    """Le nom d'une matière tel que nos profs le disent : « Mathématiques » → « les maths »."""
+    import unicodedata
+    cle = "".join(c for c in unicodedata.normalize("NFD", str(matiere or "").strip().lower())
+                  if unicodedata.category(c) != "Mn")
+    return _NOMS_DITS.get(cle, str(matiere or "").strip())
+
+
+def cle_de_matiere(comp: Optional[dict]) -> str:
+    """maths, physique, chimie ou svt : la fiche de style à donner au tuteur."""
+    if not comp:
+        return ""
+    return {"la SVT": "svt", "les maths": "maths", "la chimie": "chimie"}.get(nom_de_matiere(comp), "physique")
+
+
+def style_des_profs(comp: Optional[dict]) -> str:
+    """Le style commun, plus celui de la matière quand on la connaît."""
+    return " ".join(x for x in (STYLE_PROFS, STYLE_MATIERE.get(cle_de_matiere(comp), "")) if x)
+
 
 #: La toute dernière ligne de la consigne (le modèle suit mieux ce qu'il lit en dernier).
 RAPPEL_FINAL = ("RAPPEL FINAL : 3 phrases à l'oral (figure, idée, question), pas une de plus. Phrases ordinaires "
@@ -333,6 +434,7 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
                   "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
                   "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
     lignes.append(MOTS)
+    lignes.append(style_des_profs(comp))
     texte = "\n".join(lignes)
     if perimetre:
         texte += "\n" + perimetre.strip()[:900]
