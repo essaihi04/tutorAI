@@ -194,6 +194,25 @@ _CHANGEMENT_DE_SUJET = re.compile(
     r"نبدلو|دوز (?:ل|لـ) ?(?:درس|موضوع|chapitre|cours)", re.IGNORECASE)
 
 
+#: (07/12/2026, prod) La matière NOMMÉE, aussi écrite en lettres arabes comme la transcrit le micro : « اس في تي »,
+#: « الاس بي تي », « الفيزيك », « الماط ». Non reconnue, la demande passait pour vague et le tuteur repartait du
+#: profil (les suites numériques), avec sa figure, alors qu'il parlait de SVT.
+_MATIERES_NOMMEES = (
+    ("svt", re.compile(r"\bsvt\b|[اإ]س ?[فبڤ]ي ?تي|علوم الحياة|الحياة والأرض|\bbiolog", re.I)),
+    ("maths", re.compile(r"\bmaths?\b|math[ée]matiques?|الرياضيات|رياضيات|الماط|ماط(?![\u0621-\u064A])|الماث|الماتش",
+                         re.I)),
+    ("pc", re.compile(r"\bphysiques?\b|\bchimie\b|\bpc\b|فيزيك|فيزياء|الكيمياء|كيمياء|شيمي", re.I)),
+)
+
+
+def matiere_nommee(texte: str) -> str:
+    """svt, maths ou pc quand le texte NOMME une matière ; sinon une chaîne vide."""
+    for matiere, motif in _MATIERES_NOMMEES:
+        if motif.search(texte or ""):
+            return matiere
+    return ""
+
+
 def premiere_de_la_matiere(matiere: str, indice: str = "") -> Optional[dict]:
     """La compétence de cette matière par où commencer quand l'élève dit seulement « دوز ليا ال SVT » (07/12/2026,
     prod : le tuteur répondait « واخا نبدلو لـ SVT » et restait sur les suites, la compétence du profil)."""

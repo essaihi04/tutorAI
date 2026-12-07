@@ -53,6 +53,7 @@ from app.services.routeur_pedagogique import (
 from app.services.teaching_tactics import BanditTactiques, marquer_source
 from app.services import humanisation
 from app.services import tag_decoder
+from app.services import fiche_libre as fiche_libre_mod
 from app.websockets.connection_manager import manager
 from app.supabase_client import get_supabase, get_supabase_admin
 
@@ -2164,7 +2165,8 @@ class SessionHandler:
             dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = f"{self._contexte_de_rapprochement()} {str(dernier_prof)[:400]}"
-            matiere = banque.matiere_de(str(self._detect_subject_from_text(demande) or ""))
+            matiere = fiche_libre_mod.matiere_nommee(demande) or banque.matiere_de(
+                str(self._detect_subject_from_text(demande) or ""))
             comp_vise = getattr(self, "_competence_du_tour", None)
             # 05/12/2026 : la compétence du tour fait remonter SES figures, une approche de chaque sorte, celle qui
             # marche avec l'élève dans la matière d'abord, celles qui ont échoué ici en dernier.
@@ -2384,7 +2386,8 @@ class SessionHandler:
             # 05/12/2026 (prod) : la matière vient de la DEMANDE seule. Devinée sur « demande + dernier message du
             # tuteur », elle restait celle du sujet d'avant : « les transformations rapides et lentes » juste après
             # le muscle → SVT (muscle C7), « c'est quoi une asymptote ? » juste après le dipôle RC → RC.
-            matiere = banque.matiere_de(str(self._detect_subject_from_text(demande) or ""))
+            matiere = fiche_libre_mod.matiere_nommee(demande) or banque.matiere_de(
+                str(self._detect_subject_from_text(demande) or ""))
             sans_cours = fiche_libre.notion_sans_cours(demande)
             self._notion_sans_cours = sans_cours
             comp = fiche_libre.trouver(demande, contexte, matiere)
@@ -2635,6 +2638,12 @@ class SessionHandler:
             ident = it["id"]
         if not it:
             _safe_log(f"[Banque] identifiant inconnu : {ident!r}")
+            return False
+        dite = getattr(self, "_matiere_dite", "")
+        if dite and it.get("matiere") and it["matiere"] != dite:
+            # 07/12/2026 (prod) : « هادي فـ la SVT… شوف هاد la simulation » ouvrait la scène des suites numériques.
+            # La réponse nomme sa matière (phrase SITUER) : aucune figure d'une autre matière ne s'ouvre.
+            _safe_log(f"[Banque] refusé : {ident} est de {it['matiere']}, la réponse parle de {dite}")
             return False
         o = it["ouvrir"]
         ok = False
@@ -5981,6 +5990,9 @@ RÈGLES :
                 pass
         if self.session_mode == "libre":
             from app.services import banque
+            # la matière que la réponse nomme dans sa première phrase (« هادي فـ la SVT… ») : garde de la banque
+            self._matiere_dite = fiche_libre_mod.matiere_nommee(
+                re.split(r"[.!?؟\n]", re.sub(r"<[^>]+>", " ", ai_response or "").strip(), maxsplit=1)[0][:120])
             choix = banque.lire_choix(ai_response)
             if exam_context and getattr(self, "_animation_examen", None):
                 # 06/12/2026 : la scène préparée de la question est déjà ouverte (avant la réponse) ; elle reste à
