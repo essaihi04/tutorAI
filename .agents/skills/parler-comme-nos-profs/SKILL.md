@@ -108,11 +108,9 @@ La voix a appris sur ces transcriptions. La forme la plus fréquente du corpus e
   - « fuseau musculaire » ;
   - « l'ARN messager est une protéine ».
 
-## Choix tranchés et choix par défaut
+## Choix tranchés (validés par l'utilisateur le 07/12/2026)
 
 1. **« من بعد » est permis** : c'est le mot darija qui remplace « ensuite ». La consigne du mode libre le demande depuis le 04/12/2026 (`fiche_libre.MOTS` : « dis إذن، من بعد… »). Ce qui est interdit, c'est le mot français « ensuite » au milieu de la darija.
-
-Les deux points suivants n'ont pas encore été tranchés. Appliquer ces choix tant que l'utilisateur n'a rien dit d'autre.
 2. **« إذن »** est permis **une fois par réponse au plus**, pour conclure, jamais en cascade.
 3. **La traduction arabe d'un terme** : une fois, seulement si elle éclaire, surtout en SVT. Jamais pour un sigle ni un nom de phase.
 
