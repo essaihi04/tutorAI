@@ -31,8 +31,13 @@ const SILENCE_FIN_MS = 1100;     // « ~1-1,5 s de silence » : 1,1 s, la fin de
 const VOIX_MIN_MS = 350;         // en dessous : toux, « euh » isolé, claquement
 const PRISE_MAX_MS = 30000;
 const DEBUT_MS = 90;             // voix tenue avant d'ouvrir une prise (prof silencieux)
-const DEBUT_PENDANT_TUTEUR_MS = 260;  // voix tenue avant de couper le prof
-const SEUIL_MAX_PENDANT_TUTEUR = 0.08; // une voix normale (rms ~0,08-0,2 au téléphone) coupe toujours le prof
+const DEBUT_PENDANT_TUTEUR_MS = 300;  // voix tenue avant d'ouvrir une prise pendant que le prof parle
+const SEUIL_MAX_PENDANT_TUTEUR = 0.1;
+const VOIX_CONFIRMEE_PENDANT_TUTEUR_MS = 600;  // voix entendue (attente comprise) avant de couper le prof  // une voix normale (rms ~0,08-0,2 au téléphone) coupe toujours le prof
+// (07/12/2026 soir, prod : « le tuteur et le croquis bougent et clignotent ») Avec le seuil plus bas, un reste
+// d'écho ou une voix dans la pièce ouvrait une prise : le prof était coupé, l'avatar passait « écoute » puis la
+// prise était annulée — à répétition. Pendant que le prof parle, onDebut (qui le coupe) n'est appelé qu'une fois
+// VOIX_MIN_MS de vraie voix entendus ; une prise annulée avant ne change rien à l'écran.
 
 export class EcouteContinue {
   private ctx: AudioContext | null = null;
@@ -53,6 +58,8 @@ export class EcouteContinue {
   private voixMs = 0;
   private crete = 0;
   private bruit = 0.004;           // bruit de fond estimé (RMS)
+  private echo = 0;                // niveau moyen du micro pendant que le prof parle (son écho)
+  private annonce = false;         // onDebut appelé pour la prise en cours
   private dernierNiveau = 0;
 
   constructor(opts: EcouteContinueOptions) {
@@ -95,6 +102,7 @@ export class EcouteContinue {
     try { void this.ctx?.close(); } catch { /* noop */ }
     this.ctx = null; this.proc = null; this.source = null; this.puits = null;
     this.preRoll = []; this.preRollEch = 0; this.prise = []; this.enPrise = false; this.debutVoix = 0;
+    this.annonce = false; this.echo = 0;
     this.opts.onNiveau?.(0);
   }
 
@@ -112,9 +120,15 @@ export class EcouteContinue {
     // (07/12/2026, prod : « je parle et il ne baisse pas sa voix ») Le bruit de fond se mesurait aussi pendant que le
     // prof parlait : son écho le faisait monter, et le seuil (× 6) avec lui — il fallait crier pour couper le prof.
     const seuil = tuteur
-      ? Math.min(SEUIL_MAX_PENDANT_TUTEUR, Math.max(0.045, this.bruit * 6))
+      ? Math.min(SEUIL_MAX_PENDANT_TUTEUR, Math.max(0.045, this.bruit * 6, this.echo * 2.5))
       : Math.max(0.018, this.bruit * 3);
     const voix = rms >= seuil;
+    if (tuteur && !this.enPrise) {
+      // l'écho du prof se mesure pendant qu'il parle (lentement : 300 ms de voix de l'élève ne le montent que d'un tiers)
+      this.echo = this.echo * 0.95 + Math.min(rms, 0.05) * 0.05;
+    } else if (!tuteur) {
+      this.echo *= 0.98;
+    }
     if (!voix && !this.enPrise && !tuteur) {
       // Le bruit de fond se mesure dans le silence, lentement (une voix ne le fait pas monter).
       this.bruit = this.bruit * 0.97 + Math.min(rms, 0.05) * 0.03;
@@ -138,6 +152,7 @@ export class EcouteContinue {
     if (niveau > this.crete) this.crete = niveau;
     // Fin de voix : seuil un peu plus bas qu'à l'ouverture, pour ne pas couper sur une fin de mot douce.
     if (rms >= seuil * 0.7) { this.dernierSon = maintenant; this.voixMs += blocMs; }
+    if (!this.annonce && this.voixMs >= VOIX_CONFIRMEE_PENDANT_TUTEUR_MS) this.annoncer();
     if (maintenant - this.dernierSon >= SILENCE_FIN_MS || maintenant - this.debutPrise >= PRISE_MAX_MS) this.fermer();
   }
 
@@ -150,13 +165,27 @@ export class EcouteContinue {
     this.voixMs = maintenant - this.debutVoix;
     this.crete = niveau;
     this.debutVoix = 0;
+    this.annonce = false;
+    // prof silencieux : tout de suite ; prof qui parle : une fois la voix confirmée (voir DEBUT_PENDANT_TUTEUR_MS)
+    if (!this.opts.tuteurParle()) this.annoncer();
+  }
+
+  private annoncer(): void {
+    this.annonce = true;
     try { this.opts.onDebut(); } catch { /* noop */ }
   }
 
   private fermer(): void {
     const morceaux = this.prise;
     this.prise = []; this.enPrise = false;
-    if (this.voixMs < VOIX_MIN_MS) { this.opts.onAnnule?.(); return; }
+    // ouverte pendant que le prof parlait et jamais confirmée : un bruit, rien n'est envoyé ni affiché
+    if (!this.annonce && this.voixMs < VOIX_CONFIRMEE_PENDANT_TUTEUR_MS) return;
+    if (this.voixMs < VOIX_MIN_MS) {
+      if (this.annonce) this.opts.onAnnule?.();
+      this.annonce = false;
+      return;
+    }
+    if (!this.annonce) this.annoncer();
     // Le silence de fin ne sert à rien au serveur : on n'en garde que 300 ms.
     const total = morceaux.reduce((n, m) => n + m.length, 0);
     const garder = Math.max(0, total - Math.round(((SILENCE_FIN_MS - 300) / 1000) * SR_SORTIE));
