@@ -631,7 +631,13 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
     const visible = (el: Element | null | undefined): el is Element => {
       if (!el) return false;
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
+      if (!(r.width > 0 && r.height > 0)) return false;
+      // 07/12/2026 (prod, glycolyse) : une étiquette encore transparente (« acide pyruvique » avant la coupure,
+      // « glucose » après) a une boîte : le doigt montrait un endroit vide. L'opacité animée compte, parents compris.
+      for (let n: Element | null = el; n && n !== drawZoneRef.current && n !== textZoneRef.current; n = n.parentElement) {
+        if (parseFloat(getComputedStyle(n).opacity || '1') < 0.2) return false;
+      }
+      return true;
     };
     const elements = new Map<string, Element>();
     const candidats: { id: string; texte: string; priorite: number }[] = [];

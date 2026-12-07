@@ -16,7 +16,20 @@ const INDICES = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '�
 const MOTS_VIDES = new Set(('les des une dans est sont pour avec sur par qui que quoi aux elle elles ils lui leur '
   + 'cette ces son ses sous entre comme mais donc car pas plus moins tres tout tous toute toutes fait faire '
   + 'regarde regardez voici voila ici ainsi alors puis aussi bien encore deja chaque meme autre autres nous vous '
-  + 'the and deux trois quatre cinq six sept huit neuf dix').split(' '));
+  + 'the and').split(' '));
+
+/**
+ * (07/12/2026, prod) Les nombres DITS : la voix dit « deux ATP », « quatre ATP », « two ATP », « جوج » ; le schéma
+ * écrit « 2 ATP investis », « + 4 ATP formés ». Sans eux, « 2 ATP investis » et « 4 ATP formés » se valaient et le
+ * doigt allait au mauvais. Ils deviennent des chiffres avant la comparaison (« un/une », articles, restent des mots).
+ */
+const NOMBRES_DITS = {
+  deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', sept: '7', huit: '8', neuf: '9', dix: '10', douze: '12',
+  two: '2', three: '3', four: '4', five: '5',
+  'جوج': '2', 'زوج': '2', 'تلاتة': '3', 'ثلاثة': '3', 'ربعة': '4', 'أربعة': '4', 'خمسة': '5', 'ستة': '6', 'عشرة': '10',
+};
+const NOMBRES_DITS_RE = new RegExp(`(^|[^a-z\u0600-\u06FF])(${Object.keys(NOMBRES_DITS).join('|')})(?=$|[^a-z\u0600-\u06FF])`, 'giu');
+const chiffrer = texte => String(texte || '').replace(NOMBRES_DITS_RE, (_, avant, mot) => `${avant}${NOMBRES_DITS[mot.toLowerCase()]}`);
 
 /** Minuscules, sans accents, indices en chiffres. */
 export function normaliser(texte) {
@@ -35,7 +48,7 @@ const racine = mot => (mot.length > 4 ? mot.replace(/[sx]$/, '').replace(/e$/, '
 export function motsCles(texte) {
   const forts = new Set();
   const nombres = new Set();
-  for (const jeton of normaliser(texte).match(/[a-z0-9]+/g) || []) {
+  for (const jeton of normaliser(chiffrer(texte)).match(/[a-z0-9]+/g) || []) {
     if (/^\d+$/.test(jeton)) { nombres.add(jeton); continue; }
     if (jeton.length < 3 || MOTS_VIDES.has(jeton)) continue;
     forts.add(racine(jeton));
