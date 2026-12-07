@@ -144,6 +144,17 @@ Tests : `test_memoire_libre.py`.
 Voulu, pas un bug : « Aide au tableau » sur une question d'examen ouvre d'abord la scène de la question ; le tableau
 de la méthode vient avec « Suite ». Tests : test_jonglage_ecran.
 
+## Mémoire des questions déjà répondues (ajoutée le 07/12/2026)
+
+Constat : le tuteur reposait une question que l'élève avait déjà bien répondue. Une réponse jugée n'était gardée que
+si la compétence du tour était reconnue, et le tuteur ne relisait que les six derniers échanges.
+
+Maintenant (`questions_repondues.py`) : chaque question jugée (`<eval>`) est gardée avec la réponse de l'élève, d'une
+séance à l'autre, sans attendre la compétence. Le tuteur reçoit à chaque tour les questions déjà réussies (à ne pas
+reposer, même reformulées) et celles ratées (à reprendre autrement). S'il en repose une quand même, c'est repéré et il
+en est averti au tour suivant. Les questions d'examen gardent leur propre mémoire. Données dans
+`backend/data/questions_repondues/` (hors git). Tests : test_questions_repondues.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture

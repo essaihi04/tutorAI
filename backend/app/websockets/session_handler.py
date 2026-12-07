@@ -2857,6 +2857,72 @@ class SessionHandler:
             _safe_log(f"[Rappel libre] non noté : {exc}")
             self._rappel_en_cours = None
 
+    def _matiere_du_tour(self, texte: str = "") -> str:
+        from app.services import banque
+        comp = getattr(self, "_competence_du_tour", None) or {}
+        if comp.get("matiere"):
+            return str(comp["matiere"])
+        try:
+            return banque.matiere_de(str(self._detect_subject_from_text(texte) or "")) or ""
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _noter_question_repondue(self, evaluation: str, student_text: str, exam_context: bool) -> None:
+        """(07/12/2026) Chaque question du tuteur jugée (<eval>) est gardée avec la réponse de l'élève, même sans
+        compétence reconnue (services/questions_repondues.py). Les questions d'examen ont leur propre mémoire."""
+        if evaluation not in ("correct", "partiel", "faux") or exam_context \
+                or getattr(self, "_tour_exam_context", False) or getattr(self, "_tour_aide_question", False):
+            return
+        try:
+            from app.services import humanisation, questions_repondues
+            q = getattr(self, "_question_libre", None)
+            # la question à laquelle l'élève répond : celle de la réponse précédente du tuteur
+            question = (q or {}).get("enonce") or humanisation.question_ouverte(self.conversation_history[:-1])
+            if not question:
+                return
+            comp = getattr(self, "_competence_du_tour", None) or {}
+            e = questions_repondues.enregistrer(
+                str(self.student_id), question, student_text, evaluation,
+                matiere=self._matiere_du_tour(f"{question} {student_text}"),
+                deck_id=str(comp.get("deck_id") or ""), competence_id=str(comp.get("id") or ""))
+            self.__dict__.pop("_questions_repondues", None)
+            if e:
+                _safe_log(f"[Questions] {evaluation} : « {question[:70]} »")
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Questions] non notée : {ex}")
+
+    def _questions_repondues_lues(self) -> list:
+        if "_questions_repondues" not in self.__dict__:
+            from app.services import questions_repondues
+            try:
+                self._questions_repondues = questions_repondues.lire(str(self.student_id))
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Questions] mémoire illisible : {ex}")
+                self._questions_repondues = []
+        return self._questions_repondues
+
+    def _bloc_questions_repondues(self) -> str:
+        from app.services import questions_repondues
+        comp = getattr(self, "_competence_du_tour", None) or {}
+        bloc = questions_repondues.bloc_prompt(
+            self._questions_repondues_lues(), matiere=self._matiere_du_tour(getattr(self, "_dernier_texte_libre", "")),
+            deck_id=str(comp.get("deck_id") or ""))
+        reposee = getattr(self, "_question_reposee", None)
+        if reposee:
+            bloc += (f"\n⚠️ Au tour précédent, tu as reposé « {reposee['question'][:160]} », que l'élève avait DÉJÀ bien "
+                     f"répondue (« {reposee['reponse'][:80]} »). S'il le signale ou répond pareil : reconnais-le, "
+                     "félicite-le en une phrase, et passe à une question nouvelle ou à la suite.")
+        return bloc
+
+    def _verifier_question_reposee(self, texte_affiche: str) -> None:
+        """La question que le tuteur vient de poser était-elle déjà réussie ? Repéré et noté pour le tour suivant."""
+        from app.services import humanisation, questions_repondues
+        questions = [p for p in re.split(r"(?<=[.!?؟])\s+", texte_affiche or "") if humanisation._est_question(p)]
+        deja = questions_repondues.deja_reussie(questions[-1], self._questions_repondues_lues()) if questions else None
+        self._question_reposee = deja
+        if deja:
+            _safe_log(f"[Questions] question déjà réussie reposée : « {deja['question'][:70]} »")
+
     def _noter_reponse_libre(self, evaluation: str, ai_response: str, texte_affiche: str, student_text: str) -> None:
         """Mode libre : la réponse jugée entre dans le suivi des acquis, avec la méthode qui l'a précédée. C'est
         ce qui apprend au tuteur, de séance en séance, avec quelle méthode CET élève comprend."""
@@ -3155,7 +3221,8 @@ class SessionHandler:
                 # 07/12/2026 : le tour de changement de matière n'explique rien (le plan s'ouvre au tableau) : ni banque
                 # de figures ni d'exercices, et son propre rappel final à la place de « figure, idée, question »
                 plan_du_tour = getattr(self, "_plan_a_envoyer", None)
-                autres = () if plan_du_tour else (self._bloc_banque(), self._bloc_banque_exercices(), self._bloc_memoire())
+                autres = () if plan_du_tour else (self._bloc_banque(), self._bloc_banque_exercices(), self._bloc_memoire(),
+                                                  self._bloc_questions_repondues())
                 for bloc in (preparation, *autres):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
@@ -4682,8 +4749,11 @@ RÈGLES:
         # si une question reste en attente pour le tour suivant.
         evaluation_declaree = self.skill_prof.lire_reponse(ai_response, self._extract_display_text(ai_response))
         if self.session_mode == "libre":
+            self._noter_question_repondue(evaluation_declaree, student_text, exam_context)
             self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
                                       student_text)
+            if not exam_context:
+                self._verifier_question_reposee(self._extract_display_text(ai_response))
             self._noter_rappel_libre(evaluation_declaree)
             if evaluation_declaree in ("correct", "partiel", "faux") and not getattr(self, "_tour_aide_question", False):
                 self._noter_question_examen(evaluation_declaree)
