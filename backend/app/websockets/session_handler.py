@@ -2371,6 +2371,9 @@ class SessionHandler:
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
                 # de l'élève met en tête (le briefing), et la banque reçoit la même compétence (04/12/2026).
                 comp = fiche_libre.trouver(str(self.briefing), "", matiere)
+                if matiere and (not comp or comp.get("matiere") != matiere):
+                    # 07/12/2026 (prod) : « دوز ليا ال SVT » prenait la compétence de maths du profil
+                    comp = fiche_libre.premiere_de_la_matiere(matiere, str(self.briefing))
                 if comp:
                     _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
             if ((getattr(self, "_retour_comprehension", None) or getattr(self, "_bouton_suite", False))
@@ -2378,6 +2381,16 @@ class SessionHandler:
                 # bouton « compris / pas compris » : la phrase ne parle d'aucune notion, on reste sur celle du tour
                 comp, sans_cours = self._competence_du_tour, None
                 self._notion_sans_cours = None
+            precedente_tour = getattr(self, "_competence_du_tour", None)
+            if (not comp_examen and not getattr(self, "_tour_exam_context", False)
+                    and fiche_libre.reste_sur_le_sujet(demande, precedente_tour, comp, matiere, sans_cours)):
+                # 07/12/2026 (l'utilisateur, prod) : une réponse, un calcul, « continuer » restent sur le sujet en
+                # cours ; un seul mot commun (« trois », « résultat ») n'ouvre plus un autre cours.
+                if comp is None or comp.get("deck_id") != precedente_tour.get("deck_id") or sans_cours:
+                    _safe_log(f"[Préparation] même sujet gardé ({precedente_tour['deck_id']} / {precedente_tour['id']})"
+                              f" au lieu de {(comp or {}).get('deck_id') or (sans_cours or {}).get('id') or 'aucun'}")
+                    comp, sans_cours = precedente_tour, None
+                    self._notion_sans_cours = None
             if comp_examen:
                 # 05/12/2026 : l'aide sur une question d'examen porte sur la compétence de CETTE question (câblage des
                 # examens), pas sur les mots de la phrase du bouton.

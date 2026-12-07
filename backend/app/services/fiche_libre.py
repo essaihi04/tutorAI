@@ -186,6 +186,55 @@ def nouvelle_question(demande: str) -> bool:
     return bool(_MARQUES_DE_QUESTION.search(demande or "")) and not demande_vague(demande)
 
 
+#: L'élève demande lui-même à changer de sujet (07/12/2026).
+_CHANGEMENT_DE_SUJET = re.compile(
+    r"\bautre (?:chose|sujet|cours|chapitre|question|notion|mati[eè]re)\b|\bchange(?:r|ons|z)? (?:de )?(?:sujet|cours|"
+    r"chapitre|mati[eè]re)\b|\bpasse(?:r|ons)? (?:à|a) (?:autre|un autre|la|le)\b|موضوع (?:آخر|اخر|خر|ٱخر)|"
+    r"درس (?:آخر|اخر|خر)|سؤال (?:آخر|اخر|خر)|حاجة (?:أخرى|اخرى|خرى|خرا)|بدل (?:الموضوع|الدرس|المادة)|"
+    r"نبدلو|دوز (?:ل|لـ) ?(?:درس|موضوع|chapitre|cours)", re.IGNORECASE)
+
+
+def premiere_de_la_matiere(matiere: str, indice: str = "") -> Optional[dict]:
+    """La compétence de cette matière par où commencer quand l'élève dit seulement « دوز ليا ال SVT » (07/12/2026,
+    prod : le tuteur répondait « واخا نبدلو لـ SVT » et restait sur les suites, la compétence du profil)."""
+    if not matiere:
+        return None
+    m = banque.mots(indice)
+    candidates = [c for c in competences() if c["matiere"] == matiere]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda c: len(m & c["_mots"])) if m else candidates[0]
+
+
+def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Optional[dict],
+                       matiere_demandee: str = "", sans_cours: Optional[dict] = None) -> bool:
+    """Garder le sujet en cours ? (07/12/2026, l'utilisateur, essai en prod.)
+
+    « Je lui réponds à une question qu'il m'a donnée : il ouvre un autre chapitre, un autre cours. Il doit rester
+    sur la chose qu'on est en train de discuter jusqu'à ce que je lui demande de changer. » En prod, la réponse
+    « كيزيد بثلاثة, trois » à une question sur les suites ouvrait le muscle (« trois » phases), « le résultat égale
+    deux » les ondes lumineuses, un calcul de fraction le circuit RLC.
+
+    On reste, sauf si l'élève demande de changer, nomme une autre matière, ou pose une VRAIE nouvelle question qui
+    parle plus d'un autre cours que de celui en cours."""
+    if not precedente or not (demande or "").strip():
+        return False
+    if _CHANGEMENT_DE_SUJET.search(demande):
+        return False
+    if trouvee and not sans_cours and trouvee.get("deck_id") == precedente.get("deck_id"):
+        return False            # même cours : la compétence trouvée est la bonne
+    if matiere_demandee and precedente.get("matiere") and matiere_demandee != precedente["matiere"]:
+        return False            # « en SVT… » pendant les maths : il change lui-même
+    if not nouvelle_question(demande):
+        return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet
+    if sans_cours:
+        return False            # nouvelle question sur une notion du programme sans cours
+    m = banque.mots(demande)
+    vers_nouveau = len(m & trouvee["_mots"]) if trouvee else 0
+    vers_actuel = len(m & (precedente.get("_mots") or set()))
+    return vers_nouveau <= vers_actuel
+
+
 def etat_de_l_eleve(evenements: Iterable[dict], comp: dict) -> dict:
     """Ce que le suivi sait de l'élève sur CETTE compétence, et ce qui marche avec lui en général."""
     from app.services import suivi_acquis
@@ -255,8 +304,9 @@ STYLE_PROFS = ("STYLE DE NOS PROFS — le concret d'abord, le nom ensuite, la fo
                "séparées (p K a). Aucun signe sur les lettres arabes (ni chadda ni voyelle).")
 
 STYLE_MATIERE = {
-    "maths": ("EN MATHS — exemple, « عوض وشوف »، « علاش؟ حيت »، la règle, la phrase de copie en français. « u indice n "
-              "plus un ». Pièges : l'infini sur l'infini ; domaine de ln d'abord."),
+    "maths": ("EN MATHS — exemple, « عوض وشوف »، « علاش؟ حيت »، la règle, la phrase de copie en français. Opérateurs "
+              "en français : plus, moins, fois, sur (jamais زائد، ناقص، ضرب، على) ; « u indice n », « u indice zéro » "
+              "(jamais u_n à l'oral). Pièges : l'infini sur l'infini ; domaine de ln d'abord."),
     "physique": ("EN PHYSIQUE — geste ou objet, ce qu'on voit, le nom, la formule. Courbe : axes, valeur limite, "
                  "régimes, tangente. « grand R plus petit r ». Pièges : le front, pas la fin de l'onde ; une division "
                  "est un temps."),

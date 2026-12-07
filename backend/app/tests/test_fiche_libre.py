@@ -96,3 +96,27 @@ def test_les_matieres_se_disent_comme_nos_profs():
     assert fiche_libre.nom_dit("SVT") == "la SVT"
     assert fiche_libre.nom_dit("sciences de la vie et de la terre (svt)") == "la SVT"
     assert fiche_libre.nom_dit("Anglais") == "Anglais"
+
+
+def test_on_reste_sur_le_sujet_jusqu_a_ce_que_l_eleve_change():
+    # 07/12/2026 (prod) : des réponses à une question sur les suites ouvraient le muscle, les ondes lumineuses, le RLC
+    suites = fiche_libre.trouver("suite arithmétique raison premier terme", matiere="maths")
+    assert suites and suites["deck_id"].startswith("math_ch3")
+    for reponse in ["كيزيد بثلاثة, trois.", "continuer.", "كيفاش؟", "فين غادي نعوض؟ فين غادي نعوض؟",
+                    "t'égal deux, t'égal deux.", "le résultat égale deux.", "تلاتة ف ستة هي ثمنطاش.",
+                    "deux sur dix-huit هي un sur neuf, هي zéro virgule zéro zéro zéro."]:
+        trouvee = fiche_libre.trouver(reponse)
+        assert fiche_libre.reste_sur_le_sujet(reponse, suites, trouvee), reponse
+    # il change quand il le demande, ou par une vraie nouvelle question sur un autre cours
+    for demande, matiere in [("c'est quoi une asymptote ?", ""), ("شرح ليا la glycolyse", "svt"),
+                             ("بغيت سؤال آخر", ""), ("on passe à autre chose", "")]:
+        trouvee = fiche_libre.trouver(demande, matiere=matiere)
+        assert not fiche_libre.reste_sur_le_sujet(demande, suites, trouvee, matiere), demande
+
+
+def test_changer_de_matiere_sans_notion_ouvre_cette_matiere():
+    # 07/12/2026 (prod) : « دوز ليا عافاك ال SVT » restait sur les suites
+    c = fiche_libre.premiere_de_la_matiere("svt", "suites numériques glycolyse")
+    assert c and c["matiere"] == "svt"
+    assert fiche_libre.premiere_de_la_matiere("") is None
+    assert "jamais زائد" in fiche_libre.STYLE_MATIERE["maths"]
