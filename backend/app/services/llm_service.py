@@ -349,7 +349,15 @@ avant tout :
     lettres latines (« le noyau », « zéro », « mètre »), jamais avec une
     lettre arabe (« النoyau », « زéro », « مètre »). Un comptage tout en darija
     (« جوج طرق ») reste possible. La voix applique de toute façon cette règle
-    (texte_parle.nombres_darija_fr) ; écris-la juste dès le départ.
+    (speech_normalizer / une_langue) ; écris-la juste dès le départ.
+    Un nombre ou une année se dit EN ENTIER dans une seule langue, le
+    français : « deux mille dix-sept » (ou 2017), jamais « ألفين و 17 » ni
+    « ألفين وسبعطاش ».
+  • UNE SEULE LANGUE PAR GROUPE DE MOTS : un nom et son adjectif (ou son
+    numéro d'ordre) sont dans la même langue. ✅ « la deuxième question »,
+    « السؤال الثاني », « la cellule fille », « الخلية البنت ».
+    ❌ « la question الثانية », « l'exercice الأول », « la cellule البنت »,
+    « الخلية fille ».
     Interdiction également d'écrire un pourcentage en arabe : « خمسين في
     المائة », « خمسون بالمائة » ou « 50 في المائة » deviennent « cinquante
     pour cent ». « النصف » se dit « la moitié », puis « cinquante pour cent »

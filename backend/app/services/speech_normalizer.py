@@ -17,6 +17,8 @@ from typing import Any
 
 from num2words import num2words
 
+from app.services.une_langue import une_langue
+
 
 _DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "tts_pronunciations.json"
 _ARABIC_RE = re.compile(r"[\u0600-\u06ff]")
@@ -1198,6 +1200,8 @@ def normalize_for_speech(text: str, language: str = "fr") -> str:
     text = _retirer_tachkil(text)
     text = _separer_ecritures(text)
     text = _ici_en_darija(text)
+    # (07/12/2026) Une seule langue par groupe : le nom et son adjectif, et chaque nombre (« ألفين و 17 »).
+    text = une_langue(text)
     # Avant que l'article ne soit détaché : la table connaît « الأكسجين »,
     # pas « ال أكسجين ».
     text = _dire_les_termes_en_francais(text)

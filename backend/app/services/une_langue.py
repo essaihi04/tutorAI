@@ -1,0 +1,206 @@
+"""Une seule langue par groupe de mots, dans ce que la voix dit (07/12/2026).
+
+Règle de l'utilisateur, prise de nos profs (skill parler-comme-nos-profs) :
+- un nom et son adjectif se disent dans la MÊME langue : « la deuxième question » ou « السؤال الثاني », jamais
+  « la question الثانية » ; « la cellule fille », jamais « la cellule البنت » ni « الخلية fille » ;
+- un nombre se dit en entier en français : « deux mille dix-sept », jamais « ألفين و dix-sept » ni « ألفين وسبعطاش ».
+
+La consigne le demande au modèle ; il l'oublie parfois. Ici, la copie destinée à la voix est corrigée avant la
+synthèse (speech_normalizer.normalize_for_speech) : le français l'emporte, comme pour les termes de l'examen.
+"""
+from __future__ import annotations
+
+import re
+
+from num2words import num2words
+
+_L = "ء-غف-ي"          # lettres arabes (sans « ، » ni « ؟ »)
+
+# ── Les nombres ─────────────────────────────────────────────────────────────
+
+_UNITES = {
+    "واحد": 1, "جوج": 2, "زوج": 2, "اثنين": 2, "تلاتة": 3, "ثلاثة": 3, "تلاثة": 3, "ربعة": 4, "أربعة": 4,
+    "اربعة": 4, "خمسة": 5, "ستة": 6, "سبعة": 7, "تمنية": 8, "ثمانية": 8, "تمانية": 8, "تسعة": 9, "تسعود": 9,
+    "عشرة": 10, "حداش": 11, "طناش": 12, "تلطاش": 13, "تلتاش": 13, "ربعطاش": 14, "ربعتاش": 14, "خمسطاش": 15,
+    "خمستاش": 15, "سطاش": 16, "ستاش": 16, "سبعطاش": 17, "سبعتاش": 17, "تمنطاش": 18, "تمنتاش": 18,
+    "تسعطاش": 19, "تسعتاش": 19,
+    "عشرين": 20, "تلاتين": 30, "ثلاثين": 30, "ربعين": 40, "أربعين": 40, "اربعين": 40, "خمسين": 50, "ستين": 60,
+    "سبعين": 70, "تمانين": 80, "ثمانين": 80, "تسعين": 90,
+    "مية": 100, "مائة": 100, "ميا": 100, "ميتين": 200, "تلتمية": 300, "ثلاثمية": 300, "ربعمية": 400,
+    "خمسمية": 500, "ستمية": 600, "سبعمية": 700, "تمنمية": 800, "ثمانمية": 800, "تسعمية": 900,
+    "ألفين": 2000, "الفين": 2000,
+}
+_MILLE = {"ألف", "الف", "آلاف", "الاف"}
+_MOT_NOMBRE = "|".join(sorted([*map(re.escape, _UNITES), *map(re.escape, _MILLE)], key=len, reverse=True))
+_JETON = rf"(?:\d+|(?:{_MOT_NOMBRE}))"
+# une suite de nombres liés par « و » (collé ou non) : « ألفين و 17 », « ألفين وسبعطاش », « واحد و عشرين »
+_SUITE = re.compile(rf"(?<![{_L}\w])(?:{_JETON})(?:\s*(?:و\s*)?(?:{_JETON}))*(?![{_L}\w])")
+
+
+def _valeur(jetons: list[str]) -> int | None:
+    total, courant = 0, 0
+    for j in jetons:
+        if j.isdigit():
+            courant += int(j)
+        elif j in _MILLE:
+            total += (courant or 1) * 1000
+            courant = 0
+        elif j in ("ألفين", "الفين"):
+            total += 2000
+        elif j in _UNITES:
+            courant += _UNITES[j]
+        else:
+            return None
+    return total + courant
+
+
+def nombres_en_francais(texte: str) -> str:
+    """Un nombre écrit à moitié en darija (« ألفين و 17 ») ou en darija (« ألفين وسبعطاش ») se dit en français.
+    « واحد » seul reste : c'est aussi l'article (« واحد السؤال »). Les chiffres seuls sont laissés à la suite."""
+    def remplacer(m: re.Match[str]) -> str:
+        brut = m.group(0)
+        if re.match(r"\s*(?:في|ب|ف)\s*ال?م(?:ائ|ي)", m.string[m.end():]):
+            return brut                 # « خمسين في المائة » : le pourcentage est dit plus loin, en entier
+        jetons = re.findall(_JETON, brut)
+        arabes = [j for j in jetons if not j.isdigit()]
+        if not arabes or (len(jetons) == 1 and jetons[0] == "واحد"):
+            return brut
+        if len(jetons) > 1 and not re.fullmatch(rf"{_JETON}(?:\s*و\s*{_JETON})*|{_JETON}\s+(?:ألف|الف|آلاف|الاف)",
+                                                 brut.strip()):
+            # deux nombres côte à côte sans « و » (« جوج 3 ») : on les dit chacun
+            return " ".join(nombres_en_francais(j) for j in brut.split())
+        v = _valeur(jetons)
+        return brut if v is None else num2words(v, lang="fr")
+    return _SUITE.sub(remplacer, texte)
+
+
+# ── Le nom et son adjectif ──────────────────────────────────────────────────
+
+#: adjectif arabe (masculin, sans article) → (masculin, féminin, placé AVANT le nom en français)
+_ADJ = {
+    "أول": ("premier", "première", True), "اول": ("premier", "première", True), "لول": ("premier", "première", True),
+    "ثاني": ("deuxième", "deuxième", True), "تاني": ("deuxième", "deuxième", True),
+    "ثالث": ("troisième", "troisième", True), "تالت": ("troisième", "troisième", True),
+    "رابع": ("quatrième", "quatrième", True), "خامس": ("cinquième", "cinquième", True),
+    "أخير": ("dernier", "dernière", True), "اخير": ("dernier", "dernière", True), "لاخر": ("dernier", "dernière", True),
+    "جديد": ("nouveau", "nouvelle", True), "كبير": ("grand", "grande", True), "صغير": ("petit", "petite", True),
+    "بنت": ("fille", "fille", False), "أم": ("mère", "mère", False), "ام": ("mère", "mère", False),
+    "عادي": ("normal", "normale", False), "استدراكي": ("de rattrapage", "de rattrapage", False),
+    "كيميائي": ("chimique", "chimique", False), "فيزيائي": ("physique", "physique", False),
+    "ضوئي": ("lumineux", "lumineuse", False), "كهربائي": ("électrique", "électrique", False),
+    "مغناطيسي": ("magnétique", "magnétique", False), "وراثي": ("génétique", "génétique", False),
+    "خلوي": ("cellulaire", "cellulaire", False), "صحيح": ("correct", "correcte", False),
+    "خاطئ": ("faux", "fausse", False), "غالط": ("faux", "fausse", False), "مهم": ("important", "importante", False),
+    "ساهل": ("facile", "facile", False), "صعيب": ("difficile", "difficile", False),
+    "كامل": ("complet", "complète", False), "ثابت": ("constant", "constante", False),
+    "متغير": ("variable", "variable", False), "نهائي": ("final", "finale", False),
+    "أساسي": ("fondamental", "fondamentale", False), "اساسي": ("fondamental", "fondamentale", False),
+}
+_FEMININ_SPECIAL = {"أولى": "أول", "اولى": "أول", "لولة": "لول", "لولى": "لول", "لخرة": "لاخر", "لاخرة": "لاخر"}
+
+
+def _lire_adjectif(mot: str) -> tuple[str, str, bool, bool] | None:
+    """(masc, fém, avant, féminin_en_arabe) pour une forme arabe, article compris."""
+    for art in ("ال", ""):
+        if art and not mot.startswith(art):
+            continue
+        reste = mot[len(art):]
+        if reste in _FEMININ_SPECIAL:
+            m, f, avant = _ADJ[_FEMININ_SPECIAL[reste]]
+            return m, f, avant, True
+        fem = reste.endswith("ة")
+        tige = reste[:-1] if fem else reste
+        for forme in (tige, tige[:-1] if tige.endswith("ي") and tige[:-1] in _ADJ else None):
+            if forme and forme in _ADJ:
+                m, f, avant = _ADJ[forme]
+                return m, f, avant, fem
+        if reste.endswith(("ين", "ات")) and reste[:-2] in _ADJ:          # pluriel arabe
+            m, f, avant = _ADJ[reste[:-2]]
+            return m, f, avant, reste.endswith("ات")
+    return None
+
+
+def _pluriel(adj: str) -> str:
+    if adj.endswith(("s", "x")) or " " in adj:
+        return adj
+    if adj.endswith("eau"):
+        return adj + "x"
+    if adj.endswith("al") and adj not in ("final",):
+        return adj[:-2] + "aux"
+    return adj + "s"
+
+
+_VOYELLE = re.compile(r"^[aeiouyhâàéèêëîïôûAEIOUYHÉ]")
+_ART = r"(?P<art>\b(?:la|le|les|l['’]|une|un|des|cette|ce|cet|ces))"
+_NOM_ADJ = re.compile(rf"{_ART}\s*(?P<nom>[A-Za-zÀ-ÖØ-öø-ÿ-]{{2,}})\s+(?P<adj>[{_L}]+)(?![{_L}])", re.I)
+
+
+def _accorder(art: str, nom: str, adj_ar: str) -> str | None:
+    lu = _lire_adjectif(adj_ar)
+    if not lu:
+        return None
+    masc, fem, avant, fem_ar = lu
+    if avant and not adj_ar.startswith(("ال", "ل")):
+        # sans article, c'est un attribut : « l'énergie كبيرة » = « l'énergie est grande », pas « la grande énergie »
+        return None
+    a = art.lower().replace("’", "'")
+    feminin = a in ("la", "une", "cette") or (a in ("l'", "les", "des", "ces") and fem_ar)
+    pluriel = a in ("les", "des", "ces")
+    adj = fem if feminin else masc
+    if pluriel:
+        adj = _pluriel(adj)
+    if not avant:
+        return f"{art}{'' if art.endswith(('’', chr(39))) else ' '}{nom} {adj}"
+    # adjectif devant le nom : « l'exercice الأول » → « le premier exercice »
+    if a == "l'":
+        art_fr = "la" if feminin else "le"
+    elif a == "cet":
+        art_fr = "ce"
+    else:
+        art_fr = art
+    if adj == "nouveau" and _VOYELLE.match(nom):
+        adj = "nouvel"
+    if art_fr.lower() == "ce" and _VOYELLE.match(adj):
+        art_fr = "cet"
+    return f"{art_fr} {adj} {nom}"
+
+
+#: nom arabe courant suivi d'un adjectif français : tout le groupe passe en français
+_NOMS = {"الخلية": "la cellule", "الخلايا": "les cellules", "السؤال": "la question", "التمرين": "l'exercice",
+         "الجزء": "la partie", "الدورة": "la session", "الامتحان": "l'examen", "المعادلة": "l'équation",
+         "الدالة": "la fonction", "الطريقة": "la méthode", "الجواب": "la réponse", "النتيجة": "le résultat",
+         "المرحلة": "la phase", "التفاعل": "la réaction", "الموجة": "l'onde"}
+_ADJ_FR = sorted({x for m, f, _ in _ADJ.values() for x in (m, f, _pluriel(m), _pluriel(f))}, key=len, reverse=True)
+_NOM_AR_ADJ_FR = re.compile(rf"(?<![{_L}])(?P<nom>{'|'.join(map(re.escape, _NOMS))})\s+"
+                            rf"(?P<adj>{'|'.join(map(re.escape, _ADJ_FR))})(?![\w-])")
+
+
+def groupes_d_une_langue(texte: str) -> str:
+    """Le nom et son adjectif dans la même langue (le français l'emporte)."""
+    def fr_ar(m: re.Match[str]) -> str:
+        return _accorder(m.group("art"), m.group("nom"), m.group("adj")) or m.group(0)
+
+    def ar_fr(m: re.Match[str]) -> str:
+        art, nom = _NOMS[m.group("nom")].rsplit(" ", 1) if " " in _NOMS[m.group("nom")] else ("", _NOMS[m.group("nom")])
+        adj = m.group("adj")
+        groupe = _NOMS[m.group("nom")]
+        ordinal = any(adj.startswith(x) for x in ("premi", "deuxi", "troisi", "quatri", "cinqui", "derni", "nouv",
+                                                  "grand", "petit"))
+        if not ordinal:
+            return f"{groupe} {adj}"
+        if groupe.startswith("l'"):
+            nom_fr = groupe[2:]
+            art_fr = "la" if adj.endswith(("e", "es")) and not adj.startswith(("deuxi", "troisi", "quatri", "cinqui")) \
+                else "le"
+            return f"{art_fr} {adj} {nom_fr}"
+        art_fr, nom_fr = groupe.split(" ", 1)
+        return f"{art_fr} {adj} {nom_fr}"
+
+    texte = _NOM_ADJ.sub(fr_ar, texte)
+    return _NOM_AR_ADJ_FR.sub(ar_fr, texte)
+
+
+def une_langue(texte: str) -> str:
+    if not texte or not re.search(f"[{_L}]", texte):
+        return texte
+    return groupes_d_une_langue(nombres_en_francais(texte))
