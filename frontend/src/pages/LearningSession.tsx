@@ -39,6 +39,7 @@ import AIWhiteboard from '../components/session/AIWhiteboard';
 import ExamExercisePanel from '../components/session/ExamExercisePanel';
 import type { ExamExercise } from '../components/session/ExamExercisePanel';
 import QuickActions from '../components/session/QuickActions';
+import FigureSure from '../components/session/FigureSure';
 import type { QuickAction } from '../components/session/QuickActions';
 import CoursePlayer from '../components/course/CoursePlayer';
 import type { CourseDeck, CourseProgressSnapshot } from '../components/course/types';
@@ -1094,7 +1095,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setError(
         err.response?.status === 401
           ? 'Session expirée. Reconnexion nécessaire...'
-          : 'Erreur lors de l\'initialisation. Veuillez réessayer.'
+          : (typeof navigator !== 'undefined' && navigator.onLine === false
+            ? 'Pas de connexion Internet. La séance démarrera dès que le réseau revient.'
+            : 'Le démarrage de la séance a échoué. Réessaie dans un instant.')
       );
       setIsLoading(false);
       
@@ -1106,6 +1109,21 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       }
     }
   };
+
+  /** « Réessayer » sur l'écran d'erreur du démarrage : on repart d'une connexion neuve (les écouteurs restent). */
+  const erreurDeConnexionCompte = Boolean(error && /expir|connecté/i.test(error));
+  const reessayerInit = () => {
+    wsService.disconnect();
+    setConnected(false);
+    void initSession();
+  };
+  // Hors ligne au démarrage : la page réessaie seule quand le réseau revient.
+  useEffect(() => {
+    if (!error || erreurDeConnexionCompte) return;
+    const auRetour = () => reessayerInit();
+    window.addEventListener('online', auRetour);
+    return () => window.removeEventListener('online', auRetour);
+  }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const audioReceivedRef = useRef(false);
   const pendingMediaRef = useRef<any>(null);
@@ -2635,12 +2653,24 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           </div>
           <h2 className="text-xl font-bold text-white mb-2">Oups !</h2>
           <p className="text-white/50 mb-6 text-sm">{error}</p>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="px-6 py-2.5 bg-white/10 text-white border border-white/10 rounded-xl hover:bg-white/15 transition-all text-sm font-medium"
-          >
-            Retour au Dashboard
-          </button>
+          {/* (07/12/2026, point 3 de l'audit) Une coupure au démarrage n'obligeait qu'à repartir au tableau de bord. */}
+          <div className="flex flex-wrap gap-3 justify-center">
+            {!erreurDeConnexionCompte && (
+              <button
+                onClick={reessayerInit}
+                autoFocus
+                className="px-6 py-2.5 bg-amber-300 text-[#0f2219] rounded-xl hover:bg-amber-200 transition-all text-sm font-semibold"
+              >
+                Réessayer
+              </button>
+            )}
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="px-6 py-2.5 bg-white/10 text-white border border-white/10 rounded-xl hover:bg-white/15 transition-all text-sm font-medium"
+            >
+              Retour au Dashboard
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -2672,12 +2702,18 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       {exerciceBanque && (
         <div className="fixed inset-0 z-[80]">
           <Suspense fallback={<div className="flex h-full items-center justify-center bg-[#d6d6d0] text-slate-700">Chargement de l’exercice…</div>}>
-            <ExercicePage id={exerciceBanque.id} onFermer={(faites) => {
+            <FigureSure nom="exercice de la banque" onFermer={() => setExerciceBanque(null)}>
+            <ExercicePage id={exerciceBanque.id} onFermer={(faites, pasCharge) => {
               const titre = exerciceBanque.titre;
               setExerciceBanque(null);
               // le tuteur reprend : il reçoit le résultat de l'exercice au tour suivant (banque_exercices.resume_resultat)
               if (faites > 0) void handleSendText(`J'ai fini l'exercice « ${titre} ».`);
+              // (07/12/2026, point 4 de l'audit) fermé sans réponse, ou pas chargé : le prof le sait et propose la suite,
+              // au lieu d'attendre un résultat qui ne viendra pas.
+              else if (pasCharge) void handleSendText(`L'exercice « ${titre} » ne s'est pas ouvert chez moi.`);
+              else void handleSendText(`J'ai fermé l'exercice « ${titre} » sans le faire.`);
             }} />
+            </FigureSure>
           </Suspense>
         </div>
       )}
@@ -3153,22 +3189,26 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               de la barre (micro, saisie). Ce que l'élève choisit ou écrit part au tuteur comme une réponse dite. */}
           {salleLibre && planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
             <div className="absolute z-[77] left-2 top-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] flex">
+              <FigureSure nom="plan de la matière" resetKey={planMatiere} onFermer={() => setPlanMatiere(null)}>
               <PlanMatiere
                 plan={planMatiere}
                 disabled={!connected || isProcessing}
                 onChoisir={(deckId, comp, titreCours) => handleSendText(`نبداو : ${comp.label} (${titreCours})`, `${deckId}:${comp.id}`)}
                 onFermer={() => setPlanMatiere(null)}
               />
+              </FigureSure>
             </div>
           )}
           {salleLibre && carteReponse && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
             <div ref={refCarte} className="absolute z-[76] left-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] max-h-[48%] flex">
+              <FigureSure nom="réponse au tableau" resetKey={carteReponse} onFermer={() => setCarteReponse(null)}>
               <ReponseAuTableau
                 carte={carteReponse}
                 disabled={!connected || isProcessing}
                 onRepondre={(texte) => { setCarteReponse(null); handleSendText(texte); }}
                 onFermer={() => setCarteReponse(null)}
               />
+              </FigureSure>
             </div>
           )}
           {/* Un seul professeur, monté en permanence (il vole au-dessus de la page via un portail) : le monter
@@ -3179,18 +3219,22 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           {/* 06/12/2026 (l'utilisateur : « deux tuteurs superposés ») : l'exercice de la banque ouvert par-dessus la
               séance a son propre professeur (Explication animée) : celui de la séance s'efface pendant ce temps. */}
           {!exerciceBanque && !(showExamPanel && examExercises.length > 0 && !salleLibre) && !(courseDeck && !isLibreConnexion && courseDeck.mode === 'concentration') && (
+            <FigureSure nom="professeur 3D" silencieux>
             <AIAvatar isSpeaking={isSpeaking} isProcessing={isProcessing} processingStage={processingStage} isListening={isRecording || isStudentTyping} control={scientificControl} labControl={labControl} emotion={professorEmotion} discret={salleLibre} colonneStricte={salleLibre} />
+            </FigureSure>
           )}
           {showExamPanel && examExercises.length > 0 ? (
             <>
               {/* Exam panel - HIGHEST PRIORITY */}
               <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 bg-gradient-to-br from-purple-900/20 to-blue-900/20 backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
+                  <FigureSure nom="exercice du bac" resetKey={examExercises} onFermer={() => setShowExamPanel(false)}>
                   <ExamExercisePanel
                     exercises={examExercises}
                     query={examQuery}
                     onClose={() => setShowExamPanel(false)}
                   />
+                  </FigureSure>
                 </div>
               </div>
             </>
@@ -3319,6 +3363,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               {/* Whiteboard fills the entire center zone */}
               <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 overflow-hidden shadow-2xl shadow-black/40">
+                  <FigureSure nom="tableau" resetKey={whiteboardData ?? boardContent ?? whiteboardSchemaId} onFermer={handleCloseWhiteboard}>
                   <AIWhiteboard
                     drawCommands={whiteboardData}
                     schemaId={whiteboardSchemaId}
@@ -3345,6 +3390,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     onScriptEnd={() => revealPendingMedia(true)}
                     sansDefilement={salleLibre}
                   />
+                  </FigureSure>
                 </div>
               </div>
             </>
@@ -3376,17 +3422,20 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               {/* Media fills the entire center zone */}
               <div className={`flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
                 <div className="w-full h-full rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
+                  <FigureSure nom="figure" resetKey={currentMedia} onFermer={() => setShowMedia(false)}>
                   <SessionMediaDisplay 
                     media={currentMedia} 
                     isVisible={showMedia}
                     onSimulationUpdate={handleSimulationUpdate}
                   />
+                  </FigureSure>
                 </div>
               </div>
             </>
           ) : courseDeck && !isLibreConnexion ? (
             <div className="flex-1 min-h-0 p-0 md:p-2 animate-[fadeSlideIn_0.4s_ease-out]">
               <div className="h-full w-full overflow-hidden rounded-none border-0 md:rounded-2xl md:border md:border-white/10 shadow-2xl shadow-black/40">
+                <FigureSure nom="cours" resetKey={courseDeck.id}>
                 <CoursePlayer
                   key={courseDeck.id}
                   deck={courseDeck}
@@ -3407,6 +3456,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   tuteur3D={courseDeck.mode === 'concentration'}
                   onRestart={() => setLessonCompleted(false)}
                 />
+                </FigureSure>
               </div>
             </div>
           ) : (

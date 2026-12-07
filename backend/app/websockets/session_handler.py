@@ -1055,6 +1055,14 @@ def bloc_langue_du_tour(student_text: str, matiere: str = "") -> str:
     )
 
 
+#: un message de l'élève tapé (même borne que la page : MAX_MESSAGE, VoiceInput.tsx)
+MAX_MESSAGE_ELEVE = 3000
+#: le message du tour en cours, lecture d'une photo comprise
+TOUR_ELEVE_MAX = 7000
+#: un message plus ancien de l'historique (le contexte reste compact)
+HISTOIRE_MAX = 1200
+
+
 def _journal_de(h):
     """Le journal de la séance pour le bilan de fin (services/bilan_seance.py), créé au premier usage."""
     from app.services.bilan_seance import JournalSeance
@@ -1208,7 +1216,7 @@ class SessionHandler:
             and not message.get("lesson_id")
         )
 
-    def _sanitize_history_content(self, content: str) -> str:
+    def _sanitize_history_content(self, content: str, limite: int = HISTOIRE_MAX) -> str:
         """Remove heavy command payloads before re-sending history to the LLM."""
         if not content:
             return ""
@@ -1231,8 +1239,8 @@ class SessionHandler:
         cleaned = re.sub(r'\s+', ' ', cleaned).strip()
 
         # Keep context compact to avoid progressively overloading the LLM.
-        if len(cleaned) > 1200:
-            cleaned = cleaned[:1200].rsplit(' ', 1)[0].strip() + ' …'
+        if len(cleaned) > limite:
+            cleaned = cleaned[:limite].rsplit(' ', 1)[0].strip() + ' …'
 
         return cleaned
 
@@ -1255,7 +1263,13 @@ class SessionHandler:
 
     def _append_history(self, role: str, content: str):
         """Append compact conversation history and keep only recent turns."""
-        sanitized = self._sanitize_history_content(content)
+        # (07/12/2026, point 2 de l'audit) Le message de l'élève du tour en cours passe EN ENTIER (jusqu'à
+        # TOUR_ELEVE_MAX : un énoncé collé, la lecture d'une photo) ; avant, il était coupé à 1200 caractères sans que
+        # personne le sache. Les anciens messages sont ramenés à HISTOIRE_MAX dès qu'un nouveau arrive.
+        sanitized = self._sanitize_history_content(content, TOUR_ELEVE_MAX if role == "user" else HISTOIRE_MAX)
+        for ancien in self.conversation_history[-2:]:
+            if len(ancien.get("content") or "") > HISTOIRE_MAX:
+                ancien["content"] = ancien["content"][:HISTOIRE_MAX].rsplit(" ", 1)[0].strip() + " …"
         self.conversation_history.append({"role": role, "content": sanitized})
 
         # Keep only last 10 exchanges (20 messages)
@@ -2264,6 +2278,14 @@ class SessionHandler:
                 fini = banque_exercices.resume_resultat(str(self.student_id), ouvert)
                 if fini:
                     self._exercice_ouvert = None      # dit une fois au tuteur
+            referme = banque_exercices.fermeture(demande) if ouvert else None
+            if referme:
+                self._exercice_ouvert = None              # plus de résultat à attendre
+                # la phrase contient « exercice » : ce n'est pas une demande d'entraînement, rien ne se rouvre seul
+                self._demande_entrainement = False
+                self._exercices_proposes = []
+                _safe_log(f"[Exercices] {ouvert} refermé sans réponse ({referme})")
+                return banque_exercices.consigne_fermeture(referme)
             if entrainement and not choisis:
                 banque_exercices.noter_manque(demande, banque.cle_competence(comp), str(matiere or ""))
             if not (choisis or entrainement or fini):
@@ -3247,6 +3269,16 @@ class SessionHandler:
             suppress_whiteboard_flag = bool(message.get("suppress_whiteboard", False))
             course_player_question = bool(message.get("course_player_question", False))
             student_image = message.get("student_image")
+            # (07/12/2026, point 2 de l'audit) Un message vide n'est plus envoyé à l'IA ; un message trop long (client
+            # qui ne borne pas) est coupé ET le tuteur le dit à l'élève.
+            if not isinstance(student_text, str):
+                student_text = str(student_text or "")
+            if not student_text.strip() and not student_image:
+                _safe_log("[Tour] message vide ignoré")
+                return
+            self._message_coupe = len(student_text) > MAX_MESSAGE_ELEVE
+            if self._message_coupe:
+                student_text = student_text[:MAX_MESSAGE_ELEVE].rsplit(" ", 1)[0]
             # 07/12/2026 : en mode libre, hors examen, l'image est la PHOTO d'un exercice (📷 de la barre du bas).
             if student_image and self.session_mode == "libre" and not exam_context:
                 student_text = await self._photo_libre(student_text, student_image)
@@ -4372,6 +4404,11 @@ RÈGLES:
             system_prompt += "\n" + _sec.CONSIGNE_APRES_DANGER + "\n"
         if getattr(self, "_consigne_rappel", ""):
             system_prompt += self._consigne_rappel + "\n"
+        if getattr(self, "_message_coupe", False):
+            self._message_coupe = False
+            system_prompt += ("\n[MESSAGE COUPÉ] Le message de l'élève était trop long : seul le début t'est parvenu. "
+                              "Dis-le-lui en une phrase et réponds sur ce que tu as reçu ; pour un long énoncé, propose "
+                              "qu'il l'envoie en photo 📷 ou en deux parties.\n")
         # La langue du message de l'élève décide de celle de l'oral (choix du
         # 2026-10-25) : darija écrite → réponse en darija, notions en français.
         texte_langue = student_text

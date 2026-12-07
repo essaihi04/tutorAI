@@ -270,3 +270,30 @@ def noter_manque(demande: str, competence: str, matiere: str) -> None:
                                 "demande": (demande or "")[:300]}, ensure_ascii=False) + "\n")
     except Exception:  # noqa: BLE001
         pass
+
+
+# ── l'exercice refermé sans réponse (07/12/2026, point 4 de l'audit du mode libre) ─────────────────────────────────
+# La page envoie l'une de ces deux phrases quand l'élève referme l'exercice sans y avoir répondu, ou quand il ne s'est
+# pas chargé (LearningSession.tsx) ; avant, le tuteur n'en savait rien et attendait un résultat.
+_RE_FERME = re.compile(r"^J'ai fermé l'exercice « .* » sans le faire\.$")
+_RE_PAS_OUVERT = re.compile(r"^L'exercice « .* » ne s'est pas ouvert chez moi\.$")
+
+
+def fermeture(texte: str) -> Optional[str]:
+    """« ferme » (refermé sans réponse), « pas_ouvert » (chargement raté) ou None."""
+    t = (texte or "").strip()
+    if _RE_FERME.match(t):
+        return "ferme"
+    if _RE_PAS_OUVERT.match(t):
+        return "pas_ouvert"
+    return None
+
+
+def consigne_fermeture(cas: str) -> str:
+    if cas == "pas_ouvert":
+        return ("\n\n[EXERCICE NON OUVERT] L'exercice que tu as proposé ne s'est pas chargé chez l'élève (souci de "
+                "connexion). Excuse-toi en une phrase, puis propose un exercice court que tu poses toi-même ici, à "
+                "l'écrit ; ne rouvre pas le même exercice tout de suite.")
+    return ("\n\n[EXERCICE REFERMÉ] L'élève a refermé l'exercice sans y répondre. Sans reproche : demande en une phrase "
+            "ce qui l'a bloqué (trop dur ? pas le moment ?) et propose deux choix — une version plus facile, faite "
+            "ensemble pas à pas, ou une autre question de son choix.")

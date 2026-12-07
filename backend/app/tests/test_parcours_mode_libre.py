@@ -255,3 +255,40 @@ def test_bilan_seance_compte_et_conseille():
     j.reponse(rc_, True)
     b = j.bilan(maintenant=600)
     assert b["a_revoir"] == [] and (b["justes"], b["total"]) == (1, 2) and "Bien joué" in b["conseil"]
+
+
+# ── points 2 et 4 de l'audit : message vide ou trop long, exercice refermé ─────────────────────────────────────────
+
+def test_message_vide_ignore_et_long_garde_puis_signale(banc):
+    ia, _ = banc
+
+    async def parcours():
+        h = await _seance()
+        n = len(ia.prompts)
+        await _envoyer(h, type="text_input", text="   ")
+        assert len(ia.prompts) == n                       # rien n'est parti à l'IA
+        enonce = "On considère la suite (u_n) définie par u_0 = 2 et u_(n+1) = (u_n + 3) / 2. " * 30   # ≈ 2 400 car.
+        await _envoyer(h, type="text_input", text=enonce)
+        assert enonce.strip()[-200:] in ia.prompts[-1]     # avant : coupé à 1 200 caractères sans le dire
+        assert "[MESSAGE COUPÉ]" not in ia.prompts[-1]
+        await _envoyer(h, type="text_input", text="x " * 2000 + "fin")   # 4 000 car. : plus que la borne de la page
+        assert "[MESSAGE COUPÉ]" in ia.prompts[-1]
+        assert all(len(m["content"]) <= sh.HISTOIRE_MAX + 2 for m in h.conversation_history[:-2])
+    _run(parcours())
+
+
+@pytest.mark.parametrize("phrase,balise", [
+    ("J'ai fermé l'exercice « Limites 3 » sans le faire.", "[EXERCICE REFERMÉ]"),
+    ("L'exercice « Limites 3 » ne s'est pas ouvert chez moi.", "[EXERCICE NON OUVERT]"),
+])
+def test_exercice_referme_sans_reponse(banc, phrase, balise):
+    ia, _ = banc
+
+    async def parcours():
+        h = await _seance()
+        h._exercice_ouvert = "math_limites_3"
+        await _envoyer(h, type="text_input", text=phrase)
+        assert balise in ia.prompts[-1]
+        assert h._exercice_ouvert is None
+        assert not h.websocket.de_type("ouvrir_exercice")   # la phrase dit « exercice » : rien ne se rouvre seul
+    _run(parcours())

@@ -131,7 +131,7 @@ Tests : `test_memoire_libre.py`.
 | Salut du prof | ⚠️ cite « Math, Physique, Chimie, SVT » même si l'élève n'y a pas accès ; repli « Commençons notre leçon » en français | SH:5142, SH:5368 | aucun |
 | Questions proposées à partir des lacunes | ✅ (4 suggestions en dur en secours) | accueil_libre.py, LS:327 | test_accueil_libre |
 | Demande vague (« يلاه », « نبداو ») : le prof propose, l'élève accepte | ⚠️ l'aller-retour en deux tours n'est pas testé | SH:2537 | test_fiche_libre (en partie) |
-| Erreur d'init | ⚠️ seulement « Retour au Dashboard », pas de bouton « réessayer » | LS:2319 | aucun |
+| Erreur d'init | ✅ bouton « Réessayer », nouvel essai automatique au retour du réseau, message clair hors ligne | LearningSession.tsx | banc Playwright |
 
 ### 2. Question de cours
 | Scénario | État | Où | Tests |
@@ -152,7 +152,7 @@ Tests : `test_memoire_libre.py`.
 | Fermer l'examen ; revenir à une question donnée à la voix | ✅ | SH:2319-2375 | test_question_parlee, test_memoire_seance |
 | Mémoire des examens faits, dans la séance et d'une séance à l'autre | ✅ | SH:2268 | test_memoire_seance |
 | Réponse envoyée depuis le panneau d'examen | ⚠️ non testée | SH:3297 | aucun |
-| Exercice de la banque ouvert dans la séance | ⚠️ une erreur réseau s'affiche « Cet exercice n'existe pas » ; si l'élève ferme sans répondre, le prof n'est pas prévenu | ExercicePage.tsx:119 | aucun |
+| Exercice de la banque ouvert dans la séance | ✅ erreur réseau distincte de « n'existe pas », avec « Réessayer » ; fermé sans réponse ou pas chargé : le prof le sait et propose la suite (sans rouvrir un exercice) | ExercicePage.tsx, banque_exercices.fermeture | test_parcours_mode_libre |
 
 ### 4. L'élève répond au prof
 | Scénario | État | Où | Tests |
@@ -172,7 +172,7 @@ Tests : `test_memoire_libre.py`.
 | Scénario | État | Où | Tests |
 |---|---|---|---|
 | Montrer une figure, une simulation ou un modèle 3D de la banque | ✅ | SH:2165, SH:6193, LS:1637 | test_banque, test_figure_au_tableau |
-| Crash d'un moteur de figure | ❌ aucune error boundary : toute la page devient blanche | — | — |
+| Crash d'un moteur de figure | ✅ chaque figure a son filet (`FigureSure`) : message calme, « Réessayer » / « Fermer », la séance continue | FigureSure.tsx | banc Playwright |
 | Réponse en plusieurs parties (« Suite ») | ⚠️ bug 1 ; le bouton n'est pas effacé quand l'élève envoie un nouveau message | SH:6186, LS:1870 | test_memoire_seance |
 | Passer au cours | ✅ | SH:3704, LS:2188 | test_course_player |
 
@@ -189,7 +189,7 @@ Tests : `test_memoire_libre.py`.
 | Scénario | État | Où | Tests |
 |---|---|---|---|
 | Panne ou délai du LLM | ⚠️ repli DeepSeek → Claude ; voir bug 3 | llm_service.py:3554 | test_llm_claude |
-| Message vide ou très long | ❌ un message vide part au LLM ; un message long est coupé sans avertir (1200 caractères) | SH:1225 | aucun |
+| Message vide ou très long | ✅ vide : ignoré ; le message du tour passe en entier (avant : coupé à 1 200 car.) ; au-delà de 3 000 car., la page bloque l'envoi avec un compteur, et le serveur prévient l'élève s'il coupe | VoiceInput.tsx, SH `_append_history` | test_parcours_mode_libre |
 | Insultes, triche (sujet en cours d'examen), détresse | ✅ voir « Sécurité des élèves » | securite_eleve.py | test_securite_eleve |
 | Coupure du réseau | ❌ bug 4 | websocket.ts | aucun |
 | Fin de séance | ✅ confirmation, fermeture côté serveur, bilan de la séance | bilan_seance.py | test_parcours_mode_libre |

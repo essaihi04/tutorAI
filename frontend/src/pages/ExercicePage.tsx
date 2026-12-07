@@ -91,12 +91,15 @@ function deckDe(ex: Exercice, genre: 'explication' | 'facile', slide: CourseSlid
 
 /** `id` + `onFermer` (06/12/2026) : l'exercice ouvert par le tuteur DANS la séance du mode libre, sans quitter la
  *  séance. Même page, mêmes résultats : il est marqué fait dans la partie Exercices et entre dans les acquis. */
-export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?: (faites: number) => void } = {}) {
+export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?: (faites: number, pasCharge?: boolean) => void } = {}) {
   const { exerciceId: idRoute = '' } = useParams();
   const exerciceId = id || idRoute;
   const navigate = useNavigate();
   const [ex, setEx] = useState<Exercice | null>(null);
   const [erreur, setErreur] = useState('');
+  // (07/12/2026, point 4 de l'audit) une coupure réseau n'est pas « l'exercice n'existe pas » : on peut réessayer
+  const [erreurReseau, setErreurReseau] = useState(false);
+  const [essai, setEssai] = useState(0);
   const [mode, setMode] = useState<'exercice' | 'similaire'>('exercice');
   const [qi, setQi] = useState(0);
   const [etats, setEtats] = useState<Record<string, Etat>>({});
@@ -112,12 +115,19 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   const clavierOuvert = useClavier().ouvert && !ouvert;
 
   useEffect(() => {
-    setEx(null); setErreur('');
+    setEx(null); setErreur(''); setErreurReseau(false);
     fetch(`/media/exercices/${encodeURIComponent(exerciceId)}.json`)
-      .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(r => { if (!r.ok) throw Object.assign(new Error(String(r.status)), { statut: r.status }); return r.json(); })
       .then((d: Exercice) => setEx(d))
-      .catch(() => setErreur("Cet exercice n'existe pas (ou pas encore)."));
-  }, [exerciceId]);
+      .catch((e: { statut?: number }) => {
+        if (e?.statut === 404) { setErreur("Cet exercice n'existe pas (ou pas encore)."); return; }
+        // pas de réponse (hors ligne), erreur du serveur ou fichier illisible : réessayable
+        setErreurReseau(true);
+        setErreur(typeof navigator !== 'undefined' && navigator.onLine === false
+          ? "Pas de connexion : l'exercice n'a pas pu se charger."
+          : "L'exercice n'a pas pu se charger.");
+      });
+  }, [exerciceId, essai]);
   useEffect(() => { if (ex) clavier.matiere(MATIERE_CLAVIER[ex.matiere]); }, [ex]);
   useEffect(() => () => jouer(undefined), []);
 
@@ -242,11 +252,19 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
 
   const quitter = () => {
     jouer(undefined);
-    if (onFermer) onFermer(Object.values(etats).filter(e => e && (e.juste !== null || e.correction)).length);
+    if (onFermer) onFermer(Object.values(etats).filter(e => e && (e.juste !== null || e.correction)).length, !ex);
     else navigate('/exercices');
   };
 
-  if (erreur) return <Plein><p className="text-slate-700">{erreur}</p><button className="mt-4 underline" onClick={quitter}>{onFermer ? 'Retour au tuteur' : 'Retour aux exercices'}</button></Plein>;
+  if (erreur) return (
+    <Plein>
+      <p className="text-slate-700">{erreur}</p>
+      <div className="mt-4 flex gap-4 items-center">
+        {erreurReseau && <button className="rounded-full bg-slate-800 px-4 py-1.5 text-sm text-white" onClick={() => setEssai(n => n + 1)}>Réessayer</button>}
+        <button className="underline" onClick={quitter}>{onFermer ? 'Retour au tuteur' : 'Retour aux exercices'}</button>
+      </div>
+    </Plein>
+  );
   if (!ex || !enonce || !q || !bilan) return <Plein><p className="text-slate-600">Chargement de l’exercice…</p></Plein>;
   const nbAides = aides[cle(q.id)] || 0;
   const fini = bilan.finies === bilan.total;

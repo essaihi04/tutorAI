@@ -6,6 +6,9 @@ import { useSessionStore } from '../../stores/sessionStore';
 import { voiceFloor } from '../../services/voiceFloor';
 import { EcouteContinue } from './ecouteContinue';
 
+/** La longueur maximale d'un message écrit (même borne que le serveur : MAX_MESSAGE_ELEVE, session_handler.py). */
+export const MAX_MESSAGE = 3000;
+
 interface VoiceInputProps {
   onTextSend: (text: string) => void;
   disabled?: boolean;
@@ -579,9 +582,14 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
     if (disabled && conversation) arreterConversation();
   }, [disabled, conversation, arreterConversation]);
 
+  // (07/12/2026, point 2 de l'audit) Un message trop long était coupé sans le dire, côté serveur. On prévient ici,
+  // avant l'envoi : le compteur apparaît près de la limite et l'envoi est bloqué au-delà (le serveur garde la même borne).
+  const trop_long = textInput.length > MAX_MESSAGE;
+  const presDeLaLimite = textInput.length > MAX_MESSAGE * 0.85;
+
   const handleTextSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!textInput.trim() || disabled) return;
+    if (!textInput.trim() || disabled || trop_long) return;
     onTextSend(textInput);
     setTextInput('');
     stopTyping();
@@ -609,7 +617,14 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
 
         {/* Text input area (collapsible) */}
         {inputMode === 'text' ? (
-          <form onSubmit={handleTextSubmit} className={compact ? 'flex gap-1.5 w-[22rem] max-w-[45vw] court:w-[16rem]' : 'flex gap-2 mb-2 sm:mb-3'}>
+          <form onSubmit={handleTextSubmit} className={`relative ${compact ? 'flex gap-1.5 w-[22rem] max-w-[45vw] court:w-[16rem]' : 'flex gap-2 mb-2 sm:mb-3'}`}>
+            {presDeLaLimite && (
+              <div role={trop_long ? 'alert' : undefined}
+                className={`absolute bottom-full left-0 right-0 mb-1 rounded-lg px-3 py-1.5 text-xs border ${trop_long ? 'text-rose-200 bg-rose-950/90 border-rose-400/30' : 'text-amber-200/80 bg-[#0c0c1d]/90 border-amber-300/20'}`}>
+                {textInput.length}/{MAX_MESSAGE}
+                {trop_long ? " — message trop long : raccourcis-le, coupe-le en deux, ou envoie une photo 📷 de l'énoncé." : ''}
+              </div>
+            )}
             <input
               ref={textFieldRef}
               type="text"
@@ -622,7 +637,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
             />
             <button
               type="submit"
-              disabled={disabled || !textInput.trim()}
+              disabled={disabled || !textInput.trim() || trop_long}
               className={`${compact ? 'px-3 py-2' : 'px-5 py-3'} bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-500 transition-all disabled:opacity-30 disabled:hover:bg-indigo-600 text-sm`}
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
