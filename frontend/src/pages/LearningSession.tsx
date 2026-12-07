@@ -42,6 +42,7 @@ import type { CourseDeck, CourseProgressSnapshot } from '../components/course/ty
 import type { ScientificControlCommand, ScientificControlName, ScientificPresetId } from '../components/session/scientific/types';
 import { estUnMode, modeDepuisRoute, type TutorMode } from '../services/sessionMode';
 import { boardVoice } from '../services/boardVoice';
+import ReponseAuTableau, { type CarteReponse } from '../components/session/ReponseAuTableau';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -537,6 +538,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   // Contextual quick-reply suggestions from the AI (aligned on its last question)
   const [contextSuggestions, setContextSuggestions] = useState<QuickAction[]>([]);
+  // (07/12/2026) Mode libre : la question du tuteur ouvre sa réponse au tableau (QCM, vrai/faux, case à écrire).
+  const [carteReponse, setCarteReponse] = useState<CarteReponse | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   /** Morceau de la file en cours de lecture — pour pouvoir le couper net. */
@@ -1584,6 +1587,16 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // Clear context suggestions as soon as the AI starts a new turn
     wsService.on('processing', () => {
       setContextSuggestions([]);
+      setCarteReponse(null);
+    });
+
+    // (07/12/2026) La question du tuteur ouvre sa réponse au tableau (services/reponse_tableau.py côté serveur).
+    wsService.on('reponse_tableau', (data) => {
+      const forme = data?.forme;
+      if (forme !== 'qcm' && forme !== 'vrai_faux' && forme !== 'ecrit') return;
+      const choix = Array.isArray(data?.choix) ? data.choix.map((c: unknown) => String(c)).filter(Boolean) : undefined;
+      if (forme === 'qcm' && (!choix || choix.length < 2)) return;
+      setCarteReponse({ forme, question: data?.question ? String(data.question) : undefined, choix });
     });
 
     // `objective_completed`, `objective_changed` et `objective_evidence_updated`
@@ -2142,6 +2155,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     if (!text.trim()) return;
     rendreLaVoix();
     setContextSuggestions([]);
+    setCarteReponse(null);
     addMessage('student', text);
 
     // Depuis le tuteur libre, une demande explicite de cours ouvre le deck
@@ -2641,7 +2655,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </button>
             </div>
           )}
-          {salleLibre && !showChat && contextSuggestions.length > 0 && (
+          {salleLibre && !showChat && contextSuggestions.length > 0 && !carteReponse && (
             <div className="shrink-0 px-2 pt-2 court:pt-1 flex items-center gap-1.5 overflow-x-auto scrollbar-thin animate-[fadeSlideIn_0.3s_ease-out]">
               <span className="shrink-0 text-[11px] text-amber-200/70 pr-1">💡 Réponds :</span>
               {contextSuggestions.map(sug => (
@@ -2655,6 +2669,18 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   {sug.icon} {sug.label}
                 </button>
               ))}
+            </div>
+          )}
+          {/* (07/12/2026) La réponse ouverte au tableau : en bas du tableau, à gauche de la colonne du tuteur, au-dessus
+              de la barre (micro, saisie). Ce que l'élève choisit ou écrit part au tuteur comme une réponse dite. */}
+          {salleLibre && carteReponse && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
+            <div className="absolute z-[76] left-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] max-h-[48%] flex">
+              <ReponseAuTableau
+                carte={carteReponse}
+                disabled={!connected || isProcessing}
+                onRepondre={(texte) => { setCarteReponse(null); handleSendText(texte); }}
+                onFermer={() => setCarteReponse(null)}
+              />
             </div>
           )}
           {/* Un seul professeur, monté en permanence (il vole au-dessus de la page via un portail) : le monter

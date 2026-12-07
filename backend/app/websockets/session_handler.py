@@ -87,7 +87,7 @@ _PARLE_DE_L_EXAMEN = re.compile(
     r"\b(questions?|exercices?|examen|exam|documents?|doc|sujet|corrig\w*|r[ée]ponse|bar[èe]me|q\s?\d)\b"
     r"|سؤال|السؤال|الأسئلة|تمرين|التمرين|الوثيقة|وثيقة|الامتحان|امتحان|الجواب|التصحيح", re.IGNORECASE)
 
-_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer', 'suite', 'exercice')
+_STREAM_TAG_NAMES = ('board', 'draw', 'ui', 'schema', 'live', 'exam_exercise', 'suggestions', 'eval', 'prerequis', 'montrer', 'suite', 'exercice', 'reponse_tableau')
 
 # Le LLM emballe souvent la balise dans du gras (« **<ui>… »). Une fois le
 # bloc retiré, ces marqueurs restent seuls sur leur ligne dans le chat.
@@ -1775,13 +1775,42 @@ class SessionHandler:
         tableau a été retenu ; les boutons qui recopiaient ses lignes le sont
         aussi, sans quoi la réponse repasse simplement par l'autre porte.
         """
-        if not ai_response or "<suggestions>" not in ai_response:
+        cleaned: list[dict] = []
+        try:
+            if ai_response and "<suggestions>" in ai_response:
+                cleaned = self._lire_suggestions(ai_response, sans_la_reponse)
+            if cleaned:
+                await self.websocket.send_json({
+                    "type": "quick_suggestions",
+                    "suggestions": cleaned,
+                })
+        except Exception as e:
+            _safe_log(f"[AI Commands] Failed to send quick_suggestions: {e}")
+        await self._ouvrir_reponse_au_tableau(ai_response, cleaned)
+
+    async def _ouvrir_reponse_au_tableau(self, ai_response: str, suggestions: list[dict]) -> None:
+        """(07/12/2026) Mode libre : la question du tuteur ouvre sa réponse au tableau — QCM, vrai/faux ou case à
+        écrire (services/reponse_tableau.py). L'élève répond là, sans passer par la discussion."""
+        if self.session_mode != "libre" or not ai_response:
             return
+        try:
+            from app.services import reponse_tableau
+            carte = reponse_tableau.lire(ai_response, self._extract_display_text(ai_response), suggestions)
+            if not carte:
+                return
+            _safe_log(f"[Réponse au tableau] {carte['forme']}{' (déduite)' if carte.get('deduite') else ''} : "
+                      f"{carte.get('question', '')[:60]}")
+            await self.websocket.send_json({"type": "reponse_tableau", **carte})
+        except Exception as e:
+            _safe_log(f"[Réponse au tableau] non envoyée : {e}")
+
+    def _lire_suggestions(self, ai_response: str, sans_la_reponse: bool) -> list[dict]:
+        """Les boutons <suggestions> nettoyés (vide si la balise est illisible)."""
         m = re.search(r'<suggestions>\s*(\[[\s\S]*?\])\s*</suggestions>', ai_response, re.DOTALL)
         if not m:
             m = re.search(r'<suggestions>\s*(\[[\s\S]*)', ai_response, re.DOTALL)
         if not m:
-            return
+            return []
         raw = m.group(1).strip()
         # Best-effort close of truncated JSON arrays
         try:
@@ -1799,9 +1828,9 @@ class SessionHandler:
                 candidate += ']' * max(0, open_brackets - close_brackets)
                 data = json.loads(candidate)
             except Exception:
-                return
+                return []
         if not isinstance(data, list):
-            return
+            return []
         cleaned: list[dict] = []
         for idx, item in enumerate(data[:6]):
             if not isinstance(item, dict):
@@ -1825,14 +1854,7 @@ class SessionHandler:
                 "prompt": prompt,
                 "mode": "send",
             })
-        if cleaned:
-            try:
-                await self.websocket.send_json({
-                    "type": "quick_suggestions",
-                    "suggestions": cleaned,
-                })
-            except Exception as e:
-                _safe_log(f"[AI Commands] Failed to send quick_suggestions: {e}")
+        return cleaned
 
     async def _send_ai_response_text(self, ai_response: str):
         display_text = self._extract_display_text(ai_response)
@@ -2786,7 +2808,8 @@ class SessionHandler:
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
                 from app.services.fiche_libre import RAPPEL_FINAL
-                base_prompt = base_prompt + "\n\n" + RAPPEL_FINAL
+                from app.services.reponse_tableau import CONSIGNE as CONSIGNE_REPONSE
+                base_prompt = base_prompt + "\n\n" + CONSIGNE_REPONSE + "\n\n" + RAPPEL_FINAL
             else:
                 bloc_schema = self._bloc_schema_disponible()
                 if bloc_schema:

@@ -62,6 +62,7 @@ _TAG_PATTERNS = [
     re.compile(r"<suite>.*?</suite>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<draw>.*?</draw>", re.DOTALL | re.IGNORECASE),
     re.compile(r"<suggestions>.*?</suggestions>", re.DOTALL | re.IGNORECASE),
+    re.compile(r"<reponse_tableau>.*?(?:</reponse_tableau>|$)", re.DOTALL | re.IGNORECASE),
     re.compile(r"<[A-Za-z/][^>]*>"),             # any other html-like tag
     re.compile(r"\[src:[^\]]+\]"),               # citation markers
     re.compile(r"`[^`\n]+`"),                    # inline code

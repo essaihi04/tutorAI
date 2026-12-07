@@ -64,6 +64,9 @@ BALISES: tuple[str, ...] = (
     "exercice",
     # `suite` (04/12/2026) : la réponse a une partie suivante ; l'élève l'obtient par le bouton « Suite ».
     "suite",
+    # `reponse_tableau` (07/12/2026) : la forme de la réponse attendue (QCM, vrai/faux, case à écrire), ouverte au
+    # tableau (services/reponse_tableau.py).
+    "reponse_tableau",
 )
 
 #: Les commandes écrites EN CLAIR, sans chevrons. Le prompt les demande ainsi
