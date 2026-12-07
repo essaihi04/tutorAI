@@ -24,9 +24,12 @@ export default function ReponseAuTableau({ carte, onRepondre, onFermer, disabled
   onFermer: () => void;
   disabled?: boolean;
 }) {
-  const bouton = 'min-h-11 court:min-h-9 px-3 py-1.5 rounded-xl text-[17px] court:text-[15px] text-left text-white/95 '
+  const bouton = 'min-h-10 court:min-h-8 px-3 py-1 rounded-xl text-[16px] court:text-[15px] text-left text-white/95 '
     + 'bg-white/[0.06] border border-amber-100/30 hover:bg-amber-200/15 hover:border-amber-200/60 '
     + 'disabled:opacity-40 transition';
+  // (07/12/2026, l'utilisateur : « le bloc de question masque l'expérience ») : choix courts sur une seule ligne
+  const choix = carte.choix || [];
+  const enLigne = choix.length > 0 && choix.length <= 4 && choix.every(c => c.length <= 34);
   return (
     <div
       className="w-full max-h-full overflow-y-auto text-white rounded-2xl border border-amber-100/25 bg-[#0f2219]/95 shadow-2xl shadow-black/50 px-3 py-2 court:py-1.5 animate-[fadeSlideIn_0.3s_ease-out]"
@@ -34,10 +37,19 @@ export default function ReponseAuTableau({ carte, onRepondre, onFermer, disabled
       aria-label="Ta réponse"
     >
       <div className="flex items-start gap-2 mb-1.5 court:mb-1">
-        <span className="shrink-0 text-[15px] text-amber-200/90" style={craie}>✍️ Ta réponse</span>
-        {carte.question && (
-          <span dir="auto" className="flex-1 min-w-0 text-[15px] text-white/80 leading-snug truncate" style={craie} title={carte.question}
+        <span className="shrink-0 text-[15px] text-amber-200/90 leading-snug" style={craie}>✍️ Ta réponse</span>
+        {carte.question ? (
+          <span dir="auto" className="flex-1 min-w-0 text-[16px] court:text-[15px] text-white/90 leading-snug line-clamp-2" style={craie} title={carte.question}
             dangerouslySetInnerHTML={{ __html: renderMixedContent(carte.question) }} />
+        ) : <span className="flex-1" />}
+        {carte.forme !== 'ecrit' && (
+          <button
+            disabled={disabled}
+            onClick={() => onRepondre("Je ne sais pas")}
+            className="shrink-0 text-[13px] leading-snug text-white/55 hover:text-white/85 disabled:opacity-40 px-1"
+          >
+            Je ne sais pas
+          </button>
         )}
         <button
           onClick={onFermer}
@@ -50,8 +62,8 @@ export default function ReponseAuTableau({ carte, onRepondre, onFermer, disabled
       </div>
 
       {carte.forme === 'qcm' && (
-        <div className="grid grid-cols-2 gap-1.5">
-          {(carte.choix || []).map((c, i) => (
+        <div className={`grid gap-1.5 ${enLigne && choix.length > 2 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2'}`}>
+          {choix.map((c, i) => (
             <button key={c} disabled={disabled} onClick={() => onRepondre(c)} className={bouton} style={craie} dir="auto">
               <span className="text-amber-200/80 mr-1.5">{LETTRES[i] || '•'}</span>
               <span dangerouslySetInnerHTML={{ __html: renderMixedContent(c) }} />
@@ -81,15 +93,6 @@ export default function ReponseAuTableau({ carte, onRepondre, onFermer, disabled
         />
       )}
 
-      {carte.forme !== 'ecrit' && (
-        <button
-          disabled={disabled}
-          onClick={() => onRepondre("Je ne sais pas")}
-          className="mt-1.5 court:mt-1 text-[13px] text-white/55 hover:text-white/85 disabled:opacity-40"
-        >
-          Je ne sais pas
-        </button>
-      )}
     </div>
   );
 }

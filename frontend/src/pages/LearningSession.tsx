@@ -541,6 +541,21 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const [contextSuggestions, setContextSuggestions] = useState<QuickAction[]>([]);
   // (07/12/2026) Mode libre : la question du tuteur ouvre sa réponse au tableau (QCM, vrai/faux, case à écrire).
   const [carteReponse, setCarteReponse] = useState<CarteReponse | null>(null);
+  // (07/12/2026, l'utilisateur : « le bloc de question masque l'expérience, le déplacer en bas ») : la hauteur de la
+  // carte, mesurée, est retirée en bas de la figure : la simulation se réduit au-dessus au lieu d'être couverte.
+  const [hauteurCarte, setHauteurCarte] = useState(0);
+  const observateurCarte = useRef<ResizeObserver | null>(null);
+  const refCarte = useCallback((el: HTMLDivElement | null) => {
+    observateurCarte.current?.disconnect();
+    observateurCarte.current = null;
+    if (!el) { setHauteurCarte(0); return; }
+    // mesurée tout de suite (et à l'image suivante), puis suivie : l'observateur seul peut tarder à se déclencher
+    setHauteurCarte(Math.ceil(el.getBoundingClientRect().height));
+    requestAnimationFrame(() => setHauteurCarte(Math.ceil(el.getBoundingClientRect().height)));
+    const ro = new ResizeObserver(() => setHauteurCarte(Math.ceil(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    observateurCarte.current = ro;
+  }, []);
   // (07/12/2026) Changement de matière : le plan de la matière au tableau, cliquable (services/plan_matiere.py).
   const [planMatiere, setPlanMatiere] = useState<PlanDeMatiere | null>(null);
 
@@ -1601,7 +1616,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // (07/12/2026) La question du tuteur ouvre sa réponse au tableau (services/reponse_tableau.py côté serveur).
     wsService.on('reponse_tableau', (data) => {
       const forme = data?.forme;
-      if (forme !== 'qcm' && forme !== 'vrai_faux' && forme !== 'ecrit') return;
+      // réponse libre : la barre (saisie, micro) suffit, aucune carte (07/12/2026, l'utilisateur)
+      if (forme !== 'qcm' && forme !== 'vrai_faux') return;
       const choix = Array.isArray(data?.choix) ? data.choix.map((c: unknown) => String(c)).filter(Boolean) : undefined;
       if (forme === 'qcm' && (!choix || choix.length < 2)) return;
       setCarteReponse({ forme, question: data?.question ? String(data.question) : undefined, choix });
@@ -2652,7 +2668,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
         <div
           className="flex-1 min-w-0 flex flex-col relative overflow-hidden"
-          style={salleLibre ? { ['--colonne-tuteur' as string]: `${colonneTuteur}px` } : undefined}
+          style={salleLibre ? {
+            ['--colonne-tuteur' as string]: `${colonneTuteur}px`,
+            ['--h-carte' as string]: `${carteReponse && hauteurCarte ? hauteurCarte + 6 : 0}px`,
+          } : undefined}
         >
           {/* Salle du mode libre (04/12/2026) : les réponses suggérées EN HAUT, sur une seule ligne, au lieu du tiroir de
               discussion (fermé par défaut) ; elles n'occupent de la place que lorsqu'il y en a. Un clic envoie la réponse. */}
@@ -2694,7 +2713,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             </div>
           )}
           {salleLibre && carteReponse && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
-            <div className="absolute z-[76] left-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] max-h-[48%] flex">
+            <div ref={refCarte} className="absolute z-[76] left-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] max-h-[48%] flex">
               <ReponseAuTableau
                 carte={carteReponse}
                 disabled={!connected || isProcessing}
@@ -2716,7 +2735,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           {showExamPanel && examExercises.length > 0 ? (
             <>
               {/* Exam panel - HIGHEST PRIORITY */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-16 court:pb-12' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 bg-gradient-to-br from-purple-900/20 to-blue-900/20 backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <ExamExercisePanel
                     exercises={examExercises}
@@ -2849,7 +2868,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
 
               {/* Whiteboard fills the entire center zone */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-16 court:pb-12' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 overflow-hidden shadow-2xl shadow-black/40">
                   <AIWhiteboard
                     drawCommands={whiteboardData}
@@ -2906,7 +2925,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
 
               {/* Media fills the entire center zone */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-16 court:pb-12' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
                 <div className="w-full h-full rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <SessionMediaDisplay 
                     media={currentMedia} 
@@ -2943,7 +2962,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             </div>
           ) : (
             salleLibre ? (
-              <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 pb-16 court:pb-12 md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
+              <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))] md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
                 <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 court:px-3 gap-4 court:gap-2" style={{ fontFamily: "'Patrick Hand', cursive" }}>
                   <div className="text-amber-200/90 text-3xl sm:text-4xl court:text-2xl">Séance libre</div>
                   <div className="text-white/75 text-lg sm:text-xl court:text-base max-w-xl">

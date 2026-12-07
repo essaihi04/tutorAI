@@ -1808,6 +1808,11 @@ class SessionHandler:
             carte = reponse_tableau.lire(ai_response, self._extract_display_text(ai_response), suggestions)
             if not carte:
                 return
+            if carte.get("forme") == "ecrit":
+                # 07/12/2026 (l'utilisateur) : « ne pas afficher pour les réponses libres, nous avons déjà la place pour
+                # y répondre » : la barre (saisie, micro) suffit ; la carte ne s'ouvre que pour un QCM ou un vrai/faux
+                _safe_log(f"[Réponse au tableau] réponse libre : rien d'ouvert (la barre suffit)")
+                return
             _safe_log(f"[Réponse au tableau] {carte['forme']}{' (déduite)' if carte.get('deduite') else ''} : "
                       f"{carte.get('question', '')[:60]}")
             await self.websocket.send_json({"type": "reponse_tableau", **carte})
