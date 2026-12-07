@@ -79,6 +79,102 @@ def is_exam_subject_allowed(exam_subject: str, allowed_exam_keys: Iterable[str])
     return canonical_subject_key(exam_subject) in set(allowed_exam_keys)
 
 
+#: Mode libre : les mots qui désignent une matière SANS ambiguïté (07/12/2026, audit du mode libre).
+#: L'ancienne porte (`SessionHandler._detect_subject`) comptait des sous-chaînes : « suite », « fonction »,
+#: « limite », « base », « onde »… Un élève sans les maths se voyait refuser « Suite : Le dipôle RC » (le bouton
+#: jaune), « la décroissance radioactive en fonction du temps » ou « la fonction de la mitochondrie ».
+#: Ici : des termes propres à une matière, pris au début d'un mot (accents retirés), et le darija / l'arabe.
+_MOTS_DE_MATIERE: dict[str, tuple[str, ...]] = {
+    "mathematiques": (
+        "math", "maths", "mathematique", "derivee", "derivation", "integrale", "primitive",
+        "logarithme", "exponentielle", "nombre complexe", "nombres complexes", "probabilite",
+        "denombrement", "combinatoire", "suite numerique", "suites numeriques", "suite arithmetique",
+        "suite geometrique", "suites arithmetiques", "suites geometriques", "trigonometrie", "polynome",
+        "continuite", "theoreme des valeurs intermediaires",
+        "رياضيات", "الرياضيات", "الماط", "ماطيماتيك",
+    ),
+    "physique": (
+        "physique", "dipole", "condensateur", "bobine", "circuit", "oscillateur", "pendule", "newton",
+        "radioactiv", "noyau", "diffraction", "onde", "ondes", "celerite", "longueur d'onde", "mecanique",
+        "chute libre", "projectile", "satellite", "vitesse", "acceleration", "energie cinetique",
+        "energie mecanique", "tension electrique", "intensite du courant", "champ magnetique", "champ electrique", "rlc", "rc", "rl",
+        "fizik", "فيزياء", "الفيزياء", "فيزيك", "الفيزيك", "الموجات", "موجات", "النشاط الإشعاعي",
+    ),
+    "chimie": (
+        "chimie", "acide", "dosage", "titrage", "esterification", "ester", "hydrolyse", "saponification",
+        "oxydoreduction", "electrolyse", "pile", "avancement", "cinetique", "equilibre chimique", "ph",
+        "كيمياء", "الكيمياء", "شيمي", "الشيمي",
+    ),
+    "svt": (
+        "svt", "biologie", "geologie", "cellule", "adn", "arn", "genetique", "gene", "allele", "enzyme",
+        "mitose", "meiose", "immunolog", "glycolyse", "respiration cellulaire", "fermentation", "muscle",
+        "subduction", "metamorphisme", "proteine", "mitochondrie", "chromosome",
+        "سفيت", "اس في تي", "علوم الحياة", "الحياة والأرض", "البيولوجيا",
+    ),
+    "anglais": ("anglais", "english", "grammar", "reported speech", "passive voice", "phrasal verb"),
+    "philosophie": ("philosophie", "philosophique", "dissertation", "فلسفة", "الفلسفة"),
+}
+
+_NOMS_DE_MATIERE = {
+    "mathematiques": "Mathématiques", "physique": "Physique", "chimie": "Chimie", "svt": "SVT",
+    "anglais": "Anglais", "philosophie": "Philosophie",
+}
+
+
+def _score_matiere(texte_plain: str, mots: tuple[str, ...]) -> int:
+    import re
+
+    score = 0
+    for mot in mots:
+        if mot.isascii():
+            # au début d'un mot : « onde » ne prend plus « seconde », « rc » ne prend plus « exercice »
+            if re.search(r"(?<![a-z0-9])" + re.escape(mot) + r"(?![a-z0-9])", texte_plain) or (
+                    len(mot) >= 6 and re.search(r"(?<![a-z0-9])" + re.escape(mot), texte_plain)):
+                score += 1
+        elif mot in texte_plain:
+            score += 1
+    return score
+
+
+def _cles_autorisees(allowed_keys: Iterable[str]) -> set[str]:
+    cles = set(allowed_keys or ())
+    if "physique-chimie" in cles:  # l'examen combiné ouvre les deux matières
+        cles |= {"physique", "chimie"}
+    return cles
+
+
+def matiere_hors_acces(texte: str, allowed_keys: Iterable[str]) -> Optional[str]:
+    """La matière (nom affichable) qu'il faut refuser à l'élève, ou None.
+
+    On ne refuse que si la demande parle CLAIREMENT d'une matière non autorisée ET ne touche à aucune matière
+    autorisée : dans le doute, on laisse passer (le prompt du mode libre garde la règle des matières).
+    """
+    cles = _cles_autorisees(allowed_keys)
+    if not cles or not (texte or "").strip():
+        return None
+    plain = _plain(texte)
+    scores = {cle: _score_matiere(plain, mots) for cle, mots in _MOTS_DE_MATIERE.items()}
+    if any(scores.get(cle, 0) for cle in cles):
+        return None
+    hors = {cle: s for cle, s in scores.items() if s and cle not in cles}
+    if not hors:
+        return None
+    meilleure = max(hors, key=hors.get)
+    return _NOMS_DE_MATIERE.get(meilleure, meilleure)
+
+
+def message_hors_acces(matiere: str, matieres_autorisees: Iterable[str], langue: str) -> str:
+    """Le refus, dans la langue de la séance (darija par défaut en mode libre)."""
+    noms = [str(n) for n in (matieres_autorisees or ()) if n]
+    if langue == "fr":
+        dispo = ", ".join(noms) or "tes matières disponibles"
+        return (f"La matière {matiere} n'est pas incluse dans ton accès actuel. "
+                f"Tu peux me poser des questions sur : {dispo}.")
+    dispo = "، ".join(noms) or "المواد اللي عندك"
+    return (f"سمح ليا، المادة ديال {matiere} ماشي داخلة فالاشتراك ديالك دابا. "
+            f"سولني على: {dispo}، وأنا معاك.")
+
+
 class SubjectAccessService:
     def __init__(self, client=None):
         self._client = client

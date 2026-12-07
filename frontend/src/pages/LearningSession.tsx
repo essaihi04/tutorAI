@@ -566,6 +566,20 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const tableauParleRef = useRef(false);
   const audioUrlRef = useRef<string | null>(null);
   const handlersRegisteredRef = useRef(false);
+  /*
+   * Coupure du WebSocket (audit du 07/12/2026) : avant, l'écran repassait à « Connexion… » pour toujours, et un
+   * message tapé pendant la coupure s'affichait comme envoyé puis se perdait. Désormais la page se reconnecte seule
+   * (1 s, 2 s, 4 s… jusqu'à 6 essais, et dès que le réseau revient), reprend la séance sans nouveau salut, puis
+   * envoie les messages gardés pendant la coupure.
+   */
+  const [reconnexion, setReconnexion] = useState<null | 'en_cours' | 'echec'>(null);
+  const reconnexionEssaiRef = useRef(0);
+  const reconnexionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnexionEnCoursRef = useRef(false);
+  const fileHorsLigneRef = useRef<object[]>([]);
+  const envoyerInitLibreRef = useRef<(langue: SessionLanguage, reprise: boolean) => boolean>(() => false);
+  /** « Le prof réfléchit » depuis trop longtemps (bug 5 de l'audit) : on le dit, on rend la main. */
+  const [reponseEnRetard, setReponseEnRetard] = useState(false);
   const showExamPanelRef = useRef(false);
   const courseIntentRoutingRef = useRef(false);
   const libraryCourseRequestRef = useRef(false);
@@ -703,6 +717,142 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     };
   }, []);
 
+  /**
+   * L'ouverture d'une séance libre / explain. Avec `reprise` (reconnexion après une coupure, audit du 07/12/2026), le
+   * serveur reprend la conversation qu'on lui renvoie, sans redire bonjour.
+   */
+  const envoyerInitLibre = (langue: SessionLanguage, reprise: boolean): boolean => {
+    // For explain mode, read exam question context from sessionStorage
+    const explainCtx = mode === 'explain' ? JSON.parse(sessionStorage.getItem('explain_context') || '{}') : {};
+    const explainSubject = explainCtx.subject || 'Général';
+    const explainHasAnswer = explainCtx.hasAnswer || false;
+
+    return wsService.sendJson({
+      type: 'init_session',
+      mode: mode === 'explain' ? 'explain' : 'libre',
+      subject: mode === 'explain' ? explainSubject : 'Mes matières',
+      chapter_title: '',
+      lesson_title: mode === 'explain' ? 'Explication Examen' : 'Mode Libre',
+      objective: mode === 'explain'
+        ? (explainHasAnswer
+            ? "Expliquer en PROFONDEUR la réponse de cette question d'examen avec démonstration, cours associé, schémas et astuces BAC. UTILISE le tableau (whiteboard) pour illustrer."
+            : "Aider l'élève à COMPRENDRE cette question d'examen SANS donner la réponse. Donne la méthode, les notions du cours utiles, et illustre avec des schémas au tableau.")
+        : `Répondre uniquement aux questions de l'étudiant sur ses matières autorisées : ${subjectScopeLabel}`,
+      scenario: mode === 'explain' ? JSON.stringify(explainCtx) : '',
+      student_name: student?.full_name || 'l\'étudiant',
+      proficiency: 'intermédiaire',
+      language: langue,
+      teaching_mode: 'Socratique',
+      ...(reprise ? {
+        reprise: true,
+        // les messages gardés pendant la coupure partent juste après, en `text_input` : pas deux fois
+        historique: useSessionStore.getState().conversation
+          .filter((m) => m.text?.trim() && !(m.speaker === 'student'
+            && fileHorsLigneRef.current.some((f) => (f as { text?: string }).text === m.text)))
+          .slice(-20)
+          .map((m) => ({ role: m.speaker === 'student' ? 'user' : 'assistant', content: m.text })),
+      } : {}),
+    });
+  };
+  envoyerInitLibreRef.current = envoyerInitLibre;
+
+  /** Envoie ce que l'élève a dit pendant la coupure, dans l'ordre. */
+  const viderFileHorsLigne = () => {
+    while (fileHorsLigneRef.current.length) {
+      if (!wsService.sendJson(fileHorsLigneRef.current[0])) return;
+      fileHorsLigneRef.current.shift();
+    }
+  };
+
+  // Les handlers WS sont posés UNE fois : ces fonctions ne lisent donc que des refs et des setters stables.
+  const reconnecter = async () => {
+    if (reconnexionEnCoursRef.current || wsService.isConnected) return;
+    reconnexionEnCoursRef.current = true;
+    setReconnexion('en_cours');
+    try {
+      await wsService.connect(await getFreshAccessToken(), 0);
+      setConnected(true);
+      envoyerInitLibreRef.current(useSessionStore.getState().language, true);
+      viderFileHorsLigne();
+      reconnexionEssaiRef.current = 0;
+      setReconnexion(null);
+    } catch (err) {
+      console.warn('[WebSocket] Reconnexion échouée', err);
+      reconnexionEnCoursRef.current = false;
+      planifierReconnexion();
+      return;
+    }
+    reconnexionEnCoursRef.current = false;
+  };
+
+  const planifierReconnexion = () => {
+    if (!isLibreConnexion || reconnexionTimerRef.current || reconnexionEnCoursRef.current) return;
+    reconnexionEssaiRef.current += 1;
+    if (reconnexionEssaiRef.current > 6) {
+      setReconnexion('echec');
+      return;
+    }
+    setReconnexion('en_cours');
+    const delai = Math.min(1000 * 2 ** (reconnexionEssaiRef.current - 1), 15000);
+    reconnexionTimerRef.current = setTimeout(() => {
+      reconnexionTimerRef.current = null;
+      void reconnecter();
+    }, delai);
+  };
+
+  /** Bouton « Reconnecter » et retour du réseau : on repart tout de suite, compteur remis à zéro. */
+  const reconnecterMaintenant = () => {
+    if (reconnexionTimerRef.current) clearTimeout(reconnexionTimerRef.current);
+    reconnexionTimerRef.current = null;
+    reconnexionEssaiRef.current = 0;
+    void reconnecter();
+  };
+  const reconnecterMaintenantRef = useRef(reconnecterMaintenant);
+  reconnecterMaintenantRef.current = reconnecterMaintenant;
+  const planifierReconnexionRef = useRef(planifierReconnexion);
+  planifierReconnexionRef.current = planifierReconnexion;
+
+  // Le réseau revient, ou l'élève revient sur l'onglet : on n'attend pas le prochain essai.
+  useEffect(() => {
+    if (!isLibreConnexion) return;
+    const relancer = () => {
+      if (!wsService.isConnected && (reconnexionEssaiRef.current > 0 || reconnexionTimerRef.current)) {
+        reconnecterMaintenantRef.current();
+      }
+    };
+    const auRetourVisible = () => { if (document.visibilityState === 'visible') relancer(); };
+    window.addEventListener('online', relancer);
+    document.addEventListener('visibilitychange', auRetourVisible);
+    return () => {
+      window.removeEventListener('online', relancer);
+      document.removeEventListener('visibilitychange', auRetourVisible);
+      if (reconnexionTimerRef.current) clearTimeout(reconnexionTimerRef.current);
+      reconnexionTimerRef.current = null;
+    };
+  }, [isLibreConnexion]);
+
+  /*
+   * Délai de garde sur « Le prof réfléchit » (audit du 07/12/2026) : si rien n'arrive, les suggestions, les cartes et
+   * « Suite » restaient désactivées pour toujours. Au bout de 45 s sans nouvelle étape, on rend la main à l'élève et on
+   * le lui dit ; une réponse qui arrive plus tard s'affiche normalement.
+   */
+  useEffect(() => {
+    if (!isProcessing) return;
+    setReponseEnRetard(false);
+    const garde = setTimeout(() => {
+      console.warn('[Session] Pas de réponse après 45 s : on rend la main à l\'élève');
+      setProcessing(false);
+      setReponseEnRetard(true);
+      if (isLibreConnexion && !wsService.isConnected) reconnecterMaintenantRef.current();
+    }, 45000);
+    return () => clearTimeout(garde);
+  }, [isProcessing, processingStage, isLibreConnexion, setProcessing]);
+
+  // Le message « en retard » part dès que le prof répond enfin.
+  useEffect(() => {
+    if (reponseEnRetard) setReponseEnRetard(false);
+  }, [conversation.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const initSession = async () => {
     // La connexion suit le mode d'OUVERTURE, pas le mode courant : basculer
     // en « question » au milieu d'un cours ne doit pas faire croire qu'on n'a
@@ -735,28 +885,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         console.log(`[Session] WebSocket connected (${mode})`);
         setConnected(true);
 
-        // For explain mode, read exam question context from sessionStorage
-        const explainCtx = mode === 'explain' ? JSON.parse(sessionStorage.getItem('explain_context') || '{}') : {};
-        const explainSubject = explainCtx.subject || 'Général';
-        const explainHasAnswer = explainCtx.hasAnswer || false;
-
-        wsService.sendJson({
-          type: 'init_session',
-          mode: mode === 'explain' ? 'explain' : 'libre',
-          subject: mode === 'explain' ? explainSubject : 'Mes matières',
-          chapter_title: '',
-          lesson_title: mode === 'explain' ? 'Explication Examen' : 'Mode Libre',
-          objective: mode === 'explain'
-            ? (explainHasAnswer
-                ? "Expliquer en PROFONDEUR la réponse de cette question d'examen avec démonstration, cours associé, schémas et astuces BAC. UTILISE le tableau (whiteboard) pour illustrer."
-                : "Aider l'élève à COMPRENDRE cette question d'examen SANS donner la réponse. Donne la méthode, les notions du cours utiles, et illustre avec des schémas au tableau.")
-            : `Répondre uniquement aux questions de l'étudiant sur ses matières autorisées : ${subjectScopeLabel}`,
-          scenario: mode === 'explain' ? JSON.stringify(explainCtx) : '',
-          student_name: student?.full_name || 'l\'étudiant',
-          proficiency: 'intermédiaire',
-          language: preferredLanguage,
-          teaching_mode: 'Socratique',
-        });
+        envoyerInitLibre(preferredLanguage, false);
         console.log(`[Session] init_session sent (${mode})`);
         setIsLoading(false);
         return;
@@ -1342,6 +1471,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       console.warn('[WebSocket] Disconnected', info);
       setConnected(false);
       setProcessing(false);
+      // Une réponse coupée en plein flux ne doit pas rester « en cours d'écriture » : la suivante s'y collerait.
+      if (streamingRafRef.current) cancelAnimationFrame(streamingRafRef.current);
+      streamingRafRef.current = null;
+      streamingTextRef.current = '';
+      streamingMsgIdRef.current = null;
+      if (info?.code !== 4001) planifierReconnexionRef.current();
     });
 
     // Auth token expired (Supabase JWT) — backend closed with code 4001
@@ -2198,13 +2333,20 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // reste dans la colonne de gauche au lieu de remplacer la diapositive par
     // un tableau ou une image. Même porte que le mode libre, même chat.
     const reactionDite = direReaction(text);
-    wsService.sendJson({
+    const message = {
       type: 'text_input',
       text,
       ...(reactionDite ? { reaction_dite: reactionDite } : {}),
       ...(competence ? { competence } : {}),
       ...(courseDeck && !isLibreConnexion ? { course_player_question: true } : {}),
-    });
+    };
+    // Socket fermée (coupure pas encore signalée) : le message est gardé et part dès la reconnexion, au lieu de
+    // s'afficher comme envoyé puis de se perdre.
+    if (!wsService.sendJson(message) && isLibreConnexion) {
+      fileHorsLigneRef.current.push(message);
+      setConnected(false);
+      planifierReconnexionRef.current();
+    }
   };
 
   // Depuis la bibliothèque, « Demander à Moalim » ouvre le tuteur puis lui
@@ -2587,6 +2729,56 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           </div>
         </div>
       </header>
+
+      {/* Coupure du réseau (audit du 07/12/2026) : on dit ce qui se passe, et on garde la main de l'élève. */}
+      {reconnexion && !isLoading && (
+        <div role="status" className="shrink-0 bg-amber-500/10 border-y border-amber-400/30 px-4 py-2">
+          <div className="max-w-7xl mx-auto flex items-center gap-3 text-sm">
+            <span className="text-lg">{reconnexion === 'echec' ? '📵' : '📶'}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-amber-200 font-medium" dir="rtl">
+                {reconnexion === 'echec' ? 'ما قدرتش نتصل من جديد' : 'الكونيكسيون تقطعات… كنعاود نتصل'}
+              </p>
+              <p className="text-amber-200/70 text-xs">
+                {reconnexion === 'echec'
+                  ? 'Connexion perdue. Vérifie ton réseau puis clique sur « Reconnecter ».'
+                  : 'Connexion perdue — reconnexion en cours…'}
+                {fileHorsLigneRef.current.length > 0 && ' Ton message partira dès le retour de la connexion.'}
+              </p>
+            </div>
+            {reconnexion === 'echec' && (
+              <button
+                type="button"
+                onClick={reconnecterMaintenant}
+                className="shrink-0 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 px-3 py-1.5 text-amber-100 text-xs font-semibold"
+              >
+                Reconnecter
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* « Le prof réfléchit » sans fin (audit du 07/12/2026) : la main est rendue, on le dit. */}
+      {reponseEnRetard && !reconnexion && (
+        <div role="status" className="shrink-0 bg-sky-500/10 border-y border-sky-400/30 px-4 py-2">
+          <div className="max-w-7xl mx-auto flex items-center gap-3 text-sm">
+            <span className="text-lg">⏳</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sky-200 font-medium" dir="rtl">الأستاذ طوّل شوية… تقدر تسنى ولا تعاود تسول</p>
+              <p className="text-sky-200/70 text-xs">Le professeur met plus de temps que d'habitude : tu peux attendre ou reposer ta question.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReponseEnRetard(false)}
+              className="text-sky-300/70 hover:text-sky-200 text-xs px-2 py-1"
+              aria-label="Fermer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* TTS Error Banner */}
       {ttsErrorMessage && (

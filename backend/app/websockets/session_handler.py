@@ -1228,6 +1228,23 @@ class SessionHandler:
 
         return cleaned
 
+    def _restaurer_historique(self, historique: object) -> int:
+        """Reprend les derniers échanges envoyés par la page après une reconnexion. Renvoie le nombre repris.
+
+        Seuls les rôles user / assistant et des textes passent ; `_append_history` coupe et borne comme d'habitude.
+        """
+        if not isinstance(historique, list):
+            return 0
+        repris = 0
+        for entree in historique[-20:]:
+            if not isinstance(entree, dict):
+                continue
+            role, contenu = entree.get("role"), entree.get("content")
+            if role in ("user", "assistant") and isinstance(contenu, str) and contenu.strip():
+                self._append_history(role, contenu[:4000])
+                repris += 1
+        return repris
+
     def _append_history(self, role: str, content: str):
         """Append compact conversation history and keep only recent turns."""
         sanitized = self._sanitize_history_content(content)
@@ -3726,6 +3743,36 @@ class SessionHandler:
         # Step 2: Process through LLM
         await self._process_student_input(transcript)
 
+    def _repli_llm_en_panne(self) -> str:
+        """Ce que dit le prof quand le LLM ne répond pas, dans la langue de la séance (darija par défaut)."""
+        langue = getattr(self, "language", "mixed")
+        if langue == "fr":
+            return "Laisse-moi réfléchir un instant... Peux-tu reformuler ta question ?"
+        if langue == "ar":
+            return "عذرًا، لم أتمكن من الإجابة الآن. أعد صياغة سؤالك من فضلك."
+        return "سمح ليا، ما قدرتش نجاوبك دابا. عاود قول ليا السؤال ديالك بطريقة أخرى ؟"
+
+    async def _porte_des_matieres(self, student_text: str, exam_context: bool = False) -> bool:
+        """Mode libre : refuse (en le disant à l'élève) une demande qui porte sur une matière hors de son accès.
+
+        Audit du 07/12/2026 : le bouton « Suite » et un clic dans le plan de la matière ne sont jamais filtrés (ils
+        continuent ce que la séance a déjà ouvert) ; ailleurs, on ne refuse que si la demande parle clairement d'une
+        matière hors de l'accès ET d'aucune matière permise. Renvoie True si le tour s'arrête là.
+        """
+        if (self.session_mode != "libre" or not getattr(self, "allowed_subject_keys", None) or exam_context
+                or getattr(self, "_bouton_suite", False) or getattr(self, "_competence_forcee", "")):
+            return False
+        from app.services.subject_access_service import matiere_hors_acces, message_hors_acces
+
+        refusee = matiere_hors_acces(student_text, self.allowed_subject_keys)
+        if not refusee:
+            return False
+        refus = message_hors_acces(refusee, getattr(self, "allowed_subject_names", []), getattr(self, "language", "mixed"))
+        self._append_history("user", student_text)
+        self._append_history("assistant", refus)
+        await self.websocket.send_json({"type": "ai_response", "text": refus})
+        return True
+
     async def _process_student_input(self, student_text: str, exam_context: bool = False, force_suppress_whiteboard: bool = False, exam_question_number: int = None, exam_total_questions: int = None, course_player_question: bool = False):
         """Process student text through streaming LLM and return TTS audio."""
         # 05/12/2026 : le tour vient-il du panneau d'examen (« Aide au tableau », « Vérifier ») ? La préparation et la
@@ -3759,21 +3806,8 @@ class SessionHandler:
             self._fermeture_examen_ce_tour = False
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
-        if self.session_mode == "libre" and self.allowed_subject_keys:
-            from app.services.subject_access_service import canonical_subject_key
-
-            detected_subject = self._detect_subject(student_text)
-            detected_key = canonical_subject_key(detected_subject)
-            if detected_key and detected_key not in self.allowed_subject_keys:
-                available = ", ".join(self.allowed_subject_names) or "tes matières disponibles"
-                await self.websocket.send_json({
-                    "type": "ai_response",
-                    "text": (
-                        f"La matière {detected_subject} n'est pas incluse dans ton accès actuel. "
-                        f"Tu peux me poser des questions sur : {available}."
-                    ),
-                })
-                return
+        if await self._porte_des_matieres(student_text, exam_context):
+            return
 
         # ⚠️ Compteur de relances REMIS À ZÉRO À CHAQUE TOUR.
         #
@@ -4302,8 +4336,15 @@ RÈGLES:
         except Exception as e:
             _safe_log(f"[LLM Stream] Error: {type(e).__name__}: {str(e)}")
             if not ai_response:
-                ai_response = "Laisse-moi réfléchir un instant... Peux-tu reformuler ta question ?"
+                ai_response = self._repli_llm_en_panne()
                 await self._send_ai_response_text(ai_response)
+            else:
+                # (audit du 07/12/2026) Le flux a cassé APRÈS quelques jetons : sans `ai_response_done`, la page
+                # gardait la bulle « en cours d'écriture » et le chat suivant se collait à ce texte coupé.
+                try:
+                    await self.websocket.send_json({"type": "ai_response_done"})
+                except Exception as envoi:
+                    _safe_log(f"[LLM Stream] ai_response_done non envoyé : {type(envoi).__name__}")
 
         # ── Une question dont la réponse est déjà affichée n'en est plus une ──
         #
@@ -4994,6 +5035,13 @@ RÈGLES:
         # not generate a competing AI introduction or a second TTS stream.
         if self.course_player_enabled:
             _safe_log("[Session Init] Authored course player active; AI opening suppressed")
+            return
+
+        # Reconnexion (audit du 07/12/2026) : la page a perdu le WebSocket et rouvre la MÊME séance. On reprend le fil
+        # de la conversation qu'elle renvoie, sans redire bonjour ni relancer une ouverture au tableau.
+        if message.get("reprise"):
+            repris = self._restaurer_historique(message.get("historique"))
+            _safe_log(f"[Session Init] Reprise après coupure : {repris} messages repris, pas d'ouverture")
             return
 
         # Stream opening message with tag filtering, single TTS at end

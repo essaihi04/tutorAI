@@ -16,6 +16,18 @@ chacun s'il est **couvert** (✅), **partiel** (⚠️) ou **absent** (❌), ave
 
 ## Bugs vérifiés (à corriger en priorité)
 
+> **Corrigés le 07/12/2026 : bugs 1, 3, 4 et 5.**
+> - 1 : `subject_access_service.matiere_hors_acces` (mots propres à chaque matière, darija et arabe compris) et
+>   `SessionHandler._porte_des_matieres` (ni « Suite » ni le clic d'une compétence ne sont filtrés ; refus en
+>   darija et gardé dans l'historique). Tests : `test_porte_des_matieres.py`.
+> - 3 : `ai_response_done` est envoyé quand le flux casse après quelques jetons ; le repli parle la langue de la
+>   séance (`_repli_llm_en_panne`).
+> - 4 : reconnexion automatique (1 s, 2 s, 4 s… 6 essais, et dès que le réseau ou l'onglet revient), bannière
+>   « connexion perdue » avec un bouton « Reconnecter », reprise de la séance sans nouveau salut
+>   (`init_session` avec `reprise` et `historique`), et les messages tapés pendant la coupure partent ensuite.
+>   Tests : `test_reprise_et_repli.py` et `dev/SalleLibreAudit.tsx` (`__couper`, `__reseauKo`).
+> - 5 : délai de garde de 45 s sur « le prof réfléchit » ; ensuite la main revient à l'élève, avec une bannière.
+
 1. **Un élève sans l'accès Maths voit des questions de physique, de chimie et de SVT refusées** (SH:3762).
    `_detect_subject` cherche des mots-clés par sous-chaîne, et le gagnant compte même si une matière autorisée
    correspond aussi. Reproduit :

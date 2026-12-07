@@ -163,13 +163,15 @@ export class WebSocketService {
     }
   }
 
-  sendJson(data: object): void {
+  /** Envoie un message ; renvoie false s'il n'est PAS parti (socket fermée), pour que la page puisse le garder. */
+  sendJson(data: object): boolean {
     if (this.ws?.readyState === WebSocket.OPEN) {
       console.log('[WebSocket] Sending message:', data);
       this.ws.send(JSON.stringify(data));
-    } else {
-      console.error('[WebSocket] Cannot send - not connected. ReadyState:', this.ws?.readyState);
+      return true;
     }
+    console.error('[WebSocket] Cannot send - not connected. ReadyState:', this.ws?.readyState);
+    return false;
   }
 
   sendAudio(audioBlob: Blob): void {
