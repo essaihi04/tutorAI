@@ -43,6 +43,26 @@ for _i, _m in enumerate(["deux", "trois", "quatre", "cinq", "six", "sept", "huit
 _ANNEE_MOTS = re.compile(r"deux[ -]mille[ -](" + "|".join(sorted((re.escape(k) for k in _UNITES), key=len, reverse=True))
                          + r")\b")
 _ANNEE_CHIFFRES = re.compile(r"(?<!\d)(20[0-2]\d)(?!\d)")
+# 07/12/2026 (prod) : « ألفين وستة وعشرين », « الفين و تسعطاش » — l'année dite en darija.
+_AR_UNITES = {"واحد": 1, "جوج": 2, "زوج": 2, "اثنين": 2, "ثنين": 2, "تلاتة": 3, "ثلاثة": 3, "تلاثة": 3,
+              "ربعة": 4, "أربعة": 4, "اربعة": 4, "خمسة": 5, "ستة": 6, "سبعة": 7, "تمنية": 8, "ثمانية": 8,
+              "تسعة": 9, "تسعود": 9}
+_AR_DIZAINES = {"عشرة": 10, "حداش": 11, "طناش": 12, "تناش": 12, "تلطاش": 13, "ربعطاش": 14, "خمسطاش": 15,
+                "سطاش": 16, "سبعطاش": 17, "تمنطاش": 18, "تسعطاش": 19}
+_ALFIN = r"(?:ألفين|الفين|إلفين|ألفان)\s*و\s*"
+_ANNEE_AR = re.compile(
+    _ALFIN + r"(?:(?P<u>" + "|".join(_AR_UNITES) + r")\s*و\s*عشرين|(?P<v>عشرين)|(?P<d>" + "|".join(_AR_DIZAINES) + r"))")
+
+
+def _annee_darija(texte: str) -> int | None:
+    m = _ANNEE_AR.search(texte or "")
+    if not m:
+        return None
+    if m.group("u"):
+        return 2020 + _AR_UNITES[m.group("u")]
+    if m.group("v"):
+        return 2020
+    return 2000 + _AR_DIZAINES[m.group("d")]
 _RATTRAPAGE = re.compile(r"rattrap|استدراك|ستدراك|الدورة الاستدراكية")
 _NORMALE = re.compile(r"\bnormale?s?\b|العادية|عادية|الدورة العادية")
 _PARTIE_1 = re.compile(r"premi[eè]re? partie|partie (1|une|un)\b|part 1|restitution|\bqcm\b|vrai[ -]ou[ -]faux|"
@@ -64,11 +84,31 @@ def annee_session_partie(texte: str) -> dict:
         m = _ANNEE_MOTS.search(t)
         if m:
             annee = 2000 + _UNITES[m.group(1)]
+        else:
+            annee = _annee_darija(texte)
     session = "Rattrapage" if _RATTRAPAGE.search(t) or _RATTRAPAGE.search(brut) else (
         "Normale" if _NORMALE.search(t) or _NORMALE.search(brut) else None)
     partie = "part1" if (_PARTIE_1.search(t) or _PARTIE_1.search(brut)) else (
         "part2" if (_PARTIE_2.search(t) or _PARTIE_2.search(brut)) else None)
     return {"annee": annee, "session": session, "partie": partie}
+
+
+_ANNEE_MOTS_I = re.compile(_ANNEE_MOTS.pattern, re.IGNORECASE)
+_SESSION_I = re.compile(r"\b(?:session\s+)?(?:normale?s?|rattrapage)\b|الدورة العادية|الدورة الاستدراكية|العادية|"
+                        r"استدراك\w*", re.IGNORECASE)
+
+
+def sans_annee_session(texte: str) -> str:
+    """La phrase sans l'année ni la session (« deux mille vingt-six, normale », « 2026 rattrapage »).
+
+    07/12/2026 (prod, l'utilisateur) : « dans l'examen de deux mille vingt-six, normal » pendant les limites ouvrait le
+    cours de chimie « transformations dans les DEUX sens » — le « deux » de l'année, rapproché comme une notion — puis
+    un examen de physique. Une année ou une session ne désigne aucune notion : on les retire avant tout rapprochement."""
+    t = _ANNEE_MOTS_I.sub(" ", texte or "")
+    t = _ANNEE_CHIFFRES.sub(" ", t)
+    t = _ANNEE_AR.sub(" ", t)
+    t = _SESSION_I.sub(" ", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 # ── la fiche ───────────────────────────────────────────────────────────────────────────────────────────────────

@@ -1802,6 +1802,12 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setProcessing(true, data.stage);
     });
 
+    // (07/12/2026, prod) La phrase entendue ne s'adressait pas au prof (une voix de la pièce) : aucun tour ne part.
+    wsService.on('parole_ignoree', (data) => {
+      setProcessing(false);
+      console.log(`[Micro] phrase écartée (${data?.raison || '?'}) : ${String(data?.text || '').slice(0, 80)}`);
+    });
+
     wsService.on('phase_changed', (data) => {
       setPhase(data.phase);
     });
@@ -1870,7 +1876,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     // Clear context suggestions as soon as the AI starts a new turn
-    wsService.on('processing', () => {
+    wsService.on('processing', (data) => {
+      // (07/12/2026, prod) « stt » : une prise du micro ouvert, peut-être une voix de la pièce que le serveur
+      // écartera (parole_ignoree) ; la carte de réponse et le plan ne partent qu'au vrai nouveau tour (« llm »).
+      if (data?.stage === 'stt') return;
       setContextSuggestions([]);
       setCarteReponse(null);
       setPlanMatiere(null);

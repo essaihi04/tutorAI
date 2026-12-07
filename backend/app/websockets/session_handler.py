@@ -1676,6 +1676,10 @@ class SessionHandler:
 
         text_parts = []
         for key in ["lesson_title", "chapter_title", "objective", "scenario"]:
+            if key == "objective" and self.session_mode == "libre":
+                # 07/12/2026 (prod) : l'objectif du mode libre énumère TOUTES les matières (« physique, chimie, svt,
+                # mathematiques… ») : la détection lisait la consigne et répondait SVT à chaque tour.
+                continue
             value = ctx.get(key)
             if isinstance(value, str) and value.strip():
                 text_parts.append(value.lower())
@@ -1696,6 +1700,38 @@ class SessionHandler:
 
         _safe_log(f"[SubjectDetect] infer_from_context result: best_subject={best_subject}")
         return best_subject
+
+    def _matiere_de_la_conversation(self, reponse_du_tour: str = "") -> Optional[str]:
+        """La matière dont on parlait AVANT ce tour (mode libre), au nom de la banque d'examens, ou None.
+
+        La compétence du tour d'abord (son chapitre dit sa matière, Physique ≠ Chimie), puis celle que le profil
+        proposait, puis les derniers messages du tuteur — sans la réponse de ce tour, qui peut s'être égarée."""
+        try:
+            from app.services.examens_cablage import cablage
+            cab = cablage()
+            for comp in (getattr(self, "_competence_du_tour", None), getattr(self, "_profil_seulement", None),
+                         (getattr(self, "_dernier_visuel_libre", None) or {}).get("comp")):
+                if isinstance(comp, dict) and comp.get("deck_id") and cab:
+                    sujet = cab.sujet_du_chapitre(str(comp["deck_id"]))
+                    if sujet:
+                        return sujet
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[SubjectDetect] matière de la compétence non lue : {e}")
+        reponse = (reponse_du_tour or "").strip()
+        vus = 0
+        for msg in reversed(self.conversation_history or []):
+            if not isinstance(msg, dict) or msg.get("role") != "assistant":
+                continue
+            texte = str(msg.get("content") or "")
+            if reponse and texte.strip() == reponse:
+                continue
+            sujet = self._detect_subject_from_text(texte[:600])
+            if sujet:
+                return sujet
+            vus += 1
+            if vus >= 3:
+                break
+        return None
 
     def _try_fix_ui_json(self, s: str):
         try:
@@ -2250,6 +2286,8 @@ class SessionHandler:
                     choisis = [it] + list(choisis)
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
             self._banque_proposes = [c["id"] for c in choisis]
+            libre_journal.retenir_offre_banque(str(self.student_id), self._derniere_demande(),
+                                               self._banque_proposes)
             if not choisis and demande:
                 banque.noter_manque(demande, matiere)
             return banque.bloc_prompt(choisis, methode)
@@ -3113,7 +3151,10 @@ class SessionHandler:
         """La demande de l'élève ; venue du panneau d'examen, la question affichée s'y ajoute (05/12/2026 : « comment
         résoudre la question 1… la méthode », pour une question sur les ondes sonores, préparait les équations
         avec ln — les mots « résoudre » et « méthode »)."""
-        demande = self._derniere_demande()
+        from app.services import sujets_national
+        # 07/12/2026 (prod) : « deux mille vingt-six » rapprochait le cours « dans les deux sens » ; l'année et la
+        # session ne sont pas des notions (l'examen les lit ailleurs, sur la phrase entière).
+        demande = sujets_national.sans_annee_session(self._derniere_demande())
         v = getattr(self, "current_exam_view", None)
         if getattr(self, "_tour_exam_context", False) and isinstance(v, dict):
             # 05/12/2026 : la question affichée SEULE (+ les notions de son explication préparée) ; le thème et le nom
@@ -3218,6 +3259,8 @@ class SessionHandler:
                 # (04/12/2026) La préparation du tour (demande, compétence, cours, cadre, méthode qui marche), puis
                 # la banque : les deux en dernier, juste avant que le modèle écrive.
                 preparation = self._bloc_preparation()
+                # 07/12/2026 : première moitié du journal (la demande), la banque y ajoute ses figures plus bas
+                libre_journal.retenir_offre_banque(str(self.student_id), self._derniere_demande())
                 # 07/12/2026 : le tour de changement de matière n'explique rien (le plan s'ouvre au tableau) : ni banque
                 # de figures ni d'exercices, et son propre rappel final à la place de « figure, idée, question »
                 plan_du_tour = getattr(self, "_plan_a_envoyer", None)
@@ -3921,6 +3964,24 @@ class SessionHandler:
 
         _safe_log(f"[STT] Transcript: {transcript[:100]}")
         _safe_log(f"[Appel] transcription à {int((time.time() - self._t_entree) * 1000)} ms de l'audio reçu")
+
+        # (07/12/2026, prod) Micro ouvert : la famille, la télé passent aussi. Une prise WAV (écoute continue ; un
+        # clic sur le micro envoie du webm et n'est jamais écarté) qui ne s'adresse ni au cours ni au prof ne fait
+        # pas répondre le tuteur : il répondait « ما وصلاتنيش الجملة » à « ماما ماما ماما », tour après tour.
+        if self.session_mode in ("libre", "explain"):
+            try:
+                from app.services import parole_adressee
+                secondes = parole_adressee.secondes_du_wav(audio_bytes)
+                if secondes:
+                    adressee, raison = parole_adressee.juger(transcript, secondes)
+                    if not adressee:
+                        self._paroles_ecartees = getattr(self, "_paroles_ecartees", 0) + 1
+                        _safe_log(f"[Micro] phrase écartée ({raison}, {secondes:.1f} s) : {transcript[:80]}")
+                        await self.websocket.send_json({"type": "parole_ignoree", "text": transcript,
+                                                        "raison": raison})
+                        return
+            except Exception as e:  # noqa: BLE001 — le filtre ne bloque jamais l'élève
+                _safe_log(f"[Micro] filtre non appliqué : {e}")
 
         # Send transcription to frontend
         await self.websocket.send_json({
@@ -6721,17 +6782,23 @@ RÈGLES :
             surface = getattr(self, "_last_resource_surface", None)
             if banque_ouverte:
                 # la figure de la banque est partie : ce n'est pas une promesse non tenue
-                envois.append({"action": "show_media"})
+                envois.append({"action": "show_media",
+                               "banque_id": (getattr(self, "_dernier_visuel_libre", None) or {}).get("id")})
             if suppress_media and surface:
                 envois.append({
                     "action": "show_media" if surface == "media" else "show_board"
                 })
 
+            # la figure du tour d'avant, si la page n'a pas été vidée pour une nouvelle notion
+            sur_l_ecran = None
+            if not banque_ouverte and not getattr(self, "_sujet_change", False):
+                sur_l_ecran = (getattr(self, "_dernier_visuel_libre", None) or {}).get("id")
             libre_journal.noter_tour(
                 str(self.student_id),
                 ai_response,
                 envois,
                 mode=self.session_mode,
+                deja_a_l_ecran=sur_l_ecran,
             )
             tour_journalise = True
 
@@ -7969,6 +8036,14 @@ RÈGLES :
                     if subject_hint:
                         subject_from_user = True
                         _safe_log(f"[SubjectDetect] force_fallback query='{search_query[:60]}' -> {subject_hint}")
+                # ── 07/12/2026 (prod, l'utilisateur) : « l'examen de 2026 normale » pendant les limites ouvrait la
+                # physique — la réponse du tuteur, égarée par le « deux » de l'année, disait « la physique ». La phrase
+                # ne nomme pas de matière : c'est celle de la conversation en cours, avant la réponse de ce tour.
+                if not subject_hint and self.session_mode in ("libre", "explain"):
+                    subject_hint = self._matiere_de_la_conversation(ai_response)
+                    if subject_hint:
+                        subject_from_user = True
+                        _safe_log(f"[SubjectDetect] force_fallback conversation -> {subject_hint}")
                 # ── Try the AI's announcement text too — it often says 'en SVT' / 'en Physique' ──
                 if not subject_hint and ai_response:
                     subject_hint = self._detect_subject_from_text(ai_response[-600:])
@@ -7997,6 +8072,21 @@ RÈGLES :
                 open_exam_id_fb = None
                 if isinstance(self.current_exam_view, dict):
                     open_exam_id_fb = self.current_exam_view.get("exam_id") or None
+                # 07/12/2026 (prod) : l'année et la session dites (« deux mille vingt-six, normal ») — comme avec la
+                # balise ; sans elles, le secours ouvrait « Physique-Chimie 2024 Rattrapage ».
+                cible_fb: dict = {}
+                try:
+                    from app.services import sujets_national
+                    _v = sujets_national.annee_session_partie(student_text or "")
+                    if _v["annee"]:
+                        cible_fb["annee"] = _v["annee"]
+                        cible_fb["session"] = _v["session"]
+                    if _v["partie"]:
+                        cible_fb["part_filter"] = _v["partie"]
+                    if cible_fb:
+                        _safe_log(f"[AI Commands] Force exam fallback : sujet visé {cible_fb}")
+                except Exception as _ex:  # noqa: BLE001
+                    _safe_log(f"[AI Commands] Force exam fallback : année/session non lues : {_ex}")
                 exercises = exam_bank.search_full_exercises(
                     query=search_query,
                     subject=subject_hint,
@@ -8004,6 +8094,7 @@ RÈGLES :
                     exclude_exam_id=open_exam_id_fb,
                     student_level=student_level,
                     conversation_context=conv_context if conv_context else None,
+                    **cible_fb,
                 )
                 if not exercises and conv_context:
                     _safe_log(f"[AI Commands] Force exam fallback: 0 with lesson filter, retrying WITHOUT conversation_context (keeping subject='{subject_hint}')")
@@ -8014,10 +8105,16 @@ RÈGLES :
                         exclude_exam_id=open_exam_id_fb,
                         student_level=student_level,
                         conversation_context=None,
+                        **cible_fb,
                     )
+                if cible_fb.get("annee") and not exercises:
+                    # l'année demandée n'existe pas dans cette matière : on le dit plutôt que d'ouvrir une autre année
+                    _safe_log(f"[AI Commands] Force exam fallback : aucun exercice {cible_fb} en {subject_hint} — "
+                              "pas d'autre année à la place")
+                    subject_from_user = True
                 # Try single-question search WITH subject before dropping subject
                 single_qs = None
-                if not exercises and subject_hint:
+                if not exercises and subject_hint and not cible_fb.get("annee"):
                     _safe_log(f"[AI Commands] Force exam fallback: no full exercises, trying single-question search with subject='{subject_hint}'")
                     single_qs = exam_bank.search_exercises(
                         query=search_query,

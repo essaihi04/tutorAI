@@ -38,3 +38,33 @@ def test_recherche_par_annee_session_partie():
     assert r and r[0]["exam_id"] == "svt_2026_normale" and "restitution" in r[0]["part_name"].lower()
     r = exam_bank.search_full_exercises("", subject="Mathematiques", annee=2026, session="Rattrapage")
     assert r and r[0]["exam_id"] == "mathematiques_2026_rattrapage"
+
+
+def test_annee_dite_en_darija_et_retiree_avant_le_rapprochement():
+    """07/12/2026 (prod) : « deux mille vingt-six » ouvrait le cours « dans les deux sens », puis la physique."""
+    from app.services import fiche_libre, sujets_national as s
+    assert s.annee_session_partie("دير ليا exercice ديال ألفين وستة وعشرين.")["annee"] == 2026
+    assert s.annee_session_partie("الفين و تسعطاش الدورة العادية") == {"annee": 2019, "session": "Normale",
+                                                                    "partie": None}
+    demande = s.sans_annee_session("dans l'examen de deux mille vingt-six, normal.")
+    assert "deux" not in demande
+    assert fiche_libre.trouver(demande, "", "") is None
+
+
+def test_l_examen_demande_sans_matiere_suit_la_conversation():
+    """« l'examen de 2026 normale » pendant les limites : les maths, pas la physique de la réponse égarée."""
+    from app.websockets.session_handler import SessionHandler
+    h = SessionHandler.__new__(SessionHandler)
+    h._competence_du_tour = None
+    h._profil_seulement = None
+    h._dernier_visuel_libre = None
+    reponse_egaree = "هادي فـ la physique، فـ le cours Transformations chimiques s'effectuant dans les deux sens."
+    h.conversation_history = [
+        {"role": "user", "content": "بداو بال math، شرح ليا les limites."},
+        {"role": "assistant", "content": "مزيان، نرجعو لـ calcul des limites مع les limites logarithmiques."},
+        {"role": "user", "content": "dans l'examen de deux mille vingt-six, normal."},
+        {"role": "assistant", "content": reponse_egaree},
+    ]
+    assert h._matiere_de_la_conversation(reponse_egaree) == "Mathématiques"
+    h._competence_du_tour = {"deck_id": "phys_ch6_dipole_RC", "id": "C1"}
+    assert h._matiere_de_la_conversation(reponse_egaree) == "Physique"

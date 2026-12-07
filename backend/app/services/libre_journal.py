@@ -88,7 +88,9 @@ _ANNONCE = re.compile(
     r"(?:tableau|schema|schéma|figure|scene|scène|simulation)"
     r"|j(?:e vais|'ai)\s+(?:te\s+)?(?:montrer|dessiner|ecrire|écrire|tracer|lancer)"
     r"|je\s+lance\s+(?:la\s+|une\s+)?(?:scene|scène|simulation)"
-    r"|(?:شوف|كتبت ليك|غادي نرسم|غادي نكتب|رسمت ليك)",
+    # 07/12/2026 (prod) : « شوف » seul, pas dans un mot — « فرحان نشوفك » (content de te voir) passait pour une
+    # promesse de figure, et le repli de la banque ouvrait une scène au bonjour.
+    r"|(?<![ء-ي])شوفي?(?![ء-ي])|كتبت ليك|غادي نرسم|غادي نكتب|رسمت ليك",
     re.IGNORECASE,
 )
 
@@ -144,12 +146,37 @@ def retenir_offre(
     )
 
 
+def retenir_offre_banque(
+    session: str,
+    demande: str,
+    figures: list[str] | None = None,
+    exercices: list[str] | None = None,
+) -> None:
+    """Mode libre depuis le 04/12/2026 : l'offre est celle de la BANQUE (services/banque.py).
+
+    `retenir_offre` n'était plus appelé que par l'ancien chemin des schémas, que le mode libre n'emprunte plus :
+    du 05/12 au 07/12, 491 tours sur 491 avaient une demande et une offre vides, et « ressource ignorée » ne
+    pouvait plus jamais sortir. Appelé une première fois sans figure (la demande seule), puis par la banque."""
+    figures = [str(f) for f in figures or [] if f]
+    exercices = [str(e) for e in exercices or [] if e]
+    offre = {"banque": figures[:8], "exercices": exercices[:4]}
+    with _verrou:
+        if len(_offres) >= _MAX_OFFRES:
+            for vieille in list(_offres)[: _MAX_OFFRES // 2]:
+                _offres.pop(vieille, None)
+        _offres[session] = {"demande": (demande or "")[:200], "offre": offre}
+    if figures or exercices:
+        _tracer(f"[Libre] OFFRE   : {', '.join(figures + exercices)} | demande={(demande or '')[:70]!r}")
+
+
 def _lire_envoi(actions: list[dict[str, Any]] | None) -> dict[str, Any]:
     """Ce qui part vraiment à l'écran, lu depuis les actions déjà décodées."""
     schemas: list[str] = []
     presets: list[str] = []
     moteurs: list[str] = []
     gestes: list[str] = []
+    banque: list[str] = []
+    pilotees: list[str] = []
 
     for action in actions or []:
         if not isinstance(action, dict):
@@ -157,6 +184,14 @@ def _lire_envoi(actions: list[dict[str, Any]] | None) -> dict[str, Any]:
         nom = str(action.get("action") or "").strip().lower()
         if nom:
             gestes.append(nom)
+        # la figure de la banque ouverte à ce tour (07/12/2026 : le journal écrivait « ENVOI : rien » devant une
+        # scène bien ouverte)
+        figure = action.get("banque_id")
+        if isinstance(figure, str) and figure.strip():
+            banque.append(figure.strip())
+        # la simulation déjà à l'écran, pilotée par le tuteur (« control ») : l'élève la voit bouger
+        if str(action.get("type") or "").strip().lower() == "simulation":
+            pilotees.append(nom or "control")
         identifiant = action.get("schema_id") or action.get("schemaId")
         if isinstance(identifiant, str) and identifiant.strip():
             schemas.append(identifiant.strip())
@@ -192,6 +227,8 @@ def _lire_envoi(actions: list[dict[str, Any]] | None) -> dict[str, Any]:
         "presets": sorted(set(presets)),
         "moteurs": sorted(set(moteurs)),
         "gestes": sorted(set(gestes)),
+        "banque": sorted(set(banque)),
+        "simulation_pilotee": sorted(set(pilotees)),
     }
 
 
@@ -210,6 +247,7 @@ def noter_tour(
     reponse: str,
     actions: list[dict[str, Any]] | None,
     mode: str = "libre",
+    deja_a_l_ecran: str | None = None,
 ) -> dict[str, Any] | None:
     """Referme le tour : rapproche l'offre de l'envoi et écrit la ligne.
 
@@ -228,6 +266,7 @@ def noter_tour(
             or offre.get("presets")
             or offre.get("modeles_3d")
             or offre.get("simulations")
+            or offre.get("banque")
         )
         # « Avoir agi » n'est pas « avoir montré quelque chose ».
         #
@@ -250,6 +289,8 @@ def noter_tour(
             envoi["schemas"]
             or envoi["presets"]
             or envoi["moteurs"]
+            or envoi["banque"]
+            or envoi["simulation_pilotee"]
             or (set(envoi["gestes"]) & _GESTES_QUI_MONTRENT)
         )
         inconnus = _identifiants_inconnus(envoi)
@@ -260,10 +301,13 @@ def noter_tour(
             "demande": (attendu or {}).get("demande", ""),
             "offre": offre,
             "envoi": envoi,
+            "deja_a_l_ecran": deja_a_l_ecran or None,
             # Les trois défauts, calculés ici pour que le fichier se lise sans
             # avoir à refaire le raisonnement à chaque relecture.
             "ressource_ignoree": avait and not a_envoye,
-            "promesse_non_tenue": bool(_ANNONCE.search(reponse or "")) and not a_envoye,
+            # « شوف la scène اللي قدامك » quand la scène est déjà là n'est pas une promesse : elle est tenue.
+            "promesse_non_tenue": (bool(_ANNONCE.search(reponse or "")) and not a_envoye
+                                   and not deja_a_l_ecran),
             "identifiants_inconnus": inconnus,
         }
 
@@ -276,7 +320,8 @@ def noter_tour(
             )
             if present
         ]
-        vu = ", ".join(envoi["schemas"] + envoi["presets"] + envoi["moteurs"]) or "rien"
+        vu = ", ".join(envoi["schemas"] + envoi["presets"] + envoi["moteurs"] + envoi["banque"]
+                       + [f"simulation {g}" for g in envoi["simulation_pilotee"]]) or "rien"
         _tracer(
             f"[Libre] ENVOI   : {vu}"
             f" | gestes={', '.join(envoi['gestes']) or 'aucun'}"
