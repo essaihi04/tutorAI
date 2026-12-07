@@ -45,8 +45,9 @@ class SpeechNormalizerTests(unittest.TestCase):
 
     def test_mot_de_classe_est_traduit_article_colle(self):
         spoken = normalize_for_speech(
-            "ركزو مع التمرين الأول اللي جا ف الامتحان الوطني.", "mixed"
+            "ركزو مع التمرين اللي جا ف الامتحان الوطني.", "mixed"
         )
+        # (07/12/2026) sans « الأول » : un nom suivi de son adjectif reste en arabe (test_parole_darija)
         self.assertIn("l'exercice", spoken)
         # L'article reste COLLÉ : c'est la seule forme que le corpus
         # d'entraînement emploie (12 528 mots en « ال » collé contre 72 isolés).
@@ -501,10 +502,11 @@ def test_les_mots_simples_du_chat_se_disent_en_francais():
         "mixed",
     )
 
-    for attendu in ("écris", "la réponse", "le cahier", "calcule", "l'exercice", "ensuite", "l'exemple"):
+    for attendu in ("écris", "la réponse", "le cahier", "calcule", "l'exercice", "l'exemple"):
         assert attendu in parle, (attendu, parle)
-    for arabe in ("الجواب", "الكراس", "التمرين", "من بعد"):
+    for arabe in ("الجواب", "الكراس", "التمرين"):
         assert arabe not in parle, (arabe, parle)
+    assert "من بعد" in parle and "ensuite" not in parle      # 07/12/2026 : la darija reste en darija
 
 
 def test_le_lexique_simple_couvre_le_materiel_les_fractions_et_les_nombres():
@@ -514,7 +516,7 @@ def test_le_lexique_simple_couvre_le_materiel_les_fractions_et_les_nombres():
     )
 
     for attendu in (
-        "le nombre", "le cahier", "ici", "fractions", "le numérateur",
+        "le nombre", "le cahier", "fractions", "le numérateur",
         "un", "le dénominateur", "trois",
     ):
         assert attendu in parle, (attendu, parle)

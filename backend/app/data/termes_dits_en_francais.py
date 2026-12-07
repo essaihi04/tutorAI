@@ -380,7 +380,8 @@ _MOTS_SIMPLES_DU_CHAT: dict[str, str] = {
     "خطوة": "l'étape",
     "احسب": "calcule",
     "اكتب": "écris",
-    "من بعد": "ensuite",
+    # « من بعد » → « ensuite » retiré le 07/12/2026 : la règle du mode libre (04/12) veut « من بعد » dit en darija,
+    # jamais « ensuite » au milieu d'une phrase en darija.
     # Matériel et vocabulaire de classe.
     "الورقة": "la feuille",
     "ورقة": "la feuille",
@@ -444,9 +445,9 @@ _MOTS_SIMPLES_DU_CHAT: dict[str, str] = {
     "خمسين بالمئة": "cinquante pour cent",
     "خمسون بالمئة": "cinquante pour cent",
     # Transitions et nombres très fréquents dans les explications orales.
-    "هنا": "ici",
+    # « هنا » → « ici » et « إذن » → « donc » retirés le 07/12/2026 (l'utilisateur : « éliminer ici dans les
+    # paroles, le changer en هنا » ; le mode libre dit إذن, jamais « donc ») : ces mots restent en darija.
     "الآن": "maintenant",
-    "إذن": "donc",
     "خطوة بخطوة": "étape par étape",
     "صفر": "zéro",
     "واحد": "un",

@@ -309,6 +309,26 @@ def _termes_en_francais() -> tuple[re.Pattern[str], dict[str, str], frozenset[st
     return motif, noyaux, frozenset(nues)
 
 
+#: (07/12/2026, l'utilisateur) « il ne doit pas mélanger arabe et français dans deux mots successifs, par exemple le
+#: nom et son adjectif » : « التمرين الأول » devenait « l'exercice الأول ». Un nom suivi de son adjectif arabe reste
+#: en arabe, tout le groupe.
+_ADJECTIFS_ARABES = frozenset((
+    "ساهل ساهلة صعيب صعيبة كبير كبيرة صغير صغيرة جديد جديدة مهم مهمة مزيان مزيانة واضح واضحة كامل كاملة "
+    "أول أولى ثاني ثانية تالت تالتة ثالث ثالثة أخير أخيرة لاخر لاخرة آخر أخرى خاوي خاوية صحيح صحيحة غالط غالطة "
+    "طويل طويلة قصير قصيرة عالي عالية ثابت ثابتة").split())
+_MOT_ARABE_SUIVANT = re.compile(rf"\s+([{_LETTRE_ARABE}]+)")
+
+
+def _suivi_d_un_adjectif(m: "re.Match[str]") -> bool:
+    s = _MOT_ARABE_SUIVANT.match(m.string, m.end())
+    if not s:
+        return False
+    mot = s.group(1)
+    if m.group("terme").startswith("ال") and mot.startswith("ال") and len(mot) > 3:
+        return True                      # « السؤال الثاني », « الطريقة الساهلة » : accord de l'article
+    return mot in _ADJECTIFS_ARABES or (mot.startswith("ال") and mot[2:] in _ADJECTIFS_ARABES)
+
+
 def _dire_les_termes_en_francais(text: str) -> str:
     """Remplace la terminologie scientifique arabe par son nom français."""
     if not _ARABIC_RE.search(text):
@@ -319,6 +339,8 @@ def _dire_les_termes_en_francais(text: str) -> str:
         lien = m.group("lien") or ""
         terme = m.group("terme")
         if lien in _CLITIQUES_ADVERBIAUX and terme in formes_nues:
+            return m.group(0)
+        if _suivi_d_un_adjectif(m):
             return m.group(0)
         # « واحد le brassage », « واحد السؤال » : ici واحد est l'article « un », pas le nombre.
         # Le prof le dit ainsi (corpus v4) ; « un le brassage » ne veut rien dire.
@@ -1139,6 +1161,25 @@ def _replace_math_symbols(text: str, lang: str) -> str:
     return text
 
 
+#: (07/12/2026, l'utilisateur) « éliminer ici dans les paroles, le changer en هنا » : dans une phrase en darija,
+#: « ici » se dit « هنا ». Une phrase toute en français (la réponse à écrire au bac) le garde.
+_ICI_RE = re.compile(r"(?:\b(?:d['’]|par )ici\b|\bici\b)", re.IGNORECASE)
+_PROPOSITION_RE = re.compile(r"[^.!?؟،,;:\n]+[.!?؟،,;:\n]*")
+
+
+def _ici_en_darija(text: str) -> str:
+    if "ici" not in text.lower():
+        return text
+
+    def prop(m: "re.Match[str]") -> str:
+        p = m.group(0)
+        if not _ARABIC_RE.search(p):
+            return p
+        return _ICI_RE.sub(lambda x: "هنا" if x.group(0).lower() == "ici" else "من هنا", p)
+
+    return _PROPOSITION_RE.sub(prop, text)
+
+
 def normalize_for_speech(text: str, language: str = "fr") -> str:
     """Return a speakable copy of ``text`` for Academy and cloud TTS engines."""
     if not text:
@@ -1156,6 +1197,7 @@ def normalize_for_speech(text: str, language: str = "fr") -> str:
     # toutes échouer silencieusement.
     text = _retirer_tachkil(text)
     text = _separer_ecritures(text)
+    text = _ici_en_darija(text)
     # Avant que l'article ne soit détaché : la table connaît « الأكسجين »,
     # pas « ال أكسجين ».
     text = _dire_les_termes_en_francais(text)
