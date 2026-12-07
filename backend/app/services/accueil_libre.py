@@ -4,7 +4,8 @@ Demande de l'utilisateur : « les questions dans l'accueil du mode libre : les m
 pour l'élève, soit dans le mode cours, soit exercice, soit examen, soit autre ». Avant : quatre boutons fixes
 (« Explique-moi le tétanos »…), les mêmes pour tout le monde.
 
-Quatre sources, rien d'inventé :
+Cinq sources, rien d'inventé :
+  - « rappel » (07/12/2026) : les rappels espacés dus de la mémoire longue (services/memoire_libre.py), en tête ;
   - « examen » : les questions du national notées sous la moitié (table `exam_attempts`), reliées à leur compétence
     du programme par le câblage des examens (data/examens_cablage.json) ;
   - « exercice » : les exercices de la partie Exercices à revoir ou moyens (services/resultats_exercices.py) ;
@@ -125,12 +126,28 @@ def _depuis_cours(student_id: str) -> list[dict]:
     return out
 
 
+def _depuis_rappels(student_id: str) -> list[dict]:
+    """(07/12/2026) Les rappels espacés dus (J+1, J+3, J+7…) : une question rapide pour ne pas oublier, en tête."""
+    try:
+        from app.services import memoire_libre
+        from app.services.subject_access_service import canonical_subject_key, subject_access_service
+        try:   # seulement les matières de son accès (toutes si l'accès n'est pas géré)
+            noms = subject_access_service.get_context_for_student_id(student_id).get("subject_names") or []
+            cles = {canonical_subject_key(n) for n in noms if n}
+        except Exception:  # noqa: BLE001
+            cles = set()
+        return [memoire_libre.suggestion_rappel(r) for r in memoire_libre.souvenirs(student_id, cles)["rappels"]]
+    except Exception:  # noqa: BLE001 — sans suivi ni cours : pas de rappel
+        return []
+
+
 def suggestions(student_id: str, sources: Optional[dict[str, list[dict]]] = None) -> list[dict[str, Any]]:
-    """Au plus quatre propositions : une par source de lacunes d'abord, puis on complète, puis « autre »."""
+    """Au plus quatre propositions : une par source de lacunes d'abord (le rappel dû en tête), puis on complète,
+    puis « autre »."""
     if sources is None:
-        sources = {"examen": _depuis_examens(student_id), "exercice": _depuis_exercices(student_id),
-                   "cours": _depuis_cours(student_id)}
-    files = [list(sources.get(k) or []) for k in ("examen", "exercice", "cours")]
+        sources = {"rappel": _depuis_rappels(student_id), "examen": _depuis_examens(student_id),
+                   "exercice": _depuis_exercices(student_id), "cours": _depuis_cours(student_id)}
+    files = [list(sources.get(k) or []) for k in ("rappel", "examen", "exercice", "cours")]
     out: list[dict] = []
     vues: set[str] = set()
 

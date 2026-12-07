@@ -86,6 +86,24 @@ fichier ignoré par git. Tests : `test_securite_eleve.py` (dont des questions de
 - qui lit le journal des signaux, à quelle fréquence, et que fait-on d'un signal de danger (prévenir l'établissement,
   les parents ?) — c'est une décision humaine et juridique, pas technique.
 
+## Mémoire et réexplication (ajoutées le 07/12/2026)
+
+`backend/app/services/memoire_libre.py` fait le pont entre le mode libre et la mémoire longue du mode cours, sans
+nouvelle donnée (tout vient du suivi des acquis, où les réponses du mode libre sont déjà notées).
+
+- **Le salut se souvient** : UN souvenir précis, proposé et jamais imposé — la notion ratée ou « pas comprise » la plus
+  récente (moins de 3 semaines), sinon le premier rappel dû ; après plusieurs jours d'absence, accueil sans reproche.
+  Le salut cite aussi les vraies matières de l'élève (avant : « Math, Physique, Chimie, SVT » pour tous).
+- **Rappels espacés en mode libre** : le bouton « 🔁 Rappel » passe en tête de l'accueil (seulement dans les matières
+  de l'élève) ; le tuteur pose la question du cours telle quelle, sans réexpliquer avant, et la réponse jugée fait
+  monter ou redescendre la notion sur l'échelle J+1, J+3, J+7, J+21, comme un rappel du mode cours.
+- **« ما فهمتش » dit librement** (tapé ou au micro, en darija, français ou arabe) compte comme le bouton « Pas
+  compris », s'il ne nomme pas une autre notion. **Cycle de reprise** sur la même notion : 1) une autre entrée et une
+  autre figure, 2) un exemple chiffré pas à pas et une question jumelle, 3) l'essentiel en deux phrases, une phrase au
+  cahier, et on y revient demain. L'échec est noté même sans figure, pour que la séance suivante y revienne.
+
+Tests : `test_memoire_libre.py`.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture
@@ -130,7 +148,7 @@ fichier ignoré par git. Tests : `test_securite_eleve.py` (dont des questions de
 | Scénario | État | Où | Tests |
 |---|---|---|---|
 | Boutons Compris / Pas compris | ✅ | SH:2431 | test_retour_comprehension |
-| « ما فهمتش » tapé ou dit | ⚠️ guidé par le prompt seulement, non enregistré ; le cycle `reexplication` (question jumelle) n'existe qu'en mode cours | skill_professeur.py:100 | test_session_mode_handler |
+| « ما فهمتش » tapé ou dit | ✅ comme le bouton, avec un cycle de reprise en 3 étapes, noté au suivi | retour_comprehension.py | test_memoire_libre |
 
 ### 6. Figures, « Suite », changement de mode
 | Scénario | État | Où | Tests |
@@ -157,7 +175,7 @@ fichier ignoré par git. Tests : `test_securite_eleve.py` (dont des questions de
 | Insultes, triche (sujet en cours d'examen), détresse | ✅ voir « Sécurité des élèves » | securite_eleve.py | test_securite_eleve |
 | Coupure du réseau | ❌ bug 4 | websocket.ts | aucun |
 | Fin de séance | ❌ bug 2 ; aucune confirmation (un seul tap sur ← termine) ; pas de bilan pour l'élève | LS:2301 | aucun |
-| Mémoire d'une séance à l'autre | ⚠️ suivi_acquis oui ; `memoire_longue` et la répétition espacée ne sont pas branchées au mode libre | SH:2268 | test_suivi_acquis |
+| Mémoire d'une séance à l'autre | ✅ salut qui se souvient, rappels espacés en mode libre | memoire_libre.py | test_memoire_libre |
 | Petit écran / mobile | ⚠️ la barre du haut (3 langues, boutons, « Terminer ») passe sur deux lignes en portrait | LS:2420 | aucun |
 
 ## Ordre de travail proposé

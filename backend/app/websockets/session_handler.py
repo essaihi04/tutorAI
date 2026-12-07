@@ -2450,16 +2450,30 @@ class SessionHandler:
         dans le suivi avec la méthode de la dernière figure montrée, et le tour garde la compétence."""
         try:
             from app.services import retour_comprehension, suivi_acquis
-            retour = retour_comprehension.lire(texte)
+            # (07/12/2026) « ما فهمتش » tapé ou dit compte comme le bouton, s'il ne nomme pas une autre notion
+            retour = retour_comprehension.lire(texte) or retour_comprehension.lire_libre(texte)
             self._retour_comprehension = retour
             if not retour:
                 return None
             comp = getattr(self, "_competence_du_tour", None)
             vu = getattr(self, "_dernier_visuel_libre", None) or {}
             meme = comp and (vu.get("comp") or {}).get("deck_id") == comp.get("deck_id")
+            # Cycle de reprise : combien de fois de suite CETTE notion n'est pas comprise (autre entrée, puis exemple
+            # chiffré, puis l'essentiel au cahier et un rappel demain — retour_comprehension.consigne).
+            cycles = self.__dict__.setdefault("_cycles_reprise", {})
+            cle = f"{comp.get('deck_id')}/{comp.get('id')}" if comp else ""
+            if retour == "pas_compris":
+                cycles[cle] = cycles.get(cle, 0) + 1
+                self._cycle_reprise = cycles[cle]
+            else:
+                cycles.pop(cle, None)
+                self._cycle_reprise = 0
             if comp and vu.get("methode") and meme:
                 suivi_acquis.enregistrer(str(self.student_id), retour_comprehension.evenement(
                     comp, vu["methode"], retour == "compris"))
+            elif comp and retour == "pas_compris":
+                # sans figure de cette notion : l'échec est noté quand même, pour que la séance suivante y revienne
+                suivi_acquis.enregistrer(str(self.student_id), retour_comprehension.evenement(comp, "aucun", False))
             _safe_log(f"[Retour élève] {retour} — {comp['id'] if comp else 'aucune compétence'}"
                       f" ; méthode jugée : {vu.get('methode') if meme else '-'} ({vu.get('id') if meme else '-'})")
             return retour
@@ -2634,7 +2648,8 @@ class SessionHandler:
             if retour:
                 from app.services import retour_comprehension
                 vu = getattr(self, "_dernier_visuel_libre", None) or {}
-                return bloc + retour_comprehension.consigne(retour, vu.get("methode", ""), (etat or {}).get("methode"))
+                return bloc + retour_comprehension.consigne(retour, vu.get("methode", ""), (etat or {}).get("methode"),
+                                                            cycle=max(1, getattr(self, "_cycle_reprise", 1) or 1))
             return bloc + ("" if comp_examen else self._ligne_national(demande))
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Préparation] non construite : {e}")
@@ -2736,6 +2751,40 @@ class SessionHandler:
                 "programme : ne dis jamais qu'elle est hors programme, explique-la. Si l'élève demande un exercice "
                 "du bac là-dessus, émets <exam_exercise>" + notions + "</exam_exercise>.")
 
+    def _noter_rappel_libre(self, evaluation: str) -> None:
+        """Le rappel espacé posé en mode libre (services/memoire_libre.py) : sa réponse jugée fait monter ou redescendre
+        la compétence sur l'échelle J+1, J+3, J+7, J+21, comme un rappel du mode cours. Premier essai juste → marche
+        suivante ; faux puis juste → même marche ; faux deux fois → retour à J+1."""
+        r = getattr(self, "_rappel_en_cours", None)
+        if not r:
+            return
+        try:
+            from app.services import memoire_libre, memoire_longue, suivi_acquis
+            if not r.get("posee"):            # le tour qui POSE la question ne juge rien
+                r["posee"] = True
+                return
+            r["tours"] = r.get("tours", 0) + 1
+            if evaluation not in ("correct", "partiel", "faux"):
+                if r["tours"] >= memoire_libre.TOURS_MAX_RAPPEL:
+                    _safe_log(f"[Rappel libre] abandonné sans réponse : {r['competence_id']}")
+                    self._rappel_en_cours = None
+                return
+            juste = evaluation == "correct"
+            if r.get("premier") is None and not juste:
+                r["premier"] = False           # on attend le second essai
+                return
+            e = (memoire_libre.evenement_rappel(r, True) if r.get("premier") is None
+                 else memoire_libre.evenement_rappel(r, False, juste))
+            sid = str(self.student_id)
+            e = memoire_longue.enrichir_rappel(suivi_acquis.lire(sid), e)
+            suivi_acquis.enregistrer(sid, e)
+            _safe_log(f"[Rappel libre] {r['competence_id']} : marche {e.get('marche')} → {e.get('marche_apres')}, "
+                      f"prochaine {e.get('prochaine')}")
+            self._rappel_en_cours = None
+        except Exception as exc:  # noqa: BLE001
+            _safe_log(f"[Rappel libre] non noté : {exc}")
+            self._rappel_en_cours = None
+
     def _noter_reponse_libre(self, evaluation: str, ai_response: str, texte_affiche: str, student_text: str) -> None:
         """Mode libre : la réponse jugée entre dans le suivi des acquis, avec la méthode qui l'a précédée. C'est
         ce qui apprend au tuteur, de séance en séance, avec quelle méthode CET élève comprend."""
@@ -2747,6 +2796,8 @@ class SessionHandler:
                     q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
                     q["tentative"], q["numero"]))
                 _safe_log(f"[Acquis libre] {q['comp']['id']} : {evaluation} (essai {q['tentative']}, {q['visuel']})")
+                if evaluation == "correct":
+                    self.__dict__.setdefault("_cycles_reprise", {}).pop(f"{q['comp'].get('deck_id')}/{q['comp'].get('id')}", None)
                 if evaluation == "correct" or q["tentative"] >= 2:
                     self._question_libre = q = None
                 else:
@@ -3752,6 +3803,40 @@ class SessionHandler:
             return "عذرًا، لم أتمكن من الإجابة الآن. أعد صياغة سؤالك من فضلك."
         return "سمح ليا، ما قدرتش نجاوبك دابا. عاود قول ليا السؤال ديالك بطريقة أخرى ؟"
 
+    def _bloc_memoire_ouverture(self) -> str:
+        """La consigne de mémoire du salut du mode libre (un souvenir précis, proposé)."""
+        try:
+            from app.services import memoire_libre
+            return memoire_libre.bloc_ouverture(self._souvenirs(frais=True))
+        except Exception as exc:  # noqa: BLE001
+            _safe_log(f"[Mémoire libre] ouverture sans souvenir : {exc}")
+            return ""
+
+    def _souvenirs(self, frais: bool = False) -> dict:
+        """Ce que le tuteur sait de l'élève d'une séance à l'autre (services/memoire_libre.py), lu une fois par séance."""
+        if frais or getattr(self, "_souvenirs_eleve", None) is None:
+            try:
+                from app.services import memoire_libre
+                self._souvenirs_eleve = memoire_libre.souvenirs(str(self.student_id),
+                                                                getattr(self, "allowed_subject_keys", None) or ())
+            except Exception as exc:  # noqa: BLE001
+                _safe_log(f"[Mémoire libre] souvenirs non lus : {exc}")
+                self._souvenirs_eleve = {}
+        return self._souvenirs_eleve or {}
+
+    def _rappel_demande(self, student_text: str) -> str:
+        """L'élève a choisi un rappel (bouton « Rappel » de l'accueil) : la consigne du tour, et le rappel suivi."""
+        from app.services import memoire_libre
+        if not (student_text or "").strip().lower().startswith(memoire_libre.PREFIXE_RAPPEL[:10].lower()):
+            return ""
+        r = (memoire_libre.rappel_demande(student_text, self._souvenirs().get("rappels"))
+             or memoire_libre.rappel_demande(student_text, self._souvenirs(frais=True).get("rappels")))
+        if not r:
+            return ""
+        self._rappel_en_cours = {**r, "posee": False, "tours": 0, "premier": None}
+        _safe_log(f"[Rappel libre] posé : {r['competence_id']} ({r['cours_id']}), marche {r['marche']}")
+        return memoire_libre.consigne_rappel(r)
+
     async def _securite_du_tour(self, student_text: str, exam_context: bool = False) -> bool:
         """Sécurité de l'élève (audit du mode libre, 07/12/2026). Renvoie True si le tour s'arrête là.
 
@@ -3841,6 +3926,7 @@ class SessionHandler:
             self._dernier_texte_libre = student_text
         if await self._securite_du_tour(student_text, exam_context):
             return
+        self._consigne_rappel = self._rappel_demande(student_text) if self.session_mode == "libre" and not exam_context else ""
         if await self._porte_des_matieres(student_text, exam_context):
             return
 
@@ -4214,6 +4300,8 @@ RÈGLES:
             system_prompt += "\n" + self._consigne_securite + "\n"
         if getattr(self, "_eleve_fragile", False):
             system_prompt += "\n" + _sec.CONSIGNE_APRES_DANGER + "\n"
+        if getattr(self, "_consigne_rappel", ""):
+            system_prompt += self._consigne_rappel + "\n"
         # La langue du message de l'élève décide de celle de l'oral (choix du
         # 2026-10-25) : darija écrite → réponse en darija, notions en français.
         texte_langue = student_text
@@ -4424,6 +4512,7 @@ RÈGLES:
         if self.session_mode == "libre":
             self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
                                       student_text)
+            self._noter_rappel_libre(evaluation_declaree)
             if evaluation_declaree in ("correct", "partiel", "faux") and not getattr(self, "_tour_aide_question", False):
                 self._noter_question_examen(evaluation_declaree)
             self._controler_annees(ai_response)
@@ -5239,8 +5328,10 @@ But : l'élève observe et agit avant de lire l'explication."""
                     "consolidation": f"Félicite l'élève par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), en une phrase, écris OUVRIR_SIMULATION puis demande une synthèse très courte. Ne recopie pas la forme latine.",
                     "libre": (
                         f"Salue l'étudiant par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), "
-                        "et dis-lui qu'il peut poser n'importe quelle question sur les matières du BAC "
-                        "(Math, Physique, Chimie, SVT). Ne recopie pas la forme latine. Sois bref, 1-2 phrases max, chaleureux et encourageant."
+                        "et dis-lui qu'il peut poser n'importe quelle question sur ses matières ("
+                        + (", ".join(getattr(self, "allowed_subject_names", None) or []) or "les maths, la physique, la chimie, la SVT")
+                        + "). Ne recopie pas la forme latine. Sois bref, 1-2 phrases max, chaleureux et encourageant."
+                        + (self._bloc_memoire_ouverture() if self.current_phase == "libre" else "")
                     ),
                 }
                 opening_user_msg = opening_prompt.get(self.current_phase, lesson_plan_opening)

@@ -3335,10 +3335,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                           className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
                           {s.source !== 'autre' && (
                             <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
-                              s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
+                              s.source === 'rappel' ? 'bg-violet-400/20 text-violet-200'
+                                : s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
                                 : s.source === 'exercice' ? 'bg-amber-400/20 text-amber-200'
                                   : 'bg-sky-400/20 text-sky-200'}`}>
-                              {s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
+                              {s.source === 'rappel' ? '🔁 Rappel' : s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
                             </span>
                           )}
                           {s.label}
