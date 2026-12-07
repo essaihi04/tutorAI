@@ -32,6 +32,48 @@ def est_bouton_suite(texte: Optional[str]) -> bool:
     return bool(texte and _SUITE.match(texte))
 
 
+#: (07/12/2026, prod) L'élève avait fermé l'examen de chimie, ouvert celui de SVT, puis dit à la voix « عاود شرح ليا
+#: la question un ف l'examen » : le tuteur a réexpliqué la question 1 de CHIMIE. Une demande parlée n'était rattachée
+#: à aucune question (seuls les boutons du panneau l'étaient) : le modèle prenait celle de l'historique.
+_NUMEROS = {
+    "1": 1, "un": 1, "une": 1, "premiere": 1, "première": 1, "اللولة": 1, "لولة": 1, "الأول": 1, "الاول": 1, "الأولى": 1, "الاولى": 1,
+    "2": 2, "deux": 2, "deuxième": 2, "deuxieme": 2, "الثانية": 2, "التانية": 2, "الثاني": 2, "التاني": 2, "الثانيه": 2, "جوج": 2,
+    "3": 3, "trois": 3, "troisième": 3, "troisieme": 3, "التالتة": 3, "الثالثة": 3, "التالت": 3, "الثالث": 3, "تلاتة": 3,
+    "4": 4, "quatre": 4, "quatrième": 4, "الرابعة": 4, "ربعة": 4,
+    "5": 5, "cinq": 5, "cinquième": 5, "الخامسة": 5, "خمسة": 5,
+    "6": 6, "six": 6, "sixième": 6, "السادسة": 6, "ستة": 6,
+    "7": 7, "sept": 7, "السابعة": 7, "8": 8, "huit": 8, "الثامنة": 8,
+    "9": 9, "neuf": 9, "10": 10, "dix": 10, "11": 11, "onze": 11, "12": 12, "douze": 12,
+}
+_QUESTION_N = re.compile(r"(?:question|السؤال|سؤال)\s*(?:n°|numéro|numero|رقم)?\s*([\w\u0600-\u06FF]+)", re.IGNORECASE)
+_QUESTION = re.compile(r"\bquestion\b|السؤال|سؤال", re.IGNORECASE)
+_EXAMEN = re.compile(r"exam|امتحان|national|\bbac\b", re.IGNORECASE)
+_SA_QUESTION = re.compile(r"question\s+(?:ديالك|ديالي|dyalek|dyali)|(?:ta|ma|votre)\s+question|سؤالك|سؤالي",
+                          re.IGNORECASE)
+_FERMER = re.compile(r"(?:ferm\w*|clos\w*|سد\w*|نسدو|سدي|خرج\w*\s+من)[^.?!؟]{0,25}?(?:l'?\s*examen|exam|امتحان)|"
+                     r"(?:l'?\s*examen|exam|امتحان)[^.?!؟]{0,15}?(?:ferm\w*|مسدود)", re.IGNORECASE)
+
+
+def numero_de_question(texte: Optional[str]) -> Optional[int]:
+    for m in _QUESTION_N.finditer(texte or ""):
+        n = _NUMEROS.get(m.group(1).lower())
+        if n:
+            return n
+    return None
+
+
+def parle_d_une_question_d_examen(texte: Optional[str]) -> bool:
+    """« explique la question deux », « عاود شرح ليا la question un ف l'examen » ; pas « ta question »."""
+    if not texte or not _QUESTION.search(texte) or _SA_QUESTION.search(texte):
+        return False
+    return numero_de_question(texte) is not None or bool(_EXAMEN.search(texte))
+
+
+def est_fermeture_examen(texte: Optional[str]) -> bool:
+    """« fermé l'examen », « نسدو l'examen » : fermer, jamais ouvrir un autre examen (07/12/2026, prod)."""
+    return bool(texte and _FERMER.search(texte))
+
+
 def _cle_examen(ex: dict) -> str:
     return f"{ex.get('exam_id', '')}|{ex.get('exercise_name') or ''}|{ex.get('part_name') or ''}"
 
@@ -152,6 +194,32 @@ class MemoireSeance:
     def dernier_examen(self) -> Optional[dict]:
         return self.examens[-1] if self.examens else None
 
+    def vue_question(self, n: Optional[int] = None, cle: Optional[str] = None) -> Optional[dict]:
+        """La vue (comme celle du panneau) de la question n (1..) de l'examen `cle`, ou du dernier examen ouvert ;
+        sans numéro : la question où l'élève en est."""
+        e = (self.examen(cle) if cle else None) or self.dernier_examen()
+        if not e or not e.get("exercises"):
+            return None
+        ex = e["exercises"][0]
+        qs = ex.get("questions") or []
+        if not qs:
+            return None
+        i = (n - 1) if isinstance(n, int) and 1 <= n <= len(qs) else min(e["question"], len(qs) - 1)
+        q = qs[i]
+        return {
+            "exam_id": ex.get("exam_id"), "subject": ex.get("subject"), "year": ex.get("year"),
+            "session": ex.get("session"), "exam_title": ex.get("exam_label"),
+            "exercise_name": ex.get("exercise_name") or "", "part_name": ex.get("part_name") or "",
+            "topic": ex.get("topic") or "",
+            "exercise_context": "\n\n".join(x for x in (ex.get("exercise_context") or "", q.get("intro_partie") or "")
+                                             if x)[:1500],
+            "question_index": q.get("question_index"), "question_number": i + 1, "question_total": len(qs),
+            "question_content": str(q.get("content") or "")[:1500],
+            "question_correction": str(q.get("correction") or "")[:1500],
+            "question_points": q.get("points") or 0, "question_type": q.get("type") or "open",
+            "previous_questions": [str(x.get("content") or "")[:200] for x in qs[:i]],
+        }
+
     def message_reouverture(self) -> Optional[dict]:
         """Le message `exam_exercise` qui rouvre le dernier examen, à la question où l'élève en était."""
         e = self.dernier_examen()
@@ -191,6 +259,10 @@ class MemoireSeance:
             lignes.append(f"- Déjà expliqué : {q}")
         if rouvert:
             e = self.dernier_examen()
+            autres = [x["libelle"] for x in self.examens[:-1] if x["libelle"] != e["libelle"]]
+            if autres:
+                lignes.append(f"\nL'examen ouvert est « {e['libelle']} » ; les autres ({' ; '.join(autres[-3:])}) sont "
+                              "FERMÉS : n'en parle pas, ne prends pas leurs questions.")
             lignes.append(f"\nL'élève demande de REVENIR à l'examen : « {e['libelle']} » vient d'être ROUVERT à la "
                           f"question {e['question'] + 1}. N'émets AUCUNE balise <exam_exercise> ni <exercice> : "
                           "reprends là où vous en étiez, en une ou deux phrases. Une question déjà répondue n'est "

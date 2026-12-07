@@ -128,11 +128,33 @@ export function containsArabic(s: string): boolean {
  * sync proved impossible (LiveBoard's copy had lost the bare-LaTeX auto-wrap
  * and rendered `\mathcal{D}_f` as literal text).
  */
+/** (07/12/2026, l'utilisateur : « la règle est un sur l'autre, pas une barre, comme dans le cahier ») Formule écrite
+ * en clair par le tuteur, sans $…$ : « K_A = produits / réactif acide » s'affichait avec la barre « / » et le « _ ».
+ * Une ligne « X = A / B » devient une fraction empilée ; « K_A » un vrai indice. */
+function formuleEnClair(texte: string): string {
+  if (/\$|\\[a-zA-Z]/.test(texte)) return texte;
+  const enLatex = (s: string): string => {
+    const t = s.trim().replace(/^\((.*)\)$/, '$1').trim();
+    if (/^[A-Za-z0-9_{}^+\-\s.,·×]+$/.test(t) && !/[A-Za-z]{4,}/.test(t)) {
+      return t.replace(/([A-Za-z])_([A-Za-z0-9]+)/g, '$1_{$2}');
+    }
+    return `\\text{${t.replace(/[{}\\]/g, '')}}`;
+  };
+  const m = texte.match(/^(.*?)((?:[A-Za-z][A-Za-z0-9]*(?:_\{?[A-Za-z0-9]+\}?)?|\[[^\]]+\]))\s*=\s*([^=/]+?)\s*\/\s*([^=/]+?)\s*([.;]?)$/);
+  if (m && m[3].trim() && m[4].trim()) {
+    const [, avant, gauche, haut, bas, fin] = m;
+    return `${avant}$${enLatex(gauche)} = \\dfrac{${enLatex(haut)}}{${enLatex(bas)}}$${fin}`;
+  }
+  // indices seuls : « K_A », « Q_r », « pK_a »
+  return texte.replace(/(^|[\s(])((?:p)?[A-Za-z])_([A-Za-z0-9]{1,3})(?=$|[\s),.;:])/g, (_x, d, l, i) => `${d}$${l}_{${i}}$`);
+}
+
 export function renderMixedContent(text: string): string {
   if (!text || typeof text !== 'string') return '';
   
   // Strip leftover markdown bold/italic markers
   let cleaned = text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1');
+  cleaned = formuleEnClair(cleaned);
   
   // First convert \(...\) to $...$ and \[...\] to $$...$$ for uniform handling
   cleaned = cleaned.replace(/\\\((.+?)\\\)/g, (_, m) => `$${m}$`);

@@ -2323,7 +2323,18 @@ class SessionHandler:
         self._examen_rouvert_ce_tour = False
         if not memoire_seance.est_retour_examen(texte):
             return
-        msg = self._memoire().message_reouverture()
+        mem = self._memoire()
+        n = memoire_seance.numero_de_question(texte)
+        e = mem.dernier_examen()
+        if e and n and 1 <= n <= max(e["total"], 1):
+            e["question"] = n - 1           # « عاود شرح ليا la question un ف l'examen » : celle-là, même faite
+            msg = mem.message_reouverture() if (n not in (mem.faites.get(e["cle"]) or {})) else None
+            if msg is None:
+                exercises = [dict(x) for x in e["exercises"]]
+                exercises[0]["question_depart"] = n - 1
+                msg = {"type": "exam_exercise", "exercises": exercises, "query": e["query"], "reouverture": True}
+        else:
+            msg = mem.message_reouverture()
         if not msg:
             return
         await self.websocket.send_json({"type": "hide_whiteboard"})
@@ -2332,6 +2343,49 @@ class SessionHandler:
         self._examen_rouvert_ce_tour = True
         e = self._memoire().dernier_examen()
         _safe_log(f"[Mémoire] examen rouvert : {e['libelle']} à la question {e['question'] + 1}")
+        vue = self._memoire().vue_question(e["question"] + 1)
+        if vue:
+            # le tour parle de CETTE question : son énoncé va au modèle (bloc « examen affiché »), pas celle de
+            # l'historique (07/12/2026, prod : la question 1 de chimie réexpliquée pour l'examen de SVT)
+            self.current_exam_view = vue
+            self._tour_exam_context = True
+
+    def _question_d_examen_parlee(self, texte: str) -> None:
+        """(07/12/2026, prod) « explique la question deux » à la voix : la question de l'examen ouvert (ou du dernier
+        examen), comme un clic dans le panneau. Avant, seul le panneau rattachait la demande à une question."""
+        from app.services import memoire_seance
+        if getattr(self, "_examen_rouvert_ce_tour", False) or not memoire_seance.parle_d_une_question_d_examen(texte):
+            return
+        mem = self._memoire()
+        n = memoire_seance.numero_de_question(texte)
+        v = self.current_exam_view if isinstance(self.current_exam_view, dict) and self.current_exam_view.get("exam_id") \
+            else None
+        if v and (n is None or n == v.get("question_number")):
+            vue = v
+        else:
+            vue = mem.vue_question(n, memoire_seance.cle_de_vue(v) if v else None)
+        if not vue:
+            return
+        self.current_exam_view = vue
+        self._tour_exam_context = True
+        mem.vue(vue)
+        _safe_log(f"[Mémoire] question d'examen parlée : {vue.get('subject')} {vue.get('year')} {vue.get('session')} "
+                  f"— question {vue.get('question_number')}")
+
+    async def _fermer_examen_demande(self, texte: str) -> bool:
+        """« fermé l'examen », « نسدو l'examen » : le panneau se ferme ; aucun autre examen ne s'ouvre (07/12/2026,
+        prod : « fermé l'examen وعاد نبداو درس جديد » ouvrait l'examen de SVT 2019)."""
+        from app.services import memoire_seance
+        if not memoire_seance.est_fermeture_examen(texte) or memoire_seance.est_retour_examen(texte):
+            return False
+        self.current_exam_view = None
+        self._examen_competence = None
+        try:
+            await self.websocket.send_json({"type": "fermer_examen"})
+        except Exception:  # noqa: BLE001
+            pass
+        _safe_log("[Mémoire] examen fermé à la demande de l'élève")
+        return True
 
     async def _fermer_examen_passe(self, exam_context: bool) -> None:
         """Nouvelle notion, nouvelle page (05/12/2026, demande de l'utilisateur).
@@ -3697,7 +3751,12 @@ class SessionHandler:
             self._memoire().question_expliquee(self.current_exam_view)
         if self.session_mode == "libre" and not exam_context:
             self._noter_retour_comprehension(student_text)
-            await self._rouvrir_examen_si_demande(student_text)
+            self._fermeture_examen_ce_tour = await self._fermer_examen_demande(student_text)
+            if not self._fermeture_examen_ce_tour:
+                await self._rouvrir_examen_si_demande(student_text)
+                self._question_d_examen_parlee(student_text)
+        else:
+            self._fermeture_examen_ce_tour = False
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
         if self.session_mode == "libre" and self.allowed_subject_keys:
@@ -3750,7 +3809,8 @@ class SessionHandler:
                              "entraîne", "entraine", "évaluation", "evaluation",
                              "teste moi", "tester", "exercice svt", "exercice physique",
                              "exercice chimie", "exercice math"]
-            is_exam_request = any(kw in student_lower for kw in exam_keywords)
+            is_exam_request = any(kw in student_lower for kw in exam_keywords) and not getattr(
+                self, "_fermeture_examen_ce_tour", False)
         else:
             _safe_log(f"[Exam Context] Follow-up question from exam panel, skipping exam search. AI free to use whiteboard/media.")
         
@@ -4367,7 +4427,8 @@ RÈGLES:
             student_text=student_text,
             suppress_whiteboard=exam_sent or course_player_question,
             exam_context=exam_context,
-            force_exam_panel=(not course_player_question and (decision.get("primary_mode") == "exam" or resource_type_for_suggestion == "exam")),
+            force_exam_panel=(not course_player_question and not getattr(self, "_fermeture_examen_ce_tour", False)
+                              and (decision.get("primary_mode") == "exam" or resource_type_for_suggestion == "exam")),
             question_sans_reponse=tableau_vend_la_meche,
         )
 

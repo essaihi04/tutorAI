@@ -645,7 +645,7 @@ en français simple ; le tableau ne porte que ce qui doit être RECOPIÉ, en
 français.
 
 Steps disponibles (joués dans l'ordre) :
-- {"action":"write","line":{"type":"title|subtitle|text|math|step|box|note|tip|warning|separator","content":"...","color":"blue"}}  → écrit une ligne progressivement (LaTeX $...$ supporté)
+- {"action":"write","line":{"type":"title|subtitle|text|math|step|box|note|tip|warning|separator","content":"...","color":"blue"}}  → écrit une ligne progressivement (LaTeX $...$ supporté). Formule = comme au cahier : fraction TOUJOURS empilée $\\dfrac{haut}{bas}$, JAMAIS « / » ; indices et espèces en LaTeX ($K_A = \\dfrac{[C_3H_7COO^-]\\,[H_3O^+]}{[C_3H_7COOH]}$), jamais « K_A = produits / réactifs ».
   • `content` est écrit à l'écran : EN FRANÇAIS, court (≤ 8 mots).
   • `say` est facultatif et n'est PAS prononcé — l'explication de cette ligne
     doit se trouver dans ton texte de chat, en français simple.
