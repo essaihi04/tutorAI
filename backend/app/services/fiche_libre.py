@@ -198,7 +198,8 @@ _CHANGEMENT_DE_SUJET = re.compile(
 #: « الاس بي تي », « الفيزيك », « الماط ». Non reconnue, la demande passait pour vague et le tuteur repartait du
 #: profil (les suites numériques), avec sa figure, alors qu'il parlait de SVT.
 _MATIERES_NOMMEES = (
-    ("svt", re.compile(r"\bsvt\b|[اإ]س ?[فبڤ]ي ?تي|علوم الحياة|الحياة والأرض|\bbiolog", re.I)),
+    ("svt", re.compile(r"\bsvt\b|[اإ]س ?[فبڤ]ي ?تي|(?<![\u0621-\u064A])[اإ]?س ?[فڤ]ي ?تي?(?![\u0621-\u064A])|"
+                       r"علوم الحياة|الحياة والأرض|\bbiolog", re.I)),
     ("maths", re.compile(r"\bmaths?\b|math[ée]matiques?|الرياضيات|رياضيات|الماط|ماط(?![\u0621-\u064A])|الماث|الماتش",
                          re.I)),
     ("pc", re.compile(r"\bphysiques?\b|\bchimie\b|\bpc\b|فيزيك|فيزياء|الكيمياء|كيمياء|شيمي", re.I)),

@@ -2159,6 +2159,8 @@ class SessionHandler:
 
     def _bloc_banque(self) -> str:
         """Les quelques figures de la banque les plus proches de la question, proposées au tuteur."""
+        if getattr(self, "_profil_seulement", None) and not getattr(self, "_competence_du_tour", None):
+            return ""  # 07/12/2026 : demande sans sujet, le profil ne fait que proposer : rien à montrer ce tour
         try:
             from app.services import banque
             demande = self._demande_a_rapprocher()
@@ -2210,6 +2212,8 @@ class SessionHandler:
     def _bloc_banque_exercices(self) -> str:
         """06/12/2026 : les exercices de la banque (partie Exercices) proposés au tuteur pour CE tour. Il n'en invente
         plus : il choisit (<exercice>ID</exercice>) ou ouvre un vrai sujet du national (<exam_exercise>)."""
+        if getattr(self, "_profil_seulement", None) and not getattr(self, "_competence_du_tour", None):
+            return ""  # 07/12/2026 : demande sans sujet, le profil ne fait que proposer : rien à montrer ce tour
         try:
             from app.services import banque, banque_exercices, fiche_libre, suivi_acquis
             demande = self._derniere_demande()
@@ -2373,6 +2377,7 @@ class SessionHandler:
     def _bloc_preparation(self) -> str:
         """Mode libre : ce que le tuteur doit savoir avant de répondre (services/fiche_libre.py)."""
         self._sujet_change = False
+        self._profil_seulement = None
         try:
             from app.services import banque, fiche_libre, suivi_acquis
             # la question d'examen affichée d'abord : son explication préparée nourrit la demande à rapprocher
@@ -2451,7 +2456,17 @@ class SessionHandler:
                     # 07/12/2026 (prod) : « دوز ليا ال SVT » prenait la compétence de maths du profil
                     comp = fiche_libre.premiere_de_la_matiere(matiere, str(self.briefing))
                 if comp:
-                    _safe_log(f"[Préparation] demande vague : compétence prise au profil ({comp['id']})")
+                    # 07/12/2026 (prod, l'utilisateur : « pourquoi il donne toujours la diapo des suites ») : « آه »
+                    # faisait des suites (en tête du profil) le sujet du tour, avec leurs scènes. Le profil PROPOSE ;
+                    # le cours ne devient le sujet que si l'élève accepte au tour suivant.
+                    cle = f"{comp['deck_id']}/{comp['id']}"
+                    if getattr(self, "_profil_propose", "") == cle:
+                        _safe_log(f"[Préparation] demande vague après la proposition : compétence du profil ({cle})")
+                    else:
+                        self._profil_propose = cle
+                        self._profil_seulement = comp
+                        _safe_log(f"[Préparation] demande vague : le profil propose {cle}, rien n'est ouvert")
+                        comp = None
             if ((getattr(self, "_retour_comprehension", None) or getattr(self, "_bouton_suite", False))
                     and getattr(self, "_competence_du_tour", None)):
                 # bouton « compris / pas compris » : la phrase ne parle d'aucune notion, on reste sur celle du tour
@@ -2499,6 +2514,13 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            propose = self._profil_seulement
+            if propose and not comp:
+                return bloc + (
+                    f"\n── DEMANDE SANS SUJET : l'élève n'a nommé ni matière ni notion. Son suivi met en tête « "
+                    f"{propose['label']} » (cours « {propose['deck_titre']} »). Ce tour : propose-le en UNE phrase, ou "
+                    "demande quelle matière ou quel cours il veut (« بغيتي نكملو ف … ولا تختار مادة أخرى؟ ») ; "
+                    "N'EXPLIQUE RIEN, aucune figure, aucun <montrer>, aucun tableau. ──")
             if self._plan_a_envoyer:
                 return bloc + "\n" + plan_matiere.bloc_prompt(self._plan_a_envoyer)
             bloc += self._bloc_carte_national(comp, demande, comp_examen, sans_cours)
@@ -2639,6 +2661,9 @@ class SessionHandler:
             ident = it["id"]
         if not it:
             _safe_log(f"[Banque] identifiant inconnu : {ident!r}")
+            return False
+        if getattr(self, "_profil_seulement", None) and not getattr(self, "_competence_du_tour", None):
+            _safe_log(f"[Banque] refusé : {ident} — demande sans sujet, le profil ne fait que proposer")
             return False
         dite = getattr(self, "_matiere_dite", "")
         if dite and it.get("matiere") and it["matiere"] != dite:

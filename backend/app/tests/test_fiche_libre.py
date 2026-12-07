@@ -132,3 +132,7 @@ def test_matiere_nommee_en_lettres_arabes():
     assert fiche_libre.matiere_nommee("الماتش") == "maths"
     assert fiche_libre.matiere_nommee("شرح ليا la glycolyse") == ""
     assert fiche_libre.matiere_nommee("مطاط") == ""
+    # prod 07/12 (après déploiement) : « SVT » transcrit d'un bloc
+    assert fiche_libre.matiere_nommee("الدواب سفيت") == "svt"
+    assert fiche_libre.matiere_nommee("نبداو اسفيتي") == "svt"
+    assert fiche_libre.matiere_nommee("تسفيتي الدار") == ""
