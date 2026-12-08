@@ -2750,16 +2750,17 @@ class SessionHandler:
             # plan en tête pour le finir ». Compétence réussie, ou « passe à autre chose » sans rien nommer : la
             # suivante du plan du cours devient le sujet (services/plan_du_cours.py).
             from app.services import plan_du_cours
-            if (precedente_tour and not comp_examen and not getattr(self, "_tour_exam_context", False)
+            if ((precedente_tour or getattr(self, "_a_suivre", None)) and not comp_examen
+                    and not getattr(self, "_tour_exam_context", False)
                     and not choisie and not self._plan_a_envoyer and not sans_cours
                     and not fiche_libre.matiere_nommee(demande) and plan_du_cours.veut_avancer(demande)):
                 nomme_rien = comp is None or not (
                     (fiche_libre._mots_utiles(demande) - fiche_libre._NOMS_DE_MATIERES) & comp["_mots"])
                 a_suivre = getattr(self, "_a_suivre", None)
-                if fiche_libre._CHANGEMENT_DE_SUJET.search(demande) and nomme_rien:
+                if precedente_tour and fiche_libre._CHANGEMENT_DE_SUJET.search(demande) and nomme_rien:
                     a_suivre = plan_du_cours.suivante(precedente_tour, getattr(self, "_plan_fermees", set()))
                 if a_suivre and nomme_rien:
-                    _safe_log(f"[Plan du cours] suite : {plan_du_cours.cle(precedente_tour)} → "
+                    _safe_log(f"[Plan du cours] suite : {plan_du_cours.cle(precedente_tour) or 'séance précédente'} → "
                               f"{plan_du_cours.cle(a_suivre)} (« {demande[:40]} »)")
                     comp = a_suivre
                     self._profil_seulement = None
@@ -2811,6 +2812,8 @@ class SessionHandler:
                 plan_txt = plan_du_cours.bloc_prompt(comp, getattr(self, "_plan_fermees", set()), precedente_tour)
                 if plan_txt:
                     bloc += "\n" + plan_txt
+                bloc += self._noter_notion_et_rappeler(comp)
+                self._envoyer_plan_du_cours(comp)
                 self._transition_attendue = bool(precedente_tour and plan_du_cours.cle(precedente_tour)
                                                  != plan_du_cours.cle(comp))
             else:
@@ -2978,6 +2981,46 @@ class SessionHandler:
         except Exception:  # noqa: BLE001
             return ""
 
+    def _noter_notion_et_rappeler(self, comp: dict) -> str:
+        """(08/12/2026) La notion travaillée est gardée dans la mémoire de l'élève (une fois par séance) ; au premier
+        tour sur un cours, le rappel de la dernière séance libre sur ce cours (services/seances_libres.py)."""
+        try:
+            from app.services import plan_du_cours, seances_libres, suivi_acquis
+            cle = plan_du_cours.cle(comp)
+            notees = self.__dict__.setdefault("_notions_notees", set())
+            if cle and cle not in notees:
+                notees.add(cle)
+                suivi_acquis.enregistrer(str(self.student_id), seances_libres.evenement_notion(comp))
+            rappeles = self.__dict__.setdefault("_cours_rappeles", set())
+            deck = str(comp.get("deck_id") or "")
+            if not deck or deck in rappeles:
+                return ""
+            rappeles.add(deck)
+            souvenir = seances_libres.derniere_sur_le_cours(
+                suivi_acquis.lire(str(self.student_id)), deck,
+                seances_libres.avant_cette_seance(_journal_de(self).debut))
+            if souvenir:
+                _safe_log(f"[Mémoire libre] rappel de la dernière séance sur {deck} ({souvenir['jour']}) : "
+                          f"{souvenir['labels']}")
+            texte = seances_libres.bloc_prompt(souvenir, comp)
+            return "\n" + texte if texte else ""
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Mémoire libre] notion non notée : {ex}")
+            return ""
+
+    def _envoyer_plan_du_cours(self, comp: Optional[dict]) -> None:
+        """(08/12/2026, l'utilisateur : « le suivi du plan comme le cours ») La page montre le plan du cours en cours :
+        notions faites, en cours, à venir."""
+        if not comp or not getattr(self, "websocket", None):
+            return
+        try:
+            from app.services import plan_du_cours
+            etat = plan_du_cours.etat(comp, getattr(self, "_plan_fermees", set()))
+            if etat:
+                asyncio.create_task(self.websocket.send_json({"type": "plan_du_cours", **etat}))
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Plan du cours] non envoyé : {ex}")
+
     def _avancer_le_plan(self, evaluation: str, reponse: str) -> None:
         """(08/12/2026) Le plan du cours avance : une compétence réussie est fermée, la suivante attend que l'élève
         accepte (« آه », « واخا »). Le journal note une transition oubliée au changement de sujet."""
@@ -2995,6 +3038,7 @@ class SessionHandler:
             self._a_suivre = plan_du_cours.suivante(comp, fermees)
             _safe_log(f"[Plan du cours] {plan_du_cours.cle(comp)} réussie ; suivante : "
                       f"{plan_du_cours.cle(self._a_suivre) or 'fin du cours'}")
+            self._envoyer_plan_du_cours(comp)
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Plan du cours] non avancé : {ex}")
 
@@ -4237,6 +4281,10 @@ class SessionHandler:
         bilan = journal.bilan()
         try:
             from app.services import suivi_acquis
+            if not journal.vide:
+                # 08/12/2026 : le bilan est gardé dans la mémoire de l'élève, pour y revenir (seances_libres.py)
+                from app.services import seances_libres
+                suivi_acquis.enregistrer(str(self.student_id), seances_libres.evenement_bilan(bilan))
             suivi_acquis.enregistrer(str(self.student_id), {"evenement": "seance_fin", "type": "libre",
                                                              "duree_s": round(time.time() - journal.debut)})
         except Exception as exc:  # noqa: BLE001
@@ -4249,7 +4297,16 @@ class SessionHandler:
         """La consigne de mémoire du salut du mode libre (un souvenir précis, proposé)."""
         try:
             from app.services import memoire_libre
-            return memoire_libre.bloc_ouverture(self._souvenirs(frais=True))
+            souvenirs = self._souvenirs(frais=True)
+            # 08/12/2026 (l'utilisateur : « le mode libre ne part pas toujours de zéro, il suit une continuité ») :
+            # le plan du cours sait ce qui est déjà réussi, et la suite de la dernière séance attend un « آه ».
+            self._plan_fermees = set(souvenirs.get("fermees") or set()) | set(getattr(self, "_plan_fermees", set()))
+            suite = souvenirs.get("suite")
+            if suite and suite.get("comp") and not getattr(self, "_a_suivre", None):
+                self._a_suivre = suite["comp"]
+                _safe_log(f"[Plan du cours] suite de la dernière séance proposée : "
+                          f"{suite['comp']['deck_id']}/{suite['comp']['id']}")
+            return memoire_libre.bloc_ouverture(souvenirs)
         except Exception as exc:  # noqa: BLE001
             _safe_log(f"[Mémoire libre] ouverture sans souvenir : {exc}")
             return ""

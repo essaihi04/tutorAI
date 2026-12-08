@@ -109,3 +109,16 @@ def transition_dite(reponse: str) -> bool:
     texte = re.sub(r"<[^>]+>", " ", reponse or "").strip()
     debut = " ".join(re.split(r"(?<=[.!?؟…])\s+", texte)[:2])
     return bool(_TRANSITION.search(debut))
+
+
+def etat(comp: Optional[dict], fermees: Iterable[str] = ()) -> Optional[dict]:
+    """Le plan pour la page : chaque notion faite, en cours ou à venir (« le suivi du plan comme le cours »)."""
+    if not comp:
+        return None
+    plan = competences_du_cours(str(comp.get("deck_id") or "")) or [comp]
+    fermees, ici = set(fermees), cle(comp)
+    notions = [{"id": c.get("id"), "label": c.get("label", c.get("id")),
+                "etat": "en_cours" if cle(c) == ici else ("faite" if cle(c) in fermees else "a_venir")}
+               for c in plan]
+    return {"deck_id": comp.get("deck_id"), "cours_titre": comp.get("deck_titre", ""), "notions": notions,
+            "faites": sum(n["etat"] == "faite" for n in notions), "total": len(notions)}

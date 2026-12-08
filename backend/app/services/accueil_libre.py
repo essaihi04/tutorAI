@@ -168,3 +168,30 @@ def suggestions(student_id: str, sources: Optional[dict[str, list[dict]]] = None
     for a in AUTRES:
         prendre({"source": "autre", **a})
     return out[:MAX]
+
+
+def _court(t: str, n: int = 60) -> str:
+    t = str(t or "").strip()
+    return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
+def continuite(student_id: str, evenements: Optional[list[dict]] = None) -> dict[str, Any]:
+    """(08/12/2026, l'utilisateur : « le mode libre ne part pas toujours de zéro » ; « toutes ces séances enregistrées
+    dans la mémoire de l'élève, dans l'app, pour y revenir ») La suite de la dernière séance, et les dernières séances."""
+    from app.services import seances_libres, suivi_acquis
+    evs = suivi_acquis.lire(str(student_id)) if evenements is None else evenements
+    suite = seances_libres.suite(evs)
+    out: dict[str, Any] = {"suite": None, "seances": []}
+    if suite:
+        c = suite["comp"]
+        out["suite"] = {"source": "suite", "label": f"Continuer : {_court(c['label'], 48)}",
+                        "prompt": f"نكملو : {c['label']} ({c['deck_titre']})", "competence": f"{c['deck_id']}:{c['id']}"}
+    for se in seances_libres.seances(evs)[:3]:
+        n = se["notions"][0] if se["notions"] else None
+        if not n:
+            continue
+        titre = n.get("cours_titre") or ""
+        out["seances"].append({"jour": se["jour"], "label": _court(n["label"], 40),
+                               "notions": [x["label"] for x in se["notions"]][:5],
+                               "prompt": f"نعاودو : {n['label']}" + (f" ({titre})" if titre else "")})
+    return out

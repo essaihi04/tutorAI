@@ -207,12 +207,14 @@ export const getTableauDeBord = () =>
   api.get<{ cours: Record<string, TableauCours> }>('/course-player/tableau-de-bord');
 /** Une question proposée à l'accueil du mode libre, tirée des lacunes de l'élève (GET /course-player/accueil-libre). */
 export interface SuggestionAccueil {
-  source: 'rappel' | 'examen' | 'exercice' | 'cours' | 'autre';
+  source: 'suite' | 'rappel' | 'examen' | 'exercice' | 'cours' | 'autre';
   label: string;
   prompt: string;
 }
+/** Une séance libre passée, gardée dans la mémoire de l'élève (08/12/2026) : un clic y revient. */
+export interface SeanceLibrePassee { jour: string; label: string; notions: string[]; prompt: string }
 export const getAccueilLibre = () =>
-  api.get<{ suggestions: SuggestionAccueil[] }>('/course-player/accueil-libre');
+  api.get<{ suggestions: SuggestionAccueil[]; seances?: SeanceLibrePassee[] }>('/course-player/accueil-libre');
 export interface CourseIntentResolution {
   matched: boolean;
   reason: string;

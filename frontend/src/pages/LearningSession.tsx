@@ -22,6 +22,7 @@ import {
   endLibreSessionKeepalive,
   type CourseIntentResolution,
   type SuggestionAccueil,
+  type SeanceLibrePassee,
 } from '../services/api';
 import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
@@ -49,6 +50,7 @@ import { estUnMode, modeDepuisRoute, type TutorMode } from '../services/sessionM
 import { boardVoice } from '../services/boardVoice';
 import ReponseAuTableau, { type CarteReponse } from '../components/session/ReponseAuTableau';
 import PlanMatiere, { type PlanDeMatiere } from '../components/session/PlanMatiere';
+import PlanDuCoursLibre, { type PlanDuCours } from '../components/session/PlanDuCoursLibre';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -370,11 +372,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     { source: 'autre', label: "C'est quoi une asymptote ?", prompt: "C'est quoi une asymptote ?" },
     { source: 'autre', label: 'Donne-moi un exercice du bac', prompt: 'Donne-moi un exercice du bac' },
   ]);
+  // (08/12/2026) Les dernières séances libres, gardées dans la mémoire de l'élève : un clic y revient.
+  const [seancesPassees, setSeancesPassees] = useState<SeanceLibrePassee[]>([]);
   useEffect(() => {
     if (!salleLibre) return;
     let vivant = true;
     getAccueilLibre()
-      .then(r => { if (vivant && r.data?.suggestions?.length) setSuggestionsAccueil(r.data.suggestions); })
+      .then(r => {
+        if (!vivant) return;
+        if (r.data?.suggestions?.length) setSuggestionsAccueil(r.data.suggestions);
+        if (r.data?.seances?.length) setSeancesPassees(r.data.seances);
+      })
       .catch(() => { /* on garde les propositions générales */ });
     return () => { vivant = false; };
   }, [salleLibre]);
@@ -629,6 +637,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   }, []);
   // (07/12/2026) Changement de matière : le plan de la matière au tableau, cliquable (services/plan_matiere.py).
   const [planMatiere, setPlanMatiere] = useState<PlanDeMatiere | null>(null);
+  // (08/12/2026) Le plan du cours en cours dans le mode libre : notions faites, en cours, à venir.
+  const [planCours, setPlanCours] = useState<PlanDuCours | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   /** Morceau de la file en cours de lecture — pour pouvoir le couper net. */
@@ -1922,6 +1932,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setCarteReponse(null);
       oublierCarteEnAttente();
       setPlanMatiere(null);
+    });
+
+    wsService.on('plan_du_cours', (data) => {
+      if (Array.isArray(data?.notions) && data.notions.length) setPlanCours(data as PlanDuCours);
     });
 
     wsService.on('plan_matiere', (data) => {
@@ -3264,6 +3278,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           )}
           {/* (07/12/2026) La réponse ouverte au tableau : en bas du tableau, à gauche de la colonne du tuteur, au-dessus
               de la barre (micro, saisie). Ce que l'élève choisit ou écrit part au tuteur comme une réponse dite. */}
+          {salleLibre && planCours && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
+            <PlanDuCoursLibre plan={planCours} />
+          )}
           {salleLibre && planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
             <div className="absolute z-[77] left-2 top-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] flex">
               <FigureSure nom="plan de la matière" resetKey={planMatiere} onFermer={() => setPlanMatiere(null)}>
@@ -3589,17 +3606,30 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                           className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
                           {s.source !== 'autre' && (
                             <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
-                              s.source === 'rappel' ? 'bg-violet-400/20 text-violet-200'
+                              s.source === 'suite' ? 'bg-emerald-400/20 text-emerald-200'
+                                : s.source === 'rappel' ? 'bg-violet-400/20 text-violet-200'
                                 : s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
                                 : s.source === 'exercice' ? 'bg-amber-400/20 text-amber-200'
                                   : 'bg-sky-400/20 text-sky-200'}`}>
-                              {s.source === 'rappel' ? '🔁 Rappel' : s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
+                              {s.source === 'suite' ? '▶ Suite' : s.source === 'rappel' ? '🔁 Rappel' : s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
                             </span>
                           )}
                           {s.label}
                         </button>
                       ))}
                     </div>
+                    {seancesPassees.length > 0 && (
+                      <div className="flex flex-wrap justify-center items-center gap-1.5 court:gap-1 text-sm court:text-xs" style={{ fontFamily: 'inherit' }}>
+                        <span className="text-white/50">Tes dernières séances :</span>
+                        {seancesPassees.map(se => (
+                          <button key={`${se.jour}-${se.label}`} onClick={() => handleQuickSend(se.prompt)} disabled={!connected || isProcessing}
+                            title={se.notions.join('\n')}
+                            className="px-2.5 py-1 court:py-0.5 rounded-full text-white/80 bg-white/[0.04] border border-white/10 hover:bg-white/10 disabled:opacity-40 transition">
+                            {new Date(se.jour + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · {se.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="text-xs text-white/40">
                       {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
                     </div>

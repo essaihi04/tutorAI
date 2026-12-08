@@ -251,7 +251,21 @@ async def profil_eleve(student: dict = Depends(get_current_student)):
 async def accueil_libre(student: dict = Depends(get_current_student)):
     """Les questions de l'accueil du mode libre, tirées des lacunes de l'élève (examen, exercice, cours, autre)."""
     from app.services import accueil_libre as al
-    return {"suggestions": al.suggestions(str(student["id"]))}
+    suggestions = al.suggestions(str(student["id"]))
+    try:
+        c = al.continuite(str(student["id"]))
+    except Exception:  # noqa: BLE001
+        c = {"suite": None, "seances": []}
+    if c["suite"]:
+        suggestions = [c["suite"], *[s for s in suggestions if s.get("source") != "autre"]][:4] or [c["suite"]]
+    return {"suggestions": suggestions, "seances": c["seances"]}
+
+
+@router.get("/seances-libres")
+async def seances_libres(student: dict = Depends(get_current_student)):
+    """(08/12/2026) Les séances du mode libre gardées dans la mémoire de l'élève : date, notions, bilan."""
+    from app.services import seances_libres as sl, suivi_acquis
+    return {"seances": sl.seances(suivi_acquis.lire(str(student["id"])))}
 
 
 class ReexplicationRequest(BaseModel):
