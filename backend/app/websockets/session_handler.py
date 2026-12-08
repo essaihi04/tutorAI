@@ -2925,6 +2925,26 @@ class SessionHandler:
                      "félicite-le en une phrase, et passe à une question nouvelle ou à la suite.")
         return bloc
 
+    def _bloc_phrases_profs(self) -> str:
+        """(07/12/2026) Quatre vraies phrases de nos profs de la matière, selon le moment (services/phrases_profs.py)."""
+        try:
+            from app.services import phrases_profs
+            comp = getattr(self, "_competence_du_tour", None)
+            matiere = fiche_libre_mod.cle_de_matiere(comp) if comp else phrases_profs.matiere_de_style(
+                self._detect_subject_from_text(getattr(self, "_dernier_texte_libre", "") or "")
+                or self.session_context.get("subject"))
+            if not matiere:
+                return ""
+            # l'élève répond à une question du tuteur (pas au « شنو بغيتي نراجعو ؟ » du salut)
+            moment = "reagir" if getattr(self.skill_prof, "question_en_attente", False) else "expliquer"
+            vues = self.__dict__.setdefault("_phrases_profs_vues", set())
+            choisies = phrases_profs.choisir(matiere, moment, vues)
+            vues.update(p["texte"] for p in choisies)
+            return phrases_profs.bloc(choisies, moment)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Style] phrases des profs non données : {ex}")
+            return ""
+
     def _verifier_question_reposee(self, texte_affiche: str) -> None:
         """La question que le tuteur vient de poser était-elle déjà réussie ? Repéré et noté pour le tour suivant."""
         from app.services import humanisation, questions_repondues
@@ -3233,7 +3253,7 @@ class SessionHandler:
                 # de figures ni d'exercices, et son propre rappel final à la place de « figure, idée, question »
                 plan_du_tour = getattr(self, "_plan_a_envoyer", None)
                 autres = () if plan_du_tour else (self._bloc_banque(), self._bloc_banque_exercices(), self._bloc_memoire(),
-                                                  self._bloc_questions_repondues())
+                                                  self._bloc_questions_repondues(), self._bloc_phrases_profs())
                 for bloc in (preparation, *autres):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc

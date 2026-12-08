@@ -104,6 +104,17 @@ On change de langue **entre** deux groupes, jamais **au milieu** d'un groupe.
   - dans les deux : « la question الثانية » devient « la deuxième question ».
   Un adjectif sans article (« l'énergie كبيرة », un attribut) n'est pas touché.
 
+## Les phrases modèles données au tuteur (branchées le 07/12/2026)
+
+Les « vingt-cinq phrases modèles » de chaque rapport sont extraites dans `backend/data/phrases_profs.json`
+(`backend/scripts/extraire_phrases_profs.py`, à relancer après une modification des rapports). L'extraction écarte
+ce qui enfreint nos règles : mélange de langues, nombre en darija, pluriel de classe, réponse à sa propre question.
+À chaque tour du mode libre, le tuteur reçoit quatre phrases de la matière (`services/phrases_profs.py`) :
+- s'il **explique** : annonce, définition, lecture (document, formule, courbe), image, piège, question ;
+- si l'élève **vient de répondre** : encouragement, correction, vérification, piège, question suivante.
+
+Les phrases déjà montrées dans la séance passent après les autres. Elles servent de modèle de ton, pas de texte à recopier.
+
 ## Les émotions (validées à l'écoute le 07/12/2026)
 
 La voix v8.1 a appris six tons sur les phrases Bodi, **sans balise** : l'émotion passe par les mots. Il suffit d'écrire comme elles.
