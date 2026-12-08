@@ -114,8 +114,8 @@ def competences() -> tuple:
 def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
             _sans_chapitre_s2: bool = False, matiere_sure: bool = True) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
-    m_demande = banque.mots(demande)
-    m_contexte = banque.mots(contexte) - m_demande
+    m_demande = banque.mots(demande) - _MOTS_DE_METHODE      # « avec le dessin » ne nomme aucune notion
+    m_contexte = banque.mots(contexte) - m_demande - _MOTS_DE_METHODE
     if not m_demande and not m_contexte:
         return None
     if not _sans_chapitre_s2 and notion_sans_cours(demande):
@@ -186,8 +186,19 @@ _MOTS_DE_L_APPLI = set(banque.mots("libre libres mode appel tuteur tableau resum
                                    "lecon leçon seance séance deploye déployé application site"))
 
 
+# 08/12/2026 (prod, l'utilisateur) : « explique avec le dessin », juste après une question sur Zn + Cu²⁺, ouvrait le
+# cours des ondes (diapositive 1/9, la corde) : « dessin » est dans le libellé de C1 des ondes périodiques et suffisait à
+# passer le seuil ; le tuteur parlait du zinc devant la corde. « montre-moi la figure » ouvrait l'équilibre chimique.
+# Ces mots disent COMMENT expliquer, pas DE QUOI parler : ils ne servent pas à trouver le sujet. (« image » et
+# « tableau » restent : image d'un nombre, tableau de variations ou d'avancement sont des notions du programme.)
+_MOTS_DE_METHODE = frozenset(banque.mots(
+    "dessin dessins dessine dessiner dessinez schéma schémas schematise schématiser figure figures croquis "
+    "illustration illustrations illustre illustrer animation animations anime simulation simulations simule "
+    "visuel visuels photo photos vidéo vidéos video videos رسم الرسم بالرسم رسمة صورة الصورة تصويرة شكل دسين"))
+
+
 def _mots_utiles(demande: str) -> set:
-    return banque.mots(demande) - _MOTS_DE_L_APPLI
+    return banque.mots(demande) - _MOTS_DE_L_APPLI - _MOTS_DE_METHODE
 
 
 def demande_vague(demande: str) -> bool:
