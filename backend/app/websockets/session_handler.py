@@ -2709,6 +2709,11 @@ class SessionHandler:
                     self._replique_fixe = enchainement_cours.replique_hors_programme()
                     self._hors_programme_avant = True
                     return ""
+                if enchainement_cours.est_un_salut(dit_a_ce_tour) and not getattr(self, "_diapo", None):
+                    # (09/12/2026, profils) « سلام » après l'accueil : le modèle refaisait tout un accueil
+                    self._tour_etape = "hors_programme"
+                    self._replique_fixe = enchainement_cours.replique_salut()
+                    return ""
                 if enchainement_cours.veut_une_autre_matiere(dit_a_ce_tour):
                     # « est-ce que je peux passer à une autre matière ? » : oui — laquelle ? (prod, 08/12 : le tuteur
                     # répondait « الدرس اللي عندنا دابا هو la SVT » et continuait)
@@ -2802,6 +2807,22 @@ class SessionHandler:
                 # mécaniques » après une question du muscle restait sur le muscle par le seul mot « mécanique »
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
+            en_cours = getattr(self, "_diapo", None) if self.session_mode == "libre" else None
+            if comp is None and not sans_cours and en_cours and not choisie and not self._plan_a_envoyer:
+                # (09/12/2026, profils) une diapositive du cours est ouverte : « واخا كمل », une réponse au QCM,
+                # « ساليت », « donne-moi un exercice » restent sur ce cours. Avant, seule la phrase de fin « نكملو ل… ؟ »,
+                # prise pour une question en attente, gardait le sujet ; sans elle, le profil proposait un autre cours
+                # et la séance sortait du cours particulier (question orale, autre figure, QCM jamais corrigé).
+                from app.services import enchainement_cours as _ec
+                if _ec.veut_un_exercice(dit_a_ce_tour) or not (fiche_libre.nouvelle_question(dit_a_ce_tour)
+                                                              or fiche_libre.formule_comme_une_demande(dit_a_ce_tour)):
+                    # la diapositive d'ouverture d'un cours n'a pas de compétence : celle du tour d'avant, sinon la
+                    # première du cours (sans elle, « ساليت » après un exercice sortait du cours particulier)
+                    avant_c = getattr(self, "_competence_du_tour", None)
+                    comp = _ec.competence_de(en_cours) or (
+                        avant_c if (avant_c or {}).get("deck_id") == en_cours["deck_id"] else None) or next(
+                        (c for c in (_ec.competence_de(x) for x in _ec.diapos_du_cours(en_cours["deck_id"])
+                                     if x["competence"]) if c), None)
             if (comp is None and not sans_cours and not choisie and not self._plan_a_envoyer
                     and not getattr(self, "_competence_du_tour", None) and not getattr(self, "_reprise_faite", False)
                     # (08/12/2026, campagne) une DEMANDE n'est pas une réponse : « explique-moi la relativité » au début
@@ -3205,6 +3226,22 @@ class SessionHandler:
             self._diapos_faites = faites
         return self._diapos_faites
 
+    def _dossier_du_cours(self, deck_id: str) -> list:
+        """Les réponses de l'élève sur ce cours, tous modes confondus (cours, libre, exercices, examens)."""
+        try:
+            from app.services import suivi_acquis
+            return suivi_acquis.lire(str(self.student_id), deck_id)
+        except Exception:  # noqa: BLE001
+            return []
+
+    def _cours_deja_lu(self, deck_id: str) -> bool:
+        """L'élève a-t-il ouvert ce cours dans le mode cours ?"""
+        try:
+            from app.services import stats_cours
+            return any(e.get("deck_id") == deck_id for e in stats_cours.lire(str(self.student_id)))
+        except Exception:  # noqa: BLE001
+            return False
+
     def _marquer_faite(self, etape: dict) -> None:
         """La diapositive est faite : écrite au suivi de l'élève, une seule fois."""
         faites = self._diapos_faites_lues()
@@ -3215,6 +3252,9 @@ class SessionHandler:
             from app.services import suivi_acquis
             suivi_acquis.enregistrer(str(self.student_id), {"evenement": "diapo_faite", "deck_id": etape["deck_id"],
                                                             "diapo": etape["id"], "competence": etape["competence"]})
+            # 09/12/2026 : la diapositive expliquée ici compte comme VUE dans le mode cours
+            from app.services import stats_cours
+            stats_cours.noter(str(self.student_id), etape["deck_id"], "libre", etape["id"])
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Cours] étape non écrite : {ex}")
 
@@ -3381,10 +3421,16 @@ class SessionHandler:
                 self._fin_du_tour = ec.fin_du_tour("retour_exercice", d, None, None) if "Point à reprendre" in reprise else ""
                 return (ec.competence_de(d) if d else None) or comp
 
+            if d and getattr(self, "_exercice_ouvert", None) and ec.dit_avoir_fini(demande):
+                self._tour_etape = "hors_programme"
+                self._replique_fixe = ec.replique_exercice_sans_reponse()
+                _safe_log(f"[Cours] « {demande[:30]} » sans réponse reçue de l'exercice {self._exercice_ouvert}")
+                return ec.competence_de(d) or comp
+
             # 0 avant tout. « j'ai fermé l'exercice sans le faire » (simulé, 09/12 : la phrase ouvrait le dipôle RL et
             # un autre exercice) : on reste sur le cours, et on lui laisse le choix
             from app.services import banque_exercices as _bxe
-            if d and _bxe.fermeture(demande):
+            if d and (_bxe.fermeture(demande) or ec.dit_avoir_ferme(demande)):
                 self._tour_etape = "hors_programme"
                 self._replique_fixe = ec.replique_exercice_ferme()
                 return ec.competence_de(d) or comp
@@ -3415,6 +3461,14 @@ class SessionHandler:
             if pose and d and pose["diapo"]["id"] == d["id"] and not nouvelle and not accepte:
                 juste = ec.verdict_qcm(pose["qcm"], demande)
                 self._marquer_faite(d)
+                if juste is not None:
+                    # 09/12/2026 : la réponse entre dans les compétences du cours, sous la même clé que le mode cours
+                    try:
+                        from app.services import suivi_acquis
+                        suivi_acquis.enregistrer(str(self.student_id), ec.evenement_qcm(
+                            d, pose["qcm"], demande, juste, self._dossier_du_cours(d["deck_id"])))
+                    except Exception as ex:  # noqa: BLE001
+                        _safe_log(f"[Cours] réponse au QCM non écrite au suivi : {ex}")
                 self._tour_etape = "retour_qcm"
                 self._bloc_etape = ec.bloc_retour_qcm(d, pose["qcm"], demande, juste, ec.suivante(d, faites))
                 self._fin_du_tour = ec.fin_du_tour("retour_qcm", d, ec.suivante(d, faites), None)
@@ -3464,7 +3518,9 @@ class SessionHandler:
             elif not meme_cours and d and not nouvelle and not accepte and not ec.veut_changer(demande, comp):
                 comp = ec.competence_de(d) or comp        # une réponse, un « nn » : on reste sur la diapositive
             elif not meme_cours:
-                d = ec.pour_la_demande(comp, demande) or ec.premiere_de_la_competence(comp, faites)
+                d = (ec.pour_la_demande(comp, demande)
+                     or ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
+                     or ec.premiere_de_la_competence(comp, faites))
             elif nouvelle:
                 d = ec.pour_la_demande(comp, demande, d) or (
                     d if d["competence"] == comp.get("id") else ec.premiere_de_la_competence(comp, faites))
@@ -3483,16 +3539,21 @@ class SessionHandler:
             vus = self.__dict__.setdefault("_cours_ouverts", set())
             if d["deck_id"] not in vus:
                 vus.add(d["deck_id"])
-                deja_vu = any(x["id"] in faites for x in ec.diapos_du_cours(d["deck_id"]) if x["id"] != d["id"])
-                entree = ("ENTRÉE : il a déjà travaillé ce cours. Commence par UNE phrase de rappel de ce qu'il a vu "
-                          "(voir le rappel de la dernière séance), puis la diapositive." if deja_vu else
-                          "ENTRÉE : c'est la première fois sur ce cours. Commence par UNE phrase d'introduction (de quoi "
-                          "parle ce cours), puis la diapositive.")
+                deja_vu = any(x["id"] in faites for x in ec.diapos_du_cours(d["deck_id"]) if x["id"] != d["id"]) \
+                    or self._cours_deja_lu(d["deck_id"])
+                titre_c = str(d.get("deck_titre") or "")
+                entree = ("ENTRÉE : il a déjà travaillé ce cours. Commence par UNE phrase de rappel, comme un prof : "
+                          f"« هاد الدرس ديال {titre_c} راه شفناه من قبل، نديرو ليه rappel. », puis la diapositive."
+                          if deja_vu else
+                          "ENTRÉE : c'est la première fois sur ce cours. Commence par UNE phrase d'introduction, comme un "
+                          f"prof : « اليوم معانا الدرس ديال {titre_c}. », puis la diapositive. Ne dis pas « هادي هي la "
+                          "physique » ni « هادي فـ ».")
             elif suite or en_attente:
                 entree = "ENTRÉE : une transition courte depuis la diapositive d'avant (« دابا… », « من بعد… »)."
             elif not change:
                 entree = ("ENTRÉE : il revient sur la même diapositive (il n'a pas compris ou il précise) : réexplique "
-                          "AUTREMENT, plus simplement, sur la même figure.")
+                          "AUTREMENT, plus simplement, avec un exemple de tous les jours. Les mots techniques restent EN "
+                          "FRANÇAIS comme à l'écran (« le glucose », « les liaisons », jamais « الغلوكوز », « الروابط »).")
             else:
                 entree = "ENTRÉE : réponds d'abord à sa question en une phrase, puis la diapositive."
             if pose and suite:
@@ -3501,7 +3562,16 @@ class SessionHandler:
                 entree = ("ENTRÉE : il est passé à la suite sans répondre au QCM d'avant. Ce n'est PAS une erreur : ne dis "
                           f"ni « لا » ni « ماشي هكا ». Donne la réponse en UNE phrase (« {bonne} »), puis explique la "
                           "diapositive de ce tour.")
-            qcm = bool(d.get("qcm")) and d["id"] not in self.__dict__.setdefault("_qcm_faits", set())
+            dossier = self._dossier_du_cours(d["deck_id"])
+            if not avant or avant["deck_id"] != d["deck_id"] or avant["competence"] != d["competence"]:
+                # il entre dans une notion : ce que son dossier en dit (cours, exercices, examens) règle l'explication
+                statut = ec.statut_de_la_competence(dossier, d)
+                entree += ec.entree_selon_le_dossier(statut)
+                if statut != "non_evalue":
+                    _safe_log(f"[Cours] dossier de l'élève sur {d['deck_id']}/{d['competence']} : {statut}")
+            # un QCM déjà réussi (en cours ou ici, cette séance ou une autre) n'est pas reposé
+            qcm = bool(d.get("qcm")) and d["id"] not in self.__dict__.setdefault("_qcm_faits", set()) \
+                and not ec.qcm_deja_reussi(dossier, d)
             self._qcm_du_tour = d["qcm"] if qcm else None
             self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm)
             self._fin_du_tour = ec.fin_du_tour("explique", d, ec.suivante(d, faites), self._qcm_du_tour)
@@ -3607,6 +3677,11 @@ class SessionHandler:
         ce qui apprend au tuteur, de séance en séance, avec quelle méthode CET élève comprend."""
         try:
             from app.services import banque, fiche_libre, suivi_acquis
+            if getattr(self, "_tour_etape", None) == "retour_qcm":
+                # (09/12/2026, profil « revient ») la séance a noté elle-même la réponse au QCM, sur la compétence de
+                # la diapositive : ici, un QCM raté sur K1 était écrit faux sur K2, la notion d'avant
+                self._question_libre = None
+                return
             q = getattr(self, "_question_libre", None)
             comp_tour = getattr(self, "_competence_du_tour", None) or {}
             if q and getattr(self, "_sujet_change", False) and comp_tour.get("deck_id") != q["comp"].get("deck_id"):
@@ -3625,7 +3700,10 @@ class SessionHandler:
                 # 08/12/2026 (l'utilisateur) : une question n'est posée qu'UNE fois par séance ; jamais de second essai
                 self._question_libre = q = None
             comp = getattr(self, "_competence_du_tour", None)
-            if comp and self.skill_prof.question_en_attente and not q:
+            # la phrase de fin de la séance (« نكملو ل… ؟ », l'énoncé du QCM) n'est pas une question en attente : la
+            # réponse au QCM qui suivait était notée sur la notion du « نكملو » d'avant
+            fin_de_seance = bool(getattr(self, "_tour_etape", None) and getattr(self, "_fin_du_tour", ""))
+            if comp and self.skill_prof.question_en_attente and not q and not fin_de_seance:
                 choix = banque.lire_choix(ai_response)
                 it = (banque.retrouver(choix, self._items_de_la_banque(), getattr(self, "_banque_proposes", []))
                       if choix else None)
@@ -5519,8 +5597,15 @@ RÈGLES:
                             return bool(_n) and bool(_perimetre.detecter(phrase, _n, _c))
                         except Exception:  # noqa: BLE001
                             return False
+                    def _refaire(_sp=system_prompt, _mt=max_tokens):
+                        _safe_log("[Cours] darija en lettres latines : réponse redemandée en lettres arabes")
+                        return llm_service.chat_stream(
+                            messages=self.conversation_history[-4:],
+                            system_prompt=_sp + "\n\nIMPORTANT : écris la darija en LETTRES ARABES uniquement (« غادي "
+                            "نشوفو », jamais « ghadi nchoufo »). Seuls les mots techniques sont en français.",
+                            max_tokens=_mt, session_type=self.session_mode or "coaching")
                     flux = enchainement_cours.tenir_la_fin(flux, getattr(self, "_fin_du_tour", "") or "",
-                                                           interdit=_hors_cadre)
+                                                           interdit=_hors_cadre, refaire=_refaire)
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)

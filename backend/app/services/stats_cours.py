@@ -23,7 +23,9 @@ from app.services import suivi_acquis
 
 DOSSIER = Path(__file__).resolve().parents[2] / "data" / "stats_cours"
 COURS = Path(__file__).resolve().parents[2] / "data" / "courses"
-TYPES = ("ouverture", "temps", "terminaison")
+#: « libre » (09/12/2026) : une diapositive expliquée par le tuteur en mode libre — elle compte comme VUE dans le
+#: mode cours (part vue, prochaine diapositive), sans ouverture ni minutes
+TYPES = ("ouverture", "temps", "terminaison", "libre")
 #: un battement couvre au plus 2 min : un onglet gelé puis réveillé ne compte pas des heures
 SECONDES_MAX = 120
 JOURS = 14

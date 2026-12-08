@@ -45,3 +45,13 @@ def _client_voix_neuf():
     kaggle_tts._CLIENTS.clear()
     yield
     kaggle_tts._CLIENTS.clear()
+
+
+@_pytest.fixture(autouse=True)
+def _stats_de_cours_jetables(tmp_path, monkeypatch):
+    """(09/12/2026) Le mode libre note chaque diapositive expliquée comme VUE dans le mode cours (`stats_cours`).
+    Les tests qui jouent une séance écrivaient donc dans `data/stats_cours/` : ils écrivent dans un dossier jetable."""
+    from app.services import stats_cours
+    if stats_cours.DOSSIER == stats_cours.COURS.parent / "stats_cours":
+        monkeypatch.setattr(stats_cours, "DOSSIER", tmp_path / "stats_cours")
+    yield

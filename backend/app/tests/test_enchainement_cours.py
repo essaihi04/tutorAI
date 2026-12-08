@@ -82,12 +82,15 @@ def test_la_seance_tient_la_fin_du_tour():
 
 def _faux(monkeypatch, exercice=None):
     ecrits = []
-    monkeypatch.setattr(suivi_acquis, "lire", lambda sid: [])
+    monkeypatch.setattr(suivi_acquis, "lire", lambda sid, deck_id=None: [])
+    from app.services import stats_cours
+    monkeypatch.setattr(stats_cours, "noter", lambda *a, **k: None)
+    monkeypatch.setattr(stats_cours, "lire", lambda sid: [])
     monkeypatch.setattr(suivi_acquis, "enregistrer", lambda sid, ev: ecrits.append(ev))
     h = types.SimpleNamespace(student_id="t", session_mode="libre", _plan_fermees=set())
     for nom in ("_diapos_faites_lues", "_marquer_faite", "_avancer_d_une_etape", "_etape_du_cours", "_noter_qcm_pose",
                 "_une_seule_figure_ce_tour", "_avancer_le_plan", "_reprise_de_l_exercice",
-                "_demande_hors_programme"):
+                "_demande_hors_programme", "_dossier_du_cours", "_cours_deja_lu"):
         setattr(h, nom, types.MethodType(getattr(sh.SessionHandler, nom), h))
     h._envoyer_plan_du_cours = lambda comp: None
     h._exercice_jamais_ouvert = lambda notion: exercice
@@ -123,7 +126,10 @@ def test_qcm_de_la_diapositive_puis_retour(monkeypatch):
     bonne = d["qcm"]["options"][d["qcm"]["correct"]]
     h._etape_du_cours(comp, bonne)
     assert h._tour_etape == "retour_qcm" and "JUSTE" in h._bloc_etape and h._figure_etape == ""
-    assert h._une_seule_figure_ce_tour() and ecrits[-1]["diapo"] == d["id"]
+    assert h._une_seule_figure_ce_tour() and ecrits[-2]["diapo"] == d["id"]
+    # 09/12/2026 : la réponse entre dans les compétences du cours, sous la clé du mode cours
+    assert (ecrits[-1]["slide_id"], ecrits[-1]["cle"], ecrits[-1]["correct"]) == (d["id"], "q", True)
+    assert ecrits[-1]["competence_ids"] == [d["competence"]]
     h._avancer_le_plan("correct", "…")                    # la notion ne se ferme pas sur une réponse
     assert not h._plan_fermees and h._diapo["id"] == d["id"]
     h._etape_du_cours(comp, "واخا")

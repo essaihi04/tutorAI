@@ -19,7 +19,7 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional
 
-from app.services import banque, fiche_libre
+from app.services import banque, examens_cablage, fiche_libre
 
 
 def _texte(v) -> str:
@@ -82,6 +82,23 @@ def premiere_de_la_competence(comp: Optional[dict], faites: Iterable[str] = ()) 
         if d["competence"] == comp.get("id") and d["id"] not in faites:
             return d
     return next((d for d in diapos if d["id"] not in faites), None)
+
+
+def diapo_a_reprendre(evenements, comp: Optional[dict]) -> Optional[dict]:
+    """(09/12/2026, profil « lacunes du cours ») La diapositive de la notion où sa DERNIÈRE réponse est fausse : la
+    reprise commence là, pas au début du cours (l'accueil proposait « l'ATP », et la séance repartait de « Une
+    plantule, des levures, un muscle »)."""
+    if not comp:
+        return None
+    dernier: dict[str, bool] = {}
+    for e in evenements:
+        if e.get("deck_id") == comp.get("deck_id") and e.get("slide_id") and e.get("correct") is not None \
+                and not e.get("passee") and comp.get("id") in (e.get("competence_ids") or []):
+            dernier[e["slide_id"]] = bool(e["correct"])
+    for d in diapos_du_cours(str(comp.get("deck_id") or "")):
+        if d["competence"] == comp.get("id") and dernier.get(d["id"]) is False:
+            return d
+    return None
 
 
 def suivante(diapo: Optional[dict], faites: Iterable[str] = ()) -> Optional[dict]:
@@ -163,6 +180,11 @@ def _annexe(diapo: dict, demande: str) -> bool:
     return diapo["type"] in _TYPES_QUIZ
 
 
+def _meme(a: str, b: str) -> bool:
+    """Le même mot, au pluriel près (« ondes » / « onde »)."""
+    return a.rstrip("sx") == b.rstrip("sx") or examens_cablage.meme_mot(a, b)
+
+
 def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict] = None) -> Optional[dict]:
     """La diapositive du cours qui répond à la question de l'élève. (08/12/2026, 115 tours relus : « décroissance
     radioactive » ouvrait « La famille radioactive », « la demi-vie » un exercice du national, « la continuité » la
@@ -175,10 +197,15 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     # demande elle-même (« شرح ليا », « شنو هي ») non plus
     m = (banque.mots(demande or "") - banque.mots(str(comp.get("deck_titre") or ""))
          - banque.mots("شرح ليا ليك شنو هي هو هوما كيفاش علاش فين ديال ف فـ على عطيني بغيت نفهم explique c'est quoi"))
-    if not m:
+    titre_cours = banque.mots(str(comp.get("deck_titre") or ""))
+    # (09/12/2026, profil « nouvel élève ») « les ondes lumineuses » pour « Propagation d'une onde lumineuse » : au
+    # pluriel près, il ne dit que des mots du titre du cours — il demande le cours, pas une notion (la séance ouvrait
+    # la 8e diapositive, « Une couleur, une radiation »)
+    du_titre = {x for x in m if any(_meme(x, t) for t in titre_cours)}
+    nomme_le_cours = any(_meme(x, t) for x in banque.mots(demande or "") for t in titre_cours)
+    if not (m - du_titre):
         # il demande le cours lui-même (« la décroissance radioactive », titre du cours) : son début, pas une notion
-        titre_cours = banque.mots(str(comp.get("deck_titre") or ""))
-        if titre_cours and titre_cours <= banque.mots(demande or ""):
+        if titre_cours and (titre_cours <= banque.mots(demande or "") or (nomme_le_cours and actuelle is None)):
             return next((d for d in diapos if not _annexe(d, demande)), None)
         return None
 
@@ -234,6 +261,58 @@ def _lire_qcm(q) -> Optional[dict]:
         return None
     return {"enonce": str(q.get("enonce_dit") or q.get("prompt") or "").strip(), "ecrit": str(q.get("prompt") or ""),
             "options": options, "correct": bon}
+
+
+# ── Le dossier de l'élève, lu et écrit comme le mode cours (09/12/2026, l'utilisateur : « câbler avec les compétences
+#    des cours une fois compris, et avec tous les autres modes ») ───────────────────────────────────────────────────
+
+def _essais_du_qcm(evenements, d: dict) -> list:
+    return [e for e in evenements if e.get("deck_id") == d["deck_id"] and e.get("slide_id") == d["id"]
+            and e.get("cle", "q") == "q" and e.get("correct") is not None and not e.get("passee")]
+
+
+def qcm_deja_reussi(evenements, d: dict) -> bool:
+    """Le QCM de cette diapositive a déjà reçu une réponse juste (mode cours ou mode libre) : on ne le repose pas."""
+    return any(e.get("correct") is True for e in _essais_du_qcm(evenements, d))
+
+
+def evenement_qcm(d: dict, qcm: dict, reponse: str, juste: bool, evenements) -> dict:
+    """La réponse au QCM de la diapositive, écrite au suivi SOUS LA MÊME CLÉ que le mode cours (diapositive, « q ») :
+    la compétence du cours devient évaluée, le mode cours voit la question faite. L'essai suit ceux déjà faits : juste
+    après deux essais faux en cours = « partiel », pas « acquis »."""
+    return {"deck_id": d["deck_id"], "slide_id": d["id"], "slide_title": d["titre"], "cle": "q", "type": "qcm",
+            "competence_ids": [d["competence"]] if d.get("competence") else [],
+            "methodes": {"visuel": "simulation" if d.get("figure") else "aucun", "tuteur_a_montre": 1, "libre": True},
+            "enonce": str(qcm.get("ecrit") or qcm.get("enonce") or "")[:300], "reponse": str(reponse or "")[:300],
+            "correct": bool(juste), "tentative": min(5, len(_essais_du_qcm(evenements, d)) + 1), "mode": "libre"}
+
+
+def statut_de_la_competence(evenements, d: dict) -> str:
+    """acquis / partiel / non_acquis / non_evalue : l'état de la compétence de la diapositive, tous modes confondus."""
+    try:
+        from app.services import suivi_acquis
+        deck = suivi_acquis.charger_deck(d["deck_id"])
+        if not deck or not d.get("competence"):
+            return "non_evalue"
+        b = suivi_acquis.bilan([e for e in evenements if e.get("deck_id") == d["deck_id"]], deck)
+        return next((c["statut"] for c in b["competences"] if c["id"] == d["competence"]), "non_evalue")
+    except Exception:  # noqa: BLE001
+        return "non_evalue"
+
+
+def entree_selon_le_dossier(statut: str) -> str:
+    """Ce que le dossier de l'élève change à l'entrée dans une notion (une phrase de consigne, ou "")."""
+    if statut == "non_acquis":
+        return (" DOSSIER : il s'est trompé sur cette notion (cours ou exercice). Dis-le en UNE phrase douce (« هاد "
+                "la notion بقات فيها شوية ديال الصعوبة، غادي نعاودوها بشوية »), puis explique PLUS SIMPLEMENT, avec un "
+                "exemple de tous les jours.")
+    if statut == "partiel":
+        return (" DOSSIER : il a réussi cette notion à moitié (juste au deuxième essai). Insiste sur le point qui piège, "
+                "en une phrase.")
+    if statut == "acquis":
+        return (" DOSSIER : il a déjà réussi cette notion. Va vite : rappelle l'essentiel en deux phrases, sans tout "
+                "réexpliquer.")
+    return ""
 
 
 def _plat(t: str) -> str:
@@ -465,6 +544,44 @@ def replique_exercice_ferme() -> str:
     return "<eval>aucune</eval>" + chr(10) + "ماشي مشكل. نكملو الدرس، ولا بغيتي exercice آخر؟"
 
 
+_SALUT = re.compile(r"^[\s،,.!]*(?:(?:ال)?سلام(?: عليكم)?|salut|bonjour|bonsoir|salam|slm|cc|coucou|hello|أهلا|اهلا|مرحبا)"
+                     r"(?:\s+(?:أستاذ|استاذ|prof|monsieur|عليكم))?[\s،,.!]*$", re.I)
+_FINI = re.compile(r"^[\s،,.!]*(?:ساليت|سالينا|كملت|كملتو|درتو|j'ai\s+(?:fini|termin[ée]+)|fini|termin[ée]+|c'est\s+(?:fait|fini|bon))"
+                    r"(?:\s+\S+){0,3}[\s،,.!]*$", re.I)
+
+
+def est_un_salut(demande: str) -> bool:
+    return bool(_SALUT.match(demande or ""))
+
+
+def replique_salut() -> str:
+    """Il redit bonjour après l'accueil : pas un deuxième accueil du modèle, la question tout de suite."""
+    return ("<eval>aucune</eval>\nأهلا. قول ليا شنو بغيتي نراجعو اليوم: la physique، la chimie، les maths ولا SVT؟ "
+            "ولا سولني نيشان على أي حاجة ف الدرس.")
+
+
+_FERME = re.compile(r"(?:ferm[ée]+|سديت|سدّيت|سدينا)\b.{0,20}(?:exercice|examen|تمرين|امتحان)", re.I)
+
+
+def dit_avoir_ferme(demande: str) -> bool:
+    """« j'ai fermé l'exercice sans le faire », tapé à la main (la phrase du bouton porte le titre de l'exercice) :
+    simulé le 09/12, « fermé » ouvrait « On ferme K » du dipôle RL et un autre exercice."""
+    d = demande or ""
+    return bool(_FERME.search(d)) and len(d.split()) <= 12
+
+
+def dit_avoir_fini(demande: str) -> bool:
+    """« ساليت », « j'ai fini » : il dit avoir fini l'exercice ouvert."""
+    return bool(_FINI.match(demande or ""))
+
+
+def replique_exercice_sans_reponse() -> str:
+    """(09/12/2026, profils) « ساليت » alors qu'aucune réponse n'est arrivée de l'exercice : le modèle répondait
+    « لا، ماشي ساليت » et réexpliquait la diapositive."""
+    return ("<eval>aucune</eval>\nمزيان. ما وصلوش ليا الأجوبة ديالك ف l'exercice. كتب كل جواب ف البلاصة ديالو باش "
+            "نصححو ليك، وإلا حصلتي ف شي سؤال قولها ليا ونشرحها.")
+
+
 def replique_quel_cours() -> str:
     return "<eval>aucune</eval>\nقول ليا السمية ديال الدرس اللي بغيتي نراجعو، ولا سولني على شي حاجة فيه."
 
@@ -599,38 +716,63 @@ def _est_question(phrase: str) -> bool:
     return p.endswith(("?", "؟"))
 
 
-async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None):
+_ARABIZI = _re.compile(r"\b(?:ghadi|ghan\w+|dyal|dial|hadi|hada|hadchi|bach|kay\w{3,}|kat\w{3,}|kan\w{3,}|mzyan|wa7d|wahed|"
+                      r"3la|3nd\w*|f[ie]n|chno|chnou|kifach|3lach|chouf|daba|m3a|ila|bzaf|had|hna|nchoufo|ndiro|w)\b", _re.I)
+
+
+def en_lettres_latines(phrase: str) -> bool:
+    """La phrase est de la darija écrite en lettres latines (« Ghadi nchoufo ensemble… kifach nmatchiw »)."""
+    p = _re.sub(r"<[^>]+>", " ", phrase)
+    return len(_ARABIZI.findall(p)) >= 2 and len(_re.findall(r"[ء-ي]", p)) < 4
+
+
+async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
-    phrases, puis la phrase de fin de la séance."""
+    phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
+    le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
     tampon, gardees, coupe, longueur = "", 0, False, 0
-    async for morceau in flux:
-        if coupe:
-            continue                                   # on laisse finir le modèle, sans rien rendre de plus
-        tampon += morceau
-        m = _BALISE_EN_TROP.search(tampon)
-        if m:
-            tampon, coupe = tampon[:m.start()], True
-        while True:
-            f = _FIN_PHRASE.search(tampon)
-            if not f:
-                break
-            phrase, tampon = tampon[:f.end()], tampon[f.end():]
-            if not phrase.strip():
+    sauter = 0                                         # phrases de la réponse refaite déjà dites par la première
+    while flux is not None:
+        encore, flux_suivant = False, None
+        async for morceau in flux:
+            if coupe or encore:
+                continue                               # on laisse finir le modèle, sans rien rendre de plus
+            tampon += morceau
+            m = _BALISE_EN_TROP.search(tampon)
+            if m:
+                tampon, coupe = tampon[:m.start()], True
+            while True:
+                f = _FIN_PHRASE.search(tampon)
+                if not f:
+                    break
+                phrase, tampon = tampon[:f.end()], tampon[f.end():]
+                if not phrase.strip():
+                    yield phrase
+                    continue
+                if _est_question(phrase):
+                    continue
+                if interdit is not None and "<eval>" not in phrase and interdit(phrase):
+                    continue                           # une phrase qui enseigne un terme hors programme
+                if refaire is not None and en_lettres_latines(phrase):
+                    flux_suivant, refaire, encore, tampon, sauter = refaire(), None, True, "", gardees
+                    break
+                if en_lettres_latines(phrase):
+                    continue                           # déjà refaite une fois : la phrase n'est pas dite
+                if sauter and "<eval>" not in phrase:
+                    sauter -= 1
+                    continue
+                phrase = phrase.replace("**", "").replace("__", "")
+                if "<eval>" in phrase and (gardees or longueur):
+                    continue                           # le jugement a déjà été rendu par la première réponse
+                if "<eval>" not in phrase:
+                    gardees += 1
+                    longueur += len(phrase)
                 yield phrase
-                continue
-            if _est_question(phrase):
-                continue
-            if interdit is not None and "<eval>" not in phrase and interdit(phrase):
-                continue                               # une phrase qui enseigne un terme hors programme
-            phrase = phrase.replace("**", "").replace("__", "")
-            if "<eval>" not in phrase:
-                gardees += 1
-                longueur += len(phrase)
-            yield phrase
-            if gardees >= phrases_max or longueur >= CARACTERES_MAX:
-                coupe, tampon = True, ""
-                break
-    if tampon.strip() and not _est_question(tampon) and not coupe:
+                if gardees >= phrases_max or longueur >= CARACTERES_MAX:
+                    coupe, tampon = True, ""
+                    break
+        flux = flux_suivant
+    if tampon.strip() and not _est_question(tampon) and not coupe and not en_lettres_latines(tampon):
         yield tampon
     if fin:
         yield "\n" + fin

@@ -85,6 +85,31 @@ SCENARIOS = {
 }
 
 
+#: (09/12/2026) Les parcours par PROFIL d'élève : (profil, ce que dit l'élève). « @cours » : il demande le cours
+#: de son profil ; « @accueil » : il accepte ce que l'accueil propose.
+PARCOURS = {
+    "profil_nouveau": ("nouveau", ["سلام", "شرح ليا les ondes lumineuses", "@suite", "@qcm_juste", "@suite",
+                                   "donne-moi un exercice"]),
+    "profil_cours_reussi": ("cours_reussi", ["شرح ليا la diffraction ديال la lumière", "@suite", "@qcm_juste",
+                                             "donne-moi un exercice", "ساليت", "بغيت exercice ديال le bac"]),
+    "profil_cours_lacunes": ("cours_lacunes", ["واخا", "@suite", "@qcm_juste", "@suite", "@qcm_faux", "ما فهمتش"]),
+    "profil_revient_libre": ("revient_libre", ["واخا نكملو", "@suite", "@qcm_juste", "@suite", "@qcm_faux"]),
+    "profil_exercices_rates": ("exercices_rates", ["@cours", "عطيني exercice", "ساليت", "بغيت exercice ديال le bac"]),
+}
+
+
+def _etat(sid: str, decks: set) -> dict:
+    """Ce que les AUTRES modes voient de l'élève : par cours, la part vue et les compétences ; les exercices."""
+    from app.services import banque_exercices, profil_eleve
+    p = profil_eleve.profil(sid)
+    return {"cours": {k: {"vu_pourcent": v["vu_pourcent"], **v["competences"],
+                          "lacunes": [c["id"] for c in v["lacunes"]],
+                          "prochaine_diapo": (v.get("prochaine_diapo") or {}).get("id") if isinstance(v.get("prochaine_diapo"), dict) else v.get("prochaine_diapo")}
+                      for k, v in p["cours"].items() if not decks or k in decks},
+            "exercices": {k: v["statut"] for k, v in banque_exercices.statuts(sid).items()},
+            "a_faire": [f"{a['type']} {a['cours']} {a.get('competence') or ''}".strip() for a in p["a_faire"][:6]]}
+
+
 class WS:
     def __init__(self):
         self.out = []
@@ -213,12 +238,32 @@ def _replique(h, t: str) -> str:
     return t
 
 
-async def jouer(nom: str, tours: list[str], ecoute: Ecoute) -> list[dict]:
-    h = sh.SessionHandler(WS(), f"simu-{nom}")
+async def jouer(nom: str, tours: list[str], ecoute: Ecoute, profil: str = "") -> list[dict]:
+    sid = f"simu-{nom}"
+    journal = []
+    info, avant = {}, None
+    if profil:
+        import profils_simules
+        info = profils_simules.PROFILS[profil](sid)
+        avant = _etat(sid, set())
+        from datetime import datetime, timezone
+        journal.append({"profil": profil, "passe": info, "avant": avant,
+                        "debut": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    h = sh.SessionHandler(WS(), sid)
+    h._simu_voix = []
     await h._handle_text_message(json.dumps({"type": "init_session", "mode": "libre", "language": "mixed",
                                              "student_name": "Amine", "subject": "Mes matières"}))
-    journal = []
+    for _ in range(40):
+        await asyncio.sleep(0.01)
+    if profil:
+        dit = "".join(str(m.get("token") or "") for m in h.websocket.out if m.get("type") == "ai_response_chunk") or next(
+            (str(m.get("text") or m.get("content") or "") for m in h.websocket.out if m.get("type") == "ai_response_done"), "")
+        journal.append({"accueil": dit or " ".join(h._simu_voix)})
     for t in tours:
+        if t == "@cours":
+            deck = info.get("deck") or ""
+            c = next((ec.competence_de(x) for x in ec.diapos_du_cours(deck) if x["competence"]), None) or {}
+            t = f"شرح ليا {c.get('deck_titre') or deck}"
         if t.startswith("@fin_de_notion"):
             # place l'élève sur la dernière diapositive d'une notion : le « واخا » suivant finit la notion
             deck = t.split()[1]
@@ -281,6 +326,18 @@ async def jouer(nom: str, tours: list[str], ecoute: Ecoute) -> list[dict]:
             "defauts": defauts(affiche or final, tour, ouvert, bool(carte),
                                qcm_attendu if tour == "explique" else bool(carte)),
         })
+        if d and tour is None:
+            # un cours est ouvert, mais ce tour n'a pas été tenu par la séance : le modèle a répondu seul
+            journal[-1]["defauts"].append("sorti du cours particulier (tour libre alors qu'un cours est ouvert)")
+    if profil:
+        from app.services import suivi_acquis as _sa
+        apres = _etat(sid, set())
+        ecrits = [e for e in _sa.lire(sid) if str(e.get("quand") or "") >= journal[0].get("debut", "")]
+        journal.append({"apres": apres, "change": {k: [avant["cours"].get(k), v] for k, v in apres["cours"].items()
+                                                    if avant["cours"].get(k) != v},
+                        "ecrits": [{k: e.get(k) for k in ("evenement", "type", "deck_id", "slide_id", "diapo", "competence",
+                                                           "competence_ids", "correct", "exercice_id", "cle") if e.get(k) is not None}
+                                   for e in ecrits][-40:]})
     return journal
 
 
@@ -290,6 +347,9 @@ async def main(sortie: str, noms: list[str]) -> None:
     securite_eleve._JOURNAL = tmp / "securite.jsonl"
     libre_journal.FICHIER = tmp / "libre_journal.jsonl"
     questions_repondues.DOSSIER = tmp / "qr"
+    from app.services import resultats_exercices, stats_cours
+    stats_cours.DOSSIER = tmp / "stats"
+    resultats_exercices.DOSSIER = tmp / "resultats"
 
     # la voix n'est jamais produite (ni GPU ni service) : on garde seulement le texte qui lui serait envoyé
     async def muet(self, texte="", *a, **k):
@@ -318,9 +378,10 @@ async def main(sortie: str, noms: list[str]) -> None:
     lm.llm_service.chat_stream, lm.llm_service.chat = ecoute.chat_stream, ecoute.chat
     resultat = {}
     # un nom exact, ou le début d'un nom : « maths », « physique », « chimie », « svt »
-    choisis = [n for n in SCENARIOS if not noms or any(n == x or n.startswith(x) for x in noms)]
+    tous = {**{n: ("", t) for n, t in SCENARIOS.items()}, **PARCOURS}
+    choisis = [n for n in tous if not noms or any(n == x or n.startswith(x) for x in noms)]
     for nom in choisis:
-        resultat[nom] = await jouer(nom, SCENARIOS[nom], ecoute)
+        resultat[nom] = await jouer(nom, tous[nom][1], ecoute, tous[nom][0])
         json.dump(resultat, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     tours = [t for j in resultat.values() for t in j if "tuteur" in t]
     fautifs = [t for t in tours if t["defauts"] or t.get("envoi") or t.get("cadre")]

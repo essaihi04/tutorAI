@@ -599,7 +599,7 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
         question = _les_plus_proches(demande, comp["questions"], 1, exiger=True)
         if question and not sans_question:
             lignes.append(f"6. Question de vérification, sur le modèle de : « {question[0][:200]} »")
-    if comp and nouvelle:
+    if comp and nouvelle and not sans_question:
         # 04/12/2026 : l'élève doit savoir où il est — la matière et le titre du cours, avant tout le reste.
         lignes.append(f"SITUER (nouvelle notion) : ta phrase (1) commence par la matière et le titre du cours, en "
                       f"darija : « هادي فـ {nom_de_matiere(comp)}، فـ le cours : {comp['deck_titre']}. شوف… ».")

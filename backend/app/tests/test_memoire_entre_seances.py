@@ -42,9 +42,10 @@ def test_reponse_d_examen_ne_juge_pas_la_question_libre(banc, dossier_qr):
         await _envoyer(h, type="text_input", text="Ma réponse à la question 1: B", exam_context=True,
                        suppress_whiteboard=True, exam_question_number=1)
     _run(parcours())
-    assert _libres(dossier) == [("svt_ch3_notion_information_genetique", False)]
-    s = memoire_libre.souvenirs("eleve-e2e", evenements=_evenements(dossier))
-    assert s["a_reprendre"] and "mitose" in s["a_reprendre"][0]["label"].lower()
+    # 09/12/2026 : en cours particulier, le tuteur ne pose pas de question orale ; la phrase de fin de la séance
+    # (« نكملو ل… ؟ ») n'est plus prise pour une question en attente, donc « en prophase » ne note rien — et la
+    # réponse d'examen qui suit non plus. (Avant : un QCM raté sur une notion était écrit faux sur celle d'avant.)
+    assert _libres(dossier) == []
 
 
 def test_sujet_change_abandonne_la_question_en_suspens(banc, dossier_qr):
@@ -57,7 +58,8 @@ def test_sujet_change_abandonne_la_question_en_suspens(banc, dossier_qr):
         await _envoyer(h, type="text_input", text="explique-moi la mitose")
         await _envoyer(h, type="text_input", text="en anaphase")
     _run(parcours())
-    assert _libres(dossier) == [("svt_ch3_notion_information_genetique", True)]
+    # rien n'est écrit sur les limites (le sujet a changé), ni sur la mitose (aucune question n'était posée, 09/12)
+    assert _libres(dossier) == []
 
 
 def test_demande_d_exercice_apres_un_autre_cours(banc, dossier_qr):
