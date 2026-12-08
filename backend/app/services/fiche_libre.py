@@ -112,7 +112,7 @@ def competences() -> tuple:
 
 
 def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
-            _sans_chapitre_s2: bool = False) -> Optional[dict]:
+            _sans_chapitre_s2: bool = False, matiere_sure: bool = True) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
     m_demande = banque.mots(demande)
     m_contexte = banque.mots(contexte) - m_demande
@@ -134,7 +134,10 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
         n_dem += 1.0 * _n_mots(m_demande, _mots_titre(c.get("deck_titre") or ""))
         n_ctx = 0.5 * _n_mots(m_contexte, c["_mots"])
         if matiere and c["matiere"] and c["matiere"] != matiere:
-            n_dem, n_ctx = n_dem * 0.3, n_ctx * 0.3
+            # 08/12/2026 (campagne) : une matière seulement DEVINÉE sur des mots-clés (« équation » → maths) pèse moins
+            # qu'une matière nommée : « établir l'équation différentielle » ouvrait les limites au lieu du dipôle RC
+            f = 0.3 if matiere_sure else 0.7
+            n_dem, n_ctx = n_dem * f, n_ctx * f
         if (n_dem, n_ctx) > cle_max:
             meilleur, cle_max = c, (n_dem, n_ctx)
     note_max = cle_max[0] + cle_max[1]
@@ -205,10 +208,23 @@ _MARQUES_DE_QUESTION = re.compile(
     r"chno|chnou|achno|bghit nfhem)\b|شرح|شنو|شنا هو|شنا هي|علاش|كيفاش|الفرق|فهمني|فهّمني|نفهم|عرف ليا|عرّف ليا",
     re.IGNORECASE)
 
+#: 08/12/2026 (campagne, lot G) : une DEMANDE sur une notion est aussi une nouvelle question. « donne-moi un exercice
+#: sur la mitose » juste après le dipôle RC ouvrait un exercice du RC (« même sujet gardé »). Seulement si elle NOMME
+#: une notion : « donne-moi un autre exercice » reste sur le sujet.
+_MARQUES_DE_DEMANDE = re.compile(
+    r"\b(?:donne[- ]?moi|donnez[- ]moi|entra[iî]ne[- ]?moi|teste[- ]?moi|parle[- ]?moi|montre[- ]?moi|ouvre|"
+    r"r[ée]vis\w*|exercices?|animation|simulation)\b|عطيني|تمرين|وريني|ورّيني|نراجعو|راجع معايا", re.IGNORECASE)
+_MOTS_DE_DEMANDE = {"autre", "encore", "revise", "reviser", "revision", "exercice", "exercices", "animation",
+                    "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد"}
+
 
 def nouvelle_question(demande: str) -> bool:
     """L'élève pose une nouvelle question qui parle d'une notion des cours (pas « علاش ؟ » seul, ni une réponse)."""
-    return bool(_MARQUES_DE_QUESTION.search(demande or "")) and not demande_vague(demande)
+    if demande_vague(demande):
+        return False
+    if _MARQUES_DE_QUESTION.search(demande or ""):
+        return True
+    return bool(_MARQUES_DE_DEMANDE.search(demande or "")) and bool(_mots_utiles(demande) - _MOTS_DE_DEMANDE)
 
 
 #: L'élève demande lui-même à changer de sujet (07/12/2026).

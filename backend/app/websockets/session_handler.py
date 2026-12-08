@@ -2380,11 +2380,19 @@ class SessionHandler:
 
     async def _envoyer_examen(self, message: dict) -> None:
         """Envoie un sujet du national au panneau et le retient (pour y revenir sans nouvelle recherche)."""
-        await self.websocket.send_json(message)
         try:
-            self._memoire().examen_ouvert(message.get("exercises") or [], str(message.get("query") or ""))
+            mem = self._memoire()
+            exercises = message.get("exercises") or []
+            mem.examen_ouvert(exercises, str(message.get("query") or ""))
+            # (08/12/2026) un sujet déjà travaillé (cette séance ou une d'avant) s'ouvre à la première question pas
+            # encore faite, comme le tuteur le croit : le panneau partait de la question 1
+            e = mem.dernier_examen()
+            if exercises and e and e["question"] > (exercises[0].get("question_depart") or 0):
+                exercises[0]["question_depart"] = e["question"]
+                _safe_log(f"[Mémoire] examen déjà travaillé : reprise à la question {e['question'] + 1}")
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Mémoire] examen non retenu : {e}")
+        await self.websocket.send_json(message)
 
     def _bloc_memoire(self) -> str:
         try:
@@ -2606,7 +2614,8 @@ class SessionHandler:
                 str(self._detect_subject_from_text(demande) or ""))
             sans_cours = fiche_libre.notion_sans_cours(demande)
             self._notion_sans_cours = sans_cours
-            comp = fiche_libre.trouver(demande, contexte, matiere)
+            comp = fiche_libre.trouver(demande, contexte, matiere,
+                                       matiere_sure=bool(fiche_libre_mod.matiere_nommee(demande)))
             if comp is None and matiere and not sans_cours:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
@@ -2974,6 +2983,12 @@ class SessionHandler:
         try:
             from app.services import banque, fiche_libre, suivi_acquis
             q = getattr(self, "_question_libre", None)
+            comp_tour = getattr(self, "_competence_du_tour", None) or {}
+            if q and getattr(self, "_sujet_change", False) and comp_tour.get("deck_id") != q["comp"].get("deck_id"):
+                # 08/12/2026 (campagne, lot G) : l'élève est passé à un autre cours ; la question laissée en suspens
+                # recevait la réponse suivante (« en anaphase » comptée juste pour les limites)
+                _safe_log(f"[Acquis libre] question en suspens abandonnée ({q['comp'].get('deck_id')}) : sujet changé")
+                self._question_libre = q = None
             if q and evaluation in ("correct", "partiel", "faux"):
                 suivi_acquis.enregistrer(str(self.student_id), fiche_libre.evenement_libre(
                     q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
@@ -4803,8 +4818,12 @@ RÈGLES:
         evaluation_declaree = self.skill_prof.lire_reponse(ai_response, self._extract_display_text(ai_response))
         if self.session_mode == "libre":
             self._noter_question_repondue(evaluation_declaree, student_text, exam_context)
-            self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
-                                      student_text)
+            # (08/12/2026) une réponse d'examen jugée ne compte pas pour la question libre restée en attente : elle
+            # transformait une mitose ratée en mitose réussie, et le salut suivant n'avait plus rien à reprendre
+            examen_ce_tour = (exam_context or getattr(self, "_tour_exam_context", False)
+                              or getattr(self, "_tour_aide_question", False))
+            self._noter_reponse_libre(evaluation_declaree if not examen_ce_tour else "aucune", ai_response,
+                                      self._extract_display_text(ai_response), student_text)
             if not exam_context:
                 self._verifier_question_reposee(self._extract_display_text(ai_response))
             self._noter_rappel_libre(evaluation_declaree)

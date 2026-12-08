@@ -181,6 +181,37 @@ Bugs corrigés :
 
 Tests : test_campagne_examens (les 66 examens + chaque bug). Non couvert : les réponses réelles du modèle.
 
+### Lots F et G : figures de chaque type, mémoire d'une séance à l'autre (08/12/2026)
+
+**F. 100 questions de cours** (une par compétence, toutes matières, cinq tournures fr/darija), le modèle choisissant
+tour à tour une scène, une animation, un croquis, une simulation, une image, un modèle 3D, un tableau tout prêt.
+Vérifié : la notion reconnue, la figure ouverte (`show_media`, `whiteboard_schema` ou `whiteboard_live`) et son
+fichier présent sous `frontend/public`. **95/100** : toutes les figures choisies s'ouvrent. Les 5 restantes sont des
+phrases vraiment ambiguës (« établir l'équation différentielle » : RC, RL ou RLC ? ; une formule dictée seule).
+
+Figures proposées sur les 100 questions : croquis 251, animations 206, scènes 145, simulations 135, schémas bilan 25,
+**images réelles 5, modèle 3D 1**. La banque manque d'images et de modèles 3D.
+
+Bug corrigé : une matière seulement DEVINÉE (« équation » → maths) écrasait la notion (« établir l'équation
+différentielle du dipôle RC » ouvrait les limites) : `fiche_libre.trouver(matiere_sure=False)` la pèse moins.
+
+**G. Quatre séances du même élève** (`g_memoire.py`, 13/13 après correction ; 7/10 avant) : séance 1 avec une
+réponse juste (RC), une fausse (mitose), un exercice, une question d'examen vérifiée ; séances 2 à 4 : le salut
+propose de reprendre la mitose, la consigne contient les questions déjà répondues et les acquis, la question RC
+reposée est repérée, l'examen se rouvre à la question suivante, et une fois la mitose réussie le salut n'en parle plus.
+
+Bugs corrigés :
+- Une réponse d'examen jugée juste était créditée à la question libre restée en attente : la mitose ratée devenait
+  réussie, et le salut suivant n'avait plus rien à reprendre.
+- Après un changement de cours, la question laissée en suspens recevait la réponse suivante (« en anaphase » comptée
+  juste pour les limites ; la mitose jamais notée).
+- Un sujet du national déjà travaillé (cette séance ou une d'avant) s'ouvrait à la question 1, alors que le tuteur
+  le croyait à la question 2 : `question_depart` est maintenant envoyé au panneau.
+- « donne-moi un exercice sur la mitose » juste après le dipôle RC ouvrait un exercice du RC (« même sujet gardé ») :
+  une demande qui nomme une notion change de sujet ; « donne-moi un autre exercice » reste sur le sujet.
+
+Tests : test_memoire_entre_seances.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture
