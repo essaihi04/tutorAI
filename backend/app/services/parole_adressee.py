@@ -85,8 +85,8 @@ def juger(texte: str, secondes: float = 0.0) -> tuple[bool, str]:
     if maison and not latin:
         return False, "la maison"
     if latin or _CHIFFRE.search(t):
-        if clairsemee and not demande and len(mots) <= 3:
-            return False, "voix lointaine"
+        # 08/12/2026 (prod) : « Oui ? » (7 s de prise, la réponse au prof) était écarté comme voix lointaine. La pièce
+        # parle darija ; un mot français, c'est l'élève qui répond au prof.
         return True, "mot du cours"
     if demande:
         if repetee and not courte:
@@ -116,3 +116,33 @@ def secondes_du_wav(audio: bytes) -> float:
         return max(0.0, (len(audio) - 44) / octets_par_seconde) if octets_par_seconde else 0.0
     except Exception:  # noqa: BLE001
         return 0.0
+
+
+_PHRASES = re.compile(r"(?<=[.!?؟…])\s+|\n+")
+
+
+def _mots_reperes(texte: str) -> set[str]:
+    return {m for m in _mots(texte) if len(m) >= 3}
+
+
+def reprise(texte: str, phrase_dite: str) -> int | None:
+    """Où reprendre la réponse : le début de la phrase que la voix disait (mots en commun), ou None.
+
+    La voix lit un texte un peu réécrit pour l'oral (nombres en mots) : on compare les mots, pas les lettres."""
+    dits = _mots_reperes(phrase_dite)
+    if not dits:
+        return None
+    meilleur, score_max = None, 0.0
+    pos = 0
+    for morceau in _PHRASES.split(texte or ""):
+        debut = (texte or "").find(morceau, pos)
+        if debut < 0:
+            continue
+        pos = debut + len(morceau)
+        mots = _mots_reperes(morceau)
+        if not mots:
+            continue
+        score = len(mots & dits) / len(mots)
+        if score > score_max:
+            meilleur, score_max = debut, score
+    return meilleur if score_max >= 0.5 else None

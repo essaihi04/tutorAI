@@ -32,6 +32,7 @@ def test_les_voix_de_la_piece_sont_ecartees(texte, secondes):
     ("ماعرفتش علاش، تقدر تشرح ليا كثر.", 3.48),
     ("تبقى فبلاصتها راه جاوبتك كتبقى فبلاصتها.", 2.61),
     ("كنزيدو كنزيدو اه كنزيدو اه", 3.25),
+    ("Oui ?", 7.2),   # 08/12/2026, prod : la réponse au prof, écartée comme « voix lointaine »
 ])
 def test_l_eleve_qui_parle_au_prof_passe(texte, secondes):
     assert juger(texte, secondes)[0] is True

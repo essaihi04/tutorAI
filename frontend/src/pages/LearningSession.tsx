@@ -1450,10 +1450,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   /** L'élève prend la parole : comme en cours particulier, le professeur se tait tout de suite. */
   const interrompreLeProf = () => {
+    // (08/12/2026) Le serveur doit savoir si le prof parlait, et quelle phrase : si la prise n'était qu'une voix de la
+    // pièce (parole_ignoree), il reprend la réponse à cette phrase au lieu de laisser un prof muet.
+    const parlait = useSessionStore.getState().isSpeaking || voiceFloor.tableauParle;
+    const phrase = voixEnCours.texte;
     voixCoupeeRef.current = true;
     couperVoixDuChat();
     boardVoice.taire();
-    wsService.sendJson({ type: 'interrompre' });
+    wsService.sendJson({ type: 'interrompre', parlait, phrase });
   };
 
   /** Nouveau tour : la voix du prof peut reprendre. */
@@ -1837,6 +1841,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // (07/12/2026, prod) La phrase entendue ne s'adressait pas au prof (une voix de la pièce) : aucun tour ne part.
     wsService.on('parole_ignoree', (data) => {
       setProcessing(false);
+      // la voix du prof peut reprendre : le serveur renvoie la fin de la réponse coupée par ce bruit
+      rendreLaVoix();
       console.log(`[Micro] phrase écartée (${data?.raison || '?'}) : ${String(data?.text || '').slice(0, 80)}`);
     });
 

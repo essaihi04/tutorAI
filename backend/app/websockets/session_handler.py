@@ -3612,6 +3612,10 @@ class SessionHandler:
             # (04/12/2026) L'élève a cliqué le micro : comme en cours particulier, le prof se tait.
             self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
             _safe_log("[TTS] L'élève prend la parole : voix du prof coupée")
+            # (08/12/2026) De quoi reprendre la voix si la prise n'était qu'une voix de la pièce (_reprendre_la_voix)
+            self._interruption = {"t": time.time(), "parlait": bool(message.get("parlait")),
+                                  "phrase": str(message.get("phrase") or "")[:400],
+                                  "t_llm": getattr(self, "_t_llm", 0.0)}
             # (07/12/2026) … et la carte aussi : la suite de sa réponse n'est plus calculée, la phrase de l'élève
             # passe tout de suite dans MoulSot.
             try:
@@ -4039,6 +4043,7 @@ class SessionHandler:
                         _safe_log(f"[Micro] phrase écartée ({raison}, {secondes:.1f} s) : {transcript[:80]}")
                         await self.websocket.send_json({"type": "parole_ignoree", "text": transcript,
                                                         "raison": raison})
+                        await self._reprendre_la_voix()
                         return
             except Exception as e:  # noqa: BLE001 — le filtre ne bloque jamais l'élève
                 _safe_log(f"[Micro] filtre non appliqué : {e}")
@@ -4088,6 +4093,41 @@ class SessionHandler:
             return ("مرحبا ! اطرح سؤالك في موادك، بالصوت أو كتابة." if libre else "مرحبا ! لنبدأ الدرس معا.")
         return ("السلام ! سولني على أي حاجة ف المواد ديالك، بالصوت ولا بالكتابة." if libre
                 else "السلام ! يلاه نبداو الدرس مع بعض.")
+
+    async def _reprendre_la_voix(self) -> None:
+        """(08/12/2026, prod) Une voix de la pièce a coupé le prof, puis a été écartée : le prof reprend.
+
+        Le prof répondait « ههه، ما بأس… » à l'écran, sans un son : la prise qui l'avait coupé n'était qu'un bruit,
+        écarté ensuite, et la réponse restait muette. Il reprend à la phrase qu'il disait (celle que la page lisait),
+        ou depuis le début si sa voix n'avait pas encore démarré. Rien si l'élève a parlé entre-temps, si la réponse
+        était déjà finie, ou si la coupure date de plus de 40 s."""
+        info = getattr(self, "_interruption", None)
+        self._interruption = None
+        if not info or time.time() - info["t"] > 40:
+            return
+        historique = self.conversation_history or []
+        if not historique or not isinstance(historique[-1], dict) or historique[-1].get("role") != "assistant":
+            return
+        t_llm = getattr(self, "_t_llm", 0.0)
+        texte = self._extract_display_text(str(historique[-1].get("content") or "")).strip()
+        if not texte:
+            return
+        # la réponse était-elle encore en cours ? la page le dit (elle parlait), sinon la durée : la réponse de ce tour
+        # a commencé avant la coupure et sa voix (≈ 13 car./s, + 4 s de démarrage) n'était pas finie
+        en_cours = info["parlait"] or (t_llm and t_llm <= info["t"] + 2
+                                       and info["t"] - t_llm < 4 + len(texte) / 13)
+        if not en_cours:
+            return
+        reste = texte
+        phrase = info.get("phrase") or ""
+        if phrase:
+            from app.services import parole_adressee
+            depart = parole_adressee.reprise(texte, phrase)
+            if depart is not None:
+                reste = texte[depart:]
+        _safe_log(f"[TTS] reprise après une voix de la pièce : {len(reste)}/{len(texte)} car.")
+        coupure = getattr(self, "_coupure_voix", 0)
+        asyncio.create_task(self.generate_and_send_audio_chunks(reste, coupure=coupure))
 
     def _repli_llm_en_panne(self) -> str:
         """Ce que dit le prof quand le LLM ne répond pas, dans la langue de la séance (darija par défaut)."""
@@ -4789,6 +4829,7 @@ RÈGLES:
         try:
             _filter = _StreamTagFilter()
             _safe_log(f"[LLM Stream] Starting streamed response (max_tokens={max_tokens})")
+            self._t_llm = time.time()
             t_llm = time.time()
             if getattr(self, "_t_entree", 0):
                 _safe_log(f"[Appel] LLM lancé à {int((t_llm - self._t_entree) * 1000)} ms de l'entrée de l'élève")
