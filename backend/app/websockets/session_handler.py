@@ -55,6 +55,7 @@ from app.services import humanisation
 from app.services import tag_decoder
 from app.services import une_langue
 from app.services import fiche_libre as fiche_libre_mod
+from app.services import evolution_eleve
 from app.websockets.connection_manager import manager
 from app.supabase_client import get_supabase, get_supabase_admin
 
@@ -1698,6 +1699,10 @@ class SessionHandler:
 
         text_parts = []
         for key in ["lesson_title", "chapter_title", "objective", "scenario"]:
+            if key == "objective" and self.session_mode == "libre":
+                # 07/12/2026 (prod) : l'objectif du mode libre énumère TOUTES les matières (« physique, chimie, svt,
+                # mathematiques… ») : la détection lisait la consigne et répondait SVT à chaque tour.
+                continue
             value = ctx.get(key)
             if isinstance(value, str) and value.strip():
                 text_parts.append(value.lower())
@@ -1718,6 +1723,38 @@ class SessionHandler:
 
         _safe_log(f"[SubjectDetect] infer_from_context result: best_subject={best_subject}")
         return best_subject
+
+    def _matiere_de_la_conversation(self, reponse_du_tour: str = "") -> Optional[str]:
+        """La matière dont on parlait AVANT ce tour (mode libre), au nom de la banque d'examens, ou None.
+
+        La compétence du tour d'abord (son chapitre dit sa matière, Physique ≠ Chimie), puis celle que le profil
+        proposait, puis les derniers messages du tuteur — sans la réponse de ce tour, qui peut s'être égarée."""
+        try:
+            from app.services.examens_cablage import cablage
+            cab = cablage()
+            for comp in (getattr(self, "_competence_du_tour", None), getattr(self, "_profil_seulement", None),
+                         (getattr(self, "_dernier_visuel_libre", None) or {}).get("comp")):
+                if isinstance(comp, dict) and comp.get("deck_id") and cab:
+                    sujet = cab.sujet_du_chapitre(str(comp["deck_id"]))
+                    if sujet:
+                        return sujet
+        except Exception as e:  # noqa: BLE001
+            _safe_log(f"[SubjectDetect] matière de la compétence non lue : {e}")
+        reponse = (reponse_du_tour or "").strip()
+        vus = 0
+        for msg in reversed(self.conversation_history or []):
+            if not isinstance(msg, dict) or msg.get("role") != "assistant":
+                continue
+            texte = str(msg.get("content") or "")
+            if reponse and texte.strip() == reponse:
+                continue
+            sujet = self._detect_subject_from_text(texte[:600])
+            if sujet:
+                return sujet
+            vus += 1
+            if vus >= 3:
+                break
+        return None
 
     def _try_fix_ui_json(self, s: str):
         try:
@@ -2209,7 +2246,11 @@ class SessionHandler:
             self._banque_items, self._banque_nb_ressources = cache, nb
         return cache
 
-    def _figure_la_plus_proche(self, proposes: list, texte: str):
+    #: Mots des annonces (« شوف هاد la scène ديال le cours ») : ils ne disent pas DE QUOI parle la figure.
+    _MOTS_D_ANNONCE = frozenset({"scene", "figure", "cours", "schema", "animation", "simulation", "croquis", "image",
+                                 "tableau", "dessin", "video", "regarde", "voici"})
+
+    def _figure_la_plus_proche(self, proposes: list, texte: str, reponse: Optional[str] = None):
         """Parmi les figures proposées au tour, celle dont les mots recoupent le plus ce que le tuteur vient de dire
         et la demande (06/12/2026, prod : « les ondes mécaniques » ouvrait la scène du muscle, 1re proposée, alors
         que le tuteur parlait de la corde et que le schéma des ondes mécaniques était 6e). Égalité → ordre proposé ;
@@ -2219,6 +2260,15 @@ class SessionHandler:
         from app.services import banque
         items = self._items_de_la_banque()
         mots = banque.mots(texte or "")
+        if reponse is not None:
+            # 08/12/2026 (prod, l'utilisateur : « il ne doit pas afficher une simulation d'un autre cours ») : le tuteur
+            # parlait des cinq réponses du muscle ; la préparation avait pris les maths, et l'animation du signe de
+            # e^{2x} − 1 s'est ouverte. Sans balise, seule une figure qui parle de ce que le tuteur DIT s'ouvre ;
+            # aucune → rien, plutôt qu'une figure d'un autre cours.
+            dits = banque.mots(reponse) - self._MOTS_D_ANNONCE
+            proposes = [p for p in proposes if dits & ((items.get(p) or {}).get("_mots") or set())]
+            if not proposes:
+                return None
 
         def score(rang_p):
             rang, p = rang_p
@@ -2272,6 +2322,8 @@ class SessionHandler:
                     choisis = [it] + list(choisis)
             _safe_log(f"[Banque] {len(choisis)} proposée(s) : {[c['id'] for c in choisis][:8]}")
             self._banque_proposes = [c["id"] for c in choisis]
+            libre_journal.retenir_offre_banque(str(self.student_id), self._derniere_demande(),
+                                               self._banque_proposes)
             if not choisis and demande:
                 banque.noter_manque(demande, matiere)
             return banque.bloc_prompt(choisis, methode)
@@ -2677,6 +2729,16 @@ class SessionHandler:
                 # mécaniques » après une question du muscle restait sur le muscle par le seul mot « mécanique »
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
+            if (comp is None and not sans_cours and not choisie and not self._plan_a_envoyer
+                    and not getattr(self, "_competence_du_tour", None) and not getattr(self, "_reprise_faite", False)):
+                # 08/12/2026 (prod) : après une reconnexion (serveur redémarré), le tuteur parlait encore de l'ADN mais
+                # le sujet était perdu ; « je sais pas », « Purine » (des réponses) prenaient les suites du profil. Le
+                # sujet de la dernière question jugée (moins de 2 h) est repris.
+                self._reprise_faite = True
+                reprise = self._sujet_recent()
+                if reprise:
+                    comp = reprise
+                    _safe_log(f"[Préparation] reprise du sujet en cours : {reprise['deck_id']}/{reprise['id']}")
             if (comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande)
                     and not choisie and not self._plan_a_envoyer):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
@@ -2690,7 +2752,8 @@ class SessionHandler:
                     # faisait des suites (en tête du profil) le sujet du tour, avec leurs scènes. Le profil PROPOSE ;
                     # le cours ne devient le sujet que si l'élève accepte au tour suivant.
                     cle = f"{comp['deck_id']}/{comp['id']}"
-                    if getattr(self, "_profil_propose", "") == cle:
+                    from app.services.plan_du_cours import veut_avancer as _veut_avancer
+                    if getattr(self, "_profil_propose", "") == cle and _veut_avancer(demande):
                         _safe_log(f"[Préparation] demande vague après la proposition : compétence du profil ({cle})")
                     else:
                         self._profil_propose = cle
@@ -2703,6 +2766,25 @@ class SessionHandler:
                 comp, sans_cours = self._competence_du_tour, None
                 self._notion_sans_cours = None
             precedente_tour = getattr(self, "_competence_du_tour", None)
+            # 08/12/2026 (l'utilisateur) : « une continuité de cours : il tourne sur la même activité, il doit avoir un
+            # plan en tête pour le finir ». Compétence réussie, ou « passe à autre chose » sans rien nommer : la
+            # suivante du plan du cours devient le sujet (services/plan_du_cours.py).
+            from app.services import plan_du_cours
+            if ((precedente_tour or getattr(self, "_a_suivre", None)) and not comp_examen
+                    and not getattr(self, "_tour_exam_context", False)
+                    and not choisie and not self._plan_a_envoyer and not sans_cours
+                    and not fiche_libre.matiere_nommee(demande) and plan_du_cours.veut_avancer(demande)):
+                nomme_rien = comp is None or not (
+                    (fiche_libre._mots_utiles(demande) - fiche_libre._NOMS_DE_MATIERES) & comp["_mots"])
+                a_suivre = getattr(self, "_a_suivre", None)
+                if precedente_tour and fiche_libre._CHANGEMENT_DE_SUJET.search(demande) and nomme_rien:
+                    a_suivre = plan_du_cours.suivante(precedente_tour, getattr(self, "_plan_fermees", set()))
+                if a_suivre and nomme_rien:
+                    _safe_log(f"[Plan du cours] suite : {plan_du_cours.cle(precedente_tour) or 'séance précédente'} → "
+                              f"{plan_du_cours.cle(a_suivre)} (« {demande[:40]} »)")
+                    comp = a_suivre
+                    self._profil_seulement = None
+                    self._a_suivre = None
             if (not comp_examen and not getattr(self, "_tour_exam_context", False) and not choisie
                     and not self._plan_a_envoyer
                     and fiche_libre.reste_sur_le_sujet(demande, precedente_tour, comp, matiere, sans_cours)):
@@ -2719,6 +2801,9 @@ class SessionHandler:
                 comp = comp_examen
                 _safe_log(f"[Préparation] question d'examen affichée : {comp['deck_id']} / {comp['id']}")
                 self._memoire().deck_vue = str(comp.get("deck_id") or "")
+            if comp and not comp_examen and self.session_mode == "libre" and not sans_cours:
+                # 08/12/2026 (l'utilisateur) : l'enchaînement du mode cours, diapositive après diapositive
+                comp = self._etape_du_cours(comp, demande) or comp
             precedente = getattr(self, "_competence_du_tour", None)
             nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
             # changement de sujet : un autre cours que le tour d'avant, ou une notion sans cours nouvelle
@@ -2746,6 +2831,26 @@ class SessionHandler:
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
                       f" — élève : {(etat or {}).get('statut', '-')} ; marche : {(etat or {}).get('marchent', [])}")
             bloc = fiche_libre.bloc_prompt(demande, comp, etat, perimetre_txt, nouvelle=nouvelle)
+            if comp and not comp_examen:
+                plan_txt = plan_du_cours.bloc_prompt(comp, getattr(self, "_plan_fermees", set()), precedente_tour)
+                if plan_txt:
+                    bloc += "\n" + plan_txt
+                bloc += self._noter_notion_et_rappeler(comp)
+                etape = getattr(self, "_diapo", None)
+                if etape and etape.get("deck_id") == comp.get("deck_id"):
+                    from app.services import enchainement_cours
+                    bloc += "\n" + enchainement_cours.bloc_prompt(
+                        etape, enchainement_cours.suivante(etape, self._diapos_faites_lues()))
+                posees = getattr(self, "_questions_posees", [])[-12:]
+                if posees:
+                    bloc += ("\n## QUESTIONS DÉJÀ POSÉES CETTE SÉANCE — ne repose JAMAIS l'une d'elles, ni une variante "
+                             "(même reformulée, même sur la même notion) : la notion est vérifiée, passe à la suite.\n"
+                             + "\n".join(f"- {x}" for x in posees))
+                self._envoyer_plan_du_cours(comp)
+                self._transition_attendue = bool(precedente_tour and plan_du_cours.cle(precedente_tour)
+                                                 != plan_du_cours.cle(comp))
+            else:
+                self._transition_attendue = False
             propose = self._profil_seulement
             if propose and not comp:
                 return bloc + (
@@ -2909,6 +3014,78 @@ class SessionHandler:
         except Exception:  # noqa: BLE001
             return ""
 
+    def _noter_notion_et_rappeler(self, comp: dict) -> str:
+        """(08/12/2026) La notion travaillée est gardée dans la mémoire de l'élève (une fois par séance) ; au premier
+        tour sur un cours, le rappel de la dernière séance libre sur ce cours (services/seances_libres.py)."""
+        try:
+            from app.services import plan_du_cours, seances_libres, suivi_acquis
+            cle = plan_du_cours.cle(comp)
+            notees = self.__dict__.setdefault("_notions_notees", set())
+            if cle and cle not in notees:
+                notees.add(cle)
+                suivi_acquis.enregistrer(str(self.student_id), seances_libres.evenement_notion(comp))
+            rappeles = self.__dict__.setdefault("_cours_rappeles", set())
+            deck = str(comp.get("deck_id") or "")
+            if not deck or deck in rappeles:
+                return ""
+            rappeles.add(deck)
+            souvenir = seances_libres.derniere_sur_le_cours(
+                suivi_acquis.lire(str(self.student_id)), deck,
+                seances_libres.avant_cette_seance(_journal_de(self).debut))
+            if souvenir:
+                _safe_log(f"[Mémoire libre] rappel de la dernière séance sur {deck} ({souvenir['jour']}) : "
+                          f"{souvenir['labels']}")
+            texte = seances_libres.bloc_prompt(souvenir, comp)
+            return "\n" + texte if texte else ""
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Mémoire libre] notion non notée : {ex}")
+            return ""
+
+    def _envoyer_plan_du_cours(self, comp: Optional[dict]) -> None:
+        """(08/12/2026, l'utilisateur : « le suivi du plan comme le cours ») La page montre le plan du cours en cours :
+        notions faites, en cours, à venir."""
+        if not comp or not getattr(self, "websocket", None):
+            return
+        try:
+            from app.services import plan_du_cours
+            etat = plan_du_cours.etat(comp, getattr(self, "_plan_fermees", set()))
+            if etat:
+                asyncio.create_task(self.websocket.send_json({"type": "plan_du_cours", **etat}))
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Plan du cours] non envoyé : {ex}")
+
+    def _avancer_le_plan(self, evaluation: str, reponse: str) -> None:
+        """(08/12/2026) Le plan du cours avance : une compétence réussie est fermée, la suivante attend que l'élève
+        accepte (« آه », « واخا »). Le journal note une transition oubliée au changement de sujet."""
+        try:
+            from app.services import plan_du_cours
+            comp = getattr(self, "_competence_du_tour", None)
+            if getattr(self, "_transition_attendue", False):
+                self._transition_attendue = False
+                if not plan_du_cours.transition_dite(self._extract_display_text(reponse or "")):
+                    _safe_log(f"[Plan du cours][ALERTE] sujet changé sans transition dite ({plan_du_cours.cle(comp)})")
+            # 08/12/2026 (l'utilisateur) : « une question, une seule fois ; il conclut que l'élève sait la notion et
+            # passe à autre chose ; il peut la revoir vite dans une autre séance, pas la reposer dans la même ».
+            # Toute réponse jugée (juste, partielle ou fausse) ferme l'étape ; une réponse fausse est corrigée en une
+            # phrase et reste au suivi (rappel J+1 à la séance suivante).
+            if evaluation not in ("correct", "partiel", "faux") or not comp:
+                return
+            fermees = self.__dict__.setdefault("_plan_fermees", set())
+            etape = getattr(self, "_diapo", None)
+            if etape and etape.get("deck_id") == comp.get("deck_id"):
+                # l'étape est faite ; et la NOTION entière est vérifiée pour la séance (l'utilisateur : « s'il touche la
+                # même notion, pas la peine de la reposer ») : ses autres étapes attendront une autre séance
+                self._avancer_d_une_etape(etape)
+                self._diapo = None
+                self._diapo_avancee = False
+            fermees.add(plan_du_cours.cle(comp))
+            self._a_suivre = plan_du_cours.suivante(comp, fermees) or plan_du_cours.cours_suivant(comp, fermees)
+            _safe_log(f"[Plan du cours] {plan_du_cours.cle(comp)} réussie ; suivante : "
+                      f"{plan_du_cours.cle(self._a_suivre) or 'fin du programme'}")
+            self._envoyer_plan_du_cours(comp)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Plan du cours] non avancé : {ex}")
+
     def _noter_question_repondue(self, evaluation: str, student_text: str, exam_context: bool) -> None:
         """(07/12/2026) Chaque question du tuteur jugée (<eval>) est gardée avec la réponse de l'élève, même sans
         compétence reconnue (services/questions_repondues.py). Les questions d'examen ont leur propre mémoire."""
@@ -2932,6 +3109,98 @@ class SessionHandler:
                 _safe_log(f"[Questions] {evaluation} : « {question[:70]} »")
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Questions] non notée : {ex}")
+
+    def _diapos_faites_lues(self) -> set:
+        """Les étapes du cours déjà faites (cette séance et les précédentes : événements « diapo_faite »)."""
+        if "_diapos_faites" not in self.__dict__:
+            faites = set()
+            try:
+                from app.services import suivi_acquis
+                faites = {e.get("diapo") for e in suivi_acquis.lire(str(self.student_id))
+                          if e.get("evenement") == "diapo_faite" and e.get("diapo")}
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Cours] étapes faites illisibles : {ex}")
+            self._diapos_faites = faites
+        return self._diapos_faites
+
+    def _avancer_d_une_etape(self, etape: dict) -> Optional[dict]:
+        """L'étape est faite (écrite au suivi) ; la suivante du cours, sinon la première du cours suivant."""
+        from app.services import enchainement_cours, plan_du_cours, suivi_acquis
+        faites = self._diapos_faites_lues()
+        if etape["id"] not in faites:
+            faites.add(etape["id"])
+            try:
+                suivi_acquis.enregistrer(str(self.student_id), {"evenement": "diapo_faite", "deck_id": etape["deck_id"],
+                                                                "diapo": etape["id"], "competence": etape["competence"]})
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Cours] étape non écrite : {ex}")
+        apres = enchainement_cours.suivante(etape, faites)
+        if apres is None:
+            autre = plan_du_cours.cours_suivant(enchainement_cours.competence_de(etape),
+                                                getattr(self, "_plan_fermees", set()))
+            apres = enchainement_cours.premiere_de_la_competence(autre, faites) if autre else None
+        self._diapo = apres
+        self._diapo_avancee = True
+        if apres:
+            self._figure_etape = apres.get("figure") or ""
+        return apres
+
+    def _etape_du_cours(self, comp: dict, demande: str) -> Optional[dict]:
+        """(08/12/2026) L'étape du mode cours où en est l'élève ; renvoie la compétence de cette étape."""
+        try:
+            from app.services import enchainement_cours, plan_du_cours
+            faites = self._diapos_faites_lues()
+            d = getattr(self, "_diapo", None)
+            avant = d
+            if d and d["deck_id"] == comp.get("deck_id") and plan_du_cours.veut_avancer(demande):
+                if not getattr(self, "_diapo_avancee", False):
+                    d = self._avancer_d_une_etape(d)          # « واخا », « كمل » : l'étape suivante
+            elif not d or d["deck_id"] != comp.get("deck_id") or (
+                    d["competence"] != comp.get("id") and plan_du_cours.cle(comp) != plan_du_cours.cle(
+                        enchainement_cours.competence_de(d))
+                    and not getattr(self, "_diapo_avancee", False)):
+                d = enchainement_cours.premiere_de_la_competence(comp, faites)
+            self._diapo_avancee = False
+            self._diapo = d
+            if not d:
+                return None
+            if not avant or avant.get("id") != d["id"]:
+                self._figure_etape = d.get("figure") or ""
+                _safe_log(f"[Cours] étape {d['rang'] + 1}/{d['total']} de {d['deck_id']} : {d['id']} « {d['titre'][:50]} »"
+                          f" ({d['competence']})")
+            return enchainement_cours.competence_de(d)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] étape introuvable : {ex}")
+            return None
+
+    async def _ouvrir_figure_de_l_etape(self) -> None:
+        """La figure de l'étape du cours s'ouvre avant la réponse : le tuteur parle de ce qui est à l'écran."""
+        ident = getattr(self, "_figure_etape", "") or ""
+        self._figure_etape = ""
+        if not ident or self.session_mode != "libre" or getattr(self, "_tour_exam_context", False):
+            return
+        try:
+            if await self._ouvrir_de_la_banque(ident):
+                self._figure_etape_ouverte = ident
+                _safe_log(f"[Cours] figure de l'étape ouverte : {ident}")
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] figure de l'étape non ouverte : {ex}")
+
+    def _sujet_recent(self) -> Optional[dict]:
+        """La compétence de la dernière question jugée il y a moins de deux heures (reprise après reconnexion)."""
+        try:
+            from datetime import datetime, timedelta, timezone
+            evs = [e for e in self._questions_repondues_lues() if e.get("deck_id") and e.get("competence_id")]
+            if not evs:
+                return None
+            e = evs[-1]
+            if datetime.now(timezone.utc) - datetime.fromisoformat(e["quand"]) > timedelta(hours=2):
+                return None
+            return next((c for c in fiche_libre_mod.competences()
+                         if c.get("deck_id") == e["deck_id"] and c.get("id") == e["competence_id"]), None)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Préparation] sujet récent illisible : {ex}")
+            return None
 
     def _questions_repondues_lues(self) -> list:
         if "_questions_repondues" not in self.__dict__:
@@ -3002,14 +3271,11 @@ class SessionHandler:
                     q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
                     q["tentative"], q["numero"]))
                 _safe_log(f"[Acquis libre] {q['comp']['id']} : {evaluation} (essai {q['tentative']}, {q['visuel']})")
-                if evaluation == "correct" or q["tentative"] >= 2:   # une question compte une fois, à son issue
-                    _journal_de(self).reponse(q["comp"], evaluation == "correct")
+                _journal_de(self).reponse(q["comp"], evaluation == "correct")   # une question compte une fois
                 if evaluation == "correct":
                     self.__dict__.setdefault("_cycles_reprise", {}).pop(f"{q['comp'].get('deck_id')}/{q['comp'].get('id')}", None)
-                if evaluation == "correct" or q["tentative"] >= 2:
-                    self._question_libre = q = None
-                else:
-                    q["tentative"] += 1
+                # 08/12/2026 (l'utilisateur) : une question n'est posée qu'UNE fois par séance ; jamais de second essai
+                self._question_libre = q = None
             comp = getattr(self, "_competence_du_tour", None)
             if comp and self.skill_prof.question_en_attente and not q:
                 choix = banque.lire_choix(ai_response)
@@ -3021,6 +3287,8 @@ class SessionHandler:
                 else:
                     visuel = "tableau" if "<ui>" in (ai_response or "") else "aucun"
                 phrases = [x for x in re.split(r"(?<=[.!?؟])\s+", texte_affiche or "") if x.strip()]
+                if phrases:
+                    self.__dict__.setdefault("_questions_posees", []).append(phrases[-1][:200])
                 self._question_libre = {"comp": comp, "visuel": visuel, "tentative": 1,
                                         "enonce": phrases[-1] if phrases else "",
                                         "numero": f"{int(time.time())}"}
@@ -3189,7 +3457,10 @@ class SessionHandler:
         """La demande de l'élève ; venue du panneau d'examen, la question affichée s'y ajoute (05/12/2026 : « comment
         résoudre la question 1… la méthode », pour une question sur les ondes sonores, préparait les équations
         avec ln — les mots « résoudre » et « méthode »)."""
-        demande = self._derniere_demande()
+        from app.services import sujets_national
+        # 07/12/2026 (prod) : « deux mille vingt-six » rapprochait le cours « dans les deux sens » ; l'année et la
+        # session ne sont pas des notions (l'examen les lit ailleurs, sur la phrase entière).
+        demande = sujets_national.sans_annee_session(self._derniere_demande())
         v = getattr(self, "current_exam_view", None)
         if getattr(self, "_tour_exam_context", False) and isinstance(v, dict):
             # 05/12/2026 : la question affichée SEULE (+ les notions de son explication préparée) ; le thème et le nom
@@ -3294,6 +3565,8 @@ class SessionHandler:
                 # (04/12/2026) La préparation du tour (demande, compétence, cours, cadre, méthode qui marche), puis
                 # la banque : les deux en dernier, juste avant que le modèle écrive.
                 preparation = self._bloc_preparation()
+                # 07/12/2026 : première moitié du journal (la demande), la banque y ajoute ses figures plus bas
+                libre_journal.retenir_offre_banque(str(self.student_id), self._derniere_demande())
                 # 07/12/2026 : le tour de changement de matière n'explique rien (le plan s'ouvre au tableau) : ni banque
                 # de figures ni d'exercices, et son propre rappel final à la place de « figure, idée, question »
                 plan_du_tour = getattr(self, "_plan_a_envoyer", None)
@@ -3591,6 +3864,10 @@ class SessionHandler:
             # (04/12/2026) L'élève a cliqué le micro : comme en cours particulier, le prof se tait.
             self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
             _safe_log("[TTS] L'élève prend la parole : voix du prof coupée")
+            # (08/12/2026) De quoi reprendre la voix si la prise n'était qu'une voix de la pièce (_reprendre_la_voix)
+            self._interruption = {"t": time.time(), "parlait": bool(message.get("parlait")),
+                                  "phrase": str(message.get("phrase") or "")[:400],
+                                  "t_llm": getattr(self, "_t_llm", 0.0)}
             # (07/12/2026) … et la carte aussi : la suite de sa réponse n'est plus calculée, la phrase de l'élève
             # passe tout de suite dans MoulSot.
             try:
@@ -4004,6 +4281,25 @@ class SessionHandler:
         _safe_log(f"[STT] Transcript: {transcript[:100]}")
         _safe_log(f"[Appel] transcription à {int((time.time() - self._t_entree) * 1000)} ms de l'audio reçu")
 
+        # (07/12/2026, prod) Micro ouvert : la famille, la télé passent aussi. Une prise WAV (écoute continue ; un
+        # clic sur le micro envoie du webm et n'est jamais écarté) qui ne s'adresse ni au cours ni au prof ne fait
+        # pas répondre le tuteur : il répondait « ما وصلاتنيش الجملة » à « ماما ماما ماما », tour après tour.
+        if self.session_mode in ("libre", "explain"):
+            try:
+                from app.services import parole_adressee
+                secondes = parole_adressee.secondes_du_wav(audio_bytes)
+                if secondes:
+                    adressee, raison = parole_adressee.juger(transcript, secondes)
+                    if not adressee:
+                        self._paroles_ecartees = getattr(self, "_paroles_ecartees", 0) + 1
+                        _safe_log(f"[Micro] phrase écartée ({raison}, {secondes:.1f} s) : {transcript[:80]}")
+                        await self.websocket.send_json({"type": "parole_ignoree", "text": transcript,
+                                                        "raison": raison})
+                        await self._reprendre_la_voix()
+                        return
+            except Exception as e:  # noqa: BLE001 — le filtre ne bloque jamais l'élève
+                _safe_log(f"[Micro] filtre non appliqué : {e}")
+
         # Send transcription to frontend
         await self.websocket.send_json({
             "type": "transcription",
@@ -4049,6 +4345,41 @@ class SessionHandler:
             return ("مرحبا ! اطرح سؤالك في موادك، بالصوت أو كتابة." if libre else "مرحبا ! لنبدأ الدرس معا.")
         return ("السلام ! سولني على أي حاجة ف المواد ديالك، بالصوت ولا بالكتابة." if libre
                 else "السلام ! يلاه نبداو الدرس مع بعض.")
+
+    async def _reprendre_la_voix(self) -> None:
+        """(08/12/2026, prod) Une voix de la pièce a coupé le prof, puis a été écartée : le prof reprend.
+
+        Le prof répondait « ههه، ما بأس… » à l'écran, sans un son : la prise qui l'avait coupé n'était qu'un bruit,
+        écarté ensuite, et la réponse restait muette. Il reprend à la phrase qu'il disait (celle que la page lisait),
+        ou depuis le début si sa voix n'avait pas encore démarré. Rien si l'élève a parlé entre-temps, si la réponse
+        était déjà finie, ou si la coupure date de plus de 40 s."""
+        info = getattr(self, "_interruption", None)
+        self._interruption = None
+        if not info or time.time() - info["t"] > 40:
+            return
+        historique = self.conversation_history or []
+        if not historique or not isinstance(historique[-1], dict) or historique[-1].get("role") != "assistant":
+            return
+        t_llm = getattr(self, "_t_llm", 0.0)
+        texte = self._extract_display_text(str(historique[-1].get("content") or "")).strip()
+        if not texte:
+            return
+        # la réponse était-elle encore en cours ? la page le dit (elle parlait), sinon la durée : la réponse de ce tour
+        # a commencé avant la coupure et sa voix (≈ 13 car./s, + 4 s de démarrage) n'était pas finie
+        en_cours = info["parlait"] or (t_llm and t_llm <= info["t"] + 2
+                                       and info["t"] - t_llm < 4 + len(texte) / 13)
+        if not en_cours:
+            return
+        reste = texte
+        phrase = info.get("phrase") or ""
+        if phrase:
+            from app.services import parole_adressee
+            depart = parole_adressee.reprise(texte, phrase)
+            if depart is not None:
+                reste = texte[depart:]
+        _safe_log(f"[TTS] reprise après une voix de la pièce : {len(reste)}/{len(texte)} car.")
+        coupure = getattr(self, "_coupure_voix", 0)
+        asyncio.create_task(self.generate_and_send_audio_chunks(reste, coupure=coupure))
 
     def _repli_llm_en_panne(self) -> str:
         """Ce que dit le prof quand le LLM ne répond pas, dans la langue de la séance (darija par défaut)."""
@@ -4099,6 +4430,10 @@ class SessionHandler:
         bilan = journal.bilan()
         try:
             from app.services import suivi_acquis
+            if not journal.vide:
+                # 08/12/2026 : le bilan est gardé dans la mémoire de l'élève, pour y revenir (seances_libres.py)
+                from app.services import seances_libres
+                suivi_acquis.enregistrer(str(self.student_id), seances_libres.evenement_bilan(bilan))
             suivi_acquis.enregistrer(str(self.student_id), {"evenement": "seance_fin", "type": "libre",
                                                              "duree_s": round(time.time() - journal.debut)})
         except Exception as exc:  # noqa: BLE001
@@ -4107,11 +4442,31 @@ class SessionHandler:
                   f"à revoir : {bilan['a_revoir']}")
         await self.websocket.send_json({"type": "bilan_seance", "bilan": bilan, "vide": journal.vide})
 
+    def _bloc_evolution(self) -> str:
+        """(08/12/2026) Son évolution, dite au salut pour le motiver, avant les lacunes (services/evolution_eleve.py)."""
+        try:
+            from app.services import evolution_eleve, profil_eleve, suivi_acquis
+            e = evolution_eleve.evolution(suivi_acquis.lire(str(self.student_id)), profil_eleve.profil(str(self.student_id)))
+            _safe_log(f"[Mémoire libre] évolution au salut : {e}")
+            return evolution_eleve.bloc(e)
+        except Exception as exc:  # noqa: BLE001
+            _safe_log(f"[Mémoire libre] évolution non lue : {exc}")
+            return ""
+
     def _bloc_memoire_ouverture(self) -> str:
         """La consigne de mémoire du salut du mode libre (un souvenir précis, proposé)."""
         try:
             from app.services import memoire_libre
-            return memoire_libre.bloc_ouverture(self._souvenirs(frais=True))
+            souvenirs = self._souvenirs(frais=True)
+            # 08/12/2026 (l'utilisateur : « le mode libre ne part pas toujours de zéro, il suit une continuité ») :
+            # le plan du cours sait ce qui est déjà réussi, et la suite de la dernière séance attend un « آه ».
+            self._plan_fermees = set(souvenirs.get("fermees") or set()) | set(getattr(self, "_plan_fermees", set()))
+            suite = souvenirs.get("suite")
+            if suite and suite.get("comp") and not getattr(self, "_a_suivre", None):
+                self._a_suivre = suite["comp"]
+                _safe_log(f"[Plan du cours] suite de la dernière séance proposée : "
+                          f"{suite['comp']['deck_id']}/{suite['comp']['id']}")
+            return memoire_libre.bloc_ouverture(souvenirs)
         except Exception as exc:  # noqa: BLE001
             _safe_log(f"[Mémoire libre] ouverture sans souvenir : {exc}")
             return ""
@@ -4363,6 +4718,7 @@ class SessionHandler:
         
         await self._fermer_examen_passe(exam_context)
         await self._ouvrir_animation_de_la_question()
+        await self._ouvrir_figure_de_l_etape()
 
         # ── INJECT CURRENT EXAM PANEL VIEW (anti-hallucination) ──
         # When the exam panel is open on the frontend, we attach the exact
@@ -4598,6 +4954,10 @@ RÈGLES:
             )
             if bloc_geste:
                 system_prompt += "\n" + bloc_geste + "\n"
+            from app.services import simulation_parole
+            bloc_reglages = simulation_parole.bloc_prompt(active_manifest)
+            if bloc_reglages:
+                system_prompt += "\n" + bloc_reglages + "\n"
             if simulation_explication.eleve_ne_comprend_pas(student_text):
                 system_prompt += (
                     "\n[L'ÉLÈVE N'A PAS COMPRIS LA SIMULATION] Relance-la toi-même (commande "
@@ -4750,6 +5110,7 @@ RÈGLES:
         try:
             _filter = _StreamTagFilter()
             _safe_log(f"[LLM Stream] Starting streamed response (max_tokens={max_tokens})")
+            self._t_llm = time.time()
             t_llm = time.time()
             if getattr(self, "_t_entree", 0):
                 _safe_log(f"[Appel] LLM lancé à {int((t_llm - self._t_entree) * 1000)} ms de l'entrée de l'élève")
@@ -4849,6 +5210,7 @@ RÈGLES:
             if not exam_context:
                 self._verifier_question_reposee(self._extract_display_text(ai_response))
             self._noter_rappel_libre(evaluation_declaree)
+            self._avancer_le_plan(evaluation_declaree if not examen_ce_tour else "aucune", ai_response)
             if evaluation_declaree in ("correct", "partiel", "faux") and not getattr(self, "_tour_aide_question", False):
                 self._noter_question_examen(evaluation_declaree)
             self._controler_annees(ai_response)
@@ -5676,10 +6038,16 @@ But : l'élève observe et agit avant de lire l'explication."""
                     "application": f"Salue l'élève par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), en une phrase, écris OUVRIR_SIMULATION et laisse-le agir avant toute explication. Ne recopie pas la forme latine.",
                     "consolidation": f"Félicite l'élève par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), en une phrase, écris OUVRIR_SIMULATION puis demande une synthèse très courte. Ne recopie pas la forme latine.",
                     "libre": (
-                        f"Salue l'étudiant par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), "
-                        "et dis-lui qu'il peut poser n'importe quelle question sur ses matières ("
-                        + (", ".join(getattr(self, "allowed_subject_names", None) or []) or "les maths, la physique, la chimie, la SVT")
-                        + "). Ne recopie pas la forme latine. Sois bref, 1-2 phrases max, chaleureux et encourageant."
+                        f"Salue l'étudiant par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}). "
+                        "Ne recopie pas la forme latine. Dans cet ordre : (1) le salut ; (2) son absence s'il n'était pas "
+                        "venu depuis des jours, et son évolution, pour le motiver (si c'est donné plus bas) ; (3) ce qui "
+                        "reste à travailler (si c'est donné plus bas) ; (4) un conseil pour bien progresser (donné plus "
+                        "bas). Sans rien à reprendre, dis-lui qu'il peut poser n'importe quelle question sur "
+                        # 08/12/2026 (l'utilisateur) : la philosophie et l'anglais ne sont pas encore branchés : jamais cités
+                        + "، ".join(evolution_eleve.matieres_a_dire(getattr(self, "allowed_subject_names", None) or []))
+                        + ". Ne cite JAMAIS la philosophie ni l'anglais. 4 phrases courtes au plus, chaleureux et "
+                        "encourageant."
+                        + (self._bloc_evolution() if self.current_phase == "libre" else "")
                         + (self._bloc_memoire_ouverture() if self.current_phase == "libre" else "")
                     ),
                 }
@@ -6740,6 +7108,7 @@ RÈGLES :
             self._matiere_dite = fiche_libre_mod.matiere_nommee(
                 re.split(r"[.!?؟\n]", re.sub(r"<[^>]+>", " ", ai_response or "").strip(), maxsplit=1)[0][:120])
             choix = banque.lire_choix(ai_response)
+            self._reponse_du_tour = ai_response  # la simulation ouverte ce tour s'aligne sur elle (manifeste reçu après)
             if exam_context and getattr(self, "_animation_examen", None):
                 # 06/12/2026 : la scène préparée de la question est déjà ouverte (avant la réponse) ; elle reste à
                 # l'écran. Pas d'autre figure, et le tableau attend la suite (<suite>) : il la remplacerait.
@@ -6761,10 +7130,19 @@ RÈGLES :
                 # Même repli quand l'identifiant écrit n'existe pas (« preset:svt_ch1_glycolyse_etapes », inventé).
                 proposes = list(getattr(self, "_banque_proposes", []) or [])
                 premier = self._figure_la_plus_proche(
-                    proposes, f"{ai_response or ''} {self._demande_a_rapprocher() or ''}")
+                    proposes, f"{ai_response or ''} {self._demande_a_rapprocher() or ''}",
+                    reponse=self._extract_display_text(ai_response or ""))
                 if premier:
                     _safe_log(f"[Banque] promesse sans <montrer> : ouverture de {premier}")
                     banque_ouverte = await self._ouvrir_de_la_banque(premier)
+                elif proposes:
+                    _safe_log("[Banque] promesse sans <montrer> : aucune figure proposée ne parle de ce que dit le "
+                              "tuteur — rien d'ouvert (pas de figure d'un autre cours)")
+            if not banque_ouverte:
+                # 08/12/2026 : la simulation déjà ouverte montre le cas dont parle le tuteur
+                sim_active = str((self.simulation_state or {}).get("id") or "")
+                if sim_active and sim_active in self.simulation_orchestration:
+                    await self._aligner_simulation_sur_la_parole(sim_active, ai_response)
             from app.services import banque_exercices
             choix_ex = banque_exercices.lire_choix(ai_response)
             exercice_ouvert = False
@@ -6817,17 +7195,23 @@ RÈGLES :
             surface = getattr(self, "_last_resource_surface", None)
             if banque_ouverte:
                 # la figure de la banque est partie : ce n'est pas une promesse non tenue
-                envois.append({"action": "show_media"})
+                envois.append({"action": "show_media",
+                               "banque_id": (getattr(self, "_dernier_visuel_libre", None) or {}).get("id")})
             if suppress_media and surface:
                 envois.append({
                     "action": "show_media" if surface == "media" else "show_board"
                 })
 
+            # la figure du tour d'avant, si la page n'a pas été vidée pour une nouvelle notion
+            sur_l_ecran = None
+            if not banque_ouverte and not getattr(self, "_sujet_change", False):
+                sur_l_ecran = (getattr(self, "_dernier_visuel_libre", None) or {}).get("id")
             libre_journal.noter_tour(
                 str(self.student_id),
                 ai_response,
                 envois,
                 mode=self.session_mode,
+                deja_a_l_ecran=sur_l_ecran,
             )
             tour_journalise = True
 
@@ -8079,6 +8463,14 @@ RÈGLES :
                     if subject_hint:
                         subject_from_user = True
                         _safe_log(f"[SubjectDetect] force_fallback query='{search_query[:60]}' -> {subject_hint}")
+                # ── 07/12/2026 (prod, l'utilisateur) : « l'examen de 2026 normale » pendant les limites ouvrait la
+                # physique — la réponse du tuteur, égarée par le « deux » de l'année, disait « la physique ». La phrase
+                # ne nomme pas de matière : c'est celle de la conversation en cours, avant la réponse de ce tour.
+                if not subject_hint and self.session_mode in ("libre", "explain"):
+                    subject_hint = self._matiere_de_la_conversation(ai_response)
+                    if subject_hint:
+                        subject_from_user = True
+                        _safe_log(f"[SubjectDetect] force_fallback conversation -> {subject_hint}")
                 # ── Try the AI's announcement text too — it often says 'en SVT' / 'en Physique' ──
                 if not subject_hint and ai_response:
                     subject_hint = self._detect_subject_from_text(ai_response[-600:])
@@ -8107,18 +8499,21 @@ RÈGLES :
                 open_exam_id_fb = None
                 if isinstance(self.current_exam_view, dict):
                     open_exam_id_fb = self.current_exam_view.get("exam_id") or None
-                # (07/12/2026, campagne) l'année et la session dites par l'élève comptent aussi sans la balise :
-                # « examen SVT 2019 rattrapage » ouvrait SVT 2026 normale
-                _cible_fb: dict = {}
+                # 07/12/2026 (prod) : l'année et la session dites (« deux mille vingt-six, normal ») — comme avec la
+                # balise ; sans elles, le secours ouvrait « Physique-Chimie 2024 Rattrapage ».
+                cible_fb: dict = {}
                 try:
-                    from app.services import sujets_national as _sn_fb
-                    _e_fb = _sn_fb.annee_session_partie(student_text or "")
-                    if _e_fb["annee"]:
-                        _cible_fb = {"annee": _e_fb["annee"], "session": _e_fb["session"]}
-                    if _e_fb["partie"]:
-                        _cible_fb["part_filter"] = _e_fb["partie"]
-                except Exception:  # noqa: BLE001
-                    pass
+                    from app.services import sujets_national
+                    _v = sujets_national.annee_session_partie(student_text or "")
+                    if _v["annee"]:
+                        cible_fb["annee"] = _v["annee"]
+                        cible_fb["session"] = _v["session"]
+                    if _v["partie"]:
+                        cible_fb["part_filter"] = _v["partie"]
+                    if cible_fb:
+                        _safe_log(f"[AI Commands] Force exam fallback : sujet visé {cible_fb}")
+                except Exception as _ex:  # noqa: BLE001
+                    _safe_log(f"[AI Commands] Force exam fallback : année/session non lues : {_ex}")
                 exercises = exam_bank.search_full_exercises(
                     query=search_query,
                     subject=subject_hint,
@@ -8126,7 +8521,7 @@ RÈGLES :
                     exclude_exam_id=open_exam_id_fb,
                     student_level=student_level,
                     conversation_context=conv_context if conv_context else None,
-                    **_cible_fb,
+                    **cible_fb,
                 )
                 if not exercises and conv_context:
                     _safe_log(f"[AI Commands] Force exam fallback: 0 with lesson filter, retrying WITHOUT conversation_context (keeping subject='{subject_hint}')")
@@ -8137,11 +8532,16 @@ RÈGLES :
                         exclude_exam_id=open_exam_id_fb,
                         student_level=student_level,
                         conversation_context=None,
-                        **_cible_fb,
+                        **cible_fb,
                     )
+                if cible_fb.get("annee") and not exercises:
+                    # l'année demandée n'existe pas dans cette matière : on le dit plutôt que d'ouvrir une autre année
+                    _safe_log(f"[AI Commands] Force exam fallback : aucun exercice {cible_fb} en {subject_hint} — "
+                              "pas d'autre année à la place")
+                    subject_from_user = True
                 # Try single-question search WITH subject before dropping subject
                 single_qs = None
-                if not exercises and subject_hint:
+                if not exercises and subject_hint and not cible_fb.get("annee"):
                     _safe_log(f"[AI Commands] Force exam fallback: no full exercises, trying single-question search with subject='{subject_hint}'")
                     single_qs = exam_bank.search_exercises(
                         query=search_query,
@@ -10210,6 +10610,7 @@ RÈGLES :
             if first['command'] != 'start':
                 await asyncio.sleep(0.5)
                 await self._send_simulation_control(simulation_id, 'start', {})
+            await self._aligner_simulation_sur_la_parole(simulation_id)
         else:
             _safe_log(f"[Simulation] No variants found, sending generic start")
             await asyncio.sleep(1.0)
@@ -10636,6 +11037,30 @@ Sois bienveillant mais rigoureux. Parle en français."""
         await self.websocket.send_json({"type": "ai_response", "text": summary})
         asyncio.create_task(self.generate_and_send_audio_chunks(summary))
         orch['finalized'] = True
+
+    async def _aligner_simulation_sur_la_parole(self, simulation_id: str, reponse: Optional[str] = None) -> bool:
+        """(08/12/2026) Mode libre : la simulation montre le cas que le tuteur explique — le réglage standard qu'il
+        nomme (« fusion complète » → S2 pendant la contraction) est posé et rejoué (services/simulation_parole.py)."""
+        if self.session_mode != "libre":
+            return False
+        try:
+            from app.services import simulation_parole
+            if reponse is None:
+                reponse = getattr(self, "_reponse_du_tour", None) or next((str(m.get("content") or "") for m in reversed(self.conversation_history or [])
+                                if isinstance(m, dict) and m.get("role") == "assistant"), "")
+            if not reponse or simulation_parole.pilote_deja(reponse):
+                return False
+            manifest = (self.simulation_orchestration.get(simulation_id) or {}).get("manifest") or {}
+            moment = simulation_parole.moment_dit(self._extract_display_text(reponse), manifest)
+            if not moment:
+                return False
+            _safe_log(f"[Simulation] alignée sur la parole : {simulation_id} → {moment}")
+            await asyncio.sleep(0.3)
+            await self._send_simulation_control(simulation_id, "play_until", {"moment": moment})
+            return True
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Simulation] alignement impossible : {ex}")
+            return False
 
     async def _send_simulation_control(self, simulation_id: str, command: str, parameters: dict = None, guidance_text: str = None):
         """Send control command to any simulation."""

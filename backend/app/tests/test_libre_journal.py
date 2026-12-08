@@ -216,3 +216,49 @@ def test_le_handler_journalise_aussi_une_reponse_sans_bloc_ui(monkeypatch):
 
     assert len(appels) == 1
     assert appels[0][0][2] == []
+
+
+# ── Mode libre sur la banque (07/12/2026, prod) ───────────────────────
+
+def test_l_offre_de_la_banque_et_la_demande_sont_journalisees():
+    """Depuis le 04/12, `retenir_offre` n'était plus appelé : demande et offre vides sur 491 tours sur 491."""
+    libre_journal.retenir_offre_banque("eleve-banque", "c'est quoi la glycolyse", ["scene:abc", "schema:svt_x"])
+    ligne = libre_journal.noter_tour("eleve-banque", "Bien. Que produit-elle ?", [])
+
+    assert ligne["demande"] == "c'est quoi la glycolyse"
+    assert ligne["offre"]["banque"] == ["scene:abc", "schema:svt_x"]
+    assert ligne["ressource_ignoree"] is True
+
+
+def test_la_figure_ouverte_par_la_banque_compte_comme_envoyee():
+    """Le journal écrivait « ENVOI : rien » devant une scène bien ouverte."""
+    libre_journal.retenir_offre_banque("eleve-banque", "la glycolyse", ["scene:abc"])
+    ligne = libre_journal.noter_tour("eleve-banque", "شوف la scène.",
+                                     [{"action": "show_media", "banque_id": "scene:abc"}])
+
+    assert ligne["envoi"]["banque"] == ["scene:abc"]
+    assert ligne["ressource_ignoree"] is False
+    assert ligne["promesse_non_tenue"] is False
+
+
+def test_piloter_la_simulation_a_l_ecran_tient_la_promesse():
+    ligne = libre_journal.noter_tour("eleve-sim", "شوف la simulation.",
+                                     [{"type": "simulation", "action": "control"}])
+
+    assert ligne["envoi"]["simulation_pilotee"] == ["control"]
+    assert ligne["promesse_non_tenue"] is False
+
+
+def test_la_scene_deja_a_l_ecran_n_est_pas_une_promesse_non_tenue():
+    ligne = libre_journal.noter_tour("eleve-ecran", "شوف la scène اللي قدامك : le O2 diminue.", [],
+                                     deja_a_l_ecran="scene:abc")
+
+    assert ligne["promesse_non_tenue"] is False
+    assert ligne["deja_a_l_ecran"] == "scene:abc"
+
+
+def test_nshoufek_dans_le_bonjour_n_est_pas_une_annonce():
+    """« فرحان نشوفك » (content de te voir) passait pour « شوف » : le bonjour ouvrait une scène."""
+    assert not libre_journal._ANNONCE.search("مرحبا زهير! فرحان نشوفك اليوم")
+    assert libre_journal._ANNONCE.search("شوف la scène")
+    assert libre_journal._ANNONCE.search("شوفي هاد la courbe")

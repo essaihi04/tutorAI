@@ -104,12 +104,23 @@ async def _transcrire_kaggle(audio_content: bytes, language: str) -> Optional[st
     try:
         # (07/12/2026) Client partagé : la connexion TLS vers Modal reste ouverte d'une phrase à l'autre.
         from app.services.kaggle_tts import client_voix
-        r = await client_voix().post(f"{url}/stt", params={"langue": language}, content=audio_content,
-                                     headers={"Authorization": f"Bearer {jeton}",
-                                              "Content-Type": _mime_for(audio_content)},
-                                     timeout=settings.kaggle_stt_delai_s)
+        import httpx as _httpx
+
+        async def _envoyer(delai: float):
+            return await client_voix().post(f"{url}/stt", params={"langue": language}, content=audio_content,
+                                            headers={"Authorization": f"Bearer {jeton}",
+                                                     "Content-Type": _mime_for(audio_content)},
+                                            timeout=delai)
+        try:
+            r = await _envoyer(settings.kaggle_stt_delai_s)
+        except _httpx.TimeoutException:
+            # (08/12/2026, prod) Un calcul de MoulSot monte parfois à 6-8 s : la question de 7 s de l'élève était
+            # perdue (micro ouvert sur téléphone : pas de reconnaissance du navigateur en repli). Une seconde chance,
+            # plus longue, plutôt que « répète ».
+            _safe_log(f"[STT][Kaggle] délai de {settings.kaggle_stt_delai_s:.0f} s dépassé — second essai")
+            r = await _envoyer(max(15.0, settings.kaggle_stt_delai_s * 2))
         if r.status_code != 200:
-            _safe_log(f"[STT][Kaggle] HTTP {r.status_code} — Gemini en secours")
+            _safe_log(f"[STT][Kaggle] HTTP {r.status_code} — repli côté navigateur")
             return None
         d = r.json()
         texte = (d.get("texte") or "").strip()
@@ -118,7 +129,7 @@ async def _transcrire_kaggle(audio_content: bytes, language: str) -> Optional[st
         pilote.besoin_de_voix("parole")
         return texte or None
     except Exception as e:  # noqa: BLE001
-        _safe_log(f"[STT][Kaggle] {type(e).__name__} — Gemini en secours")
+        _safe_log(f"[STT][Kaggle] {type(e).__name__} — repli côté navigateur")
         return None
 
 

@@ -120,7 +120,23 @@ def souvenirs(student_id: str, allowed_keys: Iterable[str] = (), maintenant: Opt
     cours = ml.tous_les_cours() if cours is None else cours
     return {"rappels": rappels_dus(evs, matieres_memoire(allowed_keys), maintenant, cours),
             "a_reprendre": a_reprendre(evs, maintenant, cours),
-            "derniere_activite": derniere_activite(evs, maintenant)}
+            "derniere_activite": derniere_activite(evs, maintenant),
+            # 08/12/2026 : la séance libre suit la précédente (le dernier cours, la notion suivante de son plan)
+            "suite": _suite(evs, maintenant),
+            "fermees": _fermees(evs)}
+
+
+def _suite(evs: list[dict], maintenant: Optional[datetime]) -> Optional[dict]:
+    try:
+        from app.services import seances_libres
+        return seances_libres.suite(evs, maintenant)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _fermees(evs: list[dict]) -> set:
+    from app.services import seances_libres
+    return seances_libres.fermees(evs)
 
 
 def _court(label: str, n: int = 70) -> str:
@@ -143,11 +159,20 @@ def bloc_ouverture(s: Optional[dict]) -> str:
         r = rappels[0]
         souvenir = (f"{len(rappels)} rappel(s) l'attendent pour ne pas oublier ; le premier porte sur « {_court(r['competence'])} » "
                     f"(cours « {r['cours_titre']} »). Propose une question rapide (« عندك سؤال صغير باش ما تنساش … ؟ »)")
+    elif s.get("suite"):
+        r = s["suite"]
+        quand = "aujourd'hui" if r["jours"] == 0 else ("hier" if r["jours"] == 1 else f"il y a {r['jours']} jours")
+        if r["meme"]:
+            souvenir = (f"{quand}, vous travailliez « {_court(r['vu'])} » (cours « {r['cours_titre']} ») sans la "
+                        "finir. Propose de la continuer (« المرة اللي فاتت بدينا … نكملوها؟ »)")
+        else:
+            souvenir = (f"{quand}, il a réussi « {_court(r['vu'])} » (cours « {r['cours_titre']} »). Propose la suite "
+                        f"du cours, « {_court(r['comp']['label'])} » (« المرة اللي فاتت سالينا … دابا نكملو بـ … ؟ »)")
     else:
         return ""
     absence = f" Il n'avait pas travaillé depuis {jours} jours : accueille-le sans reproche." if jours and jours >= 4 else ""
     return ("\n\n[MÉMOIRE DE L'ÉLÈVE] Comme un prof qui connaît son élève : " + souvenir + ", en UNE phrase après le "
-            "salut, puis laisse-le choisir — il peut aussi poser sa propre question. N'explique rien maintenant." + absence)
+            "salut et son évolution (c'est la partie « ce qui reste à travailler »), puis laisse-le choisir — il peut aussi poser sa propre question. N'explique rien maintenant." + absence)
 
 
 def suggestion_rappel(r: dict) -> dict:

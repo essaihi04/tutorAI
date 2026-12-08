@@ -478,10 +478,18 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
     const onStt = (data: any) => {
       if (data?.stage === 'stt') setMicHint('Transcription en cours…');
     };
+    // (07/12/2026) Une voix de la pièce, écartée par le serveur : le micro se remet à écouter, sans rien envoyer.
+    const onIgnoree = () => {
+      googleTexteRef.current = '';
+      setIsUploading(false);
+      setMicHint(ecouteRef.current ? EN_CONVERSATION : 'Clique pour parler');
+    };
     wsService.on('transcription', onTranscription);
     wsService.on('transcription_echec', onEchec);
     wsService.on('processing', onStt);
+    wsService.on('parole_ignoree', onIgnoree);
     return () => {
+      wsService.off('parole_ignoree', onIgnoree);
       wsService.off('transcription', onTranscription);
       wsService.off('transcription_echec', onEchec);
       wsService.off('processing', onStt);

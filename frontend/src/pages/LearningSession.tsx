@@ -22,10 +22,12 @@ import {
   endLibreSessionKeepalive,
   type CourseIntentResolution,
   type SuggestionAccueil,
+  type SeanceLibrePassee,
 } from '../services/api';
 import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
 import { voixEnCours } from '../services/voixEnCours';
+import { etape as etapeCarte, type AttenteCarte } from '../services/carteAuBonMoment';
 import { nouveauSuivi, ouvrirFlux, ajouterBloc, fermerFlux, phraseAuTemps, type SuiviPhrase } from '../services/phraseDite';
 import { audioUnlock } from '../services/audioUnlock';
 import VoiceInput from '../components/session/VoiceInput';
@@ -48,6 +50,7 @@ import { estUnMode, modeDepuisRoute, type TutorMode } from '../services/sessionM
 import { boardVoice } from '../services/boardVoice';
 import ReponseAuTableau, { type CarteReponse } from '../components/session/ReponseAuTableau';
 import PlanMatiere, { type PlanDeMatiere } from '../components/session/PlanMatiere';
+import PlanDuCoursLibre, { type PlanDuCours } from '../components/session/PlanDuCoursLibre';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -369,11 +372,17 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     { source: 'autre', label: "C'est quoi une asymptote ?", prompt: "C'est quoi une asymptote ?" },
     { source: 'autre', label: 'Donne-moi un exercice du bac', prompt: 'Donne-moi un exercice du bac' },
   ]);
+  // (08/12/2026) Les dernières séances libres, gardées dans la mémoire de l'élève : un clic y revient.
+  const [seancesPassees, setSeancesPassees] = useState<SeanceLibrePassee[]>([]);
   useEffect(() => {
     if (!salleLibre) return;
     let vivant = true;
     getAccueilLibre()
-      .then(r => { if (vivant && r.data?.suggestions?.length) setSuggestionsAccueil(r.data.suggestions); })
+      .then(r => {
+        if (!vivant) return;
+        if (r.data?.suggestions?.length) setSuggestionsAccueil(r.data.suggestions);
+        if (r.data?.seances?.length) setSeancesPassees(r.data.seances);
+      })
       .catch(() => { /* on garde les propositions générales */ });
     return () => { vivant = false; };
   }, [salleLibre]);
@@ -580,6 +589,37 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const [contextSuggestions, setContextSuggestions] = useState<QuickAction[]>([]);
   // (07/12/2026) Mode libre : la question du tuteur ouvre sa réponse au tableau (QCM, vrai/faux, case à écrire).
   const [carteReponse, setCarteReponse] = useState<CarteReponse | null>(null);
+  // (08/12/2026, l'utilisateur) La carte n'apparaît que quand le tuteur POSE la question (services/carteAuBonMoment.js) :
+  // elle arrive avec la réponse écrite, et attend ici que la voix dise la question, ou qu'elle ait fini.
+  const carteEnAttenteRef = useRef<{ carte: CarteReponse; attente: AttenteCarte } | null>(null);
+  const minuterieCarteRef = useRef<number | null>(null);
+  const oublierCarteEnAttente = () => {
+    carteEnAttenteRef.current = null;
+    if (minuterieCarteRef.current !== null) { window.clearInterval(minuterieCarteRef.current); minuterieCarteRef.current = null; }
+  };
+  const attendreLaQuestion = (carte: CarteReponse) => {
+    oublierCarteEnAttente();
+    carteEnAttenteRef.current = { carte, attente: { recueA: performance.now(), aParle: false, silenceDepuis: null,
+      question: carte.question } };
+    const verifier = () => {
+      const enAttente = carteEnAttenteRef.current;
+      if (!enAttente) { oublierCarteEnAttente(); return; }
+      const r = etapeCarte(enAttente.attente, {
+        maintenant: performance.now(),
+        parle: useSessionStore.getState().isSpeaking || voiceFloor.tableauParle,
+        phrase: voixEnCours.texte,
+      });
+      enAttente.attente = r.attente;
+      if (r.montrer) {
+        oublierCarteEnAttente();
+        console.log(`[Réponse au tableau] carte ouverte : ${r.raison}`);
+        setCarteReponse(enAttente.carte);
+      }
+    };
+    minuterieCarteRef.current = window.setInterval(verifier, 250);
+    verifier();
+  };
+  useEffect(() => () => oublierCarteEnAttente(), []);
   // (07/12/2026, l'utilisateur : « le bloc de question masque l'expérience, le déplacer en bas ») : la hauteur de la
   // carte, mesurée, est retirée en bas de la figure : la simulation se réduit au-dessus au lieu d'être couverte.
   const [hauteurCarte, setHauteurCarte] = useState(0);
@@ -597,6 +637,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   }, []);
   // (07/12/2026) Changement de matière : le plan de la matière au tableau, cliquable (services/plan_matiere.py).
   const [planMatiere, setPlanMatiere] = useState<PlanDeMatiere | null>(null);
+  // (08/12/2026) Le plan du cours en cours dans le mode libre : notions faites, en cours, à venir.
+  const [planCours, setPlanCours] = useState<PlanDuCours | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   /** Morceau de la file en cours de lecture — pour pouvoir le couper net. */
@@ -1418,10 +1460,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   /** L'élève prend la parole : comme en cours particulier, le professeur se tait tout de suite. */
   const interrompreLeProf = () => {
+    // (08/12/2026) Le serveur doit savoir si le prof parlait, et quelle phrase : si la prise n'était qu'une voix de la
+    // pièce (parole_ignoree), il reprend la réponse à cette phrase au lieu de laisser un prof muet.
+    const parlait = useSessionStore.getState().isSpeaking || voiceFloor.tableauParle;
+    const phrase = voixEnCours.texte;
     voixCoupeeRef.current = true;
     couperVoixDuChat();
     boardVoice.taire();
-    wsService.sendJson({ type: 'interrompre' });
+    wsService.sendJson({ type: 'interrompre', parlait, phrase });
   };
 
   /** Nouveau tour : la voix du prof peut reprendre. */
@@ -1802,6 +1848,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       setProcessing(true, data.stage);
     });
 
+    // (07/12/2026, prod) La phrase entendue ne s'adressait pas au prof (une voix de la pièce) : aucun tour ne part.
+    wsService.on('parole_ignoree', (data) => {
+      setProcessing(false);
+      // la voix du prof peut reprendre : le serveur renvoie la fin de la réponse coupée par ce bruit
+      rendreLaVoix();
+      console.log(`[Micro] phrase écartée (${data?.raison || '?'}) : ${String(data?.text || '').slice(0, 80)}`);
+    });
+
     wsService.on('phase_changed', (data) => {
       setPhase(data.phase);
     });
@@ -1870,10 +1924,18 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     // Clear context suggestions as soon as the AI starts a new turn
-    wsService.on('processing', () => {
+    wsService.on('processing', (data) => {
+      // (07/12/2026, prod) « stt » : une prise du micro ouvert, peut-être une voix de la pièce que le serveur
+      // écartera (parole_ignoree) ; la carte de réponse et le plan ne partent qu'au vrai nouveau tour (« llm »).
+      if (data?.stage === 'stt') return;
       setContextSuggestions([]);
       setCarteReponse(null);
+      oublierCarteEnAttente();
       setPlanMatiere(null);
+    });
+
+    wsService.on('plan_du_cours', (data) => {
+      if (Array.isArray(data?.notions) && data.notions.length) setPlanCours(data as PlanDuCours);
     });
 
     wsService.on('plan_matiere', (data) => {
@@ -1887,7 +1949,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       if (forme !== 'qcm' && forme !== 'vrai_faux') return;
       const choix = Array.isArray(data?.choix) ? data.choix.map((c: unknown) => String(c)).filter(Boolean) : undefined;
       if (forme === 'qcm' && (!choix || choix.length < 2)) return;
-      setCarteReponse({ forme, question: data?.question ? String(data.question) : undefined, choix });
+      attendreLaQuestion({ forme, question: data?.question ? String(data.question) : undefined, choix });
     });
 
     // `objective_completed`, `objective_changed` et `objective_evidence_updated`
@@ -2455,6 +2517,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     rendreLaVoix();
     setContextSuggestions([]);
     setCarteReponse(null);
+    oublierCarteEnAttente();
     setPlanMatiere(null);
     addMessage('student', text);
 
@@ -2524,6 +2587,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     rendreLaVoix();
     setContextSuggestions([]);
     setCarteReponse(null);
+    oublierCarteEnAttente();
     setPlanMatiere(null);
     const texte = '📷 Photo de mon exercice';
     addMessage('student', texte);
@@ -3214,6 +3278,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           )}
           {/* (07/12/2026) La réponse ouverte au tableau : en bas du tableau, à gauche de la colonne du tuteur, au-dessus
               de la barre (micro, saisie). Ce que l'élève choisit ou écrit part au tuteur comme une réponse dite. */}
+          {salleLibre && planCours && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
+            <PlanDuCoursLibre plan={planCours} />
+          )}
           {salleLibre && planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
             <div className="absolute z-[77] left-2 top-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] flex">
               <FigureSure nom="plan de la matière" resetKey={planMatiere} onFermer={() => setPlanMatiere(null)}>
@@ -3539,17 +3606,30 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                           className="px-3 py-1.5 court:py-1 rounded-full text-sm court:text-xs text-emerald-100/90 bg-white/5 border border-white/15 hover:bg-white/10 disabled:opacity-40 transition inline-flex items-center gap-1.5">
                           {s.source !== 'autre' && (
                             <span className={`text-[11px] court:text-[10px] px-1.5 rounded-full ${
-                              s.source === 'rappel' ? 'bg-violet-400/20 text-violet-200'
+                              s.source === 'suite' ? 'bg-emerald-400/20 text-emerald-200'
+                                : s.source === 'rappel' ? 'bg-violet-400/20 text-violet-200'
                                 : s.source === 'examen' ? 'bg-rose-400/20 text-rose-200'
                                 : s.source === 'exercice' ? 'bg-amber-400/20 text-amber-200'
                                   : 'bg-sky-400/20 text-sky-200'}`}>
-                              {s.source === 'rappel' ? '🔁 Rappel' : s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
+                              {s.source === 'suite' ? '▶ Suite' : s.source === 'rappel' ? '🔁 Rappel' : s.source === 'examen' ? 'Examen' : s.source === 'exercice' ? 'Exercice' : 'Cours'}
                             </span>
                           )}
                           {s.label}
                         </button>
                       ))}
                     </div>
+                    {seancesPassees.length > 0 && (
+                      <div className="flex flex-wrap justify-center items-center gap-1.5 court:gap-1 text-sm court:text-xs" style={{ fontFamily: 'inherit' }}>
+                        <span className="text-white/50">Tes dernières séances :</span>
+                        {seancesPassees.map(se => (
+                          <button key={`${se.jour}-${se.label}`} onClick={() => handleQuickSend(se.prompt)} disabled={!connected || isProcessing}
+                            title={se.notions.join('\n')}
+                            className="px-2.5 py-1 court:py-0.5 rounded-full text-white/80 bg-white/[0.04] border border-white/10 hover:bg-white/10 disabled:opacity-40 transition">
+                            {new Date(se.jour + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} · {se.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="text-xs text-white/40">
                       {connected ? (isProcessing ? 'Le professeur prépare sa réponse…' : 'Le professeur t’écoute') : 'Connexion…'}
                     </div>
