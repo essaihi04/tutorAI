@@ -26,6 +26,7 @@ import {
 import { speechService } from '../services/speechService';
 import { voiceFloor } from '../services/voiceFloor';
 import { voixEnCours } from '../services/voixEnCours';
+import { etape as etapeCarte, type AttenteCarte } from '../services/carteAuBonMoment';
 import { nouveauSuivi, ouvrirFlux, ajouterBloc, fermerFlux, phraseAuTemps, type SuiviPhrase } from '../services/phraseDite';
 import { audioUnlock } from '../services/audioUnlock';
 import VoiceInput from '../components/session/VoiceInput';
@@ -580,6 +581,37 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const [contextSuggestions, setContextSuggestions] = useState<QuickAction[]>([]);
   // (07/12/2026) Mode libre : la question du tuteur ouvre sa réponse au tableau (QCM, vrai/faux, case à écrire).
   const [carteReponse, setCarteReponse] = useState<CarteReponse | null>(null);
+  // (08/12/2026, l'utilisateur) La carte n'apparaît que quand le tuteur POSE la question (services/carteAuBonMoment.js) :
+  // elle arrive avec la réponse écrite, et attend ici que la voix dise la question, ou qu'elle ait fini.
+  const carteEnAttenteRef = useRef<{ carte: CarteReponse; attente: AttenteCarte } | null>(null);
+  const minuterieCarteRef = useRef<number | null>(null);
+  const oublierCarteEnAttente = () => {
+    carteEnAttenteRef.current = null;
+    if (minuterieCarteRef.current !== null) { window.clearInterval(minuterieCarteRef.current); minuterieCarteRef.current = null; }
+  };
+  const attendreLaQuestion = (carte: CarteReponse) => {
+    oublierCarteEnAttente();
+    carteEnAttenteRef.current = { carte, attente: { recueA: performance.now(), aParle: false, silenceDepuis: null,
+      question: carte.question } };
+    const verifier = () => {
+      const enAttente = carteEnAttenteRef.current;
+      if (!enAttente) { oublierCarteEnAttente(); return; }
+      const r = etapeCarte(enAttente.attente, {
+        maintenant: performance.now(),
+        parle: useSessionStore.getState().isSpeaking || voiceFloor.tableauParle,
+        phrase: voixEnCours.texte,
+      });
+      enAttente.attente = r.attente;
+      if (r.montrer) {
+        oublierCarteEnAttente();
+        console.log(`[Réponse au tableau] carte ouverte : ${r.raison}`);
+        setCarteReponse(enAttente.carte);
+      }
+    };
+    minuterieCarteRef.current = window.setInterval(verifier, 250);
+    verifier();
+  };
+  useEffect(() => () => oublierCarteEnAttente(), []);
   // (07/12/2026, l'utilisateur : « le bloc de question masque l'expérience, le déplacer en bas ») : la hauteur de la
   // carte, mesurée, est retirée en bas de la figure : la simulation se réduit au-dessus au lieu d'être couverte.
   const [hauteurCarte, setHauteurCarte] = useState(0);
@@ -1882,6 +1914,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       if (data?.stage === 'stt') return;
       setContextSuggestions([]);
       setCarteReponse(null);
+      oublierCarteEnAttente();
       setPlanMatiere(null);
     });
 
@@ -1896,7 +1929,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       if (forme !== 'qcm' && forme !== 'vrai_faux') return;
       const choix = Array.isArray(data?.choix) ? data.choix.map((c: unknown) => String(c)).filter(Boolean) : undefined;
       if (forme === 'qcm' && (!choix || choix.length < 2)) return;
-      setCarteReponse({ forme, question: data?.question ? String(data.question) : undefined, choix });
+      attendreLaQuestion({ forme, question: data?.question ? String(data.question) : undefined, choix });
     });
 
     // `objective_completed`, `objective_changed` et `objective_evidence_updated`
@@ -2464,6 +2497,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     rendreLaVoix();
     setContextSuggestions([]);
     setCarteReponse(null);
+    oublierCarteEnAttente();
     setPlanMatiere(null);
     addMessage('student', text);
 
@@ -2533,6 +2567,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     rendreLaVoix();
     setContextSuggestions([]);
     setCarteReponse(null);
+    oublierCarteEnAttente();
     setPlanMatiere(null);
     const texte = '📷 Photo de mon exercice';
     addMessage('student', texte);
