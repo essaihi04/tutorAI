@@ -642,6 +642,9 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
     const elements = new Map<string, Element>();
     const candidats: { id: string; texte: string; priorite: number }[] = [];
     textZoneRef.current?.querySelectorAll<HTMLElement>('[data-ligne-craie]').forEach((enveloppe, i) => {
+      // 08/12/2026 (banc, ADN) : le titre nomme TOUT le cours (« L'ADN : nucléotides, brins antiparallèles… règle de
+      // Chargaff ») ; il gagnait contre la ligne précise du schéma (« Chargaff : A = T et C = G »). Jamais visé.
+      if (enveloppe.dataset.type === 'title') return;
       const ligne = enveloppe.querySelector('.live-line');
       if (!visible(ligne)) return;
       elements.set(`l${i}`, ligne);
@@ -1876,7 +1879,7 @@ function LiveBoardInner({ script, isVisible, onClose, onStudentMessage, assistan
           {written.map((entry, i) => (
             // `display: contents` : l'enveloppe ne change rien à la mise en page ; elle dit au doigt quelles lignes
             // sont de la craie (et quelle zone du schéma chacune résume).
-            <div key={entry.key} style={{ display: 'contents' }} data-ligne-craie="" data-cible={typeof entry.line.cible === 'string' ? entry.line.cible : undefined}>
+            <div key={entry.key} style={{ display: 'contents' }} data-ligne-craie="" data-type={entry.line.type} data-cible={typeof entry.line.cible === 'string' ? entry.line.cible : undefined}>
             <LiveWrittenLine
               entry={entry}
               isActive={!finished && i === written.length - 1 && erasingZone === null}

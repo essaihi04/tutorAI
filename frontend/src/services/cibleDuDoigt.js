@@ -25,7 +25,9 @@ const MOTS_VIDES = new Set(('les des une dans est sont pour avec sur par qui que
  */
 const NOMBRES_DITS = {
   deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', sept: '7', huit: '8', neuf: '9', dix: '10', douze: '12',
+  vingt: '20', trente: '30', quarante: '40', cinquante: '50', soixante: '60',
   two: '2', three: '3', four: '4', five: '5',
+  'عشرين': '20', 'تلاتين': '30', 'ثلاثين': '30', 'ربعين': '40', 'أربعين': '40', 'خمسين': '50', 'ستين': '60',
   'جوج': '2', 'زوج': '2', 'تلاتة': '3', 'ثلاثة': '3', 'ربعة': '4', 'أربعة': '4', 'خمسة': '5', 'ستة': '6', 'عشرة': '10',
 };
 const NOMBRES_DITS_RE = new RegExp(`(^|[^a-z\u0600-\u06FF])(${Object.keys(NOMBRES_DITS).join('|')})(?=$|[^a-z\u0600-\u06FF])`, 'giu');
@@ -69,7 +71,11 @@ export function motsCles(texte) {
  */
 export function choisirCible(phrase, candidats) {
   const dit = motsCles(phrase);
-  if (dit.forts.size === 0) return null;
+  // 08/12/2026 (banc, ADN) : « C عشرين pour cent، G عشرين pour cent » ne nommait rien (C et G sont trop courts)
+  // alors que « Exemple : C = 20 %, alors G = 20 % » est au tableau. Un nombre d'au moins deux chiffres, dit et
+  // écrit, désigne à lui seul ; « deux » ou « trois », partout, jamais.
+  const precis = [...dit.nombres].filter(n => n.length >= 2);
+  if (dit.forts.size === 0 && precis.length === 0) return null;
   let meilleur = null;
   for (const candidat of candidats || []) {
     if (!candidat || !candidat.texte) continue;
@@ -77,9 +83,9 @@ export function choisirCible(phrase, candidats) {
     // Un mot long et précis (« mitochondrie ») pèse plus qu'un sigle court (« ATP ») que dix éléments portent.
     let forts = 0;
     cle.forts.forEach(m => { if (dit.forts.has(m)) forts += Math.min(m.length, 8) / 8; });
-    if (forts === 0) continue;
     let score = forts;
     cle.nombres.forEach(n => { if (dit.nombres.has(n)) score += 0.5; });
+    if (forts === 0 && !precis.some(n => cle.nombres.has(n))) continue;
     const priorite = candidat.priorite || 0;
     const longueur = candidat.texte.length;
     if (!meilleur
