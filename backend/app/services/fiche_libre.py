@@ -125,11 +125,14 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     # plus que le mot de l'élève. Le contexte ne départage plus que deux compétences également proches de la demande.
     meilleur, cle_max = None, (0.0, 0.0)
     for c in competences():
-        n_dem = 2.0 * len(m_demande & c["_mots"]) + 2.0 * len(m_demande & c["_mots_label"])
+        # 07/12/2026 (campagne) : un mot compte UNE fois, singulier et pluriel confondus. « onde » et « ondes »
+        # comptaient double pour le cours qui emploie les deux formes : « les ondes lumineuses » ouvrait les ondes
+        # mécaniques au lieu des ondes lumineuses.
+        n_dem = 2.0 * _n_mots(m_demande, c["_mots"]) + 2.0 * _n_mots(m_demande, c["_mots_label"])
         # 06/12/2026 (prod : « exercice de type bac de limites » tombait sur « limites du logarithme ») : le mot qui
         # NOMME le chapitre (« limites » → « Limites et continuité ») départage
-        n_dem += 1.0 * len(m_demande & _mots_titre(c.get("deck_titre") or ""))
-        n_ctx = 0.5 * len(m_contexte & c["_mots"])
+        n_dem += 1.0 * _n_mots(m_demande, _mots_titre(c.get("deck_titre") or ""))
+        n_ctx = 0.5 * _n_mots(m_contexte, c["_mots"])
         if matiere and c["matiere"] and c["matiere"] != matiere:
             n_dem, n_ctx = n_dem * 0.3, n_ctx * 0.3
         if (n_dem, n_ctx) > cle_max:
@@ -137,8 +140,13 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     note_max = cle_max[0] + cle_max[1]
     # Question courte (« c'est quoi une asymptote ? ») : un seul mot du cours suffit, même s'il n'est pas dans le
     # titre de la compétence (04/12/2026 : « asymptote » était dans huit compétences, toutes sous le seuil).
-    seuil = min(seuil, 2.0 * len(m_demande)) if m_demande else seuil
+    seuil = min(seuil, 2.0 * _n_mots(m_demande, m_demande)) if m_demande else seuil
     return meilleur if note_max >= seuil else None
+
+
+def _n_mots(a, b) -> int:
+    """Les mots communs, chaque mot compté une fois quel que soit son nombre (« onde » = « ondes »)."""
+    return len({w[:-1] if len(w) > 3 and w[-1] in "sx" else w for w in a & b})
 
 
 @lru_cache(maxsize=None)
@@ -181,7 +189,14 @@ def _mots_utiles(demande: str) -> set:
 
 def demande_vague(demande: str) -> bool:
     """« يلاه أجي », « نبداو », « ok » : aucun mot des cours dans la demande. Seulement alors on part du profil."""
-    return not (_mots_utiles(demande) & _vocabulaire())
+    # 07/12/2026 (campagne) : le NOM d'une matière n'est pas une notion : « je veux réviser la physique » est vague
+    # (le plan de la matière s'ouvre), comme « بغيت نراجع la SVT ». « physique » et « chimie » sont aussi des mots des
+    # cours, d'où l'oubli.
+    return not ((_mots_utiles(demande) - _NOMS_DE_MATIERES) & _vocabulaire())
+
+
+_NOMS_DE_MATIERES = frozenset(banque.mots("physique physiques chimie svt maths math mathematiques mathématiques "
+                                          "physique-chimie pc biologie geologie géologie"))
 
 
 #: Ce qui fait d'une phrase une QUESTION de l'élève, pas une réponse à celle du tuteur (05/12/2026).

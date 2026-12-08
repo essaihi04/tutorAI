@@ -1667,6 +1667,17 @@ class SessionHandler:
             scores[subj] = sum(
                 len(kw.split()) for kw in kw_list if _kw_matches(kw, t_norm)
             )
+        # (07/12/2026, campagne des 66 examens) la matière NOMMÉE par l'élève (« PC », « الفيزياء », « SVT »,
+        # « الرياضيات ») passe devant les mots-clés : « l'examen ديال PC 2024 » ouvrait l'examen de maths.
+        try:
+            from app.services import plan_matiere as _pm
+            _fam, _partie = _pm.matiere_nommee(text)
+            _nommee = {"svt": "SVT", "maths": "Mathématiques"}.get(_fam) or (
+                ("Chimie" if _partie == "chimie" else "Physique") if _fam == "pc" else None)
+            if _nommee:
+                scores[_nommee] = scores.get(_nommee, 0) + 3
+        except Exception:  # noqa: BLE001
+            pass
         best_score = max(scores.values()) if scores else 0
         if best_score <= 0:
             return None
@@ -2283,7 +2294,8 @@ class SessionHandler:
             choisis = banque_exercices.candidats(
                 competence=banque.cle_competence(comp), cours=(comp or {}).get("deck_id", ""),
                 matiere={"maths": "mathematiques", "pc": "physique"}.get(matiere, matiere),
-                demande=f"{demande} {(comp or {}).get('label', '')}", etat_competence=etat, deja_faits=statuts)
+                demande=f"{demande} {(comp or {}).get('label', '')}", etat_competence=etat, deja_faits=statuts,
+                deja_ouverts=[x["id"] for x in self._memoire().exercices])
             self._exercices_proposes = [c["id"] for c in choisis]
             from app.services import memoire_seance as _mem_s
             # « je reviens à l'exercice » rouvre l'examen (mémoire de séance) : ce n'est pas une demande d'entraînement
@@ -2614,7 +2626,9 @@ class SessionHandler:
                 comp, sans_cours = choisie, None
                 self._notion_sans_cours = None
                 _safe_log(f"[Plan] compétence choisie au plan : {forcee}")
-            elif famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False):
+            elif (famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False)
+                  and not getattr(self, "_demande_de_sujet", False)):
+                # (07/12/2026, campagne) « عطيني امتحان الفيزياء ديال 2026 » : un sujet du national, pas le plan
                 # 07/12/2026 (l'utilisateur) : « je demande la SVT : il ne doit pas commencer par le premier cours » ;
                 # la matière nommée sans notion ouvre toujours son écran, même déjà en cours dans cette matière
                 plan = plan_matiere.plan(str(self.student_id), famille, partie)
@@ -4177,6 +4191,13 @@ class SessionHandler:
             self._fermeture_examen_ce_tour = False
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
+        # (07/12/2026, campagne des 66 examens) « examen SVT 2019 rattrapage », « le bac PC deux mille vingt-cinq » :
+        # un sujet du national est demandé, même si le modèle oublie sa balise
+        from app.services import sujets_national as _sn
+        self._demande_de_sujet = bool(
+            self.session_mode == "libre" and not exam_context and not self._fermeture_examen_ce_tour
+            and not getattr(self, "_examen_rouvert_ce_tour", False) and not getattr(self, "_tour_exam_context", False)
+            and _sn.demande_de_sujet(student_text))
         if await self._securite_du_tour(student_text, exam_context):
             return
         if self.session_mode == "libre" and not exam_context and await self._commande_ecran(student_text):
@@ -4223,7 +4244,8 @@ class SessionHandler:
             # 07/12/2026 (jonglage) : « explique-moi la question 2 de l'examen » à la voix porte sur l'examen DÉJÀ
             # ouvert (_question_d_examen_parlee) : c'est une aide, pas une demande d'examen. Avant, le mot
             # « examen » renvoyait le même examen et coupait le tableau de l'explication.
-            is_exam_request = any(kw in student_lower for kw in exam_keywords) and not getattr(
+            is_exam_request = (any(kw in student_lower for kw in exam_keywords)
+                               or getattr(self, "_demande_de_sujet", False)) and not getattr(
                 self, "_fermeture_examen_ce_tour", False) and not getattr(self, "_tour_exam_context", False)
         else:
             _safe_log(f"[Exam Context] Follow-up question from exam panel, skipping exam search. AI free to use whiteboard/media.")
@@ -4875,7 +4897,8 @@ RÈGLES:
             suppress_whiteboard=exam_sent or course_player_question,
             exam_context=exam_context,
             force_exam_panel=(not course_player_question and not getattr(self, "_fermeture_examen_ce_tour", False)
-                              and (decision.get("primary_mode") == "exam" or resource_type_for_suggestion == "exam")),
+                              and (decision.get("primary_mode") == "exam" or resource_type_for_suggestion == "exam"
+                                   or getattr(self, "_demande_de_sujet", False))),
             question_sans_reponse=tableau_vend_la_meche,
         )
 
@@ -8029,6 +8052,18 @@ RÈGLES :
                 open_exam_id_fb = None
                 if isinstance(self.current_exam_view, dict):
                     open_exam_id_fb = self.current_exam_view.get("exam_id") or None
+                # (07/12/2026, campagne) l'année et la session dites par l'élève comptent aussi sans la balise :
+                # « examen SVT 2019 rattrapage » ouvrait SVT 2026 normale
+                _cible_fb: dict = {}
+                try:
+                    from app.services import sujets_national as _sn_fb
+                    _e_fb = _sn_fb.annee_session_partie(student_text or "")
+                    if _e_fb["annee"]:
+                        _cible_fb = {"annee": _e_fb["annee"], "session": _e_fb["session"]}
+                    if _e_fb["partie"]:
+                        _cible_fb["part_filter"] = _e_fb["partie"]
+                except Exception:  # noqa: BLE001
+                    pass
                 exercises = exam_bank.search_full_exercises(
                     query=search_query,
                     subject=subject_hint,
@@ -8036,6 +8071,7 @@ RÈGLES :
                     exclude_exam_id=open_exam_id_fb,
                     student_level=student_level,
                     conversation_context=conv_context if conv_context else None,
+                    **_cible_fb,
                 )
                 if not exercises and conv_context:
                     _safe_log(f"[AI Commands] Force exam fallback: 0 with lesson filter, retrying WITHOUT conversation_context (keeping subject='{subject_hint}')")
@@ -8046,6 +8082,7 @@ RÈGLES :
                         exclude_exam_id=open_exam_id_fb,
                         student_level=student_level,
                         conversation_context=None,
+                        **_cible_fb,
                     )
                 # Try single-question search WITH subject before dropping subject
                 single_qs = None

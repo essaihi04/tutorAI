@@ -155,6 +155,32 @@ reposer, même reformulées) et celles ratées (à reprendre autrement). S'il en
 en est averti au tour suivant. Les questions d'examen gardent leur propre mémoire. Données dans
 `backend/data/questions_repondues/` (hors git). Tests : test_questions_repondues.
 
+## Campagne de 142 scénarios d'élèves (08/12/2026)
+
+Vrai serveur, IA écrite d'avance sous la forme de ses balises (`backend/scripts/campagne/`). Résultat avant → après :
+
+| Lot | Scénarios | Avant | Après |
+|---|---|---|---|
+| A. Les 66 examens demandés un par un (fr, darija, année en lettres, 3 façons de répondre du modèle) | 66 | 32 justes | 66 |
+| B. Dans un examen : vérifier, aide au tableau, question 2 à la voix, fermer, revenir, autre matière | 15 | 15 | 15 |
+| C. Questions de cours (fr, darija) : notion, rien d'ouvert à tort, figures de la bonne matière | 32 | 32 | 32 |
+| D. Exercices d'entraînement | 12 | 11 (ondes lumineuses → ondes mécaniques) | 12 |
+| E. Enchaînements et cas limites | 17 | 15 | 17 |
+
+Bugs corrigés :
+- « PC » (et les noms arabes des matières) n'était pas reconnu : « l'examen ديال PC 2024 » ouvrait maths 2024
+  (`_detect_subject_from_text` se sert maintenant de `plan_matiere.matiere_nommee`).
+- Une demande d'examen qui nomme la matière (« عطيني امتحان الفيزياء ديال 2026 ») ouvrait le plan de la matière et
+  perdait l'examen.
+- Sans balise du modèle, « je veux faire le bac SVT deux mille vingt-cinq » n'ouvrait rien, et « examen SVT 2019
+  rattrapage » ouvrait SVT 2026 normale : l'année et la session de l'élève sont lues aussi dans le repli
+  (`sujets_national.demande_de_sujet`).
+- « onde » et « ondes » comptaient double : « les ondes lumineuses » tombait sur les ondes mécaniques.
+- « je veux réviser la physique » n'ouvrait pas le plan (le nom de la matière passait pour une notion).
+- « donne-moi un autre exercice » rouvrait le même.
+
+Tests : test_campagne_examens (les 66 examens + chaque bug). Non couvert : les réponses réelles du modèle.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture

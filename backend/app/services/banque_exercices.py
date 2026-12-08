@@ -102,7 +102,8 @@ def statuts(student_id: str) -> dict[str, dict]:
 
 
 def candidats(competence: str = "", cours: str = "", matiere: str = "", demande: str = "",
-              etat_competence: str = "", deja_faits: Optional[dict] = None, n: int = 4) -> list[dict]:
+              etat_competence: str = "", deja_faits: Optional[dict] = None, n: int = 4,
+              deja_ouverts: Iterable[str] = ()) -> list[dict]:
     """Les exercices à proposer ce tour : ceux de la compétence (« deck/C3 ») d'abord, puis ceux du cours, puis ceux
     dont le titre ou le type bac recoupe la demande. Parmi eux : pas encore réussis d'abord, au niveau qui convient à
     l'état de la compétence (non acquise → facile ; partielle → moyen ; acquise → supérieur)."""
@@ -110,6 +111,9 @@ def candidats(competence: str = "", cours: str = "", matiere: str = "", demande:
     st = deja_faits or {}
     ordre_niv = NIVEAU_POUR.get(etat_competence or "non_evalue", NIVEAUX)
     m_dem = _mots(demande)
+    # 07/12/2026 (campagne) : « donne-moi un autre exercice » rouvrait le même ; ceux déjà ouverts dans la séance
+    # passent après tous les autres
+    ouverts = set(deja_ouverts or ())
 
     def note(it: dict) -> tuple:
         if competence and competence in it["competences"]:
@@ -122,7 +126,7 @@ def candidats(competence: str = "", cours: str = "", matiere: str = "", demande:
             return ()
         s = (st.get(it["id"]) or {}).get("statut", "a_faire")
         niv = ordre_niv.index(it["niveau"]) if it["niveau"] in ordre_niv else 3
-        return (lien, RANG_STATUT.get(s, 1), niv, -len(m_dem & it["_mots"]), it["id"])
+        return (it["id"] in ouverts, lien, RANG_STATUT.get(s, 1), niv, -len(m_dem & it["_mots"]), it["id"])
 
     notes = [(k, it) for it in tous if (k := note(it))]
     notes.sort(key=lambda x: x[0])
