@@ -26,7 +26,9 @@ SVT = {"id": "svt_ch1_x", "title": "Muscle", "activities": [],
        "competences": [{"id": "C1", "label": "Contraction", "rappels": [{"id": "r1", "prompt": "Explique"}]}]}
 COURS = {"phys_ch1_x": ONDES, "chem_ch1_x": CHIMIE, "svt_ch1_x": SVT}
 
-J0 = datetime(2026, 11, 1, 17, 0, tzinfo=timezone.utc)     # 18 h au Maroc
+J0 = datetime(2026, 11, 1, 17, 0, tzinfo=timezone.utc)     # 18 h au Maroc à UTC+1 ; 17 h à UTC+0 (tzdata 2026e)
+# l'heure du Maroc vient de la base des fuseaux (Africa/Casablanca), qui change : les tests la lisent au lieu de la supposer
+H_J0 = J0.astimezone(ml.FUSEAU).hour
 
 
 def q(t, deck, comps, correct=True):
@@ -133,9 +135,9 @@ def test_progression_des_blocs_et_reprise():
 
 def test_notification_a_l_heure_une_par_jour_et_discrete():
     evs = [q(J0, "phys_ch1_x", ["C1", "C2"]), q(J0 - timedelta(days=1), "svt_ch1_x", ["C1"])]
-    tot = J0 + timedelta(days=2) - timedelta(hours=10)          # 8 h au Maroc : avant son heure (18 h)
+    tot = J0 + timedelta(days=2) - timedelta(hours=10)          # le matin au Maroc : avant son heure
     a = ml.accueil(evs, tot, COURS)
-    assert a["badge"] == 3 and a["notification"] is None and a["heure"] == 18
+    assert a["badge"] == 3 and a["notification"] is None and a["heure"] == H_J0
     a = ml.accueil(evs, J0 + timedelta(days=2), COURS)
     n = a["notification"]
     assert n["matiere"] == "physique-chimie" and n["texte"] == "2 rappels de physique-chimie t'attendent (2 min)"
@@ -152,7 +154,7 @@ def test_notification_a_l_heure_une_par_jour_et_discrete():
 
 def test_heure_habituelle_apprise_des_seances():
     evs = [{"evenement": "seance_debut", "quand": datetime(2026, 11, d, 20, 10, tzinfo=timezone.utc).isoformat()} for d in (1, 2, 3)]
-    assert ml.heure_habituelle(evs) == 21          # 20 h UTC = 21 h au Maroc
+    assert ml.heure_habituelle(evs) == datetime(2026, 11, 1, 20, 10, tzinfo=timezone.utc).astimezone(ml.FUSEAU).hour
     assert ml.heure_habituelle(evs[:1]) is None
 
 

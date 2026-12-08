@@ -30,3 +30,18 @@ os.environ.setdefault("LIBRE_JOURNAL_PATH", str(_jetable / "libre_journal.jsonl"
 os.environ.setdefault("PERIMETRE_JOURNAL_PATH", str(_jetable / "perimetre_journal.jsonl"))
 os.environ.setdefault("KAGGLE_TTS_ETAT_PATH", str(_jetable / "kaggle_tts_etat.json"))
 os.environ.setdefault("QUESTIONS_REPONDUES_DIR", str(_jetable / "questions_repondues"))
+
+
+import pytest as _pytest
+
+
+@_pytest.fixture(autouse=True)
+def _client_voix_neuf():
+    """(08/12/2026) `kaggle_tts.client_voix()` garde un client HTTP par boucle asyncio, rangé sous `id(boucle)`.
+    Chaque `asyncio.run` d'un test crée une boucle neuve, et Python réutilise l'identifiant d'une boucle fermée :
+    un test recevait le client — et le faux réseau — d'un test précédent (test_stt_kaggle, test_tts_stream ne
+    passaient que seuls). En production il n'y a qu'une boucle."""
+    from app.services import kaggle_tts
+    kaggle_tts._CLIENTS.clear()
+    yield
+    kaggle_tts._CLIENTS.clear()

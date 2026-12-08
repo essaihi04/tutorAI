@@ -63,6 +63,7 @@ def test_le_vocabulaire_est_complet():
     assert set(BALISES) == {
         "ui", "board", "draw", "schema", "live", "exam_exercise", "suggestions",
         "mode", "eval", "prerequis", "montrer", "suite", "exercice",
+        "reponse_tableau",          # 07/12/2026 : la réponse de l'élève au tableau (QCM, vrai/faux, case)
     }
 
 

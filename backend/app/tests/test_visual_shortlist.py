@@ -342,7 +342,9 @@ def test_une_scene_animee_seule_recoit_quand_meme_sa_consigne():
     )
 
     assert "SCÈNE ANIMÉE" in bloc
-    assert "SCHÉMA DE RÉFÉRENCE" not in bloc
+    # 08/12/2026 : depuis le 05/12 la planche « facteurs cinétiques » couvre aussi le catalyseur ; elle peut figurer,
+    # mais c'est la scène qui ouvre l'explication
+    assert "UNE SCÈNE QUI BOUGE COUVRE CETTE NOTION" in bloc
     assert "c'est par ELLE que ton explication COMMENCE" in bloc
 
 

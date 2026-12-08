@@ -22,7 +22,8 @@
  *   lactique   : mitochondrie_a_l_arret (3), manque_taxis (3,8), taxi_rend_2h (6), acide_lactique (8,5), taxi_reparti_vide (10,6),
  *                deux_atp (11,6), reaction_globale (13), degradation_incomplete (14) ;
  *   alcoolique : mitochondrie_a_l_arret (3), manque_taxis (3,8), co2_part (6), taxi_rend_2h (8,5), ethanol (10,5),
- *                reaction_globale (12), degradation_incomplete (13,2), taxi_reparti_vide (15), deux_atp (16).
+ *                taxi_reparti_vide (12,5), reaction_globale (13,8), degradation_incomplete (15), deux_atp (16).
+ *   (08/12/2026 : les NAD+ repartent juste après l’éthanol, comme dans la lactique et comme le prof le dit)
  * Les deux NADH,H+ (taxis chargés) viennent de la glycolyse ; sans dioxygène la mitochondrie ne les décharge plus :
  * le compteur « NAD+ disponibles » tombe à 0. Chaque NADH,H+ rend ses 2 H à un acide pyruvique (lactique) ou à la
  * molécule à 2 C qui reste après le départ du CO2 (alcoolique) ; les NAD+ repartent vers la glycolyse, qui continue :
@@ -39,7 +40,7 @@ const VOIES = ['lactique', 'alcoolique'];
 const demande = new URLSearchParams(location.search).get('vue');
 let voie = VOIES.includes(demande) ? demande : 'lactique';
 const ML = { mitochondrie_a_l_arret: 3, manque_taxis: 3.8, taxi_rend_2h: 6, acide_lactique: 8.5, taxi_reparti_vide: 10.6, deux_atp: 11.6, reaction_globale: 13, degradation_incomplete: 14 };
-const MA = { mitochondrie_a_l_arret: 3, manque_taxis: 3.8, co2_part: 6, taxi_rend_2h: 8.5, ethanol: 10.5, reaction_globale: 12, degradation_incomplete: 13.2, taxi_reparti_vide: 15, deux_atp: 16 };
+const MA = { mitochondrie_a_l_arret: 3, manque_taxis: 3.8, co2_part: 6, taxi_rend_2h: 8.5, ethanol: 10.5, taxi_reparti_vide: 12.5, reaction_globale: 13.8, degradation_incomplete: 15, deux_atp: 16 };
 const FINS = { lactique: 14.5, alcoolique: 16.5 };
 const alc = () => voie === 'alcoolique';
 const Mv = () => (alc() ? MA : ML);
@@ -59,7 +60,7 @@ const MOTIFS = {
 /* Les instants de chaque voie (en s) : [début, fin] des phases. */
 const PH = {
   lactique:   { h: [4.5, 6], nom: [7.5, 8.5], retour: [9, 10.5], atp: 11.0, reac: 12, incompl: 13.2 },
-  alcoolique: { co2: [4.5, 6], h: [7, 8.5], nom: [9.5, 10.5], reac: 11, incompl: 12.4, retour: [13.4, 14.8], atp: 15.2 },
+  alcoolique: { co2: [4.5, 6], h: [7, 8.5], nom: [9.5, 10.5], retour: [11, 12.4], reac: 12.8, incompl: 14.2, atp: 15.2 },
 };
 /* Mise en page du 16 novembre 2026 (cadre étroit, textes ≥ 15 px) : cellule agrandie, mitochondrie grande avec son nom à côté,
  * molécules espacées, aucune légende sur un objet ; le nom de la cellule passe au-dessus d'elle. */
