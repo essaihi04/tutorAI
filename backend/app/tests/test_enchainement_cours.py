@@ -72,3 +72,18 @@ def test_une_reponse_meme_fausse_ferme_la_notion_pour_la_seance(monkeypatch):
     assert h._a_suivre and h._a_suivre["id"] != "C6"
     d1 = ec.premiere_de_la_competence(h._a_suivre)
     assert h._etape_du_cours(h._a_suivre, "واخا")["id"] == h._a_suivre["id"] and h._diapo["id"] == d1["id"]
+
+
+def test_deux_a_trois_diapos_avant_une_question(monkeypatch):
+    """l'utilisateur : pas une question à chaque explication ; deux à trois diapositives d'affilée, puis une."""
+    d = ec.premiere_de_la_competence(_comp("C6"))
+    grp = ec.groupe(d)
+    assert 2 <= len(grp) <= 3 and [x["rang"] for x in grp] == list(range(d["rang"], d["rang"] + len(grp)))
+    txt = ec.bloc_prompt(grp, ec.suivante(grp[-1], {x["id"] for x in grp}))
+    assert "D'AFFILÉE" in txt and "UNE seule question" in txt and all(x["titre"] in txt for x in grp)
+    assert "UNE seule question" in ec.rappel_final(len(grp))
+    h, ecrits = _faux(monkeypatch)
+    h._groupe = grp
+    apres = h._avancer_d_une_etape(grp[0])
+    assert [e["diapo"] for e in ecrits] == [x["id"] for x in grp]      # tout le groupe est fait
+    assert apres["rang"] > grp[-1]["rang"]

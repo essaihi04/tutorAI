@@ -10,12 +10,11 @@ from app.services.une_langue import une_langue
     ("فامتحان ألفين وسبعطاش", "فامتحان deux mille dix-sept"),
     ("خمسة آلاف", "cinq mille"),
     ("واحد و عشرين", "vingt et un"),
-    ("هادي هي l'exercice الأول", "هادي هي le premier exercice"),
-    ("la question الثانية", "la deuxième question"),
     ("la cellule البنت", "la cellule fille"),
     ("الخلية fille", "la cellule fille"),
-    ("les cellules الجديدة", "les nouvelles cellules"),
-    ("l'équation الأخيرة", "la dernière équation"),
+    ("la courbe الحمرا", "la courbe rouge"),
+    ("la limite المختلفة", "la limite différente"),
+    ("عندنا أربع myogrammes", "عندنا quatre myogrammes"),
     ("la réaction الكيميائية", "la réaction chimique"),
     ("la session العادية", "la session normale"),
 ])
@@ -29,20 +28,27 @@ def test_une_seule_langue(ecrit, dit):
     "l'énergie كبيرة",         # attribut (sans article) : « est grande »
     "شوف la courbe دابا",
     "la première question",
+    # 08/12/2026 : « comme les profs » (ordre, كامل, آخر, taille, جديد…) reste en darija
+    "la partie اللولة",
+    "la question الثانية",
+    "l'équation كاملة",
+    "huit mitochondries كبار",
+    "un brin جديد",
+    "les cellules الجديدة",
 ])
 def test_ce_qui_est_deja_juste_ne_bouge_pas(texte):
     assert une_langue(texte) == texte
 
 
 def test_la_voix_recoit_la_phrase_corrigee():
-    dit = normalize_for_speech("la question الثانية فالدورة العادية ديال ألفين و 17", "mixed")
-    assert "la deuxième question" in dit and "deux mille dix-sept" in dit and "ألفين" not in dit
+    dit = normalize_for_speech("la cellule البنت فالدورة العادية ديال ألفين و 17", "mixed")
+    assert "la cellule fille" in dit and "deux mille dix-sept" in dit and "ألفين" not in dit
 
 
 @pytest.mark.parametrize("ecrit, affiche", [
     ("فامتحان ألفين و 17", "فامتحان 2017"),
     ("فامتحان ألفين وسبعطاش", "فامتحان 2017"),
-    ("la question الثانية", "la deuxième question"),
+    ("la courbe الحمرا", "la courbe rouge"),
     ("عندنا جوج طرق", "عندنا جوج طرق"),          # un comptage tout en darija reste permis à l'écrit
 ])
 def test_l_ecrit_du_chat(ecrit, affiche):
@@ -59,5 +65,5 @@ def test_le_chat_corrige_meme_quand_le_texte_arrive_par_morceaux():
         acc += texte[i:i + 7]
         out += f.feed(acc)
     out += f.flush(acc)
-    assert "2017" in out and "la deuxième question" in out and "la cellule fille" in out
-    assert "الثانية" not in out and "البنت" not in out and "<ui>" not in out
+    assert "2017" in out and "la question الثانية" in out and "la cellule fille" in out
+    assert "البنت" not in out and "<ui>" not in out

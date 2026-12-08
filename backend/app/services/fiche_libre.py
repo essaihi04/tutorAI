@@ -385,8 +385,8 @@ MOTS = ("LES MOTS — darija marocaine simple, comme on parle vraiment, celle de
         "SEULEMENT : les mots techniques (notions, formules, unités), les nombres (« soixante-trois pour cent », "
         "jamais en anglais ni en darija), et la réponse que l'élève doit écrire au bac (définition, phrase de "
         "réponse), dite d'un bloc en français. Darija du Maroc : « فين »، « لفين »، « إلا كان » (jamais وين، لوين، "
-        "يلا كان). « هنا », jamais « ici ». Nom et adjectif dans une même langue (« la deuxième question », pas "
-        "« la question الثانية ») ; année en français (pas « ألفين و 17 »). Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
+        "يلا كان). « هنا », jamais « ici ». Adjectif scientifique, couleur, « fille » dans la langue du nom (« la cellule fille », pas « la "
+        "cellule البنت ») ; l'ordre, « كاملة », « آخر », la taille comme les profs (« la partie اللولة ») ; année en français (pas « ألفين و 17 »). Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
         "ni d'Arabizi.")
 
 #: 07/12/2026 (l'utilisateur) : le tuteur parle comme NOS profs. Tiré de 369 vidéos (808 000 mots) et de 400 passages

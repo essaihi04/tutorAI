@@ -2840,10 +2840,16 @@ class SessionHandler:
                     bloc += "\n" + plan_txt
                 bloc += self._noter_notion_et_rappeler(comp)
                 etape = getattr(self, "_diapo", None)
+                self._groupe_du_tour = None
                 if etape and etape.get("deck_id") == comp.get("deck_id"):
                     from app.services import enchainement_cours
+                    # 08/12/2026 (l'utilisateur) : deux à trois diapositives expliquées d'affilée, puis UNE question
+                    grp = enchainement_cours.groupe(etape, self._diapos_faites_lues())
+                    self._groupe = grp
+                    self._groupe_du_tour = grp if len(grp) > 1 else None
+                    faites_et_groupe = self._diapos_faites_lues() | {x["id"] for x in grp}
                     bloc += "\n" + enchainement_cours.bloc_prompt(
-                        etape, enchainement_cours.suivante(etape, self._diapos_faites_lues()))
+                        grp, enchainement_cours.suivante(grp[-1], faites_et_groupe))
                 posees = getattr(self, "_questions_posees", [])[-12:]
                 if posees:
                     bloc += ("\n## QUESTIONS DÉJÀ POSÉES CETTE SÉANCE — ne repose JAMAIS l'une d'elles, ni une variante "
@@ -3078,6 +3084,11 @@ class SessionHandler:
             if etape and etape.get("deck_id") == comp.get("deck_id"):
                 # l'étape est faite ; et la NOTION entière est vérifiée pour la séance (l'utilisateur : « s'il touche la
                 # même notion, pas la peine de la reposer ») : ses autres étapes attendront une autre séance
+                from app.services import enchainement_cours
+                for d in getattr(self, "_groupe", None) or []:       # toutes les notions expliquées dans le groupe
+                    c = enchainement_cours.competence_de(d)
+                    if c:
+                        fermees.add(plan_du_cours.cle(c))
                 self._avancer_d_une_etape(etape)
                 self._diapo = None
                 self._diapo_avancee = False
@@ -3130,13 +3141,19 @@ class SessionHandler:
         """L'étape est faite (écrite au suivi) ; la suivante du cours, sinon la première du cours suivant."""
         from app.services import enchainement_cours, plan_du_cours, suivi_acquis
         faites = self._diapos_faites_lues()
-        if etape["id"] not in faites:
-            faites.add(etape["id"])
+        grp = getattr(self, "_groupe", None) or []
+        lot = grp if grp and grp[0]["id"] == etape["id"] else [etape]      # tout le groupe expliqué ce tour
+        for d in lot:
+            if d["id"] in faites:
+                continue
+            faites.add(d["id"])
             try:
-                suivi_acquis.enregistrer(str(self.student_id), {"evenement": "diapo_faite", "deck_id": etape["deck_id"],
-                                                                "diapo": etape["id"], "competence": etape["competence"]})
+                suivi_acquis.enregistrer(str(self.student_id), {"evenement": "diapo_faite", "deck_id": d["deck_id"],
+                                                                "diapo": d["id"], "competence": d["competence"]})
             except Exception as ex:  # noqa: BLE001
                 _safe_log(f"[Cours] étape non écrite : {ex}")
+        self._groupe = None
+        etape = lot[-1]
         apres = enchainement_cours.suivante(etape, faites)
         if apres is None:
             autre = plan_du_cours.cours_suivant(enchainement_cours.competence_de(etape),
@@ -3581,6 +3598,11 @@ class SessionHandler:
                 from app.services.fiche_libre import RAPPEL_FINAL
                 from app.services.reponse_tableau import CONSIGNE as CONSIGNE_REPONSE
                 from app.services.plan_matiere import RAPPEL_FINAL as RAPPEL_PLAN
+                grp = getattr(self, "_groupe_du_tour", None)
+                if grp and not plan_du_tour:
+                    from app.services.enchainement_cours import rappel_final
+                    RAPPEL_FINAL = rappel_final(len(grp))
+                self._groupe_du_tour = None
                 base_prompt = base_prompt + "\n\n" + (RAPPEL_PLAN if plan_du_tour
                                                       else CONSIGNE_REPONSE + "\n\n" + RAPPEL_FINAL)
             else:
@@ -7088,6 +7110,8 @@ RÈGLES :
         
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
+        # 08/12/2026 : la réponse entière au journal (une ligne), pour vérifier la langue et le style de toute la séance
+        _safe_log("[Réponse complète] " + re.sub(r"\s*\n\s*", " ⏎ ", ai_response or "")[:6000])
         banque_ouverte = False
         self._exercice_ouvert_ce_tour = False
         scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace

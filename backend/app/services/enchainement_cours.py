@@ -94,6 +94,29 @@ def suivante(diapo: Optional[dict], faites: Iterable[str] = ()) -> Optional[dict
     return None
 
 
+#: (08/12/2026, l'utilisateur : « il ne doit pas poser une question à chaque explication ; deux à trois diapos, il
+#: continue de parler avant de poser une question ») : un tour couvre jusqu'à ce nombre de diapositives.
+DIAPOS_PAR_QUESTION = 3
+
+
+def groupe(diapo: Optional[dict], faites: Iterable[str] = (), n: int = DIAPOS_PAR_QUESTION) -> list:
+    """La diapositive et les suivantes pas faites du même cours (n au plus), expliquées d'affilée avant UNE question.
+    Le groupe s'arrête à deux diapositives quand la troisième change de figure (une seule figure ouverte à la fois)."""
+    if not diapo:
+        return []
+    out = [diapo]
+    faites = set(faites)
+    for d in diapos_du_cours(diapo["deck_id"])[diapo["rang"] + 1:]:
+        if len(out) >= n:
+            break
+        if d["id"] in faites:
+            continue
+        if len(out) >= 2 and d["figure"] and d["figure"] not in {x["figure"] for x in out}:
+            break
+        out.append(d)
+    return out
+
+
 def competence_de(diapo: Optional[dict]) -> Optional[dict]:
     if not diapo:
         return None
@@ -101,8 +124,10 @@ def competence_de(diapo: Optional[dict]) -> Optional[dict]:
                  if c.get("deck_id") == diapo["deck_id"] and c.get("id") == diapo["competence"]), None)
 
 
-def bloc_prompt(diapo: Optional[dict], apres: Optional[dict] = None) -> str:
-    """Ce que le tuteur suit ce tour : la diapositive du mode cours, et la suivante."""
+def bloc_prompt(diapo, apres: Optional[dict] = None) -> str:
+    """Ce que le tuteur suit ce tour : la diapositive du mode cours (ou un groupe de 2 à 3), et la suivante."""
+    if isinstance(diapo, (list, tuple)):
+        return _bloc_groupe(list(diapo), apres)
     if not diapo:
         return ""
     lignes = [
@@ -130,3 +155,48 @@ def bloc_prompt(diapo: Optional[dict], apres: Optional[dict] = None) -> str:
                       "programme ou un exercice du bac.")
     lignes.append("Une étape déjà faite n'est JAMAIS reprise ; une question déjà réussie n'est JAMAIS reposée.")
     return "\n".join(lignes)
+
+
+def _bloc_groupe(diapos: list, apres: Optional[dict]) -> str:
+    if not diapos:
+        return ""
+    if len(diapos) == 1:
+        return bloc_prompt(diapos[0], apres)
+    d0, k = diapos[0], len(diapos)
+    question = next((d["question"] for d in reversed(diapos) if d["question"]), "")
+    lignes = [
+        f"## ÉTAPE DU COURS (enchaînement du mode cours) — « {d0['deck_titre']} », diapositives {d0['rang'] + 1} à "
+        f"{diapos[-1]['rang'] + 1}/{d0['total']}",
+        f"Ce tour, tu EXPLIQUES {k} diapositives D'AFFILÉE, dans cet ordre, comme le prof du mode cours qui continue "
+        "de parler : deux phrases par diapositive au plus, une transition courte entre elles (« دابا… », « من بعد… »), "
+        "AUCUNE question entre elles (ni « واضح؟ », ni « مفهوم؟ »). UNE seule question, à la toute fin. Rien hors du "
+        "programme.",
+    ]
+    for i, d in enumerate(diapos, 1):
+        fig = ""
+        if d["figure"]:
+            fig = f" — figure {d['figure']} « {d['legende']} »" + (" (déjà ouverte)" if i == 1 else "")
+        lignes.append(f"{i}. « {d['titre']} »{fig}")
+        if d["points"]:
+            lignes.append("   Ce qu'elle fait voir : " + " ; ".join(d["points"]) + ".")
+        if d["parle"]:
+            lignes.append(f"   Ce que dit le prof : « {d['parle'][:450]} »")
+    if question:
+        lignes.append(f"Question de la fin (une seule fois) : « {question} »")
+    trace = " ".join(d["trace"] for d in diapos if d["trace"])[:500]
+    if trace:
+        lignes.append(f"Trace écrite de ces diapositives : « {trace} »")
+    if apres:
+        lignes.append(f"Étape suivante (après sa réponse ou « واخا ») : « {apres['titre']} ». Ne la commence pas avant.")
+    else:
+        lignes.append("C'est la fin du cours : après la réponse, bilan en une phrase, puis le cours suivant du "
+                      "programme ou un exercice du bac.")
+    lignes.append("Une étape déjà faite n'est JAMAIS reprise ; une question déjà posée n'est JAMAIS reposée.")
+    return "\n".join(lignes)
+
+
+def rappel_final(k: int) -> str:
+    """La dernière ligne de la consigne quand un tour enchaîne k diapositives (à la place de « figure, idée, question »)."""
+    return (f"RAPPEL FINAL : tu enchaînes les {k} diapositives de l'ÉTAPE DU COURS, deux phrases chacune, SANS "
+            "question entre elles ; UNE seule question à la toute fin. Phrases ordinaires tout en darija ; français "
+            "seulement pour les mots techniques, les nombres et la réponse à écrire.")

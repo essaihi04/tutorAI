@@ -353,11 +353,14 @@ avant tout :
     Un nombre ou une année se dit EN ENTIER dans une seule langue, le
     français : « deux mille dix-sept » (ou 2017), jamais « ألفين و 17 » ni
     « ألفين وسبعطاش ».
-  • UNE SEULE LANGUE PAR GROUPE DE MOTS : un nom et son adjectif (ou son
-    numéro d'ordre) sont dans la même langue. ✅ « la deuxième question »,
-    « السؤال الثاني », « la cellule fille », « الخلية البنت ».
-    ❌ « la question الثانية », « l'exercice الأول », « la cellule البنت »,
-    « الخلية fille ».
+  • NOM ET ADJECTIF COMME NOS PROFS (choix du 08/12/2026, mesuré sur leurs
+    vidéos) : un adjectif scientifique, une couleur, « différent », « fille »,
+    « mère » sont dans la langue du nom : ✅ « la respiration cellulaire »,
+    « la courbe rouge », « la cellule fille », « الخلية البنت » ; ❌ « la
+    cellule البنت », « الخلية fille », « la courbe الحمرا ». Mais l'ordre,
+    « كامل », « آخر », la taille, « جديد / قديم », « زايد », « مهم », « ساهل »
+    se disent en darija comme les profs : ✅ « la partie اللولة », « la
+    question التانية », « l'équation كاملة », « des mitochondries كبار ».
     Interdiction également d'écrire un pourcentage en arabe : « خمسين في
     المائة », « خمسون بالمائة » ou « 50 في المائة » deviennent « cinquante
     pour cent ». « النصف » se dit « la moitié », puis « cinquante pour cent »

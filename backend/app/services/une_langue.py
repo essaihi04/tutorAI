@@ -1,6 +1,10 @@
 """Une seule langue par groupe de mots, dans ce que la voix dit (07/12/2026).
 
-Règle de l'utilisateur, prise de nos profs (skill parler-comme-nos-profs) :
+Règle de l'utilisateur, prise de nos profs (skill parler-comme-nos-profs) ; le 08/12/2026, mesurée sur les 51 704
+extraits des profs, il a choisi « comme les profs » : l'ordre (« la partie اللولة »), « كامل », « آخر », la taille
+(« mitochondries كبار »), « جديد / قديم », « زايد », « مهم », « ساهل / صعيب » restent en darija comme ils les disent ;
+les adjectifs scientifiques (100 % en français chez eux), les couleurs (90 %), « différent » (97 %), « fille / mère »
+passent en français :
 - un nom et son adjectif se disent dans la MÊME langue : « la deuxième question » ou « السؤال الثاني », jamais
   « la question الثانية » ; « la cellule fille », jamais « la cellule البنت » ni « الخلية fille » ;
 - un nombre se dit en entier en français : « deux mille dix-sept », jamais « ألفين و dix-sept » ni « ألفين وسبعطاش ».
@@ -20,7 +24,7 @@ _L = "ء-غف-ي"          # lettres arabes (sans « ، » ni « ؟ »)
 
 _UNITES = {
     "واحد": 1, "جوج": 2, "زوج": 2, "اثنين": 2, "تلاتة": 3, "ثلاثة": 3, "تلاثة": 3, "ربعة": 4, "أربعة": 4,
-    "اربعة": 4, "خمسة": 5, "ستة": 6, "سبعة": 7, "تمنية": 8, "ثمانية": 8, "تمانية": 8, "تسعة": 9, "تسعود": 9,
+    "اربعة": 4, "أربع": 4, "اربع": 4, "ثلاث": 3, "خمسة": 5, "ستة": 6, "سبعة": 7, "تمنية": 8, "ثمانية": 8, "تمانية": 8, "تسعة": 9, "تسعود": 9,
     "عشرة": 10, "حداش": 11, "طناش": 12, "تلطاش": 13, "تلتاش": 13, "ربعطاش": 14, "ربعتاش": 14, "خمسطاش": 15,
     "خمستاش": 15, "سطاش": 16, "ستاش": 16, "سبعطاش": 17, "سبعتاش": 17, "تمنطاش": 18, "تمنتاش": 18,
     "تسعطاش": 19, "تسعتاش": 19,
@@ -100,7 +104,17 @@ _ADJ = {
     "متغير": ("variable", "variable", False), "نهائي": ("final", "finale", False),
     "أساسي": ("fondamental", "fondamentale", False), "اساسي": ("fondamental", "fondamentale", False),
 }
-_FEMININ_SPECIAL = {"أولى": "أول", "اولى": "أول", "لولة": "لول", "لولى": "لول", "لخرة": "لاخر", "لاخرة": "لاخر"}
+_ADJ.update({
+    "حمر": ("rouge", "rouge", False), "خضر": ("vert", "verte", False), "زرق": ("bleu", "bleue", False),
+    "كحل": ("noir", "noire", False), "بيض": ("blanc", "blanche", False), "صفر": ("jaune", "jaune", False),
+    "مختلف": ("différent", "différente", False),
+})
+#: (08/12/2026, l'utilisateur : « comme les profs ») ces adjectifs restent en darija après un nom français
+_COMME_LES_PROFS = {"أول", "اول", "لول", "ثاني", "تاني", "ثالث", "تالت", "رابع", "خامس", "أخير", "اخير", "لاخر",
+                    "جديد", "كبير", "صغير", "كامل", "مهم", "ساهل", "صعيب"}
+_FEMININ_SPECIAL = {"حمرا": "حمر", "حمراء": "حمر", "خضرا": "خضر", "خضراء": "خضر", "زرقا": "زرق", "زرقاء": "زرق",
+                    "كحلة": "كحل", "بيضا": "بيض", "بيضاء": "بيض", "صفرا": "صفر", "صفراء": "صفر",
+                    "أولى": "أول", "اولى": "أول", "لولة": "لول", "لولى": "لول", "لخرة": "لاخر", "لاخرة": "لاخر"}
 
 
 def _lire_adjectif(mot: str) -> tuple[str, str, bool, bool] | None:
@@ -110,15 +124,19 @@ def _lire_adjectif(mot: str) -> tuple[str, str, bool, bool] | None:
             continue
         reste = mot[len(art):]
         if reste in _FEMININ_SPECIAL:
+            if _FEMININ_SPECIAL[reste] in _COMME_LES_PROFS:
+                return None
             m, f, avant = _ADJ[_FEMININ_SPECIAL[reste]]
             return m, f, avant, True
         fem = reste.endswith("ة")
         tige = reste[:-1] if fem else reste
         for forme in (tige, tige[:-1] if tige.endswith("ي") and tige[:-1] in _ADJ else None):
+            if forme and forme in _COMME_LES_PROFS:
+                return None
             if forme and forme in _ADJ:
                 m, f, avant = _ADJ[forme]
                 return m, f, avant, fem
-        if reste.endswith(("ين", "ات")) and reste[:-2] in _ADJ:          # pluriel arabe
+        if reste.endswith(("ين", "ات")) and reste[:-2] in _ADJ and reste[:-2] not in _COMME_LES_PROFS:          # pluriel arabe
             m, f, avant = _ADJ[reste[:-2]]
             return m, f, avant, reste.endswith("ات")
     return None
