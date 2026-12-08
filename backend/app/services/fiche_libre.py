@@ -499,7 +499,7 @@ def ligne_methode(m: Optional[dict], comp: dict) -> str:
 
 
 def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None, perimetre: str = "",
-                nouvelle: bool = True) -> str:
+                nouvelle: bool = True, sans_question: bool = False) -> str:
     """Ce que le tuteur lit juste avant de répondre : court, dans l'ordre où il doit penser."""
     from app.services.suivi_acquis import NOMS_METHODES
     nom = lambda m: NOMS_METHODES.get(m, m)  # noqa: E731
@@ -537,17 +537,23 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
         if "methode" in e:
             lignes.append(ligne_methode(e.get("methode"), comp))
         question = _les_plus_proches(demande, comp["questions"], 1, exiger=True)
-        if question:
+        if question and not sans_question:
             lignes.append(f"6. Question de vérification, sur le modèle de : « {question[0][:200]} »")
     if comp and nouvelle:
         # 04/12/2026 : l'élève doit savoir où il est — la matière et le titre du cours, avant tout le reste.
         lignes.append(f"SITUER (nouvelle notion) : ta phrase (1) commence par la matière et le titre du cours, en "
                       f"darija : « هادي فـ {nom_de_matiere(comp)}، فـ le cours : {comp['deck_titre']}. شوف… ».")
-    lignes.append("FORME — l'élève a l'attention saturée (reels, défilement). Ton oral fait 3 PHRASES, pas une de plus : (1) « شوف… » + ce que la figure montre ; (2) l'idée, en une phrase ; (3) la question. S'il répondait à ta question, la phrase (1) juge d'abord sa réponse. Pas d'introduction, pas d'exemple chiffré, pas de deuxième idée, pas de récapitulatif : le reste attendra sa réponse.")
-    lignes.append("PLUSIEURS PARTIES : si la question demande plus d'une idée (un mécanisme en étapes, une méthode longue, "
-                  "plusieurs documents), ne donne QUE la première partie avec sa figure, puis termine par "
-                  "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
-                  "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
+    if sans_question:
+        # 08/12/2026 (l'utilisateur) : le cours particulier — une diapositive expliquée, aucune question orale
+        lignes.append("FORME — tu expliques la diapositive de l'ÉTAPE DU COURS (plus bas) en trois à cinq phrases "
+                      "courtes : ce que la figure montre, l'idée, ce qu'il faut retenir. Pas de question de "
+                      "vérification, pas de <suite>.")
+    else:
+        lignes.append("FORME — l'élève a l'attention saturée (reels, défilement). Ton oral fait 3 PHRASES, pas une de plus : (1) « شوف… » + ce que la figure montre ; (2) l'idée, en une phrase ; (3) la question. S'il répondait à ta question, la phrase (1) juge d'abord sa réponse. Pas d'introduction, pas d'exemple chiffré, pas de deuxième idée, pas de récapitulatif : le reste attendra sa réponse.")
+        lignes.append("PLUSIEURS PARTIES : si la question demande plus d'une idée (un mécanisme en étapes, une méthode longue, "
+                      "plusieurs documents), ne donne QUE la première partie avec sa figure, puis termine par "
+                      "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
+                      "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
     lignes.append(MOTS)
     lignes.append(style_des_profs(comp))
     texte = "\n".join(lignes)

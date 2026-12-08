@@ -26,6 +26,10 @@ class ResultatQuestion(BaseModel):
     explication: bool = False
     facile: bool = False
     pertes: list[str] = Field(default_factory=list, max_length=8)
+    # 08/12/2026 (l'utilisateur : « l'exercice est marqué déjà fait, avec ses réponses qui restent ») : ce que
+    # l'élève a écrit et le retour du tuteur sont gardés, et rendus quand il rouvre l'exercice
+    reponse: str = Field(default="", max_length=4000)
+    retour: str = Field(default="", max_length=2000)
 
 
 @router.post("/resultat")
@@ -46,6 +50,18 @@ async def enregistrer_resultat(body: ResultatQuestion, student: dict = Depends(g
     except Exception:  # noqa: BLE001 — le résultat de l'exercice est gardé même si le suivi échoue
         pass
     return {"ok": True, "acquis": acquis}
+
+
+@router.get("/reponses/{exercice_id}")
+async def reponses_de_l_exercice(exercice_id: str, student: dict = Depends(get_current_student)):
+    """Ce que l'élève a déjà répondu à cet exercice (dernier essai de chaque question) : la page le réaffiche."""
+    from app.services import resultats_exercices as rx
+    dernier: dict[str, dict] = {}
+    for e in rx.lire(str(student["id"])):
+        if str(e.get("exercice_id") or "") == exercice_id and e.get("question_id"):
+            dernier[f"{e.get('mode') or 'exercice'}:{e['question_id']}"] = e
+    champs = ("mode", "question_id", "tentative", "note", "sur", "juste", "partiel", "pertes", "reponse", "retour", "quand")
+    return {"exercice_id": exercice_id, "reponses": {k: {c: e.get(c) for c in champs} for k, e in dernier.items()}}
 
 
 @router.get("/progression")

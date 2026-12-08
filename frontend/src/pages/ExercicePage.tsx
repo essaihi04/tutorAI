@@ -129,6 +129,30 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
       });
   }, [exerciceId, essai]);
   useEffect(() => { if (ex) clavier.matiere(MATIERE_CLAVIER[ex.matiere]); }, [ex]);
+  // (08/12/2026, l'utilisateur) : un exercice déjà fait se rouvre avec les réponses de l'élève et leur correction
+  useEffect(() => {
+    if (!ex || !jeton()) return;
+    let annule = false;
+    fetch(`/api/v1/exercices/reponses/${encodeURIComponent(ex.id)}`, { headers: { Authorization: `Bearer ${jeton()}` } })
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: { reponses?: Record<string, { tentative?: number; note?: number; juste?: boolean | null; partiel?: boolean; reponse?: string; retour?: string }> } | null) => {
+        if (annule || !d?.reponses) return;
+        setEtats(s => {
+          const suite = { ...s };
+          for (const [k, r] of Object.entries(d.reponses!)) {
+            if (suite[k]) continue;                       // ce qu'il vient de faire dans cette page l'emporte
+            const essais = Math.max(1, r.tentative || 1);
+            const juste = r.juste === true ? true : r.juste === false ? false : null;
+            const note = typeof r.note === 'number' ? r.note : undefined;
+            suite[k] = { essais, juste, texte: r.reponse || undefined, retour: r.retour || undefined, correction: true,
+              partiel: !!r.partiel, noteObtenue: note, verdict: juste === true ? 'juste' : r.partiel ? 'partiel' : juste === false ? 'faux' : 'nonjuge' };
+            envoyes.current[k] = `${essais}|${juste}|${note ?? (juste ? 'x' : 0)}`;   // déjà au serveur : pas renvoyé
+          }
+          return suite;
+        });
+      }).catch(() => { /* hors ligne : la page repart vide */ });
+    return () => { annule = true; };
+  }, [ex]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => jouer(undefined), []);
 
   const enonce: EnonceExercice | null = ex ? (mode === 'exercice' ? ex.enonce : ex.similaire.enonce) : null;
@@ -204,7 +228,8 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
           body: JSON.stringify({ exercice_id: ex.id, cours: ex.cours, matiere: ex.matiere, niveau: ex.niveau, mode: m, question_id: x.id,
             tentative: Math.max(1, e.essais), note, sur, juste: e.juste, partiel: !!e.partiel, aides: aides[`${m}:${x.id}`] || 0,
             explication: vues.explications > 0, facile: vues.faciles > 0,
-            pertes: (e.details || []).filter(d => d.obtenu < d.sur).map(d => d.perte || d.element).slice(0, 8) }),
+            pertes: (e.details || []).filter(d => d.obtenu < d.sur).map(d => d.perte || d.element).slice(0, 8),
+            reponse: (e.texte || '').slice(0, 4000), retour: (e.retour || '').slice(0, 2000) }),
         }).catch(() => { /* hors ligne : la progression locale suffit */ });
       }
       if (m === 'exercice') {
