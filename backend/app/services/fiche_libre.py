@@ -215,7 +215,13 @@ _MARQUES_DE_DEMANDE = re.compile(
     r"\b(?:donne[- ]?moi|donnez[- ]moi|entra[iî]ne[- ]?moi|teste[- ]?moi|parle[- ]?moi|montre[- ]?moi|ouvre|"
     r"r[ée]vis\w*|exercices?|animation|simulation)\b|عطيني|تمرين|وريني|ورّيني|نراجعو|راجع معايا", re.IGNORECASE)
 _MOTS_DE_DEMANDE = {"autre", "encore", "revise", "reviser", "revision", "exercice", "exercices", "animation",
-                    "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد"}
+                    "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد",
+                    # le bouton « Exercice » : « … de type BAC marocain sur le sujet en cours, avec correction détaillée »
+                    "type", "bac", "marocain", "sujet", "correction", "detaillee", "detaille", "complet", "complete"}
+
+#: L'élève dit lui-même qu'il reste sur le sujet en cours (bouton « Exercice », « un exercice sur ce chapitre »).
+_SUJET_EN_COURS = re.compile(r"\bsujet en cours\b|\bm[eê]me (?:sujet|cours|chapitre|notion)\b|"
+                             r"\b(?:ce|cette) (?:sujet|cours|chapitre|notion|le[cç]on)\b|نفس (?:الدرس|الموضوع)", re.I)
 
 
 def nouvelle_question(demande: str) -> bool:
@@ -282,6 +288,8 @@ def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Option
         return False
     if _CHANGEMENT_DE_SUJET.search(demande):
         return False
+    if _SUJET_EN_COURS.search(demande):
+        return True             # 08/12/2026 : le bouton « Exercice … sur le sujet en cours » partait sur les ondes
     if trouvee and not sans_cours and trouvee.get("deck_id") == precedente.get("deck_id"):
         return False            # même cours : la compétence trouvée est la bonne
     # (07/12/2026, prod) Seule une matière NOMMÉE fait changer de matière : la matière devinée d'après les mots

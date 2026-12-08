@@ -72,7 +72,8 @@ def annee_session_partie(texte: str) -> dict:
 
 
 #: (07/12/2026, campagne des 66 examens) les mots qui désignent un sujet du national
-_MOT_SUJET = re.compile(r"\b(examens?|exam|national|nationale|sujets?)\b|امتحان|الامتحان|لامتحان|الوطني|ليكزامان|لكزامان")
+# 08/12/2026 : « sujet » seul n'en est plus un : le bouton « Exercice … sur le SUJET en cours » ouvrait un examen au hasard
+_MOT_SUJET = re.compile(r"\b(examens?|exam|national|nationale)\b|\bsujets? (?:du |de |d'|de l'|d’)?(?:bac|examen|annee)\b|امتحان|الامتحان|لامتحان|الوطني|ليكزامان|لكزامان")
 _MOT_BAC = re.compile(r"\bbac\b|باك|الباك")
 _SESSION = re.compile(r"\bnormale?\b|rattrap|العادية|الاستدراكية|استدراك")
 

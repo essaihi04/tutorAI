@@ -8027,6 +8027,20 @@ RÈGLES :
                 from app.services.exam_bank_service import exam_bank
                 search_query = student_text or self.session_context.get("lesson_title", "") or self.session_context.get("chapter_title", "")
                 subject_hint = self.session_context.get("subject", None)
+                # 08/12/2026 (l'utilisateur, prod) : le bouton « Exercice … sur le sujet en cours » pendant la contraction
+                # musculaire ouvrait un exercice SVT au hasard (les ordures ménagères) : la phrase ne nomme aucune
+                # notion. On cherche alors sur la notion EN COURS, dans sa matière.
+                _comp_fb = getattr(self, "_competence_du_tour", None)
+                if _comp_fb and self.session_mode == "libre" and not fiche_libre_mod.matiere_nommee(student_text or ""):
+                    _trouvee_fb = fiche_libre_mod.trouver(student_text or "")
+                    if not _trouvee_fb or _trouvee_fb.get("deck_id") == _comp_fb.get("deck_id") \
+                            or fiche_libre_mod.reste_sur_le_sujet(student_text or "", _comp_fb, _trouvee_fb):
+                        search_query = f"{_comp_fb.get('dit') or _comp_fb.get('label') or ''} {_comp_fb.get('deck_titre') or ''}"
+                        subject_hint = {"svt": "SVT", "maths": "Mathematiques", "pc": "Physique-Chimie",
+                                        "physique": "Physique-Chimie", "chimie": "Physique-Chimie"}.get(
+                            str(_comp_fb.get("matiere") or ""), subject_hint)
+                        _safe_log(f"[AI Commands] Force exam fallback sur la notion en cours : {_comp_fb.get('deck_id')} / "
+                                  f"{_comp_fb.get('id')}")
                 # subject_from_user is True when we have a strong signal about
                 # which subject was requested (explicit session subject, AI
                 # announcement keyword, or detection on the AI text). When
