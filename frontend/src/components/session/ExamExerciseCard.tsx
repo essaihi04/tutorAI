@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BookOpen, CheckCircle, Eye, EyeOff, Award, ChevronDown, ChevronUp } from 'lucide-react';
+import LatexRenderer from '../exam/LatexRenderer';
 
 interface ExamExercise {
   exam_id: string;
@@ -81,16 +82,16 @@ export default function ExamExerciseCard({ exercises }: Props) {
                 Contexte de l'exercice
               </button>
               {expandedContext[idx] && (
-                <p className="text-[11px] text-white/50 mt-1 pl-4 border-l border-white/10 leading-relaxed">
+                <LatexRenderer className="text-[11px] text-white/50 mt-1 pl-4 border-l border-white/10 leading-relaxed">
                   {ex.exercise_context}
-                </p>
+                </LatexRenderer>
               )}
             </div>
           )}
 
           {/* Question */}
           <div className="px-4 py-3">
-            <p className="text-sm text-white/90 leading-relaxed whitespace-pre-wrap">{ex.content}</p>
+            <LatexRenderer className="text-sm text-white/90 leading-relaxed">{ex.content}</LatexRenderer>
 
             {/* QCM choices */}
             {ex.choices && ex.choices.length > 0 && (
@@ -154,7 +155,7 @@ export default function ExamExerciseCard({ exercises }: Props) {
                   <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
                   <span className="text-[10px] font-bold text-emerald-400">Correction officielle</span>
                 </div>
-                <p className="text-xs text-white/70 leading-relaxed whitespace-pre-wrap">{ex.correction}</p>
+                <LatexRenderer className="text-xs text-white/70 leading-relaxed">{ex.correction}</LatexRenderer>
               </div>
             )}
           </div>

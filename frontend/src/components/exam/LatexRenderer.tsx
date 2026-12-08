@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
+import { nettoyerTexte, preparerTexte, type Tableau } from './latexTexte';
 
 /**
  * Render a mixed text + LaTeX string.
@@ -117,9 +118,32 @@ function renderInlineMixedLatex(text: string): string {
     .join('');
 }
 
+/** 08/12/2026 : un `\begin{tabular}` du sujet, rendu en vrai tableau (cellules longues alignées à gauche). */
+function renderTableauLatex(t: Tableau): string {
+  const entete = t.colonnes >= 3 && t.lignes.length >= 2;
+  let html =
+    '<table class="markdown-table w-full border-collapse border border-slate-300 text-[13px] my-2 rounded-md overflow-hidden">';
+  t.lignes.forEach((ligne, k) => {
+    const th = entete && k === 0;
+    html += '<tr>';
+    for (let c = 0; c < t.colonnes; c++) {
+      const brut = ligne[c] ?? '';
+      const inner = renderInlineMixedLatex(nettoyerTexte(brut)).replace(/\n/g, '<br/>');
+      const long = brut.replace(/\$[^$]*\$/g, 'x').length > 30;
+      const cls = th ? 'bg-slate-100 font-semibold text-slate-700' : 'text-slate-700';
+      const tag = th ? 'th' : 'td';
+      html += `<${tag} class="border border-slate-200 px-2.5 py-1.5 align-middle ${long ? 'text-left' : 'text-center'} ${cls}">${inner}</${tag}>`;
+    }
+    html += '</tr>';
+  });
+  return html + '</table>';
+}
+
 export function renderMixedLatexToHtml(text: string): string {
   if (!text) return '';
-  const src = normalizeDelimiters(text);
+  // 08/12/2026 : tableaux, retours à la ligne et \boxed nus des sujets du national (latexTexte.ts).
+  const tableaux: Tableau[] = [];
+  const src = preparerTexte(normalizeDelimiters(text), tableaux);
 
   // ── 1. Extract markdown tables into their own blocks ──
   // We walk the text line-by-line and group consecutive table rows together.
@@ -159,7 +183,7 @@ export function renderMixedLatexToHtml(text: string): string {
   flushText();
 
   // ── 2. Render each block ──
-  return blocks
+  const html = blocks
     .map((b) => {
       if (b.kind === 'table') {
         return renderMarkdownTable(b.body.split('\n'));
@@ -180,6 +204,10 @@ export function renderMixedLatexToHtml(text: string): string {
         .join('');
     })
     .join('');
+  if (!tableaux.length) return html;
+  // Le jeton est seul sur sa ligne : on retire les <br/> qui l'entourent.
+  return html
+    .replace(/(?:<br\/>)*\u0000T(\d+)\u0000(?:<br\/>)*/g, (_, k: string) => renderTableauLatex(tableaux[Number(k)]));
 }
 
 interface Props {
