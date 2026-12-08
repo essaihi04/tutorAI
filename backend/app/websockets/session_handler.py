@@ -53,6 +53,7 @@ from app.services.routeur_pedagogique import (
 from app.services.teaching_tactics import BanditTactiques, marquer_source
 from app.services import humanisation
 from app.services import tag_decoder
+from app.services import une_langue
 from app.services import fiche_libre as fiche_libre_mod
 from app.websockets.connection_manager import manager
 from app.supabase_client import get_supabase, get_supabase_admin
@@ -303,13 +304,23 @@ class _StreamTagFilter:
             # entre deux tokens, « OUVRIR_SIMULATION » repartirait en deux
             # moitiés qu'aucun motif ne reconnaît.
             garde = max(8, tag_decoder.LONGUEUR_MOT_CLE_MAX)
-            head, self._md_buf = self._md_buf[:-garde], self._md_buf[-garde:]
+            coupe = len(self._md_buf) - garde
+            # (07/12/2026) On coupe de préférence après une fin de phrase : un groupe « nom + adjectif » ou un nombre
+            # (« la question الثانية », « ألفين و 17 ») ne doit pas être partagé entre deux envois, sinon il ne
+            # pourrait plus être remis dans une seule langue.
+            fin = max(self._md_buf.rfind(c, 0, coupe) for c in ".!?؟،\n")
+            if fin > 0:
+                coupe = fin + 1
+            head, self._md_buf = self._md_buf[:coupe], self._md_buf[coupe:]
             out += _strip_markdown_inline(head)
         if out:
             # Les commandes (« OUVRIR_IMAGE ») pilotent l'écran ; l'élève ne
             # doit ni les lire ni les entendre. `texte_parle` alimente aussi
             # la synthèse vocale, donc le nettoyage doit tomber ICI.
             out = tag_decoder.retirer_commandes(out)
+            # (07/12/2026, l'utilisateur) le tuteur ÉCRIT comme un vrai prof : un nom et son adjectif dans une même
+            # langue, une année en chiffres (services/une_langue.py, comme pour la voix).
+            out = une_langue.une_langue(out, ecrit=True)
             out, self._emojis_restants = humanisation.limiter_emojis(
                 out, self._emojis_restants
             )
@@ -1915,7 +1926,7 @@ class SessionHandler:
         return cleaned
 
     async def _send_ai_response_text(self, ai_response: str):
-        display_text = self._extract_display_text(ai_response)
+        display_text = une_langue.une_langue(self._extract_display_text(ai_response), ecrit=True)
         if display_text:
             # Send entire text in ONE chunk — the full response is already available
             # (not streaming), so chunking only adds network round-trip latency.
@@ -4767,8 +4778,9 @@ RÈGLES:
         # on ne corrige pas encore.
         self._observer_perimetre(ai_response)
 
-        # Add AI response to history
-        self._append_history("assistant", ai_response)
+        # Add AI response to history — telle que l'élève l'a lue (une langue par groupe) : le modèle relit ses
+        # propres tours ; un mélange gardé dans l'historique lui servirait de modèle au tour suivant.
+        self._append_history("assistant", une_langue.une_langue(ai_response, ecrit=True))
 
         # ── Chat-based exercise detection: feed proficiency agent ──
         # Detect if the LLM was evaluating a student answer in conversation

@@ -54,7 +54,7 @@ def _valeur(jetons: list[str]) -> int | None:
     return total + courant
 
 
-def nombres_en_francais(texte: str) -> str:
+def nombres_en_francais(texte: str, ecrit: bool = False) -> str:
     """Un nombre écrit à moitié en darija (« ألفين و 17 ») ou en darija (« ألفين وسبعطاش ») se dit en français.
     « واحد » seul reste : c'est aussi l'article (« واحد السؤال »). Les chiffres seuls sont laissés à la suite."""
     def remplacer(m: re.Match[str]) -> str:
@@ -68,9 +68,13 @@ def nombres_en_francais(texte: str) -> str:
         if len(jetons) > 1 and not re.fullmatch(rf"{_JETON}(?:\s*و\s*{_JETON})*|{_JETON}\s+(?:ألف|الف|آلاف|الاف)",
                                                  brut.strip()):
             # deux nombres côte à côte sans « و » (« جوج 3 ») : on les dit chacun
-            return " ".join(nombres_en_francais(j) for j in brut.split())
+            return " ".join(nombres_en_francais(j, ecrit) for j in brut.split())
+        if ecrit and len(jetons) == 1:
+            return brut                 # à l'écrit, « جوج طرق » reste : un comptage tout en darija est permis
         v = _valeur(jetons)
-        return brut if v is None else num2words(v, lang="fr")
+        if v is None:
+            return brut
+        return str(v) if ecrit else num2words(v, lang="fr")
     return _SUITE.sub(remplacer, texte)
 
 
@@ -200,7 +204,9 @@ def groupes_d_une_langue(texte: str) -> str:
     return _NOM_AR_ADJ_FR.sub(ar_fr, texte)
 
 
-def une_langue(texte: str) -> str:
+def une_langue(texte: str, ecrit: bool = False) -> str:
+    """La voix (`ecrit=False`) : les nombres en mots français. L'écrit du chat (`ecrit=True`) : en chiffres
+    (« ألفين و 17 » → « 2017 »), comme un prof l'écrit au tableau."""
     if not texte or not re.search(f"[{_L}]", texte):
         return texte
-    return groupes_d_une_langue(nombres_en_francais(texte))
+    return groupes_d_une_langue(nombres_en_francais(texte, ecrit))

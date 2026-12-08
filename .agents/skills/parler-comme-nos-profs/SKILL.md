@@ -96,9 +96,12 @@ On change de langue **entre** deux groupes, jamais **au milieu** d'un groupe.
   - ❌ « la question الثانية », « l'exercice الأول », « la cellule البنت », « الخلية fille », « la session العادية ».
 - **Un nombre se dit en entier en français**, années comprises : « deux mille dix-sept » (ou 2017 en chiffres).
   Jamais « ألفين و 17 », « ألفين وسبعطاش », ni « جوج noyaux ».
-- Le filet : si le modèle l'oublie, la copie destinée à la voix est corrigée avant la synthèse
-  (`backend/app/services/une_langue.py`, appelé par `speech_normalizer.normalize_for_speech`) : le français l'emporte.
-  « la question الثانية » devient « la deuxième question », « ألفين و 17 » devient « deux mille dix-sept ».
+- Le filet : si le modèle l'oublie, le texte est corrigé (`backend/app/services/une_langue.py`), le français
+  l'emporte :
+  - la voix (`speech_normalizer.normalize_for_speech`) : « ألفين و 17 » se dit « deux mille dix-sept » ;
+  - l'écrit du chat (`_StreamTagFilter` de session_handler, et l'historique que le modèle relit) : « 2017 » en
+    chiffres, comme au tableau ; un comptage tout en darija (« جوج طرق ») reste permis à l'écrit ;
+  - dans les deux : « la question الثانية » devient « la deuxième question ».
   Un adjectif sans article (« l'énergie كبيرة », un attribut) n'est pas touché.
 
 ## Les émotions (validées à l'écoute le 07/12/2026)
