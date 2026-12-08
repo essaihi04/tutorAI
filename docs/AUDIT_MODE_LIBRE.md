@@ -212,6 +212,24 @@ Bugs corrigés :
 
 Tests : test_memoire_entre_seances.
 
+### « On parle du muscle mais il ouvre toujours les suites numériques » (08/12/2026, prod)
+
+Cause : le profil de l'élève était dans la consigne à CHAQUE tour, avec « CE QUE L'ÉLÈVE DOIT FAIRE … propose la
+première action quand la conversation le permet » : « 1. Exercice : … Suites numériques, exercice de la banque :
+math_ex_ch3_suites_1, à reprendre avec une simulation », plus le bloc d'acquis des suites (« pose une question dessus
+dès que l'occasion vient »). Et le serveur ouvrait tout identifiant écrit par le tuteur, même d'un autre cours.
+
+Corrigé :
+- pendant un sujet, la liste « à faire » et les acquis détaillés ne gardent que CE cours (`profil_eleve.bloc_prompt(
+  cours_en_cours=…)`, `_bloc_acquis`) ;
+- un exercice ou une figure d'un autre cours, pas proposé pour ce tour, ne s'ouvre pas (`[Exercices] refusé`,
+  `[Banque] refusé`) ;
+- le bouton « Exercice … de type BAC sur le sujet en cours » : « sujet » seul n'est plus une demande de sujet du
+  national, la phrase garde le sujet en cours, et le repli de l'examen cherche sur la notion en cours (avant : les
+  ondes, puis un exercice SVT sur les ordures ménagères).
+
+Tests : test_memoire_entre_seances (élève qui a raté les suites, puis parle du muscle).
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture

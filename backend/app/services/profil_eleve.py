@@ -151,8 +151,12 @@ def _horodatage(iso: Optional[str]) -> float:
         return 0.0
 
 
-def bloc_prompt(p: dict, max_car: int = 2500) -> str:
-    """Le profil en texte court pour le prompt du tuteur : où en est l'élève, ses lacunes, ce qu'il doit faire."""
+def bloc_prompt(p: dict, max_car: int = 2500, cours_en_cours: str = "") -> str:
+    """Le profil en texte court pour le prompt du tuteur : où en est l'élève, ses lacunes, ce qu'il doit faire.
+
+    `cours_en_cours` (08/12/2026, l'utilisateur, prod) : l'élève travaille un sujet précis. La liste de ce qu'il doit
+    faire ne garde alors que ce cours-là : en pleine contraction musculaire, « 1. Exercice : … Suites numériques,
+    exercice de la banque : math_ex_ch3_suites_1, à reprendre avec une simulation » faisait ouvrir les suites."""
     if not p["cours"]:
         return ""
     g = p["global"]
@@ -174,10 +178,17 @@ def bloc_prompt(p: dict, max_car: int = 2500) -> str:
             + (f" (sinon {suivi_acquis.NOMS_METHODES.get(v['sinon'], v['sinon'])})" if v.get("sinon") else "")
             for m, v in connues.items()) + ".")
     noms = {"exercice": "Exercice", "cours": "Cours à entendre", "element": "Élément à apprendre"}
-    if p["a_faire"]:
-        lignes.append("CE QUE L'ÉLÈVE DOIT FAIRE, dans l'ordre (propose la première action quand il demande quoi faire, "
-                      "ou quand la conversation le permet ; une seule à la fois) :")
-        for i, a in enumerate(p["a_faire"][:6], 1):
+    a_faire = p["a_faire"]
+    if cours_en_cours:
+        a_faire = [a for a in a_faire if a.get("cours") == cours_en_cours]
+    if a_faire:
+        if cours_en_cours:
+            lignes.append("CE QUE L'ÉLÈVE DOIT ENCORE FAIRE DANS CE COURS (le sujet en cours ; ne l'emmène JAMAIS vers un "
+                          "autre cours de lui-même — il en change quand il le demande) :")
+        else:
+            lignes.append("CE QUE L'ÉLÈVE DOIT FAIRE, dans l'ordre (propose la première action quand il demande quoi "
+                          "faire, ou quand la conversation le permet ; une seule à la fois) :")
+        for i, a in enumerate(a_faire[:6], 1):
             if a["type"] == "cours":
                 quoi = f"reprendre « {a['titre_cours']} » à la diapositive « {a['diapo']['titre']} » (vu {a['vu_pourcent']} %)"
             else:

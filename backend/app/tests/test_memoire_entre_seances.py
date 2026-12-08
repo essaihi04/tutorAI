@@ -96,3 +96,60 @@ def test_examen_deja_travaille_repart_a_la_question_suivante(banc, dossier_qr):
         return x0, h2.websocket.de_type("exam_exercise")[-1]["exercises"][0]
     avant, apres = _run(parcours())
     assert apres["exam_id"] == avant["exam_id"] and apres.get("question_depart") == 1
+
+
+# ── 08/12/2026 (l'utilisateur, prod) : « on parle du muscle mais il ouvre toujours les suites numériques » ──
+
+def _seme_suites_ratees(dossier):
+    """Un élève qui a raté les suites hier : son profil les met en tête de « ce qu'il doit faire »."""
+    import json
+    from datetime import datetime, timedelta, timezone
+    c = fiche_libre.trouver("suites numériques suite géométrique raison")
+    hier = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    with (dossier / "eleve-e2e".replace("-", "") ).with_suffix(".jsonl").open("a", encoding="utf-8") as f:
+        for k in range(2):
+            e = fiche_libre.evenement_libre(c, "aucun", "Quelle est la raison ?", "2", False, 1, str(k))
+            e["quand"] = hier
+            f.write(json.dumps(e, ensure_ascii=False) + "\n")
+
+
+def test_pendant_le_muscle_rien_des_suites_ne_s_ouvre(banc, dossier_qr):
+    ia, dossier = banc
+    _seme_suites_ratees(dossier)
+
+    async def parcours():
+        h = await _seance(subject="Mes matières")
+        ia.reponses = ["شوف. Quel est le rôle du calcium ? <eval>aucune</eval>"]
+        await _envoyer(h, type="text_input", text="explique-moi la contraction musculaire")
+        n = len(ia.prompts)
+        h.websocket.out.clear()
+        ia.reponses = ["مزيان. دابا نرجعو ل les suites. <exercice>math_ex_ch3_suites_1</exercice> "
+                       "<montrer>anim:math_ch3_suites_numeriques/somme-gauss</montrer> <eval>aucune</eval>"]
+        await _envoyer(h, type="text_input", text="faire apparaître le site de fixation de l'actine avec le myosine.")
+        return ia.prompts[n], h.websocket.out
+    consigne, out = _run(parcours())
+    # le profil ne pousse plus les suites pendant le muscle
+    assert "math_ex_ch3_suites_1" not in consigne and "[ACQUIS DE L'ÉLÈVE — Suites" not in consigne
+    # et ce que le tuteur écrirait quand même ne s'ouvre pas
+    assert not [m for m in out if m.get("type") == "ouvrir_exercice"]
+    urls = [str((m.get("media") or {}).get("url")) for m in out if m.get("type") == "show_media"]
+    assert not any("suites" in u for u in urls)
+
+
+def test_bouton_exercice_reste_sur_le_sujet_en_cours(banc, dossier_qr):
+    ia, _ = banc
+    from app.services import sujets_national
+    assert not sujets_national.demande_de_sujet(
+        "Donne-moi un exercice de type BAC marocain sur le sujet en cours, avec correction détaillée.")
+    assert sujets_national.demande_de_sujet("donne-moi le sujet du bac svt 2019")
+
+    async def parcours():
+        h = await _seance(subject="Mes matières")
+        ia.reponses = ["شوف. Quel est le rôle du calcium ? <eval>aucune</eval>"]
+        await _envoyer(h, type="text_input", text="explique-moi la contraction musculaire")
+        ia.reponses = ["واخا. <eval>aucune</eval>"]
+        await _envoyer(h, type="text_input",
+                       text="Donne-moi un exercice de type BAC marocain sur le sujet en cours, avec correction détaillée.")
+        return h._competence_du_tour
+    comp = _run(parcours())
+    assert comp and comp["deck_id"] == "svt_ch2_role_muscle_strie_squelettique"

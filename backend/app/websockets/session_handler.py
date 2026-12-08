@@ -2334,6 +2334,14 @@ class SessionHandler:
         if not it or not it.get("servable"):
             _safe_log(f"[Exercices] identifiant inconnu ou écarté : {ident!r}")
             return False
+        comp = getattr(self, "_competence_du_tour", None)
+        if (comp and it.get("cours") and it["cours"] != comp.get("deck_id")
+                and it["id"] not in (getattr(self, "_exercices_proposes", None) or [])):
+            # 08/12/2026 (l'utilisateur, prod) : en pleine contraction musculaire, le tuteur ouvrait l'exercice des
+            # suites numériques que le profil lui listait (« à reprendre »). Un exercice d'un AUTRE cours ne s'ouvre
+            # que s'il a été proposé pour ce tour (l'élève l'a demandé).
+            _safe_log(f"[Exercices] refusé : {it['id']} ({it['cours']}) hors du sujet en cours ({comp.get('deck_id')})")
+            return False
         await self.websocket.send_json({"type": "ouvrir_exercice", "exercice": {
             "id": it["id"], "titre": it["titre"], "niveau": it["niveau"], "cours_titre": it["cours_titre"]}})
         self._exercice_ouvert = it["id"]
@@ -3050,6 +3058,14 @@ class SessionHandler:
         if not it:
             _safe_log(f"[Banque] identifiant inconnu : {ident!r}")
             return False
+        comp = getattr(self, "_competence_du_tour", None)
+        decks = {str(c).split("/")[0] for c in it.get("competences") or []}
+        if (comp and decks and comp.get("deck_id") not in decks
+                and it["id"] not in (getattr(self, "_banque_proposes", None) or [])):
+            # 08/12/2026 (l'utilisateur, prod) : une figure d'un AUTRE cours, pas proposée ce tour (vue plus tôt dans la
+            # séance, ou recopiée du profil), ne s'ouvre pas pendant le sujet en cours (les suites pendant le muscle)
+            _safe_log(f"[Banque] refusé : {ident} ({', '.join(sorted(decks))}) hors du sujet en cours ({comp.get('deck_id')})")
+            return False
         if getattr(self, "_profil_seulement", None) and not getattr(self, "_competence_du_tour", None):
             _safe_log(f"[Banque] refusé : {ident} — demande sans sujet, le profil ne fait que proposer")
             return False
@@ -3337,7 +3353,9 @@ class SessionHandler:
             from app.services import profil_eleve, suivi_acquis
             # 21/11/2026 : le profil complet d'abord (lectures, temps, compétences, ce que l'élève doit faire)
             try:
-                profil = profil_eleve.bloc_prompt(profil_eleve.profil(str(self.student_id)))
+                profil = profil_eleve.bloc_prompt(
+                    profil_eleve.profil(str(self.student_id)),
+                    cours_en_cours=str((getattr(self, "_competence_du_tour", None) or {}).get("deck_id") or ""))
             except Exception as e:  # noqa: BLE001
                 _safe_log(f"[Profil] non construit : {e}")
                 profil = ""
@@ -3348,7 +3366,11 @@ class SessionHandler:
             for e in evenements:
                 par_cours.setdefault(e.get("deck_id") or "", []).append(e)
             blocs = [profil] if profil else []
+            en_cours = str((getattr(self, "_competence_du_tour", None) or {}).get("deck_id") or "")
             for deck_id, evs in par_cours.items():
+                if en_cours and deck_id != en_cours:
+                    continue    # 08/12/2026 : « pose une question dessus dès que l'occasion vient » sur les suites, en SVT
+
                 deck = suivi_acquis.charger_deck(deck_id) or {}
                 bloc = suivi_acquis.bloc_prompt(suivi_acquis.bilan(evs, deck), deck.get("title", ""))
                 if bloc:
