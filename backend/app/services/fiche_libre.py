@@ -267,6 +267,11 @@ def premiere_de_la_matiere(matiere: str, indice: str = "") -> Optional[dict]:
     return max(candidates, key=lambda c: len(m & c["_mots"])) if m else candidates[0]
 
 
+#: Les nombres et le vocabulaire d'un calcul ne nomment aucune notion (« trois » est aussi dans le muscle).
+_NOMBRES = frozenset(banque.mots("zéro un une deux trois quatre cinq six sept huit neuf dix onze douze vingt cent "
+                                 "mille virgule égal égale égalent résultat moitié double triple"))
+
+
 def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Optional[dict],
                        matiere_demandee: str = "", sans_cours: Optional[dict] = None) -> bool:
     """Garder le sujet en cours ? (07/12/2026, l'utilisateur, essai en prod.)
@@ -289,6 +294,16 @@ def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Option
     nommee = matiere_nommee(demande)
     if nommee and precedente.get("matiere") and nommee != precedente["matiere"]:
         return False            # « en SVT… » pendant les maths : il change lui-même
+    if trouvee and not sans_cours and trouvee.get("deck_id") != precedente.get("deck_id"):
+        # 08/12/2026 (prod) : « la secousse musculaire », dite seule pendant l'ADN, gardait l'ADN (pas une question) et
+        # montrait la courbe de l'ADN. Une phrase courte qui NOMME une notion d'un autre cours (deux mots au moins,
+        # aucun du cours en cours) est une demande de changer ; « trois », « le résultat » n'en nomment pas.
+        m = _mots_utiles(demande) - _NOMS_DE_MATIERES - _NOMBRES
+        communs = m & trouvee["_mots"]
+        communs = {w for w in communs if not (w + "s") in communs}   # « trois » et « troi » : un seul mot
+        if (len((demande or "").split()) <= 6 and len(communs) >= 2
+                and not m & (precedente.get("_mots") or set())):
+            return False
     if not nouvelle_question(demande):
         return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet
     if sans_cours:

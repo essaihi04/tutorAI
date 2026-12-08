@@ -533,7 +533,9 @@ const config = { id: 'muscle_sommation', version: '1.0', title: 'Fusion des seco
   command_schema: {
     set_parameters: Object.keys(V.schema).length ? V.schema : { note: 'aucun réglage dans cette vue' },
     set_time: { time_s: `0..${fr(V.fin(), 3)} (arrêt sur cet instant${vue === 'nomme' ? ' de l’exercice' : ', en s de l’expérience'})` },
-    play_until: { moment: tousMoments().join(' | ') + ' (rejoue et se fige ; un moment-réglage pose le réglage puis rejoue jusqu’à la fin)', time_s: 'ou un instant en s' } } };
+    play_until: { moment: tousMoments().join(' | ') + ' (rejoue et se fige ; un moment-réglage pose le réglage puis rejoue jusqu’à la fin)', time_s: 'ou un instant en s',
+      // 08/12/2026 : le sens de chaque réglage standard, pour que le serveur pose celui que le tuteur explique
+      sens: Object.fromEntries(Object.keys(V.reglages).map(n => [n, motif(n)]).filter(([, s]) => typeof s === 'string')) } } };
 const TEXTES = {
   deux: 'Deux stimulations de même intensité, séparées de Δ. S2 pendant la latence de la 1re secousse : une seule secousse ; pendant la contraction : fusion complète (un seul sommet, plus haut) ; pendant le relâchement : fusion incomplète (deux sommets, le second plus haut) ; après la fin : deux secousses isolées identiques. Secousse de référence : latence 0,01 s, contraction 0,04 s, relâchement 0,05 s, 20 mm.',
   serie: 'Série de 12 stimulations de même intensité. Si chaque stimulation tombe après la fin de la secousse précédente : secousses isolées ; pendant le relâchement : tétanos imparfait (plateau dentelé) ; pendant la contraction : tétanos parfait (plateau lisse, environ 3 fois la secousse).',
