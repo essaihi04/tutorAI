@@ -507,7 +507,10 @@ def test_kernel_d_un_compte_de_secours(tmp_path, comptes, dossier_kernel):
     construire_kernel(tmp_path, "c", "l", "j", compte=_compte(p, "secours1"))
     meta = json.loads((tmp_path / "kernel-metadata.json").read_text(encoding="utf-8"))
     assert meta["id"] == "secours1/academy-tts-direct"
-    assert meta["kernel_sources"] and all(s.startswith("prof/") for s in meta["kernel_sources"])   # poids du principal
+    # poids de la voix : ceux du compte principal ; la source STT « compte/kernel » garde son propre compte
+    stt = settings.kaggle_stt_source if settings.kaggle_stt_modele and "/" in (settings.kaggle_stt_source or "") else None
+    assert meta["kernel_sources"] and all(s.startswith("prof/") for s in meta["kernel_sources"] if s != stt)
+    assert meta["kernel_sources"][0].startswith("prof/")
 
 
 def test_cli_avec_le_jeton_du_compte(tmp_path, comptes, monkeypatch):

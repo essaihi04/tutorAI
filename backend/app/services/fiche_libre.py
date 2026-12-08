@@ -112,7 +112,7 @@ def competences() -> tuple:
 
 
 def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
-            _sans_chapitre_s2: bool = False) -> Optional[dict]:
+            _sans_chapitre_s2: bool = False, matiere_sure: bool = True) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
     m_demande = banque.mots(demande)
     m_contexte = banque.mots(contexte) - m_demande
@@ -125,20 +125,31 @@ def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 
     # plus que le mot de l'élève. Le contexte ne départage plus que deux compétences également proches de la demande.
     meilleur, cle_max = None, (0.0, 0.0)
     for c in competences():
-        n_dem = 2.0 * len(m_demande & c["_mots"]) + 2.0 * len(m_demande & c["_mots_label"])
+        # 07/12/2026 (campagne) : un mot compte UNE fois, singulier et pluriel confondus. « onde » et « ondes »
+        # comptaient double pour le cours qui emploie les deux formes : « les ondes lumineuses » ouvrait les ondes
+        # mécaniques au lieu des ondes lumineuses.
+        n_dem = 2.0 * _n_mots(m_demande, c["_mots"]) + 2.0 * _n_mots(m_demande, c["_mots_label"])
         # 06/12/2026 (prod : « exercice de type bac de limites » tombait sur « limites du logarithme ») : le mot qui
         # NOMME le chapitre (« limites » → « Limites et continuité ») départage
-        n_dem += 1.0 * len(m_demande & _mots_titre(c.get("deck_titre") or ""))
-        n_ctx = 0.5 * len(m_contexte & c["_mots"])
+        n_dem += 1.0 * _n_mots(m_demande, _mots_titre(c.get("deck_titre") or ""))
+        n_ctx = 0.5 * _n_mots(m_contexte, c["_mots"])
         if matiere and c["matiere"] and c["matiere"] != matiere:
-            n_dem, n_ctx = n_dem * 0.3, n_ctx * 0.3
+            # 08/12/2026 (campagne) : une matière seulement DEVINÉE sur des mots-clés (« équation » → maths) pèse moins
+            # qu'une matière nommée : « établir l'équation différentielle » ouvrait les limites au lieu du dipôle RC
+            f = 0.3 if matiere_sure else 0.7
+            n_dem, n_ctx = n_dem * f, n_ctx * f
         if (n_dem, n_ctx) > cle_max:
             meilleur, cle_max = c, (n_dem, n_ctx)
     note_max = cle_max[0] + cle_max[1]
     # Question courte (« c'est quoi une asymptote ? ») : un seul mot du cours suffit, même s'il n'est pas dans le
     # titre de la compétence (04/12/2026 : « asymptote » était dans huit compétences, toutes sous le seuil).
-    seuil = min(seuil, 2.0 * len(m_demande)) if m_demande else seuil
+    seuil = min(seuil, 2.0 * _n_mots(m_demande, m_demande)) if m_demande else seuil
     return meilleur if note_max >= seuil else None
+
+
+def _n_mots(a, b) -> int:
+    """Les mots communs, chaque mot compté une fois quel que soit son nombre (« onde » = « ondes »)."""
+    return len({w[:-1] if len(w) > 3 and w[-1] in "sx" else w for w in a & b})
 
 
 @lru_cache(maxsize=None)
@@ -181,7 +192,14 @@ def _mots_utiles(demande: str) -> set:
 
 def demande_vague(demande: str) -> bool:
     """« يلاه أجي », « نبداو », « ok » : aucun mot des cours dans la demande. Seulement alors on part du profil."""
-    return not (_mots_utiles(demande) & _vocabulaire())
+    # 07/12/2026 (campagne) : le NOM d'une matière n'est pas une notion : « je veux réviser la physique » est vague
+    # (le plan de la matière s'ouvre), comme « بغيت نراجع la SVT ». « physique » et « chimie » sont aussi des mots des
+    # cours, d'où l'oubli.
+    return not ((_mots_utiles(demande) - _NOMS_DE_MATIERES) & _vocabulaire())
+
+
+_NOMS_DE_MATIERES = frozenset(banque.mots("physique physiques chimie svt maths math mathematiques mathématiques "
+                                          "physique-chimie pc biologie geologie géologie"))
 
 
 #: Ce qui fait d'une phrase une QUESTION de l'élève, pas une réponse à celle du tuteur (05/12/2026).
@@ -190,10 +208,23 @@ _MARQUES_DE_QUESTION = re.compile(
     r"chno|chnou|achno|bghit nfhem)\b|شرح|شنو|شنا هو|شنا هي|علاش|كيفاش|الفرق|فهمني|فهّمني|نفهم|عرف ليا|عرّف ليا",
     re.IGNORECASE)
 
+#: 08/12/2026 (campagne, lot G) : une DEMANDE sur une notion est aussi une nouvelle question. « donne-moi un exercice
+#: sur la mitose » juste après le dipôle RC ouvrait un exercice du RC (« même sujet gardé »). Seulement si elle NOMME
+#: une notion : « donne-moi un autre exercice » reste sur le sujet.
+_MARQUES_DE_DEMANDE = re.compile(
+    r"\b(?:donne[- ]?moi|donnez[- ]moi|entra[iî]ne[- ]?moi|teste[- ]?moi|parle[- ]?moi|montre[- ]?moi|ouvre|"
+    r"r[ée]vis\w*|exercices?|animation|simulation)\b|عطيني|تمرين|وريني|ورّيني|نراجعو|راجع معايا", re.IGNORECASE)
+_MOTS_DE_DEMANDE = {"autre", "encore", "revise", "reviser", "revision", "exercice", "exercices", "animation",
+                    "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد"}
+
 
 def nouvelle_question(demande: str) -> bool:
     """L'élève pose une nouvelle question qui parle d'une notion des cours (pas « علاش ؟ » seul, ni une réponse)."""
-    return bool(_MARQUES_DE_QUESTION.search(demande or "")) and not demande_vague(demande)
+    if demande_vague(demande):
+        return False
+    if _MARQUES_DE_QUESTION.search(demande or ""):
+        return True
+    return bool(_MARQUES_DE_DEMANDE.search(demande or "")) and bool(_mots_utiles(demande) - _MOTS_DE_DEMANDE)
 
 
 #: L'élève demande lui-même à changer de sujet (07/12/2026).
@@ -324,8 +355,8 @@ MOTS = ("LES MOTS — darija marocaine simple, comme on parle vraiment, celle de
         "SEULEMENT : les mots techniques (notions, formules, unités), les nombres (« soixante-trois pour cent », "
         "jamais en anglais ni en darija), et la réponse que l'élève doit écrire au bac (définition, phrase de "
         "réponse), dite d'un bloc en français. Darija du Maroc : « فين »، « لفين »، « إلا كان » (jamais وين، لوين، "
-        "يلا كان). « هنا », jamais « ici ». Un nom et son adjectif dans la MÊME langue : « la cellule fille » ou "
-        "« الخلية البنت », jamais « la cellule البنت ». Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
+        "يلا كان). « هنا », jamais « ici ». Nom et adjectif dans une même langue (« la deuxième question », pas "
+        "« la question الثانية ») ; année en français (pas « ألفين و 17 »). Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
         "ni d'Arabizi.")
 
 #: 07/12/2026 (l'utilisateur) : le tuteur parle comme NOS profs. Tiré de 369 vidéos (808 000 mots) et de 400 passages

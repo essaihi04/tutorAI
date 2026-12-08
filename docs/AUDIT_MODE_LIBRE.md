@@ -155,6 +155,63 @@ reposer, même reformulées) et celles ratées (à reprendre autrement). S'il en
 en est averti au tour suivant. Les questions d'examen gardent leur propre mémoire. Données dans
 `backend/data/questions_repondues/` (hors git). Tests : test_questions_repondues.
 
+## Campagne de 142 scénarios d'élèves (08/12/2026)
+
+Vrai serveur, IA écrite d'avance sous la forme de ses balises (`backend/scripts/campagne/`). Résultat avant → après :
+
+| Lot | Scénarios | Avant | Après |
+|---|---|---|---|
+| A. Les 66 examens demandés un par un (fr, darija, année en lettres, 3 façons de répondre du modèle) | 66 | 32 justes | 66 |
+| B. Dans un examen : vérifier, aide au tableau, question 2 à la voix, fermer, revenir, autre matière | 15 | 15 | 15 |
+| C. Questions de cours (fr, darija) : notion, rien d'ouvert à tort, figures de la bonne matière | 32 | 32 | 32 |
+| D. Exercices d'entraînement | 12 | 11 (ondes lumineuses → ondes mécaniques) | 12 |
+| E. Enchaînements et cas limites | 17 | 15 | 17 |
+
+Bugs corrigés :
+- « PC » (et les noms arabes des matières) n'était pas reconnu : « l'examen ديال PC 2024 » ouvrait maths 2024
+  (`_detect_subject_from_text` se sert maintenant de `plan_matiere.matiere_nommee`).
+- Une demande d'examen qui nomme la matière (« عطيني امتحان الفيزياء ديال 2026 ») ouvrait le plan de la matière et
+  perdait l'examen.
+- Sans balise du modèle, « je veux faire le bac SVT deux mille vingt-cinq » n'ouvrait rien, et « examen SVT 2019
+  rattrapage » ouvrait SVT 2026 normale : l'année et la session de l'élève sont lues aussi dans le repli
+  (`sujets_national.demande_de_sujet`).
+- « onde » et « ondes » comptaient double : « les ondes lumineuses » tombait sur les ondes mécaniques.
+- « je veux réviser la physique » n'ouvrait pas le plan (le nom de la matière passait pour une notion).
+- « donne-moi un autre exercice » rouvrait le même.
+
+Tests : test_campagne_examens (les 66 examens + chaque bug). Non couvert : les réponses réelles du modèle.
+
+### Lots F et G : figures de chaque type, mémoire d'une séance à l'autre (08/12/2026)
+
+**F. 100 questions de cours** (une par compétence, toutes matières, cinq tournures fr/darija), le modèle choisissant
+tour à tour une scène, une animation, un croquis, une simulation, une image, un modèle 3D, un tableau tout prêt.
+Vérifié : la notion reconnue, la figure ouverte (`show_media`, `whiteboard_schema` ou `whiteboard_live`) et son
+fichier présent sous `frontend/public`. **95/100** : toutes les figures choisies s'ouvrent. Les 5 restantes sont des
+phrases vraiment ambiguës (« établir l'équation différentielle » : RC, RL ou RLC ? ; une formule dictée seule).
+
+Figures proposées sur les 100 questions : croquis 251, animations 206, scènes 145, simulations 135, schémas bilan 25,
+**images réelles 5, modèle 3D 1**. La banque manque d'images et de modèles 3D.
+
+Bug corrigé : une matière seulement DEVINÉE (« équation » → maths) écrasait la notion (« établir l'équation
+différentielle du dipôle RC » ouvrait les limites) : `fiche_libre.trouver(matiere_sure=False)` la pèse moins.
+
+**G. Quatre séances du même élève** (`g_memoire.py`, 13/13 après correction ; 7/10 avant) : séance 1 avec une
+réponse juste (RC), une fausse (mitose), un exercice, une question d'examen vérifiée ; séances 2 à 4 : le salut
+propose de reprendre la mitose, la consigne contient les questions déjà répondues et les acquis, la question RC
+reposée est repérée, l'examen se rouvre à la question suivante, et une fois la mitose réussie le salut n'en parle plus.
+
+Bugs corrigés :
+- Une réponse d'examen jugée juste était créditée à la question libre restée en attente : la mitose ratée devenait
+  réussie, et le salut suivant n'avait plus rien à reprendre.
+- Après un changement de cours, la question laissée en suspens recevait la réponse suivante (« en anaphase » comptée
+  juste pour les limites ; la mitose jamais notée).
+- Un sujet du national déjà travaillé (cette séance ou une d'avant) s'ouvrait à la question 1, alors que le tuteur
+  le croyait à la question 2 : `question_depart` est maintenant envoyé au panneau.
+- « donne-moi un exercice sur la mitose » juste après le dipôle RC ouvrait un exercice du RC (« même sujet gardé ») :
+  une demande qui nomme une notion change de sujet ; « donne-moi un autre exercice » reste sur le sujet.
+
+Tests : test_memoire_entre_seances.
+
 ## Inventaire des scénarios
 
 ### 1. Ouverture

@@ -316,3 +316,20 @@ def test_langue_inconnue_ignoree(banc):
         await _envoyer(h, type="set_language", language="klingon")
         assert h.language == "fr"
     _run(parcours())
+
+
+def test_le_tuteur_recoit_de_vraies_phrases_de_profs(banc):
+    """(07/12/2026) Quatre phrases modèles de la matière à chaque tour, selon le moment : expliquer ou réagir."""
+    ia, _ = banc
+
+    async def parcours():
+        h = await _seance(subject="Mes matières")
+        n = len(ia.prompts)
+        ia.reponses = ["شوف، la mitose كتعطي deux cellules filles. شنو كيوقع ل les chromatides ف l'anaphase ؟ "
+                       "<eval>aucune</eval>"]
+        await _envoyer(h, type="text_input", text="explique-moi la mitose")
+        assert "COMMENT PARLENT NOS PROFS" in ia.prompts[n] and "L'élève vient de répondre" not in ia.prompts[n]
+        n = len(ia.prompts)
+        await _envoyer(h, type="text_input", text="elles partent vers les pôles opposés")
+        assert "L'élève vient de répondre" in ia.prompts[n]
+    _run(parcours())

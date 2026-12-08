@@ -53,6 +53,7 @@ from app.services.routeur_pedagogique import (
 from app.services.teaching_tactics import BanditTactiques, marquer_source
 from app.services import humanisation
 from app.services import tag_decoder
+from app.services import une_langue
 from app.services import fiche_libre as fiche_libre_mod
 from app.websockets.connection_manager import manager
 from app.supabase_client import get_supabase, get_supabase_admin
@@ -303,13 +304,23 @@ class _StreamTagFilter:
             # entre deux tokens, « OUVRIR_SIMULATION » repartirait en deux
             # moitiés qu'aucun motif ne reconnaît.
             garde = max(8, tag_decoder.LONGUEUR_MOT_CLE_MAX)
-            head, self._md_buf = self._md_buf[:-garde], self._md_buf[-garde:]
+            coupe = len(self._md_buf) - garde
+            # (07/12/2026) On coupe de préférence après une fin de phrase : un groupe « nom + adjectif » ou un nombre
+            # (« la question الثانية », « ألفين و 17 ») ne doit pas être partagé entre deux envois, sinon il ne
+            # pourrait plus être remis dans une seule langue.
+            fin = max(self._md_buf.rfind(c, 0, coupe) for c in ".!?؟،\n")
+            if fin > 0:
+                coupe = fin + 1
+            head, self._md_buf = self._md_buf[:coupe], self._md_buf[coupe:]
             out += _strip_markdown_inline(head)
         if out:
             # Les commandes (« OUVRIR_IMAGE ») pilotent l'écran ; l'élève ne
             # doit ni les lire ni les entendre. `texte_parle` alimente aussi
             # la synthèse vocale, donc le nettoyage doit tomber ICI.
             out = tag_decoder.retirer_commandes(out)
+            # (07/12/2026, l'utilisateur) le tuteur ÉCRIT comme un vrai prof : un nom et son adjectif dans une même
+            # langue, une année en chiffres (services/une_langue.py, comme pour la voix).
+            out = une_langue.une_langue(out, ecrit=True)
             out, self._emojis_restants = humanisation.limiter_emojis(
                 out, self._emojis_restants
             )
@@ -1656,6 +1667,17 @@ class SessionHandler:
             scores[subj] = sum(
                 len(kw.split()) for kw in kw_list if _kw_matches(kw, t_norm)
             )
+        # (07/12/2026, campagne des 66 examens) la matière NOMMÉE par l'élève (« PC », « الفيزياء », « SVT »,
+        # « الرياضيات ») passe devant les mots-clés : « l'examen ديال PC 2024 » ouvrait l'examen de maths.
+        try:
+            from app.services import plan_matiere as _pm
+            _fam, _partie = _pm.matiere_nommee(text)
+            _nommee = {"svt": "SVT", "maths": "Mathématiques"}.get(_fam) or (
+                ("Chimie" if _partie == "chimie" else "Physique") if _fam == "pc" else None)
+            if _nommee:
+                scores[_nommee] = scores.get(_nommee, 0) + 3
+        except Exception:  # noqa: BLE001
+            pass
         best_score = max(scores.values()) if scores else 0
         if best_score <= 0:
             return None
@@ -1951,7 +1973,7 @@ class SessionHandler:
         return cleaned
 
     async def _send_ai_response_text(self, ai_response: str):
-        display_text = self._extract_display_text(ai_response)
+        display_text = une_langue.une_langue(self._extract_display_text(ai_response), ecrit=True)
         if display_text:
             # Send entire text in ONE chunk — the full response is already available
             # (not streaming), so chunking only adds network round-trip latency.
@@ -2310,7 +2332,8 @@ class SessionHandler:
             choisis = banque_exercices.candidats(
                 competence=banque.cle_competence(comp), cours=(comp or {}).get("deck_id", ""),
                 matiere={"maths": "mathematiques", "pc": "physique"}.get(matiere, matiere),
-                demande=f"{demande} {(comp or {}).get('label', '')}", etat_competence=etat, deja_faits=statuts)
+                demande=f"{demande} {(comp or {}).get('label', '')}", etat_competence=etat, deja_faits=statuts,
+                deja_ouverts=[x["id"] for x in self._memoire().exercices])
             self._exercices_proposes = [c["id"] for c in choisis]
             from app.services import memoire_seance as _mem_s
             # « je reviens à l'exercice » rouvre l'examen (mémoire de séance) : ce n'est pas une demande d'entraînement
@@ -2395,11 +2418,19 @@ class SessionHandler:
 
     async def _envoyer_examen(self, message: dict) -> None:
         """Envoie un sujet du national au panneau et le retient (pour y revenir sans nouvelle recherche)."""
-        await self.websocket.send_json(message)
         try:
-            self._memoire().examen_ouvert(message.get("exercises") or [], str(message.get("query") or ""))
+            mem = self._memoire()
+            exercises = message.get("exercises") or []
+            mem.examen_ouvert(exercises, str(message.get("query") or ""))
+            # (08/12/2026) un sujet déjà travaillé (cette séance ou une d'avant) s'ouvre à la première question pas
+            # encore faite, comme le tuteur le croit : le panneau partait de la question 1
+            e = mem.dernier_examen()
+            if exercises and e and e["question"] > (exercises[0].get("question_depart") or 0):
+                exercises[0]["question_depart"] = e["question"]
+                _safe_log(f"[Mémoire] examen déjà travaillé : reprise à la question {e['question'] + 1}")
         except Exception as e:  # noqa: BLE001
             _safe_log(f"[Mémoire] examen non retenu : {e}")
+        await self.websocket.send_json(message)
 
     def _bloc_memoire(self) -> str:
         try:
@@ -2621,7 +2652,8 @@ class SessionHandler:
                 str(self._detect_subject_from_text(demande) or ""))
             sans_cours = fiche_libre.notion_sans_cours(demande)
             self._notion_sans_cours = sans_cours
-            comp = fiche_libre.trouver(demande, contexte, matiere)
+            comp = fiche_libre.trouver(demande, contexte, matiere,
+                                       matiere_sure=bool(fiche_libre_mod.matiere_nommee(demande)))
             if comp is None and matiere and not sans_cours:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
@@ -2641,7 +2673,9 @@ class SessionHandler:
                 comp, sans_cours = choisie, None
                 self._notion_sans_cours = None
                 _safe_log(f"[Plan] compétence choisie au plan : {forcee}")
-            elif famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False):
+            elif (famille and fiche_libre.demande_vague(demande) and not getattr(self, "_tour_exam_context", False)
+                  and not getattr(self, "_demande_de_sujet", False)):
+                # (07/12/2026, campagne) « عطيني امتحان الفيزياء ديال 2026 » : un sujet du national, pas le plan
                 # 07/12/2026 (l'utilisateur) : « je demande la SVT : il ne doit pas commencer par le premier cours » ;
                 # la matière nommée sans notion ouvre toujours son écran, même déjà en cours dans cette matière
                 plan = plan_matiere.plan(str(self.student_id), famille, partie)
@@ -2952,6 +2986,26 @@ class SessionHandler:
                      "félicite-le en une phrase, et passe à une question nouvelle ou à la suite.")
         return bloc
 
+    def _bloc_phrases_profs(self) -> str:
+        """(07/12/2026) Quatre vraies phrases de nos profs de la matière, selon le moment (services/phrases_profs.py)."""
+        try:
+            from app.services import phrases_profs
+            comp = getattr(self, "_competence_du_tour", None)
+            matiere = fiche_libre_mod.cle_de_matiere(comp) if comp else phrases_profs.matiere_de_style(
+                self._detect_subject_from_text(getattr(self, "_dernier_texte_libre", "") or "")
+                or self.session_context.get("subject"))
+            if not matiere:
+                return ""
+            # l'élève répond à une question du tuteur (pas au « شنو بغيتي نراجعو ؟ » du salut)
+            moment = "reagir" if getattr(self.skill_prof, "question_en_attente", False) else "expliquer"
+            vues = self.__dict__.setdefault("_phrases_profs_vues", set())
+            choisies = phrases_profs.choisir(matiere, moment, vues)
+            vues.update(p["texte"] for p in choisies)
+            return phrases_profs.bloc(choisies, moment)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Style] phrases des profs non données : {ex}")
+            return ""
+
     def _verifier_question_reposee(self, texte_affiche: str) -> None:
         """La question que le tuteur vient de poser était-elle déjà réussie ? Repéré et noté pour le tour suivant."""
         from app.services import humanisation, questions_repondues
@@ -2967,6 +3021,12 @@ class SessionHandler:
         try:
             from app.services import banque, fiche_libre, suivi_acquis
             q = getattr(self, "_question_libre", None)
+            comp_tour = getattr(self, "_competence_du_tour", None) or {}
+            if q and getattr(self, "_sujet_change", False) and comp_tour.get("deck_id") != q["comp"].get("deck_id"):
+                # 08/12/2026 (campagne, lot G) : l'élève est passé à un autre cours ; la question laissée en suspens
+                # recevait la réponse suivante (« en anaphase » comptée juste pour les limites)
+                _safe_log(f"[Acquis libre] question en suspens abandonnée ({q['comp'].get('deck_id')}) : sujet changé")
+                self._question_libre = q = None
             if q and evaluation in ("correct", "partiel", "faux"):
                 suivi_acquis.enregistrer(str(self.student_id), fiche_libre.evenement_libre(
                     q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
@@ -3265,7 +3325,7 @@ class SessionHandler:
                 # de figures ni d'exercices, et son propre rappel final à la place de « figure, idée, question »
                 plan_du_tour = getattr(self, "_plan_a_envoyer", None)
                 autres = () if plan_du_tour else (self._bloc_banque(), self._bloc_banque_exercices(), self._bloc_memoire(),
-                                                  self._bloc_questions_repondues())
+                                                  self._bloc_questions_repondues(), self._bloc_phrases_profs())
                 for bloc in (preparation, *autres):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
@@ -4207,6 +4267,13 @@ class SessionHandler:
             self._fermeture_examen_ce_tour = False
         if not exam_context and (student_text or "").strip():
             self._dernier_texte_libre = student_text
+        # (07/12/2026, campagne des 66 examens) « examen SVT 2019 rattrapage », « le bac PC deux mille vingt-cinq » :
+        # un sujet du national est demandé, même si le modèle oublie sa balise
+        from app.services import sujets_national as _sn
+        self._demande_de_sujet = bool(
+            self.session_mode == "libre" and not exam_context and not self._fermeture_examen_ce_tour
+            and not getattr(self, "_examen_rouvert_ce_tour", False) and not getattr(self, "_tour_exam_context", False)
+            and _sn.demande_de_sujet(student_text))
         if await self._securite_du_tour(student_text, exam_context):
             return
         if self.session_mode == "libre" and not exam_context and await self._commande_ecran(student_text):
@@ -4253,7 +4320,8 @@ class SessionHandler:
             # 07/12/2026 (jonglage) : « explique-moi la question 2 de l'examen » à la voix porte sur l'examen DÉJÀ
             # ouvert (_question_d_examen_parlee) : c'est une aide, pas une demande d'examen. Avant, le mot
             # « examen » renvoyait le même examen et coupait le tableau de l'explication.
-            is_exam_request = any(kw in student_lower for kw in exam_keywords) and not getattr(
+            is_exam_request = (any(kw in student_lower for kw in exam_keywords)
+                               or getattr(self, "_demande_de_sujet", False)) and not getattr(
                 self, "_fermeture_examen_ce_tour", False) and not getattr(self, "_tour_exam_context", False)
         else:
             _safe_log(f"[Exam Context] Follow-up question from exam panel, skipping exam search. AI free to use whiteboard/media.")
@@ -4811,8 +4879,12 @@ RÈGLES:
         evaluation_declaree = self.skill_prof.lire_reponse(ai_response, self._extract_display_text(ai_response))
         if self.session_mode == "libre":
             self._noter_question_repondue(evaluation_declaree, student_text, exam_context)
-            self._noter_reponse_libre(evaluation_declaree, ai_response, self._extract_display_text(ai_response),
-                                      student_text)
+            # (08/12/2026) une réponse d'examen jugée ne compte pas pour la question libre restée en attente : elle
+            # transformait une mitose ratée en mitose réussie, et le salut suivant n'avait plus rien à reprendre
+            examen_ce_tour = (exam_context or getattr(self, "_tour_exam_context", False)
+                              or getattr(self, "_tour_aide_question", False))
+            self._noter_reponse_libre(evaluation_declaree if not examen_ce_tour else "aucune", ai_response,
+                                      self._extract_display_text(ai_response), student_text)
             if not exam_context:
                 self._verifier_question_reposee(self._extract_display_text(ai_response))
             self._noter_rappel_libre(evaluation_declaree)
@@ -4828,8 +4900,9 @@ RÈGLES:
         # on ne corrige pas encore.
         self._observer_perimetre(ai_response)
 
-        # Add AI response to history
-        self._append_history("assistant", ai_response)
+        # Add AI response to history — telle que l'élève l'a lue (une langue par groupe) : le modèle relit ses
+        # propres tours ; un mélange gardé dans l'historique lui servirait de modèle au tour suivant.
+        self._append_history("assistant", une_langue.une_langue(ai_response, ecrit=True))
 
         # ── Chat-based exercise detection: feed proficiency agent ──
         # Detect if the LLM was evaluating a student answer in conversation
@@ -4904,7 +4977,8 @@ RÈGLES:
             suppress_whiteboard=exam_sent or course_player_question,
             exam_context=exam_context,
             force_exam_panel=(not course_player_question and not getattr(self, "_fermeture_examen_ce_tour", False)
-                              and (decision.get("primary_mode") == "exam" or resource_type_for_suggestion == "exam")),
+                              and (decision.get("primary_mode") == "exam" or resource_type_for_suggestion == "exam"
+                                   or getattr(self, "_demande_de_sujet", False))),
             question_sans_reponse=tableau_vend_la_meche,
         )
 

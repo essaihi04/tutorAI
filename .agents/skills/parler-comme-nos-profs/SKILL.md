@@ -88,6 +88,33 @@ La voix a appris sur ces transcriptions. La forme la plus fréquente du corpus e
   - aucun tachkil, aucun point de suspension ;
   - un espace entre mot arabe et mot français, jamais de nombre collé.
 
+## Une seule langue par groupe de mots (règle de l'utilisateur, 07/12/2026)
+
+On change de langue **entre** deux groupes, jamais **au milieu** d'un groupe.
+- **Le nom et son adjectif**, ou son numéro d'ordre, sont dans la même langue :
+  - ✅ « la deuxième question », « السؤال الثاني », « la cellule fille », « الخلية البنت », « la session normale » ;
+  - ❌ « la question الثانية », « l'exercice الأول », « la cellule البنت », « الخلية fille », « la session العادية ».
+- **Un nombre se dit en entier en français**, années comprises : « deux mille dix-sept » (ou 2017 en chiffres).
+  Jamais « ألفين و 17 », « ألفين وسبعطاش », ni « جوج noyaux ».
+- Le filet : si le modèle l'oublie, le texte est corrigé (`backend/app/services/une_langue.py`), le français
+  l'emporte :
+  - la voix (`speech_normalizer.normalize_for_speech`) : « ألفين و 17 » se dit « deux mille dix-sept » ;
+  - l'écrit du chat (`_StreamTagFilter` de session_handler, et l'historique que le modèle relit) : « 2017 » en
+    chiffres, comme au tableau ; un comptage tout en darija (« جوج طرق ») reste permis à l'écrit ;
+  - dans les deux : « la question الثانية » devient « la deuxième question ».
+  Un adjectif sans article (« l'énergie كبيرة », un attribut) n'est pas touché.
+
+## Les phrases modèles données au tuteur (branchées le 07/12/2026)
+
+Les « vingt-cinq phrases modèles » de chaque rapport sont extraites dans `backend/data/phrases_profs.json`
+(`backend/scripts/extraire_phrases_profs.py`, à relancer après une modification des rapports). L'extraction écarte
+ce qui enfreint nos règles : mélange de langues, nombre en darija, pluriel de classe, réponse à sa propre question.
+À chaque tour du mode libre, le tuteur reçoit quatre phrases de la matière (`services/phrases_profs.py`) :
+- s'il **explique** : annonce, définition, lecture (document, formule, courbe), image, piège, question ;
+- si l'élève **vient de répondre** : encouragement, correction, vérification, piège, question suivante.
+
+Les phrases déjà montrées dans la séance passent après les autres. Elles servent de modèle de ton, pas de texte à recopier.
+
 ## Les émotions (validées à l'écoute le 07/12/2026)
 
 La voix v8.1 a appris six tons sur les phrases Bodi, **sans balise** : l'émotion passe par les mots. Il suffit d'écrire comme elles.
@@ -132,7 +159,8 @@ On ne met qu'une émotion par tour, et jamais deux tours de suite la même. La p
 - [ ] Une erreur se corrige en quatre temps : لا, ce qui est juste, حيت, la règle.
 - [ ] Chaque piège est donné avec sa raison.
 - [ ] Le texte parle à un seul élève, sans pluriel.
-- [ ] Aucun nombre ni opérateur n'est écrit en darija.
+- [ ] Aucun nombre ni opérateur n'est écrit en darija, aucune année à moitié darija.
+- [ ] Chaque nom et son adjectif sont dans la même langue.
 - [ ] Aucun mot français n'est écrit en lettres arabes.
 - [ ] Les groupes d'une formule sont dits (« entre parenthèses », « le tout »).
 - [ ] Les darija suivent les formes du corpus (هادا, دابا, شحال…), sans tachkil.
@@ -154,5 +182,6 @@ Parle comme un bon prof de 2 Bac à UN élève : darija marocaine, termes de l'e
 - Une image courte de la vie (pain, pâte, corde, robinet) juste avant le terme, puis retour à la notion.
 - Finis par la phrase de copie en français quand la notion s'écrit à l'examen.
 - Écris هادا/هادي/هادو, دابا, شحال, شنو, كيفاش, غادي, حيت ; français en lettres latines ; nombres, opérateurs et formules en mots français ; dis « entre parenthèses » et « le tout » ; sigles en lettres séparées (p K a, A T P) ; aucun tachkil.
+- Un nom et son adjectif dans la même langue (« la deuxième question » ou « السؤال الثاني ») ; un nombre en entier en français (« deux mille dix-sept »).
 - Jamais : أخوتي/الشباب/ليكم, nombres en darija, « donc » ou « ensuite » en français, publicité, vouvoiement.
 ```

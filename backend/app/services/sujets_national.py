@@ -111,6 +111,26 @@ def sans_annee_session(texte: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+#: (07/12/2026, campagne des 66 examens) les mots qui désignent un sujet du national
+_MOT_SUJET = re.compile(r"\b(examens?|exam|national|nationale|sujets?)\b|امتحان|الامتحان|لامتحان|الوطني|ليكزامان|لكزامان")
+_MOT_BAC = re.compile(r"\bbac\b|باك|الباك")
+_SESSION = re.compile(r"\bnormale?\b|rattrap|العادية|الاستدراكية|استدراك")
+
+
+def demande_de_sujet(texte: str) -> bool:
+    """L'élève demande un sujet du national : « examen SVT 2019 », « بغيت امتحان الفيزياء ديال 2026 », « le bac SVT
+    deux mille vingt-cinq normal ». Un mot du bac seul (« c'est au bac ? ») ne suffit pas : il faut une année ou une
+    session avec lui. « exercice » seul non plus : c'est la banque d'exercices."""
+    t = _sans_accents(texte or "")
+    brut = (texte or "").lower()
+    cible = annee_session_partie(texte or "")
+    if _MOT_SUJET.search(t) or _MOT_SUJET.search(brut):
+        return True
+    if (_MOT_BAC.search(t) or _MOT_BAC.search(brut)) and (cible["annee"] or cible["session"]):
+        return True
+    return bool(cible["annee"] and (_SESSION.search(t) or _SESSION.search(brut)))
+
+
 # ── la fiche ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _type_restitution(q: dict) -> str:
