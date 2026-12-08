@@ -147,3 +147,19 @@ def test_le_mode_libre_n_ouvre_pas_le_circuit_rlc():
     # une vraie question de physique change toujours de sujet
     q = "شرح ليا la charge d'un condensateur"
     assert not fiche_libre.reste_sur_le_sujet(q, prec, fiche_libre.trouver(q, "", ""), "", None)
+
+
+def test_demander_un_dessin_ne_change_pas_de_sujet():
+    """08/12/2026 (prod) : « explique avec le dessin » après Zn + Cu²⁺ ouvrait les ondes (« dessin » dans un libellé) ;
+    le tuteur parlait du zinc devant la corde. Un mot de méthode ne nomme aucune notion."""
+    zn = fiche_libre.trouver("réaction du zinc avec les ions cuivre Cu²⁺")
+    assert zn and zn["deck_id"] == "phys_ch9_transformations_lentes_rapides"
+    for d in ("explique avec le dessin", "montre moi la figure", "شرح ليا بالرسم", "explique avec une simulation",
+              "fais-moi un schéma", "explique avec une animation"):
+        assert fiche_libre.trouver(d) is None, d
+        assert fiche_libre.reste_sur_le_sujet(d, zn, None), d
+    # une demande qui nomme une notion la trouve toujours, avec ou sans mot de méthode
+    c = fiche_libre.trouver("explique la glycolyse avec un schéma", matiere="svt")
+    assert c and "glycolyse" in c["label"].lower()
+    c = fiche_libre.trouver("le tableau d'avancement")
+    assert c and c["deck_id"].startswith("phys_ch")
