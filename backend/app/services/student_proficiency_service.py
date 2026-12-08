@@ -49,10 +49,18 @@ def _bloom_level(question_type: str, part_name: str = "") -> str:
 #  Half-life = 14 days → answer from 14 days ago counts 50%
 # ═══════════════════════════════════════════════════════════════
 # Adaptive half-life: shorter when exam is close (urgency mode)
-EXAM_DATE = datetime(2026, 6, 4, tzinfo=timezone.utc)
+def _prochain_bac() -> datetime:
+    """Le prochain national (début juin) : jamais une date passée (08/12/2026 : la date figée donnait J-0)."""
+    maintenant = datetime.now(timezone.utc)
+    bac = datetime(maintenant.year, 6, 4, tzinfo=timezone.utc)
+    return bac if bac >= maintenant else datetime(maintenant.year + 1, 6, 4, tzinfo=timezone.utc)
+
+
+EXAM_DATE = _prochain_bac()
+
 
 def _days_to_exam() -> int:
-    return max(0, (EXAM_DATE - datetime.now(timezone.utc)).days)
+    return max(0, (_prochain_bac() - datetime.now(timezone.utc)).days)
 
 def _adaptive_half_life() -> float:
     """Shorter half-life when exam is closer → recent data matters MORE."""

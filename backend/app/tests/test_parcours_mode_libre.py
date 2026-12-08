@@ -112,7 +112,9 @@ def test_salut_avec_memoire_puis_bilan(banc):
 
     async def parcours():
         h = await _seance()
-        assert any("[MÉMOIRE DE L'ÉLÈVE]" in p for p in ia.prompts), "le salut ne parle pas de la dernière fois"
+        # 08/12/2026 : le salut est dit tel quel (memoire_libre.salut), sans le modèle : il cite le souvenir
+        salut = " ".join(str(m.get("text") or m.get("token") or "") for m in h.websocket.out)
+        assert "المرة اللي فاتت" in salut or "باش ما تنساش" in salut, salut
         assert any(e.get("evenement") == "seance_debut" for e in _evenements(dossier))
         await _envoyer(h, type="fin_seance")
         await _envoyer(h, type="fin_seance")              # un second clic ne renvoie pas de bilan
@@ -303,7 +305,7 @@ def test_salut_de_secours_en_darija_si_l_ia_ne_repond_pas(banc, monkeypatch):
         h = await _seance()
         textes = " ".join(str(m.get("text") or m.get("token") or "") for m in h.websocket.out)
         assert "Commençons notre leçon" not in textes
-        assert h._salut_de_secours() in textes and "سولني" in textes
+        assert "سولني" in textes or "المرة اللي فاتت" in textes      # le salut du mode libre ne dépend plus du modèle
         h.language = "fr"
         assert "Pose-moi ta question" in h._salut_de_secours()
     _run(parcours())

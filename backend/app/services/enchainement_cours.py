@@ -94,6 +94,20 @@ def suivante(diapo: Optional[dict], faites: Iterable[str] = ()) -> Optional[dict
             return d
     return None
 
+@lru_cache(maxsize=1)
+def textes_des_cours() -> dict:
+    """{matière du périmètre : textes normalisés de ses cours (titres, points, traces)} : ce qui est enseigné chez nous."""
+    from app.services import perimetre
+    out: dict = {}
+    matiere = {"math": "Mathématiques", "phys": "Physique-Chimie", "chem": "Physique-Chimie", "svt": "SVT"}
+    for c in sorted({c.get("deck_id") for c in fiche_libre.competences() if c.get("deck_id")}):
+        m = matiere.get(str(c).split("_", 1)[0])
+        if m:
+            out.setdefault(m, []).append(perimetre._normaliser(
+                " ".join(f"{d['titre']} {' '.join(d['points'])} {d['trace']}" for d in diapos_du_cours(c))))
+    return out
+
+
 def competence_de(diapo: Optional[dict]) -> Optional[dict]:
     if not diapo:
         return None
@@ -138,22 +152,76 @@ def _note(diapo: dict, mots_demande: set) -> float:
     return n * (0.5 if diapo["type"] in _TYPES_QUIZ else 0.75 if diapo["type"] == "application" else 1.0)
 
 
+def _annexe(diapo: dict, demande: str) -> bool:
+    """Un rappel de prérequis, un exercice du national, un « À toi » : pas la réponse à « c'est quoi … ? »."""
+    t = diapo["titre"].lower()
+    d = (demande or "").lower()
+    if t.startswith("rappel") and "rappel" not in d:
+        return True
+    if ("national" in t or t.startswith(("à toi", "a toi"))) and not re.search(r"national|bac|باك|وطني|examen|exerci|تمرين", d):
+        return True
+    return diapo["type"] in _TYPES_QUIZ
+
+
 def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict] = None) -> Optional[dict]:
-    """La diapositive du cours qui répond à la question de l'élève (titre, points, trace) : celle de SA notion
-    d'abord, sinon une autre du même cours. Sans mot commun : None (l'appelant garde la sienne ou prend la première)."""
+    """La diapositive du cours qui répond à la question de l'élève. (08/12/2026, 115 tours relus : « décroissance
+    radioactive » ouvrait « La famille radioactive », « la demi-vie » un exercice du national, « la continuité » la
+    diapositive des deux expressions.) Le TITRE compte d'abord ; à note voisine, la PREMIÈRE dans l'ordre du cours
+    (la définition vient avant ses applications) ; un rappel ou un exercice du national seulement s'il est demandé."""
     if not comp:
         return None
     diapos = diapos_du_cours(str(comp.get("deck_id") or ""))
-    # les mots du titre du cours (« dipôle RC ») sont partout : ils ne désignent aucune diapositive
-    m = banque.mots(demande or "") - banque.mots(str(comp.get("deck_titre") or ""))
-    notees = sorted(((_note(d, m) + (1.0 if _note(d, m) and d["competence"] == comp.get("id") else 0.0), -d["rang"], d)
-                     for d in diapos), key=lambda x: (x[0], x[1]), reverse=True)
-    if not notees or notees[0][0] < 2.0:
+    # les mots du titre du cours (« dipôle RC ») sont partout : ils ne désignent aucune diapositive ; les mots de la
+    # demande elle-même (« شرح ليا », « شنو هي ») non plus
+    m = (banque.mots(demande or "") - banque.mots(str(comp.get("deck_titre") or ""))
+         - banque.mots("شرح ليا ليك شنو هي هو هوما كيفاش علاش فين ديال ف فـ على عطيني بغيت نفهم explique c'est quoi"))
+    if not m:
+        # il demande le cours lui-même (« la décroissance radioactive », titre du cours) : son début, pas une notion
+        titre_cours = banque.mots(str(comp.get("deck_titre") or ""))
+        if titre_cours and titre_cours <= banque.mots(demande or ""):
+            return next((d for d in diapos if not _annexe(d, demande)), None)
         return None
-    meilleure = notees[0][2]
-    if actuelle and actuelle["deck_id"] == meilleure["deck_id"] and _note(actuelle, m) + 0.5 >= notees[0][0]:
-        return actuelle                        # la diapositive ouverte répond déjà aussi bien : on y reste
-    return meilleure
+
+    def note(d: dict) -> float:
+        titre = banque.mots(d["titre"])
+        reste = banque.mots(" ".join([d["legende"], " ".join(d["points"]), d["trace"]])) - titre
+        n = 3.0 * len(m & titre) + 1.0 * len(m & reste)
+        if not n:
+            return 0.0
+        if _annexe(d, demande):
+            n *= 0.4
+        return n + (1.0 if d["competence"] == comp.get("id") else 0.0)
+
+    # 1. dans SA notion (déjà trouvée d'après sa question) : la diapositive dont le TITRE reprend ses mots, sinon la
+    #    première qui explique — l'ordre du cours met la définition avant ses applications
+    siennes = [d for d in diapos if d["competence"] == comp.get("id") and not _annexe(d, demande)]
+    # (« la décroissance radioactive » : la notion devinée était la famille radioactive, mais un titre du cours dit
+    # « décroissance ») — deux mots de la question dans un titre, ou un seul s'il est rare, l'emportent
+    titres = [(len(m & banque.mots(d["titre"])), d) for d in diapos if not _annexe(d, demande)]
+    meilleur_titre = max((n for n, _ in titres), default=0)
+    dans_la_notion = max((len(m & banque.mots(d["titre"])) for d in siennes), default=0)
+    if meilleur_titre > dans_la_notion and (meilleur_titre >= 2 or len(m) == 1):
+        choisi = next(d for n, d in titres if n == meilleur_titre)
+        if not (actuelle and actuelle["id"] == choisi["id"]):
+            return choisi
+        return actuelle
+    if siennes:
+        notes = [(note(d) - 1.0 if note(d) else 0.0, d) for d in siennes]      # sans la prime de la notion
+        mieux = max(n for n, _ in notes)
+        if mieux < 2.0:
+            return None                        # aucun mot précis : l'appelant garde la sienne ou prend la première
+        if actuelle and actuelle in siennes and (note(actuelle) - 1.0) >= 0.9 * mieux:
+            return actuelle                    # la diapositive ouverte répond déjà aussi bien : on y reste
+        return next(d for n, d in notes if n >= 0.75 * mieux)
+    # 2. sinon dans tout le cours, par les mots de la question
+    notees = [(note(d), d) for d in diapos]
+    meilleure = max((n for n, _ in notees), default=0.0)
+    if meilleure < 2.0:
+        return None
+    choisie = next(d for n, d in notees if n >= 0.75 * meilleure)
+    if actuelle and actuelle["deck_id"] == choisie["deck_id"] and note(actuelle) >= 0.9 * meilleure:
+        return actuelle
+    return choisie
 
 
 def _lire_qcm(q) -> Optional[dict]:
@@ -195,8 +263,9 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
     lignes = [
         f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
         f"« {diapo['titre']} »",
-        "Tu es le prof particulier : tu EXPLIQUES cette diapositive du mode cours, en trois à cinq phrases, avec ses "
-        "mots et dans son ordre, sans rien ajouter hors du programme. Tu ne poses AUCUNE question de vérification "
+        "Tu es le prof particulier : tu EXPLIQUES cette diapositive-là (pas une autre, pas la suite que tu avais "
+        "annoncée), en CINQ phrases au plus, avec ses mots et dans son ordre, sans rien ajouter hors du programme. Tu "
+        "ne poses AUCUNE question de vérification "
         "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
         "question ».",
     ]
@@ -211,17 +280,16 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
         lignes.append(f"Ce que dit le prof du mode cours (ses questions à lui ne se reprennent pas) : « {diapo['parle']} »")
     if diapo["trace"]:
         lignes.append(f"À retenir : « {diapo['trace']} »")
+    lignes.append("La diapositive d'avant est FINIE : ne la répète pas, ne reviens pas sur une question d'avant. Ne dis "
+                  "jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
     q = diapo.get("qcm") if qcm else None
     if q:
-        choix = ", ".join('"' + o.replace('"', "'") + '"' for o in q["options"])
-        lignes.append(
-            "FIN DU TOUR — le QCM de cette diapositive, tel quel, et rien après : dis « " + q["enonce"] + " », puis "
-            '<reponse_tableau>{"forme":"qcm","choix":[' + choix + "]}</reponse_tableau>. Ne dis pas la bonne réponse.")
-    elif apres:
-        lignes.append(f"FIN DU TOUR — une seule phrase qui propose la suite du plan : « نكملو ل {apres['titre']}؟ » "
-                      "(ou ta façon de le dire). Pas de <reponse_tableau>, pas d'autre question.")
+        lignes.append("FIN DU TOUR — tu t'arrêtes après l'explication. La séance pose elle-même le QCM de la diapositive "
+                      f"(« {q['ecrit'] or q['enonce']} ») : ton explication donne ce qu'il faut pour y répondre, SANS traiter "
+                      f"ce cas précis ni dire « {q['options'][q['correct']]} ». N'écris aucune question.")
     else:
-        lignes.append("FIN DU TOUR — c'est la dernière diapositive du cours : dis-le en une phrase, sans question.")
+        lignes.append("FIN DU TOUR — tu t'arrêtes après l'explication : aucune question, pas de « نكملو؟ », pas d'annonce "
+                      "de la suite. La séance ajoute elle-même la phrase de fin.")
     return "\n".join(lignes)
 
 
@@ -236,8 +304,7 @@ def bloc_retour_qcm(diapo: dict, qcm: dict, reponse: str, juste: Optional[bool],
     else:
         verdict = (f"Il a répondu « {reponse[:80]} » au QCM « {qcm['ecrit'] or qcm['enonce']} » ; la bonne réponse est "
                    f"« {bonne} ». Juge sa réponse en une ou deux phrases.")
-    fin = (f"Puis UNE phrase qui propose la suite du plan : « نكملو ل {apres['titre']}؟ »." if apres
-           else "Puis dis que le cours est fini, en une phrase.")
+    fin = "Puis tu t'arrêtes : aucune question, pas de « نكملو؟ » (la séance ajoute la phrase de fin)."
     return "\n".join([
         f"## RETOUR SUR LE QCM — « {diapo['titre']} »", verdict, fin,
         "Ne repose PAS ce QCM ni aucune autre question ; pas de <reponse_tableau>, pas de <montrer>, pas de tableau "
@@ -252,23 +319,22 @@ def bloc_proposer_exercice(notion: dict, exercice: dict, apres: Optional[dict]) 
     quoi = (f"un exercice du bac ({exercice['titre']})" if exercice.get("national")
             else f"l'exercice « {exercice['titre']} »")
     lignes = [
-        f"## NOTION TERMINÉE — « {notion.get('label', '')} »",
-        f"Ce tour, tu n'expliques RIEN de nouveau. En deux phrases : dis qu'on a fini cette notion, puis propose {quoi} "
-        "pour vérifier qu'il sait l'appliquer" + (f", ou de continuer vers « {apres['titre']} »" if apres else "") + ".",
-        'Termine par : <reponse_tableau>{"forme":"qcm","choix":["' + CHOIX_EXERCICE[0] + '","' + CHOIX_EXERCICE[1]
-        + '"]}</reponse_tableau>',
-        "N'ouvre rien ce tour : pas de <exercice>, pas de <exam_exercise>, pas de <montrer>, pas de tableau <ui>.",
+        f"## NOTION TERMINÉE — « {notion.get('label', '')} » ({quoi} est prêt, jamais fait par lui)",
+        "Ce tour, tu n'expliques RIEN, tu ne commences PAS la diapositive suivante. Tu dis EXACTEMENT ces deux phrases, "
+        "et rien d'autre : « مزيان، سالينا هاد la notion. بغيتي نديرو "
+        + ("exercice ديال le bac" if exercice.get("national") else "واحد l'exercice")
+        + " عليها باش نتأكدو، ولا نكملو الدرس؟ »",
+        "Aucune balise (la carte des deux choix s'ouvre toute seule).",
     ]
     return "\n".join(lignes)
 
 
 def bloc_ouvrir_exercice(exercice: dict) -> str:
     if exercice.get("national"):
-        return ("## EXERCICE ACCEPTÉ — une phrase courte qui l'annonce (« ها هو exercice ديال le bac، خدمو ف le cahier »), "
-                f"puis <exam_exercise>{exercice['requete']}</exam_exercise>. Rien d'autre : ni explication, ni question.")
-    return ("## EXERCICE ACCEPTÉ — une phrase courte qui l'annonce (« ها هو l'exercice، خدمو ف le cahier »), puis "
-            f"<exercice>{exercice['id']}</exercice>. Il s'ouvre en grand : ne lis pas l'énoncé, ne donne aucune "
-            "réponse, pas de <montrer> ni de tableau <ui>, pas de question.")
+        return ("## EXERCICE ACCEPTÉ — tu dis EXACTEMENT : « واخا، ها هو exercice ديال le bac. خدمو ف le cahier، وأنا هنا إلا "
+                f"حصلتي. » puis <exam_exercise>{exercice['requete']}</exam_exercise>. Rien d'autre.")
+    return ("## EXERCICE ACCEPTÉ — tu dis EXACTEMENT : « واخا، ها هو l'exercice. خدمو ف le cahier، وأنا هنا إلا حصلتي. » "
+            "L'exercice s'ouvre tout seul : aucune balise, pas d'énoncé, pas de réponse, pas de question.")
 
 
 def bloc_reprise_exercice(resultat: str, pertes: list, i: int, essais: int) -> str:
@@ -281,8 +347,8 @@ def bloc_reprise_exercice(resultat: str, pertes: list, i: int, essais: int) -> s
         f"## APRÈS L'EXERCICE — {resultat}.",
         f"Point à reprendre {i + 1}/{len(pertes)} : « {pertes[i]} ».",
         comment,
-        "Termine par « واضح دابا؟ » : c'est la seule question. S'il dit oui, on passe au point suivant ; sinon tu "
-        "réexpliqueras autrement. Pas de nouvel exercice, pas de <exercice>, pas de <montrer>, pas de QCM.",
+        "Puis tu t'arrêtes : aucune question (la séance ajoute « واضح دابا؟ »). Pas de nouvel exercice, pas de "
+        "<exercice>, pas de <montrer>, pas de QCM.",
     ]).replace("@", "\n")
 
 
@@ -294,6 +360,62 @@ def bloc_exercice_reussi(resultat: str) -> str:
     ]).replace("@", "\n")
 
 
+def replique_proposer_exercice(exercice: dict) -> str:
+    """Dite telle quelle, sans le modèle : la notion est finie, l'exercice ou la suite du cours."""
+    quoi = "exercice ديال le bac" if exercice.get("national") else "واحد l'exercice"
+    return f"<eval>aucune</eval>\nمزيان، سالينا هاد la notion. بغيتي نديرو {quoi} عليها باش نتأكدو، ولا نكملو الدرس؟"
+
+
+def replique_ouvrir_exercice(exercice: dict) -> str:
+    if exercice.get("national"):
+        return ("<eval>aucune</eval>\nواخا، ها هو exercice ديال le bac. خدمو ف le cahier، وأنا هنا إلا حصلتي. "
+                f"<exam_exercise>{exercice['requete']}</exam_exercise>")
+    return "<eval>aucune</eval>\nواخا، ها هو l'exercice. خدمو ف le cahier، وأنا هنا إلا حصلتي."
+
+
+def replique_exercice_demande(exercice: dict, du_bac: bool) -> str:
+    """L'élève demande un exercice : il s'ouvre, annoncé pour ce qu'il est (du national, ou « comme le bac »)."""
+    if exercice.get("national"):
+        return ("<eval>aucune</eval>\nواخا، ها هو exercice ديال le national " + str(exercice.get("titre") or "")
+                + ". خدمو ف le cahier، وأنا هنا إلا حصلتي. "
+                + f"<exam_exercise>{exercice['requete']}</exam_exercise>")
+    if du_bac:
+        return ("<eval>aucune</eval>\nما لقيتش دابا exercice ديال le national على هادشي ما درتيهش. ها واحد l'exercice بحال "
+                "ديال le bac. خدمو ف le cahier، وأنا هنا إلا حصلتي.")
+    return "<eval>aucune</eval>\nواخا، ها هو l'exercice. خدمو ف le cahier، وأنا هنا إلا حصلتي."
+
+
+def veut_un_exercice(demande: str) -> bool:
+    """Il DEMANDE un exercice (« عطيني exercice », « un exercice du bac »), pas « j'ai fermé l'exercice »."""
+    from app.services import banque_exercices
+    d = demande or ""
+    if not banque_exercices._DEMANDE.search(d) or banque_exercices.fermeture(d):
+        return False
+    return bool(re.search(r"عطيني|بغيت|بغيتي|نديرو|donne|donnez|veux|voudrais|propose|entra[iî]ne|teste|un exercice|"
+                          r"واحد (?:ال)?تمرين|exercice (?:ديال|على|sur|du|de)|تمرين (?:على|ف)|اختبرني|جربني", d, re.I))
+
+
+def du_bac(demande: str) -> bool:
+    d = (demande or "").lower()
+    return bool(re.search(r"\bbac\b|باك|national|وطني|examen|امتحان", d)) and not re.search(r"بحال|comme", d)
+
+
+def replique_hors_programme() -> str:
+    return ("<eval>aucune</eval>\nهادشي اللي سولتي عليه ماشي ف le programme ديال deuxième bac، وما كيطيحش ف l'examen "
+            "national. ما نضيعوش فيه الوقت. شنو بغيتي نراجعو من الدرس؟")
+
+
+def replique_quel_cours() -> str:
+    return "<eval>aucune</eval>\nقول ليا السمية ديال الدرس اللي بغيتي نراجعو، ولا سولني على شي حاجة فيه."
+
+
+def notion_finie(diapo: dict, faites: Iterable[str]) -> bool:
+    """Il ne reste aucune diapositive de la notion à voir dans le cours."""
+    faites = set(faites) | {diapo["id"]}
+    return not any(d["competence"] == diapo["competence"] and d["id"] not in faites
+                   for d in diapos_du_cours(diapo["deck_id"]))
+
+
 def veut_l_exercice(demande: str) -> bool:
     d = (demande or "").lower()
     return bool(re.search(r"exerci|تمرين|تمارين|exo\b|entra[iî]n", d)) or (
@@ -302,38 +424,150 @@ def veut_l_exercice(demande: str) -> bool:
 
 #: La dernière ligne de la consigne, à la place de « figure, idée, question ».
 RAPPEL = {
-    "explique": ("RAPPEL FINAL : tu expliques la diapositive de l'ÉTAPE DU COURS (trois à cinq phrases), SANS aucune "
-                 "question de vérification ; tu finis exactement comme le dit « FIN DU TOUR ». "),
-    "retour_qcm": "RAPPEL FINAL : le verdict du QCM, sa raison, puis la proposition de continuer ; rien d'autre. ",
+    "explique": ("RAPPEL FINAL : tu expliques la diapositive du bloc « CE TOUR » en cinq phrases au plus, sans aucune "
+                 "phrase interrogative. "),
+    "retour_qcm": "RAPPEL FINAL : le verdict du QCM et sa raison, en trois phrases au plus ; aucune question. ",
     "propose_exercice": "RAPPEL FINAL : deux phrases, puis la balise <reponse_tableau> donnée ; rien d'ouvert. ",
     "ouvre_exercice": "RAPPEL FINAL : une phrase, puis la balise de l'exercice ; rien d'autre. ",
     "retour_exercice": ("RAPPEL FINAL : tu reprends le point de l'exercice donné dans « APRÈS L'EXERCICE », et lui "
-                        "seul ; la seule question permise est « واضح دابا؟ ». "),
+                        "seul ; aucune question. "),
 }
 #: (08/12/2026, l'utilisateur : « simplifier ce mode au maximum : une langue et des phrases simples, comme celles de
 #: l'entraînement de la voix et des profs dans leurs cours YouTube ; darija, et français pour les mots techniques ou
 #: pour la réponse comme le bac l'exige »)
-_LANGUE = ("LANGUE — parle comme nos profs dans leurs vidéos : phrases COURTES (douze mots au plus), une idée par "
-           "phrase, darija marocaine de tous les jours (« شوف », « دابا », « يعني », « حيت », « ملي », « باش », « من بعد », "
-           "« رد البال »), jamais d'arabe classique ni de mot rare. En français seulement : les mots techniques avec leur "
-           "article (« la mitose », « le condensateur »), les nombres, et la phrase à écrire sur la copie, dite telle que "
-           "le bac l'exige (« فالورقة كتب : … »). Phrases ordinaires tout en darija ; français seulement pour les mots "
-           "techniques, les nombres et la réponse à écrire.")
+_LANGUE = ("LANGUE — phrases COURTES (douze mots au plus), une idée par phrase, darija marocaine de tous les jours, "
+           "jamais d'arabe classique ni de mot rare. " + fiche_libre.PARLER_MAROCAIN)
 
 
 def rappel_final(tour: str) -> str:
     return RAPPEL.get(tour, "") + _LANGUE if tour in RAPPEL else ""
 
 
-def geste_du_tour(tour: str) -> str:
+def geste_du_tour(tour: str, bloc: str = "") -> str:
     """La toute dernière consigne du tour (à la place du « geste de prof » qui demande de finir par une question)."""
     return (
         "\n\n[GESTE DE PROF — ce tour : le cours particulier]\n"
         "Commence ta réponse par la balise <eval>…</eval> : « correct », « partiel » ou « faux » si l'élève vient de "
         "répondre au QCM, « aucune » sinon. Elle est retirée avant l'affichage ; ne la commente jamais.\n"
-        "- Tu suis le bloc « ÉTAPE DU COURS », « RETOUR SUR LE QCM », « NOTION TERMINÉE » ou « EXERCICE ACCEPTÉ » "
-        "donné plus haut, et lui seul.\n"
-        "- Tu ne poses AUCUNE question de vérification, de reformulation ni d'accroche. La seule phrase interrogative "
-        "permise est celle que « FIN DU TOUR » te donne (le QCM de la diapositive, ou la proposition de continuer).\n"
+        "- Tu suis le bloc « CE TOUR » donné tout en bas, et lui seul : il passe avant ce que tu avais annoncé au "
+        "tour d'avant.\n"
+        "- Tu n'écris AUCUNE phrase interrogative : ni vérification, ni reformulation, ni accroche, ni « نكملو؟ ». La "
+        "séance ajoute elle-même la phrase de fin (et retire toute question que tu écrirais).\n"
         "- Style : chaleureux et simple, comme un prof assis à côté de lui ; pas de flatterie.\n"
-        f"- {rappel_final(tour)}\n")
+        f"- {rappel_final(tour)}\n"
+        # le bloc du tour vient en TOUT DERNIER : c'est ce que le modèle lit juste avant d'écrire (essais du 08/12 :
+        # placé plus haut, il suivait la suite qu'il avait lui-même annoncée au tour d'avant)
+        + (f"\n══ CE TOUR ══\n{bloc}\n" if bloc else ""))
+
+
+def role_court(prenom: str = "") -> str:
+    """Le socle de la consigne pendant une étape du cours : court, pour que le modèle suive vraiment la fin."""
+    qui = f" L'élève s'appelle {prenom}." if prenom and prenom != "l'étudiant" else ""
+    return (
+        "[RÔLE]@Tu es le tuteur de Moalim : un prof particulier marocain de 2e Bac (BIOF) assis à côté d'UN élève, qui "
+        "lui explique son cours à l'oral." + qui + " Ce que tu écris est DIT par une voix : du texte simple, sans liste, "
+        "sans titre, sans gras, sans emoji.@"
+        "Tu enseignes le programme marocain de 2e Bac et rien d'autre (voir le périmètre plus bas).@"
+        "Écriture : un petit nombre devant un nom se dit en français (« deux ATP », « trois phases »), jamais en "
+        "darija ; une valeur, une mesure ou une formule s'écrit en chiffres et en notation, entre $…$ (« $0,63·E$ », "
+        "« $7,56$ V », « $t_{1/2} = \\dfrac{\\ln 2}{\\lambda}$ ») : la voix la lit elle-même. Pas de gras, pas de "
+        "« ** », pas de « # ».@"
+        "À l'écran, c'est la séance qui ouvre la figure de la diapositive et la carte du QCM : tu n'écris AUCUNE balise "
+        "<ui>, <montrer>, <board>, <suggestions>. Les seules balises permises sont <eval> (toujours, en tête) et celle "
+        "que le bloc du tour te donne mot pour mot.@@").replace("@", "\n")
+
+
+import re as _re
+
+_EN_TROP = ("ui", "board", "montrer", "suggestions", "suite", "piloter")
+
+
+def nettoyer_reponse(reponse: str, tour: str) -> tuple:
+    """Pendant une étape du cours : ce que le modèle a écrit en trop (tableau, autre figure, son propre QCM, exercice
+    non demandé) est retiré avant l'exécution. Renvoie (réponse propre, balises retirées, question orale posée)."""
+    retire = []
+    propre = reponse
+    balises = list(_EN_TROP) + ["reponse_tableau"]          # la carte est envoyée par la séance, jamais par la balise
+    if tour != "ouvre_exercice":
+        balises += ["exercice", "exam_exercise"]
+    for b in balises:
+        motif = _re.compile(rf"<{b}>[\s\S]*?(?:</{b}>|$)", _re.IGNORECASE)
+        if motif.search(propre):
+            if b != "reponse_tableau":
+                retire.append(b)
+            propre = motif.sub(" ", propre)
+    dit = _re.sub(r"<[^>]+>[^<]*</[^>]+>|<[^>]+>", " ", propre).strip()
+    phrases = [p.strip() for p in _re.split(r"(?<=[.!?؟])\s+|\n+", dit) if p.strip()]
+    questions = [p for p in phrases if p.endswith(("?", "؟"))]
+    en_trop = ""
+    if tour in ("explique", "retour_qcm", "retour_exercice"):
+        # la dernière question est celle que « FIN DU TOUR » donne ; toute autre est une question de vérification
+        autres = questions[:-1] if questions else []
+        if autres:
+            en_trop = autres[-1]
+    return propre, retire, en_trop
+
+
+# ── La séance tient la fin du tour (08/12/2026, 47 tours simulés avec le vrai modèle) ───────────────────────────
+# Une fois sur trois, le modèle finissait par sa propre question (« جرب تحسب… », « واش فهمتي… »), annonçait une suite
+# qui n'était pas la bonne, ou dépassait dix phrases. La consigne ne suffit pas : la séance filtre sa réponse au fil
+# de l'eau (plus aucune phrase interrogative, sept phrases au plus) et ajoute elle-même la phrase de fin.
+
+PHRASES_MAX = 7
+_FIN_PHRASE = _re.compile(r"[.!?؟…](?=\s)|\n")
+_BALISE_EN_TROP = _re.compile(r"<(?:ui|board|montrer|suggestions|reponse_tableau|suite|exercice|exam_exercise)", _re.I)
+
+
+def fin_du_tour(tour: str, diapo: Optional[dict], apres: Optional[dict], qcm: Optional[dict]) -> str:
+    """La phrase que la séance ajoute à la fin de la réponse du tuteur."""
+    if tour == "explique" and qcm:
+        return qcm["enonce"] if qcm["enonce"].rstrip().endswith(("?", "؟")) else qcm["enonce"].rstrip(" :.") + "؟"
+    if tour in ("explique", "retour_qcm"):
+        if not apres:
+            return ""
+        titre = _re.sub(r"^(?:[IVX]+(?:\.\d+)?(?:\s*[a-z]\))?|\d+[.)])\s+", "", apres["titre"]).rstrip(" ?؟.!")
+        return f"نكملو ل {titre}؟"
+    if tour == "retour_exercice":
+        return "واضح دابا؟"
+    return ""
+
+
+def _est_question(phrase: str) -> bool:
+    p = _re.sub(r"<[^>]+>", " ", phrase).strip().rstrip(" »\"'*)")
+    return p.endswith(("?", "؟"))
+
+
+async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None):
+    """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
+    phrases, puis la phrase de fin de la séance."""
+    tampon, gardees, coupe = "", 0, False
+    async for morceau in flux:
+        if coupe:
+            continue                                   # on laisse finir le modèle, sans rien rendre de plus
+        tampon += morceau
+        m = _BALISE_EN_TROP.search(tampon)
+        if m:
+            tampon, coupe = tampon[:m.start()], True
+        while True:
+            f = _FIN_PHRASE.search(tampon)
+            if not f:
+                break
+            phrase, tampon = tampon[:f.end()], tampon[f.end():]
+            if not phrase.strip():
+                yield phrase
+                continue
+            if _est_question(phrase):
+                continue
+            if interdit is not None and "<eval>" not in phrase and interdit(phrase):
+                continue                               # une phrase qui enseigne un terme hors programme
+            phrase = phrase.replace("**", "").replace("__", "")
+            if "<eval>" not in phrase:
+                gardees += 1
+            yield phrase
+            if gardees >= phrases_max:
+                coupe, tampon = True, ""
+                break
+    if tampon.strip() and not _est_question(tampon) and not coupe:
+        yield tampon
+    if fin:
+        yield "\n" + fin

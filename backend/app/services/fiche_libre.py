@@ -224,7 +224,8 @@ _MARQUES_DE_QUESTION = re.compile(
 #: une notion : « donne-moi un autre exercice » reste sur le sujet.
 _MARQUES_DE_DEMANDE = re.compile(
     r"\b(?:donne[- ]?moi|donnez[- ]moi|entra[iî]ne[- ]?moi|teste[- ]?moi|parle[- ]?moi|montre[- ]?moi|ouvre|"
-    r"r[ée]vis\w*|exercices?|animation|simulation)\b|عطيني|تمرين|وريني|ورّيني|نراجعو|راجع معايا", re.IGNORECASE)
+    r"r[ée]vis\w*|exercices?|animation|simulation|reviens|revenons|retourne|retournons)\b|عطيني|تمرين|وريني|ورّيني|"
+    r"نراجعو|راجع معايا|رجع ل|نرجعو ل|رجعنا ل|نرجع ل", re.IGNORECASE)
 _MOTS_DE_DEMANDE = {"autre", "encore", "revise", "reviser", "revision", "exercice", "exercices", "animation",
                     "simulation", "تمرين", "اخر", "آخر", "عطيني", "وريني", "نراجعو", "اخرى", "واحد",
                     # le bouton « Exercice » : « … de type BAC marocain sur le sujet en cours, avec correction détaillée »
@@ -385,20 +386,61 @@ def _les_plus_proches(demande: str, textes: list[str], n: int, exiger: bool = Fa
 #: été entraînée sur elles, elle les dit bien. Le tuteur parle avec elles, pas avec des mots rares.
 TOURNURES = ("شوف هاد", "دابا", "يعني", "إذن", "بحال", "حيت", "ولكن", "ملي", "يلا", "باش", "شنو", "علاش",
              "كيفاش", "مزيان", "ماشي", "غير", "بزاف", "من بعد", "تبع معايا", "ركز معايا", "بطريقة أخرى",
-             "خطوة بخطوة", "رد البال", "هادي هي")
+             "رد البال", "هادي هي")   # « خطوة بخطوة » retiré le 08/12 : le tuteur le disait 37 fois plus que les profs
 # (04/12/2026, l'utilisateur) : une phrase simple est TOUT en darija ; le français n'entre que pour les mots
 # techniques, et pour la réponse que l'élève devra écrire (le bac la demande en français). Pas de formule traduite
 # du français comme « غادي نشرح ليك » : un Marocain commence par « شوف… ».
 MOTS = ("LES MOTS — darija marocaine simple, comme on parle vraiment, celle de nos cours (la voix la connaît) : "
         + "، ".join(TOURNURES) + ". Une phrase ordinaire est TOUTE en darija : jamais « donc », « ensuite », "
         "« exemple », « simple », « normalement », « attention » au milieu (dis إذن، من بعد، مثلا، ساهلة، رد البال). "
-        "Pas de formule traduite du français (« غادي نشرح ليك ») : commence directement par « شوف… ». En français "
+        "Pas de formule traduite du français (« غادي نشرح ليك ») : commence directement par la notion (« هادي هي… », "
+        "« دابا… », « ها هو… »), pas toujours par « شوف ». En français "
         "SEULEMENT : les mots techniques (notions, formules, unités), les nombres (« soixante-trois pour cent », "
         "jamais en anglais ni en darija), et la réponse que l'élève doit écrire au bac (définition, phrase de "
         "réponse), dite d'un bloc en français. Darija du Maroc : « فين »، « لفين »، « إلا كان » (jamais وين، لوين، "
         "يلا كان). « هنا », jamais « ici ». Adjectif scientifique, couleur, « fille » dans la langue du nom (« la cellule fille », pas « la "
         "cellule البنت ») ; l'ordre, « كاملة », « آخر », la taille comme les profs (« la partie اللولة ») ; année en français (pas « ألفين و 17 »). Phrases de 12 mots au plus. Jamais d'arabe classique, de mot rare "
         "ni d'Arabizi.")
+
+#: 08/12/2026 (l'utilisateur : « il ne parle pas comme les Marocains en darija ; voir tout le jeu d'entraînement, en
+#: tirer comment les phrases sont construites, le mélange, où le darija est dit et où le français est dit »).
+#: Mesuré sur les 51 704 extraits des profs (89 096 phrases, 1,27 million de mots) contre 1 005 réponses du tuteur :
+#: les profs disent 76 % de mots darija (le tuteur 59 %) ; 45 % de leurs passages français font UN mot, 31 % deux ;
+#: 2 % de phrases tout en français (une formule lue, la phrase de copie). Le français entre après ديال (10 866 fois),
+#: هي / هو (8 965), على, هاد, ف, واحد ; il est suivi de ديال, اللي, يعني, راه. Le tuteur abusait de « شوف » (14 fois plus
+#: que les profs), « الفكرة هي », « خطوة بخطوة », « بكلماتك », et fabriquait des verbes (كتتسجل, كتنسخ, كتزاوج) que
+#: les profs ne disent jamais : ils disent « كيدير la réplication ». Détail : skill parler-comme-nos-profs,
+#: references/construction-des-phrases.md ; scripts/analyse/construction_phrases.py refait la mesure.
+PARLER_MAROCAIN = (
+    "PARLER COMME UN PROF MAROCAIN (mesuré sur 89 000 phrases de nos profs) — "
+    "1) Le darija porte la phrase : trois mots sur quatre. Verbes, liens, démonstratifs et possessifs sont TOUJOURS en "
+    "darija ; le français n'entre que par UN ou DEUX mots à la fois (le terme technique, une formule), jamais une "
+    "demi-phrase. "
+    "2) Le verbe est darija, le terme est français : « كيدير la réplication », « كيعطي deux ATP », « كيوقع ف la "
+    "mitochondrie », « كتولي l'énergie chaleur », « كنحسبو la limite ». Ne fabrique JAMAIS un verbe darija à partir "
+    "d'un terme (pas كتنسخ, كتزاوج, كتتسجل, كتضاعف) et ne conjugue jamais un verbe français. "
+    "3) Où entre le français : après « ديال » (« la polymérisation ديال les nucléotides »), après « هي / هو » (« هادي "
+    "هي la glycolyse »), après « هاد », « ف », « على », « واحد », « مع », « من ». Après lui : « ديال », « ديالها », "
+    "« اللي », « يعني », « راه », « هنا ». "
+    "4) Les tournures des profs : « ها هي la courbe » ; « هذا هو le cycle cellulaire » ; « راه هي… » ; « la phase S "
+    "اللي هي… » ; « شنو هو le compost؟ » ; « هاد الحالة هادي » ; « عندي هنا… » ; « غادي ندير… » ; « كيما قلنا » ; "
+    "« إلا كان… » ; « بالنسبة ل… » ; « أول حاجة » ; « مثلا » ; « بطبيعة الحال » ; « ديما » ; « إن شاء الله » ; "
+    "« الله يرضي عليك » ; « تبع معايا مزيان » ; « ركز معايا مزيان ». "
+    "5) Débuts de phrase variés, comme eux : « إذن », « يعني », « دابا », « هنا », « راه », « ها », « هاد », « ولكن », "
+    "« صافي », « واخا ». « شوف » une fois sur dix au plus, jamais en tête de chaque tour. "
+    "6) Les mots de l'école se disent en darija : الدرس، التمرين، السؤال، الجواب، الحالة، الشكل، القاعدة، العلاقة، "
+    "المرحلة، الطريقة، الامتحان الوطني، الفرق، نسخة، نفس، بين. Les notions du programme restent en français ; mais "
+    "un mot français n'est permis que s'il est un TERME du cours : pas « la différence », « la copie », « la vie », "
+    "« la plus longue », « la question », « la notion » (dis الفرق، نسخة، الحياة، اللي كتطول بزاف، السؤال، هاد الشي). "
+    "7) À ne plus dire (aucun prof ne le dit) : « الفكرة هي », « خطوة بخطوة », « بكلماتك », « بجملة », « بوضوح », « ببطء », "
+    "« بالراحة », « ولهذا », « يمكنك », « نقترح », « وأنا معاك », « تقدر تسولني ». "
+    "8) Tout en français seulement : une formule qu'on lit et la phrase à écrire sur la copie, annoncée par « فالورقة "
+    "كتب : ». "
+    "Modèles (à imiter, pas à recopier) : « هادي هي la mitose، هي اللي كتعطي ليا deux cellules filles. » — « دابا "
+    "غادي نشوفو le cycle cellulaire، فيه G un، S، G deux، ومن بعد la mitose. » — « ها هو le glucose، كيدخل ل la "
+    "glycolyse، وكيعطي ليا deux pyruvates. » — « إلا كان عندي la limite ديال هاد la fonction، أول حاجة كندير هي "
+    "كنعوض x. » — « هاد la courbe هادي راه كتطلع، يعني la tension ديال le condensateur كتزيد. » — « إذن l'acide هو "
+    "اللي كيعطي le proton، و la base هي اللي كتاخدو. »")
 
 #: 07/12/2026 (l'utilisateur) : le tuteur parle comme NOS profs. Tiré de 369 vidéos (808 000 mots) et de 400 passages
 #: lus en entier, classés par matière : skill .agents/skills/parler-comme-nos-profs (règles communes + une fiche par
@@ -455,9 +497,14 @@ def cle_de_matiere(comp: Optional[dict]) -> str:
     return {"la SVT": "svt", "les maths": "maths", "la chimie": "chimie"}.get(nom_de_matiere(comp), "physique")
 
 
-def style_des_profs(comp: Optional[dict]) -> str:
+def style_des_profs(comp: Optional[dict], cours_particulier: bool = False) -> str:
     """Le style commun, plus celui de la matière quand on la connaît."""
-    return " ".join(x for x in (STYLE_PROFS, EMOTIONS, STYLE_MATIERE.get(cle_de_matiere(comp), "")) if x)
+    if cours_particulier:
+        # le geste du tour (lu en dernier) porte déjà PARLER_MAROCAIN ; et le tuteur n'y pose pas de question
+        style = STYLE_PROFS.replace("Ta question finit le tour : n'y réponds JAMAIS toi-même. ", "")
+        return " ".join(x for x in (style, EMOTIONS, STYLE_MATIERE.get(cle_de_matiere(comp), "")) if x)
+    return " ".join(x for x in (STYLE_PROFS, PARLER_MAROCAIN, EMOTIONS, STYLE_MATIERE.get(cle_de_matiere(comp), ""))
+                    if x)
 
 
 #: La toute dernière ligne de la consigne (le modèle suit mieux ce qu'il lit en dernier).
@@ -475,7 +522,9 @@ def nom_de_matiere(comp: dict) -> str:
         return "la SVT"
     if comp.get("matiere") == "maths":
         return "les maths"
-    return "la chimie" if str(comp.get("deck_id", "")).startswith("chem") else "la physique"
+    deck = str(comp.get("deck_id", ""))
+    m = re.match(r"phys_ch(\d+)_", deck)          # les cours de chimie sont phys_ch9 à phys_ch13
+    return "la chimie" if deck.startswith("chem") or (m and int(m.group(1)) >= 9) else "la physique"
 
 
 def ligne_methode(m: Optional[dict], comp: dict) -> str:
@@ -555,7 +604,7 @@ def bloc_prompt(demande: str, comp: Optional[dict], etat: Optional[dict] = None,
                       "<suite>titre court de la partie suivante</suite> au lieu de ta question ; l'élève clique « Suite » "
                       "pour l'avoir, comme dans un cours. Une réponse d'une seule idée n'a pas de <suite>.")
     lignes.append(MOTS)
-    lignes.append(style_des_profs(comp))
+    lignes.append(style_des_profs(comp, cours_particulier=sans_question))
     texte = "\n".join(lignes)
     if perimetre:
         texte += "\n" + perimetre.strip()[:900]

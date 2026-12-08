@@ -1182,6 +1182,95 @@ def _ici_en_darija(text: str) -> str:
     return _PROPOSITION_RE.sub(prop, text)
 
 
+_ETATS = re.compile(r"\s*\((?:aq|l|s|g)\)")
+_DFRAC = re.compile(r"\\[dt]frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}")
+_TEND = re.compile(r"(?<=[A-Za-z0-9)])\s*(?:→|\\to\b|\\rightarrow\b)\s*(?=[+\-−]?\s*(?:∞|\\infty|\d|[a-z]\b|l['’]infini))")
+_INDICE = re.compile(r"(?<![A-Za-z0-9_^{\\])([A-Za-z])(\d{1,4})(?![A-Za-z0-9,.]\d|[A-Za-z0-9])")
+_CONCENTRATION = re.compile(r"\[([A-Za-z][A-Za-z0-9₀-₉⁺⁻+\-]{0,14})\]")
+
+
+def _formules_pour_la_voix(text: str) -> str:
+    r"""(08/12/2026, séances simulées : « vérifier aussi les phrases envoyées ») Ce que la voix recevait sans pouvoir
+    le lire : « \dfrac{1}{2} » dit « un deux », « AH(aq) » dit « A H de aq », « x0 », « u2021 », « ⇌ », « · », « x → +∞ »
+    dit « x donne plus l'infini ». Ici, avant toutes les autres règles."""
+    if chr(92) not in text and not re.search(r"[→⇌·X[(⁻⁺½₀-₉ₙₚⁿᵖ⁰-⁹¹²³*#|↦₍_^]|[A-Za-z]Xd|Xd[a-z]|[ء-ي]Xd".replace(
+            "X", chr(92)), text):
+        return text
+    if "**" in text or "__" in text or "#" in text:                 # le gras du markdown se lisait « fois fois »
+        text = re.sub(r"X*X*|__".replace("X", chr(92)), "", text)
+        text = re.sub(r"^#+Xs*".replace("X", chr(92)), "", text, flags=re.M)
+    text = re.sub(r"t½|t₁/₂|t_?X{?1/2X}?".replace("X", chr(92)), "t un demi", text)   # la demi-vie, le temps de demi-réaction
+    text = re.sub(r"XblnXs*(?=Xd)".replace("X", chr(92)), "ln ", text)                 # « ln2 » : le 2 se dit
+    text = re.sub(r"X|([^|Xn]{1,14})X|".replace("X", chr(92)), r" valeur absolue de X1 ".replace("X", chr(92)), text)
+    text = text.replace("↦", " donne ")
+    # u₀, xₙ, uₚ·qⁿ⁻ᵖ : indices et exposants en lettres de l'écriture des suites
+    text = re.sub(r"(?<=[a-z])([₀₁₂₃₄₅₆₇₈₉]+)", lambda m: m.group(1).translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")),
+                  text)
+    text = text.replace("ₙ₊₁", " indice n plus un").replace("ₙ", " indice n").replace("ₚ", " indice p")
+    text = re.sub(r"([ⁿᵖ⁻⁺¹²³⁰]*[ⁿᵖ][ⁿᵖ⁻⁺¹²³⁰]*)", lambda m: " puissance " + m.group(1).translate(
+        str.maketrans({"ⁿ": " n ", "ᵖ": " p ", "⁻": " moins ", "⁺": " plus ", "¹": " un ", "²": " deux ", "³": " trois ",
+                       "⁰": " zéro "})).strip() + " ", text)
+    # un noyau ²⁰⁸₈₂Pb : « Pb deux cent huit » (le nombre de masse, comme le disent les profs)
+    text = re.sub(r"([⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})\s*[₀₁₂₃₄₅₆₇₈₉]{0,3}\s*([A-Z][a-z]?)(?![a-z])",
+                  lambda m: f"{m.group(2)} {m.group(1).translate(str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹', '0123456789'))}", text)
+    # « 3x », « 2q », « 2i » : un nombre devant une variable se lit « trois x » (pas les unités : 2s, 5V, 3m)
+    text = re.sub(r"(?<![\w.,])(\d+)(?=[xyznqiabkpλ](?![a-zA-Z]))", r"\1 ", text)
+    # une lettre arabe collée à un nombre : « ل63 % » → « ل 63 % »
+    text = re.sub(r"(?<=[\u0621-\u064A])(?=\d)", " ", text)
+    # « bêta ⁻ » : l'exposant seul se dit
+    text = re.sub(r"(?<=\s)⁻", "moins", text)
+
+    # la charge d'un ion écrite en LaTeX (Cu^{2+}, I^-) : comme en exposant Unicode, que les règles suivantes lisent
+    # (« cuivre deux plus »), et non « cuivre puissance deux plus » ; une exponentielle (e^{-t/τ}) n'est pas touchée
+    def _charge(m: re.Match[str]) -> str:
+        return m.group(1).translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")) + ("⁺" if m.group(2) == "+" else "⁻")
+    text = re.sub(r"@^@{@s*(@d*)@s*([+@-−])@s*@}|@^(@d*)([+@-−])(?![A-Za-z0-9λτ{@@])".replace("@", chr(92)),
+                  lambda m: _charge(m) if m.group(2) else
+                  m.group(3).translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")) + ("⁺" if m.group(4) == "+" else "⁻"), text)
+
+    # « 2e⁻ » se lisait « deuxième » : ce sont deux électrons
+    def _electrons(m: re.Match[str]) -> str:
+        n = int(m.group(1) or 1)
+        try:
+            from num2words import num2words
+            mot = num2words(n, lang="fr")
+        except Exception:  # noqa: BLE001
+            mot = str(n)
+        return f" {mot} électron{'s' if n > 1 else ''} "
+    text = re.sub(r"(?<![A-Za-z])(@d*)@s*e@s*⁻(?![⁰¹²³⁴⁵⁶⁷⁸⁹])".replace("@", chr(92)), _electrons, text)
+    text = re.sub(r"(?<=[A-Za-z₀-₉)])⁻(?![⁰¹²³⁴⁵⁶⁷⁸⁹])", " moins ", text)        # I⁻, HO⁻ : « I moins »
+    text = _DFRAC.sub(r"\\frac{\1}{\2}", text)                     # \dfrac, \tfrac : lus comme \frac (« … sur … »)
+    # (08/12/2026, l'utilisateur : « il ne sait pas lire (aq) et (s) ; voir comment les profs les disent ») Mesuré sur
+    # les 2 135 extraits de chimie et de physique des profs : ils ne disent JAMAIS l'état en lisant une équation
+    # (« aq » : 0 fois ; « solide » seulement comme nom). L'état reste écrit au tableau, la voix ne le lit pas —
+    # qu'il soit entre parenthèses, en indice LaTeX (Cu_{(s)}, I_{2(aq)}) ou en indice Unicode.
+    text = re.sub(r"_@{@s*(@d+)@s*@(?(?:aq|l|s|g)@)?@s*@}".replace("@", chr(92)), r"_{@1}".replace("@", chr(92)), text)
+    text = re.sub(r"_@{@s*@(?(?:aq|l|s|g)@)?@s*@}|_@((?:aq|l|s|g)@)".replace("@", chr(92)), "", text)
+    text = re.sub(r"@@(?:text|mathrm|textrm)@s*@{@s*@((?:aq|l|s|g)@)@s*@}".replace("@", chr(92)), "", text)
+    text = re.sub(r"₍(?:aq|l|s|g)₎", "", text)
+    text = _ETATS.sub("", text)                                     # (aq), (l), (s), (g) ne se disent pas
+    text = text.replace("⇌", " double flèche ").replace("\\rightleftharpoons", " double flèche ")
+    text = _TEND.sub(" tend vers ", text)                           # une limite : « x tend vers plus l'infini »
+    text = _CONCENTRATION.sub(r" concentration de \1 ", text)       # [H₃O⁺]
+    text = re.sub(r"(?<=concentration de )(\S+)\s*\^\s*\{?([a-z0-9])\}?", r"\1 puissance \2", text)   # [C]^c
+    text = re.sub(r"(?<=[A-Za-z0-9)\]}])\s*·\s*(?=[A-Za-z0-9(\[\\])", " fois ", text)
+    text = re.sub(r"(?<=[)\]])\s*/\s*(?=[(\[])", " sur ", text)
+
+    def indice(m: re.Match[str]) -> str:
+        lettre, n = m.group(1), m.group(2)
+        if lettre in "HCONSPKI" and len(n) == 1 and lettre.isupper():
+            return m.group(0)                                       # un atome et son nombre : la règle des formules le lit
+        try:
+            from num2words import num2words
+            return f"{lettre} {num2words(int(n), lang='fr')}"
+        except Exception:  # noqa: BLE001
+            return m.group(0)
+    text = _INDICE.sub(indice, text)                                # x0, u0, u2021, t1 → « x zéro », « u deux mille vingt et un »
+    text = re.sub(r"(?<=\s)⁻(?=\W|$)", "moins", text)
+    text = re.sub(r"(?<=\s)⁺(?=\W|$)", "plus", text)
+    return re.sub(r"[ \t]{2,}", " ", text)
+
+
 def normalize_for_speech(text: str, language: str = "fr") -> str:
     """Return a speakable copy of ``text`` for Academy and cloud TTS engines."""
     if not text:
@@ -1189,6 +1278,7 @@ def normalize_for_speech(text: str, language: str = "fr") -> str:
     # NFC keeps semantic superscripts (10⁻³, m/s²) intact. NFKC would flatten
     # them into ambiguous plain characters before we can identify a power.
     text = unicodedata.normalize("NFC", text)
+    text = _formules_pour_la_voix(text)
     lang = _speech_language(language, text)
     # The Arabic/Darija voice can be unreliable for school numbers, units and
     # symbolic rules. Keep surrounding Arabic words when needed, but make

@@ -28,7 +28,7 @@ import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Iterable, Optional
 
 from app.services.prerequis import _matiere
 
@@ -175,6 +175,34 @@ def detecter(texte: str, subject: str, chapitre: Optional[str], carte: Optional[
         # les accents combinants) : lisible, suffisant pour juger.
         detections.append(Detection(t.terme, normalise[debut:fin].strip(), t.dire_plutot, t.chapitre or chapitre or ""))
     return detections
+
+
+def detecter_partout(texte: str, carte: Optional[dict] = None, sauf=()) -> list[Detection]:
+    """(08/12/2026) Les termes hors programme d'une demande, toutes matières et tous chapitres confondus — pour une
+    question qui ne tombe sur aucun cours (« les purines », « la relativité restreinte »). Le passage reconnu est
+    excusé s'il est écrit dans nos cours (`sauf` : leurs textes normalisés, ou {matière : textes}) : « la matrice »
+    de la mitochondrie est enseignée en SVT, même si « matrice » est hors programme en maths."""
+    carte = carte or charger()
+    normalise = _normaliser(texte or "")
+    if not normalise.strip():
+        return []
+    cours = [t for v in sauf.values() for t in v] if isinstance(sauf, dict) else list(sauf)
+    vus, out = set(), []
+    for bloc in carte.values():
+        termes = list(bloc.get("generiques", ()))
+        for f in bloc.get("fiches", {}).values():
+            termes += list(f.termes_hors_programme)
+        for t in termes:
+            m = t.motif.search(normalise)
+            if not m or t.terme in vus:
+                continue
+            passage = m.group(0).strip()
+            if passage and any(re.search(rf"(?<![a-z]){re.escape(passage)}(?![a-z])", c) for c in cours):
+                continue
+            vus.add(t.terme)
+            out.append(Detection(t.terme, normalise[max(0, m.start() - 40):m.end() + 40].strip(), t.dire_plutot,
+                                 t.chapitre or ""))
+    return out
 
 
 def journaliser(detections: list[Detection], *, subject: str, chapitre: Optional[str], student_id: str = "",

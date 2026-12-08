@@ -55,7 +55,12 @@ def _parse_pct(s: str) -> float:
 class StudyPlanService:
     def __init__(self):
         self.supabase = get_supabase_admin()
-        self.exam_date = date(2026, 6, 4)  # BAC exam date
+        # 08/12/2026 : la date figée (4 juin 2026) était passée — « J-0 avant le BAC » à chaque accueil, et le tuteur
+        # disait « الباك اليوم ». Le prochain national, début juin.
+        aujourd_hui = date.today()
+        self.exam_date = date(aujourd_hui.year, 6, 4)
+        if self.exam_date < aujourd_hui:
+            self.exam_date = date(aujourd_hui.year + 1, 6, 4)
         
     def calculate_days_until_exam(self) -> int:
         """Calculate days remaining until exam"""

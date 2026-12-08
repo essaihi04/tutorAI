@@ -47,14 +47,37 @@ def test_explication_sans_question_et_qcm_du_cours():
     ds = ec.diapos_du_cours("phys_ch6_dipole_RC")
     avec = next(d for d in ds if d["qcm"])
     txt = ec.bloc_explication(avec, ec.suivante(avec), qcm=True)
-    assert "AUCUNE question" in txt and "<reponse_tableau>" in txt and avec["qcm"]["options"][0] in txt
+    assert "AUCUNE question" in txt and "La séance pose elle-même le QCM" in txt
     sans = next(d for d in ds if not d["qcm"] and ec.suivante(d))
     txt = ec.bloc_explication(sans, ec.suivante(sans))
-    assert "نكملو" in txt and "<reponse_tableau>{" not in txt
+    assert "La séance ajoute elle-même la phrase de fin" in txt
     q = avec["qcm"]
     assert ec.verdict_qcm(q, q["options"][q["correct"]]) is True
     assert ec.verdict_qcm(q, q["options"][(q["correct"] + 1) % len(q["options"])]) is False
     assert ec.verdict_qcm(q, "ما عرفتش") is None
+    # la phrase de fin est celle de la séance : le QCM de la diapositive, sinon la suite du plan
+    assert ec.fin_du_tour("explique", avec, ec.suivante(avec), q).rstrip().endswith(("?", "؟"))
+    assert ec.fin_du_tour("explique", sans, {"titre": "Réduit ou oxydé ?"}, None) == "نكملو ل Réduit ou oxydé؟"
+    assert ec.fin_du_tour("retour_exercice", None, None, None) == "واضح دابا؟"
+
+
+def test_la_seance_tient_la_fin_du_tour():
+    """47 tours simulés (08/12/2026) : le modèle finissait une fois sur trois par sa propre question."""
+    import asyncio
+
+    async def flux():
+        t = ("<eval>aucune</eval>\nهادي هي la mitose. واش فهمتي؟ دابا كتقسم الخلية، x = 2.5 mol. جرب تحسب بنفسك؟ "
+             "إذن كتعطي deux cellules. <ui>{\"a\":1}</ui> نكملو ل شي حاجة؟")
+        for i in range(0, len(t), 7):
+            yield t[i:i + 7]
+
+    async def lire(n=ec.PHRASES_MAX):
+        return "".join([m async for m in ec.tenir_la_fin(flux(), "نكملو ل Le cycle cellulaire؟", n)])
+    out = asyncio.run(lire())
+    assert out.count("؟") == 1 and out.endswith("نكملو ل Le cycle cellulaire؟") and "<ui>" not in out
+    assert "x = 2.5 mol." in out and "<eval>aucune</eval>" in out
+    court = asyncio.run(lire(1))
+    assert "دابا كتقسم" not in court and court.endswith("نكملو ل Le cycle cellulaire؟")
 
 
 def _faux(monkeypatch, exercice=None):
@@ -63,7 +86,8 @@ def _faux(monkeypatch, exercice=None):
     monkeypatch.setattr(suivi_acquis, "enregistrer", lambda sid, ev: ecrits.append(ev))
     h = types.SimpleNamespace(student_id="t", session_mode="libre", _plan_fermees=set())
     for nom in ("_diapos_faites_lues", "_marquer_faite", "_avancer_d_une_etape", "_etape_du_cours", "_noter_qcm_pose",
-                "_une_seule_figure_ce_tour", "_avancer_le_plan", "_reprise_de_l_exercice"):
+                "_une_seule_figure_ce_tour", "_avancer_le_plan", "_reprise_de_l_exercice",
+                "_demande_hors_programme"):
         setattr(h, nom, types.MethodType(getattr(sh.SessionHandler, nom), h))
     h._envoyer_plan_du_cours = lambda comp: None
     h._exercice_jamais_ouvert = lambda notion: exercice
@@ -112,13 +136,14 @@ def test_fin_de_notion_exercice_jamais_ouvert(monkeypatch):
     k = next(i for i in range(len(ds) - 1) if ds[i]["competence"] and ds[i + 1]["competence"]
              and ds[i]["competence"] != ds[i + 1]["competence"])
     h._diapo = ds[k]
+    h._diapos_faites = {x["id"] for x in ds if x["competence"] == ds[k]["competence"] and x["id"] != ds[k]["id"]}
     notion = ec.competence_de(ds[k])
     assert h._etape_du_cours(notion, "واخا")["id"] == notion["id"]
     assert h._tour_etape == "propose_exercice" and "ex_test" not in h._bloc_etape and "Exercice test" in h._bloc_etape
     assert h._plan_fermees and h._diapo["id"] == ds[k + 1]["id"] and h._figure_etape == ""
     garde = dict(h._exercice_propose)
     h._etape_du_cours(notion, ec.CHOIX_EXERCICE[0])
-    assert h._tour_etape == "ouvre_exercice" and h._exercice_a_ouvrir["id"] == "ex_test" and "ex_test" in h._bloc_etape
+    assert h._tour_etape == "ouvre_exercice" and h._exercice_a_ouvrir["id"] == "ex_test" and "l'exercice" in h._replique_fixe
     # il préfère continuer : la diapositive qui attendait s'explique, sans en sauter une
     h._exercice_propose = garde
     h._etape_du_cours(notion, ec.CHOIX_EXERCICE[1])

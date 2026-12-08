@@ -144,6 +144,35 @@ def _court(label: str, n: int = 70) -> str:
     return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
 
 
+def salut(prenom: str, s: Optional[dict]) -> str:
+    """(08/12/2026, l'utilisateur : « bien formuler l'accueil du tuteur ») L'accueil du mode libre, dit tel quel, sans
+    le modèle : le salut, UN souvenir vrai tiré du suivi de l'élève, et la porte ouverte à sa question.
+
+    L'accueil écrit par le modèle inventait (« الباك اليوم », « 16 ساعة و81 دقيقة »), cassait des mots (« فالمعاث »),
+    envoyait des emojis à la voix et changeait d'une séance à l'autre. Celui-ci ne dit que ce qui est dans le suivi."""
+    p = (prenom or "").strip()
+    bonjour = f"السلام {p}، مرحبا بيك." if p and p not in ("mon ami", "l'étudiant") else "السلام، مرحبا بيك."
+    s = s or {}
+    reprendre, rappels, suite = s.get("a_reprendre") or [], s.get("rappels") or [], s.get("suite")
+    jours = s.get("derniere_activite")
+    absence = " شحال هادي ما شفناك، مزيان اللي رجعتي." if jours and jours >= 4 else ""
+    if reprendre:
+        r = reprendre[0]
+        return (f"{bonjour}{absence} المرة اللي فاتت بقات ليك شوية ديال الصعوبة ف « {_court(r['label'], 60)} ». نشوفوها "
+                "دقيقة، ولا عندك شي سؤال آخر؟")
+    if rappels:
+        r = rappels[0]
+        return (f"{bonjour}{absence} عندي ليك سؤال صغير باش ما تنساش « {_court(r['competence'], 60)} ». نبداو بيه، ولا "
+                "عندك شي سؤال آخر؟")
+    if suite:
+        if suite.get("meme"):
+            return (f"{bonjour}{absence} المرة اللي فاتت بدينا « {_court(suite['vu'], 60)} » وما كملناهاش. نكملوها، ولا "
+                    "عندك شي سؤال آخر؟")
+        return (f"{bonjour}{absence} المرة اللي فاتت سالينا « {_court(suite['vu'], 60)} ». نكملو ب « "
+                f"{_court(suite['comp']['label'], 60)} »، ولا عندك شي سؤال آخر؟")
+    return f"{bonjour}{absence} سولني على أي حاجة ف الدروس ديالك، وأنا نشرحها ليك. شنو بغيتي نراجعو اليوم؟"
+
+
 def bloc_ouverture(s: Optional[dict]) -> str:
     """La consigne du salut : UN souvenir précis, proposé en une phrase ; l'élève choisit (jamais imposé)."""
     if not s:

@@ -36,4 +36,7 @@ def test_une_question_une_diapositive_une_figure(banc):
     assert "ÉTAPE DU COURS" in prompt and "AUCUNE question" in prompt
     # prod, 08/12 : le dernier bloc de la consigne disait encore « termine toujours par cette question »
     assert "Termine toujours par cette question" not in prompt and "question d'accroche" not in prompt
-    assert prompt.rstrip().split("[MESSAGE]")[0].rstrip().endswith("la réponse à écrire.")
+    # la consigne est courte (plus de protocole du tableau ni de liste de schémas) et finit par le bloc du tour
+    consigne = prompt.split("[MESSAGE]")[0].rstrip()
+    assert len(consigne) < 30000 and "PROTOCOLE_UI" not in consigne and "══ CE TOUR ══" in consigne
+    assert consigne.endswith("rien après elle.") or "FIN DU TOUR" in consigne[-900:]

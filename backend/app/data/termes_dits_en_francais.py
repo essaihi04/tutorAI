@@ -467,10 +467,24 @@ _MOTS_SIMPLES_DU_CHAT: dict[str, str] = {
 #: Ce que lit `speech_normalizer`. Les deux critères se rejoignent ici, mais
 #: restent séparés au-dessus : on n'ajoute pas une entrée dans la première
 #: table sans l'avoir mesurée absente du corpus.
+#: (08/12/2026) Ces mots RESTENT en darija dans la voix. 115 tours de séances simulées relus par matière : la voix
+#: disait « dans la feuille كتب », « كل un منهم », « بحال un كيخلط », « le résultat هي », « la recharge كيبقى » (le cours
+#: dit « la charge »). Or nos profs les disent en darija (القاعدة 1 097 fois, الحالة 1 722, التمرين 716 dans le jeu
+#: d'entraînement de la voix) : elle les connaît, et l'élève doit entendre ce qu'il lit. « واحد » est presque toujours
+#: l'article ou le pronom (« كل واحد », « واحد la courbe ») : un nombre à dire en français est déjà écrit en français.
+GARDES_EN_DARIJA: frozenset[str] = frozenset({
+    "التمرين", "تمرين", "المثال", "مثال", "التعريف", "تعريف", "الجواب", "جواب", "الإجابة", "إجابة", "السؤال", "سؤال",
+    "الطريقة", "طريقة", "الخطوة", "خطوة", "خطوة بخطوة", "الورقة", "ورقة", "الفكرة", "فكرة", "المشكل", "المشكلة",
+    "المعلومة", "المعلومات", "القاعدة", "القواعد", "النتيجة", "السبورة", "الآن", "واحد",
+    "شحن", "الشحن", "كيتشحن", "كيشحن", "تشحن", "النصف",
+})
+
 TERMES_DITS_EN_FRANCAIS: dict[str, str] = {
-    **_ABSENTS_DU_CORPUS,
-    **_LOIS_ET_EXPRESSIONS,
-    **_MOTS_SIMPLES_DU_CHAT,
+    k: v for k, v in {
+        **_ABSENTS_DU_CORPUS,
+        **_LOIS_ET_EXPRESSIONS,
+        **_MOTS_SIMPLES_DU_CHAT,
+    }.items() if k not in GARDES_EN_DARIJA
 }
 
 #: Les SEULES formes que le normaliseur a le droit de reconnaître SANS leur

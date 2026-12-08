@@ -218,6 +218,12 @@ def _strip_markdown_line(line: str) -> str:
     return _strip_markdown_inline(line)
 
 
+async def _dire_tel_quel(texte: str):
+    """Une réplique écrite d'avance, rendue par morceaux comme le ferait le modèle."""
+    for i in range(0, len(texte), 24):
+        yield texte[i:i + 24]
+
+
 class _StreamTagFilter:
     """Ne laisse passer vers le chat que le texte SITUÉ HORS des balises.
 
@@ -2678,13 +2684,34 @@ class SessionHandler:
         """Mode libre : ce que le tuteur doit savoir avant de répondre (services/fiche_libre.py)."""
         self._sujet_change = False
         self._profil_seulement = None
+        # l'état de l'étape du cours vaut pour CE tour seulement (toute sortie anticipée plus bas le laisse vide)
+        self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
+        apres_hors_programme, self._hors_programme_avant = getattr(self, "_hors_programme_avant", False), False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
+            from app.services import banque_exercices as _bx
             # la question d'examen affichée d'abord : son explication préparée nourrit la demande à rapprocher
             comp_examen = self._competence_de_l_examen()
             demande = self._demande_a_rapprocher()
             if not demande.strip():
                 return ""
+            dit_a_ce_tour = getattr(self, "_dernier_texte_libre", "") or demande
+            if self.session_mode == "libre" and not comp_examen:
+                from app.services import enchainement_cours
+                if ((fiche_libre.nouvelle_question(dit_a_ce_tour) or fiche_libre.formule_comme_une_demande(dit_a_ce_tour))
+                        and self._hors_programme_partout(dit_a_ce_tour)):
+                    # 08/12/2026 (séances simulées) : « شرح ليا les purines » ne tombait sur aucun cours, et le modèle
+                    # l'enseignait ; « les matrices » ouvrait la matrice de la mitochondrie
+                    self._tour_etape = "hors_programme"
+                    self._replique_fixe = enchainement_cours.replique_hors_programme()
+                    self._hors_programme_avant = True
+                    return ""
+                if apres_hors_programme and enchainement_cours.accepte_la_suite(dit_a_ce_tour):
+                    # « واخا » après « ce n'est pas au programme » : on lui demande quel cours, on n'en choisit pas un
+                    self._tour_etape = "hors_programme"
+                    self._replique_fixe = enchainement_cours.replique_quel_cours()
+                    self._hors_programme_avant = True
+                    return ""
             dernier_prof = next((m.get("content", "") for m in reversed(self.conversation_history or [])
                                  if isinstance(m, dict) and m.get("role") == "assistant"), "")
             contexte = str(dernier_prof)[:600]
@@ -2825,9 +2852,11 @@ class SessionHandler:
                 comp = comp_examen
                 _safe_log(f"[Préparation] question d'examen affichée : {comp['deck_id']} / {comp['id']}")
                 self._memoire().deck_vue = str(comp.get("deck_id") or "")
-            self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
             if (comp and not comp_examen and self.session_mode == "libre" and not sans_cours
-                    and not self._plan_a_envoyer and not getattr(self, "_profil_seulement", None)):
+                    and not self._plan_a_envoyer and not getattr(self, "_profil_seulement", None)
+                    and not getattr(self, "_photo_ce_tour", False)
+                    # « j'ai fermé l'exercice », « il ne s'est pas ouvert » : la consigne des exercices répond, pas une étape
+                    and not (getattr(self, "_exercice_ouvert", None) and _bx.fermeture(demande))):
                 # 08/12/2026 (l'utilisateur) : le cours particulier — la diapositive du mode cours qui répond à sa
                 # question, sans question orale, puis la suite du plan. Pas pendant le plan d'une matière ni une
                 # simple proposition du profil (prod : la figure d'un autre cours s'ouvrait sous une autre parole).
@@ -2854,6 +2883,7 @@ class SessionHandler:
                         comp["matiere"], "Chimie" if str(comp["deck_id"]).startswith("chem") else "Physique")
                     chapitre = prerequis.trouver_chapitre(nom, f"{comp['deck_titre']} {comp['chapitre_cadre']}")
                     perimetre_txt = perimetre.bloc_prompt(nom, chapitre) if chapitre else ""
+                    self._perimetre_du_tour = (nom, chapitre)
                 except Exception:  # noqa: BLE001
                     perimetre_txt = ""
             _safe_log(f"[Préparation] {comp['deck_id'] + ' / ' + comp['id'] if comp else 'aucune compétence'}"
@@ -2867,8 +2897,6 @@ class SessionHandler:
                 if plan_txt:
                     bloc += "\n" + plan_txt
                 bloc += self._noter_notion_et_rappeler(comp)
-                if self._bloc_etape:
-                    bloc += "\n" + self._bloc_etape
                 posees = getattr(self, "_questions_posees", [])[-12:]
                 if posees:
                     bloc += ("\n## QUESTIONS DÉJÀ POSÉES CETTE SÉANCE — ne repose JAMAIS l'une d'elles, ni une variante "
@@ -3049,17 +3077,18 @@ class SessionHandler:
             from app.services import plan_du_cours, seances_libres, suivi_acquis
             cle = plan_du_cours.cle(comp)
             notees = self.__dict__.setdefault("_notions_notees", set())
+            rappeles = self.__dict__.setdefault("_cours_rappeles", set())
+            deck = str(comp.get("deck_id") or "")
+            a_rappeler = bool(deck) and deck not in rappeles
+            avant = suivi_acquis.lire(str(self.student_id)) if a_rappeler else []
             if cle and cle not in notees:
                 notees.add(cle)
                 suivi_acquis.enregistrer(str(self.student_id), seances_libres.evenement_notion(comp))
-            rappeles = self.__dict__.setdefault("_cours_rappeles", set())
-            deck = str(comp.get("deck_id") or "")
-            if not deck or deck in rappeles:
+            if not a_rappeler:
                 return ""
             rappeles.add(deck)
             souvenir = seances_libres.derniere_sur_le_cours(
-                suivi_acquis.lire(str(self.student_id)), deck,
-                seances_libres.avant_cette_seance(_journal_de(self).debut))
+                avant, deck, seances_libres.avant_cette_seance(_journal_de(self).debut))
             if souvenir:
                 _safe_log(f"[Mémoire libre] rappel de la dernière séance sur {deck} ({souvenir['jour']}) : "
                           f"{souvenir['labels']}")
@@ -3195,7 +3224,33 @@ class SessionHandler:
         d = getattr(self, "_diapo", None)
         return tour != "explique" or bool(d and d.get("figure"))
 
-    def _exercice_jamais_ouvert(self, notion: Optional[dict]) -> Optional[dict]:
+    def _hors_programme_partout(self, demande: str) -> bool:
+        try:
+            from app.services import enchainement_cours, perimetre
+            d = perimetre.detecter_partout(demande, sauf=enchainement_cours.textes_des_cours())
+            if d:
+                _safe_log(f"[Cours] demande hors programme : « {demande[:60]} » ({d[0].terme})")
+            return bool(d)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] hors programme non vérifié : {ex}")
+            return False
+
+    def _demande_hors_programme(self, demande: str, comp: Optional[dict]) -> bool:
+        """La demande de l'élève nomme un terme hors programme de la matière et du chapitre de la notion."""
+        try:
+            from app.services import perimetre, prerequis
+            if not comp:
+                return False
+            m = re.match(r"phys_ch(\d+)_", str(comp.get("deck_id") or ""))
+            nom = {"svt": "SVT", "maths": "Mathématiques"}.get(
+                comp.get("matiere"), "Chimie" if (m and int(m.group(1)) >= 9) else "Physique")
+            chapitre = prerequis.trouver_chapitre(nom, f"{comp.get('deck_titre', '')} {comp.get('chapitre_cadre', '')}")
+            return bool(perimetre.detecter(demande, nom, chapitre))
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] hors programme non vérifié : {ex}")
+            return False
+
+    def _exercice_jamais_ouvert(self, notion: Optional[dict], national_d_abord: bool = False) -> Optional[dict]:
         """Un exercice de la banque sur la notion, jamais ouvert par cet élève ; sinon un exercice du national sur
         elle, pas encore travaillé ; sinon None (le tuteur n'invente rien)."""
         if not notion:
@@ -3206,20 +3261,30 @@ class SessionHandler:
             statuts = banque_exercices.statuts(str(self.student_id))
             mem = self._memoire()
             ouverts = {x["id"] for x in mem.exercices}
-            for it in banque_exercices.candidats(competence=cle, cours=str(notion.get("deck_id") or ""),
-                                                 deja_faits=statuts, n=8, deja_ouverts=ouverts):
-                jamais = (statuts.get(it["id"]) or {}).get("statut", "a_faire") == "a_faire"
-                if cle in it["competences"] and jamais and it["id"] not in ouverts:
-                    return {"id": it["id"], "titre": it["titre"]}
-            matiere = examens_cablage.matiere_du_deck(cle)
-            e = examens_cablage.au_national(str(notion.get("label") or ""), matiere)
-            if e:
+            def de_la_banque() -> Optional[dict]:
+                for it in banque_exercices.candidats(competence=cle, cours=str(notion.get("deck_id") or ""),
+                                                     deja_faits=statuts, n=8, deja_ouverts=ouverts):
+                    jamais = (statuts.get(it["id"]) or {}).get("statut", "a_faire") == "a_faire"
+                    if cle in it["competences"] and jamais and it["id"] not in ouverts:
+                        return {"id": it["id"], "titre": it["titre"]}
+                return None
+
+            def du_national() -> Optional[dict]:
+                matiere = examens_cablage.matiere_du_deck(cle)
+                e = examens_cablage.au_national(str(notion.get("label") or ""), matiere)
+                if not e or not examens_cablage.meme_chapitre(e, cle):
+                    return None       # (simulé : « l'état d'équilibre » ouvrait une électrolyse de 2016)
                 exam_id = str(e.get("exam_id") or "")
                 vus = list(mem.faites) + [str(x.get("cle") or "") for x in mem.examens]
-                if exam_id and not any(exam_id in v for v in vus):
-                    return {"id": exam_id, "national": True,
-                            "titre": f"{e.get('annee')} {e.get('session') or ''}".strip(),
-                            "requete": ", ".join(str(n) for n in (e.get("notions") or [])[:4])}
+                if not exam_id or any(exam_id in v for v in vus):
+                    return None
+                quand = f"{e.get('annee') or ''} {str(e.get('session') or '').lower()}".strip()
+                return {"id": exam_id, "national": True, "titre": quand,
+                        "requete": ", ".join(str(n) for n in (e.get("notions") or [])[:4]) + (f" | {quand}" if quand else "")}
+            for chercher in ((du_national, de_la_banque) if national_d_abord else (de_la_banque, du_national)):
+                trouve = chercher()
+                if trouve:
+                    return trouve
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Cours] exercice de fin de notion introuvable : {ex}")
         return None
@@ -3271,6 +3336,7 @@ class SessionHandler:
         un). « واخا » : la diapositive suivante du plan. Notion finie : un exercice jamais ouvert est proposé.
         Renvoie la compétence du tour ; prépare `_tour_etape`, `_bloc_etape`, `_figure_etape`."""
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
+        self._fin_du_tour = ""
         try:
             from app.services import enchainement_cours as ec, plan_du_cours
             faites = self._diapos_faites_lues()
@@ -3287,7 +3353,27 @@ class SessionHandler:
             if reprise:
                 self._tour_etape = "retour_exercice"
                 self._bloc_etape = reprise
+                self._fin_du_tour = ec.fin_du_tour("retour_exercice", d, None, None) if "Point à reprendre" in reprise else ""
                 return (ec.competence_de(d) if d else None) or comp
+
+            # 0 bis. il demande une notion hors programme : on le dit, sans l'enseigner
+            if nouvelle and self._demande_hors_programme(demande, comp):
+                self._tour_etape = "hors_programme"
+                self._replique_fixe = ec.replique_hors_programme()
+                _safe_log(f"[Cours] demande hors programme : « {demande[:60]} »")
+                return (ec.competence_de(d) if d else None) or comp
+
+            # 0 ter. il demande un exercice : il s'ouvre, sans explication à côté (« du bac » → un sujet du national)
+            if ec.veut_un_exercice(demande) and not propose:
+                notion = comp if (nouvelle or not d) else (ec.competence_de(d) or comp)
+                bac = ec.du_bac(demande)
+                ex = self._exercice_jamais_ouvert(notion, national_d_abord=bac)
+                if ex:
+                    self._tour_etape = "ouvre_exercice"
+                    self._replique_fixe = ec.replique_exercice_demande(ex, bac)
+                    self._exercice_a_ouvrir = ex
+                    _safe_log(f"[Cours] exercice demandé : {ex['id']} ({'national' if ex.get('national') else 'banque'})")
+                    return notion
 
             # 1. il répond au QCM de la diapositive : le verdict, puis la proposition de continuer
             if pose and d and pose["diapo"]["id"] == d["id"] and not nouvelle and not accepte:
@@ -3295,15 +3381,17 @@ class SessionHandler:
                 self._marquer_faite(d)
                 self._tour_etape = "retour_qcm"
                 self._bloc_etape = ec.bloc_retour_qcm(d, pose["qcm"], demande, juste, ec.suivante(d, faites))
+                self._fin_du_tour = ec.fin_du_tour("retour_qcm", d, ec.suivante(d, faites), None)
                 _safe_log(f"[Cours] réponse au QCM de {d['id']} : "
                           f"{'juste' if juste else 'fausse' if juste is False else 'à juger'}")
                 return ec.competence_de(d) or comp
 
             # 2. un exercice vient d'être proposé : il l'accepte, ou il continue le cours
-            en_attente = False
+            en_attente = bool(d) and getattr(self, "_diapo_en_attente", False) and not nouvelle and accepte
             if propose and not nouvelle:
                 if ec.veut_l_exercice(demande):
                     self._tour_etape = "ouvre_exercice"
+                    self._replique_fixe = ec.replique_ouvrir_exercice(propose)
                     self._exercice_a_ouvrir = propose
                     self._bloc_etape = ec.bloc_ouvrir_exercice(propose)
                     _safe_log(f"[Cours] exercice de fin de notion accepté : {propose['id']}")
@@ -3318,7 +3406,8 @@ class SessionHandler:
                 precedente = d
                 d = self._avancer_d_une_etape(precedente)          # « واخا », « كمل » : la suivante du plan
                 suite = True
-                if d is None or d["competence"] != precedente["competence"] or d["deck_id"] != precedente["deck_id"]:
+                if d is None or d["deck_id"] != precedente["deck_id"] or (
+                        d["competence"] != precedente["competence"] and ec.notion_finie(precedente, faites)):
                     notion = ec.competence_de(precedente)          # la notion est finie
                     if notion:
                         fermees.add(plan_du_cours.cle(notion))
@@ -3330,10 +3419,14 @@ class SessionHandler:
                         if ex:
                             deja.add(plan_du_cours.cle(notion))
                             self._exercice_propose = {**ex, "notion": notion}
+                            self._diapo_en_attente = True          # la suivante attend : pas encore expliquée
+                            self._replique_fixe = ec.replique_proposer_exercice(ex)
                             self._tour_etape = "propose_exercice"
                             self._bloc_etape = ec.bloc_proposer_exercice(notion, ex, d)
                             _safe_log(f"[Cours] notion finie : exercice proposé ({ex['id']})")
                             return notion
+            elif not meme_cours and d and not nouvelle and not accepte:
+                comp = ec.competence_de(d) or comp        # une réponse, un « nn » : on reste sur la diapositive
             elif not meme_cours:
                 d = ec.pour_la_demande(comp, demande) or ec.premiere_de_la_competence(comp, faites)
             elif nouvelle:
@@ -3344,6 +3437,7 @@ class SessionHandler:
                 return None
 
             # 4. il explique la diapositive
+            self._diapo_en_attente = False
             change = not avant or avant["id"] != d["id"] or en_attente
             self._tour_etape = "explique"
             if change:
@@ -3365,9 +3459,16 @@ class SessionHandler:
                           "AUTREMENT, plus simplement, sur la même figure.")
             else:
                 entree = "ENTRÉE : réponds d'abord à sa question en une phrase, puis la diapositive."
+            if pose and suite:
+                # il a dit « واخا » sans répondre au QCM : ce n'est pas une réponse fausse
+                bonne = pose["qcm"]["options"][pose["qcm"]["correct"]]
+                entree = ("ENTRÉE : il est passé à la suite sans répondre au QCM d'avant. Ce n'est PAS une erreur : ne dis "
+                          f"ni « لا » ni « ماشي هكا ». Donne la réponse en UNE phrase (« {bonne} »), puis explique la "
+                          "diapositive de ce tour.")
             qcm = bool(d.get("qcm")) and d["id"] not in self.__dict__.setdefault("_qcm_faits", set())
             self._qcm_du_tour = d["qcm"] if qcm else None
             self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm)
+            self._fin_du_tour = ec.fin_du_tour("explique", d, ec.suivante(d, faites), self._qcm_du_tour)
             return ec.competence_de(d) or comp
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Cours] étape introuvable : {ex}")
@@ -3786,6 +3887,9 @@ class SessionHandler:
                 for bloc in (preparation, *autres):
                     if bloc:
                         base_prompt = base_prompt + "\n\n" + bloc
+                # (08/12/2026) le cours particulier a sa consigne courte : la préparation du tour et les phrases des profs
+                self._prompt_court = ("\n\n".join(b for b in (preparation, autres[-1] if autres else "") if b)
+                                      if getattr(self, "_tour_etape", None) and not plan_du_tour else "")
                 from app.services.fiche_libre import RAPPEL_FINAL
                 from app.services.reponse_tableau import CONSIGNE as CONSIGNE_REPONSE
                 from app.services.plan_matiere import RAPPEL_FINAL as RAPPEL_PLAN
@@ -3955,6 +4059,7 @@ class SessionHandler:
             if self._message_coupe:
                 student_text = student_text[:MAX_MESSAGE_ELEVE].rsplit(" ", 1)[0]
             # 07/12/2026 : en mode libre, hors examen, l'image est la PHOTO d'un exercice (📷 de la barre du bas).
+            self._photo_ce_tour = bool(student_image)
             if student_image and self.session_mode == "libre" and not exam_context:
                 student_text = await self._photo_libre(student_text, student_image)
                 if student_text is None:
@@ -4913,6 +5018,7 @@ class SessionHandler:
         # Build system prompt based on mode, using live proficiency data
         if self.session_mode in ("libre", "explain"):
             system_prompt = self._build_session_system_prompt(user_query=rag_query, prof_ctx=prof_ctx)
+            self._socle_du_tour = system_prompt
         else:
             system_prompt = llm_service.build_system_prompt(
                 subject=ctx.get("subject", "Physique"),
@@ -5244,7 +5350,19 @@ RÈGLES:
             # 08/12/2026 (prod) : ce bloc, lu en DERNIER, disait « termine toujours par cette question » — le tuteur
             # interrogeait à chaque diapositive. Pendant une étape du cours, il est remplacé par le geste de l'étape.
             from app.services import enchainement_cours
-            geste = enchainement_cours.geste_du_tour(tour_etape)
+            geste = enchainement_cours.geste_du_tour(tour_etape, getattr(self, "_bloc_etape", ""))
+            socle, court = getattr(self, "_socle_du_tour", ""), getattr(self, "_prompt_court", "")
+            if court and socle and system_prompt.startswith(socle):
+                # 08/12/2026 (prod) : la consigne du mode libre pèse 186 000 caractères (protocole du tableau, 220
+                # schémas, moteurs visuels…) ; le modèle n'en suivait plus la fin — il interrogeait, écrivait un tableau,
+                # parlait d'un autre cours. Pendant une étape du cours rien de tout cela ne sert : la séance ouvre la
+                # figure. Le socle est remplacé par un rôle court ; ce qui a été ajouté après lui (sécurité, langue,
+                # miroir, périmètre) est gardé.
+                avant = len(system_prompt)
+                system_prompt = (enchainement_cours.role_court(self.session_context.get("student_name") or "")
+                                 + court + system_prompt[len(socle):])
+                _safe_log(f"[Cours] consigne courte du cours particulier : {len(system_prompt) + len(geste)} caractères "
+                          f"(au lieu de {avant + len(geste)})")
         system_prompt += geste
 
         decision = resource_decision_service.decide(
@@ -5336,12 +5454,34 @@ RÈGLES:
             t_llm = time.time()
             if getattr(self, "_t_entree", 0):
                 _safe_log(f"[Appel] LLM lancé à {int((t_llm - self._t_entree) * 1000)} ms de l'entrée de l'élève")
-            async for token in llm_service.chat_stream(
-                messages=self.conversation_history,
-                system_prompt=system_prompt,
-                max_tokens=max_tokens,
-                session_type=self.session_mode or "coaching",
-            ):
+            fixe, self._replique_fixe = getattr(self, "_replique_fixe", None), None
+            if fixe and self.session_mode == "libre" and getattr(self, "_tour_etape", None):
+                _safe_log(f"[Cours] réplique dite telle quelle, sans le modèle ({self._tour_etape})")
+                flux = _dire_tel_quel(fixe)
+            else:
+                etape_tenue = self.session_mode == "libre" and getattr(self, "_tour_etape", None) in (
+                    "explique", "retour_qcm", "retour_exercice")
+                # pendant une étape, les quatre derniers messages suffisent : le bloc du tour porte tout le reste, et un
+                # long historique faisait répéter la diapositive d'avant (11 tours sur 47 en SVT simulée)
+                flux = llm_service.chat_stream(
+                    messages=self.conversation_history[-4:] if etape_tenue else self.conversation_history,
+                    system_prompt=system_prompt,
+                    max_tokens=max_tokens,
+                    session_type=self.session_mode or "coaching",
+                )
+                if etape_tenue:
+                    # la séance retire les questions du modèle et ajoute la phrase de fin (QCM, « نكملو ل… ؟ »)
+                    from app.services import enchainement_cours, perimetre as _perimetre
+                    nom_p, chap_p = getattr(self, "_perimetre_du_tour", None) or ("", None)
+
+                    def _hors_cadre(phrase: str, _n=nom_p, _c=chap_p) -> bool:
+                        try:
+                            return bool(_n) and bool(_perimetre.detecter(phrase, _n, _c))
+                        except Exception:  # noqa: BLE001
+                            return False
+                    flux = enchainement_cours.tenir_la_fin(flux, getattr(self, "_fin_du_tour", "") or "",
+                                                           interdit=_hors_cadre)
+            async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
                 if clean:
@@ -6478,6 +6618,14 @@ RÈGLES :
                         "token": tail,
                     })
                 await self.websocket.send_json({"type": "ai_response_done"})
+            elif self.session_mode == "libre" and self.current_phase == "libre" and not self.is_resumed_session:
+                # 08/12/2026 (l'utilisateur) : l'accueil du mode libre est dit tel quel — court, vrai, sans invention
+                from app.services import memoire_libre
+                nom_complet = (self.session_context.get("student_name") or "").strip()
+                prenom = nom_complet.split()[0] if nom_complet and nom_complet != "l'étudiant" else ""
+                opening = memoire_libre.salut(prenom, self._souvenirs())
+                _safe_log("[Session Init] accueil du mode libre dit tel quel, sans le modèle")
+                await self._send_ai_response_text(opening)
             else:
                 opening = await self._generate_validated_ai_response(
                     messages=messages,
@@ -7309,6 +7457,15 @@ RÈGLES :
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         # 08/12/2026 : la réponse entière au journal (une ligne), pour vérifier la langue et le style de toute la séance
         _safe_log("[Réponse complète] " + re.sub(r"\s*\n\s*", " ⏎ ", ai_response or "")[:6000])
+        tour_etape = getattr(self, "_tour_etape", None) if self.session_mode == "libre" else None
+        if tour_etape and not exam_context:
+            from app.services import enchainement_cours
+            propre, retire, question = enchainement_cours.nettoyer_reponse(ai_response or "", tour_etape)
+            if retire:
+                _safe_log(f"[Cours][ALERTE] écrit en trop pendant l'étape ({tour_etape}), non exécuté : {', '.join(retire)}")
+            if question:
+                _safe_log(f"[Cours][ALERTE] question orale posée malgré la consigne ({tour_etape}) : « {question[:120]} »")
+            ai_response = propre
         banque_ouverte = False
         self._exercice_ouvert_ce_tour = False
         scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace
