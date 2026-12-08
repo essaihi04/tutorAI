@@ -55,6 +55,7 @@ from app.services import humanisation
 from app.services import tag_decoder
 from app.services import une_langue
 from app.services import fiche_libre as fiche_libre_mod
+from app.services import evolution_eleve
 from app.websockets.connection_manager import manager
 from app.supabase_client import get_supabase, get_supabase_admin
 
@@ -4293,6 +4294,17 @@ class SessionHandler:
                   f"à revoir : {bilan['a_revoir']}")
         await self.websocket.send_json({"type": "bilan_seance", "bilan": bilan, "vide": journal.vide})
 
+    def _bloc_evolution(self) -> str:
+        """(08/12/2026) Son évolution, dite au salut pour le motiver, avant les lacunes (services/evolution_eleve.py)."""
+        try:
+            from app.services import evolution_eleve, profil_eleve, suivi_acquis
+            e = evolution_eleve.evolution(suivi_acquis.lire(str(self.student_id)), profil_eleve.profil(str(self.student_id)))
+            _safe_log(f"[Mémoire libre] évolution au salut : {e}")
+            return evolution_eleve.bloc(e)
+        except Exception as exc:  # noqa: BLE001
+            _safe_log(f"[Mémoire libre] évolution non lue : {exc}")
+            return ""
+
     def _bloc_memoire_ouverture(self) -> str:
         """La consigne de mémoire du salut du mode libre (un souvenir précis, proposé)."""
         try:
@@ -5877,10 +5889,15 @@ But : l'élève observe et agit avant de lire l'explication."""
                     "application": f"Salue l'élève par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), en une phrase, écris OUVRIR_SIMULATION et laisse-le agir avant toute explication. Ne recopie pas la forme latine.",
                     "consolidation": f"Félicite l'élève par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), en une phrase, écris OUVRIR_SIMULATION puis demande une synthèse très courte. Ne recopie pas la forme latine.",
                     "libre": (
-                        f"Salue l'étudiant par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), "
-                        "et dis-lui qu'il peut poser n'importe quelle question sur ses matières ("
-                        + (", ".join(getattr(self, "allowed_subject_names", None) or []) or "les maths, la physique, la chimie, la SVT")
-                        + "). Ne recopie pas la forme latine. Sois bref, 1-2 phrases max, chaleureux et encourageant."
+                        f"Salue l'étudiant par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}). "
+                        "Ne recopie pas la forme latine. Dans cet ordre : (1) le salut ; (2) son évolution, pour le "
+                        "motiver (si elle est donnée plus bas) ; (3) ce qui reste à travailler (si c'est donné plus bas) ; "
+                        "sinon dis-lui qu'il peut poser n'importe quelle question sur "
+                        # 08/12/2026 (l'utilisateur) : la philosophie et l'anglais ne sont pas encore branchés : jamais cités
+                        + "، ".join(evolution_eleve.matieres_a_dire(getattr(self, "allowed_subject_names", None) or []))
+                        + ". Ne cite JAMAIS la philosophie ni l'anglais. 3 phrases courtes au plus, chaleureux et "
+                        "encourageant."
+                        + (self._bloc_evolution() if self.current_phase == "libre" else "")
                         + (self._bloc_memoire_ouverture() if self.current_phase == "libre" else "")
                     ),
                 }

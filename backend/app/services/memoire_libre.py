@@ -172,7 +172,7 @@ def bloc_ouverture(s: Optional[dict]) -> str:
         return ""
     absence = f" Il n'avait pas travaillé depuis {jours} jours : accueille-le sans reproche." if jours and jours >= 4 else ""
     return ("\n\n[MÉMOIRE DE L'ÉLÈVE] Comme un prof qui connaît son élève : " + souvenir + ", en UNE phrase après le "
-            "salut, puis laisse-le choisir — il peut aussi poser sa propre question. N'explique rien maintenant." + absence)
+            "salut et son évolution (c'est la partie « ce qui reste à travailler »), puis laisse-le choisir — il peut aussi poser sa propre question. N'explique rien maintenant." + absence)
 
 
 def suggestion_rappel(r: dict) -> dict:

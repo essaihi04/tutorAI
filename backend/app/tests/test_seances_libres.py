@@ -82,3 +82,27 @@ def test_etat_du_plan_pour_la_page():
     e = plan_du_cours.etat(p[1], {plan_du_cours.cle(p[0])})
     assert e["total"] == len(p) and e["faites"] == 1
     assert [n["etat"] for n in e["notions"][:2]] == ["faite", "en_cours"]
+
+
+# ── le salut : son évolution d'abord, puis les lacunes ; ni philosophie ni anglais (08/12/2026) ──────────────────
+
+def test_matieres_du_salut_sans_philosophie_ni_anglais():
+    from app.services import evolution_eleve
+    dites = evolution_eleve.matieres_a_dire(["Physique", "Chimie", "SVT", "Mathématiques", "Anglais", "Philosophie"])
+    assert dites == ["les maths", "la physique", "la chimie", "la SVT"]
+    assert evolution_eleve.matieres_a_dire(["SVT", "Anglais"]) == ["la SVT"]
+
+
+def test_evolution_au_salut():
+    from app.services import evolution_eleve
+    evs = _deux_jours_avant()
+    profil = {"global": {"minutes": 40, "competences_acquises": 6, "competences_total": 60},
+              "cours": {MUSCLE: {"titre": "Rôle du muscle", "competences": {"acquis": 3, "total": 7}}}}
+    e = evolution_eleve.evolution(evs, profil, datetime(2026, 12, 8, 9, 0, tzinfo=timezone.utc))
+    assert e["minutes_total"] == 61 and e["minutes_semaine_libre"] == 21
+    assert e["compris"] == [_plan()[0]["label"]]
+    assert e["point_fort"]["cours"] == "Rôle du muscle"
+    bloc = evolution_eleve.bloc(e)
+    assert "MOTIVER" in bloc and "61 minutes" in bloc and "ENSUITE" in bloc
+    assert evolution_eleve.bloc(evolution_eleve.evolution([], {})) == ""
+    assert "16 heures" in evolution_eleve.bloc({"minutes_total": 973})
