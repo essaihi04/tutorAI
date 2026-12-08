@@ -40,3 +40,24 @@ def test_une_question_une_diapositive_une_figure(banc):
     consigne = prompt.split("[MESSAGE]")[0].rstrip()
     assert len(consigne) < 30000 and "PROTOCOLE_UI" not in consigne and "══ CE TOUR ══" in consigne
     assert consigne.endswith("rien après elle.") or "FIN DU TOUR" in consigne[-900:]
+
+
+def test_apres_une_coupure_le_cours_en_cours_est_repris(banc):
+    """09/12/2026 (prod) : la connexion rétablie, « ✅ J'ai compris » rouvrait les limites (le mot « compris »)."""
+    ia, _ = banc
+
+    async def parcours():
+        h = await _seance(subject="Mes matières")
+        ia.reponses = ["هادي هي la mitose. <eval>aucune</eval>"]
+        await _envoyer(h, type="text_input", text="شرح ليا la mitose")
+        avant = h._competence_du_tour["deck_id"]
+        # la connexion tombe : une nouvelle séance reprend la conversation
+        h2 = await _seance(subject="Mes matières", reprise=True,
+                           historique=[{"role": "user", "content": "شرح ليا la mitose"},
+                                       {"role": "assistant", "content": "هادي هي la mitose."}])
+        ia.reponses = ["مزيان. <eval>aucune</eval>"]
+        await _envoyer(h2, type="text_input", text="✅ J'ai compris")
+        return avant, h2._competence_du_tour
+    avant, apres = _run(parcours())
+    assert avant == "svt_ch3_notion_information_genetique"
+    assert apres and apres["deck_id"] == avant, apres and apres["deck_id"]

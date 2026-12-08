@@ -31,9 +31,12 @@ const SILENCE_FIN_MS = 1100;     // « ~1-1,5 s de silence » : 1,1 s, la fin de
 const VOIX_MIN_MS = 350;         // en dessous : toux, « euh » isolé, claquement
 const PRISE_MAX_MS = 30000;
 const DEBUT_MS = 90;             // voix tenue avant d'ouvrir une prise (prof silencieux)
-const DEBUT_PENDANT_TUTEUR_MS = 300;  // voix tenue avant d'ouvrir une prise pendant que le prof parle
-const SEUIL_MAX_PENDANT_TUTEUR = 0.1;
-const VOIX_CONFIRMEE_PENDANT_TUTEUR_MS = 600;  // voix entendue (attente comprise) avant de couper le prof  // une voix normale (rms ~0,08-0,2 au téléphone) coupe toujours le prof
+// (09/12/2026, l'utilisateur : « il doit arrêter de parler quand je parle, dans l'appel ») Sur 90 minutes d'appel en
+// prod, une seule coupure pour une dizaine de prises de parole : pendant que le prof parle, l'annulation d'écho du
+// navigateur écrase aussi la voix de l'élève, qui restait sous le seuil. Seuil plafonné plus bas, voix confirmée plus tôt.
+const DEBUT_PENDANT_TUTEUR_MS = 220;  // voix tenue avant d'ouvrir une prise pendant que le prof parle
+const SEUIL_MAX_PENDANT_TUTEUR = 0.07;
+const VOIX_CONFIRMEE_PENDANT_TUTEUR_MS = 420;  // voix entendue (attente comprise) avant de couper le prof  // une voix normale (rms ~0,08-0,2 au téléphone) coupe toujours le prof
 // (07/12/2026 soir, prod : « le tuteur et le croquis bougent et clignotent ») Avec le seuil plus bas, un reste
 // d'écho ou une voix dans la pièce ouvrait une prise : le prof était coupé, l'avatar passait « écoute » puis la
 // prise était annulée — à répétition. Pendant que le prof parle, onDebut (qui le coupe) n'est appelé qu'une fois
@@ -120,7 +123,7 @@ export class EcouteContinue {
     // (07/12/2026, prod : « je parle et il ne baisse pas sa voix ») Le bruit de fond se mesurait aussi pendant que le
     // prof parlait : son écho le faisait monter, et le seuil (× 6) avec lui — il fallait crier pour couper le prof.
     const seuil = tuteur
-      ? Math.min(SEUIL_MAX_PENDANT_TUTEUR, Math.max(0.045, this.bruit * 6, this.echo * 2.5))
+      ? Math.min(SEUIL_MAX_PENDANT_TUTEUR, Math.max(0.035, this.bruit * 6, this.echo * 2.5))
       : Math.max(0.018, this.bruit * 3);
     const voix = rms >= seuil;
     if (tuteur && !this.enPrise) {

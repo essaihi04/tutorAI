@@ -2359,8 +2359,11 @@ class SessionHandler:
     def _bloc_banque_exercices(self) -> str:
         """06/12/2026 : les exercices de la banque (partie Exercices) proposés au tuteur pour CE tour. Il n'en invente
         plus : il choisit (<exercice>ID</exercice>) ou ouvre un vrai sujet du national (<exam_exercise>)."""
-        if getattr(self, "_tour_etape", None) in ("retour_qcm", "propose_exercice", "ouvre_exercice", "retour_exercice"):
-            return ""   # le bloc de l'étape dit déjà quoi faire de l'exercice ce tour
+        if getattr(self, "_tour_etape", None) in ("retour_qcm", "propose_exercice", "ouvre_exercice", "retour_exercice",
+                                                  "hors_programme"):
+            # le bloc de l'étape dit déjà quoi faire de l'exercice ce tour ; rien ne s'ouvre tout seul
+            self._demande_entrainement = False
+            return ""
         if getattr(self, "_profil_seulement", None) and not getattr(self, "_competence_du_tour", None):
             return ""  # 07/12/2026 : demande sans sujet, le profil ne fait que proposer : rien à montrer ce tour
         try:
@@ -2706,6 +2709,13 @@ class SessionHandler:
                     self._replique_fixe = enchainement_cours.replique_hors_programme()
                     self._hors_programme_avant = True
                     return ""
+                if enchainement_cours.veut_une_autre_matiere(dit_a_ce_tour):
+                    # « est-ce que je peux passer à une autre matière ? » : oui — laquelle ? (prod, 08/12 : le tuteur
+                    # répondait « الدرس اللي عندنا دابا هو la SVT » et continuait)
+                    self._tour_etape = "hors_programme"
+                    self._replique_fixe = enchainement_cours.replique_quelle_matiere()
+                    self._hors_programme_avant = True
+                    return ""
                 if apres_hors_programme and enchainement_cours.accepte_la_suite(dit_a_ce_tour):
                     # « واخا » après « ce n'est pas au programme » : on lui demande quel cours, on n'en choisit pas un
                     self._tour_etape = "hors_programme"
@@ -2727,6 +2737,21 @@ class SessionHandler:
             if comp is None and matiere and not sans_cours:
                 # la matière devinée peut être fausse (repli sur l'objectif de la séance) : on réessaie sans elle
                 comp = fiche_libre.trouver(demande, contexte, "")
+            if (self.session_mode == "libre" and not comp_examen and not getattr(self, "_competence_du_tour", None)
+                    and (getattr(self, "_apres_coupure", False) or getattr(self, "_retour_comprehension", None))):
+                # 09/12/2026 (prod, l'utilisateur : « la connexion est rétablie, il est retourné tout seul aux limites ») :
+                # après une coupure le serveur ne sait plus quel cours était ouvert, et « ✅ J'ai compris » se rapproche
+                # des limites par le mot « compris ». Tant que l'élève ne demande pas autre chose, on reprend le dernier
+                # cours travaillé (suivi : notion expliquée, diapositive faite, question jugée, moins de deux heures).
+                from app.services import enchainement_cours as _ec
+                self._apres_coupure = False
+                if not _ec.veut_changer(dit_a_ce_tour):
+                    reprise = self._sujet_recent()
+                    if reprise:
+                        comp, sans_cours = reprise, None
+                        self._notion_sans_cours = None
+                        self._reprise_faite = True
+                        _safe_log(f"[Préparation] reprise après coupure : {reprise['deck_id']}/{reprise['id']}")
             # 07/12/2026 (l'utilisateur) : changement de matière → le plan de la matière au tableau, cliquable ; un clic
             # dans ce plan impose sa compétence (services/plan_matiere.py)
             from app.services import plan_matiere
@@ -3356,6 +3381,14 @@ class SessionHandler:
                 self._fin_du_tour = ec.fin_du_tour("retour_exercice", d, None, None) if "Point à reprendre" in reprise else ""
                 return (ec.competence_de(d) if d else None) or comp
 
+            # 0 avant tout. « j'ai fermé l'exercice sans le faire » (simulé, 09/12 : la phrase ouvrait le dipôle RL et
+            # un autre exercice) : on reste sur le cours, et on lui laisse le choix
+            from app.services import banque_exercices as _bxe
+            if d and _bxe.fermeture(demande):
+                self._tour_etape = "hors_programme"
+                self._replique_fixe = ec.replique_exercice_ferme()
+                return ec.competence_de(d) or comp
+
             # 0 bis. il demande une notion hors programme : on le dit, sans l'enseigner
             if nouvelle and self._demande_hors_programme(demande, comp):
                 self._tour_etape = "hors_programme"
@@ -3365,7 +3398,10 @@ class SessionHandler:
 
             # 0 ter. il demande un exercice : il s'ouvre, sans explication à côté (« du bac » → un sujet du national)
             if ec.veut_un_exercice(demande) and not propose:
-                notion = comp if (nouvelle or not d) else (ec.competence_de(d) or comp)
+                # (09/12/2026, prod) « donne-moi un exercice de type bac » pendant les ondes lumineuses ouvrait une corde
+                # (ondes mécaniques) : la phrase ne nomme aucune notion, et celle devinée d'après ses mots était fausse.
+                # L'exercice porte sur le cours OUVERT, sauf si la demande nomme elle-même une autre notion.
+                notion = ec.notion_de_l_exercice(demande, comp, d)
                 bac = ec.du_bac(demande)
                 ex = self._exercice_jamais_ouvert(notion, national_d_abord=bac)
                 if ex:
@@ -3425,7 +3461,7 @@ class SessionHandler:
                             self._bloc_etape = ec.bloc_proposer_exercice(notion, ex, d)
                             _safe_log(f"[Cours] notion finie : exercice proposé ({ex['id']})")
                             return notion
-            elif not meme_cours and d and not nouvelle and not accepte:
+            elif not meme_cours and d and not nouvelle and not accepte and not ec.veut_changer(demande, comp):
                 comp = ec.competence_de(d) or comp        # une réponse, un « nn » : on reste sur la diapositive
             elif not meme_cours:
                 d = ec.pour_la_demande(comp, demande) or ec.premiere_de_la_competence(comp, faites)
@@ -4039,6 +4075,9 @@ class SessionHandler:
             from app.services.kaggle_tts import pilote
             pilote.eleve_actif()
             student_text = message.get("text", "")
+            # (09/12/2026, l'utilisateur) un texte envoyé pendant que le prof parle : sa voix s'arrête, côté serveur aussi
+            # (la synthèse de l'ancienne réponse n'envoie plus rien)
+            self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1
             exam_context = message.get("exam_context", False)
             exam_question_number = message.get("exam_question_number")
             exam_total_questions = message.get("exam_total_questions")
@@ -4577,6 +4616,7 @@ class SessionHandler:
     async def _handle_audio_message(self, audio_bytes: bytes):
         """Handle audio input: STT -> process -> TTS."""
         _safe_log(f"[STT] Received audio ({len(audio_bytes)} bytes, lang={self.language})")
+        self._coupure_voix = getattr(self, "_coupure_voix", 0) + 1     # il a parlé : l'ancienne voix n'envoie plus rien
         # (07/12/2026) Chronomètre de l'appel : de la phrase reçue au premier son du prof (log [Appel]).
         self._t_entree, self._premier_son_note = time.time(), False
         # Notify frontend that processing started
@@ -6253,6 +6293,7 @@ RÈGLES:
             self._eleve_fragile = any(
                 m.get("role") == "user" and (sig := _sec.evaluer(m.get("content", ""))) is not None and sig.urgent
                 for m in self.conversation_history)
+            self._apres_coupure = True       # le cours en cours est à retrouver dans le suivi (voir la préparation)
             _safe_log(f"[Session Init] Reprise après coupure : {repris} messages repris, pas d'ouverture")
             return
 

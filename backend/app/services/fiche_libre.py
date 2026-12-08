@@ -297,6 +297,11 @@ _NOMBRES = frozenset(banque.mots("zéro un une deux trois quatre cinq six sept h
                                  "mille virgule égal égale égalent résultat moitié double triple"))
 
 
+#: Il demande d'aller ailleurs (09/12/2026) : « je veux passer à… », « ndozo… », « نمشيو ل… », « on fait… »
+_VEUT_ALLER = re.compile(r"passer|passe|passons|je veux|on fait|on va|faisons|allons|ndoz|ndouz|nmchi|bghit|"
+                         r"ندوز|دوز|نمشيو|نمشي|بغيت|بغينا|نديرو|نبدلو|رجع|نرجعو", re.I)
+
+
 def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Optional[dict],
                        matiere_demandee: str = "", sans_cours: Optional[dict] = None) -> bool:
     """Garder le sujet en cours ? (07/12/2026, l'utilisateur, essai en prod.)
@@ -330,6 +335,12 @@ def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Option
         communs = {w for w in communs if not (w + "s") in communs}   # « trois » et « troi » : un seul mot
         if (len((demande or "").split()) <= 6 and len(communs) >= 2
                 and not m & (precedente.get("_mots") or set())):
+            return False
+    if (trouvee and not sans_cours and trouvee.get("deck_id") != precedente.get("deck_id")
+            and _VEUT_ALLER.search(demande or "")):
+        # 09/12/2026 (prod) : « je veux passer à… », « ndozo… », « نمشيو ل… » + deux mots du cours trouvé : il change
+        m = _mots_utiles(demande) - _NOMS_DE_MATIERES - _NOMBRES
+        if len(m & trouvee["_mots"]) >= 2:
             return False
     if not nouvelle_question(demande):
         return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet

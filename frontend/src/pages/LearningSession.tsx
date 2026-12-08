@@ -1253,6 +1253,18 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const reactionFinRef = useRef(0);
   const premierBlocRef = useRef(true);
 
+  // (09/12/2026, l'utilisateur : « afficher la barre de progression de l'audio pour arrêter et réécouter ce que je
+  // veux ») La voix de la réponse en cours est gardée bloc par bloc : la barre peut la mettre en pause, revenir en
+  // arrière, la rejouer d'où l'élève veut. « direct » : les blocs se jouent à l'arrivée ; « pause » et « rejeu » : les
+  // blocs qui arrivent encore sont gardés sans être joués, et se joueront à la suite.
+  const enregRef = useRef<{ morceaux: Float32Array[]; total: number; sr: number }>({ morceaux: [], total: 0, sr: 24000 });
+  const lecteurModeRef = useRef<'direct' | 'pause' | 'rejeu'>('direct');
+  const directDebutRef = useRef(0);                 // horloge audio du premier bloc joué en direct
+  const rejeuRef = useRef<{ source: AudioBufferSourceNode | null; debut: number; offset: number; fin: number }>(
+    { source: null, debut: 0, offset: 0, fin: 0 });
+  const pausePosRef = useRef(0);
+  const [lecteur, setLecteur] = useState({ pos: 0, duree: 0, joue: false });
+
   const avanceRef = useRef(AVANCE_MIN_S);
 
   /** Le contexte audio de l'application — partagé, jamais recréé ici. */
@@ -1344,6 +1356,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     const canal = buffer.getChannelData(0);
     for (let i = 0; i < echantillons.length; i += 1) canal[i] = echantillons[i] / 32768;
 
+    // le bloc est gardé pour la barre de lecture
+    const enreg = enregRef.current;
+    const premierDeLaReponse = enreg.total === 0;
+    enreg.sr = fluxSampleRateRef.current;
+    enreg.morceaux.push(canal.slice());
+    enreg.total += canal.length;
+    if (lecteurModeRef.current !== 'direct') return;      // en pause ou en réécoute : gardé, pas joué maintenant
+
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = TTS_PLAYBACK_RATE;
@@ -1372,6 +1392,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       depart = maintenant + avanceRef.current;
     }
     premierBlocRef.current = false;
+    if (premierDeLaReponse) directDebutRef.current = depart;
     ajouterBloc(suiviPhraseRef.current, depart, buffer.duration);
     source.start(depart);
     prochainDepartRef.current = depart + buffer.duration / TTS_PLAYBACK_RATE;
@@ -1458,6 +1479,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   /** (04/12/2026) Vrai entre le clic sur le micro et le tour suivant : la voix de ce tour n'est plus jouée. */
   const voixCoupeeRef = useRef(false);
 
+  /** Vrai entre l'envoi d'un texte et le premier mot de la nouvelle réponse (la voix d'avant reste coupée). */
+  const coupeParEnvoiRef = useRef(false);
+
   /** L'élève prend la parole : comme en cours particulier, le professeur se tait tout de suite. */
   const interrompreLeProf = () => {
     // (08/12/2026) Le serveur doit savoir si le prof parlait, et quelle phrase : si la prise n'était qu'une voix de la
@@ -1469,6 +1493,118 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     boardVoice.taire();
     wsService.sendJson({ type: 'interrompre', parlait, phrase });
   };
+
+  /** Durée gardée (s) et position de lecture (s) de la réponse en cours. */
+  const lecteurDuree = () => enregRef.current.total / (enregRef.current.sr || 24000);
+  const lecteurPosition = (): number => {
+    const ctx = contexteAudio();
+    const duree = lecteurDuree();
+    if (!ctx || duree === 0) return 0;
+    if (lecteurModeRef.current === 'pause') return Math.min(pausePosRef.current, duree);
+    if (lecteurModeRef.current === 'rejeu') {
+      const r = rejeuRef.current;
+      return Math.min(duree, r.offset + Math.max(0, ctx.currentTime - r.debut) * TTS_PLAYBACK_RATE);
+    }
+    if (!directDebutRef.current) return 0;
+    return Math.max(0, Math.min(duree, (ctx.currentTime - directDebutRef.current) * TTS_PLAYBACK_RATE));
+  };
+
+  const arreterRejeu = () => {
+    const r = rejeuRef.current;
+    if (r.source) {
+      try { r.source.onended = null; r.source.stop(); } catch { /* déjà finie */ }
+      try { r.source.disconnect(); } catch { /* noop */ }
+      r.source = null;
+    }
+  };
+
+  /** Nouvelle réponse : la barre repart de zéro. */
+  const lecteurNouveau = () => {
+    arreterRejeu();
+    enregRef.current = { morceaux: [], total: 0, sr: fluxSampleRateRef.current };
+    lecteurModeRef.current = 'direct';
+    directDebutRef.current = 0;
+    pausePosRef.current = 0;
+    setLecteur({ pos: 0, duree: 0, joue: false });
+  };
+
+  /** Pause : le prof se tait ; ce qu'il lui restait à dire est gardé et se jouera à la reprise. */
+  const lecteurPause = () => {
+    pausePosRef.current = lecteurPosition();
+    lecteurModeRef.current = 'pause';
+    arreterRejeu();
+    arreterFluxPcm();
+    try { speechService.stop(); } catch { /* noop */ }
+    setSpeaking(false);
+    setLecteur({ pos: pausePosRef.current, duree: lecteurDuree(), joue: false });
+  };
+
+  /** Joue la réponse gardée à partir de `pos` secondes (reprise après pause, retour en arrière, réécoute). */
+  const lecteurJouer = (pos: number) => {
+    const ctx = contexteAudio();
+    const enreg = enregRef.current;
+    if (!ctx || enreg.total === 0) return;
+    arreterRejeu();
+    arreterFluxPcm();
+    const debutEch = Math.max(0, Math.min(enreg.total - 1, Math.floor(pos * enreg.sr)));
+    const longueur = enreg.total - debutEch;
+    if (longueur < enreg.sr * 0.05) { lecteurPause(); return; }
+    const buffer = ctx.createBuffer(1, longueur, enreg.sr);
+    const canal = buffer.getChannelData(0);
+    let lu = 0;                     // échantillons déjà parcourus
+    let ecrit = 0;
+    for (const m of enreg.morceaux) {
+      const fin = lu + m.length;
+      if (fin > debutEch) {
+        const de = Math.max(0, debutEch - lu);
+        canal.set(m.subarray(de), ecrit);
+        ecrit += m.length - de;
+      }
+      lu = fin;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = TTS_PLAYBACK_RATE;
+    source.connect(ctx.destination);
+    observeAvatarSource(source);
+    const debut = ctx.currentTime + 0.03;
+    const finEch = enreg.total;
+    rejeuRef.current = { source, debut, offset: debutEch / enreg.sr, fin: finEch / enreg.sr };
+    lecteurModeRef.current = 'rejeu';
+    voixCoupeeRef.current = false;
+    setSpeaking(true);
+    source.onended = () => {
+      if (rejeuRef.current.source !== source) return;
+      rejeuRef.current.source = null;
+      // des blocs sont arrivés pendant la réécoute : on enchaîne sur eux
+      if (enregRef.current.total > finEch + enregRef.current.sr * 0.05) { lecteurJouer(finEch / enregRef.current.sr); return; }
+      pausePosRef.current = lecteurDuree();
+      lecteurModeRef.current = 'pause';
+      setSpeaking(false);
+      setLecteur({ pos: lecteurDuree(), duree: lecteurDuree(), joue: false });
+    };
+    source.start(debut);
+    setLecteur({ pos: debutEch / enreg.sr, duree: lecteurDuree(), joue: true });
+  };
+
+  // la barre suit la voix (5 fois par seconde, seulement quand il y a du son gardé)
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const duree = lecteurDuree();
+      if (duree === 0) return;
+      const joue = lecteurModeRef.current === 'rejeu' ? !!rejeuRef.current.source
+        : lecteurModeRef.current === 'direct' && useSessionStore.getState().isSpeaking;
+      if (lecteurModeRef.current === 'direct' && !joue) {
+        // le prof s'est tu (fin, ou l'élève a pris la parole) : la barre reste où elle était
+        setLecteur(l => (Math.abs(l.duree - duree) < 0.05 && !l.joue ? l : { pos: Math.min(l.pos, duree), duree, joue: false }));
+        return;
+      }
+      const pos = lecteurPosition();
+      setLecteur(l => (Math.abs(l.pos - pos) < 0.05 && Math.abs(l.duree - duree) < 0.05 && l.joue === joue ? l : { pos, duree, joue }));
+    }, 200);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Nouveau tour : la voix du prof peut reprendre. */
   const rendreLaVoix = () => {
@@ -1683,6 +1819,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     // Tags are already filtered by backend, so just append directly
     // Throttled with rAF to avoid re-rendering on every token
     wsService.on('ai_response_chunk', (data) => {
+      if (coupeParEnvoiRef.current) {          // la nouvelle réponse commence : sa voix peut jouer
+        coupeParEnvoiRef.current = false;
+        rendreLaVoix();
+      }
       setProcessing(false);
       setTtsErrorMessage(null);
       streamingTextRef.current += (data.token || '');
@@ -1723,6 +1863,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     });
 
     wsService.on('transcription', (data) => {
+      lecteurNouveau();
       rendreLaVoix();
       addMessage('student', data.text);
     });
@@ -2514,7 +2655,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   const handleSendText = async (text: string, competence?: string) => {
     if (!text.trim()) return;
-    rendreLaVoix();
+    // (09/12/2026, l'utilisateur : « si je demande une chose, il doit arrêter de parler une fois le texte envoyé »)
+    // Le prof se tait tout de suite ; les morceaux de son ancienne réponse encore en route ne sont pas joués ; la voix
+    // revient avec la nouvelle réponse (premier mot reçu, voir ai_response_chunk).
+    couperVoixDuChat();
+    boardVoice.taire();
+    lecteurNouveau();
+    voixCoupeeRef.current = true;
+    coupeParEnvoiRef.current = true;
     setContextSuggestions([]);
     setCarteReponse(null);
     oublierCarteEnAttente();
@@ -3692,8 +3840,42 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   {/* (07/12/2026, l'utilisateur) « J'ai compris » / « Pas compris » à côté du micro, dès que le prof a
                       répondu : avant, ils n'étaient que dans le tiroir de discussion. Les phrases envoyées sont celles que
                       le serveur reconnaît (services/retour_comprehension.py) : réexplication autrement, puis cycles. */}
+                  {/* (09/12/2026, l'utilisateur) la barre de lecture de la voix : pause, reprise, retour où il veut ;
+                      « Suite » au lieu d'écrire « ok ». */}
+                  {lecteur.duree > 0.4 && !(showExamPanel && examExercises.length > 0) && (
+                    <div className="shrink min-w-0 h-9 court:h-8 flex items-center gap-2 pl-1 pr-3 rounded-full bg-sky-900/45 border border-sky-300/35 shadow-lg shadow-black/30 backdrop-blur-sm"
+                         role="group" aria-label="Lecture de l'explication">
+                      <button
+                        onClick={() => (lecteur.joue ? lecteurPause() : lecteurJouer(lecteur.pos >= lecteur.duree - 0.3 ? 0 : lecteur.pos))}
+                        className="shrink-0 w-7 h-7 court:w-6 court:h-6 rounded-full grid place-items-center text-[#0f2219] bg-sky-200 hover:bg-white transition-colors"
+                        title={lecteur.joue ? 'Pause' : 'Écouter'}
+                        aria-label={lecteur.joue ? "Mettre l'explication en pause" : "Écouter l'explication"}
+                      >
+                        {lecteur.joue ? '⏸' : '▶'}
+                      </button>
+                      <input
+                        type="range" min={0} max={Math.max(lecteur.duree, 0.1)} step={0.1} value={Math.min(lecteur.pos, lecteur.duree)}
+                        onChange={(e) => lecteurJouer(Number(e.target.value))}
+                        className="w-24 sm:w-40 lg:w-56 court:!w-20 min-w-0 accent-sky-300 cursor-pointer"
+                        title="Glisse pour réécouter un passage"
+                        aria-label="Position dans l'explication"
+                      />
+                      <span className="shrink-0 text-xs tabular-nums text-sky-100/90 court:hidden">
+                        {`${Math.floor(lecteur.pos / 60)}:${String(Math.floor(lecteur.pos % 60)).padStart(2, '0')} / ${Math.floor(lecteur.duree / 60)}:${String(Math.floor(lecteur.duree % 60)).padStart(2, '0')}`}
+                      </span>
+                    </div>
+                  )}
                   {dernierEchange?.reponse && !isProcessing && !(showExamPanel && examExercises.length > 0) && (
                     <div className="shrink-0 flex items-center gap-1.5 animate-[fadeSlideIn_0.3s_ease-out]" role="group" aria-label="As-tu compris ?">
+                      <button
+                        onClick={() => handleQuickSend('واخا، كمل')}
+                        disabled={!connected}
+                        className="h-9 court:h-8 px-3 rounded-full text-sm court:text-xs font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 disabled:opacity-40 shadow-lg shadow-black/30 transition-colors"
+                        title="Suite : le professeur passe à la partie suivante du cours"
+                        aria-label="Suite"
+                      >
+                        ▶<span className="hidden sm:inline"> Suite</span>
+                      </button>
                       <button
                         onClick={() => handleQuickSend("✅ J'ai compris")}
                         disabled={!connected}
@@ -3707,10 +3889,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                         onClick={() => handleQuickSend("❓ Je n'ai pas compris")}
                         disabled={!connected}
                         className="h-9 court:h-8 px-3 rounded-full text-sm court:text-xs font-semibold text-amber-100 bg-amber-600/25 border border-amber-300/40 hover:bg-amber-500/35 disabled:opacity-40 shadow-lg shadow-black/40 transition"
-                        title="Pas compris : le professeur réexplique autrement"
-                        aria-label="Pas compris"
+                        title="Réexplique : le professeur reprend la même partie, autrement"
+                        aria-label="Réexplique"
                       >
-                        ❓<span className="hidden sm:inline"> Pas compris</span>
+                        🔁<span className="hidden sm:inline"> Réexplique</span>
                       </button>
                     </div>
                   )}

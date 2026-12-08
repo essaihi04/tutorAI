@@ -69,6 +69,18 @@ SCENARIOS = {
     "changement_de_sujet": ["شنو هي la glycolyse", "@suite", "شرح ليا le dipôle RC", "@suite", "رجع ل la glycolyse", "@suite"],
     "fin_de_notion_exercice": ["شنو هي l'information génétique", "@fin_de_notion svt_ch3_notion_information_genetique",
                                "@suite", "@exercice", "ساليت", "@suite"],
+    # (09/12/2026, prod) il change de cours avec ses mots à lui, pas seulement « شرح ليا … »
+    "changer_avec_ses_mots": ["شنو هو l'ARN messager", "je veux passer au physique les ondes lumineuses", "@suite",
+                              "non ndozo la chimie les acides et les bases", "est ce que je peux pas passer a une autre matiere",
+                              "les maths", "les suites numériques", "@suite"],
+    # (09/12/2026, prod) un exercice demandé sans nommer la notion porte sur le cours OUVERT
+    "exercice_sans_notion_physique": ["شرح لينا les ondes lumineuses", "@suite", "donne-moi un exercice de type bac",
+                                      "J'ai fermé l'exercice sans le faire.", "عطيني تمرين"],
+    "exercice_sans_notion_svt": ["شنو هي la glycolyse", "@suite", "عطيني exercice", "ساليت", "بغيت exercice ديال le bac"],
+    "exercice_sans_notion_maths": ["شرح ليا les suites géométriques", "@suite", "exercice de bac", "واخا",
+                                   "un exercice sur la mitose"],
+    "exercice_sans_notion_chimie": ["شنو هي la vitesse volumique ديال une réaction", "donner moi exercice de bac",
+                                    "ok", "عطيني تمرين آخر"],
     "eleve_vague": ["سلام", "بغيت نراجع", "SVT", "واخا", "ما عرفتش", "@suite"],
 }
 

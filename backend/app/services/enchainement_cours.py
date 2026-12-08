@@ -395,6 +395,29 @@ def veut_un_exercice(demande: str) -> bool:
                           r"واحد (?:ال)?تمرين|exercice (?:ديال|على|sur|du|de)|تمرين (?:على|ف)|اختبرني|جربني", d, re.I))
 
 
+_MOTS_D_EXERCICE = ("exercice exercices exo type bac national examen comme donne donner donnez moi un une de du des le la les "
+                    "sur avec correction veux voudrais عطيني بغيت تمرين تمارين ديال على واحد شي الباك باك وطني امتحان")
+
+
+def notion_de_l_exercice(demande: str, trouvee: Optional[dict], diapo: Optional[dict]) -> Optional[dict]:
+    """La notion de l'exercice demandé : celle du cours ouvert, sauf si la demande nomme elle-même une autre notion
+    (deux mots au moins du cours trouvé, une fois retirés les mots de la demande d'exercice)."""
+    ouverte = competence_de(diapo) if diapo else None
+    if not ouverte:
+        return trouvee
+    if not trouvee or trouvee.get("deck_id") == ouverte.get("deck_id"):
+        return trouvee if trouvee and trouvee.get("deck_id") == ouverte.get("deck_id") and len(
+            (banque.mots(demande or "") - banque.mots(_MOTS_D_EXERCICE))
+            & banque.mots(str(trouvee.get("label") or ""))) >= 1 else ouverte
+    m = banque.mots(demande or "") - banque.mots(_MOTS_D_EXERCICE)
+    cible = banque.mots(f"{trouvee.get('deck_titre', '')} {trouvee.get('label', '')}")
+    ici = banque.mots(" ".join(f"{d['titre']} {d['trace']}" for d in diapos_du_cours(ouverte["deck_id"])))
+    communs = m & cible
+    # deux mots du cours trouvé, ou un seul mot long qui n'existe pas dans le cours ouvert (« la mitose »)
+    nomme = len(communs) >= 2 or any(len(w) >= 6 and w not in ici for w in communs)
+    return trouvee if nomme else ouverte
+
+
 def du_bac(demande: str) -> bool:
     d = (demande or "").lower()
     return bool(re.search(r"\bbac\b|باك|national|وطني|examen|امتحان", d)) and not re.search(r"بحال|comme", d)
@@ -403,6 +426,43 @@ def du_bac(demande: str) -> bool:
 def replique_hors_programme() -> str:
     return ("<eval>aucune</eval>\nهادشي اللي سولتي عليه ماشي ف le programme ديال deuxième bac، وما كيطيحش ف l'examen "
             "national. ما نضيعوش فيه الوقت. شنو بغيتي نراجعو من الدرس؟")
+
+
+#: Il demande d'aller ailleurs : « je veux passer à… », « ndozo la physique », « نمشيو ل… », « on fait… »
+_ALLER = re.compile(r"passer|passe|passons|je veux|j'veux|on fait|on va|faisons|allons|change|ndoz|ndouz|nmchi|bghit|"
+                    r"ندوز|دوز|نمشيو|نمشي|سير|بغيت|بغينا|نديرو|نبداو|بدل|نبدلو|ورّيني|وريني|رجع|نرجعو", re.I)
+
+
+def veut_changer(demande: str, vers: Optional[dict] = None) -> bool:
+    """(09/12/2026, prod) « je veux passer au physique les ondes lumineuses », « non ndozo la physique » : refusés trois
+    fois, le tuteur restait en SVT ; seul « شرح لينا … » passait. Toute phrase qui demande d'aller ailleurs, nomme une
+    autre matière, ou nomme en deux mots le cours trouvé, fait changer de cours."""
+    d = demande or ""
+    if fiche_libre.nouvelle_question(d) or fiche_libre.formule_comme_une_demande(d):
+        return True
+    if fiche_libre.matiere_nommee(d) or fiche_libre._CHANGEMENT_DE_SUJET.search(d) or _ALLER.search(d):
+        return True
+    if vers:
+        m = banque.mots(d)
+        cible = banque.mots(f"{vers.get('deck_titre', '')} {vers.get('label', '')}")
+        return len(m & cible) >= 2
+    return False
+
+
+def veut_une_autre_matiere(demande: str) -> bool:
+    """Il demande à changer de matière sans dire laquelle."""
+    d = (demande or "").lower()
+    return bool(re.search(r"autre mati[eè]re|changer? (?:de|la) mati[eè]re|مادة (?:أ|ا)خرى|مادة خرى|نبدلو المادة|بدل المادة", d)) \
+        and not fiche_libre.matiere_nommee(demande or "")
+
+
+def replique_quelle_matiere() -> str:
+    return ("<eval>aucune</eval>\nواخا، بطبيعة الحال. شمن مادة بغيتي : les maths، la physique، la chimie ولا la SVT؟ "
+            "ولا قول ليا السمية ديال الدرس.")
+
+
+def replique_exercice_ferme() -> str:
+    return "<eval>aucune</eval>" + chr(10) + "ماشي مشكل. نكملو الدرس، ولا بغيتي exercice آخر؟"
 
 
 def replique_quel_cours() -> str:
@@ -513,7 +573,9 @@ def nettoyer_reponse(reponse: str, tour: str) -> tuple:
 # qui n'était pas la bonne, ou dépassait dix phrases. La consigne ne suffit pas : la séance filtre sa réponse au fil
 # de l'eau (plus aucune phrase interrogative, sept phrases au plus) et ajoute elle-même la phrase de fin.
 
-PHRASES_MAX = 7
+#: (09/12/2026, prod) sept phrases longues donnaient 45 secondes de voix d'un trait : cinq phrases, 520 caractères au plus
+PHRASES_MAX = 5
+CARACTERES_MAX = 520
 _FIN_PHRASE = _re.compile(r"[.!?؟…](?=\s)|\n")
 _BALISE_EN_TROP = _re.compile(r"<(?:ui|board|montrer|suggestions|reponse_tableau|suite|exercice|exam_exercise)", _re.I)
 
@@ -540,7 +602,7 @@ def _est_question(phrase: str) -> bool:
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance."""
-    tampon, gardees, coupe = "", 0, False
+    tampon, gardees, coupe, longueur = "", 0, False, 0
     async for morceau in flux:
         if coupe:
             continue                                   # on laisse finir le modèle, sans rien rendre de plus
@@ -563,8 +625,9 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
             phrase = phrase.replace("**", "").replace("__", "")
             if "<eval>" not in phrase:
                 gardees += 1
+                longueur += len(phrase)
             yield phrase
-            if gardees >= phrases_max:
+            if gardees >= phrases_max or longueur >= CARACTERES_MAX:
                 coupe, tampon = True, ""
                 break
     if tampon.strip() and not _est_question(tampon) and not coupe:
