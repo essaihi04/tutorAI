@@ -106,3 +106,15 @@ def test_evolution_au_salut():
     assert "MOTIVER" in bloc and "61 minutes" in bloc and "ENSUITE" in bloc
     assert evolution_eleve.bloc(evolution_eleve.evolution([], {})) == ""
     assert "16 heures" in evolution_eleve.bloc({"minutes_total": 973})
+
+
+def test_absence_et_conseils_au_salut():
+    from app.services import evolution_eleve
+    e = evolution_eleve.evolution(_deux_jours_avant(), {"a_faire": [{"type": "exercice", "label": "Le tétanos"}]},
+                                  datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc))
+    assert e["jours_absent"] == 6 and e["lacunes"] == ["Le tétanos"]
+    bloc = evolution_eleve.bloc(e)
+    assert "depuis 6 jours" in bloc and "sans reproche" in bloc and "CONSEIL" in bloc and "régularité" in bloc
+    # le début de la séance en cours (il y a deux minutes) ne compte pas comme une visite
+    evs = _deux_jours_avant() + [_ev("2026-12-12T08:58:00+00:00", evenement="seance_debut", type="libre")]
+    assert evolution_eleve.evolution(evs, {}, datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc))["jours_absent"] == 6

@@ -5890,12 +5890,13 @@ But : l'élève observe et agit avant de lire l'explication."""
                     "consolidation": f"Félicite l'élève par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}), en une phrase, écris OUVRIR_SIMULATION puis demande une synthèse très courte. Ne recopie pas la forme latine.",
                     "libre": (
                         f"Salue l'étudiant par son prénom en alphabet arabe, transcrit depuis le profil ({_first_name}). "
-                        "Ne recopie pas la forme latine. Dans cet ordre : (1) le salut ; (2) son évolution, pour le "
-                        "motiver (si elle est donnée plus bas) ; (3) ce qui reste à travailler (si c'est donné plus bas) ; "
-                        "sinon dis-lui qu'il peut poser n'importe quelle question sur "
+                        "Ne recopie pas la forme latine. Dans cet ordre : (1) le salut ; (2) son absence s'il n'était pas "
+                        "venu depuis des jours, et son évolution, pour le motiver (si c'est donné plus bas) ; (3) ce qui "
+                        "reste à travailler (si c'est donné plus bas) ; (4) un conseil pour bien progresser (donné plus "
+                        "bas). Sans rien à reprendre, dis-lui qu'il peut poser n'importe quelle question sur "
                         # 08/12/2026 (l'utilisateur) : la philosophie et l'anglais ne sont pas encore branchés : jamais cités
                         + "، ".join(evolution_eleve.matieres_a_dire(getattr(self, "allowed_subject_names", None) or []))
-                        + ". Ne cite JAMAIS la philosophie ni l'anglais. 3 phrases courtes au plus, chaleureux et "
+                        + ". Ne cite JAMAIS la philosophie ni l'anglais. 4 phrases courtes au plus, chaleureux et "
                         "encourageant."
                         + (self._bloc_evolution() if self.current_phase == "libre" else "")
                         + (self._bloc_memoire_ouverture() if self.current_phase == "libre" else "")

@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Iterable, Optional
 
-from app.services.memoire_longue import _instant, maintenant_utc
+from app.services.memoire_longue import _instant, jour_local, maintenant_utc
 
 #: Les matières que le tuteur sait vraiment faire aujourd'hui (la philosophie et l'anglais ne sont pas branchés).
 MATIERES_BRANCHEES = ("les maths", "la physique", "la chimie", "la SVT")
@@ -48,8 +48,16 @@ def evolution(evenements: list[dict], profil: Optional[dict] = None, maintenant:
     semaine = maintenant - timedelta(days=7)
     libre_total = libre_semaine = 0.0
     compris: list[str] = []
+    # 08/12/2026 : depuis quand il n'avait pas ouvert la plateforme. Le début de CETTE séance (noté juste avant le
+    # salut) ne compte pas : seuls les événements d'il y a plus de dix minutes.
+    derniere = None
+    jours_actifs: set = set()
     for e in sorted((e for e in evenements if _instant(e)), key=_instant, reverse=True):
         t = _instant(e)
+        if t < maintenant - timedelta(minutes=10):
+            derniere = max(derniere, t) if derniere else t
+            if t >= semaine:
+                jours_actifs.add(jour_local(t))
         if e.get("evenement") == "seance_fin" and e.get("duree_s"):
             libre_total += float(e["duree_s"])
             if t >= semaine:
@@ -73,7 +81,26 @@ def evolution(evenements: list[dict], profil: Optional[dict] = None, maintenant:
         "compris": [noms[k]["label"] for k in compris if k in noms][:2],
         "point_fort": {"cours": point_fort[0], "acquis": point_fort[1], "total": point_fort[2]} if point_fort else None,
         "acquises": g.get("competences_acquises", 0), "total": g.get("competences_total", 0),
+        "jours_absent": (jour_local(maintenant) - jour_local(derniere)).days if derniere else None,
+        "jours_actifs_semaine": len(jours_actifs),
+        "lacunes": [a.get("label", "") for a in (p.get("a_faire") or []) if a.get("type") == "exercice"][:3],
     }
+
+
+def conseils(e: dict) -> list[str]:
+    """Un ou deux conseils pour bien progresser, tirés de ce que le suivi montre."""
+    out: list[str] = []
+    absent = e.get("jours_absent")
+    if absent is not None and (absent >= 3 or e.get("jours_actifs_semaine", 0) <= 2):
+        out.append("la régularité : un peu chaque jour (vingt minutes) vaut mieux qu'une longue séance de temps en "
+                   "temps — la mémoire garde ce qu'on revoit souvent")
+    if e.get("lacunes"):
+        out.append("commencer chaque séance par une notion à consolider, avec un exercice du bac dessus")
+    if e.get("compris") and len(out) < 2:
+        out.append("revoir dans quelques jours ce qu'il a compris (une question rapide) pour le garder jusqu'au bac")
+    if not out:
+        out.append("après chaque notion, une question du bac pour vérifier qu'elle est vraiment acquise")
+    return out[:2]
 
 
 def _court(t: str, n: int = 70) -> str:
@@ -91,6 +118,11 @@ def bloc(e: Optional[dict]) -> str:
     if not e:
         return ""
     faits = []
+    absent = e.get("jours_absent")
+    if absent is not None and absent >= 2:
+        faits.append(f"il n'avait pas ouvert la plateforme depuis {absent} jours")
+    elif absent == 1:
+        faits.append("il est venu hier aussi : il est régulier")
     if e.get("minutes_total", 0) >= 5:
         faits.append(f"il a travaillé environ {_duree(e['minutes_total'])} en tout sur la plateforme"
                      + (f", dont {e['minutes_semaine_libre']} en séance libre cette semaine"
@@ -104,7 +136,12 @@ def bloc(e: Optional[dict]) -> str:
         faits.append(f"en tout, {e['acquises']} notions acquises sur {e['total']}")
     if not faits:
         return ""
+    absence = ("S'il n'était pas venu depuis plusieurs jours, dis-le sans reproche, content de le revoir (« هادي "
+               "شي أيام ما شفناكش، مرحبا بيك »), puis " if absent is not None and absent >= 2 else "")
     return ("\n\n[SON ÉVOLUTION — faits vérifiés, pour le MOTIVER] " + " ; ".join(faits) + ". Juste après le salut, "
-            "dis-lui son évolution en UNE ou DEUX phrases chaleureuses et précises (le temps, ce qu'il a bien compris, son "
-            "point fort), comme un prof fier de son élève (« شحال هادي وانت خدام مزيان… فهمتي مزيان … »). Les nombres "
-            "en français. Rien d'autre que ces faits ; ENSUITE seulement, passe à ce qui reste à travailler.")
+            + absence + "dis-lui son évolution en UNE ou DEUX phrases chaleureuses et précises (le temps, ce qu'il a "
+            "bien compris, son point fort), comme un prof fier de son élève (« شحال هادي وانت خدام مزيان… فهمتي "
+            "مزيان … »). Les nombres en français. Rien d'autre que ces faits ; ENSUITE seulement, passe à ce qui reste "
+            "à travailler."
+            "\n[CONSEIL POUR BIEN PROGRESSER] À la fin du salut, UN conseil concret en une phrase, choisi parmi : "
+            + " | ".join(conseils(e)) + ".")
