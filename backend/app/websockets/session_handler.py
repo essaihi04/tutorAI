@@ -2721,6 +2721,16 @@ class SessionHandler:
                 # mécaniques » après une question du muscle restait sur le muscle par le seul mot « mécanique »
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
+            if (comp is None and not sans_cours and not choisie and not self._plan_a_envoyer
+                    and not getattr(self, "_competence_du_tour", None) and not getattr(self, "_reprise_faite", False)):
+                # 08/12/2026 (prod) : après une reconnexion (serveur redémarré), le tuteur parlait encore de l'ADN mais
+                # le sujet était perdu ; « je sais pas », « Purine » (des réponses) prenaient les suites du profil. Le
+                # sujet de la dernière question jugée (moins de 2 h) est repris.
+                self._reprise_faite = True
+                reprise = self._sujet_recent()
+                if reprise:
+                    comp = reprise
+                    _safe_log(f"[Préparation] reprise du sujet en cours : {reprise['deck_id']}/{reprise['id']}")
             if (comp is None and not sans_cours and getattr(self, "briefing", "") and fiche_libre.demande_vague(demande)
                     and not choisie and not self._plan_a_envoyer):
                 # « يلاه أجي », « نبداو » : rien à rapprocher dans la demande ; le tuteur part alors de ce que le profil
@@ -2734,7 +2744,8 @@ class SessionHandler:
                     # faisait des suites (en tête du profil) le sujet du tour, avec leurs scènes. Le profil PROPOSE ;
                     # le cours ne devient le sujet que si l'élève accepte au tour suivant.
                     cle = f"{comp['deck_id']}/{comp['id']}"
-                    if getattr(self, "_profil_propose", "") == cle:
+                    from app.services.plan_du_cours import veut_avancer as _veut_avancer
+                    if getattr(self, "_profil_propose", "") == cle and _veut_avancer(demande):
                         _safe_log(f"[Préparation] demande vague après la proposition : compétence du profil ({cle})")
                     else:
                         self._profil_propose = cle
@@ -2782,6 +2793,9 @@ class SessionHandler:
                 comp = comp_examen
                 _safe_log(f"[Préparation] question d'examen affichée : {comp['deck_id']} / {comp['id']}")
                 self._memoire().deck_vue = str(comp.get("deck_id") or "")
+            if comp and not comp_examen and self.session_mode == "libre" and not sans_cours:
+                # 08/12/2026 (l'utilisateur) : l'enchaînement du mode cours, diapositive après diapositive
+                comp = self._etape_du_cours(comp, demande) or comp
             precedente = getattr(self, "_competence_du_tour", None)
             nouvelle = not (precedente and comp and precedente.get("deck_id") == comp.get("deck_id"))
             # changement de sujet : un autre cours que le tour d'avant, ou une notion sans cours nouvelle
@@ -2814,6 +2828,16 @@ class SessionHandler:
                 if plan_txt:
                     bloc += "\n" + plan_txt
                 bloc += self._noter_notion_et_rappeler(comp)
+                etape = getattr(self, "_diapo", None)
+                if etape and etape.get("deck_id") == comp.get("deck_id"):
+                    from app.services import enchainement_cours
+                    bloc += "\n" + enchainement_cours.bloc_prompt(
+                        etape, enchainement_cours.suivante(etape, self._diapos_faites_lues()))
+                posees = getattr(self, "_questions_posees", [])[-12:]
+                if posees:
+                    bloc += ("\n## QUESTIONS DÉJÀ POSÉES CETTE SÉANCE — ne repose JAMAIS l'une d'elles, ni une variante "
+                             "(même reformulée, même sur la même notion) : la notion est vérifiée, passe à la suite.\n"
+                             + "\n".join(f"- {x}" for x in posees))
                 self._envoyer_plan_du_cours(comp)
                 self._transition_attendue = bool(precedente_tour and plan_du_cours.cle(precedente_tour)
                                                  != plan_du_cours.cle(comp))
@@ -3032,13 +3056,24 @@ class SessionHandler:
                 self._transition_attendue = False
                 if not plan_du_cours.transition_dite(self._extract_display_text(reponse or "")):
                     _safe_log(f"[Plan du cours][ALERTE] sujet changé sans transition dite ({plan_du_cours.cle(comp)})")
-            if evaluation != "correct" or not comp:
+            # 08/12/2026 (l'utilisateur) : « une question, une seule fois ; il conclut que l'élève sait la notion et
+            # passe à autre chose ; il peut la revoir vite dans une autre séance, pas la reposer dans la même ».
+            # Toute réponse jugée (juste, partielle ou fausse) ferme l'étape ; une réponse fausse est corrigée en une
+            # phrase et reste au suivi (rappel J+1 à la séance suivante).
+            if evaluation not in ("correct", "partiel", "faux") or not comp:
                 return
             fermees = self.__dict__.setdefault("_plan_fermees", set())
+            etape = getattr(self, "_diapo", None)
+            if etape and etape.get("deck_id") == comp.get("deck_id"):
+                # l'étape est faite ; et la NOTION entière est vérifiée pour la séance (l'utilisateur : « s'il touche la
+                # même notion, pas la peine de la reposer ») : ses autres étapes attendront une autre séance
+                self._avancer_d_une_etape(etape)
+                self._diapo = None
+                self._diapo_avancee = False
             fermees.add(plan_du_cours.cle(comp))
-            self._a_suivre = plan_du_cours.suivante(comp, fermees)
+            self._a_suivre = plan_du_cours.suivante(comp, fermees) or plan_du_cours.cours_suivant(comp, fermees)
             _safe_log(f"[Plan du cours] {plan_du_cours.cle(comp)} réussie ; suivante : "
-                      f"{plan_du_cours.cle(self._a_suivre) or 'fin du cours'}")
+                      f"{plan_du_cours.cle(self._a_suivre) or 'fin du programme'}")
             self._envoyer_plan_du_cours(comp)
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Plan du cours] non avancé : {ex}")
@@ -3066,6 +3101,98 @@ class SessionHandler:
                 _safe_log(f"[Questions] {evaluation} : « {question[:70]} »")
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Questions] non notée : {ex}")
+
+    def _diapos_faites_lues(self) -> set:
+        """Les étapes du cours déjà faites (cette séance et les précédentes : événements « diapo_faite »)."""
+        if "_diapos_faites" not in self.__dict__:
+            faites = set()
+            try:
+                from app.services import suivi_acquis
+                faites = {e.get("diapo") for e in suivi_acquis.lire(str(self.student_id))
+                          if e.get("evenement") == "diapo_faite" and e.get("diapo")}
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Cours] étapes faites illisibles : {ex}")
+            self._diapos_faites = faites
+        return self._diapos_faites
+
+    def _avancer_d_une_etape(self, etape: dict) -> Optional[dict]:
+        """L'étape est faite (écrite au suivi) ; la suivante du cours, sinon la première du cours suivant."""
+        from app.services import enchainement_cours, plan_du_cours, suivi_acquis
+        faites = self._diapos_faites_lues()
+        if etape["id"] not in faites:
+            faites.add(etape["id"])
+            try:
+                suivi_acquis.enregistrer(str(self.student_id), {"evenement": "diapo_faite", "deck_id": etape["deck_id"],
+                                                                "diapo": etape["id"], "competence": etape["competence"]})
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Cours] étape non écrite : {ex}")
+        apres = enchainement_cours.suivante(etape, faites)
+        if apres is None:
+            autre = plan_du_cours.cours_suivant(enchainement_cours.competence_de(etape),
+                                                getattr(self, "_plan_fermees", set()))
+            apres = enchainement_cours.premiere_de_la_competence(autre, faites) if autre else None
+        self._diapo = apres
+        self._diapo_avancee = True
+        if apres:
+            self._figure_etape = apres.get("figure") or ""
+        return apres
+
+    def _etape_du_cours(self, comp: dict, demande: str) -> Optional[dict]:
+        """(08/12/2026) L'étape du mode cours où en est l'élève ; renvoie la compétence de cette étape."""
+        try:
+            from app.services import enchainement_cours, plan_du_cours
+            faites = self._diapos_faites_lues()
+            d = getattr(self, "_diapo", None)
+            avant = d
+            if d and d["deck_id"] == comp.get("deck_id") and plan_du_cours.veut_avancer(demande):
+                if not getattr(self, "_diapo_avancee", False):
+                    d = self._avancer_d_une_etape(d)          # « واخا », « كمل » : l'étape suivante
+            elif not d or d["deck_id"] != comp.get("deck_id") or (
+                    d["competence"] != comp.get("id") and plan_du_cours.cle(comp) != plan_du_cours.cle(
+                        enchainement_cours.competence_de(d))
+                    and not getattr(self, "_diapo_avancee", False)):
+                d = enchainement_cours.premiere_de_la_competence(comp, faites)
+            self._diapo_avancee = False
+            self._diapo = d
+            if not d:
+                return None
+            if not avant or avant.get("id") != d["id"]:
+                self._figure_etape = d.get("figure") or ""
+                _safe_log(f"[Cours] étape {d['rang'] + 1}/{d['total']} de {d['deck_id']} : {d['id']} « {d['titre'][:50]} »"
+                          f" ({d['competence']})")
+            return enchainement_cours.competence_de(d)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] étape introuvable : {ex}")
+            return None
+
+    async def _ouvrir_figure_de_l_etape(self) -> None:
+        """La figure de l'étape du cours s'ouvre avant la réponse : le tuteur parle de ce qui est à l'écran."""
+        ident = getattr(self, "_figure_etape", "") or ""
+        self._figure_etape = ""
+        if not ident or self.session_mode != "libre" or getattr(self, "_tour_exam_context", False):
+            return
+        try:
+            if await self._ouvrir_de_la_banque(ident):
+                self._figure_etape_ouverte = ident
+                _safe_log(f"[Cours] figure de l'étape ouverte : {ident}")
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] figure de l'étape non ouverte : {ex}")
+
+    def _sujet_recent(self) -> Optional[dict]:
+        """La compétence de la dernière question jugée il y a moins de deux heures (reprise après reconnexion)."""
+        try:
+            from datetime import datetime, timedelta, timezone
+            evs = [e for e in self._questions_repondues_lues() if e.get("deck_id") and e.get("competence_id")]
+            if not evs:
+                return None
+            e = evs[-1]
+            if datetime.now(timezone.utc) - datetime.fromisoformat(e["quand"]) > timedelta(hours=2):
+                return None
+            return next((c for c in fiche_libre_mod.competences()
+                         if c.get("deck_id") == e["deck_id"] and c.get("id") == e["competence_id"]), None)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Préparation] sujet récent illisible : {ex}")
+            return None
 
     def _questions_repondues_lues(self) -> list:
         if "_questions_repondues" not in self.__dict__:
@@ -3136,14 +3263,11 @@ class SessionHandler:
                     q["comp"], q["visuel"], q["enonce"], student_text or "", evaluation == "correct",
                     q["tentative"], q["numero"]))
                 _safe_log(f"[Acquis libre] {q['comp']['id']} : {evaluation} (essai {q['tentative']}, {q['visuel']})")
-                if evaluation == "correct" or q["tentative"] >= 2:   # une question compte une fois, à son issue
-                    _journal_de(self).reponse(q["comp"], evaluation == "correct")
+                _journal_de(self).reponse(q["comp"], evaluation == "correct")   # une question compte une fois
                 if evaluation == "correct":
                     self.__dict__.setdefault("_cycles_reprise", {}).pop(f"{q['comp'].get('deck_id')}/{q['comp'].get('id')}", None)
-                if evaluation == "correct" or q["tentative"] >= 2:
-                    self._question_libre = q = None
-                else:
-                    q["tentative"] += 1
+                # 08/12/2026 (l'utilisateur) : une question n'est posée qu'UNE fois par séance ; jamais de second essai
+                self._question_libre = q = None
             comp = getattr(self, "_competence_du_tour", None)
             if comp and self.skill_prof.question_en_attente and not q:
                 choix = banque.lire_choix(ai_response)
@@ -3155,6 +3279,8 @@ class SessionHandler:
                 else:
                     visuel = "tableau" if "<ui>" in (ai_response or "") else "aucun"
                 phrases = [x for x in re.split(r"(?<=[.!?؟])\s+", texte_affiche or "") if x.strip()]
+                if phrases:
+                    self.__dict__.setdefault("_questions_posees", []).append(phrases[-1][:200])
                 self._question_libre = {"comp": comp, "visuel": visuel, "tentative": 1,
                                         "enonce": phrases[-1] if phrases else "",
                                         "numero": f"{int(time.time())}"}
@@ -4570,6 +4696,7 @@ class SessionHandler:
         
         await self._fermer_examen_passe(exam_context)
         await self._ouvrir_animation_de_la_question()
+        await self._ouvrir_figure_de_l_etape()
 
         # ── INJECT CURRENT EXAM PANEL VIEW (anti-hallucination) ──
         # When the exam panel is open on the frontend, we attach the exact

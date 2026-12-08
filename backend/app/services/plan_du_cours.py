@@ -43,6 +43,39 @@ def suivante(comp: Optional[dict], fermees: Iterable[str] = ()) -> Optional[dict
     return None
 
 
+def _famille(deck_id: str) -> tuple[str, int]:
+    """(matière du programme, numéro du chapitre) : « phys_ch11_… » → (chimie, 11) ; « svt_ch3_… » → (svt, 3)."""
+    m = re.match(r"([a-z]+)_ch(\d+)_", deck_id or "")
+    if not m:
+        return ("", 0)
+    pre, n = m.group(1), int(m.group(2))
+    if pre == "phys":
+        return ("chimie" if n >= 9 else "physique", n)
+    return (pre, n)
+
+
+def cours_suivant(comp: Optional[dict], fermees: Iterable[str] = ()) -> Optional[dict]:
+    """(08/12/2026, l'utilisateur : « toujours lié au programme, la même structure que le mode cours ») À la fin d'un
+    cours, la première notion pas encore faite du cours SUIVANT du programme, dans l'ordre du mode cours."""
+    if not comp:
+        return None
+    fam, n = _famille(str(comp.get("deck_id") or ""))
+    if not fam:
+        return None
+    decks: dict[str, int] = {}
+    for c in fiche_libre.competences():
+        d = str(c.get("deck_id") or "")
+        f, k = _famille(d)
+        if f == fam and k > n and "reference" not in d:
+            decks.setdefault(d, k)
+    fermees = set(fermees)
+    for d in sorted(decks, key=lambda x: decks[x]):
+        for c in competences_du_cours(d):
+            if cle(c) not in fermees:
+                return c
+    return None
+
+
 #: L'élève accepte d'avancer, ou demande lui-même la suite sans nommer de notion.
 _AVANCER = re.compile(
     r"^\W*(?:آه|اه|إيه|ايه|اييه|واخا|اوكي|ok|okay|oui|ouais|d'accord|صافي|مزيان|يلاه|يالاه|نكملو|كمل|زيد|نزيدو|"
@@ -69,6 +102,7 @@ def bloc_prompt(comp: Optional[dict], fermees: Iterable[str] = (), precedente: O
     fermees = set(fermees)
     ici = cle(comp)
     apres = suivante(comp, fermees)
+    autre_cours = None if apres else cours_suivant(comp, fermees)
     morceaux = []
     for i, c in enumerate(plan, 1):
         k = cle(c)
@@ -83,7 +117,21 @@ def bloc_prompt(comp: Optional[dict], fermees: Iterable[str] = (), precedente: O
               "suivante du plan (« دابا غادي ندوزو لـ … ») et demande s'il est prêt : c'est toi qui fais avancer le cours, "
               "sauf s'il demande autre chose."
               + ("" if apres else " C'est la dernière compétence du cours : après elle, fais le bilan du cours en une "
-                                 "phrase et propose un exercice du bac ou le cours suivant.")]
+                                 "phrase et propose le cours suivant du programme"
+                                 + (f" « {autre_cours.get('deck_titre', '')} » (première notion : "
+                                    f"« {autre_cours.get('label', '')} »)" if autre_cours else "")
+                                 + " ou un exercice du bac.")]
+    if ici in fermees:
+        # 08/12/2026 (prod, l'utilisateur : « il retourne et répète la même chose ; il doit vérifier la notion UNE
+        # fois et passer à autre chose ») : C6 réussie quatre fois, le brin complémentaire redemandé.
+        suite = apres or autre_cours
+        lignes.append(
+            f"⛔ « {comp.get('label', '')} » est DÉJÀ VÉRIFIÉE cette séance : ne pose AUCUNE nouvelle question dessus (ni la "
+            "même, ni une variante), ne la réexplique pas. Dis-lui qu'il l'a, puis "
+            + (f"annonce « {suite.get('label', '')} »"
+               + ("" if suite.get("deck_id") == comp.get("deck_id") else f" (cours « {suite.get('deck_titre', '')} »)")
+               if suite else "propose un exercice du bac sur ce cours")
+            + " et demande s'il est prêt.")
     change = bool(precedente and cle(precedente) and cle(precedente) != ici)
     if change:
         meme_cours = precedente.get("deck_id") == comp.get("deck_id")
