@@ -79,7 +79,7 @@ async def e13():
     return [] if "exam_exercise" not in r["types"] else ["« c'est au bac » ouvre un examen"]
 async def e14():
     s = Seance(); await s.ouvrir(); r = await s.dire("explique-moi la relativité d'Einstein")
-    return [] if not {"exam_exercise", "ouvrir_exercice", "show_media"} & set(r["types"]) else [f"hors programme: {r['types']}"]
+    return [] if not {"exam_exercise", "ouvrir_exercice", "show_media"} & set(r["types"]) else [f"hors programme: {r['types']} {[(m.get('media') or {}).get('url') for m in r['out'] if m.get('type') == 'show_media']} {[l[:160] for l in r['logs'] if 'Préparation' in l or 'Banque' in l or 'Mémoire' in l][:6]}"]
 async def e15():
     s = Seance(); await s.ouvrir()
     await s.dire("examen maths 2018 rattrapage", "<exam_exercise>maths | 2018 rattrapage</exam_exercise>")

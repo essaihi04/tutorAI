@@ -153,3 +153,12 @@ def test_bouton_exercice_reste_sur_le_sujet_en_cours(banc, dossier_qr):
         return h._competence_du_tour
     comp = _run(parcours())
     assert comp and comp["deck_id"] == "svt_ch2_role_muscle_strie_squelettique"
+
+
+def test_une_demande_ne_reprend_pas_le_sujet_d_hier():
+    """La reprise du sujet récent (après une reconnexion) sert aux RÉPONSES (« Purine », « je sais pas ») ;
+    « explique-moi la relativité d'Einstein » au début d'une séance reprenait le dipôle RC de la veille."""
+    assert fiche_libre.formule_comme_une_demande("explique-moi la relativité d'Einstein")
+    assert fiche_libre.formule_comme_une_demande("donne-moi un exercice")
+    assert not fiche_libre.formule_comme_une_demande("Purine ?")
+    assert not fiche_libre.formule_comme_une_demande("je sais pas")

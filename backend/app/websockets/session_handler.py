@@ -2730,7 +2730,10 @@ class SessionHandler:
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
             if (comp is None and not sans_cours and not choisie and not self._plan_a_envoyer
-                    and not getattr(self, "_competence_du_tour", None) and not getattr(self, "_reprise_faite", False)):
+                    and not getattr(self, "_competence_du_tour", None) and not getattr(self, "_reprise_faite", False)
+                    # (08/12/2026, campagne) une DEMANDE n'est pas une réponse : « explique-moi la relativité » au début
+                    # d'une séance reprenait le dipôle RC de la veille et ouvrait sa figure
+                    and not fiche_libre.formule_comme_une_demande(demande)):
                 # 08/12/2026 (prod) : après une reconnexion (serveur redémarré), le tuteur parlait encore de l'ADN mais
                 # le sujet était perdu ; « je sais pas », « Purine » (des réponses) prenaient les suites du profil. Le
                 # sujet de la dernière question jugée (moins de 2 h) est repris.

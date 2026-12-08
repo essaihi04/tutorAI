@@ -45,13 +45,20 @@ def test_fermer_et_remontrer_le_tableau_sans_le_modele(banc):
         h = await _seance(subject="Mes matières")
         await _tour(h, ia, "explique-moi la charge du condensateur dans le dipôle RC", TABLEAU)
         assert "whiteboard_live" in _types(h)
+        # 08/12/2026 : le premier tour d'un cours ouvre aussi son montage (simulation réglée sur la parole)
+        figure_montree = "show_media" in _types(h)
         assert not await _tour(h, ia, "ferme le tableau")
         assert "hide_whiteboard" in _types(h) and "whiteboard_live" not in _types(h)
         assert not await _tour(h, ia, "remontre-moi le tableau")
         assert "montrer_tableau" in _types(h)
-        # aucune image n'a été montrée : la demande suit le chemin normal (le tuteur peut en proposer une)
-        assert await _tour(h, ia, "remontre-moi l'image")
-        assert "montrer_figure" not in _types(h)
+        if figure_montree:
+            # une figure a été montrée : elle revient sans le modèle
+            assert not await _tour(h, ia, "remontre-moi l'image")
+            assert "montrer_figure" in _types(h)
+        else:
+            # aucune image n'a été montrée : la demande suit le chemin normal (le tuteur peut en proposer une)
+            assert await _tour(h, ia, "remontre-moi l'image")
+            assert "montrer_figure" not in _types(h)
     _run(parcours())
 
 

@@ -224,6 +224,13 @@ _SUJET_EN_COURS = re.compile(r"\bsujet en cours\b|\bm[eê]me (?:sujet|cours|chap
                              r"\b(?:ce|cette) (?:sujet|cours|chapitre|notion|le[cç]on)\b|نفس (?:الدرس|الموضوع)", re.I)
 
 
+def formule_comme_une_demande(demande: str) -> bool:
+    """« explique-moi… », « donne-moi… », « c'est quoi… » : une demande, pas une réponse (« Purine », « je sais pas »),
+    même si elle ne nomme aucune notion des cours. Le point d'interrogation seul ne compte pas (« Purine ? »)."""
+    t = re.sub(r"[?؟]", " ", demande or "")
+    return bool(_MARQUES_DE_QUESTION.search(t) or _MARQUES_DE_DEMANDE.search(t))
+
+
 def nouvelle_question(demande: str) -> bool:
     """L'élève pose une nouvelle question qui parle d'une notion des cours (pas « علاش ؟ » seul, ni une réponse)."""
     if demande_vague(demande):
