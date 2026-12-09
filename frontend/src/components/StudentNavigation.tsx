@@ -28,7 +28,7 @@ export default function StudentNavigation({ active }: { active: StudentNavKey })
   useEffect(() => { reveillerVoix(); }, [active]);
 
   const handleLogout = () => {
-    logout();
+    logout({ effacer: true });   // l'élève s'en va : rien de lui ne reste sur l'appareil
     navigate('/login', { replace: true });
   };
 

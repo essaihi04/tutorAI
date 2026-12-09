@@ -813,6 +813,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
       }
+      // Le morceau de voix en cours de lecture (10 décembre 2026) : il continuait après avoir quitté la page.
+      if (chunkAudioRef.current) {
+        try { chunkAudioRef.current.pause(); } catch { /* déjà arrêté */ }
+        chunkAudioRef.current = null;
+      }
       audioChunksRef.current = [];
       isPlayingChunksRef.current = false;
       expectedChunksRef.current = 0;
@@ -828,7 +833,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       streamingRafRef.current = null;
       handlersRegisteredRef.current = false;
       wsService.disconnect();
-      if (sessionId) endSession(sessionId).catch(() => {});
+      // L'identifiant est lu maintenant : la variable de ce nettoyage date du montage (toujours vide), et la séance
+      // n'était donc jamais close côté serveur.
+      const seanceOuverte = useSessionStore.getState().sessionId;
+      if (seanceOuverte) endSession(seanceOuverte).catch(() => {});
       fermerSeanceLibreRef.current(true);
       clearSession();
     };
