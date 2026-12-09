@@ -58,18 +58,127 @@ def diapos_du_cours(deck_id: str) -> tuple:
         if vis.get("kind") == "simulation" and url.startswith("/media/simulations/") and "/shared/" not in url:
             figure = banque.ident_de_scene(url)
         parle = _texte(s.get("speech_text"))
+        gestes = _gestes_de_la_diapo(s)
         questions = [q.strip() for q in re.split(r"(?<=[?؟])\s*", parle) if q.strip().endswith(("?", "؟"))]
         comp = comp_de.get(sid) or next(iter(s.get("competence_ids") or []), "")
         out.append({
             "deck_id": deck_id, "deck_titre": deck.get("title", ""), "rang": i, "total": len(ordre), "id": sid,
             "titre": str(s.get("title") or ""), "type": str(s.get("slide_type") or ""),
-            "competence": comp, "figure": figure, "legende": str(vis.get("caption") or ""),
+            "competence": comp, "figure": figure, "legende": str(vis.get("caption") or ""), "gestes": gestes,
+            "demarrer": _demarrer_de_la_diapo(s),
             "parle": parle[:900], "question": questions[-1] if questions else "",
             "trace": _texte(sc.get("student_trace"))[:400],
             "qcm": _lire_qcm(s.get("question")),
             "points": [str(b) for b in (sc.get("bullets") or [])][:4],
         })
     return tuple(out)
+
+
+# ── Ce que le tuteur dit, la scène le montre (09/12/2026, l'utilisateur, prod : « il veut expliquer sans oxygène, il
+#    n'a pas changé le paramètre, c'est moi qui l'ai changé : il doit contrôler toutes les scènes et leurs paramètres
+#    avec ce qu'il explique » ; « pointer ce qu'il dit avec ce qui est écrit au tableau ») ───────────────────────────
+#
+# Chaque diapositive du mode cours porte déjà ses gestes (`concentration.pointage`) : un repère à montrer du doigt
+# quand un mot est dit, ou une commande de la scène (`set_parameters`, `play_until`…). Le mode cours les joue sur sa
+# piste audio ; le mode libre les ignorait : trois diapositives qui partagent la même scène (« chaleur initiale »,
+# « chaleur retardée », « sans dioxygène ») s'ouvraient donc dans le même état.
+
+def _demarrer_de_la_diapo(s: dict) -> str:
+    """La commande que le mode cours envoie à la scène dès qu'elle est prête (« start », « reset »), ou ""."""
+    conc = s.get("concentration") if isinstance(s.get("concentration"), dict) else {}
+    d = conc.get("demarrer")
+    return d if isinstance(d, str) and d in ("start", "reset") else ""
+
+
+def scene_pilotee(diapo: Optional[dict]) -> bool:
+    """La séance conduit-elle la scène de cette diapositive (démarrage, moments, réglages) ? Alors la scène ne se
+    dessine pas toute seule d'un coup : elle s'écrit au rythme de ce que dit le tuteur."""
+    d = diapo or {}
+    return bool(d.get("figure")) and bool(d.get("demarrer") or any(g.get("commande") for g in d.get("gestes") or []))
+
+
+def _gestes_de_la_diapo(s: dict) -> list:
+    conc = s.get("concentration") if isinstance(s.get("concentration"), dict) else {}
+    out = []
+    for p in conc.get("pointage") or []:
+        if not isinstance(p, dict):
+            continue
+        if p.get("commande"):
+            out.append({"mot": str(p.get("mot") or ""), "commande": str(p["commande"]),
+                        "parametres": p.get("parametres") if isinstance(p.get("parametres"), dict) else {}})
+        elif p.get("repere"):
+            out.append({"mot": str(p.get("mot") or ""), "repere": str(p["repere"])})
+    obs = conc.get("observation") if isinstance(conc.get("observation"), dict) else {}
+    for g in obs.get("gestes") or []:
+        if isinstance(g, dict) and g.get("commande"):
+            x = {"mot": str(obs.get("apres_mot") or ""), "commande": str(g["commande"]),
+                 "parametres": g.get("parametres") if isinstance(g.get("parametres"), dict) else {}}
+            if not any(o.get("commande") == x["commande"] and o.get("parametres") == x["parametres"] for o in out):
+                out.append(x)
+    return out
+
+
+#: la voix dit à peu près treize caractères par seconde
+CARACTERES_PAR_SECONDE = 13.0
+
+
+def gestes_du_tour(diapo: Optional[dict], texte: str) -> list:
+    """[(seconde depuis le début de la voix, commande, paramètres)] : les gestes de la diapositive, placés là où la
+    réponse du tuteur dit le mot de chaque geste ; un geste dont le mot n'est pas dit garde sa place dans l'ordre (la
+    scène doit finir dans l'état que la diapositive explique)."""
+    gestes = (diapo or {}).get("gestes") or []
+    if not gestes:
+        return [(0.0, diapo["demarrer"], {})] if (diapo or {}).get("demarrer") else []
+    t = re.sub(r"<[^>]+>", " ", texte or "").lower()
+    places: list = []
+    depuis = 0
+    for g in gestes:
+        cles = [m for m in re.findall(r"[a-zà-ÿœ0-9']{4,}", g["mot"].lower())]
+        idx = -1
+        for m in cles:
+            idx = t.find(m, depuis)
+            if idx >= 0:
+                break
+        if idx < 0 and g.get("repere"):
+            idx = t.find(g["repere"].replace("_", " ").lower(), depuis)
+        places.append(idx if idx >= 0 else None)
+        if idx >= 0:
+            depuis = idx
+    # les gestes sans place : répartis entre leurs voisins placés (ou sur toute la réponse)
+    fin = max(len(t), 1)
+    for i, p in enumerate(places):
+        if p is None:
+            avant = next((places[j] for j in range(i - 1, -1, -1) if places[j] is not None), 0)
+            k = next((j for j in range(i + 1, len(places)) if places[j] is not None), None)
+            apres = places[k] if k is not None else fin
+            trous = (k if k is not None else len(places)) - i
+            places[i] = avant + (apres - avant) // (trous + 1)
+    out = []
+    if (diapo or {}).get("demarrer"):
+        out.append((0.0, diapo["demarrer"], {}))        # la scène démarre quand il commence à parler
+    for g, p in zip(gestes, places):
+        if g.get("commande"):
+            out.append((round(p / CARACTERES_PAR_SECONDE, 1), g["commande"], g.get("parametres") or {}))
+        else:
+            out.append((round(p / CARACTERES_PAR_SECONDE, 1), "highlight", {"target": g["repere"]}))
+    return out
+
+
+def bloc_gestes(diapo: dict) -> str:
+    """Ce que la scène va faire pendant qu'il parle : il le dit dans cet ordre, avec ces mots."""
+    gestes = diapo.get("gestes") or []
+    if not gestes:
+        return ""
+    lignes = []
+    for g in gestes:
+        if g.get("commande"):
+            regl = ", ".join(f"{k} = {v}" for k, v in (g.get("parametres") or {}).items())
+            lignes.append(f"réglage ({regl or g['commande']}) quand tu dis « {g['mot']} »" if g["mot"] else f"réglage ({regl or g['commande']})")
+        else:
+            lignes.append(f"le doigt sur « {g['repere'].replace('_', ' ')} » quand tu dis « {g['mot']} »")
+    return ("PENDANT QUE TU PARLES, la scène fait ceci, dans cet ordre : " + " ; ".join(lignes) + ". Parle de ces "
+            "éléments DANS CET ORDRE et NOMME-les avec ces mots (en français) : la séance règle la scène et pose le "
+            "doigt au moment où tu les dis. Ne décris pas un autre réglage que celui-là.")
 
 
 def premiere_de_la_competence(comp: Optional[dict], faites: Iterable[str] = ()) -> Optional[dict]:
@@ -197,6 +306,15 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     # demande elle-même (« شرح ليا », « شنو هي ») non plus
     m = (banque.mots(demande or "") - banque.mots(str(comp.get("deck_titre") or ""))
          - banque.mots("شرح ليا ليك شنو هي هو هوما كيفاش علاش فين ديال ف فـ على عطيني بغيت نفهم explique c'est quoi"))
+    # (09/12/2026, audit) il dit le TITRE d'une diapositive en entier (« Les concentrations à l'équilibre ») : c'est
+    # elle, même si la notion devinée en était une autre (la séance ouvrait « le mélange », une notion plus tôt)
+    tous_ses_mots = banque.mots(demande or "")
+    exacts = [d for d in diapos if not _annexe(d, demande) and len(banque.mots(d["titre"])) >= 2
+              and banque.mots(d["titre"]) <= tous_ses_mots]
+    if exacts:
+        choisi = max(exacts, key=lambda d: len(banque.mots(d["titre"])))
+        if banque.mots(choisi["titre"]) != banque.mots(str(comp.get("deck_titre") or "")):
+            return choisi
     titre_cours = banque.mots(str(comp.get("deck_titre") or ""))
     # (09/12/2026, profil « nouvel élève ») « les ondes lumineuses » pour « Propagation d'une onde lumineuse » : au
     # pluriel près, il ne dit que des mots du titre du cours — il demande le cours, pas une notion (la séance ouvrait
@@ -355,6 +473,8 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
                       f"<ui>) : « {diapo['legende']} ». Nomme ce que tu montres dessus.")
     if diapo["points"]:
         lignes.append("Ce que la diapositive fait voir : " + " ; ".join(diapo["points"]) + ".")
+    if diapo.get("gestes"):
+        lignes.append(bloc_gestes(diapo))
     if diapo["parle"]:
         lignes.append(f"Ce que dit le prof du mode cours (ses questions à lui ne se reprennent pas) : « {diapo['parle']} »")
     if diapo["trace"]:
@@ -582,6 +702,58 @@ def replique_exercice_sans_reponse() -> str:
             "نصححو ليك، وإلا حصلتي ف شي سؤال قولها ليا ونشرحها.")
 
 
+_SUR_LA_DIAPO = re.compile(r"^[\s،,.!؟?]*(?:و\s*)?(?:علاش|كيفاش|كيفاه|شنو يعني|يعني شنو|شنو المعنى|عطيني مثال|عطيني (?:شي )?exemple|"
+                           r"مثال|مثلا|exemple|un exemple|pourquoi|comment|c'est[- ]à[- ]dire|زيد شرح|شرح كثر|شرح أكثر|وضح|"
+                           r"بسط|بسطها|ما فهمتش علاش|علاش هكا|كيفاش هكا)(?:\s+(?:ليا|هادشي|هاد الشي|هادي|هكا|ça|cela))?"
+                           r"[\s،,.!؟?]*$", re.I)
+
+
+def question_sur_la_diapo(demande: str) -> bool:
+    """« علاش؟ », « عطيني مثال », « كيفاش؟ » : une question qui ne nomme rien — elle porte sur ce qui est à l'écran
+    (audit du 09/12 : vingt-sept de ces questions sortaient du cours particulier)."""
+    return bool(_SUR_LA_DIAPO.match(demande or ""))
+
+
+def diapo_par_titre(demande: str) -> Optional[dict]:
+    """La diapositive dont le TITRE est repris par la demande (au moins deux mots, et les deux tiers du titre),
+    dans n'importe quel cours : le filet quand aucune notion n'a été reconnue."""
+    m = banque.mots(demande or "")
+    if len(m) < 2:
+        return None
+    meilleur, note = None, 0.0
+    for c in sorted({str(c.get("deck_id")) for c in fiche_libre.competences() if c.get("deck_id")}):
+        for d in diapos_du_cours(c):
+            t = banque.mots(d["titre"])
+            if len(t) < 2 or not d["competence"]:
+                continue
+            communs = len(t & m)
+            if communs >= 2 and communs / len(t) >= 0.66 and communs / len(t) + communs > note:
+                meilleur, note = d, communs / len(t) + communs
+    return meilleur
+
+
+def replique_pas_reconnu() -> str:
+    return ("<eval>aucune</eval>\nما عرفتش مزيان على أي درس كتسول. قول ليا السمية ديال الدرس ولا la notion، وأنا نشرحها ليك.")
+
+
+def replique_proposer_notion(comp: dict) -> str:
+    """Il ne dit pas ce qu'il veut : le tuteur PROPOSE une notion de son profil, sans rien ouvrir."""
+    label = str(comp.get("label") or "")
+    label = label if len(label) <= 60 else label[:59].rsplit(" ", 1)[0] + "…"
+    return (f"<eval>aucune</eval>\nنقدرو نبداو ب « {label} » ف الدرس ديال {comp.get('deck_titre') or ''}. نبداو بيها، ولا قول "
+            "ليا شنو بغيتي نراجعو؟")
+
+
+def entree_rappel(quand: str, suite: Optional[dict]) -> tuple[str, str]:
+    """(09/12/2026, l'utilisateur : « une notion déjà expliquée, et après un jour il revient expliquer la même »)
+    La diapositive lui a déjà été expliquée : (la phrase dite d'abord par la séance, la consigne du tour)."""
+    debut = f"هادي راه شفناها {quand}، نديرو ليها غير rappel صغير."
+    consigne = ("ENTRÉE : RAPPEL. Cette diapositive lui a DÉJÀ été expliquée. La séance a déjà dit « " + debut + " » : ne "
+                "le redis pas. Donne seulement l'ESSENTIEL en DEUX phrases (la définition ou la règle, puis le piège), "
+                "sans refaire toute l'explication ni l'exemple.")
+    return debut, consigne
+
+
 def replique_quel_cours() -> str:
     return "<eval>aucune</eval>\nقول ليا السمية ديال الدرس اللي بغيتي نراجعو، ولا سولني على شي حاجة فيه."
 
@@ -717,21 +889,27 @@ def _est_question(phrase: str) -> bool:
 
 
 _ARABIZI = _re.compile(r"\b(?:ghadi|ghan\w+|dyal|dial|hadi|hada|hadchi|bach|kay\w{3,}|kat\w{3,}|kan\w{3,}|mzyan|wa7d|wahed|"
-                      r"3la|3nd\w*|f[ie]n|chno|chnou|kifach|3lach|chouf|daba|m3a|ila|bzaf|had|hna|nchoufo|ndiro|w)\b", _re.I)
+                      r"3la|3nd\w*|f[ie]n|chno|chnou|kifach|3lach|chouf|daba|m3a|ila|bzaf|had|hna|nchoufo|ndiro|w|kan|nhar|"
+                      r"ghir|wla|walakin|mn|l[iy]|dak|hadak|kayn\w*|ma\s?kay\w+|bhal|m[e3]a|3andna|yla)\b", _re.I)
 
 
 def en_lettres_latines(phrase: str) -> bool:
     """La phrase est de la darija écrite en lettres latines (« Ghadi nchoufo ensemble… kifach nmatchiw »)."""
     p = _re.sub(r"<[^>]+>", " ", phrase)
-    return len(_ARABIZI.findall(p)) >= 2 and len(_re.findall(r"[ء-ي]", p)) < 4
+    n = len(_ARABIZI.findall(p))
+    return n >= 3 or (n >= 2 and len(_re.findall(r"[ء-ي]", p)) < 12)
 
 
-async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None):
+async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
+                       debut: str = ""):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
     tampon, gardees, coupe, longueur = "", 0, False, 0
     sauter = 0                                         # phrases de la réponse refaite déjà dites par la première
+    if debut:
+        yield "<eval>aucune</eval>\n" + debut + " "      # la phrase que la séance dit elle-même d'abord (le rappel)
+        longueur = 1                                   # le jugement est rendu : celui du modèle ne passe plus
     while flux is not None:
         encore, flux_suivant = False, None
         async for morceau in flux:
@@ -753,6 +931,8 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                     continue
                 if interdit is not None and "<eval>" not in phrase and interdit(phrase):
                     continue                           # une phrase qui enseigne un terme hors programme
+                if debut and gardees == 0 and ("راه شفناها" in phrase or "rappel صغير" in phrase):
+                    continue                           # la séance l'a déjà dite
                 if refaire is not None and en_lettres_latines(phrase):
                     flux_suivant, refaire, encore, tampon, sauter = refaire(), None, True, "", gardees
                     break

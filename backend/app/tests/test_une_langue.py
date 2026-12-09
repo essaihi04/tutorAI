@@ -91,3 +91,22 @@ def test_les_mots_simples_de_tous_les_jours():
     assert une_langue("مابأس، نكملو", ecrit=True) == "واخا، نكملو"
     assert une_langue("ما عليك، هادي نعاودوها", ecrit=True) == "واخا، هادي نعاودوها"
     assert une_langue("ما بقاش عندنا الوقت", ecrit=True) == "ما بقاش عندنا الوقت"
+
+
+def test_les_mots_arabes_du_programme_reviennent_en_francais():
+    """Audit du 09/12/2026 (864 réponses, 24 cours) : « الخلية », « النواة », « الدالة », « التفاعل »… dits en arabe."""
+    from app.services.une_langue import une_langue
+    cas = {
+        "الخلية هي أصغر جزء حي": "la cellule هي أصغر جزء حي",
+        "كل خلية فيها النواة": "كل cellule فيها le noyau",
+        "فالتفاعل كتنقص السرعة": "ف la réaction كتنقص la vitesse",
+        "الدالة المشتقة ديال ln": "la fonction dérivée ديال ln",
+        "عدد سالب": "عدد سالب",                                   # sans article : pas touché
+        "العدد السالب": "le nombre négatif",
+        "ions الصوديوم": "ions sodium",
+        "كيمشي بسرعة": "كيمشي بسرعة",                             # « vite »
+        "وحدة بوحدة": "وحدة بوحدة",
+        "هاد الدرس ساهل والتمرين حتى هو": "هاد الدرس ساهل والتمرين حتى هو",
+    }
+    for avant, apres in cas.items():
+        assert une_langue(avant, ecrit=True) == apres, (avant, une_langue(avant, ecrit=True))

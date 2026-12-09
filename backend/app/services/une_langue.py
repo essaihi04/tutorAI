@@ -238,8 +238,8 @@ _motif_translitteres = None
 def _translitteres():
     global _motif_translitteres
     if _motif_translitteres is None:
-        from app.data.termes_translitteres import TRANSLITTERATIONS
-        mots = "|".join(map(re.escape, sorted(TRANSLITTERATIONS, key=len, reverse=True)))
+        from app.data.termes_translitteres import TERMES_ARABES, TRANSLITTERATIONS
+        mots = "|".join(map(re.escape, sorted({*TRANSLITTERATIONS, *TERMES_ARABES}, key=len, reverse=True)))
         liens = "|".join(sorted(_CLITIQUES, key=len, reverse=True))
         _motif_translitteres = re.compile(rf"(?<![{_L}])(?P<lien>{liens})?(?P<mot>{mots})(?![{_L}])")
     return _motif_translitteres
@@ -250,15 +250,27 @@ def termes_scientifiques_en_francais(texte: str) -> str:
     collé reste en darija (« فالجين » → « ف le gène »), comme nos profs le disent."""
     if not texte or not re.search(f"[{_L}]", texte):
         return texte
-    from app.data.termes_translitteres import LONGUEUR_NUE, TRANSLITTERATIONS
+    from app.data.termes_translitteres import (ARTICLE_OBLIGATOIRE, LONGUEUR_NUE, SANS_ARTICLE, TERMES_ARABES,
+                                               TRANSLITTERATIONS)
 
     def remplacer(m: "re.Match[str]") -> str:
         lien, mot = m.group("lien") or "", m.group("mot")
-        if lien not in _AVEC_ARTICLE and len(mot) < LONGUEUR_NUE:
-            return m.group(0)                      # « جين », « باز » sans article : pas touché
-        fr = TRANSLITTERATIONS[mot]
-        if _DETERMINANT_AVANT.search(m.string[:m.start()]):
-            fr = _SANS_ARTICLE.sub("", fr)         # « une پوليميراز » → « une polymérase »
+        article = lien in _AVEC_ARTICLE
+        if mot in TRANSLITTERATIONS:
+            if not article and len(mot) < LONGUEUR_NUE:
+                return m.group(0)                  # « جين », « باز » sans article : pas touché
+            fr = TRANSLITTERATIONS[mot]
+        else:
+            # un mot arabe du programme (audit du 09/12/2026) : « الخلية » → « la cellule », « كل خلية » → « كل cellule »
+            if not article and (mot in ARTICLE_OBLIGATOIRE or len(mot) < 4 or lien):
+                return m.group(0)                  # « بسرعة » (vite), « وحدة », « لحظة » collés : le sens courant
+            fr = TERMES_ARABES[mot]
+            if not article or mot in SANS_ARTICLE:
+                fr = _SANS_ARTICLE.sub("", fr)     # sans « ال » : le terme nu
+        if _DETERMINANT_AVANT.search(m.string[:m.start()]) or (
+                not lien.strip("ال") and re.search(r"[A-Za-zÀ-ÿ]{2,}\s+$", m.string[:m.start()])):
+            # « une پوليميراز » → « une polymérase » ; « ions الصوديوم » → « ions sodium »
+            fr = _SANS_ARTICLE.sub("", fr)
         return _CLITIQUES.get(lien, "") + fr
     return _translitteres().sub(remplacer, texte)
 

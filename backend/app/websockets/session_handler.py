@@ -2709,6 +2709,27 @@ class SessionHandler:
                     self._replique_fixe = enchainement_cours.replique_hors_programme()
                     self._hors_programme_avant = True
                     return ""
+                if (not getattr(self, "_diapo", None) and not getattr(self, "_premier_tour_fait", False)
+                        and not getattr(self, "_apres_coupure", False)
+                        and enchainement_cours.accepte_la_suite(dit_a_ce_tour)):
+                    prop = getattr(self, "_accueil_propose", None)
+                    if not prop and not (self._souvenirs().get("rappels") or []):
+                        # il dit « واخا » alors que l'accueil n'a rien proposé : on ne choisit pas un cours pour lui
+                        self._premier_tour_fait = True
+                        self._tour_etape = "hors_programme"
+                        self._replique_fixe = enchainement_cours.replique_quel_cours()
+                        return ""
+                self._premier_tour_fait = True
+                ouvert_ex = getattr(self, "_exercice_ouvert", None)
+                if ouvert_ex and not getattr(self, "_diapo", None) and enchainement_cours.dit_avoir_fini(dit_a_ce_tour):
+                    # (09/12/2026, dix élèves par cours) « ساليت » alors que l'exercice a été demandé d'entrée, sans
+                    # cours ouvert, et qu'aucune réponse n'est arrivée : le modèle ouvrait un autre exercice
+                    from app.services import banque_exercices as _bxs
+                    if not _bxs.resume_resultat(str(self.student_id), ouvert_ex):
+                        self._tour_etape = "hors_programme"
+                        self._replique_fixe = enchainement_cours.replique_exercice_sans_reponse()
+                        self._demande_entrainement = False
+                        return ""
                 if enchainement_cours.est_un_salut(dit_a_ce_tour) and not getattr(self, "_diapo", None):
                     # (09/12/2026, profils) « سلام » après l'accueil : le modèle refaisait tout un accueil
                     self._tour_etape = "hors_programme"
@@ -2807,6 +2828,21 @@ class SessionHandler:
                 # mécaniques » après une question du muscle restait sur le muscle par le seul mot « mécanique »
                 # (4 mots en commun avec le cours des ondes).
                 comp = q_libre["comp"]
+            if (comp is None and not sans_cours and self.session_mode == "libre" and not choisie
+                    and not self._plan_a_envoyer and not comp_examen):
+                from app.services import enchainement_cours as _ecp
+                prop, self._accueil_propose = getattr(self, "_accueil_propose", None), None
+                if prop and not getattr(self, "_diapo", None) and _ecp.accepte_la_suite(dit_a_ce_tour):
+                    comp = next((c for c in fiche_libre.competences()
+                                 if c["deck_id"] == prop[0] and c["id"] == prop[1]), None)
+                    if comp:
+                        _safe_log(f"[Préparation] « واخا » après l'accueil : {prop[0]}/{prop[1]}")
+                if comp is None and (fiche_libre.nouvelle_question(dit_a_ce_tour)
+                                     or fiche_libre.formule_comme_une_demande(dit_a_ce_tour)):
+                    par_titre = _ecp.diapo_par_titre(dit_a_ce_tour)
+                    if par_titre:
+                        comp = _ecp.competence_de(par_titre)
+                        _safe_log(f"[Préparation] notion retrouvée par le titre d'une diapositive : {par_titre['id']}")
             en_cours = getattr(self, "_diapo", None) if self.session_mode == "libre" else None
             if comp is None and not sans_cours and en_cours and not choisie and not self._plan_a_envoyer:
                 # (09/12/2026, profils) une diapositive du cours est ouverte : « واخا كمل », une réponse au QCM,
@@ -2814,8 +2850,9 @@ class SessionHandler:
                 # prise pour une question en attente, gardait le sujet ; sans elle, le profil proposait un autre cours
                 # et la séance sortait du cours particulier (question orale, autre figure, QCM jamais corrigé).
                 from app.services import enchainement_cours as _ec
-                if _ec.veut_un_exercice(dit_a_ce_tour) or not (fiche_libre.nouvelle_question(dit_a_ce_tour)
-                                                              or fiche_libre.formule_comme_une_demande(dit_a_ce_tour)):
+                if (_ec.veut_un_exercice(dit_a_ce_tour) or _ec.question_sur_la_diapo(dit_a_ce_tour)
+                        or not (fiche_libre.nouvelle_question(dit_a_ce_tour)
+                                or fiche_libre.formule_comme_une_demande(dit_a_ce_tour))):
                     # la diapositive d'ouverture d'un cours n'a pas de compétence : celle du tour d'avant, sinon la
                     # première du cours (sans elle, « ساليت » après un exercice sortait du cours particulier)
                     avant_c = getattr(self, "_competence_du_tour", None)
@@ -2855,6 +2892,17 @@ class SessionHandler:
                     else:
                         self._profil_propose = cle
                         self._profil_seulement = comp
+                        if self.session_mode == "libre" and not getattr(self, "_diapo", None):
+                            from app.services import enchainement_cours as _ecq
+                            self._tour_etape = "hors_programme"
+                            if (fiche_libre.nouvelle_question(dit_a_ce_tour)
+                                    or fiche_libre.formule_comme_une_demande(dit_a_ce_tour)):
+                                # il a demandé quelque chose de précis qu'on n'a pas reconnu (audit : « شرح ليا σ = Σ… »
+                                # recevait « نقدرو نبداو ب les primitives ») : on lui demande le cours
+                                self._replique_fixe = _ecq.replique_pas_reconnu()
+                                self._profil_propose = ""
+                            else:
+                                self._replique_fixe = _ecq.replique_proposer_notion(comp)
                         _safe_log(f"[Préparation] demande vague : le profil propose {cle}, rien n'est ouvert")
                         comp = None
             if ((getattr(self, "_retour_comprehension", None) or getattr(self, "_bouton_suite", False))
@@ -3226,6 +3274,30 @@ class SessionHandler:
             self._diapos_faites = faites
         return self._diapos_faites
 
+    def _jours_depuis_la_diapo(self, diapo_id: str) -> Optional[int]:
+        """Il y a combien de jours cette diapositive lui a été expliquée, AVANT cette séance (None : jamais)."""
+        try:
+            from datetime import datetime, timezone
+            from app.services import suivi_acquis
+            debut = getattr(self, "_debut_seance_libre", None)
+            if debut is None:
+                debut = self._debut_seance_libre = time.time()
+            dernier = None
+            for e in suivi_acquis.lire(str(self.student_id)):
+                if e.get("evenement") == "diapo_faite" and e.get("diapo") == diapo_id:
+                    try:
+                        t = datetime.fromisoformat(str(e.get("quand"))).timestamp()
+                    except (TypeError, ValueError):
+                        continue
+                    if t < debut - 1800 and (dernier is None or t > dernier):
+                        dernier = t                    # une explication d'une séance précédente (plus de 30 min avant)
+            if dernier is None:
+                return None
+            return max(0, (datetime.fromtimestamp(time.time(), timezone.utc).date()
+                           - datetime.fromtimestamp(dernier, timezone.utc).date()).days)
+        except Exception:  # noqa: BLE001
+            return None
+
     def _dossier_du_cours(self, deck_id: str) -> list:
         """Les réponses de l'élève sur ce cours, tous modes confondus (cours, libre, exercices, examens)."""
         try:
@@ -3402,6 +3474,7 @@ class SessionHandler:
         Renvoie la compétence du tour ; prépare `_tour_etape`, `_bloc_etape`, `_figure_etape`."""
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
         self._fin_du_tour = ""
+        self._arreter_les_gestes()
         try:
             from app.services import enchainement_cours as ec, plan_du_cours
             faites = self._diapos_faites_lues()
@@ -3550,6 +3623,10 @@ class SessionHandler:
                           "physique » ni « هادي فـ ».")
             elif suite or en_attente:
                 entree = "ENTRÉE : une transition courte depuis la diapositive d'avant (« دابا… », « من بعد… »)."
+            elif not change and ec.question_sur_la_diapo(demande):
+                entree = (f"ENTRÉE : il pose une question sur ce qui est à l'écran (« {demande.strip()[:40]} ») : "
+                          "réponds-y DIRECTEMENT en deux ou trois phrases, sur la même figure (la raison s'il demande "
+                          "pourquoi, UN exemple simple s'il en demande un). Ne réexplique pas toute la diapositive.")
             elif not change:
                 entree = ("ENTRÉE : il revient sur la même diapositive (il n'a pas compris ou il précise) : réexplique "
                           "AUTREMENT, plus simplement, avec un exemple de tous les jours. Les mots techniques restent EN "
@@ -3572,6 +3649,14 @@ class SessionHandler:
             # un QCM déjà réussi (en cours ou ici, cette séance ou une autre) n'est pas reposé
             qcm = bool(d.get("qcm")) and d["id"] not in self.__dict__.setdefault("_qcm_faits", set()) \
                 and not ec.qcm_deja_reussi(dossier, d)
+            self._debut_du_tour, self._phrases_du_tour = "", 0
+            jours = self._jours_depuis_la_diapo(d["id"])
+            if change and not suite and not en_attente and jours is not None:
+                # il redemande une notion déjà expliquée une autre fois : un rappel court, pas toute l'explication
+                from app.services import seances_libres as _sl
+                self._debut_du_tour, entree = ec.entree_rappel(_sl.quand_en_darija(jours), ec.suivante(d, faites))
+                self._phrases_du_tour = 3
+                _safe_log(f"[Cours] {d['id']} déjà expliquée il y a {jours} jour(s) : rappel court")
             self._qcm_du_tour = d["qcm"] if qcm else None
             self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm)
             self._fin_du_tour = ec.fin_du_tour("explique", d, ec.suivante(d, faites), self._qcm_du_tour)
@@ -3580,6 +3665,53 @@ class SessionHandler:
             _safe_log(f"[Cours] étape introuvable : {ex}")
             return None
 
+    def _arreter_les_gestes(self) -> None:
+        t = getattr(self, "_tache_gestes", None)
+        if t and not t.done():
+            t.cancel()
+        self._tache_gestes = None
+
+    def _lancer_les_gestes(self, texte: str) -> None:
+        """(09/12/2026) Pendant qu'il parle, la scène de la diapositive est réglée et montrée du doigt, aux mots où
+        il le dit (`enchainement_cours.gestes_du_tour`)."""
+        try:
+            from app.services import enchainement_cours as ec
+            d = getattr(self, "_diapo", None)
+            if (self.session_mode != "libre" or getattr(self, "_tour_etape", None) != "explique" or not d
+                    or not d.get("figure")):
+                return
+            gestes = ec.gestes_du_tour(d, texte)
+            if not gestes:
+                return
+            self._arreter_les_gestes()
+            _safe_log(f"[Cours] gestes sur la scène de {d['id']} : "
+                      + ", ".join(f"{t:g}s {c} {p}" for t, c, p in gestes)[:300])
+            self._tache_gestes = asyncio.create_task(self._jouer_les_gestes(d["figure"], gestes))
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] gestes non lancés : {ex}")
+
+    async def _jouer_les_gestes(self, figure: str, gestes: list) -> None:
+        coupure = getattr(self, "_coupure_voix", 0)
+        # la voix part environ trois secondes après le début de l'écriture ; une scène met ~1 s à s'ouvrir
+        depart = (getattr(self, "_t_llm", 0) or time.time()) + 3.0
+        try:
+            for t, commande, parametres in gestes:
+                attente = depart + t - time.time()
+                if (attente > 0 and not getattr(self, "_gestes_sans_attente", False)
+                        and getattr(self, "_coupure_voix", 0) == coupure):
+                    await asyncio.sleep(min(attente, 60.0))
+                if getattr(self, "_coupure_voix", 0) != coupure:
+                    # l'élève a coupé le tuteur : plus de doigt, mais la scène finit dans l'état que la diapositive
+                    # explique (ses réglages et ses moments restants partent tout de suite)
+                    if commande == "highlight":
+                        continue
+                # sans identifiant : la scène n'accepte que le sien, ou aucun (kit du tableau)
+                await self._send_simulation_control("", commande, parametres)
+        except asyncio.CancelledError:
+            pass
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] geste non envoyé : {ex}")
+
     async def _ouvrir_figure_de_l_etape(self) -> None:
         """La figure de l'étape du cours s'ouvre avant la réponse : le tuteur parle de ce qui est à l'écran."""
         ident = getattr(self, "_figure_etape", "") or ""
@@ -3587,6 +3719,8 @@ class SessionHandler:
         if not ident or self.session_mode != "libre" or getattr(self, "_tour_exam_context", False):
             return
         try:
+            from app.services import enchainement_cours as _ecg
+            self._scene_pilotee = _ecg.scene_pilotee(getattr(self, "_diapo", None))
             if await self._ouvrir_de_la_banque(ident):
                 self._figure_etape_ouverte = ident
                 _safe_log(f"[Cours] figure de l'étape ouverte : {ident}")
@@ -3802,7 +3936,10 @@ class SessionHandler:
             ok = True
         elif "url" in o:
             # Une scène de cours, seule : `lecture=auto` la fait se dessiner sans le lecteur de cours.
-            url = o["url"] + ("&" if "?" in o["url"] else "?") + "lecture=auto"
+            # (09/12/2026) pendant une étape du cours, la séance conduit la scène (démarrage, moments, réglages) au
+            # rythme de ce que dit le tuteur : elle ne se dessine alors pas toute seule d'un coup.
+            pilotee, self._scene_pilotee = getattr(self, "_scene_pilotee", False), False
+            url = o["url"] if pilotee else o["url"] + ("&" if "?" in o["url"] else "?") + "lecture=auto"
             await self.websocket.send_json({"type": "show_media", "media": {
                 "type": "simulation", "url": url, "caption": o.get("caption") or it["titre"]}})
             self._last_resource_surface = "media"
@@ -5604,8 +5741,10 @@ RÈGLES:
                             system_prompt=_sp + "\n\nIMPORTANT : écris la darija en LETTRES ARABES uniquement (« غادي "
                             "نشوفو », jamais « ghadi nchoufo »). Seuls les mots techniques sont en français.",
                             max_tokens=_mt, session_type=self.session_mode or "coaching")
-                    flux = enchainement_cours.tenir_la_fin(flux, getattr(self, "_fin_du_tour", "") or "",
-                                                           interdit=_hors_cadre, refaire=_refaire)
+                    flux = enchainement_cours.tenir_la_fin(
+                        flux, getattr(self, "_fin_du_tour", "") or "", interdit=_hors_cadre, refaire=_refaire,
+                        phrases_max=getattr(self, "_phrases_du_tour", 0) or enchainement_cours.PHRASES_MAX,
+                        debut=(getattr(self, "_debut_du_tour", "") if self._tour_etape == "explique" else ""))
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
@@ -6750,6 +6889,8 @@ RÈGLES :
                 nom_complet = (self.session_context.get("student_name") or "").strip()
                 prenom = nom_complet.split()[0] if nom_complet and nom_complet != "l'étudiant" else ""
                 opening = memoire_libre.salut(prenom, self._souvenirs())
+                self._accueil_propose = memoire_libre.proposition_du_salut(self._souvenirs())
+                self._debut_seance_libre = time.time()
                 _safe_log("[Session Init] accueil du mode libre dit tel quel, sans le modèle")
                 await self._send_ai_response_text(opening)
             else:
@@ -7583,6 +7724,7 @@ RÈGLES :
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         # 08/12/2026 : la réponse entière au journal (une ligne), pour vérifier la langue et le style de toute la séance
         _safe_log("[Réponse complète] " + re.sub(r"\s*\n\s*", " ⏎ ", ai_response or "")[:6000])
+        self._lancer_les_gestes(ai_response or "")
         tour_etape = getattr(self, "_tour_etape", None) if self.session_mode == "libre" else None
         if tour_etape and not exam_context:
             from app.services import enchainement_cours

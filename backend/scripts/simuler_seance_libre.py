@@ -238,13 +238,13 @@ def _replique(h, t: str) -> str:
     return t
 
 
-async def jouer(nom: str, tours: list[str], ecoute: Ecoute, profil: str = "") -> list[dict]:
-    sid = f"simu-{nom}"
+async def jouer(nom: str, tours: list[str], ecoute: Ecoute, profil: str = "", argument=None) -> list[dict]:
+    sid = "simu-" + re.sub(r"[^a-z0-9_]", "_", nom.lower())
     journal = []
     info, avant = {}, None
     if profil:
         import profils_simules
-        info = profils_simules.PROFILS[profil](sid)
+        info = profils_simules.PROFILS[profil](sid, argument) if argument else profils_simules.PROFILS[profil](sid)
         avant = _etat(sid, set())
         from datetime import datetime, timezone
         journal.append({"profil": profil, "passe": info, "avant": avant,
@@ -321,6 +321,12 @@ async def jouer(nom: str, tours: list[str], ecoute: Ecoute, profil: str = "") ->
             "cours": (getattr(h, "_competence_du_tour", None) or {}).get("deck_titre"),
             "notion": (getattr(h, "_competence_du_tour", None) or {}).get("label"),
             "diapo_dit": (d or {}).get("parle"), "diapo_trace": (d or {}).get("trace"),
+            "diapo_id": (d or {}).get("id"), "diapo_points": (d or {}).get("points"),
+            "diapo_legende": (d or {}).get("legende"), "diapo_competence": (d or {}).get("competence"),
+            "figure": bool((d or {}).get("figure")),
+            "gestes_prevus": len((d or {}).get("gestes") or []),
+            "gestes": [f"{m.get('command')} {json.dumps(m.get('parameters'), ensure_ascii=False)}" for m in out
+                       if m.get("type") == "simulation_control"],
             "cadre": _cadre(h, affiche or final, dit, ouvert, out),
             # les défauts se jugent sur ce que l'élève reçoit vraiment (après le filtre de la séance), pas sur le brut
             "defauts": defauts(affiche or final, tour, ouvert, bool(carte),
@@ -371,6 +377,17 @@ async def main(sortie: str, noms: list[str]) -> None:
     sh.SessionHandler._parler_en_deux_temps = muet_deux_temps
     sh.SessionHandler._send_audio_stream = rien
     sh.SessionHandler._tts_and_send = rien
+    # (09/12/2026) le service de voix n'est ni réveillé ni attendu : chaque séance simulée le réveillait (GPU payé)
+    from app.services import kaggle_tts
+    P = type(kaggle_tts.pilote)
+
+    async def _pret(self, *a, **k):
+        return False
+    P.besoin_de_voix = lambda self, *a, **k: None
+    P.eleve_actif = lambda self, *a, **k: None
+    P.attendre_si_presque_pret = _pret
+    P.attendre_pret = _pret
+    sh.SessionHandler._gestes_sans_attente = True      # les gestes partent sans attendre la voix
     from app.services import banque, banque_exercices
     banque.noter_manque = lambda *a, **k: None                 # rien n'est écrit dans les journaux de prod
     banque_exercices.noter_manque = lambda *a, **k: None
@@ -378,10 +395,25 @@ async def main(sortie: str, noms: list[str]) -> None:
     lm.llm_service.chat_stream, lm.llm_service.chat = ecoute.chat_stream, ecoute.chat
     resultat = {}
     # un nom exact, ou le début d'un nom : « maths », « physique », « chimie », « svt »
-    tous = {**{n: ("", t) for n, t in SCENARIOS.items()}, **PARCOURS}
+    tous = {**{n: ("", None, t) for n, t in SCENARIOS.items()}, **{n: (p, None, t) for n, (p, t) in PARCOURS.items()}}
+    # « decks:a,b,c » : les dix élèves de chacun de ces cours ; « decks:tous/4/0 » : un quart des cours (lot 0 sur 4)
+    for x in [x for x in noms if x.startswith("decks:")]:
+        import profils_simules
+        noms = [y for y in noms if y != x] + ["cours:"]
+        demande = x.split(":", 1)[1]
+        if demande.startswith("tous"):
+            _, k, i = (demande.split("/") + ["1", "0"])[:3]
+            decks = [d for j, d in enumerate(profils_simules.tous_les_decks()) if j % int(k) == int(i)]
+        else:
+            decks = demande.split(",")
+        for deck in decks:
+            tous.update(profils_simules.parcours_du_cours(deck))
     choisis = [n for n in tous if not noms or any(n == x or n.startswith(x) for x in noms)]
     for nom in choisis:
-        resultat[nom] = await jouer(nom, tous[nom][1], ecoute, tous[nom][0])
+        try:
+            resultat[nom] = await jouer(nom, tous[nom][2], ecoute, tous[nom][0], tous[nom][1])
+        except Exception as ex:  # noqa: BLE001 — une séance qui casse ne fait pas perdre les autres
+            resultat[nom] = [{"erreur_seance": repr(ex)[:400]}]
         json.dump(resultat, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     tours = [t for j in resultat.values() for t in j if "tuteur" in t]
     fautifs = [t for t in tours if t["defauts"] or t.get("envoi") or t.get("cadre")]

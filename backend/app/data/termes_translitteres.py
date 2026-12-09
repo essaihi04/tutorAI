@@ -70,3 +70,73 @@ TRANSLITTERATIONS: dict[str, str] = {
 
 #: longueur à partir de laquelle un mot est reconnu sans son article
 LONGUEUR_NUE = 6
+
+# ── Audit du 09/12/2026 : 864 réponses du tuteur sur les 24 cours, tous les mots en lettres arabes relevés et classés
+#    (2 697 formes). Les translittérations vues en plus de la liste du dessus : ────────────────────────────────────
+TRANSLITTERATIONS.update({
+    "فلش": "la flèche", "فلاش": "la flèche", "فليشة": "la flèche", "كورون": "le courant", "كورانت": "le courant",
+    "كربون": "le carbone", "كاربون": "le carbone", "كوبل": "le couple", "كوبلات": "les couples",
+    "ريكسيون": "la réaction", "كوندينساتور": "le condensateur", "كوندانساتور": "le condensateur",
+    "كورب": "la courbe", "كوربات": "les courbes", "فنتة": "la fente", "أورانيوم": "l'uranium",
+    "أيون": "l'ion", "أيونات": "les ions", "موديل": "le modèle", "دريفي": "la dérivée", "فرمتور": "la fermeture",
+    "نيكل": "le nickel", "أوكسجين": "l'oxygène", "أكسجين": "l'oxygène", "هيدروجين": "l'hydrogène",
+    "بكتيريا": "les bactéries", "دومين": "le domaine", "تيتراج": "le titrage", "فيكتور": "le vecteur",
+    "فيكتورات": "les vecteurs", "صودا": "la soude", "بوبينة": "la bobine", "ميكروفون": "le microphone",
+    "كاباسيتي": "la capacité", "ليفور": "la levure", "فرمنتاسيون": "la fermentation", "صوديوم": "le sodium",
+    "كلور": "le chlore", "رسكرانس": "la récurrence", "كونكلوزيون": "la conclusion",
+    "كوندكتيمتري": "la conductimétrie", "بيكر": "le bécher", "ريأكتيفات": "les réactifs",
+    "كونسنتراسيونات": "les concentrations", "كونسانتراسيون": "la concentration", "دياميتر": "le diamètre",
+    "نيوكلونات": "les nucléons", "كربوهيدرات": "les glucides", "فاكتور": "le facteur", "ميديوم": "le milieu",
+    "دياغرام": "le diagramme", "فولطميتر": "le voltmètre", "بورنة": "la borne", "بورنات": "les bornes",
+    "مولكول": "la molécule", "دييابازون": "le diapason", "نيكليوتيدات": "les nucléotides", "ماتيار": "la matière",
+    "شابتر": "le chapitre", "شابيتر": "le chapitre", "تابلو": "le tableau", "جول": "le joule",
+})
+
+#: Les mots ARABES (arabe standard ou darija savante) qui nomment toujours une notion du programme : nos profs les
+#: disent en français. Clé : le mot sans article. Avec « ال » → le terme avec son article ; sans → le terme nu
+#: (« كل خلية » → « كل cellule »).
+TERMES_ARABES: dict[str, str] = {
+    # SVT
+    "خلية": "la cellule", "خلايا": "les cellules", "نواة": "le noyau", "نوى": "les noyaux", "نوايات": "les noyaux",
+    "عضلة": "le muscle", "عضلات": "les muscles", "غشاء": "la membrane", "أغشية": "les membranes",
+    "جزيء": "la molécule", "جزيئات": "les molécules", "حويصلة": "la vésicule", "حويصلات": "les vésicules",
+    "هيولى": "le hyaloplasme", "كائنات": "les êtres vivants", "انقباض": "la contraction", "طفرة": "la mutation",
+    # Physique
+    "طاقة": "l'énergie", "موجة": "l'onde", "موجات": "les ondes", "أمواج": "les ondes", "حرارة": "la chaleur",
+    "ضوء": "la lumière", "دارة": "le circuit", "مكثف": "le condensateur", "وشيعة": "la bobine",
+    "مقاومة": "la résistance", "شحنة": "la charge", "تردد": "la fréquence", "اهتزاز": "l'oscillation",
+    "اهتزازات": "les oscillations", "انتشار": "la propagation", "اضطراب": "la perturbation", "منبع": "la source",
+    "إشعاع": "le rayonnement", "انحلالات": "les désintégrations", "تناقص": "la décroissance",
+    "جسيمة": "la particule", "مفاعل": "le réacteur", "تصادمات": "les chocs", "زمن": "le temps",
+    # Chimie
+    "تفاعل": "la réaction", "تفاعلات": "les réactions", "محلول": "la solution", "محاليل": "les solutions",
+    "تركيز": "la concentration", "تراكيز": "les concentrations", "تركيزات": "les concentrations",
+    "حمض": "l'acide", "أحماض": "les acides", "متفاعلات": "les réactifs", "نواتج": "les produits",
+    "توازن": "l'équilibre", "خليط": "le mélange", "حجم": "le volume", "حديد": "le fer", "يود": "l'iode",
+    "كحول": "l'alcool", "ترسيب": "la précipitation", "كيمياء": "la chimie", "فيزياء": "la physique",
+    # Maths
+    "دالة": "la fonction", "دوال": "les fonctions", "معادلة": "l'équation", "معادلات": "les équations",
+    "متراجحة": "l'inéquation", "مشتقة": "la dérivée", "اشتقاق": "la dérivation", "مقام": "le dénominateur",
+    "معامل": "le coefficient", "صيغة": "la formule", "صيغ": "les formules", "جذر": "la racine",
+    "جذور": "les racines", "محور": "l'axe", "محاور": "les axes", "أس": "l'exposant", "تناظر": "la symétrie",
+    "مماس": "la tangente", "منحنى": "la courbe", "منحنيات": "les courbes", "مثلث": "le triangle",
+    # Adjectifs sans ambiguïté
+    "سالب": "négatif", "سالبة": "négative", "موجب": "positif", "موجبة": "positive",
+    "نووي": "nucléaire", "نووية": "nucléaire",
+    # Grandeurs qui ont aussi un sens courant SANS article (« بسرعة » = vite) : reconnues avec « ال » seulement
+    "سرعة": "la vitesse", "مسافة": "la distance", "قيمة": "la valeur", "تجربة": "l'expérience",
+    "تجارب": "les expériences", "حركة": "le mouvement", "كمية": "la quantité", "زاوية": "l'angle",
+    "مدة": "la durée", "وحدة": "l'unité", "صوت": "le son", "عدد": "le nombre",
+    "أعداد": "les nombres", "حبل": "la corde", "شاشة": "l'écran", "مجموع": "la somme",
+    # deux mots qui n'en font qu'un
+    "دالة المشتقة": "la fonction dérivée", "دالة مشتقة": "la fonction dérivée",
+}
+
+#: reconnus seulement avec leur article « ال »
+ARTICLE_OBLIGATOIRE: frozenset[str] = frozenset({
+    "سرعة", "مسافة", "قيمة", "تجربة", "تجارب", "حركة", "كمية", "زاوية", "مدة", "وحدة", "صوت", "عدد", "أعداد",
+    "حبل", "شاشة", "مجموع", "أس", "زمن", "حجم", "جذر", "جذور", "ضوء", "حديد", "منبع", "صيغة", "صيغ", "محور",
+    "سالب", "سالبة", "موجب", "موجبة", "نووي", "نووية", "مقام", "معامل", "دارة", "يود", "كحول", "خليط", "توازن",
+})
+#: les adjectifs : jamais d'article ajouté
+SANS_ARTICLE: frozenset[str] = frozenset({"سالب", "سالبة", "موجب", "موجبة", "نووي", "نووية"})

@@ -90,7 +90,7 @@ def _faux(monkeypatch, exercice=None):
     h = types.SimpleNamespace(student_id="t", session_mode="libre", _plan_fermees=set())
     for nom in ("_diapos_faites_lues", "_marquer_faite", "_avancer_d_une_etape", "_etape_du_cours", "_noter_qcm_pose",
                 "_une_seule_figure_ce_tour", "_avancer_le_plan", "_reprise_de_l_exercice",
-                "_demande_hors_programme", "_dossier_du_cours", "_cours_deja_lu"):
+                "_demande_hors_programme", "_dossier_du_cours", "_cours_deja_lu", "_arreter_les_gestes", "_jours_depuis_la_diapo"):
         setattr(h, nom, types.MethodType(getattr(sh.SessionHandler, nom), h))
     h._envoyer_plan_du_cours = lambda comp: None
     h._exercice_jamais_ouvert = lambda notion: exercice

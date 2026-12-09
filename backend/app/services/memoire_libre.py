@@ -173,6 +173,22 @@ def salut(prenom: str, s: Optional[dict]) -> str:
     return f"{bonjour}{absence} سولني على أي حاجة ف الدروس ديالك، وأنا نشرحها ليك. شنو بغيتي نراجعو اليوم؟"
 
 
+def proposition_du_salut(s: Optional[dict]) -> Optional[tuple[str, str]]:
+    """(09/12/2026) Ce que `salut` vient de proposer : (cours, compétence), dans le même ordre de priorité. « واخا »
+    juste après l'accueil prend CETTE notion (audit : quatre cours sur vingt-quatre partaient ailleurs, ou nulle part)."""
+    s = s or {}
+    reprendre, rappels, suite = s.get("a_reprendre") or [], s.get("rappels") or [], s.get("suite")
+    if reprendre:
+        return str(reprendre[0].get("cours_id") or ""), str(reprendre[0].get("competence_id") or "")
+    if rappels:
+        return None                       # un rappel est une question courte : il a son propre chemin
+    if suite:
+        c = suite.get("comp") or {}
+        if c.get("deck_id") and c.get("id"):
+            return str(c["deck_id"]), str(c["id"])
+    return None
+
+
 def bloc_ouverture(s: Optional[dict]) -> str:
     """La consigne du salut : UN souvenir précis, proposé en une phrase ; l'élève choisit (jamais imposé)."""
     if not s:

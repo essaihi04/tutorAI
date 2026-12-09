@@ -120,5 +120,80 @@ def exercices_rates(sid: str) -> dict:
             "examen_fait": (unite or {}).get("exam_id"), "notions": (unite or {}).get("notions")}
 
 
-PROFILS = {"nouveau": nouveau, "cours_reussi": cours_reussi, "cours_lacunes": cours_lacunes,
+# ── Dix élèves par cours (09/12/2026, l'utilisateur : « plusieurs scénarios de 10 élèves pour chaque cours ») ──────
+
+def tous_les_decks() -> list[str]:
+    from app.services import fiche_libre
+    return sorted({str(c.get("deck_id")) for c in fiche_libre.competences() if c.get("deck_id")})
+
+
+def _utiles(deck: str) -> list[dict]:
+    """Les diapositives qui enseignent : une compétence, pas un rappel, pas un sujet du national, pas un quiz."""
+    return [d for d in ec.diapos_du_cours(deck) if d["competence"] and not ec._annexe(d, "")]
+
+
+def _a(ds: list[dict], part: float) -> dict:
+    return ds[min(len(ds) - 1, int(len(ds) * part))]
+
+
+def hier_meme_notion(sid: str, deck: str) -> dict:
+    """Hier, en mode libre : une notion expliquée en entier, ses QCM réussis. Aujourd'hui il redemande la même."""
+    ds = _utiles(deck)
+    cible = _a(ds, 0.4)
+    comp = ec.competence_de(cible) or {}
+    siennes = [d for d in ec.diapos_du_cours(deck) if d["competence"] == cible["competence"]]
+    evs = [{"evenement": "seance_debut", "type": "libre"},
+           {"evenement": "libre_notion", "type": "libre", "cours_id": deck, "cours_titre": comp.get("deck_titre", ""),
+            "competence": comp.get("id", ""), "label": comp.get("label", "")}]
+    evs += [{"evenement": "diapo_faite", "deck_id": deck, "diapo": d["id"], "competence": d["competence"]} for d in siennes]
+    evs += [{k: v for k, v in _reponse(sid, d, True, 1, 1).items() if k not in ("student_id", "quand")}
+            for d in siennes if d.get("qcm")]
+    evs.append({"evenement": "seance_fin", "type": "libre"})
+    _ajouter(suivi_acquis._fichier(sid), [{**e, "student_id": sid, "quand": _quand(1)} for e in evs])
+    _ajouter(stats_cours._fichier(sid), [{"type": "libre", "deck_id": deck, "slide_id": d["id"], "quand": _quand(1)}
+                                         for d in siennes])
+    return {"qui": f"hier, mode libre : {comp.get('id')} expliquée en entier ({len(siennes)} diapositives), QCM justes",
+            "deck": deck, "notion": comp.get("id"), "diapo": cible["id"], "faites": [d["id"] for d in siennes]}
+
+
+def lacune_sur_un_qcm(sid: str, deck: str) -> dict:
+    """Il a lu le début du cours et raté deux fois le premier QCM."""
+    tous = ec.diapos_du_cours(deck)
+    q = next((d for d in tous if d.get("qcm") and d["competence"]), None)
+    if not q:
+        return {"qui": "aucun QCM dans ce cours", "deck": deck}
+    _lecture(sid, deck, tous[: q["rang"] + 1], 2, False)
+    _ajouter(suivi_acquis._fichier(sid), [_reponse(sid, q, False, 1, 2), _reponse(sid, q, False, 2, 2)])
+    return {"qui": f"faux deux fois, il y a 2 jours, sur « {q['titre'][:40]} » ({q['competence']})", "deck": deck,
+            "diapo": q["id"], "notion": q["competence"]}
+
+
+def parcours_du_cours(deck: str) -> dict:
+    """{nom: (profil, argument du profil, ce que dit l'élève)} : dix élèves différents sur ce cours."""
+    ds = _utiles(deck)
+    if len(ds) < 4:
+        return {}
+    titre = (ec.competence_de(ds[0]) or {}).get("deck_titre") or deck
+    t = lambda d: d["titre"].rstrip(" ?!.:")                     # noqa: E731
+    a, b, c = _a(ds, 0.4), _a(ds, 0.2), _a(ds, 0.75)
+    q = next((d for d in ds if d.get("qcm") and d["rang"] > a["rang"]), None) or next((d for d in ds if d.get("qcm")), a)
+    autres = [x for x in tous_les_decks() if x != deck]
+    autre = autres[(tous_les_decks().index(deck) * 7 + 3) % len(autres)]
+    titre_autre = (next((ec.competence_de(x) for x in _utiles(autre)), None) or {}).get("deck_titre") or autre
+    n = f"cours:{deck}:"
+    return {
+        n + "01_nouveau": ("nouveau", None, [f"شرح ليا {titre}", "@suite", "@suite", "@qcm_juste"]),
+        n + "02_notion_precise": ("nouveau", None, [f"شنو هو {t(a)}", "@suite", "@qcm_juste", "@suite"]),
+        n + "03_lacune": ("lacune_sur_un_qcm", deck, ["واخا", "@qcm_juste", "@suite"]),
+        n + "04_lendemain": ("hier_meme_notion", deck, [f"شرح ليا {t(a)}", "@suite", "@qcm_juste"]),
+        n + "05_cours_reussi": ("cours_reussi", deck, [f"عطيني exercice على {titre}", "ساليت", "بغيت exercice ديال le bac"]),
+        n + "06_qcm_faux": ("nouveau", None, [f"شرح ليا {t(q)}", "@qcm_faux", "ما فهمتش", "@suite"]),
+        n + "07_en_francais": ("nouveau", None, [f"explique-moi {t(b)}", "je n'ai pas compris", "ok continue"]),
+        n + "08_vague": ("nouveau", None, ["سلام", f"بغيت نراجع {titre}", "واخا", "واخا كمل"]),
+        n + "09_change_de_cours": ("nouveau", None, [f"شرح ليا {t(a)}", "@suite", f"بغيت ندوز ل {titre_autre}", "@suite"]),
+        n + "10_pourquoi_exemple": ("nouveau", None, [f"شنو هو {t(c)}", "علاش؟", "عطيني مثال", "@suite"]),
+    }
+
+
+PROFILS = {"hier_meme_notion": hier_meme_notion, "lacune_sur_un_qcm": lacune_sur_un_qcm, "nouveau": nouveau, "cours_reussi": cours_reussi, "cours_lacunes": cours_lacunes,
            "revient_libre": revient_libre, "exercices_rates": exercices_rates}

@@ -101,3 +101,73 @@ def test_une_question_d_examen_corrigee_entre_au_dossier():
     assert examen_au_suivi.evenements(exam, 2, 1.0, 1.0, "svt_x_2025")[0]["resultat"] == "juste"
     assert examen_au_suivi.evenements(exam, 9, 1.0, 1.0, "svt_x_2025") == []
     assert examen_au_suivi.evenements(exam, 0, 1.0, 0.0, "svt_x_2025") == []
+
+
+# ── Ce que le tuteur dit, la scène le montre (09/12/2026) ────────────────────────────────────────────────────
+
+def _muscle(ident):
+    return next(d for d in ec.diapos_du_cours("svt_ch2_role_muscle_strie_squelettique") if d["id"] == ident)
+
+
+def test_la_scene_est_reglee_sur_ce_que_la_diapositive_explique():
+    """Prod : « il veut expliquer sans oxygène, il n'a pas changé le paramètre, c'est moi qui l'ai changé »."""
+    d = _muscle("ms_t3_sans_dioxygene")
+    assert ec.scene_pilotee(d)
+    g = ec.gestes_du_tour(d, "نعاودو التجربة بلا dioxygène. شوف l'interrupteur. la chaleur initiale بقات هي هي، "
+                             "ولكن la chaleur retardée ما جاتش.")
+    assert ("set_parameters", {"dioxygene": False}) in [(c, p) for _, c, p in g]
+    assert ("highlight", {"target": "interrupteur_o2"}) in [(c, p) for _, c, p in g]
+    assert [t for t, _, _ in g] == sorted(t for t, _, _ in g)
+    # même si le tuteur ne dit aucun des mots prévus, le réglage part quand même
+    assert ("set_parameters", {"dioxygene": False}) in [(c, p) for _, c, p in ec.gestes_du_tour(d, "واخا، نكملو.")]
+
+
+def test_la_scene_avance_avec_la_parole():
+    d = _muscle("ms_t2_chaleur_retardee")
+    g = ec.gestes_du_tour(d, d["parle"])
+    moments = [p["moment"] for _, c, p in g if c == "play_until"]
+    assert moments == ["fin_secousse", "chaleur_retardee", "fin"]
+    assert "DANS CET ORDRE" in ec.bloc_gestes(d) and "PENDANT QUE TU PARLES" in ec.bloc_explication(d, None)
+
+
+def test_presque_toutes_les_scenes_des_cours_ont_leurs_gestes():
+    from app.services import fiche_libre
+    decks = sorted({str(c.get("deck_id")) for c in fiche_libre.competences() if c.get("deck_id")})
+    scenes = [d for k in decks for d in ec.diapos_du_cours(k) if d["figure"]]
+    assert scenes and sum(1 for d in scenes if d["gestes"]) / len(scenes) > 0.95
+
+
+def test_une_question_qui_ne_nomme_rien_porte_sur_l_ecran():
+    for q in ("علاش؟", "عطيني مثال", "كيفاش؟", "pourquoi ?", "شنو يعني هادشي؟"):
+        assert ec.question_sur_la_diapo(q), q
+    for q in ("علاش la mitose كتعطي deux cellules", "شرح ليا le dipôle RC", "واخا"):
+        assert not ec.question_sur_la_diapo(q), q
+
+
+def test_la_notion_se_retrouve_par_le_titre_d_une_diapositive():
+    d = ec.diapo_par_titre("شنو هو La figure de diffraction")
+    assert d and d["deck_id"] == "phys_ch3_ondes_lumineuses" and "figure" in d["titre"].lower()
+    assert ec.diapo_par_titre("واخا") is None
+
+
+def test_le_rappel_d_une_notion_deja_expliquee():
+    debut, consigne = ec.entree_rappel("البارح", None)
+    assert "البارح" in debut and "rappel" in debut and "DEUX phrases" in consigne
+
+    async def flux():
+        for m in ["<eval>aucune</eval>\n", "هادي هي القاعدة. ", "رد البال من الإشارة. ", "وهادي جملة زايدة. ", "وهادي حتى هي. "]:
+            yield m
+
+    async def jouer():
+        return "".join([x async for x in ec.tenir_la_fin(flux(), "نكملو؟", phrases_max=3, debut=debut)])
+    t = asyncio.run(jouer())
+    assert t.startswith("<eval>aucune</eval>\n" + debut) and t.count("<eval>") == 1
+    assert "جملة زايدة" in t and "حتى هي" not in t and t.endswith("نكملو؟")
+
+
+def test_le_salut_dit_ce_qu_il_propose():
+    from app.services import memoire_libre
+    s = {"a_reprendre": [{"cours_id": "phys_ch6_dipole_RC", "competence_id": "C1", "label": "x"}]}
+    assert memoire_libre.proposition_du_salut(s) == ("phys_ch6_dipole_RC", "C1")
+    assert memoire_libre.proposition_du_salut({"suite": {"meme": True, "vu": "x", "comp": {"deck_id": "d", "id": "K2", "label": "y"}}}) == ("d", "K2")
+    assert memoire_libre.proposition_du_salut({}) is None
