@@ -14,9 +14,9 @@ Restent sur le PC, quel que soit le compte : les fichiers, la mémoire du projet
 quand son quota est fini, et repart seule quand il revient.
 
 ## 2. Première phrase à donner à Claude
-> Lis REPRISE_EQUIPE.md (d'abord le § 3 terdecies, le plus récent — entraînements voix v7 et MoulSot v7 en cours —
-> puis les § 3 duodecies et 3 undecies) et la mémoire du projet, puis continue : résultats et écoute des
-> entraînements, voix des cours, écoutes à choisir, déploiement avec mon accord, republication des liens libres.
+> Lis REPRISE_EQUIPE.md (d'abord le § 3 sexdecies, le plus récent — point du 9 décembre : voix v8.1 sur Modal,
+> mode libre refondu en cours particulier, examens et exercices câblés — puis le § 4) et la mémoire du projet, puis
+> continue : ce que l'utilisateur teste en séance, les décisions du § 4, déploiement avec mon accord.
 
 Les sous-agents doivent tourner avec le modèle **Opus**. La voix est toujours **Bodi**, jamais Amine. On ne déploie
 le serveur **qu'avec l'accord** du responsable.
@@ -785,7 +785,137 @@ Tout est sur le VPS, rien n'est commité ni déployé.
 - L'autre session a fait le **contrôle SVT du tronc commun** : 4 versions + corrigés, 3 pages chacun, dossier
   `Téléchargements/Controle_SVT_TC_4_versions`.
 
+## 3 sexdecies. Point du 9 décembre 2026 — tout ce qui a changé du 1er au 9 décembre
+
+318 commits sur `origin/main` du 01/12 au 09/12, plus des réglages faits sur le serveur. **La prod (`moalim-vps`,
+`/opt/moalim`) est à `c43ab8e4`** (09/12, 02 h UTC) : rien de commité n'attend d'être déployé. La page publiée date du
+08/12 22 h 53 (les commits suivants ne touchent que le serveur).
+
+Le checkout principal `C:\Users\HP\Desktop\ai-tutor-bac` a plus de 600 commits de retard et des fichiers modifiés non
+commités : **ne pas y faire de pull, reset ni stash**. Travailler dans un worktree partiel sur `origin/main`
+(celui de cette session : `<scratchpad>/wt_tab`, branche `reponse-tableau`, poussé sur `main` et `reponse-tableau`).
+
+### A. Voix : v8 puis v8.1, servie en direct par Modal avec vLLM
+- **02/12 : voix v8 adoptée** (`KAGGLE_TTS_MODELE=academy-voix-v8`, sauvegarde `backend.env.avant_voix_v8`).
+  Régénération des pistes fautives et des nombres difficiles (`voix_lot/regen_v8.sh`) : 535 voix (v21) et 310 voix
+  (v22) refaites et posées le 03/12.
+- **07/12 : voix v8.1 adoptée** après écoute (« le tout correct ») : kernel `ferdaous04/academy-voix-v81`, départ v8,
+  40,3 h sans Driss, 299 phrases B81. Retour arrière : `/etc/moalim/backend.env.avant_v81_202612071308`.
+- **Modal** (créé le 02/12, offre Starter 30 $/mois) : lots sur 2 × L4 (`voix_lot/lancer_modal.sh`), puis voix EN
+  DIRECT depuis le 03/12 20 h 47 (accord de l'utilisateur) : app `moalim-voix-vllm-direct` (vLLM, graphes CUDA,
+  S3Gen par lots) ; 16 demandes à la fois (`MODAL_VOIX_PARALLELES`), réveil en 7 s (snapshot GPU), le backend attend
+  la voix Modal au réveil au lieu de la voix Google (`MODAL_VOIX_ATTENTE_S=25`). Kaggle reste en secours.
+  Depuis le 07/12 : compte `ferdaousmoubarrir095` (toujours `MODAL_PROFILE=ferdaousmoubarrir095`).
+- Plantages CUDA de la nuit du 04/12 : cause trouvée (S3Gen sur un flux CUDA à part de vLLM) ; version protégée.
+- « ln » épelé « L N » environ 2 fois sur 5 : aucune écriture ne tient ; 402 pistes refaites à 0,4 pour l'écoute.
+- **Copies d'attente** : 2 912 pistes en phrases simples (`scripts/voix/verifier_phrases_v8.py`), générées sur
+  Kaggle zouhair (`att_chaine.sh` / `att_compte.sh 2`). À poser (`scripts/voix/attente_poser.py`), écouter, puis
+  mettre en ligne avec accord. **État de la génération non revu depuis le 04/12.**
+- Émotions par les mots (validées à l'écoute le 07/12) : « ههه », « تبارك الله عليك! », « شحال من مرة قلت ليك »…
+- Détails : mémoire `voix-v81-adoptee`, `essai-vllm-chatterbox`, `modal-gpu-lots`, `latence-voix-ou-ca-ralentit`.
+
+### B. Modèle du tuteur et micro
+- **03/12 : DeepSeek d'abord partout, photos comprises ; Claude Haiku en secours** (`llm_principal = "deepseek"`).
+  **Depuis le 08/12, DeepSeek répond 402 (crédit épuisé) : tout passe par le secours `claude-haiku-5-5`.**
+  À recharger, ou à assumer (Haiku obéit moins bien ; la séance tient maintenant la fin des tours elle-même).
+- **04/12 : le micro du mode libre passe par MoulSot v7** (service voix Modal, `/stt`) ; la reconnaissance du
+  navigateur ne sert qu'en repli. Gemini retiré du STT.
+- 07/12 : conversation comme au téléphone (micro continu, l'élève coupe le prof, voix dès la 1re phrase) ; un bruit
+  ne coupe plus le prof ; préparation d'un tour 3 s → 0,05 s (les cours lus une fois).
+
+### C. Cours (lecteur) — décision du 04/12 : plateforme de RENFORCEMENT
+- Deux types de cours par chapitre : **complet** et **révision** (tirée du complet, fiches
+  `backend/data/courses/revision/<cours>.json`, 24). Plus aucune écriture pendant le cours ; à la fin, un **résumé à
+  compléter** puis un schéma circulaire de la leçon. QCM de fin de bloc sans cahier. Détails : mémoire
+  `renforcement-puis-decouverte`. Restent : 8 fiches à ajuster après les copies d'attente, phrase « écrire dans le
+  cahier » des ouvertures, schémas à légender dans le résumé.
+- 06/12 : téléphone — animations en portrait au-dessus du tuteur, paysage automatique, écran gardé allumé.
+
+### D. Banque de visuels (05/12) et labo 3D
+- Toutes les figures rangées **par compétence et par méthode** (178/178 compétences couvertes), une page de
+  vérification de toute la banque, des centaines de schémas **peints et animés** (muscle, glycolyse, Krebs, ondes,
+  chimie, RLC, génétique…). Le tuteur reçoit deux approches, celle qui marche avec l'élève d'abord.
+- Labo 3D : lot du semestre 1 publié (diffraction, RL, équilibre, myogramme, mitose, électrophorèse, méiose,
+  croisements, RLC), réalisme repris, manips ouvertes dans l'application. Sources du labo dans le dépôt.
+
+### E. Examens et national
+- Nationaux 2026 importés (maths N et **R**, PC N et R, SVT N et R) ; **câblage des 60 examens sur le programme**
+  (`backend/data/examens_cablage.json`), 83 anomalies reprises, corrections SVT et PC alignées sur les corrigés
+  officiels (audit ch1/ch2, 66 corrections PC refaites).
+- **Explications préparées** de toutes les questions du national (618 PC du S1, maths 2016-2026, SVT ch1-ch4) avec
+  animation et éléments de réponse officiels ; scripts de contrôle `verifier_champs_*`.
+- **Carte du national** (`backend/data/carte_national.json`, `scripts/carte_national/construire.py`, à relancer
+  après tout import ; ajouter avec `git add -f`) : le tuteur ne cite une année ou un barème que s'il est dans la fiche.
+- Affichage : chaque question ne montre que ses documents ; tableaux, retours à la ligne et `\boxed` (08/12).
+
+### F. Exercices
+- **06/12 : plus aucun exercice inventé en séance.** « exercice » / « comme le bac » → la banque
+  (`frontend/public/media/exercices`, `banque_exercices.py`, câblage `backend/data/banque_exercices/cablage.json`) ;
+  « du bac » / « national » → un vrai exercice du national câblé. Nouveaux exercices SVT, physique, maths.
+- 08/12 : la page des exercices garde les réponses de l'élève et le retour du tuteur, et les réaffiche.
+
+### G. Mode libre — refondu en « prof particulier à domicile » (04/12 → 09/12)
+Règles de l'utilisateur (mémoire `mode-libre-cours-particulier`, `ordre-attention-tuteur-humain`) :
+- L'élève pose une question → rappel ou intro courte → la **diapositive du mode cours** qui y répond s'ouvre et le
+  tuteur l'explique (5 phrases au plus) → « Suite » = la diapositive suivante du plan → fin de notion = un exercice
+  **jamais ouvert par cet élève**, suivi, corrigé et réexpliqué jusqu'à compréhension.
+- **Aucune question orale** ; seulement le QCM de la diapositive, en carte. Une question par notion et par séance.
+- Une seule figure par tour, celle de la diapositive ; **la scène est conduite par la séance** au rythme de la parole
+  (réglages, moments, doigt sur les repères : `enchainement_cours.gestes_du_tour`, 09/12).
+- Parler comme nos profs (corpus de 89 000 phrases) : darija qui porte la phrase, **termes du programme toujours en
+  français** (skill `termes-scientifiques-en-francais`, listes `backend/app/data/termes_translitteres.py`), mots
+  simples (« واخا، نكملو », jamais « ما بأس »), nombres en français, état (aq)/(s) jamais lu.
+- Mémoire : séances gardées, salut dit sans le modèle (un souvenir vrai), reprise de la dernière séance, rappels
+  espacés, notion déjà vue un autre jour = rappel de deux phrases, QCM déjà réussi jamais reposé, reprise à la
+  diapositive ratée, examens et exercices déjà faits jamais reproposés.
+- **Câblé aux autres modes (08-09/12)** : la réponse au QCM entre dans les compétences du cours (clé du mode cours) ;
+  une diapositive expliquée compte comme vue dans le mode cours ; une question corrigée dans la page des examens
+  entre au dossier (`examen_au_suivi.py`).
+- Interface : barre de lecture de l'audio (pause, réécouter), boutons « ▶ Suite », « ✅ J'ai compris »,
+  « 🔁 Réexplique » ; la voix se coupe dès que l'élève écrit ou parle ; reprise après une coupure réseau.
+- Sécurité de l'élève (07/12) : danger, détresse, insultes, triche, contenu déplacé.
+- Données des élèves gardées pour l'entraînement (voix, transcriptions, séances), sauvegarde Drive à 3 h 45.
+
+### H. Outils de contrôle du mode libre (à réutiliser après chaque changement)
+- `backend/scripts/simuler_seance_libre.py` : vraie séance, vrai modèle, élève simulé, voix coupée, rien écrit chez
+  les élèves. À lancer sur le VPS depuis `/srv/essai_libre/backend` (copie de `app` + scripts ; `data` en lien vers
+  la prod) : `set -a; . /etc/moalim/backend.env; set +a; export SUPABASE_URL=http://127.0.0.1:9;
+  /opt/moalim/backend/.venv/bin/python scripts/simuler_seance_libre.py sortie.json <filtre>`.
+  Filtres : `maths_`, `profil_` (5 élèves avec un passé), `decks:tous/2/0` et `/2/1` (**10 élèves sur chacun des
+  24 cours**, ~1 h par moitié ; deux lots en parallèle au plus, le VPS porte la prod).
+- `backend/scripts/analyser_audit_libre.py a.json b.json` : tenue du cours, mémoire du lendemain, mots en arabe,
+  nombres hors diapositive, scène pilotée, ancrage (la réponse parle-t-elle de SA diapositive).
+- Audit du 09/12 (864 tours) puis correction : sorties du cours particulier 9 % → 0,7 % ; réponses sur une autre
+  diapositive 13 % → 3 % ; rappel du lendemain 13/24 → 10/12 ; reprise à la diapositive ratée 20/24 → 12/12.
+  Relecture de fiabilité par trois relecteurs (maths, PC, SVT) : 233 réponses fiables sur 312 avant correction ;
+  restent des erreurs de fond du modèle (ex. « la plante fabrique le CO₂ »).
+
+### I. Pièges vus du 1er au 9 décembre
+- Heredoc bash qui change `\\n` en vrai saut de ligne dans du code Python : écrire les correctifs avec un fichier.
+- Le worktree est partiel : `backend/scripts/`, `.agents/` et `REPRISE_EQUIPE.md` s'ajoutent avec `git add --sparse` ;
+  `frontend/node_modules` est une jonction vers le checkout principal, à recréer si elle disparaît.
+- Le simulateur réveillait la voix à chaque séance (GPU payé) : coupé le 09/12.
+- Le kit des scènes au tableau refuse un `simulation_id` qui n'est pas le sien : la séance envoie ses gestes sans id.
+- Kaggle : nom de partie sans « _ » ; `att_file.txt` jamais écrit depuis Windows (fins de ligne `\r`) ; ne jamais
+  `pkill -f att_chaine` par ssh.
+- Disque du VPS plein le 02/12 : les poids partent sur le Drive (`poids_drive.sh`) ; client OAuth rclone propre
+  depuis le 05/12.
+
 ## 4. Ce qui attend une décision
+**Au 9 décembre (§ 3 sexdecies) :**
+- **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.
+- **Mode libre à essayer en vraie séance** : la scène qui se règle seule pendant l'explication (ex. « sans
+  dioxygène » du muscle), le calage des gestes sur la voix, le rappel du lendemain, la coupure de la voix en appel
+  au vrai micro, la barre de lecture. Relire ensuite le journal (`[Cours]`, `[Réponse complète]`).
+- **Fiabilité des explications** : refaire la relecture par matière après les corrections du 09/12 ; décider si l'on
+  bride davantage le modèle (réponse limitée au texte de la diapositive) pour supprimer les erreurs de fond.
+- **Copies d'attente** : vérifier la génération sur Kaggle zouhair, poser, écouter, mettre en ligne.
+- **Voix v8.1 pour les lots** : créer le jeu `zouhairessaihi/academy-v81-poids-voix` (les lots lisent encore la v8).
+- **Modal** : choisir entre voix allumée aux heures de cours, veille plus longue, ou réveil de 7 s (coût 30 $/mois).
+- Cours : ajuster 8 fiches de révision, phrase « écrire dans le cahier » des ouvertures, schémas à légender.
+- Exercices « comme le bac » à créer hors ligne sur les compétences peu couvertes du câblage, relus avant service.
+
+**Plus anciennes :**
 - **Voix v8** : à la fin du kernel zouhair, courbes + banc + page d'écoute v7 / v8, puis adoption ou non (§ 3 quindecies B).
 - **Crédit Gemini** : à recharger si l'utilisateur veut finir les ~800 extraits restants et confirmer les 21,5 h de
   textes Claude (§ 3 quindecies A-B).
