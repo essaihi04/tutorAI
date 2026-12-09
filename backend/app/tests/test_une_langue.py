@@ -67,3 +67,27 @@ def test_le_chat_corrige_meme_quand_le_texte_arrive_par_morceaux():
     out += f.flush(acc)
     assert "2017" in out and "la question الثانية" in out and "la cellule fille" in out
     assert "البنت" not in out and "<ui>" not in out
+
+
+def test_les_termes_scientifiques_reviennent_en_francais():
+    """09/12/2026, séance réelle : « الترانسكريبسيون », « الجين », « دالكريسماس » écrits en lettres arabes."""
+    from app.services.une_langue import une_langue
+    t = ("فحالة الترانسكريبسيون كيبان بحال شجرة دالكريسماس. الجذع هو l'ADN ديال الجين، وكاينة une پوليميراز. "
+         "فالميتوز الكروموزومات كيتقسمو. الجينات مهمين.")
+    for ecrit in (True, False):
+        r = une_langue(t, ecrit=ecrit)
+        assert "فحالة la transcription" in r and "شجرة ديال Noël" in r and "ديال le gène" in r
+        assert "une polymérase" in r and "ف la mitose les chromosomes" in r and "les gènes مهمين" in r
+        assert "ترانسكريبسيون" not in r and "الجين" not in r
+    # un mot court sans article n'est pas touché ; la darija ordinaire non plus
+    assert une_langue("جين واحد", ecrit=True) == "جين واحد"
+    assert une_langue("هاد الشي باز، والدرس ساهل", ecrit=True) == "هاد الشي باز، والدرس ساهل"
+
+
+def test_les_mots_simples_de_tous_les_jours():
+    """09/12/2026, l'utilisateur : « au lieu de ما بأس, c'est mieux de dire واخا نكملو »."""
+    from app.services.une_langue import une_langue
+    assert une_langue("لا، ما بأس. خلينا نبسطو", ecrit=True) == "واخا. خلينا نبسطو"
+    assert une_langue("مابأس، نكملو", ecrit=True) == "واخا، نكملو"
+    assert une_langue("ما عليك، هادي نعاودوها", ecrit=True) == "واخا، هادي نعاودوها"
+    assert une_langue("ما بقاش عندنا الوقت", ecrit=True) == "ما بقاش عندنا الوقت"

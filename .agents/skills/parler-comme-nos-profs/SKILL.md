@@ -112,6 +112,15 @@ On change de langue **entre** deux groupes, jamais **au milieu** d'un groupe.
     rouge » ; « la question الثانية » reste (comme les profs).
   Un adjectif sans article (« l'énergie كبيرة », un attribut) n'est pas touché.
 
+## Termes scientifiques en français, mots simples en darija (règles de l'utilisateur, 09/12/2026)
+
+- Un terme scientifique s'écrit et se dit **toujours en français, en lettres latines** : « la transcription »,
+  « le gène ». Jamais translittéré : pas « الترانسكريبسيون », « الجين », « الكريسماس ». Détail et liste :
+  skill `termes-scientifiques-en-francais`.
+- Les mots de liaison et d'encouragement sont **les mots simples de tous les jours** : « واخا، نكملو », « صافي »,
+  « مزيان ». Pas « ما بأس », « لا بأس », « ما عليك », « يمكنك », « ولهذا ».
+- Le serveur corrige ce qui échappe au modèle (`une_langue.py`), à l'écran comme pour la voix.
+
 ## Les phrases modèles données au tuteur (branchées le 07/12/2026)
 
 Les « vingt-cinq phrases modèles » de chaque rapport sont extraites dans `backend/data/phrases_profs.json`

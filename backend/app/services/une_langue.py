@@ -225,9 +225,63 @@ def groupes_d_une_langue(texte: str) -> str:
     return _NOM_AR_ADJ_FR.sub(ar_fr, texte)
 
 
+# ── Les termes scientifiques français écrits en lettres arabes (09/12/2026, l'utilisateur : « le gène et la
+#    transcription doivent être dits en français, et les autres termes scientifiques aussi, toujours ») ─────────────
+_CLITIQUES = {"وال": "و ", "فال": "ف ", "بال": "ب ", "كال": "بحال ", "لل": "ل ", "دال": "ديال ", "ال": "",
+              "و": "و ", "ف": "ف ", "ب": "ب ", "ل": "ل ", "د": "ديال "}
+_AVEC_ARTICLE = ("وال", "فال", "بال", "كال", "لل", "دال", "ال")
+_DETERMINANT_AVANT = re.compile(r"(?:(?<![A-Za-zÀ-ÿ])(?:la|le|les|une|un|des|du|de|cette|ce|cet|ces|deux|trois|chaque)\s+|(?<![A-Za-zÀ-ÿ])l['’])$", re.I)
+_SANS_ARTICLE = re.compile(r"^(?:la |le |les |l['’])", re.I)
+_motif_translitteres = None
+
+
+def _translitteres():
+    global _motif_translitteres
+    if _motif_translitteres is None:
+        from app.data.termes_translitteres import TRANSLITTERATIONS
+        mots = "|".join(map(re.escape, sorted(TRANSLITTERATIONS, key=len, reverse=True)))
+        liens = "|".join(sorted(_CLITIQUES, key=len, reverse=True))
+        _motif_translitteres = re.compile(rf"(?<![{_L}])(?P<lien>{liens})?(?P<mot>{mots})(?![{_L}])")
+    return _motif_translitteres
+
+
+def termes_scientifiques_en_francais(texte: str) -> str:
+    """« فحالة الترانسكريبسيون… l'ADN ديال الجين » → « فحالة la transcription… l'ADN ديال le gène ». Le mot de liaison
+    collé reste en darija (« فالجين » → « ف le gène »), comme nos profs le disent."""
+    if not texte or not re.search(f"[{_L}]", texte):
+        return texte
+    from app.data.termes_translitteres import LONGUEUR_NUE, TRANSLITTERATIONS
+
+    def remplacer(m: "re.Match[str]") -> str:
+        lien, mot = m.group("lien") or "", m.group("mot")
+        if lien not in _AVEC_ARTICLE and len(mot) < LONGUEUR_NUE:
+            return m.group(0)                      # « جين », « باز » sans article : pas touché
+        fr = TRANSLITTERATIONS[mot]
+        if _DETERMINANT_AVANT.search(m.string[:m.start()]):
+            fr = _SANS_ARTICLE.sub("", fr)         # « une پوليميراز » → « une polymérase »
+        return _CLITIQUES.get(lien, "") + fr
+    return _translitteres().sub(remplacer, texte)
+
+
+#: (09/12/2026, l'utilisateur : « au lieu de ما بأس, c'est mieux de dire واخا نكملو ; toujours les mots simples,
+#: couramment utilisés en darija ») Les tournures d'arabe classique que le modèle glisse, et le mot simple à la place.
+_MOTS_SIMPLES = [
+    (re.compile(rf"(?<![{_L}])(?:لا\s*[،,]\s*)?(?:ما\s?ب[أا]س|لا\s?ب[أا]س|ما\s?عليك(?:ش)?)(?![{_L}])"), "واخا"),
+    (re.compile(rf"(?<![{_L}])لا\s?تقلق(?![{_L}])"), "ما تخافش"),
+    (re.compile(rf"(?<![{_L}])يمكنك(?![{_L}])"), "تقدر"),
+    (re.compile(rf"(?<![{_L}])ولهذا(?![{_L}])"), "داكشي علاش"),
+]
+
+
+def mots_simples(texte: str) -> str:
+    for motif, simple in _MOTS_SIMPLES:
+        texte = motif.sub(simple, texte)
+    return texte
+
+
 def une_langue(texte: str, ecrit: bool = False) -> str:
     """La voix (`ecrit=False`) : les nombres en mots français. L'écrit du chat (`ecrit=True`) : en chiffres
     (« ألفين و 17 » → « 2017 »), comme un prof l'écrit au tableau."""
     if not texte or not re.search(f"[{_L}]", texte):
         return texte
-    return groupes_d_une_langue(nombres_en_francais(texte, ecrit))
+    return groupes_d_une_langue(nombres_en_francais(termes_scientifiques_en_francais(mots_simples(texte)), ecrit))
