@@ -2,7 +2,11 @@
 Registration requests endpoints.
 - Public: POST /registration-requests (anyone can submit an inscription form)
 - Admin:  GET/PATCH/DELETE /admin/registration-requests
-- Admin:  POST /admin/registration-requests/{id}/activate  (create account)
+- Admin:  POST /admin/registration-requests/{id}/payment   (note the payment made after the call)
+- Admin:  POST /admin/registration-requests/{id}/activate  (create account; permanent only once paid)
+
+Parcours (10 décembre 2026) : demande (pending) → appel (contacted) → paiement noté (paid) → compte activé
+(activated). Un compte d'essai de 24 h reste possible avant le paiement ; noter le paiement le rend permanent.
 """
 from datetime import datetime, timedelta
 from typing import Optional
@@ -12,6 +16,7 @@ import logging
 import uuid
 
 from app.schemas.registration import (
+    PaymentRecord,
     RegistrationRequestCreate,
     RegistrationRequestUpdate,
 )
@@ -91,6 +96,10 @@ async def update_registration_request(
     if not updates:
         raise HTTPException(400, "Aucune modification fournie")
 
+    # Le paiement se note par /payment (montant, moyen, date) : pas par un simple changement de statut.
+    if updates.get("status") == "paid":
+        raise HTTPException(400, "Notez le paiement avec son montant et son moyen (bouton « Noter le paiement »)")
+
     # Auto-timestamp status transitions
     if updates.get("status") == "contacted":
         updates["contacted_at"] = datetime.utcnow().isoformat()
@@ -122,6 +131,41 @@ class ActivateRequest(BaseModel):
     promo_code: Optional[str] = None
 
 
+@admin_router.post("/{request_id}/payment")
+async def record_payment(
+    request_id: str,
+    payload: PaymentRecord,
+    admin: bool = Depends(_verify_admin_token),
+):
+    """Note le paiement d'une demande. Si un compte d'essai existe déjà, il devient permanent."""
+    sb = get_supabase_admin()
+    req_res = sb.table(TABLE).select("*").eq("id", request_id).execute()
+    if not req_res.data:
+        raise HTTPException(404, "Demande introuvable")
+    reg = req_res.data[0]
+    if reg.get("status") == "rejected":
+        raise HTTPException(400, "Cette demande est rejetée : changez d'abord son statut")
+
+    user_id = reg.get("created_user_id")
+    updates = {
+        "paid_at": datetime.utcnow().isoformat(),
+        "paid_amount": payload.amount,
+        "paid_method": payload.method,
+        # un compte déjà créé reste « activé » ; sinon la demande attend son activation
+        "status": "activated" if user_id else "paid",
+    }
+    res = sb.table(TABLE).update(updates).eq("id", request_id).execute()
+    if not res.data:
+        raise HTTPException(500, "Paiement non enregistré")
+
+    compte_prolonge = False
+    if user_id:
+        # le compte d'essai (24 h) de cet élève devient permanent
+        sb.table("students").update({"expires_at": None, "is_active": True}).eq("id", user_id).execute()
+        compte_prolonge = True
+    return {"request": res.data[0], "account_made_permanent": compte_prolonge}
+
+
 @admin_router.post("/{request_id}/activate")
 async def activate_registration_request(
     request_id: str,
@@ -144,6 +188,10 @@ async def activate_registration_request(
 
     if reg.get("created_user_id"):
         raise HTTPException(400, "Un compte a déjà été créé pour cette demande")
+
+    # Un compte permanent ne se crée qu'une fois le paiement noté ; l'essai de 24 h reste libre.
+    if payload.account_type != "test" and not reg.get("paid_at"):
+        raise HTTPException(400, "Paiement non noté : notez d'abord le paiement, ou créez un compte d'essai de 24 h")
 
     prenom = (reg.get("prenom") or "").strip()
     nom = (reg.get("nom") or "").strip()

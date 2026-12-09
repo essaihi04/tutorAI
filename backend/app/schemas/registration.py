@@ -28,9 +28,34 @@ class RegistrationRequestCreate(BaseModel):
         return cleaned
 
 
+STATUTS = ("pending", "contacted", "paid", "activated", "rejected")
+MOYENS_DE_PAIEMENT = ("especes", "virement", "cashplus", "wafacash", "offert", "autre")
+
+
 class RegistrationRequestUpdate(BaseModel):
-    status: Optional[str] = None   # pending | contacted | activated | rejected
+    status: Optional[str] = None   # pending | contacted | paid | activated | rejected
     admin_notes: Optional[str] = None
+
+    @field_validator("status")
+    @classmethod
+    def _statut_connu(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and v not in STATUTS:
+            raise ValueError("Statut inconnu")
+        return v
+
+
+class PaymentRecord(BaseModel):
+    """Le paiement noté par l'admin après l'appel. Montant 0 + moyen « offert » = accès offert."""
+    amount: float = Field(..., ge=0, le=100000)
+    method: str = Field(..., max_length=20)
+
+    @field_validator("method")
+    @classmethod
+    def _moyen_connu(cls, v: str) -> str:
+        v = (v or "").strip().lower()
+        if v not in MOYENS_DE_PAIEMENT:
+            raise ValueError("Moyen de paiement inconnu")
+        return v
 
 
 class RegistrationRequestOut(BaseModel):
@@ -47,5 +72,8 @@ class RegistrationRequestOut(BaseModel):
     admin_notes: Optional[str] = None
     contacted_at: Optional[datetime] = None
     activated_at: Optional[datetime] = None
+    paid_at: Optional[datetime] = None
+    paid_amount: Optional[float] = None
+    paid_method: Optional[str] = None
     created_at: datetime
     updated_at: datetime
