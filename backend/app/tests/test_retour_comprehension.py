@@ -72,3 +72,24 @@ def test_le_retour_est_note_avec_la_methode_de_la_derniere_figure(monkeypatch):
     autre = dict(comp, deck_id="svt_ch2_role_muscle_strie_squelettique")
     h2 = _Faux(comp, {"id": "scene:x", "methode": "scene", "comp": autre})
     assert h2._noter_retour_comprehension(rc.COMPRIS) == "compris" and not notes
+
+
+def test_un_seul_echec_par_notion_et_par_seance(monkeypatch):
+    """09/12/2026 : « ما فهمتش » après un QCM raté écrivait une 2e puis une 3e erreur sur la même notion."""
+    notes = []
+    monkeypatch.setattr(suivi_acquis, "enregistrer", lambda sid, e: notes.append(e) or e)
+    comp = _comp()
+    # deux « ما فهمتش » de suite, sans question posée : un seul échec au dossier, le cycle de reprise compte toujours
+    h = _Faux(comp, {})
+    assert h._noter_retour_comprehension("ما فهمتش") == "pas_compris" and len(notes) == 1
+    assert h._noter_retour_comprehension("ما فهمتش") == "pas_compris" and len(notes) == 1
+    assert h._cycle_reprise == 2
+    # le QCM de la notion vient d'être raté (déjà écrit au dossier) : « ما فهمتش » n'ajoute rien
+    notes.clear()
+    h = _Faux(comp, {})
+    h._echecs_au_dossier = {f"{comp['deck_id']}/{comp['id']}"}
+    assert h._noter_retour_comprehension(rc.PAS_COMPRIS) == "pas_compris" and not notes
+    # une autre notion : son échec est noté
+    autre = dict(comp, id="AUTRE")
+    h._competence_du_tour = autre
+    assert h._noter_retour_comprehension("ما فهمتش") == "pas_compris" and len(notes) == 1

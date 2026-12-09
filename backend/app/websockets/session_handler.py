@@ -2659,6 +2659,15 @@ class SessionHandler:
                 cycles.pop(cle, None)
                 self._cycle_reprise = 0
                 _journal_de(self).compris(comp)
+            # (09/12/2026, simulé) « ما فهمتش » après un QCM raté écrivait une 2e puis une 3e erreur sur la même
+            # notion, et deux « ما فهمتش » de suite deux erreurs sans aucune question posée : UN échec par notion
+            # et par séance au dossier (le QCM raté compte déjà) ; le cycle de reprise, lui, continue de compter
+            notes = self.__dict__.setdefault("_echecs_au_dossier", set())
+            if retour == "pas_compris" and cle in notes:
+                _safe_log(f"[Retour élève] pas_compris — {cle} : échec déjà au dossier dans cette séance, pas recompté")
+                return retour
+            if retour == "pas_compris" and cle:
+                notes.add(cle)
             if comp and vu.get("methode") and meme:
                 suivi_acquis.enregistrer(str(self.student_id), retour_comprehension.evenement(
                     comp, vu["methode"], retour == "compris"))
@@ -3544,6 +3553,8 @@ class SessionHandler:
                         from app.services import suivi_acquis
                         suivi_acquis.enregistrer(str(self.student_id), ec.evenement_qcm(
                             d, pose["qcm"], demande, juste, self._dossier_du_cours(d["deck_id"])))
+                        if not juste:
+                            self.__dict__.setdefault("_echecs_au_dossier", set()).add(f"{d['deck_id']}/{d['competence']}")
                     except Exception as ex:  # noqa: BLE001
                         _safe_log(f"[Cours] réponse au QCM non écrite au suivi : {ex}")
                 self._tour_etape = "retour_qcm"

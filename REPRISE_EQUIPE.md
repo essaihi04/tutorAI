@@ -957,12 +957,15 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
 - `backend/scripts/scenarios_investigation.py sortie.json <k> <i> [préfixe]` : un groupe de séances par défaut
   (`inv_j1_` … `inv_j12_`), élèves au profil « nouveau ». 53 séances, 246 tours joués (Claude Haiku, DeepSeek à 402) ;
   sorties sur le VPS : `/srv/essai_libre/inv_0.json`, `inv_1.json`.
-- **Corrigé (branche `libre-exercice-et-retour`, pas déployé)** :
+- **Corrigé** (`e16d09c5` déployé le 09/12 à 12 h 35 ; le « ما فهمتش » : commit suivant, à déployer) :
   - « عطيني تمرين آخر » ouvrait un exercice de cinétique chimique dans tous les cours (8 séances sur 8) : sur
     l'ouverture du cours et « Ce qu'il faut retenir » (sans compétence), la séance perdait le cours ouvert
     (`enchainement_cours.competence_du_cours`). Rejoué : 8 sur 8 dans le bon cours.
   - J6, retour sur un cours : « رجع ل la glycolyse » reprend après la diapositive quittée
     (`reprise_du_cours`, `_diapos_quittees`). Rejoué : 3 sur 3.
+  - J6, « ما فهمتش » : un seul échec par notion et par séance au dossier ; un QCM raté compte déjà
+    (`_echecs_au_dossier`). Le cycle de reprise compte toujours. Rejoué : maths 3 erreurs → 1, physique 2 → 1 ;
+    en SVT il en reste 2 car le second « ما فهمتش » porte sur une autre notion.
 - **Confirmé, pas corrigé** :
   - J1 : 44 réponses fiables sur 87 relues ; 4 erreurs graves, 17 inventions, 21 hors sujet. Presque tout vient de
     « عطيني مثال آخر » et « مثال بالأرقام » ; les « علاش؟ » sont bien traités. Hors sujet : il récite la diapositive
@@ -970,7 +973,6 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
   - J2 : années et barèmes inventés quand l'élève demande « ça tombe au bac ? en quelle année ? ».
   - J3 : 30 % des mots du tableau repris, 64 tours sur 176 sous 25 %.
   - J5 : titre vague à froid, 3 sur 3 dans un autre cours ; cours ouvert, il y reste sans aller à la diapositive.
-  - J6 : « ما فهمتش » après un QCM raté écrit 3 erreurs pour un QCM ; 2 erreurs écrites sans aucun QCM posé.
   - J12 : « coefficient de SVT » ouvre le quotient de réaction ; « examen physique 2022 » finit sur « Rappel :
     l'ion » ; consigne de 190 000 à 218 000 caractères hors cours (20 000 en cours particulier).
 - **Non reproduits** : J7 (57 % de darija ; l'élève qui écrit en français reçoit de la darija), J8.
