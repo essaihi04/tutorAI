@@ -901,12 +901,65 @@ Règles de l'utilisateur (mémoire `mode-libre-cours-particulier`, `ordre-attent
 - Disque du VPS plein le 02/12 : les poids partent sur le Drive (`poids_drive.sh`) ; client OAuth rclone propre
   depuis le 05/12.
 
+### J. Défauts qui restent à investiguer (mode libre, au 9 décembre)
+Relevés par l'audit des 24 cours (`decks:tous`), la relecture de fiabilité (fichiers `fiabilite_maths.json`,
+`fiabilite_pc.json`, `fiabilite_svt.json` du scratchpad de la session, 312 réponses relues **avant** les
+corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins grave.
+
+1. **Erreurs de fond du modèle quand il reformule ou ajoute un exemple** (≈ 15 sur 312, dont 9 graves). Exemples :
+   « la plante fabrique le CO₂ et l'eau » (elle les utilise) ; dans la mérotomie de l'amibe, « les deux fragments ont
+   un noyau » ; « le thiosulfate donne I₂ » (il le consomme) ; ouverture et fermeture de K confondues (RL) ;
+   « protons et neutrons, l'un s'appelle nucléon » ; « deux limites égales suffisent » (il faut = f(a)) ;
+   « ln est la primitive de 1/x qui vaut 1 en 1 » ; « k/0 = ∞ » sans k ≠ 0 ; K d'équilibre confondue avec la
+   constante de cellule ; « primitive d'une somme ≠ somme des primitives ». Les calculs recopiés de la diapositive
+   sont justes ; les erreurs viennent des reformulations. Pistes : refaire la relecture après les corrections du
+   09/12 ; limiter la réponse au texte de la diapositive (reformulation contrôlée) ; un contrôle de fond
+   par un second modèle sur les phrases qui ne sont pas dans la diapositive. Le modèle actuel est Claude Haiku en
+   secours (DeepSeek à 402) : mesurer aussi avec DeepSeek rechargé.
+2. **Valeurs et questions inventées** : 0,67 mol, 4 V, « numéro de candidat », un faux exercice « du bac » insoluble,
+   une réponse à une question que la diapositive ne pose pas, une année du bac citée hors carte (2019, 2023 dans
+   17 tours sur 343 du dernier audit). À traquer dans le journal : nombres absents de la diapositive.
+3. **Le tuteur reprend peu ce qui est écrit au tableau** : 26 à 31 % des mots écrits sur la diapositive (« à
+   retenir », légende) se retrouvent dans ce qu'il dit ; 130 tours sur 343 sous 25 %. L'utilisateur veut qu'il
+   pointe ce qu'il dit sur ce qui est écrit. Le doigt suit maintenant les gestes de la diapositive, mais la parole ne
+   lit pas forcément la trace écrite. Piste : lui donner la trace à lire mot pour mot en dernière phrase.
+4. **Scène pilotée : non vérifiée dans la vraie page**. Les commandes partent (vérifié dans le simulateur) et la
+   scène du muscle obéit (vérifié à part), mais pas la chaîne complète page → iframe en séance, ni le calage des
+   gestes sur la vraie voix (placés à 13 caractères par seconde, départ estimé 3 s après l'écriture).
+5. **Aiguillage d'une demande à froid par un titre vague** (« Dans quel sens », « Les deux définitions », « Un motif
+   qui se répète ») : ouvre parfois une diapositive d'un autre cours. En partie un artefact du jeu de test (titres
+   seuls), mais un vrai élève peut écrire pareil. Piste : préférer le cours ouvert ou la matière du dernier tour.
+6. **Retour sur un cours** (« رجع ل la glycolyse ») : il reprend une diapositive déjà vue au lieu de la suivante non
+   vue. **« ما فهمتش » juste après un QCM raté** compte une deuxième erreur sur la même notion.
+7. **Part de darija** sous 55 % dans 6 tours sur 10 (explications denses, et les mots arabes techniques passés en
+   français font baisser la part). À juger à l'oreille avec l'utilisateur plutôt qu'au seuil. Le profil « élève qui
+   écrit en français » reçoit des réponses tout en français.
+8. **Mots détournés ou inventés** relevés : الدهب (l'or) dans une réaction, الماس, الماكلة, الشوكات ; une consigne
+   interne qui fuit en français dans une réponse ; quelques phrases « tout en français ». `القاعدة` veut dire « la
+   base » en acide-base : pas remplacée (sinon « la règle » partout devient « la base »), le tuteur doit écrire
+   `la base`.
+9. **Exercices en SVT** : les relecteurs notent qu'une demande d'exercice donne parfois un énoncé tronqué ou une
+   question annoncée jamais posée. À vérifier sur la page des exercices (contenu de la banque) et dans la séance.
+10. **Appel** : la coupure de la voix quand l'élève parle n'a pas été testée au vrai micro ; le micro transcrit les
+    bruits de la pièce (télé) et le tuteur y répond parfois.
+11. **Voix** : « λ₀ » lu « lambda 0 », quelques formules encore mal lues (`T₀ = 2π√(LC)`, cos avec un coefficient) ;
+    « ln » épelé au hasard par la voix elle-même (§ A).
+12. **Tours hors cours** (pas de cours reconnu, examen) : gardent l'ancienne consigne longue ; ils ne profitent ni
+    de la fin tenue par la séance ni du contrôle « autre diapositive ».
+13. **Câblage page des examens → dossier** : testé par des tests unitaires seulement, jamais joué dans une séance.
+14. **Tests** : 3 échecs dans `test_fiche_libre.py` / `test_phrases_profs.py` (longueur de la consigne > 5 000,
+    texte du style, phrases des profs) et 2 échecs connus faute de données en local
+    (`test_memoire_entre_seances::test_demande_d_exercice_apres_un_autre_cours`,
+    `test_parcours_mode_libre::test_le_tuteur_recoit_de_vraies_phrases_de_profs`). À trier : défaut réel ou test à
+    mettre à jour.
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.
 - **Mode libre à essayer en vraie séance** : la scène qui se règle seule pendant l'explication (ex. « sans
   dioxygène » du muscle), le calage des gestes sur la voix, le rappel du lendemain, la coupure de la voix en appel
   au vrai micro, la barre de lecture. Relire ensuite le journal (`[Cours]`, `[Réponse complète]`).
+- **Défauts à investiguer** : la liste ordonnée est au § 3 sexdecies J (erreurs de fond en premier).
 - **Fiabilité des explications** : refaire la relecture par matière après les corrections du 09/12 ; décider si l'on
   bride davantage le modèle (réponse limitée au texte de la diapositive) pour supprimer les erreurs de fond.
 - **Copies d'attente** : vérifier la génération sur Kaggle zouhair, poser, écouter, mettre en ligne.
