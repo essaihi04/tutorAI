@@ -14,8 +14,10 @@ Restent sur le PC, quel que soit le compte : les fichiers, la mémoire du projet
 quand son quota est fini, et repart seule quand il revient.
 
 ## 2. Première phrase à donner à Claude
-> Lis REPRISE_EQUIPE.md (d'abord le § 3 sexdecies, le plus récent — point du 9 décembre : voix v8.1 sur Modal,
-> mode libre refondu en cours particulier, examens et exercices câblés — puis le § 4) et la mémoire du projet, puis
+> Lis REPRISE_EQUIPE.md (d'abord le § 3 octodecies, le plus récent — point du 9 décembre au soir : ce qui est en
+> ligne, branche `cours-conduite-du-tour` à fusionner —, puis le § 3 septdecies (suivi de l'élève, cours du soir),
+> le § 3 sexdecies (voix v8.1 sur Modal, mode libre refondu en cours particulier, examens et exercices câblés)
+> et le § 4) et la mémoire du projet, puis
 > continue : ce que l'utilisateur teste en séance, les décisions du § 4, déploiement avec mon accord.
 
 Les sous-agents doivent tourner avec le modèle **Opus**. La voix est toujours **Bodi**, jamais Amine. On ne déploie
@@ -940,8 +942,8 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
    `la base`.
 9. **Exercices en SVT** : les relecteurs notent qu'une demande d'exercice donne parfois un énoncé tronqué ou une
    question annoncée jamais posée. À vérifier sur la page des exercices (contenu de la banque) et dans la séance.
-10. **Appel** : la coupure de la voix quand l'élève parle n'a pas été testée au vrai micro ; le micro transcrit les
-    bruits de la pièce (télé) et le tuteur y répond parfois.
+10. ~~**Appel**~~ : le mode appel (micro continu) est supprimé depuis `3fd129e1`. Reste à vérifier au vrai micro
+    que le bruit de la pièce (télé), transcrit avant, ne fait plus répondre le tuteur.
 11. **Voix** : « λ₀ » lu « lambda 0 », quelques formules encore mal lues (`T₀ = 2π√(LC)`, cos avec un coefficient) ;
     « ln » épelé au hasard par la voix elle-même (§ A).
 12. **Tours hors cours** (pas de cours reconnu, examen) : gardent l'ancienne consigne longue ; ils ne profitent ni
@@ -957,7 +959,7 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
 - `backend/scripts/scenarios_investigation.py sortie.json <k> <i> [préfixe]` : un groupe de séances par défaut
   (`inv_j1_` … `inv_j12_`), élèves au profil « nouveau ». 53 séances, 246 tours joués (Claude Haiku, DeepSeek à 402) ;
   sorties sur le VPS : `/srv/essai_libre/inv_0.json`, `inv_1.json`.
-- **Corrigé** (`e16d09c5` déployé le 09/12 à 12 h 35 ; le « ما فهمتش » : commit suivant, à déployer) :
+- **Corrigé** (`e16d09c5` déployé le 09/12 à 12 h 35 ; le « ما فهمتش » : `765517e0`, déployé le 09/12 au soir) :
   - « عطيني تمرين آخر » ouvrait un exercice de cinétique chimique dans tous les cours (8 séances sur 8) : sur
     l'ouverture du cours et « Ce qu'il faut retenir » (sans compétence), la séance perdait le cours ouvert
     (`enchainement_cours.competence_du_cours`). Rejoué : 8 sur 8 dans le bon cours.
@@ -982,8 +984,8 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
 - Pas vérifiés : J4, J10, J11 (vraie séance), J14 (pas de pytest sur le VPS).
 ## 3 septdecies. Point du 9 décembre 2026 (après-midi) — le suivi de l'élève, une seule source, un seul écran
 
-Branche locale **`suivi-eleve`** (worktree `<scratchpad 798253606959>/wt`, partie de `a62002fe`). **Ni poussée ni
-déployée** : à pousser et déployer avec l'accord de l'utilisateur.
+Travail fait sur la branche locale `suivi-eleve` (worktree `<scratchpad 798253606959>/wt`, partie de `a62002fe`).
+**Tout est maintenant sur `main` et en ligne** (`b188b426` → `2e0b133a`, voir § 3 octodecies A).
 
 ### A. Ce que l'audit a trouvé (serveur + écrans)
 - L'accueil et « Mes progrès » lisaient l'ancien plan d'étude, l'ancien diagnostic et l'historique du chat : un cours
@@ -1009,7 +1011,7 @@ déployée** : à pousser et déployer avec l'accord de l'utilisateur.
 - Retirés : `pages/Progress.tsx`, `pages/TutorHub.tsx`, `LearningSession.tsx.backup`, 8 appels morts de `api.ts`.
 
 ### C. Outils de contrôle (à relancer après tout changement du suivi)
-- `python scripts/scenarios_suivi.py [sortie.json]` : 12 élèves types (nouveau, cours réussi, lacunes, lacune regagnée,
+- `python scripts/scenarios_suivi.py [sortie.json]`, lancé depuis `backend/` (fichier `backend/scripts/scenarios_suivi.py`) : 12 élèves types (nouveau, cours réussi, lacunes, lacune regagnée,
   même jour, « compris » seul, « pas compris », exercice raté, retour du mode libre…), sans modèle ni voix ; code de
   sortie 1 si un scénario n'est pas conforme. Test : `app/tests/test_scenarios_suivi.py`.
 - Écran `/dev/suivi` (dev) : le vrai accueil avec le profil de chaque scénario
@@ -1065,7 +1067,7 @@ pas une semaine de cours.
   coefficients (source de 2015-2016) ; heures par leçon (aucune source lisible).
 - Outil : `python -I <scratchpad>/outils/extraire_pdf.py fichier.pdf` (PyMuPDF) pour lire les PDF arabes.
 
-### G. L'accueil en trois colonnes avec le calendrier du mois (10/12, en ligne : `62ae95fd`)
+### G. L'accueil en trois colonnes avec le calendrier du mois (09/12, en ligne : `62ae95fd`)
 Demande de l'utilisateur : un vrai calendrier des cours une fois l'horaire réglé, les cours en cartes avec leur
 progression (les derniers consultés d'abord, les autres à la demande), le tout sur une page sans défilement, en colonnes.
 - `pages/Dashboard.tsx` : Maintenant (prochaine étape, rappels, où j'en suis) | calendrier du mois | Mes cours.
@@ -1078,7 +1080,7 @@ progression (les derniers consultés d'abord, les autres à la demande), le tout
   donné que pour les 7 prochains jours (au-delà : la matière seule, c'est une prévision) ; le passé n'est jamais recalculé.
 - Sur le banc `/dev/suivi`, les flèches du mois rendent le même mois (profils figés).
 
-### H. Préparer plusieurs contrôles : volume selon les faiblesses (10/12, en ligne : `2e0b133a`)
+### H. Préparer plusieurs contrôles : volume selon les faiblesses (09/12, en ligne : `2e0b133a`)
 Demande de l'utilisateur : deux contrôles ou plus le même jour, ou une semaine de contrôles, tous préparés ; plusieurs
 séances le même soir ; un cours avec des lacunes a plus de volume ; des séances de plus de 30 min si le volume manque.
 - `planning_eleve.plan_controles` : un seul plan pour tous les contrôles notés. Volume en unités (= la durée de séance
@@ -1123,7 +1125,7 @@ remettre la sauvegarde + ce qui a été écrit pendant le déploiement (les jour
 se reconstruit seul au démarrage (`faiss_*`, ~1 min). Dernière sauvegarde : `/root/sauve_avant_deploy_20261209_1621`.
 
 ### C. Contrôles à relancer
-- Suivi et planning : `python scripts/scenarios_suivi.py [sortie.json]` (16 élèves types) et l'écran `/dev/suivi` ;
+- Suivi et planning : `python scripts/scenarios_suivi.py [sortie.json]` depuis `backend/` (16 élèves types) et l'écran `/dev/suivi` ;
   `app/tests/test_planning_eleve.py` (19 tests), `test_scenarios_suivi.py`, `test_profil_eleve.py`.
 - Mode libre : `scenarios_investigation.py`, `scenarios_conformite.py` + `analyser_conformite.py`, `scenarios_fond.py`
   (sur le VPS, voir § 3 sexdecies H).
@@ -1159,8 +1161,8 @@ propre réponse, dernières corrections non relues. **À fusionner et déployer 
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.
 - **Mode libre à essayer en vraie séance** : la scène qui se règle seule pendant l'explication (ex. « sans
-  dioxygène » du muscle), le calage des gestes sur la voix, le rappel du lendemain, la coupure de la voix en appel
-  au vrai micro, la barre de lecture. Relire ensuite le journal (`[Cours]`, `[Réponse complète]`).
+  dioxygène » du muscle), le calage des gestes sur la voix, le rappel du lendemain, la barre de lecture
+  (le mode appel est supprimé : `3fd129e1`). Relire ensuite le journal (`[Cours]`, `[Réponse complète]`).
 - **Défauts à investiguer** : la liste ordonnée est au § 3 sexdecies J (erreurs de fond en premier).
 - **Fiabilité des explications** : refaire la relecture par matière après les corrections du 09/12 ; décider si l'on
   bride davantage le modèle (réponse limitée au texte de la diapositive) pour supprimer les erreurs de fond.
@@ -1171,12 +1173,12 @@ propre réponse, dernières corrections non relues. **À fusionner et déployer 
 - Exercices « comme le bac » à créer hors ligne sur les compétences peu couvertes du câblage, relus avant service.
 
 **Plus anciennes :**
-- **Voix v8** : à la fin du kernel zouhair, courbes + banc + page d'écoute v7 / v8, puis adoption ou non (§ 3 quindecies B).
+- ~~**Voix v8** : courbes, banc, écoute v7 / v8~~ → v8 adoptée le 02/12, puis v8.1 le 07/12 (§ 3 sexdecies A).
 - **Crédit Gemini** : à recharger si l'utilisateur veut finir les ~800 extraits restants et confirmer les 21,5 h de
   textes Claude (§ 3 quindecies A-B).
 - **MoulSot v8** : écouter les pages 8797/8798/8799, puis entraîner depuis v7-profs avec le jeu YouTube nettoyé
   (§ 3 quindecies A).
-- **Adopter MoulSot v7-profs en prod** (partage Kaggle + env) en attendant la v8 (§ 3 quattuordecies B).
+- ~~**Adopter MoulSot v7-profs en prod**~~ → le micro du mode libre passe par MoulSot v7 depuis le 04/12 (§ 3 sexdecies B).
 - **Voix** : essai d'écriture pour 80-99 et « huit cents » ; commiter et déployer « hémacies » avec l'accord de
   l'utilisateur ; écouter les 24 phrases « à écouter » du lot M (§ 3 quattuordecies A).
 - ~~Voix v7 : analyse et écoute v6 / v7~~ → faite, v7 gardée (§ 3 quattuordecies A).
