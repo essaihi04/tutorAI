@@ -1,0 +1,101 @@
+"""Le cours du soir (09/12/2026) : calendrier de la classe, répartition des matières, contrôle, réglage par l'IA."""
+from datetime import date
+
+import pytest
+
+from app.services import planning_eleve as pl
+
+
+@pytest.fixture()
+def calendrier(monkeypatch):
+    """Trois matières, dont une quatrième ajoutée sans toucher au code : tout vient des données."""
+    def cours(prefixe, n, pas=10):
+        return [{"id": f"{prefixe}{i}", "titre": f"{prefixe} {i}", "semestre": "S1", "en_ligne": True,
+                 "debut": date.fromordinal(date(2026, 9, 14).toordinal() + i * pas).isoformat(),
+                 "fin": date.fromordinal(date(2026, 9, 14).toordinal() + (i + 1) * pas - 1).isoformat()} for i in range(n)]
+    cal = {"examen": "2027-06-01", "revision_jours": 30, "matieres": {
+        "mathematiques": {"cle": "mathematiques", "nom": "maths", "poids": 7.0, "cours": cours("math_", 6)},
+        "physique-chimie": {"cle": "physique-chimie", "nom": "physique-chimie", "poids": 7.0, "cours": cours("phys_", 6)},
+        "svt": {"cle": "svt", "nom": "SVT", "poids": 5.0, "cours": cours("svt_", 6)},
+        "anglais": {"cle": "anglais", "nom": "anglais", "poids": 2.0, "cours": cours("ang_", 6)}}}
+    monkeypatch.setattr(pl, "calendrier", lambda: cal)
+    return cal
+
+
+REGL = {**pl.DEFAUT, "jours": [0, 1, 2, 3, 4, 5]}
+JOUR = date(2026, 10, 7)        # mercredi ; la classe est sur le 3e cours (indice 2) de chaque matière
+
+
+def test_la_repartition_suit_les_coefficients_et_accueille_une_nouvelle_matiere(calendrier):
+    suite = pl._cycle(pl.poids_effectifs(REGL, JOUR, {}))
+    assert len(suite) == pl.CYCLE and set(suite) == {"mathematiques", "physique-chimie", "svt", "anglais"}
+    assert suite.count("mathematiques") > suite.count("anglais")
+    assert all(suite[i] != suite[i + 1] or suite[i] != suite[i + 2] for i in range(len(suite) - 2))   # jamais 3 de suite
+
+
+def test_une_matiere_mise_de_cote_ou_renforcee(calendrier):
+    regl = {**REGL, "poids": {"anglais": 0, "svt": 3}}
+    suite = pl._cycle(pl.poids_effectifs(regl, JOUR, {}))
+    assert "anglais" not in suite and suite.count("svt") >= suite.count("mathematiques")
+
+
+def test_la_seance_suit_la_classe_puis_avance(calendrier):
+    regl = {**REGL, "poids": {"physique-chimie": 0, "svt": 0, "anglais": 0}}
+    s = pl.seance(JOUR, regl, {})
+    assert s["genre"] == "classe" and s["cours"] == "math_2"
+    fait = {"math_2": {"vu_pourcent": 100}}
+    lacune = [{"type": "exercice", "cours": "math_1", "competence": "C1", "label": "Dériver", "exercice": {"id": "ex1"}}]
+    s = pl.seance(JOUR, regl, fait, lacune)
+    assert s["genre"] == "lacune" and s["exercice"] == "ex1"
+    s = pl.seance(JOUR, regl, fait)
+    assert s["genre"] == "rattrapage" and s["cours"] == "math_1"            # le plus récent des cours passés
+    tout = {f"math_{i}": {"vu_pourcent": 100} for i in range(3)}
+    s = pl.seance(JOUR, regl, tout)
+    assert s["genre"] == "avance" and s["cours"] == "math_3"
+    assert pl.seance(date(2026, 10, 11), regl, {}) is None                  # dimanche : pas de cours
+
+
+def test_l_eleve_recale_sa_classe(calendrier):
+    m = calendrier["matieres"]["mathematiques"]
+    assert pl.position_classe(m, REGL, JOUR) == 2
+    regl = pl.valider({"classe": {"mathematiques": "math_4", "svt": "inconnu"}}, REGL, JOUR)
+    assert regl["classe"] == {"mathematiques": {"cours": "math_4", "depuis": JOUR.isoformat()}}
+    assert pl.position_classe(m, regl, JOUR) == 4
+    assert pl.position_classe(m, regl, date(2026, 10, 18)) == 5            # onze jours après : le cours suivant
+
+
+def test_semaine_de_controle_les_autres_cours_attendent(calendrier):
+    regl = pl.valider({"controles": [{"matiere": "svt", "date": "2026-10-10", "cours": ["svt_1", "svt_2", "faux"]},
+                                     {"matiere": "latin", "date": "2026-10-12"},
+                                     {"matiere": "svt", "date": "2026-10-01"}]}, REGL, JOUR)
+    assert regl["controles"] == [{"matiere": "svt", "date": "2026-10-10", "cours": ["svt_1", "svt_2"]}]
+    jours = [date(2026, 10, d) for d in (7, 8, 9, 10)]
+    seances = [pl.seance(j, regl, {}) for j in jours]
+    assert all(s["genre"] == "controle" and s["matiere"] == "svt" and s["cours"] in ("svt_1", "svt_2") for s in seances)
+    assert {s["cours"] for s in seances} == {"svt_1", "svt_2"}              # les cours du contrôle tournent
+    assert "pause" in seances[0]["detail"]
+    assert pl.seance(date(2026, 10, 12), regl, {})["genre"] != "controle"   # lundi : tout reprend
+    assert pl.seance(date(2026, 10, 1), regl, {})["genre"] != "controle"    # plus de sept jours avant : semaine normale
+
+
+def test_a_l_approche_de_l_examen_on_revise(calendrier):
+    s = pl.seance(date(2027, 5, 20), REGL, {})
+    assert s["genre"] == "revision" and "national" in s["titre"]
+
+
+def test_les_reglages_de_l_ia_sont_bornes(calendrier):
+    r = pl.reglages_depuis_ia('Voici : {"jours": [1, 3, 9, "x"], "heure": 99, "minutes": 45, "poids": {"svt": 12, "latin": 2}, '
+                              '"autre": 1, "explication": "Je mets tes cours le mardi et le jeudi."}')
+    assert r["explication"].startswith("Je mets") and "autre" not in r["changements"]
+    v = pl.valider(r["changements"], REGL, JOUR)
+    assert v["jours"] == [1, 3] and v["heure"] == 20 and v["minutes"] == 45 and v["poids"] == {"svt": 3.0}
+    assert pl.reglages_depuis_ia("pas de json") is None
+    assert pl.valider({"jours": []}, REGL, JOUR)["jours"] == REGL["jours"]   # jamais « aucun jour »
+
+
+def test_le_vrai_calendrier_se_lit():
+    cal = pl.calendrier.__wrapped__() if hasattr(pl.calendrier, "__wrapped__") else pl.calendrier()
+    assert {"mathematiques", "physique-chimie", "svt"} <= set(cal["matieres"])
+    for m in cal["matieres"].values():
+        dates = [c["debut"] for c in m["cours"]]
+        assert dates == sorted(dates) and all(c["debut"] <= c["fin"] for c in m["cours"])

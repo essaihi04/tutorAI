@@ -20,7 +20,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from app.services import enchainement_cours as ec, profil_eleve, resultats_exercices, stats_cours, suivi_acquis  # noqa: E402
+from datetime import timedelta  # noqa: E402
+
+from app.services import enchainement_cours as ec, memoire_longue, planning_eleve, profil_eleve  # noqa: E402
+from app.services import resultats_exercices, stats_cours, suivi_acquis  # noqa: E402
 import profils_simules as ps  # noqa: E402
 
 DECK = "phys_ch3_ondes_lumineuses"
@@ -88,6 +91,34 @@ def revient_libre(sid: str) -> dict:
     return info
 
 
+def cours_du_soir(sid: str) -> dict:
+    """Il a choisi son rendez-vous : tous les soirs (pour que le scénario ne dépende pas du jour où on le joue)."""
+    info = ps.cours_lacunes(sid)
+    planning_eleve.enregistrer(sid, {"jours": [0, 1, 2, 3, 4, 5, 6], "heure": 20, "minutes": 30})
+    return {**info, "qui": "a des lacunes en SVT et a choisi son cours du soir : tous les jours à 20 h, 30 min"}
+
+
+def semaine_de_controle(sid: str) -> dict:
+    info = cours_du_soir(sid)
+    jour = memoire_longue.jour_local(memoire_longue.maintenant_utc()) + timedelta(days=4)
+    planning_eleve.enregistrer(sid, {"controles": [{"matiere": "mathematiques", "date": jour.isoformat(),
+                                                    "cours": ["math_ch3_suites_numeriques", "math_ch4_primitives"]}]})
+    return {**info, "qui": "cours du soir réglé, et un contrôle de maths dans 4 jours sur deux cours", "controle": jour.isoformat()}
+
+
+def _semaine(sid: str) -> list[dict]:
+    return planning_eleve.planning(sid)["semaine"]
+
+
+def _controle_conforme(sid: str, info: dict) -> str:
+    semaine = _semaine(sid)
+    avant = [s for s in semaine if s["date"] <= info["controle"] and s["genre"] != "repos"]
+    apres = [s for s in semaine if s["date"] > info["controle"] and s["genre"] != "repos"]
+    if not avant or any(s["genre"] != "controle" or s["matiere"] != "mathematiques" for s in avant):
+        return "jusqu'au contrôle, toutes les séances révisent le contrôle"
+    return "" if apres and all(s["genre"] != "controle" for s in apres) else "après le contrôle, les autres cours reprennent"
+
+
 def _statut(p: dict, deck: str, comp: str) -> str:
     c = (p["cours"].get(deck) or {})
     for x in c.get("lacunes", []):
@@ -113,6 +144,10 @@ SCENARIOS = {
                       "une séance libre sur un cours doit compter ce cours comme commencé"),
     "une_seule_question": (lambda sid: ps.lacune_sur_un_qcm(sid, DECK),
                            lambda p, i: "" if p["resume"]["note20"] is None else "pas de note sur 20 pour une seule question"),
+    "cours_du_soir": (cours_du_soir, lambda p, i: "" if any(a["type"] == "seance" for a in p["a_faire"][:2])
+                      and len({s.get("matiere") for s in _semaine("scenario_cours_du_soir") if s["genre"] != "repos"}) >= 3
+                      else "un jour de séance, le cours du soir est en tête, et la semaine couvre toutes les matières"),
+    "semaine_de_controle": (semaine_de_controle, lambda p, i: _controle_conforme("scenario_semaine_de_controle", i)),
     "exercices_rates": (ps.exercices_rates, lambda p, i: "" if p["resume"]["exercices_faits"] >= 1 else "l'exercice raté doit être compté"),
     "lacune_regagnee": (lacune_regagnee, lambda p, i: "" if _statut(p, DECK, i["notion"]) == "acquis"
                         else "deux réussites un autre jour regagnent la notion"),
@@ -141,7 +176,11 @@ def jouer() -> dict[str, dict]:
             defaut = controle(p, info)
         except Exception as e:  # noqa: BLE001 — un scénario cassé est un défaut, pas un arrêt
             info, p, defaut = {"qui": "?"}, None, f"erreur : {type(e).__name__} : {e}"
-        out[nom] = {"qui": info.get("qui", ""), "defaut": defaut, "profil": p}
+        try:
+            soir = planning_eleve.planning(sid, profil=p) if p else None
+        except Exception as e:  # noqa: BLE001
+            soir, defaut = None, defaut or f"planning : {type(e).__name__} : {e}"
+        out[nom] = {"qui": info.get("qui", ""), "defaut": defaut, "profil": p, "planning": soir}
     return out
 
 

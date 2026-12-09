@@ -107,6 +107,11 @@ def profil(student_id: str) -> dict[str, Any]:
                         "nombre": rappels["nombre"], "minutes": rappels["minutes"], "derniere": None})
     # même priorité : le cours travaillé le plus récemment d'abord (il est encore frais)
     actions.sort(key=lambda a: (a["priorite"], -_horodatage(a.get("derniere"))))
+    # (09/12/2026) Le cours du soir : un jour de séance, tant que l'élève n'a pas travaillé, c'est LA chose à faire
+    # (juste après les rappels dus). Son contenu suit la classe réelle (services/planning_eleve.py).
+    soir = _cours_du_soir(student_id, cours, actions)
+    if soir:
+        actions.insert(1 if actions and actions[0]["type"] == "rappel" else 0, soir)
     exercices = _exercices(student_id)
     partielles = sum(c["competences"]["partiel"] for c in cours.values())
     non_acquises = sum(c["competences"]["non_acquis"] for c in cours.values())
@@ -133,6 +138,25 @@ def profil(student_id: str) -> dict[str, Any]:
         "etapes": [_etape(a) for a in _sans_doublon(actions)[:3]],
         "methodes": methodes,
     }
+
+
+def _cours_du_soir(student_id: str, cours: dict, actions: list[dict]) -> Optional[dict]:
+    try:
+        from app.services import memoire_longue as ml, planning_eleve as pl
+        evs = suivi_acquis.lire(student_id)
+        jour = ml.jour_local(ml.maintenant_utc())
+        regl = pl.reglages(evs)
+        if not regl["regle"] or pl._travaille_ce_jour(evs, jour):
+            return None                 # pas de rendez-vous choisi, ou séance du jour déjà commencée
+        s = pl.seance(jour, regl, cours, actions)
+        if not s:
+            return None
+        # `exercice_id` : dans les autres actions, `exercice` est la fiche de l'exercice (un dictionnaire)
+        return {"type": "seance", "priorite": 0.5, "derniere": None,
+                **{k: v for k, v in s.items() if k != "exercice"}, "exercice_id": s.get("exercice")}
+    except Exception as e:  # noqa: BLE001 — le profil reste juste sans le planning
+        print(f"[Profil] planning illisible : {e}")
+        return None
 
 
 def _rappels(student_id: str) -> dict:
@@ -178,7 +202,7 @@ def _sans_doublon(actions: list[dict]) -> list[dict]:
     """Une étape par exercice de la banque et par cours à continuer (deux lacunes peuvent mener au même exercice)."""
     vus, out = set(), []
     for a in actions:
-        cle = (a["type"], (a.get("exercice") or {}).get("id") or a.get("competence") or a.get("cours") or a.get("matiere"))
+        cle = (a["type"], a.get("exercice_id") or (a.get("exercice") or {}).get("id") or a.get("competence") or a.get("cours") or a.get("matiere"))
         if cle not in vus:
             vus.add(cle)
             out.append(a)
@@ -187,6 +211,18 @@ def _sans_doublon(actions: list[dict]) -> list[dict]:
 
 def _etape(a: dict) -> dict:
     base = {k: a[k] for k in ("type", "cours", "titre_cours", "competence", "label", "statut", "matiere", "nombre") if k in a}
+    if a["type"] == "seance":
+        if a.get("exercice_id"):
+            bouton = "Faire l'exercice"
+        elif a["genre"] == "revision":
+            bouton = "Ouvrir les sujets"
+        elif a["genre"] == "lacune" or not a.get("cours"):
+            bouton = "Revoir avec mon tuteur"
+        else:
+            bouton = "Commencer le cours"
+        return {**base, "genre": a["genre"], **({"exercice": a["exercice_id"]} if a.get("exercice_id") else {}),
+                "titre": f"Ton cours de {a['heure']} h : {a['titre']}",
+                "detail": f"{a['nom_matiere'].capitalize()}, {a['minutes']} min. {a['detail']}", "bouton": bouton}
     if a["type"] == "rappel":
         n = a["nombre"]
         return {**base, "titre": f"{n} rappel{'s' if n > 1 else ''} de {a['nom_matiere']}",
@@ -271,7 +307,7 @@ def bloc_prompt(p: dict, max_car: int = 2500, cours_en_cours: str = "") -> str:
             f"{dits.get(m, m)}, {suivi_acquis.NOMS_METHODES.get(v['d_abord'], v['d_abord'])}"
             + (f" (sinon {suivi_acquis.NOMS_METHODES.get(v['sinon'], v['sinon'])})" if v.get("sinon") else "")
             for m, v in connues.items()) + ".")
-    noms = {"exercice": "Exercice", "cours": "Cours à entendre", "element": "Élément à apprendre", "rappel": "Rappels"}
+    noms = {"exercice": "Exercice", "cours": "Cours à entendre", "element": "Élément à apprendre", "rappel": "Rappels", "seance": "Cours du soir"}
     a_faire = p["a_faire"]
     if cours_en_cours:
         a_faire = [a for a in a_faire if a.get("cours") == cours_en_cours]
@@ -283,7 +319,9 @@ def bloc_prompt(p: dict, max_car: int = 2500, cours_en_cours: str = "") -> str:
             lignes.append("CE QUE L'ÉLÈVE DOIT FAIRE, dans l'ordre (propose la première action quand il demande quoi "
                           "faire, ou quand la conversation le permet ; une seule à la fois) :")
         for i, a in enumerate(a_faire[:6], 1):
-            if a["type"] == "rappel":
+            if a["type"] == "seance":
+                quoi = f"son cours du soir prévu aujourd'hui à {a['heure']} h, {a['nom_matiere']} : {a['titre']} ({a['detail']})"
+            elif a["type"] == "rappel":
                 quoi = f"{a['nombre']} rappel(s) de {a['nom_matiere']} dus aujourd'hui ({a['minutes']} min)"
             elif a["type"] == "cours":
                 quoi = f"reprendre « {a['titre_cours']} » à la diapositive « {a['diapo']['titre']} » (vu {a['vu_pourcent']} %)"

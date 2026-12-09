@@ -16,7 +16,7 @@ import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import type { Profil } from '../services/profilEleve';
 import scenarios from './suivi_scenarios.json';
 
-type Scenario = { qui: string; defaut: string; profil: Profil | null };
+type Scenario = { qui: string; defaut: string; profil: Profil | null; planning: Record<string, unknown> | null };
 const SCENARIOS = scenarios as unknown as Record<string, Scenario>;
 const NOMS = Object.keys(SCENARIOS);
 
@@ -28,6 +28,9 @@ const reponse = (config: InternalAxiosRequestConfig, data: unknown): AxiosRespon
 const serveurSimule: AxiosAdapter = async (config) => {
   const url = config.url || '';
   if (url.includes('/course-player/profil')) return reponse(config, SCENARIOS[courant].profil);
+  // le planning du scénario ; un réglage renvoie le même (rien n'est écrit), l'IA ajoute sa phrase
+  if (url.includes('/course-player/planning/ia')) return reponse(config, { ...SCENARIOS[courant].planning, explication: 'Banc d’essai : ici Moalim dirait ce qu’il a changé.' });
+  if (url.includes('/course-player/planning')) return reponse(config, SCENARIOS[courant].planning);
   if (url.includes('/exam-countdown')) return reponse(config, { days_remaining: 174 });
   if (url.includes('/exam/my-stats')) return reponse(config, { total_questions_answered: courant === 'exercices_rates' ? 4 : 0 });
   if (url.includes('/course-player/catalog')) return reponse(config, { subjects: [], total_courses: 0 });

@@ -9,11 +9,11 @@
  */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, PencilLine, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, PencilLine, Play, RotateCcw, Sparkles } from 'lucide-react';
 import RappelDebutSeance from '../course/memoire/RappelDebutSeance';
 import { choisirEtape, lireProfil, ouvrirEtape, type Etape, type Profil } from '../../services/profilEleve';
 
-const ICONES = { rappel: RotateCcw, exercice: PencilLine, cours: BookOpen, element: BookOpen, debut: Play, libre: Sparkles } as const;
+const ICONES = { rappel: RotateCcw, exercice: PencilLine, cours: BookOpen, element: BookOpen, debut: Play, libre: Sparkles, seance: CalendarClock } as const;
 
 export default function ProchaineEtape({
   profil: donne, compact = false, sansRappel = false, pasCetExercice, pasCeCours, titre = 'Ta prochaine étape', onChange,

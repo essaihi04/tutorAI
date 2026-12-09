@@ -23,6 +23,7 @@ import BanniereRappels from '../components/course/memoire/BanniereRappels';
 import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import ResumeSuivi from '../components/suivi/ResumeSuivi';
 import DetailSuivi from '../components/suivi/DetailSuivi';
+import CoursDuSoir from '../components/suivi/CoursDuSoir';
 
 const PORTES: Array<{ icon: LucideIcon; titre: string; detail: string; path: string; couleur: string }> = [
   { icon: BookOpen, titre: 'Mes cours', detail: 'Le cours au tableau, pas à pas.', path: '/courses', couleur: 'from-indigo-500 to-violet-500' },
@@ -75,6 +76,8 @@ export default function Dashboard() {
             <button type="button" onClick={charger} className="mt-3 text-[15px] font-bold text-cyan-300 hover:text-cyan-200">Réessayer</button>
           </section>
         )}
+
+        {profil && <CoursDuSoir onChange={charger} />}
 
         {profil && resume && !resume.nouveau && (
           <>

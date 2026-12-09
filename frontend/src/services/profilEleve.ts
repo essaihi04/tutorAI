@@ -7,7 +7,7 @@
 import type { NavigateFunction } from 'react-router-dom';
 import api, { getCourseCatalog } from './api';
 
-export type TypeEtape = 'rappel' | 'exercice' | 'cours' | 'element' | 'debut' | 'libre';
+export type TypeEtape = 'rappel' | 'exercice' | 'cours' | 'element' | 'debut' | 'libre' | 'seance';
 
 /** Une chose à faire, dite à l'élève : un titre, une phrase, un bouton, et de quoi l'ouvrir. */
 export type Etape = {
@@ -24,6 +24,8 @@ export type Etape = {
   nombre?: number;
   exercice?: string;
   diapo?: { id: string; titre: string; index: number };
+  /** cours du soir : classe, lacune, rattrapage, avance, controle, revision */
+  genre?: string;
 };
 
 export type NotionProfil = { id: string; label: string; statut: 'non_acquis' | 'partiel' | 'non_evalue' };
@@ -116,6 +118,13 @@ export async function ouvrirCours(navigate: NavigateFunction, cours: string, tit
 /** Ouvre une étape. Renvoie « rappel » quand c'est à l'écran d'ouvrir la fenêtre des rappels. */
 export async function ouvrirEtape(navigate: NavigateFunction, etape: Etape): Promise<'rappel' | 'ouvert'> {
   if (etape.type === 'rappel') return 'rappel';
+  if (etape.type === 'seance') {
+    if (etape.exercice) navigate(`/exercices/${encodeURIComponent(etape.exercice)}`);
+    else if (etape.genre === 'revision') navigate('/exam');
+    else if (etape.cours && etape.genre !== 'lacune') await ouvrirCours(navigate, etape.cours);
+    else navigate('/tutor', { state: { courseRequest: etape.label ? `Je n'ai pas bien compris : ${etape.label}. Explique-moi autrement.` : `Je veux réviser : ${etape.titre.replace(/^Ton cours de \d+ h : /, '')}` } });
+    return 'ouvert';
+  }
   if (etape.type === 'exercice' && etape.exercice) {
     navigate(`/exercices/${encodeURIComponent(etape.exercice)}`);
   } else if (etape.type === 'exercice') {

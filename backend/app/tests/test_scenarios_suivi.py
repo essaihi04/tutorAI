@@ -23,7 +23,7 @@ def test_tous_les_scenarios_d_eleves_sont_conformes(dossiers, monkeypatch):
     import scenarios_suivi
     monkeypatch.setattr(scenarios_suivi.tempfile, "mkdtemp", lambda prefix="": str(dossiers))
     res = scenarios_suivi.jouer()
-    assert len(res) >= 12
+    assert len(res) >= 14
     assert {n: r["defaut"] for n, r in res.items() if r["defaut"]} == {}
 
 

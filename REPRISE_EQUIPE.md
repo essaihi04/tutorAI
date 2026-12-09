@@ -1025,6 +1025,29 @@ déployée** : à pousser et déployer avec l'accord de l'utilisateur.
 - `CourseLibrary` calcule encore son « % compétences acquises » sur tout le catalogue ; `/exercices/progression`
   garde sa propre formule ; le mode classe n'entre pas au suivi ; `/acquis` sans le filtre `_compte`.
 
+### E. Le cours du soir (09/12, même branche `suivi-eleve`)
+Demande de l'utilisateur : des cours à heure fixe comme les cours de soutien, réglables par élève, qui suivent la
+classe réelle, répartis sur les matières (d'autres s'ajouteront), réglables par l'IA ; une semaine de contrôle n'est
+pas une semaine de cours.
+- **Calendrier de la classe** : `backend/data/curriculum/calendrier_classe.json` (dates des semestres, examen, matières
+  avec leur poids = coefficient) + `programme_semestre1.json` (ordre des cours). Ajouter une matière = une entrée dans
+  ces deux fichiers, aucun code. **Dates du semestre 1 approchées, semestre 2 absent : à donner par l'utilisateur.**
+- **Service** `planning_eleve.py` : réglages de l'élève (événement « planning » du dossier : jours, heure, minutes,
+  poids par matière, « où en est ma classe », contrôles), répartition pondérée des matières (coefficient × retard sur
+  la classe × réglage), séance du jour dans l'ordre : cours que la classe fait → lacune → cours passé en classe →
+  avance ; révision sur le national les 30 jours avant l'examen.
+- **Contrôle** : `controles: [{matiere, date, cours}]`. Les 7 jours avant, toutes les séances révisent ces cours (les
+  moins sus d'abord), les autres matières sont en pause, tout reprend le lendemain.
+- **IA** : `POST /course-player/planning/ia {demande}` ; le modèle reçoit avancement, difficultés, temps travaillé,
+  contrôles, semaine, et ne renvoie que des réglages, passés par `valider` (bornes, matières et cours du calendrier).
+  **Jamais essayé avec le vrai modèle** (pas de clé en local) : à essayer après déploiement.
+- **Écran** : `components/suivi/CoursDuSoir.tsx` sur l'accueil (semaine, « Dis-le à Moalim », mes soirs, j'ai un
+  contrôle, où en est ma classe). Le cours du soir devient la prochaine étape les jours de séance.
+- Routes : `GET/POST /course-player/planning`. Tests : `test_planning_eleve.py`, 2 scénarios de plus (14).
+- **Pas fait** : notification téléphone fermé (push, WhatsApp ou SMS) — le rappel ne s'affiche que dans l'application ;
+  parties d'un cours pour un contrôle (le choix se fait par cours entier) ; le tuteur du mode libre ne modifie pas
+  encore le planning en pleine séance (il le lit dans le profil).
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.
