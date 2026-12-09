@@ -1,3 +1,4 @@
+import { messageErreur } from '../utils/messageErreur';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCoachingStore } from '../stores/coachingStore';
@@ -380,7 +381,7 @@ export default function DiagnosticQuiz() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } catch (e: any) {
-      setError(e.response?.data?.detail || "Erreur lors de l'évaluation");
+      setError(messageErreur(e, "Erreur lors de l'évaluation"));
       setPhase('quiz');
     }
   };
@@ -392,7 +393,7 @@ export default function DiagnosticQuiz() {
       await new Promise((r) => setTimeout(r, 500));
       navigate('/coaching/plan', { replace: true, state: { refresh: Date.now() } });
     } catch (e: any) {
-      setError(e.response?.data?.detail || 'Erreur lors de la génération du plan');
+      setError(messageErreur(e, 'Erreur lors de la génération du plan'));
       setPhase('results');
     }
   };

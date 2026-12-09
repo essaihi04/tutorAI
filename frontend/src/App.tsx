@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AFFICHER_ORIENTATION } from './config/vitrine';
 import { lazy, Suspense, useEffect } from 'react';
 import { useAuthStore } from './stores/authStore';
 import { useLearningContextStore } from './stores/learningContextStore';
+import PageSure from './components/PageSure';
 
 // ── Eagerly loaded (landing / auth — needed on first paint) ──
 import Landing from './pages/Landing';
@@ -43,6 +44,12 @@ const MemoireAudit = lazy(() => import('./dev/MemoireAudit'));
 const SuiviAudit = lazy(() => import('./dev/SuiviAudit'));
 const ProfesseurLaboAudit = lazy(() => import('./dev/ProfesseurLaboAudit'));
 
+/** Le filet de la page affichée : il se relève tout seul quand l'élève change de page. */
+function PageProtegee({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return <PageSure resetKey={pathname}>{children}</PageSure>;
+}
+
 function PageLoader() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#070718]">
@@ -71,7 +78,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
+    <PageSure>
     <BrowserRouter>
+      <PageProtegee>
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Eagerly loaded — no Suspense needed */}
@@ -240,6 +249,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </Suspense>
+      </PageProtegee>
     </BrowserRouter>
+    </PageSure>
   );
 }

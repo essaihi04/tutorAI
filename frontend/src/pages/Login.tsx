@@ -1,3 +1,4 @@
+import { messageErreur } from '../utils/messageErreur';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { loginStudent, getMe } from '../services/api';
@@ -44,7 +45,7 @@ export default function Login() {
       login(accessToken, student, refreshToken);
       navigate('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Erreur de connexion. Vérifiez vos identifiants.');
+      setError(messageErreur(err, 'Erreur de connexion. Vérifiez vos identifiants.'));
     } finally {
       setLoading(false);
     }

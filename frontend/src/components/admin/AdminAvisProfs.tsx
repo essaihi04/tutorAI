@@ -5,6 +5,7 @@
  * diapositive, un vote (bon / à corriger) et un commentaire (`public_cours.py`, route `/avis`). Ici l'admin les retrouve
  * par cours, ouvre la diapositive signalée, la corrige, puis marque l'avis « corrigé ».
  */
+import { messageErreur } from '../../utils/messageErreur';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, ExternalLink, ThumbsUp, ThumbsDown, Check, X, RotateCcw } from 'lucide-react';
 import { listAvisProfs, setStatutAvisProf, type AvisProf } from '../../services/api';
@@ -22,7 +23,7 @@ export default function AdminAvisProfs() {
   const charger = useCallback(async () => {
     setChargement(true); setErreur('');
     try { setAvis((await listAvisProfs()).data.avis || []); }
-    catch (e: any) { setErreur(e?.response?.data?.detail || 'Lecture des avis impossible'); }
+    catch (e: any) { setErreur(messageErreur(e, 'Lecture des avis impossible')); }
     finally { setChargement(false); }
   }, []);
   useEffect(() => { void charger(); }, [charger]);

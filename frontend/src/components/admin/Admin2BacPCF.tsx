@@ -5,6 +5,7 @@
  * Le choix de l'examen en haut règle les chiffres clés, la réussite par question, les erreurs et les notes.
  * 25/11/2026 : le même onglet sert au lien du Tronc Commun physique-chimie (/TCF, `LIEN_TCF`) : `<Admin2BacPCF lien={LIEN_TCF} />`.
  */
+import { messageErreur } from '../../utils/messageErreur';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, ChevronDown, ChevronRight, Download } from 'lucide-react';
 import { list2BacPCF, listTCF, type Eleve2BacPCF } from '../../services/api';
@@ -73,7 +74,7 @@ export default function Admin2BacPCF({ lien = LIEN_2BAC }: { lien?: LienSuivi })
   const charger = useCallback(async () => {
     setChargement(true); setErreur('');
     try { setEleves((await lien.lire()).data.eleves || []); }
-    catch (e: any) { setErreur(e?.response?.data?.detail || 'Lecture du suivi impossible'); }
+    catch (e: any) { setErreur(messageErreur(e, 'Lecture du suivi impossible')); }
     finally { setChargement(false); }
   }, [lien]);
   useEffect(() => { void charger(); }, [charger]);

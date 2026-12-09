@@ -1,3 +1,4 @@
+import { messageErreur } from '../utils/messageErreur';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Shield, Users, DollarSign, Activity, Wifi, WifiOff,
@@ -148,7 +149,7 @@ function AdminLoginScreen({ onLogin }: { onLogin: () => void }) {
       localStorage.setItem('admin_token', res.data.access_token);
       onLogin();
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Mot de passe incorrect');
+      setError(messageErreur(err, 'Mot de passe incorrect'));
     } finally {
       setLoading(false);
     }
@@ -222,7 +223,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
       onCreated();
       onClose();
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Erreur lors de la création');
+      setError(messageErreur(err, 'Erreur lors de la création'));
     } finally {
       setLoading(false);
     }
@@ -321,7 +322,7 @@ function ResetPasswordModal({ userId, userName, onClose }: { userId: string; use
       setDone(true);
       setTimeout(onClose, 1500);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Erreur');
+      setError(messageErreur(err, 'Erreur'));
     } finally {
       setLoading(false);
     }

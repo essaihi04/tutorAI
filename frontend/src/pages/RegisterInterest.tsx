@@ -1,3 +1,4 @@
+import { messageErreur } from '../utils/messageErreur';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -76,7 +77,7 @@ export default function RegisterInterest() {
       setSubmitted(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      setError(err?.response?.data?.detail || "Une erreur est survenue. Réessaie ou contacte-nous sur WhatsApp.");
+      setError(messageErreur(err, "Une erreur est survenue. Réessaie ou contacte-nous sur WhatsApp."));
     } finally {
       setLoading(false);
     }
