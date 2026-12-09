@@ -64,6 +64,13 @@ TRANSLITTERATIONS: dict[str, str] = {
     "بريميتيف": "la primitive", "لوغاريتم": "le logarithme", "كومبليكس": "le nombre complexe",
     "أسامبتوت": "l'asymptote", "اسامبتوت": "l'asymptote", "ريكيرانس": "la récurrence", "كونتينويتي": "la continuité",
     "أنتيغرال": "l'intégrale", "انتيغرال": "l'intégrale",
+    # (09/12/2026, audit du mode cours)
+    "سيمولاسيون": "la simulation", "سيميلاسيون": "la simulation",
+    "هيريديتي": "l'hérédité", "هيريدتي": "l'hérédité", "هيريديتيه": "l'hérédité",
+    "دينومينطور": "le dénominateur", "دينوميناتور": "le dénominateur",
+    "نوميراطور": "le numérateur", "نوميراتور": "le numérateur",
+    "فرمنطاسيون": "la fermentation", "فيرمونتاسيون": "la fermentation",
+    "ديفيزيون": "la division", "ديفيزيونات": "les divisions",
     # ── Hors cours, mais dit en français par tous ──
     "كريسماس": "Noël", "نويل": "Noël",
 }

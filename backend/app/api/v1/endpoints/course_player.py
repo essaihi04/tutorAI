@@ -501,9 +501,42 @@ class QuestionEleveRequest(BaseModel):
     moments: dict = Field(default_factory=dict)
     reperes: dict = Field(default_factory=dict)
     reglages: dict = Field(default_factory=dict)       # command_schema.set_parameters de la simulation affichée
+    # 09/12/2026 : les derniers échanges de cette diapositive ({eleve, tuteur}), pour ne pas redire la même chose
+    historique: list[dict] = Field(default_factory=list, max_length=8)
 
 
-_SYSTEME_QUESTION = "Tu es un professeur de physique bienveillant et exigeant. Tu réponds uniquement en JSON valide."
+_SYSTEME_QUESTION = "Tu es un professeur bienveillant et exigeant. Tu réponds uniquement en JSON valide."
+_AUTRES_COURS: dict = {"quand": -1e9, "liste": []}
+
+
+def autres_cours(deck_id: str, deck: Optional[dict]) -> list[str]:
+    """Les titres (et alias) des AUTRES cours : pour refuser « شرح ليا Limites et continuité » pendant les suites.
+    Relus au plus toutes les 60 s ; jamais bloquant."""
+    import time
+    from app.services import suivi_acquis
+    try:
+        if time.monotonic() - _AUTRES_COURS["quand"] > 60:
+            liste = []
+            for p in suivi_acquis._fichiers_des_cours():
+                m = suivi_acquis._cours_du_fichier(p)
+                if isinstance(m, dict) and m.get("id") and m.get("title"):
+                    liste.append((str(m.get("id")), str(m.get("stable_id") or ""), str(m["title"]),
+                                  [str(a) for a in (m.get("intent_aliases") or []) if isinstance(a, str)]))
+            _AUTRES_COURS.update(quand=time.monotonic(), liste=liste)
+    except Exception:  # noqa: BLE001
+        return []
+    moi = {str((deck or {}).get("id") or ""), str((deck or {}).get("stable_id") or ""), str(deck_id or "")} - {""}
+    mon_titre = str((deck or {}).get("title") or "")
+    vus, out = set(), []
+    for cid, stable, titre, alias in _AUTRES_COURS["liste"]:
+        if cid in moi or stable in moi or titre == mon_titre or titre in vus:
+            continue
+        vus.add(titre)
+        out.append(titre)
+    return out
+
+
+_DEMANDE_EXERCICE = re.compile(r"exercice|exercise|تمرين|تمارين|tmrin|tamrin", re.I)
 
 
 async def _ecrire_en_flux(llm_service, prompt: str, student: dict, voix: "VoixDAvance") -> str:
@@ -527,7 +560,10 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
     from app.services.llm_service import llm_service
 
     # Le micro passe par MoulSot v4 (dans le kernel de la voix), Gemini seulement en secours (9 novembre 2026).
-    compris = await qe.comprendre(body.texte, body.audio_b64, body.image_b64, body.image_mime)
+    from app.services import suivi_acquis
+    deck = suivi_acquis.charger_deck(body.deck_id or "") if body.deck_id else None
+    matiere = matiere_du_cours(body.deck_id or "", deck)
+    compris = await qe.comprendre(body.texte, body.audio_b64, body.image_b64, body.image_mime, matiere=matiere)
     if body.audio_b64 and not (compris["texte"] or compris["transcription"] or compris["image_texte"]):
         # Rien d'audible ou reconnaissance pas encore prête (le GPU démarre ~3 min) : on le dit, sans faire parler le LLM.
         from app.services.kaggle_tts import pilote
@@ -535,10 +571,43 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
         # 409 et pas 503 : main.py remplace le texte de toute réponse 5xx par « Erreur interne du service ».
         raise HTTPException(status_code=409, detail="Le micro se prépare (la reconnaissance vocale démarre, une à trois minutes). Réessaie dans un instant, ou écris ta question.")
     ctx = body.model_dump(exclude={"audio_b64", "image_b64"})
+    demande = compris["texte"] or compris["transcription"]
+    # 09/12/2026 (audit du mode cours) — la sécurité de l'élève d'abord, comme en mode libre : danger = message fixe,
+    # humain, sans le modèle ; détresse, insulte, triche, contenu déplacé = une consigne pour ce tour, jamais un cours.
+    from app.services import securite_eleve as sec
+    signal = sec.evaluer(demande) if demande else None
+    securite = ""
+    if signal is not None:
+        sec.journaliser(str(student.get("id") or ""), signal, "cours")
+        if signal.urgent:
+            return {**qe.reponse_navigation("lentement"), "action": "", "parole": sec.reponse_urgente("mixed"),
+                    "question_comprise": demande, "securite": signal.categorie}
+        securite = sec.consigne(signal)
+    # La conduite du cours (avancer, revenir, rejouer, moins vite) : la page le fait, sans attendre le modèle.
+    action = qe.navigation_demandee(demande) if not (body.image_b64 or signal) else None
+    if action:
+        return {**qe.reponse_navigation(action), "question_comprise": demande}
+    ctx["exercice_demande"] = bool(_DEMANDE_EXERCICE.search(demande or ""))
+    ctx["demande"] = demande or ""
     # Le plan du cours : pour savoir si la notion vient dans une diapositive suivante (9 novembre 2026).
-    from app.services import suivi_acquis
-    deck = suivi_acquis.charger_deck(body.deck_id or "") if body.deck_id else None
     plan, idx = qe.plan_du_cours(deck, body.slide_id)
+    vide = {"categorie": "hors_cours", "notion": "", "diapo_suivante": None, "parole": "", "ecrit": "", "tableau": [],
+            "gestes": [], "exercice": None, "question_comprise": demande}
+    if signal is None and not body.image_b64 and demande:
+        # « شحال باقي ؟ » : la séance le sait, sans le modèle.
+        if qe.duree_demandee(demande):
+            duree = qe.reponse_duree(plan, idx)
+            if duree:
+                return {**duree, "question_comprise": demande}
+        # Il cite le titre d'une diapositive qui vient : annoncée, pas expliquée ici.
+        nommee = qe.diapo_nommee(demande, plan, idx) if idx >= 0 else -1
+        if nommee > idx:
+            return {**vide, "categorie": "suivante", "notion": plan[nommee]["title"][:120],
+                    "diapo_suivante": {"id": plan[nommee]["id"], "title": plan[nommee]["title"]}}
+        # Il demande un AUTRE cours par son titre : hors de ce cours, même dans la même matière.
+        autre = qe.autre_cours_nomme(demande, autres_cours(body.deck_id or "", deck), plan) if deck else ""
+        if autre:
+            return {**vide, "notion": autre[:120]}
     # 06/12/2026 : ce que le national demande sur les compétences de la diapositive (faits vérifiés, sans invention).
     national, carte = "", None
     try:
@@ -553,7 +622,9 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
                 national += carte_national.bloc_creation(cours, texte, cids)
     except Exception:  # noqa: BLE001
         national = ""
-    prompt = qe.prompt_question(ctx, compris, plan, idx, (deck or {}).get("title", ""), national)
+    prompt = qe.prompt_question(ctx, compris, plan, idx, (deck or {}).get("title", ""), national, matiere=matiere,
+                                question_diapo=qe.question_de_la_diapo(deck, body.slide_id), securite=securite,
+                                autres_cours=autres_cours(body.deck_id or "", deck) if deck else None)
     for _ in range(2):
         try:
             # 03/12/2026 : en flux, pour lancer la voix des premières phrases pendant que le reste s'écrit.
@@ -565,7 +636,14 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
             hors = carte_national.annees_hors_carte(texte, *carte)
             if hors:
                 print(f"[Carte national][ALERTE] cours {carte[0]} : années citées hors carte {hors}")
+        if r and signal is not None and r["categorie"] != "conversation":
+            # un signal de sécurité ne reçoit jamais un cours : sa parole seule, comme une conversation
+            r = {**r, "categorie": "conversation", "tableau": [], "gestes": [], "exercice": None, "ecrit": "", "diapo_suivante": None}
+            if not r.get("parole"):
+                r = None
         if r:
+            if signal is not None:
+                r["securite"] = signal.categorie
             return {**r, "question_comprise": compris["texte"] or compris["transcription"] or compris["image_texte"][:300]}
     raise HTTPException(status_code=502, detail="Réponse du LLM inutilisable")
 
@@ -585,7 +663,9 @@ async def question_eleve_explication(body: ExplicationRequest, student: dict = D
     from app.services import question_eleve as qe
     from app.services.llm_service import llm_service
 
-    prompt = qe.prompt_prerequis(body.model_dump(), body.question or body.notion, body.notion or body.question)
+    from app.services import suivi_acquis
+    matiere = matiere_du_cours(body.deck_id or "", suivi_acquis.charger_deck(body.deck_id) if body.deck_id else None)
+    prompt = qe.prompt_prerequis(body.model_dump(), body.question or body.notion, body.notion or body.question, matiere)
     for _ in range(2):
         try:
             texte = await _ecrire_en_flux(llm_service, prompt, student, VoixDAvance("mixed", None))

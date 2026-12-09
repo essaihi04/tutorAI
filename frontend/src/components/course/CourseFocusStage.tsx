@@ -58,6 +58,8 @@ interface Props {
   deckId?: string;
   /** Passer à la diapositive suivante : seulement quand l'élève appuie sur « Suite → » (11 novembre 2026). */
   onSuivant?: () => void;
+  /** Revenir à la diapositive précédente, quand l'élève le demande au tuteur (« رجع للي فاتت », 9 décembre 2026). */
+  onPrecedent?: () => void;
   /** Le texte du bouton principal (« Suite → », « Terminer ✓ » sur la dernière diapositive). */
   libelleSuite?: string;
   /**
@@ -253,6 +255,8 @@ const ACCORD = /\b(ok|okay|oki|d['’ ]?accord|dacc|compris|c['’ ]?est bon|bie
 function motSocial(texte: string): 'merci' | 'ok' | 'salut' | null {
   const t = texte.trim();
   if (!t || t.split(/\s+/).length > 6 || DEMANDE.test(t) || NEGATION.test(t)) return null;
+  // « suivant », « next », « الجاية » : il demande d'AVANCER — le serveur le reconnaît et la page avance (09/12/2026).
+  if (/\b(suivante?|next|la suite)\b|الجاي|دوز/i.test(t)) return null;
   if (MERCI.test(t)) return 'merci';
   if (SALUT.test(t)) return 'salut';
   if (ACCORD.test(t)) return 'ok';
@@ -288,6 +292,8 @@ type ReponseLibre = {
   gestes: { commande?: string; parametres?: Record<string, unknown>; repere?: string }[]; exercice?: Exercice | null;
   /** « simulation » : il répond sur la simulation de la diapositive (réglages, instants, repères), sans son tableau. */
   sur?: 'simulation' | 'tableau';
+  /** L'élève a demandé d'avancer, de revenir, de rejouer la diapositive ou de parler moins vite : la page le fait. */
+  action?: 'suivante' | 'precedente' | 'rejouer' | 'lentement' | '';
 };
 /** Le tableau du professeur : il y explique la question à la voix ; le texte n'est montré qu'à la demande. */
 type TableauProf = {
@@ -419,7 +425,7 @@ async function appelerApi<T>(chemin: string, corps: unknown): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export default function CourseFocusStage({ slide, language, deckControls, tuteur3D = false, deckId, onSuivant, libelleSuite = 'Suite →', finDeBloc = false, libelleFinDeBloc = '✍️ Au cahier →', onFermerBloc, onReponseJugee, entete, enonce }: Props) {
+export default function CourseFocusStage({ slide, language, deckControls, tuteur3D = false, deckId, onSuivant, onPrecedent, libelleSuite = 'Suite →', finDeBloc = false, libelleFinDeBloc = '✍️ Au cahier →', onFermerBloc, onReponseJugee, entete, enonce }: Props) {
   const parole = (premier(slide.speech_text, language) || '').trim();
   const pisteEnregistree = premier(slide.audio, language);
   /** Sans voix enregistrée, la piste muette de la durée de lecture (voir `pisteMuette`). */
@@ -547,6 +553,19 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   const [annonce, setAnnonce] = useState<{ mode: 'suivante' | 'hors_cours'; notion: string; titre?: string } | null>(null);
   const [horloge, setHorloge] = useState(0);
   const tourQuestion = useRef(0);
+  /** Les derniers échanges de CETTE diapositive (question de l'élève, réponse dite) : renvoyés au tuteur pour que
+   *  « عاود », « مثال آخر », « علاش؟ » se lisent à leur suite (audit du 9 décembre 2026 : il redisait la même chose). */
+  const echanges = useRef<{ eleve: string; tuteur: string }[]>([]);
+  useEffect(() => { echanges.current = []; }, [slide.id]);
+  const noterEchange = useCallback((eleve: string, tuteur: string) => {
+    echanges.current = [...echanges.current, { eleve: eleve.slice(0, 300), tuteur: tuteur.slice(0, 500) }].slice(-4);
+  }, []);
+  /** Avancer, revenir, rejouer : les fonctions sont définies plus bas, la question de l'élève les appelle par ici. */
+  /** Les morceaux de voix de la dernière réponse du tuteur : « 🔊 » la redit sans rappeler le serveur. */
+  const dernieresVoix = useRef<Promise<string | null>[]>([]);
+  const [aReponse, setAReponse] = useState(false);
+  useEffect(() => { dernieresVoix.current = []; setAReponse(false); }, [slide.id]);
+  const conduite = useRef<{ suivante: () => void; precedente: () => void; rejouer: () => void }>({ suivante: () => {}, precedente: () => {}, rejouer: () => {} });
   /** La voix qui joue est celle de l'explication au tableau : quand elle finit, l'exercice arrive. */
   const voixExplication = useRef(false);
   /** L'explication est dite par morceaux : la suite attend ici pendant que le premier morceau joue. */
@@ -1035,6 +1054,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     const url = await urls[0];
     if (!encore() || !url || !voix) return false;
     voixExplication.current = true; finMorceaux.current = { encore, fin };
+    dernieresVoix.current = urls; setAReponse(true);
     fileVoix.current = urls.slice(1); morceaux.current = { total: urls.length, joues: 0 };
     voix.src = url;
     try { await voix.play(); return true; } catch { voixExplication.current = false; fileVoix.current = []; finMorceaux.current = null; return false; }
@@ -1124,11 +1144,19 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     }).catch(() => { /* jamais bloquant */ });
   }, [ressentir, dire, slide.id, slide.title, deckId]);
 
-  const envoyerQuestion = useCallback(async () => {
-    if (libre.phase !== 'saisie' || (!libre.texte.trim() && !libre.audio && !libre.image)) return;
+  const envoyerQuestion = useCallback(async (direct?: string) => {
+    if (libre.phase === 'envoi') return;
+    // Un bouton (« 🔁 Réexplique ») envoie sa phrase directement : la voix du cours et celle du tuteur se taisent d'abord.
+    const saisi = direct ? { texte: direct, audio: undefined as string | undefined, image: undefined as { b64: string; mime: string; nom: string } | undefined } : libre;
+    if (direct) {
+      const audio = audioRef.current;
+      if (audio && !audio.paused) { audio.pause(); coursEnPause.current = true; if (demarree.current) envoyerASim('pause'); }
+      voixExplication.current = false; fileVoix.current = []; voixRef.current?.pause();
+    } else if (libre.phase !== 'saisie') return;
+    if (!saisi.texte.trim() && !saisi.audio && !saisi.image) return;
     // « merci », « مزيان », « d'accord », « bonjour » : une conversation normale, pas une demande d'explication.
     // La réponse est préenregistrée (instantanée), puis le cours avance ; rien n'est réexpliqué.
-    const social = !libre.audio && !libre.image ? motSocial(libre.texte) : null;
+    const social = !saisi.audio && !saisi.image ? motSocial(saisi.texte) : null;
     if (social) {
       const tour = ++tourQuestion.current;
       voixExplication.current = false;
@@ -1141,7 +1169,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     setLibre(l => ({ ...l, phase: 'envoi', erreur: undefined }));
     ressentir('think');
     // Une vraie question : le professeur le dit tout de suite (phrase préenregistrée) pendant qu'il prépare sa réponse.
-    if (libre.audio || libre.image || DEMANDE.test(libre.texte)) {
+    if (saisi.audio || saisi.image || DEMANDE.test(saisi.texte)) {
       const voix = voixRef.current;
       voixExplication.current = false;
       if (voix) { voix.src = CLIPS_QUESTION[Math.floor(Math.random() * CLIPS_QUESTION.length)]; void voix.play().catch(() => {}); }
@@ -1152,9 +1180,10 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     try {
       r = await appelerApi<ReponseLibre>('/course-player/question-eleve', {
         deck_id: deckId, slide_id: slide.id, title: slide.title, speech: parole, ce_qui_se_voit: String(dernierEtat.current?.ce_qui_se_voit || ''),
-        texte: libre.texte.trim(), audio_b64: libre.audio, image_b64: libre.image?.b64, image_mime: libre.image?.mime || 'image/png',
+        texte: saisi.texte.trim(), audio_b64: saisi.audio, image_b64: saisi.image?.b64, image_mime: saisi.image?.mime || 'image/png',
         moments: dernierEtat.current?.moments || {}, reperes: reperesRef.current,
         reglages: visuel?.kind === 'simulation' ? reglagesRef.current : {},
+        historique: echanges.current,
       });
     } catch (e) {
       const m = (e as Error).message;
@@ -1163,8 +1192,10 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     }
     const tour = ++tourQuestion.current;
     const encore = () => tour === tourQuestion.current;   // l'élève a changé de diapositive ou fermé le tableau
-    const question = r.question_comprise || libre.texte.trim();
+    const question = r.question_comprise || saisi.texte.trim();
     const categorie = r.categorie || 'diapo';
+    noterEchange(question, r.parole || (categorie === 'suivante' ? `(notion annoncée pour plus tard : ${r.diapo_suivante?.title || r.notion})`
+      : categorie === 'hors_cours' ? '(hors du cours : pas de réponse)' : categorie === 'prerequis' ? `(notion de base expliquée au tableau : ${r.notion})` : ''));
     setLibre(l => ({ ...l, phase: 'reponse', reponse: r }));
     setPanneau(null);   // la réponse se fait au tableau, pas dans la bulle
     void appelerApi('/course-player/acquis', {
@@ -1182,7 +1213,19 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         const fin = () => { window.clearTimeout(max); v?.removeEventListener('ended', fin); ok(); };
         if (!v || v.ended || v.paused) fin(); else v.addEventListener('ended', fin);
       });
-      if (encore()) avancerLeCours();
+      if (!encore()) return;
+      // Il a demandé d'avancer, de revenir, de rejouer ou de parler moins vite : la page le FAIT (9 décembre 2026).
+      if (r.action === 'lentement') {
+        for (const a of [audioRef.current, voixRef.current]) if (a) { a.defaultPlaybackRate = 0.85; a.playbackRate = 0.85; }
+      }
+      if (r.action === 'suivante' || r.action === 'precedente' || r.action === 'rejouer') {
+        setLibre({ phase: 'saisie', texte: '', enregistre: false });
+        setPanneau(null); setTableauProf(null); setAnnonce(null);
+        coursEnPause.current = false;
+        conduite.current[r.action]();
+        return;
+      }
+      avancerLeCours();
       return;
     }
 
@@ -1221,6 +1264,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       try {
         const { e, urls } = await prepa;
         if (!encore()) return;
+        noterEchange(question, e.parole || '');
         setTableauProf(t => t && { ...t, etape: 'ecrit', lignes: e.tableau || [], parole: e.parole, ecrit: e.ecrit, exercice: e.exercice, debut: performance.now() });
         void lancerExplication(urls, (e.tableau || []).length, tour);
       } catch (err) {
@@ -2102,6 +2146,52 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     if (audio && piste?.url) { audio.currentTime = 0; void audio.play(); }
     else if (questions.length) setPanneau('questions');      // sans piste : les exercices de la diapositive
   }, [slide.id, piste?.url, questions.length]);
+  /** ▶ / ❚❚ : la voix qui parle en ce moment — la réponse du tuteur d'abord, sinon la voix de la diapositive. */
+  const basculerLecture = () => {
+    const v = voixRef.current;
+    if (v && voixParle) { v.pause(); return; }
+    if (v && voixExplication.current && v.paused && !v.ended && v.currentTime > 0) { void v.play().catch(() => {}); return; }
+    basculer();
+  };
+  /** La barre de lecture de la voix de CETTE diapositive : déplacement libre, en avant comme en arrière, comme en mode
+   *  libre (l'utilisateur, 9 décembre 2026). Les gestes et les nombres allumés repartent du nouvel endroit : ceux qui
+   *  viennent après seront refaits au passage de la voix, ceux d'avant ne sont pas rejoués d'un coup. */
+  const allerA = (s: number) => {
+    const audio = audioRef.current;
+    if (!audio || predictionEnCours) return;
+    const fin = duree || audio.duration || 0;
+    audio.currentTime = Math.max(0, Math.min(s, fin));
+    setTemps(audio.currentTime);
+    dejaFaits.current = new Set(); dejaDits.current = new Set();
+    if (audio.currentTime < fin - 0.3 && audio.paused) {
+      voixExplication.current = false; fileVoix.current = []; voixRef.current?.pause();
+      void audio.play().catch(() => {});
+      if (demarree.current) envoyerASim('resume');
+    }
+  };
+  /** « 🔊 » : la dernière réponse du tuteur, redite sans rappeler le serveur. */
+  const redireLaReponse = () => {
+    if (!dernieresVoix.current.length) return;
+    const audio = audioRef.current;
+    if (audio && !audio.paused) { audio.pause(); coursEnPause.current = true; if (demarree.current) envoyerASim('pause'); }
+    void direMorceaux(dernieresVoix.current, () => true, () => {});
+  };
+  /** « ✅ J'ai compris » : on ferme l'explication, puis on vérifie par la question de la diapositive, sinon on avance. */
+  const jAiCompris = () => {
+    if (tableauProf) { reprendreApresQuestion(); return; }
+    if (panneau === 'question_eleve') setPanneau(null);
+    if (etapeSuite.quoi !== 'rien') faireSuite();
+  };
+  /** 🎙️ dans la barre : maintenir pour parler ; la voix du cours et celle du tuteur se taisent, le champ s'ouvre. */
+  const parlerDepuisLaBarre = () => {
+    const audio = audioRef.current;
+    if (audio && !audio.paused) { audio.pause(); coursEnPause.current = true; if (demarree.current) envoyerASim('pause'); }
+    voixExplication.current = false; fileVoix.current = []; voixRef.current?.pause();
+    setPanneau('question_eleve');
+    void demarrerMicro();
+  };
+  const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  conduite.current = { suivante: () => passerALaDiapoSuivante(false), precedente: () => onPrecedent?.(), rejouer: reecouter };
   const toutVisible = finie || !piste?.url;
   const listeAuTableau = enReprise ? jumelles.questions : questions;
   /** Ce que fait « Suite → » maintenant (recalculé à chaque rendu : questions finies, cycle, voix, tableau). */
@@ -2673,13 +2763,17 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       <footer ref={piedRef} data-pied-cours className="shrink-0 z-20 flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 border-t border-white/10 bg-black/25">
         {piste?.url && (
           <>
-            <button onClick={basculer} className="h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20" title={enLecture ? 'Pause' : 'Écouter'}>
-              {enLecture ? '❚❚' : '▶'}
+            <button onClick={basculerLecture} className="h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20"
+              title={enLecture || voixParle ? 'Pause' : 'Écouter'} aria-label={enLecture || voixParle ? 'Mettre la voix en pause' : 'Écouter'}>
+              {enLecture || voixParle ? '❚❚' : '▶'}
             </button>
-            <button onClick={reecouter} className="h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20" title="Réécouter depuis le début">⟲</button>
-            <div className="hidden sm:block min-w-[48px] max-w-[160px] flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-              <div className="h-full bg-emerald-400/80" style={{ width: `${duree ? Math.min(100, (temps / duree) * 100) : 0}%` }} />
-            </div>
+            <button onClick={reecouter} className="court:hidden h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20" title="Réécouter depuis le début" aria-label="Réécouter depuis le début">⟲</button>
+            {/* La barre de lecture (9 décembre 2026, comme en mode libre) : glisser pour réécouter un passage déjà entendu. */}
+            <input type="range" min={0} max={Math.max(duree, 0.1)} step={0.1} value={Math.min(temps, Math.max(duree, 0.1))}
+              onChange={e => allerA(Number(e.target.value))} disabled={predictionEnCours}
+              className="hidden sm:block min-w-[56px] court:min-w-[40px] court:max-w-[40px] max-w-[180px] flex-1 accent-emerald-400 cursor-pointer disabled:opacity-40"
+              title="Glisse pour réécouter un passage" aria-label="Position dans la voix du cours" />
+            <span className="hidden xl:inline shrink-0 text-xs tabular-nums text-white/60">{minutes(temps)} / {minutes(duree)}</span>
           </>
         )}
         <Bulle actif={panneau === 'cahier'} pulse={toutVisible && panneau !== 'cahier' && !!cahier} onClick={() => basculerPanneau('cahier')} disabled={!cahier}>
@@ -2689,8 +2783,35 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
           <Libelle icone="📖" texte="Explication écrite" />
         </Bulle>
         <Bulle actif={panneau === 'question_eleve'} onClick={leverLaMain}>
-          <Libelle icone="🙋" texte="Question" />
+          <Libelle icone="🙋" texte="Écrire ma question" />
         </Bulle>
+        {/* 🎙️ Parler sans ouvrir le panneau d'abord : maintenir, parler, relâcher (la transcription s'écrit dans le champ). */}
+        <button type="button" disabled={libre.phase === 'envoi' || libre.transcrit}
+          onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); parlerDepuisLaBarre(); }}
+          onPointerUp={arreterMicro} onPointerCancel={arreterMicro} onLostPointerCapture={arreterMicro}
+          onKeyDown={e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); parlerDepuisLaBarre(); } }}
+          onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); arreterMicro(); } }}
+          onContextMenu={e => e.preventDefault()}
+          style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
+          title="Maintiens pour parler au professeur" aria-label="Maintiens pour parler au professeur"
+          className={`h-9 shrink-0 rounded-full px-3 text-sm disabled:opacity-40 ${libre.enregistre ? 'bg-rose-500/50 ring-2 ring-rose-300 animate-pulse' : 'bg-white/10 hover:bg-white/20'}`}>
+          <Libelle icone={libre.enregistre ? '●' : '🎙️'} texte={libre.enregistre ? 'Je t’écoute…' : 'Parler'} />
+        </button>
+        <button type="button" onClick={() => void envoyerQuestion('ما فهمتش، عاود ليا بطريقة أخرى')} disabled={libre.phase === 'envoi' || predictionEnCours}
+          title="Réexplique : le professeur reprend cette partie, autrement" aria-label="Réexplique"
+          className="h-9 shrink-0 rounded-full border border-amber-300/40 bg-amber-600/25 px-3 text-sm text-amber-100 hover:bg-amber-500/35 disabled:opacity-40">
+          <Libelle icone="🔁" texte="Réexplique" />
+        </button>
+        <button type="button" onClick={jAiCompris} disabled={libre.phase === 'envoi' || etapeSuite.quoi === 'rien' && !tableauProf}
+          title="J'ai compris : on vérifie d'une question, puis on avance" aria-label="J'ai compris"
+          className="h-9 shrink-0 rounded-full border border-emerald-300/40 bg-emerald-600/30 px-3 text-sm text-emerald-100 hover:bg-emerald-500/40 disabled:opacity-40">
+          <Libelle icone="✅" texte="J'ai compris" />
+        </button>
+        {aReponse && (
+          <button type="button" onClick={redireLaReponse} disabled={voixParle || libre.phase === 'envoi'}
+            title="Réécouter la réponse du professeur" aria-label="Réécouter la réponse du professeur"
+            className="court:hidden h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40">🔊</button>
+        )}
         {clavierEtat.hotes > 0 && (
           <Bulle actif={clavierEtat.ouvert} onClick={clavier.basculer}>
             <Libelle icone="⌨" texte="Clavier" />

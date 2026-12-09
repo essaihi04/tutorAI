@@ -604,6 +604,7 @@ function LecteurCours({
             tuteur3D={tuteur3D}
             deckId={deck.stable_id || deck.id}
             onSuivant={goToNext}
+            onPrecedent={goToPrevious}
             libelleSuite={index >= flatSlides.length - 1 ? 'Terminer ✓' : 'Suite →'}
             finDeBloc={memoire.blocAFermer}
             onFermerBloc={memoire.fermerBloc}
