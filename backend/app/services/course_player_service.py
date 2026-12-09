@@ -75,10 +75,18 @@ def _is_explicit_course_request(value: Any) -> bool:
 class CoursePlayerService:
     def __init__(self) -> None:
         self._manifest_cache: Optional[list[dict]] = None
+        # La version servie à l'élève de chaque manifeste (sans les clés de réponse), préparée une seule fois.
+        self._decks_publics: dict[int, dict] = {}
 
     def _load_local_manifests(self) -> list[dict]:
+        """Les manifestes locaux, lus une fois. La liste et ses cours sont PARTAGÉS : ne jamais les modifier.
+
+        10 décembre 2026 : chaque appel recopiait tous les cours (`copy.deepcopy`, ≈ 22 Mo, ≈ 0,5 s) — à chaque
+        ouverture de leçon, à chaque enregistrement de progression et à l'accueil. Avec un seul processus, tous les
+        élèves attendaient pendant ce temps. Qui a besoin d'une version modifiée en fait sa propre copie
+        (`_manifeste_pour`)."""
         if self._manifest_cache is not None:
-            return copy.deepcopy(self._manifest_cache)
+            return self._manifest_cache
         self._manifest_cache = [
             json.loads(path.read_text(encoding="utf-8"))
             for path in _LOCAL_MANIFESTS
@@ -96,7 +104,7 @@ class CoursePlayerService:
                 continue
             if _prioritaire(manifest):
                 self._manifest_cache.append(manifest)
-        return copy.deepcopy(self._manifest_cache)
+        return self._manifest_cache
 
     @staticmethod
     def _lesson_match_score(manifest: dict, lesson_title: str, chapter_title: str = "") -> int:
@@ -714,18 +722,24 @@ class CoursePlayerService:
             # development the manifest remains useful even if Supabase is down.
             return "", ""
 
-    @staticmethod
-    def _manifeste_pour(manifest: dict, lesson_id: str) -> dict:
-        manifest["lesson_id"] = lesson_id
-        manifest["source"] = "manifest"
-        for activity in manifest.get("activities", []):
-            for slide in activity.get("slides", []):
-                slide.setdefault("audio", {})
-                slide["question"] = {
-                    k: v for k, v in (slide.get("question") or {}).items()
-                    if k not in {"answer_key", "accepted_answers", "evaluation_regex"}
-                }
-        return manifest
+    def _manifeste_pour(self, manifest: dict, lesson_id: str) -> dict:
+        """Le cours tel que l'élève le reçoit : sans les clés de réponse, rattaché à sa leçon.
+
+        Le manifeste partagé n'est jamais touché (les clés de réponse y restent pour la correction). Sa version
+        publique est préparée une fois, puis réutilisée : les activités et les diapositives renvoyées sont
+        partagées entre les appels, à lire seulement."""
+        public = self._decks_publics.get(id(manifest))
+        if public is None:
+            public = copy.deepcopy(manifest)
+            for activity in public.get("activities", []):
+                for slide in activity.get("slides", []):
+                    slide.setdefault("audio", {})
+                    slide["question"] = {
+                        k: v for k, v in (slide.get("question") or {}).items()
+                        if k not in {"answer_key", "accepted_answers", "evaluation_regex"}
+                    }
+            self._decks_publics[id(manifest)] = public
+        return {**public, "lesson_id": lesson_id, "source": "manifest"}
 
     def _find_local_slide(self, slide_id: str) -> Optional[dict]:
         for manifest in self._load_local_manifests():
