@@ -145,7 +145,7 @@ SIM3 = sim("ex_l8_3", "Question 3 : ln(eʳ) = r",
 SIM4 = sim("ex_l8_4", "Question 4 : (ln x)′ = 1/x, ln monte",
            "1/x > 0 sur ]0 ; +∞[ : ln est strictement croissante ; −ln x descend.",
            L + "courbe.html?vue=monte", "La courbe de ln tracée point par point ; elle monte",
-           "شوف les points: un demi، un، deux، quatre. la courbe ديال ln كتدوز منهم. النقطة كتزلق والـ tangente ديالها طالعة. la dérivée un sur x positif: ln strictement croissante. فالتمرين ديالك: g فيها moins ln x، إذن هابطة، و h فيها plus ln x و plus x، إذن طالعة.",
+           "شوف les points: un demi، un، deux، quatre. la courbe ديال ln كتدوز منهم. النقطة كتمشي والـ tangente ديالها طالعة. la dérivée un sur x positif: ln strictement croissante. فالتمرين ديالك: g فيها moins ln x، إذن هابطة، و h فيها plus ln x و plus x، إذن طالعة.",
            [("g′(x) = −1/x < 0 ; h′(x) = 1 + 1/x > 0", "فالتمرين ديالك")],
            [jusqua("شوف les points", "points"), jusqua("la courbe ديال ln كتدوز", "trace"), jusqua("النقطة كتزلق", "glisse"),
             jusqua("la dérivée un sur x positif", "croissante"), montre("فالتمرين ديالك", "centre:0")])

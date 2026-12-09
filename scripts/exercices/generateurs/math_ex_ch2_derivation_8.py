@@ -55,7 +55,7 @@ Q1 = Q("1", "Montrer que lim [f(x) − (x + 1)] = 0 quand x → +∞ et quand x 
        [("1 : f(x) − (x + 1) = −4x/(x² + 1)", "الفرق"),
         ("lim −4x/(x² + 1) = lim −4x/x² = lim −4/x = 0 (x → +∞ et x → −∞)", "كيمشي ل zéro"),
         ("donc (Δ) : y = x + 1 est une asymptote oblique à (C) au voisinage de +∞ et de −∞", "asymptote oblique")],
-       "السؤال un. الفرق: f de x moins، x plus un، égale moins quatre x، sur x carré plus un. ف l'infini كناخدو les termes de plus haut degré: moins quatre x sur x carré، يعني moins quatre sur x، وهادا كيمشي ل zéro، ف plus l'infini و ف moins l'infini. إذن la droite delta، y égale x plus un، est une asymptote oblique à la courbe، au voisinage de plus l'infini et de moins l'infini.",
+       "السؤال un. الفرق: f de x moins، x plus un، égale moins quatre x، sur x carré plus un. ف l'infini كناخدو les termes de plus haut degré: moins quatre x sur x carré، يعني moins quatre sur x. وهادا كيمشي ل zéro، ف plus l'infini و ف moins l'infini. إذن la droite delta، y égale x plus un، est une asymptote oblique à la courbe، au voisinage de plus l'infini et de moins l'infini.",
        "ex_d8_1", "fa_d8_1", 0.5)
 
 Q2 = Q("2", "Étudier le signe de f(x) − (x + 1) sur ℝ, puis en déduire la position relative de (C) et de (Δ).",
@@ -116,7 +116,7 @@ Q5 = Q("5", "Vérifier que pour tout x ∈ ℝ : f(x) − (−3x + 1) = 4x³/(x�
        [("Remplace f(x) : x + 1 − 4x/(x² + 1) + 3x − 1 = 4x − 4x/(x² + 1). Mets 4x en facteur.",
          "عوض f de x: كيبقى quatre x moins quatre x sur x carré plus un. خرج quatre x facteur."),
         ("4x³ a le signe de x. Une courbe qui passe d'un côté de sa tangente à l'autre au point de contact : c'est un point d'inflexion.",
-         "quatre x puissance trois عندو le signe ديال x. courbe كتدوز من جهة ديال la tangente للجهة الأخرى ف نقطة التماس: هادي point d'inflexion.")],
+         "quatre x puissance trois عندو le signe ديال x. courbe كتدوز من جهة ديال la tangente للجهة الأخرى ف هاد النقطة: هادي point d'inflexion.")],
        [("5 : f(x) − (−3x + 1) = 4x − 4x/(x² + 1) = 4x(x² + 1 − 1)/(x² + 1) = 4x³/(x² + 1)", "quatre x puissance trois"),
         ("x² + 1 > 0 : le signe est celui de x³, donc celui de x", "le signe ديال x"),
         ("sur ]−∞ ; 0[ : (C) en dessous de (T) ; sur ]0 ; +∞[ : (C) au-dessus de (T)", "en dessous"),

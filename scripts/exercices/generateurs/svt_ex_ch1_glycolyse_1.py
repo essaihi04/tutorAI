@@ -156,7 +156,7 @@ EX = {
     "figures": [doc1(A)],
     "donnees": donnees(A),
     "questions": [
-      Q("1", 0.5, T1, "question un: استغل le document un، واستنتج فين كتوقع la glycolyse ف la cellule، وبرر.", phrase(R1(A)), CLAV1,
+      Q("1", 0.5, T1, "question un: استعمل le document un، واستنتج فين كتوقع la glycolyse ف la cellule، وبرر.", phrase(R1(A)), CLAV1,
         [aide("Compare les deux fractions : dans laquelle le glucose diminue-t-il ? Dans laquelle l'acide pyruvique apparaît-il ?",
               "قارن les deux fractions: فين le glucose كينقص؟ و فين l'acide pyruvique كيبان؟"),
          aide("La glycolyse transforme le glucose en acide pyruvique : la fraction où cela se passe est son lieu.",
@@ -175,7 +175,7 @@ EX = {
         C3(A), "ex_s3", "fa_s3"),
       Q("4", 0.75, T4, "question quatre: كتب la réaction globale ديال la glycolyse.", phrase(R4), CLAV4,
         [aide("À gauche : le glucose et ce qu'il faut pour faire l'ATP et pour prendre les hydrogènes. À droite : les produits de la question 3.",
-              "على اليسار: le glucose، و شنو خاص باش يتصاوب l'ATP، و باش ياخدو les hydrogènes. على اليمين: les produits ديال la question trois."),
+              "على اليسار: le glucose، و شنو خاص باش نصاوبو l'ATP، و باش ياخدو les hydrogènes. على اليمين: les produits ديال la question trois."),
          aide("Pour chaque ATP à droite : un ADP et un Pi à gauche ; pour chaque NADH,H⁺ à droite : un NAD⁺ à gauche.",
               "كل ATP على اليمين: ADP و Pi على اليسار. كل NADH,H plus على اليمين: NAD plus على اليسار.")],
         C4, "ex_s4", "fa_s4"),
@@ -257,7 +257,7 @@ EX = {
     qcm_facile("fa_s3", "Plus facile : le gain net", "سؤال ساهل على le gain net.",
       "La glycolyse dépense 2 ATP et en forme 4. Le gain net est de…", ["6 ATP", "4 ATP", "2 ATP"], 2, {
         "2": {"juste": rep("برافو! quatre moins deux، deux ATP.", "Juste : 4 − 2 = 2 ATP.")},
-        "0": {"1": rep("لا، ما كنجمعوش. اللي تصرف كينقص. عاود اختار.", "Non : on ne les additionne pas, ceux dépensés se retranchent. Réessaie."),
+        "0": {"1": rep("لا، ما خاصناش نجمعو. اللي تصرف كينقص. عاود اختار.", "Non : on ne les additionne pas, ceux dépensés se retranchent. Réessaie."),
               "2": rep("الجواب: deux ATP.", "Réponse : 2 ATP.")},
         "1": {"1": rep("هادو اللي تكونو. نقص اللي تصرفو. عاود اختار.", "Ce sont les ATP formés : retire ceux dépensés. Réessaie."),
               "2": rep("الجواب: quatre moins deux، deux ATP.", "Réponse : 4 − 2 = 2 ATP.")}},

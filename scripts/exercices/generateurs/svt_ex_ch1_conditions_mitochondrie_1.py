@@ -100,7 +100,7 @@ EX = {
        "clavier": {"aides": ["De 0 à 3 min", "diminue lentement", "diminue rapidement", "augmente", "reste stable", "%", "UA", "On en déduit que"], "pieges": ["[O₂] augmente", "l'ATP diminue"]},
        "aides": [
          {"texte": "Les ajouts découpent le temps en trois périodes : 0–3 min, 3–7 min, après 7 min. Lis les deux courbes dans chaque période.",
-          "dit": "les ajouts كيقسمو le temps، en trois périodes: de zéro à trois minutes، de trois à sept minutes، و après sept minutes. فكل période، قرا les deux courbes."},
+          "dit": "زدنا جوج مرات، إذن قسم le temps en trois périodes: de zéro à trois minutes، de trois à sept minutes، و après sept minutes. فكل période، قرا les deux courbes."},
          {"texte": "Une ligne par période : le sens (diminue, augmente, stable), la vitesse (lentement, rapidement) et les valeurs lues. Puis une phrase « On en déduit que ».",
           "dit": "une ligne par période: واش كتنقص، ولا كتزاد، ولا stable، بشوية ولا بالزربة، مع les valeurs. ومن بعد جملة: on en déduit que."}],
        "correction": {"lignes": [

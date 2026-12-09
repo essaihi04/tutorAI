@@ -136,7 +136,7 @@ EXPLICATIONS = [
   sim("ex_2", "Question 2 : le calcul en trois lignes",
       "La relation, la pente avec son unité, puis l'application numérique avec V en litres.",
       "cinetique-tableau/vitesse.html?vue=calcul", "Le calcul de la vitesse, comme sur la copie",
-      "نكتبو le calcul ب trois lignes. اللولة، la relation: v égale un sur V، fois d x sur d t. الثانية، la pente: فالتمرين ديالنا، la tangente T dix كتدوز من C و D، la pente égale quatre virgule cinquante-quatre moins deux virgule trente-huit، sur vingt، يعني zéro virgule cent huit millimole par minute. الثالثة، l'application numérique: V égale zéro virgule deux cents litre. le résultat: v de dix égale environ zéro virgule cinquante-quatre millimole par litre et par minute. رد البال: V ديما en litres، ماشي en millilitres.",
+      "نكتبو le calcul ب trois lignes. اللولة، la relation: v égale un sur V، fois d x sur d t. الثانية، la pente. فالتمرين ديالنا، la tangente T dix كتدوز من C و D. la pente égale quatre virgule cinquante-quatre moins deux virgule trente-huit، sur vingt، يعني zéro virgule cent huit millimole par minute. الثالثة، l'application numérique: V égale zéro virgule deux cents litre. le résultat: v de dix égale environ zéro virgule cinquante-quatre millimole par litre et par minute. رد البال: V ديما en litres، ماشي en millilitres.",
       [("(dx/dt)₁₀ = (4,54 − 2,38)/20 = 0,108 mmol/min", "يعني zéro virgule cent huit millimole par minute"),
        ("v(10) = 0,108/0,200 ≈ 0,54 mmol·L⁻¹·min⁻¹", "le résultat")],
       [("اللولة، la relation", "moment:relation"), ("الثانية، la pente", "moment:pente"),

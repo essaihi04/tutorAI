@@ -311,7 +311,7 @@ FACILE = [
     "En métaphase du cycle 2, les deux chromatides d'un chromosome…",
     ["sont toutes les deux hybrides", "ont des séquences de bases différentes", "diffèrent par leur azote mais ont la même séquence de bases"], 2, {
       "2": {"juste": rep("برافو! وحدة hybride والأخرى légère، ولكن نفس la séquence ديال les bases: نفس l'information.", "Juste : une hybride, une légère, même séquence.")},
-      "0": {"1": rep("لا، الخلية فيها seulement quatre brins ب l'azote quinze، et huit chromatides. واش يكفيو؟ عاود اختار.", "Il n'y a que 4 brins ¹⁵N pour 8 chromatides : cela suffit-il ? Réessaie."),
+      "0": {"1": rep("لا، الخلية فيها seulement quatre brins ب l'azote quinze، et huit chromatides. واش كافيين؟ عاود اختار.", "Il n'y a que 4 brins ¹⁵N pour 8 chromatides : cela suffit-il ? Réessaie."),
             "2": rep("الجواب: وحدة hybride والأخرى légère، بنفس la séquence.", "Réponse : l'une hybride, l'autre légère, même séquence.")},
       "1": {"1": rep("لا، la complémentarité كتعطي نسخة مطابقة. A ديما مقابل T، و C مقابل G. عاود اختار.", "La complémentarité donne une copie identique (A–T, C–G). Réessaie."),
             "2": rep("الجواب: نفس la séquence، و l'azote هو اللي مختلف.", "Réponse : même séquence, seul l'azote diffère.")}},
@@ -365,7 +365,7 @@ EX = {
                   "Relier réplication semi-conservative et mitose à la conservation de l'information génétique"],
   "enonce": {
     "intro": "Document 1 : un fragment d'ADN d'une cellule animale, observé au microscope électronique, présente plusieurs bulles ; l'une d'elles est agrandie et schématisée. Document 2 : une cellule animale (2n = 4) a été cultivée longtemps dans un milieu dont la seule source d'azote est l'azote lourd ¹⁵N : tous les brins de son ADN contiennent ¹⁵N. Au début de la phase G1 d'un cycle (cycle 1), elle est transférée dans un milieu à azote léger ¹⁴N, où elle accomplit deux cycles. On suit ses chromosomes à la fin de la phase S du cycle 1, puis dans une de ses deux cellules filles jusqu'à la métaphase du cycle 2.",
-    "intro_dit": "دابا نقراو l'énoncé. ف le document un: fragment d'A D N ديال cellule animale، تشاف ف le microscope électronique، فيه بحال شي bulles، ووحدة منهم مكبرة. ف le document deux: cellule animale، deux n égale quatre، عاشت مدة طويلة ف milieu فيه غير l'azote lourd، l'azote quinze: إذن كل les brins ديال l'A D N ديالها فيهم l'azote quinze. ف البداية ديال G un ديال le cycle un، نقلناها ل milieu فيه l'azote léger، l'azote quatorze، ودارت deux cycles. كنتبعو les chromosomes ديالها ف اللخر ديال la phase S، ومن بعد ف وحدة من les cellules filles، حتى la métaphase ديال le cycle deux.",
+    "intro_dit": "دابا نقراو l'énoncé. ف le document un: fragment d'A D N ديال cellule animale، شفناه ف le microscope électronique، فيه بحال شي bulles، ووحدة منهم مكبرة. ف le document deux: cellule animale، deux n égale quatre، بقات مدة طويلة ف milieu فيه غير l'azote lourd، l'azote quinze. إذن كل les brins ديال l'A D N ديالها فيهم l'azote quinze. ف البداية ديال G un ديال le cycle un، حطيناها ف milieu فيه l'azote léger، l'azote quatorze، ودارت deux cycles. كنتبعو les chromosomes ديالها ف اللخر ديال la phase S، ومن بعد ف وحدة من les cellules filles، حتى la métaphase ديال le cycle deux.",
     "figures": [figure_oeil(True), figure_frise(4)],
     "donnees": ["Une chromatide = une molécule d'ADN = deux brins", "Cellule 2n = 4 ; tous les brins ¹⁵N au départ",
                 "Après le transfert, les nucléotides disponibles ne contiennent que ¹⁴N"],

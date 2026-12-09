@@ -63,7 +63,7 @@ Q2 = Q("2", "En déduire que f est strictement croissante sur ℝ, puis que f ad
         "]−∞ ; +∞[", "admet une fonction réciproque", "donc"],
        ["f′(0) = 0 donc pas monotone", "J = [0 ; +∞[", "f est paire"],
        [("x², x² + 9 et (x² + 3)² sont positifs : f′(x) ≥ 0. Où f′ s'annule-t-elle ? Une annulation en un seul point n'empêche pas la stricte croissance.",
-         "x carré، x carré plus neuf، و le dénominateur، كلهم positifs: f prime positif. فين كتساوي zéro؟ zéro ف نقطة وحدة ما كيمنعش strictement croissante."),
+         "x carré، x carré plus neuf، و le dénominateur، كلهم positifs: f prime positif. فين كتساوي zéro؟ zéro ف نقطة وحدة، و f كتبقى strictement croissante."),
         ("Continue et strictement monotone sur ℝ : réciproque sur J = f(ℝ), l'intervalle entre les deux limites.",
          "continue و strictement monotone: عندها réciproque على J، اللي هو بين les deux limites.")],
        [("2 : f′(x) ≥ 0 sur ℝ et f′(x) = 0 seulement pour x = 0", "غير ف zéro"),
@@ -117,7 +117,7 @@ Q5 = Q("5", "La fonction f⁻¹ est-elle dérivable en 0 ? Justifier, puis inter
        [("5 : f(0) = 0, donc f⁻¹(0) = 0, et f′(0) = 0", "f prime de zéro égale zéro"),
         ("la condition f′(0) ≠ 0 n'est pas vérifiée : f⁻¹ n'est pas dérivable en 0", "ماشي dérivable"),
         ("la courbe de f⁻¹ admet en O une tangente verticale (reflet de la tangente horizontale de (C))", "tangente verticale")],
-       "السؤال cinq. f de zéro égale zéro، إذن f moins un de zéro égale zéro. و f prime de zéro égale zéro: الشرط ما متحققش، إذن f moins un ماشي dérivable ف zéro. التفسير: la tangente ديال la courbe ف O horizontale، و الصورة ديالها ف المراية verticale: la courbe ديال f moins un عندها tangente verticale ف O.",
+       "السؤال cinq. f de zéro égale zéro، إذن f moins un de zéro égale zéro. و f prime de zéro égale zéro: الشرط ماشي صحيح، إذن f moins un ماشي dérivable ف zéro. التفسير: la tangente ديال la courbe ف O horizontale، و الصورة ديالها ف المراية verticale: la courbe ديال f moins un عندها tangente verticale ف O.",
        "ex_d10_5", "fa_d10_5", 0.5)
 
 Q6 = Q("6", "Écrire l'équation de la tangente à la courbe (C′) de f⁻¹ au point d'abscisse 1/4.",
@@ -172,7 +172,7 @@ SIM4 = sim("ex_d10_4", "Question 4 : des pentes inverses",
 SIM5 = sim("ex_d10_5", "Question 5 : f′ = 0, tangente verticale",
            "Si f′(a) = 0, f⁻¹ n'est pas dérivable en f(a) : tangente verticale.",
            D + "miroir.html?vue=verticale", "A glisse vers (0 ; 1) : la tangente reflétée se redresse",
-           "شوف النقطة A كتزلق حتى zéro، un. la pente ديالها كتصغر حتى zéro: la tangente horizontale. الصورة ديالها ف un، zéro، كتولي verticale. un sur zéro ما كاينش: f moins un ماشي dérivable ف un. فالتمرين ديالك: f prime de zéro égale zéro، إذن f moins un ماشي dérivable ف zéro، و tangente verticale ف O.",
+           "شوف النقطة A كتمشي حتى zéro، un. la pente ديالها كتصغر حتى zéro: la tangente horizontale. الصورة ديالها ف un، zéro، كتولي verticale. un sur zéro ما كاينش: f moins un ماشي dérivable ف un. فالتمرين ديالك: f prime de zéro égale zéro، إذن f moins un ماشي dérivable ف zéro، و tangente verticale ف O.",
            [("f′(0) = 0 : f⁻¹ non dérivable en 0 ; tangente verticale en O", "فالتمرين ديالك")],
            [jusqua("شوف النقطة A كتزلق", "a_glisse"), jusqua("la tangente horizontale", "tangente_horizontale"),
             jusqua("كتولي verticale", "tangente_verticale"), jusqua("un sur zéro ما كاينش", "conclusion"),
@@ -203,7 +203,7 @@ FA2 = vrai_faux("fa_d10_2", "Plus facile : vrai ou faux", "f′(x) = x²(x² + 9
 FA3 = qcm("fa_d10_3", "Plus facile : l'antécédent d'abord", "سؤال ساهل: l'antécédent.",
           "f(1) = 1/4. Alors f⁻¹(1/4) = …", ["1", "1/4", "4"], 0, [
               ("برافو! f de un égale un quart، يعني f moins un de un quart égale un.", "Juste : f(1) = 1/4 ⇔ f⁻¹(1/4) = 1."),
-              (("ما تقلقش. f moins un كترجعنا ل l'antécédent. عاود اختار.", "f⁻¹ renvoie à l'antécédent. Réessaie."),
+              (("ما تقلقش. f moins un كتعطينا l'antécédent. عاود اختار.", "f⁻¹ renvoie à l'antécédent. Réessaie."),
                ("الجواب: un.", "Réponse : 1.")),
               (("قريب! ولكن f moins un ماشي l'inverse ديال العدد. عاود اختار.", "f⁻¹ n'est pas l'inverse du nombre. Réessaie."),
                ("الجواب: un.", "Réponse : 1."))],
@@ -225,7 +225,7 @@ FA5 = qcm("fa_d10_5", "Plus facile : une tangente horizontale reflétée", "سؤ
                ("الجواب: verticale.", "Réponse : verticale.")),
               (("قريب! ولكن la tangente ماشي هي المراية. عاود اختار.", "La tangente n'est pas le miroir. Réessaie."),
                ("الجواب: verticale.", "Réponse : verticale."))],
-          "le reflet d'une tangente horizontale par la droite y égale x est ?")
+          "le symétrique d'une tangente horizontale par rapport à la droite y égale x est ?")
 
 FA6 = qcm("fa_d10_6", "Plus facile : la tangente de f⁻¹", "سؤال ساهل على la tangente.",
           "f⁻¹(1/4) = 1 et (f⁻¹)′(1/4) = 8/5. La tangente en 1/4 est…", ["y = (8/5)(x − 1/4) + 1", "y = (8/5)(x − 1) + 1/4", "y = (5/8)(x − 1/4) + 1"], 0, [

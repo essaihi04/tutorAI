@@ -153,7 +153,7 @@ EXPLICATION = deck("explication", "Explication animée", [
          montre("وكل مرة كنضربو فdeux sur trois", "centre:0"), montre("وv zéro égale neuf moins deux", "centre:1")]),
     sim("ex_5", "Question 3-2 : revenir à uₙ", "On exprime vₙ, puis on isole uₙ.",
         S + "calculs.html?vue=x4", "Revenir à uₙ à partir de vₙ",
-        "فl'exemple ديال le cours: v indice n égale u indice n moins seize، إذن u indice n égale v indice n plus seize، يعني seize plus un sur quatre puissance n. عندنا: v indice n géométrique، إذن v indice n égale v zéro fois q puissance n، يعني sept fois deux sur trois puissance n. وv indice n égale neuf moins u indice n، إذن u indice n égale neuf moins v indice n. u indice n égale neuf moins sept fois deux sur trois puissance n.",
+        "فl'exemple ديال le cours: v indice n égale u indice n moins seize. إذن u indice n égale v indice n plus seize، يعني seize plus un sur quatre puissance n. عندنا: v indice n géométrique، إذن v indice n égale v zéro fois q puissance n، يعني sept fois deux sur trois puissance n. وv indice n égale neuf moins u indice n، إذن u indice n égale neuf moins v indice n. u indice n égale neuf moins sept fois deux sur trois puissance n.",
         [("vₙ = 7(2/3)ⁿ", "يعني sept fois deux sur trois puissance n"), ("uₙ = 9 − vₙ = 9 − 7(2/3)ⁿ", "u indice n égale neuf moins sept")],
         [jusqua("فl'exemple ديال le cours", "simple"), montre("يعني sept fois deux sur trois puissance n", "centre:0"),
          montre("u indice n égale neuf moins sept", "centre:1")]),
@@ -179,7 +179,7 @@ FACILE = deck("facile", "Plus facile, pour s'entraîner", [
         "uₙ < 9. Quel est le signe de uₙ₊₁ − uₙ = (1/3)(9 − uₙ) ?", ["négatif", "on ne peut pas savoir", "positif"], 2, [
             (("ما تقلقش. u indice n أصغر من neuf، إذن neuf moins u indice n positif. عاود اختار.", "9 − uₙ > 0. Réessaie."),
              ("الجواب هو positif: un sur trois positif، وneuf moins u indice n positif.", "Réponse : positif.")),
-            (("قريب! السؤال un كيعطيك u indice n inférieur à neuf: استعملو. عاود اختار.", "Utilise la question 1. Réessaie."),
+            (("قريب! السؤال un كيعطيك u indice n inférieur à neuf: خدم بيه. عاود اختار.", "Utilise la question 1. Réessaie."),
              ("الجواب هو positif، والsuite croissante.", "Réponse : positif.")),
             ("برافو! positif fois positif: la suite croissante.", "Juste : positif, donc (uₙ) croissante.")],
         "Quel est le signe de u indice n plus un moins u indice n ?"),

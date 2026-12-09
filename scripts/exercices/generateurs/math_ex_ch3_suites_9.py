@@ -81,7 +81,7 @@ Q2 = Q("2", "Montrer que pour tout x > 0 : f′(x) = (x² − 4)/(2x²), puis dr
         ("= (x − 2)(x + 2)/(2x²) : sur ]0 ; +∞[, f′(x) a le signe de x − 2", "le signe ديال x moins deux"),
         ("f strictement décroissante sur ]0 ; 2], strictement croissante sur [2 ; +∞[, f(2) = 2", "f de deux égale deux"),
         ("x : 0, 2, +∞ ; f′ : − 0 + ; f : +∞ ↘ 2 ↗ +∞", "le tableau")],
-       "السؤال deux. f de x égale x sur deux، plus deux sur x. f prime de x égale un demi moins deux sur x carré، يعني x carré moins quatre، sur deux x carré، يعني x moins deux، fois x plus deux، sur deux x carré. x plus deux positif، إذن le signe ديال x moins deux. f décroissante من zéro حتى deux، و croissante من deux حتى plus l'infini. f de deux égale deux، le minimum. le tableau: plus l'infini، هابطة حتى deux، طالعة حتى plus l'infini.",
+       "السؤال deux. f de x égale x sur deux، plus deux sur x. f prime de x égale un demi moins deux sur x carré، يعني x carré moins quatre، sur deux x carré. يعني x moins deux، fois x plus deux، sur deux x carré. x plus deux positif، إذن le signe ديال x moins deux. f décroissante من zéro حتى deux، و croissante من deux حتى plus l'infini. f de deux égale deux، le minimum. le tableau: plus l'infini، هابطة حتى deux، طالعة حتى plus l'infini.",
        "ex_s9_2", "fa_s9_2", 0.75)
 
 Q3 = Q("3", "Montrer par récurrence que pour tout n ∈ ℕ : uₙ > 2.",
@@ -135,7 +135,7 @@ Q5 = Q("5", "En déduire que la suite (uₙ) est convergente, puis déterminer s
        "ex_s9_5", "fa_s9_5", 0.75)
 
 Q6 = Q("6", "a) Montrer que pour tout n ∈ ℕ : uₙ₊₁ − 2 = (uₙ − 2)²/(2uₙ), puis que uₙ₊₁ − 2 ≤ (1/2)(uₙ − 2). b) En déduire que pour tout n ∈ ℕ : 0 < uₙ − 2 ≤ 3(1/2)ⁿ, et retrouver la limite de (uₙ).",
-       "السؤال six. a: بين بلي u n plus un moins deux، égale u n moins deux au carré، sur deux u n، ومن بعد بلي u n plus un moins deux، inférieur ou égal un demi، fois u n moins deux. b: استنتج بلي u n moins deux بين zéro و trois fois un demi puissance n، وعاود لقا la limite.",
+       "السؤال six. a: بين بلي u n plus un moins deux، égale u n moins deux au carré، sur deux u n. ومن بعد بين بلي u n plus un moins deux، inférieur ou égal un demi، fois u n moins deux. b: استنتج بلي u n moins deux بين zéro و trois fois un demi puissance n، وعاود لقا la limite.",
        phrase("a) uₙ₊₁ − 2 = (uₙ² + 4 − 4uₙ)/(2uₙ) = (uₙ − 2)²/(2uₙ) = (uₙ − 2) × (uₙ − 2)/(2uₙ). Comme 0 < uₙ − 2 < uₙ, on a (uₙ − 2)/(2uₙ) < 1/2, donc uₙ₊₁ − 2 ≤ (1/2)(uₙ − 2). b) Par récurrence : u₀ − 2 = 3 = 3(1/2)⁰ ; si uₙ − 2 ≤ 3(1/2)ⁿ alors uₙ₊₁ − 2 ≤ (1/2) × 3(1/2)ⁿ = 3(1/2)ⁿ⁺¹ ; et uₙ − 2 > 0 (question 3). Comme −1 < 1/2 < 1, lim 3(1/2)ⁿ = 0 : par encadrement, lim (uₙ − 2) = 0, donc lim uₙ = 2."),
        ["(uₙ − 2)²/(2uₙ)", "uₙ² − 4uₙ + 4", "0 < uₙ − 2 < uₙ", "(uₙ − 2)/(2uₙ) < 1/2", "par récurrence", "u₀ − 2 = 3",
         "3(1/2)ⁿ⁺¹", "lim (1/2)ⁿ = 0", "par encadrement", "lim uₙ = 2"],
@@ -148,7 +148,7 @@ Q6 = Q("6", "a) Montrer que pour tout n ∈ ℕ : uₙ₊₁ − 2 = (uₙ − 2
         ("0 < uₙ − 2 < uₙ, donc (uₙ − 2)/(2uₙ) < 1/2 et uₙ₊₁ − 2 ≤ (1/2)(uₙ − 2)", "صغر من un demi"),
         ("6-b : u₀ − 2 = 3 ; si uₙ − 2 ≤ 3(1/2)ⁿ alors uₙ₊₁ − 2 ≤ 3(1/2)ⁿ⁺¹ ; donc 0 < uₙ − 2 ≤ 3(1/2)ⁿ", "la récurrence"),
         ("−1 < 1/2 < 1 : lim 3(1/2)ⁿ = 0, donc lim uₙ = 2", "la limite égale deux")],
-       "السؤال six. a: u n plus un moins deux، على نفس le dénominateur، كيعطي u n carré moins quatre u n plus quatre، sur deux u n، يعني identité remarquable: u n moins deux au carré، sur deux u n. و u n moins deux صغر من u n، إذن u n moins deux، sur deux u n، صغر من un demi. b: ب la récurrence: u zéro moins deux égale trois، وكل مرة كنضربو ف un demi. إذن u n moins deux بين zéro و trois fois un demi puissance n. un demi بين moins un و un: un demi puissance n كيمشي ل zéro. إذن la limite égale deux.",
+       "السؤال six. a: u n plus un moins deux، على نفس le dénominateur، كيعطي u n carré moins quatre u n plus quatre، sur deux u n. يعني identité remarquable: u n moins deux au carré، sur deux u n. و u n moins deux صغر من u n، إذن u n moins deux، sur deux u n، صغر من un demi. b: ب la récurrence: u zéro moins deux égale trois، وكل مرة كنضربو ف un demi. إذن u n moins deux بين zéro و trois fois un demi puissance n. un demi بين moins un و un: un demi puissance n كيمشي ل zéro. إذن la limite égale deux.",
        "ex_s9_6", "fa_s9_6", 1)
 
 SIM1 = sim("ex_s9_1", "Question 1 : la machine f",
@@ -162,7 +162,7 @@ SIM1 = sim("ex_s9_1", "Question 1 : la machine f",
 SIM2 = sim("ex_s9_2", "Question 2 : le signe de f′ donne le tableau",
            "f′ < 0 : f descend ; f′ = 0 : le creux ; f′ > 0 : f monte.",
            D + "variations.html?vue=glisse", "La tangente glisse sur une courbe ; le tableau se remplit",
-           "شوف النقطة P كتزلق على la courbe. ملي la tangente مايلة للتحت، f prime négatif و la courbe هابطة. ف le creux، la tangente horizontale و f prime égale zéro: minimum. من بعد، f prime positif و la courbe طالعة. فالتمرين ديالك: f prime عندو le signe ديال x moins deux: هابطة حتى deux، le minimum f de deux égale deux، ومن بعد طالعة.",
+           "شوف النقطة P كتمشي على la courbe. ملي la tangente هابطة، f prime négatif و la courbe هابطة. ف le creux، la tangente horizontale و f prime égale zéro: minimum. من بعد، f prime positif و la courbe طالعة. فالتمرين ديالك: f prime عندو le signe ديال x moins deux: هابطة حتى deux، le minimum f de deux égale deux، ومن بعد طالعة.",
            [("f′(x) = (x − 2)(x + 2)/(2x²) : − sur ]0 ; 2[, + sur ]2 ; +∞[ ; min f(2) = 2", "فالتمرين ديالك")],
            [jusqua("شوف النقطة P", "courbe_tracee"), jusqua("ملي la tangente مايلة للتحت", "descend"), jusqua("ف le creux", "creux"),
             jusqua("من بعد، f prime positif", "remonte"), montre("فالتمرين ديالك", "centre:0")])
@@ -186,7 +186,7 @@ SIM4 = sim("ex_s9_4", "Question 4 : la courbe sous la droite, la suite descend",
 SIM5 = sim("ex_s9_5", "Question 5 : choisir la bonne solution",
            "ℓ = f(ℓ) a deux solutions ; on garde celle de l'intervalle des termes.",
            S + "escalier.html?vue=point", "L'escalier descend vers (1 ; 1) ; le point (0 ; 0) est écarté",
-           "شوف l'escalier كيهبط نحو نقطة التقاطع. la courbe كتقطع la droite ف جوج نقط. les termes كلهم ف المجال الأخضر. النقطة اللي برا المجال كتتشطب. فالتمرين ديالك: l carré égale quatre: deux ولا moins deux، و moins deux برا deux، plus l'infini.",
+           "شوف l'escalier كيهبط نحو نقطة التقاطع. la courbe كتقطع la droite ف جوج نقط. les termes كلهم ف المجال الأخضر. النقطة اللي برا المجال كنحيدوها. فالتمرين ديالك: l carré égale quatre: deux ولا moins deux، و moins deux برا deux، plus l'infini.",
            [("ℓ² = 4 : ℓ = 2 ou ℓ = −2 ; −2 ∉ [2 ; +∞[ ⇒ ℓ = 2", "فالتمرين ديالك")],
            [jusqua("شوف l'escalier", "escalier"), jusqua("la courbe كتقطع la droite", "point_intersection"),
             jusqua("les termes كلهم", "intervalle"), jusqua("النقطة اللي برا", "choix"), montre("فالتمرين ديالك", "centre:0")])
@@ -194,7 +194,7 @@ SIM5 = sim("ex_s9_5", "Question 5 : choisir la bonne solution",
 SIM6 = sim("ex_s9_6", "Question 6 : on recolle les inégalités",
            "uₙ₊₁ − ℓ ≤ k(uₙ − ℓ) ⇒ uₙ − ℓ ≤ kⁿ(u₀ − ℓ).",
            S + "gendarmes.html?vue=membre", "Les inégalités recollées ligne par ligne",
-           "شوف: السطر الأول، u un صغر من deux cinquièmes u zéro. السطر الثاني، u deux صغر من deux cinquièmes u un، وكنلصقو السطر الأول: deux cinquièmes au carré. وهكا حتى u n. البرهان النظيف: la récurrence. فالتمرين ديالك: k égale un demi، و u zéro moins deux égale trois.",
+           "شوف: السطر الأول، u un صغر من deux cinquièmes u zéro. السطر الثاني، u deux صغر من deux cinquièmes u un، وكنعوضو ب السطر الأول: deux cinquièmes au carré. وهكا حتى u n. البرهان الصحيح: la récurrence. فالتمرين ديالك: k égale un demi، و u zéro moins deux égale trois.",
            [("uₙ − 2 ≤ (1/2)ⁿ(u₀ − 2) = 3(1/2)ⁿ → 0", "فالتمرين ديالك")],
            [jusqua("السطر الأول", "ligne1"), jusqua("السطر الثاني", "ligne2"), jusqua("وكنلصقو", "recolle"),
             jusqua("وهكا حتى u n", "ligne_n"), montre("فالتمرين ديالك", "centre:0")])
@@ -241,7 +241,7 @@ FA5 = association("fa_s9_5", "Plus facile : garder la bonne solution", "Relie ch
                   {"1-a": ("Oui : 2 ∈ [2 ; +∞[.", "برافو: deux فالمجال."),
                    "1-b": ("2 est bien dans [2 ; +∞[ (crochet fermé).", "لا، deux فالمجال."),
                    "2-a": ("Les termes sont > 2 : leur limite ne peut pas être −2.", "لا، moins deux برا المجال."),
-                   "2-b": ("Oui : −2 ∉ [2 ; +∞[.", "برافو: moins deux كتتشطب.")},
+                   "2-b": ("Oui : −2 ∉ [2 ; +∞[.", "برافو: moins deux كنحيدوها.")},
                   ("(1 ; a) (2 ; b) : ℓ = 2.", "la limite deux."))
 
 FA6 = qcm("fa_s9_6", "Plus facile : la puissance qui tend vers 0", "سؤال ساهل على qⁿ.".replace("ⁿ", " puissance n"),

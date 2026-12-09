@@ -189,7 +189,7 @@ EXP = [
      dict(mot="lambda صغيرة بزاف", commande="play_until", parametres={"moment": "course"})]),
   diapo_sim("ex_q3", "Question 3 : pourquoi a₀ est l'activité du bois récent", "Vivant : échanges de CO₂, proportion de ¹⁴C constante ; mort : le ¹⁴C se désintègre sans être remplacé.",
     SIMDAT, "Trois temps : vivant, coupé, aujourd'hui",
-    "شوف الشجرة الحية: ديما كتاخد le carbone من الهوا وكترجعو. les noyaux de carbone quatorze اللي كيتفككو، كيجيو بلاصتهم noyaux جداد. إذن l'activité ديالها كتبقى ثابتة، هي a zéro. كنقطعو الشجرة: هادشي كيوقف. le carbone quatorze كيتفكك، و l'activité كتنقص. إذن le bois récent كيعطينا a zéro: l'activité ديال le bois ancien ملي تقطع. ونفس la masse، حيت a égale lambda N: كثر ديال الخشب، كثر ديال les noyaux.",
+    "شوف الشجرة الحية: ديما كتاخد le carbone من الهوا وكتعطيه. les noyaux de carbone quatorze اللي كيتفككو، كيجيو بلاصتهم noyaux جداد. إذن l'activité ديالها كتبقى ثابتة، هي a zéro. كنقطعو الشجرة: هادشي كيوقف. le carbone quatorze كيتفكك، و l'activité كتنقص. إذن le bois récent كيعطينا a zéro: l'activité ديال le bois ancien ملي تقطع. ونفس la masse، حيت a égale lambda N: كثر ديال الخشب، كثر ديال les noyaux.",
     [("vivant : proportion de ¹⁴C constante → a₀", "l'activité ديالها كتبقى ثابتة"), ("a = λ·N : même masse", "a égale lambda N")],
     [dict(mot="شوف الشجرة الحية", commande="play_until", parametres={"moment": "vivant"}),
      dict(mot="les noyaux de carbone quatorze", commande="play_until", parametres={"moment": "echanges"}),

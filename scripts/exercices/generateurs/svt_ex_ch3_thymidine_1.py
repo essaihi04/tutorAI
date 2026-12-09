@@ -229,7 +229,7 @@ EXPLICATION = [
   {"id": "ex_s5", "slide_type": "simulation", "title": "Question 5 : de la fin de S à la mitose, il faut traverser G2",
    "screen_content": {"lead": "Une cellule marquée à la fin de S traverse G2 (4 h) avant la mitose : premier délai ≈ 4 h."},
    "visual": {"kind": "simulation", "url": CYCLE, "caption": "Le point du cycle part de la fin de la phase S"},
-   "speech_text": {"mixed": "خود cellule كانت ف اللخر ديال la phase S ملي درنا le marquage: هاد النقطة، à quinze heures. هي marquée. باش توصل ل la mitose، خاصها تدوز G deux كاملة: de quinze à dix-neuf heures. soit quatre heures. عاد كتدخل ف la mitose، à dix-neuf heures، و les chromosomes ديالها marqués. أما les cellules اللي كانو ف G deux، ما دارو حتى réplication ف le marquage: ماشي marquées. إذن le délai هو la durée ديال G deux، quatre heures."},
+   "speech_text": {"mixed": "خود cellule كانت ف اللخر ديال la phase S ملي درنا le marquage: هاد النقطة، à quinze heures. هي marquée. باش توصل ل la mitose، خاصها تدوز G deux كاملة: de quinze à dix-neuf heures. soit quatre heures. عاد كتدخل ف la mitose، à dix-neuf heures، و les chromosomes ديالها marqués. أما les cellules اللي كانو ف G deux، ما دارو حتى réplication ف le marquage: ماشي marquées. إذن هاد المدة هي la durée ديال G deux، quatre heures."},
    "concentration": {"demarrer": "reset",
      "centre": [{"texte": "marquée à la fin de S (15 h)", "mot": "هاد النقطة، à quinze heures"},
                 {"texte": "elle traverse G2 : 15 h → 19 h = 4 h", "mot": "soit quatre heures"},

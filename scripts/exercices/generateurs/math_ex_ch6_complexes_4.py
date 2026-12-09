@@ -221,7 +221,7 @@ EX = {
         phrase("Parties imaginaires : 2√2 sin(−π/12) = 1 − √3, donc sin(π/12) = (√3 − 1)/(2√2) = (√6 − √2)/4."),
         (["sin(−θ) = −sin θ", "parties imaginaires"], ["parties réelles"]), None,
         [("2√2 sin(−π/12) = 1 − √3", "les parties imaginaires"), ("sin(π/12) = (√3 − 1)/(2√2) = (√6 − √2)/4", "racine de six moins racine de deux")],
-        "كنساويو les parties imaginaires: deux racine de deux، fois sin moins pi sur douze، égale un moins racine de trois. sin moins teta، égale moins sin teta. إذن sin pi sur douze، égale racine de six moins racine de deux، sur quatre."),
+        "les parties imaginaires متساويين: deux racine de deux، fois sin moins pi sur douze، égale un moins racine de trois. sin moins teta، égale moins sin teta. إذن sin pi sur douze، égale racine de six moins racine de deux، sur quatre."),
       question("5", "Montrer que b¹² est un nombre réel, puis le calculer.", None,
         valeur("b¹²", -262144, "b¹² = (2√2)¹²(cos(−π) + i sin(−π)) = 2¹⁸ × (−1) = −262144"),
         (["(2√2)¹² = 2¹⁸"], ["2√2(cos π + i sin π)"]), None,

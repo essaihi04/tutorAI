@@ -235,7 +235,7 @@ EX = {
     "donnees": donnees(A, EXT_A, "protéine P"),
     "questions": [
       Q("1", 0.5, T1(PROT_A),
-        "question un: اعتمد على le document un، وبين la relation protéine caractère.",
+        "question un: استعمل le document un، وبين la relation protéine caractère.",
         phrase(R1(A, PROT_A, CAR_N_A, CAR_M_A, SUB_A, "lignée")), CLAV1,
         [aide("Compare les deux colonnes ligne par ligne : qu'est-ce qui est pareil (la nourriture) et qu'est-ce qui change ?",
               "قارن les deux colonnes ligne par ligne: شنو اللي بحال بحال، و شنو اللي تبدل؟"),
@@ -243,7 +243,7 @@ EX = {
               "كتب chaîne لكل lignée: la protéine P، من بعد le pigment ف les cellules، من بعد la couleur. ومن بعد استنتج.")],
         C1(PROT_A, SUB_A, PHEN_A, "lignée"), "ex_s1", "fa_s1"),
       Q("2", 1, T2(),
-        "question deux: اعتمد على le document deux و le document trois، وعطي la séquence ديال l'A R N messager، و la séquence ديال les acides aminés، ديال le fragment ديال كل allèle.",
+        "question deux: استعمل le document deux و le document trois. وعطي la séquence ديال l'A R N messager، و la séquence ديال les acides aminés، ديال le fragment ديال كل allèle.",
         phrase(R2(A)), CLAV2,
         [aide("Le document 2 donne le brin NON transcrit : il a la même séquence que l'ARNm. Que change-t-on pour écrire un ARN ?",
               "le document deux فيه le brin non transcrit: عندو نفس la séquence ديال l'A R N messager. شنو خاصك تبدل باش تكتب A R N؟"),

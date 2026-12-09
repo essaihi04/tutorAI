@@ -81,7 +81,7 @@ QUESTIONS = [
          ("3 : Sₙ compte n termes (k = 1, …, n)", "n termes"),
          ("on additionne les n encadrements de 2 : n × n/(n² + n) ≤ Sₙ ≤ n × n/(n² + 1)", "نجمعو"),
          ("donc n²/(n² + n) ≤ Sₙ ≤ n²/(n² + 1)", "n carré sur")],
-         "السؤال trois. S indice n فيها n termes، من k égale un حتى ل n. نجمعو les encadrements: n fois الصغير، inférieur ou égal à S indice n، inférieur ou égal à n fois الكبير. إذن n carré sur، n carré plus n، inférieur ou égal à S indice n، inférieur ou égal à n carré sur، n carré plus un."),
+         "السؤال trois. S indice n فيها n termes، من k égale un حتى ل n. نجمعو les inégalités: n fois الصغير، inférieur ou égal à S indice n، inférieur ou égal à n fois الكبير. إذن n carré sur، n carré plus n، inférieur ou égal à S indice n، inférieur ou égal à n carré sur، n carré plus un."),
      "explication": "ex_3", "facile": "fa_3"},
     {"id": "4", "texte": "Calculer les limites de n²/(n² + n) et de n²/(n² + 1), puis en déduire la limite de (Sₙ).",
      "texte_dit": "السؤال quatre: حسب la limite ديال n carré sur، n carré plus n، وديال n carré sur، n carré plus un. ومن بعد استنتج la limite ديال S indice n.",

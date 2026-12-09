@@ -79,7 +79,7 @@ EX = {
                   "Convertir des MeV en joule", "Comparer fission et fusion par nucléon"],
   "enonce": {
     "intro": "Dans le cœur d'une centrale nucléaire, un neutron lent provoque la fission d'un noyau d'uranium 235 selon l'équation :\n²³⁵₉₂U + ¹₀n → ⁹⁴Sr + ¹⁴⁰₅₄Xe + x ¹₀n\nLe nombre de charge Z du strontium ⁹⁴Sr est à déterminer.",
-    "intro_dit": "دابا نقراو l'énoncé. فقلب une centrale nucléaire، un neutron lent كيضرب le noyau ديال l'uranium deux cent trente-cinq، وكيدير la fission. l'équation: l'uranium deux cent trente-cinq plus un neutron، كيعطيو le strontium quatre-vingt-quatorze، Z ما عارفينهش، plus le xénon cent quarante، plus x neutrons.",
+    "intro_dit": "دابا نقراو l'énoncé. فقلب une centrale nucléaire، un neutron lent كيضرب le noyau ديال l'uranium deux cent trente-cinq، وكيدير la fission. l'équation: l'uranium deux cent trente-cinq plus un neutron، كيعطيو le strontium quatre-vingt-quatorze، Z ما معروفش، plus le xénon cent quarante، plus x neutrons.",
     "figures": [fission("Figure : la fission d'un noyau d'uranium 235", "⁹⁴Sr", "¹⁴⁰Xe", 2)],
     "donnees": ["m(²³⁵₉₂U) = 234,9935 u ; m(⁹⁴Sr) = 93,8945 u ; m(¹⁴⁰₅₄Xe) = 139,8920 u", "m(¹₀n) = 1,00866 u",
                 "1 u = 931,5 MeV/c² ; 1 MeV = 1,6·10⁻¹³ J"],

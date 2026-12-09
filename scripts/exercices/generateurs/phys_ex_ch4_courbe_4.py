@@ -282,7 +282,7 @@ FAC = [
       "0": {"1": rep("حسب la valeur de deux t un demi: trente heures. واش t un كاين avant ولا après؟ عاود اختار.", "Calcule 2t½ = 30 h : 36 h est-il avant ou après ? Réessaie."),
             "2": rep("الجواب: entre N zéro sur quatre et N zéro sur huit. t un كاين après deux demi-vies et avant trois.", "Réponse : entre N₀/4 et N₀/8, car 30 h < 36 h < 45 h.")},
       "2": {"1": rep("حسب la valeur de trois t un demi: quarante-cinq heures. واش وصلنا ليها؟ عاود اختار.", "Calcule 3t½ = 45 h : y est-on déjà ? Réessaie."),
-            "2": rep("الجواب: entre N zéro sur quatre et N zéro sur huit. t un كاين avant trois demi-vies، إذن ما وصلناش ل N zéro sur huit.", "Réponse : entre N₀/4 et N₀/8 : 36 h < 3t½ = 45 h.")}},
+            "2": rep("الجواب: entre N zéro sur quatre et N zéro sur huit. t un كاين avant trois demi-vies، إذن مازال ما وصلنا ل N zéro sur huit.", "Réponse : entre N₀/4 et N₀/8 : 36 h < 3t½ = 45 h.")}},
     "t un demi égale quinze heures et t un égale trente-six heures. Le nombre N un de noyaux restants est ?"),
   vf_facile("fa_q6", "Plus facile : restants ou désintégrés ?", "سؤال ساهل: قول واش صحيحة ولا غالطة.",
     "N₀ = 6,0 × 10¹⁹ et N₁ = 1,1 × 10¹⁹ noyaux restants.", [

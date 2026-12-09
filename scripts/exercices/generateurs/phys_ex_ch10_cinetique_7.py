@@ -121,7 +121,7 @@ QUESTIONS = [
     "السؤال quatre. كنشتقو sigma égale A plus B fois x: d sigma sur d t égale B fois d x sur d t. إذن d x sur d t égale un sur B، fois d sigma sur d t، و v égale un sur B fois V، fois d sigma sur d t. la pente ديال T: zéro virgule deux cent deux moins zéro virgule trois cent soixante-quatorze، sur huit، la pente égale environ moins deux virgule quinze fois dix puissance moins deux siemens par mètre et par minute. على B fois V، يعني moins soixante-douze virgule deux fois deux fois dix puissance moins quatre: v de zéro égale environ un virgule quarante-neuf mole par mètre cube et par minute.",
     "ex_4", "fa_4"),
   Q("5", "Un élève affirme : « à t = 2·t½ = 14 min, la réaction est terminée ». On lit sur la courbe σ(14 min) = 0,211 S/m. Calculer x(14 min) et discuter l'affirmation.",
-    "السؤال cinq: واحد التلميذ قال: à deux t un demi، يعني quatorze minutes، la réaction سالات. على la courbe، sigma de quatorze minutes égale zéro virgule deux cent onze siemens par mètre. حسب x de quatorze minutes وناقش.",
+    "السؤال cinq: واحد التلميذ قال: à deux t un demi، يعني quatorze minutes، la réaction سالات. على la courbe، sigma de quatorze minutes égale zéro virgule deux cent onze siemens par mètre. حسب x de quatorze minutes، وقول واش التلميذ عندو الحق.",
     val("x(14)", X14, "mol", "x = (σ − A)/B = (0,211 − 0,374)/(−72,2) ≈ 2,26 × 10⁻³ mol", tol=0.04),
     (["x = (σ − A)/B", "x/x_max", "x_max = 3,0 × 10⁻³ mol"], ["x = σ/B", "x(2t½) = x_max"]),
     [("De σ = A + B·x, isole x. Puis compare le résultat à x_max.",

@@ -128,7 +128,7 @@ Q.append({"id": "2", "texte": "Les deux activités deviennent égales à une dat
                             ("à t_e : a_F(0)·e^(−λ_F·t_e) = a_C(0)·e^(−λ_C·t_e)", "a F de t e égale a C de t e"),
                             ("e^((λ_C − λ_F)·t_e) = a_C(0)/a_F(0) ⇒ (λ_C − λ_F)·t_e = ln(a_C(0)/a_F(0))", "كنديرو ln"),
                             ("t_e = ln(a_C(0)/a_F(0))/(λ_C − λ_F)", "t e égale ln de a C de zéro sur a F de zéro")],
-       "السؤال deux. la loi لكل source: a F de t égale a F de zéro exponentielle moins lambda F t، و a C de t égale a C de zéro exponentielle moins lambda C t. فt e: a F de t e égale a C de t e. كنجمعو: exponentielle de lambda C moins lambda F، fois t e، égale a C de zéro sur a F de zéro. كنديرو ln: lambda C moins lambda F، fois t e، égale ln de a C de zéro sur a F de zéro. إذن t e égale ln de a C de zéro sur a F de zéro، sur lambda C moins lambda F."),
+       "السؤال deux. la loi لكل source: a F de t égale a F de zéro exponentielle moins lambda F t. و a C de t égale a C de zéro exponentielle moins lambda C t. فt e: a F de t e égale a C de t e. كنجمعو: exponentielle de lambda C moins lambda F، fois t e، égale a C de zéro sur a F de zéro. كنديرو ln: lambda C moins lambda F، fois t e، égale ln de a C de zéro sur a F de zéro. إذن t e égale ln de a C de zéro sur a F de zéro، sur lambda C moins lambda F."),
   "explication": "ex_q2", "facile": "fa_q2"})
 Q.append({"id": "3", "texte": "Calculer t_e en minutes. Vérifier sur la figure.",
   "texte_dit": "السؤال trois: حسب t e بالدقايق، وتأكد على la figure.",
@@ -343,7 +343,7 @@ EX = {
                   "Calculer un pourcentage de noyaux désintégrés", "Exploiter a = λ·N pour critiquer une affirmation"],
   "enonce": {
     "intro": intro(PA),
-    "intro_dit": "دابا نقراو l'énoncé. واحد le service d'imagerie médicale كيستقبل، فt égale zéro، les deux sources radioactives، émettrices bêta plus. source de fluor dix-huit، l'activité égale un virgule cinq fois dix puissance neuf becquerels. و source de carbone onze، l'activité égale six fois dix puissance neuf becquerels. la figure كتبين l'activité ديال كل source en fonction du temps.",
+    "intro_dit": "دابا نقراو l'énoncé. واحد le service d'imagerie médicale كيستقبل، فt égale zéro، les deux sources radioactives، de type bêta plus. source de fluor dix-huit، l'activité égale un virgule cinq fois dix puissance neuf becquerels. و source de carbone onze، l'activité égale six fois dix puissance neuf becquerels. la figure كتبين l'activité ديال كل source en fonction du temps.",
     "figures": [figure(PA, A)],
     "donnees": donnees(PA),
     "questions": Q},
