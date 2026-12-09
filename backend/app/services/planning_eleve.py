@@ -106,7 +106,8 @@ def calendrier() -> dict:
             matieres[m["cle"]] = {"cle": m["cle"], "nom": m.get("nom") or titre, "poids": float(m.get("poids") or 1),
                                   "heures_par_semaine": m.get("heures_par_semaine"), "controle": m.get("controle") or {},
                                   "cours": cours, "controles": controles}
-    valeur = {"examen": brut.get("examen") or ml.DATE_EXAMEN.isoformat(),
+    examen = brut.get("examen") or ml.DATE_EXAMEN.isoformat()
+    valeur = {"examen": examen, "fin_examen": brut.get("fin_examen") or examen,
               "revision_jours": int(brut.get("revision_jours_avant_examen") or 30),
               "vacances": brut.get("vacances") or [], "fin_des_cours": brut.get("fin_des_cours"),
               "matieres": matieres}
@@ -202,7 +203,8 @@ def valider(brut: dict, avant: Optional[dict] = None, jour: Optional[date] = Non
             controles.append({"matiere": m, "date": quand_c.isoformat(), "cours": cours,
                               "note_le": deja.get((m, quand_c.isoformat())) or quand})
     aujourd_hui = (jour or ml.jour_local(ml.maintenant_utc())).isoformat()
-    controles = sorted((c for c in controles if c["date"] >= aujourd_hui), key=lambda c: c["date"])[:CONTROLES_MAX]
+    examen = calendrier()["examen"]
+    controles = sorted((c for c in controles if aujourd_hui <= c["date"] < examen), key=lambda c: c["date"])[:CONTROLES_MAX]
     en_plus = list(avant.get("jours_en_plus") or [])
     if isinstance(brut.get("jours_en_plus"), list):     # des soirs précis en plus, pour préparer un contrôle
         en_plus = []
@@ -211,7 +213,7 @@ def valider(brut: dict, avant: Optional[dict] = None, jour: Optional[date] = Non
                 d = date.fromisoformat(str(x)[:10])
             except ValueError:
                 continue
-            if aujourd_hui <= d.isoformat() <= (date.fromisoformat(aujourd_hui) + timedelta(days=60)).isoformat():
+            if aujourd_hui <= d.isoformat() <= (date.fromisoformat(aujourd_hui) + timedelta(days=60)).isoformat() and d.isoformat() < examen:
                 en_plus.append(d.isoformat())
     en_plus = sorted({x for x in en_plus if x >= aujourd_hui})[:JOURS_EN_PLUS_MAX]
     return {"controles": controles, "jours_en_plus": en_plus,
@@ -370,12 +372,21 @@ def seances_du_jour(jour: date, regl: dict, cours_eleve: dict[str, dict], action
                     aujourd_hui: Optional[date] = None, plan: Optional[dict] = None) -> list[dict]:
     """Toutes les séances d'un jour, dans l'ordre de l'horaire. Un jour de préparation de contrôle peut en avoir
     plusieurs, et des séances plus longues que d'habitude ; un soir ordinaire en a une ; un jour sans cours, aucune."""
+    # (09/12/2026, l'utilisateur : « le calendrier dépasse la date de l'examen et reste dans des séances ») :
+    # le cours du soir s'arrête la veille du national ; le jour de l'examen et après, plus rien n'est prévu.
+    if apres_le_bac(jour):
+        return []
     if plan is None:
         plan = plan_controles(regl, cours_eleve, actions, aujourd_hui)
     if jour.isoformat() in plan["jours"]:
         return plan["jours"][jour.isoformat()]
     s = _seance_normale(jour, regl, cours_eleve, actions)
     return [s] if s else []
+
+
+def apres_le_bac(jour: date) -> bool:
+    """Le jour du national ou après : plus de cours du soir."""
+    return jour.isoformat() >= calendrier()["examen"]
 
 
 def seance(jour: date, regl: dict, cours_eleve: dict[str, dict], actions: Optional[list[dict]] = None,
@@ -718,6 +729,7 @@ def calendrier_du_mois(regl: dict, cours_eleve: dict, actions: list[dict], annee
         toutes = seances_du_jour(d, regl, cours_eleve, actions, jour, plan) if regl.get("regle") and d >= jour else []
         j = {"date": iso, "numero": d.day, "dans_le_mois": d.month == mois, "aujourd_hui": d == jour, "passe": d < jour,
              "travaille": iso in (travailles or set()),
+             "examen": cal["examen"] <= iso <= cal.get("fin_examen", cal["examen"]), "apres_le_bac": iso > cal.get("fin_examen", cal["examen"]),
              "vacances": vac, "controles": notes.get(iso) or [], "seance": None, "seances": []}
         proche = 0 <= (d - jour).days < JOURS_AVEC_TITRE
         for s in toutes:

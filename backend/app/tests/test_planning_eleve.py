@@ -251,3 +251,29 @@ def test_le_calendrier_du_mois_montre_seances_vacances_et_devoirs():
     # sans horaire choisi : pas de séance, mais vacances et devoirs restent visibles
     vide = pl.calendrier_du_mois(pl.reglages([]), {}, [], 2027, 1, jour)
     assert all(j["seance"] is None for j in vide["jours"]) and any(j["controles"] for j in vide["jours"])
+
+
+def test_aucune_seance_le_jour_du_bac_ni_apres(calendrier):
+    """09/12/2026, l'utilisateur : « le calendrier dépasse la date de l'examen et reste dans des séances »."""
+    veille = date(2027, 5, 31)                       # lundi : dernière séance, une révision
+    assert [s["genre"] for s in pl.seances_du_jour(veille, REGL, {}, [], veille)] == ["revision"]
+    for d in (date(2027, 6, 1), date(2027, 6, 2), date(2027, 6, 15), date(2027, 9, 6)):
+        assert pl.seances_du_jour(d, REGL, {}, [], veille) == []
+
+
+def test_un_controle_ou_un_soir_en_plus_apres_le_bac_n_est_pas_garde(calendrier):
+    r = pl.valider({"controles": [{"matiere": "svt", "date": "2027-06-10", "cours": []},
+                                   {"matiere": "svt", "date": "2027-05-20", "cours": []}],
+                    "jours_en_plus": ["2027-06-05", "2027-05-25"]}, REGL, date(2027, 5, 1))
+    assert [c["date"] for c in r["controles"]] == ["2027-05-20"]
+    assert r["jours_en_plus"] == ["2027-05-25"]
+
+
+def test_le_calendrier_de_juin_marque_le_bac_et_ne_prevoit_rien_apres(calendrier):
+    calendrier["fin_examen"] = "2027-06-03"
+    regl = {**REGL, "regle": True}
+    mois = pl.calendrier_du_mois(regl, {}, [], 2027, 6, date(2027, 5, 20))
+    par_date = {j["date"]: j for j in mois["jours"]}
+    assert [d for d, j in par_date.items() if j["examen"]] == ["2027-06-01", "2027-06-02", "2027-06-03"]
+    assert all(not j["seances"] for d, j in par_date.items() if d >= "2027-06-01")
+    assert par_date["2027-05-31"]["seances"] and par_date["2027-06-10"]["apres_le_bac"]

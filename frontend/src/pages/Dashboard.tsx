@@ -1,18 +1,15 @@
 /**
- * L'accueil de l'élève : une seule page, trois colonnes, sans défilement sur ordinateur (10/12/2026, l'utilisateur :
- * « mettre le tout dans une seule page sans défilement, en colonnes », avec un calendrier des cours et des cartes).
+ * L'accueil de l'élève, en trois blocs l'un sous l'autre ; la page défile verticalement (09/12/2026, l'utilisateur :
+ * « les afficher par bloc : premièrement le parcours, en dessous le calendrier, et enfin mes cours avec défilement
+ * vertical » — avant : trois colonnes sans défilement).
  *
- *   Maintenant  |        Le calendrier du mois        |  Mes cours
- *   ------------+-------------------------------------+------------------
- *   route du bac| chaque soir de cours, sa matière ;  | cartes avec leur
- *   prochaine   | vacances, devoirs surveillés ; le   | progression, les
- *   étape,      | réglage à la place de la grille     | derniers d'abord
- *   rappels     |                                     |
+ *   1. Mon parcours : la route du bac (l'élève qui marche vers le diplôme) | la prochaine étape, les rappels
+ *   2. Le calendrier du mois : les soirs de cours, les vacances, les devoirs, le bac ; le réglage
+ *   3. Mes cours : les cartes avec leur progression, les derniers d'abord, dans une zone qui défile
  *
  * Tout vient du profil unique (services/profilEleve.ts) et du planning (services/planning_eleve.py côté serveur).
  * Il n'y a plus de page « Mes progrès » (/progress renvoie ici) ni de portes vers les modes : elles sont dans le menu.
- * Téléphone : en portrait les colonnes s'empilent (maintenant, calendrier, cours) et la page défile ; en paysage,
- * « maintenant » et le calendrier sont côte à côte.
+ * Téléphone : tout s'empile dans le même ordre.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { lireProfil, type Profil } from '../services/profilEleve';
@@ -43,12 +40,11 @@ export default function Dashboard() {
   return (
     <MoalimShell>
       <StudentNavigation active="today" />
-      {/* ordinateur : la page tient dans l'écran (4rem = la barre du haut), chaque colonne défile seule si besoin */}
-      <main data-suivi="accueil"
-        className="mx-auto grid max-w-7xl gap-3 px-3 pb-24 pt-3 sm:px-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:pb-3 lg:h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)] lg:overflow-hidden">
-        <section data-suivi="maintenant" className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
-          {/* le salut, la route du bac (l'élève qui marche vers le diplôme) ; « Où j'en suis » est dans son détail */}
+      <main data-suivi="accueil" className="mx-auto flex max-w-5xl flex-col gap-4 px-3 pb-24 pt-3 sm:px-5 md:pb-6">
+        {/* 1. Mon parcours : la route du bac (« Où j'en suis » est dans son détail), et à côté ce qu'il faut faire */}
+        <section data-suivi="maintenant" className="grid items-start gap-3 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] [@media(max-height:480px)]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <RouteBac prenom={prenom} salut={salut} resume={resume} />
+          <div className="flex min-w-0 flex-col gap-3">
 
           {profil === undefined ? (
             <div className="h-40 animate-pulse rounded-2xl bg-white/[0.04]" />
@@ -64,13 +60,14 @@ export default function Dashboard() {
 
           {/* Les rappels espacés dus pour CET élève (badge, bannière à son heure) : un geste ouvre le rappel. */}
           <BanniereRappels />
+          </div>
         </section>
 
-        {profil ? <CalendrierDuSoir onChange={charger} /> : <div className="hidden sm:block" />}
+        {/* 2. Le calendrier du mois */}
+        {profil && <CalendrierDuSoir onChange={charger} />}
 
-        <div className="flex min-h-0 flex-col sm:col-span-2 lg:col-span-1">
-          {profil && <MesCours profil={profil} />}
-        </div>
+        {/* 3. Mes cours, dans une zone qui défile verticalement */}
+        {profil && <MesCours profil={profil} enBloc />}
       </main>
       <MobileBottomNav active="today" />
     </MoalimShell>

@@ -4,6 +4,8 @@
  * La colonne de droite de l'accueil : chaque carte porte la barre en trois couleurs (su, à consolider, à revoir), ce qui
  * est vu, et la dernière visite. Les notions à reprendre se lisent sur la carte du cours ; la toucher ouvre l'exercice
  * de la banque qui les travaille, sinon le cours.
+ * `enBloc` (09/12/2026, accueil en blocs) : toute la largeur, tous les cours en grille, dans une zone qui défile
+ * verticalement (plus de « Voir les autres »).
  */
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -20,7 +22,7 @@ function depuis(iso?: string | null): string {
   return jours <= 0 ? 'aujourd’hui' : jours === 1 ? 'hier' : jours < 30 ? `il y a ${jours} j` : `il y a ${Math.floor(jours / 30)} mois`;
 }
 
-export default function MesCours({ profil }: { profil: Profil }) {
+export default function MesCours({ profil, enBloc = false }: { profil: Profil; enBloc?: boolean }) {
   const navigate = useNavigate();
   const [tout, setTout] = useState(false);
 
@@ -33,8 +35,8 @@ export default function MesCours({ profil }: { profil: Profil }) {
     return m;
   }, [profil]);
 
-  const visibles = tout ? cours : cours.slice(0, D_ABORD);
-  const reste = cours.length - D_ABORD;
+  const visibles = tout || enBloc ? cours : cours.slice(0, D_ABORD);
+  const reste = enBloc ? 0 : cours.length - D_ABORD;
 
   return (
     <section data-suivi="cours" className="flex min-h-0 flex-col rounded-3xl border border-white/[0.07] bg-white/[0.035] p-3 sm:p-4">
@@ -42,7 +44,9 @@ export default function MesCours({ profil }: { profil: Profil }) {
       {cours.length === 0 ? (
         <p className="mt-2 text-[15px] leading-6 text-white/60">Tes cours apparaîtront ici dès que tu en auras commencé un.</p>
       ) : (
-        <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+        <div data-suivi="cours-defilement" className={enBloc
+          ? 'mt-3 grid max-h-[26rem] auto-rows-min gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3 [@media(max-height:480px)]:max-h-[15rem]'
+          : 'mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5'}>
           {visibles.map(([cle, c]) => (
             <Carte key={cle} c={c} exercice={exercices.get(cle)}
               onOuvrir={() => void ouvrirCours(navigate, cle, c.titre)}
@@ -58,7 +62,7 @@ export default function MesCours({ profil }: { profil: Profil }) {
           </button>
         )}
         <button type="button" onClick={() => navigate('/courses')}
-          className="flex-1 rounded-xl border border-white/10 px-3 py-2 text-[15px] font-bold text-cyan-300 hover:bg-white/10">Tous les cours</button>
+          className="flex-1 sm:flex-none rounded-xl border border-white/10 px-3 py-2 text-[15px] font-bold text-cyan-300 hover:bg-white/10">Tous les cours</button>
       </div>
     </section>
   );

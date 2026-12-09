@@ -18,6 +18,7 @@ type Preparation = { matiere: string; nom_matiere: string; date: string; soirs: 
 type Proposition = { type: 'manque' | 'seances_max' | 'heure' | 'jours_en_plus'; texte: string; valeur?: number; dates?: string[] };
 type Jour = {
   date: string; numero: number; dans_le_mois: boolean; aujourd_hui: boolean; passe: boolean; travaille: boolean; vacances: string | null;
+  examen?: boolean; apres_le_bac?: boolean;
   controles: { matiere: string; nom_matiere: string; genre: 'note' | 'prevu'; nom: string }[]; seance: SeanceJour | null; seances: SeanceJour[];
 };
 type Matiere = {
@@ -137,7 +138,7 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
                   aria-label={`${j.numero}${(j.seances || []).length ? `, ${parMatiere(j.seances).map((x) => `${x.nom}${x.n > 1 ? ` ${x.n} séances` : ''}`).join(', ')}` : ''}${j.passe && j.travaille ? ', fait' : ''}${devoir ? `, ${devoir.nom} de ${devoir.nom_matiere}` : ''}${j.vacances ? ', vacances' : ''}`}
                   className={`flex min-w-0 flex-col items-stretch rounded-lg border px-0.5 py-0.5 text-center transition
                     ${j.aujourd_hui ? 'border-cyan-300' : jour?.date === j.date ? 'border-white/40' : devoir ? 'border-rose-300/50' : 'border-transparent'}
-                    ${devoir ? 'bg-rose-400/15' : j.vacances ? 'bg-white/[0.06]' : ''} ${j.dans_le_mois ? '' : 'opacity-30'} ${j.passe && j.dans_le_mois ? 'opacity-70' : ''} hover:border-white/30`}>
+                    ${j.examen ? 'bg-amber-400/25 border-amber-300/60' : devoir ? 'bg-rose-400/15' : j.vacances ? 'bg-white/[0.06]' : ''} ${j.apres_le_bac ? 'opacity-40' : ''} ${j.dans_le_mois ? '' : 'opacity-30'} ${j.passe && j.dans_le_mois ? 'opacity-70' : ''} hover:border-white/30`}>
                   <span className={`text-[13px] font-bold leading-4 ${j.aujourd_hui ? 'text-cyan-200' : 'text-white/70'}`}>{j.numero}</span>
                   {parMatiere(j.seances || []).slice(0, 2).map((x) => (
                     <span key={x.matiere} className={`mt-0.5 truncate rounded px-0.5 text-[13px] font-bold leading-4 ${couleur(x.matiere)}`}>
@@ -146,6 +147,7 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
                     </span>
                   ))}
                   {j.passe && j.travaille && <span className="mt-0.5 truncate rounded bg-emerald-400/20 px-0.5 text-[13px] font-bold leading-4 text-emerald-100"><span className="hidden min-[420px]:inline">Fait</span><span className="min-[420px]:hidden" aria-hidden>✓</span></span>}
+                  {j.examen && <span className="truncate text-[13px] font-black leading-4 text-amber-200"><span className="hidden min-[420px]:inline">Bac</span><span className="min-[420px]:hidden" aria-hidden>★</span></span>}
                   {devoir && <span className="truncate text-[13px] font-bold leading-4 text-rose-200"><span className="hidden min-[420px]:inline">{j.controles.length > 1 ? `${j.controles.length} contrôles` : note ? 'Contrôle' : `Devoir ${court(devoir.nom_matiere)}`}</span><span className="min-[420px]:hidden" aria-hidden>!</span></span>}
                 </button>
               );
@@ -157,6 +159,7 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
             <span className="rounded bg-emerald-400/20 px-1.5 text-emerald-100">Fait</span>
             <span className="rounded bg-white/[0.08] px-1.5">Vacances</span>
             <span className="rounded bg-rose-400/20 px-1.5 text-rose-100">Devoir surveillé</span>
+            <span className="rounded bg-amber-400/25 px-1.5 text-amber-100">Bac</span>
           </p>
 
           <div data-suivi="jour" className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2 text-[15px] leading-5 text-white/75">
@@ -169,6 +172,8 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
                     : jour.passe ? (jour.travaille ? 'tu as travaillé ce jour-là.' : 'pas de travail ce jour-là.') : 'pas de cours.'}
                   {jour.controles.map((c) => <span key={c.matiere + c.genre} className="text-rose-200"> {c.genre === 'note' ? 'Contrôle' : `${c.nom} prévu`} de {c.nom_matiere}.</span>)}
                   {jour.vacances && <span className="text-white/50"> Vacances : un bon moment pour rattraper.</span>}
+                  {jour.examen && <span className="font-bold text-amber-200"> Examen national du baccalauréat : bonne chance !</span>}
+                  {jour.apres_le_bac && <span className="text-white/50"> Après le bac : plus de cours du soir.</span>}
                 </>
               ) : 'Touche un jour pour voir son cours.'}
             </p>
