@@ -1,3 +1,4 @@
+import { messageErreur } from '../utils/messageErreur';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -188,7 +189,7 @@ export default function Orientation() {
       const { data } = await simulateConcours(payload);
       setSim(data);
     } catch (e: any) {
-      setSimError(e?.response?.data?.detail || 'Erreur de calcul. Vérifie tes notes (0–20).');
+      setSimError(messageErreur(e, 'Erreur de calcul. Vérifie tes notes (0–20).'));
     } finally {
       setSimLoading(false);
     }

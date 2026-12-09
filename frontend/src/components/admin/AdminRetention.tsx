@@ -5,6 +5,7 @@
  * fois, à J+7 (7 à 29 jours après l'apprentissage) et à J+30 (30 jours et plus), par cours, par compétence et par
  * élève (`GET /admin/retention`, `backend/app/services/memoire_longue.py`). Réussir pendant le cours ne prouve rien.
  */
+import { messageErreur } from '../../utils/messageErreur';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { getAdminUsers, getRetention, type Retention, type TauxRetention } from '../../services/api';
@@ -43,7 +44,7 @@ export default function AdminRetention() {
       setData((await getRetention()).data);
       const u = (await getAdminUsers().catch(() => null))?.data?.users || [];
       setNoms(Object.fromEntries(u.map((x: { id: string; full_name?: string; username?: string }) => [String(x.id), x.full_name || x.username || ''])));
-    } catch (e: any) { setErreur(e?.response?.data?.detail || 'Lecture de la rétention impossible'); }
+    } catch (e: any) { setErreur(messageErreur(e, 'Lecture de la rétention impossible')); }
     finally { setChargement(false); }
   }, []);
   useEffect(() => { void charger(); }, [charger]);

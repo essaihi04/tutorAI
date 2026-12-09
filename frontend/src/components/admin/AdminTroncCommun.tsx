@@ -6,6 +6,7 @@
  * question). Ici : les chiffres clés, la note de chaque élève, la réussite par question, les erreurs les plus fréquentes,
  * le parcours dans les cours, puis le détail d'un élève. Les comptes de test et les doublons sont masqués par défaut.
  */
+import { messageErreur } from '../../utils/messageErreur';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, ChevronDown, ChevronRight, Download, AlertTriangle } from 'lucide-react';
 import { listTroncCommun, type EleveTroncCommun } from '../../services/api';
@@ -67,7 +68,7 @@ export default function AdminTroncCommun() {
   const charger = useCallback(async () => {
     setChargement(true); setErreur('');
     try { setEleves((await listTroncCommun()).data.eleves || []); }
-    catch (e: any) { setErreur(e?.response?.data?.detail || 'Lecture du suivi impossible'); }
+    catch (e: any) { setErreur(messageErreur(e, 'Lecture du suivi impossible')); }
     finally { setChargement(false); }
   }, []);
   useEffect(() => { void charger(); }, [charger]);

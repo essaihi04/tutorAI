@@ -1,3 +1,4 @@
+import FigureSure from '../session/FigureSure';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LiveBoard from '../session/LiveBoard';
@@ -601,6 +602,10 @@ function LecteurCours({
           se figeait hors plein écran, `startFocused` ayant été lu au montage. */}
       <div className="flex-1 min-h-0">
         {started && mode === 'concentration' && (
+          // Le bouton « Suite » vit dans la diapositive : si elle plante, le filet en offre un, sinon l'élève est bloqué.
+          <FigureSure nom="diapositive du cours" resetKey={current.slide.id} onFermer={goToNext}
+            libelleFermer={index >= flatSlides.length - 1 ? 'Terminer ✓' : 'Diapositive suivante →'}
+            message="Cette diapositive n'a pas pu s'afficher. Réessaie, ou passe à la suivante.">
           <CourseFocusStage
             slide={current.slide}
             language={language}
@@ -615,6 +620,7 @@ function LecteurCours({
             entete={enteteDuCahier(deck, current.slide.id)}
             enonce={enonceExamen}
           />
+          </FigureSure>
         )}
         {/* le clavier scientifique flottant, à droite (diapositives, cahier, retrouver, exercices, rappels) */}
         {started && mode === 'concentration' && <ClavierFlottant droite={tuteur3D ? COLONNE_TUTEUR : 0} bas={memoire.ecran ? 16 : 76} />}

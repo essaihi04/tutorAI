@@ -18,6 +18,10 @@ interface Props {
   onFermer?: () => void;
   /** rien à la place (ex. l'avatar : la séance continue simplement sans lui) */
   silencieux?: boolean;
+  /** la phrase affichée, quand ce n'est pas une figure de la séance (ex. une diapositive du cours) */
+  message?: string;
+  /** le libellé du second bouton (« Fermer » par défaut) */
+  libelleFermer?: string;
 }
 
 interface State {
@@ -48,7 +52,7 @@ export default class FigureSure extends Component<Props, State> {
       <div role="alert" className="w-full h-full min-h-[8rem] flex flex-col items-center justify-center gap-3 p-4 text-center"
         style={{ fontFamily: "'Patrick Hand', cursive" }}>
         <p className="text-lg text-amber-100" dir="rtl">ما قدرتش نبين هاد الرسم، ولكن نقدرو نكملو</p>
-        <p className="text-sm text-white/60">Cette figure n'a pas pu s'afficher. La séance continue : pose ta question.</p>
+        <p className="text-sm text-white/60">{this.props.message || "Cette figure n'a pas pu s'afficher. La séance continue : pose ta question."}</p>
         <div className="flex gap-2">
           <button type="button" onClick={() => this.setState({ erreur: null })}
             className="px-4 py-1.5 rounded-full text-sm text-white/85 border border-white/20 hover:bg-white/10 transition">
@@ -57,7 +61,7 @@ export default class FigureSure extends Component<Props, State> {
           {this.props.onFermer && (
             <button type="button" onClick={this.props.onFermer}
               className="px-4 py-1.5 rounded-full text-sm font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 transition">
-              Fermer
+              {this.props.libelleFermer || 'Fermer'}
             </button>
           )}
         </div>

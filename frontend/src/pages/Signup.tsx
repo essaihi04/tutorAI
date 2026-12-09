@@ -1,3 +1,4 @@
+import { messageErreur } from '../utils/messageErreur';
 import { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { registerStudent } from '../services/api';
@@ -62,7 +63,7 @@ export default function Signup() {
       setSuccess(true);
       setTimeout(() => navigate('/login'), 2000);
     } catch (err: any) {
-      setError(err.response?.data?.detail || "Erreur lors de l'inscription. Veuillez réessayer.");
+      setError(messageErreur(err, "Erreur lors de l'inscription. Veuillez réessayer."));
     } finally {
       setLoading(false);
     }
