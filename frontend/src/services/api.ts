@@ -77,6 +77,38 @@ export async function getFreshAccessToken(marginSeconds = 120): Promise<string> 
   return refreshAccessToken();
 }
 
+/**
+ * `fetch` pour l'élève connecté, avec un jeton valide (10 décembre 2026).
+ *
+ * Le lecteur de cours, les exercices et la voix appelaient `fetch` avec le jeton lu tel quel : au bout d'une heure il
+ * était périmé, et les réponses, le suivi des acquis et la voix échouaient en silence jusqu'au rechargement de la page.
+ * Ici le jeton est renouvelé avant l'appel s'il arrive à sa fin, et un refus 401 est rejoué une fois avec un jeton neuf.
+ *
+ * Sans compte (pages publiques qui partagent le lecteur), l'appel part tel quel : jamais de renvoi vers la connexion.
+ */
+export async function fetchEleve(url: string, init: RequestInit = {}): Promise<Response> {
+  const appeler = (jeton: string) => {
+    const entetes = new Headers(init.headers);
+    if (jeton) entetes.set('Authorization', `Bearer ${jeton}`);
+    return fetch(url, { ...init, headers: entetes });
+  };
+  let jeton = '';
+  let renouvelable = false;
+  try {
+    jeton = localStorage.getItem('token') || '';
+    renouvelable = Boolean(localStorage.getItem('refresh_token'));
+  } catch { /* stockage fermé : appel sans compte */ }
+  if (!jeton) return appeler('');
+  try { jeton = await getFreshAccessToken(); } catch { /* on tente avec le jeton qu'on a */ }
+  const reponse = await appeler(jeton);
+  if (reponse.status !== 401 || !renouvelable) return reponse;
+  try {
+    return await appeler(await refreshAccessToken());
+  } catch {
+    return reponse;
+  }
+}
+
 api.interceptors.response.use(
   (res) => res,
   async (error: AxiosError<any>) => {

@@ -1,3 +1,4 @@
+import { fetchEleve } from '../../services/api';
 import { useCallback, useRef, useState, type ChangeEvent } from 'react';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
 import { clavier, useChampClavier, useClavier, type CleSuggestions } from './ClavierFlottant';
@@ -15,9 +16,8 @@ import { BoutonTelephone, useChampTelephone } from './photoTelephone';
 /** Ce que l'OCR doit savoir pour bien lire : la diapositive, la question, le cours. */
 export type ContexteOcr = { deck_id?: string; title?: string; lead?: string; enonce?: string; matiere?: string; chapitre?: string };
 
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 async function poster<T>(chemin: string, corps: unknown): Promise<T> {
-  const r = await fetch(`/api/v1${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` }, body: JSON.stringify(corps) });
+  const r = await fetchEleve(`/api/v1${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
   if (!r.ok) {
     const detail = await r.json().then((d: { detail?: unknown }) => (typeof d?.detail === 'string' ? d.detail : '')).catch(() => '');
     throw new Error(detail || `${r.status}`);

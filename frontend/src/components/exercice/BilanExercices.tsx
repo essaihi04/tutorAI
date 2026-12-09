@@ -5,6 +5,7 @@
  *  - `/api/v1/exercices/progression` : exercices faits, réussis, note sur 20.
  * Un exercice fait au mode libre arrive ici comme un exercice fait dans la partie Exercices (mêmes résultats).
  */
+import { fetchEleve } from '../../services/api';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -15,10 +16,9 @@ type ActionExercice = {
 type Profil = { global: { competences_acquises: number; competences_total: number; pourcent_acquis: number }; a_faire: ActionExercice[] };
 type Progression = { global: { note20: number | null; exercices_faits: number; exercices_reussis: number; exercices_total: number } };
 
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 async function lire<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${jeton()}` } });
+    const r = await fetchEleve(url, { headers: {} });
     return r.ok ? (await r.json()) as T : null;
   } catch { return null; }
 }

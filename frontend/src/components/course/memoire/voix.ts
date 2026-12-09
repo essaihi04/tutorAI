@@ -1,3 +1,4 @@
+import { fetchEleve } from '../../../services/api';
 import { observeAvatarMedia } from '../../../services/avatarAudio';
 import { inscrireVoix } from '../voixUnique';
 import type { Demonstration, EnonceLu, ReactionPreparee } from '../types';
@@ -14,7 +15,6 @@ let courant: HTMLAudioElement | null = null;
 let desinscrire: (() => void) | null = null;
 /** Chaque nouvelle parole (ou `taire`) invalide celles qui se préparaient encore. */
 let tour = 0;
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 
 export function taire() { tour += 1; courant?.pause(); courant = null; desinscrire?.(); desinscrire = null; }
 
@@ -30,7 +30,7 @@ function lire(src: string): HTMLAudioElement {
 
 async function voixDe(parole: string): Promise<string | null> {
   try {
-    const r = await fetch('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+    const r = await fetchEleve('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: parole, language: 'mixed' }) });
     return r.ok ? URL.createObjectURL(await r.blob()) : null;
   } catch { return null; }

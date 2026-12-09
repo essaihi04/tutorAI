@@ -6,7 +6,7 @@ import CourseFocusStage from './CourseFocusStage';
 import { usePlaceTuteurCours } from '../session/AIAvatar';
 import { useMemoireDuCours } from './memoire/useMemoireDuCours';
 import { MINUTES_PAR_BLOC } from './memoire/CycleBloc';
-import { saveCourseProgress } from '../../services/api';
+import { saveCourseProgress, fetchEleve } from '../../services/api';
 import { slideVersScript } from './slideVersScript';
 import ClavierFlottant, { clavier, hauteurClavierTelephone, largeurClavier, useClavier } from './ClavierFlottant';
 import { matiereDuClavier } from './ClavierScientifique';
@@ -109,10 +109,8 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 
 /** Le rappel sauté (ou revu) part au suivi des acquis : hors score, gardé dans le trajet (skill `suivi-des-acquis`). */
 function noterRappel(deckId: string, slide: CourseSlide, type: 'rappel_saute' | 'rappel_revu') {
-  let jeton = '';
-  try { jeton = localStorage.getItem('token') || ''; } catch { /* sans jeton */ }
-  void fetch('/api/v1/course-player/acquis', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+  void fetchEleve('/api/v1/course-player/acquis', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       deck_id: deckId, slide_id: slide.id, slide_title: slide.title || '', cle: 'rappel', type, correct: null, tentative: 1,
       reponse: type === 'rappel_saute' ? `diagnostic réussi du premier coup : ${diagnosticsDuRappel(slide).join(', ')}`.slice(0, 500) : 'revu à la demande',
@@ -123,11 +121,9 @@ function noterRappel(deckId: string, slide: CourseSlide, type: 'rappel_saute' | 
 
 /** Statistiques de lecture (ouverture, temps par diapositive, lecture terminée) : la carte du cours et ses Détails. */
 function noterStats(deckId: string, type: 'ouverture' | 'temps' | 'terminaison', slideId = '', secondes = 0) {
-  let jeton = '';
-  try { jeton = localStorage.getItem('token') || ''; } catch { /* sans jeton */ }
-  void fetch('/api/v1/course-player/stats', {
+  void fetchEleve('/api/v1/course-player/stats', {
     method: 'POST', keepalive: true,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ deck_id: deckId, type, slide_id: slideId, secondes: Math.round(secondes) }),
   }).catch(() => { /* les statistiques ne doivent jamais gêner l'élève */ });
 }

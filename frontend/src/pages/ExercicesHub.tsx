@@ -4,6 +4,7 @@
  * Puis des filtres (matière, cours, difficulté, statut, recherche) et des cartes animées : miniature de la figure,
  * difficulté, barre de progression et note de chaque exercice.
  */
+import { fetchEleve } from '../services/api';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MoalimShell from '../components/MoalimShell';
@@ -50,7 +51,6 @@ const PAGE = 12;
 const CLE_FILTRES = 'moalim:exercices:filtres';
 
 const couleurNote = (p: number | null | undefined) => p == null ? '#94a3b8' : p >= 0.75 ? '#10b981' : p >= 0.5 ? '#f59e0b' : '#f43f5e';
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 
 /** Anneau de progression, rempli en douceur à l'apparition. */
 function Anneau({ p, taille = 64, epais = 7, children }: { p: number | null | undefined; taille?: number; epais?: number; children?: React.ReactNode }) {
@@ -92,7 +92,7 @@ export default function ExercicesHub() {
 
   useEffect(() => {
     fetch('/media/exercices/index.json').then(r => r.json()).then((d: { exercices: FicheIndex[] }) => setFiches(d.exercices)).catch(() => setFiches([]));
-    fetch('/api/v1/exercices/progression', { headers: { Authorization: `Bearer ${jeton()}` } })
+    fetchEleve('/api/v1/exercices/progression', { headers: {} })
       .then(r => r.ok ? r.json() : null).then(setProg).catch(() => setProg(null));
   }, []);
   useEffect(() => {

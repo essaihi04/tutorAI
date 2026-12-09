@@ -1,3 +1,4 @@
+import { fetchEleve } from '../../../services/api';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CourseDeck } from '../types';
 import type { BlocCours } from '../memoire/api';
@@ -47,10 +48,8 @@ function melanger<T>(xs: T[], graine: string): T[] {
 }
 
 function noterTrou(deckId: string, t: Trou, correct: boolean, reponse: string) {
-  let jeton = '';
-  try { jeton = localStorage.getItem('token') || ''; } catch { /* sans jeton */ }
-  void fetch('/api/v1/course-player/acquis', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton}` },
+  void fetchEleve('/api/v1/course-player/acquis', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ deck_id: deckId, slide_id: t.slideId, cle: `resume:${t.cle}`, type: 'resume', correct, tentative: 1,
       enonce: t.ligne.slice(0, 500), reponse: reponse.slice(0, 500), methodes: {} }),
   }).catch(() => { /* le suivi ne doit jamais gêner l'élève */ });
