@@ -186,12 +186,10 @@ async def evaluate_answer(
     if "score" in result:
         try:
             from app.services import examen_au_suivi, suivi_acquis
-            for ev in examen_au_suivi.evenements(exam_service.get_exam(data.exam_id), data.question_index,
-                                                 float(result.get("score") or 0), float(result.get("points_max") or 0),
-                                                 data.exam_id):
-                suivi_acquis.enregistrer(str(student["id"]), ev)
-        except Exception:  # noqa: BLE001 — la correction est rendue même si le suivi échoue
-            pass
+            examen_au_suivi.noter(str(student["id"]), exam_service.get_exam(data.exam_id), data.question_index,
+                                  float(result.get("score") or 0), float(result.get("points_max") or 0), data.exam_id)
+        except Exception as e:  # noqa: BLE001 — la correction est rendue même si le suivi échoue
+            print(f"[Suivi] question d'examen non notée au dossier : {e}")
 
     return result
 

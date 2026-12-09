@@ -62,3 +62,19 @@ def evenements(exam: Optional[dict], question_index: int, score: float, points_m
                 "enonce": str(q.get("content") or "")[:300], "reponse": "", "correct": resultat == "juste", "tentative": 1,
                 "exam_id": exam_id})
     return out
+
+
+def noter(student_id: str, exam: Optional[dict], question_index: int, score: float, points_max: float,
+          exam_id: str = "") -> list[dict]:
+    """Écrit la question corrigée au dossier de l'élève (page d'entraînement ET épreuve réelle : une seule voie).
+
+    (09/12/2026) Le numéro de l'essai est compté dans le dossier : une question ratée puis réussie vaut « juste au
+    2e essai » (0,5), plus « juste du premier coup » — tous les essais portaient `tentative: 1`."""
+    from app.services import suivi_acquis
+    evs = evenements(exam, question_index, score, points_max, exam_id)
+    reponses = [e for e in evs if e.get("slide_id")]
+    if reponses:
+        deja = suivi_acquis.lire(student_id, reponses[0]["deck_id"])
+        for e in reponses:
+            e["tentative"] = 1 + sum(1 for x in deja if x.get("slide_id") == e["slide_id"] and x.get("correct") is not None)
+    return [suivi_acquis.enregistrer(student_id, e) for e in evs]

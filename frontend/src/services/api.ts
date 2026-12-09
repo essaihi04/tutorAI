@@ -254,7 +254,6 @@ export const startSession = (lessonId: string, isReview = false) =>
   api.post('/sessions/start', { lesson_id: lessonId, is_review: isReview });
 export const endSession = (sessionId: string) =>
   api.post('/sessions/end', { session_id: sessionId });
-export const getProfile = () => api.get('/sessions/profile');
 
 // Coaching Mode
 export const startDiagnostic = (subjectId: string, variationSeed?: string) =>
@@ -286,11 +285,6 @@ export const completeSession = (sessionId: string) =>
   api.post('/coaching/complete-session', { session_id: sessionId });
 export const getProgress = () => api.get('/coaching/progress');
 export const getExamCountdown = () => api.get('/coaching/exam-countdown');
-export const getDiagnosticHistory = () => api.get('/coaching/diagnostic-history');
-export const getProficiency = () => api.get('/coaching/proficiency');
-export const getAdaptiveNext = () => api.get('/coaching/adaptive-next');
-export const adaptPlan = () => api.post('/coaching/adapt-plan');
-export const getCoachingContext = () => api.get('/coaching/coaching-context');
 
 // BAC Diagnostic (public — no auth required)
 export const getBacDiagnosticQuestions = () => api.get('/coaching/bac-diagnostic/questions');
@@ -309,10 +303,6 @@ export const saveSessionSummary = (lessonId: string, summary: string) =>
 // Libre Mode
 export const startLibreSession = (title?: string) =>
   api.post('/libre/start', { title });
-export const getLibreHistory = (limit = 20) =>
-  api.get('/libre/history', { params: { limit } });
-export const getLibreConversation = (conversationId: string) =>
-  api.get(`/libre/conversation/${conversationId}`);
 export const endLibreSession = (conversationId: string, totalMessages?: number) =>
   api.post(`/libre/end/${conversationId}`, totalMessages === undefined ? {} : { total_messages: totalMessages });
 /**

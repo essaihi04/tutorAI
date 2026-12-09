@@ -2316,6 +2316,17 @@ X/{question.get('points', '?')}
             if not attempt_id:
                 attempt_id = str(uuid.uuid4())
 
+        # (09/12/2026) L'épreuve réelle entre au dossier de l'élève par la même voie que l'entraînement : les questions
+        # sont FAITES pour le mode libre, et les compétences câblées bougent (avant : seule la page d'entraînement).
+        try:
+            from app.services import examen_au_suivi
+            for q_idx_str, q_score in scores.items():
+                q_idx = int(q_idx_str)
+                examen_au_suivi.noter(str(student_id), exam, q_idx, float(q_score or 0),
+                                      float(exam["questions"][q_idx].get("points", 0) or 0), exam_id)
+        except Exception as e:  # noqa: BLE001 — la note est rendue même si le suivi échoue
+            print(f"[Suivi] épreuve non notée au dossier : {e}")
+
         # ── Feed proficiency agent with every answer (batched — single recompute) ──
         try:
             from app.services.student_proficiency_service import proficiency_service

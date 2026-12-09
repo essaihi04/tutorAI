@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, FlaskConical, Home, MessageCircle, PencilLine } from 'lucide-react';
+import { BookOpen, FileCheck2, FlaskConical, Home, MessageCircle, PencilLine } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { StudentNavKey } from './StudentNavigation';
 
@@ -8,7 +8,7 @@ const ITEMS = [
   { key: 'exercices' as const, icon: PencilLine, label: 'Exercices', path: '/exercices' },
   { key: 'labo' as const, icon: FlaskConical, label: 'Labo', path: '/laboratoire' },
   { key: 'tutor' as const, icon: MessageCircle, label: 'Mon tuteur', path: '/tutor' },
-  { key: 'progress' as const, icon: BarChart3, label: 'Mes progrès', path: '/progress' },
+  { key: 'exam' as const, icon: FileCheck2, label: 'Examens', path: '/exam' },
 ];
 
 export default function MobileBottomNav({ active }: { active: StudentNavKey }) {

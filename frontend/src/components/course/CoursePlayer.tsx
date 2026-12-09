@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LiveBoard from '../session/LiveBoard';
 import CourseFocusStage from './CourseFocusStage';
@@ -70,6 +71,8 @@ interface CoursePlayerProps {
   onSimulationUpdate?: (state: any) => void;
   onComplete?: () => void;
   onRestart?: () => void;
+  /** (09/12/2026) Ce que la page propose à la fin du cours : la prochaine étape de l'élève (son profil). */
+  suiteFinDeCours?: ReactNode;
   /**
    * `concentration` : l'écrit est fermé (titre et sous-titre seuls), l'image ou la
    * simulation au centre, le tuteur 3D montre au rythme de la voix (`CourseFocusStage`).
@@ -150,6 +153,7 @@ function LecteurCours({
   sansCahierDeBloc = false,
   onChangerParcours,
   onOuvrirResume,
+  suiteFinDeCours,
 }: CoursePlayerProps & OptionsParcours) {
   const { colonne: COLONNE_TUTEUR } = usePlaceTuteurCours();   // plus étroite en paysage, aucune sur téléphone tenu droit
   const flatSlides = useMemo<FlatSlide[]>(() =>
@@ -684,7 +688,8 @@ function LecteurCours({
           <div className="w-full max-w-lg rounded-3xl border border-emerald-400/25 bg-[#0d1c29] p-6 text-center shadow-2xl shadow-emerald-500/10">
             <div className="text-5xl">🎉</div>
             <h2 className="mt-4 text-2xl font-semibold text-emerald-100">Cours terminé</h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/60">Ta réussite reste enregistrée. Tu peux recommencer immédiatement pour consolider les schémas, les questions et les simulations.</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-white/60">Tes réponses sont gardées dans tes progrès.</p>
+            {suiteFinDeCours && <div className="mt-4">{suiteFinDeCours}</div>}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {onOuvrirResume && <button onClick={onOuvrirResume} className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-3 text-sm font-semibold text-white">✍️ Mon résumé à compléter</button>}
               {onChangerParcours && <button onClick={onChangerParcours} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm">{parcours === 'revision' ? '📘 Cours complet' : '⚡ Révision'}</button>}

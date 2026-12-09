@@ -980,6 +980,50 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
   absent ; aucun exercice pour `svt_ch1_reference_consommation_mo`.
 - J13 : clés page des examens / mode libre concordantes sur 2 161 questions de 66 sujets.
 - Pas vérifiés : J4, J10, J11 (vraie séance), J14 (pas de pytest sur le VPS).
+## 3 septdecies. Point du 9 décembre 2026 (après-midi) — le suivi de l'élève, une seule source, un seul écran
+
+Branche locale **`suivi-eleve`** (worktree `<scratchpad 798253606959>/wt`, partie de `a62002fe`). **Ni poussée ni
+déployée** : à pousser et déployer avec l'accord de l'utilisateur.
+
+### A. Ce que l'audit a trouvé (serveur + écrans)
+- L'accueil et « Mes progrès » lisaient l'ancien plan d'étude, l'ancien diagnostic et l'historique du chat : un cours
+  suivi, une séance libre ou un exercice de la banque n'y changeaient rien. Quatre moteurs de « quoi faire » (ancien
+  plan, profil, accueil du mode libre, `adaptive-next` mort), deux « moyennes » différentes sur le même écran.
+- Un clic « J'ai compris » valait une bonne réponse du premier coup ; une erreur ancienne bloquait la compétence à
+  « partiel » pour toujours ; à l'examen, raté puis réussi valait « juste du premier coup » ; l'épreuve réelle
+  (`/exam/submit`) n'entrait pas au dossier ; un nouvel élève voyait « 0/20 » et était envoyé vers un diagnostic.
+
+### B. Ce qui a changé
+- **Règles de statut** (`suivi_acquis.bilan`) : les raccourcis « compris / pas compris » sortent du score (un « pas
+  compris » plus récent que la dernière réponse plafonne à « partiel », sans compter une 2e erreur) ; une lacune se
+  **regagne** : 2 questions nouvelles justes du premier coup un AUTRE jour (`REUSSITES_POUR_REGAGNER`) — le même jour,
+  la règle du 15 novembre tient.
+- **Examens** : `examen_au_suivi.noter` (une seule voie pour l'entraînement et l'épreuve réelle), essais numérotés.
+- **Profil unique** (`profil_eleve.profil`) : `resume` (notions sues / à consolider / à revoir, note sur 20 seulement
+  à partir de 3 notions évaluées ou d'un exercice), rappels dus en tête de `a_faire`, `prochaine_etape` et `etapes`
+  dits à l'élève (titre, phrase, bouton).
+- **Écrans** : `services/profilEleve.ts`, `components/suivi/` (ProchaineEtape, ResumeSuivi, DetailSuivi). L'accueil
+  porte tout le suivi (prochaine étape → où j'en suis → à reprendre → mes cours → 4 portes). **« Mes progrès » est
+  fondue dans l'accueil** (demande de l'utilisateur : « la même chose »), `/progress` renvoie à l'accueil, l'onglet
+  devient « Examens ». « Et maintenant » à la fin d'un cours, d'une séance libre, d'un exercice, d'un examen.
+- Retirés : `pages/Progress.tsx`, `pages/TutorHub.tsx`, `LearningSession.tsx.backup`, 8 appels morts de `api.ts`.
+
+### C. Outils de contrôle (à relancer après tout changement du suivi)
+- `python scripts/scenarios_suivi.py [sortie.json]` : 12 élèves types (nouveau, cours réussi, lacunes, lacune regagnée,
+  même jour, « compris » seul, « pas compris », exercice raté, retour du mode libre…), sans modèle ni voix ; code de
+  sortie 1 si un scénario n'est pas conforme. Test : `app/tests/test_scenarios_suivi.py`.
+- Écran `/dev/suivi` (dev) : le vrai accueil avec le profil de chaque scénario
+  (`frontend/src/dev/suivi_scenarios.json`, à régénérer par le script ; ignoré par git : `git add -f`).
+
+### D. Ce qui reste (pas fait)
+- Jamais joué avec un vrai compte sur la prod (pas de mot de passe saisi par Claude) : à essayer après déploiement.
+- Minutes : le temps du mode libre, des exercices et des examens n'est pas compté (`seance_fin` sans durée).
+- L'ancien parcours reste en place sans lien depuis l'accueil : `/coaching/diagnostic`, `/coaching/plan`, `/mock-exam`,
+  l'écriture du chat par mots-clés dans `student_answer_history` (`session_handler.py`), les endpoints et tables morts
+  listés par l'audit (`/coaching/progress`, `/proficiency`, `adaptive-next`, `spaced_repetition.py`,
+  `boite_erreurs.py`, `exercise_attempts`…). À supprimer avec accord.
+- `CourseLibrary` calcule encore son « % compétences acquises » sur tout le catalogue ; `/exercices/progression`
+  garde sa propre formule ; le mode classe n'entre pas au suivi ; `/acquis` sans le filtre `_compte`.
 
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**

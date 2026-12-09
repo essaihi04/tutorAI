@@ -25,6 +25,7 @@ import {
   type SeanceLibrePassee,
 } from '../services/api';
 import { speechService } from '../services/speechService';
+import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import { voiceFloor } from '../services/voiceFloor';
 import { voixEnCours } from '../services/voixEnCours';
 import { etape as etapeCarte, type AttenteCarte } from '../services/carteAuBonMoment';
@@ -3026,6 +3027,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
             )}
             <p className="mt-4 text-base text-sky-100">💡 {bilan.conseil}</p>
+            {/* 09/12/2026 : la suite, tirée du profil (les réponses de cette séance y sont déjà) */}
+            <div className="mt-4"><ProchaineEtape compact titre="La prochaine fois" /></div>
             <div className="mt-5 flex justify-center">
               <button type="button" autoFocus onClick={() => { void quitterSeance(); }}
                 className="px-5 py-2 rounded-xl text-sm font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 transition">
@@ -3716,6 +3719,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   mode={courseDeck.mode === 'concentration' ? 'concentration' : 'tableau'}
                   tuteur3D={courseDeck.mode === 'concentration'}
                   onRestart={() => setLessonCompleted(false)}
+                  suiteFinDeCours={<ProchaineEtape compact titre="Et maintenant" pasCeCours={courseDeck.stable_id || courseDeck.id} />}
                 />
                 </FigureSure>
               </div>
