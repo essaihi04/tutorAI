@@ -8,7 +8,6 @@ import PageSure from './components/PageSure';
 // ── Eagerly loaded (landing / auth — needed on first paint) ──
 import Landing from './pages/Landing';
 import Login from './pages/Login';
-import Signup from './pages/Signup';
 import RegisterInterest from './pages/RegisterInterest';
 
 // ── Lazy-loaded (code-split into separate chunks) ──
@@ -100,7 +99,8 @@ export default function App() {
           {/* aperçu d'un visuel de la banque du mode libre, sans connexion (page de vérification) */}
           <Route path="/apercu-banque" element={<ApercuBanque />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+          {/* Les comptes sont créés par l'administration : l'ancienne page de création directe mène à la demande. */}
+          <Route path="/signup" element={<Navigate to="/inscription" replace />} />
           <Route path="/inscription" element={<RegisterInterest />} />
           {/* orientation masquée (config/vitrine.ts) : l'adresse ramène à l'accueil */}
           <Route path="/orientation" element={AFFICHER_ORIENTATION ? <Orientation /> : <Navigate to="/" replace />} />

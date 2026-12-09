@@ -151,13 +151,6 @@ api.interceptors.response.use(
 );
 
 // Auth
-export const registerStudent = (data: {
-  username: string;
-  email: string;
-  password: string;
-  full_name: string;
-  preferred_language: string;
-}) => api.post('/auth/register', data);
 
 export const loginStudent = (data: { email: string; password: string }) =>
   api.post('/auth/login', data);
