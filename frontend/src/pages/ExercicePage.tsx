@@ -10,6 +10,7 @@
  *  - « 📱 Avec mon téléphone » et « 📷 Toute ma feuille » (27/11/2026, comme l'évaluation du Tronc Commun) : le téléphone
  *    suit la question du PC ; une seule photo de la feuille, découpée question par question, et chaque question corrigée.
  */
+import { fetchEleve } from '../services/api';
 import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -47,8 +48,8 @@ function jouer(url?: string) {
 
 const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 async function corrigerParLeTuteur(titre: string, contexte: string, q: QuestionExercice, reponse: string, tentative: number, matiere: string) {
-  const r = await fetch('/api/v1/course-player/answer-reaction', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+  const r = await fetchEleve('/api/v1/course-player/answer-reaction', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ diapo: { title: titre, speech: contexte }, question: { type: 'open', enonce: q.texte, attendu: q.reponse.attendu, matiere, bareme: pointsDe(q),
       elements: q.correction.lignes.map(l => l.texte) }, reponse, tentative, verdict: null }),
   });
@@ -134,7 +135,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   useEffect(() => {
     if (!ex || !jeton()) return;
     let annule = false;
-    fetch(`/api/v1/exercices/reponses/${encodeURIComponent(ex.id)}`, { headers: { Authorization: `Bearer ${jeton()}` } })
+    fetchEleve(`/api/v1/exercices/reponses/${encodeURIComponent(ex.id)}`, { headers: {} })
       .then(r => (r.ok ? r.json() : null))
       .then((d: { reponses?: Record<string, { tentative?: number; note?: number; juste?: boolean | null; partiel?: boolean; reponse?: string; retour?: string }> } | null) => {
         if (annule || !d?.reponses) return;
@@ -224,8 +225,8 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
         const sig = `${e.essais}|${e.juste}|${note}`;
         if (envoyes.current[`${m}:${x.id}`] === sig) continue;
         envoyes.current[`${m}:${x.id}`] = sig;
-        void fetch('/api/v1/exercices/resultat', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+        void fetchEleve('/api/v1/exercices/resultat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ exercice_id: ex.id, cours: ex.cours, matiere: ex.matiere, niveau: ex.niveau, mode: m, question_id: x.id,
             tentative: Math.max(1, e.essais), note, sur, juste: e.juste, partiel: !!e.partiel, aides: aides[`${m}:${x.id}`] || 0,
             explication: vues.explications > 0, facile: vues.faciles > 0,
@@ -587,8 +588,8 @@ function ToutLaFeuille({ ex, enonce, texteLu, etatDe, corriger, onFermer, onVoir
       setMini(await reduireImage(f, 480, 0.6));
       let img = await reduireImage(f, 1600, 0.82);
       if (octets(img) > 2_500_000) img = await reduireImage(f, 1200, 0.7);
-      const r = await fetch('/api/v1/course-player/ocr-reponse', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+      const r = await fetchEleve('/api/v1/course-player/ocr-reponse', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_b64: img, image_mime: 'image/jpeg', title: ex.titre, matiere: ex.matiere, chapitre: ex.chapitre || '',
           enonce: `Toutes les questions de l'exercice, chaque réponse commence par son numéro : ${questionsDe(enonce)}`.slice(0, 1500),
           vocabulaire: motsDeLExercice(enonce) }),

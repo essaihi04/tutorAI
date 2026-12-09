@@ -1,3 +1,4 @@
+import { fetchEleve } from '../../services/api';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { insererAuCurseur, Touches, type MatiereClavier } from './ClavierScientifique';
 
@@ -88,7 +89,6 @@ export function useChampClavier(ref: RefObject<Champ | null>, valeur: string, po
 }
 
 // ── Suggestions : préparées dans le cours, sinon le serveur ; gardées dans le navigateur ──
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 type Sugg = { aides: string[]; pieges: string[] };
 const enCours = new Map<string, Promise<Sugg>>();
 
@@ -102,8 +102,8 @@ async function chercherSuggestions(s: CleSuggestions, matiere: MatiereClavier): 
   try { const x = localStorage.getItem(cle); if (x) return JSON.parse(x) as Sugg; } catch { /* sans mémoire locale */ }
   if (!enCours.has(cle)) {
     enCours.set(cle, (async () => {
-      const r = await fetch('/api/v1/course-player/clavier-suggestions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+      const r = await fetchEleve('/api/v1/course-player/clavier-suggestions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ deck_id: s.deck_id, slide_id: s.slide_id, cle: s.cle, enonce: (s.enonce || '').slice(0, 800), matiere }),
       });
       if (!r.ok) throw new Error(String(r.status));

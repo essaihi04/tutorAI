@@ -1,3 +1,4 @@
+import { fetchEleve } from '../../services/api';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import AIAvatar, { usePlaceTuteurCours, type LabControlCommand } from '../session/AIAvatar';
 import { observeAvatarMedia } from '../../services/avatarAudio';
@@ -389,14 +390,13 @@ async function clipExiste(url: string): Promise<boolean> {
   } catch { return false; }
 }
 
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 /** Le bilan des acquis de l'élève sur ce cours (GET /course-player/acquis/{deck}), tel que le serveur le rend. */
 type Bilan = {
   competences: { id: string; label: string; dit?: string; statut: string }[];
   lacunes: { id: string; label: string; dit?: string; statut: string; reprendre_avec: string[] }[];
 };
 async function lireApi<T>(chemin: string): Promise<T> {
-  const r = await fetch(`/api/v1${chemin}`, { headers: { Authorization: `Bearer ${jeton()}` } });
+  const r = await fetchEleve(`/api/v1${chemin}`, { headers: {} });
   if (!r.ok) throw new Error(`${r.status}`);
   return r.json() as Promise<T>;
 }
@@ -410,7 +410,7 @@ function phraseDesLacunes(b: Bilan): string {
   return `شوف، باقي ليك شي حاجة باش تراجع: ${noms}. ماشي مشكل، غادي نعاودوها معا بعضياتنا فle mode libre، ب ${avec}، حتى تولي عندك مكتسبة.`;
 }
 async function appelerApi<T>(chemin: string, corps: unknown): Promise<T> {
-  const r = await fetch(`/api/v1${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` }, body: JSON.stringify(corps) });
+  const r = await fetchEleve(`/api/v1${chemin}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
   if (!r.ok) {
     // Le serveur dit pourquoi (micro qui se prépare, trop de demandes…) : c'est ce que l'élève lit.
     const detail = await r.json().then((d: { detail?: unknown }) => (typeof d?.detail === 'string' ? d.detail : '')).catch(() => '');
@@ -862,7 +862,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   const preparerVoix = useCallback(async (texte: string): Promise<string | null> => {
     if (!texte.trim()) return null;
     try {
-      const r = await fetch('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+      const r = await fetchEleve('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: texte, language: 'mixed' }) });
       return r.ok ? URL.createObjectURL(await r.blob()) : null;
     } catch { return null; }

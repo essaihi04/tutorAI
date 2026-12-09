@@ -6,6 +6,7 @@
  * Format des cours : skill `cours-concentration`, section « Memory and rhythm » → « Data ».
  */
 
+import { fetchEleve } from '../../../services/api';
 import type { CourseDeck, EnonceLu, ReactionPreparee } from '../types';
 import type { FigureCahierData } from '../FigureCahier';
 
@@ -88,11 +89,10 @@ export interface EvenementMemoire {
   passee?: boolean;
 }
 
-const jeton = () => { try { return localStorage.getItem('token') || ''; } catch { return ''; } };
 
 async function appel<T>(chemin: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(`/api/v1/course-player/memoire${chemin}`, {
-    ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}`, ...(init?.headers || {}) },
+  const r = await fetchEleve(`/api/v1/course-player/memoire${chemin}`, {
+    ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
   });
   if (!r.ok) throw new Error(`${r.status}`);
   return r.json() as Promise<T>;
@@ -112,8 +112,8 @@ export function noter(e: EvenementMemoire): Promise<{ ok: boolean; marche?: numb
 /** Une réponse libre jugée en direct (DeepSeek, `/course-player/answer-reaction`), comme les réponses libres du cours. */
 export async function jugerReponseLibre(q: QuestionMemoire, reponse: string, tentative: number, titre = ''):
   Promise<{ correct: boolean | null; parole: string; ecrit: string }> {
-  const r = await fetch('/api/v1/course-player/answer-reaction', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jeton()}` },
+  const r = await fetchEleve('/api/v1/course-player/answer-reaction', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ diapo: { title: titre, speech: '' }, question: { type: 'directe', enonce: q.prompt, attendu: q.attendu || '' }, reponse, tentative, verdict: null }),
   });
   if (!r.ok) throw new Error(`${r.status}`);

@@ -1,3 +1,4 @@
+import { fetchEleve } from './api';
 import { observeAvatarMedia } from './avatarAudio';
 /**
  * Voix du tableau en direct — NOTRE modèle vocal, jamais celui du navigateur.
@@ -111,9 +112,9 @@ class BoardVoiceService {
         const couperCourt = window.setTimeout(() => minuteur.abort(), REQUETE_MAX_MS);
         let resp: Response;
         try {
-          resp = await fetch('/api/v1/tts/speak', {
+          resp = await fetchEleve('/api/v1/tts/speak', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, language: lang }),
             signal: minuteur.signal,
           });
