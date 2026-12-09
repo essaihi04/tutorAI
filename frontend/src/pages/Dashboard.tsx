@@ -3,7 +3,7 @@
  * « les afficher par bloc : premièrement le parcours, en dessous le calendrier, et enfin mes cours avec défilement
  * vertical » — avant : trois colonnes sans défilement).
  *
- *   1. Mon parcours : la route du bac (l'élève qui marche vers le diplôme) | la prochaine étape, les rappels
+ *   1. Mon parcours : la route du bac (l'élève qui marche vers le diplôme), les rappels dessous | la prochaine étape
  *   2. Le calendrier du mois : les soirs de cours, les vacances, les devoirs, le bac ; le réglage
  *   3. Mes cours : les cartes avec leur progression, les derniers d'abord, dans une zone qui défile
  *
@@ -43,7 +43,12 @@ export default function Dashboard() {
       <main data-suivi="accueil" className="mx-auto flex max-w-5xl flex-col gap-4 px-3 pb-24 pt-3 sm:px-5 md:pb-6">
         {/* 1. Mon parcours : la route du bac (« Où j'en suis » est dans son détail), et à côté ce qu'il faut faire */}
         <section data-suivi="maintenant" className="grid items-start gap-3 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] [@media(max-height:480px)]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <RouteBac prenom={prenom} salut={salut} resume={resume} />
+          {/* à gauche : la route, et juste dessous les rappels dus (ils occupent l'espace laissé sous la route) */}
+          <div className="flex min-w-0 flex-col gap-3">
+            <RouteBac prenom={prenom} salut={salut} resume={resume} />
+            {/* Les rappels espacés dus pour CET élève (badge, bannière à son heure) : un geste ouvre le rappel. */}
+            <BanniereRappels />
+          </div>
           <div className="flex min-w-0 flex-col gap-3">
 
           {profil === undefined ? (
@@ -58,8 +63,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Les rappels espacés dus pour CET élève (badge, bannière à son heure) : un geste ouvre le rappel. */}
-          <BanniereRappels />
           </div>
         </section>
 

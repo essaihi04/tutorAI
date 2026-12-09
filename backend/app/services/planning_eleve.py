@@ -121,7 +121,7 @@ def _note_proche(regl: dict, matiere: str, quand: date, ecart: int = 10) -> bool
                for c in regl.get("controles") or [])
 
 
-def controles_prevus(regl: dict, jour: date, horizon: int = 21) -> list[dict]:
+def controles_prevus(regl: dict, jour: date, horizon: int | None = 21) -> list[dict]:
     """Les devoirs surveillés que le calendrier officiel prévoit dans les `horizon` jours, pas encore notés par l'élève :
     l'écran les propose (« ton devoir n° 2 de physique-chimie approche : on le prépare ? »). La date est celle de la
     classe type, recalée si l'élève a dit où en est sa classe ; c'est lui qui confirme la vraie date."""
@@ -138,12 +138,27 @@ def controles_prevus(regl: dict, jour: date, horizon: int = 21) -> list[dict]:
                 reste = sum((date.fromisoformat(x["fin"]) - date.fromisoformat(x["debut"])).days + 1
                             for x in m["cours"][p: max(rangs) + 1])
                 quand = jour + timedelta(days=reste)
-            if 0 <= (quand - jour).days <= horizon and not _note_proche(regl, cle, quand) \
+            if 0 <= (quand - jour).days <= (horizon if horizon is not None else 10_000) and not _note_proche(regl, cle, quand) \
                     and (cle, tuple(sorted(c["cours"]))) not in notes:
                 out.append({"matiere": cle, "nom_matiere": m["nom"], "nom": c["nom"], "date": quand.isoformat(),
                             "cours": c["cours"], "titres": [x["titre"] for x in m["cours"] if x["id"] in c["cours"]],
                             "duree_minutes": (m.get("controle") or {}).get("duree_minutes")})
             break                                          # un seul par matière : le prochain
+    return sorted(out, key=lambda c: c["date"])
+
+
+def prochains_controles(regl: dict, jour: date) -> list[dict]:
+    """Le bandeau en haut du calendrier (09/12/2026, l'utilisateur : « ajouter en haut du calendrier les contrôles ») :
+    les contrôles notés par l'élève, puis le prochain devoir surveillé officiel de chaque matière qu'il n'a pas noté,
+    sans limite d'horizon, jusqu'au bac. `note` : c'est l'élève qui l'a noté (sa semaine est déjà sur cette matière)."""
+    examen = calendrier()["examen"]
+    noms = {k: m["nom"] for k, m in calendrier()["matieres"].items()}
+    out = [{"matiere": c["matiere"], "nom_matiere": noms.get(c["matiere"], c["matiere"]), "nom": "Contrôle",
+            "date": c["date"], "note": True, "jours": (date.fromisoformat(c["date"]) - jour).days}
+           for c in regl.get("controles") or [] if jour.isoformat() <= c["date"] < examen]
+    out += [{"matiere": c["matiere"], "nom_matiere": c["nom_matiere"], "nom": c["nom"], "date": c["date"], "note": False,
+             "jours": (date.fromisoformat(c["date"]) - jour).days}
+            for c in controles_prevus(regl, jour, horizon=None) if c["date"] < examen]
     return sorted(out, key=lambda c: c["date"])
 
 
@@ -799,6 +814,7 @@ def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Opt
             "reglages": {**{k: regl[k] for k in (*DEFAUT, "regle", "source")},
                          "controles": [c for c in regl.get("controles") or [] if c["date"] >= jour.isoformat()]},
             "controles_prevus": controles_prevus(regl, jour),
+            "prochains_controles": prochains_controles(regl, jour),
             "vacances": next(({**v, "en_cours": v["debut"] <= jour.isoformat()} for v in cal.get("vacances") or []
                               if v["fin"] >= jour.isoformat() and (date.fromisoformat(v["debut"]) - jour).days <= 7), None),
             "controle_en_vue": ({**en_vue, "nom_matiere": cal["matieres"][en_vue["matiere"]]["nom"]} if en_vue else None),

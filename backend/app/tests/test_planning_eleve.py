@@ -277,3 +277,18 @@ def test_le_calendrier_de_juin_marque_le_bac_et_ne_prevoit_rien_apres(calendrier
     assert [d for d, j in par_date.items() if j["examen"]] == ["2027-06-01", "2027-06-02", "2027-06-03"]
     assert all(not j["seances"] for d, j in par_date.items() if d >= "2027-06-01")
     assert par_date["2027-05-31"]["seances"] and par_date["2027-06-10"]["apres_le_bac"]
+
+
+def test_le_bandeau_des_controles_garde_les_notes_et_les_devoirs_lointains():
+    jour = date(2026, 11, 2)
+    tous = pl.prochains_controles(pl.DEFAUT, jour)
+    assert tous and all(not c["note"] for c in tous)
+    assert len({c["matiere"] for c in tous}) == len(tous)              # un devoir officiel par matière
+    assert len(tous) >= len(pl.controles_prevus(pl.DEFAUT, jour))     # sans la limite des 21 jours
+    m = tous[0]["matiere"]
+    regl = {**pl.DEFAUT, "controles": [{"matiere": m, "date": "2026-11-10", "cours": []}]}
+    avec = pl.prochains_controles(regl, jour)
+    assert avec[0] == {"matiere": m, "nom_matiere": avec[0]["nom_matiere"], "nom": "Contrôle", "date": "2026-11-10",
+                       "note": True, "jours": 8}
+    assert [c["date"] for c in avec] == sorted(c["date"] for c in avec)
+    assert all(c["date"] < pl.calendrier()["examen"] for c in pl.prochains_controles(pl.DEFAUT, date(2027, 5, 1)))

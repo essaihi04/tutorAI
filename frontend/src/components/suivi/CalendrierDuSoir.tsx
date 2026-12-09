@@ -8,7 +8,7 @@
  * (« j'ai un contrôle de maths jeudi », « pas le lundi ») : elle ne change que des réglages vérifiés.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, ChevronLeft, ChevronRight, Settings2, Sparkles, X } from 'lucide-react';
+import { CalendarClock, Check, ChevronLeft, ChevronRight, PenLine, Settings2, Sparkles, X } from 'lucide-react';
 import api from '../../services/api';
 
 type Controle = { matiere: string; date: string; cours: string[] };
@@ -35,6 +35,8 @@ type Planning = {
   controle_en_vue: (Controle & { reste: number; nom_matiere: string }) | null;
   controles_prevus?: (Controle & { nom: string; nom_matiere: string; titres: string[] })[];
   aujourd_hui_date: string;
+  /** le bandeau en haut du calendrier : contrôles notés par l'élève + prochain devoir surveillé de chaque matière */
+  prochains_controles?: { matiere: string; nom_matiere: string; nom: string; date: string; note: boolean; jours: number }[];
   examen: { jours: number };
   explication?: string;
 };
@@ -123,6 +125,34 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
           {reglage ? <><X className="h-4 w-4" /> Fermer</> : <><Settings2 className="h-4 w-4" /> <span className={r.regle ? 'hidden min-[420px]:inline sm:hidden lg:inline' : ''}>{r.regle ? `${r.heure} h · ${r.minutes} min` : 'Choisir mon horaire'}</span>{r.regle && <span className="sr-only">Mon horaire</span>}</>}
         </button>
       </header>
+
+      {/* Les prochains contrôles, en haut du calendrier (09/12/2026, l'utilisateur) : un geste ouvre le mois et le jour */}
+      {!reglage && (p.prochains_controles || []).length > 0 && (
+        <div data-suivi="prochains-controles" className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="flex shrink-0 items-center gap-1 text-[13px] font-black uppercase tracking-wide text-rose-200/80">
+            <PenLine className="h-4 w-4" /> Contrôles
+          </span>
+          {(p.prochains_controles || []).map((c) => {
+            const d = new Date(`${c.date}T12:00:00`);
+            const quand = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+            return (
+              <button key={`${c.matiere}-${c.date}`} type="button"
+                onClick={() => { setMois(c.date.slice(0, 7)); setChoisi(c.date); }}
+                title={`${c.nom} de ${c.nom_matiere}${c.note ? ' (noté par toi, ta semaine le prépare)' : ''}`}
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-[14px] leading-4 hover:bg-rose-400/20
+                  ${c.jours <= 7 ? 'border-rose-300/60 bg-rose-400/20' : 'border-rose-300/25 bg-rose-400/[0.08]'}`}>
+                <span className="font-black text-white">{court(c.nom_matiere)}</span>
+                <span className="text-rose-100/85">{c.nom.replace(/\s*\(.*\)$/, '')}</span>
+                <span className="font-bold text-white/80">· {quand}</span>
+                <span className={`rounded-full px-1.5 py-0.5 text-[12px] font-black ${c.jours <= 7 ? 'bg-rose-300 text-slate-950' : 'bg-white/10 text-white/75'}`}>
+                  {c.jours === 0 ? 'aujourd’hui' : c.jours === 1 ? 'demain' : `J-${c.jours}`}
+                </span>
+                {c.note && <Check className="h-4 w-4 text-emerald-300" aria-label="noté, ta semaine le prépare" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {!reglage && (
         <>
