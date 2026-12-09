@@ -682,6 +682,10 @@ export const updateRegistrationRequest = (
   data: { status?: string; admin_notes?: string }
 ) => adminApi.patch(`/registration-requests/${id}`, data);
 
+/** Le paiement noté après l'appel ; montant 0 + moyen « offert » = accès offert. */
+export const recordRegistrationPayment = (id: string, data: { amount: number; method: string }) =>
+  adminApi.post(`/registration-requests/${id}/payment`, data);
+
 export const deleteRegistrationRequest = (id: string) =>
   adminApi.delete(`/registration-requests/${id}`);
 

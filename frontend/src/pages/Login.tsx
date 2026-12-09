@@ -5,6 +5,7 @@ import { loginStudent, getMe } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import { Eye, EyeOff, LogIn, AlertCircle, ArrowLeft } from 'lucide-react';
 import MoalimShell, { MoalimLogo } from '../components/MoalimShell';
+import { waLink } from '../config/contact';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -124,6 +125,14 @@ export default function Login() {
                   </button>
                 </div>
               </div>
+
+              {/* Les comptes n'ont pas d'adresse email réelle : c'est l'équipe qui remet un mot de passe, sur WhatsApp. */}
+              <p className="text-right text-sm">
+                <a href={waLink(`Salam, j'ai oublié mon mot de passe Moalim.${email ? ` Mon identifiant : ${email}` : ''}`)}
+                  target="_blank" rel="noopener noreferrer" className="text-white/70 underline hover:text-white">
+                  Mot de passe oublié ?
+                </a>
+              </p>
 
               <button type="submit" disabled={loading} className="btn-primary w-full mt-2">
                 {loading ? (

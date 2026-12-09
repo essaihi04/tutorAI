@@ -11,13 +11,7 @@ import MoalimShell, { MoalimLogo } from '../components/MoalimShell';
 
 import { BAC_YEAR } from '../config/bac';
 import { AFFICHER_PRIX } from '../config/vitrine';
-const WHATSAPP_NUMBER = '212641998700';
-const WHATSAPP_DISPLAY = '+212 641 998 700';
-
-function waLink(prefillText?: string) {
-  const base = `https://wa.me/${WHATSAPP_NUMBER}`;
-  return prefillText ? `${base}?text=${encodeURIComponent(prefillText)}` : base;
-}
+import { WHATSAPP_DISPLAY, waLink } from '../config/contact';
 
 interface FormState {
   prenom: string; nom: string; phone: string; ville: string;
@@ -300,8 +294,8 @@ function SuccessView({ prenom }: { prenom: string }) {
             Bienvenue, {prenom || 'futur bachelier'} ! 🎉
           </h1>
           <p className="text-base sm:text-lg text-white/65 max-w-2xl mx-auto">
-            Ta demande a bien été reçue. Notre équipe te contactera très bientôt pour{' '}
-            <strong className="text-emerald-300">activer ton compte</strong>.
+            Ta demande a bien été reçue. Notre équipe t'appelle très bientôt ; après ton paiement,{' '}
+            <strong className="text-emerald-300">ton compte est activé</strong>.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-3">
@@ -321,7 +315,7 @@ function SuccessView({ prenom }: { prenom: string }) {
 
           <div className="inline-flex items-center gap-2 text-sm text-white/45 pt-3">
             <Clock className="w-4 h-4" />
-            Délai habituel d'activation : moins de 24h.
+            On t'appelle sous 24h ; ton compte est activé dès le paiement.
           </div>
         </div>
 
@@ -338,8 +332,9 @@ function SuccessView({ prenom }: { prenom: string }) {
           <h2 className="text-lg font-bold text-white mb-5">La suite ?</h2>
           <ol className="space-y-4">
             {[
-              { t: 'On te contacte', d: 'Par WhatsApp ou appel, sous 24h ouvrables.' },
-              { t: 'On active ton compte', d: 'Tu reçois ton identifiant et ton mot de passe.' },
+              { t: 'On t\'appelle', d: 'Par téléphone ou WhatsApp, sous 24h ouvrables, pour répondre à tes questions.' },
+              { t: 'Tu règles ton inscription', d: 'On t\'explique comment payer pendant l\'appel.' },
+              { t: 'On active ton compte', d: 'Tu reçois ton identifiant et ton mot de passe sur WhatsApp.' },
               { t: 'Tu te connectes & démarres', d: 'Diagnostic → plan d\'étude → première leçon. En avant !' },
             ].map((s, i) => (
               <li key={i} className="flex items-start gap-4">

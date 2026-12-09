@@ -13,7 +13,7 @@ import {
   updateAdminUser, deleteAdminUser, bulkUserAction, resetUserPassword, getOnlineUsers,
   getUsageSummary, getUsageByUser, getRecentRequests,
   listRegistrationRequests, updateRegistrationRequest, deleteRegistrationRequest,
-  activateRegistration, listPromoCodes, createPromoCode, updatePromoCode, deletePromoCode,
+  activateRegistration, recordRegistrationPayment, listPromoCodes, createPromoCode, updatePromoCode, deletePromoCode,
   generateMockExam, listMockExams, updateMockExamStatus, getMockExamImagePrompts,
   uploadMockExamImage, listMockExamImages, deleteMockExamImage, openMockExamPrintable
 } from '../services/api';
@@ -382,6 +382,9 @@ interface RegistrationRequest {
   admin_notes?: string | null;
   contacted_at?: string | null;
   activated_at?: string | null;
+  paid_at?: string | null;
+  paid_amount?: number | null;
+  paid_method?: string | null;
   created_user_id?: string | null;
   created_at: string;
   updated_at: string;
@@ -1562,6 +1565,21 @@ function PromoCodesTab() {
   );
 }
 
+/* ── Phone normalisation (+212 par défaut) ── */
+const normalizePhone = (raw: string) => {
+  const d = (raw || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('212')) return d;
+  if (d.startsWith('0'))   return '212' + d.slice(1);
+  if (d.length === 9)      return '212' + d;
+  return d;
+};
+
+/** Les moyens de paiement notés par l'admin (mêmes clés que le serveur). */
+const MOYENS_DE_PAIEMENT: Record<string, string> = {
+  especes: 'Espèces', virement: 'Virement', cashplus: 'CashPlus', wafacash: 'Wafacash', offert: 'Offert', autre: 'Autre',
+};
+
 // ─── Registration Requests Tab ───────────────────────────────
 
 function RegistrationRequestsTab() {
@@ -1574,6 +1592,7 @@ function RegistrationRequestsTab() {
   const [filterPromo, setFilterPromo]   = useState('');
   const [expandedId, setExpandedId]     = useState<string | null>(null);
   const [activateTarget, setActivateTarget] = useState<RegistrationRequest | null>(null);
+  const [payTarget, setPayTarget] = useState<RegistrationRequest | null>(null);
   const [selected, setSelected]   = useState<Set<string>>(new Set());
   const [bulkQueue, setBulkQueue]  = useState<RegistrationRequest[] | null>(null);
 
@@ -1588,16 +1607,6 @@ function RegistrationRequestsTab() {
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
-
-  /* ── Phone normalisation (+212 par défaut) ── */
-  const normalizePhone = (raw: string) => {
-    const d = (raw || '').replace(/\D/g, '');
-    if (!d) return '';
-    if (d.startsWith('212')) return d;
-    if (d.startsWith('0'))   return '212' + d.slice(1);
-    if (d.length === 9)      return '212' + d;
-    return d;
-  };
 
   /* ── Build WhatsApp deep-link (works iOS + Android) ── */
   const buildWaLink = (r: RegistrationRequest) => {
@@ -1633,7 +1642,7 @@ function RegistrationRequestsTab() {
 
   /* ── Mini dashboard stats ── */
   const stats = useMemo(() => {
-    const byStatus = { pending: 0, contacted: 0, activated: 0, rejected: 0 };
+    const byStatus = { pending: 0, contacted: 0, paid: 0, activated: 0, rejected: 0 };
     const promoMap: Record<string, number> = {};
     const cityMap: Record<string, number> = {};
     items.forEach(r => {
@@ -1684,11 +1693,12 @@ function RegistrationRequestsTab() {
   const statusStyle: Record<string, string> = {
     pending:   'bg-amber-100 text-amber-800 border-amber-200',
     contacted: 'bg-blue-100 text-blue-800 border-blue-200',
+    paid:      'bg-violet-100 text-violet-800 border-violet-200',
     activated: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     rejected:  'bg-gray-200 text-gray-600 border-gray-300',
   };
   const statusLabel: Record<string, string> = {
-    '': 'Tous', pending: 'En attente', contacted: 'Contacté', activated: 'Activé', rejected: 'Rejeté',
+    '': 'Tous', pending: 'En attente', contacted: 'Contacté', paid: 'Payé', activated: 'Activé', rejected: 'Rejeté',
   };
 
   return (
@@ -1698,11 +1708,12 @@ function RegistrationRequestsTab() {
       {items.length > 0 && (
         <div className="space-y-3">
           {/* Status cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
             {[
               { label: 'Total', value: stats.total, color: 'bg-indigo-50 border-indigo-100', text: 'text-indigo-700', dot: 'bg-indigo-400' },
               { label: 'En attente', value: stats.byStatus.pending, color: 'bg-amber-50 border-amber-100', text: 'text-amber-700', dot: 'bg-amber-400' },
               { label: 'Contactés', value: stats.byStatus.contacted, color: 'bg-blue-50 border-blue-100', text: 'text-blue-700', dot: 'bg-blue-400' },
+              { label: 'Payés, à activer', value: stats.byStatus.paid, color: 'bg-violet-50 border-violet-100', text: 'text-violet-700', dot: 'bg-violet-400' },
               { label: 'Activés', value: stats.byStatus.activated, color: 'bg-emerald-50 border-emerald-100', text: 'text-emerald-700', dot: 'bg-emerald-400' },
               { label: 'Rejetés', value: stats.byStatus.rejected, color: 'bg-gray-50 border-gray-200', text: 'text-gray-600', dot: 'bg-gray-400' },
             ].map(s => (
@@ -1757,7 +1768,7 @@ function RegistrationRequestsTab() {
           <span className="text-sm text-gray-400 font-normal">({filtered.length}/{items.length})</span>
         </h3>
         <div className="flex-1" />
-        {['', 'pending', 'contacted', 'activated', 'rejected'].map(s => (
+        {['', 'pending', 'contacted', 'paid', 'activated', 'rejected'].map(s => (
           <button key={s || 'all'} onClick={() => setStatusFilter(s)}
             className={`px-3 py-1.5 text-xs rounded-lg font-medium transition ${
               statusFilter === s ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
@@ -1851,6 +1862,18 @@ function RegistrationRequestsTab() {
                             {statusLabel[r.status] || r.status}
                           </span>
                           {r.promo_code && <span className="text-xs font-semibold text-indigo-600">🏷 {r.promo_code}</span>}
+                          {r.paid_at && (
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-800 border border-violet-200">
+                              {Number(r.paid_amount) > 0 ? `Payé ${Number(r.paid_amount)} DH` : 'Accès offert'}
+                              {' · '}{MOYENS_DE_PAIEMENT[r.paid_method || ''] || r.paid_method}
+                              {' · '}{new Date(r.paid_at).toLocaleDateString('fr-FR')}
+                            </span>
+                          )}
+                          {alreadyActivated && !r.paid_at && (
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                              Compte sans paiement noté
+                            </span>
+                          )}
                           {alreadyActivated && (
                             <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
                               <Check className="w-3 h-3" /> Compte créé
@@ -1879,6 +1902,12 @@ function RegistrationRequestsTab() {
                             <UserPlus className="w-4 h-4" /> Créer le compte
                           </button>
                         )}
+                        {!r.paid_at && r.status !== 'rejected' && (
+                          <button onClick={() => setPayTarget(r)}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+                            <Check className="w-4 h-4" /> Noter le paiement
+                          </button>
+                        )}
                         <button onClick={() => handleWaClick(r)}
                           className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#25D366] hover:bg-[#1fbb57] text-white text-sm font-semibold rounded-lg shadow-sm transition">
                           <MessageCircle className="w-4 h-4" /> WhatsApp
@@ -1887,6 +1916,8 @@ function RegistrationRequestsTab() {
                           className="px-2 py-1.5 text-sm border border-gray-200 rounded-lg bg-white">
                           <option value="pending">En attente</option>
                           <option value="contacted">Contacté</option>
+                          {/* « Payé » se pose par le bouton « Noter le paiement » (montant et moyen) */}
+                          <option value="paid" disabled>Payé</option>
                           <option value="activated">Activé</option>
                           <option value="rejected">Rejeté</option>
                         </select>
@@ -1926,6 +1957,14 @@ function RegistrationRequestsTab() {
           request={activateTarget}
           onClose={() => setActivateTarget(null)}
           onDone={() => { setActivateTarget(null); load(); }}
+        />
+      )}
+
+      {payTarget && (
+        <PaymentModal
+          request={payTarget}
+          onClose={() => setPayTarget(null)}
+          onDone={() => { setPayTarget(null); load(); }}
         />
       )}
 
@@ -2045,6 +2084,67 @@ function BulkSendModal({
 
 // ─── Activate Account Modal ──────────────────────────────────
 
+/** Noter le paiement reçu après l'appel : montant, moyen. Un compte d'essai déjà créé devient permanent. */
+function PaymentModal({ request: r, onClose, onDone }: { request: RegistrationRequest; onClose: () => void; onDone: () => void }) {
+  const [montant, setMontant] = useState('');
+  const [moyen, setMoyen] = useState('especes');
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const offert = moyen === 'offert';
+
+  const enregistrer = async () => {
+    const valeur = offert ? 0 : Number(montant.replace(',', '.'));
+    if (!offert && (!montant.trim() || !Number.isFinite(valeur) || valeur <= 0)) { setErreur('Indiquez le montant payé, en DH.'); return; }
+    setEnvoi(true);
+    setErreur('');
+    try {
+      await recordRegistrationPayment(r.id, { amount: valeur, method: moyen });
+      onDone();
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail;
+      setErreur(typeof detail === 'string' ? detail : 'Paiement non enregistré. Réessayez.');
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-gray-900">Noter le paiement</h3>
+          <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg"><X className="w-5 h-5 text-gray-400" /></button>
+        </div>
+        <p className="text-sm text-gray-600">{r.prenom} {r.nom} · {r.phone}</p>
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Moyen de paiement</label>
+          <select value={moyen} onChange={e => setMoyen(e.target.value)}
+            className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base bg-white">
+            {Object.entries(MOYENS_DE_PAIEMENT).map(([cle, nom]) => <option key={cle} value={cle}>{nom}</option>)}
+          </select>
+        </div>
+        {!offert && (
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Montant payé (DH)</label>
+            <input value={montant} onChange={e => setMontant(e.target.value)} inputMode="decimal" placeholder="149" autoFocus
+              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-base focus:border-violet-500 focus:ring-2 focus:ring-violet-100 outline-none" />
+          </div>
+        )}
+        <p className="text-sm text-gray-500">
+          {r.created_user_id
+            ? 'Un compte existe déjà pour cet élève : il deviendra permanent.'
+            : 'Une fois le paiement noté, vous pourrez créer le compte permanent.'}
+        </p>
+        {erreur && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">{erreur}</p>}
+        <button onClick={enregistrer} disabled={envoi}
+          className="w-full py-3 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-bold disabled:opacity-50">
+          {envoi ? 'Enregistrement…' : offert ? 'Noter l\'accès offert' : 'Enregistrer le paiement'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ActivateAccountModal({
   request: r,
   onClose,
@@ -2058,7 +2158,9 @@ function ActivateAccountModal({
   const [username, setUsername] = useState(defaultUsername);
   const promoCode = (r.promo_code || '').trim();
   const [password, setPassword] = useState('');
-  const [accountType, setAccountType] = useState<'permanent' | 'test'>('permanent');
+  const paye = Boolean(r.paid_at);
+  // sans paiement noté, seul le compte d'essai de 24 h est possible (le serveur refuse le reste)
+  const [accountType, setAccountType] = useState<'permanent' | 'test'>(paye ? 'permanent' : 'test');
   const [showPwd, setShowPwd] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -2134,9 +2236,16 @@ function ActivateAccountModal({
                 </div>
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              Envoyez ces identifiants à l'élève via WhatsApp.
-            </p>
+            <a
+              href={`https://wa.me/${normalizePhone(r.phone)}?text=${encodeURIComponent(
+                `Salam ${r.prenom} ! Ton compte Moalim est activé 🎓\n\n`
+                + `Adresse : https://moalim.online/login\nIdentifiant : ${success.email}\nMot de passe : ${password}\n\n`
+                + (success.expires_at ? "C'est un compte d'essai de 24 h.\n" : '')
+                + 'Garde ce message. Si tu oublies ton mot de passe, écris-nous ici.')}`}
+              target="_blank" rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-2 py-2.5 bg-[#25D366] hover:bg-[#1fbb57] text-white rounded-xl font-semibold transition">
+              <MessageCircle className="w-4 h-4" /> Envoyer les identifiants sur WhatsApp
+            </a>
             <button onClick={onDone}
               className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition">
               Fermer
@@ -2217,7 +2326,9 @@ function ActivateAccountModal({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setAccountType('permanent')}
-                  className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
+                  disabled={!paye}
+                  title={paye ? undefined : 'Notez d\'abord le paiement'}
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                     accountType === 'permanent'
                       ? 'border-emerald-500 bg-emerald-50 shadow-sm'
                       : 'border-gray-200 hover:border-gray-300'
@@ -2225,7 +2336,7 @@ function ActivateAccountModal({
                 >
                   <Check className={`w-5 h-5 ${accountType === 'permanent' ? 'text-emerald-600' : 'text-gray-400'}`} />
                   <span className={`text-sm font-bold ${accountType === 'permanent' ? 'text-emerald-700' : 'text-gray-600'}`}>Permanent</span>
-                  <span className="text-[10px] text-gray-500">Accès illimité</span>
+                  <span className="text-xs text-gray-500">{paye ? 'Accès illimité' : 'Après paiement'}</span>
                 </button>
                 <button
                   onClick={() => setAccountType('test')}
@@ -2241,6 +2352,13 @@ function ActivateAccountModal({
                 </button>
               </div>
             </div>
+
+            {!paye && (
+              <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                Paiement pas encore noté : seul un compte d'essai de 24 h peut être créé. Dès que le paiement est noté,
+                ce compte devient permanent tout seul.
+              </p>
+            )}
 
             {error && (
               <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
