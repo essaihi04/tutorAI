@@ -1065,7 +1065,7 @@ pas une semaine de cours.
   coefficients (source de 2015-2016) ; heures par leçon (aucune source lisible).
 - Outil : `python -I <scratchpad>/outils/extraire_pdf.py fichier.pdf` (PyMuPDF) pour lire les PDF arabes.
 
-### G. L'accueil en trois colonnes avec le calendrier du mois (10/12, branche `suivi-eleve`, PAS encore poussé)
+### G. L'accueil en trois colonnes avec le calendrier du mois (10/12, en ligne : `62ae95fd`)
 Demande de l'utilisateur : un vrai calendrier des cours une fois l'horaire réglé, les cours en cartes avec leur
 progression (les derniers consultés d'abord, les autres à la demande), le tout sur une page sans défilement, en colonnes.
 - `pages/Dashboard.tsx` : Maintenant (prochaine étape, rappels, où j'en suis) | calendrier du mois | Mes cours.
@@ -1078,7 +1078,7 @@ progression (les derniers consultés d'abord, les autres à la demande), le tout
   donné que pour les 7 prochains jours (au-delà : la matière seule, c'est une prévision) ; le passé n'est jamais recalculé.
 - Sur le banc `/dev/suivi`, les flèches du mois rendent le même mois (profils figés).
 
-### H. Préparer plusieurs contrôles : volume selon les faiblesses (10/12, branche `suivi-eleve`)
+### H. Préparer plusieurs contrôles : volume selon les faiblesses (10/12, en ligne : `2e0b133a`)
 Demande de l'utilisateur : deux contrôles ou plus le même jour, ou une semaine de contrôles, tous préparés ; plusieurs
 séances le même soir ; un cours avec des lacunes a plus de volume ; des séances de plus de 30 min si le volume manque.
 - `planning_eleve.plan_controles` : un seul plan pour tous les contrôles notés. Volume en unités (= la durée de séance
@@ -1095,7 +1095,67 @@ séances le même soir ; un cours avec des lacunes a plus de volume ; des séanc
   : n séances sur n soirs » avec le manque et les boutons de proposition ; réglage « Avant un contrôle, jusqu'à n séances ».
 - Tests : 10 cas dans `test_planning_eleve.py` ; scénarios `deux_controles_le_meme_jour`, `semaine_de_controles` (16).
 
+## 3 octodecies. Point du 9 décembre 2026 (soir) — tout ce qui a changé l'après-midi, toutes sessions
+
+La prod (`moalim-vps`, `/opt/moalim`) est à **`2e0b133a`**. Rien de commité sur `main` n'attend d'être déployé.
+Une branche d'une autre session, **`cours-conduite-du-tour`**, n'est PAS fusionnée (voir D).
+
+### A. Ce qui est en ligne, dans l'ordre (sur `main`)
+| Commit | Session | Quoi |
+|---|---|---|
+| `e16d09c5` | mode libre | un autre exercice reste dans le cours ouvert ; revenir à un cours reprend après la diapositive quittée (§ 3 sexdecies K) |
+| `765517e0` | mode libre | « ما فهمتش » n'écrit plus qu'un échec par notion et par séance au dossier |
+| `3fd129e1` | mode libre | les phrases du prof en haut de sa colonne (`ParolesDuTuteur`), la transcription MoulSot de l'élève ; **le mode appel (micro continu) est supprimé** |
+| `b188b426` | suivi | profil unique : statuts justes (le « compris » ne compte plus, une lacune se regagne), examens au dossier, prochaine étape ; « Mes progrès » fondue dans l'accueil (§ 3 septdecies A-D) |
+| `bb31bd29`, `91a2abc0` | suivi | cours du soir et calendrier de la classe d'après les notes 142 (§ 3 septdecies E-F) |
+| `a5fb5e7e` | suivi | « N rappels de SVT » annonce ceux de la matière ouverte, plus le total |
+| `3b758fe1`, `049c77bc` | mode libre | test de conformité voix / diapositive / doigt (192 explications, 23 cours) ; le doigt suit ce que le tuteur dit (phrase d'appui cherchée en darija, attente du premier son) ; une diapositive sans scène ouvre sa feuille, son image ou son texte |
+| `62ae95fd` | suivi | accueil en trois colonnes : maintenant, calendrier du mois, mes cours en cartes (§ 3 septdecies G) |
+| `6677f35d` | mode libre | `scripts/scenarios_fond.py` : séances de fond et hors programme |
+| `4ae5c04c` | examens | 19 corrigés notés faux par les audits, réécrits et revérifiés (maths 2018-2023, SVT 2018-2020) |
+| `2e0b133a` | suivi | plusieurs contrôles préparés ensemble, plusieurs séances par soir, volume selon les faiblesses (§ 3 septdecies H) |
+
+### B. Les déploiements du jour
+Quatre déploiements de cette session (`91a2abc0`, `a5fb5e7e`, `62ae95fd`, `2e0b133a`), toujours ainsi :
+`deploy-ubuntu.sh` fait `git reset --hard` ; avant, copier les fichiers suivis modifiés sur le serveur
+(`backend/data/libre_journal.jsonl`, `schema_gaps.jsonl`, `rag_cache/*`) dans `/root/sauve_avant_deploy_<date>` ; après,
+remettre la sauvegarde + ce qui a été écrit pendant le déploiement (les journaux du dépôt sont plus courts). L'index RAG
+se reconstruit seul au démarrage (`faiss_*`, ~1 min). Dernière sauvegarde : `/root/sauve_avant_deploy_20261209_1621`.
+
+### C. Contrôles à relancer
+- Suivi et planning : `python scripts/scenarios_suivi.py [sortie.json]` (16 élèves types) et l'écran `/dev/suivi` ;
+  `app/tests/test_planning_eleve.py` (19 tests), `test_scenarios_suivi.py`, `test_profil_eleve.py`.
+- Mode libre : `scenarios_investigation.py`, `scenarios_conformite.py` + `analyser_conformite.py`, `scenarios_fond.py`
+  (sur le VPS, voir § 3 sexdecies H).
+- **Un test du mode libre est à mettre à jour** : `test_memoire_libre::test_le_handler_compte_les_cycles_et_note_l_echec`
+  attend deux échecs au dossier ; depuis `765517e0` il n'en est écrit qu'un (voulu). C'est le test qui est en retard.
+
+### D. Branche d'une autre session, pas encore fusionnée : `cours-conduite-du-tour`
+Mode COURS (pas le mode libre), trois commits du 09/12 après-midi, déjà rebasés sur `main` par des fusions :
+- `67886de1` : la question de l'élève conduit le cours — avancer, revenir, rejouer, parler moins vite reconnus sans le
+  modèle ; sécurité de l'élève comme en mode libre ; mémoire des échanges de la diapositive ; barre de lecture,
+  « Réexplique », « J'ai compris », micro dans la barre. Mesuré : navigation 0/40 → 40/40, détresse et insulte 0/16 →
+  16/16, termes en arabe dans la voix 371 → 1. Outils : `simuler_questions_cours.py`, `test_conduite_du_cours.py`.
+- `7e586c28` : `verifier_synchronisation.py` ; repères de voix mesurés sur les 1 737 pistes des 24 cours (diapositives
+  sans repères 1 539 → 1 ; pointages décalés de plus d'1 s 3 070 → 19).
+- `45550c18` : relecture du fond des réponses avant de partir (modèle de la notation ; `COURS_RELECTURE=0` la coupe) :
+  erreurs de fond 30 % → 7 %, réponses graves 12 % → 1 % ; le tuteur reçoit ce qui est ÉCRIT sur la diapositive ;
+  bruit et hors-cours reconnus ; gestes calés sur les mots. **Coût : réponse médiane 5 s → 9,7 s.**
+Restent (d'après la session) : hors-sujet sans terme français une fois sur deux, deux diapositives qui annoncent leur
+propre réponse, dernières corrections non relues. **À fusionner et déployer avec l'accord de l'utilisateur.**
+
 ## 4. Ce qui attend une décision
+**Au 9 décembre au soir (§ 3 septdecies et octodecies) :**
+- **Branche `cours-conduite-du-tour`** (mode cours, autre session) : fusionner et déployer ? Elle double le temps de
+  réponse du mode cours (relecture du fond), coupable par `COURS_RELECTURE=0`.
+- **Calendrier de la classe** à confirmer : dates des semestres, semaines des devoirs de maths, ordre des unités 1-2
+  de SVT, horaires et coefficients (sources de 2007 et 2015).
+- **Préparation des contrôles** : le soir même d'un contrôle, les cours ordinaires reprennent (ou soir libre ?) ; une
+  semaine de trois contrôles met toutes les séances en révision pendant six jours.
+- **Notification téléphone fermé** (push, WhatsApp ou SMS) pour le cours du soir : pas faite.
+- **Ancien parcours** (diagnostic, plan d'étude, examens blancs, routes et tables mortes du serveur) : à supprimer ?
+- Rien n'a été essayé avec un vrai compte élève : accueil, calendrier, « Dis-le à Moalim » avec le vrai modèle.
+
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.
 - **Mode libre à essayer en vraie séance** : la scène qui se règle seule pendant l'explication (ex. « sans
