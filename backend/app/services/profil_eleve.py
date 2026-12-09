@@ -130,7 +130,7 @@ def profil(student_id: str) -> dict[str, Any]:
                    "notions_du_programme": sum(t["competences"]["total"] for t in tab.values()),
                    "minutes": total_min, "note20": exercices["note20"],
                    "exercices_faits": exercices["faits"], "exercices_reussis": exercices["reussis"],
-                   "rappels_dus": rappels["nombre"]},
+                   "rappels_dus": rappels["total"]},
         "cours": cours,
         "a_faire": actions[:MAX_ACTIONS],
         "prochaine_etape": prochaine_etape(actions, bool(cours)),
@@ -166,10 +166,12 @@ def _rappels(student_id: str) -> dict:
         dus = ml.accueil(suivi_acquis.lire(student_id))["dus"]
         if dus:
             m, n = max(dus.items(), key=lambda kv: kv[1])
-            return {"nombre": sum(dus.values()), "matiere": m, "nom_matiere": ml.MATIERES.get(m, m), "minutes": ml.minutes_pour(n)}
+            # `nombre` : ceux de la matière qui en a le plus (le bouton ouvre CETTE matière) ; `total` : toutes matières
+            return {"nombre": n, "total": sum(dus.values()), "matiere": m, "nom_matiere": ml.MATIERES.get(m, m),
+                    "minutes": ml.minutes_pour(n)}
     except Exception as e:  # noqa: BLE001 — le profil reste juste sans les rappels
         print(f"[Profil] rappels illisibles : {e}")
-    return {"nombre": 0, "matiere": "", "nom_matiere": "", "minutes": 0}
+    return {"nombre": 0, "total": 0, "matiere": "", "nom_matiere": "", "minutes": 0}
 
 
 def _exercices(student_id: str) -> dict:

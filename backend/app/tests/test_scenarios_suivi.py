@@ -81,3 +81,13 @@ def test_examen_rate_puis_reussi_compte_un_deuxieme_essai(dossiers, monkeypatch)
     reponses = [e for e in suivi_acquis.lire("eleve_examen", "d")]
     assert [e["tentative"] for e in reponses] == [1, 2]
     assert suivi_acquis.bilan(reponses, DECK)["competences"][0]["statut"] == "partiel"
+
+
+def test_les_rappels_annonces_sont_ceux_de_la_matiere_ouverte(dossiers, monkeypatch):
+    """(09/12/2026, vu en prod) « 14 rappels de SVT » : 14 était le total de toutes les matières."""
+    from app.services import memoire_longue
+    monkeypatch.setattr(memoire_longue, "accueil", lambda evs: {"dus": {"svt": 5, "mathematiques": 4, "physique-chimie": 5}})
+    p = profil_eleve.profil("eleve_rappels")
+    rappel = next(a for a in p["a_faire"] if a["type"] == "rappel")
+    assert rappel["nombre"] == 5 and p["prochaine_etape"]["titre"].startswith("5 rappels de ")
+    assert p["resume"]["rappels_dus"] == 14
