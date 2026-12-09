@@ -293,3 +293,61 @@ def test_student_photo_requests_are_bounded_without_rejecting_normal_photos():
         assert response.status_code == 200
         assert response.json()['size'] == len(normal)
         assert client.post('/api/v1/exam/extract-text', content=b'x' * (8 * 1024 * 1024 + 1)).status_code == 413
+
+
+def _appel(limiteur, chemin, jeton=None, adresse='203.0.113.7', methode='GET'):
+    """Un appel direct au middleware : renvoie le code HTTP (200 si la requête passe)."""
+    import asyncio
+    recu = {}
+
+    async def application(scope, receive, send):
+        recu['code'] = 200
+
+    limiteur.app = application
+    entetes = [(b'authorization', b'Bearer ' + jeton.encode())] if jeton else []
+
+    async def recevoir():
+        return {'type': 'http.request', 'body': b'', 'more_body': False}
+
+    async def envoyer(message):
+        if message['type'] == 'http.response.start':
+            recu['code'] = message['status']
+
+    asyncio.run(limiteur({'type': 'http', 'path': chemin, 'method': methode, 'client': (adresse, 1), 'headers': entetes},
+                         recevoir, envoyer))
+    return recu['code']
+
+
+def test_une_classe_derriere_la_meme_adresse_n_est_pas_bloquee():
+    """10 décembre 2026 : 30 élèves d'une salle sortent par une seule adresse ; chacun garde son propre plafond."""
+    limiteur = SecurityMiddleware(None, clock=lambda: 0.0)
+    jetons = [f'jeton-eleve-{i:02d}-' + 'x' * 40 for i in range(30)]
+    for _ in range(100):   # 3 000 requêtes en une minute, sur le même chemin, depuis la même adresse
+        for jeton in jetons:
+            assert _appel(limiteur, '/api/v1/course-player/progress', jeton, methode='POST') == 200
+    # un seul élève qui dépasse son plafond est freiné, pas ses voisins
+    for _ in range(140):
+        assert _appel(limiteur, '/api/v1/course-player/progress', jetons[0], methode='POST') == 200
+    assert _appel(limiteur, '/api/v1/course-player/progress', jetons[0], methode='POST') == 429
+    assert _appel(limiteur, '/api/v1/course-player/progress', jetons[1], methode='POST') == 200
+
+
+def test_des_jetons_inventes_ne_contournent_pas_le_plafond_de_l_adresse():
+    from app.security_middleware import LIMITE_ADRESSE_ENSEMBLE
+    limiteur = SecurityMiddleware(None, max_clients=100000, clock=lambda: 0.0)
+    codes = [_appel(limiteur, '/api/v1/sessions', f'faux-{i}-' + 'y' * 40) for i in range(LIMITE_ADRESSE_ENSEMBLE + 5)]
+    assert codes[:LIMITE_ADRESSE_ENSEMBLE] == [200] * LIMITE_ADRESSE_ENSEMBLE
+    assert codes[-1] == 429
+    # une autre adresse n'est pas touchée
+    assert _appel(limiteur, '/api/v1/sessions', 'faux-0-' + 'y' * 40, adresse='198.51.100.9') == 200
+
+
+def test_une_classe_peut_se_connecter_en_meme_temps_mais_pas_forcer_un_mot_de_passe():
+    limiteur = SecurityMiddleware(None, clock=lambda: 0.0)
+    codes = [_appel(limiteur, '/api/v1/auth/login', methode='POST') for _ in range(91)]
+    assert codes[:90] == [200] * 90 and codes[90] == 429
+    # la connexion reste comptée par adresse, même avec un jeton dans l'en-tête
+    assert _appel(limiteur, '/api/v1/auth/login', 'jeton-quelconque-' + 'z' * 40, methode='POST') == 429
+    # l'entrée de l'admin garde son plafond serré
+    admin = [_appel(limiteur, '/api/v1/admin/login', methode='POST', adresse='192.0.2.50') for _ in range(9)]
+    assert admin == [200] * 8 + [429]
