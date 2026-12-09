@@ -118,3 +118,28 @@ def test_le_devoir_officiel_qui_approche_est_propose_une_seule_fois():
     regl = pl.valider({"controles": [{"matiere": "physique-chimie", "date": pc["date"], "cours": pc["cours"]}]}, pl.DEFAUT, jour)
     assert all(c["matiere"] != "physique-chimie" for c in pl.controles_prevus(regl, jour))
     assert pl.seance(date(2026, 12, 14), {**regl, "jours": [0, 1, 2, 3, 4, 5]}, {})["genre"] == "controle"
+
+
+def test_le_calendrier_du_mois_montre_seances_vacances_et_devoirs():
+    jour = date(2026, 12, 9)
+    regl = {**pl.DEFAUT, "regle": True, "jours": [0, 1, 2, 3, 4, 5]}
+    m = pl.calendrier_du_mois(regl, {}, [], 2026, 12, jour)
+    assert m["nom"] == "Décembre 2026" and m["precedent"] == "2026-11" and m["suivant"] == "2027-01"
+    assert len(m["jours"]) % 7 == 0 and m["jours"][0]["date"] == "2026-11-30"          # semaines entières, lundi d'abord
+    par = {j["date"]: j for j in m["jours"]}
+    assert par["2026-12-09"]["aujourd_hui"] and par["2026-12-09"]["vacances"] and "titre" in par["2026-12-09"]["seance"]
+    assert par["2026-12-13"]["seance"] is None                                             # dimanche : pas de cours
+    assert par["2026-12-08"]["seance"] is None and par["2026-12-08"]["passe"]             # le passé n'est pas une prévision
+    fait = pl.calendrier_du_mois(regl, {}, [], 2026, 12, jour, {"2026-12-08"})
+    assert [j["date"] for j in fait["jours"] if j["travaille"]] == ["2026-12-08"]
+    assert par["2026-12-28"]["seance"] and "titre" not in par["2026-12-28"]["seance"]      # loin : la matière seulement
+    assert any(c["genre"] == "prevu" and c["matiere"] == "physique-chimie" for c in par["2026-12-19"]["controles"])
+    # l'élève note son contrôle : il apparaît à SA date, et la semaine d'avant passe sur cette matière
+    regl = pl.valider({"controles": [{"matiere": "physique-chimie", "date": "2026-12-17", "cours": []}]}, regl, jour)
+    par = {j["date"]: j for j in pl.calendrier_du_mois({**regl, "regle": True}, {}, [], 2026, 12, jour)["jours"]}
+    assert [c["genre"] for c in par["2026-12-17"]["controles"]] == ["note"]
+    assert all(par[f"2026-12-{d}"]["seance"]["genre"] == "controle" for d in (10, 11, 12, 14, 15, 16, 17))
+    assert par["2026-12-18"]["seance"]["genre"] != "controle"
+    # sans horaire choisi : pas de séance, mais vacances et devoirs restent visibles
+    vide = pl.calendrier_du_mois(pl.reglages([]), {}, [], 2027, 1, jour)
+    assert all(j["seance"] is None for j in vide["jours"]) and any(j["controles"] for j in vide["jours"])

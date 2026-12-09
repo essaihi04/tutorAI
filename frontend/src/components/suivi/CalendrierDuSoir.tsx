@@ -1,0 +1,267 @@
+/**
+ * Le calendrier des cours du soir (10/12/2026, l'utilisateur : « créer un calendrier pour les cours une fois réglés »).
+ * La colonne centrale de l'accueil : le mois en grille, chaque soir de cours avec sa matière (une couleur par matière),
+ * les vacances grisées, les devoirs surveillés marqués, la semaine d'un contrôle entièrement sur sa matière.
+ * Un jour touché montre son cours dessous. La roue ouvre le réglage, à la place de la grille.
+ *
+ * Le serveur décide de tout (services/planning_eleve.py). Le réglage se fait à la main ou en le disant à l'IA
+ * (« j'ai un contrôle de maths jeudi », « pas le lundi ») : elle ne change que des réglages vérifiés.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarClock, ChevronLeft, ChevronRight, Settings2, Sparkles, X } from 'lucide-react';
+import api from '../../services/api';
+
+type Controle = { matiere: string; date: string; cours: string[] };
+type SeanceJour = { matiere: string; nom_matiere: string; genre: string; heure: number; minutes: number; titre?: string; detail?: string };
+type Jour = {
+  date: string; numero: number; dans_le_mois: boolean; aujourd_hui: boolean; passe: boolean; travaille: boolean; vacances: string | null;
+  controles: { matiere: string; nom_matiere: string; genre: 'note' | 'prevu'; nom: string }[]; seance: SeanceJour | null;
+};
+type Matiere = {
+  cle: string; nom: string; part: number;
+  classe: { cours: string; titre: string };
+  cours: { id: string; titre: string; fait: boolean }[];
+};
+type Planning = {
+  mois: { nom: string; jours: Jour[]; precedent: string; suivant: string };
+  reglages: { jours: number[]; heure: number; minutes: number; coupe: boolean; regle: boolean; controles: Controle[] };
+  matieres: Matiere[];
+  controle_en_vue: (Controle & { reste: number; nom_matiere: string }) | null;
+  controles_prevus?: (Controle & { nom: string; nom_matiere: string; titres: string[] })[];
+  aujourd_hui_date: string;
+  examen: { jours: number };
+  explication?: string;
+};
+
+const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const GENRES: Record<string, string> = { classe: 'comme en classe', rattrapage: 'à revoir', lacune: 'à reprendre', avance: 'en avance', revision: 'révision', controle: 'révision du contrôle' };
+/** dans une case du calendrier, le nom doit être court */
+const COURT: Record<string, string> = { 'physique-chimie': 'PC', maths: 'Maths', SVT: 'SVT' };
+/** une couleur par matière ; une matière ajoutée plus tard prend la suivante */
+const COULEURS: Record<string, string> = {
+  mathematiques: 'bg-violet-400/25 text-violet-100', 'physique-chimie': 'bg-teal-400/25 text-teal-100', svt: 'bg-orange-400/25 text-orange-100',
+};
+const AUTRES = ['bg-sky-400/25 text-sky-100', 'bg-pink-400/25 text-pink-100', 'bg-lime-400/25 text-lime-100'];
+const CHAMP = 'rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-[15px] text-white';
+const enDate = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
+
+export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }) {
+  const [p, setP] = useState<Planning | null>(null);
+  const [mois, setMois] = useState('');
+  const [choisi, setChoisi] = useState('');
+  const [reglage, setReglage] = useState(false);
+  const [demande, setDemande] = useState('');
+  const [attente, setAttente] = useState(false);
+  const [mot, setMot] = useState('');
+  const [ctl, setCtl] = useState<{ matiere: string; date: string; cours: string[] }>({ matiere: '', date: '', cours: [] });
+
+  const charger = useCallback((m: string) => {
+    api.get<Planning>('/course-player/planning', { params: m ? { mois: m } : {} }).then((r) => setP(r.data)).catch(() => setP(null));
+  }, []);
+  useEffect(() => { charger(mois); }, [charger, mois]);
+
+  const regler = async (changement: Record<string, unknown>) => {
+    try {
+      await api.post('/course-player/planning', changement);
+      setMot(''); charger(mois); onChange?.();
+    } catch { setMot('Le réglage n’a pas été gardé. Réessaie.'); }
+  };
+  const demander = async () => {
+    const texte = demande.trim();
+    if (texte.length < 2) { setMot('Écris d’abord ce que tu veux changer.'); return; }
+    setAttente(true); setMot('');
+    try {
+      const r = await api.post<Planning>('/course-player/planning/ia', { demande: texte });
+      setMot(r.data.explication || 'C’est réglé.'); setDemande(''); charger(mois); onChange?.();
+    } catch { setMot('Moalim n’a pas pu régler pour le moment. Tu peux régler à la main.'); }
+    setAttente(false);
+  };
+
+  if (!p || !p.reglages || !p.matieres || !p.mois) return null;
+  const r = p.reglages;
+  const couleur = (cle: string) => COULEURS[cle] || AUTRES[Math.max(0, p.matieres.findIndex((m) => m.cle === cle)) % AUTRES.length];
+  const court = (nom: string) => COURT[nom] || nom;
+  const jour = p.mois.jours.find((j) => j.date === choisi) || p.mois.jours.find((j) => j.aujourd_hui) || null;
+  const matiereCtl = p.matieres.find((m) => m.cle === (ctl.matiere || p.matieres[0]?.cle));
+  const nomMatiere = (cle: string) => p.matieres.find((m) => m.cle === cle)?.nom || cle;
+  const noterControle = () => {
+    if (!matiereCtl || !ctl.date) { setMot('Choisis la matière et la date du contrôle.'); return; }
+    if (ctl.date < p.aujourd_hui_date) { setMot('La date du contrôle est déjà passée.'); return; }
+    void regler({ controles: [...r.controles, { matiere: matiereCtl.cle, date: ctl.date, cours: ctl.cours }] });
+    setCtl({ matiere: '', date: '', cours: [] });
+  };
+  /** « J'ai un contrôle » depuis le calendrier : le réglage s'ouvre avec la date du jour touché */
+  const preparerUnControle = () => { setCtl((c) => ({ ...c, date: jour && !jour.passe ? jour.date : '' })); setReglage(true); };
+  const prevu = !p.controle_en_vue ? (p.controles_prevus || [])[0] : undefined;
+
+  return (
+    <section data-suivi="calendrier" className="flex min-h-0 flex-col rounded-3xl border border-white/[0.07] bg-white/[0.035] p-3 sm:p-4">
+      <header className="flex items-center gap-2">
+        <CalendarClock className="h-5 w-5 shrink-0 text-cyan-300" />
+        {reglage ? <h2 className="flex-1 text-lg font-black text-white">Mon horaire</h2> : (
+          <>
+            <button type="button" aria-label="Mois précédent" onClick={() => { setChoisi(''); setMois(p.mois.precedent); }} className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"><ChevronLeft className="h-5 w-5" /></button>
+            <h2 className="flex-1 text-center text-lg font-black text-white">{p.mois.nom}</h2>
+            <button type="button" aria-label="Mois suivant" onClick={() => { setChoisi(''); setMois(p.mois.suivant); }} className="rounded-lg p-1 text-white/60 hover:bg-white/10 hover:text-white"><ChevronRight className="h-5 w-5" /></button>
+          </>
+        )}
+        <button type="button" onClick={() => { setReglage((x) => !x); setMot(''); }}
+          className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[15px] font-bold text-white/80 hover:bg-white/10">
+          {reglage ? <><X className="h-4 w-4" /> Fermer</> : <><Settings2 className="h-4 w-4" /> <span className={r.regle ? 'hidden min-[420px]:inline sm:hidden lg:inline' : ''}>{r.regle ? `${r.heure} h · ${r.minutes} min` : 'Choisir mon horaire'}</span>{r.regle && <span className="sr-only">Mon horaire</span>}</>}
+        </button>
+      </header>
+
+      {!reglage && (
+        <>
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[13px] font-bold text-white/45">
+            {JOURS.map((j) => <span key={j}>{j}</span>)}
+          </div>
+          <div data-suivi="grille" className="mt-1 grid min-h-0 flex-1 grid-cols-7 gap-1" style={{ gridAutoRows: 'minmax(2.9rem, 1fr)' }}>
+            {p.mois.jours.map((j) => {
+              const note = j.controles.find((c) => c.genre === 'note');
+              const devoir = note || j.controles[0];
+              return (
+                <button key={j.date} type="button" onClick={() => setChoisi(j.date)} aria-pressed={jour?.date === j.date}
+                  aria-label={`${j.numero}${j.seance ? `, ${j.seance.nom_matiere}` : ''}${j.passe && j.travaille ? ', fait' : ''}${devoir ? `, ${devoir.nom} de ${devoir.nom_matiere}` : ''}${j.vacances ? ', vacances' : ''}`}
+                  className={`flex min-w-0 flex-col items-stretch rounded-lg border px-0.5 py-0.5 text-center transition
+                    ${j.aujourd_hui ? 'border-cyan-300' : jour?.date === j.date ? 'border-white/40' : devoir ? 'border-rose-300/50' : 'border-transparent'}
+                    ${devoir ? 'bg-rose-400/15' : j.vacances ? 'bg-white/[0.06]' : ''} ${j.dans_le_mois ? '' : 'opacity-30'} ${j.passe && j.dans_le_mois ? 'opacity-70' : ''} hover:border-white/30`}>
+                  <span className={`text-[13px] font-bold leading-4 ${j.aujourd_hui ? 'text-cyan-200' : 'text-white/70'}`}>{j.numero}</span>
+                  {j.seance && (
+                    <span className={`mt-0.5 truncate rounded px-0.5 text-[13px] font-bold leading-4 ${couleur(j.seance.matiere)}`}>
+                      <span className="hidden min-[420px]:inline">{court(j.seance.nom_matiere)}</span>
+                      <span className="min-[420px]:hidden" aria-hidden>•</span>
+                    </span>
+                  )}
+                  {j.passe && j.travaille && <span className="mt-0.5 truncate rounded bg-emerald-400/20 px-0.5 text-[13px] font-bold leading-4 text-emerald-100"><span className="hidden min-[420px]:inline">Fait</span><span className="min-[420px]:hidden" aria-hidden>✓</span></span>}
+                  {devoir && <span className="truncate text-[13px] font-bold leading-4 text-rose-200"><span className="hidden min-[420px]:inline">{note ? 'Contrôle' : `Devoir ${court(devoir.nom_matiere)}`}</span><span className="min-[420px]:hidden" aria-hidden>!</span></span>}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-white/55">
+            {p.matieres.map((m) => <span key={m.cle} className={`rounded px-1.5 font-bold ${couleur(m.cle)}`}>{court(m.nom)}</span>)}
+            <span className="rounded bg-emerald-400/20 px-1.5 text-emerald-100">Fait</span>
+            <span className="rounded bg-white/[0.08] px-1.5">Vacances</span>
+            <span className="rounded bg-rose-400/20 px-1.5 text-rose-100">Devoir surveillé</span>
+          </p>
+
+          <div data-suivi="jour" className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2 text-[15px] leading-5 text-white/75">
+            <p className="min-w-0 flex-1">
+              {!r.regle ? 'Choisis tes soirs et ton heure : chaque soir aura son cours, celui que ta classe fait.' : jour ? (
+                <>
+                  <span className="font-bold text-white">{jour.aujourd_hui ? 'Ce soir' : `Le ${enDate(jour.date)}`}</span>{' : '}
+                  {jour.seance ? <>{jour.seance.titre || `${jour.seance.nom_matiere}, ${GENRES[jour.seance.genre] || ''}`}, {jour.seance.heure} h.</>
+                    : jour.passe ? (jour.travaille ? 'tu as travaillé ce jour-là.' : 'pas de travail ce jour-là.') : 'pas de cours.'}
+                  {jour.controles.map((c) => <span key={c.matiere + c.genre} className="text-rose-200"> {c.genre === 'note' ? 'Contrôle' : `${c.nom} prévu`} de {c.nom_matiere}.</span>)}
+                  {jour.vacances && <span className="text-white/50"> Vacances : un bon moment pour rattraper.</span>}
+                </>
+              ) : 'Touche un jour pour voir son cours.'}
+            </p>
+            {r.regle && prevu && (
+              <button type="button" data-suivi="controle-prevu" onClick={() => void regler({ controles: [...r.controles, { matiere: prevu.matiere, date: prevu.date, cours: prevu.cours }] })}
+                className="shrink-0 rounded-lg bg-rose-300 px-3 py-1.5 font-black text-slate-950 hover:bg-rose-200">Préparer le devoir de {court(prevu.nom_matiere)}</button>
+            )}
+            {r.regle && <button type="button" onClick={preparerUnControle} className="shrink-0 rounded-lg border border-white/15 px-3 py-1.5 font-bold text-white/80 hover:bg-white/10">J’ai un contrôle</button>}
+          </div>
+          {mot && <p className="mt-1 text-[15px] text-amber-100">{mot}</p>}
+        </>
+      )}
+
+      {reglage && (
+        <div data-suivi="reglage" className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+          <div>
+            <p className="mb-2 text-[15px] font-bold text-white/80">Dis-le à Moalim</p>
+            <div className="flex flex-wrap gap-2">
+              <input value={demande} onChange={(e) => { setDemande(e.target.value); setMot(''); }} onKeyDown={(e) => { if (e.key === 'Enter') void demander(); }}
+                placeholder="J’ai un contrôle de maths jeudi" maxLength={500}
+                className={`${CHAMP} min-w-0 flex-1`} aria-label="Ce que tu veux changer dans ton planning" />
+              <button type="button" onClick={() => void demander()} disabled={attente}
+                className="flex items-center gap-1.5 rounded-lg bg-cyan-300 px-4 py-1.5 text-[15px] font-black text-slate-950 hover:bg-cyan-200 disabled:opacity-60">
+                <Sparkles className="h-4 w-4" /> {attente ? 'Un instant…' : 'Régler'}
+              </button>
+            </div>
+            {mot && <p data-suivi="mot" className="mt-2 text-[15px] text-amber-100">{mot}</p>}
+          </div>
+
+          <div>
+            <p className="mb-2 text-[15px] font-bold text-white/80">Mes soirs</p>
+            <div className="flex flex-wrap gap-1.5">
+              {JOURS.map((j, i) => {
+                const actif = r.jours.includes(i);
+                return (
+                  <button key={j} type="button" aria-pressed={actif}
+                    onClick={() => { const jours = actif ? r.jours.filter((x) => x !== i) : [...r.jours, i]; if (jours.length) void regler({ jours }); }}
+                    className={`rounded-lg px-3 py-1.5 text-[15px] font-bold ${actif ? 'bg-cyan-300 text-slate-950' : 'bg-white/[0.07] text-white/60 hover:bg-white/15'}`}>{j}</button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-[15px] text-white/75">
+              <label className="flex items-center gap-2">À
+                <select value={r.heure} onChange={(e) => void regler({ heure: Number(e.target.value) })} className={CHAMP}>
+                  {Array.from({ length: 17 }, (_, k) => k + 7).map((h) => <option key={h} value={h}>{h} h</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-2">pendant
+                <select value={r.minutes} onChange={(e) => void regler({ minutes: Number(e.target.value) })} className={CHAMP}>
+                  {[20, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
+                </select>
+              </label>
+              {!r.regle && <button type="button" onClick={() => void regler({ jours: r.jours, heure: r.heure, minutes: r.minutes })}
+                className="rounded-lg bg-white px-4 py-1.5 font-black text-indigo-950 hover:bg-cyan-50">Valider cet horaire</button>}
+              {r.regle && <button type="button" onClick={() => void regler({ coupe: !r.coupe })} className="text-white/55 underline hover:text-white">
+                {r.coupe ? 'Remettre le rappel' : 'Couper le rappel'}</button>}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-[15px] font-bold text-white/80">J’ai un contrôle</p>
+            {r.controles.map((c, i) => (
+              <p key={`${c.matiere}${c.date}`} className="mb-1.5 flex flex-wrap items-center gap-2 text-[15px] text-white/75">
+                <span className="font-bold capitalize text-white">{nomMatiere(c.matiere)}</span> le {c.date.split('-').reverse().join('/')}
+                <span className="text-white/45">· {c.cours.length ? `${c.cours.length} cours` : 'les derniers cours de la classe'}</span>
+                <button type="button" onClick={() => void regler({ controles: r.controles.filter((_, k) => k !== i) })} className="text-white/55 underline hover:text-white">Retirer</button>
+              </p>
+            ))}
+            <div className="flex flex-wrap items-center gap-2 text-[15px] text-white/75">
+              <select value={matiereCtl?.cle || ''} onChange={(e) => setCtl({ matiere: e.target.value, date: ctl.date, cours: [] })} className={CHAMP} aria-label="Matière du contrôle">
+                {p.matieres.map((m) => <option key={m.cle} value={m.cle}>{m.nom}</option>)}
+              </select>
+              <input type="date" value={ctl.date} min={p.aujourd_hui_date} onChange={(e) => { setCtl({ ...ctl, date: e.target.value }); setMot(''); }} className={CHAMP} aria-label="Date du contrôle" />
+              <button type="button" onClick={noterControle} className="rounded-lg bg-rose-300 px-4 py-1.5 font-black text-slate-950 hover:bg-rose-200">Préparer ce contrôle</button>
+            </div>
+            {matiereCtl && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {matiereCtl.cours.map((c) => {
+                  const pris = ctl.cours.includes(c.id);
+                  return (
+                    <button key={c.id} type="button" aria-pressed={pris}
+                      onClick={() => setCtl({ ...ctl, matiere: matiereCtl.cle, cours: pris ? ctl.cours.filter((x) => x !== c.id) : [...ctl.cours, c.id] })}
+                      className={`rounded-lg px-2.5 py-1 text-[15px] ${pris ? 'bg-rose-300 font-bold text-slate-950' : 'bg-white/[0.07] text-white/65 hover:bg-white/15'}`}>{c.titre}</button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-2 text-[15px] text-white/45">Touche les cours du contrôle. Sans choix : les derniers cours faits en classe.</p>
+          </div>
+
+          <div>
+            <p className="mb-2 text-[15px] font-bold text-white/80">Où en est ma classe</p>
+            <div className="space-y-2">
+              {p.matieres.map((m) => (
+                <label key={m.cle} className="flex flex-wrap items-center gap-2 text-[15px] text-white/75">
+                  <span className="w-36 shrink-0 font-bold capitalize text-white">{m.nom} <span className="font-normal text-white/45">· {m.part} %</span></span>
+                  <select value={m.classe.cours} onChange={(e) => void regler({ classe: { [m.cle]: e.target.value } })} className={`${CHAMP} min-w-0 flex-1`}>
+                    {m.cours.map((c) => <option key={c.id} value={c.id}>{c.titre}{c.fait ? ' ✓' : ''}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[15px] text-white/45">Le pourcentage est la part des séances de chaque matière. Bac dans {p.examen.jours} jours.</p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
