@@ -12,6 +12,7 @@ import Signup from './pages/Signup';
 import RegisterInterest from './pages/RegisterInterest';
 
 // ── Lazy-loaded (code-split into separate chunks) ──
+const Introuvable = lazy(() => import('./pages/Introuvable'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ApercuBanque = lazy(() => import('./pages/ApercuBanque'));
 const CourseLibrary = lazy(() => import('./pages/CourseLibrary'));
@@ -246,7 +247,7 @@ export default function App() {
           />
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/exam-extractor" element={<ExamExtractor />} />
-          <Route path="*" element={<Navigate to="/" />} />
+          <Route path="*" element={<Introuvable />} />
         </Routes>
       </Suspense>
       </PageProtegee>
