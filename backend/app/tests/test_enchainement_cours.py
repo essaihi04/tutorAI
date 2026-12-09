@@ -212,3 +212,55 @@ def test_revenir_a_un_cours_reprend_apres_la_diapositive_quittee():
     assert ec.reprise_du_cours(d, {d["id"], s["id"]})["rang"] == d["rang"] + 2
     dernier = ec.diapos_du_cours(DECK)[-1]
     assert ec.reprise_du_cours(dernier)["id"] == dernier["id"] and ec.reprise_du_cours(None) is None
+
+
+# ── 09/12/2026 : test de conformité (ce qu'il dit / ce que la diapositive affiche / ce que le doigt montre) ──
+
+_PKA = {"figure": "scene:x", "demarrer": "start", "gestes": [
+    {"mot": "la définition: p K a", "commande": "play_until", "parametres": {"moment": "definition"}},
+    {"mot": "la définition: p K a", "repere": "definition"},
+    {"mot": "و بالعكس", "commande": "play_until", "parametres": {"moment": "inverse"}},
+    {"mot": "و بالعكس", "repere": "inverse"},
+    {"mot": "مثال اللول", "commande": "play_until", "parametres": {"moment": "ethanoique"}},
+    {"mot": "مثال اللول", "repere": "ethanoique"},
+    {"mot": "مثال الثاني", "commande": "play_until", "parametres": {"moment": "methanoique"}},
+    {"mot": "مثال الثاني", "repere": "methanoique"},
+    {"mot": "شوف السهم", "commande": "play_until", "parametres": {"moment": "sens"}},
+    {"mot": "شوف السهم", "repere": "sens"},
+]}
+_DIT = ("شوف، دابا عندنا le pKa: pKa égale moins log de Ka. مثال ملموس: l'acide éthanoïque، Ka égale un virgule six. "
+        "والمثال الثاني، l'acide méthanoïque، Ka égale un virgule huit.")
+
+
+def test_le_doigt_se_pose_sur_le_nom_de_sa_cible_meme_sans_accent():
+    """Phrase d'appui en darija : c'est le nom du repère (« ethanoique ») qui retrouve « éthanoïque » dans la réponse."""
+    places = ec.places_des_gestes(_PKA, _DIT)
+    assert places[4] is not None and places[4] == places[5]          # réglage et doigt au même mot
+    assert places[6] is not None and places[6] > places[4]           # dans l'ordre de la réponse
+    assert places[0] is None and places[8] is None                   # « définition » et « sens » ne sont pas dits
+
+
+def test_le_doigt_ne_montre_pas_ce_dont_il_n_a_pas_parle():
+    """Après le dernier geste retrouvé, les réglages partent (la scène finit dans son état), pas les pointages."""
+    gestes = ec.gestes_du_tour(_PKA, _DIT)
+    montres = [p["target"] for _, c, p in gestes if c == "highlight"]
+    assert montres == ["definition", "inverse", "ethanoique", "methanoique"]      # « sens » n'est pas montré
+    assert [p.get("moment") for _, c, p in gestes if c == "play_until"][-1] == "sens"
+    assert gestes[0] == (0.0, "start", {})
+    temps = [t for t, _, _ in gestes]
+    assert temps == sorted(temps)
+    # rien n'est retrouvé : on garde tout, réparti sur la réponse (aucune information pour trier)
+    assert len([1 for _, c, _ in ec.gestes_du_tour(_PKA, "واخا، نكملو") if c == "highlight"]) == 5
+
+
+def test_une_diapositive_sans_scene_a_quand_meme_un_ecran():
+    """L'énoncé du national, une image ou le texte de la diapositive : jamais l'ancienne scène laissée à l'écran."""
+    for deck in ("phys_ch12_etat_equilibre", "math_ch1_limites_continuite", DECK):
+        for d in ec.diapos_du_cours(deck):
+            assert bool(d["figure"]) != bool(d["ecran"]) or not (d["figure"] or d["ecran"]), d["id"]
+            if d["ecran"]:
+                assert d["ecran"].get("url") or d["ecran"]["lignes"][0]["type"] == "title"
+    enonce = next(d for d in ec.diapos_du_cours("phys_ch12_etat_equilibre") if d["id"] == "ee_n4_enonce")
+    assert "/shared/examen/" in enonce["ecran"]["url"] and enonce["ecran"]["type"] == "simulation"
+    rappel = next(d for d in ec.diapos_du_cours("math_ch1_limites_continuite") if d["id"] == "lc_z8_trigo")
+    assert rappel["ecran"]["lignes"][0]["content"] == rappel["titre"] and len(rappel["ecran"]["lignes"]) >= 2

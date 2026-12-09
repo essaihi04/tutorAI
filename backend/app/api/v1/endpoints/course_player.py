@@ -264,10 +264,11 @@ class DemandePlanning(BaseModel):
 
 
 @router.get("/planning")
-async def planning_eleve_lire(student: dict = Depends(get_current_student)):
-    """Le cours du soir : réglages, matières et position de la classe, séance du jour, sept prochains jours."""
+async def planning_eleve_lire(mois: str = "", student: dict = Depends(get_current_student)):
+    """Le cours du soir : réglages, matières et position de la classe, séance du jour, sept prochains jours, et le
+    calendrier du mois demandé (`?mois=2026-12`, le mois en cours par défaut)."""
     from app.services import planning_eleve as pl
-    return pl.planning(str(student["id"]))
+    return pl.planning(str(student["id"]), mois=mois[:7])
 
 
 @router.post("/planning")

@@ -294,7 +294,7 @@ async def jouer(nom: str, tours: list[str], ecoute: Ecoute, profil: str = "", ar
         out = h.websocket.out
         ouvert = [f"{m.get('type')}:{str(m.get('schema_id') or (m.get('media') or {}).get('url') or (m.get('exercice') or {}).get('id') or '')[-60:]}"
                   for m in out if m.get("type") in ("show_media", "whiteboard_schema", "ouvrir_exercice", "exam_exercise",
-                                                    "whiteboard", "show_board", "ui_action", "ui")]
+                                                    "whiteboard", "whiteboard_board", "whiteboard_live", "show_board", "ui_action", "ui")]
         types = sorted({str(m.get("type")) for m in out})
         carte = next((m for m in out if m.get("type") == "reponse_tableau"), None)
         tour, d = getattr(h, "_tour_etape", None), getattr(h, "_diapo", None)

@@ -4,7 +4,8 @@
  * (`services/profilEleve.ts`) : un rappel dû, une notion à reprendre par un exercice, un cours à continuer, une
  * notion à apprendre — ou « commence ton premier cours » pour un nouvel élève.
  *
- *   <ProchaineEtape />                          le bloc de l'accueil
+ *   <ProchaineEtape colonne />                  la carte de la colonne « Maintenant » de l'accueil
+ *   <ProchaineEtape />                          le grand bloc
  *   <ProchaineEtape compact pasCetExercice=… /> la ligne de fin d'activité
  */
 import { useEffect, useState } from 'react';
@@ -16,11 +17,13 @@ import { choisirEtape, lireProfil, ouvrirEtape, type Etape, type Profil } from '
 const ICONES = { rappel: RotateCcw, exercice: PencilLine, cours: BookOpen, element: BookOpen, debut: Play, libre: Sparkles, seance: CalendarClock } as const;
 
 export default function ProchaineEtape({
-  profil: donne, compact = false, sansRappel = false, pasCetExercice, pasCeCours, titre = 'Ta prochaine étape', onChange,
+  profil: donne, compact = false, colonne = false, sansRappel = false, pasCetExercice, pasCeCours, titre = 'Ta prochaine étape', onChange,
 }: {
   /** le profil déjà lu par l'écran ; sinon il est lu ici */
   profil?: Profil | null;
   compact?: boolean;
+  /** dans la colonne « Maintenant » de l'accueil : la carte debout, titre, phrase, bouton sur toute la largeur */
+  colonne?: boolean;
   sansRappel?: boolean;
   pasCetExercice?: string;
   pasCeCours?: string;
@@ -72,6 +75,23 @@ export default function ProchaineEtape({
           </span>
           <ArrowRight className="h-5 w-5 shrink-0 text-cyan-200 transition group-hover:translate-x-1" />
         </button>
+        {fenetre}
+      </>
+    );
+  }
+
+  if (colonne) {
+    return (
+      <>
+        <section data-suivi="prochaine-etape" className="rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-600/30 via-violet-600/20 to-cyan-500/10 p-3">
+          <p className="flex items-center gap-1.5 text-[13px] font-bold text-cyan-200"><Icone className="h-4 w-4" /> {titre}</p>
+          <h2 className="mt-1.5 text-xl font-black leading-6 text-white [@media(max-height:480px)]:mt-1 [@media(max-height:480px)]:line-clamp-2 [@media(max-height:480px)]:text-base [@media(max-height:480px)]:leading-5">{etape.titre}</h2>
+          <p className="mt-1.5 text-[15px] leading-5 text-white/65 [@media(max-height:480px)]:hidden">{etape.detail}</p>
+          <button type="button" onClick={ouvrir} disabled={ouverture}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[15px] font-black text-indigo-950 transition hover:bg-cyan-50 disabled:opacity-70 [@media(max-height:480px)]:mt-2 [@media(max-height:480px)]:py-2">
+            <Play className="h-4 w-4 fill-current" /> {etape.bouton}
+          </button>
+        </section>
         {fenetre}
       </>
     );

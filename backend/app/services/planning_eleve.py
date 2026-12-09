@@ -34,6 +34,7 @@ FICHIER = DOSSIER / "calendrier_classe.json"
 
 EVENEMENT = "planning"
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+MOIS = ("Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre")
 #: sans réglage : tous les soirs sauf le dimanche, à 20 h, 30 minutes
 DEFAUT = {"jours": [0, 1, 2, 3, 4, 5], "heure": 20, "minutes": 30, "poids": {}, "classe": {}, "coupe": False,
           "controles": []}
@@ -380,7 +381,66 @@ def _travaille_ce_jour(evenements: Iterable[dict], jour: date) -> bool:
     return False
 
 
-def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Optional[dict] = None) -> dict:
+#: au-delà de tant de jours, le calendrier montre la matière du soir mais plus le titre du cours : il dépend de ce
+#: que l'élève aura fait d'ici là (une prévision, pas une promesse)
+JOURS_AVEC_TITRE = 7
+
+
+def jours_travailles(evenements: Iterable[dict]) -> set[str]:
+    """Les jours (au Maroc) où l'élève a vraiment travaillé : une réponse, une diapositive, une séance."""
+    out = set()
+    for e in evenements:
+        t = ml._instant(e)
+        if t and e.get("evenement") not in (EVENEMENT, "notification", "preferences"):
+            out.add(ml.jour_local(t).isoformat())
+    return out
+
+
+def calendrier_du_mois(regl: dict, cours_eleve: dict, actions: list[dict], annee: int, mois: int, jour: date,
+                       travailles: Optional[set[str]] = None) -> dict:
+    """Le mois en semaines entières (lundi → dimanche), pour le calendrier de l'accueil (10/12/2026, l'utilisateur :
+    « créer un calendrier pour les cours une fois réglés »).
+
+    Chaque jour À VENIR : la séance prévue (matière ; titre seulement dans les `JOURS_AVEC_TITRE` jours). Chaque jour
+    PASSÉ : `travaille`, s'il a vraiment travaillé ce jour-là (on ne réécrit pas le passé avec une prévision).
+    Partout : les vacances, et le devoir surveillé — `note` par l'élève (sa vraie date) ou `prevu` par le calendrier officiel (date indicative)."""
+    cal = calendrier()
+    premier = date(annee, mois, 1)
+    debut = premier - timedelta(days=premier.weekday())
+    dernier = date(annee + (mois == 12), mois % 12 + 1, 1) - timedelta(days=1)
+    fin = dernier + timedelta(days=6 - dernier.weekday())
+    notes: dict[str, list[dict]] = {}
+    for c in regl.get("controles") or []:
+        notes.setdefault(c["date"], []).append({"matiere": c["matiere"], "nom_matiere": cal["matieres"][c["matiere"]]["nom"],
+                                                "genre": "note", "nom": "Contrôle"})
+    deja = {c["matiere"] for c in regl.get("controles") or []}
+    for cle, m in cal["matieres"].items():
+        for c in m.get("controles") or []:
+            # un devoir officiel n'est montré que s'il est à venir et que l'élève n'a pas déjà noté le sien
+            if c["date"] >= jour.isoformat() and not (cle in deja and controle_en_vue(regl, date.fromisoformat(c["date"]))):
+                notes.setdefault(c["date"], []).append({"matiere": cle, "nom_matiere": m["nom"], "genre": "prevu", "nom": c["nom"]})
+    jours = []
+    d = debut
+    while d <= fin:
+        iso = d.isoformat()
+        vac = next((v["nom"] for v in cal.get("vacances") or [] if v["debut"] <= iso <= v["fin"]), None)
+        s = seance(d, regl, cours_eleve, actions) if regl.get("regle") and d >= jour else None
+        j = {"date": iso, "numero": d.day, "dans_le_mois": d.month == mois, "aujourd_hui": d == jour, "passe": d < jour,
+             "travaille": iso in (travailles or set()),
+             "vacances": vac, "controles": notes.get(iso) or [], "seance": None}
+        if s:
+            proche = 0 <= (d - jour).days < JOURS_AVEC_TITRE
+            j["seance"] = {"matiere": s["matiere"], "nom_matiere": s["nom_matiere"], "genre": s["genre"],
+                           "heure": s["heure"], "minutes": s["minutes"],
+                           **({"titre": s["titre"], "detail": s.get("detail", "")} if proche else {})}
+        jours.append(j)
+        d += timedelta(days=1)
+    return {"annee": annee, "mois": mois, "nom": f"{MOIS[mois - 1]} {annee}", "jours": jours,
+            "precedent": f"{annee - (mois == 1)}-{(mois - 2) % 12 + 1:02d}", "suivant": f"{annee + (mois == 12)}-{mois % 12 + 1:02d}"}
+
+
+def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Optional[dict] = None,
+             mois: str = "") -> dict:
     """Tout ce que l'écran et le tuteur lisent : réglages, matières (avec la position de la classe), la séance
     d'aujourd'hui, les sept prochains jours, la notification à l'heure dite."""
     t = maintenant or ml.maintenant_utc()
@@ -419,7 +479,13 @@ def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Opt
         notification = {"texte": f"Ton cours de {regl['heure']} h : {aujourd_hui['titre']} ({regl['minutes']} min)",
                         "matiere": aujourd_hui["matiere"]}
     en_vue = controle_en_vue(regl, jour)
-    return {"reglages": {**{k: regl[k] for k in (*DEFAUT, "regle", "source")},
+    try:                                    # « 2026-12 » ; illisible ou absent : le mois en cours
+        an, mo = (int(x) for x in mois.split("-"))
+        date(an, mo, 1)
+    except (ValueError, AttributeError):
+        an, mo = jour.year, jour.month
+    return {"mois": calendrier_du_mois(regl, cours_eleve, actions, an, mo, jour, jours_travailles(evs)),
+            "reglages": {**{k: regl[k] for k in (*DEFAUT, "regle", "source")},
                          "controles": [c for c in regl.get("controles") or [] if c["date"] >= jour.isoformat()]},
             "controles_prevus": controles_prevus(regl, jour),
             "vacances": next(({**v, "en_cours": v["debut"] <= jour.isoformat()} for v in cal.get("vacances") or []

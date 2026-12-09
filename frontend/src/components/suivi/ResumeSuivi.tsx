@@ -6,14 +6,15 @@ import { noteEnMots, type ResumeProfil } from '../../services/profilEleve';
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
 
-export default function ResumeSuivi({ resume, avecNote = true }: { resume: ResumeProfil; avecNote?: boolean }) {
+/** `colonne` : dans la colonne « Maintenant » de l'accueil, deux par ligne et plus serré */
+export default function ResumeSuivi({ resume, avecNote = true, colonne = false }: { resume: ResumeProfil; avecNote?: boolean; colonne?: boolean }) {
   const cartes = [
     { n: resume.sues, mot: pluriel(resume.sues, 'notion sue', 'notions sues'), couleur: 'text-emerald-300', fond: 'border-emerald-400/15 bg-emerald-500/[0.06]' },
     { n: resume.a_consolider, mot: 'à consolider', couleur: 'text-amber-300', fond: 'border-amber-400/15 bg-amber-500/[0.06]' },
     { n: resume.a_revoir, mot: 'à revoir', couleur: 'text-rose-300', fond: 'border-rose-400/15 bg-rose-500/[0.06]' },
   ];
   return (
-    <div data-suivi="resume" className={`grid gap-3 ${avecNote ? 'grid-cols-2 sm:grid-cols-4 [@media(max-height:480px)]:grid-cols-4' : 'grid-cols-3'}`}>
+    <div data-suivi="resume" className={`grid ${colonne ? 'grid-cols-2 gap-2 [&>div]:py-1.5 [&_p:first-child]:text-2xl' : `gap-3 ${avecNote ? 'grid-cols-2 sm:grid-cols-4 [@media(max-height:480px)]:grid-cols-4' : 'grid-cols-3'}`}`}>
       {cartes.map((c) => (
         <div key={c.mot} className={`rounded-2xl border px-3 py-3 text-center [@media(max-height:480px)]:py-1.5 ${c.fond}`}>
           <p className={`text-3xl font-black tabular-nums ${c.couleur}`}>{c.n}</p>

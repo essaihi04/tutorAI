@@ -1065,6 +1065,19 @@ pas une semaine de cours.
   coefficients (source de 2015-2016) ; heures par leçon (aucune source lisible).
 - Outil : `python -I <scratchpad>/outils/extraire_pdf.py fichier.pdf` (PyMuPDF) pour lire les PDF arabes.
 
+### G. L'accueil en trois colonnes avec le calendrier du mois (10/12, branche `suivi-eleve`, PAS encore poussé)
+Demande de l'utilisateur : un vrai calendrier des cours une fois l'horaire réglé, les cours en cartes avec leur
+progression (les derniers consultés d'abord, les autres à la demande), le tout sur une page sans défilement, en colonnes.
+- `pages/Dashboard.tsx` : Maintenant (prochaine étape, rappels, où j'en suis) | calendrier du mois | Mes cours.
+  Ordinateur : la page tient dans l'écran, chaque colonne défile seule. Téléphone : empilé en portrait, deux colonnes
+  en paysage (bouton de la prochaine étape visible à 724×350). Les quatre portes sont retirées (elles sont au menu).
+- `components/suivi/CalendrierDuSoir.tsx` (remplace `CoursDuSoir`) : grille du mois, une couleur par matière, vacances,
+  devoirs surveillés (« Devoir PC » prévu, « Contrôle » noté par l'élève), jours passés marqués « Fait » s'il a
+  travaillé, détail du jour touché, réglage à la place de la grille. `MesCours.tsx` remplace `DetailSuivi`.
+- Serveur : `planning_eleve.calendrier_du_mois` et `GET /course-player/planning?mois=2026-12`. Le titre du cours n'est
+  donné que pour les 7 prochains jours (au-delà : la matière seule, c'est une prévision) ; le passé n'est jamais recalculé.
+- Sur le banc `/dev/suivi`, les flèches du mois rendent le même mois (profils figés).
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.
