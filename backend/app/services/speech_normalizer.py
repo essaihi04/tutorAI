@@ -1193,7 +1193,7 @@ def _formules_pour_la_voix(text: str) -> str:
     r"""(08/12/2026, séances simulées : « vérifier aussi les phrases envoyées ») Ce que la voix recevait sans pouvoir
     le lire : « \dfrac{1}{2} » dit « un deux », « AH(aq) » dit « A H de aq », « x0 », « u2021 », « ⇌ », « · », « x → +∞ »
     dit « x donne plus l'infini ». Ici, avant toutes les autres règles."""
-    if chr(92) not in text and not re.search(r"[→⇌·X[(⁻⁺½₀-₉ₙₚⁿᵖ⁰-⁹¹²³*#|↦₍_^]|[A-Za-z]Xd|Xd[a-z]|[ء-ي]Xd".replace(
+    if chr(92) not in text and not re.search(r"[→⇌·X[(⁻⁺½₀-₉ₙₚⁿᵖ⁰-⁹¹²³*#|↦₍_^]|[A-Za-z]Xd|Xd[a-z]|[ء-ي]Xd|π|Xd ?pi|Xd[A-Zℓ]".replace(
             "X", chr(92)), text):
         return text
     if "**" in text or "__" in text or "#" in text:                 # le gras du markdown se lisait « fois fois »
@@ -1215,6 +1215,20 @@ def _formules_pour_la_voix(text: str) -> str:
                   lambda m: f"{m.group(2)} {m.group(1).translate(str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹', '0123456789'))}", text)
     # « 3x », « 2q », « 2i » : un nombre devant une variable se lit « trois x » (pas les unités : 2s, 5V, 3m)
     text = re.sub(r"(?<![\w.,])(\d+)(?=[xyznqiabkpλ](?![a-zA-Z]))", r"\1 ", text)
+    # (09/12/2026, audit des 24 cours) « 10^(−pH) » se lisait « dix^(−pH) », « x^(1/2) » restait tel quel
+    text = re.sub(r"@^@(@s*([^()]{1,24}?)@s*@)".replace("@", chr(92)),
+                  lambda m: " puissance " + m.group(1).replace("−", " moins ").replace("-", " moins ")
+                  .replace("/", " sur ").replace("+", " plus ") + " ", text)
+
+    # « 2 pi », « 2π », « 2u », « 2ℓ », « 2I », « 2cos » : le nombre restait en chiffres devant le symbole
+    def _nombre_devant(m: re.Match[str]) -> str:
+        try:
+            return num2words(int(m.group(1)), lang="fr") + " "
+        except Exception:  # noqa: BLE001
+            return m.group(0)
+    text = re.sub(r"(?<![@w.,])(@d{1,3})@s*(?=(?:π|pi@b|cos@b|sin@b|ln@b|ℓ|u(?![a-z])|I(?![a-z])|[A-Z][a-z]?[⁺⁻₀-₉(]))"
+                  .replace("@", chr(92)), _nombre_devant, text)
+    text = text.replace("π", " pi ")
     # une lettre arabe collée à un nombre : « ل63 % » → « ل 63 % »
     text = re.sub(r"(?<=[\u0621-\u064A])(?=\d)", " ", text)
     # « bêta ⁻ » : l'exposant seul se dit

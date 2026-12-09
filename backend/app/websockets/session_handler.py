@@ -3531,7 +3531,11 @@ class SessionHandler:
                     return notion
 
             # 1. il répond au QCM de la diapositive : le verdict, puis la proposition de continuer
-            if pose and d and pose["diapo"]["id"] == d["id"] and not nouvelle and not accepte:
+            # (09/12/2026, relecture SVT) « بغيت ندوز ل les primitives » pendant un QCM n'est pas une réponse au QCM : le
+            # tuteur refusait de changer de cours et disait « c'est la bonne réponse » à un élève qui n'avait rien répondu
+            change_de_cours = not meme_cours and ec.veut_changer(demande, comp)
+            if (pose and d and pose["diapo"]["id"] == d["id"] and not nouvelle and not accepte and not change_de_cours
+                    and not ec.question_sur_la_diapo(demande) and not ec.dit_avoir_fini(demande)):
                 juste = ec.verdict_qcm(pose["qcm"], demande)
                 self._marquer_faite(d)
                 if juste is not None:
@@ -3543,7 +3547,11 @@ class SessionHandler:
                     except Exception as ex:  # noqa: BLE001
                         _safe_log(f"[Cours] réponse au QCM non écrite au suivi : {ex}")
                 self._tour_etape = "retour_qcm"
+                self._debut_du_tour, self._phrases_du_tour = ec.debut_du_verdict(juste), 0
                 self._bloc_etape = ec.bloc_retour_qcm(d, pose["qcm"], demande, juste, ec.suivante(d, faites))
+                if self._debut_du_tour:
+                    self._bloc_etape += (f"\nLa séance a DÉJÀ dit « {self._debut_du_tour} » : ne redis ni « لا » ni "
+                                         "« مزيان ». Commence directement par la raison (« حيت … »).")
                 self._fin_du_tour = ec.fin_du_tour("retour_qcm", d, ec.suivante(d, faites), None)
                 _safe_log(f"[Cours] réponse au QCM de {d['id']} : "
                           f"{'juste' if juste else 'fausse' if juste is False else 'à juger'}")
@@ -3610,6 +3618,7 @@ class SessionHandler:
                 _safe_log(f"[Cours] étape {d['rang'] + 1}/{d['total']} de {d['deck_id']} : {d['id']} « {d['titre'][:50]} »"
                           f" ({d['competence']})")
             vus = self.__dict__.setdefault("_cours_ouverts", set())
+            self._entree_de_cours = d["deck_id"] not in vus
             if d["deck_id"] not in vus:
                 vus.add(d["deck_id"])
                 deja_vu = any(x["id"] in faites for x in ec.diapos_du_cours(d["deck_id"]) if x["id"] != d["id"]) \
@@ -5718,8 +5727,20 @@ RÈGLES:
                     "explique", "retour_qcm", "retour_exercice")
                 # pendant une étape, les quatre derniers messages suffisent : le bloc du tour porte tout le reste, et un
                 # long historique faisait répéter la diapositive d'avant (11 tours sur 47 en SVT simulée)
+                messages_du_tour = self.conversation_history[-4:] if etape_tenue else self.conversation_history
+                _d_ecran = getattr(self, "_diapo", None)
+                if etape_tenue and self._tour_etape == "explique" and _d_ecran and messages_du_tour                         and messages_du_tour[-1].get("role") == "user" and isinstance(messages_du_tour[-1].get("content"), str):
+                    # (09/12/2026, relecture des trois matières : après « واخا », une réponse sur six continuait la
+                    # diapositive d'avant) ce qui est à l'écran est redit DANS le message de l'élève, là où le modèle
+                    # regarde le plus ; l'historique gardé n'est pas touché
+                    essentiel = (_d_ecran.get("trace") or _d_ecran.get("parle") or "")[:400]
+                    messages_du_tour = [*messages_du_tour[:-1], {
+                        **messages_du_tour[-1],
+                        "content": messages_du_tour[-1]["content"] + (
+                            f"\n\n[La séance : la diapositive à l'écran est MAINTENANT « {_d_ecran.get('titre', '')} ». "
+                            f"Explique celle-là, pas la précédente ni la suivante. Son contenu : {essentiel}]")}]
                 flux = llm_service.chat_stream(
-                    messages=self.conversation_history[-4:] if etape_tenue else self.conversation_history,
+                    messages=messages_du_tour,
                     system_prompt=system_prompt,
                     max_tokens=max_tokens,
                     session_type=self.session_mode or "coaching",
@@ -5734,17 +5755,33 @@ RÈGLES:
                             return bool(_n) and bool(_perimetre.detecter(phrase, _n, _c))
                         except Exception:  # noqa: BLE001
                             return False
-                    def _refaire(_sp=system_prompt, _mt=max_tokens):
-                        _safe_log("[Cours] darija en lettres latines : réponse redemandée en lettres arabes")
+                    _d_tour = getattr(self, "_diapo", None) or {}
+
+                    def _refaire(motif="latin", _sp=system_prompt, _mt=max_tokens, _d=_d_tour):
+                        if motif == "autre_chose":
+                            _safe_log(f"[Cours] le tuteur expliquait autre chose que {_d.get('id')} : réponse redemandée")
+                            rappel = ("\n\nIMPORTANT : tu as commencé à expliquer AUTRE CHOSE. Explique UNIQUEMENT ce "
+                                      f"qui suit, avec ses mots : « {_d.get('titre', '')} » — {_d.get('trace', '')} "
+                                      f"{(_d.get('parle') or '')[:500]}")
+                        else:
+                            _safe_log("[Cours] darija en lettres latines : réponse redemandée en lettres arabes")
+                            rappel = ("\n\nIMPORTANT : écris la darija en LETTRES ARABES uniquement (« غادي نشوفو », "
+                                      "jamais « ghadi nchoufo »). Seuls les mots techniques sont en français.")
                         return llm_service.chat_stream(
-                            messages=self.conversation_history[-4:],
-                            system_prompt=_sp + "\n\nIMPORTANT : écris la darija en LETTRES ARABES uniquement (« غادي "
-                            "نشوفو », jamais « ghadi nchoufo »). Seuls les mots techniques sont en français.",
+                            messages=self.conversation_history[-4:], system_prompt=_sp + rappel,
                             max_tokens=_mt, session_type=self.session_mode or "coaching")
+
+                    _voc = enchainement_cours.vocabulaire_de_la_diapo(_d_tour, self._derniere_demande() or "")
+                    # à l'entrée d'un cours ou sur un rappel, la première phrase est celle de la séance : pas de contrôle
+                    _controle = (self._tour_etape == "explique" and _d_tour and not getattr(self, "_debut_du_tour", "")
+                                 and not getattr(self, "_entree_de_cours", False))
                     flux = enchainement_cours.tenir_la_fin(
                         flux, getattr(self, "_fin_du_tour", "") or "", interdit=_hors_cadre, refaire=_refaire,
                         phrases_max=getattr(self, "_phrases_du_tour", 0) or enchainement_cours.PHRASES_MAX,
-                        debut=(getattr(self, "_debut_du_tour", "") if self._tour_etape == "explique" else ""))
+                        debut=(getattr(self, "_debut_du_tour", "") if self._tour_etape in ("explique", "retour_qcm")
+                               else ""),
+                        autre_chose=(lambda ph, _v=_voc: enchainement_cours.parle_d_autre_chose(ph, _v))
+                        if _controle else None)
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)

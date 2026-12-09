@@ -44,3 +44,18 @@ def test_les_nombres_en_darija_passent_toujours_en_francais():
 
 def test_une_exponentielle_n_est_pas_une_charge():
     assert "électron" not in dit("N = N0 e^-λt", "mixed") and "électron" not in dit("e^{-t/τ}", "mixed")
+
+
+def test_les_puissances_entre_parentheses_et_les_nombres_devant_un_symbole():
+    """Audit du 09/12/2026 : « dix^(−pH) », « 2 pi racine », « 2u indice n », « 2I moins » restaient illisibles."""
+    from app.services.speech_normalizer import normalize_for_speech
+    for avant, attendu in (
+        ("C égal 10^(−pH)", "puissance  moins pH"),
+        ("T zéro égal 2π racine de LC", "deux pi"),
+        ("T zéro égal 2 pi racine de LC", "deux pi"),
+        ("u indice n plus un égal 2u indice n", "deux u"),
+        ("H₂O₂ كيتفاعل مع 2I⁻", "deux I"),
+    ):
+        dit = normalize_for_speech(avant, "mixed")
+        assert attendu.replace("  ", " ") in " ".join(dit.split()), (avant, dit)
+        assert "^" not in dit

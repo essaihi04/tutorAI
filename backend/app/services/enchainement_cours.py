@@ -466,6 +466,10 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
         "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
         "question ».",
     ]
+    lignes.append("FIABLE : tu ne dis que ce qui est écrit plus bas (ce que dit le prof, à retenir). Tu n'inventes NI exemple "
+                  "chiffré, NI expérience, NI année de bac, NI propriété en plus ; tu ne renverses jamais une phrase "
+                  "(qui produit, qui consomme ; avant, après). Si tu reformules, garde les conditions (« k ≠ 0 », « si "
+                  "f(a) existe », « sans dioxygène »).")
     if entree:
         lignes.append(entree)
     if diapo["figure"]:
@@ -900,8 +904,37 @@ def en_lettres_latines(phrase: str) -> bool:
     return n >= 3 or (n >= 2 and len(_re.findall(r"[ء-ي]", p)) < 12)
 
 
+def debut_du_verdict(juste: Optional[bool]) -> str:
+    """(09/12/2026, relecture des maths : l'élève répond juste, le tuteur commence par « لا ») Le premier mot du retour
+    au QCM est dit par la séance, qui connaît le verdict : jamais « لا » sur une réponse juste."""
+    if juste is True:
+        return "مزيان، الجواب ديالك صحيح."
+    if juste is False:
+        return "لا، ماشي هادي."
+    return ""
+
+
+def vocabulaire_de_la_diapo(diapo: Optional[dict], demande: str = "") -> set:
+    """Les mots français et les nombres de la diapositive (titre, ce que dit le prof, à retenir, légende), et ceux de
+    la question de l'élève."""
+    d = diapo or {}
+    texte = " ".join(str(x) for x in (d.get("titre"), d.get("parle"), d.get("trace"), " ".join(d.get("points") or []),
+                                      d.get("legende"), (d.get("qcm") or {}).get("ecrit"),
+                                      " ".join((d.get("qcm") or {}).get("options") or []), demande) if x)
+    return {m[:6] for m in _re.findall(r"[a-zà-ÿœ]{4,}", texte.lower())}
+
+
+def parle_d_autre_chose(phrase: str, vocabulaire: set) -> bool:
+    """La première phrase du tuteur nomme au moins deux termes français, et AUCUN n'est sur la diapositive (ni dans
+    la question) : il explique autre chose (relecture : « ln, la primitive de 1/x » sur la diapositive des puissances)."""
+    if not vocabulaire:
+        return False
+    termes = {m[:6] for m in _re.findall(r"[a-zà-ÿœ]{4,}", _re.sub(r"<[^>]+>", " ", phrase).lower())}
+    return len(termes) >= 2 and not (termes & vocabulaire)
+
+
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
-                       debut: str = ""):
+                       debut: str = "", autre_chose=None):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
@@ -933,8 +966,17 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                     continue                           # une phrase qui enseigne un terme hors programme
                 if debut and gardees == 0 and ("راه شفناها" in phrase or "rappel صغير" in phrase):
                     continue                           # la séance l'a déjà dite
+                if debut and gardees == 0 and "<eval>" not in phrase:
+                    # la séance a dit le premier mot (« مزيان، صحيح » / « لا » / le rappel) : pas un deuxième
+                    phrase = _re.sub(r"^(\s*)(?:لا|مزيان|صحيح|برافو|واخا|تبارك الله عليك)\s*[،,!.]\s*", r"\1", phrase)
+                    if not phrase.strip():
+                        continue
                 if refaire is not None and en_lettres_latines(phrase):
-                    flux_suivant, refaire, encore, tampon, sauter = refaire(), None, True, "", gardees
+                    flux_suivant, refaire, encore, tampon, sauter = refaire("latin"), None, True, "", gardees
+                    break
+                if (refaire is not None and autre_chose is not None and gardees == 0 and "<eval>" not in phrase
+                        and autre_chose(phrase)):
+                    flux_suivant, refaire, encore, tampon, sauter = refaire("autre_chose"), None, True, "", 0
                     break
                 if en_lettres_latines(phrase):
                     continue                           # déjà refaite une fois : la phrase n'est pas dite

@@ -82,7 +82,7 @@ def test_la_darija_en_lettres_latines_est_refaite():
         out = []
         async for x in ec.tenir_la_fin(
                 flux(["اليوم معانا الدرس ديال les nombres complexes. ", "Ghadi nchoufo dyal le plan. ", "W kifach ndiro had chi. "]),
-                "نكملو؟", refaire=lambda: flux(["اليوم معانا الدرس. ", "غادي نشوفو le plan complexe. ", "كل نقطة عندها affixe. "])):
+                "نكملو؟", refaire=lambda motif="latin": flux(["اليوم معانا الدرس. ", "غادي نشوفو le plan complexe. ", "كل نقطة عندها affixe. "])):
             out.append(x)
         return "".join(out)
     texte = asyncio.run(jouer())
@@ -171,3 +171,39 @@ def test_le_salut_dit_ce_qu_il_propose():
     assert memoire_libre.proposition_du_salut(s) == ("phys_ch6_dipole_RC", "C1")
     assert memoire_libre.proposition_du_salut({"suite": {"meme": True, "vu": "x", "comp": {"deck_id": "d", "id": "K2", "label": "y"}}}) == ("d", "K2")
     assert memoire_libre.proposition_du_salut({}) is None
+
+
+def test_le_premier_mot_du_retour_au_qcm_est_celui_de_la_seance():
+    """Relecture des maths : l'élève répond juste, le tuteur commençait par « لا »."""
+    assert ec.debut_du_verdict(True).startswith("مزيان") and ec.debut_du_verdict(False).startswith("لا")
+    assert ec.debut_du_verdict(None) == ""
+
+    async def flux():
+        for m in ["<eval>correct</eval>\n", "لا، هادي ماشي مشكلة: moins l'infini. ", "حيت la règle des signes. "]:
+            yield m
+
+    async def jouer():
+        return "".join([x async for x in ec.tenir_la_fin(flux(), "نكملو؟", debut=ec.debut_du_verdict(True))])
+    t = asyncio.run(jouer())
+    assert t.startswith("<eval>aucune</eval>\nمزيان، الجواب ديالك صحيح.") and "لا،" not in t and "moins l'infini" in t
+
+
+def test_il_explique_la_diapositive_ouverte_pas_une_autre():
+    """Relecture des maths : « ln, la primitive de 1/x » sur la diapositive des puissances."""
+    d = next(x for x in ec.diapos_du_cours("math_ch5_fonctions_ln") if "puissances" in x["titre"].lower())
+    voc = ec.vocabulaire_de_la_diapo(d, "واخا كمل")
+    assert ec.parle_d_autre_chose("ها هو la fonction logarithme népérien: ln est définie sur l'intervalle.", voc)
+    assert not ec.parle_d_autre_chose("دابا les puissances: deux puissance trois هي huit.", voc)
+    assert not ec.parle_d_autre_chose("مزيان، دابا نتقدمو.", voc)
+
+    async def flux(m):
+        for x in m:
+            yield x
+
+    async def jouer():
+        return "".join([x async for x in ec.tenir_la_fin(
+            flux(["ها هو la fonction logarithme népérien définie. ", "ln 1 = 0. "]), "نكملو؟",
+            refaire=lambda motif: flux(["دابا les puissances: deux puissance zéro هي un. "]),
+            autre_chose=lambda ph: ec.parle_d_autre_chose(ph, voc))])
+    t = asyncio.run(jouer())
+    assert "logarithme" not in t and "puissance zéro" in t
