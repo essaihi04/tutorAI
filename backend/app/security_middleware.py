@@ -3,9 +3,14 @@
 Nginx adds shared limits across workers; this bounded local limiter also protects
 direct ASGI access. No tokens, passwords or request bodies are logged.
 """
+import hashlib
 import time
 from collections import OrderedDict
 from starlette.responses import JSONResponse
+
+#: Plafonds par adresse, par minute : une salle entière (≈ 60 élèves) sort par une seule adresse.
+LIMITE_ADRESSE_CHEMIN = 1200
+LIMITE_ADRESSE_ENSEMBLE = 6000
 
 
 class SecurityMiddleware:
@@ -36,20 +41,40 @@ class SecurityMiddleware:
         method = scope.get('method', 'GET')
         client = (scope.get('client') or ('unknown', 0))[0]
         if method != 'OPTIONS':
+            # 10 décembre 2026 — une adresse n'est pas un élève : une classe, un cybercafé ou tout un réseau mobile
+            # sortent par la même adresse. Avec les plafonds d'un seul élève (240/min par chemin, 600/min en tout)
+            # appliqués à l'adresse, 30 élèves d'une salle se bloquaient entre eux. Désormais :
+            #   - l'élève connecté est compté par son jeton (son empreinte, jamais le jeton lui-même) ;
+            #   - l'adresse garde un plafond d'ensemble, large, qu'on ne contourne ni en changeant de chemin ni en
+            #     inventant des jetons ;
+            #   - les entrées sensibles (connexion, inscription, pages sans compte qui coûtent) restent comptées par
+            #     adresse, à hauteur d'une classe entière.
             limit, window = 240, 60
+            par_adresse = True
             if path == '/api/v1/admin/login':
                 limit = 8
-            elif path in ('/api/v1/auth/login', '/api/v1/auth/refresh'):
-                limit = 20
+            elif path == '/api/v1/auth/login':
+                limit = 90
+            elif path == '/api/v1/auth/refresh':
+                limit = 120
             elif path == '/api/v1/registration-requests' and method == 'POST':
-                limit, window = 5, 3600
+                limit, window = 60, 3600
             elif path == '/api/v1/concours/chat':
-                limit = 10
+                limit = 60
             elif path == '/api/v1/coaching/bac-diagnostic/questions':
-                limit = 10
-            retry = self.limited((client, path), limit, window)
-            # Bound aggregate requests too; changing path cannot bypass this.
-            retry = max(retry, self.limited((client, 'all-api'), 600, 60))
+                limit = 60
+            else:
+                jeton = dict(scope.get('headers', [])).get(b'authorization', b'')
+                if jeton[:7].lower() == b'bearer ' and len(jeton) > 27:
+                    par_adresse = False
+                    eleve = 'jeton:' + hashlib.sha256(jeton[7:]).hexdigest()[:24]
+                    retry = max(self.limited((eleve, path), 240, 60), self.limited((eleve, 'all-api'), 600, 60))
+                else:
+                    limit = LIMITE_ADRESSE_CHEMIN   # pages sans compte : toute une classe sur le même chemin
+            if par_adresse:
+                retry = self.limited((client, path), limit, window)
+            # Le plafond d'ensemble de l'adresse : changer de chemin ou de jeton ne le contourne pas.
+            retry = max(retry, self.limited((client, 'all-api'), LIMITE_ADRESSE_ENSEMBLE, 60))
             if retry:
                 return await JSONResponse({'detail': 'Trop de requêtes. Réessayez plus tard.'},
                     status_code=429, headers={'Retry-After': str(retry)})(scope, receive, send)
