@@ -32,6 +32,8 @@ from app.services import stats_cours, suivi_acquis
 
 #: au plus tant d'actions renvoyées (l'écran et le tuteur n'en montrent que quelques-unes)
 MAX_ACTIONS = 12
+#: la note sur 20 n'est montrée à l'élève qu'à partir de tant de notions évaluées (ou d'un exercice fait)
+NOTIONS_POUR_UNE_NOTE = 3
 
 
 def _diapos_par_competence(deck: dict) -> dict[str, list[dict]]:
@@ -98,16 +100,146 @@ def profil(student_id: str) -> dict[str, Any]:
                             "diapo": prochaine, "vu_pourcent": t["vu_pourcent"], "derniere": (st or {}).get("derniere")})
     methodes = methodes_par_matiere(student_id)
     _joindre_exercices(student_id, actions)
+    rappels = _rappels(student_id)
+    if rappels["nombre"]:
+        # ce qui a été appris et s'oublie passe avant tout le reste : c'est court, et c'est dû aujourd'hui
+        actions.append({"type": "rappel", "priorite": 0, "matiere": rappels["matiere"], "nom_matiere": rappels["nom_matiere"],
+                        "nombre": rappels["nombre"], "minutes": rappels["minutes"], "derniere": None})
     # même priorité : le cours travaillé le plus récemment d'abord (il est encore frais)
     actions.sort(key=lambda a: (a["priorite"], -_horodatage(a.get("derniere"))))
+    # (09/12/2026) Le cours du soir : un jour de séance, tant que l'élève n'a pas travaillé, c'est LA chose à faire
+    # (juste après les rappels dus). Son contenu suit la classe réelle (services/planning_eleve.py).
+    soir = _cours_du_soir(student_id, cours, actions)
+    if soir:
+        actions.insert(1 if actions and actions[0]["type"] == "rappel" else 0, soir)
+    exercices = _exercices(student_id)
+    partielles = sum(c["competences"]["partiel"] for c in cours.values())
+    non_acquises = sum(c["competences"]["non_acquis"] for c in cours.values())
+    # une note sur 20 tirée d'une ou deux questions ne veut rien dire (et « 0/20 » décourage) : pas de note avant
+    if acquises + partielles + non_acquises < NOTIONS_POUR_UNE_NOTE and not exercices["faits"]:
+        exercices["note20"] = None
     return {
         "global": {"cours_commences": commences, "cours_lus_en_entier": termines, "minutes": total_min,
                    "competences_acquises": acquises, "competences_total": total_comp,
                    "pourcent_acquis": round(acquises * 100 / total_comp) if total_comp else 0},
+        # (09/12/2026) Ce que l'élève lit, en mots, le même sur tous les écrans : accueil, « Mes progrès », fins d'activité.
+        "resume": {"nouveau": not cours and not exercices["faits"],
+                   "sues": acquises, "a_consolider": partielles, "a_revoir": non_acquises,
+                   "pas_encore_vues": total_comp - acquises - partielles - non_acquises,
+                   "cours_commences": commences, "cours_finis": termines, "cours_du_programme": len(tab),
+                   "notions_du_programme": sum(t["competences"]["total"] for t in tab.values()),
+                   "minutes": total_min, "note20": exercices["note20"],
+                   "exercices_faits": exercices["faits"], "exercices_reussis": exercices["reussis"],
+                   "rappels_dus": rappels["total"]},
         "cours": cours,
         "a_faire": actions[:MAX_ACTIONS],
+        "prochaine_etape": prochaine_etape(actions, bool(cours)),
+        # les trois premières, dites à l'élève (l'accueil saute les rappels : sa bannière les montre déjà)
+        "etapes": [_etape(a) for a in _sans_doublon(actions)[:3]],
         "methodes": methodes,
     }
+
+
+def _cours_du_soir(student_id: str, cours: dict, actions: list[dict]) -> Optional[dict]:
+    try:
+        from app.services import memoire_longue as ml, planning_eleve as pl
+        evs = suivi_acquis.lire(student_id)
+        jour = ml.jour_local(ml.maintenant_utc())
+        regl = pl.reglages(evs)
+        if not regl["regle"] or pl._travaille_ce_jour(evs, jour):
+            return None                 # pas de rendez-vous choisi, ou séance du jour déjà commencée
+        s = pl.seance(jour, regl, cours, actions)
+        if not s:
+            return None
+        # `exercice_id` : dans les autres actions, `exercice` est la fiche de l'exercice (un dictionnaire)
+        return {"type": "seance", "priorite": 0.5, "derniere": None,
+                **{k: v for k, v in s.items() if k != "exercice"}, "exercice_id": s.get("exercice")}
+    except Exception as e:  # noqa: BLE001 — le profil reste juste sans le planning
+        print(f"[Profil] planning illisible : {e}")
+        return None
+
+
+def _rappels(student_id: str) -> dict:
+    """Les rappels espacés dus aujourd'hui (mémoire longue) : ils entrent dans `a_faire`, en tête."""
+    try:
+        from app.services import memoire_longue as ml
+        dus = ml.accueil(suivi_acquis.lire(student_id))["dus"]
+        if dus:
+            m, n = max(dus.items(), key=lambda kv: kv[1])
+            # `nombre` : ceux de la matière qui en a le plus (le bouton ouvre CETTE matière) ; `total` : toutes matières
+            return {"nombre": n, "total": sum(dus.values()), "matiere": m, "nom_matiere": ml.MATIERES.get(m, m),
+                    "minutes": ml.minutes_pour(n)}
+    except Exception as e:  # noqa: BLE001 — le profil reste juste sans les rappels
+        print(f"[Profil] rappels illisibles : {e}")
+    return {"nombre": 0, "total": 0, "matiere": "", "nom_matiere": "", "minutes": 0}
+
+
+def _exercices(student_id: str) -> dict:
+    """La seule note affichée à l'élève (cours + exercices, sur 20) et ses exercices faits."""
+    try:
+        from app.services import resultats_exercices
+        g = resultats_exercices.progression(student_id)["global"]
+        return {"note20": g["note20"], "faits": g["exercices_faits"], "reussis": g["exercices_reussis"]}
+    except Exception as e:  # noqa: BLE001
+        print(f"[Profil] exercices illisibles : {e}")
+        return {"note20": None, "faits": 0, "reussis": 0}
+
+
+def prochaine_etape(actions: list[dict], a_commence: bool) -> dict:
+    """LA prochaine chose à faire, dite à l'élève : un titre, une phrase, un bouton, et de quoi l'ouvrir.
+
+    Une seule source pour l'accueil, « Mes progrès » et la fin de chaque activité (avant : quatre moteurs différents,
+    dont l'ancien plan d'étude qui envoyait un nouvel élève vers un diagnostic)."""
+    if not actions:
+        if a_commence:
+            return {"type": "libre", "titre": "Tu es à jour", "detail": "Avance sur un nouveau cours, ou pose ta question à ton tuteur.",
+                    "bouton": "Choisir un cours"}
+        return {"type": "debut", "titre": "Commence ton premier cours",
+                "detail": "Choisis un cours : ton tuteur te l'explique au tableau, puis te pose des questions.",
+                "bouton": "Voir les cours"}
+    return _etape(actions[0])
+
+
+def _sans_doublon(actions: list[dict]) -> list[dict]:
+    """Une étape par exercice de la banque et par cours à continuer (deux lacunes peuvent mener au même exercice)."""
+    vus, out = set(), []
+    for a in actions:
+        cle = (a["type"], a.get("exercice_id") or (a.get("exercice") or {}).get("id") or a.get("competence") or a.get("cours") or a.get("matiere"))
+        if cle not in vus:
+            vus.add(cle)
+            out.append(a)
+    return out
+
+
+def _etape(a: dict) -> dict:
+    base = {k: a[k] for k in ("type", "cours", "titre_cours", "competence", "label", "statut", "matiere", "nombre") if k in a}
+    if a["type"] == "seance":
+        if a.get("exercice_id"):
+            bouton = "Faire l'exercice"
+        elif a["genre"] == "revision":
+            bouton = "Ouvrir les sujets"
+        elif a["genre"] == "lacune" or not a.get("cours"):
+            bouton = "Revoir avec mon tuteur"
+        else:
+            bouton = "Commencer le cours"
+        return {**base, "genre": a["genre"], **({"exercice": a["exercice_id"]} if a.get("exercice_id") else {}),
+                "titre": f"Ton cours de {a['heure']} h : {a['titre']}",
+                "detail": f"{a['nom_matiere'].capitalize()}, {a['minutes']} min. {a['detail']}", "bouton": bouton}
+    if a["type"] == "rappel":
+        n = a["nombre"]
+        return {**base, "titre": f"{n} rappel{'s' if n > 1 else ''} de {a['nom_matiere']}",
+                "detail": f"{a['minutes']} min pour ne pas oublier ce que tu as déjà appris.", "bouton": "Faire mes rappels"}
+    if a["type"] == "exercice":
+        quoi = "À reprendre" if a.get("statut") == "non_acquis" else "À consolider"
+        if a.get("exercice"):
+            return {**base, "exercice": a["exercice"]["id"], "titre": f"Exercice : {a['exercice']['titre']}",
+                    "detail": f"{quoi} : {a['label']} ({a['titre_cours']}).", "bouton": "Faire l'exercice"}
+        return {**base, "titre": f"{quoi} : {a['label']}",
+                "detail": f"{a['titre_cours']} — ton tuteur te le réexplique autrement.", "bouton": "Revoir avec mon tuteur"}
+    if a["type"] == "cours":
+        return {**base, "diapo": a["diapo"], "titre": f"Continue : {a['titre_cours']}",
+                "detail": f"Tu en es à « {a['diapo']['titre']} » ({a['vu_pourcent']} % du cours vu).", "bouton": "Continuer le cours"}
+    return {**base, "titre": f"À apprendre : {a['label']}", "detail": f"{a['titre_cours']}.", "bouton": "Ouvrir le cours"}
 
 
 def _joindre_exercices(student_id: str, actions: list[dict]) -> None:
@@ -177,7 +309,7 @@ def bloc_prompt(p: dict, max_car: int = 2500, cours_en_cours: str = "") -> str:
             f"{dits.get(m, m)}, {suivi_acquis.NOMS_METHODES.get(v['d_abord'], v['d_abord'])}"
             + (f" (sinon {suivi_acquis.NOMS_METHODES.get(v['sinon'], v['sinon'])})" if v.get("sinon") else "")
             for m, v in connues.items()) + ".")
-    noms = {"exercice": "Exercice", "cours": "Cours à entendre", "element": "Élément à apprendre"}
+    noms = {"exercice": "Exercice", "cours": "Cours à entendre", "element": "Élément à apprendre", "rappel": "Rappels", "seance": "Cours du soir"}
     a_faire = p["a_faire"]
     if cours_en_cours:
         a_faire = [a for a in a_faire if a.get("cours") == cours_en_cours]
@@ -189,7 +321,11 @@ def bloc_prompt(p: dict, max_car: int = 2500, cours_en_cours: str = "") -> str:
             lignes.append("CE QUE L'ÉLÈVE DOIT FAIRE, dans l'ordre (propose la première action quand il demande quoi "
                           "faire, ou quand la conversation le permet ; une seule à la fois) :")
         for i, a in enumerate(a_faire[:6], 1):
-            if a["type"] == "cours":
+            if a["type"] == "seance":
+                quoi = f"son cours du soir prévu aujourd'hui à {a['heure']} h, {a['nom_matiere']} : {a['titre']} ({a['detail']})"
+            elif a["type"] == "rappel":
+                quoi = f"{a['nombre']} rappel(s) de {a['nom_matiere']} dus aujourd'hui ({a['minutes']} min)"
+            elif a["type"] == "cours":
                 quoi = f"reprendre « {a['titre_cours']} » à la diapositive « {a['diapo']['titre']} » (vu {a['vu_pourcent']} %)"
             else:
                 quoi = f"{a['label']} ({a['titre_cours']})"

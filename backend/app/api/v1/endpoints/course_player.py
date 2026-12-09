@@ -247,6 +247,65 @@ async def profil_eleve(student: dict = Depends(get_current_student)):
     return {**p, "bloc_prompt": pe.bloc_prompt(p)}
 
 
+class ReglagesPlanning(BaseModel):
+    """Le rendez-vous de l'élève : jours (0 = lundi), heure, durée, poids par matière, où en est sa classe."""
+    jours: Optional[list[int]] = None
+    heure: Optional[int] = Field(default=None, ge=5, le=23)
+    minutes: Optional[int] = Field(default=None, ge=15, le=90)
+    poids: dict[str, float] = Field(default_factory=dict)
+    classe: dict[str, str] = Field(default_factory=dict)
+    coupe: Optional[bool] = None
+    #: la liste complète des contrôles à venir : [{matiere, date, cours: [...]}] ([] = plus aucun)
+    controles: Optional[list[dict]] = None
+
+
+class DemandePlanning(BaseModel):
+    demande: str = Field(min_length=2, max_length=500)
+
+
+@router.get("/planning")
+async def planning_eleve_lire(student: dict = Depends(get_current_student)):
+    """Le cours du soir : réglages, matières et position de la classe, séance du jour, sept prochains jours."""
+    from app.services import planning_eleve as pl
+    return pl.planning(str(student["id"]))
+
+
+@router.post("/planning")
+async def planning_eleve_regler(body: ReglagesPlanning, student: dict = Depends(get_current_student)):
+    from app.services import planning_eleve as pl
+    pl.enregistrer(str(student["id"]), {k: v for k, v in body.model_dump().items()
+                                        if v is not None and (k == "controles" or v not in ({}, []))})
+    return pl.planning(str(student["id"]))
+
+
+@router.post("/planning/ia")
+async def planning_eleve_ia(body: DemandePlanning, student: dict = Depends(get_current_student)):
+    """L'élève dit ce qu'il veut avec ses mots ; l'IA règle le planning (réglages bornés et vérifiés, rien d'autre)."""
+    from app.services import planning_eleve as pl, profil_eleve
+    from app.services.llm_service import llm_service
+    sid = str(student["id"])
+    profil = profil_eleve.profil(sid)
+    p = pl.planning(sid, profil=profil)
+    prompt = pl.prompt_ajustement(p, body.demande, profil.get("resume"))
+    resultat = None
+    for _ in range(2):
+        try:
+            texte = await llm_service.chat(messages=[{"role": "user", "content": prompt}],
+                                           system_prompt="Tu règles un planning d'études. Tu réponds uniquement en JSON valide.",
+                                           temperature=0.2, max_tokens=400, student_id=_compte(student),
+                                           session_type="course_player")
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(status_code=503, detail=f"LLM indisponible : {e}") from e
+        resultat = pl.reglages_depuis_ia(texte)
+        if resultat:
+            break
+    if not resultat:
+        raise HTTPException(status_code=502, detail="Réglage illisible")
+    if resultat["changements"]:
+        pl.enregistrer(sid, resultat["changements"], source="ia", explication=resultat["explication"])
+    return {**pl.planning(sid), "explication": resultat["explication"], "change": bool(resultat["changements"])}
+
+
 @router.get("/accueil-libre")
 async def accueil_libre(student: dict = Depends(get_current_student)):
     """Les questions de l'accueil du mode libre, tirées des lacunes de l'élève (examen, exercice, cours, autre)."""

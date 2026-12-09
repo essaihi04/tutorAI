@@ -10,6 +10,7 @@
  *  - « 📱 Avec mon téléphone » et « 📷 Toute ma feuille » (27/11/2026, comme l'évaluation du Tronc Commun) : le téléphone
  *    suit la question du PC ; une seule photo de la feuille, découpée question par question, et chaque question corrigée.
  */
+import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import CoursePlayer from '../components/course/CoursePlayer';
@@ -481,6 +482,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
                     {mode === 'similaire' && <button onClick={() => { setMode('exercice'); setQi(0); }} className={BTN}>Revenir au premier exercice</button>}
                     <button onClick={quitter} className={BTN}>{onFermer ? 'Retour au tuteur' : 'Autres exercices'}</button>
                   </div>
+                  {!onFermer && <SuiteApresExercice exerciceId={exerciceId} />}
                 </div>)}
             </div>
           </div>
@@ -698,4 +700,12 @@ function ToutLaFeuille({ ex, enonce, texteLu, etatDe, corriger, onFermer, onVoir
       </div>
     </div>
   );
+}
+
+/** (09/12/2026) Après le bilan : la prochaine étape de l'élève, lue APRÈS l'envoi des réponses (jamais ce même exercice). */
+function SuiteApresExercice({ exerciceId }: { exerciceId: string }) {
+  const [pret, setPret] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setPret(true), 1200); return () => window.clearTimeout(t); }, []);
+  if (!pret) return null;
+  return <div className="mt-3 rounded-2xl bg-[#0b1220] p-2"><ProchaineEtape compact titre="Et maintenant" pasCetExercice={exerciceId} /></div>;
 }

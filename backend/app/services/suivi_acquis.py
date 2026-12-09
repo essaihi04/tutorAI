@@ -36,6 +36,10 @@ DOSSIER = Path(__file__).resolve().parents[2] / "data" / "suivi_acquis"
 SEUIL_ACQUIS, SEUIL_PARTIEL = 0.8, 0.4
 #: les événements d'un rappel de prérequis (sauté car déjà su, ou revu à la demande) : ni une réponse, ni un score
 TYPES_RAPPEL = ("rappel_saute", "rappel_revu")
+#: (09/12/2026) Une compétence ratée se regagne : tant de questions NOUVELLES justes du premier coup, un AUTRE JOUR que
+#: la dernière erreur, la rendent acquise (une seule : elle remonte à « partiel »). Le même jour, la règle du
+#: 15 novembre tient : une question ratée ou réussie au 2e essai laisse la compétence au mieux partielle.
+REUSSITES_POUR_REGAGNER = 2
 
 #: Comment on nomme chaque méthode à l'élève et au tuteur.
 NOMS_METHODES = {
@@ -221,7 +225,12 @@ def bilan(evenements: Iterable[dict], deck: dict) -> dict:
     questions: dict[tuple[str, str], list[dict]] = defaultdict(list)
     predictions: dict[tuple[str, str], list[dict]] = defaultdict(list)
     rappels: dict[str, dict] = {}
-    for e in evenements:
+    retours: list[tuple[tuple, dict]] = []      # les raccourcis « compris / pas compris » : jamais une réponse jugée
+    for rang, e in enumerate(evenements):
+        e = {**e, "_ordre": (str(e.get("quand") or ""), rang)}
+        if e.get("source") == "raccourci":
+            retours.append((e["_ordre"], e))
+            continue
         if e.get("type") in TYPES_RAPPEL:
             r = rappels.setdefault(e.get("slide_id", ""), {"slide_id": e.get("slide_id", ""), "slide_title": e.get("slide_title", ""),
                                                           "saute": False, "revu": False, "competence_ids": e.get("competence_ids") or []})
@@ -240,6 +249,7 @@ def bilan(evenements: Iterable[dict], deck: dict) -> dict:
         # passée sans réponse jugée : statut à part (pas une erreur, pas acquise, pas de reprise, hors score)
         passee = sc is None and any(t.get("passee") for t in tent)
         q = {"slide_id": slide_id, "slide_title": premier.get("slide_title", ""), "cle": cle, "enonce": premier.get("enonce", ""),
+             "ordre": max(t["_ordre"] for t in tent),
              "score": sc, "statut": "passee" if passee else statut(sc), "methodes": meths, "passee": passee,
              "essais": [{"tentative": t.get("tentative", 1), "reponse": t.get("reponse", ""), "correct": t.get("correct"), "passee": bool(t.get("passee"))} for t in sorted(tent, key=lambda t: t.get("tentative", 1))]}
         if sc is not None:
@@ -269,13 +279,38 @@ def bilan(evenements: Iterable[dict], deck: dict) -> dict:
                 par_comp[cid]["trajet"].append(f"Rappel {r['slide_title'] or slide_id} : {etat} (non noté)")
     taux = {m: round(sum(v) / len(v), 2) for m, v in reussites.items() if v}
     marchent = [m for m, _ in sorted(taux.items(), key=lambda kv: -kv[1]) if taux[m] >= SEUIL_ACQUIS]
+    # Les raccourcis : dans le trajet. Seul un « pas compris » PLUS RÉCENT que la dernière réponse jugée pèse : la
+    # compétence ne peut pas être dite acquise (un « compris » ne prouve rien ; un « pas compris » juste après une
+    # question ratée ne compte pas une deuxième erreur).
+    dernier_retour: dict[str, tuple[tuple, bool]] = {}
+    for ordre, e in sorted(retours, key=lambda x: x[0]):
+        for cid in e.get("competence_ids") or []:
+            if cid in par_comp:
+                compris = bool(e.get("correct"))
+                dernier_retour[cid] = (ordre, compris)
+                par_comp[cid]["trajet"].append("Retour de l'élève : " + ("compris" if compris else "pas compris") + " (non noté)")
     for c in par_comp.values():
-        scores = [q["score"] for q in c["questions"] if q["score"] is not None]
+        juges = sorted((q for q in c["questions"] if q["score"] is not None), key=lambda q: q["ordre"])
+        scores = [q["score"] for q in juges]
         c["score"] = round(sum(scores) / len(scores), 2) if scores else None
         c["statut"] = statut(c["score"])
         # Une question réussie seulement au 2e essai (ou ratée) laisse la compétence au mieux « partielle », même si la
         # moyenne atteint le seuil : elle reviendra en reprise (règle de l'utilisateur, 15 novembre 2026).
         if c["statut"] == "acquis" and any(s < 1.0 for s in scores):
+            c["statut"] = "partiel"
+        # … et elle se regagne un autre jour, sur des questions nouvelles justes du premier coup (09/12/2026).
+        ratees = [i for i, sc in enumerate(scores) if sc < 1.0]
+        c["regagnee"] = False
+        if ratees:
+            jour_erreur = juges[ratees[-1]]["ordre"][0][:10]
+            apres = [q for q in juges[ratees[-1] + 1:] if jour_erreur and q["ordre"][0][:10] > jour_erreur]
+            if len(apres) >= REUSSITES_POUR_REGAGNER:
+                c["statut"], c["regagnee"] = "acquis", True
+            elif apres and c["statut"] == "non_acquis":
+                c["statut"] = "partiel"
+        retour = dernier_retour.get(c["id"])
+        c["pas_compris"] = bool(retour and not retour[1] and (not juges or retour[0] > juges[-1]["ordre"]))
+        if c["pas_compris"] and c["statut"] in ("acquis", "non_evalue"):
             c["statut"] = "partiel"
         c["passees"] = sum(1 for q in c["questions"] if q.get("passee"))
         if c["statut"] in ("non_acquis", "partiel"):
@@ -285,6 +320,9 @@ def bilan(evenements: Iterable[dict], deck: dict) -> dict:
             # à défaut, la simulation manipulée par l'élève puis l'exercice, qui marchent le plus souvent.
             candidates = [m for m in marchent if m not in ratees] or [m for m in ("eleve_manipule", "simulation", "exercice", "vrai_faux") if m not in ratees] or ["simulation"]
             c["a_reprendre_avec"] = candidates[:2]
+    for c in par_comp.values():
+        for q in c["questions"]:
+            q.pop("ordre", None)
     return {"competences": list(par_comp.values()), "taux_par_methode": taux, "methodes_qui_marchent": marchent,
             "resume": {s: [c["label"] for c in par_comp.values() if c["statut"] == s] for s in ("acquis", "partiel", "non_acquis", "non_evalue")}}
 

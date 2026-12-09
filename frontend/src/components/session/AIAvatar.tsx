@@ -72,6 +72,8 @@ const clampFlight = (x: number, y: number) => ({
   x: Math.max(-60, Math.min(x, window.innerWidth - largeur() + 60)),
   y: Math.max(hautScene() - 20 * echelleTuteur(), Math.min(y, window.innerHeight - 150 * echelleTuteur())),
 });
+/** Écran bas, salle du mode libre : distance entre ses pieds et le bas de l'écran (ses boutons). */
+const PIED_SALLE_BASSE = 10;
 /** Délai sans cible avant qu'il ne retourne à sa place. */
 const RETURN_HOME_MS = 1600;
 type Point = { x: number; y: number };
@@ -117,6 +119,8 @@ function reachPosition(point: Point, writing: boolean, rigModele: ProfessorRig, 
   if (colonne && !colonneStricte && portraitEtroit()) return clampFlight(window.innerWidth - WIDTH - 2, basScene() - hauteur());
   // Téléphone en paysage : il reste dans sa colonne, même pour écrire ou montrer une réponse (16 novembre 2026 : « il
   // masque l'écriture… et les questions QCM ») ; la baguette relie sa main à ce qu'il montre.
+  // (09/12/2026) salle du mode libre : ses phrases sont écrites en haut de sa colonne, il reste posé au-dessus de ses boutons
+  if (echelleTuteur() < 1 && colonneStricte) return clampFlight(window.innerWidth - WIDTH - 8, window.innerHeight - hauteur() - PIED_SALLE_BASSE);
   if (echelleTuteur() < 1) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
   // Salle du mode libre (04/12/2026) : il ne quitte jamais sa colonne, même pour écrire ; la baguette va à la ligne.
   if (colonneStricte) {
@@ -150,18 +154,23 @@ const POINTAGE_SIMULATION = ['highlight', 'point', 'montrer', 'show'];
  * fois à l'ouverture, elle restait au milieu de l'écran quand la fenêtre grandissait ensuite (plein écran, téléphone
  * tourné en paysage) et il revenait se poser sur l'écriture après chaque explication (17 novembre 2026).
  */
-const reposParDefaut = (discret: boolean) => discret && portraitEtroit()
+/**
+ * (09/12/2026) Salle du mode libre sur un écran bas (téléphone en paysage) : ses phrases sont écrites en haut de sa
+ * colonne (ParolesDuTuteur) ; il se pose juste au-dessus de ses boutons, pour ne pas se tenir sous le texte.
+ */
+const reposParDefaut = (discret: boolean, salle = false) => discret && portraitEtroit()
   ? clampPosition(window.innerWidth - largeur() - 2, basScene() - hauteur())
-  : clampPosition(window.innerWidth - largeur() - (discret ? 8 : 20), window.innerHeight - hauteur() - 100);
+  : clampPosition(window.innerWidth - largeur() - (discret ? 8 : 20),
+    window.innerHeight - hauteur() - (salle && echelleTuteur() < 1 ? PIED_SALLE_BASSE : 100));
 
 export default function AIAvatar({ isSpeaking, isProcessing, processingStage, isListening = false, control, labControl, emotion, discret = false, mainOreille = false, colonneStricte = false }: AIAvatarProps) {
-  const initial = useMemo(() => reposParDefaut(discret), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const initial = useMemo(() => reposParDefaut(discret, colonneStricte), []); // eslint-disable-line react-hooks/exhaustive-deps
   /** L'élève l'a déplacé lui-même (poignée ou flèches) : sa place est alors la sienne, seulement recalée à l'écran. */
   const placeChoisie = useRef(false);
   const repos = useCallback(() => {
-    home.current = placeChoisie.current ? clampPosition(home.current.x, home.current.y) : reposParDefaut(discret);
+    home.current = placeChoisie.current ? clampPosition(home.current.x, home.current.y) : reposParDefaut(discret, colonneStricte);
     return home.current;
-  }, [discret]);
+  }, [discret, colonneStricte]);
   const [minimized, setMinimized] = useState(false);
   const [animationFailed, setAnimationFailed] = useState(false);
   const onAnimationError = useCallback(() => setAnimationFailed(true), []);

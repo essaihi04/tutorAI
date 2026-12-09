@@ -953,6 +953,118 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
     `test_parcours_mode_libre::test_le_tuteur_recoit_de_vraies_phrases_de_profs`). À trier : défaut réel ou test à
     mettre à jour.
 
+### K. Investigation du 9 décembre (après-midi) : scénarios par défaut du § J
+- `backend/scripts/scenarios_investigation.py sortie.json <k> <i> [préfixe]` : un groupe de séances par défaut
+  (`inv_j1_` … `inv_j12_`), élèves au profil « nouveau ». 53 séances, 246 tours joués (Claude Haiku, DeepSeek à 402) ;
+  sorties sur le VPS : `/srv/essai_libre/inv_0.json`, `inv_1.json`.
+- **Corrigé** (`e16d09c5` déployé le 09/12 à 12 h 35 ; le « ما فهمتش » : commit suivant, à déployer) :
+  - « عطيني تمرين آخر » ouvrait un exercice de cinétique chimique dans tous les cours (8 séances sur 8) : sur
+    l'ouverture du cours et « Ce qu'il faut retenir » (sans compétence), la séance perdait le cours ouvert
+    (`enchainement_cours.competence_du_cours`). Rejoué : 8 sur 8 dans le bon cours.
+  - J6, retour sur un cours : « رجع ل la glycolyse » reprend après la diapositive quittée
+    (`reprise_du_cours`, `_diapos_quittees`). Rejoué : 3 sur 3.
+  - J6, « ما فهمتش » : un seul échec par notion et par séance au dossier ; un QCM raté compte déjà
+    (`_echecs_au_dossier`). Le cycle de reprise compte toujours. Rejoué : maths 3 erreurs → 1, physique 2 → 1 ;
+    en SVT il en reste 2 car le second « ما فهمتش » porte sur une autre notion.
+- **Confirmé, pas corrigé** :
+  - J1 : 44 réponses fiables sur 87 relues ; 4 erreurs graves, 17 inventions, 21 hors sujet. Presque tout vient de
+    « عطيني مثال آخر » et « مثال بالأرقام » ; les « علاش؟ » sont bien traités. Hors sujet : il récite la diapositive
+    ouverte au lieu de répondre (« limite de k/0 » reçoit ln(1+x)/x).
+  - J2 : années et barèmes inventés quand l'élève demande « ça tombe au bac ? en quelle année ? ».
+  - J3 : 30 % des mots du tableau repris, 64 tours sur 176 sous 25 %.
+  - J5 : titre vague à froid, 3 sur 3 dans un autre cours ; cours ouvert, il y reste sans aller à la diapositive.
+  - J12 : « coefficient de SVT » ouvre le quotient de réaction ; « examen physique 2022 » finit sur « Rappel :
+    l'ion » ; consigne de 190 000 à 218 000 caractères hors cours (20 000 en cours particulier).
+- **Non reproduits** : J7 (57 % de darija ; l'élève qui écrit en français reçoit de la darija), J8.
+- J9 : banque saine (187 exercices) ; `svt_ex_ch4_substitution_1` et `phys_ex_ch3_prisme_5` citent un « document 2 »
+  absent ; aucun exercice pour `svt_ch1_reference_consommation_mo`.
+- J13 : clés page des examens / mode libre concordantes sur 2 161 questions de 66 sujets.
+- Pas vérifiés : J4, J10, J11 (vraie séance), J14 (pas de pytest sur le VPS).
+## 3 septdecies. Point du 9 décembre 2026 (après-midi) — le suivi de l'élève, une seule source, un seul écran
+
+Branche locale **`suivi-eleve`** (worktree `<scratchpad 798253606959>/wt`, partie de `a62002fe`). **Ni poussée ni
+déployée** : à pousser et déployer avec l'accord de l'utilisateur.
+
+### A. Ce que l'audit a trouvé (serveur + écrans)
+- L'accueil et « Mes progrès » lisaient l'ancien plan d'étude, l'ancien diagnostic et l'historique du chat : un cours
+  suivi, une séance libre ou un exercice de la banque n'y changeaient rien. Quatre moteurs de « quoi faire » (ancien
+  plan, profil, accueil du mode libre, `adaptive-next` mort), deux « moyennes » différentes sur le même écran.
+- Un clic « J'ai compris » valait une bonne réponse du premier coup ; une erreur ancienne bloquait la compétence à
+  « partiel » pour toujours ; à l'examen, raté puis réussi valait « juste du premier coup » ; l'épreuve réelle
+  (`/exam/submit`) n'entrait pas au dossier ; un nouvel élève voyait « 0/20 » et était envoyé vers un diagnostic.
+
+### B. Ce qui a changé
+- **Règles de statut** (`suivi_acquis.bilan`) : les raccourcis « compris / pas compris » sortent du score (un « pas
+  compris » plus récent que la dernière réponse plafonne à « partiel », sans compter une 2e erreur) ; une lacune se
+  **regagne** : 2 questions nouvelles justes du premier coup un AUTRE jour (`REUSSITES_POUR_REGAGNER`) — le même jour,
+  la règle du 15 novembre tient.
+- **Examens** : `examen_au_suivi.noter` (une seule voie pour l'entraînement et l'épreuve réelle), essais numérotés.
+- **Profil unique** (`profil_eleve.profil`) : `resume` (notions sues / à consolider / à revoir, note sur 20 seulement
+  à partir de 3 notions évaluées ou d'un exercice), rappels dus en tête de `a_faire`, `prochaine_etape` et `etapes`
+  dits à l'élève (titre, phrase, bouton).
+- **Écrans** : `services/profilEleve.ts`, `components/suivi/` (ProchaineEtape, ResumeSuivi, DetailSuivi). L'accueil
+  porte tout le suivi (prochaine étape → où j'en suis → à reprendre → mes cours → 4 portes). **« Mes progrès » est
+  fondue dans l'accueil** (demande de l'utilisateur : « la même chose »), `/progress` renvoie à l'accueil, l'onglet
+  devient « Examens ». « Et maintenant » à la fin d'un cours, d'une séance libre, d'un exercice, d'un examen.
+- Retirés : `pages/Progress.tsx`, `pages/TutorHub.tsx`, `LearningSession.tsx.backup`, 8 appels morts de `api.ts`.
+
+### C. Outils de contrôle (à relancer après tout changement du suivi)
+- `python scripts/scenarios_suivi.py [sortie.json]` : 12 élèves types (nouveau, cours réussi, lacunes, lacune regagnée,
+  même jour, « compris » seul, « pas compris », exercice raté, retour du mode libre…), sans modèle ni voix ; code de
+  sortie 1 si un scénario n'est pas conforme. Test : `app/tests/test_scenarios_suivi.py`.
+- Écran `/dev/suivi` (dev) : le vrai accueil avec le profil de chaque scénario
+  (`frontend/src/dev/suivi_scenarios.json`, à régénérer par le script ; ignoré par git : `git add -f`).
+
+### D. Ce qui reste (pas fait)
+- Jamais joué avec un vrai compte sur la prod (pas de mot de passe saisi par Claude) : à essayer après déploiement.
+- Minutes : le temps du mode libre, des exercices et des examens n'est pas compté (`seance_fin` sans durée).
+- L'ancien parcours reste en place sans lien depuis l'accueil : `/coaching/diagnostic`, `/coaching/plan`, `/mock-exam`,
+  l'écriture du chat par mots-clés dans `student_answer_history` (`session_handler.py`), les endpoints et tables morts
+  listés par l'audit (`/coaching/progress`, `/proficiency`, `adaptive-next`, `spaced_repetition.py`,
+  `boite_erreurs.py`, `exercise_attempts`…). À supprimer avec accord.
+- `CourseLibrary` calcule encore son « % compétences acquises » sur tout le catalogue ; `/exercices/progression`
+  garde sa propre formule ; le mode classe n'entre pas au suivi ; `/acquis` sans le filtre `_compte`.
+
+### E. Le cours du soir (09/12, même branche `suivi-eleve`)
+Demande de l'utilisateur : des cours à heure fixe comme les cours de soutien, réglables par élève, qui suivent la
+classe réelle, répartis sur les matières (d'autres s'ajouteront), réglables par l'IA ; une semaine de contrôle n'est
+pas une semaine de cours.
+- **Calendrier de la classe** : `backend/data/curriculum/calendrier_classe.json` (dates des semestres, examen, matières
+  avec leur poids = coefficient) + `programme_semestre1.json` (ordre des cours). Ajouter une matière = une entrée dans
+  ces deux fichiers, aucun code. **Dates du semestre 1 approchées, semestre 2 absent : à donner par l'utilisateur.**
+- **Service** `planning_eleve.py` : réglages de l'élève (événement « planning » du dossier : jours, heure, minutes,
+  poids par matière, « où en est ma classe », contrôles), répartition pondérée des matières (coefficient × retard sur
+  la classe × réglage), séance du jour dans l'ordre : cours que la classe fait → lacune → cours passé en classe →
+  avance ; révision sur le national les 30 jours avant l'examen.
+- **Contrôle** : `controles: [{matiere, date, cours}]`. Les 7 jours avant, toutes les séances révisent ces cours (les
+  moins sus d'abord), les autres matières sont en pause, tout reprend le lendemain.
+- **IA** : `POST /course-player/planning/ia {demande}` ; le modèle reçoit avancement, difficultés, temps travaillé,
+  contrôles, semaine, et ne renvoie que des réglages, passés par `valider` (bornes, matières et cours du calendrier).
+  **Jamais essayé avec le vrai modèle** (pas de clé en local) : à essayer après déploiement.
+- **Écran** : `components/suivi/CoursDuSoir.tsx` sur l'accueil (semaine, « Dis-le à Moalim », mes soirs, j'ai un
+  contrôle, où en est ma classe). Le cours du soir devient la prochaine étape les jours de séance.
+- Routes : `GET/POST /course-player/planning`. Tests : `test_planning_eleve.py`, 2 scénarios de plus (14).
+- **Pas fait** : notification téléphone fermé (push, WhatsApp ou SMS) — le rappel ne s'affiche que dans l'application ;
+  parties d'un cours pour un contrôle (le choix se fait par cours entier) ; le tuteur du mode libre ne modifie pas
+  encore le planning en pleine séance (il le lit dans le profil).
+
+### F. Données réelles du calendrier (recherche du 09/12, même branche)
+`calendrier_classe.json` est refait d'après les textes trouvés (sources dans son champ `_sources`) :
+- **Année 2026-2027** (décision n° 047.26, lue sur trois sites, pas sur le PDF officiel) : cours le 7 septembre 2026,
+  cinq périodes de vacances, fin des cours de 2e bac le 29 mai 2027, national du 1er au 3 juin, rattrapage du 1er au
+  3 juillet. **Les dates des semestres ne sont données nulle part** : S1 pris jusqu'au 23 janvier 2027.
+- **Devoirs surveillés, notes 142 du 16/11/2007 (CNEE)** : maths (142-08) 3 par semestre de 2 h, avec contenus ;
+  physique-chimie (142-09, tableau 5) 3 par semestre de 2 h, contenus et périodes (2e semaine de novembre, 2e de
+  décembre, fin du semestre ; 2e de mars, fin avril, fin du semestre), chimie 7 points sur 20 ; SVT option PC
+  (142-10) 2 par semestre de 1 h 30, à la fin de chaque unité, 75 % devoirs + 25 % activités.
+- **Blocs** : chaque matière est une suite de blocs (les cours entre deux devoirs) ; physique et chimie alternent
+  dans un bloc comme la note le prévoit. Le semestre 2 est décrit par titres (cours pas encore construits).
+- `controles_prevus` : le devoir officiel qui approche est proposé à l'élève (« Le préparer »), date à confirmer.
+- **À confirmer** : numéros de semaine des devoirs de maths (PDF aux chiffres mal encodés : 5, 11, 15 déduits) ;
+  ordre des unités 1 et 2 de SVT (une progression de 2006 met la génétique avant l'énergie) ; horaires et
+  coefficients (source de 2015-2016) ; heures par leçon (aucune source lisible).
+- Outil : `python -I <scratchpad>/outils/extraire_pdf.py fichier.pdf` (PyMuPDF) pour lire les PDF arabes.
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.

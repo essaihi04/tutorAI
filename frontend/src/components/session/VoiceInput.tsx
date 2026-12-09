@@ -3,8 +3,6 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { wsService } from '../../services/websocket';
 import { speechService } from '../../services/speechService';
 import { useSessionStore } from '../../stores/sessionStore';
-import { voiceFloor } from '../../services/voiceFloor';
-import { EcouteContinue } from './ecouteContinue';
 
 /** La longueur maximale d'un message écrit (même borne que le serveur : MAX_MESSAGE_ELEVE, session_handler.py). */
 export const MAX_MESSAGE = 3000;
@@ -29,8 +27,6 @@ interface VoiceInputProps {
   compact?: boolean;
   /** Boutons ajoutés au bout de la rangée (discussion, plein écran). */
   apres?: React.ReactNode;
-  /** (07/12/2026) Mode libre : bouton « conversation » — micro toujours ouvert, comme au téléphone. */
-  conversationPossible?: boolean;
 }
 
 /**
@@ -38,7 +34,6 @@ interface VoiceInputProps {
  * Chrome/Edge: audio/webm;codecs=opus. Firefox: audio/ogg;codecs=opus.
  * Safari 14.1+: audio/mp4. Fallback: let the browser pick.
  */
-const EN_CONVERSATION = 'En conversation : parle quand tu veux';
 
 function pickMimeType(): string {
   if (typeof MediaRecorder === 'undefined') return '';
@@ -55,16 +50,15 @@ function pickMimeType(): string {
   return '';
 }
 
-export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false, compact = false, apres, largeurBoutons, conversationPossible = false }: VoiceInputProps) {
+export default function VoiceInput({ onTextSend, disabled = false, injectedText, injectKey, onStartRecording, transparent = false, compact = false, apres, largeurBoutons }: VoiceInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [textInput, setTextInput] = useState('');
   const [inputMode, setInputMode] = useState<'voice' | 'text'>('voice');
   const [micError, setMicError] = useState<string | null>(null);
   const [micHint, setMicHint] = useState<string | null>('Clique pour parler');
-  const ecouteRef = useRef<EcouteContinue | null>(null);
-  /** L'indication au repos : en conversation 📞, on parle quand on veut ; sinon on clique (point 7, 07/12/2026). */
-  const indiceAuRepos = () => (ecouteRef.current ? EN_CONVERSATION : 'Clique pour parler');
+  // (09/12/2026, l'utilisateur) le mode appel (micro ouvert en continu, 📞) est supprimé : un clic, une phrase.
+  const indiceAuRepos = () => 'Clique pour parler';
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -466,7 +460,6 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
       const repli = await texteRepli(2000);
       googleTexteRef.current = '';
       setIsUploading(false);
-      // (07/12/2026, point 7) en conversation 📞, l'indication revient à « parle quand tu veux », pas « Clique »
       if (repli) {
         setMicHint(indiceAuRepos());
         onTextSendRef.current(repli);
@@ -482,7 +475,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
     const onIgnoree = () => {
       googleTexteRef.current = '';
       setIsUploading(false);
-      setMicHint(ecouteRef.current ? EN_CONVERSATION : 'Clique pour parler');
+      setMicHint('Clique pour parler');
     };
     wsService.on('transcription', onTranscription);
     wsService.on('transcription_echec', onEchec);
@@ -495,103 +488,6 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
       wsService.off('processing', onStt);
     };
   }, []);
-
-  // ── Conversation (07/12/2026) : micro ouvert en continu, l'élève parle quand il veut ──
-  //
-  // Le détecteur de voix (ecouteContinue.ts) ouvre une prise quand l'élève parle — le prof se tait à
-  // l'instant (même geste que le clic sur le micro) — et l'envoie à MoulSot après ~1 s de silence, puis
-  // se réarme tout seul. La reconnaissance du navigateur écoute chaque prise en repli (ordinateur seulement :
-  // sur téléphone, elle prend le micro et vide notre enregistrement).
-  const [conversation, setConversation] = useState(false);
-  const [parleEnCours, setParleEnCours] = useState(false);
-  const fluxConvRef = useRef<MediaStream | null>(null);
-  const onStartRecordingRef = useRef(onStartRecording);
-  onStartRecordingRef.current = onStartRecording;
-  const repliPossible = typeof window !== 'undefined' && !('ontouchstart' in window)
-    && speechService.isRecognitionSupported();
-
-  const arreterConversation = useCallback(() => {
-    ecouteRef.current?.arreter();
-    ecouteRef.current = null;
-    fluxConvRef.current?.getTracks().forEach((t) => t.stop());
-    fluxConvRef.current = null;
-    try { speechService.stopListening(); } catch { /* noop */ }
-    setParleEnCours(false);
-    setRecordingShared(false);
-    setVolume(0);
-    setConversation(false);
-    setMicHint('Clique pour parler');
-  }, [setRecordingShared]);
-
-  const demarrerConversation = async () => {
-    setMicError(null);
-    if (!wsService.isConnected) { setMicError('Pas de connexion au serveur. Recharge la page.'); return; }
-    if (!navigator.mediaDevices?.getUserMedia) { setMicError('Micro non supporté par ce navigateur.'); return; }
-    if (isRecording) stopRecording();
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        // echoCancellation : retire la voix du prof du micro (indispensable micro ouvert, haut-parleur allumé).
-        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true },
-      });
-    } catch (err: any) {
-      setMicError(err?.name === 'NotAllowedError'
-        ? 'Accès micro refusé. Autorise-le dans les paramètres du navigateur.'
-        : `Impossible d'accéder au micro: ${err?.message || err?.name || 'inconnu'}`);
-      return;
-    }
-    const ecoute = new EcouteContinue({
-      tuteurParle: () => useSessionStore.getState().isSpeaking || voiceFloor.tableauParle,
-      onDebut: () => {
-        (window as any).__appel?.debut?.(performance.now());
-        try { onStartRecordingRef.current?.(); } catch { /* noop */ }
-        setParleEnCours(true);
-        setRecordingShared(true);
-        setMicHint("Je t'écoute…");
-        if (repliPossible) demarrerRepliNavigateur();
-      },
-      onFin: (wav, voixMs, crete) => {
-        // La fin de la parole, c'est ~1,1 s avant ce moment (le silence qui ferme la prise).
-        (window as any).__appel?.fin?.(performance.now(), voixMs);
-        console.log(`[Appel] prise envoyée : ${voixMs} ms de voix, crête ${crete}, ${wav.size} octets`);
-        setParleEnCours(false);
-        setRecordingShared(false);
-        try { if (repliPossible) speechService.stopListening(); } catch { /* noop */ }
-        if (!wsService.isConnected) { setMicError('Connexion perdue.'); return; }
-        setIsUploading(true);
-        setMicHint('Transcription en cours…');
-        wsService.sendAudio(wav);
-        setTimeout(() => setIsUploading(false), 15000);
-      },
-      onAnnule: () => {
-        setParleEnCours(false);
-        setRecordingShared(false);
-        try { if (repliPossible) speechService.stopListening(); } catch { /* noop */ }
-        googleTexteRef.current = '';
-        setMicHint(EN_CONVERSATION);
-      },
-      onNiveau: setVolume,
-    });
-    try {
-      ecoute.demarrer(stream);
-    } catch {
-      stream.getTracks().forEach((t) => t.stop());
-      setMicError("Impossible de démarrer l'écoute.");
-      return;
-    }
-    ecouteRef.current = ecoute;
-    fluxConvRef.current = stream;
-    setConversation(true);
-    setMicHint(EN_CONVERSATION);
-  };
-
-  useEffect(() => () => {
-    ecouteRef.current?.arreter();
-    fluxConvRef.current?.getTracks().forEach((t) => t.stop());
-  }, []);
-  useEffect(() => {
-    if (disabled && conversation) arreterConversation();
-  }, [disabled, conversation, arreterConversation]);
 
   // (07/12/2026, point 2 de l'audit) Un message trop long était coupé sans le dire, côté serveur. On prévient ici,
   // avant l'envoi : le compteur apparaît près de la limite et l'envoi est bloqué au-delà (le serveur garde la même borne).
@@ -620,7 +516,7 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
         )}
 
         {/* Hint banner: skip the default 'Clique pour parler' (already shown next to mic) to save vertical space on small screens */}
-        {micHint && !micError && micHint !== 'Clique pour parler' && micHint !== EN_CONVERSATION && (
+        {micHint && !micError && micHint !== 'Clique pour parler' && (
           <div className={`${compact ? 'absolute bottom-full left-0 right-0 mb-1 bg-[#0c0c1d]/90' : 'mb-2 sm:mb-3 bg-cyan-500/5'} text-center text-xs text-cyan-300/70 rounded-lg px-3 py-2 border border-cyan-500/10`}>
             {micHint}
           </div>
@@ -680,36 +576,31 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
           <div className="relative">
             {/* Live volume-driven ring when recording — gives the user
                 immediate visual feedback that the mic is picking up their voice. */}
-            {(isRecording || conversation) && (
+            {isRecording && (
               <>
                 <div
                   className="absolute rounded-full border-2 border-red-400 transition-all duration-75 ease-out pointer-events-none"
                   style={{
                     inset: `-${6 + volume * 0.35}px`,
                     opacity: 0.25 + volume / 180,
-                    borderColor: conversation
-                      ? (parleEnCours ? 'rgba(74,222,128,0.9)' : 'rgba(74,222,128,0.35)')
-                      : volume < 8 ? 'rgba(239,68,68,0.4)' : 'rgba(34,211,238,0.75)',
+                    borderColor: volume < 8 ? 'rgba(239,68,68,0.4)' : 'rgba(34,211,238,0.75)',
                   }}
                 />
-                <div className={`absolute inset-[-3px] rounded-full border ${conversation ? 'border-emerald-400/40' : 'border-red-400/30'} animate-pulse`} />
+                <div className="absolute inset-[-3px] rounded-full border border-red-400/30 animate-pulse" />
               </>
             )}
             <button
-              onClick={conversation ? arreterConversation : isRecording ? stopRecording : startRecording}
-              disabled={disabled || (isUploading && !conversation)}
-              title={conversation ? 'Conversation en cours : cliquer pour raccrocher' : undefined}
+              onClick={isRecording ? stopRecording : startRecording}
+              disabled={disabled || isUploading}
               className={`relative z-10 ${compact ? 'w-12 h-12' : 'w-16 h-16'} court:w-11 court:h-11 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${
-                conversation
-                  ? (parleEnCours ? 'bg-emerald-500 shadow-emerald-500/50 scale-110' : 'bg-emerald-600/80 shadow-emerald-500/30')
-                  : isRecording
+                isRecording
                   ? 'bg-red-500 shadow-red-500/40 scale-110'
                   : disabled
                     ? 'bg-white/10 cursor-not-allowed shadow-none'
                     : 'bg-gradient-to-br from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 shadow-indigo-500/30 hover:scale-105 hover:shadow-indigo-500/50 active:scale-95'
               }`}
             >
-              {isRecording && !conversation ? (
+              {isRecording ? (
                 <div className="w-5 h-5 rounded-sm bg-white" />
               ) : (
                 <svg xmlns="http://www.w3.org/2000/svg" className={`h-7 w-7 ${disabled ? 'text-white/30' : 'text-white'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -719,29 +610,10 @@ export default function VoiceInput({ onTextSend, disabled = false, injectedText,
             </button>
           </div>
 
-          {/* Conversation : micro ouvert en continu (mode libre, 07/12/2026) */}
-          {conversationPossible && (
-            <button
-              onClick={conversation ? arreterConversation : demarrerConversation}
-              disabled={disabled}
-              className={`${compact ? 'w-9 h-9' : 'w-11 h-11'} rounded-full flex items-center justify-center text-base transition-all border ${
-                conversation
-                  ? 'bg-emerald-500/30 text-emerald-200 border-emerald-400/50'
-                  : 'bg-white/5 text-white/70 hover:bg-white/10 border-white/10'
-              } disabled:opacity-30`}
-              title={conversation ? 'Raccrocher : revenir au micro à cliquer' : 'Conversation : parle quand tu veux, comme au téléphone'}
-              aria-pressed={conversation}
-            >
-              {conversation ? '📵' : '📞'}
-            </button>
-          )}
-
           {/* Recording / upload state */}
           {apres}
           <div className={compact ? 'hidden' : 'min-w-[7rem] text-center'}>
-            {conversation ? (
-              <span className="text-emerald-300 text-xs">{parleEnCours ? "Je t'écoute…" : 'En conversation'}</span>
-            ) : isRecording ? (
+            {isRecording ? (
               <div className="flex items-center gap-1.5 justify-center">
                 <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 <span className="text-red-400 text-sm font-mono">Enregistrement…</span>

@@ -1,3 +1,4 @@
+import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import { useState, useEffect, useMemo, useRef, forwardRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import html2canvas from 'html2canvas';
@@ -1263,6 +1264,8 @@ function ExamPracticeResults({
                   </p>
                 </div>
               )}
+              {/* 09/12/2026 : après l'examen, la prochaine étape de l'élève (ses lacunes, son cours en cours) */}
+              <div className="mt-5"><ProchaineEtape compact titre="Et maintenant" /></div>
             </div>
           </div>
         ) : (

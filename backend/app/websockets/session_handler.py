@@ -2659,6 +2659,15 @@ class SessionHandler:
                 cycles.pop(cle, None)
                 self._cycle_reprise = 0
                 _journal_de(self).compris(comp)
+            # (09/12/2026, simulé) « ما فهمتش » après un QCM raté écrivait une 2e puis une 3e erreur sur la même
+            # notion, et deux « ما فهمتش » de suite deux erreurs sans aucune question posée : UN échec par notion
+            # et par séance au dossier (le QCM raté compte déjà) ; le cycle de reprise, lui, continue de compter
+            notes = self.__dict__.setdefault("_echecs_au_dossier", set())
+            if retour == "pas_compris" and cle in notes:
+                _safe_log(f"[Retour élève] pas_compris — {cle} : échec déjà au dossier dans cette séance, pas recompté")
+                return retour
+            if retour == "pas_compris" and cle:
+                notes.add(cle)
             if comp and vu.get("methode") and meme:
                 suivi_acquis.enregistrer(str(self.student_id), retour_comprehension.evenement(
                     comp, vu["methode"], retour == "compris"))
@@ -3492,13 +3501,13 @@ class SessionHandler:
                 self._tour_etape = "retour_exercice"
                 self._bloc_etape = reprise
                 self._fin_du_tour = ec.fin_du_tour("retour_exercice", d, None, None) if "Point à reprendre" in reprise else ""
-                return (ec.competence_de(d) if d else None) or comp
+                return (ec.competence_du_cours(d) if d else None) or comp
 
             if d and getattr(self, "_exercice_ouvert", None) and ec.dit_avoir_fini(demande):
                 self._tour_etape = "hors_programme"
                 self._replique_fixe = ec.replique_exercice_sans_reponse()
                 _safe_log(f"[Cours] « {demande[:30]} » sans réponse reçue de l'exercice {self._exercice_ouvert}")
-                return ec.competence_de(d) or comp
+                return ec.competence_du_cours(d) or comp
 
             # 0 avant tout. « j'ai fermé l'exercice sans le faire » (simulé, 09/12 : la phrase ouvrait le dipôle RL et
             # un autre exercice) : on reste sur le cours, et on lui laisse le choix
@@ -3506,14 +3515,14 @@ class SessionHandler:
             if d and (_bxe.fermeture(demande) or ec.dit_avoir_ferme(demande)):
                 self._tour_etape = "hors_programme"
                 self._replique_fixe = ec.replique_exercice_ferme()
-                return ec.competence_de(d) or comp
+                return ec.competence_du_cours(d) or comp
 
             # 0 bis. il demande une notion hors programme : on le dit, sans l'enseigner
             if nouvelle and self._demande_hors_programme(demande, comp):
                 self._tour_etape = "hors_programme"
                 self._replique_fixe = ec.replique_hors_programme()
                 _safe_log(f"[Cours] demande hors programme : « {demande[:60]} »")
-                return (ec.competence_de(d) if d else None) or comp
+                return (ec.competence_du_cours(d) if d else None) or comp
 
             # 0 ter. il demande un exercice : il s'ouvre, sans explication à côté (« du bac » → un sujet du national)
             if ec.veut_un_exercice(demande) and not propose:
@@ -3544,6 +3553,8 @@ class SessionHandler:
                         from app.services import suivi_acquis
                         suivi_acquis.enregistrer(str(self.student_id), ec.evenement_qcm(
                             d, pose["qcm"], demande, juste, self._dossier_du_cours(d["deck_id"])))
+                        if not juste:
+                            self.__dict__.setdefault("_echecs_au_dossier", set()).add(f"{d['deck_id']}/{d['competence']}")
                     except Exception as ex:  # noqa: BLE001
                         _safe_log(f"[Cours] réponse au QCM non écrite au suivi : {ex}")
                 self._tour_etape = "retour_qcm"
@@ -3599,12 +3610,22 @@ class SessionHandler:
             elif not meme_cours and d and not nouvelle and not accepte and not ec.veut_changer(demande, comp):
                 comp = ec.competence_de(d) or comp        # une réponse, un « nn » : on reste sur la diapositive
             elif not meme_cours:
-                d = (ec.pour_la_demande(comp, demande)
-                     or ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
-                     or ec.premiere_de_la_competence(comp, faites))
+                # (09/12/2026) « رجع ل la glycolyse » : il revient à un cours quitté dans cette séance — la suite de
+                # la diapositive quittée, pas la première de la notion (déjà expliquée)
+                quittee = self.__dict__.setdefault("_diapos_quittees", {}).get(str(comp.get("deck_id") or ""))
+                reprise = ec.reprise_du_cours(quittee, faites) if quittee and ec.veut_revenir(demande) else None
+                if reprise:
+                    suite = True
+                    _safe_log(f"[Cours] retour au cours {reprise['deck_id']} : reprise après « {quittee['titre'][:40]} »")
+                d = reprise or (
+                    ec.pour_la_demande(comp, demande)
+                    or ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
+                    or ec.premiere_de_la_competence(comp, faites))
             elif nouvelle:
                 d = ec.pour_la_demande(comp, demande, d) or (
                     d if d["competence"] == comp.get("id") else ec.premiere_de_la_competence(comp, faites))
+            if avant and d and avant["deck_id"] != d["deck_id"]:
+                self.__dict__.setdefault("_diapos_quittees", {})[avant["deck_id"]] = avant      # pour y revenir
             self._diapo = d
             if not d:
                 return None

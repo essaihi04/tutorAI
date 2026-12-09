@@ -25,6 +25,7 @@ import {
   type SeanceLibrePassee,
 } from '../services/api';
 import { speechService } from '../services/speechService';
+import ProchaineEtape from '../components/suivi/ProchaineEtape';
 import { voiceFloor } from '../services/voiceFloor';
 import { voixEnCours } from '../services/voixEnCours';
 import { etape as etapeCarte, type AttenteCarte } from '../services/carteAuBonMoment';
@@ -36,6 +37,7 @@ import { usePleinEcran, basculerPleinEcran, entrerPleinEcran, garderEcranAllume,
 import { PROFESSOR_REACH_MS, PROFESSOR_POINT_HOLD_MS, POINTING_COMMANDS } from '../services/professorFocus';
 import { detectProfessorEmotion, emotionPourEvaluation, emotionPourReponse, PROFESSOR_EMOTIONS, REPONSE_ELEVE_EVENT, type ProfessorEmotionKind } from '../services/professorEmotion';
 import ChatHistory from '../components/session/ChatHistory';
+import ParolesDuTuteur from '../components/session/ParolesDuTuteur';
 import { SessionMediaDisplay } from '../components/session/MediaViewer';
 import AIWhiteboard from '../components/session/AIWhiteboard';
 import ExamExercisePanel from '../components/session/ExamExercisePanel';
@@ -980,6 +982,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     };
   }, [conversation]);
 
+  // (09/12/2026, l'utilisateur) Les phrases du professeur en haut de sa colonne, et ce que le micro a compris de
+  // l'élève (transcription MoulSot) : avant le premier mot de l'élève, le salut d'ouverture.
+  const [derniereTranscription, setDerniereTranscription] = useState('');
+  const parolesDuProf = useMemo(() => {
+    if (dernierEchange) return dernierEchange.reponse;
+    return [...conversation].reverse().find((m) => m.speaker === 'ai' && m.text?.trim())?.text ?? '';
+  }, [conversation, dernierEchange]);
+
   // (07/12/2026, point 5) L'élève parle (écrit, micro, bouton, photo) : le bouton « Suite » de la réponse précédente
   // s'efface ; le serveur le renvoie (suite_disponible) si la nouvelle réponse a elle aussi une suite.
   useEffect(() => {
@@ -1866,6 +1876,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       lecteurNouveau();
       rendreLaVoix();
       addMessage('student', data.text);
+      setDerniereTranscription(String(data.text || '').trim());
     });
 
     // Chemin vocal de repli : lorsque le navigateur ne possède pas sa propre
@@ -3016,6 +3027,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
             )}
             <p className="mt-4 text-base text-sky-100">💡 {bilan.conseil}</p>
+            {/* 09/12/2026 : la suite, tirée du profil (les réponses de cette séance y sont déjà) */}
+            <div className="mt-4"><ProchaineEtape compact titre="La prochaine fois" /></div>
             <div className="mt-5 flex justify-center">
               <button type="button" autoFocus onClick={() => { void quitterSeance(); }}
                 className="px-5 py-2 rounded-xl text-sm font-semibold text-[#0f2219] bg-amber-300 hover:bg-amber-200 transition">
@@ -3453,6 +3466,14 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </FigureSure>
             </div>
           )}
+          {salleLibre && !exerciceBanque && (
+            <ParolesDuTuteur
+              texte={parolesDuProf}
+              question={dernierEchange?.question ?? ''}
+              parVoix={Boolean(dernierEchange?.question) && dernierEchange?.question === derniereTranscription}
+              enCours={isProcessing}
+            />
+          )}
           {/* Un seul professeur, monté en permanence (il vole au-dessus de la page via un portail) : le monter
               dans chaque vue le détruisait et le recréait à chaque changement, d'où un clignotement. */}
           {/* Un cours refait en mode concentration a son propre professeur 3D (il pointe, pilote les simulations et
@@ -3698,6 +3719,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   mode={courseDeck.mode === 'concentration' ? 'concentration' : 'tableau'}
                   tuteur3D={courseDeck.mode === 'concentration'}
                   onRestart={() => setLessonCompleted(false)}
+                  suiteFinDeCours={<ProchaineEtape compact titre="Et maintenant" pasCeCours={courseDeck.stable_id || courseDeck.id} />}
                 />
                 </FigureSure>
               </div>
@@ -3914,7 +3936,6 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     injectedText={injectedText}
                     injectKey={injectKey}
                     onStartRecording={interrompreLeProf}
-                    conversationPossible={salleLibre}
                     transparent
                     compact
                     largeurBoutons="var(--colonne-tuteur)"
@@ -3967,7 +3988,6 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                     injectedText={injectedText}
                     injectKey={injectKey}
                     onStartRecording={interrompreLeProf}
-                    conversationPossible={salleLibre}
                     transparent={salleLibre}
                   />
                 </div>

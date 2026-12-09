@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BarChart3, BookOpen, FlaskConical, Home, LogOut, MessageCircle, PencilLine } from 'lucide-react';
+import { BookOpen, FileCheck2, FlaskConical, Home, LogOut, MessageCircle, PencilLine } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import { useLearningContextStore } from '../stores/learningContextStore';
@@ -7,7 +7,7 @@ import type { LearningSubject } from '../stores/learningContextStore';
 import { MoalimLogo } from './MoalimShell';
 import { reveillerVoix } from '../services/api';
 
-export type StudentNavKey = 'today' | 'courses' | 'exercices' | 'labo' | 'tutor' | 'progress';
+export type StudentNavKey = 'today' | 'courses' | 'exercices' | 'labo' | 'tutor' | 'exam';
 
 const NAV_ITEMS = [
   { key: 'today' as const, label: "Aujourd'hui", icon: Home, path: '/dashboard' },
@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { key: 'exercices' as const, label: 'Exercices', icon: PencilLine, path: '/exercices' },
   { key: 'labo' as const, label: 'Labo', icon: FlaskConical, path: '/laboratoire' },
   { key: 'tutor' as const, label: 'Mon tuteur', icon: MessageCircle, path: '/tutor' },
-  { key: 'progress' as const, label: 'Mes progrès', icon: BarChart3, path: '/progress' },
+  { key: 'exam' as const, label: 'Examens', icon: FileCheck2, path: '/exam' },
 ];
 const EMPTY_SUBJECTS: LearningSubject[] = [];
 

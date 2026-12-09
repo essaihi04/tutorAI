@@ -13,7 +13,6 @@ import RegisterInterest from './pages/RegisterInterest';
 // ── Lazy-loaded (code-split into separate chunks) ──
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ApercuBanque = lazy(() => import('./pages/ApercuBanque'));
-const Progress = lazy(() => import('./pages/Progress'));
 const CourseLibrary = lazy(() => import('./pages/CourseLibrary'));
 const ExercicesHub = lazy(() => import('./pages/ExercicesHub'));
 const LaboHub = lazy(() => import('./pages/LaboHub'));
@@ -41,6 +40,7 @@ const AdminVisualLibraryAudit = lazy(() => import('./dev/AdminVisualLibraryAudit
 const CoursePlayerAudit = lazy(() => import('./dev/CoursePlayerAudit'));
 const SalleLibreAudit = lazy(() => import('./dev/SalleLibreAudit'));
 const MemoireAudit = lazy(() => import('./dev/MemoireAudit'));
+const SuiviAudit = lazy(() => import('./dev/SuiviAudit'));
 const ProfesseurLaboAudit = lazy(() => import('./dev/ProfesseurLaboAudit'));
 
 function PageLoader() {
@@ -82,6 +82,7 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/dev/course-player" element={<CoursePlayerAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/salle-libre" element={<SalleLibreAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/memoire" element={<MemoireAudit />} />}
+          {import.meta.env.DEV && <Route path="/dev/suivi" element={<SuiviAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/professeur-labo" element={<ProfesseurLaboAudit />} />}
           {import.meta.env.DEV && <Route path="/dev/exercices/:exerciceId" element={<ExercicePage />} />}
           {/* le téléphone relié à la page d'un exercice (27/11/2026) : sans compte, le code du canal suffit */}
@@ -149,14 +150,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/progress"
-            element={
-              <ProtectedRoute>
-                <Progress />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/progress" element={<Navigate to="/dashboard" replace />} />
           <Route
             path="/session/:chapterId/:lessonId?"
             element={
