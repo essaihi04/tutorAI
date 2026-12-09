@@ -3368,7 +3368,7 @@ class SessionHandler:
         if not tour:
             return False
         d = getattr(self, "_diapo", None)
-        return tour != "explique" or bool(d and d.get("figure"))
+        return tour != "explique" or bool(d and (d.get("figure") or d.get("ecran")))
 
     def _hors_programme_partout(self, demande: str) -> bool:
         try:
@@ -3636,6 +3636,7 @@ class SessionHandler:
             self._tour_etape = "explique"
             if change:
                 self._figure_etape = d.get("figure") or ""
+                self._ecran_etape = None if d.get("figure") else d.get("ecran")
                 _safe_log(f"[Cours] étape {d['rang'] + 1}/{d['total']} de {d['deck_id']} : {d['id']} « {d['titre'][:50]} »"
                           f" ({d['competence']})")
             vus = self.__dict__.setdefault("_cours_ouverts", set())
@@ -3723,8 +3724,18 @@ class SessionHandler:
     async def _jouer_les_gestes(self, figure: str, gestes: list) -> None:
         coupure = getattr(self, "_coupure_voix", 0)
         # la voix part environ trois secondes après le début de l'écriture ; une scène met ~1 s à s'ouvrir
-        depart = (getattr(self, "_t_llm", 0) or time.time()) + 3.0
+        t_llm = getattr(self, "_t_llm", 0) or time.time()
+        depart = t_llm + 3.0
         try:
+            # (09/12/2026, test de conformité) la voix part parfois bien après ces trois secondes (10 s relevées en
+            # prod) : le doigt attend le premier son de ce tour, douze secondes au plus
+            if not getattr(self, "_gestes_sans_attente", False):
+                while (getattr(self, "_t_premier_son", 0) < t_llm and time.time() < t_llm + 12.0
+                       and getattr(self, "_coupure_voix", 0) == coupure):
+                    await asyncio.sleep(0.2)
+                son = getattr(self, "_t_premier_son", 0)
+                if son >= t_llm:
+                    depart = son + 0.3
             for t, commande, parametres in gestes:
                 attente = depart + t - time.time()
                 if (attente > 0 and not getattr(self, "_gestes_sans_attente", False)
@@ -3746,7 +3757,12 @@ class SessionHandler:
         """La figure de l'étape du cours s'ouvre avant la réponse : le tuteur parle de ce qui est à l'écran."""
         ident = getattr(self, "_figure_etape", "") or ""
         self._figure_etape = ""
-        if not ident or self.session_mode != "libre" or getattr(self, "_tour_exam_context", False):
+        ecran, self._ecran_etape = getattr(self, "_ecran_etape", None), None
+        if self.session_mode != "libre" or getattr(self, "_tour_exam_context", False):
+            return
+        if not ident:
+            if ecran:
+                await self._ouvrir_l_ecran_de_la_diapo(ecran)
             return
         try:
             from app.services import enchainement_cours as _ecg
@@ -3756,6 +3772,24 @@ class SessionHandler:
                 _safe_log(f"[Cours] figure de l'étape ouverte : {ident}")
         except Exception as ex:  # noqa: BLE001
             _safe_log(f"[Cours] figure de l'étape non ouverte : {ex}")
+
+    async def _ouvrir_l_ecran_de_la_diapo(self, ecran: dict) -> None:
+        """(09/12/2026) Une diapositive sans scène à la craie montre quand même ce dont le tuteur parle : la feuille
+        du sujet, l'image, ou son texte au tableau — l'ancienne scène ne reste pas affichée."""
+        try:
+            if ecran.get("url"):
+                await self.websocket.send_json({"type": "show_media", "media": {
+                    "type": ecran.get("type") or "simulation", "url": ecran["url"], "caption": ecran.get("titre") or ""}})
+                self._last_resource_surface = "media"
+            elif ecran.get("lignes"):
+                await self.websocket.send_json({"type": "hide_media"})
+                await self.websocket.send_json({"type": "clear_whiteboard"})
+                await self.websocket.send_json({"type": "whiteboard_board", "title": ecran.get("titre") or "",
+                                                "lines": ecran["lignes"]})
+                self._remember_mode("whiteboard")
+            _safe_log(f"[Cours] écran de la diapositive sans scène ouvert : {str(ecran.get('url') or 'texte')[-70:]}")
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Cours] écran de la diapositive non ouvert : {ex}")
 
     def _sujet_recent(self) -> Optional[dict]:
         """La dernière notion travaillée il y a moins de deux heures (reprise après reconnexion) : notion expliquée,
@@ -6060,6 +6094,8 @@ RÈGLES:
                 if self._voix_coupee(coupure):
                     break         # l'élève a pris la parole
                 try:
+                    if not envoyes:
+                        self._t_premier_son = time.time()
                     await self.websocket.send_json({
                         "type": "audio_chunk",
                         "chunk_index": envoyes,
@@ -6219,6 +6255,7 @@ RÈGLES:
                         self._premier_son_note = True
                         _safe_log(f"[Appel] premier son du prof à {int((time.time() - self._t_entree) * 1000)} ms "
                                   f"de l'entrée de l'élève")
+                    self._t_premier_son = time.time()
                     await self.websocket.send_json({
                         "type": "audio_stream_start",
                         "sample_rate": sample_rate,

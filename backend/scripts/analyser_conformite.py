@@ -46,22 +46,10 @@ DIAPOS = {d["id"]: d for deck in profils_simules.tous_les_decks() for d in ec.di
 
 
 def placer(d: dict, texte: str) -> list:
-    """Pour chaque geste : (mot, repère, dit à sa place ?, dit mais ailleurs ?) — même règle que `ec.gestes_du_tour`."""
-    t = re.sub(r"<[^>]+>", " ", texte or "").lower()
-    out, depuis = [], 0
-    for g in d.get("gestes") or []:
-        idx, ailleurs = -1, False
-        for m in re.findall(r"[a-zà-ÿœ0-9']{4,}", (g.get("mot") or "").lower()):
-            idx = t.find(m, depuis)
-            if idx >= 0:
-                break
-            ailleurs = ailleurs or t.find(m) >= 0
-        if idx < 0 and g.get("repere"):
-            idx = t.find(g["repere"].replace("_", " ").lower(), depuis)
-        if idx >= 0:
-            depuis = idx
-        out.append((g.get("mot") or "", g.get("repere") or g.get("commande") or "", idx >= 0, ailleurs and idx < 0))
-    return out
+    """Pour chaque geste : (mot, cible, dit à sa place ?, faux) — la règle de la séance (`ec.places_des_gestes`)."""
+    places = ec.places_des_gestes(d, texte)
+    return [(g.get("mot") or "", g.get("repere") or (g.get("parametres") or {}).get("moment") or g.get("commande") or "",
+             p is not None, False) for g, p in zip(d.get("gestes") or [], places)]
 
 
 def main(fichiers: list) -> None:

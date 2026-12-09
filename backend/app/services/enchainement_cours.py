@@ -71,6 +71,7 @@ def diapos_du_cours(deck_id: str) -> tuple:
             "qcm": _lire_qcm(s.get("question")),
             "points": [str(b) for b in (sc.get("bullets") or [])][:4],
         })
+        out[-1]["ecran"] = None if figure else _ecran_sans_scene(out[-1], vis)
     return tuple(out)
 
 
@@ -82,6 +83,23 @@ def diapos_du_cours(deck_id: str) -> tuple:
 # quand un mot est dit, ou une commande de la scène (`set_parameters`, `play_until`…). Le mode cours les joue sur sa
 # piste audio ; le mode libre les ignorait : trois diapositives qui partagent la même scène (« chaleur initiale »,
 # « chaleur retardée », « sans dioxygène ») s'ouvraient donc dans le même état.
+
+def _ecran_sans_scene(d: dict, vis: dict) -> Optional[dict]:
+    """Ce que l'écran montre pour une diapositive sans scène à la craie (09/12/2026, test de conformité : le tuteur
+    décrivait l'énoncé du national pendant que l'ancienne scène restait affichée) : la feuille du sujet, l'image, ou
+    le texte de la diapositive."""
+    url = str(vis.get("url") or "")
+    if vis.get("kind") == "simulation" and url.startswith("/media/simulations/"):
+        return {"url": url, "type": "simulation", "titre": d["titre"]}
+    if vis.get("kind") == "image" and url:
+        return {"url": url, "type": "image", "titre": str(vis.get("caption") or d["titre"])}
+    lignes = [{"type": "text", "content": p} for p in d["points"] if p.strip()]
+    if not lignes and d["trace"].strip():
+        lignes = [{"type": "box", "content": d["trace"].strip()}]
+    if not lignes:
+        return None
+    return {"lignes": [{"type": "title", "content": d["titre"]}] + lignes, "titre": d["titre"]}
+
 
 def _demarrer_de_la_diapo(s: dict) -> str:
     """La commande que le mode cours envoie à la scène dès qu'elle est prête (« start », « reset »), ou ""."""
@@ -122,30 +140,87 @@ def _gestes_de_la_diapo(s: dict) -> list:
 CARACTERES_PAR_SECONDE = 13.0
 
 
-def gestes_du_tour(diapo: Optional[dict], texte: str) -> list:
-    """[(seconde depuis le début de la voix, commande, paramètres)] : les gestes de la diapositive, placés là où la
-    réponse du tuteur dit le mot de chaque geste ; un geste dont le mot n'est pas dit garde sa place dans l'ordre (la
-    scène doit finir dans l'état que la diapositive explique)."""
-    gestes = (diapo or {}).get("gestes") or []
-    if not gestes:
-        return [(0.0, diapo["demarrer"], {})] if (diapo or {}).get("demarrer") else []
-    t = re.sub(r"<[^>]+>", " ", texte or "").lower()
+#: mots trop communs pour situer un geste dans la réponse
+_MOTS_FAIBLES = frozenset((
+    "dans pour avec sans sous vers chez entre mais donc alors aussi tout tous toute toutes cette celle celui ceux "
+    "sont elle elles nous vous leur leurs plus moins autre autres meme quand comme tres bien voici voila deux trois "
+    "quatre cinq quel quelle dont fait faire etre avoir egale fois "
+    "شوف هاد هادي هادا دابا واحد وحدة على ديال ديالو ديالها اذن كيفاش ملي باش حتى غير بحال هنا عندنا عندها مثال "
+    "كاين كاينة اللي هوما هاهي هاهو هاهما كامل كاملين بزاف شوية").split())
+#: noms de repère qui ne disent rien de ce qui est montré
+_CIBLES_VAGUES = frozenset("zone bloc ligne case partie etape vue point item texte phrase encadre ecrit".split())
+
+
+def _plat_geste(t: str) -> str:
+    """Minuscules, sans accents ni ponctuation, alif unifié : « Éthanoïque » retrouve le repère `ethanoique`, et
+    « شوف، هاد الصف » la phrase d'appui « شوف هاد الصف »."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", (t or "").lower().replace("\u2019", "'").replace("\u0640", ""))
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    t = re.sub("[\u0623\u0625\u0622]", "\u0627", t)
+    return re.sub(r"\s+", " ", re.sub(r"[\u060c\u061b\u061f,;:.!?\u00ab\u00bb\"()\[\]]", " ", t))
+
+
+def _cles_du_geste(g: dict) -> list:
+    """Ce qui situe le geste dans la réponse, du plus sûr au moins sûr : sa phrase d'appui entière (le tuteur la
+    reprend souvent mot pour mot, en darija), son début, ses mots forts, puis le nom de sa cible (repère montré,
+    moment joué). (09/12/2026, test de conformité : un geste sur deux n'était pas retrouvé — la règle ne cherchait
+    que les mots français, et les repères sont écrits sans accents.)"""
+    mots = _plat_geste(g.get("mot") or "").split()
+    cles = []
+    if len(mots) >= 2:
+        cles.append(" ".join(mots))
+    if len(mots) >= 3:
+        cles.append(" ".join(mots[:2]))
+        cles.append(" ".join(mots[-2:]))
+    for m in mots:
+        m = m.split("'")[-1]
+        if len(m) >= 4 and m not in _MOTS_FAIBLES:
+            cles.append(m)
+    cible = _plat_geste(str(g.get("repere") or (g.get("parametres") or {}).get("moment") or "").replace("_", " "))
+    parties = [p for p in re.split(r"[\-\s]+", cible) if len(p) >= 4 and not p.isdigit() and p not in _CIBLES_VAGUES]
+    if len(parties) > 1:
+        cles.append(" ".join(parties))
+    cles.extend(parties)
+    return cles
+
+
+def _trouver(t: str, cle: str, depuis: int) -> int:
+    """Où la réponse dit cette clé (à partir de `depuis`) : mot entier, ou sa racine (« dénominateurs »)."""
+    racine = cle[:6] if len(cle) >= 7 and " " not in cle and cle.isascii() else cle
+    m = re.compile(r"(?<!\w)" + re.escape(racine)).search(t, depuis)
+    return m.start() if m else -1
+
+
+def places_des_gestes(diapo: Optional[dict], texte: str) -> list:
+    """Pour chaque geste de la diapositive, l'endroit (caractère) où la réponse le dit, ou None."""
+    t = _plat_geste(re.sub(r"<[^>]+>", " ", texte or ""))
     places: list = []
     depuis = 0
-    for g in gestes:
-        cles = [m for m in re.findall(r"[a-zà-ÿœ0-9']{4,}", g["mot"].lower())]
+    for g in (diapo or {}).get("gestes") or []:
         idx = -1
-        for m in cles:
-            idx = t.find(m, depuis)
+        for cle in _cles_du_geste(g):
+            idx = _trouver(t, cle, depuis)
             if idx >= 0:
                 break
-        if idx < 0 and g.get("repere"):
-            idx = t.find(g["repere"].replace("_", " ").lower(), depuis)
         places.append(idx if idx >= 0 else None)
         if idx >= 0:
             depuis = idx
+    return places
+
+
+def gestes_du_tour(diapo: Optional[dict], texte: str) -> list:
+    """[(seconde depuis le début de la voix, commande, paramètres)] : les gestes de la diapositive, placés là où la
+    réponse du tuteur les dit ; un geste qui n'est pas dit garde sa place dans l'ordre (la scène doit finir dans
+    l'état que la diapositive explique). Le doigt, lui, ne montre pas ce dont le tuteur n'a pas parlé : après le
+    dernier geste retrouvé, les réglages restants partent, pas les pointages."""
+    gestes = (diapo or {}).get("gestes") or []
+    if not gestes:
+        return [(0.0, diapo["demarrer"], {})] if (diapo or {}).get("demarrer") else []
+    places = places_des_gestes(diapo, texte)
+    dernier_dit = max((i for i, p in enumerate(places) if p is not None), default=None)
     # les gestes sans place : répartis entre leurs voisins placés (ou sur toute la réponse)
-    fin = max(len(t), 1)
+    fin = max(len(_plat_geste(re.sub(r"<[^>]+>", " ", texte or ""))), 1)
     for i, p in enumerate(places):
         if p is None:
             avant = next((places[j] for j in range(i - 1, -1, -1) if places[j] is not None), 0)
@@ -156,10 +231,10 @@ def gestes_du_tour(diapo: Optional[dict], texte: str) -> list:
     out = []
     if (diapo or {}).get("demarrer"):
         out.append((0.0, diapo["demarrer"], {}))        # la scène démarre quand il commence à parler
-    for g, p in zip(gestes, places):
+    for i, (g, p) in enumerate(zip(gestes, places)):
         if g.get("commande"):
             out.append((round(p / CARACTERES_PAR_SECONDE, 1), g["commande"], g.get("parametres") or {}))
-        else:
+        elif dernier_dit is None or i <= dernier_dit:
             out.append((round(p / CARACTERES_PAR_SECONDE, 1), "highlight", {"target": g["repere"]}))
     return out
 
@@ -175,7 +250,11 @@ def bloc_gestes(diapo: dict) -> str:
             regl = ", ".join(f"{k} = {v}" for k, v in (g.get("parametres") or {}).items())
             lignes.append(f"réglage ({regl or g['commande']}) quand tu dis « {g['mot']} »" if g["mot"] else f"réglage ({regl or g['commande']})")
         else:
-            lignes.append(f"le doigt sur « {g['repere'].replace('_', ' ')} » quand tu dis « {g['mot']} »")
+            nom = g['repere'].replace('_', ' ')
+            if re.search(r"[A-Za-zÀ-ÿ]{4,}", g["mot"]):
+                lignes.append(f"le doigt sur « {nom} » quand tu dis « {g['mot']} »")
+            else:       # phrase d'appui sans mot français : c'est le nom de l'élément qui place le doigt
+                lignes.append(f"le doigt sur « {nom} » quand tu nommes cet élément (« {g['mot']} »)")
     return ("PENDANT QUE TU PARLES, la scène fait ceci, dans cet ordre : " + " ; ".join(lignes) + ". Parle de ces "
             "éléments DANS CET ORDRE et NOMME-les avec ces mots (en français) : la séance règle la scène et pose le "
             "doigt au moment où tu les dis. Ne décris pas un autre réglage que celui-là.")
