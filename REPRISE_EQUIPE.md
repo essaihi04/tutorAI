@@ -953,6 +953,32 @@ corrections du 09/12) et les retours de l'utilisateur. Du plus grave au moins gr
     `test_parcours_mode_libre::test_le_tuteur_recoit_de_vraies_phrases_de_profs`). À trier : défaut réel ou test à
     mettre à jour.
 
+### K. Investigation du 9 décembre (après-midi) : scénarios par défaut du § J
+- `backend/scripts/scenarios_investigation.py sortie.json <k> <i> [préfixe]` : un groupe de séances par défaut
+  (`inv_j1_` … `inv_j12_`), élèves au profil « nouveau ». 53 séances, 246 tours joués (Claude Haiku, DeepSeek à 402) ;
+  sorties sur le VPS : `/srv/essai_libre/inv_0.json`, `inv_1.json`.
+- **Corrigé (branche `libre-exercice-et-retour`, pas déployé)** :
+  - « عطيني تمرين آخر » ouvrait un exercice de cinétique chimique dans tous les cours (8 séances sur 8) : sur
+    l'ouverture du cours et « Ce qu'il faut retenir » (sans compétence), la séance perdait le cours ouvert
+    (`enchainement_cours.competence_du_cours`). Rejoué : 8 sur 8 dans le bon cours.
+  - J6, retour sur un cours : « رجع ل la glycolyse » reprend après la diapositive quittée
+    (`reprise_du_cours`, `_diapos_quittees`). Rejoué : 3 sur 3.
+- **Confirmé, pas corrigé** :
+  - J1 : 44 réponses fiables sur 87 relues ; 4 erreurs graves, 17 inventions, 21 hors sujet. Presque tout vient de
+    « عطيني مثال آخر » et « مثال بالأرقام » ; les « علاش؟ » sont bien traités. Hors sujet : il récite la diapositive
+    ouverte au lieu de répondre (« limite de k/0 » reçoit ln(1+x)/x).
+  - J2 : années et barèmes inventés quand l'élève demande « ça tombe au bac ? en quelle année ? ».
+  - J3 : 30 % des mots du tableau repris, 64 tours sur 176 sous 25 %.
+  - J5 : titre vague à froid, 3 sur 3 dans un autre cours ; cours ouvert, il y reste sans aller à la diapositive.
+  - J6 : « ما فهمتش » après un QCM raté écrit 3 erreurs pour un QCM ; 2 erreurs écrites sans aucun QCM posé.
+  - J12 : « coefficient de SVT » ouvre le quotient de réaction ; « examen physique 2022 » finit sur « Rappel :
+    l'ion » ; consigne de 190 000 à 218 000 caractères hors cours (20 000 en cours particulier).
+- **Non reproduits** : J7 (57 % de darija ; l'élève qui écrit en français reçoit de la darija), J8.
+- J9 : banque saine (187 exercices) ; `svt_ex_ch4_substitution_1` et `phys_ex_ch3_prisme_5` citent un « document 2 »
+  absent ; aucun exercice pour `svt_ch1_reference_consommation_mo`.
+- J13 : clés page des examens / mode libre concordantes sur 2 161 questions de 66 sujets.
+- Pas vérifiés : J4, J10, J11 (vraie séance), J14 (pas de pytest sur le VPS).
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.

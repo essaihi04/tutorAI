@@ -241,6 +241,25 @@ def competence_de(diapo: Optional[dict]) -> Optional[dict]:
                  if c.get("deck_id") == diapo["deck_id"] and c.get("id") == diapo["competence"]), None)
 
 
+def competence_du_cours(diapo: Optional[dict]) -> Optional[dict]:
+    """La compétence de la diapositive ; pour une diapositive qui n'en a pas (l'ouverture du cours, « Ce qu'il faut
+    retenir »), celle de la diapositive la plus proche du MÊME cours. (09/12/2026, 8 séances sur 8 : sur ces
+    diapositives la séance ne savait plus quel cours était ouvert, et « عطيني تمرين آخر » ouvrait un exercice de
+    cinétique chimique pendant un cours de SVT, de maths ou sur le dipôle RC.)"""
+    if not diapo:
+        return None
+    c = competence_de(diapo)
+    if c:
+        return c
+    diapos = diapos_du_cours(diapo["deck_id"])
+    r = diapo.get("rang", 0)
+    for d in list(reversed(diapos[:r])) + list(diapos[r + 1:]):
+        c = competence_de(d)
+        if c:
+            return c
+    return None
+
+
 # ── Le cours particulier (08/12/2026, l'utilisateur) ────────────────────────────────────────────────────────────
 # « Un prof particulier qui vient à la maison : l'élève commence par une question ; le prof fait un rappel ou une
 # petite intro (première fois ou non), ouvre la diapositive selon la question, puis propose de passer à la suivante
@@ -605,7 +624,7 @@ _MOTS_D_EXERCICE = ("exercice exercices exo type bac national examen comme donne
 def notion_de_l_exercice(demande: str, trouvee: Optional[dict], diapo: Optional[dict]) -> Optional[dict]:
     """La notion de l'exercice demandé : celle du cours ouvert, sauf si la demande nomme elle-même une autre notion
     (deux mots au moins du cours trouvé, une fois retirés les mots de la demande d'exercice)."""
-    ouverte = competence_de(diapo) if diapo else None
+    ouverte = competence_du_cours(diapo) if diapo else None
     if not ouverte:
         return trouvee
     if not trouvee or trouvee.get("deck_id") == ouverte.get("deck_id"):
@@ -650,6 +669,23 @@ def veut_changer(demande: str, vers: Optional[dict] = None) -> bool:
         cible = banque.mots(f"{vers.get('deck_titre', '')} {vers.get('label', '')}")
         return len(m & cible) >= 2
     return False
+
+
+#: Il demande de REVENIR à un cours quitté : « رجع ل la glycolyse », « نرجعو ل les suites », « on revient à… »
+_REVENIR = re.compile(r"رجع|نرجع|revenir|revenons|reviens|revient|retourn|retour|n?rj[e3]", re.I)
+
+
+def veut_revenir(demande: str) -> bool:
+    return bool(_REVENIR.search(demande or ""))
+
+
+def reprise_du_cours(quittee: Optional[dict], faites: Iterable[str] = ()) -> Optional[dict]:
+    """(09/12/2026, simulé 2 fois sur 2) « رجع ل la glycolyse » après un détour par un autre cours rouvrait la
+    première diapositive de la glycolyse, déjà expliquée. Il revient : la séance reprend à la diapositive qui SUIT
+    celle qu'il a quittée, pas encore faite ; au bout du cours, celle qu'il a quittée."""
+    if not quittee:
+        return None
+    return suivante(quittee, faites) or quittee
 
 
 def veut_une_autre_matiere(demande: str) -> bool:

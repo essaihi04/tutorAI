@@ -184,3 +184,31 @@ def test_apres_l_exercice_correction_puis_reexplication(monkeypatch):
     assert "résultat faux" in h._bloc_etape and "CORRECTION" in h._bloc_etape
     h._etape_du_cours(c4, "واخا فهمت")                   # tout est repris : le cours continue
     assert h._tour_etape == "explique" and h._diapo["rang"] > d["rang"] and h._reprise_exercice is None
+
+
+def test_exercice_sur_le_cours_ouvert_meme_sans_competence():
+    """09/12/2026 : sur l'ouverture du cours et sur « Ce qu'il faut retenir » (sans compétence), « عطيني تمرين آخر »
+    ouvrait un exercice de cinétique chimique pendant un cours de SVT."""
+    ds = ec.diapos_du_cours(DECK)
+    sans = [d for d in ds if not ec.competence_de(d)]
+    assert sans and sans[0]["rang"] == 0
+    ailleurs = next(c for c in fiche_libre.competences() if c["deck_id"] == "phys_ch10_cinetique")
+    for d in sans:
+        assert ec.competence_du_cours(d)["deck_id"] == DECK
+        assert ec.notion_de_l_exercice("عطيني تمرين آخر", ailleurs, d)["deck_id"] == DECK
+        assert ec.notion_de_l_exercice("بغيت exercice ديال le bac", ailleurs, d)["deck_id"] == DECK
+    d = ec.premiere_de_la_competence(_comp("C6"))
+    assert ec.competence_du_cours(d) == ec.competence_de(d)
+
+
+def test_revenir_a_un_cours_reprend_apres_la_diapositive_quittee():
+    """09/12/2026 : « رجع ل la glycolyse » rouvrait la première diapositive de la notion, déjà expliquée."""
+    assert ec.veut_revenir("رجع ل la glycolyse") and ec.veut_revenir("نرجعو ل les suites géométriques")
+    assert ec.veut_revenir("on revient à la mitose") and not ec.veut_revenir("بغيت نراجع la mitose")
+    assert not ec.veut_revenir("شنو هي la glycolyse")
+    d = ec.premiere_de_la_competence(_comp("C6"))
+    s = ec.suivante(d)
+    assert ec.reprise_du_cours(d, {d["id"]})["id"] == s["id"]
+    assert ec.reprise_du_cours(d, {d["id"], s["id"]})["rang"] == d["rang"] + 2
+    dernier = ec.diapos_du_cours(DECK)[-1]
+    assert ec.reprise_du_cours(dernier)["id"] == dernier["id"] and ec.reprise_du_cours(None) is None
