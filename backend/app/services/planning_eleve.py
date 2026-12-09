@@ -34,6 +34,8 @@ DOSSIER = Path(__file__).resolve().parents[2] / "data" / "curriculum"
 FICHIER = DOSSIER / "calendrier_classe.json"
 
 EVENEMENT = "planning"
+#: ces événements du dossier ne sont pas du travail (réglages, notifications, choix de la silhouette de l'accueil)
+PAS_DU_TRAVAIL = (EVENEMENT, "notification", "preferences", "silhouette")
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 MOIS = ("Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre")
 #: sans réglage : tous les soirs sauf le dimanche, à 20 h, 30 minutes
@@ -664,7 +666,7 @@ def _duree(minutes: int) -> str:
 def _travaille_ce_jour(evenements: Iterable[dict], jour: date) -> bool:
     for e in evenements:
         t = ml._instant(e)
-        if t and ml.jour_local(t) == jour and e.get("evenement") not in (EVENEMENT, "notification", "preferences"):
+        if t and ml.jour_local(t) == jour and e.get("evenement") not in PAS_DU_TRAVAIL:
             return True
     return False
 
@@ -679,7 +681,7 @@ def jours_travailles(evenements: Iterable[dict]) -> set[str]:
     out = set()
     for e in evenements:
         t = ml._instant(e)
-        if t and e.get("evenement") not in (EVENEMENT, "notification", "preferences"):
+        if t and e.get("evenement") not in PAS_DU_TRAVAIL:
             out.add(ml.jour_local(t).isoformat())
     return out
 

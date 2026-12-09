@@ -279,3 +279,23 @@ body {
 
 /* Plein écran de secours du lecteur de cours (iPhone, ou API refusée) : il couvre toute la page (pleinEcran.ts). */
 [data-lecteur-cours][data-plein-page] { position: fixed; inset: 0; z-index: 100; width: 100vw; height: 100dvh }
+
+/* La route du bac de l'accueil (components/suivi/RouteBac.tsx) : l'élève marche, jambes et bras en balancier. */
+.route-marcheur .route-jambe-a, .route-marcheur .route-jambe-b { transform-box: view-box; transform-origin: 24.5px 47px; }
+.route-marcheur .route-bras-a, .route-marcheur .route-bras-b { transform-box: view-box; transform-origin: 24px 34.5px; }
+.route-marche .route-jambe-a, .route-marche .route-bras-b { animation: route-pas 0.55s ease-in-out infinite alternate; }
+.route-marche .route-jambe-b, .route-marche .route-bras-a { animation: route-pas 0.55s ease-in-out infinite alternate-reverse; }
+.route-marche .route-corps { animation: route-hop 0.275s ease-in-out infinite alternate; }
+@keyframes route-pas { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+/* le drapeau à damier du poteau d'arrivée flotte au vent */
+.route-drapeau { transform-box: view-box; transform-origin: 6px 9px; animation: route-flotte 1.4s ease-in-out infinite alternate; }
+@keyframes route-flotte { from { transform: skewY(-5deg) scaleX(1); } to { transform: skewY(5deg) scaleX(0.9); } }
+.route-damier { background: repeating-conic-gradient(#fff 0 25%, #111827 0 50%) 0 0 / 5px 5px; }
+@keyframes route-hop { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+.route-ligne { background: repeating-linear-gradient(90deg, rgba(255,255,255,.75) 0 10px, transparent 10px 22px); }
+.route-ligne-anim { animation: route-defile 0.6s linear infinite; }
+@keyframes route-defile { from { background-position: 0 0; } to { background-position: -22px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .route-marche .route-jambe-a, .route-marche .route-jambe-b, .route-marche .route-bras-a, .route-marche .route-bras-b,
+  .route-marche .route-corps, .route-ligne-anim, .route-drapeau { animation: none; }
+}

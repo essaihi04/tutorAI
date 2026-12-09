@@ -247,6 +247,26 @@ async def profil_eleve(student: dict = Depends(get_current_student)):
     return {**p, "bloc_prompt": pe.bloc_prompt(p)}
 
 
+@router.get("/route-bac")
+async def route_bac_lire(student: dict = Depends(get_current_student)):
+    """La route du bac de l'accueil : distance parcourue et restante (%), repère de la classe, régularité, silhouette
+    (formule dans services/route_bac.py)."""
+    from app.services import profil_eleve, route_bac
+    sid = str(student["id"])
+    return route_bac.route(sid, profil_eleve.profil(sid).get("cours") or {})
+
+
+class ChoixSilhouette(BaseModel):
+    silhouette: str = Field(pattern="^(garcon|fille)$")
+
+
+@router.post("/route-bac/silhouette")
+async def route_bac_silhouette(body: ChoixSilhouette, student: dict = Depends(get_current_student)):
+    from app.services import suivi_acquis
+    suivi_acquis.enregistrer(str(student["id"]), {"evenement": "silhouette", "silhouette": body.silhouette})
+    return {"silhouette": body.silhouette}
+
+
 class ReglagesPlanning(BaseModel):
     """Le rendez-vous de l'élève : jours (0 = lundi), heure, durée, poids par matière, où en est sa classe."""
     jours: Optional[list[int]] = None
