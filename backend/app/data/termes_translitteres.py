@@ -135,12 +135,15 @@ TERMES_ARABES: dict[str, str] = {
     "تجارب": "les expériences", "حركة": "le mouvement", "كمية": "la quantité", "زاوية": "l'angle",
     "مدة": "la durée", "وحدة": "l'unité", "صوت": "le son", "عدد": "le nombre",
     "أعداد": "les nombres", "حبل": "la corde", "شاشة": "l'écran", "مجموع": "la somme",
+    # (09/12/2026, audit du mode cours) reconnus seulement avec leur article
+    "بسط": "le numérateur", "مولد": "le générateur", "مكثف": "le condensateur",
     # deux mots qui n'en font qu'un
     "دالة المشتقة": "la fonction dérivée", "دالة مشتقة": "la fonction dérivée",
 }
 
 #: reconnus seulement avec leur article « ال »
 ARTICLE_OBLIGATOIRE: frozenset[str] = frozenset({
+    "بسط", "مولد", "مكثف",
     "سرعة", "مسافة", "قيمة", "تجربة", "تجارب", "حركة", "كمية", "زاوية", "مدة", "وحدة", "صوت", "عدد", "أعداد",
     "حبل", "شاشة", "مجموع", "أس", "زمن", "حجم", "جذر", "جذور", "ضوء", "حديد", "منبع", "صيغة", "صيغ", "محور",
     "سالب", "سالبة", "موجب", "موجبة", "نووي", "نووية", "مقام", "معامل", "دارة", "يود", "كحول", "خليط", "توازن",

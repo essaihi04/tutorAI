@@ -289,7 +289,8 @@ type Exercice = {
 type ReponseLibre = {
   categorie: 'diapo' | 'suivante' | 'prerequis' | 'hors_cours' | 'conversation'; notion: string; diapo_suivante: { id: string; title: string } | null;
   parole: string; ecrit: string; tableau: string[]; question_comprise: string;
-  gestes: { commande?: string; parametres?: Record<string, unknown>; repere?: string }[]; exercice?: Exercice | null;
+  /** `a_s` : l'instant du geste dans la voix de la réponse, en secondes (au mot où il est dit, 9 décembre 2026). */
+  gestes: { commande?: string; parametres?: Record<string, unknown>; repere?: string; a_s?: number }[]; exercice?: Exercice | null;
   /** « simulation » : il répond sur la simulation de la diapositive (réglages, instants, repères), sans son tableau. */
   sur?: 'simulation' | 'tableau';
   /** L'élève a demandé d'avancer, de revenir, de rejouer la diapositive ou de parler moins vite : la page le fait. */
@@ -1280,9 +1281,16 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       // (poser les étiquettes, changer une valeur) part tout de suite, puis instants et repères au fil de la voix.
       ressentir('encourage');
       const urls = preparerMorceaux(r.parole);
+      // Un réglage demandé (poser les étiquettes) part tout de suite ; les autres gestes attendent la voix et partent
+      // au mot où le tuteur les dit (`a_s`), plus à intervalles fixes (audit du 9 décembre 2026).
+      const premier = (r.gestes || [])[0];
+      if (premier?.commande === 'set_parameters') parTuteur(premier.commande, premier.parametres || {});
+      await urls[0];
+      if (!encore()) return;
       let i = 0;
       for (const g of r.gestes || []) {
-        const quand = g.commande === 'set_parameters' && i === 0 ? 0 : 1200 + i * 3500;
+        if (i === 0 && g.commande === 'set_parameters') { i += 1; continue; }
+        const quand = g.a_s != null ? g.a_s * 1000 : 1200 + i * 3500;
         window.setTimeout(() => {
           if (!encore()) return;
           if (g.commande) parTuteur(g.commande, g.parametres || {});
@@ -1308,7 +1316,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       if (!encore()) return;
       if (g.commande) parTuteur(g.commande, g.parametres || {});
       else if (g.repere) parTuteur('highlight', { target: g.repere });
-    }, 1200 + i * 3500));
+    }, g.a_s != null ? g.a_s * 1000 : 1200 + i * 3500));
   }, [libre, deckId, slide.id, slide.title, parole, visuel?.kind, preparerMorceaux, dire, direMorceaux, jouerEtAttendre, parTuteur, ressentir, envoyerASim, lancerExplication, avancerLeCours]);
 
   const reprendreApresQuestion = useCallback(() => {

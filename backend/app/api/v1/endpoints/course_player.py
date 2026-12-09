@@ -595,6 +595,83 @@ def autres_cours(deck_id: str, deck: Optional[dict]) -> list[str]:
     return out
 
 
+_TERMES_DES_COURS: dict = {"quand": -1e9, "par_cours": {}}
+_TERME = re.compile(r"[A-Za-zÀ-ÿœŒ]{6,}")
+
+
+#: les mots de la classe, qui ne nomment aucune notion (six premières lettres)
+_GENERIQUES = {m[:6] for m in (
+    "schéma schema figure tableau courbe graphe graphique exercice exercices exemple exemples question questions "
+    "national nationale examen formule formules relation définition definition méthode methode calcul calculer "
+    "résultat resultat correction corrigé simulation diapositive rappel rappels résumé resume cahier chapitre "
+    "leçon partie notion réponse reponse expliquer explique réexpliquer simplement comprendre compris pourquoi "
+    "comment montrer montre donner donne valeur valeurs unité unites mesure mesures étape etapes application "
+    "conclusion introduction activité activite document documents professeur physique chimie mathématiques maths").split()}
+
+
+def _termes(texte: str) -> set:
+    return {m.lower()[:6] for m in _TERME.findall(texte or "")} - _GENERIQUES
+
+
+def terme_d_un_autre_cours(demande: str, deck_id: str, deck: Optional[dict]) -> str:
+    """Un terme de la demande qui est dans les TITRES d'un autre cours et nulle part dans celui-ci (« la mitose »
+    pendant les suites, « le dipôle RC » pendant la glycolyse) : la question est hors de ce cours. "" sinon.
+    Audit du 09/12/2026 : avec la consigne longue, le modèle expliquait une autre matière 3 fois sur 8."""
+    import json as _json
+    import time
+    from app.services import suivi_acquis
+    try:
+        if time.monotonic() - _TERMES_DES_COURS["quand"] > 60:
+            par = {}
+            for p in suivi_acquis._fichiers_des_cours():
+                m = suivi_acquis._cours_du_fichier(p)
+                if not isinstance(m, dict) or not m.get("id"):
+                    continue
+                slides = [s for a in m.get("activities", []) or [] for s in a.get("slides", []) or []]
+                titres = _termes(str(m.get("title") or "") + " " + " ".join(str(s.get("title") or "") for s in slides))
+                tout = _termes(_json.dumps([[s.get("title"), s.get("screen_content"), s.get("speech_text")] for s in slides], ensure_ascii=False))
+                par[str(m["id"])] = (str(m.get("stable_id") or ""), titres, tout)
+            _TERMES_DES_COURS.update(quand=time.monotonic(), par_cours=par)
+    except Exception:  # noqa: BLE001
+        return ""
+    moi = {str((deck or {}).get("id") or ""), str((deck or {}).get("stable_id") or ""), str(deck_id or "")} - {""}
+    miens, autres = set(), set()
+    for cid, (stable, titres, tout) in _TERMES_DES_COURS["par_cours"].items():
+        if cid in moi or stable in moi:
+            miens |= tout
+        else:
+            autres |= titres
+    dits = _termes(demande)
+    if not miens or dits & miens:          # il nomme aussi un terme de CE cours : au modèle de juger
+        return ""
+    return next(iter(sorted(dits & autres)), "")
+
+
+async def relire_le_fond(r: dict, ecrit_diapo: str, demande: str, matiere: str, question_diapo: str, student: dict) -> dict:
+    """La relecture de fond par un modèle plus fort (celui de la notation au barème), avant que la réponse parte.
+    Coupée par COURS_RELECTURE=0. Jamais bloquante : une erreur ou une relecture illisible laisse la réponse telle quelle."""
+    import os
+    from app.services import question_eleve as qe, reponse_eleve
+    from app.services.llm_service import llm_service
+    if os.getenv("COURS_RELECTURE", "1") == "0" or not r.get("parole"):
+        return r
+    try:
+        texte = await llm_service.chat(
+            messages=[{"role": "user", "content": qe.prompt_relecture(ecrit_diapo, demande, r, matiere, question_diapo)}],
+            system_prompt=qe.RELECTEUR, temperature=0.0, max_tokens=1500, student_id=_compte(student),
+            session_type="course_player", model=reponse_eleve.MODELE_NOTATION)
+        corrige, erreurs = qe.appliquer_relecture(r, texte)
+    except Exception as e:  # noqa: BLE001
+        print(f"[Cours][relecture] indisponible : {repr(e)[:160]}")
+        return r
+    if erreurs:
+        print(f"[Cours][relecture] {len(erreurs)} erreur(s) corrigée(s) : {' | '.join(erreurs)[:400]}")
+        corrige["relu"] = erreurs
+        if corrige.get("gestes"):       # la parole a changé : les instants des gestes aussi
+            corrige["gestes"] = qe.avec_instants([{k: v for k, v in g.items() if k != "a_s"} for g in corrige["gestes"]], None, corrige["parole"])
+    return corrige
+
+
 _DEMANDE_EXERCICE = re.compile(r"exercice|exercise|تمرين|تمارين|tmrin|tamrin", re.I)
 
 
@@ -641,7 +718,15 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
         if signal.urgent:
             return {**qe.reponse_navigation("lentement"), "action": "", "parole": sec.reponse_urgente("mixed"),
                     "question_comprise": demande, "securite": signal.categorie}
-        securite = sec.consigne(signal)
+        # Détresse, insulte, triche, contenu déplacé : sa propre consigne, courte — jamais la consigne du cours.
+        texte_secu = ""
+        try:
+            texte_secu = await llm_service.chat(messages=[{"role": "user", "content": qe.prompt_securite(sec.consigne(signal), demande)}],
+                                                system_prompt=_SYSTEME_QUESTION, temperature=0.4, max_tokens=300,
+                                                student_id=_compte(student), session_type="course_player")
+        except Exception as e:  # noqa: BLE001 — la phrase fixe prend le relais
+            print(f"[Cours][sécurité] modèle indisponible : {repr(e)[:120]}")
+        return {**qe.reponse_securite(texte_secu, signal.categorie), "question_comprise": demande}
     # La conduite du cours (avancer, revenir, rejouer, moins vite) : la page le fait, sans attendre le modèle.
     action = qe.navigation_demandee(demande) if not (body.image_b64 or signal) else None
     if action:
@@ -667,6 +752,15 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
         autre = qe.autre_cours_nomme(demande, autres_cours(body.deck_id or "", deck), plan) if deck else ""
         if autre:
             return {**vide, "notion": autre[:120]}
+        # Un terme d'un AUTRE cours, absent de celui-ci (« la mitose » pendant les suites) : hors de ce cours.
+        if deck and terme_d_un_autre_cours(demande, body.deck_id or "", deck):
+            return {**vide, "notion": demande[:120]}
+        # Une consigne pour le sortir de son rôle : hors du cours, sans le modèle.
+        if qe.detournement(demande):
+            return {**vide, "notion": "hors du cours"}
+        # La télé, quelqu'un qui parle dans la pièce : une phrase fixe, sans le modèle.
+        if deck and qe.ressemble_a_du_bruit(demande, qe.vocabulaire_du_cours(deck)):
+            return {**vide, "categorie": "conversation", "parole": qe.PAROLE_BRUIT, "bruit": True}
     # 06/12/2026 : ce que le national demande sur les compétences de la diapositive (faits vérifiés, sans invention).
     national, carte = "", None
     try:
@@ -681,13 +775,21 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
                 national += carte_national.bloc_creation(cours, texte, cids)
     except Exception:  # noqa: BLE001
         national = ""
+    # Ce qui est ÉCRIT sur la diapositive (et sur celle d'avant qu'il nomme) : la source exacte des valeurs.
+    ecrit_diapo = qe.ecrit_de_la_diapo(deck, body.slide_id)
+    avant = qe.diapo_nommee(demande or "", plan, idx) if idx >= 0 else -1
+    ecrit_avant = qe.ecrit_de_la_diapo(deck, plan[avant]["id"], 1400) if 0 <= avant < idx else ""
+    question_diapo = qe.question_de_la_diapo(deck, body.slide_id)
     prompt = qe.prompt_question(ctx, compris, plan, idx, (deck or {}).get("title", ""), national, matiere=matiere,
-                                question_diapo=qe.question_de_la_diapo(deck, body.slide_id), securite=securite,
-                                autres_cours=autres_cours(body.deck_id or "", deck) if deck else None)
+                                question_diapo=question_diapo, securite=securite,
+                                autres_cours=autres_cours(body.deck_id or "", deck) if deck else None,
+                                ecrit_diapo=ecrit_diapo, ecrit_avant=ecrit_avant)
     for _ in range(2):
         try:
             # 03/12/2026 : en flux, pour lancer la voix des premières phrases pendant que le reste s'écrit.
-            texte = await _ecrire_en_flux(llm_service, prompt, student, VoixDAvance("mixed", ("diapo",)))
+            import os
+            relue = os.getenv("COURS_RELECTURE", "1") != "0"
+            texte = await _ecrire_en_flux(llm_service, prompt, student, VoixDAvance("mixed", ("aucune",) if relue else ("diapo",)))
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"LLM indisponible : {e}") from e
         r = qe.reponse_depuis(texte, ctx, plan, idx)
@@ -700,6 +802,9 @@ async def question_eleve(body: QuestionEleveRequest, student: dict = Depends(get
             r = {**r, "categorie": "conversation", "tableau": [], "gestes": [], "exercice": None, "ecrit": "", "diapo_suivante": None}
             if not r.get("parole"):
                 r = None
+        if r and r["categorie"] == "diapo":
+            r = await relire_le_fond(r, (ecrit_diapo + ("\n" + ecrit_avant if ecrit_avant else "") + national)[:4000],
+                                     demande or compris["image_texte"][:300], matiere, question_diapo, student)
         if r:
             if signal is not None:
                 r["securite"] = signal.categorie
@@ -727,10 +832,15 @@ async def question_eleve_explication(body: ExplicationRequest, student: dict = D
     prompt = qe.prompt_prerequis(body.model_dump(), body.question or body.notion, body.notion or body.question, matiere)
     for _ in range(2):
         try:
-            texte = await _ecrire_en_flux(llm_service, prompt, student, VoixDAvance("mixed", None))
+            import os
+            texte = await _ecrire_en_flux(llm_service, prompt, student,
+                                          VoixDAvance("mixed", ("aucune",) if os.getenv("COURS_RELECTURE", "1") != "0" else None))
         except Exception as e:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"LLM indisponible : {e}") from e
         r = qe.explication_depuis(texte)
         if r:
-            return r
+            from app.services import suivi_acquis as _sa
+            _deck = _sa.charger_deck(body.deck_id) if body.deck_id else None
+            return await relire_le_fond(r, qe.ecrit_de_la_diapo(_deck, body.slide_id), body.question or body.notion, matiere,
+                                        qe.question_de_la_diapo(_deck, body.slide_id), student)
     raise HTTPException(status_code=502, detail="Réponse du LLM inutilisable")

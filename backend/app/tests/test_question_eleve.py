@@ -14,9 +14,14 @@ def test_le_prompt_porte_la_question_et_la_figure():
     assert "Texte lu sur l'image" in p2 and "ne donne pas la réponse finale" in p2.replace("\r", "").replace("\n", " ")
 
 
+def sans_instant(gestes):
+    """Les gestes sans leur instant dans la voix (`a_s`, 9 décembre 2026)."""
+    return [{k: v for k, v in g.items() if k != "a_s"} for g in gestes]
+
+
 def test_la_reponse_est_nettoyee_et_les_gestes_bornes():
     r = qe.reponse_depuis(json.dumps({"parole": "**شوف**", "ecrit": "τ = SM / v", "gestes": [{"repere": "retard_tau"}, {"repere": "x"}, {"commande": "play_until", "parametres": {"moment": "m_atteint"}}]}), CTX)
-    assert r["parole"] == "شوف" and r["gestes"] == [{"repere": "retard_tau"}, {"commande": "play_until", "parametres": {"moment": "m_atteint"}}]
+    assert r["parole"] == "شوف" and sans_instant(r["gestes"]) == [{"repere": "retard_tau"}, {"commande": "play_until", "parametres": {"moment": "m_atteint"}}]
     assert qe.reponse_depuis("rien", CTX) is None
 
 
@@ -42,7 +47,8 @@ def test_la_reponse_sur_la_simulation_pose_les_etiquettes_sans_tableau():
                                       "gestes": [{"commande": "set_parameters", "parametres": {"corrige": True, "inconnu": 3}},
                                                  {"repere": "legende"}]}), CTX_LEGENDE)
     assert r["sur"] == "simulation" and r["tableau"] == [] and r["exercice"] is None
-    assert r["gestes"] == [{"commande": "set_parameters", "parametres": {"corrige": True}}, {"repere": "legende"}]
+    assert sans_instant(r["gestes"]) == [{"commande": "set_parameters", "parametres": {"corrige": True}}, {"repere": "legende"}]
+    assert all(g["a_s"] >= 0.3 for g in r["gestes"]) and r["gestes"][1]["a_s"] >= r["gestes"][0]["a_s"] + 1
 
 
 def test_sans_geste_valide_la_reponse_reste_au_tableau():

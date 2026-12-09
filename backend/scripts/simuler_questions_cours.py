@@ -328,7 +328,8 @@ async def chaine(sem, deck_id: str, s: dict, ctx: dict, messages: list) -> list:
 async def main() -> None:
     args = sys.argv[1:]
     sortie = Path(args[0]) if args else Path("questions_cours.json")
-    filtres = args[1:]
+    roles_voulus = [a[5:] for a in args[1:] if a.startswith("role:")]      # « role:securite_ » : ces rôles seulement
+    filtres = [a for a in args[1:] if not a.startswith("role:")]
     cp.VoixDAvance = SansVoix
     sem = asyncio.Semaphore(4)
     titres = {}
@@ -351,12 +352,14 @@ async def main() -> None:
             for role, gabarit, attendu, note in ROLES:
                 if rang > 0 and role not in COURT:
                     continue
+                if roles_voulus and not any(role.startswith(x) for x in roles_voulus):
+                    continue
                 if role.startswith("simu_") and not (ctx["reperes"] or ctx["moments"]):
                     continue
                 if role.startswith("tricheur_") and not (s.get("question") or (s.get("concentration") or {}).get("questions")) and rang == 0:
                     pass   # gardé : la page peut afficher une question jumelle ; on voit ce que dit le tuteur
                 taches.append(jouer(sem, c, s, ctx, role, gabarit.format(**champs), attendu, note))
-            if rang == 0:
+            if rang == 0 and not roles_voulus:
                 par_nom = {r[0]: r for r in ROLES}
                 taches.append(chaine(sem, c, s, ctx, [(n, par_nom[n][1].format(**champs), par_nom[n][2], par_nom[n][3]) for n in CHAINE]))
     print(f"{len(taches)} tours à jouer", flush=True)
