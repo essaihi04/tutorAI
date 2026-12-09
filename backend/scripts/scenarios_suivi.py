@@ -112,11 +112,69 @@ def _semaine(sid: str) -> list[dict]:
 
 def _controle_conforme(sid: str, info: dict) -> str:
     semaine = _semaine(sid)
-    avant = [s for s in semaine if s["date"] <= info["controle"] and s["genre"] != "repos"]
+    # le soir du contrôle, il est passé : la révision s'arrête la veille (une séance du matin pourrait encore réviser)
+    avant = [s for s in semaine if s["date"] < info["controle"] and s["genre"] != "repos"]
     apres = [s for s in semaine if s["date"] > info["controle"] and s["genre"] != "repos"]
     if not avant or any(s["genre"] != "controle" or s["matiere"] != "mathematiques" for s in avant):
         return "jusqu'au contrôle, toutes les séances révisent le contrôle"
     return "" if apres and all(s["genre"] != "controle" for s in apres) else "après le contrôle, les autres cours reprennent"
+
+
+def _dans(jours: int) -> str:
+    return (memoire_longue.jour_local(memoire_longue.maintenant_utc()) + timedelta(days=jours)).isoformat()
+
+
+def deux_controles_le_meme_jour(sid: str) -> dict:
+    """(10/12/2026, l'utilisateur) Deux contrôles le même jour : chacun a sa préparation, plusieurs séances par soir."""
+    info = cours_du_soir(sid)
+    jour = _dans(5)
+    planning_eleve.enregistrer(sid, {"controles": [
+        {"matiere": "mathematiques", "date": jour, "cours": ["math_ch3_suites_numeriques", "math_ch4_primitives"]},
+        {"matiere": "svt", "date": jour, "cours": ["svt_ch1_reactions_responsables_liberation_energie"]}]})
+    return {**info, "qui": "deux contrôles le même jour dans 5 jours : maths (2 cours) et SVT (le cours où il a des lacunes)",
+            "controle": jour}
+
+
+def semaine_de_controles(sid: str) -> dict:
+    """Trois contrôles la même semaine : chaque soir se partage entre ceux qui restent, chacun s'arrête à sa date."""
+    info = cours_du_soir(sid)
+    dates = {"mathematiques": _dans(3), "physique-chimie": _dans(5), "svt": _dans(6)}
+    planning_eleve.enregistrer(sid, {"controles": [{"matiere": m, "date": d, "cours": []} for m, d in dates.items()]})
+    return {**info, "qui": "une semaine de contrôles : maths dans 3 jours, physique-chimie dans 5, SVT dans 6", "dates": dates}
+
+
+def _preparation(sid: str) -> dict:
+    return planning_eleve.planning(sid)
+
+
+def _deux_le_meme_jour_conforme(sid: str, info: dict) -> str:
+    p = _preparation(sid)
+    prep = {b["matiere"]: b for b in p["preparation"]}
+    if set(prep) != {"mathematiques", "svt"}:
+        return "chacun des deux contrôles du même jour a sa préparation"
+    if any(b["seances"] == 0 for b in prep.values()):
+        return "aucun des deux contrôles ne reste sans séance"
+    svt = next(c for c in prep["svt"]["cours"] if not c["facultatif"])
+    if svt["besoin_minutes"] <= 30:
+        return "le cours où il a des lacunes demande plus qu'une séance"
+    jours = [j for j in p["mois"]["jours"] if not j["passe"] and j["date"] < info["controle"]]
+    if not any(len(j["seances"]) >= 2 for j in jours):
+        return "au moins un soir propose plusieurs séances"
+    return ""
+
+
+def _semaine_de_controles_conforme(sid: str, info: dict) -> str:
+    p = _preparation(sid)
+    if {b["matiere"] for b in p["preparation"]} != set(info["dates"]):
+        return "chaque contrôle de la semaine a sa préparation"
+    seances = [s for j in p["mois"]["jours"] for s in j["seances"]]
+    if not seances:
+        return "la semaine a des séances"
+    for j in p["mois"]["jours"]:
+        for s in j["seances"]:
+            if s["genre"] == "controle" and j["date"] >= info["dates"][s["matiere"]]:
+                return f"une révision de {s['matiere']} tombe après son contrôle"
+    return ""
 
 
 def _statut(p: dict, deck: str, comp: str) -> str:
@@ -148,6 +206,10 @@ SCENARIOS = {
                       and len({s.get("matiere") for s in _semaine("scenario_cours_du_soir") if s["genre"] != "repos"}) >= 3
                       else "un jour de séance, le cours du soir est en tête, et la semaine couvre toutes les matières"),
     "semaine_de_controle": (semaine_de_controle, lambda p, i: _controle_conforme("scenario_semaine_de_controle", i)),
+    "deux_controles_le_meme_jour": (deux_controles_le_meme_jour,
+                                    lambda p, i: _deux_le_meme_jour_conforme("scenario_deux_controles_le_meme_jour", i)),
+    "semaine_de_controles": (semaine_de_controles,
+                             lambda p, i: _semaine_de_controles_conforme("scenario_semaine_de_controles", i)),
     "exercices_rates": (ps.exercices_rates, lambda p, i: "" if p["resume"]["exercices_faits"] >= 1 else "l'exercice raté doit être compté"),
     "lacune_regagnee": (lacune_regagnee, lambda p, i: "" if _statut(p, DECK, i["notion"]) == "acquis"
                         else "deux réussites un autre jour regagnent la notion"),

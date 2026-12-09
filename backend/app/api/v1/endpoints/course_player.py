@@ -257,6 +257,10 @@ class ReglagesPlanning(BaseModel):
     coupe: Optional[bool] = None
     #: la liste complète des contrôles à venir : [{matiere, date, cours: [...]}] ([] = plus aucun)
     controles: Optional[list[dict]] = None
+    #: avant un contrôle : jusqu'à tant de séances par soir (1 à 4)
+    seances_max: Optional[int] = Field(default=None, ge=1, le=4)
+    #: des soirs précis en plus, pour préparer un contrôle (liste complète, [] = aucun)
+    jours_en_plus: Optional[list[str]] = None
 
 
 class DemandePlanning(BaseModel):
@@ -275,7 +279,7 @@ async def planning_eleve_lire(mois: str = "", student: dict = Depends(get_curren
 async def planning_eleve_regler(body: ReglagesPlanning, student: dict = Depends(get_current_student)):
     from app.services import planning_eleve as pl
     pl.enregistrer(str(student["id"]), {k: v for k, v in body.model_dump().items()
-                                        if v is not None and (k == "controles" or v not in ({}, []))})
+                                        if v is not None and (k in ("controles", "jours_en_plus") or v not in ({}, []))})
     return pl.planning(str(student["id"]))
 
 

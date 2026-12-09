@@ -68,14 +68,121 @@ def test_semaine_de_controle_les_autres_cours_attendent(calendrier):
     regl = pl.valider({"controles": [{"matiere": "svt", "date": "2026-10-10", "cours": ["svt_1", "svt_2", "faux"]},
                                      {"matiere": "latin", "date": "2026-10-12"},
                                      {"matiere": "svt", "date": "2026-10-01"}]}, REGL, JOUR)
-    assert regl["controles"] == [{"matiere": "svt", "date": "2026-10-10", "cours": ["svt_1", "svt_2"]}]
-    jours = [date(2026, 10, d) for d in (7, 8, 9, 10)]
-    seances = [pl.seance(j, regl, {}) for j in jours]
-    assert all(s["genre"] == "controle" and s["matiere"] == "svt" and s["cours"] in ("svt_1", "svt_2") for s in seances)
-    assert {s["cours"] for s in seances} == {"svt_1", "svt_2"}              # les cours du contrôle tournent
-    assert "pause" in seances[0]["detail"]
-    assert pl.seance(date(2026, 10, 12), regl, {})["genre"] != "controle"   # lundi : tout reprend
-    assert pl.seance(date(2026, 10, 1), regl, {})["genre"] != "controle"    # plus de sept jours avant : semaine normale
+    assert [(c["matiere"], c["date"], c["cours"]) for c in regl["controles"]] == [("svt", "2026-10-10", ["svt_1", "svt_2"])]
+    assert regl["controles"][0]["note_le"] == JOUR.isoformat()
+    toutes = [s for d in (7, 8, 9) for s in pl.seances_du_jour(date(2026, 10, d), regl, {}, aujourd_hui=JOUR)]
+    assert toutes and all(s["genre"] == "controle" and s["matiere"] == "svt" for s in toutes)
+    assert {s.get("cours") for s in toutes if s["nature"] == "cours"} == {"svt_1", "svt_2"}
+    assert pl.seance(date(2026, 10, 10), regl, {}, aujourd_hui=JOUR)["genre"] != "controle"   # le soir du contrôle : fini
+    assert pl.seance(date(2026, 10, 12), regl, {}, aujourd_hui=JOUR)["genre"] != "controle"   # lundi : tout reprend
+
+
+# ── Plusieurs contrôles, plusieurs séances, le volume selon les faiblesses (10/12/2026) ──
+
+def _plan(controles, regl=None, cours=None, jour=JOUR):
+    r = {**REGL, **(regl or {})}
+    r = {**r, **pl.valider({"controles": controles}, r, jour)}
+    return r, pl.plan_controles(r, cours or {}, [], jour)
+
+
+def _seances(plan, matiere=None):
+    return [s for ss in plan["jours"].values() for s in ss if matiere is None or s["matiere"] == matiere]
+
+
+def test_deux_controles_le_meme_jour_sont_prepares_tous_les_deux(calendrier):
+    _, plan = _plan([{"matiere": "mathematiques", "date": "2026-10-13", "cours": ["math_1", "math_2"]},
+                     {"matiere": "svt", "date": "2026-10-13", "cours": ["svt_1"]}])
+    assert {b["matiere"] for b in plan["controles"]} == {"mathematiques", "svt"}
+    assert all(b["manque_minutes"] == 0 and b["prevu_minutes"] == b["besoin_minutes"] for b in plan["controles"])
+    assert _seances(plan, "mathematiques") and _seances(plan, "svt")
+    assert max(len(ss) for ss in plan["jours"].values()) >= 2          # des soirs à plusieurs séances
+
+
+def test_une_semaine_de_controles_partage_les_soirs_et_reprend_apres_chacun(calendrier):
+    _, plan = _plan([{"matiere": "mathematiques", "date": "2026-10-12"},
+                     {"matiere": "physique-chimie", "date": "2026-10-14"},
+                     {"matiere": "svt", "date": "2026-10-16"}])
+    assert all(b["manque_minutes"] == 0 for b in plan["controles"])
+    for d, ss in plan["jours"].items():
+        for s in ss:
+            assert d < s["controle"]["date"]                            # jamais une révision après son contrôle
+    apres_maths = [s for d, ss in plan["jours"].items() if d >= "2026-10-12" for s in ss]
+    assert apres_maths and all(s["matiere"] != "mathematiques" for s in apres_maths)
+    # chaque contrôle a son « sujet type contrôle », la veille de son contrôle (ou le dernier soir avant)
+    for b in plan["controles"]:
+        entr = [s for s in _seances(plan, b["matiere"]) if s["nature"] == "entrainement"]
+        assert len(entr) == 1 and entr[0]["date"] < b["date"]
+
+
+def test_un_cours_faible_a_plus_de_volume_qu_un_cours_su(calendrier):
+    cours = {"math_1": {"vu_pourcent": 100, "lectures_terminees": 1, "competences": {"non_acquis": 0, "partiel": 0}},
+             "math_2": {"vu_pourcent": 50, "competences": {"non_acquis": 2, "partiel": 1}}}
+    _, plan = _plan([{"matiere": "mathematiques", "date": "2026-10-13", "cours": ["math_1", "math_2"]}], cours=cours)
+    par = {c["titre"]: c for c in plan["controles"][0]["cours"]}
+    assert par["math_ 2"]["besoin_minutes"] == 4 * 30 and par["math_ 1"]["besoin_minutes"] == 30
+    assert par["math_ 2"]["prevu_minutes"] > par["math_ 1"]["prevu_minutes"]
+    faible = [s for s in _seances(plan) if s.get("cours") == "math_2"]
+    assert any("à revoir" in s["detail"] for s in faible)
+
+
+def test_quand_le_volume_manque_les_seances_s_allongent_et_se_multiplient(calendrier):
+    lourd = {f"svt_{i}": {"vu_pourcent": 0, "competences": {"non_acquis": 2, "partiel": 2}} for i in range(4)}
+    _, plan = _plan([{"matiere": "svt", "date": "2026-10-09", "cours": ["svt_0", "svt_1", "svt_2", "svt_3"]}], cours=lourd)
+    seances = _seances(plan)
+    assert max(s["minutes"] for s in seances) > 30                     # plus de 30 min quand il faut du volume
+    assert max(s["minutes"] for s in seances) <= pl.DUREE_MAX
+    assert all(sum(s["minutes"] for s in ss) <= pl.MINUTES_JOUR_MAX for ss in plan["jours"].values())
+    assert max(len(ss) for ss in plan["jours"].values()) == 2          # au plus `seances_max` séances le soir
+    for ss in plan["jours"].values():                                   # l'une après l'autre, avec la pause
+        for a, b in zip(ss, ss[1:]):
+            assert b["debut_minutes"] >= a["debut_minutes"] + a["minutes"] + pl.PAUSE
+
+
+def test_note_la_veille_il_manque_du_volume_et_on_propose(calendrier):
+    lourd = {f"svt_{i}": {"vu_pourcent": 0, "competences": {"non_acquis": 1}} for i in range(3)}
+    _, plan = _plan([{"matiere": "svt", "date": "2026-10-08", "cours": ["svt_0", "svt_1", "svt_2"]}], cours=lourd)
+    b = plan["controles"][0]
+    assert b["soirs"] == 1 and b["manque_minutes"] > 0
+    types = {x["type"] for x in plan["propositions"]}
+    assert "manque" in types and "seances_max" in types
+    assert any("Il manque" in x["texte"] for x in plan["propositions"])
+
+
+def test_peu_de_soirs_on_propose_des_soirs_en_plus_et_ils_comptent(calendrier):
+    regl = {"jours": [1, 3]}                                            # mardi et jeudi seulement
+    controles = [{"matiere": "physique-chimie", "date": "2026-10-12", "cours": ["phys_1", "phys_2", "phys_3", "phys_4"]}]
+    r, plan = _plan(controles, regl=regl)
+    prop = next(x for x in plan["propositions"] if x["type"] == "jours_en_plus")
+    assert prop["dates"] and all(date.fromisoformat(x).weekday() not in (1, 3) for x in prop["dates"])
+    avant = plan["controles"][0]["manque_minutes"]
+    r2 = {**r, **pl.valider({"jours_en_plus": prop["dates"]}, r, JOUR)}
+    plan2 = pl.plan_controles(r2, {}, [], JOUR)
+    assert plan2["controles"][0]["manque_minutes"] < avant
+    assert set(prop["dates"]) & set(plan2["jours"])                      # les soirs ajoutés ont des séances
+
+
+def test_tard_le_soir_on_ne_depasse_pas_minuit_et_on_propose_plus_tot(calendrier):
+    _, plan = _plan([{"matiere": "mathematiques", "date": "2026-10-10", "cours": ["math_1", "math_2"]}],
+                    regl={"heure": 22, "minutes": 60})
+    for ss in plan["jours"].values():
+        fin = max(s["debut_minutes"] + s["minutes"] for s in ss)
+        assert fin <= 24 * 60
+    assert any(x["type"] == "heure" and x["valeur"] < 22 for x in plan["propositions"])
+
+
+def test_une_seance_le_matin_peut_reviser_le_jour_meme(calendrier):
+    _, soir = _plan([{"matiere": "svt", "date": "2026-10-09", "cours": ["svt_1"]}])
+    _, matin = _plan([{"matiere": "svt", "date": "2026-10-09", "cours": ["svt_1"]}], regl={"heure": 6})
+    assert "2026-10-09" not in soir["jours"] and "2026-10-09" in matin["jours"]
+
+
+def test_le_meme_controle_note_deux_fois_n_en_fait_qu_un(calendrier):
+    r = pl.valider({"controles": [{"matiere": "svt", "date": "2026-10-13", "cours": ["svt_1"]},
+                                  {"matiere": "svt", "date": "2026-10-13", "cours": ["svt_2"]},
+                                  {"matiere": "mathematiques", "date": "2026-10-13", "cours": []}]}, REGL, JOUR)
+    assert [(c["matiere"], c["cours"]) for c in r["controles"]] == [("svt", ["svt_1", "svt_2"]), ("mathematiques", [])]
+    assert pl.valider({"seances_max": 9}, REGL, JOUR)["seances_max"] == 2 and pl.valider({"seances_max": 3}, REGL, JOUR)["seances_max"] == 3
+    assert pl.valider({"jours_en_plus": ["2026-10-11", "2026-10-01", "x"]}, REGL, JOUR)["jours_en_plus"] == ["2026-10-11"]
 
 
 def test_a_l_approche_de_l_examen_on_revise(calendrier):
@@ -117,7 +224,7 @@ def test_le_devoir_officiel_qui_approche_est_propose_une_seule_fois():
     assert pc["date"] == "2026-12-19" and "phys_ch6_dipole_RC" in pc["cours"] and pc["duree_minutes"] == 120
     regl = pl.valider({"controles": [{"matiere": "physique-chimie", "date": pc["date"], "cours": pc["cours"]}]}, pl.DEFAUT, jour)
     assert all(c["matiere"] != "physique-chimie" for c in pl.controles_prevus(regl, jour))
-    assert pl.seance(date(2026, 12, 14), {**regl, "jours": [0, 1, 2, 3, 4, 5]}, {})["genre"] == "controle"
+    assert pl.seance(date(2026, 12, 14), {**regl, "jours": [0, 1, 2, 3, 4, 5]}, {}, aujourd_hui=jour)["genre"] == "controle"
 
 
 def test_le_calendrier_du_mois_montre_seances_vacances_et_devoirs():
@@ -138,8 +245,9 @@ def test_le_calendrier_du_mois_montre_seances_vacances_et_devoirs():
     regl = pl.valider({"controles": [{"matiere": "physique-chimie", "date": "2026-12-17", "cours": []}]}, regl, jour)
     par = {j["date"]: j for j in pl.calendrier_du_mois({**regl, "regle": True}, {}, [], 2026, 12, jour)["jours"]}
     assert [c["genre"] for c in par["2026-12-17"]["controles"]] == ["note"]
-    assert all(par[f"2026-12-{d}"]["seance"]["genre"] == "controle" for d in (10, 11, 12, 14, 15, 16, 17))
-    assert par["2026-12-18"]["seance"]["genre"] != "controle"
+    assert all(par[f"2026-12-{d}"]["seance"]["genre"] == "controle" for d in (10, 11, 12, 14, 15, 16))
+    assert par["2026-12-17"]["seance"]["genre"] != "controle"                             # le soir du contrôle : il est passé
+    assert all(len(par[f"2026-12-{d}"]["seances"]) >= 1 for d in (10, 11, 12, 14, 15, 16))
     # sans horaire choisi : pas de séance, mais vacances et devoirs restent visibles
     vide = pl.calendrier_du_mois(pl.reglages([]), {}, [], 2027, 1, jour)
     assert all(j["seance"] is None for j in vide["jours"]) and any(j["controles"] for j in vide["jours"])

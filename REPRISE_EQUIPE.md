@@ -1078,6 +1078,23 @@ progression (les derniers consultés d'abord, les autres à la demande), le tout
   donné que pour les 7 prochains jours (au-delà : la matière seule, c'est une prévision) ; le passé n'est jamais recalculé.
 - Sur le banc `/dev/suivi`, les flèches du mois rendent le même mois (profils figés).
 
+### H. Préparer plusieurs contrôles : volume selon les faiblesses (10/12, branche `suivi-eleve`)
+Demande de l'utilisateur : deux contrôles ou plus le même jour, ou une semaine de contrôles, tous préparés ; plusieurs
+séances le même soir ; un cours avec des lacunes a plus de volume ; des séances de plus de 30 min si le volume manque.
+- `planning_eleve.plan_controles` : un seul plan pour tous les contrôles notés. Volume en unités (= la durée de séance
+  de l'élève) : 1 par cours, +1 s'il n'est pas vu en entier, +1 par notion à revoir, +1 pour deux à consolider (2 au
+  plus) ; un « sujet type contrôle » facultatif la veille. Chaque soir reçoit sa part (reste ÷ soirs qui restent, par
+  contrôle ouvert) ; les unités d'un cours le même soir font une séance plus longue (1 h 30 au plus), des cours
+  différents font des séances différentes (`seances_max`, 2 par défaut), 15 min de pause, 3 h par soir au plus, fini
+  avant minuit. Le soir d'un contrôle, il est passé (sauf séance du matin, `heure` < 12).
+- Si le volume manque : la préparation commence plus tôt (jusqu'à 14 jours), puis on PROPOSE (jamais sans l'élève) une
+  séance de plus par soir, de commencer plus tôt le soir, ou des soirs précis en plus (`jours_en_plus`).
+- Réglages nouveaux : `seances_max` (1-4), `jours_en_plus` (dates), `note_le` sur chaque contrôle (la préparation ne
+  commence pas avant). Un même contrôle noté deux fois est fusionné.
+- Écran : la case du jour montre « Maths ×2 », le détail donne chaque séance avec son horaire, un bloc « Contrôle de …
+  : n séances sur n soirs » avec le manque et les boutons de proposition ; réglage « Avant un contrôle, jusqu'à n séances ».
+- Tests : 10 cas dans `test_planning_eleve.py` ; scénarios `deux_controles_le_meme_jour`, `semaine_de_controles` (16).
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.

@@ -148,7 +148,7 @@ def _cours_du_soir(student_id: str, cours: dict, actions: list[dict]) -> Optiona
         regl = pl.reglages(evs)
         if not regl["regle"] or pl._travaille_ce_jour(evs, jour):
             return None                 # pas de rendez-vous choisi, ou séance du jour déjà commencée
-        s = pl.seance(jour, regl, cours, actions)
+        s = pl.seance(jour, regl, cours, actions, jour)
         if not s:
             return None
         # `exercice_id` : dans les autres actions, `exercice` est la fiche de l'exercice (un dictionnaire)
@@ -223,7 +223,8 @@ def _etape(a: dict) -> dict:
         else:
             bouton = "Commencer le cours"
         return {**base, "genre": a["genre"], **({"exercice": a["exercice_id"]} if a.get("exercice_id") else {}),
-                "titre": f"Ton cours de {a['heure']} h : {a['titre']}",
+                "titre": (f"Tes {len(a['seances'])} séances de ce soir, dès {a.get('debut') or str(a['heure']) + ' h'} : {a['titre']}"
+                          if len(a.get("seances") or []) > 1 else f"Ton cours de {a.get('debut') or str(a['heure']) + ' h'} : {a['titre']}"),
                 "detail": f"{a['nom_matiere'].capitalize()}, {a['minutes']} min. {a['detail']}", "bouton": bouton}
     if a["type"] == "rappel":
         n = a["nombre"]
@@ -322,7 +323,8 @@ def bloc_prompt(p: dict, max_car: int = 2500, cours_en_cours: str = "") -> str:
                           "faire, ou quand la conversation le permet ; une seule à la fois) :")
         for i, a in enumerate(a_faire[:6], 1):
             if a["type"] == "seance":
-                quoi = f"son cours du soir prévu aujourd'hui à {a['heure']} h, {a['nom_matiere']} : {a['titre']} ({a['detail']})"
+                quoi = (f"son cours du soir prévu aujourd'hui à {a.get('debut') or str(a['heure']) + ' h'}, {a['nom_matiere']} : "
+                        f"{a['titre']} ({a['detail']})" + (f" — {len(a['seances'])} séances ce soir" if len(a.get('seances') or []) > 1 else ""))
             elif a["type"] == "rappel":
                 quoi = f"{a['nombre']} rappel(s) de {a['nom_matiere']} dus aujourd'hui ({a['minutes']} min)"
             elif a["type"] == "cours":

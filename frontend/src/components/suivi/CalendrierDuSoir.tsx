@@ -12,10 +12,13 @@ import { CalendarClock, ChevronLeft, ChevronRight, Settings2, Sparkles, X } from
 import api from '../../services/api';
 
 type Controle = { matiere: string; date: string; cours: string[] };
-type SeanceJour = { matiere: string; nom_matiere: string; genre: string; heure: number; minutes: number; titre?: string; detail?: string };
+type SeanceJour = { matiere: string; nom_matiere: string; genre: string; heure: number; minutes: number; debut?: string; fin?: string; titre?: string; detail?: string };
+type CoursPrepa = { id: string; titre: string; facultatif: boolean; besoin_minutes: number; prevu_minutes: number; a_revoir?: number; a_consolider?: number; fini?: boolean };
+type Preparation = { matiere: string; nom_matiere: string; date: string; soirs: number; seances: number; besoin_minutes: number; prevu_minutes: number; manque_minutes: number; cours: CoursPrepa[] };
+type Proposition = { type: 'manque' | 'seances_max' | 'heure' | 'jours_en_plus'; texte: string; valeur?: number; dates?: string[] };
 type Jour = {
   date: string; numero: number; dans_le_mois: boolean; aujourd_hui: boolean; passe: boolean; travaille: boolean; vacances: string | null;
-  controles: { matiere: string; nom_matiere: string; genre: 'note' | 'prevu'; nom: string }[]; seance: SeanceJour | null;
+  controles: { matiere: string; nom_matiere: string; genre: 'note' | 'prevu'; nom: string }[]; seance: SeanceJour | null; seances: SeanceJour[];
 };
 type Matiere = {
   cle: string; nom: string; part: number;
@@ -24,7 +27,9 @@ type Matiere = {
 };
 type Planning = {
   mois: { nom: string; jours: Jour[]; precedent: string; suivant: string };
-  reglages: { jours: number[]; heure: number; minutes: number; coupe: boolean; regle: boolean; controles: Controle[] };
+  reglages: { jours: number[]; heure: number; minutes: number; coupe: boolean; regle: boolean; controles: Controle[]; seances_max: number; jours_en_plus: string[] };
+  preparation?: Preparation[];
+  propositions?: Proposition[];
   matieres: Matiere[];
   controle_en_vue: (Controle & { reste: number; nom_matiere: string }) | null;
   controles_prevus?: (Controle & { nom: string; nom_matiere: string; titres: string[] })[];
@@ -44,6 +49,13 @@ const COULEURS: Record<string, string> = {
 const AUTRES = ['bg-sky-400/25 text-sky-100', 'bg-pink-400/25 text-pink-100', 'bg-lime-400/25 text-lime-100'];
 const CHAMP = 'rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-[15px] text-white';
 const enDate = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
+const enDuree = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`);
+/** les séances d'un jour, regroupées par matière : « Maths ×2 » */
+const parMatiere = (seances: SeanceJour[]) => seances.reduce<{ matiere: string; nom: string; n: number }[]>((acc, x) => {
+  const deja = acc.find((a) => a.matiere === x.matiere);
+  if (deja) deja.n += 1; else acc.push({ matiere: x.matiere, nom: x.nom_matiere, n: 1 });
+  return acc;
+}, []);
 
 export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }) {
   const [p, setP] = useState<Planning | null>(null);
@@ -95,7 +107,7 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
   const prevu = !p.controle_en_vue ? (p.controles_prevus || [])[0] : undefined;
 
   return (
-    <section data-suivi="calendrier" className="flex min-h-0 flex-col rounded-3xl border border-white/[0.07] bg-white/[0.035] p-3 sm:p-4">
+    <section data-suivi="calendrier" className="flex min-h-0 flex-col rounded-3xl border border-white/[0.07] bg-white/[0.035] p-3 sm:p-4 lg:overflow-y-auto">
       <header className="flex items-center gap-2">
         <CalendarClock className="h-5 w-5 shrink-0 text-cyan-300" />
         {reglage ? <h2 className="flex-1 text-lg font-black text-white">Mon horaire</h2> : (
@@ -122,19 +134,19 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
               const devoir = note || j.controles[0];
               return (
                 <button key={j.date} type="button" onClick={() => setChoisi(j.date)} aria-pressed={jour?.date === j.date}
-                  aria-label={`${j.numero}${j.seance ? `, ${j.seance.nom_matiere}` : ''}${j.passe && j.travaille ? ', fait' : ''}${devoir ? `, ${devoir.nom} de ${devoir.nom_matiere}` : ''}${j.vacances ? ', vacances' : ''}`}
+                  aria-label={`${j.numero}${(j.seances || []).length ? `, ${parMatiere(j.seances).map((x) => `${x.nom}${x.n > 1 ? ` ${x.n} séances` : ''}`).join(', ')}` : ''}${j.passe && j.travaille ? ', fait' : ''}${devoir ? `, ${devoir.nom} de ${devoir.nom_matiere}` : ''}${j.vacances ? ', vacances' : ''}`}
                   className={`flex min-w-0 flex-col items-stretch rounded-lg border px-0.5 py-0.5 text-center transition
                     ${j.aujourd_hui ? 'border-cyan-300' : jour?.date === j.date ? 'border-white/40' : devoir ? 'border-rose-300/50' : 'border-transparent'}
                     ${devoir ? 'bg-rose-400/15' : j.vacances ? 'bg-white/[0.06]' : ''} ${j.dans_le_mois ? '' : 'opacity-30'} ${j.passe && j.dans_le_mois ? 'opacity-70' : ''} hover:border-white/30`}>
                   <span className={`text-[13px] font-bold leading-4 ${j.aujourd_hui ? 'text-cyan-200' : 'text-white/70'}`}>{j.numero}</span>
-                  {j.seance && (
-                    <span className={`mt-0.5 truncate rounded px-0.5 text-[13px] font-bold leading-4 ${couleur(j.seance.matiere)}`}>
-                      <span className="hidden min-[420px]:inline">{court(j.seance.nom_matiere)}</span>
-                      <span className="min-[420px]:hidden" aria-hidden>•</span>
+                  {parMatiere(j.seances || []).slice(0, 2).map((x) => (
+                    <span key={x.matiere} className={`mt-0.5 truncate rounded px-0.5 text-[13px] font-bold leading-4 ${couleur(x.matiere)}`}>
+                      <span className="hidden min-[420px]:inline">{court(x.nom)}{x.n > 1 ? ` ×${x.n}` : ''}</span>
+                      <span className="min-[420px]:hidden" aria-hidden>{x.n > 1 ? `•${x.n}` : '•'}</span>
                     </span>
-                  )}
+                  ))}
                   {j.passe && j.travaille && <span className="mt-0.5 truncate rounded bg-emerald-400/20 px-0.5 text-[13px] font-bold leading-4 text-emerald-100"><span className="hidden min-[420px]:inline">Fait</span><span className="min-[420px]:hidden" aria-hidden>✓</span></span>}
-                  {devoir && <span className="truncate text-[13px] font-bold leading-4 text-rose-200"><span className="hidden min-[420px]:inline">{note ? 'Contrôle' : `Devoir ${court(devoir.nom_matiere)}`}</span><span className="min-[420px]:hidden" aria-hidden>!</span></span>}
+                  {devoir && <span className="truncate text-[13px] font-bold leading-4 text-rose-200"><span className="hidden min-[420px]:inline">{j.controles.length > 1 ? `${j.controles.length} contrôles` : note ? 'Contrôle' : `Devoir ${court(devoir.nom_matiere)}`}</span><span className="min-[420px]:hidden" aria-hidden>!</span></span>}
                 </button>
               );
             })}
@@ -152,7 +164,8 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
               {!r.regle ? 'Choisis tes soirs et ton heure : chaque soir aura son cours, celui que ta classe fait.' : jour ? (
                 <>
                   <span className="font-bold text-white">{jour.aujourd_hui ? 'Ce soir' : `Le ${enDate(jour.date)}`}</span>{' : '}
-                  {jour.seance ? <>{jour.seance.titre || `${jour.seance.nom_matiere}, ${GENRES[jour.seance.genre] || ''}`}, {jour.seance.heure} h.</>
+                  {(jour.seances || []).length > 1 ? `${jour.seances.length} séances.`
+                    : jour.seance ? <>{jour.seance.titre || `${jour.seance.nom_matiere}, ${GENRES[jour.seance.genre] || ''}`}, {jour.seance.debut || `${jour.seance.heure} h`}, {enDuree(jour.seance.minutes)}.</>
                     : jour.passe ? (jour.travaille ? 'tu as travaillé ce jour-là.' : 'pas de travail ce jour-là.') : 'pas de cours.'}
                   {jour.controles.map((c) => <span key={c.matiere + c.genre} className="text-rose-200"> {c.genre === 'note' ? 'Contrôle' : `${c.nom} prévu`} de {c.nom_matiere}.</span>)}
                   {jour.vacances && <span className="text-white/50"> Vacances : un bon moment pour rattraper.</span>}
@@ -165,6 +178,44 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
             )}
             {r.regle && <button type="button" onClick={preparerUnControle} className="shrink-0 rounded-lg border border-white/15 px-3 py-1.5 font-bold text-white/80 hover:bg-white/10">J’ai un contrôle</button>}
           </div>
+          {jour && (jour.seances || []).length > 1 && (
+            <ol data-suivi="seances-du-jour" className="mt-1 space-y-0.5 text-[15px] leading-5 text-white/75">
+              {jour.seances.map((x, k) => (
+                <li key={k} className="flex gap-2">
+                  <span className="shrink-0 font-bold text-white">{x.debut}–{x.fin}</span>
+                  <span className={`shrink-0 rounded px-1 text-[13px] font-bold ${couleur(x.matiere)}`}>{court(x.nom_matiere)}</span>
+                  <span className="min-w-0 truncate">{x.titre || GENRES[x.genre] || ''}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {r.regle && (p.preparation || []).length > 0 && (
+            <div data-suivi="preparation" className="mt-2 space-y-1 border-t border-white/10 pt-2 text-[15px] leading-5 text-white/75">
+              {(p.preparation || []).map((b) => (
+                <p key={b.matiere + b.date} title={b.cours.filter((c) => !c.facultatif).map((c) => `${c.titre} : ${enDuree(c.prevu_minutes)} sur ${enDuree(c.besoin_minutes)}`).join(' · ')}>
+                  <span className="font-bold text-rose-200">Contrôle de {court(b.nom_matiere)} le {enDate(b.date)}</span>
+                  {' : '}{b.seances} séance{b.seances > 1 ? 's' : ''} sur {b.soirs} soir{b.soirs > 1 ? 's' : ''}, {enDuree(b.prevu_minutes)}
+                  {b.manque_minutes > 0 && <span className="text-amber-200"> (il manque {enDuree(b.manque_minutes)})</span>}
+                  {(() => {
+                    const fort = b.cours.filter((c) => !c.facultatif).sort((x, y) => y.besoin_minutes - x.besoin_minutes)[0];
+                    return fort && fort.besoin_minutes > Math.min(...b.cours.filter((c) => !c.facultatif).map((c) => c.besoin_minutes))
+                      ? <span className="text-white/50"> · plus de temps pour « {fort.titre} »</span> : null;
+                  })()}
+                </p>
+              ))}
+              {(p.propositions || []).filter((x) => x.type !== 'manque').length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(p.propositions || []).filter((x) => x.type !== 'manque').map((x) => (
+                    <button key={x.type} type="button" data-suivi="proposition"
+                      onClick={() => void regler(x.type === 'seances_max' ? { seances_max: x.valeur }
+                        : x.type === 'heure' ? { heure: x.valeur }
+                          : { jours_en_plus: [...(r.jours_en_plus || []), ...(x.dates || [])] })}
+                      className="rounded-lg bg-amber-300 px-3 py-1 text-[15px] font-black text-slate-950 hover:bg-amber-200">{x.texte}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {mot && <p className="mt-1 text-[15px] text-amber-100">{mot}</p>}
         </>
       )}
@@ -213,6 +264,23 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
               {r.regle && <button type="button" onClick={() => void regler({ coupe: !r.coupe })} className="text-white/55 underline hover:text-white">
                 {r.coupe ? 'Remettre le rappel' : 'Couper le rappel'}</button>}
             </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-[15px] font-bold text-white/80">Avant un contrôle, jusqu’à</p>
+            <div className="flex flex-wrap items-center gap-1.5 text-[15px] text-white/75">
+              {[1, 2, 3, 4].map((n) => (
+                <button key={n} type="button" aria-pressed={r.seances_max === n} onClick={() => void regler({ seances_max: n })}
+                  className={`rounded-lg px-3 py-1.5 font-bold ${r.seances_max === n ? 'bg-cyan-300 text-slate-950' : 'bg-white/[0.07] text-white/60 hover:bg-white/15'}`}>{n}</button>
+              ))}
+              <span>séance{r.seances_max > 1 ? 's' : ''} par soir. Une séance peut durer jusqu’à 1 h 30 si le volume manque.</span>
+            </div>
+            {(r.jours_en_plus || []).length > 0 && (
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-white/75">
+                Soirs en plus : {r.jours_en_plus.map(enDate).join(', ')}
+                <button type="button" onClick={() => void regler({ jours_en_plus: [] })} className="text-white/55 underline hover:text-white">Retirer</button>
+              </p>
+            )}
           </div>
 
           <div>

@@ -22,6 +22,7 @@ par la même validation que ceux de l'élève (`valider`) — elle ne peut ni in
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -37,7 +38,7 @@ JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"
 MOIS = ("Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre")
 #: sans réglage : tous les soirs sauf le dimanche, à 20 h, 30 minutes
 DEFAUT = {"jours": [0, 1, 2, 3, 4, 5], "heure": 20, "minutes": 30, "poids": {}, "classe": {}, "coupe": False,
-          "controles": []}
+          "controles": [], "seances_max": 2, "jours_en_plus": []}
 #: (09/12/2026, l'utilisateur) Une semaine de contrôle n'est pas une semaine de cours : tant de jours avant un contrôle,
 #: toutes les séances révisent les cours du contrôle ; les autres sont en pause et reprennent le lendemain du contrôle.
 PREPARATION_CONTROLE = 7
@@ -111,13 +112,18 @@ def calendrier() -> dict:
     return valeur
 
 
+def _note_proche(regl: dict, matiere: str, quand: date, ecart: int = 10) -> bool:
+    """L'élève a noté un contrôle de cette matière à moins de `ecart` jours : c'est le sien, le devoir officiel s'efface."""
+    return any(c["matiere"] == matiere and abs((date.fromisoformat(c["date"]) - quand).days) <= ecart
+               for c in regl.get("controles") or [])
+
+
 def controles_prevus(regl: dict, jour: date, horizon: int = 21) -> list[dict]:
     """Les devoirs surveillés que le calendrier officiel prévoit dans les `horizon` jours, pas encore notés par l'élève :
     l'écran les propose (« ton devoir n° 2 de physique-chimie approche : on le prépare ? »). La date est celle de la
     classe type, recalée si l'élève a dit où en est sa classe ; c'est lui qui confirme la vraie date."""
     out = []
     notes = {(c["matiere"], tuple(sorted(c.get("cours") or []))) for c in regl.get("controles") or []}
-    deja = {c["matiere"] for c in regl.get("controles") or []}
     for cle, m in calendrier()["matieres"].items():
         p = position_classe(m, regl, jour)
         for c in m.get("controles") or []:
@@ -129,7 +135,8 @@ def controles_prevus(regl: dict, jour: date, horizon: int = 21) -> list[dict]:
                 reste = sum((date.fromisoformat(x["fin"]) - date.fromisoformat(x["debut"])).days + 1
                             for x in m["cours"][p: max(rangs) + 1])
                 quand = jour + timedelta(days=reste)
-            if 0 <= (quand - jour).days <= horizon and cle not in deja and (cle, tuple(sorted(c["cours"]))) not in notes:
+            if 0 <= (quand - jour).days <= horizon and not _note_proche(regl, cle, quand) \
+                    and (cle, tuple(sorted(c["cours"]))) not in notes:
                 out.append({"matiere": cle, "nom_matiere": m["nom"], "nom": c["nom"], "date": quand.isoformat(),
                             "cours": c["cours"], "titres": [x["titre"] for x in m["cours"] if x["id"] in c["cours"]],
                             "duree_minutes": (m.get("controle") or {}).get("duree_minutes")})
@@ -172,6 +179,7 @@ def valider(brut: dict, avant: Optional[dict] = None, jour: Optional[date] = Non
             if (classe.get(m) or {}).get("cours") != cid:
                 classe[m] = {"cours": cid, "depuis": quand}
     controles = list(avant.get("controles") or [])
+    deja = {(c["matiere"], c["date"]): c.get("note_le") for c in controles}
     if isinstance(brut.get("controles"), list):         # la liste donnée remplace l'ancienne
         controles = []
         for c in brut["controles"]:
@@ -184,10 +192,28 @@ def valider(brut: dict, avant: Optional[dict] = None, jour: Optional[date] = Non
                 continue
             connus = [x["id"] for x in cal[m]["cours"] if x["id"]]
             cours = [x for x in (c.get("cours") or []) if x in connus]
-            controles.append({"matiere": m, "date": quand_c.isoformat(), "cours": cours})
+            meme = next((x for x in controles if x["matiere"] == m and x["date"] == quand_c.isoformat()), None)
+            if meme:                                    # deux fois le même contrôle : un seul, avec tous ses cours
+                meme["cours"] = meme["cours"] + [x for x in cours if x not in meme["cours"]] if meme["cours"] and cours else []
+                continue
+            # `note_le` : le jour où l'élève l'a noté — sa préparation ne commence pas avant
+            controles.append({"matiere": m, "date": quand_c.isoformat(), "cours": cours,
+                              "note_le": deja.get((m, quand_c.isoformat())) or quand})
     aujourd_hui = (jour or ml.jour_local(ml.maintenant_utc())).isoformat()
     controles = sorted((c for c in controles if c["date"] >= aujourd_hui), key=lambda c: c["date"])[:CONTROLES_MAX]
-    return {"controles": controles,
+    en_plus = list(avant.get("jours_en_plus") or [])
+    if isinstance(brut.get("jours_en_plus"), list):     # des soirs précis en plus, pour préparer un contrôle
+        en_plus = []
+        for x in brut["jours_en_plus"]:
+            try:
+                d = date.fromisoformat(str(x)[:10])
+            except ValueError:
+                continue
+            if aujourd_hui <= d.isoformat() <= (date.fromisoformat(aujourd_hui) + timedelta(days=60)).isoformat():
+                en_plus.append(d.isoformat())
+    en_plus = sorted({x for x in en_plus if x >= aujourd_hui})[:JOURS_EN_PLUS_MAX]
+    return {"controles": controles, "jours_en_plus": en_plus,
+            "seances_max": _dans(brut.get("seances_max"), SEANCES_MAX, avant.get("seances_max", 2)),
             "jours": jours or list(avant["jours"]),
             "heure": _dans(brut.get("heure"), HEURES, avant["heure"]),
             "minutes": _dans(brut.get("minutes"), MINUTES, avant["minutes"]),
@@ -280,30 +306,33 @@ def _rang_seance(jour: date, jours: list[int]) -> int:
 
 
 def matiere_du_jour(jour: date, regl: dict, cours_eleve: dict[str, dict]) -> Optional[str]:
+    """La matière d'un soir ordinaire (hors préparation d'un contrôle)."""
     if jour.weekday() not in regl["jours"]:
         return None
-    controle = controle_en_vue(regl, jour)
-    if controle:
-        return controle["matiere"]
     suite = _cycle(poids_effectifs(regl, jour, cours_eleve))
     return suite[_rang_seance(jour, regl["jours"]) % len(suite)] if suite else None
 
 
 # ── 4. La séance ──────────────────────────────────────────────────────────────
 
-def seance(jour: date, regl: dict, cours_eleve: dict[str, dict], actions: Optional[list[dict]] = None) -> Optional[dict]:
-    """Ce que l'élève fait ce soir-là (None : pas de cours ce jour). `cours_eleve` et `actions` viennent du profil."""
+def _hm(minutes: int) -> str:
+    """« 20 h », « 20 h 45 »."""
+    h, m = divmod(int(minutes) % (24 * 60), 60)
+    return f"{h} h" if not m else f"{h} h {m:02d}"
+
+
+def _seance_normale(jour: date, regl: dict, cours_eleve: dict[str, dict], actions: Optional[list[dict]]) -> Optional[dict]:
+    """Un soir ordinaire : UNE séance, dans la matière du tourniquet."""
     cle = matiere_du_jour(jour, regl, cours_eleve)
     if not cle:
         return None
     cal = calendrier()
     m = cal["matieres"][cle]
     p = position_classe(m, regl, jour)
+    debut = regl["heure"] * 60
     base = {"date": jour.isoformat(), "jour": JOURS[jour.weekday()], "heure": regl["heure"], "minutes": regl["minutes"],
+            "debut_minutes": debut, "debut": _hm(debut), "fin": _hm(debut + regl["minutes"]), "numero": 1, "sur": 1,
             "matiere": cle, "nom_matiere": m["nom"], "classe": {"cours": m["cours"][p]["id"], "titre": m["cours"][p]["titre"]}}
-    controle = controle_en_vue(regl, jour)
-    if controle:
-        return _seance_de_controle(controle, jour, regl, cours_eleve, actions, cal)
     avant_examen = (date.fromisoformat(cal["examen"]) - jour).days
     if 0 <= avant_examen <= cal["revision_jours"]:
         return {**base, "genre": "revision", "titre": f"Révision de {m['nom']} : un sujet du national",
@@ -335,42 +364,301 @@ def seance(jour: date, regl: dict, cours_eleve: dict[str, dict], actions: Option
             "detail": "Tous les cours disponibles sont faits : on s'entraîne sur les vrais sujets."}
 
 
-def controle_en_vue(regl: dict, jour: date) -> Optional[dict]:
-    """Le contrôle le plus proche que l'élève prépare ce jour-là (None : semaine normale)."""
+def seances_du_jour(jour: date, regl: dict, cours_eleve: dict[str, dict], actions: Optional[list[dict]] = None,
+                    aujourd_hui: Optional[date] = None, plan: Optional[dict] = None) -> list[dict]:
+    """Toutes les séances d'un jour, dans l'ordre de l'horaire. Un jour de préparation de contrôle peut en avoir
+    plusieurs, et des séances plus longues que d'habitude ; un soir ordinaire en a une ; un jour sans cours, aucune."""
+    if plan is None:
+        plan = plan_controles(regl, cours_eleve, actions, aujourd_hui)
+    if jour.isoformat() in plan["jours"]:
+        return plan["jours"][jour.isoformat()]
+    s = _seance_normale(jour, regl, cours_eleve, actions)
+    return [s] if s else []
+
+
+def seance(jour: date, regl: dict, cours_eleve: dict[str, dict], actions: Optional[list[dict]] = None,
+           aujourd_hui: Optional[date] = None, plan: Optional[dict] = None) -> Optional[dict]:
+    """La première séance du jour (None : pas de cours ce jour), avec toutes celles du jour dans `seances`."""
+    toutes = seances_du_jour(jour, regl, cours_eleve, actions, aujourd_hui, plan)
+    return {**toutes[0], "seances": toutes} if toutes else None
+
+
+def controles_en_vue(regl: dict, jour: date) -> list[dict]:
+    """Les contrôles dans les sept prochains jours, le plus proche d'abord (une semaine de contrôles en a plusieurs)."""
+    out = []
     for c in sorted(regl.get("controles") or [], key=lambda c: c["date"]):
         reste = (date.fromisoformat(c["date"]) - jour).days
         if 0 <= reste <= PREPARATION_CONTROLE:
-            return {**c, "reste": reste}
-    return None
+            out.append({**c, "reste": reste})
+    return out
 
 
-def _seance_de_controle(controle: dict, jour: date, regl: dict, cours_eleve: dict, actions: Optional[list[dict]],
-                        cal: dict) -> dict:
-    """Une séance de révision du contrôle : ses cours tournent, les moins sus d'abord. Les autres matières attendent."""
-    m = cal["matieres"][controle["matiere"]]
-    p = position_classe(m, regl, jour)
-    # sans cours choisis : les deux derniers que la classe a faits (ce sur quoi porte un contrôle, le plus souvent)
-    ids = controle["cours"] or [c["id"] for c in m["cours"][max(0, p - 1): p + 1] if c["id"]]
-    cours = [c for c in m["cours"] if c["id"] in ids]
-    lacunes = {a["cours"]: a for a in reversed(actions or []) if a.get("type") == "exercice"}
-    cours.sort(key=lambda c: (c["id"] not in lacunes, _fini(cours_eleve.get(c["id"]))))    # lacunes, puis non faits
-    quand = "aujourd'hui" if controle["reste"] == 0 else "demain" if controle["reste"] == 1 else f"dans {controle['reste']} jours"
-    base = {"date": jour.isoformat(), "jour": JOURS[jour.weekday()], "heure": regl["heure"], "minutes": regl["minutes"],
-            "matiere": m["cle"], "nom_matiere": m["nom"], "genre": "controle",
-            "controle": {"date": controle["date"], "reste": controle["reste"]},
-            "classe": {"cours": m["cours"][p]["id"], "titre": m["cours"][p]["titre"]}}
-    pause = "Les autres cours sont en pause et reprennent après."
-    if not cours:
-        return {**base, "titre": f"Révision du contrôle de {m['nom']}", "detail": f"Contrôle {quand}. {pause}"}
-    c = cours[_rang_seance(jour, regl["jours"]) % len(cours)]
-    lacune = lacunes.get(c["id"])
+def controle_en_vue(regl: dict, jour: date) -> Optional[dict]:
+    """Le contrôle le plus proche dans les sept prochains jours (None : semaine normale)."""
+    tous = controles_en_vue(regl, jour)
+    return tous[0] if tous else None
+
+
+# ── 4 bis. La préparation des contrôles (10/12/2026) ──────────────────────────
+#
+# Demande de l'utilisateur : « s'il a deux contrôles ou plus le même jour, ou une semaine de contrôles, planifier chaque
+# contrôle ; proposer plusieurs séances dans la même journée ; prendre en considération ses faiblesses : un cours qui a
+# des lacunes aura plus de volume ; diviser le volume des horaires et des séances ; proposer plus que 30 minutes par
+# séance s'il manque du volume ».
+#
+# Le volume se compte en UNITÉS : une unité = la durée de séance choisie par l'élève (30 min par défaut).
+#   - chaque cours d'un contrôle demande 1 unité, +1 s'il n'est pas encore vu en entier, +1 par notion à revoir et
+#     +1 pour deux notions à consolider (2 de plus au plus) : un cours faible a plus de volume ;
+#   - un contrôle de deux cours ou plus a aussi un « sujet type contrôle », la veille ;
+#   - chaque jour de préparation reçoit sa part du reste (ce qui reste ÷ les soirs qui restent, pour chaque contrôle
+#     ouvert ce jour-là) : la veille d'une semaine chargée a plus de séances qu'un soir tranquille ;
+#   - les unités d'un même cours, le même soir, font UNE séance plus longue (jusqu'à 1 h 30) ; des cours différents
+#     font des séances différentes (au plus `seances_max`), avec 15 min de pause, sans dépasser minuit ni 3 h par soir ;
+#   - le contrôle le plus pressé (reste à faire ÷ soirs qui restent) passe d'abord ; dans un contrôle, le cours qui a
+#     le plus de reste, puis le plus faible ;
+#   - si une semaine ne suffit pas, la préparation commence plus tôt (jusqu'à deux semaines) ; s'il manque encore du
+#     volume, on le dit à l'élève et on lui PROPOSE des soirs en plus ou une séance de plus par soir — on ne les
+#     ajoute pas sans lui.
+
+DUREE_MAX = 90
+MINUTES_JOUR_MAX = 180
+PAUSE = 15
+PREPARATION_MAX = 14
+SEANCES_MAX = (1, 4)
+JOURS_EN_PLUS_MAX = 14
+FIN_DE_JOURNEE = 24 * 60
+
+
+def _faiblesse(c: Optional[dict]) -> dict:
+    """Ce qu'on sait de l'élève sur un cours : vu ou pas, notions à revoir, à consolider."""
+    k = (c or {}).get("competences") or {}
+    return {"fini": _fini(c), "vu": int((c or {}).get("vu_pourcent", 0)),
+            "a_revoir": int(k.get("non_acquis", 0)), "a_consolider": int(k.get("partiel", 0))}
+
+
+def _besoin(f: dict) -> int:
+    """Les unités qu'un cours demande avant un contrôle : 1 à 4, plus il est faible, plus il en a."""
+    return 1 + (0 if f["fini"] else 1) + min(2, f["a_revoir"] + (f["a_consolider"] + 1) // 2)
+
+
+def _capacite(regl: dict) -> int:
+    """Les unités qu'un soir peut porter : `seances_max` séances d'1 h 30 au plus, 3 h en tout, finies avant minuit."""
+    unite = regl["minutes"]
+    n = regl.get("seances_max", 2)
+    total = min(MINUTES_JOUR_MAX, n * DUREE_MAX, FIN_DE_JOURNEE - regl["heure"] * 60 - PAUSE * (n - 1))
+    return max(1, total // unite)
+
+
+def _cours_du_controle(c: dict, m: dict, regl: dict) -> list[dict]:
+    """Les cours que l'élève a choisis ; sans choix, les deux derniers que sa classe aura faits à la date du contrôle."""
+    if c.get("cours"):
+        return [x for x in m["cours"] if x["id"] in c["cours"]]
+    p = position_classe(m, regl, date.fromisoformat(c["date"]))
+    return [x for x in m["cours"][max(0, p - 1): p + 1] if x["id"]]
+
+
+def _jours_de(c: dict, regl: dict) -> list[date]:
+    debut = c["d"] - timedelta(days=c["avance"])
+    if c["plancher"]:
+        debut = max(debut, c["plancher"])
+    en_plus = set(regl.get("jours_en_plus") or [])
+    out, d = [], debut
+    while d <= c["dernier"]:
+        if d.weekday() in regl["jours"] or d.isoformat() in en_plus:
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def _creneau(c: dict, it: dict, genre: str, jour: date, debut: int, unites: int, regl: dict) -> dict:
+    """Une séance de préparation, au format des séances du soir."""
+    duree = unites * regl["minutes"]
+    reste = (c["d"] - jour).days
+    quand = "aujourd'hui" if reste == 0 else "demain" if reste == 1 else f"dans {reste} jours"
+    f = it.get("faiblesse") or {}
+    pourquoi = []
+    if f.get("a_revoir"):
+        pourquoi.append(f"{f['a_revoir']} notion{'s' if f['a_revoir'] > 1 else ''} à revoir")
+    if f.get("a_consolider"):
+        pourquoi.append(f"{f['a_consolider']} à consolider")
+    if it.get("id") and not f.get("fini"):
+        pourquoi.append("pas encore vu en entier")
+    base = {"date": jour.isoformat(), "jour": JOURS[jour.weekday()], "heure": debut // 60, "debut_minutes": debut, "minutes": duree,
+            "debut": _hm(debut), "fin": _hm(debut + duree), "matiere": c["matiere"], "nom_matiere": c["nom_matiere"],
+            "genre": "controle", "nature": genre, "controle": {"date": c["date"], "reste": reste, "nom_matiere": c["nom_matiere"]},
+            "faiblesse": f}
+    entete = f"Contrôle de {c['nom_matiere']} {quand}."
+    if genre == "entrainement":
+        return {**base, "titre": f"Contrôle de {c['nom_matiere']} : un sujet type contrôle",
+                "detail": f"{entete} Tous les cours du contrôle, en conditions, puis la correction."}
+    titre_cours = it["titre"]
+    lacune = it.get("lacune")
+    detail = f"{entete} {'Second passage sur ' if genre == 'second' else 'On révise '}« {titre_cours} »"
+    detail += f" : {', '.join(pourquoi)}, il a plus de temps." if pourquoi and genre != "second" else "."
+    s = {**base, "cours": it["id"] if it.get("en_ligne") else "", "titre_cours": titre_cours,
+         "titre": f"Contrôle de {c['nom_matiere']} : {lacune['label'] if lacune else titre_cours}", "detail": detail}
     if lacune:
-        return {**base, "cours": c["id"], "competence": lacune["competence"], "label": lacune["label"],
-                "titre_cours": c["titre"], "exercice": (lacune.get("exercice") or {}).get("id"),
-                "titre": f"Contrôle de {m['nom']} : {lacune['label']}",
-                "detail": f"Contrôle {quand}. On reprend ce qui n'est pas encore su dans « {c['titre']} ». {pause}"}
-    return {**base, "cours": c["id"] if c["en_ligne"] else "", "titre": f"Contrôle de {m['nom']} : {c['titre']}",
-            "detail": f"Contrôle {quand}. On révise ce cours" + ("" if c["en_ligne"] else " avec ton tuteur") + f". {pause}"}
+        s.update(competence=lacune.get("competence"), label=lacune.get("label"),
+                 exercice=(lacune.get("exercice") or {}).get("id"))
+    return s
+
+
+def _repartir(ctrls: list[dict], regl: dict) -> tuple[dict, list[int]]:
+    """La répartition des unités sur les soirs ; renvoie (séances par jour, unités qui manquent par contrôle)."""
+    unite = regl["minutes"]
+    par_seance = max(1, DUREE_MAX // unite)
+    n_max = regl.get("seances_max", 2)
+    cap = _capacite(regl)
+    reste = [[it["besoin"] for it in c["items"]] for c in ctrls]
+    jours = [_jours_de(c, regl) for c in ctrls]
+    plan: dict[str, list[dict]] = {}
+    for d in sorted({x for js in jours for x in js}):
+        actifs = [i for i, js in enumerate(jours) if d in js]
+        dernier_jour = {i: d == jours[i][-1] for i in actifs}
+        eligible = lambda i, j: not ctrls[i]["items"][j].get("entrainement") or dernier_jour[i]   # noqa: E731
+        a_faire = lambda i: sum(r for j, r in enumerate(reste[i]) if eligible(i, j))              # noqa: E731
+        soirs = {i: sum(1 for x in jours[i] if x >= d) for i in actifs}
+        # la part de ce soir : pour chaque contrôle ouvert, ce qui reste ÷ les soirs qui restent (arrondi au-dessus)
+        n = min(cap, max(1, math.ceil(sum(a_faire(i) / soirs[i] for i in actifs) - 1e-9)))
+        du_jour: dict[tuple[int, int, str], int] = {}
+        for _ in range(n):
+            ouverts = [i for i in actifs if a_faire(i) > 0]
+            if not ouverts:
+                if du_jour:
+                    break                                   # tout est couvert : pas de séance de trop
+                i = min(actifs, key=lambda i: ctrls[i]["d"])  # au moins une séance : un second passage, le plus faible
+                j = max((j for j, it in enumerate(ctrls[i]["items"]) if not it.get("entrainement")),
+                        key=lambda j: ctrls[i]["items"][j]["besoin"], default=None)
+                if j is None:
+                    break
+                du_jour[(i, j, "second")] = 1
+                break
+            i = max(ouverts, key=lambda i: (a_faire(i) / soirs[i], -ctrls[i]["d"].toordinal()))
+            places = len(du_jour) < n_max
+            choix = [j for j, r in enumerate(reste[i]) if r > 0 and eligible(i, j)
+                     and du_jour.get((i, j, "cours"), 0) < par_seance and (places or (i, j, "cours") in du_jour)]
+            if not choix:                                   # ce soir est plein pour ce contrôle : un autre, sinon fin
+                autres = [k for k in ouverts if k != i and any(
+                    r > 0 and eligible(k, j) and du_jour.get((k, j, "cours"), 0) < par_seance
+                    and (places or (k, j, "cours") in du_jour) for j, r in enumerate(reste[k]))]
+                if not autres:
+                    break
+                i = autres[0]
+                choix = [j for j, r in enumerate(reste[i]) if r > 0 and eligible(i, j)
+                         and du_jour.get((i, j, "cours"), 0) < par_seance and (places or (i, j, "cours") in du_jour)]
+            # le cours qui a le plus de reste, puis le plus faible ; le sujet type contrôle en dernier, s'il reste de la place
+            j = max(choix, key=lambda j: (not ctrls[i]["items"][j].get("entrainement"), reste[i][j],
+                                          ctrls[i]["items"][j]["besoin"]))
+            du_jour[(i, j, "cours")] = du_jour.get((i, j, "cours"), 0) + 1
+            reste[i][j] -= 1
+        # l'horaire : le contrôle le plus proche d'abord, le sujet type contrôle en dernier
+        ordre = sorted(du_jour.items(), key=lambda kv: (ctrls[kv[0][0]]["d"], bool(ctrls[kv[0][0]]["items"][kv[0][1]].get("entrainement"))))
+        t = regl["heure"] * 60
+        seances = []
+        for (i, j, genre), u in ordre:
+            it = ctrls[i]["items"][j]
+            seances.append(_creneau(ctrls[i], it, "entrainement" if it.get("entrainement") else genre, d, t, u, regl))
+            t += u * unite + PAUSE
+        for k, s in enumerate(seances):
+            s.update(numero=k + 1, sur=len(seances))
+        if seances:
+            plan[d.isoformat()] = seances
+    # le sujet type contrôle est un plus : s'il n'a pas trouvé de place, il ne compte pas comme du volume qui manque
+    return plan, [sum(r for j, r in enumerate(rs) if not ctrls[i]["items"][j].get("entrainement")) for i, rs in enumerate(reste)]
+
+
+def plan_controles(regl: dict, cours_eleve: dict[str, dict], actions: Optional[list[dict]] = None,
+                   aujourd_hui: Optional[date] = None) -> dict:
+    """La préparation de tous les contrôles notés, ensemble : {jours: {date: [séances]}, controles: [bilan],
+    propositions: [...]}. Les jours d'une semaine de contrôles sont partagés entre eux."""
+    cal = calendrier()["matieres"]
+    lacunes: dict[str, dict] = {}
+    for a in actions or []:
+        if a.get("type") == "exercice" and a.get("cours") and a["cours"] not in lacunes:
+            lacunes[a["cours"]] = a
+    matin = regl["heure"] < 12              # une séance du matin peut encore réviser le jour même
+    ctrls = []
+    for c in sorted(regl.get("controles") or [], key=lambda c: c["date"]):
+        m = cal.get(c["matiere"])
+        if not m:
+            continue
+        d = date.fromisoformat(c["date"])
+        bornes = [x for x in (c.get("note_le"), aujourd_hui.isoformat() if aujourd_hui else None) if x]
+        items = []
+        for x in _cours_du_controle(c, m, regl):
+            f = _faiblesse(cours_eleve.get(x["id"]))
+            items.append({"id": x["id"], "titre": x["titre"], "en_ligne": x["en_ligne"], "faiblesse": f,
+                          "besoin": _besoin(f), "lacune": lacunes.get(x["id"])})
+        if len(items) >= 2:
+            items.append({"id": "", "titre": "Sujet type contrôle", "entrainement": True, "faiblesse": {}, "besoin": 1})
+        ctrls.append({**c, "nom_matiere": m["nom"], "d": d, "dernier": d if matin else d - timedelta(days=1),
+                      "plancher": date.fromisoformat(max(bornes)[:10]) if bornes else None, "items": items,
+                      "avance": PREPARATION_CONTROLE})
+    if not ctrls:
+        return {"jours": {}, "controles": [], "propositions": []}
+    plan, manque = _repartir(ctrls, regl)
+    if any(manque):                         # une semaine ne suffit pas : commencer plus tôt, jusqu'à deux semaines
+        for c, mq in zip(ctrls, manque):
+            if mq:
+                c["avance"] = PREPARATION_MAX
+        plan, manque = _repartir(ctrls, regl)
+    unite = regl["minutes"]
+    bilans = []
+    for c, mq in zip(ctrls, manque):
+        prevues = [s for ss in plan.values() for s in ss if s["controle"]["date"] == c["date"] and s["matiere"] == c["matiere"]]
+        besoin = sum(it["besoin"] for it in c["items"] if not it.get("entrainement")) * unite
+        jours_c = sorted({s["date"] for s in prevues})
+        bilans.append({
+            "matiere": c["matiere"], "nom_matiere": c["nom_matiere"], "date": c["date"],
+            "debut_preparation": jours_c[0] if jours_c else None, "soirs": len(jours_c), "seances": len(prevues),
+            "besoin_minutes": besoin, "prevu_minutes": besoin - mq * unite, "manque_minutes": mq * unite,
+            "cours": [{"id": it["id"], "titre": it["titre"], "entrainement": bool(it.get("entrainement")),
+                       "besoin_minutes": it["besoin"] * unite, "facultatif": bool(it.get("entrainement")),
+                       **(it.get("faiblesse") or {}),
+                       "prevu_minutes": sum(s["minutes"] for s in prevues
+                                            if (s.get("nature") == "entrainement") == bool(it.get("entrainement"))
+                                            and s.get("titre_cours", "Sujet type contrôle") == it["titre"]
+                                            and s.get("nature") != "second")}
+                      for it in c["items"]]})
+    return {"jours": plan, "controles": bilans, "propositions": _propositions(ctrls, manque, regl, aujourd_hui)}
+
+
+def _propositions(ctrls: list[dict], manque: list[int], regl: dict, aujourd_hui: Optional[date]) -> list[dict]:
+    """Ce qu'on propose à l'élève quand le volume manque : une séance de plus par soir, des soirs en plus."""
+    if not any(manque):
+        return []
+    total = sum(manque) * regl["minutes"]
+    noms = ", ".join(sorted({c["nom_matiere"] for c, mq in zip(ctrls, manque) if mq}))
+    out = [{"type": "manque", "minutes": total, "texte": f"Il manque {_duree(total)} pour bien préparer : {noms}."}]
+    n = regl.get("seances_max", 2)
+    # une séance de plus par soir : utile s'il reste la place avant minuit (un cours de plus le même soir)
+    if n < SEANCES_MAX[1] and regl["heure"] * 60 + (n + 1) * regl["minutes"] + n * PAUSE <= FIN_DE_JOURNEE:
+        out.append({"type": "seances_max", "valeur": n + 1, "texte": f"Passer à {n + 1} séances par soir avant un contrôle"})
+    plus_tot = max(14, regl["heure"] - 2)
+    if plus_tot < regl["heure"] and _capacite({**regl, "heure": plus_tot}) > _capacite(regl):
+        out.append({"type": "heure", "valeur": plus_tot,
+                    "texte": f"Commencer plus tôt, à {plus_tot} h : à {regl['heure']} h, la soirée est trop courte"})
+    libres = []
+    pris = set(regl.get("jours_en_plus") or [])
+    for c, mq in zip(ctrls, manque):
+        if not mq:
+            continue
+        d = max(c["d"] - timedelta(days=PREPARATION_MAX), c["plancher"] or date.min, aujourd_hui or date.min)
+        while d <= c["dernier"]:
+            if d.weekday() not in regl["jours"] and d.isoformat() not in pris and d.isoformat() not in libres:
+                libres.append(d.isoformat())
+            d += timedelta(days=1)
+    libres = sorted(libres)[-4:]            # les plus proches des contrôles
+    if libres:
+        noms_jours = [f"{JOURS[date.fromisoformat(x).weekday()]} {date.fromisoformat(x).day}" for x in libres]
+        dits = noms_jours[0] if len(noms_jours) == 1 else ", ".join(noms_jours[:-1]) + " et " + noms_jours[-1]
+        out.append({"type": "jours_en_plus", "dates": libres, "texte": f"Travailler aussi {dits}"})
+    return out
+
+
+def _duree(minutes: int) -> str:
+    h, m = divmod(int(minutes), 60)
+    return f"{m} min" if not h else f"{h} h" if not m else f"{h} h {m:02d}"
 
 
 def _travaille_ce_jour(evenements: Iterable[dict], jour: date) -> bool:
@@ -397,7 +685,7 @@ def jours_travailles(evenements: Iterable[dict]) -> set[str]:
 
 
 def calendrier_du_mois(regl: dict, cours_eleve: dict, actions: list[dict], annee: int, mois: int, jour: date,
-                       travailles: Optional[set[str]] = None) -> dict:
+                       travailles: Optional[set[str]] = None, plan: Optional[dict] = None) -> dict:
     """Le mois en semaines entières (lundi → dimanche), pour le calendrier de l'accueil (10/12/2026, l'utilisateur :
     « créer un calendrier pour les cours une fois réglés »).
 
@@ -413,26 +701,28 @@ def calendrier_du_mois(regl: dict, cours_eleve: dict, actions: list[dict], annee
     for c in regl.get("controles") or []:
         notes.setdefault(c["date"], []).append({"matiere": c["matiere"], "nom_matiere": cal["matieres"][c["matiere"]]["nom"],
                                                 "genre": "note", "nom": "Contrôle"})
-    deja = {c["matiere"] for c in regl.get("controles") or []}
+    if plan is None:
+        plan = plan_controles(regl, cours_eleve, actions, jour)
     for cle, m in cal["matieres"].items():
         for c in m.get("controles") or []:
-            # un devoir officiel n'est montré que s'il est à venir et que l'élève n'a pas déjà noté le sien
-            if c["date"] >= jour.isoformat() and not (cle in deja and controle_en_vue(regl, date.fromisoformat(c["date"]))):
+            # un devoir officiel n'est montré que s'il est à venir et que l'élève n'a pas noté le sien tout près
+            if c["date"] >= jour.isoformat() and not _note_proche(regl, cle, date.fromisoformat(c["date"])):
                 notes.setdefault(c["date"], []).append({"matiere": cle, "nom_matiere": m["nom"], "genre": "prevu", "nom": c["nom"]})
     jours = []
     d = debut
     while d <= fin:
         iso = d.isoformat()
         vac = next((v["nom"] for v in cal.get("vacances") or [] if v["debut"] <= iso <= v["fin"]), None)
-        s = seance(d, regl, cours_eleve, actions) if regl.get("regle") and d >= jour else None
+        toutes = seances_du_jour(d, regl, cours_eleve, actions, jour, plan) if regl.get("regle") and d >= jour else []
         j = {"date": iso, "numero": d.day, "dans_le_mois": d.month == mois, "aujourd_hui": d == jour, "passe": d < jour,
              "travaille": iso in (travailles or set()),
-             "vacances": vac, "controles": notes.get(iso) or [], "seance": None}
-        if s:
-            proche = 0 <= (d - jour).days < JOURS_AVEC_TITRE
-            j["seance"] = {"matiere": s["matiere"], "nom_matiere": s["nom_matiere"], "genre": s["genre"],
-                           "heure": s["heure"], "minutes": s["minutes"],
-                           **({"titre": s["titre"], "detail": s.get("detail", "")} if proche else {})}
+             "vacances": vac, "controles": notes.get(iso) or [], "seance": None, "seances": []}
+        proche = 0 <= (d - jour).days < JOURS_AVEC_TITRE
+        for s in toutes:
+            j["seances"].append({"matiere": s["matiere"], "nom_matiere": s["nom_matiere"], "genre": s["genre"],
+                                 "heure": s["heure"], "minutes": s["minutes"], "debut": s.get("debut"), "fin": s.get("fin"),
+                                 **({"titre": s["titre"], "detail": s.get("detail", "")} if proche else {})})
+        j["seance"] = j["seances"][0] if j["seances"] else None
         jours.append(j)
         d += timedelta(days=1)
     return {"annee": annee, "mois": mois, "nom": f"{MOIS[mois - 1]} {annee}", "jours": jours,
@@ -452,6 +742,7 @@ def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Opt
         profil = profil_eleve.profil(student_id)
     cours_eleve, actions = profil.get("cours") or {}, profil.get("a_faire") or []
     cal = calendrier()
+    plan = plan_controles(regl, cours_eleve, actions, jour)
     poids = poids_effectifs(regl, jour, cours_eleve)
     total = sum(poids.values()) or 1
     matieres = []
@@ -469,14 +760,17 @@ def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Opt
                                     "dit_par_l_eleve": cle in (regl.get("classe") or {})},
                          "cours": [{"id": c["id"], "titre": c["titre"], "en_ligne": c["en_ligne"],
                                     "fait": _fini(cours_eleve.get(c["id"]))} for c in m["cours"] if c["id"]]})
-    semaine = [seance(jour + timedelta(days=k), regl, cours_eleve, actions) or
+    semaine = [seance(jour + timedelta(days=k), regl, cours_eleve, actions, jour, plan) or
                {"date": (jour + timedelta(days=k)).isoformat(), "jour": JOURS[(jour + timedelta(days=k)).weekday()], "genre": "repos"}
                for k in range(7)]
     aujourd_hui = semaine[0] if semaine[0]["genre"] != "repos" else None
     fait = _travaille_ce_jour(evs, jour)
     notification = None
     if aujourd_hui and not regl["coupe"] and heure >= regl["heure"] and not fait:
-        notification = {"texte": f"Ton cours de {regl['heure']} h : {aujourd_hui['titre']} ({regl['minutes']} min)",
+        n = len(aujourd_hui.get("seances") or [aujourd_hui])
+        notification = {"texte": (f"Tes {n} séances de ce soir commencent à {aujourd_hui['debut']} : {aujourd_hui['titre']}"
+                                  if n > 1 else f"Ton cours de {aujourd_hui['debut']} : {aujourd_hui['titre']} "
+                                                f"({_duree(aujourd_hui['minutes'])})"),
                         "matiere": aujourd_hui["matiere"]}
     en_vue = controle_en_vue(regl, jour)
     try:                                    # « 2026-12 » ; illisible ou absent : le mois en cours
@@ -484,7 +778,10 @@ def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Opt
         date(an, mo, 1)
     except (ValueError, AttributeError):
         an, mo = jour.year, jour.month
-    return {"mois": calendrier_du_mois(regl, cours_eleve, actions, an, mo, jour, jours_travailles(evs)),
+    return {"mois": calendrier_du_mois(regl, cours_eleve, actions, an, mo, jour, jours_travailles(evs), plan),
+            "preparation": plan["controles"], "propositions": plan["propositions"],
+            "controles_en_vue": [{**c, "nom_matiere": cal["matieres"][c["matiere"]]["nom"]}
+                                 for c in controles_en_vue(regl, jour) if c["matiere"] in cal["matieres"]],
             "reglages": {**{k: regl[k] for k in (*DEFAUT, "regle", "source")},
                          "controles": [c for c in regl.get("controles") or [] if c["date"] >= jour.isoformat()]},
             "controles_prevus": controles_prevus(regl, jour),
@@ -508,7 +805,9 @@ def prompt_ajustement(p: dict, demande: str, resume: Optional[dict] = None) -> s
         "Tu règles le planning des cours du soir d'un élève de 2e Bac. Tu réponds UNIQUEMENT par un objet JSON.",
         f"Aujourd'hui : {p['aujourd_hui_jour']} {p['aujourd_hui_date']}.",
         f"Réglages actuels : jours {[JOURS[j] for j in r['jours']]} (0 = lundi … 6 = dimanche), à {r['heure']} h, "
-        f"{r['minutes']} min par séance. Examen national dans {p['examen']['jours']} jours.",
+        f"{r['minutes']} min par séance ; avant un contrôle, jusqu'à {r.get('seances_max', 2)} séances par soir"
+        f"{' ; soirs en plus : ' + ', '.join(r['jours_en_plus']) if r.get('jours_en_plus') else ''}. "
+        f"Examen national dans {p['examen']['jours']} jours.",
         "Matières (clé : part actuelle des séances, réglage, cours de retard sur la classe, cours que fait la classe) :",
     ]
     for m in p["matieres"]:
@@ -525,6 +824,15 @@ def prompt_ajustement(p: dict, demande: str, resume: Optional[dict] = None) -> s
     if p["reglages"]["controles"]:
         lignes.append("Contrôles déjà notés : " + " ; ".join(
             f"{c['matiere']} le {c['date']} sur {c['cours'] or 'les derniers cours de la classe'}" for c in p["reglages"]["controles"]))
+    for b in p.get("preparation") or []:
+        lignes.append(f"Préparation du contrôle de {b['matiere']} du {b['date']} : {b['seances']} séances sur {b['soirs']} soirs, "
+                      f"{b['prevu_minutes']} min prévues sur {b['besoin_minutes']} nécessaires ; par cours : " + " ; ".join(
+                          f"{c['titre']} {c['prevu_minutes']}/{c['besoin_minutes']} min"
+                          + (f" ({c.get('a_revoir', 0)} à revoir, {c.get('a_consolider', 0)} à consolider"
+                             f"{', pas vu en entier' if not c.get('fini') else ''})" if not c["entrainement"] else "")
+                          for c in b["cours"]))
+    for x in p.get("propositions") or []:
+        lignes.append(f"Proposition : {x['texte']}.")
     lignes.append("Les sept prochains jours : " + " | ".join(
         f"{s['jour']} {s['date'][5:]} : " + ("repos" if s["genre"] == "repos" else f"{s['nom_matiere']} ({s['genre']})")
         for s in p["semaine"]))
@@ -540,7 +848,10 @@ def prompt_ajustement(p: dict, demande: str, resume: Optional[dict] = None) -> s
         '"controles" (la liste COMPLÈTE des contrôles à venir, les anciens que tu gardes compris : '
         '[{"matiere": clé, "date": "AAAA-MM-JJ", "cours": [identifiants des cours du contrôle]}] ; les 7 jours avant un '
         'contrôle, toutes les séances révisent ses cours et les autres matières sont en pause, puis tout reprend ; '
-        'si l\'élève ne dit pas les cours, prends ceux que sa classe vient de faire ; liste vide = plus de contrôle). '
+        'plusieurs contrôles le même jour ou la même semaine sont possibles : chacun a sa préparation, le volume de chaque '
+        'cours suit ses faiblesses ; si l\'élève ne dit pas les cours, prends ceux que sa classe vient de faire ; '
+        'liste vide = plus de contrôle), "seances_max" (1 à 4 séances par soir avant un contrôle), "jours_en_plus" '
+        '(liste COMPLÈTE de dates "AAAA-MM-JJ" où il accepte de travailler en plus de ses soirs, pour préparer un contrôle). '
         'Ajoute toujours "explication" : UNE phrase courte, en français simple, qui dit à l\'élève ce que tu as changé. '
         "Ne change rien que l'élève n'a pas demandé. Si la demande ne concerne pas le planning, renvoie seulement "
         '{"explication": "..."} en lui disant ce que tu peux régler.',
@@ -559,5 +870,6 @@ def reglages_depuis_ia(texte: str) -> Optional[dict]:
         return None
     if not isinstance(d, dict):
         return None
-    return {"changements": {k: d[k] for k in ("jours", "heure", "minutes", "poids", "classe", "coupe", "controles") if k in d},
+    return {"changements": {k: d[k] for k in ("jours", "heure", "minutes", "poids", "classe", "coupe", "controles", "seances_max", "jours_en_plus")
+                            if k in d},
             "explication": str(d.get("explication") or "").strip()[:300]}
