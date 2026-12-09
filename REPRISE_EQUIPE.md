@@ -1048,6 +1048,23 @@ pas une semaine de cours.
   parties d'un cours pour un contrôle (le choix se fait par cours entier) ; le tuteur du mode libre ne modifie pas
   encore le planning en pleine séance (il le lit dans le profil).
 
+### F. Données réelles du calendrier (recherche du 09/12, même branche)
+`calendrier_classe.json` est refait d'après les textes trouvés (sources dans son champ `_sources`) :
+- **Année 2026-2027** (décision n° 047.26, lue sur trois sites, pas sur le PDF officiel) : cours le 7 septembre 2026,
+  cinq périodes de vacances, fin des cours de 2e bac le 29 mai 2027, national du 1er au 3 juin, rattrapage du 1er au
+  3 juillet. **Les dates des semestres ne sont données nulle part** : S1 pris jusqu'au 23 janvier 2027.
+- **Devoirs surveillés, notes 142 du 16/11/2007 (CNEE)** : maths (142-08) 3 par semestre de 2 h, avec contenus ;
+  physique-chimie (142-09, tableau 5) 3 par semestre de 2 h, contenus et périodes (2e semaine de novembre, 2e de
+  décembre, fin du semestre ; 2e de mars, fin avril, fin du semestre), chimie 7 points sur 20 ; SVT option PC
+  (142-10) 2 par semestre de 1 h 30, à la fin de chaque unité, 75 % devoirs + 25 % activités.
+- **Blocs** : chaque matière est une suite de blocs (les cours entre deux devoirs) ; physique et chimie alternent
+  dans un bloc comme la note le prévoit. Le semestre 2 est décrit par titres (cours pas encore construits).
+- `controles_prevus` : le devoir officiel qui approche est proposé à l'élève (« Le préparer »), date à confirmer.
+- **À confirmer** : numéros de semaine des devoirs de maths (PDF aux chiffres mal encodés : 5, 11, 15 déduits) ;
+  ordre des unités 1 et 2 de SVT (une progression de 2006 met la génétique avant l'énergie) ; horaires et
+  coefficients (source de 2015-2016) ; heures par leçon (aucune source lisible).
+- Outil : `python -I <scratchpad>/outils/extraire_pdf.py fichier.pdf` (PyMuPDF) pour lire les PDF arabes.
+
 ## 4. Ce qui attend une décision
 **Au 9 décembre (§ 3 sexdecies) :**
 - **Crédit DeepSeek** épuisé (402 depuis le 08/12) : recharger, ou garder Claude Haiku comme modèle du tuteur.

@@ -93,9 +93,28 @@ def test_les_reglages_de_l_ia_sont_bornes(calendrier):
     assert pl.valider({"jours": []}, REGL, JOUR)["jours"] == REGL["jours"]   # jamais « aucun jour »
 
 
-def test_le_vrai_calendrier_se_lit():
-    cal = pl.calendrier.__wrapped__() if hasattr(pl.calendrier, "__wrapped__") else pl.calendrier()
+def test_le_vrai_calendrier_suit_les_notes_officielles():
+    cal = pl.calendrier()
     assert {"mathematiques", "physique-chimie", "svt"} <= set(cal["matieres"])
+    assert cal["examen"] == "2027-06-01" and len(cal["vacances"]) == 5
     for m in cal["matieres"].values():
         dates = [c["debut"] for c in m["cours"]]
         assert dates == sorted(dates) and all(c["debut"] <= c["fin"] for c in m["cours"])
+        ids = [c["id"] for c in m["cours"]]
+        assert len(ids) == len(set(ids))
+    # nombre de devoirs surveillés par an : notes 142-08 (maths), 142-09 (physique-chimie), 142-10 (SVT, option PC)
+    assert {k: len(m["controles"]) for k, m in cal["matieres"].items()} == {"mathematiques": 6, "physique-chimie": 6, "svt": 4}
+    pc = cal["matieres"]["physique-chimie"]
+    premier = pc["controles"][0]["cours"]                 # physique et chimie en parallèle dès le premier devoir
+    assert "phys_ch1_waves_exemple" in premier and "phys_ch10_cinetique" in premier
+    assert "phys_ch6_dipole_RC" in pc["controles"][1]["cours"] and "phys_ch8_circuit_RLC" in pc["controles"][2]["cours"]
+
+
+def test_le_devoir_officiel_qui_approche_est_propose_une_seule_fois():
+    jour = date(2026, 12, 9)
+    prevus = pl.controles_prevus(pl.DEFAUT, jour)
+    pc = next(c for c in prevus if c["matiere"] == "physique-chimie")
+    assert pc["date"] == "2026-12-19" and "phys_ch6_dipole_RC" in pc["cours"] and pc["duree_minutes"] == 120
+    regl = pl.valider({"controles": [{"matiere": "physique-chimie", "date": pc["date"], "cours": pc["cours"]}]}, pl.DEFAUT, jour)
+    assert all(c["matiere"] != "physique-chimie" for c in pl.controles_prevus(regl, jour))
+    assert pl.seance(date(2026, 12, 14), {**regl, "jours": [0, 1, 2, 3, 4, 5]}, {})["genre"] == "controle"

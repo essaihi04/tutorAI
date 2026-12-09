@@ -59,10 +59,14 @@ def _id_cours(brut: Any) -> str:
 
 
 def calendrier() -> dict:
-    """{examen, revision_jours, matieres: {cle: {cle, nom, poids, cours: [{id, titre, debut, fin, semestre, en_ligne}]}}}.
+    """{examen, revision_jours, vacances, matieres: {cle: {cle, nom, poids, cours: [...], controles: [...]}}}.
 
-    `en_ligne` : le cours existe dans `data/courses` (sinon il compte pour la position de la classe, mais la séance
-    se rabat sur autre chose)."""
+    Chaque matière est une suite de BLOCS : les cours faits entre deux devoirs surveillés, dans l'ordre de la classe
+    (la physique et la chimie y alternent, comme en classe). Les cours d'un bloc se partagent ses dates à parts égales.
+      cours     : {id, titre, debut, fin, semestre, en_ligne} — `en_ligne` : le cours existe dans `data/courses`
+                  (sinon il compte pour la position de la classe, mais la séance se rabat sur autre chose) ;
+      controles : {numero, nom, date (fin du bloc), semestre, cours: [ids]} — les devoirs surveillés prévus par les
+                  notes officielles, proposés à l'élève quand ils approchent."""
     try:
         cle = (FICHIER.stat().st_mtime, tuple(sorted(stats_cours.cours_alleges())))
     except OSError:
@@ -70,36 +74,66 @@ def calendrier() -> dict:
     if cle is not None and _cache["cle"] == cle:
         return _cache["valeur"]
     brut = json.loads(FICHIER.read_text(encoding="utf-8"))
-    disponibles = set(stats_cours.cours_alleges())
+    decks = stats_cours.cours_alleges()
+    debuts = {x["nom"]: date.fromisoformat(x["debut"]) for x in brut.get("semestres") or []}
     matieres: dict[str, dict] = {}
     for titre, m in (brut.get("matieres") or {}).items():
-        matieres[m["cle"]] = {"cle": m["cle"], "nom": m.get("nom") or titre, "poids": float(m.get("poids") or 1), "cours": [],
-                              "_titre": titre}
-    for s in brut.get("semestres") or []:
-        try:
-            programme = json.loads((DOSSIER / s["programme"]).read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, KeyError):
-            continue
-        debut, fin = date.fromisoformat(s["debut"]), date.fromisoformat(s["fin"])
-        for m in matieres.values():
-            lecons = sorted((x for x in programme.get(m["_titre"]) or [] if isinstance(x, dict)),
-                            key=lambda x: x.get("ordre") or 0)
-            if not lecons:
-                continue
-            pas = ((fin - debut).days + 1) / len(lecons)
+        cours, controles, apres, semestre = [], [], None, None
+        for k, b in enumerate(m.get("blocs") or []):
+            fin = date.fromisoformat(b["fin"])
+            if b.get("semestre") != semestre:                    # un nouveau semestre repart de son premier jour
+                semestre, apres = b.get("semestre"), debuts.get(b.get("semestre"), apres or fin)
+            lecons = b.get("cours") or []
+            pas = max(1.0, ((fin - apres).days + 1) / max(1, len(lecons)))
+            ids = []
             for i, x in enumerate(lecons):
-                cid = _id_cours(x.get("cours")) or f"a_venir:{m['cle']}:{x.get('ordre') or i + 1}"
-                m["cours"].append({"id": cid, "titre": x.get("titre") or cid, "semestre": s.get("nom", ""),
-                                   "debut": (debut + timedelta(days=round(i * pas))).isoformat(),
-                                   "fin": (debut + timedelta(days=round((i + 1) * pas) - 1)).isoformat(),
-                                   "en_ligne": bool(cid) and cid in disponibles})
-    for m in matieres.values():
-        m.pop("_titre", None)
+                cid = x if isinstance(x, str) else f"a_venir:{m['cle']}:{len(cours) + 1}"
+                titre_cours = (decks.get(cid) or {}).get("title") or cid if isinstance(x, str) else x.get("titre", cid)
+                cours.append({"id": cid, "titre": titre_cours, "semestre": semestre or "",
+                              "debut": (apres + timedelta(days=round(i * pas))).isoformat(),
+                              "fin": min(fin, apres + timedelta(days=round((i + 1) * pas) - 1)).isoformat(),
+                              "en_ligne": cid in decks})
+                ids.append(cid)
+            if b.get("controle"):
+                controles.append({"numero": k + 1, "nom": b["controle"], "date": fin.isoformat(), "semestre": semestre or "",
+                                  "cours": ids})
+            apres = fin + timedelta(days=1)
+        if cours:
+            matieres[m["cle"]] = {"cle": m["cle"], "nom": m.get("nom") or titre, "poids": float(m.get("poids") or 1),
+                                  "heures_par_semaine": m.get("heures_par_semaine"), "controle": m.get("controle") or {},
+                                  "cours": cours, "controles": controles}
     valeur = {"examen": brut.get("examen") or ml.DATE_EXAMEN.isoformat(),
               "revision_jours": int(brut.get("revision_jours_avant_examen") or 30),
-              "matieres": {k: v for k, v in matieres.items() if v["cours"]}}
+              "vacances": brut.get("vacances") or [], "fin_des_cours": brut.get("fin_des_cours"),
+              "matieres": matieres}
     _cache.update(cle=cle, valeur=valeur)
     return valeur
+
+
+def controles_prevus(regl: dict, jour: date, horizon: int = 21) -> list[dict]:
+    """Les devoirs surveillés que le calendrier officiel prévoit dans les `horizon` jours, pas encore notés par l'élève :
+    l'écran les propose (« ton devoir n° 2 de physique-chimie approche : on le prépare ? »). La date est celle de la
+    classe type, recalée si l'élève a dit où en est sa classe ; c'est lui qui confirme la vraie date."""
+    out = []
+    notes = {(c["matiere"], tuple(sorted(c.get("cours") or []))) for c in regl.get("controles") or []}
+    deja = {c["matiere"] for c in regl.get("controles") or []}
+    for cle, m in calendrier()["matieres"].items():
+        p = position_classe(m, regl, jour)
+        for c in m.get("controles") or []:
+            rangs = [k for k, x in enumerate(m["cours"]) if x["id"] in c["cours"]]
+            if not rangs or p > max(rangs):
+                continue                                   # bloc déjà dépassé par la classe
+            quand = date.fromisoformat(c["date"])
+            if (regl.get("classe") or {}).get(cle):        # recalé : le devoir vient à la fin du bloc où est la classe
+                reste = sum((date.fromisoformat(x["fin"]) - date.fromisoformat(x["debut"])).days + 1
+                            for x in m["cours"][p: max(rangs) + 1])
+                quand = jour + timedelta(days=reste)
+            if 0 <= (quand - jour).days <= horizon and cle not in deja and (cle, tuple(sorted(c["cours"]))) not in notes:
+                out.append({"matiere": cle, "nom_matiere": m["nom"], "nom": c["nom"], "date": quand.isoformat(),
+                            "cours": c["cours"], "titres": [x["titre"] for x in m["cours"] if x["id"] in c["cours"]],
+                            "duree_minutes": (m.get("controle") or {}).get("duree_minutes")})
+            break                                          # un seul par matière : le prochain
+    return sorted(out, key=lambda c: c["date"])
 
 
 # ── 2. Les réglages de l'élève ────────────────────────────────────────────────
@@ -387,6 +421,9 @@ def planning(student_id: str, maintenant: Optional[datetime] = None, profil: Opt
     en_vue = controle_en_vue(regl, jour)
     return {"reglages": {**{k: regl[k] for k in (*DEFAUT, "regle", "source")},
                          "controles": [c for c in regl.get("controles") or [] if c["date"] >= jour.isoformat()]},
+            "controles_prevus": controles_prevus(regl, jour),
+            "vacances": next(({**v, "en_cours": v["debut"] <= jour.isoformat()} for v in cal.get("vacances") or []
+                              if v["fin"] >= jour.isoformat() and (date.fromisoformat(v["debut"]) - jour).days <= 7), None),
             "controle_en_vue": ({**en_vue, "nom_matiere": cal["matieres"][en_vue["matiere"]]["nom"]} if en_vue else None),
             "aujourd_hui_date": jour.isoformat(), "aujourd_hui_jour": JOURS[jour.weekday()],
             "matieres": matieres,
@@ -414,6 +451,11 @@ def prompt_ajustement(p: dict, demande: str, resume: Optional[dict] = None) -> s
                       f"{m['minutes']} min travaillées, dernier travail : {m['dernier_travail'] or 'jamais'} ; "
                       f"difficultés : {' ; '.join(m['difficultes']) or 'aucune relevée'}. Cours : "
                       + ", ".join(f"{c['id']} = {c['titre']} ({'fait' if c['fait'] else 'pas fait'})" for c in m["cours"]))
+    if p.get("controles_prevus"):
+        lignes.append("Devoirs surveillés prévus par le calendrier officiel (dates indicatives, à confirmer par l'élève) : "
+                      + " ; ".join(f"{c['matiere']} vers le {c['date']} ({c['nom']}) sur {c['cours']}" for c in p["controles_prevus"]))
+    if p.get("vacances"):
+        lignes.append(f"Vacances scolaires : {p['vacances']['nom']} du {p['vacances']['debut']} au {p['vacances']['fin']}.")
     if p["reglages"]["controles"]:
         lignes.append("Contrôles déjà notés : " + " ; ".join(
             f"{c['matiere']} le {c['date']} sur {c['cours'] or 'les derniers cours de la classe'}" for c in p["reglages"]["controles"]))

@@ -21,6 +21,8 @@ type Planning = {
   reglages: { jours: number[]; heure: number; minutes: number; coupe: boolean; regle: boolean; source: string | null; controles: Controle[] };
   controle_en_vue: (Controle & { reste: number; nom_matiere: string }) | null;
   aujourd_hui_date: string;
+  controles_prevus?: (Controle & { nom: string; nom_matiere: string; titres: string[] })[];
+  vacances?: { nom: string; debut: string; fin: string; en_cours: boolean } | null;
   matieres: Matiere[];
   aujourd_hui: Seance | null;
   fait_aujourd_hui: boolean;
@@ -32,6 +34,8 @@ type Planning = {
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const GENRES: Record<string, string> = { classe: 'Comme en classe', rattrapage: 'À revoir', lacune: 'À reprendre', avance: 'En avance', revision: 'Révision', controle: 'Contrôle' };
+/** dans la bande de la semaine, une case est étroite */
+const COURT: Record<string, string> = { 'physique-chimie': 'PC' };
 const CHAMP = 'rounded-lg border border-white/15 bg-black/30 px-2 py-1.5 text-[15px] text-white';
 
 export default function CoursDuSoir({ onChange }: { onChange?: () => void }) {
@@ -97,13 +101,23 @@ export default function CoursDuSoir({ onChange }: { onChange?: () => void }) {
               {' '}toutes tes séances le préparent, les autres cours reprennent après.
             </p>
           )}
+          {!p.controle_en_vue && (p.controles_prevus || []).slice(0, 1).map((c) => (
+            <div key={c.matiere + c.date} data-suivi="controle-prevu" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/15 px-3 py-2 text-[15px] text-white/80">
+              <span className="min-w-0 flex-1">
+                <span className="font-bold text-white">{c.nom} de {c.nom_matiere}</span> prévu vers le {c.date.split('-').reverse().slice(0, 2).join('/')} : {c.titres.join(', ')}.
+              </span>
+              <button type="button" onClick={() => void regler({ controles: [...r.controles, { matiere: c.matiere, date: c.date, cours: c.cours }] })}
+                className="shrink-0 rounded-lg bg-rose-300 px-3 py-1.5 font-black text-slate-950 hover:bg-rose-200">Le préparer</button>
+            </div>
+          ))}
+          {p.vacances && <p className="mt-2 text-[15px] text-white/55">{p.vacances.en_cours ? 'Vacances en cours' : 'Vacances'} : {p.vacances.nom.toLowerCase()}, jusqu’au {p.vacances.fin.split('-').reverse().slice(0, 2).join('/')}. Un bon moment pour rattraper.</p>}
           {p.notification && <p data-suivi="notification" className="mt-3 rounded-xl border border-amber-300/25 bg-amber-300/10 px-3 py-2 text-[15px] font-bold text-amber-100">{p.notification.texte}</p>}
           <ol className="mt-3 grid grid-cols-7 gap-1.5">
             {p.semaine.map((s, i) => (
               <li key={s.date} title={s.titre || ''}
                 className={`min-w-0 rounded-xl border px-1.5 py-2 text-center ${s.genre === 'repos' ? 'border-white/[0.05] bg-transparent' : i === 0 ? 'border-cyan-300/40 bg-cyan-400/10' : 'border-white/10 bg-black/15'}`}>
                 <p className="text-[13px] font-bold text-white/60">{i === 0 ? 'Auj.' : s.jour.slice(0, 3)}</p>
-                <p className={`mt-0.5 truncate text-[15px] font-black ${s.genre === 'repos' ? 'text-white/25' : 'text-white'}`}>{s.genre === 'repos' ? '—' : s.nom_matiere}</p>
+                <p className={`mt-0.5 truncate text-[15px] font-black ${s.genre === 'repos' ? 'text-white/25' : 'text-white'}`}>{s.genre === 'repos' ? '—' : COURT[s.nom_matiere || ''] || s.nom_matiere}</p>
                 {s.genre !== 'repos' && <p className="truncate text-[13px] text-cyan-200/80">{GENRES[s.genre] || ''}</p>}
               </li>
             ))}
