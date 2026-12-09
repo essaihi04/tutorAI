@@ -175,9 +175,10 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
             <LogoMoalim />
-            <div>
+            {/* sous 360 px de large, le logo seul : « Connexion » et « Commencer » doivent tenir tous les deux */}
+            <div className="hidden min-[360px]:block">
               <div className="font-bold text-base leading-tight text-white">Moalim</div>
-              <div className="text-[10px] text-white/50 leading-tight font-brand">معلم • ton prof au tableau</div>
+              <div className="hidden min-[430px]:block text-[10px] text-white/50 leading-tight font-brand">معلم • ton prof au tableau</div>
             </div>
           </Link>
 
@@ -194,7 +195,9 @@ export default function Landing() {
               <Link to="/dashboard" className="lp-btn px-4 py-2 text-sm">Mon tableau de bord</Link>
             ) : (
               <>
-                <Link to="/login" className="hidden sm:inline-block px-3 py-2 text-sm text-white/70 hover:text-white transition">
+                {/* Visible aussi sur téléphone (9 décembre 2026) : l'élève déjà inscrit n'avait que « Commencer »
+                    en haut et devait descendre toute la page pour trouver « J'ai déjà un compte ». */}
+                <Link to="/login" className="inline-flex min-h-11 items-center px-2 sm:px-3 py-2 text-sm text-white/80 hover:text-white transition">
                   Connexion
                 </Link>
                 <Link to="/inscription" className="lp-btn px-4 py-2 text-sm">

@@ -13,7 +13,13 @@
     <meta property="og:type" content="website" />
   </head>
   <body style="margin:0;background:#0a0a18">
-    <div id="root"></div>
+    <!-- Visible dès le premier octet, avant tout JavaScript ; React le remplace en se montant. -->
+    <style>
+      .attente{height:100vh;height:100dvh;display:grid;place-items:center;color:#e8e6dc;font:16px system-ui,sans-serif}
+      .attente i{display:block;width:40px;height:40px;margin:0 auto 12px;border-radius:50%;border:4px solid #ffffff26;border-top-color:#fcd34d;animation:attente .9s linear infinite}
+      @keyframes attente{to{transform:rotate(360deg)}}
+    </style>
+    <div id="root"><div class="attente" role="status"><div><i></i>Le cours arrive…</div></div></div>
     <script type="module" src="/src/publication/coursOndes.tsx"></script>
   </body>
 </html>

@@ -13,12 +13,44 @@
  * (`backend/data/courses/<matière>_chN_<clé>.json`), `?cours=liste` les liste. Sur chaque diapositive, le prof donne
  * un vote (👍 bon / 👎 à corriger) et un commentaire (`/avis`), que l'admin lit dans l'onglet « Avis des profs ».
  */
-import { useCallback, useEffect, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../index.css';
 import '../services/audioUnlock';
-import CoursePlayer from '../components/course/CoursePlayer';
+import TITRES_COURS from 'virtual:titres-cours';
 import type { CourseDeck } from '../components/course/types';
+
+// Le lecteur (le gros du code) arrive à part, en même temps que le cours : la page s'affiche tout de suite.
+// Connexion faible : un deuxième essai après 1,5 s avant d'abandonner.
+const CoursePlayer = lazy(() => import('../components/course/CoursePlayer')
+  .catch(() => new Promise<typeof import('../components/course/CoursePlayer')>((ok, non) => {
+    window.setTimeout(() => { import('../components/course/CoursePlayer').then(ok, non); }, 1500);
+  })));
+/** Si le lecteur n'arrive pas (réseau coupé) ou plante : un message et un bouton, jamais un écran noir. */
+class Garde extends Component<{ children: ReactNode }, { panne: boolean }> {
+  state = { panne: false };
+  static getDerivedStateFromError() { return { panne: true }; }
+  render() {
+    if (!this.state.panne) return this.props.children;
+    return (
+      <div className="grid h-[100dvh] place-items-center bg-[#0a0a18] p-6 text-center text-white" role="alert">
+        <div className="space-y-3">
+          <div className="text-lg font-semibold">Le cours n'a pas pu s'ouvrir</div>
+          <div className="text-base text-white/70">Vérifie ta connexion, puis réessaie.</div>
+          <button onClick={() => window.location.reload()} className="min-h-11 rounded-xl bg-amber-400 px-5 py-2 text-base font-semibold text-black">Réessayer</button>
+        </div>
+      </div>
+    );
+  }
+}
+const Attente = () => (
+  <div className="grid h-[100dvh] place-items-center bg-[#0a0a18] text-white/80" role="status" aria-live="polite">
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
+      <div className="text-base">Le cours arrive…</div>
+    </div>
+  </div>
+);
 
 const DEFAUT = 'phys_ch1_waves_exemple';
 // Chargés à la demande : un seul cours est téléchargé par visite.
@@ -30,14 +62,10 @@ const SOURCES = import.meta.glob([
 const COURS_DISPONIBLES = Object.keys(SOURCES).map(f => f.split('/').pop()!.replace(/\.json$/, '')).sort();
 const source = (id: string) => SOURCES[Object.keys(SOURCES).find(f => f.endsWith(`/${id}.json`)) || ''];
 
-// Titres des cours (seul le champ `title` est embarqué, pas le cours entier) : la liste déroulante du haut.
-const TITRES_BRUTS = import.meta.glob([
-  '../../../backend/data/courses/*_ch*_*.json',
-  '!../../../backend/data/courses/*_course_v1.json',
-  '!../../../backend/data/courses/*_script_*.json',
-], { import: 'title', eager: true }) as Record<string, string>;
-const TITRES: Record<string, string> = Object.fromEntries(
-  Object.entries(TITRES_BRUTS).map(([f, t]) => [f.split('/').pop()!.replace(/\.json$/, ''), t]));
+// Titres des cours, pour la liste déroulante du haut : lus à la construction par `titres-cours`
+// (`vite.cours-ondes.config.ts`). Ne jamais les prendre par un import groupé immédiat des JSON : il embarque tous
+// les cours entiers dans le fichier d'entrée (18 Mo le 9 décembre 2026).
+const TITRES: Record<string, string> = TITRES_COURS;
 
 /** Les matières : un lien par matière pour les profs (`?matiere=physique|svt|maths`). */
 const MATIERES = [
@@ -258,7 +286,7 @@ function CoursOndes() {
     void charger().then(d => { setOrdre(d.activities.flatMap(a => a.slides.map(sl => sl.id))); setCours(aPartirDe(d, params.get('diapo'))); }).catch(() => setIntrouvable(true));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (id === 'liste' || introuvable) return <Liste matiere={matiere} />;
-  if (!cours) return <div className="h-[100dvh] grid place-items-center bg-[#0a0a18] text-white/70">Chargement du cours…</div>;
+  if (!cours) return <Attente />;
   return (
     <div className="flex h-[100dvh] w-screen flex-col bg-[#0a0a18] text-white p-1 sm:p-2 [@media(max-height:520px)]:p-0.5">
       {/* la barre du haut porte aussi la relecture : elle ne recouvre jamais le contenu des tableaux */}
@@ -267,10 +295,12 @@ function CoursOndes() {
         <Relecture deckId={cours.id} diapo={diapo} ordre={ordre} />
       </div>
       <div className="min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-white/10">
-        <CoursePlayer deck={cours} language="mixed" mode="concentration" tuteur3D onSlideChange={setDiapo} />
+        <Suspense fallback={<Attente />}>
+          <CoursePlayer deck={cours} language="mixed" mode="concentration" tuteur3D onSlideChange={setDiapo} />
+        </Suspense>
       </div>
     </div>
   );
 }
 
-createRoot(document.getElementById('root')!).render(<CoursOndes />);
+createRoot(document.getElementById('root')!).render(<Garde><CoursOndes /></Garde>);
