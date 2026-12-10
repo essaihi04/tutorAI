@@ -62,7 +62,7 @@ def test_reprise_a_la_derniere_diapo_entendue(monkeypatch):
         ev("libre", "2026-12-09T11:00:00+00:00", slide_id="s9"),          # vue en mode libre : ne déplace pas la place
         {"type": "temps", "deck_id": "autre", "quand": "2026-12-09T12:00:00+00:00", "slide_id": "x1"},
     ]
-    monkeypatch.setattr(stats_cours, "lire", lambda _eleve: evs)
+    monkeypatch.setattr(stats_cours, "_lire_garde", lambda _eleve: evs)
     r = stats_cours.reprise("eleve", "d1")
     assert r["current_slide_id"] == "s2" and r["status"] == "in_progress"
     assert r["completed_slide_ids"] == ["s1", "s2", "s9"]
@@ -74,7 +74,7 @@ def test_reprise_apres_une_lecture_terminee(monkeypatch):
         ev("temps", "2026-12-09T10:00:30+00:00", secondes=30, slide_id="s5"),
         ev("terminaison", "2026-12-09T10:02:00+00:00"),
     ]
-    monkeypatch.setattr(stats_cours, "lire", lambda _eleve: evs)
+    monkeypatch.setattr(stats_cours, "_lire_garde", lambda _eleve: evs)
     r = stats_cours.reprise("eleve", "d1")
     assert r["status"] == "completed" and r["current_slide_id"] is None
     # il le rouvre : la place repart de ce qu'il entend maintenant, pas de la fin de la lecture d'avant

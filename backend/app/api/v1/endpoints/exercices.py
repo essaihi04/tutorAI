@@ -36,7 +36,8 @@ class ResultatQuestion(BaseModel):
 async def enregistrer_resultat(body: ResultatQuestion, student: dict = Depends(get_current_student)):
     from app.services import resultats_exercices as rx
     e = body.model_dump()
-    e["pertes"] = [str(p)[:160] for p in e["pertes"]]
+    # coupée au mot, jamais au milieu (l'élève relit ces lignes dans « Où je perds des points »)
+    e["pertes"] = [(t if len(t) <= 200 else t[:199].rsplit(" ", 1)[0] + "…") for t in (str(p).strip() for p in e["pertes"])]
     e["note"] = min(e["note"], e["sur"]) if e["sur"] else e["note"]
     rx.enregistrer(str(student["id"]), e)
     # 06/12/2026 : la réponse entre aussi dans le suivi des acquis, sous les compétences du cours que la question

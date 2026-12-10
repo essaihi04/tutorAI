@@ -34,7 +34,11 @@ SEUIL_RATE = 0.5
 
 def court(label: str, n: int = 42) -> str:
     """« Dater un échantillon : t = (1/λ)·ln(a₀/a) » → « Dater un échantillon »."""
-    t = re.split(r"\s+[:;(]\s*|\s*,\s+|\s+—\s+|\s+-\s+", str(label or "").strip(), maxsplit=1)[0].strip(" .")
+    entier = str(label or "").strip()
+    t = re.split(r"\s+[:;(]\s*|\s*,\s+|\s+—\s+|\s+-\s+", entier, maxsplit=1)[0].strip(" .")
+    # « Ca²⁺, ATP et activité ATPasique de la myosine » ne se réduit pas à « Ca²⁺ » : un début trop court ne dit rien
+    if len(t) < 12 and len(entier) > len(t):
+        t = entier.strip(" .")
     return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
 
 
@@ -186,10 +190,15 @@ def continuite(student_id: str, evenements: Optional[list[dict]] = None) -> dict
         c = suite["comp"]
         out["suite"] = {"source": "suite", "label": f"Continuer : {_court(c['label'], 48)}",
                         "prompt": f"نكملو : {c['label']} ({c['deck_titre']})", "competence": f"{c['deck_id']}:{c['id']}"}
-    for se in seances_libres.seances(evs)[:3]:
+    deja: set[tuple[str, str]] = set()
+    for se in seances_libres.seances(evs):
+        if len(out["seances"]) >= 3:
+            break
         n = se["notions"][0] if se["notions"] else None
-        if not n:
+        # deux séances du même jour sur la même notion : un seul bouton
+        if not n or (se["jour"], n["label"]) in deja:
             continue
+        deja.add((se["jour"], n["label"]))
         titre = n.get("cours_titre") or ""
         out["seances"].append({"jour": se["jour"], "label": _court(n["label"], 40),
                                "notions": [x["label"] for x in se["notions"]][:5],

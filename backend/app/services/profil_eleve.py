@@ -68,6 +68,8 @@ def profil(student_id: str) -> dict[str, Any]:
         if not st and not evalue:
             continue                    # cours jamais ouvert : rien à dire de l'élève dessus
         deck = decks.get(cle) or {}
+        if deck.get("status") == "draft":
+            continue                    # brouillon (lien des profs) : pas un cours de l'élève, absent de sa bibliothèque
         par_comp = _diapos_par_competence(deck)
         vues = set(t.get("diapos_vues") or [])
         commences += 1

@@ -18,9 +18,9 @@ export default function ChatHistory({ messages, isProcessing }: ChatHistoryProps
     <div className="flex-1 overflow-y-auto px-4 py-6 space-y-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
       {messages.length === 0 && (
         <div className="flex flex-col items-center justify-center h-full text-center opacity-40">
-          <div className="text-4xl mb-3">🧠</div>
-          <p className="text-white/60 text-base font-medium">En attente du tuteur IA...</p>
-          <p className="text-white/30 text-sm mt-1">La conversation va commencer dans un instant</p>
+          <div className="text-4xl mb-3">💬</div>
+          <p className="text-white/60 text-base font-medium">Ta discussion avec le professeur</p>
+          <p className="text-white/30 text-sm mt-1">Pose une question : elle s’affichera ici, avec sa réponse.</p>
         </div>
       )}
 

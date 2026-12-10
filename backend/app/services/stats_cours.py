@@ -92,6 +92,24 @@ def resumer(evenements: list[dict], maintenant: Optional[datetime] = None) -> di
             for d, s in par.items()}
 
 
+#: la bibliothèque demande la place de l'élève cours par cours (23 fois de suite) : le fichier n'est relu que s'il a changé
+_lectures: dict[str, tuple[float, list[dict]]] = {}
+
+
+def _lire_garde(student_id: str) -> list[dict]:
+    p = _fichier(student_id)
+    try:
+        mtime = p.stat().st_mtime
+    except OSError:
+        return []
+    garde = _lectures.get(p.name)
+    if garde is None or garde[0] != mtime:
+        if len(_lectures) > 200:
+            _lectures.clear()
+        garde = _lectures[p.name] = (mtime, lire(student_id))
+    return garde[1]
+
+
 def reprise(student_id: str, deck_id: str) -> Optional[dict]:
     """Où l'élève en est dans un cours servi depuis un fichier (son identifiant n'est pas un UUID).
 
@@ -108,7 +126,7 @@ def reprise(student_id: str, deck_id: str) -> Optional[dict]:
     place: Optional[str] = None
     dernier: Optional[str] = None
     quand: Optional[str] = None
-    for e in lire(student_id):
+    for e in _lire_garde(student_id):
         if e.get("deck_id") != deck_id:
             continue
         t, diapo = e.get("type"), e.get("slide_id")
@@ -132,7 +150,7 @@ _cache: dict[str, tuple[float, dict]] = {}
 
 
 def _alleger(m: dict) -> dict:
-    return {"id": m.get("id"), "stable_id": m.get("stable_id"), "title": m.get("title", ""),
+    return {"id": m.get("id"), "stable_id": m.get("stable_id"), "title": m.get("title", ""), "status": m.get("status"),
             "competences": m.get("competences") or [],
             "activities": [{"id": a.get("id"), "title": a.get("title", ""),
                             "slides": [{"id": s.get("id"), "title": s.get("title", ""), "competence_ids": s.get("competence_ids") or []}

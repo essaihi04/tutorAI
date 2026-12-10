@@ -140,14 +140,22 @@ def fermees(evenements: Iterable[dict]) -> set[str]:
 def suite(evenements: list[dict], avant: Optional[datetime] = None) -> Optional[dict]:
     """Où reprendre : la dernière notion travaillée en mode libre ; réussie → la suivante du plan, sinon la même."""
     from app.services import fiche_libre, plan_du_cours
-    derniere = None
-    for e in evenements:
-        t, n = _instant(e), _notion_de(e)
-        if t and n and n.get("competence") and (avant is None or t < avant) and (derniere is None or t > derniere[0]):
-            derniere = (t, n)
-    if not derniere:
+    notions = sorted(((t, n) for t, n in ((_instant(e), _notion_de(e)) for e in evenements)
+                      if t and n and n.get("competence") and (avant is None or t < avant)), key=lambda x: x[0])
+    if not notions:
         return None
-    t, n = derniere
+    t, n = notions[-1]
+    # (10/12/2026) Une question isolée sur un autre cours ne détourne pas la suite : un élève qui suit le muscle et
+    # demande une fois « pourquoi τ = RC ? » retrouve « Continuer : le muscle ». Le cours change quand il y travaille
+    # vraiment (une deuxième notion), ou quand l'autre cours date de plus d'une semaine.
+    par_cours: dict[str, set] = {}
+    for _, x in notions:
+        par_cours.setdefault(x["cours_id"], set()).add(x["competence"])
+    if len(par_cours[n["cours_id"]]) == 1:
+        suivi = next(((t2, n2) for t2, n2 in reversed(notions)
+                      if n2["cours_id"] != n["cours_id"] and len(par_cours[n2["cours_id"]]) >= 2), None)
+        if suivi and (t - suivi[0]).days < 7:
+            t, n = suivi
     comp = next((c for c in fiche_libre.competences()
                  if c["deck_id"] == n["cours_id"] and c["id"] == n["competence"]), None)
     if not comp:

@@ -132,7 +132,7 @@ def prompt_reponse(diapo: dict, question: dict, reponse: Any, tentative: int, ve
           "« extrieur » = « extérieur ») et ne lui prête rien qu'il n'a pas écrit. Pour CHAQUE élément, dans l'ordre : « n » = "
           "son numéro ; « cite » = l'extrait EXACT de la réponse de l'élève qui traite cet élément (vide s'il n'en parle pas) ; "
           "« obtenu » = ses points si l'extrait est juste, la moitié s'il est incomplet, 0 s'il est faux ou absent ; « perte » "
-          "= en quelques mots ce qui manque ou est faux (vide si tout est obtenu). Note d'abord (« details »), puis écris "
+          "= en quelques mots ce qui manque ou est faux (vide si tout est obtenu), dit sans sujet, ni « l'élève » ni « tu » : « l'unité manque », « le signe est faux », « l'origine de l'énergie n'est pas donnée ». Note d'abord (« details »), puis écris "
           "« parole » et « ecrit » d'accord avec ta note. Le fond compte, pas l'orthographe."
         + "\nRègles du correcteur (comme au bac) : une suite de mots sans phrase ni lien logique (« négatif cations argile "
           "humus ») n'est pas une réponse rédigée : au plus le quart des points de chaque élément. Un élément où l'élève "

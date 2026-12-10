@@ -299,8 +299,11 @@ export const getStudyPlan = () => api.get('/coaching/plan');
 let dernierReveilVoix = 0;
 export const reveillerVoix = () => {
   const maintenant = Date.now();
+  // le délai tient aussi quand la page est rechargée (sinon : un réveil à chaque page ouverte)
+  try { dernierReveilVoix = Math.max(dernierReveilVoix, Number(sessionStorage.getItem('reveilVoix') || 0)); } catch { /* stockage refusé */ }
   if (maintenant - dernierReveilVoix < 120_000 || !localStorage.getItem('token')) return;
   dernierReveilVoix = maintenant;
+  try { sessionStorage.setItem('reveilVoix', String(maintenant)); } catch { /* stockage refusé */ }
   api.post('/tts-kaggle/reveil').catch(() => undefined);
 };
 export const getTodaySchedule = () => api.get('/coaching/today');
