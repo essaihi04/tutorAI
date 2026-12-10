@@ -154,7 +154,7 @@ export default function ExercicesHub() {
         <section className="exo-carte mt-5 grid gap-3 lg:grid-cols-[auto_1fr_1fr]" style={{ animationDelay: '40ms' }}>
           <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
             <Anneau p={g?.pourcent} taille={92} epais={9}>
-              <div><p className="text-xl font-bold text-white">{g?.note20 != null ? pts(g.note20) : '—'}</p><p className="text-[10px] text-white/55">/ 20</p></div>
+              <div><p className="text-xl font-bold text-white">{g?.note20 != null ? pts(g.note20) : '—'}</p><p className="text-xs text-white/55">/ 20</p></div>
             </Anneau>
             <div className="text-sm text-white/75">
               <p className="font-semibold text-white">Ma note générale</p>
@@ -171,7 +171,7 @@ export default function ExercicesHub() {
                   className={`flex flex-col items-center gap-1 rounded-2xl border bg-gradient-to-br p-3 text-center transition hover:-translate-y-0.5 ${m.teinte} ${matiere === m.cle ? 'border-amber-200/70' : 'border-white/10'}`}>
                   <Anneau p={s?.pourcent} taille={58} epais={6}><span className="text-sm font-bold text-white">{s?.note20 != null ? pts(s.note20) : m.icone}</span></Anneau>
                   <span className="text-xs font-semibold text-white">{m.nom}</span>
-                  <span className="text-[11px] text-white/60">{s ? `${s.exercices_faits} / ${s.exercices_total} exercices` : ''}</span>
+                  <span className="text-xs text-white/60">{s ? `${s.exercices_faits} / ${s.exercices_total} exercices` : ''}</span>
                 </button>);
             })}
           </div>
@@ -223,7 +223,7 @@ export default function ExercicesHub() {
             const c = prog.cours[cours];
             return (
               <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white/5 p-2 text-xs text-white/80">
-                <Anneau p={c.pourcent} taille={44} epais={5}><span className="text-[11px] font-bold text-white">{c.note20 != null ? pts(c.note20) : '—'}</span></Anneau>
+                <Anneau p={c.pourcent} taille={44} epais={5}><span className="text-xs font-bold text-white">{c.note20 != null ? pts(c.note20) : '—'}</span></Anneau>
                 <span><b className="text-white">{c.titre}</b> — note du cours : {c.note20 != null ? `${pts(c.note20)} / 20` : 'pas encore'}</span>
                 <span>Cours : {c.cours_pourcent != null ? `${Math.round(c.cours_pourcent * 100)} %` : '—'}</span>
                 <span>Exercices : {c.exercices_pourcent != null ? `${Math.round(c.exercices_pourcent * 100)} %` : '—'} ({c.exercices_faits}/{c.exercices_total})</span>
@@ -251,15 +251,15 @@ export default function ExercicesHub() {
                     {f.figure
                       ? <div className="pointer-events-none mx-auto w-[86%] origin-top scale-[0.62] opacity-90 transition duration-300 group-hover:scale-[0.66] group-hover:opacity-100"><FigureCahier fig={{ ...f.figure, titre: undefined, legende: undefined }} compact /></div>
                       : <div className="grid h-full place-items-center text-5xl opacity-60">{m?.icone}</div>}
-                    <span className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold backdrop-blur ${n?.couleur || ''}`}><Barres n={n?.barres || 1} /> {n?.nom}</span>
-                    {e.statut !== 'a_faire' && <span className="absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-900" style={{ background: couleurNote(e.p) }}>{e.acquis ? '✔ Acquis' : NOM_STATUT[e.statut]}</span>}
+                    <span className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold backdrop-blur ${n?.couleur || ''}`}><Barres n={n?.barres || 1} /> {n?.nom}</span>
+                    {e.statut !== 'a_faire' && <span className="absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-semibold text-slate-900" style={{ background: couleurNote(e.p) }}>{e.acquis ? '✔ Acquis' : NOM_STATUT[e.statut]}</span>}
                   </div>
                   <div className="flex flex-1 flex-col p-3">
-                    <p className={`text-[11px] font-medium uppercase tracking-wide ${m?.texte || 'text-white/60'}`}>{m?.icone} {m?.nom} · <span className="normal-case text-white/55">{f.cours_titre}</span></p>
+                    <p className={`text-xs font-medium uppercase tracking-wide ${m?.texte || 'text-white/60'}`}>{m?.icone} {m?.nom} · <span className="normal-case text-white/55">{f.cours_titre}</span></p>
                     <p className="mt-1 line-clamp-2 font-semibold leading-snug text-white">{f.titre}</p>
                     <p className="mt-1 text-xs text-white/50">{f.duree_min ? `~${f.duree_min} min · ` : ''}{f.questions} questions · {pts(f.bareme || 0)} pts</p>
                     <div className="mt-auto pt-3">
-                      <div className="flex items-center justify-between text-[11px] text-white/60">
+                      <div className="flex items-center justify-between text-xs text-white/60">
                         <span>{e.faites} / {f.questions} questions</span>
                         <span className="font-semibold" style={{ color: couleurNote(e.p) }}>{e.note != null ? `${pts(e.note)} / ${pts(e.sur || f.bareme || 0)}` : ''}</span>
                       </div>

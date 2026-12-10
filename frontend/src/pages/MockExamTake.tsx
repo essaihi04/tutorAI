@@ -334,17 +334,17 @@ export default function MockExamTake() {
               <div className="p-3 rounded-xl bg-white/5">
                 <Clock size={18} className="mx-auto mb-1 text-white/30" />
                 <div className="text-lg font-bold">{exam.duration_minutes / 60}h</div>
-                <div className="text-[10px] text-white/30">Durée</div>
+                <div className="text-xs text-white/30">Durée</div>
               </div>
               <div className="p-3 rounded-xl bg-white/5">
                 <Award size={18} className="mx-auto mb-1 text-white/30" />
                 <div className="text-lg font-bold">{exam.total_points}</div>
-                <div className="text-[10px] text-white/30">Points</div>
+                <div className="text-xs text-white/30">Points</div>
               </div>
               <div className="p-3 rounded-xl bg-white/5">
                 <FileText size={18} className="mx-auto mb-1 text-white/30" />
                 <div className="text-lg font-bold">{flatQuestions.length}</div>
-                <div className="text-[10px] text-white/30">Questions</div>
+                <div className="text-xs text-white/30">Questions</div>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-left">
@@ -579,7 +579,7 @@ export default function MockExamTake() {
               <button
                 key={i}
                 onClick={() => setCurrentQ(i)}
-                className={`w-6 h-6 rounded-full text-[10px] font-medium transition ${
+                className={`w-6 h-6 rounded-full text-xs font-medium transition ${
                   i === currentQ
                     ? 'bg-violet-600 text-white'
                     : answers[i]?.trim()

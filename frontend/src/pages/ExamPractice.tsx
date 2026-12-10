@@ -275,7 +275,7 @@ function ModelAnswerDisplay({ content }: { content: string }) {
         <div className="bg-emerald-500/10 border border-emerald-400/30 rounded-xl px-3.5 py-3">
           <div className="flex items-center gap-1.5 mb-2">
             <span className="text-xs">🎓</span>
-            <span className="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">Explication du concept</span>
+            <span className="text-xs font-bold text-emerald-200 uppercase tracking-wider">Explication du concept</span>
           </div>
           <LatexRenderer className="text-[13px] text-white/85 leading-[1.7]">{concept}</LatexRenderer>
         </div>
@@ -284,7 +284,7 @@ function ModelAnswerDisplay({ content }: { content: string }) {
       {/* Part 2: Model answer */}
       {answer && (
         <div className="relative pl-3.5 border-l-[3px] border-violet-400/50">
-          <p className="text-[11px] font-bold text-violet-200 uppercase tracking-wider mb-1">Réponse attendue</p>
+          <p className="text-xs font-bold text-violet-200 uppercase tracking-wider mb-1">Réponse attendue</p>
           <LatexRenderer className="text-[13px] text-white/85 leading-[1.7]">{answer}</LatexRenderer>
         </div>
       )}
@@ -292,7 +292,7 @@ function ModelAnswerDisplay({ content }: { content: string }) {
       {/* If parsing failed, show raw content */}
       {!concept && !answer && (
         <div className="relative pl-3.5 border-l-[3px] border-violet-400/50">
-          <p className="text-[11px] font-bold text-violet-200 uppercase tracking-wider mb-1">Réponse modèle</p>
+          <p className="text-xs font-bold text-violet-200 uppercase tracking-wider mb-1">Réponse modèle</p>
           <LatexRenderer className="text-[13px] text-white/85 leading-[1.7]">{content}</LatexRenderer>
         </div>
       )}
@@ -402,7 +402,7 @@ function FeedbackCard({ feedback }: { feedback: string; accentText: string; acce
                 <span className="text-2xl font-black text-white tabular-nums">{displayScore}</span>
                 <span className="text-sm font-bold text-white/55">/{note.max}</span>
                 {tc.label && (
-                  <span className={`ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r ${tc.color} text-white shadow-sm`}>
+                  <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full bg-gradient-to-r ${tc.color} text-white shadow-sm`}>
                     {tc.emoji} {tc.label}
                   </span>
                 )}
@@ -431,7 +431,7 @@ function FeedbackCard({ feedback }: { feedback: string; accentText: string; acce
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <span className="text-xs">✅</span>
-                  <span className="text-[11px] font-bold text-emerald-200 uppercase tracking-wider">Acquis</span>
+                  <span className="text-xs font-bold text-emerald-200 uppercase tracking-wider">Acquis</span>
                 </div>
                 {renderBulletList(pointsReussis, 'bg-emerald-500', 'text-white/70')}
               </div>
@@ -442,7 +442,7 @@ function FeedbackCard({ feedback }: { feedback: string; accentText: string; acce
               <div>
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <span className="text-xs">📝</span>
-                  <span className="text-[11px] font-bold text-amber-200 uppercase tracking-wider">À compléter</span>
+                  <span className="text-xs font-bold text-amber-200 uppercase tracking-wider">À compléter</span>
                 </div>
                 {renderBulletList(ameliorer, 'bg-amber-500', 'text-white/70')}
               </div>
@@ -459,7 +459,7 @@ function FeedbackCard({ feedback }: { feedback: string; accentText: string; acce
             className="w-full flex items-center gap-2.5 px-4 py-3 hover:bg-violet-500/15 transition-colors"
           >
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center flex-shrink-0 shadow-sm">
-              <span className="text-white text-[11px]">📖</span>
+              <span className="text-white text-xs">📖</span>
             </div>
             <div className="flex-1 text-left min-w-0">
               <p className="text-[13px] font-bold text-violet-100">
@@ -479,7 +479,7 @@ function FeedbackCard({ feedback }: { feedback: string; accentText: string; acce
                 <div className="flex items-start gap-2 bg-blue-500 border border-blue-400/30 rounded-xl px-3 py-2.5 mt-3">
                   <span className="text-sm mt-0.5 flex-shrink-0">💡</span>
                   <div>
-                    <p className="text-[11px] font-bold text-blue-200 uppercase tracking-wider mb-0.5">Conseil</p>
+                    <p className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-0.5">Conseil</p>
                     <LatexRenderer className="text-[13px] text-blue-100 leading-relaxed">{conseil}</LatexRenderer>
                   </div>
                 </div>
@@ -839,7 +839,7 @@ export default function ExamPractice() {
                 setCurrentQ(0);
                 setResumeToast(null);
               }}
-              className="mt-2 text-[11px] font-semibold text-rose-300 hover:text-rose-200 flex items-center gap-1"
+              className="mt-2 text-xs font-semibold text-rose-300 hover:text-rose-200 flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" /> Tout réinitialiser
             </button>
@@ -864,7 +864,7 @@ export default function ExamPractice() {
               </h1>
               {!isExtractedExam && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-white/40">{evaluatedCount}/{exam.questions.length}</span>
+                  <span className="text-xs text-white/40">{evaluatedCount}/{exam.questions.length}</span>
                   <div className="w-16 bg-slate-100 rounded-full h-1">
                     <div className={`h-1 rounded-full bg-gradient-to-r ${accent.gradient} transition-all`} style={{ width: `${exam.questions.length > 0 ? Math.round((evaluatedCount / exam.questions.length) * 100) : 0}%` }} />
                   </div>
@@ -885,7 +885,7 @@ export default function ExamPractice() {
                     key={qIdx}
                     onClick={() => setCurrentQ(qIdx)}
                     title={`Q${qIdx + 1} — ${qBadge.label} (${_q.points} pts)`}
-                    className={`relative w-7 h-7 rounded-lg text-[10px] font-bold transition-all flex-shrink-0 ${
+                    className={`relative w-7 h-7 rounded-lg text-xs font-bold transition-all flex-shrink-0 ${
                       isCurrent
                         ? `ring-2 ring-offset-1 ${c === 'blue' ? 'ring-blue-400 bg-blue-600' : 'ring-emerald-400 bg-emerald-600'} text-white`
                         : feedbacks[qIdx]
@@ -906,7 +906,7 @@ export default function ExamPractice() {
               <button onClick={goPrev} disabled={currentQ === 0} className="p-1.5 rounded-lg border border-white/10 text-white/55 hover:bg-white/[.06] disabled:opacity-30 transition-colors flex-shrink-0">
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[11px] font-bold text-white/55 min-w-[40px] text-center">{currentQ + 1}/{exam.questions.length}</span>
+              <span className="text-xs font-bold text-white/55 min-w-[40px] text-center">{currentQ + 1}/{exam.questions.length}</span>
               <button onClick={goNext} disabled={currentQ >= exam.questions.length - 1} className={`p-1.5 rounded-lg text-white transition-all disabled:opacity-30 bg-gradient-to-r ${accent.gradient}`}>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -915,7 +915,7 @@ export default function ExamPractice() {
             {/* Autosave indicator */}
             {lastSavedAt && (
               <div
-                className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-[10px] font-semibold flex-shrink-0"
+                className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-xs font-semibold flex-shrink-0"
                 title={`Sauvegarde : ${timeAgo(lastSavedAt)}`}
               >
                 <Save className="w-3 h-3" />
@@ -942,13 +942,13 @@ export default function ExamPractice() {
             {/* Type badge + exercise name */}
             <div className="flex items-center gap-2 flex-wrap">
               {question.exercise && (
-                <span className="text-[11px] font-semibold text-white/55 bg-white/5 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-semibold text-white/55 bg-white/5 px-2 py-0.5 rounded-md">
                   {question.exercise}
                 </span>
               )}
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>{badge.label}</span>
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>{badge.label}</span>
               {question.part && question.part !== 'Examen' && (
-                <span className="text-[10px] text-white/40 ml-auto">
+                <span className="text-xs text-white/40 ml-auto">
                   {isExtractedExam ? question.part : currentPartData?.shortName}
                 </span>
               )}
@@ -1012,8 +1012,8 @@ export default function ExamPractice() {
           <div className="px-3 py-3 space-y-3">
             {/* Type badge */}
             <div className="flex items-center gap-2">
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>{badge.label}</span>
-              {question.exercise && <span className="text-[11px] text-white/55">{question.exercise}</span>}
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>{badge.label}</span>
+              {question.exercise && <span className="text-xs text-white/55">{question.exercise}</span>}
             </div>
 
             {/* Question */}
@@ -1063,7 +1063,7 @@ export default function ExamPractice() {
               </button>
               <div className="flex gap-1 flex-wrap justify-center max-w-[180px]">
                 {currentPartData?.allIndices.map((qIdx) => (
-                  <button key={qIdx} onClick={() => setCurrentQ(qIdx)} className={`w-6 h-6 rounded-md text-[9px] font-bold ${qIdx === currentQ ? `${accent.bg} text-white` : feedbacks[qIdx] ? 'bg-emerald-500 text-white' : answers[qIdx]?.trim() ? 'bg-amber-500/15 text-amber-200' : 'bg-white/10 text-white/55'}`}>
+                  <button key={qIdx} onClick={() => setCurrentQ(qIdx)} className={`w-6 h-6 rounded-md text-xs font-bold ${qIdx === currentQ ? `${accent.bg} text-white` : feedbacks[qIdx] ? 'bg-emerald-500 text-white' : answers[qIdx]?.trim() ? 'bg-amber-500/15 text-amber-200' : 'bg-white/10 text-white/55'}`}>
                     {qIdx + 1}
                   </button>
                 ))}
@@ -1259,7 +1259,7 @@ function ExamPracticeResults({
                     Continuer les {questionsRemaining} question{questionsRemaining > 1 ? 's' : ''} restante{questionsRemaining > 1 ? 's' : ''}
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                  <p className="text-[11px] text-center text-white/55 mt-2">
+                  <p className="text-xs text-center text-white/55 mt-2">
                     Ta mention officielle s'affichera une fois au moins la moitié de l'examen évaluée.
                   </p>
                 </div>
@@ -1317,21 +1317,21 @@ function ExamPracticeResults({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="glass rounded-2xl p-4 text-center">
             <p className="text-2xl font-black text-blue-300">{evaluatedCount}<span className="text-sm font-bold text-white/40">/{totalQuestions}</span></p>
-            <p className="text-[11px] text-white/55 mt-1 font-medium">Questions évaluées</p>
+            <p className="text-xs text-white/55 mt-1 font-medium">Questions évaluées</p>
           </div>
           <div className="glass rounded-2xl p-4 text-center">
             <p className="text-2xl font-black text-white/85">{completionPercent}%</p>
-            <p className="text-[11px] text-white/55 mt-1 font-medium">Complétion</p>
+            <p className="text-xs text-white/55 mt-1 font-medium">Complétion</p>
           </div>
           <div className="glass rounded-2xl p-4 text-center">
             <p className="text-2xl font-black text-amber-300">{answeredButNotEvaluated}</p>
-            <p className="text-[11px] text-white/55 mt-1 font-medium">À vérifier</p>
+            <p className="text-xs text-white/55 mt-1 font-medium">À vérifier</p>
           </div>
           <div className="glass rounded-2xl p-4 text-center">
             <p className={`text-2xl font-black ${hasAnyEvaluation ? mention.text : 'text-white/40'}`}>
               {hasAnyEvaluation ? mention.short : '—'}
             </p>
-            <p className="text-[11px] text-white/55 mt-1 font-medium">Mention</p>
+            <p className="text-xs text-white/55 mt-1 font-medium">Mention</p>
           </div>
         </div>
 
@@ -1427,31 +1427,31 @@ function ExamPracticeResults({
                         <div className="flex items-center justify-between mb-2 gap-3">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-xs font-black text-white/85 bg-white/5 px-2 py-1 rounded-lg">Q{qIdx + 1}</span>
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badge.bg} ${badge.text}`}>{badge.label}</span>
-                            <span className="text-[10px] text-white/40">{q.points} pt{q.points > 1 ? 's' : ''}</span>
+                            <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${badge.bg} ${badge.text}`}>{badge.label}</span>
+                            <span className="text-xs text-white/40">{q.points} pt{q.points > 1 ? 's' : ''}</span>
                           </div>
                           {fb && qTier && qScore != null ? (
                             <span className={`text-xs font-bold px-2.5 py-1 rounded-lg ${qTier.bg} ${qTier.text} flex items-center gap-1`}>
                               {qTier.emoji} {qScore.toFixed(1)}/{q.points}
                             </span>
                           ) : ans?.trim() ? (
-                            <span className="text-[10px] text-amber-300 flex items-center gap-1">
+                            <span className="text-xs text-amber-300 flex items-center gap-1">
                               <Lightbulb className="w-3 h-3" /> Non évaluée
                             </span>
                           ) : (
-                            <span className="text-[10px] text-white/40">—</span>
+                            <span className="text-xs text-white/40">—</span>
                           )}
                         </div>
                         <LatexRenderer as="p" className="text-sm text-white/70 line-clamp-2 mb-2">{q.content}</LatexRenderer>
                         {ans && (
                           <div className="bg-white/[.03] rounded-lg p-2.5 text-[12.5px] text-white/85 mb-2 border border-white/5">
-                            <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Ta réponse</span>
+                            <span className="text-xs font-bold text-white/40 uppercase tracking-wider">Ta réponse</span>
                             <p className="mt-1 whitespace-pre-line line-clamp-3">{ans}</p>
                           </div>
                         )}
                         {fb && (
                           <div className={`rounded-lg p-2.5 text-[12.5px] text-white/85 ${isKnowledge ? 'bg-blue-500/15' : 'bg-emerald-500/15'}`}>
-                            <span className={`text-[10px] font-bold uppercase tracking-wider ${isKnowledge ? 'text-blue-300' : 'text-emerald-300'}`}>Correction</span>
+                            <span className={`text-xs font-bold uppercase tracking-wider ${isKnowledge ? 'text-blue-300' : 'text-emerald-300'}`}>Correction</span>
                             <p className="mt-1 whitespace-pre-line">{fb.feedback.length > 300 ? fb.feedback.substring(0, 300) + '…' : fb.feedback}</p>
                           </div>
                         )}
@@ -1701,7 +1701,7 @@ function ExamResultsShareModal(props: ShareModalProps) {
               scoreEmoji={scoreEmoji}
             />
           </a>
-          <p className="text-[10px] text-center text-white/40 mt-2">
+          <p className="text-xs text-center text-white/40 mt-2">
             🖼 Aperçu — l'image partagée redirige vers{' '}
             <span className="font-semibold text-indigo-300">moalim.online</span>
           </p>
@@ -1744,7 +1744,7 @@ function ExamResultsShareModal(props: ShareModalProps) {
             </button>
           </div>
           {fileShareUnsupported && (
-            <p className="text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-2">
+            <p className="text-xs text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-2">
               Image téléchargée ! Ton navigateur ne supporte pas le partage de fichier — joins-la manuellement à ton post.
             </p>
           )}

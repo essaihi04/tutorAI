@@ -287,7 +287,7 @@ export default function DrawingCanvas({
         />
       </div>
 
-      <p className="text-[10px] text-slate-400 text-center">
+      <p className="text-xs text-slate-400 text-center">
         Dessinez directement sur le canvas · Utilisez les couleurs pour différencier les éléments
       </p>
     </div>

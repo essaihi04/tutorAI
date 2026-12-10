@@ -223,7 +223,7 @@ export default function AnswerInput({
               <Sparkles className="w-4 h-4 group-hover:rotate-12 group-hover:scale-110 transition-transform relative" />
               <span className="relative">{photoPreview || drawingDataUrl ? 'Analyser ma photo' : 'Vérifier ma réponse'}</span>
               {hasContent && (
-                <span className="hidden sm:inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 bg-white/20 rounded text-[10px] font-mono opacity-80 relative">
+                <span className="hidden sm:inline-flex items-center gap-1 ml-1 px-1.5 py-0.5 bg-white/20 rounded text-xs font-mono opacity-80 relative">
                   Ctrl+↵
                 </span>
               )}
@@ -436,7 +436,7 @@ export default function AnswerInput({
           
           {/* Instructions */}
           <div className="bg-blue-50 border border-blue-100 rounded-lg p-2.5 mb-4">
-            <p className="text-[11px] text-blue-700">
+            <p className="text-xs text-blue-700">
               <span className="font-semibold">Comment faire :</span> Cliquez sur un numéro du <span className="font-medium text-purple-700">Groupe 1</span>, puis cliquez sur une lettre du <span className="font-medium text-amber-700">Groupe 2</span> pour créer une paire.
             </p>
           </div>
@@ -445,7 +445,7 @@ export default function AnswerInput({
           <div className="grid grid-cols-2 gap-4 mb-4">
             {/* Left column */}
             <div className="bg-slate-50 rounded-xl p-3">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Groupe 1</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Groupe 1</p>
               <div className="space-y-2">
                 {leftItems.map((item, idx) => {
                   const num = String(idx + 1);
@@ -465,7 +465,7 @@ export default function AnswerInput({
                           : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-purple-50/50'
                       } ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                     >
-                      <span className={`w-6 h-6 rounded flex items-center justify-center text-[11px] font-bold ${
+                      <span className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold ${
                         isSelected
                           ? 'bg-purple-500 text-white'
                           : isPaired
@@ -476,7 +476,7 @@ export default function AnswerInput({
                       </span>
                       <LatexRenderer as="span" className="text-xs text-slate-700 flex-1">{item}</LatexRenderer>
                       {isPaired && (
-                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded">
+                        <span className="text-xs font-bold text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded">
                           → {isPaired.toUpperCase()}
                         </span>
                       )}
@@ -488,7 +488,7 @@ export default function AnswerInput({
             
             {/* Right column */}
             <div className="bg-slate-50 rounded-xl p-3">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Groupe 2</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Groupe 2</p>
               <div className="space-y-2">
                 {rightItems.map((item, idx) => {
                   const letter = String.fromCharCode(97 + idx);
@@ -508,7 +508,7 @@ export default function AnswerInput({
                           : 'border-slate-200 bg-white opacity-50 cursor-not-allowed'
                       }`}
                     >
-                      <span className={`w-6 h-6 rounded flex items-center justify-center text-[11px] font-bold ${
+                      <span className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold ${
                         isPaired
                           ? 'bg-emerald-500 text-white'
                           : isActive
@@ -528,7 +528,7 @@ export default function AnswerInput({
           {/* Current pairs display */}
           {Object.keys(existingPairs).length > 0 && (
             <div className="bg-slate-50 rounded-xl p-3 mb-4">
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Vos associations</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Vos associations</p>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(existingPairs)
                   .sort(([a], [b]) => parseInt(a) - parseInt(b))
@@ -544,7 +544,7 @@ export default function AnswerInput({
                     </button>
                   ))}
               </div>
-              <p className="text-[10px] text-slate-400 mt-2">Cliquez sur une paire pour la supprimer</p>
+              <p className="text-xs text-slate-400 mt-2">Cliquez sur une paire pour la supprimer</p>
             </div>
           )}
           
@@ -604,7 +604,7 @@ export default function AnswerInput({
 
         {/* Hint for current mode */}
         {inputMode !== 'text' && (
-          <span className="ml-auto text-[10px] text-slate-400 px-2 hidden sm:inline italic">
+          <span className="ml-auto text-xs text-slate-400 px-2 hidden sm:inline italic">
             {inputMode === 'draw' && '✏️ Tracez directement sur le canvas'}
             {inputMode === 'photo' && '📸 Photo manuscrite + OCR automatique'}
           </span>
@@ -616,7 +616,7 @@ export default function AnswerInput({
         <div className="border-b border-slate-100 bg-gradient-to-br from-violet-50/50 to-white px-3 py-3 space-y-2.5 max-h-[200px] overflow-y-auto">
           {MATH_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">{group.label}</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">{group.label}</p>
               <div className="flex flex-wrap gap-1">
                 {group.symbols.map((sym) => (
                   <button
@@ -648,7 +648,7 @@ export default function AnswerInput({
             className="w-full min-h-[160px] bg-white text-slate-900 border border-slate-200 rounded-xl px-4 py-3 text-[14px] leading-[1.7] resize-y focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400 disabled:bg-slate-50 disabled:text-slate-400 placeholder:text-slate-400 transition-all"
           />
           {/* Char counter + encouragement */}
-          <div className="mt-2 flex items-center justify-between gap-3 text-[11px]">
+          <div className="mt-2 flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
               {needsMath && !showMathPanel && (
                 <button
@@ -743,7 +743,7 @@ export default function AnswerInput({
                   <FileText className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="text-xs text-emerald-700 font-medium">Texte extrait de l'image</p>
-                    <p className="text-[10px] text-emerald-600 mt-0.5">Vérifiez et corrigez si nécessaire dans l'onglet "Texte"</p>
+                    <p className="text-xs text-emerald-600 mt-0.5">Vérifiez et corrigez si nécessaire dans l'onglet "Texte"</p>
                   </div>
                 </div>
               )}
@@ -785,7 +785,7 @@ export default function AnswerInput({
                   }}
                 />
               </label>
-              <p className="text-[10px] text-slate-400 mt-3">
+              <p className="text-xs text-slate-400 mt-3">
                 📝 Le texte sera automatiquement extrait et affiché pour vérification
               </p>
             </div>

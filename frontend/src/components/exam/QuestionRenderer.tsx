@@ -90,7 +90,7 @@ export default function QuestionRenderer({ question, examId, showCorrection = fa
             <div className="flex-1 text-left min-w-0">
               <p className="text-[13px] font-bold text-slate-800 truncate">{question.exercise || 'Contexte scientifique'}</p>
               {!contextOpen && (
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">Cliquer pour afficher l'énoncé</p>
+                <p className="text-xs text-slate-400 truncate mt-0.5">Cliquer pour afficher l'énoncé</p>
               )}
             </div>
             {contextOpen
@@ -309,15 +309,15 @@ export function QuestionCard({ question }: { question: Pick<QuestionData, 'index
             <span className="absolute inset-0 rounded-xl bg-indigo-400/30 animate-ping-slow pointer-events-none" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Question</p>
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Question</p>
             {question.parent_content && (
-              <LatexRenderer as="p" className="text-[11px] text-slate-400 font-medium truncate">{question.parent_content}</LatexRenderer>
+              <LatexRenderer as="p" className="text-xs text-slate-400 font-medium truncate">{question.parent_content}</LatexRenderer>
             )}
           </div>
         </div>
         {question.points > 0 && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 rounded-lg flex-shrink-0 shadow-sm shadow-amber-500/20">
-            <span className="text-[9px]">⚡</span>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 rounded-lg flex-shrink-0 shadow-sm shadow-amber-500/20">
+            <span className="text-xs">⚡</span>
             {question.points} pt{question.points > 1 ? 's' : ''}
           </span>
         )}

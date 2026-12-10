@@ -621,7 +621,7 @@ export default function DiagnosticQuiz() {
                         setCurrentQuestionIndex(0);
                       }
                     }}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all flex-shrink-0 ${
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-xs font-semibold transition-all flex-shrink-0 ${
                       isCurrent
                         ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
                         : isCompleted
@@ -642,7 +642,7 @@ export default function DiagnosticQuiz() {
 
             {/* Question counter + dots */}
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[10px] sm:text-[11px] text-white/55 flex-shrink-0">
+              <p className="text-xs sm:text-xs text-white/55 flex-shrink-0">
                 Question <span className="text-white font-semibold">{currentQuestionIndex + 1}</span>/{TOTAL_QUESTIONS}
                 <span className="hidden sm:inline"> · {answeredCount} répondues</span>
                 {preloadDone < subjects.length && (
@@ -662,7 +662,7 @@ export default function DiagnosticQuiz() {
                       key={i}
                       disabled={!isAvailable}
                       onClick={() => isAvailable && goToQuestion(i)}
-                      className={`w-6 h-6 rounded text-[10px] font-bold transition-all ${
+                      className={`w-6 h-6 rounded text-xs font-bold transition-all ${
                         i === currentQuestionIndex
                           ? 'bg-blue-600 text-white shadow-md scale-110'
                           : isAnswered
@@ -718,21 +718,21 @@ export default function DiagnosticQuiz() {
                     {/* Provenance + meta badges row */}
                     <div className="flex flex-wrap items-center gap-1 mb-1.5">
                       {currentSubject && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/[.06] border border-white/10 text-[9px] sm:text-[10px] font-semibold text-white/80">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-white/[.06] border border-white/10 text-xs sm:text-xs font-semibold text-white/80">
                           <span>{subjectIcon(currentSubject.icon)}</span>
                           <span className="hidden sm:inline">{currentSubject.name_fr}</span>
                         </span>
                       )}
                       {currentQ.bac_year && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-[9px] sm:text-[10px] font-bold text-indigo-200">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-xs sm:text-xs font-bold text-indigo-200">
                           <BookOpen className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                           BAC {currentQ.bac_year}
                         </span>
                       )}
-                      <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-full border uppercase tracking-wide ${difficultyBadge(currentQ.difficulty)}`}>
+                      <span className={`text-xs sm:text-xs font-bold px-1.5 py-0.5 rounded-full border uppercase tracking-wide ${difficultyBadge(currentQ.difficulty)}`}>
                         {currentQ.difficulty}
                       </span>
-                      <span className="text-[9px] sm:text-[10px] font-semibold text-white/65 bg-white/[.04] border border-white/10 px-1.5 py-0.5 rounded-full">
+                      <span className="text-xs sm:text-xs font-semibold text-white/65 bg-white/[.04] border border-white/10 px-1.5 py-0.5 rounded-full">
                         {currentQ.type === 'vrai_faux' ? 'V/F' : currentQ.type === 'association' ? 'Assoc' : 'QCM'}
                       </span>
                     </div>
@@ -788,7 +788,7 @@ export default function DiagnosticQuiz() {
                               : 'border-white/10 hover:border-blue-400/50 hover:bg-white/[.06]'
                           }`}
                         >
-                          <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md flex items-center justify-center text-[11px] sm:text-xs font-black flex-shrink-0 transition-all ${
+                          <span className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md flex items-center justify-center text-xs sm:text-xs font-black flex-shrink-0 transition-all ${
                             isSelected ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm' : 'bg-white/5 text-white/70'
                           }`}>
                             {letter}
@@ -802,7 +802,7 @@ export default function DiagnosticQuiz() {
                     })}
                     <button
                       onClick={() => setAnswerAt(currentQuestionIndex, 'X')}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg border-2 transition-all flex items-center gap-2 text-[10px] sm:text-[11px] ${
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg border-2 transition-all flex items-center gap-2 text-xs sm:text-xs ${
                         currentAns === 'X'
                           ? 'border-slate-500 bg-white/5 text-white/85'
                           : 'border-dashed border-white/15 hover:border-white/25 text-white/55 hover:text-white/80 hover:bg-white/[.03]'
@@ -830,7 +830,7 @@ export default function DiagnosticQuiz() {
             </button>
 
             <div className="text-center">
-              <div className="text-[9px] sm:text-[10px] text-white/55 leading-none">Progression</div>
+              <div className="text-xs sm:text-xs text-white/55 leading-none">Progression</div>
               <div className="font-bold text-white text-xs sm:text-sm leading-tight">
                 {answeredCount}/{TOTAL_QUESTIONS}
               </div>

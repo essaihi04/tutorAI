@@ -90,7 +90,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({ month, setMonth, sessionsBy
       {/* Weekday row */}
       <div className="grid grid-cols-7 border-b border-white/5">
         {FRENCH_WEEKDAYS_SHORT.map((d) => (
-          <div key={d} className="py-1.5 text-center text-[10px] font-bold text-white/40 uppercase">
+          <div key={d} className="py-1.5 text-center text-xs font-bold text-white/40 uppercase">
             {d.charAt(0)}
           </div>
         ))}
@@ -160,7 +160,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({ month, setMonth, sessionsBy
                     );
                   })}
                   {totalSessions > 3 && (
-                    <span className="text-[7px] font-bold text-white/40">+</span>
+                    <span className="text-xs font-bold text-white/40">+</span>
                   )}
                 </div>
               )}
@@ -231,7 +231,7 @@ const DayDetailModal: React.FC<DayDetailModalProps> = ({
                 {weekday.slice(0, 3)}
               </p>
               <p className="text-4xl font-black leading-none mt-1">{dayNum}</p>
-              <p className="text-[10px] font-semibold text-blue-100 mt-1">
+              <p className="text-xs font-semibold text-blue-100 mt-1">
                 {monthName.slice(0, 4).toUpperCase()}
               </p>
             </div>
@@ -287,7 +287,7 @@ const DayDetailModal: React.FC<DayDetailModalProps> = ({
                         {name}
                       </span>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${sessionTypeColor(
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${sessionTypeColor(
                           s.session_type || 'cours'
                         )}`}
                       >
@@ -538,7 +538,7 @@ export default function StudyPlan() {
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="text-base font-bold text-white font-brand truncate">Mon Programme</h1>
-            <p className="text-[10px] text-white/50">Sciences Physiques BIOF — BAC {BAC_YEAR}</p>
+            <p className="text-xs text-white/50">Sciences Physiques BIOF — BAC {BAC_YEAR}</p>
           </div>
           <button
             onClick={() => setShowRegenerateDialog(true)}
@@ -558,11 +558,11 @@ export default function StudyPlan() {
             <div className="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-2.5 text-white shadow-sm">
               <div className="flex items-center gap-1 mb-0.5">
                 <BookOpen className="w-3 h-3 opacity-80" />
-                <span className="text-[9px] font-bold uppercase tracking-wider opacity-90">Sessions</span>
+                <span className="text-xs font-bold uppercase tracking-wider opacity-90">Sessions</span>
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-lg font-black leading-none">{plan.completed_sessions || 0}</span>
-                <span className="text-[11px] font-bold opacity-70">/{plan.total_sessions || 0}</span>
+                <span className="text-xs font-bold opacity-70">/{plan.total_sessions || 0}</span>
               </div>
             </div>
 
@@ -570,13 +570,13 @@ export default function StudyPlan() {
             <div className="bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl p-2.5 text-white shadow-sm">
               <div className="flex items-center gap-1 mb-0.5">
                 <Timer className="w-3 h-3 opacity-80" />
-                <span className="text-[9px] font-bold uppercase tracking-wider opacity-90">Heures</span>
+                <span className="text-xs font-bold uppercase tracking-wider opacity-90">Heures</span>
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-lg font-black leading-none">
                   {Math.round(((allSessionsData?.completed_duration_minutes || 0)) / 60)}
                 </span>
-                <span className="text-[11px] font-bold opacity-70">
+                <span className="text-xs font-bold opacity-70">
                   /{Math.round((allSessionsData?.total_duration_minutes || 0) / 60)}h
                 </span>
               </div>
@@ -586,11 +586,11 @@ export default function StudyPlan() {
             <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl p-2.5 text-white shadow-sm">
               <div className="flex items-center gap-1 mb-0.5">
                 <TrendingUp className="w-3 h-3 opacity-80" />
-                <span className="text-[9px] font-bold uppercase tracking-wider opacity-90">Progression</span>
+                <span className="text-xs font-bold uppercase tracking-wider opacity-90">Progression</span>
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-lg font-black leading-none">{Math.round(overallProgress)}</span>
-                <span className="text-[11px] font-bold opacity-70">%</span>
+                <span className="text-xs font-bold opacity-70">%</span>
               </div>
             </div>
 
@@ -598,11 +598,11 @@ export default function StudyPlan() {
             <div className="bg-gradient-to-br from-rose-500 to-red-600 rounded-xl p-2.5 text-white shadow-sm">
               <div className="flex items-center gap-1 mb-0.5">
                 <Target className="w-3 h-3 opacity-80" />
-                <span className="text-[9px] font-bold uppercase tracking-wider opacity-90">BAC {BAC_YEAR}</span>
+                <span className="text-xs font-bold uppercase tracking-wider opacity-90">BAC {BAC_YEAR}</span>
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-lg font-black leading-none">{countdown?.days_remaining || 0}</span>
-                <span className="text-[11px] font-bold opacity-70">jours</span>
+                <span className="text-xs font-bold opacity-70">jours</span>
               </div>
             </div>
           </div>
@@ -630,11 +630,11 @@ export default function StudyPlan() {
           />
 
           {/* Legend */}
-          <div className="glass rounded-xl p-2.5 text-[10px] text-white/55 space-y-1.5">
+          <div className="glass rounded-xl p-2.5 text-xs text-white/55 space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 text-white text-[9px] font-bold flex items-center justify-center shadow-lg shadow-indigo-500/30">J</span>
+              <span className="w-4 h-4 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 text-white text-xs font-bold flex items-center justify-center shadow-lg shadow-indigo-500/30">J</span>
               <span>Aujourd'hui</span>
-              <span className="w-4 h-4 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white text-[9px] font-bold flex items-center justify-center ml-auto shadow-lg shadow-rose-500/30">B</span>
+              <span className="w-4 h-4 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white text-xs font-bold flex items-center justify-center ml-auto shadow-lg shadow-rose-500/30">B</span>
               <span>BAC</span>
             </div>
             <div className="flex items-center gap-2">
@@ -657,13 +657,13 @@ export default function StudyPlan() {
               <CalendarDays className="w-4 h-4 text-indigo-300" />
               Aujourd'hui
               {todaySessions.length > 0 && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
                   {todayCompleted}/{todaySessions.length}
                 </span>
               )}
             </h2>
             {todayTotalMin > 0 && (
-              <span className="text-[10px] font-semibold text-white/50">
+              <span className="text-xs font-semibold text-white/50">
                 ~{Math.round(todayTotalMin / 60 * 10) / 10}h prévues
               </span>
             )}
@@ -696,7 +696,7 @@ export default function StudyPlan() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 mb-1">
                           <span
-                            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border"
+                            className="text-xs font-bold px-1.5 py-0.5 rounded-full border"
                             style={{
                               background: `hsl(${hue}, 70%, 50%, 0.15)`,
                               color: `hsl(${hue}, 80%, 75%)`,
@@ -705,18 +705,18 @@ export default function StudyPlan() {
                           >
                             {name}
                           </span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 ${sessionTypeColor(session.session_type || 'cours')}`}>
+                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 ${sessionTypeColor(session.session_type || 'cours')}`}>
                             {sessionTypeIcon(session.session_type || 'cours')}
                             {sessionTypeLabel(session.session_type || 'cours')}
                           </span>
                           {session.priority === 'high' && (
-                            <span className="text-[9px] font-bold text-rose-300">⚡</span>
+                            <span className="text-xs font-bold text-rose-300">⚡</span>
                           )}
                         </div>
                         <p className={`text-sm font-bold text-white truncate ${isDone ? 'line-through opacity-50' : ''}`}>
                           Ch.{session.chapters?.chapter_number} — {session.chapters?.title_fr || 'Chapitre'}
                         </p>
-                        <div className="flex items-center gap-2 mt-0.5 text-[10px] text-white/50">
+                        <div className="flex items-center gap-2 mt-0.5 text-xs text-white/50">
                           <span className="flex items-center gap-0.5">
                             <Clock className="w-2.5 h-2.5" /> {session.scheduled_time}
                           </span>
@@ -727,11 +727,11 @@ export default function StudyPlan() {
                       {/* Actions */}
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isDone ? (
-                          <span className="flex items-center gap-1 text-emerald-300 font-bold text-[10px] bg-emerald-500/15 border border-emerald-400/30 px-2 py-1.5 rounded-lg">
+                          <span className="flex items-center gap-1 text-emerald-300 font-bold text-xs bg-emerald-500/15 border border-emerald-400/30 px-2 py-1.5 rounded-lg">
                             <CheckCircle className="w-3.5 h-3.5" /> Fait
                           </span>
                         ) : !session.is_unlocked ? (
-                          <span className="flex items-center gap-1 text-amber-300 font-bold text-[10px] bg-amber-500/15 border border-amber-400/30 px-2 py-1.5 rounded-lg">
+                          <span className="flex items-center gap-1 text-amber-300 font-bold text-xs bg-amber-500/15 border border-amber-400/30 px-2 py-1.5 rounded-lg">
                             🔒 Verrouillé
                           </span>
                         ) : (
@@ -739,7 +739,7 @@ export default function StudyPlan() {
                             <button
                               onClick={() => startCoachingSession(session.chapter_id)}
                               disabled={!canStart}
-                              className={`px-2.5 py-1.5 text-[10px] font-bold rounded-lg flex items-center gap-1 transition-all ${
+                              className={`px-2.5 py-1.5 text-xs font-bold rounded-lg flex items-center gap-1 transition-all ${
                                 canStart
                                   ? 'bg-gradient-to-r from-indigo-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50'
                                   : 'bg-white/5 text-white/30 cursor-not-allowed'
@@ -769,7 +769,7 @@ export default function StudyPlan() {
             )}
 
             {todaySessions.some((session: any) => !session.is_unlocked && session.status !== 'completed') && (
-              <div className="bg-amber-500/10 border border-amber-400/30 rounded-lg p-2.5 text-[10px] text-amber-200 font-medium">
+              <div className="bg-amber-500/10 border border-amber-400/30 rounded-lg p-2.5 text-xs text-amber-200 font-medium">
                 🔒 Termine la session précédente pour débloquer les suivantes.
               </div>
             )}
