@@ -18,6 +18,7 @@ import ChoixDuParcours from './revision/ChoixDuParcours';
 import { deckDuParcours, ficheDe, type FicheRevision, type Parcours } from './revision/fiches';
 import ResumeACompleter from './revision/ResumeACompleter';
 import { taireTout } from './voixUnique';
+import ManipDuLabo from './ManipDuLabo';
 
 /**
  * Les questions posées à l'élève sur chaque diapositive sont suspendues pour
@@ -617,6 +618,10 @@ function LecteurCours({
             enonce={enonceExamen}
           />
           </FigureSure>
+        )}
+        {/* la manip du labo : annoncée sur une seule diapositive, à la fin de l'explication (cours complet et révision) */}
+        {started && mode === 'concentration' && !memoire.ecran && (
+          <ManipDuLabo cours={deck.stable_id || deck.id} diapo={current.slide.id} />
         )}
         {/* le clavier scientifique flottant, à droite (diapositives, cahier, retrouver, exercices, rappels) */}
         {started && mode === 'concentration' && <ClavierFlottant droite={tuteur3D ? COLONNE_TUTEUR : 0} bas={memoire.ecran ? 16 : 76} />}

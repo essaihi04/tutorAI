@@ -8,6 +8,10 @@
 type Inscrit = { el: HTMLMediaElement; coupe?: () => void };
 const inscrits = new Set<Inscrit>();
 
+/** Prévenu chaque fois qu'une voix inscrite arrive à sa fin (10/12/2026 : l'annonce de la manip du labo). */
+const fins = new Set<() => void>();
+export function surFinDeVoix(f: () => void): () => void { fins.add(f); return () => { fins.delete(f); }; }
+
 /** Inscrit un lecteur ; rend la fonction qui le désinscrit. */
 export function inscrireVoix(el: HTMLMediaElement, coupe?: () => void): () => void {
   const moi: Inscrit = { el, coupe };
@@ -18,9 +22,11 @@ export function inscrireVoix(el: HTMLMediaElement, coupe?: () => void): () => vo
       autre.coupe?.();
     }
   };
+  const surFin = () => { for (const f of fins) f(); };
   el.addEventListener('play', surPlay);
+  el.addEventListener('ended', surFin);
   inscrits.add(moi);
-  return () => { el.removeEventListener('play', surPlay); inscrits.delete(moi); };
+  return () => { el.removeEventListener('play', surPlay); el.removeEventListener('ended', surFin); inscrits.delete(moi); };
 }
 
 /** Fait taire tous les lecteurs inscrits (un écran se ferme, le cours s'arrête). */
