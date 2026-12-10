@@ -55,6 +55,7 @@ def lire_bilans(admin: bool = Depends(_verify_admin_token)):
     demandes = {str(d["created_user_id"]): d
                 for d in (sb.table("registration_requests").select("*").execute().data or []) if d.get("created_user_id")}
     envois = bilan_parents.derniers_envois()
+    aujourdhui = bilan_parents.ml.jour_local(maintenant)
     eleves = []
     for s in comptes:
         sid = str(s["id"])
@@ -68,6 +69,8 @@ def lire_bilans(admin: bool = Depends(_verify_admin_token)):
         eleves.append({
             "student_id": sid, "request_id": d.get("id"), "origine": "demande" if d else "manuel",
             "prenom": prenom, "nom": nom, "phone": d.get("phone") or "",
+            # élève d'une promotion passée : mis de côté dans l'onglet, jamais compté dans « à alerter »
+            "ancien": bilan_parents.est_ancien(s.get("created_at"), b["dernier_jour"], aujourdhui),
             "parent_phone": s.get("parent_phone") or d.get("parent_phone") or "",
             # un envoi noté avant le 10/12/2026 l'était sous l'identifiant de la demande
             "semaine": b, "envois": {**envois.get(str(d.get("id") or ""), {}), **envois.get(sid, {})},
@@ -76,11 +79,13 @@ def lire_bilans(admin: bool = Depends(_verify_admin_token)):
                 "absence": {l: bilan_parents.message_absence(prenom, b, l) for l in ("fr", "ar")},
             },
         })
-    eleves.sort(key=lambda e: (not e["semaine"]["alerte"], not e["semaine"]["a_commence"],
+    eleves.sort(key=lambda e: (e["ancien"], not e["semaine"]["alerte"], not e["semaine"]["a_commence"],
                                -(e["semaine"]["absence_jours"] or 0), e["prenom"]))
     return {"eleves": eleves, "seuil_absence": bilan_parents.SEUIL_ABSENCE,
-            "sans_parent": sum(1 for e in eleves if not e["parent_phone"]),
-            "a_alerter": sum(1 for e in eleves if e["semaine"]["alerte"])}
+            "debut_annee": bilan_parents.debut_annee(aujourdhui).isoformat(),
+            "anciens": sum(1 for e in eleves if e["ancien"]),
+            "sans_parent": sum(1 for e in eleves if not e["ancien"] and not e["parent_phone"]),
+            "a_alerter": sum(1 for e in eleves if not e["ancien"] and e["semaine"]["alerte"])}
 
 
 def _compte(sb, student_id: str) -> dict:

@@ -58,7 +58,7 @@ export default function AdminParents() {
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState('');
   const [langue, setLangue] = useState<LangueMessage>('fr');
-  const [filtre, setFiltre] = useState<'tous' | 'alerte' | 'sans'>('tous');
+  const [filtre, setFiltre] = useState<'tous' | 'alerte' | 'sans' | 'anciens'>('tous');
   const [apercu, setApercu] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
@@ -79,10 +79,14 @@ export default function AdminParents() {
     catch (err: any) { setErreur(messageErreur(err, "L'envoi n'a pas pu être noté")); }
   };
 
-  const eleves = useMemo(() => (data?.eleves || []).filter(e =>
-    filtre === 'tous' || (filtre === 'alerte' ? e.semaine.alerte : !e.parent_phone)), [data, filtre]);
-  const sansParent = (data?.eleves || []).filter(e => !e.parent_phone).length;
-  const aAlerter = (data?.eleves || []).filter(e => e.semaine.alerte).length;
+  // Les élèves de cette année d'un côté, ceux des promotions passées de l'autre (compte créé avant le 1er juillet,
+  // aucun travail depuis) : on n'écrit pas aux parents d'un élève qui a déjà passé son bac.
+  const actuels = useMemo(() => (data?.eleves || []).filter(e => !e.ancien), [data]);
+  const anciens = useMemo(() => (data?.eleves || []).filter(e => e.ancien), [data]);
+  const eleves = useMemo(() => (filtre === 'anciens' ? anciens : actuels.filter(e =>
+    filtre === 'tous' || (filtre === 'alerte' ? e.semaine.alerte : !e.parent_phone))), [actuels, anciens, filtre]);
+  const sansParent = actuels.filter(e => !e.parent_phone).length;
+  const aAlerter = actuels.filter(e => e.semaine.alerte).length;
 
   const Bouton = ({ e, type }: { e: EleveParent; type: TypeMessageParent }) => {
     const fait = e.envois[type];
@@ -131,9 +135,10 @@ export default function AdminParents() {
 
       <div className="flex flex-wrap gap-2 text-sm">
         {([
-          ['tous', `Tous les élèves (${data?.eleves.length ?? 0})`],
+          ['tous', `Élèves de cette année (${actuels.length})`],
           ['alerte', `À alerter (${aAlerter})`],
           ['sans', `Sans numéro de parent (${sansParent})`],
+          ['anciens', `Anciens élèves (${anciens.length})`],
         ] as const).map(([cle, libelle]) => (
           <button key={cle} type="button" onClick={() => setFiltre(cle)} className={`rounded-full px-3 py-1.5 font-semibold ${filtre === cle ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 border border-gray-200'}`}>
             {libelle}
@@ -200,7 +205,7 @@ export default function AdminParents() {
               );
             })}
             {!eleves.length && (
-              <tr><td colSpan={5} className="px-4 py-10 text-center text-gray-400">{chargement ? 'Lecture…' : 'Aucun élève dans cette liste.'}</td></tr>
+              <tr><td colSpan={5} className="px-4 py-10 text-center text-gray-400">{chargement ? 'Lecture…' : filtre === 'tous' ? "Aucun élève de cette année n'a encore de compte." : 'Aucun élève dans cette liste.'}</td></tr>
             )}
           </tbody>
         </table>

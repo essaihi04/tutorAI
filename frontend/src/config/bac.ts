@@ -18,3 +18,10 @@ export const BAC_DATE_OFFICIELLE = false;
 /** Jours restants avant la première épreuve (0 une fois l'examen commencé). */
 export const joursAvantBac = (maintenant = Date.now()) =>
   Math.max(0, Math.ceil((BAC_DATE.getTime() - maintenant) / 86_400_000));
+/**
+ * Début de l'année pour l'admin : le 1er juillet qui suit le bac précédent. Une demande d'inscription ou un compte
+ * d'avant cette date appartient à la promotion passée (10 décembre 2026 : les 110 demandes de mai 2026 cachaient
+ * les 38 demandes de la promotion 2027).
+ */
+export const DEBUT_ANNEE = new Date(`${BAC_YEAR - 1}-07-01T00:00:00`);
+export const deCetteAnnee = (iso?: string | null) => !!iso && new Date(iso) >= DEBUT_ANNEE;

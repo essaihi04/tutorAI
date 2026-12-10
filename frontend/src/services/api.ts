@@ -696,12 +696,12 @@ export type TypeMessageParent = 'bilan' | 'absence';
 export type LangueMessage = 'fr' | 'ar';
 export interface EleveParent {
   student_id: string; request_id: string | null; origine: 'demande' | 'manuel'; prenom: string; nom: string;
-  phone: string; parent_phone: string;
+  phone: string; parent_phone: string; ancien: boolean;
   semaine: SemaineEleve;
   envois: Partial<Record<TypeMessageParent, string>>;
   messages: Record<TypeMessageParent, Record<LangueMessage, string>>;
 }
-export interface BilansParents { eleves: EleveParent[]; seuil_absence: number; sans_parent: number; a_alerter: number }
+export interface BilansParents { eleves: EleveParent[]; seuil_absence: number; sans_parent: number; a_alerter: number; anciens: number; debut_annee: string }
 export const getBilansParents = () => adminApi.get<BilansParents>('/parents/bilans');
 export const noterEnvoiParent = (studentId: string, type: TypeMessageParent) =>
   adminApi.post('/parents/envois', { student_id: studentId, type });
