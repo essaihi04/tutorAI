@@ -3480,6 +3480,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               question={dernierEchange?.question ?? ''}
               parVoix={Boolean(dernierEchange?.question) && dernierEchange?.question === derniereTranscription}
               enCours={isProcessing}
+              eleveParle={isRecording}
             />
           )}
           {/* Un seul professeur, monté en permanence (il vole au-dessus de la page via un portail) : le monter

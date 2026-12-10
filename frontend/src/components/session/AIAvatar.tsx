@@ -126,7 +126,11 @@ function reachPosition(point: Point, writing: boolean, rigModele: ProfessorRig, 
   if (colonneStricte) {
     // ses boutons (micro, discussion, plein écran) sont au pied de la colonne : il s'arrête au-dessus
     const pied = window.innerHeight - hauteur() - (echelleTuteur() < 1 ? 100 : 60);
-    return clampFlight(window.innerWidth - WIDTH - 8, Math.min(point.y - right.y + reach * 0.16, pied));
+    // (10/12/2026, l'utilisateur : « parfois le tuteur masque l'écriture ») ses phrases sont écrites en haut de sa colonne
+    // (ParolesDuTuteur) : pour montrer une ligne du haut du tableau il montait dessus. Il s'arrête sous ce texte.
+    const paroles = document.querySelector('[data-paroles-tuteur]')?.getBoundingClientRect();
+    const sousLeTexte = paroles ? paroles.bottom + 4 : -Infinity;
+    return clampFlight(window.innerWidth - WIDTH - 8, Math.min(Math.max(point.y - right.y + reach * 0.16, sousLeTexte), pied));
   }
   if (colonne && !writing) return clampFlight(window.innerWidth - WIDTH - 8, point.y - right.y + reach * 0.16);
   if (avoid && !writing) {
