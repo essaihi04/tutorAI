@@ -50,6 +50,8 @@ const NOM_STATUT: Record<Statut, string> = { a_faire: 'À faire', en_cours: 'En 
 const PAGE = 12;
 const CLE_FILTRES = 'moalim:exercices:filtres';
 
+/** Une note du correcteur, lue par l'élève : sans « l'élève … » en tête (anciennes notes), première lettre en capitale. */
+const lisible = (t: string) => { const u = t.trim().replace(/^l[’']élève\s+/i, ''); return u.charAt(0).toUpperCase() + u.slice(1); };
 const couleurNote = (p: number | null | undefined) => p == null ? '#94a3b8' : p >= 0.75 ? '#10b981' : p >= 0.5 ? '#f59e0b' : '#f43f5e';
 
 /** Anneau de progression, rempli en douceur à l'apparition. */
@@ -189,7 +191,7 @@ export default function ExercicesHub() {
                 : <p className="text-white/45">Rien à signaler pour l’instant.</p>}
               {!!prog?.pertes_frequentes?.length && (<>
                 <p className="mb-1 mt-2 font-semibold text-amber-200">Où je perds des points</p>
-                {prog.pertes_frequentes.slice(0, 3).map(x => <p key={x.perte} className="line-clamp-1">• {x.perte}{x.fois > 1 ? ` (×${x.fois})` : ''}</p>)}
+                {prog.pertes_frequentes.slice(0, 3).map(x => <p key={x.perte} className="line-clamp-2" title={x.perte}>• {lisible(x.perte)}{x.fois > 1 ? ` (×${x.fois})` : ''}</p>)}
               </>)}
             </div>
           </div>

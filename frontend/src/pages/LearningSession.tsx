@@ -575,7 +575,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     : activeMode === 'examen' ? 'Examen'
     : activeMode === 'exercice' ? 'Exercices'
     : activeMode === 'question' ? 'Tes questions'
-    : (lessonInfo?.title_fr || 'Cours');
+    // un cours au tableau porte SON titre : la leçon de la base s'appelle encore « Laboratoire guidé — … »
+    : (courseDeck?.title || lessonInfo?.title_fr || 'Cours');
   const sousTitreSession =
     parenthese ? `Rappel de ${parenthese.niveau} — on revient au cours juste après`
     : activeMode === 'examen' ? 'Conditions réelles — chrono et note sur 20'
@@ -3443,7 +3444,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
                   onClick={() => { setContextSuggestions([]); handleQuickSend(sug.prompt); }}
                   disabled={!connected || isProcessing}
                   title={sug.prompt}
-                  className="shrink-0 max-w-[260px] truncate h-8 court:h-7 px-3 rounded-full text-xs text-white/90 bg-[#13283a]/90 border border-cyan-400/25 hover:bg-cyan-500/15 disabled:opacity-40 transition"
+                  className="shrink-0 max-w-[340px] court:max-w-[260px] truncate h-8 court:h-7 px-3 rounded-full text-xs text-white/90 bg-[#13283a]/90 border border-cyan-400/25 hover:bg-cyan-500/15 disabled:opacity-40 transition"
                 >
                   {sug.icon} {sug.label}
                 </button>

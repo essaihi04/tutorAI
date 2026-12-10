@@ -40,7 +40,7 @@ export default function Dashboard() {
   return (
     <MoalimShell>
       <StudentNavigation active="today" />
-      <main data-suivi="accueil" className="mx-auto flex max-w-5xl flex-col gap-4 px-3 pb-24 pt-3 sm:px-5 md:pb-6">
+      <main data-suivi="accueil" className="mx-auto flex max-w-5xl flex-col gap-4 px-3 pb-24 court:pb-14 pt-3 court:pt-2 sm:px-5 md:pb-6">
         {/* 1. Mon parcours : la route du bac (« Où j'en suis » est dans son détail), et à côté ce qu'il faut faire */}
         <section data-suivi="maintenant" className="grid items-start gap-3 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] [@media(max-height:480px)]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           {/* à gauche : la route, et juste dessous les rappels dus (ils occupent l'espace laissé sous la route) */}

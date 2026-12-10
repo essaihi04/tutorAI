@@ -33,8 +33,8 @@ export default function StudentNavigation({ active }: { active: StudentNavKey })
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#070718]/88 backdrop-blur-2xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header className="sticky court:static top-0 z-40 border-b border-white/[0.07] bg-[#070718]/88 backdrop-blur-2xl">
+      <div className="mx-auto flex h-16 court:h-11 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <button onClick={() => navigate('/dashboard')} className="shrink-0" aria-label="Retour à l'accueil">
           <MoalimLogo size="sm" />
         </button>
