@@ -15,6 +15,7 @@ export default function BanniereRappels() {
   const [a, setA] = useState<Accueil | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [reglage, setReglage] = useState(false);
+  const [liste, setListe] = useState(false);
 
   const charger = useCallback(() => { lireAccueil().then(setA).catch(() => setA(null)); }, []);
   useEffect(() => {
@@ -31,45 +32,73 @@ export default function BanniereRappels() {
     charger();
   };
 
-  const premiereMatiere = a ? Object.entries(a.dus).sort((x, y) => y[1] - x[1])[0]?.[0] : undefined;
+
+  const minutes = (n: number) => Math.max(1, Math.ceil(n * 0.7));
+  const groupes = a ? Object.keys(a.dus).sort((x, y) => a.dus[y] - a.dus[x]).map(m => ({
+    matiere: m, lignes: (a.liste || []).filter(l => l.matiere === m),
+  })).filter(g => g.lignes.length) : [];
+  const retard = (j: number) => (j <= 0 ? 'pour aujourd’hui' : j === 1 ? 'depuis hier' : `depuis ${j} jours`);
 
   return (
     <>
-      {a && a.badge > 0 && (a.notification?.niveau === 'banniere' ? (
-        <section className="relative overflow-hidden rounded-[22px] border border-amber-300/25 bg-gradient-to-r from-amber-500/15 via-amber-400/10 to-transparent p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="relative text-2xl">🔁<span className="absolute -right-2 -top-1 rounded-full bg-amber-400 px-1.5 text-[11px] font-black text-slate-950">{a.badge}</span></span>
-            <div className="mr-auto min-w-0">
-              <p className="text-base font-bold text-white">{a.notification.texte.charAt(0).toUpperCase() + a.notification.texte.slice(1)}</p>
-              <p className="text-xs text-white/55">Ce que tu retrouves aujourd’hui, tu le gardes pour le bac.</p>
-            </div>
-            <button type="button" onClick={() => ouvrir(a.notification!.matiere)}
-              className="rounded-full bg-amber-300 px-5 py-2.5 text-sm font-black text-slate-950 shadow-lg hover:bg-amber-200">
-              Commencer
-            </button>
-            <button type="button" onClick={() => setReglage(r => !r)} title="Changer l’heure ou couper les rappels"
-              className="rounded-full px-2 py-1 text-xs text-white/45 hover:text-white/80">⏰ {a.heure} h</button>
-          </div>
-          {reglage && <Reglage a={a} onChoix={regler} />}
-        </section>
-      ) : premiereMatiere && (
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => ouvrir(premiereMatiere)}
-            className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-300/20">
-            🔁 {a.badge} rappel{a.badge > 1 ? 's' : ''} · {Math.max(1, Math.ceil(a.badge * 0.7))} min
+      {/* Une seule entrée (10/12/2026) : le nombre de rappels d'aujourd'hui ; un clic déroule la liste, notion par notion. */}
+      {a && a.badge > 0 && (
+        <div data-rappels="entree" className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setListe(true)} aria-haspopup="dialog"
+            className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-3.5 py-2 text-[15px] font-bold text-amber-100 hover:bg-amber-300/20 court:py-1.5 court:text-[13px]">
+            🔁 {a.badge} rappel{a.badge > 1 ? 's' : ''} aujourd’hui · {minutes(a.badge)} min <span aria-hidden className="text-amber-200/70">▾</span>
           </button>
-          <button type="button" onClick={() => setReglage(r => !r)} className="text-xs text-white/35 hover:text-white/70">
+          <button type="button" onClick={() => setReglage(r => !r)} title="Changer l’heure ou couper les rappels" className="text-[13px] text-white/45 hover:text-white/80">
             {a.preferences.coupees ? '🔕 coupés' : `⏰ ${a.heure} h`}
           </button>
           {reglage && <Reglage a={a} onChoix={regler} />}
         </div>
-      ))}
+      )}
+
+      {liste && a && !ouvert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-label="Mes rappels d’aujourd’hui"
+          onClick={e => { if (e.target === e.currentTarget) setListe(false); }}>
+          <div data-rappels="liste" className="flex max-h-[min(88vh,720px)] w-full max-w-2xl flex-col rounded-2xl border border-white/15 bg-[#14201a] text-white court:max-h-[96vh]">
+            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 court:py-2">
+              <div className="mr-auto min-w-0">
+                <h2 className="text-lg font-black court:text-base">🔁 Mes rappels d’aujourd’hui</h2>
+                <p className="text-[13px] text-white/55 court:hidden">Une question par notion, sans le cours. Ce que tu retrouves aujourd’hui, tu le gardes pour le bac.</p>
+              </div>
+              <button type="button" onClick={() => setListe(false)} aria-label="Fermer" className="rounded-full px-3 py-1 text-[15px] text-white/60 hover:text-white">Plus tard ✕</button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 court:py-2">
+              {groupes.map(g => (
+                <section key={g.matiere} className="mb-4 last:mb-0">
+                  <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center gap-2 bg-[#14201a] px-1 py-1.5">
+                    <h3 className="mr-auto text-[15px] font-bold text-amber-100">{g.lignes[0].nom_matiere} · {g.lignes.length} rappel{g.lignes.length > 1 ? 's' : ''}</h3>
+                    <button type="button" onClick={() => ouvrir(g.matiere)}
+                      className="rounded-full bg-amber-300 px-4 py-1.5 text-[15px] font-black text-slate-950 hover:bg-amber-200 court:text-[13px]">
+                      Commencer · {minutes(g.lignes.length)} min
+                    </button>
+                  </div>
+                  <ul className="flex flex-col gap-1.5">
+                    {g.lignes.map(l => (
+                      <li key={`${l.cours_id}:${l.competence_id}`} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
+                        <p className="text-[15px] font-semibold leading-snug text-white">{l.competence}</p>
+                        <p className="mt-0.5 text-[13px] text-white/55">{l.cours_titre} · <span className={l.jours_de_retard > 3 ? 'text-rose-200/90' : ''}>à revoir {retard(l.jours_de_retard)}</span></p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+              {(a.en_attente || 0) > 0 && (
+                <p className="mt-3 text-[13px] text-white/50">{a.en_attente} autre{a.en_attente! > 1 ? 's' : ''} notion{a.en_attente! > 1 ? 's' : ''} reviendr{a.en_attente! > 1 ? 'ont' : 'a'} les jours suivants : 5 par matière et par jour au plus.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {ouvert && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6">
           <div className="relative mt-8 h-[min(85vh,720px)] w-full max-w-2xl">
             <button type="button" onClick={() => { setOuvert(null); charger(); }} aria-label="Fermer"
-              className="absolute -top-9 right-0 z-10 rounded-full px-3 py-1 text-sm text-white/50 hover:text-white">Plus tard ✕</button>
+              className="absolute -top-9 right-0 z-10 rounded-full px-3 py-1 text-[15px] text-white/60 hover:text-white">Plus tard ✕</button>
             <RappelDebutSeance matiere={ouvert} libelleFin="Fini ✓" onFini={() => { setOuvert(null); charger(); }} />
           </div>
         </div>

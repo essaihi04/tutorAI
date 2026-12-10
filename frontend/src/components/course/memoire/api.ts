@@ -76,6 +76,14 @@ export interface Accueil {
   heure_habituelle: number | null;
   preferences: { heure: number | null; coupees: boolean };
   ignorees: number;
+  /** les rappels d'aujourd'hui, un par notion (ceux que la séance de rappel posera) ; `en_attente` : dus aussi, pour les jours suivants */
+  liste?: RappelDu[];
+  en_attente?: number;
+}
+
+export interface RappelDu {
+  matiere: string; nom_matiere: string; cours_id: string; cours_titre: string;
+  competence_id: string; competence: string; jours_de_retard: number; marche: number;
 }
 
 /** Ce que l'écran note (le serveur date chaque événement). */

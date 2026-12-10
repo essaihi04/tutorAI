@@ -196,10 +196,14 @@ def planning(evenements: Iterable[dict], cours: Optional[dict[str, dict]] = None
             avant = p["marche"]
             if r == "premier_coup" and not e.get("en_avance"):
                 p["marche"] = min(avant + 1, MARCHE_EXAMEN)
-            elif r in ("rate", "passe"):         # passé : revient bientôt, comme un raté, mais noté « passe »
+            elif r == "rate":
                 p["marche"] = 0
             j = jour_local(t)
-            p["derniere"], p["due"] = j.isoformat(), due_apres(p["marche"], j).isoformat()
+            # (10/12/2026) Passé : la question revient demain, mais la marche est gardée. Avant, passer faisait
+            # redescendre comme une erreur : sur le compte audité, 60 rappels passés sur 74, 55 notions sur 58
+            # bloquées à la première marche et un retard qui ne faisait que grossir.
+            p["derniere"] = j.isoformat()
+            p["due"] = (j + timedelta(days=1)).isoformat() if r == "passe" else due_apres(p["marche"], j).isoformat()
             p["rappels"].append({"quand": e.get("quand"), "resultat": r, "marche_avant": avant, "marche": p["marche"]})
     return plan
 
@@ -391,8 +395,19 @@ def accueil(evenements: list[dict], maintenant: Optional[datetime] = None, cours
             notification = {"matiere": matiere, "nom_matiere": MATIERES.get(matiere, matiere), "nombre": dus[matiere],
                             "minutes": minutes_pour(dus[matiere]), "texte": texte_notification(matiere, dus[matiere]),
                             "niveau": niveau, "nouvelle": not deja_aujourdhui}
+    # (10/12/2026) La liste que l'élève déroule d'un clic sur le badge : les rappels d'aujourd'hui, un par notion, par
+    # matière — les mêmes, dans le même ordre, que ceux que la séance de rappel posera. `en_attente` : ce qui est dû
+    # aussi mais viendra les jours suivants (5 par matière et par jour au plus).
+    liste = []
+    for m in sorted(dus, key=lambda m: -dus[m]):
+        for q in rappels_du_jour(evenements, m, t, cours)["questions"]:
+            if not q["en_avance"]:
+                liste.append({"matiere": m, "nom_matiere": MATIERES.get(m, m), "cours_id": q["cours_id"],
+                              "cours_titre": q["cours_titre"], "competence_id": q["competence_id"],
+                              "competence": q["competence"], "jours_de_retard": q["jours_de_retard"], "marche": q["marche"]})
+    en_attente = max(0, sum(dus_par_matiere(evenements, t, cours).values()) - total)
     return {"badge": total, "dus": dus, "notification": notification, "heure": heure, "heure_habituelle": habituelle,
-            "preferences": prefs, "ignorees": ignorees}
+            "preferences": prefs, "ignorees": ignorees, "liste": liste, "en_attente": en_attente}
 
 
 # ── La rétention : ce qui reste vraiment (tableau de bord) ────────────────────
