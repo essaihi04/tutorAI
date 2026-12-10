@@ -65,6 +65,17 @@ chmod 640 "$ENV_FILE"
 # ── 3. Code ──
 log "Code source ($BRANCH)"
 if [[ -d "$APP_DIR/.git" ]]; then
+    # Retour arrière (deploy/retour-arriere.sh) : on garde ce qui tourne avant de le remplacer.
+    PRECEDENT="/var/lib/moalim/precedent"
+    rm -rf "$PRECEDENT.nouveau"
+    mkdir -p "$PRECEDENT.nouveau/web"
+    git -C "$APP_DIR" rev-parse HEAD > "$PRECEDENT.nouveau/commit"
+    if [[ -f "$WEB_DIR/index.html" ]]; then
+        find "$WEB_DIR" -maxdepth 1 -type f -exec cp -a {} "$PRECEDENT.nouveau/web/" \;
+        [[ -d "$WEB_DIR/assets" ]] && cp -a "$WEB_DIR/assets" "$PRECEDENT.nouveau/web/"
+    fi
+    [[ -f "$NGINX_CONF" ]] && cp -a "$NGINX_CONF" "$PRECEDENT.nouveau/nginx.conf"
+    rm -rf "$PRECEDENT" && mv "$PRECEDENT.nouveau" "$PRECEDENT"
     git -C "$APP_DIR" fetch -q origin
     git -C "$APP_DIR" reset -q --hard "origin/$BRANCH"   # garde les fichiers non suivis (caches, secrets)
 else
@@ -140,3 +151,4 @@ echo "  Code     : $APP_DIR ($(git -C "$APP_DIR" log --oneline -1))"
 echo "  Frontend : $WEB_DIR"
 echo "  Backend  : $SERVICE_NAME → 127.0.0.1:8000  (journalctl -u $SERVICE_NAME -f)"
 echo "  Nginx    : $NGINX_CONF"
+[[ -s /var/lib/moalim/precedent/commit ]] && echo "  Retour   : bash $APP_DIR/deploy/retour-arriere.sh  (version d'avant : $(cut -c1-8 /var/lib/moalim/precedent/commit))"
