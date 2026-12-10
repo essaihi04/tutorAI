@@ -29,6 +29,20 @@ TYPES_MESSAGE = ("bilan", "absence")
 JOURNAL = Path(__file__).resolve().parents[2] / "data" / "messages_parents" / "journal.jsonl"
 
 
+def debut_annee(jour: date) -> date:
+    """Le 1er juillet qui précède : une fois le bac passé (juin), demandes et comptes sont ceux de la promotion
+    suivante. Les comptes d'avant, sans travail depuis, sont d'anciens élèves."""
+    return date(jour.year if jour.month >= 7 else jour.year - 1, 7, 1)
+
+
+def est_ancien(cree_le: Optional[str], dernier_jour: Optional[str], jour: date) -> bool:
+    """Ancien élève : compte créé avant le début de l'année ET aucun jour de travail depuis."""
+    debut = debut_annee(jour).isoformat()
+    if not cree_le or str(cree_le)[:10] >= debut:
+        return False
+    return not (dernier_jour and dernier_jour >= debut)
+
+
 def _duree(minutes: int) -> str:
     if minutes < 60:
         return f"{minutes} min"

@@ -88,6 +88,18 @@ def test_numero_du_parent_dans_le_schema():
     assert RegistrationRequestUpdate(parent_phone="+212 661 223344").parent_phone == "+212661223344"
 
 
+def test_annee_scolaire_et_anciens_eleves():
+    from datetime import date
+    assert bp.debut_annee(date(2026, 12, 10)) == date(2026, 7, 1)
+    assert bp.debut_annee(date(2027, 3, 1)) == date(2026, 7, 1) and bp.debut_annee(date(2027, 7, 1)) == date(2027, 7, 1)
+    j = date(2026, 12, 10)
+    assert bp.est_ancien("2026-05-02T10:00:00+00:00", None, j)                 # créé au printemps, plus rien depuis
+    assert bp.est_ancien("2026-05-02T10:00:00+00:00", "2026-05-30", j)
+    assert not bp.est_ancien("2026-05-02T10:00:00+00:00", "2026-12-08", j)     # a retravaillé cette année
+    assert not bp.est_ancien("2026-11-20T10:00:00+00:00", None, j)             # compte de cette année, pas commencé
+    assert not bp.est_ancien(None, None, j)
+
+
 # ── Les routes de l'admin ─────────────────────────────────────────────────────
 
 class Requete:
@@ -133,6 +145,7 @@ def banc(monkeypatch, tmp_path):
         "students": [{"id": "e1", "is_active": True, "expires_at": None}, {"id": "e2", "is_active": True, "expires_at": None},
                      {"id": "e4", "is_active": True, "expires_at": "2020-01-01T00:00:00+00:00"},
                      {"id": "e5", "is_active": True, "expires_at": None, "full_name": "Hiba Alaoui Idrissi"},   # créé à la main
+                     {"id": "e8", "is_active": True, "expires_at": None, "full_name": "Ancien Eleve", "created_at": "2026-05-02T10:00:00+00:00"},
                      {"id": "e6", "is_active": False, "expires_at": None, "full_name": "Compte Fermé"},
                      {"id": "e7", "is_active": True, "expires_at": None, "full_name": "Admin", "is_admin": True}],
     }
@@ -154,8 +167,9 @@ def test_route_bilans_et_envoi(banc):
     client, base = banc
     r = client.get("/admin/parents/bilans").json()
     # l'alerte d'abord, puis ceux qui travaillent, puis ceux qui n'ont pas commencé ; fermé, expiré, admin : absents
-    assert [e["prenom"] for e in r["eleves"]] == ["Yassine", "Hiba", "Salma"]
-    assert r["a_alerter"] == 1 and r["sans_parent"] == 2 and r["seuil_absence"] == 5
+    assert [e["prenom"] for e in r["eleves"]] == ["Yassine", "Hiba", "Salma", "Ancien"]      # l'ancien élève à la fin
+    assert [e["ancien"] for e in r["eleves"]] == [False, False, False, True] and r["anciens"] == 1
+    assert r["a_alerter"] == 1 and r["sans_parent"] == 2 and r["seuil_absence"] == 5        # l'ancien n'est pas compté
     y, h = r["eleves"][0], r["eleves"][1]
     assert y["semaine"]["alerte"] and "Yassine" in y["messages"]["absence"]["fr"] and y["messages"]["bilan"]["ar"]
     assert (y["origine"], y["request_id"], y["parent_phone"]) == ("demande", "d1", "0661223344")
@@ -174,7 +188,7 @@ def test_route_bilans_et_envoi(banc):
     assert client.put("/admin/parents/numero", json={"student_id": "e5", "parent_phone": "123"}).status_code == 422
     assert client.put("/admin/parents/numero", json={"student_id": "inconnu", "parent_phone": "0677889900"}).status_code == 404
     r = client.get("/admin/parents/bilans").json()
-    assert r["sans_parent"] == 0 and {e["prenom"]: e["parent_phone"] for e in r["eleves"]} == {
+    assert r["sans_parent"] == 0 and {e["prenom"]: e["parent_phone"] for e in r["eleves"] if not e["ancien"]} == {
         "Yassine": "0661223344", "Hiba": "0677889900", "Salma": "+212655443322"}
     # le numéro saisi dans l'admin passe avant celui de la demande
     assert client.put("/admin/parents/numero", json={"student_id": "e1", "parent_phone": "0600000001"}).status_code == 200
