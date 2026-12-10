@@ -117,6 +117,8 @@ def profil(student_id: str) -> dict[str, Any]:
     if soir:
         actions.insert(1 if actions and actions[0]["type"] == "rappel" else 0, soir)
     exercices = _exercices(student_id)
+    en_ligne = [t for cle, t in tab.items() if (decks.get(cle) or {}).get("status") != "draft"]
+    notions_prog = sum(t["competences"]["total"] for t in en_ligne)
     partielles = sum(c["competences"]["partiel"] for c in cours.values())
     non_acquises = sum(c["competences"]["non_acquis"] for c in cours.values())
     # une note sur 20 tirée d'une ou deux questions ne veut rien dire (et « 0/20 » décourage) : pas de note avant
@@ -129,9 +131,10 @@ def profil(student_id: str) -> dict[str, Any]:
         # (09/12/2026) Ce que l'élève lit, en mots, le même sur tous les écrans : accueil, « Mes progrès », fins d'activité.
         "resume": {"nouveau": not cours and not exercices["faits"],
                    "sues": acquises, "a_consolider": partielles, "a_revoir": non_acquises,
-                   "pas_encore_vues": total_comp - acquises - partielles - non_acquises,
-                   "cours_commences": commences, "cours_finis": termines, "cours_du_programme": len(tab),
-                   "notions_du_programme": sum(t["competences"]["total"] for t in tab.values()),
+                   # (10/12/2026) sur tout le programme en ligne, brouillons exclus : les quatre nombres font le total
+                   "pas_encore_vues": notions_prog - acquises - partielles - non_acquises,
+                   "cours_commences": commences, "cours_finis": termines, "cours_du_programme": len(en_ligne),
+                   "notions_du_programme": notions_prog,
                    "minutes": total_min, "note20": exercices["note20"],
                    "exercices_faits": exercices["faits"], "exercices_reussis": exercices["reussis"],
                    "rappels_dus": rappels["total"]},
