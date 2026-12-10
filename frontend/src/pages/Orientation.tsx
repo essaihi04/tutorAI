@@ -258,7 +258,7 @@ export default function Orientation() {
                 placeholder="Ex : 14.50"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
               />
-              <div className="text-[11px] text-gray-500 mt-1">Pondération 25 %</div>
+              <div className="text-xs text-gray-500 mt-1">Pondération 25 %</div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Note projetée Examen National</label>
@@ -272,7 +272,7 @@ export default function Orientation() {
                 placeholder="Ex : 13.00"
                 className="w-full px-3 py-2 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-indigo-50/30"
               />
-              <div className="text-[11px] text-indigo-700 font-medium mt-1">Pondération 75 %</div>
+              <div className="text-xs text-indigo-700 font-medium mt-1">Pondération 75 %</div>
             </div>
           </div>
 
@@ -323,7 +323,7 @@ export default function Orientation() {
                   className="w-full px-3 py-2 border border-purple-200 rounded-lg text-sm"
                 />
               </div>
-              <div className="col-span-full text-[11px] text-purple-700">
+              <div className="col-span-full text-xs text-purple-700">
                 Le contrôle continu n'est pas utilisé pour la présélection concours, uniquement pour la moyenne officielle du Bac.
               </div>
             </div>
@@ -351,7 +351,7 @@ export default function Orientation() {
                   <div className="text-xs text-gray-500 mt-2 border-t border-gray-100 pt-2">
                     <b>Moyenne officielle du Bac (avec CC) :</b>
                     <span className="font-semibold text-gray-800"> {sim.moyenne_bac_projetee!.toFixed(2)}/20</span>
-                    <span className="text-[10px] text-gray-400 ml-2">— affichée sur le diplôme, pas utilisée pour les concours.</span>
+                    <span className="text-xs text-gray-400 ml-2">— affichée sur le diplôme, pas utilisée pour les concours.</span>
                   </div>
                 )}
                 <div className="grid grid-cols-3 gap-2 mt-4 text-center">
@@ -486,7 +486,7 @@ export default function Orientation() {
                           </div>
                           <div className="min-w-0">
                             <div className="font-semibold text-sm truncate">{c.name}</div>
-                            <div className="text-[11px] text-gray-500 truncate">{c.tagline}</div>
+                            <div className="text-xs text-gray-500 truncate">{c.tagline}</div>
                           </div>
                         </div>
                         <div className="text-xs text-pink-700 font-bold whitespace-nowrap">{score} pts d'affinité</div>
@@ -531,7 +531,7 @@ export default function Orientation() {
             {(catalog.concours || []).map((c: any) => (
               <div key={c.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition overflow-hidden">
                 <div className="px-5 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
-                  <div className="text-[10px] uppercase tracking-widest opacity-80 mb-1">{c.type}</div>
+                  <div className="text-xs uppercase tracking-widest opacity-80 mb-1">{c.type}</div>
                   <div className="text-xl font-bold">{c.name}</div>
                   {c.tagline && <div className="text-sm opacity-90 mt-1">{c.tagline}</div>}
                 </div>
@@ -548,19 +548,19 @@ export default function Orientation() {
                         <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 uppercase tracking-wide">
                           <TrendingUp className="w-3.5 h-3.5" /> Avenir & débouchés
                         </div>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border ${badgeMarche(c.debouches.demande_marche)} font-medium uppercase tracking-wide`}>
+                        <span className={`text-xs px-2 py-0.5 rounded-full border ${badgeMarche(c.debouches.demande_marche)} font-medium uppercase tracking-wide`}>
                           Marché {c.debouches.demande_marche?.replace('_', ' ')}
                         </span>
                       </div>
                       <div className="text-xs text-gray-700 leading-relaxed">{c.debouches.avenir}</div>
                       <div className="flex flex-wrap gap-1">
                         {(c.debouches.metiers || []).slice(0, 4).map((m: string, i: number) => (
-                          <span key={i} className="inline-flex items-center gap-1 text-[10px] bg-white border border-emerald-200 text-emerald-800 rounded-full px-2 py-0.5">
+                          <span key={i} className="inline-flex items-center gap-1 text-xs bg-white border border-emerald-200 text-emerald-800 rounded-full px-2 py-0.5">
                             <Briefcase className="w-2.5 h-2.5" /> {m}
                           </span>
                         ))}
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-emerald-900 pt-1 border-t border-emerald-200">
+                      <div className="flex items-center justify-between text-xs text-emerald-900 pt-1 border-t border-emerald-200">
                         <div>Salaire début : <b>{c.debouches.salaire_debut_dh?.[0]}–{c.debouches.salaire_debut_dh?.[1]} DH</b></div>
                         <div>Emploi 6m : <b>{c.debouches.taux_emploi_6mois}%</b></div>
                         {c.debouches.emigration_facile && (
@@ -605,7 +605,7 @@ export default function Orientation() {
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
             <div className="px-5 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
-              <div className="text-[10px] uppercase tracking-widest opacity-80">Procédure</div>
+              <div className="text-xs uppercase tracking-widest opacity-80">Procédure</div>
               <div className="font-bold">Inscription sur cursussup.gov.ma</div>
               <div className="text-xs opacity-90 mt-1">ENSA · ENSAM · ENCG · Médecine · Architecture</div>
             </div>
@@ -623,7 +623,7 @@ export default function Orientation() {
 
           <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
             <div className="px-5 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
-              <div className="text-[10px] uppercase tracking-widest opacity-80">Procédure</div>
+              <div className="text-xs uppercase tracking-widest opacity-80">Procédure</div>
               <div className="font-bold">Inscription sur cpge.ac.ma</div>
               <div className="text-xs opacity-90 mt-1">Classes Préparatoires — gratuit</div>
             </div>

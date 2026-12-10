@@ -240,7 +240,7 @@ export default function CourseLibrary() {
                     >
                       <Couverture course={course} teinte={teinte} className="h-16 w-24 shrink-0 rounded-xl" />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[11px] font-bold text-white/45">{nomCourt(subject.name_fr)}</span>
+                        <span className="block text-xs font-bold text-white/45">{nomCourt(subject.name_fr)}</span>
                         <span className="block truncate text-sm font-black text-white">{course.title}</span>
                         <BarreAvancement pourcent={course.progress_percent} teinte={teinte} />
                       </span>
@@ -360,7 +360,7 @@ function Chiffre({ valeur, libelle }: { valeur: string; libelle: string }) {
   return (
     <div className="min-w-[78px] rounded-2xl border border-white/[0.07] bg-white/[0.035] px-3 py-2">
       <dd className="text-lg font-black text-white">{valeur}</dd>
-      <dt className="text-[11px] font-semibold text-white/40">{libelle}</dt>
+      <dt className="text-xs font-semibold text-white/40">{libelle}</dt>
     </div>
   );
 }
@@ -380,7 +380,7 @@ function Puce({
       }`}
     >
       {children}
-      <span className={`rounded-md px-1.5 text-[11px] ${actif ? 'bg-black/15' : 'bg-white/[0.07] text-white/45'}`}>{nombre}</span>
+      <span className={`rounded-md px-1.5 text-xs ${actif ? 'bg-black/15' : 'bg-white/[0.07] text-white/45'}`}>{nombre}</span>
     </button>
   );
 }
@@ -402,7 +402,7 @@ function BarreAvancement({ pourcent, teinte }: { pourcent: number; teinte: Teint
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
         <span className={`block h-full rounded-full ${teinte.barre}`} style={{ width: `${Math.max(4, pourcent)}%` }} />
       </span>
-      <span className="text-[11px] font-bold text-white/50">{pourcent}%</span>
+      <span className="text-xs font-bold text-white/50">{pourcent}%</span>
     </span>
   );
 }
@@ -431,11 +431,11 @@ function CourseCard({
       <button onClick={onOpen} className="relative block aspect-[16/9] w-full overflow-hidden text-left" aria-label={`Ouvrir le cours ${course.title}`}>
         <Couverture course={course} teinte={teinte} className="h-full w-full transition duration-500 group-hover:scale-[1.04]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0e0e26]/80 via-transparent to-transparent" />
-        <span className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[11px] font-black ${teinte.badge}`}>
+        <span className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-xs font-black ${teinte.badge}`}>
           {nomCourt(subject.name_fr)}
         </span>
         {completed && (
-          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-emerald-400 px-2 py-0.5 text-[11px] font-black text-emerald-950">
+          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-emerald-400 px-2 py-0.5 text-xs font-black text-emerald-950">
             <CheckCircle2 className="h-3 w-3" /> Terminé
           </span>
         )}
@@ -463,7 +463,7 @@ function CourseCard({
       {/* Carte presque carrée (20/11/2026) : chapitre et repères sur une ligne, titre, puis le bouton ; le résumé
           est retiré de la carte (il reste dans le titre de survol). */}
       <div className="flex flex-1 flex-col px-3.5 pb-3.5 pt-2.5" title={resumeEleve(course.summary)}>
-        <p className="flex items-center gap-2 text-[11px] font-semibold text-white/40">
+        <p className="flex items-center gap-2 text-xs font-semibold text-white/40">
           <span className="font-bold uppercase tracking-wider">Chapitre {rang}</span>
           {course.estimated_minutes > 0 && (
             <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" /> {formatDuration(course.estimated_minutes)}</span>
@@ -494,9 +494,9 @@ function CourseCard({
 function Ligne({ libelle, valeur, titre, children }: { libelle: string; valeur: string; titre?: string; children: ReactNode }) {
   return (
     <div className="flex items-center gap-2" title={titre}>
-      <span className="w-11 shrink-0 text-[11px] font-bold text-white/45">{libelle}</span>
+      <span className="w-11 shrink-0 text-xs font-bold text-white/45">{libelle}</span>
       <span className="min-w-0 flex-1">{children}</span>
-      <span className="w-10 shrink-0 text-right text-[11px] font-bold text-white/60">{valeur}</span>
+      <span className="w-10 shrink-0 text-right text-xs font-bold text-white/60">{valeur}</span>
     </div>
   );
 }

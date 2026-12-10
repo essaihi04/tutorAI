@@ -310,7 +310,7 @@ export default function ExamHub() {
               </div>
               <div>
                 <p className="text-sm font-bold text-white">Examens en cours</p>
-                <p className="text-[11px] text-white/55">{inProgressAttempts.length} examen{inProgressAttempts.length > 1 ? 's' : ''} non terminé{inProgressAttempts.length > 1 ? 's' : ''}</p>
+                <p className="text-xs text-white/55">{inProgressAttempts.length} examen{inProgressAttempts.length > 1 ? 's' : ''} non terminé{inProgressAttempts.length > 1 ? 's' : ''}</p>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -337,7 +337,7 @@ export default function ExamHub() {
                       <p className="text-sm font-bold text-white truncate">
                         {cfg.label} — {attempt.exam_year} {session}
                       </p>
-                      <div className="flex items-center gap-2 text-[10px] text-white/55 mt-0.5">
+                      <div className="flex items-center gap-2 text-xs text-white/55 mt-0.5">
                         <span className={`px-1.5 py-0.5 rounded font-semibold ${attempt.mode === 'real' ? 'bg-rose-500/15 text-rose-200' : 'bg-blue-500/15 text-blue-200'}`}>
                           {modeLabel}
                         </span>
@@ -365,7 +365,7 @@ export default function ExamHub() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-white/70">
                     <Filter className="w-3.5 h-3.5" />
-                    <p className="text-[11px] font-bold uppercase tracking-widest">
+                    <p className="text-xs font-bold uppercase tracking-widest">
                       Filtres
                     </p>
                   </div>
@@ -376,7 +376,7 @@ export default function ExamHub() {
                         setFilterYear('all');
                         setFilterSession('all');
                       }}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-white/55 hover:text-white transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-white/55 hover:text-white transition-colors"
                     >
                       <X className="w-3 h-3" />
                       Effacer ({activeFiltersCount})
@@ -386,7 +386,7 @@ export default function ExamHub() {
 
                 {/* Matière */}
                 {subjects.length > 1 && <div className="space-y-1.5">
-                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-white/40 uppercase tracking-wider">
                     Matière
                   </p>
                   <div className="flex flex-col gap-1">
@@ -420,7 +420,7 @@ export default function ExamHub() {
 
                 {/* Année */}
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-white/40 uppercase tracking-wider">
                     Année
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -447,7 +447,7 @@ export default function ExamHub() {
 
                 {/* Session */}
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-white/40 uppercase tracking-wider">
                     Session
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -535,7 +535,7 @@ export default function ExamHub() {
                       <Calendar className="w-3.5 h-3.5 text-white/40" />
                       <h2 className="text-sm font-bold text-white tracking-tight">{year}</h2>
                       <div className="flex-1 h-px bg-white/10" />
-                      <span className="text-[10px] font-semibold text-white/40">
+                      <span className="text-xs font-semibold text-white/40">
                         {items.length} exam.
                       </span>
                     </div>
@@ -626,7 +626,7 @@ function FilterChip({
       </span>
       {typeof count === 'number' && (
         <span
-          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+          className={`text-xs font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
             active ? 'bg-white/25 text-white' : 'bg-white/5 text-white/55'
           }`}
         >
@@ -734,7 +734,7 @@ function ExamCard({
         <div className="relative px-3 pt-2.5 pb-2">
           <div className="flex items-start justify-between mb-1">
             <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider ${
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider ${
                 isRattrapage
                   ? 'bg-amber-300 text-amber-950'
                   : 'bg-white text-slate-900'
@@ -757,7 +757,7 @@ function ExamCard({
           <p className="text-2xl font-black text-white leading-none drop-shadow tracking-tight">
             {exam.year}
           </p>
-          <p className="text-[10px] font-bold text-white/90 leading-tight mt-0.5 drop-shadow line-clamp-1">
+          <p className="text-xs font-bold text-white/90 leading-tight mt-0.5 drop-shadow line-clamp-1">
             {cfg.label}
           </p>
         </div>
@@ -765,7 +765,7 @@ function ExamCard({
 
       {/* Body — ultra compact */}
       <div className="p-2.5 glass">
-        <div className="flex items-center justify-between text-[10px] text-white/55 mb-2">
+        <div className="flex items-center justify-between text-xs text-white/55 mb-2">
           <span className="inline-flex items-center gap-0.5" title={`${exam.duration_minutes} min`}>
             <Clock className="w-2.5 h-2.5" />
             {exam.duration_minutes}m
@@ -822,7 +822,7 @@ function ModeModal({
           >
             <X className="w-4 h-4" />
           </button>
-          <p className="text-[10px] font-bold text-white/80 uppercase tracking-widest">
+          <p className="text-xs font-bold text-white/80 uppercase tracking-widest">
             Examen National {exam.year}
           </p>
           <h3 className="text-xl font-bold mt-0.5">{cfg.label}</h3>
@@ -972,28 +972,28 @@ function MyExamStatsPanel({
         {/* Compact KPIs row */}
         <div className="grid grid-cols-4 gap-2 mb-3">
           <div className="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
-            <p className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider">Examens</p>
+            <p className="text-xs font-bold text-indigo-300 uppercase tracking-wider">Examens</p>
             <p className="text-lg font-black leading-tight">{s.exams_taken}</p>
             {s.in_progress_count > 0 && (
-              <p className="text-[9px] text-amber-300/90">{s.in_progress_count} en cours</p>
+              <p className="text-xs text-amber-300/90">{s.in_progress_count} en cours</p>
             )}
             {!s.in_progress_count && s.attempts > s.exams_taken && (
-              <p className="text-[9px] text-indigo-300/70">{s.attempts} tent.</p>
+              <p className="text-xs text-indigo-300/70">{s.attempts} tent.</p>
             )}
           </div>
           <div className="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
-            <p className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider">Questions</p>
+            <p className="text-xs font-bold text-indigo-300 uppercase tracking-wider">Questions</p>
             <p className="text-lg font-black leading-tight">{s.total_questions_answered}</p>
           </div>
           <div className="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
-            <p className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider">Moyenne</p>
+            <p className="text-xs font-bold text-indigo-300 uppercase tracking-wider">Moyenne</p>
             <p className="text-base font-black leading-tight">{scoreEmoji} {s.avg_score_pct}%</p>
           </div>
           <div className="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
-            <p className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider">Meilleur</p>
+            <p className="text-xs font-bold text-indigo-300 uppercase tracking-wider">Meilleur</p>
             <p className="text-base font-black leading-tight">{s.best_score_pct}%</p>
             {durationLabel && (
-              <p className="text-[9px] text-indigo-300/70">⏱ {durationLabel}</p>
+              <p className="text-xs text-indigo-300/70">⏱ {durationLabel}</p>
             )}
           </div>
         </div>
@@ -1017,7 +1017,7 @@ function MyExamStatsPanel({
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-bold truncate">{cfg.label}</p>
                       {row.avg_score_pct > 0 && (
-                        <span className="text-[10px] text-indigo-300 font-semibold shrink-0">
+                        <span className="text-xs text-indigo-300 font-semibold shrink-0">
                           {row.avg_score_pct}%
                         </span>
                       )}
@@ -1027,7 +1027,7 @@ function MyExamStatsPanel({
                       {row.exams_detail?.map((ed, i) => (
                         <span
                           key={i}
-                          className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded text-[9px] font-semibold ${
+                          className={`inline-flex items-center gap-0.5 px-1.5 py-0 rounded text-xs font-semibold ${
                             (ed.session || '').toLowerCase() === 'rattrapage'
                               ? 'bg-amber-400/20 text-amber-200'
                               : 'bg-emerald-400/20 text-emerald-200'
@@ -1039,7 +1039,7 @@ function MyExamStatsPanel({
                           </span>
                         </span>
                       ))}
-                      <span className="text-[9px] text-indigo-300/60 ml-1">
+                      <span className="text-xs text-indigo-300/60 ml-1">
                         {row.questions}q
                       </span>
                     </div>
@@ -1294,7 +1294,7 @@ function ExamShareModal({
               scoreEmoji={scoreEmoji}
             />
           </a>
-          <p className="text-[10px] text-center text-white/40 mt-2">
+          <p className="text-xs text-center text-white/40 mt-2">
             🖼 Aperçu — l'image partagée redirige vers{' '}
             <span className="font-semibold text-indigo-300">moalim.online</span>
           </p>
@@ -1353,7 +1353,7 @@ function ExamShareModal({
           </div>
 
           {fileShareUnsupported && (
-            <p className="text-[11px] text-amber-700 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-2 flex items-center gap-2">
+            <p className="text-xs text-amber-700 bg-amber-500/15 border border-amber-400/30 rounded-lg px-3 py-2 flex items-center gap-2">
               <Check className="w-3.5 h-3.5 flex-shrink-0" />
               Image téléchargée ! Ton navigateur ne supporte pas le partage
               de fichier — joins-la manuellement à ton post.
@@ -1366,7 +1366,7 @@ function ExamShareModal({
           <p className="text-xs font-semibold text-white/55 uppercase tracking-wider mb-2">
             Ou directement sur un réseau
           </p>
-          <p className="text-[10px] text-white/40 mb-3">
+          <p className="text-xs text-white/40 mb-3">
             Le texte est copié et l'image téléchargée — joins-la à ton post.
           </p>
           <div className="grid grid-cols-5 gap-2">
@@ -1381,7 +1381,7 @@ function ExamShareModal({
                 title={`Partager sur ${net.name}`}
               >
                 {net.logo}
-                <span className="text-[10px] font-medium">{net.name}</span>
+                <span className="text-xs font-medium">{net.name}</span>
               </a>
             ))}
           </div>

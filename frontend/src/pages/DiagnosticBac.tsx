@@ -110,7 +110,7 @@ export default function DiagnosticBac() {
               🔥 Temps restant avant l'Examen National BAC {BAC_YEAR}
             </p>
             <BacCountdown size="lg" />
-            <p className="text-center text-white/30 text-[10px] mt-2">{BAC_DATE_OFFICIELLE ? `${BAC_DATE.getDate()} juin ${BAC_YEAR} · 08h00` : `Juin ${BAC_YEAR}`}</p>
+            <p className="text-center text-white/30 text-xs mt-2">{BAC_DATE_OFFICIELLE ? `${BAC_DATE.getDate()} juin ${BAC_YEAR} · 08h00` : `Juin ${BAC_YEAR}`}</p>
           </div>
 
           {/* Main card */}
@@ -138,7 +138,7 @@ export default function DiagnosticBac() {
                 <div key={i} className="bg-white/[.03] border border-white/8 rounded-xl p-3 text-center">
                   <div className="text-2xl mb-1">{s.icon}</div>
                   <div className="text-white font-semibold text-xs">{s.label}</div>
-                  <div className="text-white/45 text-[10px]">{s.sub}</div>
+                  <div className="text-white/45 text-xs">{s.sub}</div>
                 </div>
               ))}
             </div>
@@ -225,7 +225,7 @@ export default function DiagnosticBac() {
                   <button
                     key={i}
                     onClick={() => goTo(i)}
-                    className={`flex-shrink-0 w-6 h-6 rounded-md text-[10px] font-bold transition-all ${
+                    className={`flex-shrink-0 w-6 h-6 rounded-md text-xs font-bold transition-all ${
                       isActive
                         ? `bg-gradient-to-br ${gradClass} text-white shadow-md scale-110`
                         : a
@@ -264,10 +264,10 @@ export default function DiagnosticBac() {
                 {current + 1}
               </div>
               <div>
-                <div className="text-white/80 text-[10px] font-semibold uppercase tracking-wider">
+                <div className="text-white/80 text-xs font-semibold uppercase tracking-wider">
                   {currentQ.domain || currentQ.subject}
                 </div>
-                <div className="text-white/60 text-[10px]">Question d'entraînement · {currentQ.subject}</div>
+                <div className="text-white/60 text-xs">Question d'entraînement · {currentQ.subject}</div>
               </div>
               {isAnswered && <CheckCircle className="w-5 h-5 text-white/70 ml-auto" />}
             </div>

@@ -67,7 +67,7 @@ export default function StudentNavigation({ active }: { active: StudentNavKey })
               {subjects.slice(0, 3).map((subject) => (
                 <span
                   key={subject.id}
-                  className="max-w-[90px] truncate rounded-full border border-white/[0.07] bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold text-white/55"
+                  className="max-w-[90px] truncate rounded-full border border-white/[0.07] bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/55"
                   title={subject.name_fr}
                 >
                   {subject.icon || '•'} {subject.name_fr}

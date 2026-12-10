@@ -413,19 +413,19 @@ export default function ExamReal() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="glass rounded-2xl p-4 text-center">
               <p className="text-2xl font-black text-white">{results.answered_count || 0}<span className="text-sm font-bold text-white/40">/{results.question_count || 0}</span></p>
-              <p className="text-[11px] text-white/55 mt-1 font-medium">Questions répondues</p>
+              <p className="text-xs text-white/55 mt-1 font-medium">Questions répondues</p>
             </div>
             <div className="glass rounded-2xl p-4 text-center">
               <p className="text-2xl font-black text-white">{formatDuration(results.duration_seconds || 0)}</p>
-              <p className="text-[11px] text-white/55 mt-1 font-medium">Durée totale</p>
+              <p className="text-xs text-white/55 mt-1 font-medium">Durée totale</p>
             </div>
             <div className="glass rounded-2xl p-4 text-center">
               <p className="text-2xl font-black text-white">{percent}%</p>
-              <p className="text-[11px] text-white/55 mt-1 font-medium">Réussite</p>
+              <p className="text-xs text-white/55 mt-1 font-medium">Réussite</p>
             </div>
             <div className="glass rounded-2xl p-4 text-center">
               <p className={`text-2xl font-black ${mention.text}`}>{mention.short}</p>
-              <p className="text-[11px] text-white/55 mt-1 font-medium">Mention</p>
+              <p className="text-xs text-white/55 mt-1 font-medium">Mention</p>
             </div>
           </div>
 
@@ -484,7 +484,7 @@ export default function ExamReal() {
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-xs font-black text-white/85 bg-white/5 px-2 py-1 rounded-lg">Q{idx + 1}</span>
                         {q.points > 0 && (
-                          <span className="text-[11px] text-white/55">{q.points} pt{q.points > 1 ? 's' : ''}</span>
+                          <span className="text-xs text-white/55">{q.points} pt{q.points > 1 ? 's' : ''}</span>
                         )}
                       </div>
                       {score != null && qTier ? (
@@ -502,7 +502,7 @@ export default function ExamReal() {
                     <LatexRenderer as="p" className="text-[13px] text-white/70 line-clamp-2 mb-2.5 leading-relaxed">{q.content}</LatexRenderer>
                     {hasAnswer && (
                       <div className="bg-white/[.03] rounded-lg p-3 text-[13px] text-white/85 mb-2 border border-white/5">
-                        <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Ta réponse</span>
+                        <span className="text-xs font-bold text-white/40 uppercase tracking-wider">Ta réponse</span>
                         <p className="mt-1 whitespace-pre-line">{answers[idx]}</p>
                       </div>
                     )}
@@ -586,15 +586,15 @@ export default function ExamReal() {
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="bg-white/[.03] border border-white/5 rounded-xl p-3 text-center">
                   <p className="text-xl font-black text-white">{answeredCount}</p>
-                  <p className="text-[10px] text-white/55 font-medium">Réponses</p>
+                  <p className="text-xs text-white/55 font-medium">Réponses</p>
                 </div>
                 <div className="bg-white/[.03] border border-white/5 rounded-xl p-3 text-center">
                   <p className="text-xl font-black text-white">{formatDuration(remainingSec)}</p>
-                  <p className="text-[10px] text-white/55 font-medium">Restant</p>
+                  <p className="text-xs text-white/55 font-medium">Restant</p>
                 </div>
                 <div className="bg-white/[.03] border border-white/5 rounded-xl p-3 text-center">
-                  <p className="text-[11px] font-bold text-white">{timeAgo(resumePrompt.savedAt)}</p>
-                  <p className="text-[10px] text-white/55 font-medium">Sauvé</p>
+                  <p className="text-xs font-bold text-white">{timeAgo(resumePrompt.savedAt)}</p>
+                  <p className="text-xs text-white/55 font-medium">Sauvé</p>
                 </div>
               </div>
               <div className="flex flex-col gap-2 pt-1">
@@ -627,7 +627,7 @@ export default function ExamReal() {
                 <FileText className="w-6 h-6 text-white" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-blue-200 uppercase tracking-wider mb-0.5">Examen National BAC</p>
+                <p className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-0.5">Examen National BAC</p>
                 <h1 className="text-lg font-bold text-white truncate">
                   {exam.subject} — {exam.year}
                 </h1>
@@ -644,17 +644,17 @@ export default function ExamReal() {
               <div className="bg-white/[.03] border border-white/5 rounded-xl p-3.5 text-center">
                 <Clock className="w-4 h-4 text-white/40 mx-auto mb-1" />
                 <p className="text-xl font-black text-white">{exam.duration_minutes}</p>
-                <p className="text-[10px] text-white/55 font-medium">minutes</p>
+                <p className="text-xs text-white/55 font-medium">minutes</p>
               </div>
               <div className="bg-white/[.03] border border-white/5 rounded-xl p-3.5 text-center">
                 <FileText className="w-4 h-4 text-white/40 mx-auto mb-1" />
                 <p className="text-xl font-black text-white">{exam.question_count}</p>
-                <p className="text-[10px] text-white/55 font-medium">questions</p>
+                <p className="text-xs text-white/55 font-medium">questions</p>
               </div>
               <div className="bg-white/[.03] border border-white/5 rounded-xl p-3.5 text-center">
                 <Trophy className="w-4 h-4 text-white/40 mx-auto mb-1" />
                 <p className="text-xl font-black text-white">/{exam.total_points}</p>
-                <p className="text-[10px] text-white/55 font-medium">points</p>
+                <p className="text-xs text-white/55 font-medium">points</p>
               </div>
             </div>
 
@@ -695,7 +695,7 @@ export default function ExamReal() {
 
             {/* Conditions (compact) */}
             <div className="bg-white/[.03] border border-white/10 rounded-xl px-4 py-3">
-              <p className="text-[11px] font-bold text-white/55 uppercase tracking-wider mb-1.5">Règles de l'épreuve</p>
+              <p className="text-xs font-bold text-white/55 uppercase tracking-wider mb-1.5">Règles de l'épreuve</p>
               <ul className="text-[12px] text-white/70 space-y-0.5">
                 <li>· Chronomètre officiel · Soumission automatique à la fin</li>
                 <li>· Navigation libre entre les questions</li>
@@ -753,7 +753,7 @@ export default function ExamReal() {
                 {exam.subject} — {(exam.session || '').toLowerCase() === 'rattrapage' ? 'R' : 'N'} {exam.year}
               </h1>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] text-white/40">{answeredCount}/{exam.question_count}</span>
+                <span className="text-xs text-white/40">{answeredCount}/{exam.question_count}</span>
                 <div className="w-16 bg-white/5 rounded-full h-1">
                   <div className="h-1 rounded-full bg-gradient-to-r from-red-500 to-rose-500 transition-all" style={{ width: `${exam.question_count > 0 ? Math.round((answeredCount / exam.question_count) * 100) : 0}%` }} />
                 </div>
@@ -771,7 +771,7 @@ export default function ExamReal() {
             {/* Autosave indicator */}
             {lastSavedAt && (
               <div
-                className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-[10px] font-semibold flex-shrink-0"
+                className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-xs font-semibold flex-shrink-0"
                 title={`Dernière sauvegarde : ${timeAgo(lastSavedAt)}`}
               >
                 <Save className="w-3 h-3" />
@@ -791,7 +791,7 @@ export default function ExamReal() {
                     key={qIdx}
                     onClick={() => setCurrentQ(qIdx)}
                     title={`Q${qIdx + 1} (${_q.points} pts)`}
-                    className={`relative w-7 h-7 rounded-lg text-[10px] font-bold transition-all flex-shrink-0 ${
+                    className={`relative w-7 h-7 rounded-lg text-xs font-bold transition-all flex-shrink-0 ${
                       isCurrent
                         ? 'ring-2 ring-offset-1 ring-red-400 bg-red-600 text-white'
                         : answers[qIdx]?.trim()
@@ -810,7 +810,7 @@ export default function ExamReal() {
               <button onClick={goPrev} disabled={currentQ === 0} className="p-1.5 rounded-lg border border-white/10 text-white/55 hover:bg-white/[.06] disabled:opacity-30 transition-colors">
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[11px] font-bold text-white/55 min-w-[40px] text-center">{currentQ + 1}/{exam.questions.length}</span>
+              <span className="text-xs font-bold text-white/55 min-w-[40px] text-center">{currentQ + 1}/{exam.questions.length}</span>
               <button onClick={goNext} disabled={currentQ >= exam.questions.length - 1} className="p-1.5 rounded-lg text-white transition-all disabled:opacity-30 bg-gradient-to-r from-red-500 to-rose-600">
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -836,13 +836,13 @@ export default function ExamReal() {
             {/* Type badge + exercise name */}
             <div className="flex items-center gap-2 flex-wrap">
               {question.exercise && (
-                <span className="text-[11px] font-semibold text-white/55">{question.exercise}</span>
+                <span className="text-xs font-semibold text-white/55">{question.exercise}</span>
               )}
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>
                 {badge.label}
               </span>
               {question.part && (
-                <span className="text-[10px] text-white/40 ml-auto">{question.part}</span>
+                <span className="text-xs text-white/40 ml-auto">{question.part}</span>
               )}
             </div>
 
@@ -862,14 +862,14 @@ export default function ExamReal() {
               <span className="text-xs font-bold text-white/55">Votre réponse</span>
               {questionTimes[currentQ] > 0 && (
                 <span
-                  className="text-[10px] text-white/40 flex items-center gap-1"
+                  className="text-xs text-white/40 flex items-center gap-1"
                   title="Temps passé sur cette question"
                 >
                   <Clock className="w-2.5 h-2.5" />
                   {formatDuration(questionTimes[currentQ])}
                 </span>
               )}
-              <span className="text-[10px] text-white/40 ml-auto">Correction après la remise</span>
+              <span className="text-xs text-white/40 ml-auto">Correction après la remise</span>
             </div>
             <AnswerInput
               questionContent={question.content}
@@ -891,8 +891,8 @@ export default function ExamReal() {
         <div className="lg:hidden flex-1 min-w-0 overflow-y-auto">
           <div className="px-3 py-3 space-y-3">
             <div className="flex items-center gap-2">
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>{badge.label}</span>
-              {question.exercise && <span className="text-[11px] text-white/55">{question.exercise}</span>}
+              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${badge.bg} ${badge.text}`}>{badge.label}</span>
+              {question.exercise && <span className="text-xs text-white/55">{question.exercise}</span>}
             </div>
 
             <QuestionRenderer question={question} examId={exam.id}>
@@ -918,7 +918,7 @@ export default function ExamReal() {
               </button>
               <div className="flex gap-1 flex-wrap justify-center max-w-[180px]">
                 {exam.questions.map((_, qIdx) => (
-                  <button key={qIdx} onClick={() => setCurrentQ(qIdx)} className={`w-6 h-6 rounded-md text-[9px] font-bold ${qIdx === currentQ ? 'bg-red-600 text-white' : answers[qIdx]?.trim() ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30' : 'bg-white/10 text-white/55'}`}>
+                  <button key={qIdx} onClick={() => setCurrentQ(qIdx)} className={`w-6 h-6 rounded-md text-xs font-bold ${qIdx === currentQ ? 'bg-red-600 text-white' : answers[qIdx]?.trim() ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/30' : 'bg-white/10 text-white/55'}`}>
                     {qIdx + 1}
                   </button>
                 ))}
@@ -955,11 +955,11 @@ export default function ExamReal() {
             <div className="p-6">
               <div className="grid grid-cols-2 gap-2.5 mb-4">
                 <div className="bg-blue-500/10 border border-white/5 rounded-xl p-3 text-center">
-                  <p className="text-[10px] font-bold text-blue-200 uppercase tracking-wider mb-1">Temps restant</p>
+                  <p className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-1">Temps restant</p>
                   <p className="text-lg font-black text-blue-200">{formatTime(timeLeft)}</p>
                 </div>
                 <div className="bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3 text-center">
-                  <p className="text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1">Répondues</p>
+                  <p className="text-xs font-bold text-emerald-200 uppercase tracking-wider mb-1">Répondues</p>
                   <p className="text-lg font-black text-emerald-200">
                     {answeredCount}<span className="text-sm text-emerald-300/70">/{exam.question_count}</span>
                   </p>
@@ -1182,7 +1182,7 @@ function RealExamShareModal({
               durationSeconds={durationSeconds}
             />
           </a>
-          <p className="text-[10px] text-center text-white/40 mt-2">
+          <p className="text-xs text-center text-white/40 mt-2">
             L'aperçu est cliquable ici. Sur les réseaux, le lien partagé redirige vers{' '}
             <span className="font-semibold text-indigo-300">moalim.online</span>
           </p>
@@ -1213,7 +1213,7 @@ function RealExamShareModal({
             </button>
           </div>
           {fileShareUnsupported && (
-            <p className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-400/30 rounded-lg px-3 py-2">
+            <p className="text-xs text-amber-200 bg-amber-500/10 border border-amber-400/30 rounded-lg px-3 py-2">
               Image téléchargée ! Ton navigateur ne supporte pas le partage de fichier — joins-la manuellement à ton post.
             </p>
           )}

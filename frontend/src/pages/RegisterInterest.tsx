@@ -180,7 +180,7 @@ export default function RegisterInterest() {
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-indigo-300" />
                 <span className="font-bold text-white text-sm">Je suis en 2ème BAC PC (Filière Française)</span>
-                <span className="text-[10px] font-bold text-rose-400">*</span>
+                <span className="text-xs font-bold text-rose-400">*</span>
               </div>
               <div className="text-xs text-white/50 mt-0.5">Sciences Physiques-Chimiques · Programme officiel marocain francophone</div>
             </div>
@@ -203,7 +203,7 @@ export default function RegisterInterest() {
               <div className="flex items-center gap-2 flex-wrap">
                 <Package className="w-4 h-4 text-emerald-300" />
                 <span className="font-bold text-white text-sm">Je veux le Pack BAC {BAC_YEAR} + Concours des grandes écoles</span>
-                <span className="text-[10px] font-bold text-rose-400">*</span>
+                <span className="text-xs font-bold text-rose-400">*</span>
               </div>
               <div className="flex items-center gap-2 mt-1.5">
                 <span className="text-lg font-black text-emerald-300">149 DH</span>
@@ -234,7 +234,7 @@ export default function RegisterInterest() {
             )}
           </button>
 
-          <p className="text-center text-[11px] text-white/35 pt-1">
+          <p className="text-center text-xs text-white/35 pt-1">
             En envoyant ce formulaire, tu acceptes d'être contacté par l'équipe pour activer ton compte.
           </p>
         </form>

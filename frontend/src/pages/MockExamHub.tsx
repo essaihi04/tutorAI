@@ -195,7 +195,7 @@ export default function MockExamHub() {
                   {/* Domains */}
                   <div className="flex flex-wrap gap-1.5 mb-4">
                     {domains.map((d: string, i: number) => (
-                      <span key={i} className="px-2 py-0.5 rounded-md bg-white/5 text-[11px] text-white/40">
+                      <span key={i} className="px-2 py-0.5 rounded-md bg-white/5 text-xs text-white/40">
                         {DOMAIN_LABELS[d] || d}
                       </span>
                     ))}
@@ -265,7 +265,7 @@ function MockModeModal({
           >
             <X className="w-4 h-4" />
           </button>
-          <p className="text-[10px] font-bold text-white/80 uppercase tracking-widest">
+          <p className="text-xs font-bold text-white/80 uppercase tracking-widest">
             Examen Blanc — généré par IA
           </p>
           <h3 className="text-lg font-bold mt-0.5 leading-tight">{exam.title}</h3>
