@@ -60,8 +60,8 @@ Si vous ne pouvez pas accéder à Supabase, utilisez une base de données locale
    Remplacez les lignes 7-8 dans `backend/.env`:
    ```env
    # Remplacer:
-   DATABASE_URL=postgresql+asyncpg://postgres:fYTDtYBQIsFra0Tn@db.ldeifdnczkzgtxctjlel.supabase.co:5432/postgres
-   DATABASE_URL_SYNC=postgresql://postgres:fYTDtYBQIsFra0Tn@db.ldeifdnczkzgtxctjlel.supabase.co:5432/postgres
+   DATABASE_URL=postgresql+asyncpg://postgres:<MOT_DE_PASSE>@db.ldeifdnczkzgtxctjlel.supabase.co:5432/postgres
+   DATABASE_URL_SYNC=postgresql://postgres:<MOT_DE_PASSE>@db.ldeifdnczkzgtxctjlel.supabase.co:5432/postgres
    
    # Par:
    DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/ai_tutor_bac
