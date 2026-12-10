@@ -18,11 +18,13 @@ interface Props {
   parVoix: boolean;
   /** Le professeur prépare sa réponse. */
   enCours: boolean;
+  /** Le micro est ouvert : c'est l'élève qui parle (10/12/2026, l'utilisateur : « une fois l'élève parle, doit se mettre élève parle »). */
+  eleveParle?: boolean;
 }
 
 const CLE = 'libreParolesVisibles';
 
-export default function ParolesDuTuteur({ texte, question, parVoix, enCours }: Props) {
+export default function ParolesDuTuteur({ texte, question, parVoix, enCours, eleveParle = false }: Props) {
   const [visible, setVisible] = useState(() => {
     try { return localStorage.getItem(CLE) !== '0'; } catch { return true; }
   });
@@ -36,7 +38,7 @@ export default function ParolesDuTuteur({ texte, question, parVoix, enCours }: P
     if (boite) boite.scrollTop = boite.scrollHeight;
   }, [texte, visible]);
 
-  if (!texte.trim() && !question.trim() && !enCours) return null;
+  if (!texte.trim() && !question.trim() && !enCours && !eleveParle) return null;
 
   if (!visible) {
     return (
@@ -48,7 +50,7 @@ export default function ParolesDuTuteur({ texte, question, parVoix, enCours }: P
         title="Afficher ce que le professeur dit"
         aria-expanded={false}
       >
-        💬 Texte
+        {eleveParle ? '🎙 L’élève parle' : '💬 Texte'}
       </button>
     );
   }
@@ -56,19 +58,20 @@ export default function ParolesDuTuteur({ texte, question, parVoix, enCours }: P
   return (
     <section
       data-paroles-tuteur="ouvert"
-      aria-label="Ce que le professeur dit"
-      className="absolute z-[78] top-2 right-1 w-[calc(var(--colonne-tuteur)-6px)] max-h-[40%] court:max-h-[90px] flex flex-col rounded-xl bg-[#0f2219]/92 border border-white/20 shadow-lg shadow-black/40 backdrop-blur-sm overflow-hidden"
+      data-eleve-parle={eleveParle ? 'oui' : undefined}
+      aria-label={eleveParle ? 'L’élève parle' : 'Ce que le professeur dit'}
+      className={`absolute z-[78] top-2 right-1 w-[calc(var(--colonne-tuteur)-6px)] max-h-[40%] court:max-h-[90px] flex flex-col rounded-xl bg-[#0f2219]/92 border shadow-lg shadow-black/40 backdrop-blur-sm overflow-hidden ${eleveParle ? 'border-emerald-300/70' : 'border-white/20'}`}
     >
       <button
         type="button"
         onClick={() => setVisible(false)}
-        className="shrink-0 flex items-center justify-between gap-1 px-2 h-6 court:h-5 text-[11px] text-white/55 hover:text-white bg-white/5 border-b border-white/10 transition"
+        className={`shrink-0 flex items-center justify-between gap-1 px-2 h-6 court:h-5 text-[11px] hover:text-white border-b border-white/10 transition ${eleveParle ? 'text-emerald-100 bg-emerald-500/25 font-semibold' : 'text-white/55 bg-white/5'}`}
         title="Replier le texte"
         aria-expanded
       >
-        <span>Le prof dit</span><span aria-hidden>▾</span>
+        <span aria-live="polite">{eleveParle ? '🎙 L’élève parle' : 'Le prof dit'}</span><span aria-hidden>▾</span>
       </button>
-      <div className="min-h-0 overflow-y-auto scrollbar-thin px-2 py-1.5 space-y-1.5 text-[15px] court:text-[13px] leading-snug">
+      <div className="min-h-0 overflow-y-auto scrollbar-thin px-2 py-1.5 space-y-1.5 text-[13.5px] court:text-[12px] leading-snug">
         {question.trim() && (
           <p
             dir="auto"
@@ -79,7 +82,9 @@ export default function ParolesDuTuteur({ texte, question, parVoix, enCours }: P
             <span aria-hidden>{parVoix ? '🎙 ' : '✍️ '}</span>{question.trim()}
           </p>
         )}
-        {texte.trim() ? (
+        {eleveParle ? (
+          <p className="text-emerald-200/90" data-paroles-ecoute>Parle, je t’écoute…</p>
+        ) : texte.trim() ? (
           <p dir="auto" className="text-white/95 whitespace-pre-wrap" data-paroles-prof>{texte.trim()}</p>
         ) : enCours ? (
           <p className="text-white/50" aria-live="polite">…</p>
