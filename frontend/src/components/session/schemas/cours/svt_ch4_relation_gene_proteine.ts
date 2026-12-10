@@ -200,7 +200,7 @@ export const SVT_CH4_METHODE_TRADUIRE_ARNM: ScientificSchema = {
     { id: 'codons', label: '② les codons', delay: 1200, svgContent: `
       ${COD2.map((c, j) => { const xa = X2 + (DEB2 + 3 * j) * PAS2 + 5, xb = xa + 3 * PAS2 - 10, st = CODE[c] === 'Stop'; return `<path d="M ${xa} ${Y2 + 36} L ${xa} ${Y2 + 42} L ${xb} ${Y2 + 42} L ${xb} ${Y2 + 36}" fill="none" stroke="${st ? PIEGE : INK}" stroke-width="2.2"/>${txt((xa + xb) / 2, Y2 + 66, String(j + 1), st ? PIEGE : CYAN, 20, 'middle')}`; }).join('')}` },
     { id: 'acides', label: '③ les acides aminés', delay: 1800, svgContent: `
-      ${AA2.map((a, j) => `<line x1="${cx2(j)}" y1="${Y2 + 74}" x2="${cx2(j)}" y2="${Y2 + 112}" stroke="rgba(226,232,240,.5)" stroke-width="1.6" stroke-dasharray="3 4"/>`).join('')}
+      ${AA2.map((_a, j) => `<line x1="${cx2(j)}" y1="${Y2 + 74}" x2="${cx2(j)}" y2="${Y2 + 112}" stroke="rgba(226,232,240,.5)" stroke-width="1.6" stroke-dasharray="3 4"/>`).join('')}
       ${rangee(P2, cx2(0), Y2 + 136, 3 * PAS2, 22, AA2)}
       ${AA2.map((a, j) => txt(cx2(j), Y2 + 186, COD2[j] + ' → ' + a, INK, 18, 'middle')).join('')}
       ${txt(cx2(COD2.length - 1), Y2 + 132, COD2[COD2.length - 1] + ' : stop', PIEGE, 20, 'middle')}

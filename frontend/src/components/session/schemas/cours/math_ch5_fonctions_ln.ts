@@ -37,7 +37,7 @@ function chemin(f: (x: number) => number, a: number, b: number, G: Repere, sing 
   if (sing.includes('a')) for (let k = 1; k <= 80; k++) xs.push(a + L * Math.pow(10, -k / 10));
   if (sing.includes('b')) for (let k = 1; k <= 80; k++) xs.push(b - L * Math.pow(10, -k / 10));
   xs.sort((p, q) => p - q);
-  const morceaux: string[] = [];
+  const morceaux: string[][] = [];
   let cur: string[] = [];
   let prec: [number, number] | null = null;
   const pt = (x: number, y: number) => `${r1(X(G, x))} ${r1(Y(G, y))}`;

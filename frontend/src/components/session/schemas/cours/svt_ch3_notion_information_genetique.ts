@@ -20,8 +20,6 @@ const ROSE = BAC_PENCIL.alert;
 const CYAN = BAC_PENCIL.observed;
 const ORANGE = '#fdba74';
 const FONT = BAC_PENCIL_FONT;
-const COURS = 'svt_ch3_notion_information_genetique';
-const CHAPITRE = 'Notion de l’information génétique';
 
 type Pt = [number, number];
 type Couleur = [string, string, string]; // clair, corps, contour
@@ -164,7 +162,7 @@ function etiquette(xo: number, yo: number, xt: number, yt: number, s: string, o:
     ${texte(o.a === 'end' ? xt - 6 : o.a === 'middle' ? xt : xt + 6, yt + 6, s, { c: o.c, t: o.t || 18, a: o.a || 'start' })}`;
 }
 
-function fleche(x1: number, y1: number, x2: number, y2: number, p: string, m = 'fl', c = INK, e = 2.4): string {
+function fleche(x1: number, y1: number, x2: number, y2: number, p: string, m = 'fl', c: string = INK, e = 2.4): string {
   return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${e}" marker-end="url(#${p}-${m})"/>`;
 }
 

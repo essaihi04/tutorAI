@@ -38,7 +38,7 @@ function ligneFrac(x: number, y: number, avant: string, num: string, den: string
 }
 const ligne = (x1: number, y1: number, x2: number, y2: number, c: string = P.ink, l = 2.5, pointille = '') =>
   `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${l}" stroke-linecap="round"${pointille ? ` stroke-dasharray="${pointille}"` : ''}/>`;
-const fleche = (id: string, x1: number, y1: number, x2: number, y2: number, c = P.ink, l = 2.5, m = 'arrow') =>
+const fleche = (id: string, x1: number, y1: number, x2: number, y2: number, c: string = P.ink, l = 2.5, m = 'arrow') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${l}" marker-end="url(#${id}-${m})"/>`;
 const cadre = (x: number, y: number, w: number, h: number, c: string, l = 2.5) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="${c}" stroke-width="${l}"/>`;
@@ -53,7 +53,6 @@ const meta = (lesson: string, objectifs: string[], intents: string[], etapes: st
 /* ─────────────────────────────── 1. Ke : deux échelles opposées ─────────────────────────────── */
 const KE_X0 = 165, KE_X1 = 825, KE_Y = 250;
 const keX = (pH: number) => KE_X0 + pH / 14 * (KE_X1 - KE_X0);
-const sup = (n: number) => String(n).replace('-', '⁻').replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]);
 function keEchelle(): string {
   let s = ligne(KE_X0, KE_Y, KE_X1 + 18, KE_Y, P.ink, 3);
   for (let p = 0; p <= 14; p += 2) {

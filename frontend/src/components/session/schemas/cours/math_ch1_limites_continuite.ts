@@ -53,7 +53,7 @@ function chemin(c: Cadre, f: Fn, a: number, b: number, n = 400): string {
   return morceaux.join(' ');
 }
 
-const courbe = (c: Cadre, f: Fn, a: number, b: number, coul = COURBE, l = 4) =>
+const courbe = (c: Cadre, f: Fn, a: number, b: number, coul: string = COURBE, l = 4) =>
   `<path d="${chemin(c, f, a, b)}" fill="none" stroke="${coul}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** Repère : deux flèches (axes passant par 0 s'il est dans le cadre), noms x et y. */
@@ -87,13 +87,11 @@ function frac(x: number, y: number, num: string, den: string, coul: string, tail
 
 const pointille = (x1: number, y1: number, x2: number, y2: number, coul: string = P.ink, l = 2.4, d = '8 6') =>
   `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${coul}" stroke-width="${l}" stroke-dasharray="${d}"/>`;
-const plein = (c: Cadre, x: number, y: number, coul = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="${coul}"/>`;
-const vide = (c: Cadre, x: number, y: number, coul = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="#0f172a" stroke="${coul}" stroke-width="3"/>`;
+const plein = (c: Cadre, x: number, y: number, coul: string = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="${coul}"/>`;
+const vide = (c: Cadre, x: number, y: number, coul: string = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="#0f172a" stroke="${coul}" stroke-width="3"/>`;
 /** Un segment épais sur l'axe des abscisses (intervalle) ou des ordonnées (image). */
-const segX = (c: Cadre, a: number, b: number, coul = JAUNE) => { const y = Y(c, Math.min(Math.max(0, c.ymin), c.ymax)); return `<line x1="${r1(X(c, a))}" y1="${r1(y)}" x2="${r1(X(c, b))}" y2="${r1(y)}" stroke="${coul}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`; };
-const segY = (c: Cadre, a: number, b: number, coul = VERT) => { const x = X(c, Math.min(Math.max(0, c.xmin), c.xmax)); return `<line x1="${r1(x)}" y1="${r1(Y(c, a))}" x2="${r1(x)}" y2="${r1(Y(c, b))}" stroke="${coul}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`; };
-const cadrePanneau = (x: number, y: number, w: number, h: number, coul: string = P.muted) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="none" stroke="${coul}" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/>`;
+const segX = (c: Cadre, a: number, b: number, coul: string = JAUNE) => { const y = Y(c, Math.min(Math.max(0, c.ymin), c.ymax)); return `<line x1="${r1(X(c, a))}" y1="${r1(y)}" x2="${r1(X(c, b))}" y2="${r1(y)}" stroke="${coul}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`; };
+const segY = (c: Cadre, a: number, b: number, coul: string = VERT) => { const x = X(c, Math.min(Math.max(0, c.xmin), c.xmax)); return `<line x1="${r1(x)}" y1="${r1(Y(c, a))}" x2="${r1(x)}" y2="${r1(Y(c, b))}" stroke="${coul}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`; };
 
 const META = {
   courseId: 'math_ch1_limites_continuite', chapter: 'Limites et continuité', visualStyle: 'pencil' as const,

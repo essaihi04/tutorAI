@@ -62,7 +62,7 @@ export function QrCode({ lien, className = '' }: { lien: string; className?: str
   useEffect(() => {
     let vivant = true;
     QRCode.toString(lien, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } })
-      .then(s => { if (vivant) setSvg(s); }).catch(() => setSvg(''));
+      .then((s: string) => { if (vivant) setSvg(s); }).catch(() => setSvg(''));
     return () => { vivant = false; };
   }, [lien]);
   // SVG produit par la bibliothèque à partir de notre propre lien

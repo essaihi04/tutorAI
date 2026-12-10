@@ -53,7 +53,7 @@ function chemin(c: Cadre, f: Fn, a: number, b: number, n = 400): string {
   return morceaux.join(' ');
 }
 
-const courbe = (c: Cadre, f: Fn, a: number, b: number, coul = COURBE, l = 4) =>
+const courbe = (c: Cadre, f: Fn, a: number, b: number, coul: string = COURBE, l = 4) =>
   `<path d="${chemin(c, f, a, b)}" fill="none" stroke="${coul}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** Repère : deux flèches (axes passant par 0 s'il est dans le cadre), noms x et y. */
@@ -72,10 +72,6 @@ const txt = (x: number, y: number, s: string, coul: string = P.ink, taille = 20,
   `<text x="${x}" y="${y}" text-anchor="${ancre}" font-size="${taille}" fill="${coul}" font-family="${FONT}">${s}</text>`;
 
 /** « lim » avec, dessous en petit, « x → a », puis la suite (écrite comme au cahier). */
-function lim(x: number, y: number, sous: string, suite: string, coul: string, taille = 20): string {
-  return txt(x, y, 'lim', coul, taille) + txt(x + taille * 0.75, y + taille * 0.85, sous, coul, Math.round(taille * 0.62), 'middle')
-    + txt(x + taille * 1.75, y, suite, coul, taille);
-}
 
 /** Une vraie fraction : numérateur au-dessus du trait, dénominateur dessous, centrée en x. */
 function frac(x: number, y: number, num: string, den: string, coul: string, taille = 20, largeur = 0): string {
@@ -87,13 +83,8 @@ function frac(x: number, y: number, num: string, den: string, coul: string, tail
 
 const pointille = (x1: number, y1: number, x2: number, y2: number, coul: string = P.ink, l = 2.4, d = '8 6') =>
   `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${coul}" stroke-width="${l}" stroke-dasharray="${d}"/>`;
-const plein = (c: Cadre, x: number, y: number, coul = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="${coul}"/>`;
-const vide = (c: Cadre, x: number, y: number, coul = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="#0f172a" stroke="${coul}" stroke-width="3"/>`;
+const plein = (c: Cadre, x: number, y: number, coul: string = JAUNE, r = 7) => `<circle cx="${r1(X(c, x))}" cy="${r1(Y(c, y))}" r="${r}" fill="${coul}"/>`;
 /** Un segment épais sur l'axe des abscisses (intervalle) ou des ordonnées (image). */
-const segX = (c: Cadre, a: number, b: number, coul = JAUNE) => { const y = Y(c, Math.min(Math.max(0, c.ymin), c.ymax)); return `<line x1="${r1(X(c, a))}" y1="${r1(y)}" x2="${r1(X(c, b))}" y2="${r1(y)}" stroke="${coul}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`; };
-const segY = (c: Cadre, a: number, b: number, coul = VERT) => { const x = X(c, Math.min(Math.max(0, c.xmin), c.xmax)); return `<line x1="${r1(x)}" y1="${r1(Y(c, a))}" x2="${r1(x)}" y2="${r1(Y(c, b))}" stroke="${coul}" stroke-width="7" stroke-linecap="round" opacity=".85"/>`; };
-const cadrePanneau = (x: number, y: number, w: number, h: number, coul: string = P.muted) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="none" stroke="${coul}" stroke-width="2" stroke-dasharray="3 6" opacity=".7"/>`;
 
 const ORANGE = '#fb923c';
 const ROUGE = '#f87171';
@@ -103,7 +94,7 @@ const META = {
 };
 
 /** Segment de la droite de pente m passant par (xa ; ya), x dans [a ; b], coupé au cadre (calculé, jamais à main levée). */
-function droite(c: Cadre, xa: number, ya: number, m: number, a: number, b: number, coul = ORANGE, l = 3.5, tirets = ''): string {
+function droite(c: Cadre, xa: number, ya: number, m: number, a: number, b: number, coul: string = ORANGE, l = 3.5, tirets = ''): string {
   let x1 = Math.max(a, c.xmin), x2 = Math.min(b, c.xmax);
   if (Math.abs(m) > 1e-9) {
     const xA = xa + (c.ymin - ya) / m, xB = xa + (c.ymax - ya) / m;
@@ -114,7 +105,7 @@ function droite(c: Cadre, xa: number, ya: number, m: number, a: number, b: numbe
   return `<line x1="${r1(X(c, x1))}" y1="${r1(Y(c, ya + m * (x1 - xa)))}" x2="${r1(X(c, x2))}" y2="${r1(Y(c, ya + m * (x2 - xa)))}" stroke="${coul}" stroke-width="${l}" stroke-linecap="round"${d}/>`;
 }
 /** Flèche (trait + pointe pleine) de (x1 ; y1) à (x2 ; y2), en px. */
-function fleche(x1: number, y1: number, x2: number, y2: number, coul = ORANGE, l = 3.5): string {
+function fleche(x1: number, y1: number, x2: number, y2: number, coul: string = ORANGE, l = 3.5): string {
   const a = Math.atan2(y2 - y1, x2 - x1), k = 13;
   const p1 = [x2 - k * Math.cos(a - 0.45), y2 - k * Math.sin(a - 0.45)], p2 = [x2 - k * Math.cos(a + 0.45), y2 - k * Math.sin(a + 0.45)];
   return `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${coul}" stroke-width="${l}" stroke-linecap="round"/>`

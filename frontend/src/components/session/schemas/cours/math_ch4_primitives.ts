@@ -96,7 +96,7 @@ function tangente(R: Repere, x0: number, y0: number, p: number, L = 46, couleur 
   const X = R.X(x0), Y = R.Y(y0);
   return `<line x1="${(X - dx * L).toFixed(1)}" y1="${(Y - dy * L).toFixed(1)}" x2="${(X + dx * L).toFixed(1)}" y2="${(Y + dy * L).toFixed(1)}" stroke="${couleur}" stroke-width="3" stroke-linecap="round"/>`;
 }
-const rond = (x: number, y: number, r = 6, c = POINT) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}" stroke="#0f2a22" stroke-width="1.5"/>`;
+const rond = (x: number, y: number, r = 6, c: string = POINT) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}" stroke="#0f2a22" stroke-width="1.5"/>`;
 const cadre = (x: number, y: number, w: number, h: number, c: string, o: { plein?: string; trait?: number } = {}) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${o.plein ?? 'none'}" stroke="${c}" stroke-width="${o.trait ?? 2.5}"/>`;
 

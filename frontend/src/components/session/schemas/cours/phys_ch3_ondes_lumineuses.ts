@@ -102,7 +102,7 @@ function defs(p: string): string {
   </defs>`;
 }
 /** Laser : boîtier ombré, ouverture lumineuse de la couleur de la radiation. */
-function laser(p: string, x: number, y: number, w = 86, h = 32, c = ROUGE_LASER): string {
+function laser(p: string, x: number, y: number, w = 86, h = 32, c: string = ROUGE_LASER): string {
   return `<g filter="url(#${p}-ombre)"><rect x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="6" fill="url(#${p}-laser)"/></g>
     <rect x="${x + 5}" y="${y - h / 2 + 3}" width="${w - 10}" height="2.5" fill="rgba(255,255,255,.18)"/>
     <circle cx="${x + w}" cy="${y}" r="9" fill="${c}" opacity=".9" filter="url(#${p}-flou)"/><circle cx="${x + w}" cy="${y}" r="3.5" fill="#fff6f0"/>`;
@@ -136,7 +136,7 @@ const feuille = (p: string, x: number, y: number, w: number, h: number) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="url(#${p}-salle)"/><rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" rx="4" fill="#22262e"/>`;
 
 const meta = (lecon: string, objectifs: string[], intentions: string[], etapes: string[]) => ({
-  courseId: COURS, chapter: CHAPITRE, lesson: lecon, visualStyle: 'pencil', resourceRole: 'teacher_sketch', paletteId: 'bac-pencil-v1',
+  courseId: COURS, chapter: CHAPITRE, lesson: lecon, visualStyle: 'pencil' as const, resourceRole: 'teacher_sketch' as const, paletteId: 'bac-pencil-v1',
   learningObjectives: objectifs, llmIntents: intentions, drawingSteps: etapes,
 });
 
