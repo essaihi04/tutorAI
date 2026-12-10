@@ -24,6 +24,7 @@ import AdminTroncCommun from '../components/admin/AdminTroncCommun';
 import Admin2BacPCF, { LIEN_TCF } from '../components/admin/Admin2BacPCF';
 import AdminClasses from '../components/admin/AdminClasses';
 import AdminRetention from '../components/admin/AdminRetention';
+import AdminParents from '../components/admin/AdminParents';
 
 // ─── Types ───────────────────────────────────────────────────
 interface DashboardStats {
@@ -359,7 +360,7 @@ function ResetPasswordModal({ userId, userName, onClose }: { userId: string; use
 
 // ─── Main Dashboard ──────────────────────────────────────────
 
-type Tab = 'overview' | 'users' | 'promoCodes' | 'inscriptions' | 'usage' | 'requests' | 'mockExams' | 'courses' | 'visuals' | 'visits' | 'avisProfs' | 'retention' | 'troncCommun' | 'bac2pcf' | 'tcf' | 'classes';
+type Tab = 'overview' | 'users' | 'promoCodes' | 'inscriptions' | 'parents' | 'usage' | 'requests' | 'mockExams' | 'courses' | 'visuals' | 'visits' | 'avisProfs' | 'retention' | 'troncCommun' | 'bac2pcf' | 'tcf' | 'classes';
 
 // URL de partage public Umami pour le site Moalim
 // Cette URL est publique par nature (genere via Umami: Settings -> Websites -> Moalim -> Edit -> Enable share URL)
@@ -378,6 +379,7 @@ interface RegistrationRequest {
   niveau?: string | null;
   promo_code?: string | null;
   message?: string | null;
+  parent_phone?: string | null;
   status: string;
   admin_notes?: string | null;
   contacted_at?: string | null;
@@ -651,6 +653,7 @@ export default function AdminDashboard() {
 
   const tabs: { key: Tab; label: string; icon: any }[] = [
     { key: 'inscriptions', label: 'Inscriptions', icon: Inbox },
+    { key: 'parents', label: 'Parents', icon: Users },
     { key: 'overview', label: 'Vue d\'ensemble', icon: BarChart3 },
     { key: 'users', label: 'Utilisateurs', icon: Users },
     { key: 'promoCodes', label: 'Codes promo', icon: Key },
@@ -1386,6 +1389,7 @@ export default function AdminDashboard() {
         {/* ──── AVIS DES PROFS (lien libre) ──── */}
         {activeTab === 'avisProfs' && <AdminAvisProfs />}
         {activeTab === 'retention' && <AdminRetention />}
+        {activeTab === 'parents' && <AdminParents />}
         {activeTab === 'troncCommun' && <AdminTroncCommun />}
         {activeTab === 'bac2pcf' && <Admin2BacPCF />}
         {activeTab === 'tcf' && <Admin2BacPCF key="tcf" lien={LIEN_TCF} />}
@@ -1888,6 +1892,12 @@ function RegistrationRequestsTab() {
                               <span className="text-[10px] text-amber-600 font-semibold">(→ +{normalizePhone(r.phone)})</span>
                             )}
                           </span>
+                          {r.parent_phone && (
+                            <span className="flex items-center gap-1 text-gray-500">
+                              <Users className="w-3.5 h-3.5" />
+                              Parent : {r.parent_phone}
+                            </span>
+                          )}
                           <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {r.ville}</span>
                           {r.email && <span className="flex items-center gap-1"><Mail className="w-3.5 h-3.5" /> {r.email}</span>}
                         </div>

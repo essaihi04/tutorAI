@@ -606,6 +606,7 @@ export interface RegistrationRequestPayload {
   niveau?: string;
   promo_code?: string;
   message?: string;
+  parent_phone?: string;
 }
 
 export const submitRegistrationRequest = (data: RegistrationRequestPayload) =>
@@ -679,8 +680,28 @@ export const listRegistrationRequests = (status?: string) =>
 
 export const updateRegistrationRequest = (
   id: string,
-  data: { status?: string; admin_notes?: string }
+  data: { status?: string; admin_notes?: string; parent_phone?: string }
 ) => adminApi.patch(`/registration-requests/${id}`, data);
+
+// ─── Messages aux parents (bilan du dimanche, alerte d'absence) ─────
+export interface SemaineEleve {
+  du: string; au: string; jours: number; minutes: number;
+  nouveaux: string[]; nouveaux_total: number; a_revoir: string[];
+  dernier_jour: string | null; absence_jours: number | null; a_commence: boolean; alerte: boolean;
+}
+export type TypeMessageParent = 'bilan' | 'absence';
+export type LangueMessage = 'fr' | 'ar';
+export interface EleveParent {
+  request_id: string; student_id: string; prenom: string; nom: string;
+  phone: string; parent_phone: string;
+  semaine: SemaineEleve;
+  envois: Partial<Record<TypeMessageParent, string>>;
+  messages: Record<TypeMessageParent, Record<LangueMessage, string>>;
+}
+export interface BilansParents { eleves: EleveParent[]; seuil_absence: number; sans_parent: number; a_alerter: number }
+export const getBilansParents = () => adminApi.get<BilansParents>('/parents/bilans');
+export const noterEnvoiParent = (requestId: string, type: TypeMessageParent) =>
+  adminApi.post('/parents/envois', { request_id: requestId, type });
 
 /** Le paiement noté après l'appel ; montant 0 + moyen « offert » = accès offert. */
 export const recordRegistrationPayment = (id: string, data: { amount: number; method: string }) =>
