@@ -1262,6 +1262,16 @@ class SessionHandler:
 
         return cleaned
 
+    def _reprendre_la_conversation(self, message: dict) -> int:
+        """Après une coupure : les derniers échanges renvoyés par la page, et la douceur d'après un signal de danger
+        (elle survit à la coupure). Renvoie le nombre de messages repris."""
+        repris = self._restaurer_historique(message.get("historique"))
+        from app.services import securite_eleve as _sec
+        self._eleve_fragile = any(
+            m.get("role") == "user" and (sig := _sec.evaluer(m.get("content", ""))) is not None and sig.urgent
+            for m in self.conversation_history)
+        return repris
+
     def _restaurer_historique(self, historique: object) -> int:
         """Reprend les derniers échanges envoyés par la page après une reconnexion. Renvoie le nombre repris.
 
@@ -6592,6 +6602,11 @@ RÈGLES:
         # narration. Keep the socket ready for student interruptions, but do
         # not generate a competing AI introduction or a second TTS stream.
         if self.course_player_enabled:
+            # Reconnexion pendant un cours (10/12/2026) : la page renvoie la conversation avec le tuteur ; sans elle,
+            # la question suivante de l'élève arrivait à un tuteur qui avait tout oublié.
+            if message.get("reprise"):
+                repris = self._reprendre_la_conversation(message)
+                _safe_log(f"[Session Init] Reprise du cours après coupure : {repris} messages repris")
             _safe_log("[Session Init] Authored course player active; AI opening suppressed")
             return
 
@@ -6606,12 +6621,7 @@ RÈGLES:
         # Reconnexion (audit du 07/12/2026) : la page a perdu le WebSocket et rouvre la MÊME séance. On reprend le fil
         # de la conversation qu'elle renvoie, sans redire bonjour ni relancer une ouverture au tableau.
         if message.get("reprise"):
-            repris = self._restaurer_historique(message.get("historique"))
-            # la douceur d'après un signal de danger survit à la coupure
-            from app.services import securite_eleve as _sec
-            self._eleve_fragile = any(
-                m.get("role") == "user" and (sig := _sec.evaluer(m.get("content", ""))) is not None and sig.urgent
-                for m in self.conversation_history)
+            repris = self._reprendre_la_conversation(message)
             self._apres_coupure = True       # le cours en cours est à retrouver dans le suivi (voir la préparation)
             _safe_log(f"[Session Init] Reprise après coupure : {repris} messages repris, pas d'ouverture")
             return
