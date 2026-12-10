@@ -2,16 +2,17 @@
  * Onglet « Parents » du tableau de bord (10 décembre 2026).
  *
  * Demande de l'utilisateur : impliquer les parents — « commence par le bilan du dimanche et l'alerte d'absence ».
- * Pour chaque élève qui a un compte ouvert : sa semaine (jours travaillés, temps, compétences nouvelles), son
+ * Pour chaque élève qui a un compte ouvert (issu d'une demande d'inscription ou créé à la main) : sa semaine (jours travaillés, temps, compétences nouvelles), son
  * absence, et deux messages prêts à partir par WhatsApp vers le parent, en français ou en darija
  * (`GET /admin/parents/bilans`, `backend/app/services/bilan_parents.py`). L'envoi se fait à la main : le bouton ouvre
  * WhatsApp avec le message écrit, puis l'envoi est noté pour ne pas écrire deux fois. Le numéro du parent vient de
- * la demande d'inscription ; s'il manque (anciens inscrits), il se saisit ici.
+ * la demande d'inscription ; s'il manque (anciens inscrits, comptes créés à la main), il se saisit ici et se garde
+ * sur le compte de l'élève.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, MessageCircle, RefreshCw } from 'lucide-react';
 import {
-  getBilansParents, noterEnvoiParent, updateRegistrationRequest,
+  enregistrerNumeroParent, getBilansParents, noterEnvoiParent,
   type BilansParents, type EleveParent, type LangueMessage, type TypeMessageParent,
 } from '../../services/api';
 import { waVers } from '../../config/contact';
@@ -30,7 +31,7 @@ function NumeroParent({ eleve, onEnregistre }: { eleve: EleveParent; onEnregistr
     if (valeur.replace(/\D/g, '').length < 8) { setErreur('Numéro invalide'); return; }
     setEnvoi(true); setErreur('');
     try {
-      await updateRegistrationRequest(eleve.request_id, { parent_phone: valeur.trim() });
+      await enregistrerNumeroParent(eleve.student_id, valeur.trim());
       onEnregistre(valeur.trim());
     } catch (e: any) { setErreur(messageErreur(e, 'Enregistrement impossible')); }
     finally { setEnvoi(false); }
@@ -69,12 +70,12 @@ export default function AdminParents() {
   useEffect(() => { void charger(); }, [charger]);
 
   const modifier = (id: string, f: (e: EleveParent) => EleveParent) =>
-    setData(d => (d ? { ...d, eleves: d.eleves.map(e => (e.request_id === id ? f(e) : e)) } : d));
+    setData(d => (d ? { ...d, eleves: d.eleves.map(e => (e.student_id === id ? f(e) : e)) } : d));
 
   /** Le clic ouvre WhatsApp (le lien lui-même) ; ici on note seulement l'envoi. */
   const noter = async (e: EleveParent, type: TypeMessageParent) => {
-    modifier(e.request_id, x => ({ ...x, envois: { ...x.envois, [type]: new Date().toISOString() } }));
-    try { await noterEnvoiParent(e.request_id, type); }
+    modifier(e.student_id, x => ({ ...x, envois: { ...x.envois, [type]: new Date().toISOString() } }));
+    try { await noterEnvoiParent(e.student_id, type); }
     catch (err: any) { setErreur(messageErreur(err, "L'envoi n'a pas pu être noté")); }
   };
 
@@ -155,15 +156,15 @@ export default function AdminParents() {
             {eleves.map(e => {
               const s = e.semaine;
               return (
-                <tr key={e.request_id} className="align-top">
+                <tr key={e.student_id} className="align-top">
                   <td className="px-4 py-3">
                     <div className="font-semibold text-gray-900">{e.prenom} {e.nom}</div>
-                    <div className="text-xs text-gray-400">{e.phone}</div>
+                    <div className="text-xs text-gray-400">{e.phone || (e.origine === 'manuel' ? 'Compte créé à la main' : '')}</div>
                   </td>
                   <td className="px-4 py-3">
                     {e.parent_phone
                       ? <span className="tabular-nums text-gray-700">{e.parent_phone}</span>
-                      : <NumeroParent eleve={e} onEnregistre={n => modifier(e.request_id, x => ({ ...x, parent_phone: n }))} />}
+                      : <NumeroParent eleve={e} onEnregistre={n => modifier(e.student_id, x => ({ ...x, parent_phone: n }))} />}
                   </td>
                   <td className="px-4 py-3">
                     <div className="tabular-nums text-gray-900"><b>{s.jours}</b> jour{s.jours > 1 ? 's' : ''} sur 7 · {duree(s.minutes)}</div>
@@ -182,12 +183,12 @@ export default function AdminParents() {
                       <div className="flex flex-wrap items-start gap-2">
                         <Bouton e={e} type="bilan" />
                         {(s.alerte || !s.a_commence) && <Bouton e={e} type="absence" />}
-                        <button type="button" onClick={() => setApercu(apercu === e.request_id ? null : e.request_id)} className="px-1 py-1.5 text-xs text-gray-500 underline">
-                          {apercu === e.request_id ? 'Masquer' : 'Lire'}
+                        <button type="button" onClick={() => setApercu(apercu === e.student_id ? null : e.student_id)} className="px-1 py-1.5 text-xs text-gray-500 underline">
+                          {apercu === e.student_id ? 'Masquer' : 'Lire'}
                         </button>
                       </div>
                     ) : <span className="text-xs text-gray-400">Ajoutez le numéro du parent</span>}
-                    {apercu === e.request_id && (
+                    {apercu === e.student_id && (
                       <div className="mt-2 space-y-2">
                         {(['bilan', 'absence'] as TypeMessageParent[]).filter(t => t === 'bilan' || s.alerte || !s.a_commence).map(t => (
                           <pre key={t} dir={langue === 'ar' ? 'rtl' : 'ltr'} className="max-w-md whitespace-pre-wrap rounded-lg bg-gray-50 p-3 font-sans text-sm text-gray-700">{e.messages[t][langue]}</pre>

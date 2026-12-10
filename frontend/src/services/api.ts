@@ -692,7 +692,7 @@ export interface SemaineEleve {
 export type TypeMessageParent = 'bilan' | 'absence';
 export type LangueMessage = 'fr' | 'ar';
 export interface EleveParent {
-  request_id: string; student_id: string; prenom: string; nom: string;
+  student_id: string; request_id: string | null; origine: 'demande' | 'manuel'; prenom: string; nom: string;
   phone: string; parent_phone: string;
   semaine: SemaineEleve;
   envois: Partial<Record<TypeMessageParent, string>>;
@@ -700,8 +700,10 @@ export interface EleveParent {
 }
 export interface BilansParents { eleves: EleveParent[]; seuil_absence: number; sans_parent: number; a_alerter: number }
 export const getBilansParents = () => adminApi.get<BilansParents>('/parents/bilans');
-export const noterEnvoiParent = (requestId: string, type: TypeMessageParent) =>
-  adminApi.post('/parents/envois', { request_id: requestId, type });
+export const noterEnvoiParent = (studentId: string, type: TypeMessageParent) =>
+  adminApi.post('/parents/envois', { student_id: studentId, type });
+export const enregistrerNumeroParent = (studentId: string, numero: string) =>
+  adminApi.put('/parents/numero', { student_id: studentId, parent_phone: numero });
 
 /** Le paiement noté après l'appel ; montant 0 + moyen « offert » = accès offert. */
 export const recordRegistrationPayment = (id: string, data: { amount: number; method: string }) =>

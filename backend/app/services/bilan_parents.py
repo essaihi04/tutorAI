@@ -158,10 +158,10 @@ def message_absence(prenom: str, b: dict, langue: str = "fr") -> str:
 
 # ── Le journal des envois ─────────────────────────────────────────────────────
 
-def noter_envoi(request_id: str, type_: str, maintenant: Optional[datetime] = None) -> dict:
+def noter_envoi(student_id: str, type_: str, maintenant: Optional[datetime] = None) -> dict:
     if type_ not in TYPES_MESSAGE:
         raise ValueError("type de message inconnu")
-    e = {"request_id": str(request_id), "type": type_,
+    e = {"student_id": str(student_id), "type": type_,
          "quand": (maintenant or ml.maintenant_utc()).isoformat(timespec="seconds")}
     JOURNAL.parent.mkdir(parents=True, exist_ok=True)
     with JOURNAL.open("a", encoding="utf-8") as f:
@@ -170,7 +170,7 @@ def noter_envoi(request_id: str, type_: str, maintenant: Optional[datetime] = No
 
 
 def derniers_envois() -> dict[str, dict[str, str]]:
-    """request_id → {type: date du dernier envoi}."""
+    """Identifiant de l'élève (ou de sa demande, pour les envois d'avant le 10/12/2026) → {type: dernier envoi}."""
     out: dict[str, dict[str, str]] = {}
     if not JOURNAL.exists():
         return out
@@ -179,6 +179,7 @@ def derniers_envois() -> dict[str, dict[str, str]]:
             e = json.loads(ligne)
         except json.JSONDecodeError:
             continue
-        if e.get("type") in TYPES_MESSAGE and e.get("request_id"):
-            out.setdefault(str(e["request_id"]), {})[e["type"]] = str(e.get("quand") or "")
+        cle = e.get("student_id") or e.get("request_id")
+        if e.get("type") in TYPES_MESSAGE and cle:
+            out.setdefault(str(cle), {})[e["type"]] = str(e.get("quand") or "")
     return out
