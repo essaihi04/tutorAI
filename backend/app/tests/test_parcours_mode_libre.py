@@ -246,6 +246,27 @@ def test_reprise_sans_nouveau_salut(banc):
     _run(parcours())
 
 
+def test_reprise_d_un_cours_relit_la_conversation(banc):
+    """Coupure pendant un cours scénarisé (10/12/2026) : la page renvoie la conversation ; le tuteur la reprend, sans
+    ouverture ni salut (le cours garde la main sur la voix)."""
+    ia, _ = banc
+
+    async def parcours():
+        h = sh.SessionHandler(WS(), "eleve-e2e")
+        await _envoyer(h, type="init_session", language="mixed", course_player_enabled=True, lesson_title="Les ondes",
+                       reprise=True, historique=[{"role": "user", "content": "pourquoi la célérité ne change pas"},
+                                                 {"role": "assistant", "content": "Parce qu'elle dépend du milieu…"}])
+        assert ia.prompts == [] and not h.websocket.de_type("ai_response")
+        assert "session_initialized" in h.websocket.types()
+        assert [m["content"][:9] for m in h.conversation_history][-2:] == ["pourquoi ", "Parce qu'"]
+
+        # sans reprise, un cours s'ouvre sans conversation (rien n'est inventé)
+        h2 = sh.SessionHandler(WS(), "eleve-e2e")
+        await _envoyer(h2, type="init_session", language="mixed", course_player_enabled=True, lesson_title="Les ondes")
+        assert h2.conversation_history == [] and not h2.websocket.de_type("ai_response")
+    _run(parcours())
+
+
 def test_bilan_seance_compte_et_conseille():
     from app.services.bilan_seance import JournalSeance
     j = JournalSeance(debut=0)
