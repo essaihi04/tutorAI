@@ -7,7 +7,7 @@
  * Le serveur décide de tout (services/planning_eleve.py). Le réglage se fait à la main ou en le disant à l'IA
  * (« j'ai un contrôle de maths jeudi », « pas le lundi ») : elle ne change que des réglages vérifiés.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { CalendarClock, Check, ChevronLeft, ChevronRight, PenLine, Settings2, Sparkles, X } from 'lucide-react';
 import api from '../../services/api';
 
@@ -75,11 +75,17 @@ export default function CalendrierDuSoir({ onChange }: { onChange?: () => void }
   }, []);
   useEffect(() => { charger(mois); }, [charger, mois]);
 
+  // un réglage à la fois (10/12/2026) : deux appuis rapides partaient du même planning, le second écrasait le premier
+  const reglageEnCours = useRef(false);
   const regler = async (changement: Record<string, unknown>) => {
+    if (reglageEnCours.current) return;
+    reglageEnCours.current = true;
+    setMot('Un instant…');
     try {
       await api.post('/course-player/planning', changement);
       setMot(''); charger(mois); onChange?.();
     } catch { setMot('Le réglage n’a pas été gardé. Réessaie.'); }
+    finally { reglageEnCours.current = false; }
   };
   const demander = async () => {
     const texte = demande.trim();

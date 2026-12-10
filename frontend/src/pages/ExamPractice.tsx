@@ -719,6 +719,19 @@ export default function ExamPractice() {
   const evaluatedCount = Object.keys(feedbacks).length;
 
   /* ---------- Loading ---------- */
+  if (!loading && !exam) {
+    // (10/12/2026) le sujet n'a pas pu être chargé : avant, la roue tournait sans fin
+    return (
+      <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#070718] p-6 text-center text-white">
+        <p className="text-lg font-semibold">Le sujet ne répond pas pour le moment</p>
+        <p className="max-w-md text-base text-white/70">Vérifie ta connexion, puis réessaie.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-full bg-indigo-400 px-5 py-2 text-base font-bold text-slate-950 hover:bg-indigo-300">Réessayer</button>
+          <button type="button" onClick={() => window.location.assign('/exam')} className="min-h-11 rounded-full border border-white/25 px-5 py-2 text-base text-white/90 hover:bg-white/10">Retour aux examens</button>
+        </div>
+      </div>
+    );
+  }
   if (loading || !exam) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#070718] text-white gap-4">

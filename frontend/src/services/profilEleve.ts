@@ -100,9 +100,28 @@ export function choisirEtape(
 }
 
 /** Ouvre le cours d'après son identifiant stable (le catalogue donne sa page). */
+let catalogueGarde: { quand: number; attente: ReturnType<typeof getCourseCatalog> } | null = null;
+let ouvertureEnCours = false;
+
+/** Le catalogue, gardé 5 minutes : il ne sert ici qu'à trouver la page d'un cours (avant : relu à chaque clic). */
+function catalogueDesCours() {
+  if (!catalogueGarde || Date.now() - catalogueGarde.quand > 300_000) {
+    const attente = getCourseCatalog();
+    catalogueGarde = { quand: Date.now(), attente };
+    attente.catch(() => { if (catalogueGarde?.attente === attente) catalogueGarde = null; });
+  }
+  return catalogueGarde.attente;
+}
+
 export async function ouvrirCours(navigate: NavigateFunction, cours: string, titre?: string): Promise<void> {
+  if (ouvertureEnCours) return;      // un second appui pendant l'attente n'ouvre pas le cours deux fois
+  ouvertureEnCours = true;
+  try { await ouvrirCoursUneFois(navigate, cours, titre); } finally { ouvertureEnCours = false; }
+}
+
+async function ouvrirCoursUneFois(navigate: NavigateFunction, cours: string, titre?: string): Promise<void> {
   try {
-    const catalogue = (await getCourseCatalog()).data;
+    const catalogue = (await catalogueDesCours()).data;
     for (const matiere of catalogue.subjects) {
       const c = matiere.courses.find((x) => x.stable_id === cours || x.deck_id === cours);
       if (c) {

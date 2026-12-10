@@ -165,10 +165,14 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
   const diapo = useCallback((deck: 'explication' | 'facile', id?: string) =>
     ex?.[deck].activities.flatMap(a => a.slides).find(s => s.id === id), [ex]);
 
+  const enLecture = useRef<Set<string>>(new Set());
   const repondre = (texte: string) => (q ? repondreA(q, texte) : Promise.resolve());
   /** une réponse à la question `q` (la question ouverte, ou une question de la feuille entière) */
   const repondreA = async (q: QuestionExercice, texte: string, silencieux = false) => {
     if (!ex || !enonce) return;
+    // (10/12/2026) un double appui sur « Vérifier » envoyait un second essai pendant la lecture du premier : la
+    // question se fermait « faux » et la note partait au profil. Une réponse à la fois.
+    if (enLecture.current.has(cle(q.id))) return;
     const etat: Etat = etats[cle(q.id)] || { essais: 0, juste: null, correction: false };
     const essais = etat.essais + 1;
     const similaire = mode === 'similaire';
@@ -189,6 +193,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
       return;
     }
     poser(q.id, { essais, texte, retour: 'Le tuteur lit ta réponse…', verdict: 'lecture' });
+    enLecture.current.add(cle(q.id));
     try {
       const r = await corrigerParLeTuteur(ex.titre, enonce.intro, q, texte, similaire ? 2 : essais, ex.matiere);
       const finie = r.correct === true || similaire || essais >= 2;
@@ -200,6 +205,8 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
       // verdict « nonjuge » : le téléphone relié ne reste pas sur « Le tuteur lit ta réponse… »
       poser(q.id, { retour: '', autoEval: true, correction: true, verdict: 'nonjuge' });
       if (!silencieux) jouer(q.correction.audio);
+    } finally {
+      enLecture.current.delete(cle(q.id));
     }
   };
 
@@ -402,7 +409,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
               {/* La réponse, sur les lignes de la copie */}
               {!etat.correction && etat.juste !== true && (
                 <div className="mt-3">
-                  <ChampReponse key={cle(q.id)} papier actif={!ouvert} onEnvoyer={t => void repondre(t)} libelle="Vérifier" lignes={q.reponse.type === 'valeur' ? 4 : 7}
+                  <ChampReponse key={cle(q.id)} papier actif={!ouvert} disabled={etat.verdict === 'lecture'} onEnvoyer={t => void repondre(t)} libelle="Vérifier" lignes={q.reponse.type === 'valeur' ? 4 : 7}
                     placeholder={q.reponse.type === 'valeur' ? `${q.reponse.grandeur || 'résultat'} = … ${q.reponse.unite || ''}` : 'Ta réponse, rédigée et justifiée…'}
                     contexte={{ deck_id: ex.id, title: ex.titre, enonce: q.texte, matiere: ex.matiere, chapitre: ex.chapitre }}
                     suggestions={{ deck_id: ex.id, slide_id: `${mode}_${q.id}`, enonce: q.texte, clavier: q.clavier }} />
