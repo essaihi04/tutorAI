@@ -6,6 +6,8 @@
  * d'adresse (demande de l'enseignant, déc. 2026). « Retour », le bouton précédent du navigateur ou « 🏠 Toutes les manips »
  * du menu de la manip (message `{ labo: "fermer" }`) ramènent à la liste.
  */
+import { cablageDuLabo, type LienLabo } from '../services/laboCablage';
+import { lireProfil, type Profil } from '../services/profilEleve';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, FlaskConical, PlayCircle, Volume2 } from 'lucide-react';
 import MoalimShell from '../components/MoalimShell';
@@ -30,6 +32,10 @@ export default function LaboHub() {
   const [cherche, setCherche] = useState('');
   const [ouverte, setOuverte] = useState<Manip | null>(null);
   const historique = useRef(false);
+  const [liens, setLiens] = useState<LienLabo[]>([]);
+  useEffect(() => { void cablageDuLabo().then(setLiens); }, []);
+  const [profil, setProfil] = useState<Profil | null>(null);
+  useEffect(() => { lireProfil().then(setProfil).catch(() => undefined); }, []);
 
   useEffect(() => {
     fetch('/labo/manips.json').then(r => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -48,10 +54,22 @@ export default function LaboHub() {
   }, []);
   useEffect(() => { if (!ouverte) return; const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, [ouverte]);
 
+  /** le ou les cours que cette manip sert (câblage du labo) */
+  const coursDe = (fichier: string) => [...new Set(liens.filter(l => l.manip === fichier && l.cours_titre).map(l => l.cours_titre))].join(' · ');
+  /** la notion que l'élève doit reprendre et que cette manip travaille (profil unique de l'élève), ou '' */
+  const aRevoir = (fichier: string) => {
+    for (const l of liens.filter(x => x.manip === fichier)) {
+      const n = (profil?.cours?.[l.cours]?.lacunes || []).find(x => l.competences.includes(x.id));
+      if (n) return n.label;
+    }
+    return '';
+  };
   const liste = useMemo(() => {
     const q = cherche.trim().toLowerCase();
-    return (manips || []).filter(m => (matiere === 'toutes' || m.matiere === matiere) && (!q || m.titre.toLowerCase().includes(q)));
-  }, [manips, matiere, cherche]);
+    const l = (manips || []).filter(m => (matiere === 'toutes' || m.matiere === matiere) && (!q || m.titre.toLowerCase().includes(q)));
+    // les manips des notions à reprendre d'abord (tri stable : l'ordre du catalogue est gardé pour le reste)
+    return [...l].sort((a, b) => Number(!!aRevoir(b.fichier)) - Number(!!aRevoir(a.fichier)));
+  }, [manips, matiere, cherche, liens, profil]);
   const compte = (c: Matiere) => (manips || []).filter(m => m.matiere === c).length;
   const puce = (actif: boolean) => `rounded-full border px-3 py-1 text-xs transition ${actif ? 'border-amber-200 bg-amber-200 text-slate-900' : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'}`;
 
@@ -99,6 +117,8 @@ export default function LaboHub() {
                     <span className="text-white/50">2ᵉ Bac PC BIOF</span>
                   </div>
                   <p className="flex-1 text-sm font-semibold leading-snug text-white group-hover:text-amber-100">{m.titre}</p>
+                  {coursDe(m.fichier) && <p className="text-xs text-emerald-200/85">📘 Cours : {coursDe(m.fichier)}</p>}
+                  {aRevoir(m.fichier) && <p className="line-clamp-2 rounded-lg bg-rose-400/15 px-2 py-1 text-xs font-semibold text-rose-100" title={aRevoir(m.fichier)}>À revoir pour toi : {aRevoir(m.fichier)}</p>}
                   <div className="flex flex-wrap items-center gap-2 text-xs text-white/60">
                     {m.demo && <span className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5"><PlayCircle className="h-3.5 w-3.5" /> Démonstration</span>}
                     {m.voix && <span className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5"><Volume2 className="h-3.5 w-3.5" /> {m.audio ? 'Voix du prof' : 'Sous-titres du prof'}</span>}

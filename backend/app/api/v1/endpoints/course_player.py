@@ -345,6 +345,13 @@ async def accueil_libre(student: dict = Depends(get_current_student)):
     return {"suggestions": suggestions, "seances": c["seances"]}
 
 
+@router.get("/labo-cablage")
+async def labo_cablage(student: dict = Depends(get_current_student)):
+    """(10/12/2026) Les manips du labo reliées aux cours et aux compétences qu'elles travaillent."""
+    from app.services import labo_cablage as lc
+    return {"liens": [lc.public(x) for x in lc.liens()]}
+
+
 @router.get("/seances-libres")
 async def seances_libres(student: dict = Depends(get_current_student)):
     """(08/12/2026) Les séances du mode libre gardées dans la mémoire de l'élève : date, notions, bilan."""

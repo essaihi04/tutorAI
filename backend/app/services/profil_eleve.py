@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from app.services import stats_cours, suivi_acquis
+from app.services import labo_cablage, stats_cours, suivi_acquis
 
 #: au plus tant d'actions renvoyées (l'écran et le tuteur n'en montrent que quelques-unes)
 MAX_ACTIONS = 12
@@ -88,13 +88,15 @@ def profil(student_id: str) -> dict[str, Any]:
             "prochaine_diapo": prochaine,
         }
         for c in comp["liste"]:
+            # la manip du labo qui travaille cette notion (services/labo_cablage.py) : jointe à l'action
+            manip = labo_cablage.pour_competence(cle, c["id"])
             if c["statut"] in ("non_acquis", "partiel"):
-                actions.append({"type": "exercice", "priorite": 1 if c["statut"] == "non_acquis" else 2, "cours": cle,
+                actions.append({"manip": manip, "type": "exercice", "priorite": 1 if c["statut"] == "non_acquis" else 2, "cours": cle,
                                 "titre_cours": t.get("titre", ""), "competence": c["id"], "label": c["label"], "statut": c["statut"],
                                 "methode": c["reprendre_avec"][:1], "diapos": par_comp.get(c["id"], [])[:6],
                                 "derniere": (st or {}).get("derniere")})
             elif c["statut"] == "non_evalue":
-                actions.append({"type": "element", "priorite": 4, "cours": cle, "titre_cours": t.get("titre", ""),
+                actions.append({"manip": manip, "type": "element", "priorite": 4, "cours": cle, "titre_cours": t.get("titre", ""),
                                 "competence": c["id"], "label": c["label"], "diapos": par_comp.get(c["id"], [])[:6],
                                 "derniere": (st or {}).get("derniere")})
         if prochaine:
