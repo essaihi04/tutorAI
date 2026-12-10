@@ -2,8 +2,6 @@ import { useEffect } from 'react';
 import { BookOpen, FileCheck2, FlaskConical, Home, LogOut, MessageCircle, PencilLine } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-import { useLearningContextStore } from '../stores/learningContextStore';
-import type { LearningSubject } from '../stores/learningContextStore';
 import { MoalimLogo } from './MoalimShell';
 import { reveillerVoix } from '../services/api';
 
@@ -17,12 +15,10 @@ const NAV_ITEMS = [
   { key: 'tutor' as const, label: 'Mon tuteur', icon: MessageCircle, path: '/tutor' },
   { key: 'exam' as const, label: 'Examens', icon: FileCheck2, path: '/exam' },
 ];
-const EMPTY_SUBJECTS: LearningSubject[] = [];
 
 export default function StudentNavigation({ active }: { active: StudentNavKey }) {
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
-  const subjects = useLearningContextStore((state) => state.context?.subjects || EMPTY_SUBJECTS);
 
   // Accueil, cours, tuteur : la voix du prof démarre pendant que l'élève choisit.
   useEffect(() => { reveillerVoix(); }, [active]);
@@ -62,19 +58,6 @@ export default function StudentNavigation({ active }: { active: StudentNavKey })
         </nav>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-0">
-          {subjects.length > 0 && (
-            <div className="hidden max-w-[260px] items-center gap-1.5 lg:flex" aria-label="Matières accessibles">
-              {subjects.slice(0, 3).map((subject) => (
-                <span
-                  key={subject.id}
-                  className="max-w-[90px] truncate rounded-full border border-white/[0.07] bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-white/55"
-                  title={subject.name_fr}
-                >
-                  {subject.icon || '•'} {subject.name_fr}
-                </span>
-              ))}
-            </div>
-          )}
           <button
             onClick={handleLogout}
             className="rounded-xl p-2.5 text-white/35 transition-colors hover:bg-rose-500/10 hover:text-rose-300"
