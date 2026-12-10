@@ -579,7 +579,7 @@ export default function ExamHub() {
           onClose={() => setShareOpen(false)}
         />
       )}
-      <MobileBottomNav active="tutor" />
+      <MobileBottomNav active="exam" />
     </div>
   );
 }

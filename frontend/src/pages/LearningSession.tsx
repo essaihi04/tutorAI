@@ -2864,7 +2864,15 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     attenteBilanRef.current = (b) => { window.clearTimeout(minuterie); resolve(b); };
   });
 
+  // (10/12/2026) « Terminer » ne part qu'une fois : pendant l'attente du bilan (2,5 s) rien ne bougeait à l'écran,
+  // et un second appui terminait la séance deux fois.
+  const finEnCours = useRef(false);
   const terminerSeance = async () => {
+    if (finEnCours.current) return;
+    finEnCours.current = true;
+    try { await terminerUneFois(); } finally { finEnCours.current = false; }
+  };
+  const terminerUneFois = async () => {
     setConfirmerFin(false);
     speechService.stop();
     if (mode === 'libre' && !bilan && conversation.some((m) => m.speaker === 'student')) {
@@ -2874,7 +2882,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     await quitterSeance();
   };
 
+  const sortieEnCours = useRef(false);
   const quitterSeance = async () => {
+    if (sortieEnCours.current) return;
+    sortieEnCours.current = true;
     setBilan(null);
     if (sessionId) {
       await endSession(sessionId).catch(() => {});
