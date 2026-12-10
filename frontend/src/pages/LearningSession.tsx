@@ -2946,6 +2946,11 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     );
   }
 
+  // (10/12/2026) La pastille du plan du cours est posée en haut à gauche du tableau : le tableau et les figures
+  // commencent en dessous. Avant, la première ligne écrite et le bouton du tableau passaient sous la pastille.
+  const planAffiche = salleLibre && !!planCours && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0);
+  const sousLePlan = planAffiche ? 'pt-10! court:pt-8!' : '';
+
   return (
     // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
     <div className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
@@ -3447,8 +3452,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           )}
           {/* (07/12/2026) La réponse ouverte au tableau : en bas du tableau, à gauche de la colonne du tuteur, au-dessus
               de la barre (micro, saisie). Ce que l'élève choisit ou écrit part au tuteur comme une réponse dite. */}
-          {salleLibre && planCours && !planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
-            <PlanDuCoursLibre plan={planCours} />
+          {planAffiche && (
+            <PlanDuCoursLibre plan={planCours!} />
           )}
           {salleLibre && planMatiere && !exerciceBanque && !(showExamPanel && examExercises.length > 0) && (
             <div className="absolute z-[77] left-2 top-2 bottom-16 court:bottom-12 right-2 md:right-[calc(var(--colonne-tuteur)+8px)] court:right-[var(--colonne-tuteur)] flex">
@@ -3498,7 +3503,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
           {showExamPanel && examExercises.length > 0 ? (
             <>
               {/* Exam panel - HIGHEST PRIORITY */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''} ${sousLePlan}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 bg-gradient-to-br from-purple-900/20 to-blue-900/20 backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <FigureSure nom="exercice du bac" resetKey={examExercises} onFermer={() => setShowExamPanel(false)}>
                   <ExamExercisePanel
@@ -3634,7 +3639,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
 
               {/* Whiteboard fills the entire center zone */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-0 md:p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''} ${sousLePlan}`}>
                 <div className="w-full h-full rounded-none border-0 md:rounded-2xl md:border md:border-white/10 overflow-hidden shadow-2xl shadow-black/40">
                   <FigureSure nom="tableau" resetKey={whiteboardData ?? boardContent ?? whiteboardSchemaId} onFermer={handleCloseWhiteboard}>
                   <AIWhiteboard
@@ -3693,7 +3698,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
               </div>
 
               {/* Media fills the entire center zone */}
-              <div className={`flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''}`}>
+              <div className={`flex-1 min-h-0 flex items-center justify-center p-2 animate-[fadeSlideIn_0.5s_ease-out] ${salleLibre ? 'md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))]' : ''} ${sousLePlan}`}>
                 <div className="w-full h-full rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md overflow-hidden shadow-2xl shadow-black/40">
                   <FigureSure nom="figure" resetKey={currentMedia} onFermer={() => setShowMedia(false)}>
                   <SessionMediaDisplay 
@@ -3735,7 +3740,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
             </div>
           ) : (
             salleLibre ? (
-              <div className="flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))] md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] flex items-stretch animate-[fadeSlideIn_0.4s_ease-out]">
+              <div className={`flex-1 min-h-0 p-1.5 sm:p-2 court:p-1 pb-[calc(4rem+var(--h-carte,0px))] court:pb-[calc(3rem+var(--h-carte,0px))] md:pr-[calc(var(--colonne-tuteur)+8px)] court:pr-[var(--colonne-tuteur)] flex items-stretch animate-[fadeSlideIn_0.4s_ease-out] ${sousLePlan}`}>
                 {dernierEchange ? (
                   /* Bug 7 de l'audit (07/12/2026) : après une réponse sans tableau, ou le tableau fermé, l'accueil
                      « Séance libre » revenait au milieu de la séance. On garde le dernier échange sous les yeux. */

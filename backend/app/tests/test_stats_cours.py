@@ -52,3 +52,32 @@ def test_historique_avant_les_statistiques():
     r = stats_cours.resumer(h, MAINTENANT)["d1"]
     assert (r["ouvertures"], r["minutes"]) == (1, 10)
     assert r["diapos_vues"] == ["s1", "s2", "s9"]
+
+
+def test_reprise_a_la_derniere_diapo_entendue(monkeypatch):
+    evs = [
+        ev("ouverture", "2026-12-09T10:00:00+00:00"),
+        ev("temps", "2026-12-09T10:00:30+00:00", secondes=30, slide_id="s1"),
+        ev("temps", "2026-12-09T10:01:00+00:00", secondes=30, slide_id="s2"),
+        ev("libre", "2026-12-09T11:00:00+00:00", slide_id="s9"),          # vue en mode libre : ne déplace pas la place
+        {"type": "temps", "deck_id": "autre", "quand": "2026-12-09T12:00:00+00:00", "slide_id": "x1"},
+    ]
+    monkeypatch.setattr(stats_cours, "lire", lambda _eleve: evs)
+    r = stats_cours.reprise("eleve", "d1")
+    assert r["current_slide_id"] == "s2" and r["status"] == "in_progress"
+    assert r["completed_slide_ids"] == ["s1", "s2", "s9"]
+    assert stats_cours.reprise("eleve", "jamais_ouvert") is None
+
+
+def test_reprise_apres_une_lecture_terminee(monkeypatch):
+    evs = [
+        ev("temps", "2026-12-09T10:00:30+00:00", secondes=30, slide_id="s5"),
+        ev("terminaison", "2026-12-09T10:02:00+00:00"),
+    ]
+    monkeypatch.setattr(stats_cours, "lire", lambda _eleve: evs)
+    r = stats_cours.reprise("eleve", "d1")
+    assert r["status"] == "completed" and r["current_slide_id"] is None
+    # il le rouvre : la place repart de ce qu'il entend maintenant, pas de la fin de la lecture d'avant
+    evs += [ev("ouverture", "2026-12-10T09:00:00+00:00"), ev("temps", "2026-12-10T09:00:30+00:00", secondes=30, slide_id="s1")]
+    r = stats_cours.reprise("eleve", "d1")
+    assert r["status"] == "in_progress" and r["current_slide_id"] == "s1"

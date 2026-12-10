@@ -92,6 +92,41 @@ def resumer(evenements: list[dict], maintenant: Optional[datetime] = None) -> di
             for d, s in par.items()}
 
 
+def reprise(student_id: str, deck_id: str) -> Optional[dict]:
+    """Où l'élève en est dans un cours servi depuis un fichier (son identifiant n'est pas un UUID).
+
+    (10/12/2026) La table `course_progress` ne garde que les cours de la base (identifiants UUID). Les cours servis
+    depuis un fichier n'y laissaient rien : sur un autre appareil, ou après une déconnexion, « Ondes mécaniques
+    progressives » vu à 83 % affichait « Commencer » et repartait de la première diapositive. La place se relit ici
+    dans les événements de lecture : la dernière diapositive entendue (« ouverture », « temps ») depuis la dernière
+    lecture terminée. Une diapositive expliquée en mode libre compte comme vue, mais ne déplace pas la place.
+    Même forme que `course_progress` (`CourseProgressSnapshot` côté lecteur).
+    """
+    if not student_id or not deck_id:
+        return None
+    vues: list[str] = []
+    place: Optional[str] = None
+    dernier: Optional[str] = None
+    quand: Optional[str] = None
+    for e in lire(student_id):
+        if e.get("deck_id") != deck_id:
+            continue
+        t, diapo = e.get("type"), e.get("slide_id")
+        if diapo and diapo not in vues:
+            vues.append(diapo)
+        if t == "terminaison":
+            place = None
+        elif t in ("ouverture", "temps") and diapo:
+            place = diapo
+        if t in ("ouverture", "temps", "terminaison"):
+            dernier, quand = t, e.get("quand")
+    if dernier is None:
+        return {"current_slide_id": None, "completed_slide_ids": vues, "status": "in_progress"} if vues else None
+    return {"current_activity_id": None, "current_slide_id": place, "audio_position_ms": 0,
+            "completed_slide_ids": vues, "status": "completed" if dernier == "terminaison" else "in_progress",
+            "updated_at": quand}
+
+
 # ── Les compétences de chaque cours (version allégée, gardée tant que le fichier ne change pas) ──────────────
 _cache: dict[str, tuple[float, dict]] = {}
 

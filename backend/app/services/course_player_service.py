@@ -830,7 +830,13 @@ class CoursePlayerService:
 
     async def get_progress(self, student_id: str, deck_id: str) -> Optional[dict]:
         if not _is_uuid(deck_id):
-            return None
+            # cours servi depuis un fichier : sa place se relit dans les événements de lecture (stats_cours.reprise)
+            try:
+                from app.services import stats_cours
+                return stats_cours.reprise(student_id, deck_id)
+            except Exception as exc:
+                _log.warning("[CoursePlayer] Reprise depuis les statistiques impossible : %s", exc)
+                return None
         try:
             result = get_supabase_admin().table("course_progress").select("*").eq(
                 "student_id", student_id

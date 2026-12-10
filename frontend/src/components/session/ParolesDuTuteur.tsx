@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { texteMixte } from './texteMixte';
 
 /**
  * (09/12/2026, l'utilisateur) « Ajoute en haut du tuteur, par défaut, les phrases qu'il dit ; et ce que l'élève dit
@@ -79,13 +80,13 @@ export default function ParolesDuTuteur({ texte, question, parVoix, enCours, ele
             title={parVoix ? 'Ce que le micro a compris (MoulSot)' : 'Ce que tu as écrit'}
             data-paroles-eleve={parVoix ? 'voix' : 'ecrit'}
           >
-            <span aria-hidden>{parVoix ? '🎙 ' : '✍️ '}</span>{question.trim()}
+            <span aria-hidden>{parVoix ? '🎙 ' : '✍️ '}</span>{texteMixte(question.trim())}
           </p>
         )}
         {eleveParle ? (
           <p className="text-emerald-200/90" data-paroles-ecoute>Parle, je t’écoute…</p>
         ) : texte.trim() ? (
-          <p dir="auto" className="text-white/95 whitespace-pre-wrap" data-paroles-prof>{texte.trim()}</p>
+          <p dir="auto" className="text-white/95 whitespace-pre-wrap" data-paroles-prof>{texteMixte(texte.trim())}</p>
         ) : enCours ? (
           <p className="text-white/50" aria-live="polite">…</p>
         ) : null}
