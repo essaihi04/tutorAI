@@ -218,3 +218,19 @@ def test_lien_libre(client):
     r = client.post("/public/cours-ondes/memoire/evenement", headers=H, json={"evenement": "cahier", "cours_id": "phys_ch1_x", "bloc_id": "b1"})
     assert r.status_code == 200, r.text
     assert client.post("/public/cours-ondes/memoire/evenement", headers=H, json={"evenement": "notification", "action": "ouverte"}).status_code == 400
+
+
+def test_un_rappel_passe_revient_demain_sans_redescendre():
+    evs = [q(J0, "phys_ch1_x", ["C1"]), rappel(J0 + timedelta(days=1), "phys_ch1_x", "C1", True)]   # marche 1
+    evs.append(rappel(J0 + timedelta(days=4), "phys_ch1_x", "C1", None, passee=True))
+    p = ml.planning(evs, COURS)["phys_ch1_x::C1"]
+    assert p["marche"] == 1 and p["due"] == "2026-11-06"
+
+
+def test_accueil_donne_la_liste_des_rappels_du_jour():
+    evs = [q(J0, "phys_ch1_x", ["C1", "C2"]), q(J0, "svt_ch1_x", ["C1"])]
+    a = ml.accueil(evs, J0 + timedelta(days=3), COURS)
+    assert a["badge"] == len(a["liste"]) == 3 and a["en_attente"] == 0
+    assert {(x["matiere"], x["competence"]) for x in a["liste"]} == {
+        ("physique-chimie", "Reconnaître une onde"), ("physique-chimie", "Calculer la célérité"), ("svt", "Contraction")}
+    assert all(x["jours_de_retard"] == 2 for x in a["liste"])

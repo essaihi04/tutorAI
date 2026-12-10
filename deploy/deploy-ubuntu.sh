@@ -101,8 +101,16 @@ cd "$APP_DIR/frontend"
 npm ci --no-audit --no-fund --loglevel=error
 npm run build:prod
 mkdir -p "$WEB_DIR"
-rm -rf "$WEB_DIR/assets" "$WEB_DIR/blog"
-cp -r "$APP_DIR/frontend/dist/." "$WEB_DIR/"
+# (10/12/2026) Sans trou pour l'élève : avant, `rm -rf assets` puis une copie de plusieurs minutes laissait le site
+# sans son code (page blanche jusqu'au rechargement), et un onglet resté ouvert demandait des morceaux effacés.
+# Maintenant : les nouveaux morceaux d'abord, à côté des anciens ; la page d'entrée (index.html) en dernier ; les
+# anciens morceaux ne partent qu'après trois jours.
+mkdir -p "$WEB_DIR/assets"
+cp -r "$APP_DIR/frontend/dist/assets/." "$WEB_DIR/assets/"
+rm -rf "$WEB_DIR/blog"
+( cd "$APP_DIR/frontend/dist" && find . -mindepth 1 -maxdepth 1 ! -name index.html ! -name assets -exec cp -r {} "$WEB_DIR/" \; )
+cp "$APP_DIR/frontend/dist/index.html" "$WEB_DIR/index.html.nouveau" && mv -f "$WEB_DIR/index.html.nouveau" "$WEB_DIR/index.html"
+find "$WEB_DIR/assets" -type f -mtime +3 -delete 2>/dev/null || true
 
 # ── 6. Service systemd ──
 log "Service $SERVICE_NAME"
