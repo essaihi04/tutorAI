@@ -40,13 +40,13 @@ function ligneFrac(x: number, y: number, avant: string, num: string, den: string
 }
 const ligne = (x1: number, y1: number, x2: number, y2: number, c: string = P.ink, l = 2.5, pointille = '') =>
   `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${l}" stroke-linecap="round"${pointille ? ` stroke-dasharray="${pointille}"` : ''}/>`;
-const fleche = (id: string, x1: number, y1: number, x2: number, y2: number, c = P.ink, l = 2.5, m = 'arrow') =>
+const fleche = (id: string, x1: number, y1: number, x2: number, y2: number, c: string = P.ink, l = 2.5, m = 'arrow') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${l}" marker-end="url(#${id}-${m})"/>`;
 const cadre = (x: number, y: number, w: number, h: number, c: string, l = 2.5) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="${c}" stroke-width="${l}"/>`;
 const bande = (x: number, y: number, w: number, h: number, c: string, a = 0.16) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c}" fill-opacity="${a}" stroke="${c}" stroke-width="2"/>`;
-const point = (x: number, y: number, c = JAUNE, r = 6) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/>`;
+const point = (x: number, y: number, c: string = JAUNE, r = 6) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/>`;
 const meta = (lesson: string, objectifs: string[], intents: string[], etapes: string[]) => ({
   courseId: COURS, chapter: CHAPITRE, lesson, visualStyle: 'pencil' as const, resourceRole: 'teacher_sketch' as const,
   paletteId: 'bac-pencil-v1', auditStatus: 'curriculum_reviewed' as const,
@@ -65,7 +65,7 @@ function axes(id: string, g: Repere, nomT: string, nomY: string, gradT: number[]
   return s;
 }
 /** Le chemin d’une courbe calculée : f échantillonnée de a à b, coupée proprement au cadre du repère. */
-function courbe(g: Repere, f: (tt: number) => number, a: number, b: number, c = CYAN, l = 4, n = 160): string {
+function courbe(g: Repere, f: (tt: number) => number, a: number, b: number, c: string = CYAN, l = 4, n = 160): string {
   let d = '';
   for (let i = 0; i <= n; i++) {
     const tt = a + ((b - a) * i) / n, v = Math.min(g.ymax, Math.max(g.ymin ?? 0, f(tt)));

@@ -133,7 +133,7 @@ export default function ResumeACompleter({ deck, fiche, parcours, onFermer }: {
   // un mot de la page déjà tout placé s'éteint ; un piège reste toujours là
   const restants = (mot: string) => !trousDeLaPage.some(t => t.mot === mot) || trousDeLaPage.some(t => t.mot === mot && !etat.remplis[t.cle]);
 
-  const minuterie = useRef<number>();
+  const minuterie = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(minuterie.current), []);
   const poser = (mot: string) => {
     const t = trouChoisi;

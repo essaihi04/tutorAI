@@ -9,7 +9,7 @@
  * Charte : titres jaunes, résultats verts, pièges roses.
  */
 import type { ScientificSchema } from '../types';
-import { BAC_PENCIL as P, BAC_PENCIL_FONT as FONT, BAC_PENCIL_PALETTE_ID, pencilDefs } from '../pencilPalette';
+import { BAC_PENCIL_FONT as FONT, BAC_PENCIL_PALETTE_ID, pencilDefs } from '../pencilPalette';
 
 const COURSE = 'phys_ch5_energie_nucleaire';
 const CHAPTER = 'Noyaux, masse et énergie';
@@ -117,7 +117,7 @@ function pentesAston(): number[] {
 const PENTES_ASTON = pentesAston();
 /** E_ℓ/A (MeV/nucléon) en fonction de A, interpolée. */
 export function eParNucleon(A: number): number {
-  const i = Math.max(0, Math.min(ASTON.length - 2, ASTON.findIndex((p, k) => k < ASTON.length - 1 && A <= ASTON[k + 1][0])));
+  const i = Math.max(0, Math.min(ASTON.length - 2, ASTON.findIndex((_p, k) => k < ASTON.length - 1 && A <= ASTON[k + 1][0])));
   const [x0, y0] = ASTON[i];
   const [x1, y1] = ASTON[i + 1];
   const h = x1 - x0;

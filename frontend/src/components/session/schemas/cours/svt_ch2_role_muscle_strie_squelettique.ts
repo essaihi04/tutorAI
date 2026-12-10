@@ -32,7 +32,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 function texte(x: number, y: number, s: string, o: { c?: string; t?: number; a?: 'start' | 'middle' | 'end'; g?: boolean } = {}): string {
   return `<text x="${r1(x)}" y="${r1(y)}" text-anchor="${o.a || 'start'}" font-size="${o.t || 19}" fill="${o.c || INK}" font-family="${FONT}"${o.g ? ' font-weight="700"' : ''}>${s}</text>`;
 }
-function ligne(x1: number, y1: number, x2: number, y2: number, c = INK, w = 2, extra = ''): string {
+function ligne(x1: number, y1: number, x2: number, y2: number, c: string = INK, w = 2, extra = ''): string {
   return `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
 }
 function defs(p: string): string {

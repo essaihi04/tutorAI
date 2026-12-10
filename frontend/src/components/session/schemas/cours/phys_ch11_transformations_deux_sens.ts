@@ -35,7 +35,7 @@ function ligneFrac(x: number, y: number, avant: string, num: string, den: string
 }
 const ligne = (x1: number, y1: number, x2: number, y2: number, c: string = P.ink, l = 2.5, pointille = '') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${l}" stroke-linecap="round"${pointille ? ` stroke-dasharray="${pointille}"` : ''}/>`;
-const fleche = (id: string, x1: number, y1: number, x2: number, y2: number, c = P.ink, l = 2.5, m = 'arrow') =>
+const fleche = (id: string, x1: number, y1: number, x2: number, y2: number, c: string = P.ink, l = 2.5, m = 'arrow') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${l}" marker-end="url(#${id}-${m})"/>`;
 const cadre = (x: number, y: number, w: number, h: number, c: string, l = 2.5) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="none" stroke="${c}" stroke-width="${l}"/>`;

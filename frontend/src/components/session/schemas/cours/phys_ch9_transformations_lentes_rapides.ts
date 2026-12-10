@@ -7,7 +7,7 @@
 import type { ScientificSchema } from '../types';
 import { BAC_PENCIL as P, BAC_PENCIL_FONT as FONT, pencilDefs } from '../pencilPalette';
 
-const META = { courseId: 'phys_ch9_transformations_lentes_rapides', chapter: 'Transformations lentes et transformations rapides', visualStyle: 'pencil', resourceRole: 'teacher_sketch', paletteId: 'bac-pencil-v1', auditStatus: 'curriculum_reviewed' };
+const META = { courseId: 'phys_ch9_transformations_lentes_rapides', chapter: 'Transformations lentes et transformations rapides', visualStyle: 'pencil' as const, resourceRole: 'teacher_sketch' as const, paletteId: 'bac-pencil-v1', auditStatus: 'curriculum_reviewed' as const };
 const txt = (x: number, y: number, s: string, o: { t?: number; c?: string; a?: 'start' | 'middle' | 'end'; w?: string } = {}) =>
   `<text x="${x}" y="${y}" text-anchor="${o.a ?? 'start'}" font-size="${o.t ?? 22}" fill="${o.c ?? P.ink}" font-family="${FONT}"${o.w ? ` font-weight="${o.w}"` : ''}>${s}</text>`;
 
