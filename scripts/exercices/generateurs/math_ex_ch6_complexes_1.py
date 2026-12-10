@@ -100,7 +100,7 @@ EX = {
        ("و z un plus z un barre égale quatre", "centre", 1)]),
     anime("ex_c1_3", "Question 3 : le quotient, × le conjugué du bas", "On multiplie en haut ET en bas par le conjugué du dénominateur.",
       "calculs.html?vue=c4", "Le quotient (3 + i)/(1 + 2i) écrit ligne par ligne",
-      "شوف le quotient: trois plus i، sur un plus deux i. كنضربو الفوق والتحت فـ un moins deux i: le conjugué du dénominateur. علاش؟ حيت التحت كيولي réel: un plus quatre، يعني cinq. الفوق: trois، moins six i، plus i، moins deux i carré، يعني cinq moins cinq i. كنقسمو على cinq: un moins i. ونتحققو: un moins i، fois، un plus deux i، كتعطي trois plus i. فالتمرين ديالنا: z deux égale un moins i، إذن كنضربو فـ un plus i. التحت deux، والفوق moins un plus cinq i.",
+      "شوف le quotient: trois plus i، sur un plus deux i. كنضربو الفوق والتحت فـ un moins deux i: le conjugué du dénominateur. علاش؟ حيت التحت كيولي réel: un plus quatre، يعني cinq. الفوق: trois، moins six i، plus i، moins deux i carré، يعني cinq moins cinq i. كنقسمو على cinq: un moins i. ومن بعد نتأكدو: un moins i، fois، un plus deux i، كتعطي trois plus i. فالتمرين ديالنا: z deux égale un moins i، إذن كنضربو فـ un plus i. التحت deux، والفوق moins un plus cinq i.",
       [("z₁/z₂ = (2 + 3i)(1 + i)/((1 − i)(1 + i))", "فالتمرين ديالنا"), ("= (−1 + 5i)/2 = −1/2 + (5/2)i", "والفوق moins un plus cinq i")],
       [("شوف le quotient", "play_until", "conjugue"), ("علاش؟", "play_until", "pourquoi"),
        ("الفوق: trois", "play_until", "developpe"), ("يعني cinq moins cinq i", "play_until", "reel"),

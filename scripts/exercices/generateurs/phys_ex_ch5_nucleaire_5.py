@@ -129,7 +129,7 @@ EX = {
         corr([("4 : ΔE = E_f − E_i = (1) + (2) = 2·E_ℓ(²H) − [E_ℓ(³He) + E_ℓ(n)]", "delta E égale E f moins E i"),
               ("ΔE = 4,44 − 7,71 = −3,27 MeV", "delta E égale moins trois virgule vingt-sept"),
               ("ΔE < 0 : E_lib = |ΔE| = 3,27 MeV", "E libérée égale trois virgule vingt-sept")],
-             "السؤال quatre. delta E égale E f moins E i. من les réactifs ل les produits: كنطلعو de quatre virgule quarante-quatre، ومن بعد كنهبطو de sept virgule soixante et onze. إذن delta E égale deux E l du deutérium moins E l de l'hélium trois، يعني quatre virgule quarante-quatre moins sept virgule soixante et onze: delta E égale moins trois virgule vingt-sept méga électron volt. E libérée égale trois virgule vingt-sept méga électron volt."),
+             "السؤال quatre. delta E égale E f moins E i. من les réactifs ل les produits: كنطلعو de quatre virgule quarante-quatre، ومن بعد كنهبطو de sept virgule soixante et onze. إذن delta E égale deux E l du deutérium moins E l de l'hélium trois. يعني quatre virgule quarante-quatre moins sept virgule soixante et onze: delta E égale moins trois virgule vingt-sept méga électron volt. E libérée égale trois virgule vingt-sept méga électron volt."),
         "ex_n5_4", "fa_n5_4"),
       question("5", "Retrouver l'énergie libérée à partir des masses des noyaux. Conclure.",
         "السؤال cinq: عاود لقى l'énergie libérée ب les masses ديال les noyaux، وستنتج.",

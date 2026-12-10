@@ -129,7 +129,7 @@ EX = {
               ("N′ = E/E_lib = 3,78·10¹²/(17,6 × 1,6·10⁻¹³) = 1,34·10²⁴ fusions", "un virgule trente-quatre fois dix puissance vingt-quatre"),
               ("m′ = N′·(M(²H) + M(³H))/N_A = 1,34·10²⁴ × 5/6,02·10²³", "m prime égale N prime fois cinq sur N A"),
               ("m′ = 11,1 g", "onze virgule un grammes")],
-             "السؤال quatre. delta m égale moins zéro virgule zéro un mille huit cent quatre-vingt-neuf u، إذن E libérée égale dix-sept virgule six méga électron volt. N prime égale E sur E libérée: trois virgule soixante-dix-huit fois dix puissance douze، sur dix-sept virgule six fois un virgule six fois dix puissance moins treize، يعني un virgule trente-quatre fois dix puissance vingt-quatre fusions. m prime égale N prime fois cinq sur N A، يعني onze virgule un grammes."),
+             "السؤال quatre. delta m égale moins zéro virgule zéro un mille huit cent quatre-vingt-neuf u، إذن E libérée égale dix-sept virgule six méga électron volt. N prime égale E sur E libérée: trois virgule soixante-dix-huit fois dix puissance douze، sur dix-sept virgule six fois un virgule six fois dix puissance moins treize. يعني un virgule trente-quatre fois dix puissance vingt-quatre fusions. m prime égale N prime fois cinq sur N A، يعني onze virgule un grammes."),
         "ex_n6_4", "fa_n6_4"),
       question("5", "Un élève conclut : « la fission est plus énergétique que la fusion, car 184,4 MeV > 17,6 MeV ». Discuter cette conclusion à l'aide des résultats précédents.",
         "السؤال cinq: تلميذ قال: la fission كتعطي كثر من la fusion، parce que cent quatre-vingt-quatre virgule quatre plus grand que dix-sept virgule six. ناقش هاد الكلام بالنتائج اللي لقيتي.",

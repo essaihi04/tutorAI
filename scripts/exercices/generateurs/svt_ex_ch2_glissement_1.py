@@ -159,7 +159,7 @@ EX = {
            {"texte": "myosine 1,5 µm au centre = bande sombre (A) ; actine 1,0 µm sur chaque strie Z", "mot": "la myosine ف الوسط"},
            {"texte": "zone H = 0,1 µm (myosine seule)", "mot": "la zone H de zéro virgule un"},
            {"texte": "demi-bande claire = 0,3 µm de chaque côté d'une strie Z (I = 0,6 µm)", "mot": "zéro virgule trois micromètre"}],
-         "parole": "Question quatre. كترسم les deux stries Z، l'écart est de deux virgule un micromètres، وفوقهم l'accolade: le sarcomère. حط la myosine ف الوسط، elle mesure un virgule cinq micromètre: هادي هي la bande sombre. من كل strie Z، كيخرج filament d'actine d'un micromètre، وكيدخل بين la myosine. ف الوسط كتبقى la zone H de zéro virgule un micromètre، فيها غير la myosine. وحدا كل strie Z، demi-bande claire de zéro virgule trois micromètre: l'actine بوحدها."},
+         "parole": "Question quatre. كترسم les deux stries Z، l'écart est de deux virgule un micromètres، و لفوق l'accolade: le sarcomère. حط la myosine ف الوسط، elle mesure un virgule cinq micromètre: هادي هي la bande sombre. من كل strie Z، كيخرج filament d'actine d'un micromètre، وكيدخل بين la myosine. ف الوسط كتبقى la zone H de zéro virgule un micromètre، فيها غير la myosine. وحدا كل strie Z، demi-bande claire de zéro virgule trois micromètre: l'actine بوحدها."},
        "explication": "ex_s4", "facile": "fa_s4"},
       {"id": "5", "texte": "Expliquer le rôle des ions Ca²⁺ dans le déclenchement de ce glissement.",
        "texte_dit": "Question cinq : شرح الدور ديال les ions calcium، ف البداية ديال هاد le glissement.",

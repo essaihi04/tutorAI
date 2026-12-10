@@ -102,10 +102,10 @@ FACILES = [
       ["les molécules HCOOH", "les molécules d'eau", "les ions H₃O⁺ et HCOO⁻"], 2, {
         2: ("juste", "برافو! غير les ions اللي كيدوزو le courant: les ions H trois O plus و les ions méthanoate.", "Juste : seuls les ions conduisent, ici H₃O⁺ et HCOO⁻."),
         0: (("ما تقلقش. واش la molécule ديال l'acide عندها charge؟ غير les ions اللي كيدوزو le courant. عاود اختار.", "Une molécule n'a pas de charge : elle ne transporte pas le courant. Réessaie."),
-            ("الجواب: les ions H trois O plus و les ions méthanoate. les molécules ما عندهومش charge.", "Réponse : les ions H₃O⁺ et HCOO⁻ ; les molécules ne conduisent pas.")),
+            ("الجواب: les ions H trois O plus و les ions méthanoate. les molécules ما فيهومش charge.", "Réponse : les ions H₃O⁺ et HCOO⁻ ; les molécules ne conduisent pas.")),
         1: (("لا، الما ماشي ion. شنو تكون ملي l'acide عطا le proton؟ عاود اختار.", "L'eau n'est pas un ion. Que forme l'acide en cédant son proton ? Réessaie."),
             ("الجواب: les ions H trois O plus و les ions méthanoate، اللي تكونو فla réaction.", "Réponse : les ions formés par la réaction, H₃O⁺ et HCOO⁻."))},
-      "Dans la solution d'acide méthanoïque, le courant est transporté par ?"),
+      "Dans la solution d'acide méthanoïque, qui transporte le courant ?"),
   qcm("fa_2", "Plus facile : les millisiemens", "سؤال ساهل على الوحدات.",
       f"σ = {fr(SIG, 1)} mS/m. En S/m, σ vaut…",
       [f"{fr(SIG * 1000, 0)} S/m", f"{sci(SIG * 1e-3, 2)} S/m", f"{fr(SIG, 1)} S/m"], 1, {

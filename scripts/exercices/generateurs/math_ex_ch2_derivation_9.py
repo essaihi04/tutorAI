@@ -162,7 +162,7 @@ Q7 = Q("7", "Montrer que pour tout x ∈ [1 ; +∞[ : 0 < f(x) − 2x ≤ 1. Int
 SIM1 = sim("ex_d9_1", "Question 1 : une asymptote horizontale",
            "lim f(x) = b en l'infini : la droite y = b est asymptote horizontale.",
            D + "branches.html?vue=horizontale", "Un point M part vers la droite sur la courbe de 1/(x − 2) + 1",
-           "شوف هاد l'exemple ديال الدرس: la courbe ديال un sur x moins deux، plus un، و la droite y égale un. النقطة M كتمشي لليمين. l'écart بين la courbe و la droite كيذوب. la limite égale un، إذن la droite y égale un، asymptote horizontale. فالتمرين ديالك: ف moins l'infini، بعد la quantité conjuguée، f de x égale trois sur un nombre كيكبر بلا حد، إذن la limite zéro، و l'asymptote هي y égale zéro.",
+           "شوف هاد l'exemple ديال الدرس: la courbe ديال un sur x moins deux، plus un، و la droite y égale un. النقطة M كتمشي لليمين. l'écart بين la courbe و la droite كيصغر. la limite égale un، إذن la droite y égale un، asymptote horizontale. فالتمرين ديالك: ف moins l'infini، بعد la quantité conjuguée، f de x égale trois sur un nombre كيكبر بلا حد، إذن la limite zéro، و l'asymptote هي y égale zéro.",
            [("f(x) = 3/(√(x² + 3) − x) → 0 en −∞", "فالتمرين ديالك"), ("y = 0 asymptote horizontale au voisinage de −∞", "و l'asymptote هي y égale zéro")],
            [jusqua("شوف هاد l'exemple", "droite_tracee"), jusqua("النقطة M كتمشي", "m_part"), jusqua("كيذوب", "ecart_fond"),
             jusqua("la limite égale un", "limite_ecrite"), montre("فالتمرين ديالك", "centre:0"), montre("و l'asymptote هي y égale zéro", "centre:1")])
@@ -194,7 +194,7 @@ SIM4 = sim("ex_d9_4", "Question 4 : f′ positive, f monte",
 SIM5 = sim("ex_d9_5", "Question 5 : l'équation de la tangente",
            "(T) : y = f′(a)(x − a) + f(a).",
            D + "secante.html?vue=equation", "La tangente en un point A de la courbe de x + 1/x",
-           "شوف la courbe، والنقطة A اللي فيها la tangente. la pente ديال la tangente هي f prime de a. la formule: y égale f prime de a، fois x moins a، plus f de a. قريب من A، la courbe كتختلط مع la tangente ديالها. فالتمرين ديالك: a égale un، f de un égale trois، و f prime de un égale trois demis.",
+           "شوف la courbe، والنقطة A اللي فيها la tangente. la pente ديال la tangente هي f prime de a. la formule: y égale f prime de a، fois x moins a، plus f de a. قريب من A، la courbe كتقرب بزاف من la tangente ديالها. فالتمرين ديالك: a égale un، f de un égale trois، و f prime de un égale trois demis.",
            [("(T) : y = (3/2)(x − 1) + 3 = (3/2)x + 3/2", "فالتمرين ديالك")],
            [jusqua("شوف la courbe", "point_contact"), jusqua("la pente ديال la tangente", "pente_tangente"),
             jusqua("la formule", "equation_generale"), jusqua("قريب من A", "se_confond"), montre("فالتمرين ديالك", "centre:0")])
@@ -202,7 +202,7 @@ SIM5 = sim("ex_d9_5", "Question 5 : l'équation de la tangente",
 SIM6 = sim("ex_d9_6", "Question 6 : la courbe au-dessus de sa tangente",
            "Pour comparer deux nombres positifs, on compare leurs carrés.",
            D + "concavite.html?vue=roule", "La tangente roule sur la courbe de x³ − 3x",
-           "شوف la tangente كتمشي على la courbe. قبل zéro، la courbe تحت la tangente. ف zéro كتقطعها. من بعد zéro، la courbe فوق la tangente ديالها. فالتمرين ديالك la courbe فوق la tangente T. ولكن ما كنستعملوش f seconde: كنقارنو deux nombres positifs ب les carrés ديالهم. والفرق ديال les carrés هو trois، x moins un au carré، sur quatre، zéro غير ف un.",
+           "شوف la tangente كتمشي على la courbe. قبل zéro، la courbe تحت la tangente. ف zéro كتقطعها. من بعد zéro، la courbe فوق la tangente ديالها. فالتمرين ديالك la courbe فوق la tangente T. ولكن ما غاديش نستعملو f seconde: كنقارنو deux nombres positifs ب les carrés ديالهم. والفرق ديال les carrés هو trois، x moins un au carré، sur quatre، zéro غير ف un.",
            [("√(x² + 3) − (x + 3)/2 : signe de 3(x − 1)²/4 si x ≥ −3", "ب les carrés ديالهم"), ("(C) au-dessus de (T), contact seulement en A(1 ; 3)", "فالتمرين ديالك")],
            [jusqua("شوف la tangente", "courbe_sous_tangente"), jusqua("ف zéro كتقطعها", "tangente_traverse"),
             jusqua("من بعد zéro", "courbe_au_dessus"), montre("فالتمرين ديالك", "centre:1"), montre("ب les carrés ديالهم", "centre:0")])
@@ -266,7 +266,7 @@ FA7 = qcm("fa_d9_7", "Plus facile : grand dénominateur, petite fraction", "سؤ
               ("برافو! dénominateur كبر من trois، la fraction صغر من trois sur trois، يعني un.", "Juste : D ≥ 3 ⇒ 3/D ≤ 3/3 = 1."),
               (("ما تقلقش. ملي le dénominateur كيكبر، la fraction كتصغر. عاود اختار.", "Quand le dénominateur grandit, la fraction diminue. Réessaie."),
                ("الجواب: inférieur ou égal à un.", "Réponse : 3/D ≤ 1.")),
-              (("قريب! صحيح، ولكن ماشي الأدق: trois sur trois égale un. عاود اختار.", "Vrai mais pas le meilleur : 3/3 = 1. Réessaie."),
+              (("قريب! صحيح، ولكن ماشي أحسن جواب: trois sur trois égale un. عاود اختار.", "Vrai mais pas le meilleur : 3/3 = 1. Réessaie."),
                ("الجواب: inférieur ou égal à un.", "Réponse : 3/D ≤ 1."))],
           "si D est plus grand que trois، trois sur D est ?")
 

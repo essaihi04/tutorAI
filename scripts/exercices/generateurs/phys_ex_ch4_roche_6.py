@@ -190,7 +190,7 @@ Q.append({"id": "5", "texte": "Calculer le pourcentage des noyaux d'uranium 235 
        "السؤال cinq. كل uranium يا باقي، يا ولا plomb: N zéro égale N U plus N Pb، و les désintégrés هوما N Pb. نقسمو على N U: p égale r sur un plus r. p égale environ " + dn(pA, 1) + " pour cent."),
   "explication": "ex_q5", "facile": "fa_q5"})
 Q.append({"id": "6", "texte": "Une analyse plus fine montre qu'à sa formation la roche contenait déjà un peu de plomb 207. L'âge calculé à la question 4 est-il trop grand ou trop petit ? Justifier.",
-  "texte_dit": "السؤال six: تحليل أدق بين بلي la roche، ملي تكونات، كان فيها شوية ديال le plomb deux cent sept. واش l'âge اللي حسبتي فالسؤال quatre كبير بزاف ولا صغير بزاف؟ برر.",
+  "texte_dit": "السؤال six: تحليل أحسن بين بلي la roche، ملي تكونات، كان فيها شوية ديال le plomb deux cent sept. واش l'âge اللي حسبتي فالسؤال quatre كبير بزاف ولا صغير بزاف؟ برر.",
   "reponse": phrase(CRIT),
   "clavier": {"aides": ["N_Pb mesuré = plomb initial + plomb formé", "r trop grand", "t croît avec r"], "pieges": ["l'âge ne change pas", "trop petit"]},
   "aides": [aide("Le plomb mesuré aujourd'hui : vient-il entièrement de l'uranium ? Que devient alors r ?",

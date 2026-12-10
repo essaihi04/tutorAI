@@ -186,7 +186,7 @@ EX = {
         question_semblable("1", "Exprimer le défaut de masse Δm du tritium en kilogramme.",
           valeur("Δm", 1.51e-29, "kg", "Δm = 0,00910 × 1,66·10⁻²⁷ = 1,51·10⁻²⁹ kg"), ["1 u = 1,66·10⁻²⁷ kg", "kg"], ["Δm = 0,00910 × 931,5"],
           corr([("1 : Δm = 0,00910 × 1,66·10⁻²⁷", "zéro virgule zéro zéro neuf cent dix fois un virgule soixante-six"), ("Δm = 1,51·10⁻²⁹ kg", "un virgule cinquante et un fois dix puissance moins vingt-neuf kilogramme")],
-               "delta m égale zéro virgule zéro zéro neuf cent dix fois un virgule soixante-six fois dix puissance moins vingt-sept، يعني un virgule cinquante et un fois dix puissance moins vingt-neuf kilogramme.")),
+               "delta m égale zéro virgule zéro zéro neuf cent dix fois un virgule soixante-six fois dix puissance moins vingt-sept. يعني un virgule cinquante et un fois dix puissance moins vingt-neuf kilogramme.")),
         question_semblable("2", "Calculer l'énergie de liaison E_ℓ du tritium en joule.",
           valeur("E_ℓ", 1.36e-12, "J", "E_ℓ = Δm·c² = 1,51·10⁻²⁹ × 9·10¹⁶ = 1,36·10⁻¹² J"), ["E_ℓ = Δm·c²", "J"], ["E_ℓ = Δm·c"],
           corr([("2 : E_ℓ = Δm·c² = 1,51·10⁻²⁹ × (3,00·10⁸)²", "E l égale delta m fois c au carré"), ("E_ℓ = 1,36·10⁻¹² J", "un virgule trente-six fois dix puissance moins douze joule")],
@@ -195,7 +195,7 @@ EX = {
           valeur("E_ℓ", 8.5, "MeV", "E_ℓ = 1,36·10⁻¹²/1,6·10⁻¹³ = 8,50 MeV"), ["1 MeV = 1,6·10⁻¹³ J", "MeV"], ["1 MeV = 1,6·10⁻¹⁹ J"],
           corr([("3 : E_ℓ = 1,36·10⁻¹²/1,6·10⁻¹³ = 8,50 MeV", "huit virgule cinq méga électron volt"),
                 ("Vérification : 0,00910 × 931,5 = 8,48 MeV ≈ 8,50 MeV (arrondis).", "huit virgule quarante-huit")],
-               "E l égale un virgule trente-six fois dix puissance moins douze، sur un virgule six fois dix puissance moins treize، يعني huit virgule cinq méga électron volt. وبالطريقة الأخرى: zéro virgule zéro zéro neuf cent dix fois neuf cent trente et un virgule cinq، يعني huit virgule quarante-huit. الفرق صغير، جا من les arrondis.")),
+               "E l égale un virgule trente-six fois dix puissance moins douze، sur un virgule six fois dix puissance moins treize، يعني huit virgule cinq méga électron volt. وبالطريقة الأخرى: zéro virgule zéro zéro neuf cent dix fois neuf cent trente et un virgule cinq، يعني huit virgule quarante-huit. الفرق صغير، حيت قربنا les valeurs.")),
       ]}}
 }
 

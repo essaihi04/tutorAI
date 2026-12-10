@@ -173,7 +173,7 @@ FACILES = [
             ("الجواب هو zéro virgule trois cent quatre-vingt-douze gramme: خاصنا V égale deux cents millilitres.", "Réponse : m = C_A × 0,200 × 112 = 0,392 g.")),
         2: (("شوف الوحدات: deux cents millilitres هي zéro virgule deux litre، ماشي deux litres. عاود اختار.", "200 mL = 0,200 L. Réessaie."),
             ("الجواب هو zéro virgule trois cent quatre-vingt-douze gramme.", "Réponse : 0,392 g (V = 0,200 L)."))},
-      "C A égale un virgule soixante-quinze fois dix puissance moins deux، le sachet ذاب ف deux cents millilitres، M égale cent douze. La masse vaut ?"),
+      "C A égale un virgule soixante-quinze fois dix puissance moins deux، كنحطو le sachet ف deux cents millilitres ديال الما، M égale cent douze. La masse vaut ?"),
   qcm("fa_4", "Plus facile : le rapport avant l'équivalence", "سؤال ساهل: اختار le rapport.",
       "V_BE = 17,5 mL et V_B = 3,5 mL. [A⁻]/[AH] vaut…",
       ["3,5/17,5 = 0,20", "14,0/3,5 = 4,0", "3,5/14,0 = 0,25"], 2, {

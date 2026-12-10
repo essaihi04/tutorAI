@@ -90,7 +90,7 @@ Q4 = Q("4", "Déterminer les réels x et y tels que (x + 2y) + (x − y)i = 5 + 
        "ex_c8_4", "fa_c8_4", 0.5)
 
 Q5 = Q("5", "Vérifier que z₁ = 2 + 3i et z₂ = 2 − 3i sont solutions de l'équation z² − 4z + 13 = 0, puis placer les points M₁ et M₂ d'affixes z₁ et z₂.",
-       "السؤال cinq: تحقق بلي z un égale deux plus trois i، و z deux égale deux moins trois i، حلول ديال l'équation z carré moins quatre z plus treize égale zéro، ومن بعد حط les points M un و M deux.",
+       "السؤال cinq: عندنا l'équation z carré moins quatre z plus treize égale zéro. تحقق بلي z un égale deux plus trois i، و z deux égale deux moins trois i، حلول ديالها. ومن بعد حط les points M un و M deux.",
        phrase("z₁² = 4 + 12i + 9i² = −5 + 12i, donc z₁² − 4z₁ + 13 = −5 + 12i − 8 − 12i + 13 = 0. z₂² = 4 − 12i − 9 = −5 − 12i, donc z₂² − 4z₂ + 13 = −5 − 12i − 8 + 12i + 13 = 0. M₁(2 ; 3) et M₂(2 ; −3), symétriques par rapport à l'axe réel."),
        ["z₁² = −5 + 12i", "z₂² = −5 − 12i", "−4z₁ = −8 − 12i", "−4z₂ = −8 + 12i", "= 0", "M₁(2 ; 3)", "M₂(2 ; −3)", "i² = −1"],
        ["z₁² = 4 + 9i²", "z₁² = 13 + 12i", "M₁(3 ; 2)"],

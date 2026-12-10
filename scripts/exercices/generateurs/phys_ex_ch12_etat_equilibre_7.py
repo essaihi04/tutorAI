@@ -95,7 +95,7 @@ QUESTIONS = [
     f"السؤال quatre. أولا، la concentration des ions H trois O plus: sigma deux sur lambda un plus lambda deux، يعني {dsci(H2, 2)} mole par litre. ثانيا، K هي هي، و K égale la concentration au carré، sur HF. إذن HF égale la concentration au carré، sur K. و l'acide اللي حطينا هو اللي بقا plus اللي تفاعل: إذن {REL_C_DIT}. l'application numérique: {dsci(H2, 2)}، plus {dsci(H2 ** 2 / K, 2)}. C deux égale {dsci(C2, 1)} mole par litre.",
     "ex_4", "fa_4"),
   Q("5", "Calculer τ₂ et le comparer à τ₁. Les résultats sont-ils cohérents avec ce que le cours dit de l'influence de la concentration sur τ ?",
-    "السؤال cinq: حسب tau deux وقارنو مع tau un. واش النتائج متافقة مع شنو كيقول le cours على l'effet ديال la concentration على tau؟",
+    "السؤال cinq: حسب tau deux وقارنو مع tau un. واش النتائج بحال شنو كيقول le cours على l'effet ديال la concentration على tau؟",
     val("τ₂", T2, None, f"τ₂ = [H₃O⁺]éq/C₂ = {sci(H2, 2)}/{sci(C2, 2)} ≈ {fr(T2, 2)} > τ₁ ≈ {fr(T1, 2)} : C₂ < C₁ et τ₂ > τ₁ ; cohérent ; τ₂ ≈ {fr(T2, 2)}", tol=0.05),
     (["τ = [H₃O⁺]éq/C", "même K", "C₂ < C₁"], ["τ₂ = τ₁", "K₂ < K"]),
     [("Même relation qu'à la question 2, avec S₂.", "نفس la relation ديال السؤال deux، ب S deux."),

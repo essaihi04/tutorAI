@@ -89,7 +89,7 @@ Q = [
        {"texte": "1 : lot 1 : R seules → 210 colonies R, aucune S", "mot": "les R بوحدهم ما كيوليوش S"},
        {"texte": "lot 2 : extrait seul → aucune colonie : pas de S vivantes", "mot": "ما فيهش حتى bactérie vivante"},
        {"texte": "lot 3 : 196 R et 14 S → des R ont été transformées en S par une substance de l'extrait : le principe transformant", "mot": "le principe transformant"}],
-     "parole": "السؤال un. le lot un: deux cent dix colonies R، et aucune colonie S: les R بوحدهم ما كيوليوش S. le lot deux: aucune colonie: l'extrait ما فيهش حتى bactérie vivante. le lot trois: cent quatre-vingt-seize colonies R، et quatorze colonies S. on en déduit: شي حاجة ف l'extrait ديال S tués، بدلات شي R ل S. هادي هي le principe transformant."},
+     "parole": "السؤال un. le lot un: deux cent dix colonies R، et aucune colonie S: les R بوحدهم ما كيتبدلوش ل S. le lot deux: aucune colonie: l'extrait ما فيهش حتى bactérie vivante. le lot trois: cent quatre-vingt-seize colonies R، et quatorze colonies S. on en déduit: شي حاجة ف l'extrait ديال S tués، بدلات شي R ل S. هادي هي le principe transformant."},
    "explication": "ex_s1", "facile": "fa_s1"},
   {"id": "2", "texte": "Pour chacun des lots 4, 5 et 6, formuler l'hypothèse testée sur la nature du principe transformant, puis l'exploiter.",
    "texte_dit": "السؤال deux: ف كل lot، le lot quatre، le lot cinq، et le lot six، قول شمن hypothèse كنجربو على le principe transformant، ومن بعد استغل le résultat.",

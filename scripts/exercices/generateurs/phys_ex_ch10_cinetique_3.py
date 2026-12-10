@@ -82,7 +82,7 @@ QUESTIONS = [
     [("1 : n₀(Mg) = m/M = 0,036/24 = 1,5 × 10⁻³ mol ; n₀(H⁺) = C·V = 0,10 × 0,060 = 6,0 × 10⁻³ mol", "les quantités initiales"),
      ("Mg limitant : x_max = 1,5 × 10⁻³ mol ; H⁺ limitant : x_max = 3,0 × 10⁻³ mol", "deux hypothèses"),
      ("x_max = 1,5 × 10⁻³ mol, le magnésium est le réactif limitant", "le magnésium هو le réactif limitant")],
-    "السؤال un. les quantités initiales: n zéro de magnésium égale m sur M، يعني un virgule cinq fois dix puissance moins trois mole، و n zéro de H plus égale C fois V، يعني six virgule zéro fois dix puissance moins trois mole. deux hypothèses: un virgule cinq fois dix puissance moins trois، ولا trois virgule zéro fois dix puissance moins trois mole. كناخدو الصغيرة: x max égale un virgule cinq fois dix puissance moins trois mole، و le magnésium هو le réactif limitant.",
+    "السؤال un. les quantités initiales: n zéro de magnésium égale m sur M، يعني un virgule cinq fois dix puissance moins trois mole. و n zéro de H plus égale C fois V، يعني six virgule zéro fois dix puissance moins trois mole. deux hypothèses: un virgule cinq fois dix puissance moins trois، ولا trois virgule zéro fois dix puissance moins trois mole. كناخدو الصغيرة: x max égale un virgule cinq fois dix puissance moins trois mole، و le magnésium هو le réactif limitant.",
     "ex_1", "fa_1"),
   Q("2", "On considère le dihydrogène comme un gaz parfait et l'air du ballon ne réagit pas. Montrer que x = (P − P₀)·V_g/(R·T).",
     "السؤال deux: le dihydrogène gaz parfait، و l'air ديال le ballon ما كيتفاعلش. بين أن x égale P moins P zéro، fois V g sur R T.",
@@ -134,7 +134,7 @@ QUESTIONS = [
     [("5 : v = (1/V)·dx/dt et dx/dt = (V_g/(R·T))·dP/dt, donc v = (V_g/(R·T·V))·dP/dt", "v égale V g sur R T V، fois d P sur d t"),
      ("(dP/dt)₀ = (110,7 − 101,3)/(6 − 0) ≈ 1,57 kPa/min = 1,57 × 10³ Pa/min", "la pente égale environ un virgule cinquante-sept kilopascal par minute"),
      ("v(0) = 0,413 × 10⁻³ × 1,57 × 10³/(8,314 × 298 × 0,060) ≈ 4,4 × 10⁻³ mol·L⁻¹·min⁻¹ = 4,4 mmol·L⁻¹·min⁻¹", "v de zéro égale environ quatre virgule quatre millimoles par litre et par minute")],
-    "السؤال cinq. v égale un sur V، fois d x sur d t. و d x sur d t égale V g sur R T، fois d P sur d t. إذن v égale V g sur R T V، fois d P sur d t. la pente ديال T: cent dix virgule sept moins cent un virgule trois، sur six، la pente égale environ un virgule cinquante-sept kilopascal par minute، يعني mille cinq cent soixante-dix pascals par minute. l'application numérique: v de zéro égale environ quatre virgule quatre millimoles par litre et par minute.",
+    "السؤال cinq. v égale un sur V، fois d x sur d t. و d x sur d t égale V g sur R T، fois d P sur d t. إذن v égale V g sur R T V، fois d P sur d t. la pente ديال T: cent dix virgule sept moins cent un virgule trois، sur six. la pente égale environ un virgule cinquante-sept kilopascal par minute، يعني mille cinq cent soixante-dix pascals par minute. l'application numérique: v de zéro égale environ quatre virgule quatre millimoles par litre et par minute.",
     "ex_5", "fa_5"),
 ]
 
