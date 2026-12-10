@@ -70,12 +70,12 @@ def test_messages_sans_detail_des_erreurs():
 def test_journal_des_envois(tmp_path, monkeypatch):
     monkeypatch.setattr(bp, "JOURNAL", tmp_path / "m" / "journal.jsonl")
     assert bp.derniers_envois() == {}
-    bp.noter_envoi("d1", "bilan", datetime(2026, 12, 6, tzinfo=timezone.utc))
-    bp.noter_envoi("d1", "bilan", DIMANCHE)
-    bp.noter_envoi("d1", "absence", DIMANCHE)
-    assert bp.derniers_envois()["d1"] == {"bilan": DIMANCHE.isoformat(timespec="seconds"), "absence": DIMANCHE.isoformat(timespec="seconds")}
+    bp.noter_envoi("e1", "bilan", datetime(2026, 12, 6, tzinfo=timezone.utc))
+    bp.noter_envoi("e1", "bilan", DIMANCHE)
+    bp.noter_envoi("e1", "absence", DIMANCHE)
+    assert bp.derniers_envois()["e1"] == {"bilan": DIMANCHE.isoformat(timespec="seconds"), "absence": DIMANCHE.isoformat(timespec="seconds")}
     with pytest.raises(ValueError):
-        bp.noter_envoi("d1", "autre")
+        bp.noter_envoi("e1", "autre")
 
 
 def test_numero_du_parent_dans_le_schema():
@@ -131,13 +131,16 @@ def banc(monkeypatch, tmp_path):
             {"id": "d4", "prenom": "Fini", "nom": "D", "phone": "0644", "parent_phone": "0655", "created_user_id": "e4", "status": "activated"},
         ],
         "students": [{"id": "e1", "is_active": True, "expires_at": None}, {"id": "e2", "is_active": True, "expires_at": None},
-                     {"id": "e4", "is_active": True, "expires_at": "2020-01-01T00:00:00+00:00"}],
+                     {"id": "e4", "is_active": True, "expires_at": "2020-01-01T00:00:00+00:00"},
+                     {"id": "e5", "is_active": True, "expires_at": None, "full_name": "Hiba Alaoui Idrissi"},   # créé à la main
+                     {"id": "e6", "is_active": False, "expires_at": None, "full_name": "Compte Fermé"},
+                     {"id": "e7", "is_active": True, "expires_at": None, "full_name": "Admin", "is_admin": True}],
     }
     faux = SimpleNamespace(table=lambda t: Requete(base, t))
     for module in (parents, registration):
         monkeypatch.setattr(module, "get_supabase_admin", lambda: faux)
     monkeypatch.setattr(bp, "JOURNAL", tmp_path / "journal.jsonl")
-    semaines = {"e1": [temps("2026-12-01", 600)], "e2": []}
+    semaines = {"e1": [temps("2026-12-01", 600)], "e2": [], "e5": [temps("2026-12-12", 1200)]}
     vrai = bp.bilan
     monkeypatch.setattr(bp, "bilan", lambda sid, maintenant=None: vrai(sid, DIMANCHE, {"d1": DECK}, [], semaines.get(sid, [])))
     app = FastAPI()
@@ -150,18 +153,39 @@ def banc(monkeypatch, tmp_path):
 def test_route_bilans_et_envoi(banc):
     client, base = banc
     r = client.get("/admin/parents/bilans").json()
-    assert [e["prenom"] for e in r["eleves"]] == ["Yassine", "Salma"]          # l'alerte d'abord ; sans compte ou expiré : absents
-    assert r["a_alerter"] == 1 and r["sans_parent"] == 1 and r["seuil_absence"] == 5
-    y = r["eleves"][0]
+    # l'alerte d'abord, puis ceux qui travaillent, puis ceux qui n'ont pas commencé ; fermé, expiré, admin : absents
+    assert [e["prenom"] for e in r["eleves"]] == ["Yassine", "Hiba", "Salma"]
+    assert r["a_alerter"] == 1 and r["sans_parent"] == 2 and r["seuil_absence"] == 5
+    y, h = r["eleves"][0], r["eleves"][1]
     assert y["semaine"]["alerte"] and "Yassine" in y["messages"]["absence"]["fr"] and y["messages"]["bilan"]["ar"]
-    assert client.post("/admin/parents/envois", json={"request_id": "d1", "type": "absence"}).status_code == 200
-    assert client.post("/admin/parents/envois", json={"request_id": "d1", "type": "sms"}).status_code == 422
-    assert client.post("/admin/parents/envois", json={"request_id": "inconnu", "type": "bilan"}).status_code == 404
+    assert (y["origine"], y["request_id"], y["parent_phone"]) == ("demande", "d1", "0661223344")
+    # le compte créé à la main : prénom tiré du nom complet, pas de demande, pas encore de numéro
+    assert (h["origine"], h["request_id"], h["nom"], h["parent_phone"]) == ("manuel", None, "Alaoui Idrissi", "")
+    assert h["semaine"]["jours"] == 1 and "Hiba" in h["messages"]["bilan"]["fr"]
+
+    assert client.post("/admin/parents/envois", json={"student_id": "e1", "type": "absence"}).status_code == 200
+    assert client.post("/admin/parents/envois", json={"student_id": "e1", "type": "sms"}).status_code == 422
+    assert client.post("/admin/parents/envois", json={"student_id": "inconnu", "type": "bilan"}).status_code == 404
     assert "absence" in client.get("/admin/parents/bilans").json()["eleves"][0]["envois"]
-    # le numéro manquant se saisit depuis l'admin
-    assert client.patch("/admin/registration-requests/d2", json={"parent_phone": "06 77 88 99 00"}).status_code == 200
-    assert base["registration_requests"][1]["parent_phone"] == "0677889900"
-    assert client.get("/admin/parents/bilans").json()["sans_parent"] == 0
+
+    # le numéro manquant se saisit depuis l'admin et se garde sur le compte, quelle que soit l'origine du compte
+    assert client.put("/admin/parents/numero", json={"student_id": "e5", "parent_phone": "06 77 88 99 00"}).status_code == 200
+    assert client.put("/admin/parents/numero", json={"student_id": "e2", "parent_phone": "+212 655 443322"}).status_code == 200
+    assert client.put("/admin/parents/numero", json={"student_id": "e5", "parent_phone": "123"}).status_code == 422
+    assert client.put("/admin/parents/numero", json={"student_id": "inconnu", "parent_phone": "0677889900"}).status_code == 404
+    r = client.get("/admin/parents/bilans").json()
+    assert r["sans_parent"] == 0 and {e["prenom"]: e["parent_phone"] for e in r["eleves"]} == {
+        "Yassine": "0661223344", "Hiba": "0677889900", "Salma": "+212655443322"}
+    # le numéro saisi dans l'admin passe avant celui de la demande
+    assert client.put("/admin/parents/numero", json={"student_id": "e1", "parent_phone": "0600000001"}).status_code == 200
+    assert client.get("/admin/parents/bilans").json()["eleves"][0]["parent_phone"] == "0600000001"
+
+
+def test_envoi_note_avant_sous_la_demande(banc, tmp_path):
+    """Un envoi noté sous l'identifiant de la demande (première version) reste affiché."""
+    client, _ = banc
+    bp.JOURNAL.write_text('{"request_id": "d1", "type": "bilan", "quand": "2026-12-10T10:00:00+00:00"}\n', encoding="utf-8")
+    assert client.get("/admin/parents/bilans").json()["eleves"][0]["envois"] == {"bilan": "2026-12-10T10:00:00+00:00"}
 
 
 def test_routes_refusees_sans_admin():
