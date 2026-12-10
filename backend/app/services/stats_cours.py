@@ -110,6 +110,27 @@ def _lire_garde(student_id: str) -> list[dict]:
     return garde[1]
 
 
+_vues_gardees: dict[str, tuple[float, dict[str, list[str]]]] = {}
+
+
+def _vues_du_profil(student_id: str) -> dict[str, list[str]]:
+    """Par cours, les diapositives que le profil de l'élève compte comme vues (gardé 5 s : le catalogue le demande
+    pour chaque cours, l'un après l'autre)."""
+    import time
+    garde = _vues_gardees.get(student_id)
+    if garde and time.monotonic() - garde[0] < 5:
+        return garde[1]
+    try:
+        tab = tableau(student_id, avec_vues=True)
+    except Exception:  # noqa: BLE001 — sans le profil : la place se lit quand même dans le journal
+        tab = {}
+    vues = {cle: list(t.get("diapos_vues") or []) for cle, t in tab.items()}
+    if len(_vues_gardees) > 200:
+        _vues_gardees.clear()
+    _vues_gardees[student_id] = (time.monotonic(), vues)
+    return vues
+
+
 def reprise(student_id: str, deck_id: str) -> Optional[dict]:
     """Où l'élève en est dans un cours servi depuis un fichier (son identifiant n'est pas un UUID).
 
@@ -138,6 +159,11 @@ def reprise(student_id: str, deck_id: str) -> Optional[dict]:
             place = diapo
         if t in ("ouverture", "temps", "terminaison"):
             dernier, quand = t, e.get("quand")
+    # Un seul chiffre pour « vu » (10/12/2026) : la bibliothèque affichait 10 % quand le profil disait 52 %, parce que
+    # le profil compte aussi les diapositives vues avant ce journal (`historique`). Les mêmes diapositives ici.
+    for d in _vues_du_profil(student_id).get(deck_id, []):
+        if d not in vues:
+            vues.append(d)
     if dernier is None:
         return {"current_slide_id": None, "completed_slide_ids": vues, "status": "in_progress"} if vues else None
     if dernier != "terminaison":
