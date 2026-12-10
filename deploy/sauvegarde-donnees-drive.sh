@@ -29,7 +29,7 @@ trap 'rm -rf "$TMP"' EXIT
 cd "$DATA"
 FICHIERS=()
 for f in suivi_acquis questions_repondues resultats_exercices stats_cours avis_profs classes \
-         tronc_commun tcf 2bacpcf \
+         tronc_commun tcf 2bacpcf messages_parents \
          libre_journal.jsonl schema_gaps.jsonl banque_manques.jsonl banque_exercices_manques.jsonl; do
   [ -e "$f" ] && FICHIERS+=("$f")
 done

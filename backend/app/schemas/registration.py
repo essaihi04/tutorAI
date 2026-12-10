@@ -4,6 +4,16 @@ from typing import Optional
 from datetime import datetime
 
 
+def _numero_parent(v: Optional[str]) -> Optional[str]:
+    """Vide → pas de numéro ; sinon chiffres et « + » seulement, 8 chiffres au moins."""
+    if v is None or not v.strip():
+        return None
+    cleaned = "".join(c for c in v if c.isdigit() or c == "+")
+    if len(cleaned.lstrip("+")) < 8:
+        raise ValueError("Numéro du parent invalide")
+    return cleaned
+
+
 class RegistrationRequestCreate(BaseModel):
     nom: str = Field(..., min_length=2, max_length=80)
     prenom: str = Field(..., min_length=2, max_length=80)
@@ -13,6 +23,12 @@ class RegistrationRequestCreate(BaseModel):
     niveau: Optional[str] = Field(None, max_length=80)
     promo_code: Optional[str] = Field(None, max_length=80)
     message: Optional[str] = Field(None, max_length=500)
+    parent_phone: Optional[str] = Field(None, max_length=30)   # WhatsApp d'un parent : bilan de la semaine, absence
+
+    @field_validator("parent_phone")
+    @classmethod
+    def _clean_parent_phone(cls, v: Optional[str]) -> Optional[str]:
+        return _numero_parent(v)
 
     @field_validator("nom", "prenom", "ville")
     @classmethod
@@ -35,6 +51,12 @@ MOYENS_DE_PAIEMENT = ("especes", "virement", "cashplus", "wafacash", "offert", "
 class RegistrationRequestUpdate(BaseModel):
     status: Optional[str] = None   # pending | contacted | paid | activated | rejected
     admin_notes: Optional[str] = None
+    parent_phone: Optional[str] = Field(None, max_length=30)
+
+    @field_validator("parent_phone")
+    @classmethod
+    def _clean_parent_phone(cls, v: Optional[str]) -> Optional[str]:
+        return _numero_parent(v)
 
     @field_validator("status")
     @classmethod
@@ -68,6 +90,7 @@ class RegistrationRequestOut(BaseModel):
     niveau: Optional[str] = None
     promo_code: Optional[str] = None
     message: Optional[str] = None
+    parent_phone: Optional[str] = None
     status: str
     admin_notes: Optional[str] = None
     contacted_at: Optional[datetime] = None

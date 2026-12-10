@@ -14,14 +14,14 @@ import { AFFICHER_PRIX } from '../config/vitrine';
 import { WHATSAPP_DISPLAY, waLink } from '../config/contact';
 
 interface FormState {
-  prenom: string; nom: string; phone: string; ville: string;
+  prenom: string; nom: string; phone: string; parent_phone: string; ville: string;
   promo_code: string;
   filiere: boolean;
   pack: boolean;
 }
 
 const initialForm: FormState = {
-  prenom: '', nom: '', phone: '', ville: '',
+  prenom: '', nom: '', phone: '', parent_phone: '', ville: '',
   promo_code: '',
   filiere: false,
   pack: false,
@@ -45,6 +45,7 @@ export default function RegisterInterest() {
     if (form.prenom.trim().length < 2) return 'Prénom trop court';
     if (form.nom.trim().length < 2) return 'Nom trop court';
     if (form.phone.replace(/\D/g, '').length < 8) return 'Numéro de téléphone invalide';
+    if (form.parent_phone.replace(/\D/g, '').length < 8) return "Numéro d'un parent invalide";
     if (form.ville.trim().length < 2) return 'Ville requise';
     if (!form.filiere) return 'Veuillez confirmer votre filière.';
     // le pack n'est exigé que s'il est affiché (prix masqués : config/vitrine.ts)
@@ -63,6 +64,7 @@ export default function RegisterInterest() {
         prenom: form.prenom.trim(),
         nom: form.nom.trim(),
         phone: form.phone.trim(),
+        parent_phone: form.parent_phone.trim(),
         ville: form.ville.trim(),
         niveau: '2BAC-PCF',
         promo_code: AFFICHER_PRIX && form.promo_code.trim() ? form.promo_code.trim().toUpperCase() : undefined,
@@ -155,6 +157,11 @@ export default function RegisterInterest() {
           </div>
 
           <Field label="Téléphone (WhatsApp de préférence)" icon={Phone} placeholder="+212 6 00 00 00 00" value={form.phone} onChange={onChange('phone')} type="tel" required />
+
+          <div>
+            <Field label="Téléphone d'un parent (WhatsApp)" icon={Phone} placeholder="+212 6 00 00 00 00" value={form.parent_phone} onChange={onChange('parent_phone')} type="tel" required />
+            <p className="mt-1.5 text-xs text-white/50">Ton parent reçoit chaque semaine un court bilan de ton travail : jours travaillés, temps, chapitres compris. Jamais tes questions ni tes erreurs.</p>
+          </div>
 
           {/* le code promo va avec les prix : masqué avec eux (config/vitrine.ts) */}
           <div className={AFFICHER_PRIX ? 'grid sm:grid-cols-2 gap-4' : ''}>

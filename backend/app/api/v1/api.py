@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, content, sessions, coaching, libre, exam, admin, exam_extraction, registration, mock_exam, concours, tts, course_player, kaggle_tts, public_cours, public_tronc_commun, public_2bacpcf, public_tcf, public_classe, public_relais, memoire, exercices, labo
+from app.api.v1.endpoints import auth, content, sessions, coaching, libre, exam, admin, exam_extraction, registration, parents, mock_exam, concours, tts, course_player, kaggle_tts, public_cours, public_tronc_commun, public_2bacpcf, public_tcf, public_classe, public_relais, memoire, exercices, labo
 from app.api import resources
 
 api_router = APIRouter(prefix="/api/v1")
@@ -14,6 +14,7 @@ api_router.include_router(admin.router)
 api_router.include_router(exam_extraction.router)
 api_router.include_router(registration.public_router)
 api_router.include_router(registration.admin_router)
+api_router.include_router(parents.admin_router)
 api_router.include_router(mock_exam.router)
 api_router.include_router(concours.router)
 api_router.include_router(tts.router)
