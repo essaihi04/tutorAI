@@ -57,7 +57,8 @@ export class WebSocketService {
           // Use relative URL so Vite proxy forwards /ws to backend
           const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
           const host = window.location.host;
-          this.ws = new WebSocket(`${protocol}//${host}/ws/tutor/${token}`);
+          // Le jeton part dans l'en-tête Sec-WebSocket-Protocol, plus dans l'adresse (console, historique, journaux).
+          this.ws = new WebSocket(`${protocol}//${host}/ws/tutor`, ['moalim.jeton', token]);
 
           this.ws.onopen = () => {
             if (gen !== this.connectGeneration) {

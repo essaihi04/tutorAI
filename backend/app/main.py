@@ -115,14 +115,28 @@ async def health_check():
     return {"status": "ok", "service": "ai-tutor-bac"}
 
 
-@app.websocket("/ws/tutor/{token}")
-async def websocket_tutor(websocket: WebSocket, token: str):
+#: (10/12/2026) Le jeton de l'élève ne voyage plus dans l'adresse (`/ws/tutor/<jeton>`), où il finissait dans la
+#: console du navigateur, l'historique et les journaux : le site l'envoie dans l'en-tête `Sec-WebSocket-Protocol`
+#: (« moalim.jeton, <jeton> »), seul en-tête qu'un navigateur laisse poser sur un WebSocket.
+PROTOCOLE_JETON = "moalim.jeton"
+
+
+def _jeton_du_protocole(websocket: WebSocket) -> str | None:
+    offres = [p.strip() for p in (websocket.headers.get('sec-websocket-protocol') or '').split(',')]
+    if len(offres) == 2 and offres[0] == PROTOCOLE_JETON and offres[1]:
+        return offres[1]
+    return None
+
+
+async def _ouvrir_tuteur(websocket: WebSocket, token: str | None):
     """Authenticate and authorize the account before starting any paid work."""
     origin = websocket.headers.get('origin')
     if origin and origin.rstrip('/') not in settings.allowed_origins:
         await websocket.close(code=1008)
         return
     try:
+        if not token:
+            raise HTTPException(status_code=401, detail="Jeton absent")
         student = await student_from_token(token)
     except HTTPException:
         await websocket.close(code=1008)
@@ -132,3 +146,22 @@ async def websocket_tutor(websocket: WebSocket, token: str):
     protect_tutor_socket(websocket, student['id'], token)
     handler = SessionHandler(websocket=websocket, student_id=student['id'])
     await handler.handle_connection()
+
+
+@app.websocket("/ws/tutor")
+async def websocket_tutor(websocket: WebSocket):
+    """La séance du tuteur ; le jeton vient de l'en-tête `Sec-WebSocket-Protocol`."""
+    # un navigateur coupe la connexion si le serveur ne reprend aucun des protocoles qu'il a proposés
+    accepter = websocket.accept
+
+    async def accepter_avec_protocole(subprotocol=None, headers=None):
+        await accepter(subprotocol=PROTOCOLE_JETON, headers=headers)
+
+    websocket.accept = accepter_avec_protocole  # type: ignore[method-assign]
+    await _ouvrir_tuteur(websocket, _jeton_du_protocole(websocket))
+
+
+@app.websocket("/ws/tutor/{token}")
+async def websocket_tutor_ancienne_adresse(websocket: WebSocket, token: str):
+    """Ancienne adresse, jeton dans l'URL : gardée pour les pages déjà ouvertes avant la mise à jour du site."""
+    await _ouvrir_tuteur(websocket, token)
