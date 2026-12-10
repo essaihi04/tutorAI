@@ -81,3 +81,16 @@ def test_reprise_apres_une_lecture_terminee(monkeypatch):
     evs += [ev("ouverture", "2026-12-10T09:00:00+00:00"), ev("temps", "2026-12-10T09:00:30+00:00", secondes=30, slide_id="s1")]
     r = stats_cours.reprise("eleve", "d1")
     assert r["status"] == "in_progress" and r["current_slide_id"] == "s1"
+
+
+def test_reprise_rouvert_au_debut_va_a_la_premiere_diapo_pas_vue(monkeypatch):
+    evs = [
+        ev("temps", "2026-12-08T10:00:30+00:00", secondes=30, slide_id="s1"),
+        ev("temps", "2026-12-08T10:01:00+00:00", secondes=30, slide_id="s2"),
+        ev("ouverture", "2026-12-10T09:00:00+00:00", slide_id="s1"),     # rouvert : le lecteur repartait du début
+        ev("temps", "2026-12-10T09:00:30+00:00", secondes=30, slide_id="s1"),
+    ]
+    monkeypatch.setattr(stats_cours, "_lire_garde", lambda _eleve: evs)
+    deck = {"activities": [{"slides": [{"id": "s1"}, {"id": "s2"}, {"id": "s3"}, {"id": "s4"}]}]}
+    monkeypatch.setattr(stats_cours, "cours_alleges", lambda: {"d1": deck})
+    assert stats_cours.reprise("eleve", "d1")["current_slide_id"] == "s3"

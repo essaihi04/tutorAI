@@ -140,6 +140,13 @@ def reprise(student_id: str, deck_id: str) -> Optional[dict]:
             dernier, quand = t, e.get("quand")
     if dernier is None:
         return {"current_slide_id": None, "completed_slide_ids": vues, "status": "in_progress"} if vues else None
+    if dernier != "terminaison":
+        # Rouvert à la première diapositive alors que d'autres sont vues (un cours relancé du début, ou le défaut
+        # d'avant qui y renvoyait toujours) : la place est la première diapositive pas encore vue, comme le profil
+        # de l'élève la donne (« prochaine diapositive »).
+        ordre = [str(d.get("id")) for a in (cours_alleges().get(deck_id) or {}).get("activities", []) for d in a.get("slides", [])]
+        if ordre and place in (None, ordre[0]) and len(vues) > 1:
+            place = next((d for d in ordre if d not in vues), place)
     return {"current_activity_id": None, "current_slide_id": place, "audio_position_ms": 0,
             "completed_slide_ids": vues, "status": "completed" if dernier == "terminaison" else "in_progress",
             "updated_at": quand}
