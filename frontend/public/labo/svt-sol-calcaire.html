@@ -662,30 +662,30 @@ const meter = (x) => (ST.pm.cal >= 2 ? x : 7 + (x - 7) * 0.92 + 0.42);
 /* ------------------------------------------------------------ explications */
 const WHY = {
   soilIn: `<p>On met <b>10 g de sol sec</b> dans un bécher propre et numéroté : une même masse pour chaque sol, pour comparer.</p>`,
-  water: `<p>On ajoute <b>25 mL d'eau distillée</b> (rapport sol/eau 1/2,5, méthode normalisée). L'eau distillée est neutre et sans ions : elle ne change pas le pH du sol. Trop d'eau dilue la suspension et rapproche le pH de 7.</p>`,
-  stir: `<p>On agite 1 à 2 minutes avec la baguette : les ions H⁺ du sol passent dans l'eau. Sans agitation, l'équilibre n'est pas atteint et le pH mesuré est trop proche de 7.</p>`,
-  decant: `<p>On laisse <b>décanter</b> quelques minutes : les particules se déposent et le liquide du dessus (surnageant) devient plus clair. Le sable décante vite ; l'argile et l'humus restent longtemps en suspension (colloïdes). Le temps est accéléré.</p>`,
-  paper: `<p>Avec la baguette, on dépose une goutte de surnageant sur une bandelette de <b>papier pH universel</b>, puis on compare sa teinte à l'échelle imprimée. Précision : environ une unité de pH.</p><p>On ne trempe pas la bandelette dans le bécher : on contaminerait la suspension.</p>`,
+  water: `<p>On ajoute <b>25 mL d'eau distillée</b> : elle est neutre, elle ne change pas le pH du sol.</p>`,
+  stir: `<p>On agite avec la baguette : les ions H⁺ du sol passent dans l'eau.</p>`,
+  decant: `<p>On laisse <b>décanter</b> quelques minutes : les particules se déposent et le liquide du dessus (surnageant) devient clair. Le temps est accéléré.</p>`,
+  paper: `<p>Avec la baguette, on dépose une goutte de surnageant sur une bandelette de <b>papier pH universel</b>, puis on compare sa teinte à l'échelle imprimée.</p>`,
   paperDirty: `<p>Goutte prise dans une suspension encore trouble : les particules colorent la bandelette et la teinte est difficile à lire. Il fallait laisser décanter.</p>`,
-  cal: `<p>Un pH-mètre s'<b>étalonne</b> avant usage avec des solutions tampons de pH connu (7,00 puis 4,01) : l'appareil corrige le décalage et la pente de la sonde.</p>`,
-  noCal: `<p>pH-mètre non étalonné : la sonde dérive, les valeurs lues sont décalées (ici d'environ 0,4 unité).</p>`,
-  rinse: `<p>On <b>rince la sonde</b> à l'eau distillée au-dessus du bécher de rinçage entre deux solutions : sinon la goutte restée sur l'électrode contamine la suivante.</p>`,
+  cal: `<p>On <b>étalonne</b> le pH-mètre avant usage avec des solutions tampons de pH connu.</p>`,
+  noCal: `<p>pH-mètre non étalonné : les valeurs lues sont fausses.</p>`,
+  rinse: `<p>On <b>rince la sonde</b> à l'eau distillée entre deux mesures, pour ne pas mélanger les solutions.</p>`,
   noRinse: `<p>Sonde non rincée : quelques gouttes de la solution précédente faussent la mesure (valeur tirée vers le pH précédent).</p>`,
-  probe: `<p>La sonde plonge dans la suspension sans toucher le sol déposé. On attend que la valeur se <b>stabilise</b> (≈ quelques secondes) avant de noter.</p>`,
+  probe: `<p>La sonde plonge dans la suspension ; on attend que la valeur se <b>stabilise</b> avant de noter.</p>`,
   unstable: `<p>Valeur notée avant stabilisation de l'affichage : la sonde n'avait pas encore atteint l'équilibre.</p>`,
-  nature: `<p class="eq">pH < 6,5 : sol acide · 6,5 – 7,5 : sol neutre · pH > 7,5 : sol basique</p><p>Un sol de forêt riche en humus (pinède, lande) est acide ; un sol sableux siliceux est légèrement acide ; un sol calcaire est basique.</p>`,
-  plants: `<p>Le pH agit sur les êtres vivants : certaines plantes ne poussent que sur sol calcaire (<b>calcicoles</b> : chêne vert, buis), d'autres le fuient (<b>calcifuges</b> : châtaignier, bruyère, pin maritime). Le pH règle aussi la disponibilité des ions nutritifs et l'activité des organismes du sol.</p>`,
-  hcl: `<p>Quelques gouttes d'<b>acide chlorhydrique dilué</b> sur une pincée de sol : une <b>effervescence</b> (bulles de CO₂) révèle le calcaire.</p><p class="eq">CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O</p><p>Plus le sol est riche en calcaire, plus l'effervescence est vive et longue. Un sol calcaire est basique : le calcaire neutralise les ions H⁺.</p>`,
+  nature: `<p class="eq">pH < 6,5 : sol acide · 6,5 – 7,5 : sol neutre · pH > 7,5 : sol basique</p><p>Un sol de forêt riche en humus est acide ; un sol calcaire est basique.</p>`,
+  plants: `<p>Le pH agit sur les êtres vivants : certaines plantes ne poussent que sur sol calcaire (<b>calcicoles</b> : chêne vert, buis), d'autres le fuient (<b>calcifuges</b> : châtaignier, bruyère, pin maritime).</p>`,
+  hcl: `<p>Quelques gouttes d'<b>acide chlorhydrique dilué</b> sur une pincée de sol : une <b>effervescence</b> (bulles de CO₂) révèle le calcaire.</p><p class="eq">CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O</p><p>Plus le sol est riche en calcaire, plus l'effervescence est vive. Un sol calcaire est basique.</p>`,
   hclNone: `<p>Pas de bulles : le sol ne contient pas (ou presque pas) de calcaire.</p>`,
   mix: `<p>Le filtrat d'humus (brun) contient des colloïdes humiques ; le filtrat d'argile (opalescent) des colloïdes argileux. Mélangés, ils restent <b>dispersés</b> : chargés négativement, ils se repoussent.</p>`,
   split: `<p>On répartit le mélange dans deux tubes identiques : le tube 1 sert de <b>témoin</b>, on ajoute les ions calcium dans le tube 2 seulement.</p>`,
   cacl: `<p>Le chlorure de calcium apporte des ions <b>Ca²⁺</b>. Ces cations font le pont entre les colloïdes négatifs d'argile et d'humus : ils s'agglutinent en flocons qui tombent au fond : c'est la <b>floculation</b>. Elle forme le <b>complexe argilo-humique</b> (CAH).</p>`,
   floc: `<p>Tube 1 (témoin) : liquide uniformément trouble, colloïdes dispersés. Tube 2 (+ Ca²⁺) : petits flocons qui se déposent, liquide surnageant limpide : floculation.</p><p>Dans le sol, la floculation donne une structure grumeleuse : bonne aération, bonne circulation de l'eau, fertilité.</p>`,
   noTemoin: `<p>CaCl₂ ajouté dans les deux tubes : il n'y a plus de témoin pour comparer, on ne peut pas attribuer la floculation aux ions Ca²⁺.</p>`,
-  electro: `<p><b>Électrophorèse</b> : la suspension argilo-humique est placée dans un tube en U, une électrode dans chaque branche, reliées à un générateur de tension continue. Les colloïdes <b>migrent vers l'électrode +</b> (anode) : ils sont donc <b>chargés négativement</b> (excès d'électrons à leur surface).</p>`,
+  electro: `<p><b>Électrophorèse</b> : la suspension argilo-humique est placée dans un tube en U, une électrode dans chaque branche, reliées à un générateur de tension continue. Les colloïdes <b>migrent vers l'électrode +</b> (anode) : ils sont donc <b>chargés négativement</b>.</p>`,
   dye: `<p>Le <b>bleu de méthylène</b> doit sa couleur à des ions <b>positifs</b>, l'<b>éosine</b> à des ions <b>négatifs</b>. Filtré sur de la terre, le bleu est retenu (filtrat incolore) alors que l'éosine passe (filtrat rose).</p><p>Le CAH, chargé négativement, <b>fixe les cations</b> et laisse passer les anions.</p>`,
   noSoil: `<p>Entonnoir sans terre : le colorant passe tel quel. C'est un témoin utile pour montrer que c'est bien la terre qui retient le bleu.</p>`,
-  cah: `<p>Le complexe argilo-humique, chargé négativement, retient à sa surface les cations (Ca²⁺, Mg²⁺, K⁺, Na⁺, NH₄⁺, H⁺) : ils ne sont pas emportés par l'eau de pluie. Il les échange avec la solution du sol, où les racines les absorbent : le CAH est une <b>réserve d'éléments nutritifs</b> et joue un rôle majeur dans la fertilité du sol.</p>`,
+  cah: `<p>Le complexe argilo-humique, chargé négativement, retient à sa surface les cations (Ca²⁺, Mg²⁺, K⁺, Na⁺, NH₄⁺, H⁺) : ils ne sont pas emportés par l'eau de pluie. Il les échange avec la solution du sol, où les racines les absorbent : le CAH est une <b>réserve d'éléments nutritifs</b>.</p>`,
   bin: `<p>Les sols, suspensions et solutions usées vont au bac à déchets.</p>`,
 };
 const TOOL_HELP = [
@@ -1346,9 +1346,9 @@ function cellSel(key, opts) { if (ST.ans[key] != null) return `<td class="ok">${
 const cond = (key) => {
   const i = +key.slice(-1);
   if (key.startsWith("pm")) { const b = ST.bk[i]; return b.pm != null ? `<b>${fmt(b.pm, 2)}</b>` : "—"; }
-  if (key.startsWith("tb")) { const t = ST.tb[i]; return t.v < 0.5 ? "vide" : fmt(t.v, 0) + " mL de mélange · " + (t.ca ? "CaCl₂ : " + t.ca + " gouttes · " + clk(ST.simT - t.tCa) : "sans CaCl₂"); }
-  if (key === "u") { const u = ST.u; return u.fill < 0.5 ? "vide" : "générateur " + (u.on ? "ON" : "OFF") + " · borne + à " + (u.pol > 0 ? "gauche" : "droite") + (u.tOn > 0 ? " · " + clk(u.tOn) : ""); }
-  if (key.startsWith("pf")) { const p = ST.pf[i]; return (p.soil ? "terre" : "sans terre") + " · " + (p.dye ? (p.dye === "b" ? "bleu de méthylène" : "éosine") : "pas de colorant") + " · " + fmt(p.filt, 1) + " mL filtrés"; }
+  if (key.startsWith("tb")) { const t = ST.tb[i]; return t.v < 0.5 ? "vide" : "mélange humus + argile · " + (t.ca ? "avec CaCl₂ (Ca²⁺)" : "sans CaCl₂"); }
+  if (key === "u") { const u = ST.u; return u.fill < 0.5 ? "vide" : "générateur " + (u.on ? "allumé" : "éteint") + " · borne + à " + (u.pol > 0 ? "gauche" : "droite"); }
+  if (key.startsWith("pf")) { const p = ST.pf[i]; return (p.soil ? "terre" : "sans terre") + " · " + (p.dye ? (p.dye === "b" ? "bleu de méthylène" : "éosine") : "pas de colorant"); }
   return "";
 };
 function renderTable() {
@@ -1413,19 +1413,15 @@ async function demoAns(key, val) {
 }
 async function prepBk(i) { scoopTo(i, "bk"); await idle(); await fillTo(i, 25); doStir(i); await idle(); }
 const DEMO = [
-  { z: "ph", k: "Suspensions", t: "On met 10 g de sol calcaire (bécher 3) et 10 g de sol de forêt (bécher 4), on ajoute 25 mL d'eau distillée à la pissette et on agite à la baguette.", why: "water", cam: "ph", run: async () => { await prepBk(2); await prepBk(3); }, wait: 1 },
-  { z: "ph", k: "Décantation", t: "On laisse décanter : les particules se déposent, le surnageant s'éclaircit. Temps accéléré ×120.", why: "decant", cam: "ph", run: () => waitUntil(() => ST.bk[2].susp < 0.4 && ST.bk[3].susp < 0.42), wait: 0.5 },
-  { z: "ph", k: "Papier pH", t: "Avec la baguette, une goutte de chaque surnageant sur une bandelette de papier pH universel.", why: "paper", cam: "paper", run: async () => { doPaper(2); await idle(); doPaper(3); await idle(); }, wait: 1 },
-  { z: "ph", k: "Lecture", t: "On approche chaque bandelette de l'échelle de teintes, on compare les couleurs et on écrit le pH dans le tableau : basique pour le sol calcaire, acide pour le sol de forêt.", why: "paper", cam: "chart", run: async () => { doCompare(2); await idle(); await demoWait(1.5); await demoAns("pp2", Math.round(ST.bk[2].strip)); doCompare(3); await idle(); await demoWait(1.5); await demoAns("pp3", Math.round(ST.bk[3].strip)); }, wait: 1 },
-  { z: "ph", k: "Étalonnage", t: "On étalonne le pH-mètre : tampon pH 7,00, rinçage, tampon pH 4,01, rinçage.", why: "cal", cam: "pm", run: doCal, wait: 1 },
-  { z: "ph", k: "pH-mètre", t: "La sonde plonge dans le bécher 3 ; on attend la stabilisation puis on note : le pH s'inscrit dans le tableau.", why: "probe", cam: "bk2", run: async () => { doProbe(2); await idle(); await demoWait(2); await waitUntil(() => Math.abs(ST.pm.rd - ST.pm.tgt) < 0.02); await demoWait(0.6); doReadPM(); }, wait: 1.5 },
-  { z: "ph", k: "Rinçage", t: "On rince la sonde avant de mesurer le bécher 4.", why: "rinse", cam: "pm", run: async () => { doRinse(); await idle(); doProbe(3); await idle(); await demoWait(2); await waitUntil(() => Math.abs(ST.pm.rd - ST.pm.tgt) < 0.02); await demoWait(0.6); doReadPM(); }, wait: 1.5 },
+  { z: "ph", k: "Suspensions", t: "10 g de sol calcaire (bécher 3) et 10 g de sol de forêt (bécher 4), 25 mL d'eau distillée, on agite puis on laisse décanter.", why: "water", cam: "ph", run: async () => { await prepBk(2); await prepBk(3); await waitUntil(() => ST.bk[2].susp < 0.4 && ST.bk[3].susp < 0.42); }, wait: 1 },
+  { z: "ph", k: "Papier pH", t: "Une goutte de chaque surnageant sur le papier pH ; on compare à l'échelle de teintes et on écrit le pH dans le tableau.", why: "paper", cam: "paper", run: async () => { doPaper(2); await idle(); doPaper(3); await idle(); doCompare(2); await idle(); await demoWait(1.5); await demoAns("pp2", Math.round(ST.bk[2].strip)); doCompare(3); await idle(); await demoWait(1.5); await demoAns("pp3", Math.round(ST.bk[3].strip)); }, wait: 1 },
+  { z: "ph", k: "pH-mètre", t: "Au pH-mètre étalonné, on mesure les deux suspensions, sonde rincée entre les deux : le pH s'inscrit dans le tableau.", why: "probe", cam: "pm", run: async () => { if (ST.pm.cal < 2) { doCal(); await idle(); } for (const i of [2, 3]) { if (i === 3) { doRinse(); await idle(); } doProbe(i); await idle(); await demoWait(2); await waitUntil(() => Math.abs(ST.pm.rd - ST.pm.tgt) < 0.02); await demoWait(0.6); doReadPM(); await idle(); } }, wait: 1.5 },
   { z: "ph", k: "Nature", t: "pH > 7,5 : sol basique ; pH < 6,5 : sol acide.", why: "nature", cam: "ph", run: async () => { await demoAns("nat2", nature(ST.bk[2].pm)); await demoAns("nat3", nature(ST.bk[3].pm)); }, wait: 1 },
   { z: "hcl", k: "Pincées", t: "Une pincée de chaque sol sur son verre de montre (1 sable, 2 argile, 3 calcaire, 4 sol de forêt).", why: "hcl", cam: "hcl", run: async () => { for (let i = 0; i < 4; i++) { scoopTo(i, "wg"); await idle(); } }, wait: 1 },
-  { z: "hcl", k: "Test au HCl", t: "Trois gouttes de HCl dilué sur chaque sol : vive effervescence sur le sol calcaire (CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O), peu ou pas de bulles sur les autres.", why: "hcl", cam: "hcl", run: async () => { for (let i = 0; i < 4; i++) { doHcl(i); await idle(); } for (let i = 0; i < 4; i++) await demoAns("eff" + i, effIdx(SK[i])); }, wait: 1 },
+  { z: "hcl", k: "Test au HCl", t: "Trois gouttes de HCl dilué sur chaque sol : vive effervescence (dégagement de CO₂) sur le sol calcaire, peu ou pas de bulles sur les autres.", why: "hcl", cam: "hcl", run: async () => { for (let i = 0; i < 4; i++) { doHcl(i); await idle(); } for (let i = 0; i < 4; i++) await demoAns("eff" + i, effIdx(SK[i])); }, wait: 1 },
   { z: "cah", k: "Mélange", t: "On mélange le filtrat d'humus et le filtrat d'argile, puis on répartit dans deux tubes.", why: "mix", cam: "cah", run: async () => { doFiltrate("h"); await idle(); doFiltrate("a"); await idle(); doSplit(); await idle(); }, wait: 1 },
   { z: "cah", k: "CaCl₂", t: "On ajoute du CaCl₂ dans le tube 2 seulement ; le tube 1 est le témoin.", why: "cacl", cam: "cah", run: async () => { doCa(1); await idle(); }, wait: 0.5 },
-  { z: "cah", k: "Floculation", t: "Les ions Ca²⁺ relient les colloïdes : des flocons se forment et tombent, le liquide du tube 2 devient limpide. Le tube 1 reste trouble.", why: "floc", cam: "cah", run: async () => { await waitUntil(() => ST.tb[1].floc > 0.8); await demoAns("tb0", 0); await demoAns("tb1", 1); }, wait: 1 },
+  { z: "cah", k: "Floculation", t: "Tube 2 : des flocons se forment et tombent, le liquide devient limpide (floculation). Le tube 1 reste trouble.", why: "floc", cam: "cah", run: async () => { await waitUntil(() => ST.tb[1].floc > 0.8); await demoAns("tb0", 0); await demoAns("tb1", 1); }, wait: 1 },
   { z: "elec", k: "Électrophorèse", t: "Tube en U rempli de suspension, générateur allumé : les colloïdes migrent vers l'électrode + ; ils sont chargés négativement.", why: "electro", cam: "uz", run: async () => { doFillU(); await idle(); doGen(); await waitUntil(() => Math.abs(ST.u.m) > 0.6); await demoAns("u", 0); }, wait: 1 },
   { z: "dye", k: "Colorants", t: "Bleu de méthylène (cation) et éosine (anion) filtrés sur de la terre : le bleu est retenu, l'éosine passe.", why: "dye", cam: "dye", run: async () => { doTerre(0); await idle(); doTerre(1); await idle(); doDye(0, "b"); await idle(); doDye(1, "e"); await idle(); await waitUntil(() => ST.pf[0].filt > 3 && ST.pf[1].filt > 3); await demoAns("pf0", 0); await demoAns("pf1", 1); }, wait: 1 },
   { k: "Bilan", t: VAR.demoEnd, why: VAR.why[0], cam: "wide", run: evaluate, wait: 0.5 },
@@ -1446,7 +1442,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.4); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; await idle(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; await idle(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1496,7 +1492,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-sol-calcaire", "page": "svt-sol-calcaire.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-sol-calcaire_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نقلبو على le calcaire ف les sols، ب le test au H C l.", "sens": "Bonjour, aujourd'hui on cherche le calcaire dans les sols par le test au HCl.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_00.mp3"}, {"id": "svt-sol-calcaire_01", "etape": 1, "k": "Pincées", "texte": "كنحطو شوية من كل sol ف le verre de montre ديالو، le numéro un le sable، deux l'argile، trois le calcaire، quatre le sol de forêt.", "sens": "Une pincée de chaque sol sur son verre de montre : 1 sable, 2 argile, 3 calcaire, 4 sol de forêt.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_01.mp3"}, {"id": "svt-sol-calcaire_02a", "etape": 2, "k": "Test au HCl", "texte": "على كل sol كنزيدو H C l dilué، trois gouttes. le sol calcaire كيدير effervescence قوية، و الآخرين شوية ديال الفقاعات ولا والو.", "sens": "Trois gouttes de HCl dilué sur chaque sol : vive effervescence sur le sol calcaire, peu ou pas de bulles sur les autres.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_02a.mp3"}, {"id": "svt-sol-calcaire_02b", "etape": 2, "k": "Test au HCl", "texte": "C a C O trois، plus deux H plus، donne C a deux plus، plus C O deux، plus H deux O.", "sens": "CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_02b.mp3"}, {"id": "svt-sol-calcaire_03", "etape": 3, "k": "Bilan", "texte": "غير le sol calcaire اللي دار effervescence قوية، حيت فيه le carbonate de calcium. دابا دورك، عاود le test و شوف مزيان كل verre de montre.", "sens": "Seul le sol calcaire fait une vive effervescence : il contient du carbonate de calcium. À toi de refaire le test.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_03.mp3"}]}; window.__FICHE = {"manip": "svt-sol-calcaire", "titre": "Le calcaire du sol", "niveau": "Tronc commun", "chapitre": "Les facteurs édaphiques : propriétés chimiques du sol", "principe": "On dépose une pincée de chaque sol sur un verre de montre et on verse quelques gouttes d'acide chlorhydrique dilué. Les ions H⁺ attaquent le calcaire : CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O. Le dégagement de dioxyde de carbone forme une effervescence, d'autant plus vive et longue que le sol est riche en calcaire.", "principe_dit": "كنحطو شوية ديال كل sol فوق le verre de montre، و كنزيدو قطرات ديال l'acide chlorhydrique. يلا كان le sol فيه le calcaire، l'acide كيتفاعل معاه و كيخرج le dioxyde de carbone، و كنشوفو l'effervescence. كلما كان le calcaire كثر، كلما l'effervescence كانت قوية و طويلة.", "competences": [{"id": "", "texte": "Mettre en évidence le calcaire d'un sol par l'action de l'acide chlorhydrique dilué."}, {"id": "", "texte": "Comparer la richesse en calcaire de plusieurs sols à partir de l'intensité de l'effervescence."}, {"id": "", "texte": "Relier la teneur en calcaire au pH du sol et à la répartition des plantes calcicoles et calcifuges."}], "utilite": "La présence de calcaire rend un sol basique et détermine les plantes qui y poussent : calcicoles (chêne vert, buis) ou calcifuges (châtaignier, bruyère).", "utilite_dit": "le calcaire كيخلي le sol basique، و كيحدد النباتات اللي كيعيشو فيه: كاين les plantes calcicoles اللي كيبغيو le calcaire، و les plantes calcifuges اللي كيهربو منو.", "essentiel": ["Test : une pincée de sol + quelques gouttes de HCl dilué.", "Effervescence = dégagement de CO₂ : CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O.", "Plus l'effervescence est vive et longue, plus le sol est riche en calcaire ; pas de bulles : pas de calcaire.", "Un sol calcaire est basique : le calcaire neutralise les ions H⁺.", "HCl est corrosif : lunettes ; on observe tout de suite, l'effervescence dure quelques secondes."], "essentiel_dit": "كنزيدو l'acide chlorhydrique على le sol. l'effervescence معناها le dioxyde de carbone كيخرج، و هادا دليل على le calcaire. كلما كانت قوية، كلما le sol غني ب le calcaire. و le sol calcaire ديما basique.", "evaluation": [{"q": "Quel gaz provoque l'effervescence quand on verse HCl sur un sol calcaire ?", "choix": ["Le dioxygène", "Le dioxyde de carbone", "Le dihydrogène"], "bonne": 1, "explication": "CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O : c'est le CO₂ qui forme les bulles."}, {"q": "Aucune bulle n'apparaît sur un sol. On conclut :", "choix": ["Le sol ne contient pas (ou presque pas) de calcaire", "Le sol est très calcaire", "L'acide est trop concentré"], "bonne": 0, "explication": "Sans calcaire, il n'y a pas de réaction, donc pas de dégagement de CO₂."}, {"q": "Un sol très riche en calcaire a un pH plutôt :", "choix": ["acide", "neutre", "basique"], "bonne": 2, "explication": "Le calcaire neutralise les ions H⁺ : le sol est basique."}, {"q": "Deux sols : l'effervescence est vive et longue sur A, faible sur B. Lequel est le plus riche en calcaire ?", "choix": ["B", "A", "On ne peut pas savoir"], "bonne": 1, "explication": "L'intensité et la durée de l'effervescence augmentent avec la quantité de calcaire."}], "faq": [{"q": "Pourquoi ça fait des bulles ?", "mots": ["bulles", "effervescence", "mousse", "علاش كيفور", "الفقاعات", "كيفور"], "reponse": "L'acide chlorhydrique attaque le calcaire : CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O. Les bulles sont du dioxyde de carbone.", "reponse_dit": "l'acide chlorhydrique كيتفاعل مع le calcaire، و كيخرج le dioxyde de carbone. هادوك les bulles هوما le dioxyde de carbone.", "actions": [{"type": "etape", "k": "Test au HCl"}, {"type": "objet", "nom": "hcl"}]}, {"q": "Comment savoir quel sol est le plus calcaire ?", "mots": ["plus calcaire", "comparer", "riche", "شمن sol", "نقارن"], "reponse": "On compare l'effervescence : plus elle est vive et longue, plus le sol est riche en calcaire.", "reponse_dit": "كنقارنو l'effervescence. كلما كانت قوية و طويلة، كلما le sol غني ب le calcaire.", "actions": [{"type": "etape", "k": "Test au HCl"}]}, {"q": "Combien de sol faut-il mettre ?", "mots": ["pincée", "quantité", "cuillère", "شحال", "شوية"], "reponse": "Une simple pincée de chaque sol sur un verre de montre suffit, avec quelques gouttes d'acide.", "reponse_dit": "غير شوية ديال كل sol فوق le verre de montre، مع قطرات ديال l'acide. هادشي كافي.", "actions": [{"type": "etape", "k": "Pincées"}, {"type": "objet", "nom": "spoon"}]}, {"q": "Est-ce que l'acide chlorhydrique est dangereux ?", "mots": ["danger", "corrosif", "lunettes", "خطير", "النظاظر"], "reponse": "Il est dilué mais corrosif : on porte des lunettes et on évite le contact avec la peau.", "reponse_dit": "هو مخفف ولكن corrosif. خاصك تلبس les lunettes و ما تقيسوش ب يديك.", "actions": [{"type": "objet", "nom": "hcl"}]}, {"q": "Quel lien entre calcaire et plantes ?", "mots": ["plantes", "calcicole", "calcifuge", "النباتات", "علاقة"], "reponse": "Les plantes calcicoles (chêne vert, buis) poussent sur sol calcaire ; les calcifuges (châtaignier, bruyère, pin maritime) le fuient.", "reponse_dit": "les plantes calcicoles كيعيشو ف le sol calcaire، و les plantes calcifuges كيهربو منو. إذن le calcaire كيحدد النباتات اللي كاينين ف بلاصة.", "actions": [{"type": "etape", "k": "Bilan"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-sol-calcaire", "page": "svt-sol-calcaire.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-sol-calcaire_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نقلبو على le calcaire ف les sols، ب l'acide chlorhydrique dilué.", "sens": "Bonjour, aujourd'hui on cherche le calcaire dans les sols avec l'acide chlorhydrique dilué.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_00.mp3"}, {"id": "svt-sol-calcaire_01", "etape": 1, "k": "Pincées", "texte": "كنحطو شوية من كل sol ف le verre de montre ديالو، le numéro un le sable، deux l'argile، trois le calcaire، quatre le sol de forêt.", "sens": "Une pincée de chaque sol sur son verre de montre : 1 sable, 2 argile, 3 calcaire, 4 sol de forêt.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_01.mp3"}, {"id": "svt-sol-calcaire_02a", "etape": 2, "k": "Test au HCl", "texte": "على كل verre de montre، كنزيدو trois gouttes ديال l'acide chlorhydrique dilué.", "sens": "Trois gouttes de HCl dilué sur chaque verre de montre.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_02a.mp3"}, {"id": "svt-sol-calcaire_02x", "etape": 2, "k": "Test au HCl", "texte": "le sol calcaire كيدير effervescence vive، l'argile effervescence faible، و le sable و le sol de forêt ما فيهومش les bulles. كنكتبو هادشي ف le tableau.", "sens": "Effervescence vive sur le sol calcaire, faible sur l'argile, nulle sur le sable et le sol de forêt ; on l'écrit dans le tableau.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_02x.mp3"}, {"id": "svt-sol-calcaire_03", "etape": 3, "k": "Bilan", "texte": "غير le sol calcaire اللي دار effervescence قوية، حيت فيه le carbonate de calcium. دابا دورك، عاود le test و شوف مزيان كل verre de montre.", "sens": "Seul le sol calcaire fait une vive effervescence : il contient du carbonate de calcium. À toi de refaire le test.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_03.mp3"}, {"id": "svt-sol-calcaire_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نقلبو على le calcaire ف quatre sols، ب l'acide chlorhydrique dilué. غادي نشوفو l'effervescence فوق كل verre de montre، و نقارنو شحال قوية. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On verse quelques gouttes d'acide chlorhydrique dilué sur quatre sols pour rechercher le calcaire : l'effervescence (dégagement de CO₂) révèle sa présence, et sa vivacité indique la richesse du sol en calcaire.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_presentation.mp3"}, {"id": "svt-sol-calcaire_principe", "role": "principe", "texte": "كنحطو شوية ديال كل sol فوق le verre de montre ديالو، و كنزيدو trois gouttes ديال l'acide chlorhydrique dilué. يلا كان فيه le calcaire، l'acide كيهاجمو و كيخرج le dioxyde de carbone، و كنشوفو l'effervescence. كلما كان le calcaire كثر، كلما l'effervescence كانت قوية و طويلة.", "sens": "Une pincée de chaque sol (sable, argile, sol calcaire, sol de forêt) sur un verre de montre, puis quelques gouttes d'acide chlorhydrique dilué. Le calcaire (CaCO₃) réagit avec l'acide et dégage du CO₂ : c'est l'effervescence. Plus elle est vive, plus le sol est riche en calcaire ; sans calcaire, pas de bulles.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_principe.mp3"}, {"id": "svt-sol-calcaire_utilite", "role": "utilite", "texte": "le calcaire كيخلي le sol basique، و كيحدد les plantes اللي كيعيشو فيه: les plantes calcicoles كيبغيو le calcaire، و les plantes calcifuges كيهربو منو.", "sens": "La présence de calcaire rend un sol basique et détermine les plantes qui y poussent : calcicoles (chêne vert, buis) ou calcifuges (châtaignier, bruyère).", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_utilite.mp3"}, {"id": "svt-sol-calcaire_essentiel", "role": "essentiel", "texte": "كنزيدو l'acide chlorhydrique على le sol. l'effervescence معناها le dioxyde de carbone كيخرج، و هادا دليل على le calcaire. كلما كانت قوية، كلما le sol غني ب le calcaire. le sol calcaire دار effervescence vive، l'argile faible، و le sable و le sol de forêt والو. و le sol calcaire ديما basique.", "sens": "Test : une pincée de sol + quelques gouttes de HCl dilué. Effervescence = dégagement de CO₂ : le sol contient du calcaire. Plus l'effervescence est vive, plus le sol est riche en calcaire ; pas de bulles : pas de calcaire. Résultat : vive sur le sol calcaire, faible sur l'argile, nulle sur le sable et le sol de forêt. Un sol calcaire est basique.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_essentiel.mp3"}, {"id": "svt-sol-calcaire_q1e", "role": "eval_enonce", "q": 0, "texte": "شنو هو le gaz اللي كيدير l'effervescence ملي كنصبو l'acide chlorhydrique على le sol calcaire?", "sens": "Quel gaz provoque l'effervescence quand on verse HCl sur un sol calcaire ?", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q1e.mp3"}, {"id": "svt-sol-calcaire_q1x", "role": "eval_explication", "q": 0, "texte": "l'acide كيتفاعل مع le carbonate de calcium و كيخرج le dioxyde de carbone، هو اللي كيدير les bulles.", "sens": "CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O : c'est le CO₂ qui forme les bulles.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q1x.mp3"}, {"id": "svt-sol-calcaire_q2e", "role": "eval_enonce", "q": 1, "texte": "ما بانت حتى bulle فوق واحد le sol. شنو نستنتجو?", "sens": "Aucune bulle n'apparaît sur un sol. On conclut :", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q2e.mp3"}, {"id": "svt-sol-calcaire_q2x", "role": "eval_explication", "q": 1, "texte": "بلا calcaire ما كاينش la réaction، إذن ما كيخرجش le dioxyde de carbone.", "sens": "Sans calcaire, il n'y a pas de réaction, donc pas de dégagement de CO₂.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q2x.mp3"}, {"id": "svt-sol-calcaire_q3e", "role": "eval_enonce", "q": 2, "texte": "le sol اللي غني بزاف ب le calcaire، كيفاش كيكون le pH ديالو?", "sens": "Un sol très riche en calcaire a un pH plutôt :", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q3e.mp3"}, {"id": "svt-sol-calcaire_q3x", "role": "eval_explication", "q": 2, "texte": "le calcaire كيتفاعل مع les ions H plus و كينقصهم، إذن le sol كيكون basique.", "sens": "Le calcaire neutralise les ions H⁺ : le sol est basique.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q3x.mp3"}, {"id": "svt-sol-calcaire_q4e", "role": "eval_enonce", "q": 3, "texte": "عندنا le sol A و le sol B. l'effervescence قوية و طويلة ف A، و ضعيفة ف B. شكون فيهم اللي غني كثر ب le calcaire?", "sens": "Deux sols : l'effervescence est vive et longue sur A, faible sur B. Lequel est le plus riche en calcaire ?", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q4e.mp3"}, {"id": "svt-sol-calcaire_q4x", "role": "eval_explication", "q": 3, "texte": "كلما كانت l'effervescence قوية و طويلة، كلما le calcaire كثر. إذن le sol A.", "sens": "L'intensité et la durée de l'effervescence augmentent avec la quantité de calcaire.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q4x.mp3"}, {"id": "svt-sol-calcaire_q5e", "role": "eval_enonce", "q": 4, "texte": "فوق l'argile، بانو غير شوية ديال les bulles. شنو نستنتجو?", "sens": "Sur l'argile, quelques bulles seulement apparaissent. On conclut :", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q5e.mp3"}, {"id": "svt-sol-calcaire_q5x", "role": "eval_explication", "q": 4, "texte": "l'effervescence faible معناها كاين شوية ديال le calcaire ف l'argile.", "sens": "Une effervescence faible indique une faible teneur en calcaire.", "mp3": "audio/svt-sol-calcaire/svt-sol-calcaire_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-sol-calcaire", "titre": "Le calcaire du sol", "niveau": "Tronc commun", "chapitre": "Les facteurs édaphiques : propriétés chimiques du sol", "presentation": "On verse quelques gouttes d'acide chlorhydrique dilué sur quatre sols pour rechercher le calcaire : l'effervescence (dégagement de CO₂) révèle sa présence, et sa vivacité indique la richesse du sol en calcaire.", "presentation_dit": "مرحبا! ف هاد la manip غادي نقلبو على le calcaire ف quatre sols، ب l'acide chlorhydrique dilué. غادي نشوفو l'effervescence فوق كل verre de montre، و نقارنو شحال قوية. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Une pincée de chaque sol (sable, argile, sol calcaire, sol de forêt) sur un verre de montre, puis quelques gouttes d'acide chlorhydrique dilué. Le calcaire (CaCO₃) réagit avec l'acide et dégage du CO₂ : c'est l'effervescence. Plus elle est vive, plus le sol est riche en calcaire ; sans calcaire, pas de bulles.", "principe_dit": "كنحطو شوية ديال كل sol فوق le verre de montre ديالو، و كنزيدو trois gouttes ديال l'acide chlorhydrique dilué. يلا كان فيه le calcaire، l'acide كيهاجمو و كيخرج le dioxyde de carbone، و كنشوفو l'effervescence. كلما كان le calcaire كثر، كلما l'effervescence كانت قوية و طويلة.", "competences": [{"id": "", "texte": "Mettre en évidence le calcaire d'un sol par l'action de l'acide chlorhydrique dilué."}, {"id": "", "texte": "Comparer la richesse en calcaire de plusieurs sols à partir de l'intensité de l'effervescence."}, {"id": "", "texte": "Relier la teneur en calcaire au pH du sol et à la répartition des plantes calcicoles et calcifuges."}], "utilite": "La présence de calcaire rend un sol basique et détermine les plantes qui y poussent : calcicoles (chêne vert, buis) ou calcifuges (châtaignier, bruyère).", "utilite_dit": "le calcaire كيخلي le sol basique، و كيحدد les plantes اللي كيعيشو فيه: les plantes calcicoles كيبغيو le calcaire، و les plantes calcifuges كيهربو منو.", "essentiel": ["Test : une pincée de sol + quelques gouttes de HCl dilué.", "Effervescence = dégagement de CO₂ : le sol contient du calcaire.", "Plus l'effervescence est vive, plus le sol est riche en calcaire ; pas de bulles : pas de calcaire.", "Résultat : vive sur le sol calcaire, faible sur l'argile, nulle sur le sable et le sol de forêt.", "Un sol calcaire est basique."], "essentiel_dit": "كنزيدو l'acide chlorhydrique على le sol. l'effervescence معناها le dioxyde de carbone كيخرج، و هادا دليل على le calcaire. كلما كانت قوية، كلما le sol غني ب le calcaire. le sol calcaire دار effervescence vive، l'argile faible، و le sable و le sol de forêt والو. و le sol calcaire ديما basique.", "evaluation": [{"q": "Quel gaz provoque l'effervescence quand on verse HCl sur un sol calcaire ?", "choix": ["Le dioxygène", "Le dioxyde de carbone", "Le dihydrogène"], "bonne": 1, "explication": "CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O : c'est le CO₂ qui forme les bulles.", "enonce_dit": "شنو هو le gaz اللي كيدير l'effervescence ملي كنصبو l'acide chlorhydrique على le sol calcaire?", "explication_dit": "l'acide كيتفاعل مع le carbonate de calcium و كيخرج le dioxyde de carbone، هو اللي كيدير les bulles."}, {"q": "Aucune bulle n'apparaît sur un sol. On conclut :", "choix": ["Le sol ne contient pas (ou presque pas) de calcaire", "Le sol est très calcaire", "L'acide est trop concentré"], "bonne": 0, "explication": "Sans calcaire, il n'y a pas de réaction, donc pas de dégagement de CO₂.", "enonce_dit": "ما بانت حتى bulle فوق واحد le sol. شنو نستنتجو?", "explication_dit": "بلا calcaire ما كاينش la réaction، إذن ما كيخرجش le dioxyde de carbone."}, {"q": "Un sol très riche en calcaire a un pH plutôt :", "choix": ["acide", "neutre", "basique"], "bonne": 2, "explication": "Le calcaire neutralise les ions H⁺ : le sol est basique.", "enonce_dit": "le sol اللي غني بزاف ب le calcaire، كيفاش كيكون le pH ديالو?", "explication_dit": "le calcaire كيتفاعل مع les ions H plus و كينقصهم، إذن le sol كيكون basique."}, {"q": "Deux sols : l'effervescence est vive et longue sur A, faible sur B. Lequel est le plus riche en calcaire ?", "choix": ["B", "A", "On ne peut pas savoir"], "bonne": 1, "explication": "L'intensité et la durée de l'effervescence augmentent avec la quantité de calcaire.", "enonce_dit": "عندنا le sol A و le sol B. l'effervescence قوية و طويلة ف A، و ضعيفة ف B. شكون فيهم اللي غني كثر ب le calcaire?", "explication_dit": "كلما كانت l'effervescence قوية و طويلة، كلما le calcaire كثر. إذن le sol A."}, {"q": "Sur l'argile, quelques bulles seulement apparaissent. On conclut :", "choix": ["L'argile ne contient pas de calcaire", "L'argile contient un peu de calcaire", "L'argile est très calcaire"], "bonne": 1, "explication": "Une effervescence faible indique une faible teneur en calcaire.", "enonce_dit": "فوق l'argile، بانو غير شوية ديال les bulles. شنو نستنتجو?", "explication_dit": "l'effervescence faible معناها كاين شوية ديال le calcaire ف l'argile."}], "faq": [{"q": "Pourquoi ça fait des bulles ?", "mots": ["bulles", "effervescence", "mousse", "علاش كيفور", "الفقاعات", "كيفور"], "reponse": "L'acide chlorhydrique attaque le calcaire : CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O. Les bulles sont du dioxyde de carbone.", "reponse_dit": "l'acide chlorhydrique كيتفاعل مع le calcaire، و كيخرج le dioxyde de carbone. هادوك les bulles هوما le dioxyde de carbone.", "actions": [{"type": "etape", "k": "Test au HCl"}, {"type": "objet", "nom": "hcl"}]}, {"q": "Comment savoir quel sol est le plus calcaire ?", "mots": ["plus calcaire", "comparer", "riche", "شمن sol", "نقارن"], "reponse": "On compare l'effervescence : plus elle est vive et longue, plus le sol est riche en calcaire.", "reponse_dit": "كنقارنو l'effervescence. كلما كانت قوية و طويلة، كلما le sol غني ب le calcaire.", "actions": [{"type": "etape", "k": "Test au HCl"}]}, {"q": "Combien de sol faut-il mettre ?", "mots": ["pincée", "quantité", "cuillère", "شحال", "شوية"], "reponse": "Une simple pincée de chaque sol sur un verre de montre suffit, avec quelques gouttes d'acide.", "reponse_dit": "غير شوية ديال كل sol فوق le verre de montre، مع قطرات ديال l'acide. هادشي كافي.", "actions": [{"type": "etape", "k": "Pincées"}, {"type": "objet", "nom": "spoon"}]}, {"q": "Est-ce que l'acide chlorhydrique est dangereux ?", "mots": ["danger", "corrosif", "lunettes", "خطير", "النظاظر"], "reponse": "Il est dilué mais corrosif : on porte des lunettes et on évite le contact avec la peau.", "reponse_dit": "هو مخفف ولكن corrosif. خاصك تلبس les lunettes و ما تقيسوش ب يديك.", "actions": [{"type": "objet", "nom": "hcl"}]}, {"q": "Quel lien entre calcaire et plantes ?", "mots": ["plantes", "calcicole", "calcifuge", "النباتات", "علاقة"], "reponse": "Les plantes calcicoles (chêne vert, buis) poussent sur sol calcaire ; les calcifuges (châtaignier, bruyère, pin maritime) le fuient.", "reponse_dit": "les plantes calcicoles كيعيشو ف le sol calcaire، و les plantes calcifuges كيهربو منو. إذن le calcaire كيحدد les plantes اللي كاينين ف بلاصة.", "actions": [{"type": "etape", "k": "Bilan"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1518,11 +1514,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1621,6 +1622,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1645,7 +1649,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1680,11 +1684,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1696,13 +1701,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1852,7 +1871,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1923,7 +1942,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1935,8 +1955,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1947,9 +1977,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1983,12 +2014,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); if (g === this.tour) a.play().catch(() => res(false)); else res(false); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -2039,7 +2080,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2068,7 +2109,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2110,22 +2151,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
     if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

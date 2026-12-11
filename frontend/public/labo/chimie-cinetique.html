@@ -438,7 +438,6 @@ function glassEdges(root) {
    soluble : sans agitation, ses gouttes se dissolvent lentement (≈ 3 min) et la réaction paraît plus lente. */
 const RHO = 0.842, MRCL = 92.57, LAM = (34.98 + 7.63) * 0.55, K25 = 2.3e-3, EA = 95000, RG = 8.314, SIG_STD = 12.88, V0 = 1.0, VMIX = 50;
 const DATES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]; // dates des mesures (min, au chronomètre)
-const CALC = [2, 4, 8]; // lignes où l'élève calcule x/x_max
 const AG = { x: 0, z: -0.12 }, PLATE = 0.08, BKP = { x: 0, y: 0.084, z: -0.135 }, BK_RI = 0.0245, BK_H = 0.072;
 const EP = { x: -0.19, z: -0.07 }, EP_RI = 0.0105, EP_H = 0.2, MIXP = { x: -0.36, z: -0.3 }, RCP = { x: -0.45, z: -0.1 };
 const PIP_HOME = [-0.27, 0.008, 0.0], PIP_ROT = [0, 0, Math.PI / 2], PIP_S = 0.16; // pipette graduée 1 mL : 0,16 m de tige par mL
@@ -646,27 +645,26 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 /* ------------------------------------------------------------ explications */
 const WHY = {
   reaction: `<p>On suit l'<b>hydrolyse du 2-chloro-2-méthylpropane</b> (noté RCl), transformation <b>lente et totale</b> :</p><p class="eq">(CH₃)₃C–Cl + 2 H₂O → (CH₃)₃C–OH + H₃O⁺ + Cl⁻</p><p>Au départ, le mélange eau-acétone ne contient pratiquement pas d'ions. Au cours du temps, il se forme des ions H₃O⁺ et Cl⁻ : la solution conduit de mieux en mieux. Mesurer σ au cours du temps permet donc de suivre l'avancement x.</p>`,
-  cal: `<p>Avant les mesures, on <b>étalonne</b> le conductimètre : la cellule plonge dans une <b>solution étalon</b> de conductivité connue (KCl 0,100 mol/L : 12,88 mS/cm à 25 °C) et la touche CAL règle l'appareil sur cette valeur. Rappel : G = k·σ ; l'étalonnage détermine la constante de cellule k, l'appareil affiche alors directement σ.</p>`,
+  cal: `<p>On <b>étalonne</b> le conductimètre avec une solution étalon (KCl, 12,88 mS/cm), puis on <b>rince</b> la cellule à l'eau distillée : l'appareil affiche alors directement σ, sans ions apportés de l'étalon.</p>`,
   noCal: `<p>Conductimètre <b>non étalonné</b> : la constante de cellule enregistrée ne correspond pas à la cellule, toutes les valeurs de σ sont fausses du même facteur (ici ≈ 13 %). Le rapport σ/σ_f, donc x/x_max et t₁/₂, reste juste ; mais σ_f n'est pas la valeur attendue et ne peut pas être comparé à (λ(H₃O⁺) + λ(Cl⁻))·x_max/V.</p>`,
   rinse: `<p>Après l'étalon, on <b>rince la cellule à l'eau distillée</b> (au-dessus du bac) : sinon elle apporte des ions K⁺ et Cl⁻ de l'étalon dans le mélange, et σ ne part plus de zéro.</p>`,
   dirty: `<p>Cellule <b>non rincée</b> : elle a apporté quelques gouttes d'étalon (ions K⁺ et Cl⁻) dans le bécher. σ ne part pas de 0 (σ₀ ≈ 0,3 mS/cm) : la relation x = x_max·σ/σ_f (qui suppose σ₀ = 0) donne des x trop grands au début ; il faudrait x = x_max·(σ − σ₀)/(σ_f − σ₀).</p>`,
-  mix: `<p>On mesure <b>50,0 mL</b> du mélange eau-acétone (70 % d'eau, 30 % d'acétone en volume) à l'<b>éprouvette graduée</b> : grand volume, on verse en maintenant le bouton, lecture au bas du ménisque. L'acétone dissout le RCl, peu soluble dans l'eau seule. Acétone et RCl sont <b>inflammables</b> : aucune flamme sur la paillasse.</p>`,
+  mix: `<p>On mesure <b>50,0 mL</b> du mélange eau-acétone à l'éprouvette graduée et on le verse dans le bécher. L'acétone dissout le RCl, peu soluble dans l'eau.</p>`,
   volMix: `<p>Le volume du mélange n'est pas 50 mL : x_max ne change pas (il ne dépend que du RCl), mais σ_f = (λ(H₃O⁺) + λ(Cl⁻))·x_max/V change, et la cellule peut être mal immergée si le volume est trop petit.</p>`,
-  bath: `<p>La <b>température est un facteur cinétique</b> : plus elle est élevée, plus la transformation est rapide. Pour une étude à 25 °C, le bécher est dans un <b>bain-marie thermostaté</b> réglé à 25 °C, et on attend que le mélange soit à cette température (lue sur le conductimètre, sonde de température dans la cellule) avant d'ajouter le RCl.</p>`,
+  bath: `<p>La <b>température est un facteur cinétique</b> : plus elle est élevée, plus la transformation est rapide. On travaille donc à température constante (bain-marie à 25 °C), mélange agité.</p>`,
   noBath: `<p><b>Température non contrôlée</b> : le mélange est à la température de la salle (quelques degrés de moins que 25 °C, et elle varie). La transformation est plus lente qu'à 25 °C : le t₁/₂ mesuré n'est pas celui de l'étude à 25 °C, et deux groupes ne trouvent pas la même valeur.</p>`,
   notEq: `<p>RCl ajouté avant que le mélange ait atteint la température du bain : la température a changé pendant la transformation, donc sa vitesse aussi (facteur cinétique). La courbe ne correspond à aucune température précise.</p>`,
   stir: `<p>L'<b>agitation</b> (barreau aimanté) rend le mélange homogène : les gouttes de RCl se dissolvent aussitôt, la température est la même partout, et la cellule mesure la conductivité de toute la solution.</p>`,
   noStir: `<p><b>Pas d'agitation</b> : le RCl, peu soluble, reste en gouttes qui se dissolvent lentement ; la solution n'est pas homogène. La transformation paraît plus lente (t₁/₂ trop grand) et la courbe démarre mal.</p>`,
   cell: `<p>La <b>cellule</b> doit être <b>entièrement immergée</b> (les deux anneaux de platine sous la surface) et ne pas toucher le barreau aimanté. Le conductimètre affiche alors σ et la température de la solution.</p>`,
   dry: `<p>Cellule hors du liquide ou mal immergée : la surface utile des électrodes est réduite, σ affichée est trop faible (ou nulle dans l'air). Les mesures prises ainsi sont fausses.</p>`,
-  pip: `<p>On prélève <b>V₀ = 1,00 mL</b> de 2-chloro-2-méthylpropane à la <b>pipette graduée</b> munie de sa poire (jamais à la bouche), puis on ajuste au trait. Quantité de matière introduite :</p><p class="eq">n₀ = ρ·V₀ / M = 0,842 × 1,00 / 92,57 = 9,10·10⁻³ mol</p><p>L'eau est en large excès : RCl est le réactif limitant, x_max = n₀. On ne remet jamais l'excès dans le flacon.</p>`,
+  pip: `<p>On verse <b>V₀ = 1,00 mL</b> de RCl et on déclenche le chronomètre au même instant (t = 0). Quantité de matière :</p><p class="eq">n₀ = ρ·V₀ / M = 0,842 × 1,00 / 92,57 = 9,10·10⁻³ mol</p><p>L'eau est en large excès : RCl est le réactif limitant, x_max = n₀.</p>`,
   volRcl: `<p>Volume de RCl différent de 1,00 mL : n₀ et x_max ne sont plus ceux du protocole (n₀ = ρ·V₀/M), σ_f change dans la même proportion. Les x calculés avec x_max = 9,10 mmol sont faux.</p>`,
   add: `<p>On verse le RCl dans le bécher (pointe contre la paroi) et on <b>déclenche le chronomètre au même instant</b> : c'est la date t = 0 de la transformation.</p>`,
   late: `<p>Chronomètre <b>déclenché en retard</b> : toutes les dates notées sont trop petites du même retard. La courbe σ(t) est décalée : t₁/₂ lu est trop petit et σ à « t = 0 » n'est pas nul.</p>`,
   early: `<p>Chronomètre déclenché <b>avant</b> l'ajout du RCl : les dates sont trop grandes, t₁/₂ lu est trop grand.</p>`,
-  acc: `<p>Le temps de l'expérience est <b>accéléré</b> (⏩ ×10, ×30 ou ×60 ; jamais pendant un geste). Le chronomètre affiche le temps réel de l'expérience ; les mesures (t, σ) s'écrivent seules dans le tableau aux dates prévues.</p>`,
-  rows: `<p>Le tableau reçoit σ toutes les minutes au début (la transformation est rapide), puis plus espacé. Avec σ_f, on calcule pour chaque date :</p><p class="eq">x / x_max = σ / σ_f</p>`,
-  sigF: `<p><b>σ_f</b> (valeur finale) se lit quand la transformation est terminée : σ ne varie plus (≈ 7 à 8 fois t₁/₂, soit ≈ 40 min à 25 °C). C'est la conductivité quand x = x_f = x_max.</p>`,
+  acc: `<p>Le temps de l'expérience est <b>accéléré</b> (⏩). Les mesures (t, σ) s'écrivent seules dans le tableau ; quand σ ne varie plus, on note σ_f (fin de la transformation, x = x_max).</p>`,
+  sigF: `<p><b>σ_f</b> se lit quand σ ne varie plus (≈ 40 min à 25 °C) : c'est la conductivité quand x = x_f = x_max.</p>`,
   sigFearly: `<p>σ_f lu <b>trop tôt</b> : la transformation n'était pas finie, σ_f est trop petit. Les rapports σ/σ_f sont trop grands, x(t) aussi, et t₁/₂ (σ = σ_f/2) est trop petit.</p>`,
   xmax: `<p>x_max = n₀ = ρ·V₀/M (en mmol, 2 chiffres après la virgule). Puis l'avancement à une date :</p><p class="eq">x = x_max · σ / σ_f</p>`,
   t12: `<p><b>Temps de demi-réaction t₁/₂</b> : durée au bout de laquelle l'avancement atteint la moitié de sa valeur finale, x(t₁/₂) = x_f/2. Ici σ est proportionnelle à x : t₁/₂ est la date où <b>σ = σ_f/2</b> (lecture sur la courbe ou entre deux lignes du tableau).</p>`,
@@ -836,7 +834,6 @@ function suggestAll() {
   if (ST.chr.t0 != null && ST.sigF == null) __step({ on: "cm", k: "σ finale", t: "Attends la fin de la transformation (σ ne bouge plus, ≈ 40 min) puis note σ_f (clic sur le conductimètre).", why: "sigF", cam: "scr", v: mmss(chrT()) + " · " + fmt(ST.sig, 1) });
   // 6) exploitation dans le tableau
   if (ST.sigF != null) {
-    for (const d of CALC) if (ST.ans["r" + d] == null && rowOf(d)) { __step({ on: "cm", k: "x / x_max", t: "Dans le tableau, calcule x/x_max = σ/σ_f à t = " + d + " min (2 chiffres après la virgule).", why: "rows", cam: "bk" }); break; }
     if (ST.ans.xm == null) __step({ on: "cm", k: "x_max", t: "Calcule x_max = n₀ = ρ·V₀/M en mmol (2 chiffres après la virgule).", why: "xmax", cam: "bk" });
     else if (ST.ans.x4 == null && rowOf(4)) __step({ on: "cm", k: "x(4 min)", t: "Calcule x à t = 4 min : x = x_max·σ/σ_f (en mmol).", why: "xmax", cam: "bk" });
     if (ST.ans.th == null) __step({ on: "cm", k: "t₁/₂", t: "Détermine t₁/₂ : la date où σ = σ_f/2 (courbe ou tableau).", why: "t12", cam: "bk" });
@@ -1286,7 +1283,6 @@ function t12Want() { // date où σ = σ_f/2, par interpolation entre deux ligne
   return null;
 }
 function want(k) {
-  if (k[0] === "r") { const r = rowOf(+k.slice(1)); return r && r.s != null && ST.sigF ? r2(r.s / ST.sigF) : null; }
   if (k === "xm") return xmWant();
   if (k === "x4") { const r = rowOf(4), xm = xmWant(); return r && r.s != null && ST.sigF && xm != null ? [r2((xm * r.s) / ST.sigF), r2(xm * r2(r.s / ST.sigF))] : null; }
   if (k === "th") { const t = t12Want(); return t == null ? null : t; }
@@ -1297,9 +1293,9 @@ function check(k, txt) {
   if (w == null) { toast(k === "xm" ? "Verse d'abord le RCl (V₀ lu sur la pipette)." : "Il manque une mesure (ou σ_f).", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 0,43.", "bad"); return false; }
   const ok = k === "th" ? Math.abs(v - w) <= 0.3 : (Array.isArray(w) ? w : [w]).some((q) => Math.abs(v - q) <= 0.011);
-  const nm = k[0] === "r" ? "x/x_max à t = " + k.slice(1) + " min" : LBL[k];
-  if (ok) { ST.ans[k] = v; log("good", nm + " = " + fmt(v, 2) + (k === "th" ? " min" : k[0] === "x" ? " mmol" : "") + ". Bravo !", k === "th" ? "t12" : k[0] === "x" ? "xmax" : "rows"); toast("Bravo ! " + nm + " = " + fmt(v, 2), "good"); renderTable(); return true; }
-  ST.miss[k] = (ST.miss[k] || 0) + 1; log("warn", nm + " refusé : " + String(txt).trim() + ".", k === "th" ? "t12" : k[0] === "x" ? "xmax" : "rows"); toast(k === "th" ? "Ce n'est pas la date où σ = σ_f/2 : relis le tableau ou la courbe." : "Résultat faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+  const nm = LBL[k];
+  if (ok) { ST.ans[k] = v; log("good", nm + " = " + fmt(v, 2) + (k === "th" ? " min" : " mmol") + ". Bravo !", k === "th" ? "t12" : "xmax"); toast("Bravo ! " + nm + " = " + fmt(v, 2), "good"); renderTable(); return true; }
+  ST.miss[k] = (ST.miss[k] || 0) + 1; log("warn", nm + " refusé : " + String(txt).trim() + ".", k === "th" ? "t12" : "xmax"); toast(k === "th" ? "Ce n'est pas la date où σ = σ_f/2 : relis le tableau ou la courbe." : "Résultat faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
 }
 function checkSel(k, v) {
   const good = k === "v" ? "diminue" : "petit", lab = { diminue: "diminue", constante: "reste constante", augmente: "augmente", petit: "plus petit", egal: "identique", grand: "plus grand" }[v];
@@ -1312,14 +1308,14 @@ function renderTable() {
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
   const inp = (k, ph) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)}<small>✓ Bravo !</small></td>` : want(k) == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button></td>`;
   const rows = DATES.map((d, i) => { const r = ST.rows[i], s = r ? (r.s == null ? '<td class="na">manquée</td>' : `<td class="au">${fmt(r.s, 1)}${r.imm < 0.99 ? '<small style="color:var(--bad)">cellule mal immergée</small>' : ""}</td>`) : '<td class="na">…</td>';
-    return `<tr><td class="au">${d}</td>${s}${CALC.includes(d) ? inp("r" + d, "σ ÷ σ_f") : '<td class="na"></td>'}</tr>`; }).join("");
+    return `<tr><td class="au">${d}</td>${s}</tr>`; }).join("");
   const sel = (k, opts, cur) => cur ? `<b style="color:var(--good)">${opts.find((o) => o[0] === cur)[1]} ✓</b>` : `<select data-s="${k}"><option value="">choisis…</option>${opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
-  box.innerHTML = `<div class="tw"><table class="mt st"><tr><th>t (min)</th><th>σ (mS/cm)</th><th class="c">x / x_max<br>= σ / σ_f</th></tr>${rows}</table>
+  box.innerHTML = `<div class="tw"><table class="mt st"><tr><th>t (min)</th><th>σ (mS/cm)</th></tr>${rows}</table>
   <div class="tg"><canvas id="grC" width="420" height="210"></canvas>
   <table class="mt st"><tr><td>σ_f (fin de la transformation)</td><td class="au">${ST.sigF != null ? fmt(ST.sigF, 1) + " mS/cm" : "—"}</td></tr>
   <tr><td>V₀ de RCl (lu sur la pipette)</td><td class="au">${ST.vLu != null ? fmt(ST.vLu, 2) + " mL" : "—"}</td></tr>
   <tr><td class="c">x_max = n₀ = ρ·V₀/M (mmol)</td>${inp("xm", "mmol")}</tr>
-  <tr><td class="c">x à t = 4 min (mmol)</td>${inp("x4", "mmol")}</tr>
+  <tr><td class="c">x à t = 4 min : x = x_max·σ/σ_f (mmol)</td>${inp("x4", "mmol")}</tr>
   <tr><td class="c">t₁/₂ (min) : σ = σ_f / 2</td>${inp("th", "min")}</tr></table>
   <p class="cq">v = (1/V)·dx/dt au cours du temps : ${sel("v", [["diminue", "diminue"], ["constante", "reste constante"], ["augmente", "augmente"]], ST.ansV)}</p>
   <p class="cq">À 40 °C, t₁/₂ serait : ${sel("t40", [["petit", "plus petit"], ["egal", "identique"], ["grand", "plus grand"]], ST.ansT40)}</p></div></div>`;
@@ -1366,7 +1362,6 @@ function evaluate() { /*fini*/
   else if (ST.tAdd != null && Math.abs(ST.Tadd - R.bathAtAdd) > 0.5) pts.push("RCl ajouté alors que le mélange n'était qu'à " + fmt(ST.Tadd, 1) + " °C (bain à " + R.bathAtAdd + " °C) : la température a changé pendant la transformation, donc sa vitesse aussi.");
   if (R.Tmax - R.Tmin > 1 && R.bathAtAdd != null) pts.push("La température du mélange a varié de " + fmt(R.Tmin, 1) + " à " + fmt(R.Tmax, 1) + " °C pendant la transformation.");
   if (ST.sigF != null && ST.sigFx < 0.99) pts.push("σ_f noté trop tôt (transformation à " + Math.round(ST.sigFx * 100) + " %) : σ_f trop petit, les x/x_max et x trop grands, t₁/₂ trop petit.");
-  for (const d of CALC) if (ST.ans["r" + d] == null) calc.push("x/x_max à calculer à t = " + d + " min.");
   if (ST.sigF == null) calc.push("σ_f n'a pas été noté (fin de la transformation).");
   for (const k of ["xm", "x4", "th"]) if (ST.ans[k] == null) calc.push(LBL[k] + " à déterminer.");
   if (!ST.ansV) calc.push("Évolution de la vitesse à choisir."); if (!ST.ansT40) calc.push("Effet de la température à choisir.");
@@ -1389,23 +1384,15 @@ function evaluate() { /*fini*/
 async function demoUntil(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of val) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.08); } await demoWait(0.3); if (q()) submit(q()); await demoWait(0.5); }
 async function demoCalc() {
-  for (const d of CALC) await demoType("r" + d, fmt(want("r" + d), 2));
   await demoType("xm", fmt(want("xm"), 2)); await demoType("x4", fmt(want("x4")[0], 2)); await demoType("th", fmt(want("th"), 1));
   renderTable(); await demoWait(0.4); checkSel("v", "diminue"); await demoWait(0.6); checkSel("t40", "petit"); await demoWait(0.6);
 }
 const DEMO = [
-  { k: "Étalonnage", t: "La cellule plonge dans la solution étalon de KCl (12,88 mS/cm à 25 °C) ; la touche CAL étalonne le conductimètre.", why: "cal", cam: "cm", run: async () => { doCellStd(); await demoWait(0.3); doCal(); }, wait: 1 },
-  { k: "Rinçage", t: "On rince la cellule à l'eau distillée au-dessus du bac, pour ne pas apporter d'ions de l'étalon dans le mélange.", why: "rinse", cam: "bin", run: doRinse, wait: 0.6 },
-  { k: "Mélange", t: "On mesure 50,0 mL de mélange eau-acétone à l'éprouvette graduée, en maintenant le versement.", why: "mix", cam: "prep", run: () => autoMix(VMIX), wait: 0.6 },
-  { k: "Bécher", t: "On verse le mélange dans le bécher, posé dans le bain-marie sur l'agitateur.", why: "mix", cam: "bk", run: doEpToBk, wait: 0.6 },
-  { k: "Bain à 25 °C", t: "On règle le bain-marie thermostaté à 25 °C et on met l'agitation en marche : la température est un facteur cinétique.", why: "bath", cam: "ag", run: async () => { doBath(25); await demoWait(0.6); doStir(); }, wait: 0.6 },
-  { k: "Cellule", t: "La cellule plonge dans le mélange ; on attend (temps accéléré) que sa température soit 25,0 °C.", why: "cell", cam: "bk", run: async () => { doCellBk(); await demoWait(0.5); setAcc(30); await demoUntil(() => Math.abs(ST.Tm - 25) < 0.15); setAcc(1); }, wait: 0.6 },
-  { k: "1,00 mL de RCl", t: "On prélève 1,00 mL de 2-chloro-2-méthylpropane à la pipette graduée munie de sa poire : n₀ = ρ·V₀/M = 9,10 mmol.", why: "pip", cam: "prep", run: autoPip, wait: 0.6 },
-  { k: "Versement", t: "On verse le RCl dans le bécher, pointe contre la paroi : la transformation commence.", why: "add", cam: "bk", run: doPipToBk, wait: 0 },
-  { k: "t = 0", t: "On déclenche le chronomètre au moment du versement : c'est la date t = 0.", why: "add", cam: "chr", run: doChr, wait: 0.5 },
-  { k: "Mesures", t: "Le temps est accéléré : σ augmente et s'écrit dans le tableau aux dates prévues, la courbe σ(t) se trace.", why: "acc", cam: "scr", run: async () => { setAcc(30); await demoUntil(rowsDone); }, wait: 0.5 },
-  { k: "σ finale", t: "On attend la fin de la transformation (σ ne varie plus, ≈ 40 min) et on note σ_f.", why: "sigF", cam: "scr", run: async () => { setAcc(60); await demoUntil(() => xRatio() > 0.996); setAcc(1); noteSigF(); }, wait: 0.8 },
-  { k: "Calculs", t: "x/x_max = σ/σ_f à quelques dates, x_max = n₀, x à 4 min, t₁/₂ où σ = σ_f/2 ; la vitesse diminue ; à 40 °C, t₁/₂ serait plus petit.", why: "t12", cam: "bk", run: demoCalc, wait: 1 },
+  { k: "Préparation", t: "On étalonne le conductimètre puis on rince la cellule ; on verse 50,0 mL de mélange eau-acétone dans le bécher.", why: "cal", cam: "cm", run: async () => { doCellStd(); await demoWait(0.3); doCal(); await demoWait(0.4); doRinse(); await demoWait(0.4); look("prep"); await autoMix(VMIX); await demoWait(0.3); doEpToBk(); }, wait: 0.6 },
+  { k: "Bain à 25 °C", t: "Bain-marie à 25 °C, agitation, cellule dans le mélange : la température est un facteur cinétique.", why: "bath", cam: "ag", run: async () => { doBath(25); await demoWait(0.6); doStir(); await demoWait(0.5); doCellBk(); await demoWait(0.5); setAcc(30); await demoUntil(() => Math.abs(ST.Tm - 25) < 0.15); setAcc(1); }, wait: 0.6 },
+  { k: "RCl, t = 0", t: "On verse V₀ = 1,00 mL de RCl (n₀ = ρ·V₀/M = 9,10 mmol) et on déclenche le chronomètre : t = 0.", why: "pip", cam: "prep", run: async () => { await autoPip(); await demoWait(0.3); doPipToBk(); await demoWait(0.3); doChr(); }, wait: 0.5 },
+  { k: "Mesures", t: "Temps accéléré : σ augmente et s'écrit dans le tableau ; quand σ ne varie plus, on note σ_f.", why: "acc", cam: "scr", run: async () => { setAcc(30); await demoUntil(rowsDone); setAcc(60); await demoUntil(() => xRatio() > 0.996); setAcc(1); noteSigF(); }, wait: 0.8 },
+  { k: "Calculs", t: "x_max = n₀, x = x_max·σ/σ_f, t₁/₂ où σ = σ_f/2 ; la vitesse diminue ; à 40 °C, t₁/₂ serait plus petit.", why: "t12", cam: "bk", run: demoCalc, wait: 1 },
   { k: "Bilan", t: "Bilan : x(t) monte de moins en moins vite jusqu'à x_max ; t₁/₂ ≈ 5 min à 25 °C.", why: "speed", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -1427,7 +1414,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1463,7 +1450,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "chimie-cinetique", "page": "chimie-cinetique.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "chimie-cinetique_00", "etape": 0, "texte": "مرحبا ، اليوم غادي نتبعو l'hydrolyse ديال le deux chloro deux méthylpropane ب la conductimétrie ، فواحد le mélange eau-acétone.", "sens": "Accueil : suivi de l'hydrolyse du RCl par conductimétrie.", "mp3": "audio/chimie-cinetique/chimie-cinetique_00.mp3"}, {"id": "chimie-cinetique_01", "etape": 1, "texte": "دابا كنغطسو la cellule ف la solution étalon ديال KCl ، و كنبركو على la touche CAL باش نعايرو le conductimètre.", "sens": "La cellule dans l'étalon KCl, touche CAL : étalonnage.", "mp3": "audio/chimie-cinetique/chimie-cinetique_01.mp3"}, {"id": "chimie-cinetique_02", "etape": 1, "texte": "l'afficheur كيعطي la valeur de douze virgule quatre-vingt-huit millisiemens par centimètre.", "sens": "L'afficheur indique 12,88 mS/cm.", "mp3": "audio/chimie-cinetique/chimie-cinetique_02.mp3"}, {"id": "chimie-cinetique_03", "etape": 2, "texte": "من بعد كنشطبو la cellule ب l'eau distillée فوق السطل ديال les déchets ، باش ما نزيدوش les ions ديال l'étalon ف le mélange.", "sens": "Rinçage de la cellule à l'eau distillée au-dessus du bac.", "mp3": "audio/chimie-cinetique/chimie-cinetique_03.mp3"}, {"id": "chimie-cinetique_04", "etape": 3, "texte": "كنعمرو l'éprouvette graduée حتى le trait de cinquante millilitres ديال le mélange eau-acétone ، و كنقراو من التحت ديال le ménisque.", "sens": "On mesure 50 mL de mélange à l'éprouvette.", "mp3": "audio/chimie-cinetique/chimie-cinetique_04.mp3"}, {"id": "chimie-cinetique_05", "etape": 4, "texte": "دابا كنخويو l'éprouvette ف le bécher ، اللي حاطينو ف le bain-marie فوق l'agitateur magnétique.", "sens": "On verse l'éprouvette dans le bécher, dans le bain-marie.", "mp3": "audio/chimie-cinetique/chimie-cinetique_05.mp3"}, {"id": "chimie-cinetique_06", "etape": 5, "texte": "كنرديو le bain-marie على la température de vingt-cinq degrés Celsius ، و كنشعلو l'agitation.", "sens": "Bain-marie réglé à 25 °C, agitation en marche.", "mp3": "audio/chimie-cinetique/chimie-cinetique_06.mp3"}, {"id": "chimie-cinetique_07", "etape": 5, "texte": "علاش؟ حيت la température هي واحد le facteur cinétique ، كتبدل la vitesse ديال la transformation.", "sens": "La température est un facteur cinétique.", "mp3": "audio/chimie-cinetique/chimie-cinetique_07.mp3"}, {"id": "chimie-cinetique_08", "etape": 6, "texte": "كنغطسو la cellule ف le mélange ، و كنتسناو حتى l'afficheur يبين une température de vingt-cinq degrés Celsius.", "sens": "Cellule dans le mélange, on attend 25 °C.", "mp3": "audio/chimie-cinetique/chimie-cinetique_08.mp3"}, {"id": "chimie-cinetique_09", "etape": 7, "texte": "ب la pipette graduée و la poire ، كناخدو le volume V zéro égale un millilitre ديال le réactif.", "sens": "On prélève V0 = 1,00 mL de RCl à la pipette.", "mp3": "audio/chimie-cinetique/chimie-cinetique_09.mp3"}, {"id": "chimie-cinetique_10", "etape": 7, "texte": "إذن n zéro égale rho fois V zéro sur M ، يعني neuf virgule dix millimoles.", "sens": "n0 = ρ·V0/M = 9,10 mmol.", "mp3": "audio/chimie-cinetique/chimie-cinetique_10.mp3"}, {"id": "chimie-cinetique_11", "etape": 8, "texte": "دابا كنخويو le réactif ف le bécher ، و la pointe ديال la pipette لاصقة مع la paroi ، و la transformation كتبدا.", "sens": "On verse le RCl, pointe contre la paroi : la réaction commence.", "mp3": "audio/chimie-cinetique/chimie-cinetique_11.mp3"}, {"id": "chimie-cinetique_12", "etape": 9, "texte": "ف نفس اللحظة كنشعلو le chronomètre ، هادي هي la date t égale zéro.", "sens": "On déclenche le chronomètre : t = 0.", "mp3": "audio/chimie-cinetique/chimie-cinetique_12.mp3"}, {"id": "chimie-cinetique_13", "etape": 10, "texte": "le temps مسرع ، و sigma كتزاد ، و القيم كيتكتبو بوحدهم ف le tableau.", "sens": "Temps accéléré : σ augmente et s'écrit dans le tableau.", "mp3": "audio/chimie-cinetique/chimie-cinetique_13.mp3"}, {"id": "chimie-cinetique_14", "etape": 10, "texte": "شوف la courbe sigma en fonction de t ، كتطلع بالزربة فالأول ، و من بعد كتبطا.", "sens": "La courbe σ(t) monte vite puis ralentit.", "mp3": "audio/chimie-cinetique/chimie-cinetique_14.mp3"}, {"id": "chimie-cinetique_15", "etape": 11, "texte": "كنتسناو la fin de la transformation ، environ quarante minutes ، و من بعد كنسجلو sigma f.", "sens": "On attend la fin (≈ 40 min) et on note σ_f.", "mp3": "audio/chimie-cinetique/chimie-cinetique_15.mp3"}, {"id": "chimie-cinetique_16", "etape": 12, "texte": "كنحسبو x sur x max égale sigma sur sigma f ، و x max égale n zéro.", "sens": "Calculs : x/x_max = σ/σ_f, x_max = n0.", "mp3": "audio/chimie-cinetique/chimie-cinetique_16.mp3"}, {"id": "chimie-cinetique_17", "etape": 12, "texte": "و t un demi هو la date فين sigma égale sigma f sur deux ، و la vitesse volumique كتنقص مع الوقت.", "sens": "t½ : σ = σ_f/2 ; la vitesse diminue.", "mp3": "audio/chimie-cinetique/chimie-cinetique_17.mp3"}, {"id": "chimie-cinetique_18", "etape": 13, "texte": "فالبيلان ، x كتطلع بشوية بشوية حتى x max ، و t un demi environ cinq minutes à vingt-cinq degrés Celsius.", "sens": "Bilan : x atteint x_max, t½ ≈ 5 min à 25 °C.", "mp3": "audio/chimie-cinetique/chimie-cinetique_18.mp3"}]}; window.__FICHE = {"manip": "chimie-cinetique", "titre": "Suivi cinétique par conductimétrie", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Suivi temporel d'une transformation chimique, vitesse de réaction", "principe": "On suit l'hydrolyse du 2-chloro-2-méthylpropane (CH₃)₃C–Cl + 2 H₂O → (CH₃)₃C–OH + H₃O⁺ + Cl⁻, transformation lente et totale, dans un mélange eau-acétone à 25 °C. Au départ il n'y a pas d'ions ; les ions H₃O⁺ et Cl⁻ formés rendent la solution conductrice : σ est proportionnelle à x, donc σ(t) = σ_f·x(t)/x_max et x(t) = x_max·σ(t)/σ_f. Le conductimètre étalonné donne σ à chaque date, on en déduit x(t), t₁/₂ (σ = σ_f/2) et l'évolution de la vitesse.", "principe_dit": "كنتبعو l'hydrolyse ديال le deux chloro deux méthylpropane، و هي transformation lente و totale. فالأول ما كاين حتى ion، و من بعد كيتكونو les ions H trois O plus و les ions chlorure، و la solution كتولي conductrice. sigma proportionnelle ل x، إذن x égale x max fois sigma sur sigma f. و t un demi هو la date فين sigma égale sigma f sur deux.", "competences": [{"id": "CIN1", "texte": "Connaître le principe du suivi temporel d'une transformation par conductimétrie."}, {"id": "CIN2", "texte": "Dresser le tableau d'avancement et déterminer x_max (réactif limitant : le RCl, n₀ = ρ·V₀/M)."}, {"id": "CIN3", "texte": "Déterminer l'avancement x à une date t à partir d'une mesure de conductivité : x = x_max·σ/σ_f."}, {"id": "CIN4", "texte": "Tracer et exploiter la courbe σ = f(t) (ou x = f(t))."}, {"id": "CIN5", "texte": "Connaître v(t) = (1/V)·dx/dt et la déterminer par la tangente."}, {"id": "CIN6", "texte": "Connaître l'évolution de la vitesse au cours du temps et l'influence de la température."}, {"id": "CIN7", "texte": "Définir et déterminer graphiquement le temps de demi-réaction t₁/₂."}, {"id": "TLR5", "texte": "Connaître les facteurs cinétiques : la température accélère la transformation."}], "utilite": "La conductimétrie suit une transformation en continu, sans prélèvement ni trempe, tant qu'elle forme ou consomme des ions. Le temps de demi-réaction indique la durée de la transformation et permet de comparer deux conditions (température, concentration).", "utilite_dit": "la conductimétrie كتخلينا نتبعو la transformation بلا ما ناخدو حتى prélèvement، ملي كيتكونو ولا كيتستهلكو les ions. و t un demi كيعطينا فكرة على la durée ديال la transformation، و كنقارنو بيه جوج حالات بحال la température.", "essentiel": ["Seuls les ions H₃O⁺ et Cl⁻ formés conduisent : σ = (λ(H₃O⁺) + λ(Cl⁻))·x/V, donc σ est proportionnelle à x.", "x = x_max·σ/σ_f (σ₀ = 0) ; x_max = n₀ = ρ·V₀/M = 9,10 mmol pour 1,00 mL de RCl.", "t₁/₂ : x(t₁/₂) = x_f/2, donc σ(t₁/₂) = σ_f/2 (≈ 5 min à 25 °C).", "v = (1/V)·dx/dt : coefficient directeur de la tangente ; v diminue au cours du temps et s'annule à la fin.", "La température est un facteur cinétique : à 40 °C la transformation est plus rapide, t₁/₂ plus petit, x_f inchangé.", "Gestes : étalonner le conductimètre, rincer la cellule, l'immerger, bain thermostaté et agitation, chronomètre déclenché au versement, σ_f lu en fin de transformation."], "essentiel_dit": "sigma proportionnelle ل x، إذن x égale x max fois sigma sur sigma f. t un demi هو la date فين sigma égale sigma f sur deux. la vitesse volumique هي le coefficient directeur ديال la tangente، و كتنقص مع الوقت. و la température facteur cinétique، كلما طلعت la transformation كتزرب.", "evaluation": [{"q": "Pourquoi la conductivité σ du mélange augmente-t-elle au cours du temps ?", "choix": ["Parce que l'acétone s'évapore", "Parce que la réaction forme des ions H₃O⁺ et Cl⁻", "Parce que la température baisse"], "bonne": 1, "explication": "Au départ il n'y a pas d'ions ; la réaction forme H₃O⁺ et Cl⁻, σ augmente avec x."}, {"q": "À une date t, σ = 21,0 mS/cm et σ_f = 42,0 mS/cm. Que vaut x/x_max ?", "choix": ["0,50", "2,00", "0,21"], "bonne": 0, "explication": "x/x_max = σ/σ_f = 21,0/42,0 = 0,50 : cette date est t₁/₂."}, {"q": "Comment lit-on t₁/₂ sur la courbe σ(t) ?", "choix": ["Date où σ = σ_f", "Date où la tangente est horizontale", "Date où σ = σ_f/2"], "bonne": 2, "explication": "x(t₁/₂) = x_f/2 et σ est proportionnelle à x : σ(t₁/₂) = σ_f/2."}, {"q": "Le chronomètre est déclenché 30 s après le versement du RCl. Le t₁/₂ lu est :", "choix": ["trop petit", "juste", "trop grand"], "bonne": 0, "explication": "Toutes les dates notées sont trop petites de 30 s, t₁/₂ aussi."}, {"q": "Si on refait l'expérience à 40 °C au lieu de 25 °C :", "choix": ["t₁/₂ est plus grand et x_f plus petit", "t₁/₂ est plus petit et x_f est le même", "rien ne change"], "bonne": 1, "explication": "La température est un facteur cinétique : la transformation est plus rapide, mais elle reste totale (x_f = x_max)."}], "faq": [{"q": "Pourquoi étalonner le conductimètre ?", "mots": ["étalonner", "étalonnage", "CAL", "étalon", "نعايرو", "KCl"], "reponse": "L'étalonnage règle la constante de cellule avec une solution de conductivité connue (KCl 0,100 mol/L : 12,88 mS/cm). Sans lui, toutes les σ sont fausses du même facteur ; le rapport σ/σ_f reste juste, mais pas σ_f.", "reponse_dit": "l'étalonnage كيضبط la constante de cellule ب واحد la solution اللي la conductivité ديالها معروفة. بلا بيه، ڭاع les valeurs de sigma غالطين، ولكن sigma sur sigma f كيبقى صحيح.", "actions": [{"type": "etape", "k": "Étalonnage"}, {"type": "objet", "nom": "cm"}]}, {"q": "Pourquoi rincer la cellule après l'étalon ?", "mots": ["rincer", "rinçage", "pissette", "نشطبو", "eau distillée"], "reponse": "Sinon la cellule apporte des ions K⁺ et Cl⁻ de l'étalon dans le mélange : σ ne part plus de 0 et x = x_max·σ/σ_f surestime l'avancement au début.", "reponse_dit": "يلا ما شطبناش la cellule، كتجيب معاها les ions ديال l'étalon ل le mélange، و sigma ما كتبداش من zéro.", "actions": [{"type": "etape", "k": "Rinçage"}, {"type": "objet", "nom": "wash"}]}, {"q": "Comment calculer x à une date t ?", "mots": ["calculer x", "avancement", "x max", "x_max", "نحسبو", "sigma f"], "reponse": "x_max = n₀ = ρ·V₀/M = 0,842 × 1,00 / 92,57 = 9,10 mmol, puis x = x_max·σ/σ_f avec σ lu dans le tableau et σ_f en fin de transformation.", "reponse_dit": "x max égale n zéro égale rho fois V zéro sur M، يعني neuf virgule dix millimoles. و من بعد x égale x max fois sigma sur sigma f.", "actions": [{"type": "etape", "k": "Calculs"}]}, {"q": "Comment trouver le temps de demi-réaction ?", "mots": ["demi-réaction", "t1/2", "demi", "t un demi", "temps de demi"], "reponse": "t₁/₂ est la date où x = x_f/2, c'est-à-dire où σ = σ_f/2 : on la lit sur la courbe σ(t) ou entre deux lignes du tableau (≈ 5 min à 25 °C).", "reponse_dit": "t un demi هو la date فين x égale x f sur deux، يعني sigma égale sigma f sur deux. كنقراوها على la courbe ولا ف le tableau.", "actions": [{"type": "etape", "k": "Calculs"}, {"type": "objet", "nom": "cm"}]}, {"q": "Pourquoi utiliser un bain-marie thermostaté ?", "mots": ["bain-marie", "température", "thermostat", "الحرارة", "vingt-cinq", "25"], "reponse": "La température est un facteur cinétique : si elle n'est pas contrôlée, la vitesse change et le t₁/₂ mesuré ne correspond pas à 25 °C. On attend aussi que le mélange soit à 25 °C avant d'ajouter le RCl.", "reponse_dit": "la température facteur cinétique. يلا ما ضبطناهاش، la vitesse كتبدل و t un demi ما كيبقاش ديال vingt-cinq degrés Celsius.", "actions": [{"type": "etape", "k": "Bain à 25 °C"}, {"type": "objet", "nom": "agit"}]}, {"q": "Quand faut-il déclencher le chronomètre ?", "mots": ["chronomètre", "t = 0", "début", "retard", "نشعلو"], "reponse": "Au moment exact où l'on verse le RCl dans le mélange : c'est t = 0. Un retard décale toutes les dates et rend t₁/₂ trop petit.", "reponse_dit": "ف نفس اللحظة اللي كنخويو فيها le réactif، هادي هي t égale zéro. يلا تعطلنا، ڭاع les dates كيتزحزحو و t un demi كيجي صغير.", "actions": [{"type": "etape", "k": "t = 0"}, {"type": "objet", "nom": "chr"}]}, {"q": "Quand lire σ_f ?", "mots": ["sigma f", "σ_f", "valeur finale", "fin", "σ finale"], "reponse": "Quand σ ne varie plus (≈ 7 à 8 fois t₁/₂, environ 40 min à 25 °C). Lu trop tôt, σ_f est trop petit et t₁/₂ trop petit.", "reponse_dit": "ملي sigma ما بقاتش كتبدل، environ quarante minutes. يلا قريناها بكري، sigma f كتجي صغيرة.", "actions": [{"type": "etape", "k": "σ finale"}]}, {"q": "Comment évolue la vitesse de réaction ?", "mots": ["vitesse", "tangente", "dx/dt", "كتنقص", "diminue"], "reponse": "v = (1/V)·dx/dt est le coefficient directeur de la tangente à x(t) : la courbe monte de moins en moins vite, la vitesse diminue car le réactif s'épuise, et elle s'annule à la fin.", "reponse_dit": "la vitesse volumique هي le coefficient directeur ديال la tangente. la courbe كتطلع بشوية بشوية، إذن la vitesse كتنقص حيت le réactif كيتسالا.", "actions": [{"type": "etape", "k": "Mesures"}]}]};</script>
+<script>window.__VOIX = {"manip": "chimie-cinetique", "page": "chimie-cinetique.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "chimie-cinetique_00", "etape": 0, "texte": "مرحبا ، اليوم غادي نتبعو l'hydrolyse ديال le deux chloro deux méthylpropane ب la conductimétrie ، فواحد le mélange eau-acétone.", "sens": "Accueil : suivi de l'hydrolyse du RCl par conductimétrie.", "mp3": "audio/chimie-cinetique/chimie-cinetique_00.mp3"}, {"id": "chimie-cinetique_01y", "etape": 1, "texte": "كنعايرو le conductimètre ب la solution étalon، و من بعد كنشطبو la cellule ب l'eau distillée.", "sens": "Étalonnage du conductimètre puis rinçage de la cellule.", "mp3": "audio/chimie-cinetique/chimie-cinetique_01y.mp3"}, {"id": "chimie-cinetique_04y", "etape": 1, "texte": "من بعد كنقيسو cinquante millilitres ديال le mélange eau-acétone، و كنخويوهم ف le bécher.", "sens": "50,0 mL de mélange eau-acétone versés dans le bécher.", "mp3": "audio/chimie-cinetique/chimie-cinetique_04y.mp3"}, {"id": "chimie-cinetique_06", "etape": 2, "texte": "كنرديو le bain-marie على la température de vingt-cinq degrés Celsius ، و كنشعلو l'agitation.", "sens": "Bain-marie réglé à 25 °C, agitation en marche.", "mp3": "audio/chimie-cinetique/chimie-cinetique_06.mp3"}, {"id": "chimie-cinetique_07", "etape": 2, "texte": "علاش؟ حيت la température هي واحد le facteur cinétique ، كتبدل la vitesse ديال la transformation.", "sens": "La température est un facteur cinétique.", "mp3": "audio/chimie-cinetique/chimie-cinetique_07.mp3"}, {"id": "chimie-cinetique_08", "etape": 2, "texte": "كنغطسو la cellule ف le mélange ، و كنتسناو حتى l'afficheur يبين une température de vingt-cinq degrés Celsius.", "sens": "Cellule dans le mélange, on attend 25 °C.", "mp3": "audio/chimie-cinetique/chimie-cinetique_08.mp3"}, {"id": "chimie-cinetique_09", "etape": 3, "texte": "ب la pipette graduée و la poire ، كناخدو le volume V zéro égale un millilitre ديال le réactif.", "sens": "On prélève V0 = 1,00 mL de RCl à la pipette.", "mp3": "audio/chimie-cinetique/chimie-cinetique_09.mp3"}, {"id": "chimie-cinetique_10", "etape": 3, "texte": "إذن n zéro égale rho fois V zéro sur M ، يعني neuf virgule dix millimoles.", "sens": "n0 = ρ·V0/M = 9,10 mmol.", "mp3": "audio/chimie-cinetique/chimie-cinetique_10.mp3"}, {"id": "chimie-cinetique_11y", "etape": 3, "texte": "كنخويو le réactif ف le bécher، و ف نفس اللحظة كنشعلو le chronomètre، هادي هي t égale zéro.", "sens": "RCl versé et chronomètre déclenché au même instant : t = 0.", "mp3": "audio/chimie-cinetique/chimie-cinetique_11y.mp3"}, {"id": "chimie-cinetique_13", "etape": 4, "texte": "le temps مسرع ، و sigma كتزاد ، و القيم كيتكتبو بوحدهم ف le tableau.", "sens": "Temps accéléré : σ augmente et s'écrit dans le tableau.", "mp3": "audio/chimie-cinetique/chimie-cinetique_13.mp3"}, {"id": "chimie-cinetique_14", "etape": 4, "texte": "شوف la courbe sigma en fonction de t ، كتطلع بالزربة فالأول ، و من بعد كتبطا.", "sens": "La courbe σ(t) monte vite puis ralentit.", "mp3": "audio/chimie-cinetique/chimie-cinetique_14.mp3"}, {"id": "chimie-cinetique_15", "etape": 4, "texte": "كنتسناو la fin de la transformation ، environ quarante minutes ، و من بعد كنسجلو sigma f.", "sens": "On attend la fin (≈ 40 min) et on note σ_f.", "mp3": "audio/chimie-cinetique/chimie-cinetique_15.mp3"}, {"id": "chimie-cinetique_16y", "etape": 5, "texte": "x max égale n zéro، و ف la date quatre minutes، x égale x max fois sigma sur sigma f.", "sens": "x_max = n₀ ; x à 4 min = x_max·σ/σ_f.", "mp3": "audio/chimie-cinetique/chimie-cinetique_16y.mp3"}, {"id": "chimie-cinetique_17", "etape": 5, "texte": "و t un demi هو la date فين sigma égale sigma f sur deux ، و la vitesse volumique كتنقص مع الوقت.", "sens": "t½ : σ = σ_f/2 ; la vitesse diminue.", "mp3": "audio/chimie-cinetique/chimie-cinetique_17.mp3"}, {"id": "chimie-cinetique_17x", "etape": 5, "texte": "و يلا درنا l'expérience à quarante degrés Celsius، t un demi غادي يكون صغر، حيت la température facteur cinétique.", "sens": "À 40 °C, t½ serait plus petit : la température est un facteur cinétique.", "mp3": "audio/chimie-cinetique/chimie-cinetique_17x.mp3"}, {"id": "chimie-cinetique_18", "etape": 6, "texte": "فالبيلان ، x كتطلع بشوية بشوية حتى x max ، و t un demi environ cinq minutes à vingt-cinq degrés Celsius.", "sens": "Bilan : x atteint x_max, t½ ≈ 5 min à 25 °C.", "mp3": "audio/chimie-cinetique/chimie-cinetique_18.mp3"}, {"id": "chimie-cinetique_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نتبعو l'hydrolyse ديال le deux chloro deux méthylpropane ب la conductimétrie. غادي نقيسو la conductivité sigma مع الوقت، و منها نلقاو x و t un demi. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On suit par conductimétrie l'hydrolyse du 2-chloro-2-méthylpropane à 25 °C : la conductivité σ mesurée au cours du temps donne l'avancement x(t), le temps de demi-réaction t₁/₂ et l'évolution de la vitesse.", "mp3": "audio/chimie-cinetique/chimie-cinetique_presentation.mp3"}, {"id": "chimie-cinetique_principe", "role": "principe", "texte": "كنتبعو l'hydrolyse ديال le deux chloro deux méthylpropane، و هي transformation lente و totale. فالأول ما كاين حتى ion، و من بعد كيتكونو les ions H trois O plus و les ions chlorure، و la solution كتولي conductrice. sigma proportionnelle ل x، إذن x égale x max fois sigma sur sigma f. و t un demi هو la date فين sigma égale sigma f sur deux.", "sens": "On suit l'hydrolyse du 2-chloro-2-méthylpropane (RCl), transformation lente et totale : (CH₃)₃C–Cl + 2 H₂O → (CH₃)₃C–OH + H₃O⁺ + Cl⁻. Les ions formés rendent la solution conductrice : σ est proportionnelle à x, d'où x(t) = x_max·σ(t)/σ_f. On en déduit x(t), t₁/₂ (σ = σ_f/2) et l'évolution de la vitesse.", "mp3": "audio/chimie-cinetique/chimie-cinetique_principe.mp3"}, {"id": "chimie-cinetique_utilite", "role": "utilite", "texte": "la conductimétrie كتخلينا نتبعو la transformation بلا ما ناخدو حتى prélèvement، ملي كيتكونو ولا كيتستهلكو les ions. و t un demi كيعطينا فكرة على la durée ديال la transformation، و كنقارنو بيه جوج حالات بحال la température.", "sens": "La conductimétrie suit une transformation en continu, sans prélèvement ni trempe, tant qu'elle forme ou consomme des ions. Le temps de demi-réaction indique la durée de la transformation et permet de comparer deux conditions (température, concentration).", "mp3": "audio/chimie-cinetique/chimie-cinetique_utilite.mp3"}, {"id": "chimie-cinetique_essentiel", "role": "essentiel", "texte": "sigma proportionnelle ل x، إذن x égale x max fois sigma sur sigma f. t un demi هو la date فين sigma égale sigma f sur deux. la vitesse volumique هي le coefficient directeur ديال la tangente، و كتنقص مع الوقت. و la température facteur cinétique، كلما طلعت la transformation كتزرب.", "sens": "Seuls les ions H₃O⁺ et Cl⁻ formés conduisent : σ = (λ(H₃O⁺) + λ(Cl⁻))·x/V, donc σ est proportionnelle à x. x = x_max·σ/σ_f (σ₀ = 0) ; x_max = n₀ = ρ·V₀/M = 0,842 × 1,00 / 92,57 = 9,10 mmol pour 1,00 mL de RCl ; ici σ_f ≈ 42 mS/cm. t₁/₂ : x(t₁/₂) = x_f/2, donc σ(t₁/₂) = σ_f/2 (≈ 5 min à 25 °C). v = (1/V)·dx/dt : coefficient directeur de la tangente ; v diminue au cours du temps et s'annule à la fin. La température est un facteur cinétique : à 40 °C la transformation est plus rapide, t₁/₂ plus petit, x_f inchangé.", "mp3": "audio/chimie-cinetique/chimie-cinetique_essentiel.mp3"}, {"id": "chimie-cinetique_q1e", "role": "eval_enonce", "q": 0, "texte": "علاش la conductivité sigma ديال le mélange كتزاد مع الوقت؟", "sens": "Pourquoi la conductivité σ du mélange augmente-t-elle au cours du temps ?", "mp3": "audio/chimie-cinetique/chimie-cinetique_q1e.mp3"}, {"id": "chimie-cinetique_q1x", "role": "eval_explication", "q": 0, "texte": "فالأول ما كاين حتى ion. la réaction كتكون les ions H trois O plus و les ions chlorure، إذن sigma كتزاد مع x.", "sens": "Au départ il n'y a pas d'ions ; la réaction forme H₃O⁺ et Cl⁻, σ augmente avec x.", "mp3": "audio/chimie-cinetique/chimie-cinetique_q1x.mp3"}, {"id": "chimie-cinetique_q2e", "role": "eval_enonce", "q": 1, "texte": "ف واحد la date، sigma égale vingt et un millisiemens par centimètre، sigma f égale quarante-deux، و x max égale neuf virgule dix millimoles. شحال كيساوي x ?", "sens": "À une date t, σ = 21,0 mS/cm ; σ_f = 42,0 mS/cm et x_max = 9,10 mmol. Que vaut x ?", "mp3": "audio/chimie-cinetique/chimie-cinetique_q2e.mp3"}, {"id": "chimie-cinetique_q2x", "role": "eval_explication", "q": 1, "texte": "x égale x max fois sigma sur sigma f، يعني quatre virgule cinquante-cinq millimoles. هادي نص x max، إذن هاد la date هي t un demi.", "sens": "x = x_max·σ/σ_f = 9,10 × 21,0/42,0 = 4,55 mmol : x = x_max/2, cette date est t₁/₂.", "mp3": "audio/chimie-cinetique/chimie-cinetique_q2x.mp3"}, {"id": "chimie-cinetique_q3e", "role": "eval_enonce", "q": 2, "texte": "كيفاش كنقراو t un demi على la courbe sigma en fonction de t ?", "sens": "Comment lit-on t₁/₂ sur la courbe σ(t) ?", "mp3": "audio/chimie-cinetique/chimie-cinetique_q3e.mp3"}, {"id": "chimie-cinetique_q3x", "role": "eval_explication", "q": 2, "texte": "ف t un demi، x égale x f sur deux. و sigma proportionnelle ل x، إذن sigma égale sigma f sur deux.", "sens": "x(t₁/₂) = x_f/2 et σ est proportionnelle à x : σ(t₁/₂) = σ_f/2.", "mp3": "audio/chimie-cinetique/chimie-cinetique_q3x.mp3"}, {"id": "chimie-cinetique_q4e", "role": "eval_enonce", "q": 3, "texte": "كيفاش كتبدل la vitesse volumique مع الوقت؟", "sens": "Comment évolue la vitesse volumique v = (1/V)·dx/dt au cours de la transformation ?", "mp3": "audio/chimie-cinetique/chimie-cinetique_q4e.mp3"}, {"id": "chimie-cinetique_q4x", "role": "eval_explication", "q": 3, "texte": "la vitesse هي le coefficient directeur ديال la tangente ل la courbe x en fonction de t. la tangente كتولي أقل ميلان، إذن la vitesse كتنقص حيت le réactif كيتسالا.", "sens": "dx/dt est le coefficient directeur de la tangente à x(t) : la tangente est de moins en moins pentue, la vitesse diminue car le réactif s'épuise.", "mp3": "audio/chimie-cinetique/chimie-cinetique_q4x.mp3"}, {"id": "chimie-cinetique_q5e", "role": "eval_enonce", "q": 4, "texte": "يلا عاودنا l'expérience à quarante degrés Celsius بلاصت vingt-cinq، شنو كيتبدل؟", "sens": "Si on refait l'expérience à 40 °C au lieu de 25 °C :", "mp3": "audio/chimie-cinetique/chimie-cinetique_q5e.mp3"}, {"id": "chimie-cinetique_q5x", "role": "eval_explication", "q": 4, "texte": "la température facteur cinétique، إذن la transformation كتزرب و t un demi كيصغر. ولكن x f كيبقى هو x max، حيت la transformation totale.", "sens": "La température est un facteur cinétique : la transformation est plus rapide, mais elle reste totale (x_f = x_max).", "mp3": "audio/chimie-cinetique/chimie-cinetique_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "chimie-cinetique", "titre": "Suivi cinétique par conductimétrie", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Suivi temporel d'une transformation chimique, vitesse de réaction", "presentation": "On suit par conductimétrie l'hydrolyse du 2-chloro-2-méthylpropane à 25 °C : la conductivité σ mesurée au cours du temps donne l'avancement x(t), le temps de demi-réaction t₁/₂ et l'évolution de la vitesse.", "presentation_dit": "مرحبا! ف هاد la manip غادي نتبعو l'hydrolyse ديال le deux chloro deux méthylpropane ب la conductimétrie. غادي نقيسو la conductivité sigma مع الوقت، و منها نلقاو x و t un demi. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "On suit l'hydrolyse du 2-chloro-2-méthylpropane (RCl), transformation lente et totale : (CH₃)₃C–Cl + 2 H₂O → (CH₃)₃C–OH + H₃O⁺ + Cl⁻. Les ions formés rendent la solution conductrice : σ est proportionnelle à x, d'où x(t) = x_max·σ(t)/σ_f. On en déduit x(t), t₁/₂ (σ = σ_f/2) et l'évolution de la vitesse.", "principe_dit": "كنتبعو l'hydrolyse ديال le deux chloro deux méthylpropane، و هي transformation lente و totale. فالأول ما كاين حتى ion، و من بعد كيتكونو les ions H trois O plus و les ions chlorure، و la solution كتولي conductrice. sigma proportionnelle ل x، إذن x égale x max fois sigma sur sigma f. و t un demi هو la date فين sigma égale sigma f sur deux.", "competences": [{"id": "C1", "texte": "Expliquer le principe d'un suivi temporel par conductimétrie, sans prélèvement ni trempe."}, {"id": "C2", "texte": "Dresser le tableau d'avancement et trouver x_max : le RCl est limitant, x_max = n₀ = ρ·V₀/M."}, {"id": "C3", "texte": "Déterminer l'avancement x à une date t à partir d'une mesure de conductivité : x = x_max·σ/σ_f."}, {"id": "C4", "texte": "Tracer la courbe σ(t) ou x(t) et y lire x à une date donnée et l'avancement final."}, {"id": "C5", "texte": "Écrire v(t) = (1/V)·dx/dt et l'obtenir par la tangente à la courbe x(t)."}, {"id": "C6", "texte": "Expliquer que la vitesse diminue au cours du temps et augmente avec la température (facteur cinétique)."}, {"id": "C7", "texte": "Définir t₁/₂ et le lire sur la courbe σ(t) : σ(t₁/₂) = σ_f/2."}], "utilite": "La conductimétrie suit une transformation en continu, sans prélèvement ni trempe, tant qu'elle forme ou consomme des ions. Le temps de demi-réaction indique la durée de la transformation et permet de comparer deux conditions (température, concentration).", "utilite_dit": "la conductimétrie كتخلينا نتبعو la transformation بلا ما ناخدو حتى prélèvement، ملي كيتكونو ولا كيتستهلكو les ions. و t un demi كيعطينا فكرة على la durée ديال la transformation، و كنقارنو بيه جوج حالات بحال la température.", "essentiel": ["Seuls les ions H₃O⁺ et Cl⁻ formés conduisent : σ = (λ(H₃O⁺) + λ(Cl⁻))·x/V, donc σ est proportionnelle à x.", "x = x_max·σ/σ_f (σ₀ = 0) ; x_max = n₀ = ρ·V₀/M = 0,842 × 1,00 / 92,57 = 9,10 mmol pour 1,00 mL de RCl ; ici σ_f ≈ 42 mS/cm.", "t₁/₂ : x(t₁/₂) = x_f/2, donc σ(t₁/₂) = σ_f/2 (≈ 5 min à 25 °C).", "v = (1/V)·dx/dt : coefficient directeur de la tangente ; v diminue au cours du temps et s'annule à la fin.", "La température est un facteur cinétique : à 40 °C la transformation est plus rapide, t₁/₂ plus petit, x_f inchangé."], "essentiel_dit": "sigma proportionnelle ل x، إذن x égale x max fois sigma sur sigma f. t un demi هو la date فين sigma égale sigma f sur deux. la vitesse volumique هي le coefficient directeur ديال la tangente، و كتنقص مع الوقت. و la température facteur cinétique، كلما طلعت la transformation كتزرب.", "evaluation": [{"q": "Pourquoi la conductivité σ du mélange augmente-t-elle au cours du temps ?", "choix": ["Parce que l'acétone s'évapore", "Parce que la réaction forme des ions H₃O⁺ et Cl⁻", "Parce que la température baisse"], "bonne": 1, "explication": "Au départ il n'y a pas d'ions ; la réaction forme H₃O⁺ et Cl⁻, σ augmente avec x.", "enonce_dit": "علاش la conductivité sigma ديال le mélange كتزاد مع الوقت؟", "explication_dit": "فالأول ما كاين حتى ion. la réaction كتكون les ions H trois O plus و les ions chlorure، إذن sigma كتزاد مع x."}, {"q": "À une date t, σ = 21,0 mS/cm ; σ_f = 42,0 mS/cm et x_max = 9,10 mmol. Que vaut x ?", "choix": ["4,55 mmol", "9,10 mmol", "18,2 mmol"], "bonne": 0, "explication": "x = x_max·σ/σ_f = 9,10 × 21,0/42,0 = 4,55 mmol : x = x_max/2, cette date est t₁/₂.", "enonce_dit": "ف واحد la date، sigma égale vingt et un millisiemens par centimètre، sigma f égale quarante-deux، و x max égale neuf virgule dix millimoles. شحال كيساوي x ?", "explication_dit": "x égale x max fois sigma sur sigma f، يعني quatre virgule cinquante-cinq millimoles. هادي نص x max، إذن هاد la date هي t un demi."}, {"q": "Comment lit-on t₁/₂ sur la courbe σ(t) ?", "choix": ["Date où σ = σ_f", "Date où la tangente est horizontale", "Date où σ = σ_f/2"], "bonne": 2, "explication": "x(t₁/₂) = x_f/2 et σ est proportionnelle à x : σ(t₁/₂) = σ_f/2.", "enonce_dit": "كيفاش كنقراو t un demi على la courbe sigma en fonction de t ?", "explication_dit": "ف t un demi، x égale x f sur deux. و sigma proportionnelle ل x، إذن sigma égale sigma f sur deux."}, {"q": "Comment évolue la vitesse volumique v = (1/V)·dx/dt au cours de la transformation ?", "choix": ["Elle augmente", "Elle diminue", "Elle reste constante"], "bonne": 1, "explication": "dx/dt est le coefficient directeur de la tangente à x(t) : la tangente est de moins en moins pentue, la vitesse diminue car le réactif s'épuise.", "enonce_dit": "كيفاش كتبدل la vitesse volumique مع الوقت؟", "explication_dit": "la vitesse هي le coefficient directeur ديال la tangente ل la courbe x en fonction de t. la tangente كتولي أقل ميلان، إذن la vitesse كتنقص حيت le réactif كيتسالا."}, {"q": "Si on refait l'expérience à 40 °C au lieu de 25 °C :", "choix": ["t₁/₂ est plus grand et x_f plus petit", "t₁/₂ est plus petit et x_f est le même", "rien ne change"], "bonne": 1, "explication": "La température est un facteur cinétique : la transformation est plus rapide, mais elle reste totale (x_f = x_max).", "enonce_dit": "يلا عاودنا l'expérience à quarante degrés Celsius بلاصت vingt-cinq، شنو كيتبدل؟", "explication_dit": "la température facteur cinétique، إذن la transformation كتزرب و t un demi كيصغر. ولكن x f كيبقى هو x max، حيت la transformation totale."}], "faq": [{"q": "Pourquoi étalonner le conductimètre ?", "mots": ["étalonner", "étalonnage", "CAL", "étalon", "نعايرو", "KCl"], "reponse": "L'étalonnage règle la constante de cellule avec une solution de conductivité connue (KCl 0,100 mol/L : 12,88 mS/cm). Sans lui, toutes les σ sont fausses du même facteur ; le rapport σ/σ_f reste juste, mais pas σ_f.", "reponse_dit": "l'étalonnage كيضبط la constante de cellule ب واحد la solution اللي la conductivité ديالها معروفة. بلا بيه، ڭاع les valeurs de sigma غالطين، ولكن sigma sur sigma f كيبقى صحيح.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "cm"}]}, {"q": "Pourquoi rincer la cellule après l'étalon ?", "mots": ["rincer", "rinçage", "pissette", "نشطبو", "eau distillée"], "reponse": "Sinon la cellule apporte des ions K⁺ et Cl⁻ de l'étalon dans le mélange : σ ne part plus de 0 et x = x_max·σ/σ_f surestime l'avancement au début.", "reponse_dit": "يلا ما شطبناش la cellule، كتجيب معاها les ions ديال l'étalon ل le mélange، و sigma ما كتبداش من zéro.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "wash"}]}, {"q": "Comment calculer x à une date t ?", "mots": ["calculer x", "avancement", "x max", "x_max", "نحسبو", "sigma f"], "reponse": "x_max = n₀ = ρ·V₀/M = 0,842 × 1,00 / 92,57 = 9,10 mmol, puis x = x_max·σ/σ_f avec σ lu dans le tableau et σ_f en fin de transformation.", "reponse_dit": "x max égale n zéro égale rho fois V zéro sur M، يعني neuf virgule dix millimoles. و من بعد x égale x max fois sigma sur sigma f.", "actions": [{"type": "etape", "k": "Calculs"}]}, {"q": "Comment trouver le temps de demi-réaction ?", "mots": ["demi-réaction", "t1/2", "demi", "t un demi", "temps de demi"], "reponse": "t₁/₂ est la date où x = x_f/2, c'est-à-dire où σ = σ_f/2 : on la lit sur la courbe σ(t) ou entre deux lignes du tableau (≈ 5 min à 25 °C).", "reponse_dit": "t un demi هو la date فين x égale x f sur deux، يعني sigma égale sigma f sur deux. كنقراوها على la courbe ولا ف le tableau.", "actions": [{"type": "etape", "k": "Calculs"}, {"type": "objet", "nom": "cm"}]}, {"q": "Pourquoi utiliser un bain-marie thermostaté ?", "mots": ["bain-marie", "température", "thermostat", "الحرارة", "vingt-cinq", "25"], "reponse": "La température est un facteur cinétique : si elle n'est pas contrôlée, la vitesse change et le t₁/₂ mesuré ne correspond pas à 25 °C. On attend aussi que le mélange soit à 25 °C avant d'ajouter le RCl.", "reponse_dit": "la température facteur cinétique. يلا ما ضبطناهاش، la vitesse كتبدل و t un demi ما كيبقاش ديال vingt-cinq degrés Celsius.", "actions": [{"type": "etape", "k": "Bain à 25 °C"}, {"type": "objet", "nom": "agit"}]}, {"q": "Quand faut-il déclencher le chronomètre ?", "mots": ["chronomètre", "t = 0", "début", "retard", "نشعلو"], "reponse": "Au moment exact où l'on verse le RCl dans le mélange : c'est t = 0. Un retard décale toutes les dates et rend t₁/₂ trop petit.", "reponse_dit": "ف نفس اللحظة اللي كنخويو فيها le réactif، هادي هي t égale zéro. يلا تعطلنا، ڭاع les dates كيتزحزحو و t un demi كيجي صغير.", "actions": [{"type": "etape", "k": "RCl, t = 0"}, {"type": "objet", "nom": "chr"}]}, {"q": "Quand lire σ_f ?", "mots": ["sigma f", "σ_f", "valeur finale", "fin", "σ finale"], "reponse": "Quand σ ne varie plus (≈ 7 à 8 fois t₁/₂, environ 40 min à 25 °C). Lu trop tôt, σ_f est trop petit et t₁/₂ trop petit.", "reponse_dit": "ملي sigma ما بقاتش كتبدل، environ quarante minutes. يلا قريناها بكري، sigma f كتجي صغيرة.", "actions": [{"type": "etape", "k": "Mesures"}]}, {"q": "Comment évolue la vitesse de réaction ?", "mots": ["vitesse", "tangente", "dx/dt", "كتنقص", "diminue"], "reponse": "v = (1/V)·dx/dt est le coefficient directeur de la tangente à x(t) : la courbe monte de moins en moins vite, la vitesse diminue car le réactif s'épuise, et elle s'annule à la fin.", "reponse_dit": "la vitesse volumique هي le coefficient directeur ديال la tangente. la courbe كتطلع بشوية بشوية، إذن la vitesse كتنقص حيت le réactif كيتسالا.", "actions": [{"type": "etape", "k": "Mesures"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1485,11 +1472,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1588,6 +1580,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1612,7 +1607,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1647,11 +1642,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1663,13 +1659,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1819,7 +1829,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1890,7 +1900,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1902,8 +1913,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1914,9 +1935,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1950,12 +1972,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); if (g === this.tour) a.play().catch(() => res(false)); else res(false); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -2006,7 +2038,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2035,7 +2067,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2077,22 +2109,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
     if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

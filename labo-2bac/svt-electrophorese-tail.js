@@ -270,8 +270,8 @@ const WHY = {
   rincage: `<p>Le <b>rinçage</b> à l'eau distillée enlève le colorant qui n'est pas fixé aux protéines : le fond du gel redevient clair et seules les bandes restent rouges.</p>`,
   noRinse: `<p><b>Gel non rincé</b> : le fond reste rose, le contour des bandes se voit mal ; la distance mesurée est moins précise.</p>`,
   mesure: `<p>On mesure la <b>distance de migration</b> de chaque bande <b>depuis la ligne des puits</b> (point de départ) jusqu'au milieu de la bande, au demi-millimètre.</p><p class="eq">d = distance (puits → milieu de la bande)</p>`,
-  bord: `<p><b>Distance mesurée depuis le bord du gel</b> : on ajoute à chaque mesure les 6 mm qui séparent le bord de la ligne des puits. Les distances sont toutes trop grandes et le rapport d(HbS) ÷ d(HbA) est faussé.</p>`,
-  rapport: `<p>On compare les deux hémoglobines par le rapport des distances parcourues pendant le même temps :</p><p class="eq">rapport = d(HbS) ÷ d(HbA)</p><p>Il est inférieur à 1 : HbS migre moins loin que HbA.</p>`,
+  bord: `<p><b>Distance mesurée depuis le bord du gel</b> : on ajoute à chaque mesure les 6 mm qui séparent le bord de la ligne des puits. Les distances sont toutes trop grandes.</p>`,
+  alleles: `<p>Une personne qui montre <b>deux bandes</b> (HbA et HbS) possède les <b>deux allèles</b> du gène de la chaîne β : elle est <b>hétérozygote</b> (HbA//HbS). Une seule bande : un seul allèle, la personne est homozygote.</p>`,
   genotype: `<p>On compare la piste de l'échantillon X aux pistes témoins : une seule bande au niveau de HbA → personne saine (HbA//HbA) ; une seule bande au niveau de HbS → personne malade (HbS//HbS) ; deux bandes, au niveau de HbA et de HbS → personne porteuse des deux allèles (HbA//HbS).</p>`,
   charge: `<p>HbS ne diffère de HbA que par <b>un acide aminé</b>, le 6ᵉ de la chaîne β : la <b>valine</b> (sans charge) remplace l'<b>acide glutamique</b> (chargé négativement). Brin non transcrit du gène : GAG → GTG ; codon de l'ARNm : <b>GAG → GUG</b> (substitution, mutation faux-sens). HbS porte donc moins de charges négatives : elle migre <b>moins loin</b> vers l'anode.</p><p class="eq">allèle muté → HbS (Val en 6) → moins de charges − → migration plus courte</p>`,
   bilan: `<p>L'électrophorèse montre au niveau moléculaire la différence entre HbA et HbS : un seul acide aminé change (Glu → Val en position 6 de la chaîne β), la charge de la protéine change, sa migration aussi. C'est le <b>phénotype moléculaire</b> de la drépanocytose : allèle muté → protéine modifiée → caractère (relation gène – protéine – caractère).</p>`,
@@ -433,8 +433,8 @@ function suggestAll() {
     if (ST.gelAt === "plate" && ST.rinse < 0.95) __step({ on: "pissette", k: "Rinçage", t: "Rince le gel à l'eau distillée : le fond se décolore, les bandes restent rouges.", why: "rincage", cam: "plaque" });
     if (ST.gelAt === "plate" && !ST.meas) __step({ on: "regle", k: "Mesure", t: "Mesure à la règle la distance de chaque bande depuis la ligne des puits.", why: "mesure", cam: "plaque" });
     if (ST.meas) {
-      if (ST.ans.r == null) __step({ on: "plaque", k: "Exploitation", t: "Dans le tableau, calcule le rapport d(HbS) ÷ d(HbA) (pistes 2 et 1, 2 chiffres après la virgule).", why: "rapport", cam: "plaque" });
-      else if (ST.ans.g == null) __step({ on: "plaque", k: "Exploitation", t: "Compare la piste 4 aux témoins et choisis le génotype de X dans le tableau.", why: "genotype", cam: "plaque" });
+      if (ST.ans.g == null) __step({ on: "plaque", k: "Exploitation", t: "Compare la piste 4 aux témoins et choisis le génotype de X dans le tableau.", why: "genotype", cam: "plaque" });
+      else if (ST.ans.a == null) __step({ on: "plaque", k: "Exploitation", t: "Dans le tableau, dis ce que signifient deux bandes (piste 3).", why: "alleles", cam: "plaque" });
       else if (ST.ans.c == null) __step({ on: "plaque", k: "Exploitation", t: "Explique dans le tableau pourquoi HbS migre moins loin que HbA.", why: "charge", cam: "plaque" });
     }
   }
@@ -629,7 +629,7 @@ function measure(ref) {
     const lanes = [0, 1, 2, 3].map((i) => { const vis = bandsOf(i).filter((b) => !b.lost && b.d > 0.6 && b.a >= 0.08).sort((a, b) => b.d - a.d), out = [];
       vis.forEach((b) => { const o = out.find((q) => Math.abs(q.d - b.d) < 1.6); if (o) { o.d = (o.d * o.a + b.d * b.a) / (o.a + b.a); o.a += b.a; o.ts.push(b.t); } else out.push({ d: b.d, a: b.a, ts: [b.t] }); });
       return out.map((b) => ({ v: Math.round((b.d + off + (Math.random() - 0.5) * 2 * noise) * 2) / 2, ts: b.ts, a: b.a })); });
-    ST.meas = { ref, lanes, rinse: ST.rinse, stain: ST.stain }; ST.ans.r = ST.ans.g = ST.ans.c = null;
+    ST.meas = { ref, lanes, rinse: ST.rinse, stain: ST.stain }; ST.ans.r = ST.ans.g = ST.ans.c = ST.ans.a = null;
     log(ref === "bord" ? "warn" : "good", "Distances mesurées " + (ref === "bord" ? "depuis le bord du gel" : "depuis la ligne des puits") + " : " + lanes.map((l, i) => "piste " + (i + 1) + " : " + (l.length ? l.map((b) => fmm(b.v)).join(" et ") : "aucune bande")).join(" ; ") + ".", ref === "bord" ? "bord" : "mesure");
     showTable(); renderTable(); } }]);
 }

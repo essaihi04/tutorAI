@@ -293,7 +293,7 @@ function neutralize(k) { const A = ST.amp; if (A.hc <= 1e-6) return; let r = Mat
 const WHY = {
   ballon: `<p>Le ballon à fond rond se chauffe uniformément dans le chauffe-ballon et supporte l'ébullition. Il est tenu par le col sous le réfrigérant.</p>`,
   lin: `<p>Le <b>linalol</b> C₁₀H₁₈O est un alcool présent dans la lavande. On en mesure 5 mL à l'éprouvette graduée.</p>`,
-  anh: `<p>L'<b>anhydride acétique</b> C₄H₆O₃ réagit avec le linalol. On en met 10 mL : il est <b>en excès</b>, pour que presque tout le linalol réagisse. Il est corrosif et ses vapeurs piquent : gants et lunettes.</p><p class="eq">C₁₀H₁₈O + C₄H₆O₃ → C₁₂H₂₀O₂ + C₂H₄O₂</p>`,
+  anh: `<p>L'<b>anhydride acétique</b> C₄H₆O₃ réagit avec le linalol : réaction rapide et quasi totale. On en met 10 mL, <b>en excès</b>, pour que presque tout le linalol (réactif limitant) réagisse.</p><p class="eq">C₁₀H₁₈O + C₄H₆O₃ → C₁₂H₂₀O₂ + C₂H₄O₂</p>`,
   reagents: `<p>La réaction a besoin des deux réactifs : le linalol et l'anhydride acétique.</p>`,
   ep: `<p>L'éprouvette graduée mesure un volume à ±0,5 mL. On lit le bas du ménisque, l'œil à sa hauteur.</p>`,
   ponce: `<p>Les grains de <b>pierre ponce</b> sont poreux : ils font naître de petites bulles régulières et évitent les <b>soubresauts</b> (grosses bulles brutales).</p>`,
@@ -323,7 +323,7 @@ const WHY = {
   hcWash: `<p>Si l'eau acide du premier lavage est encore dans l'ampoule, l'hydrogénocarbonate est consommé par cette eau : il en reste moins pour l'acide de la phase organique. On fait d'abord couler la phase aqueuse.</p>`,
   filt: `<p>On recueille la <b>phase organique</b> (le produit) par le haut de l'ampoule, à travers un entonnoir garni de <b>papier filtre</b>, dans un flacon propre.</p>`,
   aqLeft: `<p>Phase aqueuse pas entièrement évacuée : de l'eau passe avec le produit, qui devient trouble.</p>`,
-  qs: `<p>Réponds dans le tableau : chaque réponse s'appuie sur ce que tu as vu pendant la manipulation.</p>`,
+  qs: `<p>Réponds dans le tableau. Le bilan donne le <b>rendement</b> :</p><p class="eq">r = n(ester obtenu) / n₀(linalol), avec n₀ = ρ·V/M = 0,87 × 5 / 154 ≈ 2,8·10⁻² mol</p><p>Le chauffage (facteur cinétique) et l'excès d'anhydride donnent une réaction rapide et quasi totale.</p>`,
   bilan: `<p>Le bilan compare ce qui est réellement dans ton flacon : acétate de linalyle, linalol qui n'a pas réagi, acide et anhydride restants, eau.</p>`,
   odor: `<p>L'acétate de linalyle a une odeur douce de lavande. Une odeur de vinaigre signale de l'acide acétique (ou de l'anhydride) qui n'a pas été éliminé.</p>`,
   ccm: `<p>La <b>chromatographie sur couche mince</b> (CCM) sert à <b>identifier</b> une espèce chimique. On dépose le produit P à côté de références : L (linalol, le réactif) et A (acétate de linalyle du commerce). L'éluant monte et entraîne chaque espèce à sa propre hauteur.</p>`,
@@ -914,12 +914,11 @@ function onClick(name, x, y) { /*resultat-clic*/ if (name && ST.fini && typeof R
 const QS = {
   q1: { t: "Rôle du chauffage à reflux", o: ["accélérer la réaction sans perdre de matière", "refroidir le mélange réactionnel", "séparer les deux liquides"], ok: 0, need: () => ST.reflux >= 1, why: "refr" },
   q2: { t: "Où est la phase organique dans l'ampoule ?", o: ["en haut : elle est moins dense que l'eau", "en bas : elle est plus dense que l'eau"], ok: 0, need: () => ST.amp.seen, why: "decant" },
-  q3: { t: "Gaz dégagé avec l'hydrogénocarbonate", o: ["dihydrogène H₂", "dioxyde de carbone CO₂", "dioxygène O₂"], ok: 1, need: () => ST.amp.fizzSeen, why: "hc" },
   q4: { t: "Rôle de l'hydrogénocarbonate de sodium", o: ["dissoudre l'acétate de linalyle", "neutraliser l'acide acétique (→ acétate de sodium)", "accélérer la réaction"], ok: 1, need: () => ST.amp.fizzSeen, why: "hc" },
   q5: { t: "CCM : ton produit est-il de l'acétate de linalyle ?", o: ["oui : une tache de P est à la même hauteur que A", "non : aucune tache de P à la hauteur de A"], ok: () => (ST.ccm.s && ST.ccm.s.e > 0.05 ? 0 : 1), need: () => ST.ccm.rev && ST.ccm.hf != null, why: "ccmRev" },
   q6: { t: "CCM : ton produit est-il pur ?", o: ["oui : une seule tache en P", "non : une 2ᵉ tache en P, à la hauteur de L (linalol restant)"], ok: () => (ccmLinP() ? 1 : 0), need: () => ST.ccm.rev && ST.ccm.hf != null, why: "ccmRev" },
 };
-function rowData() { return { lin: ST.Vlin > 0 ? g1(ST.Vlin) : null, anh: ST.Vanh > 0 ? g1(ST.Vanh) : null, reflux: ST.heatMin > 0 ? String(Math.floor(ST.reflux)) : null, w: ST.Vw > 0 ? g1(ST.Vw) : null, hc: ST.Vhc > 0 ? g1(ST.Vhc) : null, prod: ST.vialV > 0.05 ? g1(ST.vialV) : null, ...ccmRow() }; }
+function rowData() { return { lin: ST.Vlin > 0 ? g1(ST.Vlin) : null, anh: ST.Vanh > 0 ? g1(ST.Vanh) : null, reflux: ST.heatMin > 0 ? String(Math.floor(ST.reflux)) : null, prod: ST.vialV > 0.05 ? g1(ST.vialV) : null, ...ccmRow() }; }
 function ccmRow() { const C = ST.ccm, ok = C.rev && C.hf != null, hP = ok && C.s && C.s.e > 0.05 ? C.hE : null, rf = hP != null ? +(hP / C.hf).toFixed(2) : null, kk = [C.hf, hP].join("|"); if (ST.ansK.rf !== kk) { ST.ansK.rf = kk; delete ST.ans.rf; } return { hf: ok ? C.hf : null, hA: ok ? C.hE : null, hP, rf }; }
 function checkRf(txt) {
   const d = rowData(), v = parseFloat(String(txt).replace(/\s/g, "").replace(",", "."));
@@ -937,7 +936,7 @@ function checkQ(k, i) {
 function renderTable() {
   const box = $("#tbl"); if (!box || !ST.ans) return; const d = rowData(), v = (x, u) => (x == null ? '<td class="na">—</td>' : `<td class="au">${x} ${u}</td>`);
   const qrow = (k) => { const q = QS[k]; const cell = ST.ans[k] != null ? `<td class="ok">${q.o[ST.ans[k]]}<small>✓ Bravo !</small></td>` : !q.need() ? '<td class="na" title="Pas encore observé">— (à observer)</td>' : `<td class="in"><select data-q="${k}" aria-label="${q.t}"><option value="">choisis…</option>${q.o.map((o, i) => `<option value="${i}">${o}</option>`).join("")}</select></td>`; return `<tr><td><b>${q.t}</b></td>${cell}</tr>`; };
-  box.innerHTML = `<table class="mt st"><tr><th>linalol<br>(mL)</th><th>anhydride<br>acétique (mL)</th><th>reflux<br>(min)</th><th>eau<br>distillée (mL)</th><th>NaHCO₃<br>(mL)</th><th>produit<br>filtré (mL)</th></tr><tr>${v(d.lin, "mL")}${v(d.anh, "mL")}${v(d.reflux, "min")}${v(d.w, "mL")}${v(d.hc, "mL")}${v(d.prod, "mL")}</tr></table>` +
+  box.innerHTML = `<table class="mt st"><tr><th>linalol<br>(mL)</th><th>anhydride<br>acétique (mL)</th><th>reflux<br>(min)</th><th>produit<br>filtré (mL)</th></tr><tr>${v(d.lin, "mL")}${v(d.anh, "mL")}${v(d.reflux, "min")}${v(d.prod, "mL")}</tr></table>` +
     `<table class="mt st"><tr><th>CCM · front<br>h_f (cm)</th><th>tache de A<br>h (cm)</th><th>tache de P<br>h (cm)</th><th class="c">Rf(P)<br>h / h_f</th></tr><tr>${v(d.hf == null ? null : g1(d.hf), "cm")}${v(d.hA == null ? null : g1(d.hA), "cm")}${v(d.hP == null ? null : g1(d.hP), "cm")}${ST.ans.rf != null ? `<td class="ok">${fmt(ST.ans.rf, 2)}<small>✓ Bravo !</small></td>` : d.rf == null ? '<td class="na">—</td>' : '<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-f="rf" placeholder="h / h_f" aria-label="Rf du produit"><button type="button" title="Valider">✓</button></td>'}</tr></table>` +
     `<table class="mt st"><tr><th>Question</th><th>Ta réponse</th></tr>${Object.keys(QS).map(qrow).join("")}</table>`;
   const inp = box.querySelector('input[data-f="rf"]'); if (inp) { const go1 = () => { if (!inp.value.trim()) return; if (!checkRf(inp.value)) { inp.value = ""; const td = inp.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; inp.focus(); } }; inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go1(); }); inp.nextElementSibling.onclick = go1; }

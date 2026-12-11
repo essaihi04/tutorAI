@@ -11,6 +11,10 @@ avec le lot Bodi habituel (skill voix-du-cours §3 : lot sans tunnel, Kaggle ou 
         <dossier>/<manip>/<id>.wav (ou .mp3, ou labo/<manip>/<id>.wav) -> labo-2bac/audio/<manip>/<id>.mp3 (64 kb/s,
         ffmpeg), et le fichier de voix reçoit mp3 + mp3_texte (empreinte du texte). Si le texte change ensuite,
         l'empreinte ne correspond plus : la page publiée revient au sous-titre jusqu'à la nouvelle génération.
+    python -I labo-2bac/voix/outils_voix.py fiches
+        (11/12/2026) recopie dans chaque fichier de voix les phrases dites par la fiche (labo-2bac/fiches/<manip>.json) :
+        présentation à l'ouverture, principe, utilité, essentiel, énoncé et explication de chaque question de l'évaluation,
+        avec un `role` (et `q` pour une question). Ids stables ; un texte changé perd son MP3 jusqu'à la prochaine génération.
     python -I labo-2bac/voix/outils_voix.py verifier
         contrôle les règles d'écriture (pas de chiffre ni de symbole, pas de mot mi-arabe mi-latin, ids uniques).
 
@@ -33,6 +37,38 @@ AUDIO = ICI.parent / "audio"
 
 def empreinte(texte: str) -> str:  # même calcul que scripts/publier_labo.py
     return hashlib.sha1(texte.strip().encode("utf-8")).hexdigest()[:12]
+
+
+ROLES_FICHE = (("presentation", "presentation_dit", "presentation"), ("principe", "principe_dit", "principe"),
+               ("utilite", "utilite_dit", "utilite"), ("essentiel", "essentiel_dit", None))
+
+
+def fiches() -> None:
+    n = 0
+    for p in fichiers([]):
+        f = ICI.parent / "fiches" / f"{p.stem}.json"
+        if not f.is_file():
+            continue
+        fi, d = lire(f), lire(p)
+        voulues = []
+        for r, cle, sens in ROLES_FICHE:
+            if (fi.get(cle) or "").strip():
+                voulues.append({"id": f"{p.stem}_{r}", "role": r, "texte": fi[cle].strip(),
+                                "sens": fi.get(sens) if sens else " ".join(fi.get("essentiel") or [])})
+        for i, x in enumerate(fi.get("evaluation") or []):
+            if (x.get("enonce_dit") or "").strip():
+                voulues.append({"id": f"{p.stem}_q{i + 1}e", "role": "eval_enonce", "q": i, "texte": x["enonce_dit"].strip(), "sens": x.get("q", "")})
+            if (x.get("explication_dit") or "").strip():
+                voulues.append({"id": f"{p.stem}_q{i + 1}x", "role": "eval_explication", "q": i, "texte": x["explication_dit"].strip(), "sens": x.get("explication", "")})
+        avant = {ph["id"]: ph for ph in d["phrases"] if ph.get("role")}
+        for v in voulues:
+            a = avant.get(v["id"])
+            if a and a.get("mp3") and a.get("mp3_texte") == empreinte(v["texte"]):
+                v["mp3"], v["mp3_texte"] = a["mp3"], a["mp3_texte"]
+        d["phrases"] = [ph for ph in d["phrases"] if not ph.get("role")] + voulues
+        ecrire(p, d)
+        n += len(voulues)
+    print(f"{n} phrases de fiche recopiées")
 
 
 def fichiers(noms: list[str]) -> list[Path]:
@@ -107,8 +143,9 @@ def verifier() -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("lot", "poser", "verifier"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("lot", "poser", "verifier", "fiches"):
         sys.exit(__doc__)
     if sys.argv[1] == "lot": lot(sys.argv[2:])
     elif sys.argv[1] == "poser": poser(Path(sys.argv[2]))
+    elif sys.argv[1] == "fiches": fiches()
     else: verifier()

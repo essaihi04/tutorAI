@@ -160,12 +160,12 @@ function suggestAll() {
     if (ST.mode !== "train") __step({ on: "mode", k: "Excitations répétées", t: "Choisis le mode « excitations répétées ».", why: "train", cam: "stim" });
     if (ST.win !== 1.5) __step({ on: "pc", k: "Durée 1,5 s", t: "Le train d'excitations dure 1 s : choisis une durée d'acquisition de 1,5 s.", why: "win", cam: "pc" });
     __step({ on: "freq", k: "Tétanos", t: "Excite à différentes fréquences (bouton Δt · FRÉQUENCE puis EXCITER) : augmente-la jusqu'à obtenir un plateau lisse.", why: "train", cam: acqRun() ? "scr" : "stim", v: ST.f + " Hz" });
-  } else if (ST.ans.d == null && ST.read.t2) __step({ on: "scr", k: "Rapport tétanos / secousse", t: "Dans le tableau, calcule le rapport F(tétanos parfait) ÷ F(secousse).", why: "ratio", cam: "scr" });
+  }
   if (!ST.fat || !ST.fat.full) {
     if (ST.mode !== "fatigue") __step({ on: "mode", k: "Fatigue", t: "Choisis le mode « série prolongée » pour étudier la fatigue.", why: "fatigue", cam: "stim" });
     if (ST.win !== 40) __step({ on: "pc", k: "Durée 40 s", t: "La série dure environ 40 s : choisis une durée d'acquisition de 40 s.", why: "win", cam: "pc" });
     __step({ on: "exc", k: "Fatigue", t: "Excite : une longue série de secousses (2 par seconde).", why: "fatigue", cam: acqRun() ? "scr" : "stim" });
-  } else if (!ST.fat.ans || ST.ans.e == null) __step({ on: "scr", k: "Fatigue", t: "Dans le tableau : ce qui change au cours de la série, puis la baisse d'amplitude en %.", why: "fatigue", cam: "scr" });
+  } else if (!ST.fat.ans) __step({ on: "scr", k: "Fatigue", t: "Dans le tableau, dis ce qui change au cours de la série.", why: "fatigue", cam: "scr" });
   { __step({ on: "pc", k: "Bilan", t: "Clique sur Évaluer pour le bilan.", why: "bilan", cam: "wide" }); }
 }
 let lastKey = "";
@@ -443,12 +443,10 @@ const want = {
   a: () => (ST.read.t1 ? r2(ST.read.t1.v - TS * 1000) : null),
   b: () => (ST.read.t1 && ST.read.t2 ? r2(ST.read.t2.v - ST.read.t1.v) : null),
   c: () => (ST.read.t2 && ST.read.t3 ? r2(ST.read.t3.v - ST.read.t2.v) : null),
-  d: () => { const T = tetRow(); return T && ST.read.t2 && ST.read.t2.F > 0 ? r2(T.F / ST.read.t2.F) : null; },
-  e: () => (ST.fat && ST.fat.ok && ST.fat.full ? r2(((ST.fat.F1 - ST.fat.Fn) / ST.fat.F1) * 100) : null),
 };
-const LAB = { seuil: "seuil d'excitation", a: "temps de latence", b: "durée de la contraction", c: "durée du relâchement", d: "rapport F(tétanos) ÷ F(secousse)", e: "baisse d'amplitude" };
-const UNIT = { seuil: " V", a: " ms", b: " ms", c: " ms", d: "", e: " %" };
-const WK = { seuil: "seuil", a: "cursor", b: "cursor", c: "cursor", d: "ratio", e: "fatigue" };
+const LAB = { seuil: "seuil d'excitation", a: "temps de latence", b: "durée de la contraction", c: "durée du relâchement" };
+const UNIT = { seuil: " V", a: " ms", b: " ms", c: " ms" };
+const WK = { seuil: "seuil", a: "cursor", b: "cursor", c: "cursor" };
 function checkSeuil(v) {
   const S = okSingles(), resp = S.filter((s) => s.F > 0.005), none = S.filter((s) => s.F <= 0.005);
   if (!resp.length) { toast(ST.flags.tendon && ST.elec !== "muscle" ? "Aucune réponse : vérifie la place des électrodes." : "Aucune réponse obtenue pour l'instant : augmente l'intensité.", "bad"); return false; }
@@ -511,10 +509,8 @@ function renderTable() {
   const D = Object.values(ST.doubles).sort((x, y) => y.dt - x.dt);
   if (D.length) parts.push(`<p class="sec"><b>3. Deux excitations</b></p><table class="mt st"><tr><th>Δt</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${D.map((r) => `<tr>${auto(r.dt + " ms")}${auto(fN(r.F))}${sel("dbl", r.dt, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}</table>`);
   const T = Object.values(ST.trains).sort((x, y) => x.f - y.f);
-  if (T.length) parts.push(`<p class="sec"><b>4. Excitations répétées</b> (1 s)</p><table class="mt st"><tr><th>f</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${T.map((r) => `<tr>${auto(r.f + " Hz")}${auto(fN(r.F))}${sel("trn", r.f, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}
-    <tr><td colspan="2"><b>F(tétanos parfait) ÷ F(secousse)</b></td>${inp("d", "rapport", "", want.d() != null)}</tr></table>`);
-  if (ST.fat) parts.push(`<p class="sec"><b>5. Fatigue</b> (série prolongée)</p><table class="mt st"><tr><th>F₁ (1ʳᵉ secousse)</th><th>Fₙ (dernière)</th><th class="c">Au cours de la série</th></tr><tr>${auto(ST.fat.full ? fN(ST.fat.F1) : "—")}${auto(ST.fat.full ? fN(ST.fat.Fn) : "—")}${sel("fat", "fat", ST.fat.ans, ST.fat.full ? null : "fin du tracé hors écran")}</tr>
-    <tr><td colspan="2"><b>Baisse d'amplitude</b><small>(F₁ − Fₙ) ÷ F₁ × 100</small></td>${inp("e", "baisse", " %", want.e() != null)}</tr></table>`);
+  if (T.length) parts.push(`<p class="sec"><b>4. Excitations répétées</b> (1 s)</p><table class="mt st"><tr><th>f</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${T.map((r) => `<tr>${auto(r.f + " Hz")}${auto(fN(r.F))}${sel("trn", r.f, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}</table>`);
+  if (ST.fat) parts.push(`<p class="sec"><b>5. Fatigue</b> (série prolongée)</p><table class="mt st"><tr><th>F₁ (1ʳᵉ secousse)</th><th>Fₙ (dernière)</th><th class="c">Au cours de la série</th></tr><tr>${auto(ST.fat.full ? fN(ST.fat.F1) : "—")}${auto(ST.fat.full ? fN(ST.fat.Fn) : "—")}${sel("fat", "fat", ST.fat.ans, ST.fat.full ? null : "fin du tracé hors écran")}</tr></table>`);
   box.innerHTML = parts.join("");
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.dataset.key, s.value)));
   box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
@@ -547,7 +543,7 @@ function evaluate() { /*fini*/
   if (ST.flags.short) pts.push("Durée d'acquisition trop courte pour certains essais : la fin du phénomène sortait de l'écran.");
   if (ST.ans.seuil == null) calc.push("Seuil d'excitation à déterminer.");
   if (!ST.sel.rec) calc.push("Explication de la variation de l'amplitude avec l'intensité à choisir.");
-  ["a", "b", "c", "d", "e"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); });
+  ["a", "b", "c"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); });
   if (!Object.values(ST.doubles).some((r) => r.ans)) calc.push("Deux excitations : aucun tracé nommé.");
   if (!ST.fat || !ST.fat.ans) calc.push("Fatigue : série prolongée à faire et à décrire.");
   if (ST.refus) calc.push(ST.refus + " réponse(s) refusée(s) avant la bonne.");
@@ -560,8 +556,8 @@ function evaluate() { /*fini*/
   <tr><td>Seuil d'excitation</td><td>${ST.ans.seuil != null ? fV(ST.ans.seuil) + " ✓" : "—"} / ${fV(ST.Is)}</td></tr>
   <tr><td>Temps de latence</td><td>${cmp(ST.ans.a, latR)}</td></tr><tr><td>Phase de contraction</td><td>${cmp(ST.ans.b, tcR)}</td></tr><tr><td>Phase de relâchement</td><td>${cmp(ST.ans.c, (r0 && rd.t3 ? (rd.t3.true - (rd.t2 ? rd.t2.true : 0)) : trR0))}</td></tr>
   <tr><td>Amplitude de la secousse maximale</td><td>${rd.t2 ? fN(rd.t2.F) : "—"} / ${fN(ST.Amax)} (muscle reposé)</td></tr>
-  <tr><td>Tétanos parfait</td><td>${tet.length ? "obtenu à " + tet.map((r) => r.f + " Hz").join(", ") + (ST.ans.d != null ? " · " + fmt(ST.ans.d, 2) + " fois la secousse" : "") : "non obtenu"}</td></tr>
-  <tr><td>Fatigue</td><td>${ST.fat && ST.fat.full ? "F₁ = " + fN(ST.fat.F1) + " → Fₙ = " + fN(ST.fat.Fn) + (ST.ans.e != null ? " (baisse de " + fmt(ST.ans.e, 2) + " %)" : "") : "non étudiée"}</td></tr></table>
+  <tr><td>Tétanos parfait</td><td>${tet.length ? "obtenu à " + tet.map((r) => r.f + " Hz").join(", ") : "non obtenu"}</td></tr>
+  <tr><td>Fatigue</td><td>${ST.fat && ST.fat.full ? "F₁ = " + fN(ST.fat.F1) + " → Fₙ = " + fN(ST.fat.Fn) + " : l'amplitude diminue" : "non étudiée"}</td></tr></table>
   <p style="font-size:13.5px;color:var(--muted)">Chaque préparation est différente (seuil, durées des phases, force) : les valeurs se lisent sur le myogramme, l'ordre de grandeur est une secousse d'environ 0,1 s (latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s).</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> relevés, calculs et observations justes. Bravo !</p>"}
   ${WHY.bilan}
@@ -576,16 +572,15 @@ async function demoSel(t, key, val) { $("#exao").hidden = false; ST.tblShown = t
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 async function demoExcite() { const n = ST.acqN; excite(); await untilD(() => ST.acqN > n && ST.acq.done && !isBusy()); }
 const DEMO = [
-  { k: "Préparation", t: "On lit l'étiquette du liquide de Ringer et on arrose le muscle (il doit rester humide), puis on pose les électrodes excitatrices au contact du muscle, sur le ventre musculaire.", why: "ringer", cam: "ringer", run: async () => { await doWet(); await untilD(() => !isBusy()); look("prep"); await demoWait(0.6); placeElec("muscle"); }, wait: 0.8 },
-  { k: "Réglages", t: "On allume le stimulateur : excitation unique, intensité faible (0,3 V) ; dans le logiciel, durée d'acquisition 0,2 s.", why: "stim", cam: "stim", run: async () => { stimOn(true); await untilD(() => !isBusy()); setMode("unique"); setI(0.3); await demoWait(0.6); setWin(0.2); }, wait: 1 },
-  { k: "Seuil", t: "On excite, puis on augmente l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil d'excitation.", why: "seuil", cam: "scr", run: async () => { for (let n = 0; n < 30; n++) { await demoExcite(); if (ST.acq.A0 > 0) break; await demoWait(0.4); setI(ST.I + 0.1); } await demoWait(0.6); await demoType("seuil", ST.I); }, wait: 0.8 },
-  { k: "Recrutement", t: "On augmente l'intensité par 0,5 V : l'amplitude grandit (de plus en plus de fibres répondent), puis ne change plus.", why: "recrut", cam: "scr", run: async () => { for (let n = 0; n < 12 && !maxFound(); n++) { setI(ST.I + 0.5); await demoWait(0.4); await demoExcite(); } await demoSel("rec", "rec", "recrut"); }, wait: 0.8 },
+  { k: "Préparation", t: "On humidifie le muscle au liquide de Ringer et on pose les électrodes sur le muscle. Stimulateur : excitation unique, 0,3 V ; acquisition sur 0,2 s.", why: "elec", cam: "ringer", run: async () => { await doWet(); await untilD(() => !isBusy()); look("prep"); await demoWait(0.6); placeElec("muscle"); await demoWait(0.8); look("stim"); stimOn(true); await untilD(() => !isBusy()); setMode("unique"); setI(0.3); await demoWait(0.6); setWin(0.2); }, wait: 1 },
+  { k: "Seuil", t: "On augmente l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil d'excitation.", why: "seuil", cam: "scr", run: async () => { for (let n = 0; n < 30; n++) { await demoExcite(); if (ST.acq.A0 > 0) break; await demoWait(0.4); setI(ST.I + 0.1); } await demoWait(0.6); await demoType("seuil", ST.I); }, wait: 0.8 },
+  { k: "Recrutement", t: "Au-dessus du seuil, l'amplitude grandit (recrutement des fibres), puis ne change plus : amplitude maximale.", why: "recrut", cam: "scr", run: async () => { for (let n = 0; n < 12 && !maxFound(); n++) { setI(ST.I + 0.5); await demoWait(0.4); await demoExcite(); } await demoSel("rec", "rec", "recrut"); }, wait: 0.8 },
   { k: "Secousse isolée", t: "À l'intensité maximale, une seule excitation : une secousse, sur 0,2 s.", why: "secousse", cam: "scr", run: async () => { await demoWait(1); await demoExcite(); }, wait: 1 },
-  { k: "Phases de la secousse", t: "On place les curseurs (début de la contraction t₁, sommet t₂, fin du relâchement t₃), puis latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ : le relâchement est le plus long.", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); await demoWait(1.2); await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
-  { k: "Sommation", t: "Deux excitations séparées de 60 ms, sur 0,5 s : la seconde tombe pendant le relâchement, deux sommets (fusion incomplète). Avec Δt = 20 ms, elle tombe pendant la contraction : un seul sommet, plus haut (fusion complète).", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); await demoWait(0.8); setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
-  { k: "Tétanos", t: "Excitations répétées pendant 1 s, sur 1,5 s : à 15 Hz, chacune tombe pendant le relâchement de la précédente, plateau dentelé (tétanos imparfait) ; à 40 Hz, plateau lisse, la contraction la plus forte (tétanos parfait).", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); await demoWait(0.8); setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); await demoType("d", want.d()); }, wait: 0.8 },
-  { k: "Fatigue", t: "Série prolongée (2 excitations par seconde) sur 40 s : l'amplitude diminue et le relâchement s'allonge.", why: "fatigue", cam: "scr", run: async () => { setMode("fatigue"); setWin(40); await demoWait(0.8); await demoExcite(); await demoSel("fat", "fat", "baisse"); await demoType("e", want.e()); }, wait: 0.8 },
-  { k: "Bilan", t: "Secousse, seuil et recrutement, sommation et tétanos, fatigue : le muscle convertit l'énergie de l'ATP en travail mécanique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
+  { k: "Phases de la secousse", t: "Curseurs en t₁, t₂, t₃ : latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ (la phase la plus longue).", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); await demoWait(1.2); await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
+  { k: "Sommation", t: "Δt = 60 ms : la 2ᵉ excitation tombe pendant le relâchement, fusion incomplète. Δt = 20 ms : pendant la contraction, fusion complète.", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); await demoWait(0.8); setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
+  { k: "Tétanos", t: "Excitations répétées : à 15 Hz, plateau dentelé (tétanos imparfait) ; à 40 Hz, plateau lisse (tétanos parfait), la contraction la plus forte.", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); await demoWait(0.8); setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); }, wait: 0.8 },
+  { k: "Fatigue", t: "Longue série d'excitations : l'amplitude diminue et le relâchement s'allonge, c'est la fatigue.", why: "fatigue", cam: "scr", run: async () => { setMode("fatigue"); setWin(40); await demoWait(0.8); await demoExcite(); await demoSel("fat", "fat", "baisse"); }, wait: 0.8 },
+  { k: "Bilan", t: "Seuil, secousse et ses trois phases, sommation, tétanos, fatigue : le muscle convertit l'énergie de l'ATP en travail mécanique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 
 function viewShift() { // le guide (ou la démo) couvre la gauche de l'écran, le tableau la droite : la vue est décalée pour centrer la paillasse dans la partie libre
