@@ -356,6 +356,8 @@ async def main(sortie: str, noms: list[str]) -> None:
     from app.services import resultats_exercices, stats_cours
     stats_cours.DOSSIER = tmp / "stats"
     resultats_exercices.DOSSIER = tmp / "resultats"
+    from app.services import fil_des_seances
+    fil_des_seances.DOSSIER = tmp / "fil"
 
     # la voix n'est jamais produite (ni GPU ni service) : on garde seulement le texte qui lui serait envoyé
     async def muet(self, texte="", *a, **k):

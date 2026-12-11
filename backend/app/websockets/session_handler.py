@@ -3717,6 +3717,20 @@ class SessionHandler:
                 self._debut_du_tour, entree = ec.entree_rappel(_sl.quand_en_darija(jours), ec.suivante(d, faites))
                 self._phrases_du_tour = 3
                 _safe_log(f"[Cours] {d['id']} déjà expliquée il y a {jours} jour(s) : rappel court")
+            if question and nouvelle:
+                # (11/12/2026, l'utilisateur) « ne pas répéter une chose déjà répondue comme si elle n'avait jamais été
+                # expliquée » : la même question, déjà posée dans cette séance, aujourd'hui, hier, ce mois
+                try:
+                    from app.services import fil_des_seances, seances_libres as _slf
+                    fil_evs = self._fil_lu()
+                    deja = fil_des_seances.deja_explique(question, fil_evs, seance=self._fil_seance)
+                    if deja and not self._debut_du_tour:
+                        entree += fil_des_seances.consigne_deja(deja, _slf.quand_en_darija(deja["jours"]))
+                        _safe_log(f"[Mémoire] question déjà posée ({deja['tiroir']}, {deja['jours']} j) : rappel court")
+                    fil_evs.append(fil_des_seances.noter(str(self.student_id), question, ec.competence_de(d) or comp, d,
+                                                         self._fil_seance))
+                except Exception as ex:  # noqa: BLE001
+                    _safe_log(f"[Mémoire] question non gardée : {ex}")
             self._qcm_du_tour = d["qcm"] if qcm else None
             self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm, question=question,
                                                    hors_diapo=bool(question) and not trouvee_par_ses_mots)
@@ -3861,6 +3875,31 @@ class SessionHandler:
                 self._questions_repondues = []
         return self._questions_repondues
 
+    def _fil_lu(self) -> list:
+        """Les questions de l'élève, par durée (services/fil_des_seances.py) : lues une fois par séance, après avoir
+        compacté celles de plus de trente jours."""
+        if "_fil_questions" not in self.__dict__:
+            self._fil_seance = str(time.time_ns())
+            try:
+                from app.services import fil_des_seances
+                retirees = fil_des_seances.compacter(str(self.student_id))
+                if retirees:
+                    _safe_log(f"[Mémoire] {retirees} question(s) de plus de trente jours résumée(s) par mois et par cours")
+                self._fil_questions = fil_des_seances.lire(str(self.student_id))
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Mémoire] questions de l'élève illisibles : {ex}")
+                self._fil_questions = []
+        return self._fil_questions
+
+    def _bloc_fil(self) -> str:
+        try:
+            from app.services import fil_des_seances
+            evs = self._fil_lu()
+            return fil_des_seances.bloc_prompt(evs, seance=self._fil_seance)
+        except Exception as ex:  # noqa: BLE001
+            _safe_log(f"[Mémoire] bloc non construit : {ex}")
+            return ""
+
     def _bloc_questions_repondues(self) -> str:
         from app.services import questions_repondues
         comp = getattr(self, "_competence_du_tour", None) or {}
@@ -3872,6 +3911,10 @@ class SessionHandler:
             bloc += (f"\n⚠️ Au tour précédent, tu as reposé « {reposee['question'][:160]} », que l'élève avait DÉJÀ bien "
                      f"répondue (« {reposee['reponse'][:80]} »). S'il le signale ou répond pareil : reconnais-le, "
                      "félicite-le en une phrase, et passe à une question nouvelle ou à la suite.")
+        if self.session_mode == "libre":
+            fil = self._bloc_fil()                 # (11/12/2026) ses questions à lui, de cette séance aux mois passés
+            if fil:
+                bloc = f"{bloc}\n\n{fil}" if bloc else fil
         return bloc
 
     def _bloc_phrases_profs(self) -> str:
@@ -5435,6 +5478,10 @@ class SessionHandler:
 📖 {ex_ref}
 ❓ {q_ref}
 """
+            # (11/12/2026, l'utilisateur) le numéro de la question et de l'exercice sur son tableau, avec l'année et
+            # la session pour un sujet du national
+            from app.services import numero_au_tableau
+            exam_view_block += numero_au_tableau.consigne(v)
             if exam_context and getattr(self, "_tour_aide_question", False):
                 # 05/12/2026 : « Aide au tableau » — l'introduction, les questions d'avant en résumé, la question
                 # affichée et son explication préparée ; jamais les questions suivantes (services/aide_question.py).
@@ -7848,6 +7895,13 @@ RÈGLES :
         pas en fabriquer un (cf. `humanisation.tableau_qui_donne_la_reponse`).
         """
         
+        if (exam_context or getattr(self, "_tour_exam_context", False)) and isinstance(self.current_exam_view, dict):
+            # (11/12/2026, l'utilisateur) le titre du tableau porte l'exercice, la question, l'année et la session
+            try:
+                from app.services import numero_au_tableau
+                ai_response = numero_au_tableau.numeroter(ai_response, self.current_exam_view)
+            except Exception as ex:  # noqa: BLE001
+                _safe_log(f"[Tableau] numéro non ajouté : {ex}")
         _safe_log(f"[AI Commands] Checking AI response for commands... (force_schema={force_schema})")
         _safe_log(f"[AI Commands] Response preview: {ai_response[:200]}...")
         # 08/12/2026 : la réponse entière au journal (une ligne), pour vérifier la langue et le style de toute la séance
