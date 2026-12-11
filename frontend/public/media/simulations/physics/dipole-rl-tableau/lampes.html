@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rl.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux branches en parallèle sur un générateur E et un interrupteur K : la lampe L1 avec un résistor R, la lampe L2 avec une bobine (L, r = R) et son noyau de fer. On ferme K : L1 s’allume aussitôt, L2 en retard ; puis elles brillent pareil. On ouvre K : les lampes ne s’éteignent pas d’un coup"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un montage réel sur la paillasse, câbles de borne à borne : deux branches en parallèle sur un générateur E et un interrupteur K : la lampe L1 avec un résistor R, la lampe L2 avec une bobine (L, r = R) et son noyau de fer. On ferme K : L1 s’allume aussitôt, L2 en retard ; puis elles brillent pareil. On ouvre K : les lampes ne s’éteignent pas d’un coup"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -11,6 +11,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
@@ -154,42 +155,9 @@ function Moteur(o) {
   return M;
 }
 
-/* ── Appareils peints (règle 7 : ils ressemblent aux vrais ; le peint ne change jamais la physique) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(...a) { return window.Lexique.physique.generateur(...a); },
-  borne(...a) { return window.Lexique.physique.borne(...a); },
-  cadran(...a) { return window.Lexique.physique.cadran(...a); },
-  resistor(...a) { return window.Lexique.physique.resistor(...a); },
-  levier(...a) { return window.Lexique.physique.levier(...a); },
-  plot(...a) { return window.Lexique.physique.plot(...a); },
-};
-/* ── Appareils du dipôle RL (peints : bobine, noyau de fer, lampe, oscilloscope, ohmmètre, GBF) ── */
-Object.assign(Peint, {
-  bobine(...a) { return window.Lexique.physique.bobine(...a); },
-  noyau(...a) { return window.Lexique.physique.noyau(...a); },
-  lampe(...a) { return window.Lexique.physique.lampe(...a); },
-  oscillo(...a) { return window.Lexique.physique.oscillo(...a); },
-  ohmmetre(...a) { return window.Lexique.physique.ohmmetre(...a); },
-  cordon(...a) { return window.Lexique.physique.cordon(...a); },
-  gbf(...a) { return window.Lexique.physique.gbf(...a); },
-});
-/** Symbole de la bobine à la craie, couché entre (x1, y) et (x2, y) : fils, puis créneaux arrondis (boucles). */
-function symboleBobine(c, x1, y, x2, o = {}) {
-  const n = o.n ?? 4, larg = o.largeur ?? 80, xa = (x1 + x2) / 2 - larg / 2, xb = xa + larg, h = o.h ?? 16, coul = o.couleur ?? 'blanc';
-  c.ligne(x1, y, xa, y, { largeur: 2, couleur: o.fil ?? 'blanc' });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k), xx = xa + u * larg; return [xx, y - Math.sin(Math.min(1, f) * Math.PI) * h]; }, n * 14, { net: false, couleur: coul, largeur: 2.4 });
-  c.ligne(xb, y, x2, y, { largeur: 2, couleur: o.fil ?? 'blanc' });
-  return [xa, xb];
-}
-/** Le même symbole, debout entre (x, y1) en haut et (x, y2) en bas (boucles vers la droite). */
-function symboleBobineV(c, x, y1, y2, o = {}) {
-  const n = o.n ?? 4, haut = o.hauteur ?? 76, ya = (y1 + y2) / 2 - haut / 2, yb = ya + haut, h = o.h ?? 15, coul = o.couleur ?? 'blanc';
-  c.ligne(x, y1, x, ya, { largeur: 2 });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k); return [x + Math.sin(Math.min(1, f) * Math.PI) * h, ya + u * haut]; }, n * 14, { net: false, couleur: coul, largeur: 2.4 });
-  c.ligne(x, yb, x, y2, { largeur: 2 });
-  return [ya, yb];
-}
+/* ── Le banc réel (décembre 2026, « plus de réalisme ») : générateur, interrupteur, lampes, résistor, bobine et câbles
+ * sont ceux du kit commun Lexique.reel ; le noyau de fer (qu’on sort ou qu’on remet) est celui de Lexique.physique. */
+const KIT = window.Lexique.reel;
 
 const q0 = new URLSearchParams(location.search);
 const S2 = { noyau: q0.get('noyau') !== 'sans' };
@@ -220,8 +188,8 @@ function majConclusions() { for (const n in CACHE) MOTIFS[n] = CONCL ? MOTIFS_VR
 majConclusions();
 
 /* ── Géométrie (cadre 760 × 420) ─────────────────────────────────────── */
-const XG = 50, YH = 70, Y1 = 132, Y2 = 246, YB = 300, XA = 230, XB = 560;
-const GEN = { x: 22, y: 150, w: 56, h: 80 }, KP = [128, YH], KC = [186, YH];
+const YH = 70, Y1 = 132, Y2 = 246, YB = 296, XA = 230, XB = 560;
+const GEN = { x: 24, y: 142, w: 80, h: 98 }, KP = [128, YH], KC = [186, YH];
 const L1 = 310, L2 = 310, RES = { x: 420, y: Y1 - 9, w: 70, h: 18 };
 const BOB = { x: 404, y: Y2 - 40, w: 100, h: 26 };
 let MO = null;
@@ -290,48 +258,58 @@ function courants() {
 const eclat = i => (i / I) ** 2;
 const mA = i => (Math.abs(i) < 5e-4 ? '0' : fx(i * 1000, 0).replace('-', '−'));
 
-/* ── Peinture ────────────────────────────────────────────────────────── */
-const NOY = () => (S2.noyau ? { x: BOB.x + 8, y: BOB.y + BOB.h / 2 - 6, w: BOB.w + 22, h: 12 } : { x: BOB.x + 14, y: Y2 + 24, w: BOB.w + 6, h: 12 });
+/* ── Peinture : le montage réel ─────────────────────────────────────── */
+const NOY = () => (S2.noyau ? { x: BOB.x + 8, y: BOB.y + BOB.h / 2 - 6, w: BOB.w + 22, h: 12 } : { x: BOB.x + 14, y: Y2 + 22, w: BOB.w + 6, h: 12 });
+function cables() {
+  const gp = [GEN.x + GEN.w * .28, GEN.y + GEN.h * .8], gm = [GEN.x + GEN.w * .72, GEN.y + GEN.h * .8];
+  const j = Math.max(6, BOB.h * .2), ba = [BOB.x + j * .5, BOB.y + BOB.h + 14], bb = [BOB.x + BOB.w - j * .5, BOB.y + BOB.h + 14];
+  const l1a = [L1 - 21, Y1], l1b = [L1 + 21, Y1], l2a = [L2 - 21, Y2], l2b = [L2 + 21, Y2], ra = [RES.x - 12, Y1], rb = [RES.x + RES.w + 12, Y1];
+  return {
+    aller: [gp, [gp[0], 266], [20, 266], [20, YH], KP], haut: [KC, [XA, YH], [XA, Y1]], gauche: [[XA, Y1], [XA, Y2], l2a],
+    b1a: [[XA, Y1], l1a], b1b: [l1b, ra], b1c: [rb, [XB, Y1]], droite: [[XB, Y1], [XB, Y2]],
+    b2a: [l2b, ba], b2b: [bb, [XB, Y2]], retour: [[XB, Y2], [XB, YB], [gm[0], YB], gm],
+  };
+}
 function appareils(c, a) {
   const { i1, i2 } = courants();
   c.direct(() => {
-    const ctx = c.ctx, n = NOY();
-    Peint.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, `${E}V`, a);
-    Peint.borne(ctx, XG, GEN.y, true, a); Peint.borne(ctx, XG, GEN.y + GEN.h, false, a);
-    Peint.resistor(ctx, RES.x, RES.y, RES.w, RES.h, R, a);
-    Peint.noyau(ctx, n.x, n.y, n.w, n.h, a);
-    Peint.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h, a);
-    Peint.lampe(ctx, L1, Y1, a > .9 ? eclat(i1) : 0, a); Peint.lampe(ctx, L2, Y2, a > .9 ? eclat(i2) : 0, a);
-    Peint.plot(ctx, KP[0], KP[1], a); Peint.plot(ctx, KC[0], KC[1], a);
-    const an = -.55 * (1 - fermeture()), lg = KC[0] - KP[0];
-    if (a > .05) Peint.levier(ctx, KP[0], KP[1], KP[0] + lg * Math.cos(an), KP[1] + lg * Math.sin(an), a);
+    const ctx = c.ctx, n = NOY(), cb = cables();
+    KIT.plaque(ctx, 12, 38, 562, 274, { a });
+    KIT.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, { tension: `${E},0`, a });
+    KIT.cable(ctx, cb.aller, { couleur: 'rouge', a }); KIT.cable(ctx, [...cb.haut, ...cb.gauche.slice(1)], { couleur: 'rouge', a });
+    KIT.cable(ctx, cb.b1a, { couleur: 'rouge', fiches: false, a }); KIT.cable(ctx, cb.b1b, { couleur: 'rouge', fiches: false, a });
+    KIT.cable(ctx, [...cb.b1c, ...cb.droite.slice(1), ...cb.retour.slice(1)], { couleur: 'noir', a });
+    KIT.cable(ctx, cb.b2a, { couleur: 'rouge', fiches: false, a }); KIT.cable(ctx, cb.b2b, { couleur: 'noir', fiches: false, a });
+    KIT.interrupteur(ctx, KP[0], KP[1], KC[0] - KP[0], { ferme: fermeture(), a });
+    KIT.resistor(ctx, RES.x, RES.y, RES.w, RES.h, R, { a });
+    window.Lexique.physique.noyau(ctx, n.x, n.y, n.w, n.h, a);
+    KIT.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h, { a });
+    KIT.lampe(ctx, L1, Y1, a > .9 ? eclat(i1) : 0, { a }); KIT.lampe(ctx, L2, Y2, a > .9 ? eclat(i2) : 0, { a });
+    if (a > .9) {
+      const t = MO.S.t * 1.6, g = x => x / I, tot = i1 + i2;
+      for (const p of [cb.aller, cb.haut]) KIT.courant(ctx, p, t, { i: g(tot) });
+      for (const p of [cb.b1a, cb.b1b, cb.b1c, cb.droite]) KIT.courant(ctx, p, t, { i: g(i1) });
+      for (const p of [cb.gauche, cb.b2a, cb.b2b]) KIT.courant(ctx, p, t, { i: g(i2) });
+      KIT.courant(ctx, cb.retour, t, { i: g(tot) });
+    }
   });
 }
 
-/* ── La craie ────────────────────────────────────────────────────────── */
+/* ── La craie : les noms et les valeurs (le schéma, c’est le montage réel) ── */
 function fils(c) {
-  const [b1, b2] = [[BOB.x + 5, Y2], [BOB.x + BOB.w - 5, Y2]];
-  c.trait([[XG, GEN.y], [XG, YH], [KP[0], YH]], { largeur: 2 });
-  c.trait([[KC[0], YH], [XA, YH], [XA, Y2]], { largeur: 2 });
-  c.ligne(XA, Y1, L1 - 21, Y1, { largeur: 2 }); c.ligne(L1 + 21, Y1, RES.x, Y1, { largeur: 2 }); c.ligne(RES.x + RES.w, Y1, XB, Y1, { largeur: 2 });
-  c.ligne(XA, Y2, L2 - 21, Y2, { largeur: 2 }); c.ligne(L2 + 21, Y2, b1[0], b1[1], { largeur: 2 }); c.ligne(b2[0], b2[1], XB, Y2, { largeur: 2 });
-  c.trait([[XB, Y1], [XB, YB], [XG, YB], [XG, GEN.y + GEN.h]], { largeur: 2 });
-  c.point(XA, Y1, 3.4); c.point(XB, Y2, 3.4);
-  c.texte('K', KP[0] + 22, YH + 24, { taille: 18 });
-  c.texte(`E = ${E} V`, 84, 196, { taille: 15, max: 52 });
+  c.texte('K', (KP[0] + KC[0]) / 2, YH + 32, { taille: 18, align: 'center' });
+  c.texte(`E = ${E} V`, GEN.x + GEN.w / 2, GEN.y - 10, { taille: 15, align: 'center' });
   c.texte('L_1', L1 - 28, Y1 - 30, { taille: 18, align: 'right' });
   c.texte('L_2', L2 - 28, Y2 - 30, { taille: 18, align: 'right' });
-  c.texte(`R = ${R} Ω`, RES.x + RES.w / 2, Y1 + 28, { taille: 15, align: 'center' });
-  // Le symbole de la bobine, à la craie, au-dessus de la vraie.
-  symboleBobine(c, BOB.x + 14, BOB.y - 16, BOB.x + BOB.w - 14, { largeur: 56, h: 13 });
-  c.texte('(L, r)', BOB.x + BOB.w - 6, BOB.y - 14, { taille: 15 });
+  c.texte(`R = ${R} Ω`, RES.x + RES.w / 2, Y1 + 30, { taille: 15, align: 'center' });
+  c.texte('(L, r)', BOB.x + BOB.w / 2, BOB.y - 12, { taille: 15, align: 'center' });
 }
 function lectures(c) {
   const { i1, i2, ph } = courants(), col = ph.nom === 'rupture' ? 'bleu' : 'vert';
   c.direct(() => circuit(c, () => {
     // Flèches des courants (sens réel) : vert à l’établissement, bleu à la rupture.
     if (Math.abs(i1) > 1e-4) { const s = Math.sign(i1); c.fleche(376 - 16 * s, Y1, 376 + 16 * s, Y1, { couleur: col, largeur: 2.6, tete: 9 }); c.texte('i_1', 376, Y1 - 9, { couleur: col, taille: 16, align: 'center' }); }
-    if (Math.abs(i2) > 1e-4) { c.fleche(356, Y2, 388, Y2, { couleur: col, largeur: 2.6, tete: 9 }); c.texte('i_2', 372, Y2 + 22, { couleur: col, taille: 16, align: 'center' }); }
+    if (Math.abs(i2) > 1e-4) { c.fleche(352, Y2, 384, Y2, { couleur: col, largeur: 2.6, tete: 9 }); c.texte('i_2', 368, Y2 + 22, { couleur: col, taille: 16, align: 'center' }); }
   }));
   c.direct(() => {
     c.texte(`i_1 = ${mA(i1)} mA`, CT.px, yC(Y1 + 6), { couleur: Math.abs(i1) > 1e-4 ? col : 'faible', taille: 20 * CT.kt });
@@ -369,10 +347,10 @@ function dessiner(c, M) {
 }
 function reperes(c) {
   const n = NOY();
-  c.repere('generateur', GEN.x - 4, GEN.y - 6, 84, GEN.h + 12, `le générateur : E = ${E} V`);
-  c.repere('interrupteur', KP[0] - 10, YH - 40, KC[0] - KP[0] + 22, 58, `l’interrupteur K, ${fermeture() > .5 ? 'fermé' : 'ouvert'}`);
-  c.repere('resistance', RES.x - 4, RES.y - 4, RES.w + 8, 40, `le résistor R = ${R} Ω (branche de L₁)`);
-  c.repere('bobine', BOB.x - 6, BOB.y - 34, BOB.w + 120, BOB.h + 52, `la bobine (L = ${fx(Lh(), 1)} H, r = ${RB} Ω), ${S2.noyau ? 'avec' : 'sans'} noyau de fer`);
+  c.repere('generateur', GEN.x - 4, GEN.y - 6, GEN.w + 8, GEN.h + 12, `le générateur : E = ${E} V`);
+  c.repere('interrupteur', KP[0] - 12, YH - 40, KC[0] - KP[0] + 34, 54, `l’interrupteur K, ${fermeture() > .5 ? 'fermé' : 'ouvert'}`);
+  c.repere('resistance', RES.x - 14, RES.y - 6, RES.w + 28, 44, `le résistor R = ${R} Ω (branche de L₁)`);
+  c.repere('bobine', BOB.x - 6, BOB.y - 30, BOB.w + 36, BOB.h + 52, `la bobine (L = ${fx(Lh(), 1)} H, r = ${RB} Ω), ${S2.noyau ? 'avec' : 'sans'} noyau de fer`);
   c.repere('noyau', n.x - 4, n.y - 4, n.w + 8, n.h + 8, `le noyau de fer, ${S2.noyau ? 'dans la bobine (L grande)' : 'sorti (L petite)'} — poignée : clic pour le ${S2.noyau ? 'sortir' : 'remettre'}`);
   c.repere('lampe_R', L1 - 26, Y1 - 50, 52, 62, 'la lampe L₁, en série avec R');
   c.repere('lampe_L', L2 - 26, Y2 - 50, 52, 62, 'la lampe L₂, en série avec la bobine');

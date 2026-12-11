@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, le circuit E, K, R, C dessiné à la craie avec les valeurs de R et de C ; à droite, la courbe de charge u_C(t) tracée en rouge, τ marqué à 63 % de E ; la courbe précédente reste en pointillés pour comparer"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, le montage réel E, K, R, C (générateur, interrupteur, résistor, condensateur reliés par des câbles ; le courant se voit pendant la charge) avec les valeurs de R et de C ; à droite, la courbe de charge u_C(t) tracée en rouge, τ marqué à 63 % de E ; la courbe précédente reste en pointillés pour comparer"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Fermer K</button>
     <span id="reglage" data-professor-control="set_parameters"></span>
@@ -12,6 +12,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script src="zones.js"></script>
@@ -79,23 +80,27 @@ const Peint = {
 
 function dessiner(c) {
   scene.cadre(13);
+  // Décembre 2026 (« plus de réalisme ») : le vrai montage du banc (Lexique.reel) — générateur à bornes, interrupteur K
+  // sur socle, résistor, condensateur chimique, câbles de borne à borne ; le courant se voit pendant la charge.
   c.direct(() => {
-    const ctx = c.ctx, ferme = S.t > 0 || S.running;
-    Peint.generateur(ctx, 37, 121, 46, 58, '12V');   // composants agrandis (17 novembre 2026)
-    Peint.levier(ctx, 82, 70, ferme ? 112 : 108, ferme ? 70 : 54, 112, 70);
-    Peint.resistor(ctx, 130, 61, 52, 18, Math.round(P.R * 1000));
-    Peint.chimique(ctx, 229, 84, 19, 34);
+    const ctx = c.ctx, R = window.Lexique.reel, ferme = S.t > 0 || S.running;
+    const g = R.generateur(ctx, 24, 128, 64, 76, { tension: '12' });
+    const k = R.interrupteur(ctx, 92, 70, 44, { ferme: ferme ? 1 : 0 });
+    const r = R.resistor(ctx, 150, 62, 52, 16, Math.round(P.R * 1000));
+    const cd0 = { plus: [214 + 26 * .32, 104 + 46 + 14], moins: [214 + 26 * .68, 104 + 46 + 18] };
+    const aller = [g.plus, [g.plus[0], 222], [14, 222], [14, 70], k.a], mil = [k.b, r.a], vers = [r.b, [cd0.plus[0], 70], cd0.plus];
+    const retour = [cd0.moins, [cd0.moins[0], 234], [g.moins[0], 234], g.moins];
+    R.cable(ctx, aller, { couleur: 'rouge' }); R.cable(ctx, mil, { couleur: 'rouge', fiches: false }); R.cable(ctx, vers, { couleur: 'rouge', fiches: false });
+    R.cable(ctx, retour, { couleur: 'noir' });
+    R.condensateur(ctx, 214, 104, 26, 46);
+    const i = S.trace && ferme ? Math.exp(-S.t / tauDe(S.trace)) : 0;
+    if (i > .02) for (const p of [aller, mil, vers, retour]) R.courant(ctx, p, S.t * 4, { i });
   });
   c.texte('Charge du condensateur sous E = 12 V', 380, 24, { couleur: 'blanc', taille: 17, align: 'center' });
-  // Le circuit : E à gauche, K et R en haut, C à droite.
-  c.ligne(60, 70, 60, 120); c.ligne(60, 180, 60, 230);
-  c.texte('E', 92, 157, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.ligne(60, 70, 78, 70); c.ligne(116, 70, 130, 70); c.ligne(182, 70, 222, 70);
-  c.ligne(222, 70, 222, 141); c.ligne(202, 141, 242, 141, { largeur: 3.4, couleur: 'cyan' }); c.ligne(202, 153, 242, 153, { largeur: 3.4, couleur: 'cyan' });
-  c.ligne(222, 153, 222, 230); c.ligne(60, 230, 222, 230);
-  c.texte('R', 156, 52, { couleur: 'orange', taille: 17, align: 'center' }); c.texte('C', 196, 152, { couleur: 'cyan', taille: 17, align: 'right' });
-  c.texte('K', 97, 92, { couleur: 'faible', taille: 15, align: 'center' });
-  c.repere('circuit', 36, 44, 214, 196, 'le circuit : E, K, R et C en série');
+  c.texte('E', 56, 120, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('R', 176, 52, { couleur: 'orange', taille: 17, align: 'center' }); c.texte('C', 208, 132, { couleur: 'cyan', taille: 17, align: 'right' });
+  c.texte('K', 114, 100, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('circuit', 8, 40, 246, 204, 'le circuit réel : E, K, R et C en série, reliés par des câbles');
   // Le graphe u_C(t).
   c.fleche(AX, AY, AX1, AY, { couleur: 'faible', largeur: 1.6 }); c.fleche(AX, AY, AX, 78, { couleur: 'faible', largeur: 1.6 });
   for (let k = 1; k <= 5; k++) { const x = X(k / 2); c.ligne(x, AY - 4, x, AY + 4, { couleur: 'faible', largeur: 1.3, duree: .03 }); c.texte(fx(k / 2, 1), x, AY + 19, { couleur: 'faible', taille: 13, align: 'center', duree: .1 }); }
@@ -111,7 +116,7 @@ function dessiner(c) {
     // (K est peint : levier fermé dès que la charge a commencé.)
     c.texte(`R = ${fx(P.R)} kΩ`, 30, 262, { couleur: 'orange', taille: 17 });
     c.texte(`C = ${P.C} µF`, 140, 262, { couleur: 'cyan', taille: 17 });
-    c.repere('R', 124, 40, 64, 46, 'la résistance R'); c.repere('C', 180, 128, 72, 40, 'le condensateur C');
+    c.repere('R', 134, 40, 84, 44, 'la résistance R'); c.repere('C', 196, 96, 60, 84, 'le condensateur C');
     c.repere('reglages', 24, 244, 220, 26, 'les valeurs de R et de C');
     // La courbe précédente, en pointillés, avec son τ.
     if (S.fantome) {

@@ -3,13 +3,15 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rl.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Un circuit RL avec une bobine peinte ; à droite la courbe i(t) et une barre E_m = ½·L·i² qui monte pendant l’établissement du courant puis se vide à la rupture pendant que la résistance chauffe ; ou le calcul de l’énergie stockée"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage réel : générateur, inverseur K, résistor et bobine branchés par des câbles, le courant circule ; à droite la courbe i(t) et une barre E_m = ½·L·i² qui monte pendant l’établissement du courant puis se vide à la rupture pendant que la résistance chauffe ; ou le calcul de l’énergie stockée"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="/media/simulations/physics/dipole-rc-tableau/zones.js"></script>
 <script src="exposants.js"></script>
@@ -22,8 +24,9 @@
  *    ½ × 0,12 × 0,1² = 6·10⁻⁴ J), vide (K en 2 : i descend en bleu, la barre se vide, la résistance rougit : chaleur,
  *    effet Joule), fin.
  *  - calcul : L = 0,2 H, I₀ = 0,5 A. Moments : donnees, calcul (E_m = ½·L·I₀² = ½ × 0,2 × 0,5²), resultat (0,025 J), fin.
- * Rendu réel : générateur, résistor (qui rougit : la teinte suit la chaleur reçue, pour l’œil seulement) et bobine
- * (spires de cuivre sur un mandrin) peints ; la craie garde les fils, les symboles, les axes, les formules.
+ * Rendu réel (décembre 2026, « plus de réalisme ») : le montage est celui du kit commun Lexique.reel — générateur,
+ * inverseur K, résistor (un halo rouge suit la chaleur reçue, pour l’œil seulement), bobine, câbles borne à borne, grains
+ * de courant ; la craie garde les noms, les axes, les formules.
  * Couleurs : vert = établissement du courant, bleu = rupture, jaune = surlignage seulement.
  */
 const { fr, bulle, protocole } = window.Tableau;
@@ -46,7 +49,6 @@ const Em = i => .5 * L * i * i;
 const PC = { x: 8, y: 40, w: 300, h: 372 }, PG = { x: 316, y: 40, w: 436, h: 372 };
 const G = { x: 362, y: 306, w: 252, h: 208 }, BAR = { x: 690, w: 30, ax: 676 }, BMAX = 7;   // graphe i(t) ; barre en 10⁻⁴ J
 const PX = t => G.x + t * G.w / (2 * TPH), PY = i => G.y - i * 1000 * G.h / 120, PB = e => G.y - e * 1e4 * G.h / BMAX;
-const CI = { g: 50, p: 160, c1: 118, c2x: 124, c2y: 140, r1: 178, r2: 234, b: 262, h: 100, bas: 320, bob1: 168, bob2: 248 };
 const marque = (c, nom) => { MM[nom] = c.cur; };
 /** Avancement (0..1) d’une phase animée commencée à `debut`. */
 const part = (c, debut, d = D_PHASE) => (debut === undefined ? 0 : clamp((c.t - debut) / d));
@@ -61,48 +63,46 @@ function dessiner(c) {
   return fini || !S.running;
 }
 
-/* ── Peint ─────────────────────────────────────────────────────────────── */
-function peindreGenerateur(ctx, x, y) {
-  const w = 40, h = 62;
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 3, y - h / 2 + 4, w, h, 6); ctx.fill();
-  const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
-  g.addColorStop(0, '#334155'); g.addColorStop(.45, '#64748b'); g.addColorStop(1, '#1e293b');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 6); ctx.fill();
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(x - 13, y - 15, 26, 13);
-  ctx.fillStyle = '#86efac'; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillText('6.0', x, y - 5);
-  for (const [yy, col] of [[y + 10, '#ef4444'], [y + 23, '#111827']]) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, yy, 4.5, 0, Math.PI * 2); ctx.fill(); }
-  ctx.restore();
+/* ── Le montage réel (kit commun Lexique.reel) ─────────────────────────── */
+const KIT = window.Lexique.reel;
+/** L’inverseur du kit, en miroir : le plot commun à droite (vers R), le plot 1 (générateur) en haut à gauche, le 2 en bas. */
+function inverseurK(ctx, x, y, w, glisse) {
+  ctx.save(); ctx.translate(2 * x, 0); ctx.scale(-1, 1);
+  try { KIT.inverseur(ctx, x, y, w, { glisse, numeros: false }); } finally { ctx.restore(); }
+  return { commun: [x, y], p1: [x - w, y - 22], p2: [x - w, y + 22] };
 }
-/** Résistor peint ; `chaleur` (0..1) le fait rougir avec un halo (pour l’œil : la chaleur reçue). */
-function peindreResistor(ctx, x, y, w, h, chaleur = 0) {
-  ctx.save(); ctx.translate(x, y);
+const MK = { gen: [18, 150, 72, 88], kx: 150, ky: 100, kw: 44, res: [186, 91, 50, 18], bob: [196, 190, 84, 30], bas: 300, gauche: 14 };
+/** Le montage : K en 1 (k2 = 0) ou en 2 (k2 = 1) ; i en A ; chaleur 0..1 (halo du résistor). */
+function montage(ctx, k2, i, chaleur, horloge) {
+  KIT.plaque(ctx, 12, 48, 292, 270);
+  const g = KIT.generateur(ctx, ...MK.gen, { tension: '6,0' });
+  const k = inverseurK(ctx, MK.kx, MK.ky, MK.kw, 2 * k2 - 1);
   if (chaleur > .02) {
-    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, w);
-    halo.addColorStop(0, `rgba(255,80,30,${.6 * chaleur})`); halo.addColorStop(1, 'rgba(255,80,30,0)');
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, w, 0, Math.PI * 2); ctx.fill();
+    const [x, y, w, h] = MK.res, cx = x + w / 2, cy = y + h / 2, halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, w);
+    halo.addColorStop(0, `rgba(255,80,30,${.65 * chaleur})`); halo.addColorStop(1, 'rgba(255,80,30,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, w, 0, Math.PI * 2); ctx.fill();
   }
-  const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-  const corps = `rgb(${Math.round(222 + 33 * chaleur)},${Math.round(196 - 140 * chaleur)},${Math.round(150 - 120 * chaleur)})`;
-  g.addColorStop(0, chaleur > .3 ? '#fecaca' : '#f5e6c8'); g.addColorStop(.4, corps); g.addColorStop(1, chaleur > .3 ? '#7f1d1d' : '#8a7350');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
-  for (const [k, col] of [[-.3, '#16a34a'], [-.12, '#111827'], [.06, '#111827'], [.3, '#ca8a04']]) { ctx.globalAlpha = 1 - .5 * chaleur; ctx.fillStyle = col; ctx.fillRect(k * w - 2, -h / 2 + 1, 4, h - 2); }
-  ctx.restore();
-}
-/** Bobine peinte : mandrin clair, spires de cuivre orangées avec reflet ; noyau de fer gris si `noyau`. */
-function peindreBobine(ctx, x, y, w, h, n = 9, noyau = false) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + w / 2 + 3, y + h + 4, w / 2 + 4, 4, 0, 0, Math.PI * 2); ctx.fill();
-  if (noyau) { const f = ctx.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, '#9ca3af'); f.addColorStop(.5, '#e5e7eb'); f.addColorStop(1, '#4b5563'); ctx.fillStyle = f; ctx.fillRect(x - 12, y + h * .3, w + 24, h * .4); }
-  const m = ctx.createLinearGradient(0, y, 0, y + h); m.addColorStop(0, '#e7d7b5'); m.addColorStop(1, '#a8916a');
-  ctx.fillStyle = m; ctx.fillRect(x - 4, y - 3, 6, h + 6); ctx.fillRect(x + w - 2, y - 3, 6, h + 6);
-  for (let k = 0; k < n; k++) {
-    const sx = x + 3 + k * (w - 6) / n, sw = (w - 6) / n;
-    const s = ctx.createLinearGradient(0, y, 0, y + h);
-    s.addColorStop(0, '#9a3412'); s.addColorStop(.25, '#fb923c'); s.addColorStop(.45, '#fed7aa'); s.addColorStop(.7, '#ea580c'); s.addColorStop(1, '#7c2d12');
-    ctx.fillStyle = s; ctx.beginPath(); ctx.roundRect(sx, y + 2, sw - .8, h - 4, sw / 2); ctx.fill();
+  const rr = KIT.resistor(ctx, ...MK.res, R);
+  const bo = KIT.bobine(ctx, ...MK.bob);
+  const B = MK.bas, n2 = [k.p2[0], B];
+  const fil = {
+    plus: [g.plus, [g.plus[0], 262], [MK.gauche, 262], [MK.gauche, k.p1[1]], k.p1],
+    kr: [k.commun, rr.a], rb: [rr.b, [292, rr.b[1]], [292, bo.b[1] + 12], [bo.b[0], bo.b[1] + 12], bo.b],
+    ba: [bo.a, [bo.a[0], B], n2], moins: [n2, [g.moins[0], B], g.moins], k2: [n2, k.p2],
+  };
+  KIT.cable(ctx, fil.plus, { couleur: 'rouge' });
+  KIT.cable(ctx, fil.kr, { couleur: 'rouge', fiches: false });
+  KIT.cable(ctx, fil.rb, { couleur: 'rouge' });
+  KIT.cable(ctx, fil.ba, { couleur: 'noir' });
+  KIT.cable(ctx, fil.moins, { couleur: 'noir' });
+  KIT.cable(ctx, fil.k2, { couleur: 'noir' });
+  KIT.borne(ctx, n2[0], n2[1], false, 3.4);
+  const x = i / I0;
+  if (x > .01) {
+    const tours = k2 >= 1 ? [fil.kr, fil.rb, fil.ba, [n2, k.p2]] : [fil.plus, fil.kr, fil.rb, fil.ba, fil.moins];
+    if (k2 >= 1 || k2 === 0) for (const q of tours) KIT.courant(ctx, q, horloge, { i: x });
   }
-  ctx.restore();
+  return { g, k, rr, bo };
 }
 function symboleBobine(c, x, y1, y2, n = 4) {
   const hb = (y2 - y1) / n;
@@ -119,30 +119,19 @@ function etatCircuit(c) {
 function vueBarre(c) {
   const ctx = c.ctx, et = etatCircuit(c), chaleur = et.pv > 0 ? 1 - (et.i / I0) ** 2 : 0;
   const k2 = M._k2 !== undefined && c.t >= M._k2 ? clamp((c.t - M._k2) / .5) : 0;
-  c.direct(() => scene.peindreDans(CI.g, 210, () => {   // tableau large (zones.js) : le peint suit la zone du circuit
-    peindreGenerateur(ctx, CI.g, 210);
-    peindreResistor(ctx, (CI.r1 + CI.r2) / 2, CI.h, CI.r2 - CI.r1, 15, chaleur);
-    peindreBobine(ctx, CI.b - 74, 186, 48, 46, 8);
-  }));
+  c.direct(() => scene.peindreDans(MK.gen[0], MK.gen[1], () =>   // tableau large (zones.js) : le montage suit la zone du circuit
+    montage(ctx, k2, et.i, chaleur, (Number.isFinite(c.t) ? c.t : 0) * .5 + performance.now() / 5000)));
   c.texte(`Énergie : ${TITRES.barre}`, PC.x + 6, 30, { couleur: 'cyan', taille: 17, max: PC.w + PG.w - 10, duree: .9 });
   c.rect(PC.x, PC.y, PC.w, PC.h, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
   c.rect(PG.x, PG.y, PG.w, PG.h, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
-  // Circuit à la craie : K à deux positions (1 : avec le générateur ; 2 : R et la bobine seuls).
-  c.trait([[CI.g, 179], [CI.g, CI.h], [CI.c1, CI.h]], { couleur: 'blanc', largeur: 2 });
-  c.trait([[CI.p, CI.h], [CI.r1, CI.h]], { couleur: 'blanc', largeur: 2 });
-  c.trait([[CI.r2, CI.h], [CI.b, CI.h], [CI.b, CI.bob1]], { couleur: 'blanc', largeur: 2 });
-  symboleBobine(c, CI.b, CI.bob1, CI.bob2);
-  c.trait([[CI.b, CI.bob2], [CI.b, CI.bas], [CI.g, CI.bas], [CI.g, 241]], { couleur: 'blanc', largeur: 2 });
-  c.trait([[CI.c2x, CI.c2y], [CI.c2x, CI.bas]], { couleur: 'blanc', largeur: 2 });
-  c.point(CI.c1, CI.h, 3.5); c.point(CI.c2x, CI.c2y, 3.5); c.point(CI.p, CI.h, 3.5); c.point(CI.c2x, CI.bas, 3.5);
-  c.direct(() => { const x = CI.c1 + (CI.c2x - CI.c1) * k2, y = CI.h + (CI.c2y - CI.h) * k2; c.ligne(CI.p, CI.h, x, y, { couleur: k2 >= 1 ? 'bleu' : 'vert', largeur: 2.4 }); });
-  c.texte('1', CI.c1 - 4, CI.h - 10, { couleur: 'faible', taille: 14, align: 'right' });
-  c.texte('2', CI.c2x - 8, CI.c2y + 14, { couleur: 'faible', taille: 14, align: 'right' });
-  c.texte('K', CI.p + 4, CI.h - 12, { couleur: 'blanc', taille: 17 });
-  c.texte('E', CI.g - 28, 214, { couleur: 'blanc', taille: 18, align: 'right' });
-  c.texte('R', (CI.r1 + CI.r2) / 2, CI.h + 30, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.texte('(L, r)', CI.b + 16, CI.bob1 - 6, { couleur: 'blanc', taille: 15 });
-  c.texte('bobine', CI.b - 50, 256, { couleur: 'faible', taille: 13, align: 'center' });
+  // La craie nomme les objets du montage (K à deux positions : 1 avec le générateur, 2 : R et la bobine seuls).
+  c.texte('1', MK.kx - MK.kw - 4, MK.ky - 36, { couleur: 'vert', taille: 16, align: 'right' });
+  c.texte('2', MK.kx - MK.kw - 12, MK.ky + 40, { couleur: 'bleu', taille: 16, align: 'right' });
+  c.texte('K', MK.kx - MK.kw / 2 + 14, MK.ky - 40, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('E = 6 V', MK.gen[0] + MK.gen[2] / 2, MK.gen[1] - 10, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.texte('R', MK.res[0] + MK.res[2] / 2, MK.res[1] + 40, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('(L, r)', MK.bob[0] + MK.bob[2] / 2, MK.bob[1] - 12, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('bobine', MK.bob[0] + MK.bob[2] / 2 + 2, 270, { couleur: 'faible', taille: 15, align: 'center' });
   c.texte('E = 6 V ; R = 50 Ω ; r = 10 Ω', PC.x + 12, 352, { couleur: 'blanc', taille: 14 });
   c.texte('L = 0,12 H ; I_0 = 0,1 A', PC.x + 12, 374, { couleur: 'blanc', taille: 14 });
   // Graphe i(t) et axe de la barre.
@@ -184,7 +173,7 @@ function vueBarre(c) {
   c.ligne(PX(TPH), G.y, PX(TPH), PY(.112), { couleur: 'faible', largeur: 1.2, pointille: [3, 4] });
   c.texte('K en 2', PX(TPH) + 4, PY(.112) + 2, { couleur: 'bleu', taille: 14 });
   MM._v0 = c.cur; c.pause(D_PHASE);
-  c.texte('chaleur : effet Joule', (CI.r1 + CI.r2) / 2, 72, { couleur: 'rouge', taille: 15, align: 'center' });
+  c.texte('chaleur : effet Joule', MK.res[0] + MK.res[2] / 2 - 4, 156, { couleur: 'rouge', taille: 15, align: 'center' });
   c.texte('K en 2 : E_m se vide, elle devient chaleur dans R et r', PG.x + 12, 406, { couleur: 'bleu', taille: 15, max: PG.w - 24 });
   marque(c, 'vide');
 }
@@ -192,7 +181,7 @@ function vueBarre(c) {
 /* ── Vue « calcul » ────────────────────────────────────────────────────── */
 function vueCalcul(c) {
   const ctx = c.ctx, X = PG.x + 14;
-  c.direct(() => scene.peindreDans(60, 150, () => peindreBobine(ctx, 60, 150, 110, 90, 14, true)));
+  c.direct(() => scene.peindreDans(60, 150, () => KIT.bobine(ctx, 50, 170, 130, 46, { noyau: true })));
   c.texte(`Énergie : ${TITRES.calcul}`, PC.x + 6, 30, { couleur: 'cyan', taille: 17, duree: .9 });
   c.rect(PC.x, PC.y, PC.w, PC.h, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
   c.rect(PG.x, PG.y, PG.w, PG.h, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
@@ -222,8 +211,9 @@ function vueCalcul(c) {
 function declarerReperes(c) {
   const ici = v => (S.vue === v ? '' : ` (vue « ${v} »)`);
   if (S.vue === 'barre') {
-    c.repere('bobine', CI.b - 80, CI.bob1 - 20, 120, CI.bob2 - CI.bob1 + 50, 'la bobine (L = 0,12 H, r = 10 Ω) et son symbole');
-    c.repere('resistance', CI.r1 - 8, CI.h - 40, CI.r2 - CI.r1 + 16, 60, 'la résistance R : elle chauffe à la rupture (effet Joule)');
+    c.repere('bobine', MK.bob[0] - 8, MK.bob[1] - 30, MK.bob[2] + 16, MK.bob[3] + 52, 'la bobine du montage (L = 0,12 H, r = 10 Ω)');
+    c.repere('resistance', MK.res[0] - 14, MK.res[1] - 26, MK.res[2] + 28, 72, 'le résistor R : il chauffe à la rupture (effet Joule)');
+    c.repere('montage', 12, 48, 292, 270, 'le montage réel : générateur 6 V, inverseur K, résistor R, bobine, câbles');
     c.repere('barre', BAR.ax - 10, G.y - G.h - 30, BAR.x + BAR.w - BAR.ax + 20, G.h + 40, 'la barre E_m = ½·L·i² (en 10⁻⁴ J), maximum 6·10⁻⁴ J');
     c.repere('courbe', G.x, PY(I0), G.w, G.y - PY(I0), 'la courbe i(t) : montée en vert (K en 1), descente en bleu (K en 2)');
     c.repere('formule', PG.x + 8, 334, 150, 26, 'E_m = ½·L·i²');
@@ -300,13 +290,13 @@ function ceQuiSeVoit() {
   if (S.vue === 'barre') {
     const et = etatCircuit({ t: S.t }), e = Em(et.i);
     m.push('Circuit : E = 6 V, K à deux positions, R = 50 Ω, bobine L = 0,12 H, r = 10 Ω (I₀ = 0,1 A, τ = 2 ms). Graphe i(t) : t (ms) de 0 à 24, i (mA) de 0 à 120 ; barre E_m en 10⁻⁴ J de 0 à 7.');
-    Lg.push(`circuit peint (générateur, résistor, bobine de cuivre et son symbole), K en ${et.phase === 'vide' || S.t >= (M._k2 ?? 1e9) ? '2' : '1'}`);
+    Lg.push(`montage réel (générateur, inverseur K, résistor, bobine, câbles ; le courant circule en grains), K en ${et.phase === 'vide' || S.t >= (M._k2 ?? 1e9) ? '2' : '1'}`);
     if (et.phase !== 'avant') Lg.push(`à t = ${fr(et.t, 1)} ms : i = ${fr(et.i * 1000, 0)} mA, barre E_m = ${fr(e * 1e4, 2)}·10⁻⁴ J`);
     if (vu('monte')) Lg.push('courbe verte i(t) qui monte vers 100 mA ; la barre verte a monté comme i² ; « E_m = ½·L·i² »');
     if (vu('maximum')) Lg.push('trait « max » en haut de la barre ; « E_m max = ½·L·I₀² = ½ × 0,12 × 0,1² = 6·10⁻⁴ J »');
     if (vu('vide')) Lg.push('K en 2 : courbe bleue i(t) qui descend vers 0, la barre bleue s’est vidée, la résistance a rougi : « chaleur : effet Joule » ; « E_m se vide : elle devient chaleur dans R et r »');
   } else {
-    Lg.push('bobine peinte (spires de cuivre, noyau de fer) et son symbole L');
+    Lg.push('bobine du kit (spires de cuivre, noyau de fer) et son symbole L');
     if (vu('donnees')) Lg.push('« Données : L = 0,2 H ; I₀ = 0,5 A (régime permanent) »');
     if (vu('calcul')) Lg.push('« E_m = ½·L·I₀² = ½ × 0,2 × 0,5² = 0,1 × 0,25 »');
     if (vu('resultat')) Lg.push('« E_m = 0,025 J » (encadré), soit 2,5·10⁻² J ; « I₀ double → E_m × 4 »');

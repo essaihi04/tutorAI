@@ -37,7 +37,7 @@ const T = {                // l’horloge de la scène (s)
 };
 const MOMENTS = {
   appareil: 0.8, photo: 1.4, recharge: T.recharge0 + 1.6 * TF, pret: T.pret0 + 0.25, eclair2: T.eclair2 + 0.45,
-  ouvrir: T.ouvre1 + 0.1, pile: T.remplit0 - 0.1, rempli: T.vide0 - 0.1, eclair_dedans: T.vide0 + 0.9, fin: T.vide0 + 2.2,
+  ouvrir: T.ouvre1 + 0.1, pile: T.remplit0 - 0.1, rempli: T.vide0 - 0.1, eclair_dedans: T.vide0 + 0.4, fin: T.vide0 + 2.2,
 };
 const MOTIFS = { appareil: 'l’appareil photo', photo: 'on prend une photo : l’éclair', recharge: 'le flash se recharge : la jauge monte de plus en plus lentement',
   pret: 'voyant vert : le flash est prêt', eclair2: 'nouvel éclair', ouvrir: 'on ouvre l’appareil', pile: 'la pile et le condensateur',
@@ -103,7 +103,7 @@ function scene1(c, a) {
 }
 
 function scene2(c, a) {
-  const ctx = c.ctx, t = S.t, q = charge2(t), vide = t >= T.vide0, eclat = vide ? Math.exp(-(t - T.vide0) / .35) : 0;
+  const ctx = c.ctx, t = S.t, q = charge2(t), vide = t >= T.vide0, eclat = vide ? Math.exp(-(t - T.vide0) / .9) : 0;
   const iCharge = t >= T.remplit0 && !vide ? Math.exp(-(t - T.remplit0) / TF) : 0, iVide = vide ? Math.exp(-(t - T.vide0) / .25) : 0;
   let g = {};
   c.direct(() => {
@@ -117,20 +117,20 @@ function scene2(c, a) {
     const r = R.resistor(ctx, 286, 108, 62, 18, 1000);
     const k = R.interrupteur(ctx, 548, 117, 60, { ferme: vide ? 1 : 0 });
     const L = R.lampe(ctx, 690, 236, eclat);
-    const pPlus = [225, 180], pMoins = [225, 270], A = [400, 117];
-    const plusC = [[412, 316], [412, 334], [384, 334], [384, 117]];
+    const pPlus = [225, 180], pMoins = [225, 270], A = [382, 117];
+    const plusC = [[412, 316], [412, 334], [382, 334], [382, 117]];
     const haut = [pPlus, [225, 117], r.a], milieu = [r.b, A], versK = [A, k.a];
     const bas = [[426, 320], [426, 352], [225, 352], pMoins];
     const lampeAller = [k.b, [646, 117], [646, 236], L.a], lampeRetour = [L.b, [724, 236], [724, 352], [426, 352]];
     R.cable(ctx, haut, { couleur: 'rouge', fiches: false }); R.cable(ctx, milieu, { couleur: 'rouge', fiches: false }); R.cable(ctx, versK, { couleur: 'rouge', fiches: false });
-    R.cable(ctx, [[384, 117], ...plusC.slice().reverse().slice(1)], { couleur: 'rouge', fiches: false });
+    R.cable(ctx, [[382, 117], ...plusC.slice().reverse().slice(1)], { couleur: 'rouge', fiches: false });
     R.cable(ctx, bas, { couleur: 'noir', fiches: false });
     R.cable(ctx, lampeAller, { couleur: 'rouge', fiches: false }); R.cable(ctx, lampeRetour, { couleur: 'noir', fiches: false });
     const cd = R.condensateur(ctx, 400, 232, 38, 70);
     jauge(ctx, 462, 216, 26, 112, q);
     R.lampe(ctx, 690, 236, eclat);
-    if (iCharge > .02) for (const p of [haut, milieu, [[384, 117], [384, 334], [412, 334], [412, 316]], bas]) R.courant(ctx, p, S.horloge, { i: iCharge });
-    if (iVide > .02) for (const p of [[[412, 316], [412, 334], [384, 334], [384, 117], A], versK, lampeAller, lampeRetour]) R.courant(ctx, p, S.horloge, { i: iVide, vitesse: 220 });
+    if (iCharge > .02) for (const p of [haut, milieu, [[382, 117], [382, 334], [412, 334], [412, 316]], bas]) R.courant(ctx, p, S.horloge, { i: iCharge });
+    if (iVide > .02) for (const p of [[[412, 316], [412, 334], [382, 334], [382, 117], A], versK, lampeAller, lampeRetour]) R.courant(ctx, p, S.horloge, { i: iVide, vitesse: 220 });
     if (eclat > .02) R.eclair(ctx, L.verre[0], L.verre[1], 90, eclat);
     ctx.restore();
     g = { r, k, L, cd };
@@ -140,7 +140,7 @@ function scene2(c, a) {
   c.texte('dans l’appareil', 462, 58, { couleur: 'jaune', taille: 17, align: 'center' });
   apres(c, T.remplit0 - .9, () => { c.texte('une pile', 260, 236, { couleur: 'blanc', taille: 17 }); c.texte('(petite tension)', 260, 258, { couleur: 'faible', taille: 15 }); });
   if (S.t >= T.remplit0 - .9) c.repere('pile', 196, 172, 140, 108, 'la pile : une petite tension');
-  apres(c, T.remplit0 - .5, () => c.texte('un condensateur', 420, 210, { couleur: 'rouge', taille: 17, align: 'center' }));
+  apres(c, T.remplit0 - .5, () => c.texte('un condensateur', 466, 206, { couleur: 'rouge', taille: 17, align: 'center' }));
   if (S.t >= T.remplit0 - .5) c.repere('condensateur', 380, 196, 120, 140, 'le condensateur : il se remplit lentement');
   apres(c, T.remplit0 + 1.2, () => c.texte('il se remplit lentement', 420, 372, { couleur: 'blanc', taille: 16, align: 'center' }));
   apres(c, T.vide0 + .1, () => { c.texte('il se vide d’un coup', 600, 300, { couleur: 'vert', taille: 17, align: 'center' }); c.texte('dans la lampe du flash', 600, 322, { couleur: 'vert', taille: 17, align: 'center' }); });

@@ -11,6 +11,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script src="colonne.js"></script>
@@ -167,7 +168,11 @@ function umax() { const v = k() * TMAXG; for (const e of [-1, 0, 1, 2, 3]) for (
 const O = { x: 340, y: 350, w: 390, h: 180 };
 const PX = t => O.x + t * O.w / TMAXG, PY = u => O.y - u * O.h / umax();
 const CARTE1 = { x: 14, y: 44, w: 360, h: 92 }, CARTE2 = { x: 386, y: 44, w: 360, h: 92 };
-const CIR = { xg: 70, yh: 172, yb: 282, xc: 232, ya: 218, yb2: 232 };
+const GC = { x: 24, y: 166, w: 72, h: 86 }, CC = { x: 200, y: 178, w: 30, h: 56 };
+const GC_P = [GC.x + GC.w * .28, GC.y + GC.h * .8], GC_M = [GC.x + GC.w * .72, GC.y + GC.h * .8];
+const CC_P = [CC.x + CC.w * .32, CC.y + CC.h + 14], CC_M = [CC.x + CC.w * .68, CC.y + CC.h + 18];
+const GC_PLUS = [GC_P, [GC_P[0], 284], [12, 284], [12, 150], [CC_P[0], 150], CC_P];   // + du générateur → borne + de C
+const GC_MOINS = [GC_M, [GC_M[0], 272], [CC_M[0], 272], CC_M];                          // borne − de C → − du générateur
 const ETAPES = [
   { nom: 'carte_generateurs', anim: 1.0, motif: 'générateur de tension / générateur de courant', bulle: () => 'Deux sortes de générateurs…' },
   { nom: 'droite', anim: 3.2, motif: 'u_C(t) : une droite par l’origine', bulle: () => 'Un générateur de courant charge le condensateur : u_C(t) s’enregistre…' },
@@ -192,8 +197,8 @@ function dessiner(c, M) {
   c.texte('Charger à courant constant', 14, 28, { couleur: 'cyan', taille: 20 });
   // Les cartes : boîtiers peints, puis la craie.
   if (pc > 0) c.direct(() => {
-    Peint.generateur(c.ctx, CARTE1.x + 12, CARTE1.y + 14, 64, 64, '6.0V', lisse(pc));
-    Peint.generateur(c.ctx, CARTE2.x + 12, CARTE2.y + 14, 64, 64, `${fx(S2.I0, 1)}µA`, lisse(pc));
+    window.Lexique.reel.generateur(c.ctx, CARTE1.x + 12, CARTE1.y + 10, 64, 72, { tension: '6,0', a: lisse(pc) });
+    window.Lexique.reel.generateur(c.ctx, CARTE2.x + 12, CARTE2.y + 10, 64, 72, { tension: fx(S2.I0, 1), unite: 'µA', a: lisse(pc) });
   });
   M.etape(c, 'carte_generateurs', () => {
     c.rect(CARTE1.x, CARTE1.y, CARTE1.w, CARTE1.h, { couleur: 'tresfaible', arrondi: 10 });
@@ -205,17 +210,20 @@ function dessiner(c, M) {
   });
   // Le circuit et les axes (écrits au début de l’étape « droite »).
   const pd = M.p('droite');
-  if (pd > 0) c.direct(() => Peint.chimique(c.ctx, 176, 192, 24, 42, Math.min(1, pd * 4)));
+  // Décembre 2026 (« plus de réalisme ») : le vrai montage — le générateur de courant du banc (afficheur en µA), le
+  // condensateur du lexique, les câbles de borne à borne ; le courant I₀ se voit circuler, à vitesse constante.
+  if (pd > 0) c.direct(() => {
+    const ctx = c.ctx, R = window.Lexique.reel, a = Math.min(1, pd * 4);
+    R.generateur(ctx, GC.x, GC.y, GC.w, GC.h, { tension: fx(S2.I0, 1), unite: 'µA', a });
+    R.cable(ctx, GC_PLUS, { couleur: 'rouge', a }); R.cable(ctx, GC_MOINS, { couleur: 'noir', a });
+    R.condensateur(ctx, CC.x, CC.y, CC.w, CC.h, { a });
+    if (M.S.running || (M.commence('droite') && !M.vu('droite'))) for (const p of [GC_PLUS, GC_MOINS.slice().reverse()]) R.courant(ctx, p, M.S.t, { i: .55, a });
+  });
   M.etape(c, 'droite', () => {
-    const { xg, yh, yb, xc, ya, yb2 } = CIR;
-    c.trait([[xg, 203], [xg, yh], [xc, yh], [xc, ya]], { largeur: 2 });
-    c.trait([[xg, 247], [xg, yb], [xc, yb], [xc, yb2]], { largeur: 2 });
-    c.ligne(xc - 22, ya, xc + 22, ya, { largeur: 3.2 }); c.ligne(xc - 22, yb2, xc + 22, yb2, { largeur: 3.2 });
-    c.cercle(xg, 225, 22, { largeur: 2 }); c.fleche(xg, 240, xg, 210, { largeur: 2, tete: 8 });
-    c.texte(`I_0 = ${fx(S2.I0, 1)} µA`, 100, 212, { couleur: 'jaune', taille: 16 });
-    c.fleche(130, yh, 160, yh, { couleur: 'rouge', largeur: 2, tete: 9 }); c.texte('I_0', 140, yh - 8, { couleur: 'rouge', taille: 15 });
-    c.fleche(xc + 30, 246, xc + 30, 204, { couleur: 'blanc', largeur: 1.6, tete: 8 }); c.texte('u_C', xc + 36, 230, { couleur: 'blanc', taille: 16 });
-    c.texte('C', xc - 34, ya - 6, { couleur: 'blanc', taille: 16, align: 'right' });
+    c.texte(`I_0 = ${fx(S2.I0, 1)} µA`, 102, 206, { couleur: 'jaune', taille: 16 });
+    c.fleche(120, 160, 156, 160, { couleur: 'vert', largeur: 2, tete: 9 }); c.texte('I_0', 136, 178, { couleur: 'vert', taille: 15, align: 'center' });
+    c.fleche(CC.x + CC.w + 16, 250, CC.x + CC.w + 16, 196, { couleur: 'rouge', largeur: 1.6, tete: 8 }); c.texte('u_C', CC.x + CC.w + 22, 228, { couleur: 'rouge', taille: 16 });
+    c.texte('C', CC.x - 8, CC.y + 30, { couleur: 'blanc', taille: 16, align: 'right' });
     // Axes du graphe.
     const tg = []; for (let t = 2; t <= TMAXG; t += 2) tg.push([t * O.w / TMAXG / (O.w + 14), String(t)]);
     c.axe(O.x, O.y, O.x + O.w + 14, O.y, tg, { taille: 13 });
@@ -269,7 +277,8 @@ function reperes(c) {
   const u1 = k() * T1, u2 = k() * T2;
   c.repere('generateur_tension', CARTE1.x, CARTE1.y, CARTE1.w, CARTE1.h, 'générateur de tension : E constante, i varie');
   c.repere('generateur_courant', CARTE2.x, CARTE2.y, CARTE2.w, CARTE2.h, 'générateur de courant : I₀ constant, u_C varie');
-  c.repere('condensateur', 170, 186, 110, 72, 'le condensateur chargé par le générateur de courant');
+  c.repere('condensateur', CC.x - 24, CC.y - 6, CC.w + 74, CC.h + 30, 'le condensateur chargé par le générateur de courant');
+  c.repere('montage', 6, 140, 300, 150, 'le montage réel : générateur de courant (afficheur en µA), câbles, condensateur ; le courant I₀ circule à vitesse constante');
   c.repere('axe_t', O.x, O.y - 12, O.w + 18, 36, 'l’axe des temps : t (s)');
   c.repere('axe_u', O.x - 40, O.y - O.h - 22, 54, O.h + 28, 'l’axe des tensions : u_C (V)');
   c.repere('droite', O.x, O.y - O.h, O.w, O.h, 'la droite u_C = (I₀/C)·t, par l’origine');

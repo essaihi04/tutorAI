@@ -14,7 +14,7 @@
  *
  * Coordonnées locales du banc : 450 × 280 environ (x de −14 à 436, y de 0 à 270), posées en (x, y) à l’échelle k.
  * branche : 'RL' (R puis la bobine), 'RC' (un seul résistor : rappel du dipôle RC), 'L' (la bobine seule, LC idéal),
- * 'RLG' (R, bobine et boîte G d’entretien, sans K). fondu (0 → 1) : de 'RC' à 'RL' (on remplace le résistor).
+ * 'RLG' (R, bobine et boîte G d’entretien, sans K ; g de 0 à 1 : la boîte G arrive à la place d’un câble). fondu (0 → 1) : de 'RC' à 'RL' (on remplace le résistor).
  * glisse : −1 = K en position 1, +1 = K en position 2 (entre les deux : la lame bascule).
  * i (−1 … 1) : courant de la maille, positif vers l’armature A ; electrons : décalage (px) des électrons bleus.
  */
@@ -50,7 +50,8 @@
     const Rr = resAlpha && f > 0 ? R().resistor(ctx, ...RES, o.R ?? 10, { a: a * f }) : null;
     const L = f > 0 ? R().bobine(ctx, ...BOB, { a: a * f, noyau: !!o.noyau }) : null;
     const BG = br === 'RLG' ? GB : null;
-    if (BG) P().boiteG(ctx, ...BG, a);
+    const ga = BG ? clamp(o.g ?? 1, 0, 1) : 0;   // g (0 → 1) : la boîte G arrive (avant : un simple câble à sa place)
+    if (BG && ga > .01) P().boiteG(ctx, ...BG, a * ga);
     const A = C.plus, Bm = C.moins, ra = [240, 68], rb = [324, 68], ba = [304, 212], bb = [404, 212];
     // les câbles, de borne à borne
     const cab = (pts, couleur, al = 1, fiches) => R().cable(ctx, pts, { couleur, a: a * al, fiches });
@@ -75,7 +76,7 @@
       if (f > 0) {
         chemins.RL = [rb, [424, 68], [424, 232], [bb[0], 232], bb];
         cab(chemins.RL, 'rouge', f);
-        if (BG) { chemins.LG = [ba, [ba[0], 252], [BG[0] + BG[2], 252]]; chemins.GB = [[BG[0], 252], [178, 252], [178, 214], Bm]; cab(chemins.LG, 'noir', f); cab(chemins.GB, 'noir', f); }
+        if (BG) { chemins.LG = [ba, [ba[0], 252], [BG[0] + BG[2], 252]]; chemins.GB = [[BG[0], 252], [178, 252], [178, 214], Bm]; cab(chemins.LG, 'noir', f); cab(chemins.GB, 'noir', f); if (ga < 1) cab([[BG[0] + BG[2], 252], [BG[0], 252]], 'noir', 1 - ga, false); }
         else { chemins.LB = [ba, [ba[0], 262], [178, 262], [178, 214], Bm]; cab(chemins.LB, 'noir', f); }
       }
     } else chemins.LB = [ba, [ba[0], 262], [178, 262], [178, 214], Bm], cab(chemins.LB, 'noir');
@@ -89,7 +90,7 @@
     const b1 = gen ? [...chemins.gen1, ...rev(chemins.capK)] : null;
     const b1b = gen ? rev(chemins.genB) : null;
     // le courant qui se voit (grains verts du kit) ou les électrons (sphères bleues du lexique)
-    const charge = gen && o.glisse != null && o.glisse < -.5;
+    const charge = o.boucle != null ? o.boucle === 1 && !!b1 : gen && o.glisse != null && o.glisse < -.5;
     if (o.i != null && Math.abs(o.i) > .015) {
       if (charge) { R().courant(ctx, b1, t, { i: o.i, a }); R().courant(ctx, b1b, t, { i: o.i, a }); }
       else R().courant(ctx, b2, t, { i: o.i, a });
@@ -113,7 +114,7 @@
     if (o.oscillo) {
       const q = o.oscillo;
       osc = R().oscilloscope(ctx, q.x, q.y, q.w, q.h, { base: q.base, sens: q.sens, a });
-      const At = T(A), Bt = T(Bm), yb = Math.max(q.y + q.h + 12, Y0 + 276 * k);
+      const At = T(A), Bt = T(Bm), yb = q.yb ?? Math.max(q.y + q.h + 12, Y0 + 276 * k);
       R().cable(ctx, [osc.y1, [osc.y1[0], yb], [At[0] - 4 * k, yb], [At[0] - 4 * k, At[1] + 20 * k], At], { couleur: 'jaune', epais: 2.6, a });
       R().cable(ctx, [osc.masse, [osc.masse[0], yb + 8], [Bt[0] + 3 * k, yb + 8], [Bt[0] + 3 * k, Bt[1] + 22 * k], Bt], { couleur: 'noir', epais: 2.6, a });
       // le condensateur reste devant les fiches des sondes

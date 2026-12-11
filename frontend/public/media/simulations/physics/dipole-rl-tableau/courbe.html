@@ -3,13 +3,15 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rl.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, la courbe i(t) de l’établissement du courant dans un dipôle RL tracée à la craie verte (t en ms, i en mA), ou la tension u_b(t) aux bornes de la bobine ; à droite, la colonne « Lecture »"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="En haut à gauche, le montage réel (générateur, interrupteur, résistor, bobine, ampèremètre qui affiche i) où le courant s’établit ; dessous, la courbe i(t) de l’établissement du courant dans un dipôle RL tracée à la craie verte (t en ms, i en mA), ou la tension u_b(t) aux bornes de la bobine ; à droite, la colonne « Lecture »"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
@@ -54,7 +56,7 @@ const T63 = -TAU * Math.log(1 - .63);                        // ≈ τ
 /* ── Géométrie (cadre 760 × 420) ───────────────────────────────────────── */
 const RG = { x: 8, y: 40, w: 500, h: 372 }, RL = { x: 516, y: 40, w: 236, h: 372 };
 const O = { x: 66, y: 352 }, TMAX = 12, IMAX = 120, UMAX = 7;
-let AXL = 396, AYL = 268;
+let AXL = 396, AYL = 186;   // décembre 2026 : le graphe laisse en haut la place du montage réel (bande y 44 → 142)
 /* Disposition selon la largeur du tableau (15 novembre 2026 : « la simulation n'occupe qu'une bande étroite, textes
  * minuscules »). Tableau large (L ≥ 1000, écran d'ordinateur portable) : le graphe s'étend sur toute la largeur
  * libre, la colonne « Lecture » à droite est plus large et écrite plus gros (lignes espacées en proportion).
@@ -80,7 +82,8 @@ let LX = RL.x + 8, LW = RL.w - 16;
 const marque = (c, nom) => { MM[nom] = c.cur; };
 const lire = (c, y, s, o = {}) => c.texte(s, LX, ly(y), { couleur: 'blanc', max: LW, ...o, taille: Math.round((o.taille ?? 16) * D.kl) });
 const encadre = (c, y, w, h) => c.rect(LX - 4, ly(y), w * D.kl, h * (D.large ? 1.18 : 1), { couleur: 'jaune', largeur: 1.5, arrondi: 6 });
-const courbeI = (c, o = {}) => c.courbe(u => { const t = u * TMAX; return [PX(t), PI_(iT(t))]; }, 90, { couleur: 'vert', largeur: 2.6, duree: 1.6, aire: PI_(0), ...o });
+let COURBE0 = null;   // instant (s de scène) où la courbe commence à se tracer : l’ampèremètre du montage suit sa pointe
+const courbeI = (c, o = {}) => { COURBE0 = c.cur; return c.courbe(u => { const t = u * TMAX; return [PX(t), PI_(iT(t))]; }, 90, { couleur: 'vert', largeur: 2.6, duree: 1.6, aire: PI_(0), ...o }); };
 
 function dessiner(c) {
   scene.cadre(31); disposer(scene.L); MM = {};
@@ -98,17 +101,42 @@ function dessiner(c) {
   else for (let v = 10; v <= IMAX; v += 10) yg.push([(O.y - PI_(v)) / LY, v % 20 === 0 ? String(v) : null]);
   c.axe(O.x, O.y, O.x, O.y - LY, yg, { taille: T(13), vertical: true });
   c.texte('0', O.x - 8, O.y + 18, { couleur: 'faible', taille: T(13), align: 'right' });
-  c.texte(ub ? 'u_b (V)' : 'i (mA)', O.x + 10, 66, { couleur: 'blanc', taille: T(16) });
+  c.texte(ub ? 'u_b (V)' : 'i (mA)', O.x + 10, O.y - AYL - 4, { couleur: 'blanc', taille: T(16) });
   c.texte('t (ms)', RG.x + RG.w - 8, O.y + 40, { couleur: 'blanc', taille: T(16), align: 'right' });
   lire(c, 64, 'E = 6 V ; R = 50 Ω ; r = 10 Ω', { couleur: 'blanc', taille: 14, duree: .6 });
   lire(c, 84, 'L = 0,12 H', { couleur: 'faible', taille: 14, duree: .3 });
   c.pause(.3);
   ({ trace: vueTrace, tangente: vueTangente, pourcent: vuePourcent, ub: vueUb })[S.vue](c);
   c.pause(.8); marque(c, 'fin');
+  montage(c);
   declarerReperes(c);
   const fini = c.fin();
   M = MM;
   return fini || !S.running;
+}
+/* ── Le montage réel (décembre 2026, « plus de réalisme ») : réduit, en haut du graphe ; le kit commun Lexique.reel.
+ * K se ferme quand la courbe commence ; l’ampèremètre affiche i à la pointe de la courbe, le courant se voit circuler. */
+const KIT = window.Lexique.reel;
+function montage(c) {
+  const p = COURBE0 == null || !Number.isFinite(c.t) ? 1 : clamp((c.t - COURBE0) / 1.6), ferme = COURBE0 != null && c.t > COURBE0, i = ferme ? iT(p * TMAX) : 0;
+  c.direct(() => {
+    const ctx = c.ctx;
+    KIT.plaque(ctx, 12, 44, 492, 96);
+    const g = KIT.generateur(ctx, 26, 52, 60, 68, { tension: '6,0' });
+    const k = KIT.interrupteur(ctx, 112, 74, 42, { ferme: ferme ? 1 : 0 });
+    const rr = KIT.resistor(ctx, 178, 65, 42, 18, R);
+    const bo = KIT.bobine(ctx, 250, 74, 86, 22);
+    const am = KIT.multimetre(ctx, 366, 62, 50, 54, { mode: 'mA', valeur: fx(i, 0) });
+    const chemins = [[g.plus, [g.plus[0], 130], [18, 130], [18, 74], k.a], [k.b, rr.a], [rr.b, [240, 74], [240, 118], [bo.a[0], 118], bo.a],
+      [bo.b, [bo.b[0], 122], [am.plus[0] + 14, 122], [am.plus[0] + 14, am.plus[1] + 6], am.plus], [am.com, [am.com[0], 135], [g.moins[0], 135], g.moins]];
+    chemins.forEach((q, n) => KIT.cable(ctx, q, { couleur: n < 4 ? 'rouge' : 'noir', fiches: n !== 1 }));
+    KIT.bobine(ctx, 250, 74, 86, 22); KIT.multimetre(ctx, 366, 62, 50, 54, { mode: 'mA', valeur: fx(i, 0) });
+    if (i > .5) for (const q of chemins) KIT.courant(ctx, q, S.t * .4, { i: i / I0 });
+    c.repere('montage', 12, 44, 492, 96, `le montage réel : E = 6 V, K, R = 50 Ω, la bobine (L = 0,12 H ; r = 10 Ω) et l’ampèremètre (i = ${fx(i, 0)} mA)`);
+    c.repere('amperemetre', 362, 58, 58, 62, `l’ampèremètre : i = ${fx(i, 0)} mA`);
+  });
+  c.direct(() => c.texte(`i = ${fx(i, 0)} mA`, 424, 96, { couleur: 'vert', taille: 15 }));
+  c.direct(() => { c.texte('K', 133, 100, { couleur: 'blanc', taille: 15, align: 'center' }); c.texte('(L, r)', 293, 66, { couleur: 'blanc', taille: 15, align: 'center' }); });
 }
 function etiquetteTau(c, t, txt = 'τ') {
   c.cercle(PX(t), O.y, 5, { couleur: 'cyan', largeur: 1.8 });
@@ -200,6 +228,7 @@ function vueUb(c) {
   lire(c, 174, 'u_b(0) = E = 6 V', { couleur: 'vert', taille: 17 });
   marque(c, 'ub_debut');
   c.pause(.4);
+  COURBE0 = c.cur;
   c.courbe(u => { const t = u * TMAX; return [PX(t), PU(ubT(t))]; }, 90, { couleur: 'vert', largeur: 2.6, duree: 1.6, aire: PU(0) });
   lire(c, 210, 'i monte : u_R = R·i monte,', { couleur: 'blanc', taille: 15 });
   lire(c, 232, 'u_b = E − u_R descend', { couleur: 'vert', taille: 16 });

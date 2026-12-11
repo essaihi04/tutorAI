@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rlc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Le circuit RLC série : un générateur E, un interrupteur K à deux positions, un condensateur (symbole et condensateur chimique bleu, armatures A et B), un résistor R et une bobine (L, r) ; un oscilloscope (voie 1 : u_C) ; les électrons bleus qui vont et viennent ; u_C(t) rouge qui oscille ; deux barres d’énergie E_e (rouge) et E_m (verte)"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le circuit RLC série monté sur la paillasse : générateur, inverseur K à deux positions, condensateur chimique (armatures A et B), résistor R et bobine (L, r), reliés par des câbles à fiches ; l’oscilloscope (voie 1 : u_C) dont la trace se dessine ; les électrons bleus qui vont et viennent dans les câbles ; deux barres d’énergie E_e (rouge) et E_m (verte)"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -11,12 +11,16 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
  * Le circuit RLC série : montage, bascule de K (rappel RC puis oscillations), échange d’énergie (cours « Oscillations libres d’un
  * circuit RLC série », 2e Bac PC BIOF, novembre 2026). Copie de la forme de dipole-rl-tableau/circuit-rl.html.
+ * Décembre 2026 (« plus de réalisme ») : le montage est le banc réel (banc.js, instruments du kit Lexique.reel, câbles de borne à
+ * borne, oscilloscope du kit dont la trace se dessine avec son spot) ; moments, repères, commandes et URL inchangés.
  * Valeurs : E = 6 V, C = 4 µF, L = 0,1 H, r = 10 Ω, R = 10 Ω (R + r = 20 Ω) → T ≈ 3,98 ms ≈ 4 ms ; sommets de u_C : 6 ; 4,0 ; 2,7 ; 1,8 V ;
  * creux à T/2 : −4,9 V ; rappel RC : R = 1 kΩ (τ = 4 ms) ; échange (LC idéal) : E = ½·C·E² = 72 µJ, I_m ≈ 38 mA.
  * Vues (?vue=) : montage (défaut) | bascule | echange. Au ralenti : 1 ms du vrai circuit dure 0,75 s (la bulle le dit).
@@ -149,38 +153,6 @@ function Moteur(o) {
   return M;
 }
 
-/* ── Appareils peints (règle 7 : ils ressemblent aux vrais ; le peint ne change jamais la physique) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(...a) { return window.Lexique.physique.generateur(...a); },
-  borne(...a) { return window.Lexique.physique.borne(...a); },
-  cadran(...a) { return window.Lexique.physique.cadran(...a); },
-  resistor(...a) { return window.Lexique.physique.resistor(...a); },
-  levier(...a) { return window.Lexique.physique.levier(...a); },
-  plot(...a) { return window.Lexique.physique.plot(...a); },
-};
-/* ── Appareils du circuit RLC (peints : bobine, oscilloscope, condensateur chimique, boîte G) ── */
-Object.assign(Peint, {
-  bobine(...a) { return window.Lexique.physique.bobine(...a); },
-  oscillo(...a) { return window.Lexique.physique.oscillo(...a); },
-  chimique(...a) { return window.Lexique.physique.chimique(...a); },
-  boiteG(...a) { return window.Lexique.physique.boiteG(...a); },
-});
-/** Symbole de la bobine à la craie, debout entre (x, y1) en haut et (x, y2) en bas (boucles vers la droite, ou la gauche si o.sens = −1). */
-function symboleBobineV(c, x, y1, y2, o = {}) {
-  const n = o.n ?? 4, haut = o.hauteur ?? 76, ya = (y1 + y2) / 2 - haut / 2, yb = ya + haut, h = (o.h ?? 15) * (o.sens ?? 1), coul = o.couleur ?? 'blanc', al = o.alpha;
-  c.ligne(x, y1, x, ya, { largeur: 2, alpha: al });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k); return [x + Math.sin(Math.min(1, f) * Math.PI) * h, ya + u * haut]; }, n * 14, { net: false, couleur: coul, largeur: 2.4, alpha: al });
-  c.ligne(x, yb, x, y2, { largeur: 2, alpha: al });
-  return [ya, yb];
-}
-/** Symbole du condensateur à la craie, vertical : fil, armature du haut (A), armature du bas (B), fil. */
-function symboleCondo(c, x, y1, yA, yB, y2, larg = 40, o = {}) {
-  c.ligne(x, y1, x, yA, { largeur: 2 });
-  c.ligne(x - larg / 2, yA, x + larg / 2, yA, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x - larg / 2, yB, x + larg / 2, yB, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x, yB, x, y2, { largeur: 2 });
-}
 /* ── Le vrai circuit (valeurs du cours) ─────────────────────────────────── */
 const CAP = 4e-6, IND = 0.1, EG = 6;
 /**
@@ -333,19 +305,21 @@ const cache = nom => !CONCL && nom in CACHE;
 function majConclusions() { for (const n in CACHE) MOTIFS[n] = CONCL ? MOTIFS_VRAIS[n] : CACHE[n]; }
 majConclusions();
 
-/* ── Géométrie (cadre 760 × 420) ─────────────────────────────────────── */
-const XG = 48, YH = 72, YB = 300, C1 = [164, 72], C2 = [236, 72], PV = [200, 108], XC = 200, YA = 166, YBp = 178, XD = 360;
-const GEN = { x: 20, y: 150, w: 56, h: 80 }, CHIM = { x: 240, y: 118, w: 22, h: 36 };
-const RESP = { x: 282, y: 108, w: 56, h: 16 }, RES1K = { x: 282, y: 182, w: 56, h: 16 }, BOB = { x: 282, y: 198, w: 64, h: 20 };
-const CAS = { x: 432, y: 38, w: 320, h: 290 }, ECR = { x: 460, y: 48, w: 282, h: 224 };
-const CASe = { x: 432, y: 38, w: 320, h: 150 }, ECRe = { x: 460, y: 46, w: 282, h: 112 };
-const V1 = [446, 80], MS = [446, 300], MSe = [446, 150];
-const BAR = { xe: 470, xm: 640, w: 36, bas: 350, haut: 214, max: 80 };
+/* ── Géométrie (cadre 760 × 420) : le banc réel (banc.js, décembre 2026) ──
+ * Le montage est celui de la paillasse : générateur, inverseur K, condensateur chimique, résistor, bobine et oscilloscope du
+ * kit commun (Lexique.reel), reliés par des câbles de borne à borne. Le banc est posé en (BX, BY) à l’échelle BK ; ses bornes
+ * (renvoyées par banc.js) placent les flèches, les signes des armatures et les étiquettes. */
+const R = window.Lexique.reel;
+const BX = 31.6, BY = 44, BK = .8;
+const BL = p => [BX + p[0] * BK, BY + p[1] * BK];
+/** L’oscilloscope du kit : boîte, et son écran calculé comme le kit le fait (même formule que Lexique.reel.oscilloscope). */
+const ecranDe = (x, y, w, h) => { const bw = Math.max(46, w * .2), m = 9; return { x: x + m, y: y + m, w: w - bw - m * 1.6, h: h - 2 * m }; };
+const CAS = { x: 398, y: 40, w: 356, h: 236 }, ECR = ecranDe(CAS.x, CAS.y, CAS.w, CAS.h);
+const CASe = { x: 398, y: 38, w: 356, h: 170 }, ECRe = ecranDe(CASe.x, CASe.y, CASe.w, CASe.h);
+const BAR = { xe: 470, xm: 640, w: 36, bas: 350, haut: 240, max: 80 };
 const ZY = [344, 370, 396];
-const P1 = [[XC, YA], [XC, PV[1]], C1, [XG, YH], [XG, GEN.y]];
-const P1b = [[XG, GEN.y + GEN.h], [XG, YB], [XC, YB], [XC, YBp]];
-const P2 = [[XC, YA], [XC, PV[1]], C2, [XD, YH], [XD, YB], [XC, YB], [XC, YBp]];
-let MO = null;
+const PA = BL([159, 192]), PB = BL([172, 196]), CAPB = [BX + 148 * BK, BY + 112 * BK, 36 * BK, 66 * BK];
+let MO = null, GEO = null;
 
 /* ── L’état du circuit à l’instant de la scène ─────────────────────────── */
 /** Levier de K : 1 = position 1, 0 = position 2, 0,5 = ouvert. */
@@ -381,7 +355,7 @@ function etat() {
   if (v === 'montage') {
     if (!MO.commence('charge')) return { u: 0, i: 0 };
     const x = clamp((t - MO.ev('charge').debut - .6) / 1.8, 0, 1);
-    return { u: EG * (1 - Math.exp(-5 * x)) / (1 - Math.exp(-5)), i: 0 };
+    return { u: EG * (1 - Math.exp(-5 * x)) / (1 - Math.exp(-5)), i: 0, ic: x > 0 && x < 1 ? Math.exp(-5 * x) : 0 };
   }
   if (v === 'echange') { const d = decharge(tOsc(), 0); return { u: d.u, i: d.i }; }
   if (oscille()) { const d = decharge(tOsc(), RTOT); return { u: d.u, i: d.i }; }
@@ -395,118 +369,120 @@ function etat() {
 const Ee = u => 0.5 * CAP * u * u * 1e6, Em = i => 0.5 * IND * i * i * 1e6;   // µJ
 const IM = EG * Math.sqrt(CAP / IND);   // ≈ 37,9 mA (LC)
 
-/* ── Peinture ────────────────────────────────────────────────────────── */
+/* ── Le banc réel (peint par le kit, câbles de borne à borne) ─────────── */
+const ecr = () => (MO.S.vue === 'echange' ? ECRe : ECR);
+const parDiv = () => (MO.S.vue === 'echange' ? 1e-3 : 2e-3);   // s par carreau
+const SX = t => ecr().x + 3 + t / (10 * parDiv()) * (ecr().w - 6);
+const SY = u => ecr().y + ecr().h / 2 - u / 8 * (ecr().h / 2 - 4);   // 2 V par carreau, 4 carreaux de chaque côté
+/** La trace de l’oscilloscope (kit : elle se dessine, le spot au bout) : f(s) pour s de 0 à 1 sur les 10 carreaux, u la part balayée. */
+function traceEcran() {
+  const v = MO.S.vue, run = MO.S.running;
+  if (v === 'montage') return MO.vu('oscillo') ? { f: () => etat().u / 8, u: 1, spot: false } : null;
+  if (v === 'bascule' && !MO.commence('remplacer') && MO.commence('rc_decharge')) { const tr = tRC(); return { f: s => EG * Math.exp(-s * .02 / TAU) / 8, u: tr / .02, spot: run || tr <= 0 }; }
+  if (oscille()) { const to = tOsc(), Rt = v === 'echange' ? 0 : RTOT, D = 10 * parDiv(); return { f: s => decharge(s * D, Rt).u / 8, u: to / D, spot: true, n: 420 }; }
+  return null;
+}
 function appareils(c, a) {
-  const v = MO.S.vue;
+  const v = MO.S.vue, st = etat(), K = positionK();
+  const cas = v === 'echange' ? CASe : CAS, tr = traceEcran();
+  const f = v === 'bascule' ? (MO.commence('remplacer') ? clamp((MO.S.t - MO.ev('remplacer').debut) / 1.2, 0, 1) : 0) : 1;
+  const charge = v === 'montage' && K !== 2;
   c.direct(() => {
-    const ctx = c.ctx;
-    if (v === 'echange') Peint.oscillo(ctx, CASe.x, CASe.y, CASe.w, CASe.h, ECRe, [[V1[0], V1[1]], [MSe[0], MSe[1], true]], a);
-    else Peint.oscillo(ctx, CAS.x, CAS.y, CAS.w, CAS.h, ECR, [[V1[0], V1[1]], [MS[0], MS[1], true]], a);
-    if (v !== 'echange') { Peint.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, '6V', a); Peint.borne(ctx, XG, GEN.y, true, a); Peint.borne(ctx, XG, GEN.y + GEN.h, false, a); }
-    Peint.chimique(ctx, CHIM.x, CHIM.y, CHIM.w, CHIM.h, a);
-    if (v === 'bascule') {
-      const f = MO.commence('remplacer') ? clamp((MO.S.t - MO.ev('remplacer').debut) / 1.2, 0, 1) : 0;
-      if (f < 1) Peint.resistor(ctx, RES1K.x, RES1K.y, RES1K.w, RES1K.h, 1000, a * (1 - f));
-      if (f > 0) { Peint.resistor(ctx, RESP.x, RESP.y, RESP.w, RESP.h, 10, a * f); Peint.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h, a * f); }
-    } else {
-      if (v === 'montage') Peint.resistor(ctx, RESP.x, RESP.y, RESP.w, RESP.h, 10, a);
-      Peint.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h, a);
-    }
-    Peint.plot(ctx, C1[0], C1[1], a); Peint.plot(ctx, C2[0], C2[1], a);
-    const a1 = Math.atan2(C1[1] - PV[1], C1[0] - PV[0]), a2 = Math.atan2(C2[1] - PV[1], C2[0] - PV[0]), an = a2 + (a1 - a2) * levier(), lg = Math.hypot(C1[0] - PV[0], C1[1] - PV[1]);
-    if (a > .05) Peint.levier(ctx, PV[0], PV[1], PV[0] + lg * Math.cos(an), PV[1] + lg * Math.sin(an), a);
+    GEO = BancRLC.dessiner(c.ctx, {
+      x: BX, y: BY, k: BK, a, t: MO.S.t, generateur: v !== 'echange', tension: '6,0', glisse: 1 - 2 * levier(),
+      branche: v === 'echange' ? 'L' : v === 'bascule' ? 'RL' : 'RL', fondu: v === 'bascule' ? f : 1, R: 10, Rrappel: 1000,
+      boucle: charge ? 1 : 2, electrons: charge ? KE * st.u : KE * (st.u - EG),
+      oscillo: { ...cas, f: tr && tr.f, u: tr ? clamp(tr.u, 0, 1) : 0, spot: tr ? tr.spot && tr.u < 1 : false, yb: v === 'echange' ? 222 : undefined },
+    });
   });
 }
-/** Point à la distance s le long d’un chemin. */
-function surChemin(P, s) {
-  for (let k = 0; k < P.length - 1; k++) {
-    const [x1, y1] = P[k], [x2, y2] = P[k + 1], l = Math.hypot(x2 - x1, y2 - y1);
-    if (s <= l) return [x1 + (x2 - x1) * s / l, y1 + (y2 - y1) * s / l];
-    s -= l;
-  }
-  return P[P.length - 1];
-}
-const longueur = P => P.slice(1).reduce((L, p, k) => L + Math.hypot(p[0] - P[k][0], p[1] - P[k][1]), 0);
-/** Électrons (petites sphères bleues) : leur déplacement suit la charge (Δs = KE·Δu_C), donc leur vitesse suit i. */
-function electrons(c) {
-  const v = MO.S.vue, { u } = etat(), K = positionK();
-  const chemins = (K === 2 || (v !== 'montage' && K !== 1)) ? [[P2, KE * (u - EG)]] : [[P1, KE * u], [P1b, KE * u]];
-  c.direct(() => {
-    for (const [P, d] of chemins) {
-      const L = longueur(P), pas = 24, n = Math.floor(L / pas);
-      for (let k = 0; k < n; k++) {
-        const s = (((k + .5) * pas + d) % L + L) % L;
-        if (s < 6 || s > L - 6) continue;
-        const [x, y] = surChemin(P, s); Peint.sphere(c.ctx, x, y, 3.4);
-      }
-    }
-  });
-}
-
-/* ── La craie ────────────────────────────────────────────────────────── */
+/** Les étiquettes du montage, à la craie, à côté des objets du kit (jamais dessus). */
 function fils(c, v) {
-  if (v === 'echange') c.ligne(XC, YB, XD, YB, { largeur: 2 });   // maille 2 seule : pas de générateur dessiné
-  else { c.trait([[XG, GEN.y], [XG, YH], [C1[0], YH]], { largeur: 2 }); c.trait([[XG, GEN.y + GEN.h], [XG, YB], [XD, YB]], { largeur: 2 }); }
-  symboleCondo(c, XC, PV[1], YA, YBp, YB);
-  c.ligne(C2[0], YH, XD, YH, { largeur: 2 });
-  c.point(XC, YB, 3.4);
-  c.texte('1', C1[0], C1[1] - 10, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.texte('2', C2[0], C2[1] - 10, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.texte('K', PV[0] + 12, PV[1] + 6, { couleur: 'blanc', taille: 17 });
-  c.texte('A', XC + 26, YA - 3, { couleur: 'rouge', taille: 15 });
-  c.texte('B', XC + 26, YBp + 15, { couleur: 'rouge', taille: 15 });
-  if (v !== 'echange') c.texte('E = 6 V', 82, 214, { couleur: 'blanc', taille: 15 });
-  c.texte('C = 4 µF', 152, 244, { couleur: 'rouge', taille: 15, align: 'right' });
+  const K = BL([138, 46]);
+  if (v !== 'echange') c.texte('E = 6 V', BX + 42 * BK, BY + 84 * BK, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('K', K[0] - 26, K[1] - 4, { couleur: 'blanc', taille: 17, align: 'center' });
+  if (v !== 'echange') c.texte('1', BX + 222 * BK, BY + 28 * BK, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.texte('2', BX + 218 * BK, BY + 58 * BK, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.texte('A', PA[0] - 8, PA[1] + 18, { couleur: 'rouge', taille: 15, align: 'right' });
+  c.texte('B', PB[0] + 10, PB[1] + 16, { couleur: 'rouge', taille: 15 });
+  c.texte('C = 4 µF', CAPB[0] + CAPB[2] + 4, CAPB[1] - 6, { couleur: 'rouge', taille: 15 });
   if (v !== 'bascule') branche(c, v === 'echange' ? 'L' : 'RL');
 }
 /** La branche de droite de la maille 2 : 'RL' (R = 10 Ω + bobine), 'RC' (1 kΩ seul), 'L' (bobine seule, LC idéal). */
 function branche(c, b) {
-  if (b === 'RC') {
-    c.ligne(XD, YH, XD, 150, { largeur: 2 }); c.rect(XD - 8, 150, 16, 80, { arrondi: 2, largeur: 2 }); c.ligne(XD, 230, XD, YB, { largeur: 2 });
-    c.texte('R = 1 kΩ', 310, 220, { couleur: 'blanc', taille: 15, align: 'center' });
-    return;
-  }
-  if (b === 'RL') { c.ligne(XD, YH, XD, 92, { largeur: 2 }); c.rect(XD - 8, 92, 16, 48, { arrondi: 2, largeur: 2 }); c.texte('R = 10 Ω', 310, 146, { couleur: 'blanc', taille: 15, align: 'center' }); }
-  else { c.ligne(XD, YH, XD, 140, { largeur: 2 }); c.texte('R + r ≈ 0 (LC idéal)', 298, 100, { couleur: 'blanc', taille: 14, align: 'center', max: 118 }); }
-  symboleBobineV(c, XD, 140, YB, { hauteur: 76 });
-  c.texte(b === 'L' ? 'L = 0,1 H ; r ≈ 0' : 'L = 0,1 H ; r = 10 Ω', 300, 264, { couleur: 'vert', taille: 14, align: 'center', max: 112 });
+  const xr = BX + 282 * BK, yr = BY + 50 * BK;
+  if (b === 'RC') { c.texte('R = 1 kΩ', xr, yr, { couleur: 'blanc', taille: 15, align: 'center' }); return; }
+  if (b === 'RL') c.texte('R = 10 Ω', xr, yr, { couleur: 'blanc', taille: 15, align: 'center' });
+  else c.texte('pas de résistor : R + r ≈ 0 (LC idéal)', BX + 260 * BK, BY + 300 * BK, { couleur: 'blanc', taille: 15, align: 'center', max: 300 });
+  c.texte(b === 'L' ? 'L = 0,1 H ; r ≈ 0' : 'L = 0,1 H ; r = 10 Ω', BX + 354 * BK, BY + (b === 'L' ? 120 : 240) * BK, { couleur: 'violet', taille: 14, align: 'center', max: 150 });
 }
 /** Flèches de la maille 2 (convention récepteur) ; l’épaisseur de i suit |i|. */
 function fleches(c, v, epais = 0) {
-  c.fleche(336, YH, 296, YH, { couleur: 'vert', largeur: 2 + 3.4 * epais, tete: 10 }); c.texte('i', 316, YH - 9, { couleur: 'vert', taille: 18, align: 'center' });
-  c.fleche(160, 202, 160, 142, { couleur: 'rouge', largeur: 1.9, tete: 9 }); c.texte('u_C', 152, 180, { couleur: 'rouge', taille: 17, align: 'right' });
-  if (v !== 'echange') { c.fleche(392, 96, 392, 136, { couleur: 'blanc', largeur: 1.8, tete: 9 }); c.texte('u_R', 398, 122, { couleur: 'blanc', taille: 16 }); }
-  c.fleche(392, 192, 392, 248, { couleur: 'blanc', largeur: 1.8, tete: 9 }); c.texte('u_b', 398, 226, { couleur: 'blanc', taille: 16 });
+  const xi = BX + 436 * BK, yi = BY + 150 * BK;
+  c.fleche(xi, yi + 22, xi, yi - 22, { couleur: 'vert', largeur: 2 + 3.4 * epais, tete: 10 }); c.texte('i', xi + 9, yi + 5, { couleur: 'vert', taille: 18 });
+  const xc = CAPB[0] + CAPB[2] + 24;
+  c.fleche(xc, CAPB[1] + CAPB[3] + 10, xc, CAPB[1] + 14, { couleur: 'rouge', largeur: 1.9, tete: 9 }); c.texte('u_C', xc + 7, CAPB[1] + CAPB[3] - 10, { couleur: 'rouge', taille: 17 });
+  if (v !== 'echange') { const y = BY + 92 * BK; c.fleche(BX + 252 * BK, y, BX + 312 * BK, y, { couleur: 'vert', largeur: 1.8, tete: 9 }); c.texte('u_R', BX + 322 * BK, y + 6, { couleur: 'vert', taille: 16 }); }
+  const yb = BY + 146 * BK; c.fleche(BX + 400 * BK, yb, BX + 310 * BK, yb, { couleur: 'violet', largeur: 1.8, tete: 9 }); c.texte('u_b', BX + 296 * BK, yb + 6, { couleur: 'violet', taille: 16, align: 'right' });
 }
 function filsOscillo(c, v) {
-  c.trait([[XC, 136], [112, 136], [112, 40], [424, 40], [424, V1[1]], [V1[0] - 7, V1[1]]], { largeur: 1.8 }); c.point(XC, 136, 3.4);
-  if (v === 'echange') c.trait([[XD, YB], [424, YB], [424, MSe[1]], [MSe[0] - 7, MSe[1]]], { largeur: 1.8 });
-  else c.ligne(XD, YB, MS[0] - 7, MS[1], { largeur: 1.8 });
-  c.point(XD, YB, 3.4);
-  c.texte('voie 1', 398, 62, { couleur: 'blanc', taille: 14, align: 'center' });
-  if (v === 'echange') c.texte('masse', 418, MSe[1] - 6, { couleur: 'blanc', taille: 14, align: 'right' });
-  else c.texte('masse', 400, YB - 8, { couleur: 'blanc', taille: 14, align: 'center' });
+  const cas = v === 'echange' ? CASe : CAS, bw = Math.max(46, cas.w * .2), px = cas.x + cas.w - bw / 2;
+  if (v !== 'echange') c.texte('voie 1', px - bw * .24, cas.y + cas.h * .66 - 22, { couleur: 'blanc', taille: 15, align: 'center' });
 }
-/** Écran : coordonnées (t en s du vrai circuit, u en V). */
-const ecr = () => (MO.S.vue === 'echange' ? ECRe : ECR);
-const parDiv = () => (MO.S.vue === 'echange' ? 1e-3 : 2e-3);   // s par carreau
-const SX = t => ecr().x + t / (10 * parDiv()) * ecr().w;
-const SY = u => ecr().y + ecr().h / 2 - u / 8 * (ecr().h / 2);   // 2 V par carreau, 4 carreaux de chaque côté
 function sensibilites(c) {
-  const v = MO.S.vue, e = ecr(), y = v === 'echange' ? CASe.y + CASe.h - 8 : CAS.y + CAS.h - 10;
-  c.texte(`voie 1 : u_C ; 2 V/div ; ${v === 'echange' ? 1 : 2} ms/div`, e.x + e.w / 2, y, { couleur: 'faible', taille: 14, align: 'center', max: e.w });
+  const v = MO.S.vue, e = ecr();
+  c.texte(`voie 1 : u_C ; 2 V/div ; ${v === 'echange' ? 1 : 2} ms/div`, e.x + e.w / 2 + 30, 30, { couleur: 'faible', taille: 14, align: 'center', max: 300 });
 }
-/** Signes des armatures : « + » sur A et « − » sur B si u_C > 0, l’inverse si u_C < 0 (autant de signes que |u_C| est grand). */
-const POS_SIGNES = [[], [188], [188, 212], [184, 194, 212], [184, 194, 207, 217]];
+/** Signes des armatures, à côté des pattes du condensateur : « + » du côté de A et « − » du côté de B si u_C > 0, l’inverse si u_C < 0. */
 function signes(c, u) {
   const n = Math.round(Math.min(4, Math.abs(u) / 1.4)); if (!n) return;
   const haut = u > 0 ? '+' : '−', bas = u > 0 ? '−' : '+';
   c.direct(() => {
-    for (const x of POS_SIGNES[n]) {
-      c.texte(haut, x, YA - 5, { couleur: 'rouge', taille: 16, align: 'center' });
-      c.texte(bas, x, YBp + 16, { couleur: 'rouge', taille: 16, align: 'center' });
+    for (let k = 0; k < n; k++) {
+      c.texte(haut, CAPB[0] - 9, CAPB[1] + 8 + k * 13, { couleur: 'rouge', taille: 16, align: 'center' });
+      c.texte(bas, CAPB[0] + CAPB[2] + 9, CAPB[1] + 8 + k * 13, { couleur: 'rouge', taille: 16, align: 'center' });
     }
   });
+}
+function electrons() {}
+
+function reperes(c, M) {
+  const v = M.S.vue, e = ecr(), st = etat(), b = GEO && GEO.boites;
+  if (!b) return;
+  if (v !== 'echange') c.repere('generateur', ...b.generateur, 'le générateur : E = 6 V');
+  else c.repere('generateur', BX, BY + 80, 70, 120, 'pas de générateur dans cette maille (K en 2)');
+  c.repere('interrupteur', ...b.K, `l’interrupteur K, en position ${positionK()}${v === 'echange' ? '' : ' (poignée : clic pour basculer)'}`);
+  c.repere('position_1', ...b.position_1, 'position 1 : le générateur charge le condensateur');
+  c.repere('position_2', ...b.position_2, 'position 2 : le condensateur se décharge dans R et la bobine');
+  c.repere('condensateur', ...b.condensateur, 'le condensateur C = 4 µF (armatures A et B)');
+  c.repere('armature_A', ...b.armature_A, `l’armature A (${st.u > .3 ? 'chargée +' : st.u < -.3 ? 'chargée −' : 'sans signe'})`);
+  c.repere('armature_B', ...b.armature_B, `l’armature B (${st.u > .3 ? 'chargée −' : st.u < -.3 ? 'chargée +' : 'sans signe'})`);
+  if (b.bobine) c.repere('bobine', ...b.bobine, `la bobine (L = 0,1 H ; r = ${v === 'echange' ? '≈ 0' : '10 Ω'})`);
+  else c.repere('bobine', BX + 294 * BK, BY + 150 * BK, 120 * BK, 70 * BK, 'la place de la bobine (pas encore branchée)');
+  if (v === 'echange') c.repere('resistance', BX + 230 * BK, BY + 40 * BK, 140 * BK, 40 * BK, 'pas de résistor : R + r ≈ 0 (LC idéal)');
+  else c.repere('resistance', ...b.resistor, v === 'bascule' && brancheRC() ? 'le résistor de 1 kΩ, seul dans la maille 2 (rappel)' : 'le résistor R = 10 Ω');
+  const xi = BX + 436 * BK, yi = BY + 150 * BK;
+  c.repere('fleche_i', xi - 12, yi - 26, 34, 52, 'la flèche du courant i (orienté vers l’armature A)');
+  const xc = CAPB[0] + CAPB[2] + 24;
+  c.repere('fleche_uC', xc - 10, CAPB[1] + 8, 44, CAPB[3] + 8, 'la flèche u_C, vers l’armature A (convention récepteur)');
+  if (v !== 'echange') c.repere('fleche_uR', BX + 246 * BK, BY + 82 * BK, 100 * BK, 22, 'la flèche u_R, opposée à i (convention récepteur)');
+  else c.repere('fleche_uR', BX + 246 * BK, BY + 82 * BK, 100 * BK, 22, 'pas de flèche u_R ici : pas de résistor, u_R = 0 (LC idéal)');
+  c.repere('fleche_ub', BX + 290 * BK, BY + 134 * BK, 116 * BK, 22, 'la flèche u_b, opposée à i (convention récepteur)');
+  const cas = v === 'echange' ? CASe : CAS, bw = Math.max(46, cas.w * .2), px = cas.x + cas.w - bw / 2;
+  c.repere('oscilloscope', cas.x, cas.y, cas.w, cas.h, 'l’oscilloscope : voie 1 aux bornes du condensateur');
+  c.repere('voie_1', px - bw * .24 - 24, cas.y + cas.h * .66 - 36, 48, 50, 'la voie 1 (Y1), reliée à l’armature A : elle montre u_C');
+  c.repere('masse', px - 18, cas.y + cas.h * .86 - 22, 36, 34, 'la masse, reliée à l’armature B');
+  c.repere('ecran', e.x, e.y, e.w, e.h, 'l’écran de l’oscilloscope : u_C(t) en rouge');
+  c.repere('courbe', e.x, e.y, e.w, e.h, v === 'bascule' ? (brancheRC() ? 'la courbe u_C(t) de la décharge dans R (rappel)' : 'la courbe u_C(t) : elle oscille') : v === 'echange' ? 'la courbe u_C(t) (LC idéal)' : 'la trace de u_C sur l’écran');
+  const P = (positionK() === 1 || (v === 'montage' && positionK() !== 2)) && GEO.boucle1 ? GEO.boucle1 : GEO.boucle2, xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  c.repere('electrons', Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12, 'les électrons (sphères bleues) dans les câbles');
+  if (v === 'bascule') c.repere('sommet', SX(TP) - 16, SY(decharge(TP, RTOT).u) - 16, 32, 32, `le sommet suivant : u_C ≈ 4,0 V à t = T ≈ 4 ms${M.vu('retour') ? '' : ' (après le moment « retour »)'}`);
+  else c.repere('sommet', e.x, SY(EG) - 14, 40, 28, 'le sommet de départ : u_C = 6 V');
+  if (v === 'echange') {
+    c.repere('barre_Ee', BAR.xe - 40, BAR.haut - 6, BAR.w + 80, 384 - BAR.haut, 'la barre rouge E_e = ½·C·u_C² (énergie du condensateur)');
+    c.repere('barre_Em', BAR.xm - 30, BAR.haut - 6, BAR.w + 60, 384 - BAR.haut, 'la barre verte E_m = ½·L·i² (énergie de la bobine)');
+    c.repere('formule_total', 440, 388, 266, 24, `E = ½·C·u_C² + ½·L·i² = 72 µJ${M.vu('total') ? '' : ' (au moment « total »)'}`);
+  }
 }
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
@@ -529,7 +505,7 @@ function dessiner(c, M) {
       { nom: 'oscillo', lignes: [['voie 1 aux bornes du condensateur : u_C ; masse en B', 'blanc']], plus: () => { filsOscillo(c, v); sensibilites(c); } },
     ], ZY);
     if (M.commence('charge')) { signes(c, st.u); electrons(c); }
-    if (M.vu('oscillo')) c.direct(() => { c.ligne(ECR.x + 2, SY(st.u), ECR.x + ECR.w - 2, SY(st.u), { couleur: 'rouge', largeur: 2.4 }); c.texte('u_C = 6 V', ECR.x + ECR.w - 8, SY(st.u) - 8, { couleur: 'rouge', taille: 14, align: 'right' }); });
+    if (M.vu('oscillo')) c.direct(() => { c.texte('u_C = 6 V', ECR.x + ECR.w - 8, SY(st.u) - 12, { couleur: 'rouge', taille: 15, align: 'right' }); });
   } else {
     fils(c, v); filsOscillo(c, v); sensibilites(c);
     if (v === 'bascule') c.direct(() => branche(c, brancheRC() ? 'RC' : 'RL'));
@@ -538,21 +514,12 @@ function dessiner(c, M) {
     signes(c, st.u); electrons(c);
     c.direct(() => {
       c.texte('u_C', ecr().x + ecr().w - 8, ecr().y + 18, { couleur: 'rouge', taille: 15, align: 'right' });
-      if (v === 'bascule' && !M.commence('remplacer') && M.commence('rc_decharge')) {
-        const tr = tRC();
-        if (tr > 0) c.courbe(u => [SX(u * tr), SY(EG * Math.exp(-u * tr / TAU))], 80, { couleur: 'rouge', largeur: 2.4 });
-        else c.point(SX(0), SY(EG), 4, 'rouge');
-      } else if (oscille()) {
-        const to = tOsc(), Rt = v === 'echange' ? 0 : RTOT;
-        if (to > 0) c.courbe(u => [SX(u * to), SY(decharge(u * to, Rt).u)], Math.max(20, Math.round(to * 1e5)), { couleur: 'rouge', largeur: 2.4 });
-        else c.point(SX(0), SY(EG), 4, 'rouge');
-      }
       if (v === 'echange') {
-        c.texte(`u_C = ${fs(st.u)} V`, 573, 256, { couleur: 'rouge', taille: 15, align: 'center' });
-        c.texte(`i = ${fs(st.i * 1000)} mA`, 573, 332, { couleur: 'vert', taille: 15, align: 'center' });
+        c.texte(`u_C = ${fs(st.u)} V`, 573, 274, { couleur: 'rouge', taille: 15, align: 'center' });
+        c.texte(`i = ${fs(st.i * 1000)} mA`, 573, 346, { couleur: 'vert', taille: 15, align: 'center' });
       } else {
-        c.texte(`u_C = ${fs(st.u)} V`, ECR.x + 4, ECR.y + ECR.h + 22, { couleur: 'rouge', taille: 14 });
-        c.texte(`i = ${fs(st.i * 1000)} mA`, ECR.x + ECR.w - 4, ECR.y + ECR.h + 22, { couleur: 'vert', taille: 14, align: 'right' });
+        c.texte(`u_C = ${fs(st.u)} V`, ECR.x + 8, ECR.y + ECR.h - 10, { couleur: 'rouge', taille: 15 });
+        c.texte(`i = ${fs(st.i * 1000)} mA`, ECR.x + ECR.w - 8, ECR.y + ECR.h - 10, { couleur: 'vert', taille: 15, align: 'right' });
       }
     });
     if (v === 'bascule') {
@@ -563,7 +530,7 @@ function dessiner(c, M) {
         { nom: 'descente', lignes: [['u_C descend de 6 V vers 0…', 'rouge']] },
         { nom: 'u_nulle_i_max', lignes: [['u_C = 0 ; i maximal : les électrons vont au plus vite', 'vert']] },
         { nom: 'recharge_inverse', lignes: [['« − » sur A, « + » sur B : u_C < 0 jusqu’au creux ≈ −4,9 V', 'rouge'], ['la bobine garde le courant', 'vert']],
-          plus: () => c.texte('≈ −4,9 V', SX(TP / 2), SY(decharge(TP / 2, RTOT).u) + 20, { couleur: 'rouge', taille: 14, align: 'center' }) },
+          plus: () => c.texte('≈ −4,9 V', SX(TP / 2) + 12, SY(decharge(TP / 2, RTOT).u) + 8, { couleur: 'rouge', taille: 15 }) },
         { nom: 'retour', lignes: [['le courant change de sens : u_C remonte vers ≈ 4,0 V', 'rouge']],
           plus: () => c.texte('≈ 4,0 V', SX(TP) + 10, SY(decharge(TP, RTOT).u) - 8, { couleur: 'rouge', taille: 14 }) },
         { nom: 'periode', lignes: [['oscillations électriques libres', 'blanc'], ['T ≈ 4 ms : durée entre deux sommets successifs', 'blanc']],
@@ -605,57 +572,21 @@ function barres(c, M, st) {
       const g = ctx.createLinearGradient(x, 0, x + BAR.w, 0); g.addColorStop(0, c2); g.addColorStop(.45, c1); g.addColorStop(1, c2);
       ctx.save(); ctx.globalAlpha = .85; ctx.fillStyle = g; ctx.fillRect(x + 3, Y(e), BAR.w - 6, BAR.bas - Y(e) - 1); ctx.restore();
     }
-    c.texte(`E_e = ${fr(ee, 0)} µJ`, 573, 280, { couleur: 'rouge', taille: 15, align: 'center' });
-    c.texte(`E_m = ${fr(em, 0)} µJ`, 573, 306, { couleur: 'vert', taille: 15, align: 'center' });
+    c.texte(`E_e = ${fr(ee, 0)} µJ`, 573, 298, { couleur: 'rouge', taille: 15, align: 'center' });
+    c.texte(`E_m = ${fr(em, 0)} µJ`, 573, 322, { couleur: 'vert', taille: 15, align: 'center' });
   });
 }
-function reperes(c, M) {
-  const v = M.S.vue, e = ecr(), st = etat(), ici = w => (v === w ? '' : ` (vue « ${w} »)`);
-  if (v !== 'echange') c.repere('generateur', GEN.x - 4, GEN.y - 6, 116, GEN.h + 12, 'le générateur : E = 6 V');
-  else c.repere('generateur', 14, 120, 60, 120, 'pas de générateur dans cette maille (K en 2)');
-  c.repere('interrupteur', C1[0] - 16, 50, C2[0] - C1[0] + 32, 72, `l’interrupteur K, en position ${positionK()}${v === 'echange' ? '' : ' (poignée : clic pour basculer)'}`);
-  c.repere('position_1', C1[0] - 16, C1[1] - 26, 32, 36, 'position 1 : le générateur charge le condensateur');
-  c.repere('position_2', C2[0] - 16, C2[1] - 26, 32, 36, 'position 2 : le condensateur se décharge dans R et la bobine');
-  c.repere('condensateur', 166, YA - 24, 100, 64, 'le condensateur C = 4 µF : son symbole (armatures A et B) et le vrai, bleu');
-  c.repere('armature_A', 176, YA - 22, 64, 22, `l’armature A (${st.u > .3 ? 'chargée +' : st.u < -.3 ? 'chargée −' : 'sans signe'})`);
-  c.repere('armature_B', 176, YBp, 64, 22, `l’armature B (${st.u > .3 ? 'chargée −' : st.u < -.3 ? 'chargée +' : 'sans signe'})`);
-  c.repere('bobine', BOB.x - 6, 176, XD + 22 - BOB.x, 98, `la bobine (L = 0,1 H ; r = ${v === 'echange' ? '≈ 0' : '10 Ω'}) : la vraie et son symbole`);
-  if (v === 'echange') c.repere('resistance', 238, 84, 124, 24, 'pas de résistor : R + r ≈ 0 (LC idéal)');
-  else if (v === 'bascule' && brancheRC()) c.repere('resistance', RES1K.x - 4, 146, XD + 12 - RES1K.x, 88, 'le résistor de 1 kΩ, seul dans la maille 2 (rappel)');
-  else c.repere('resistance', RESP.x - 4, 88, XD + 12 - RESP.x, 64, 'le résistor R = 10 Ω');
-  c.repere('fleche_i', 290, YH - 28, 52, 38, 'la flèche du courant i (orienté vers l’armature A)');
-  c.repere('fleche_uC', 120, 138, 46, 68, 'la flèche u_C, vers l’armature A (convention récepteur)');
-  if (v !== 'echange') c.repere('fleche_uR', 384, 92, 40, 48, 'la flèche u_R, opposée à i (convention récepteur)');
-  else c.repere('fleche_uR', 384, 92, 40, 48, 'pas de flèche u_R ici : pas de résistor, u_R = 0 (LC idéal)');
-  c.repere('fleche_ub', 384, 188, 40, 64, 'la flèche u_b, opposée à i (convention récepteur)');
-  const cas = v === 'echange' ? CASe : CAS;
-  c.repere('oscilloscope', cas.x, cas.y, cas.w, cas.h, 'l’oscilloscope : voie 1 aux bornes du condensateur');
-  c.repere('voie_1', 372, 46, 80, 40, 'la voie 1, branchée sur l’armature A : elle montre u_C');
-  c.repere('masse', v === 'echange' ? 376 : 372, v === 'echange' ? MSe[1] - 22 : YB - 24, v === 'echange' ? 76 : 80, 34, 'la masse, du côté de l’armature B');
-  c.repere('ecran', e.x, e.y, e.w, e.h, 'l’écran de l’oscilloscope : u_C(t) en rouge');
-  c.repere('courbe', e.x, e.y, e.w, e.h, v === 'bascule' ? (brancheRC() ? 'la courbe u_C(t) de la décharge dans R (rappel)' : 'la courbe u_C(t) : elle oscille') : v === 'echange' ? 'la courbe u_C(t) (LC idéal)' : 'la trace de u_C sur l’écran');
-  const P = positionK() === 1 || (v === 'montage' && positionK() !== 2) ? P1.concat(P1b) : P2, xs = P.map(p => p[0]), ys = P.map(p => p[1]);
-  c.repere('electrons', Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12, 'les électrons (sphères bleues) dans les fils');
-  if (v === 'bascule') c.repere('sommet', SX(TP) - 16, SY(decharge(TP, RTOT).u) - 16, 32, 32, `le sommet suivant : u_C ≈ 4,0 V à t = T ≈ 4 ms${M.vu('retour') ? '' : ' (après le moment « retour »)'}`);
-  else c.repere('sommet', e.x, SY(EG) - 14, 40, 28, 'le sommet de départ : u_C = 6 V');
-  if (v === 'echange') {
-    c.repere('barre_Ee', BAR.xe - 40, BAR.haut - 6, BAR.w + 80, 384 - BAR.haut, 'la barre rouge E_e = ½·C·u_C² (énergie du condensateur)');
-    c.repere('barre_Em', BAR.xm - 30, BAR.haut - 6, BAR.w + 60, 384 - BAR.haut, 'la barre verte E_m = ½·L·i² (énergie de la bobine)');
-    c.repere('formule_total', 440, 388, 266, 24, `E = ½·C·u_C² + ½·L·i² = 72 µJ${M.vu('total') ? '' : ' (au moment « total »)'}`);
-  }
-}
-
 /* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
   const v = M.S.vue, st = etat(), K = positionK();
   const m = [`Vue « ${v} » (${TITRES[v]}), ${M.etat()}.`];
-  if (v === 'echange') m.push('Maille de décharge (K en 2, sans générateur) : condensateur C = 4 µF chargé sous 6 V, bobine L = 0,1 H, pertes négligées (R + r ≈ 0, LC idéal). Petit oscilloscope en haut à droite (voie 1 : u_C ; 2 V/div ; 1 ms/div), deux barres verticales dessous : E_e rouge et E_m verte (0 à 80 µJ, trait pointillé à 72 µJ).');
-  else m.push(`Montage : générateur E = 6 V (boîtier peint) ; interrupteur K ${K === 'ouvert' ? 'ouvert' : 'en position ' + K} (1 : le générateur charge le condensateur ; 2 : le condensateur se décharge dans la branche de droite) ; condensateur C = 4 µF (symbole à la craie, armatures A en haut et B en bas, et condensateur chimique bleu peint) ; branche de droite : ${v === 'bascule' && brancheRC() ? 'un seul résistor de 1 kΩ (rappel du RC)' : 'résistor R = 10 Ω et bobine L = 0,1 H, r = 10 Ω (peints à côté de leurs symboles), R + r = 20 Ω'} ; à droite l’oscilloscope (voie 1 : u_C ; 2 V/div ; 2 ms/div).`);
+  if (v === 'echange') m.push('Maille de décharge (K en 2, sans générateur) : condensateur C = 4 µF chargé sous 6 V, bobine L = 0,1 H, pertes négligées (R + r ≈ 0, LC idéal). Oscilloscope en haut à droite (voie 1 : u_C ; 2 V/div ; 1 ms/div), le montage réel à gauche (condensateur et bobine reliés par K), deux barres verticales dessous : E_e rouge et E_m verte (0 à 80 µJ, trait pointillé à 72 µJ).');
+  else m.push(`Montage réel sur la paillasse (câbles à fiches de borne à borne) : générateur E = 6 V ; inverseur K ${K === 'ouvert' ? 'au milieu' : 'en position ' + K} (1 : le générateur charge le condensateur ; 2 : le condensateur se décharge dans la branche de droite) ; condensateur chimique C = 4 µF (patte A du côté +, patte B du côté −) ; branche de droite : ${v === 'bascule' && brancheRC() ? 'un seul résistor de 1 kΩ (rappel du RC)' : 'résistor R = 10 Ω puis bobine L = 0,1 H, r = 10 Ω, R + r = 20 Ω'} ; à droite l’oscilloscope (voie 1 : u_C ; 2 V/div ; 2 ms/div), sa trace se dessine avec le spot.`);
   if (v === 'montage') {
     if (!M.vu('montage')) m.push('Le circuit se dessine.');
     if (M.commence('charge')) m.push(`u_C = ${fr(st.u, 1)} V ; ${st.u > .3 ? `« + » sur A, « − » sur B ; ` : ''}électrons (sphères bleues) ${st.u < 5.9 ? 'qui quittent A vers le générateur et arrivent sur B' : 'immobiles : condensateur chargé'}.`);
     if (M.vu('fleches')) m.push('Flèches dans la maille 2 : i (verte, sur le fil du haut, vers K puis l’armature A), u_C (rouge, vers A), u_R et u_b (blanches, opposées à i).');
-    if (M.vu('oscillo')) m.push('Oscilloscope branché : voie 1 sur A, masse sur B ; l’écran montre une ligne rouge horizontale à u_C = 6 V.');
+    if (M.vu('oscillo')) m.push('Oscilloscope branché par ses câbles : voie 1 sur A, masse sur B ; l’écran montre une ligne rouge horizontale à u_C = 6 V.');
   } else {
     const to = tOsc();
     m.push(`Instant du vrai circuit : ${v === 'bascule' && !oscille() ? (M.commence('rc_decharge') && !M.commence('remplacer') ? `t = ${ms(tRC())} ms de la décharge RC` : 'avant la bascule') : `t = ${ms(to)} ms après la bascule`} (au ralenti : 1 ms dure ${fx(RAL, 2)} s). u_C = ${fs(st.u, 2)} V ; i = ${fs(st.i * 1000)} mA (flèche i ${Math.abs(st.i) > .03 ? 'très épaisse' : Math.abs(st.i) > .01 ? 'épaisse' : 'fine'}) ; armatures : ${st.u > .3 ? '« + » sur A, « − » sur B' : st.u < -.3 ? '« − » sur A, « + » sur B' : 'sans signe'} ; K en position ${K}${v === 'echange' ? '' : ''}.`);
@@ -718,7 +649,7 @@ const MOT = Moteur({
 });
 MOT.lancer();
 window.Tableau.glisser(MOT.scene.craie.canvas, {
-  toucher: (px, py) => { const [x, y] = versMontage(...MOT.scene.local(px, py)); return MOT.S.vue !== 'echange' && x > C1[0] - 20 && x < C2[0] + 20 && y > 44 && y < 132 ? 'K' : null; },
+  toucher: (px, py) => { const [x, y] = versMontage(...MOT.scene.local(px, py)), b = GEO && GEO.boites.K; return MOT.S.vue !== 'echange' && b && x > b[0] - 10 && x < b[0] + b[2] + 10 && y > b[1] - 10 && y < b[1] + b[3] + 10 ? 'K' : null; },
   bouger: () => {},
   lacher: () => { MOT.setParameters({ K: positionK() === 1 ? 2 : 1 }); },
 });

@@ -215,6 +215,43 @@
       const f = Z.fig, w = f.x1 - f.x0, h = f.y1 - f.y0;
       const x0 = f.x0 + w * .16, x1 = f.x0 + w * .78, y0 = f.y0 + h * .18, y1 = f.y0 + h * .82, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
       const gauche = ci.gauche || 'generateur', droite = ci.droite || 'C';
+      const RL = window.Lexique && window.Lexique.reel;
+      if (RL && gauche === 'generateur' && droite === 'C') {
+        // Décembre 2026 (plus de réalisme) : le vrai banc du kit (générateur, interrupteur K, résistor, condensateur, câbles)
+        // quand la page charge instruments-reels.js ; mêmes repères, mêmes flèches. Le courant circule (grains verts).
+        const tt = performance.now() / 1000, mt = String(ci.affiche || 'E').match(/^([\d,.]+)\s*(\S*)$/);
+        c.direct(() => {
+          const ctx = c.ctx;
+          const g = RL.generateur(ctx, x0 - 34, ym - 46, 68, 92, mt ? { tension: mt[1], unite: mt[2] || 'V' } : { tension: 'E' });
+          const kx = x0 + (xm - x0) * .22, k = ci.K ? RL.interrupteur(ctx, kx, y0, (xm - x0) * .42, { ferme: 1 }) : null;
+          const rr = ci.R ? RL.resistor(ctx, xm - 34 + (x1 - xm) * .2, y0 - 9, 68, 18, 1000) : null;
+          const cd = RL.condensateur(ctx, x1, ym - 40, 40, 70);
+          const xd = x1 - 12, yp = cd.plus[1] + 10, xg = x0 - 52, yg = g.plus[1] + 20;
+          const aller = [g.plus, [g.plus[0], yg], [xg, yg], [xg, y0]];
+          if (k) aller.push(k.a, k.b); if (rr) aller.push(rr.a, rr.b);
+          aller.push([xd, y0], [xd, yp], [cd.plus[0], yp], cd.plus);
+          const bas = [cd.moins, [cd.moins[0], y1], [g.moins[0], y1], g.moins];
+          RL.cable(ctx, [g.plus, [g.plus[0], yg], [xg, yg], [xg, y0], k ? k.a : (rr ? rr.a : [xd, y0])], { couleur: 'rouge' });
+          if (k && rr) RL.cable(ctx, [k.b, rr.a], { couleur: 'rouge' });
+          RL.cable(ctx, [rr ? rr.b : (k ? k.b : [xd, y0]), [xd, y0], [xd, yp], [cd.plus[0], yp], cd.plus], { couleur: 'rouge' });
+          RL.cable(ctx, bas, { couleur: 'noir' });
+          const pts = aller;
+          RL.courant(ctx, [...pts, ...bas], tt, { i: .55 });
+        });
+        c.texte(ci.nomGauche || 'E', x0 - 60, ym + 6, { couleur: 'blanc', taille: 19, align: 'right' });
+        if (ci.K) c.texte('K', x0 + (xm - x0) * .43, y0 - 26, { couleur: 'blanc', taille: 17, align: 'center' });
+        if (ci.R) c.texte('R', xm + (x1 - xm) * .2, y0 - 22, { couleur: 'orange', taille: 19, align: 'center' });
+        c.texte(ci.nomDroite || 'C', x1 + 52, ym - 4, { couleur: 'cyan', taille: 19 });
+        c.repere('circuit', x0 - 40, y0 - 30, x1 - x0 + 110, y1 - y0 + 60, 'le circuit du sujet');
+        if (fleches) {
+          c.fleche(x0 + 14, y0 - 16, x0 + 44, y0 - 16, { couleur: 'vert', largeur: 2.4 }); c.texte('i', x0 + 30, y0 - 26, { couleur: 'vert', taille: 19, align: 'center' });
+          c.repere('fleche_i', x0, y0 - 36, 60, 34, 'le sens du courant i');
+          if (ci.R) { const xr = xm + (x1 - xm) * .2; c.fleche(xr + 40, y0 + 24, xr - 40, y0 + 24, { couleur: 'orange', largeur: 2 }); c.texte('u_R', xr, y0 + 48, { couleur: 'orange', taille: 18, align: 'center' }); c.repere('fleche_uR', xr - 44, y0 + 14, 88, 42, 'la tension u_R'); }
+          c.fleche(x1 - 36, y1 - 26, x1 - 36, y0 + 30, { couleur: 'cyan', largeur: 2 }); c.texte('u_C', x1 - 44, ym + 6, { couleur: 'cyan', taille: 18, align: 'right' });
+          c.repere('fleche_uC', x1 - 90, y0 + 26, 64, y1 - y0 - 50, 'la tension u_C');
+        }
+        return;
+      }
       c.direct(() => {
         const ctx = c.ctx;
         if (gauche === 'generateur') Peint.generateur(ctx, x0 - 26, ym - 38, 52, 76, ci.affiche || 'E');

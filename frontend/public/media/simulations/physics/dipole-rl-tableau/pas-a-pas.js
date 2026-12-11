@@ -210,11 +210,51 @@
       }
     }
 
-    /* ── Le circuit du sujet, peint, avec les flèches de la convention récepteur ── */
+    /* ── Le circuit du sujet, avec les flèches de la convention récepteur ──
+     * Décembre 2026 (« plus de réalisme », cours RL) : quand le kit commun Lexique.reel est chargé et que le dipôle de droite
+     * est la bobine, le circuit est le montage réel — générateur, interrupteur K, résistor, bobine, câbles borne à borne ;
+     * K se ferme quand on lit « On ferme K à t = 0 » (vue « sujet », moment `donnees`) et le courant circule en grains.
+     * Mêmes places (x0, x1, y0, y1) : les flèches de i, u_R et u_b restent où elles étaient. Sinon : l'ancien dessin peint. */
+    const KIT = window.Lexique && window.Lexique.reel;
+    function fermeK() {
+      if (!SUJET) return 1;
+      return atteint('donnees') ? Math.min(1, Math.max(0, (maintenant() - S.t0.donnees) / .8)) : 0;
+    }
+    function montageReel(c, x0, x1, y0, y1, ym, ci) {
+      const xm = (x0 + x1) / 2, kx = x0 + (xm - x0) * .5, kw = Math.max(40, (xm - x0) * .3), xr = xm + (x1 - xm) * .2;
+      const bw = Math.min(96, (y1 - y0) * .62), bh = 26, j = Math.max(6, .2 * bh), f = fermeK();
+      const gw = 62, gh = 74, gx = x0 - gw / 2, gy = ym - gh * .72;
+      const cx = x1 + bh / 2 + 14;   // le centre de la bobine debout
+      c.direct(() => {
+        const ctx = c.ctx;
+        const g = KIT.generateur(ctx, gx, gy, gw, gh, { tension: String(ci.affiche || 'E').replace(/V$/, ''), unite: 'V' });
+        const k = KIT.interrupteur(ctx, kx, y0, kw, { ferme: f });
+        const r = KIT.resistor(ctx, xr - 30, y0 - 9, 60, 18, 500);
+        // la bobine debout à droite, ses deux bornes posées sur le fil x = x1
+        ctx.save(); ctx.translate(cx, ym); ctx.rotate(Math.PI / 2);
+        try { KIT.bobine(ctx, -bw / 2, -bh / 2, bw, bh); } finally { ctx.restore(); }
+        const bA = [x1, ym - bw / 2 + j / 2], bB = [x1, ym + bw / 2 - j / 2];
+        const fil = {
+          plus: [g.plus, [g.plus[0], gy + gh + 12], [x0 - gw / 2 - 12, gy + gh + 12], [x0 - gw / 2 - 12, y0], k.a],
+          kr: [k.b, r.a], rb: [r.b, [x1, y0], bA], bas: [bB, [x1, y1], [g.moins[0], y1], g.moins],
+        };
+        KIT.cable(ctx, fil.plus, { couleur: 'rouge' }); KIT.cable(ctx, fil.kr, { couleur: 'rouge', fiches: false });
+        KIT.cable(ctx, fil.rb, { couleur: 'rouge' }); KIT.cable(ctx, fil.bas, { couleur: 'noir' });
+        if (f >= 1) for (const q of [fil.plus, fil.kr, fil.rb, fil.bas]) KIT.courant(ctx, q, performance.now() / 3000, { i: 1 });
+      });
+      return { nomE: [gx - 20, gy + gh * .45], K: [kx + kw / 2, y0 - 34], nomD: [cx + bh / 2 + 22, ym + 6] };
+    }
     function dessinerCircuit(c, Z, ci, fleches) {
       const f = Z.fig, w = f.x1 - f.x0, h = f.y1 - f.y0;
       const x0 = f.x0 + w * .16, x1 = f.x0 + w * .78, y0 = f.y0 + h * .18, y1 = f.y0 + h * .82, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
       const gauche = ci.gauche || 'generateur', droite = ci.droite || 'C';
+      if (KIT && gauche === 'generateur' && droite !== 'C') {
+        const p = montageReel(c, x0, x1, y0, y1, ym, ci);
+        c.texte(ci.nomGauche || 'E', p.nomE[0], p.nomE[1], { couleur: 'blanc', taille: 19, align: 'right' });
+        if (ci.K) c.texte('K', p.K[0], p.K[1], { couleur: 'blanc', taille: 17, align: 'center' });
+        if (ci.R) c.texte('R', xm + (x1 - xm) * .2, y0 - 20, { couleur: 'orange', taille: 19, align: 'center' });
+        c.texte(ci.nomDroite || '(L, r)', p.nomD[0], p.nomD[1], { couleur: 'orange', taille: 19 });
+      } else {
       c.direct(() => {
         const ctx = c.ctx;
         if (gauche === 'generateur') Peint.generateur(ctx, x0 - 26, ym - 38, 52, 76, ci.affiche || 'E');
@@ -236,6 +276,7 @@
       if (ci.K) c.texte('K', x0 + (xm - x0) * .45, y0 - 14, { couleur: 'blanc', taille: 17, align: 'center' });
       if (ci.R) c.texte('R', xm + (x1 - xm) * .2, y0 - 20, { couleur: 'orange', taille: 19, align: 'center' });
       c.texte(ci.nomDroite || (droite === 'C' ? 'C' : '(L, r)'), x1 + (droite === 'C' ? 78 : 30), ym + 6, { couleur: droite === 'C' ? 'cyan' : 'orange', taille: 19 });
+      }
       c.repere('circuit', x0 - 40, y0 - 30, x1 - x0 + 110, y1 - y0 + 60, 'le circuit du sujet');
       if (fleches) {
         // i dans le sens de la maille (haut, vers la droite) ; chaque tension en convention récepteur : flèche opposée à i.

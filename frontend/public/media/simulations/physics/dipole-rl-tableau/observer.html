@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rl.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, le circuit E, K, R et la bobine dessiné à la craie avec les valeurs de L et de R ; à droite, la courbe i(t) de l’établissement du courant tracée en vert ; la courbe précédente reste en pointillés pour comparer"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, le montage réel : générateur E, interrupteur K, résistor R, ampèremètre et bobine reliés par des câbles, le courant qui circule et l’ampèremètre qui affiche i ; les valeurs de L et de R ; à droite, la courbe i(t) de l’établissement du courant tracée en vert ; la courbe précédente reste en pointillés pour comparer"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Fermer K</button>
     <span id="reglage" data-professor-control="set_parameters"></span>
@@ -12,6 +12,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script src="/media/simulations/physics/dipole-rc-tableau/zones.js"></script>
@@ -39,70 +40,45 @@ const tauDe = p => p.L / (p.R + r) * 1000;                     // ms (calcul int
 const iDe = (t, p) => I0De(p) * (1 - Math.exp(-t / tauDe(p)));
 const S = { t: 0, running: false, pause: false, fait: false, trace: null, fantome: null, jusqua: null, motif: '', emis: 0 };
 
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(ctx, x, y, w, h, affiche) {   // le générateur du lexique, avec ses bornes en haut (+) et en bas (−)
-    const L = window.Lexique.physique; L.generateur(ctx, x, y, w, h, affiche); L.borne(ctx, x + w / 2, y, true); L.borne(ctx, x + w / 2, y + h, false);
-  },
-  resistor(ctx, x, y, w, h) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 3, w, h, h / 2.2); ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f3e1bf'); g.addColorStop(.45, '#d9bf8f'); g.addColorStop(1, '#9c8358');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2.2); ctx.fill();
-    [[.24, '#2e7d32'], [.38, '#111'], [.52, '#111'], [.78, '#c9a227']].forEach(([f, k]) => { ctx.fillStyle = k; ctx.fillRect(x + w * f, y + 1, w * .07, h - 2); });
-    ctx.restore();
-  },
-  /** Bobine : spires de cuivre sur un cylindre gris (noyau), vues de face. */
-  bobine(ctx, x, y, w, h, n) {
-    ctx.save();
-    const g = ctx.createLinearGradient(x, y, x + w, y); g.addColorStop(0, '#3d4247'); g.addColorStop(.5, '#7a8187'); g.addColorStop(1, '#2f3337');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x + w * .18, y - 4, w * .64, h + 8, 4); ctx.fill();
-    for (let k = 0; k < n; k++) {
-      const yy = y + (k + .5) * h / n, gc = ctx.createLinearGradient(x, 0, x + w, 0);
-      gc.addColorStop(0, '#7a3d12'); gc.addColorStop(.35, '#e59a52'); gc.addColorStop(.6, '#c4672a'); gc.addColorStop(1, '#5e2c0b');
-      ctx.strokeStyle = gc; ctx.lineWidth = h / n * .8; ctx.beginPath(); ctx.ellipse(x + w / 2, yy, w / 2, h / n * .42, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.restore();
-  },
-  levier(ctx, px, py, bx, by, qx, qy) {
-    ctx.save(); ctx.lineCap = 'round';
-    Peint.sphere(ctx, qx, qy, 4.2, ['#fff1c9', '#cfa046', '#5e4210']);
-    ctx.strokeStyle = '#4a4f55'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.strokeStyle = '#c8ccd2'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
-    Peint.sphere(ctx, px, py, 4.4, ['#fff1c9', '#cfa046', '#5e4210']);
-    ctx.restore();
-  },
-};
+/* Le montage réel (décembre 2026, « plus de réalisme ») : générateur, interrupteur, résistor, ampèremètre, bobine et
+ * câbles sont ceux du kit commun Lexique.reel (plus de résistor, de bobine ni de levier redessinés ici). */
+const KIT = window.Lexique.reel;
+const GEN = { x: 14, y: 112, w: 64, h: 80 }, BOB = { x: 92, y: 190, w: 74, h: 24 }, AMP = { x: 166, y: 100, w: 58, h: 80 };
+function montage(c, ferme) {
+  const ctx = c.ctx, i = S.trace ? iDe(Math.min(S.t, TMAX), S.trace) : 0;
+  const g = KIT.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, { tension: '6,0' });
+  const k = KIT.interrupteur(ctx, 86, 66, 40, { ferme: ferme ? 1 : 0 });
+  const rr = KIT.resistor(ctx, 148, 57, 40, 18, P.R);
+  const am = KIT.multimetre(ctx, AMP.x, AMP.y, AMP.w, AMP.h, { mode: 'mA', valeur: fx(i, 0) });
+  const j = Math.max(6, BOB.h * .2), ba = [BOB.x + j * .5, BOB.y + BOB.h + 14], bb = [BOB.x + BOB.w - j * .5, BOB.y + BOB.h + 14];
+  const chemins = [[g.plus, [g.plus[0], 200], [7, 200], [7, 66], k.a], [k.b, rr.a], [rr.b, [232, 66], [232, 192], [am.plus[0], 192], am.plus],
+    [am.com, [am.com[0], 244], [bb[0], 244], bb], [ba, [ba[0], 244], [g.moins[0], 244], g.moins]];
+  chemins.forEach((p, n) => KIT.cable(ctx, p, { couleur: n < 3 ? 'rouge' : 'noir', fiches: n !== 1 }));
+  KIT.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h);
+  KIT.multimetre(ctx, AMP.x, AMP.y, AMP.w, AMP.h, { mode: 'mA', valeur: fx(i, 0) });
+  if (i > .5) for (const p of chemins) KIT.courant(ctx, p, S.t * .5, { i: Math.min(1, i / 100) });
+}
 
 function dessiner(c) {
   scene.cadre(13);
-  c.direct(() => {
-    const ctx = c.ctx, ferme = S.t > 0 || S.running;
-    Peint.generateur(ctx, 37, 121, 46, 58, '6V');
-    Peint.levier(ctx, 82, 70, ferme ? 112 : 108, ferme ? 70 : 54, 112, 70);
-    Peint.resistor(ctx, 130, 61, 52, 18);
-    Peint.bobine(ctx, 207, 112, 30, 70, 7);
-  });
+  c.direct(() => montage(c, S.t > 0 || S.running));
   c.texte('Établissement du courant sous E = 6 V', 380, 24, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.ligne(60, 70, 60, 120); c.ligne(60, 180, 60, 230);
-  c.texte('E', 92, 157, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.ligne(60, 70, 78, 70); c.ligne(116, 70, 130, 70); c.ligne(182, 70, 222, 70);
-  c.ligne(222, 70, 222, 108); c.ligne(222, 186, 222, 230); c.ligne(60, 230, 222, 230);
-  c.texte('R', 156, 52, { couleur: 'orange', taille: 17, align: 'center' });
-  c.texte('(L, r)', 248, 152, { couleur: 'cyan', taille: 15 });
-  c.texte('K', 97, 92, { couleur: 'faible', taille: 15, align: 'center' });
-  c.repere('circuit', 36, 44, 230, 196, 'le circuit : E, K, R et la bobine (L, r) en série');
+  c.texte('E', GEN.x + GEN.w / 2, GEN.y - 8, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('R', 168, 50, { couleur: 'orange', taille: 17, align: 'center' });
+  c.texte('(L, r)', BOB.x + BOB.w / 2, BOB.y - 10, { couleur: 'cyan', taille: 15, align: 'center' });
+  c.texte('K', 106, 94, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('circuit', 2, 40, 238, 212, 'le montage réel : E, K, R, l’ampèremètre et la bobine (L, r) en série');
   c.fleche(AX, AY, AX1, AY, { couleur: 'faible', largeur: 1.6 }); c.fleche(AX, AY, AX, 78, { couleur: 'faible', largeur: 1.6 });
   for (let k = 1; k <= 4; k++) { const x = X(5 * k); c.ligne(x, AY - 4, x, AY + 4, { couleur: 'faible', largeur: 1.3, duree: .03 }); c.texte(String(5 * k), x, AY + 19, { couleur: 'faible', taille: 13, align: 'center', duree: .1 }); }
   c.texte('t (ms)', AX1, AY - 10, { couleur: 'faible', taille: 14, align: 'right' });
   c.texte('i (mA)', AX + 8, 86, { couleur: 'faible', taille: 14 });
   for (const v of [50, 100, 150, 200]) { c.ligne(AX - 4, Y(v), AX + 4, Y(v), { couleur: 'faible', largeur: 1.3, duree: .03 }); c.texte(String(v), AX - 8, Y(v) + 5, { couleur: 'faible', taille: 13, align: 'right', duree: .1 }); }
   c.direct(() => {
-    c.texte(`L = ${fx(P.L)} H`, 30, 262, { couleur: 'cyan', taille: 17 });
-    c.texte(`R = ${P.R} Ω`, 140, 262, { couleur: 'orange', taille: 17 });
-    c.texte('r = 10 Ω', 30, 290, { couleur: 'faible', taille: 15 });
-    c.repere('R', 124, 40, 64, 46, 'la résistance R'); c.repere('L', 196, 104, 70, 90, 'la bobine (L, r)');
-    c.repere('reglages', 24, 244, 220, 52, 'les valeurs de L et de R');
+    c.texte(`L = ${fx(P.L)} H`, 30, 274, { couleur: 'cyan', taille: 17 });
+    c.texte(`R = ${P.R} Ω`, 140, 274, { couleur: 'orange', taille: 17 });
+    c.texte('r = 10 Ω', 30, 298, { couleur: 'faible', taille: 15 });
+    c.repere('R', 134, 36, 70, 46, 'la résistance R'); c.repere('L', 86, 176, 86, 62, 'la bobine (L, r)'); c.repere('amperemetre', AMP.x - 4, AMP.y - 4, AMP.w + 8, AMP.h + 8, 'l’ampèremètre : il affiche i en mA');
+    c.repere('reglages', 24, 256, 220, 52, 'les valeurs de L et de R');
     if (S.fantome) {
       c.courbe(u => [X(u * TMAX), Y(iDe(u * TMAX, S.fantome))], 140, { couleur: 'faible', largeur: 2, pointille: [5, 5], tremble: 0 });
       c.repere('courbe_1', AX, Y(I0De(S.fantome)) - 14, AX1 - AX, AY - Y(I0De(S.fantome)) + 14, `la courbe d’avant : L = ${fx(S.fantome.L)} H, R = ${S.fantome.R} Ω`);
@@ -125,6 +101,7 @@ function dessiner(c) {
       }
     }
     c.texte(`t = ${fx(Math.min(S.t, TMAX), 1)} ms`, AX1, 26, { couleur: 'vert', taille: 16, align: 'right' });
+    if (S.trace) c.texte(`i = ${fx(iDe(Math.min(S.t, TMAX), S.trace), 0)} mA`, AX1, 66, { couleur: 'vert', taille: 16, align: 'right' });
     if (S.running || S.pause) c.texte('(ralenti)', AX1, 46, { couleur: 'faible', taille: 13, align: 'right' });
   });
   return c.fin();
@@ -165,7 +142,7 @@ function playUntil(p) {
   pont.noter('play_until', { moment: p.moment }); pont.emettre();
 }
 function ceQuiSeVoit() {
-  const m = [`Circuit E = 6 V, K, R = ${P.R} Ω, bobine L = ${fx(P.L)} H et r = 10 Ω (générateur, interrupteur, résistor et bobine de cuivre peints) ; graphe i(t) de 0 à 20 ms, i de 0 à 200 mA.`];
+  const m = [`Circuit E = 6 V, K, R = ${P.R} Ω, bobine L = ${fx(P.L)} H et r = 10 Ω (montage réel du kit : générateur, interrupteur, résistor, ampèremètre à afficheur qui lit i en mA, bobine, câbles ; le courant se voit circuler) ; graphe i(t) de 0 à 20 ms, i de 0 à 200 mA.`];
   if (S.fantome) m.push(`En pointillés, la courbe d’avant (L = ${fx(S.fantome.L)} H, R = ${S.fantome.R} Ω, palier ${fx(I0De(S.fantome), 0)} mA).`);
   if (!S.trace || (S.t <= 0 && !S.running)) m.push('K ouvert : pas encore de courant.');
   else {

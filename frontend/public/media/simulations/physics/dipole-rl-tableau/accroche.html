@@ -92,11 +92,11 @@ function montageA(c) {
     c.repere('etincelle', k.b[0] - 34, k.b[1] - 46, 64, 56, 'l’endroit où jaillit l’étincelle, entre la lame et le plot');
   });
   ecrit(c, .5, () => {
-    c.texte('générateur', 80, 304, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.texte('interrupteur', 205, 158, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('générateur', 80, 160, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('interrupteur', 112, 98, { couleur: 'blanc', taille: 15, align: 'center' });
     c.texte('bobine', 263, 214, { couleur: 'blanc', taille: 15, align: 'center' });
   });
-  ecrit(c, MOMENTS.etincelle - .35, () => c.texte('une étincelle !', 268, 84, { couleur: 'jaune', taille: 20, align: 'center' }));
+  ecrit(c, MOMENTS.etincelle - .35, () => c.texte('une étincelle !', 268, 166, { couleur: 'jaune', taille: 20, align: 'center' }));
 }
 
 function montageB(c) {
@@ -138,12 +138,12 @@ function montageB(c) {
     c.repere('bobine_L', 612, 216, 116, 70, 'la bobine du deuxième montage');
   });
   ecrit(c, T.bIn + .5, () => {
-    c.texte('générateur', 446, 302, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('générateur', 446, 168, { couleur: 'blanc', taille: 15, align: 'center' });
     c.texte('résistor', 666, 142, { couleur: 'blanc', taille: 15, align: 'center' });
     c.texte('bobine', 670, 216, { couleur: 'blanc', taille: 15, align: 'center' });
   });
   ecrit(c, MOMENTS.ferme_b - .3, () => c.texte('tout de suite', 586, 98, { couleur: 'vert', taille: 17, align: 'center' }));
-  ecrit(c, MOMENTS.retard - .45, () => c.texte('en retard…', 520, 300, { couleur: 'jaune', taille: 17, align: 'center' }));
+  ecrit(c, MOMENTS.retard - .45, () => c.texte('en retard…', 580, 310, { couleur: 'jaune', taille: 17, align: 'center' }));
 }
 
 function dessiner(c) {
@@ -153,7 +153,7 @@ function dessiner(c) {
   return c.fin();
 }
 
-const scene = window.OndesTableau.Scene($('canvas'), dessiner, {});
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, { camera: f => { const t = S.t, r = S.running; S.t = T.fin; S.running = false; try { f(); } finally { S.t = t; S.running = r; } } });
 function voir() {
   const m = [`Accroche, t = ${fr(S.t, 1)} s de scène, ${S.running ? 'en cours' : S.fait ? 'fin' : S.pause ? 'arrêt sur image' : 'pas encore lancée'}.`];
   if (S.t >= T.aIn) m.push(`À gauche, sur la paillasse : générateur, interrupteur à couteau ${fermeA() > .5 ? 'fermé' : 'ouvert'}, bobine avec son noyau de fer, câbles rouge et noir${iA() > .02 ? ' ; le courant circule (grains verts)' : ''}${arc() > .05 ? ' ; une étincelle jaillit entre la lame et le plot' : ''}.`);

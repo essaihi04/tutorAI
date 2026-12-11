@@ -3,13 +3,15 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Un condensateur chargé relié à une petite lampe qui s’allume puis faiblit ; à droite la courbe u_C(t) et une barre E_e = ½·C·u_C² ; ou le calcul de l’énergie stockée"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage réel : un condensateur chargé, un interrupteur K et une lampe reliés par des câbles ; K se ferme, le courant circule et la lampe s’allume puis faiblit ; à droite la courbe u_C(t) et une barre E_e = ½·C·u_C² ; ou le calcul de l’énergie stockée"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script src="zones.js"></script>
@@ -78,6 +80,7 @@ const CI = { g: 62, d: 252, h: 112, b: 290, ym: 200 };
 const progres = c => (M._d0 === undefined ? 0 : clamp((c.t - M._d0) / D_DECHARGE));
 const kFerme = c => (M._k === undefined ? 0 : clamp((c.t - M._k) / .5));
 const uLampe = p => S.U * Math.exp(-p * T_LAMPE);
+const lisseK = f => f * f * (3 - 2 * f);
 
 /** Condensateur chimique peint (cylindre bleu, chapeau argenté, bande claire « − »). */
 function peindreCondensateur(ctx, x, y) {
@@ -164,34 +167,29 @@ function axeU(c, g, couleur = 'faible') {
 }
 function vueLampe(c) {
   const U = S.U, ctx = c.ctx;
-  // Le peint d’abord (la craie reste par-dessus) : condensateur, lampe, électrons.
-  const p = progres(c), u = uLampe(p);
+  // Décembre 2026 (« plus de réalisme ») : le vrai montage du banc (Lexique.reel) — le condensateur chimique chargé,
+  // l’interrupteur K sur socle, la lampe sur son support, les câbles ; quand K se ferme, le courant se voit circuler
+  // (grains verts, d’autant plus vite que u_C est grand) et la lampe s’allume puis faiblit (éclat ∝ u_C², pour l’œil).
+  const p = progres(c), u = uLampe(p), xk = (CI.g + CI.d) / 2, f = lisseK(kFerme(c)), tc = c.t;   // c.t vaut Infinity dans c.direct
   c.direct(() => scene.peindreDans(CI.g, CI.ym, () => {   // tableau large : le peint suit la zone du circuit
-    peindreCondensateur(ctx, CI.g + 24, CI.ym - 34);
-    if (p > 0 && p < 1 && U > 0) {
-      const L = 2 * (CI.b - CI.h) + 2 * (CI.d - CI.g), avance = 140 * (1 - Math.exp(-p * T_LAMPE));
-      for (let k = 0; k < 9; k++) { const pt = surChemin((k * L / 9 + avance) % (L - 30)); if (pt) electron(ctx, pt[0], pt[1]); }
-    }
+    const R = window.Lexique.reel, CX = CI.g - 4, CY = 162, CP = [CX + 40 * .32, CY + 70 + 14], CM = [CX + 40 * .68, CY + 70 + 18];
+    const kg = { a: [xk - 24, CI.h], b: [xk + 24, CI.h] };
+    const L = { a: [CI.d - 21, CI.ym + 30], b: [CI.d + 21, CI.ym + 30] };
+    const aller = [CP, [CP[0], CI.h], kg.a], mil = [kg.b, [CI.d - 34, CI.h], [CI.d - 34, L.a[1]], L.a], retour = [L.b, [CI.d + 36, L.b[1]], [CI.d + 36, CI.b], [CM[0], CI.b], CM];
+    R.cable(ctx, aller, { couleur: 'rouge', fiches: false }); R.cable(ctx, mil, { couleur: 'rouge', fiches: false }); R.cable(ctx, retour, { couleur: 'noir', fiches: false });
+    R.condensateur(ctx, CX, CY, 40, 70);
+    R.interrupteur(ctx, xk - 24, CI.h, 48, { ferme: f });
+    R.lampe(ctx, CI.d, CI.ym + 30, p > 0 && p < 1.0001 ? (u / 12) ** 2 : 0);
+    const i = f >= 1 && p > 0 && p < 1 && U > 0 ? u / 12 : 0;
+    if (i > .02) for (const q of [aller, mil, retour]) R.courant(ctx, q, (Number.isFinite(tc) ? tc : 0) * 3, { i });
   }));
   c.texte(`Énergie : ${TITRES.lampe}`, PC.x + 6, 30, { couleur: 'cyan', taille: 17, duree: .9 });
   c.rect(PC.x, PC.y, PC.w, PC.h, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
   c.rect(PG.x, PG.y, PG.w, PG.h, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
-  // Le circuit à la craie : condensateur (symbole), K, lampe (symbole).
-  const xk = (CI.g + CI.d) / 2;
-  c.trait([[CI.g, CI.ym - 7], [CI.g, CI.h], [xk - 20, CI.h]], { couleur: 'blanc', largeur: 2 });
-  c.trait([[xk + 20, CI.h], [CI.d, CI.h], [CI.d, CI.ym - 17]], { couleur: 'blanc', largeur: 2 });
-  c.trait([[CI.d, CI.ym + 17], [CI.d, CI.b], [CI.g, CI.b], [CI.g, CI.ym + 7]], { couleur: 'blanc', largeur: 2 });
-  c.ligne(CI.g - 18, CI.ym - 7, CI.g + 18, CI.ym - 7, { couleur: 'blanc', largeur: 3 });
-  c.ligne(CI.g - 18, CI.ym + 7, CI.g + 18, CI.ym + 7, { couleur: 'blanc', largeur: 3 });
-  c.texte('+q', CI.g - 22, CI.ym - 14, { couleur: 'rouge', taille: 15, align: 'right' });
-  c.texte('−q', CI.g - 22, CI.ym + 24, { couleur: 'bleu', taille: 15, align: 'right' });
-  c.texte('C', CI.g - 36, CI.ym + 5, { couleur: 'blanc', taille: 17, align: 'right' });
-  c.point(xk - 20, CI.h, 3.5, 'blanc'); c.point(xk + 20, CI.h, 3.5, 'blanc');
-  c.texte('K', xk, CI.h - 26, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.texte('lampe', CI.d - 26, CI.ym + 46, { couleur: 'blanc', taille: 15, align: 'center' });
-  c.texte(`au départ : u_C = ${fx(U, 1)} V`, CI.g + 30, CI.ym + 70, { couleur: 'blanc', taille: 14 });
-  // La lampe est peinte APRÈS les fils : les fils entrent dans son culot (elle s'allume puis faiblit avec u_C²).
-  c.direct(() => scene.peindreDans(CI.g, CI.ym, () => peindreLampe(ctx, CI.d, CI.ym, p > 0 && p < 1.0001 ? (u / 12) ** 2 : 0)));
+  c.texte('C', CI.g - 12, CI.ym - 4, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte('K', xk, CI.h - 30, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('lampe', CI.d, CI.ym + 56, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte(`au départ : u_C = ${fx(U, 1)} V`, CI.g - 20, CI.b + 26, { couleur: 'blanc', taille: 15 });
   // Graphe u_C(t) (allure : pas de graduations sur t) et l’axe de la barre.
   const { O, AXL } = GL;
   axeU(c, GL);
@@ -201,10 +199,6 @@ function vueLampe(c) {
   c.pause(.3);
   // decharge_lampe : K se ferme, la lampe s’allume puis faiblit, u_C descend.
   MM._k = c.cur; c.pause(.6);
-  c.direct(() => {
-    const f = kFerme(c), a = -.55 * (1 - f);
-    c.ligne(xk - 20, CI.h, xk - 20 + 40 * Math.cos(a), CI.h + 40 * Math.sin(a), { couleur: 'blanc', largeur: 2.2 });
-  });
   MM._d0 = c.cur; c.pause(D_DECHARGE);
   c.direct(() => {
     if (p > 0) {

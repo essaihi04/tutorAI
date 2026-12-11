@@ -11,6 +11,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script src="colonne.js"></script>
@@ -204,7 +205,10 @@ const SYM = { xa: 560, xb: 580, y0: 150, y1: 230, ym: 190 };
 const XG = 80, YH = 70, YB = 300, XC = 440, XV = 600;
 const GEN = { x: 40, y: 150, w: 80, h: 90 }, KP = [160, 70], KB = [210, 70], AMP = { cx: 300, cy: 70, r: 32 }, VOLT = { cx: XV, cy: 185, r: 32 };
 const CA = { x: 390, y: 148, w: 100, h: 12 }, CB = { x: 390, y: 210, w: 100, h: 12 }, CI = { x: 396, y: 160, w: 88, h: 50 };
-const CHEMIN = [[XC, CA.y], [XC, YH], [XG, YH], [XG, YB], [XC, YB], [XC, CB.y + CB.h]];
+// Décembre 2026 (« plus de réalisme ») : le banc réel du lexique (Lexique.reel) — générateur à bornes, interrupteur sur
+// socle, câbles à fiches de borne à borne. Les électrons suivent les câbles et passent par le générateur (de + à −).
+const GP = [GEN.x + GEN.w * .28, GEN.y + GEN.h * .8], GM = [GEN.x + GEN.w * .72, GEN.y + GEN.h * .8], XL = 24;
+const CHEMIN = [[XC, CA.y], [XC, YH], [XL, YH], [XL, YB - 30], [GP[0], YB - 30], GP, GM, [GM[0], YB], [XC, YB], [XC, CB.y + CB.h]];
 const L = CHEMIN.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - CHEMIN[i][0], p[1] - CHEMIN[i][1]), 0);
 const NE = 12, FEN = .35, QK = [...Array(NE).keys()].map(k => .6 * k / (NE - 1));   // électron k : part quand q/Q atteint QK[k], arrive sur B à QK[k] + FEN
 const SLOTS = [...Array(NE).keys()].map(k => 396 + k * 8).sort((a, b) => Math.abs(a - XC) - Math.abs(b - XC));
@@ -311,17 +315,18 @@ function vuePlaques(c, M) {
 function vueCharge(c, M) {
   const g = grandeurs(), lf = levierFerme();
   c.texte('Charger un condensateur', 14, 28, { couleur: 'cyan', taille: 20 });
-  // Les fils à la craie (le montage est déjà dessiné dans cette vue).
-  c.trait([[KP[0], YH], [XG, YH], [XG, GEN.y]], { largeur: 2 });
-  c.ligne(KB[0], YH, AMP.cx - AMP.r - 4, YH, { largeur: 2 });
-  c.ligne(AMP.cx + AMP.r + 4, YH, XV, YH, { largeur: 2 });
-  c.ligne(XC, YH, XC, CA.y, { largeur: 2 });
-  c.ligne(XV, YH, XV, VOLT.cy - VOLT.r - 4, { largeur: 2 });
-  c.trait([[XG, GEN.y + GEN.h], [XG, YB], [XV, YB], [XV, VOLT.cy + VOLT.r + 4]], { largeur: 2 });
-  c.ligne(XC, CB.y + CB.h, XC, YB, { largeur: 2 });
+  // Les câbles du banc réel (Lexique.reel.cable), de borne à borne.
+  c.direct(() => {
+    const ctx = c.ctx, R = window.Lexique.reel;
+    R.cable(ctx, [GP, [GP[0], YB - 30], [XL, YB - 30], [XL, YH], [KP[0], YH]], { couleur: 'rouge' });
+    R.cable(ctx, [KB, [AMP.cx - AMP.r - 4, YH]], { couleur: 'rouge' });
+    R.cable(ctx, [[AMP.cx + AMP.r + 4, YH], [XC, YH], [XC, CA.y]], { couleur: 'rouge' });
+    R.cable(ctx, [[XC, YH], [XV, YH], [XV, VOLT.cy - VOLT.r - 4]], { couleur: 'jaune', epais: 2.8 });
+    R.cable(ctx, [GM, [GM[0], YB], [XV, YB], [XV, VOLT.cy + VOLT.r + 4]], { couleur: 'noir' });
+    R.cable(ctx, [[XC, CB.y + CB.h], [XC, YB]], { couleur: 'noir' });
+  });
   c.point(XC, YH, 3.5); c.point(XC, YB, 3.5);
-  c.texte('K', 185, 46, { couleur: 'blanc', taille: 18, align: 'center' });
-  c.texte('+', GEN.x + GEN.w + 6, GEN.y + 12, { couleur: 'rouge', taille: 18 });
+  c.texte('K', 185, 104, { couleur: 'blanc', taille: 18, align: 'center' });
   c.texte('E = 6 V', GEN.x + GEN.w + 8, GEN.y + 54, { couleur: 'blanc', taille: 17 });
   c.texte('A', CA.x + CA.w + 18, CA.y + 12, { couleur: 'blanc', taille: 18 });
   c.texte('B', CB.x + CB.w + 18, CB.y + 12, { couleur: 'blanc', taille: 18 });
@@ -329,11 +334,8 @@ function vueCharge(c, M) {
   // Les appareils peints, puis les électrons.
   c.direct(() => {
     const ctx = c.ctx;
-    Peint.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, '6.0V');
-    Peint.borne(ctx, XG, GEN.y, true); Peint.borne(ctx, XG, GEN.y + GEN.h, false);
-    Peint.plot(ctx, KP[0], KP[1]); Peint.plot(ctx, KB[0], KB[1]);
-    const an = -.62 * (1 - lisse(lf)), lg = KB[0] - KP[0];
-    Peint.levier(ctx, KP[0], KP[1], KP[0] + lg * Math.cos(an), KP[1] + lg * Math.sin(an));
+    window.Lexique.reel.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, { tension: '6,0' });
+    window.Lexique.reel.interrupteur(ctx, KP[0], KP[1], KB[0] - KP[0], { ferme: lisse(lf) });
     Peint.cadran(ctx, AMP.cx, AMP.cy, AMP.r, g.i * .82, 'A');
     Peint.cadran(ctx, VOLT.cx, VOLT.cy, VOLT.r, g.u / 10, 'V', ['0', '2', '4', '6', '8', '10']);
     isolant(ctx, CI, 1); plaqueCouchee(ctx, CA); plaqueCouchee(ctx, CB);

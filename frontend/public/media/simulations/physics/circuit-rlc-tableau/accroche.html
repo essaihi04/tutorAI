@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le circuit RLC — l’accroche : la balançoire</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rlc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une balançoire qu’on lâche : elle va et vient, chaque aller-retour dure autant, de moins en moins haut, puis s’arrête ; poussée un peu à chaque passage, elle continue. Puis un condensateur chargé relié à une bobine, et l’oscilloscope dont la trace va et vient de moins en moins haut. Enfin un poste radio."></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lâcher</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
+<script src="commun.js"></script>
+<script src="banc.js"></script>
+<script>
+/*
+ * L’accroche du chapitre (décembre 2026, « plus de réalisme », brief : la vie réelle d’abord, puis ce qu’il y a dedans).
+ * 1. La balançoire du kit (Lexique.reel.balancoire) : lâchée, elle va et vient ; chaque aller-retour dure autant (des
+ *    segments égaux s’allument sous elle), elle monte de moins en moins haut (un point par sommet), puis s’arrête ;
+ *    poussée un peu à chaque passage, elle continue.
+ * 2. Le banc (banc.js) : un condensateur chargé relié à une bobine, K bascule ; à l’oscilloscope du kit la trace va et
+ *    vient de la même façon, de moins en moins haut ; le courant (grains verts) change de sens.
+ * 3. Le poste radio du kit (Lexique.reel.radio) : un objet de la vie qui contient un tel circuit. Rien de plus (pas de
+ *    formule, pas de nombre, pas de notion qui n’est pas encore enseignée).
+ * Moments : lachee, va_et_vient, meme_duree, arret, poussee, circuit, oscillo, eteint, radio, fin.
+ */
+const { bulle, protocole } = window.Tableau;
+const $ = id => document.getElementById(id);
+const R = window.Lexique.reel;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lisse = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+const lerp = (a, b, p) => a + (b - a) * p;
+
+/* Le déroulé (s de la scène) */
+const TB = 2.0, TAUB = 3.0, A0 = .55, AP = .42;   // durée d’un aller-retour (pour l’œil), amortissement, angles
+const TL = 1.0, TP = 12.6, TC = 19.0, TK = 21.0, DTR = 6.0, TR = 28.0;
+const MOMENTS = { lachee: TL + .4, va_et_vient: TL + 2 * TB, meme_duree: TL + 3 * TB, arret: TL + 5.5 * TB, poussee: TP + 3 * TB,
+  circuit: TC + 1.6, oscillo: TK + .5 + 2.2, eteint: TK + .5 + DTR, radio: TR + 1.6, fin: TR + 2 };
+const MOTIFS = { lachee: 'on lâche la balançoire', va_et_vient: 'elle va et vient', meme_duree: 'chaque aller-retour dure autant',
+  arret: 'de moins en moins haut, puis elle s’arrête', poussee: 'une petite poussée à chaque passage : elle continue',
+  circuit: 'un condensateur chargé relié à une bobine', oscillo: 'la trace va et vient', eteint: 'de moins en moins haut, puis plus rien',
+  radio: 'le poste radio : un tel circuit est dedans', fin: 'fin' };
+const S = { t: 0, horloge: 0, running: false, pause: false, fait: false, jusqua: null, motif: '' };
+
+/** L’angle de la balançoire (rad, + vers la droite). */
+function angle(t) {
+  if (t < TL) return A0 * lisse(t / .8);
+  if (t < TP) { const x = t - TL; return t > MOMENTS.arret ? 0 : A0 * Math.exp(-x / TAUB) * Math.cos(2 * Math.PI * x / TB); }
+  const x = t - TP; return AP * (1 - Math.exp(-x / 1.6)) * Math.sin(2 * Math.PI * x / TB);
+}
+const enPoussee = t => t >= TP && ((t - TP) / TB) % 1 < .16;
+/** La trace de l’oscilloscope : u_C qui va et vient, de moins en moins haut (pour l’œil : cinq allers-retours). */
+const fTrace = s => .86 * Math.exp(-2.6 * s) * Math.cos(2 * Math.PI * 5 * s);
+const iTrace = s => -Math.exp(-2.6 * s) * Math.sin(2 * Math.PI * 5 * s);
+const progTrace = t => clamp((t - TK - .5) / DTR, 0, 1);
+
+function dessiner(c) {
+  scene.cadre(41);
+  const ctx = c.ctx, t = S.t;
+  const pB = lisse((t - TC) / 1.2);                        // passage à la deuxième partie
+  const px = lerp(300, 116, pB), py = lerp(52, 74, pB), h = lerp(175, 118, pB);
+  const an = angle(t);
+  let siege = null;
+  c.direct(() => { siege = R.balancoire(ctx, px, py, h, an).siege; });
+  c.repere('balancoire', px - h * .8, py - 12, h * 1.6, h * 1.3, 'la balançoire');
+  // la poussée, à chaque passage (deuxième temps)
+  if (enPoussee(t) && t < TR) c.direct(() => {
+    const [sx, sy] = siege; c.fleche(sx - 46 * (h / 175), sy - 18 * (h / 175), sx - 12 * (h / 175), sy - 18 * (h / 175), { couleur: 'violet', largeur: 3, tete: 9 });
+  });
+  // première partie : les allers-retours (segments égaux) et les sommets (de moins en moins hauts)
+  const aA = 1 - pB;
+  if (aA > .02 && t >= TL) {
+    const n = Math.min(5, (Math.min(t, MOMENTS.arret) - TL) / TB), x0 = 150, L = 88, yl = 318;
+    c.direct(() => {
+      ctx.save(); ctx.globalAlpha = aA;
+      for (let k = 0; k < Math.ceil(n); k++) {
+        const fin = Math.min(1, n - k), xa = x0 + k * L + 4, xb = xa + (L - 8) * fin;
+        c.ligne(xa, yl, xb, yl, { couleur: 'cyan', largeur: 4 });
+        if (fin >= 1) { c.ligne(x0 + k * L, yl - 9, x0 + k * L, yl + 9, { couleur: 'blanc', largeur: 1.6 }); c.ligne(x0 + (k + 1) * L, yl - 9, x0 + (k + 1) * L, yl + 9, { couleur: 'blanc', largeur: 1.6 }); }
+      }
+      // chaque sommet atteint (à droite) : un trait jaune à sa hauteur, sur la règle à droite du portique ; il reste
+      const xr = px + h * .74, nb = t >= TL ? 1 + Math.min(5, Math.floor((Math.min(t, MOMENTS.arret) - TL) / TB)) : 0;
+      if (nb) c.ligne(xr + 10, py + h * .78, xr + 10, py + h * 1.04, { couleur: 'faible', largeur: 1.4 });
+      for (let k = 0; k < nb; k++) {
+        const a = A0 * Math.exp(-k * TB / TAUB), y = py + Math.cos(a) * h;
+        c.ligne(xr, y, xr + 22, y, { couleur: 'jaune', largeur: 3 }); c.point(xr + 10, y, 3.2, 'jaune');
+      }
+      ctx.restore();
+    });
+    c.repere('duree', x0 - 6, yl - 16, 5 * L + 12, 32, 'chaque aller-retour : un segment ; ils ont tous la même longueur');
+    c.repere('hauteurs', px + h * .7, py + h * .76, h * .2, h * .3, 'les sommets atteints (points jaunes) : de moins en moins hauts');
+    if (t >= MOMENTS.va_et_vient - .3) c.texte('un aller-retour', x0 + L / 2, yl + 30, { couleur: 'cyan', taille: 17, align: 'center', alpha: aA });
+    if (t >= MOMENTS.meme_duree - .3) c.texte('même durée à chaque fois', x0 + 3 * L, yl + 30, { couleur: 'blanc', taille: 17, align: 'center', alpha: aA });
+    if (t >= MOMENTS.arret - 1.5) c.texte('de moins en moins haut', px + h * .9, py + h * .86, { couleur: 'jaune', taille: 17, alpha: aA });
+    if (t >= TP + .3) c.texte('une petite poussée à chaque passage : elle continue', 380, 380, { couleur: 'violet', taille: 17, align: 'center', alpha: aA, max: 560 });
+  }
+  // deuxième partie : le circuit réel et l’oscilloscope
+  if (t >= TC) {
+    const a = lisse((t - TC - .4) / 1.2), u = progTrace(t), gl = t < TK ? -1 : lerp(-1, 1, lisse((t - TK) / .5));
+    let b = null;
+    c.direct(() => {
+      b = BancRLC.dessiner(ctx, { x: 150, y: 46, k: .6, branche: 'L', glisse: gl, a, t: S.horloge,
+        i: u > 0 && u < 1 ? iTrace(u) : 0,
+        oscillo: { x: 448, y: 52, w: 300, h: 200, f: fTrace, u, spot: u > 0 && u < 1 } });
+    });
+    if (a > .5) {
+      const bx = b.boites;
+      c.texte('un condensateur chargé', 236, 238, { couleur: 'rouge', taille: 16, align: 'right' });
+      c.texte('une bobine', 362, 238, { couleur: 'violet', taille: 16, align: 'center' });
+      c.texte('l’oscilloscope', 598, 290, { couleur: 'blanc', taille: 16, align: 'center' });
+      c.repere('condensateur', ...bx.condensateur, 'le condensateur chargé (le vrai, du kit)');
+      c.repere('bobine', ...bx.bobine, 'la bobine');
+      c.repere('interrupteur', ...bx.K, 'l’interrupteur K');
+      c.repere('oscilloscope', ...bx.oscilloscope, 'l’oscilloscope');
+      c.repere('ecran', ...bx.ecran, 'l’écran : la trace va et vient, de moins en moins haut');
+    }
+  }
+  // troisième partie : le poste radio
+  if (t >= TR) {
+    const a = lisse((t - TR) / 1.2);
+    c.direct(() => R.radio(ctx, 46, 300, 160, 88, { a, aiguille: .55, son: a, t: S.horloge }));
+    if (a > .5) {
+      c.texte('le poste radio', 330, 318, { couleur: 'blanc', taille: 17, align: 'center' });
+      c.texte('dedans : un condensateur et une bobine', 380, 352, { couleur: 'blanc', taille: 16, align: 'center', max: 330 });
+      c.repere('radio', 36, 240, 190, 152, 'le poste radio : il contient un condensateur et une bobine');
+    }
+  }
+  return c.fin();
+}
+
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, {});
+scene.avancer = dt => {
+  if (!S.running) return false;
+  S.horloge += dt; S.t = Math.min(MOMENTS.fin, S.t + dt);
+  if (S.jusqua != null && S.t >= S.jusqua) {
+    S.t = S.jusqua; S.jusqua = null; S.running = false;
+    if (S.t >= MOMENTS.fin - 1e-6) { finir(); return true; }
+    S.pause = true; etiquette(); bulle($('feedback'), 'Arrêt sur image : ' + S.motif + '.'); pont.noter('pause', { time_s: +S.t.toFixed(2) }); pont.emettre(); return true;
+  }
+  if (S.t >= MOMENTS.fin) { finir(); return true; }
+  return true;
+};
+const etiquette = () => { $('run').textContent = S.running ? 'Pause' : S.pause ? 'Reprendre' : S.fait ? 'Rejouer' : 'Lâcher'; };
+function finir() { S.running = false; S.fait = true; S.pause = false; etiquette(); bulle($('feedback'), 'La balançoire, puis le circuit : ça va et vient, de moins en moins haut.', 'good'); pont.noter('finished'); pont.emettre(); }
+function start() { S.t = 0; S.running = true; S.pause = false; S.fait = false; S.jusqua = null; etiquette(); bulle($('feedback'), 'On lâche la balançoire…'); pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; S.jusqua = null; etiquette(); pont.noter('pause'); pont.emettre(); }
+function resume() { if (!S.pause) return start(); S.running = true; S.pause = false; etiquette(); pont.noter('resume'); pont.emettre(); }
+function reset() { S.t = 0; S.running = false; S.pause = false; S.fait = false; S.jusqua = null; scene.sale = true; etiquette(); bulle($('feedback'), 'Une balançoire, tirée en arrière.'); pont.emettre(); }
+function setTime(p) {
+  const v = +p.time_s; if (!Number.isFinite(v)) return;
+  S.t = clamp(v, 0, MOMENTS.fin); S.running = false; S.jusqua = null; S.fait = S.t >= MOMENTS.fin; S.pause = !S.fait && S.t > 0; scene.sale = true; etiquette(); pont.noter('set_time', { time_s: S.t }); pont.emettre();
+}
+function playUntil(p) {
+  const cible = p.moment in MOMENTS ? MOMENTS[p.moment] : (Number.isFinite(+p.time_s) && p.time_s !== '' && p.time_s != null ? +p.time_s : null);
+  if (cible == null) { bulle($('feedback'), `Moment inconnu : ${p.moment}.`, 'bad'); return; }
+  if (S.fait || S.t >= cible - 1e-3) S.t = 0;
+  S.jusqua = cible; S.motif = MOTIFS[p.moment] || 'instant choisi'; S.running = true; S.pause = false; S.fait = false; etiquette(); pont.noter('play_until', p); pont.emettre();
+}
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+function voir() {
+  const t = S.t, m = [];
+  m.push(`Une balançoire (portique de bois, enfant assis) ${t < TL ? 'tirée en arrière, pas encore lâchée' : t < TP ? (t > MOMENTS.arret ? 'arrêtée' : 'lâchée : elle va et vient, de moins en moins haut') : 'poussée un peu à chaque passage : elle continue'}.`);
+  if (t >= TL && t < TC) m.push('Sous elle, un segment cyan par aller-retour : tous de la même longueur (même durée) ; des points jaunes marquent les sommets atteints, de plus en plus bas.');
+  if (t >= TC) m.push(`À droite, le montage réel : un condensateur chargé relié à une bobine par l’interrupteur K (${t < TK ? 'pas encore basculé' : 'basculé'}), et l’oscilloscope : la trace ${progTrace(t) <= 0 ? 'n’est pas encore partie' : progTrace(t) < 1 ? 'se dessine : elle va et vient autour du milieu, de moins en moins haut ; le courant (grains verts) change de sens' : 'est finie : elle s’est éteinte'}.`);
+  if (t >= TR) m.push('En bas, un poste radio : il contient un condensateur et une bobine.');
+  return m.join(' ');
+}
+const commandes = ['start', 'pause', 'resume', 'reset', 'play_until', 'set_time'];
+const pont = protocole({ id: 'circuit_rlc_accroche', commandes,
+  config: { id: 'circuit_rlc_accroche', version: '1.0', title: 'L’accroche : la balançoire, puis le circuit', commands: commandes,
+    command_schema: { play_until: { moment: Object.keys(MOMENTS).join(' | ') }, set_time: { time_s: `0..${MOMENTS.fin}` } } },
+  texte: 'Accroche du circuit RLC : une balançoire lâchée va et vient (même durée pour chaque aller-retour), de moins en moins haut, puis s’arrête ; poussée à chaque passage, elle continue. Un condensateur chargé relié à une bobine : la trace de l’oscilloscope va et vient de la même façon, de moins en moins haut. Le poste radio contient un tel circuit.',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : S.fait ? 'finished' : 'idle', time_s: +S.t.toFixed(2), moments: MOMENTS, ce_qui_se_voit: voir() }),
+  progression: () => (S.fait ? 1 : 0),
+  executer: (cmd, p) => ({ start, pause, resume, reset, set_time: () => setTime(p), play_until: () => playUntil(p) })[cmd]?.() });
+window.Tableau.explication({ accroche: [
+  { repere: 'balancoire', texte: 'On lâche la balançoire : elle va et vient.' },
+  { repere: 'duree', texte: 'Chaque aller-retour dure autant.' },
+  { repere: 'hauteurs', texte: 'Elle monte de moins en moins haut, puis s’arrête.' },
+  { repere: 'ecran', texte: 'Le circuit : la trace va et vient de la même façon.' },
+  { repere: 'radio', texte: 'Un poste radio contient un tel circuit.' },
+] });
+bulle($('feedback'), 'Une balançoire, tirée en arrière.');
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
