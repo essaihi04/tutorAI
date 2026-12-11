@@ -762,6 +762,6 @@ export default function CoursePlayer(props: CoursePlayerProps) {
 
 /** La matière du cours donnée au clavier scientifique (`phys_`/`chem_`/`svt_`/`math_` ou le champ `subject`). */
 function MatiereDuClavier({ id, subject }: { id: string; subject?: string }) {
-  useEffect(() => { clavier.matiere(matiereDuClavier(id, subject)); }, [id, subject]);
+  useEffect(() => { clavier.matiere(matiereDuClavier(id, subject), id); }, [id, subject]);
   return null;
 }

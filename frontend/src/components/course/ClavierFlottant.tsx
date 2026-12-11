@@ -1,6 +1,6 @@
 import { fetchEleve } from '../../services/api';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { insererAuCurseur, Touches, type MatiereClavier } from './ClavierScientifique';
+import { agirDansLeChamp, insererAuCurseur, Touches, TouchesAction, type ActionClavier, type MatiereClavier } from './ClavierScientifique';
 
 /**
  * Le clavier scientifique flottant du lecteur de cours (12 novembre 2026).
@@ -11,6 +11,8 @@ import { insererAuCurseur, Touches, type MatiereClavier } from './ClavierScienti
  *  - En haut, des suggestions propres à CET exercice : symboles, grandeurs, morceaux de relation, unités — des justes et
  *    des pièges plausibles mêlés, jamais la formule complète ni la réponse. Préparées dans le cours (`question.clavier`),
  *    sinon demandées au serveur (`/course-player/clavier-suggestions`, Claude Haiku, filtrées), gardées dans le navigateur.
+ *    (11/12/2026) Elles vont dans l'onglet « ★ », avec la famille de symboles du chapitre (`clavierTouches.ts`) ; la
+ *    piste qui écrirait une relation entière n'y entre pas. ◀ ▶ ⌫ en haut du panneau.
  *
  * Un seul état pour tout le lecteur (diapositives, blocs, rappels) : un petit magasin, lu avec `useSyncExternalStore`.
  */
@@ -32,9 +34,11 @@ interface ChampActif {
   suggestions?: CleSuggestions;
 }
 
-interface Etat { ouvert: boolean; champ: ChampActif | null; matiere: MatiereClavier; hotes: number }
+interface Etat { ouvert: boolean; champ: ChampActif | null; matiere: MatiereClavier; hotes: number;
+  /** le cours ou le chapitre du cadre : la famille de symboles de « ★ » */
+  chapitre: string }
 
-let etat: Etat = { ouvert: false, champ: null, matiere: '', hotes: 0 };
+let etat: Etat = { ouvert: false, champ: null, matiere: '', hotes: 0, chapitre: '' };
 const abonnes = new Set<() => void>();
 const changer = (e: Partial<Etat>) => { etat = { ...etat, ...e }; abonnes.forEach(f => f()); };
 const champs = new Map<number, ChampActif>();
@@ -44,7 +48,7 @@ export const clavier = {
   ouvrir: () => changer({ ouvert: true }),
   fermer: () => changer({ ouvert: false }),
   basculer: () => changer({ ouvert: !etat.ouvert }),
-  matiere: (m: MatiereClavier) => { if (m !== etat.matiere) changer({ matiere: m }); },
+  matiere: (m: MatiereClavier, chapitre = '') => { if (m !== etat.matiere || chapitre !== etat.chapitre) changer({ matiere: m, chapitre }); },
   /** Un clavier flottant est-il monté (le lecteur de cours) ? Sinon les champs gardent leur clavier en dessous. */
   present: () => etat.hotes > 0,
 };
@@ -124,31 +128,18 @@ function meler(s: Sugg, graine: string): string[] {
   return tous.map((x, i) => ({ x, k: (Math.imul(h + i * 2654435761, 2246822519) >>> 0) })).sort((a, b) => a.k - b.k).map(o => o.x);
 }
 
-function Suggestions({ s, matiere, onTaper }: { s: CleSuggestions; matiere: MatiereClavier; onTaper: (t: string) => void }) {
-  const [liste, setListe] = useState<string[] | null>(null);
-  const cle = cleLocale(s);
+/** Les pistes de la question (préparées, sinon du serveur), mêlées toujours dans le même ordre ; [] en attendant. */
+function usePistes(s: CleSuggestions | undefined, matiere: MatiereClavier): string[] {
+  const [recu, setRecu] = useState<{ cle: string; liste: string[] }>({ cle: '', liste: [] });
+  const cle = s ? cleLocale(s) : '';
   useEffect(() => {
     let vivant = true;
-    setListe(null);
-    chercherSuggestions(s, matiere).then(x => { if (vivant) setListe(meler(x, cle)); }).catch(() => { if (vivant) setListe([]); });
+    if (s) chercherSuggestions(s, matiere).then(x => { if (vivant) setRecu({ cle, liste: meler(x, cle) }); }).catch(() => { /* le chapitre suffit */ });
     return () => { vivant = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une demande par question
   }, [cle, matiere]);
-  if (liste && !liste.length) return null;
-  return (
-    <div className="mb-2 rounded-lg border border-amber-200/20 bg-amber-200/[0.04] p-2">
-      <div className="mb-1 text-[11px] text-amber-100/70">💡 Pour cet exercice — certaines pistes sont des pièges, choisis bien</div>
-      <div className="flex min-h-[40px] flex-wrap gap-1">
-        {liste === null
-          ? [0, 1, 2, 3].map(i => <span key={i} className="h-9 w-14 animate-pulse rounded-lg bg-white/[0.06]" />)
-          : liste.map(t => (
-            <button key={t} type="button" onClick={() => onTaper(t)}
-              className="min-h-[38px] rounded-lg border border-amber-200/25 bg-white/[0.05] px-2.5 text-[16px] text-amber-50 hover:bg-amber-200/15 active:bg-amber-200/30"
-              style={{ touchAction: 'manipulation' }}>{t}</button>
-          ))}
-      </div>
-    </div>
-  );
+  // les pistes d'une autre question ne restent jamais affichées
+  return recu.cle === cle ? recu.liste : [];
 }
 
 /**
@@ -171,6 +162,11 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
     if (!c) return;
     insererAuCurseur(c.ref.current, c.lire(), t, c.poser);
   }, []);
+  const agir = useCallback((a: ActionClavier) => {
+    const c = etat.champ;
+    if (c) agirDansLeChamp(c.ref.current, c.lire(), a, c.poser);
+  }, []);
+  const pistes = usePistes(e.champ?.suggestions, e.matiere);
   const etroit = typeof window !== 'undefined' && window.innerWidth < 640;
   const court = typeof window !== 'undefined' && window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
   // juste au-dessus de la barre du bas du lecteur (elle tient sur une ou deux lignes) : jamais sur ses boutons
@@ -188,7 +184,7 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
   const style = useMemo(() => (etroit
     ? { left: 0, right: 0, bottom: 0, height: `${HAUTEUR_TELEPHONE_VH}vh` }
     // téléphone en paysage : la hauteur manque, il monte jusqu'en haut de l'écran pour montrer ses touches
-    : { right: droite + 12, bottom: basBarre, width: 'min(340px, 34vw)', maxHeight: `calc(100% - ${basBarre + (court ? 6 : 64)}px)` }), [etroit, court, droite, basBarre]);
+    : { right: droite + 12, bottom: basBarre, width: largeurPanneau(court), maxHeight: `calc(100% - ${basBarre + (court ? 6 : 64)}px)` }), [etroit, court, droite, basBarre]);
   if (!e.ouvert) return null;
   return (
     <aside role="dialog" aria-label="Clavier scientifique"
@@ -204,15 +200,14 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
         onPointerMove={ev => { const g = glisse.current; if (g) setDecale(Math.max(0, ev.clientX - g.x)); }}
         onPointerUp={ev => { const g = glisse.current; glisse.current = null; setDecale(0); if (g && ev.clientX - g.x > 70) clavier.fermer(); }}
         onPointerCancel={() => { glisse.current = null; setDecale(0); }}>
-        <span className="text-sm text-amber-100">⌨ Clavier</span>
-        <span className="text-[11px] text-white/35 court:hidden">glisse → pour ranger</span>
+        <span className="text-[15px] text-amber-100 court:hidden">⌨ Clavier</span>
+        <div onPointerDown={ev => ev.stopPropagation()}><TouchesAction onAction={agir} desactive={!e.champ} /></div>
         <button type="button" onClick={clavier.fermer} onPointerDown={ev => ev.stopPropagation()} aria-label="Fermer le clavier"
-          className="ml-auto min-h-[36px] min-w-[36px] rounded-lg text-xl text-white/60 hover:bg-white/10 court:min-h-[28px]">×</button>
+          className="ml-auto min-h-[36px] min-w-[36px] rounded-lg text-xl text-white/60 hover:bg-white/10">×</button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {e.champ?.suggestions && <Suggestions s={e.champ.suggestions} matiere={e.matiere} onTaper={taper} />}
-        {!e.champ && <p className="mb-2 text-xs text-white/55 court:hidden">Touche un champ de réponse : le clavier y écrira.</p>}
-        <Touches matiere={e.matiere} onTaper={taper} desactive={!e.champ} />
+      <div className="min-h-0 flex-1 overflow-y-auto p-2 court:p-1.5">
+        {!e.champ && <p className="mb-2 text-[15px] text-white/55 court:hidden">Touche un champ de réponse : le clavier y écrira.</p>}
+        <Touches matiere={e.matiere} chapitre={e.chapitre} pistes={pistes} question={e.champ ? `${e.champ.id}|${e.champ.suggestions?.slide_id || ''}` : ''} onTaper={taper} desactive={!e.champ} maxQuestion={court ? 12 : 24} />
       </div>
     </aside>
   );
@@ -229,5 +224,22 @@ export function hauteurClavierTelephone(ouvert: boolean): number {
 /** La place que le clavier ouvert prend à droite (px) : le tableau des questions se resserre d'autant. */
 export function largeurClavier(ouvert: boolean): number {
   if (!ouvert || typeof window === 'undefined' || window.innerWidth < 640) return 0;
-  return Math.min(340, window.innerWidth * 0.34) + 16;
+  const court = window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
+  return (court ? Math.min(330, window.innerWidth * 0.46) : Math.min(360, window.innerWidth * 0.34)) + 16;
+}
+
+/** La largeur du panneau à droite : sur téléphone en paysage un peu plus large (six touches de front), car la hauteur manque. */
+function largeurPanneau(court: boolean) { return court ? 'min(330px, 46vw)' : 'min(360px, 34vw)'; }
+
+/** Téléphone en paysage (la hauteur manque) : même règle que la variante `court:` de Tailwind. */
+export function useEcranCourt(): boolean {
+  const requete = '(max-height: 520px) and (orientation: landscape)';
+  const [court, setCourt] = useState(() => typeof window !== 'undefined' && window.matchMedia(requete).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(requete);
+    const suivre = () => setCourt(mq.matches);
+    mq.addEventListener('change', suivre);
+    return () => mq.removeEventListener('change', suivre);
+  }, []);
+  return court;
 }
