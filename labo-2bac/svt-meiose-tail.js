@@ -229,7 +229,8 @@ const WHY = {
   confM: `<p><b>Métaphase I ou métaphase II ?</b> En métaphase I, une seule cellule, les chromosomes sont <b>appariés en bivalents</b> : une plaque équatoriale <b>double</b> et épaisse (24 chromosomes). En métaphase II, deux cellules côte à côte (dyade), chacune avec une plaque <b>simple</b> de 12 chromosomes.</p>`,
   confA: `<p><b>Anaphase I ou anaphase II ?</b> En anaphase I, une seule cellule : deux lots de 12 chromosomes <b>à deux chromatides</b> (en V épais) migrent vers les pôles. En anaphase II, deux cellules : quatre lots de 12 chromatides fines.</p>`,
   mitose: `<p><b>Méiose et mitose</b> : la mitose garde le nombre de chromosomes (2n → 2n) et ne forme jamais de bivalents. La méiose comporte deux divisions successives, l'appariement des homologues en prophase I et une <b>réduction chromatique</b> (2n → n) à l'anaphase I.</p>`,
-  count: `<p>On compte les chromosomes d'une cellule (ou d'un lot qui part vers un pôle en anaphase). En métaphase I, 12 bivalents = <b>24 chromosomes</b> (2n). Après l'anaphase I, chaque lot contient <b>12 chromosomes</b> (n).</p>`,
+  count: `<p><b>Réduction chromatique</b> : jusqu'à la métaphase I, la cellule a <b>2n = 24</b> chromosomes (12 bivalents). L'anaphase I sépare les chromosomes homologues : chaque cellule n'a plus que <b>n = 12</b> chromosomes.</p>`,
+  brassage: `<p><b>Brassage intrachromosomique</b> : en prophase I, les chromatides des homologues appariés échangent des segments (crossing-over, chiasmas). <b>Brassage interchromosomique</b> : en anaphase I, chaque paire d'homologues se sépare au hasard, indépendamment des autres paires. Les cellules formées sont génétiquement différentes.</p>`,
   caryo: `<p>La méiose divise par deux le nombre de chromosomes (gamètes à <b>n</b>), la fécondation réunit deux gamètes : <b>n + n = 2n</b>. Ainsi le <b>caryotype</b> de l'espèce reste constant de génération en génération. La séparation au hasard des homologues à l'anaphase I réalise le <b>brassage interchromosomique</b> ; les crossing-over de la prophase I, le brassage intrachromosomique.</p>`,
   qs: `<p>Réponds d'après ce que tu as vraiment observé au microscope.</p>`,
   bilan: `<p>Le bilan compare ce que tu as fait au protocole et ce que montre ta préparation.</p>`,
@@ -368,14 +369,13 @@ function suggestAll() {
     if (!MV.open) __step({ on: "micro", k: "Oculaire", t: "Regarde dans l'oculaire du microscope.", why: "low", cam: "micro" });
     const sharp = focusQ() < 1.6;
     if (!s.seen[4] && !s.seen[10] && !s.seen[40]) __step({ on: "micro", k: "Objectif ×4", t: MV.obj !== 4 ? "Mets l'objectif ×4 (faible grossissement) en tournant le revolver." : "Fais la mise au point avec la vis macrométrique : monte la platine jusqu'à voir les cellules nettes.", why: "low", cam: "micro" });
-    else if (!s.seen[10] && !s.seen[40]) __step({ on: "micro", k: "Objectif ×10", t: MV.obj !== 10 ? "Passe à l'objectif ×10 (moyen grossissement)." : "Affine la netteté avec la vis micrométrique.", why: "micro", cam: "micro" });
     else if (!s.seen[40] || MV.obj !== 40 || !sharp) __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement) pour reconnaître les phases." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 && !sharp ? "crash" : "micro", cam: "micro" });
     const miss = PH_REQ.filter((p) => ST.found[p] == null), bud = budOf();
     if (miss.length) __step({ on: "micro", k: "Phases", t: (bud && bud.stage !== "meio" && (s.seen[10] || s.seen[40]) ? "Pas de cellules en méiose dans cette anthère ? Le bouton n'est peut-être pas au bon stade : jette la préparation et prélève une anthère d'un autre bouton. " : "") + "Dans l'oculaire, clique sur une cellule et dis en quelle phase elle est. Encore à trouver : " + miss.map((p) => PH[p]).join(", ") + ".", why: "phases", cam: "micro", v: PH_REQ.length - miss.length + " / " + PH_REQ.length });
   }
-  const rows = PH_ROWS.filter((p) => ST.found[p] != null);
-  if (rows.some((p) => ST.ans["n" + p] == null || ST.ans["g" + p] == null)) __step({ on: "micro", k: "Mesures", t: "Ouvre « Mesures » : pour chaque phase reconnue, compte les chromosomes et choisis 2n ou n.", why: "count", cam: null });
-  if (Object.keys(QS).some((q) => ST.ans[q] == null)) __step({ on: "micro", k: "Questions", t: "Dans « Mesures », réponds aux questions sur la méiose, la mitose et le caryotype.", why: "caryo", cam: null });
+  const rows = PH_REQ.filter((p) => ST.found[p] != null);
+  if (rows.some((p) => ST.ans["g" + p] == null)) __step({ on: "micro", k: "Mesures", t: "Ouvre « Mesures » : pour chaque phase reconnue, choisis 2n ou n.", why: "count", cam: null });
+  if (Object.keys(QS).some((q) => ST.ans[q] == null)) __step({ on: "micro", k: "Questions", t: "Dans « Mesures », réponds aux questions sur la réduction chromatique, les brassages et le caryotype.", why: "caryo", cam: null });
   __step({ on: "micro", k: "Bilan", t: "Clique sur Évaluer pour voir le bilan de ta préparation.", why: "bilan", cam: "wide" });
 }
 let lastKey = "";

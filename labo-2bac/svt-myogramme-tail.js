@@ -198,8 +198,7 @@ const WHY = {
   double: `<p><b>Deux excitations</b> de même intensité, séparées de Δt. Si la seconde tombe après la fin de la première secousse : deux <b>secousses isolées</b>. Pendant le relâchement : <b>fusion incomplète</b> (deux sommets, le second plus haut). Pendant la contraction : <b>fusion complète</b> (un seul sommet, plus haut). Pendant la latence : une seule secousse. L'effet de la seconde s'ajoute à celui de la première : c'est la <b>sommation</b>.</p>`,
   train: `<p><b>Excitations répétées</b> pendant 1 s. Chaque excitation tombe pendant le relâchement de la précédente : <b>tétanos imparfait</b> (plateau dentelé). Plus serrées, chacune pendant la contraction de la précédente : <b>tétanos parfait</b> (plateau lisse), la contraction la plus forte du muscle. Seule la fréquence change.</p>`,
   lowF: `<p><b>Fréquence trop basse</b> pour un tétanos parfait : chaque excitation arrive pendant le relâchement de la précédente (plateau dentelé, tétanos imparfait) ou après la fin de la secousse (secousses isolées). On augmente la fréquence jusqu'à obtenir un plateau lisse.</p>`,
-  ratio: `<p>On compare la force du tétanos parfait à celle de la secousse : la sommation donne une contraction plusieurs fois plus forte.</p><p class="eq">rapport = F(tétanos parfait) ÷ F(secousse)</p>`,
-  fatigue: `<p><b>Fatigue musculaire</b> : après une longue série de secousses, l'<b>amplitude diminue</b> et la <b>durée du relâchement augmente</b>, jusqu'à l'arrêt (courbe de fatigue). Cause : accumulation d'acide lactique, baisse du pH et faible rendement de la fermentation lactique (2 ATP par glucose). (Série accélérée ici, signalée.)</p><p class="eq">baisse (%) = (F₁ − Fₙ) ÷ F₁ × 100</p>`,
+  fatigue: `<p><b>Fatigue musculaire</b> : après une longue série de secousses, l'<b>amplitude diminue</b> et la <b>durée du relâchement augmente</b>, jusqu'à l'arrêt (courbe de fatigue). Cause : accumulation d'acide lactique et faible rendement de la fermentation lactique. (Série accélérée ici, signalée.)</p>`,
   fatigued: `<p>Muscle <b>déjà fatigué</b> au moment de la mesure : l'amplitude est diminuée et le relâchement allongé. On laisse le muscle se reposer (et on l'humidifie) avant de mesurer.</p>`,
   busyAcq: `<p>Une acquisition est en cours : on attend la fin du tracé avant d'exciter à nouveau.</p>`,
   bilan: `<p>Le myogramme du muscle strié squelettique : une excitation efficace isolée donne une <b>secousse</b> (latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s, plus long) ; au-dessus du <b>seuil</b>, l'amplitude croît par <b>recrutement</b> des fibres jusqu'à un maximum ; des excitations rapprochées se <b>somment</b> (fusion incomplète, fusion complète, tétanos imparfait puis parfait quand la fréquence augmente) ; une longue série provoque la <b>fatigue</b>. L'énergie de la contraction vient de l'hydrolyse de l'ATP.</p>`,
@@ -314,7 +313,6 @@ function acqDone(A) { // fin du tracé : observations classées d'après la cour
   } else {
     const pk = (e) => A.A0 * e.a; const F1 = A.exc.length ? r2(pk(A.exc[0])) : 0, Fn = A.exc.length ? r2(pk(A.exc[A.exc.length - 1])) : 0;
     ST.fat = { F1, Fn, full: A.full, ok: F1 > 0.005, id: A.id, ans: null, trn: trR(ST.R), tr1: A.exc.length ? A.exc[0].tr : 0 };
-    ST.ans.e = null; ST.miss.e = ST.miss.e || 0;
   }
   if (!A.full && A.A0 > 0) { ST.flags.short = true; log("warn", "Durée d'acquisition trop courte (" + fW(A.win) + ") : la fin du phénomène sort de l'écran.", "baseT"); }
   log("info", "Acquisition enregistrée : le myogramme reste affiché.", A.mode === "unique" ? "secousse" : A.mode === "double" ? "double" : A.mode === "train" ? "train" : "fatigue");
@@ -332,7 +330,7 @@ function doCursor(m) {
   const ts = Math.round(tt / res) * res, v = r2(ts * 1000);
   for (const k of ["t1", "t2", "t3"]) if (ST.read[k] && ST.read[k].id !== A.id) { delete ST.read[k]; }
   ST.read[m] = { v, id: A.id, win: A.win, I: A.I, frac: A.frac, wetOK: A.wetOK, R0: A.R0, F: m === "t2" ? r2(Fof(A, ts)) : null, true: tt * 1000 };
-  ["a", "b", "c", "d"].forEach((k) => { if (k === "d" && m !== "t2") return; ST.ans[k] = null; });
+  ["a", "b", "c"].forEach((k) => { ST.ans[k] = null; });
   log("info", "Curseur " + { t1: "début de la contraction", t2: "sommet de la secousse", t3: "fin du relâchement" }[m] + " : " + { t1: "t₁", t2: "t₂", t3: "t₃" }[m] + " = " + fmt(v, 2) + " ms" + (m === "t2" ? " · F = " + fN(ST.read.t2.F) : "") + " (inscrit dans le tableau).", A.win > 0.2 ? "baseT" : "cursor");
   if (A.win > 0.2) ST.flags.coarse = true;
   ST.cursM = m; showTable(); renderTable();

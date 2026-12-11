@@ -137,7 +137,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · Unité 1 · Consommation de la matière organique et flux d'énergie</p>
     <h1>Respiration et fermentation des levures (ExAO)</h1>
-    <p>Mesure avec des sondes O₂ et CO₂ les échanges gazeux d'une suspension de levures, injecte du glucose et compare les vitesses avant et après.</p>
+    <p>Mesure avec des sondes O₂ et CO₂ les échanges gazeux d'une suspension de levures, injecte du glucose : observe la respiration (avec O₂), puis la fermentation alcoolique quand le O₂ est épuisé.</p>
     <ul>
       <li>Clique sur un objet : s'il n'a qu'un usage, le geste se fait aussitôt ; sinon un menu te laisse choisir. Tout est permis, dans l'ordre que tu veux ; la paillasse réagit comme au vrai labo.</li>
       <li>Un guide conseille la prochaine étape en bas de l'écran. Tu peux le masquer.</li>
@@ -483,7 +483,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 const WHY = {
   sim: `<p>Le temps est accéléré : 1 s à l'écran = ${SIM} s dans l'enceinte. Au vrai labo, une acquisition dure 10 à 15 minutes.</p>`,
   yeast: `<p>On verse 100 mL de suspension de levures (10 g/L). Les levures sont des cellules vivantes : elles respirent, donc consomment le dioxygène dissous et rejettent du dioxyde de carbone, même sans glucose ajouté (réserves internes, lentement).</p>`,
-  cal: `<p>L'oxymètre doit être <b>étalonné à l'air</b> avant la mesure : dans l'air saturé d'humidité, la sonde doit lire 100 % de saturation (≈ 8,3 mg/L à 25 °C). Sans étalonnage, toutes les valeurs sont décalées (ici +18 %).</p><p class="eq">[O₂]sat(25 °C) ≈ 8,3 mg/L</p>`,
+  cal: `<p>L'oxymètre doit être <b>étalonné à l'air</b> avant la mesure : dans l'air saturé d'humidité, la sonde doit lire 100 % de saturation. Sans étalonnage, les valeurs de O₂ sont fausses.</p>`,
   noCal: `<p>Sonde O₂ non étalonnée : les valeurs absolues sont fausses (+18 % ici). Les <b>pentes</b> restent comparables entre elles, mais la vitesse en mg/L/min est surestimée.</p>`,
   probes: `<p>Les sondes passent par les orifices du couvercle, membrane immergée dans la suspension, sans toucher le barreau aimanté. Hors du liquide, elles mesurent l'air : « Err ».</p>`,
   dry: `<p>Sonde placée dans une enceinte vide : la membrane mesure l'air, l'appareil affiche une erreur. Verse d'abord la suspension.</p>`,
@@ -494,7 +494,7 @@ const WHY = {
   injEarly: `<p>Glucose injecté sans ligne de base enregistrée : on ne pourra pas comparer « avant » et « après ». Il fallait démarrer l'acquisition et attendre 30 s.</p>`,
   injNoAcq: `<p>Injection faite alors que l'acquisition n'était pas lancée : rien n'est enregistré. Le glucose agit quand même dans l'enceinte.</p>`,
   anaer: `<p>Le dioxygène est épuisé : les levures passent en <b>fermentation alcoolique</b>. Le CO₂ continue de monter, de l'éthanol apparaît, mais O₂ reste à 0. Chez la levure, respiration et fermentation sont deux voies de dégradation du glucose.</p><p class="eq">C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂</p>`,
-  slope: `<p>La vitesse de consommation du dioxygène est la <b>pente</b> de la courbe [O₂] = f(t), en mg/L/min. On la calcule sur 30 s avant l'injection et sur 60 s après. Le rapport des pentes mesure l'effet du glucose (attendu ≈ 4 à 6).</p>`,
+  slope: `<p>La vitesse de consommation du dioxygène est la <b>pente</b> de la courbe [O₂] = f(t), en mg/L/min. Après l'injection de glucose, la pente devient plus forte : les levures consomment plus vite le dioxygène.</p>`,
   refill: `<p>On remplit la seringue avec 1 mL de solution de glucose, en chassant les bulles d'air.</p>`,
   bin: `<p>Vider l'enceinte permet de recommencer avec une suspension neuve. Les levures vont aux déchets biologiques (ou à l'évier après dilution), puis on rince l'enceinte et les sondes à l'eau distillée.</p>`,
   noYeast: `<p>Il n'y a pas de levures dans l'enceinte : les courbes restent plates, le glucose n'est pas consommé.</p>`,
@@ -637,6 +637,7 @@ function suggestAll() {
   if (!ST.acq) { __step({ on: "pc", k: "Ordinateur", t: "Démarre l'acquisition et laisse une ligne de base d'au moins 30 s.", why: "acq", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
   if (ST.inj.length === 0) { const base = ST.data.length ? ST.ts - ST.data[0].t : 0; if (base < 30) { __step({ on: "pc", k: "Ligne de base", t: "Attends 30 s d'enregistrement avant d'injecter.", why: "acq", cam: "pc", v: fmt(base, 0) + " s" }); } { __step({ on: "syr", k: "Seringue", t: ST.syrFull ? "Injecte 1 mL de glucose par le passage du couvercle." : "Clique sur la seringue : elle se remplit au flacon de glucose (1 mL), puis injecte par le passage du couvercle.", why: "inj", cam: "enc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); } }
   if (sinceInj() < 60) { __step({ on: "pc", k: "Ordinateur", t: "Laisse agir le glucose : observe la pente de O₂ pendant 60 s.", why: "slope", cam: "pc", v: fmt(sinceInj(), 0) + " s" }); }
+  if (!ST.anaer && ST.acq) { __step({ on: "pc", k: "Fermentation", t: "Laisse l'enregistrement continuer : quand O₂ est épuisé, observe le CO₂.", why: "anaer", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
   { __step({ on: "pc", k: "Ordinateur", t: "Arrête l'acquisition et clique sur Évaluer pour comparer les pentes.", why: "slope", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
 }
 let lastKey = "";
@@ -785,7 +786,7 @@ function drawScreen(target) {
     c.lineWidth = 2.5; c.strokeStyle = "#1f56c9"; c.beginPath(); ST.data.forEach((d, i) => { const x = X_(d.t), y = T + ph - (clamp(d.o2, 0, 10) / 10) * ph; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
     c.strokeStyle = "#c8302b"; c.beginPath(); ST.data.forEach((d, i) => { const x = X_(d.t), y = T + ph - (clamp(d.co2, 0, 50) / 50) * ph; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
     { const e = ST.data[ST.data.length - 1], xe = Math.min(X_(e.t) + 6, L + pw - 70), yo = T + ph - (clamp(e.o2, 0, 10) / 10) * ph, yc = T + ph - (clamp(e.co2, 0, 50) / 50) * ph; c.font = "bold 15px Arial"; c.textAlign = "left"; c.fillStyle = "#1f56c9"; c.fillText("[O₂]", xe, yo + (Math.abs(yo - yc) < 18 ? (yo < yc ? -8 : 14) : 5)); c.fillStyle = "#c8302b"; c.fillText("[CO₂]", xe, yc + (Math.abs(yo - yc) < 18 ? (yc <= yo ? -8 : 14) : 5)); } // légende au bout de chaque courbe
-    if (ST.slopes) { c.fillStyle = "#111"; c.font = "bold 15px Arial"; c.textAlign = "left"; c.fillText("pente avant : " + fmt(ST.slopes.a, 2) + " mg/L/min   ·   après : " + fmt(ST.slopes.b, 2) + " mg/L/min   ·   rapport ×" + fmt(ST.slopes.r, 1), L + 10, T + ph - 10); }
+    if (ST.slopes) { c.fillStyle = "#111"; c.font = "bold 15px Arial"; c.textAlign = "left"; c.fillText("pente avant : " + fmt(ST.slopes.a, 2) + " mg/L/min   ·   après : " + fmt(ST.slopes.b, 2) + " mg/L/min", L + 10, T + ph - 10); }
   } else { c.fillStyle = "#6b7685"; c.font = "18px Arial"; c.textAlign = "center"; c.fillText(ST.acq ? "Enregistrement…" : "En attente du démarrage de l'acquisition", L + pw / 2, T + ph / 2); }
   if (!target) X.scrT.needsUpdate = true;
 }
@@ -921,16 +922,15 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
   const s = slopes(), pts = [];
   if (!s) { toast("Il faut une acquisition avec une ligne de base et au moins 30 s après l'injection.", "bad"); return; }
   const ok = s.r >= 2.5 && s.a > 0.05 && ST.lidOn;
-  if (!ST.cal) pts.push("Sonde O₂ non étalonnée : valeurs absolues surestimées de 18 % (pentes comparables, vitesse en mg/L/min fausse).");
+  if (!ST.cal) pts.push("Sonde O₂ non étalonnée : les valeurs de O₂ lues sont fausses.");
   if (!ST.lidOn || ST.flags.open) pts.push("Enceinte ouverte : le dioxygène de l'air compense la consommation, les pentes sont écrasées.");
   if (!ST.stir) pts.push("Pas d'agitation : réponse lente et signal bruité, pentes peu fiables.");
   if (ST.inj[0] - ST.acqT0 < 30) pts.push("Ligne de base trop courte (" + fmt(ST.inj[0] - ST.acqT0, 0) + " s) : la pente « avant » est mal estimée.");
-  if (ST.anaer) pts.push("Le dioxygène a été épuisé : la fin de l'enregistrement correspond à la fermentation (CO₂ seul).");
   if (ST.inj.length > 1) pts.push("Plusieurs injections : la vitesse était déjà proche du maximum, l'effet de la 2ᵉ est faible.");
   const o = $("#overlay"); o.hidden = false;
   o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Effet du glucose mis en évidence" : "Résultat peu exploitable"}</h1>
-  <div class="res"><span>Vitesse de consommation d'O₂ avant glucose</span><b>${fmt(s.a, 2)} mg/L/min</b><span>Après glucose</span><b>${fmt(s.b, 2)} mg/L/min</b><span>Rapport après / avant</span><b>× ${fmt(s.r, 1)}</b><span>Attendu (10 g/L de levures, 25 °C)</span><b>≈ 0,25 → 1,2 (× 4 à 6)</b><span>Ligne de base enregistrée</span><b>${fmt(ST.inj[0] - ST.acqT0, 0)} s</b><span>Points enregistrés</span><b>${ST.data.length}</b></div>
-  <p>${ok ? "Les levures consomment le dioxygène et rejettent du CO₂ : elles respirent. Le glucose, substrat de la respiration, multiplie la vitesse par " + fmt(s.r, 1) + "." : "L'effet du glucose n'apparaît pas nettement. Voir les causes ci-dessous."}</p>
+  <div class="res"><span>Vitesse de consommation d'O₂ avant glucose</span><b>${fmt(s.a, 2)} mg/L/min</b><span>Après glucose</span><b>${fmt(s.b, 2)} mg/L/min</b><span>Quand O₂ est épuisé</span><b>${ST.anaer ? "CO₂ augmente encore, éthanol produit" : "O₂ pas encore épuisé"}</b></div>
+  <p>${ok ? "Les levures consomment le dioxygène et rejettent du CO₂ : elles respirent. Le glucose, substrat de la respiration, accélère la consommation de O₂." + (ST.anaer ? " Sans O₂, le CO₂ continue d'augmenter et de l'éthanol apparaît : les levures font la fermentation alcoolique." : "") : "L'effet du glucose n'apparaît pas nettement. Voir les causes ci-dessous."}</p>
   ${pts.length ? "<p><b>Ce qui a influencé le résultat :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="seeLog" type="button">Voir les courbes</button></div></div>`;
   $("#again").onclick = () => { o.hidden = true; doEmpty(); }; $("#look").onclick = () => { o.hidden = true; }; $("#seeLog").onclick = () => { o.hidden = true; openExao(); };
@@ -956,7 +956,7 @@ async function runDemo() {
   try { for (let i = 0; i < DEMO.length && ST.demo; i++) { await (window.LabVoix ? LabVoix.avant(i, DEMO[i] && DEMO[i].k) : 0); if (!ST.demo) break;
     ST.demoFF = false; const s = DEMO[i];
     d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why && WHY[s.why] ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
-    look(s.cam); await demoWait(1.4); await s.run(); await demoWait(s.wait);
+    look(s.cam); await demoWait(1.4); await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   ST.demo = false; ST.demoFF = false; demoShow(false);
 }
@@ -969,15 +969,13 @@ $("#dSpeed").onclick = () => { const v = [1, 2, 4], k = (v.indexOf(ST.demoSpeed 
 $("#dMin").onclick = () => { $("#demo").hidden = true; $("#btnDemo").textContent = "Afficher la démo"; };
 $("#dQuit").onclick = stopDemo;
 const DEMO = [
-  { k: "Suspension", t: "On verse 100 mL de suspension de levures dans l'enceinte de l'ExAO.", why: "yeast", cam: "enc", run: doPourYeast, wait: 1 },
-  { k: "Agitation", t: "On allume l'agitateur magnétique : la suspension reste homogène et la sonde lit une valeur juste.", why: "stir", cam: "enc", run: async () => { if (!ST.stir) doStir(); }, wait: 1 },
-  { k: "Étalonnage", t: "On étalonne la sonde à O₂ à l'air (100 % de saturation) avant de la plonger.", why: "cal", cam: "enc", run: doCal, wait: 1 },
-  { k: "Sondes", t: "On place la sonde O₂ puis la sonde CO₂ dans l'enceinte.", why: "probes", cam: "enc", run: async () => { placeProbe("pO2"); await demoWait(0.3); placeProbe("pCO2"); }, wait: 1 },
-  { k: "Couvercle", t: "On ferme le couvercle : la suspension est isolée de l'air.", why: "lid", cam: "enc", run: async () => { if (!ST.lidOn) doLid(); }, wait: 1 },
-  { k: "Acquisition", t: "On démarre l'acquisition et on enregistre une ligne de base d'au moins 30 s : sans glucose, O₂ reste presque stable.", why: "acq", cam: "pc", run: async () => { if (!ST.acq) doAcq(); await demoUntil(() => ST.ts - ST.acqT0 >= 32); }, wait: 0.5 },
-  { k: "Glucose", t: "On remplit la seringue au flacon de glucose et on l'injecte par le passage du couvercle.", why: "inj", cam: "enc", run: () => doInject(), wait: 0.5 },
-  { k: "Respiration", t: "Après l'injection, O₂ diminue et CO₂ augmente : les levures respirent le glucose. On observe la pente pendant 60 s.", why: "slope", cam: "pc", run: () => demoUntil(() => sinceInj() >= 65), wait: 0.5 },
-  { k: "Bilan", t: "On arrête l'acquisition et on compare les pentes avant et après l'injection.", why: "slope", cam: "pc", run: async () => { if (ST.acq) doAcq(); evaluate(); }, wait: 0.5 },
+  { k: "Suspension", t: "On verse la suspension de levures dans l'enceinte et on l'agite.", why: "yeast", cam: "enc", run: async () => { doPourYeast(); await demoWait(0.5); if (!ST.stir) doStir(); }, wait: 1 },
+  { k: "Sondes", t: "On place la sonde O₂ et la sonde CO₂, puis on ferme l'enceinte : la suspension est isolée de l'air.", why: "lid", cam: "enc", run: async () => { if (!ST.cal) { doCal(); await demoWait(0.3); } placeProbe("pO2"); await demoWait(0.3); placeProbe("pCO2"); await demoWait(0.3); if (!ST.lidOn) doLid(); }, wait: 1 },
+  { k: "Sans glucose", t: "On démarre l'enregistrement : sans glucose, O₂ baisse très lentement.", why: "acq", cam: "pc", run: async () => { if (!ST.acq) doAcq(); await demoUntil(() => ST.ts - ST.acqT0 >= 32); }, wait: 0.5 },
+  { k: "Glucose", t: "On injecte du glucose dans l'enceinte.", why: "inj", cam: "enc", run: () => doInject(), wait: 0.5 },
+  { k: "Respiration", t: "Avec O₂ : O₂ diminue vite et CO₂ augmente, les levures respirent (glucose + O₂ → CO₂ + H₂O).", why: "slope", cam: "pc", run: () => demoUntil(() => sinceInj() >= 65), wait: 0.5 },
+  { k: "Fermentation", t: "O₂ épuisé : le CO₂ continue d'augmenter et de l'éthanol apparaît, les levures fermentent (glucose → éthanol + CO₂).", why: "anaer", cam: "pc", run: async () => { await demoUntil(() => ST.anaer && ST.eth >= 0.05); log("info", "Éthanol produit dans l'enceinte : " + fmt(ST.eth, 2) + " g/L (fermentation alcoolique).", "anaer"); }, wait: 0.5 },
+  { k: "Bilan", t: "Avec O₂, respiration ; sans O₂, fermentation alcoolique, qui produit de l'éthanol.", why: "anaer", cam: "pc", run: async () => { if (ST.acq) doAcq(); evaluate(); }, wait: 0.5 },
 ];
 init3d(); resetState(); stepButtons(); cadrages();
 /*legendes-levures*/ // légendes : enceinte et sondes ; le résultat (pentes avant / après le glucose) une fois l'expérience finie
@@ -987,13 +985,13 @@ LEGS.enc = [
   { at: at3("pO2", 0.05), t: "Sonde à dioxygène (O₂)", m: "concentration en O₂ dissous", c: "#1f56c9", on: () => ST.o2In },
   { at: at3("pCO2", 0.05), t: "Sonde à dioxyde de carbone (CO₂)", m: "concentration en CO₂ dissous", c: "#c8302b", on: () => ST.co2In },
 ];
-LEGS.pc = [{ fin: true, at: at3("pc", 0.12), t: "Résultat", m: () => ST.slopes ? "consommation d'O₂ : " + fmt(Math.abs(ST.slopes.a), 2) + " mg/L/min avant le glucose, " + fmt(Math.abs(ST.slopes.b), 2) + " après (×" + fmt(ST.slopes.r, 1) + ")" : "il faut une acquisition avec injection de glucose", c: "#1f7a4d" }];
+LEGS.pc = [{ fin: true, at: at3("pc", 0.12), t: "Résultat", m: () => ST.slopes ? "consommation d'O₂ : " + fmt(Math.abs(ST.slopes.a), 2) + " mg/L/min avant le glucose, " + fmt(Math.abs(ST.slopes.b), 2) + " après" + (ST.anaer ? " ; sans O₂ : fermentation" : "") : "il faut une acquisition avec injection de glucose", c: "#1f7a4d" }];
 Object.assign(RESVIEW, { enc: "pc", lid: "pc", pO2: "pc", pCO2: "pc", iface: "pc", pc: "pc", yeast: "pc", glu: "pc", syr: "pc", agit: "pc" });
 window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, doAcq, doInject, slopes };
 /* pas de mains gantées (demande de l'enseignant, nov. 2026) */
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-exao-levures", "page": "svt-exao-levures.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-exao-levures_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نشوفو la respiration ديال les levures ب l'ExAO، ب la sonde O deux و la sonde C O deux.", "sens": "Bonjour, aujourd'hui on voit la respiration des levures en ExAO, avec les sondes O₂ et CO₂."}, {"id": "svt-exao-levures_01", "etape": 1, "k": "Suspension", "texte": "كنصبو la suspension de levures ف l'enceinte ديال l'ExAO، un volume de cent millilitres.", "sens": "On verse 100 mL de suspension de levures dans l'enceinte de l'ExAO."}, {"id": "svt-exao-levures_02", "etape": 2, "k": "Agitation", "texte": "كنشعلو l'agitateur magnétique، باش la suspension تبقى متجانسة، و la sonde تقرا la valeur الصحيحة.", "sens": "On allume l'agitateur magnétique : la suspension reste homogène et la sonde lit une valeur juste."}, {"id": "svt-exao-levures_03", "etape": 3, "k": "Étalonnage", "texte": "كنعايرو la sonde à O deux ف الهوا، à cent pour cent de saturation، قبل ما نغطسوها.", "sens": "On étalonne la sonde à O₂ à l'air (100 % de saturation) avant de la plonger."}, {"id": "svt-exao-levures_04", "etape": 4, "k": "Sondes", "texte": "كنحطو la sonde O deux، و من بعد la sonde C O deux، ف l'enceinte.", "sens": "On place la sonde O₂ puis la sonde CO₂ dans l'enceinte."}, {"id": "svt-exao-levures_05", "etape": 5, "k": "Couvercle", "texte": "كنسدو le couvercle، و دابا la suspension معزولة على الهوا.", "sens": "On ferme le couvercle : la suspension est isolée de l'air."}, {"id": "svt-exao-levures_06a", "etape": 6, "k": "Acquisition", "texte": "كنبداو l'acquisition، و كنسجلو la ligne de base، au moins trente secondes.", "sens": "On démarre l'acquisition et on enregistre une ligne de base d'au moins 30 s."}, {"id": "svt-exao-levures_06b", "etape": 6, "k": "Acquisition", "texte": "بلا glucose، le O deux كيبقى تقريبا ثابت.", "sens": "Sans glucose, O₂ reste presque stable."}, {"id": "svt-exao-levures_07", "etape": 7, "k": "Glucose", "texte": "كنعمرو la seringue من le flacon de glucose، و كنحقنوه من الثقبة ديال le couvercle.", "sens": "On remplit la seringue au flacon de glucose et on l'injecte par le passage du couvercle."}, {"id": "svt-exao-levures_08a", "etape": 8, "k": "Respiration", "texte": "من بعد l'injection، le O deux كينقص و le C O deux كيزيد، حيت les levures كيتنفسو ب le glucose.", "sens": "Après l'injection, O₂ diminue et CO₂ augmente : les levures respirent le glucose."}, {"id": "svt-exao-levures_08b", "etape": 8, "k": "Respiration", "texte": "دابا كنتبعو la pente ديال les courbes، pendant soixante secondes.", "sens": "On observe la pente pendant 60 s."}, {"id": "svt-exao-levures_09", "etape": 9, "k": "Bilan", "texte": "كنوقفو l'acquisition، و كنقارنو les pentes قبل و من بعد l'injection.", "sens": "On arrête l'acquisition et on compare les pentes avant et après l'injection."}]}; window.__FICHE = {"manip": "svt-exao-levures", "titre": "Respiration et fermentation des levures (ExAO)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Consommation de la matière organique et flux d'énergie : respiration et fermentation", "principe": "Une suspension de levures est placée dans une enceinte fermée et agitée ; des sondes reliées à l'ExAO mesurent en continu le dioxygène et le dioxyde de carbone dissous. Après une ligne de base, on injecte du glucose : la consommation de O₂ et le rejet de CO₂ s'accélèrent, car les levures oxydent le glucose (respiration : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O). Quand O₂ est épuisé, le CO₂ continue de monter : les levures passent à la fermentation alcoolique.", "principe_dit": "كنحطو les levures ف l'enceinte مسدودة، و les sondes كيقيسو le dioxygène و le dioxyde de carbone. من بعد la ligne de base، كنزيدو le glucose، و كنشوفو la consommation ديال le dioxygène كتزراب. هادي هي la respiration. و ملي كيسالي le dioxygène، le dioxyde de carbone كيبقى طالع، حيت les levures دازو ل la fermentation alcoolique.", "competences": [{"id": "LE2", "texte": "Mettre en évidence la respiration et la fermentation à partir de données expérimentales (levures, ExAO : O₂, CO₂) et relier chaque voie à la présence ou à l'absence de dioxygène."}, {"id": "LE9", "texte": "Exploiter des documents expérimentaux : décrire, comparer, déduire, expliquer."}], "utilite": "L'ExAO montre en direct que les cellules vivantes consomment le glucose et le dioxygène pour produire l'énergie, et que sans dioxygène elles fermentent.", "utilite_dit": "l'ExAO كتورينا مباشرة بلي les cellules الحية كتستهلك le glucose و le dioxygène باش تنتج l'énergie، و بلا dioxygène كتدير la fermentation.", "essentiel": ["Respiration : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O ; O₂ consommé, CO₂ rejeté.", "La pente de la courbe [O₂] = f(t) donne la vitesse de consommation de O₂ ; elle augmente après l'injection de glucose.", "Il faut une ligne de base (au moins 30 s) avant l'injection pour comparer avant / après.", "Enceinte fermée, sonde O₂ étalonnée à l'air, agitation : sinon les mesures sont faussées.", "Sans O₂ : fermentation alcoolique, le CO₂ continue d'augmenter et de l'éthanol apparaît."], "essentiel_dit": "la respiration كتستهلك le glucose و le dioxygène و كترجع le dioxyde de carbone و l'eau. la pente ديال la courbe كتعطينا la vitesse ديال la consommation، و كتكبر من بعد le glucose. خاص la ligne de base قبل l'injection، و l'enceinte مسدودة. و بلا dioxygène، les levures كيديرو la fermentation alcoolique.", "evaluation": [{"q": "Après l'injection de glucose, la concentration en O₂ dans l'enceinte :", "choix": ["diminue plus vite", "remonte", "reste constante"], "bonne": 0, "explication": "Les levures oxydent le glucose : elles consomment plus vite le dioxygène, la pente devient plus forte."}, {"q": "Que représente la pente de la courbe [O₂] = f(t) ?", "choix": ["La masse de levures", "La vitesse de consommation du dioxygène", "La température"], "bonne": 1, "explication": "La pente (variation de [O₂] par minute) est la vitesse de consommation de O₂."}, {"q": "On laisse l'enceinte ouverte. Que voit-on sur la courbe de O₂ ?", "choix": ["Elle chute très vite", "Elle monte", "Elle reste presque plate"], "bonne": 2, "explication": "Le dioxygène de l'air se redissout et compense la consommation : la courbe reste presque plate."}, {"q": "Pourquoi enregistrer une ligne de base avant d'injecter le glucose ?", "choix": ["Pour comparer la vitesse avant et après le glucose", "Pour réchauffer les levures", "Pour étalonner la sonde CO₂"], "bonne": 0, "explication": "Sans ligne de base, on ne peut pas comparer la vitesse « avant » et « après » glucose."}, {"q": "Le dioxygène est épuisé mais le CO₂ continue d'augmenter. Les levures font :", "choix": ["la respiration", "la fermentation alcoolique", "la photosynthèse"], "bonne": 1, "explication": "Sans O₂, les levures fermentent : glucose → éthanol + CO₂."}], "faq": [{"q": "Pourquoi faut-il étalonner la sonde O₂ ?", "mots": ["étalonner", "étalonnage", "sonde", "oxymètre", "علاش étalonnage", "نضبط"], "reponse": "Dans l'air saturé d'humidité la sonde doit lire 100 % (≈ 8,3 mg/L à 25 °C). Sans étalonnage, toutes les valeurs sont décalées.", "reponse_dit": "l'étalonnage كيضبط la sonde ف الهوا، باش تعطي la valeur الصحيحة. بلا étalonnage، les valeurs كاملين كيكونو غالطين.", "actions": [{"type": "etape", "k": "Étalonnage"}, {"type": "objet", "nom": "pO2"}]}, {"q": "Pourquoi fermer l'enceinte avec le couvercle ?", "mots": ["couvercle", "fermer", "ouvert", "enceinte", "نسد", "الغطا", "مفتوح"], "reponse": "Enceinte ouverte, le dioxygène de l'air se redissout et compense la consommation : la courbe reste plate. Fermée, seules les levures font varier O₂ et CO₂.", "reponse_dit": "يلا كانت l'enceinte مفتوحة، le dioxygène ديال الهوا كيدخل و كيعوض اللي تستهلك، و la courbe كتبقى مستوية. ملي كتكون مسدودة، غير les levures اللي كيبدلو le dioxygène.", "actions": [{"type": "etape", "k": "Couvercle"}, {"type": "objet", "nom": "lid"}]}, {"q": "Pourquoi les levures consomment-elles du O₂ même sans glucose ?", "mots": ["sans glucose", "avant", "réserves", "بلا glucose", "علاش كيستهلكو"], "reponse": "Ce sont des cellules vivantes : elles respirent en utilisant leurs réserves internes, mais lentement. Le glucose ajouté accélère beaucoup la respiration.", "reponse_dit": "les levures خلايا حية، كيتنفسو ب les réserves ديالهم، ولكن بشوية. ملي كنزيدو le glucose، la respiration كتزراب بزاف.", "actions": [{"type": "etape", "k": "Acquisition"}, {"type": "objet", "nom": "pc"}]}, {"q": "Comment comparer la vitesse avant et après le glucose ?", "mots": ["pente", "vitesse", "comparer", "courbe", "نقارن", "السرعة"], "reponse": "On mesure la pente de [O₂] = f(t) avant et après l'injection, en mg/L/min. Le rapport après / avant est de l'ordre de 4 à 6.", "reponse_dit": "كنحسبو la pente ديال la courbe ديال le dioxygène قبل و من بعد l'injection. من بعد le glucose، la pente كتولي كبر، environ quatre à six fois.", "actions": [{"type": "etape", "k": "Respiration"}, {"type": "objet", "nom": "pc"}]}, {"q": "Que se passe-t-il quand il n'y a plus de dioxygène ?", "mots": ["plus d'oxygène", "fermentation", "éthanol", "anaérobie", "سالا", "ما بقاش"], "reponse": "Les levures passent en fermentation alcoolique : le CO₂ continue d'augmenter et de l'éthanol se forme, mais O₂ reste à zéro.", "reponse_dit": "les levures كيدوزو ل la fermentation alcoolique. le dioxyde de carbone كيبقى طالع و كيتكون l'éthanol، ولكن le dioxygène كيبقى égal à zéro.", "actions": [{"type": "etape", "k": "Bilan"}]}, {"q": "Pourquoi injecter le glucose avec la seringue ?", "mots": ["seringue", "injecter", "glucose", "السيرانگ", "كيفاش نزيد"], "reponse": "La seringue passe par l'orifice du couvercle : on ajoute le glucose sans ouvrir l'enceinte, donc sans laisser entrer l'air.", "reponse_dit": "la seringue كتدوز من الثقب ديال le couvercle. هكا كنزيدو le glucose بلا ما نحلو l'enceinte، و الهوا ما كيدخلش.", "actions": [{"type": "etape", "k": "Glucose"}, {"type": "objet", "nom": "syr"}]}, {"q": "À quoi sert l'agitateur ?", "mots": ["agitateur", "agiter", "barreau", "نحرك", "علاش"], "reponse": "Il homogénéise la suspension et renouvelle le liquide au contact des membranes des sondes : sans lui, le signal est lent et bruité.", "reponse_dit": "l'agitateur كيخلط la suspension و كيجدد le liquide قدام les sondes. بلا بيه، les sondes كيجاوبو بشوية و le signal كيكون مخربق.", "actions": [{"type": "etape", "k": "Agitation"}, {"type": "objet", "nom": "agit"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-exao-levures", "page": "svt-exao-levures.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-exao-levures_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نشوفو la respiration و la fermentation ديال les levures ب l'ExAO، ب la sonde O deux و la sonde C O deux.", "sens": "Bonjour, aujourd'hui on observe la respiration et la fermentation des levures à l'ExAO, avec la sonde O2 et la sonde CO2.", "mp3": "audio/svt-exao-levures/svt-exao-levures_00.mp3"}, {"id": "svt-exao-levures_10y", "etape": 1, "texte": "كنصبو la suspension de levures ف l'enceinte، وكنشعلو l'agitateur باش تبقى متجانسة.", "sens": "On verse la suspension de levures dans l'enceinte et on allume l'agitateur pour qu'elle reste homogène.", "mp3": "audio/svt-exao-levures/svt-exao-levures_10y.mp3"}, {"id": "svt-exao-levures_11y", "etape": 2, "texte": "كنحطو la sonde O deux و la sonde C O deux، ومن بعد كنسدو l'enceinte باش ما يدخلش الهوا.", "sens": "On place la sonde O2 et la sonde CO2, puis on ferme l'enceinte pour que l'air n'entre pas.", "mp3": "audio/svt-exao-levures/svt-exao-levures_11y.mp3"}, {"id": "svt-exao-levures_12y", "etape": 3, "texte": "كنبداو l'enregistrement. بلا glucose، le O deux كينقص غير بشوية.", "sens": "On démarre l'enregistrement. Sans glucose, O2 baisse très lentement.", "mp3": "audio/svt-exao-levures/svt-exao-levures_12y.mp3"}, {"id": "svt-exao-levures_07", "etape": 4, "k": "Glucose", "texte": "كنعمرو la seringue من le flacon de glucose، و كنحقنوه من الثقبة ديال le couvercle.", "sens": "On remplit la seringue au flacon de glucose et on l'injecte par le passage du couvercle.", "mp3": "audio/svt-exao-levures/svt-exao-levures_07.mp3"}, {"id": "svt-exao-levures_08a", "etape": 5, "k": "Respiration", "texte": "من بعد l'injection، le O deux كينقص و le C O deux كيزيد، حيت les levures كيتنفسو ب le glucose.", "sens": "Après l'injection, O₂ diminue et CO₂ augmente : les levures respirent le glucose.", "mp3": "audio/svt-exao-levures/svt-exao-levures_08a.mp3"}, {"id": "svt-exao-levures_14y", "etape": 6, "texte": "ملي كيسالي le O deux، le C O deux كيبقى يزيد، و كيبان l'éthanol.", "sens": "Quand O2 est épuisé, le CO2 continue d'augmenter et l'éthanol apparaît.", "mp3": "audio/svt-exao-levures/svt-exao-levures_14y.mp3"}, {"id": "svt-exao-levures_15y", "etape": 6, "texte": "هادي هي la fermentation alcoolique: le glucose كيعطي l'éthanol و le C O deux، بلا O deux.", "sens": "C'est la fermentation alcoolique : le glucose donne de l'éthanol et du CO2, sans O2.", "mp3": "audio/svt-exao-levures/svt-exao-levures_15y.mp3"}, {"id": "svt-exao-levures_16y", "etape": 7, "texte": "إذن، مع le O deux كاينة la respiration، و بلا O deux كاينة la fermentation alcoolique اللي كتعطي l'éthanol.", "sens": "Donc avec O2 c'est la respiration, sans O2 la fermentation alcoolique qui produit de l'éthanol.", "mp3": "audio/svt-exao-levures/svt-exao-levures_16y.mp3"}, {"id": "svt-exao-levures_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip، غادي نحطو les levures ف l'enceinte ديال l'ExAO، و نزيدو ليهم le glucose. غادي نتبعو le dioxygène و le dioxyde de carbone، و نشوفو la respiration، و من بعد la fermentation ملي يسالي le dioxygène. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On suit à l'ExAO le dioxygène et le dioxyde de carbone d'une suspension de levures en enceinte fermée, après ajout de glucose : respiration tant qu'il y a du O₂, puis fermentation alcoolique quand le O₂ est épuisé.", "mp3": "audio/svt-exao-levures/svt-exao-levures_presentation.mp3"}, {"id": "svt-exao-levures_principe", "role": "principe", "texte": "les sondes كيقيسو le dioxygène و le dioxyde de carbone ف l'enceinte مسدودة. من بعد le glucose، le dioxygène كينقص و le dioxyde de carbone كيزيد: هادي هي la respiration. و يلا سالا le dioxygène، le dioxyde de carbone كيبقى طالع و كيبان l'éthanol: هادي هي la fermentation alcoolique.", "sens": "Des sondes reliées à l'ExAO mesurent le O₂ et le CO₂ d'une suspension de levures en enceinte fermée. Après ajout de glucose, le O₂ diminue et le CO₂ augmente : c'est la respiration (C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O). Quand le O₂ est épuisé, le CO₂ continue d'augmenter et de l'éthanol apparaît : c'est la fermentation alcoolique (C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂).", "mp3": "audio/svt-exao-levures/svt-exao-levures_principe.mp3"}, {"id": "svt-exao-levures_utilite", "role": "utilite", "texte": "ف الامتحان الوطني، كيعطيو بزاف هاد les courbes ديال l'ExAO. خاصك تعرف la respiration، و la fermentation اللي كتعطي l'éthanol بلا dioxygène.", "sens": "Au national, on donne souvent ces courbes ExAO : il faut reconnaître la respiration (O₂ consommé, CO₂ rejeté) et la fermentation (CO₂ rejeté sans O₂, éthanol produit).", "mp3": "audio/svt-exao-levures/svt-exao-levures_utilite.mp3"}, {"id": "svt-exao-levures_essentiel", "role": "essentiel", "texte": "la respiration كتستهلك le glucose و le dioxygène و كترجع le dioxyde de carbone و l'eau. من بعد le glucose، la consommation ديال le dioxygène كتزراب. و بلا dioxygène، les levures كيديرو la fermentation alcoolique، اللي كتعطي l'éthanol و le dioxyde de carbone. و la respiration كتعطي l'énergie كثر بزاف من la fermentation.", "sens": "Respiration (avec O₂) : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O ; O₂ diminue, CO₂ augmente. Le glucose est le substrat : après son ajout, la consommation de O₂ s'accélère (la pente de [O₂] = f(t) devient plus forte). Fermentation alcoolique (sans O₂) : C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂ ; CO₂ augmente, éthanol produit, pas de O₂ consommé. La respiration fournit beaucoup plus d'énergie (ATP) que la fermentation.", "mp3": "audio/svt-exao-levures/svt-exao-levures_essentiel.mp3"}, {"id": "svt-exao-levures_q1e", "role": "eval_enonce", "q": 0, "texte": "من بعد l'injection ديال le glucose، شنو كيوقع ل la concentration ديال le dioxygène ف l'enceinte?", "sens": "Après l'injection de glucose, la concentration en O₂ dans l'enceinte :", "mp3": "audio/svt-exao-levures/svt-exao-levures_q1e.mp3"}, {"id": "svt-exao-levures_q1x", "role": "eval_explication", "q": 0, "texte": "les levures كيأكسدو le glucose، إذن كيستهلكو le dioxygène بالزربة، و la pente كتولي قوية.", "sens": "Les levures oxydent le glucose : elles consomment plus vite le dioxygène, la pente devient plus forte.", "mp3": "audio/svt-exao-levures/svt-exao-levures_q1x.mp3"}, {"id": "svt-exao-levures_q2e", "role": "eval_enonce", "q": 1, "texte": "شنو كتمثل la pente ديال la courbe ديال le dioxygène بدلالة le temps?", "sens": "Que représente la pente de la courbe [O₂] = f(t) ?", "mp3": "audio/svt-exao-levures/svt-exao-levures_q2e.mp3"}, {"id": "svt-exao-levures_q2x", "role": "eval_explication", "q": 1, "texte": "la pente هي la variation ديال le dioxygène ف كل minute، يعني la vitesse ديال la consommation ديال le dioxygène.", "sens": "La pente (variation de [O₂] par minute) est la vitesse de consommation de O₂.", "mp3": "audio/svt-exao-levures/svt-exao-levures_q2x.mp3"}, {"id": "svt-exao-levures_q3e", "role": "eval_enonce", "q": 2, "texte": "ف l'enregistrement، le dioxygène وصل ل zéro، و le dioxyde de carbone باقي طالع. شنو كيديرو les levures?", "sens": "Sur l'enregistrement, le O₂ est à zéro mais le CO₂ continue d'augmenter. Les levures font :", "mp3": "audio/svt-exao-levures/svt-exao-levures_q3e.mp3"}, {"id": "svt-exao-levures_q3x", "role": "eval_explication", "q": 2, "texte": "بلا dioxygène، les levures كيديرو la fermentation alcoolique، و كيعطيو l'éthanol و le dioxyde de carbone.", "sens": "Sans O₂, les levures fermentent : glucose → éthanol + CO₂. Le CO₂ augmente sans consommation de O₂.", "mp3": "audio/svt-exao-levures/svt-exao-levures_q3x.mp3"}, {"id": "svt-exao-levures_q4e", "role": "eval_enonce", "q": 3, "texte": "شنو هو le produit اللي كيبان غير ف la fermentation alcoolique?", "sens": "Quel produit apparaît seulement pendant la fermentation alcoolique ?", "mp3": "audio/svt-exao-levures/svt-exao-levures_q4e.mp3"}, {"id": "svt-exao-levures_q4x", "role": "eval_explication", "q": 3, "texte": "le dioxyde de carbone كاين ف الجوج، ولكن l'éthanol كيبان غير ف la fermentation alcoolique.", "sens": "Le CO₂ est rejeté dans les deux cas ; l'éthanol est produit seulement par la fermentation alcoolique.", "mp3": "audio/svt-exao-levures/svt-exao-levures_q4x.mp3"}, {"id": "svt-exao-levures_q5e", "role": "eval_enonce", "q": 4, "texte": "شكون اللي كتعطي l'énergie كثر ل la levure?", "sens": "Quelle voie fournit le plus d'énergie (ATP) à la levure ?", "mp3": "audio/svt-exao-levures/svt-exao-levures_q5e.mp3"}, {"id": "svt-exao-levures_q5x", "role": "eval_explication", "q": 4, "texte": "la respiration كتأكسد le glucose كامل، إذن كتعطي l'ATP كثر بزاف من la fermentation، حيت l'éthanol باقي فيه l'énergie.", "sens": "La respiration oxyde complètement le glucose en CO₂ et H₂O : elle fournit beaucoup plus d'ATP que la fermentation, où l'éthanol garde encore de l'énergie.", "mp3": "audio/svt-exao-levures/svt-exao-levures_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-exao-levures", "titre": "Respiration et fermentation des levures (ExAO)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Consommation de la matière organique et flux d'énergie : respiration et fermentation", "presentation": "On suit à l'ExAO le dioxygène et le dioxyde de carbone d'une suspension de levures en enceinte fermée, après ajout de glucose : respiration tant qu'il y a du O₂, puis fermentation alcoolique quand le O₂ est épuisé.", "presentation_dit": "مرحبا! ف هاد la manip، غادي نحطو les levures ف l'enceinte ديال l'ExAO، و نزيدو ليهم le glucose. غادي نتبعو le dioxygène و le dioxyde de carbone، و نشوفو la respiration، و من بعد la fermentation ملي يسالي le dioxygène. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Des sondes reliées à l'ExAO mesurent le O₂ et le CO₂ d'une suspension de levures en enceinte fermée. Après ajout de glucose, le O₂ diminue et le CO₂ augmente : c'est la respiration (C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O). Quand le O₂ est épuisé, le CO₂ continue d'augmenter et de l'éthanol apparaît : c'est la fermentation alcoolique (C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂).", "principe_dit": "les sondes كيقيسو le dioxygène و le dioxyde de carbone ف l'enceinte مسدودة. من بعد le glucose، le dioxygène كينقص و le dioxyde de carbone كيزيد: هادي هي la respiration. و يلا سالا le dioxygène، le dioxyde de carbone كيبقى طالع و كيبان l'éthanol: هادي هي la fermentation alcoolique.", "competences": [{"id": "C2", "texte": "Déduire d'un enregistrement ExAO que la levure respire avec dioxygène et fermente sans."}, {"id": "C9", "texte": "Exploiter un document d'examen : décrire, comparer, déduire, expliquer."}], "utilite": "Au national, on donne souvent ces courbes ExAO : il faut reconnaître la respiration (O₂ consommé, CO₂ rejeté) et la fermentation (CO₂ rejeté sans O₂, éthanol produit).", "utilite_dit": "ف الامتحان الوطني، كيعطيو بزاف هاد les courbes ديال l'ExAO. خاصك تعرف la respiration، و la fermentation اللي كتعطي l'éthanol بلا dioxygène.", "essentiel": ["Respiration (avec O₂) : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O ; O₂ diminue, CO₂ augmente.", "Le glucose est le substrat : après son ajout, la consommation de O₂ s'accélère (la pente de [O₂] = f(t) devient plus forte).", "Fermentation alcoolique (sans O₂) : C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂ ; CO₂ augmente, éthanol produit, pas de O₂ consommé.", "La respiration fournit beaucoup plus d'énergie (ATP) que la fermentation."], "essentiel_dit": "la respiration كتستهلك le glucose و le dioxygène و كترجع le dioxyde de carbone و l'eau. من بعد le glucose، la consommation ديال le dioxygène كتزراب. و بلا dioxygène، les levures كيديرو la fermentation alcoolique، اللي كتعطي l'éthanol و le dioxyde de carbone. و la respiration كتعطي l'énergie كثر بزاف من la fermentation.", "evaluation": [{"q": "Après l'injection de glucose, la concentration en O₂ dans l'enceinte :", "choix": ["diminue plus vite", "remonte", "reste constante"], "bonne": 0, "explication": "Les levures oxydent le glucose : elles consomment plus vite le dioxygène, la pente devient plus forte.", "enonce_dit": "من بعد l'injection ديال le glucose، شنو كيوقع ل la concentration ديال le dioxygène ف l'enceinte?", "explication_dit": "les levures كيأكسدو le glucose، إذن كيستهلكو le dioxygène بالزربة، و la pente كتولي قوية."}, {"q": "Que représente la pente de la courbe [O₂] = f(t) ?", "choix": ["La masse de levures", "La vitesse de consommation du dioxygène", "La température"], "bonne": 1, "explication": "La pente (variation de [O₂] par minute) est la vitesse de consommation de O₂.", "enonce_dit": "شنو كتمثل la pente ديال la courbe ديال le dioxygène بدلالة le temps?", "explication_dit": "la pente هي la variation ديال le dioxygène ف كل minute، يعني la vitesse ديال la consommation ديال le dioxygène."}, {"q": "Sur l'enregistrement, le O₂ est à zéro mais le CO₂ continue d'augmenter. Les levures font :", "choix": ["la respiration", "la fermentation alcoolique", "la photosynthèse"], "bonne": 1, "explication": "Sans O₂, les levures fermentent : glucose → éthanol + CO₂. Le CO₂ augmente sans consommation de O₂.", "enonce_dit": "ف l'enregistrement، le dioxygène وصل ل zéro، و le dioxyde de carbone باقي طالع. شنو كيديرو les levures?", "explication_dit": "بلا dioxygène، les levures كيديرو la fermentation alcoolique، و كيعطيو l'éthanol و le dioxyde de carbone."}, {"q": "Quel produit apparaît seulement pendant la fermentation alcoolique ?", "choix": ["le dioxyde de carbone", "l'éthanol", "l'eau"], "bonne": 1, "explication": "Le CO₂ est rejeté dans les deux cas ; l'éthanol est produit seulement par la fermentation alcoolique.", "enonce_dit": "شنو هو le produit اللي كيبان غير ف la fermentation alcoolique?", "explication_dit": "le dioxyde de carbone كاين ف الجوج، ولكن l'éthanol كيبان غير ف la fermentation alcoolique."}, {"q": "Quelle voie fournit le plus d'énergie (ATP) à la levure ?", "choix": ["la fermentation alcoolique", "les deux fournissent autant", "la respiration"], "bonne": 2, "explication": "La respiration oxyde complètement le glucose en CO₂ et H₂O : elle fournit beaucoup plus d'ATP que la fermentation, où l'éthanol garde encore de l'énergie.", "enonce_dit": "شكون اللي كتعطي l'énergie كثر ل la levure?", "explication_dit": "la respiration كتأكسد le glucose كامل، إذن كتعطي l'ATP كثر بزاف من la fermentation، حيت l'éthanol باقي فيه l'énergie."}], "faq": [{"q": "Pourquoi l'enceinte doit-elle être fermée ?", "mots": ["fermer", "fermée", "ouvert", "enceinte", "نسد", "مفتوح"], "reponse": "Enceinte fermée, seules les levures font varier O₂ et CO₂ ; ouverte, le O₂ de l'air compense la consommation et la courbe reste plate.", "reponse_dit": "ملي كتكون l'enceinte مسدودة، غير les levures اللي كيبدلو le dioxygène. يلا كانت مفتوحة، le dioxygène ديال الهوا كيدخل، و la courbe كتبقى مستوية.", "actions": [{"type": "etape", "k": "Sondes"}, {"type": "objet", "nom": "lid"}]}, {"q": "Pourquoi les levures consomment-elles du O₂ même sans glucose ?", "mots": ["sans glucose", "avant", "réserves", "بلا glucose", "علاش كيستهلكو"], "reponse": "Ce sont des cellules vivantes : elles respirent en utilisant leurs réserves internes, mais lentement. Le glucose ajouté accélère beaucoup la respiration.", "reponse_dit": "les levures خلايا حية، كيتنفسو ب les réserves ديالهم، ولكن بشوية. ملي كنزيدو le glucose، la respiration كتزراب بزاف.", "actions": [{"type": "etape", "k": "Sans glucose"}, {"type": "objet", "nom": "pc"}]}, {"q": "Comment comparer la vitesse avant et après le glucose ?", "mots": ["pente", "vitesse", "comparer", "courbe", "نقارن", "السرعة"], "reponse": "On compare la pente de [O₂] = f(t) avant et après l'injection : après le glucose, la pente est plus forte, la consommation de O₂ est plus rapide.", "reponse_dit": "كنقارنو la pente ديال la courbe ديال le dioxygène قبل و من بعد l'injection. من بعد le glucose، la pente كتولي كبر، يعني la consommation كتزراب.", "actions": [{"type": "etape", "k": "Respiration"}, {"type": "objet", "nom": "pc"}]}, {"q": "Que se passe-t-il quand il n'y a plus de dioxygène ?", "mots": ["plus d'oxygène", "fermentation", "éthanol", "anaérobie", "سالا", "ما بقاش"], "reponse": "Les levures passent en fermentation alcoolique : le CO₂ continue d'augmenter et de l'éthanol se forme, mais O₂ reste à zéro.", "reponse_dit": "les levures كيدوزو ل la fermentation alcoolique. le dioxyde de carbone كيبقى طالع و كيتكون l'éthanol، ولكن le dioxygène كيبقى égal à zéro.", "actions": [{"type": "etape", "k": "Fermentation"}, {"type": "objet", "nom": "pc"}]}, {"q": "Pourquoi injecter le glucose avec la seringue ?", "mots": ["seringue", "injecter", "glucose", "السيرانگ", "كيفاش نزيد"], "reponse": "La seringue passe par l'orifice du couvercle : on ajoute le glucose sans ouvrir l'enceinte, donc sans laisser entrer l'air.", "reponse_dit": "la seringue كتدوز من الثقب ديال le couvercle. هكا كنزيدو le glucose بلا ما نحلو l'enceinte، و الهوا ما كيدخلش.", "actions": [{"type": "etape", "k": "Glucose"}, {"type": "objet", "nom": "syr"}]}, {"q": "À quoi sert l'agitateur ?", "mots": ["agitateur", "agiter", "barreau", "نحرك", "علاش"], "reponse": "Il homogénéise la suspension et renouvelle le liquide au contact des membranes des sondes : sans lui, le signal est lent et bruité.", "reponse_dit": "l'agitateur كيخلط la suspension و كيجدد le liquide قدام les sondes. بلا بيه، les sondes كيجاوبو بشوية و le signal كيكون مخربق.", "actions": [{"type": "etape", "k": "Suspension"}, {"type": "objet", "nom": "agit"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1015,11 +1013,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1118,6 +1121,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1125,11 +1131,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1142,7 +1156,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1151,9 +1165,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1177,11 +1191,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1193,13 +1208,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1349,7 +1378,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1405,7 +1434,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1420,7 +1449,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1432,8 +1462,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1444,9 +1484,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1480,12 +1521,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1536,7 +1587,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1565,7 +1616,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -1607,22 +1658,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

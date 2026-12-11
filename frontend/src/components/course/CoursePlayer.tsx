@@ -189,6 +189,8 @@ function LecteurCours({
   const [started, setStarted] = useState(demarrerSeul);
   const [completedSlideIds, setCompletedSlideIds] = useState<string[]>(progress?.completed_slide_ids || []);
   const [courseCompleted, setCourseCompleted] = useState(false);
+  /** une manip du labo est ouverte par-dessus le cours : rien ne s'ouvre seul derrière elle (ManipDuLabo) */
+  const [manipOuverte, setManipOuverte] = useState(false);
   /**
    * Le cours prend l'écran dès qu'il démarre, et le garde d'une diapositive à
    * l'autre. C'est le tableau qui tient l'état ; on n'en garde ici qu'une
@@ -480,6 +482,7 @@ function LecteurCours({
   const placeClavier = largeurClavier(clavierOuvert);
   const memoire = useMemoireDuCours({
     deck, deckId: deck.stable_id || deck.id, slideId: current?.slide.id, actif: started && mode === 'concentration' && !courseCompleted,
+    enPause: manipOuverte,
     onAvancer: goToNext,
     onQuitter: (avancer) => { if (avancer) goToNext(); setStarted(false); },
     finDeBloc: !sansCahierDeBloc,
@@ -620,8 +623,9 @@ function LecteurCours({
           </FigureSure>
         )}
         {/* la manip du labo : annoncée sur une seule diapositive, à la fin de l'explication (cours complet et révision) */}
-        {started && mode === 'concentration' && !memoire.ecran && (
-          <ManipDuLabo cours={deck.stable_id || deck.id} diapo={current.slide.id} />
+        {/* (11/12/2026) montée même sous un écran de fin de bloc : une manip ouverte ne se ferme que par l'élève */}
+        {started && mode === 'concentration' && (
+          <ManipDuLabo cours={deck.stable_id || deck.id} diapo={current.slide.id} masquer={!!memoire.ecran} onOuverte={setManipOuverte} />
         )}
         {/* le clavier scientifique flottant, à droite (diapositives, cahier, retrouver, exercices, rappels) */}
         {started && mode === 'concentration' && <ClavierFlottant droite={tuteur3D ? COLONNE_TUTEUR : 0} bas={memoire.ecran ? 16 : 76} />}

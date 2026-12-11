@@ -37,3 +37,10 @@ def test_reveil_garde_eveille_un_kernel_pret(monkeypatch):
 
     asyncio.run(tour())
     assert gardes == ["https://x.trycloudflare.com"]
+
+
+def test_reveil_de_seance_n_est_pas_un_reveil_de_page(monkeypatch):
+    p = FauxPilote()
+    monkeypatch.setattr(ep, "pilote", p)
+    asyncio.run(ep.reveil(seance=True))
+    assert p.raisons == ["ouverture de séance"]

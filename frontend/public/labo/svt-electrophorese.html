@@ -148,7 +148,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 <button class="ib" id="showGuide" type="button" hidden>Afficher le guide ▸</button>
 <div id="menu" hidden role="menu"></div>
 <div id="toast" role="status"></div>
-<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les distances lues à la règle s'écrivent seules · à toi de calculer le rapport (clique dans la case, 2 chiffres après la virgule, puis Entrée) et de conclure</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>rapport = d(HbS) ÷ d(HbA) · Glu → Val (6ᵉ acide aminé de la chaîne β)</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
+<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les distances lues à la règle s'écrivent seules · à toi de comparer les bandes et de conclure</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>Glu → Val (6ᵉ acide aminé de la chaîne β) · une bande = un allèle</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
 <div id="overlay">
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · 2ᵉ Bac PC · Expression de l'information génétique · Drépanocytose</p>
@@ -670,8 +670,8 @@ const WHY = {
   rincage: `<p>Le <b>rinçage</b> à l'eau distillée enlève le colorant qui n'est pas fixé aux protéines : le fond du gel redevient clair et seules les bandes restent rouges.</p>`,
   noRinse: `<p><b>Gel non rincé</b> : le fond reste rose, le contour des bandes se voit mal ; la distance mesurée est moins précise.</p>`,
   mesure: `<p>On mesure la <b>distance de migration</b> de chaque bande <b>depuis la ligne des puits</b> (point de départ) jusqu'au milieu de la bande, au demi-millimètre.</p><p class="eq">d = distance (puits → milieu de la bande)</p>`,
-  bord: `<p><b>Distance mesurée depuis le bord du gel</b> : on ajoute à chaque mesure les 6 mm qui séparent le bord de la ligne des puits. Les distances sont toutes trop grandes et le rapport d(HbS) ÷ d(HbA) est faussé.</p>`,
-  rapport: `<p>On compare les deux hémoglobines par le rapport des distances parcourues pendant le même temps :</p><p class="eq">rapport = d(HbS) ÷ d(HbA)</p><p>Il est inférieur à 1 : HbS migre moins loin que HbA.</p>`,
+  bord: `<p><b>Distance mesurée depuis le bord du gel</b> : on ajoute à chaque mesure les 6 mm qui séparent le bord de la ligne des puits. Les distances sont toutes trop grandes.</p>`,
+  alleles: `<p>Une personne qui montre <b>deux bandes</b> (HbA et HbS) possède les <b>deux allèles</b> du gène de la chaîne β : elle est <b>hétérozygote</b> (HbA//HbS). Une seule bande : un seul allèle, la personne est homozygote.</p>`,
   genotype: `<p>On compare la piste de l'échantillon X aux pistes témoins : une seule bande au niveau de HbA → personne saine (HbA//HbA) ; une seule bande au niveau de HbS → personne malade (HbS//HbS) ; deux bandes, au niveau de HbA et de HbS → personne porteuse des deux allèles (HbA//HbS).</p>`,
   charge: `<p>HbS ne diffère de HbA que par <b>un acide aminé</b>, le 6ᵉ de la chaîne β : la <b>valine</b> (sans charge) remplace l'<b>acide glutamique</b> (chargé négativement). Brin non transcrit du gène : GAG → GTG ; codon de l'ARNm : <b>GAG → GUG</b> (substitution, mutation faux-sens). HbS porte donc moins de charges négatives : elle migre <b>moins loin</b> vers l'anode.</p><p class="eq">allèle muté → HbS (Val en 6) → moins de charges − → migration plus courte</p>`,
   bilan: `<p>L'électrophorèse montre au niveau moléculaire la différence entre HbA et HbS : un seul acide aminé change (Glu → Val en position 6 de la chaîne β), la charge de la protéine change, sa migration aussi. C'est le <b>phénotype moléculaire</b> de la drépanocytose : allèle muté → protéine modifiée → caractère (relation gène – protéine – caractère).</p>`,
@@ -833,8 +833,8 @@ function suggestAll() {
     if (ST.gelAt === "plate" && ST.rinse < 0.95) __step({ on: "pissette", k: "Rinçage", t: "Rince le gel à l'eau distillée : le fond se décolore, les bandes restent rouges.", why: "rincage", cam: "plaque" });
     if (ST.gelAt === "plate" && !ST.meas) __step({ on: "regle", k: "Mesure", t: "Mesure à la règle la distance de chaque bande depuis la ligne des puits.", why: "mesure", cam: "plaque" });
     if (ST.meas) {
-      if (ST.ans.r == null) __step({ on: "plaque", k: "Exploitation", t: "Dans le tableau, calcule le rapport d(HbS) ÷ d(HbA) (pistes 2 et 1, 2 chiffres après la virgule).", why: "rapport", cam: "plaque" });
-      else if (ST.ans.g == null) __step({ on: "plaque", k: "Exploitation", t: "Compare la piste 4 aux témoins et choisis le génotype de X dans le tableau.", why: "genotype", cam: "plaque" });
+      if (ST.ans.g == null) __step({ on: "plaque", k: "Exploitation", t: "Compare la piste 4 aux témoins et choisis le génotype de X dans le tableau.", why: "genotype", cam: "plaque" });
+      else if (ST.ans.a == null) __step({ on: "plaque", k: "Exploitation", t: "Dans le tableau, dis ce que signifient deux bandes (piste 3).", why: "alleles", cam: "plaque" });
       else if (ST.ans.c == null) __step({ on: "plaque", k: "Exploitation", t: "Explique dans le tableau pourquoi HbS migre moins loin que HbA.", why: "charge", cam: "plaque" });
     }
   }
@@ -1029,7 +1029,7 @@ function measure(ref) {
     const lanes = [0, 1, 2, 3].map((i) => { const vis = bandsOf(i).filter((b) => !b.lost && b.d > 0.6 && b.a >= 0.08).sort((a, b) => b.d - a.d), out = [];
       vis.forEach((b) => { const o = out.find((q) => Math.abs(q.d - b.d) < 1.6); if (o) { o.d = (o.d * o.a + b.d * b.a) / (o.a + b.a); o.a += b.a; o.ts.push(b.t); } else out.push({ d: b.d, a: b.a, ts: [b.t] }); });
       return out.map((b) => ({ v: Math.round((b.d + off + (Math.random() - 0.5) * 2 * noise) * 2) / 2, ts: b.ts, a: b.a })); });
-    ST.meas = { ref, lanes, rinse: ST.rinse, stain: ST.stain }; ST.ans.r = ST.ans.g = ST.ans.c = null;
+    ST.meas = { ref, lanes, rinse: ST.rinse, stain: ST.stain }; ST.ans.r = ST.ans.g = ST.ans.c = ST.ans.a = null;
     log(ref === "bord" ? "warn" : "good", "Distances mesurées " + (ref === "bord" ? "depuis le bord du gel" : "depuis la ligne des puits") + " : " + lanes.map((l, i) => "piste " + (i + 1) + " : " + (l.length ? l.map((b) => fmm(b.v)).join(" et ") : "aucune bande")).join(" ; ") + ".", ref === "bord" ? "bord" : "mesure");
     showTable(); renderTable(); } }]);
 }
@@ -1302,23 +1302,17 @@ function openPanel() {
   $("#diag").innerHTML = rows.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>`).join(""); if (!$("#toolHelp").firstChild) $("#toolHelp").innerHTML = TOOL_HELP.map((t) => `<details><summary>${t[0]}</summary><p>${t[1]}</p></details>`).join(""); $("#panel").hidden = false;
 }
 
-/* ------------------------------------------------------------ tableau des mesures : distances lues (automatiques), exploitation par l'élève */
+/* ------------------------------------------------------------ tableau des mesures : distances lues (automatiques), comparaison des bandes par l'élève */
 const mainBand = (i) => { const l = ST.meas && ST.meas.lanes[i]; if (!l || !l.length) return null; return l.slice().sort((a, b) => b.a - a.a)[0]; };
-const want = { r: () => { const a = mainBand(0), s = mainBand(1); return a && s && a.v > 0 ? r2(s.v / a.v) : null; } };
 const OPT_G = [["AA", "une bande au niveau de HbA : HbA//HbA (personne saine)"], ["SS", "une bande au niveau de HbS : HbS//HbS (personne malade)"], ["AS", "deux bandes, HbA et HbS : HbA//HbS (porteuse des deux allèles)"]];
+const OPT_A = [["het", "hétérozygote : elle possède les deux allèles, HbA et HbS"], ["hom", "homozygote : elle ne possède qu'un seul allèle"], ["mut", "malade : deux bandes de HbS"]];
 const OPT_C = [["moins", "à pH 8,6, HbS porte moins de charges négatives : Val (sans charge) remplace Glu (chargé −) en position 6 de la chaîne β"], ["grosse", "HbS est une protéine plus grosse que HbA, freinée par le gel"], ["plus", "HbS porte plus de charges négatives que HbA"]];
-function checkAns(k, txt) {
-  const w = want[k](), v = numIn(txt);
-  if (w == null) { toast("Mesure d'abord les distances : il faut une bande dans la piste 1 et une dans la piste 2.", "bad"); return false; }
-  if (isNaN(v)) { toast("Écris un nombre, par exemple 0,71.", "bad"); return false; }
-  if (Math.abs(v - w) <= 0.011) { ST.ans.r = w; log("good", "Rapport d(HbS) ÷ d(HbA) = " + fmt(w, 2) + ". Bravo !", "rapport"); toast("✓ Bravo ! d(HbS) ÷ d(HbA) = " + fmt(w, 2), "good"); renderTable(); return true; }
-  const a = mainBand(0), s = mainBand(1); if (a && s && Math.abs(v - r2(a.v / s.v)) <= 0.011) { ST.miss.r++; toast("Refusé : c'est d(HbA) ÷ d(HbS). Le tableau demande d(HbS) ÷ d(HbA).", "bad"); return false; }
-  ST.miss.r++; log("warn", "Rapport refusé : " + String(txt).trim() + ".", "rapport"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
-}
 function checkSel(k, v) {
   if (!ST.meas) { toast("Mesure d'abord les distances des bandes.", "bad"); renderTable(); return; }
   if (k === "g") { if (v === ST.Xg) { ST.ans.g = v; log("good", "Échantillon X : " + GENO[v] + ".", "genotype"); toast("✓ Bravo ! X = " + GENO[v] + ".", "good"); }
     else { ST.miss.g++; log("warn", "Génotype de X refusé (" + GENO[v] + ").", "genotype"); toast("Refusé : compare la piste 4 aux pistes 1, 2 et 3 (nombre de bandes et distances).", "bad"); } }
+  if (k === "a") { if (v === "het") { ST.ans.a = v; log("good", "Deux bandes : la personne possède les deux allèles HbA et HbS (hétérozygote).", "alleles"); toast("✓ Bravo !", "good"); }
+    else { ST.miss.a = (ST.miss.a || 0) + 1; log("warn", "Réponse refusée : sens des deux bandes.", "alleles"); toast("Refusé : chaque bande correspond à une hémoglobine, donc à un allèle.", "bad"); } }
   if (k === "c") { if (v === "moins") { ST.ans.c = v; log("good", "Explication juste : HbS porte moins de charges négatives (Glu → Val en position 6).", "charge"); toast("✓ Bravo ! Explication juste.", "good"); }
     else { ST.miss.c++; log("warn", "Explication refusée.", "charge"); toast("Refusé : HbS ne diffère de HbA que par un acide aminé. Lequel, et quelle charge ?", "bad"); } }
   renderTable();
@@ -1328,19 +1322,15 @@ function renderTable() {
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
   const ms = ST.meas, auto = (v, s) => `<td class="au">${v}${s ? "<small>" + s + "</small>" : ""}</td>`;
   const rows = SK.map((k, i) => { const l = ms ? ms.lanes[i] : null; return `<tr><td><b>${i + 1}</b></td><td>${SAMP[k].t}${k !== "X" ? "<small>" + SAMP[k].g + "</small>" : ""}</td>${ms ? auto(l.length ? l.map((b) => fmm(b.v)).join(" · ") : "aucune bande", l.length > 1 ? l.length + " bandes" : "") : '<td class="na">—<small>à la règle</small></td>'}</tr>`; }).join("");
-  const inp = ST.ans.r != null ? `<td class="ok">${fmt(ST.ans.r, 2)}<small>✓ Bravo !</small></td>` : want.r() == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="r" placeholder="d(HbS) ÷ d(HbA)"><button type="button" data-k="r" title="Valider">✓</button></td>`;
   const sel = (k, opts) => ST.ans[k] ? `<b style="color:var(--good)">${opts.find((o) => o[0] === ST.ans[k])[1]} ✓</b>` : `<select data-s="${k}"${!ms ? " disabled" : ""}><option value="">choisis…</option>${opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   box.innerHTML = `<table class="mt st"><tr><th>Puits</th><th>Échantillon</th><th class="c">Distance(s) de migration</th></tr>${rows}</table>
   <p style="margin:2px 2px 4px;font-size:12.5px;color:var(--muted)">${ms ? "Mesuré " + (ms.ref === "bord" ? "depuis le bord du gel" : "depuis la ligne des puits") + " · migration " + clkM(ST.runT) + " sous " + ST.gen.U + " V" : "Les distances s'écrivent quand tu mesures à la règle."}</p>
-  <table class="mt st"><tr><th>Exploitation</th><th class="c">Ton résultat</th></tr><tr><td><b>Rapport d(HbS) ÷ d(HbA)</b><small>bande de la piste 2 ÷ bande de la piste 1</small></td>${inp}</tr></table>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">L'échantillon X (piste 4) : ${sel("g", OPT_G)}</p>
+  <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">La personne de la piste 3 (deux bandes) est : ${sel("a", OPT_A)}</p>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">HbS migre moins loin que HbA car : ${sel("c", OPT_C)}</p>`;
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.value)));
-  box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
-  box.querySelectorAll("td.in button").forEach((b) => (b.onclick = () => submit(b.previousElementSibling)));
   if (keep) { const i = box.querySelector(`input[data-k="${keep.k}"]`); if (i) { i.value = keep.v; i.focus(); } }
 }
-function submit(inp) { const k = inp.dataset.k; if (!inp.value.trim()) return; if (!checkAns(k, inp.value)) { inp.value = ""; const td = inp.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; inp.focus(); } }
 function showTable() { if (ST.tblShown) return; ST.tblShown = true; $("#exao").hidden = false; renderTable(); }
 function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown = true; renderTable(); }
 
@@ -1364,18 +1354,17 @@ function evaluate() { /*fini*/
   if (ST.meas) {
     if (ST.meas.stain < 0.8) pts.push("Coloration trop courte ou absente (" + Math.round(ST.meas.stain * 100) + " %) : bandes pâles, mesure imprécise.");
     if (ST.meas.rinse < 0.9) pts.push("Gel non rincé : fond rose, contour des bandes mal défini (mesure moins précise).");
-    if (ST.meas.ref === "bord") pts.push("Distances mesurées depuis le bord du gel au lieu de la ligne des puits : chaque distance est trop grande de 6 mm, le rapport d(HbS) ÷ d(HbA) est faussé.");
+    if (ST.meas.ref === "bord") pts.push("Distances mesurées depuis le bord du gel au lieu de la ligne des puits : chaque distance est trop grande de 6 mm.");
   } else pts.push("Les distances de migration n'ont pas été mesurées à la règle.");
-  if (ST.ans.r == null) calc.push("À calculer : le rapport d(HbS) ÷ d(HbA)."); else if (ST.miss.r) calc.push("Rapport : " + ST.miss.r + " résultat(s) refusé(s) avant le bon.");
   if (!ST.ans.g) calc.push("Génotype de X à choisir dans le tableau."); else if (ST.miss.g) calc.push("Génotype de X : " + ST.miss.g + " choix refusé(s).");
+  if (!ST.ans.a) calc.push("Sens des deux bandes (piste 3) à choisir."); else if (ST.miss.a) calc.push("Deux bandes : " + ST.miss.a + " choix refusé(s).");
   if (!ST.ans.c) calc.push("Explication de la migration de HbS à choisir."); else if (ST.miss.c) calc.push("Explication : " + ST.miss.c + " choix refusé(s).");
-  const ok = !pts.length, o = $("#overlay"), dA = ST.kRun * MU_A * ST.mig, dS = dA * ST.rS; o.hidden = false;
+  const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const m = ST.meas, a = mainBand(0), s = mainBand(1);
   o.innerHTML = `<div class="card" style="max-width:880px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · électrophorèse de l'hémoglobine</p><h1>${ok ? "Manipulations correctes : HbS migre moins loin que HbA" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>Migration</th><th>d(HbA) lue</th><th>d(HbS) lue</th><th>Rapport</th><th>Valeurs réelles du gel</th><th>Échantillon X</th></tr>
-  <tr><td>${clkM(ST.runT)} · ${ST.gen.U} V</td><td>${a ? fmm(a.v) : "—"}</td><td>${s ? fmm(s.v) : "—"}</td><td>${ST.ans.r != null ? fmt(ST.ans.r, 2) + " ✓" : "—"}</td><td>${ST.mig > 0 ? "HbA " + fmm(dA) + " · HbS " + fmm(dS) : "—"}</td><td>${GENO[ST.Xg]}${ST.ans.g ? " ✓" : ""}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">Les distances lues diffèrent un peu des valeurs réelles (lecture au demi-millimètre, largeur des bandes) ; le rapport d(HbS) ÷ d(HbA) attendu est proche de ${fmt(ST.rS, 2)}.</p>
-  ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> rapport, génotype de X et explication justes. Bravo !</p>"}
+  <table class="mt"><tr><th>Migration</th><th>d(HbA) lue</th><th>d(HbS) lue</th><th>Échantillon X</th></tr>
+  <tr><td>${clkM(ST.runT)} · ${ST.gen.U} V</td><td>${a ? fmm(a.v) : "—"}</td><td>${s ? fmm(s.v) : "—"}</td><td>${GENO[ST.Xg]}${ST.ans.g ? " ✓" : ""}</td></tr></table>
+  ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> génotype de X, sens des deux bandes et explication justes. Bravo !</p>"}
   ${WHY.bilan}${WHY.charge}
   ${pts.length ? "<p><b>Ce qui a faussé l'électrophorèse :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : tampon versé avant les dépôts, puits côté cathode, 2 µL par puits avec un cône neuf, couvercle et fils dans le bon sens, ≈ 30 min sous 150 V, coloration, rinçage et mesure depuis la ligne des puits.</p>"}
   <div class="row"><button class="btn" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="again" type="button">Tout remettre en ordre</button></div></div>`;
@@ -1383,7 +1372,6 @@ function evaluate() { /*fini*/
 }
 
 /* ------------------------------------------------------------ démonstration automatique */
-async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const idle = () => untilD(() => !isBusy());
 /* dépôt des quatre échantillons en un seul geste (élève) : 2 µL, un cône neuf pour chacun, chaque échantillon dans son puits */
@@ -1399,15 +1387,12 @@ async function depositAll() {
 async function demoDep(k, i) { if (ST.pip.vol !== 2) { setVol(2); await idle(); } if (ST.pip.tip && !tipFor(k)) { ejectTip(); await idle(); } if (!ST.pip.tip) { newTip(); await idle(); } deposit(k, i); await idle(); }
 async function demoSel(k, v) { $("#exao").hidden = false; renderTable(); const s = $(`#tbl select[data-s="${k}"]`); if (s) { s.value = v; await demoWait(0.6); checkSel(k, v); } await demoWait(0.6); }
 const DEMO = [
-  { k: "Tampon", t: "On verse le tampon pH 8,6 dans la cuve jusqu'entre les traits MIN et MAX : il recouvre le gel et les électrodes.", why: "tampon", cam: "cuve", run: () => autoBuf(300), wait: 0.8 },
-  { k: "Gel", t: "On pose le gel dans la cuve, les puits du côté de la borne noire (−, cathode).", why: "gel", cam: "cuve", run: () => placeGel(false), wait: 0.8 },
-  { k: "Dépôts", t: "Micropipette réglée sur 2 µL, un cône neuf par échantillon : puits 1 personne saine, puits 2 personne malade, puits 3 porteuse des deux allèles, puits 4 échantillon X.", why: "depot", cam: "depot", run: async () => { for (let i = 0; i < 4; i++) await demoDep(SK[i], i); }, wait: 0.8 },
-  { k: "Branchement", t: "On pose le couvercle, puis on branche le fil rouge sur la borne rouge (+) et le fil noir sur la borne noire (−).", why: "leads", cam: "cuve", run: async () => { doLid(true); await idle(); doLeads("ok"); }, wait: 1 },
-  { k: "Migration", t: "Générateur allumé sous 150 V : environ 50 mA, des bulles sur les électrodes. Les hémoglobines avancent vers l'anode pendant 30 minutes.", why: "migration", cam: "gelv", run: async () => { if (ST.gen.U !== 150) { setU(150); await idle(); } doGen(true); await untilD(() => ST.runT >= 30); doGen(false); }, wait: 1 },
-  { k: "Coloration", t: "Générateur éteint, couvercle enlevé : on verse le rouge Ponceau dans le bac et on y plonge le gel environ 5 minutes.", why: "ponceau", cam: "bac", run: async () => { doLid(false); await idle(); pourPonceau(); await idle(); gelToBac(); await idle(); await untilD(() => ST.stain >= 0.999); }, wait: 0.6 },
-  { k: "Rinçage", t: "On pose le gel sur la plaque blanche et on le rince à l'eau distillée : le fond se décolore, les bandes restent rouges.", why: "rincage", cam: "plaque", run: async () => { gelToPlate(); await idle(); doRinse(); await idle(); }, wait: 0.8 },
-  { k: "Mesure", t: "On mesure à la règle la distance de chaque bande depuis la ligne des puits ; les distances s'écrivent dans le tableau.", why: "mesure", cam: "plaque", run: () => measure("puits"), wait: 1.5 },
-  { k: "Exploitation", t: "Rapport d(HbS) ÷ d(HbA), génotype de X par comparaison avec les témoins, et explication : Val remplace Glu, HbS porte moins de charges négatives.", why: "charge", cam: "plaque", run: async () => { await demoType("r", want.r()); await demoSel("g", ST.Xg); await demoSel("c", "moins"); }, wait: 1.2 },
+  { k: "Tampon et gel", t: "Tampon pH 8,6 dans la cuve, entre MIN et MAX ; le gel est posé, les puits du côté de la borne noire (−, cathode).", why: "gel", cam: "cuve", run: async () => { autoBuf(300); await idle(); placeGel(false); }, wait: 0.8 },
+  { k: "Dépôts", t: "2 µL par puits, un cône neuf pour chacun : puits 1 personne saine, puits 2 personne malade, puits 3 porteuse des deux allèles, puits 4 échantillon X.", why: "depot", cam: "depot", run: async () => { for (let i = 0; i < 4; i++) await demoDep(SK[i], i); }, wait: 0.8 },
+  { k: "Migration", t: "Couvercle, fil rouge sur +, fil noir sur −, 150 V pendant 30 minutes : les hémoglobines, chargées négativement, migrent vers l'anode (+).", why: "migration", cam: "gelv", run: async () => { doLid(true); await idle(); doLeads("ok"); await idle(); if (ST.gen.U !== 150) { setU(150); await idle(); } doGen(true); await untilD(() => ST.runT >= 30); doGen(false); }, wait: 1 },
+  { k: "Coloration", t: "Le gel passe environ 5 minutes dans le rouge Ponceau, puis on le rince : les bandes restent rouges.", why: "ponceau", cam: "bac", run: async () => { doLid(false); await idle(); pourPonceau(); await idle(); gelToBac(); await idle(); await untilD(() => ST.stain >= 0.999); gelToPlate(); await idle(); doRinse(); await idle(); }, wait: 0.8 },
+  { k: "Mesure", t: "À la règle, la distance de chaque bande depuis la ligne des puits : HbS migre moins loin que HbA.", why: "mesure", cam: "plaque", run: () => measure("puits"), wait: 1.5 },
+  { k: "Comparaison des bandes", t: "On compare la piste 4 aux témoins pour trouver le génotype de X ; deux bandes = deux allèles. Val remplace Glu : HbS porte moins de charges négatives.", why: "charge", cam: "plaque", run: async () => { await demoSel("g", ST.Xg); await demoSel("a", "het"); await demoSel("c", "moins"); }, wait: 1.2 },
   { k: "Bilan", t: "Un seul acide aminé change (Glu → Val en position 6 de la chaîne β) : la charge de l'hémoglobine change, sa migration aussi.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -1428,7 +1413,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1463,12 +1448,12 @@ init3d(); resetState(); stepButtons(); cadrages(); demoButtons();
   RESVIEW.gel = RESVIEW.regle = RESVIEW.plaque = RESVIEW.tA = RESVIEW.tS = RESVIEW.tAS = RESVIEW.tX = RESVIEW.bac = RESVIEW.pissette = "plaque"; RESVIEW.cuve = RESVIEW.gen = RESVIEW.fils = RESVIEW.lid = RESVIEW.tampon = "cuve";
 }
 window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, openMenu, focusTool, closeMenu, resetState, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, NAMES, INFO, DEMO,
-  startBuf, stopBuf, autoBuf, placeGel, gelHome, gelToBac, gelToPlate, doLid, doLeads, doGen, setU, setVol, newTip, ejectTip, deposit, depositAll, pourPonceau, doRinse, measure, checkAns, checkSel, want, bandsOf, current, renderTable, runDemo, stopDemo, runQueue, drawGel };
+  startBuf, stopBuf, autoBuf, placeGel, gelHome, gelToBac, gelToPlate, doLid, doLeads, doGen, setU, setVol, newTip, ejectTip, deposit, depositAll, pourPonceau, doRinse, measure, checkSel, bandsOf, current, renderTable, runDemo, stopDemo, runQueue, drawGel };
 /* pas de mains gantées (demande de l'enseignant, nov. 2026) */
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-electrophorese", "page": "svt-electrophorese.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-electrophorese_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نديرو l'électrophorèse ديال l'hémoglobine، باش نقارنو l'hémoglobine A مع l'hémoglobine S ديال la drépanocytose.", "sens": "Bonjour, aujourd'hui on fait l'électrophorèse de l'hémoglobine pour comparer HbA et HbS (drépanocytose)."}, {"id": "svt-electrophorese_01", "etape": 1, "k": "Tampon", "texte": "كنصبو le tampon à pH huit virgule six ف la cuve، بين MIN و MAX، حتى يغطي le gel و les électrodes.", "sens": "On verse le tampon pH 8,6 dans la cuve, entre MIN et MAX, pour recouvrir le gel et les électrodes."}, {"id": "svt-electrophorese_02", "etape": 2, "k": "Gel", "texte": "كنحطو le gel ف la cuve، و les puits كيكونو من جهة la borne noire، يعني la cathode.", "sens": "On pose le gel dans la cuve, les puits du côté de la borne noire, la cathode."}, {"id": "svt-electrophorese_03a", "etape": 3, "k": "Dépôts", "texte": "كنضبطو la micropipette sur deux microlitres، و ب cône جديد كنحطو l'hémoglobine ديال la personne saine ف le puits un.", "sens": "Micropipette réglée sur 2 µL, cône neuf : hémoglobine de la personne saine dans le puits 1."}, {"id": "svt-electrophorese_03b", "etape": 3, "k": "Dépôts", "texte": "كل مرة cône جديد، la personne malade ف le puits deux، la personne porteuse ف le puits trois، و l'échantillon X ف le puits quatre.", "sens": "Un cône neuf à chaque fois : malade puits 2, porteuse puits 3, X puits 4."}, {"id": "svt-electrophorese_07", "etape": 4, "k": "Branchement", "texte": "كنحطو le couvercle، و من بعد كنركبو le fil rouge ف la borne rouge، و le fil noir ف la borne noire.", "sens": "On pose le couvercle, puis le fil rouge sur la borne rouge et le fil noir sur la borne noire."}, {"id": "svt-electrophorese_08a", "etape": 5, "k": "Migration", "texte": "كنشعلو le générateur sous cent cinquante volts. l'ampèremètre كيبين environ cinquante milliampères، و كيبانو les bulles ف les électrodes.", "sens": "On allume le générateur sous 150 V : environ 50 mA et des bulles sur les électrodes."}, {"id": "svt-electrophorese_08b", "etape": 5, "k": "Migration", "texte": "les hémoglobines الحمرين كيتحركو نحو l'anode pendant trente minutes، و الوقت هنا مسرع.", "sens": "Les hémoglobines rouges avancent vers l'anode pendant 30 minutes (temps accéléré)."}, {"id": "svt-electrophorese_09", "etape": 6, "k": "Coloration", "texte": "كنطفيو le générateur و كنحيدو le couvercle، كنصبو le rouge Ponceau ف le bac، و كنغطسو فيه le gel pendant cinq minutes.", "sens": "Générateur éteint, couvercle enlevé : rouge Ponceau dans le bac, le gel y reste 5 minutes."}, {"id": "svt-electrophorese_10", "etape": 7, "k": "Rinçage", "texte": "كنحطو le gel فوق la plaque blanche و كنغسلوه ب l'eau distillée. le fond كيولي فاتح، و les bandes كيبقاو حمرين.", "sens": "Le gel sur la plaque blanche, rincé à l'eau distillée : fond clair, bandes rouges."}, {"id": "svt-electrophorese_11", "etape": 8, "k": "Mesure", "texte": "ب la règle، كنقيسو la distance ديال كل bande من la ligne des puits، و القيم كيتكتبو بوحدهم ف le tableau.", "sens": "À la règle, on mesure chaque bande depuis la ligne des puits ; les valeurs s'écrivent dans le tableau."}, {"id": "svt-electrophorese_12a", "etape": 9, "k": "Exploitation", "texte": "كنحسبو le rapport d de HbS sur d de HbA، و كنقارنو la piste quatre مع les témoins باش نعرفو le génotype ديال X.", "sens": "On calcule d(HbS) ÷ d(HbA) et on compare la piste 4 aux témoins pour trouver le génotype de X."}, {"id": "svt-electrophorese_12b", "etape": 9, "k": "Exploitation", "texte": "HbS كتمشي قل من HbA، حيت la valine خدات البلاصة ديال l'acide glutamique ف la position six، و HbS فيها charges négatives قل.", "sens": "HbS migre moins loin que HbA : la valine remplace l'acide glutamique en position 6, HbS porte moins de charges négatives."}, {"id": "svt-electrophorese_13", "etape": 10, "k": "Bilan", "texte": "ف la chaîne bêta، juste un seul acide aminé تبدل، و هادشي بدل la charge ديال l'hémoglobine و la migration ديالها.", "sens": "Dans la chaîne β, un seul acide aminé change : la charge de l'hémoglobine et sa migration changent."}]}; window.__FICHE = {"manip": "svt-electrophorese", "titre": "Électrophorèse de l'hémoglobine (HbA, HbS)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Expression de l'information génétique : relation gène – protéine – caractère", "principe": "Dans un tampon de pH 8,6, les hémoglobines portent une charge négative : déposées du côté de la cathode (−), elles migrent vers l'anode (+) dans le champ électrique créé par le générateur. HbS ne diffère de HbA que par le 6ᵉ acide aminé de la chaîne β (Glu remplacé par Val, codon GAG → GUG) : elle porte moins de charges négatives et migre moins loin. On compare la piste de l'échantillon inconnu aux pistes témoins pour trouver son génotype.", "principe_dit": "ف le tampon à pH huit virgule six، les hémoglobines فيهم charge négative، و كيمشيو من la cathode نحو l'anode. HbS فيها la valine ف البلاصة ديال l'acide glutamique، يعني charges négatives قل، و لهذا كتمشي قل من HbA. كنقارنو la piste ديال X مع les témoins باش نعرفو le génotype ديالو.", "competences": [{"id": "RGP2", "texte": "Montrer la relation caractère – protéine à partir de l'exploitation de données, aux échelles moléculaire, cellulaire et de l'organisme (drépanocytose et hémoglobine S)."}, {"id": "RGP1", "texte": "Distinguer allèle normal (HbA) et allèle muté (HbS) ; définir la mutation comme une modification de la séquence des nucléotides d'un gène."}, {"id": "RGP9", "texte": "Déduire la signification génétique d'une mutation : substitution GAG → GTG (brin non transcrit), codon GAG → GUG, Glu remplacé par Val (mutation faux-sens)."}, {"id": "RGP10", "texte": "Rédiger la relation gène – protéine – caractère : allèle muté → hémoglobine S modifiée → phénotype drépanocytaire."}], "utilite": "L'électrophorèse de l'hémoglobine montre le phénotype moléculaire de la drépanocytose : elle permet de savoir si une personne a l'hémoglobine A, l'hémoglobine S ou les deux. Au national, on lit souvent ce type de document pour relier mutation, protéine et caractère.", "utilite_dit": "l'électrophorèse ديال l'hémoglobine كتبين le phénotype moléculaire ديال la drépanocytose، و كتخلينا نعرفو واش الشخص عندو HbA ولا HbS ولا بجوج. و ف le national، كيجي هاد le document باش نربطو la mutation و la protéine و le caractère.", "essentiel": ["À pH 8,6 les hémoglobines sont chargées négativement : on dépose du côté de la cathode (−), elles migrent vers l'anode (+).", "HbA va plus loin que HbS : rapport d(HbS) ÷ d(HbA) ≈ 0,7, distances mesurées depuis la ligne des puits.", "Une bande au niveau de HbA : HbA//HbA ; une bande au niveau de HbS : HbS//HbS ; deux bandes : HbA//HbS.", "HbS : Val (sans charge) remplace Glu (chargé −) en position 6 de la chaîne β ; codon GAG → GUG, substitution faux-sens.", "Allèle muté → protéine modifiée (HbS) → caractère drépanocytaire : relation gène – protéine – caractère."], "essentiel_dit": "les hémoglobines كيمشيو نحو l'anode، و HbA كتمشي كثر من HbS. bande وحدة ف مستوى HbA يعني personne saine، bande وحدة ف مستوى HbS يعني personne malade، و جوج bandes يعني الشخص عندو les deux allèles. السبب: la valine خدات البلاصة ديال l'acide glutamique ف la chaîne bêta، يعني le gène كيحدد la protéine، و la protéine كتحدد le caractère.", "evaluation": [{"q": "De quel côté de la cuve dépose-t-on les échantillons d'hémoglobine (tampon pH 8,6) ?", "choix": ["Du côté de l'anode (+)", "Du côté de la cathode (−)", "Au milieu du gel"], "bonne": 1, "explication": "Chargées négativement à pH 8,6, les hémoglobines migrent vers l'anode : on les dépose côté cathode pour qu'elles traversent tout le gel."}, {"q": "Pourquoi HbS migre-t-elle moins loin que HbA ?", "choix": ["Elle porte moins de charges négatives : Val remplace Glu en position 6 de la chaîne β", "Elle est beaucoup plus grosse que HbA", "Elle porte plus de charges négatives que HbA"], "bonne": 0, "explication": "Un seul acide aminé change : Glu (chargé −) devient Val (sans charge) ; HbS est moins chargée négativement, elle est moins attirée vers l'anode."}, {"q": "La piste de l'échantillon X montre deux bandes, au niveau de HbA et de HbS. Son génotype est :", "choix": ["HbA//HbA", "HbS//HbS", "HbA//HbS"], "bonne": 2, "explication": "Deux bandes : la personne fabrique les deux hémoglobines, elle porte les deux allèles HbA et HbS."}, {"q": "On mesure d(HbA) = 24 mm et d(HbS) = 17 mm. Le rapport d(HbS) ÷ d(HbA) vaut :", "choix": ["1,41", "0,71", "7,00"], "bonne": 1, "explication": "17 ÷ 24 = 0,708, soit 0,71 : HbS parcourt environ 70 % de la distance de HbA."}, {"q": "L'élève a branché les fils croisés (rouge sur la borne noire). Que voit-il sur le gel ?", "choix": ["Aucune bande : les hémoglobines sortent du gel par le bord le plus proche des puits", "Les mêmes bandes, plus loin", "Les bandes de HbS et de HbA échangées"], "bonne": 0, "explication": "La borne côté puits devient l'anode : les hémoglobines quittent le gel en quelques minutes et se perdent dans le tampon."}], "faq": [{"q": "Pourquoi les hémoglobines vont-elles vers la borne + ?", "mots": ["borne +", "anode", "pourquoi migrent", "علاش كيمشيو", "charge négative"], "reponse": "Le tampon de pH 8,6 donne aux hémoglobines une charge globale négative : elles sont attirées par l'anode (+). C'est pour cela qu'on dépose les échantillons du côté de la cathode (−).", "reponse_dit": "le tampon à pH huit virgule six كيعطي les hémoglobines charge négative، و لهذا كيمشيو نحو l'anode. و هادشي علاش كنحطو les échantillons من جهة la cathode.", "actions": [{"type": "etape", "k": "Gel"}, {"type": "objet", "nom": "cuve"}]}, {"q": "Pourquoi changer de cône entre deux échantillons ?", "mots": ["cône", "changer", "contamination", "علاش نبدلو", "le cône"], "reponse": "Un cône déjà utilisé garde un peu de l'échantillon précédent : il serait déposé dans le puits suivant et une bande en trop apparaîtrait. Un cône neuf par échantillon.", "reponse_dit": "le cône اللي تستعمل كيبقا فيه شوية من l'échantillon اللي قبل، و غادي تبان bande زايدة. لهذا كل échantillon عندو cône جديد.", "actions": [{"type": "etape", "k": "Dépôts"}, {"type": "objet", "nom": "cones"}]}, {"q": "Combien de temps faut-il laisser migrer ?", "mots": ["temps", "combien", "migration", "شحال من وقت", "trente minutes"], "reponse": "Environ 30 minutes sous 150 V (temps accéléré ici). Trop court, HbA et HbS restent presque au même niveau ; trop long, HbA sort du gel.", "reponse_dit": "environ trente minutes sous cent cinquante volts. يلا كان الوقت قصير، HbA و HbS كيبقاو قراب لبعضياتهم، و يلا كان طويل، HbA كتخرج من le gel.", "actions": [{"type": "etape", "k": "Migration"}, {"type": "objet", "nom": "gen"}]}, {"q": "Le courant reste à 0 mA, pourquoi ?", "mots": ["0 mA", "zéro", "courant", "ما كيدوزش", "rien ne migre"], "reponse": "Aucun courant ne traverse la cuve : il n'y a pas assez de tampon pour faire tremper les électrodes, ou un fil n'est pas branché. Sans courant, rien ne migre.", "reponse_dit": "le courant ما كيدوزش ف la cuve: le tampon ما كافيش باش يغطي les électrodes، ولا شي fil ما مركبش. بلا courant، حتى حاجة ما كتمشي.", "actions": [{"type": "etape", "k": "Tampon"}, {"type": "objet", "nom": "fils"}]}, {"q": "D'où faut-il mesurer la distance d'une bande ?", "mots": ["mesurer", "distance", "règle", "منين نقيسو", "ligne des puits"], "reponse": "Depuis la ligne des puits (le point de départ) jusqu'au milieu de la bande. Mesurer depuis le bord du gel ajoute 6 mm à chaque distance et fausse le rapport.", "reponse_dit": "كنقيسو من la ligne des puits حتى الوسط ديال la bande. يلا قسنا من le bord ديال le gel، كنزيدو les six millimètres ديال le bord ف كل distance و le rapport كيتغلط.", "actions": [{"type": "etape", "k": "Mesure"}, {"type": "objet", "nom": "regle"}]}, {"q": "Comment savoir le génotype de l'échantillon X ?", "mots": ["génotype", "X", "inconnu", "كيفاش نعرف", "comparer"], "reponse": "On compare sa piste aux pistes témoins : une bande au niveau de HbA (personne saine), une bande au niveau de HbS (personne malade) ou deux bandes (porteuse des deux allèles HbA//HbS).", "reponse_dit": "كنقارنو la piste ديال X مع les témoins: bande وحدة بحال HbA يعني personne saine، bande وحدة بحال HbS يعني personne malade، و جوج bandes يعني عندو les deux allèles.", "actions": [{"type": "etape", "k": "Exploitation"}]}, {"q": "Quel est le lien avec la mutation du gène ?", "mots": ["mutation", "gène", "Glu", "Val", "علاقة", "GAG"], "reponse": "Dans l'allèle HbS, une substitution change le codon GAG en GUG (GAG → GTG sur le brin non transcrit) : Glu devient Val en position 6 de la chaîne β. La charge de l'hémoglobine change, donc sa migration : allèle muté → protéine modifiée → caractère.", "reponse_dit": "ف l'allèle HbS، كاينة substitution: le codon GAG ولا GUG، و l'acide glutamique ولا la valine ف la position six. la charge ديال l'hémoglobine كتبدل، و la migration حتى هي. allèle muté، protéine modifiée، caractère modifié.", "actions": [{"type": "etape", "k": "Bilan"}, {"type": "demo"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-electrophorese", "page": "svt-electrophorese.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-electrophorese_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نديرو l'électrophorèse ديال l'hémoglobine، باش نقارنو l'hémoglobine A مع l'hémoglobine S ديال la drépanocytose.", "sens": "Bonjour, aujourd'hui on fait l'électrophorèse de l'hémoglobine pour comparer HbA et HbS (drépanocytose).", "mp3": "audio/svt-electrophorese/svt-electrophorese_00.mp3"}, {"id": "svt-electrophorese_01", "etape": 1, "k": "Tampon et gel", "texte": "كنصبو le tampon à pH huit virgule six ف la cuve، بين MIN و MAX، حتى يغطي le gel و les électrodes.", "sens": "On verse le tampon pH 8,6 dans la cuve, entre MIN et MAX, pour recouvrir le gel et les électrodes.", "mp3": "audio/svt-electrophorese/svt-electrophorese_01.mp3"}, {"id": "svt-electrophorese_02", "etape": 1, "k": "Tampon et gel", "texte": "كنحطو le gel ف la cuve، و les puits كيكونو من جهة la borne noire، يعني la cathode.", "sens": "On pose le gel dans la cuve, les puits du côté de la borne noire, la cathode.", "mp3": "audio/svt-electrophorese/svt-electrophorese_02.mp3"}, {"id": "svt-electrophorese_03a", "etape": 2, "k": "Dépôts", "texte": "كنضبطو la micropipette sur deux microlitres، و ب cône جديد كنحطو l'hémoglobine ديال la personne saine ف le puits un.", "sens": "Micropipette réglée sur 2 µL, cône neuf : hémoglobine de la personne saine dans le puits 1.", "mp3": "audio/svt-electrophorese/svt-electrophorese_03a.mp3"}, {"id": "svt-electrophorese_03b", "etape": 2, "k": "Dépôts", "texte": "كل مرة cône جديد، la personne malade ف le puits deux، la personne porteuse ف le puits trois، و l'échantillon X ف le puits quatre.", "sens": "Un cône neuf à chaque fois : malade puits 2, porteuse puits 3, X puits 4.", "mp3": "audio/svt-electrophorese/svt-electrophorese_03b.mp3"}, {"id": "svt-electrophorese_07", "etape": 3, "k": "Migration", "texte": "كنحطو le couvercle، و من بعد كنركبو le fil rouge ف la borne rouge، و le fil noir ف la borne noire.", "sens": "On pose le couvercle, puis le fil rouge sur la borne rouge et le fil noir sur la borne noire.", "mp3": "audio/svt-electrophorese/svt-electrophorese_07.mp3"}, {"id": "svt-electrophorese_08y", "etape": 3, "k": "Migration", "texte": "كنشعلو le générateur sous cent cinquante volts.", "sens": "On allume le générateur sous 150 V.", "mp3": "audio/svt-electrophorese/svt-electrophorese_08y.mp3"}, {"id": "svt-electrophorese_08b", "etape": 3, "k": "Migration", "texte": "les hémoglobines الحمرين كيتحركو نحو l'anode pendant trente minutes، و الوقت هنا مسرع. ف اللخر كنطفيو le générateur.", "sens": "Les hémoglobines rouges avancent vers l'anode pendant 30 minutes (temps accéléré).", "mp3": "audio/svt-electrophorese/svt-electrophorese_08b.mp3"}, {"id": "svt-electrophorese_09", "etape": 4, "k": "Coloration", "texte": "كنحيدو le couvercle، كنصبو le rouge Ponceau ف le bac، و كنغطسو فيه le gel pendant cinq minutes.", "sens": "Générateur éteint, couvercle enlevé : rouge Ponceau dans le bac, le gel y reste 5 minutes.", "mp3": "audio/svt-electrophorese/svt-electrophorese_09.mp3"}, {"id": "svt-electrophorese_10", "etape": 4, "k": "Coloration", "texte": "كنحطو le gel فوق la plaque blanche و كنغسلوه ب l'eau distillée. le fond كيولي فاتح، و les bandes كيبقاو حمرين.", "sens": "Le gel sur la plaque blanche, rincé à l'eau distillée : fond clair, bandes rouges.", "mp3": "audio/svt-electrophorese/svt-electrophorese_10.mp3"}, {"id": "svt-electrophorese_11", "etape": 5, "k": "Mesure", "texte": "ب la règle، كنقيسو la distance ديال كل bande من la ligne des puits، و القيم كيتكتبو بوحدهم ف le tableau.", "sens": "À la règle, on mesure chaque bande depuis la ligne des puits ; les valeurs s'écrivent dans le tableau.", "mp3": "audio/svt-electrophorese/svt-electrophorese_11.mp3"}, {"id": "svt-electrophorese_11y", "etape": 5, "k": "Mesure", "texte": "كنلاحظو بلي HbS كتمشي قل من HbA.", "sens": "On remarque que HbS migre moins loin que HbA.", "mp3": "audio/svt-electrophorese/svt-electrophorese_11y.mp3"}, {"id": "svt-electrophorese_12y", "etape": 6, "k": "Comparaison des bandes", "texte": "كنقارنو la piste quatre مع les témoins باش نعرفو le génotype ديال X. و deux bandes يعني الشخص عندو les deux allèles.", "sens": "On compare la piste 4 aux témoins pour trouver le génotype de X. Deux bandes : la personne a les deux allèles.", "mp3": "audio/svt-electrophorese/svt-electrophorese_12y.mp3"}, {"id": "svt-electrophorese_12b", "etape": 6, "k": "Comparaison des bandes", "texte": "HbS كتمشي قل من HbA، حيت la valine خدات البلاصة ديال l'acide glutamique ف la position six، و HbS فيها charges négatives قل.", "sens": "HbS migre moins loin que HbA : la valine remplace l'acide glutamique en position 6, HbS porte moins de charges négatives.", "mp3": "audio/svt-electrophorese/svt-electrophorese_12b.mp3"}, {"id": "svt-electrophorese_13", "etape": 7, "k": "Bilan", "texte": "ف la chaîne bêta، juste un seul acide aminé تبدل، و هادشي بدل la charge ديال l'hémoglobine و la migration ديالها.", "sens": "Dans la chaîne β, un seul acide aminé change : la charge de l'hémoglobine et sa migration changent.", "mp3": "audio/svt-electrophorese/svt-electrophorese_13.mp3"}, {"id": "svt-electrophorese_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip، غادي نديرو l'électrophorèse ديال l'hémoglobine ديال les témoins و ديال l'échantillon X. غادي نقارنو les bandes ديال HbA و HbS، باش نعرفو le génotype ديال X. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On sépare par électrophorèse l'hémoglobine de trois témoins et d'un échantillon X, puis on compare les bandes pour distinguer HbA et HbS et trouver le génotype de X.", "mp3": "audio/svt-electrophorese/svt-electrophorese_presentation.mp3"}, {"id": "svt-electrophorese_principe", "role": "principe", "texte": "ف le tampon à pH huit virgule six، les hémoglobines فيهم charge négative، و كيمشيو من la cathode نحو l'anode. HbS فيها la valine ف البلاصة ديال l'acide glutamique، يعني charges négatives قل، و لهذا كتمشي قل من HbA. كنقارنو la piste ديال X مع les témoins باش نعرفو le génotype ديالو.", "sens": "Dans un tampon de pH 8,6, les hémoglobines portent une charge négative : déposées du côté de la cathode (−), elles migrent vers l'anode (+) dans le champ électrique créé par le générateur. HbS ne diffère de HbA que par le 6ᵉ acide aminé de la chaîne β (Glu remplacé par Val, codon GAG → GUG) : elle porte moins de charges négatives et migre moins loin. On compare la piste de l'échantillon inconnu aux pistes témoins pour trouver son génotype.", "mp3": "audio/svt-electrophorese/svt-electrophorese_principe.mp3"}, {"id": "svt-electrophorese_utilite", "role": "utilite", "texte": "l'électrophorèse ديال l'hémoglobine كتبين le phénotype moléculaire ديال la drépanocytose، و كتخلينا نعرفو واش الشخص عندو HbA ولا HbS ولا بجوج. و ف le national، كيجي هاد le document باش نربطو la mutation و la protéine و le caractère.", "sens": "L'électrophorèse de l'hémoglobine montre le phénotype moléculaire de la drépanocytose : elle permet de savoir si une personne a l'hémoglobine A, l'hémoglobine S ou les deux. Au national, on lit souvent ce type de document pour relier mutation, protéine et caractère.", "mp3": "audio/svt-electrophorese/svt-electrophorese_utilite.mp3"}, {"id": "svt-electrophorese_essentiel", "role": "essentiel", "texte": "les hémoglobines كيمشيو نحو l'anode، و HbA كتمشي كثر من HbS. une seule bande ف مستوى HbA يعني personne saine، une seule bande ف مستوى HbS يعني personne malade، و deux bandes يعني عندو les deux allèles. السبب: la valine خدات البلاصة ديال l'acide glutamique ف la chaîne bêta. إذن le gène كيحدد la protéine، و la protéine كتحدد le caractère.", "sens": "À pH 8,6 les hémoglobines sont chargées négativement : on dépose du côté de la cathode (−), elles migrent vers l'anode (+). HbA va plus loin que HbS (distances mesurées depuis la ligne des puits) : on compare la piste inconnue aux pistes témoins. Une bande au niveau de HbA : HbA//HbA ; une bande au niveau de HbS : HbS//HbS ; deux bandes : HbA//HbS. HbS : Val (sans charge) remplace Glu (chargé −) en position 6 de la chaîne β ; codon GAG → GUG, substitution faux-sens. Allèle muté → protéine modifiée (HbS) → caractère drépanocytaire : relation gène – protéine – caractère.", "mp3": "audio/svt-electrophorese/svt-electrophorese_essentiel.mp3"}, {"id": "svt-electrophorese_q1e", "role": "eval_enonce", "q": 0, "texte": "ف le tampon à pH huit virgule six، منين كنحطو les échantillons ديال l'hémoglobine ف la cuve?", "sens": "De quel côté de la cuve dépose-t-on les échantillons d'hémoglobine (tampon pH 8,6) ?", "mp3": "audio/svt-electrophorese/svt-electrophorese_q1e.mp3"}, {"id": "svt-electrophorese_q1x", "role": "eval_explication", "q": 0, "texte": "les hémoglobines فيهم charge négative و كيمشيو نحو l'anode، إذن كنحطوهم من جهة la cathode باش يدوزو le gel كامل.", "sens": "Chargées négativement à pH 8,6, les hémoglobines migrent vers l'anode : on les dépose côté cathode pour qu'elles traversent tout le gel.", "mp3": "audio/svt-electrophorese/svt-electrophorese_q1x.mp3"}, {"id": "svt-electrophorese_q2e", "role": "eval_enonce", "q": 1, "texte": "علاش HbS كتمشي قل من HbA?", "sens": "Pourquoi HbS migre-t-elle moins loin que HbA ?", "mp3": "audio/svt-electrophorese/svt-electrophorese_q2e.mp3"}, {"id": "svt-electrophorese_q2x", "role": "eval_explication", "q": 1, "texte": "غير un seul acide aminé اللي تبدل: la valine خدات البلاصة ديال l'acide glutamique. HbS فيها charges négatives قل، إذن l'anode كتجذبها قل.", "sens": "Un seul acide aminé change : Glu (chargé −) devient Val (sans charge) ; HbS est moins chargée négativement, elle est moins attirée vers l'anode.", "mp3": "audio/svt-electrophorese/svt-electrophorese_q2x.mp3"}, {"id": "svt-electrophorese_q3e", "role": "eval_enonce", "q": 2, "texte": "la piste ديال X فيها deux bandes، ف مستوى HbA و ف مستوى HbS. شنو هو le génotype ديالو?", "sens": "La piste de l'échantillon X montre deux bandes, au niveau de HbA et de HbS. Son génotype est :", "mp3": "audio/svt-electrophorese/svt-electrophorese_q3e.mp3"}, {"id": "svt-electrophorese_q3x", "role": "eval_explication", "q": 2, "texte": "deux bandes يعني الشخص كيصاوب les deux hémoglobines، إذن عندو les deux allèles، HbA و HbS.", "sens": "Deux bandes : la personne fabrique les deux hémoglobines, elle porte les deux allèles HbA et HbS.", "mp3": "audio/svt-electrophorese/svt-electrophorese_q3x.mp3"}, {"id": "svt-electrophorese_q4e", "role": "eval_enonce", "q": 3, "texte": "ف le gel، كيفاش كتبان la piste ديال personne malade، HbS HbS ?", "sens": "Sur le gel, quelle est la piste d'une personne malade (HbS//HbS) ?", "mp3": "audio/svt-electrophorese/svt-electrophorese_q4e.mp3"}, {"id": "svt-electrophorese_q4x", "role": "eval_explication", "q": 3, "texte": "la personne malade عندها غير l'allèle HbS، إذن une seule bande، ف مستوى HbS، اللي كتمشي قل.", "sens": "La personne malade n'a que l'allèle HbS : elle ne fabrique que l'hémoglobine S, une seule bande, celle qui migre le moins loin.", "mp3": "audio/svt-electrophorese/svt-electrophorese_q4x.mp3"}, {"id": "svt-electrophorese_q5e", "role": "eval_enonce", "q": 4, "texte": "ف l'allèle HbS، le codon G A G كيولي G U G. شنو هاد la mutation ?", "sens": "Dans l'allèle HbS, le codon GAG devient GUG. Cette mutation est :", "mp3": "audio/svt-electrophorese/svt-electrophorese_q5e.mp3"}, {"id": "svt-electrophorese_q5x", "role": "eval_explication", "q": 4, "texte": "un seul nucléotide تبدل، إذن substitution: le codon ديال l'acide glutamique ولا le codon ديال la valine.", "sens": "Un seul nucléotide est remplacé (A → U dans l'ARNm) : le codon de Glu devient celui de Val, c'est une substitution faux-sens.", "mp3": "audio/svt-electrophorese/svt-electrophorese_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-electrophorese", "titre": "Électrophorèse de l'hémoglobine (HbA, HbS)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Expression de l'information génétique : relation gène – protéine – caractère", "presentation": "On sépare par électrophorèse l'hémoglobine de trois témoins et d'un échantillon X, puis on compare les bandes pour distinguer HbA et HbS et trouver le génotype de X.", "presentation_dit": "مرحبا! ف هاد la manip، غادي نديرو l'électrophorèse ديال l'hémoglobine ديال les témoins و ديال l'échantillon X. غادي نقارنو les bandes ديال HbA و HbS، باش نعرفو le génotype ديال X. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Dans un tampon de pH 8,6, les hémoglobines portent une charge négative : déposées du côté de la cathode (−), elles migrent vers l'anode (+) dans le champ électrique créé par le générateur. HbS ne diffère de HbA que par le 6ᵉ acide aminé de la chaîne β (Glu remplacé par Val, codon GAG → GUG) : elle porte moins de charges négatives et migre moins loin. On compare la piste de l'échantillon inconnu aux pistes témoins pour trouver son génotype.", "principe_dit": "ف le tampon à pH huit virgule six، les hémoglobines فيهم charge négative، و كيمشيو من la cathode نحو l'anode. HbS فيها la valine ف البلاصة ديال l'acide glutamique، يعني charges négatives قل، و لهذا كتمشي قل من HbA. كنقارنو la piste ديال X مع les témoins باش نعرفو le génotype ديالو.", "competences": [{"id": "C2", "texte": "Montrer la relation caractère – protéine à partir de documents (drépanocytose et hémoglobine S)."}, {"id": "C1", "texte": "Définir caractère, gène, allèle et mutation : allèle normal HbA, allèle muté HbS."}, {"id": "C7", "texte": "Déduire la signification génétique d'une mutation : codon GAG → GUG, Glu remplacé par Val (mutation faux-sens)."}, {"id": "C8", "texte": "Rédiger comme le barème la relation gène – protéine – caractère : allèle muté → hémoglobine S → phénotype drépanocytaire."}], "utilite": "L'électrophorèse de l'hémoglobine montre le phénotype moléculaire de la drépanocytose : elle permet de savoir si une personne a l'hémoglobine A, l'hémoglobine S ou les deux. Au national, on lit souvent ce type de document pour relier mutation, protéine et caractère.", "utilite_dit": "l'électrophorèse ديال l'hémoglobine كتبين le phénotype moléculaire ديال la drépanocytose، و كتخلينا نعرفو واش الشخص عندو HbA ولا HbS ولا بجوج. و ف le national، كيجي هاد le document باش نربطو la mutation و la protéine و le caractère.", "essentiel": ["À pH 8,6 les hémoglobines sont chargées négativement : on dépose du côté de la cathode (−), elles migrent vers l'anode (+).", "HbA va plus loin que HbS (distances mesurées depuis la ligne des puits) : on compare la piste inconnue aux pistes témoins.", "Une bande au niveau de HbA : HbA//HbA ; une bande au niveau de HbS : HbS//HbS ; deux bandes : HbA//HbS.", "HbS : Val (sans charge) remplace Glu (chargé −) en position 6 de la chaîne β ; codon GAG → GUG, substitution faux-sens.", "Allèle muté → protéine modifiée (HbS) → caractère drépanocytaire : relation gène – protéine – caractère."], "essentiel_dit": "les hémoglobines كيمشيو نحو l'anode، و HbA كتمشي كثر من HbS. une seule bande ف مستوى HbA يعني personne saine، une seule bande ف مستوى HbS يعني personne malade، و deux bandes يعني عندو les deux allèles. السبب: la valine خدات البلاصة ديال l'acide glutamique ف la chaîne bêta. إذن le gène كيحدد la protéine، و la protéine كتحدد le caractère.", "evaluation": [{"q": "De quel côté de la cuve dépose-t-on les échantillons d'hémoglobine (tampon pH 8,6) ?", "choix": ["Du côté de l'anode (+)", "Du côté de la cathode (−)", "Au milieu du gel"], "bonne": 1, "explication": "Chargées négativement à pH 8,6, les hémoglobines migrent vers l'anode : on les dépose côté cathode pour qu'elles traversent tout le gel.", "enonce_dit": "ف le tampon à pH huit virgule six، منين كنحطو les échantillons ديال l'hémoglobine ف la cuve?", "explication_dit": "les hémoglobines فيهم charge négative و كيمشيو نحو l'anode، إذن كنحطوهم من جهة la cathode باش يدوزو le gel كامل."}, {"q": "Pourquoi HbS migre-t-elle moins loin que HbA ?", "choix": ["Elle porte moins de charges négatives : Val remplace Glu en position 6 de la chaîne β", "Elle est beaucoup plus grosse que HbA", "Elle porte plus de charges négatives que HbA"], "bonne": 0, "explication": "Un seul acide aminé change : Glu (chargé −) devient Val (sans charge) ; HbS est moins chargée négativement, elle est moins attirée vers l'anode.", "enonce_dit": "علاش HbS كتمشي قل من HbA?", "explication_dit": "غير un seul acide aminé اللي تبدل: la valine خدات البلاصة ديال l'acide glutamique. HbS فيها charges négatives قل، إذن l'anode كتجذبها قل."}, {"q": "La piste de l'échantillon X montre deux bandes, au niveau de HbA et de HbS. Son génotype est :", "choix": ["HbA//HbA", "HbS//HbS", "HbA//HbS"], "bonne": 2, "explication": "Deux bandes : la personne fabrique les deux hémoglobines, elle porte les deux allèles HbA et HbS.", "enonce_dit": "la piste ديال X فيها deux bandes، ف مستوى HbA و ف مستوى HbS. شنو هو le génotype ديالو?", "explication_dit": "deux bandes يعني الشخص كيصاوب les deux hémoglobines، إذن عندو les deux allèles، HbA و HbS."}, {"q": "Sur le gel, quelle est la piste d'une personne malade (HbS//HbS) ?", "choix": ["une seule bande, au niveau de HbS", "deux bandes, HbA et HbS", "une seule bande, au niveau de HbA"], "bonne": 0, "explication": "La personne malade n'a que l'allèle HbS : elle ne fabrique que l'hémoglobine S, une seule bande, celle qui migre le moins loin.", "enonce_dit": "ف le gel، كيفاش كتبان la piste ديال personne malade، HbS HbS ?", "explication_dit": "la personne malade عندها غير l'allèle HbS، إذن une seule bande، ف مستوى HbS، اللي كتمشي قل."}, {"q": "Dans l'allèle HbS, le codon GAG devient GUG. Cette mutation est :", "choix": ["une substitution qui remplace Glu par Val", "une délétion qui décale la lecture", "une insertion d'un codon stop"], "bonne": 0, "explication": "Un seul nucléotide est remplacé (A → U dans l'ARNm) : le codon de Glu devient celui de Val, c'est une substitution faux-sens.", "enonce_dit": "ف l'allèle HbS، le codon G A G كيولي G U G. شنو هاد la mutation ?", "explication_dit": "un seul nucléotide تبدل، إذن substitution: le codon ديال l'acide glutamique ولا le codon ديال la valine."}], "faq": [{"q": "Pourquoi les hémoglobines vont-elles vers la borne + ?", "mots": ["borne +", "anode", "pourquoi migrent", "علاش كيمشيو", "charge négative"], "reponse": "Le tampon de pH 8,6 donne aux hémoglobines une charge globale négative : elles sont attirées par l'anode (+). C'est pour cela qu'on dépose les échantillons du côté de la cathode (−).", "reponse_dit": "le tampon à pH huit virgule six كيعطي les hémoglobines charge négative، و لهذا كيمشيو نحو l'anode. و هادشي علاش كنحطو les échantillons من جهة la cathode.", "actions": [{"type": "etape", "k": "Tampon et gel"}, {"type": "objet", "nom": "cuve"}]}, {"q": "Pourquoi changer de cône entre deux échantillons ?", "mots": ["cône", "changer", "contamination", "علاش نبدلو", "le cône"], "reponse": "Un cône déjà utilisé garde un peu de l'échantillon précédent : il serait déposé dans le puits suivant et une bande en trop apparaîtrait. Un cône neuf par échantillon.", "reponse_dit": "le cône اللي تستعمل كيبقا فيه شوية من l'échantillon اللي قبل، و غادي تبان bande زايدة. لهذا كل échantillon عندو cône جديد.", "actions": [{"type": "etape", "k": "Dépôts"}, {"type": "objet", "nom": "cones"}]}, {"q": "Combien de temps faut-il laisser migrer ?", "mots": ["temps", "combien", "migration", "شحال من وقت", "trente minutes"], "reponse": "Environ 30 minutes sous 150 V (temps accéléré ici). Trop court, HbA et HbS restent presque au même niveau ; trop long, HbA sort du gel.", "reponse_dit": "environ trente minutes sous cent cinquante volts. يلا كان الوقت قصير، HbA و HbS كيبقاو قراب لبعضياتهم، و يلا كان طويل، HbA كتخرج من le gel.", "actions": [{"type": "etape", "k": "Migration"}, {"type": "objet", "nom": "gen"}]}, {"q": "Le courant reste à 0 mA, pourquoi ?", "mots": ["0 mA", "zéro", "courant", "ما كيدوزش", "rien ne migre"], "reponse": "Aucun courant ne traverse la cuve : il n'y a pas assez de tampon pour faire tremper les électrodes, ou un fil n'est pas branché. Sans courant, rien ne migre.", "reponse_dit": "le courant ما كيدوزش ف la cuve: le tampon ما كافيش باش يغطي les électrodes، ولا شي fil ما مركبش. بلا courant، حتى حاجة ما كتمشي.", "actions": [{"type": "etape", "k": "Tampon et gel"}, {"type": "objet", "nom": "fils"}]}, {"q": "D'où faut-il mesurer la distance d'une bande ?", "mots": ["mesurer", "distance", "règle", "منين نقيسو", "ligne des puits"], "reponse": "Depuis la ligne des puits (le point de départ) jusqu'au milieu de la bande. Mesurer depuis le bord du gel ajoute 6 mm à chaque distance et fausse le rapport.", "reponse_dit": "كنقيسو من la ligne des puits حتى الوسط ديال la bande. يلا قسنا من le bord ديال le gel، كنزيدو les six millimètres ديال le bord ف كل distance و le rapport كيتغلط.", "actions": [{"type": "etape", "k": "Mesure"}, {"type": "objet", "nom": "regle"}]}, {"q": "Comment savoir le génotype de l'échantillon X ?", "mots": ["génotype", "X", "inconnu", "كيفاش نعرف", "comparer"], "reponse": "On compare sa piste aux pistes témoins : une bande au niveau de HbA (personne saine), une bande au niveau de HbS (personne malade) ou deux bandes (porteuse des deux allèles HbA//HbS).", "reponse_dit": "كنقارنو la piste ديال X مع les témoins: une seule bande بحال HbA يعني personne saine، une seule bande بحال HbS يعني personne malade، و deux bandes يعني عندو les deux allèles.", "actions": [{"type": "etape", "k": "Comparaison des bandes"}]}, {"q": "Quel est le lien avec la mutation du gène ?", "mots": ["mutation", "gène", "Glu", "Val", "علاقة", "GAG"], "reponse": "Dans l'allèle HbS, une substitution change le codon GAG en GUG (GAG → GTG sur le brin non transcrit) : Glu devient Val en position 6 de la chaîne β. La charge de l'hémoglobine change, donc sa migration : allèle muté → protéine modifiée → caractère.", "reponse_dit": "ف l'allèle HbS، كاينة substitution: le codon GAG ولا GUG، و l'acide glutamique ولا la valine ف la position six. la charge ديال l'hémoglobine كتبدل، و la migration حتى هي. allèle muté، protéine modifiée، caractère modifié.", "actions": [{"type": "etape", "k": "Bilan"}, {"type": "demo"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1490,11 +1475,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1593,6 +1583,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1600,11 +1593,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1617,7 +1618,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1626,9 +1627,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1652,11 +1653,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1668,13 +1670,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1824,7 +1840,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1880,7 +1896,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1895,7 +1911,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1907,8 +1924,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1919,9 +1946,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1955,12 +1983,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -2011,7 +2049,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2040,7 +2078,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2082,22 +2120,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

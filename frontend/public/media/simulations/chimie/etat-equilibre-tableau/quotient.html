@@ -10,10 +10,12 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
 <script src="commun.js"></script>
 <script src="allume.js"></script>
 <script src="exposants.js"></script>
 <script src="blocs.js"></script>
+<script src="paillasse.js"></script>
 <script>
 /*
  * Le quotient de réaction Qr (cours « État d’équilibre d’un système chimique », 2e Bac PC BIOF, novembre 2026).
@@ -161,7 +163,7 @@ function Moteur(o) {
         play_until: { moment: listeMoments, time_s: 'ou un instant en s' } } };
     pont = protocole({ id: o.id, commandes, config, texte: o.texte,
       etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle',
-        ce_qui_se_voit: o.voir(M) + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
+        ce_qui_se_voit: o.voir(M) + (window.Paillasse ? window.Paillasse.voir(M, 'quotient') : '') + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
         parameters: o.params(M), moments: Object.fromEntries(Object.entries(TL.M).map(([k, v]) => [k, +v.toFixed(2)])) }),
       progression: () => (S.fait ? 1 : 0),
       executer: (cmd, p) => ({ start, reset: start, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
@@ -495,7 +497,7 @@ const MOTIFS = new Proxy({}, { get: (_, nom) => { if (nom === 'fin') return 'fin
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 const VUE_FN = {};
 function dessiner(c, M) {
-  MO = M; M.scene.cadre(73);
+  MO = M; M.scene.cadre(73); window.Paillasse && window.Paillasse.dessiner(c, M, 'quotient');   // la scène réelle, à gauche des écritures
   const v = M.S.vue;
   grp(c, 'titre', () => c.texte(TITRE_TABLEAU[v], 14, 28, { couleur: 'cyan', taille: 21 }));
   if (NOTE[v]) c.texte(NOTE[v], 746, 28, { couleur: 'faible', taille: 15, align: 'right' });
@@ -1013,6 +1015,7 @@ const FIN = {
   melange: 'V_T se simplifie : Qr,i = 0,25.', au_cours: 'Qr monte de 0 à Qr,éq = 1,57·10⁻⁵, puis ne bouge plus. Glisse le point violet.',
   national: 'Qr,i = 1, avec les concentrations après mélange.', pile: 'Qr,i = [Al³⁺]ᵢ²/[Cu²⁺]ᵢ³ = 1,5 ; la suite (piles) au semestre 2.',
 };
+window.Paillasse && window.Paillasse.installer('quotient', BLOCS);
 const MOT = Moteur({
   id: 'ee_quotient', titre: 'Le quotient de réaction Qr : définition, forme générale, eau solvant et solides absents, sans unité, Qr,i, mélange, Qr au cours de la transformation, deux nationaux', vues: VUES, titres: TITRES,
   etapes: ETAPES, motifs: MOTIFS, dessiner, voir, params,

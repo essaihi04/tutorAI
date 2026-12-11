@@ -53,6 +53,7 @@ import { boardVoice } from '../services/boardVoice';
 import ReponseAuTableau, { type CarteReponse } from '../components/session/ReponseAuTableau';
 import PlanMatiere, { type PlanDeMatiere } from '../components/session/PlanMatiere';
 import PlanDuCoursLibre, { type PlanDuCours } from '../components/session/PlanDuCoursLibre';
+import ReveilDuProf from '../components/session/ReveilDuProf';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -343,6 +344,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   // que personne ne change de page. C'est là toute la fusion — les trois
   // anciennes routes étaient déjà ce même composant, seule l'URL différait.
   const isLibreConnexion = mode === 'libre' || mode === 'explain';
+  /** Toute séance ouverte se reconnecte seule après une coupure : libre, explication, et cours (10/12/2026). */
+  const reconnexionPossible = isLibreConnexion || Boolean(chapterId);
   const [activeMode, setActiveMode] = useState<TutorMode>(() => modeDepuisRoute(mode));
   // Une parenthèse de prérequis : le tuteur a quitté le cours pour réexpliquer
   // une compétence des années antérieures, et il y reviendra. L'élève doit le
@@ -662,6 +665,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   const reconnexionEnCoursRef = useRef(false);
   const fileHorsLigneRef = useRef<object[]>([]);
   const envoyerInitLibreRef = useRef<(langue: SessionLanguage, reprise: boolean) => boolean>(() => false);
+  /** Le message d'ouverture du cours, gardé pour le renvoyer tel quel (avec la conversation) après une coupure. */
+  const initCoursRef = useRef<Record<string, unknown> | null>(null);
   /*
    * Bug 2 de l'audit (07/12/2026) : la séance libre n'était jamais ouverte ni fermée côté serveur (`sessionId` n'existe
    * qu'en mode cours), et un seul appui sur ← la terminait. Elle a maintenant sa ligne `libre_conversations`, fermée
@@ -869,18 +874,25 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       proficiency: 'intermédiaire',
       language: langue,
       teaching_mode: 'Socratique',
-      ...(reprise ? {
-        reprise: true,
-        // les messages gardés pendant la coupure partent juste après, en `text_input` : pas deux fois
-        historique: useSessionStore.getState().conversation
-          .filter((m) => m.text?.trim() && !(m.speaker === 'student'
-            && fileHorsLigneRef.current.some((f) => (f as { text?: string }).text === m.text)))
-          .slice(-20)
-          .map((m) => ({ role: m.speaker === 'student' ? 'user' : 'assistant', content: m.text })),
-      } : {}),
+      ...(reprise ? { reprise: true, historique: historiqueDeReprise() } : {}),
     });
   };
-  envoyerInitLibreRef.current = envoyerInitLibre;
+
+  /** Les 20 derniers échanges, renvoyés au serveur après une coupure. Les messages gardés pendant la coupure partent
+   *  juste après, en `text_input` : pas deux fois. */
+  const historiqueDeReprise = () => useSessionStore.getState().conversation
+    .filter((m) => m.text?.trim() && !(m.speaker === 'student'
+      && fileHorsLigneRef.current.some((f) => (f as { text?: string }).text === m.text)))
+    .slice(-20)
+    .map((m) => ({ role: m.speaker === 'student' ? 'user' : 'assistant', content: m.text }));
+
+  /** Rouvre la séance après une coupure : le libre renvoie son ouverture, le cours la sienne, chacun avec l'historique. */
+  const envoyerReprise = (langue: SessionLanguage): boolean => {
+    if (isLibreConnexion) return envoyerInitLibre(langue, true);
+    if (!initCoursRef.current) return false;
+    return wsService.sendJson({ ...initCoursRef.current, language: langue, reprise: true, historique: historiqueDeReprise() });
+  };
+  envoyerInitLibreRef.current = (langue, reprise) => (reprise ? envoyerReprise(langue) : envoyerInitLibre(langue, false));
 
   /** Envoie ce que l'élève a dit pendant la coupure, dans l'ordre. */
   const viderFileHorsLigne = () => {
@@ -912,7 +924,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   };
 
   const planifierReconnexion = () => {
-    if (!isLibreConnexion || reconnexionTimerRef.current || reconnexionEnCoursRef.current) return;
+    if (!reconnexionPossible || reconnexionTimerRef.current || reconnexionEnCoursRef.current) return;
     reconnexionEssaiRef.current += 1;
     if (reconnexionEssaiRef.current > 6) {
       setReconnexion('echec');
@@ -940,7 +952,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
   // Le réseau revient, ou l'élève revient sur l'onglet : on n'attend pas le prochain essai.
   useEffect(() => {
-    if (!isLibreConnexion) return;
+    if (!reconnexionPossible) return;
     const relancer = () => {
       if (!wsService.isConnected && (reconnexionEssaiRef.current > 0 || reconnexionTimerRef.current)) {
         reconnecterMaintenantRef.current();
@@ -955,7 +967,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       if (reconnexionTimerRef.current) clearTimeout(reconnexionTimerRef.current);
       reconnexionTimerRef.current = null;
     };
-  }, [isLibreConnexion]);
+  }, [reconnexionPossible]);
 
   /*
    * Délai de garde sur « Le prof réfléchit » (audit du 07/12/2026) : si rien n'arrive, les suggestions, les cartes et
@@ -969,10 +981,10 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
       console.warn('[Session] Pas de réponse après 45 s : on rend la main à l\'élève');
       setProcessing(false);
       setReponseEnRetard(true);
-      if (isLibreConnexion && !wsService.isConnected) reconnecterMaintenantRef.current();
+      if (reconnexionPossible && !wsService.isConnected) reconnecterMaintenantRef.current();
     }, 45000);
     return () => clearTimeout(garde);
-  }, [isProcessing, processingStage, isLibreConnexion, setProcessing]);
+  }, [isProcessing, processingStage, reconnexionPossible, setProcessing]);
 
   /**
    * Le dernier échange de la séance libre (bug 7 de l'audit) : la dernière question de l'élève et la réponse qui la
@@ -1140,7 +1152,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
 
       // Initialize AI session
       console.log('[Session] Sending init_session with lesson_id:', lesson.id);
-      wsService.sendJson({
+      const initCours = {
         type: 'init_session',
         lesson_id: lesson.id,  // IMPORTANT: needed for loading resources
         subject: 'SVT',
@@ -1153,7 +1165,9 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
         language: preferredLanguage,
         teaching_mode: 'Socratique',
         course_player_enabled: Boolean(loadedCourseDeck),
-      });
+      };
+      initCoursRef.current = initCours;
+      wsService.sendJson(initCours);
       console.log('[Session] init_session sent');
 
       setIsLoading(false);
@@ -2713,7 +2727,7 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
     };
     // Socket fermée (coupure pas encore signalée) : le message est gardé et part dès la reconnexion, au lieu de
     // s'afficher comme envoyé puis de se perdre.
-    if (!wsService.sendJson(message) && isLibreConnexion) {
+    if (!wsService.sendJson(message) && reconnexionPossible) {
       fileHorsLigneRef.current.push(message);
       setConnected(false);
       planifierReconnexionRef.current();
@@ -2966,6 +2980,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   return (
     // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
     <div className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
+      {/* (11/12/2026) entrée du mode libre : la carte de la voix se réveille ; écran d'attente seulement si elle dort */}
+      {salleLibre && <ReveilDuProf />}
       {exerciceBanque && (
         <div className="fixed inset-0 z-[80]">
           <Suspense fallback={<div className="flex h-full items-center justify-center bg-[#d6d6d0] text-slate-700">Chargement de l’exercice…</div>}>

@@ -557,7 +557,7 @@ function placeR() { X.R1.position.x = RX0 + ST.x1; X.R2.position.x = RX0 + ST.x2
 /* ------------------------------------------------------------ explications */
 const WHY = {
   gen: `<p>Le <b>générateur</b> fait vibrer l'émetteur E à sa fréquence propre N ≈ 40 kHz : au-delà de 20 kHz, ce sont des <b>ultrasons</b>, onde mécanique longitudinale qui se propage dans l'air. La fréquence N s'affiche sur le générateur ; elle sert dans v = λ · N.</p><p class="eq">N = 1 / T</p>`,
-  sens: `<p>La <b>sensibilité horizontale</b> S_H (base de temps) fixe la durée d'une division. La période vaut T = 1 / N ≈ 25 µs : avec 10 µs/div on voit environ 4 périodes sur 10 divisions. Avec 1 ms/div, 400 périodes s'entassent sur l'écran : les sinusoïdes deviennent une bande illisible.</p><p class="eq">T = nombre de divisions × S_H</p>`,
+  sens: `<p>La <b>sensibilité horizontale</b> fixe la durée d'une division. La période vaut T = 1 / N ≈ 25 µs : avec 10 µs/div on voit quelques périodes de chaque sinusoïde.</p><p class="eq">T = nombre de divisions × S_H</p>`,
   sensBad: `<p>Sensibilité trop grande (≥ 100 µs/div) : les sinusoïdes sont trop serrées, on ne voit pas quand les deux courbes sont en phase. Les coïncidences comptées ainsi sont au hasard.</p>`,
   align: `<p>Le faisceau d'ultrasons est <b>étroit</b> : un récepteur tourné de quelques dizaines de degrés reçoit très peu. On oriente R₂ <b>face à l'émetteur</b>, sur le même axe que R₁ : la courbe 2 devient assez grande pour comparer les deux signaux.</p>`,
   misal: `<p>R₂ n'était pas orienté face à l'émetteur : la courbe 2 était très faible, la comparaison des phases peu sûre.</p>`,
@@ -566,18 +566,18 @@ const WHY = {
   count: `<p>On éloigne <b>R₂ seul</b>, lentement. La voie 2 glisse par rapport à la voie 1 ; chaque fois que les deux courbes reviennent <b>en phase</b>, R₂ s'est éloigné d'une longueur d'onde de plus (deux points distants de k·λ vibrent en phase). On compte ces coïncidences.</p><p class="eq">d = k · λ</p>`,
   countOff: `<p>Coïncidence comptée alors que les courbes n'étaient pas en phase (crêtes décalées) : le compte ou la distance relevée ne correspondent plus à un nombre entier de longueurs d'onde.</p>`,
   skip: `<p>Coïncidences mal comptées (une oubliée ou une comptée deux fois) : la distance d ne couvre pas k longueurs d'onde, λ = d / k est faux d'environ λ / k par erreur.</p>`,
-  readD: `<p>On lit la position de R₂ (index rouge) sur la règle quand les courbes sont en phase pour la k-ième fois ; d = position finale − position de départ. Une erreur de lecture de 1 mm pèse 1 / d : sur 10 λ ≈ 86 mm, c'est environ 1 %.</p>`,
-  oneLambda: `<p>Mesurer d pour une seule longueur d'onde (≈ 8,6 mm) : 1 mm d'erreur de lecture donne plus de 10 % d'erreur sur λ. On mesure la distance de <b>5 ou 10 coïncidences</b> et on divise par k.</p>`,
+  readD: `<p>On lit la position de R₂ (index rouge) sur la règle quand les courbes sont en phase pour la k-ième fois ; d = position finale − position de départ.</p>`,
+  oneLambda: `<p>Une seule longueur d'onde (≈ 8,6 mm) se lit mal sur la règle : on mesure la distance de <b>5 ou 10 coïncidences</b> et on divise par k.</p>`,
   moveR1: `<p>R₁ est la <b>référence</b> : il reste fixe. Déplacer R₁ change la phase de la voie 1 ; les coïncidences comptées ensuite ne correspondent plus au déplacement de R₂ seul.</p>`,
-  lambda: `<p>La <b>longueur d'onde</b> λ est la distance parcourue par l'onde pendant une période (périodicité spatiale). Sur d, R₂ a reculé de k longueurs d'onde :</p><p class="eq">λ = d / k</p><p>λ en mm, 2 chiffres après la virgule.</p>`,
-  celerite: `<p>La <b>célérité</b> v se déduit de la longueur d'onde et de la fréquence. Avec λ en mm et N en kHz : mm × kHz = 10⁻³ m × 10³ Hz = m/s.</p><p class="eq">v = λ · N</p>`,
+  lambda: `<p>La <b>longueur d'onde</b> λ est la distance parcourue par l'onde pendant une période T. Sur d, R₂ a reculé de k longueurs d'onde :</p><p class="eq">λ = d / k</p>`,
+  celerite: `<p>λ = v · T et T = 1 / N, donc la <b>célérité</b> vaut v = λ · N. Avec λ en mm et N en kHz : mm × kHz = m/s.</p><p class="eq">λ = v · T ; v = λ · N</p>`,
   units: `<p><b>Unités</b> : 1 kHz = 10³ Hz, 1 mm = 10⁻³ m, 1 µs = 10⁻⁶ s. λ (mm) × N (kHz) donne directement des m/s ; d (mm) ÷ τ (µs) donne des mm/µs, c'est-à-dire 10³ m/s.</p>`,
-  temp: `<p>La célérité du son dans l'air dépend du milieu, pas de la source : elle augmente avec la température (≈ 331 m/s à 0 °C, ≈ 343 m/s à 20 °C). On relève θ pour comparer à la valeur attendue.</p><p class="eq">v ≈ 331,3 + 0,606 · θ (m/s, θ en °C)</p>`,
+  temp: `<p>La célérité du son dans l'air dépend du milieu (et de sa température), pas de la source : environ 340 m/s dans l'air du labo.</p>`,
   burst: `<p>En mode <b>salves</b>, l'émetteur envoie de courts trains d'ultrasons. Le début (front) de la salve arrive d'abord en R₁, puis en R₂ avec un <b>retard</b> τ : l'onde a parcouru d = R₁R₂ en plus.</p><p class="eq">τ = d / v</p>`,
-  tauSens: `<p>Pour mesurer τ, les fronts des <b>deux</b> salves doivent être sur l'écran : 10 divisions × S_H doivent dépasser le retard (≈ 250 µs pour 9 cm). Avec 1 ms/div on les voit, mais une division vaut 1 000 µs : la lecture est très imprécise.</p>`,
+  tauSens: `<p>Pour mesurer τ, le début des <b>deux</b> salves doit être sur l'écran (retard ≈ 250 µs pour 9 cm → 50 µs/div).</p>`,
   tau: `<p>Les curseurs se placent sur le début de chaque salve ; l'oscilloscope affiche leur écart Δt = τ. On en déduit la célérité :</p><p class="eq">v = d / τ</p><p>d en mm et τ en µs donnent des mm/µs = 10³ m/s.</p>`,
   confT: `<p>La <b>période</b> T (≈ 25 µs, durée d'une oscillation) n'est pas le <b>retard</b> τ (temps mis par l'onde pour aller de R₁ à R₂). v = d / τ, pas d / T.</p>`,
-  bilan: `<p>Deux méthodes, même dispositif : v = λ · N (coïncidences) et v = d / τ (salves). Les deux valeurs sont proches de la célérité du son dans l'air (≈ 340 m/s), qui dépend du milieu et de sa température, pas de la fréquence de la source.</p>`,
+  bilan: `<p>Deux méthodes, même dispositif : v = λ · N (coïncidences, λ = v · T) et v = d / τ (retard). Les deux valeurs sont proches de la célérité du son dans l'air (≈ 340 m/s), qui dépend du milieu, pas de la fréquence de la source.</p>`,
 };
 const TOOL_HELP = [
   ["Générateur ultrasons", "Alimente l'émetteur E : mode continu (sinusoïde) ou salves ; affiche la fréquence N en kHz."],
@@ -710,10 +710,9 @@ const isBusy = () => ST.busy || ST.q.length > 0 || !!(ST.mv && ST.mv.on) || Math
 const busyToast = () => { toast("Attends la fin du geste."); return true; };
 function suggestAll() {
   const A = !ST.dRead;
-  if (!ST.thRead) __step({ on: "thermo", k: "Température", t: "Relève la température de l'air du labo : la célérité du son en dépend.", why: "temp", cam: "thermo" });
   if (!ST.gen) __step({ on: "gen", k: "Générateur", t: "Allume le générateur en mode continu : l'émetteur E émet des ultrasons. Note la fréquence N affichée.", why: "gen", cam: "gen" });
   if (A && ST.mode !== "cont") __step({ on: "gen", k: "Mode continu", t: "Pour la méthode des coïncidences, repasse le générateur en mode continu (sinusoïde).", why: "gen", cam: "gen" });
-  if (A && !ST.sensTried.size) __step({ on: "osc", k: "Sensibilité", t: "Règle la sensibilité horizontale de l'oscilloscope pour voir quelques périodes de chaque sinusoïde (T ≈ 25 µs).", why: "sens", cam: "scr", v: sensTxt(ST.sens) });
+  if (A && !ST.sensTried.size) __step({ on: "osc", k: "Sensibilité", t: "Règle la sensibilité horizontale pour voir quelques périodes de chaque sinusoïde (T ≈ 25 µs).", why: "sens", cam: "scr", v: sensTxt(ST.sens) });
   if (A && Math.abs(ST.al) > 0.05) __step({ on: "r2", k: "Orientation", t: "La courbe de la voie 2 est faible : oriente R₂ face à l'émetteur, sur le même axe que R₁.", why: "align", cam: "bench" });
   if (A && ST.x0 == null) __step({ on: "r2", k: "Départ", t: "Déplace R₂ par petits pas (± 0,5 mm) jusqu'à ce que les deux courbes soient en phase, puis mets le compteur à zéro.", why: "phase0", cam: "scr" });
   if (A && ST.x0 != null) {
@@ -721,13 +720,13 @@ function suggestAll() {
     __step({ on: "ruler", k: "Distance d", t: "Courbes en phase pour la dernière fois comptée : relève la position de R₂ sur la règle (d = position − départ).", why: "readD", cam: "rail", v: "k = " + ST.cnt });
   }
   if (ST.dRead && ST.ansL == null) __step({ on: "ruler", k: "Longueur d'onde", t: "Dans le tableau (A), calcule λ = d / k en mm (2 chiffres après la virgule, puis Entrée).", why: "lambda", cam: "bench" });
-  if (ST.ansL != null && ST.ansV == null) __step({ on: "gen", k: "Célérité (A)", t: "Dans le tableau (A), calcule v = λ · N en m/s (λ en mm et N en kHz donnent des m/s).", why: "celerite", cam: "bench" });
+  if (ST.ansL != null && ST.ansV == null) __step({ on: "gen", k: "Célérité (A)", t: "Dans le tableau (A), calcule v = λ · N en m/s (λ = v · T ; λ en mm et N en kHz donnent des m/s).", why: "celerite", cam: "bench" });
   if (!ST.tau) {
     if (ST.mode !== "burst") __step({ on: "gen", k: "Salves", t: "Méthode B : passe le générateur en mode salves.", why: "burst", cam: "gen" });
     __step({ on: "osc", k: "Retard τ", t: "Choisis une sensibilité où l'on voit le début des deux salves, puis mesure le retard τ avec les curseurs.", why: "tauSens", cam: "scr", v: sensTxt(ST.sens) });
   }
   if (ST.tau && ST.ansB == null) __step({ on: "osc", k: "Célérité (B)", t: "Dans le tableau (B), calcule v = d / τ en m/s (attention : mm/µs = 10³ m/s).", why: "tau", cam: "bench" });
-  { __step({ on: "osc", k: "Bilan", t: "Clique sur Évaluer : compare les deux valeurs de v à la célérité attendue à la température du labo.", why: "bilan", cam: "wide" }); }
+  { __step({ on: "osc", k: "Bilan", t: "Clique sur Évaluer : compare les deux valeurs de v à la célérité du son dans l'air (≈ 340 m/s).", why: "bilan", cam: "wide" }); }
 }
 let lastKey = "";
 function updGuide() {
@@ -1052,11 +1051,10 @@ function renderTable() {
   const D = ST.dRead, B = ST.tau;
   box.innerHTML = `<table class="mt st"><tr><th colspan="2">A. Coïncidences · R₁ fixe, R₂ s'éloigne</th></tr>
   <tr><td>Fréquence N (générateur)</td>${ST.gen ? au(fmt(ST.N, 1) + " kHz") : na}</tr>
-  <tr><td>Température θ de l'air</td>${ST.thRead ? au(fmt(ST.th, 1) + " °C") : na}</tr>
   <tr><td>Coïncidences comptées k</td>${D ? au(String(D.k)) : na}</tr>
   <tr><td>Distance d (règle)</td>${D ? au(D.d + " mm", D.x0s || "départ " + (D.x - D.d) + " → " + D.x + " mm") : na}</tr>
   <tr><td class="c">λ = d / k</td>${cell("L", ST.ansL, "en mm", "mm")}</tr>
-  <tr><td class="c">v = λ · N</td>${cell("V", ST.ansV, "en m/s", "m/s")}</tr></table>
+  <tr><td class="c">v = λ · N<small>λ = v · T, T = 1 / N</small></td>${cell("V", ST.ansV, "en m/s", "m/s")}</tr></table>
   <table class="mt st"><tr><th colspan="2">B. Salves · retard τ entre R₁ et R₂</th></tr>
   <tr><td>Distance d = R₁R₂ (règle)</td>${B ? au(B.d + " mm") : na}</tr>
   <tr><td>Retard τ (curseurs)</td>${B ? au(B.tau + " µs", sensTxt(B.S)) : na}</tr>
@@ -1079,11 +1077,11 @@ function evaluate() {
     if (D.off) pts.push(D.off + " coïncidence(s) comptée(s) alors que les courbes n'étaient pas en phase.");
     if (D.kTrue !== D.k) pts.push("Tu as compté k = " + D.k + " coïncidences, mais R₂ s'est éloigné de " + D.kTrue + " longueur(s) d'onde (d = " + D.d + " mm) : λ = d / k = " + fmt(D.d / D.k, 2) + " mm au lieu d'environ " + fmt(lt, 2) + " mm.");
     if (Math.abs(D.pe) > PH_OK) pts.push("La distance d a été relevée alors que les courbes n'étaient pas en phase (décalage de " + fmt(Math.abs(D.pe), 2) + " λ).");
-    if (D.k < 5) pts.push("d mesuré pour " + D.k + " longueur(s) d'onde seulement : 1 mm d'erreur de lecture donne " + fmt(100 / Math.max(1, D.d), 0) + " % d'erreur sur λ. On mesure 5 ou 10 λ.");
+    if (D.k < 5) pts.push("d mesuré pour " + D.k + " longueur(s) d'onde seulement : la lecture est peu précise. On mesure 5 ou 10 λ.");
     if (D.sensBad) pts.push("Coïncidences repérées avec une sensibilité horizontale de 100 µs/div ou plus : les sinusoïdes étaient trop serrées pour juger la phase.");
     if (D.mis) pts.push("R₂ n'était pas orienté face à l'émetteur pendant le comptage : courbe de la voie 2 très faible, phase difficile à juger.");
     if (D.r1) pts.push("R₁ a été déplacé pendant le comptage : la référence (voie 1) a changé, les coïncidences ne mesurent plus le seul déplacement de R₂.");
-    const vA = ST.ansV != null ? ST.ansV : (D.d / D.k) * ST.N; if (Math.abs(vA / vr - 1) > 0.03) pts.push("Méthode A : v = " + fmt(vA, 0) + " m/s, loin de la célérité attendue à " + fmt(ST.th, 1) + " °C (≈ " + fmt(vr, 0) + " m/s).");
+    const vA = ST.ansV != null ? ST.ansV : (D.d / D.k) * ST.N; if (Math.abs(vA / vr - 1) > 0.03) pts.push("Méthode A : v = " + fmt(vA, 0) + " m/s, loin de la célérité du son dans l'air (≈ " + fmt(vr, 0) + " m/s).");
   } else calc.push("Méthode A (coïncidences) non faite.");
   if (ST.r1Ever && !(D && D.r1)) pts.push("R₁ a été déplacé (" + ST.r1Ever + " fois) : il doit rester fixe, c'est la référence.");
   if (ST.tauFail) pts.push(ST.tauFail + " essai(s) de mesure du retard avec une sensibilité qui ne montrait pas le début de la salve de R₂.");
@@ -1092,7 +1090,6 @@ function evaluate() {
     if (B.al < 0.6) pts.push("Retard mesuré avec R₂ mal orienté : signal faible.");
     const vB = B.tau > 0 ? (B.d / B.tau) * 1000 : 0; if (Math.abs(vB / vr - 1) > 0.04) pts.push("Méthode B : v = " + fmt(vB, 0) + " m/s, loin de la célérité attendue (≈ " + fmt(vr, 0) + " m/s).");
   } else calc.push("Méthode B (salves, retard τ) non faite.");
-  if (!ST.thRead) calc.push("Température de l'air non relevée.");
   if (D && ST.ansL == null) calc.push("λ = d / k à calculer."); if (D && ST.ansV == null) calc.push("v = λ · N à calculer."); if (B && ST.ansB == null) calc.push("v = d / τ à calculer.");
   if (ST.missL + ST.missV + ST.missB) calc.push(ST.missL + ST.missV + ST.missB + " calcul(s) refusé(s) avant le bon.");
   if (ST.unitErr) pts.push(ST.unitErr + " résultat(s) refusé(s) pour des unités non converties (kHz, mm, µs).");
@@ -1100,7 +1097,7 @@ function evaluate() {
   const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
   o.innerHTML = `<div class="card" style="max-width:860px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · célérité des ultrasons dans l'air</p><h1>${ok ? "Manipulations correctes : célérité mesurée" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>Grandeur</th><th>Ta mesure</th></tr>${row("Fréquence N · température θ", fmt(ST.N, 1) + " kHz · " + fmt(ST.th, 1) + " °C")}${D ? row("A. k coïncidences sur d", D.k + " sur " + D.d + " mm") + row("A. λ = d / k", ST.ansL != null ? fmt(ST.ansL, 2) + " mm" : "à calculer") + row("A. v = λ · N", ST.ansV != null ? fmt(ST.ansV, 2) + " m/s" : "à calculer") : ""}${B ? row("B. d = R₁R₂ · τ", B.d + " mm · " + B.tau + " µs") + row("B. v = d / τ", ST.ansB != null ? fmt(ST.ansB, 2) + " m/s" : "à calculer") : ""}${row("Célérité attendue à " + fmt(ST.th, 1) + " °C", "≈ " + fmt(vr, 0) + " m/s (λ ≈ " + fmt(lt, 2) + " mm)")}</table>
+  <table class="mt"><tr><th>Grandeur</th><th>Ta mesure</th></tr>${row("Fréquence N", fmt(ST.N, 1) + " kHz")}${D ? row("A. k coïncidences sur d", D.k + " sur " + D.d + " mm") + row("A. λ = d / k", ST.ansL != null ? fmt(ST.ansL, 2) + " mm" : "à calculer") + row("A. v = λ · N", ST.ansV != null ? fmt(ST.ansV, 2) + " m/s" : "à calculer") : ""}${B ? row("B. d = R₁R₂ · τ", B.d + " mm · " + B.tau + " µs") + row("B. v = d / τ", ST.ansB != null ? fmt(ST.ansB, 2) + " m/s" : "à calculer") : ""}${row("Célérité du son dans l'air", "≈ " + fmt(vr, 0) + " m/s (λ ≈ " + fmt(lt, 2) + " mm)")}</table>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> toutes les valeurs calculées sont justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a influencé les résultats :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée : départ en phase, R₂ face à l'émetteur, sinusoïdes lisibles, R₁ immobile, coïncidences bien comptées sur plusieurs longueurs d'onde, fronts des deux salves sur l'écran, unités converties.</p>"}
@@ -1120,20 +1117,15 @@ async function demoStart() { const n = Math.round(((ST.x2 - ST.x1) * 1000) / lam
 async function demoCount(K = 10) { const n0 = Math.round(((ST.x0t - ST.x1) * 1000) / lam()); for (let k = ST.cnt + 1; k <= K && ST.demo; k++) { await demoGoto(phaseX(n0 + k)); await demoWait(0.3); doCount(); await demoWait(0.3); } }
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); }
 const DEMO = [
-  { k: "Température", t: "On relève la température de l'air du labo : la célérité du son en dépend.", why: "temp", cam: "thermo", run: doThermo, wait: 1 },
-  { k: "Générateur", t: "On allume le générateur en mode continu : l'émetteur E vibre à N ≈ 40 kHz (ultrasons). On note N.", why: "gen", cam: "gen", run: () => doGen("cont"), wait: 1.2 },
-  { k: "Sensibilité", t: "On règle la sensibilité horizontale sur 10 µs/div : quatre périodes de chaque sinusoïde sur l'écran.", why: "sens", cam: "scr", run: () => setSens(10), wait: 1.2 },
-  { k: "Orientation", t: "La voie 2 est faible : on oriente R₂ face à l'émetteur, sur le même axe que R₁. Sa courbe grandit.", why: "align", cam: "bench", run: doAlign, wait: 1 },
-  { k: "Départ", t: "On déplace R₂ par petits pas jusqu'à ce que les deux courbes soient en phase, puis on met le compteur à zéro.", why: "phase0", cam: "count", run: demoStart, wait: 1 },
-  { k: "Coïncidences", t: "On éloigne R₂ lentement (R₁ reste fixe) : chaque retour en phase des deux courbes compte pour une longueur d'onde. On va jusqu'à 10.", why: "count", cam: "count", run: () => demoCount(10), wait: 1 },
-  { k: "Distance d", t: "Dixième coïncidence : on lit la position de R₂ sur la règle ; d = position finale − position de départ.", why: "readD", cam: "rail", run: doRead, wait: 1.5 },
-  { k: "λ = d / k", t: "Dans le tableau, on calcule la longueur d'onde λ = d / k, en mm.", why: "lambda", cam: "bench", run: () => demoType("L", want("L")[0]), wait: 1 },
-  { k: "v = λ · N", t: "On calcule la célérité v = λ · N : mm × kHz donne directement des m/s.", why: "celerite", cam: "bench", run: () => demoType("V", want("V")[0]), wait: 1 },
-  { k: "Salves", t: "Méthode B, même dispositif : le générateur passe en mode salves, de courts trains d'ultrasons.", why: "burst", cam: "gen", run: () => doGen("burst"), wait: 1 },
-  { k: "Sensibilité salves", t: "On passe à 50 µs/div : le début des deux salves tient sur l'écran, la salve de R₂ arrive plus tard.", why: "tauSens", cam: "scr", run: () => setSens(50), wait: 1.2 },
-  { k: "Retard τ", t: "Les curseurs se placent au début de chaque salve : l'écart Δt est le retard τ entre R₁ et R₂.", why: "tau", cam: "scr", run: doTau, wait: 1.5 },
-  { k: "v = d / τ", t: "On calcule v = d / τ avec d = R₁R₂ : mm ÷ µs = 10³ m/s. Les deux méthodes donnent environ 340 m/s.", why: "units", cam: "bench", run: () => demoType("B", want("B")[0]), wait: 1 },
-  { k: "Bilan", t: "Bilan : la célérité des ultrasons dans l'air est celle du son ; elle dépend du milieu et de sa température.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
+  { k: "Générateur", t: "Le générateur fait vibrer l'émetteur E à N ≈ 40 kHz : ce sont des ultrasons. On note N.", why: "gen", cam: "gen", run: async () => { doGen("cont"); await settle(); await demoWait(0.8); setSens(10); }, wait: 1.2 },
+  { k: "Départ", t: "R₂ face à l'émetteur, on le place pour que les deux courbes soient en phase, puis compteur à zéro.", why: "phase0", cam: "count", run: async () => { if (Math.abs(ST.al) >= 0.02) { doAlign(); await demoWait(1); } await demoStart(); }, wait: 1 },
+  { k: "Coïncidences", t: "On éloigne R₂ (R₁ fixe) : chaque retour en phase correspond à une longueur d'onde de plus. On va jusqu'à 10.", why: "count", cam: "count", run: () => demoCount(10), wait: 1 },
+  { k: "Distance d", t: "On lit la position de R₂ sur la règle : d = 10 λ.", why: "readD", cam: "rail", run: doRead, wait: 1.5 },
+  { k: "λ et v", t: "λ = d / k, puis λ = v · T donne v = λ · N.", why: "celerite", cam: "bench", run: async () => { await demoType("L", want("L")[0]); await demoWait(0.4); await demoType("V", want("V")[0]); }, wait: 1 },
+  { k: "Salves", t: "Méthode B : le générateur émet des salves ; la salve arrive en R₂ après celle de R₁.", why: "burst", cam: "gen", run: async () => { doGen("burst"); await settle(); await demoWait(0.8); setSens(50); }, wait: 1.2 },
+  { k: "Retard τ", t: "Les curseurs au début de chaque salve donnent le retard τ entre R₁ et R₂.", why: "tau", cam: "scr", run: doTau, wait: 1.5 },
+  { k: "v = d / τ", t: "v = d / τ avec d = R₁R₂ : on retrouve environ 340 m/s.", why: "tau", cam: "bench", run: () => demoType("B", want("B")[0]), wait: 1 },
+  { k: "Bilan", t: "La célérité des ultrasons dans l'air est celle du son : elle dépend du milieu, pas de la fréquence.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || isBusy())) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
@@ -1153,7 +1145,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1191,7 +1183,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "physique-ultrasons", "page": "physique-ultrasons.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-ultrasons_00", "etape": 0, "texte": "مرحبا، اليوم غادي نقيسو la célérité ديال les ultrasons فالهوا، بجوج méthodes : les coïncidences و les salves.", "sens": "Aujourd'hui on mesure la célérité des ultrasons dans l'air par deux méthodes."}, {"id": "physique-ultrasons_01", "etape": 1, "texte": "أول حاجة كنقراو la température ديال الهوا فالمختبر، حيت la célérité ديال le son كتبدل مع الحرارة.", "sens": "On lit la température de l'air : la célérité du son en dépend."}, {"id": "physique-ultrasons_02", "etape": 2, "texte": "دابا كنشعلو le générateur ف le mode continu، و l'émetteur E كيعطي des ultrasons.", "sens": "On allume le générateur en mode continu : E émet des ultrasons."}, {"id": "physique-ultrasons_03", "etape": 2, "texte": "شوف la fréquence N فوق le générateur، هي environ quarante kilohertz.", "sens": "La fréquence N affichée vaut environ 40 kHz."}, {"id": "physique-ultrasons_04", "etape": 3, "texte": "كنديرو la sensibilité horizontale sur dix microsecondes par division، باش نشوفو environ quatre périodes فوق l'écran.", "sens": "Sensibilité 10 µs/div : environ quatre périodes à l'écran."}, {"id": "physique-ultrasons_05", "etape": 4, "texte": "la courbe ديال la voie deux ضعيفة، إذن كندورو R deux قبالة l'émetteur، و la courbe ديالو كتكبر.", "sens": "La voie 2 est faible : on oriente R2 face à E, sa courbe grandit."}, {"id": "physique-ultrasons_06", "etape": 5, "texte": "كنحركو R deux شوية بشوية حتى يوليو les deux courbes en phase، و من بعد كنرجعو le compteur à zéro.", "sens": "On déplace R2 jusqu'à ce que les courbes soient en phase, puis compteur à zéro."}, {"id": "physique-ultrasons_07", "etape": 6, "texte": "دابا كنبعدو R deux بشوية، و R un ثابت. كل مرة les courbes كيرجعو en phase، كنحسبو coïncidence جديدة.", "sens": "On éloigne R2, R1 fixe ; chaque retour en phase compte une coïncidence."}, {"id": "physique-ultrasons_08", "etape": 6, "texte": "كنكملو jusqu'à dix coïncidences، يعني la distance d égale dix fois lambda.", "sens": "On va jusqu'à dix coïncidences : d = 10 λ."}, {"id": "physique-ultrasons_09", "etape": 7, "texte": "عند la dixième coïncidence، كنقراو la position ديال R deux فوق la règle، و d égale la position finale moins la position de départ.", "sens": "On lit la position de R2 sur la règle : d = position finale − départ."}, {"id": "physique-ultrasons_10", "etape": 8, "texte": "فالتابلو كنحسبو lambda égale d sur k، و كتطلع environ huit virgule six millimètres.", "sens": "Dans le tableau : λ = d / k ≈ 8,6 mm."}, {"id": "physique-ultrasons_11", "etape": 9, "texte": "من بعد v égale lambda fois N، و millimètre fois kilohertz كيعطي mètre par seconde.", "sens": "Puis v = λ · N ; mm × kHz donne des m/s."}, {"id": "physique-ultrasons_12", "etape": 9, "texte": "كنلقاو environ trois cent quarante mètres par seconde، هادي هي la célérité ديال le son فالهوا.", "sens": "On trouve environ 340 m/s, la célérité du son dans l'air."}, {"id": "physique-ultrasons_13", "etape": 10, "texte": "دابا la méthode B : le générateur كيدوز إلى le mode salves، يعني des trains courts ديال les ultrasons.", "sens": "Méthode B : le générateur passe en mode salves."}, {"id": "physique-ultrasons_14", "etape": 11, "texte": "كنديرو la sensibilité sur cinquante microsecondes par division، باش يبان le début ديال les deux salves فوق l'écran.", "sens": "Sensibilité 50 µs/div : le début des deux salves est visible."}, {"id": "physique-ultrasons_15", "etape": 12, "texte": "les curseurs كيتحطو فالبداية ديال كل salve، و l'écart Delta t هو le retard tau بين R un و R deux.", "sens": "Les curseurs mesurent l'écart Δt : c'est le retard τ entre R1 et R2."}, {"id": "physique-ultrasons_16", "etape": 13, "texte": "كنحسبو v égale d sur tau، و millimètre sur microseconde égale mille mètres par seconde.", "sens": "On calcule v = d / τ ; mm/µs = 1000 m/s."}, {"id": "physique-ultrasons_17", "etape": 13, "texte": "و كنلقاو تقريبا نفس la valeur ديال la méthode A، environ trois cent quarante mètres par seconde.", "sens": "On retrouve à peu près la même valeur, environ 340 m/s."}, {"id": "physique-ultrasons_18", "etape": 14, "texte": "الخلاصة : la célérité ديال les ultrasons فالهوا هي la célérité ديال le son، و كتبدل مع le milieu و مع الحرارة ديالو.", "sens": "Bilan : c'est la célérité du son ; elle dépend du milieu et de sa température."}]}; window.__FICHE = {"manip": "physique-ultrasons", "titre": "Célérité des ultrasons dans l'air", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Ondes mécaniques progressives périodiques (et ondes mécaniques progressives : célérité, retard)", "principe": "Un émetteur E vibre à N ≈ 40 kHz et envoie des ultrasons vers deux récepteurs reliés à un oscilloscope bicourbe : R₁ fixe (voie 1) et R₂ mobile sur une règle (voie 2). Méthode A : en éloignant R₂, les deux courbes reviennent en phase chaque fois que R₂ a reculé d'une longueur d'onde ; sur k coïncidences, d = k · λ, donc λ = d / k et v = λ · N. Méthode B : en mode salves, la salve reçue par R₂ arrive avec un retard τ = d / v sur celle de R₁, donc v = d / τ.", "principe_dit": "l'émetteur E كيعطي des ultrasons ب la fréquence N، environ quarante kilohertz. فل méthode A كنبعدو R deux، و كل مرة les deux courbes كيرجعو en phase، R deux بعد ب lambda. إذن lambda égale d sur k، و v égale lambda fois N. فل méthode B كنقيسو le retard tau بين les deux salves، و v égale d sur tau.", "competences": [{"id": "OPP3", "texte": "Connaître la définition de la longueur d'onde λ (périodicité spatiale) et la déterminer."}, {"id": "OPP4", "texte": "Connaître et exploiter la relation λ = v · T = v / N."}, {"id": "OPP7", "texte": "Exploiter un dispositif émetteur et récepteurs à ultrasons reliés à un oscilloscope pour déterminer λ, T, N et la célérité."}, {"id": "OPP8", "texte": "Exploiter, pour une onde périodique, le retard τ = d / v."}, {"id": "OMP4", "texte": "Connaître la définition du retard temporel τ et exploiter la relation τ = SM / v."}, {"id": "OMP6", "texte": "Exploiter des oscillogrammes pour déterminer la célérité d'une onde ou un retard."}, {"id": "OMP3", "texte": "Savoir que la célérité d'une onde dépend des propriétés du milieu et non de la source."}], "utilite": "Mesurer la célérité du son (≈ 340 m/s dans l'air) avec un matériel de lycée, et savoir exploiter les oscillogrammes de deux récepteurs, une question très fréquente à l'examen national.", "utilite_dit": "هاد la manip كتعلمك تقيس la célérité ديال le son فالهوا، و تقرا les oscillogrammes ديال les deux récepteurs، و هادشي كيجي بزاف فل examen national.", "essentiel": ["Deux points distants de k · λ vibrent en phase : d = k · λ, donc λ = d / k.", "v = λ · N (λ en m, N en Hz) ; avec λ en mm et N en kHz, on obtient directement des m/s.", "Retard : τ = d / v, donc v = d / τ ; τ se lit sur l'oscilloscope : nombre de divisions × sensibilité horizontale.", "La période T = 1 / N (≈ 25 µs) n'est pas le retard τ.", "On mesure d sur 5 ou 10 longueurs d'onde pour réduire l'erreur relative ; R₁ reste fixe, R₂ face à l'émetteur.", "La célérité dépend du milieu et de sa température (≈ 343 m/s à 20 °C), pas de la fréquence de la source."], "essentiel_dit": "خاصك تعقل بلي d égale k fois lambda، و v égale lambda fois N. le retard tau égale d sur v، و ماشي هو la période T. كنقيسو بزاف ديال les longueurs d'onde باش تنقص l'erreur، و la célérité كتبدل مع le milieu و مع الحرارة، ماشي مع la source.", "evaluation": [{"q": "R₁ est fixe ; on éloigne R₂ et les deux courbes reviennent 10 fois en phase pendant que R₂ recule de 86 mm. Que vaut λ ?", "choix": ["86 mm", "8,6 mm", "0,86 mm"], "bonne": 1, "explication": "d = k · λ, donc λ = d / k = 86 / 10 = 8,6 mm."}, {"q": "Avec λ = 8,6 mm et N = 40 kHz, la célérité vaut :", "choix": ["344 m/s", "3,44 m/s", "4,65 m/s"], "bonne": 0, "explication": "v = λ · N = 8,6 × 10⁻³ m × 40 × 10³ Hz = 344 m/s."}, {"q": "Pourquoi compte-t-on 10 coïncidences plutôt qu'une seule ?", "choix": ["Pour changer la fréquence de l'onde", "Parce que R₁ doit bouger", "Pour que l'erreur de lecture sur d pèse moins sur λ"], "bonne": 2, "explication": "1 mm d'erreur sur 8,6 mm fait plus de 10 % ; sur 86 mm, environ 1 %."}, {"q": "En mode salves, d = R₁R₂ = 85 mm et le retard lu est τ = 250 µs. La célérité vaut :", "choix": ["0,34 m/s", "340 m/s", "21 250 m/s"], "bonne": 1, "explication": "v = d / τ = 85 × 10⁻³ m / 250 × 10⁻⁶ s = 340 m/s (mm/µs = 10³ m/s)."}, {"q": "Un élève calcule v = d / T avec la période T = 25 µs au lieu du retard τ. Son erreur :", "choix": ["Il confond la période et le retard : v est beaucoup trop grande", "Aucune erreur, T et τ sont égaux", "Il a seulement oublié de convertir les kHz"], "bonne": 0, "explication": "T est la durée d'une oscillation ; τ est le temps mis par l'onde pour aller de R₁ à R₂. v = d / τ."}], "faq": [{"q": "Comment savoir que les deux courbes sont en phase ?", "mots": ["en phase", "coïncidence", "courbes", "phase", "كيف نعرف", "متطابقين"], "reponse": "Les crêtes (et les creux) des deux courbes sont alignées verticalement au même instant. On déplace R₂ par petits pas jusqu'à les aligner.", "reponse_dit": "les crêtes ديال les deux courbes كيكونو قبالة بعضياتهم فنفس la date، هادي هي en phase. حرك R deux شوية بشوية حتى يتطابقو.", "actions": [{"type": "etape", "k": "Départ"}, {"type": "objet", "nom": "r2"}]}, {"q": "Pourquoi R₁ doit-il rester fixe ?", "mots": ["R1", "fixe", "bouger R1", "référence", "علاش R un"], "reponse": "R₁ est la référence (voie 1). Si on le déplace, la phase de la voie 1 change et les coïncidences ne mesurent plus le seul déplacement de R₂.", "reponse_dit": "R un هو la référence ديال la voie un. إلى حركتيه la phase كتبدل، و les coïncidences ما بقاوش كيقيسو غير le déplacement ديال R deux.", "actions": [{"type": "objet", "nom": "r1"}]}, {"q": "Quelle sensibilité horizontale choisir ?", "mots": ["sensibilité", "µs/div", "base de temps", "division", "السنسيبيليتي"], "reponse": "Pour les coïncidences, une sensibilité qui montre quelques périodes (T ≈ 25 µs) : 10 µs/div. Pour les salves, il faut voir le début des deux salves : 50 µs/div. Avec 1 ms/div, les sinusoïdes deviennent une bande illisible.", "reponse_dit": "فل coïncidences ختار la sensibilité dix microsecondes par division باش تشوف شي périodes. فل salves ختار la sensibilité cinquante microsecondes par division باش يبان le début ديال les deux salves.", "actions": [{"type": "etape", "k": "Sensibilité"}, {"type": "objet", "nom": "osc"}]}, {"q": "Comment calculer λ et v ?", "mots": ["calcul", "lambda", "longueur d'onde", "célérité", "كيفاش نحسب"], "reponse": "λ = d / k avec d la distance parcourue par R₂ pour k coïncidences ; puis v = λ · N. λ en mm × N en kHz donne des m/s.", "reponse_dit": "lambda égale d sur k، و من بعد v égale lambda fois N. millimètre fois kilohertz كيعطي mètre par seconde.", "actions": [{"type": "etape", "k": "λ = d / k"}, {"type": "etape", "k": "v = λ · N"}]}, {"q": "Quelle est la différence entre la période T et le retard τ ?", "mots": ["période", "retard", "tau", "T", "الفرق"], "reponse": "T (≈ 25 µs) est la durée d'une oscillation, elle ne dépend que de la source. τ est le temps que met l'onde pour aller de R₁ à R₂ : τ = d / v.", "reponse_dit": "la période T هي la durée ديال oscillation وحدة، و le retard tau هو الوقت اللي كتاخد l'onde باش توصل من R un ل R deux.", "actions": [{"type": "etape", "k": "Retard τ"}]}, {"q": "Pourquoi la courbe de la voie 2 est-elle si petite ?", "mots": ["petite", "faible", "amplitude", "voie 2", "صغيرة"], "reponse": "R₂ n'est pas orienté face à l'émetteur : le faisceau d'ultrasons est étroit. On l'oriente sur l'axe de E. L'amplitude baisse aussi quand R₂ s'éloigne.", "reponse_dit": "R deux ماشي قبالة l'émetteur، و le faisceau ديال les ultrasons ضيق. دور R deux قبالة E و la courbe غادي تكبر.", "actions": [{"type": "etape", "k": "Orientation"}]}, {"q": "Pourquoi relever la température ?", "mots": ["température", "thermomètre", "الحرارة", "340"], "reponse": "La célérité du son dans l'air dépend de la température : environ 331 m/s à 0 °C et 343 m/s à 20 °C. On compare la mesure à la valeur attendue à θ.", "reponse_dit": "la célérité ديال le son فالهوا كتبدل مع الحرارة، لهذا كنقراو la température باش نقارنو la mesure مع la valeur المنتظرة.", "actions": [{"type": "objet", "nom": "thermo"}]}, {"q": "Montre-moi toute la manip", "mots": ["démonstration", "démo", "montre", "وريني"], "reponse": "La démonstration fait les deux méthodes jusqu'au bilan.", "reponse_dit": "دابا غادي نوريك la démonstration كاملة، بجوج méthodes حتى le bilan.", "actions": [{"type": "demo"}]}]};</script>
+<script>window.__VOIX = {"manip": "physique-ultrasons", "page": "physique-ultrasons.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-ultrasons_00", "etape": 0, "texte": "مرحبا، اليوم غادي نقيسو la célérité ديال les ultrasons فالهوا، ب deux méthodes : les coïncidences و les salves.", "sens": "Aujourd'hui on mesure la célérité des ultrasons dans l'air par deux méthodes.", "mp3": "audio/physique-ultrasons/physique-ultrasons_00.mp3"}, {"id": "physique-ultrasons_02", "etape": 1, "texte": "دابا كنشعلو le générateur ف le mode continu، و l'émetteur E كيعطي des ultrasons.", "sens": "On allume le générateur en mode continu : E émet des ultrasons.", "mp3": "audio/physique-ultrasons/physique-ultrasons_02.mp3"}, {"id": "physique-ultrasons_03", "etape": 1, "texte": "شوف la fréquence N فوق le générateur، هي environ quarante kilohertz.", "sens": "La fréquence N affichée vaut environ 40 kHz.", "mp3": "audio/physique-ultrasons/physique-ultrasons_03.mp3"}, {"id": "physique-ultrasons_05", "etape": 2, "texte": "la courbe ديال la voie deux ضعيفة، إذن كندورو R deux قبالة l'émetteur، و la courbe ديالو كتكبر.", "sens": "La voie 2 est faible : on oriente R2 face à E, sa courbe grandit.", "mp3": "audio/physique-ultrasons/physique-ultrasons_05.mp3"}, {"id": "physique-ultrasons_06", "etape": 2, "texte": "كنحركو R deux شوية بشوية حتى يوليو les deux courbes en phase، و من بعد كنرجعو le compteur à zéro.", "sens": "On déplace R2 jusqu'à ce que les courbes soient en phase, puis compteur à zéro.", "mp3": "audio/physique-ultrasons/physique-ultrasons_06.mp3"}, {"id": "physique-ultrasons_07", "etape": 3, "texte": "دابا كنبعدو R deux بشوية، و R un ثابت. كل مرة les courbes كيرجعو en phase، كنحسبو coïncidence جديدة.", "sens": "On éloigne R2, R1 fixe ; chaque retour en phase compte une coïncidence.", "mp3": "audio/physique-ultrasons/physique-ultrasons_07.mp3"}, {"id": "physique-ultrasons_08", "etape": 3, "texte": "كنكملو jusqu'à dix coïncidences، يعني la distance d égale dix fois lambda.", "sens": "On va jusqu'à dix coïncidences : d = 10 λ.", "mp3": "audio/physique-ultrasons/physique-ultrasons_08.mp3"}, {"id": "physique-ultrasons_09", "etape": 4, "texte": "عند la dixième coïncidence، كنقراو la position ديال R deux فوق la règle، و d égale la position finale moins la position de départ.", "sens": "On lit la position de R2 sur la règle : d = position finale − départ.", "mp3": "audio/physique-ultrasons/physique-ultrasons_09.mp3"}, {"id": "physique-ultrasons_10", "etape": 5, "texte": "ف le tableau كنحسبو lambda égale d sur k، و كتطلع environ huit virgule six millimètres.", "sens": "Dans le tableau : λ = d / k ≈ 8,6 mm.", "mp3": "audio/physique-ultrasons/physique-ultrasons_10.mp3"}, {"id": "physique-ultrasons_11y", "etape": 5, "texte": "و lambda égale v fois T، و T égale un sur N، إذن v égale lambda fois N.", "sens": "Et λ = v · T avec T = 1 / N, donc v = λ · N.", "mp3": "audio/physique-ultrasons/physique-ultrasons_11y.mp3"}, {"id": "physique-ultrasons_12", "etape": 5, "texte": "كنلقاو environ trois cent quarante mètres par seconde، هادي هي la célérité ديال le son فالهوا.", "sens": "On trouve environ 340 m/s, la célérité du son dans l'air.", "mp3": "audio/physique-ultrasons/physique-ultrasons_12.mp3"}, {"id": "physique-ultrasons_13", "etape": 6, "texte": "دابا la méthode B : le générateur كيدوز ل le mode salves، يعني des trains courts ديال les ultrasons.", "sens": "Méthode B : le générateur passe en mode salves.", "mp3": "audio/physique-ultrasons/physique-ultrasons_13.mp3"}, {"id": "physique-ultrasons_15", "etape": 7, "texte": "les curseurs كيتحطو فالبداية ديال كل salve، و l'écart Delta t هو le retard tau بين R un و R deux.", "sens": "Les curseurs mesurent l'écart Δt : c'est le retard τ entre R1 et R2.", "mp3": "audio/physique-ultrasons/physique-ultrasons_15.mp3"}, {"id": "physique-ultrasons_16", "etape": 8, "texte": "كنحسبو v égale d sur tau، و millimètre sur microseconde égale mille mètres par seconde.", "sens": "On calcule v = d / τ ; mm/µs = 1000 m/s.", "mp3": "audio/physique-ultrasons/physique-ultrasons_16.mp3"}, {"id": "physique-ultrasons_17", "etape": 8, "texte": "و كنلقاو تقريبا نفس la valeur ديال la méthode A، environ trois cent quarante mètres par seconde.", "sens": "On retrouve à peu près la même valeur, environ 340 m/s.", "mp3": "audio/physique-ultrasons/physique-ultrasons_17.mp3"}, {"id": "physique-ultrasons_18y", "etape": 9, "texte": "الخلاصة : la célérité ديال les ultrasons فالهوا هي la célérité ديال le son، كتبدل مع le milieu، ماشي مع la fréquence.", "sens": "Bilan : c'est la célérité du son dans l'air ; elle dépend du milieu, pas de la fréquence.", "mp3": "audio/physique-ultrasons/physique-ultrasons_18y.mp3"}, {"id": "physique-ultrasons_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نقيسو la célérité ديال les ultrasons فالهوا ب deux méthodes. ف la première كنقيسو la longueur d'onde lambda، وف la deuxième كنقيسو le retard tau بين deux salves. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On mesure la célérité des ultrasons dans l'air par deux méthodes, les coïncidences de phase (λ puis v = λ·N) et le retard d'une salve (v = d/τ), et on la compare à celle du son dans l'air (≈ 340 m/s).", "mp3": "audio/physique-ultrasons/physique-ultrasons_presentation.mp3"}, {"id": "physique-ultrasons_principe", "role": "principe", "texte": "l'émetteur E كيعطي des ultrasons ب la fréquence N، environ quarante kilohertz. ف la méthode A كنبعدو R deux، وكل مرة les deux courbes كيرجعو en phase، R deux كيبعد ب lambda. إذن lambda égale d sur k، و v égale lambda fois N. ف la méthode B كنقيسو le retard tau بين les deux salves، و v égale d sur tau.", "sens": "Un émetteur E vibre à N ≈ 40 kHz et envoie des ultrasons vers deux récepteurs reliés à un oscilloscope : R₁ fixe (voie 1) et R₂ mobile (voie 2). Méthode A : en éloignant R₂, les deux courbes reviennent en phase chaque fois que R₂ a reculé d'une longueur d'onde ; sur k = 10 coïncidences, d = k · λ, donc λ = d / k (≈ 8,6 mm) et, comme λ = v · T = v / N, v = λ · N. Méthode B : la salve reçue par R₂ arrive avec un retard τ = d / v sur celle de R₁, donc v = d / τ. Les deux méthodes donnent ≈ 340 m/s, la célérité du son dans l'air.", "mp3": "audio/physique-ultrasons/physique-ultrasons_principe.mp3"}, {"id": "physique-ultrasons_utilite", "role": "utilite", "texte": "هاد la manip كتعلمك تقيس la célérité ديال le son فالهوا، و تقرا les oscillogrammes ديال les deux récepteurs، و هادشي كيجي بزاف ف l'examen national.", "sens": "Mesurer la célérité du son (≈ 340 m/s dans l'air) avec un matériel de lycée, et savoir exploiter les oscillogrammes de deux récepteurs, une question très fréquente à l'examen national.", "mp3": "audio/physique-ultrasons/physique-ultrasons_utilite.mp3"}, {"id": "physique-ultrasons_essentiel", "role": "essentiel", "texte": "خاصك تعقل بلي d égale k fois lambda، و lambda égale v fois T، إذن v égale lambda fois N. le retard tau égale d sur v، و ماشي هو la période T. و la célérité كتبدل مع le milieu، ماشي مع la fréquence ديال la source.", "sens": "Deux points distants de k · λ vibrent en phase : d = k · λ, donc λ = d / k. λ = v · T = v / N, donc v = λ · N (λ en mm et N en kHz donnent des m/s). Retard : τ = d / v, donc v = d / τ ; la période T = 1 / N (≈ 25 µs) n'est pas le retard τ. On mesure d sur 10 longueurs d'onde (lecture plus précise) ; R₁ reste fixe. La célérité dépend du milieu, pas de la fréquence de la source (son dans l'air ≈ 340 m/s).", "mp3": "audio/physique-ultrasons/physique-ultrasons_essentiel.mp3"}, {"id": "physique-ultrasons_q1e", "role": "eval_enonce", "q": 0, "texte": "R un ثابت، وكنبعدو R deux. les deux courbes كيرجعو en phase dix fois، و R deux كيبعد ب quatre-vingt-six millimètres. شحال كتساوي lambda ؟", "sens": "R₁ est fixe ; on éloigne R₂ et les deux courbes reviennent 10 fois en phase pendant que R₂ recule de 86 mm. Que vaut λ ?", "mp3": "audio/physique-ultrasons/physique-ultrasons_q1e.mp3"}, {"id": "physique-ultrasons_q1x", "role": "eval_explication", "q": 0, "texte": "d égale k fois lambda، إذن lambda égale quatre-vingt-six sur dix، يعني huit virgule six millimètres.", "sens": "d = k · λ, donc λ = d / k = 86 / 10 = 8,6 mm.", "mp3": "audio/physique-ultrasons/physique-ultrasons_q1x.mp3"}, {"id": "physique-ultrasons_q2e", "role": "eval_enonce", "q": 1, "texte": "lambda égale huit virgule six millimètres، و N égale quarante kilohertz. شحال كتساوي la célérité ؟", "sens": "Avec λ = 8,6 mm et N = 40 kHz, la célérité vaut :", "mp3": "audio/physique-ultrasons/physique-ultrasons_q2e.mp3"}, {"id": "physique-ultrasons_q2x", "role": "eval_explication", "q": 1, "texte": "v égale lambda fois N، huit virgule six millimètres fois quarante kilohertz، يعني trois cent quarante-quatre mètres par seconde.", "sens": "v = λ · N = 8,6 × 10⁻³ m × 40 × 10³ Hz = 344 m/s.", "mp3": "audio/physique-ultrasons/physique-ultrasons_q2x.mp3"}, {"id": "physique-ultrasons_q3e", "role": "eval_enonce", "q": 2, "texte": "كنبدلو l'émetteur ب واحد آخر عندو fréquence كبر، ف نفس الهوا. شنو كيوقع ل v و ل lambda ؟", "sens": "On remplace l'émetteur 40 kHz par un émetteur de fréquence plus grande, dans le même air. Que deviennent v et λ ?", "mp3": "audio/physique-ultrasons/physique-ultrasons_q3e.mp3"}, {"id": "physique-ultrasons_q3x", "role": "eval_explication", "q": 2, "texte": "la célérité كتبدل مع le milieu، ماشي مع la source، إذن v ما كتبدلش. و lambda égale v sur N، إذن ملي N كتكبر، lambda كتصغر.", "sens": "La célérité dépend du milieu, pas de la source : v reste ≈ 340 m/s. Comme λ = v / N, λ diminue quand N augmente.", "mp3": "audio/physique-ultrasons/physique-ultrasons_q3x.mp3"}, {"id": "physique-ultrasons_q4e", "role": "eval_enonce", "q": 3, "texte": "ف le mode salves، d égale quatre-vingt-cinq millimètres، و le retard tau égale deux cent cinquante microsecondes. شحال كتساوي la célérité ؟", "sens": "En mode salves, d = R₁R₂ = 85 mm et le retard lu est τ = 250 µs. La célérité vaut :", "mp3": "audio/physique-ultrasons/physique-ultrasons_q4e.mp3"}, {"id": "physique-ultrasons_q4x", "role": "eval_explication", "q": 3, "texte": "v égale d sur tau، quatre-vingt-cinq millimètres sur deux cent cinquante microsecondes، يعني trois cent quarante mètres par seconde.", "sens": "v = d / τ = 85 × 10⁻³ m / 250 × 10⁻⁶ s = 340 m/s (mm/µs = 10³ m/s).", "mp3": "audio/physique-ultrasons/physique-ultrasons_q4x.mp3"}, {"id": "physique-ultrasons_q5e", "role": "eval_enonce", "q": 4, "texte": "واحد التلميذ حسب v égale d sur T، ب la période T، ماشي ب le retard tau. فين كاين الغلط؟", "sens": "Un élève calcule v = d / T avec la période T = 25 µs au lieu du retard τ. Son erreur :", "mp3": "audio/physique-ultrasons/physique-ultrasons_q5e.mp3"}, {"id": "physique-ultrasons_q5x", "role": "eval_explication", "q": 4, "texte": "T هي la durée ديال une oscillation، و tau هو الوقت اللي كتاخد l'onde من R un ل R deux. إذن v égale d sur tau.", "sens": "T est la durée d'une oscillation ; τ est le temps mis par l'onde pour aller de R₁ à R₂. v = d / τ.", "mp3": "audio/physique-ultrasons/physique-ultrasons_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "physique-ultrasons", "titre": "Célérité des ultrasons dans l'air", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Ondes mécaniques progressives périodiques (et ondes mécaniques progressives : célérité, retard)", "presentation": "On mesure la célérité des ultrasons dans l'air par deux méthodes, les coïncidences de phase (λ puis v = λ·N) et le retard d'une salve (v = d/τ), et on la compare à celle du son dans l'air (≈ 340 m/s).", "presentation_dit": "مرحبا! ف هاد la manip غادي نقيسو la célérité ديال les ultrasons فالهوا ب deux méthodes. ف la première كنقيسو la longueur d'onde lambda، وف la deuxième كنقيسو le retard tau بين deux salves. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Un émetteur E vibre à N ≈ 40 kHz et envoie des ultrasons vers deux récepteurs reliés à un oscilloscope : R₁ fixe (voie 1) et R₂ mobile (voie 2). Méthode A : en éloignant R₂, les deux courbes reviennent en phase chaque fois que R₂ a reculé d'une longueur d'onde ; sur k = 10 coïncidences, d = k · λ, donc λ = d / k (≈ 8,6 mm) et, comme λ = v · T = v / N, v = λ · N. Méthode B : la salve reçue par R₂ arrive avec un retard τ = d / v sur celle de R₁, donc v = d / τ. Les deux méthodes donnent ≈ 340 m/s, la célérité du son dans l'air.", "principe_dit": "l'émetteur E كيعطي des ultrasons ب la fréquence N، environ quarante kilohertz. ف la méthode A كنبعدو R deux، وكل مرة les deux courbes كيرجعو en phase، R deux كيبعد ب lambda. إذن lambda égale d sur k، و v égale lambda fois N. ف la méthode B كنقيسو le retard tau بين les deux salves، و v égale d sur tau.", "competences": [{"id": "C3", "cours": "phys_ch1_waves_exemple", "texte": "Calculer la célérité v = d/τ et savoir qu'elle dépend du milieu et de sa température, pas de la source."}, {"id": "C7", "cours": "phys_ch1_waves_exemple", "texte": "Mesurer la célérité du son avec deux récepteurs et un oscilloscope (retard τ entre deux salves)."}, {"id": "C4", "cours": "phys_ch2_ondes_periodiques", "texte": "Exploiter λ = v·T et v = λ·N."}, {"id": "C6", "cours": "phys_ch2_ondes_periodiques", "texte": "Exploiter un montage à deux récepteurs (coïncidences de phase) pour mesurer λ et la célérité."}], "utilite": "Mesurer la célérité du son (≈ 340 m/s dans l'air) avec un matériel de lycée, et savoir exploiter les oscillogrammes de deux récepteurs, une question très fréquente à l'examen national.", "utilite_dit": "هاد la manip كتعلمك تقيس la célérité ديال le son فالهوا، و تقرا les oscillogrammes ديال les deux récepteurs، و هادشي كيجي بزاف ف l'examen national.", "essentiel": ["Deux points distants de k · λ vibrent en phase : d = k · λ, donc λ = d / k.", "λ = v · T = v / N, donc v = λ · N (λ en mm et N en kHz donnent des m/s).", "Retard : τ = d / v, donc v = d / τ ; la période T = 1 / N (≈ 25 µs) n'est pas le retard τ.", "On mesure d sur 10 longueurs d'onde (lecture plus précise) ; R₁ reste fixe.", "La célérité dépend du milieu, pas de la fréquence de la source (son dans l'air ≈ 340 m/s)."], "essentiel_dit": "خاصك تعقل بلي d égale k fois lambda، و lambda égale v fois T، إذن v égale lambda fois N. le retard tau égale d sur v، و ماشي هو la période T. و la célérité كتبدل مع le milieu، ماشي مع la fréquence ديال la source.", "evaluation": [{"q": "R₁ est fixe ; on éloigne R₂ et les deux courbes reviennent 10 fois en phase pendant que R₂ recule de 86 mm. Que vaut λ ?", "choix": ["86 mm", "8,6 mm", "0,86 mm"], "bonne": 1, "explication": "d = k · λ, donc λ = d / k = 86 / 10 = 8,6 mm.", "enonce_dit": "R un ثابت، وكنبعدو R deux. les deux courbes كيرجعو en phase dix fois، و R deux كيبعد ب quatre-vingt-six millimètres. شحال كتساوي lambda ؟", "explication_dit": "d égale k fois lambda، إذن lambda égale quatre-vingt-six sur dix، يعني huit virgule six millimètres."}, {"q": "Avec λ = 8,6 mm et N = 40 kHz, la célérité vaut :", "choix": ["344 m/s", "3,44 m/s", "4,65 m/s"], "bonne": 0, "explication": "v = λ · N = 8,6 × 10⁻³ m × 40 × 10³ Hz = 344 m/s.", "enonce_dit": "lambda égale huit virgule six millimètres، و N égale quarante kilohertz. شحال كتساوي la célérité ؟", "explication_dit": "v égale lambda fois N، huit virgule six millimètres fois quarante kilohertz، يعني trois cent quarante-quatre mètres par seconde."}, {"q": "On remplace l'émetteur 40 kHz par un émetteur de fréquence plus grande, dans le même air. Que deviennent v et λ ?", "choix": ["v ne change pas et λ diminue", "v augmente et λ ne change pas", "v et λ augmentent"], "bonne": 0, "explication": "La célérité dépend du milieu, pas de la source : v reste ≈ 340 m/s. Comme λ = v / N, λ diminue quand N augmente.", "enonce_dit": "كنبدلو l'émetteur ب واحد آخر عندو fréquence كبر، ف نفس الهوا. شنو كيوقع ل v و ل lambda ؟", "explication_dit": "la célérité كتبدل مع le milieu، ماشي مع la source، إذن v ما كتبدلش. و lambda égale v sur N، إذن ملي N كتكبر، lambda كتصغر."}, {"q": "En mode salves, d = R₁R₂ = 85 mm et le retard lu est τ = 250 µs. La célérité vaut :", "choix": ["0,34 m/s", "340 m/s", "21 250 m/s"], "bonne": 1, "explication": "v = d / τ = 85 × 10⁻³ m / 250 × 10⁻⁶ s = 340 m/s (mm/µs = 10³ m/s).", "enonce_dit": "ف le mode salves، d égale quatre-vingt-cinq millimètres، و le retard tau égale deux cent cinquante microsecondes. شحال كتساوي la célérité ؟", "explication_dit": "v égale d sur tau، quatre-vingt-cinq millimètres sur deux cent cinquante microsecondes، يعني trois cent quarante mètres par seconde."}, {"q": "Un élève calcule v = d / T avec la période T = 25 µs au lieu du retard τ. Son erreur :", "choix": ["Il confond la période et le retard : v est beaucoup trop grande", "Aucune erreur, T et τ sont égaux", "Il a seulement oublié de convertir les kHz"], "bonne": 0, "explication": "T est la durée d'une oscillation ; τ est le temps mis par l'onde pour aller de R₁ à R₂. v = d / τ.", "enonce_dit": "واحد التلميذ حسب v égale d sur T، ب la période T، ماشي ب le retard tau. فين كاين الغلط؟", "explication_dit": "T هي la durée ديال une oscillation، و tau هو الوقت اللي كتاخد l'onde من R un ل R deux. إذن v égale d sur tau."}], "faq": [{"q": "Comment savoir que les deux courbes sont en phase ?", "mots": ["en phase", "coïncidence", "courbes", "phase", "كيف نعرف", "متطابقين"], "reponse": "Les crêtes (et les creux) des deux courbes sont alignées verticalement au même instant. On déplace R₂ par petits pas jusqu'à les aligner.", "reponse_dit": "les crêtes ديال les deux courbes كيكونو قبالة بعضياتهم فنفس la date، هادي هي en phase. حرك R deux شوية بشوية حتى يتطابقو.", "actions": [{"type": "etape", "k": "Départ"}, {"type": "objet", "nom": "r2"}]}, {"q": "Pourquoi R₁ doit-il rester fixe ?", "mots": ["R1", "fixe", "bouger R1", "référence", "علاش R un"], "reponse": "R₁ est la référence (voie 1). Si on le déplace, la phase de la voie 1 change et les coïncidences ne mesurent plus le seul déplacement de R₂.", "reponse_dit": "R un هو la référence ديال la voie un. يلا حركتيه la phase كتبدل، و les coïncidences ما بقاوش كيقيسو غير le déplacement ديال R deux.", "actions": [{"type": "objet", "nom": "r1"}]}, {"q": "Quelle sensibilité horizontale choisir ?", "mots": ["sensibilité", "µs/div", "base de temps", "division", "السنسيبيليتي"], "reponse": "Pour les coïncidences, une sensibilité qui montre quelques périodes (T ≈ 25 µs) : 10 µs/div. Pour les salves, il faut voir le début des deux salves : 50 µs/div.", "reponse_dit": "ف les coïncidences ختار la sensibilité dix microsecondes par division باش تشوف شي périodes. ف les salves ختار la sensibilité cinquante microsecondes par division باش يبان le début ديال les deux salves.", "actions": [{"type": "etape", "k": "Générateur"}, {"type": "objet", "nom": "osc"}]}, {"q": "Comment calculer λ et v ?", "mots": ["calcul", "lambda", "longueur d'onde", "célérité", "كيفاش نحسب"], "reponse": "λ = d / k avec d la distance parcourue par R₂ pour k coïncidences ; puis v = λ · N. λ en mm × N en kHz donne des m/s.", "reponse_dit": "lambda égale d sur k، و من بعد v égale lambda fois N. millimètre fois kilohertz كيعطي mètre par seconde.", "actions": [{"type": "etape", "k": "λ et v"}]}, {"q": "Quelle est la différence entre la période T et le retard τ ?", "mots": ["période", "retard", "tau", "T", "الفرق"], "reponse": "T (≈ 25 µs) est la durée d'une oscillation, elle ne dépend que de la source. τ est le temps que met l'onde pour aller de R₁ à R₂ : τ = d / v.", "reponse_dit": "la période T هي la durée ديال oscillation وحدة، و le retard tau هو الوقت اللي كتاخد l'onde باش توصل من R un ل R deux.", "actions": [{"type": "etape", "k": "Retard τ"}]}, {"q": "Pourquoi la courbe de la voie 2 est-elle si petite ?", "mots": ["petite", "faible", "amplitude", "voie 2", "صغيرة"], "reponse": "R₂ n'est pas orienté face à l'émetteur : le faisceau d'ultrasons est étroit. On l'oriente sur l'axe de E. L'amplitude baisse aussi quand R₂ s'éloigne.", "reponse_dit": "R deux ماشي قبالة l'émetteur، و le faisceau ديال les ultrasons ضيق. دور R deux قبالة E و la courbe غادي تكبر.", "actions": [{"type": "etape", "k": "Départ"}]}, {"q": "Pourquoi relever la température ?", "mots": ["température", "thermomètre", "الحرارة", "340"], "reponse": "La célérité du son dépend du milieu et de sa température : dans l'air du labo, elle vaut environ 340 m/s. La mesure se compare à cette valeur.", "reponse_dit": "la célérité ديال le son كتبدل مع le milieu و مع la température ديالو. ف le labo، كتكون environ trois cent quarante mètres par seconde.", "actions": [{"type": "objet", "nom": "thermo"}]}, {"q": "Montre-moi toute la manip", "mots": ["démonstration", "démo", "montre", "وريني"], "reponse": "La démonstration fait les deux méthodes jusqu'au bilan.", "reponse_dit": "دابا غادي نوريك la démonstration كاملة، ب les deux méthodes حتى le bilan.", "actions": [{"type": "demo"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1213,11 +1205,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1316,6 +1313,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1323,11 +1323,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1340,7 +1348,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1349,9 +1357,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1375,11 +1383,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1391,13 +1400,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1547,7 +1570,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1603,7 +1626,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1618,7 +1641,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1630,8 +1654,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1642,9 +1676,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1678,12 +1713,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1734,7 +1779,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1763,7 +1808,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -1805,22 +1850,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

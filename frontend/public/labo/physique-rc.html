@@ -587,7 +587,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
     gen: { on: false, E: 6 }, Rv: 0, capIn: null, capRev: false, capU: {}, K: 0, probe: null, vi: 0, ti: 0, touchV: false, touchT: false,
     tc: 0, segs: [], acq: null, acqN: 0, curs: null, read: null, readD: null, chargeN: 0,
-    ans: { a: null, b: null, c: null, d: null }, miss: { a: 0, b: 0, c: 0, d: 0 }, unitErr: 0, tblShown: false, camNext: null,
+    ans: { a: null, b: null, d: null }, miss: { a: 0, b: 0, d: 0 }, unitErr: 0, tblShown: false, camNext: null,
     dR: 1 + (Math.random() - 0.5) * 0.02, dC: {} });
   CAPS.forEach((C) => { ST.dC[C.n] = 1 + (Math.random() - 0.5) * 0.16; ST.capU[C.n] = 1.5 + Math.random() * 2; });
   ST.segs.push({ ts: 0, us: 0, uf: 0, tau: 0, K: 0, Ea: 0 });
@@ -607,8 +607,8 @@ const WHY = {
   polar: `<p><b>Condensateur électrochimique branché à l'envers</b> : il se détériore et chauffe (danger : il peut gonfler et éclater). La courbe de charge est déformée et n'atteint pas E (modèle simplifié ici). On ouvre le circuit et on le retourne : borne − côté masse.</p>`,
   probe: `<p>La <b>voie Y1</b> se branche aux bornes du condensateur : pince rouge (signal) en A, pince noire (masse de l'oscilloscope) en B, le <b>point commun</b> relié à la borne − du générateur. L'écran montre alors u_C(t).</p>`,
   probeR: `<p>Voie Y1 aux bornes du conducteur ohmique : l'écran montre <b>u_R(t) = E·e^(−t/τ)</b>, qui <b>décroît</b> pendant la charge, et non u_C(t) ; de plus la masse de l'oscilloscope n'est plus au point commun du montage. Pour la charge, on visualise u_C : pinces en A et B.</p>`,
-  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : la masse est à 1 division du bas, il reste 7 divisions au-dessus. On choisit la plus petite sensibilité pour laquelle E tient dans l'écran : la courbe est grande et se lit bien. Trop petite : la trace sort de l'écran (écrêtée). Trop grande : E n'occupe qu'une ou deux divisions, lecture imprécise.</p>`,
-  tdiv: `<p><b>Base de temps</b> (ms/div) : on estime τ = R·C ; la charge est pratiquement finie après <b>≈ 5τ</b>. Ces 5τ doivent tenir dans les 9 divisions qui suivent le déclenchement, sans que τ fasse moins d'une demi-division. Base trop rapide : courbe incomplète, régime permanent invisible. Trop lente (τ plus petit qu'une demi-division) : la montée est tassée contre le bord, τ se lit mal.</p>`,
+  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : E doit tenir entière dans l'écran et être bien grande (E = 6 V → 1 V/div).</p>`,
+  tdiv: `<p><b>Base de temps</b> (ms/div) : la charge dure ≈ <b>5τ</b> ; ces 5τ doivent tenir dans l'écran (τ = R·C ≈ 4,7 ms → 5 ms/div).</p>`,
   discharge: `<p>Avant de charger, on <b>décharge</b> le condensateur : K en position 2, il se vide dans R jusqu'à u_C = 0 (la trace revient à la masse). Un condensateur sorti de sa boîte garde souvent une charge d'une utilisation précédente. Sinon la courbe ne part pas de zéro et la condition initiale u_C(0) = 0 est fausse.</p>`,
   noDis: `<p><b>Condensateur non déchargé au départ</b> : u_C(0) ≠ 0, la courbe ne part pas de la masse. Le niveau 0,63·E est atteint trop tôt : τ lu est trop petit. Il faut d'abord basculer K en position 2 et attendre que la trace revienne à zéro.</p>`,
   charge: `<p>K en position 1 : le condensateur se <b>charge</b> à travers R. L'oscilloscope numérique déclenche au basculement et mémorise la courbe (balayage ralenti ici pour la voir se tracer). u_C est <b>continue</b> : elle part de 0 et tend vers E (régime permanent : i = 0, u_C = E).</p><p class="eq">u_C(t) = E(1 − e^(−t/τ))</p>`,
@@ -617,8 +617,7 @@ const WHY = {
   half: `<p>Le niveau <b>E/2</b> n'est pas atteint à t = τ mais à t = τ·ln 2 ≈ 0,69·τ : τ lu est trop petit d'environ 30 %. C'est 0,63·E en charge (et 0,37·E en décharge).</p>`,
   tauCalc: `<p>On calcule la constante de temps avec les valeurs choisies, <b>R en ohm et C en farad</b> (4,7 µF = 4,7 × 10⁻⁶ F) : τ est alors en seconde, que l'on convertit en milliseconde (× 1000).</p><p class="eq">τ = R·C</p><p>Exemple : 1000 Ω × 4,7 × 10⁻⁶ F = 4,7 × 10⁻³ s = 4,70 ms.</p>`,
   unitC: `<p>Calcul refusé : la capacité doit être convertie en farad. 1 µF = 10⁻⁶ F ; sinon on trouve un résultat un million de fois trop grand.</p>`,
-  ecart: `<p>On compare τ lu sur l'écran à τ calculé par l'<b>écart relatif</b> :</p><p class="eq">écart (%) = |τ_lu − τ_calc| ÷ τ_calc × 100</p><p>Les composants ont une tolérance (± 20 % pour un condensateur électrochimique) : un écart de quelques pour cent est normal.</p>`,
-  conclusion: `<p>Si l'écart relatif est faible (moins de 10 %), la mesure confirme que la constante de temps du dipôle RC est <b>τ = R·C</b>. Plus R ou C est grand, plus la charge est lente.</p>`,
+  conclusion: `<p>τ lu sur l'écran est presque égal à τ calculé : la mesure confirme que la constante de temps du dipôle RC est <b>τ = R·C</b>. Plus R ou C est grand, plus la charge est lente.</p>`,
   dech: `<p><b>Option : la décharge</b>. K en position 2 : u_C(t) = E·e^(−t/τ) décroît de E vers 0 ; à t = τ elle vaut 0,37·E. On retrouve la même constante de temps.</p><p class="eq">u_C(t) = E·e^(−t/τ)</p>`,
   genOff: `<p>Générateur éteint : en position 1 le dipôle ne reçoit aucun échelon de tension, le condensateur ne se charge pas (ou se décharge à travers le générateur).</p>`,
   noCap: `<p>Aucun condensateur dans le support : il n'y a pas de dipôle RC, rien à charger.</p>`,
@@ -761,8 +760,8 @@ function suggestAll() {
   if (!cap) __step({ on: "C47", k: "Condensateur", t: "Place un condensateur dans le support de la plaque (par exemple 4,7 µF), borne − (bande blanche) du côté de la masse B.", why: "cap", cam: "caps" });
   else if (ST.capRev) __step({ on: ST.capIn, k: "Polarité", t: "Le condensateur électrochimique est à l'envers : K au milieu, puis retourne-le (borne − côté B).", why: "polar", cam: "board" });
   if (ST.probe !== "C") __step({ on: "probe", k: "Branchement", t: "Branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B, le point commun.", why: "probe", cam: "board" });
-  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : E doit tenir dans l'écran (7 divisions au-dessus de la masse) et occuper le plus de divisions possible.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
-  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : estime τ = R·C ; la charge (≈ 5τ) doit tenir dans les 9 divisions après le déclenchement.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
+  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : E doit tenir entière dans l'écran.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
+  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : la charge (≈ 5τ, avec τ = R·C) doit tenir dans l'écran.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
   if (!ST.read) {
     const A = ST.acq, charging = A && A.kind === "charge";
     if (charging && !A.done) __step({ on: "scr", k: "Charge", t: "La charge a commencé : regarde la courbe u_C(t) se tracer sur l'écran.", why: "charge", cam: "scr" });
@@ -778,8 +777,7 @@ function suggestAll() {
   }
   if (ST.read) {
     if (ST.ans.b == null) __step({ on: "rbox", k: "τ = R·C", t: "Dans le tableau, calcule τ = R·C en millisecondes (R en ohm, C en farad).", why: "tauCalc", cam: "scr" });
-    else if (ST.ans.c == null) __step({ on: "scr", k: "Écart relatif", t: "Calcule l'écart relatif entre τ lu et τ calculé, en %.", why: "ecart", cam: "scr" });
-    else if (ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Choisis ta conclusion dans le tableau : la mesure confirme-t-elle τ = R·C ?", why: "conclusion", cam: "scr" });
+    else if (ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Compare τ lu et τ = R·C, puis choisis ta conclusion dans le tableau.", why: "conclusion", cam: "scr" });
   }
   { __step({ on: "osc", k: "Bilan", t: "Clique sur Évaluer pour le bilan. Option : bascule K en position 2 pour observer la décharge.", why: "bilan", cam: "wide" }); }
 }
@@ -807,8 +805,8 @@ function gpos(obj, local = [0, 0, 0]) { const v = obj.localToWorld(V3(local)); r
 
 /* ------------------------------------------------------------ actions : générateur, résistance, condensateur, sonde, interrupteur */
 function circuitChanged(what) { // R, C ou E changés : la mesure et les calculs qui en dépendent ne valent plus
-  if (what !== "E") { if (ST.read || ST.ans.b != null) log("info", "Montage modifié (" + what + ") : la lecture de τ et les calculs sont à refaire.", "circuit"); ST.read = null; ST.readD = null; ST.curs = null; ST.ans.b = ST.ans.c = ST.ans.d = null; }
-  else { ST.ans.a = null; if (ST.read) { ST.read = null; ST.curs = null; ST.ans.c = ST.ans.d = null; } }
+  if (what !== "E") { if (ST.read || ST.ans.b != null) log("info", "Montage modifié (" + what + ") : la lecture de τ et les calculs sont à refaire.", "circuit"); ST.read = null; ST.readD = null; ST.curs = null; ST.ans.b = ST.ans.d = null; }
+  else { ST.ans.a = null; if (ST.read) { ST.read = null; ST.curs = null; ST.ans.d = null; } }
   renderTable();
 }
 function doGen(on) {
@@ -862,7 +860,7 @@ function doK(pos) {
     ST.acq = { id: ++ST.acqN, kind: pos === 1 ? "charge" : "decharge", t0: ST.tc, win: 9 * TDIV[ST.ti], probe: ST.probe, Ea: E, u0, vi: ST.vi, ti: ST.ti, cap: ST.capIn, rev: ST.capRev, R: ST.Rv, tau: tauR(), done: false };
     ST.curs = null; look("scr");
     if (pos === 1) {
-      ST.read = null; ST.ans.c = ST.ans.d = null; renderTable();
+      ST.read = null; ST.ans.d = null; renderTable();
       if (!ST.gen.on) log("bad", "K en position 1 mais le générateur est éteint : pas d'échelon de tension.", "genOff");
       if (!ST.capIn) log("bad", "K en position 1 sans condensateur dans le support.", "noCap");
       if (ST.capIn && !ST.Rv) log("bad", "R = 0 Ω : charge quasi instantanée sous un courant très intense.", "R0");
@@ -899,7 +897,7 @@ function doCursor(m) {
     sat: ((NDY - GND) * VDIV[A.vi] < Math.max(E, Math.abs(A.u0)) * 0.999), small: E < 2 * VDIV[A.vi] };
   const lab = { c063: "curseur au niveau 0,63·E = " + fmt(y, 2) + " V", c05: "curseur au niveau E/2 = " + fmt(y, 2) + " V", c037: "curseur au niveau 0,37·E = " + fmt(y, 2) + " V", tan: "tangente à l'origine coupant u = " + fmt(E, 0) + " V" }[m];
   if (A.kind === "decharge") { ST.readD = R; log("info", "Décharge : " + lab + " → t = " + fmt(ms, 2) + " ms.", "dech"); }
-  else { ST.read = R; ST.ans.c = ST.ans.d = null; log("info", "Lecture : " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : "read063"); }
+  else { ST.read = R; ST.ans.d = null; log("info", "Lecture : " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : "read063"); }
   showTable(); renderTable();
 }
 
@@ -1123,27 +1121,26 @@ function openPanel() {
 const want = {
   a: () => (ST.gen.on ? r2(0.63 * ST.gen.E) : null),
   b: () => (ST.Rv && ST.capIn ? r2(ST.Rv * capOf(ST.capIn).c * 1000) : null),
-  c: () => (ST.read && ST.ans.b != null ? r2((Math.abs(ST.read.v - ST.ans.b) / ST.ans.b) * 100) : null),
 };
-const LAB = { a: "u_C(τ) = 0,63 × E", b: "τ = R·C", c: "écart relatif" };
+const LAB = { a: "u_C(τ) = 0,63 × E", b: "τ = R·C" };
 function checkAns(k, txt) {
   const w = want[k](), v = numIn(txt);
-  if (w == null) { toast(k === "a" ? "Allume d'abord le générateur (E)." : k === "b" ? "Choisis d'abord R et le condensateur." : "Il faut τ lu sur l'écran et τ calculé.", "bad"); return false; }
+  if (w == null) { toast(k === "a" ? "Allume d'abord le générateur (E)." : "Choisis d'abord R et le condensateur.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 3,78.", "bad"); return false; }
   if (Math.abs(v - w) <= 0.011) {
-    ST.ans[k] = w; if (k === "b") { ST.ans.c = ST.ans.d = null; } if (k === "c") ST.ans.d = null;
-    log("good", LAB[k] + " = " + fmt(w, 2) + (k === "a" ? " V" : k === "b" ? " ms" : " %") + ". Bravo !", k === "a" ? "read063" : k === "b" ? "tauCalc" : "ecart"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2), "good"); renderTable(); return true;
+    ST.ans[k] = w; if (k === "b") ST.ans.d = null;
+    log("good", LAB[k] + " = " + fmt(w, 2) + (k === "a" ? " V" : " ms") + ". Bravo !", k === "a" ? "read063" : "tauCalc"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2), "good"); renderTable(); return true;
   }
   if (k === "b") { const C = capOf(ST.capIn), rc = ST.Rv * C.c, cu = ST.Rv * C.c * 1e6;
     if (Math.abs(v - cu) <= cu * 0.01 + 0.011 || Math.abs(v - cu * 1000) <= cu * 10) { ST.unitErr++; ST.miss.b++; log("warn", "τ = R·C refusé : " + String(txt).trim() + " (C laissée en µF).", "unitC"); toast("Refusé : convertis C en farad (" + C.t + " = " + C.t.replace(" µF", "") + " × 10⁻⁶ F).", "bad"); return false; }
     if (Math.abs(v - rc) <= rc * 0.01) { ST.miss.b++; toast("Refusé : c'est la valeur en seconde ; le tableau demande des millisecondes (× 1000).", "bad"); return false; } }
-  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "a" ? "read063" : k === "b" ? "tauCalc" : "ecart"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "a" ? "read063" : "tauCalc"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
 }
 function checkD(v) {
-  if (ST.ans.c == null) { toast("Calcule d'abord l'écart relatif.", "bad"); renderTable(); return; }
-  const w = ST.ans.c < 10 ? "oui" : "non";
-  if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "la mesure confirme τ = R·C (écart de " + fmt(ST.ans.c, 2) + " %)." : "la mesure ne confirme pas τ = R·C : écart trop grand, cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
-  else { ST.miss.d++; log("warn", "Conclusion refusée : compare l'écart relatif à 10 %.", "conclusion"); toast("Refusé : regarde ton écart relatif (moins de 10 % ?).", "bad"); }
+  if (!ST.read || ST.ans.b == null) { toast("Il faut d'abord τ lu sur l'écran et τ = R·C calculé.", "bad"); renderTable(); return; }
+  const w = Math.abs(ST.read.v - ST.ans.b) <= 0.1 * ST.ans.b ? "oui" : "non";
+  if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "τ lu ≈ R·C, la mesure confirme τ = R·C." : "τ lu est très différent de R·C : cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
+  else { ST.miss.d++; log("warn", "Conclusion refusée : compare τ lu et τ = R·C.", "conclusion"); toast("Refusé : compare τ lu et τ = R·C.", "bad"); }
   renderTable();
 }
 function renderTable() {
@@ -1153,13 +1150,12 @@ function renderTable() {
   const auto = (v, s) => `<td class="au">${v}${s ? "<small>" + s + "</small>" : ""}</td>`;
   const inp = (k, ph, unit) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)} ${unit}<small>✓ Bravo !</small></td>` : want[k]() == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button> ${unit}</td>`;
   const meth = rd ? { c063: "curseur à 0,63·E", c05: "curseur à E/2", tan: "tangente à l'origine" }[rd.m] : "";
-  const d = ST.ans.d ? `<b style="color:var(--good)">${ST.ans.d === "oui" ? "oui, τ mesuré ≈ R·C" : "non, écart trop grand"} ✓</b>` : `<select data-d="1"${ST.ans.c == null ? " disabled" : ""}><option value="">choisis…</option><option value="oui">oui, τ mesuré ≈ R·C (écart &lt; 10 %)</option><option value="non">non, écart trop grand</option></select>`;
-  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>R</th><th>C</th><th>Réglages de l'écran</th><th class="c">τ lu sur l'écran</th></tr>
-  <tr>${auto(ST.gen.on ? fmt(ST.gen.E, 1) : "—", ST.gen.on ? "" : "générateur éteint")}${auto(ST.Rv ? fR(ST.Rv) : "—")}${auto(C ? C.t : "—", ST.capRev ? "à l'envers !" : "")}${auto(fVd(VDIV[ST.vi]), fTd(TDIV[ST.ti]))}${rd ? auto(fmt(rd.v, 2) + " ms", meth) : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
+  const d = ST.ans.d ? `<b style="color:var(--good)">${ST.ans.d === "oui" ? "oui, τ lu ≈ R·C" : "non, τ lu très différent de R·C"} ✓</b>` : `<select data-d="1"${!rd || ST.ans.b == null ? " disabled" : ""}><option value="">choisis…</option><option value="oui">oui, τ lu ≈ R·C</option><option value="non">non, τ lu très différent de R·C</option></select>`;
+  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>R</th><th>C</th><th class="c">τ lu sur l'écran</th></tr>
+  <tr>${auto(ST.gen.on ? fmt(ST.gen.E, 1) : "—", ST.gen.on ? "" : "générateur éteint")}${auto(ST.Rv ? fR(ST.Rv) : "—")}${auto(C ? C.t : "—", ST.capRev ? "à l'envers !" : "")}${rd ? auto(fmt(rd.v, 2) + " ms", meth) : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
   <table class="mt st"><tr><th>Calcul</th><th class="c">Ton résultat</th></tr>
   <tr><td><b>u_C(τ) = 0,63 × E</b></td>${inp("a", "0,63 × E", "V")}</tr>
   <tr><td><b>τ = R·C</b><small>R en Ω, C en F, résultat en ms</small></td>${inp("b", "R × C", "ms")}</tr>
-  <tr><td><b>Écart relatif</b><small>|τ lu − τ calculé| ÷ τ calculé × 100</small></td>${inp("c", "écart", "%")}</tr>
   ${ST.readD ? `<tr><td>Option décharge : τ lu à 0,37·E</td>${auto(fmt(ST.readD.v, 2) + " ms")}</tr>` : ""}</table>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Conclusion : la mesure confirme-t-elle τ = R·C ? ${d}</p>`;
   const sd = box.querySelector("select[data-d]"); if (sd) sd.onchange = () => sd.value && checkD(sd.value);
@@ -1188,18 +1184,18 @@ function evaluate() { /*fini*/
     if (rd.tau > 0 && rd.tau < 0.5 * TDIV[rd.ti]) pts.push("Base de temps trop lente (" + fTd(TDIV[rd.ti]) + ") : τ occupe moins d'une demi-division, la lecture est imprécise.");
     if (rd.sat) pts.push("Sensibilité verticale trop petite (" + fVd(VDIV[rd.vi]) + ") : la trace sort de l'écran, E n'est pas visible (courbe écrêtée).");
     if (rd.small) pts.push("Sensibilité verticale trop grande (" + fVd(VDIV[rd.vi]) + ") : E n'occupe que " + fmt(rd.Ea / VDIV[rd.vi], 1) + " division(s), lecture imprécise.");
-    if (tr > 0 && Math.abs(rd.v - tr) / tr > 0.06 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) s'écarte de la valeur réelle du montage (" + fmt(tr, 2) + " ms).");
+    if (tn > 0 && Math.abs(rd.v - tn) / tn > 0.1 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) est loin de τ = R·C (" + fmt(tn, 2) + " ms) : relis la courbe au niveau 0,63·E.");
     ST.bil = { tr, tn, td };
   } else { pts.push("τ n'a pas été lu sur l'écran (curseur à 0,63·E ou tangente à l'origine)."); if (A && A.kind === "charge" && Math.abs(A.u0) > 0.05 * Math.max(A.Ea, 1)) pts.push("Le condensateur n'avait pas été déchargé avant la charge (u_C = " + fmt(A.u0, 2) + " V au départ)."); }
   if (ST.unitErr) pts.push("τ = R·C calculé avec C en µF sans conversion (" + ST.unitErr + " fois) : 1 µF = 10⁻⁶ F.");
-  ["a", "b", "c"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
+  ["a", "b"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
   if (!ST.ans.d) calc.push("Conclusion à choisir dans le tableau."); else if (ST.miss.d) calc.push(ST.miss.d + " conclusion(s) refusée(s).");
   const ok = !pts.length, o = $("#overlay"), B = ST.bil || {}; o.hidden = false;
   const C = capIn();
   o.innerHTML = `<div class="card" style="max-width:880px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · charge d'un condensateur (dipôle RC)</p><h1>${ok ? "Manipulations correctes : τ = R·C vérifiée" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>E</th><th>R</th><th>C</th><th>τ lu sur l'écran</th><th>τ = R·C (valeurs écrites)</th><th>τ réel du montage</th><th>Écart relatif</th></tr>
-  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${rd && capOf(rd.cap) ? capOf(rd.cap).t : C ? C.t : "—"}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.b != null ? fmt(ST.ans.b, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td><td>${B.tr ? fmt(B.tr, 2) + " ms" : "—"}</td><td>${ST.ans.c != null ? fmt(ST.ans.c, 2) + " % ✓" : "—"}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">La valeur réelle de C s'écarte de la valeur écrite (tolérance des condensateurs électrochimiques) : τ lu et R·C diffèrent de quelques pour cent même quand tout est juste.</p>
+  <table class="mt"><tr><th>E</th><th>R</th><th>C</th><th>τ lu sur l'écran</th><th>τ = R·C</th></tr>
+  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${rd && capOf(rd.cap) ? capOf(rd.cap).t : C ? C.t : "—"}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.b != null ? fmt(ST.ans.b, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">τ lu et R·C sont très proches : la petite différence vient de la valeur réelle de C, un peu différente de la valeur écrite.</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> calculs et conclusion justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a faussé la mesure :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : condensateur déchargé avant la charge, bien orienté, voie Y1 à ses bornes avec la masse au point commun, sensibilités adaptées (courbe entière et grande), lecture à 0,63·E ou par la tangente.</p>"}
@@ -1211,17 +1207,12 @@ function evaluate() { /*fini*/
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const DEMO = [
-  { k: "Générateur", t: "On allume le générateur de tension continue et on règle E = 6 V.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); }, wait: 1 },
-  { k: "Conducteur ohmique", t: "On affiche R = 1 kΩ sur la boîte de résistances.", why: "rbox", cam: "rbox", run: () => setR(1000), wait: 1 },
-  { k: "Condensateur", t: "On lit l'étiquette du condensateur 4,7 µF puis on le place dans le support, borne − (bande blanche) du côté de la masse B.", why: "cap", cam: "caps", run: () => placeCap("C47"), wait: 1 },
-  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B, le point commun.", why: "probe", cam: "board", run: () => probeTo("C"), wait: 1 },
-  { k: "Réglages de l'écran", t: "τ = R·C ≈ 4,7 ms, la charge dure ≈ 5τ ≈ 24 ms : base de temps 5 ms/div. E = 6 V : sensibilité 1 V/div.", why: "tdiv", cam: "osc", run: async () => { setV(1); await demoWait(0.8); setT(3); }, wait: 1.2 },
-  { k: "Décharge d'abord", t: "Le condensateur a gardé une charge : on bascule K en position 2 et on attend que la trace revienne à zéro.", why: "discharge", cam: "scr", run: async () => { doK(2); await untilD(() => ST.acq && ST.acq.kind === "decharge" && ST.acq.done && Math.abs(uNow()) < 0.01 * ST.gen.E); }, wait: 1 },
-  { k: "Charge", t: "K en position 1 : la courbe u_C(t) se trace, elle part de 0 et tend vers E = 6 V.", why: "charge", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("charge")); }, wait: 1.5 },
-  { k: "Niveau 0,63·E", t: "Dans le tableau : u_C(τ) = 0,63 × 6 = 3,78 V.", why: "read063", cam: "scr", run: () => demoType("a", want.a()), wait: 0.8 },
-  { k: "Lire τ", t: "On place le curseur au niveau 0,63·E : le curseur vertical à l'intersection donne τ.", why: "read063", cam: "scr", run: () => doCursor("c063"), wait: 2 },
-  { k: "τ = R·C", t: "On calcule τ = R·C = 1000 × 4,7 × 10⁻⁶ = 4,7 × 10⁻³ s = 4,70 ms.", why: "tauCalc", cam: "scr", run: () => demoType("b", want.b()), wait: 0.8 },
-  { k: "Comparer", t: "Écart relatif entre τ lu et τ calculé, puis conclusion : la mesure confirme τ = R·C.", why: "ecart", cam: "scr", run: async () => { await demoType("c", want.c()); renderTable(); await demoWait(0.5); checkD(ST.ans.c < 10 ? "oui" : "non"); }, wait: 1.5 },
+  { k: "Montage", t: "On règle E = 6 V sur le générateur et R = 1 kΩ sur la boîte de résistances.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); await demoWait(0.8); setR(1000); }, wait: 1 },
+  { k: "Condensateur", t: "On place le condensateur C = 4,7 µF (bande blanche côté masse B) et on branche la voie Y1 à ses bornes.", why: "cap", cam: "board", run: async () => { placeCap("C47"); await untilD(() => !isBusy()); await demoWait(0.5); probeTo("C"); }, wait: 1 },
+  { k: "Décharge d'abord", t: "K en position 2 : on décharge le condensateur, u_C revient à 0.", why: "discharge", cam: "scr", run: async () => { setV(1); setT(3); look("scr"); doK(2); await untilD(() => ST.acq && ST.acq.kind === "decharge" && ST.acq.done && Math.abs(uNow()) < 0.01 * ST.gen.E); }, wait: 1 },
+  { k: "Charge", t: "K en position 1 : u_C part de 0 et tend vers E = 6 V.", why: "charge", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("charge")); }, wait: 1.5 },
+  { k: "Lire τ", t: "u_C(τ) = 0,63 × 6 = 3,78 V : le curseur à ce niveau donne τ.", why: "read063", cam: "scr", run: async () => { await demoType("a", want.a()); $("#exao").hidden = true; await demoWait(0.4); doCursor("c063"); }, wait: 2 },
+  { k: "τ = R·C", t: "τ = R·C = 1000 × 4,7 × 10⁻⁶ = 4,7 ms : τ lu ≈ R·C.", why: "tauCalc", cam: "scr", run: async () => { await demoType("b", want.b()); await demoWait(0.5); checkD(ST.read && Math.abs(ST.read.v - ST.ans.b) <= 0.1 * ST.ans.b ? "oui" : "non"); }, wait: 1.5 },
   { k: "Bilan", t: "À t = τ, u_C = 0,63·E ; après ≈ 5τ le condensateur est chargé : τ = R·C.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -1243,7 +1234,7 @@ async function runDemo() {
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     if (!/demoType|demoSel/.test(String(s.run))) $("#exao").hidden = true; // le tableau ne cache plus l'écran de l'oscilloscope pendant les gestes ; il revient pour les calculs
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1284,7 +1275,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "physique-rc", "page": "physique-rc.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-rc_00", "etape": 0, "texte": "مرحبا، اليوم غادي نشارجيو le condensateur، ونقيسو la constante de temps tau ديال le dipôle RC.", "sens": "Bonjour, aujourd'hui on charge un condensateur et on mesure la constante de temps τ du dipôle RC."}, {"id": "physique-rc_01", "etape": 1, "texte": "كنشعلو le générateur de tension continue، ومن بعد كنريگليو la tension، E égale six volts.", "sens": "On allume le générateur et on règle E = 6 V."}, {"id": "physique-rc_02", "etape": 2, "texte": "فالبواط ديال les résistances، كنختارو la résistance، R égale mille ohms.", "sens": "Sur la boîte de résistances, on affiche R = 1000 Ω."}, {"id": "physique-rc_03", "etape": 3, "texte": "كنقراو l'étiquette ديال le condensateur، C égale quatre virgule sept microfarads.", "sens": "On lit l'étiquette : C = 4,7 µF."}, {"id": "physique-rc_04", "etape": 3, "texte": "كنحطوه فالبلاصة ديالو، و la borne moins اللي فيها الخط الأبيض كتكون جهة la masse B.", "sens": "On le place, la borne − (bande blanche) du côté de la masse B."}, {"id": "physique-rc_05", "etape": 4, "texte": "كنربطو la voie Y un مع les bornes ديال le condensateur، la pince rouge ف A، و la pince noire ف B.", "sens": "On branche la voie Y1 aux bornes du condensateur : rouge en A, noire en B."}, {"id": "physique-rc_06", "etape": 5, "texte": "tau égale R fois C، environ quatre virgule sept millisecondes، إذن كنختارو la base de temps، cinq millisecondes par division.", "sens": "τ ≈ 4,7 ms, donc base de temps 5 ms/div."}, {"id": "physique-rc_07", "etape": 5, "texte": "و la sensibilité verticale، un volt par division، باش E تبان كاملة فالشاشة.", "sens": "Et 1 V/div pour que E tienne entière dans l'écran."}, {"id": "physique-rc_08", "etape": 6, "texte": "le condensateur باقي فيه شي شارج، إذن كنديرو K ف la position deux، وكنتسناو حتى ترجع la trace للخط ديال la masse.", "sens": "Le condensateur garde une charge : K en position 2, on attend que la trace revienne à la masse."}, {"id": "physique-rc_09", "etape": 7, "texte": "دابا كنديرو K ف la position un، و le condensateur كيبدا يتشارجا.", "sens": "Maintenant K en position 1 : le condensateur commence à se charger."}, {"id": "physique-rc_10", "etape": 7, "texte": "شوف la tension u C كطلع شوية بشوية، وكتقرب من E.", "sens": "Regarde u_C monter peu à peu et s'approcher de E."}, {"id": "physique-rc_11", "etape": 8, "texte": "فالتابلو، u C de tau égale zéro virgule soixante-trois fois E، donc trois virgule soixante-dix-huit volts.", "sens": "Dans le tableau : u_C(τ) = 0,63 × E = 3,78 V."}, {"id": "physique-rc_12", "etape": 9, "texte": "كنحطو le curseur ف le niveau zéro virgule soixante-trois E، و le curseur vertical كيعطينا tau.", "sens": "On place le curseur à 0,63·E ; le curseur vertical donne τ."}, {"id": "physique-rc_13", "etape": 10, "texte": "كنحسبو tau égale R fois C، mille fois quatre virgule sept fois dix puissance moins six، donc quatre virgule sept millisecondes.", "sens": "On calcule τ = R·C = 1000 × 4,7 × 10⁻⁶ = 4,7 ms."}, {"id": "physique-rc_14", "etape": 10, "texte": "ماتنساش تحول C ل farad، باش ما تغلطش فالنتيجة.", "sens": "N'oublie pas de convertir C en farad pour ne pas te tromper."}, {"id": "physique-rc_15", "etape": 11, "texte": "كنحسبو l'écart relatif بين tau اللي قريناه و tau اللي حسبناه، وكنلقاوه صغير.", "sens": "On calcule l'écart relatif entre τ lu et τ calculé : il est petit."}, {"id": "physique-rc_16", "etape": 11, "texte": "إذن la mesure كتأكد بلي tau égale R fois C.", "sens": "Donc la mesure confirme τ = R·C."}, {"id": "physique-rc_17", "etape": 12, "texte": "الخلاصة: عند tau، u C égale zéro virgule soixante-trois E، و après cinq tau، le condensateur كيكون مشارجي.", "sens": "Bilan : à τ, u_C = 0,63·E ; après 5τ, le condensateur est chargé."}]}; window.__FICHE = {"manip": "physique-rc", "titre": "Charge d'un condensateur (dipôle RC)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Dipôle RC", "principe": "On soumet le dipôle RC à un échelon de tension E (interrupteur K en position 1) et l'oscilloscope à mémoire trace u_C(t) aux bornes du condensateur. La tension monte de 0 vers E selon u_C(t) = E(1 − e^(−t/τ)). À t = τ, u_C vaut 0,63·E ; la tangente à l'origine coupe l'asymptote u_C = E à t = τ. On compare τ lu sur l'écran à τ = R·C.", "principe_dit": "كنعطيو le dipôle RC واحد l'échelon de tension، و l'oscilloscope كيرسم u C en fonction de t. la tension كطلع من zéro حتى E. عند tau، u C égale zéro virgule soixante-trois E، ومن بعد كنقارنو tau اللي قريناه مع R fois C.", "competences": [{"id": "RC4", "texte": "Reconnaître un échelon de tension, décrire la réponse du dipôle RC (régime transitoire, régime permanent u_C = E) et brancher un oscilloscope pour visualiser u_C."}, {"id": "RC6", "texte": "Exploiter la solution u_C(t) = E(1 − e^(−t/τ)) de la charge avec la condition initiale u_C(0) = 0."}, {"id": "RC7", "texte": "Connaître la constante de temps τ = R·C, l'influence de R et de C sur la durée de la charge, et le régime permanent atteint après ≈ 5τ."}, {"id": "RC8", "texte": "Déterminer τ graphiquement : 63 % de la valeur finale en charge (37 % en décharge) ou tangente à l'origine."}, {"id": "RC2", "texte": "Utiliser la capacité C en farad et ses sous-multiples (1 µF = 10⁻⁶ F)."}], "utilite": "La constante de temps fixe la durée de la charge et de la décharge d'un condensateur : c'est elle qui règle la durée d'un flash, d'une temporisation ou d'une minuterie. Au national, la lecture de τ sur une courbe u_C(t) tombe presque chaque session.", "utilite_dit": "la constante de temps tau هي اللي كتحدد شحال كتدوم la charge ديال le condensateur، بحال le flash ديال l'appareil photo. وفالامتحان الوطني، تقريبا كل عام كيطلبو تقرا tau من la courbe.", "essentiel": ["Charge : u_C(t) = E(1 − e^(−t/τ)), u_C part de 0 et tend vers E (régime permanent : i = 0).", "τ = R·C, en seconde avec R en Ω et C en F (1 µF = 10⁻⁶ F).", "À t = τ : u_C = 0,63·E en charge ; 0,37·E en décharge.", "La tangente à l'origine coupe l'asymptote u_C = E à t = τ.", "La charge est pratiquement terminée après ≈ 5τ : la base de temps doit montrer ces 5τ.", "On décharge le condensateur avant la charge, et on branche un condensateur électrochimique dans le bon sens."], "essentiel_dit": "فالشارج، u C كتبدا من zéro وكتقرب من E. tau égale R fois C، و C خاصها تكون ب farad. عند tau، u C égale zéro virgule soixante-trois E، و après cinq tau، la charge كتكون سالات. وقبل ما تشارجي، ديشارجي le condensateur.", "evaluation": [{"q": "À l'instant t = τ, pendant la charge, la tension u_C vaut :", "choix": ["0,50·E", "0,63·E", "0,37·E"], "bonne": 1, "explication": "u_C(τ) = E(1 − e^(−1)) ≈ 0,63·E. 0,37·E correspond à la décharge, 0,50·E est atteint à 0,69·τ."}, {"q": "R = 1 kΩ et C = 4,7 µF. La constante de temps τ = R·C vaut :", "choix": ["4,7 ms", "4 700 s", "4,7 s"], "bonne": 0, "explication": "τ = 1000 × 4,7 × 10⁻⁶ = 4,7 × 10⁻³ s = 4,7 ms. Sans convertir C en farad on trouve 4 700, une valeur absurde."}, {"q": "Le condensateur n'a pas été déchargé avant la charge. Avec le curseur à 0,63·E, la valeur de τ lue est :", "choix": ["juste", "trop grande", "trop petite"], "bonne": 2, "explication": "La courbe ne part pas de 0 : le niveau 0,63·E est atteint plus tôt, τ lu est trop petit. Il faut d'abord K en position 2 jusqu'à u_C = 0."}, {"q": "τ ≈ 5 ms. Quelle base de temps choisir (9 divisions visibles après le déclenchement) ?", "choix": ["0,5 ms/div", "5 ms/div", "50 ms/div"], "bonne": 1, "explication": "La charge dure ≈ 5τ ≈ 25 ms : 5 ms/div montre 45 ms. À 0,5 ms/div la courbe est incomplète ; à 50 ms/div τ fait moins d'une demi-division."}, {"q": "Pour visualiser u_C, la voie Y1 de l'oscilloscope se branche :", "choix": ["aux bornes du condensateur, masse au point commun", "aux bornes du conducteur ohmique", "aux bornes de l'interrupteur K"], "bonne": 0, "explication": "Pince rouge en A, masse de l'oscilloscope en B (point commun avec la borne − du générateur). Aux bornes de R on verrait u_R(t), qui décroît."}], "faq": [{"q": "Pourquoi faut-il décharger le condensateur avant de le charger ?", "mots": ["décharger", "décharge", "avant", "position 2", "ديشارجي", "علاش", "قبل"], "reponse": "Un condensateur garde souvent une charge d'une utilisation précédente. Si on ne le décharge pas (K en position 2 jusqu'à ce que la trace revienne à zéro), la courbe ne part pas de 0 et τ lu à 0,63·E est trop petit.", "reponse_dit": "le condensateur كيبقى فيه شي شارج من قبل. يلا ما ديشارجيتيهش، la courbe ما كتبداش من zéro، و tau اللي كتقرا كيكون صغير بزاف. إذن K ف la position deux، وتسنى حتى ترجع la trace ل la masse.", "actions": [{"type": "etape", "k": "Décharge d'abord"}, {"type": "objet", "nom": "K"}]}, {"q": "Comment lire τ sur l'écran ?", "mots": ["lire", "tau", "τ", "curseur", "0,63", "تقرا", "كيفاش"], "reponse": "Calcule 0,63 × E, place le curseur horizontal à ce niveau ; le curseur vertical à l'intersection avec la courbe donne τ, compté depuis le déclenchement. Autre méthode : la tangente à l'origine coupe l'asymptote u_C = E à t = τ.", "reponse_dit": "حسب zéro virgule soixante-trois fois E، وحط le curseur horizontal ف هاد le niveau. le curseur vertical فين كيتلاقى مع la courbe كيعطيك tau. ولا رسم la tangente à l'origine، وشوف فين كتقطع E.", "actions": [{"type": "etape", "k": "Lire τ"}, {"type": "objet", "nom": "scr"}]}, {"q": "Comment calculer τ = R·C sans me tromper d'unité ?", "mots": ["calculer", "R·C", "RC", "unité", "microfarad", "µF", "farad", "نحسب", "الوحدة"], "reponse": "R en ohm, C en farad : 4,7 µF = 4,7 × 10⁻⁶ F. Avec 1000 Ω, τ = 4,7 × 10⁻³ s = 4,70 ms. Le tableau demande des millisecondes.", "reponse_dit": "R ب ohm، و C ب farad، quatre virgule sept microfarads égale quatre virgule sept fois dix puissance moins six farad. إذن tau égale quatre virgule sept millisecondes.", "actions": [{"type": "etape", "k": "τ = R·C"}]}, {"q": "Quelle base de temps et quelle sensibilité choisir ?", "mots": ["base de temps", "sensibilité", "ms/div", "V/div", "réglage", "الشاشة", "نختار"], "reponse": "Estime τ = R·C : la charge dure ≈ 5τ, qui doit tenir dans les 9 divisions après le déclenchement, sans que τ fasse moins d'une demi-division. Pour la sensibilité, E doit tenir dans les 7 divisions au-dessus de la masse en occupant le plus de place possible (E = 6 V → 1 V/div).", "reponse_dit": "حسب tau égale R fois C. la charge كتدوم cinq tau، وخاصها تبان كاملة فالشاشة. و la sensibilité، E خاصها تبان كاملة وكبيرة، مثلا six volts، un volt par division.", "actions": [{"type": "etape", "k": "Réglages de l'écran"}, {"type": "objet", "nom": "tdiv"}]}, {"q": "Pourquoi la bande blanche du condensateur doit être du côté de B ?", "mots": ["polarité", "bande blanche", "sens", "envers", "électrochimique", "الخط الأبيض", "مقلوب"], "reponse": "Le condensateur électrochimique est polarisé : sa borne − (bande blanche) va au point de plus bas potentiel, la masse B. Branché à l'envers, il chauffe, se détériore et la courbe n'atteint pas E.", "reponse_dit": "le condensateur électrochimique عندو sens. la borne moins، اللي فيها الخط الأبيض، كتمشي ل la masse B. يلا حطيتيه مقلوب، كيسخن وكيتخسر، و la courbe ما كتوصلش ل E.", "actions": [{"type": "etape", "k": "Condensateur"}, {"type": "objet", "nom": "C47"}]}, {"q": "Que se passe-t-il si je branche la voie Y1 aux bornes de R ?", "mots": ["voie", "Y1", "branchement", "résistance", "u_R", "pince", "نربط"], "reponse": "L'écran montre alors u_R(t) = E·e^(−t/τ), qui décroît pendant la charge, et la masse n'est plus au point commun. Pour la charge, on visualise u_C : pince rouge en A, pince noire en B.", "reponse_dit": "غادي تشوف u R، وهي كتنقص فالشارج، ماشي u C. حط la pince rouge ف A، و la pince noire ف B، اللي هي la masse.", "actions": [{"type": "etape", "k": "Voie Y1"}, {"type": "objet", "nom": "probe"}]}, {"q": "Pourquoi τ lu n'est pas exactement égal à R·C ?", "mots": ["écart", "différence", "pas égal", "tolérance", "الفرق", "علاش ماشي"], "reponse": "La capacité réelle d'un condensateur électrochimique s'écarte de la valeur écrite (tolérance jusqu'à ± 20 %), et la lecture a une précision limitée. Un écart relatif de quelques pour cent (moins de 10 %) confirme τ = R·C.", "reponse_dit": "la valeur réelle ديال C ماشي بالضبط اللي مكتوبة على le condensateur. إذن كاين شي فرق صغير. يلا l'écart relatif صغير، la mesure كتأكد tau égale R fois C.", "actions": [{"type": "etape", "k": "Comparer"}]}, {"q": "Que voit-on pendant la décharge ?", "mots": ["décharge", "position 2", "0,37", "ديشارج", "كتنقص"], "reponse": "K en position 2 : u_C(t) = E·e^(−t/τ) décroît de E vers 0. À t = τ elle vaut 0,37·E : on retrouve la même constante de temps.", "reponse_dit": "ف la position deux، u C كتنقص من E حتى ل zéro. عند tau، u C égale zéro virgule trente-sept E، ونفس tau.", "actions": [{"type": "objet", "nom": "K"}]}]};</script>
+<script>window.__VOIX = {"manip": "physique-rc", "page": "physique-rc.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-rc_00", "etape": 0, "texte": "مرحبا، اليوم غادي نشحنو le condensateur، ونقيسو la constante de temps tau ديال le dipôle RC.", "sens": "Bonjour, aujourd'hui on charge un condensateur et on mesure la constante de temps τ du dipôle RC.", "mp3": "audio/physique-rc/physique-rc_00.mp3"}, {"id": "physique-rc_01", "etape": 1, "texte": "كنشعلو le générateur de tension continue، ومن بعد كنديرو la tension، E égale six volts.", "sens": "On allume le générateur et on règle E = 6 V.", "mp3": "audio/physique-rc/physique-rc_01.mp3"}, {"id": "physique-rc_02", "etape": 1, "texte": "ف la boîte de résistances، كنختارو la résistance، R égale mille ohms.", "sens": "Sur la boîte de résistances, on affiche R = 1000 Ω.", "mp3": "audio/physique-rc/physique-rc_02.mp3"}, {"id": "physique-rc_03", "etape": 2, "texte": "كنقراو l'étiquette ديال le condensateur، C égale quatre virgule sept microfarads.", "sens": "On lit l'étiquette : C = 4,7 µF.", "mp3": "audio/physique-rc/physique-rc_03.mp3"}, {"id": "physique-rc_04", "etape": 2, "texte": "كنحطوه فالبلاصة ديالو، و la borne moins اللي فيها الخط الأبيض كتكون جهة la masse B.", "sens": "On le place, la borne − (bande blanche) du côté de la masse B.", "geste": true, "mp3": "audio/physique-rc/physique-rc_04.mp3"}, {"id": "physique-rc_05", "etape": 2, "texte": "كنربطو la voie Y un مع les bornes ديال le condensateur، la pince rouge ف A، و la pince noire ف B.", "sens": "On branche la voie Y1 aux bornes du condensateur : rouge en A, noire en B.", "mp3": "audio/physique-rc/physique-rc_05.mp3"}, {"id": "physique-rc_08", "etape": 3, "texte": "le condensateur باقي فيه شي charge، إذن كنديرو K ف la position deux، وكنتسناو حتى ترجع la trace للخط ديال la masse.", "sens": "Le condensateur garde une charge : K en position 2, on attend que la trace revienne à la masse.", "mp3": "audio/physique-rc/physique-rc_08.mp3"}, {"id": "physique-rc_09", "etape": 4, "texte": "دابا كنديرو K ف la position un، و le condensateur كيبدا يتشحن.", "sens": "Maintenant K en position 1 : le condensateur commence à se charger.", "mp3": "audio/physique-rc/physique-rc_09.mp3"}, {"id": "physique-rc_10", "etape": 4, "texte": "شوف la tension u C كتطلع شوية بشوية، وكتقرب من E.", "sens": "Regarde u_C monter peu à peu et s'approcher de E.", "mp3": "audio/physique-rc/physique-rc_10.mp3"}, {"id": "physique-rc_11", "etape": 5, "texte": "ف le tableau، u C de tau égale zéro virgule soixante-trois fois E، donc trois virgule soixante-dix-huit volts.", "sens": "Dans le tableau : u_C(τ) = 0,63 × E = 3,78 V.", "mp3": "audio/physique-rc/physique-rc_11.mp3"}, {"id": "physique-rc_12", "etape": 5, "texte": "كنحطو le curseur ف le niveau zéro virgule soixante-trois E، و le curseur vertical كيعطينا tau.", "sens": "On place le curseur à 0,63·E ; le curseur vertical donne τ.", "mp3": "audio/physique-rc/physique-rc_12.mp3"}, {"id": "physique-rc_13", "etape": 6, "texte": "كنحسبو tau égale R fois C، mille fois quatre virgule sept fois dix puissance moins six، donc quatre virgule sept millisecondes.", "sens": "On calcule τ = R·C = 1000 × 4,7 × 10⁻⁶ = 4,7 ms.", "mp3": "audio/physique-rc/physique-rc_13.mp3"}, {"id": "physique-rc_14", "etape": 6, "texte": "ماتنساش تحول C ل farad، باش ما تغلطش فالنتيجة.", "sens": "N'oublie pas de convertir C en farad pour ne pas te tromper.", "mp3": "audio/physique-rc/physique-rc_14.mp3"}, {"id": "physique-rc_16y", "etape": 6, "texte": "tau اللي قريناه قريب بزاف من R fois C، إذن la mesure كتأكد بلي tau égale R fois C.", "sens": "τ lu est très proche de R·C : la mesure confirme τ = R·C.", "mp3": "audio/physique-rc/physique-rc_16y.mp3"}, {"id": "physique-rc_17", "etape": 7, "texte": "الخلاصة: عند tau، u C égale zéro virgule soixante-trois E، و après cinq tau، le condensateur كيكون مشحون.", "sens": "Bilan : à τ, u_C = 0,63·E ; après 5τ, le condensateur est chargé.", "mp3": "audio/physique-rc/physique-rc_17.mp3"}, {"id": "physique-rc_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نشحنو le condensateur ديال le dipôle RC، ونشوفو la tension u C على l'oscilloscope. غادي نقيسو la constante de temps tau، ونقارنوها مع R fois C. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On charge un condensateur à travers un conducteur ohmique et on suit u_C(t) à l'oscilloscope, pour mesurer la constante de temps τ et vérifier que τ = R·C.", "mp3": "audio/physique-rc/physique-rc_presentation.mp3"}, {"id": "physique-rc_principe", "role": "principe", "texte": "كنفرغو le condensateur، ومن بعد كنعطيو le dipôle RC واحد l'échelon de tension، E égale six volts. l'oscilloscope كيرسم u C، وهي كتطلع من zéro حتى E. عند tau، u C égale zéro virgule soixante-trois E. كنقراو tau ف la courbe، وكنقارنوه مع R fois C.", "sens": "On décharge le condensateur (K en position 2), puis on soumet le dipôle RC (R = 1 kΩ, C = 4,7 µF) à un échelon de tension E = 6 V (K en position 1). L'oscilloscope trace u_C(t) : elle monte de 0 vers E. À t = τ, u_C = 0,63·E = 3,78 V : on lit τ sur la courbe (ou par la tangente à l'origine) et on vérifie que τ = R·C ≈ 4,7 ms.", "mp3": "audio/physique-rc/physique-rc_principe.mp3"}, {"id": "physique-rc_utilite", "role": "utilite", "texte": "la constante de temps tau هي اللي كتحدد شحال كتدوم la charge ديال le condensateur، بحال le flash ديال l'appareil photo. وفالامتحان الوطني، تقريبا كل عام كيطلبو تقرا tau من la courbe.", "sens": "La constante de temps fixe la durée de la charge et de la décharge d'un condensateur : c'est elle qui règle la durée d'un flash, d'une temporisation ou d'une minuterie. Au national, la lecture de τ sur une courbe u_C(t) tombe presque chaque session.", "mp3": "audio/physique-rc/physique-rc_utilite.mp3"}, {"id": "physique-rc_essentiel", "role": "essentiel", "texte": "ف la charge، u C كتبدا من zéro وكتقرب من E. tau égale R fois C، و C خاصها تكون ب farad. عند tau، u C égale zéro virgule soixante-trois E، ولا كنستعملو la tangente à l'origine. و après cinq tau، le condensateur كيكون مشحون.", "sens": "Charge : u_C(t) = E(1 − e^(−t/τ)) ; u_C part de 0 et tend vers E (régime permanent). τ = R·C, en seconde avec R en Ω et C en F (1 µF = 10⁻⁶ F). Lecture de τ : u_C(τ) = 0,63·E, ou tangente à l'origine qui coupe u_C = E à t = τ. Après ≈ 5τ, le condensateur est pratiquement chargé.", "mp3": "audio/physique-rc/physique-rc_essentiel.mp3"}, {"id": "physique-rc_q1e", "role": "eval_enonce", "q": 0, "texte": "عند t égale tau، ف la charge، شحال كتساوي la tension u C ؟", "sens": "À l'instant t = τ, pendant la charge, la tension u_C vaut :", "mp3": "audio/physique-rc/physique-rc_q1e.mp3"}, {"id": "physique-rc_q1x", "role": "eval_explication", "q": 0, "texte": "u C de tau égale E fois un moins e puissance moins un، يعني zéro virgule soixante-trois E. أما zéro virgule trente-sept E، راه ديال la décharge.", "sens": "u_C(τ) = E(1 − e^(−1)) ≈ 0,63·E. 0,37·E correspond à la décharge, 0,50·E est atteint à 0,69·τ.", "mp3": "audio/physique-rc/physique-rc_q1x.mp3"}, {"id": "physique-rc_q2e", "role": "eval_enonce", "q": 1, "texte": "R égale mille ohms، و C égale quatre virgule sept microfarads. شحال كتساوي la constante de temps tau ؟", "sens": "R = 1 kΩ et C = 4,7 µF. La constante de temps τ = R·C vaut :", "mp3": "audio/physique-rc/physique-rc_q2e.mp3"}, {"id": "physique-rc_q2x", "role": "eval_explication", "q": 1, "texte": "tau égale mille fois quatre virgule sept fois dix puissance moins six، يعني quatre virgule sept millisecondes. يلا ما حولتيش C ل farad، كتلقى valeur ماشي معقولة.", "sens": "τ = 1000 × 4,7 × 10⁻⁶ = 4,7 × 10⁻³ s = 4,7 ms. Sans convertir C en farad on trouve 4 700, une valeur absurde.", "mp3": "audio/physique-rc/physique-rc_q2x.mp3"}, {"id": "physique-rc_q3e", "role": "eval_enonce", "q": 2, "texte": "le condensateur ما تفرغش قبل la charge. tau اللي كتقرا ب le curseur، كيفاش كيكون؟", "sens": "Le condensateur n'a pas été déchargé avant la charge. Avec le curseur à 0,63·E, la valeur de τ lue est :", "mp3": "audio/physique-rc/physique-rc_q3e.mp3"}, {"id": "physique-rc_q3x", "role": "eval_explication", "q": 2, "texte": "la courbe ما كتبداش من zéro، إذن كتوصل ل zéro virgule soixante-trois E بكري، و tau كيطلع صغير بزاف. إذن ديما كنفرغو le condensateur، K ف la position deux.", "sens": "La courbe ne part pas de 0 : le niveau 0,63·E est atteint plus tôt, τ lu est trop petit. Il faut d'abord K en position 2 jusqu'à u_C = 0.", "mp3": "audio/physique-rc/physique-rc_q3x.mp3"}, {"id": "physique-rc_q4e", "role": "eval_enonce", "q": 3, "texte": "la tangente à l'origine ديال la courbe u C، فين كتقطع l'asymptote u C égale E ؟", "sens": "Sur la courbe u_C(t), la tangente à l'origine coupe l'asymptote u_C = E à l'instant :", "mp3": "audio/physique-rc/physique-rc_q4e.mp3"}, {"id": "physique-rc_q4x", "role": "eval_explication", "q": 3, "texte": "la tangente à l'origine كتقطع u C égale E عند t égale tau. هادي طريقة أخرى باش تقرا tau.", "sens": "La tangente à l'origine coupe l'asymptote u_C = E à t = τ : c'est la 2ᵉ méthode pour lire τ.", "mp3": "audio/physique-rc/physique-rc_q4x.mp3"}, {"id": "physique-rc_q5e", "role": "eval_enonce", "q": 4, "texte": "نفس le condensateur، و R ولات deux virgule deux kiloohms. شحال كتولي la constante de temps tau ؟", "sens": "Avec le même condensateur C = 4,7 µF, on remplace R = 1 kΩ par R = 2,2 kΩ. La constante de temps devient :", "mp3": "audio/physique-rc/physique-rc_q5e.mp3"}, {"id": "physique-rc_q5x", "role": "eval_explication", "q": 4, "texte": "tau égale deux mille deux cents fois quatre virgule sept fois dix puissance moins six، يعني environ dix virgule trois millisecondes. كلما كبرات R، la charge كتولي بطيئة.", "sens": "τ = R·C = 2200 × 4,7 × 10⁻⁶ ≈ 10,3 × 10⁻³ s = 10,3 ms : quand R augmente, la charge est plus lente.", "mp3": "audio/physique-rc/physique-rc_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "physique-rc", "titre": "Charge d'un condensateur (dipôle RC)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Dipôle RC", "presentation": "On charge un condensateur à travers un conducteur ohmique et on suit u_C(t) à l'oscilloscope, pour mesurer la constante de temps τ et vérifier que τ = R·C.", "presentation_dit": "مرحبا! ف هاد la manip غادي نشحنو le condensateur ديال le dipôle RC، ونشوفو la tension u C على l'oscilloscope. غادي نقيسو la constante de temps tau، ونقارنوها مع R fois C. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "On décharge le condensateur (K en position 2), puis on soumet le dipôle RC (R = 1 kΩ, C = 4,7 µF) à un échelon de tension E = 6 V (K en position 1). L'oscilloscope trace u_C(t) : elle monte de 0 vers E. À t = τ, u_C = 0,63·E = 3,78 V : on lit τ sur la courbe (ou par la tangente à l'origine) et on vérifie que τ = R·C ≈ 4,7 ms.", "principe_dit": "كنفرغو le condensateur، ومن بعد كنعطيو le dipôle RC واحد l'échelon de tension، E égale six volts. l'oscilloscope كيرسم u C، وهي كتطلع من zéro حتى E. عند tau، u C égale zéro virgule soixante-trois E. كنقراو tau ف la courbe، وكنقارنوه مع R fois C.", "competences": [{"id": "C3", "texte": "Décrire la réponse d'un dipôle RC à un échelon de tension (régime transitoire, régime permanent u_C = E) et brancher l'acquisition : voie Y1 aux bornes du condensateur, masse au point commun."}, {"id": "C6", "texte": "Connaître τ = R·C, son unité (R en Ω, C en F) et l'influence de R et de C sur la durée de la charge."}, {"id": "C7", "texte": "Déterminer τ graphiquement : 0,63·E en charge (0,37·E en décharge) ou tangente à l'origine."}], "utilite": "La constante de temps fixe la durée de la charge et de la décharge d'un condensateur : c'est elle qui règle la durée d'un flash, d'une temporisation ou d'une minuterie. Au national, la lecture de τ sur une courbe u_C(t) tombe presque chaque session.", "utilite_dit": "la constante de temps tau هي اللي كتحدد شحال كتدوم la charge ديال le condensateur، بحال le flash ديال l'appareil photo. وفالامتحان الوطني، تقريبا كل عام كيطلبو تقرا tau من la courbe.", "essentiel": ["Charge : u_C(t) = E(1 − e^(−t/τ)) ; u_C part de 0 et tend vers E (régime permanent).", "τ = R·C, en seconde avec R en Ω et C en F (1 µF = 10⁻⁶ F).", "Lecture de τ : u_C(τ) = 0,63·E, ou tangente à l'origine qui coupe u_C = E à t = τ.", "Après ≈ 5τ, le condensateur est pratiquement chargé."], "essentiel_dit": "ف la charge، u C كتبدا من zéro وكتقرب من E. tau égale R fois C، و C خاصها تكون ب farad. عند tau، u C égale zéro virgule soixante-trois E، ولا كنستعملو la tangente à l'origine. و après cinq tau، le condensateur كيكون مشحون.", "evaluation": [{"q": "À l'instant t = τ, pendant la charge, la tension u_C vaut :", "choix": ["0,50·E", "0,63·E", "0,37·E"], "bonne": 1, "explication": "u_C(τ) = E(1 − e^(−1)) ≈ 0,63·E. 0,37·E correspond à la décharge, 0,50·E est atteint à 0,69·τ.", "enonce_dit": "عند t égale tau، ف la charge، شحال كتساوي la tension u C ؟", "explication_dit": "u C de tau égale E fois un moins e puissance moins un، يعني zéro virgule soixante-trois E. أما zéro virgule trente-sept E، راه ديال la décharge."}, {"q": "R = 1 kΩ et C = 4,7 µF. La constante de temps τ = R·C vaut :", "choix": ["4,7 ms", "4 700 s", "4,7 s"], "bonne": 0, "explication": "τ = 1000 × 4,7 × 10⁻⁶ = 4,7 × 10⁻³ s = 4,7 ms. Sans convertir C en farad on trouve 4 700, une valeur absurde.", "enonce_dit": "R égale mille ohms، و C égale quatre virgule sept microfarads. شحال كتساوي la constante de temps tau ؟", "explication_dit": "tau égale mille fois quatre virgule sept fois dix puissance moins six، يعني quatre virgule sept millisecondes. يلا ما حولتيش C ل farad، كتلقى valeur ماشي معقولة."}, {"q": "Le condensateur n'a pas été déchargé avant la charge. Avec le curseur à 0,63·E, la valeur de τ lue est :", "choix": ["juste", "trop grande", "trop petite"], "bonne": 2, "explication": "La courbe ne part pas de 0 : le niveau 0,63·E est atteint plus tôt, τ lu est trop petit. Il faut d'abord K en position 2 jusqu'à u_C = 0.", "enonce_dit": "le condensateur ما تفرغش قبل la charge. tau اللي كتقرا ب le curseur، كيفاش كيكون؟", "explication_dit": "la courbe ما كتبداش من zéro، إذن كتوصل ل zéro virgule soixante-trois E بكري، و tau كيطلع صغير بزاف. إذن ديما كنفرغو le condensateur، K ف la position deux."}, {"q": "Sur la courbe u_C(t), la tangente à l'origine coupe l'asymptote u_C = E à l'instant :", "choix": ["t = τ", "t = 5τ", "t = 0,63·τ"], "bonne": 0, "explication": "La tangente à l'origine coupe l'asymptote u_C = E à t = τ : c'est la 2ᵉ méthode pour lire τ.", "enonce_dit": "la tangente à l'origine ديال la courbe u C، فين كتقطع l'asymptote u C égale E ؟", "explication_dit": "la tangente à l'origine كتقطع u C égale E عند t égale tau. هادي طريقة أخرى باش تقرا tau."}, {"q": "Avec le même condensateur C = 4,7 µF, on remplace R = 1 kΩ par R = 2,2 kΩ. La constante de temps devient :", "choix": ["τ ≈ 10,3 ms", "τ ≈ 2,1 ms", "τ = 4,7 ms"], "bonne": 0, "explication": "τ = R·C = 2200 × 4,7 × 10⁻⁶ ≈ 10,3 × 10⁻³ s = 10,3 ms : quand R augmente, la charge est plus lente.", "enonce_dit": "نفس le condensateur، و R ولات deux virgule deux kiloohms. شحال كتولي la constante de temps tau ؟", "explication_dit": "tau égale deux mille deux cents fois quatre virgule sept fois dix puissance moins six، يعني environ dix virgule trois millisecondes. كلما كبرات R، la charge كتولي بطيئة."}], "faq": [{"q": "Pourquoi faut-il décharger le condensateur avant de le charger ?", "mots": ["décharger", "décharge", "avant", "position 2", "ديشارجي", "علاش", "قبل"], "reponse": "Un condensateur garde souvent une charge d'une utilisation précédente. Si on ne le décharge pas (K en position 2 jusqu'à ce que la trace revienne à zéro), la courbe ne part pas de 0 et τ lu à 0,63·E est trop petit.", "reponse_dit": "le condensateur كيبقى فيه شي charge من قبل. يلا ما فرغتيهش، la courbe ما كتبداش من zéro، و tau اللي كتقرا كيكون صغير بزاف. إذن K ف la position deux، وتسنى حتى ترجع la trace ل la masse.", "actions": [{"type": "etape", "k": "Décharge d'abord"}, {"type": "objet", "nom": "K"}]}, {"q": "Comment lire τ sur l'écran ?", "mots": ["lire", "tau", "τ", "curseur", "0,63", "تقرا", "كيفاش"], "reponse": "Calcule 0,63 × E, place le curseur horizontal à ce niveau ; le curseur vertical à l'intersection avec la courbe donne τ, compté depuis le déclenchement. Autre méthode : la tangente à l'origine coupe l'asymptote u_C = E à t = τ.", "reponse_dit": "حسب zéro virgule soixante-trois fois E، وحط le curseur horizontal ف هاد le niveau. le curseur vertical فين كيتلاقى مع la courbe كيعطيك tau. ولا رسم la tangente à l'origine، وشوف فين كتقطع E.", "actions": [{"type": "etape", "k": "Lire τ"}, {"type": "objet", "nom": "scr"}]}, {"q": "Comment calculer τ = R·C sans me tromper d'unité ?", "mots": ["calculer", "R·C", "RC", "unité", "microfarad", "µF", "farad", "نحسب", "الوحدة"], "reponse": "R en ohm, C en farad : 4,7 µF = 4,7 × 10⁻⁶ F. Avec 1000 Ω, τ = 4,7 × 10⁻³ s = 4,70 ms. Le tableau demande des millisecondes.", "reponse_dit": "R ب ohm، و C ب farad، quatre virgule sept microfarads égale quatre virgule sept fois dix puissance moins six farad. إذن tau égale quatre virgule sept millisecondes.", "actions": [{"type": "etape", "k": "τ = R·C"}]}, {"q": "Quelle base de temps et quelle sensibilité choisir ?", "mots": ["base de temps", "sensibilité", "ms/div", "V/div", "réglage", "الشاشة", "نختار"], "reponse": "La courbe entière doit tenir dans l'écran : la charge dure ≈ 5τ (τ = R·C ≈ 4,7 ms → 5 ms/div), et E doit tenir en hauteur (E = 6 V → 1 V/div).", "reponse_dit": "la charge كتدوم cinq tau، وخاصها تبان كاملة فالشاشة، إذن cinq millisecondes par division. و E خاصها تبان كاملة، إذن un volt par division.", "actions": [{"type": "objet", "nom": "tdiv"}]}, {"q": "Pourquoi la bande blanche du condensateur doit être du côté de B ?", "mots": ["polarité", "bande blanche", "sens", "envers", "électrochimique", "الخط الأبيض", "مقلوب"], "reponse": "Le condensateur électrochimique est polarisé : sa borne − (bande blanche) va au point de plus bas potentiel, la masse B. Branché à l'envers, il chauffe, se détériore et la courbe n'atteint pas E.", "reponse_dit": "le condensateur électrochimique عندو sens. la borne moins، اللي فيها الخط الأبيض، كتمشي ل la masse B. يلا حطيتيه مقلوب، كيسخن وكيتخسر، و la courbe ما كتوصلش ل E.", "actions": [{"type": "etape", "k": "Condensateur"}, {"type": "objet", "nom": "C47"}]}, {"q": "Que se passe-t-il si je branche la voie Y1 aux bornes de R ?", "mots": ["voie", "Y1", "branchement", "résistance", "u_R", "pince", "نربط"], "reponse": "L'écran montre alors u_R(t) = E·e^(−t/τ), qui décroît pendant la charge, et la masse n'est plus au point commun. Pour la charge, on visualise u_C : pince rouge en A, pince noire en B.", "reponse_dit": "غادي تشوف u R، وهي كتنقص ف la charge، ماشي u C. حط la pince rouge ف A، و la pince noire ف B، اللي هي la masse.", "actions": [{"type": "etape", "k": "Condensateur"}, {"type": "objet", "nom": "probe"}]}, {"q": "Pourquoi τ lu n'est pas exactement égal à R·C ?", "mots": ["différence", "pas égal", "pareil", "الفرق", "علاش ماشي"], "reponse": "La capacité réelle du condensateur s'écarte un peu de la valeur écrite, et la lecture sur la courbe n'est pas parfaite. Si τ lu est très proche de R·C, la mesure confirme τ = R·C.", "reponse_dit": "la valeur réelle ديال C ماشي بالضبط اللي مكتوبة على le condensateur. يلا tau اللي قريتي قريب بزاف من R fois C، la mesure كتأكد tau égale R fois C.", "actions": [{"type": "etape", "k": "τ = R·C"}]}, {"q": "Que voit-on pendant la décharge ?", "mots": ["décharge", "position 2", "0,37", "ديشارج", "كتنقص"], "reponse": "K en position 2 : u_C(t) = E·e^(−t/τ) décroît de E vers 0. À t = τ elle vaut 0,37·E : on retrouve la même constante de temps.", "reponse_dit": "ف la position deux، u C كتنقص من E حتى ل zéro. عند tau، u C égale zéro virgule trente-sept E، ونفس tau.", "actions": [{"type": "objet", "nom": "K"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1306,11 +1297,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1409,6 +1405,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1416,11 +1415,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1433,7 +1440,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1442,9 +1449,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1468,11 +1475,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1484,13 +1492,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1640,7 +1662,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1696,7 +1718,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1711,7 +1733,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1723,8 +1746,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1735,9 +1768,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1771,12 +1805,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1827,7 +1871,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1856,7 +1900,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -1898,22 +1942,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

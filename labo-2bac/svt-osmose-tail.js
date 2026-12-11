@@ -190,14 +190,13 @@ const WHY = {
   plunge: `<p>On descend l'osmomètre dans le bécher : la membrane est dans l'eau, à environ 1 cm du fond. La pince tient le tube vertical.</p>`,
   dry: `<p>La membrane n'est pas dans l'eau : il n'y a rien de l'autre côté de la membrane, l'eau ne peut pas passer. Le niveau ne bouge pas.</p>`,
   h0: `<p>On repère au feutre le niveau de départ <b>h0</b>, juste après avoir plongé l'osmomètre, et on démarre le chronomètre au même moment. Repéré trop tard, h0 est déjà monté : la montée mesurée est trop faible.</p>`,
-  h0early: `<p>h0 repéré avant de plonger : le chronomètre tourne alors qu'il ne se passe rien, la vitesse de montée calculée est fausse.</p>`,
+  h0early: `<p>h0 repéré avant de plonger : le chronomètre tourne alors qu'il ne se passe rien, la montée mesurée est fausse.</p>`,
   time: `<p>Le niveau monte lentement (≈ 0,7 mm/min). Le temps de l'expérience est <b>accéléré</b> (bouton ⏩ en haut) : 1 h dure environ 2 min. Les hauteurs s'écrivent dans le tableau toutes les 10 min.</p>`,
   h1: `<p>Au bout d'une heure, on repère le nouveau niveau <b>h1</b>. La montée h1 − h0 mesure le volume d'eau entré dans l'osmomètre.</p>`,
   osmose: `<p>L'eau passe du milieu <b>hypotonique</b> (moins concentré en solutés : l'eau distillée) vers le milieu <b>hypertonique</b> (plus concentré : la solution de sulfate de cuivre), à travers la membrane semi-perméable : c'est la <b>loi de l'osmose</b>. L'eau qui entre fait monter le niveau dans le tube.</p>`,
   cello: `<p>La <b>cellophane</b> est <b>perméable</b> : elle laisse passer l'eau ET le sulfate de cuivre. L'eau entre d'abord (le niveau monte un peu), mais le sulfate de cuivre sort et se répartit dans le bécher (<b>diffusion</b>) : la différence de concentration disparaît, le niveau redescend et l'eau du bécher bleuit.</p>`,
   diffusion: `<p>La <b>diffusion</b> : les solutés se déplacent du milieu le plus concentré vers le moins concentré, jusqu'à ce que les concentrations soient égales des deux côtés.</p>`,
   po: `<p>La <b>pression osmotique</b> d'une solution (formule de van 't Hoff) :</p><p class="eq">Po = n · R · T · C / M</p><p>Po en atm (1 atm = 10⁵ Pa) ; n : nombre d'ions libérés par le soluté (CuSO₄ → Cu²⁺ + SO₄²⁻ : n = 2) ; R = 0,082 ; T = θ + 273 (en K) ; C : concentration massique (g/L) ; M : masse molaire (g/mol).</p>`,
-  v: `<p class="eq">v = (h1 − h0) / Δt</p><p>en mm/min, avec Δt = 60 min.</p>`,
   qs: `<p>Réponds dans le tableau : chaque réponse s'appuie sur ce que tu as vu.</p>`,
   bilan: `<p>Le bilan compare ce que tu as mesuré à ce qui s'est réellement passé dans l'osmomètre.</p>`,
   bin: `<p>Le sulfate de cuivre est toxique pour les organismes aquatiques : il va au bidon de récupération, jamais à l'évier.</p>`,
@@ -336,7 +335,7 @@ function suggestAll() {
   if (chronoOn() && ST.chrono < 60) __step({ on: "chrono", k: "Attendre", t: "Laisse le temps agir (accéléré, ⏩ en haut) et observe le niveau sur la règle. Les hauteurs s'écrivent seules dans le tableau toutes les 10 min.", why: "time", cam: "ruler", v: clk(ST.chrono) + " · h = " + Math.round(h) + " mm" });
   if (chronoOn() && ST.h1 == null) __step({ on: "feutre", k: "Repère h1", t: "Une heure est passée : repère le nouveau niveau h1 au marqueur.", why: "h1", cam: "ruler", v: "h = " + Math.round(h) + " mm" });
   const need = Object.keys(QS).some((k) => ST.ans[k] == null) || calcKeys().some((k) => ST.ans[k] == null);
-  if (ST.h1 != null && need) __step({ on: "chrono", k: "Tableau", t: "Ouvre « Mesures » : calcule h − h0, la vitesse de montée et la pression osmotique, puis réponds aux questions.", why: "qs", cam: null });
+  if (ST.h1 != null && need) __step({ on: "chrono", k: "Tableau", t: "Ouvre « Mesures » : calcule la montée h1 − h0 et la pression osmotique, puis réponds aux questions.", why: "qs", cam: null });
   __step({ on: "osm", k: "Bilan", t: "Clique sur Évaluer pour comparer tes mesures à ce qui s'est passé dans l'osmomètre.", why: "bilan", cam: "mont" });
 }
 let lastKey = "";
@@ -547,22 +546,21 @@ const QS = {
   q3: { t: "La loi mise en évidence", o: ["l'eau passe du milieu hypotonique vers le milieu hypertonique : l'osmose", "l'eau passe du milieu hypertonique vers le milieu hypotonique", "le sulfate de cuivre passe dans le bécher : la diffusion"], ok: 0, need: () => ST.reads[30] != null, why: "osmose" },
   q4: { t: "Ce que laisse passer la membrane utilisée", o: ["l'eau seulement", "l'eau et le sulfate de cuivre", "ni l'eau ni le sulfate de cuivre"], ok: () => (ST.mem === "cel" || ST.flags.blue ? 1 : 0), need: () => ST.reads[30] != null && !!ST.mem, why: "mem" },
 };
-const calcKeys = () => ["d10", "d20", "d30", "d40", "d50", "d60", "v", "po"];
+const calcKeys = () => ["d60", "po"];
 function rowData() {
   const r = ST.reads, d = {}; for (const t of TS) d["h" + t] = r[t] != null ? r[t] : null;
-  for (const t of TS.slice(1)) { const v = r[t] != null && r[0] != null ? r[t] - r[0] : null; d["d" + t] = v; const kk = String(v); if (ST.ansK["d" + t] !== kk) { ST.ansK["d" + t] = kk; delete ST.ans["d" + t]; } }
-  d.v = d.d60 != null ? +(d.d60 / 60).toFixed(2) : null; if (ST.ansK.v !== String(d.v)) { ST.ansK.v = String(d.v); delete ST.ans.v; }
+  d.d60 = r[60] != null && r[0] != null ? r[60] - r[0] : null; const kk = String(d.d60); if (ST.ansK.d60 !== kk) { ST.ansK.d60 = kk; delete ST.ans.d60; }
   d.po = PO_REF; return d;
 }
 function checkNum(k, txt) {
   const d = rowData(), ref = d[k], v = parseFloat(String(txt).replace(/\s/g, "").replace(",", "."));
   if (ref == null) { toast("Il manque une mesure : attends la hauteur correspondante.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 12 ou 0,72.", "bad"); return false; }
-  const tol = k === "v" || k === "po" ? 0.011 : 0.01;
-  if (Math.abs(v - ref) <= tol) { ST.ans[k] = ref; log("good", "Calcul juste : " + LBL[k] + " = " + (k === "v" || k === "po" ? fmt(ref, 2) : ref) + " " + UNIT[k] + ". Bravo !", k === "po" ? "po" : k === "v" ? "v" : "h1"); toast("Bravo !", "good"); renderTable(); return true; }
-  ST.miss++; log("warn", "Calcul refusé : " + LBL[k] + " ≠ " + String(txt).trim() + ".", k === "po" ? "po" : k === "v" ? "v" : "h1"); toast("Résultat faux, refusé : recalcule.", "bad"); return false;
+  const tol = k === "po" ? 0.011 : 0.01;
+  if (Math.abs(v - ref) <= tol) { ST.ans[k] = ref; log("good", "Calcul juste : " + LBL[k] + " = " + (k === "po" ? fmt(ref, 2) : ref) + " " + UNIT[k] + ". Bravo !", k === "po" ? "po" : "h1"); toast("Bravo !", "good"); renderTable(); return true; }
+  ST.miss++; log("warn", "Calcul refusé : " + LBL[k] + " ≠ " + String(txt).trim() + ".", k === "po" ? "po" : "h1"); toast("Résultat faux, refusé : recalcule.", "bad"); return false;
 }
-const LBL = { d10: "h − h0 à 10 min", d20: "h − h0 à 20 min", d30: "h − h0 à 30 min", d40: "h − h0 à 40 min", d50: "h − h0 à 50 min", d60: "h1 − h0", v: "vitesse de montée", po: "Po" }, UNIT = { d10: "mm", d20: "mm", d30: "mm", d40: "mm", d50: "mm", d60: "mm", v: "mm/min", po: "atm" };
+const LBL = { d60: "h1 − h0", po: "Po" }, UNIT = { d60: "mm", po: "atm" };
 const qOk = (q) => (typeof q.ok === "function" ? q.ok() : q.ok);
 function checkQ(k, i) {
   const q = QS[k]; if (!q.need()) { toast("Fais d'abord l'expérience qui permet de répondre.", "bad"); return false; }
@@ -571,10 +569,10 @@ function checkQ(k, i) {
 }
 function renderTable() {
   const box = $("#tbl"); if (!box || !ST.ans) return; const d = rowData();
-  const inp = (k, ph) => (ST.ans[k] != null ? `<td class="ok">${k === "v" || k === "po" ? fmt(ST.ans[k], 2) : ST.ans[k]}<small>✓ Bravo !</small></td>` : d[k] == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-f="${k}" placeholder="${ph}" aria-label="${LBL[k]}"><button type="button" title="Valider">✓</button></td>`);
+  const inp = (k, ph) => (ST.ans[k] != null ? `<td class="ok">${k === "po" ? fmt(ST.ans[k], 2) : ST.ans[k]}<small>✓ Bravo !</small></td>` : d[k] == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-f="${k}" placeholder="${ph}" aria-label="${LBL[k]}"><button type="button" title="Valider">✓</button></td>`);
   const qrow = (k) => { const q = QS[k]; const cell = ST.ans[k] != null ? `<td class="ok">${q.o[ST.ans[k]]}<small>✓ Bravo !</small></td>` : !q.need() ? '<td class="na" title="Pas encore observé">— (à observer)</td>' : `<td class="in"><select data-q="${k}" aria-label="${q.t}"><option value="">choisis…</option>${q.o.map((o, i) => `<option value="${i}">${o}</option>`).join("")}</select></td>`; return `<tr><td><b>${q.t}</b></td>${cell}</tr>`; };
-  box.innerHTML = `<table class="mt st"><tr><th>t (min)</th>${TS.map((t) => `<th>${t}</th>`).join("")}</tr><tr><th>h (mm)</th>${TS.map((t) => (d["h" + t] == null ? '<td class="na">—</td>' : `<td class="au">${d["h" + t]}</td>`)).join("")}</tr><tr><th class="c">h − h0<br>(mm)</th><td class="na">0</td>${TS.slice(1).map((t) => inp("d" + t, "?")).join("")}</tr></table>` +
-    `<table class="mt st"><tr><th class="c">vitesse de montée<br>v = (h1 − h0) / 60 (mm/min)</th><th class="c">pression osmotique de la solution<br>Po = n·R·T·C/M (atm)</th></tr><tr>${inp("v", "mm/min")}${inp("po", "atm")}</tr><tr><td class="na" style="font-size:12px">h1 = h à 60 min</td><td class="na" style="font-size:12px">n = 2 · R = 0,082 · θ = 20 °C · C = 80 g/L · M = 159,5 g/mol</td></tr></table>` +
+  box.innerHTML = `<table class="mt st"><tr><th>t (min)</th>${TS.map((t) => `<th>${t}</th>`).join("")}</tr><tr><th>h (mm)</th>${TS.map((t) => (d["h" + t] == null ? '<td class="na">—</td>' : `<td class="au">${d["h" + t]}</td>`)).join("")}</tr></table>` +
+    `<table class="mt st"><tr><th class="c">montée en une heure<br>h1 − h0 (mm)</th><th class="c">pression osmotique de la solution<br>Po = n·R·T·C/M (atm)</th></tr><tr>${inp("d60", "mm")}${inp("po", "atm")}</tr><tr><td class="na" style="font-size:12px">h1 = h à 60 min</td><td class="na" style="font-size:12px">n = 2 · R = 0,082 · θ = 20 °C · C = 80 g/L · M = 159,5 g/mol</td></tr></table>` +
     `<table class="mt st"><tr><th>Question</th><th>Ta réponse</th></tr>${Object.keys(QS).map(qrow).join("")}</table>`;
   box.querySelectorAll("input[data-f]").forEach((inp2) => { const go1 = () => { if (!inp2.value.trim()) return; if (!checkNum(inp2.dataset.f, inp2.value)) { inp2.value = ""; const td = inp2.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; inp2.focus(); } }; inp2.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go1(); }); inp2.nextElementSibling.onclick = go1; });
   box.querySelectorAll("select[data-q]").forEach((s) => (s.onchange = () => { if (s.value !== "") checkQ(s.dataset.q, +s.value); }));

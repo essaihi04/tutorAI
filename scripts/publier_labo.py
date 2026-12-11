@@ -117,6 +117,8 @@ def bibliotheques_locales(page: str, nom: str) -> str:
 #: début de chaque étape de runDemo (la voix annonce le geste, la démo attend la fin de la phrase précédente) et caméra
 #: exposée (le kit décale la vue de la paillasse pour que le panneau du tuteur ne la masque jamais).
 _BOUCLE_DEMO = "for (let i = 0; i < DEMO.length && ST.demo; i++) {"
+#: (11/12/2026) synchronisation parole / geste : le geste de l'étape attend le début de la phrase qui le décrit (LabVoix.geste)
+_GESTE = "await s.run();"
 _CAMERA = "const cam = new THREE.PerspectiveCamera(40, 1.6, 0.02, 40);"
 _GLTF = '<script src="vendor/GLTFLoader-r128.js"></script>'
 #: Le professeur pilote l'expérience avec les fonctions de l'élève (menu de chaque objet, démo, remise à zéro).
@@ -134,6 +136,10 @@ def voix_et_tuteur(page: str, publie: str) -> str:
     if not fichier.is_file():
         sys.exit(f"{publie} : démonstration sans fichier de voix ({fichier.name})")
     voix = json.loads(io.open(fichier, encoding="utf-8").read())
+    # phrases communes à toutes les manips (essai raté, fin de la manip, bilan de l'évaluation)
+    commun = SOURCE / "voix" / "_commun.json"
+    if commun.is_file():
+        voix["phrases"] = voix.get("phrases", []) + json.loads(io.open(commun, encoding="utf-8").read()).get("phrases", [])
     # Un MP3 ne sert que s'il a été généré pour le texte actuel (empreinte posée par voix/poser_audio.py).
     for ph in voix.get("phrases", []):
         mp3 = ph.pop("mp3", None)
@@ -143,6 +149,7 @@ def voix_et_tuteur(page: str, publie: str) -> str:
     for avant, apres in (
         (_BOUCLE_DEMO, _BOUCLE_DEMO + " await (window.LabVoix ? LabVoix.avant(i, DEMO[i] && DEMO[i].k) : 0); if (!ST.demo) break;"),
         (_CAMERA, _CAMERA + " window.__labCam = cam;"),
+        (_GESTE, "await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; " + _GESTE),
         ("window.__lab = { /*lab-test*/", "window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/"),
         (_MENU, _CTL + _MENU),
         ('<script src="vendor/OrbitControls-r128.js"></script>', '<script src="vendor/OrbitControls-r128.js"></script>\n' + _GLTF),

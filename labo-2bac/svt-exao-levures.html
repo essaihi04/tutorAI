@@ -135,7 +135,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · Unité 1 · Consommation de la matière organique et flux d'énergie</p>
     <h1>Respiration et fermentation des levures (ExAO)</h1>
-    <p>Mesure avec des sondes O₂ et CO₂ les échanges gazeux d'une suspension de levures, injecte du glucose et compare les vitesses avant et après.</p>
+    <p>Mesure avec des sondes O₂ et CO₂ les échanges gazeux d'une suspension de levures, injecte du glucose : observe la respiration (avec O₂), puis la fermentation alcoolique quand le O₂ est épuisé.</p>
     <ul>
       <li>Clique sur un objet : s'il n'a qu'un usage, le geste se fait aussitôt ; sinon un menu te laisse choisir. Tout est permis, dans l'ordre que tu veux ; la paillasse réagit comme au vrai labo.</li>
       <li>Un guide conseille la prochaine étape en bas de l'écran. Tu peux le masquer.</li>
@@ -491,7 +491,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 const WHY = {
   sim: `<p>Le temps est accéléré : 1 s à l'écran = ${SIM} s dans l'enceinte. Au vrai labo, une acquisition dure 10 à 15 minutes.</p>`,
   yeast: `<p>On verse 100 mL de suspension de levures (10 g/L). Les levures sont des cellules vivantes : elles respirent, donc consomment le dioxygène dissous et rejettent du dioxyde de carbone, même sans glucose ajouté (réserves internes, lentement).</p>`,
-  cal: `<p>L'oxymètre doit être <b>étalonné à l'air</b> avant la mesure : dans l'air saturé d'humidité, la sonde doit lire 100 % de saturation (≈ 8,3 mg/L à 25 °C). Sans étalonnage, toutes les valeurs sont décalées (ici +18 %).</p><p class="eq">[O₂]sat(25 °C) ≈ 8,3 mg/L</p>`,
+  cal: `<p>L'oxymètre doit être <b>étalonné à l'air</b> avant la mesure : dans l'air saturé d'humidité, la sonde doit lire 100 % de saturation. Sans étalonnage, les valeurs de O₂ sont fausses.</p>`,
   noCal: `<p>Sonde O₂ non étalonnée : les valeurs absolues sont fausses (+18 % ici). Les <b>pentes</b> restent comparables entre elles, mais la vitesse en mg/L/min est surestimée.</p>`,
   probes: `<p>Les sondes passent par les orifices du couvercle, membrane immergée dans la suspension, sans toucher le barreau aimanté. Hors du liquide, elles mesurent l'air : « Err ».</p>`,
   dry: `<p>Sonde placée dans une enceinte vide : la membrane mesure l'air, l'appareil affiche une erreur. Verse d'abord la suspension.</p>`,
@@ -502,7 +502,7 @@ const WHY = {
   injEarly: `<p>Glucose injecté sans ligne de base enregistrée : on ne pourra pas comparer « avant » et « après ». Il fallait démarrer l'acquisition et attendre 30 s.</p>`,
   injNoAcq: `<p>Injection faite alors que l'acquisition n'était pas lancée : rien n'est enregistré. Le glucose agit quand même dans l'enceinte.</p>`,
   anaer: `<p>Le dioxygène est épuisé : les levures passent en <b>fermentation alcoolique</b>. Le CO₂ continue de monter, de l'éthanol apparaît, mais O₂ reste à 0. Chez la levure, respiration et fermentation sont deux voies de dégradation du glucose.</p><p class="eq">C₆H₁₂O₆ → 2 C₂H₅OH + 2 CO₂</p>`,
-  slope: `<p>La vitesse de consommation du dioxygène est la <b>pente</b> de la courbe [O₂] = f(t), en mg/L/min. On la calcule sur 30 s avant l'injection et sur 60 s après. Le rapport des pentes mesure l'effet du glucose (attendu ≈ 4 à 6).</p>`,
+  slope: `<p>La vitesse de consommation du dioxygène est la <b>pente</b> de la courbe [O₂] = f(t), en mg/L/min. Après l'injection de glucose, la pente devient plus forte : les levures consomment plus vite le dioxygène.</p>`,
   refill: `<p>On remplit la seringue avec 1 mL de solution de glucose, en chassant les bulles d'air.</p>`,
   bin: `<p>Vider l'enceinte permet de recommencer avec une suspension neuve. Les levures vont aux déchets biologiques (ou à l'évier après dilution), puis on rince l'enceinte et les sondes à l'eau distillée.</p>`,
   noYeast: `<p>Il n'y a pas de levures dans l'enceinte : les courbes restent plates, le glucose n'est pas consommé.</p>`,
@@ -645,6 +645,7 @@ function suggestAll() {
   if (!ST.acq) { __step({ on: "pc", k: "Ordinateur", t: "Démarre l'acquisition et laisse une ligne de base d'au moins 30 s.", why: "acq", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
   if (ST.inj.length === 0) { const base = ST.data.length ? ST.ts - ST.data[0].t : 0; if (base < 30) { __step({ on: "pc", k: "Ligne de base", t: "Attends 30 s d'enregistrement avant d'injecter.", why: "acq", cam: "pc", v: fmt(base, 0) + " s" }); } { __step({ on: "syr", k: "Seringue", t: ST.syrFull ? "Injecte 1 mL de glucose par le passage du couvercle." : "Clique sur la seringue : elle se remplit au flacon de glucose (1 mL), puis injecte par le passage du couvercle.", why: "inj", cam: "enc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); } }
   if (sinceInj() < 60) { __step({ on: "pc", k: "Ordinateur", t: "Laisse agir le glucose : observe la pente de O₂ pendant 60 s.", why: "slope", cam: "pc", v: fmt(sinceInj(), 0) + " s" }); }
+  if (!ST.anaer && ST.acq) { __step({ on: "pc", k: "Fermentation", t: "Laisse l'enregistrement continuer : quand O₂ est épuisé, observe le CO₂.", why: "anaer", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
   { __step({ on: "pc", k: "Ordinateur", t: "Arrête l'acquisition et clique sur Évaluer pour comparer les pentes.", why: "slope", cam: "pc", v: "O₂ = " + fmt(ST.rdO2, 2) + " mg/L" }); }
 }
 let lastKey = "";
@@ -792,7 +793,7 @@ function drawScreen(target) {
     c.lineWidth = 2.5; c.strokeStyle = "#1f56c9"; c.beginPath(); ST.data.forEach((d, i) => { const x = X_(d.t), y = T + ph - (clamp(d.o2, 0, 10) / 10) * ph; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
     c.strokeStyle = "#c8302b"; c.beginPath(); ST.data.forEach((d, i) => { const x = X_(d.t), y = T + ph - (clamp(d.co2, 0, 50) / 50) * ph; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
     { const e = ST.data[ST.data.length - 1], xe = Math.min(X_(e.t) + 6, L + pw - 70), yo = T + ph - (clamp(e.o2, 0, 10) / 10) * ph, yc = T + ph - (clamp(e.co2, 0, 50) / 50) * ph; c.font = "bold 15px Arial"; c.textAlign = "left"; c.fillStyle = "#1f56c9"; c.fillText("[O₂]", xe, yo + (Math.abs(yo - yc) < 18 ? (yo < yc ? -8 : 14) : 5)); c.fillStyle = "#c8302b"; c.fillText("[CO₂]", xe, yc + (Math.abs(yo - yc) < 18 ? (yc <= yo ? -8 : 14) : 5)); } // légende au bout de chaque courbe
-    if (ST.slopes) { c.fillStyle = "#111"; c.font = "bold 15px Arial"; c.textAlign = "left"; c.fillText("pente avant : " + fmt(ST.slopes.a, 2) + " mg/L/min   ·   après : " + fmt(ST.slopes.b, 2) + " mg/L/min   ·   rapport ×" + fmt(ST.slopes.r, 1), L + 10, T + ph - 10); }
+    if (ST.slopes) { c.fillStyle = "#111"; c.font = "bold 15px Arial"; c.textAlign = "left"; c.fillText("pente avant : " + fmt(ST.slopes.a, 2) + " mg/L/min   ·   après : " + fmt(ST.slopes.b, 2) + " mg/L/min", L + 10, T + ph - 10); }
   } else { c.fillStyle = "#6b7685"; c.font = "18px Arial"; c.textAlign = "center"; c.fillText(ST.acq ? "Enregistrement…" : "En attente du démarrage de l'acquisition", L + pw / 2, T + ph / 2); }
   if (!target) X.scrT.needsUpdate = true;
 }
@@ -928,16 +929,15 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
   const s = slopes(), pts = [];
   if (!s) { toast("Il faut une acquisition avec une ligne de base et au moins 30 s après l'injection.", "bad"); return; }
   const ok = s.r >= 2.5 && s.a > 0.05 && ST.lidOn;
-  if (!ST.cal) pts.push("Sonde O₂ non étalonnée : valeurs absolues surestimées de 18 % (pentes comparables, vitesse en mg/L/min fausse).");
+  if (!ST.cal) pts.push("Sonde O₂ non étalonnée : les valeurs de O₂ lues sont fausses.");
   if (!ST.lidOn || ST.flags.open) pts.push("Enceinte ouverte : le dioxygène de l'air compense la consommation, les pentes sont écrasées.");
   if (!ST.stir) pts.push("Pas d'agitation : réponse lente et signal bruité, pentes peu fiables.");
   if (ST.inj[0] - ST.acqT0 < 30) pts.push("Ligne de base trop courte (" + fmt(ST.inj[0] - ST.acqT0, 0) + " s) : la pente « avant » est mal estimée.");
-  if (ST.anaer) pts.push("Le dioxygène a été épuisé : la fin de l'enregistrement correspond à la fermentation (CO₂ seul).");
   if (ST.inj.length > 1) pts.push("Plusieurs injections : la vitesse était déjà proche du maximum, l'effet de la 2ᵉ est faible.");
   const o = $("#overlay"); o.hidden = false;
   o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Effet du glucose mis en évidence" : "Résultat peu exploitable"}</h1>
-  <div class="res"><span>Vitesse de consommation d'O₂ avant glucose</span><b>${fmt(s.a, 2)} mg/L/min</b><span>Après glucose</span><b>${fmt(s.b, 2)} mg/L/min</b><span>Rapport après / avant</span><b>× ${fmt(s.r, 1)}</b><span>Attendu (10 g/L de levures, 25 °C)</span><b>≈ 0,25 → 1,2 (× 4 à 6)</b><span>Ligne de base enregistrée</span><b>${fmt(ST.inj[0] - ST.acqT0, 0)} s</b><span>Points enregistrés</span><b>${ST.data.length}</b></div>
-  <p>${ok ? "Les levures consomment le dioxygène et rejettent du CO₂ : elles respirent. Le glucose, substrat de la respiration, multiplie la vitesse par " + fmt(s.r, 1) + "." : "L'effet du glucose n'apparaît pas nettement. Voir les causes ci-dessous."}</p>
+  <div class="res"><span>Vitesse de consommation d'O₂ avant glucose</span><b>${fmt(s.a, 2)} mg/L/min</b><span>Après glucose</span><b>${fmt(s.b, 2)} mg/L/min</b><span>Quand O₂ est épuisé</span><b>${ST.anaer ? "CO₂ augmente encore, éthanol produit" : "O₂ pas encore épuisé"}</b></div>
+  <p>${ok ? "Les levures consomment le dioxygène et rejettent du CO₂ : elles respirent. Le glucose, substrat de la respiration, accélère la consommation de O₂." + (ST.anaer ? " Sans O₂, le CO₂ continue d'augmenter et de l'éthanol apparaît : les levures font la fermentation alcoolique." : "") : "L'effet du glucose n'apparaît pas nettement. Voir les causes ci-dessous."}</p>
   ${pts.length ? "<p><b>Ce qui a influencé le résultat :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="seeLog" type="button">Voir les courbes</button></div></div>`;
   $("#again").onclick = () => { o.hidden = true; doEmpty(); }; $("#look").onclick = () => { o.hidden = true; }; $("#seeLog").onclick = () => { o.hidden = true; openExao(); };
@@ -976,15 +976,13 @@ $("#dSpeed").onclick = () => { const v = [1, 2, 4], k = (v.indexOf(ST.demoSpeed 
 $("#dMin").onclick = () => { $("#demo").hidden = true; $("#btnDemo").textContent = "Afficher la démo"; };
 $("#dQuit").onclick = stopDemo;
 const DEMO = [
-  { k: "Suspension", t: "On verse 100 mL de suspension de levures dans l'enceinte de l'ExAO.", why: "yeast", cam: "enc", run: doPourYeast, wait: 1 },
-  { k: "Agitation", t: "On allume l'agitateur magnétique : la suspension reste homogène et la sonde lit une valeur juste.", why: "stir", cam: "enc", run: async () => { if (!ST.stir) doStir(); }, wait: 1 },
-  { k: "Étalonnage", t: "On étalonne la sonde à O₂ à l'air (100 % de saturation) avant de la plonger.", why: "cal", cam: "enc", run: doCal, wait: 1 },
-  { k: "Sondes", t: "On place la sonde O₂ puis la sonde CO₂ dans l'enceinte.", why: "probes", cam: "enc", run: async () => { placeProbe("pO2"); await demoWait(0.3); placeProbe("pCO2"); }, wait: 1 },
-  { k: "Couvercle", t: "On ferme le couvercle : la suspension est isolée de l'air.", why: "lid", cam: "enc", run: async () => { if (!ST.lidOn) doLid(); }, wait: 1 },
-  { k: "Acquisition", t: "On démarre l'acquisition et on enregistre une ligne de base d'au moins 30 s : sans glucose, O₂ reste presque stable.", why: "acq", cam: "pc", run: async () => { if (!ST.acq) doAcq(); await demoUntil(() => ST.ts - ST.acqT0 >= 32); }, wait: 0.5 },
-  { k: "Glucose", t: "On remplit la seringue au flacon de glucose et on l'injecte par le passage du couvercle.", why: "inj", cam: "enc", run: () => doInject(), wait: 0.5 },
-  { k: "Respiration", t: "Après l'injection, O₂ diminue et CO₂ augmente : les levures respirent le glucose. On observe la pente pendant 60 s.", why: "slope", cam: "pc", run: () => demoUntil(() => sinceInj() >= 65), wait: 0.5 },
-  { k: "Bilan", t: "On arrête l'acquisition et on compare les pentes avant et après l'injection.", why: "slope", cam: "pc", run: async () => { if (ST.acq) doAcq(); evaluate(); }, wait: 0.5 },
+  { k: "Suspension", t: "On verse la suspension de levures dans l'enceinte et on l'agite.", why: "yeast", cam: "enc", run: async () => { doPourYeast(); await demoWait(0.5); if (!ST.stir) doStir(); }, wait: 1 },
+  { k: "Sondes", t: "On place la sonde O₂ et la sonde CO₂, puis on ferme l'enceinte : la suspension est isolée de l'air.", why: "lid", cam: "enc", run: async () => { if (!ST.cal) { doCal(); await demoWait(0.3); } placeProbe("pO2"); await demoWait(0.3); placeProbe("pCO2"); await demoWait(0.3); if (!ST.lidOn) doLid(); }, wait: 1 },
+  { k: "Sans glucose", t: "On démarre l'enregistrement : sans glucose, O₂ baisse très lentement.", why: "acq", cam: "pc", run: async () => { if (!ST.acq) doAcq(); await demoUntil(() => ST.ts - ST.acqT0 >= 32); }, wait: 0.5 },
+  { k: "Glucose", t: "On injecte du glucose dans l'enceinte.", why: "inj", cam: "enc", run: () => doInject(), wait: 0.5 },
+  { k: "Respiration", t: "Avec O₂ : O₂ diminue vite et CO₂ augmente, les levures respirent (glucose + O₂ → CO₂ + H₂O).", why: "slope", cam: "pc", run: () => demoUntil(() => sinceInj() >= 65), wait: 0.5 },
+  { k: "Fermentation", t: "O₂ épuisé : le CO₂ continue d'augmenter et de l'éthanol apparaît, les levures fermentent (glucose → éthanol + CO₂).", why: "anaer", cam: "pc", run: async () => { await demoUntil(() => ST.anaer && ST.eth >= 0.05); log("info", "Éthanol produit dans l'enceinte : " + fmt(ST.eth, 2) + " g/L (fermentation alcoolique).", "anaer"); }, wait: 0.5 },
+  { k: "Bilan", t: "Avec O₂, respiration ; sans O₂, fermentation alcoolique, qui produit de l'éthanol.", why: "anaer", cam: "pc", run: async () => { if (ST.acq) doAcq(); evaluate(); }, wait: 0.5 },
 ];
 init3d(); resetState(); stepButtons(); cadrages();
 /*legendes-levures*/ // légendes : enceinte et sondes ; le résultat (pentes avant / après le glucose) une fois l'expérience finie
@@ -994,7 +992,7 @@ LEGS.enc = [
   { at: at3("pO2", 0.05), t: "Sonde à dioxygène (O₂)", m: "concentration en O₂ dissous", c: "#1f56c9", on: () => ST.o2In },
   { at: at3("pCO2", 0.05), t: "Sonde à dioxyde de carbone (CO₂)", m: "concentration en CO₂ dissous", c: "#c8302b", on: () => ST.co2In },
 ];
-LEGS.pc = [{ fin: true, at: at3("pc", 0.12), t: "Résultat", m: () => ST.slopes ? "consommation d'O₂ : " + fmt(Math.abs(ST.slopes.a), 2) + " mg/L/min avant le glucose, " + fmt(Math.abs(ST.slopes.b), 2) + " après (×" + fmt(ST.slopes.r, 1) + ")" : "il faut une acquisition avec injection de glucose", c: "#1f7a4d" }];
+LEGS.pc = [{ fin: true, at: at3("pc", 0.12), t: "Résultat", m: () => ST.slopes ? "consommation d'O₂ : " + fmt(Math.abs(ST.slopes.a), 2) + " mg/L/min avant le glucose, " + fmt(Math.abs(ST.slopes.b), 2) + " après" + (ST.anaer ? " ; sans O₂ : fermentation" : "") : "il faut une acquisition avec injection de glucose", c: "#1f7a4d" }];
 Object.assign(RESVIEW, { enc: "pc", lid: "pc", pO2: "pc", pCO2: "pc", iface: "pc", pc: "pc", yeast: "pc", glu: "pc", syr: "pc", agit: "pc" });
 window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, doAcq, doInject, slopes };
 /* pas de mains gantées (demande de l'enseignant, nov. 2026) */

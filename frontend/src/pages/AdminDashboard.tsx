@@ -25,6 +25,7 @@ import Admin2BacPCF, { LIEN_TCF } from '../components/admin/Admin2BacPCF';
 import AdminClasses from '../components/admin/AdminClasses';
 import AdminRetention from '../components/admin/AdminRetention';
 import AdminParents from '../components/admin/AdminParents';
+import { ANNEE_SCOLAIRE, deCetteAnnee } from '../config/bac';
 
 // ─── Types ───────────────────────────────────────────────────
 interface DashboardStats {
@@ -1590,6 +1591,9 @@ function RegistrationRequestsTab() {
   const [items, setItems]         = useState<RegistrationRequest[]>([]);
   const [loading, setLoading]     = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  // Par défaut, seulement les demandes de la promotion en cours : celles d'avant le 1er juillet sont de l'an dernier.
+  const [annee, setAnnee] = useState<'courante' | 'ancienne' | 'toutes'>('courante');
+  const [toutes, setToutes] = useState<RegistrationRequest[]>([]);
   const [search, setSearch]       = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo]   = useState('');
@@ -1604,11 +1608,17 @@ function RegistrationRequestsTab() {
     setLoading(true);
     try {
       const res = await listRegistrationRequests(statusFilter || undefined);
-      setItems(res.data.requests || []);
+      setToutes(res.data.requests || []);
       setSelected(new Set());
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   }, [statusFilter]);
+
+  useEffect(() => {
+    setItems(toutes.filter(r => annee === 'toutes' || deCetteAnnee(r.created_at) === (annee === 'courante')));
+    setSelected(new Set());
+  }, [toutes, annee]);
+  const nbCetteAnnee = useMemo(() => toutes.filter(r => deCetteAnnee(r.created_at)).length, [toutes]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -1771,6 +1781,18 @@ function RegistrationRequestsTab() {
           <Inbox className="w-5 h-5 text-indigo-600" /> Demandes d'inscription
           <span className="text-sm text-gray-400 font-normal">({filtered.length}/{items.length})</span>
         </h3>
+        <div className="inline-flex overflow-hidden rounded-lg border border-gray-200 text-xs">
+          {([
+            ['courante', `Cette année ${ANNEE_SCOLAIRE} (${nbCetteAnnee})`],
+            ['ancienne', `L'an dernier (${toutes.length - nbCetteAnnee})`],
+            ['toutes', 'Toutes'],
+          ] as const).map(([cle, libelle]) => (
+            <button key={cle} type="button" onClick={() => setAnnee(cle)}
+              className={`px-3 py-1.5 font-semibold ${annee === cle ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}>
+              {libelle}
+            </button>
+          ))}
+        </div>
         <div className="flex-1" />
         {['', 'pending', 'contacted', 'paid', 'activated', 'rejected'].map(s => (
           <button key={s || 'all'} onClick={() => setStatusFilter(s)}

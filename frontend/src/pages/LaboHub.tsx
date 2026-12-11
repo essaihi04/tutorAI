@@ -13,6 +13,7 @@ import { ArrowLeft, FlaskConical, PlayCircle, Volume2 } from 'lucide-react';
 import MoalimShell from '../components/MoalimShell';
 import StudentNavigation from '../components/StudentNavigation';
 import MobileBottomNav from '../components/MobileBottomNav';
+import EvaluationDeLaManip, { envoyerALaManip, useMessagesDuLabo, type EvaluationLabo } from '../components/course/EvaluationDeLaManip';
 
 type Matiere = 'physique' | 'chimie' | 'svt';
 interface Manip { fichier: string; titre: string; groupe: string; matiere: Matiere; niveau: string; demo: boolean; voix: boolean; audio: number }
@@ -47,11 +48,14 @@ export default function LaboHub() {
   const ouvrir = (m: Manip) => { history.pushState({ laboManip: m.fichier }, '', location.href); historique.current = true; setOuverte(m); };
   const fermer = () => { if (historique.current) history.back(); else setOuverte(null); };
   useEffect(() => {
-    const surRetour = () => { historique.current = false; setOuverte(null); };
-    const surMessage = (e: MessageEvent) => { if (e.origin === location.origin && e.data && e.data.labo === 'fermer') fermer(); };
-    addEventListener('popstate', surRetour); addEventListener('message', surMessage);
-    return () => { removeEventListener('popstate', surRetour); removeEventListener('message', surMessage); };
+    const surRetour = () => { historique.current = false; setOuverte(null); setEvaluation(null); };
+    addEventListener('popstate', surRetour);
+    return () => removeEventListener('popstate', surRetour);
   }, []);
+  // la manip envoie son évaluation une fois finie (comme dans les cours), ou demande à revenir à la liste
+  const [evaluation, setEvaluation] = useState<EvaluationLabo | null>(null);
+  const cadre = useRef<HTMLIFrameElement | null>(null);
+  useMessagesDuLabo(!!ouverte, cadre, { onFermer: () => fermer(), onEvaluation: setEvaluation });
   useEffect(() => { if (!ouverte) return; const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = o; }; }, [ouverte]);
 
   /** le ou les cours que cette manip sert (câblage du labo) */
@@ -134,12 +138,21 @@ export default function LaboHub() {
       <MobileBottomNav active="labo" />
       {ouverte && (
         <div className="fixed inset-0 z-[100] bg-[#0b111a]" role="dialog" aria-label={ouverte.titre}>
-          <iframe key={ouverte.fichier} src={`/labo/${ouverte.fichier}`} title={ouverte.titre}
+          <iframe ref={cadre} key={ouverte.fichier} src={`/labo/${ouverte.fichier}`} title={ouverte.titre}
             allow="microphone; autoplay; fullscreen" className="h-full w-full border-0" />
           <button onClick={fermer} title="Revenir à la liste des manips"
             className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/85 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur hover:bg-slate-800">
             <ArrowLeft className="h-3.5 w-3.5" /> Manips
           </button>
+          {evaluation && (
+            <div className="absolute inset-0 z-20 flex items-stretch justify-center bg-[#07101f]/92 p-2 backdrop-blur-sm sm:p-3">
+              <div className="h-full w-full max-w-6xl">
+                <EvaluationDeLaManip evaluation={evaluation} onRevenir={() => setEvaluation(null)}
+                  onRefaireDemo={() => { setEvaluation(null); envoyerALaManip(cadre.current, { faire: 'demo' }); }}
+                  libelleSortie="Toutes les manips" onSortir={() => { setEvaluation(null); fermer(); }} />
+              </div>
+            </div>
+          )}
         </div>)}
     </MoalimShell>
   );
