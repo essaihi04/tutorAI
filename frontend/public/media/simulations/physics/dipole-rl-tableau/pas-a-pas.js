@@ -77,15 +77,6 @@
       Peint.sphere(ctx, px, py, 4.4, ['#fff1c9', '#cfa046', '#5e4210']);
       ctx.restore();
     },
-    becher(ctx, x, y, w, h, teinte, niveau = .62) {
-      ctx.save();
-      const yl = y + h * (1 - niveau);
-      const g = ctx.createLinearGradient(0, yl, 0, y + h); g.addColorStop(0, teinte[0]); g.addColorStop(1, teinte[1]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + 3, yl); ctx.lineTo(x + w - 3, yl); ctx.lineTo(x + w - 3, y + h - 6); ctx.quadraticCurveTo(x + w - 3, y + h - 2, x + w - 8, y + h - 2); ctx.lineTo(x + 8, y + h - 2); ctx.quadraticCurveTo(x + 3, y + h - 2, x + 3, y + h - 6); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(220,235,245,.85)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x, y + h - 6); ctx.quadraticCurveTo(x, y + h, x + 6, y + h); ctx.lineTo(x + w - 6, y + h); ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - 6); ctx.lineTo(x + w, y + 4); ctx.lineTo(x + w + 4, y); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 6, y + 10, 5, h - 22);
-      ctx.restore();
-    },
   };
 
   function PasAPas({ id, titre, sujets }) {

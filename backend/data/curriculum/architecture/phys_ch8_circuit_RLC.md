@@ -359,3 +359,33 @@ maintenant : `fiche` 1,01, blocs 1,1 à 1,8, `fin` 1,95 (la fiche entière, sa d
 Mesuré dans Chromium (568 × 300, 724 × 350, 1024 × 560, 1280 × 640, 1596 × 700), chaque bloc, `fin`, `set_parameters`,
 page 2 : aucun texte sous 15 px, aucun chevauchement, rien hors du cadre, les 11 blocs éclairés ; pointage et formules :
 rien de nouveau.
+
+## Décembre 2026 — « Plus de réalisme »
+
+Ce qui change, et pourquoi (le cours montrait surtout des schémas à la craie ; l'élève doit voir le VRAI montage
+fonctionner, et ne jamais entendre une voix de plus d'environ 1 000 caractères) :
+
+- **Accroche** (`lc_o0_accroche`, nouvelle, entre `lc_ouverture_cours` et `lc_o1_carte`, compétence de la carte) :
+  page `circuit-rlc-tableau/accroche.html`. Une balançoire (`Lexique.reel.balancoire`) lâchée va et vient : même durée
+  à chaque aller-retour, de moins en moins haut, elle s'arrête ; poussée un peu à chaque passage, elle continue. Puis le
+  vrai circuit (condensateur chargé relié à une bobine, kit `instruments-reels`) et l'oscilloscope dont la trace va et
+  vient de moins en moins ; une phrase sur le poste radio (`Lexique.reel.radio`), sans résonance. Ni formule ni question
+  d'évaluation : la voix laisse en suspens « qu'est-ce qui va et vient ? pourquoi ça s'éteint ? comment le faire durer ? ».
+- **Montages réels** (`circuit-rlc-tableau/banc.js`, composé uniquement d'objets du kit `window.Lexique.reel` et de la
+  boîte G `Lexique.physique.boiteG`) : générateur, inverseur K à deux positions, condensateur, résistor, bobine, câbles
+  de borne à borne, courant visible qui change de sens à chaque demi-période, oscilloscope du kit dont la trace se
+  dessine avec son spot. Posé dans `circuit-lc.html` (vues `bascule` et `echange`), `observer.html`, `equation.html`,
+  `solution.html` (banc réduit à gauche du graphe, le courant suit i(t) au même instant), `energie.html` (le résistor
+  chauffe), `entretien.html` (la boîte G arrive à la place d'un câble). L'oscilloscope du kit remplace l'oscilloscope
+  local dans `oscillogramme.html` et `regimes.html`. Moments, repères, commandes et paramètres d'URL inchangés.
+- **Voix trop longues** : énoncés lus seulement pour leur partie (contexte et question : `lc_n2_enonce`, `lc_r4_enonce`,
+  `lc_r4_enonce_p2`, `lc_r4_enonce_p3`, `lc_p4_enonce`, `lc_n1_enonce`, `lc_np_enonce`) ; reformulations retirées sans
+  perdre d'étape (`lc_e8_T0`, `lc_l2_voisine`, `lc_en3_echange`, `lc_en4_somme`, `lc_bl_fiche`, `lc_l1_mesure`,
+  `lc_a4_perdue` dans la copie) ; diapositives scindées, la seconde moitié rouvre la même scène avec `&depart=` :
+  `lc_c1_depart` → `lc_c1_depart_b`, `lc_c5_courant` → `lc_c5_courant_b`, `lc_n2_2025N` → `lc_n2_2025N_b`,
+  `lc_n1_2020N` → `lc_n1_2020N_b` → `lc_n1_2020N_c`.
+- **Nationaux : l'élève trouve avant que ce soit écrit** : `lc_r4_national`, `lc_p4_national`, `lc_n2_2025N`,
+  `lc_l1_mesure` ne disent plus le résultat avant la question ; les moments qui l'écrivent passent dans
+  `concentration.apres_reponse` ; le national 2022 N joué pas à pas (`lc_np1` à `lc_np9`) écrit sa correction
+  (`correction`) après la réponse.
+- Textes dits changés : leur `audio` est retiré, les pistes sont dans `phys_ch8_circuit_RLC_voix.json` (passe 3).

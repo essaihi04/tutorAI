@@ -90,16 +90,17 @@ function scene1(c, a) {
   const ctx = c.ctx, t = S.t, f = charge1(t), pret = t >= T.pret0 || t < T.photo0;
   let ap = null;
   c.direct(() => {
-    ap = R.appareilPhoto(ctx, 70, 120, 330, { flash: flash1(t), pret: pret ? 1 : f, a });
-    jauge(ctx, 520, 110, 40, 210, f, a);
+    // le halo du flash déborde : il ne compte pas dans la boîte de la caméra (sinon le dessin rapetisse au premier éclair)
+    ap = sansReleve(c, () => R.appareilPhoto(ctx, 40, 116, 380, { flash: flash1(t), pret: pret ? 1 : f, a }));
+    jauge(ctx, 600, 110, 40, 210, f, a);
   });
   if (a < .05) return;
   c.repere('appareil', ...ap.boite, 'l’appareil photo et son flash');
   c.repere('voyant', ap.voyant[0] - 14, ap.voyant[1] - 14, 28, 28, `le voyant du flash : ${pret ? 'vert, le flash est prêt' : 'orange, le flash se recharge'}`);
-  c.repere('jauge', 510, 104, 64, 222, 'la jauge : la charge du flash');
-  c.texte('la charge du flash', 540, 96, { couleur: 'rouge', taille: 17, align: 'center' });
-  apres(c, T.photo0 + .1, () => c.texte(pret ? 'voyant vert : prêt' : 'voyant orange : pas prêt', 540, 352, { couleur: pret ? 'vert' : 'orange', taille: 18, align: 'center' }));
-  if (!TEL(c)) apres(c, T.recharge0 + .8, () => c.texte('vite, puis de plus en plus lentement', 540, 380, { couleur: 'blanc', taille: 16, align: 'center' }));
+  c.repere('jauge', 590, 104, 64, 222, 'la jauge : la charge du flash');
+  c.texte('la charge du flash', 620, 96, { couleur: 'rouge', taille: 17, align: 'center' });
+  apres(c, T.photo0 + .1, () => c.texte(pret ? 'voyant vert : prêt' : 'voyant orange : pas prêt', 620, 352, { couleur: pret ? 'vert' : 'orange', taille: 18, align: 'center' }));
+  if (!TEL(c)) apres(c, T.recharge0 + .8, () => c.texte('vite, puis de plus en plus lentement', 620, 380, { couleur: 'blanc', taille: 16, align: 'center' }));
 }
 
 function scene2(c, a) {
@@ -131,7 +132,7 @@ function scene2(c, a) {
     R.lampe(ctx, 690, 236, eclat);
     if (iCharge > .02) for (const p of [haut, milieu, [[382, 117], [382, 334], [412, 334], [412, 316]], bas]) R.courant(ctx, p, S.horloge, { i: iCharge });
     if (iVide > .02) for (const p of [[[412, 316], [412, 334], [382, 334], [382, 117], A], versK, lampeAller, lampeRetour]) R.courant(ctx, p, S.horloge, { i: iVide, vitesse: 220 });
-    if (eclat > .02) R.eclair(ctx, L.verre[0], L.verre[1], 90, eclat);
+    if (eclat > .02) sansReleve(c, () => R.eclair(ctx, L.verre[0], L.verre[1], 90, eclat));
     ctx.restore();
     g = { r, k, L, cd };
   });
@@ -153,6 +154,8 @@ function scene2(c, a) {
 /* Téléphone en paysage (cadre peu haut, décembre 2026) : les phrases se taisent (la voix les dit), les étiquettes
  * restent ; la caméra de commun.js agrandit l’image finale pour qu’elle remplisse la scène (texte ≥ 15 px à l’écran). */
 const TEL = c => c.H > 1 && c.H < 420;
+/** Dessin hors de la boîte de la caméra (halos, éclairs) : le relevé de commun.js est suspendu le temps de fn. */
+function sansReleve(c, fn) { const k = c._tmFixe; c._tmFixe = 0; try { return fn(); } finally { c._tmFixe = k; } }
 function dessiner(c) {
   scene.cadre(13);
   const o = ouvre(S.t);
