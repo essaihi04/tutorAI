@@ -29,13 +29,14 @@ async def etat():
 
 
 @router.post("/reveil", dependencies=[Depends(get_current_student)])
-async def reveil():
+async def reveil(seance: bool = False):
     """L'élève est sur le site (accueil, cours, tuteur) : on allume la voix
     AVANT qu'il ouvre une séance. Le démarrage à froid (~2 min 20) se passe
     pendant qu'il choisit son cours au lieu de se faire attendre à la première
     question. Un kernel déjà prêt est seulement gardé éveillé ; s'il ne sert
     pas, il s'éteint seul après la veille (5 min). Ne compte pas comme parole."""
-    pilote.besoin_de_voix("page")
+    # `seance` : l'élève entre dans le mode libre, il va parler — ce réveil n'est pas limité comme celui d'une page.
+    pilote.besoin_de_voix("ouverture de séance" if seance else "page")
     cible = pilote.cible()
     if cible:
         asyncio.get_running_loop().create_task(_garder(*cible))
