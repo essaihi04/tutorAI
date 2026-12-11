@@ -33,6 +33,10 @@ import { SUJET_TCF, VOIX_TCF } from './tcf/sujet';
 import { REVOIR_TCF } from './tcf/revoir';
 import { activerPhotoTelephone, PageTelephone } from '../components/course/photoTelephone';
 import { configurerSuivi, eleveEnregistre, garderEleve, maReprise, suivre, useTempsPasse, type Eleve, type Reprise } from './tronc-commun/suivi';
+import { reserverAuPremium } from '../services/premium';
+
+// (11/12/2026) Lien public : ni micro ni voix des réponses de l'IA (version Premium, étiquette dorée ; le serveur refuse aussi).
+reserverAuPremium();
 
 const API_TCF = '/api/v1/public/tcf';
 configurerSuivi({ api: API_TCF, cle: 'moalim:tcf:eleve' });

@@ -98,14 +98,10 @@ def _ce_cours(deck_id: str | None) -> None:
 
 @router.post("/eveil")
 async def eveil(request: Request, x_visiteur: str | None = Header(default=None)):
-    """La page vient de s'ouvrir (ou l'élève y travaille encore) : la voix Kaggle s'allume ou reste éveillée."""
+    """(11/12/2026) Plus rien : un lien public n'a ni micro ni voix de l'IA (version Premium), il n'allume donc jamais la
+    carte louée. La route reste pour les pages déjà ouvertes, qui l'appellent toutes les 4 minutes."""
     _autoriser("eveil", _visiteur(x_visiteur), request)
-    from app.services.kaggle_tts import _garder, pilote
-    pilote.besoin_de_voix("page")
-    cible = pilote.cible()
-    if cible:
-        asyncio.get_running_loop().create_task(_garder(*cible))
-    return {"etat": pilote.etat}
+    return {"etat": "premium"}
 
 
 class Voix(BaseModel):
@@ -113,9 +109,16 @@ class Voix(BaseModel):
     language: str = "mixed"
 
 
+# (11/12/2026, demande de l'utilisateur) Dans les cours ouverts par lien public, le micro et la voix des réponses de
+# l'IA sont réservés à la version Premium : la page affiche une étiquette dorée, et le serveur refuse ces deux routes
+# (aucun réveil de la carte louée pour un visiteur anonyme). Les pistes enregistrées du cours restent servies.
+PREMIUM = "Réservé à la version Premium."
+
+
 @router.post("/voix")
 async def voix(body: Voix, request: Request, x_visiteur: str | None = Header(default=None)):
-    """Ce que le professeur répond, dit par notre voix (Kaggle) ; 503 si elle n'est pas encore prête (l'écrit reste)."""
+    """Voix des réponses de l'IA : réservée à la version Premium dans les liens publics (402, l'écrit reste)."""
+    raise HTTPException(402, PREMIUM)
     _autoriser("voix", _visiteur(x_visiteur), request)
     from app.services.tts_service import synthesize
     r = await synthesize(body.text, body.language if body.language in ("fr", "ar", "mixed") else "mixed")
@@ -127,8 +130,10 @@ async def voix(body: Voix, request: Request, x_visiteur: str | None = Header(def
 
 @router.post("/question-eleve")
 async def question_eleve(body: cp.QuestionEleveRequest, request: Request, x_visiteur: str | None = Header(default=None)):
-    if body.audio_b64 and len(body.audio_b64) > 3_000_000:
-        raise HTTPException(413, "Enregistrement trop long : une minute au plus.")
+    # (11/12/2026) Lien public : une question dite au micro passerait par la reconnaissance vocale de la carte louée ;
+    # le micro est réservé à la version Premium. La question écrite reçoit une réponse écrite, sans aucune voix.
+    if body.audio_b64:
+        raise HTTPException(402, PREMIUM)
     if body.image_b64 and len(body.image_b64) > 6_000_000:
         raise HTTPException(413, "Image trop lourde.")
     _ce_cours(body.deck_id)
@@ -144,7 +149,8 @@ async def question_eleve_explication(body: cp.ExplicationRequest, request: Reque
 
 @router.post("/transcrire")
 async def transcrire(body: cp.TranscrireRequest, request: Request, x_visiteur: str | None = Header(default=None)):
-    """Ce que l'élève vient de dire au micro, transcrit par MoulSot v4 : il le voit dans le champ avant d'envoyer."""
+    """Micro : réservé à la version Premium dans les liens publics (402)."""
+    raise HTTPException(402, PREMIUM)
     if len(body.audio_b64) > 3_000_000:
         raise HTTPException(413, "Enregistrement trop long : une minute au plus.")
     return await cp.transcrire(body, _autoriser("micro", _visiteur(x_visiteur), request))

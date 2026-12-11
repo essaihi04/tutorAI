@@ -19,6 +19,10 @@ import '../index.css';
 import '../services/audioUnlock';
 import TITRES_COURS from 'virtual:titres-cours';
 import type { CourseDeck } from '../components/course/types';
+import { reserverAuPremium } from '../services/premium';
+
+// (11/12/2026) Lien public : ni micro ni voix des réponses de l'IA (version Premium, étiquette dorée ; le serveur refuse aussi).
+reserverAuPremium();
 
 // Le lecteur (le gros du code) arrive à part, en même temps que le cours : la page s'affiche tout de suite.
 // Connexion faible : un deuxième essai après 1,5 s avant d'abandonner.
