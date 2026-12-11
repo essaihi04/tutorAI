@@ -215,3 +215,28 @@ séance 7 : `ci_s6_b1` (les quatre questions de 2021 N), puis `ci_s4_b3` (piège
   `pression.html`, `suivi.html`, `vitesse.html` (antérieures ; rien dans `national.html` ni `figures.html`).
 - Texte à 15 px en téléphone paysage : `national.html` relève le plancher que le kit abaisse sur un petit tableau
   (× 0,75 sous 900 × 400 px) ; les pages existantes gardent leur rendu.
+
+## Plus de réalisme (11-12 décembre 2026)
+
+Reprise de la session cloud arrêtée le 11 décembre (les pages étaient réécrites, le cours n'était pas encore branché).
+
+- **Pages** (`chimie/cinetique-tableau/`) : kit `shared/lexique/lexique-labo-reel.js` (`LaboReel` : chronomètre, étiquette,
+  afficheur, éprouvette à gaz, cuve, effervescence, envol des mesures ; fiche `docs/lexique-visuel/labo-reel.md`),
+  accroche de la vie réelle (`accroche.html`), manipulations qui remplissent le cadre et mesures qui volent vers le
+  tableau ou la courbe dans `prerequis`, `avancement`, `limitant`, `suivi`, `courbe`, `conductimetrie`, `pression`,
+  `vitesse`, `temperature`, `demi-reaction`, `national`, `figures`. Moments, repères et vues d'avant gardés.
+- **Cours servi** (`phys_ch10_cinetique.json`) : 73 diapositives touchées (pointage, cartes, légendes) ; 12 nouvelles
+  (`ci_o0_accroche`, `ci_g5a_expression`, `ci_g5b_sigma_f`, `ci_p4_sigma`, `ci_p6_demi`, `ci_n1_xmax`, `ci_n1_demi`,
+  `ci_n2_vrai`, `ci_n4_compo`, `ci_n7_donnees`, `ci_n7_lecture`, `ci_n8_eau`) ; 15 textes dits changés (scission ou
+  raccourci : `ci_g5_droite`, `ci_g5b_rapport`, `ci_p4_2016R`, `ci_p6_2024N`, `ci_v6b_espece`, `ci_v6_epuisement`,
+  `ci_n1_aspirine`, `ci_n2_diminue`, `ci_n3_deux`, `ci_n4_reactif`, `ci_n7_conductance`, `ci_n8_trempe`, `ci_n6b_demi`,
+  `ci_r2_unites`, `ci_bl_fiche`). **27 diapositives sont sans voix** : à générer avant de servir cette version.
+- **Copie en attente** : non modifiée (autres mots) ; elle utilise les mêmes pages, dont les moments et repères sont gardés.
+
+### Reste à faire
+- Les énoncés du national dépassent encore 900 caractères (`ci_p4_enonce`, `ci_p6_enonce`, `ci_n1_enonce` à `ci_n8_enonce`,
+  `ci_n6_enonce`) : leur version raccourcie (fichier de travail de la session cloud) n'a pas été sauvegardée ; à réécrire.
+  `ci_n5_trois` (938 caractères) : voix refaite le 10 décembre, laissée telle quelle.
+- Voix des 27 diapositives sans `audio`, puis écoute.
+- `verifier_pointage.py` : 0 défaut ; `verifier_parcours.py` : rien ; contrôle à l'écran à 724×350 des 72 scènes du cours
+  (aucune erreur ; le kit signale du texte recalé dans 7 vues, sans coupure visible).

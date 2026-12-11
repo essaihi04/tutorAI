@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="cin.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Suivi par conductimétrie à la craie : bécher, cellule et conductimètre peints, ions, formule de la conductivité, réaction d’un ester avec les ions hydroxyde, droite σ en fonction de x, calcul de x à partir de σ lue"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Suivi par conductimétrie : bécher étiqueté sur agitateur, cellule plongée, conductimètre dont l’afficheur défile, chronomètre, ions à la loupe, tableau d’avancement de l’exemple B, courbe σ(t) et droite σ en fonction de x tracées par les lectures, calcul de x à partir de σ lue"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -11,14 +11,19 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
- * Suivi par conductimétrie (cours « Suivi temporel d’une transformation, vitesse de réaction », 2e Bac PC BIOF, novembre 2026).
+ * Suivi par conductimétrie (cours « Suivi temporel d’une transformation, vitesse de réaction », 2e Bac PC BIOF).
  * Contrat : outils/cours/notes/cours/cinetique_contrat_simulations.md § 4.
- * Vues (?vue=) : cellule (défaut) | ions | formule | saponification | droite | calcul.
+ * Vues (?vue=) : cellule (défaut) | ions | formule | saponification | tableau | expression | droite | calcul.
  * Exemple B : x(t) = 1,0·t/(t + 10) mmol ; σ = σ₀ − (σ₀ − σ_f)·x/x_max, σ₀ = 0,249 S/m, σ_f = 0,091 S/m.
+ * 11 décembre 2026 (« plus de réalisme ») : la vraie manipulation d’abord, en grand (bécher étiqueté, cellule plongée,
+ * afficheur qui défile, chronomètre réaliste) ; chaque valeur lue vole vers son point (LaboReel.envol) ; la craie écrit
+ * ensuite, à côté, au mot. Vues ajoutées : tableau (ci_g4b_tableau), expression (ci_g5a_expression). Tous les anciens
+ * moments et repères restent.
  * Poignée : la date t de la vue calcul → set_parameters { t_min } de 1 à 40 min (défaut 10).
  */
 /* ── Formules chimiques à la craie : indices ₂ et charges ⁺ ⁻ ²⁻ rendus (sans modifier exposants.js ni le kit) ──────────
@@ -35,11 +40,29 @@
     if (i < s.length) out.push(...segAvant(s.slice(i)));
     return out;
   };
-  P.texte = function (s, x, y, o) { return texteAvant.call(this, chim(s), x, y, o); };
+  P.texte = function (s, x, y, o) { return texteAvant.call(this, String(s).includes('⟦') ? s : chim(s), x, y, o); };
   window.chim = chim;
 })();
+/* « σ_f », « σ_{0} » : la lettre σ n’est pas dans la liste des lettres à indice du kit ; on écrit alors l’indice nous-mêmes. */
+(function () {
+  const T = window.Tableau, P = T.Craie.prototype, avant = P.texte;
+  P.texte = function (s, x, y, o = {}) {
+    if (String(s).includes('⟦')) return avant.call(this, s, x, y, o);
+    s = window.chim(String(s)).replace(/σ_([A-Za-z0-9]+)/g, 'σ_{$1}');
+    if (/σ_\{/.test(s) && !/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) {
+      let taille = o.taille ?? 18; this.ctx.font = `${o.gras ? '700 ' : ''}${taille}px ${T.POLICE}`;
+      this._verifierCadre(s.replace(/[_^{}]/g, ''), x, y, taille, o.align);
+      if (this.echelle && this.tailleMin) taille = Math.max(taille, this.tailleMin / this.echelle);
+      return this._texteIndices(s, x, y, o, taille);
+    }
+    return avant.call(this, s, x, y, o);
+  };
+})();
 
-/* ── Moteur du déroulé (copie de physics/circuit-rlc-tableau/circuit-lc.html, + M.evs) ─────────────────────────────────── */
+/* ── Moteur du déroulé (copie de physics/circuit-rlc-tableau/circuit-lc.html, + M.evs) ─────────────────────────────────
+ * 11 décembre 2026 (« plus de réalisme ; rien n’est affiché avant que la voix le dise ») : `reset` et l’ouverture de la
+ * page ne jouent plus toute la scène, seulement JUSQU’AU PREMIER MOMENT ; chaque `play_until` de la voix avance ensuite
+ * d’un moment. Le bouton de la page (« Lancer ») et `start` jouent toujours tout. */
 const { fr, bulle, protocole } = window.Tableau;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -69,6 +92,8 @@ function Moteur(o) {
     p(nom) { const e = ev(nom); if (!e) return 0; return e.anim > 0 ? clamp((S.t - e.debut) / e.anim, 0, 1) : (S.t >= e.debut - 1e-6 ? 1 : 0); },
     commence(nom) { const e = ev(nom); return !!e && S.t > e.debut + 1e-6; },
     vu(nom) { if (nom === 'fin') return S.t >= TL.M.fin - 1e-6; const e = ev(nom); return !!e && S.t >= e.fin - 1e-6; },
+    /** Instant (s de la scène) où l’étape `nom` en est à la fraction f de son animation. */
+    instant(nom, f = 0) { const e = ev(nom); return e ? e.debut + e.anim * f : Infinity; },
     etape(c, nom, fn) {
       const e = ev(nom); if (!e) return;
       const t = c.t, cur = c.cur, comp = c.complet, w0 = e.ecrit;
@@ -81,23 +106,21 @@ function Moteur(o) {
   const cadreBase = scene.cadre;
   scene.cadre = function (g) { const k = cadreBase.call(scene, g); if (Number.isFinite(k.t)) k.t *= ECRITURE; return k; };
   M.scene = scene; M.craie = scene.craie;
-  const local = scene.local;   // tableau large : la figure est agrandie, les poignées suivent
-  scene.local = (x, y) => { const [a, b] = local(x, y); return [(a - LARGE.dx) / LARGE.k, (b - LARGE.dy) / LARGE.k]; };
   function calculer() {
     construire();
     const t = S.t, r = S.running; S.t = 1e6; S.running = false; S.mesure = true;
-    for (const k of Object.keys(HOLD)) delete HOLD[k];   // une étape dessinée en plusieurs morceaux garde le plus long (max ci-dessus)
+    for (const k of Object.keys(HOLD)) delete HOLD[k];
     try { o.dessiner(scene.craie, M); } finally { S.t = t; S.running = r; S.mesure = false; }
     construire(); scene.sale = true;
   }
-  const sansSouligne = s => String(s).replace(/([A-Za-zΔτθ])_\{?([A-Za-z0-9]+)\}?/g, (m, a, i) => a + (/^\d+$/.test(i) ? [...i].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('') : i));
+  const sansSouligne = s => String(s).replace(/([A-Za-zΔτθσ])_\{?([A-Za-z0-9]+)\}?/g, (m, a, i) => a + (/^\d+$/.test(i) ? [...i].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('') : i)).replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, '($1)/($2)');
   const dire = (texte, kind = '') => { texte = sansSouligne(texte); S.dit = texte; bulle($('feedback'), texte, kind); };
   const etiquette = () => { $('run').textContent = S.running ? 'Pause' : S.pause ? 'Reprendre' : S.fait ? 'Rejouer' : 'Lancer'; };
   let pont = null;
   const emettre = () => pont && pont.emettre();
   const noter = (a, d) => pont && pont.noter(a, d);
   scene.avancer = dt => {
-    if (!S.running) return !!(o.anime && o.anime());
+    if (!S.running) return !!(o.anime && o.anime(M));
     const avant = S.t; S.t += dt;
     for (const e of TL.ev) if (avant < e.debut && S.t >= e.debut && e.bulle) dire(e.bulle());
     if (S.jusqua != null && S.t >= S.jusqua) {
@@ -112,6 +135,8 @@ function Moteur(o) {
   };
   function finir() { S.running = false; S.fait = true; S.pause = false; S.jusqua = null; etiquette(); dire(o.messageFin(M), 'good'); noter('measurement', o.params(M)); emettre(); }
   function start() { o.reprise && o.reprise(); S.t = 0; S.jusqua = null; S.motif = ''; S.running = true; S.pause = false; S.fait = false; etiquette(); dire(o.depart(M)); noter('start', o.params(M)); emettre(); }
+  /** Ouverture et « reset » : on joue seulement le premier moment ; la voix appelle les suivants (play_until). */
+  function demarrer() { start(); const e0 = TL.ev[0]; if (e0) { S.jusqua = TL.M[e0.nom]; S.motif = o.motifs[e0.nom] || e0.nom; } }
   function pause() { if (!S.running) return; S.running = false; S.pause = true; S.jusqua = null; etiquette(); dire('Arrêt sur image.'); noter('pause', { time_s: +S.t.toFixed(2) }); emettre(); }
   function resume() { if (S.running) return; o.reprise && o.reprise(); if (!S.pause) return start(); S.running = true; S.pause = false; etiquette(); dire('Ça repart…'); noter('resume'); emettre(); }
   function setTime(p) {
@@ -138,154 +163,47 @@ function Moteur(o) {
     else if (r.change && !r.garder) start();
     else { scene.sale = true; emettre(); }
   }
-  Object.assign(M, { noter, calculer, dire, start, pause, resume, setTime, playUntil, setParameters, emettre, etiquette });
+  Object.assign(M, { noter, calculer, dire, start, demarrer, pause, resume, setTime, playUntil, setParameters, emettre, etiquette });
   $('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
   window.Tableau.explication(o.explications);
   const commandes = ['start', 'reset', 'pause', 'resume', 'set_time', 'set_parameters', 'play_until'];
   M.lancer = () => {
     calculer();
     const listeMoments = o.vues.map(v => `${o.vues.length > 1 ? v + ' : ' : ''}${o.etapes(v).map(e => e.nom).concat('fin').join(' | ')}`).join(' ; ');
-    const config = { id: o.id, version: '1.0', title: o.titre, variants: o.vues.length > 1 ? o.vues.map(id => ({ id, label: o.titres[id] })) : [], commands: commandes,
+    const config = { id: o.id, version: '2.0', title: o.titre, variants: o.vues.length > 1 ? o.vues.map(id => ({ id, label: o.titres[id] })) : [], commands: commandes,
       command_schema: { set_parameters: o.schema, set_time: { time_s: '0..fin (arrêt sur cet instant de la scène, en s ; voir moments)' },
-        play_until: { moment: listeMoments, time_s: 'ou un instant en s' } } };
+        play_until: { moment: listeMoments, time_s: 'ou un instant en s' }, reset: { note: 'recommence et joue jusqu’au premier moment (la voix appelle les suivants)' } } };
     pont = protocole({ id: o.id, commandes, config, texte: o.texte,
       etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle',
         ce_qui_se_voit: o.voir(M) + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
         parameters: o.params(M), moments: Object.fromEntries(Object.entries(TL.M).map(([k, v]) => [k, +v.toFixed(2)])) }),
       progression: () => (S.fait ? 1 : 0),
-      executer: (cmd, p) => ({ start, reset: start, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
+      executer: (cmd, p) => ({ start, reset: demarrer, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
     dire(o.depart(M));
-    setTimeout(() => { if (!S.running && S.t === 0 && !S.pause && !S.fait) start(); }, 900);
+    setTimeout(() => { if (!S.running && S.t === 0 && !S.pause && !S.fait) demarrer(); }, 900);
   };
   return M;
 }
-/** Zone d’écriture du bas : le professeur efface les plus vieilles lignes (copie du modèle). */
-/* ── Tableau large (15 novembre 2026, demande de l'utilisateur : « mieux exploiter tout le tableau, grands calibres de
- * texte, simulations agrandies » ; « le texte du bas mieux à gauche de l'écran, le diagramme plus étendu ») ─────────────
- * Quand le tableau est large (scene.L ≥ 1000 : écran d'ordinateur portable), la figure (tout le dessin sauf les phrases
- * écrites en bas) est agrandie d'un facteur k et posée à droite sur toute la hauteur ; les phrases écrites au fil du
- * déroulé passent dans une colonne à gauche, coupées à la ligne et plus grosses. Les repères pointés par le professeur
- * suivent tout seuls (ils sont pris dans la transformation du dessin), les poignées aussi (scene.local).
- * Sinon (grand écran, scene.L < 1000) : la disposition d'origine 760 × 420, centrée. */
-const LARGE = { actif: false, k: 1, dx: 0, dy: 0, base: null, echelle: 1, gauche: 0, taille: 20, ys: [] };
-const HAUT_FIGURE = 340;                            // bas de la figure tant que sa boîte n'est pas relevée
-const BOITES = {};   // par vue : la boîte de l'encre de la figure (sans les phrases écrites), relevée pendant la passe de mesure du moteur
-let RELEVE = null;
-/** Pendant la passe de mesure du moteur (image finale) : relève l'encre de la figure, hors colonne de gauche. */
-function relever(c, M) {
-  if (M.S.mesure && !RELEVE) {
-    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }, f = { trait: c.trait, texte: c.texte, point: c.point, repere: c.repere };
-    const pt = (x, y) => { if (!LARGE.dansGauche && Number.isFinite(x) && Number.isFinite(y)) { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); } };
-    c.trait = function (pts, o) { for (const p of pts || []) pt(p[0], p[1]); return f.trait.call(this, pts, o); };
-    // les objets peints (bécher, appareil…) ne passent pas par la craie : leurs repères donnent leur place
-    c.repere = function (id, x, y, w, h, l) { if (w < 600 && h < 400) { pt(x, y); pt(x + w, y + h); } return f.repere.call(this, id, x, y, w, h, l); };
-    c.point = function (x, y, r = 4, col) { pt(x - r, y - r); pt(x + r, y + r); return f.point.call(this, x, y, r, col); };
-    c.texte = function (s, x, y, o = {}) {
-      const t = o.taille ?? 18; let l = larg(this, String(s), t); if (o.max && l > o.max) l = o.max;
-      const a = o.align === 'center' ? x - l / 2 : o.align === 'right' ? x - l : x; pt(a, y + t * .3); pt(a + l, y - t * .8);
-      return f.texte.call(this, s, x, y, o);
-    };
-    RELEVE = { b, vue: M.S.vue, gauche: false };
-  } else if (!M.S.mesure && RELEVE) {
-    delete c.trait; delete c.texte; delete c.point; delete c.repere;
-    const b = RELEVE.b; b.gauche = RELEVE.gauche; if (b.x1 > b.x0) BOITES[RELEVE.vue] = b;
-    RELEVE = null;
-  }
-}
-/* Deuxième passe (15 novembre 2026, « agrandir les figures elles-mêmes, pas seulement le texte autour ») : sur un tableau
- * large, les tailles sont choisies en PIXELS À L'ÉCRAN (u(px) = px / échelle). La boîte de la figure (haut ET bas relevés)
- * prend toute la hauteur ; la colonne de gauche s'écrit en 20 px à l'écran et ne prend que la largeur que la figure laisse
- * (entre 28 % et 45 % du tableau) ; le titre interne est retiré (le titre de la diapositive le dit déjà) ; aucun texte de la
- * figure sous 17 px à l'écran. Même idée que figures.html (disposer). */
-function agrandir(c, scene, M) {
-  const L = scene.L;
-  relever(c, M);
-  LARGE.actif = L >= 1000;
-  if (typeof AVANT_LARGE === 'function') AVANT_LARGE(L, LARGE.actif);   // la page adapte sa géométrie au tableau large
-  if (!LARGE.actif) {   // grand écran : la figure d'origine, centrée sur la largeur du tableau
-    Object.assign(LARGE, { k: 1, dx: Math.max(0, (L - 760) / 2), dy: 0 }); c.ctx.translate(LARGE.dx, 0);
-    if (c.cadre) c.cadre = { ...c.cadre, w: 760 };
-    return;
-  }
-  const s0 = c.echelle || 1, u = px => px / s0;
-  const b = BOITES[M.S.vue] || { x0: 0, x1: 760, y0: 40, y1: HAUT_FIGURE, gauche: true };
-  const AJ = (typeof AJUSTE_LARGE !== 'undefined' && AJUSTE_LARGE[M.S.vue]) || {};
-  const x0 = b.x0 - 10, x1 = Math.max(b.x1 + 10, x0 + 300), y0 = Math.max(0, (b.y0 ?? 40) - 8), y1 = Math.max(b.y1 + 8, y0 + 160);
-  const HMAX = 420 - 8, kH = HMAX / (y1 - y0), KMAX = AJ.kmax ?? 2;
-  LARGE.taille = u(AJ.px ?? 20);
-  let reserve = 8;
-  if (b.gauche) {
-    const mini = Math.max(u(AJ.colMin ?? 280), L * (AJ.partMin ?? .28)), maxi = L * .45;
-    const kNat = Math.min(kH, KMAX), wNat = (x1 - x0) * kNat;
-    reserve = Math.min(maxi, Math.max(mini, L - wNat - u(16)));
-  }
-  const k = Math.min(kH, (L - reserve - u(8)) / (x1 - x0), KMAX);
-  const hFig = (y1 - y0) * k, dy = Math.max(2, (420 - hFig) / 2) - y0 * k;
-  const dx = b.gauche ? L - u(6) - x1 * k : (L - (x1 - x0) * k) / 2 - x0 * k;
-  Object.assign(LARGE, { k, dx, dy, base: c.ctx.getTransform(), echelle: c.echelle, gauche: dx + x0 * k - u(10), ys: [] });
-  const pas = Math.round(LARGE.taille * 1.3);
-  for (let y = Math.round(LARGE.taille + u(10)); y <= 420 - u(6); y += pas) LARGE.ys.push(y);
-  c.ctx.translate(dx, dy); c.ctx.scale(k, k); if (c.echelle) c.echelle *= k;
-  c.tailleMin = AJ.min ?? 18;   // aucun texte de la figure sous 18 px à l’écran
-  if (c.cadre) c.cadre = { ...c.cadre, w: (L - dx) / k, h: (420 - dy) / k, haut: -dy / k };
-}
-/** Le titre interne de la figure : seulement hors tableau large (le titre de la diapositive le dit déjà), hors boîte. */
-function titreFigure(c, t, o) {
-  // 18 novembre 2026 : plus de titre interne, même sur un petit tableau (le titre de la diapositive le dit ; au téléphone,
-  // il chevauchait les étiquettes du haut une fois le texte gardé à 15 px).
-  return;
-  const g = LARGE.dansGauche; LARGE.dansGauche = true;
-  try { c.texte(t, 14, 26, o); } finally { LARGE.dansGauche = g; }
-}
-/** Dessine `fn` dans la colonne de gauche (coordonnées du tableau entier, sans l'agrandissement de la figure). */
-function aGauche(c, fn) {
-  LARGE.dansGauche = true; if (RELEVE) RELEVE.gauche = true;
-  if (!LARGE.actif) { try { return fn(); } finally { LARGE.dansGauche = false; } }
-  const ctx = c.ctx, m = ctx.getTransform(), e = c.echelle, k = c.cadre, t0 = c.tip;
-  ctx.setTransform(LARGE.base); c.echelle = LARGE.echelle; if (k) c.cadre = { ...k, w: LARGE.gauche, h: 420 };
-  try { return fn(); } finally {
-    LARGE.dansGauche = false;
-    ctx.setTransform(m); c.echelle = e; c.cadre = k;
-    if (c.tip && c.tip !== t0) c.tip = [(c.tip[0] - LARGE.dx) / LARGE.k, (c.tip[1] - LARGE.dy) / LARGE.k];
-  }
-}
-/** Une phrase coupée en lignes qui tiennent dans `max` (mesurée à la craie) ; une formule « a = b » ne se coupe pas. */
-function couper(c, t, max, taille) {
-  const mots = String(t).replace(/ ([=≈×→<>≤≥]) /g, '\u00a0$1\u00a0').replace(/\([^()]{1,18}\)/g, m => m.replace(/ /g, '\u00a0'))
-    .replace(/(\d) (?=(mmol|mol|min|mL|L|s|h|K|Pa|g|mS|S|°C)\b)/g, '$1\u00a0').split(' ')
-    .flatMap(m => (larg(c, m.replace(/\u00a0/g, ' '), taille) > max ? m.split('\u00a0') : [m])), out = []; let l = '';
-  for (const m of mots) { const e = l ? l + ' ' + m : m; if (l && larg(c, e, taille) > max) { out.push(l); l = m; } else l = e; }
-  if (l) out.push(l);
-  return out.map(s => s.replace(/\u00a0/g, ' '));
-}
-function zoneEcriture(c, M, liste, ys, o = {}) {
-  const S = M.S; let x = o.x ?? 14, max = o.max ?? 730, taille = o.taille ?? 17;
-  // une vue sans phrase écrite (18 novembre 2026, vitesse « calcul ») ne réserve pas de colonne vide : sa figure prend la largeur
-  if (LARGE.actif && liste.some(e => e.lignes.length)) {   // tableau large : la colonne de gauche, chaque phrase à la ligne (le tuteur garde la phrase entière)
-    x = 14; max = LARGE.gauche - 18; taille = LARGE.taille; ys = LARGE.ys;
-    liste = liste.map(e => ({ ...e, lignes: aGauche(c, () => e.lignes.flatMap(([t, col]) => couper(c, t, max, taille).map((l, i) => [l, col, i ? false : t]))) }));
-  }
-  const n = ys.length, vues = [], ecr = (t, col, y) => aGauche(c, () => c.texte(t, x, y, { couleur: col, taille, max }));
-  if (S.mesure) {
-    for (const e of liste) M.etape(c, e.nom, () => { for (const [t, col] of e.lignes) ecr(t, col, ys[0]); e.plus && e.plus(c); });
-    return vues;
-  }
-  let k = -1;
-  liste.forEach((e, j) => { const ev = M.ev(e.nom); if (ev && S.t > ev.ecrit + .05) k = j; });
-  const garde = new Set(); let nb = 0;
-  for (let j = k; j >= 0; j--) { const l = liste[j].lignes.length; if (nb + l > n) break; garde.add(j); nb += l; }
-  let y = 0;
-  liste.forEach((e, j) => {
-    if (j > k) return;
-    M.etape(c, e.nom, () => {
-      if (garde.has(j)) for (const [t, col, phrase] of e.lignes) { ecr(t, col, ys[y++]); if (phrase !== false) vues.push(phrase ?? t); }
-      e.plus && e.plus(c);
-    });
-  });
-  return vues;
+
+/* ── Le cadre (11 décembre 2026, « la manipulation remplit le cadre ») ─────────────────────────────────────────────────
+ * Toutes les vues sont dessinées dans un cadre virtuel FW × FH = 760 × 500 (format proche de celui que le lecteur donne à
+ * la simulation : 651 × 501 sur un portable, 417 × 266 sur un téléphone en paysage), agrandi pour remplir le canvas.
+ * ECH = px écran par unité du cadre ; px(n) = taille d’un texte PEINT (étiquette, afficheur, chronomètre) jamais sous 15 px
+ * à l’écran (la craie, elle, est relevée par le kit). */
+const FW = 760, FH = 500;
+let ECH = 1;
+const px = n => Math.max(n, 15.5 / ECH);
+function disposer(c, M) {
+  const W = c.W || FW, H = c.H || FH, d = devicePixelRatio || 1;
+  const s = Math.min(W / FW, H / FH), ox = (W - FW * s) / 2, oy = Math.max(0, (H - FH * s) / 2);
+  if (!M.S.mesure) { c.ctx.setTransform(d, 0, 0, d, 0, 0); c.ctx.translate(ox, oy); c.ctx.scale(s, s); }
+  c.echelle = s; c.cadre = { w: FW, h: FH, haut: 0 };
+  Object.assign(M.scene, { s, ox, oy });
+  ECH = s;
 }
 /** Largeur (cadre) d’une formule écrite à la craie, indices et charges compris. */
 function larg(c, s, taille = 17) {
+  if (String(s).includes('⟦')) return c.largeurTexte(s, c.echelle && c.tailleMin ? Math.max(taille, c.tailleMin / c.echelle) : taille);
   const T = window.Tableau, ctx = c.ctx; if (c.echelle && c.tailleMin) taille = Math.max(taille, c.tailleMin / c.echelle);
   return T.Craie.segments(window.chim(s)).reduce((w, g) => { ctx.font = `${(g.sub || g.sup) ? taille * .62 : taille}px ${T.POLICE}`; return w + ctx.measureText(g.t).width; }, 0);
 }
@@ -299,26 +217,14 @@ function eqn(c, x, y, gauche, droite, o = {}) {
   c.texte(droite, x0 + w1 + 16 + fl, y, { couleur: col, taille: t });
   return { x: x0, w: tot };
 }
-/** Petit triangle « attention » à la craie (orange), le « ! » dedans. */
+/** Petit triangle « attention » à la craie (rose : un piège), le « ! » dedans. */
 function attention(c, x, y, o = {}) {
-  const col = o.couleur ?? 'orange', h = o.h ?? 16;
+  const col = o.couleur ?? 'rose', h = o.h ?? 16;
   c.trait([[x, y], [x + h * .58, y - h], [x + h * 1.16, y]], { couleur: col, largeur: 1.8, ferme: true });
   c.texte('!', x + h * .58, y - 3, { couleur: col, taille: h * .8, align: 'center' });
 }
-
-/* ── Peint (copie de facteurs.html) ── */
 const rgba = ([r, g, b, a], k = 1) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${(a * k).toFixed(3)})`;
-const melange = (c1, c2, f) => c1.map((v, i) => lerp(v, c2[i], clamp(f, 0, 1)));
-const eclair = (c, k) => [lerp(c[0], 255, k), lerp(c[1], 255, k), lerp(c[2], 255, k), c[3]];
-const sombre = (c, k) => [c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k), Math.min(1, c[3] * (1 + k * .4))];
-const EAU = [112, 194, 248, .34];
-const Peint = {
-  sphere(...a) { return window.Lexique.chimie.sphere(...a); },
-  becher(...a) { return window.Lexique.chimie.becher(...a); },
-  bain(...a) { return window.Lexique.chimie.bain(...a); },
-  goutte(...a) { return window.Lexique.chimie.goutte(...a); },
-  filet(...a) { return window.Lexique.chimie.filet(...a); },
-};
+const LR = window.LaboReel, LC = window.Lexique.chimie;
 /** Temps simulé (min) : il avance pendant l’animation des étapes qui ont `sim: [début, fin]`, pas pendant l’écriture. */
 function tSim(M = MO) {
   let t = 0;
@@ -328,132 +234,169 @@ function tSim(M = MO) {
   }
   return t;
 }
-
-
-/* ── Pièces peintes et graphes de ce dossier (appareils, cellule, bulles, ions, chrono, axes) ─────────────────────────── */
+/** Instant de la scène (s) où le temps simulé atteint ts (min). */
+function quandSim(M, ts) {
+  for (const e of M.evs()) {
+    if (!e.sim) continue;
+    if (ts <= e.sim[1] + 1e-9 && ts >= e.sim[0] - 1e-9) return e.sim[1] > e.sim[0] ? e.debut + e.anim * (ts - e.sim[0]) / (e.sim[1] - e.sim[0]) : e.debut;
+  }
+  return Infinity;
+}
 let MO = null;
-/* « σ_f », « σ_{0} » : la lettre σ n’est pas dans la liste des lettres à indice du kit ; on écrit alors l’indice nous-mêmes. */
-(function () {
-  const T = window.Tableau, P = T.Craie.prototype, avant = P.texte;
-  P.texte = function (s, x, y, o = {}) {
-    s = window.chim(String(s)).replace(/σ_([A-Za-z0-9]+)/g, 'σ_{$1}');
-    if (/σ_\{/.test(s) && !/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) {
-      let taille = o.taille ?? 18; this.ctx.font = `${o.gras ? '700 ' : ''}${taille}px ${T.POLICE}`;
-      this._verifierCadre(s.replace(/[_^{}]/g, ''), x, y, taille, o.align);
-      if (this.echelle && this.tailleMin) taille = Math.max(taille, this.tailleMin / this.echelle);
-      return this._texteIndices(s, x, y, o, taille);
-    }
-    return avant.call(this, s, x, y, o);
-  };
-})();
-const ZY = [352, 376, 400];
-const NA = ['#f1e1ff', '#a855f7', '#4c1d95'], HO = ['#e0f2fe', '#60c8fa', '#0c4a6e'], AC = ['#d6ffe0', '#3fbf62', '#0f5a23'], CL = ['#d9f7ff', '#22b8d6', '#0b4a5a'];
-const MODELE_ION = new Map([[NA, 'Na'], [HO, 'HO'], [AC, 'CH3COO'], [CL, 'Cl']]);
-/** Icône de légende : l'ion peint comme dans les béchers et la loupe. */
-const icone = (ctx, col, x, y) => { const n = MODELE_ION.get(col); window.Rendu.molecule(ctx, n, x, y, n === 'CH3COO' ? .5 : .78); };
-/** Appareil de mesure peint (conductimètre, manomètre) : boîtier sombre, écran vert, valeur affichée. */
-function appareil(...a) { return window.Lexique.chimie.appareil(...a); }
-const ecran = A => ({ x: A.x + 10, y: A.y + 10, w: A.w - 20, h: 38 });
+/** Étape en cours (la dernière commencée). */
+function etapeEnCours(M) { let n = 'avant le début'; for (const e of M.evs()) if (M.commence(e.nom)) n = e.nom; return n; }
+const MOTIFS_DE = ETAPES => new Proxy({}, { get: (_, nom) => (nom === 'fin' ? 'fin' : ((ETAPES(MO ? MO.S.vue : '') || []).find(e => e.nom === nom) || {}).motif) });
+
+/* ── Pièces peintes communes (lexique : bécher, cellule, agitateur, appareil ; labo réel : chronomètre, étiquette,
+ * afficheur, table, envol, halo) ─────────────────────────────────────────────────────────────────────────────────── */
 /** Fil électrique peint (courbe de Bézier) entre deux points. */
-function fil(ctx, x1, y1, x2, y2, col = '#2b2f35', creux = 40) {
-  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round';
+function fil(ctx, x1, y1, x2, y2, creux = 40) {
+  ctx.save(); ctx.strokeStyle = '#2b2f35'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1, y1 - creux, x2 - creux, y2, x2, y2); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
-/** Cellule de conductimétrie : corps en plastique de (cx, yH) à yP, deux plaques métalliques en bas (écart L px). */
-function cellule(...a) { return window.Lexique.chimie.cellule(...a); }
-/** Bulles de gaz qui montent de yb à ys entre x0 et x1 (temps de la scène ; k : 0 → 1 = quantité). */
-function bulles(...a) { return window.Lexique.chimie.bulles(...a); }
-/** Ions qui s’agitent dans une zone (liste [{ col, r, v, hl }]) ; le temps est celui de la scène : tout se fige à l’arrêt. */
-function ions(ctx, Z, liste, t, a = 1) {
+/** Le conductimètre / manomètre : boîtier sombre à écran vert (LaboReel.afficheur), valeur en gros. Rend l’écran. */
+function afficheur(ctx, A, texte) { return LR.afficheur(ctx, A, texte, { taille: px(Math.min(30, A.h * .34)) }); }
+const ecranDe = A => ({ x: A.x + 9, y: A.y + 8, w: A.w - 18, h: A.h * .54 });
+/** Chronomètre réaliste (LaboReel) : t en min, un tour = 10 min ; la valeur s’affiche dessous. */
+function chronometre(ctx, x, y, r, t, texte) { LR.chronometre(ctx, x, y, r, t, { tour: 10, texte, taille: px(18) }); }
+/** Étiquette de papier à une ou deux lignes (LaboReel.etiquette pour le papier, LaboReel._chim pour les formules). */
+function etiquette(ctx, x, y, l1, l2, o = {}) {
+  const t = px(o.taille ?? 17), lignes = [l1, l2].filter(Boolean);
+  ctx.save(); ctx.font = `700 ${t}px "Trebuchet MS", Arial, sans-serif`;
+  const w = Math.max(...lignes.map(s => ctx.measureText(s.replace(/[₀-₉⁰-⁹⁺⁻]/g, 'x')).width)) + 16, h = lignes.length * t * 1.18 + 8;
+  LR.etiquette(ctx, x, y, '', { w, h, angle: 0, taille: t });
+  ctx.fillStyle = '#0b1f2a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${t}px "Trebuchet MS", Arial, sans-serif`;
+  lignes.forEach((s, i) => LR._chim(ctx, s, x, y - (lignes.length - 1) * t * .59 + i * t * 1.18 + 1, t));
+  ctx.restore();
+  return { w, h };
+}
+/** Cellule de conductimétrie agrandie (facteur k) : corps de (cx, yH) à yP, deux plaques en dessous (hauteur 46·k). */
+function celluleK(ctx, cx, yH, yP, k = 1.5) {
+  ctx.save(); ctx.translate(cx, yP); ctx.scale(k, k); LC.cellule(ctx, 0, (yH - yP) / k, 0, 26, 46); ctx.restore();
+}
+/** Une valeur lue qui vole (LaboReel.envol) avec son étiquette lisible (fond sombre, texte jaune ≥ 15 px). */
+function envol(ctx, A, B, p, texte, col = [250, 204, 21]) {
+  const q = LR.envol(ctx, A, B, p, { col, r: 6 });
+  if (q && texte) {
+    const t = px(17); ctx.save(); ctx.font = `700 ${t}px "Trebuchet MS", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(texte).width + 12; ctx.fillStyle = 'rgba(12,24,32,.86)'; ctx.beginPath(); ctx.roundRect(q[0] - w / 2, q[1] - t * 2.1, w, t * 1.4, 5); ctx.fill();
+    ctx.fillStyle = rgba([...col, 1]); ctx.fillText(texte, q[0], q[1] - t * 1.4); ctx.restore();
+  }
+  return q;
+}
+/** Loupe peinte : fond (Rendu.lentille), puis `dedans(ctx)` découpé dans le verre, puis la monture et le manche. */
+function loupe(ctx, cx, cy, r, dedans, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, 7); ctx.clip(); window.Rendu.lentille(ctx, cx, cy, r); dedans && dedans(ctx); ctx.restore();
+  const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#e5e7eb'); g.addColorStop(.5, '#6b7280'); g.addColorStop(1, '#1f2937');
+  ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  const ang = Math.PI * .78, x1 = cx + Math.cos(ang) * (r + 3), y1 = cy + Math.sin(ang) * (r + 3), x2 = cx + Math.cos(ang) * (r + 42), y2 = cy + Math.sin(ang) * (r + 42);
+  ctx.strokeStyle = '#3f2a1d'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+}
+/** Graphe : { x0, y0, w, h, xmin, xmax, dx, ymin, ymax, dy, decx, decy, nomx, nomy }. */
+function Graphe(o) { o.xmin = o.xmin ?? 0; o.ymin = o.ymin ?? 0; return Object.assign(o, { X: v => o.x0 + (v - o.xmin) / (o.xmax - o.xmin) * o.w, Y: v => o.y0 - (v - o.ymin) / (o.ymax - o.ymin) * o.h }); }
+function axesG(c, g, taille = 22) {
+  c.fleche(g.x0, g.y0, g.x0 + g.w + 16, g.y0, { largeur: 2 });
+  c.fleche(g.x0, g.y0, g.x0, g.y0 - g.h - 16, { largeur: 2 });
+  for (let v = g.xmin + g.dx; v <= g.xmax + 1e-9; v += g.dx) { c.ligne(g.X(v), g.y0 - 5, g.X(v), g.y0 + 5, { largeur: 1.6, duree: .03 }); c.texte(fr(v, g.decx), g.X(v), g.y0 + taille + 6, { couleur: 'blanc', taille, align: 'center', duree: .1 }); }
+  c.texte(g.xmin ? fr(g.xmin, g.decx) : '0', g.x0 - 8, g.y0 + taille + 2, { couleur: 'blanc', taille, align: 'right', duree: .05 });
+  for (let v = g.ymin + g.dy; v <= g.ymax + 1e-9; v += g.dy) { c.ligne(g.x0 - 5, g.Y(v), g.x0 + 5, g.Y(v), { largeur: 1.6, duree: .03 }); c.texte(fr(v, g.decy), g.x0 - 9, g.Y(v) + taille * .35, { couleur: 'blanc', taille, align: 'right', duree: .1 }); }
+  c.texte(g.nomx, g.x0 + g.w + 18, g.y0 - 10, { couleur: 'blanc', taille: taille + 2, align: g.nomxDroite ? 'right' : 'left' });
+  c.texte(g.nomy, g.x0 + 12, g.y0 - g.h - 10, { couleur: 'blanc', taille: taille + 2 });
+}
+function quad(c, g, a = 1) {
+  c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(226,232,240,.10)'; ctx.lineWidth = 1;
+    for (let v = g.xmin + g.dx / 2; v <= g.xmax + 1e-9; v += g.dx / 2) { ctx.beginPath(); ctx.moveTo(g.X(v), g.y0); ctx.lineTo(g.X(v), g.y0 - g.h); ctx.stroke(); }
+    for (let v = g.ymin + g.dy / 2; v <= g.ymax + 1e-9; v += g.dy / 2) { ctx.beginPath(); ctx.moveTo(g.x0, g.Y(v)); ctx.lineTo(g.x0 + g.w, g.Y(v)); ctx.stroke(); }
+    ctx.restore();
+  });
+}
+/** Point de mesure posé sur un graphe (jaune, halo qui s’éteint). */
+function pointPose(ctx, x, y, age = 9) {
+  if (age < 1.2) LR.halo(ctx, x, y, 22, [250, 204, 21], 1 - age / 1.2);
+  ctx.save(); ctx.fillStyle = '#facc15'; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 5.2, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+/** Courbe lisse peinte par des points posés (cyan = couleur des courbes, Lexique.maths). */
+function polyligne(ctx, pts, col = '#22d3ee', l = 3) {
+  if (pts.length < 2) return;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = l; ctx.lineJoin = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 8;
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+}
+
+/* ── Ions peints (modèles de Rendu : Na⁺ violet, HO⁻ O rouge + H blanc, CH₃COO⁻, Cl⁻ vert) ─────────────────────────── */
+const KION = { Na: .95, HO: 1.05, CH3COO: .72, Cl: .95 };
+/** Ions qui s’agitent dans une zone (liste [{ nom, mod: [avant, après, f], k, v, hl }]) ; le temps est celui de la scène. */
+function ions(ctx, Z, liste, t, a = 1, k0 = 1) {
   const tri = u => { const m = ((u % 2) + 2) % 2; return m < 1 ? m : 2 - m; };
-  ctx.save(); ctx.globalAlpha = a;
+  ctx.save(); ctx.globalAlpha *= a;
   liste.forEach((o, i) => {
     const h1 = ((i * 7919 + 3) % 97) / 97, h2 = ((i * 104729 + 13) % 89) / 89, h3 = ((i * 31337 + 7) % 83) / 83;
     const vx = o.v * (.55 + .9 * h3) / (Z.x1 - Z.x0), vy = o.v * (.5 + .9 * h1) / (Z.y1 - Z.y0);
-    const x = Z.x0 + tri(h1 * 2 + vx * t * (h2 > .5 ? 1 : -1)) * (Z.x1 - Z.x0), y = Z.y0 + tri(h2 * 2 + vy * t) * (Z.y1 - Z.y0);
-    // Vrais ions peints (Na⁺ violet, Cl⁻ vert, HO⁻ : O rouge + H blanc, CH₃COO⁻ en modèle moléculaire) ; un ion qui se
-    // transforme (HO⁻ remplacé par CH₃COO⁻) passe en fondu de l'un à l'autre (o.mod = [avant, après, f]).
-    const rot = (i * 1.3 + t * .7 * (i % 2 ? 1 : -1)) % 6.3, mod = o.mod || (MODELE_ION.get(o.col) && [MODELE_ION.get(o.col), null, 0]);
-    if (mod) {
-      const k = n => (n === 'CH3COO' ? .55 : n === 'HO' ? .85 : .78);
-      if (mod[2] < 1) window.Rendu.molecule(ctx, mod[0], x, y, k(mod[0]), rot, 1 - mod[2]);
-      if (mod[1] && mod[2] > 0) window.Rendu.molecule(ctx, mod[1], x, y, k(mod[1]), rot, mod[2]);
-    } else Peint.sphere(ctx, x, y, o.r ?? 5, o.col);
-    if (o.hl) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, (o.r ?? 5) + 5, 0, 7); ctx.stroke(); }
+    let x = Z.x0 + tri(h1 * 2 + vx * t * (h2 > .5 ? 1 : -1)) * (Z.x1 - Z.x0), y = Z.y0 + tri(h2 * 2 + vy * t) * (Z.y1 - Z.y0);
+    if (Z.grille) {   // peu d’ions (loupe) : chacun dans sa case, agité autour (sinon ils peuvent s’entasser)
+      const n = liste.length, nc = Math.ceil(Math.sqrt(n * (Z.x1 - Z.x0) / (Z.y1 - Z.y0))), nl = Math.ceil(n / nc), ord = (i * 5 + 3) % n;
+      const cw = (Z.x1 - Z.x0) / nc, chh = (Z.y1 - Z.y0) / nl, w = .3 * Math.min(1, o.v / 30);
+      x = Z.x0 + cw * ((ord % nc) + .5 + w * Math.sin(t * (1.3 + h1) + i * 2.1)); y = Z.y0 + chh * (Math.floor(ord / nc) + .5 + w * Math.cos(t * (1.1 + h2) + i * 1.7));
+    }
+    const rot = (i * 1.3 + t * .7 * (i % 2 ? 1 : -1)) % 6.3, mod = o.mod || [o.nom, null, 0], k = n => (KION[n] ?? .9) * k0 * (o.k ?? 1);
+    if (mod[2] < 1) window.Rendu.molecule(ctx, mod[0], x, y, k(mod[0]), rot, 1 - mod[2]);
+    if (mod[1] && mod[2] > 0) window.Rendu.molecule(ctx, mod[1], x, y, k(mod[1]), rot, mod[2]);
+    if (o.hl) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, 15 * k0, 0, 7); ctx.stroke(); }
     o.pos = [x, y];
   });
   ctx.restore();
 }
-/** Chronomètre à la craie, aiguille et valeur en direct. */
-function chrono(c, x, y, r, texte, t) {
-  c.cercle(x, y, r, { largeur: 2 }); c.ligne(x, y - r, x, y - r - 6, { largeur: 3 });
-  c.direct(() => {
-    const a = t / 60 * Math.PI * 2;
-    c.ligne(x, y, x + Math.sin(a) * (r - 6), y - Math.cos(a) * (r - 6), { couleur: 'jaune', largeur: 2.2 });
-    c.texte(texte, x + r + 10, y + 7, { couleur: 'jaune', taille: 19 });
-  });
+const icone = (ctx, nom, x, y, k = 1) => window.Rendu.molecule(ctx, nom, x, y, (KION[nom] ?? .9) * k, 0, 1);
+const SOUDE = [112, 194, 248, .38], MELANGE = [150, 205, 240, .40], EAU_PURE = [205, 230, 250, .16];
+/** Le montage de conductimétrie : bécher (sur agitateur s’il y en a un), cellule plongée, fil vers l’afficheur. */
+function montage(ctx, o) {
+  const { B, niv, col, cx, yH, yP, k = 1.5, A, ag, t = 0 } = o;
+  if (ag) LC.agitateur(ctx, ag, 1, { voyant: .6 + .4 * Math.sin(t * 5) });
+  const yS = LC.becher(ctx, B, niv, col);
+  if (o.dedans) o.dedans(ctx, yS);
+  if (ag) LC.barreau(ctx, B.x + B.w * .36, B.y + B.h - 9, t * 9);
+  if (cx != null) celluleK(ctx, cx, yH, yP, k);
+  if (A && cx != null) fil(ctx, cx, yH, o.filX ?? A.x, o.filY ?? A.y + A.h / 2, o.creux ?? 40);
+  return yS;
 }
-/** Graphe : { x0, y0, w, h, xmax, dx, ymax, dy, decx, decy, nomx, nomy }. */
-function Graphe(o) { return Object.assign(o, { X: v => o.x0 + v / o.xmax * o.w, Y: v => o.y0 - v / o.ymax * o.h }); }
-function axesG(c, g, taille = 15) {
-  c.fleche(g.x0, g.y0, g.x0 + g.w + 14, g.y0, { largeur: 1.8 });
-  c.fleche(g.x0, g.y0, g.x0, g.y0 - g.h - 14, { largeur: 1.8 });
-  for (let v = g.dx; v <= g.xmax + 1e-9; v += g.dx) { c.ligne(g.X(v), g.y0 - 4, g.X(v), g.y0 + 4, { largeur: 1.4, duree: .03 }); c.texte(fr(v, g.decx), g.X(v), g.y0 + 20, { couleur: 'faible', taille, align: 'center', duree: .1 }); }
-  c.texte('0', g.x0 - 7, g.y0 + 17, { couleur: 'faible', taille, align: 'right', duree: .05 });
-  for (let v = g.dy; v <= g.ymax + 1e-9; v += g.dy) { c.ligne(g.x0 - 4, g.Y(v), g.x0 + 4, g.Y(v), { largeur: 1.4, duree: .03 }); c.texte(fr(v, g.decy), g.x0 - 8, g.Y(v) + 5, { couleur: 'faible', taille, align: 'right', duree: .1 }); }
-  if (g.x0 + g.w + 70 < 760) c.texte(g.nomx, g.x0 + g.w + 18, g.y0 + 5, { couleur: 'blanc', taille: 16 });
-  else c.texte(g.nomx, g.x0 + g.w + 4, g.y0 - 10, { couleur: 'blanc', taille: 16, align: 'right' });
-  c.texte(g.nomy, g.x0 + 10, g.y0 - g.h - 4, { couleur: 'blanc', taille: 16 });
-}
-function quad(c, g, a = 1) {
-  c.direct(() => {
-    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(226,232,240,.09)'; ctx.lineWidth = 1;
-    for (let v = g.dx / 2; v <= g.xmax + 1e-9; v += g.dx / 2) { ctx.beginPath(); ctx.moveTo(g.X(v), g.y0); ctx.lineTo(g.X(v), g.y0 - g.h); ctx.stroke(); }
-    for (let v = g.dy / 2; v <= g.ymax + 1e-9; v += g.dy / 2) { ctx.beginPath(); ctx.moveTo(g.x0, g.Y(v)); ctx.lineTo(g.x0 + g.w, g.Y(v)); ctx.stroke(); }
-    ctx.restore();
-  });
-}
-/** Étape en cours (la dernière commencée). */
-function etapeEnCours(M) { let n = 'avant le début'; for (const e of M.evs()) if (M.commence(e.nom)) n = e.nom; return n; }
-/** Le moteur commun, avec les moments, motifs et repères de la page. */
-const MOTIFS_DE = ETAPES => new Proxy({}, { get: (_, nom) => (nom === 'fin' ? 'fin' : ((ETAPES(MO ? MO.S.vue : '') || []).find(e => e.nom === nom) || {}).motif) });
-
 
 /* ── Conductimétrie : données de l’exemple B (contrat, « Données communes ») ─────────────────────────────────────── */
 const q0 = new URLSearchParams(location.search);
-const VUES = ['cellule', 'ions', 'formule', 'saponification', 'droite', 'calcul'];
+const VUES = ['cellule', 'ions', 'formule', 'saponification', 'droite', 'calcul', 'tableau', 'expression'];
 const TITRES = { cellule: 'la cellule et le conductimètre', ions: 'σ vient des ions', formule: 'σ = Σ λ·[X]', saponification: 'σ diminue au cours de la réaction',
-  droite: 'σ en fonction de x : une droite', calcul: 'de σ lue à x calculé' };
-const TITRE_TABLEAU = { cellule: 'Conductimétrie : mesurer la conductance G', ions: 'Conductimétrie : la conductivité σ vient des ions',
-  formule: 'Conductimétrie : calculer σ à partir des ions', saponification: 'Suivi conductimétrique : un ester et les ions hydroxyde',
-  droite: 'Suivi conductimétrique : σ en fonction de x', calcul: 'Suivi conductimétrique : de σ(t) à x(t)' };
+  droite: 'σ en fonction de x : une droite', calcul: 'de σ lue à x calculé', tableau: 'exemple B : n₀(HO⁻) et le tableau d’avancement', expression: 'σ en fonction de x : la relation' };
 const S0 = .249, SF = .091, XMAX = 1.0;                       // S/m, S/m, mmol
 const xDe = t => XMAX * t / (t + 10);                          // mmol, t en min (modèle du contrat)
 const sigmaDe = t => S0 - (S0 - SF) * xDe(t) / XMAX;           // S/m
+const sigmaX = x => S0 - (S0 - SF) * x / XMAX;
 const r3 = v => Math.round(v * 1000) / 1000;
 const PAR = { t: clamp(Math.round(+(q0.get('t') ?? 10)) || 10, 1, 40) };
 let DRAG = null;
 const tVu = () => DRAG ?? PAR.t;
-const RT = .2;                                                 // temps accéléré : 1 min simulée dure 0,2 s
 /** σ lue (arrondie à 0,001 S/m) et x calculé à partir de cette valeur lue. */
 const lecture = t => { const s = r3(sigmaDe(t)); return { s, x: XMAX * (S0 - s) / (S0 - SF) }; };
+const LECT_SAPO = [0, 2, 4, 6, 8, 10, 14, 18, 22, 26, 30, 35, 40];   // dates des lectures qui volent vers σ(t) (min)
+const COUPLES = [[0, 'point_initial'], [1, 'point_final'], [.2, 'droite'], [.4, 'droite'], [.6, 'droite'], [.8, 'droite']];
 
 function ETAPES(v) {
   const t = PAR.t, L = lecture(t);
   return ({
     cellule: [
-      { nom: 'montage', anim: 1, motif: 'le montage : bécher, cellule, conductimètre', bulle: () => 'Voici le montage de conductimétrie.' },
-      { nom: 'plaques', anim: .6, motif: 'la cellule : deux plaques de surface S séparées de L', bulle: () => 'Regarde le bas de la cellule.' },
-      { nom: 'afficheur', anim: 1.4, motif: 'le conductimètre affiche G = 2,49 mS', bulle: () => 'Le conductimètre mesure la conductance G.' },
+      { nom: 'montage', anim: 1.2, motif: 'le montage : bécher de soude, cellule plongée, conductimètre', bulle: () => 'Voici le montage de conductimétrie.' },
+      { nom: 'plaques', anim: .8, motif: 'la cellule : deux plaques de surface S séparées de L', bulle: () => 'Regarde le bas de la cellule.' },
+      { nom: 'afficheur', anim: 1.8, motif: 'le conductimètre affiche G = 2,49 mS', bulle: () => 'Le conductimètre mesure la conductance G.' },
       { nom: 'relation', anim: .3, motif: 'G = k·σ', bulle: () => 'Comment passer de G à σ ?' },
-      { nom: 'ions', anim: 3, ecritDes: 0, motif: 'σ vient des ions de la solution', bulle: () => 'Qui transporte le courant dans la solution ?' },
+      { nom: 'ions', anim: 2.5, ecritDes: .6, motif: 'σ vient des ions Na⁺ et HO⁻ de la solution', bulle: () => 'Qui transporte le courant dans la solution ?' },
     ],
     ions: [
-      { nom: 'eau', anim: 1.2, motif: 'eau presque pure : G = 0,01 mS', bulle: () => 'D’abord, de l’eau presque pure.' },
-      { nom: 'solution', anim: 1.2, motif: 'solution d’ions : G = 2,49 mS', bulle: () => 'Puis une solution qui contient des ions.' },
-      { nom: 'ajout', anim: 2, motif: 'on ajoute des ions dans l’eau', bulle: () => 'On ajoute des ions dans l’eau…' },
-      { nom: 'monte', anim: 2.4, motif: 'l’afficheur monte : G = 1,26 mS', bulle: () => 'Regarde l’afficheur de gauche.' },
+      { nom: 'eau', anim: 1.4, motif: 'eau presque pure : G = 0,01 mS', bulle: () => 'D’abord, de l’eau presque pure.' },
+      { nom: 'solution', anim: 1.4, motif: 'solution d’ions : G = 2,49 mS', bulle: () => 'Puis une solution qui contient des ions.' },
+      { nom: 'ajout', anim: 2.4, motif: 'on ajoute des ions dans l’eau (compte-gouttes)', bulle: () => 'On ajoute des ions dans l’eau…' },
+      { nom: 'monte', anim: 2.6, motif: 'l’afficheur de gauche monte : G = 1,26 mS', bulle: () => 'Regarde l’afficheur de gauche.' },
       { nom: 'conclusion', anim: .3, motif: 'plus d’ions → σ plus grande ; des ions qui changent → σ change', bulle: () => 'Que retenir ?' },
     ],
     formule: [
@@ -465,350 +408,549 @@ function ETAPES(v) {
       { nom: 'piege', anim: .2, motif: '⚠ 1 mol/L = 10³ mol/m³ : σ₀ = 0,249 S/m', bulle: () => 'Le piège classique…' },
     ],
     saponification: [
-      { nom: 'melange', anim: 1.6, sim: [0, 0], motif: 'le mélange : ester + soude, σ₀ = 0,249 S/m', bulle: () => 'On mélange l’ester et la soude.' },
-      { nom: 'descend', anim: RT * 10 * 1.5, sim: [0, 10], motif: 't = 10 min : σ = 0,170 S/m, elle a diminué', bulle: () => 'Regarde l’afficheur (temps accéléré).' },
-      { nom: 'loupe', anim: 1.2, ecritDes: 0, motif: 'à la loupe : les ions de la solution', bulle: () => 'Regardons les ions à la loupe.' },
-      { nom: 'remplace', anim: 2.4, ecritDes: 0, sim: [10, 15], motif: 'un ion HO⁻ (rapide, grand λ) remplacé par un ion CH₃COO⁻ (lent, petit λ)', bulle: () => 'Suis l’ion entouré…' },
-      { nom: 'na_spectateur', anim: 1.2, ecritDes: 0, motif: 'Na⁺ ne réagit pas', bulle: () => 'Et les ions sodium ?' },
-      { nom: 'final', anim: 2.4, sim: [15, 15], motif: 'état final : σ_f = 0,091 S/m', bulle: () => 'Et à la fin de la réaction ?' },
+      { nom: 'melange', anim: 2.2, sim: [0, 0], motif: 'on verse l’ester dans la soude : σ₀ = 0,249 S/m', bulle: () => 'On verse l’ester dans la soude.' },
+      { nom: 'equation', anim: .2, motif: 'l’équation : CH₃COOC₂H₅ + HO⁻ → CH₃COO⁻ + C₂H₅OH', bulle: () => 'L’équation de la réaction.' },
+      { nom: 'descend', anim: 4.5, sim: [0, 10], ecritDes: 0, motif: 't = 10 min : σ = 0,170 S/m ; les lectures volent vers la courbe σ(t)', bulle: () => 'Regarde l’afficheur et le chronomètre (temps accéléré).' },
+      { nom: 'loupe', anim: 1.4, sim: [10, 14], ecritDes: 0, motif: 'à la loupe : les ions de la solution', bulle: () => 'Regardons les ions à la loupe.' },
+      { nom: 'remplace', anim: 2.6, sim: [14, 22], ecritDes: 0, motif: 'un ion HO⁻ (grand λ) remplacé par un ion CH₃COO⁻ (petit λ)', bulle: () => 'Suis l’ion entouré…' },
+      { nom: 'na_spectateur', anim: 1.4, sim: [22, 28], ecritDes: 0, motif: 'Na⁺ ne réagit pas (spectateur)', bulle: () => 'Et les ions sodium ?' },
+      { nom: 'final', anim: 3, sim: [28, 40], motif: 'fin de la réaction : σ_f = 0,091 S/m', bulle: () => 'Et à la fin de la réaction ?' },
+    ],
+    tableau: [
+      { nom: 'soude', anim: 1.4, motif: 'le bécher : 100 mL de soude (Na⁺ + HO⁻), 1,0·10⁻² mol/L', bulle: () => 'Au départ : 100 mL de soude.' },
+      { nom: 'n0', anim: .2, motif: 'n₀(HO⁻) = [HO⁻]₀·V', bulle: () => 'Combien d’ions hydroxyde ?' },
+      { nom: 'conversion', anim: .2, motif: 'V = 100 mL = 0,100 L', bulle: () => 'On convertit V en litres.' },
+      { nom: 'application', anim: .8, ecritDes: .6, motif: 'n₀(HO⁻) = 1,0·10⁻² × 0,100', bulle: () => 'L’application numérique.' },
+      { nom: 'resultat', anim: .2, motif: 'n₀(HO⁻) = 1,0·10⁻³ mol = 1,0 mmol', bulle: () => 'Le résultat.' },
+      { nom: 'ester', anim: 2.2, motif: 'on verse l’ester en excès ; le tableau : état initial', bulle: () => 'On verse l’ester, en excès.' },
+      { nom: 'en_cours', anim: 2.4, ecritDes: 0, motif: 'en cours : HO⁻ n₀ − x (les HO⁻ sont remplacés un à un)', bulle: () => 'En cours de réaction…' },
+      { nom: 'produits', anim: .3, motif: 'en cours : CH₃COO⁻ x ; C₂H₅OH x', bulle: () => 'Les produits.' },
+      { nom: 'final', anim: 2.2, ecritDes: 0, motif: 'état final : HO⁻ limitant, n₀ − x_max = 0', bulle: () => 'Qui est le réactif limitant ?' },
+      { nom: 'xmax', anim: .2, motif: 'x_max = n₀(HO⁻) = 1,0 mmol', bulle: () => 'L’avancement maximal.' },
+      { nom: 'sodium', anim: .6, motif: 'Na⁺ spectateur : n(Na⁺) = n₀ du début à la fin', bulle: () => 'Et les ions sodium ?' },
+      { nom: 'remplace', anim: 3.2, ecritDes: 0, motif: 'chaque HO⁻ a été remplacé par un CH₃COO⁻ : 1, 2, 3, 4', bulle: () => 'Chaque ion hydroxyde est remplacé…' },
+    ],
+    expression: [
+      { nom: 'montage', anim: 1, motif: 'à une date : le bécher de l’exemple B, la cellule, σ = 0,170 S/m', bulle: () => 'À une date de la réaction.' },
+      { nom: 'trois_ions', anim: 2.4, ecritDes: 0, motif: 'trois ions dans la solution : Na⁺, HO⁻, CH₃COO⁻ (1, 2, 3)', bulle: () => 'Combien d’ions différents ?' },
+      { nom: 'conc_na', anim: .2, motif: '[Na⁺] = n₀/V', bulle: () => 'Le sodium.' },
+      { nom: 'conc_ho', anim: .2, motif: '[HO⁻] = (n₀ − x)/V', bulle: () => 'L’hydroxyde.' },
+      { nom: 'conc_ac', anim: .2, motif: '[CH₃COO⁻] = x/V', bulle: () => 'L’acétate.' },
+      { nom: 'relation', anim: .2, motif: 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V', bulle: () => 'La relation.' },
     ],
     droite: [
-      { nom: 'axes', anim: .2, motif: 'les axes : σ (S/m) en fonction de x (mmol)', bulle: () => 'On trace σ en fonction de l’avancement x.' },
-      { nom: 'point_initial', anim: .4, motif: 'x = 0 : σ₀ = 0,249 S/m', bulle: () => 'Au départ, x = 0.' },
-      { nom: 'point_final', anim: .4, motif: 'x = x_max = 1,0 mmol : σ_f = 0,091 S/m', bulle: () => 'À la fin, x = x_max.' },
-      { nom: 'droite', anim: 1.4, motif: 'entre les deux : une droite', bulle: () => 'Entre les deux…' },
+      { nom: 'axes', anim: .3, motif: 'les axes : σ (S/m) en fonction de x (mmol)', bulle: () => 'On trace σ en fonction de l’avancement x.' },
+      { nom: 'point_initial', anim: 1.4, ecritDes: 1, motif: 'x = 0 : σ₀ = 0,249 S/m (le couple vole vers le graphe)', bulle: () => 'Au départ, x = 0.' },
+      { nom: 'point_final', anim: 1.4, ecritDes: 1, motif: 'x = x_max = 1,0 mmol : σ_f = 0,091 S/m', bulle: () => 'À la fin, x = x_max.' },
+      { nom: 'droite', anim: 4.4, ecritDes: 4.4, motif: 'les couples (x ; σ) intermédiaires se posent sur une droite', bulle: () => 'Entre les deux…' },
       { nom: 'relation', anim: .2, motif: 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V', bulle: () => 'Son équation.' },
+      { nom: 'etat_final', anim: 1.2, motif: 'état final : [Na⁺] = [CH₃COO⁻] = 10 mol/m³, plus de HO⁻', bulle: () => 'À l’état final.' },
+      { nom: 'sigma_f_an', anim: .2, motif: 'σ_f = 5,01·10⁻³ × 10 + 4,09·10⁻³ × 10 = 0,0501 + 0,0409', bulle: () => 'L’application numérique.' },
+      { nom: 'sigma_f', anim: .2, motif: 'σ_f = 0,091 S/m', bulle: () => 'σ_f.' },
       { nom: 'inverse', anim: .2, motif: 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', bulle: () => 'Et dans l’autre sens : x à partir de σ.' },
     ],
     calcul: [
-      { nom: 'courbe_sigma', anim: 2.4, motif: 'la courbe σ(t), décroissante de 0 à 40 min', bulle: () => 'Voici la courbe σ(t) mesurée.' },
-      { nom: 'date', anim: .6, motif: `la date choisie : t = ${t} min`, bulle: () => `On choisit une date : t = ${t} min.` },
+      { nom: 'courbe_sigma', anim: 3.2, sim: [0, 40], motif: 'la courbe σ(t) mesurée, décroissante de 0 à 40 min', bulle: () => 'Voici la courbe σ(t) mesurée.' },
+      { nom: 'date', anim: .8, motif: `la date choisie : t = ${t} min`, bulle: () => `On choisit une date : t = ${t} min.` },
       { nom: 'lecture', anim: 1, motif: `σ lue : ${fr(L.s, 3)} S/m`, bulle: () => 'On lit σ sur la courbe.' },
-      { nom: 'calcul', anim: .2, motif: `le calcul : x = ${fr(L.x, 2)} mmol`, bulle: () => 'On calcule x.' },
-      { nom: 'report', anim: .8, motif: `le point (${t} min ; ${fr(L.x, 2)} mmol) reporté sur x(t)`, bulle: () => 'On reporte le point sur la courbe x(t).' },
+      { nom: 'calcul', anim: .2, motif: 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', bulle: () => 'On calcule x.' },
+      { nom: 'application', anim: 1.1, ecritDes: 1, motif: `x = 1,0 × (0,249 − ${fr(L.s, 3)})/(0,249 − 0,091)`, bulle: () => 'L’application numérique.' },
+      { nom: 'differences', anim: .2, motif: `x = 1,0 × ${fr(r3(S0 - L.s), 3)}/0,158`, bulle: () => 'Les différences.' },
+      { nom: 'resultat', anim: .2, motif: `x = ${fr(L.x, 2)} mmol`, bulle: () => 'Le résultat.' },
+      { nom: 'report', anim: 1.2, motif: `le point (${t} min ; ${fr(L.x, 2)} mmol) reporté sur x(t)`, bulle: () => 'On reporte le point sur la courbe x(t).' },
     ],
   })[v] || [];
 }
 const MOTIFS = MOTIFS_DE(ETAPES);
 
-/* ── Géométrie (cadre 760 × 420) ─────────────────────────────────────── */
-const BC = { x: 60, y: 120, w: 150, h: 170 }, NIVC = .62;            // bécher de la vue cellule
-const AC1 = { x: 290, y: 96, w: 160, h: 80 };                          // conductimètre (cellule)
-const PX = 490;                                                        // panneau de droite
-const BI1 = { x: 40, y: 168, w: 130, h: 140 }, BI2 = { x: 330, y: 168, w: 130, h: 140 };
-const AI1 = { x: 170, y: 64, w: 140, h: 78 }, AI2 = { x: 460, y: 64, w: 140, h: 78 };
-const BS = { x: 50, y: 150, w: 150, h: 160 }, AS = { x: 236, y: 82, w: 170, h: 80 }, CHS = { x: 262, y: 250, r: 24 }, LPS = { x: 610, y: 246, r: 78 };
-const surface = (B, niv) => B.y + B.h - 3 - niv * (B.h - 16);
-const GD = Graphe({ x0: 80, y0: 300, w: 320, h: 236, xmax: 1.2, dx: .2, ymax: .3, dy: .05, decx: 1, decy: 2, nomx: 'x (mmol)', nomy: 'σ (S/m)' });
-const GS = Graphe({ x0: 70, y0: 300, w: 300, h: 230, xmax: 40, dx: 10, ymax: .3, dy: .05, decx: 0, decy: 2, nomx: 't (min)', nomy: 'σ (S/m)' });
-const GX = Graphe({ x0: 480, y0: 300, w: 230, h: 170, xmax: 40, dx: 10, ymax: 1.2, dy: .2, decx: 0, decy: 1, nomx: 't (min)', nomy: 'x (mmol)' });
-
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 function dessiner(c, M) {
-  MO = M; M.scene.cadre(61); agrandir(c, M.scene, M);
+  MO = M; M.scene.cadre(61); disposer(c, M);
   const v = M.S.vue;
-  titreFigure(c, TITRE_TABLEAU[v], { couleur: 'cyan', taille: 20 });
-  M.vues = ({ cellule: vueCellule, ions: vueIons, formule: vueFormule, saponification: vueSapo, droite: vueDroite, calcul: vueCalcul })[v](c, M) || [];
-  reperes(c, M);
+  M.vues = ({ cellule: vueCellule, ions: vueIons, formule: vueFormule, saponification: vueSapo, droite: vueDroite, calcul: vueCalcul, tableau: vueTableau, expression: vueExpression })[v](c, M) || [];
   return c.fin();
 }
-/** Bécher + cellule + fil vers l’appareil. */
-function montageCellule(c, B, niv, col, A, cx) {
-  c.direct(() => {
-    const ctx = c.ctx, yS = surface(B, niv);
-    Peint.becher(ctx, B, niv, col);
-    cellule(ctx, cx, B.y - 34, B.y + B.h - 62, 26, 44);
-    fil(ctx, cx, B.y - 34, A.x, A.y + A.h / 2, '#2b2f35', 50);
-    return yS;
-  });
-}
-const SOUDE = [112, 194, 248, .38];
+/** Écrit `fn` pendant l’étape `nom` et note la phrase dans ce que voit le tuteur. */
+function ecrire(c, M, vues, nom, phrase, fn) { M.etape(c, nom, fn); if (M.commence(nom) && phrase) vues.push(phrase); }
+
+/* ── Vue « cellule » ── */
+const C1 = { B: { x: 60, y: 205, w: 220, h: 247 }, cx: 196, yH: 100, yP: 318, k: 1.6, A: { x: 340, y: 40, w: 240, h: 110 } };
 function vueCellule(c, M) {
-  const cx = BC.x + BC.w / 2, yP = BC.y + BC.h - 62;
-  if (M.commence('montage')) montageCellule(c, BC, NIVC * lisse(M.p('montage')), SOUDE, AC1, cx);
-  const G = M.commence('afficheur') ? 2.49 * lisse(M.p('afficheur')) : null;
-  if (M.commence('montage')) appareil(c, AC1, G == null ? '- - -' : `${fr(G, 2)} mS`);
-  if (M.commence('ions')) {
-    const a = lisse(clamp(M.p('ions') * 3, 0, 1)), ys = surface(BC, NIVC);
-    c.direct(() => ions(c.ctx, { x0: BC.x + 14, x1: BC.x + BC.w - 14, y0: ys + 10, y1: BC.y + BC.h - 14 },
-      [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i % 2 ? { col: HO, r: 4.6, v: 30 } : { col: NA, r: 4.6, v: 14 })), M.S.t, a));
-  }
-  return zoneEcriture(c, M, [
-    { nom: 'montage', lignes: [['un bécher de solution, une cellule de mesure reliée à un conductimètre', 'blanc']],
-      plus: () => { c.texte('solution', BC.x + BC.w / 2, BC.y + BC.h + 22, { couleur: 'faible', taille: 16, align: 'center' }); c.texte('conductimètre', AC1.x + AC1.w / 2, AC1.y + AC1.h + 22, { couleur: 'faible', taille: 16, align: 'center' });
-        c.texte('cellule', cx + 16, BC.y - 14, { couleur: 'faible', taille: 16 }); } },
-    { nom: 'plaques', lignes: [['la cellule : deux plaques de surface S, séparées d’une distance L, plongées dans la solution', 'jaune']],
-      plus: () => { c.cote(cx - 13, yP + 56, cx + 13, yP + 56, '', { couleur: 'jaune', largeur: 1.4 }); c.texte('L', cx - 20, yP + 62, { couleur: 'jaune', taille: 16, align: 'right' });
-        c.fleche(cx + 58, yP + 6, cx + 18, yP + 18, { couleur: 'jaune', largeur: 1.6, tete: 7 }); c.texte('plaque', BC.x + BC.w + 10, yP + 2, { couleur: 'jaune', taille: 16 }); c.texte('(surface S)', BC.x + BC.w + 10, yP + 20, { couleur: 'jaune', taille: 15 });   /* (16 nov.) légende hors du bécher (la flèche garde sa longueur : même durée d'écriture, moments inchangés) */ } },
-    { nom: 'afficheur', lignes: [['le conductimètre affiche la conductance G de la portion de solution : G = 2,49 mS', 'blanc']],
-      plus: () => c.texte('G (en mS)', AC1.x + AC1.w + 8, AC1.y + 70, { couleur: 'jaune', taille: 16 }) },
-    { nom: 'relation', lignes: [['k dépend seulement de la cellule ; σ dépend seulement de la solution', 'blanc']],
-      plus: () => { c.texte('G = k·σ', PX + 20, 228, { couleur: 'jaune', taille: 30 }); c.rect(PX + 6, 196, 140, 44, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
-        c.texte('k : constante de cellule', PX + 4, 266, { couleur: 'blanc', taille: 17 }); c.texte('σ : conductivité, en S/m', PX + 4, 290, { couleur: 'blanc', taille: 17 }); } },
-    { nom: 'ions', lignes: [['σ vient des ions de la solution : ce sont eux qui transportent le courant entre les plaques', 'jaune']],
-      plus: () => { c.texte('σ vient des ions', PX + 4, 66, { couleur: 'jaune', taille: 19 }); c.texte('de la solution', PX + 4, 90, { couleur: 'jaune', taille: 19 });
-        c.direct(() => { icone(c.ctx, NA, PX + 10, 110); icone(c.ctx, HO, PX + 80, 110); });
-        c.texte('Na⁺', PX + 20, 116, { couleur: 'violet', taille: 16 }); c.texte('HO⁻', PX + 90, 116, { couleur: 'bleu', taille: 16 }); } },
-  ], ZY);
+  const { B, cx, yH, yP, k, A } = C1, vues = [], t = M.S.t, a = lisse(M.p('montage'));
+  const G = M.commence('afficheur') ? 2.49 * lisse(M.p('afficheur')) + (M.vu('afficheur') ? .004 * Math.sin(t * 7) : 0) : null;
+  c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
+    LR.table(ctx, 0, 310, 452);
+    montage(ctx, { B, niv: .72, col: SOUDE, cx, yH, yP, k, A, filY: A.y + 60, creux: 60,
+      dedans: (ctx2, yS) => { if (M.commence('ions')) ions(ctx2, { x0: B.x + 16, x1: B.x + B.w - 16, y0: yS + 18, y1: B.y + B.h - 18 },
+        Array.from({ length: 10 }, (_, i) => ({ nom: i % 2 ? 'HO' : 'Na', v: i % 2 ? 34 : 16 })), t, lisse(clamp(M.p('ions') * 2, 0, 1)), 1.25); } });
+    etiquette(ctx, 112, 336, 'soude');
+    afficheur(ctx, A, G == null ? '- - -' : `${fr(Math.max(0, G), 2)} mS`);
+    if (M.commence('plaques') && !M.vu('plaques')) LR.halo(ctx, cx, yP + 37 * k / 1.6, 60, [250, 204, 21], .8 * Math.sin(M.p('plaques') * Math.PI));
+    ctx.restore();
+  });
+  ecrire(c, M, vues, 'montage', 'bécher de soude, cellule, conductimètre', () => {
+    c.texte('conductimètre', A.x + A.w / 2, A.y + A.h + 30, { couleur: 'blanc', taille: 24, align: 'center' });
+    c.texte('cellule', cx + 24, yH + 14, { couleur: 'blanc', taille: 24 });
+  });
+  ecrire(c, M, vues, 'plaques', 'la cellule : deux plaques de surface S, séparées de L', () => {
+    c.fleche(334, 392, cx + 30, yP + 40, { couleur: 'jaune', largeur: 2, tete: 8 });
+    c.texte('deux plaques', 342, 396, { couleur: 'jaune', taille: 24 });
+    c.texte('surface S, écart L', 342, 430, { couleur: 'jaune', taille: 24 });
+    c.cote(cx - 21, yP + 82, cx + 21, yP + 82, '', { couleur: 'jaune', largeur: 1.6 });
+    c.texte('L', cx, yP + 112, { couleur: 'jaune', taille: 24, align: 'center' });
+  });
+  ecrire(c, M, vues, 'afficheur', 'le conductimètre affiche G = 2,49 mS', () => c.texte('G', A.x + A.w + 14, A.y + 58, { couleur: 'jaune', taille: 34 }));
+  ecrire(c, M, vues, 'relation', 'G = k·σ ; k : constante de cellule ; σ : conductivité (S/m)', () => {
+    c.texte('G = k·σ', 362, 262, { couleur: 'jaune', taille: 40 }); c.rect(346, 222, 196, 56, { couleur: 'jaune', largeur: 2, arrondi: 9 });
+    c.texte('k : constante de cellule', 346, 316, { couleur: 'blanc', taille: 24 });
+    c.texte('σ : conductivité (S/m)', 346, 352, { couleur: 'blanc', taille: 24 });
+  });
+  ecrire(c, M, vues, 'ions', 'σ vient des ions Na⁺ et HO⁻ de la solution', () => {
+    c.texte('σ vient des ions Na⁺ et HO⁻', 342, 478, { couleur: 'jaune', taille: 26 });
+  });
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+  c.repere('becher', B.x - 6, B.y - 4, B.w + 12, B.h + 8, 'le bécher de soude');
+  c.repere('cellule', cx - 24, yH - 6, 48, yP + 46 * k - yH + 10, 'la cellule de mesure plongée dans la solution');
+  c.repere('plaques', cx - 30, yP - 6, 60, 46 * k + 12, `les deux plaques (surface S, écart L)${quand('plaques')}`);
+  const e = ecranDe(A); c.repere('afficheur', e.x, e.y, e.w, e.h, `l’afficheur du conductimètre : G = 2,49 mS${quand('afficheur')}`);
+  c.repere('relation', 342, 218, 300, 146, `« G = k·σ », k constante de cellule, σ en S/m${quand('relation')}`);
+  c.repere('ions', B.x + 10, B.y + 80, B.w - 20, B.h - 90, `les ions Na⁺ et HO⁻ qui bougent dans la solution${quand('ions')}`);
+  return vues;
 }
+
+/* ── Vue « ions » ── */
+const C2 = { B1: { x: 50, y: 190, w: 200, h: 230 }, B2: { x: 410, y: 190, w: 200, h: 230 }, cx1: 190, cx2: 560, yH: 140, yP: 296, k: 1.4,
+  A1: { x: 20, y: 14, w: 220, h: 100 }, A2: { x: 380, y: 14, w: 220, h: 100 } };
 function vueIons(c, M) {
-  const eau = [220, 235, 248, .1], sol = [225, 236, 248, .2], n1 = BI1.x + BI1.w / 2, n2 = BI2.x + BI2.w / 2;
+  const { B1, B2, cx1, cx2, yH, yP, k, A1, A2 } = C2, vues = [], t = M.S.t;
   const G1 = M.commence('monte') ? lerp(.01, 1.26, lisse(M.p('monte'))) : .01;
-  if (M.commence('eau')) { montageCellule(c, BI1, .62 * lisse(clamp(M.p('eau') * 1.5, 0, 1)), eau, AI1, n1); appareil(c, AI1, M.p('eau') > .7 ? `${fr(G1, 2)} mS` : '- - -'); }
-  if (M.commence('solution')) { montageCellule(c, BI2, .62 * lisse(clamp(M.p('solution') * 1.5, 0, 1)), sol, AI2, n2); appareil(c, AI2, M.p('solution') > .7 ? '2,49 mS' : '- - -'); }
-  const ys1 = surface(BI1, .62), ys2 = surface(BI2, .62);
+  const a1 = lisse(M.p('eau')), a2 = lisse(M.p('solution'));
   c.direct(() => {
     const ctx = c.ctx;
-    if (M.vu('solution')) ions(ctx, { x0: BI2.x + 14, x1: BI2.x + BI2.w - 14, y0: ys2 + 10, y1: BI2.y + BI2.h - 12 }, [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i % 2 ? { col: HO, r: 4.4, v: 28 } : { col: NA, r: 4.4, v: 14 })), M.S.t);
-    if (M.commence('ajout')) {
-      const p = M.p('ajout'), k = M.commence('monte') ? 6 : Math.floor(p * 4);
-      const x = BI1.x + 30, yb = BI1.y - 6;
-      if (p < 1) { ctx.save(); ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.ellipse(x, yb - 52, 7, 10, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 1.4; ctx.strokeRect(x - 3.5, yb - 42, 7, 40); ctx.restore();
-        const ph = (M.S.t * 2.2) % 1; Peint.goutte(ctx, x, lerp(yb + 4, ys1, ph), [200, 225, 245, .5]); }
-      ions(ctx, { x0: BI1.x + 14, x1: BI1.x + BI1.w - 14, y0: ys1 + 10, y1: BI1.y + BI1.h - 12 }, Array.from({ length: Math.max(1, k) }, (_, i) => (i % 2 ? { col: CL, r: 4.4, v: 18 } : { col: NA, r: 4.4, v: 14 })), M.S.t, k ? 1 : 0);
+    LR.table(ctx, 0, 760, 420);
+    if (a1 > 0) { ctx.save(); ctx.globalAlpha = a1;
+      montage(ctx, { B: B1, niv: .7, col: EAU_PURE, cx: cx1, yH, yP, k, A: A1, filX: A1.x + A1.w, filY: A1.y + 70, creux: -30,
+        dedans: (c2, yS) => { if (M.commence('ajout')) { const n = M.commence('monte') ? 8 : Math.floor(M.p('ajout') * 7);
+          ions(c2, { x0: B1.x + 16, x1: B1.x + B1.w - 16, y0: yS + 16, y1: B1.y + B1.h - 16 }, Array.from({ length: n }, (_, i) => ({ nom: i % 2 ? 'Cl' : 'Na', v: 16 })), t, 1, 1.15); } } });
+      etiquette(ctx, 110, 392, 'eau');
+      afficheur(ctx, A1, M.p('eau') > .6 ? `${fr(G1, 2)} mS` : '- - -');
+      ctx.restore(); }
+    if (a2 > 0) { ctx.save(); ctx.globalAlpha = a2;
+      montage(ctx, { B: B2, niv: .7, col: SOUDE, cx: cx2, yH, yP, k, A: A2, filX: A2.x + A2.w, filY: A2.y + 70, creux: -30,
+        dedans: (c2, yS) => ions(c2, { x0: B2.x + 16, x1: B2.x + B2.w - 16, y0: yS + 16, y1: B2.y + B2.h - 16 }, Array.from({ length: 10 }, (_, i) => ({ nom: i % 2 ? 'HO' : 'Na', v: i % 2 ? 32 : 16 })), t, 1, 1.15) });
+      etiquette(ctx, 482, 392, 'Na⁺ + HO⁻');
+      afficheur(ctx, A2, M.p('solution') > .6 ? '2,49 mS' : '- - -');
+      ctx.restore(); }
+    if (M.commence('ajout') && M.p('ajout') < 1) {   // compte-gouttes : les gouttes tombent dans l’eau
+      const x = 100, yp = 176, ph = (t * 1.8) % 1, yS = B1.y + B1.h - 3 - .7 * (B1.h - 16);
+      LC.compteGouttes(ctx, x, yp, [200, 225, 245, .5]); LC.goutte(ctx, x, lerp(yp + 6, yS, ph), [200, 225, 245, .55]);
     }
   });
-  return zoneEcriture(c, M, [
-    { nom: 'eau', lignes: [['eau presque pure : presque pas d’ions, l’afficheur indique presque zéro (0,01 mS)', 'bleu']],
-      plus: () => c.texte('eau presque pure', n1, BI1.y + BI1.h + 22, { couleur: 'bleu', taille: 16, align: 'center' }) },
-    { nom: 'solution', lignes: [['solution d’ions (Na⁺ + HO⁻) : l’afficheur indique beaucoup plus (2,49 mS)', 'blanc']],
-      plus: () => c.texte('solution d’ions', n2, BI2.y + BI2.h + 22, { couleur: 'blanc', taille: 16, align: 'center' }) },
-    { nom: 'ajout', lignes: [['on ajoute dans l’eau quelques gouttes d’une solution d’ions (Na⁺ + Cl⁻)', 'blanc']],
-      plus: () => { c.direct(() => { icone(c.ctx, NA, 182, 196); icone(c.ctx, CL, 182, 220); });
-        c.texte('Na⁺', 192, 202, { couleur: 'violet', taille: 15 }); c.texte('Cl⁻', 192, 226, { couleur: 'vert', taille: 15 }); } },
-    { nom: 'monte', lignes: [['l’afficheur de gauche monte : 0,01 mS puis 1,26 mS', 'jaune']],
-      plus: () => c.fleche(AI1.x + AI1.w / 2, AI1.y + AI1.h + 34, AI1.x + AI1.w / 2, AI1.y + AI1.h + 8, { couleur: 'jaune', largeur: 2.2, tete: 9 }) },
-    { nom: 'conclusion', lignes: [['plus d’ions → σ plus grande ; des ions qui changent → σ change', 'jaune']],
-      plus: () => { c.rect(612, 150, 140, 132, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
-        ['plus d’ions :', 'σ plus grande', 'des ions qui', 'changent :', 'σ change'].forEach((l, i) => c.texte(l, 620, 174 + i * 24, { couleur: 'jaune', taille: 17 })); } },
-  ], ZY);
+  ecrire(c, M, vues, 'eau', 'eau presque pure : l’afficheur indique presque zéro (0,01 mS)', () => {});
+  ecrire(c, M, vues, 'solution', 'solution d’ions (Na⁺ + HO⁻) : 2,49 mS', () => {});
+  ecrire(c, M, vues, 'ajout', 'on ajoute quelques gouttes d’une solution d’ions (Na⁺ + Cl⁻)', () => c.texte('Na⁺ + Cl⁻', 262, 168, { couleur: 'blanc', taille: 24 }));
+  ecrire(c, M, vues, 'monte', 'l’afficheur de gauche monte : 0,01 mS puis 1,26 mS', () => c.fleche(258, 104, 258, 34, { couleur: 'jaune', largeur: 2.6, tete: 10 }));
+  ecrire(c, M, vues, 'conclusion', 'plus d’ions → σ plus grande ; des ions qui changent → σ change', () => {
+    c.texte('plus d’ions → σ plus grande', 380, 455, { couleur: 'jaune', taille: 26, align: 'center' });
+    c.texte('des ions qui changent → σ change', 380, 490, { couleur: 'jaune', taille: 26, align: 'center' });
+  });
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`), e1 = ecranDe(A1), e2 = ecranDe(A2);
+  c.repere('becher_eau', B1.x - 6, B1.y - 4, B1.w + 12, B1.h + 8, 'le bécher d’eau presque pure (on y ajoute des ions)');
+  c.repere('becher_ions', B2.x - 6, B2.y - 4, B2.w + 12, B2.h + 8, `le bécher de solution d’ions${quand('solution')}`);
+  c.repere('afficheur_1', e1.x, e1.y, e1.w, e1.h, 'l’afficheur de l’eau : 0,01 mS, puis 1,26 mS après l’ajout');
+  c.repere('afficheur_2', e2.x, e2.y, e2.w, e2.h, `l’afficheur de la solution d’ions : 2,49 mS${quand('solution')}`);
+  c.repere('conclusion', 150, 428, 460, 70, `« plus d’ions → σ plus grande ; des ions qui changent → σ change »${quand('conclusion')}`);
+  return vues;
 }
+
+/* ── Vue « formule » (une page de cahier : la formule, l’exemple de la soude, les unités, le piège) ── */
 function vueFormule(c, M) {
-  M.etape(c, 'formule', () => {
-    c.texte('σ = Σ λ_i·[X_i]', 40, 76, { couleur: 'jaune', taille: 30 }); c.rect(28, 42, 214, 48, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
-    c.texte('somme sur tous les ions X_i de la solution', 270, 62, { taille: 17 });
-    c.texte('λ_i : conductivité molaire ionique de l’ion X_i', 270, 86, { taille: 17 });
+  const vues = [];
+  ecrire(c, M, vues, 'formule', 'σ = Σ λᵢ·[Xᵢ]', () => {
+    c.texte('σ = Σ λ_i·[X_i]', 40, 66, { couleur: 'jaune', taille: 38 }); c.rect(24, 22, 262, 60, { couleur: 'jaune', largeur: 2, arrondi: 9 });
+    c.texte('λ_i : conductivité molaire', 310, 50, { taille: 24 });
+    c.texte('ionique de l’ion X_i', 310, 82, { taille: 24 });
   });
-  M.etape(c, 'exemple', () => {
-    c.texte('Exemple : la soude (Na⁺ + HO⁻), C₀ = 1,0·10⁻² mol/L', 40, 128, { couleur: 'cyan', taille: 18 });
-    c.texte('σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻]', 40, 160, { taille: 22 });
-    c.texte('λ(Na⁺) = 5,01 mS·m²·mol⁻¹ ; λ(HO⁻) = 19,9 mS·m²·mol⁻¹', 40, 208, { couleur: 'faible', taille: 17 });
+  ecrire(c, M, vues, 'exemple', 'exemple : la soude, σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻] ; λ(Na⁺) = 5,01 et λ(HO⁻) = 19,9 mS·m²·mol⁻¹', () => {
+    c.texte('Exemple : la soude (Na⁺ + HO⁻), C₀ = 1,0·10⁻² mol/L', 40, 136, { couleur: 'cyan', taille: 24 });
+    c.texte('σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻]', 40, 190, { taille: 32 });
+    c.texte('λ(Na⁺) = 5,01 ; λ(HO⁻) = 19,9 mS·m²·mol⁻¹', 40, 268, { taille: 24 });
   });
-  /* Compter en allumant (19 novembre 2026, règle 16) : chaque ion de la solution est un terme de la somme ; les termes
-   * s’allument l’un après l’autre, numérotés « 1, 2 », restent allumés ; le total « 2 ions : 2 termes » s’écrit à la fin. */
+  /* Compter en allumant (règle 16) : chaque ion de la solution est un terme de la somme ; numérotés « 1, 2 », restent allumés. */
   const TERMES = [['terme_na', 'σ₀ = ', 'λ(Na⁺)·[Na⁺]'], ['terme_ho', 'σ₀ = λ(Na⁺)·[Na⁺] + ', 'λ(HO⁻)·[HO⁻]']];
   const derT = (() => { let n = ''; for (const e of M.evs()) if (M.commence(e.nom)) n = e.nom; return M.S.fait ? '' : n; })();
   TERMES.forEach(([nom, avant, terme], i) => {
-    const x = 40 + c.largeurTexte(avant, 22), w = c.largeurTexte(terme, 22), fort = derT === nom;
+    const x = 40 + larg(c, avant, 32), w = larg(c, terme, 32), fort = derT === nom;
     if (M.commence(nom)) c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.fillStyle = fort ? 'rgba(250,204,21,.22)' : 'rgba(250,204,21,.08)'; ctx.strokeStyle = fort ? 'rgba(250,204,21,.95)' : 'rgba(250,204,21,.35)';
-      ctx.lineWidth = fort ? 2.2 : 1.1; ctx.beginPath(); ctx.roundRect(x - 4, 140, w + 8, 28, 6); ctx.fill(); ctx.stroke(); ctx.restore(); });
+      ctx.lineWidth = fort ? 2.4 : 1.2; ctx.beginPath(); ctx.roundRect(x - 5, 158, w + 10, 44, 7); ctx.fill(); ctx.stroke(); ctx.restore(); });
     M.etape(c, nom, () => {
-      c.texte(String(i + 1), x + w / 2, 186, { couleur: 'jaune', taille: 16, align: 'center' });
-      if (i === 1) c.texte('2 ions : 2 termes', 40 + c.largeurTexte(avant + terme, 22) + 26, 160, { couleur: 'jaune', taille: 18 });
+      c.texte(String(i + 1), x + w / 2, 230, { couleur: 'jaune', taille: 24, align: 'center' });
+      if (i === 1) c.texte('2 ions : 2 termes', Math.min(560, 40 + larg(c, avant + terme, 32) + 24), 230, { couleur: 'jaune', taille: 24 });
     });
-    c.repere(nom, x - 4, 140, w + 8, 28, `le terme ${i + 1} de la somme : ${terme}${M.commence(nom) ? '' : ' (pas encore allumé)'}`);
+    c.repere(nom, x - 5, 158, w + 10, 44, `le terme ${i + 1} de la somme : ${terme}${M.commence(nom) ? '' : ' (pas encore allumé)'}`);
   });
-  M.etape(c, 'unites', () => {
-    c.texte('Unités : σ en S/m ; λ en S·m²·mol⁻¹ ; [X] en mol/m³', 40, 232, { couleur: 'blanc', taille: 19 });
-    c.texte('1 mS·m²·mol⁻¹ = 10⁻³ S·m²·mol⁻¹', 40, 260, { couleur: 'faible', taille: 17 });
+  ecrire(c, M, vues, 'unites', 'λ en S·m²·mol⁻¹, [X] en mol/m³, σ en S/m', () => {
+    c.texte('Unités : σ en S/m ; λ en S·m²·mol⁻¹ ; [X] en mol/m³', 40, 318, { couleur: 'blanc', taille: 26 });
+    c.texte('1 mS·m²·mol⁻¹ = 10⁻³ S·m²·mol⁻¹', 40, 354, { couleur: 'faible', taille: 22 });
   });
-  M.etape(c, 'piege', () => {
-    attention(c, 40, 304, { h: 18 });
-    c.texte('1 mol/L = 10³ mol/m³ : [Na⁺] = [HO⁻] = 1,0·10⁻² mol/L = 10 mol/m³', 66, 304, { couleur: 'orange', taille: 19 });
-    c.texte('σ₀ = (5,01 + 19,9)·10⁻³ × 10 = 0,249 S/m', 66, 338, { couleur: 'jaune', taille: 21 });
-    c.texte('sans la conversion en mol/m³, on trouve un résultat 1000 fois trop petit', 66, 368, { couleur: 'orange', taille: 17 });
+  ecrire(c, M, vues, 'piege', '⚠ 1 mol/L = 10³ mol/m³ ; [Na⁺] = [HO⁻] = 10 mol/m³ ; σ₀ = (5,01 + 19,9)·10⁻³ × 10 = 0,249 S/m', () => {
+    attention(c, 36, 402, { h: 22 });
+    c.texte('1 mol/L = 10³ mol/m³ : [Na⁺] = [HO⁻] = 10 mol/m³', 70, 402, { couleur: 'rose', taille: 26 });
+    c.texte('σ₀ = (5,01 + 19,9)·10⁻³ × 10 = 0,249 S/m', 70, 446, { couleur: 'vert', taille: 30 });
+    c.texte('sans la conversion : 1000 fois trop petit', 70, 486, { couleur: 'rose', taille: 22 });
   });
-  const vues = [];
-  for (const [n, t] of [['formule', 'σ = Σ λᵢ·[Xᵢ]'], ['exemple', 'σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻], λ(Na⁺) = 5,01 et λ(HO⁻) = 19,9 mS·m²·mol⁻¹'],
-    ['unites', 'λ en S·m²·mol⁻¹, [X] en mol/m³, σ en S/m'], ['piege', '⚠ 1 mol/L = 10³ mol/m³ ; [Na⁺] = [HO⁻] = 10 mol/m³ ; σ₀ = (5,01 + 19,9)·10⁻³ × 10 = 0,249 S/m']]) if (M.commence(n)) vues.push(t);
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+  c.repere('formule', 22, 20, 720, 70, '« σ = Σ λᵢ·[Xᵢ] »');
+  c.repere('exemple', 34, 112, 690, 166, `l’exemple de la soude : σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻]${quand('exemple')}`);
+  c.repere('unites', 34, 294, 700, 70, `les unités : λ en S·m²·mol⁻¹, [X] en mol/m³${quand('unites')}`);
+  c.repere('piege', 30, 378, 720, 118, `⚠ 1 mol/L = 10³ mol/m³ ; σ₀ = 0,249 S/m${quand('piege')}`);
   return vues;
-}
-/** x de la vue saponification (mmol) : le modèle, puis l’état final (x = x_max) pendant l’étape « final ». */
-function xSapo(M) { const t = tSim(M), x = xDe(t); return M.commence('final') ? lerp(x, XMAX, lisse(M.p('final'))) : x; }
-let IONS_S = [];
-function vueSapo(c, M) {
-  const t = tSim(M), x = xSapo(M), s = S0 - (S0 - SF) * x / XMAX, cx = BS.x + BS.w / 2;
-  eqn(c, 14, 62, 'CH₃COOC₂H₅ + HO⁻', 'CH₃COO⁻ + C₂H₅OH', { taille: 19 });
-  montageCellule(c, BS, .62 * lisse(clamp(M.p('melange') * 1.4, 0, 1)), SOUDE, AS, cx);
-  if (M.commence('melange') && M.p('melange') < .7) c.direct(() => Peint.filet(c.ctx, BS.x + 40, 96, surface(BS, .62 * lisse(clamp(M.p('melange') * 1.4, 0, 1))), [235, 240, 220, .3]));
-  appareil(c, AS, M.p('melange') >= .7 ? `${fr(s, 3)} S/m` : '- - -', { taille: 20 });
-  c.texte('σ', AS.x + AS.w + 8, AS.y + 36, { couleur: 'jaune', taille: 20 });
-  chrono(c, CHS.x, CHS.y, CHS.r, M.commence('final') ? (M.p('final') > .5 ? 'fin de la réaction' : 't = …') : `t = ${fr(t, 1)} min`, M.commence('final') ? 60 : t);
-  // Loupe : 4 Na⁺ (spectateurs) et 4 places d’anions, HO⁻ (rouge, rapide) devenant CH₃COO⁻ (vert, lent) quand x avance.
-  if (M.commence('loupe')) {
-    const a = lisse(clamp(M.p('loupe') * 2, 0, 1)), pr = M.p('remplace'), hlNa = M.commence('na_spectateur') && !M.commence('final');
-    c.direct(() => {
-      const ctx = c.ctx; ctx.save(); ctx.beginPath(); ctx.arc(LPS.x, LPS.y, LPS.r - 2, 0, 7); ctx.clip();
-      window.Rendu.lentille(ctx, LPS.x, LPS.y, LPS.r);
-      const liste = [];
-      for (let i = 0; i < 4; i++) liste.push({ col: NA, r: 6, v: 16, hl: hlNa, nom: 'na' });
-      for (let i = 0; i < 4; i++) {
-        let f = i === 2 ? (M.commence('remplace') ? lisse(pr) : 0) : clamp((x - (i < 2 ? .3 + i * .1 : .9)) * 20, 0, 1);
-        if (i === 2 && M.commence('final')) f = 1;
-        liste.push({ col: [0, 1, 2].map(k => melangeHex(HO[k], AC[k], f)), mod: ['HO', 'CH3COO', f], r: lerp(5, 6.5, f), v: lerp(46, 12, f), hl: i === 2 && M.commence('remplace') && !M.commence('na_spectateur'), nom: f > .5 ? 'ac' : 'ho' });
-      }
-      ions(ctx, { x0: LPS.x - LPS.r * .7, x1: LPS.x + LPS.r * .7, y0: LPS.y - LPS.r * .62, y1: LPS.y + LPS.r * .62 }, liste, M.S.t, a);
-      IONS_S = liste; ctx.restore();
-    });
-    c.cercle(LPS.x, LPS.y, LPS.r, { largeur: 2.6 });
-    c.ligne(LPS.x - LPS.r * .72, LPS.y + LPS.r * .72, LPS.x - LPS.r * .72 - 20, LPS.y + LPS.r * .72 + 20, { largeur: 6 });
-    c.texte('loupe', LPS.x + LPS.r - 4, LPS.y + LPS.r + 6, { couleur: 'faible', taille: 15 });
-    c.direct(() => { icone(c.ctx, HO, 480, 104); icone(c.ctx, AC, 478, 128); icone(c.ctx, NA, 480, 152); });
-    c.texte('HO⁻ : rapide, grand λ', 492, 110, { couleur: 'bleu', taille: 16 });
-    c.texte('CH₃COO⁻ : lent, petit λ', 492, 134, { couleur: 'blanc', taille: 16 });
-    c.texte('Na⁺ : ne réagit pas', 492, 158, { couleur: 'violet', taille: 16 });
-  }
-  return zoneEcriture(c, M, [
-    { nom: 'melange', lignes: [['on mélange l’ester et la soude (Na⁺ + HO⁻) : σ₀ = 0,249 S/m', 'blanc']] },
-    { nom: 'descend', lignes: [['σ diminue au cours du temps : à t = 10 min, σ = 0,170 S/m', 'bleu']] },
-    { nom: 'loupe', lignes: [['à la loupe : les ions de la solution', 'blanc']] },
-    { nom: 'remplace', lignes: [['un ion HO⁻ (rapide, grand λ) est remplacé par un ion CH₃COO⁻ (lent, petit λ) : σ diminue', 'jaune']] },
-    { nom: 'na_spectateur', lignes: [['Na⁺ ne réagit pas : sa concentration ne change pas', 'violet']] },
-    { nom: 'final', lignes: [['état final : x = x_max = 1,0 mmol, σ_f = 0,091 S/m', 'jaune']] },
-  ], ZY);
-}
-function melangeHex(a, b, f) {
-  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
-  return '#' + A.map((v, i) => Math.round(lerp(v, B[i], f)).toString(16).padStart(2, '0')).join('');
-}
-function vueDroite(c, M) {
-  const g = GD, P0 = [g.X(0), g.Y(S0)], P1 = [g.X(XMAX), g.Y(SF)];
-  if (M.commence('axes')) quad(c, g, lisse(M.p('axes')));
-  if (M.commence('droite')) { const p = M.p('droite'); c.direct(() => c.ligne(P0[0], P0[1], lerp(P0[0], P1[0], p), lerp(P0[1], P1[1], p), { couleur: 'bleu', largeur: 2.6 })); }
-  const vues = zoneEcriture(c, M, [
-    { nom: 'axes', lignes: [['on trace la conductivité σ (en S/m) en fonction de l’avancement x (en mmol)', 'blanc']], plus: () => axesG(c, g) },
-    { nom: 'point_initial', lignes: [['x = 0 : σ = σ₀ = 0,249 S/m (soude seule)', 'blanc']],
-      plus: () => { c.point(P0[0], P0[1], 5, 'jaune'); c.texte('σ₀ = 0,249', P0[0] + 10, P0[1] - 10, { couleur: 'jaune', taille: 16 }); } },
-    { nom: 'point_final', lignes: [['x = x_max = 1,0 mmol : σ = σ_f = 0,091 S/m', 'blanc']],
-      plus: () => { c.point(P1[0], P1[1], 5, 'jaune'); c.texte('σ_f = 0,091', P1[0] - 8, P1[1] + 26, { couleur: 'jaune', taille: 16, align: 'right' });   // à gauche du pointillé, pas dessus
-        c.ligne(P1[0], P1[1], P1[0], g.y0, { couleur: 'faible', largeur: 1.2, pointille: [4, 5] }); c.texte('x_max', P1[0] + 6, g.y0 - 8, { couleur: 'jaune', taille: 15 }); } },
-    { nom: 'droite', lignes: [['entre les deux, σ diminue régulièrement avec x : les points sont sur une droite', 'bleu']] },
-    { nom: 'relation', lignes: [['V = 100 mL = 1,00·10⁻⁴ m³ : chaque HO⁻ remplacé par CH₃COO⁻ fait baisser σ', 'blanc']],
-      plus: () => { c.texte('σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V', PX - 30, 110, { couleur: 'blanc', taille: 18, max: 290 });
-        c.texte('(x en mol, V en m³)', PX - 30, 136, { couleur: 'faible', taille: 16 }); } },
-    { nom: 'inverse', lignes: [['on retourne la relation : on calcule x à partir de σ mesurée', 'jaune']],
-      plus: () => { c.texte('x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', PX - 20, 200, { couleur: 'jaune', taille: 21, max: 270 }); c.rect(PX - 30, 172, 290, 42, { couleur: 'jaune', largeur: 1.8, arrondi: 8 }); } },
-  ], ZY);
-  return vues;
-}
-function vueCalcul(c, M) {
-  const t = tVu(), L = lecture(t), xs = GS.X(t), ysg = GS.Y(sigmaDe(t));
-  if (M.commence('courbe_sigma')) { quad(c, GS, lisse(M.p('courbe_sigma'))); const p = M.p('courbe_sigma');
-    c.direct(() => c.courbe(u => [GS.X(u * p * 40), GS.Y(sigmaDe(u * p * 40))], Math.max(12, Math.round(80 * p)), { net: true, couleur: 'bleu', largeur: 2.6 })); }
-  if (M.commence('date')) c.direct(() => {
-    const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(xs, GS.y0, 8, 0, 7); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(xs - 18, GS.y0 - 4); ctx.lineTo(xs - 24, GS.y0); ctx.lineTo(xs - 18, GS.y0 + 4); ctx.moveTo(xs + 18, GS.y0 - 4); ctx.lineTo(xs + 24, GS.y0); ctx.lineTo(xs + 18, GS.y0 + 4); ctx.stroke(); ctx.restore();
-    c.texte(`t = ${t} min`, t > 30 ? xs - 28 : xs + 28, GS.y0 - 8, { couleur: 'jaune', taille: 16, align: t > 30 ? 'right' : 'left' });
-    const p = M.p('date'); c.ligne(xs, GS.y0, xs, lerp(GS.y0, ysg, p), { couleur: 'jaune', largeur: 1.4, pointille: [5, 5] });
-  });
-  if (M.commence('lecture')) c.direct(() => {
-    const p = M.p('lecture'); c.point(xs, ysg, 4.5, 'jaune');
-    c.ligne(xs, ysg, lerp(xs, GS.x0, p), ysg, { couleur: 'jaune', largeur: 1.4, pointille: [5, 5] });
-    if (p >= 1) { if (t <= 26) c.texte(`σ = ${fr(L.s, 3)} S/m`, xs + 10, ysg - 10, { couleur: 'jaune', taille: 16 }); else c.texte(`σ = ${fr(L.s, 3)} S/m`, xs - 10, ysg + 22, { couleur: 'jaune', taille: 16, align: 'right' }); }
-  });
-  if (M.commence('report')) c.direct(() => { const p = lisse(M.p('report')); c.point(GX.X(t), GX.Y(L.x), 5.5 * p + .1, 'jaune');
-    if (p >= 1) c.texte(`${fr(L.x, 2)} mmol`, GX.X(t) + (t > 30 ? -10 : 10), GX.Y(L.x) + (L.x < .35 ? -10 : 22), { couleur: 'jaune', taille: 16, align: t > 30 ? 'right' : 'left' }); });
-  return zoneEcriture(c, M, [
-    { nom: 'courbe_sigma', lignes: [['la conductivité σ mesurée diminue au cours du temps (de 0,249 vers 0,091 S/m)', 'bleu']], plus: () => axesG(c, GS) },
-    { nom: 'date', lignes: [[`on choisit une date : t = ${t} min (glisse la poignée jaune)`, 'blanc']] },
-    { nom: 'lecture', lignes: [[`on lit sur la courbe : σ = ${fr(L.s, 3)} S/m`, 'jaune']] },
-    { nom: 'calcul', lignes: [['x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', 'blanc'], [`x = 1,0 × (0,249 − ${fr(L.s, 3)})/(0,249 − 0,091) = ${fr(L.x, 2)} mmol`, 'jaune']] },
-    { nom: 'report', lignes: [[`on reporte le point (${t} min ; ${fr(L.x, 2)} mmol) sur la courbe x(t)`, 'blanc']],
-      plus: () => { axesG(c, GX, 14); c.direct(() => c.courbe(u => [GX.X(u * 40), GX.Y(xDe(u * 40))], 60, { couleur: 'faible', largeur: 2, pointille: [6, 5] })); } },
-  ], ZY);
 }
 
-/* ── Repères (tous déclarés dès le début ; le libellé dit quand l’objet apparaît) ── */
-function reperes(c, M) {
-  const v = M.S.vue, quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`), R = (id, x, y, w, h, l) => c.repere(id, x, y, w, h, l);
-  if (v === 'cellule') {
-    const cx = BC.x + BC.w / 2, yP = BC.y + BC.h - 62;
-    R('becher', BC.x - 6, BC.y - 4, BC.w + 12, BC.h + 10, 'le bécher de solution');
-    R('cellule', cx - 24, BC.y - 40, 48, BC.h - 16, 'la cellule de mesure plongée dans la solution');
-    R('plaques', cx - 22, yP - 4, 44, 54, `les deux plaques (surface S, écart L)${quand('plaques')}`);
-    R('afficheur', ecran(AC1).x, ecran(AC1).y, ecran(AC1).w, ecran(AC1).h, `l’afficheur du conductimètre : G = 2,49 mS${quand('afficheur')}`);
-    R('relation', PX, 192, 240, 106, `« G = k·σ », k constante de cellule, σ en S/m${quand('relation')}`);
-  } else if (v === 'ions') {
-    R('becher_eau', BI1.x - 6, BI1.y - 4, BI1.w + 12, BI1.h + 30, 'le bécher d’eau presque pure (on y ajoute des ions)');
-    R('becher_ions', BI2.x - 6, BI2.y - 4, BI2.w + 12, BI2.h + 30, `le bécher de solution d’ions${quand('solution')}`);
-    R('afficheur_1', ecran(AI1).x, ecran(AI1).y, ecran(AI1).w, ecran(AI1).h, 'l’afficheur de l’eau : 0,01 mS, puis 1,26 mS après l’ajout');
-    R('afficheur_2', ecran(AI2).x, ecran(AI2).y, ecran(AI2).w, ecran(AI2).h, `l’afficheur de la solution d’ions : 2,49 mS${quand('solution')}`);
-    R('conclusion', 612, 150, 140, 132, `« plus d’ions → σ plus grande ; des ions qui changent → σ change »${quand('conclusion')}`);
-  } else if (v === 'formule') {
-    R('formule', 28, 42, 700, 52, '« σ = Σ λᵢ·[Xᵢ] »');
-    R('exemple', 34, 110, 620, 88, `l’exemple de la soude : σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻]${quand('exemple')}`);
-    R('unites', 34, 212, 560, 56, `les unités : λ en S·m²·mol⁻¹, [X] en mol/m³${quand('unites')}`);
-    R('piege', 34, 284, 700, 92, `⚠ 1 mol/L = 10³ mol/m³ ; σ₀ = 0,249 S/m${quand('piege')}`);
-  } else if (v === 'saponification') {
-    R('becher', BS.x - 6, BS.y - 4, BS.w + 12, BS.h + 10, 'le bécher : ester + soude');
-    R('afficheur', ecran(AS).x, ecran(AS).y, ecran(AS).w, ecran(AS).h, 'l’afficheur de σ (de 0,249 à 0,091 S/m)');
-    R('chrono', CHS.x - CHS.r - 4, CHS.y - CHS.r - 10, CHS.r * 2 + 120, CHS.r * 2 + 14, 'le chronomètre (temps accéléré)');
-    R('loupe', LPS.x - LPS.r, LPS.y - LPS.r, 2 * LPS.r, 2 * LPS.r, `la loupe sur les ions${quand('loupe')}`);
-    R('ion_ho', 474, 92, 170, 24, `l’ion HO⁻ : rapide, grand λ${quand('loupe')}`);
-    R('ion_acetate', 474, 116, 180, 24, `l’ion CH₃COO⁻ : lent, petit λ${quand('loupe')}`);
-    R('ion_na', 474, 140, 160, 24, `l’ion Na⁺, qui ne réagit pas${quand('loupe')}`);
-    R('equation', 10, 40, 470, 32, 'l’équation : CH₃COOC₂H₅ + HO⁻ → CH₃COO⁻ + C₂H₅OH');
-  } else if (v === 'droite') {
-    const g = GD;
-    R('axe_x', g.x0, g.y0 - 10, g.w + 30, 36, 'l’axe de l’avancement x (mmol)');
-    R('axe_sigma', g.x0 - 50, g.y0 - g.h - 24, 60, g.h + 34, 'l’axe de la conductivité σ (S/m)');
-    R('point_initial', g.X(0) - 12, g.Y(S0) - 30, 110, 44, `le point initial (0 ; 0,249 S/m)${quand('point_initial')}`);
-    R('point_final', g.X(XMAX) - 50, g.Y(SF) - 14, 100, 46, `le point final (1,0 mmol ; 0,091 S/m)${quand('point_final')}`);
-    R('droite', g.X(0), g.Y(S0) - 8, g.X(XMAX) - g.X(0), g.Y(SF) - g.Y(S0) + 16, `la droite σ = f(x)${quand('droite')}`);
-    R('relation', PX - 36, 90, 300, 54, `« σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V »${quand('relation')}`);
-    R('inverse', PX - 30, 172, 290, 42, `« x = x_max·(σ₀ − σ)/(σ₀ − σ_f) »${quand('inverse')}`);
-  } else {
-    const t = tVu(), L = lecture(t);
-    R('courbe_sigma', GS.x0, GS.Y(S0) - 8, GS.w, GS.Y(sigmaDe(40)) - GS.Y(S0) + 16, 'la courbe σ(t), décroissante de 0 à 40 min');
-    R('poignee_t', GS.X(t) - 14, GS.y0 - 14, 28, 28, `la poignée t (glisser le long de l’axe des temps, de 1 à 40 min) : t = ${t} min`);
-    R('valeur_sigma', t <= 26 ? GS.X(t) + 6 : GS.X(t) - 140, GS.Y(L.s) - (t <= 26 ? 28 : -4), 136, 26, `la valeur lue : σ = ${fr(L.s, 3)} S/m${quand('lecture')}`);
-    // tableau large : le calcul est écrit dans la colonne de gauche (ses dernières lignes)
-    if (LARGE.actif) aGauche(c, () => R('calcul', 6, LARGE.ys[0] - 22, LARGE.gauche - 6, LARGE.ys[LARGE.ys.length - 1] - LARGE.ys[0] + 32, `le calcul : x = ${fr(L.x, 2)} mmol${quand('calcul')}`));
-    else R('calcul', 10, ZY[0] - 20, 700, 72, `le calcul : x = ${fr(L.x, 2)} mmol${quand('calcul')}`);
-    R('courbe_x', GX.x0, GX.y0 - GX.h, GX.w, GX.h, `la petite courbe x(t)${quand('report')}`);
-    R('point_x', GX.X(t) - 12, GX.Y(L.x) - 12, 24, 24, `le point reporté (${t} min ; ${fr(L.x, 2)} mmol)${quand('report')}`);
-  }
+/* ── Vue « saponification » : σ descend sur l’afficheur, chaque lecture vole vers la courbe σ(t) ── */
+const C4 = { A: { x: 20, y: 58, w: 230, h: 100 }, B: { x: 30, y: 236, w: 220, h: 184 }, ag: { x: 20, y: 420, w: 240, h: 36 }, cx: 186, yH: 170, yP: 300, k: 1.5,
+  CH: { x: 336, y: 372, r: 40 }, LP: { x: 520, y: 397, r: 88 } };
+const GS4 = Graphe({ x0: 340, y0: 270, w: 360, h: 168, xmax: 40, dx: 10, ymax: .3, dy: .1, decx: 0, decy: 1, nomx: 't (min)', nomy: 'σ (S/m)', nomxDroite: true });
+/** x de la vue saponification (mmol) : le modèle, puis l’état final (x = x_max) à la fin de l’étape « final ». */
+function xSapo(M) { const t = tSim(M), x = xDe(t); return M.commence('final') ? lerp(x, XMAX, lisse(clamp((M.p('final') - .75) / .25, 0, 1))) : x; }
+/** Les lectures déjà faites (date, σ, instant de l’envol) : elles partent de l’afficheur vers leur point de σ(t). */
+function lectures(M, dates, sigma, instantDe) {
+  return dates.map(ts => ({ ts, s: sigma(ts), t0: instantDe(ts) })).filter(l => M.S.t >= l.t0 - 1e-6);
+}
+function vueSapo(c, M) {
+  const { A, B, ag, cx, yH, yP, k, CH, LP } = C4, g = GS4, vues = [], t = tSim(M), x = xSapo(M), s = sigmaX(x), T = M.S.t;
+  const pm = M.p('melange'), niv = .6 + .1 * lisse(clamp((pm - .15) / .6, 0, 1)), fini = M.commence('final') && M.p('final') > .75;
+  const ls = lectures(M, LECT_SAPO, ts => r3(sigmaDe(ts)), ts => quandSim(M, ts) + (ts === 0 ? .05 : 0)).filter(l => M.commence('descend'));
+  c.direct(() => {
+    const ctx = c.ctx;
+    LR.table(ctx, 0, 290, 456);
+    montage(ctx, { B, niv, col: M.commence('melange') ? MELANGE : SOUDE, cx, yH, yP, k, A, ag, t: T, filX: cx + 6, filY: A.y + A.h, creux: -10 });
+    if (M.commence('melange') && pm < .85) {   // le flacon d’ester penché verse en excès
+      const ang = -lisse(clamp(pm / .25, 0, 1)) * 1.05 + (pm > .7 ? lisse((pm - .7) / .15) * 1.05 : 0);
+      ctx.save(); ctx.translate(92, 206); ctx.rotate(ang); LC.flacon(ctx, 0, -66, 46, 70, { nom: 'ester', niveau: .55, col: [240, 236, 210, .45], taille: px(14) }); ctx.restore();
+      if (pm > .22 && pm < .72) LC.filet(ctx, 128, 214, B.y + B.h - 3 - niv * (B.h - 16), [240, 236, 210, .3]);
+    }
+    etiquette(ctx, 96, 340, M.commence('melange') && pm > .6 ? 'mélange' : 'soude');
+    afficheur(ctx, A, M.commence('melange') && pm > .3 ? `${fr(fini ? SF : r3(s), 3)} S/m` : '- - -');
+    if (M.commence('descend')) chronometre(ctx, CH.x, CH.y, CH.r, t, fini ? 'fin' : `${fx(t, 0)} min`);
+    // lectures qui volent de l’afficheur vers le graphe, puis la courbe par les points posés
+    const e = ecranDe(A), depart = [e.x + e.w * .55, e.y + e.h / 2];
+    const poses = ls.filter(l => T - l.t0 >= .7).map(l => [g.X(l.ts), g.Y(l.s)]);
+    polyligne(ctx, poses);
+    for (const l of ls) { const p = (T - l.t0) / .7, B2 = [g.X(l.ts), g.Y(l.s)]; if (p < 1) envol(ctx, depart, B2, p, fr(l.s, 3)); else pointPose(ctx, B2[0], B2[1], T - l.t0 - .7); }
+    if (fini) { ctx.save(); ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(250,204,21,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.x0, g.Y(SF)); ctx.lineTo(g.x0 + g.w, g.Y(SF)); ctx.stroke(); ctx.restore(); }
+    // la loupe : 4 Na⁺ spectateurs et 4 places d’anions, HO⁻ remplacés un à un par CH₃COO⁻ quand x avance
+    if (M.commence('loupe')) {
+      const aL = lisse(clamp(M.p('loupe') * 2, 0, 1)), hlNa = M.commence('na_spectateur') && !M.vu('na_spectateur');
+      loupe(ctx, LP.x, LP.y, LP.r, ctx2 => {
+        const liste = [];
+        for (let i = 0; i < 4; i++) liste.push({ nom: 'Na', v: 16, hl: hlNa });
+        for (let i = 0; i < 4; i++) { const f = clamp((x - (.2 + i * .2)) * 12, 0, 1); liste.push({ mod: ['HO', 'CH3COO', f], v: lerp(46, 14, f), hl: M.commence('remplace') && !M.vu('remplace') && i === 2 }); }
+        ions(ctx2, { x0: LP.x - LP.r * .68, x1: LP.x + LP.r * .68, y0: LP.y - LP.r * .6, y1: LP.y + LP.r * .6, grille: true }, liste, T, 1, 1.45);
+      }, aL);
+      ctx.save(); ctx.globalAlpha = aL; icone(ctx, 'HO', 630, 322, 1.3); icone(ctx, 'CH3COO', 632, 392, 1.25); icone(ctx, 'Na', 630, 456, 1.3); ctx.restore();
+    }
+  });
+  ecrire(c, M, vues, 'melange', 'on verse l’ester dans la soude : σ₀ = 0,249 S/m', () => {});
+  ecrire(c, M, vues, 'equation', 'CH₃COOC₂H₅ + HO⁻ → CH₃COO⁻ + C₂H₅OH', () => eqn(c, 380, 36, 'CH₃COOC₂H₅ + HO⁻', 'CH₃COO⁻ + C₂H₅OH', { taille: 24, align: 'center' }));
+  ecrire(c, M, vues, 'descend', 'σ diminue au cours du temps (les lectures se posent sur la courbe σ(t))', () => {
+    axesG(c, g, 22);
+    c.texte('0,249', g.X(0) + 14, g.Y(S0) - 8, { couleur: 'jaune', taille: 22 });
+  });
+  ecrire(c, M, vues, 'loupe', 'à la loupe : HO⁻ (grand λ), CH₃COO⁻ (petit λ), Na⁺', () => {
+    c.texte('HO⁻', 652, 330, { couleur: 'bleu', taille: 24 }); c.texte('grand λ', 652, 358, { couleur: 'bleu', taille: 22 });
+    c.texte('CH₃COO⁻', 652, 400, { couleur: 'blanc', taille: 24 }); c.texte('petit λ', 652, 428, { couleur: 'blanc', taille: 22 });
+    c.texte('Na⁺', 652, 464, { couleur: 'violet', taille: 24 }); c.texte('spectateur', 652, 492, { couleur: 'violet', taille: 22 });
+  });
+  ecrire(c, M, vues, 'remplace', 'un ion HO⁻ est remplacé par un ion CH₃COO⁻ : σ diminue', () => {});
+  ecrire(c, M, vues, 'na_spectateur', 'Na⁺ ne réagit pas : sa concentration ne change pas', () => {});
+  ecrire(c, M, vues, 'final', 'état final : σ_f = 0,091 S/m', () => c.texte('σ_f = 0,091 S/m', g.x0 + 16, g.Y(SF) + 30, { couleur: 'vert', taille: 24 }));
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`), e = ecranDe(A);
+  c.repere('becher', B.x - 6, B.y - 4, B.w + 12, B.h + 8, 'le bécher : ester + soude, sur l’agitateur');
+  c.repere('afficheur', e.x, e.y, e.w, e.h, 'l’afficheur de σ (de 0,249 à 0,091 S/m)');
+  c.repere('chrono', CH.x - CH.r - 4, CH.y - CH.r * 1.5, CH.r * 2 + 8, CH.r * 2.6 + 34, 'le chronomètre (temps accéléré)');
+  c.repere('loupe', LP.x - LP.r, LP.y - LP.r, 2 * LP.r, 2 * LP.r, `la loupe sur les ions${quand('loupe')}`);
+  c.repere('ion_ho', 612, 300, 140, 66, `l’ion HO⁻ : rapide, grand λ${quand('loupe')}`);
+  c.repere('ion_acetate', 612, 370, 140, 66, `l’ion CH₃COO⁻ : lent, petit λ${quand('loupe')}`);
+  c.repere('ion_na', 612, 436, 140, 62, `l’ion Na⁺, qui ne réagit pas${quand('loupe')}`);
+  c.repere('equation', 40, 8, 680, 38, `l’équation : CH₃COOC₂H₅ + HO⁻ → CH₃COO⁻ + C₂H₅OH${quand('equation')}`);
+  c.repere('courbe', g.x0, g.y0 - g.h, g.w, g.h, `la courbe σ(t) tracée par les lectures${quand('descend')}`);
+  return vues;
+}
+
+/* ── Vue « tableau » (diapositive ci_g4b_tableau) : 100 mL de soude, n₀(HO⁻), l’ester versé, le tableau d’avancement ── */
+const C6 = { B: { x: 12, y: 256, w: 180, h: 166 }, ag: { x: 6, y: 422, w: 192, h: 34 }, LP: { x: 98, y: 112, r: 80 },
+  cols: [206, 320, 448, 590, 674, 756], rows: [196, 240, 286, 332, 378] };
+function xTableau(M) {
+  if (M.commence('final')) return lerp(.5, 1, lisse(M.p('final')));
+  if (M.commence('en_cours')) return .5 * lisse(M.p('en_cours'));
+  return 0;
+}
+function vueTableau(c, M) {
+  const { B, ag, LP, cols, rows } = C6, vues = [], T = M.S.t, x = xTableau(M), ps = M.p('soude'), pe = M.p('ester');
+  const niv = .62 + (M.commence('ester') ? .08 * lisse(clamp((pe - .15) / .55, 0, 1)) : 0);
+  c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = lisse(ps);
+    LR.table(ctx, 0, 200, 456);
+    montage(ctx, { B, niv, col: M.commence('ester') && pe > .4 ? MELANGE : SOUDE, ag, t: T });
+    etiquette(ctx, 102, 372, 'Na⁺ + HO⁻', null, { taille: 16 });
+    etiquette(ctx, 102, 404, '1,0·10⁻² mol/L', null, { taille: 14 });
+    if (M.commence('ester') && pe < .85) {
+      const ang = -lisse(clamp(pe / .25, 0, 1)) * 1.1 + (pe > .7 ? lisse((pe - .7) / .15) * 1.1 : 0);
+      ctx.save(); ctx.translate(176, 236); ctx.rotate(ang); LC.flacon(ctx, 0, -70, 48, 74, { nom: 'ester', niveau: .6, col: [240, 236, 210, .45], taille: px(14) }); ctx.restore();
+      if (pe > .22 && pe < .72) LC.filet(ctx, 150, 240, B.y + B.h - 3 - niv * (B.h - 16), [240, 236, 210, .3]);
+    }
+    // la loupe : 4 Na⁺ et 4 HO⁻ ; les HO⁻ sont remplacés UN À UN par des CH₃COO⁻ (x : 0 → 1 mmol)
+    const cpt = M.commence('remplace') ? Math.min(4, Math.floor(M.p('remplace') * 4.6)) : 0;
+    loupe(ctx, LP.x, LP.y, LP.r, ctx2 => {
+      const liste = [];
+      for (let i = 0; i < 4; i++) liste.push({ nom: 'Na', v: 14, hl: M.commence('sodium') && !M.commence('remplace') });
+      for (let i = 0; i < 4; i++) { const f = clamp((x - (.15 + i * .25)) * 10, 0, 1); liste.push({ mod: ['HO', 'CH3COO', f], v: lerp(40, 12, f), hl: i < cpt }); }
+      ions(ctx2, { x0: LP.x - LP.r * .66, x1: LP.x + LP.r * .66, y0: LP.y - LP.r * .58, y1: LP.y + LP.r * .58, grille: true }, liste, T, 1, 1.35);
+      LISTE_T = liste;
+    }, lisse(ps));
+    ctx.restore();
+    // le compte (règle 16) : chaque CH₃COO⁻ s’allume à son tour, avec son numéro
+    if (cpt) LISTE_T.slice(4, 4 + cpt).forEach((o, i) => { if (!o.pos) return; ctx.save(); ctx.font = `700 ${px(18)}px "Trebuchet MS", Arial, sans-serif`; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), o.pos[0], o.pos[1] - 18); ctx.restore(); });
+  });
+  ecrire(c, M, vues, 'soude', 'V = 100 mL de soude, [HO⁻]₀ = 1,0·10⁻² mol/L', () => c.texte('V = 100 mL', 102, 240, { couleur: 'blanc', taille: 24, align: 'center' }));
+  ecrire(c, M, vues, 'n0', 'n₀(HO⁻) = [HO⁻]₀·V', () => c.texte('n₀(HO⁻) = [HO⁻]₀·V', 214, 46, { couleur: 'jaune', taille: 28 }));
+  ecrire(c, M, vues, 'conversion', 'V = 100 mL = 0,100 L', () => c.texte('V = 100 mL = 0,100 L', 214, 88, { couleur: 'blanc', taille: 26 }));
+  if (M.commence('application') && !M.vu('application')) c.direct(() => envol(c.ctx, [102, 386], [470, 126], M.p('application') / .6 > 1 ? 1 : M.p('application') / .6, '1,0·10⁻²'));
+  ecrire(c, M, vues, 'application', 'n₀(HO⁻) = 1,0·10⁻² × 0,100', () => c.texte('n₀(HO⁻) = 1,0·10⁻² × 0,100', 214, 130, { couleur: 'blanc', taille: 26 }));
+  ecrire(c, M, vues, 'resultat', 'n₀(HO⁻) = 1,0·10⁻³ mol = 1,0 mmol', () => {
+    c.texte('n₀(HO⁻) = 1,0·10⁻³ mol = 1,0 mmol', 214, 174, { couleur: 'vert', taille: 28 });
+  });
+  // le tableau d’avancement à la craie, ligne par ligne
+  const cell = (r, j, s, col = 'blanc') => c.texte(s, (cols[j] + cols[j + 1]) / 2, rows[r] + 32, { couleur: col, taille: 24, align: 'center' });
+  ecrire(c, M, vues, 'ester', 'tableau : état initial (ester excès ; HO⁻ n₀ ; CH₃COO⁻ 0 ; C₂H₅OH 0)', () => {
+    c.rect(cols[0], rows[0], cols[5] - cols[0], rows[4] - rows[0], { couleur: 'blanc', largeur: 1.6, arrondi: 5, duree: .3 });
+    for (const y of rows.slice(1, 4)) c.ligne(cols[0], y, cols[5], y, { couleur: 'faible', largeur: 1.3, duree: .1 });
+    for (const xx of cols.slice(1, 5)) c.ligne(xx, rows[0], xx, rows[4], { couleur: 'faible', largeur: 1.3, duree: .1 });
+    ['état', 'CH₃COOC₂H₅', 'HO⁻', 'CH₃COO⁻', 'C₂H₅OH'].forEach((s, j) => cell(0, j, s, j === 2 ? 'bleu' : 'cyan'));
+    ['initial', 'excès', 'n₀', '0', '0'].forEach((s, j) => cell(1, j, s));
+  });
+  ecrire(c, M, vues, 'en_cours', 'en cours : ester excès ; HO⁻ n₀ − x', () => { cell(2, 0, 'en cours'); cell(2, 1, 'excès'); cell(2, 2, 'n₀ − x', 'bleu'); });
+  ecrire(c, M, vues, 'produits', 'en cours : CH₃COO⁻ x ; C₂H₅OH x', () => { cell(2, 3, 'x'); cell(2, 4, 'x'); });
+  ecrire(c, M, vues, 'final', 'état final : HO⁻ limitant, n₀ − x_max = 0', () => {
+    cell(3, 0, 'final'); cell(3, 1, 'excès'); cell(3, 2, '0', 'bleu'); cell(3, 3, 'x_max'); cell(3, 4, 'x_max');
+    c.texte('HO⁻ limitant : n₀ − x_max = 0', 214, 418, { couleur: 'blanc', taille: 26 });
+  });
+  ecrire(c, M, vues, 'xmax', 'x_max = n₀(HO⁻) = 1,0 mmol', () => {
+    c.texte('x_max = n₀(HO⁻) = 1,0 mmol', 224, 460, { couleur: 'vert', taille: 28 }); c.rect(212, 432, 372, 40, { couleur: 'vert', largeur: 1.8, arrondi: 8 });
+  });
+  ecrire(c, M, vues, 'sodium', 'Na⁺ spectateur : n(Na⁺) = n₀', () => c.texte('Na⁺ : n₀', 600, 460, { couleur: 'violet', taille: 26 }));
+  ecrire(c, M, vues, 'remplace', 'chaque HO⁻ a été remplacé par un CH₃COO⁻ (comptés 1, 2, 3, 4)', () => {});
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+  c.repere('becher', B.x - 6, B.y - 6, B.w + 12, B.h + 10, '100 mL de soude, Na⁺ + HO⁻ à 1,0·10⁻² mol/L');
+  c.repere('loupe', LP.x - LP.r, LP.y - LP.r, 2 * LP.r, 2 * LP.r, 'la loupe : les ions Na⁺ et HO⁻ (puis CH₃COO⁻)');
+  c.repere('calcul', 208, 20, 548, 166, `le calcul de n₀(HO⁻) = 1,0 mmol${quand('resultat')}`);
+  c.repere('tableau', cols[0], rows[0], cols[5] - cols[0], rows[4] - rows[0], `le tableau d’avancement${quand('ester')}`);
+  c.repere('ligne_initiale', cols[0], rows[1], cols[5] - cols[0], rows[2] - rows[1], `l’état initial${quand('ester')}`);
+  c.repere('ligne_en_cours', cols[0], rows[2], cols[5] - cols[0], rows[3] - rows[2], `l’état en cours${quand('en_cours')}`);
+  c.repere('ligne_finale', cols[0], rows[3], cols[5] - cols[0], rows[4] - rows[3], `l’état final${quand('final')}`);
+  c.repere('xmax', 210, 430, 380, 46, `x_max = n₀(HO⁻) = 1,0 mmol${quand('xmax')}`);
+  c.repere('sodium', 596, 436, 160, 34, `Na⁺ spectateur : n₀${quand('sodium')}`);
+  return vues;
+}
+let LISTE_T = [];
+
+/* ── Vue « expression » : à une date, trois ions ; leurs concentrations ; la relation σ(x) ── */
+const C7 = { A: { x: 20, y: 26, w: 220, h: 100 }, B: { x: 30, y: 240, w: 200, h: 180 }, ag: { x: 20, y: 420, w: 220, h: 36 }, cx: 172, yH: 150, yP: 292, k: 1.4,
+  LP: { x: 368, y: 196, r: 108 }, ys: [70, 178, 286] };
+function vueExpression(c, M) {
+  const { A, B, ag, cx, yH, yP, k, LP, ys } = C7, vues = [], T = M.S.t, a = lisse(M.p('montage'));
+  const NOMS = [['Na', 'Na⁺', 'violet', '[Na⁺] = ⟦n₀|V⟧', 'conc_na'], ['HO', 'HO⁻', 'bleu', '[HO⁻] = ⟦n₀ − x|V⟧', 'conc_ho'], ['CH3COO', 'CH₃COO⁻', 'blanc', '[CH₃COO⁻] = ⟦x|V⟧', 'conc_ac']];
+  const pt = M.p('trois_ions'), n3 = M.commence('trois_ions') ? Math.min(3, Math.floor(pt * 3.4) + 1) : 0;
+  c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
+    LR.table(ctx, 0, 250, 456);
+    montage(ctx, { B, niv: .7, col: MELANGE, cx, yH, yP, k, A, ag, t: T, filX: cx + 6, filY: A.y + A.h, creux: -10 });
+    etiquette(ctx, 92, 340, 'mélange');
+    afficheur(ctx, A, `${fr(r3(sigmaDe(10)), 3)} S/m`);
+    ctx.restore();
+    if (M.commence('trois_ions')) {
+      loupe(ctx, LP.x, LP.y, LP.r, ctx2 => {
+        const liste = [];
+        for (let i = 0; i < 4; i++) liste.push({ nom: 'Na', v: 14, hl: n3 === 1 && !M.vu('trois_ions') });
+        for (let i = 0; i < 2; i++) liste.push({ nom: 'HO', v: 36, hl: n3 === 2 && !M.vu('trois_ions') });
+        for (let i = 0; i < 2; i++) liste.push({ nom: 'CH3COO', v: 12, hl: n3 === 3 && !M.vu('trois_ions') });
+        ions(ctx2, { x0: LP.x - LP.r * .68, x1: LP.x + LP.r * .68, y0: LP.y - LP.r * .6, y1: LP.y + LP.r * .6, grille: true }, liste, T, 1, 1.5);
+      }, lisse(clamp(pt * 3, 0, 1)));
+      NOMS.forEach(([n], i) => { if (i < n3) { icone(ctx, n, 512, ys[i] - 8, 1.4); } });
+    }
+  });
+  NOMS.forEach(([, nom, col, conc, mom], i) => {
+    if (i < n3) c.direct(() => { c.texte(String(i + 1), 486, ys[i], { couleur: 'jaune', taille: 24, align: 'center' }); c.texte(nom, 540, ys[i], { couleur: col, taille: 26 }); });
+    ecrire(c, M, vues, mom, conc.replace(/⟦([^|]*)\|([^⟧]*)⟧/, '($1)/($2)'), () => c.texte(conc, 486, ys[i] + 58, { couleur: 'blanc', taille: 26 }));
+  });
+  if (n3) vues.unshift('trois ions : Na⁺, HO⁻, CH₃COO⁻');
+  ecrire(c, M, vues, 'relation', 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V (V en m³)', () => {
+    c.texte('σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·⟦x|V⟧', 282, 428, { couleur: 'jaune', taille: 28 });
+    c.rect(268, 384, 480, 70, { couleur: 'jaune', largeur: 2, arrondi: 9 });
+    c.texte('V en m³', 282, 488, { couleur: 'faible', taille: 22 });
+  });
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+  c.repere('becher', B.x - 6, B.y - 4, B.w + 12, B.h + 8, 'le bécher de l’exemple B à une date (t = 10 min)');
+  c.repere('afficheur', ecranDe(A).x, ecranDe(A).y, ecranDe(A).w, ecranDe(A).h, 'l’afficheur : σ = 0,170 S/m');
+  c.repere('loupe', LP.x - LP.r, LP.y - LP.r, 2 * LP.r, 2 * LP.r, `la loupe : trois ions${quand('trois_ions')}`);
+  NOMS.forEach(([, nom, , conc, mom], i) => c.repere(mom, 474, ys[i] - 30, 282, 100, `${conc.replace(/⟦([^|]*)\|([^⟧]*)⟧/, '($1)/($2)')}${quand(mom)}`));
+  c.repere('relation', 266, 382, 486, 74, `« σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V »${quand('relation')}`);
+  return vues;
+}
+
+/* ── Vue « droite » : les couples (x ; σ) volent vers le graphe σ = f(x), la droite, la relation à côté ── */
+const C5 = { A: { x: 20, y: 30, w: 220, h: 100 }, B: { x: 30, y: 240, w: 200, h: 180 }, ag: { x: 20, y: 420, w: 220, h: 36 }, cx: 172, yH: 160, yP: 292, k: 1.4 };
+const GD = Graphe({ x0: 330, y0: 345, w: 360, h: 225, xmax: 1.2, dx: .2, ymax: .3, dy: .1, decx: 1, decy: 1, nomx: 'x (mmol)', nomy: 'σ (S/m)', nomxDroite: true });
+/** Instant d’envol du couple n° i (la scène) : un par étape, ou quatre l’un après l’autre pendant « droite ». */
+function envolCouple(M, i) { const [, nom] = COUPLES[i]; if (nom !== 'droite') return M.instant(nom, .05); return M.instant('droite', (i - 2) * .22 + .02); }
+function vueDroite(c, M) {
+  const { A, B, ag, cx, yH, yP, k } = C5, g = GD, vues = [], T = M.S.t;
+  const partis = COUPLES.map((cp, i) => ({ x: cp[0], s: r3(sigmaX(cp[0])), t0: envolCouple(M, i) })).filter(l => T >= l.t0);
+  const der = partis[partis.length - 1], fin = M.commence('etat_final'), xAff = fin ? XMAX : der ? der.x : 0;
+  const P0 = [g.X(0), g.Y(S0)], P1 = [g.X(XMAX), g.Y(SF)];
+  c.direct(() => {
+    const ctx = c.ctx;
+    LR.table(ctx, 0, 250, 456);
+    montage(ctx, { B, niv: .7, col: MELANGE, cx, yH, yP, k, A, ag, t: T, filX: cx + 6, filY: A.y + A.h, creux: -10,
+      dedans: (c2, yS) => { const liste = []; for (let i = 0; i < 4; i++) liste.push({ nom: 'Na', v: 14 });
+        for (let i = 0; i < 4; i++) { const f = clamp((xAff - (.15 + i * .25)) * 10, 0, 1); liste.push({ mod: ['HO', 'CH3COO', f], v: lerp(36, 12, f) }); }
+        ions(c2, { x0: B.x + 18, x1: B.x + B.w - 18, y0: yS + 18, y1: B.y + B.h - 16 }, liste, T, 1, 1.2); } });
+    etiquette(ctx, 92, 346, 'mélange');
+    afficheur(ctx, A, der || fin ? `${fr(fin ? SF : der.s, 3)} S/m` : '- - -');
+    const e = ecranDe(A), dep = [e.x + e.w * .55, e.y + e.h / 2];
+    for (const l of partis) { const p = (T - l.t0) / .8, Q = [g.X(l.x), g.Y(l.s)]; if (p < 1) envol(ctx, dep, Q, p, `(${fr(l.x, 1)} ; ${fr(l.s, 3)})`); else pointPose(ctx, Q[0], Q[1], T - l.t0 - .8); }
+    if (M.commence('droite') && M.p('droite') > .92) { const p = lisse(clamp((M.p('droite') - .92) / .08, 0, 1)); polyligne(ctx, [P0, [lerp(P0[0], P1[0], p), lerp(P0[1], P1[1], p)]]); }
+  });
+  if (der || fin) c.direct(() => c.texte(`x = ${fr(xAff, 1)} mmol`, 130, 490, { couleur: 'jaune', taille: 26, align: 'center' }));
+  ecrire(c, M, vues, 'axes', 'axes : σ (S/m) en fonction de x (mmol)', () => { axesG(c, g, 22); quad(c, g, 1); });
+  ecrire(c, M, vues, 'point_initial', 'x = 0 : σ₀ = 0,249 S/m', () => c.texte('σ₀ = 0,249', P0[0] + 14, P0[1] - 14, { couleur: 'jaune', taille: 24 }));
+  ecrire(c, M, vues, 'point_final', 'x = x_max = 1,0 mmol : σ_f = 0,091 S/m', () => {
+    c.ligne(P1[0], P1[1] + 8, P1[0], g.y0, { couleur: 'faible', largeur: 1.4, pointille: [4, 5] });
+    c.texte('σ_f = 0,091', P1[0] - 12, P1[1] + 30, { couleur: 'jaune', taille: 24, align: 'right' });
+  });
+  ecrire(c, M, vues, 'droite', 'les points sont alignés : une droite qui descend', () => {});
+  ecrire(c, M, vues, 'relation', 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V (V en m³)', () => {
+    c.texte('σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·⟦x|V⟧', 276, 56, { couleur: 'jaune', taille: 26 });
+  });
+  ecrire(c, M, vues, 'etat_final', 'état final : plus de HO⁻ ; [Na⁺] = [CH₃COO⁻] = 10 mol/m³', () => c.texte('[Na⁺] = [CH₃COO⁻] = 10 mol/m³', 268, 412, { couleur: 'blanc', taille: 24 }));
+  ecrire(c, M, vues, 'sigma_f_an', 'σ_f = 5,01·10⁻³ × 10 + 4,09·10⁻³ × 10 = 0,0501 + 0,0409', () => {
+    c.texte('σ_f = 5,01·10⁻³ × 10 + 4,09·10⁻³ × 10', 268, 452, { couleur: 'blanc', taille: 24 });
+    c.texte('= 0,0501 + 0,0409', 312, 490, { couleur: 'blanc', taille: 24 });
+  });
+  ecrire(c, M, vues, 'sigma_f', 'σ_f = 0,091 S/m', () => c.texte('= 0,091 S/m', 312 + larg(c, '= 0,0501 + 0,0409', 24) + 12, 490, { couleur: 'vert', taille: 26 }));
+  ecrire(c, M, vues, 'inverse', 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', () => {
+    c.texte('x = x_max·⟦σ₀ − σ|σ₀ − σ_f⟧', 476, 166, { couleur: 'jaune', taille: 28 }); c.rect(460, 118, 290, 78, { couleur: 'jaune', largeur: 2, arrondi: 9 });
+  });
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+  c.repere('axe_x', g.x0, g.y0 - 10, g.w + 30, 44, 'l’axe de l’avancement x (mmol)');
+  c.repere('axe_sigma', g.x0 - 50, g.y0 - g.h - 24, 64, g.h + 34, 'l’axe de la conductivité σ (S/m)');
+  c.repere('point_initial', P0[0] - 14, P0[1] - 16, 150, 70, `le point initial (0 ; 0,249 S/m)${quand('point_initial')}`);
+  c.repere('point_final', P1[0] - 150, P1[1] - 16, 166, 56, `le point final (1,0 mmol ; 0,091 S/m)${quand('point_final')}`);
+  c.repere('droite', P0[0], P0[1] - 10, P1[0] - P0[0], P1[1] - P0[1] + 20, `la droite σ = f(x)${quand('droite')}`);
+  c.repere('relation', 270, 18, 486, 72, `« σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V »${quand('relation')}`);
+  c.repere('afficheur', ecranDe(A).x, ecranDe(A).y, ecranDe(A).w, ecranDe(A).h, 'l’afficheur : la valeur de σ qui part vers le graphe');
+  c.repere('etat_final', 264, 388, 490, 110, `l’état final : σ_f = 0,091 S/m${quand('sigma_f')}`);
+  c.repere('inverse', 458, 116, 294, 82, `« x = x_max·(σ₀ − σ)/(σ₀ − σ_f) »${quand('inverse')}`);
+  return vues;
+}
+
+/* ── Vue « calcul » : la courbe σ(t), une date, la lecture qui vole dans la formule, le point reporté sur x(t) ── */
+const C8 = { A: { x: 410, y: 8, w: 220, h: 96 }, CH: { x: 694, y: 50, r: 36 } };
+const GS = Graphe({ x0: 74, y0: 272, w: 280, h: 190, xmax: 40, dx: 10, ymax: .3, dy: .1, decx: 0, decy: 1, nomx: 't (min)', nomy: 'σ (S/m)', nomxDroite: true });
+const GX = Graphe({ x0: 474, y0: 272, w: 240, h: 118, xmax: 40, dx: 10, ymax: 1.2, dy: .4, decx: 0, decy: 1, nomx: 't (min)', nomy: 'x (mmol)', nomxDroite: true });
+function vueCalcul(c, M) {
+  const { A, CH } = C8, vues = [], t = tVu(), L = lecture(t), T = M.S.t, ts = tSim(M), dateOk = M.commence('date');
+  const tAff = dateOk ? t : ts, sAff = dateOk ? L.s : r3(sigmaDe(ts));
+  const xs = GS.X(t), ysg = GS.Y(sigmaDe(t));
+  const F2 = { x: 24, y: 430 }, slot = [F2.x + larg(c, 'x = 1,0 × ', 28) + 40, F2.y - 22];
+  c.direct(() => {
+    const ctx = c.ctx;
+    afficheur(ctx, A, `${fr(sAff, 3)} S/m`);
+    chronometre(ctx, CH.x, CH.y, CH.r, tAff, `${fx(tAff, 0)} min`);
+    if (M.commence('courbe_sigma')) { const p = M.p('courbe_sigma'); const n = Math.max(2, Math.round(80 * p)); polyligne(ctx, Array.from({ length: n + 1 }, (_, i) => { const u = i / n * p * 40; return [GS.X(u), GS.Y(sigmaDe(u))]; })); }
+    if (M.commence('application') && !M.vu('application')) { const e = ecranDe(A); envol(ctx, [e.x + e.w * .5, e.y + e.h / 2], slot, M.p('application'), fr(L.s, 3)); }
+    if (M.commence('report')) { const p = M.p('report'), Q = [GX.X(t), GX.Y(L.x)]; if (p < 1) envol(ctx, [560, 450], Q, p, `${fr(L.x, 2)} mmol`); else pointPose(ctx, Q[0], Q[1], T - M.instant('report', 1)); }
+  });
+  ecrire(c, M, vues, 'courbe_sigma', 'la conductivité σ mesurée diminue au cours du temps (de 0,249 vers 0,091 S/m)', () => axesG(c, GS, 22));
+  if (dateOk) c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(xs, GS.y0, 9, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xs - 18, GS.y0 - 5); ctx.lineTo(xs - 25, GS.y0); ctx.lineTo(xs - 18, GS.y0 + 5); ctx.moveTo(xs + 18, GS.y0 - 5); ctx.lineTo(xs + 25, GS.y0); ctx.lineTo(xs + 18, GS.y0 + 5); ctx.stroke(); ctx.restore();
+    const p = M.p('date'); c.ligne(xs, GS.y0, xs, lerp(GS.y0, ysg, p), { couleur: 'jaune', largeur: 1.6, pointille: [5, 5] });
+    c.texte(`t = ${t} min`, t > 24 ? xs - 12 : xs + 14, GS.y0 - 40, { couleur: 'jaune', taille: 22, align: t > 24 ? 'right' : 'left' });
+  });
+  if (M.commence('lecture')) c.direct(() => {
+    const p = M.p('lecture'); c.point(xs, ysg, 5, 'jaune');
+    c.ligne(xs, ysg, lerp(xs, GS.x0, p), ysg, { couleur: 'jaune', largeur: 1.6, pointille: [5, 5] });
+    if (p >= 1) c.texte(`σ = ${fr(L.s, 3)} S/m`, t <= 24 ? xs + 12 : xs - 12, ysg - 26, { couleur: 'jaune', taille: 22, align: t <= 24 ? 'left' : 'right' });
+  });
+  if (dateOk) vues.push(`date choisie : t = ${t} min`);
+  if (M.commence('lecture')) vues.push(`σ lue = ${fr(L.s, 3)} S/m`);
+  ecrire(c, M, vues, 'calcul', 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', () => c.texte('x = x_max·⟦σ₀ − σ|σ₀ − σ_f⟧', 24, 352, { couleur: 'jaune', taille: 28 }));
+  ecrire(c, M, vues, 'application', `x = 1,0 × (0,249 − ${fr(L.s, 3)})/(0,249 − 0,091)`, () => c.texte(`x = 1,0 × ⟦0,249 − ${fr(L.s, 3)}|0,249 − 0,091⟧`, F2.x, F2.y, { couleur: 'blanc', taille: 28 }));
+  ecrire(c, M, vues, 'differences', `x = 1,0 × ${fr(r3(S0 - L.s), 3)}/0,158`, () => c.texte(`x = 1,0 × ⟦${fr(r3(S0 - L.s), 3)}|0,158⟧`, 410, 352, { couleur: 'blanc', taille: 28 }));
+  ecrire(c, M, vues, 'resultat', `x = ${fr(L.x, 2)} mmol`, () => { c.texte(`x = ${fr(L.x, 2)} mmol`, 424, 442, { couleur: 'vert', taille: 30 }); c.rect(410, 406, 230, 52, { couleur: 'vert', largeur: 2, arrondi: 9 }); });
+  ecrire(c, M, vues, 'report', `le point (${t} min ; ${fr(L.x, 2)} mmol) reporté sur x(t)`, () => {
+    axesG(c, GX, 22);
+    c.direct(() => c.courbe(u => [GX.X(u * 40), GX.Y(xDe(u * 40))], 60, { couleur: 'faible', largeur: 2, pointille: [6, 5] }));
+  });
+  const quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+  c.repere('courbe_sigma', GS.x0, GS.Y(S0) - 10, GS.w, GS.Y(sigmaDe(40)) - GS.Y(S0) + 20, 'la courbe σ(t), décroissante de 0 à 40 min');
+  c.repere('poignee_t', xs - 16, GS.y0 - 16, 32, 32, `la poignée t (glisser le long de l’axe des temps, de 1 à 40 min) : t = ${t} min`);
+  c.repere('valeur_sigma', t <= 24 ? xs : xs - 170, ysg - 34, 170, 32, `la valeur lue : σ = ${fr(L.s, 3)} S/m${quand('lecture')}`);
+  c.repere('afficheur', ecranDe(A).x, ecranDe(A).y, ecranDe(A).w, ecranDe(A).h, `l’afficheur du conductimètre à la date choisie : ${fr(L.s, 3)} S/m`);
+  c.repere('calcul', 14, 312, 740, 170, `le calcul : x = ${fr(L.x, 2)} mmol${quand('calcul')}`);
+  c.repere('courbe_x', GX.x0, GX.y0 - GX.h, GX.w, GX.h, `la courbe x(t)${quand('report')}`);
+  c.repere('point_x', GX.X(t) - 14, GX.Y(L.x) - 14, 28, 28, `le point reporté (${t} min ; ${fr(L.x, 2)} mmol)${quand('report')}`);
+  return vues;
 }
 
 /* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
   const v = M.S.vue, m = [`Vue « ${v} » (${TITRES[v]}), ${M.etat()}. Étape en cours : ${etapeEnCours(M)}.`];
-  if (v === 'cellule') m.push(`Bécher de soude, cellule à deux plaques plongée dedans, reliée au conductimètre. Afficheur : ${M.commence('afficheur') ? `G = ${fr(2.49 * lisse(M.p('afficheur')), 2)} mS` : 'rien encore'}.`
-    + (M.commence('relation') ? ' Écrit à droite : « G = k·σ », « k : constante de cellule », « σ : conductivité, en S/m ».' : '') + (M.commence('ions') ? ' Des ions Na⁺ (violets) et HO⁻ (rouges) bougent dans la solution ; écrit : « σ vient des ions de la solution ».' : ''));
-  if (v === 'ions') m.push(`Bécher de gauche : eau presque pure, afficheur ${fr(M.commence('monte') ? lerp(.01, 1.26, lisse(M.p('monte'))) : .01, 2)} mS. Bécher de droite : ${M.commence('solution') ? 'solution d’ions Na⁺ + HO⁻, afficheur 2,49 mS' : 'pas encore là'}.`
-    + (M.commence('ajout') ? ' On ajoute des gouttes d’une solution d’ions Na⁺ + Cl⁻ dans l’eau.' : '') + (M.commence('conclusion') ? ' Cadre jaune : « plus d’ions → σ plus grande ; des ions qui changent → σ change ».' : ''));
-  if (v === 'saponification') { const t = tSim(M), x = xSapo(M); m.push(`Bécher : ester + soude. Chronomètre : ${M.commence('final') ? 'fin de la réaction' : `t = ${fr(t, 1)} min`} (temps accéléré). Afficheur : σ = ${fr(S0 - (S0 - SF) * x, 3)} S/m ; x = ${fr(x, 2)} mmol.`
-    + (M.commence('loupe') ? ' Loupe : 4 Na⁺ (violets), des HO⁻ (O rouge + H blanc, nom en bleu) rapides qui deviennent des CH₃COO⁻ verts lents.' : '') + (M.commence('remplace') ? ' Un HO⁻ entouré de jaune devient CH₃COO⁻.' : '') + (M.commence('na_spectateur') ? ' Les Na⁺ sont entourés : ils ne réagissent pas.' : '')); }
-  if (v === 'droite') m.push('Graphe σ (S/m) en fonction de x (mmol).' + (M.commence('point_initial') ? ' Point initial (0 ; σ₀ = 0,249 S/m).' : '') + (M.commence('point_final') ? ' Point final (x_max = 1,0 mmol ; σ_f = 0,091 S/m).' : '')
-    + (M.commence('droite') ? ' Droite bleue entre les deux.' : '') + (M.commence('relation') ? ' Écrit : « σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V ».' : '') + (M.commence('inverse') ? ' Encadré jaune : « x = x_max·(σ₀ − σ)/(σ₀ − σ_f) ».' : ''));
-  if (v === 'calcul') { const t = tVu(), L = lecture(t); m.push(`Courbe σ(t) de 0 à 40 min à gauche. Poignée t = ${t} min.` + (M.commence('lecture') ? ` σ lue = ${fr(L.s, 3)} S/m.` : '') + (M.commence('calcul') ? ` Calcul : x = 1,0 × (0,249 − ${fr(L.s, 3)})/(0,249 − 0,091) = ${fr(L.x, 2)} mmol.` : '') + (M.commence('report') ? ` Point (${t} min ; ${fr(L.x, 2)} mmol) reporté sur la petite courbe x(t) à droite.` : '')); }
+  if (v === 'cellule') m.push(`Bécher de soude étiqueté « soude », cellule à deux plaques plongée dedans, reliée au conductimètre. Afficheur : ${M.commence('afficheur') ? `G = ${fr(2.49 * lisse(M.p('afficheur')), 2)} mS` : 'rien encore'}.`
+    + (M.commence('ions') ? ' Des ions Na⁺ (violets) et HO⁻ (O rouge + H blanc) bougent dans la solution.' : ''));
+  if (v === 'ions') m.push(`Bécher de gauche (étiquette « eau ») : eau presque pure, afficheur ${fr(M.commence('monte') ? lerp(.01, 1.26, lisse(M.p('monte'))) : .01, 2)} mS. Bécher de droite (« Na⁺ + HO⁻ ») : ${M.commence('solution') ? 'solution d’ions, afficheur 2,49 mS' : 'pas encore là'}.`
+    + (M.commence('ajout') ? ' Un compte-gouttes verse une solution d’ions Na⁺ + Cl⁻ dans l’eau ; des ions apparaissent.' : ''));
+  if (v === 'saponification') { const t = tSim(M), x = xSapo(M); m.push(`Bécher (ester + soude) sur l’agitateur, cellule plongée. Chronomètre réaliste : ${M.commence('final') && M.p('final') > .75 ? 'fin de la réaction' : `t = ${fr(t, 1)} min`} (temps accéléré). Afficheur : σ = ${fr(sigmaX(x), 3)} S/m ; x = ${fr(x, 2)} mmol. Chaque lecture de l’afficheur vole vers son point de la courbe σ(t) à droite.`
+    + (M.commence('loupe') ? ' Loupe : 4 Na⁺ (violets), des HO⁻ rapides qui deviennent des CH₃COO⁻ lents.' : '') + (M.commence('final') && M.p('final') > .75 ? ' Pointillé σ_f = 0,091 S/m.' : '')); }
+  if (v === 'tableau') m.push(`Bécher de 100 mL de soude (étiquette « Na⁺ + HO⁻ », « 1,0·10⁻² mol/L ») sur l’agitateur ; loupe : 4 Na⁺ et 4 anions, x = ${fr(xTableau(M), 2)} mmol (les HO⁻ deviennent des CH₃COO⁻ un à un).`
+    + (M.commence('ester') ? ' L’ester (flacon) a été versé en excès. Tableau d’avancement à la craie à droite.' : ''));
+  if (v === 'expression') m.push('À une date (σ = 0,170 S/m sur l’afficheur), loupe sur la solution : trois ions, Na⁺, HO⁻, CH₃COO⁻ (comptés 1, 2, 3).');
+  if (v === 'droite') m.push('À gauche le bécher et l’afficheur ; chaque couple (x ; σ) vole de l’afficheur vers le graphe σ (S/m) en fonction de x (mmol).' + (M.commence('droite') ? ' Les points intermédiaires sont alignés : droite cyan.' : ''));
+  if (v === 'calcul') { const t = tVu(), L = lecture(t); m.push(`Courbe σ(t) de 0 à 40 min à gauche ; afficheur et chronomètre en haut à droite. Poignée t = ${t} min.` + (M.commence('lecture') ? ` σ lue = ${fr(L.s, 3)} S/m.` : '') + (M.commence('report') ? ` Point (${t} min ; ${fr(L.x, 2)} mmol) reporté sur la courbe x(t) à droite.` : '')); }
   if (M.vues && M.vues.length) m.push(`Écrit : ${M.vues.map(s => `« ${s} »`).join(' ; ')}.`);
   return m.join(' ');
 }
 const params = M => {
   const v = M.S.vue, p = { vue: v };
   if (v === 'saponification') Object.assign(p, { t_min: +tSim(M).toFixed(2), sigma0_S_m: S0, sigma_f_S_m: SF, x_mmol: +xSapo(M).toFixed(3) });
+  if (v === 'tableau') Object.assign(p, { V_mL: 100, C_mol_L: .01, n0_mmol: 1, x_mmol: +xTableau(M).toFixed(3) });
   if (v === 'calcul') { const L = lecture(PAR.t); Object.assign(p, { t_min: PAR.t, sigma_lue_S_m: L.s, x_mmol: +L.x.toFixed(2) }); }
   return p;
 };
 const MOT = Moteur({
-  id: 'cin_conductimetrie', titre: 'Suivi par conductimétrie : cellule, ions, σ = Σ λ·[X], réaction d’un ester avec les ions hydroxyde, droite σ(x), calcul de x', vues: VUES, titres: TITRES,
+  id: 'cin_conductimetrie', titre: 'Suivi par conductimétrie : cellule, ions, σ = Σ λ·[X], réaction d’un ester avec les ions hydroxyde, tableau d’avancement, droite σ(x), calcul de x', vues: VUES, titres: TITRES,
   etapes: ETAPES, motifs: MOTIFS, dessiner, voir, params,
   depart: M => ({ cellule: 'Comment mesure-t-on la conductivité d’une solution ?', ions: 'D’où vient la conductivité ?', formule: 'Calculer σ à partir des ions.',
-    saponification: 'Un ester réagit avec les ions hydroxyde : suivons σ.', droite: 'Relier σ et l’avancement x.', calcul: 'De la valeur de σ lue à l’avancement x.' })[M.S.vue],
+    saponification: 'Un ester réagit avec les ions hydroxyde : suivons σ.', droite: 'Relier σ et l’avancement x.', calcul: 'De la valeur de σ lue à l’avancement x.',
+    tableau: 'Exemple B : combien d’ions hydroxyde, jusqu’où va la réaction ?', expression: 'Pourquoi σ change avec x ?' })[M.S.vue],
   messageFin: M => ({ cellule: 'G = k·σ : σ vient des ions de la solution.', ions: 'Plus d’ions : σ plus grande ; des ions qui changent : σ change.',
     formule: 'σ = Σ λᵢ·[Xᵢ], avec [X] en mol/m³ : σ₀ = 0,249 S/m.', saponification: 'σ descend de 0,249 à 0,091 S/m : HO⁻ (grand λ) remplacé par CH₃COO⁻ (petit λ).',
-    droite: 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f).', calcul: `À t = ${PAR.t} min : σ = ${fr(lecture(PAR.t).s, 3)} S/m, donc x = ${fr(lecture(PAR.t).x, 2)} mmol.` })[M.S.vue],
+    droite: 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f).', calcul: `À t = ${PAR.t} min : σ = ${fr(lecture(PAR.t).s, 3)} S/m, donc x = ${fr(lecture(PAR.t).x, 2)} mmol.`,
+    tableau: 'n₀(HO⁻) = 1,0 mmol ; HO⁻ limitant : x_max = 1,0 mmol ; Na⁺ spectateur.', expression: 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V.' })[M.S.vue],
   appliquer: (p, M) => {
     const r = {};
     if (VUES.includes(p.vue)) r.vue = p.vue;
     const tt = p.t_min ?? p.t;
-    if (tt != null && tt !== '' && Number.isFinite(+tt)) { PAR.t = clamp(Math.round(+tt), 1, 40); DRAG = null; r.vue = 'calcul'; r.change = true; r.garder = M.S.fait && M.S.vue === 'calcul'; }
+    if (tt != null && tt !== '' && Number.isFinite(+tt)) { PAR.t = clamp(Math.round(+tt), 1, 40); DRAG = null; r.vue = 'calcul'; r.change = true; r.garder = M.S.vue === 'calcul'; }
     else r.change = !!(r.vue && r.vue !== M.S.vue);
     return r;
   },
   schema: { vue: VUES.join(' | ') + ' (change la vue et relance)', t_min: '1..40 (min, pas 1 ; date choisie dans la vue calcul, défaut 10)' },
-  texte: 'Suivi par conductimétrie (exemple B : CH₃COOC₂H₅ + HO⁻ → CH₃COO⁻ + C₂H₅OH, V = 100 mL, n₀ = 1,0 mmol, x_max = 1,0 mmol). Cellule : deux plaques (S, L) reliées au conductimètre, G = k·σ, k constante de cellule, σ en S/m, σ vient des ions. Ions : eau presque pure 0,01 mS, solution d’ions 2,49 mS ; on ajoute des ions, l’afficheur monte. Formule : σ = Σ λᵢ·[Xᵢ] ; soude : σ₀ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻] = (5,01 + 19,9)·10⁻³ × 10 = 0,249 S/m ; ⚠ 1 mol/L = 10³ mol/m³. Réaction : σ descend de 0,249 à 0,091 S/m ; HO⁻ (grand λ) remplacé par CH₃COO⁻ (petit λ), Na⁺ ne change pas. Droite : σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V ; x = x_max·(σ₀ − σ)/(σ₀ − σ_f). Calcul : à t = 10 min, σ = 0,170 S/m, x = 1,0 × (0,249 − 0,170)/(0,249 − 0,091) = 0,50 mmol. Temps accéléré.',
+  texte: 'Suivi par conductimétrie (exemple B : CH₃COOC₂H₅ + HO⁻ → CH₃COO⁻ + C₂H₅OH, V = 100 mL de soude à 1,0·10⁻² mol/L, n₀ = 1,0 mmol, ester en excès, x_max = 1,0 mmol). Montage réel : bécher étiqueté sur agitateur, cellule à deux plaques, conductimètre à afficheur, chronomètre. Cellule : G = k·σ, σ vient des ions. Ions : eau presque pure 0,01 mS, solution d’ions 2,49 mS ; on ajoute des ions, l’afficheur monte. Formule : σ = Σ λᵢ·[Xᵢ] ; soude : σ₀ = (5,01 + 19,9)·10⁻³ × 10 = 0,249 S/m ; ⚠ 1 mol/L = 10³ mol/m³. Réaction : σ descend de 0,249 à 0,091 S/m, chaque lecture vole vers la courbe σ(t) ; HO⁻ (grand λ) remplacé par CH₃COO⁻ (petit λ), Na⁺ spectateur. Tableau : n₀(HO⁻) = 1,0·10⁻² × 0,100 = 1,0 mmol, HO⁻ limitant. Expression : [Na⁺] = n₀/V, [HO⁻] = (n₀ − x)/V, [CH₃COO⁻] = x/V, σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V. Droite : les couples (x ; σ) se posent sur une droite ; σ_f = 0,0501 + 0,0409 = 0,091 S/m ; x = x_max·(σ₀ − σ)/(σ₀ − σ_f). Calcul : à t = 10 min, σ = 0,170 S/m, x = 1,0 × 0,079/0,158 = 0,50 mmol. Temps accéléré.',
   explications: {
     cellule: [{ repere: 'cellule', texte: 'La cellule plonge dans la solution.' }, { repere: 'plaques', texte: 'Deux plaques, de surface S, séparées de L.' },
       { repere: 'afficheur', texte: 'Le conductimètre affiche la conductance G.' }, { repere: 'relation', texte: 'G = k·σ : k dépend de la cellule, σ de la solution.' }],
@@ -816,8 +958,10 @@ const MOT = Moteur({
       { repere: 'becher_eau', texte: 'On ajoute des ions : l’afficheur monte.' }, { repere: 'conclusion', texte: 'Plus d’ions, σ plus grande.' }],
     formule: [{ repere: 'formule', texte: 'Chaque ion apporte sa part.' }, { repere: 'exemple', texte: 'Pour la soude : les ions sodium et hydroxyde.' },
       { repere: 'unites', texte: 'Les concentrations en mol par mètre cube.' }, { repere: 'piege', texte: 'Une mole par litre, c’est mille moles par mètre cube.' }],
-    saponification: [{ repere: 'afficheur', texte: 'σ diminue au cours du temps.' }, { repere: 'ion_ho', texte: 'L’ion hydroxyde, rapide, disparaît…' },
+    saponification: [{ repere: 'afficheur', texte: 'σ diminue au cours du temps.' }, { repere: 'courbe', texte: 'Chaque lecture se pose sur la courbe σ(t).' }, { repere: 'ion_ho', texte: 'L’ion hydroxyde, rapide, disparaît…' },
       { repere: 'ion_acetate', texte: '… remplacé par l’ion éthanoate, plus lent.' }, { repere: 'ion_na', texte: 'Les ions sodium ne réagissent pas.' }],
+    tableau: [{ repere: 'becher', texte: '100 mL de soude.' }, { repere: 'calcul', texte: 'n₀(HO⁻) = 1,0 mmol.' }, { repere: 'tableau', texte: 'Le tableau d’avancement.' }, { repere: 'xmax', texte: 'HO⁻ limitant : x_max = 1,0 mmol.' }],
+    expression: [{ repere: 'loupe', texte: 'Trois ions dans la solution.' }, { repere: 'conc_ho', texte: 'Les ions hydroxyde : n₀ − x.' }, { repere: 'relation', texte: 'σ est une fonction affine de x.' }],
     droite: [{ repere: 'point_initial', texte: 'Au départ, σ₀.' }, { repere: 'point_final', texte: 'À la fin, σ_f.' }, { repere: 'droite', texte: 'Entre les deux, une droite.' },
       { repere: 'inverse', texte: 'D’où x à partir de σ.' }],
     calcul: [{ repere: 'poignee_t', texte: 'On choisit une date.' }, { repere: 'valeur_sigma', texte: 'On lit σ.' }, { repere: 'calcul', texte: 'On calcule x.' },
@@ -826,15 +970,14 @@ const MOT = Moteur({
 });
 MOT.lancer();
 window.Tableau.glisser(MOT.scene.craie.canvas, {
-  toucher: (px, py) => {
+  toucher: (px_, py) => {
     if (MOT.S.vue !== 'calcul') return null;
-    const [x, y] = MOT.scene.local(px, py);
-    return Math.abs(y - GS.y0) < 22 && x > GS.x0 - 6 && x < GS.x0 + GS.w + 10 ? 't' : null;
+    const [x, y] = MOT.scene.local(px_, py);
+    return Math.abs(y - GS.y0) < 24 && x > GS.x0 - 6 && x < GS.x0 + GS.w + 10 ? 't' : null;
   },
-  bouger: (id, px) => { const [x] = MOT.scene.local(px, 0); DRAG = clamp(Math.round((x - GS.x0) / GS.w * 40), 1, 40); MOT.scene.sale = true; },
+  bouger: (id, px_) => { const [x] = MOT.scene.local(px_, 0); DRAG = clamp(Math.round((x - GS.x0) / GS.w * 40), 1, 40); MOT.scene.sale = true; },
   lacher: () => { if (DRAG != null) { const t = DRAG; MOT.setParameters({ t_min: t }); } },
 });
-
 </script>
 <script src="/media/simulations/professor-locate.js" defer></script>
 </body></html>

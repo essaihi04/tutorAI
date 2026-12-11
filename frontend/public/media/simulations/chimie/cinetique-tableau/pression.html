@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="cin.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Suivi par la pression d’un gaz à la craie : ballon fermé et manomètre peints, ruban de magnésium et bulles de dihydrogène, relation des gaz parfaits, éprouvette retournée sur une cuve à eau"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Suivi par la pression d’un gaz : ballon étiqueté acide chlorhydrique, bouché et relié à un manomètre dont l’afficheur monte, ruban de magnésium qui raccourcit, bulles de dihydrogène, chronomètre, courbe P(t) tracée par les lectures, relation des gaz parfaits, éprouvette retournée sur une cuve à eau qui se remplit de gaz"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -11,15 +11,19 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
- * Suivi par mesure de pression ou de volume de gaz (cours « Suivi temporel d’une transformation, vitesse de réaction », 2e Bac PC BIOF, novembre 2026).
- * Contrat : outils/cours/notes/cours/cinetique_contrat_simulations.md § 5.
+ * Suivi par la pression d’un gaz (cours « Suivi temporel d’une transformation, vitesse de réaction », 2e Bac PC BIOF).
+ * Contrat : outils/cours/notes/cours/cinetique_contrat_simulations.md § 4.
  * Vues (?vue=) : ballon (défaut) | relation | volume.
- * Exemple C : x(t) = 1,0·(1 − e^(−t/4)) mmol (pour le calcul des valeurs seulement, jamais écrit) ; P = P₀ + x·R·T/V ; V(H₂) = x·V_m.
- * Pas de poignée.
+ * Exemple C : Mg + 2H⁺ → Mg²⁺ + H₂, n₀(Mg) = 1,0 mmol ; x(t) = 1,0·(1 − e^(−t/4)) mmol ; P = P₀ + 2,49·x kPa.
+ * 11 décembre 2026 (« plus de réalisme ») : ballon étiqueté « acide chlorhydrique », ruban qui raccourcit, bulles de H₂,
+ * afficheur du manomètre qui monte, chronomètre réaliste ; chaque lecture vole vers son point de P(t) ; l’éprouvette se
+ * remplit bulle par bulle et la lecture 24 mL vole dans x = V(H₂)/V_m. Moments ajoutés : relation (air, pression_h2,
+ * xmax, rapport), volume (application). Tous les anciens moments et repères restent.
  */
 /* ── Formules chimiques à la craie : indices ₂ et charges ⁺ ⁻ ²⁻ rendus (sans modifier exposants.js ni le kit) ──────────
  * « MnO₄⁻ » devient « MnO_{4}^{−} » ; le découpage « _{…} » accepte tout caractère avant (« [I⁻]₀ »). */
@@ -35,11 +39,29 @@
     if (i < s.length) out.push(...segAvant(s.slice(i)));
     return out;
   };
-  P.texte = function (s, x, y, o) { return texteAvant.call(this, chim(s), x, y, o); };
+  P.texte = function (s, x, y, o) { return texteAvant.call(this, String(s).includes('⟦') ? s : chim(s), x, y, o); };
   window.chim = chim;
 })();
+/* « σ_f », « σ_{0} » : la lettre σ n’est pas dans la liste des lettres à indice du kit ; on écrit alors l’indice nous-mêmes. */
+(function () {
+  const T = window.Tableau, P = T.Craie.prototype, avant = P.texte;
+  P.texte = function (s, x, y, o = {}) {
+    if (String(s).includes('⟦')) return avant.call(this, s, x, y, o);
+    s = window.chim(String(s)).replace(/σ_([A-Za-z0-9]+)/g, 'σ_{$1}');
+    if (/σ_\{/.test(s) && !/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) {
+      let taille = o.taille ?? 18; this.ctx.font = `${o.gras ? '700 ' : ''}${taille}px ${T.POLICE}`;
+      this._verifierCadre(s.replace(/[_^{}]/g, ''), x, y, taille, o.align);
+      if (this.echelle && this.tailleMin) taille = Math.max(taille, this.tailleMin / this.echelle);
+      return this._texteIndices(s, x, y, o, taille);
+    }
+    return avant.call(this, s, x, y, o);
+  };
+})();
 
-/* ── Moteur du déroulé (copie de physics/circuit-rlc-tableau/circuit-lc.html, + M.evs) ─────────────────────────────────── */
+/* ── Moteur du déroulé (copie de physics/circuit-rlc-tableau/circuit-lc.html, + M.evs) ─────────────────────────────────
+ * 11 décembre 2026 (« plus de réalisme ; rien n’est affiché avant que la voix le dise ») : `reset` et l’ouverture de la
+ * page ne jouent plus toute la scène, seulement JUSQU’AU PREMIER MOMENT ; chaque `play_until` de la voix avance ensuite
+ * d’un moment. Le bouton de la page (« Lancer ») et `start` jouent toujours tout. */
 const { fr, bulle, protocole } = window.Tableau;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -69,6 +91,8 @@ function Moteur(o) {
     p(nom) { const e = ev(nom); if (!e) return 0; return e.anim > 0 ? clamp((S.t - e.debut) / e.anim, 0, 1) : (S.t >= e.debut - 1e-6 ? 1 : 0); },
     commence(nom) { const e = ev(nom); return !!e && S.t > e.debut + 1e-6; },
     vu(nom) { if (nom === 'fin') return S.t >= TL.M.fin - 1e-6; const e = ev(nom); return !!e && S.t >= e.fin - 1e-6; },
+    /** Instant (s de la scène) où l’étape `nom` en est à la fraction f de son animation. */
+    instant(nom, f = 0) { const e = ev(nom); return e ? e.debut + e.anim * f : Infinity; },
     etape(c, nom, fn) {
       const e = ev(nom); if (!e) return;
       const t = c.t, cur = c.cur, comp = c.complet, w0 = e.ecrit;
@@ -81,23 +105,21 @@ function Moteur(o) {
   const cadreBase = scene.cadre;
   scene.cadre = function (g) { const k = cadreBase.call(scene, g); if (Number.isFinite(k.t)) k.t *= ECRITURE; return k; };
   M.scene = scene; M.craie = scene.craie;
-  const local = scene.local;   // tableau large : la figure est agrandie, les poignées suivent
-  scene.local = (x, y) => { const [a, b] = local(x, y); return [(a - LARGE.dx) / LARGE.k, (b - LARGE.dy) / LARGE.k]; };
   function calculer() {
     construire();
     const t = S.t, r = S.running; S.t = 1e6; S.running = false; S.mesure = true;
-    for (const k of Object.keys(HOLD)) delete HOLD[k];   // une étape dessinée en plusieurs morceaux garde le plus long (max ci-dessus)
+    for (const k of Object.keys(HOLD)) delete HOLD[k];
     try { o.dessiner(scene.craie, M); } finally { S.t = t; S.running = r; S.mesure = false; }
     construire(); scene.sale = true;
   }
-  const sansSouligne = s => String(s).replace(/([A-Za-zΔτθ])_\{?([A-Za-z0-9]+)\}?/g, (m, a, i) => a + (/^\d+$/.test(i) ? [...i].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('') : i));
+  const sansSouligne = s => String(s).replace(/([A-Za-zΔτθσ])_\{?([A-Za-z0-9]+)\}?/g, (m, a, i) => a + (/^\d+$/.test(i) ? [...i].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('') : i)).replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, '($1)/($2)');
   const dire = (texte, kind = '') => { texte = sansSouligne(texte); S.dit = texte; bulle($('feedback'), texte, kind); };
   const etiquette = () => { $('run').textContent = S.running ? 'Pause' : S.pause ? 'Reprendre' : S.fait ? 'Rejouer' : 'Lancer'; };
   let pont = null;
   const emettre = () => pont && pont.emettre();
   const noter = (a, d) => pont && pont.noter(a, d);
   scene.avancer = dt => {
-    if (!S.running) return !!(o.anime && o.anime());
+    if (!S.running) return !!(o.anime && o.anime(M));
     const avant = S.t; S.t += dt;
     for (const e of TL.ev) if (avant < e.debut && S.t >= e.debut && e.bulle) dire(e.bulle());
     if (S.jusqua != null && S.t >= S.jusqua) {
@@ -112,6 +134,8 @@ function Moteur(o) {
   };
   function finir() { S.running = false; S.fait = true; S.pause = false; S.jusqua = null; etiquette(); dire(o.messageFin(M), 'good'); noter('measurement', o.params(M)); emettre(); }
   function start() { o.reprise && o.reprise(); S.t = 0; S.jusqua = null; S.motif = ''; S.running = true; S.pause = false; S.fait = false; etiquette(); dire(o.depart(M)); noter('start', o.params(M)); emettre(); }
+  /** Ouverture et « reset » : on joue seulement le premier moment ; la voix appelle les suivants (play_until). */
+  function demarrer() { start(); const e0 = TL.ev[0]; if (e0) { S.jusqua = TL.M[e0.nom]; S.motif = o.motifs[e0.nom] || e0.nom; } }
   function pause() { if (!S.running) return; S.running = false; S.pause = true; S.jusqua = null; etiquette(); dire('Arrêt sur image.'); noter('pause', { time_s: +S.t.toFixed(2) }); emettre(); }
   function resume() { if (S.running) return; o.reprise && o.reprise(); if (!S.pause) return start(); S.running = true; S.pause = false; etiquette(); dire('Ça repart…'); noter('resume'); emettre(); }
   function setTime(p) {
@@ -138,154 +162,47 @@ function Moteur(o) {
     else if (r.change && !r.garder) start();
     else { scene.sale = true; emettre(); }
   }
-  Object.assign(M, { noter, calculer, dire, start, pause, resume, setTime, playUntil, setParameters, emettre, etiquette });
+  Object.assign(M, { noter, calculer, dire, start, demarrer, pause, resume, setTime, playUntil, setParameters, emettre, etiquette });
   $('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
   window.Tableau.explication(o.explications);
   const commandes = ['start', 'reset', 'pause', 'resume', 'set_time', 'set_parameters', 'play_until'];
   M.lancer = () => {
     calculer();
     const listeMoments = o.vues.map(v => `${o.vues.length > 1 ? v + ' : ' : ''}${o.etapes(v).map(e => e.nom).concat('fin').join(' | ')}`).join(' ; ');
-    const config = { id: o.id, version: '1.0', title: o.titre, variants: o.vues.length > 1 ? o.vues.map(id => ({ id, label: o.titres[id] })) : [], commands: commandes,
+    const config = { id: o.id, version: '2.0', title: o.titre, variants: o.vues.length > 1 ? o.vues.map(id => ({ id, label: o.titres[id] })) : [], commands: commandes,
       command_schema: { set_parameters: o.schema, set_time: { time_s: '0..fin (arrêt sur cet instant de la scène, en s ; voir moments)' },
-        play_until: { moment: listeMoments, time_s: 'ou un instant en s' } } };
+        play_until: { moment: listeMoments, time_s: 'ou un instant en s' }, reset: { note: 'recommence et joue jusqu’au premier moment (la voix appelle les suivants)' } } };
     pont = protocole({ id: o.id, commandes, config, texte: o.texte,
       etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle',
         ce_qui_se_voit: o.voir(M) + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
         parameters: o.params(M), moments: Object.fromEntries(Object.entries(TL.M).map(([k, v]) => [k, +v.toFixed(2)])) }),
       progression: () => (S.fait ? 1 : 0),
-      executer: (cmd, p) => ({ start, reset: start, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
+      executer: (cmd, p) => ({ start, reset: demarrer, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
     dire(o.depart(M));
-    setTimeout(() => { if (!S.running && S.t === 0 && !S.pause && !S.fait) start(); }, 900);
+    setTimeout(() => { if (!S.running && S.t === 0 && !S.pause && !S.fait) demarrer(); }, 900);
   };
   return M;
 }
-/** Zone d’écriture du bas : le professeur efface les plus vieilles lignes (copie du modèle). */
-/* ── Tableau large (15 novembre 2026, demande de l'utilisateur : « mieux exploiter tout le tableau, grands calibres de
- * texte, simulations agrandies » ; « le texte du bas mieux à gauche de l'écran, le diagramme plus étendu ») ─────────────
- * Quand le tableau est large (scene.L ≥ 1000 : écran d'ordinateur portable), la figure (tout le dessin sauf les phrases
- * écrites en bas) est agrandie d'un facteur k et posée à droite sur toute la hauteur ; les phrases écrites au fil du
- * déroulé passent dans une colonne à gauche, coupées à la ligne et plus grosses. Les repères pointés par le professeur
- * suivent tout seuls (ils sont pris dans la transformation du dessin), les poignées aussi (scene.local).
- * Sinon (grand écran, scene.L < 1000) : la disposition d'origine 760 × 420, centrée. */
-const LARGE = { actif: false, k: 1, dx: 0, dy: 0, base: null, echelle: 1, gauche: 0, taille: 20, ys: [] };
-const HAUT_FIGURE = 340;                            // bas de la figure tant que sa boîte n'est pas relevée
-const BOITES = {};   // par vue : la boîte de l'encre de la figure (sans les phrases écrites), relevée pendant la passe de mesure du moteur
-let RELEVE = null;
-/** Pendant la passe de mesure du moteur (image finale) : relève l'encre de la figure, hors colonne de gauche. */
-function relever(c, M) {
-  if (M.S.mesure && !RELEVE) {
-    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }, f = { trait: c.trait, texte: c.texte, point: c.point, repere: c.repere };
-    const pt = (x, y) => { if (!LARGE.dansGauche && Number.isFinite(x) && Number.isFinite(y)) { b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); } };
-    c.trait = function (pts, o) { for (const p of pts || []) pt(p[0], p[1]); return f.trait.call(this, pts, o); };
-    // les objets peints (bécher, appareil…) ne passent pas par la craie : leurs repères donnent leur place
-    c.repere = function (id, x, y, w, h, l) { if (w < 600 && h < 400) { pt(x, y); pt(x + w, y + h); } return f.repere.call(this, id, x, y, w, h, l); };
-    c.point = function (x, y, r = 4, col) { pt(x - r, y - r); pt(x + r, y + r); return f.point.call(this, x, y, r, col); };
-    c.texte = function (s, x, y, o = {}) {
-      const t = o.taille ?? 18; let l = larg(this, String(s), t); if (o.max && l > o.max) l = o.max;
-      const a = o.align === 'center' ? x - l / 2 : o.align === 'right' ? x - l : x; pt(a, y + t * .3); pt(a + l, y - t * .8);
-      return f.texte.call(this, s, x, y, o);
-    };
-    RELEVE = { b, vue: M.S.vue, gauche: false };
-  } else if (!M.S.mesure && RELEVE) {
-    delete c.trait; delete c.texte; delete c.point; delete c.repere;
-    const b = RELEVE.b; b.gauche = RELEVE.gauche; if (b.x1 > b.x0) BOITES[RELEVE.vue] = b;
-    RELEVE = null;
-  }
-}
-/* Deuxième passe (15 novembre 2026, « agrandir les figures elles-mêmes, pas seulement le texte autour ») : sur un tableau
- * large, les tailles sont choisies en PIXELS À L'ÉCRAN (u(px) = px / échelle). La boîte de la figure (haut ET bas relevés)
- * prend toute la hauteur ; la colonne de gauche s'écrit en 20 px à l'écran et ne prend que la largeur que la figure laisse
- * (entre 28 % et 45 % du tableau) ; le titre interne est retiré (le titre de la diapositive le dit déjà) ; aucun texte de la
- * figure sous 17 px à l'écran. Même idée que figures.html (disposer). */
-function agrandir(c, scene, M) {
-  const L = scene.L;
-  relever(c, M);
-  LARGE.actif = L >= 1000;
-  if (typeof AVANT_LARGE === 'function') AVANT_LARGE(L, LARGE.actif);   // la page adapte sa géométrie au tableau large
-  if (!LARGE.actif) {   // grand écran : la figure d'origine, centrée sur la largeur du tableau
-    Object.assign(LARGE, { k: 1, dx: Math.max(0, (L - 760) / 2), dy: 0 }); c.ctx.translate(LARGE.dx, 0);
-    if (c.cadre) c.cadre = { ...c.cadre, w: 760 };
-    return;
-  }
-  const s0 = c.echelle || 1, u = px => px / s0;
-  const b = BOITES[M.S.vue] || { x0: 0, x1: 760, y0: 40, y1: HAUT_FIGURE, gauche: true };
-  const AJ = (typeof AJUSTE_LARGE !== 'undefined' && AJUSTE_LARGE[M.S.vue]) || {};
-  const x0 = b.x0 - 10, x1 = Math.max(b.x1 + 10, x0 + 300), y0 = Math.max(0, (b.y0 ?? 40) - 8), y1 = Math.max(b.y1 + 8, y0 + 160);
-  const HMAX = 420 - 8, kH = HMAX / (y1 - y0), KMAX = AJ.kmax ?? 2;
-  LARGE.taille = u(AJ.px ?? 20);
-  let reserve = 8;
-  if (b.gauche) {
-    const mini = Math.max(u(AJ.colMin ?? 280), L * (AJ.partMin ?? .28)), maxi = L * .45;
-    const kNat = Math.min(kH, KMAX), wNat = (x1 - x0) * kNat;
-    reserve = Math.min(maxi, Math.max(mini, L - wNat - u(16)));
-  }
-  const k = Math.min(kH, (L - reserve - u(8)) / (x1 - x0), KMAX);
-  const hFig = (y1 - y0) * k, dy = Math.max(2, (420 - hFig) / 2) - y0 * k;
-  const dx = b.gauche ? L - u(6) - x1 * k : (L - (x1 - x0) * k) / 2 - x0 * k;
-  Object.assign(LARGE, { k, dx, dy, base: c.ctx.getTransform(), echelle: c.echelle, gauche: dx + x0 * k - u(10), ys: [] });
-  const pas = Math.round(LARGE.taille * 1.3);
-  for (let y = Math.round(LARGE.taille + u(10)); y <= 420 - u(6); y += pas) LARGE.ys.push(y);
-  c.ctx.translate(dx, dy); c.ctx.scale(k, k); if (c.echelle) c.echelle *= k;
-  c.tailleMin = AJ.min ?? 18;   // aucun texte de la figure sous 18 px à l’écran
-  if (c.cadre) c.cadre = { ...c.cadre, w: (L - dx) / k, h: (420 - dy) / k, haut: -dy / k };
-}
-/** Le titre interne de la figure : seulement hors tableau large (le titre de la diapositive le dit déjà), hors boîte. */
-function titreFigure(c, t, o) {
-  // 18 novembre 2026 : plus de titre interne, même sur un petit tableau (le titre de la diapositive le dit ; au téléphone,
-  // il chevauchait les étiquettes du haut une fois le texte gardé à 15 px).
-  return;
-  const g = LARGE.dansGauche; LARGE.dansGauche = true;
-  try { c.texte(t, 14, 26, o); } finally { LARGE.dansGauche = g; }
-}
-/** Dessine `fn` dans la colonne de gauche (coordonnées du tableau entier, sans l'agrandissement de la figure). */
-function aGauche(c, fn) {
-  LARGE.dansGauche = true; if (RELEVE) RELEVE.gauche = true;
-  if (!LARGE.actif) { try { return fn(); } finally { LARGE.dansGauche = false; } }
-  const ctx = c.ctx, m = ctx.getTransform(), e = c.echelle, k = c.cadre, t0 = c.tip;
-  ctx.setTransform(LARGE.base); c.echelle = LARGE.echelle; if (k) c.cadre = { ...k, w: LARGE.gauche, h: 420 };
-  try { return fn(); } finally {
-    LARGE.dansGauche = false;
-    ctx.setTransform(m); c.echelle = e; c.cadre = k;
-    if (c.tip && c.tip !== t0) c.tip = [(c.tip[0] - LARGE.dx) / LARGE.k, (c.tip[1] - LARGE.dy) / LARGE.k];
-  }
-}
-/** Une phrase coupée en lignes qui tiennent dans `max` (mesurée à la craie) ; une formule « a = b » ne se coupe pas. */
-function couper(c, t, max, taille) {
-  const mots = String(t).replace(/ ([=≈×→<>≤≥]) /g, '\u00a0$1\u00a0').replace(/\([^()]{1,18}\)/g, m => m.replace(/ /g, '\u00a0'))
-    .replace(/(\d) (?=(mmol|mol|min|mL|L|s|h|K|Pa|g|mS|S|°C)\b)/g, '$1\u00a0').split(' ')
-    .flatMap(m => (larg(c, m.replace(/\u00a0/g, ' '), taille) > max ? m.split('\u00a0') : [m])), out = []; let l = '';
-  for (const m of mots) { const e = l ? l + ' ' + m : m; if (l && larg(c, e, taille) > max) { out.push(l); l = m; } else l = e; }
-  if (l) out.push(l);
-  return out.map(s => s.replace(/\u00a0/g, ' '));
-}
-function zoneEcriture(c, M, liste, ys, o = {}) {
-  const S = M.S; let x = o.x ?? 14, max = o.max ?? 730, taille = o.taille ?? 17;
-  // une vue sans phrase écrite (18 novembre 2026, vitesse « calcul ») ne réserve pas de colonne vide : sa figure prend la largeur
-  if (LARGE.actif && liste.some(e => e.lignes.length)) {   // tableau large : la colonne de gauche, chaque phrase à la ligne (le tuteur garde la phrase entière)
-    x = 14; max = LARGE.gauche - 18; taille = LARGE.taille; ys = LARGE.ys;
-    liste = liste.map(e => ({ ...e, lignes: aGauche(c, () => e.lignes.flatMap(([t, col]) => couper(c, t, max, taille).map((l, i) => [l, col, i ? false : t]))) }));
-  }
-  const n = ys.length, vues = [], ecr = (t, col, y) => aGauche(c, () => c.texte(t, x, y, { couleur: col, taille, max }));
-  if (S.mesure) {
-    for (const e of liste) M.etape(c, e.nom, () => { for (const [t, col] of e.lignes) ecr(t, col, ys[0]); e.plus && e.plus(c); });
-    return vues;
-  }
-  let k = -1;
-  liste.forEach((e, j) => { const ev = M.ev(e.nom); if (ev && S.t > ev.ecrit + .05) k = j; });
-  const garde = new Set(); let nb = 0;
-  for (let j = k; j >= 0; j--) { const l = liste[j].lignes.length; if (nb + l > n) break; garde.add(j); nb += l; }
-  let y = 0;
-  liste.forEach((e, j) => {
-    if (j > k) return;
-    M.etape(c, e.nom, () => {
-      if (garde.has(j)) for (const [t, col, phrase] of e.lignes) { ecr(t, col, ys[y++]); if (phrase !== false) vues.push(phrase ?? t); }
-      e.plus && e.plus(c);
-    });
-  });
-  return vues;
+
+/* ── Le cadre (11 décembre 2026, « la manipulation remplit le cadre ») ─────────────────────────────────────────────────
+ * Toutes les vues sont dessinées dans un cadre virtuel FW × FH = 760 × 500 (format proche de celui que le lecteur donne à
+ * la simulation : 651 × 501 sur un portable, 417 × 266 sur un téléphone en paysage), agrandi pour remplir le canvas.
+ * ECH = px écran par unité du cadre ; px(n) = taille d’un texte PEINT (étiquette, afficheur, chronomètre) jamais sous 15 px
+ * à l’écran (la craie, elle, est relevée par le kit). */
+const FW = 760, FH = 500;
+let ECH = 1;
+const px = n => Math.max(n, 15.5 / ECH);
+function disposer(c, M) {
+  const W = c.W || FW, H = c.H || FH, d = devicePixelRatio || 1;
+  const s = Math.min(W / FW, H / FH), ox = (W - FW * s) / 2, oy = Math.max(0, (H - FH * s) / 2);
+  if (!M.S.mesure) { c.ctx.setTransform(d, 0, 0, d, 0, 0); c.ctx.translate(ox, oy); c.ctx.scale(s, s); }
+  c.echelle = s; c.cadre = { w: FW, h: FH, haut: 0 };
+  Object.assign(M.scene, { s, ox, oy });
+  ECH = s;
 }
 /** Largeur (cadre) d’une formule écrite à la craie, indices et charges compris. */
 function larg(c, s, taille = 17) {
+  if (String(s).includes('⟦')) return c.largeurTexte(s, c.echelle && c.tailleMin ? Math.max(taille, c.tailleMin / c.echelle) : taille);
   const T = window.Tableau, ctx = c.ctx; if (c.echelle && c.tailleMin) taille = Math.max(taille, c.tailleMin / c.echelle);
   return T.Craie.segments(window.chim(s)).reduce((w, g) => { ctx.font = `${(g.sub || g.sup) ? taille * .62 : taille}px ${T.POLICE}`; return w + ctx.measureText(g.t).width; }, 0);
 }
@@ -299,26 +216,14 @@ function eqn(c, x, y, gauche, droite, o = {}) {
   c.texte(droite, x0 + w1 + 16 + fl, y, { couleur: col, taille: t });
   return { x: x0, w: tot };
 }
-/** Petit triangle « attention » à la craie (orange), le « ! » dedans. */
+/** Petit triangle « attention » à la craie (rose : un piège), le « ! » dedans. */
 function attention(c, x, y, o = {}) {
-  const col = o.couleur ?? 'orange', h = o.h ?? 16;
+  const col = o.couleur ?? 'rose', h = o.h ?? 16;
   c.trait([[x, y], [x + h * .58, y - h], [x + h * 1.16, y]], { couleur: col, largeur: 1.8, ferme: true });
   c.texte('!', x + h * .58, y - 3, { couleur: col, taille: h * .8, align: 'center' });
 }
-
-/* ── Peint (copie de facteurs.html) ── */
 const rgba = ([r, g, b, a], k = 1) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${(a * k).toFixed(3)})`;
-const melange = (c1, c2, f) => c1.map((v, i) => lerp(v, c2[i], clamp(f, 0, 1)));
-const eclair = (c, k) => [lerp(c[0], 255, k), lerp(c[1], 255, k), lerp(c[2], 255, k), c[3]];
-const sombre = (c, k) => [c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k), Math.min(1, c[3] * (1 + k * .4))];
-const EAU = [112, 194, 248, .34];
-const Peint = {
-  sphere(...a) { return window.Lexique.chimie.sphere(...a); },
-  becher(...a) { return window.Lexique.chimie.becher(...a); },
-  bain(...a) { return window.Lexique.chimie.bain(...a); },
-  goutte(...a) { return window.Lexique.chimie.goutte(...a); },
-  filet(...a) { return window.Lexique.chimie.filet(...a); },
-};
+const LR = window.LaboReel, LC = window.Lexique.chimie;
 /** Temps simulé (min) : il avance pendant l’animation des étapes qui ont `sim: [début, fin]`, pas pendant l’écriture. */
 function tSim(M = MO) {
   let t = 0;
@@ -328,353 +233,396 @@ function tSim(M = MO) {
   }
   return t;
 }
-
-
-/* ── Pièces peintes et graphes de ce dossier (appareils, cellule, bulles, ions, chrono, axes) ─────────────────────────── */
+/** Instant de la scène (s) où le temps simulé atteint ts (min). */
+function quandSim(M, ts) {
+  for (const e of M.evs()) {
+    if (!e.sim) continue;
+    if (ts <= e.sim[1] + 1e-9 && ts >= e.sim[0] - 1e-9) return e.sim[1] > e.sim[0] ? e.debut + e.anim * (ts - e.sim[0]) / (e.sim[1] - e.sim[0]) : e.debut;
+  }
+  return Infinity;
+}
 let MO = null;
-/* « σ_f », « σ_{0} » : la lettre σ n’est pas dans la liste des lettres à indice du kit ; on écrit alors l’indice nous-mêmes. */
-(function () {
-  const T = window.Tableau, P = T.Craie.prototype, avant = P.texte;
-  P.texte = function (s, x, y, o = {}) {
-    s = window.chim(String(s)).replace(/σ_([A-Za-z0-9]+)/g, 'σ_{$1}');
-    if (/σ_\{/.test(s) && !/\^|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(s)) {
-      let taille = o.taille ?? 18; this.ctx.font = `${o.gras ? '700 ' : ''}${taille}px ${T.POLICE}`;
-      this._verifierCadre(s.replace(/[_^{}]/g, ''), x, y, taille, o.align);
-      if (this.echelle && this.tailleMin) taille = Math.max(taille, this.tailleMin / this.echelle);
-      return this._texteIndices(s, x, y, o, taille);
-    }
-    return avant.call(this, s, x, y, o);
-  };
-})();
-const ZY = [352, 376, 400];
-const NA = ['#f1e1ff', '#a855f7', '#4c1d95'], HO = ['#e0f2fe', '#60c8fa', '#0c4a6e'], AC = ['#d6ffe0', '#3fbf62', '#0f5a23'], CL = ['#d9f7ff', '#22b8d6', '#0b4a5a'];
-/** Appareil de mesure peint (conductimètre, manomètre) : boîtier sombre, écran vert, valeur affichée. */
-function appareil(...a) { return window.Lexique.chimie.appareil(...a); }
-const ecran = A => ({ x: A.x + 10, y: A.y + 10, w: A.w - 20, h: 38 });
+/** Étape en cours (la dernière commencée). */
+function etapeEnCours(M) { let n = 'avant le début'; for (const e of M.evs()) if (M.commence(e.nom)) n = e.nom; return n; }
+const MOTIFS_DE = ETAPES => new Proxy({}, { get: (_, nom) => (nom === 'fin' ? 'fin' : ((ETAPES(MO ? MO.S.vue : '') || []).find(e => e.nom === nom) || {}).motif) });
+
+/* ── Pièces peintes communes (lexique : bécher, cellule, agitateur, appareil ; labo réel : chronomètre, étiquette,
+ * afficheur, table, envol, halo) ─────────────────────────────────────────────────────────────────────────────────── */
 /** Fil électrique peint (courbe de Bézier) entre deux points. */
-function fil(ctx, x1, y1, x2, y2, col = '#2b2f35', creux = 40) {
-  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = 'round';
+function fil(ctx, x1, y1, x2, y2, creux = 40) {
+  ctx.save(); ctx.strokeStyle = '#2b2f35'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1, y1 - creux, x2 - creux, y2, x2, y2); ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
 }
-/** Cellule de conductimétrie : corps en plastique de (cx, yH) à yP, deux plaques métalliques en bas (écart L px). */
-function cellule(...a) { return window.Lexique.chimie.cellule(...a); }
-/** Bulles de gaz qui montent de yb à ys entre x0 et x1 (temps de la scène ; k : 0 → 1 = quantité). */
-function bulles(...a) { return window.Lexique.chimie.bulles(...a); }
-/** Ions qui s’agitent dans une zone (liste [{ col, r, v, hl }]) ; le temps est celui de la scène : tout se fige à l’arrêt. */
-function ions(ctx, Z, liste, t, a = 1) {
-  const tri = u => { const m = ((u % 2) + 2) % 2; return m < 1 ? m : 2 - m; };
-  ctx.save(); ctx.globalAlpha = a;
-  liste.forEach((o, i) => {
-    const h1 = ((i * 7919 + 3) % 97) / 97, h2 = ((i * 104729 + 13) % 89) / 89, h3 = ((i * 31337 + 7) % 83) / 83;
-    const vx = o.v * (.55 + .9 * h3) / (Z.x1 - Z.x0), vy = o.v * (.5 + .9 * h1) / (Z.y1 - Z.y0);
-    const x = Z.x0 + tri(h1 * 2 + vx * t * (h2 > .5 ? 1 : -1)) * (Z.x1 - Z.x0), y = Z.y0 + tri(h2 * 2 + vy * t) * (Z.y1 - Z.y0);
-    Peint.sphere(ctx, x, y, o.r ?? 5, o.col);
-    if (o.hl) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, (o.r ?? 5) + 5, 0, 7); ctx.stroke(); }
-    o.pos = [x, y];
-  });
+/** Le conductimètre / manomètre : boîtier sombre à écran vert (LaboReel.afficheur), valeur en gros. Rend l’écran. */
+function afficheur(ctx, A, texte) { return LR.afficheur(ctx, A, texte, { taille: px(Math.min(30, A.h * .34)) }); }
+const ecranDe = A => ({ x: A.x + 9, y: A.y + 8, w: A.w - 18, h: A.h * .54 });
+/** Chronomètre réaliste (LaboReel) : t en min, un tour = 10 min ; la valeur s’affiche dessous. */
+function chronometre(ctx, x, y, r, t, texte) { LR.chronometre(ctx, x, y, r, t, { tour: 10, texte, taille: px(18) }); }
+/** Étiquette de papier à une ou deux lignes (LaboReel.etiquette pour le papier, LaboReel._chim pour les formules). */
+function etiquette(ctx, x, y, l1, l2, o = {}) {
+  const t = px(o.taille ?? 17), lignes = [l1, l2].filter(Boolean);
+  ctx.save(); ctx.font = `700 ${t}px "Trebuchet MS", Arial, sans-serif`;
+  const w = Math.max(...lignes.map(s => ctx.measureText(s.replace(/[₀-₉⁰-⁹⁺⁻]/g, 'x')).width)) + 16, h = lignes.length * t * 1.18 + 8;
+  LR.etiquette(ctx, x, y, '', { w, h, angle: 0, taille: t });
+  ctx.fillStyle = '#0b1f2a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${t}px "Trebuchet MS", Arial, sans-serif`;
+  lignes.forEach((s, i) => LR._chim(ctx, s, x, y - (lignes.length - 1) * t * .59 + i * t * 1.18 + 1, t));
+  ctx.restore();
+  return { w, h };
+}
+/** Cellule de conductimétrie agrandie (facteur k) : corps de (cx, yH) à yP, deux plaques en dessous (hauteur 46·k). */
+function celluleK(ctx, cx, yH, yP, k = 1.5) {
+  ctx.save(); ctx.translate(cx, yP); ctx.scale(k, k); LC.cellule(ctx, 0, (yH - yP) / k, 0, 26, 46); ctx.restore();
+}
+/** Une valeur lue qui vole (LaboReel.envol) avec son étiquette lisible (fond sombre, texte jaune ≥ 15 px). */
+function envol(ctx, A, B, p, texte, col = [250, 204, 21]) {
+  const q = LR.envol(ctx, A, B, p, { col, r: 6 });
+  if (q && texte) {
+    const t = px(17); ctx.save(); ctx.font = `700 ${t}px "Trebuchet MS", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(texte).width + 12; ctx.fillStyle = 'rgba(12,24,32,.86)'; ctx.beginPath(); ctx.roundRect(q[0] - w / 2, q[1] - t * 2.1, w, t * 1.4, 5); ctx.fill();
+    ctx.fillStyle = rgba([...col, 1]); ctx.fillText(texte, q[0], q[1] - t * 1.4); ctx.restore();
+  }
+  return q;
+}
+/** Loupe peinte : fond (Rendu.lentille), puis `dedans(ctx)` découpé dans le verre, puis la monture et le manche. */
+function loupe(ctx, cx, cy, r, dedans, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r - 2, 0, 7); ctx.clip(); window.Rendu.lentille(ctx, cx, cy, r); dedans && dedans(ctx); ctx.restore();
+  const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#e5e7eb'); g.addColorStop(.5, '#6b7280'); g.addColorStop(1, '#1f2937');
+  ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+  const ang = Math.PI * .78, x1 = cx + Math.cos(ang) * (r + 3), y1 = cy + Math.sin(ang) * (r + 3), x2 = cx + Math.cos(ang) * (r + 42), y2 = cy + Math.sin(ang) * (r + 42);
+  ctx.strokeStyle = '#3f2a1d'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3; ctx.stroke();
   ctx.restore();
 }
-/** Chronomètre à la craie, aiguille et valeur en direct. */
-function chrono(c, x, y, r, texte, t) {
-  c.cercle(x, y, r, { largeur: 2 }); c.ligne(x, y - r, x, y - r - 6, { largeur: 3 });
-  c.direct(() => {
-    const a = t / 60 * Math.PI * 2;
-    c.ligne(x, y, x + Math.sin(a) * (r - 6), y - Math.cos(a) * (r - 6), { couleur: 'jaune', largeur: 2.2 });
-    c.texte(texte, x + r + 10, y + 7, { couleur: 'jaune', taille: 19 });
-  });
-}
-/** Graphe : { x0, y0, w, h, xmax, dx, ymax, dy, decx, decy, nomx, nomy }. */
-function Graphe(o) { return Object.assign(o, { X: v => o.x0 + v / o.xmax * o.w, Y: v => o.y0 - v / o.ymax * o.h }); }
-function axesG(c, g, taille = 15) {
-  c.fleche(g.x0, g.y0, g.x0 + g.w + 14, g.y0, { largeur: 1.8 });
-  c.fleche(g.x0, g.y0, g.x0, g.y0 - g.h - 14, { largeur: 1.8 });
-  for (let v = g.dx; v <= g.xmax + 1e-9; v += g.dx) { c.ligne(g.X(v), g.y0 - 4, g.X(v), g.y0 + 4, { largeur: 1.4, duree: .03 }); c.texte(fr(v, g.decx), g.X(v), g.y0 + 20, { couleur: 'faible', taille, align: 'center', duree: .1 }); }
-  c.texte('0', g.x0 - 7, g.y0 + 17, { couleur: 'faible', taille, align: 'right', duree: .05 });
-  for (let v = g.dy; v <= g.ymax + 1e-9; v += g.dy) { c.ligne(g.x0 - 4, g.Y(v), g.x0 + 4, g.Y(v), { largeur: 1.4, duree: .03 }); c.texte(fr(v, g.decy), g.x0 - 8, g.Y(v) + 5, { couleur: 'faible', taille, align: 'right', duree: .1 }); }
-  if (g.x0 + g.w + 70 < 760) c.texte(g.nomx, g.x0 + g.w + 18, g.y0 + 5, { couleur: 'blanc', taille: 16 });
-  else c.texte(g.nomx, g.x0 + g.w + 4, g.y0 - 10, { couleur: 'blanc', taille: 16, align: 'right' });
-  c.texte(g.nomy, g.x0 + 10, g.y0 - g.h - 4, { couleur: 'blanc', taille: 16 });
+/** Graphe : { x0, y0, w, h, xmin, xmax, dx, ymin, ymax, dy, decx, decy, nomx, nomy }. */
+function Graphe(o) { o.xmin = o.xmin ?? 0; o.ymin = o.ymin ?? 0; return Object.assign(o, { X: v => o.x0 + (v - o.xmin) / (o.xmax - o.xmin) * o.w, Y: v => o.y0 - (v - o.ymin) / (o.ymax - o.ymin) * o.h }); }
+function axesG(c, g, taille = 22) {
+  c.fleche(g.x0, g.y0, g.x0 + g.w + 16, g.y0, { largeur: 2 });
+  c.fleche(g.x0, g.y0, g.x0, g.y0 - g.h - 16, { largeur: 2 });
+  for (let v = g.xmin + g.dx; v <= g.xmax + 1e-9; v += g.dx) { c.ligne(g.X(v), g.y0 - 5, g.X(v), g.y0 + 5, { largeur: 1.6, duree: .03 }); c.texte(fr(v, g.decx), g.X(v), g.y0 + taille + 6, { couleur: 'blanc', taille, align: 'center', duree: .1 }); }
+  c.texte(g.xmin ? fr(g.xmin, g.decx) : '0', g.x0 - 8, g.y0 + taille + 2, { couleur: 'blanc', taille, align: 'right', duree: .05 });
+  for (let v = g.ymin + g.dy; v <= g.ymax + 1e-9; v += g.dy) { c.ligne(g.x0 - 5, g.Y(v), g.x0 + 5, g.Y(v), { largeur: 1.6, duree: .03 }); c.texte(fr(v, g.decy), g.x0 - 9, g.Y(v) + taille * .35, { couleur: 'blanc', taille, align: 'right', duree: .1 }); }
+  c.texte(g.nomx, g.x0 + g.w + 18, g.y0 - 10, { couleur: 'blanc', taille: taille + 2, align: g.nomxDroite ? 'right' : 'left' });
+  c.texte(g.nomy, g.x0 + 12, g.y0 - g.h - 10, { couleur: 'blanc', taille: taille + 2 });
 }
 function quad(c, g, a = 1) {
   c.direct(() => {
-    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(226,232,240,.09)'; ctx.lineWidth = 1;
-    for (let v = g.dx / 2; v <= g.xmax + 1e-9; v += g.dx / 2) { ctx.beginPath(); ctx.moveTo(g.X(v), g.y0); ctx.lineTo(g.X(v), g.y0 - g.h); ctx.stroke(); }
-    for (let v = g.dy / 2; v <= g.ymax + 1e-9; v += g.dy / 2) { ctx.beginPath(); ctx.moveTo(g.x0, g.Y(v)); ctx.lineTo(g.x0 + g.w, g.Y(v)); ctx.stroke(); }
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(226,232,240,.10)'; ctx.lineWidth = 1;
+    for (let v = g.xmin + g.dx / 2; v <= g.xmax + 1e-9; v += g.dx / 2) { ctx.beginPath(); ctx.moveTo(g.X(v), g.y0); ctx.lineTo(g.X(v), g.y0 - g.h); ctx.stroke(); }
+    for (let v = g.ymin + g.dy / 2; v <= g.ymax + 1e-9; v += g.dy / 2) { ctx.beginPath(); ctx.moveTo(g.x0, g.Y(v)); ctx.lineTo(g.x0 + g.w, g.Y(v)); ctx.stroke(); }
     ctx.restore();
   });
 }
-/** Étape en cours (la dernière commencée). */
-function etapeEnCours(M) { let n = 'avant le début'; for (const e of M.evs()) if (M.commence(e.nom)) n = e.nom; return n; }
-/** Le moteur commun, avec les moments, motifs et repères de la page. */
-const MOTIFS_DE = ETAPES => new Proxy({}, { get: (_, nom) => (nom === 'fin' ? 'fin' : ((ETAPES(MO ? MO.S.vue : '') || []).find(e => e.nom === nom) || {}).motif) });
+/** Point de mesure posé sur un graphe (jaune, halo qui s’éteint). */
+function pointPose(ctx, x, y, age = 9) {
+  if (age < 1.2) LR.halo(ctx, x, y, 22, [250, 204, 21], 1 - age / 1.2);
+  ctx.save(); ctx.fillStyle = '#facc15'; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 5.2, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+/** Courbe lisse peinte par des points posés (cyan = couleur des courbes, Lexique.maths). */
+function polyligne(ctx, pts, col = '#22d3ee', l = 3) {
+  if (pts.length < 2) return;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = l; ctx.lineJoin = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 8;
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+}
 
-
-/* ── Pression d’un gaz : données de l’exemple C (contrat, « Données communes ») ─────────────────────────────────── */
+/* ── Pression : données de l’exemple C (contrat) ─────────────────────────────────────────────────────────────── */
 const VUES = ['ballon', 'relation', 'volume'];
 const TITRES = { ballon: 'le ballon fermé et le manomètre', relation: 'de la pression à l’avancement', volume: 'le volume de gaz recueilli' };
-const TITRE_TABLEAU = { ballon: 'Suivi par la pression : Mg dans l’acide chlorhydrique', relation: 'Suivi par la pression : calculer x', volume: 'Suivi par le volume de gaz recueilli' };
 const P0 = 101.3, DPMAX = 2.49, VM = 24;                           // kPa, kPa (x = 1,0 mmol), L/mol
-const xDe = t => 1.0 * (1 - Math.exp(-t / 4));                    // mmol, t en min (pour le calcul seulement)
+const xDe = t => 1.0 * (1 - Math.exp(-t / 4));                    // mmol, t en min
 const pDe = t => P0 + DPMAX * xDe(t);                              // kPa
-const RT = .25;                                                    // temps accéléré : 1 min simulée dure 0,25 s
+const ACIDE = [214, 240, 226, .36];
+const LECT_P = [0, 2, 4, 6, 8, 10, 12, 15, 18, 22, 26, 30];        // dates des lectures du manomètre (min)
 function ETAPES(v) {
   return ({
     ballon: [
-      { nom: 'montage', anim: 1, motif: 'le montage : ballon, bouchon, manomètre ; P₀ = 101,3 kPa', bulle: () => 'Un ballon d’acide chlorhydrique, relié à un manomètre.' },
+      { nom: 'montage', anim: 1.2, motif: 'le montage : ballon d’acide chlorhydrique, bouchon, manomètre ; P₀ = 101,3 kPa', bulle: () => 'Un ballon d’acide chlorhydrique, relié à un manomètre.' },
       { nom: 'ruban', anim: 1.8, sim: [0, 0], motif: 'le ruban de magnésium tombe dans l’acide, on bouche', bulle: () => 'On ajoute le ruban de magnésium et on bouche.' },
-      { nom: 'bulles', anim: RT * 2 * 1.5, sim: [0, 2], motif: 'des bulles de dihydrogène se forment', bulle: () => 'Regarde autour du ruban (temps accéléré).' },
-      { nom: 'monte', anim: RT * 10, sim: [2, 12], motif: 't = 12 min : la pression a monté, P = 103,7 kPa', bulle: () => 'Regarde le manomètre.' },
-      { nom: 'palier', anim: RT * 18, sim: [12, 30], motif: 't = 30 min : palier, P = 103,8 kPa, le magnésium a disparu', bulle: () => 'Et ensuite ?' },
+      { nom: 'bulles', anim: 1.4, sim: [0, 2], ecritDes: 0, motif: 'des bulles de dihydrogène se forment sur le ruban', bulle: () => 'Regarde autour du ruban (temps accéléré).' },
+      { nom: 'monte', anim: 4, sim: [2, 12], motif: 't = 12 min : la pression a monté, P = 103,7 kPa ; chaque lecture vole vers P(t)', bulle: () => 'Regarde le manomètre.' },
+      { nom: 'palier', anim: 3.4, sim: [12, 30], motif: 't = 30 min : palier, P = 103,8 kPa, le magnésium a disparu', bulle: () => 'Et ensuite ?' },
       { nom: 'equation', anim: .3, motif: 'l’équation : Mg + 2H⁺ → Mg²⁺ + H₂', bulle: () => 'L’équation de la réaction.' },
     ],
     relation: [
-      { nom: 'gaz_parfait', anim: .2, motif: '(P − P₀)·V = n(H₂)·R·T', bulle: () => 'Le dihydrogène est un gaz : loi des gaz parfaits.' },
+      { nom: 'air', anim: 1.2, motif: 'au départ : de l’air dans le ballon, P₀ (pression atmosphérique)', bulle: () => 'Au départ, de l’air dans le ballon fermé.' },
+      { nom: 'pression_h2', anim: 2, ecritDes: 1.2, motif: 'le dihydrogène s’ajoute : P = P₀ + P(H₂)', bulle: () => 'Le dihydrogène ajoute sa pression.' },
+      { nom: 'gaz_parfait', anim: .2, motif: 'P(H₂)·V = n(H₂)·R·T', bulle: () => 'Le dihydrogène est un gaz : loi des gaz parfaits.' },
       { nom: 'hydrogene', anim: .2, motif: 'tableau d’avancement : n(H₂) = x', bulle: () => 'Combien de H₂ à l’avancement x ?' },
       { nom: 'relation', anim: .2, motif: 'x = (P − P₀)·V/(R·T)', bulle: () => 'On en tire x.' },
-      { nom: 'unites', anim: .2, motif: '⚠ V en m³, P en Pa, T en K', bulle: () => 'Attention aux unités !' },
+      { nom: 'xmax', anim: .2, motif: 'x_max = (P_max − P₀)·V/(R·T)', bulle: () => 'À la fin de la réaction.' },
+      { nom: 'rapport', anim: .2, motif: 'x = x_max·(P − P₀)/(P_max − P₀)', bulle: () => 'On divise les deux relations.' },
+      { nom: 'unites', anim: .2, motif: '⚠ P en Pa, V en m³, T en K', bulle: () => 'Attention aux unités !' },
       { nom: 'application', anim: .2, motif: 'application : P − P₀ = 2,49·10³ Pa → x = 1,0·10⁻³ mol', bulle: () => 'Application à la fin de la réaction.' },
     ],
     volume: [
-      { nom: 'montage', anim: 1, motif: 'le montage : éprouvette pleine d’eau retournée sur une cuve à eau', bulle: () => 'On recueille le gaz dans une éprouvette retournée.' },
-      { nom: 'gaz', anim: 6, sim: [0, 30], motif: 'le gaz chasse l’eau : V(H₂) passe de 0 à 24 mL', bulle: () => 'Le dihydrogène chasse l’eau (temps accéléré).' },
-      { nom: 'lecture', anim: .5, motif: 'lecture : V(H₂) = 24 mL', bulle: () => 'On lit le volume de gaz.' },
-      { nom: 'relation', anim: .3, motif: 'x = V(H₂)/V_m = 1,0·10⁻³ mol', bulle: () => 'On en déduit x.' },
+      { nom: 'montage', anim: 1.2, motif: 'le montage : éprouvette pleine d’eau retournée sur une cuve à eau', bulle: () => 'On recueille le gaz dans une éprouvette retournée.' },
+      { nom: 'gaz', anim: 6, sim: [0, 30], motif: 'le gaz chasse l’eau, bulle par bulle : V(H₂) passe de 0 à 24 mL', bulle: () => 'Le dihydrogène chasse l’eau (temps accéléré).' },
+      { nom: 'lecture', anim: .6, motif: 'lecture : V(H₂) = 24 mL', bulle: () => 'On lit le volume de gaz.' },
+      { nom: 'relation', anim: .3, motif: 'x = V(H₂)/V_m ; V_m = 24 L/mol', bulle: () => 'On en déduit x.' },
+      { nom: 'application', anim: 1, ecritDes: .8, motif: 'x = 24·10⁻³/24 = 1,0·10⁻³ mol = 1,0 mmol', bulle: () => 'À la fin.' },
     ],
   })[v] || [];
 }
 const MOTIFS = MOTIFS_DE(ETAPES);
 
-/* ── Géométrie ─────────────────────────────────────────────────────── */
-const F = { x: 150, y: 230, r: 72, col: 136, coh: 164, yCol: 100 };   // ballon : centre, rayon, col
-const AP = { x: 300, y: 46, w: 180, h: 80 }, CHP = { x: 336, y: 226, r: 24 };
-const YLIQ = 250;                                                  // surface de l’acide dans le ballon
-const ER = { x: 70, y: 186, w: 130, h: 116, col: 116, coh: 144, yCol: 150 }, CU = { x: 330, y: 236, w: 300, h: 94 }, YCU = 258;
-const EP = { x: 434, w: 40, yH: 56, yB: 300, y0: 66, pas: 6 };     // éprouvette : 0 mL en y0, 6 px par mL
-const yGrad = V => EP.y0 + V * EP.pas;
-/** Ballon à fond rond : verre, acide (dégradé, reflet), col. */
-function ballonPeint(ctx, liq) {
-  const { x, y, r } = F;
-  const chemin = () => { ctx.beginPath(); const a = Math.asin((F.coh - F.col) / 2 / r); ctx.moveTo(F.col, F.yCol); ctx.lineTo(F.col, y - r * Math.cos(a)); ctx.arc(x, y, r, -Math.PI / 2 - a, -Math.PI / 2 + a, true); ctx.lineTo(F.coh, F.yCol); };
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x + 4, y + r + 6, r * .7, 5, 0, 0, 7); ctx.fill();
-  chemin(); ctx.fillStyle = 'rgba(210,230,250,.06)'; ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 2.5, 0, 7); ctx.clip();
-  const g = ctx.createLinearGradient(0, liq, 0, y + r); g.addColorStop(0, 'rgba(230,240,250,.24)'); g.addColorStop(1, 'rgba(190,210,230,.32)');
-  ctx.fillStyle = g; ctx.fillRect(x - r, liq, 2 * r, y + r - liq);
-  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - r, liq); ctx.lineTo(x + r, liq); ctx.stroke();
-  ctx.restore();
-  chemin(); ctx.strokeStyle = 'rgba(225,238,250,.8)'; ctx.lineWidth = 2.2; ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r - 10, Math.PI * 1.08, Math.PI * 1.32); ctx.stroke();
-  ctx.restore();
-}
+/* ── Pièces locales (le lexique n’a ni bouchon percé, ni tube coudé, ni ruban de magnésium, ni molécules de gaz) ── */
 /** Bouchon de caoutchouc (haut en y), traversé par un tube. */
-function bouchon(ctx, cx, y, l1 = 34, l2 = 26) {
+function bouchon(ctx, cx, y, l1 = 34, l2 = 26, h = 22) {
   ctx.save(); const g = ctx.createLinearGradient(cx - l1 / 2, 0, cx + l1 / 2, 0); g.addColorStop(0, '#5a1f14'); g.addColorStop(.4, '#a8462f'); g.addColorStop(1, '#4a170f');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - l1 / 2, y); ctx.lineTo(cx + l1 / 2, y); ctx.lineTo(cx + l2 / 2, y + 20); ctx.lineTo(cx - l2 / 2, y + 20); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - l1 / 2, y); ctx.lineTo(cx + l1 / 2, y); ctx.lineTo(cx + l2 / 2, y + h); ctx.lineTo(cx - l2 / 2, y + h); ctx.closePath(); ctx.fill(); ctx.restore();
 }
-/** Tube de verre (ou souple) le long d’une ligne brisée. */
+/** Tube (verre ou souple) le long d’une ligne brisée. */
 function tube(ctx, pts) {
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(225,238,250,.75)'; ctx.lineWidth = 6; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
-  ctx.strokeStyle = 'rgba(30,40,50,.9)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = 'rgba(225,238,250,.75)'; ctx.lineWidth = 7; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,40,50,.9)'; ctx.lineWidth = 3.4; ctx.stroke(); ctx.restore();
 }
-/** Ruban de magnésium (gris métal) : longueur selon ce qui reste. */
+/** Ruban de magnésium (gris métal) : longueur selon ce qui reste (il est « mangé » par l’acide). */
 function ruban(ctx, x, y, L, ang = -.12) {
   if (L <= .5) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  const g = ctx.createLinearGradient(0, -3, 0, 3); g.addColorStop(0, '#f2f4f6'); g.addColorStop(.5, '#a3abb3'); g.addColorStop(1, '#5f676f');
-  ctx.fillStyle = g; ctx.fillRect(-L / 2, -2.5, L, 5); ctx.restore();
+  const g = ctx.createLinearGradient(0, -4, 0, 4); g.addColorStop(0, '#f2f4f6'); g.addColorStop(.5, '#a3abb3'); g.addColorStop(1, '#5f676f');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-L / 2, -3.5, L, 7, 2); ctx.fill(); ctx.restore();
+}
+/** Valet (anneau de liège) sous le ballon à fond rond. */
+function valet(ctx, x, y, r) {
+  ctx.save(); const g = ctx.createLinearGradient(0, y - 8, 0, y + 8); g.addColorStop(0, '#c08a55'); g.addColorStop(1, '#6b4423');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * .62, 9, 0, 0, 7); ctx.fill(); ctx.restore();
+}
+/** Molécule diatomique peinte (H₂ : deux H blancs ; N₂ bleu, O₂ rouge pour l’air). */
+function diatomique(ctx, el, x, y, r, ang) {
+  const dx = Math.cos(ang) * r * .75, dy = Math.sin(ang) * r * .75;
+  window.Rendu.atome(ctx, x - dx, y - dy, r, el, 1); window.Rendu.atome(ctx, x + dx, y + dy, r, el, 1);
+}
+/** Les molécules de gaz qui s’agitent dans le haut du ballon (zone Z) : nAir d’air, nH d’H₂. */
+function gazBallon(ctx, Z, nAir, nH, t, r = 5) {
+  const tri = u => { const m = ((u % 2) + 2) % 2; return m < 1 ? m : 2 - m; };
+  for (let i = 0; i < nAir + nH; i++) {
+    const h1 = ((i * 7919 + 3) % 97) / 97, h2 = ((i * 104729 + 13) % 89) / 89, v = i < nAir ? .09 : .16;
+    const x = Z.x0 + tri(h1 * 2 + v * t * (1 + h2)) * (Z.x1 - Z.x0), y = Z.y0 + tri(h2 * 2 + v * .8 * t * (1 + h1)) * (Z.y1 - Z.y0);
+    const ok = Z.dedans ? Z.dedans(x, y) : true; if (!ok) continue;
+    diatomique(ctx, i < nAir ? (i % 4 ? 'N' : 'O') : 'H', x, y, i < nAir ? r : r * .8, t * (h1 + .3) + i);
+  }
+}
+/** Le ballon de la réaction (Lexique.chimie.ballon), l’acide, le ruban, l’effervescence ; rend le haut du col. */
+function ballonReaction(ctx, F, o) {
+  const { x, y, r } = F, liq = .42, ys = y + r - 2 * r * liq;
+  valet(ctx, x, y + r + 2, r);
+  const k = LC.ballon(ctx, x, y, r, { couches: [{ f: liq, col: ACIDE }] });
+  if (o.gaz) o.gaz(ys);
+  if (o.ruban != null) ruban(ctx, x, o.yRuban ?? y + r - 14, o.ruban * r * .9, o.angRuban ?? -.06);
+  if (o.bulles > 0) LR.effervescence(ctx, { x0: x - r * .55, x1: x + r * .55, yb: y + r - 16, ys: ys + 2, xc: x }, o.t, o.bulles, 26);
+  return k.haut ?? y - r * 1.75;
 }
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 function dessiner(c, M) {
-  MO = M; M.scene.cadre(67); agrandir(c, M.scene, M);
-  const v = M.S.vue;
-  titreFigure(c, TITRE_TABLEAU[v], { couleur: 'cyan', taille: 20 });
-  M.vues = ({ ballon: vueBallon, relation: vueRelation, volume: vueVolume })[v](c, M) || [];
-  reperes(c, M);
+  MO = M; M.scene.cadre(67); disposer(c, M);
+  M.vues = ({ ballon: vueBallon, relation: vueRelation, volume: vueVolume })[M.S.vue](c, M) || [];
   return c.fin();
 }
+function ecrire(c, M, vues, nom, phrase, fn) { M.etape(c, nom, fn); if (M.commence(nom) && phrase) vues.push(phrase); }
+const quandDe = M => nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
+
+/* ── Vue « ballon » : le ruban est mangé, les bulles de H₂, le manomètre monte, chaque lecture vole vers P(t) ── */
+const F1 = { x: 150, y: 300, r: 104 }, A1 = { x: 300, y: 26, w: 240, h: 104 }, CH1 = { x: 660, y: 82, r: 44 };
+const GP = Graphe({ x0: 380, y0: 418, w: 320, h: 180, xmax: 30, dx: 10, xmin: 0, ymin: 101, ymax: 104, dy: 1, decx: 0, decy: 0, nomx: 't (min)', nomy: 'P (kPa)', nomxDroite: true });
 function vueBallon(c, M) {
-  const t = tSim(M), x = xDe(t), P = pDe(t), pr = M.p('ruban'), bouche = M.commence('ruban') && pr > .7;
-  const yR = F.y + F.r - 14;
+  const vues = [], T = M.S.t, t = tSim(M), x = xDe(t), P = pDe(t), pr = M.p('ruban'), bouche = M.commence('ruban') && pr > .72;
+  const F = F1, haut = F.y - F.r * 1.75, yBas = F.y + F.r - 14;
+  const yR = M.commence('ruban') ? lerp(haut - 40, yBas, lisse(clamp(pr / .6, 0, 1))) : null;
+  const ls = lectures(M, LECT_P, ts => Math.round(pDe(ts) * 10) / 10, ts => quandSim(M, ts) + (ts === 0 ? .05 : 0)).filter(() => M.commence('bulles'));
   c.direct(() => {
-    const ctx = c.ctx, a = lisse(M.p('montage'));
-    ctx.save(); ctx.globalAlpha = a;
-    ballonPeint(ctx, YLIQ);
-    const yB = bouche ? F.yCol - 8 : lerp(F.yCol - 60, F.yCol - 8, 0);
-    tube(ctx, [[F.x, yB + 4], [F.x, 74], [AP.x, 74]]);
-    bouchon(ctx, F.x, bouche ? F.yCol - 8 : F.yCol - 8 - 46 * (1 - clamp((pr - .55) / .15, 0, 1)));
-    // Ruban : il tombe dans l’acide, puis il disparaît à mesure que x avance (Mg limitant).
-    if (M.commence('ruban')) {
-      const yr = pr < .5 ? lerp(F.yCol + 4, yR, lisse(pr * 2)) : yR;
-      ruban(ctx, F.x + 6, yr, 56 * (1 - x), pr < .5 ? -1.2 + pr * 2.1 : -.12);
-      if (M.commence('bulles')) { const k = clamp(Math.exp(-t / 4) * 1.1, 0, 1); bulles(ctx, F.x - 24 + 56 * x / 2, F.x + 30 - 56 * x / 2, yR - 2, YLIQ + 2, M.S.t, t >= 29.9 ? 0 : Math.max(.15, k), 14); }
-    }
-    ctx.restore();
+    const ctx = c.ctx;
+    LR.table(ctx, 0, 300, F.y + F.r + 10);
+    ballonReaction(ctx, F, { t: T, ruban: yR == null ? null : 1 - x, yRuban: yR, angRuban: yR < yBas - 2 ? 1.4 : -.06, bulles: M.commence('bulles') ? clamp(Math.exp(-t / 4) * 1.3, .05, 1) * (t > 29 ? 0 : 1) : 0,
+      gaz: ys => { if (M.commence('bulles')) gazBallon(ctx, { x0: F.x - F.r * .6, x1: F.x + F.r * .6, y0: F.y - F.r * .7, y1: ys - 10 }, 0, Math.round(10 * x), T, 5); } });
+    etiquette(ctx, F.x, F.y + 52, 'acide', 'chlorhydrique', { taille: 16 });
+    // bouchon et tube vers le manomètre (le bouchon descend sur le col quand le ruban est tombé)
+    const yb = bouche ? haut - 8 : haut - 60;
+    tube(ctx, [[F.x, yb + 4], [F.x, 78], [A1.x, 78]]);
+    if (!M.commence('ruban') || bouche) bouchon(ctx, F.x, yb, 42, 32, 26);
+    afficheur(ctx, A1, `${fr(M.commence('bulles') ? P : P0, 1)} kPa`);
+    if (M.commence('bulles')) chronometre(ctx, CH1.x, CH1.y, CH1.r, t, `${fx(t, 0)} min`);
+    const e = ecranDe(A1), dep = [e.x + e.w * .55, e.y + e.h / 2];
+    const poses = ls.filter(l => T - l.t0 >= .7).map(l => [GP.X(l.ts), GP.Y(l.s)]);
+    polyligne(ctx, poses);
+    for (const l of ls) { const p = (T - l.t0) / .7, B = [GP.X(l.ts), GP.Y(l.s)]; if (p < 1) envol(ctx, dep, B, p, fr(l.s, 1)); else pointPose(ctx, B[0], B[1], T - l.t0 - .7); }
+    if (M.commence('palier') && M.p('palier') > .5) { ctx.save(); ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(250,204,21,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(GP.x0, GP.Y(P0 + DPMAX)); ctx.lineTo(GP.x0 + GP.w, GP.Y(P0 + DPMAX)); ctx.stroke(); ctx.restore(); }
   });
-  if (M.commence('montage')) appareil(c, AP, M.p('montage') > .6 ? `${fr(P, 1)} kPa` : '- - -');
-  chrono(c, CHP.x, CHP.y, CHP.r, `t = ${fr(t, 1)} min`, t);
-  const vues = zoneEcriture(c, M, [
-    { nom: 'montage', lignes: [['un ballon d’acide chlorhydrique fermé, relié à un manomètre : P₀ = 101,3 kPa', 'blanc']],
-      plus: () => { c.texte('manomètre', AP.x + AP.w / 2, AP.y + AP.h + 22, { couleur: 'faible', taille: 16, align: 'center' }); c.texte('P (kPa)', AP.x + AP.w + 8, AP.y + 34, { couleur: 'jaune', taille: 16 });
-        c.texte('acide chlorhydrique', F.x, F.y + F.r + 24, { couleur: 'faible', taille: 16, align: 'center' }); c.texte('bouchon', F.x - 24, F.yCol - 2, { couleur: 'faible', taille: 15, align: 'right' }); } },
-    { nom: 'ruban', lignes: [['on fait tomber un ruban de magnésium (n₀ = 1,0 mmol) dans l’acide, puis on bouche', 'blanc']],
-      plus: () => c.texte('ruban de Mg', F.x + F.r + 6, yR + 2, { couleur: 'blanc', taille: 16 }) },
-    { nom: 'bulles', lignes: [['des bulles de dihydrogène H₂ se forment sur le ruban', 'blanc']] },
-    { nom: 'monte', lignes: [['le gaz H₂ s’accumule dans le ballon fermé : la pression P augmente', 'jaune']],
-      plus: () => c.fleche(AP.x + AP.w + 30, AP.y + 72, AP.x + AP.w + 30, AP.y + 44, { couleur: 'jaune', largeur: 2.2, tete: 9 }) },
-    { nom: 'palier', lignes: [['le magnésium a disparu : P ne bouge plus (palier vers 103,8 kPa)', 'jaune']],
-      plus: () => c.texte('palier : 103,8 kPa', AP.x + AP.w + 8, AP.y + 106, { couleur: 'jaune', taille: 17 }) },
-    { nom: 'equation', lignes: [['une mole de Mg qui réagit donne une mole de H₂ : n(H₂) = x', 'blanc']],
-      plus: () => eqn(c, 470, 300, 'Mg + 2H⁺', 'Mg²⁺ + H₂', { taille: 22, align: 'center' }) },
-  ], ZY);
+  ecrire(c, M, vues, 'montage', 'ballon d’acide chlorhydrique fermé, relié au manomètre', () => c.texte('manomètre', A1.x + A1.w / 2, A1.y + A1.h + 30, { couleur: 'blanc', taille: 24, align: 'center' }));
+  ecrire(c, M, vues, 'ruban', 'le ruban de magnésium tombe dans l’acide ; on bouche', () => c.texte('Mg', F.x + F.r + 10, F.y + F.r - 16, { couleur: 'blanc', taille: 24 }));
+  ecrire(c, M, vues, 'bulles', 'des bulles de H₂ se forment sur le ruban', () => c.texte('H₂', F.x + F.r + 12, F.y - 10, { couleur: 'blanc', taille: 26 }));
+  ecrire(c, M, vues, 'monte', 'la pression P monte (P₀ = 101,3 kPa) ; les lectures se posent sur P(t)', () => {
+    axesG(c, GP, 22);
+    c.texte('P₀ = 101,3 kPa', GP.x0 + 26, GP.Y(P0) + 8, { couleur: 'jaune', taille: 22 });
+  });
+  ecrire(c, M, vues, 'palier', 'palier vers 103,8 kPa : le magnésium a disparu', () => c.texte('palier : 103,8 kPa', GP.x0 + GP.w - 4, GP.Y(P0 + DPMAX) - 14, { couleur: 'jaune', taille: 22, align: 'right' }));
+  ecrire(c, M, vues, 'equation', 'Mg + 2H⁺ → Mg²⁺ + H₂', () => eqn(c, 380, 484, 'Mg + 2H⁺', 'Mg²⁺ + H₂', { taille: 26, align: 'center' }));
+  const quand = quandDe(M), e = ecranDe(A1);
+  c.repere('ballon', F.x - F.r - 4, haut - 4, 2 * F.r + 8, F.y + F.r - haut + 8, 'le ballon fermé d’acide chlorhydrique');
+  c.repere('bouchon', F.x - 24, haut - 12, 48, 34, 'le bouchon : le gaz ne peut pas sortir');
+  c.repere('manometre', A1.x - 4, A1.y - 4, A1.w + 8, A1.h + 44, 'le manomètre');
+  c.repere('afficheur', e.x, e.y, e.w, e.h, 'l’afficheur de la pression P (kPa) : de 101,3 à 103,8 kPa');
+  c.repere('ruban', F.x - F.r * .55, F.y + F.r - 34, F.r * 1.1, 34, `le ruban de magnésium${quand('ruban')}`);
+  c.repere('bulles', F.x - F.r * .6, F.y + F.r - 2 * F.r * .42, F.r * 1.2, 2 * F.r * .42 - 10, `les bulles de dihydrogène${quand('bulles')}`);
+  c.repere('chrono', CH1.x - CH1.r, CH1.y - CH1.r * 1.5, 2 * CH1.r, CH1.r * 2.6 + 30, 'le chronomètre (temps accéléré)');
+  c.repere('courbe', GP.x0, GP.y0 - GP.h, GP.w, GP.h, `la courbe P(t) tracée par les lectures${quand('monte')}`);
+  c.repere('equation', 150, 458, 460, 40, `l’équation Mg + 2H⁺ → Mg²⁺ + H₂${quand('equation')}`);
   return vues;
 }
+/** Les lectures déjà faites (date, valeur, instant de l’envol). */
+function lectures(M, dates, val, instantDe) { return dates.map(ts => ({ ts, s: val(ts), t0: instantDe(ts) })).filter(l => M.S.t >= l.t0 - 1e-6); }
+
+/* ── Vue « relation » : l’air (P₀), le H₂ qui s’ajoute (P = P₀ + P(H₂)), puis les relations écrites à côté ── */
+const F2 = { x: 118, y: 196, r: 70 }, A2 = { x: 10, y: 6, w: 216, h: 84 };
 function vueRelation(c, M) {
-  M.etape(c, 'gaz_parfait', () => {
-    c.texte('Le dihydrogène formé est un gaz (supposé parfait) :', 30, 62, { taille: 18 });
-    c.texte('(P − P₀)·V = n(H₂)·R·T', 60, 98, { couleur: 'cyan', taille: 26 });
-    c.texte('P₀ : pression au départ', 400, 84, { couleur: 'faible', taille: 16 });
-    c.texte('P − P₀ : pression due au H₂ formé', 400, 106, { couleur: 'faible', taille: 16 });
-  });
-  M.etape(c, 'hydrogene', () => {
-    eqn(c, 40, 140, 'Mg + 2H⁺', 'Mg²⁺ + H₂', { taille: 19 });
-    const cols = [30, 150, 250, 350, 450, 550], rows = [152, 180, 208, 236];
-    c.rect(cols[0], rows[0], cols[5] - cols[0], rows[3] - rows[0], { couleur: 'faible', largeur: 1.4, arrondi: 4 });
-    for (const y of rows.slice(1, 3)) c.ligne(cols[0], y, cols[5], y, { couleur: 'faible', largeur: 1.2 });
-    for (const xx of cols.slice(1, 5)) c.ligne(xx, rows[0], xx, rows[3], { couleur: 'faible', largeur: 1.2 });
-    const T = [['état', 'Mg', 'H⁺', 'Mg²⁺', 'H₂'], ['initial', 'n₀', 'excès', '0', '0'], ['en cours', 'n₀ − x', 'excès', 'x', 'x']];
-    T.forEach((row, i) => row.forEach((s, j) => c.texte(s, (cols[j] + cols[j + 1]) / 2, rows[i] + 21, { couleur: i === 2 && j === 4 ? 'jaune' : 'blanc', taille: 17, align: 'center' })));
-    c.rect(cols[4] + 4, rows[2] + 3, cols[5] - cols[4] - 8, 22, { couleur: 'jaune', largeur: 1.6, arrondi: 6 });
-    c.texte('n(H₂) = x', 580, 230, { couleur: 'jaune', taille: 22 });
-  });
-  M.etape(c, 'relation', () => {
-    c.texte('x = (P − P₀)·V/(R·T)', 44, 290, { couleur: 'jaune', taille: 26 });
-    c.rect(30, 258, 270, 46, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
-  });
-  M.etape(c, 'unites', () => {
-    attention(c, 330, 280, { h: 18 });
-    c.texte('V en m³, P en Pa, T en K', 356, 280, { couleur: 'orange', taille: 20 });
-    c.texte('1 L = 10⁻³ m³ ; 1 kPa = 10³ Pa', 356, 306, { couleur: 'orange', taille: 17 });
-  });
-  M.etape(c, 'application', () => {
-    c.texte('À la fin : P − P₀ = 2,49·10³ Pa ; V = 1,0 L = 1,0·10⁻³ m³ ; T = 300 K ; R = 8,31 Pa·m³·mol⁻¹·K⁻¹', 30, 350, { taille: 17, max: 720 });
-    c.texte('x = 2,49·10³ × 1,0·10⁻³ / (8,31 × 300) = 1,0·10⁻³ mol = 1,0 mmol', 30, 384, { couleur: 'jaune', taille: 21, max: 720 });
-  });
-  const vues = [];
-  for (const [n, t] of [['gaz_parfait', '(P − P₀)·V = n(H₂)·R·T'], ['hydrogene', 'tableau : Mg + 2H⁺ → Mg²⁺ + H₂ ; en cours : n₀ − x, excès, x, x ; n(H₂) = x'], ['relation', 'x = (P − P₀)·V/(R·T)'],
-    ['unites', '⚠ V en m³, P en Pa, T en K ; 1 L = 10⁻³ m³ ; 1 kPa = 10³ Pa'], ['application', 'P − P₀ = 2,49·10³ Pa ; x = 2,49·10³ × 1,0·10⁻³ / (8,31 × 300) = 1,0·10⁻³ mol']]) if (M.commence(n)) vues.push(t);
-  return vues;
-}
-function vueVolume(c, M) {
-  const t = tSim(M), x = xDe(t), V = VM * x, yg = yGrad(V), a = lisse(M.p('montage'));
+  const vues = [], T = M.S.t, ph = M.commence('pression_h2') ? lisse(M.p('pression_h2')) : 0, P = P0 + DPMAX * ph;
   c.direct(() => {
-    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
-    // Erlenmeyer : magnésium + acide, bulles pendant la réaction.
-    const { x: ex, y: ey, w, h } = ER, fond = ey + h;
-    const corps = () => { ctx.beginPath(); ctx.moveTo(ER.col, ER.yCol); ctx.lineTo(ER.col, ey); ctx.lineTo(ex, fond - 6); ctx.quadraticCurveTo(ex, fond, ex + 8, fond); ctx.lineTo(ex + w - 8, fond); ctx.quadraticCurveTo(ex + w, fond, ex + w, fond - 6); ctx.lineTo(ER.coh, ey); ctx.lineTo(ER.coh, ER.yCol); };
-    corps(); ctx.fillStyle = 'rgba(210,230,250,.06)'; ctx.fill();
-    ctx.save(); corps(); ctx.clip(); const yl = fond - 52;
-    const g = ctx.createLinearGradient(0, yl, 0, fond); g.addColorStop(0, 'rgba(230,240,250,.24)'); g.addColorStop(1, 'rgba(190,210,230,.32)'); ctx.fillStyle = g; ctx.fillRect(ex, yl, w, 52);
-    ctx.restore();
-    corps(); ctx.strokeStyle = 'rgba(225,238,250,.8)'; ctx.lineWidth = 2.2; ctx.stroke();
-    ruban(ctx, ex + w / 2, fond - 8, 50 * (1 - x));
-    if (M.commence('gaz')) bulles(ctx, ex + w / 2 - 20, ex + w / 2 + 20, fond - 10, fond - 50, M.S.t, t >= 29.9 ? 0 : Math.max(.15, Math.exp(-t / 4)), 12);
-    bouchon(ctx, (ER.col + ER.coh) / 2, ER.yCol - 8);
-    // Cuve à eau, éprouvette retournée : eau jusqu’à yg, gaz au-dessus.
-    const ew = EP.x, eb = EP.yB;
-    const gc = ctx.createLinearGradient(0, YCU, 0, CU.y + CU.h); gc.addColorStop(0, 'rgba(120,180,225,.30)'); gc.addColorStop(1, 'rgba(60,120,180,.42)');
-    ctx.fillStyle = gc; ctx.fillRect(CU.x + 3, YCU, CU.w - 6, CU.y + CU.h - YCU - 3);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(ew + 2, EP.yH + 2, EP.w - 4, eb - EP.yH, [10, 10, 0, 0]); ctx.clip();
-    const ge = ctx.createLinearGradient(0, yg, 0, eb); ge.addColorStop(0, 'rgba(140,195,235,.36)'); ge.addColorStop(1, 'rgba(90,150,205,.42)');
-    ctx.fillStyle = ge; ctx.fillRect(ew, yg, EP.w, eb - yg);
-    ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(ew, EP.yH, EP.w, yg - EP.yH);
-    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ew + 2, yg); ctx.quadraticCurveTo(ew + EP.w / 2, yg + 3, ew + EP.w - 2, yg); ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(225,238,250,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ew, eb); ctx.lineTo(ew, EP.yH + 10); ctx.quadraticCurveTo(ew, EP.yH, ew + 10, EP.yH); ctx.lineTo(ew + EP.w - 10, EP.yH); ctx.quadraticCurveTo(ew + EP.w, EP.yH, ew + EP.w, EP.yH + 10); ctx.lineTo(ew + EP.w, eb); ctx.stroke();
-    ctx.strokeStyle = 'rgba(225,238,250,.5)'; ctx.lineWidth = 1;
-    for (let k = 0; k <= 30; k++) { const yk = yGrad(k); ctx.beginPath(); ctx.moveTo(ew + 1, yk); ctx.lineTo(ew + (k % 5 ? 7 : 13), yk); ctx.stroke(); }
-    tube(ctx, [[(ER.col + ER.coh) / 2, ER.yCol - 6], [(ER.col + ER.coh) / 2, 128], [384, 128], [384, 312], [ew + EP.w / 2, 312], [ew + EP.w / 2, eb - 8]]);
-    if (M.commence('gaz') && t < 29.9) bulles(ctx, ew + 12, ew + EP.w - 12, eb - 10, yg + 4, M.S.t, Math.max(.2, Math.exp(-t / 4)), 8);
-    // Cuve (verre) par-dessus.
-    ctx.strokeStyle = 'rgba(225,238,250,.7)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(CU.x, CU.y); ctx.lineTo(CU.x, CU.y + CU.h - 12); ctx.quadraticCurveTo(CU.x, CU.y + CU.h, CU.x + 12, CU.y + CU.h); ctx.lineTo(CU.x + CU.w - 12, CU.y + CU.h); ctx.quadraticCurveTo(CU.x + CU.w, CU.y + CU.h, CU.x + CU.w, CU.y + CU.h - 12); ctx.lineTo(CU.x + CU.w, CU.y); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(CU.x + 4, YCU); ctx.lineTo(EP.x - 2, YCU); ctx.moveTo(EP.x + EP.w + 2, YCU); ctx.lineTo(CU.x + CU.w - 4, YCU); ctx.stroke();
+    const ctx = c.ctx, F = F2, a = lisse(M.p('air')); ctx.save(); ctx.globalAlpha = a;
+    LR.table(ctx, 0, 250, F.y + F.r + 10);
+    const haut = ballonReaction(ctx, F, { t: T, ruban: M.commence('pression_h2') ? 1 - ph : 1, bulles: M.commence('pression_h2') && ph < .98 ? .5 * (1 - ph) + .1 : 0,
+      gaz: ys => gazBallon(ctx, { x0: F.x - F.r * .62, x1: F.x + F.r * .62, y0: F.y - F.r * .72, y1: ys - 8 }, 6, Math.round(8 * ph), T, 5.5) });
+    tube(ctx, [[F.x, haut], [F.x, A2.y + A2.h + 4]]);
+    bouchon(ctx, F.x, haut - 8, 34, 26, 22);
+    afficheur(ctx, A2, `${fr(P, 1)} kPa`);
     ctx.restore();
   });
-  if (M.commence('montage')) for (const k of [0, 5, 10, 15, 20, 25, 30]) c.texte(String(k), EP.x - 6, yGrad(k) + 5, { couleur: 'faible', taille: 14, align: 'right', duree: .05 });
-  if (M.commence('gaz')) c.direct(() => c.texte(`V = ${fr(V, 0)} mL`, EP.x + EP.w + 10, yg + 6, { couleur: 'jaune', taille: 17 }));
-  return zoneEcriture(c, M, [
-    { nom: 'montage', lignes: [['éprouvette graduée pleine d’eau, retournée sur une cuve à eau ; le tube amène le gaz formé', 'blanc']],
-      plus: () => { c.texte('Mg + acide', ER.x + ER.w / 2, ER.y + ER.h + 22, { couleur: 'faible', taille: 16, align: 'center' }); c.texte('cuve à eau', CU.x + CU.w + 6, 300, { couleur: 'faible', taille: 16 });
-        c.texte('mL', EP.x - 30, EP.y0 + 5, { couleur: 'faible', taille: 14, align: 'right' }); c.texte('éprouvette', EP.x + EP.w / 2, EP.yH - 10, { couleur: 'faible', taille: 15, align: 'center' }); } },
-    { nom: 'gaz', lignes: [['le dihydrogène monte dans l’éprouvette et chasse l’eau : le niveau descend', 'blanc']] },
-    { nom: 'lecture', lignes: [['à la fin, on lit sur les graduations : V(H₂) = 24 mL', 'jaune']],
-      plus: () => { c.texte('V(H₂) = 24 mL', 580, 96, { couleur: 'jaune', taille: 22 }); c.ligne(EP.x + 2, yGrad(24), EP.x + EP.w + 4, yGrad(24), { couleur: 'jaune', largeur: 1.6 }); } },
-    { nom: 'relation', lignes: [['x = V(H₂)/V_m = 24·10⁻³ L / 24 L/mol = 1,0·10⁻³ mol = 1,0 mmol', 'jaune']],
-      plus: () => { c.texte('x = V(H₂)/V_m', 584, 150, { couleur: 'jaune', taille: 24 }); c.rect(572, 120, 180, 44, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
-        c.texte('V_m = 24 L/mol', 584, 192, { couleur: 'blanc', taille: 18 }); } },
-  ], ZY);
+  ecrire(c, M, vues, 'air', 'au départ : de l’air, pression P₀ (pression atmosphérique)', () => {
+    c.texte('air : P₀', 152, 124, { couleur: 'blanc', taille: 24 });
+  });
+  ecrire(c, M, vues, 'pression_h2', 'P = P₀ + P(H₂), donc P(H₂) = P − P₀', () => {
+    c.texte('P = P₀ + P(H₂)', 290, 44, { couleur: 'jaune', taille: 28 });
+    c.texte('P(H₂) = P − P₀', 540, 44, { couleur: 'blanc', taille: 26 });
+  });
+  ecrire(c, M, vues, 'gaz_parfait', 'P(H₂)·V = n(H₂)·R·T', () => c.texte('P(H₂)·V = n(H₂)·R·T', 290, 100, { couleur: 'jaune', taille: 28 }));
+  const cols = [270, 380, 466, 552, 650, 750], rows = [122, 160, 198];
+  ecrire(c, M, vues, 'hydrogene', 'tableau : Mg + 2H⁺ → Mg²⁺ + H₂ ; en cours : n₀ − x, excès, x, x ; n(H₂) = x', () => {
+    c.rect(cols[0], rows[0], cols[5] - cols[0], rows[2] - rows[0], { couleur: 'faible', largeur: 1.4, arrondi: 4 });
+    c.ligne(cols[0], rows[1], cols[5], rows[1], { couleur: 'faible', largeur: 1.2 });
+    for (const xx of cols.slice(1, 5)) c.ligne(xx, rows[0], xx, rows[2], { couleur: 'faible', largeur: 1.2 });
+    const TT = [['état', 'Mg', 'H⁺', 'Mg²⁺', 'H₂'], ['en cours', 'n₀ − x', 'excès', 'x', 'x']];
+    TT.forEach((row, i) => row.forEach((s, j) => c.texte(s, (cols[j] + cols[j + 1]) / 2, rows[i] + 28, { couleur: i === 1 && j === 4 ? 'jaune' : i ? 'blanc' : 'cyan', taille: 22, align: 'center' })));
+    c.rect(cols[4] + 6, rows[1] + 4, cols[5] - cols[4] - 12, rows[2] - rows[1] - 8, { couleur: 'jaune', largeur: 1.6, arrondi: 6 });
+    c.texte('n(H₂) = x', 560, 238, { couleur: 'jaune', taille: 26 });
+  });
+  ecrire(c, M, vues, 'relation', 'x = (P − P₀)·V/(R·T)', () => {
+    c.texte('x = ⟦(P − P₀)·V|R·T⟧', 30, 322, { couleur: 'jaune', taille: 28 }); c.rect(16, 280, 232, 76, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
+  });
+  ecrire(c, M, vues, 'xmax', 'x_max = (P_max − P₀)·V/(R·T)', () => c.texte('x_max = ⟦(P_max − P₀)·V|R·T⟧', 300, 322, { couleur: 'blanc', taille: 28 }));
+  ecrire(c, M, vues, 'rapport', 'x = x_max·(P − P₀)/(P_max − P₀)', () => {
+    c.texte('x = x_max·⟦P − P₀|P_max − P₀⟧', 30, 410, { couleur: 'jaune', taille: 28 }); c.rect(16, 368, 300, 76, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
+  });
+  ecrire(c, M, vues, 'unites', '⚠ P en Pa, V en m³, T en K ; 1 L = 10⁻³ m³ ; 1 kPa = 10³ Pa', () => {
+    attention(c, 352, 400, { h: 20 });
+    c.texte('P en Pa, V en m³, T en K', 384, 400, { couleur: 'rose', taille: 26 });
+    c.texte('1 L = 10⁻³ m³ ; 1 kPa = 10³ Pa', 384, 436, { couleur: 'rose', taille: 22 });
+  });
+  ecrire(c, M, vues, 'application', 'fin : P − P₀ = 2,49·10³ Pa ; x = 2,49·10³ × 1,0·10⁻³/(8,31 × 300) = 1,0·10⁻³ mol', () =>
+    c.texte('fin : x = 2,49·10³ × 1,0·10⁻³/(8,31 × 300) = 1,0·10⁻³ mol', 24, 486, { couleur: 'vert', taille: 24 }));
+  const quand = quandDe(M), e = ecranDe(A2);
+  c.repere('ballon', F2.x - F2.r - 4, F2.y - F2.r * 1.75, 2 * F2.r + 8, F2.r * 2.75 + 6, 'le ballon fermé : l’air (P₀) puis le dihydrogène qui s’ajoute');
+  c.repere('afficheur', e.x, e.y, e.w, e.h, `l’afficheur du manomètre : ${fr(P, 1)} kPa`);
+  c.repere('air', 148, 98, 100, 34, `« air : P₀ »${quand('air')}`);
+  c.repere('pression_h2', 286, 14, 466, 40, `« P = P₀ + P(H₂) »${quand('pression_h2')}`);
+  c.repere('gaz_parfait', 286, 70, 300, 40, '« P(H₂)·V = n(H₂)·R·T »');
+  c.repere('ligne_h2', cols[0], rows[1], cols[5] - cols[0], rows[2] - rows[1], `la ligne « en cours » du tableau : n(H₂) = x${quand('hydrogene')}`);
+  c.repere('relation', 16, 280, 232, 76, `« x = (P − P₀)·V/(R·T) »${quand('relation')}`);
+  c.repere('xmax', 296, 280, 400, 76, `« x_max = (P_max − P₀)·V/(R·T) »${quand('xmax')}`);
+  c.repere('rapport', 16, 368, 300, 76, `« x = x_max·(P − P₀)/(P_max − P₀) »${quand('rapport')}`);
+  c.repere('unites', 346, 372, 400, 72, `⚠ « P en Pa, V en m³, T en K »${quand('unites')}`);
+  c.repere('application', 20, 458, 730, 38, `l’application : x = 1,0·10⁻³ mol${quand('application')}`);
+  return vues;
 }
 
-/* ── Repères ─────────────────────────────────────────────────────────── */
-function reperes(c, M) {
-  const v = M.S.vue, quand = nom => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`), R = (id, x, y, w, h, l) => c.repere(id, x, y, w, h, l);
-  if (v === 'ballon') {
-    R('ballon', F.x - F.r - 4, F.yCol - 4, 2 * F.r + 8, F.y + F.r - F.yCol + 8, 'le ballon fermé d’acide chlorhydrique');
-    R('bouchon', F.x - 22, F.yCol - 14, 44, 28, 'le bouchon : le gaz ne peut pas sortir');
-    R('manometre', AP.x - 4, AP.y - 4, AP.w + 8, AP.h + 30, 'le manomètre');
-    R('afficheur', ecran(AP).x, ecran(AP).y, ecran(AP).w, ecran(AP).h, 'l’afficheur de la pression P (kPa) : de 101,3 à 103,8 kPa');
-    R('ruban', F.x - 34, F.y + F.r - 30, 76, 30, `le ruban de magnésium${quand('ruban')}`);
-    R('bulles', F.x - 34, YLIQ - 4, 76, F.y + F.r - YLIQ - 10, `les bulles de dihydrogène${quand('bulles')}`);
-    R('equation', 340, 278, 260, 30, `l’équation Mg + 2H⁺ → Mg²⁺ + H₂${quand('equation')}`);
-  } else if (v === 'relation') {
-    R('gaz_parfait', 26, 42, 720, 66, '« (P − P₀)·V = n(H₂)·R·T »');
-    R('ligne_h2', 30, 208, 700, 30, `la ligne « en cours » du tableau : n(H₂) = x${quand('hydrogene')}`);
-    R('relation', 30, 258, 270, 46, `« x = (P − P₀)·V/(R·T) »${quand('relation')}`);
-    R('unites', 326, 258, 300, 56, `⚠ « V en m³, P en Pa, T en K »${quand('unites')}`);
-    R('application', 26, 330, 720, 62, `l’application : x = 1,0·10⁻³ mol${quand('application')}`);
-  } else {
-    R('eprouvette', EP.x - 4, EP.yH - 4, EP.w + 8, EP.yB - EP.yH + 8, 'l’éprouvette graduée retournée');
-    R('cuve', CU.x, CU.y, CU.w, CU.h, 'la cuve à eau');
-    R('graduation', EP.x - 30, EP.y0 - 8, EP.w + 30, 30 * EP.pas + 16, 'les graduations de l’éprouvette (0 en haut, en mL)');
-    R('relation', 568, 116, 188, 86, `« x = V(H₂)/V_m », V_m = 24 L/mol${quand('relation')}`);
-  }
+/* ── Vue « volume » : le gaz chasse l’eau de l’éprouvette bulle par bulle ; la lecture 24 mL vole dans x = V(H₂)/V_m ── */
+const F3 = { x: 112, y: 330, r: 80 }, CU = { x: 238, y: 262, w: 290, h: 150 }, EP = { x: 384, yH: 14, yB: 350, w: 58, vmax: 30, pas: 5, petit: 1, y0: 36, yMax: 290 };
+const CH3 = { x: 680, y: 70, r: 40 };
+function vueVolume(c, M) {
+  const vues = [], T = M.S.t, t = tSim(M), V = VM * xDe(t) / xDe(30) * (M.commence('gaz') ? 1 : 0);
+  const Vf = 24;   // V(H₂) lue à la fin (mL)
+  let yv = 0;
+  c.direct(() => {
+    const ctx = c.ctx, a = lisse(M.p('montage')); ctx.save(); ctx.globalAlpha = a;
+    LR.table(ctx, 0, 560, F3.y + F3.r + 10);
+    const haut = ballonReaction(ctx, F3, { t: T, ruban: 1 - xDe(t), bulles: M.commence('gaz') && t < 29.5 ? clamp(Math.exp(-t / 4) * 1.3, .1, 1) : 0 });
+    etiquette(ctx, F3.x, F3.y + 40, 'acide', 'chlorhydrique', { taille: 15 });
+    tube(ctx, [[F3.x, haut + 6], [F3.x, 150], [CU.x + 40, 150], [CU.x + 40, CU.y + CU.h - 18], [EP.x, CU.y + CU.h - 18], [EP.x, EP.yB - 8]]);
+    bouchon(ctx, F3.x, haut - 8, 34, 26, 22);
+    LR.cuve(ctx, CU, { eau: .75 });
+    yv = LR.eprouvette(ctx, EP, Math.min(V, Vf), { taille: px(17) });
+    // les bulles montent de la sortie du tube jusqu’au gaz de l’éprouvette, une à une
+    if (M.commence('gaz') && t < 29.5) {
+      for (let i = 0; i < 5; i++) { const ph = ((T * 1.6 + i / 5) % 1), y = lerp(EP.yB - 10, yv + 6, ph), r = 3 + ph * 2;
+        ctx.strokeStyle = 'rgba(240,248,255,.9)'; ctx.fillStyle = 'rgba(225,242,255,.25)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(EP.x + Math.sin(T * 5 + i) * 4, y, r, 0, 7); ctx.fill(); ctx.stroke(); }
+    }
+    if (M.commence('gaz')) chronometre(ctx, CH3.x, CH3.y, CH3.r, t, `${fx(t, 0)} min`);
+    if (M.commence('lecture')) LR.halo(ctx, EP.x, yv, 38, [250, 204, 21], M.vu('relation') ? .35 : .9);
+    ctx.restore();
+    if (M.commence('application') && !M.vu('application')) envol(ctx, [EP.x + 110, yv], [118, 458], clamp(M.p('application') / .75, 0, 1), '24 mL');
+  });
+  ecrire(c, M, vues, 'montage', 'éprouvette graduée pleine d’eau, retournée sur une cuve à eau ; le tube amène le gaz', () => {
+    c.texte('éprouvette', EP.x + EP.w / 2 + 12, 30, { couleur: 'blanc', taille: 22 });
+    c.texte('cuve à eau', CU.x + CU.w - 8, CU.y + CU.h - 12, { couleur: 'blanc', taille: 22, align: 'right' });
+  });
+  ecrire(c, M, vues, 'gaz', 'le dihydrogène chasse l’eau, bulle par bulle : le niveau descend', () => c.texte('H₂', EP.x + EP.w / 2 + 12, 70, { couleur: 'blanc', taille: 26 }));
+  const yL = EP.y0 + 24 / EP.vmax * (EP.yMax - EP.y0);
+  ecrire(c, M, vues, 'lecture', 'lecture : V(H₂) = 24 mL', () => {
+    c.fleche(EP.x + EP.w / 2 + 70, yL, EP.x + EP.w / 2 + 6, yL, { couleur: 'jaune', largeur: 2.2, tete: 8 });
+    c.texte('V(H₂) = 24 mL', EP.x + EP.w / 2 + 76, yL + 8, { couleur: 'jaune', taille: 26 });
+  });
+  ecrire(c, M, vues, 'relation', 'x = V(H₂)/V_m ; V_m = 24 L/mol', () => {
+    c.texte('x = ⟦V(H₂)|V_m⟧', 566, 330, { couleur: 'jaune', taille: 28 }); c.rect(552, 288, 186, 80, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
+    c.texte('V_m = 24 L/mol', 552, 404, { couleur: 'blanc', taille: 24 });
+  });
+  ecrire(c, M, vues, 'application', 'x = 24·10⁻³/24 = 1,0·10⁻³ mol = 1,0 mmol', () => c.texte('x = ⟦24·10⁻³ L|24 L/mol⟧ = 1,0·10⁻³ mol = 1,0 mmol', 24, 472, { couleur: 'vert', taille: 26 }));
+  const quand = quandDe(M);
+  c.repere('eprouvette', EP.x - EP.w / 2 - 4, EP.yH - 4, EP.w + 8, EP.yB - EP.yH + 8, 'l’éprouvette graduée retournée');
+  c.repere('cuve', CU.x, CU.y, CU.w, CU.h, 'la cuve à eau');
+  c.repere('graduation', EP.x - EP.w / 2 - 30, EP.y0 - 8, EP.w + 30, EP.yMax - EP.y0 + 16, 'les graduations de l’éprouvette (0 en haut, en mL)');
+  c.repere('ballon', F3.x - F3.r - 4, F3.y - F3.r * 1.75, 2 * F3.r + 8, F3.r * 2.75 + 6, 'le ballon où le magnésium réagit avec l’acide chlorhydrique');
+  c.repere('lecture', EP.x + EP.w / 2, yL - 22, 260, 40, `« V(H₂) = 24 mL »${quand('lecture')}`);
+  c.repere('relation', 552, 288, 186, 120, `« x = V(H₂)/V_m », V_m = 24 L/mol${quand('relation')}`);
+  c.repere('application', 20, 426, 720, 70, `« x = 24·10⁻³/24 = 1,0·10⁻³ mol = 1,0 mmol »${quand('application')}`);
+  return vues;
 }
+
+/* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
   const v = M.S.vue, m = [`Vue « ${v} » (${TITRES[v]}), ${M.etat()}. Étape en cours : ${etapeEnCours(M)}.`];
-  if (v === 'ballon') { const t = tSim(M); m.push(`Ballon fermé d’acide chlorhydrique relié au manomètre. Chronomètre : t = ${fr(t, 1)} min (temps accéléré). Afficheur : P = ${fr(pDe(t), 1)} kPa ; x = ${fr(xDe(t), 2)} mmol.`
-    + (M.commence('ruban') ? ` Ruban de magnésium dans l’acide (il en reste ${Math.round(100 * (1 - xDe(t)))} %).` : '') + (M.commence('bulles') && t < 29.9 ? ' Bulles de H₂.' : '') + (M.commence('palier') ? ' Palier vers 103,8 kPa.' : '') + (M.commence('equation') ? ' Équation écrite : Mg + 2H⁺ → Mg²⁺ + H₂.' : '')); }
-  if (v === 'volume') { const t = tSim(M), V = VM * xDe(t); m.push(`Éprouvette retournée sur la cuve à eau ; gaz recueilli : V = ${fr(V, 0)} mL (t = ${fr(t, 1)} min, temps accéléré).` + (M.commence('lecture') ? ' Lecture : V(H₂) = 24 mL.' : '') + (M.commence('relation') ? ' Écrit : « x = V(H₂)/V_m », V_m = 24 L/mol, x = 1,0·10⁻³ mol.' : '')); }
+  if (v === 'ballon') { const t = tSim(M); m.push(`Ballon d’acide chlorhydrique (étiquette) sur son valet, bouché, relié au manomètre. Chronomètre réaliste : t = ${fr(t, 1)} min (temps accéléré). Afficheur : P = ${fr(M.commence('bulles') ? pDe(t) : P0, 1)} kPa ; x = ${fr(xDe(t), 2)} mmol.`
+    + (M.commence('ruban') ? ` Ruban de magnésium au fond de l’acide (il en reste ${Math.round(100 * (1 - xDe(t)))} %, il raccourcit).` : '') + (M.commence('bulles') && t < 29 ? ' Effervescence : bulles de H₂ ; des molécules H₂ s’accumulent au-dessus de l’acide.' : '')
+    + (M.commence('monte') ? ' Chaque lecture du manomètre vole vers son point de la courbe P(t).' : '') + (M.commence('palier') ? ' Palier vers 103,8 kPa (pointillé).' : '')); }
+  if (v === 'relation') m.push('À gauche, le ballon fermé : molécules d’air (N₂ bleu, O₂ rouge)' + (M.commence('pression_h2') ? ', puis des molécules H₂ (blanches) qui s’ajoutent ; le manomètre passe de 101,3 à 103,8 kPa.' : ' ; le manomètre indique 101,3 kPa.'));
+  if (v === 'volume') { const t = tSim(M), V = M.commence('gaz') ? VM * xDe(t) / xDe(30) : 0; m.push(`Ballon d’acide chlorhydrique, tube jusqu’à l’éprouvette retournée sur la cuve à eau ; gaz recueilli : V = ${fr(V, 0)} mL (t = ${fr(t, 1)} min, temps accéléré), les bulles montent une à une.`); }
   if (M.vues && M.vues.length) m.push(`Écrit : ${M.vues.map(s => `« ${s} »`).join(' ; ')}.`);
   return m.join(' ');
 }
 const params = M => {
   const v = M.S.vue, p = { vue: v };
-  if (v !== 'relation') { const t = tSim(M); Object.assign(p, { t_min: +t.toFixed(2), x_mmol: +xDe(t).toFixed(3) }); if (v === 'ballon') p.P_kPa = +pDe(t).toFixed(2); else p.V_H2_mL = +(VM * xDe(t)).toFixed(1); }
+  if (v !== 'relation') { const t = tSim(M); Object.assign(p, { t_min: +t.toFixed(2), x_mmol: +xDe(t).toFixed(3) }); if (v === 'ballon') p.P_kPa = +pDe(t).toFixed(2); else p.V_H2_mL = +(VM * xDe(t) / xDe(30)).toFixed(1); }
   return p;
 };
 const MOT = Moteur({
   id: 'cin_pression', titre: 'Suivi par la pression d’un gaz : ballon fermé et manomètre, relation des gaz parfaits, volume recueilli', vues: VUES, titres: TITRES,
   etapes: ETAPES, motifs: MOTIFS, dessiner, voir, params,
   depart: M => ({ ballon: 'Le magnésium réagit avec l’acide : suivons la pression.', relation: 'De la pression mesurée à l’avancement x.', volume: 'Autre méthode : mesurer le volume de gaz.' })[M.S.vue],
-  messageFin: M => ({ ballon: 'P monte de 101,3 à 103,8 kPa puis reste constante : le magnésium a disparu.', relation: 'x = (P − P₀)·V/(R·T) = 1,0·10⁻³ mol, avec V en m³, P en Pa, T en K.',
+  messageFin: M => ({ ballon: 'P monte de 101,3 à 103,8 kPa puis reste constante : le magnésium a disparu.', relation: 'x = (P − P₀)·V/(R·T) = 1,0·10⁻³ mol, avec P en Pa, V en m³, T en K.',
     volume: 'V(H₂) = 24 mL, donc x = V(H₂)/V_m = 1,0·10⁻³ mol.' })[M.S.vue],
   appliquer: (p, M) => { const r = {}; if (VUES.includes(p.vue)) r.vue = p.vue; r.change = !!(r.vue && r.vue !== M.S.vue); return r; },
   schema: { vue: VUES.join(' | ') + ' (change la vue et relance)' },
-  texte: 'Suivi par la pression (exemple C : Mg + 2H⁺ → Mg²⁺ + H₂, n₀(Mg) = 1,0 mmol limitant, ballon fermé, V = 1,0 L, T = 300 K, P₀ = 101,3 kPa). Ballon : bulles de H₂, P monte de 101,3 à environ 103,8 kPa puis palier (temps accéléré). Relation : (P − P₀)·V = n(H₂)·R·T, n(H₂) = x, x = (P − P₀)·V/(R·T) ; ⚠ V en m³, P en Pa, T en K ; à la fin P − P₀ = 2,49·10³ Pa donc x = 1,0·10⁻³ mol. Volume : éprouvette retournée sur une cuve à eau, le gaz chasse l’eau, 0 → 24 mL ; x = V(H₂)/V_m avec V_m = 24 L/mol.',
+  texte: 'Suivi par la pression (exemple C : Mg + 2H⁺ → Mg²⁺ + H₂, n₀(Mg) = 1,0 mmol limitant, ballon fermé, V = 1,0 L, T = 300 K, P₀ = 101,3 kPa). Montage réel : ballon étiqueté « acide chlorhydrique », bouché, relié à un manomètre à afficheur ; chronomètre. Ballon : le ruban de magnésium raccourcit, bulles de H₂, P monte de 101,3 à environ 103,8 kPa puis palier ; chaque lecture vole vers la courbe P(t) (temps accéléré). Relation : l’air garde P₀, le H₂ ajoute P(H₂) : P = P₀ + P(H₂) ; P(H₂)·V = n(H₂)·R·T, n(H₂) = x, x = (P − P₀)·V/(R·T) ; x_max = (P_max − P₀)·V/(R·T) ; x = x_max·(P − P₀)/(P_max − P₀) ; ⚠ P en Pa, V en m³, T en K ; à la fin P − P₀ = 2,49·10³ Pa donc x = 1,0·10⁻³ mol. Volume : éprouvette retournée sur une cuve à eau, le gaz chasse l’eau bulle par bulle, 0 → 24 mL ; x = V(H₂)/V_m avec V_m = 24 L/mol ; 24 mL ↔ 1,0 mmol.',
   explications: {
     ballon: [{ repere: 'ruban', texte: 'Le ruban de magnésium réagit avec l’acide.' }, { repere: 'bulles', texte: 'Il se forme du dihydrogène.' },
-      { repere: 'afficheur', texte: 'Le gaz s’accumule : la pression monte.' }, { repere: 'equation', texte: 'Une mole de magnésium donne une mole de dihydrogène.' }],
-    relation: [{ repere: 'gaz_parfait', texte: 'La loi des gaz parfaits pour le dihydrogène.' }, { repere: 'ligne_h2', texte: 'La quantité de dihydrogène, c’est x.' },
-      { repere: 'relation', texte: 'D’où x.' }, { repere: 'unites', texte: 'Attention aux unités : mètres cubes, pascals, kelvins.' }],
+      { repere: 'afficheur', texte: 'Le gaz s’accumule : la pression monte.' }, { repere: 'courbe', texte: 'Chaque lecture se pose sur la courbe.' }, { repere: 'equation', texte: 'Une mole de magnésium donne une mole de dihydrogène.' }],
+    relation: [{ repere: 'pression_h2', texte: 'L’air garde sa pression ; le dihydrogène ajoute la sienne.' }, { repere: 'gaz_parfait', texte: 'La loi des gaz parfaits pour le dihydrogène.' }, { repere: 'ligne_h2', texte: 'La quantité de dihydrogène, c’est x.' },
+      { repere: 'relation', texte: 'D’où x.' }, { repere: 'unites', texte: 'Attention aux unités : pascals, mètres cubes, kelvins.' }],
     volume: [{ repere: 'eprouvette', texte: 'Le gaz chasse l’eau de l’éprouvette.' }, { repere: 'graduation', texte: 'On lit le volume sur les graduations.' },
       { repere: 'relation', texte: 'x égale le volume divisé par le volume molaire.' }],
   },
 });
 MOT.lancer();
-
 </script>
 <script src="/media/simulations/professor-locate.js" defer></script>
 </body></html>
