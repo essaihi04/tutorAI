@@ -171,7 +171,7 @@ const q0 = new URLSearchParams(location.search);
 const VUES = ['montage', 'etablissement', 'rupture'];
 const TITRES = { montage: 'le montage', etablissement: 'l’établissement du courant', rupture: 'la rupture du courant' };
 const S2 = { R: 50, L: 0.12, E: 6 }, RB = 10;
-{ const r = +q0.get('R_ohm'), l = +q0.get('L_H'), e = +q0.get('E'); if (r >= 20 && r <= 200) S2.R = Math.round(r); if (l >= .02 && l <= .5) S2.L = Math.round(l * 100) / 100; if (e >= 1 && e <= 12) S2.E = Math.round(e * 10) / 10; }
+{ const r = +q0.get('R_ohm'), l = +q0.get('L_H'), e = +q0.get('E'); if (r >= 20 && r <= 1000) S2.R = Math.round(r); if (l >= .02 && l <= 1) S2.L = Math.round(l * 100) / 100; if (e >= 1 && e <= 12) S2.E = Math.round(e * 10) / 10; }
 const tau = () => S2.L / (S2.R + RB);
 const I0 = () => S2.E / (S2.R + RB);
 const UR = () => S2.R * I0();
@@ -184,7 +184,11 @@ function axeT() {
   }
   return { max: v, pas: v / 5, n: 5 };
 }
-function axeU() { const m = Math.max(UR(), 1e-6), p = m > 6 ? 2 : m > 3 ? 1 : .5; return { max: (Math.floor(m / p + 1e-9) + 1) * p, pas: p }; }
+function axeU() {   // un palier collé au haut de l'écran cacherait « u_R (V) » : une graduation de plus au-dessus de 90 %
+  const m = Math.max(UR(), 1e-6), p = m > 6 ? 2 : m > 3 ? 1 : .5; let max = (Math.floor(m / p + 1e-9) + 1) * p;
+  if (m / max > .9) max += p;
+  return { max, pas: p };
+}
 const ms = s => fx(s * 1000, 2);
 const ETAPES = {
   montage: [

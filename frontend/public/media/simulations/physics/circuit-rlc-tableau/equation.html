@@ -294,7 +294,7 @@ function fleches(c) {
 }
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
-let MO = null, PHE = false, PAGEB = false;
+let MO = null, PHE = false, PAGEB = false, TPH = 0;
 function dessiner(c, M) {
   MO = M; M.scene.cadre(37); disposer(M.scene.L);
   /* Téléphone (décembre 2026) : la craie garde 15 px à l'écran, donc elle grandit dans le cadre. La colonne de droite
@@ -303,7 +303,7 @@ function dessiner(c, M) {
    * générateur… » se tait (la voix la dit). */
   { const T = (c.tailleMin || 0) / (c.echelle || 1); PHE = !LARGE && !M.S.mesure && T > 17.5; PAGEB = PHE && M.commence('equation_uc');
     if (PHE && !PAGEB) { const a = 70, r = a + 2.0 * T, d = r + 2.3 * T; Object.assign(YL, { add: a, rempl: Math.round(r), der: Math.round(d), eqq: Math.round(d + 2.4 * T) }); }
-    if (PAGEB) { const e = 74, u1 = e + 2.4 * T, u2 = u1 + 2.3 * T, u3 = u2 + 2.3 * T, l = u3 + 2.6 * T;
+    if (PAGEB) { const e = 74, u1 = e + 2.4 * T, u2 = u1 + 2.3 * T, u3 = u2 + 2.4 * T, l = u3 + 2.6 * T; TPH = T;
       Object.assign(YL, { eqq: e, uc1: Math.round(u1), uc2: Math.round(u2), uc3: Math.round(u3), lc: Math.round(l - 6) });
       COURBE = { gx: 600, gw: 140, gy: Math.round(l + 2.6 * T) }; } }
   if (DX) c.ctx.translate(DX, 0);   // grand écran : la disposition d'origine, centrée dans le cadre
@@ -350,7 +350,8 @@ function dessiner(c, M) {
     const m = POS.uc3 ? POS.uc3[1] : [XL + 120, XL + 240];
     c.ligne(m[0] - 2, YL.uc3 - 6, m[1] + 2, YL.uc3 - 6, { couleur: 'jaune', largeur: 2.6 });
     c.ligne(m[0], YL.uc3 + 8, m[1], YL.uc3 - 18, { couleur: 'jaune', largeur: 2 });   // le terme barré tient sur deux étages
-    c.texte('R + r = 0', (m[0] + m[1]) / 2, YL.uc3 + 20 * KT, { couleur: 'jaune', taille: 14 * KT, align: 'center' });
+    if (PAGEB && POS.uc3) c.texte('(R + r = 0)', POS.uc3[2][1] + 10, YL.uc3 + 5, { couleur: 'jaune', taille: 14 });
+    else c.texte('R + r = 0', (m[0] + m[1]) / 2, YL.uc3 + 20 * KT, { couleur: 'jaune', taille: 14 * KT, align: 'center' });
     const p = ligne(c, [['⟦d²u_C|dt²⟧ + ⟦u_C|LC⟧ = 0', 'blanc']], XL + 92 * KT, YL.lc + 6, { max: WL - 100 * KT })[0];
     c.texte('LC idéal :', XL, YL.lc + 6, { couleur: 'blanc', taille: 16 * KT });
     encadre(c, p, YL.lc + 6); POS.lc = [XL, p[1]];
