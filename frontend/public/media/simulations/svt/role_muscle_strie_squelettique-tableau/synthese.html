@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le schéma de synthèse — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Schéma de synthèse dans la fibre : l’excitation libère le calcium du réticulum sarcoplasmique, les têtes de myosine se fixent sur l’actine (complexe actomyosine), l’ATP est hydrolysé en ADP et Pi, l’énergie devient mouvement et chaleur ; puis les trois voies qui redonnent l’ATP : phosphocréatine, fermentation lactique (2 ATP) et respiration dans la mitochondrie (36 ou 38 ATP)"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="commun.js"></script>
+<script src="recit.js"></script>
+<script src="national-peint.js"></script>
+<script>
+/*
+ * Le schéma de synthèse (diapositive ms_b3_synthese, 11 décembre 2026 ; professeur règles 16, 32, 33 ;
+ * simulations-au-tableau règles 15, 19, 20). Tout se passe dans la fibre (bande rouge du haut, puis les trois colonnes).
+ *   haut : l’excitation → le réticulum sarcoplasmique (lexique) libère les Ca²⁺ → ils vont au sarcomère (NationalPeint) :
+ *          complexe actomyosine → l’ATP (pastille du lexique) est hydrolysé en ADP + Pi (éclat) → le sarcomère raccourcit
+ *          (mouvement) et la chaleur monte ; l’ADP doit redevenir ATP : 3 voies.
+ *   bas  : voie 1, hyaloplasme : le réservoir de phosphocréatine (NationalPeint) se vide, ADP → ATP ; PC + ADP → C + ATP ;
+ *          2 ADP → ATP + AMP. Voie 2, hyaloplasme sans O₂ : glycogène (lexique) → glucose → acide pyruvique → acide
+ *          lactique (lexique) ; 2 ATP par glucose (allumés un à un). Voie 3, mitochondrie (lexique) avec O₂ : l’acide
+ *          pyruvique y entre avec le dioxygène, CO₂ et H₂O en sortent ; 36 ou 38 ATP par glucose.
+ * Moments : fibre, calcium, actomyosine, hydrolyse, energie, adp, voie1, voie1b, voie2, lactique, voie2_atp, voie3,
+ * oxydation, voie3_atp. Paramètres d’URL : ?depart=<moment>, ?cacher=<moment>, ?attente=1.
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, fr, doux, mix } = window.MuscleRecit;
+const LX = window.Lexique, LM = window.Lexique.muscle, NP = window.NationalPeint;
+const $ = id => document.getElementById(id);
+const PARAMS = new URLSearchParams(location.search);
+const CACHER = PARAMS.get('cacher');
+const ATTENTE = PARAMS.has('attente');
+let REVELE = !CACHER;
+const R = { conclusions: true };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const rampe = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+const cloche = (t, a, b) => Math.sin(Math.PI * rampe(t, a, b));
+
+/* ── Les temps ─────────────────────────────────────────────────────────────────────────────────────────── */
+const M = { fibre: 2.4, calcium: 5.6, actomyosine: 9.6, hydrolyse: 12.6, energie: 15.2, adp: 18.6, voie1: 24.0, voie1b: 27.0,
+  voie2: 31.4, lactique: 35.0, voie2_atp: 37.0, voie3: 40.4, oxydation: 44.0, voie3_atp: 46.4 };
+const FIN = 47.0;
+M.fin = FIN;
+const ORDRE = Object.keys(M).filter(k => k !== 'fin').sort((a, b) => M[a] - M[b]), DEBUT = {};
+ORDRE.forEach((k, i) => { DEBUT[k] = i ? M[ORDRE[i - 1]] : 0; });
+const MOTIFS = {
+  fibre: 'un seul schéma, dans la fibre', calcium: 'l’excitation libère le Ca²⁺ du réticulum sarcoplasmique',
+  actomyosine: 'les têtes de myosine se fixent sur l’actine : complexe actomyosine', hydrolyse: 'hydrolyse de l’ATP : ADP + Pi',
+  energie: 'l’énergie devient mouvement et chaleur', adp: 'l’ADP doit redevenir ATP : 3 voies',
+  voie1: 'voie 1, hyaloplasme : PC + ADP → C + ATP', voie1b: '2 ADP → ATP + AMP',
+  voie2: 'voie 2, hyaloplasme, sans O₂ : glycogène → glucose', lactique: 'glucose → acide pyruvique → acide lactique', voie2_atp: '2 ATP par glucose',
+  voie3: 'voie 3, mitochondrie, avec O₂', oxydation: 'acide pyruvique + O₂ → CO₂ + H₂O', voie3_atp: '36 ou 38 ATP par glucose', fin: 'tout est au tableau' };
+const cache = (t0) => !REVELE && CACHER && CACHER in DEBUT && t0 >= DEBUT[CACHER] - 1e-6;
+const montre = (t0) => chrono.t >= t0 && !cache(t0);
+
+/* ── La disposition (cadre de largeur L, hauteur 420) ───────────────────────────────────────────────────── */
+let G = null, TX = 1;
+const tx = v => Math.round(Math.max(v, TX));
+function disposer(L) {
+  TX = 15.6 / (scene.s || 1);
+  const fs = tx(17), W = L - 20, w1 = Math.round(W * .28), w2 = Math.round(W * .40), w3 = W - w1 - w2;
+  G = { L, fs, bande: { x: 10, y: 26, w: L - 20, h: 174 }, RS: { x: 22, y: 62, w: 146, h: 54 }, sx: Math.round(L * .345), sy: 128, ks: 1.3, xT: Math.round(L * .5),
+    cols: [{ x: 10, w: w1 }, { x: 10 + w1, w: w2 }, { x: 10 + w1 + w2, w: w3 }], yTit: 230, yEq: [346, 372, 398] };
+}
+const fContr = t => 0.7 * doux(rampe(t, DEBUT.energie + 0.3, M.energie - 0.3));
+const CA_RS = [[.2, .4], [.38, .62], [.5, .35], [.62, .6], [.78, .42], [.3, .5]];
+const CA_SARC = [[-48, -16], [-26, 16], [-8, -16], [10, 16], [30, -16], [50, 16]];
+
+/* ── La peinture ────────────────────────────────────────────────────────────────────────────────────────── */
+function peindre(ctx, t) {
+  const B = G.bande, RS = G.RS, sx = G.sx, sy = G.sy, f = fContr(t), ks = G.ks;
+  // la fibre
+  const aF = rampe(t, 0.3, 1.4);
+  ctx.save(); ctx.globalAlpha *= aF;
+  const g = ctx.createLinearGradient(0, B.y, 0, B.y + B.h);
+  g.addColorStop(0, 'rgba(94,15,27,.62)'); g.addColorStop(.35, 'rgba(160,40,56,.45)'); g.addColorStop(.7, 'rgba(176,52,66,.4)'); g.addColorStop(1, 'rgba(79,12,22,.62)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(B.x, B.y, B.w, B.h, 26); ctx.fill();
+  ctx.strokeStyle = 'rgba(253,164,175,.5)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+  // le réticulum, l’excitation, les Ca²⁺
+  const exc = cloche(t, DEBUT.calcium + 0.2, DEBUT.calcium + 1.6);
+  LM.reticulum(ctx, RS.x, RS.y, RS.w, RS.h, { excite: exc, alpha: aF });
+  if (t >= DEBUT.calcium + 0.2) LM.eclat(ctx, RS.x + 6, RS.y + 6, rampe(t, DEBUT.calcium + 0.2, DEBUT.calcium + 0.9));
+  // le sarcomère (actine et myosine) ; lueur bleue du complexe actomyosine
+  const am = Math.max(cloche(t, DEBUT.actomyosine + 0.3, M.actomyosine + 0.4) , t >= M.actomyosine ? .35 : 0);
+  if (am > 0) { ctx.save(); ctx.globalAlpha = am; ctx.shadowColor = 'rgba(96,165,250,.9)'; ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(96,165,250,.18)';
+    const demi = 55 * ks * (1 - .28 * f); ctx.beginPath(); ctx.roundRect(sx - demi, sy - 26 * ks, 2 * demi, 52 * ks, 10); ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.globalAlpha *= rampe(t, 0.6, 1.6); ctx.translate(sx, sy); ctx.scale(ks, ks); ctx.translate(-sx, -sy); NP.sarcomere(ctx, sx, sy, f, { h: 46 }); ctx.restore();
+  for (let i = 0; i < 6; i++) {
+    const [u, v] = CA_RS[i], S = { x: RS.x + u * RS.w, y: RS.y + v * RS.h }, D = { x: sx + CA_SARC[i][0] * ks * (1 - .28 * f), y: sy + CA_SARC[i][1] * ks };
+    const e = doux(rampe(t, DEBUT.calcium + 1.2 + 0.12 * i, DEBUT.calcium + 2.4 + 0.12 * i));
+    LM.ca(ctx, mix(S.x, D.x, e), mix(S.y, D.y, e) - Math.sin(Math.PI * e) * 22, 4.4, aF);
+  }
+  // l’ATP : il tombe sur une tête de myosine, éclat, ADP + Pi
+  const t0 = DEBUT.hydrolyse;
+  if (t >= t0 + 0.3) {
+    const yH = sy - 30 * ks, eA = doux(rampe(t, t0 + 0.3, t0 + 1.0)), xa = sx + 30, ya = mix(56, yH, eA), casse = t >= t0 + 1.2;
+    if (!casse) LM.pastille(ctx, xa, ya, 'ATP', { r: 11, alpha: rampe(t, t0 + 0.3, t0 + 0.6) });
+    else {
+      LM.eclat(ctx, xa, yH, rampe(t, t0 + 1.2, t0 + 1.8));
+      const eP = doux(rampe(t, t0 + 1.3, t0 + 2.3)), aPi = 1 - rampe(t, M.energie + 1.0, M.energie + 2.0);
+      const glow = cloche(t, DEBUT.adp + 0.2, DEBUT.adp + 1.8);
+      if (glow > 0) { ctx.save(); const r = 26, gx = mix(xa, sx + 80, eP), gy = mix(yH, 56, eP), gl = ctx.createRadialGradient(gx, gy, 4, gx, gy, r);
+        gl.addColorStop(0, `rgba(250,204,21,${.55 * glow})`); gl.addColorStop(1, 'rgba(250,204,21,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, r, 0, 7); ctx.fill(); ctx.restore(); }
+      LM.pastille(ctx, mix(xa, sx + 80, eP), mix(yH, 56, eP), 'ADP', { r: 11 });
+      LM.pastille(ctx, mix(xa, sx + 106, eP), mix(yH, 66, eP), 'Pi', { r: 9, alpha: aPi });
+    }
+  }
+  // la chaleur : des ondes orange qui montent au-dessus du sarcomère
+  const aCh = rampe(t, DEBUT.energie + 0.6, DEBUT.energie + 1.4);
+  if (aCh > 0) {
+    ctx.save(); ctx.globalAlpha = aCh * .85; ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(251,146,60,.7)'; ctx.shadowBlur = 6;
+    for (let k = 0; k < 3; k++) {
+      const x0 = sx - 60 + k * 18, ph = (t * .9 + k * .33) % 1, yb = sy - 42 - ph * 12;
+      ctx.globalAlpha = aCh * .85 * Math.sin(Math.PI * ph);
+      ctx.beginPath(); for (let j = 0; j <= 12; j++) { const yy = yb - j * 2.4; ctx.lineTo(x0 + Math.sin(j * .9 + t * 3 + k) * 3, yy); } ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // les trois voies
+  const [c1, c2, c3] = G.cols, yS = 278;
+  // voie 1 : le réservoir de phosphocréatine se vide ; l’ADP entre, l’ATP sort
+  if (t >= DEBUT.voie1 + 0.3) {
+    const a1 = rampe(t, DEBUT.voie1 + 0.3, DEBUT.voie1 + 1.0), niv = 1 - .5 * doux(rampe(t, DEBUT.voie1 + 1.0, M.voie1b));
+    ctx.save(); ctx.globalAlpha *= a1; NP.reservoirPC(ctx, c1.x + 52, 244, 34, 70, niv); ctx.restore();
+    const xr0 = c1.x + 94, xr1 = c1.x + c1.w - 18;
+    if (t < DEBUT.voie1b + 0.3) {
+      const ph = ((t - DEBUT.voie1 - 1.0) / 1.6);
+      if (ph > 0) { const p = ph % 1;
+        if (p < .45) LM.pastille(ctx, mix(xr1, xr0, doux(p / .45)), 258, 'ADP', { r: 10 });
+        else { LM.eclat(ctx, xr0, 270, (p - .45) / .3); LM.pastille(ctx, mix(xr0, xr1, doux((p - .45) / .55)), 296, 'ATP', { r: 10 }); }
+      }
+    } else {
+      const p = ((t - DEBUT.voie1b - 0.3) / 2.2) % 1, xm = (xr0 + xr1) / 2;
+      if (p < .4) { LM.pastille(ctx, mix(xr0 - 6, xm - 11, doux(p / .4)), 262, 'ADP', { r: 10 }); LM.pastille(ctx, mix(xr1, xm + 11, doux(p / .4)), 262, 'ADP', { r: 10 }); }
+      else { LM.eclat(ctx, xm, 270, (p - .4) / .3); const e = doux((p - .4) / .6); LM.pastille(ctx, mix(xm, xr0 + 2, e), mix(270, 300, e), 'ATP', { r: 10 }); LM.pastille(ctx, mix(xm, xr1 - 4, e), mix(270, 300, e), 'AMP', { r: 10 }); }
+    }
+  }
+  // voie 2 : glycogène → glucose ; acide pyruvique → acide lactique ; 2 ATP
+  if (t >= DEBUT.voie2 + 0.3) {
+    const a2 = rampe(t, DEBUT.voie2 + 0.3, DEBUT.voie2 + 1.0), eG = doux(rampe(t, DEBUT.voie2 + 1.4, DEBUT.voie2 + 2.6));
+    const xg = c2.x + 34, yg = 258, gly = LM.glycogene(ctx, xg, yg, { echelle: .2, unites: 6, alpha: a2, retires: eG > 0 ? 1 : 0 });
+    const xgl = c2.x + c2.w * .6, src = gly.unites && gly.unites[gly.unites.length - 1] ? gly.unites[gly.unites.length - 1] : { x: xg, y: yg };
+    if (eG > 0) LX.glucose(ctx, mix(src.x, xgl, eG), mix(src.y, yg, eG), { echelle: .42 });
+    const eP = doux(rampe(t, DEBUT.lactique + 0.3, DEBUT.lactique + 1.4)), eL = doux(rampe(t, DEBUT.lactique + 1.9, DEBUT.lactique + 3.0));
+    if (eP > 0) LX.acidePyruvique(ctx, mix(xgl, c2.x + c2.w * .14, eP), mix(yg, 302, eP), { echelle: .5, alpha: 1 - eL * 0 });
+    if (eL > 0) LX.acideLactique(ctx, mix(c2.x + c2.w * .14, c2.x + c2.w * .52, eL), 304, { echelle: .5, alpha: eL });
+    for (let k = 0; k < 2; k++) { const on = rampe(t, DEBUT.voie2_atp + 0.4 + 0.7 * k, DEBUT.voie2_atp + 0.7 + 0.7 * k);
+      if (on > 0) LM.pastille(ctx, c2.x + c2.w * .84, 266 + 32 * k, 'ATP', { r: 11, alpha: on }); }
+  }
+  // voie 3 : la mitochondrie ; l’acide pyruvique et le dioxygène entrent, CO₂ et H₂O sortent
+  if (t >= DEBUT.voie3 + 0.3) {
+    const a3 = rampe(t, DEBUT.voie3 + 0.3, DEBUT.voie3 + 1.0), xm = c3.x + c3.w * .5, rx = Math.min(58, c3.w * .26);
+    ctx.save(); ctx.globalAlpha *= a3; LX.mitochondrie(ctx, xm, yS, rx, 28, { cretes: 6, graine: 11 }); ctx.restore();
+    if (t >= DEBUT.oxydation + 0.2) {
+      const cyc = (t - DEBUT.oxydation - 0.2) / 1.8, p = cyc % 1, n = Math.floor(cyc);
+      if (n < 99) {
+        const eIn = doux(rampe(p, 0, .45)), eOut = doux(rampe(p, .5, 1));
+        if (p < .5) { LX.acidePyruvique(ctx, mix(c3.x + 22, xm - 10, eIn), mix(250, yS, eIn), { echelle: .42, alpha: 1 - rampe(p, .4, .5) });
+          LX.o2(ctx, mix(c3.x + 16, xm - 4, eIn), mix(312, yS + 6, eIn), { echelle: .8, alpha: 1 - rampe(p, .4, .5) }); }
+        else { LX.co2(ctx, mix(xm + 8, c3.x + c3.w - 24, eOut), mix(yS - 6, 248, eOut), { echelle: .8 }); LX.h2o(ctx, mix(xm + 8, c3.x + c3.w - 22, eOut), mix(yS + 6, 312, eOut), { echelle: .9 }); }
+      }
+    }
+    if (t >= DEBUT.voie3_atp + 0.3) for (let k = 0; k < 5; k++) { const on = rampe(t, DEBUT.voie3_atp + 0.3 + .12 * k, DEBUT.voie3_atp + 0.6 + .12 * k);
+      LM.pastille(ctx, xm - 40 + k * 20, yS + 42, 'ATP', { r: 9, alpha: on }); }
+  }
+  return { f };
+}
+
+/* ── Le dessin (peinture + craie) ────────────────────────────────────────────────────────────────────────── */
+function dessiner(c) {
+  scene.cadre(43); disposer(scene.L);
+  const t = chrono.t, fs = G.fs, RS = G.RS, sx = G.sx, sy = G.sy, xT = G.xT;
+  c.direct(() => peindre(c.ctx, t));
+  const ecrireSi = (cle, t0, fn) => { if (montre(t0)) ecrit.ecrire(c, cle, fn); };
+  ecrireSi('n_fibre', 0.8, () => c.texte('la fibre', G.L - 24, 52, { couleur: 'rose', taille: fs, align: 'right' }));
+  ecrireSi('n_exc', DEBUT.calcium + 0.1, () => { c.texte('excitation', RS.x, 52, { couleur: 'jaune', taille: fs }); c.fleche(RS.x + 104, 44, RS.x + 92, RS.y + 6, { couleur: 'jaune', largeur: 1.8, tete: 8 }); });
+  ecrireSi('n_rs', DEBUT.calcium + 0.8, () => { c.texte('réticulum', RS.x, RS.y + RS.h + fs + 6, { couleur: 'cyan', taille: fs }); c.texte('sarcoplasmique', RS.x, RS.y + RS.h + 2 * fs + 12, { couleur: 'cyan', taille: fs }); });
+  ecrireSi('n_ca', DEBUT.calcium + 1.6, () => c.texte('Ca²⁺', RS.x + RS.w + 8, RS.y + 2, { couleur: 'blanc', taille: fs }));
+  ecrireSi('n_am', DEBUT.actomyosine + 1.2, () => c.texte('complexe actomyosine', sx, 192, { couleur: 'bleu', taille: fs, align: 'center' }));
+  ecrireSi('n_hyd', DEBUT.hydrolyse + 1.3, () => c.texte('hydrolyse : ATP → ADP + Pi', xT, 72, { couleur: 'jaune', taille: fs, max: G.L - xT - 20 }));
+  ecrireSi('n_en', DEBUT.energie + 0.4, () => c.texte('énergie → mouvement + chaleur', xT, 112, { couleur: 'orange', taille: fs, max: G.L - xT - 20 }));
+  ecrireSi('n_adp', DEBUT.adp + 0.6, () => c.texte('ADP → ATP : 3 voies', xT, 156, { couleur: 'vert', taille: fs, max: G.L - xT - 20 }));
+  // les trois colonnes : cadre, numéro allumé, lieu
+  const titres = [['hyaloplasme', 'voie1'], ['hyaloplasme, sans O_{2}', 'voie2'], ['mitochondrie, avec O_{2}', 'voie3']];
+  G.cols.forEach((col, i) => {
+    ecrireSi('cadre' + i, DEBUT.adp + 1.4 + 0.25 * i, () => c.rect(col.x + 3, 208, col.w - 6, 204, { couleur: 'tresfaible', largeur: 1.3, arrondi: 10 }));
+    const [nom, m] = titres[i];
+    ecrireSi('tit' + i, DEBUT[m] + 0.1, () => {
+      c.cercle(col.x + 22, G.yTit - fs * .35, 12, { couleur: 'jaune', largeur: 1.8, fond: 'jaune', fondAlpha: .18 });
+      c.texte(String(i + 1), col.x + 22, G.yTit, { couleur: 'jaune', taille: fs, align: 'center' });
+      c.texte(nom, col.x + 42, G.yTit, { couleur: 'blanc', taille: fs, max: col.w - 50 });
+    });
+  });
+  const [c1, c2, c3] = G.cols, eq = (cle, t0, col, ligne, s, couleur = 'blanc') => ecrireSi(cle, t0, () => c.texte(s, col.x + 12, G.yEq[ligne], { couleur, taille: fs, max: col.w - 20 }));
+  ecrireSi('n_pc', DEBUT.voie1 + 0.8, () => c.texte('PC', c1.x + 16, 286, { couleur: 'rose', taille: fs }));
+  eq('e_pc', DEBUT.voie1 + 1.4, c1, 0, 'PC + ADP → C + ATP');
+  eq('e_amp', DEBUT.voie1b + 0.4, c1, 1, '2 ADP → ATP + AMP');
+  eq('e_gly', DEBUT.voie2 + 1.4, c2, 0, 'glycogène → glucose');
+  eq('e_lac', DEBUT.lactique + 0.4, c2, 1, '→ acide pyruvique → acide lactique');
+  ecrireSi('f_gly', DEBUT.voie2 + 2.6, () => c.fleche(c2.x + c2.w * .41, 258, c2.x + c2.w * .49, 258, { couleur: 'blanc', largeur: 1.6, tete: 7 }));
+  ecrireSi('f_pyr', DEBUT.lactique + 0.2, () => c.fleche(c2.x + c2.w * .56, 272, c2.x + c2.w * .24, 294, { couleur: 'blanc', largeur: 1.6, tete: 7 }));
+  ecrireSi('f_lac', DEBUT.lactique + 1.8, () => c.fleche(c2.x + c2.w * .26, 304, c2.x + c2.w * .42, 304, { couleur: 'blanc', largeur: 1.6, tete: 7 }));
+  eq('e_2atp', DEBUT.voie2_atp + 0.2, c2, 2, '2 ATP par glucose', 'vert');
+  for (let k = 0; k < 2; k++) ecrireSi('n2atp' + k, DEBUT.voie2_atp + 0.4 + 0.7 * k, () => c.texte(String(k + 1), c2.x + c2.w * .84 + 18, 266 + 32 * k + 6, { couleur: 'jaune', taille: fs }));
+  eq('e_ox1', DEBUT.oxydation + 0.4, c3, 0, 'acide pyruvique + O_{2}');
+  eq('e_ox2', DEBUT.oxydation + 1.6, c3, 1, '→ CO_{2} + H_{2}O');
+  eq('e_38', DEBUT.voie3_atp + 0.2, c3, 2, '36 ou 38 ATP par glucose', 'vert');
+  // repères
+  c.direct(() => {
+    c.repere('reticulum', RS.x - 4, RS.y - 4, RS.w + 8, RS.h + 8, 'le réticulum sarcoplasmique');
+    c.repere('calcium', RS.x + RS.w, RS.y - 20, sx - RS.x - RS.w, 60, 'les ions Ca²⁺ libérés');
+    c.repere('actomyosine', sx - 100, sy - 40, 200, 80, 'le sarcomère : complexe actomyosine');
+    c.repere('atp', sx + 8, 50, 100, 60, 'l’ATP hydrolysé : ADP + Pi');
+    c.repere('energie', xT - 6, 112 - fs - 4, G.L - xT - 14, fs + 10, 'énergie → mouvement + chaleur');
+    c.repere('adp', xT - 6, 156 - fs - 4, G.L - xT - 14, fs + 10, 'l’ADP redevient ATP : 3 voies');
+    G.cols.forEach((col, i) => c.repere(['voie_pc', 'voie_lactique', 'voie_respiration'][i], col.x + 3, 208, col.w - 6, 204, ['voie 1 : phosphocréatine (hyaloplasme)', 'voie 2 : fermentation lactique (hyaloplasme, sans O₂)', 'voie 3 : respiration (mitochondrie, avec O₂)'][i]));
+  });
+  return c.fin();
+}
+
+/* ── Boucle, état, commandes ─────────────────────────────────────────────────────────────────────────── */
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Un seul schéma, dans la fibre…', reinit: () => ecrit.oublier(),
+  fini: () => 'Le Ca²⁺ déclenche, l’ATP fournit l’énergie, trois voies le redonnent.' });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = chrono.clic;
+
+function ceQuiSeVoit() {
+  const t = chrono.t, m = [`Temps ${fr(t, 1)} s. En haut, une bande rouge : la fibre.`];
+  if (t >= DEBUT.calcium) m.push('À gauche, un sac translucide vert d’eau (réticulum sarcoplasmique) ; l’excitation l’éclaire, des Ca²⁺ (billes blanches) en sortent vers le sarcomère (stries Z, actine, myosine).');
+  if (t >= DEBUT.actomyosine) m.push('Le sarcomère s’entoure d’une lueur bleue : complexe actomyosine.');
+  if (t >= DEBUT.hydrolyse) m.push('Une pastille dorée ATP tombe sur une tête de myosine, éclat : une pastille grise ADP et une orange Pi.');
+  if (t >= DEBUT.energie) m.push('Le sarcomère raccourcit ; des ondes orange (chaleur) montent.');
+  if (t >= DEBUT.adp) m.push('Écrit : « ADP → ATP : 3 voies » ; en bas, trois colonnes.');
+  if (t >= DEBUT.voie1) m.push('Colonne 1 (hyaloplasme) : le réservoir rose de phosphocréatine se vide, un ADP entre, un ATP sort ; PC + ADP → C + ATP' + (t >= DEBUT.voie1b ? ' ; deux ADP donnent un ATP et un AMP ; 2 ADP → ATP + AMP' : '') + '.');
+  if (t >= DEBUT.voie2) m.push('Colonne 2 (hyaloplasme, sans O₂) : glycogène → glucose' + (t >= DEBUT.lactique ? ', puis acide pyruvique → acide lactique' : '') + (t >= DEBUT.voie2_atp ? ' ; 2 ATP allumés : 2 ATP par glucose' : '') + '.');
+  if (t >= DEBUT.voie3) m.push('Colonne 3 (mitochondrie, avec O₂) : une mitochondrie' + (t >= DEBUT.oxydation ? ' ; l’acide pyruvique et le dioxygène y entrent, CO₂ et H₂O en sortent' : '') + (t >= DEBUT.voie3_atp ? ' ; 36 ou 38 ATP par glucose' : '') + '.');
+  if (CACHER && !REVELE && t >= (DEBUT[CACHER] ?? Infinity)) m.push(`(La suite écrite à partir de « ${MOTIFS[CACHER] || CACHER} » reste cachée jusqu’à la réponse.)`);
+  return m.join(' ');
+}
+window.Tableau.explication({ synthese: [
+  { repere: 'reticulum', texte: 'L’excitation libère le Ca²⁺ du réticulum sarcoplasmique.' }, { repere: 'actomyosine', texte: 'Le Ca²⁺ permet le complexe actomyosine.' },
+  { repere: 'atp', texte: 'L’hydrolyse de l’ATP donne ADP + Pi et l’énergie.' }, { repere: 'voie_pc', texte: 'Voie 1 : PC + ADP → C + ATP.' },
+  { repere: 'voie_lactique', texte: 'Voie 2 : fermentation lactique, 2 ATP par glucose.' }, { repere: 'voie_respiration', texte: 'Voie 3 : respiration, 36 ou 38 ATP par glucose.' } ] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'muscle_synthese', version: '1.0', title: 'Le schéma de synthèse : du Ca²⁺ aux trois voies de l’ATP', commands: commandes,
+  variants: [{ id: 'synthese', label: 'schéma de synthèse' }],
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') }, set_time: { moment: Object.keys(M).join(' | '), time_s: `0..${FIN}` },
+    set_parameters: { conclusions: 'true | false (true : montre aussi ce que ?cacher= tait)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Dans la fibre : l’excitation libère le Ca²⁺ du réticulum sarcoplasmique ; complexe actomyosine ; hydrolyse de l’ATP (ADP + Pi) ; énergie → mouvement + chaleur. L’ADP redevient ATP par 3 voies : PC + ADP → C + ATP et 2 ADP → ATP + AMP (hyaloplasme) ; glycogène → glucose → acide pyruvique → acide lactique, 2 ATP par glucose (hyaloplasme, sans O₂) ; acide pyruvique + O₂ → CO₂ + H₂O, 36 ou 38 ATP par glucose (mitochondrie).',
+  etat: () => ({ simulation_status: chrono.statut(), current_variant: 'synthese', ce_qui_se_voit: ceQuiSeVoit(), moments: M, time_s: +chrono.t.toFixed(2),
+    parameters: CACHER ? { ...R, cacher: CACHER, revele: REVELE } : { ...R } }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: chrono.start, pause: chrono.pause, resume: chrono.resume, reset: chrono.reset,
+    set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p),
+    set_parameters: () => { if (p && 'conclusions' in p) { R.conclusions = p.conclusions !== false && p.conclusions !== 'false'; REVELE = R.conclusions || !CACHER; } scene.sale = true; pont.noter('set_parameters', { ...R }); pont.emettre(); } })[cmd]?.() });
+bulle($('feedback'), 'Tout le chapitre dans un seul schéma.');
+setTimeout(() => { if (!ATTENTE && !chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

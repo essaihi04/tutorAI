@@ -257,6 +257,49 @@
     ctx.restore();
   }
 
-  window.MoleculesPeintes = { perle, geoFin, actine, sites, tropomyosine, troponine, placesCa, filamentFin, ca, filamentEpais, tete, sitesTete, pastille, eclat, reticulum, cuve, fibre, lerp };
+  /**
+   * LE GLYCOGÈNE (11 décembre 2026) : la réserve de glucose du muscle = des glucoses du lexique (chaîne droite de 6 billes
+   * jaunes) attachés bout à bout en une chaîne ramifiée. (x, y) = le centre du premier glucose (la racine, à gauche).
+   * o.echelle (défaut .3 : billes de 3,6 px), o.unites (nombre de glucoses, défaut 7, 1 à 9), o.alpha,
+   * o.retires (0..unites, peut être fractionnaire) : les derniers glucoses sont détachés (hydrolyse) — un glucose en cours
+   * de détachement pâlit ici ; la page le redessine libre avec `Lexique.glucose` à la position renvoyée.
+   * Renvoie { unites: [{ x, y, angle, present }], boite } (dans l'ordre d'attache ; le dernier part le premier).
+   */
+  const PLAN_GLYCOGENE = [ // [parent, angle en degrés] : une chaîne principale et deux rameaux
+    [-1, 0], [0, -24], [1, 16], [2, -18], [1, 62], [4, 30], [3, 22], [2, -66], [7, -30]];
+  function glycogene(ctx, x, y, o = {}) {
+    const e = o.echelle ?? .3, n = Math.max(1, Math.min(PLAN_GLYCOGENE.length, o.unites ?? 7)), a = o.alpha ?? 1;
+    const r = 12 * e, pas = 28 * e, L = 5 * pas, lien = pas * 1.15, retires = Math.max(0, Math.min(n, o.retires || 0));
+    const U = [];
+    for (let i = 0; i < n; i++) {
+      const [par, deg] = PLAN_GLYCOGENE[i], an = deg * Math.PI / 180;
+      let cx = x, cy = y;
+      if (par >= 0) {
+        const P = U[par], bx = P.x + Math.cos(P.angle) * L / 2, by = P.y + Math.sin(P.angle) * L / 2;
+        cx = bx + Math.cos(an) * (lien + L / 2); cy = by + Math.sin(an) * (lien + L / 2);
+        U.push({ x: cx, y: cy, angle: an, bx, by });
+      } else U.push({ x: cx, y: cy, angle: an });
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    ctx.save();
+    U.forEach((u, i) => {
+      const reste = Math.max(0, Math.min(1, n - retires - i)); u.present = reste > .5;
+      const al = a * reste; const c = Math.cos(u.angle), s = Math.sin(u.angle);
+      for (const k of [-1, 1]) { const px = u.x + k * c * L / 2, py = u.y + k * s * L / 2; x0 = Math.min(x0, px - r); x1 = Math.max(x1, px + r); y0 = Math.min(y0, py - r); y1 = Math.max(y1, py + r); }
+      if (al <= .02) return;
+      ctx.globalAlpha = al; ctx.lineCap = 'round';
+      if (u.bx !== undefined) { // la liaison entre deux glucoses (celle que l'hydrolyse coupe)
+        ctx.strokeStyle = 'rgb(200,200,190)'; ctx.lineWidth = Math.max(1.2, 4.5 * e);
+        ctx.beginPath(); ctx.moveTo(u.bx, u.by); ctx.lineTo(u.x - c * L / 2, u.y - s * L / 2); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgb(200,200,190)'; ctx.lineWidth = Math.max(1.2, 4.5 * e);
+      ctx.beginPath(); ctx.moveTo(u.x - c * L / 2, u.y - s * L / 2); ctx.lineTo(u.x + c * L / 2, u.y + s * L / 2); ctx.stroke();
+      for (let j = 0; j < 6; j++) { const d = (j - 2.5) * pas; perle(ctx, u.x + c * d, u.y + s * d, r, '#fef08a', '#facc15', '#a16207'); }
+    });
+    ctx.restore();
+    return { unites: U.map(u => ({ x: u.x, y: u.y, angle: u.angle, present: u.present })), boite: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+  }
+
+  window.MoleculesPeintes = { perle, geoFin, actine, sites, tropomyosine, troponine, placesCa, filamentFin, ca, filamentEpais, tete, sitesTete, pastille, eclat, reticulum, cuve, fibre, glycogene, lerp };
   window.Lexique = window.Lexique || {}; window.Lexique.muscle = window.MoleculesPeintes;
 })();

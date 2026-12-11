@@ -77,7 +77,8 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Particule α | [particule-alpha.md](particule-alpha.md) | `particuleAlpha` |
 | H₃O⁺ | [h3o.md](h3o.md) | `h3o` |
 | HO⁻ | [ho.md](ho.md) | `ho` |
-| Ca²⁺ | [calcium.md](calcium.md) | `calcium` |
+| Ca²⁺ | [calcium.md](calcium.md) | `calcium` (radioactif : `PeintsCalcium.caRadio`) |
+| Équorine | [equorine.md](equorine.md) | `PeintsCalcium.equorine` (SVT ch2) |
 | Atome (C, H, O, N, P) | ci-dessous | `atome(ctx, x, y, 'C')`, `chaine`, `positionsChaine` |
 | Atome (modèle) : noyau, nuage, couches K L M, ion | [atome.md](atome.md) | `noyau`, `nuage`, `placesNuage`, `couche`, `placesCouche`, `atomeModele`, `charge` |
 | Cellule, hyaloplasme, noyau | [cellule.md](cellule.md) | `cellule` |

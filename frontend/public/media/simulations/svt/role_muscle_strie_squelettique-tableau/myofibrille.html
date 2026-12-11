@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Myofibrille isolée : deux inhibiteurs — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une myofibrille isolée, striée, tendue dans une cuve entre un point fixe et un capteur de tension ; une pipette verse le Ca²⁺ et l’ATP (la myofibrille se contracte, la tension monte), puis le salyrgan (l’ATP n’est plus hydrolysé, la tension retombe à 0) ; deuxième essai avec un chélateur qui retire les Ca²⁺ ; à droite, l’enregistrement de la tension avec T₁ et T₂"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="commun.js"></script>
+<script src="recit.js"></script>
+<script src="filaments.js"></script>
+<script src="peints_calcium.js"></script>
+<script>
+/*
+ * Myofibrille isolée : deux inhibiteurs (diapositive ms_c1c_myofibrille, 11 décembre 2026). Document reconstitué d’après
+ * les manuels : une myofibrille isolée dans un milieu sans Ca²⁺ ni ATP ; on mesure sa tension.
+ *   essai 1 : T₁, on ajoute Ca²⁺ + ATP → l’ATP est hydrolysé (ADP + Pi), la myofibrille se contracte, la tension monte ;
+ *             T₂, on ajoute du salyrgan (bloque l’hydrolyse de l’ATP) → les ATP restent intacts, la tension retombe à 0 ;
+ *   essai 2 : même départ ; à T₂, un chélateur (fixe les ions Ca²⁺) → les pinces emportent les Ca²⁺, la tension retombe à 0.
+ * Conclusion : l’hydrolyse de l’ATP et les ions Ca²⁺ sont indispensables à la contraction.
+ * La tension est une valeur relative (u.a.) ; le temps de l’enregistrement suit la figure du cahier (T₁ = 1, T₂ = 3, fin 5).
+ * La valeur naît de la scène : tension → raccourcissement de la myofibrille (sarcomères 2,4 → 2,0 µm) → aiguille du capteur
+ * → stylet de l’enregistreur. Moments (s de la scène) : voir M. ?attente=1 : la page attend la voix ; ?depart=<moment> ;
+ * ?cacher=<moment> : ce qui s’écrit à partir de ce moment reste caché jusqu’à set_parameters {conclusions: true}.
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, fr, doux } = window.MuscleRecit;
+const P = window.MoleculesPeintes, PC = window.PeintsCalcium, CH = window.Lexique.chimie;
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const rampe = (t, a, b) => clamp((t - a) / (b - a));
+const PARAMS = new URLSearchParams(location.search);
+
+/* ── Le temps ─────────────────────────────────────────────────────────────── */
+const M = { montage: 2.0, depart: 3.8, t1: 4.8, contraction: 6.6, salyrgan: 8.8, chute_salyrgan: 10.4, essai2: 15.0, chelateur: 16.0, chute_chelateur: 17.6, conclusion: 20.4 };
+const DEBUTS = { montage: 0, depart: 2.0, t1: 3.8, contraction: 4.8, salyrgan: 7.6, chute_salyrgan: 8.8, essai2: 12.2, chelateur: 15.0, chute_chelateur: 16.0, conclusion: 18.8 };
+const FIN = 20.8;
+const MOTIFS = {
+  montage: 'la myofibrille isolée, tendue entre un point fixe et le capteur de tension',
+  depart: 'milieu sans Ca²⁺ ni ATP : la tension est nulle',
+  t1: 'T₁ : on ajoute Ca²⁺ + ATP',
+  contraction: 'l’ATP est hydrolysé (ADP + Pi) : la myofibrille se contracte, la tension est au plateau',
+  salyrgan: 'T₂ : on ajoute le salyrgan',
+  chute_salyrgan: 'hydrolyse de l’ATP bloquée : la tension retombe à 0',
+  essai2: 'essai 2 : une nouvelle myofibrille, contractée par Ca²⁺ + ATP',
+  chelateur: 'T₂ : on ajoute un chélateur, qui fixe les ions Ca²⁺',
+  chute_chelateur: 'plus de Ca²⁺ libre : la tension retombe à 0',
+  conclusion: 'l’hydrolyse de l’ATP et les ions Ca²⁺ sont indispensables à la contraction',
+};
+// Temps de l’enregistrement τ (u.a.) : essai 1 de 2,2 s à 12,2 s ; essai 2 plus vite jusqu’à T₂, puis au même pas.
+const T_REC1 = 2.2, V1 = 0.5, T_REC2 = 12.6, V2A = 1.25, T_E2 = 15.0, V2B = 0.5, T_ESSAI2 = 12.4;
+const tau1 = t => clamp((t - T_REC1) * V1, 0, 5);
+const tau2 = t => (t < T_REC2 ? 0 : t <= T_E2 ? (t - T_REC2) * V2A : Math.min(5, 3 + (t - T_E2) * V2B));
+const instant = (k, tau) => (k === 1 ? T_REC1 + tau / V1 : tau <= 3 ? T_REC2 + tau / V2A : T_E2 + (tau - 3) / V2B);
+const montee = tau => doux(rampe(tau, 1.12, 1.85));
+const TENSION = { 1: tau => montee(tau) * (1 - doux(rampe(tau, 3.15, 3.8))), 2: tau => montee(tau) * (1 - doux(rampe(tau, 3.35, 4.0))) };
+const essai = t => (t < T_ESSAI2 ? 1 : 2);
+const tauDe = (k, t) => (k === 1 ? tau1(t) : tau2(t));
+const tension = t => { const k = essai(t); return k === 1 && t < T_REC1 ? 0 : TENSION[k](tauDe(k, t)); };
+const T_AJOUT = { 1: instant(1, 1), 2: instant(2, 1) };            // 4,2 s ; 13,4 s
+const T_DEUX = { 1: instant(1, 3), 2: instant(2, 3) };             // 8,2 s ; 15,0 s
+const CHUTE_AJOUT = { 1: 0.5, 2: 0.26 };                           // durée de la chute des Ca²⁺ et des ATP
+const T_BLOQUE = { 1: T_DEUX[1] + 0.45, 2: T_DEUX[2] + 0.72 };     // gouttes de salyrgan posées ; Ca²⁺ attrapés
+const AJOUTS = [T_AJOUT[1], T_DEUX[1], T_AJOUT[2], T_DEUX[2]];
+
+const R = { conclusions: true };
+const CACHER = PARAMS.get('cacher');
+let REVELE = !CACHER;
+const montre = (debut) => !(!REVELE && CACHER && CACHER in DEBUTS && debut >= DEBUTS[CACHER] - 1e-6);
+
+/* ── La disposition (cadre de largeur L, hauteur 420) ───────────────────── */
+let G = null, TX = 1;
+const tx = v => Math.round(Math.max(v, TX));
+function disposer(L) {
+  TX = 15.6 / (scene.s || 1);                    // aucune écriture sous 15,6 px à l’écran
+  const XS = Math.round(L * 0.6), W0 = XS - 186, XA = 80, n = 7;
+  G = { L, XS, cuve: { x: 18, y: 178, w: XS - 26, h: 162, niveau: 198 }, yc: 272, hM: 26, XA, W0, n, k: W0 / (n * 2.4),
+    XC: XA + W0 + 30, XP: Math.round(XA + W0 * 0.42), rec: { x: XS + 18, y: 22, w: L - XS - 30, h: 236 } };
+  const r = G.rec; G.ax = { ox: r.x + 40, oy: r.y + r.h - 44, x1: r.x + r.w - 16, yh: r.y + 50 };
+}
+const Ls = t => 2.4 - 0.4 * tension(t);
+const largeur = t => G.n * Ls(t) * G.k;
+const xSur = (u, t) => G.XA + u * largeur(t);       // un point de la myofibrille (u de 0 à 1) suit son raccourcissement
+const yTension = f => G.ax.oy - f * (G.ax.oy - G.ax.yh - 14);
+const xTau = tau => G.ax.ox + (tau / 5) * (G.ax.x1 - G.ax.ox - 12);
+
+/* La pipette : elle descend pour chaque ajout ; ce qu’elle contient est le prochain ajout. */
+const CONTENUS = [[200, 225, 255, .32], [163, 230, 53, .62], [200, 225, 255, .32], [232, 121, 249, .58]];
+function pipette(t) {
+  let bas = 0, i = AJOUTS.findIndex(a => t < a + 0.45); if (i < 0) i = AJOUTS.length - 1;
+  for (const a of AJOUTS) bas = Math.max(bas, doux(rampe(t, a - 0.55, a - 0.12)) * (1 - doux(rampe(t, a + 0.35, a + 0.75))));
+  const a = AJOUTS[i], rempli = 0.78 - 0.42 * rampe(t, a - 0.1, a + 0.3);
+  return { x: G.XP, yp: 182 + 22 * bas, col: CONTENUS[i], rempli, verse: t > a - 0.12 && t < a + 0.32 };
+}
+
+/* Positions : 8 Ca²⁺ sur la myofibrille, 5 sites d’ATP au-dessus. */
+const U_CA = [0.2, 0.125, 0.4, 0.375, 0.6, 0.625, 0.8, 0.875], HAUT_CA = [1, 0, 1, 0, 1, 0, 1, 0];
+const U_ATP = [0.1, 0.3, 0.5, 0.7, 0.9];
+const posCa = (i, t) => ({ x: xSur(U_CA[i], t), y: G.yc + (HAUT_CA[i] ? -17 : 17) });
+const posAtp = (j, t) => ({ x: xSur(U_ATP[j], t), y: G.yc - 37 });
+/** Ce qui est versé tombe de la pointe de la pipette à sa place. */
+function chute(t, t0, d, cible, pip) {
+  const e = doux(rampe(t, t0, t0 + d)), x0 = pip.x, y0 = pip.yp + 6;
+  return { x: x0 + (cible.x - x0) * e, y: y0 + (cible.y - y0) * e + Math.sin(e * Math.PI) * 6, e };
+}
+
+/* Pince du chélateur (fuchsia) : un anneau ouvert vers le bas, qui se referme sur le Ca²⁺. */
+function pince(ctx, x, y, ouvert, a = 1) {
+  const r = 9.5, gap = 0.25 + 1.5 * ouvert;
+  ctx.save(); ctx.globalAlpha *= a; ctx.lineCap = 'round';
+  ctx.shadowColor = 'rgba(232,121,249,.7)'; ctx.shadowBlur = 6;
+  ctx.strokeStyle = '#a21caf'; ctx.lineWidth = 5.2; ctx.beginPath(); ctx.arc(x, y, r, Math.PI / 2 + gap / 2, Math.PI / 2 - gap / 2 + 2 * Math.PI); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, Math.PI / 2 + gap / 2 + .15, Math.PI * 1.5); ctx.stroke();
+  const g = ctx.createRadialGradient(x - 2, y - r - 6, 1, x, y - r - 4, 6); g.addColorStop(0, '#fdf4ff'); g.addColorStop(.5, '#e879f9'); g.addColorStop(1, '#86198f');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - r - 4, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+/* Goutte de salyrgan (vert acide) : ronde en tombant, aplatie une fois collée. */
+function goutte(ctx, x, y, colle, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a;
+  const rx = 6 + 3 * colle, ry = 6 - 2 * colle;
+  const g = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, rx); g.addColorStop(0, '#f7fee7'); g.addColorStop(.45, '#a3e635'); g.addColorStop(1, '#3f6212');
+  ctx.shadowColor = 'rgba(163,230,53,.6)'; ctx.shadowBlur = 5;
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+/* Point fixe : potence d’acier et pince qui tient le bout gauche. */
+function pointFixe(ctx) {
+  const x = G.XA - 12, y0 = 150;
+  ctx.save();
+  const g = ctx.createLinearGradient(x - 4, 0, x + 4, 0); g.addColorStop(0, '#64748b'); g.addColorStop(.5, '#e2e8f0'); g.addColorStop(1, '#475569');
+  ctx.fillStyle = g; ctx.fillRect(x - 3, y0, 6, G.yc - y0); ctx.fillRect(x - 3 - 30, y0 - 6, 36, 6);
+  ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.roundRect(x - 8, G.yc - 9, 22, 18, 4); ctx.fill();
+  ctx.fillStyle = '#334155'; ctx.fillRect(x - 8, G.yc - 1, 22, 2);
+  ctx.restore();
+}
+
+/* ── La peinture ─────────────────────────────────────────────────────────── */
+function peindre(ctx, t) {
+  const k = essai(t), f = tension(t), Cv = G.cuve, pip = pipette(t);
+  P.cuve(ctx, Cv.x, Cv.y, Cv.w, Cv.h, Cv.niveau);
+  // transition vers l’essai 2 : l’ancienne myofibrille s’efface, une neuve apparaît
+  const aMyo = t < T_ESSAI2 ? 1 : t < T_ESSAI2 + 0.3 ? 1 - rampe(t, T_ESSAI2, T_ESSAI2 + 0.3) : rampe(t, T_ESSAI2 + 0.3, T_ESSAI2 + 0.6);
+  const aVieux = k === 1 ? 1 : 1 - rampe(t, T_ESSAI2, T_ESSAI2 + 0.3);
+  pointFixe(ctx);
+  const myo = PC.myofibrille(ctx, G.XA, G.yc, G.hM, G.n, Ls(t), G.k, { alpha: aMyo });
+  // la lame du capteur, accrochée au bout droit de la myofibrille
+  const cap = PC.capteur(ctx, G.XC, 38, f, { cable: [G.rec.x + 4, G.rec.y + G.rec.h - 30] });
+  ctx.save(); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cap.x, cap.y); ctx.lineTo(myo.x1 + 7, G.yc - 2); ctx.stroke();
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(myo.x1 + 4, G.yc, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.restore();
+  // Ce qui est versé
+  const ta = T_AJOUT[k], d = CHUTE_AJOUT[k], arrive = ta + d + 0.4, blq = t >= T_BLOQUE[k];
+  const aSub = k === 1 ? aVieux : 1;
+  if (t >= ta - 0.05 && aSub > 0) {
+    ctx.save(); ctx.globalAlpha *= aSub;
+    for (let i = 0; i < 8; i++) {
+      let p = chute(t, ta + 0.035 * i, d, posCa(i, t), pip);
+      if (k === 2 && t >= T_DEUX[2]) p = caAttrape(i, t, pip) || p;
+      if (p.e > 0 || t >= ta + 0.035 * i) P.ca(ctx, p.x, p.y, 4.6);
+    }
+    for (let j = 0; j < 5; j++) {
+      const p = chute(t, ta + 0.05 * j + 0.02, d, posAtp(j, t), pip);
+      if (t < arrive + 0.2 * j || p.e < 1) { P.pastille(ctx, p.x, p.y, 'ATP', { r: 11 }); continue; }
+      const pos = posAtp(j, t);
+      if (blq) { P.pastille(ctx, pos.x, pos.y, 'ATP', { r: 11 }); continue; }     // bloqué : l’ATP reste intact
+      const ph = ((t - arrive - 0.2 * j) / 1.0) % 1;
+      if (ph < 0.45) P.pastille(ctx, pos.x, pos.y + 15 * doux(ph / 0.45), 'ATP', { r: 11 });
+      else if (ph < 0.62) P.eclat(ctx, pos.x, G.yc - 21, (ph - 0.45) / 0.17);
+      else {
+        const g = (ph - 0.62) / 0.38;
+        P.pastille(ctx, pos.x - 15 * g, G.yc - 24 - 26 * g, 'ADP', { r: 10, alpha: 1 - g });
+        P.pastille(ctx, pos.x + 15 * g, G.yc - 24 - 22 * g, 'Pi', { r: 8, alpha: 1 - g });
+        P.pastille(ctx, pos.x, pos.y, 'ATP', { r: 11, alpha: g });
+      }
+    }
+    ctx.restore();
+  }
+  // Essai 1 : les gouttes de salyrgan se collent entre l’ATP et la myofibrille
+  if (k === 1 && t >= T_DEUX[1] - 0.05) for (let j = 0; j < 5; j++) {
+    const cible = { x: posAtp(j, t).x, y: G.yc - 20 }, p = chute(t, T_DEUX[1] + 0.05 * j, 0.42, cible, pip);
+    goutte(ctx, p.x, p.y, rampe(p.e, 0.85, 1), aVieux);
+  }
+  // Essai 2 : les pinces du chélateur
+  if (k === 2 && t >= T_DEUX[2] - 0.05) for (let i = 0; i < 8; i++) {
+    const p = pincePos(i, t, pip);
+    if (p) pince(ctx, p.x, p.y, p.ouvert);
+  }
+  CH.pipette(ctx, pip.x, pip.yp, pip.rempli, pip.col);
+  if (pip.verse) { const g = (t * 3) % 1; ctx.save(); ctx.fillStyle = `rgba(${pip.col[0]},${pip.col[1]},${pip.col[2]},.9)`; ctx.beginPath(); ctx.arc(pip.x, pip.yp + 4 + g * 10, 2.6, 0, 7); ctx.fill(); ctx.restore(); }
+  return { myo, f };
+}
+/* La pince i : tombe sur le Ca²⁺ i, se ferme, puis l’emporte loin de la myofibrille. */
+function pincePos(i, t, pip) {
+  const t0 = T_DEUX[2] + 0.05 * i, tArr = t0 + 0.45, tFerme = tArr + 0.22, tPart = tFerme + 0.05, tLoin = tPart + 0.75;
+  if (t < t0) return null;
+  const ca0 = posCa(i, Math.min(t, tPart)), surCa = { x: ca0.x, y: ca0.y };
+  if (t < tArr) { const p = chute(t, t0, 0.45, { x: surCa.x, y: surCa.y }, pip); return { x: p.x, y: p.y, ouvert: 1 }; }
+  if (t < tPart) return { x: surCa.x, y: surCa.y, ouvert: 1 - rampe(t, tArr, tFerme) };
+  const e = doux(rampe(t, tPart, tLoin)), loin = { x: G.XA + 30 + i * (G.W0 - 40) / 7, y: 214 + (i % 3) * 9 };
+  return { x: surCa.x + (loin.x - surCa.x) * e, y: surCa.y + (loin.y - surCa.y) * e + Math.sin(e * Math.PI) * -8, ouvert: 0 };
+}
+function caAttrape(i, t, pip) {
+  const p = pincePos(i, t, pip); if (!p) return null;
+  const t0 = T_DEUX[2] + 0.05 * i; if (t < t0 + 0.45 + 0.22) return null;
+  return { x: p.x, y: p.y, e: 1 };
+}
+
+/* ── Le dessin (peinture + craie) ────────────────────────────────────────── */
+function dessiner(c) {
+  scene.cadre(29); disposer(scene.L);
+  const t = chrono.t, k = essai(t), A = G.ax, r = G.rec, xs = G.XS; let geo;
+  c.direct(() => {
+    PC.ecran(c.ctx, r.x, r.y, r.w, r.h);
+    geo = peindre(c.ctx, t);
+  });
+  // Écrit à l’ouverture : les noms des objets et les axes de l’enregistreur.
+  c.texte('pipette', G.XP - 14, 132, { couleur: 'blanc', taille: tx(17), align: 'right' });
+  c.texte('capteur de tension', G.XC - 42, 52, { couleur: 'blanc', taille: tx(17), align: 'right' });
+  c.texte('myofibrille isolée', G.XA + G.W0 / 2, 324, { couleur: 'rose', taille: tx(17), align: 'center' });
+  c.fleche(A.ox, A.oy, A.x1, A.oy, { couleur: 'faible', largeur: 1.6, duree: .25 });
+  c.fleche(A.ox, A.oy, A.ox, A.yh - 10, { couleur: 'faible', largeur: 1.6, duree: .2 });
+  c.texte('tension', A.ox + 8, A.yh - 14, { couleur: 'blanc', taille: tx(16) });
+  c.texte('0', A.ox - 8, A.oy + 6, { couleur: 'faible', taille: tx(15), align: 'right' });
+  c.texte('t', A.x1, A.oy + tx(15) + 8, { couleur: 'faible', taille: tx(15), align: 'right' });
+  for (const [tau, nom] of [[1, 'T₁'], [3, 'T₂']]) {
+    const x = xTau(tau); c.ligne(x, A.oy - 4, x, A.oy + 4, { couleur: 'blanc', largeur: 1.6, duree: .05 });
+    c.texte(nom, x, A.oy + tx(16) + 8, { couleur: 'jaune', taille: tx(17), align: 'center' });
+  }
+  // L’enregistrement, tracé en même temps que la scène.
+  c.direct(() => {
+    const ctx = c.ctx;
+    ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = 'rgba(250,204,21,.35)'; ctx.lineWidth = 1;
+    for (const tau of [1, 3]) { ctx.beginPath(); ctx.moveTo(xTau(tau), A.oy - 2); ctx.lineTo(xTau(tau), A.yh); ctx.stroke(); }
+    ctx.restore();
+    const courbe = (kk, tauMax, col) => {
+      const pts = []; for (let u = 0; u <= tauMax + 1e-9; u += 0.025) pts.push([xTau(u), yTension(TENSION[kk](u))]);
+      pts.push([xTau(tauMax), yTension(TENSION[kk](tauMax))]); PC.trace(ctx, pts, col); return pts[pts.length - 1];
+    };
+    if (t >= T_REC1) { const b = courbe(1, tau1(t), '#22d3ee'); if (k === 1 && tau1(t) < 5) PC.stylet(ctx, b[0], b[1], '#22d3ee'); }
+    if (t >= T_REC2) { const b = courbe(2, tau2(t), '#e879f9'); if (tau2(t) < 5) PC.stylet(ctx, b[0], b[1], '#e879f9'); }
+  });
+  // Repères.
+  c.direct(() => {
+    const m = geo.myo;
+    c.repere('myofibrille', m.x0 - 4, G.yc - G.hM / 2 - 6, m.w + 8, G.hM + 12, 'la myofibrille isolée');
+    c.repere('capteur', G.XC - 36, 36, 72, 138, 'le capteur de tension');
+    const pip = pipette(t); c.repere('pipette', pip.x - 12, pip.yp - 104, 24, 108, 'la pipette');
+    c.repere('courbe', r.x, r.y, r.w, r.h, 'l’enregistrement de la tension');
+    c.repere('t1', xTau(1) - 16, A.oy - 6, 32, tx(16) + 22, 'T₁ : ajout de Ca²⁺ + ATP');
+    c.repere('t2', xTau(3) - 16, A.oy - 6, 32, tx(16) + 22, 'T₂ : ajout de salyrgan (essai 1) ou de chélateur (essai 2)');
+    const ta = T_AJOUT[k];
+    if (t >= ta) {
+      c.repere('ca', G.XA, G.yc - 26, largeur(t), 52, 'les ions Ca²⁺');
+      c.repere('atp', G.XA, G.yc - 52, largeur(t), 32, 'les ATP');
+    } else { c.repere('ca', pip.x - 12, pip.yp - 104, 24, 108, 'les ions Ca²⁺ (dans la pipette)'); c.repere('atp', pip.x - 12, pip.yp - 104, 24, 108, 'l’ATP (dans la pipette)'); }
+    if (k === 1 && t >= T_DEUX[1]) c.repere('salyrgan', G.XA, G.yc - 30, largeur(t), 20, 'les gouttes de salyrgan');
+    else c.repere('salyrgan', pip.x - 12, pip.yp - 104, 24, 108, 'le salyrgan (dans la pipette)');
+    if (k === 2 && t >= T_DEUX[2]) c.repere('chelateur', G.XA, 196, G.W0, G.yc - 170, 'les pinces du chélateur');
+    else c.repere('chelateur', pip.x - 12, pip.yp - 104, 24, 108, 'le chélateur (dans la pipette)');
+  });
+  // Écrit au moment où cela arrive.
+  const ya = 132, xa = G.XP + 16, ta = T_AJOUT[k];
+  const ajout = (cle, vis, s, col) => { if (vis) ecrit.ecrire(c, cle, () => c.texte(s, xa, ya, { couleur: col, taille: tx(17) })); };
+  ajout('aj_caatp1', t >= T_AJOUT[1] - 0.5 && t < T_DEUX[1] - 0.5, 'Ca²⁺ + ATP', 'blanc');
+  ajout('aj_sal', t >= T_DEUX[1] - 0.5 && t < T_ESSAI2, 'salyrgan', '#a3e635');
+  ajout('aj_caatp2', t >= T_AJOUT[2] - 0.5 && t < T_DEUX[2] - 0.5, 'Ca²⁺ + ATP', 'blanc');
+  ajout('aj_chel', t >= T_DEUX[2] - 0.5, 'chélateur', '#e879f9');
+  // La ligne d’état, sous la cuve (ce qui se passe dans la scène).
+  const ye = 368, etat = (cle, debut, vis, s, col = 'blanc') => {
+    if (vis && montre(debut)) ecrit.ecrire(c, cle, () => c.texte(s, 18, ye, { couleur: col, taille: tx(17), max: xs - 24 }));
+  };
+  etat('e_vide', 0, t >= 0.6 && t < T_AJOUT[1] + 0.3, 'milieu sans Ca²⁺ ni ATP : tension nulle');
+  etat('e_contr1', DEBUTS.t1, t >= T_AJOUT[1] + 0.3 && t < T_DEUX[1] + 0.2, 'ATP hydrolysé (→ ADP + Pi) : contraction');
+  etat('e_sal', DEBUTS.salyrgan, t >= T_DEUX[1] + 0.2 && t < instant(1, 3.7), 'salyrgan : l’ATP n’est plus hydrolysé', '#a3e635');
+  etat('e_bloque', DEBUTS.chute_salyrgan, t >= instant(1, 3.7) && t < T_ESSAI2, 'hydrolyse de l’ATP bloquée : tension nulle', '#a3e635');
+  etat('e_neuve', DEBUTS.essai2, t >= T_ESSAI2 && t < T_AJOUT[2] + 0.2, 'essai 2 : une nouvelle myofibrille');
+  etat('e_contr2', DEBUTS.essai2, t >= T_AJOUT[2] + 0.2 && t < T_DEUX[2], 'Ca²⁺ + ATP : contraction');
+  etat('e_chel', DEBUTS.chelateur, t >= T_DEUX[2] && t < instant(2, 3.9), 'chélateur : il fixe les ions Ca²⁺', '#e879f9');
+  etat('e_plusca', DEBUTS.chute_chelateur, t >= instant(2, 3.9), 'plus de Ca²⁺ libre : tension nulle', '#e879f9');
+  // La légende des tracés, sous l’écran.
+  const xl = r.x + 4, yl = r.y + r.h + tx(16) + 12, dl = tx(16) + 11;
+  const leg = (cle, debut, vis, i, s, col, trait) => {
+    if (!vis || !montre(debut)) return;
+    ecrit.ecrire(c, cle, () => {
+      const y = yl + i * dl;
+      if (trait) c.ligne(xl, y - 6, xl + 20, y - 6, { couleur: col, largeur: 3, duree: .08 });
+      c.texte(s, xl + (trait ? 28 : 0), y, { couleur: col, taille: tx(16), max: r.w - (trait ? 30 : 4) });
+    });
+  };
+  leg('l_t1', DEBUTS.t1, t >= T_AJOUT[1] - 0.3, 0, 'T₁ : + Ca²⁺ + ATP', 'blanc', false);
+  leg('l_e1', DEBUTS.salyrgan, t >= T_DEUX[1] - 0.3, 1, 'essai 1 : salyrgan à T₂', 'cyan', true);
+  leg('l_e2', DEBUTS.chelateur, t >= T_DEUX[2] - 0.3, 2, 'essai 2 : chélateur à T₂', '#e879f9', true);
+  // La conclusion, en dernier.
+  const conclu = t >= 18.9 && R.conclusions && montre(DEBUTS.conclusion);
+  if (conclu) {
+    ecrit.ecrire(c, 'conclusion', () => c.texte('L’hydrolyse de l’ATP et les ions Ca²⁺ sont indispensables à la contraction.', G.L / 2, 408, { couleur: 'vert', taille: tx(18), align: 'center', max: G.L - 20 }));
+    c.repere('conclusion', 10, 408 - tx(18) - 4, G.L - 20, tx(18) + 12, 'la conclusion');
+  }
+  return c.fin();
+}
+
+/* ── Boucle, moments, commandes ──────────────────────────────────────────── */
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Une myofibrille isolée, dans un milieu sans Ca²⁺ ni ATP…', reinit: () => ecrit.oublier(),
+  fini: () => 'Salyrgan ou chélateur : la tension retombe à 0. L’hydrolyse de l’ATP et les ions Ca²⁺ sont indispensables à la contraction.' });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = chrono.clic;
+
+function ceQuiSeVoit() {
+  const t = chrono.t, k = essai(t), f = tension(t), m = [];
+  m.push(`Temps de la scène ${fr(t, 1)} s (${chrono.statut()}). À gauche, une cuve de liquide bleuté ; dedans, la myofibrille isolée peinte (rose, striée : bandes sombres et claires, stries Z), tenue à gauche par une pince fixe et à droite par la lame d’un capteur de tension (cadran à aiguille) ; au-dessus, une pipette. À droite, l’écran de l’enregistreur (tension en fonction du temps, T₁ et T₂ marqués).`);
+  if (t < T_AJOUT[1]) m.push('Essai 1. Milieu sans Ca²⁺ ni ATP : la myofibrille a sa longueur de repos, l’aiguille est à 0, le stylet trace une ligne plate (tension nulle).');
+  else if (k === 1) {
+    if (t < T_DEUX[1]) m.push(`Essai 1. À T₁, la pipette a versé des Ca²⁺ (billes blanc nacré, posées sur la myofibrille) et des ATP (pastilles dorées au-dessus) ; les ATP sont hydrolysés l’un après l’autre (éclat, puis une pastille grise ADP et une orange Pi s’en vont) ; la myofibrille raccourcit (sarcomères resserrés), l’aiguille et la courbe cyan montent : tension ${f > 0.97 ? 'au plateau' : 'qui monte'} (${fr(f * 100, 0)} % du plateau).`);
+    else m.push(`Essai 1. À T₂, la pipette a versé du salyrgan : des gouttes vert acide collées entre les ATP et la myofibrille ; les ATP restent intacts (plus d’éclat, plus d’ADP ni de Pi) ; la myofibrille se relâche et la courbe cyan ${f > 0.02 ? 'descend' : 'est revenue à 0'}${t >= instant(1, 3.7) ? ' ; écrit « hydrolyse de l’ATP bloquée : tension nulle »' : ''}.`);
+  } else {
+    if (t < T_AJOUT[2]) m.push('Essai 2 : une nouvelle myofibrille, au repos, dans un milieu sans Ca²⁺ ni ATP ; la courbe fuchsia commence à 0.');
+    else if (t < T_DEUX[2]) m.push('Essai 2 : Ca²⁺ + ATP versés à T₁ ; la myofibrille s’est contractée ; la courbe fuchsia monte au plateau, sur la courbe cyan.');
+    else m.push(`Essai 2 : à T₂, la pipette a versé un chélateur : des pinces fuchsia se referment sur les Ca²⁺ et les emportent loin de la myofibrille ; les ATP restent intacts ; la myofibrille se relâche, la courbe fuchsia ${f > 0.02 ? 'descend' : 'est revenue à 0'}.`);
+  }
+  if (t >= 18.9 && R.conclusions && montre(DEBUTS.conclusion)) m.push('Conclusion écrite en vert : « L’hydrolyse de l’ATP et les ions Ca²⁺ sont indispensables à la contraction. »');
+  return m.join(' ');
+}
+
+window.Tableau.explication({ myofibrille: Object.keys(M).map(cle => ({ repere: { montage: 'myofibrille', depart: 'capteur', t1: 'ca', contraction: 'atp', salyrgan: 'salyrgan', chute_salyrgan: 'courbe', essai2: 'myofibrille', chelateur: 'chelateur', chute_chelateur: 'courbe', conclusion: 'conclusion' }[cle], texte: MOTIFS[cle] })) });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'muscle_myofibrille_inhibiteurs', version: '1.0', title: 'Myofibrille isolée : salyrgan et chélateur (document reconstitué)', variants: [{ id: 'myofibrille', label: 'myofibrille isolée' }], commands: commandes,
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') + ' (rejoue et se fige à cet instant)', time_s: `ou un instant de 0 à ${fr(FIN, 1)} s` },
+    set_time: { time_s: `0..${fr(FIN, 1)}` }, set_parameters: { conclusions: 'true | false (false : la conclusion reste cachée ; true : montre aussi ce que ?cacher= tait)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Document reconstitué d’après les manuels. Myofibrille isolée dans un milieu sans Ca²⁺ ni ATP, tension mesurée par un capteur et enregistrée. T₁ : Ca²⁺ + ATP → l’ATP est hydrolysé, la myofibrille se contracte, la tension monte. T₂ (essai 1) : salyrgan, qui bloque l’hydrolyse de l’ATP → tension 0. T₂ (essai 2) : chélateur, qui fixe les ions Ca²⁺ → tension 0. Conclusion : l’hydrolyse de l’ATP et les ions Ca²⁺ sont indispensables à la contraction.',
+  etat: () => ({ simulation_status: chrono.statut(), ce_qui_se_voit: ceQuiSeVoit(), current_variant: 'myofibrille', moments: M, time_s: +chrono.t.toFixed(2),
+    parameters: { ...R, ...(CACHER ? { cacher: CACHER, revele: REVELE } : {}), essai: essai(chrono.t), tension_relative: +tension(chrono.t).toFixed(2) } }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: chrono.start, pause: chrono.pause, resume: chrono.resume, reset: chrono.reset,
+    set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p),
+    set_parameters: () => { if (p && 'conclusions' in p) { R.conclusions = p.conclusions !== false && p.conclusions !== 'false'; REVELE = R.conclusions || !CACHER; } scene.sale = true; } })[cmd]?.() });
+bulle($('feedback'), 'Une myofibrille isolée et son capteur de tension.');
+// ?attente=1 : la page attend la voix du tuteur (play_until) ; sans attente ni depart, elle se lance seule.
+setTimeout(() => { if (!PARAMS.has('attente') && !PARAMS.has('depart') && chrono.statut() === 'idle') chrono.start(); }, 1600);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

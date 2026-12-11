@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>De l’énergie chimique au mouvement — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, un bras peint (os, biceps) soulève une haltère pendant qu’un thermomètre posé contre le bras monte ; à droite, la loupe sur un sarcomère : les ions Ca²⁺ découvrent les sites de l’actine, les têtes de myosine s’accrochent et, à chaque ATP hydrolysé, tirent l’actine ; les stries Z se rapprochent ; deux flux partent de l’ATP vers une jauge d’énergie mécanique et une jauge de chaleur"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="filaments.js"></script>
+<script src="commun.js"></script>
+<script src="recit.js"></script>
+<script>
+/*
+ * De l’énergie chimique au mouvement (diapositive ms_c8_conversion, 11 décembre 2026) : l’image 3D fixe devient la scène
+ * réelle, à deux échelles liées et visibles ensemble.
+ *   À gauche : un bras peint (humérus, radius et cubitus ivoire, biceps rouge à tendons nacrés, peau translucide) tient
+ *   une haltère ; un thermomètre de verre est posé contre le bras.
+ *   À droite : la loupe sur un sarcomère (lexique muscle : actine à tropomyosine et troponine, myosine et ses têtes,
+ *   Ca²⁺, pastilles ATP / ADP / Pi, éclat de l’hydrolyse ; stries Z de filaments.js).
+ * Le texte dit suit trois phrases, un moment chacune :
+ *   calcium    : les Ca²⁺ arrivent sur la troponine, la tropomyosine se déplace, les sites de l’actine se découvrent ;
+ *   tetes      : les têtes s’accrochent (complexe actomyosine), l’ATP est hydrolysé (ATP → ADP + Pi), la tête pivote
+ *                et tire l’actine d’un cran ;
+ *   raccourcit : deux autres coups : les stries Z se rapprochent, le sarcomère raccourcit, donc le biceps raccourcit et
+ *                gonfle, l’avant-bras monte, la charge s’élève ;
+ *   chauffe    : le thermomètre monte (ondes de chaleur autour du biceps) ;
+ *   conversion : les têtes tiennent la charge : chaque ATP hydrolysé envoie deux flux peints, l’un vers la jauge
+ *                « énergie mécanique », l’autre vers la jauge « chaleur » ; la phrase bilan s’écrit à la craie.
+ * Aucune valeur chiffrée (la diapositive n’en donne pas) : le thermomètre et les jauges sont des niveaux, sans nombre.
+ * Les instants sont calculés à partir des coups de tête (COUPS) et de leurs phases (PH) : rien n’est dispersé.
+ * Paramètres d’URL : ?vue=conversion (seule vue), ?depart=<moment> (ouverture figée), ?cacher=<moment> (ce qui s’écrit à
+ * partir de ce moment reste caché jusqu’à set_parameters {conclusions: true}), ?attente=1 (attend la voix du tuteur).
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, doux, mix } = window.MuscleRecit;
+const P = window.Lexique.muscle, LX = window.Lexique;
+const $ = id => document.getElementById(id);
+const VUE = 'conversion';
+const PARAMS = new URLSearchParams(location.search);
+const CACHER = PARAMS.get('cacher');
+const ATTENTE = PARAMS.has('attente');
+let REVELE = !CACHER;
+const R = { conclusions: true };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const rampe = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+const DEG = Math.PI / 180;
+
+/* ── La ligne de temps, calculée ─────────────────────────────────────────────────────────────────────────── */
+/* Un coup de tête (temps local u) : hydrolyse de l’ATP, rotation (l’actine glisse d’un cran), départ de l’ADP et du Pi.
+ * Avant chaque coup après le premier : un nouvel ATP arrive, la tête se détache, se réarme et se fixe plus loin. */
+const PH = { hyd: 0.6, rot: 1.6, rel: 2.1 };
+const AV = { atp: 1.2, det: 0.8, arme: 0.55, fixe: 0.25 };     // instants AVANT le coup
+const T_CA = [1.0, 2.8], T_OUV = [2.8, 4.0], T_ACC = [4.6, 5.4];
+const COUPS = [5.6, 9.2, 12.3];                                 // trois coups : la charge monte
+const FIN_COUPS = COUPS[COUPS.length - 1] + PH.rel;
+const T_CHAUD = [FIN_COUPS + 0.4, FIN_COUPS + 3.6];
+const MAINTIEN = [T_CHAUD[1] + 1.0, T_CHAUD[1] + 2.4, T_CHAUD[1] + 3.8];   // la charge tenue : l’ATP est encore hydrolysé
+const VOL = 1.5;                                                 // durée du voyage d’un flux (s)
+const T_BILAN = MAINTIEN[MAINTIEN.length - 1] + VOL + 0.2;
+const M = {
+  repos: 0.8,
+  calcium: +(T_OUV[1] + 0.4).toFixed(2),
+  tetes: +(COUPS[0] + PH.rel + 0.4).toFixed(2),
+  raccourcit: +(FIN_COUPS + 0.3).toFixed(2),
+  chauffe: +(T_CHAUD[1] + 0.3).toFixed(2),
+  conversion: +(T_BILAN + 2.6).toFixed(2),
+};
+M.fin = +(M.conversion + 0.8).toFixed(2);
+const FIN = M.fin;
+/* Début de chaque moment (= fin du précédent) : sert à ?cacher. */
+const ORDRE = Object.keys(M), DEBUT = {};
+ORDRE.forEach((k, i) => { DEBUT[k] = i ? M[ORDRE[i - 1]] : 0; });
+const MOTIFS = {
+  repos: 'au repos : le bras tient la charge en bas, le sarcomère est allongé',
+  calcium: 'le Ca²⁺ autorise : il découvre les sites de l’actine',
+  tetes: 'les têtes de myosine s’accrochent ; l’hydrolyse de l’ATP les fait pivoter : elles tirent l’actine',
+  raccourcit: 'les sarcomères raccourcissent, donc le biceps raccourcit : la charge monte',
+  chauffe: 'le muscle chauffe : le thermomètre monte',
+  conversion: 'énergie chimique de l’ATP → énergie mécanique + chaleur',
+  fin: 'tout est au tableau',
+};
+/* Ce qui s’écrit à partir d’un instant reste caché si ?cacher= le demande. */
+const montre = (t0) => chrono.t >= t0 && !(!REVELE && CACHER && CACHER in DEBUT && t0 >= DEBUT[CACHER] - 1e-6);
+
+/* Nombre de coups faits (fraction comprise) à l’instant t : le sarcomère a raccourci d’autant de crans. */
+function crans(t) { let n = 0; for (const T of COUPS) n += doux(rampe(t, T + PH.hyd, T + PH.rot)); return n; }
+/* L’état des têtes à l’instant t : accrochage (0..1), angle (0 armé → 1 après le coup), décalage de la pointe (crans). */
+function etatTetes(t) {
+  let accroche = doux(rampe(t, T_ACC[0], T_ACC[1])), angle = 0, k = 0;
+  for (let i = 0; i < COUPS.length; i++) {
+    const T = COUPS[i];
+    if (t >= T + PH.hyd) { angle = doux(rampe(t, T + PH.hyd, T + PH.rot)); k = i; }
+    if (i > 0 && t >= T - AV.det && t < T) {           // détachement, réarmement, nouvelle fixation
+      const det = doux(rampe(t, T - AV.det, T - AV.arme)), arme = doux(rampe(t, T - AV.arme, T - AV.fixe)), fixe = doux(rampe(t, T - AV.fixe, T));
+      accroche = 1 - det + fixe * det; angle = 1 - arme; k = i - 1 + arme;
+      if (t >= T - AV.fixe) { accroche = fixe; angle = 0; k = i; }
+      else if (t >= T - AV.arme) accroche = 0;
+    }
+  }
+  if (t >= FIN_COUPS) { accroche = 1; angle = 1; }
+  return { accroche, angle };
+}
+/* Les pastilles d’une tête : ATP avant l’hydrolyse ; ADP + Pi qui s’en vont ; nouvel ATP. Renvoie [{txt, a, f}]. */
+function pastillesTete(t) {
+  const out = [];
+  const pulses = COUPS.concat(MAINTIEN);
+  for (let i = 0; i < pulses.length; i++) {
+    const T = pulses[i], arrive = i === 0 ? -1e9 : T - (i < COUPS.length ? AV.atp : 1.0), prev = i ? pulses[i - 1] + PH.rel : -1e9;
+    if (t >= Math.max(arrive, prev) && t < T + PH.hyd) out.push({ txt: 'ATP', a: i === 0 ? 1 : rampe(t, arrive, arrive + 0.35), f: 0 });
+    if (t >= T + 0.2 && t < T + PH.rel) {
+      const h = rampe(t, T + 0.2, T + PH.hyd), part = rampe(t, T + PH.rot, T + PH.rel);
+      out.push({ txt: 'ADP', a: h * (1 - part), f: part }, { txt: 'Pi', a: h * (1 - part), f: part });
+    }
+  }
+  return out;
+}
+/* L’éclat de l’hydrolyse (0..1) à l’instant t. */
+function eclatA(t) { for (const T of COUPS.concat(MAINTIEN)) { const f = rampe(t, T + 0.15, T + PH.hyd + 0.2); if (f > 0 && f < 1) return f; } return 0; }
+
+/* ── Disposition (cadre L × 420) ─────────────────────────────────────────────────────────────────────────── */
+let G = null;
+function disposer(c, L) {
+  const fs = Math.max(17, (c.tailleMin || 15) / (c.echelle || 1));     // taille réelle d’une étiquette (≥ 15 px à l’écran)
+  const AW = Math.round(clamp(L * 0.33, 270, 360));
+  const E = { x: Math.round(AW * 0.44), y: 300 }, FL = Math.round(AW * 0.5);
+  const X0 = AW + 18, X1 = L - 8, Y0 = 8, Y1 = 280;
+  const W = X1 - X0, cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2 + 2;
+  const g = { fs, AW, E, FL, Sh: { x: E.x - 4, y: 58 }, TX: E.x - 64, X0, X1, Y0, Y1, W, cx, cy, L };
+  g.D = 56;                            // demi-écart entre les deux rangées d’actine
+  g.hl0 = W * 0.43; g.cran = W * 0.034; // demi-longueur du sarcomère au repos ; un cran de glissement
+  g.aL = W * 0.33; g.mL = W * 0.29;    // longueur d’un filament d’actine ; demi-longueur de la myosine
+  g.bases = [0.42, 0.68, 0.94].map(f => f * g.mL);   // bases des têtes de chaque côté du centre
+  g.jx = X0 + Math.max(fs * 9.6, 150) + 20; g.jy = [Y1 + 30, Y1 + 30 + Math.max(40, fs * 1.95)]; g.jw = X1 - 10 - g.jx;
+  g.yb = 410;
+  G = g; return g;
+}
+
+/* ── Peinture du bras, de l’haltère, du thermomètre ─────────────────────────────────────────────────────── */
+function os(ctx, a, b, ep, bouts = [1, 1]) {
+  const g = ctx.createLinearGradient(a.x - ep, a.y, a.x + ep, a.y);
+  ctx.save(); ctx.lineCap = 'round';
+  for (const [w, col] of [[ep + 2.5, 'rgba(120,100,70,.55)'], [ep, '#e9e1cc'], [ep * .38, '#fffaf0']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (const [p, k] of [[a, bouts[0]], [b, bouts[1]]]) {
+    if (!k) continue;
+    const r = ep * 0.85 * k, gr = ctx.createRadialGradient(p.x - r * .3, p.y - r * .3, r * .1, p.x, p.y, r);
+    gr.addColorStop(0, '#fffdf5'); gr.addColorStop(.6, '#e6dcc2'); gr.addColorStop(1, '#a8987a');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function tendonEntre(ctx, a, b, ep) {
+  const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+  g.addColorStop(0, '#d6d1c4'); g.addColorStop(.5, '#ffffff'); g.addColorStop(1, '#cbc5ba');
+  ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = ep; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+}
+/* Le biceps : un fuseau rouge à fibres, entre B1 et B2 ; largeur w ; renflé vers l’avant (n). */
+function peindreBiceps(ctx, B1, B2, w, chaud) {
+  const ax = B2.x - B1.x, ay = B2.y - B1.y, Lb = Math.hypot(ax, ay), u = [ax / Lb, ay / Lb];
+  let n = [-u[1], u[0]]; if (n[0] < 0) n = [-n[0], -n[1]];          // l’avant du bras (à droite)
+  const pt = (s, d) => [B1.x + u[0] * s * Lb + n[0] * d, B1.y + u[1] * s * Lb + n[1] * d];
+  const chemin = () => {
+    ctx.beginPath(); let p = pt(0, 0); ctx.moveTo(p[0], p[1]);
+    let c1 = pt(.18, w * 1.05), c2 = pt(.72, w * 1.12), e = pt(1, 0); ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], e[0], e[1]);
+    c1 = pt(.72, -w * .5); c2 = pt(.18, -w * .45); p = pt(0, 0); ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p[0], p[1]); ctx.closePath();
+  };
+  ctx.save(); ctx.shadowColor = chaud > 0 ? `rgba(251,146,60,${.75 * chaud})` : 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8 + 14 * chaud; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+  const m = pt(.45, w * .3), g = ctx.createLinearGradient(m[0] - n[0] * w, m[1] - n[1] * w, m[0] + n[0] * w, m[1] + n[1] * w);
+  g.addColorStop(0, '#6d1220'); g.addColorStop(.35, '#c23a4a'); g.addColorStop(.6, '#e0707a'); g.addColorStop(1, '#7a1626');
+  chemin(); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+  ctx.save(); chemin(); ctx.clip();
+  for (let i = -4; i <= 7; i++) {
+    const d = i / 7 * w * .95; ctx.strokeStyle = i % 2 ? 'rgba(255,190,195,.22)' : 'rgba(80,0,10,.25)'; ctx.lineWidth = .8;
+    const a = pt(0, 0), c1 = pt(.25, d), c2 = pt(.75, d), b = pt(1, 0);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], b[0], b[1]); ctx.stroke();
+  }
+  if (chaud > 0) { ctx.fillStyle = `rgba(251,146,60,${.22 * chaud})`; chemin(); ctx.fill(); }
+  ctx.restore();
+  return { centre: pt(.45, w * .35), n };
+}
+function capsule(ctx, a, b, ra, rb) {
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  ctx.beginPath();
+  ctx.arc(a.x, a.y, ra, ang + Math.PI / 2, ang - Math.PI / 2);
+  ctx.arc(b.x, b.y, rb, ang - Math.PI / 2, ang + Math.PI / 2);
+  ctx.closePath();
+}
+/* Une haltère vue de trois quarts : deux disques de fonte et la poignée, tenue par le poing. */
+function disque(ctx, x, y, r, sombre) {
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, sombre ? '#6b7280' : '#9ca3af'); g.addColorStop(.6, sombre ? '#374151' : '#4b5563'); g.addColorStop(1, '#111827');
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = 'rgba(229,231,235,.45)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, r * .72, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(x, y, r * .2, 0, Math.PI * 2); ctx.fill();
+}
+function peindreHaltere(ctx, H, r) {
+  disque(ctx, H.x + r * .55, H.y - r * .42, r, true);
+  ctx.save(); ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(H.x + r * .55, H.y - r * .42); ctx.lineTo(H.x - r * .5, H.y + r * .38); ctx.stroke(); ctx.restore();
+  // le poing
+  const g = ctx.createRadialGradient(H.x - 3, H.y - 4, 1, H.x, H.y, 11);
+  g.addColorStop(0, '#f6c99d'); g.addColorStop(.65, '#d99a68'); g.addColorStop(1, '#a3633b');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(H.x, H.y, 11, 9, -0.6, 0, Math.PI * 2); ctx.fill();
+  disque(ctx, H.x - r * .5, H.y + r * .38, r, false);
+}
+function peindreBras(ctx, g, f, chaud) {
+  const E = g.E, Sh = g.Sh, th = mix(8, -42, f) * DEG, u = [Math.cos(th), Math.sin(th)];
+  const H = { x: E.x + u[0] * g.FL, y: E.y + u[1] * g.FL };
+  // peau translucide (le bras entier)
+  ctx.save();
+  ctx.fillStyle = 'rgba(246,201,157,.13)'; ctx.strokeStyle = 'rgba(246,201,157,.55)'; ctx.lineWidth = 1.6;
+  capsule(ctx, { x: Sh.x, y: Sh.y - 4 }, E, 40, 28); ctx.fill(); ctx.stroke();
+  capsule(ctx, E, H, 27, 15); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // os : humérus, radius et cubitus
+  os(ctx, { x: Sh.x, y: Sh.y }, { x: E.x, y: E.y - 6 }, 12, [1.5, 1.05]);
+  const nn = [-u[1], u[0]];
+  os(ctx, { x: E.x - u[0] * 8 + nn[0] * 3, y: E.y - u[1] * 8 + nn[1] * 3 }, { x: H.x - u[0] * 10 + nn[0] * 3, y: H.y - u[1] * 10 + nn[1] * 3 }, 6, [1.2, .9]);
+  os(ctx, { x: E.x + nn[0] * -3, y: E.y + nn[1] * -3 }, { x: H.x - u[0] * 10 - nn[0] * 3, y: H.y - u[1] * 10 - nn[1] * 3 }, 6, [0, .9]);
+  // biceps : de l’épaule au radius, juste sous le coude ; il raccourcit et gonfle
+  const O = { x: Sh.x + 9, y: Sh.y + 4 }, I = { x: E.x + u[0] * g.FL * .34 + nn[0] * -5, y: E.y + u[1] * g.FL * .34 + nn[1] * -5 };
+  const dx = I.x - O.x, dy = I.y - O.y, d = Math.hypot(dx, dy), v = [dx / d, dy / d];
+  const B1 = { x: O.x + v[0] * 22, y: O.y + v[1] * 22 }, B2 = { x: I.x - v[0] * 18, y: I.y - v[1] * 18 };
+  if (!g.lb0) g.lb0 = d;
+  const w = 22 * Math.pow(g.lb0 / d, 2.4);
+  tendonEntre(ctx, O, B1, 5); tendonEntre(ctx, B2, I, 4.5);
+  const b = peindreBiceps(ctx, B1, B2, w, chaud);
+  peindreHaltere(ctx, H, 22);
+  return { H, biceps: b, B1, B2, w };
+}
+function peindreThermometre(ctx, x, y0, y1, niveau) {
+  const w = 11, rb = 9.5, yb = y1 + rb - 2;
+  // verre
+  ctx.save();
+  let g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  g.addColorStop(0, 'rgba(226,240,250,.35)'); g.addColorStop(.4, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(180,200,220,.3)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y0, w, y1 - y0 + 4, w / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,240,250,.75)'; ctx.lineWidth = 1.3; ctx.stroke();
+  // liquide rouge : réservoir puis colonne
+  const yl = mix(y1 - 12, y0 + 14, niveau);
+  g = ctx.createLinearGradient(x - 3, 0, x + 3, 0); g.addColorStop(0, '#7f1d1d'); g.addColorStop(.45, '#f87171'); g.addColorStop(1, '#991b1b');
+  ctx.fillStyle = g; ctx.fillRect(x - 2.6, yl, 5.2, yb - yl);
+  const gb = ctx.createRadialGradient(x - 3, yb - 3, 1, x, yb, rb);
+  gb.addColorStop(0, '#fecaca'); gb.addColorStop(.45, '#ef4444'); gb.addColorStop(1, '#7f1d1d');
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 5; ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(x, yb, rb, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = 'rgba(226,240,250,.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, yb, rb, 0, Math.PI * 2); ctx.stroke();
+  // graduations (sans nombres : un niveau, pas une mesure)
+  ctx.strokeStyle = 'rgba(226,232,240,.6)'; ctx.lineWidth = 1;
+  for (let y = y1 - 12, i = 0; y > y0 + 8; y -= 9, i++) { ctx.beginPath(); ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2 + (i % 5 ? 4 : 8), y); ctx.stroke(); }
+  // reflet
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 3.2, y0 + 6); ctx.lineTo(x - 3.2, y1 - 6); ctx.stroke();
+  ctx.restore();
+  return { yl, yb, rb };
+}
+/* Ondes de chaleur : traits ondulés orange qui montent et s’effacent. */
+function ondes(ctx, x, y, h, t, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    const ph = ((t * 0.7 + k / 3) % 1), yy = y - ph * h * .6;
+    ctx.strokeStyle = `rgba(251,146,60,${a * Math.sin(Math.PI * ph) * .9})`;
+    ctx.beginPath();
+    for (let s = 0; s <= 1.0001; s += .1) { const px = x + (k - 1) * 9 + 3.5 * Math.sin(s * 9 + t * 5 + k), py = yy - s * h * .45; s ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/* Une jauge : tube de verre horizontal, liquide coloré qui se remplit. */
+function jauge(ctx, x, y, w, h, niv, haut, bas) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(200,225,255,.07)'; ctx.beginPath(); ctx.roundRect(x, y - h / 2, w, h, h / 2); ctx.fill();
+  if (niv > 0.001) {
+    const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, haut); g.addColorStop(.45, haut); g.addColorStop(1, bas);
+    ctx.save(); ctx.shadowColor = haut; ctx.shadowBlur = 8;
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x + 2, y - h / 2 + 2, Math.max(h - 4, (w - 4) * niv), h - 4, (h - 4) / 2); ctx.fill(); ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(225,238,255,.6)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.roundRect(x, y - h / 2, w, h, h / 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + h / 2, y - h / 2 + 4); ctx.lineTo(x + w - h / 2, y - h / 2 + 4); ctx.stroke();
+  ctx.restore();
+}
+
+/* ── La loupe sur le sarcomère ─────────────────────────────────────────────────────────────────────────── */
+function cadreLoupe(ctx, g) {
+  ctx.save();
+  const gr = ctx.createRadialGradient(g.cx, g.cy, 10, g.cx, g.cy, g.W * .6);
+  gr.addColorStop(0, 'rgba(30,41,59,.55)'); gr.addColorStop(1, 'rgba(15,23,42,.7)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(g.X0, g.Y0, g.W, g.Y1 - g.Y0, 22); ctx.fill();
+  ctx.strokeStyle = 'rgba(203,213,225,.85)'; ctx.lineWidth = 3.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(148,163,184,.4)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.roundRect(g.X0 - 4, g.Y0 - 4, g.W + 8, g.Y1 - g.Y0 + 8, 25); ctx.stroke();
+  ctx.restore();
+}
+/* Un filament fin (actine) qui part d’une strie Z vers le centre ; `sens` +1 (de la strie gauche) ou −1 ; `bas` : rangée
+ * du dessous, dessinée en miroir (ses sites regardent la myosine). Renvoie la géométrie (sites et troponines en coordonnées réelles). */
+function filament(ctx, g, xz, sens, y, bas, ouv, ca) {
+  const x0 = sens > 0 ? xz : xz - g.aL, x1 = sens > 0 ? xz + g.aL : xz;
+  const o = { X0: xz, x0, x1, y, dx: 0, pas: 11, r: 6.5, amp: 4, ouverture: ouv, caFixe: ca, sitesTous: 3, tnTous: 9, tnDecal: sens > 0 ? 4 : 5 };
+  ctx.save();
+  if (bas) { ctx.translate(0, 2 * y); ctx.scale(1, -1); }
+  P.filamentFin(ctx, o);
+  ctx.restore();
+  const geo = P.geoFin(o), m = v => (bas ? 2 * y - v : v);
+  return { sites: geo.sites.map(s => ({ x: s.x, y: m(s.y + 2) })), troponines: geo.troponines.map(t => ({ x: t.x, y: m(t.y) })) };
+}
+function peindreSarcomere(ctx, g, t) {
+  const n = crans(t), hl = g.hl0 - n * g.cran, xzG = g.cx - hl, xzD = g.cx + hl;
+  const ouv = doux(rampe(t, T_OUV[0], T_OUV[1]));
+  const yH = g.cy - g.D, yB = g.cy + g.D;
+  // Ca²⁺ : ils tombent du haut de la loupe et se posent sur la troponine
+  const fils = [];
+  ctx.save(); ctx.beginPath(); ctx.roundRect(g.X0 + 3, g.Y0 + 3, g.W - 6, g.Y1 - g.Y0 - 6, 20); ctx.clip();
+  P.filamentEpais(ctx, g.cx - g.mL, g.cx + g.mL, g.cy, { h: 14 });
+  for (const [xz, s] of [[xzG, 1], [xzD, -1]]) for (const [y, bas] of [[yH, false], [yB, true]]) {
+    const ca = rampe(t, T_CA[1] - 0.15, T_CA[1] + 0.1);
+    fils.push(filament(ctx, g, xz, s, y, bas, ouv, ca));
+  }
+  for (const xz of [xzG, xzD]) window.Filaments.strieZ(ctx, xz, yH - 26, yB + 26);
+  // les Ca²⁺ en chemin (avant de se poser)
+  const fCa = doux(rampe(t, T_CA[0], T_CA[1]));
+  if (fCa > 0 && fCa < 1) fils.forEach((F, i) => F.troponines.forEach((tn, j) => {
+    for (const s of [-5.5, 5.5]) {
+      const y0 = g.Y0 + 6 + 10 * ((i + j) % 3), x = tn.x + s + 14 * Math.sin((1 - fCa) * 5 + i + j);
+      P.ca(ctx, mix(x, tn.x + s, fCa), mix(y0, tn.y + (tn.y < g.cy ? -9 : 9), fCa), 4.2, Math.min(1, fCa * 4));
+    }
+  }));
+  // têtes de myosine : bases fixes sur le filament épais, pointes sur les sites de l’actine
+  const E = etatTetes(t), past = pastillesTete(t), ecl = eclatA(t), tetes = [];
+  const yFree = 18, dPre = 18, A_PRE = -112 * DEG, A_POST = -58 * DEG;
+  for (const cote of [-1, 1]) for (const rang of [-1, 1]) g.bases.forEach((b, i) => {
+    const bx = g.cx + cote * b, by = g.cy + rang * 6.5;
+    // la pointe : sur le site (rangée), décalée vers l’extérieur quand la tête est armée, vers le centre après le coup
+    const ySite = rang < 0 ? yH + 4 + 6.5 * .55 + 2 : yB - 4 - 6.5 * .55 - 2;
+    const decal = cote * (-dPre + 2 * dPre * E.angle) * 0.62;
+    const tip = { x: bx - cote * 6 + decal, y: mix(ySite + (rang < 0 ? yFree : -yFree), ySite, E.accroche) };
+    let ang = mix(A_PRE, A_POST, E.angle);
+    if (cote > 0) ang = Math.PI - ang;              // moitié droite : en miroir gauche-droite
+    if (rang > 0) ang = -ang;                        // rangée du bas : en miroir haut-bas
+    const T = P.tete(ctx, { x: bx, y: by }, tip, ang, { L: 28, ry: 8, cou: 4.5 });
+    tetes.push({ T, bx, by, cote, rang, i });
+  });
+  // pastilles et éclats, sur la tête la plus proche du centre de chaque rangée (lisible)
+  for (const h of tetes) {
+    const s = h.T.siteAtp, ox = h.cote * 12, oy = h.rang * 2;
+    for (const p of past) {
+      if (p.a <= .02) continue;
+      const dx = p.txt === 'Pi' ? h.cote * 16 * p.f + 6 : -h.cote * 4 * p.f, dy = (p.txt === 'Pi' ? 10 : -10) * h.rang * -1 * (0.4 + p.f) + (p.txt === 'ATP' ? 0 : 0);
+      P.pastille(ctx, s.x + ox + dx, s.y + oy + dy + h.rang * 10 * p.f, p.txt, { r: p.txt === 'Pi' ? 7 : 9, alpha: p.a });
+    }
+    if (ecl > 0) P.eclat(ctx, s.x + ox, s.y + oy, ecl * .7);
+  }
+  ctx.restore();
+  return { xzG, xzD, yH, yB, fils, tetes, n };
+}
+
+/* Flux d’énergie : des grains lumineux qui voyagent de la loupe vers les jauges, partis à chaque ATP hydrolysé. */
+function chemins(g) {
+  const s = { x: g.cx, y: g.cy + g.D + 18 };
+  const m = { x: g.jx, y: g.jy[0] }, h = { x: g.jx, y: g.jy[1] };
+  const bez = (a, c1, c2, b) => u => { const v = 1 - u; return [v * v * v * a.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * b.x, v * v * v * a.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * b.y]; };
+  return {
+    meca: bez(s, { x: s.x - 40, y: g.Y1 + 10 }, { x: m.x + 30, y: m.y - 50 }, { x: m.x + 26, y: m.y }),
+    chal: bez(s, { x: g.jx - 17, y: g.Y1 - 20 }, { x: g.jx - 17, y: h.y - 20 }, { x: h.x + 26, y: h.y }),
+  };
+}
+function peindreFlux(ctx, g, t) {
+  const C = chemins(g);
+  for (const T of MAINTIEN) {
+    const u0 = (t - (T + 0.3)) / VOL;
+    if (u0 < 0 || u0 > 1.25) continue;
+    for (let k = 0; k < 12; k++) {
+      const u = u0 - k * 0.035; if (u < 0 || u > 1) continue;
+      for (const [f, coul, r] of [[C.meca, [74, 222, 128], 6.5], [C.chal, [251, 146, 60], 6.5]]) {
+        const [x, y] = f(u), a = 1 - k / 13;
+        const wob = f === C.chal ? 3 * Math.sin(u * 30) : 0;
+        ctx.save(); ctx.shadowColor = `rgba(${coul},.9)`; ctx.shadowBlur = 9;
+        const gr = ctx.createRadialGradient(x, y + wob, 0, x, y + wob, r);
+        gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.5, `rgba(${coul},${.9 * a})`); gr.addColorStop(1, `rgba(${coul},0)`);
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y + wob, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+    }
+  }
+}
+const niveauJauge = t => { let n = 0; MAINTIEN.forEach(T => { n += rampe(t, T + 0.3 + VOL * .8, T + 0.3 + VOL * 1.1) / MAINTIEN.length; }); return n; };
+
+/* ── Le dessin ─────────────────────────────────────────────────────────────────────────────────────────── */
+function dessiner(c) {
+  scene.cadre(31);
+  const g = disposer(c, scene.L), t = chrono.t, fs = g.fs, ctx = c.ctx;
+  const fBras = clamp(crans(t) / COUPS.length), chaud = doux(rampe(t, T_CHAUD[0], T_CHAUD[1])) * .85 + clamp(crans(t) / COUPS.length) * .15;
+  let B = null, Th = null, S = null;
+  const tyTop = 62 + fs * .5, tyBas = 262;
+  c.direct(() => {
+    Th = peindreThermometre(ctx, g.TX, tyTop, tyBas, chaud);
+    B = peindreBras(ctx, g, fBras, doux(rampe(t, T_CHAUD[0], T_CHAUD[1])));
+    ondes(ctx, g.TX + 20, B.biceps.centre[1] + 10, 70, t, doux(rampe(t, T_CHAUD[0], T_CHAUD[0] + .6)));
+    ondes(ctx, B.biceps.centre[0] + 14, B.B1.y + 30, 60, t + .4, doux(rampe(t, T_CHAUD[0], T_CHAUD[0] + .6)) * (1 - doux(rampe(fBras, .55, .9)) * .6));
+    cadreLoupe(ctx, g);
+    S = peindreSarcomere(ctx, g, t);
+    const nj = niveauJauge(t);
+    jauge(ctx, g.jx, g.jy[0], g.jw, 16, nj, '#86efac', '#15803d');
+    jauge(ctx, g.jx, g.jy[1], g.jw, 16, nj, '#fdba74', '#c2410c');
+    peindreFlux(ctx, g, t);
+  });
+  // Lignes de la loupe : du biceps vers la loupe.
+  const bc = { x: B.biceps.centre[0], y: B.biceps.centre[1] };
+  c.direct(() => {
+    for (const y of [g.Y0 + 26, g.Y1 - 26]) c.ligne(bc.x + 8, bc.y, g.X0 - 2, y, { couleur: 'tresfaible', largeur: 1.2, pointille: [5, 5] });
+    c.cercle(bc.x, bc.y, 9, { couleur: 'faible', largeur: 1.4 });
+  });
+
+  // ── Étiquettes à la craie (≥ 15 px) ──
+  const ecrireSi = (cle, t0, fn) => { if (montre(t0)) ecrit.ecrire(c, cle, fn); };
+  ecrireSi('thermo', 0, () => c.texte('thermomètre', 4, 50, { couleur: 'blanc', taille: fs }));
+  ecrireSi('biceps', 0, () => c.texte('biceps', g.E.x + 40, g.Sh.y + 14, { couleur: 'rose', taille: fs }));
+  ecrireSi('sarc', 0, () => c.texte('sarcomère', g.X0 + 16, g.Y0 + fs + 4, { couleur: 'jaune', taille: fs }));
+  const yLegLoupe = g.Y1 - 10;
+  ecrireSi('actmyo', 0, () => {
+    c.texte('actine', g.X1 - 16, g.Y0 + fs + 4, { couleur: 'orange', taille: fs, align: 'right' });
+    c.texte('myosine', g.X1 - 16, yLegLoupe, { couleur: 'bleu', taille: fs, align: 'right' });
+  });
+  // la charge : son nom suit l’haltère ; la hauteur gagnée est cotée
+  const H = B.H;
+  c.direct(() => {
+    if (montre(0)) c.texte('charge', H.x + 2, H.y - 36, { couleur: 'blanc', taille: fs, align: 'center' });
+  });
+  const yRepos = g.E.y + Math.sin(12 * DEG) * g.FL, xCote = Math.min(g.AW - 10, g.E.x + g.FL * Math.cos(12 * DEG) + 26);
+  if (fBras > 0.05) c.direct(() => {
+    c.ligne(g.E.x + g.FL * Math.cos(12 * DEG) - 22, yRepos, xCote + 6, yRepos, { couleur: 'faible', largeur: 1.2, pointille: [4, 4] });
+    c.fleche(xCote, yRepos, xCote, H.y + 2, { couleur: 'vert', largeur: 2 });
+  });
+  ecrireSi('h', M.tetes + 0.6, () => c.texte('monte', xCote, yRepos + fs + 6, { couleur: 'vert', taille: fs, align: 'center' }));   // (11 décembre 2026) sous la base de la flèche : la charge qui monte ne le cache plus
+  // phase calcium / têtes
+  ecrireSi('ca', T_CA[0] + .2, () => c.texte('Ca²⁺', g.cx - g.W * .17, g.Y0 + fs + 4, { couleur: 'blanc', taille: fs, align: 'center' }));
+  ecrireSi('sites', T_OUV[0] + .6, () => c.texte('sites découverts', g.cx + g.W * .1, g.Y0 + fs + 4, { couleur: 'cyan', taille: fs, align: 'center', max: g.W * .34 }));
+  ecrireSi('hyd', COUPS[0] + .1, () => c.texte('ATP → ADP + Pi', g.X0 + 16, yLegLoupe, { couleur: 'jaune', taille: fs }));
+  // jauges
+  ecrireSi('jauges', MAINTIEN[0], () => {
+    c.texte('énergie mécanique', g.jx - 34, g.jy[0] + fs * .35, { couleur: 'vert', taille: fs, align: 'right' });
+    c.texte('chaleur', g.jx - 34, g.jy[1] + fs * .35, { couleur: 'orange', taille: fs, align: 'right' });
+  });
+  ecrireSi('bilan', T_BILAN, () => c.texte('énergie chimique (ATP) → énergie mécanique + chaleur', g.L / 2, g.yb, { couleur: 'jaune', taille: Math.max(fs * 1.12, 20), align: 'center', max: g.L - 20 }));
+
+  // ── Repères ──
+  c.repere('bras', 8, g.Sh.y - 30, g.AW - 8, g.E.y - g.Sh.y + 80, 'le bras qui soulève la charge');
+  c.repere('muscle', B.B1.x - 14, B.B1.y - 6, B.B2.x - B.B1.x + 40, B.B2.y - B.B1.y + 14, 'le biceps : il raccourcit et gonfle');
+  c.repere('charge', H.x - 30, H.y - 30, 60, 60, 'la charge (haltère)');
+  c.repere('thermometre', g.TX - 14, tyTop - 6, 30, tyBas - tyTop + 30, 'le thermomètre : le muscle chauffe');
+  c.repere('sarcomere', S.xzG - 8, S.yH - 30, S.xzD - S.xzG + 16, S.yB - S.yH + 60, 'le sarcomère, entre deux stries Z');
+  c.repere('calcium', g.cx - g.W * .4, S.yH - 22, g.W * .8, 20, 'les ions Ca²⁺ sur la troponine');
+  c.repere('sites', g.cx - g.W * .4, S.yH - 4, g.W * .8, 14, 'les sites de l’actine, découverts');
+  c.repere('tetes', g.cx - g.mL, g.cy - g.D + 6, 2 * g.mL, 2 * g.D - 12, 'les têtes de myosine');
+  c.repere('atp', g.cx - g.mL, g.cy - 30, 2 * g.mL, 60, 'l’ATP hydrolysé sur les têtes : ATP → ADP + Pi');
+  c.repere('mecanique', g.jx - 4, g.jy[0] - 14, g.jw + 8, 28, 'la jauge de l’énergie mécanique');
+  c.repere('chaleur', g.jx - 4, g.jy[1] - 14, g.jw + 8, 28, 'la jauge de la chaleur');
+  if (montre(T_BILAN)) c.repere('bilan', 20, g.yb - fs * 1.2, g.L - 40, fs * 1.6, 'énergie chimique (ATP) → énergie mécanique + chaleur');
+  return c.fin();
+}
+
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: 'Le Ca²⁺, puis l’ATP…', reinit: () => ecrit.oublier(),
+  fini: () => 'Énergie chimique de l’ATP → énergie mécanique + chaleur.' });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = chrono.clic;
+
+function ceQuiSeVoit() {
+  const t = chrono.t, n = crans(t), m = [];
+  m.push('À gauche, un bras peint (humérus, radius, cubitus, biceps rouge à tendons nacrés, peau translucide) tient une haltère ; un thermomètre de verre est posé contre le bras. À droite, la loupe sur un sarcomère : deux stries Z, l’actine (perles orange, tropomyosine, troponine), la myosine bleue et ses têtes.');
+  if (t < T_CA[0]) m.push('Au repos : la charge est en bas, le sarcomère est allongé, les sites de l’actine sont couverts par la tropomyosine.');
+  else m.push('Les ions Ca²⁺ arrivent et se fixent sur la troponine ; la tropomyosine se déplace : les sites de l’actine se découvrent (cyan).');
+  if (t >= T_ACC[0]) m.push('Les têtes de myosine se sont accrochées aux sites de l’actine (complexe actomyosine).');
+  if (t >= COUPS[0]) m.push(`Sur chaque tête, l’ATP est hydrolysé (ATP → ADP + Pi, éclat d’énergie) : la tête pivote et tire l’actine vers le centre ; ${Math.round(n)} cran(s) sur ${COUPS.length}.`);
+  if (n > 0.3) m.push('Les stries Z se rapprochent : le sarcomère raccourcit ; le biceps raccourcit et gonfle, l’avant-bras monte, la charge s’élève (flèche verte « monte »).');
+  if (t >= T_CHAUD[0]) m.push('Le muscle chauffe : ondes de chaleur orange, la colonne du thermomètre monte (niveau, sans nombre).');
+  if (t >= MAINTIEN[0]) m.push('La charge est tenue : à chaque ATP hydrolysé, deux flux partent de la loupe, un vert vers la jauge « énergie mécanique », un orange vers la jauge « chaleur » ; les deux jauges se remplissent.');
+  if (montre(T_BILAN)) m.push('Écrit à la craie : « énergie chimique (ATP) → énergie mécanique + chaleur ».');
+  else if (CACHER && !REVELE && t >= DEBUT[CACHER]) m.push(`(La suite écrite à partir de « ${MOTIFS[CACHER] || CACHER} » reste cachée jusqu’à la réponse.)`);
+  return m.join(' ');
+}
+
+window.Tableau.explication({ [VUE]: [
+  { repere: 'calcium', texte: 'Le Ca²⁺ autorise : il se fixe sur la troponine et découvre les sites de l’actine.' },
+  { repere: 'tetes', texte: 'Les têtes de myosine s’accrochent à l’actine.' },
+  { repere: 'atp', texte: 'L’hydrolyse de l’ATP fournit l’énergie : la tête pivote et tire l’actine.' },
+  { repere: 'sarcomere', texte: 'Les stries Z se rapprochent : le sarcomère raccourcit.' },
+  { repere: 'muscle', texte: 'Le biceps raccourcit : l’avant-bras monte, la charge s’élève.' },
+  { repere: 'thermometre', texte: 'Le muscle chauffe : le thermomètre monte.' },
+  { repere: 'mecanique', texte: 'Une part de l’énergie de l’ATP devient énergie mécanique.' },
+  { repere: 'chaleur', texte: 'Une autre part devient chaleur.' },
+  { repere: 'bilan', texte: 'Énergie chimique de l’ATP → énergie mécanique + chaleur.' } ] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'muscle_tableau_conversion', version: '1.0', title: 'De l’énergie chimique au mouvement', variants: [{ id: VUE, label: 'bras et sarcomère' }], commands: commandes,
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') }, set_time: { moment: Object.keys(M).join(' | '), time_s: `0..${FIN}` },
+    set_parameters: { conclusions: 'true | false (true : montre aussi ce que ?cacher= tait)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: 'Un bras soulève une charge pendant qu’un thermomètre posé contre lui monte ; la loupe montre un sarcomère : le Ca²⁺ découvre les sites de l’actine, les têtes de myosine s’accrochent, chaque ATP hydrolysé (ATP → ADP + Pi) fait pivoter une tête qui tire l’actine ; les stries Z se rapprochent, le muscle raccourcit et chauffe. L’énergie chimique de l’ATP est convertie en énergie mécanique et en chaleur.',
+  etat: () => ({ simulation_status: chrono.statut(), current_variant: VUE, ce_qui_se_voit: ceQuiSeVoit(), moments: M, time_s: +chrono.t.toFixed(2),
+    parameters: CACHER ? { ...R, cacher: CACHER, revele: REVELE } : { ...R } }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: chrono.start, pause: chrono.pause, resume: chrono.resume, reset: chrono.reset,
+    set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p),
+    set_parameters: () => { if (p && 'conclusions' in p) { R.conclusions = p.conclusions !== false && p.conclusions !== 'false'; REVELE = R.conclusions || !CACHER; } scene.sale = true; pont.noter('set_parameters', { ...R }); pont.emettre(); } })[cmd]?.() });
+bulle($('feedback'), 'L’énergie de l’ATP : du sarcomère au bras.');
+// ?attente=1 : dans le cours, la page attend la voix du tuteur (play_until) ; seule, elle se lance d’elle-même.
+setTimeout(() => { if (!ATTENTE && !chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+window.__conversion = { chrono, M, scene };
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
