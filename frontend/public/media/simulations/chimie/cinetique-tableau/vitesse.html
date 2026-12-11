@@ -10,11 +10,19 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
- * vitesse.html : vues pente | definition | tangente | calcul | diminue | concentration | fin | temperature (contrat cinetique_contrat_simulations.md § 6).
+ * vitesse.html : vues pente | definition | tangente | calcul | diminue | concentration | espece | fin | temperature (contrat cinetique_contrat_simulations.md § 6).
+ * 11 décembre 2026 (« plus de réalisme ») : dans chaque vue, la manip réelle à gauche (le bécher étiqueté qui brunit, le
+ * chronomètre qui tourne) et la courbe à droite, liées : le point de la courbe suit le chronomètre, la teinte suit x ; la règle
+ * se pose pour la tangente, les lectures volent dans la formule ; une loupe sur le bécher (vue concentration). Plus de lignes
+ * de phrases sous le dessin : les relations s’écrivent à côté, au mot qui les dit. Moments ajoutés (jamais renommés) :
+ * tangente : formule_pente, lectures (avant pente) ; calcul : conversion (avant application) ; concentration : loupe_plus_tard
+ * (avant conclusion) ; vue nouvelle espece (courbe_reactif, produit, tangente_reactif, pente_reactif, resultat).
  * Cours phys_ch10_cinetique « Suivi temporel d’une transformation, vitesse de réaction » (2e Bac PC BIOF, novembre 2026).
  * Exemple A : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL, n₀(H₂O₂) = 2,0 mmol (limitant), x_max = 2,0 mmol.
  * Modèle POUR LE CALCUL seulement (jamais écrit à l’écran) : x(t) = 2,0·(1 − e^(−t/8)) mmol (20 °C), 2,0·(1 − e^(−3t/8)) (40 °C).
@@ -198,7 +206,7 @@ function relever(c, M) {
 function agrandir(c, scene, M) {
   const L = scene.L;
   relever(c, M);
-  LARGE.actif = L >= 1000;
+  LARGE.actif = false;   // 11 décembre 2026 : la manip et la courbe remplissent le cadre 760 × 420 (plus de colonne de phrases)
   if (typeof AVANT_LARGE === 'function') AVANT_LARGE(L, LARGE.actif);   // la page adapte sa géométrie au tableau large
   if (!LARGE.actif) {   // grand écran : la figure d'origine, centrée sur la largeur du tableau
     Object.assign(LARGE, { k: 1, dx: Math.max(0, (L - 760) / 2), dy: 0 }); c.ctx.translate(LARGE.dx, 0);
@@ -320,63 +328,119 @@ function attention(c, x, y, o = {}) {
   };
 })();
 
+/* ── Le banc réel (11 décembre 2026, « plus de réalisme » : la manip à côté de la courbe, liée à elle) ─────────────────────
+ * Le même bécher (Lexique.chimie.becher), la même étiquette et le même chronomètre (LaboReel) dans toutes les vues ; la
+ * teinte du mélange suit l’avancement x du point qui avance sur la courbe : incolore bleuté (SOLUTIONS.incolore) → jaune
+ * → brun du diiode (SOLUTIONS.diiode). Peint dans c.direct, AVANT la craie qui le légende. */
+const B = { x: 30, y: 196, w: 196, h: 188 };          // le bécher : bord à y, fond à y + h
+const CH = { x: 98, y: 74, r: 46 };                   // le chronomètre
+let ECH = 1;                                          // px écran par unité du cadre (relevé à chaque image)
+const pxm = v => Math.max(v, 15.5 / ECH);             // texte PEINT (étiquette, chronomètre) : jamais sous 15,5 px à l’écran
+const T_INC = [112, 194, 248, .36], T_JAU = [236, 190, 60, .62], T_BRU = [138, 75, 18, .9];
+/** Teinte du mélange pour f = x/x_f (0 → 1) : incolore → jaune → brun (diiode). */
+function teinte(f) {
+  f = clamp(f, 0, 1); const [a, b, k] = f < .45 ? [T_INC, T_JAU, f / .45] : [T_JAU, T_BRU, (f - .45) / .55];
+  return a.map((v, i) => lerp(v, b[i], k));
+}
+const nomTeinte = f => (f < .04 ? 'incolore' : f < .35 ? 'jaune pâle' : f < .6 ? 'jaune' : f < .85 ? 'jaune-brun' : 'brun');
+/** Minutes affichées : « 8 », « 5,5 », « 12,3 ». */
+const tmin = t => (Math.abs(t - Math.round(t)) < .05 ? String(Math.round(t)) : fr(t, 1));
+/** Le bécher étiqueté et le chronomètre à l’instant e = { t (min), x (mmol), xf }. o.dessus(ctx) : peint sur le bécher (loupe). */
+function banc(c, e, o = {}) {
+  const f = e.x / (e.xf ?? 2);
+  c.direct(() => {
+    const ctx = c.ctx;
+    window.Lexique.chimie.becher(ctx, B, .8, teinte(f));
+    window.LaboReel.etiquette(ctx, B.x + B.w / 2, B.y + B.h * .8, o.etiquette || 'H₂O₂ + I⁻', { taille: pxm(17) });
+    if (o.dessus) o.dessus(ctx);
+    window.LaboReel.chronometre(ctx, CH.x, CH.y, CH.r, e.t, { tour: 60, texte: `t = ${tmin(e.t)} min`, taille: pxm(17) });
+    if (o.arret) window.LaboReel.halo(ctx, CH.x, CH.y, CH.r * 1.5, [250, 204, 21], o.arret);
+  });
+  c.repere('becher', B.x - 8, B.y - 8, B.w + 16, B.h + 16, `le bécher du mélange (${o.etiquette || 'H₂O₂ + I⁻'}), ${nomTeinte(f)} à t = ${tmin(e.t)} min`);
+  c.repere('chronometre', CH.x - CH.r - 6, CH.y - CH.r * 1.45, 2 * CH.r + 12, CH.r * 2.45 + 40, `le chronomètre : t = ${tmin(e.t)} min`);
+}
+/** Règle transparente posée le long du segment (x1,y1)-(x2,y2), son corps du côté « dessus » (cote = −1 : dessous) ; a : opacité ; d : hauteur d’arrivée. */
+function regle(ctx, x1, y1, x2, y2, a = 1, d = 0, cote = 1) {
+  if (a <= 0) return;
+  const L = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x1, y1); ctx.rotate(ang); if (cote < 0) ctx.scale(1, -1); ctx.translate(0, -d);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.roundRect(-14, -21, L + 28, 24, 3); ctx.fill();
+  const g = ctx.createLinearGradient(0, -24, 0, 0); g.addColorStop(0, 'rgba(210,232,250,.16)'); g.addColorStop(1, 'rgba(235,246,255,.36)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-14, -24, L + 28, 24, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(235,246,255,.75)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,248,255,.7)'; ctx.lineWidth = 1;
+  for (let s = 0, i = 0; s <= L + 10; s += 7, i++) { ctx.beginPath(); ctx.moveTo(s - 4, 0); ctx.lineTo(s - 4, i % 5 ? -5 : -10); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-12, -22, L + 24, 3);
+  ctx.restore();
+}
+/** Une valeur lue qui vole (LaboReel.envol) de A vers B, p : 0 → 1. */
+function vole(c, A, Bv, p, texte, col = [250, 204, 21]) {
+  if (p <= 0 || p >= 1) return;
+  c.direct(() => window.LaboReel.envol(c.ctx, A, Bv, p, { col, texte, taille: pxm(16), r: 5 }));
+}
+/** Halo doux posé là où une valeur vient d’arriver (a : 1 → 0). */
+const halo = (c, x, y, a, col = [250, 204, 21]) => { if (a > 0) c.direct(() => window.LaboReel.halo(c.ctx, x, y, 26, col, a)); };
+
 /* ── Le graphe x(t) de l’exemple A (modèle POUR LE CALCUL : x(t) = 2,0·(1 − e^(−t/8)) mmol, jamais écrit à l’écran) ──── */
-const G = { x0: 70, y0: 300, w: 400, h: 230 };
-/* Tableau large et pas trop allongé (écran sans bande de formules) : la figure est limitée par la largeur, il reste de la
- * hauteur ; le graphe s'allonge vers le bas (jusqu'à 70 de plus) pour prendre toute la hauteur du tableau. */
-const G0 = { ...G };
-function AVANT_LARGE(L, actif) { const e = actif ? clamp(Math.round(412 * 770 / (.72 * L) - 345), 0, 70) : 0; G.h = G0.h + e; G.y0 = G0.y0 + e; }
-const GA = { tmax: 40, dt: 5, ymax: 2.5, dy: .5, nom: 'x (mmol)', dec: 1 };
-let GC = GA;                                        // graphe courant (la vue « concentration » de vitesse.html en change)
+const G = { x0: 352, y0: 360, w: 368, h: 286 };
+const GA = { tmax: 40, dt: 10, ymax: 2.5, dy: .5, nom: 'x (mmol)', dec: 1 };
+let GC = GA;                                        // graphe courant (les vues « concentration » et « espece » en changent)
 const X = t => G.x0 + t / GC.tmax * G.w, Y = n => G.y0 - n / GC.ymax * G.h;
 const xA = t => 2 * (1 - Math.exp(-t / 8));         // avancement (mmol), 20 °C
 const x40 = t => 2 * (1 - Math.exp(-3 * t / 8));    // avancement (mmol), 40 °C
 const pA = t => .25 * Math.exp(-t / 8);             // pente dx/dt (mmol/min), 20 °C
-const PX = 500;                                     // panneau de droite
-const ZY = [352, 376, 400];                         // lignes écrites en bas
-const deux = v => fr(v, 2);                         // virgule décimale, deux décimales
-const un = v => fr(v, 1);
-/** Date (min) écrite sans décimale inutile : 8 → « 8 », 5,5 → « 5,5 ». */
+const TX = 476;                                     // colonne d’écriture, dans le coin vide du graphe
+const deux = v => fr(v, 2);
 const dmin = t => fx(t, 1);
+/** Les axes à la craie : graduations du temps toutes les 5 min (valeurs toutes les 10), de x tous les dy. */
 function axes(c) {
   const g = GC;
   c.fleche(G.x0, G.y0, G.x0 + G.w + 16, G.y0, { largeur: 1.8 });
   c.fleche(G.x0, G.y0, G.x0, G.y0 - G.h - 14, { largeur: 1.8 });
-  for (let t = g.dt; t <= g.tmax + 1e-9; t += g.dt) { c.ligne(X(t), G.y0 - 4, X(t), G.y0 + 4, { largeur: 1.4, duree: .03 }); c.texte(String(t), X(t), G.y0 + 21, { couleur: 'faible', taille: 15, align: 'center', duree: .1 }); }
-  c.texte('0', G.x0 - 8, G.y0 + 18, { couleur: 'faible', taille: 15, align: 'right', duree: .05 });
-  for (let n = g.dy; n <= g.ymax - g.dy / 2; n += g.dy) { c.ligne(G.x0 - 4, Y(n), G.x0 + 4, Y(n), { largeur: 1.4, duree: .03 }); c.texte(fr(n, g.dec), G.x0 - 9, Y(n) + 5, { couleur: 'faible', taille: 15, align: 'right', duree: .1 }); }
-  c.texte('t (min)', G.x0 + G.w + 18, G.y0 + 5, { couleur: 'blanc', taille: 16 });
-  c.texte(g.nom, G.x0 + 10, G.y0 - G.h - 6, { couleur: 'blanc', taille: 16 });
+  for (let t = 5; t <= g.tmax + 1e-9; t += 5) { c.ligne(X(t), G.y0 - 4, X(t), G.y0 + 4, { largeur: 1.4, duree: .03 }); if (t % g.dt === 0) c.texte(String(t), X(t), G.y0 + 24, { couleur: 'faible', taille: 16, align: 'center', duree: .1 }); }
+  c.texte('0', G.x0 - 8, G.y0 + 20, { couleur: 'faible', taille: 16, align: 'right', duree: .05 });
+  for (let n = g.dy; n <= g.ymax - g.dy / 2; n += g.dy) { c.ligne(G.x0 - 4, Y(n), G.x0 + 4, Y(n), { largeur: 1.4, duree: .03 }); c.texte(fr(n, g.dec), G.x0 - 9, Y(n) + 6, { couleur: 'faible', taille: 16, align: 'right', duree: .1 }); }
+  c.texte('t (min)', G.x0 + G.w + 16, G.y0 + 50, { couleur: 'blanc', taille: 17, align: 'right' });
+  c.texte(g.nom, G.x0 + 12, G.y0 - G.h - 2, { couleur: 'blanc', taille: 17 });
 }
 function quadrillage(c, a) {
   const g = GC, ctx = c.ctx;
   ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(226,232,240,.09)'; ctx.lineWidth = 1;
-  for (let t = g.dt / 2; t <= g.tmax + 1e-9; t += g.dt / 2) { ctx.beginPath(); ctx.moveTo(X(t), G.y0); ctx.lineTo(X(t), G.y0 - G.h); ctx.stroke(); }
+  for (let t = 2.5; t <= g.tmax + 1e-9; t += 2.5) { ctx.beginPath(); ctx.moveTo(X(t), G.y0); ctx.lineTo(X(t), G.y0 - G.h); ctx.stroke(); }
   for (let n = g.dy / 2; n <= g.ymax + 1e-9; n += g.dy / 2) { ctx.beginPath(); ctx.moveTo(G.x0, Y(n)); ctx.lineTo(G.x0 + G.w, Y(n)); ctx.stroke(); }
   ctx.restore();
 }
-/** Trace f(t) de 0 à p·tmax (p de 0 à 1). */
-function trace(c, f, p, couleur = 'bleu', o = {}) {
-  if (p <= 0) return;
-  const tm = (o.tmax ?? GC.tmax) * p;
-  c.courbe(u => [X(u * tm), Y(f(u * tm))], Math.max(12, Math.round(100 * p)), { net: true, couleur, largeur: 2.6, ...o });
+/** Trace f(t) de 0 à tm (min). */
+function trace(c, f, tm, couleur = 'bleu', o = {}) {
+  if (tm <= 0) return;
+  c.courbe(u => [X(u * tm), Y(f(u * tm))], Math.max(12, Math.round(100 * tm / GC.tmax)), { net: true, couleur, largeur: 2.8, ...o });
+}
+/** Le point « maintenant » sur la courbe (il avance avec le chronomètre), un halo jaune autour. */
+function maintenant(c, t, v) {
+  const tt = Math.min(t, GC.tmax);
+  c.direct(() => { window.LaboReel.halo(c.ctx, X(tt), Y(v), 15, [250, 204, 21], .8); c.point(X(tt), Y(v), 5.5, 'jaune'); });
 }
 /** Segment de la tangente à f en t (pente s), de u1 à u2 (min), gardé dans le graphe. */
-function tangente(c, t, xt, s, u1, u2, o = {}) {
-  const lo = Math.max(0, u1, s > 0 ? t - xt / s : -1e9), hi = Math.min(GC.tmax + 2, u2, s > 0 ? t + (GC.ymax - .1 - xt) / s : 1e9);
-  c.ligne(X(lo), Y(xt + s * (lo - t)), X(hi), Y(xt + s * (hi - t)), { couleur: o.couleur ?? 'vert', largeur: o.largeur ?? 2.4, pointille: o.pointille });
+function bornesTanG(t, xt, s, u1, u2) {
+  const lo = Math.max(0, u1, s > 0 ? t - xt / s : s < 0 ? t - (GC.ymax - .3 - xt) / -s : -1e9);
+  const hi = Math.min(GC.tmax + 1.5, u2, s > 0 ? t + (GC.ymax - .1 - xt) / s : s < 0 ? t + xt / -s : 1e9);
+  return [lo, hi];
+}
+/** La tangente : la règle se pose (k de 0 à .45), puis la craie verte la longe (k de .45 à 1). */
+function tangentePosee(c, t, xt, s, u1, u2, k, o = {}) {
+  if (k <= 0) return;
+  const [lo, hi] = bornesTanG(t, xt, s, u1, u2), A = [X(lo), Y(xt + s * (lo - t))], Bt = [X(hi), Y(xt + s * (hi - t))];
+  const kr = clamp(k / .45, 0, 1), kl = clamp((k - .45) / .55, 0, 1);
+  if (!o.sansRegle && k < 1.5) c.direct(() => regle(c.ctx, A[0], A[1], Bt[0], Bt[1], lisse(kr) * (o.regleFin ?? 1), (1 - lisse(kr)) * 34, o.cote ?? 1));
+  if (kl > 0) c.direct(() => c.ligne(A[0], A[1], A[0] + (Bt[0] - A[0]) * kl, A[1] + (Bt[1] - A[1]) * kl, { couleur: o.couleur ?? 'vert', largeur: 2.6 }));
+  return [A, Bt];
 }
 /** Poignée jaune posée sur l’axe des temps (glisser à gauche ou à droite). */
 function poignee(ctx, x, y) {
   ctx.save(); ctx.strokeStyle = '#facc15'; ctx.fillStyle = 'rgba(250,204,21,.18)'; ctx.lineWidth = 2.2; ctx.globalAlpha = .95;
-  ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x - 13, y - 4); ctx.lineTo(x - 18, y); ctx.lineTo(x - 13, y + 4); ctx.moveTo(x + 13, y - 4); ctx.lineTo(x + 18, y); ctx.lineTo(x + 13, y + 4); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 14, y - 4); ctx.lineTo(x - 19, y); ctx.lineTo(x - 14, y + 4); ctx.moveTo(x + 14, y - 4); ctx.lineTo(x + 19, y); ctx.lineTo(x + 14, y + 4); ctx.stroke();
   ctx.restore();
-}
-/** Pointillé à la craie, tracé jusqu’à la part p. */
-function pointille(c, x1, y1, x2, y2, p, col = 'jaune') {
-  if (p <= 0) return;
-  c.ligne(x1, y1, x1 + (x2 - x1) * p, y1 + (y2 - y1) * p, { couleur: col, largeur: 1.8, pointille: [5, 5] });
 }
 /** Fraction écrite à la craie : numérateur, trait, dénominateur ; renvoie la largeur. */
 function frac(c, x, yb, num, den, t, col = 'blanc') {
@@ -388,20 +452,22 @@ function frac(c, x, yb, num, den, t, col = 'blanc') {
 }
 const quand = (M, nom) => (M.vu(nom) ? '' : ` (au moment « ${nom} »)`);
 const etapeEnCours = M => { let n = 'avant le début'; for (const e of M.evs()) if (M.commence(e.nom)) n = e.nom; return n; };
+/** Écrit `fn` à la craie au rythme de l’étape `nom` (rien avant qu’elle commence). */
+const ec = (c, M, nom, fn) => { if (M.S.mesure || M.commence(nom)) M.etape(c, nom, fn); };
 
 
-/* ── vitesse.html : vues pente | definition | tangente | calcul | diminue | concentration | fin | temperature ────────── */
+/* ── vitesse.html : vues pente | definition | tangente | calcul | diminue | concentration | espece | fin | temperature ──── */
 const q0 = new URLSearchParams(location.search);
-const VUES = ['pente', 'definition', 'tangente', 'calcul', 'diminue', 'concentration', 'fin', 'temperature'];
+const VUES = ['pente', 'definition', 'tangente', 'calcul', 'diminue', 'concentration', 'fin', 'temperature', 'espece'];
 const TITRES = { pente: 'la pente de la courbe', definition: 'la définition de la vitesse', tangente: 'la tangente et sa pente', calcul: 'le calcul de v(0)',
-  diminue: 'la vitesse diminue', concentration: 'les réactifs s’épuisent', fin: 'la fin de la transformation', temperature: 'l’effet de la température' };
-const TITRE_TABLEAU = { pente: 'La pente de la courbe x(t)', definition: 'La vitesse volumique de réaction', tangente: 'La tangente et sa pente', calcul: 'Calculer v(0)',
-  diminue: 'La vitesse diminue', concentration: 'Pourquoi la vitesse diminue', fin: 'La fin de la transformation', temperature: 'Effet de la température' };
-/** Graphe de la vue concentration : [H₂O₂] = (2,0 − x)/V = 20·e^(−t/8) mmol/L (modèle pour le calcul). */
-const GK = { tmax: 40, dt: 5, ymax: 25, dy: 5, nom: '[H₂O₂] (mmol/L)', dec: 0 };
-const cH = t => 20 * Math.exp(-t / 8);
+  diminue: 'la vitesse diminue', concentration: 'les réactifs s’épuisent', fin: 'la fin de la transformation', temperature: 'l’effet de la température',
+  espece: 'la vitesse à partir de [H₂O₂] ou [I₂]' };
+/** Graphe des vues concentration / espece : [X] = n/V (mmol/L) ; [H₂O₂] = 20·e^(−t/8), [I₂] = 20·(1 − e^(−t/8)) (modèle pour le calcul). */
+const GK = { tmax: 40, dt: 10, ymax: 25, dy: 5, nom: '[H₂O₂] (mmol/L)', dec: 0 };
+const GE = { tmax: 40, dt: 10, ymax: 25, dy: 5, nom: 'c (mmol/L)', dec: 0 };
+const cH = t => 20 * Math.exp(-t / 8), cI2 = t => 20 - cH(t), pH2 = t => -2.5 * Math.exp(-t / 8);
 /** Poignées : date du triangle (pente, 0 à 40 min, défaut 2) et date de la tangente (tangente, 0 à 30 min, défaut 0) ; pas 0,5 min. */
-const BORNES = { pente: [0, 40, 2], tangente: [0, 30, 0] };
+const BORNES = { pente: [0, 36, 2], tangente: [0, 30, 0] };
 const PAR = { pente: 2, tangente: 0 };
 const vueUrl = VUES.includes(q0.get('vue')) ? q0.get('vue') : VUES[0];
 if (BORNES[vueUrl] && q0.get('t') !== null && Number.isFinite(+q0.get('t'))) PAR[vueUrl] = clamp(Math.round(+q0.get('t') * 2) / 2, BORNES[vueUrl][0], BORNES[vueUrl][1]);
@@ -412,60 +478,73 @@ const fp = v => (v >= .095 ? deux(v) : fr(v, 3));   // pente (mmol/min)
 const vit = t => 10 * pA(t);                        // v(t) = (1/0,100 L)·dx/dt, en mmol·L⁻¹·min⁻¹
 const UV = 'mmol·L⁻¹·min⁻¹';
 const dxTri = a => xA(a + DT) - xA(a);
-const TOUR = [2, 16, 34];                            // le triangle du déroulé : début, milieu, fin
+const FEN = [2, 16, 34];                             // les trois fenêtres de 4 min du déroulé : début, milieu, fin
+const NOMS_FEN = ['debut_raide', 'milieu', 'fin_plate'];
+const COURSE = 4.6;                                  // durée (s) de la course 0 → 40 min au chronomètre
 
 const ETAPES = {
   pente: [
-    { nom: 'courbe', anim: 2.6, motif: 'la courbe x(t) de l’exemple A', bulle: () => 'La courbe x(t) : de combien x monte-t-il en 4 minutes ?' },
-    { nom: 'debut_raide', anim: .8, motif: `au début (2 à 6 min) : Δx ≈ ${deux(dxTri(2))} mmol, la courbe est raide`, bulle: () => 'Au début…' },
-    { nom: 'milieu', anim: 1.6, motif: `au milieu (16 à 20 min) : Δx ≈ ${deux(dxTri(16))} mmol`, bulle: () => 'Plus tard…' },
-    { nom: 'fin_plate', anim: 1.6, motif: `à la fin (34 à 38 min) : Δx ≈ ${deux(dxTri(34))} mmol, la courbe est presque plate`, bulle: () => 'Et à la fin ?' },
-    { nom: 'phrase', anim: 1, motif: '« au début : x monte vite ; à la fin : presque plus »', bulle: () => 'À retenir.' },
+    { nom: 'courbe', anim: COURSE, motif: 'la manip : le chronomètre tourne, le mélange brunit, la courbe x(t) se trace', bulle: () => 'On lance le chronomètre : le mélange brunit, x augmente.' },
+    { nom: 'debut_raide', anim: 2.6, motif: `de 2 à 6 min : Δx ≈ ${deux(dxTri(2))} mmol, le bécher fonce vite, la courbe est raide`, bulle: () => 'Au début, en 4 minutes…' },
+    { nom: 'milieu', anim: 2.6, motif: `de 16 à 20 min : Δx ≈ ${deux(dxTri(16))} mmol`, bulle: () => 'Plus tard, les mêmes 4 minutes…' },
+    { nom: 'fin_plate', anim: 2.6, motif: `de 34 à 38 min : Δx ≈ ${deux(dxTri(34))} mmol, le bécher ne change presque plus`, bulle: () => 'Et à la fin ?' },
+    { nom: 'phrase', anim: .4, motif: '« rapide au début, lente à la fin »', bulle: () => 'À retenir.' },
   ],
   definition: [
     { nom: 'formule', anim: .3, motif: 'la formule v(t) = (1/V)·dx/dt', bulle: () => 'La vitesse volumique de réaction.' },
-    { nom: 'volume', anim: .5, motif: '1/V : par litre de mélange', bulle: () => 'Le premier morceau : 1/V.' },
-    { nom: 'derivee', anim: .5, motif: 'dx/dt : la pente de la tangente à la courbe x(t) à la date t', bulle: () => 'Le second morceau : dx/dt.' },
+    { nom: 'volume', anim: .8, motif: '1/V : V, le volume du mélange du bécher (en L) : par litre de mélange', bulle: () => 'Le premier morceau : 1/V.' },
+    { nom: 'derivee', anim: 3.6, motif: 'dx/dt : la pente de la tangente à x(t) à la date t (la tangente suit le chronomètre)', bulle: () => 'Le second morceau : dx/dt.' },
     { nom: 'unite', anim: .3, motif: 'l’unité : mol·L⁻¹·min⁻¹ (ou mmol·L⁻¹·min⁻¹)', bulle: () => 'Et l’unité ?' },
   ],
   tangente: [
-    { nom: 'courbe', anim: 2.6, motif: 'la courbe x(t) de l’exemple A', bulle: () => 'La courbe x(t) de l’exemple A.' },
-    { nom: 'point', anim: .4, motif: 'le point de la courbe à la date choisie', bulle: () => `On se place à la date t = ${dmin(PAR.tangente)} min.` },
-    { nom: 'tangente', anim: 1.2, motif: 'la tangente verte en ce point', bulle: () => 'On trace la tangente en ce point.' },
-    { nom: 'deux_points', anim: .6, motif: 'deux points A et B de la tangente', bulle: () => 'On choisit deux points de la tangente, bien écartés.' },
-    { nom: 'pente', anim: .3, motif: 'la pente = Δx/Δt', bulle: () => 'On calcule sa pente.' },
+    { nom: 'courbe', anim: COURSE, motif: 'la manip et la courbe x(t) de l’exemple A', bulle: () => 'La courbe x(t) de l’exemple A.' },
+    { nom: 'point', anim: 1, motif: 'le point de la courbe à la date choisie (le chronomètre y revient)', bulle: () => `On se place à la date t = ${dmin(PAR.tangente)} min.` },
+    { nom: 'tangente', anim: 1.8, motif: 'la règle se pose : la tangente verte en ce point', bulle: () => 'On pose la règle : la tangente en ce point.' },
+    { nom: 'deux_points', anim: .6, motif: 'deux points A et B de la tangente', bulle: () => 'Deux points de la tangente, bien écartés.' },
+    { nom: 'formule_pente', anim: .8, motif: 'le triangle Δx / Δt s’allume ; pente = Δx/Δt', bulle: () => 'Sa pente : Δx sur Δt.' },
+    { nom: 'lectures', anim: 1.8, motif: 'les deux lectures volent dans la fraction', bulle: () => 'Les deux lectures.' },
+    { nom: 'pente', anim: .3, motif: 'le résultat de la pente', bulle: () => 'Le résultat.' },
   ],
   calcul: [
     { nom: 'relation', anim: .2, motif: 'la relation v(t) = (1/V)·dx/dt', bulle: () => 'Au barème : d’abord la relation.' },
-    { nom: 'pente', anim: .2, motif: '(dx/dt)₀ = 0,25 mmol/min, la pente de la tangente à t = 0', bulle: () => 'La pente de la tangente à t = 0.' },
-    { nom: 'application', anim: .2, motif: 'l’application numérique : (1/0,100) × 0,25', bulle: () => 'L’application numérique.' },
+    { nom: 'pente', anim: .2, motif: 'la pente de la tangente à t = 0 : 0,25 mmol/min', bulle: () => 'La pente de la tangente à t = 0.' },
+    { nom: 'conversion', anim: 1.4, motif: 'V lu sur l’étiquette du bécher : 100 mL = 0,100 L', bulle: () => 'V, en litres.' },
+    { nom: 'application', anim: 1.6, motif: 'l’application numérique : (1/0,100) × 0,25', bulle: () => 'L’application numérique.' },
     { nom: 'resultat', anim: .3, motif: 'v(0) = 2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'Le résultat, avec son unité.' },
     { nom: 'piege', anim: .3, motif: '⚠ V en litres : 100 mL = 0,100 L', bulle: () => 'Attention au piège !' },
   ],
   diminue: [
-    { nom: 'courbe', anim: 2.6, motif: 'la courbe x(t) de l’exemple A', bulle: () => 'Traçons la tangente à trois dates.' },
-    { nom: 'tangente_0', anim: .8, motif: 'la tangente à t = 0 : v(0) = 2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 0…' },
-    { nom: 'tangente_8', anim: .8, motif: 'la tangente à t = 8 min : v(8) ≈ 0,92 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 8 min…' },
-    { nom: 'tangente_20', anim: .8, motif: 'la tangente à t = 20 min : v(20) ≈ 0,21 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 20 min…' },
+    { nom: 'courbe', anim: COURSE, motif: 'la manip et la courbe x(t) de l’exemple A', bulle: () => 'Traçons la tangente à trois dates.' },
+    { nom: 'tangente_0', anim: 2, motif: 'la tangente à t = 0 : v(0) = 2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 0…' },
+    { nom: 'tangente_8', anim: 2.4, motif: 'la tangente à t = 8 min : v(8) ≈ 0,92 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 8 min…' },
+    { nom: 'tangente_20', anim: 2.4, motif: 'la tangente à t = 20 min : v(20) ≈ 0,21 mmol·L⁻¹·min⁻¹', bulle: () => 'À t = 20 min…' },
     { nom: 'conclusion', anim: .3, motif: '« la vitesse diminue au cours du temps »', bulle: () => 'Que remarques-tu ?' },
   ],
   concentration: [
-    { nom: 'courbe_reactif', anim: 2.6, motif: 'la courbe [H₂O₂] qui baisse de 20 à 0 mmol/L', bulle: () => 'Pendant ce temps, le réactif H₂O₂ disparaît.' },
-    { nom: 'debut', anim: .5, motif: 'au début : [H₂O₂] = 20 mmol/L', bulle: () => 'Au début…' },
-    { nom: 'plus_tard', anim: .5, motif: 'à t = 16 min : [H₂O₂] ≈ 2,7 mmol/L', bulle: () => 'Plus tard…' },
-    { nom: 'loupe', anim: 1.6, motif: 'la loupe : de moins en moins d’entités de réactif', bulle: () => 'Regardons à la loupe.' },
-    { nom: 'conclusion', anim: .3, motif: '« les réactifs s’épuisent, v diminue »', bulle: () => 'Pourquoi la vitesse diminue-t-elle ?' },
+    { nom: 'courbe_reactif', anim: COURSE, motif: 'la manip et la courbe [H₂O₂](t) qui baisse de 20 à 0 mmol/L', bulle: () => 'Le réactif H₂O₂ disparaît, le diiode se forme.' },
+    { nom: 'debut', anim: .8, motif: 'au début : [H₂O₂] = 20 mmol/L (chronomètre à 0)', bulle: () => 'Au début…' },
+    { nom: 'plus_tard', anim: 1.6, motif: 'à t = 16 min : [H₂O₂] ≈ 2,7 mmol/L', bulle: () => 'Plus tard…' },
+    { nom: 'loupe', anim: 1.2, motif: 'la loupe sur le bécher au début : beaucoup d’entités H₂O₂, des chocs efficaces fréquents', bulle: () => 'Regardons le mélange à la loupe.' },
+    { nom: 'loupe_plus_tard', anim: 6, motif: 'le temps passe : de moins en moins de H₂O₂ dans la loupe, des chocs efficaces de plus en plus rares, la tangente se couche', bulle: () => 'Le temps passe…' },
+    { nom: 'conclusion', anim: .3, motif: '« moins de réactif, moins de chocs efficaces : v diminue »', bulle: () => 'Pourquoi la vitesse diminue-t-elle ?' },
+  ],
+  espece: [
+    { nom: 'courbe_reactif', anim: COURSE, motif: 'la manip et la courbe [H₂O₂](t), qui descend (réactif)', bulle: () => 'H₂O₂ est un réactif : sa concentration baisse.' },
+    { nom: 'produit', anim: 1.6, motif: 'la courbe [I₂](t), qui monte (produit)', bulle: () => 'Le diiode, lui, est un produit.' },
+    { nom: 'tangente_reactif', anim: 2, motif: 'la tangente à [H₂O₂](t) à t = 0 : par (0 ; 20) et (8 ; 0)', bulle: () => 'La tangente à t = 0.' },
+    { nom: 'pente_reactif', anim: 1.8, motif: 'pente = (0 − 20)/(8 − 0) = −2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'Sa pente.' },
+    { nom: 'resultat', anim: .3, motif: 'v(0) = −(−2,5) = 2,5 mmol·L⁻¹·min⁻¹', bulle: () => 'Le résultat.' },
   ],
   fin: [
-    { nom: 'courbe', anim: 2.6, motif: 'la courbe x(t) jusqu’à 40 min', bulle: () => 'La courbe jusqu’au palier.' },
-    { nom: 'palier', anim: .6, motif: 'le palier x_f = 2,0 mmol', bulle: () => 'À la fin, le palier.' },
-    { nom: 'tangente_horizontale', anim: .8, motif: 'la tangente horizontale à t = 40 min', bulle: () => 'La tangente à t = 40 min ?' },
-    { nom: 'vitesse_nulle', anim: .3, motif: '« pente nulle, v = 0 : la transformation est finie »', bulle: () => 'Sa pente est nulle.' },
-    { nom: 'maximale_debut', anim: .8, motif: '« v est maximale à t = 0 »', bulle: () => 'Et quand la vitesse est-elle la plus grande ?' },
+    { nom: 'courbe', anim: COURSE, motif: 'la manip et la courbe x(t) jusqu’à 40 min', bulle: () => 'La courbe jusqu’au palier.' },
+    { nom: 'palier', anim: 2, motif: 'le palier x_f = 2,0 mmol : le chronomètre tourne, le bécher ne change plus', bulle: () => 'À la fin, le palier.' },
+    { nom: 'tangente_horizontale', anim: 1.8, motif: 'la règle posée sur le palier : la tangente horizontale à t = 40 min', bulle: () => 'La tangente à t = 40 min ?' },
+    { nom: 'vitesse_nulle', anim: .3, motif: '« pente nulle : v = 0, la transformation est finie »', bulle: () => 'Sa pente est nulle.' },
+    { nom: 'maximale_debut', anim: 1.6, motif: '« v est maximale à t = 0 »', bulle: () => 'Et quand la vitesse est-elle la plus grande ?' },
   ],
   temperature: [
     { nom: 'axes', anim: .3, motif: 'les axes : x (mmol), t (min)', bulle: () => 'Même mélange à 20 °C et à 40 °C.' },
-    { nom: 'courbe_20', anim: 2.6, motif: 'la courbe à 20 °C', bulle: () => 'À 20 °C…' },
+    { nom: 'courbe_20', anim: COURSE, motif: 'la courbe à 20 °C', bulle: () => 'À 20 °C…' },
     { nom: 'courbe_40', anim: 2.2, motif: 'la courbe à 40 °C', bulle: () => 'À 40 °C…' },
     { nom: 'tangentes', anim: 1, motif: 'les tangentes à l’origine : pentes 0,25 et 0,75 mmol/min', bulle: () => 'Les tangentes à l’origine.' },
     { nom: 'comparer', anim: .3, motif: 'à 40 °C, v(0) = 7,5 mmol·L⁻¹·min⁻¹, trois fois plus', bulle: () => 'Comparons les vitesses initiales.' },
@@ -474,398 +553,491 @@ const ETAPES = {
 };
 const MOTIFS = new Proxy({}, { get: (_, nom) => (nom === 'fin' ? 'fin' : (ETAPES[MO ? MO.S.vue : VUES[0]].find(e => e.nom === nom) || {}).motif) });
 let MO = null;
-
-/* ── Positions qui bougent ───────────────────────────────────────────── */
-/** Début du petit triangle (vue pente) : le déroulé le promène (2 → 16 → 34 min), puis il revient à la poignée. */
-function tri(M) {
-  if (DRAG != null) return DRAG;
-  if (!M.commence('milieu')) return M.S.fait || M.S.t > 1e5 ? PAR.pente : TOUR[0];
-  if (!M.commence('fin_plate')) return lerp(TOUR[0], TOUR[1], lisse(M.p('milieu')));
-  if (!M.commence('phrase')) return lerp(TOUR[1], TOUR[2], lisse(M.p('fin_plate')));
-  return lerp(TOUR[2], PAR.pente, lisse(M.p('phrase')));
-}
-const triA = t => Math.min(t, 40 - DT);
 const tTan = () => DRAG ?? PAR.tangente;
+const triA = t => Math.min(t, 40 - DT);
 
-/* ── Dessin ──────────────────────────────────────────────────────────── */
-function cadreTangente(t, lo, hi) { const s = pA(t), xt = xA(t); return [X(lo), Y(xt + s * (hi - t)), X(hi) - X(lo), Y(xt + s * (lo - t)) - Y(xt + s * (hi - t))]; }
-function bornesTan(t, u1, u2) { const s = pA(t), xt = xA(t); return [Math.max(0, u1, t - xt / s), Math.min(GC.tmax + 2, u2, t + (GC.ymax - .1 - xt) / s)]; }
-function dessiner(c, M) {
-  MO = M; M.scene.cadre(67); agrandir(c, M.scene, M);
-  const v = M.S.vue;
-  GC = v === 'concentration' ? GK : GA;
-  titreFigure(c, TITRE_TABLEAU[v], { couleur: 'cyan', taille: 20 });
-  eqn(c, 724, 26, 'H₂O₂ + 2I⁻ + 2H⁺', 'I₂ + 2H₂O', { align: 'right', taille: 16 });
-  const avecGraphe = !['definition', 'calcul'].includes(v), premier = ETAPES[v][0].nom;
-  if (avecGraphe && M.commence(premier)) c.direct(() => quadrillage(c, lisse(clamp(M.p(premier) * 4, 0, 1))));
-  const P = { taille: 17, max: 248 };
-  let vues = [];
-  if (v === 'pente') {
-    const pos = tri(M), a = triA(pos), b = a + DT;
-    c.direct(() => {
-      if (M.commence('courbe')) trace(c, xA, M.p('courbe'), 'bleu');
-      if (M.commence('debut_raide') || DRAG != null) {
-        const xa = xA(a), xb = xA(b), k = DRAG != null ? 1 : M.commence('milieu') ? 1 : M.p('debut_raide');
-        c.trait([[X(a), Y(xa)], [X(b), Y(xa)], [X(b), Y(xa + (xb - xa) * k)]], { couleur: 'vert', largeur: 2.2 });
-        c.point(X(a), Y(xa), 4, 'vert');
-        c.texte('Δt', (X(a) + X(b)) / 2, Y(xa) + 17, { couleur: 'vert', taille: 15, align: 'center' });
-        c.texte('Δx', X(b) + 5, Y(xa) - Y(xb) < 22 ? Y(xa) + 17 : (Y(xa) + Y(xb)) / 2 + 5, { couleur: 'vert', taille: 15 });   // pente faible : sous la courbe (à côté de Δt), pas dessus
-        poignee(c.ctx, X(pos), G.y0);
-      }
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'courbe', lignes: [['exemple A : de combien x augmente-t-il pendant Δt = 4 min ?', 'blanc']], plus: () => {
-        axes(c); c.texte('Δx gagné en Δt = 4 min :', PX, 84, { couleur: 'blanc', ...P }); } },
-      { nom: 'debut_raide', lignes: [[`au début (de 2 à 6 min) : Δx ≈ ${deux(dxTri(2))} mmol : la courbe est raide`, 'vert']], plus: () =>
-        c.texte(`début, 2 à 6 min : ${deux(dxTri(2))} mmol`, PX, 112, { couleur: 'vert', ...P }) },
-      { nom: 'milieu', lignes: [[`au milieu (de 16 à 20 min) : Δx ≈ ${deux(dxTri(16))} mmol seulement`, 'vert']], plus: () =>
-        c.texte(`milieu, 16 à 20 min : ${deux(dxTri(16))} mmol`, PX, 138, { couleur: 'vert', ...P }) },
-      { nom: 'fin_plate', lignes: [[`à la fin (de 34 à 38 min) : Δx ≈ ${deux(dxTri(34))} mmol, presque rien : la courbe est presque plate`, 'vert']], plus: () =>
-        c.texte(`fin, 34 à 38 min : ${deux(dxTri(34))} mmol`, PX, 164, { couleur: 'vert', ...P }) },
-      { nom: 'phrase', lignes: [['au début : x monte vite ; à la fin : presque plus', 'jaune']], plus: () => {
-        c.rect(PX - 6, 180, 252, 56, { couleur: 'jaune', largeur: 2, arrondi: 8 });
-        c.texte('au début : x monte vite ;', PX + 2, 203, { couleur: 'jaune', ...P });
-        c.texte('à la fin : presque plus', PX + 2, 227, { couleur: 'jaune', ...P });
-        c.direct(() => { const a2 = triA(tri(M)); c.texte(`triangle : de ${dmin(a2)} à ${dmin(a2 + DT)} min,`, PX, 262, { couleur: 'blanc', ...P });
-          c.texte(`Δx ≈ ${deux(dxTri(a2))} mmol (poignée jaune)`, PX, 284, { couleur: 'blanc', ...P }); });
-      } },
-    ], ZY);
-  } else if (v === 'definition') {
-    const t = 46, yb = 128, w1 = larg(c, 'v(t) = ', t), wf1 = Math.max(larg(c, '1', t), larg(c, 'V', t)) + 10, wp = larg(c, ' · ', t), wf2 = Math.max(larg(c, 'dx', t), larg(c, 'dt', t)) + 10;
-    const x0 = 380 - (w1 + wf1 + wp + wf2) / 2, xf1 = x0 + w1, xf2 = xf1 + wf1 + wp;
-    DEF = { x0, xf1, wf1, xf2, wf2, yb, t };
-    vues = zoneEcriture(c, M, [
-      { nom: 'formule', lignes: [['vitesse volumique de réaction à la date t (V : volume du mélange)', 'blanc']], plus: () => {
-        c.texte('v(t) =', x0, yb + t * .3, { couleur: 'blanc', taille: t });
-        frac(c, xf1, yb, '1', 'V', t); c.texte('·', xf1 + wf1 + wp / 2, yb + t * .3, { couleur: 'blanc', taille: t, align: 'center' }); frac(c, xf2, yb, 'dx', 'dt', t);
-      } },
-      { nom: 'volume', lignes: [['1/V : on divise par le volume V du mélange (en L) : vitesse « par litre »', 'jaune']], plus: () => {
-        c.fleche(xf1 + wf1 / 2, yb + 52, 250, 214, { couleur: 'jaune', largeur: 1.8, tete: 8 });
-        c.texte('1/V : par litre de mélange', 330, 240, { couleur: 'jaune', taille: 19, align: 'right' });
-        c.texte('(V : volume du mélange, en L)', 330, 266, { couleur: 'faible', taille: 17, align: 'right' });
-      } },
-      { nom: 'derivee', lignes: [['dx/dt : la dérivée de x par rapport au temps, lue comme une pente', 'vert']], plus: () => {
-        c.fleche(xf2 + wf2 / 2, yb + 52, 520, 214, { couleur: 'vert', largeur: 1.8, tete: 8 });
-        c.texte('dx/dt : la pente de la tangente', 400, 240, { couleur: 'vert', taille: 19 });
-        c.texte('à la courbe x(t) à la date t', 400, 266, { couleur: 'vert', taille: 19 });
-      } },
-      { nom: 'unite', lignes: [['x en mol, V en L, t en min : v en mol·L⁻¹·min⁻¹', 'blanc']], plus: () => {
-        c.rect(150, 290, 460, 40, { couleur: 'jaune', largeur: 1.8, arrondi: 8 });
-        c.texte('unité : mol·L⁻¹·min⁻¹ (ou mmol·L⁻¹·min⁻¹)', 380, 318, { couleur: 'jaune', taille: 20, align: 'center' });
-      } },
-    ], [362, 386, 410]);
-  } else if (v === 'tangente') {
-    const t = tTan(), xt = xA(t), s = pA(t), [lo, hi] = bornesTan(t, t - 6, t + 14);
-    const tA = t, tB = t + 8, yLabA = Math.min(Y(xt) + 18, G.y0 - 6);
-    c.direct(() => {
-      if (M.commence('courbe')) trace(c, xA, M.p('courbe'), 'bleu');
-      if (M.commence('tangente')) { const k = DRAG != null ? 1 : M.p('tangente'); tangente(c, t, xt, s, lo, lo + (hi - lo) * k); }
-      if (M.commence('point') || DRAG != null) { c.point(X(t), Y(xt), 5, 'jaune'); poignee(c.ctx, X(t), G.y0); }
-      if (M.commence('deux_points')) {
-        c.point(X(tB), Y(2), 5, 'vert');
-        c.texte(`A (${dmin(tA)} ; ${lu(tA)})`, X(t) + 26, yLabA, { couleur: 'vert', taille: 16 });
-        c.texte(`B (${dmin(tB)} ; 2,0)`, X(tB) - 8, Y(2) - 12, { couleur: 'vert', taille: 16, align: 'right' });
-      }
-      if (M.commence('pente')) {
-        c.texte(`= (2,0 − ${lu(tA)}) / (${dmin(tB)} − ${dmin(tA)})`, PX, 150, { couleur: 'blanc', ...P });
-        c.texte(`${t === 0 ? '=' : '≈'} ${fp(s)} mmol/min`, PX, 186, { couleur: 'jaune', taille: 24, max: 248 });
-      }
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'courbe', lignes: [['exemple A : la courbe x(t) ; la poignée jaune choisit la date t', 'blanc']], plus: () => axes(c) },
-      { nom: 'point', lignes: [[`le point de la courbe à t = ${dmin(PAR.tangente)} min : x = ${lu(PAR.tangente)} mmol`, 'jaune']] },
-      { nom: 'tangente', lignes: [['la tangente (verte) touche la courbe en ce point et a la même direction', 'vert']] },
-      { nom: 'deux_points', lignes: [[`deux points de la tangente, bien écartés : A (${dmin(PAR.tangente)} ; ${lu(PAR.tangente)}) et B (${dmin(PAR.tangente + 8)} ; 2,0)`, 'vert']] },
-      { nom: 'pente', lignes: [[`pente = Δx/Δt = (x_B − x_A)/(t_B − t_A) ${PAR.tangente === 0 ? '=' : '≈'} ${fp(pA(PAR.tangente))} mmol/min`, 'jaune']], plus: () => {
-        c.texte('pente de la tangente :', PX, 84, { couleur: 'blanc', ...P });
-        c.texte('pente = Δx/Δt', PX, 116, { couleur: 'blanc', taille: 19 });
-      } },
-    ], ZY);
-  } else if (v === 'calcul') {
-    const L = 30, F = 170, K = LARGE.actif ? 1.2 : 1, T = 23 * K;   // tableau large : la figure est bornée par la hauteur, l’écriture grossit (place libre en largeur)
-    /* Compter en allumant (19 novembre 2026, règle 16) : les lignes du barème s’allument une à une (« 1) … 4) » écrits
-     * devant), restent allumées doucement ; le total « 4 lignes » s’écrit avec le résultat. */
-    const enC = etapeEnCours(M);
-    [['relation', 62, 32], ['pente', 114, 54], ['application', 188, 32], ['resultat', 232, 50]].forEach(([nom, y, h]) => {
-      if (!M.commence(nom)) return; const fort = enC === nom && !M.S.fait;
-      c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.fillStyle = fort ? 'rgba(250,204,21,.16)' : 'rgba(250,204,21,.06)'; ctx.strokeStyle = fort ? 'rgba(250,204,21,.9)' : 'rgba(250,204,21,.3)';
-        ctx.lineWidth = fort ? 2.2 : 1; ctx.beginPath(); ctx.roundRect(L - 8, y + h - h * K, 640 * K, h * K, 7); ctx.fill(); ctx.stroke(); ctx.restore(); });
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'relation', lignes: [], plus: () => {
-        c.texte('1) relation', L, 84, { couleur: 'faible', taille: 18 * K });
-        c.texte('v(t) = (1/V)·dx/dt', F, 84, { couleur: 'blanc', taille: T });
-      } },
-      { nom: 'pente', lignes: [], plus: () => {
-        c.texte('2) pente', L, 136, { couleur: 'faible', taille: 18 * K });
-        c.texte('(dx/dt)₀ = 0,25 mmol/min', F, 136, { couleur: 'vert', taille: T });
-        c.texte('pente de la tangente à t = 0 : (2,0 − 0)/(8 − 0)', F, 160, { couleur: 'vert', taille: 17 * K });
-      } },
-      { nom: 'application', lignes: [], plus: () => {
-        c.texte('3) application', L, 210, { couleur: 'faible', taille: 18 * K });
-        c.texte('v(0) = (1/V)·(dx/dt)₀ = (1/0,100) × 0,25', F, 210, { couleur: 'blanc', taille: T });
-      } },
-      { nom: 'resultat', lignes: [], plus: () => {
-        c.texte('4) résultat', L, 264, { couleur: 'faible', taille: 18 * K });
-        c.rect(F - 10, 278 - 42 * K, 360 * K, 42 * K, { couleur: 'jaune', largeur: 2, arrondi: 8 });
-        c.texte(`v(0) = 2,5 ${UV}`, F, 265, { couleur: 'jaune', taille: 25 * K });
-        c.texte('4 lignes', F + 360 * K + 120, 265, { couleur: 'jaune', taille: 18 * K, align: 'right' });
-      } },
-      { nom: 'piege', lignes: [], plus: () => {
-        attention(c, L, 324, { h: 20 * K });
-        c.texte('V en litres : V = 100 mL = 0,100 L', F, 322, { couleur: 'orange', taille: 21 * K });
-        c.texte('(avec « 100 », on trouverait 0,0025 : faux)', F, 348, { couleur: 'orange', taille: 17 * K });
-      } },
-    ], ZY);
-  } else if (v === 'diminue') {
-    const DATES = [0, 8, 20], noms = ['tangente_0', 'tangente_8', 'tangente_20'];
-    c.direct(() => {
-      if (M.commence('courbe')) trace(c, xA, M.p('courbe'), 'bleu');
-      DATES.forEach((t, i) => {
-        if (!M.commence(noms[i])) return;
-        const [lo, hi] = bornesTan(t, t - 4, t + 8), k = M.p(noms[i]);
-        tangente(c, t, xA(t), pA(t), lo, lo + (hi - lo) * k);
-        c.point(X(t), Y(xA(t)), 4.5, 'jaune');
-        if (k >= 1) c.texte(`v(${t})`, X(t + 8), Y(2) - 10, { couleur: 'vert', taille: 16, align: 'center' });
-      });
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'courbe', lignes: [['exemple A : on trace la tangente à t = 0, 8 et 20 min', 'blanc']], plus: () => {
-        axes(c); c.texte(`v en ${UV} :`, PX, 84, { couleur: 'blanc', ...P }); } },
-      { nom: 'tangente_0', lignes: [[`à t = 0 : pente 0,25 mmol/min, v(0) = 2,5 ${UV}`, 'vert']], plus: () => c.texte('v(0) = 2,5', PX + 10, 118, { couleur: 'vert', taille: 21 }) },
-      { nom: 'tangente_8', lignes: [[`à t = 8 min : tangente moins raide, v(8) ≈ 0,92 ${UV}`, 'vert']], plus: () => c.texte('v(8 min) ≈ 0,92', PX + 10, 148, { couleur: 'vert', taille: 21 }) },
-      { nom: 'tangente_20', lignes: [[`à t = 20 min : presque horizontale, v(20) ≈ 0,21 ${UV}`, 'vert']], plus: () => c.texte('v(20 min) ≈ 0,21', PX + 10, 178, { couleur: 'vert', taille: 21 }) },
-      { nom: 'conclusion', lignes: [['les tangentes sont de plus en plus plates : la vitesse diminue au cours du temps', 'jaune']], plus: () => {
-        c.rect(PX - 6, 204, 252, 58, { couleur: 'jaune', largeur: 2, arrondi: 8 });
-        c.texte('la vitesse diminue', PX + 4, 228, { couleur: 'jaune', taille: 19 });
-        c.texte('au cours du temps', PX + 4, 252, { couleur: 'jaune', taille: 19 });
-      } },
-    ], ZY);
-  } else if (v === 'concentration') {
-    c.direct(() => {
-      if (M.commence('courbe_reactif')) trace(c, cH, M.p('courbe_reactif'), 'bleu');
-      if (M.commence('debut')) c.point(X(0), Y(20), 5, 'jaune');
-      if (M.commence('plus_tard')) c.point(X(16), Y(cH(16)), 5, 'jaune');
-      if (M.commence('loupe')) loupes(c, M);
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'courbe_reactif', lignes: [['[H₂O₂] = n(H₂O₂)/V = (2,0 − x)/V : elle baisse de 20 mmol/L à 0', 'blanc']], plus: () => axes(c) },
-      { nom: 'debut', lignes: [['au début : [H₂O₂] = 20 mmol/L, beaucoup de réactif', 'jaune']], plus: () =>
-        c.texte('au début : 20 mmol/L', G.x0 + 14, Y(20) - 9, { couleur: 'jaune', taille: 16 }) },
-      { nom: 'plus_tard', lignes: [['à t = 16 min : [H₂O₂] ≈ 2,7 mmol/L, il en reste peu', 'jaune']], plus: () => {
-        c.texte('à 16 min : 2,7 mmol/L', X(16), Y(8), { couleur: 'jaune', taille: 16, align: 'center' });
-        c.ligne(X(16), Y(8) + 6, X(16), Y(cH(16)) - 8, { couleur: 'jaune', largeur: 1.4, pointille: [3, 4] });
-      } },
-      { nom: 'loupe', lignes: [['à la loupe : de moins en moins d’entités de réactif ; elles se rencontrent moins souvent', 'blanc']], plus: () => {
-        c.cercle(LP[0].x, LP[0].y, LP.r, { couleur: 'blanc', largeur: 2 }); c.cercle(LP[1].x, LP[1].y, LP.r, { couleur: 'blanc', largeur: 2 });
-        c.texte('au début', LP[0].x, LP[0].y - LP.r - 8, { couleur: 'blanc', taille: 16, align: 'center' });
-        c.texte('à t = 16 min', LP[1].x, LP[1].y - LP.r - 8, { couleur: 'blanc', taille: 16, align: 'center' });
-        c.texte('H₂O₂', PX + 34, 200, { couleur: 'rouge', taille: 16 }); c.texte('I⁻', PX + 148, 200, { couleur: 'violet', taille: 16 });
-        c.texte('moins d’entités de réactif :', PX, 228, { couleur: 'blanc', ...P });
-        c.texte('elles se rencontrent moins souvent', PX, 250, { couleur: 'blanc', ...P });
-      } },
-      { nom: 'conclusion', lignes: [['les réactifs s’épuisent : la vitesse de réaction diminue', 'jaune']], plus: () => {
-        c.texte('les réactifs s’épuisent', PX, 274, { couleur: 'jaune', taille: 18 });
-        eqn(c, PX + 40, 296, '', 'v diminue', { couleur: 'jaune', taille: 18 });
-      } },
-    ], ZY);
-  } else if (v === 'fin') {
-    c.direct(() => {
-      if (M.commence('courbe')) trace(c, xA, M.p('courbe'), 'bleu');
-      if (M.commence('tangente_horizontale')) { const k = M.p('tangente_horizontale'); tangente(c, 40, xA(40), pA(40), 40 - 12 * k, 40 + 1.2 * k); c.point(X(40), Y(xA(40)), 4.5, 'jaune'); }
-      if (M.commence('maximale_debut')) { const k = M.p('maximale_debut'); tangente(c, 0, 0, pA(0), 0, 8 * k); }
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'courbe', lignes: [['exemple A : la courbe x(t) jusqu’à 40 min', 'blanc']], plus: () => axes(c) },
-      { nom: 'palier', lignes: [['à la fin, la courbe atteint son palier : x_f = 2,0 mmol', 'jaune']], plus: () => {
-        c.ligne(G.x0, Y(2), X(26), Y(2), { couleur: 'jaune', largeur: 1.8, pointille: [6, 6] });
-        c.texte('palier : x_f = 2,0 mmol', G.x0 + 8, Y(2) - 10, { couleur: 'jaune', taille: 16 });
-      } },
-      { nom: 'tangente_horizontale', lignes: [['à t = 40 min, la tangente est horizontale : sa pente est nulle', 'vert']], plus: () =>
-        c.texte('tangente horizontale', X(40) + 12, Y(2) - 10, { couleur: 'vert', taille: 16, align: 'right' }) },
-      { nom: 'vitesse_nulle', lignes: [['pente nulle, donc v = 0 : la transformation est finie', 'vert']], plus: () => {
-        eqn(c, PX, 90, 'pente nulle', 'v = 0', { couleur: 'vert', taille: 19 });
-        c.texte('la transformation est finie', PX, 116, { couleur: 'vert', taille: 18, max: 248 });
-      } },
-      { nom: 'maximale_debut', lignes: [['la tangente la plus raide est à t = 0 : v est maximale au début', 'jaune']], plus: () => {
-        c.rect(PX - 6, 144, 252, 60, { couleur: 'jaune', largeur: 2, arrondi: 8 });
-        c.texte('v est maximale à t = 0', PX + 4, 168, { couleur: 'jaune', taille: 19 });
-        c.texte(`v(0) = 2,5 ${UV}`, PX + 4, 194, { couleur: 'jaune', taille: 17, max: 238 });
-      } },
-    ], ZY);
-  } else {
-    c.direct(() => {
-      if (M.commence('courbe_20')) trace(c, xA, M.p('courbe_20'), 'bleu');
-      if (M.commence('courbe_40')) trace(c, x40, M.p('courbe_40'), 'rouge');
-      if (M.commence('tangentes')) { const k = M.p('tangentes'); tangente(c, 0, 0, .25, 0, 8 * k); tangente(c, 0, 0, .75, 0, 8 / 3 * k);
-        if (k >= 1) { c.texte('0,25', X(8), Y(2) - 10, { couleur: 'vert', taille: 16, align: 'center' }); c.texte('0,75', X(8 / 3), Y(2) - 10, { couleur: 'vert', taille: 16, align: 'center' }); } }
-    });
-    vues = zoneEcriture(c, M, [
-      { nom: 'axes', lignes: [['même mélange (exemple A), à 20 °C et à 40 °C', 'blanc']], plus: () => axes(c) },
-      { nom: 'courbe_20', lignes: [['à 20 °C : la courbe de l’exemple A', 'bleu']], plus: () => c.texte('20 °C', X(18.4) + 7, Y(1.8) + 14, { couleur: 'bleu', taille: 16 }) },
-      { nom: 'courbe_40', lignes: [['à 40 °C : la courbe monte bien plus vite', 'rouge']], plus: () => c.texte('40 °C', X(11), Y(1.74), { couleur: 'rouge', taille: 16 }) },
-      { nom: 'tangentes', lignes: [['tangentes à l’origine : pentes 0,25 mmol/min (20 °C) et 0,75 mmol/min (40 °C)', 'vert']], plus: () => {
-        c.texte('tangentes à l’origine :', PX, 84, { couleur: 'vert', ...P });
-        c.texte('20 °C : pente 0,25 mmol/min', PX, 108, { couleur: 'bleu', ...P });
-        c.texte('40 °C : pente 0,75 mmol/min', PX, 132, { couleur: 'rouge', ...P });
-      } },
-      { nom: 'comparer', lignes: [[`à 40 °C, v(0) = 7,5 ${UV} : trois fois plus qu’à 20 °C (2,5)`, 'jaune']], plus: () => {
-        c.texte(`20 °C : v(0) = 2,5 ${UV}`, PX, 164, { couleur: 'bleu', ...P });
-        c.texte(`à 40 °C, v(0) = 7,5 ${UV},`, PX, 190, { couleur: 'jaune', ...P });
-        c.texte('trois fois plus', PX, 214, { couleur: 'jaune', taille: 19 });
-      } },
-      { nom: 'meme_final', lignes: [['même palier 2,0 mmol : même état final', 'jaune']], plus: () => {
-        c.ligne(G.x0, Y(2), X(40) + 6, Y(2), { couleur: 'jaune', largeur: 1.8, pointille: [6, 6] });
-        c.texte('même palier : 2,0 mmol', X(40) + 6, Y(2) - 10, { couleur: 'jaune', taille: 16, align: 'right' });
-        c.rect(PX - 6, 232, 252, 34, { couleur: 'jaune', largeur: 2, arrondi: 8 });
-        c.texte('même état final', PX + 4, 256, { couleur: 'jaune', taille: 19 });
-      } },
-    ], ZY);
+/* ── L’instant de la manip (chronomètre, teinte du bécher, point sur la courbe) selon la vue et l’étape ──────────── */
+const course = (M, nom) => (M.S.mesure ? 40 : 40 * M.p(nom));
+/** Vue pente : { t, act: {a, k} | null (triangle en cours), faits: nombre de fenêtres finies }. */
+function etatPente(M) {
+  if (DRAG != null) { const a = triA(DRAG); return { t: a + DT, act: { a, k: 1 }, faits: 3 }; }
+  if (M.S.mesure) return { t: FEN[2] + DT, act: null, faits: 3 };
+  if (!M.commence('debut_raide')) return { t: course(M, 'courbe'), act: null, faits: 0 };
+  if (M.commence('phrase')) return PAR.pente === BORNES.pente[2] ? { t: FEN[2] + DT, act: null, faits: 3 } : { t: triA(PAR.pente) + DT, act: { a: triA(PAR.pente), k: 1 }, faits: 3 };
+  for (let i = 2; i >= 0; i--) if (M.commence(NOMS_FEN[i])) {
+    const p = M.p(NOMS_FEN[i]), a = FEN[i], t0 = i ? FEN[i - 1] + DT : 0;
+    if (p < .28) return { t: lerp(t0, a, lisse(p / .28)), act: { a, k: 0 }, faits: i };
+    const k = clamp((p - .28) / .62, 0, 1);
+    return { t: a + DT * k, act: { a, k }, faits: i + (k >= 1 ? 1 : 0) };
   }
-  reperes(c, M);
-  M.vues = vues;
-  return c.fin();
 }
-let DEF = null;
-/* ── Loupes (vue concentration) : entités peintes, positions pour l’œil (mouvement brownien imité, figé à l’arrêt) ──── */
-const LP = [{ x: 563, y: 122 }, { x: 688, y: 122 }]; LP.r = 52;
-const NB = [{ h: 8, i: 10 }, { h: 1, i: 7 }];          // H₂O₂ : 2,0 mmol → 8 ; 0,27 mmol → 1 ; I⁻ : 10,0 → 10 ; 6,5 → 7
-function entite(ctx, x, y, h2o2) {
+function etatVue(M) {
+  const v = M.S.vue, C = n => M.commence(n), P = n => M.p(n);
+  if (v === 'pente') { const e = etatPente(M); return { t: e.t, x: xA(e.t) }; }
+  if (v === 'definition') { const t = M.S.mesure ? 10 : 10 * lisse(P('derivee')); return { t, x: xA(t) }; }
+  if (v === 'calcul') return { t: 0, x: 0 };
+  if (v === 'tangente') {
+    if (DRAG != null || C('point')) { const tt = tTan(), k = DRAG != null || M.S.mesure ? 1 : lisse(clamp(P('point') / .7, 0, 1)); const t = lerp(40, tt, k); return { t, x: xA(t) }; }
+    const t = course(M, 'courbe'); return { t, x: xA(t) };
+  }
+  if (v === 'diminue') {
+    const D = [[0, 'tangente_0'], [8, 'tangente_8'], [20, 'tangente_20']];
+    for (let i = 2; i >= 0; i--) if (C(D[i][1])) { const t0 = i ? D[i - 1][0] : 40, k = M.S.mesure ? 1 : lisse(clamp(P(D[i][1]) / .4, 0, 1)), t = lerp(t0, D[i][0], k); return { t, x: xA(t) }; }
+    const t = course(M, 'courbe'); return { t, x: xA(t) };
+  }
+  if (v === 'concentration') {
+    let t = course(M, 'courbe_reactif');
+    if (C('debut')) t = M.S.mesure ? 0 : lerp(40, 0, lisse(clamp(P('debut') / .6, 0, 1)));
+    if (C('plus_tard')) t = 16 * lisse(P('plus_tard'));
+    if (C('loupe')) t = M.S.mesure ? 24 : lerp(16, 0, lisse(clamp(P('loupe') / .5, 0, 1)));
+    if (C('loupe_plus_tard')) t = 24 * P('loupe_plus_tard');
+    return { t, x: xA(t) };
+  }
+  if (v === 'espece') {
+    let t = course(M, 'courbe_reactif');
+    if (C('tangente_reactif')) t = M.S.mesure ? 0 : lerp(40, 0, lisse(clamp(P('tangente_reactif') / .4, 0, 1)));
+    return { t, x: xA(t) };
+  }
+  if (v === 'fin') {
+    let t = course(M, 'courbe');
+    if (C('palier')) t = 40 + 10 * P('palier');
+    return { t, x: xA(t) };
+  }
+  const t = C('courbe_20') ? course(M, 'courbe_20') : 0; return { t, x: xA(t) };
+}
+
+/* ── Loupe sur le bécher (vue concentration) : entités peintes, mouvement pour l’œil (vrai temps), chocs efficaces ── */
+const LP = { x: 128, y: 268, r: 66 };
+const LEG = { x: 206, y: [34, 70, 106, 142] };   // légende de la loupe, entre le chronomètre et le graphe
+function entite(ctx, x, y, sorte, k = 1.5) {
   const g = (cx, cy, r, c1, c2) => { const d = ctx.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r); d.addColorStop(0, c1); d.addColorStop(1, c2); ctx.fillStyle = d; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); };
-  if (h2o2) { g(x - 3.2, y, 4.6, '#fecaca', '#dc2626'); g(x + 3.2, y, 4.6, '#fecaca', '#dc2626'); g(x - 7, y - 4, 2.4, '#ffffff', '#cbd5e1'); g(x + 7, y + 4, 2.4, '#ffffff', '#cbd5e1'); }
-  else g(x, y, 5.2, '#ede9fe', '#7c3aed');
+  if (sorte === 'h2o2') { g(x - 3.2 * k, y, 4.6 * k, '#fecaca', '#dc2626'); g(x + 3.2 * k, y, 4.6 * k, '#fecaca', '#dc2626'); g(x - 7 * k, y - 4 * k, 2.4 * k, '#ffffff', '#cbd5e1'); g(x + 7 * k, y + 4 * k, 2.4 * k, '#ffffff', '#cbd5e1'); }
+  else if (sorte === 'i') g(x, y, 5.2 * k, '#ede9fe', '#7c3aed');
+  else { g(x - 4.6 * k, y, 5.4 * k, '#e7c9a0', '#7a3f0e'); g(x + 4.6 * k, y, 5.4 * k, '#e7c9a0', '#7a3f0e'); }
 }
-function loupes(c, M) {
-  const ctx = c.ctx, a = clamp(M.p('loupe') * 2, 0, 1), tt = M.S.t;
-  LP.forEach((L, j) => {
-    ctx.save(); ctx.globalAlpha = a;
-    ctx.beginPath(); ctx.arc(L.x, L.y, LP.r - 1, 0, 7); ctx.clip();
-    const fond = ctx.createRadialGradient(L.x - 18, L.y - 22, 6, L.x, L.y, LP.r); fond.addColorStop(0, 'rgba(186,230,253,.22)'); fond.addColorStop(1, 'rgba(148,163,184,.10)');
-    ctx.fillStyle = fond; ctx.fillRect(L.x - LP.r, L.y - LP.r, 2 * LP.r, 2 * LP.r);
-    const n = NB[j]; let k = 0;
-    for (const [nb, h] of [[n.h, true], [n.i, false]]) for (let i = 0; i < nb; i++, k++) {
-      const f1 = .5 + .37 * ((k * 7 + 3) % 11) / 11, f2 = .45 + .41 * ((k * 5 + 1) % 13) / 13, p1 = k * 2.1 + j, p2 = k * 1.3 + 2 * j;
-      entite(ctx, L.x + LP.r * .66 * Math.sin(f1 * tt + p1), L.y + LP.r * .66 * Math.sin(f2 * tt + p2), h);
-    }
-    // reflet léger du verre (pour l’œil)
-    ctx.globalAlpha = a * .25; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(L.x - 22, L.y - 28, 14, 6, -.6, 0, 7); ctx.fill();
+/** Un choc efficace : étoile jaune et halo. */
+function choc(ctx, x, y, a) {
+  window.LaboReel.halo(ctx, x, y, 20, [250, 204, 21], a);
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { const an = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * 4, y + Math.sin(an) * 4); ctx.lineTo(x + Math.cos(an) * 11, y + Math.sin(an) * 11); ctx.lineTo(x - Math.cos(an) * 11, y - Math.sin(an) * 11); ctx.stroke(); }
+  ctx.restore();
+}
+const tReel = () => performance.now() / 1000;
+const NH0 = 8, NI0 = 10;                       // entités dessinées au début : 8 H₂O₂, 10 I⁻ (pour l’œil, proportionnelles aux quantités)
+/** Le contenu de la loupe à la date t (min) de la réaction : nH = 8·[H₂O₂]/20, nI = 10 − 2·x, nI₂ = 8 − nH. */
+function contenuLoupe(t) { const nH = Math.round(NH0 * cH(t) / 20); return { nH, nI: Math.round(NI0 - 2 * xA(t)), nP: NH0 - nH }; }
+function loupe(ctx, t, a) {
+  if (a <= 0) return;
+  const { x: cx, y: cy, r } = LP, n = contenuLoupe(t), tt = tReel(), pos = [];
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip();
+  const tl = teinte(xA(t) / 2), fond = ctx.createRadialGradient(cx - 20, cy - 24, 6, cx, cy, r);
+  fond.addColorStop(0, `rgba(${tl[0] | 0},${tl[1] | 0},${tl[2] | 0},.18)`); fond.addColorStop(1, `rgba(${tl[0] | 0},${tl[1] | 0},${tl[2] | 0},.42)`);
+  ctx.fillStyle = 'rgba(12,24,32,.55)'; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); ctx.fillStyle = fond; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  let k = 0;
+  for (const [nb, sorte] of [[n.nH, 'h2o2'], [n.nI, 'i'], [n.nP, 'i2']]) for (let i = 0; i < nb; i++, k++) {
+    const id = sorte === 'h2o2' ? i : sorte === 'i' ? 20 + i : 40 + i;
+    const f1 = .5 + .37 * ((id * 7 + 3) % 11) / 11, f2 = .45 + .41 * ((id * 5 + 1) % 13) / 13, p1 = id * 2.1, p2 = id * 1.3 + 1;
+    const x = cx + r * .7 * Math.sin(f1 * tt * .9 + p1), y = cy + r * .7 * Math.sin(f2 * tt * .9 + p2);
+    pos.push([x, y, sorte]); entite(ctx, x, y, sorte, 1.35);
+  }
+  // un choc efficace : une H₂O₂ qui rencontre un I⁻ (plus il y a d’H₂O₂, plus c’est fréquent)
+  for (const [x1, y1, s1] of pos) if (s1 === 'h2o2') for (const [x2, y2, s2] of pos) if (s2 === 'i') {
+    const d = Math.hypot(x2 - x1, y2 - y1); if (d < 17) choc(ctx, (x1 + x2) / 2, (y1 + y2) / 2, 1 - d / 17);
+  }
+  ctx.restore();
+  // la monture chromée et le manche (vers le haut à droite, hors du graphe)
+  ctx.save(); ctx.globalAlpha = a;
+  const an = -0.75, c0 = Math.cos(an), s0 = Math.sin(an), x0 = cx + (r + 4) * c0, y0 = cy + (r + 4) * s0;
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#9aa4ae'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 10 * c0, y0 + 10 * s0); ctx.stroke();
+  ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(x0 + 12 * c0, y0 + 12 * s0); ctx.lineTo(x0 + 40 * c0, y0 + 40 * s0); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, r * .8, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+  const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#eef2f5'); g.addColorStop(.35, '#8d979f'); g.addColorStop(.6, '#d5dbe0'); g.addColorStop(1, '#59626a');
+  ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, r + 1, 0, 7); ctx.stroke();
+  ctx.restore();
+}
+/** Légende de la loupe (peinte) : les entités et le choc efficace. */
+function legendeLoupe(c, a) {
+  c.direct(() => {
+    const ctx = c.ctx; ctx.save(); ctx.globalAlpha = a;
+    entite(ctx, LEG.x, LEG.y[0] - 6, 'h2o2', 1.2); entite(ctx, LEG.x, LEG.y[1] - 6, 'i', 1.3); entite(ctx, LEG.x, LEG.y[2] - 6, 'i2', 1.1); choc(ctx, LEG.x, LEG.y[3] - 6, 1);
     ctx.restore();
   });
-  ctx.save(); ctx.globalAlpha = a; entite(ctx, PX + 22, 195, true); entite(ctx, PX + 138, 195, false); ctx.restore();
+  if (a >= 1) {
+    c.texte('H₂O₂', LEG.x + 20, LEG.y[0], { couleur: 'rouge', taille: 17 });
+    c.texte('I⁻', LEG.x + 20, LEG.y[1], { couleur: 'violet', taille: 17 });
+    c.texte('I₂', LEG.x + 20, LEG.y[2], { couleur: 'orange', taille: 17 });
+    c.texte('choc', LEG.x + 20, LEG.y[3], { couleur: 'jaune', taille: 17 });
+  }
+}
+
+/* ── Dessin ──────────────────────────────────────────────────────────── */
+let DEF = null;
+function dessiner(c, M) {
+  MO = M; M.scene.cadre(67); agrandir(c, M.scene, M);
+  ECH = M.S.mesure ? 1 : (c.echelle || 1);
+  const v = M.S.vue, C = n => M.commence(n), P = n => M.p(n);
+  GC = v === 'concentration' ? GK : v === 'espece' ? GE : GA;
+  Object.assign(G, ['concentration', 'espece'].includes(v) ? { x0: 392, w: 330 } : { x0: 352, w: 368 });
+  const e = etatVue(M);
+  const avecGraphe = !['definition', 'calcul'].includes(v), premier = ETAPES[v][0].nom;
+  if (avecGraphe && C(premier)) c.direct(() => quadrillage(c, lisse(clamp(P(premier) * 4, 0, 1))));
+  if (v === 'pente') {
+    const ep = etatPente(M);
+    banc(c, e);
+    c.direct(() => {
+      if (C('courbe')) trace(c, xA, M.S.mesure || C('debut_raide') ? 40 : e.t, 'bleu');
+      FEN.forEach((a, i) => { if (i < ep.faits && !(ep.act && ep.act.a === a)) triangle(c, a, 1, .55); });
+      if (ep.act) triangle(c, ep.act.a, ep.act.k, 1);
+      if (C('courbe')) maintenant(c, e.t, xA(Math.min(e.t, 40)));
+      if (C('phrase') || DRAG != null) { const pos = DRAG ?? PAR.pente; poignee(c.ctx, X(triA(pos)), G.y0); }
+    });
+    ec(c, M, 'courbe', () => axes(c));
+    ec(c, M, 'debut_raide', () => { c.texte('Δt', (X(2) + X(6)) / 2, Y(xA(2)) + 22, { couleur: 'vert', taille: 17, align: 'center' }); c.texte(`Δx = ${deux(dxTri(2))} mmol`, X(6) + 9, 272, { couleur: 'vert', taille: 18 }); });
+    ec(c, M, 'milieu', () => c.texte(deux(dxTri(16)), X(18), Y(xA(16)) - 20, { couleur: 'vert', taille: 18, align: 'center' }));
+    ec(c, M, 'fin_plate', () => c.texte(deux(dxTri(34)), X(36), Y(xA(34)) - 22, { couleur: 'vert', taille: 18, align: 'center' }));
+    ec(c, M, 'phrase', () => { c.texte('rapide au début,', TX, 300, { couleur: 'vert', taille: 22 }); c.texte('lente à la fin', TX, 336, { couleur: 'vert', taille: 22 }); });
+    if (ep.act && (DRAG != null || C('phrase')) && ep.act.a !== FEN[0]) c.direct(() => c.texte(`Δx ≈ ${deux(dxTri(ep.act.a))}`, X(ep.act.a + DT) + 8, Y(xA(ep.act.a + DT)) + 26, { couleur: 'jaune', taille: 17 }));
+  } else if (v === 'definition') {
+    banc(c, e);
+    const t = 44, yb = 112, w1 = larg(c, 'v(t) = ', t), wf1 = Math.max(larg(c, '1', t), larg(c, 'V', t)) + 10, wp = larg(c, ' · ', t), wf2 = Math.max(larg(c, 'dx', t), larg(c, 'dt', t)) + 10;
+    const x0 = 520 - (w1 + wf1 + wp + wf2) / 2, xf1 = x0 + w1, xf2 = xf1 + wf1 + wp;
+    DEF = { x0, xf1, wf1, xf2, wf2, yb, t };
+    const g2 = { x0: 500, y0: 336, w: 225, h: 96 }, X2 = tt => g2.x0 + tt / 30 * g2.w, Y2 = n => g2.y0 - n / 2.3 * g2.h;
+    DEF.g2 = g2;
+    ec(c, M, 'formule', () => {
+      c.texte('v(t) =', x0, yb + t * .3, { couleur: 'jaune', taille: t });
+      frac(c, xf1, yb, '1', 'V', t, 'jaune'); c.texte('·', xf1 + wf1 + wp / 2, yb + t * .3, { couleur: 'jaune', taille: t, align: 'center' }); frac(c, xf2, yb, 'dx', 'dt', t, 'jaune');
+    });
+    if (C('volume')) c.direct(() => { const k = lisse(P('volume')); const yS = B.y + B.h - 3 - .8 * (B.h - 16); c.ctx.save(); c.ctx.globalAlpha = .9 * k; window.LaboReel.halo(c.ctx, B.x + B.w / 2, (yS + B.y + B.h) / 2, 90, [250, 204, 21], .5 * k); c.ctx.restore(); });
+    ec(c, M, 'volume', () => {
+      const yS = B.y + B.h - 3 - .8 * (B.h - 16);
+      c.texte('par litre', xf1 + wf1 / 2, yb + 78, { couleur: 'jaune', taille: 21, align: 'center' });
+      c.fleche(xf1 + wf1 / 2 - 30, yb + 90, B.x + B.w + 22, yS + 6, { couleur: 'jaune', largeur: 2, tete: 10 });
+      c.ligne(B.x + B.w + 12, yS, B.x + B.w + 12, B.y + B.h - 3, { couleur: 'jaune', largeur: 2.2 });
+      c.texte('V', B.x + B.w + 20, (yS + B.y + B.h) / 2 + 10, { couleur: 'jaune', taille: 26 });
+    });
+    if (C('derivee')) c.direct(() => {
+      trace2(c, g2, X2, Y2);
+      const tt = Math.min(e.t, 28), s = pA(tt), xt = xA(tt), lo = Math.max(0, tt - 5), hi = Math.min(30, tt + 7);
+      const yl = u => Y2(Math.min(2.25, xt + s * (u - tt)));
+      c.ligne(X2(lo), yl(lo), X2(hi), yl(hi), { couleur: 'vert', largeur: 2.6 });
+      window.LaboReel.halo(c.ctx, X2(tt), Y2(xt), 14, [250, 204, 21], .8); c.point(X2(tt), Y2(xt), 5, 'jaune');
+    });
+    ec(c, M, 'derivee', () => {
+      c.texte('pente de la tangente', 740, yb + 112, { couleur: 'vert', taille: 21, align: 'right' });
+    });
+    ec(c, M, 'unite', () => {
+      c.rect(262, 352, 470, 46, { couleur: 'jaune', largeur: 2, arrondi: 8 });
+      c.texte('unité : mol·L⁻¹·min⁻¹', 497, 384, { couleur: 'jaune', taille: 23, align: 'center' });
+    });
+  } else if (v === 'tangente') {
+    tangenteVue(c, M, e);
+  } else if (v === 'calcul') {
+    calculVue(c, M, e);
+  } else if (v === 'diminue') {
+    banc(c, e);
+    const DATES = [0, 8, 20], noms = ['tangente_0', 'tangente_8', 'tangente_20'];
+    c.direct(() => { if (C('courbe')) trace(c, xA, C('tangente_0') || M.S.mesure ? 40 : e.t, 'bleu'); });
+    DATES.forEach((t, i) => { if (C(noms[i])) { const k = M.S.mesure ? 1 : clamp((P(noms[i]) - .35) / .65, 0, 1); tangentePosee(c, t, xA(t), pA(t), t - 4, t + 8, k, { regleFin: M.vu(noms[i]) ? 0 : 1 }); } });
+    c.direct(() => { if (C('courbe')) maintenant(c, e.t, xA(Math.min(e.t, 40))); });
+    ec(c, M, 'courbe', () => { axes(c); c.texte(`en ${UV}`, TX, 228, { couleur: 'faible', taille: 17 }); });
+    ec(c, M, 'tangente_0', () => c.texte('v(0) = 2,5', TX, 264, { couleur: 'vert', taille: 22 }));
+    ec(c, M, 'tangente_8', () => c.texte('v(8) ≈ 0,92', TX, 300, { couleur: 'vert', taille: 22 }));
+    ec(c, M, 'tangente_20', () => c.texte('v(20) ≈ 0,21', TX, 336, { couleur: 'vert', taille: 22 }));
+    ec(c, M, 'conclusion', () => { c.texte('la vitesse diminue', TX, 104, { couleur: 'vert', taille: 23 }); });
+  } else if (v === 'concentration') {
+    const aL = C('loupe') ? (M.S.mesure ? 1 : lisse(clamp(P('loupe') * 2, 0, 1))) : 0;
+    banc(c, e, { dessus: ctx => loupe(ctx, e.t, aL) });
+    c.direct(() => {
+      if (C('courbe_reactif')) trace(c, cH, C('debut') || M.S.mesure ? 40 : e.t, 'bleu');
+      if (C('loupe_plus_tard')) { const tt = e.t, s = pH2(tt), [lo, hi] = bornesTanG(tt, cH(tt), s, tt - 5, tt + 6); c.ligne(X(lo), Y(cH(tt) + s * (lo - tt)), X(hi), Y(cH(tt) + s * (hi - tt)), { couleur: 'vert', largeur: 2.6 }); }
+      if (C('courbe_reactif')) maintenant(c, e.t, cH(Math.min(e.t, 40)));
+    });
+    if (aL > 0) legendeLoupe(c, aL);
+    ec(c, M, 'courbe_reactif', () => axes(c));
+    ec(c, M, 'debut', () => { c.point(X(0), Y(20), 5, 'jaune'); c.texte('20 mmol/L', X(0) + 14, Y(20) - 12, { couleur: 'jaune', taille: 18 }); });
+    ec(c, M, 'plus_tard', () => { c.point(X(16), Y(cH(16)), 5, 'jaune'); c.texte('2,7 mmol/L', X(16) + 8, Y(cH(16)) - 16, { couleur: 'jaune', taille: 18 }); });
+    ec(c, M, 'conclusion', () => {
+      c.texte('moins de réactif,', 478, 168, { couleur: 'vert', taille: 21 });
+      c.texte('moins de chocs', 478, 204, { couleur: 'vert', taille: 21 });
+      c.texte('efficaces :', 478, 240, { couleur: 'vert', taille: 21 });
+      c.texte('v diminue', 478, 278, { couleur: 'vert', taille: 24 });
+    });
+  } else if (v === 'espece') {
+    especeVue(c, M, e);
+  } else if (v === 'fin') {
+    banc(c, e);
+    c.direct(() => { if (C('courbe')) trace(c, xA, C('palier') || M.S.mesure ? 40 : e.t, 'bleu'); });
+    if (C('tangente_horizontale')) tangentePosee(c, 40, 2, 0, 26, 41.5, M.S.mesure ? 1 : P('tangente_horizontale'), { regleFin: M.vu('tangente_horizontale') ? 0 : 1 });
+    if (C('maximale_debut')) tangentePosee(c, 0, 0, pA(0), 0, 9.6, M.S.mesure ? 1 : P('maximale_debut'), { regleFin: M.vu('maximale_debut') ? 0 : 1 });
+    c.direct(() => { if (C('courbe')) maintenant(c, e.t, xA(Math.min(e.t, 40))); });
+    ec(c, M, 'courbe', () => axes(c));
+    ec(c, M, 'palier', () => { c.ligne(G.x0, Y(2), X(40), Y(2), { couleur: 'jaune', largeur: 1.8, pointille: [6, 6] }); c.texte('palier : x_f = 2,0 mmol', X(10), Y(2) - 14, { couleur: 'jaune', taille: 19 }); });
+    ec(c, M, 'vitesse_nulle', () => { c.texte('pente nulle : v = 0', TX, 236, { couleur: 'vert', taille: 22 }); c.texte('transformation finie', TX, 272, { couleur: 'vert', taille: 20 }); });
+    ec(c, M, 'maximale_debut', () => { c.rect(TX - 8, 298, 250, 44, { couleur: 'vert', largeur: 2, arrondi: 8 }); c.texte('v maximale à t = 0', TX + 2, 328, { couleur: 'vert', taille: 22 }); });
+  } else {
+    banc(c, e, { etiquette: '20 °C' });
+    c.direct(() => {
+      if (C('courbe_20')) trace(c, xA, e.t, 'bleu');
+      if (C('courbe_40')) trace(c, x40, 40 * P('courbe_40'), 'rouge');
+      if (C('tangentes')) { const k = P('tangentes'); tangentePosee(c, 0, 0, .25, 0, 9.6, k, { sansRegle: true }); tangentePosee(c, 0, 0, .75, 0, 3.2, k, { sansRegle: true }); }
+    });
+    ec(c, M, 'axes', () => axes(c));
+    ec(c, M, 'courbe_20', () => c.texte('20 °C', X(24), Y(1.8) + 26, { couleur: 'bleu', taille: 18 }));
+    ec(c, M, 'courbe_40', () => c.texte('40 °C', X(9), Y(2) - 12, { couleur: 'rouge', taille: 18 }));
+    ec(c, M, 'tangentes', () => { c.texte('pentes : 0,25 et 0,75', TX, 236, { couleur: 'vert', taille: 19 }); c.texte('mmol/min', TX, 264, { couleur: 'faible', taille: 17 }); });
+    ec(c, M, 'comparer', () => { c.texte('v(0) = 7,5 à 40 °C :', TX, 298, { couleur: 'vert', taille: 19 }); c.texte('trois fois plus', TX, 328, { couleur: 'vert', taille: 19 }); });
+    ec(c, M, 'meme_final', () => { c.ligne(G.x0, Y(2), X(40), Y(2), { couleur: 'jaune', largeur: 1.8, pointille: [6, 6] }); c.texte('même palier : 2,0 mmol', X(14), Y(2) - 14, { couleur: 'jaune', taille: 18 }); });
+  }
+  reperes(c, M, e);
+  M.vues = [];
+  return c.fin();
+}
+/** Le petit triangle de la vue pente : base Δt = 4 min à partir de a, côté Δx monté à la part k. */
+function triangle(c, a, k, alpha) {
+  const xa = xA(a), xb = xA(a + DT), yk = Y(xa + (xb - xa) * k);
+  c.ctx.save(); c.ctx.globalAlpha = alpha;
+  c.ctx.fillStyle = 'rgba(74,222,128,.12)'; c.ctx.beginPath(); c.ctx.moveTo(X(a), Y(xa)); c.ctx.lineTo(X(a + DT), Y(xa)); c.ctx.lineTo(X(a + DT), yk); c.ctx.closePath(); c.ctx.fill();
+  c.trait([[X(a), Y(xa)], [X(a + DT), Y(xa)], [X(a + DT), yk]], { couleur: 'vert', largeur: 2.4 });
+  c.point(X(a), Y(xa), 4, 'vert');
+  c.ctx.restore();
+}
+/** Mini-graphe de la vue définition (la courbe x(t), sans graduations). */
+function trace2(c, g2, X2, Y2) {
+  c.fleche(g2.x0, g2.y0, g2.x0 + g2.w + 12, g2.y0, { largeur: 1.6 }); c.fleche(g2.x0, g2.y0, g2.x0, g2.y0 - g2.h - 8, { largeur: 1.6 });
+  c.texte('t', g2.x0 + g2.w + 12, g2.y0 + 22, { couleur: 'blanc', taille: 18, align: 'right' }); c.texte('x', g2.x0 - 10, g2.y0 - g2.h + 8, { couleur: 'blanc', taille: 18, align: 'right' });
+  c.courbe(u => [X2(u * 30), Y2(xA(u * 30))], 60, { net: true, couleur: 'bleu', largeur: 2.6 });
+}
+
+/* ── Vue tangente : la règle, le triangle Δx/Δt qui s’allume, les deux lectures qui volent dans la fraction ─────── */
+function tangenteVue(c, M, e) {
+  const C = n => M.commence(n), P = n => M.p(n), t = tTan(), xt = xA(t), s = pA(t), tB = t + 8;
+  banc(c, e);
+  c.direct(() => { if (C('courbe')) trace(c, xA, C('point') || DRAG != null || M.S.mesure ? 40 : e.t, 'bleu'); });
+  const kT = DRAG != null || M.S.mesure ? 1 : P('tangente');
+  if (C('tangente') || DRAG != null) tangentePosee(c, t, xt, s, t - 6, t + 14, kT, { regleFin: M.vu('tangente') || DRAG != null ? 0 : 1 });
+  // le triangle Δt (horizontal, de A à t_B) puis Δx (vertical, jusqu’à B), allumé à « formule_pente »
+  const allume = C('formule_pente') ? (M.S.mesure ? 1 : lisse(clamp(P('formule_pente') * 1.5, 0, 1))) : 0;
+  if (C('deux_points') || DRAG != null) c.direct(() => {
+    const ctx = c.ctx;
+    if (allume > 0) { ctx.save(); ctx.fillStyle = `rgba(250,204,21,${(.2 * allume).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(X(t), Y(xt)); ctx.lineTo(X(tB), Y(xt)); ctx.lineTo(X(tB), Y(2)); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    c.ligne(X(t), Y(xt), X(tB), Y(xt), { couleur: allume > 0 ? 'jaune' : 'vert', largeur: 2.2, pointille: [6, 4] });
+    c.ligne(X(tB), Y(xt), X(tB), Y(2), { couleur: allume > 0 ? 'jaune' : 'vert', largeur: 2.2, pointille: [6, 4] });
+    c.point(X(t), Y(xt), 5.5, 'vert'); c.point(X(tB), Y(2), 5.5, 'vert');
+  });
+  c.direct(() => { if (C('courbe')) maintenant(c, Math.min(e.t, 40), xA(Math.min(e.t, 40))); if (C('point') || DRAG != null) poignee(c.ctx, X(t), G.y0); });
+  ec(c, M, 'courbe', () => axes(c));
+  const labA = t === 0 ? [G.x0 - 14, G.y0 + 46] : [X(t) + 12, Y(xt) + 24];
+  if (C('deux_points') || DRAG != null) {
+    (DRAG != null ? (f => c.direct(f)) : f => ec(c, M, 'deux_points', f))(() => {
+      c.texte(`A (${dmin(t)} ; ${lu(t)})`, labA[0], labA[1], { couleur: 'vert', taille: 18 });
+      c.texte(`B (${dmin(tB)} min ; 2,0 mmol)`, X(tB) + 14, Y(2) - 16, { couleur: 'vert', taille: 18 });
+    });
+  }
+  ec(c, M, 'formule_pente', () => {
+    c.texte('Δt', (X(t) + X(tB)) / 2, Y(xt) - 10, { couleur: 'jaune', taille: 19, align: 'center' });
+    c.texte('Δx', X(tB) + 8, (Y(xt) + Y(2)) / 2 + 40, { couleur: 'jaune', taille: 19 });
+    c.texte('pente = ⟦Δx|Δt⟧', TX, 226, { couleur: 'blanc', taille: 22 });
+  });
+  // les deux lectures volent du triangle vers la fraction
+  const wP = larg(c, '= ', 22), xFr = TX + wP + 24;
+  if (C('lectures') && !M.vu('lectures') && !M.S.mesure) {
+    const p = P('lectures');
+    vole(c, [X(tB) + 4, (Y(xt) + Y(2)) / 2], [xFr + 14, 270], clamp(p / .55, 0, 1), `${deux(2)} − ${lu(t)}`);
+    vole(c, [(X(t) + X(tB)) / 2, Y(xt) - 14], [xFr + 14, 298], clamp((p - .4) / .55, 0, 1), `${dmin(tB)} − ${dmin(t)}`);
+  }
+  ec(c, M, 'lectures', () => c.texte(`= ⟦2,0 − ${lu(t)}|${dmin(tB)} − ${dmin(t)}⟧`, TX, 284, { couleur: 'blanc', taille: 22 }));
+  ec(c, M, 'pente', () => { c.rect(TX - 8, 304, 252, 40, { couleur: 'vert', largeur: 2, arrondi: 8 }); c.texte(`${t === 0 ? '=' : '≈'} ${fp(s)} mmol/min`, TX + 2, 332, { couleur: 'vert', taille: 22 }); });
+}
+
+/* ── Vue calcul : les lignes du barème ; V lu sur l’étiquette du bécher vole dans le calcul ────────────────────────── */
+const CL = { n: 262, x: 300, y: [62, 124, 178, 240, 304, 362, 394], T: 24 };
+function calculVue(c, M, e) {
+  const C = n => M.commence(n), P = n => M.p(n), enC = etapeEnCours(M), T = CL.T;
+  banc(c, e, { etiquette: 'V = 100 mL' });
+  // compter en allumant (règle 16) : la ligne en cours s’allume, les autres restent doucement allumées
+  [['relation', 0, 50], ['pente', 1, 34], ['conversion', 2, 34], ['application', 3, 52], ['resultat', 4, 40]].forEach(([nom, i, h]) => {
+    if (!C(nom)) return; const fort = enC === nom && !M.S.fait;
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.fillStyle = fort ? 'rgba(250,204,21,.13)' : 'rgba(250,204,21,.05)'; ctx.strokeStyle = fort ? 'rgba(250,204,21,.85)' : 'rgba(250,204,21,.25)';
+      ctx.lineWidth = fort ? 2 : 1; ctx.beginPath(); ctx.roundRect(CL.n - 10, CL.y[i] - h + 10, 488, h + 2, 7); ctx.fill(); ctx.stroke(); ctx.restore(); });
+  });
+  ec(c, M, 'relation', () => { c.texte('1)', CL.n, CL.y[0], { couleur: 'faible', taille: 19 }); c.texte('v(t) = ⟦1|V⟧ · ⟦dx|dt⟧', CL.x, CL.y[0], { couleur: 'blanc', taille: T }); });
+  ec(c, M, 'pente', () => { c.texte('2)', CL.n, CL.y[1], { couleur: 'faible', taille: 19 }); c.texte('pente à t = 0 : 0,25 mmol/min', CL.x, CL.y[1], { couleur: 'blanc', taille: T - 2 }); });
+  const eti = [B.x + B.w / 2, B.y + B.h * .8];
+  if (C('conversion') && !M.vu('conversion') && !M.S.mesure) vole(c, eti, [CL.x + 60, CL.y[2] - 8], clamp(P('conversion') / .75, 0, 1), '100 mL');
+  ec(c, M, 'conversion', () => { c.texte('3)', CL.n, CL.y[2], { couleur: 'faible', taille: 19 }); c.texte('V = 100 mL = 0,100 L', CL.x, CL.y[2], { couleur: 'blanc', taille: T - 2 }); });
+  if (C('application') && !M.vu('application') && !M.S.mesure) {
+    const p = P('application');
+    vole(c, [CL.x + 190, CL.y[2] - 8], [CL.x + 100, CL.y[3] + 6], clamp(p / .5, 0, 1), '0,100');
+    vole(c, [CL.x + 150, CL.y[1] - 8], [CL.x + 190, CL.y[3] - 8], clamp((p - .35) / .5, 0, 1), '0,25');
+  }
+  ec(c, M, 'application', () => c.texte('v(0) = ⟦1|0,100⟧ × 0,25', CL.x, CL.y[3], { couleur: 'blanc', taille: T }));
+  ec(c, M, 'resultat', () => { c.texte('4)', CL.n, CL.y[4], { couleur: 'faible', taille: 19 }); c.rect(CL.x - 8, CL.y[4] - 30, 330, 42, { couleur: 'vert', largeur: 2, arrondi: 8 }); c.texte(`v(0) = 2,5 ${UV}`, CL.x, CL.y[4], { couleur: 'vert', taille: T + 1 }); });
+  ec(c, M, 'piege', () => {
+    c.cercle(eti[0], eti[1], 62, { couleur: 'rose', largeur: 2 });
+    c.texte('⚠ V en litres, pas en mL', CL.n, CL.y[5], { couleur: 'rose', taille: 22 });
+    c.texte('avec 100 : 0,0025, faux', CL.n, CL.y[6], { couleur: 'rose', taille: 19 });
+  });
+}
+
+/* ── Vue espece : la vitesse à partir de [H₂O₂] (réactif, avec le signe −) ou de [I₂] (produit) ────────────────────── */
+const TE = 518;
+function especeVue(c, M, e) {
+  const C = n => M.commence(n), P = n => M.p(n);
+  banc(c, e);
+  c.direct(() => {
+    if (C('courbe_reactif')) trace(c, cH, C('produit') || M.S.mesure ? 40 : e.t, 'bleu');
+    if (C('produit')) trace(c, cI2, M.S.mesure ? 40 : 40 * P('produit'), 'orange');
+    if (C('courbe_reactif')) maintenant(c, Math.min(e.t, 40), cH(Math.min(e.t, 40)));
+  });
+  if (C('tangente_reactif')) tangentePosee(c, 0, 20, -2.5, 0, 8.4, M.S.mesure ? 1 : clamp((P('tangente_reactif') - .3) / .7, 0, 1), { regleFin: M.vu('tangente_reactif') ? 0 : 1, cote: -1 });
+  ec(c, M, 'courbe_reactif', () => { axes(c); c.texte('[H₂O₂]', X(1.6) + 10, Y(cH(1.6)) - 22, { couleur: 'bleu', taille: 19 }); });
+  ec(c, M, 'produit', () => c.texte('[I₂]', X(30), Y(cI2(30)) - 14, { couleur: 'orange', taille: 19, align: 'center' }));
+  ec(c, M, 'tangente_reactif', () => { c.point(X(0), Y(20), 5, 'vert'); c.point(X(8), Y(0), 5, 'vert'); c.texte('(0 ; 20)', X(0) + 12, Y(20) - 12, { couleur: 'vert', taille: 18 }); c.texte('(8 ; 0)', X(8) + 8, Y(0) - 12, { couleur: 'vert', taille: 18 }); });
+  if (C('pente_reactif') && !M.vu('pente_reactif') && !M.S.mesure) {
+    const p = P('pente_reactif'), xf = TE + larg(c, 'pente = ', 22) + 30;
+    vole(c, [X(0) + 34, Y(20) - 18], [xf, 192], clamp(p / .5, 0, 1), '0 − 20');
+    vole(c, [X(8) + 34, Y(0) - 18], [xf, 222], clamp((p - .35) / .5, 0, 1), '8 − 0');
+  }
+  ec(c, M, 'pente_reactif', () => { c.texte('pente = ⟦0 − 20|8 − 0⟧', TE, 206, { couleur: 'blanc', taille: 22 }); c.texte('= −2,5 mmol·L⁻¹·min⁻¹', TE, 250, { couleur: 'blanc', taille: 19 }); });
+  ec(c, M, 'resultat', () => { c.rect(TE - 10, 266, 222, 42, { couleur: 'vert', largeur: 2, arrondi: 8 }); c.texte('v(0) = −(−2,5) = 2,5', TE, 295, { couleur: 'vert', taille: 22 }); });
 }
 
 /* ── Repères (tous déclarés dès le début ; le libellé dit à quel moment ils apparaissent) ─────────────── */
-function reperes(c, M) {
+function reperes(c, M, e) {
   const v = M.S.vue, R = (id, x, y, w, h, l) => c.repere(id, x, y, w, h, l), q = nom => quand(M, nom);
-  const rCourbe = (id, f, l) => R(id, G.x0, Y(2.05), G.w + 6, G.y0 - Y(2.05), l);
+  const rCourbe = (id, l) => R(id, G.x0, Y(2.05), G.w + 6, G.y0 - Y(2.05), l);
   if (v === 'pente') {
-    rCourbe('courbe', xA, `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
-    const pos = tri(M), a = triA(pos), xa = xA(a), xb = xA(a + DT);
+    rCourbe('courbe', `la courbe x(t) de l’exemple A, bleue, tracée par le point qui suit le chronomètre${q('courbe')}`);
+    const ep = etatPente(M), a = ep.act ? ep.act.a : triA(PAR.pente), xa = xA(a), xb = xA(a + DT);
     R('triangle', X(a) - 6, Y(xb) - 6, X(a + DT) - X(a) + 32, Y(xa) - Y(xb) + 26, `le petit triangle vert : Δx ≈ ${deux(xb - xa)} mmol pendant Δt = 4 min, de ${dmin(a)} à ${dmin(a + DT)} min${q('debut_raide')}`);
-    R('poignee_t', X(pos) - 20, G.y0 - 12, 40, 24, `la poignée jaune : la date t = ${dmin(pos)} min du triangle (glisser de 0 à 40 min)${q('debut_raide')}`);
-    R('phrase', PX - 6, 180, 252, 56, `« au début : x monte vite ; à la fin : presque plus »${q('phrase')}`);
+    R('poignee_t', X(triA(DRAG ?? PAR.pente)) - 22, G.y0 - 13, 44, 26, `la poignée jaune : la date du triangle (glisser de 0 à 36 min)${q('phrase')}`);
+    R('phrase', TX - 6, 276, 244, 70, `« rapide au début, lente à la fin »${q('phrase')}`);
   } else if (v === 'definition') {
     const d = DEF;
     R('formule', d.x0 - 8, d.yb - d.t, d.xf2 + d.wf2 - d.x0 + 16, d.t * 2.1, 'la formule v(t) = (1/V)·dx/dt');
-    R('morceau_V', 110, d.yb - d.t, Math.max(230, d.xf1 + d.wf1 - 100), 280 - (d.yb - d.t), `le morceau 1/V : « par litre de mélange »${q('volume')}`);
-    R('morceau_dx', d.xf2 - 6, d.yb - d.t, 670 - d.xf2, 280 - (d.yb - d.t), `le morceau dx/dt : « la pente de la tangente à la courbe x(t) à la date t »${q('derivee')}`);
-    R('unite', 150, 290, 460, 40, `l’unité : mol·L⁻¹·min⁻¹ (ou mmol·L⁻¹·min⁻¹)${q('unite')}`);
+    R('morceau_V', d.xf1 - 8, d.yb - d.t, d.wf1 + 16, d.t * 2.1, `le morceau 1/V : V, le volume du mélange du bécher : « par litre »${q('volume')}`);
+    R('morceau_dx', d.xf2 - 8, d.yb - d.t, d.wf2 + 16, d.t * 2.1, `le morceau dx/dt : la pente de la tangente à la courbe x(t) à la date t${q('derivee')}`);
+    R('tangente_mobile', d.g2.x0, d.g2.y0 - d.g2.h - 30, d.g2.w + 14, d.g2.h + 36, `la petite courbe x(t) et sa tangente verte, qui suit le chronomètre${q('derivee')}`);
+    R('unite', 262, 352, 470, 46, `l’unité : mol·L⁻¹·min⁻¹${q('unite')}`);
   } else if (v === 'tangente') {
-    const t = tTan(), xt = xA(t), [lo, hi] = bornesTan(t, t - 6, t + 14), [rx, ry, rw, rh] = cadreTangente(t, lo, hi);
-    rCourbe('courbe', xA, `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
-    R('point_contact', X(t) - 12, Y(xt) - 12, 24, 24, `le point de contact, à t = ${dmin(t)} min (x = ${lu(t)} mmol)${q('point')}`);
-    R('tangente', rx - 4, ry - 4, rw + 8, Math.max(16, rh + 8), `la tangente verte à t = ${dmin(t)} min${q('tangente')}`);
-    R('point_A', X(t) - 10, Y(xt) - 10, 120, Math.min(Y(xt) + 18, G.y0 - 6) - Y(xt) + 16, `le point A (${dmin(t)} ; ${lu(t)})${q('deux_points')}`);
-    R('point_B', X(t + 8) - 90, Y(2) - 30, 100, 40, `le point B (${dmin(t + 8)} ; 2,0)${q('deux_points')}`);
-    R('pente', PX - 6, 64, 252, 132, `la pente = Δx/Δt ≈ ${fp(pA(t))} mmol/min${q('pente')}`);
+    const t = tTan(), xt = xA(t), [lo, hi] = bornesTanG(t, xt, pA(t), t - 6, t + 14);
+    rCourbe('courbe', `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
+    R('point_contact', X(t) - 13, Y(xt) - 13, 26, 26, `le point de contact, à t = ${dmin(t)} min (x = ${lu(t)} mmol)${q('point')}`);
+    R('tangente', X(lo) - 4, Y(xA(t) + pA(t) * (hi - t)) - 4, X(hi) - X(lo) + 8, Y(xA(t) + pA(t) * (lo - t)) - Y(xA(t) + pA(t) * (hi - t)) + 8, `la tangente verte à t = ${dmin(t)} min, posée avec la règle${q('tangente')}`);
+    R('point_A', X(t) - 10, Y(xt) - 24, 120, 36, `le point A (${dmin(t)} ; ${lu(t)})${q('deux_points')}`);
+    R('point_B', X(t + 8) - 10, Y(2) - 38, 220, 44, `le point B (${dmin(t + 8)} min ; 2,0 mmol)${q('deux_points')}`);
+    R('triangle', X(t), Y(2), X(t + 8) - X(t), Y(xt) - Y(2), `le triangle Δt (horizontal) et Δx (vertical) entre A et B${q('formule_pente')}`);
+    R('pente', TX - 8, 196, 254, 150, `pente = Δx/Δt = (2,0 − ${lu(t)})/(${dmin(t + 8)} − ${dmin(t)}) ≈ ${fp(pA(t))} mmol/min${q('pente')}`);
   } else if (v === 'calcul') {
-    R('relation', 24, 60, 420, 32, 'la relation v(t) = (1/V)·dx/dt');
-    R('pente', 24, 112, 560, 56, `la pente (dx/dt)₀ = 0,25 mmol/min${q('pente')}`);
-    R('application', 24, 186, 600, 32, `l’application : (1/0,100) × 0,25${q('application')}`);
-    R('resultat', 160, 236, 360, 42, `le résultat v(0) = 2,5 ${UV}${q('resultat')}`);
-    R('piege', 24, 298, 520, 58, `le piège : V en litres, 100 mL = 0,100 L${q('piege')}`);
+    R('relation', CL.n - 10, CL.y[0] - 40, 488, 52, 'la relation v(t) = (1/V)·dx/dt');
+    R('pente', CL.n - 10, CL.y[1] - 24, 488, 36, `la pente à t = 0 : 0,25 mmol/min${q('pente')}`);
+    R('conversion', CL.n - 10, CL.y[2] - 24, 488, 36, `V = 100 mL = 0,100 L, lu sur l’étiquette du bécher${q('conversion')}`);
+    R('application', CL.n - 10, CL.y[3] - 42, 488, 54, `l’application : (1/0,100) × 0,25${q('application')}`);
+    R('resultat', CL.x - 8, CL.y[4] - 30, 330, 42, `le résultat v(0) = 2,5 ${UV}${q('resultat')}`);
+    R('piege', CL.n - 6, CL.y[5] - 26, 400, 66, `le piège : V en litres, 100 mL = 0,100 L${q('piege')}`);
   } else if (v === 'diminue') {
-    rCourbe('courbe', xA, `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
-    [0, 8, 20].forEach(t => { const [lo, hi] = bornesTan(t, t - 4, t + 8), [rx, ry, rw, rh] = cadreTangente(t, lo, hi);
-      R(`tangente_${t}`, rx - 4, ry - 24, rw + 8, rh + 28, `la tangente à t = ${t} min : v(${t}) ${t ? '≈' : '='} ${t ? deux(vit(t)) : '2,5'} ${UV}${q('tangente_' + t)}`); });
-    R('colonne', PX - 6, 64, 252, 124, `la colonne : v(0) = 2,5 ; v(8) ≈ 0,92 ; v(20) ≈ 0,21 ${UV}${q('tangente_20')}`);
-    R('conclusion', PX - 6, 204, 252, 58, `« la vitesse diminue au cours du temps »${q('conclusion')}`);
+    rCourbe('courbe', `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
+    [0, 8, 20].forEach(t => { const [lo, hi] = bornesTanG(t, xA(t), pA(t), t - 4, t + 8), y1 = Y(xA(t) + pA(t) * (hi - t)), y2 = Y(xA(t) + pA(t) * (lo - t));
+      R(`tangente_${t}`, X(lo) - 4, y1 - 6, X(hi) - X(lo) + 8, y2 - y1 + 12, `la tangente à t = ${t} min : v(${t}) ${t ? '≈' : '='} ${t ? deux(vit(t)) : '2,5'} ${UV}${q('tangente_' + t)}`); });
+    R('colonne', TX - 6, 206, 250, 140, `la colonne : v(0) = 2,5 ; v(8) ≈ 0,92 ; v(20) ≈ 0,21 ${UV}${q('tangente_20')}`);
+    R('conclusion', TX - 6, 80, 250, 34, `« la vitesse diminue »${q('conclusion')}`);
   } else if (v === 'concentration') {
     R('courbe_reactif', G.x0, Y(21), G.w + 6, G.y0 - Y(21), `la courbe [H₂O₂] (mmol/L), de 20 à 0${q('courbe_reactif')}`);
-    R('loupe', PX, 52, 250, 156, `les deux loupes : au début et à t = 16 min${q('loupe')}`);
-    R('entites', LP[1].x - LP.r, LP[1].y - LP.r, 2 * LP.r, 2 * LP.r, `les entités : H₂O₂ (rouges) et I⁻ (violettes) ; 8 H₂O₂ au début, 1 à 16 min${q('loupe')}`);
-    R('conclusion', PX - 4, 258, 252, 44, `« les réactifs s’épuisent → v diminue »${q('conclusion')}`);
+    R('loupe', LP.x - LP.r - 6, LP.y - LP.r - 6, 2 * LP.r + 12, 2 * LP.r + 12, `la loupe sur le bécher : les entités du mélange${q('loupe')}`);
+    const n = contenuLoupe(e.t);
+    R('entites', LP.x - LP.r * .75, LP.y - LP.r * .75, 1.5 * LP.r, 1.5 * LP.r, `dans la loupe à t = ${tmin(e.t)} min : ${n.nH} H₂O₂ (rouges), ${n.nI} I⁻ (violets), ${n.nP} I₂ (bruns) ; étoiles jaunes : chocs efficaces${q('loupe')}`);
+    R('legende', LEG.x - 14, LEG.y[0] - 24, 130, LEG.y[3] - LEG.y[0] + 32, `la légende : H₂O₂, I⁻, I₂, choc efficace${q('loupe')}`);
+    R('conclusion', 470, 144, 250, 144, `« moins de réactif, moins de chocs efficaces : v diminue »${q('conclusion')}`);
+  } else if (v === 'espece') {
+    R('courbe_reactif', G.x0, Y(21), G.w + 6, G.y0 - Y(21), `la courbe bleue [H₂O₂] (mmol/L), de 20 à 0${q('courbe_reactif')}`);
+    R('courbe_produit', G.x0, Y(21), G.w + 6, G.y0 - Y(21), `la courbe orange [I₂] (mmol/L), de 0 à 20${q('produit')}`);
+    R('tangente_reactif', X(0) - 6, Y(20) - 30, X(8) - X(0) + 70, Y(0) - Y(20) + 36, `la tangente verte à t = 0, par (0 ; 20) et (8 ; 0)${q('tangente_reactif')}`);
+    R('pente_reactif', TE - 10, 176, 236, 84, `pente = (0 − 20)/(8 − 0) = −2,5 mmol·L⁻¹·min⁻¹${q('pente_reactif')}`);
+    R('resultat', TE - 10, 266, 222, 42, `v(0) = −(−2,5) = 2,5 mmol·L⁻¹·min⁻¹${q('resultat')}`);
   } else if (v === 'fin') {
-    rCourbe('courbe', xA, `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
-    R('palier', G.x0, Y(2) - 28, X(26) - G.x0 + 4, 36, `le palier x_f = 2,0 mmol${q('palier')}`);
-    R('tangente_horizontale', X(28), Y(2) - 28, X(41.2) - X(28) + 4, 40, `la tangente horizontale à t = 40 min${q('tangente_horizontale')}`);
-    R('phrase_nulle', PX - 6, 70, 252, 54, `« pente nulle → v = 0 : la transformation est finie »${q('vitesse_nulle')}`);
-    R('phrase_max', PX - 6, 144, 252, 60, `« v est maximale à t = 0 »${q('maximale_debut')}`);
+    rCourbe('courbe', `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
+    R('palier', G.x0, Y(2) - 34, X(40) - G.x0 + 4, 40, `le palier x_f = 2,0 mmol${q('palier')}`);
+    R('tangente_horizontale', X(26), Y(2) - 30, X(41.5) - X(26) + 4, 40, `la tangente horizontale à t = 40 min, posée avec la règle${q('tangente_horizontale')}`);
+    R('phrase_nulle', TX - 6, 212, 250, 68, `« pente nulle : v = 0, transformation finie »${q('vitesse_nulle')}`);
+    R('phrase_max', TX - 8, 298, 250, 44, `« v maximale à t = 0 »${q('maximale_debut')}`);
   } else {
     R('courbe_20', G.x0, Y(2.05), G.w + 6, G.y0 - Y(2.05), `la courbe bleue à 20 °C${q('courbe_20')}`);
     R('courbe_40', G.x0, Y(2.05), X(14) - G.x0, G.y0 - Y(2.05), `la courbe rouge à 40 °C${q('courbe_40')}`);
-    R('tangente_20', G.x0 - 4, Y(2) - 26, X(8) - G.x0 + 26, G.y0 - Y(2) + 30, `la tangente à l’origine à 20 °C, pente 0,25 mmol/min${q('tangentes')}`);
-    R('tangente_40', G.x0 - 4, Y(2) - 26, X(8 / 3) - G.x0 + 22, G.y0 - Y(2) + 30, `la tangente à l’origine à 40 °C, pente 0,75 mmol/min${q('tangentes')}`);
-    R('palier', G.x0, Y(2) - 28, G.w + 10, 36, `le même palier : 2,0 mmol${q('meme_final')}`);
-    R('phrase', PX - 6, 148, 252, 120, `« à 40 °C, v(0) = 7,5 ${UV}, trois fois plus » ; « même état final »${q('comparer')}`);
+    R('tangente_20', G.x0 - 4, Y(2.4) - 6, X(9.6) - G.x0 + 10, G.y0 - Y(2.4) + 10, `la tangente à l’origine à 20 °C, pente 0,25 mmol/min${q('tangentes')}`);
+    R('tangente_40', G.x0 - 4, Y(2.4) - 6, X(3.2) - G.x0 + 10, G.y0 - Y(2.4) + 10, `la tangente à l’origine à 40 °C, pente 0,75 mmol/min${q('tangentes')}`);
+    R('palier', G.x0, Y(2) - 34, G.w + 10, 40, `le même palier : 2,0 mmol${q('meme_final')}`);
+    R('phrase', TX - 6, 212, 250, 124, `« à 40 °C, v(0) = 7,5 ${UV}, trois fois plus »${q('comparer')}`);
   }
 }
 
 /* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
-  const v = M.S.vue, m = [`Vue « ${v} » (${TITRES[v]}), ${M.etat()}. Étape en cours : ${etapeEnCours(M)}.`];
-  const graphe = 'Graphe à la craie : x (mmol) en ordonnée de 0 à 2,5, t (min) en abscisse de 0 à 40, quadrillage léger ; exemple A, V = 100 mL.';
-  const courbe = nom => (M.commence(nom) ? ` Courbe bleue x(t) tracée jusqu’à t = ${dmin(40 * M.p(nom))} min.` : '');
+  const v = M.S.vue, e = etatVue(M), C = n => M.commence(n);
+  const m = [`Vue « ${v} » (${TITRES[v]}), ${M.etat()}. Étape en cours : ${etapeEnCours(M)}.`];
+  m.push(`À gauche, la manip : le bécher étiqueté « ${v === 'calcul' ? 'V = 100 mL' : 'H₂O₂ + I⁻'} » (exemple A, V = 100 mL), mélange ${nomTeinte(e.x / 2)} (il brunit quand le diiode se forme) ; au-dessus, le chronomètre à t = ${tmin(e.t)} min.`);
+  const graphe = 'À droite, graphe à la craie : x (mmol) de 0 à 2,5, t (min) de 0 à 40 ; le point jaune sur la courbe suit le chronomètre.';
   if (v === 'pente') {
-    const pos = tri(M), a = triA(pos);
-    m.push(graphe + courbe('courbe'));
-    if (M.commence('debut_raide')) m.push(`Petit triangle vert de ${dmin(a)} à ${dmin(a + DT)} min : Δt = 4 min, Δx ≈ ${deux(dxTri(a))} mmol ; poignée jaune à t = ${dmin(pos)} min.`);
-    const l = []; if (M.commence('debut_raide')) l.push(`début (2 à 6 min) : ${deux(dxTri(2))} mmol`); if (M.commence('milieu')) l.push(`milieu (16 à 20 min) : ${deux(dxTri(16))} mmol`); if (M.commence('fin_plate')) l.push(`fin (34 à 38 min) : ${deux(dxTri(34))} mmol`);
-    if (l.length) m.push(`Panneau « Δx gagné en Δt = 4 min » : ${l.join(' ; ')}.`);
-    if (M.commence('phrase')) m.push('Cadre jaune : « au début : x monte vite ; à la fin : presque plus ».');
+    const ep = etatPente(M);
+    m.push(graphe);
+    if (C('debut_raide')) m.push(`Triangles verts Δt = 4 min posés sur la courbe : de 2 à 6 min, Δx ≈ ${deux(dxTri(2))} mmol (le bécher fonce vite)${C('milieu') ? `, de 16 à 20 min ≈ ${deux(dxTri(16))}` : ''}${C('fin_plate') ? `, de 34 à 38 min ≈ ${deux(dxTri(34))} (le bécher ne change presque plus)` : ''}.`);
+    if (ep.act) m.push(`Triangle en cours : de ${dmin(ep.act.a)} à ${dmin(ep.act.a + DT)} min.`);
+    if (C('phrase')) m.push('Écrit en vert : « rapide au début, lente à la fin » ; poignée jaune sur l’axe des temps (glisser le triangle).');
   } else if (v === 'definition') {
-    m.push('Écrit en grand : v(t) = (1/V)·(dx/dt), avec de vraies fractions.');
-    if (M.commence('volume')) m.push('Sous 1/V, flèche jaune : « 1/V : par litre de mélange » (V : volume du mélange, en L).');
-    if (M.commence('derivee')) m.push('Sous dx/dt, flèche verte : « dx/dt : la pente de la tangente à la courbe x(t) à la date t ».');
-    if (M.commence('unite')) m.push('Cadre : « unité : mol·L⁻¹·min⁻¹ (ou mmol·L⁻¹·min⁻¹) ».');
+    m.push('Écrit en grand, en jaune : v(t) = (1/V)·(dx/dt), avec de vraies fractions.');
+    if (C('volume')) m.push('Flèche jaune de 1/V vers le bécher : V, le volume du mélange (en L), « par litre ».');
+    if (C('derivee')) m.push(`Flèche verte de dx/dt vers une petite courbe x(t) : la tangente verte suit le point du chronomètre (t = ${tmin(e.t)} min), elle se couche ; « pente de la tangente ».`);
+    if (C('unite')) m.push('Cadre jaune : « unité : mol·L⁻¹·min⁻¹ ».');
   } else if (v === 'tangente') {
     const t = PAR.tangente;
-    m.push(graphe + courbe('courbe'));
-    if (M.commence('point')) m.push(`Point jaune sur la courbe à t = ${dmin(t)} min (x = ${lu(t)} mmol) ; poignée jaune sur l’axe des temps (0 à 30 min).`);
-    if (M.commence('tangente')) m.push(`Tangente verte en ce point.`);
-    if (M.commence('deux_points')) m.push(`Deux points marqués : A (${dmin(t)} ; ${lu(t)}) et B (${dmin(t + 8)} ; 2,0).`);
-    if (M.commence('pente')) m.push(`Panneau : « pente = Δx/Δt = (2,0 − ${lu(t)})/(${dmin(t + 8)} − ${dmin(t)}) ${t === 0 ? '=' : '≈'} ${fp(pA(t))} mmol/min » ; donc v(${dmin(t)}) ≈ ${t === 0 ? '2,5' : fp(vit(t))} ${UV}.`);
+    m.push(graphe);
+    if (C('point')) m.push(`Point de la courbe à t = ${dmin(t)} min (x = ${lu(t)} mmol), le chronomètre y est revenu ; poignée jaune sur l’axe des temps (0 à 30 min).`);
+    if (C('tangente')) m.push('Une règle transparente se pose sur la courbe : tangente verte en ce point.');
+    if (C('deux_points')) m.push(`Points A (${dmin(t)} ; ${lu(t)}) et B (${dmin(t + 8)} min ; 2,0 mmol) ; triangle Δt horizontal, Δx vertical.`);
+    if (C('formule_pente')) m.push('Le triangle s’allume en jaune ; écrit : « pente = Δx/Δt ».');
+    if (C('lectures')) m.push(`Les deux lectures volent dans la fraction : (2,0 − ${lu(t)})/(${dmin(t + 8)} − ${dmin(t)}).`);
+    if (C('pente')) m.push(`Résultat encadré en vert : ${t === 0 ? '=' : '≈'} ${fp(pA(t))} mmol/min.`);
   } else if (v === 'calcul') {
-    const l = ['1) relation : v(t) = (1/V)·dx/dt'];
-    if (M.commence('pente')) l.push('2) pente : (dx/dt)₀ = 0,25 mmol/min, pente de la tangente à t = 0 : (2,0 − 0)/(8 − 0)');
-    if (M.commence('application')) l.push('3) application : v(0) = (1/V)·(dx/dt)₀ = (1/0,100) × 0,25');
-    if (M.commence('resultat')) l.push(`4) résultat encadré : v(0) = 2,5 ${UV}`);
-    if (M.commence('piege')) l.push('⚠ orange : « V en litres : V = 100 mL = 0,100 L » (avec « 100 », on trouverait 0,0025 : faux)');
-    m.push(`Écrit au tableau : ${l.join(' ; ')}.`);
+    const l = ['1) v(t) = (1/V)·dx/dt'];
+    if (C('pente')) l.push('2) pente à t = 0 : 0,25 mmol/min');
+    if (C('conversion')) l.push('3) V = 100 mL = 0,100 L (« 100 mL » a volé depuis l’étiquette du bécher)');
+    if (C('application')) l.push('v(0) = (1/0,100) × 0,25');
+    if (C('resultat')) l.push(`4) résultat encadré en vert : v(0) = 2,5 ${UV}`);
+    if (C('piege')) l.push('en rose, l’étiquette entourée : « ⚠ V en litres, pas en mL ; avec 100 : 0,0025, faux »');
+    m.push(`Écrit au tableau (lignes du barème, la ligne en cours allumée) : ${l.join(' ; ')}.`);
   } else if (v === 'diminue') {
-    m.push(graphe + courbe('courbe'));
-    const l = []; if (M.commence('tangente_0')) l.push('t = 0 (v(0) = 2,5)'); if (M.commence('tangente_8')) l.push('t = 8 min (v(8) ≈ 0,92)'); if (M.commence('tangente_20')) l.push('t = 20 min (v(20) ≈ 0,21)');
-    if (l.length) m.push(`Tangentes vertes, de plus en plus plates, à ${l.join(', ')} ${UV} ; la colonne à droite reprend ces valeurs.`);
-    if (M.commence('conclusion')) m.push('Cadre jaune : « la vitesse diminue au cours du temps ».');
+    m.push(graphe);
+    const l = []; if (C('tangente_0')) l.push('t = 0 (v(0) = 2,5)'); if (C('tangente_8')) l.push('t = 8 min (v(8) ≈ 0,92)'); if (C('tangente_20')) l.push('t = 20 min (v(20) ≈ 0,21)');
+    if (l.length) m.push(`La règle pose une tangente verte, de plus en plus plate, à ${l.join(', ')} ${UV} ; le chronomètre et le bécher montrent l’instant ; la colonne en bas à droite reprend ces valeurs.`);
+    if (C('conclusion')) m.push('Écrit en vert : « la vitesse diminue ».');
   } else if (v === 'concentration') {
-    m.push('Graphe à la craie : [H₂O₂] (mmol/L) en ordonnée de 0 à 25, t (min) de 0 à 40.' + (M.commence('courbe_reactif') ? ` Courbe bleue décroissante de 20 mmol/L vers 0, tracée jusqu’à t = ${dmin(40 * M.p('courbe_reactif'))} min.` : ''));
-    if (M.commence('debut')) m.push('Point jaune : « au début : 20 mmol/L ».');
-    if (M.commence('plus_tard')) m.push('Point jaune : « à 16 min : 2,7 mmol/L ».');
-    if (M.commence('loupe')) m.push('Deux loupes : au début 8 entités H₂O₂ (rouges) et 10 I⁻ (violettes) qui s’agitent ; à t = 16 min, 1 seule H₂O₂ et 7 I⁻ ; « moins d’entités de réactif : elles se rencontrent moins souvent ».');
-    if (M.commence('conclusion')) m.push('En jaune : « les réactifs s’épuisent → v diminue ».');
+    m.push('À droite, graphe à la craie : [H₂O₂] (mmol/L) de 0 à 25, t (min) de 0 à 40 ; courbe bleue décroissante de 20 vers 0, le point jaune suit le chronomètre.');
+    if (C('debut')) m.push('Point « 20 mmol/L » à t = 0.');
+    if (C('plus_tard')) m.push('Point « 2,7 mmol/L » à 16 min.');
+    if (C('loupe')) { const n = contenuLoupe(e.t); m.push(`Loupe posée sur le bécher : ${n.nH} H₂O₂ (rouge et blanc), ${n.nI} I⁻ (violets), ${n.nP} I₂ (bruns) qui s’agitent ; une étoile jaune à chaque choc efficace H₂O₂–I⁻ ; légende à côté du chronomètre.`); }
+    if (C('loupe_plus_tard')) m.push('Le chronomètre repart : les H₂O₂ disparaissent un à un, les chocs se font rares ; la tangente verte au point se couche.');
+    if (C('conclusion')) m.push('Écrit en vert : « moins de réactif, moins de chocs efficaces : v diminue ».');
+  } else if (v === 'espece') {
+    m.push('À droite, graphe : c (mmol/L) de 0 à 25, t (min) de 0 à 40.');
+    if (C('courbe_reactif')) m.push('Courbe bleue [H₂O₂] qui descend de 20 vers 0 (réactif).');
+    if (C('produit')) m.push('Courbe orange [I₂] qui monte de 0 vers 20 (produit).');
+    if (C('tangente_reactif')) m.push('Règle posée : tangente verte à [H₂O₂] à t = 0, par (0 ; 20) et (8 ; 0).');
+    if (C('pente_reactif')) m.push('Écrit : pente = (0 − 20)/(8 − 0) = −2,5 mmol·L⁻¹·min⁻¹.');
+    if (C('resultat')) m.push('Encadré vert : v(0) = −(−2,5) = 2,5 mmol·L⁻¹·min⁻¹.');
   } else if (v === 'fin') {
-    m.push(graphe + courbe('courbe'));
-    if (M.commence('palier')) m.push('Palier en pointillé jaune : x_f = 2,0 mmol.');
-    if (M.commence('tangente_horizontale')) m.push('Tangente verte horizontale à t = 40 min (pente ≈ 0).');
-    if (M.commence('vitesse_nulle')) m.push('« pente nulle → v = 0 : la transformation est finie ».');
-    if (M.commence('maximale_debut')) m.push(`Tangente verte à l’origine (la plus raide) ; cadre jaune « v est maximale à t = 0 », v(0) = 2,5 ${UV}.`);
+    m.push(graphe);
+    if (C('palier')) m.push('Palier en pointillé jaune : x_f = 2,0 mmol ; le chronomètre a continué jusqu’à 50 min, la teinte du bécher ne change plus.');
+    if (C('tangente_horizontale')) m.push('Règle posée sur le palier : tangente verte horizontale à t = 40 min.');
+    if (C('vitesse_nulle')) m.push('Écrit en vert : « pente nulle : v = 0 », « transformation finie ».');
+    if (C('maximale_debut')) m.push('Tangente verte à l’origine (la plus raide) ; encadré vert « v maximale à t = 0 ».');
   } else {
-    m.push(graphe + (M.commence('courbe_20') ? ` Courbe bleue à 20 °C tracée jusqu’à t = ${dmin(40 * M.p('courbe_20'))} min.` : '') + (M.commence('courbe_40') ? ` Courbe rouge à 40 °C tracée jusqu’à t = ${dmin(40 * M.p('courbe_40'))} min, elle monte bien plus vite.` : ''));
-    if (M.commence('tangentes')) m.push('Tangentes vertes à l’origine : pente 0,25 mmol/min (20 °C, passe par (8 ; 2,0)) et 0,75 mmol/min (40 °C).');
-    if (M.commence('comparer')) m.push(`Panneau : 20 °C : v(0) = 2,5 ${UV} ; à 40 °C, v(0) = 7,5 ${UV}, trois fois plus.`);
-    if (M.commence('meme_final')) m.push('Palier commun en pointillé jaune : 2,0 mmol ; « même état final ».');
+    m.push(graphe);
+    if (C('courbe_20')) m.push('Courbe bleue à 20 °C.'); if (C('courbe_40')) m.push('Courbe rouge à 40 °C, bien plus raide.');
+    if (C('tangentes')) m.push('Tangentes à l’origine : pentes 0,25 et 0,75 mmol/min.');
+    if (C('comparer')) m.push(`Écrit : v(0) = 7,5 à 40 °C, trois fois plus.`);
+    if (C('meme_final')) m.push('Même palier 2,0 mmol.');
   }
-  if (M.vues && M.vues.length) m.push(`Lignes écrites en bas : ${M.vues.map(s => `« ${s} »`).join(' ; ')}.`);
   return m.join(' ');
 }
 const params = M => {
@@ -874,20 +1046,23 @@ const params = M => {
   if (v === 'tangente') Object.assign(p, { t: PAR.tangente, x_mmol: +xA(PAR.tangente).toFixed(2), pente_mmol_min: +pA(PAR.tangente).toFixed(4), v_mmol_L_min: +vit(PAR.tangente).toFixed(3) });
   if (v === 'calcul') Object.assign(p, { V_L: .1, pente_mmol_min: .25, v0_mmol_L_min: 2.5 });
   if (v === 'diminue') Object.assign(p, { v0: 2.5, v8: .92, v20: .21, unite: 'mmol/(L·min)' });
+  if (v === 'espece') Object.assign(p, { c0_mmol_L: 20, pente_mmol_L_min: -2.5, v0_mmol_L_min: 2.5 });
   if (v === 'temperature') Object.assign(p, { pente_20: .25, pente_40: .75, v0_20: 2.5, v0_40: 7.5, palier_mmol: 2 });
+  p.t_chrono_min = +etatVue(M).t.toFixed(1);
   return p;
 };
 const MOT = Moteur({
-  id: 'cin_vitesse', titre: 'La vitesse volumique de réaction : pente, définition, tangente, calcul, évolution, température', vues: VUES, titres: TITRES,
+  id: 'cin_vitesse', titre: 'La vitesse volumique de réaction : la manip (bécher, chronomètre) et la courbe x(t)', vues: VUES, titres: TITRES,
   etapes: v => ETAPES[v], motifs: MOTIFS, dessiner, voir, params,
+  anime: () => { try { return MOT.S.vue === 'concentration' && MOT.commence('loupe'); } catch (e) { return false; } },
   depart: M => ({ pente: 'De combien x augmente-t-il en 4 minutes ?', definition: 'Comment mesurer la vitesse d’une réaction ?', tangente: `La tangente à la courbe à t = ${dmin(PAR.tangente)} min.`,
     calcul: 'Le calcul de v(0), comme au barème.', diminue: 'La vitesse change-t-elle au cours du temps ?', concentration: 'Pourquoi la vitesse diminue-t-elle ?',
-    fin: 'Que vaut la vitesse à la fin ?', temperature: 'Même mélange, deux températures.' })[M.S.vue],
-  messageFin: M => ({ pente: 'Au début, x monte vite ; à la fin, presque plus. Glisse la poignée pour déplacer le triangle.',
+    espece: 'La vitesse à partir d’une concentration.', fin: 'Que vaut la vitesse à la fin ?', temperature: 'Même mélange, deux températures.' })[M.S.vue],
+  messageFin: M => ({ pente: 'Au début, le bécher fonce vite et x monte vite ; à la fin, presque plus. Glisse la poignée pour déplacer le triangle.',
     definition: 'v(t) = (1/V)·dx/dt : la pente de la tangente, par litre de mélange.',
     tangente: `Pente de la tangente à t = ${dmin(PAR.tangente)} min : ${PAR.tangente === 0 ? '' : '≈ '}${fp(pA(PAR.tangente))} mmol/min. Glisse la poignée pour changer la date.`,
-    calcul: `v(0) = 2,5 ${UV} ; V en litres !`, diminue: 'La vitesse diminue au cours du temps.', concentration: 'Les réactifs s’épuisent : la vitesse diminue.',
-    fin: 'À la fin, v = 0 ; v est maximale à t = 0.', temperature: `À 40 °C, v(0) = 7,5 ${UV} : trois fois plus ; même état final.` })[M.S.vue],
+    calcul: `v(0) = 2,5 ${UV} ; V en litres !`, diminue: 'La vitesse diminue au cours du temps.', concentration: 'Moins de réactif, moins de chocs efficaces : la vitesse diminue.',
+    espece: 'v(0) = −d[H₂O₂]/dt = 2,5 mmol·L⁻¹·min⁻¹.', fin: 'À la fin, v = 0 ; v est maximale à t = 0.', temperature: `À 40 °C, v(0) = 7,5 ${UV} : trois fois plus ; même état final.` })[M.S.vue],
   appliquer: (p, M) => {
     const r = {};
     if (VUES.includes(p.vue)) r.vue = p.vue;
@@ -898,13 +1073,13 @@ const MOT = Moteur({
     } else r.change = !!(r.vue && r.vue !== M.S.vue);
     return r;
   },
-  schema: { vue: VUES.join(' | ') + ' (change la vue et relance)', t: 'vue pente : 0..40 (min, date du triangle, défaut 2) ; vue tangente : 0..30 (min, date de la tangente, défaut 0) ; pas 0,5 ; montre aussitôt le résultat' },
-  texte: 'La vitesse volumique de réaction, exemple A (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL = 0,100 L, x_max = 2,0 mmol). Pente : un petit triangle Δx en Δt = 4 min : au début (2 à 6 min) Δx ≈ 0,61 mmol, au milieu (16 à 20 min) 0,11, à la fin (34 à 38 min) 0,01 : au début x monte vite, à la fin presque plus. Définition : v(t) = (1/V)·dx/dt ; 1/V : par litre de mélange ; dx/dt : la pente de la tangente à la courbe x(t) à la date t ; unité mol·L⁻¹·min⁻¹ (ou mmol·L⁻¹·min⁻¹). Tangente : à t = 0, la tangente passe par (0 ; 0) et (8 ; 2,0) : pente = (2,0 − 0)/(8 − 0) = 0,25 mmol/min. Calcul : v(0) = (1/0,100) × 0,25 = 2,5 mmol·L⁻¹·min⁻¹ ; V en litres. Diminue : v(0) = 2,5 ; v(8) ≈ 0,92 ; v(20) ≈ 0,21 mmol·L⁻¹·min⁻¹ : la vitesse diminue au cours du temps. Concentration : [H₂O₂] baisse de 20 à 0 mmol/L ; de moins en moins d’entités de réactif, elles se rencontrent moins souvent : les réactifs s’épuisent, v diminue. Fin : palier, tangente horizontale à 40 min : pente nulle, v = 0, la transformation est finie ; v est maximale à t = 0. Température : à 40 °C la tangente à l’origine a une pente de 0,75 mmol/min (0,25 à 20 °C) : v(0) = 7,5 mmol·L⁻¹·min⁻¹, trois fois plus ; même palier 2,0 mmol, même état final.',
+  schema: { vue: VUES.join(' | ') + ' (change la vue et relance)', t: 'vue pente : 0..36 (min, date du triangle, défaut 2) ; vue tangente : 0..30 (min, date de la tangente, défaut 0) ; pas 0,5 ; montre aussitôt le résultat' },
+  texte: 'La vitesse volumique de réaction, exemple A (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL = 0,100 L, x_max = 2,0 mmol). À gauche, la manip : le bécher étiqueté qui brunit (le diiode se forme) et le chronomètre qui tourne ; à droite, la courbe, dont le point suit le chronomètre. Pente : un petit triangle Δx en Δt = 4 min : de 2 à 6 min Δx ≈ 0,61 mmol (le bécher fonce vite), de 16 à 20 min 0,11, de 34 à 38 min 0,01 (il ne change presque plus) : rapide au début, lente à la fin. Définition : v(t) = (1/V)·dx/dt ; 1/V : par litre de mélange ; dx/dt : la pente de la tangente à la courbe x(t) à la date t ; unité mol·L⁻¹·min⁻¹. Tangente : la règle se pose ; à t = 0, la tangente passe par A (0 ; 0) et B (8 min ; 2,0 mmol) : pente = (2,0 − 0)/(8 − 0) = 0,25 mmol/min. Calcul : V = 100 mL = 0,100 L ; v(0) = (1/0,100) × 0,25 = 2,5 mmol·L⁻¹·min⁻¹ ; V en litres. Diminue : v(0) = 2,5 ; v(8) ≈ 0,92 ; v(20) ≈ 0,21 mmol·L⁻¹·min⁻¹. Concentration : [H₂O₂] baisse de 20 à 0 mmol/L ; dans la loupe, de moins en moins d’H₂O₂, de moins en moins de chocs efficaces : v diminue. Espèce : v = −d[H₂O₂]/dt = d[I₂]/dt ; la tangente à t = 0 passe par (0 ; 20) et (8 ; 0) : pente −2,5, v(0) = 2,5 mmol·L⁻¹·min⁻¹. Fin : palier 2,0 mmol, le bécher ne change plus ; tangente horizontale : v = 0 ; v est maximale à t = 0.',
   explications: {
     pente: [
-      { repere: 'triangle', texte: 'En 4 minutes, au début, x monte beaucoup.' },
-      { repere: 'courbe', texte: 'Plus tard, le même triangle est presque plat.' },
-      { repere: 'phrase', texte: 'Au début x monte vite, à la fin presque plus.' },
+      { repere: 'triangle', texte: 'En 4 minutes, au début, x monte beaucoup : le bécher fonce vite.' },
+      { repere: 'courbe', texte: 'Plus tard, le même triangle est presque plat : le bécher ne change presque plus.' },
+      { repere: 'phrase', texte: 'Rapide au début, lente à la fin.' },
       { repere: 'poignee_t', texte: 'Glisse la poignée pour déplacer le triangle.' },
     ],
     definition: [
@@ -915,13 +1090,13 @@ const MOT = Moteur({
     ],
     tangente: [
       { repere: 'point_contact', texte: 'On se place sur la courbe à la date choisie.' },
-      { repere: 'tangente', texte: 'La tangente touche la courbe en ce point.' },
-      { repere: 'point_B', texte: 'On prend deux points de la tangente, bien écartés.' },
+      { repere: 'tangente', texte: 'La règle posée : la tangente touche la courbe en ce point.' },
+      { repere: 'triangle', texte: 'Le triangle entre A et B : Δx et Δt.' },
       { repere: 'pente', texte: 'Sa pente : Δx sur Δt.' },
     ],
     calcul: [
       { repere: 'relation', texte: 'D’abord la relation.' },
-      { repere: 'application', texte: 'Puis les nombres, V en litres.' },
+      { repere: 'conversion', texte: 'V, lu sur le bécher, en litres.' },
       { repere: 'resultat', texte: 'Le résultat, avec son unité.' },
       { repere: 'piege', texte: 'Attention : 100 mL, c’est 0,100 L.' },
     ],
@@ -932,8 +1107,13 @@ const MOT = Moteur({
     ],
     concentration: [
       { repere: 'courbe_reactif', texte: 'La concentration du réactif baisse.' },
-      { repere: 'entites', texte: 'Moins d’entités : elles se rencontrent moins souvent.' },
+      { repere: 'entites', texte: 'Moins d’entités : moins de chocs efficaces.' },
       { repere: 'conclusion', texte: 'Les réactifs s’épuisent : la vitesse diminue.' },
+    ],
+    espece: [
+      { repere: 'courbe_reactif', texte: 'Le réactif disparaît : sa courbe descend.' },
+      { repere: 'tangente_reactif', texte: 'La tangente à t = 0 : pente négative.' },
+      { repere: 'resultat', texte: 'Avec le signe moins, la vitesse est positive.' },
     ],
     fin: [
       { repere: 'tangente_horizontale', texte: 'À la fin, la tangente est horizontale.' },
@@ -950,9 +1130,9 @@ const MOT = Moteur({
 MOT.lancer();
 window.Tableau.glisser(MOT.scene.craie.canvas, {
   toucher: (px, py) => {
-    const v = MOT.S.vue; if (!BORNES[v] || !MOT.commence(v === 'pente' ? 'debut_raide' : 'point')) return null;
-    const [x, y] = MOT.scene.local(px, py), t = v === 'pente' ? tri(MOT) : tTan();
-    return Math.abs(x - X(t)) < 22 && Math.abs(y - G.y0) < 22 ? 't' : null;
+    const v = MOT.S.vue; if (!BORNES[v] || !MOT.commence(v === 'pente' ? 'phrase' : 'point')) return null;
+    const [x, y] = MOT.scene.local(px, py), t = v === 'pente' ? triA(PAR.pente) : tTan();
+    return Math.abs(x - X(t)) < 24 && Math.abs(y - G.y0) < 24 ? 't' : null;
   },
   bouger: (id, px) => { const v = MOT.S.vue, [a, b] = BORNES[v], [x] = MOT.scene.local(px, 0); DRAG = clamp(Math.round((x - G.x0) / G.w * 40 * 2) / 2, a, b); MOT.scene.sale = true; },
   lacher: () => { if (DRAG != null) { const t = DRAG; MOT.setParameters({ t }); } },

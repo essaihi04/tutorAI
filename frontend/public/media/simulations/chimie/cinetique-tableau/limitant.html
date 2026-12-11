@@ -11,12 +11,15 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script src="deroule.js"></script>
 <script>
 /*
  * Le réactif limitant (14 novembre 2026, professeur règle 28), diapo ci_a2_limitant.
+ * 11 décembre 2026 (« plus de réalisme ») : les barres sont des colonnes de verre graduées dont le liquide baisse ou monte vraiment.
  * Exemple A : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O ; n₀(H₂O₂) = 2,0 mmol, n₀(I⁻) = 10,0 mmol (curseur, 1,0 à 10,0), H⁺ en excès.
  * Trois barres : n(H₂O₂) = 2,0 − x, n(I⁻) = n₀(I⁻) − 2x, n(I₂) = x. Les deux hypothèses s'écrivent et se marquent sur l'axe des x ;
  * puis x avance : la première barre de réactif qui touche zéro arrête la réaction, x s'arrête sur la plus petite des deux valeurs.
@@ -43,6 +46,28 @@ function disposer(large, L = 1596) {
 const AXX = v => AX.x0 + v / AX.max * (AX.x1 - AX.x0 - 20);
 const HX = 330, HY = [100, 150, 200, 250];
 
+const LC = window.Lexique.chimie, LR = window.LaboReel;
+/** Une colonne de verre graduée (0 à 10 mmol, un trait par mmol), son liquide de hauteur h au-dessus de BASE. */
+function colonne(ctx, b, h, col) {
+  const x = b.x - 4, w = LB + 8, yH = BASE - 10 * ECH - 14;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x + w / 2 + 3, BASE + 4, w * .7, 4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(200,228,250,.45)'; ctx.beginPath(); ctx.roundRect(x - 8, BASE - 1, w + 16, 7, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(190,220,240,.08)'; ctx.fillRect(x, yH, w, BASE - yH);
+  if (h > .5) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0), [r, gg, bb, a] = col, pale = Math.min(r, gg, bb) > 100;
+    const aa = pale ? .5 : a;
+    g.addColorStop(0, `rgba(${r * .7 | 0},${gg * .7 | 0},${bb * .7 | 0},${Math.min(1, aa + .15)})`); g.addColorStop(.45, `rgba(${r},${gg},${bb},${aa})`); g.addColorStop(1, `rgba(${r * .65 | 0},${gg * .65 | 0},${bb * .65 | 0},${Math.min(1, aa + .15)})`);
+    ctx.fillStyle = g; ctx.fillRect(x + 2, BASE - 2 - h, w - 4, h);
+    ctx.fillStyle = `rgba(255,255,255,${pale ? .55 : .3})`; ctx.beginPath(); ctx.ellipse(x + w / 2, BASE - 2 - h, w / 2 - 2, 3, 0, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(228,240,252,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 3, yH); ctx.lineTo(x, yH + 3); ctx.lineTo(x, BASE); ctx.lineTo(x + w, BASE); ctx.lineTo(x + w, yH); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 6, yH + 8); ctx.lineTo(x + 6, BASE - 8); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,248,255,.7)'; ctx.lineWidth = 1;
+  for (let k = 1; k <= 10; k++) { const y = BASE - 2 - k * ECH; ctx.beginPath(); ctx.moveTo(x + w - (k % 5 ? 8 : 15), y); ctx.lineTo(x + w, y); ctx.stroke(); }
+  ctx.restore();
+}
+
 function etapes() {
   return [
     { nom: 'tableau', duree: 1, motif: 'l’état initial : x = 0', bulle: () => 'État initial, x = 0 : les trois quantités.' },
@@ -62,16 +87,21 @@ function dessiner(c, D) {
   c.texte('quantités (mmol)', (BARRES[0].x + BARRES[2].x + 44) / 2, 70, { couleur: 'faible', taille: 15 * TX, align: 'center' });
   c.ligne(BARRES[0].x - 22, BASE, BARRES[2].x + 66, BASE, { couleur: 'faible', largeur: 1.4 });
   const xc = D.vu('x_max') ? xmax() : D.commence('x_max') ? xmax() * D.p('x_max') : 0;
+  // 11 décembre 2026 (« plus de réalisme ») : chaque quantité est une colonne de verre graduée (1 mmol par trait) dont le
+  // liquide BAISSE vraiment (réactifs incolores) ou MONTE (diiode brun) quand x avance ; la colonne vide s’éclaire en rouge.
   for (const b of BARRES) {
     c.texte(b.nom, b.x + LB / 2, BASE + 24, { couleur: b.couleur, taille: 18 * TX, align: 'center' });
     c.direct(() => {
       const n = Math.max(0, b.n(xc)), h = n * ECH;
-      if (h > .5) { c.direct(() => window.Rendu.barre(c, b.x, BASE - h, LB, h, b.couleur)); c.rect(b.x, BASE - h, LB, h, { couleur: b.couleur, arrondi: 3, largeur: 2 }); }
+      colonne(c.ctx, b, h, b.id === 'barre_diiode' ? LC.SOLUTIONS.diiode : LC.SOLUTIONS.incolore);
       if (D.commence('tableau')) {
         c.texte(b.expr(), b.x + LB / 2, BASE + 24 + 22 * TX, { couleur: 'faible', taille: 14 * TX, align: 'center' });
-        c.texte(fr(n, 2), b.x + LB / 2, BASE - h - 8, { couleur: b.couleur, taille: 15 * TX, align: 'center' });
+        c.texte(fr(n, 2), b.x + LB / 2, BASE - h - 10, { couleur: b.couleur, taille: 15 * TX, align: 'center' });
       }
-      if (P.conclusions && b.id !== 'barre_diiode' && D.vu('x_max') && n < 1e-6) c.texte('épuisé', b.x + LB / 2, BASE - 30, { couleur: 'rouge', taille: 15 * TX, align: 'center' });
+      if (P.conclusions && b.id !== 'barre_diiode' && D.vu('x_max') && n < 1e-6) {
+        LR.halo(c.ctx, b.x + LB / 2, BASE - 14, 34, [248, 113, 113], .9);
+        c.texte('épuisé', b.x + LB / 2, BASE - 40, { couleur: 'rouge', taille: 15 * TX, align: 'center' });
+      }
       c.repere(b.id, b.x - 8, BASE - Math.max(b.n(0), b.n(xmax()), 2) * ECH - 28, LB + 16, Math.max(b.n(0), b.n(xmax()), 2) * ECH + 80, 'la quantité de ' + b.nom);
     });
   }
