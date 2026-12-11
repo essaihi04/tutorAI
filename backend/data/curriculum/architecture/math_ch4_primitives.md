@@ -294,3 +294,29 @@ Chaque piste nouvelle ou réécrite passée par `scripts/voix/verifier_mots.py`.
 - `pr_b2` : la question de rappel est posée après la carte qui l'écrit (« vérifier : dériver F ») ; la déplacer avant la branche ou la remplacer, à voir avec le bilan.
 - `pr_c6` (u′/u²) n'a pas de question propre ; pr_x3 la fait trouver.
 - Réactions préparées écrites à la main pour les 2 questions nouvelles (pr_x2, pr_x3) : à faire relire / régénérer au besoin (`preparer_reponses.py`).
+
+## 9. 3ᵉ passe (11 décembre 2026) : un cours réel et vivant
+
+Accroche peinte et une scène réelle par partie, dans `maths/primitives-tableau/scenes.html` (module
+`shared/lexique/lexique-scenes-primitives.js`, fiche `docs/lexique-visuel/scenes-primitives.md`) : la voiture (compteur =
+vitesse = dérivée, odomètre = distance = primitive) et le robinet qui remplit une cuve (débit = dérivée du volume, niveau
+de départ = k). L'intégrale n'est annoncée que « plus tard », sans aire sous la courbe.
+
+| Diapositive | Partie | Vue de scenes.html |
+|---|---|---|
+| pr_ouverture_cours (réécrite) / pr_fermeture_cours (visuel seul) | ouverture, fermeture | `accroche` (`&arret=route` / `?depart=fin`) |
+| pr_d0_vitesse (nouvelle) | I | `vitesse` |
+| pr_e0_voitures (nouvelle) | II | `deux_voitures` |
+| pr_u0_vitesses (nouvelle) | III | `accelere` |
+| pr_l0_robinets (nouvelle) | IV | `robinets` |
+| pr_c0_boite (nouvelle) | V | `boite` |
+| pr_r0_cles (nouvelle) | VI | `cles` |
+| pr_g0_compteur (nouvelle) | VII | `compteur` |
+| pr_x0_voiture (nouvelle, exemple) | VIII | `national` |
+
+`pr_c6_b` raccourcie (moins de 1000 caractères) et dotée d'un visuel : vue `c6_b` de `calculs.html`.
+
+### Reste à faire
+- La vue `c6_b` a été ajoutée à la main à la fin de `calculs-vues.js` : la reporter dans `maths_build/primitives/build.py`,
+  sinon une régénération l'effacera.
+- Voix à générer pour les 10 diapositives listées dans `math_ch4_primitives_voix.json` (sans `audio` pour l'instant).
