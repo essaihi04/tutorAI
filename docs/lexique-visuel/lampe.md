@@ -17,3 +17,5 @@ RL (bobine, circuit-rl, lampes, triangle).
 3 pages ; la poire de lampes.html (R 17, rayons) prend le dessin commun. Restent : rc/energie, rc/rappels, energie-nucleaire/rappels, ondes-lumineuses/indice.
 
 Module : `frontend/public/media/simulations/shared/lexique/lexique-physique.js`. Index et code des couleurs : [README](README.md).
+
+**Dans un montage réel** (banc d'électricité, [banc-electrique.md](banc-electrique.md)) : `Lexique.reel.lampe(ctx, cx, yf, eclat)` : la même lampe, renvoie ses bornes `{ a, b }`.

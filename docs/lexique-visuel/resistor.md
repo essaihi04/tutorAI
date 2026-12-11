@@ -17,3 +17,5 @@ RC, RL, RLC (12 pages).
 Identique dans 12 pages.
 
 Module : `frontend/public/media/simulations/shared/lexique/lexique-physique.js`. Index et code des couleurs : [README](README.md).
+
+**Dans un montage réel** (banc d'électricité, [banc-electrique.md](banc-electrique.md)) : `Lexique.reel.resistor(ctx, x, y, w, h, ohm)` : le même résistor sur ses pattes, renvoie `{ a, b }`.

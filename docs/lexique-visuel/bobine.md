@@ -18,3 +18,5 @@ RL, RLC.
 7 pages avaient ce dessin. Restent à brancher : spires empilées d'observer (RL, RLC), `bobinePeinte`/`peindreBobine` (carte, figures, energie, rupture — 5 palettes de cuivre).
 
 Module : `frontend/public/media/simulations/shared/lexique/lexique-physique.js`. Index et code des couleurs : [README](README.md).
+
+**Dans un montage réel** (banc d'électricité, [banc-electrique.md](banc-electrique.md)) : `Lexique.reel.bobine(ctx, x, y, w, h, { noyau })` : la même bobine, renvoie ses bornes `{ a, b }`.
