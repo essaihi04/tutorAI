@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le vinaigre de la cuisine — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="ee.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Dans la cuisine : une bouteille de vinaigre blanc, un verre de vinaigre pur (pH 2,4) et un verre d’eau avec une cuillère de vinaigre (pH 3,4), un pH-mètre dont on plonge la sonde dans l’un puis dans l’autre"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="commun.js"></script>
+<script src="allume.js"></script>
+<script src="exposants.js"></script>
+<script src="deroule.js"></script>
+<script src="blocs.js"></script>
+<script>
+/*
+ * Le vinaigre de la cuisine (10 décembre 2026, « régénérer ch12 avec plus de réalisme ») : l'accroche du chapitre, tirée
+ * de la vie réelle, peinte et en mouvement. Diapositives ee_ouverture_cours (?vue=accroche) et ee_fermeture_cours (?vue=retour).
+ *
+ * accroche : la bouteille de vinaigre blanc (acide éthanoïque dans l'eau) ; on en verse un verre : le pH-mètre lit 2,4 ;
+ *   une cuillère de ce vinaigre dans un grand verre d'eau (≈ 1,0·10⁻² mol/L, l'exemple A du cours) : il lit 3,4 ;
+ *   « même acide, plus d'eau : le pH change… qu'est-ce qui ne change pas ? » (K n'est PAS donnée : le cours la trouve).
+ * retour : les deux mêmes verres à la fin du cours ; Qr, puis Qr,éq = K, la même pour les deux verres ; K ne dépend
+ *   que de la température (thermomètre) ; comment réviser.
+ * Valeurs : pH = ½(pKa − log C), pKa = 4,8 : C ≈ 1 mol/L → 2,4 ; C = 1,0·10⁻² mol/L → 3,4 (exemple A : 3,41).
+ * Objets : Lexique.chimie (bouteilleVinaigre, verreEau, phmetre, sonde, filet, goutte, bulles) ; fiche docs/lexique-visuel/vinaigre.md.
+ */
+const LC = window.Lexique.chimie, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), doux = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+const VUES = ['accroche', 'retour'];
+const SOL = 322;                                  // le plan de travail
+const BT = { x: 92, h: 196 }, V1 = { x: 296, w: 92, h: 118 }, V2 = { x: 506, w: 92, h: 118 }, PH = { x: 584, y: 34, w: 156, h: 62 };
+const PUR = LC.SOLUTIONS.vinaigre, DILUE = [244, 228, 170, .42], EAU = LC.SOLUTIONS.incolore;
+const melange = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+
+function etapes(vue) {
+  if (vue === 'retour') return [
+    { nom: 'verres', duree: 1.2, motif: 'les deux verres du début : pH 2,4 et pH 3,4' },
+    { nom: 'quotient', duree: 2.2, motif: 'le quotient de réaction Qr s’écrit avec les concentrations' },
+    { nom: 'egalite', duree: 2, motif: 'à l’équilibre, Qr,éq = K : la même pour les deux verres' },
+    { nom: 'temperature', duree: 2, motif: 'K ne dépend que de la température' },
+    { nom: 'reviser', duree: 2, motif: 'comment réviser' },
+  ];
+  return [
+    { nom: 'bouteille', duree: 2.2, motif: 'la bouteille de vinaigre : de l’acide éthanoïque dans l’eau', bulle: () => 'Dans la cuisine : une bouteille de vinaigre.' },
+    { nom: 'verre_pur', duree: 4.2, motif: 'le vinaigre pur : le pH-mètre lit 2,4', bulle: () => 'On en verse un verre, on plonge la sonde…' },
+    { nom: 'verre_dilue', duree: 5, motif: 'une cuillère de vinaigre dans un verre d’eau : le pH-mètre lit 3,4', bulle: () => 'Maintenant une cuillère de vinaigre dans un grand verre d’eau…' },
+    { nom: 'question', duree: 2.4, motif: 'même acide, plus d’eau : le pH change ; qu’est-ce qui ne change pas ?' },
+  ];
+}
+
+/** Le décor : le mur carrelé (à peine visible) et le plan de travail en bois. */
+function cuisine(ctx) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226,232,240,.07)'; ctx.lineWidth = 1;
+  for (let x = 20; x <= 740; x += 60) { ctx.beginPath(); ctx.moveTo(x, 110); ctx.lineTo(x, SOL); ctx.stroke(); }
+  for (let y = 110; y < SOL; y += 53) { ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(740, y); ctx.stroke(); }
+  const g = ctx.createLinearGradient(0, SOL, 0, SOL + 26); g.addColorStop(0, '#b7814a'); g.addColorStop(.25, '#8a5a2b'); g.addColorStop(1, '#4a2f16');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(8, SOL, 744, 24, [2, 2, 6, 6]); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,236,200,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(10, SOL + 1); ctx.lineTo(750, SOL + 1); ctx.stroke();
+  ctx.strokeStyle = 'rgba(60,35,12,.45)'; ctx.lineWidth = 1;
+  for (let k = 0; k < 7; k++) { const x = 40 + k * 108; ctx.beginPath(); ctx.moveTo(x, SOL + 8 + (k % 3) * 4); ctx.bezierCurveTo(x + 30, SOL + 5, x + 60, SOL + 16, x + 96, SOL + 9 + (k % 2) * 5); ctx.stroke(); }
+  ctx.restore();
+}
+/** Une cuillère (manche vers le haut à droite), penchée de `ang`, avec un peu de vinaigre dedans si `plein`. */
+function cuillere(ctx, x, y, ang, plein) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const g = ctx.createLinearGradient(0, -6, 0, 6); g.addColorStop(0, '#f1f5f9'); g.addColorStop(.5, '#94a3b8'); g.addColorStop(1, '#475569');
+  ctx.strokeStyle = g; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(70, -4); ctx.stroke();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 15, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = plein ? LC.rgba(PUR, 1.5) : 'rgba(30,41,59,.35)'; ctx.beginPath(); ctx.ellipse(0, -1, 11, 5.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-5, -3, 3, 1.4, -.4, 0, 7); ctx.fill();
+  ctx.restore();
+}
+const ecrit = (c, D, nom, fn) => { if (!D.commence(nom)) return; D.ecrire(c, nom); fn(); };
+
+function dessiner(c, D) {
+  D.scene.cadre(61);
+  if (D.scene.mesurant) c.trait([[12, 22], [748, SOL + 100]], { largeur: 1 });   // la boîte de l'encre compte aussi ce qui est peint (pH-mètre, plan de travail)
+  const v = D.S.vue, retour = v === 'retour', now = performance.now() / 1000;
+  const pB = retour ? 1 : doux(D.p('bouteille') / .5), p1 = retour ? 1 : D.p('verre_pur'), p2 = retour ? 1 : D.p('verre_dilue');
+  // Verre 1 : on verse (0 → .45), la sonde descend (.45 → .7), la lecture se stabilise (.7 → 1).
+  const verse1 = clamp(p1 / .45, 0, 1), sonde1 = doux(clamp((p1 - .45) / .25, 0, 1)), lit1 = clamp((p1 - .7) / .3, 0, 1);
+  // Verre 2 : l'eau est déjà là ; la cuillère verse (.1 → .4) ; la sonde passe du verre 1 au verre 2 (.4 → .7) ; lecture (.7 → 1).
+  const eau2 = retour ? 1 : doux(clamp(p1 / .3, 0, 1)), cuil = clamp((p2 - .08) / .34, 0, 1), passe = doux(clamp((p2 - .42) / .28, 0, 1)), lit2 = clamp((p2 - .7) / .3, 0, 1);
+  const pH1 = 2.4, pH2 = 3.4;
+  let aff = '– –';
+  if (retour) aff = '3,4';
+  else if (p2 > 0 && passe >= 1) aff = (pH1 + (pH2 - pH1) * doux(lit2)).toFixed(1).replace('.', ',');
+  else if (p2 > 0 && passe > 0) aff = '– –';
+  else if (sonde1 >= 1) aff = (7 - (7 - pH1) * doux(lit1)).toFixed(1).replace('.', ',');
+  const xs = V1.x + 8 + (V2.x + 8 - V1.x - 8) * passe;
+  const leve = retour ? 0 : (p2 > 0 ? Math.sin(Math.PI * passe) * 70 : (1 - sonde1) * 120);
+  const yB = SOL - 16 - leve;
+  c.direct(() => {
+    const ctx = c.ctx;
+    cuisine(ctx);
+    if (pB > 0) {
+      // La bouteille : posée, puis penchée au-dessus du verre 1 pendant qu'on verse.
+      const k = retour ? 0 : doux(verse1 < 1 ? Math.min(1, verse1 / .2) : Math.max(0, 1 - (p1 - .45) / .12));
+      LC.bouteilleVinaigre(ctx, BT.x + (V1.x - 78 - BT.x) * k, SOL - 96 * k, BT.h, { niveau: .82 - .22 * (retour ? 1 : doux(verse1)), incline: k > .01 ? 1.25 * k : 0, ouverte: retour || p1 > 0, a: pB });
+      if (!retour && verse1 > .2 && verse1 < 1) { const yS = SOL - 5 - .7 * doux(verse1) * (V1.h - 14); LC.filet(ctx, V1.x - 10, SOL - V1.h - 62, yS, PUR, .9); }
+    }
+    const n1 = .7 * (retour ? 1 : doux(verse1));
+    if (retour || D.commence('verre_pur')) {
+      const yS = LC.verreEau(ctx, V1.x, SOL, V1.w, V1.h, n1, PUR);
+      if (n1 > .5) LC.bulles(ctx, V1.x - 24, V1.x + 24, SOL - 10, yS + 4, now * .35, .35, 6);
+    }
+    if (retour || D.commence('verre_pur')) LC.verreEau(ctx, V2.x, SOL, V2.w, V2.h, .78 * eau2, melange(EAU, DILUE, doux(cuil)), retour ? 1 : eau2);
+    if (!retour && p2 > 0 && cuil < 1) {
+      // La cuillère : elle arrive pleine au-dessus du verre 2, se penche, le vinaigre tombe en gouttes.
+      const a = doux(Math.min(1, cuil / .3)), penche = doux(clamp((cuil - .3) / .3, 0, 1));
+      cuillere(ctx, V2.x - 6, SOL - V2.h - 34 + (1 - a) * -30, -.15 + penche * .75, penche < .9);
+      if (penche > .3) for (let i = 0; i < 3; i++) LC.goutte(ctx, V2.x - 14, SOL - V2.h - 24 + ((now * 90 + i * 22) % 60), PUR, .9);
+    }
+    // La sonde et son câble (le pH-mètre est peint juste après, par le lexique).
+    if (retour || p1 > .4) {
+      ctx.save(); ctx.strokeStyle = '#15191d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(PH.x + 20, PH.y + PH.h - 2); ctx.bezierCurveTo(PH.x - 10, PH.y + PH.h + 50, xs + 30, yB - 150, xs, yB - 92); ctx.stroke(); ctx.restore();
+      LC.sonde(ctx, xs, yB - 92, yB);
+    }
+  });
+  if (retour || D.commence('verre_pur')) LC.phmetre(c, PH, aff, { voyant: retour ? 1 : (p2 > 0 ? lit2 : lit1) });
+  c.repere('bouteille', BT.x - 44, SOL - BT.h - 14, 88, BT.h + 18, 'la bouteille de vinaigre');
+  if (retour || D.commence('verre_pur')) { c.repere('verre_pur', V1.x - 54, SOL - V1.h - 8, 108, V1.h + 14, 'le verre de vinaigre pur'); c.repere('afficheur', PH.x, PH.y, PH.w, PH.h, 'le pH-mètre'); }
+  if (retour || D.commence('verre_dilue')) c.repere('verre_dilue', V2.x - 54, SOL - V2.h - 8, 108, V2.h + 14, 'le verre d’eau avec une cuillère de vinaigre');
+
+  if (!retour) {
+    ecrit(c, D, 'bouteille', () => { c.texte('vinaigre', BT.x, SOL + 48, { couleur: 'blanc', taille: 17, align: 'center' }); c.texte('acide éthanoïque + eau', BT.x + 14, SOL + 70, { couleur: 'faible', taille: 15, align: 'center' }); });
+    if (D.vu('verre_pur') || p1 >= .98) { D.ecrire(c, 'verre_dilue'); c.texte('vinaigre pur', V1.x, SOL + 48, { couleur: 'blanc', taille: 17, align: 'center' }); c.texte('pH = 2,4', V1.x, SOL + 72, { couleur: 'vert', taille: 19, align: 'center' }); }
+    if (D.vu('verre_dilue') || p2 >= .98) { D.ecrire(c, 'question'); c.texte('1 cuillère dans l’eau', V2.x, SOL + 48, { couleur: 'blanc', taille: 17, align: 'center' }); c.texte('pH = 3,4', V2.x, SOL + 72, { couleur: 'vert', taille: 19, align: 'center' }); }
+    ecrit(c, D, 'question', () => {
+      c.texte('même acide, plus d’eau : le pH change…', 300, 40, { couleur: 'blanc', taille: 19, align: 'center' });
+      c.texte('qu’est-ce qui ne change pas ?', 300, 72, { couleur: 'jaune', taille: 22, align: 'center' });
+      c.repere('question', 110, 16, 380, 66, 'la question du chapitre');
+    });
+  } else {
+    c.texte('vinaigre pur', V1.x, SOL + 48, { couleur: 'blanc', taille: 16, align: 'center' }); c.texte('pH = 2,4', V1.x, SOL + 70, { couleur: 'blanc', taille: 17, align: 'center' });
+    c.texte('1 cuillère dans l’eau', V2.x, SOL + 48, { couleur: 'blanc', taille: 16, align: 'center' }); c.texte('pH = 3,4', V2.x, SOL + 70, { couleur: 'blanc', taille: 17, align: 'center' });
+    ecrit(c, D, 'quotient', () => { c.texte('Q_r = ⟦[CH₃COO⁻]·[H₃O⁺]|[CH₃COOH]⟧', 24, 62, { couleur: 'jaune', taille: 19 }); c.repere('quotient', 16, 26, 290, 66, 'le quotient de réaction'); });
+    ecrit(c, D, 'egalite', () => {
+      c.texte('à l’équilibre : Q_{r,éq} = K', 330, 62, { couleur: 'vert', taille: 21 });
+      c.rect(320, 34, 236, 42, { couleur: 'vert', largeur: 2.2, arrondi: 8 });
+      c.texte('même K', V1.x, SOL + 92, { couleur: 'vert', taille: 17, align: 'center' }); c.texte('même K', V2.x, SOL + 92, { couleur: 'vert', taille: 17, align: 'center' });
+      c.repere('egalite', 320, 34, 236, 42, 'à l’équilibre, Qr,éq = K');
+    });
+    if (D.commence('temperature')) {
+      const p = doux(D.p('temperature'));
+      c.direct(() => window.Peinture.thermometre(c.ctx, 404, SOL - 150, SOL - 8, .42 * p));
+      D.ecrire(c, 'temperature'); c.texte('25 °C', 418, SOL - 96, { couleur: 'blanc', taille: 15 });
+      c.texte('K ne dépend que de la température', 96, 104, { couleur: 'jaune', taille: 18 });
+      c.repere('temperature', 392, SOL - 156, 70, 156, 'le thermomètre : K ne dépend que de la température');
+    }
+    ecrit(c, D, 'reviser', () => { c.texte('réviser : le cahier, puis les nationaux, seul', BT.x - 60, SOL + 92 + 24, { couleur: 'faible', taille: 15 }); });
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const s = [];
+  if (D.S.vue === 'retour') {
+    s.push('La cuisine du début du cours : la bouteille de vinaigre, le verre de vinaigre pur (pH 2,4) et le verre d’eau avec une cuillère de vinaigre (pH 3,4, sonde du pH-mètre dedans).');
+    if (D.commence('quotient')) s.push('Écrit : Qr = [CH₃COO⁻]·[H₃O⁺]/[CH₃COOH].');
+    if (D.commence('egalite')) s.push('Encadré en vert : à l’équilibre, Qr,éq = K ; « même K » sous chaque verre.');
+    if (D.commence('temperature')) s.push('Un thermomètre (25 °C) entre les verres : K ne dépend que de la température.');
+    return s.join(' ');
+  }
+  s.push(D.commence('bouteille') ? 'Une cuisine : sur le plan de travail, une bouteille de vinaigre blanc (acide éthanoïque + eau).' : 'Une cuisine, le plan de travail est vide.');
+  if (D.commence('verre_pur')) s.push(D.vu('verre_pur') ? 'Un verre de vinaigre pur : le pH-mètre affiche 2,4.' : 'On verse un verre de vinaigre et on y plonge la sonde du pH-mètre.');
+  if (D.commence('verre_dilue')) s.push(D.vu('verre_dilue') ? 'Un grand verre d’eau avec une cuillère de vinaigre : le pH-mètre affiche 3,4.' : 'Une cuillère de vinaigre tombe dans un grand verre d’eau ; la sonde passe dans ce verre.');
+  if (D.commence('question')) s.push('Écrit : « même acide, plus d’eau : le pH change… qu’est-ce qui ne change pas ? »');
+  return s.join(' ');
+}
+
+let dernier = 0;
+const DER = window.Deroule({
+  id: 'etat_equilibre_ouverture', titre: 'Le vinaigre de la cuisine', vues: VUES, etapes, dessiner, voir,
+  params: () => ({ vue: DER ? DER.S.vue : 'accroche' }), appliquer: () => false, schema: {},
+  // Les bulles montent dans le vinaigre, les gouttes tombent : une image toutes les 80 ms quand rien d'autre ne bouge.
+  anime: () => { const n = performance.now(); if (n - dernier > 80) { dernier = n; return true; } return false; },
+  depart: D => (D.S.vue === 'retour' ? 'Les deux verres du début…' : 'Dans la cuisine…'),
+  accueil: D => (D.S.vue === 'retour' ? 'Les deux verres du début du cours.' : 'Une bouteille de vinaigre, deux verres, un pH-mètre.'),
+  messageFin: D => (D.S.vue === 'retour' ? 'Même acide, même température : même K.' : 'Même acide : pH 2,4 pur, pH 3,4 dilué. Qu’est-ce qui ne change pas ?'),
+  texte: 'Accroche : le vinaigre de la cuisine est de l’acide éthanoïque dans l’eau. Pur, le pH-mètre lit 2,4 ; une cuillère dans un grand verre d’eau, il lit 3,4. Même acide, plus d’eau : le pH change ; le chapitre cherche ce qui ne change pas (la constante d’équilibre K, trouvée plus loin). Retour (fin du cours) : Qr = [CH₃COO⁻]·[H₃O⁺]/[CH₃COOH] ; à l’équilibre Qr,éq = K, la même pour les deux verres ; K ne dépend que de la température.',
+  explication: { accroche: [
+    { repere: 'bouteille', texte: 'Le vinaigre : de l’acide éthanoïque dans l’eau.' },
+    { repere: 'verre_pur', texte: 'Vinaigre pur : le pH-mètre lit 2,4.' },
+    { repere: 'verre_dilue', texte: 'Une cuillère dans l’eau : il lit 3,4.' },
+    { repere: 'question', texte: 'Le pH a changé ; qu’est-ce qui n’a pas changé ?' },
+  ], retour: [
+    { repere: 'quotient', texte: 'Le quotient de réaction, avec les concentrations.' },
+    { repere: 'egalite', texte: 'À l’équilibre, il vaut K : la même pour les deux verres.' },
+    { repere: 'temperature', texte: 'K ne dépend que de la température.' },
+  ] },
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

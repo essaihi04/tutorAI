@@ -242,7 +242,7 @@ function placeLabels() {
 
 /* ------------------------------------------------------------ tableau : effectifs (compteur), proportions et interprétation (élève), échiquier */
 const INTERP = [["dom", "F1 homogène : le phénotype qui s'exprime est dominant"], ["m31", "3/4 – 1/4 : F1 × F1, un couple d'allèles (monohybridisme)"], ["m11", "1/2 – 1/2 : croisement-test d'un hybride F1"],
-  ["d9331", "9/16 – 3/16 – 3/16 – 1/16 : deux gènes indépendants (F1 × F1)"], ["d1111", "1/4 – 1/4 – 1/4 – 1/4 : croisement-test, deux gènes indépendants"], ["x", "Répartition différente chez les ♀ et chez les ♂ : gène porté par le chromosome X"], ["bad", "Répartition éloignée de tous ces cas : erreur de manipulation"]];
+  ["d9331", "9/16 – 3/16 – 3/16 – 1/16 : deux gènes indépendants (F1 × F1)"], ["d1111", "1/4 – 1/4 – 1/4 – 1/4 : croisement-test, deux gènes indépendants"], ["lies", "2 phénotypes parentaux majoritaires et 2 recombinés minoritaires : deux gènes liés (croisement-test)"], ["x", "Répartition différente chez les ♀ et chez les ♂ : gène porté par le chromosome X"], ["bad", "Répartition éloignée de tous ces cas : erreur de manipulation"]];
 const INT_T = Object.fromEntries(INTERP);
 const r2 = (x) => Math.round(x * 100) / 100;
 const numIn = (txt) => { const v = String(txt).replace(/\s/g, "").replace(",", "."); return /^[-+]?\d*\.?\d+$/.test(v) ? parseFloat(v) : NaN; };
@@ -298,7 +298,7 @@ function renderTable() {
     const rows = C.cls.map((c, j) => { const pc = C.cls.length === 1 ? `<td class="au">1,00</td>` : fl.ans.p[j] != null ? `<td class="ok">${fmt(fl.ans.p[j], 2)}<small>✓ Bravo !</small></td>` : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-f="${fl.i}" data-j="${j}" placeholder="effectif ÷ N"><button type="button" data-f="${fl.i}" data-j="${j}" title="Valider">✓</button></td>`;
       return `<tr><td><b>${clsName(c.c, G)}</b><small>${clsDesc(c.c, G) || "un seul phénotype"}</small></td><td class="au">${c.n}</td>${pc}</tr>`; }).join("");
     const it = fl.ans.i ? `<b style="color:var(--good)">${INT_T[fl.ans.i]} ✓</b>` : `<select data-int="${fl.i}"><option value="">choisis…</option>${INTERP.map((x) => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select>`;
-    return `<div class="fb"><div class="fh"><b>Flacon ${fl.i + 1}</b> · ${crossTxt(fl)}<small>${r && ROLE_T[r] ? ROLE_T[r] + " · " : ""}compté à J+${Math.floor(C.rel)} · N = ${C.N}${C.sx ? " · trié par sexe" : ""}</small></div>
+    return `<div class="fb"><div class="fh"><b>Flacon ${fl.i + 1}</b> · ${crossTxt(fl)}<small>${r && ROLE_T[r] ? ROLE_T[r] + " · " : ""}N = ${C.N}${C.sx ? " · trié par sexe" : ""}</small></div>
       <table class="mt st"><tr><th>Phénotype</th><th>Effectif</th><th class="c">Proportion</th></tr>${rows}<tr><td><b>Total</b></td><td class="au">${C.N}</td><td class="au">1,00</td></tr></table>
       <p class="cq">Interprétation : ${it}</p>${echOK(fl) ? echHTML(fl) : ""}</div>`; }).join("");
   box.querySelectorAll("select[data-int]").forEach((s) => (s.onchange = () => s.value && checkInterp(+s.dataset.int, s.value)));
@@ -351,7 +351,7 @@ function evaluate() { /*fini*/
   $("#look").onclick = () => { o.hidden = true; }; $("#again").onclick = () => { o.hidden = true; resetState(); setGuide(ST.guide); };
 }
 
-/* ------------------------------------------------------------ démonstration automatique : monohybridisme (P, F1, F2, croisement-test) */
+/* ------------------------------------------------------------ démonstration automatique : monohybridisme (P, F1, F2, croisement-test, échiquier) */
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const idle = () => untilD(() => !isBusy());
 async function dayTo(d) { if (ST.dayT < d) advance(d - Math.round(ST.dayT)); await untilD(() => ST.day >= ST.dayT && !isBusy()); }
@@ -360,15 +360,18 @@ async function demoTable(i) {
   for (let j = 0; j < fl.count.cls.length && fl.count.cls.length > 1; j++) { const q = () => $(`#tbl input[data-f="${i}"][data-j="${j}"]`); if (!q()) continue; q().focus(); for (const ch of fmt(fl.count.cls[j].n / fl.count.N, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.08); } await demoWait(0.3); if (q()) submit(q()); await demoWait(0.4); }
   if (!fl.ans.i) { const s = $(`#tbl select[data-int="${i}"]`), v = [...expectedInterp(fl)][0]; if (s) { s.value = v; await demoWait(0.5); checkInterp(i, v); await demoWait(0.6); } }
 }
+async function demoEch(i) { // l'échiquier de la F2 : les gamètes de chaque parent choisis dans les listes, puis validés
+  const fl = ST.fl[i]; if (!fl || !fl.count || !echOK(fl) || fl.ans.e) return; $("#exao").hidden = false; ST.tblShown = true; renderTable();
+  for (const [sx, k] of [["F", fl.nomF], ["M", fl.nomM]]) { const want = gamGroups(k, fl.genes).map((g) => g.n); const sels = [...$("#tbl").querySelectorAll(`select[data-ech="${sx}"][data-f="${i}"]`)]; for (let j = 0; j < sels.length; j++) { sels[j].value = want[j]; await demoWait(0.4); } }
+  await demoWait(0.4); checkEch(i); await demoWait(0.8);
+}
 const DEMO = [
-  { k: "Croisement P", t: "Flacon 1 : 5 femelles vierges de la lignée vg (ailes vestigiales) et 5 mâles de la lignée sauvage (ailes longues), endormis à l'éther et posés au pinceau : le croisement P commence au jour 0.", why: "vierges", cam: "stocks", run: () => pickPair("vg", "sv", 0), wait: 0.8 },
-  { k: "Retirer les parents", t: "Le calendrier avance jusqu'au jour 7 : les larves sont dans le milieu. On retire les parents à la morgue.", why: "parents", cam: "cal", run: calParents, wait: 0.8 },
-  { k: "Compter la F1", t: "Jour 13 : toute la F1 est née. On l'endort à l'éther, on la verse sous la loupe, on la trie au pinceau et on compte chaque tas.", why: "endormir", cam: "cal", run: async () => { calEmerge(); await idle(); countAll(0, false); }, wait: 1 },
+  { k: "Croisement P", t: "Flacon 1 : femelles de la lignée pure vg (ailes vestigiales) × mâles de la lignée pure sauvage (ailes longues).", why: "lignee", cam: "stocks", run: () => pickPair("vg", "sv", 0), wait: 0.8 },
+  { k: "F1", t: "On retire les parents ; quand la F1 est née, on l'endort, on la trie sous la loupe et on compte chaque phénotype.", why: "tri", cam: "cal", run: async () => { calParents(); await idle(); calEmerge(); await idle(); countAll(0, false); }, wait: 1 },
   { k: "Dominance", t: "Toute la F1 a des ailes longues : la F1 est homogène, l'allèle vg+ est dominant et vg est récessif.", why: "F1", cam: "loupe", run: () => demoTable(0), wait: 1 },
-  { k: "F1 × F1 et croisement-test", t: "Flacon 2 : F1 × F1. Flacon 3 : femelles vierges de la F1 × mâles de la lignée vg, récessive : c'est le croisement-test.", why: "testcross", cam: "crosses", run: async () => { $("#exao").hidden = true; pickPair("@0", "@0", 1); await idle(); pickPair("@0", "vg", 2); }, wait: 0.8 },
-  { k: "Parents retirés", t: "Jour 20 (J+7 pour les flacons 2 et 3) : on retire les parents de ces deux flacons.", why: "parents", cam: "cal", run: calParents, wait: 0.8 },
-  { k: "Compter la F2 et le croisement-test", t: "Jour 26 : on endort, trie et compte les flacons 2 et 3 : environ 3/4 d'ailes longues et 1/4 d'ailes vestigiales en F2, environ 1/2 – 1/2 pour le croisement-test.", why: "F2", cam: "cal", run: async () => { calEmerge(); await idle(); countAll(1, false); await idle(); countAll(2, false); }, wait: 1.2 },
-  { k: "Proportions", t: "Dans le tableau : proportion = effectif ÷ effectif total (2 chiffres après la virgule), puis l'interprétation de chaque répartition.", why: "proportion", cam: "loupe", run: async () => { await demoTable(1); await demoTable(2); }, wait: 1.2 },
+  { k: "F1 × F1 et croisement-test", t: "Flacon 2 : F1 × F1. Flacon 3 : F1 × lignée vg (récessive) : c'est le croisement-test.", why: "testcross", cam: "crosses", run: async () => { $("#exao").hidden = true; pickPair("@0", "@0", 1); await idle(); pickPair("@0", "vg", 2); }, wait: 0.8 },
+  { k: "F2 et croisement-test", t: "On compte les flacons 2 et 3 : environ 3/4 d'ailes longues et 1/4 d'ailes vestigiales en F2, environ 1/2 – 1/2 pour le croisement-test.", why: "F2", cam: "cal", run: async () => { calParents(); await idle(); calEmerge(); await idle(); countAll(1, false); await idle(); countAll(2, false); }, wait: 1.2 },
+  { k: "Proportions et échiquier", t: "Proportion = effectif ÷ effectif total, puis l'interprétation. Échiquier de la F2 : chaque parent F1 donne les gamètes vg+ et vg, à 1/2 chacun.", why: "echiquier", cam: "loupe", run: async () => { await demoTable(1); await demoTable(2); await demoEch(1); }, wait: 1.5 },
   { k: "Bilan", t: "F1 homogène, F2 3/4 – 1/4, croisement-test 1/2 – 1/2 : un couple d'allèles, vg+ dominant sur vg.", why: "bilan", cam: "wide", run: () => { $("#exao").hidden = true; evaluate(); }, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });

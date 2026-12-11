@@ -34,8 +34,14 @@ const RAPPELS_DANS_LE_COURS = false;
 /** Sans geste ni réponse pendant 5 minutes alors que le cours attend : l'élève décroche. */
 const INACTIVITE_MS = 5 * 60_000;
 
-export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQuitter, finDeBloc = true }: {
+export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQuitter, finDeBloc = true, enPause = false }: {
   deck: CourseDeck | null | undefined; deckId: string; slideId: string | undefined; actif: boolean;
+  /**
+   * (11/12/2026) Une manip du labo est ouverte par-dessus le cours : l'élève travaille DANS la manip (iframe), ses gestes
+   * n'arrivent pas à cette page. Sans cette pause, l'inactivité (5 min) ouvrait la fin de séance, qui démontait la manip
+   * pendant que son tuteur parlait encore. Rien ne s'ouvre tout seul tant que la manip est ouverte.
+   */
+  enPause?: boolean;
   /**
    * (4 décembre 2026, plateforme de renforcement) faux : aucune écriture pendant le cours. La fin d'un bloc n'a plus de
    * cahier : seulement l'exercice du bloc quand il se fait sans écrire (QCM, vrai/faux), pour alterner explication et
@@ -126,19 +132,19 @@ export function useMemoireDuCours({ deck, deckId, slideId, actif, onAvancer, onQ
   }, [avecSeances, seances, finDeBloc]);
 
   const saturer = useCallback((cause: CauseSaturation) => {
-    if (!avecSeances || !place || ecran) return;
+    if (!avecSeances || !place || ecran || enPause) return;
     const fait = !finDeBloc || blocsFaits.current.has(place.blocCours.id);
     void noter({ evenement: 'saturation', cours_id: deckId, seance_id: place.seanceCours.id, bloc_id: place.blocCours.id,
       bloc_index: place.bloc, seance_index: place.seance, cause, action: fait ? 'pause' : 'cahier' });
     setEcran(fait ? { genre: 'fin', seance: place.seance, raison: 'saturation' }
       : { genre: 'cycle', seance: place.seance, bloc: place.bloc, etape: 'cahier', puis: 'pause' });
-  }, [avecSeances, place, ecran, deckId, finDeBloc]);
+  }, [avecSeances, place, ecran, deckId, finDeBloc, enPause]);
 
   const signalerReponse = useCallback((r: { correct: boolean | null; dureeMs?: number; lectureMs?: number }) => {
     const cause = detecteur.current.reponse(r);
     if (cause) saturer(cause);
   }, [saturer]);
-  useInactivite(avecSeances && actif && !ecran, () => saturer('inactivite'), INACTIVITE_MS);
+  useInactivite(avecSeances && actif && !ecran && !enPause, () => saturer('inactivite'), INACTIVITE_MS);
 
   const reactions = useCallback((q: QuestionMemoire, j?: number) => reactionsDe(deck, q, j), [deck]);
 

@@ -640,7 +640,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
     gen: { on: false, E: 6 }, Rv: 0, core: false, diode: false, K: 0, probe: null, vi: 0, ti: 0, touchV: false, touchT: false, rMeas: null, ohmOn: false, ohmLive: 0,
     tc: 0, segs: [], acq: null, acqN: 0, curs: null, read: null, readD: null, readX: null, etabN: 0, ruptN: 0, sparkN: 0, sparkT: 0, hist: [],
-    ans: { a: null, b: null, c: null, d: null, e: null, fL: null, fR: null }, miss: { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0 }, unitErr: 0, rForgot: 0, tblShown: false, camNext: null,
+    ans: { a: null, c: null, e: null, fL: null, fR: null }, miss: { a: 0, c: 0, e: 0, f: 0 }, unitErr: 0, rForgot: 0, tblShown: false, camNext: null,
     rReal: 8.6 + Math.random() * 3.2, dL: { false: 1 + (Math.random() - 0.5) * 0.1, true: 1 + (Math.random() - 0.5) * 0.1 } });
   ST.segs.push({ ts: 0, i0: 0, iF: 0, tau: 0, R: 0, r: ST.rReal, L: Lreal(), K: 0, Ea: 0, spark: false });
   if (!X.gen) return;
@@ -665,8 +665,8 @@ const WHY = {
   noDiode: `<p><b>Ouverture de K sans diode</b> : la bobine s'oppose à l'arrêt brusque du courant ; une <b>surtension</b> apparaît à ses bornes et une <b>étincelle</b> jaillit entre les contacts de K (danger : contacts abîmés, appareils exposés à une tension très grande). Sur l'écran, u_R tombe presque verticalement à zéro : on ne peut pas étudier la rupture. On place la diode avant d'ouvrir K.</p>`,
   probe: `<p>La <b>voie Y1</b> se branche aux bornes du <b>conducteur ohmique R</b> : pince rouge en A, pince noire (masse de l'oscilloscope) en B, le point commun relié à la borne − du générateur. L'écran montre u_R(t) = R·i(t) : <b>la même forme que i(t)</b>.</p>`,
   probeL: `<p>Voie Y1 aux bornes de la <b>bobine</b> : l'écran montre u_b(t), qui <b>décroît</b> de E vers r·I₀ pendant l'établissement, et non l'image de i ; de plus la masse de l'oscilloscope n'est plus au point commun B. Pour voir i, on visualise u_R : pinces en A et B.</p>`,
-  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : la masse est à 1 division du bas, il reste 7 divisions au-dessus. Le palier de u_R vaut R·I₀ = R·E/(R + r) : on choisit la plus petite sensibilité pour laquelle il tient dans l'écran. Trop petite : la trace sort de l'écran (écrêtée), le palier lu est faux. Trop grande : la courbe est tassée en bas, lecture imprécise.</p>`,
-  tdiv: `<p><b>Base de temps</b> (ms/div) : on estime τ = L/(R + r) ; l'établissement est pratiquement fini après <b>≈ 5τ</b>. Ces 5τ doivent tenir dans les 9 divisions qui suivent le déclenchement, sans que τ fasse moins d'une demi-division. Base trop rapide : le palier n'est pas atteint, on le lit trop bas et τ est faux. Trop lente : la montée est tassée contre le bord.</p>`,
+  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : le palier de u_R (R·I₀, un peu moins que E) doit tenir entier dans l'écran et être bien grand.</p>`,
+  tdiv: `<p><b>Base de temps</b> (ms/div) : l'établissement dure ≈ <b>5τ</b> ; ces 5τ doivent tenir dans l'écran (le palier doit être atteint).</p>`,
   etab: `<p>K fermé : <b>établissement du courant</b>. i ne peut pas sauter : il part de 0 et tend vers I₀ (régime permanent). L'oscilloscope déclenche à la fermeture de K et mémorise u_R(t) (balayage ralenti ici pour voir la courbe se tracer).</p><p class="eq">i(t) = I₀(1 − e^(−t/τ))</p>`,
   i0: `<p>En régime permanent, di/dt = 0 : u_b = r·I₀ et u_R = R·I₀. L'additivité des tensions donne R·I₀ + r·I₀ = E. <b>L n'apparaît pas</b> dans I₀ : la bobine retarde le courant, elle ne change pas sa valeur finale.</p><p class="eq">I₀ = E/(R + r)</p><p>Exemple : 6 V ÷ (100 + 10,0) Ω = 0,0545 A = 54,55 mA.</p>`,
   read063: `<p>À t = τ : i(τ) = I₀(1 − e^(−1)) ≈ <b>0,63·I₀</b>, donc u_R(τ) ≈ 0,63·R·I₀ (63 % du palier). On place le curseur horizontal à ce niveau, puis le curseur vertical à l'intersection avec la courbe : l'écart de temps depuis le déclenchement est τ.</p><p class="eq">u_R(τ) = 0,63·R·I₀</p>`,
@@ -675,8 +675,7 @@ const WHY = {
   tauCalc: `<p>On calcule la constante de temps avec <b>L en henry</b> (40 mH = 40 × 10⁻³ H = 0,04 H) et <b>R + r en ohm</b> : τ est alors en seconde, que l'on convertit en milliseconde (× 1000).</p><p class="eq">τ = L/(R + r)</p><p>Exemple : 0,04 H ÷ 110 Ω = 3,64 × 10⁻⁴ s = 0,36 ms.</p>`,
   unitL: `<p>Calcul refusé : l'inductance doit être convertie en henry. 1 mH = 10⁻³ H ; avec L laissée en mH puis le résultat « converti » en ms, on trouve une valeur mille fois trop grande.</p>`,
   rForgot: `<p><b>r oubliée</b> : le courant traverse R <b>et</b> le fil de la bobine. La résistance totale est R + r : I₀ = E/(R + r) et τ = L/(R + r). Avec R seule, I₀ et τ sont trop grands (et le palier de u_R n'est pas E).</p>`,
-  ecart: `<p>On compare τ lu sur l'écran à τ calculé par l'<b>écart relatif</b> :</p><p class="eq">écart (%) = |τ_lu − τ_calc| ÷ τ_calc × 100</p><p>La valeur marquée de L a une tolérance (± 5 % ici) : un écart de quelques pour cent est normal.</p>`,
-  conclusion: `<p>Si l'écart relatif est faible (moins de 10 %), la mesure confirme que la constante de temps du dipôle RL est <b>τ = L/(R + r)</b>.</p>`,
+  conclusion: `<p>τ lu sur l'écran est presque égal à τ calculé : la mesure confirme que la constante de temps du dipôle RL est <b>τ = L/(R + r)</b>, avec R + r la résistance totale du circuit.</p>`,
   infl: `<p><b>Influence de L et de R</b> (τ = L/(R + r)) : plus L est grande (noyau de fer), plus l'établissement est lent ; le palier ne change pas car I₀ = E/(R + r) ne dépend pas de L. Plus R est grande, plus τ est petit (établissement plus rapide).</p>`,
   rupt: `<p><b>Rupture du courant</b> (K ouvert, diode en place) : le courant de la bobine passe par la diode ; i décroît de I₀ vers 0, sans discontinuité. À t = τ, i = 0,37·I₀.</p><p class="eq">L·di/dt + (R + r)·i = 0 ; i(t) = I₀·e^(−t/τ)</p>`,
   genOff: `<p>Générateur éteint : à la fermeture de K le dipôle ne reçoit aucun échelon de tension, aucun courant ne s'établit.</p>`,
@@ -823,8 +822,8 @@ function suggestAll() {
   if (ST.rMeas == null) __step({ on: "ohm", k: "Résistance de la bobine", t: "K ouvert, mesure la résistance r de la bobine à l'ohmmètre (l'étiquette ne donne que r ≈ 10 Ω).", why: "ohm", cam: "ohm" });
   if (!ST.diode) __step({ on: "diode", k: "Diode", t: "K ouvert, place la diode sur son emplacement : en parallèle sur le dipôle RL, pour la rupture du courant.", why: "diode", cam: "board" });
   if (ST.probe !== "R") __step({ on: "probe", k: "Branchement", t: "Branche la voie Y1 aux bornes du conducteur ohmique : pince rouge en A, pince noire (masse) en B. u_R = R·i est l'image de i.", why: "probe", cam: "board" });
-  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : le palier de u_R (R·I₀, un peu moins que E) doit tenir dans l'écran et être grand.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
-  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : estime τ = L/(R + r) ; l'établissement (≈ 5τ) doit tenir dans les 9 divisions après le déclenchement.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
+  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : le palier de u_R doit tenir dans l'écran.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
+  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : l'établissement (≈ 5τ, avec τ = L/(R + r)) doit tenir dans l'écran.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
   if (!ST.read) {
     const A = ST.acq;
     if (A && A.kind === "etab" && !A.done) __step({ on: "scr", k: "Établissement", t: "Le courant s'établit : regarde la courbe u_R(t) se tracer sur l'écran.", why: "etab", cam: "scr" });
@@ -832,13 +831,11 @@ function suggestAll() {
   }
   if (acqDone("etab") || ST.read) {
     if (ST.ans.a == null) __step({ on: "scr", k: "Intensité I₀", t: "Dans le tableau Mesures, calcule l'intensité du régime permanent I₀ = E/(R + r), en mA.", why: "i0", cam: "scr", v: "E = " + E + " V" });
-    else if (ST.ans.b == null) __step({ on: "scr", k: "Niveau 63 %", t: "Calcule le niveau u_R(τ) = 0,63·R·I₀ (en V) : c'est là que se place le curseur.", why: "read063", cam: "scr" });
     if (!ST.read) __step({ on: "scr", k: "Lire la constante de temps", t: "Clique sur l'écran : place le curseur à 63 % du palier (ou trace la tangente à l'origine) et lis τ.", why: "read063", cam: "scr" });
   }
   if (ST.read) {
     if (ST.ans.c == null) __step({ on: "bob", k: "Calcul de la constante de temps", t: "Dans le tableau, calcule τ = L/(R + r) en millisecondes (L en henry).", why: "tauCalc", cam: "scr" });
-    else if (ST.ans.d == null) __step({ on: "scr", k: "Écart relatif", t: "Calcule l'écart relatif entre τ lu et τ calculé, en %.", why: "ecart", cam: "scr" });
-    else if (ST.ans.e == null) __step({ on: "scr", k: "Conclusion", t: "Choisis ta conclusion dans le tableau : la mesure confirme-t-elle τ = L/(R + r) ?", why: "conclusion", cam: "scr" });
+    else if (ST.ans.e == null) __step({ on: "scr", k: "Conclusion", t: "Compare τ lu et τ = L/(R + r), puis choisis ta conclusion dans le tableau.", why: "conclusion", cam: "scr" });
   }
   if (locked()) {
     if (!ST.ruptN) __step({ on: "K", k: "Rupture", t: ST.diode ? "Ouvre K : la diode laisse passer le courant de la bobine ; regarde u_R(t) décroître." : "Sans diode, ouvrir K fait jaillir une étincelle : éteins d'abord le générateur, ouvre K, place la diode, rallume, ferme K puis ouvre K.", why: "rupt", cam: "board" });
@@ -872,10 +869,10 @@ function gpos(obj, local = [0, 0, 0]) { const v = obj.localToWorld(V3(local)); r
 function circuitChanged(what) { // E, R ou L changés : la mesure et les calculs qui en dépendent ne valent plus (sauf mesure principale déjà conclue)
   if (locked()) { once("explore", "info", "Montage modifié après ta conclusion : la mesure principale reste dans le tableau ; tu observes maintenant l'influence de L ou de R.", "infl"); renderTable(); return; }
   const had = ST.read || ST.ans.a != null || ST.ans.c != null;
-  if (what === "E") { ST.ans.a = ST.ans.b = null; }
-  if (what === "R") { ST.ans.a = ST.ans.b = ST.ans.c = null; }
+  if (what === "E") { ST.ans.a = null; }
+  if (what === "R") { ST.ans.a = ST.ans.c = null; }
   if (what === "L") { ST.ans.c = null; }
-  ST.read = null; ST.curs = null; ST.ans.d = ST.ans.e = null;
+  ST.read = null; ST.curs = null; ST.ans.e = null;
   if (had) log("info", "Montage modifié (" + what + ") : la lecture de τ et les calculs qui en dépendent sont à refaire.", "circuit");
   renderTable();
 }
@@ -931,7 +928,7 @@ function doK(pos) {
     ST.acq = { id: ++ST.acqN, kind: pos === 1 ? "etab" : "rupt", t0: ST.tc, win: 9 * TDIV[ST.ti], probe: ST.probe, Ea: E, vi: ST.vi, ti: ST.ti, R: ST.Rv, core: ST.core, Lnom: LNOM[ST.core], diode: ST.diode, tau: tauR(), i0, iF: sg.iF, spark: sg.spark, done: false };
     ST.curs = null; look("scr");
     if (pos === 1) {
-      if (!locked()) { ST.read = null; ST.ans.d = ST.ans.e = null; renderTable(); }
+      if (!locked()) { ST.read = null; ST.ans.e = null; renderTable(); }
       if (!ST.gen.on) log("bad", "K fermé mais le générateur est éteint : pas d'échelon de tension.", "genOff");
       if (!ST.Rv) log("bad", "R = 0 Ω : seul r limite le courant, et u_R = R·i reste nulle.", "R0");
       if (!ST.probe) log("warn", "Aucune voie branchée : l'écran ne montre que la ligne de masse.", "probe");
@@ -973,7 +970,7 @@ function doCursor(m) {
   const lab = { c063: "curseur à 63 % du palier (" + fmt(y, 2) + " V)", c05: "curseur à 50 % du palier (" + fmt(y, 2) + " V)", c037: "curseur à 37 % de la valeur de départ (" + fmt(y, 2) + " V)", tan: "tangente à l'origine coupant le palier (" + fmt(y, 2) + " V)" }[m];
   if (A.kind === "rupt") { ST.readD = R; log("info", "Rupture : " + lab + " → t = " + fmt(ms, 2) + " ms.", "rupt"); }
   else if (locked()) { ST.readX = R; log("info", "Lecture (observation, " + (A.core ? "avec" : "sans") + " noyau, R = " + fR(A.R) + ") : " + lab + " → t = " + fmt(ms, 2) + " ms.", "infl"); }
-  else { ST.read = R; ST.ans.d = ST.ans.e = null; log("info", "Lecture : palier " + fmt(R.pal, 2) + " V ; " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : m === "c05" ? "half" : "read063"); }
+  else { ST.read = R; ST.ans.e = null; log("info", "Lecture : palier " + fmt(R.pal, 2) + " V ; " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : m === "c05" ? "half" : "read063"); }
   showTable(); renderTable();
 }
 
@@ -1209,33 +1206,30 @@ function openPanel() {
 /* ------------------------------------------------------------ tableau des mesures : réglages et lectures (automatiques), calculs de l'élève */
 const want = {
   a: () => (ST.gen.on && ST.Rv && ST.rMeas != null ? r2((ST.gen.E / (ST.Rv + ST.rMeas)) * 1000) : null),
-  b: () => (ST.gen.on && ST.Rv && ST.rMeas != null ? r2((0.63 * ST.Rv * ST.gen.E) / (ST.Rv + ST.rMeas)) : null),
   c: () => (ST.Rv && ST.rMeas != null ? r2((LNOM[ST.core] / (ST.Rv + ST.rMeas)) * 1000) : null),
-  d: () => (ST.read && ST.ans.c != null ? r2((Math.abs(ST.read.v - ST.ans.c) / ST.ans.c) * 100) : null),
 };
-const LAB = { a: "I₀ = E/(R + r)", b: "u_R(τ) = 0,63·R·I₀", c: "τ = L/(R + r)", d: "écart relatif" };
-const UNIT = { a: " mA", b: " V", c: " ms", d: " %" }, WK = { a: "i0", b: "read063", c: "tauCalc", d: "ecart" };
+const LAB = { a: "I₀ = E/(R + r)", c: "τ = L/(R + r)" };
+const UNIT = { a: " mA", c: " ms" }, WK = { a: "i0", c: "tauCalc" };
 const near = (v, x, rel = 0.01) => Math.abs(v - x) <= Math.abs(x) * rel + 0.011;
 function checkAns(k, txt) {
   const w = want[k](), v = numIn(txt);
-  if (w == null) { toast(k === "d" ? "Il faut τ lu sur l'écran et τ calculé." : ST.rMeas == null ? "Mesure d'abord r à l'ohmmètre (K ouvert)." : k === "c" ? "Choisis d'abord R." : "Allume le générateur et choisis R.", "bad"); return false; }
+  if (w == null) { toast(ST.rMeas == null ? "Mesure d'abord r à l'ohmmètre (K ouvert)." : k === "c" ? "Choisis d'abord R." : "Allume le générateur et choisis R.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 54,35.", "bad"); return false; }
   if (Math.abs(v - w) <= 0.011) {
-    ST.ans[k] = w; if (k === "c") ST.ans.d = ST.ans.e = null; if (k === "d") ST.ans.e = null;
+    ST.ans[k] = w; if (k === "c") ST.ans.e = null;
     log("good", LAB[k] + " = " + fmt(w, 2) + UNIT[k] + ". Bravo !", WK[k]); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2) + UNIT[k], "good"); renderTable(); return true;
   }
   const E = ST.gen.E, R = ST.Rv, r = ST.rMeas, Ln = LNOM[ST.core];
   const refuse = (msg, flag) => { ST.miss[k]++; if (flag) ST[flag]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", flag === "rForgot" ? "rForgot" : flag === "unitErr" ? "unitL" : WK[k]); toast(msg, "bad"); return false; };
   if (k === "a") { if (near(v, (E / R) * 1000)) return refuse("Refusé : tu as oublié r. Le courant traverse R et la bobine : I₀ = E/(R + r).", "rForgot"); if (near(v, E / (R + r))) return refuse("Refusé : c'est la valeur en ampère ; le tableau demande des mA (× 1000)."); }
-  if (k === "b") { if (near(v, 0.63 * E)) return refuse("Refusé : le palier de u_R n'est pas E (une partie de E reste aux bornes de la bobine, r·I₀) : prends 0,63 × R·I₀.", "rForgot"); if (near(v, (0.5 * R * E) / (R + r))) return refuse("Refusé : à t = τ, i vaut 63 % de I₀, pas 50 %."); }
   if (k === "c") { if (near(v, (Ln / R) * 1000)) return refuse("Refusé : tu as oublié r : τ = L/(R + r).", "rForgot"); if (near(v, (Ln / (R + r)) * 1e6)) return refuse("Refusé : convertis L en henry (" + fL(Ln) + " = " + fmt(Ln, 2) + " H) avant de convertir τ en ms.", "unitErr"); if (near(v, Ln / (R + r))) return refuse("Refusé : c'est la valeur en seconde ; le tableau demande des millisecondes (× 1000)."); }
   return refuse("✗ Faux, refusé : recalcule (2 chiffres après la virgule).");
 }
 function checkE(v) {
-  if (ST.ans.d == null) { toast("Calcule d'abord l'écart relatif.", "bad"); renderTable(); return; }
-  const w = ST.ans.d < 10 ? "oui" : "non";
-  if (v === w) { ST.ans.e = v; log("good", "Conclusion : " + (v === "oui" ? "la mesure confirme τ = L/(R + r) (écart de " + fmt(ST.ans.d, 2) + " %)." : "la mesure ne confirme pas τ = L/(R + r) : écart trop grand, cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
-  else { ST.miss.e++; log("warn", "Conclusion refusée : compare l'écart relatif à 10 %.", "conclusion"); toast("Refusé : regarde ton écart relatif (moins de 10 % ?).", "bad"); }
+  if (!ST.read || ST.ans.c == null) { toast("Il faut d'abord τ lu sur l'écran et τ = L/(R + r) calculé.", "bad"); renderTable(); return; }
+  const w = Math.abs(ST.read.v - ST.ans.c) <= 0.1 * ST.ans.c ? "oui" : "non";
+  if (v === w) { ST.ans.e = v; log("good", "Conclusion : " + (v === "oui" ? "τ lu ≈ L/(R + r), la mesure confirme τ = L/(R + r)." : "τ lu est très différent de L/(R + r) : cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
+  else { ST.miss.e++; log("warn", "Conclusion refusée : compare τ lu et τ = L/(R + r).", "conclusion"); toast("Refusé : compare τ lu et τ = L/(R + r).", "bad"); }
   renderTable();
 }
 const pairL = () => ST.hist.some((a) => ST.hist.some((b) => a.R === b.R && a.E === b.E && a.core !== b.core));
@@ -1258,15 +1252,13 @@ function renderTable() {
   const sel = (id, opts, val, okTxt, dis) => val ? `<b style="color:var(--good)">${okTxt} ✓</b>` : `<select data-s="${id}"${dis ? " disabled" : ""}><option value="">choisis…</option>${opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>R</th><th>r (ohmmètre)</th><th>L marquée</th></tr>
   <tr>${auto(ST.gen.on ? fmt(ST.gen.E, 1) : "—", ST.gen.on ? "" : "générateur éteint")}${auto(ST.Rv ? fR(ST.Rv) : "—")}${ST.rMeas != null ? auto(fmt(ST.rMeas, 1) + " Ω") : '<td class="na">—<small>à mesurer</small></td>'}${auto(fL(LNOM[ST.core]), ST.core ? "avec noyau" : "sans noyau")}</tr>
-  <tr><th>Écran</th><th>Palier de u_R lu</th><th colspan="2">τ lu sur l'écran</th></tr>
-  <tr>${auto(fVd(VDIV[ST.vi]), fTd(TDIV[ST.ti]))}${rd ? auto(fmt(rd.pal, 2) + " V") : '<td class="na">—</td>'}${rd ? `<td class="au" colspan="2">${fmt(rd.v, 2)} ms<small>${meth}</small></td>` : '<td class="na" colspan="2">—<small>curseurs de l\'écran</small></td>'}</tr></table>
+  <tr><th colspan="2">Palier de u_R lu</th><th colspan="2">τ lu sur l'écran</th></tr>
+  <tr>${rd ? `<td class="au" colspan="2">${fmt(rd.pal, 2)} V</td>` : '<td class="na" colspan="2">—</td>'}${rd ? `<td class="au" colspan="2">${fmt(rd.v, 2)} ms<small>${meth}</small></td>` : '<td class="na" colspan="2">—<small>curseurs de l\'écran</small></td>'}</tr></table>
   <table class="mt st"><tr><th>Calcul</th><th class="c">Ton résultat</th></tr>
   <tr><td><b>I₀ = E/(R + r)</b><small>intensité du régime permanent, en mA</small></td>${inp("a", "E ÷ (R + r)")}</tr>
-  <tr><td><b>u_R(τ) = 0,63·R·I₀</b><small>niveau du curseur, en V</small></td>${inp("b", "0,63 × R × I₀")}</tr>
   <tr><td><b>τ = L/(R + r)</b><small>L en H, R et r en Ω, résultat en ms</small></td>${inp("c", "L ÷ (R + r)")}</tr>
-  <tr><td><b>Écart relatif</b><small>|τ lu − τ calculé| ÷ τ calculé × 100</small></td>${inp("d", "écart")}</tr>
   ${ST.readD ? `<tr><td>Rupture : τ lu à 37 %</td>${auto(fmt(ST.readD.v, 2) + " ms")}</tr>` : ""}</table>
-  <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Conclusion : la mesure confirme-t-elle τ = L/(R + r) ? ${sel("e", [["oui", "oui, τ mesuré ≈ L/(R + r) (écart &lt; 10 %)"], ["non", "non, écart trop grand"]], ST.ans.e, ST.ans.e === "oui" ? "oui, τ mesuré ≈ L/(R + r)" : "non, écart trop grand", ST.ans.d == null)}</p>
+  <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Conclusion : la mesure confirme-t-elle τ = L/(R + r) ? ${sel("e", [["oui", "oui, τ lu ≈ L/(R + r)"], ["non", "non, τ lu très différent de L/(R + r)"]], ST.ans.e, ST.ans.e === "oui" ? "oui, τ lu ≈ L/(R + r)" : "non, τ lu très différent de L/(R + r)", !rd || ST.ans.c == null)}</p>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Influence (au moins une) · L plus grande (noyau) : ${sel("fL", [["aug", "τ augmente, palier inchangé"], ["dim", "τ diminue"], ["eg", "τ ne change pas"]], ST.ans.fL, "τ augmente, palier inchangé", false)} · R plus grande : ${sel("fR", [["aug", "τ augmente"], ["dim", "τ diminue"], ["eg", "τ ne change pas"]], ST.ans.fR, "τ diminue", false)}</p>`;
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => { if (!s.value) return; const id = s.dataset.s; if (id === "e") checkE(s.value); else checkF(id.slice(1), s.value); }));
   box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
@@ -1292,7 +1284,7 @@ function evaluate() { /*fini*/
     if (rd.tau > 0 && rd.tau < 0.5 * TDIV[rd.ti]) pts.push("Base de temps trop lente (" + fTd(TDIV[rd.ti]) + ") : τ occupe moins d'une demi-division, la lecture est imprécise.");
     if (rd.sat) pts.push("Sensibilité verticale trop petite (" + fVd(VDIV[rd.vi]) + ") : la trace sort de l'écran, le palier lu (" + fmt(rd.pal, 2) + " V) est celui du bord de l'écran (courbe écrêtée) : τ lu trop petit.");
     if (rd.small && !rd.sat) pts.push("Sensibilité verticale trop grande (" + fVd(VDIV[rd.vi]) + ") : le palier n'occupe que " + fmt((rd.pal || 0) / VDIV[rd.vi], 1) + " division(s), lecture imprécise.");
-    if (tr > 0 && Math.abs(rd.v - tr) / tr > 0.06 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) s'écarte de la valeur réelle du montage (" + fmt(tr, 2) + " ms).");
+    if (tn > 0 && Math.abs(rd.v - tn) / tn > 0.1 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) est loin de τ = L/(R + r) (" + fmt(tn, 2) + " ms) : relis la courbe à 63 % du palier.");
     ST.bil = { tr, tn };
   } else {
     pts.push("τ n'a pas été lu sur l'écran (curseur à 63 % du palier ou tangente à l'origine).");
@@ -1302,15 +1294,15 @@ function evaluate() { /*fini*/
   if (ST.ohmLive) pts.push("Ohmmètre branché sur le circuit sous tension (K fermé) : on mesure r circuit ouvert.");
   if (ST.rForgot) pts.push("r oubliée dans un calcul (" + ST.rForgot + " fois) : le courant traverse R et le fil de la bobine, I₀ = E/(R + r) et τ = L/(R + r).");
   if (ST.unitErr) pts.push("τ calculé avec L laissée en mH (" + ST.unitErr + " fois) : 1 mH = 10⁻³ H.");
-  ["a", "b", "c", "d"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
+  ["a", "c"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
   if (!ST.ans.e) calc.push("Conclusion à choisir dans le tableau."); else if (ST.miss.e) calc.push(ST.miss.e + " conclusion(s) refusée(s).");
   if (!ST.ans.fL && !ST.ans.fR) calc.push("Influence de L ou de R à observer (noyau de fer ou autre R, puis nouvel établissement)."); else if (ST.miss.f) calc.push("Influence : " + ST.miss.f + " réponse(s) refusée(s).");
   if (!ST.ruptN) calc.push("Rupture du courant non observée (ouvre K, diode en place).");
   const ok = !pts.length, o = $("#overlay"), B = ST.bil || {}; o.hidden = false;
   o.innerHTML = `<div class="card" style="max-width:880px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · dipôle RL, établissement et rupture du courant</p><h1>${ok ? "Manipulations correctes : τ = L/(R + r) vérifiée" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>E</th><th>R</th><th>r</th><th>L marquée</th><th>τ lu sur l'écran</th><th>τ = L/(R + r)</th><th>τ réel du montage</th><th>Écart relatif</th></tr>
-  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${ST.rMeas != null ? fmt(ST.rMeas, 1) + " Ω" : "non mesurée"}</td><td>${rd ? fL(rd.Lnom) : fL(LNOM[ST.core])}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.c != null ? fmt(ST.ans.c, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td><td>${B.tr ? fmt(B.tr, 2) + " ms" : "—"}</td><td>${ST.ans.d != null ? fmt(ST.ans.d, 2) + " % ✓" : "—"}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">La valeur réelle de L s'écarte de la valeur marquée (tolérance ± 5 %) : τ lu et L/(R + r) diffèrent de quelques pour cent même quand tout est juste.</p>
+  <table class="mt"><tr><th>E</th><th>R</th><th>r</th><th>L marquée</th><th>τ lu sur l'écran</th><th>τ = L/(R + r)</th></tr>
+  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${ST.rMeas != null ? fmt(ST.rMeas, 1) + " Ω" : "non mesurée"}</td><td>${rd ? fL(rd.Lnom) : fL(LNOM[ST.core])}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.c != null ? fmt(ST.ans.c, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">τ lu et L/(R + r) sont très proches : la petite différence vient de la valeur réelle de L, un peu différente de la valeur marquée.</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> calculs, conclusion et observations justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a faussé la mesure :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : r mesurée circuit ouvert, voie Y1 aux bornes de R avec la masse au point commun, sensibilités adaptées (courbe entière, palier atteint et grand), lecture à 63 % ou par la tangente, diode en place à la rupture.</p>"}
@@ -1322,19 +1314,14 @@ function evaluate() { /*fini*/
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const DEMO = [
-  { k: "Générateur", t: "On allume le générateur de tension continue : E = 6 V.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); }, wait: 1 },
-  { k: "Conducteur ohmique", t: "On affiche R = 47 Ω sur la boîte de résistances.", why: "rbox", cam: "rbox", run: () => setR(47), wait: 1 },
-  { k: "Résistance de la bobine", t: "K ouvert, l'ohmmètre mesure la résistance r du fil de la bobine.", why: "ohm", cam: "ohm", run: async () => { doOhm(); await untilD(() => ST.rMeas != null && !isBusy()); }, wait: 1 },
-  { k: "Diode", t: "On place la diode en parallèle sur le dipôle RL, dans le sens bloquant : elle servira à la rupture du courant.", why: "diode", cam: "board", run: () => placeDiode(true), wait: 1 },
-  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du conducteur ohmique : pince rouge en A, masse en B. u_R = R·i est l'image de i.", why: "probe", cam: "board", run: () => probeTo("R"), wait: 1 },
-  { k: "Réglages de l'écran", t: "τ = L/(R + r) ≈ 0,04 ÷ 57 ≈ 0,7 ms ; 5τ ≈ 3,5 ms : base de temps 0,5 ms/div. Palier ≈ 4,9 V : 1 V/div.", why: "tdiv", cam: "osc", run: async () => { setV(1); await demoWait(0.8); setT(2); }, wait: 1.2 },
-  { k: "Établissement", t: "On ferme K : u_R(t) part de 0 et monte vers son palier R·I₀ ; la bobine retarde l'établissement du courant.", why: "etab", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("etab")); }, wait: 1.5 },
-  { k: "I₀ et niveau 63 %", t: "Dans le tableau : I₀ = E/(R + r), puis le niveau u_R(τ) = 0,63·R·I₀.", why: "i0", cam: "scr", run: async () => { await demoType("a", want.a()); await demoType("b", want.b()); }, wait: 0.8 },
-  { k: "Lire la constante de temps", t: "On place le curseur à 63 % du palier : le curseur vertical à l'intersection donne τ.", why: "read063", cam: "scr", run: () => doCursor("c063"), wait: 2 },
-  { k: "Calcul de la constante de temps", t: "On calcule τ = L/(R + r) avec L = 40 mH = 0,04 H : 0,04 ÷ (47 + r), converti en ms.", why: "tauCalc", cam: "scr", run: () => demoType("c", want.c()), wait: 0.8 },
-  { k: "Comparer", t: "Écart relatif entre τ lu et τ calculé, puis conclusion : la mesure confirme τ = L/(R + r).", why: "ecart", cam: "scr", run: async () => { await demoType("d", want.d()); renderTable(); await demoWait(0.5); checkE(ST.ans.d < 10 ? "oui" : "non"); }, wait: 1.5 },
-  { k: "Rupture", t: "On ouvre K : la diode laisse passer le courant de la bobine, u_R(t) décroît sans étincelle.", why: "rupt", cam: "scr", run: async () => { doK(0); await untilD(() => acqDone("rupt")); }, wait: 1.5 },
-  { k: "Effet de L", t: "K ouvert, on enfonce le noyau de fer (L = 200 mH), base de temps 2 ms/div, on ferme K : τ est plus grand, le palier est le même.", why: "infl", cam: "bob", run: async () => { toggleCore(); await untilD(() => !isBusy()); setT(4); await demoWait(0.8); doK(1); await untilD(() => acqDone("etab")); await demoWait(1); checkF("L", "aug"); }, wait: 1.5 },
+  { k: "Montage", t: "On règle E = 6 V sur le générateur et R = 47 Ω sur la boîte de résistances.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); await demoWait(0.8); setR(47); }, wait: 1 },
+  { k: "Résistance de la bobine", t: "K ouvert, l'ohmmètre mesure la résistance r de la bobine.", why: "ohm", cam: "ohm", run: async () => { doOhm(); await untilD(() => ST.rMeas != null && !isBusy()); }, wait: 1 },
+  { k: "Diode et voie Y1", t: "On place la diode (pour la rupture) et on branche la voie Y1 aux bornes de R : u_R = R·i est l'image de i.", why: "probe", cam: "board", run: async () => { placeDiode(true); await untilD(() => !isBusy()); await demoWait(0.5); probeTo("R"); }, wait: 1 },
+  { k: "Établissement", t: "On ferme K : u_R(t) monte de 0 vers son palier ; la bobine retarde l'établissement du courant.", why: "etab", cam: "scr", run: async () => { setV(1); setT(2); look("scr"); doK(1); await untilD(() => acqDone("etab")); }, wait: 1.5 },
+  { k: "Lire la constante de temps", t: "I₀ = E/(R + r) ; à t = τ, i = 0,63·I₀ : le curseur à 63 % du palier donne τ.", why: "read063", cam: "scr", run: async () => { await demoType("a", want.a()); $("#exao").hidden = true; await demoWait(0.4); doCursor("c063"); }, wait: 2 },
+  { k: "Calcul de la constante de temps", t: "τ = L/(R + r) avec L = 0,04 H et R + r la résistance totale : τ lu ≈ L/(R + r).", why: "tauCalc", cam: "scr", run: async () => { await demoType("c", want.c()); await demoWait(0.5); checkE(ST.read && Math.abs(ST.read.v - ST.ans.c) <= 0.1 * ST.ans.c ? "oui" : "non"); }, wait: 1.5 },
+  { k: "Rupture", t: "On ouvre K : grâce à la diode, u_R(t) décroît vers 0 sans étincelle.", why: "rupt", cam: "scr", run: async () => { doK(0); await untilD(() => acqDone("rupt")); }, wait: 1.5 },
+  { k: "Effet de L", t: "Avec le noyau de fer, L = 200 mH : τ est plus grand, le palier ne change pas.", why: "infl", cam: "bob", run: async () => { toggleCore(); await untilD(() => !isBusy()); setT(4); await demoWait(0.8); doK(1); await untilD(() => acqDone("etab")); await demoWait(1); checkF("L", "aug"); }, wait: 1.5 },
   { k: "Bilan", t: "τ = L/(R + r) ; à t = τ, i = 0,63·I₀ ; la diode protège le montage à la rupture.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });

@@ -161,7 +161,7 @@ body.zon #toast{left:calc(50% - 290px)}
 <button class="ib" id="showGuide" type="button" hidden>Afficher le guide ▸</button>
 <div id="menu" hidden role="menu"></div>
 <div id="toast" role="status"></div>
-<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les réglages et les instants lus sur l'écran s'écrivent seuls · à toi de calculer et de nommer les tracés (2 chiffres après la virgule, puis Entrée)</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>durée d'une phase = t fin − t début</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
+<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les instants lus sur l'écran s'écrivent seuls · à toi de trouver le seuil, de calculer la durée des phases et de nommer les tracés</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>durée d'une phase = t fin − t début</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
 <div id="overlay">
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · 2ᵉ Bac PC · Rôle du muscle strié squelettique · ExAO</p>
@@ -611,8 +611,7 @@ const WHY = {
   double: `<p><b>Deux excitations</b> de même intensité, séparées de Δt. Si la seconde tombe après la fin de la première secousse : deux <b>secousses isolées</b>. Pendant le relâchement : <b>fusion incomplète</b> (deux sommets, le second plus haut). Pendant la contraction : <b>fusion complète</b> (un seul sommet, plus haut). Pendant la latence : une seule secousse. L'effet de la seconde s'ajoute à celui de la première : c'est la <b>sommation</b>.</p>`,
   train: `<p><b>Excitations répétées</b> pendant 1 s. Chaque excitation tombe pendant le relâchement de la précédente : <b>tétanos imparfait</b> (plateau dentelé). Plus serrées, chacune pendant la contraction de la précédente : <b>tétanos parfait</b> (plateau lisse), la contraction la plus forte du muscle. Seule la fréquence change.</p>`,
   lowF: `<p><b>Fréquence trop basse</b> pour un tétanos parfait : chaque excitation arrive pendant le relâchement de la précédente (plateau dentelé, tétanos imparfait) ou après la fin de la secousse (secousses isolées). On augmente la fréquence jusqu'à obtenir un plateau lisse.</p>`,
-  ratio: `<p>On compare la force du tétanos parfait à celle de la secousse : la sommation donne une contraction plusieurs fois plus forte.</p><p class="eq">rapport = F(tétanos parfait) ÷ F(secousse)</p>`,
-  fatigue: `<p><b>Fatigue musculaire</b> : après une longue série de secousses, l'<b>amplitude diminue</b> et la <b>durée du relâchement augmente</b>, jusqu'à l'arrêt (courbe de fatigue). Cause : accumulation d'acide lactique, baisse du pH et faible rendement de la fermentation lactique (2 ATP par glucose). (Série accélérée ici, signalée.)</p><p class="eq">baisse (%) = (F₁ − Fₙ) ÷ F₁ × 100</p>`,
+  fatigue: `<p><b>Fatigue musculaire</b> : après une longue série de secousses, l'<b>amplitude diminue</b> et la <b>durée du relâchement augmente</b>, jusqu'à l'arrêt (courbe de fatigue). Cause : accumulation d'acide lactique et faible rendement de la fermentation lactique. (Série accélérée ici, signalée.)</p>`,
   fatigued: `<p>Muscle <b>déjà fatigué</b> au moment de la mesure : l'amplitude est diminuée et le relâchement allongé. On laisse le muscle se reposer (et on l'humidifie) avant de mesurer.</p>`,
   busyAcq: `<p>Une acquisition est en cours : on attend la fin du tracé avant d'exciter à nouveau.</p>`,
   bilan: `<p>Le myogramme du muscle strié squelettique : une excitation efficace isolée donne une <b>secousse</b> (latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s, plus long) ; au-dessus du <b>seuil</b>, l'amplitude croît par <b>recrutement</b> des fibres jusqu'à un maximum ; des excitations rapprochées se <b>somment</b> (fusion incomplète, fusion complète, tétanos imparfait puis parfait quand la fréquence augmente) ; une longue série provoque la <b>fatigue</b>. L'énergie de la contraction vient de l'hydrolyse de l'ATP.</p>`,
@@ -727,7 +726,6 @@ function acqDone(A) { // fin du tracé : observations classées d'après la cour
   } else {
     const pk = (e) => A.A0 * e.a; const F1 = A.exc.length ? r2(pk(A.exc[0])) : 0, Fn = A.exc.length ? r2(pk(A.exc[A.exc.length - 1])) : 0;
     ST.fat = { F1, Fn, full: A.full, ok: F1 > 0.005, id: A.id, ans: null, trn: trR(ST.R), tr1: A.exc.length ? A.exc[0].tr : 0 };
-    ST.ans.e = null; ST.miss.e = ST.miss.e || 0;
   }
   if (!A.full && A.A0 > 0) { ST.flags.short = true; log("warn", "Durée d'acquisition trop courte (" + fW(A.win) + ") : la fin du phénomène sort de l'écran.", "baseT"); }
   log("info", "Acquisition enregistrée : le myogramme reste affiché.", A.mode === "unique" ? "secousse" : A.mode === "double" ? "double" : A.mode === "train" ? "train" : "fatigue");
@@ -745,7 +743,7 @@ function doCursor(m) {
   const ts = Math.round(tt / res) * res, v = r2(ts * 1000);
   for (const k of ["t1", "t2", "t3"]) if (ST.read[k] && ST.read[k].id !== A.id) { delete ST.read[k]; }
   ST.read[m] = { v, id: A.id, win: A.win, I: A.I, frac: A.frac, wetOK: A.wetOK, R0: A.R0, F: m === "t2" ? r2(Fof(A, ts)) : null, true: tt * 1000 };
-  ["a", "b", "c", "d"].forEach((k) => { if (k === "d" && m !== "t2") return; ST.ans[k] = null; });
+  ["a", "b", "c"].forEach((k) => { ST.ans[k] = null; });
   log("info", "Curseur " + { t1: "début de la contraction", t2: "sommet de la secousse", t3: "fin du relâchement" }[m] + " : " + { t1: "t₁", t2: "t₂", t3: "t₃" }[m] + " = " + fmt(v, 2) + " ms" + (m === "t2" ? " · F = " + fN(ST.read.t2.F) : "") + " (inscrit dans le tableau).", A.win > 0.2 ? "baseT" : "cursor");
   if (A.win > 0.2) ST.flags.coarse = true;
   ST.cursM = m; showTable(); renderTable();
@@ -913,12 +911,12 @@ function suggestAll() {
     if (ST.mode !== "train") __step({ on: "mode", k: "Excitations répétées", t: "Choisis le mode « excitations répétées ».", why: "train", cam: "stim" });
     if (ST.win !== 1.5) __step({ on: "pc", k: "Durée 1,5 s", t: "Le train d'excitations dure 1 s : choisis une durée d'acquisition de 1,5 s.", why: "win", cam: "pc" });
     __step({ on: "freq", k: "Tétanos", t: "Excite à différentes fréquences (bouton Δt · FRÉQUENCE puis EXCITER) : augmente-la jusqu'à obtenir un plateau lisse.", why: "train", cam: acqRun() ? "scr" : "stim", v: ST.f + " Hz" });
-  } else if (ST.ans.d == null && ST.read.t2) __step({ on: "scr", k: "Rapport tétanos / secousse", t: "Dans le tableau, calcule le rapport F(tétanos parfait) ÷ F(secousse).", why: "ratio", cam: "scr" });
+  }
   if (!ST.fat || !ST.fat.full) {
     if (ST.mode !== "fatigue") __step({ on: "mode", k: "Fatigue", t: "Choisis le mode « série prolongée » pour étudier la fatigue.", why: "fatigue", cam: "stim" });
     if (ST.win !== 40) __step({ on: "pc", k: "Durée 40 s", t: "La série dure environ 40 s : choisis une durée d'acquisition de 40 s.", why: "win", cam: "pc" });
     __step({ on: "exc", k: "Fatigue", t: "Excite : une longue série de secousses (2 par seconde).", why: "fatigue", cam: acqRun() ? "scr" : "stim" });
-  } else if (!ST.fat.ans || ST.ans.e == null) __step({ on: "scr", k: "Fatigue", t: "Dans le tableau : ce qui change au cours de la série, puis la baisse d'amplitude en %.", why: "fatigue", cam: "scr" });
+  } else if (!ST.fat.ans) __step({ on: "scr", k: "Fatigue", t: "Dans le tableau, dis ce qui change au cours de la série.", why: "fatigue", cam: "scr" });
   { __step({ on: "pc", k: "Bilan", t: "Clique sur Évaluer pour le bilan.", why: "bilan", cam: "wide" }); }
 }
 let lastKey = "";
@@ -1197,12 +1195,10 @@ const want = {
   a: () => (ST.read.t1 ? r2(ST.read.t1.v - TS * 1000) : null),
   b: () => (ST.read.t1 && ST.read.t2 ? r2(ST.read.t2.v - ST.read.t1.v) : null),
   c: () => (ST.read.t2 && ST.read.t3 ? r2(ST.read.t3.v - ST.read.t2.v) : null),
-  d: () => { const T = tetRow(); return T && ST.read.t2 && ST.read.t2.F > 0 ? r2(T.F / ST.read.t2.F) : null; },
-  e: () => (ST.fat && ST.fat.ok && ST.fat.full ? r2(((ST.fat.F1 - ST.fat.Fn) / ST.fat.F1) * 100) : null),
 };
-const LAB = { seuil: "seuil d'excitation", a: "temps de latence", b: "durée de la contraction", c: "durée du relâchement", d: "rapport F(tétanos) ÷ F(secousse)", e: "baisse d'amplitude" };
-const UNIT = { seuil: " V", a: " ms", b: " ms", c: " ms", d: "", e: " %" };
-const WK = { seuil: "seuil", a: "cursor", b: "cursor", c: "cursor", d: "ratio", e: "fatigue" };
+const LAB = { seuil: "seuil d'excitation", a: "temps de latence", b: "durée de la contraction", c: "durée du relâchement" };
+const UNIT = { seuil: " V", a: " ms", b: " ms", c: " ms" };
+const WK = { seuil: "seuil", a: "cursor", b: "cursor", c: "cursor" };
 function checkSeuil(v) {
   const S = okSingles(), resp = S.filter((s) => s.F > 0.005), none = S.filter((s) => s.F <= 0.005);
   if (!resp.length) { toast(ST.flags.tendon && ST.elec !== "muscle" ? "Aucune réponse : vérifie la place des électrodes." : "Aucune réponse obtenue pour l'instant : augmente l'intensité.", "bad"); return false; }
@@ -1265,10 +1261,8 @@ function renderTable() {
   const D = Object.values(ST.doubles).sort((x, y) => y.dt - x.dt);
   if (D.length) parts.push(`<p class="sec"><b>3. Deux excitations</b></p><table class="mt st"><tr><th>Δt</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${D.map((r) => `<tr>${auto(r.dt + " ms")}${auto(fN(r.F))}${sel("dbl", r.dt, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}</table>`);
   const T = Object.values(ST.trains).sort((x, y) => x.f - y.f);
-  if (T.length) parts.push(`<p class="sec"><b>4. Excitations répétées</b> (1 s)</p><table class="mt st"><tr><th>f</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${T.map((r) => `<tr>${auto(r.f + " Hz")}${auto(fN(r.F))}${sel("trn", r.f, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}
-    <tr><td colspan="2"><b>F(tétanos parfait) ÷ F(secousse)</b></td>${inp("d", "rapport", "", want.d() != null)}</tr></table>`);
-  if (ST.fat) parts.push(`<p class="sec"><b>5. Fatigue</b> (série prolongée)</p><table class="mt st"><tr><th>F₁ (1ʳᵉ secousse)</th><th>Fₙ (dernière)</th><th class="c">Au cours de la série</th></tr><tr>${auto(ST.fat.full ? fN(ST.fat.F1) : "—")}${auto(ST.fat.full ? fN(ST.fat.Fn) : "—")}${sel("fat", "fat", ST.fat.ans, ST.fat.full ? null : "fin du tracé hors écran")}</tr>
-    <tr><td colspan="2"><b>Baisse d'amplitude</b><small>(F₁ − Fₙ) ÷ F₁ × 100</small></td>${inp("e", "baisse", " %", want.e() != null)}</tr></table>`);
+  if (T.length) parts.push(`<p class="sec"><b>4. Excitations répétées</b> (1 s)</p><table class="mt st"><tr><th>f</th><th>F max</th><th class="c">Tracé obtenu</th></tr>${T.map((r) => `<tr>${auto(r.f + " Hz")}${auto(fN(r.F))}${sel("trn", r.f, r.ans, r.full ? null : "fin du tracé hors écran")}</tr>`).join("")}</table>`);
+  if (ST.fat) parts.push(`<p class="sec"><b>5. Fatigue</b> (série prolongée)</p><table class="mt st"><tr><th>F₁ (1ʳᵉ secousse)</th><th>Fₙ (dernière)</th><th class="c">Au cours de la série</th></tr><tr>${auto(ST.fat.full ? fN(ST.fat.F1) : "—")}${auto(ST.fat.full ? fN(ST.fat.Fn) : "—")}${sel("fat", "fat", ST.fat.ans, ST.fat.full ? null : "fin du tracé hors écran")}</tr></table>`);
   box.innerHTML = parts.join("");
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.dataset.key, s.value)));
   box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
@@ -1301,7 +1295,7 @@ function evaluate() { /*fini*/
   if (ST.flags.short) pts.push("Durée d'acquisition trop courte pour certains essais : la fin du phénomène sortait de l'écran.");
   if (ST.ans.seuil == null) calc.push("Seuil d'excitation à déterminer.");
   if (!ST.sel.rec) calc.push("Explication de la variation de l'amplitude avec l'intensité à choisir.");
-  ["a", "b", "c", "d", "e"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); });
+  ["a", "b", "c"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); });
   if (!Object.values(ST.doubles).some((r) => r.ans)) calc.push("Deux excitations : aucun tracé nommé.");
   if (!ST.fat || !ST.fat.ans) calc.push("Fatigue : série prolongée à faire et à décrire.");
   if (ST.refus) calc.push(ST.refus + " réponse(s) refusée(s) avant la bonne.");
@@ -1314,8 +1308,8 @@ function evaluate() { /*fini*/
   <tr><td>Seuil d'excitation</td><td>${ST.ans.seuil != null ? fV(ST.ans.seuil) + " ✓" : "—"} / ${fV(ST.Is)}</td></tr>
   <tr><td>Temps de latence</td><td>${cmp(ST.ans.a, latR)}</td></tr><tr><td>Phase de contraction</td><td>${cmp(ST.ans.b, tcR)}</td></tr><tr><td>Phase de relâchement</td><td>${cmp(ST.ans.c, (r0 && rd.t3 ? (rd.t3.true - (rd.t2 ? rd.t2.true : 0)) : trR0))}</td></tr>
   <tr><td>Amplitude de la secousse maximale</td><td>${rd.t2 ? fN(rd.t2.F) : "—"} / ${fN(ST.Amax)} (muscle reposé)</td></tr>
-  <tr><td>Tétanos parfait</td><td>${tet.length ? "obtenu à " + tet.map((r) => r.f + " Hz").join(", ") + (ST.ans.d != null ? " · " + fmt(ST.ans.d, 2) + " fois la secousse" : "") : "non obtenu"}</td></tr>
-  <tr><td>Fatigue</td><td>${ST.fat && ST.fat.full ? "F₁ = " + fN(ST.fat.F1) + " → Fₙ = " + fN(ST.fat.Fn) + (ST.ans.e != null ? " (baisse de " + fmt(ST.ans.e, 2) + " %)" : "") : "non étudiée"}</td></tr></table>
+  <tr><td>Tétanos parfait</td><td>${tet.length ? "obtenu à " + tet.map((r) => r.f + " Hz").join(", ") : "non obtenu"}</td></tr>
+  <tr><td>Fatigue</td><td>${ST.fat && ST.fat.full ? "F₁ = " + fN(ST.fat.F1) + " → Fₙ = " + fN(ST.fat.Fn) + " : l'amplitude diminue" : "non étudiée"}</td></tr></table>
   <p style="font-size:13.5px;color:var(--muted)">Chaque préparation est différente (seuil, durées des phases, force) : les valeurs se lisent sur le myogramme, l'ordre de grandeur est une secousse d'environ 0,1 s (latence ≈ 0,01 s, contraction ≈ 0,04 s, relâchement ≈ 0,05 s).</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> relevés, calculs et observations justes. Bravo !</p>"}
   ${WHY.bilan}
@@ -1330,16 +1324,15 @@ async function demoSel(t, key, val) { $("#exao").hidden = false; ST.tblShown = t
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 async function demoExcite() { const n = ST.acqN; excite(); await untilD(() => ST.acqN > n && ST.acq.done && !isBusy()); }
 const DEMO = [
-  { k: "Préparation", t: "On lit l'étiquette du liquide de Ringer et on arrose le muscle (il doit rester humide), puis on pose les électrodes excitatrices au contact du muscle, sur le ventre musculaire.", why: "ringer", cam: "ringer", run: async () => { await doWet(); await untilD(() => !isBusy()); look("prep"); await demoWait(0.6); placeElec("muscle"); }, wait: 0.8 },
-  { k: "Réglages", t: "On allume le stimulateur : excitation unique, intensité faible (0,3 V) ; dans le logiciel, durée d'acquisition 0,2 s.", why: "stim", cam: "stim", run: async () => { stimOn(true); await untilD(() => !isBusy()); setMode("unique"); setI(0.3); await demoWait(0.6); setWin(0.2); }, wait: 1 },
-  { k: "Seuil", t: "On excite, puis on augmente l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil d'excitation.", why: "seuil", cam: "scr", run: async () => { for (let n = 0; n < 30; n++) { await demoExcite(); if (ST.acq.A0 > 0) break; await demoWait(0.4); setI(ST.I + 0.1); } await demoWait(0.6); await demoType("seuil", ST.I); }, wait: 0.8 },
-  { k: "Recrutement", t: "On augmente l'intensité par 0,5 V : l'amplitude grandit (de plus en plus de fibres répondent), puis ne change plus.", why: "recrut", cam: "scr", run: async () => { for (let n = 0; n < 12 && !maxFound(); n++) { setI(ST.I + 0.5); await demoWait(0.4); await demoExcite(); } await demoSel("rec", "rec", "recrut"); }, wait: 0.8 },
+  { k: "Préparation", t: "On humidifie le muscle au liquide de Ringer et on pose les électrodes sur le muscle. Stimulateur : excitation unique, 0,3 V ; acquisition sur 0,2 s.", why: "elec", cam: "ringer", run: async () => { await doWet(); await untilD(() => !isBusy()); look("prep"); await demoWait(0.6); placeElec("muscle"); await demoWait(0.8); look("stim"); stimOn(true); await untilD(() => !isBusy()); setMode("unique"); setI(0.3); await demoWait(0.6); setWin(0.2); }, wait: 1 },
+  { k: "Seuil", t: "On augmente l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil d'excitation.", why: "seuil", cam: "scr", run: async () => { for (let n = 0; n < 30; n++) { await demoExcite(); if (ST.acq.A0 > 0) break; await demoWait(0.4); setI(ST.I + 0.1); } await demoWait(0.6); await demoType("seuil", ST.I); }, wait: 0.8 },
+  { k: "Recrutement", t: "Au-dessus du seuil, l'amplitude grandit (recrutement des fibres), puis ne change plus : amplitude maximale.", why: "recrut", cam: "scr", run: async () => { for (let n = 0; n < 12 && !maxFound(); n++) { setI(ST.I + 0.5); await demoWait(0.4); await demoExcite(); } await demoSel("rec", "rec", "recrut"); }, wait: 0.8 },
   { k: "Secousse isolée", t: "À l'intensité maximale, une seule excitation : une secousse, sur 0,2 s.", why: "secousse", cam: "scr", run: async () => { await demoWait(1); await demoExcite(); }, wait: 1 },
-  { k: "Phases de la secousse", t: "On place les curseurs (début de la contraction t₁, sommet t₂, fin du relâchement t₃), puis latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ : le relâchement est le plus long.", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); await demoWait(1.2); await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
-  { k: "Sommation", t: "Deux excitations séparées de 60 ms, sur 0,5 s : la seconde tombe pendant le relâchement, deux sommets (fusion incomplète). Avec Δt = 20 ms, elle tombe pendant la contraction : un seul sommet, plus haut (fusion complète).", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); await demoWait(0.8); setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
-  { k: "Tétanos", t: "Excitations répétées pendant 1 s, sur 1,5 s : à 15 Hz, chacune tombe pendant le relâchement de la précédente, plateau dentelé (tétanos imparfait) ; à 40 Hz, plateau lisse, la contraction la plus forte (tétanos parfait).", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); await demoWait(0.8); setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); await demoType("d", want.d()); }, wait: 0.8 },
-  { k: "Fatigue", t: "Série prolongée (2 excitations par seconde) sur 40 s : l'amplitude diminue et le relâchement s'allonge.", why: "fatigue", cam: "scr", run: async () => { setMode("fatigue"); setWin(40); await demoWait(0.8); await demoExcite(); await demoSel("fat", "fat", "baisse"); await demoType("e", want.e()); }, wait: 0.8 },
-  { k: "Bilan", t: "Secousse, seuil et recrutement, sommation et tétanos, fatigue : le muscle convertit l'énergie de l'ATP en travail mécanique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
+  { k: "Phases de la secousse", t: "Curseurs en t₁, t₂, t₃ : latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂ (la phase la plus longue).", why: "cursor", cam: "scr", run: async () => { doCursor("t1"); await demoWait(1); doCursor("t2"); await demoWait(1); doCursor("t3"); await demoWait(1.2); await demoType("a", want.a()); await demoType("b", want.b()); await demoType("c", want.c()); }, wait: 0.8 },
+  { k: "Sommation", t: "Δt = 60 ms : la 2ᵉ excitation tombe pendant le relâchement, fusion incomplète. Δt = 20 ms : pendant la contraction, fusion complète.", why: "double", cam: "scr", run: async () => { setMode("double"); setDt(60); setWin(0.5); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 60, ST.doubles[60].kind); await demoWait(0.8); setDt(20); await demoWait(0.8); await demoExcite(); await demoSel("dbl", 20, ST.doubles[20].kind); }, wait: 0.8 },
+  { k: "Tétanos", t: "Excitations répétées : à 15 Hz, plateau dentelé (tétanos imparfait) ; à 40 Hz, plateau lisse (tétanos parfait), la contraction la plus forte.", why: "train", cam: "scr", run: async () => { setMode("train"); setF(15); setWin(1.5); await demoWait(0.8); await demoExcite(); await demoSel("trn", 15, ST.trains[15].kind); await demoWait(0.8); setF(40); await demoWait(0.8); await demoExcite(); await demoSel("trn", 40, ST.trains[40].kind); }, wait: 0.8 },
+  { k: "Fatigue", t: "Longue série d'excitations : l'amplitude diminue et le relâchement s'allonge, c'est la fatigue.", why: "fatigue", cam: "scr", run: async () => { setMode("fatigue"); setWin(40); await demoWait(0.8); await demoExcite(); await demoSel("fat", "fat", "baisse"); }, wait: 0.8 },
+  { k: "Bilan", t: "Seuil, secousse et ses trois phases, sommation, tétanos, fatigue : le muscle convertit l'énergie de l'ATP en travail mécanique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 
 function viewShift() { // le guide (ou la démo) couvre la gauche de l'écran, le tableau la droite : la vue est décalée pour centrer la paillasse dans la partie libre
@@ -1376,7 +1369,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1418,7 +1411,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-myogramme", "page": "svt-myogramme.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-myogramme_00", "etape": 0, "texte": "مرحبا، اليوم غادي نسجلو le myogramme ديال le muscle gastrocnémien ب l'ExAO، ونشوفو كيفاش كيجاوب le muscle.", "sens": "Bonjour, aujourd'hui on enregistre le myogramme du muscle gastrocnémien à l'ExAO et on voit comment le muscle répond.", "mp3": "audio/svt-myogramme/svt-myogramme_00.mp3"}, {"id": "svt-myogramme_01", "etape": 1, "texte": "كنقراو l'étiquette ديال le liquide de Ringer، ومن بعد كنرشو بيه le muscle باش يبقى مفزگ.", "sens": "On lit l'étiquette du liquide de Ringer, puis on en arrose le muscle pour qu'il reste humide.", "mp3": "audio/svt-myogramme/svt-myogramme_01.mp3"}, {"id": "svt-myogramme_02", "etape": 1, "texte": "كنحطو les électrodes excitatrices على le muscle، فالوسط ديالو، ماشي على le tendon.", "sens": "On pose les électrodes excitatrices sur le muscle, en son milieu, pas sur le tendon.", "mp3": "audio/svt-myogramme/svt-myogramme_02.mp3"}, {"id": "svt-myogramme_03", "etape": 2, "texte": "كنشعلو le stimulateur، كنختارو l'excitation unique، و l'intensité، zéro virgule trois volt.", "sens": "On allume le stimulateur, excitation unique, intensité 0,3 V.", "mp3": "audio/svt-myogramme/svt-myogramme_03.mp3"}, {"id": "svt-myogramme_04", "etape": 2, "texte": "وفالبرنامج، كنختارو la durée d'acquisition، zéro virgule deux seconde.", "sens": "Dans le logiciel, durée d'acquisition 0,2 s.", "mp3": "audio/svt-myogramme/svt-myogramme_04.mp3"}, {"id": "svt-myogramme_05", "etape": 3, "texte": "كنعطيو l'excitation، وملي ما كاين حتى جواب، كنزيدو l'intensité، plus zéro virgule un volt، وكنعاودو.", "sens": "On excite, et sans réponse on ajoute 0,1 V et on recommence.", "mp3": "audio/svt-myogramme/svt-myogramme_05.mp3"}, {"id": "svt-myogramme_06", "etape": 3, "texte": "أول جواب كيعطينا le seuil d'excitation، وكنكتبوه فالجدول.", "sens": "La première réponse donne le seuil d'excitation, qu'on écrit dans le tableau.", "mp3": "audio/svt-myogramme/svt-myogramme_06.mp3"}, {"id": "svt-myogramme_07", "etape": 4, "texte": "كنزيدو l'intensité، و l'amplitude كتكبر حيت بزاف ديال les fibres كيجاوبو، هادا هو le recrutement.", "sens": "On augmente l'intensité : l'amplitude grandit car de plus en plus de fibres répondent, c'est le recrutement.", "mp3": "audio/svt-myogramme/svt-myogramme_07.mp3"}, {"id": "svt-myogramme_08", "etape": 4, "texte": "وملي كاملين les fibres كيجاوبو، l'amplitude كتولي maximale وما بقاتش كتبدل.", "sens": "Quand toutes les fibres répondent, l'amplitude est maximale et ne change plus.", "mp3": "audio/svt-myogramme/svt-myogramme_08.mp3"}, {"id": "svt-myogramme_09", "etape": 5, "texte": "دابا ب l'intensité maximale، excitation وحدة، وفالشاشة كتبان la secousse musculaire.", "sens": "À l'intensité maximale, une seule excitation donne une secousse musculaire à l'écran.", "mp3": "audio/svt-myogramme/svt-myogramme_09.mp3"}, {"id": "svt-myogramme_10", "etape": 6, "texte": "كنحطو les curseurs، t un فبداية la contraction، t deux فالقمة، و t trois فالنهاية ديال le relâchement.", "sens": "On place les curseurs : t1 au début de la contraction, t2 au sommet, t3 à la fin du relâchement.", "mp3": "audio/svt-myogramme/svt-myogramme_10.mp3"}, {"id": "svt-myogramme_11", "etape": 6, "texte": "le temps de latence égale t un moins t S، la contraction égale t deux moins t un.", "sens": "Latence = t1 − tS, contraction = t2 − t1.", "mp3": "audio/svt-myogramme/svt-myogramme_11.mp3"}, {"id": "svt-myogramme_12", "etape": 6, "texte": "و le relâchement égale t trois moins t deux، وهو اللي كيدوم كثر.", "sens": "Relâchement = t3 − t2, c'est la phase la plus longue.", "mp3": "audio/svt-myogramme/svt-myogramme_12.mp3"}, {"id": "svt-myogramme_13", "etape": 7, "texte": "جوج excitations، و delta t égale soixante millisecondes، الثانية كتجي فوقت le relâchement، هادي fusion incomplète.", "sens": "Deux excitations à 60 ms : la seconde tombe pendant le relâchement, fusion incomplète.", "mp3": "audio/svt-myogramme/svt-myogramme_13.mp3"}, {"id": "svt-myogramme_14", "etape": 7, "texte": "ملي delta t égale vingt millisecondes، الثانية كتجي فوقت la contraction، قمة وحدة أعلى، هادي fusion complète.", "sens": "À 20 ms, la seconde tombe pendant la contraction : un seul sommet plus haut, fusion complète.", "mp3": "audio/svt-myogramme/svt-myogramme_14.mp3"}, {"id": "svt-myogramme_15", "etape": 8, "texte": "excitations répétées، la fréquence égale quinze hertz، le plateau فيه سنان، هادا هو le tétanos imparfait.", "sens": "Excitations répétées à 15 Hz : plateau dentelé, tétanos imparfait.", "mp3": "audio/svt-myogramme/svt-myogramme_15.mp3"}, {"id": "svt-myogramme_16", "etape": 8, "texte": "ملي la fréquence égale quarante hertz، le plateau كيولي ملس، هادا هو le tétanos parfait، أقوى contraction.", "sens": "À 40 Hz, le plateau est lisse : tétanos parfait, la contraction la plus forte.", "mp3": "audio/svt-myogramme/svt-myogramme_16.mp3"}, {"id": "svt-myogramme_17", "etape": 8, "texte": "كنحسبو le rapport، la force ديال le tétanos sur la force ديال la secousse.", "sens": "On calcule le rapport force du tétanos sur force de la secousse.", "mp3": "audio/svt-myogramme/svt-myogramme_17.mp3"}, {"id": "svt-myogramme_18", "etape": 9, "texte": "série طويلة ديال les secousses، l'amplitude كتنقص و le relâchement كيطول، هادي هي la fatigue musculaire.", "sens": "Longue série de secousses : l'amplitude diminue et le relâchement s'allonge, c'est la fatigue musculaire.", "mp3": "audio/svt-myogramme/svt-myogramme_18.mp3"}, {"id": "svt-myogramme_19", "etape": 10, "texte": "فالبيلان، le muscle كيحول l'énergie ديال l'ATP ل travail mécanique، وكلشي تقاس مزيان.", "sens": "Au bilan, le muscle convertit l'énergie de l'ATP en travail mécanique, et tout a été bien mesuré.", "mp3": "audio/svt-myogramme/svt-myogramme_19.mp3"}]}; window.__FICHE = {"manip": "svt-myogramme", "titre": "Myogramme du muscle gastrocnémien (ExAO)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Rôle du muscle strié squelettique dans la conversion de l'énergie", "principe": "Un muscle gastrocnémien de grenouille isolé, fixé par l'os, tire par son tendon sur un capteur de force ; des électrodes reliées à un stimulateur l'excitent et l'ExAO trace le myogramme F = f(t). Sous le seuil, l'excitation est inefficace ; au-dessus, l'amplitude croît par recrutement des fibres jusqu'à un maximum. Une excitation isolée donne une secousse (latence, contraction, relâchement) ; des excitations rapprochées se somment (fusion incomplète, fusion complète, tétanos imparfait puis parfait) ; une longue série provoque la fatigue.", "principe_dit": "كنعطيو l'excitation ل le muscle، و le capteur de force كيقيس la force، و l'ExAO كيرسم le myogramme. تحت le seuil ما كاين حتى جواب، وفوقو l'amplitude كتكبر ب le recrutement ديال les fibres. excitation وحدة كتعطي واحد la secousse، و les excitations القريبين كيتجمعو حتى ل le tétanos.", "competences": [{"id": "MSS1", "texte": "Analyser un myogramme : reconnaître une secousse musculaire isolée, délimiter ses trois phases (temps de latence, contraction, relâchement), lire son amplitude et sa durée."}, {"id": "MSS2", "texte": "Relier la réponse du muscle à l'intensité de la stimulation (excitation inefficace, seuil, recrutement, amplitude maximale) et à l'intervalle entre les stimulations (secousses isolées, fusion incomplète, fusion complète, tétanos imparfait, tétanos parfait) ; reconnaître la fatigue musculaire."}, {"id": "", "texte": "Appliquer le raisonnement scientifique sur des données liées à la contraction musculaire (protocole, lecture et exploitation d'un enregistrement ExAO)."}], "utilite": "Le myogramme montre comment le muscle convertit une excitation en force : c'est la base de tout le chapitre (énergie, ATP, sarcomère). Au national, nommer et analyser un myogramme (secousse, fusion, tétanos, fatigue) revient très souvent.", "utilite_dit": "le myogramme كيورينا كيفاش le muscle كيحول l'excitation ل force. وفالامتحان الوطني، بزاف ديال المرات كيطلبو تحلل le myogramme، la secousse، le tétanos و la fatigue.", "essentiel": ["Seuil d'excitation : plus petite intensité qui provoque une réponse ; au-dessus, recrutement des fibres jusqu'à l'amplitude maximale.", "Secousse : temps de latence (≈ 0,01 s), phase de contraction (≈ 0,04 s), phase de relâchement (≈ 0,05 s, plus longue).", "Durée d'une phase = instant de fin − instant de début (latence = t₁ − tS ; contraction = t₂ − t₁ ; relâchement = t₃ − t₂).", "2ᵉ excitation pendant le relâchement : fusion incomplète ; pendant la contraction : fusion complète (sommation).", "Excitations répétées : tétanos imparfait (plateau dentelé) puis tétanos parfait (plateau lisse) quand la fréquence augmente.", "Fatigue : l'amplitude diminue et le relâchement s'allonge ; on garde le muscle humide au liquide de Ringer."], "essentiel_dit": "le seuil هو أصغر intensité اللي كتعطي جواب. la secousse فيها le temps de latence، la contraction، و le relâchement اللي كيدوم كثر. ملي كتقرب les excitations كيوقع la fusion، ومن بعد le tétanos imparfait و le tétanos parfait. و فالآخر la fatigue، l'amplitude كتنقص و le relâchement كيطول.", "evaluation": [{"q": "On augmente l'intensité au-dessus du seuil : l'amplitude de la secousse augmente puis se stabilise. Pourquoi ?", "choix": ["Chaque fibre se contracte de plus en plus fort", "De plus en plus de fibres répondent, jusqu'à toutes", "Le muscle se fatigue"], "bonne": 1, "explication": "C'est le recrutement : au-dessus du seuil, le nombre de fibres qui répondent augmente ; quand toutes répondent, l'amplitude est maximale."}, {"q": "Sur le myogramme : excitation à tS = 20 ms, début de la contraction t₁ = 31 ms, sommet t₂ = 71 ms. La durée de la phase de contraction vaut :", "choix": ["51 ms", "11 ms", "40 ms"], "bonne": 2, "explication": "Contraction = t₂ − t₁ = 71 − 31 = 40 ms. 11 ms est la latence (t₁ − tS)."}, {"q": "La seconde de deux excitations tombe pendant la contraction de la première secousse. On obtient :", "choix": ["une fusion complète : un seul sommet, plus haut", "deux secousses isolées", "une fusion incomplète : deux sommets"], "bonne": 0, "explication": "Pendant la contraction, l'effet de la seconde s'ajoute à celui de la première avant le sommet : un seul sommet, plus haut (sommation)."}, {"q": "À 15 Hz on obtient un plateau dentelé. Que faire pour obtenir un tétanos parfait ?", "choix": ["Diminuer l'intensité", "Augmenter la fréquence des excitations", "Diminuer la fréquence"], "bonne": 1, "explication": "Le plateau devient lisse quand chaque excitation tombe pendant la contraction de la précédente : il faut des excitations plus rapprochées, donc une fréquence plus grande."}, {"q": "On oublie d'humidifier le muscle au liquide de Ringer. Conséquence :", "choix": ["aucune, le muscle n'a pas besoin d'eau", "le seuil devient nul", "une fatigue précoce : l'amplitude baisse et le relâchement s'allonge"], "bonne": 2, "explication": "Un muscle isolé qui se dessèche s'épuise vite : les mesures ne sont plus celles d'un muscle en bon état."}], "faq": [{"q": "C'est quoi le seuil d'excitation ?", "mots": ["seuil", "intensité", "pas de réponse", "السويل", "ما كيجاوبش"], "reponse": "C'est la plus petite intensité qui provoque une réponse du muscle. On le cherche en augmentant l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil.", "reponse_dit": "le seuil d'excitation هو أصغر intensité اللي كتعطي جواب ديال le muscle. فكل مرة كنزيدو l'intensité، plus zéro virgule un volt، وأول جواب هو le seuil.", "actions": [{"type": "etape", "k": "Seuil"}, {"type": "objet", "nom": "stim"}]}, {"q": "Pourquoi mettre les électrodes sur le muscle et pas sur le tendon ?", "mots": ["électrodes", "tendon", "pas de réponse", "الإلكترود", "le tendon"], "reponse": "Le tendon ne contient pas de fibres musculaires : il n'est pas excitable. Les électrodes doivent toucher le ventre du muscle, sinon aucune réponse, quelle que soit l'intensité.", "reponse_dit": "le tendon ما فيهش les fibres musculaires، إذن ما كيتأثرش ب l'excitation. خاص les électrodes يكونو على le muscle.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "elec"}]}, {"q": "Comment calculer la durée des phases de la secousse ?", "mots": ["durée", "latence", "contraction", "relâchement", "كيفاش نحسب", "les phases"], "reponse": "On lit les instants avec les curseurs, puis durée = instant de fin − instant de début : latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂.", "reponse_dit": "كنقراو les instants ب les curseurs. le temps de latence égale t un moins t S، la contraction égale t deux moins t un، و le relâchement égale t trois moins t deux.", "actions": [{"type": "etape", "k": "Phases de la secousse"}]}, {"q": "Pourquoi choisir une durée d'acquisition de 0,2 s pour la secousse ?", "mots": ["durée d'acquisition", "base de temps", "0,2", "الوقت", "la durée"], "reponse": "La secousse dure environ 0,1 s : sur 0,2 s elle occupe la moitié de l'écran et les instants se lisent au millième de seconde près. Sur une fenêtre longue, elle n'est qu'un pic étroit et les durées lues sont fausses.", "reponse_dit": "la secousse كتدوم environ zéro virgule une seconde، إذن la durée d'acquisition، zéro virgule deux seconde، كتبينها مزيان. ويلا كانت la durée طويلة، كتولي رقيقة و les durées كيخرجو غالطين.", "actions": [{"type": "objet", "nom": "pc"}]}, {"q": "Quelle différence entre tétanos imparfait et tétanos parfait ?", "mots": ["tétanos", "plateau", "imparfait", "parfait", "الفرق"], "reponse": "Tétanos imparfait : chaque excitation tombe pendant le relâchement de la précédente, le plateau est dentelé. Tétanos parfait : chacune tombe pendant la contraction de la précédente, le plateau est lisse. Seule la fréquence change.", "reponse_dit": "فالتيطانوس الأول، le tétanos imparfait، le plateau فيه سنان. وفالثاني، le tétanos parfait، le plateau ملس، حيت les excitations قراب بزاف. غير la fréquence اللي كتبدل.", "actions": [{"type": "etape", "k": "Tétanos"}]}, {"q": "Pourquoi humidifier le muscle avec le liquide de Ringer ?", "mots": ["Ringer", "humidifier", "sec", "الما", "علاش نرش"], "reponse": "Le liquide de Ringer a la composition ionique du milieu intérieur de la grenouille : il garde le muscle isolé vivant. Un muscle sec se fatigue très vite (fatigue précoce).", "reponse_dit": "le liquide de Ringer كيخلي le muscle حي. ويلا نشف، كيعيا بالزربة، و l'amplitude كتنقص.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "ringer"}]}, {"q": "Comment reconnaître la fatigue sur le myogramme ?", "mots": ["fatigue", "amplitude diminue", "العيا", "la fatigue"], "reponse": "Au cours d'une longue série, l'amplitude des secousses diminue et le relâchement s'allonge. On calcule la baisse : (F₁ − Fₙ) ÷ F₁ × 100.", "reponse_dit": "فواحد la série طويلة، l'amplitude كتنقص و le relâchement كيطول. la baisse égale F un moins F n، sur F un، fois cent.", "actions": [{"type": "etape", "k": "Fatigue"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-myogramme", "page": "svt-myogramme.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-myogramme_00", "etape": 0, "texte": "مرحبا، اليوم غادي نسجلو le myogramme ديال le muscle gastrocnémien ب l'ExAO، ونشوفو كيفاش كيجاوب le muscle.", "sens": "Bonjour, aujourd'hui on enregistre le myogramme du muscle gastrocnémien à l'ExAO et on voit comment le muscle répond.", "mp3": "audio/svt-myogramme/svt-myogramme_00.mp3"}, {"id": "svt-myogramme_20y", "etape": 1, "texte": "كنرشو le muscle ب le liquide de Ringer، وكنحطو les électrodes على le muscle، ماشي على le tendon.", "sens": "On humidifie le muscle au liquide de Ringer et on pose les électrodes sur le muscle, pas sur le tendon.", "mp3": "audio/svt-myogramme/svt-myogramme_20y.mp3"}, {"id": "svt-myogramme_21y", "etape": 1, "texte": "من بعد كنختارو l'excitation unique، zéro virgule trois volt، و la durée d'acquisition zéro virgule deux seconde.", "sens": "Puis on choisit l'excitation unique, 0,3 V, et une durée d'acquisition de 0,2 s.", "mp3": "audio/svt-myogramme/svt-myogramme_21y.mp3"}, {"id": "svt-myogramme_05", "etape": 2, "texte": "كنعطيو l'excitation، وملي ما كاين حتى جواب، كنزيدو l'intensité، plus zéro virgule un volt، وكنعاودو.", "sens": "On excite, et sans réponse on ajoute 0,1 V et on recommence.", "mp3": "audio/svt-myogramme/svt-myogramme_05.mp3"}, {"id": "svt-myogramme_06", "etape": 2, "texte": "أول جواب كيعطينا le seuil d'excitation، وكنكتبوه فالجدول.", "sens": "La première réponse donne le seuil d'excitation, qu'on écrit dans le tableau.", "mp3": "audio/svt-myogramme/svt-myogramme_06.mp3"}, {"id": "svt-myogramme_07", "etape": 3, "texte": "كنزيدو l'intensité، و l'amplitude كتكبر حيت بزاف ديال les fibres كيجاوبو، هادا هو le recrutement.", "sens": "On augmente l'intensité : l'amplitude grandit car de plus en plus de fibres répondent, c'est le recrutement.", "mp3": "audio/svt-myogramme/svt-myogramme_07.mp3"}, {"id": "svt-myogramme_08", "etape": 3, "texte": "وملي كاملين les fibres كيجاوبو، l'amplitude كتولي maximale وما بقاتش كتبدل.", "sens": "Quand toutes les fibres répondent, l'amplitude est maximale et ne change plus.", "mp3": "audio/svt-myogramme/svt-myogramme_08.mp3"}, {"id": "svt-myogramme_09", "etape": 4, "texte": "دابا ب l'intensité maximale، une seule excitation، و ف الشاشة كتبان la secousse musculaire.", "sens": "À l'intensité maximale, une seule excitation donne une secousse musculaire à l'écran.", "mp3": "audio/svt-myogramme/svt-myogramme_09.mp3"}, {"id": "svt-myogramme_10", "etape": 5, "texte": "كنحطو les curseurs، t un فبداية la contraction، t deux فالقمة، و t trois فالنهاية ديال le relâchement.", "sens": "On place les curseurs : t1 au début de la contraction, t2 au sommet, t3 à la fin du relâchement.", "mp3": "audio/svt-myogramme/svt-myogramme_10.mp3"}, {"id": "svt-myogramme_11", "etape": 5, "texte": "le temps de latence égale t un moins t S، la contraction égale t deux moins t un.", "sens": "Latence = t1 − tS, contraction = t2 − t1.", "mp3": "audio/svt-myogramme/svt-myogramme_11.mp3"}, {"id": "svt-myogramme_12", "etape": 5, "texte": "و le relâchement égale t trois moins t deux، وهو اللي كيدوم كثر.", "sens": "Relâchement = t3 − t2, c'est la phase la plus longue.", "mp3": "audio/svt-myogramme/svt-myogramme_12.mp3"}, {"id": "svt-myogramme_13", "etape": 6, "texte": "deux excitations، و delta t égale soixante millisecondes. الثانية كتجي ف وقت le relâchement: هادي fusion incomplète.", "sens": "Deux excitations à 60 ms : la seconde tombe pendant le relâchement, fusion incomplète.", "mp3": "audio/svt-myogramme/svt-myogramme_13.mp3"}, {"id": "svt-myogramme_14", "etape": 6, "texte": "ملي delta t égale vingt millisecondes، الثانية كتجي ف وقت la contraction: قمة وحدة أعلى، هادي fusion complète.", "sens": "À 20 ms, la seconde tombe pendant la contraction : un seul sommet plus haut, fusion complète.", "mp3": "audio/svt-myogramme/svt-myogramme_14.mp3"}, {"id": "svt-myogramme_15", "etape": 7, "texte": "excitations répétées، la fréquence égale quinze hertz، le plateau فيه سنان، هادا هو le tétanos imparfait.", "sens": "Excitations répétées à 15 Hz : plateau dentelé, tétanos imparfait.", "mp3": "audio/svt-myogramme/svt-myogramme_15.mp3"}, {"id": "svt-myogramme_16", "etape": 7, "texte": "ملي la fréquence égale quarante hertz، le plateau كيولي ملس، هادا هو le tétanos parfait، أقوى contraction.", "sens": "À 40 Hz, le plateau est lisse : tétanos parfait, la contraction la plus forte.", "mp3": "audio/svt-myogramme/svt-myogramme_16.mp3"}, {"id": "svt-myogramme_18", "etape": 8, "texte": "série طويلة، deux excitations par seconde pendant quarante secondes. l'amplitude كتنقص و le relâchement كيطول: هادي هي la fatigue musculaire.", "sens": "Longue série de secousses : l'amplitude diminue et le relâchement s'allonge, c'est la fatigue musculaire.", "mp3": "audio/svt-myogramme/svt-myogramme_18.mp3"}, {"id": "svt-myogramme_19", "etape": 9, "texte": "ف le bilan: le seuil، le recrutement، la secousse، la sommation، le tétanos و la fatigue. le muscle كيحول l'énergie ديال l'ATP ل travail mécanique.", "sens": "Au bilan, le muscle convertit l'énergie de l'ATP en travail mécanique, et tout a été bien mesuré.", "mp3": "audio/svt-myogramme/svt-myogramme_19.mp3"}, {"id": "svt-myogramme_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip، غادي نعطيو des excitations ل le muscle gastrocnémien ديال la grenouille، و l'ExAO كيرسم le myogramme. غادي نلقاو le seuil، و نقيسو les phases ديال la secousse، و نشوفو le tétanos و la fatigue. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On excite un muscle gastrocnémien de grenouille et l'ExAO trace le myogramme : seuil, secousse et ses trois phases, sommation, tétanos et fatigue.", "mp3": "audio/svt-myogramme/svt-myogramme_presentation.mp3"}, {"id": "svt-myogramme_principe", "role": "principe", "texte": "كنعطيو l'excitation ل le muscle، و le capteur de force كيقيس la force، و l'ExAO كيرسم le myogramme. تحت le seuil ما كاين حتى جواب، و فوقو l'amplitude كتكبر ب le recrutement ديال les fibres. une seule excitation كتعطي la secousse، و les excitations القريبين كيتجمعو حتى ل le tétanos.", "sens": "Le muscle tire sur un capteur de force et l'ExAO trace le myogramme F = f(t). Sous le seuil, pas de réponse ; au-dessus, l'amplitude croît par recrutement des fibres jusqu'à un maximum. Une excitation isolée donne une secousse ; des excitations rapprochées se somment (fusion, puis tétanos) ; une longue série provoque la fatigue.", "mp3": "audio/svt-myogramme/svt-myogramme_principe.mp3"}, {"id": "svt-myogramme_utilite", "role": "utilite", "texte": "ف الامتحان الوطني، بزاف ديال المرات كيطلبو تسمي و تحلل le myogramme: les phases ديال la secousse، la fusion، le tétanos و la fatigue.", "sens": "Au national, on demande souvent de nommer et d'analyser un myogramme : phases de la secousse, fusion, tétanos, fatigue.", "mp3": "audio/svt-myogramme/svt-myogramme_utilite.mp3"}, {"id": "svt-myogramme_essentiel", "role": "essentiel", "texte": "le seuil هو أصغر intensité اللي كتعطي جواب. la secousse فيها le temps de latence، la contraction، و le relâchement اللي كيدوم كثر. ملي كتقرب les excitations كتوقع la fusion، و من بعد le tétanos imparfait و le tétanos parfait. و ف اللخر la fatigue: l'amplitude كتنقص و le relâchement كيطول.", "sens": "Seuil d'excitation : plus petite intensité qui provoque une réponse ; au-dessus, recrutement des fibres jusqu'à l'amplitude maximale. Secousse : temps de latence, phase de contraction, phase de relâchement (la plus longue). Durée d'une phase = t fin − t début. 2ᵉ excitation pendant le relâchement : fusion incomplète ; pendant la contraction : fusion complète (sommation). Fréquence croissante : tétanos imparfait (plateau dentelé) puis tétanos parfait (plateau lisse). Fatigue : l'amplitude diminue et le relâchement s'allonge.", "mp3": "audio/svt-myogramme/svt-myogramme_essentiel.mp3"}, {"id": "svt-myogramme_q1e", "role": "eval_enonce", "q": 0, "texte": "كنزيدو l'intensité فوق le seuil، و l'amplitude ديال la secousse كتكبر و من بعد كتثبت. علاش?", "sens": "On augmente l'intensité au-dessus du seuil : l'amplitude de la secousse augmente puis se stabilise. Pourquoi ?", "mp3": "audio/svt-myogramme/svt-myogramme_q1e.mp3"}, {"id": "svt-myogramme_q1x", "role": "eval_explication", "q": 0, "texte": "هادا هو le recrutement: كل ما زدنا l'intensité، كيجاوبو بزاف ديال les fibres. و ملي كيجاوبو كاملين، l'amplitude كتولي maximale.", "sens": "C'est le recrutement : au-dessus du seuil, le nombre de fibres qui répondent augmente ; quand toutes répondent, l'amplitude est maximale.", "mp3": "audio/svt-myogramme/svt-myogramme_q1x.mp3"}, {"id": "svt-myogramme_q2e", "role": "eval_enonce", "q": 1, "texte": "l'excitation ف t S égale vingt millisecondes، la contraction كتبدا ف t un égale trente et une millisecondes، و القمة ف t deux égale soixante et onze millisecondes. شحال كتدوم la contraction?", "sens": "Sur le myogramme : excitation à tS = 20 ms, début de la contraction t₁ = 31 ms, sommet t₂ = 71 ms. La durée de la phase de contraction vaut :", "mp3": "audio/svt-myogramme/svt-myogramme_q2e.mp3"}, {"id": "svt-myogramme_q2x", "role": "eval_explication", "q": 1, "texte": "la contraction égale t deux moins t un، يعني soixante et onze moins trente et un، égale quarante millisecondes.", "sens": "Contraction = t₂ − t₁ = 71 − 31 = 40 ms. 11 ms est la latence (t₁ − tS).", "mp3": "audio/svt-myogramme/svt-myogramme_q2x.mp3"}, {"id": "svt-myogramme_q3e", "role": "eval_enonce", "q": 2, "texte": "la deuxième excitation كتجي ف وقت la contraction ديال la première secousse. شنو كنلقاو?", "sens": "La seconde de deux excitations tombe pendant la contraction de la première secousse. On obtient :", "mp3": "audio/svt-myogramme/svt-myogramme_q3e.mp3"}, {"id": "svt-myogramme_q3x", "role": "eval_explication", "q": 2, "texte": "l'effet ديال la deuxième excitation كيتزاد على الأولى قبل القمة، إذن قمة وحدة أعلى: هادي هي la fusion complète.", "sens": "Pendant la contraction, l'effet de la seconde s'ajoute à celui de la première avant le sommet : un seul sommet, plus haut (sommation).", "mp3": "audio/svt-myogramme/svt-myogramme_q3x.mp3"}, {"id": "svt-myogramme_q4e", "role": "eval_enonce", "q": 3, "texte": "ب quinze hertz، le plateau فيه سنان. شنو خاصنا نديرو باش نلقاو le tétanos parfait?", "sens": "À 15 Hz on obtient un plateau dentelé. Que faire pour obtenir un tétanos parfait ?", "mp3": "audio/svt-myogramme/svt-myogramme_q4e.mp3"}, {"id": "svt-myogramme_q4x", "role": "eval_explication", "q": 3, "texte": "خاص كل excitation تجي ف la contraction ديال اللي قبلها، يعني خاصنا نزيدو la fréquence.", "sens": "Le plateau devient lisse quand chaque excitation tombe pendant la contraction de la précédente : il faut des excitations plus rapprochées, donc une fréquence plus grande.", "mp3": "audio/svt-myogramme/svt-myogramme_q4x.mp3"}, {"id": "svt-myogramme_q5e", "role": "eval_enonce", "q": 4, "texte": "ف série طويلة ديال les excitations، l'amplitude ديال les secousses كتنقص و le relâchement كيطول. علاش كيدل هادشي?", "sens": "Au cours d'une longue série d'excitations, l'amplitude des secousses diminue et le relâchement s'allonge. Cela traduit :", "mp3": "audio/svt-myogramme/svt-myogramme_q5e.mp3"}, {"id": "svt-myogramme_q5x", "role": "eval_explication", "q": 4, "texte": "هادي هي la fatigue musculaire: l'amplitude كتنقص و le relâchement كيدوم كثر.", "sens": "C'est la fatigue musculaire : le muscle épuise ses réserves, l'amplitude baisse et le relâchement dure plus longtemps.", "mp3": "audio/svt-myogramme/svt-myogramme_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-myogramme", "titre": "Myogramme du muscle gastrocnémien (ExAO)", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Rôle du muscle strié squelettique dans la conversion de l'énergie", "presentation": "On excite un muscle gastrocnémien de grenouille et l'ExAO trace le myogramme : seuil, secousse et ses trois phases, sommation, tétanos et fatigue.", "presentation_dit": "مرحبا! ف هاد la manip، غادي نعطيو des excitations ل le muscle gastrocnémien ديال la grenouille، و l'ExAO كيرسم le myogramme. غادي نلقاو le seuil، و نقيسو les phases ديال la secousse، و نشوفو le tétanos و la fatigue. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Le muscle tire sur un capteur de force et l'ExAO trace le myogramme F = f(t). Sous le seuil, pas de réponse ; au-dessus, l'amplitude croît par recrutement des fibres jusqu'à un maximum. Une excitation isolée donne une secousse ; des excitations rapprochées se somment (fusion, puis tétanos) ; une longue série provoque la fatigue.", "principe_dit": "كنعطيو l'excitation ل le muscle، و le capteur de force كيقيس la force، و l'ExAO كيرسم le myogramme. تحت le seuil ما كاين حتى جواب، و فوقو l'amplitude كتكبر ب le recrutement ديال les fibres. une seule excitation كتعطي la secousse، و les excitations القريبين كيتجمعو حتى ل le tétanos.", "competences": [{"id": "C1", "texte": "Lire un myogramme : la secousse musculaire, ses trois phases, son amplitude et ses durées."}, {"id": "C2", "texte": "Relier la réponse du muscle à l'intensité et à la fréquence des excitations ; reconnaître la fatigue."}, {"id": "C9", "texte": "Raisonner sur un enregistrement comme le demande l'épreuve : décrire, comparer, déduire, expliquer."}], "utilite": "Au national, on demande souvent de nommer et d'analyser un myogramme : phases de la secousse, fusion, tétanos, fatigue.", "utilite_dit": "ف الامتحان الوطني، بزاف ديال المرات كيطلبو تسمي و تحلل le myogramme: les phases ديال la secousse، la fusion، le tétanos و la fatigue.", "essentiel": ["Seuil d'excitation : plus petite intensité qui provoque une réponse ; au-dessus, recrutement des fibres jusqu'à l'amplitude maximale.", "Secousse : temps de latence, phase de contraction, phase de relâchement (la plus longue). Durée d'une phase = t fin − t début.", "2ᵉ excitation pendant le relâchement : fusion incomplète ; pendant la contraction : fusion complète (sommation).", "Fréquence croissante : tétanos imparfait (plateau dentelé) puis tétanos parfait (plateau lisse).", "Fatigue : l'amplitude diminue et le relâchement s'allonge."], "essentiel_dit": "le seuil هو أصغر intensité اللي كتعطي جواب. la secousse فيها le temps de latence، la contraction، و le relâchement اللي كيدوم كثر. ملي كتقرب les excitations كتوقع la fusion، و من بعد le tétanos imparfait و le tétanos parfait. و ف اللخر la fatigue: l'amplitude كتنقص و le relâchement كيطول.", "evaluation": [{"q": "On augmente l'intensité au-dessus du seuil : l'amplitude de la secousse augmente puis se stabilise. Pourquoi ?", "choix": ["Chaque fibre se contracte de plus en plus fort", "De plus en plus de fibres répondent, jusqu'à toutes", "Le muscle se fatigue"], "bonne": 1, "explication": "C'est le recrutement : au-dessus du seuil, le nombre de fibres qui répondent augmente ; quand toutes répondent, l'amplitude est maximale.", "enonce_dit": "كنزيدو l'intensité فوق le seuil، و l'amplitude ديال la secousse كتكبر و من بعد كتثبت. علاش?", "explication_dit": "هادا هو le recrutement: كل ما زدنا l'intensité، كيجاوبو بزاف ديال les fibres. و ملي كيجاوبو كاملين، l'amplitude كتولي maximale."}, {"q": "Sur le myogramme : excitation à tS = 20 ms, début de la contraction t₁ = 31 ms, sommet t₂ = 71 ms. La durée de la phase de contraction vaut :", "choix": ["51 ms", "11 ms", "40 ms"], "bonne": 2, "explication": "Contraction = t₂ − t₁ = 71 − 31 = 40 ms. 11 ms est la latence (t₁ − tS).", "enonce_dit": "l'excitation ف t S égale vingt millisecondes، la contraction كتبدا ف t un égale trente et une millisecondes، و القمة ف t deux égale soixante et onze millisecondes. شحال كتدوم la contraction?", "explication_dit": "la contraction égale t deux moins t un، يعني soixante et onze moins trente et un، égale quarante millisecondes."}, {"q": "La seconde de deux excitations tombe pendant la contraction de la première secousse. On obtient :", "choix": ["une fusion complète : un seul sommet, plus haut", "deux secousses isolées", "une fusion incomplète : deux sommets"], "bonne": 0, "explication": "Pendant la contraction, l'effet de la seconde s'ajoute à celui de la première avant le sommet : un seul sommet, plus haut (sommation).", "enonce_dit": "la deuxième excitation كتجي ف وقت la contraction ديال la première secousse. شنو كنلقاو?", "explication_dit": "l'effet ديال la deuxième excitation كيتزاد على الأولى قبل القمة، إذن قمة وحدة أعلى: هادي هي la fusion complète."}, {"q": "À 15 Hz on obtient un plateau dentelé. Que faire pour obtenir un tétanos parfait ?", "choix": ["Diminuer l'intensité", "Augmenter la fréquence des excitations", "Diminuer la fréquence"], "bonne": 1, "explication": "Le plateau devient lisse quand chaque excitation tombe pendant la contraction de la précédente : il faut des excitations plus rapprochées, donc une fréquence plus grande.", "enonce_dit": "ب quinze hertz، le plateau فيه سنان. شنو خاصنا نديرو باش نلقاو le tétanos parfait?", "explication_dit": "خاص كل excitation تجي ف la contraction ديال اللي قبلها، يعني خاصنا نزيدو la fréquence."}, {"q": "Au cours d'une longue série d'excitations, l'amplitude des secousses diminue et le relâchement s'allonge. Cela traduit :", "choix": ["le recrutement des fibres", "la fatigue musculaire", "le tétanos parfait"], "bonne": 1, "explication": "C'est la fatigue musculaire : le muscle épuise ses réserves, l'amplitude baisse et le relâchement dure plus longtemps.", "enonce_dit": "ف série طويلة ديال les excitations، l'amplitude ديال les secousses كتنقص و le relâchement كيطول. علاش كيدل هادشي?", "explication_dit": "هادي هي la fatigue musculaire: l'amplitude كتنقص و le relâchement كيدوم كثر."}], "faq": [{"q": "C'est quoi le seuil d'excitation ?", "mots": ["seuil", "intensité", "pas de réponse", "السويل", "ما كيجاوبش"], "reponse": "C'est la plus petite intensité qui provoque une réponse du muscle. On le cherche en augmentant l'intensité de 0,1 V à chaque essai : la première réponse donne le seuil.", "reponse_dit": "le seuil d'excitation هو أصغر intensité اللي كتعطي جواب ديال le muscle. فكل مرة كنزيدو l'intensité، plus zéro virgule un volt، وأول جواب هو le seuil.", "actions": [{"type": "etape", "k": "Seuil"}, {"type": "objet", "nom": "stim"}]}, {"q": "Pourquoi mettre les électrodes sur le muscle et pas sur le tendon ?", "mots": ["électrodes", "tendon", "pas de réponse", "الإلكترود", "le tendon"], "reponse": "Le tendon ne contient pas de fibres musculaires : il n'est pas excitable. Les électrodes doivent toucher le ventre du muscle, sinon aucune réponse, quelle que soit l'intensité.", "reponse_dit": "le tendon ما فيهش les fibres musculaires، إذن ما كيتأثرش ب l'excitation. خاص les électrodes يكونو على le muscle.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "elec"}]}, {"q": "Comment calculer la durée des phases de la secousse ?", "mots": ["durée", "latence", "contraction", "relâchement", "كيفاش نحسب", "les phases"], "reponse": "On lit les instants avec les curseurs, puis durée = instant de fin − instant de début : latence = t₁ − tS, contraction = t₂ − t₁, relâchement = t₃ − t₂.", "reponse_dit": "كنقراو les instants ب les curseurs. le temps de latence égale t un moins t S، la contraction égale t deux moins t un، و le relâchement égale t trois moins t deux.", "actions": [{"type": "etape", "k": "Phases de la secousse"}]}, {"q": "Pourquoi choisir une durée d'acquisition de 0,2 s pour la secousse ?", "mots": ["durée d'acquisition", "base de temps", "0,2", "الوقت", "la durée"], "reponse": "La secousse dure environ 0,1 s : sur 0,2 s elle occupe la moitié de l'écran et les instants se lisent au millième de seconde près. Sur une fenêtre longue, elle n'est qu'un pic étroit et les durées lues sont fausses.", "reponse_dit": "la secousse كتدوم environ zéro virgule une seconde، إذن la durée d'acquisition، zéro virgule deux seconde، كتبينها مزيان. ويلا كانت la durée طويلة، كتولي رقيقة و les durées كيخرجو غالطين.", "actions": [{"type": "objet", "nom": "pc"}]}, {"q": "Quelle différence entre tétanos imparfait et tétanos parfait ?", "mots": ["tétanos", "plateau", "imparfait", "parfait", "الفرق"], "reponse": "Tétanos imparfait : chaque excitation tombe pendant le relâchement de la précédente, le plateau est dentelé. Tétanos parfait : chacune tombe pendant la contraction de la précédente, le plateau est lisse. Seule la fréquence change.", "reponse_dit": "ف le tétanos imparfait، le plateau فيه سنان، حيت كل excitation كتجي ف le relâchement ديال اللي قبلها. ف le tétanos parfait، le plateau ملس، حيت كتجي ف la contraction. غير la fréquence اللي كتبدل.", "actions": [{"type": "etape", "k": "Tétanos"}]}, {"q": "Pourquoi humidifier le muscle avec le liquide de Ringer ?", "mots": ["Ringer", "humidifier", "sec", "الما", "علاش نرش"], "reponse": "Le liquide de Ringer a la composition ionique du milieu intérieur de la grenouille : il garde le muscle isolé vivant. Un muscle sec se fatigue très vite (fatigue précoce).", "reponse_dit": "le liquide de Ringer كيخلي le muscle حي. ويلا نشف، كيعيا بالزربة، و l'amplitude كتنقص.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "ringer"}]}, {"q": "Comment reconnaître la fatigue sur le myogramme ?", "mots": ["fatigue", "amplitude diminue", "العيا", "la fatigue"], "reponse": "Au cours d'une longue série, l'amplitude des secousses diminue et le relâchement s'allonge. On calcule la baisse : (F₁ − Fₙ) ÷ F₁ × 100.", "reponse_dit": "فواحد la série طويلة، l'amplitude كتنقص و le relâchement كيطول. la baisse égale F un moins F n، sur F un، fois cent.", "actions": [{"type": "etape", "k": "Fatigue"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1440,11 +1433,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1543,6 +1541,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1550,11 +1551,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1567,7 +1576,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1576,9 +1585,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1602,11 +1611,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1618,13 +1628,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1774,7 +1798,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1830,7 +1854,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1845,7 +1869,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1857,8 +1882,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1869,9 +1904,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1905,12 +1941,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1961,7 +2007,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1990,7 +2036,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2032,22 +2078,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

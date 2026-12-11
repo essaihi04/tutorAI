@@ -8,6 +8,7 @@
  *   Lexique.chimie.phmetre(c, {x, y, w, h}, '3,4')                    // pH-mètre (objet Craie : il peint dans c.direct)
  *   Lexique.chimie.appareil(c, {x, y, w, h}, '2,49 mS')               // conductimètre
  *   Lexique.chimie.SOLUTIONS.incolore, Lexique.chimie.BBT.jaune        // les teintes des solutions
+ *   Lexique.chimie.bouteilleVinaigre(ctx, cx, yBas, h), verreEau(ctx, cx, yBas, w, h, niveau, col)   // la cuisine (10/12/2026)
  *   Lexique.chimie.burette(ctx, {x, yH, yR, yp}, V), agitateur(ctx, {x, y, w, h}), barreau(ctx, cx, y, angle)   // le dosage (05/12/2026)
  * Les atomes, molécules et ions (C jaune, H blanc, O rouge, H⁺ rose, H₃O⁺, HO⁻, électron) sont dans lexique.js.
  */
@@ -674,5 +675,68 @@
     ctx.restore();
     return yl;
   }
-  window.Lexique.chimie = Object.assign(Peint, Labo, { burette, SOUDE, ion, IONS, phmetre, ecranPH, sonde, appareil, conductimetre: appareil, cellule, bulles, SOLUTIONS, BBT, rgba, eclair, sombre });
+  /* ── La cuisine (10 décembre 2026, ouverture du cours « État d'équilibre », fiche docs/lexique-visuel/vinaigre.md) ──
+   * Le vinaigre blanc : la solution d'acide éthanoïque que l'élève a chez lui. Une seule bouteille et un seul verre pour
+   * tout le site (ch12 état d'équilibre, ch13 acides et bases, dosages) :
+   *   Lexique.chimie.bouteilleVinaigre(ctx, cx, yBas, h, { niveau, incline, a })   // verre clair, bouchon rouge, étiquette « VINAIGRE »
+   *   Lexique.chimie.verreEau(ctx, cx, yBas, w, h, niveau, col, a)                 // verre de cuisine (plus large en haut) ; renvoie y de la surface
+   *   Lexique.chimie.SOLUTIONS.vinaigre                                            // jaune paille très pâle (plus il est dilué, plus il est clair) */
+  const VINAIGRE = [244, 206, 104, .82];
+  function bouteilleVinaigre(ctx, cx, yBas, h, o = {}) {
+    const w = h * .36, col = h * .12, yEp = yBas - h * .68, yCol = yBas - h * .88, yHaut = yBas - h, niv = o.niveau ?? .8;
+    ctx.save(); ctx.globalAlpha *= o.a ?? 1;
+    if (o.incline) { ctx.translate(cx, yBas - h * .45); ctx.rotate(o.incline); ctx.translate(-cx, -(yBas - h * .45)); }
+    else { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(cx + 4, yBas + 3, w * .56, 5, 0, 0, 7); ctx.fill(); }
+    const forme = () => {
+      ctx.beginPath(); ctx.moveTo(cx - col / 2, yHaut); ctx.lineTo(cx - col / 2, yCol);
+      ctx.bezierCurveTo(cx - col / 2, yEp + 6, cx - w / 2, yEp - 4, cx - w / 2, yEp + h * .08); ctx.lineTo(cx - w / 2, yBas - 8);
+      ctx.quadraticCurveTo(cx - w / 2, yBas, cx - w / 2 + 8, yBas); ctx.lineTo(cx + w / 2 - 8, yBas); ctx.quadraticCurveTo(cx + w / 2, yBas, cx + w / 2, yBas - 8);
+      ctx.lineTo(cx + w / 2, yEp + h * .08); ctx.bezierCurveTo(cx + w / 2, yEp - 4, cx + col / 2, yEp + 6, cx + col / 2, yCol); ctx.lineTo(cx + col / 2, yHaut); ctx.closePath();
+    };
+    forme(); ctx.fillStyle = 'rgba(200,228,245,.10)'; ctx.fill();
+    const ys = yBas - (yBas - yCol) * clamp(niv, 0, 1);
+    ctx.save(); forme(); ctx.clip();
+    const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+    g.addColorStop(0, rgba(sombre(VINAIGRE, .3))); g.addColorStop(.35, rgba(eclair(VINAIGRE, .2))); g.addColorStop(.65, rgba(eclair(VINAIGRE, .35))); g.addColorStop(1, rgba(sombre(VINAIGRE, .28)));
+    ctx.fillStyle = g; ctx.fillRect(cx - w / 2, ys, w, yBas - ys); ctx.restore();
+    ctx.strokeStyle = 'rgba(232,243,252,.9)'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; forme(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(cx - w / 2 + 5, yEp + h * .12, 4, h * .5);
+    // Étiquette de papier : le nom en gros, le degré en petit.
+    const ly = yBas - h * .5, lh = h * .3;
+    ctx.fillStyle = '#fdf6e3'; ctx.beginPath(); ctx.roundRect(cx - w / 2 + 3, ly, w - 6, lh, 3); ctx.fill(); ctx.strokeStyle = 'rgba(120,53,15,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#b91c1c'; ctx.fillRect(cx - w / 2 + 3, ly + lh * .08, w - 6, lh * .12);
+    ctx.fillStyle = '#7c2d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.max(9, w * .19)}px Arial, sans-serif`; ctx.fillText('VINAIGRE', cx, ly + lh * .48);
+    ctx.font = `700 ${Math.max(8, w * .15)}px Arial, sans-serif`; ctx.fillStyle = '#92400e'; ctx.fillText('blanc', cx, ly + lh * .78);
+    // Bouchon rouge à vis.
+    const gb = ctx.createLinearGradient(cx - col / 2 - 3, 0, cx + col / 2 + 3, 0); gb.addColorStop(0, '#991b1b'); gb.addColorStop(.45, '#ef4444'); gb.addColorStop(1, '#7f1d1d');
+    if (!o.ouverte) { ctx.fillStyle = gb; ctx.beginPath(); ctx.roundRect(cx - col / 2 - 3, yHaut - h * .07, col + 6, h * .08, 3); ctx.fill(); }
+    ctx.restore();
+  }
+  function verreEau(ctx, cx, yBas, w, h, niveau, col, a = 1) {
+    const wb = w * .76, yH = yBas - h, ep = 5;
+    const X = y => (wb + (w - wb) * (yBas - y) / h) / 2;
+    const forme = d => { ctx.beginPath(); ctx.moveTo(cx - X(yH) + d, yH); ctx.lineTo(cx - wb / 2 + d, yBas - ep); ctx.lineTo(cx + wb / 2 - d, yBas - ep); ctx.lineTo(cx + X(yH) - d, yH); ctx.closePath(); };
+    const yS = yBas - ep - clamp(niveau, 0, 1) * (h - 14);
+    ctx.save(); ctx.globalAlpha *= a;
+    ctx.fillStyle = 'rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(cx + 4, yBas + 3, wb * .6, 4.5, 0, 0, 7); ctx.fill();
+    forme(0); ctx.fillStyle = 'rgba(200,228,250,.08)'; ctx.fill();
+    if (niveau > .004) {
+      ctx.save(); forme(2); ctx.clip();
+      const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+      g.addColorStop(0, rgba(sombre(col, .3))); g.addColorStop(.3, rgba(eclair(col, .15))); g.addColorStop(.62, rgba(eclair(col, .32))); g.addColorStop(1, rgba(sombre(col, .28)));
+      ctx.fillStyle = g; ctx.fillRect(cx - w / 2, yS, w, yBas - yS); ctx.restore();
+      ctx.fillStyle = rgba(eclair(col, .45), 1.2); ctx.beginPath(); ctx.ellipse(cx, yS, X(yS) - 2, 3, 0, 0, 7); ctx.fill();
+    }
+    // Fond épais du verre, parois, bord, reflet.
+    ctx.fillStyle = 'rgba(220,238,250,.34)'; ctx.beginPath(); ctx.roundRect(cx - wb / 2, yBas - ep, wb, ep, [0, 0, 4, 4]); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,243,252,.9)'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - X(yH), yH); ctx.lineTo(cx - wb / 2, yBas - 3); ctx.quadraticCurveTo(cx - wb / 2, yBas, cx - wb / 2 + 3, yBas); ctx.lineTo(cx + wb / 2 - 3, yBas); ctx.quadraticCurveTo(cx + wb / 2, yBas, cx + wb / 2, yBas - 3); ctx.lineTo(cx + X(yH), yH); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,248,255,.6)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(cx, yH, X(yH), 3, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.38)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - X(yH) + 8, yH + 12); ctx.lineTo(cx - wb / 2 + 6, yBas - 14); ctx.stroke();
+    ctx.restore();
+    return yS;
+  }
+  SOLUTIONS.vinaigre = VINAIGRE;
+  window.Lexique.chimie = Object.assign(Peint, Labo, { bouteilleVinaigre, verreEau,  burette, SOUDE, ion, IONS, phmetre, ecranPH, sonde, appareil, conductimetre: appareil, cellule, bulles, SOLUTIONS, BBT, rgba, eclair, sombre });
 })();

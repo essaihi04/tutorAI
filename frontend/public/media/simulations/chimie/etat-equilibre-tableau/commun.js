@@ -85,7 +85,8 @@
         scene.mesurant = false; scene.ouvert = t;
       }
       if (!(b.x1 > b.x0 && b.y1 > b.y0)) return null;
-      const n = { x0: Math.max(0, b.x0 - MARGE), y0: Math.max(0, b.y0 - MARGE), x1: Math.min(scene.L, b.x1 + MARGE), y1: Math.min(VH, b.y1 + MARGE) };
+      const n = { x0: Math.max(scene.minX || 0, b.x0 - MARGE),   // scene.minX < 0 : la scène réelle de paillasse.js, à gauche du cadre
+         y0: Math.max(0, b.y0 - MARGE), x1: Math.min(scene.L, b.x1 + MARGE), y1: Math.min(VH, b.y1 + MARGE) };
       const a = scene.boite;
       return a ? { x0: Math.min(a.x0, n.x0), y0: Math.min(a.y0, n.y0), x1: Math.max(a.x1, n.x1), y1: Math.max(a.y1, n.y1) } : n;
     }

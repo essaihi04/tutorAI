@@ -528,14 +528,14 @@ const since = () => fmt((performance.now() - ST.started) / 1000, 0) + " s";
 const WHY = {
   tare: `<p>La tare remet l'afficheur à zéro avec la nacelle vide. Ensuite, l'afficheur donne directement la masse du solide ajouté.</p><p class="eq">m(solide) = m(affichée)</p>`,
   tareLate: `<p>Tu as taré alors que la nacelle contenait déjà ${"{m}"} g de solide. La balance a « oublié » cette masse : tout ce que tu liras ensuite est inférieur à la masse réelle.</p><p>Conséquence : la solution sera plus concentrée que ce que tu crois.</p>`,
-  weigh: `<p>Pour C = 0,10 mol/L dans V = 100 mL, il faut n = C·V = 0,010 mol, soit :</p><p class="eq">m = n·M = 0,010 × 40,0 = 0,40 g</p><p>La balance est précise à 0,01 g. Une erreur de 0,04 g sur 0,40 g fait déjà 10 % sur la concentration.</p>`,
+  weigh: `<p>Pour C = 0,10 mol/L dans V = 100 mL, il faut n = C·V = 0,010 mol, soit :</p><p class="eq">m = C·V·M = 0,10 × 0,100 × 40,0 = 0,40 g</p><p>On pèse sur la balance tarée (nacelle vide) et on referme le flacon.</p>`,
   over: `<p>Masse trop grande : la concentration sera supérieure à 0,10 mol/L. Au vrai labo on ne remet jamais le surplus dans le flacon (contamination) : on le retire avec la spatule et on le met aux déchets.</p>`,
   under: `<p>Masse trop petite : la concentration sera inférieure à 0,10 mol/L. Ajoute une pincée.</p>`,
   hygro: `<p>L'hydroxyde de sodium est <b>hygroscopique</b> : les pastilles absorbent la vapeur d'eau de l'air et leur masse augmente. Il faut peser vite et refermer le flacon aussitôt.</p><p>Dans la simulation, l'effet est accéléré pour être visible : +0,01 g toutes les 10 s à l'air libre.</p>`,
   lid: `<p>Flacon ouvert : les pastilles du flacon s'humidifient et se dégradent (carbonatation par le CO₂ de l'air). On referme toujours le flacon après prélèvement.</p>`,
   transfer: `<p>On verse tout le solide pesé dans le bécher. S'il en reste dans la nacelle, la masse réellement dissoute est plus faible que la masse pesée.</p>`,
   emptyTransfer: `<p>La nacelle était vide : rien n'a été ajouté au bécher.</p>`,
-  water: `<p>Le volume de solvant fixe la concentration :</p><p class="eq">C = n / V</p><p>Avec 0,40 g de NaOH, 100 mL donnent 0,10 mol/L ; 120 mL donneraient 0,083 mol/L. Au vrai labo on utiliserait une fiole jaugée de 100 mL, plus précise qu'un bécher gradué (±5 mL).</p>`,
+  water: `<p>On dissout le solide dans l'eau distillée et on complète jusqu'au <b>trait de 100 mL</b> (au vrai labo : trait de jauge d'une fiole jaugée). Le volume fixe la concentration :</p><p class="eq">C = n / V</p><p>Avec 0,40 g de NaOH, 100 mL donnent 0,10 mol/L ; 120 mL donneraient 0,083 mol/L.</p>`,
   overWater: `<p>Trop d'eau : même quantité de matière dans un plus grand volume, donc une concentration plus faible. On ne peut pas retirer de l'eau : il faut recommencer la préparation (bac à déchets).</p>`,
   underWater: `<p>Pas assez d'eau : la solution est plus concentrée que prévu. Tu peux encore compléter.</p>`,
   waterFirst: `<p>Tu as mis l'eau avant le solide. Pour NaOH ce n'est pas dangereux et le résultat est identique : la concentration ne dépend que de n et de V. En revanche, pour diluer un acide concentré, la règle est stricte : <b>on verse l'acide dans l'eau</b>, jamais l'inverse.</p>`,
@@ -1062,8 +1062,8 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
   if (ST.flags.waterFirst || ST.flags.waterNoSolid) pts.push("Eau mise avant le solide : sans conséquence ici, mais interdit pour diluer un acide concentré.");
   if (ST.flags.lidLong) pts.push("Flacon resté ouvert : le réactif se dégrade à l'air.");
   const o = $("#overlay"); o.hidden = false;
-  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${err <= 5 ? "Solution conforme" : "Solution hors tolérance (±5 %)"}</h1>
-  <div class="res"><span>Solide réel dans le bécher</span><b>${fmt(ST.mBeaker)} g</b><span>Volume d'eau</span><b>${Math.round(ST.V)} mL</b><span>Part dissoute</span><b>${Math.round(ST.diss * 100)} %</b><span>Concentration réelle</span><b>${fmt(c, 3)} mol/L</b><span>Conductivité mesurée</span><b>${fmt(ST.sigma, 1)} mS/cm</b><span>Attendu pour 0,10 mol/L</span><b>24,9 mS/cm</b><span>Écart</span><b>${fmt(err, 1)} %</b></div>
+  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${err <= 5 ? "Solution conforme" : "Solution à refaire"}</h1>
+  <div class="res"><span>Solide réel dans le bécher</span><b>${fmt(ST.mBeaker)} g</b><span>Volume d'eau</span><b>${Math.round(ST.V)} mL</b><span>Part dissoute</span><b>${Math.round(ST.diss * 100)} %</b><span>Concentration réelle</span><b>${fmt(c, 3)} mol/L</b><span>Conductivité mesurée</span><b>${fmt(ST.sigma, 1)} mS/cm</b><span>Attendu pour 0,10 mol/L</span><b>24,9 mS/cm</b></div>
   ${pts.length ? "<p><b>Ce qui explique l'écart :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée. Le détail est dans le carnet.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="seeLog" type="button">Voir le carnet</button></div></div>`;
   $("#again").onclick = () => { o.hidden = true; if (ST.probeIn) doProbe(); setTimeout(doBinBeaker, 950); }; $("#look").onclick = () => { o.hidden = true; }; $("#seeLog").onclick = () => { o.hidden = true; openPanel(); };
@@ -1102,15 +1102,12 @@ $("#dSpeed").onclick = () => { const v = [1, 2, 4], k = (v.indexOf(ST.demoSpeed 
 $("#dMin").onclick = () => { $("#demo").hidden = true; $("#btnDemo").textContent = "Afficher la démo"; };
 $("#dQuit").onclick = stopDemo;
 const DEMO = [
-  { k: "Balance", t: "Nacelle vide sur le plateau : on appuie sur TARE, l'afficheur revient à 0,00 g.", why: "tare", cam: "bal", run: doTare, wait: 1.2 },
-  { k: "Pesée", t: "On prélève les pastilles à la spatule, pincée par pincée, en lisant la balance, jusqu'à 0,40 g : n = C·V = 0,010 mol, m = n·M = 0,40 g.", why: "weigh", cam: "bal", run: async () => { for (let k = 0; k < 20 && ST.mBoat < 0.37; k++) { doScoop(); await demoWait(0.3); } for (let k = 0; k < 5 && ST.mBoat > 0.43; k++) { doRemove(); await demoWait(0.3); } }, wait: 1 },
-  { k: "Bouchon", t: "On referme aussitôt le flacon : les pastilles absorbent l'humidité et le CO₂ de l'air.", why: "lid", cam: "bal", run: async () => { if (ST.lidOpen) doLid(); }, wait: 1 },
-  { k: "Transfert", t: "On verse les pastilles de la nacelle dans le bécher.", why: "transfer", cam: "bk", run: doTransfer, wait: 1 },
-  { k: "Eau distillée", t: "On ajoute de l'eau distillée à la pissette jusqu'au trait de 100 mL.", why: "water", cam: "bk", run: async () => { await demoWait(0.2); startPour(); ST.addTo = 100; await demoUntil(() => !ST.pouring); }, wait: 1 },
-  { k: "Agitation", t: "On allume l'agitateur : les pastilles se dissolvent en quelques secondes.", why: "stir", cam: "bk", run: async () => { if (!ST.stirring) doStir(); await demoUntil(() => ST.diss >= 0.99); }, wait: 1 },
-  { k: "Conductimètre", t: "La sonde plonge dans la solution ; on attend que la valeur se stabilise : σ ≈ 24,9 mS/cm pour C = 0,10 mol/L.", why: "probe", cam: "cm", run: async () => { doProbe(); await demoWait(4); }, wait: 1.5 },
+  { k: "Pesée", t: "Nacelle tarée, on pèse m = C·V·M = 0,10 × 0,100 × 40,0 = 0,40 g de pastilles, puis on referme le flacon.", why: "weigh", cam: "bal", run: async () => { doTare(); await demoWait(0.8); for (let k = 0; k < 20 && ST.mBoat < 0.37; k++) { doScoop(); await demoWait(0.3); } for (let k = 0; k < 5 && ST.mBoat > 0.43; k++) { doRemove(); await demoWait(0.3); } await demoWait(0.4); if (ST.lidOpen) doLid(); }, wait: 1 },
+  { k: "Dissolution", t: "Les pastilles vont dans le bécher ; eau distillée jusqu'au trait de 100 mL, puis agitation jusqu'à dissolution complète.", why: "water", cam: "bk", run: async () => { doTransfer(); await demoWait(0.6); startPour(); ST.addTo = 100; await demoUntil(() => !ST.pouring); await demoWait(0.4); if (!ST.stirring) doStir(); await demoUntil(() => ST.diss >= 0.99); }, wait: 1 },
+  { k: "Conductimètre", t: "La sonde plonge dans la solution ; valeur stable : σ ≈ 24,9 mS/cm pour C = 0,10 mol/L.", why: "probe", cam: "cm", run: async () => { doProbe(); await demoWait(4); }, wait: 1.5 },
   { k: "Bilan", t: "On évalue : masse pesée, volume, concentration réelle et conductivité.", why: "eval", cam: "cm", run: evaluate, wait: 0.5 },
 ];
+
 init3d(); resetState(); stepButtons(); cadrages();
 /*legendes-naoh*/ // légendes : bécher et conductimètre ; le résultat (C calculée, σ mesurée) une fois l'expérience finie
 const bkAt = (dy) => () => { const p = X.bk.position; return [p.x, p.y + dy, p.z]; };
