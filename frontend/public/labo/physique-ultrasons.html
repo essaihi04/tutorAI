@@ -1323,11 +1323,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1349,9 +1357,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1618,7 +1626,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1716,7 +1724,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
         fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
           /* lecture refusée avant le premier geste : elle part au premier clic */
-          const go = () => { removeEventListener("pointerdown", go, true); if (g === this.tour) a.play().catch(() => res(false)); else res(false); };
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
           addEventListener("pointerdown", go, true); }); });
         if (g !== this.tour) return;
       }
@@ -1899,7 +1907,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
     const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
