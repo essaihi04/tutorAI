@@ -384,31 +384,31 @@
     const h = G.h, boites = {};
     // 1. phosphocréatine : le réservoir rose
     ctx.save(); ctx.globalAlpha *= 1 - .7 * (es.pc || 0);
-    const rw = Math.min(30, h * .4), rh = h * .64;
+    const rw = Math.min(36, h * .34), rh = h * .7;
     reservoirPC(ctx, xs.pc - rw / 2, yc - rh / 2, rw, rh, E.pcNiv ?? 1);
     if (act.pc > .05) { const gl = ctx.createRadialGradient(xs.pc, yc, 3, xs.pc, yc, rh * .8); gl.addColorStop(0, `rgba(244,114,182,${.35 * act.pc})`); gl.addColorStop(1, 'rgba(244,114,182,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(xs.pc, yc, rh * .8, 0, TAU); ctx.fill(); }
     ctx.restore();
     boites.pc = [xs.pc - rw / 2 - 6, yc - rh / 2 - 8, rw + 12, rh + 16];
     // 2. fermentation lactique : un glucose (lexique) se coupe en deux, chaque moitié devient un acide lactique (lexique)
     ctx.save(); ctx.globalAlpha *= 1 - .7 * (es.lact || 0);
-    const e = Math.min(.36, h / 200), xg = xs.lact - G.w * .07, cyc = act.lact > .02 ? (t * (.8 + 1.4 * act.lact)) % 1 : 0;
+    const e = Math.min(.56, h / 230, G.w / 900), xg = xs.lact - G.w * .07, cyc = act.lact > .02 ? (t * (.8 + 1.4 * act.lact)) % 1 : 0;
     const coupeU = borne((cyc - .3) / .4);
-    L().glucose(ctx, xg, yc - h * .12, { echelle: e, coupe: coupeU, ecart: 22 });
+    L().glucose(ctx, xg, yc - h * .16, { echelle: e, coupe: coupeU, ecart: 22 });
     // les acides lactiques accumulés, en tas à droite
     const nL = Math.round(borne(E.lactique || 0) * 6);
-    for (let i = 0; i < nL; i++) L().acideLactique(ctx, xs.lact + G.w * .08 + (i % 3) * 3 * 28 * e * .55, yc + h * .14 - Math.floor(i / 3) * 16 * e * 2 + (i % 2) * 3, { echelle: e * .8 });
+    for (let i = 0; i < nL; i++) L().acideLactique(ctx, xg + (i % 3) * 3.2 * 28 * e * .7 - 28 * e * 1.6, yc + h * .3 - Math.floor(i / 3) * h * .2, { echelle: e * .7 });
     ctx.restore();
     boites.lact = [xg - 5 * 28 * e / 2 - 30, G.y + 4, G.w * .3, h - 8];
     // 3. respiration : mitochondrie (lexique) ; le dioxygène (lexique) y entre
     ctx.save(); ctx.globalAlpha *= 1 - .7 * (es.aero || 0);
-    const nm = E.mitos ?? 1, mrx = Math.min(34, G.w * .07), mry = Math.min(h * .25, 19);
+    const nm = E.mitos ?? 1, mrx = Math.min(50, G.w * .09), mry = Math.min(h * .3, 28);
     for (let i = 0; i < nm; i++) {
       const mx = xs.aero + (nm > 1 ? (i - (nm - 1) / 2) * mrx * 2.3 : 0), my = yc + h * .08;
       L().mitochondrie(ctx, mx, my, mrx, mry, { cretes: 6, graine: 7 + i });
     }
     if (E.o2 !== false) {
       const parts = flux({ t, t0: 0, taux: 2.4, duree: 1.1, actif: () => act.aero || 0, graine: 41 });
-      for (const p of parts) { const [px, py] = arc(xs.aero - G.w * .13, G.y + 10, xs.aero, yc + h * .08, p.u, -6); L().o2(ctx, px, py, { echelle: .55, alpha: 1 - Math.max(0, p.u - .8) * 5 }); }
+      for (const p of parts) { const [px, py] = arc(xs.aero - G.w * .13, G.y + 10, xs.aero, yc + h * .08, p.u, -6); L().o2(ctx, px, py, { echelle: .85, alpha: 1 - Math.max(0, p.u - .8) * 5 }); }
     }
     ctx.restore();
     boites.aero = [xs.aero - G.w * .15, G.y + 2, G.w * .29, h - 4];
@@ -438,7 +438,7 @@
       for (let j = 0; j * (2 * r + 1) < hh + r; j++) for (let i = 0; i < nx; i++) {
         const px = x + (i + .5 + (j % 2 ? .25 : -.25)) * w / nx, py = y - r - j * (2 * r + 1);
         const gp = ctx.createRadialGradient(px - 1.2, py - 1.2, .4, px, py, r); gp.addColorStop(0, '#fff1c2'); gp.addColorStop(.6, '#fabe3c'); gp.addColorStop(1, '#8a5a06');
-        ctx.globalAlpha = .55; ctx.fillStyle = gp; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+        ctx.globalAlpha = .38; ctx.fillStyle = gp; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
       }
       ctx.restore(); ctx.globalAlpha = 1;
       ctx.strokeStyle = 'rgba(15,23,42,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - hh); ctx.lineTo(x + w, y - hh); ctx.stroke();

@@ -179,8 +179,8 @@ V.voies = (() => {
       BARRES.forEach((B, i) => {
         const ln = g.lanes[i], { ys } = NP.couloir(ctx, g.xe0, ln.y, g.xs1 - g.xe0, ln.h, { t });
         const p = nage(B, t, g.xe0 + 30, g.xs1 - 34);
-        if (p.nage) NP.nageur(ctx, p.x, ys + 4, t * B.vitesse, { dir: p.dir, fort: B.fort, bonnet: B.bonnet, k: 1 });
-        else NP.nageur(ctx, g.xe0 + 14, ys + 4, 0, { repos: true, bonnet: B.bonnet });
+        if (p.nage) NP.nageur(ctx, p.x, ys + 4, t * B.vitesse, { dir: p.dir, fort: B.fort, bonnet: B.bonnet, k: 1.35 });
+        else NP.nageur(ctx, g.xe0 + 16, ys + 4, 0, { repos: true, bonnet: B.bonnet, k: 1.35 });
       });
       // le cône de la loupe : du nageur montré vers son muscle
       const ln = g.lanes[ia], p = nage(BA, t, g.xe0 + 30, g.xs1 - 34), xn = BA.a < t && t < BA.b ? p.x : g.xe0 + 14;
@@ -635,57 +635,101 @@ V.intensite = (() => {
   return { M, S, FIN, MOTIFS, dessiner, voit, titre: 'Un effort de plus en plus intense', depart: 'L’effort augmente peu à peu…' };
 })();
 
-/* ─── Les trois voies au début d’un effort : la part de chacune dans le temps, puis leur fiche, une ligne à la fois ─── */
-/* Repères : 'graphe', 'courbe_pc', 'courbe_lact', 'courbe_aero', 'voie_pc', 'voie_lact', 'voie_aero', 'examen'. */
+/* ─── Les trois voies au cours de l'effort : un coureur, son muscle, et les courbes qu'il trace (11 décembre 2026) ───
+ * Un coureur peint court sur une piste qui est l'axe du temps (0 → 10 s → 1 min → 2 min → plusieurs minutes, échelle
+ * non linéaire, la même que voies.html) ; un chronomètre marque la durée de l'effort. Au-dessus, le gros plan de son
+ * muscle : les trois sources de l'ATP se relaient — le réservoir de phosphocréatine (rose) se vide d'abord, puis le
+ * glucose (lexique) se coupe en acide lactique, puis la mitochondrie (lexique) reçoit le dioxygène et domine. Les
+ * pastilles ATP de chaque source tombent sur la pointe de sa courbe : les trois courbes se tracent sous les pas du
+ * coureur (allures du cours, sans valeur). Des étiquettes courtes à la craie, posées sous chaque source, remplacent les
+ * fiches ; la consigne de l'examen s'écrit en dernier.
+ * Repères : 'graphe', 'coureur', 'chrono', 'muscle', 'courbe_pc', 'courbe_lact', 'courbe_aero', 'voie_pc', 'voie_lact',
+ * 'voie_aero', 'examen'. */
 V.trois_voies = (() => {
   const M = { pc: 3.4, lactique: 6.8, aerobie: 10.2, tableau: 12.8 }, FIN = 13.2;
   const S = { pc: .4, lactique: 3.8, aerobie: 7.2, tableau: 10.8 };
   const MOTIFS = { pc: 'la phosphocréatine : immédiate, quelques secondes', lactique: 'la fermentation lactique : rapide, 1 à 2 minutes',
     aerobie: 'la respiration : lente à démarrer, durable', tableau: 'à l’examen : le nom de la voie et son équation' };
   const V3 = [
-    { k: 'pc', id: 'voie_pc', cid: 'courbe_pc', col: 'rose', nom: 'anaérobie alactique (phosphocréatine)', l: ['sans O₂ · sans acide lactique', 'immédiate · quelques secondes', '1 ATP par PC'], f: u => (u < .03 ? u / .03 : Math.exp(-(u - .03) / .06)), lab: [.05, 1] },
-    { k: 'lactique', id: 'voie_lact', cid: 'courbe_lact', col: 'orange', nom: 'anaérobie lactique (fermentation)', l: ['sans O₂ · acide lactique', 'rapide · 1 à 2 minutes', '2 ATP par glucose'], f: u => .78 * Math.exp(-(((u - .42) / .15) ** 2)), lab: [.42, .78] },
-    { k: 'aerobie', id: 'voie_aero', cid: 'courbe_aero', col: 'cyan', nom: 'aérobie (respiration)', l: ['avec O₂ · sans acide lactique', 'lente à démarrer · durable', '36 ou 38 ATP par glucose'], f: u => .92 / (1 + Math.exp(-(u - .58) / .08)), lab: [.9, .92] },
+    { k: 'pc', s: 'pc', id: 'voie_pc', cid: 'courbe_pc', col: 'rose', hex: '#f472b6', nom: 'phosphocréatine', long: 'anaérobie alactique (phosphocréatine)',
+      l: ['sans O₂ · immédiate', 'quelques secondes'], f: u => (u < .03 ? u / .03 : Math.exp(-(u - .03) / .06)), lab: [.05, 1] },
+    { k: 'lactique', s: 'lact', id: 'voie_lact', cid: 'courbe_lact', col: 'orange', hex: '#fb923c', nom: 'fermentation lactique', long: 'anaérobie lactique (fermentation lactique)',
+      l: ['sans O₂ · acide lactique', '1 à 2 min · 2 ATP/glucose'], f: u => .78 * Math.exp(-(((u - .42) / .15) ** 2)), lab: [.42, .78] },
+    { k: 'aerobie', s: 'aero', id: 'voie_aero', cid: 'courbe_aero', col: 'cyan', hex: '#22d3ee', nom: 'respiration', long: 'aérobie (respiration)',
+      l: ['avec O₂ · lente, durable', '36 ou 38 ATP/glucose'], f: u => .92 / (1 + Math.exp(-(u - .58) / .08)), lab: [.9, .92] },
   ];
+  /* la course : u (0..1 de l'axe du temps) selon le temps de la scène ; la durée d'effort (s) selon u */
+  const PAS_U = [[S.pc, 0], [M.pc, .26], [M.lactique, .62], [M.aerobie, 1]];
+  const uDe = t => { if (t <= PAS_U[0][0]) return 0; for (let i = 1; i < PAS_U.length; i++) { const [t0, u0] = PAS_U[i - 1], [t1, u1] = PAS_U[i]; if (t <= t1) return u0 + (u1 - u0) * (t - t0) / (t1 - t0); } return 1; };
+  const NOEUDS = [[0, 0], [.18, 10], [.5, 60], [.72, 120], [1, 300]];
+  const dureeDe = u => { for (let i = 1; i < NOEUDS.length; i++) { const [u0, d0] = NOEUDS[i - 1], [u1, d1] = NOEUDS[i]; if (u <= u1) return d0 + (d1 - d0) * (u - u0) / (u1 - u0); } return 300; };
+  const lireDuree = d => (d < 60 ? Math.round(d) + ' s' : Math.floor(d / 60) + ' min' + (Math.round(d % 60) ? ' ' + String(Math.round(d % 60)).padStart(2, '0') + ' s' : ''));
+  const geo = () => { const L = scene.L, gx0 = 58, gx1 = L - 150; return { L, gx0, gx1, yb: 318, H: 134, G: { x: 12, y: 4, w: L - 24, h: 80 }, X: u => gx0 + u * (gx1 - gx0), Y: v => 318 - 134 * v }; };
   function dessiner(c) {
-    const L = scene.L, t = chrono.t, T = L >= 1000 ? 17 : 16;
-    const gx0 = 70, gx1 = Math.round(L * .46), yb = 320, H = 220, X = u => gx0 + u * (gx1 - gx0), Y = v => yb - H * v;
-    ecrit.ecrire(c, 'axes', () => {
-      c.fleche(gx0, yb, gx1 + 16, yb, { couleur: 'faible', largeur: 1.6 });
-      c.fleche(gx0, yb, gx0, yb - H - 30, { couleur: 'faible', largeur: 1.6 });
-      c.texte('part de l’ATP fourni', gx0 - 10, 46, { couleur: 'blanc', taille: tk(15) });
-      [['0', 0], ['10 s', .18], ['1 min', .5], ['2 min', .72]].forEach(([s, u]) => c.texte(s, X(u), yb + tk(22), { couleur: 'blanc', taille: tk(15), align: 'center' }));
-      c.texte('durée de l’effort', (gx0 + gx1) / 2, yb + tk(46), { couleur: 'blanc', taille: tk(15), align: 'center' });
+    const t = chrono.t, g = geo(), { L, gx0, gx1, yb, X, Y, G } = g, u = uDe(t), court = t > S.pc && t < M.aerobie + .01 && chrono.statut() === 'running';
+    let src = null;
+    /* 1. Peint : la piste, le coureur, le chronomètre, le muscle et ses sources, les pastilles qui tombent */
+    c.direct(() => {
+      const ctx = c.ctx;
+      NP.piste(ctx, gx0, gx1 + 10, yb + 4, 18);
+      NP.coureur(ctx, X(u), yb + 18, t * 9, court || (t > S.pc && t < M.aerobie), 1.05);
+      NP.chrono(ctx, L - 72, 236, 42, dureeDe(u));
+      const act = { pc: V3[0].f(u), lact: V3[1].f(u) / .78, aero: V3[2].f(u) / .92 };
+      if (u <= 0) { act.pc = 0; act.lact = 0; act.aero = 0; }
+      src = NP.sources(ctx, G, { t, act, pcNiv: Math.max(.1, 1 - u / .2), lactique: NP.borne((u - .15) / .5), o2: true });
+      // les pastilles ATP : de chaque source vers la pointe de sa courbe, sous le coureur
+      V3.forEach((v, i) => {
+        const vols = NP.flux({ t, t0: S.pc, t1: M.aerobie, taux: 6, duree: .8, actif: te => v.f(uDe(te)) / (i === 1 ? .78 : i === 2 ? .92 : 1), graine: 31 + i });
+        const [sx, sy] = src[v.s];
+        for (const p of vols) { const ue = uDe(p.te + .8); const [px, py] = NP.arc(sx, sy + 20, X(ue), Y(v.f(ue)), p.u, -10); NP.pastilleVoie(ctx, px, py, v.hex, 8, 1 - Math.max(0, p.u - .85) * 6); }
+      });
+      // les courbes, tracées jusqu'au coureur
+      if (u > 0) V3.forEach(v => c.courbe(q => [X(u * q), Y(v.f(u * q))], Math.max(6, Math.round(140 * u)), { couleur: v.col, largeur: 3.4, net: true }));
     });
-    c.repere('graphe', gx0 - 20, 24, gx1 - gx0 + 50, yb + 30, 'la part de chaque voie au cours de l’effort');
-    const tx0 = gx1 + 40, tw = L - tx0 - 14, hC = 104;
+    /* 2. La craie : axes, graduations du temps, durée lue sur le chronomètre */
+    ecrit.ecrire(c, 'axes', () => {
+      c.fleche(gx0, yb, gx0, Y(1) - 16, { couleur: 'faible', largeur: 1.6 });
+      c.fleche(gx0, yb, gx1 + 22, yb, { couleur: 'faible', largeur: 1.6 });
+      c.texte('part de l’ATP fourni', gx0 - 46, Y(1) - 22, { couleur: 'blanc', taille: tk(15) });
+      [['0', 0], ['10 s', .18], ['1 min', .5], ['2 min', .72], ['plusieurs min', 1]].forEach(([s, q]) => c.texte(s, X(q), yb + tk(44), { couleur: 'blanc', taille: tk(15), align: q === 1 ? 'right' : 'center' }));
+      c.texte('durée de l’effort', gx1, Y(.62), { couleur: 'faible', taille: tk(15), align: 'right' });
+    });
+    c.repere('graphe', gx0 - 20, Y(1) - 30, gx1 - gx0 + 50, yb - Y(1) + 80, 'la part de chaque voie au cours de l’effort');
+    c.repere('coureur', X(u) - 24, yb - 50, 60, 72, 'le coureur : ' + lireDuree(dureeDe(u)) + ' d’effort');
+    c.direct(() => c.texte(lireDuree(dureeDe(u)), L - 72, 236 + 42 + tk(30), { couleur: 'jaune', taille: tk(17), align: 'center', gras: true }));
+    c.repere('chrono', L - 122, 178, 100, 140, 'le chronomètre : ' + lireDuree(dureeDe(u)));
+    c.repere('muscle', G.x, G.y, G.w, G.h, 'le muscle du coureur : les trois sources de l’ATP');
+    /* 3. Chaque voie : son étiquette sous sa source, quand elle entre en jeu ; le nom de sa courbe */
     V3.forEach((v, i) => {
       if (t < S[v.k]) return;
-      const u1 = Math.max(.01, doux(chrono.part(S[v.k], M[v.k] - .6, t)));
-      c.direct(() => { const g = c.ctx; g.save(); g.lineWidth = 4; g.strokeStyle = c.couleur(v.col); g.beginPath(); for (let j = 0; j <= 120; j++) { const u = u1 * j / 120; j ? g.lineTo(X(u), Y(v.f(u))) : g.moveTo(X(u), Y(v.f(u))); } g.stroke(); g.restore(); });
-      if (t >= M[v.k] - .6) ecrit.ecrire(c, 'lab' + i, () => {
-        const [u, h] = v.lab, nom = ['phosphocréatine', 'fermentation lactique', 'respiration'][i];
-        c.texte(nom, i === 0 ? X(u) + 8 : i === 2 ? X(1) : X(u), Y(h) - 12, { couleur: v.col, taille: tk(16), gras: true, align: i === 0 ? 'left' : i === 2 ? 'right' : 'center' });
-      });
-      c.repere(v.cid, gx0, Y(v.lab[1]) - 30, gx1 - gx0, yb - Y(v.lab[1]) + 30, 'la courbe de la voie ' + v.nom);
-      const y = 22 + i * (hC + 8);
-      if (t >= S[v.k] + 1) {
-        ecrit.ecrire(c, 'fiche' + i, () => {
-          c.rect(tx0, y, tw, hC, { couleur: v.col, fond: v.col, fondAlpha: .12, arrondi: 10 });
-          c.texte(v.nom, tx0 + 12, y + 26, { couleur: v.col, taille: T + 1, gras: true, max: tw - 20 });
-          v.l.forEach((s, j) => c.texte(s, tx0 + 12, y + 52 + j * 22, { couleur: 'blanc', taille: T, max: tw - 20 }));
+      const xc = src.xs[v.s], y = G.y + G.h + tk(20);
+      if (t >= S[v.k] + .8) {
+        ecrit.ecrire(c, 'eti' + i, () => {
+          c.texte(v.nom, xc, y, { couleur: v.col, taille: tk(17), align: 'center', gras: true });
+          v.l.forEach((s, j) => c.texte(s, xc, y + (j + 1) * tk(21), { couleur: 'blanc', taille: tk(15), align: 'center' }));
         });
-        c.repere(v.id, tx0 - 4, y - 4, tw + 8, hC + 8, 'la voie ' + v.nom);
+        const b = src.boites[v.s], w = Math.max(b[2], c.largeurTexte(v.l[1], tk(15)) + 16);
+        c.repere(v.id, xc - w / 2, G.y, w, y + 3 * tk(21) - G.y - 6, 'la voie ' + v.long + ' : ' + v.l.join(', '));
       }
+      if (t >= M[v.k] - .6) ecrit.ecrire(c, 'lab' + i, () => {
+        const [q, h] = v.lab;
+        c.texte(i === 0 ? 'phosphocréatine' : i === 1 ? 'fermentation' : 'respiration', i === 0 ? X(q) + 10 : i === 2 ? X(1) - 4 : X(q), Y(h) - 10, { couleur: v.col, taille: tk(16), gras: true, align: i === 0 ? 'left' : i === 2 ? 'right' : 'center' });
+      });
+      c.repere(v.cid, gx0, Y(v.lab[1]) - 30, gx1 - gx0, yb - Y(v.lab[1]) + 30, 'la courbe de la voie ' + v.long);
     });
     if (t >= S.tableau) {
-      ecrit.ecrire(c, 'examen', () => c.texte('À l’examen : le nom de la voie + son équation avec ADP et Pi', L / 2, 394, { couleur: 'jaune', taille: tk(17), align: 'center', gras: true, max: L - 30 }));
-      c.repere('examen', 16, 372, L - 32, 32, 'à l’examen : le nom de la voie et son équation');
+      ecrit.ecrire(c, 'examen', () => c.texte('À l’examen : le nom de la voie + son équation avec ADP et Pi', L / 2, 404, { couleur: 'jaune', taille: tk(17), align: 'center', gras: true }));
+      c.repere('examen', 16, 382, L - 32, 30, 'à l’examen : le nom de la voie et son équation');
     }
   }
   function voit() {
-    const vus = V3.filter(v => chrono.t >= S[v.k] + 1).map(v => `${v.nom} : ${v.l.join(', ')}`);
-    return vus.length ? 'Courbes et fiches écrites : ' + vus.join(' ; ') + '.' + (chrono.t >= S.tableau ? ' À l’examen : nom de la voie et équation avec ADP et Pi.' : '') : 'Les axes : part de l’ATP fourni selon la durée de l’effort.';
+    const t = chrono.t, u = uDe(t);
+    if (u <= 0) return 'Le coureur sur la ligne de départ ; chronomètre à 0 ; le muscle et ses trois sources (phosphocréatine, fermentation lactique, respiration) au repos.';
+    const parts = V3.map(v => `${v.nom} ${Math.round(100 * v.f(u) / (v.k === 'lactique' ? .78 : v.k === 'aerobie' ? .92 : 1))} % de son maximum`).join(', ');
+    const m = [`Le coureur a couru ${lireDuree(dureeDe(u))} (chronomètre) ; les trois courbes sont tracées jusqu’à lui ; activité des sources : ${parts}.`];
+    V3.forEach(v => { if (t >= S[v.k] + .8) m.push(`Sous la ${v.nom} : ${v.l.join(', ')}.`); });
+    if (t >= S.tableau) m.push('À l’examen : nom de la voie et équation avec ADP et Pi.');
+    return m.join(' ');
   }
   return { M, S, FIN, MOTIFS, dessiner, voit, titre: 'Les trois voies au cours de l’effort', depart: 'Dès la première seconde…' };
 })();

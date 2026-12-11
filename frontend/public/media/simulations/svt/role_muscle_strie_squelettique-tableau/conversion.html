@@ -136,7 +136,7 @@ function disposer(c, L) {
   g.hl0 = W * 0.43; g.cran = W * 0.034; // demi-longueur du sarcomère au repos ; un cran de glissement
   g.aL = W * 0.33; g.mL = W * 0.29;    // longueur d’un filament d’actine ; demi-longueur de la myosine
   g.bases = [0.42, 0.68, 0.94].map(f => f * g.mL);   // bases des têtes de chaque côté du centre
-  g.jx = X0 + Math.max(fs * 9.6, 150); g.jy = [Y1 + 30, Y1 + 30 + Math.max(40, fs * 1.95)]; g.jw = X1 - 10 - g.jx;
+  g.jx = X0 + Math.max(fs * 9.6, 150) + 20; g.jy = [Y1 + 30, Y1 + 30 + Math.max(40, fs * 1.95)]; g.jw = X1 - 10 - g.jx;
   g.yb = 410;
   G = g; return g;
 }
@@ -213,7 +213,7 @@ function peindreHaltere(ctx, H, r) {
   disque(ctx, H.x - r * .5, H.y + r * .38, r, false);
 }
 function peindreBras(ctx, g, f, chaud) {
-  const E = g.E, Sh = g.Sh, th = mix(8, -55, f) * DEG, u = [Math.cos(th), Math.sin(th)];
+  const E = g.E, Sh = g.Sh, th = mix(8, -42, f) * DEG, u = [Math.cos(th), Math.sin(th)];
   const H = { x: E.x + u[0] * g.FL, y: E.y + u[1] * g.FL };
   // peau translucide (le bras entier)
   ctx.save();
@@ -363,11 +363,11 @@ function peindreSarcomere(ctx, g, t) {
 /* Flux d’énergie : des grains lumineux qui voyagent de la loupe vers les jauges, partis à chaque ATP hydrolysé. */
 function chemins(g) {
   const s = { x: g.cx, y: g.cy + g.D + 18 };
-  const m = { x: g.jx - 6, y: g.jy[0] }, h = { x: g.jx - 6, y: g.jy[1] };
+  const m = { x: g.jx, y: g.jy[0] }, h = { x: g.jx, y: g.jy[1] };
   const bez = (a, c1, c2, b) => u => { const v = 1 - u; return [v * v * v * a.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * b.x, v * v * v * a.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * b.y]; };
   return {
-    meca: bez(s, { x: s.x - 40, y: g.Y1 + 10 }, { x: m.x + 10, y: m.y - 40 }, { x: m.x + 20, y: m.y }),
-    chal: bez(s, { x: s.x + 30, y: g.Y1 + 30 }, { x: h.x + 60, y: h.y - 30 }, { x: h.x + 20, y: h.y }),
+    meca: bez(s, { x: s.x - 40, y: g.Y1 + 10 }, { x: m.x + 30, y: m.y - 50 }, { x: m.x + 26, y: m.y }),
+    chal: bez(s, { x: g.jx - 17, y: g.Y1 - 20 }, { x: g.jx - 17, y: h.y - 20 }, { x: h.x + 26, y: h.y }),
   };
 }
 function peindreFlux(ctx, g, t) {
@@ -406,7 +406,7 @@ function dessiner(c) {
     S = peindreSarcomere(ctx, g, t);
     const nj = niveauJauge(t);
     jauge(ctx, g.jx, g.jy[0], g.jw, 16, nj, '#86efac', '#15803d');
-    jauge(ctx, g.jx, g.jy[1], g.jw, 16, nj * .62, '#fdba74', '#c2410c');
+    jauge(ctx, g.jx, g.jy[1], g.jw, 16, nj, '#fdba74', '#c2410c');
     peindreFlux(ctx, g, t);
   });
   // Lignes de la loupe : du biceps vers la loupe.
@@ -429,7 +429,7 @@ function dessiner(c) {
   // la charge : son nom suit l’haltère ; la hauteur gagnée est cotée
   const H = B.H;
   c.direct(() => {
-    if (montre(0)) c.texte('charge', H.x - 8, H.y + 32 + fs * .8, { couleur: 'blanc', taille: fs, align: 'center' });
+    if (montre(0)) c.texte('charge', H.x + 2, H.y - 36, { couleur: 'blanc', taille: fs, align: 'center' });
   });
   const yRepos = g.E.y + Math.sin(12 * DEG) * g.FL, xCote = Math.min(g.AW - 10, g.E.x + g.FL * Math.cos(12 * DEG) + 26);
   if (fBras > 0.05) c.direct(() => {
@@ -443,8 +443,8 @@ function dessiner(c) {
   ecrireSi('hyd', COUPS[0] + .1, () => c.texte('ATP → ADP + Pi', g.X0 + 16, yLegLoupe, { couleur: 'jaune', taille: fs }));
   // jauges
   ecrireSi('jauges', MAINTIEN[0], () => {
-    c.texte('énergie mécanique', g.jx - 14, g.jy[0] + fs * .35, { couleur: 'vert', taille: fs, align: 'right' });
-    c.texte('chaleur', g.jx - 14, g.jy[1] + fs * .35, { couleur: 'orange', taille: fs, align: 'right' });
+    c.texte('énergie mécanique', g.jx - 34, g.jy[0] + fs * .35, { couleur: 'vert', taille: fs, align: 'right' });
+    c.texte('chaleur', g.jx - 34, g.jy[1] + fs * .35, { couleur: 'orange', taille: fs, align: 'right' });
   });
   ecrireSi('bilan', T_BILAN, () => c.texte('énergie chimique (ATP) → énergie mécanique + chaleur', g.L / 2, g.yb, { couleur: 'jaune', taille: Math.max(fs * 1.12, 20), align: 'center', max: g.L - 20 }));
 
