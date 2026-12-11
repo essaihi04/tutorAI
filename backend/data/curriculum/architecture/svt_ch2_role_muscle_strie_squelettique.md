@@ -222,3 +222,58 @@ quatre-vingt-cinq).
 - Énoncé du national d'abord (professeur, règle 46) : `ms_x1_enonce` (2016 N), `ms_x3_enonce` (2017 R), `ms_n2_enonce`
   (2020 N), chacune en tête de son bloc, sur une feuille d'examen refaite en code
   (`shared/examen/sujets/svt-<année>-<session>-ex<n>.html`) ; voix à enregistrer (3 pistes au `_voix.json`).
+
+## Passe des 11 et 12 décembre 2026 — les dernières images remplacées par des scènes au tableau
+
+Huit diapositives passent d'une image fixe (ou de rien) à une scène peinte pilotée par la voix (`play_until` sur des
+moments nommés, `?attente=1`, `demarrer: reset`). Texte dit inchangé ; valeurs du document inchangées ; seuls
+`visual`, `concentration.pointage`, `concentration.centre` et `concentration.demarrer` ont été écrits, dans le cours
+et dans sa copie en attente.
+
+- `sang.html` (nouveau) — Chauveau et Kaufmann.
+  - `?vue=repos` (`ms_t4a_sang`) : tête de cheval peinte, masséter, artère et veine ; loupe sur le muscle (vaisseau en
+    U entre les fibres : O₂ et glucose quittent le sang, CO₂ y entre, lipides et protides passent). Chaque mesure
+    (12,2 L ; 0,31 L ; 0,22 L ; 2,04 g ; 0 g ; 0 g) s'écrit sur la loupe quand la voix la dit, puis vole dans la colonne
+    « repos ». Moments : cheval, artere, veine, mesure, repos, sang, o2, co2, glucose, lipides.
+  - `?vue=activite` (`ms_t4a_sang_b`) : s'ouvre sur la fin de la vue repos ; le cheval mâche, le sang passe 4,6 fois
+    plus vite ; 56,3 L ; 5,21 L ; 5,95 L ; 8,43 g ; 0 g, et les rapports ≈ ×4,6, ×17, ×27, ×4 quand la voix les dit ;
+    puis la grille du tableau. Moments : mache, sang_act, x_sang, o2_act, x_o2, co2_act, x_co2, glucose_act,
+    x_glucose, lipides_act, tableau. La conclusion (respiration) n'est pas écrite : c'est la question.
+  - `?vue=glucose` (`ms_t4a_sang_c`) : capillaire et fibre ; respiration dans la mitochondrie,
+    C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O ; glucose métabolite énergétique ; lipides, protides pas utilisés ; glucose venu du
+    sang et du glycogène (lexique), chaîne allumée unité par unité, coupée par l'eau ;
+    (C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆ ; réserve. Moments : echanges, respiration, equation1, metabolite, lipides, sang,
+    glycogene, chaine, hydrolyse, equation2, reserve.
+- `calcium_libere.html` (nouveau).
+  - `?vue=radio` (`ms_c2a_calcium_libere`) : fibre coupée en long (myofibrille, sacs du réticulum, sarcoplasme) dans
+    une cuve ; Ca²⁺ radioactif (bille du lexique à halo vert-jaune) qui entre et se range dans les sacs ; groupe 1
+    relâché, groupe 2 contracté (ses Ca²⁺ passent dans le sarcoplasme) ; « forte » / « faible » écrits sur chaque fibre
+    puis rangés dans le tableau ; conclusion et « stocké dans le réticulum ». Moments : fibre, reticulum, sarcoplasme,
+    milieu, groupes, releve1, releve2, tableau, conclusion, reserve.
+  - `?vue=equorine` (`ms_c2a_calcium_libere_b`) : l'équorine brille quand un Ca²⁺ la touche ; une pipette la dépose dans
+    la fibre ; une seule excitation (électrode) ; les Ca²⁺ sortent, l'équorine brille, la courbe « lumière » monte, la
+    tension après (1 puis 2 entourés) ; la lumière s'éteint, les Ca²⁺ rentrent, la fibre se relâche. Courbes
+    qualitatives (le cours ne donne aucune valeur). Moments : equorine, injection, excitation, lumiere, ca_sort,
+    contraction, ordre, relachement, conclusion, resume.
+- `synthese.html` (nouveau, `ms_b3_synthese`) : bande de la fibre (réticulum, Ca²⁺, sarcomère de `NationalPeint`,
+  ATP → ADP + Pi, ondes de chaleur, « ADP → ATP : 3 voies ») puis trois colonnes numérotées qui s'allument : réservoir
+  de phosphocréatine, PC + ADP → C + ATP, 2 ADP → ATP + AMP ; glycogène → glucose → acide pyruvique → acide lactique,
+  2 ATP allumés un à un ; mitochondrie, acide pyruvique + O₂ → CO₂ + H₂O, 36 ou 38 ATP par glucose. Les 4 cartes du
+  centre sont retirées (le schéma les écrit). Moments : fibre, calcium, actomyosine, hydrolyse, energie, adp, voie1,
+  voie1b, voie2, lactique, voie2_atp, voie3, oxydation, voie3_atp.
+- `myofibrille.html` (`ms_c1c_myofibrille`) : branchée ; le pointage visait 7 cartes alors qu'il n'y en avait que 5 ;
+  il vise maintenant les moments de la scène, et les cartes sont retirées (la scène écrit « salyrgan : l'ATP n'est plus
+  hydrolysé », « chélateur : il fixe les ions Ca²⁺ » et la conclusion).
+- `conversion.html` (`ms_c8_conversion`) : remplace l'image 3D ; « monte » passe sous la base de la flèche (la charge
+  qui monte le cachait) ; la carte du centre est retirée (le bilan est écrit à la craie).
+- Objets peints ajoutés à `peints_calcium.js` : `fibreRS` (fibre coupée en long), `caRadio` (Ca²⁺ radioactif),
+  `equorine` ; fiches `docs/lexique-visuel/equorine.md`, `calcium.md` (forme radioactive), `muscle.md` (fibre coupée).
+- Contrôles : `verifier_pointage.py` (cours et copie en attente) : les mêmes 18 défauts qu'avant (énoncés du national
+  `ms_n2_enonce`, `ms_n2_enonce_b`), aucun nouveau ; `verifier_parcours.py` : rien ; `verifier_formules.py` : 0.
+  Captures à 724 × 350 et 1100 × 620, à chaque moment pour les trois pages nouvelles.
+
+### Ce qui reste
+
+- Le cheval est dessiné à la main dans `sang.html` (pas d'objet du lexique) : reconnaissable, sans plus.
+- La voix n'a pas été rejouée avec les scènes : les moments sont placés sur l'ordre des phrases, pas mesurés sur les
+  pistes ; à regarder une fois au lecteur avec le son.
