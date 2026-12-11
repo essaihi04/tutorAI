@@ -1261,12 +1261,14 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
   }
-  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
-     suivantes ont de nouveau leur voix */
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit, et la phrase refusée ATTEND
+     le premier toucher pour être dite (avant, elle passait en sous-titre muet : l'élève devait aller à l'étape suivante
+     puis revenir pour l'entendre) */
   let bloque = false;
   function sonBloque() {
     if (bloque) return; bloque = true;
-    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
+    const libre = () => { bloque = false; removeEventListener("pointerdown", libre, true); removeEventListener("keydown", libre, true); };
+    addEventListener("pointerdown", libre, true); addEventListener("keydown", libre, true);
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1280,15 +1282,26 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
     playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
-    let started = false, last = performance.now();
+    let started = false, last = performance.now(), enCours = false, refus = false;
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
       if (!s.demo || s.demoFF) break;
       const mul = Math.min(s.demoSpeed || 1, 4);
+      if (audio && !failed && refus) {                     // son refusé : la phrase attend le premier toucher
+        snd.textContent = "🔇 touche l'écran pour entendre le prof";
+        if (!bloque) refus = false;
+        Tuteur.niveau = 0; await sleep(80); continue;
+      }
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
+        else if (audio.paused && !audio.ended && !enCours) {
+          enCours = true; snd.textContent = "voix Bodi";
+          const pr = audio.play();
+          if (pr && pr.then) pr.then(() => { enCours = false; }, (er) => { enCours = false; if (er && er.name === "NotAllowedError") { refus = true; sonBloque(); } else if (!(er && er.name === "AbortError")) failed = true; });
+          else enCours = false;
+          started = true;
+        }
         if (audio.ended) break;
         if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
