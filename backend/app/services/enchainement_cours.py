@@ -399,6 +399,7 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     (la définition vient avant ses applications) ; un rappel ou un exercice du national seulement s'il est demandé."""
     if not comp:
         return None
+    demande = fiche_libre.elargie(demande)       # « λ », « θ », « Qr » : les mots du cours qu'ils désignent
     diapos = diapos_du_cours(str(comp.get("deck_id") or ""))
     # les mots du titre du cours (« dipôle RC ») sont partout : ils ne désignent aucune diapositive ; les mots de la
     # demande elle-même (« شرح ليا », « شنو هي ») non plus
@@ -465,6 +466,20 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     if actuelle and actuelle["deck_id"] == choisie["deck_id"] and note(actuelle) >= 0.9 * meilleure:
         return actuelle
     return choisie
+
+
+def entree_pas_compris(question: str, essai: int = 1) -> str:
+    """(11/12/2026, 93 tours simulés : 2 « ما فهمتش » sur 9 recevaient une autre explication de LEUR question.) Il dit
+    qu'il n'a pas compris : la même chose, autrement — pas la diapositive relue, pas la suite, pas « لا، ماشي هكا »."""
+    quoi = (f"ta réponse à sa question « {question.strip()[:160]} »" if question.strip()
+            else "ce que tu viens d'expliquer")
+    autrement = ("avec UN exemple de tous les jours" if essai <= 1 else
+                 "avec UN exemple chiffré simple, calculé pas à pas" if essai == 2 else
+                 "en DEUX phrases, l'essentiel seulement, avec les mots les plus simples")
+    return (f"ENTRÉE : il dit qu'il n'a PAS COMPRIS {quoi}. Il ne s'est pas trompé : ne dis ni « لا » ni « ماشي هكا ». "
+            f"Réexplique LA MÊME chose AUTREMENT ({autrement}), par un autre angle, en phrases courtes ; ne redis pas tes "
+            "phrases d'avant, ne passe ni à une autre notion ni à la suite. Les mots techniques restent EN FRANÇAIS "
+            "comme à l'écran (« le glucose », « les liaisons », jamais « الغلوكوز », « الروابط »).")
 
 
 def _lire_qcm(q) -> Optional[dict]:
@@ -552,22 +567,55 @@ def verdict_qcm(qcm: dict, reponse: str) -> Optional[bool]:
     return None
 
 
-def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False) -> str:
+def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False,
+                     question: str = "", hors_diapo: bool = False) -> str:
     """Le tour où le tuteur explique UNE diapositive : sa figure est ouverte, aucune question orale, puis le QCM de la
-    diapositive (si elle en a un) ou la proposition de passer à la suivante."""
-    lignes = [
-        f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
-        f"« {diapo['titre']} »",
-        "Tu es le prof particulier : tu EXPLIQUES cette diapositive-là (pas une autre, pas la suite que tu avais "
-        "annoncée), en CINQ phrases au plus, avec ses mots et dans son ordre, sans rien ajouter hors du programme. Tu "
-        "ne poses AUCUNE question de vérification "
-        "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
-        "question ».",
-    ]
-    lignes.append("FIABLE : tu ne dis que ce qui est écrit plus bas (ce que dit le prof, à retenir). Tu n'inventes NI exemple "
-                  "chiffré, NI expérience, NI année de bac, NI propriété en plus ; tu ne renverses jamais une phrase "
-                  "(qui produit, qui consomme ; avant, après). Si tu reformules, garde les conditions (« k ≠ 0 », « si "
-                  "f(a) existe », « sans dioxygène »).")
+    diapositive (si elle en a un) ou la proposition de passer à la suivante.
+
+    (11/12/2026, 93 tours simulés : une vingtaine de questions du programme restées sans réponse.) `question` : l'élève
+    a posé une question précise — le tuteur y répond D'ABORD, la diapositive vient en appui. `hors_diapo` : la séance
+    n'a trouvé aucune diapositive qui porte les mots de sa question (elle a gardé celle ouverte, ou pris la première
+    de la notion) ; le tuteur répond alors avec le programme du bac, sans se limiter au texte de la diapositive, et
+    sans jamais dire que la question « n'est pas de la leçon »."""
+    if question:
+        lignes = [
+            f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
+            f"« {diapo['titre']} »",
+            f"L'élève a posé une question : « {question.strip()[:200]} ». Tu es le prof particulier : réponds D'ABORD à "
+            "CETTE question, juste et précis, en DEUX à QUATRE phrases, avec les notations du bac (la règle ou la "
+            "formule du programme, puis un exemple court). S'il affirme quelque chose de faux (« ياك … ؟ »), dis "
+            "clairement que c'est faux et donne la bonne règle. Tu ne poses AUCUNE question de vérification "
+            "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
+            "question ».",
+            "Ne dis JAMAIS que sa question « n'est pas de la leçon », « ماشي من الدرس », « ماشي ديال هاد الدرس », ni « on en "
+            "parlera plus tard » : c'est la séance qui a choisi la diapositive, pas lui.",
+        ]
+        if hors_diapo:
+            lignes.append("La diapositive ouverte ne porte PAS les mots de sa question : ne la lis pas, ne la résume pas. "
+                          "Tu peux t'appuyer sur sa figure en UNE phrase si elle aide vraiment ; sinon n'en parle pas.")
+            lignes.append("FIABLE : seulement ce qui est au programme de 2e bac sciences physiques (notations et résultats "
+                          "du cours). Tu n'inventes NI année de bac, NI valeur d'expérience ; une valeur dont tu n'es pas "
+                          "sûr, tu ne la donnes pas. Tu ne rapproches jamais sa question d'une notion d'une AUTRE matière.")
+        else:
+            lignes.append("Ensuite, montre sur la diapositive ce qui répond à sa question, avec ses mots à elle (trois "
+                          "phrases au plus).")
+            lignes.append("FIABLE : hors de la réponse à sa question, tu ne dis que ce qui est écrit plus bas (ce que dit "
+                          "le prof, à retenir). Tu n'inventes NI exemple chiffré, NI expérience, NI année de bac ; tu ne "
+                          "renverses jamais une phrase (qui produit, qui consomme ; avant, après).")
+    else:
+        lignes = [
+            f"## ÉTAPE DU COURS — « {diapo['deck_titre']} », diapositive {diapo['rang'] + 1}/{diapo['total']} : "
+            f"« {diapo['titre']} »",
+            "Tu es le prof particulier : tu EXPLIQUES cette diapositive-là (pas une autre, pas la suite que tu avais "
+            "annoncée), en CINQ phrases au plus, avec ses mots et dans son ordre, sans rien ajouter hors du programme. Tu "
+            "ne poses AUCUNE question de vérification "
+            "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
+            "question ».",
+        ]
+        lignes.append("FIABLE : tu ne dis que ce qui est écrit plus bas (ce que dit le prof, à retenir). Tu n'inventes NI exemple "
+                      "chiffré, NI expérience, NI année de bac, NI propriété en plus ; tu ne renverses jamais une phrase "
+                      "(qui produit, qui consomme ; avant, après). Si tu reformules, garde les conditions (« k ≠ 0 », « si "
+                      "f(a) existe », « sans dioxygène »).")
     if entree:
         lignes.append(entree)
     if diapo["figure"]:
@@ -581,8 +629,11 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
         lignes.append(f"Ce que dit le prof du mode cours (ses questions à lui ne se reprennent pas) : « {diapo['parle']} »")
     if diapo["trace"]:
         lignes.append(f"À retenir : « {diapo['trace']} »")
-    lignes.append("La diapositive d'avant est FINIE : ne la répète pas, ne reviens pas sur une question d'avant. Ne dis "
-                  "jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
+    if question:
+        lignes.append("Ne dis jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
+    else:
+        lignes.append("La diapositive d'avant est FINIE : ne la répète pas, ne reviens pas sur une question d'avant. Ne dis "
+                      "jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
     q = diapo.get("qcm") if qcm else None
     if q:
         lignes.append("FIN DU TOUR — tu t'arrêtes après l'explication. La séance pose elle-même le QCM de la diapositive "

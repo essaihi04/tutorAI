@@ -114,6 +114,7 @@ def competences() -> tuple:
 def trouver(demande: str, contexte: str = "", matiere: str = "", seuil: float = 4.0,
             _sans_chapitre_s2: bool = False, matiere_sure: bool = True) -> Optional[dict]:
     """La compétence dont parle l'élève, ou None quand rien n'est assez proche (on ne devine pas)."""
+    demande = elargie(demande)                               # « λ », « Qr », « MnO4- » : les mots de leur cours
     m_demande = banque.mots(demande) - _MOTS_DE_METHODE      # « avec le dessin » ne nomme aucune notion
     m_contexte = banque.mots(contexte) - m_demande - _MOTS_DE_METHODE
     if not m_demande and not m_contexte:
@@ -197,8 +198,40 @@ _MOTS_DE_METHODE = frozenset(banque.mots(
     "visuel visuels photo photos vidéo vidéos video videos رسم الرسم بالرسم رسمة صورة الصورة تصويرة شكل دسين"))
 
 
+#: (11/12/2026, 93 tours simulés) Les SYMBOLES et quelques mots de darija portent la notion, mais la découpe en mots
+#: les jette : « ياك λ = v × f ؟ » ne nommait rien (« hors programme »), « la relation بين θ و λ و a » ouvrait la
+#: cinétique par le seul mot « relation », « la demi-équation ديال MnO4- / Mn2+ » la tangente (maths) par « demi » et
+#: « équation », « Qr و K » une inéquation de ln par « sens ». Chaque symbole apporte les mots du cours qui l'emploie.
+_SYMBOLES = (
+    (re.compile(r"λ|\blambda\b", re.I), "longueur onde lambda"),
+    (re.compile(r"θ|\bth[eé]ta\b", re.I), "ecart angulaire diffraction"),
+    (re.compile(r"ν"), "frequence"),
+    (re.compile(r"\bQ\s?r\b|\bQ\s?r\s?,?\s?[ée]q"), "quotient reaction equilibre"),
+    (re.compile(r"MnO\s?4", re.I), "permanganate oxydant reducteur oxydoreduction"),
+    (re.compile(r"\bMn\s?2\s?\+|\bFe\s?[23]\s?\+|S\s?2\s?O\s?8|Cr\s?2\s?O\s?7|\bI\s?2\b|oxydor[ée]duc|r[ée]dox", re.I),
+     "oxydant reducteur oxydoreduction"),
+    (re.compile(r"Δ\s?m\b"), "defaut masse"),
+    (re.compile(r"pr[ée]dominan", re.I), "predominance diagramme"),
+    (re.compile(r"زرب"), "accelere facteur cinetique"),
+    (re.compile(r"تقلص|تقل[ّ]ص"), "contraction"),
+)
+
+
+def elargie(demande: str) -> str:
+    """La demande, suivie des mots du cours que ses symboles désignent (« λ » → « longueur onde »)."""
+    d = demande or ""
+    plus = [mots_ for motif, mots_ in _SYMBOLES if motif.search(d)]
+    return f"{d} {' '.join(plus)}" if plus else d
+
+
+@lru_cache(maxsize=None)
+def _nombre_de_cours(mot: str) -> int:
+    """Dans combien de cours ce mot apparaît (« eau » : huit ; « mitose » : un)."""
+    return len({c["deck_id"] for c in competences() if mot in c["_mots"]})
+
+
 def _mots_utiles(demande: str) -> set:
-    return banque.mots(demande) - _MOTS_DE_L_APPLI - _MOTS_DE_METHODE
+    return banque.mots(elargie(demande)) - _MOTS_DE_L_APPLI - _MOTS_DE_METHODE
 
 
 def demande_vague(demande: str) -> bool:
@@ -302,6 +335,10 @@ _VEUT_ALLER = re.compile(r"passer|passe|passons|je veux|on fait|on va|faisons|al
                          r"ندوز|دوز|نمشيو|نمشي|بغيت|بغينا|نديرو|نبدلو|رجع|نرجعو", re.I)
 
 
+#: Il prolonge sa question d'avant : « و ف l'eau ؟ », « et dans le vide ? », « w f l'air ? »
+_PROLONGE = re.compile(r"^[\s،,]*(?:و|et|w|ou|أو|ولا)\s", re.I)
+
+
 def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Optional[dict],
                        matiere_demandee: str = "", sans_cours: Optional[dict] = None) -> bool:
     """Garder le sujet en cours ? (07/12/2026, l'utilisateur, essai en prod.)
@@ -346,7 +383,14 @@ def reste_sur_le_sujet(demande: str, precedente: Optional[dict], trouvee: Option
         return True             # réponse, calcul, « continuer », « كيفاش؟ » : même sujet
     if sans_cours:
         return False            # nouvelle question sur une notion du programme sans cours
+    # (11/12/2026, 93 tours simulés) le fil de la conversation : « و ف l'eau ؟ » après la célérité du son ouvrait
+    # l'autoprotolyse de l'eau. Une question courte qui PROLONGE (« و… », « et… ») par un seul mot, et un mot de
+    # plusieurs cours, reste sur le cours ouvert (« c'est quoi une asymptote ? » : une vraie question, il change).
     m = _mots_utiles(demande)
+    if trouvee and len((demande or "").split()) <= 5 and _PROLONGE.match(demande or ""):
+        vers = m & trouvee["_mots"]
+        if len(vers) <= 1 and all(_nombre_de_cours(w) >= 5 for w in vers):
+            return True
     vers_nouveau = len(m & trouvee["_mots"]) if trouvee else 0
     vers_actuel = len(m & (precedente.get("_mots") or set()))
     return vers_nouveau <= vers_actuel

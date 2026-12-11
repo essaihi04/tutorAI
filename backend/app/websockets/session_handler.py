@@ -3553,7 +3553,12 @@ class SessionHandler:
             # (09/12/2026, relecture SVT) « بغيت ندوز ل les primitives » pendant un QCM n'est pas une réponse au QCM : le
             # tuteur refusait de changer de cours et disait « c'est la bonne réponse » à un élève qui n'avait rien répondu
             change_de_cours = not meme_cours and ec.veut_changer(demande, comp)
+            # (11/12/2026, simulé) « ما فهمتش » pendant un QCM n'est pas une réponse au QCM : il recevait le verdict du
+            # QCM au lieu d'une autre explication de sa question
+            from app.services import retour_comprehension as _rcp
+            pas_compris = bool(_rcp._RE_PAS_LIBRE.search(demande or "")) and not accepte
             if (pose and d and pose["diapo"]["id"] == d["id"] and not nouvelle and not accepte and not change_de_cours
+                    and not pas_compris
                     and not ec.question_sur_la_diapo(demande) and not ec.dit_avoir_fini(demande)):
                 juste = ec.verdict_qcm(pose["qcm"], demande)
                 self._marquer_faite(d)
@@ -3592,6 +3597,7 @@ class SessionHandler:
 
             # 3. quelle diapositive ?
             suite = False
+            trouvee_par_ses_mots = True          # faux : aucune diapositive ne porte les mots de sa question
             if en_attente:
                 pass                                   # la diapositive qui attendait derrière la proposition
             elif meme_cours and accepte and not nouvelle:
@@ -3627,12 +3633,15 @@ class SessionHandler:
                 if reprise:
                     suite = True
                     _safe_log(f"[Cours] retour au cours {reprise['deck_id']} : reprise après « {quittee['titre'][:40]} »")
-                d = reprise or (
-                    ec.pour_la_demande(comp, demande)
-                    or ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
+                par_ses_mots = None if reprise else ec.pour_la_demande(comp, demande)
+                trouvee_par_ses_mots = bool(reprise or par_ses_mots)
+                d = reprise or par_ses_mots or (
+                    ec.diapo_a_reprendre(self._dossier_du_cours(str(comp.get("deck_id") or "")), comp)
                     or ec.premiere_de_la_competence(comp, faites))
             elif nouvelle:
-                d = ec.pour_la_demande(comp, demande, d) or (
+                par_ses_mots = ec.pour_la_demande(comp, demande, d)
+                trouvee_par_ses_mots = bool(par_ses_mots)
+                d = par_ses_mots or (
                     d if d["competence"] == comp.get("id") else ec.premiere_de_la_competence(comp, faites))
             if avant and d and avant["deck_id"] != d["deck_id"]:
                 self.__dict__.setdefault("_diapos_quittees", {})[avant["deck_id"]] = avant      # pour y revenir
@@ -3668,12 +3677,22 @@ class SessionHandler:
                 entree = (f"ENTRÉE : il pose une question sur ce qui est à l'écran (« {demande.strip()[:40]} ») : "
                           "réponds-y DIRECTEMENT en deux ou trois phrases, sur la même figure (la raison s'il demande "
                           "pourquoi, UN exemple simple s'il en demande un). Ne réexplique pas toute la diapositive.")
+            elif not change and nouvelle:
+                entree = ""                           # la consigne « question d'abord » du bloc suffit
             elif not change:
-                entree = ("ENTRÉE : il revient sur la même diapositive (il n'a pas compris ou il précise) : réexplique "
-                          "AUTREMENT, plus simplement, avec un exemple de tous les jours. Les mots techniques restent EN "
-                          "FRANÇAIS comme à l'écran (« le glucose », « les liaisons », jamais « الغلوكوز », « الروابط »).")
+                entree = ec.entree_pas_compris(getattr(self, "_question_du_cours", "") if pas_compris else "",
+                                               int(getattr(self, "_cycle_reprise", 0) or 1))
             else:
                 entree = "ENTRÉE : réponds d'abord à sa question en une phrase, puis la diapositive."
+            # (11/12/2026, 93 tours simulés) la QUESTION de l'élève d'abord : la diapositive vient en appui. Gardée pour
+            # le « ما فهمتش » d'après, qui porte sur la réponse à cette question, pas sur la diapositive.
+            question = ""
+            if nouvelle and not suite and not en_attente:
+                question = self._question_du_cours = (demande or "").strip()[:200]
+            elif pas_compris and not change:
+                question = getattr(self, "_question_du_cours", "")
+            elif change:
+                self._question_du_cours = ""
             if pose and suite:
                 # il a dit « واخا » sans répondre au QCM : ce n'est pas une réponse fausse
                 bonne = pose["qcm"]["options"][pose["qcm"]["correct"]]
@@ -3699,7 +3718,11 @@ class SessionHandler:
                 self._phrases_du_tour = 3
                 _safe_log(f"[Cours] {d['id']} déjà expliquée il y a {jours} jour(s) : rappel court")
             self._qcm_du_tour = d["qcm"] if qcm else None
-            self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm)
+            self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm, question=question,
+                                                   hors_diapo=bool(question) and not trouvee_par_ses_mots)
+            if question:
+                _safe_log(f"[Cours] question d'abord (« {question[:40]} ») ; diapositive "
+                          f"{'trouvée par ses mots' if trouvee_par_ses_mots else 'gardée faute de mieux'}")
             self._fin_du_tour = ec.fin_du_tour("explique", d, ec.suivante(d, faites), self._qcm_du_tour)
             return ec.competence_de(d) or comp
         except Exception as ex:  # noqa: BLE001
