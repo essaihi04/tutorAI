@@ -3,7 +3,9 @@ import { Loader2, Camera, Type, Check, X, Sparkles, PenLine, ImageIcon, PenTool,
 import DrawingCanvas from './DrawingCanvas';
 import LatexRenderer from './LatexRenderer';
 import { extractTextFromImage } from '../../services/api';
-import { agirDansLeChamp, insererAuCurseur, matiereDuClavier, Touches, TouchesAction } from '../course/ClavierScientifique';
+import { Touches, TouchesAction } from '../course/ClavierScientifique';
+import { agirDansLeChamp, insererAuCurseur } from '../course/clavierChamp';
+import { matiereDuClavier } from '../course/clavierTouches';
 import { formulesAuto, miseEnFormeChimie } from '../course/clavierTouches';
 
 interface Choice {
@@ -128,7 +130,7 @@ export default function AnswerInput({
       } else {
         setExtractionError("Aucun texte détecté dans l'image. Vous pouvez saisir votre réponse manuellement.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Extraction failed:', err);
       setExtractionError("Erreur lors de l'extraction. Vous pouvez saisir votre réponse manuellement.");
     } finally {

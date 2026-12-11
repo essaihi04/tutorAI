@@ -19,8 +19,10 @@ import type { CourseDeck, CourseSlide } from '../components/course/types';
 import FiguresCahier from '../components/course/FigureCahier';
 import { Formule } from '../components/course/Formule';
 import ChampReponse, { BoutonPhoto } from '../components/course/SaisieReponse';
-import ClavierFlottant, { clavier, hauteurClavierTelephone, largeurClavier, useClavier, useEcranCourt } from '../components/course/ClavierFlottant';
-import { Touches, matiereDuClavier } from '../components/course/ClavierScientifique';
+import ClavierFlottant from '../components/course/ClavierFlottant';
+import { clavier, hauteurClavierTelephone, largeurClavier, useClavier, useEcranCourt } from '../components/course/clavierFlottantEtat';
+import { Touches } from '../components/course/ClavierScientifique';
+import { matiereDuClavier } from '../components/course/clavierTouches';
 import { pisteSansReponse } from '../components/course/clavierTouches';
 import { inscrireVoix, taireTout } from '../components/course/voixUnique';
 import { CLE_PROGRES, lireProgresLocal, pointsDe, pts, type EnonceExercice, type Exercice, type QuestionExercice } from '../components/exercice/types';
@@ -159,7 +161,7 @@ export default function ExercicePage({ id, onFermer }: { id?: string; onFermer?:
         });
       }).catch(() => { /* hors ligne : la page repart vide */ });
     return () => { annule = true; };
-  }, [ex]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ex]);
   useEffect(() => () => jouer(undefined), []);
 
   const enonce: EnonceExercice | null = ex ? (mode === 'exercice' ? ex.enonce : ex.similaire.enonce) : null;

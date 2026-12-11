@@ -7,7 +7,7 @@ import type { ProfessorEmotionKind } from '../../services/professorEmotion';
 import { focusProfessor } from '../../services/professorFocus';
 import type { AssociationQuestion, CourseSlide, Demonstration, EnonceLu, QuestionObservation, ReactionPreparee, RetourPaire, SlideConcentration } from './types';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
-import { clavier, hauteurClavierTelephone, largeurClavier, useChampClavier, useClavier } from './ClavierFlottant';
+import { clavier, hauteurClavierTelephone, largeurClavier, useChampClavier, useClavier } from './clavierFlottantEtat';
 import TableauCode from './TableauCode';
 import { Formule } from './Formule';
 import LignesCahier from './memoire/LignesCahier';

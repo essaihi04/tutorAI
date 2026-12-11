@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type RefObject } from 'react';
-import { frequentsDe, inserer, libelleDe, ongletsDe, texteDe, touchesDe, touchesQuestion, type MatiereClavier, type NomOnglet, type Touche } from './clavierTouches';
+import { frequentsDe, libelleDe, ongletsDe, texteDe, touchesDe, touchesQuestion, type MatiereClavier, type NomOnglet, type Touche } from './clavierTouches';
+import { agirDansLeChamp, insererAuCurseur, type ActionClavier } from './clavierChamp';
 
 /**
  * Le clavier scientifique (user rule, 10 novembre 2026 ; refait le 11 décembre 2026, élève testeur n° 2 : « les élèves
@@ -15,42 +16,7 @@ import { frequentsDe, inserer, libelleDe, ongletsDe, texteDe, touchesDe, touches
  * Les touches et leurs sources : `clavierTouches.ts`. Touches de 44 px (36 px sur téléphone en paysage), texte ≥ 15 px.
  */
 
-export { matiereDuClavier, ongletsDe, type MatiereClavier, type Touche } from './clavierTouches';
-
 type Champ = HTMLInputElement | HTMLTextAreaElement;
-
-/** Insère au curseur du champ (ou autour de la sélection, pour un gabarit) et y replace le curseur, après le rendu. */
-export function insererAuCurseur(champ: Champ | null, valeur: string, texte: string, poser: (v: string) => void) {
-  const debut = champ?.selectionStart ?? valeur.length;
-  const fin = champ?.selectionEnd ?? debut;
-  const r = inserer(valeur, debut, fin, texte);
-  poser(r.valeur);
-  placerCurseur(champ, r.curseur);
-}
-
-function placerCurseur(champ: Champ | null, curseur: number) {
-  requestAnimationFrame(() => {
-    if (!champ) return;
-    champ.focus({ preventScroll: true });
-    try { champ.setSelectionRange(curseur, curseur); } catch { /* champ sans sélection */ }
-  });
-}
-
-export type ActionClavier = 'gauche' | 'droite' | 'effacer';
-
-/** ◀ ▶ ⌫ dans le champ : le curseur bouge d'un caractère, ou le caractère avant lui (la sélection) s'efface. */
-export function agirDansLeChamp(champ: Champ | null, valeur: string, a: ActionClavier, poser: (v: string) => void) {
-  if (!champ) return;
-  const d = champ.selectionStart ?? valeur.length, f = champ.selectionEnd ?? d;
-  if (a === 'effacer') {
-    if (d !== f) { poser(valeur.slice(0, d) + valeur.slice(f)); placerCurseur(champ, d); return; }
-    if (d === 0) return;
-    // une flèche de vecteur (⃗) ou une barre (̄) part avec sa lettre
-    const k = /[\u0300-\u036f\u20d0-\u20ff]/.test(valeur[d - 1]) && d > 1 ? 2 : 1;
-    poser(valeur.slice(0, d - k) + valeur.slice(d)); placerCurseur(champ, d - k); return;
-  }
-  placerCurseur(champ, Math.max(0, Math.min(valeur.length, (a === 'gauche' ? Math.min(d, f) - 1 : Math.max(d, f) + 1))));
-}
 
 /** ◀ ▶ ⌫ : trois touches pour le haut du clavier. */
 export function TouchesAction({ onAction, desactive = false }: { onAction: (a: ActionClavier) => void; desactive?: boolean }) {

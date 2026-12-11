@@ -2,7 +2,7 @@ import { fetchEleve } from '../../services/api';
 import { useCallback, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
 import { formulesAuto, matiereDuClavier, miseEnFormeChimie, miseEnFormeChimieTout } from './clavierTouches';
-import { clavier, useChampClavier, useClavier, type CleSuggestions } from './ClavierFlottant';
+import { clavier, useChampClavier, useClavier, type CleSuggestions } from './clavierFlottantEtat';
 import { BoutonTelephone, useChampTelephone } from './photoTelephone';
 
 /**

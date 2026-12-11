@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ChampReponse from '../SaisieReponse';
 import { jugerReponseLibre, type QuestionMemoire as Q, type ReponsesPreparees } from './api';
 import type { Demonstration, ReactionPreparee } from '../types';
-import type { CleSuggestions } from '../ClavierFlottant';
+import type { CleSuggestions } from '../clavierFlottantEtat';
 import DemonstrationPleine, { type LectureDemo } from '../DemonstrationPleine';
 import { Formule } from '../Formule';
 import TableauCode from '../TableauCode';

@@ -242,7 +242,7 @@ const INTACTS = /^(G1|G2|M1|M2)$/;
 export function formuleChimique(morceau: string): string {
   if (!morceau || INTACTS.test(morceau)) return morceau;
   // l'exposant écrit avec « ^ » : 10^-3, 10^(-3), x^2
-  let s = morceau.replace(/\^\(([+\-−]?\d+[+\-−]?)\)|\^([+\-−]?\d+[+\-−]?)/g, (_, a?: string, b?: string) => sup(a || b || ''));
+  const s = morceau.replace(/\^\(([+\-−]?\d+[+\-−]?)\)|\^([+\-−]?\d+[+\-−]?)/g, (_, a?: string, b?: string) => sup(a || b || ''));
   const m = s.match(/^(\d*)(.*)$/s)!;
   const coef = m[1];
   let reste = m[2];

@@ -1,6 +1,9 @@
 import { fetchEleve } from '../../services/api';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
-import { agirDansLeChamp, insererAuCurseur, Touches, TouchesAction, type ActionClavier, type MatiereClavier } from './ClavierScientifique';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Touches, TouchesAction } from './ClavierScientifique';
+import { agirDansLeChamp, insererAuCurseur, type ActionClavier } from './clavierChamp';
+import { changer, clavier, etatClavier, HAUTEUR_TELEPHONE_VH, useClavier, type CleSuggestions } from './clavierFlottantEtat';
+import type { MatiereClavier } from './clavierTouches';
 
 /**
  * Le clavier scientifique flottant du lecteur de cours (12 novembre 2026).
@@ -16,81 +19,6 @@ import { agirDansLeChamp, insererAuCurseur, Touches, TouchesAction, type ActionC
  *
  * Un seul état pour tout le lecteur (diapositives, blocs, rappels) : un petit magasin, lu avec `useSyncExternalStore`.
  */
-
-type Champ = HTMLInputElement | HTMLTextAreaElement;
-
-/** Où sont les suggestions de cette question (`slide_id` : la diapositive, le bloc ou la compétence). */
-export interface CleSuggestions {
-  deck_id?: string; slide_id?: string; cle?: string; enonce?: string;
-  /** les suggestions préparées dans le cours, si elle en a */
-  clavier?: { aides?: string[]; pieges?: string[] };
-}
-
-interface ChampActif {
-  id: number;
-  ref: RefObject<Champ | null>;
-  lire: () => string;
-  poser: (v: string) => void;
-  suggestions?: CleSuggestions;
-}
-
-interface Etat { ouvert: boolean; champ: ChampActif | null; matiere: MatiereClavier; hotes: number;
-  /** le cours ou le chapitre du cadre : la famille de symboles de « ★ » */
-  chapitre: string }
-
-let etat: Etat = { ouvert: false, champ: null, matiere: '', hotes: 0, chapitre: '' };
-const abonnes = new Set<() => void>();
-const changer = (e: Partial<Etat>) => { etat = { ...etat, ...e }; abonnes.forEach(f => f()); };
-const champs = new Map<number, ChampActif>();
-let compteur = 0;
-
-export const clavier = {
-  ouvrir: () => changer({ ouvert: true }),
-  fermer: () => changer({ ouvert: false }),
-  basculer: () => changer({ ouvert: !etat.ouvert }),
-  matiere: (m: MatiereClavier, chapitre = '') => { if (m !== etat.matiere || chapitre !== etat.chapitre) changer({ matiere: m, chapitre }); },
-  /** Un clavier flottant est-il monté (le lecteur de cours) ? Sinon les champs gardent leur clavier en dessous. */
-  present: () => etat.hotes > 0,
-};
-
-export function useClavier(): Etat {
-  return useSyncExternalStore(cb => { abonnes.add(cb); return () => { abonnes.delete(cb); }; }, () => etat, () => etat);
-}
-
-/**
- * Un champ où l'élève écrit se déclare au clavier : il devient le champ actif à son ouverture (et à chaque fois qu'il
- * est touché) ; `auto` : le clavier s'ouvre seul (question à réponse libre, « retrouver »). Rend `toucher`, à poser sur
- * `onFocus`.
- */
-export function useChampClavier(ref: RefObject<Champ | null>, valeur: string, poser: (v: string) => void,
-  { auto = false, actif = true, suggestions }: { auto?: boolean; actif?: boolean; suggestions?: CleSuggestions } = {}) {
-  const id = useRef(0);
-  if (!id.current) id.current = ++compteur;
-  const v = useRef(valeur); v.current = valeur;
-  const p = useRef(poser); p.current = poser;
-  const cleSugg = suggestions ? `${suggestions.deck_id}|${suggestions.slide_id}|${suggestions.cle}|${suggestions.enonce}` : '';
-  const sugg = useRef(suggestions); sugg.current = suggestions;
-  const declarer = useCallback(() => {
-    const c: ChampActif = { id: id.current, ref, lire: () => v.current, poser: x => p.current(x), suggestions: sugg.current };
-    champs.set(c.id, c);
-    if (etat.champ?.id !== c.id || etat.champ.suggestions !== c.suggestions) changer({ champ: c });
-  }, [ref]);
-  useEffect(() => {
-    if (!actif) return;
-    declarer();
-    if (auto) clavier.ouvrir();
-    const moi = id.current;
-    return () => {
-      champs.delete(moi);
-      if (etat.champ?.id === moi) {
-        // le champ précédent encore à l'écran redevient actif ; plus aucun : le clavier se ferme
-        const reste = [...champs.values()].pop() || null;
-        changer({ champ: reste, ouvert: reste ? etat.ouvert : false });
-      }
-    };
-  }, [actif, auto, declarer, cleSugg]);
-  return declarer;
-}
 
 // ── Suggestions : préparées dans le cours, sinon le serveur ; gardées dans le navigateur ──
 type Sugg = { aides: string[]; pieges: string[] };
@@ -148,7 +76,7 @@ function usePistes(s: CleSuggestions | undefined, matiere: MatiereClavier): stri
  */
 export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: number; bas?: number }) {
   const e = useClavier();
-  useEffect(() => { changer({ hotes: etat.hotes + 1 }); return () => changer({ hotes: Math.max(0, etat.hotes - 1), ouvert: false }); }, []);
+  useEffect(() => { changer({ hotes: etatClavier().hotes + 1 }); return () => changer({ hotes: Math.max(0, etatClavier().hotes - 1), ouvert: false }); }, []);
   useEffect(() => {
     if (!e.ouvert) return;
     const echap = (ev: KeyboardEvent) => { if (ev.key === 'Escape') clavier.fermer(); };
@@ -158,12 +86,12 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
   const glisse = useRef<{ x: number; y: number } | null>(null);
   const [decale, setDecale] = useState(0);
   const taper = useCallback((t: string) => {
-    const c = etat.champ;
+    const c = etatClavier().champ;
     if (!c) return;
     insererAuCurseur(c.ref.current, c.lire(), t, c.poser);
   }, []);
   const agir = useCallback((a: ActionClavier) => {
-    const c = etat.champ;
+    const c = etatClavier().champ;
     if (c) agirDansLeChamp(c.ref.current, c.lire(), a, c.poser);
   }, []);
   const pistes = usePistes(e.champ?.suggestions, e.matiere);
@@ -174,12 +102,13 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
   useEffect(() => {
     if (!e.ouvert) return;
     const pied = document.querySelector<HTMLElement>('[data-pied-cours]');
-    if (!pied || bas < 40) { setBasBarre(bas); return; }
-    const mesurer = () => setBasBarre(Math.max(bas, Math.round(window.innerHeight - pied.getBoundingClientRect().top + 8)));
-    mesurer();
+    const mesurer = () => setBasBarre(!pied || bas < 40 ? bas
+      : Math.max(bas, Math.round(window.innerHeight - pied.getBoundingClientRect().top + 8)));
+    const image = requestAnimationFrame(mesurer);
+    if (!pied || bas < 40) return () => cancelAnimationFrame(image);
     const ro = new ResizeObserver(mesurer); ro.observe(pied);
     window.addEventListener('resize', mesurer);
-    return () => { ro.disconnect(); window.removeEventListener('resize', mesurer); };
+    return () => { cancelAnimationFrame(image); ro.disconnect(); window.removeEventListener('resize', mesurer); };
   }, [e.ouvert, bas]);
   const style = useMemo(() => (etroit
     ? { left: 0, right: 0, bottom: 0, height: `${HAUTEUR_TELEPHONE_VH}vh` }
@@ -213,33 +142,5 @@ export default function ClavierFlottant({ droite = 0, bas = 76 }: { droite?: num
   );
 }
 
-/** Sur téléphone, le clavier se pose en bas, sur toute la largeur, sur cette hauteur (vh) : le tableau remonte d'autant. */
-export const HAUTEUR_TELEPHONE_VH = 40;
-/** La hauteur que le clavier ouvert prend en bas sur téléphone (px), 0 ailleurs. */
-export function hauteurClavierTelephone(ouvert: boolean): number {
-  if (!ouvert || typeof window === 'undefined' || window.innerWidth >= 640) return 0;
-  return Math.round(window.innerHeight * HAUTEUR_TELEPHONE_VH / 100);
-}
-
-/** La place que le clavier ouvert prend à droite (px) : le tableau des questions se resserre d'autant. */
-export function largeurClavier(ouvert: boolean): number {
-  if (!ouvert || typeof window === 'undefined' || window.innerWidth < 640) return 0;
-  const court = window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
-  return (court ? Math.min(330, window.innerWidth * 0.46) : Math.min(360, window.innerWidth * 0.34)) + 16;
-}
-
 /** La largeur du panneau à droite : sur téléphone en paysage un peu plus large (six touches de front), car la hauteur manque. */
 function largeurPanneau(court: boolean) { return court ? 'min(330px, 46vw)' : 'min(360px, 34vw)'; }
-
-/** Téléphone en paysage (la hauteur manque) : même règle que la variante `court:` de Tailwind. */
-export function useEcranCourt(): boolean {
-  const requete = '(max-height: 520px) and (orientation: landscape)';
-  const [court, setCourt] = useState(() => typeof window !== 'undefined' && window.matchMedia(requete).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(requete);
-    const suivre = () => setCourt(mq.matches);
-    mq.addEventListener('change', suivre);
-    return () => mq.removeEventListener('change', suivre);
-  }, []);
-  return court;
-}
