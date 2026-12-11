@@ -24,7 +24,7 @@ export default function ReveilDuProf() {
       if (fini) return;
       let reponse = '';
       try {
-        const r = await api.post('/tts-kaggle/reveil');
+        const r = await api.post('/tts-kaggle/reveil?seance=1');
         reponse = String(r.data?.etat || '');
       } catch { /* hors ligne ou session expirée : on n’attend pas */ }
       if (fini) return;

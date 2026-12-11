@@ -285,6 +285,7 @@ class VoixModal:
         self.depuis = 0.0
         self.derniere_activite = 0.0
         self.dernier_echec = 0.0
+        self.dernier_reveil_page = 0.0
         self.derniere_erreur = ""
         self.porte = _Porte(settings.modal_voix_paralleles)   # voix vLLM : 16 à la fois
         self._tache: Optional[asyncio.Task] = None
@@ -543,7 +544,13 @@ class PiloteKaggle:
             if self._modal.etat == "pret":
                 if raison == "parole":
                     self._modal.activite()
-            else:
+            elif raison != "page":
+                self._modal.reveiller()
+            elif maintenant - self._modal.dernier_reveil_page > settings.modal_voix_reveil_page_s:
+                # (11/12/2026, l'utilisateur : « sans que quelqu'un parle, elle doit s'éteindre après 5 min ».)
+                # Une page ouverte réveille la carte louée une fois, pas à chaque passage : sans parole, le relais
+                # l'endort après 5 min et elle reste éteinte. La parole et l'ouverture d'une séance réveillent toujours.
+                self._modal.dernier_reveil_page = maintenant
                 self._modal.reveiller()
             return
         if not kaggle_actif():
