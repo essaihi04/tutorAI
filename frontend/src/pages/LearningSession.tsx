@@ -53,6 +53,7 @@ import { boardVoice } from '../services/boardVoice';
 import ReponseAuTableau, { type CarteReponse } from '../components/session/ReponseAuTableau';
 import PlanMatiere, { type PlanDeMatiere } from '../components/session/PlanMatiere';
 import PlanDuCoursLibre, { type PlanDuCours } from '../components/session/PlanDuCoursLibre';
+import ReveilDuProf from '../components/session/ReveilDuProf';
 
 // On conserve la vitesse native d'Academy. Ralentir un WAV avec
 // `playbackRate` change aussi sa hauteur et donne une voix artificielle ; les
@@ -2979,6 +2980,8 @@ export default function LearningSession({ mode = 'standard' }: LearningSessionPr
   return (
     // Salle du mode libre (04/12/2026) : tout au vert du tableau, comme la scène du cours (#12241c), pas de fond bleu.
     <div className={`h-[100dvh] flex flex-col text-white overflow-hidden ${mode === 'libre' ? 'bg-[#12241c]' : 'bg-[#080816]'}`}>
+      {/* (11/12/2026) entrée du mode libre : la carte de la voix se réveille ; écran d'attente seulement si elle dort */}
+      {salleLibre && <ReveilDuProf />}
       {exerciceBanque && (
         <div className="fixed inset-0 z-[80]">
           <Suspense fallback={<div className="flex h-full items-center justify-center bg-[#d6d6d0] text-slate-700">Chargement de l’exercice…</div>}>
