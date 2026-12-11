@@ -230,7 +230,7 @@ const WHY = {
   micro: `<p>Aux grossissements plus forts, on règle la netteté avec la <b>vis micrométrique</b> seulement. Les objectifs sont <b>parfocaux</b> : en passant de ×10 à ×40, l'image reste presque nette.</p>`,
   crash: `<p>Avec l'objectif ×40, la distance entre l'objectif et la lamelle n'est que de 0,4 mm : la <b>vis macrométrique</b> fait monter la platine trop vite et l'objectif <b>écrase la lamelle</b>. Avec le ×40, on ne touche qu'à la vis micrométrique.</p>`,
   wet: `<p>Sans lamelle, l'objectif ×40 plonge dans la goutte : la lentille est mouillée, l'image devient laiteuse. Il faut une lamelle, et nettoyer l'objectif avec du papier optique.</p>`,
-  G: `<p>Le <b>grossissement</b> du microscope est le produit des grossissements de l'objectif et de l'oculaire.</p><p class="eq">G = G(objectif) × G(oculaire)</p><p>Exemple : objectif ×40 et oculaire ×15 → G = ×600.</p>`,
+  G: `<p>Le <b>grossissement</b> du microscope est le produit des grossissements de l'objectif et de l'oculaire.</p><p class="eq">G = G(objectif) × G(oculaire)</p><p>Exemple : objectif ×40 et oculaire ×10 → G = ×400.</p>`,
   turg: `<p>Dans NaCl à 2 g/L, le milieu extérieur est <b>hypotonique</b> (moins concentré) par rapport au suc vacuolaire : l'eau <b>entre</b> dans la vacuole, qui occupe toute la cellule et presse la membrane squelettique. La cellule est <b>turgescente</b>.</p>`,
   plasm: `<p>Dans NaCl à 50 g/L, le milieu est <b>hypertonique</b> (plus concentré) : l'eau <b>sort</b> de la vacuole, qui rétrécit ; la membrane cytoplasmique se <b>décolle</b> de la paroi. La cellule est <b>plasmolysée</b>.</p>`,
   osmose: `<p>L'eau traverse la membrane du milieu <b>hypotonique</b> vers le milieu <b>hypertonique</b> : c'est l'<b>osmose</b>. La paroi (membrane squelettique) laisse passer l'eau et la solution ; la membrane cytoplasmique est semi-perméable.</p>`,
@@ -245,7 +245,7 @@ const TOOL_HELP = [
   ["Pipettes compte-gouttes A et B", "Prennent une goutte dans leur verre et la déposent au centre d'une lame."],
   ["Pince fine", "Pèle l'épiderme et transporte le fragment du verre à la lame."],
   ["Lames et lamelles", "Goutte, fragment bien étalé, lamelle posée inclinée à 45° pour chasser l'air."],
-  ["Microscope", "Lame sur la platine sous les valets, lampe, objectif ×4 et vis macrométrique ; puis ×10 et ×40 avec la vis micrométrique. G = objectif × oculaire."],
+  ["Microscope", "Lame sur la platine sous les valets, lampe, objectif ×4 et vis macrométrique ; puis ×40 avec la vis micrométrique. G = objectif × oculaire."],
   ["Minuteur", "Affiche le temps passé par chaque fragment dans son verre (3 min conseillées)."],
   ["Bac à déchets", "Tout vider pour recommencer un essai."],
 ];
@@ -386,8 +386,7 @@ function suggestAll() {
     if (!MV.open) __step({ on: "micro", k: "Oculaire", t: "Regarde dans l'oculaire du microscope.", why: "low", cam: "micro" });
     const sharp = focusQ() < 1.6;
     if (!s.seen[4] && !s.seen[10]) __step({ on: "micro", k: "Objectif ×4", t: MV.obj !== 4 ? "Mets l'objectif ×4 (faible grossissement) en tournant le revolver." : "Fais la mise au point avec la vis macrométrique : monte la platine jusqu'à voir les cellules nettes.", why: "low", cam: "micro" });
-    else if (!s.seen[10] && !s.seen[40]) __step({ on: "micro", k: "Objectif ×10", t: MV.obj !== 10 ? "Passe à l'objectif ×10 (moyen grossissement)." : "Affine la netteté avec la vis micrométrique.", why: "micro", cam: "micro" });
-    else __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement) ; l'oculaire ×15 donne G = ×600." : sharp ? "Observe une cellule : vacuole, membranes, noyau. Note ce que tu vois dans « Mesures »." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 && !sharp ? "crash" : "micro", cam: "micro" });
+    else __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement) : avec l'oculaire ×10, G = 40 × 10 = ×400." : sharp ? "Observe une cellule : vacuole, membranes, noyau. Note ce que tu vois dans « Mesures »." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 && !sharp ? "crash" : "micro", cam: "micro" });
     break;
   }
   const rows = [0, 1].filter((i) => ST.obs[i]);

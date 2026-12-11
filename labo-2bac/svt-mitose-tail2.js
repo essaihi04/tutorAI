@@ -98,7 +98,7 @@ body.mvon #exao{z-index:9}#mv .mvz{display:flex;align-items:center;gap:8px;font-
   d.innerHTML = `<div class="mvw"><canvas id="mvc"></canvas><div id="mvLeg"><svg></svg><div class="ttl"></div><div class="tags"></div></div></div>
   <div class="mvc"><div class="mvh"><b>🔬 Dans l'oculaire</b><button class="sb" id="mvClose" type="button">✕ Quitter</button></div>
   <div class="mvg"><small>Grossissement G = objectif × oculaire</small><b id="mvG">×40</b><small id="mvF"></small></div>
-  <div class="mvk"><span style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase">Comptage (objectif ×40)</span><div class="cn" id="mvCnt"></div><button class="sb p" id="mvCount" type="button">✓ Compter le cadre</button><button class="sb" id="mvClear" type="button">Effacer le comptage</button></div>
+  <div class="mvk"><span style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase">Phases (objectif ×40)</span><div class="cn" id="mvCnt"></div><button class="sb p" id="mvCount" type="button">✓ Valider le cadre</button><button class="sb" id="mvClear" type="button">Tout effacer</button></div>
   <div class="mvr"><span>Objectif (revolver)</span><div class="seg" id="mvObj">${OBJS.map((o) => `<button type="button" data-o="${o}"><i style="background:${{ 4: "#d0302a", 10: "#e4c022", 40: "#2b7fd6" }[o]}"></i>×${o}</button>`).join("")}</div></div>
   <div class="mvr"><span>Oculaire</span><div class="seg" id="mvOc"><button type="button" data-c="10">×10</button><button type="button" data-c="15">×15</button></div></div>
   <div class="mvr"><span>Vis macrométrique (rapide)</span><div class="seg"><button type="button" data-h="macro,1">▲ monter</button><button type="button" data-h="macro,-1">▼ descendre</button></div></div>
@@ -177,7 +177,7 @@ function drawMicro() {
   $("#mvG").textContent = "×" + Gnow(); $("#mvF").textContent = "objectif ×" + MV.obj + " · oculaire ×" + MV.oc + " · champ ≈ " + (fov >= 1000 ? fmt(fov / 1000, 1) + " mm" : Math.round(fov) + " µm");
   document.querySelectorAll("#mvObj button").forEach((x) => x.classList.toggle("on", +x.dataset.o === MV.obj)); document.querySelectorAll("#mvOc button").forEach((x) => x.classList.toggle("on", +x.dataset.c === MV.oc));
   $("#mvT").textContent = !ST.lamp ? "Lampe éteinte : allume-la (menu du microscope)." : !S.on ? "Aucune lame sur la platine." : MV.obj === 40 ? "Clique une cellule en division du cadre et choisis sa phase. Fais glisser l'image pour changer de champ ; molette : vis micrométrique." : "Fais glisser l'image pour déplacer la lame. Molette de la souris sur l'image : vis micrométrique.";
-  const k = countsOf(), pend = ST.cls.size; $("#mvCnt").innerHTML = PH.map((p) => `<i style="background:${PHC[p]}">${p}</i> ${k[p]}`).join(" · ") + `<br>total N = ${k.N}${pend ? " · " + pend + " classée(s) à compter" : ""}`;
+  const k = countsOf(), pend = ST.cls.size; $("#mvCnt").innerHTML = PH.map((p) => `<i style="background:${PHC[p]}">${p}</i> ${k[p]}`).join(" · ") + (pend ? `<br>${pend} classée(s) à valider` : "");
   $("#mvCount").disabled = MV.obj !== 40; $("#mvClear").hidden = !k.N;
   drawMvLegend(P, Q, sc, tx, dpr, fq, br);
 }
@@ -194,7 +194,7 @@ function drawMvLegend(P, Q, sc, tx, dpr, fq, br) {
       if (ci) { const c = ci.c, nx = c.z === "e" ? c.ex * c.w : 0; items.push({ a: T([c.x + c.ox + nx * Math.cos(c.a), c.y + c.oy + nx * Math.sin(c.a)]), t: "noyau", m: "chromatine colorée", c: "#7a1838" }); items.push({ a: T([c.x + c.ox, c.y + c.oy - c.h * 0.46]), t: "paroi", m: "membrane squelettique", c: "#8a7a5a" }); }
       if (ST.fini) for (const p of ["P", "M", "A", "T"]) { const o = near((c) => c.ph === p); if (o) items.push({ a: T([o.c.x + o.c.ox, o.c.y + o.c.oy]), t: PHN[p], c: PHC[p] }); }
       else { const o = near((c) => c.ph !== "I"); if (o) items.push({ a: T([o.c.x + o.c.ox, o.c.y + o.c.oy]), t: "chromosomes", m: "cellule en division", c: "#5d1036" }); }
-      if (MV.obj === 40) { const rs = retUm() * sc * k; items.push({ a: [S0 - rs / 2, S0 - rs / 2], t: "cadre de comptage", c: "#1d2836" }); }
+      if (MV.obj === 40) { const rs = retUm() * sc * k; items.push({ a: [S0 - rs / 2, S0 - rs / 2], t: "cadre", c: "#1d2836" }); }
     }
   }
   for (let n = items.length - 1; n >= 0; n--) if (!inC(items[n].a)) items.splice(n, 1);
@@ -216,7 +216,7 @@ function canClassify(quiet) {
   const S = ST.sl, Q = prepQ(), say = (m) => { if (!quiet || quiet === "warn") toast(m, "bad"); return false; };
   if (!S.on || !ST.prep || !ST.prep.cells.length) return say("Aucune préparation sur la platine.");
   if (!ST.lamp) return say("Allume d'abord la lampe.");
-  if (MV.obj !== 40) return say("Classe et compte les cellules au fort grossissement (objectif ×40).");
+  if (MV.obj !== 40) return say("Reconnais les phases au fort grossissement (objectif ×40).");
   if (focusQ() >= 1.6 || S.wet) return say("L'image n'est pas nette : règle la vis micrométrique.");
   if (Q.amas) { ST.flags.tryAmas = true; once("tryAmas", "warn", "Les cellules sont superposées en plusieurs couches : impossible de distinguer chaque cellule et ses chromosomes.", S.tip.h < 0.6 ? "noHcl" : "noSquash"); return say("Cellules superposées : on ne distingue pas chaque cellule."); }
   return true;
@@ -228,8 +228,8 @@ function cellAt(px, py) {
 }
 function mvClick(px, py, cx, cy) {
   if (!canClassify()) return; const c = cellAt(px, py); if (!c) return toast("Clique sur une cellule.");
-  if (!inRet(c)) return toast("Classe les cellules à l'intérieur du cadre de comptage.");
-  if (ST.cnt.has(c.id)) return toast("Cette cellule est déjà comptée.");
+  if (!inRet(c)) return toast("Classe les cellules à l'intérieur du cadre.");
+  if (ST.cnt.has(c.id)) return toast("Cette cellule est déjà validée.");
   if (isBurst(c, prepQ())) { once("burstClick", "warn", "Cellule éclatée par l'écrasement : ses chromosomes sont dispersés, sa phase ne se reconnaît plus.", "squashHard"); return toast("Cellule éclatée : sa phase ne se reconnaît plus.", "bad"); }
   const m = $("#menu"), cur = ST.cls.get(c.id); m.style.zIndex = 12;
   m.innerHTML = `<div class="mh"><span>Phase de cette cellule ?</span><button type="button" class="mq">? aide</button></div><div class="minfo">${prepQ().c < 0.7 ? "Coloration pâle : regarde bien les chromosomes." : "Regarde le noyau ou les chromosomes."}</div>`;
@@ -238,19 +238,19 @@ function mvClick(px, py, cx, cy) {
   if (cur) { const b = document.createElement("button"); b.type = "button"; b.className = "mi danger"; b.innerHTML = `<span class="ic">✖</span><span>Retirer mon choix</span>`; b.onclick = () => { closeMenu(); ST.cls.delete(c.id); MV.dirty = true; }; m.append(b); }
   m.hidden = false; const r = m.getBoundingClientRect(); m.style.left = clamp(cx + 12, 8, window.innerWidth - r.width - 8) + "px"; m.style.top = clamp(cy - 20, 8, window.innerHeight - r.height - 8) + "px";
 }
-function classify(id, p) { ST.cls.set(id, p); MV.dirty = true; once("cls1", "info", "Première cellule classée : " + PHN[p] + ". Classe toutes les cellules en division du cadre, puis « Compter le cadre ».", "phases"); }
+function classify(id, p) { ST.cls.set(id, p); MV.dirty = true; once("cls1", "info", "Première cellule classée : " + PHN[p] + ". Classe les cellules en division du cadre, puis « Valider le cadre ».", "phases"); }
 function countField() {
   if (!canClassify("warn")) return; const P = ST.prep, Q = prepQ(), rs = retUm(); let n = 0, ne = 0, nb = 0;
   for (const c of P.cells) { if (!inRet(c, rs) || ST.cnt.has(c.id)) continue; if (isBurst(c, Q)) { nb++; continue; } const lab = ST.cls.get(c.id) || "I"; ST.cnt.set(c.id, { lab, ph: c.ph, z: c.z }); n++; if (c.z !== "m") ne++; }
-  ST.cls.clear(); MV.dirty = true; if (!n) return toast("Toutes les cellules de ce cadre sont déjà comptées : déplace la lame vers un autre champ.");
+  ST.cls.clear(); MV.dirty = true; if (!n) return toast("Ce cadre est déjà validé : déplace la lame vers un autre champ.");
   ST.fields++; const k = countsOf();
-  log("good", "Champ " + ST.fields + " compté : " + n + " cellules ajoutées (total N = " + k.N + ").", "count");
+  log("good", "Cadre validé. Phases reconnues : " + ["P", "M", "A", "T"].filter((p) => k[p]).map((p) => PHN[p]).join(", ") + ".", "count");
   if (ne > n / 2) { ST.flags.elongField = true; log("warn", "Ce champ n'est pas dans le méristème : les cellules y sont allongées (ou dans la coiffe) et ne se divisent pas.", "field"); }
-  if (nb) once("burstCount", "warn", nb + " cellule(s) éclatée(s) dans le cadre n'ont pas pu être comptées.", "squashHard");
+  if (nb) once("burstCount", "warn", nb + " cellule(s) éclatée(s) dans le cadre n'ont pas pu être classées.", "squashHard");
   if (Q.c < 0.7) ST.flags.palCount = true;
   ST.tblPend = true; renderTable();
 }
-function clearCount() { if (!ST.cnt.size) return; ST.cnt.clear(); ST.cls.clear(); ST.fields = 0; MV.dirty = true; renderTable(); log("info", "Comptage effacé : tu peux recompter.", "count"); }
+function clearCount() { if (!ST.cnt.size) return; ST.cnt.clear(); ST.cls.clear(); ST.fields = 0; MV.dirty = true; renderTable(); log("info", "Classements effacés : tu peux recommencer.", "count"); }
 
 /* ------------------------------------------------------------ rendu à la demande, caméra, souris */
 const L = {};
@@ -354,7 +354,7 @@ function openPanel() {
     ["Temps", lot ? "fixation " + clk(lot.tFix) + " · HCl " + (lot.noHcl ? "aucune" : clk(lot.tH)) + " · orcéine " + clk(lot.tO) : "—"],
     ["Lame", (S.drop ? "goutte d'orcéine" : "pas de goutte") + " · " + (S.tip ? "extrémité de racine" : "pas de racine") + " · " + (S.lam === 1 ? "lamelle" : S.lam === 2 ? "lamelle à plat (bulles)" : "sans lamelle") + " · " + ["non écrasée", "écrasée", "écrasée trop fort"][S.squash] + (S.on ? " · sur la platine" : "") + (S.broken ? " · lamelle fêlée" : "")],
     ["Microscope", (ST.lamp ? "lampe allumée" : "lampe éteinte") + " · objectif ×" + MV.obj + " · oculaire ×" + MV.oc + " · G = ×" + Gnow()],
-    ["Comptage", k.N ? PH.map((p) => p + " " + k[p]).join(" · ") + " · N = " + k.N + " (" + ST.fields + " champ(s))" : "aucune cellule comptée"], ["Essai nº", String(ST.attempts)]];
+    ["Phases reconnues", k.N - k.I ? ["P", "M", "A", "T"].filter((p) => k[p]).map((p) => PHN[p]).join(" · ") : "aucune"], ["Essai nº", String(ST.attempts)]];
   $("#diag").innerHTML = rows.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>`).join(""); if (!$("#toolHelp").firstChild) $("#toolHelp").innerHTML = TOOL_HELP.map((t) => `<details><summary>${t[0]}</summary><p>${t[1]}</p></details>`).join(""); $("#panel").hidden = false;
 }
 
@@ -405,7 +405,7 @@ const INFO = {
   lame: "<b>Lame</b> : goutte d'orcéine, extrémité de racine, lamelle, écrasement.",
   lamelles: "<b>Lamelles</b> : couvrent la préparation et transmettent l'écrasement.",
   crayon: "<b>Crayon à gomme</b> : on tapote la lamelle pour étaler les cellules en une seule couche.",
-  micro: "<b>Microscope optique</b> : ×4 pour trouver le méristème, ×40 pour classer et compter les cellules. G = objectif × oculaire.",
+  micro: "<b>Microscope optique</b> : ×4 pour trouver le méristème, ×40 pour reconnaître les phases. G = objectif × oculaire.",
   minuteur: "<b>Minuteur</b> : temps des racines dans le fixateur, l'HCl et l'orcéine.",
   bin: "<b>Déchets</b> : lames, lamelles et végétaux usagés.",
 };
@@ -429,49 +429,47 @@ function openMenu(name, x, y) {
 }
 function onClick(name, x, y) { /*resultat-clic*/ if (name && ST.fini && RESVIEW[name] && camFocus !== RESVIEW[name]) { focusTool(name); return; } if (!name) return; focusTool(name); openMenu(name, x || window.innerWidth / 2, y || window.innerHeight / 2); }
 
-/* ------------------------------------------------------------ tableau : effectifs notés seuls (d'après tes classements), calculs laissés à l'élève */
+/* ------------------------------------------------------------ tableau : phases reconnues, chromatides par chromosome, deux questions du bac */
+const PHV = { I: "noyau rond coloré, chromosomes non visibles", P: "chromosomes en fins filaments dans le noyau", M: "chromosomes alignés sur la plaque équatoriale", A: "deux lots de chromosomes qui migrent vers les pôles", T: "deux amas aux pôles, nouvelle paroi au milieu" };
+const CHR = { P: 2, M: 2, A: 1, T: 1 };
 const QS = {
-  q1: { t: "D'après tes effectifs, la phase de la mitose la plus longue est…", o: ["la prophase", "la métaphase", "l'anaphase", "la télophase"], ok: () => { const k = countsOf(), m = Math.max(k.P, k.M, k.A, k.T); return ["P", "M", "A", "T"].map((p, i) => (k[p] === m ? i : -1)).filter((i) => i >= 0); }, need: () => { const k = countsOf(); return k.N > 0 && k.P + k.M + k.A + k.T > 0; }, why: "duree" },
-  q2: { t: "Plus une phase dure longtemps…", o: ["plus on trouve de cellules dans cette phase", "moins on trouve de cellules dans cette phase", "le nombre de cellules ne dépend pas de sa durée"], ok: () => [0], need: () => { const k = countsOf(); return k.N > 0 && k.P + k.M + k.A + k.T > 0; }, why: "duree" },
+  q1: { t: "La mitose d'une cellule d'oignon (2n = 16) donne…", o: ["deux cellules filles à 2n = 16 chromosomes", "deux cellules filles à n = 8 chromosomes", "quatre cellules filles à n = 8 chromosomes"], ok: () => [0], need: () => { const k = countsOf(); return k.P + k.M + k.A + k.T > 0; }, why: "mitose" },
+  q2: { t: "Objectif ×40 et oculaire ×10 : le grossissement est…", o: ["×50", "×400", "×4 000"], ok: () => [1], need: () => { const k = countsOf(); return k.P + k.M + k.A + k.T > 0; }, why: "G" },
 };
-function want(key) { const k = countsOf(); if (!k.N) return null; if (key[0] === "p" && key.length === 2) return (k[key[1]] / k.N) * 100; const im = ((k.N - k.I) / k.N) * 100; if (key === "im") return im; if (key === "dm") return (r2(im) / 100) * CYCLE_H; return null; }
-function checkAns(key, txt) {
-  const v = parseFloat(String(txt).replace(/\s|%|h/gi, "").replace(",", ".")), w = want(key);
-  if (w == null) { toast("Compte d'abord des cellules au microscope.", "bad"); return false; } if (isNaN(v)) { toast("Écris un nombre, par exemple 12,50.", "bad"); return false; }
-  if (Math.abs(v - r2(w)) <= 0.0101 || (key === "dm" && Math.abs(v - (w)) <= 0.0101)) { ST.ans[key] = r2(w); log("good", (key === "im" ? "Indice mitotique" : key === "dm" ? "Durée de la mitose" : "Pourcentage de " + PHN[key[1]]) + " juste : " + fmt(r2(w), 2) + (key === "dm" ? " h" : " %") + ". Bravo !", key === "im" ? "IM" : key === "dm" ? "duree" : "pct"); toast("Bravo ! " + fmt(r2(w), 2), "good"); renderTable(); return true; }
-  ST.miss++; log("warn", "Calcul refusé (" + (key === "im" ? "indice mitotique" : key === "dm" ? "durée de la mitose" : PHN[key[1]]) + ") : " + String(txt).trim() + ".", key === "im" ? "IM" : key === "dm" ? "duree" : "pct"); toast("Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+function want(key) { return CHR[key[1]] || null; }
+function checkAns(key, v) {
+  if (!countsOf()[key[1]]) { toast("Reconnais d'abord une cellule dans cette phase.", "bad"); return false; }
+  if (+v === want(key)) { ST.ans[key] = +v; log("good", "Juste : en " + PHN[key[1]] + ", chaque chromosome a " + (v == 2 ? "deux chromatides" : "une chromatide") + ".", "chrom"); toast("Bravo !", "good"); renderTable(); return true; }
+  ST.miss++; log("warn", "Réponse refusée : nombre de chromatides en " + PHN[key[1]] + ".", "chrom"); toast("Faux : regarde les chromosomes de cette phase.", "bad"); renderTable(); return false;
 }
 function checkQ(k, i) {
-  const q = QS[k]; if (!q.need()) { toast("Compte d'abord des cellules en division.", "bad"); return false; }
+  const q = QS[k]; if (!q.need()) { toast("Reconnais d'abord des cellules en division.", "bad"); return false; }
   if (q.ok().includes(i)) { ST.ans[k] = i; log("good", "Réponse juste : " + q.t + " " + q.o[i] + ".", q.why); toast("Bravo ! " + q.o[i], "good"); renderTable(); return true; }
-  ST.miss++; log("warn", "Réponse refusée : " + q.t, q.why); toast("Ce n'est pas ce que montrent tes effectifs : regarde le tableau.", "bad"); renderTable(); return false;
+  ST.miss++; log("warn", "Réponse refusée : " + q.t, q.why); toast("Faux : relis l'aide (Pourquoi ?).", "bad"); renderTable(); return false;
 }
 function renderTable(soft) {
   const box = $("#tbl"); if (!box || !ST.ans) return; const k = countsOf(), key = PH.map((p) => k[p]).join("|");
-  if (ST.ansK !== key) { if (ST.ansK) ST.ans = {}; ST.ansK = key; }
   const sig = JSON.stringify([key, ST.ans]); if (soft && box.dataset.sig === sig) return; box.dataset.sig = sig;
   if (soft && box.contains(document.activeElement)) return;
-  const inp = (kk, ph, unit) => ST.ans[kk] != null ? `<td class="ok">${fmt(ST.ans[kk], 2)} ${unit}<small>✓ Bravo !</small></td>` : !k.N ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-a="${kk}" placeholder="${ph}" aria-label="${kk}"><button type="button" title="Valider">✓</button></td>`;
-  const row = (p) => `<tr><td><b style="color:${PHC[p]}">${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</b></td><td class="au">${k.N ? k[p] : "—"}</td>${inp("p" + p, "% = ?", "%")}</tr>`;
-  const qrow = (kk) => { const q = QS[kk]; const cell = ST.ans[kk] != null ? `<td class="ok">${q.o[ST.ans[kk]]}<small>✓ Bravo !</small></td>` : !q.need() ? '<td class="na">— (à compter)</td>' : `<td class="in"><select data-q="${kk}" aria-label="${q.t}"><option value="">choisis…</option>${q.o.map((o, i) => `<option value="${i}">${o}</option>`).join("")}</select></td>`; return `<tr><td><b>${q.t}</b></td>${cell}</tr>`; };
-  box.innerHTML = `<table class="mt st"><tr><th>Phase</th><th>Effectif<br>(tes classements)</th><th class="c">Pourcentage<br>des cellules</th></tr>${PH.map(row).join("")}<tr><td><b>Total</b></td><td class="au">N = ${k.N}</td><td class="na">${k.N ? ST.fields + " champ(s)" : "—"}</td></tr>
-  <tr><td><b>Indice mitotique</b><small>IM = (P + M + A + T) / N × 100</small></td><td class="au">${k.N ? "P+M+A+T = " + (k.N - k.I) : "—"}</td>${inp("im", "IM = ?", "%")}</tr>
-  <tr><td><b>Durée de la mitose</b><small>cycle de ${CYCLE_H} h (donnée)</small></td><td class="au">${k.N ? "IM × " + CYCLE_H + " h / 100" : "—"}</td>${inp("dm", "h = ?", "h")}</tr></table>
+  const chr = (p) => p === "I" ? '<td class="na">—</td>' : ST.ans["c" + p] != null ? `<td class="ok">${ST.ans["c" + p] === 2 ? "deux chromatides" : "une chromatide"}<small>✓ Bravo !</small></td>` : !k[p] ? '<td class="na">— (à reconnaître)</td>' : `<td class="in"><select data-c="c${p}" aria-label="chromatides en ${PHN[p]}"><option value="">choisis…</option><option value="1">une chromatide</option><option value="2">deux chromatides</option></select></td>`;
+  const row = (p) => `<tr><td><b style="color:${PHC[p]}">${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</b></td><td class="au">${k[p] ? k[p] : "—"}</td><td>${PHV[p]}</td>${chr(p)}</tr>`;
+  const qrow = (kk) => { const q = QS[kk]; const cell = ST.ans[kk] != null ? `<td class="ok">${q.o[ST.ans[kk]]}<small>✓ Bravo !</small></td>` : !q.need() ? '<td class="na">— (à observer)</td>' : `<td class="in"><select data-q="${kk}" aria-label="${q.t}"><option value="">choisis…</option>${q.o.map((o, i) => `<option value="${i}">${o}</option>`).join("")}</select></td>`; return `<tr><td><b>${q.t}</b></td>${cell}</tr>`; };
+  box.innerHTML = `<table class="mt st"><tr><th>Phase</th><th>Cellules<br>reconnues</th><th>Ce qu'on voit</th><th class="c">Chromatides<br>par chromosome</th></tr>${PH.map(row).join("")}</table>
   <table class="mt st"><tr><th>Question</th><th>Ta réponse</th></tr>${Object.keys(QS).map(qrow).join("")}</table>`;
-  box.querySelectorAll("input[data-a]").forEach((el) => { const kk = el.dataset.a, go1 = () => { if (!el.value.trim()) return; if (!checkAns(kk, el.value)) { el.value = ""; const td = el.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; el.focus(); } }; el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go1(); }); el.nextElementSibling.onclick = go1; });
+  box.querySelectorAll("select[data-c]").forEach((s) => (s.onchange = () => { if (s.value !== "") checkAns(s.dataset.c, +s.value); }));
   box.querySelectorAll("select[data-q]").forEach((s) => (s.onchange = () => { if (s.value !== "") checkQ(s.dataset.q, +s.value); }));
 }
 function showTable() { ST.tblShown = true; $("#exao").hidden = false; renderTable(); }
 function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown = true; renderTable(); }
 
-/* ------------------------------------------------------------ bilan : ce que tu as compté / ce que montrent vraiment les cellules */
+/* ------------------------------------------------------------ bilan : phases reconnues / ce que montrent vraiment les cellules */
 function evaluate() { /*fini*/
-  if (!ST.cnt.size && !ST.flags.tryAmas) { toast("Compte d'abord des cellules au microscope (objectif ×40, « Compter le cadre »).", "bad"); return; }
+  if (!ST.cnt.size && !ST.flags.tryAmas) { toast("Reconnais d'abord des cellules au microscope (objectif ×40, « Valider le cadre »).", "bad"); return; }
   closeView(true); ST.fini = true; MV.dirty = true; setTimeout(() => toast("Expérience finie : clique sur un objet pour voir son résultat légendé ; dans l'oculaire, la légende nomme les phases.", "good"), 1200);
-  const k = countsOf(), r = realOf(), S = ST.sl, t = S.tip || {}, pts = [], im = k.N ? ((k.N - k.I) / k.N) * 100 : 0, imR = r.N ? ((r.N - r.I) / r.N) * 100 : 0;
+  const k = countsOf(), r = realOf(), S = ST.sl, t = S.tip || {}, pts = [];
   let at = 0, ta = 0, miss = 0, other = 0, ne = 0; for (const v of ST.cnt.values()) { if (v.ph === "A" && v.lab === "T") at++; else if (v.ph === "T" && v.lab === "A") ta++; else if (v.ph !== "I" && v.lab === "I") miss++; else if (v.ph !== v.lab) other++; if (v.z !== "m") ne++; }
   if (ST.flags.elongCut || t.zone === "elong") pts.push("Segments coupés à 2–3 cm du bout : seulement des cellules de la zone d'élongation, qui ne se divisent plus. Il faut l'extrémité de la racine (≈ 1 cm).");
-  if (ne > r.N * 0.3) pts.push(ne + " cellules comptées hors du méristème (zone d'élongation ou coiffe) : elles ne se divisent pas, l'indice mitotique est faussement bas.");
+  if (ne > r.N * 0.3) pts.push(ne + " cellules observées hors du méristème (zone d'élongation ou coiffe) : elles ne se divisent pas.");
   if (ST.flags.noHcl || (t.h != null && t.h < 0.6)) pts.push("Pas d'hydrolyse (ou trop courte) : les cellules sont restées soudées et superposées, on ne les distingue pas.");
   if (ST.flags.shortFix) pts.push("Fixation trop courte : les cellules sont moins bien figées.");
   if (S.tip && !S.squash) pts.push("Pas d'écrasement : l'extrémité de racine est restée épaisse, cellules superposées.");
@@ -481,16 +479,16 @@ function evaluate() { /*fini*/
   if (ST.flags.crash) pts.push("Lamelle écrasée par l'objectif ×40 : la vis macrométrique ne s'utilise qu'au faible grossissement.");
   if (ST.flags.wet) pts.push("Objectif ×40 plongé dans la goutte (pas de lamelle).");
   if (at + ta) pts.push("Confusion anaphase / télophase : " + (at ? at + " cellule(s) en anaphase classée(s) en télophase" : "") + (at && ta ? " et " : "") + (ta ? ta + " cellule(s) en télophase classée(s) en anaphase" : "") + ". Anaphase : chromatides en V en chemin vers les pôles ; télophase : deux amas aux pôles et une nouvelle paroi.");
-  if (miss) pts.push(miss + " cellule(s) en division non repérée(s), comptée(s) comme en interphase.");
+  if (miss) pts.push(miss + " cellule(s) en division non repérée(s), rangée(s) en interphase.");
   if (other) pts.push(other + " autre(s) cellule(s) mal classée(s).");
-  if (k.N < 100) pts.push("Seulement " + k.N + " cellules comptées : il en faut au moins 100 (plusieurs champs) pour des pourcentages fiables.");
+  const manque = ["P", "M", "A", "T"].filter((p) => !k[p]); if (manque.length) pts.push("Phase(s) jamais reconnue(s) : " + manque.map((p) => PHN[p]).join(", ") + ". Cherche-les dans un autre champ du méristème.");
   if (ST.miss) pts.push(ST.miss + " réponse(s) refusée(s) dans le tableau.");
-  const nAns = ["pI", "pP", "pM", "pA", "pT", "im", "dm", "q1", "q2"].filter((x) => ST.ans[x] != null).length, ok = !pts.length && nAns === 9;
-  const row = (p) => `<span>${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</span><b>${k[p]} compté(s) · ${r[p]} en réalité</b>`;
+  const nAns = ["cP", "cM", "cA", "cT", "q1", "q2"].filter((x) => ST.ans[x] != null).length, ok = !pts.length && nAns === 6;
+  const row = (p) => `<span>${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</span><b>${k[p] ? "reconnue" : "non reconnue"}${p !== "I" ? " · " + (CHR[p] === 2 ? "deux chromatides" : "une chromatide") + " par chromosome" : ""}</b>`;
   const o = $("#overlay"); o.hidden = false;
-  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Manipulations correctes : mitose observée et comptée" : "Observation à reprendre"}</h1>
-  <div class="res">${PH.map(row).join("")}<span>Cellules comptées</span><b>N = ${k.N} (${ST.fields} champ(s))</b><span>Indice mitotique</span><b>${k.N ? fmt(im, 2) + " % d'après toi · " + fmt(imR, 2) + " % en réalité" : "non mesurable : aucune cellule distincte"}</b><span>Calculs et réponses justes</span><b>${nAns} / 9</b></div>
-  <p>${r.N - r.I > 0 ? "Dans les cellules comptées, environ " + fmt(imR, 0) + " % sont en mitose au moment de la fixation. Ordre des phases de la mitose, de la plus fréquente à la plus rare : " + ["P", "M", "A", "T"].sort((x, y) => r[y] - r[x]).map((p) => PHN[p] + " (" + r[p] + ")").join(", ") + ". Plus une phase dure longtemps, plus on trouve de cellules dans cette phase. Avec un cycle de 20 h, durée d'une phase = (% de cellules dans la phase)/100 × 20 h." : "Aucune cellule en division dans ton comptage : les cellules comptées ne viennent pas du méristème, ou la préparation ne permet pas de les reconnaître."}</p>
+  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Manipulations correctes : phases de la mitose reconnues" : "Observation à reprendre"}</h1>
+  <div class="res">${PH.map(row).join("")}<span>Erreurs de classement</span><b>${at + ta + miss + other}</b><span>Réponses justes</span><b>${nAns} / 6</b></div>
+  <p>Prophase : les chromosomes, à deux chromatides, se condensent. Métaphase : ils s'alignent sur la plaque équatoriale. Anaphase : les chromatides sœurs se séparent et migrent vers les pôles (chromosomes à une chromatide). Télophase : deux noyaux se reforment et une nouvelle paroi sépare deux cellules filles à 2n = 16 chromosomes, comme la cellule mère.</p>
   ${pts.length ? "<p><b>Ce qui a influencé le résultat :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="seeLog" type="button">Voir le carnet</button></div></div>`;
   $("#again").onclick = () => { o.hidden = true; emptyAll(); }; $("#look").onclick = () => { o.hidden = true; }; $("#seeLog").onclick = () => { o.hidden = true; openPanel(); };
@@ -507,20 +505,14 @@ async function demoCountField() {
   await demoWait(0.6); countField(); await demoWait(0.8);
 }
 const DEMO = [
-  { k: "Racines", t: "On soulève l'oignon germé et on coupe l'extrémité de trois racines, sur environ 1 cm : elles tombent dans le pilulier de fixateur.", why: "racine", cam: "oignon", run: () => cutTips("tip"), wait: 0.5 },
-  { k: "Fixation", t: "Les racines restent 10 min dans le fixateur (temps accéléré) : les cellules sont figées dans leur phase.", why: "fix", cam: "timer", run: () => fast(() => ST.lot.tFix >= T_FIX + 0.05), wait: 0.5 },
-  { k: "Hydrolyse", t: "La pince met les racines dans le tube d'HCl à 1 mol/L, au bain-marie à 60 °C ; elles y restent 6 min.", why: "hcl", cam: "bain", run: async () => { toHcl(); await until(() => !isBusy()); look("timer"); await fast(() => ST.lot.tH >= T_HCL + 0.05); }, wait: 0.5 },
-  { k: "Coloration", t: "Les racines passent dans l'orcéine acétique pendant 10 min : leur extrémité devient rouge violacé.", why: "orc", cam: "orc", run: async () => { toOrc("hcl"); await until(() => !isBusy()); await fast(() => ST.lot.tO >= T_ORC + 0.05); }, wait: 0.8 },
-  { k: "Goutte", t: "Une goutte d'orcéine acétique au centre de la lame, avec la pipette compte-gouttes du flacon.", why: "drop", cam: "lames", run: () => dropOn(), wait: 0.5 },
-  { k: "Racine sur la lame", t: "Avec la pince, une extrémité de racine colorée est placée dans la goutte.", why: "drop", cam: "lame", run: () => tipToSlide(), wait: 0.5 },
-  { k: "Lamelle", t: "La lamelle touche la goutte, inclinée, puis on la laisse descendre doucement.", why: "lamelle", cam: "lame", run: () => lamelle(false), wait: 0.6 },
-  { k: "Écrasement", t: "On tapote la lamelle avec la gomme du crayon, sans la faire glisser : les cellules s'étalent en une seule couche.", why: "squash", cam: "lame", run: () => squash(false), wait: 0.6 },
-  { k: "Platine", t: "La lame se place sur la platine, sous les valets, et on allume la lampe.", why: "stage", cam: "stage", run: async () => { slideToStage(); await until(() => !isBusy()); setLamp(true); }, wait: 0.6 },
-  { k: "Objectif ×4", t: "Faible grossissement, G = 4 × 10 = ×40 : mise au point à la vis macrométrique. On voit toute l'extrémité de la racine.", why: "low", cam: "micro", run: async () => { openView(); setObj(4); setOc(10); MV.z = 6000; stage3d(); await demoWait(0.6); await focusTo("macro", 25); await demoWait(0.6); await focusTo("micro"); }, wait: 1.5 },
-  { k: "Méristème", t: "On déplace la lame : la zone de petites cellules serrées, juste derrière la coiffe, vient au centre. Puis objectif ×10, vis micrométrique.", why: "field", cam: "micro", run: async () => { await panTo([-520, 0]); await demoWait(0.6); setObj(10); await demoWait(0.6); await focusTo("micro"); }, wait: 1.5 },
-  { k: "Objectif ×40", t: "Fort grossissement, G = 40 × 10 = ×400, vis micrométrique seulement : on distingue les chromosomes. Le cadre de comptage apparaît.", why: "micro", cam: "micro", run: async () => { setObj(40); await demoWait(0.6); await focusTo("micro"); }, wait: 2 },
-  { k: "Comptage", t: "Chaque cellule en division du cadre est classée : prophase, métaphase, anaphase ou télophase ; les autres sont en interphase. On compte plusieurs champs, au moins 100 cellules.", why: "count", cam: "micro", run: async () => { const rs = retUm(); let x = -560; while (countsOf().N < 110 && x < 300) { await panTo([x, 0]); await demoWait(0.5); await demoCountField(); x += rs * 1.02; } }, wait: 1.5 },
-  { k: "Bilan", t: "Dans le tableau : pourcentage de chaque phase, indice mitotique, durée de la mitose, puis le lien entre durée et effectif. Bilan.", why: "duree", cam: "wide", run: async () => { closeView(true); for (const kk of ["pI", "pP", "pM", "pA", "pT", "im", "dm"]) ST.ans[kk] = r2(want(kk)); for (const kk in QS) if (QS[kk].need()) ST.ans[kk] = QS[kk].ok()[0]; showTable(); await demoWait(3); evaluate(); }, wait: 0.5 },
+  { k: "Racines et fixation", t: "On coupe l'extrémité de trois racines (environ 1 cm) : elles tombent dans le fixateur, qui fige les cellules dans leur phase.", why: "racine", cam: "oignon", run: async () => { cutTips("tip"); await until(() => !isBusy()); look("timer"); await fast(() => ST.lot.tFix >= T_FIX + 0.05); }, wait: 0.5 },
+  { k: "Hydrolyse", t: "Les racines passent dans l'HCl à 1 mol/L, à 60 °C, pendant 6 min : les cellules se séparent.", why: "hcl", cam: "bain", run: async () => { toHcl(); await until(() => !isBusy()); look("timer"); await fast(() => ST.lot.tH >= T_HCL + 0.05); }, wait: 0.5 },
+  { k: "Coloration", t: "Puis 10 min dans l'orcéine acétique : les chromosomes se colorent en rouge violacé.", why: "orc", cam: "orc", run: async () => { toOrc("hcl"); await until(() => !isBusy()); await fast(() => ST.lot.tO >= T_ORC + 0.05); }, wait: 0.8 },
+  { k: "Préparation", t: "Une extrémité de racine dans une goutte d'orcéine, la lamelle, puis on écrase doucement : les cellules s'étalent en une seule couche.", why: "squash", cam: "lame", run: async () => { dropOn(); await until(() => !isBusy()); tipToSlide(); await until(() => !isBusy()); lamelle(false); await until(() => !isBusy()); squash(false); }, wait: 0.6 },
+  { k: "Faible grossissement", t: "Lame sur la platine, lampe allumée. Objectif ×4 : G = 4 × 10 = ×40 ; on amène au centre le méristème, juste derrière la coiffe.", why: "low", cam: "micro", run: async () => { slideToStage(); await until(() => !isBusy()); setLamp(true); openView(); setObj(4); setOc(10); MV.z = 6000; stage3d(); await demoWait(0.6); await focusTo("macro", 25); await demoWait(0.4); await focusTo("micro"); await demoWait(0.4); await panTo([-520, 0]); }, wait: 1.2 },
+  { k: "Fort grossissement", t: "Objectif ×40 : G = 40 × 10 = ×400, vis micrométrique seulement. Les chromosomes se voient.", why: "micro", cam: "micro", run: async () => { setObj(40); await demoWait(0.6); await focusTo("micro"); }, wait: 1.5 },
+  { k: "Phases", t: "Chaque cellule en division du cadre est nommée : prophase, métaphase, anaphase ou télophase ; les autres sont en interphase.", why: "phases", cam: "micro", run: async () => { const rs = retUm(); let x = -560; const manque = () => ["P", "M", "A", "T"].some((p) => !countsOf()[p]); while ((manque() || ST.fields < 2) && x < 300) { await panTo([x, 0]); await demoWait(0.5); await demoCountField(); x += rs * 1.02; } }, wait: 1.5 },
+  { k: "Bilan", t: "Dans le tableau : deux chromatides par chromosome en prophase et métaphase, une en anaphase et télophase. Bilan.", why: "chrom", cam: "wide", run: async () => { closeView(true); const k = countsOf(); for (const p of ["P", "M", "A", "T"]) if (k[p]) ST.ans["c" + p] = CHR[p]; for (const kk in QS) if (QS[kk].need()) ST.ans[kk] = QS[kk].ok()[0]; showTable(); await demoWait(3); evaluate(); }, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || ST.busy || ST.q.length)) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
@@ -548,7 +540,7 @@ $("#startDemo").onclick = runDemo;
 $("#dPause").onclick = () => { ST.demoPaused = !ST.demoPaused; if (ST.demoPaused) stopFlows(); $("#dPause").textContent = ST.demoPaused ? "▶ Lecture" : "⏸ Pause"; };
 $("#dNext").onclick = () => { ST.demoPaused = false; $("#dPause").textContent = "⏸ Pause"; ST.demoSkip = true; ST.demoFF = true; toast("Étape terminée en accéléré…", ""); };
 $("#dQuit").onclick = stopDemo;
-$("#start").onclick = () => { $("#overlay").hidden = true; setGuide(ST.guide); log("info", "Entrée au labo. Objectif : observer les phases de la mitose dans l'extrémité des racines d'oignon, les compter et calculer l'indice mitotique.", "racine"); };
+$("#start").onclick = () => { $("#overlay").hidden = true; setGuide(ST.guide); log("info", "Entrée au labo. Objectif : reconnaître les phases de la mitose dans l'extrémité des racines d'oignon.", "racine"); };
 $("#reset").onclick = () => { if (isBusy()) return busyToast(); ST.q = []; resetState(); $("#panel").hidden = true; toast("Paillasse remise en ordre."); };
 $("#btnPanel").onclick = openPanel; $("#closePanel").onclick = () => ($("#panel").hidden = true); $("#btnEval").onclick = evaluate; $("#closeExao").onclick = () => ($("#exao").hidden = true); $("#exaoEval").onclick = () => { $("#exao").hidden = true; evaluate(); };
 $("#btnTable").onclick = openTable;

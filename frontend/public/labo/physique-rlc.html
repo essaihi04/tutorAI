@@ -635,7 +635,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
     gen: { on: false, E: 6 }, Rv: 0, capIn: null, bobIn: null, capU: {}, K: 0, probe: null, vi: 0, ti: 0, touchV: false, touchT: false, ent: { on: false, k: 0 },
     tc: 0, segs: [], acq: null, acqN: 0, curs: null, read: null, chargeN: 0, dechN: 0, obs: [], hist: { noCharge: 0, Kmid: 0, Rbig: 0, noBob: 0, single: 0 },
-    ans: { n: null, T: null, T0: null, ec: null, d: null, reg: {}, inR: null, inLC: null }, miss: { n: 0, T: 0, T0: 0, ec: 0, d: 0, reg: 0, inR: 0, inLC: 0 }, unitErr: 0, halfErr: 0, tblShown: false, camNext: null,
+    ans: { n: null, T: null, T0: null, d: null, reg: {}, inR: null, inLC: null }, miss: { n: 0, T: 0, T0: 0, d: 0, reg: 0, inR: 0, inLC: 0 }, unitErr: 0, halfErr: 0, tblShown: false, camNext: null,
     dR: 1 + (Math.random() - 0.5) * 0.02, dC: {}, dL: {}, rB: {} });
   CAPS.forEach((C) => { ST.dC[C.n] = 1 + (Math.random() - 0.5) * 0.1; ST.capU[C.n] = 0; });
   BOBS.forEach((B) => { ST.dL[B.n] = 1 + (Math.random() - 0.5) * 0.1; ST.rB[B.n] = Math.round(B.r0 * (0.85 + Math.random() * 0.3) * 10) / 10; });
@@ -655,8 +655,8 @@ const WHY = {
   bob: `<p>La <b>bobine</b> est caractérisée par son inductance L (écrite sur la plaque, en millihenry : 1 mH = 10⁻³ H) et sa résistance interne r. Dans la bobine l'intensité i est continue : juste après le basculement en position 2, i = 0.</p><p class="eq">u_b = L·di/dt + r·i</p>`,
   cap: `<p>Le <b>condensateur</b> est non polarisé (film polyester) : pendant les oscillations u_C devient négative, un condensateur électrochimique serait abîmé. Sa capacité est écrite sur le boîtier (1 µF = 10⁻⁶ F) ; la valeur réelle peut s'écarter de quelques pour cent.</p>`,
   probe: `<p>La <b>voie Y1</b> se branche aux bornes du condensateur : pince rouge (signal) en A, pince noire (masse de l'oscilloscope) en B, le <b>point commun</b> relié à la borne − du générateur. L'écran montre u_C(t).</p>`,
-  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : la masse est au milieu de l'écran, car u_C prend des valeurs positives et négatives entre + E et − E ; il reste 4 divisions de chaque côté. On choisit la plus petite sensibilité pour laquelle E tient dans ces 4 divisions. Trop petite : les sommets sont coupés (trace écrêtée), on les repère mal. Trop grande : la courbe est minuscule.</p>`,
-  tdiv: `<p><b>Base de temps</b> (ms/div) : on estime T₀ = 2π√(LC) ; l'écran (9 divisions après le déclenchement) doit montrer <b>plusieurs pseudo-périodes</b> (au moins 3 ou 4), chacune occupant plus d'une division. Trop rapide : moins de deux oscillations, impossible de mesurer sur plusieurs. Trop lente : les oscillations sont tassées, chaque pseudo-période fait moins d'une division.</p>`,
+  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : u_C va de + E à − E (masse au milieu de l'écran) ; la courbe doit tenir entière dans l'écran (E = 6 V → 2 V/div).</p>`,
+  tdiv: `<p><b>Base de temps</b> (ms/div) : l'écran doit montrer <b>plusieurs pseudo-périodes</b> (T₀ = 2π√(LC) ≈ 3 ms → 2 ms/div).</p>`,
   charge: `<p>K en position 1 : le condensateur se <b>charge</b> sous la tension E (à travers R₀, la charge est très rapide). On attend que u_C = E avant de basculer : c'est la condition initiale u_C(0) = E.</p>`,
   decharge: `<p>K en position 2 : le condensateur chargé se décharge dans la bobine et R. L'oscilloscope déclenche au basculement et mémorise la courbe (balayage ralenti ici). À t = 0, i = 0 (continuité dans la bobine) : u_C part de E avec une tangente horizontale, puis <b>oscille</b> en changeant de signe, avec une amplitude qui diminue.</p>`,
   noCharge: `<p><b>Condensateur non chargé</b> : en position 2, il n'a aucune énergie à échanger avec la bobine, la trace reste sur la masse, il n'y a pas d'oscillation. Il faut d'abord K en position 1 (générateur allumé) et attendre u_C = E.</p>`,
@@ -664,12 +664,11 @@ const WHY = {
   noBob: `<p>Pas de bobine dans son support : en position 2, le circuit de décharge est ouvert, le condensateur garde sa charge. Il faut placer la bobine (L, r).</p>`,
   curs: `<p>On mesure T entre deux sommets de même sens : le curseur A est sur le premier maximum (t = 0, au déclenchement), le curseur B sur un maximum situé <b>n pseudo-périodes</b> plus loin. Alors T = Δt ÷ n. Mesurer sur plusieurs pseudo-périodes divise l'erreur de lecture par n.</p><p class="eq">T = Δt ÷ n</p>`,
   half: `<p>Entre un maximum et le minimum qui suit, il n'y a qu'une <b>demi-pseudo-période</b> (T/2). Une pseudo-période sépare deux maximums consécutifs (ou deux minimums consécutifs) : deux extrémums successifs font T/2.</p>`,
-  single: `<p>Mesure sur <b>une seule pseudo-période</b> (ou moins) : l'erreur commise en repérant un sommet arrondi (environ 0,1 division) pèse sur une seule période. Sur n pseudo-périodes, la même erreur est divisée par n : on mesure Δt sur plusieurs pseudo-périodes.</p>`,
+  single: `<p>Mesure sur <b>une seule pseudo-période</b> (ou moins) : la lecture est moins précise. On mesure Δt sur plusieurs pseudo-périodes, puis T = Δt ÷ n.</p>`,
   Tcalc: `<p>La pseudo-période est T = Δt ÷ n, avec Δt lu entre les curseurs et n le nombre de pseudo-périodes comptées entre eux.</p>`,
   T0calc: `<p>On calcule la période propre avec les valeurs écrites, <b>L en henry et C en farad</b> (100 mH = 0,1 H ; 2,2 µF = 2,2 × 10⁻⁶ F) : T₀ est alors en seconde, que l'on convertit en milliseconde (× 1000).</p><p class="eq">T₀ = 2π√(LC)</p><p>Exemple : 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms (avec π² = 10 : 2,97 ms, accepté aussi).</p>`,
   unitLC: `<p>Calcul refusé : L et C doivent être en unités SI, L en henry (1 mH = 10⁻³ H) et C en farad (1 µF = 10⁻⁶ F). Sinon le résultat est faux d'un facteur 30, 1000 ou plus.</p>`,
-  ecart: `<p>On compare T mesurée à T₀ calculée par l'<b>écart relatif</b> :</p><p class="eq">écart (%) = |T − T₀| ÷ T₀ × 100</p><p>Les composants ont une tolérance (± 5 %) et l'amortissement allonge très peu T : un écart de quelques pour cent est normal.</p>`,
-  conclusion: `<p>Pour un faible amortissement, la pseudo-période T est <b>voisine</b> de la période propre T₀ = 2π√(LC) (admis). Un écart relatif faible (moins de 10 %) le confirme.</p><p class="eq">T ≈ T₀</p>`,
+  conclusion: `<p>Pour un faible amortissement, la pseudo-période T est <b>voisine</b> de la période propre T₀ = 2π√(LC) (admis).</p><p class="eq">T ≈ T₀</p>`,
   reg: `<p>Les régimes se reconnaissent sur l'oscillogramme : <b>pseudo-périodique</b> (u_C oscille autour de 0 avec une amplitude qui diminue), <b>apériodique</b> (u_C revient vers 0 sans osciller, résistance totale grande), <b>périodique</b> (amplitude constante : R + r = 0, ou résistance compensée par l'entretien).</p>`,
   Rbig: `<p><b>R trop grande</b> : la résistance totale R + r dissipe l'énergie par effet Joule avant que le condensateur ait pu se recharger en sens inverse : u_C revient vers zéro <b>sans osciller</b> (régime apériodique). On ne peut pas mesurer de pseudo-période : on diminue R.</p>`,
   inR: `<p>Quand R augmente, l'<b>amortissement augmente</b> : l'amplitude diminue plus vite d'une oscillation à l'autre, puis il n'y a plus d'oscillation (régime apériodique). La pseudo-période change très peu tant que l'amortissement est faible.</p>`,
@@ -822,7 +821,7 @@ function suggestAll() {
   if (!ST.bobIn) __step({ on: "B1", k: "Bobine", t: "Place une bobine sur son support de la plaque (par exemple L = 100 mH).", why: "bob", cam: "bobs" });
   if (!ST.capIn) __step({ on: "C22", k: "Condensateur", t: "Place un condensateur dans son support (par exemple 2,2 µF).", why: "cap", cam: "caps" });
   if (ST.probe !== "C") __step({ on: "probe", k: "Voie Y1", t: "Branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B, le point commun.", why: "probe", cam: "board" });
-  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : u_C varie entre + E et − E, qui doivent tenir dans les 4 divisions de chaque côté de la masse.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
+  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : u_C va de + E à − E, la courbe doit tenir dans l'écran.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
   if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : estime T₀ = 2π√(LC) ; l'écran doit montrer plusieurs pseudo-périodes.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
   if (!ST.read) {
     const osc = lo && (lo.reg === "pseudo" || lo.reg === "per");
@@ -836,8 +835,7 @@ function suggestAll() {
     if (ST.ans.n == null) __step({ on: "scr", k: "Compter n", t: "Dans le tableau Mesures, choisis le nombre n de pseudo-périodes entre les curseurs.", why: "curs", cam: "scr" });
     else if (ST.ans.T == null) __step({ on: "scr", k: "T = Δt ÷ n", t: "Calcule la pseudo-période T = Δt ÷ n en millisecondes (2 chiffres après la virgule).", why: "Tcalc", cam: "scr" });
     if (ST.ans.T0 == null) __step({ on: "B1", k: "T₀ = 2π√(LC)", t: "Calcule la période propre T₀ = 2π√(LC) en millisecondes (L en henry, C en farad).", why: "T0calc", cam: "scr" });
-    else if (ST.ans.T != null && ST.ans.ec == null) __step({ on: "scr", k: "Écart relatif", t: "Calcule l'écart relatif entre T et T₀, en %.", why: "ecart", cam: "scr" });
-    else if (ST.ans.ec != null && ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Choisis ta conclusion dans le tableau : T est-elle voisine de T₀ ?", why: "conclusion", cam: "scr" });
+    else if (ST.ans.T != null && ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Compare T et T₀, puis choisis ta conclusion dans le tableau : T est-elle voisine de T₀ ?", why: "conclusion", cam: "scr" });
   }
   if (ST.read && ST.ans.d) {
     if (!obsR()) __step({ on: "rbox", k: "Effet de R", t: "Augmente R (par exemple 1 kΩ), recharge (K en 1) puis décharge (K en 2) : compare l'amortissement.", why: "inR", cam: "rbox", v: "R = " + fR(ST.Rv) });
@@ -969,7 +967,7 @@ function noteDt() {
   const Tp = Tpseudo(A), rd = { v: r2(K.t * 1000), k: K.k, id: A.id, bob: A.bob, cap: A.cap, R: A.R, Ea: A.Ea, u0: A.u0, vi: ST.vi, ti: ST.ti, win: A.win, Ttrue: Tp ? Tp * 1000 : null, ent: A.ent, reg: regOf(A),
     sat: satOf(A), small: Math.abs(A.u0) < 1.5 * VDIV[A.vi] };
   const pv = ST.read, sameLC = pv && pv.bob === rd.bob && pv.cap === rd.cap;
-  ST.read = rd; ST.ans.n = ST.ans.T = ST.ans.ec = ST.ans.d = null; if (!sameLC) ST.ans.T0 = null;
+  ST.read = rd; ST.ans.n = ST.ans.T = ST.ans.d = null; if (!sameLC) ST.ans.T0 = null;
   if (K.k < 4) ST.hist.single++;
   log("info", "Δt = " + fmt(rd.v, 2) + " ms entre le curseur A (t = 0) et le curseur B (inscrit dans le tableau).", "curs");
   showTable(); renderTable();
@@ -1220,37 +1218,36 @@ const LCof = () => { const b = ST.read ? bobOf(ST.read.bob) : bobIn(), c = ST.re
 const want = {
   T: () => (ST.read && ST.ans.n != null ? r2(ST.read.v / ST.ans.n) : null),
   T0: () => { const q = LCof(); return q ? r2(2 * Math.PI * Math.sqrt(q.L * q.C) * 1000) : null; },
-  ec: () => (ST.ans.T != null && ST.ans.T0 != null ? r2((Math.abs(ST.ans.T - ST.ans.T0) / ST.ans.T0) * 100) : null),
 };
 const T0pi10 = () => { const q = LCof(); return q ? r2(Math.sqrt(40 * q.L * q.C) * 1000) : null; }; // avec π² = 10 (accepté, comme au national)
-const LAB = { T: "T = Δt ÷ n", T0: "T₀ = 2π√(LC)", ec: "écart relatif" }, UNIT = { T: " ms", T0: " ms", ec: " %" };
+const LAB = { T: "T = Δt ÷ n", T0: "T₀ = 2π√(LC)" }, UNIT = { T: " ms", T0: " ms" };
 function checkAns(k, txt) {
   const w = want[k](), v = numIn(txt);
-  if (w == null) { toast(k === "T" ? "Note d'abord Δt (curseurs) et choisis n." : k === "T0" ? "Place d'abord la bobine et le condensateur." : "Il faut T et T₀.", "bad"); return false; }
+  if (w == null) { toast(k === "T" ? "Note d'abord Δt (curseurs) et choisis n." : "Place d'abord la bobine et le condensateur.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 2,95.", "bad"); return false; }
   const okv = k === "T0" ? [w, T0pi10()] : [w], hit = okv.find((x) => Math.abs(v - x) <= 0.011);
   if (hit != null) {
-    ST.ans[k] = hit; if (k !== "ec") { ST.ans.ec = null; ST.ans.d = null; } if (k === "ec") ST.ans.d = null;
-    log("good", LAB[k] + " = " + fmt(hit, 2) + UNIT[k] + ". Bravo !", k === "T" ? "Tcalc" : k === "T0" ? "T0calc" : "ecart"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(hit, 2) + UNIT[k], "good"); renderTable(); return true;
+    ST.ans[k] = hit; ST.ans.d = null;
+    log("good", LAB[k] + " = " + fmt(hit, 2) + UNIT[k] + ". Bravo !", k === "T" ? "Tcalc" : "T0calc"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(hit, 2) + UNIT[k], "good"); renderTable(); return true;
   }
   if (k === "T0") { const q = LCof();
     for (const [lk, ck] of [[1000, 1], [1, 1e6], [1000, 1e6]]) for (const o of [1, 1000]) { const x = 2 * Math.PI * Math.sqrt(q.L * lk * q.C * ck) * o; if (Math.abs(v - x) <= x * 0.01 + 0.011) { ST.unitErr++; ST.miss.T0++; log("warn", "T₀ refusée : " + String(txt).trim() + " (" + (lk > 1 && ck > 1 ? "L en mH et C en µF" : lk > 1 ? "L laissée en mH" : "C laissée en µF") + ").", "unitLC"); toast("Refusé : convertis L en henry (" + q.b.t + " = " + fmt(q.L, 1) + " H) et C en farad (" + q.c.t.replace(" µF", "") + " × 10⁻⁶ F).", "bad"); return false; } }
     const s = 2 * Math.PI * Math.sqrt(q.L * q.C); if (Math.abs(v - s) <= s * 0.01) { ST.miss.T0++; toast("Refusé : c'est la valeur en seconde ; le tableau demande des millisecondes (× 1000).", "bad"); return false; } }
-  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "T" ? "Tcalc" : k === "T0" ? "T0calc" : "ecart"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "T" ? "Tcalc" : "T0calc"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
 }
 function checkSel(k, v) {
   const lo = lastObs();
   if (k === "n") {
     if (!ST.read) return toast("Note d'abord Δt avec les curseurs.", "bad");
     const w = ST.read.k / 2, x = parseFloat(v);
-    if (x === w) { ST.ans.n = w; ST.ans.T = ST.ans.ec = ST.ans.d = null; log("good", "Entre les curseurs : n = " + fHalf(w) + " pseudo-période(s).", "curs"); toast("✓ Bravo ! n = " + fHalf(w), "good"); }
+    if (x === w) { ST.ans.n = w; ST.ans.T = ST.ans.d = null; log("good", "Entre les curseurs : n = " + fHalf(w) + " pseudo-période(s).", "curs"); toast("✓ Bravo ! n = " + fHalf(w), "good"); }
     else if (x === ST.read.k || x === w * 2) { ST.halfErr++; ST.miss.n++; log("warn", "Comptage refusé : n = " + fHalf(x) + ". Deux sommets successifs (un maximum et le minimum qui suit) ne sont séparés que d'une demi-pseudo-période.", "half"); toast("Refusé : un maximum et le minimum suivant sont séparés de T/2, pas de T. Recompte.", "bad"); }
     else { ST.miss.n++; log("warn", "Comptage refusé : n = " + fHalf(x) + ".", "curs"); toast("Refusé : recompte les pseudo-périodes entre A et B (d'un maximum au maximum suivant).", "bad"); }
   } else if (k === "d") {
-    if (ST.ans.ec == null) return toast("Calcule d'abord l'écart relatif.", "bad");
-    const w = ST.ans.ec < 10 ? "oui" : "non";
-    if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "T est voisine de T₀ (écart de " + fmt(ST.ans.ec, 2) + " %)." : "écart trop grand : cherche l'erreur de manipulation ou de lecture."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
-    else { ST.miss.d++; log("warn", "Conclusion refusée : compare l'écart relatif à 10 %.", "conclusion"); toast("Refusé : regarde ton écart relatif (moins de 10 % ?).", "bad"); }
+    if (ST.ans.T == null || ST.ans.T0 == null) return toast("Calcule d'abord T et T₀.", "bad");
+    const w = Math.abs(ST.ans.T - ST.ans.T0) <= 0.1 * ST.ans.T0 ? "oui" : "non";
+    if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "T est voisine de T₀ = 2π√(LC)." : "T est très différente de T₀ : cherche l'erreur de manipulation ou de lecture."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
+    else { ST.miss.d++; log("warn", "Conclusion refusée : compare T et T₀.", "conclusion"); toast("Refusé : compare T et T₀.", "bad"); }
   } else if (k === "reg") {
     if (!lo || !acqDone("decharge")) return toast("Fais d'abord une décharge complète.", "bad");
     if (lo.reg === "aucun" || lo.reg === "amp") { toast(lo.reg === "aucun" ? "Cette décharge ne montre aucune oscillation : condensateur non chargé ou circuit ouvert." : "Ici l'amplitude augmente : k est plus grand que R + r. Ce n'est aucun des trois régimes.", "bad"); renderTable(); return; }
@@ -1277,14 +1274,13 @@ function renderTable() {
   const nOpts = []; for (let i = 1; i <= 16; i++) nOpts.push([String(i / 2), fHalf(i / 2)]);
   const regDone = ST.obs.filter((o) => ST.ans.reg[o.id]).map((o) => "R = " + fR(o.R) + " : " + REGN[ST.ans.reg[o.id]]).join(" · ");
   const regOn = lo && acqDone("decharge") && ST.ans.reg[lo.id] == null;
-  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>Bobine L</th><th>C</th><th>R</th><th>Écran</th><th class="c">Δt (curseurs)</th></tr>
-  <tr>${auto(ST.gen.on || rd ? fmt(rd ? rd.Ea : ST.gen.E, 1) : "—")}${auto(b ? b.t : "—")}${auto(c ? c.t : "—")}${auto(fR(rd ? rd.R : ST.Rv))}${auto(fVd(VDIV[rd ? rd.vi : ST.vi]), fTd(TDIV[rd ? rd.ti : ST.ti]))}${rd ? auto(fmt(rd.v, 2) + " ms", "de A (t = 0) à B") : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
+  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>Bobine L</th><th>C</th><th>R</th><th class="c">Δt (curseurs)</th></tr>
+  <tr>${auto(ST.gen.on || rd ? fmt(rd ? rd.Ea : ST.gen.E, 1) : "—")}${auto(b ? b.t : "—")}${auto(c ? c.t : "—")}${auto(fR(rd ? rd.R : ST.Rv))}${rd ? auto(fmt(rd.v, 2) + " ms", "de A (t = 0) à B") : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
   <table class="mt st"><tr><th>Calcul</th><th class="c">Ton résultat</th></tr>
   <tr><td><b>n</b><small>pseudo-périodes entre A et B</small></td><td class="cq">${sel("n", nOpts, !!rd, ST.ans.n != null ? "n = " + fHalf(ST.ans.n) : "")}</td></tr>
   <tr><td><b>T = Δt ÷ n</b></td>${inp("T", "Δt ÷ n", "ms")}</tr>
-  <tr><td><b>T₀ = 2π√(LC)</b><small>L en H, C en F, résultat en ms</small></td>${inp("T0", "2π√(LC)", "ms")}</tr>
-  <tr><td><b>Écart relatif</b><small>|T − T₀| ÷ T₀ × 100</small></td>${inp("ec", "écart", "%")}</tr></table>
-  <p class="cq" style="margin:4px 2px 2px;font-size:13px">Conclusion : T est-elle voisine de T₀ ? ${sel("d", [["oui", "oui, T ≈ T₀ (écart &lt; 10 %)"], ["non", "non, écart trop grand"]], ST.ans.ec != null, ST.ans.d ? (ST.ans.d === "oui" ? "oui, T ≈ T₀" : "non, écart trop grand") : "")}</p>
+  <tr><td><b>T₀ = 2π√(LC)</b><small>L en H, C en F, résultat en ms</small></td>${inp("T0", "2π√(LC)", "ms")}</tr></table>
+  <p class="cq" style="margin:4px 2px 2px;font-size:13px">Conclusion : T est-elle voisine de T₀ ? ${sel("d", [["oui", "oui, T ≈ T₀"], ["non", "non, T très différente de T₀"]], ST.ans.T != null && ST.ans.T0 != null, ST.ans.d ? (ST.ans.d === "oui" ? "oui, T ≈ T₀" : "non, T très différente de T₀") : "")}</p>
   <table class="mt st"><tr><th>Observation</th><th class="c">Ta réponse</th></tr>
   <tr><td><b>Régime de la dernière décharge</b><small>${lo ? "R = " + fR(lo.R) : "aucune décharge"}${regDone ? " · " + regDone : ""}</small></td><td class="cq">${sel("reg", [["pseudo", "pseudo-périodique"], ["aper", "apériodique"], ["per", "périodique"]], regOn, lo && ST.ans.reg[lo.id] ? REGN[ST.ans.reg[lo.id]] : "")}</td></tr>
   <tr><td><b>Quand R augmente, l'amortissement…</b></td><td class="cq">${sel("inR", [["aug", "augmente"], ["dim", "diminue"], ["nul", "ne change pas"]], obsR(), ST.ans.inR ? "augmente" : "")}</td></tr>
@@ -1310,7 +1306,7 @@ function evaluate() { /*fini*/
     if (rd.small) pts.push("Sensibilité verticale trop grande (" + fVd(VDIV[rd.vi]) + ") : la courbe n'occupe qu'une division, les sommets se repèrent mal.");
     if (Tt && rd.win * 1000 < 2.2 * Tt) pts.push("Base de temps trop rapide (" + fTd(TDIV[rd.ti]) + ") : à peine " + fmt((rd.win * 1000) / Tt, 1) + " pseudo-période(s) à l'écran, impossible de mesurer sur plusieurs.");
     if (Tt && Tt < td) pts.push("Base de temps trop lente (" + fTd(TDIV[rd.ti]) + ") : chaque pseudo-période occupe moins d'une division, les sommets sont tassés.");
-    if (ST.ans.T != null && Tt && Math.abs(ST.ans.T - Tt) / Tt > 0.05 && !pts.length) pts.push("T calculée (" + fmt(ST.ans.T, 2) + " ms) s'écarte de la pseudo-période réelle du montage (" + fmt(Tt, 2) + " ms) : lecture des curseurs imprécise.");
+    if (ST.ans.T != null && Tt && Math.abs(ST.ans.T - Tt) / Tt > 0.05 && !pts.length) pts.push("T calculée (" + fmt(ST.ans.T, 2) + " ms) est trop loin de la vraie pseudo-période : relis Δt et n sur l'écran.");
     if (rd.ent.on) more.push("La mesure a été faite avec le générateur d'entretien en service (k = " + rd.ent.k + " Ω) : " + (rd.reg === "per" ? "oscillations d'amplitude constante, de période T₀." : "l'amplitude n'était pas constante (k ≠ R + r)."));
   } else {
     pts.push("La pseudo-période n'a pas été mesurée : curseur B sur un sommet plusieurs pseudo-périodes plus loin, puis « Noter Δt ».");
@@ -1322,7 +1318,7 @@ function evaluate() { /*fini*/
   if (H.Kmid || ST.flags.kmid) (rd ? route : pts).push("K mal basculé : laissé au milieu ou ramené en cours d'acquisition, le condensateur ne se décharge pas dans la bobine (il faut la position 2 jusqu'à la fin de l'acquisition).");
   if (ST.unitErr) calc.push("T₀ calculée sans convertir les unités (" + ST.unitErr + " fois) : L en henry (1 mH = 10⁻³ H), C en farad (1 µF = 10⁻⁶ F).");
   if (ST.halfErr) calc.push("Confusion entre T et T/2 (" + ST.halfErr + " fois) : un maximum et le minimum suivant ne sont séparés que d'une demi-pseudo-période.");
-  [["n", "n (pseudo-périodes entre les curseurs)"], ["T", LAB.T], ["T0", LAB.T0], ["ec", LAB.ec]].forEach(([k, t]) => { if (ST.ans[k] == null) calc.push("À faire : " + t + "."); else if (ST.miss[k] && !(k === "n" && ST.halfErr === ST.miss.n) && !(k === "T0" && ST.unitErr === ST.miss.T0)) calc.push(t + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
+  [["n", "n (pseudo-périodes entre les curseurs)"], ["T", LAB.T], ["T0", LAB.T0]].forEach(([k, t]) => { if (ST.ans[k] == null) calc.push("À faire : " + t + "."); else if (ST.miss[k] && !(k === "n" && ST.halfErr === ST.miss.n) && !(k === "T0" && ST.unitErr === ST.miss.T0)) calc.push(t + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
   if (!ST.ans.d) calc.push("Conclusion à choisir dans le tableau."); else if (ST.miss.d) calc.push(ST.miss.d + " conclusion(s) refusée(s).");
   if (!ST.ans.inR) more.push("Effet de R : fais deux décharges avec des R différentes (par exemple 0 Ω et 1 kΩ) et compare l'amortissement.");
   if (!ST.ans.inLC) more.push("Effet de L et de C : change la bobine ou le condensateur et compare les pseudo-périodes (T₀ = 2π√(LC)).");
@@ -1330,9 +1326,9 @@ function evaluate() { /*fini*/
   const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const b = rd ? bobOf(rd.bob) : bobIn(), c = rd ? capOf(rd.cap) : capIn();
   o.innerHTML = `<div class="card" style="max-width:900px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · oscillations libres d'un circuit RLC série</p><h1>${ok ? "Manipulations correctes : T ≈ T₀ = 2π√(LC)" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>L</th><th>C</th><th>R</th><th>Δt</th><th>n</th><th>T mesurée</th><th>T₀ = 2π√(LC) (valeurs écrites)</th><th>T réelle du montage</th><th>Écart relatif</th></tr>
-  <tr><td>${b ? b.t : "—"}</td><td>${c ? c.t : "—"}</td><td>${fR(rd ? rd.R : ST.Rv)}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.n != null ? fHalf(ST.ans.n) : "—"}</td><td>${ST.ans.T != null ? fmt(ST.ans.T, 2) + " ms ✓" : "—"}</td><td>${ST.ans.T0 != null ? fmt(ST.ans.T0, 2) + " ms ✓" : "à calculer"}</td><td>${rd && rd.Ttrue ? fmt(rd.Ttrue, 2) + " ms" : "—"}</td><td>${ST.ans.ec != null ? fmt(ST.ans.ec, 2) + " % ✓" : "—"}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">Les valeurs réelles de L et de C s'écartent un peu des valeurs écrites (tolérance ± 5 %) et l'amortissement allonge très peu T : T et T₀ diffèrent de quelques pour cent même quand tout est juste.</p>
+  <table class="mt"><tr><th>L</th><th>C</th><th>R</th><th>Δt</th><th>n</th><th>T mesurée</th><th>T₀ = 2π√(LC)</th></tr>
+  <tr><td>${b ? b.t : "—"}</td><td>${c ? c.t : "—"}</td><td>${fR(rd ? rd.R : ST.Rv)}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.n != null ? fHalf(ST.ans.n) : "—"}</td><td>${ST.ans.T != null ? fmt(ST.ans.T, 2) + " ms ✓" : "—"}</td><td>${ST.ans.T0 != null ? fmt(ST.ans.T0, 2) + " ms ✓" : "à calculer"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">T et T₀ sont très proches : T ≈ T₀ pour un faible amortissement.</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> comptage, calculs et conclusion justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a faussé la mesure :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur sur la mesure : condensateur chargé avant la décharge, voie Y1 à ses bornes, sensibilités adaptées (plusieurs oscillations entières à l'écran), Δt mesuré sur plusieurs pseudo-périodes.</p>"}
@@ -1347,18 +1343,13 @@ async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true;
 async function demoSel(k, v) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const s = $(`#tbl select[data-s="${k}"]`); if (!s) return; s.focus(); await demoWait(0.5); s.value = String(v); s.dispatchEvent(new Event("change")); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const DEMO = [
-  { k: "Générateur", t: "On allume le générateur de tension continue : E = 6 V servira à charger le condensateur.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); }, wait: 1 },
-  { k: "Bobine", t: "On lit la plaque de la bobine (L = 100 mH, r ≈ 10 Ω) et on la pose sur son support, en série avec R.", why: "bob", cam: "bobs", run: () => placeBob("B1"), wait: 1 },
-  { k: "Condensateur", t: "On lit le boîtier du condensateur non polarisé 2,2 µF et on le place entre A et B.", why: "cap", cam: "caps", run: () => placeCap("C22"), wait: 1 },
-  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B.", why: "probe", cam: "board", run: () => probeTo("C"), wait: 1 },
-  { k: "Réglages de l'écran", t: "u_C ira de + 6 V à − 6 V : 2 V/div. T₀ = 2π√(LC) ≈ 3 ms : 2 ms/div montre six oscillations.", why: "tdiv", cam: "osc", run: async () => { setV(2); await demoWait(0.8); setT(2); }, wait: 1.2 },
-  { k: "Charge", t: "K en position 1 : le condensateur se charge, u_C monte jusqu'à E = 6 V.", why: "charge", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
-  { k: "Décharge", t: "K en position 2 : le condensateur se décharge dans la bobine et R. u_C oscille en changeant de signe, son amplitude diminue.", why: "decharge", cam: "scr", run: async () => { doK(2); await untilD(() => acqDone("decharge")); }, wait: 1.5 },
-  { k: "Curseurs", t: "Curseur A au premier maximum (t = 0), curseur B déplacé de sommet en sommet jusqu'au 4ᵉ maximum suivant : Δt couvre 4 pseudo-périodes.", why: "curs", cam: "scr", run: async () => { for (let i = 0; i < 8; i++) { curStep(1); await demoWait(0.35); } noteDt(); }, wait: 1.5 },
-  { k: "T = Δt ÷ n", t: "Entre A et B on compte n = 4 pseudo-périodes (8 sommets) : T = Δt ÷ 4.", why: "Tcalc", cam: "scr", run: async () => { await demoSel("n", 4); await demoType("T", want.T()); }, wait: 0.8 },
-  { k: "T₀ = 2π√(LC)", t: "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms (L en henry, C en farad).", why: "T0calc", cam: "scr", run: () => demoType("T0", want.T0()), wait: 0.8 },
-  { k: "Comparer", t: "Écart relatif entre T et T₀ : quelques pour cent. Conclusion : T est voisine de T₀.", why: "ecart", cam: "scr", run: async () => { await demoType("ec", want.ec()); await demoSel("d", ST.ans.ec < 10 ? "oui" : "non"); }, wait: 1.5 },
-  { k: "Effet de R", t: "On affiche R = 1 kΩ sur la boîte de résistances, puis on recharge le condensateur (K en position 1).", why: "inR", cam: "rbox", run: async () => { setR(1000); await untilD(() => !isBusy()); doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
+  { k: "Montage", t: "E = 6 V pour charger le condensateur ; on place la bobine L = 100 mH et le condensateur C = 2,2 µF.", why: "circuit", cam: "wide", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); await demoWait(0.6); placeBob("B1"); await untilD(() => !isBusy()); await demoWait(0.4); placeCap("C22"); }, wait: 1 },
+  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du condensateur : l'écran montre u_C(t).", why: "probe", cam: "board", run: () => probeTo("C"), wait: 1 },
+  { k: "Charge", t: "K en position 1 : le condensateur se charge, u_C monte jusqu'à E = 6 V.", why: "charge", cam: "scr", run: async () => { setV(2); setT(2); look("scr"); doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
+  { k: "Décharge", t: "K en position 2 : u_C oscille en changeant de signe, son amplitude diminue (régime pseudo-périodique).", why: "decharge", cam: "scr", run: async () => { doK(2); await untilD(() => acqDone("decharge")); }, wait: 1.5 },
+  { k: "Pseudo-période T", t: "Entre le 1ᵉʳ et le 5ᵉ maximum : n = 4 pseudo-périodes, donc T = Δt ÷ 4.", why: "curs", cam: "scr", run: async () => { for (let i = 0; i < 8; i++) { curStep(1); await demoWait(0.35); } noteDt(); await demoWait(0.6); await demoSel("n", 4); await demoType("T", want.T()); }, wait: 1.5 },
+  { k: "T₀ = 2π√(LC)", t: "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 ms : T est voisine de T₀.", why: "T0calc", cam: "scr", run: async () => { await demoType("T0", want.T0()); await demoSel("d", ST.ans.T != null && ST.ans.T0 != null && Math.abs(ST.ans.T - ST.ans.T0) <= 0.1 * ST.ans.T0 ? "oui" : "non"); }, wait: 1.5 },
+  { k: "Effet de R", t: "On affiche R = 1 kΩ, puis on recharge le condensateur (K en position 1).", why: "inR", cam: "rbox", run: async () => { setR(1000); await untilD(() => !isBusy()); doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
   { k: "Régime apériodique", t: "K en position 2 : avec R = 1 kΩ, u_C revient vers zéro sans osciller. L'amortissement augmente avec R.", why: "Rbig", cam: "scr", run: async () => { doK(2); await untilD(() => acqDone("decharge")); await demoWait(1); await demoSel("reg", "aper"); await demoSel("inR", "aug"); }, wait: 1 },
   { k: "Bilan", t: "Pseudo-période T ≈ T₀ = 2π√(LC) ; plus R est grande, plus les oscillations s'amortissent, jusqu'au régime apériodique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
@@ -1381,7 +1372,7 @@ async function runDemo() {
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     if (!/demoType|demoSel/.test(String(s.run))) $("#exao").hidden = true; // le tableau ne cache plus l'écran de l'oscilloscope pendant les gestes ; il revient pour les calculs
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1426,7 +1417,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "physique-rlc", "page": "physique-rlc.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-rlc_00", "etape": 0, "texte": "مرحبا، اليوم غادي نشارجيو le condensateur، ومن بعد نخليوه يتفرغ ف la bobine، ونقيسو la pseudo-période.", "sens": "Bonjour, aujourd'hui on charge un condensateur, on le décharge dans une bobine et on mesure la pseudo-période.", "mp3": "audio/physique-rlc/physique-rlc_00.mp3"}, {"id": "physique-rlc_01", "etape": 1, "texte": "كنشعلو le générateur de tension continue، و la tension E égale six volts، باش نشارجيو le condensateur.", "sens": "On allume le générateur : E = 6 V servira à charger le condensateur.", "mp3": "audio/physique-rlc/physique-rlc_01.mp3"}, {"id": "physique-rlc_02", "etape": 2, "texte": "كنقراو la plaque ديال la bobine، L égale cent millihenrys، و r environ dix ohms.", "sens": "On lit la plaque de la bobine : L = 100 mH et r ≈ 10 Ω.", "mp3": "audio/physique-rlc/physique-rlc_02.mp3"}, {"id": "physique-rlc_03", "etape": 2, "texte": "وكنحطوها فالبلاصة ديالها فوق la plaque، en série مع la résistance R.", "sens": "On la pose sur son support, en série avec R.", "mp3": "audio/physique-rlc/physique-rlc_03.mp3"}, {"id": "physique-rlc_04", "etape": 3, "texte": "كنقراو l'étiquette ديال le condensateur، C égale deux virgule deux microfarads، وكنحطوه بين A و B.", "sens": "On lit l'étiquette : C = 2,2 µF, on le place entre A et B.", "mp3": "audio/physique-rlc/physique-rlc_04.mp3"}, {"id": "physique-rlc_05", "etape": 4, "texte": "كنربطو la voie Y un مع les bornes ديال le condensateur، la pince rouge ف A، و la pince noire ف B.", "sens": "On branche la voie Y1 aux bornes du condensateur : rouge en A, noire en B.", "mp3": "audio/physique-rlc/physique-rlc_05.mp3"}, {"id": "physique-rlc_06", "etape": 5, "texte": "u C غادي تتبدل de plus six volts à moins six volts، إذن la sensibilité deux volts par division.", "sens": "u_C ira de +6 V à −6 V, donc 2 V/div.", "mp3": "audio/physique-rlc/physique-rlc_06.mp3"}, {"id": "physique-rlc_07", "etape": 5, "texte": "و T zéro environ trois millisecondes، إذن la base de temps deux millisecondes par division.", "sens": "T₀ est proche de 3 ms, donc base de temps 2 ms/div.", "mp3": "audio/physique-rlc/physique-rlc_07.mp3"}, {"id": "physique-rlc_08", "etape": 6, "texte": "كنديرو K ف la position un، و le condensateur كيتشارجا، و u C كطلع وكتوصل ل E.", "sens": "K en position 1 : le condensateur se charge, u_C monte jusqu'à 6 V.", "mp3": "audio/physique-rlc/physique-rlc_08.mp3"}, {"id": "physique-rlc_09", "etape": 7, "texte": "دابا K ف la position deux، و le condensateur كيتفرغ ف la bobine و la résistance.", "sens": "Maintenant K en position 2 : le condensateur se décharge dans la bobine et la résistance.", "mp3": "audio/physique-rlc/physique-rlc_09.mp3"}, {"id": "physique-rlc_10", "etape": 7, "texte": "شوف u C كتولي موجبة وسالبة، و l'amplitude كتنقص شوية بشوية، هادي oscillations libres amorties.", "sens": "Regarde u_C devenir positive puis négative, l'amplitude diminue : oscillations libres amorties.", "mp3": "audio/physique-rlc/physique-rlc_10.mp3"}, {"id": "physique-rlc_11", "etape": 8, "texte": "le curseur A فالقمة الأولى، و le curseur B كنزيدوه من قمة لقمة، حتى le quatrième maximum.", "sens": "Le curseur A au premier sommet, le curseur B avancé de sommet en sommet jusqu'au 4e maximum.", "mp3": "audio/physique-rlc/physique-rlc_11.mp3"}, {"id": "physique-rlc_12", "etape": 8, "texte": "هكا delta t couvre quatre pseudo-périodes، وكنكتبوها فالتابلو.", "sens": "Ainsi Δt couvre 4 pseudo-périodes, on la note dans le tableau.", "mp3": "audio/physique-rlc/physique-rlc_12.mp3"}, {"id": "physique-rlc_13", "etape": 9, "texte": "entre A et B، quatre pseudo-périodes، c'est-à-dire huit sommets، إذن T égale delta t sur quatre.", "sens": "Entre A et B il y a 4 pseudo-périodes (8 sommets), donc T = Δt/4.", "mp3": "audio/physique-rlc/physique-rlc_13.mp3"}, {"id": "physique-rlc_14", "etape": 10, "texte": "T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad.", "sens": "T₀ = 2π√(LC), L en henry et C en farad.", "mp3": "audio/physique-rlc/physique-rlc_14.mp3"}, {"id": "physique-rlc_15", "etape": 10, "texte": "deux pi racine de zéro virgule un fois deux virgule deux fois dix puissance moins six، donc deux virgule quatre-vingt-quinze millisecondes.", "sens": "2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 ms.", "mp3": "audio/physique-rlc/physique-rlc_15.mp3"}, {"id": "physique-rlc_16", "etape": 11, "texte": "كنحسبو l'écart relatif بين T و T zéro، وكنلقاوه صغير، إذن T قريبة بزاف من T zéro.", "sens": "On calcule l'écart relatif entre T et T₀ : il est petit, T est voisine de T₀.", "mp3": "audio/physique-rlc/physique-rlc_16.mp3"}, {"id": "physique-rlc_17", "etape": 12, "texte": "دابا كنديرو R égale mille ohms فالبواط ديال les résistances، وكنعاودو نشارجيو، K ف la position un.", "sens": "On affiche R = 1000 Ω sur la boîte de résistances et on recharge, K en position 1.", "mp3": "audio/physique-rlc/physique-rlc_17.mp3"}, {"id": "physique-rlc_18", "etape": 13, "texte": "K ف la position deux، و u C كترجع ل la masse بلا ما تتذبذب، هادا le régime apériodique.", "sens": "K en position 2 : u_C revient à zéro sans osciller, c'est le régime apériodique.", "mp3": "audio/physique-rlc/physique-rlc_18.mp3"}, {"id": "physique-rlc_19", "etape": 13, "texte": "إذن ملي R كتكبر، l'amortissement كيكبر حتى كتختفي les oscillations.", "sens": "Donc quand R augmente, l'amortissement augmente jusqu'à ce que les oscillations disparaissent.", "mp3": "audio/physique-rlc/physique-rlc_19.mp3"}, {"id": "physique-rlc_20", "etape": 14, "texte": "الخلاصة: la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C.", "sens": "Bilan : la pseudo-période T est voisine de T₀ = 2π√(LC).", "mp3": "audio/physique-rlc/physique-rlc_20.mp3"}, {"id": "physique-rlc_21", "etape": 14, "texte": "وكلما كبرات la résistance، كيكبر l'amortissement، حتى نوصلو ل le régime apériodique.", "sens": "Plus la résistance est grande, plus l'amortissement augmente, jusqu'au régime apériodique.", "mp3": "audio/physique-rlc/physique-rlc_21.mp3"}]}; window.__FICHE = {"manip": "physique-rlc", "titre": "Oscillations libres d'un circuit RLC série", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Oscillations libres d'un circuit RLC série", "principe": "On charge un condensateur sous la tension E (K en position 1), puis on le décharge dans une bobine (L, r) en série avec un conducteur ohmique R (K en position 2). L'énergie passe du condensateur à la bobine et revient : u_C oscille en changeant de signe, avec une amplitude qui diminue (oscillations libres amorties). Pour un faible amortissement, la pseudo-période T est voisine de la période propre T₀ = 2π√(LC) ; si la résistance totale est grande, le régime est apériodique.", "principe_dit": "كنشارجيو le condensateur، ومن بعد كنخليوه يتفرغ ف la bobine و la résistance. u C كتولي موجبة وسالبة، و l'amplitude كتنقص، هادي oscillations libres amorties. la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C.", "competences": [{"id": "RLC1", "texte": "Décrire la décharge d'un condensateur chargé dans une bobine : oscillations électriques libres (u_C change de signe, échange entre condensateur et bobine)."}, {"id": "RLC2", "texte": "Reconnaître sur un oscillogramme les régimes périodique, pseudo-périodique et apériodique ; savoir que l'amortissement augmente avec la résistance totale et que T est voisine de T₀ pour un faible amortissement."}, {"id": "RLC4", "texte": "Connaître la période propre T₀ = 2π√(LC), L en henry et C en farad."}, {"id": "RLC5", "texte": "Exploiter un oscillogramme : lire T sur plusieurs périodes ; prévoir l'influence de L et de C sur T₀."}, {"id": "RLC8", "texte": "Savoir qu'un générateur d'entretien u_G = k·i, avec k = R + r, donne des oscillations sinusoïdales de période T₀ (option)."}], "utilite": "Les oscillations électriques sont à la base des horloges électroniques, des émetteurs et des récepteurs radio. Au national, lire T sur un oscillogramme puis calculer L ou C avec T₀ = 2π√(LC) tombe très souvent.", "utilite_dit": "les oscillations électriques كاينين ف les horloges و la radio. وفالامتحان الوطني، بزاف ديال المرات كيطلبو تقرا T من la courbe، ومن بعد تحسب L ولا C.", "essentiel": ["Décharge d'un condensateur chargé dans une bobine : oscillations libres, u_C change de signe.", "Régime pseudo-périodique (amplitude qui diminue) ou apériodique (pas d'oscillation) selon la résistance totale R + r.", "T₀ = 2π√(LC), en seconde avec L en henry et C en farad (1 mH = 10⁻³ H ; 1 µF = 10⁻⁶ F).", "Faible amortissement : T ≈ T₀ ; T augmente avec L et avec C, la tension de charge E n'a pas d'influence.", "Mesurer T entre deux maximums séparés de plusieurs pseudo-périodes : T = Δt ÷ n (un maximum et le minimum suivant : T/2).", "Entretien : u_G = k·i ; pour k = R + r, oscillations sinusoïdales de période T₀."], "essentiel_dit": "u C كتتذبذب وكتبدل la signe. ملي la résistance كبيرة، ما كاينش oscillation، هادا le régime apériodique. T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad. وكنقيسو T على plusieurs pseudo-périodes، ماشي على وحدة.", "evaluation": [{"q": "Le condensateur chargé se décharge dans la bobine et une faible résistance R. La tension u_C :", "choix": ["décroît vers zéro sans changer de signe", "oscille en changeant de signe avec une amplitude qui diminue", "reste constante"], "bonne": 1, "explication": "L'énergie s'échange entre le condensateur et la bobine : u_C oscille. La résistance totale dissipe l'énergie par effet Joule : l'amplitude diminue (régime pseudo-périodique)."}, {"q": "L = 100 mH et C = 2,2 µF. La période propre T₀ = 2π√(LC) vaut environ :", "choix": ["93 ms", "2,95 s", "2,95 ms"], "bonne": 2, "explication": "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s. En laissant L en mH et C en µF on trouve 93, une valeur fausse."}, {"q": "Entre le curseur A (premier maximum) et le curseur B on compte 8 sommets (maximums et minimums). Δt = 12 ms. La pseudo-période vaut :", "choix": ["3 ms", "1,5 ms", "12 ms"], "bonne": 0, "explication": "Deux sommets successifs sont séparés de T/2 : 8 sommets = 4 pseudo-périodes, T = 12 ÷ 4 = 3 ms."}, {"q": "On augmente fortement R (1 kΩ). Que voit-on sur l'écran ?", "choix": ["des oscillations de période plus grande", "u_C revient vers zéro sans osciller", "des oscillations d'amplitude constante"], "bonne": 1, "explication": "La résistance totale est grande : l'énergie est dissipée avant que le condensateur se recharge en sens inverse, c'est le régime apériodique."}, {"q": "Pourquoi mesurer Δt sur plusieurs pseudo-périodes ?", "choix": ["pour diviser l'erreur de lecture par le nombre de périodes", "parce que la première période est fausse", "pour que l'amplitude soit constante"], "bonne": 0, "explication": "L'erreur commise en repérant un sommet arrondi est la même quel que soit Δt : sur n pseudo-périodes, elle est divisée par n sur T."}], "faq": [{"q": "Pourquoi faut-il charger le condensateur avant de basculer K en position 2 ?", "mots": ["charger", "charge", "position 1", "pas d'oscillation", "نشارجي", "علاش", "plat"], "reponse": "Les oscillations viennent de l'énergie stockée dans le condensateur. Non chargé, il n'a rien à échanger avec la bobine : la trace reste sur la masse. K en position 1 jusqu'à u_C = E, puis K en position 2.", "reponse_dit": "les oscillations كيجيو من l'énergie اللي فيها le condensateur. يلا ما شارجيتيهش، ما كاين والو، و la trace كتبقى ف la masse. K ف la position un، ومن بعد K ف la position deux.", "actions": [{"type": "etape", "k": "Charge"}, {"type": "objet", "nom": "K"}]}, {"q": "Comment mesurer la pseudo-période T avec les curseurs ?", "mots": ["mesurer", "curseur", "pseudo-période", "T", "Δt", "نقيس", "كيفاش"], "reponse": "Le curseur A est sur le premier maximum (t = 0). Avance le curseur B de sommet en sommet jusqu'à un maximum situé plusieurs pseudo-périodes plus loin, note Δt, compte n pseudo-périodes et calcule T = Δt ÷ n.", "reponse_dit": "le curseur A فالقمة الأولى. زيد le curseur B من قمة لقمة، حتى واحد le maximum بعيد بزاف. كتب delta t، حسب n، و T égale delta t sur n.", "actions": [{"type": "etape", "k": "Curseurs"}, {"type": "objet", "nom": "scr"}]}, {"q": "Combien de pseudo-périodes entre un maximum et le minimum suivant ?", "mots": ["minimum", "maximum", "demi", "T/2", "sommet", "شحال"], "reponse": "Une demi-pseudo-période seulement (T/2). Une pseudo-période sépare deux maximums consécutifs ; n = nombre de sommets ÷ 2.", "reponse_dit": "c'est une demi-pseudo-période، c'est-à-dire T sur deux. la pseudo-période كتكون entre deux maximums اللي تابعين بعضياتهم.", "actions": [{"type": "etape", "k": "T = Δt ÷ n"}]}, {"q": "Comment calculer T₀ sans me tromper d'unité ?", "mots": ["T0", "T₀", "unité", "mH", "µF", "henry", "farad", "الوحدة", "نحسب"], "reponse": "L en henry et C en farad : 100 mH = 0,1 H ; 2,2 µF = 2,2 × 10⁻⁶ F. T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms.", "reponse_dit": "L ب henry، و C ب farad. cent millihenrys égale zéro virgule un henry. إذن T zéro égale deux virgule quatre-vingt-quinze millisecondes.", "actions": [{"type": "etape", "k": "T₀ = 2π√(LC)"}]}, {"q": "Pourquoi il n'y a plus d'oscillation quand R est grande ?", "mots": ["apériodique", "pas d'oscillation", "R grande", "amortissement", "résistance", "علاش", "ما كاينش"], "reponse": "La résistance totale R + r dissipe l'énergie par effet Joule avant que le condensateur se recharge en sens inverse : u_C revient vers zéro sans osciller, c'est le régime apériodique. Diminue R pour mesurer T.", "reponse_dit": "la résistance كتضيع l'énergie بزاف، و u C كترجع ل la masse بلا ما تتذبذب. هادا le régime apériodique. نقص R باش تقيس T.", "actions": [{"type": "etape", "k": "Régime apériodique"}, {"type": "objet", "nom": "rbox"}]}, {"q": "Quelle base de temps et quelle sensibilité choisir ?", "mots": ["base de temps", "sensibilité", "ms/div", "V/div", "réglage", "نختار"], "reponse": "u_C va de + E à − E et la masse est au milieu : E doit tenir dans 4 divisions (E = 6 V → 2 V/div). Estime T₀ : l'écran doit montrer plusieurs pseudo-périodes, chacune sur plus d'une division (T₀ ≈ 3 ms → 2 ms/div).", "reponse_dit": "u C كتمشي de plus E à moins E، إذن E خاصها تبان. ومن بعد حسب T zéro، وخاص la base de temps توريك plusieurs pseudo-périodes.", "actions": [{"type": "etape", "k": "Réglages de l'écran"}, {"type": "objet", "nom": "tdiv"}]}, {"q": "Pourquoi T n'est pas exactement égale à T₀ ?", "mots": ["écart", "différence", "pas égal", "tolérance", "الفرق"], "reponse": "Les valeurs réelles de L et de C s'écartent un peu des valeurs écrites, l'amortissement allonge très légèrement T, et la lecture a une précision limitée. Un écart relatif de quelques pour cent confirme T ≈ T₀.", "reponse_dit": "les valeurs ديال L و C ماشي بالضبط اللي مكتوبة. إذن كاين شي فرق صغير. يلا l'écart relatif صغير، T قريبة من T zéro.", "actions": [{"type": "etape", "k": "Comparer"}]}, {"q": "À quoi sert le générateur d'entretien ?", "mots": ["entretien", "u_G", "k", "sinusoïdal", "amplitude constante"], "reponse": "Il délivre u_G = k·i et compense l'énergie dissipée par effet Joule. Pour k = R + r, les oscillations sont sinusoïdales, d'amplitude constante, de période T₀.", "reponse_dit": "كيعطي u G égale k fois i. ملي k égale R plus r، les oscillations كيبقاو بنفس l'amplitude، و la période هي T zéro.", "actions": [{"type": "objet", "nom": "ent"}]}]};</script>
+<script>window.__VOIX = {"manip": "physique-rlc", "page": "physique-rlc.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-rlc_00", "etape": 0, "texte": "مرحبا، اليوم غادي نشحنو le condensateur، ومن بعد نخليوه يتفرغ ف la bobine، ونقيسو la pseudo-période.", "sens": "Bonjour, aujourd'hui on charge un condensateur, on le décharge dans une bobine et on mesure la pseudo-période.", "mp3": "audio/physique-rlc/physique-rlc_00.mp3"}, {"id": "physique-rlc_01", "etape": 1, "texte": "كنشعلو le générateur de tension continue، و la tension E égale six volts، باش نشحنو le condensateur.", "sens": "On allume le générateur : E = 6 V servira à charger le condensateur.", "mp3": "audio/physique-rlc/physique-rlc_01.mp3"}, {"id": "physique-rlc_02", "etape": 1, "texte": "كنقراو la plaque ديال la bobine، L égale cent millihenrys، و r environ dix ohms.", "sens": "On lit la plaque de la bobine : L = 100 mH et r ≈ 10 Ω.", "mp3": "audio/physique-rlc/physique-rlc_02.mp3"}, {"id": "physique-rlc_04", "etape": 1, "texte": "كنقراو l'étiquette ديال le condensateur، C égale deux virgule deux microfarads، وكنحطوه بين A و B.", "sens": "On lit l'étiquette : C = 2,2 µF, on le place entre A et B.", "mp3": "audio/physique-rlc/physique-rlc_04.mp3"}, {"id": "physique-rlc_05", "etape": 2, "texte": "كنربطو la voie Y un مع les bornes ديال le condensateur، la pince rouge ف A، و la pince noire ف B.", "sens": "On branche la voie Y1 aux bornes du condensateur : rouge en A, noire en B.", "mp3": "audio/physique-rlc/physique-rlc_05.mp3"}, {"id": "physique-rlc_08", "etape": 3, "texte": "كنديرو K ف la position un، و le condensateur كيتشحن، و u C كتطلع وكتوصل ل E.", "sens": "K en position 1 : le condensateur se charge, u_C monte jusqu'à 6 V.", "mp3": "audio/physique-rlc/physique-rlc_08.mp3"}, {"id": "physique-rlc_09", "etape": 4, "texte": "دابا K ف la position deux، و le condensateur كيتفرغ ف la bobine.", "sens": "Maintenant K en position 2 : le condensateur se décharge dans la bobine.", "mp3": "audio/physique-rlc/physique-rlc_09.mp3"}, {"id": "physique-rlc_10", "etape": 4, "texte": "شوف u C كتولي positive و négative، و l'amplitude كتنقص شوية بشوية، هادو des oscillations libres amorties.", "sens": "Regarde u_C devenir positive puis négative, l'amplitude diminue : oscillations libres amorties.", "mp3": "audio/physique-rlc/physique-rlc_10.mp3"}, {"id": "physique-rlc_11", "etape": 5, "texte": "le curseur A ف le premier maximum، و le curseur B كنزيدوه من sommet ل sommet، حتى le quatrième maximum.", "sens": "Le curseur A au premier sommet, le curseur B avancé de sommet en sommet jusqu'au 4e maximum.", "mp3": "audio/physique-rlc/physique-rlc_11.mp3"}, {"id": "physique-rlc_13", "etape": 5, "texte": "entre A et B، quatre pseudo-périodes، c'est-à-dire huit sommets، إذن T égale delta t sur quatre.", "sens": "Entre A et B il y a 4 pseudo-périodes (8 sommets), donc T = Δt/4.", "mp3": "audio/physique-rlc/physique-rlc_13.mp3"}, {"id": "physique-rlc_14", "etape": 6, "texte": "T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad.", "sens": "T₀ = 2π√(LC), L en henry et C en farad.", "mp3": "audio/physique-rlc/physique-rlc_14.mp3"}, {"id": "physique-rlc_15", "etape": 6, "texte": "deux pi racine de zéro virgule un fois deux virgule deux fois dix puissance moins six، donc deux virgule quatre-vingt-quinze millisecondes.", "sens": "2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 ms.", "mp3": "audio/physique-rlc/physique-rlc_15.mp3"}, {"id": "physique-rlc_16y", "etape": 6, "texte": "T قريبة بزاف من T zéro، إذن la pseudo-période T environ T zéro.", "sens": "T est très proche de T₀ : la pseudo-période T ≈ T₀.", "mp3": "audio/physique-rlc/physique-rlc_16y.mp3"}, {"id": "physique-rlc_17", "etape": 7, "texte": "دابا كنديرو R égale mille ohms ف la boîte de résistances، وكنعاودو نشحنو، K ف la position un.", "sens": "On affiche R = 1000 Ω sur la boîte de résistances et on recharge, K en position 1.", "mp3": "audio/physique-rlc/physique-rlc_17.mp3"}, {"id": "physique-rlc_18", "etape": 8, "texte": "K ف la position deux، و u C كترجع ل zéro بلا oscillations، هادا le régime apériodique.", "sens": "K en position 2 : u_C revient à zéro sans osciller, c'est le régime apériodique.", "mp3": "audio/physique-rlc/physique-rlc_18.mp3"}, {"id": "physique-rlc_19", "etape": 8, "texte": "إذن ملي R كتكبر، l'amortissement كيكبر حتى كتختفي les oscillations.", "sens": "Donc quand R augmente, l'amortissement augmente jusqu'à ce que les oscillations disparaissent.", "mp3": "audio/physique-rlc/physique-rlc_19.mp3"}, {"id": "physique-rlc_20", "etape": 9, "texte": "الخلاصة: la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C.", "sens": "Bilan : la pseudo-période T est voisine de T₀ = 2π√(LC).", "mp3": "audio/physique-rlc/physique-rlc_20.mp3"}, {"id": "physique-rlc_21", "etape": 9, "texte": "وكلما كبرات la résistance، كيكبر l'amortissement، حتى نوصلو ل le régime apériodique.", "sens": "Plus la résistance est grande, plus l'amortissement augmente, jusqu'au régime apériodique.", "mp3": "audio/physique-rlc/physique-rlc_21.mp3"}, {"id": "physique-rlc_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نشحنو le condensateur، ومن بعد نفرغوه ف la bobine، ونشوفو les oscillations libres ديال u C. غادي نقيسو la pseudo-période T، ونقارنوها مع T zéro، ونشوفو شنو كيدير R. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On charge un condensateur puis on le décharge dans une bobine : on observe les oscillations libres de u_C, on mesure la pseudo-période T, on la compare à T₀ = 2π√(LC), puis on voit l'effet d'une grande résistance.", "mp3": "audio/physique-rlc/physique-rlc_presentation.mp3"}, {"id": "physique-rlc_principe", "role": "principe", "texte": "كنشحنو le condensateur، ومن بعد كنخليوه يتفرغ ف la bobine. u C كتولي positive و négative، و l'amplitude كتنقص، هادو des oscillations libres amorties. la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C. وملي R كتكبر بزاف، كنوصلو ل le régime apériodique.", "sens": "On charge un condensateur (C = 2,2 µF) sous E = 6 V (K en position 1), puis on le décharge dans une bobine (L = 100 mH) en série avec R (K en position 2). u_C oscille en changeant de signe, avec une amplitude qui diminue : régime pseudo-périodique. On mesure Δt sur 4 pseudo-périodes : T = Δt ÷ 4 est voisine de T₀ = 2π√(LC) ≈ 2,95 ms. Avec R = 1 kΩ, plus d'oscillation : régime apériodique.", "mp3": "audio/physique-rlc/physique-rlc_principe.mp3"}, {"id": "physique-rlc_utilite", "role": "utilite", "texte": "les oscillations électriques كاينين ف les horloges و la radio. وفالامتحان الوطني، بزاف ديال المرات كيطلبو تقرا T من la courbe، ومن بعد تحسب L ولا C.", "sens": "Les oscillations électriques sont à la base des horloges électroniques, des émetteurs et des récepteurs radio. Au national, lire T sur un oscillogramme puis calculer L ou C avec T₀ = 2π√(LC) tombe très souvent.", "mp3": "audio/physique-rlc/physique-rlc_utilite.mp3"}, {"id": "physique-rlc_essentiel", "role": "essentiel", "texte": "u C كتبدل le signe، هادو des oscillations. ملي la résistance كبيرة، ما كاينينش des oscillations، هادا le régime apériodique. T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad. وكنقيسو T على plusieurs pseudo-périodes، ماشي على وحدة.", "sens": "Décharge d'un condensateur chargé dans une bobine : oscillations libres, u_C change de signe. Régimes selon la résistance totale R + r : pseudo-périodique (amplitude qui diminue) ou apériodique (pas d'oscillation) ; périodique si R + r = 0. T₀ = 2π√(LC), L en henry et C en farad ; faible amortissement : T ≈ T₀. Lecture : T = Δt ÷ n sur plusieurs pseudo-périodes (un maximum et le minimum suivant : T/2). Entretien : u_G = k·i ; pour k = R + r, oscillations sinusoïdales de période T₀.", "mp3": "audio/physique-rlc/physique-rlc_essentiel.mp3"}, {"id": "physique-rlc_q1e", "role": "eval_enonce", "q": 0, "texte": "le condensateur مشحون، وكيتفرغ ف la bobine و واحد la résistance صغيرة. كيفاش كتكون la tension u C ؟", "sens": "Le condensateur chargé se décharge dans la bobine et une faible résistance R. La tension u_C :", "mp3": "audio/physique-rlc/physique-rlc_q1e.mp3"}, {"id": "physique-rlc_q1x", "role": "eval_explication", "q": 0, "texte": "l'énergie كتدوز بين le condensateur و la bobine، إذن u C كتبدل le signe. و la résistance كتضيع l'énergie par effet Joule، إذن l'amplitude كتنقص.", "sens": "L'énergie s'échange entre le condensateur et la bobine : u_C oscille. La résistance totale dissipe l'énergie par effet Joule : l'amplitude diminue (régime pseudo-périodique).", "mp3": "audio/physique-rlc/physique-rlc_q1x.mp3"}, {"id": "physique-rlc_q2e", "role": "eval_enonce", "q": 1, "texte": "L égale cent millihenrys، و C égale deux virgule deux microfarads. شحال كتساوي la période propre T zéro ؟", "sens": "L = 100 mH et C = 2,2 µF. La période propre T₀ = 2π√(LC) vaut environ :", "mp3": "audio/physique-rlc/physique-rlc_q2e.mp3"}, {"id": "physique-rlc_q2x", "role": "eval_explication", "q": 1, "texte": "T zéro égale deux pi racine de zéro virgule un fois deux virgule deux fois dix puissance moins six، يعني deux virgule quatre-vingt-quinze millisecondes. L ب henry و C ب farad.", "sens": "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s. En laissant L en mH et C en µF on trouve 93, une valeur fausse.", "mp3": "audio/physique-rlc/physique-rlc_q2x.mp3"}, {"id": "physique-rlc_q3e", "role": "eval_enonce", "q": 2, "texte": "بين le curseur A و le curseur B كاينين huit sommets، و delta t égale douze millisecondes. شحال كتساوي la pseudo-période ؟", "sens": "Entre le curseur A (premier maximum) et le curseur B on compte 8 sommets (maximums et minimums). Δt = 12 ms. La pseudo-période vaut :", "mp3": "audio/physique-rlc/physique-rlc_q3e.mp3"}, {"id": "physique-rlc_q3x", "role": "eval_explication", "q": 2, "texte": "بين deux sommets كاين T sur deux. إذن huit sommets هوما quatre pseudo-périodes، و T égale douze sur quatre، يعني trois millisecondes.", "sens": "Deux sommets successifs sont séparés de T/2 : 8 sommets = 4 pseudo-périodes, T = 12 ÷ 4 = 3 ms.", "mp3": "audio/physique-rlc/physique-rlc_q3x.mp3"}, {"id": "physique-rlc_q4e", "role": "eval_enonce", "q": 3, "texte": "كنكبرو R بزاف، R égale mille ohms. شنو كنشوفو ف l'écran ؟", "sens": "On augmente fortement R (1 kΩ). Que voit-on sur l'écran ?", "mp3": "audio/physique-rlc/physique-rlc_q4e.mp3"}, {"id": "physique-rlc_q4x", "role": "eval_explication", "q": 3, "texte": "la résistance totale كبيرة، و l'énergie كتضيع قبل ما يتشحن le condensateur ف l'autre sens. u C كترجع ل zéro بلا oscillations، هادا le régime apériodique.", "sens": "La résistance totale est grande : l'énergie est dissipée avant que le condensateur se recharge en sens inverse, c'est le régime apériodique.", "mp3": "audio/physique-rlc/physique-rlc_q4x.mp3"}, {"id": "physique-rlc_q5e", "role": "eval_enonce", "q": 4, "texte": "نفس le condensateur، و كنبدلو la bobine ب L égale quatre cents millihenrys. شنو كيوقع ل la période propre T zéro ؟", "sens": "On garde C = 2,2 µF et on remplace la bobine L = 100 mH par la bobine L = 400 mH. La période propre T₀ :", "mp3": "audio/physique-rlc/physique-rlc_q5e.mp3"}, {"id": "physique-rlc_q5x", "role": "eval_explication", "q": 4, "texte": "T zéro égale deux pi racine de L fois C. L تضربات ف quatre، إذن T zéro كتتضرب ف deux، يعني environ cinq virgule neuf millisecondes.", "sens": "T₀ = 2π√(LC) : L multipliée par 4 → T₀ multipliée par √4 = 2, soit T₀ ≈ 2 × 2,95 ≈ 5,9 ms.", "mp3": "audio/physique-rlc/physique-rlc_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "physique-rlc", "titre": "Oscillations libres d'un circuit RLC série", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Oscillations libres d'un circuit RLC série", "presentation": "On charge un condensateur puis on le décharge dans une bobine : on observe les oscillations libres de u_C, on mesure la pseudo-période T, on la compare à T₀ = 2π√(LC), puis on voit l'effet d'une grande résistance.", "presentation_dit": "مرحبا! ف هاد la manip غادي نشحنو le condensateur، ومن بعد نفرغوه ف la bobine، ونشوفو les oscillations libres ديال u C. غادي نقيسو la pseudo-période T، ونقارنوها مع T zéro، ونشوفو شنو كيدير R. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "On charge un condensateur (C = 2,2 µF) sous E = 6 V (K en position 1), puis on le décharge dans une bobine (L = 100 mH) en série avec R (K en position 2). u_C oscille en changeant de signe, avec une amplitude qui diminue : régime pseudo-périodique. On mesure Δt sur 4 pseudo-périodes : T = Δt ÷ 4 est voisine de T₀ = 2π√(LC) ≈ 2,95 ms. Avec R = 1 kΩ, plus d'oscillation : régime apériodique.", "principe_dit": "كنشحنو le condensateur، ومن بعد كنخليوه يتفرغ ف la bobine. u C كتولي positive و négative، و l'amplitude كتنقص، هادو des oscillations libres amorties. la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C. وملي R كتكبر بزاف، كنوصلو ل le régime apériodique.", "competences": [{"id": "C1", "texte": "Décrire la décharge d'un condensateur dans une bobine : u_C change de signe, l'énergie s'échange entre condensateur et bobine."}, {"id": "C2", "texte": "Reconnaître les régimes périodique, pseudo-périodique et apériodique ; rôle de la résistance totale R + r."}, {"id": "C5", "texte": "Lire T sur un oscillogramme (sur plusieurs pseudo-périodes), utiliser T ≈ T₀ = 2π√(LC) ; influence de L et de C."}, {"id": "C8", "texte": "Expliquer l'entretien des oscillations par u_G = k·i, avec k = R + r (option de la manip)."}], "utilite": "Les oscillations électriques sont à la base des horloges électroniques, des émetteurs et des récepteurs radio. Au national, lire T sur un oscillogramme puis calculer L ou C avec T₀ = 2π√(LC) tombe très souvent.", "utilite_dit": "les oscillations électriques كاينين ف les horloges و la radio. وفالامتحان الوطني، بزاف ديال المرات كيطلبو تقرا T من la courbe، ومن بعد تحسب L ولا C.", "essentiel": ["Décharge d'un condensateur chargé dans une bobine : oscillations libres, u_C change de signe.", "Régimes selon la résistance totale R + r : pseudo-périodique (amplitude qui diminue) ou apériodique (pas d'oscillation) ; périodique si R + r = 0.", "T₀ = 2π√(LC), L en henry et C en farad ; faible amortissement : T ≈ T₀.", "Lecture : T = Δt ÷ n sur plusieurs pseudo-périodes (un maximum et le minimum suivant : T/2).", "Entretien : u_G = k·i ; pour k = R + r, oscillations sinusoïdales de période T₀."], "essentiel_dit": "u C كتبدل le signe، هادو des oscillations. ملي la résistance كبيرة، ما كاينينش des oscillations، هادا le régime apériodique. T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad. وكنقيسو T على plusieurs pseudo-périodes، ماشي على وحدة.", "evaluation": [{"q": "Le condensateur chargé se décharge dans la bobine et une faible résistance R. La tension u_C :", "choix": ["décroît vers zéro sans changer de signe", "oscille en changeant de signe avec une amplitude qui diminue", "reste constante"], "bonne": 1, "explication": "L'énergie s'échange entre le condensateur et la bobine : u_C oscille. La résistance totale dissipe l'énergie par effet Joule : l'amplitude diminue (régime pseudo-périodique).", "enonce_dit": "le condensateur مشحون، وكيتفرغ ف la bobine و واحد la résistance صغيرة. كيفاش كتكون la tension u C ؟", "explication_dit": "l'énergie كتدوز بين le condensateur و la bobine، إذن u C كتبدل le signe. و la résistance كتضيع l'énergie par effet Joule، إذن l'amplitude كتنقص."}, {"q": "L = 100 mH et C = 2,2 µF. La période propre T₀ = 2π√(LC) vaut environ :", "choix": ["93 ms", "2,95 s", "2,95 ms"], "bonne": 2, "explication": "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s. En laissant L en mH et C en µF on trouve 93, une valeur fausse.", "enonce_dit": "L égale cent millihenrys، و C égale deux virgule deux microfarads. شحال كتساوي la période propre T zéro ؟", "explication_dit": "T zéro égale deux pi racine de zéro virgule un fois deux virgule deux fois dix puissance moins six، يعني deux virgule quatre-vingt-quinze millisecondes. L ب henry و C ب farad."}, {"q": "Entre le curseur A (premier maximum) et le curseur B on compte 8 sommets (maximums et minimums). Δt = 12 ms. La pseudo-période vaut :", "choix": ["3 ms", "1,5 ms", "12 ms"], "bonne": 0, "explication": "Deux sommets successifs sont séparés de T/2 : 8 sommets = 4 pseudo-périodes, T = 12 ÷ 4 = 3 ms.", "enonce_dit": "بين le curseur A و le curseur B كاينين huit sommets، و delta t égale douze millisecondes. شحال كتساوي la pseudo-période ؟", "explication_dit": "بين deux sommets كاين T sur deux. إذن huit sommets هوما quatre pseudo-périodes، و T égale douze sur quatre، يعني trois millisecondes."}, {"q": "On augmente fortement R (1 kΩ). Que voit-on sur l'écran ?", "choix": ["des oscillations de période plus grande", "u_C revient vers zéro sans osciller", "des oscillations d'amplitude constante"], "bonne": 1, "explication": "La résistance totale est grande : l'énergie est dissipée avant que le condensateur se recharge en sens inverse, c'est le régime apériodique.", "enonce_dit": "كنكبرو R بزاف، R égale mille ohms. شنو كنشوفو ف l'écran ؟", "explication_dit": "la résistance totale كبيرة، و l'énergie كتضيع قبل ما يتشحن le condensateur ف l'autre sens. u C كترجع ل zéro بلا oscillations، هادا le régime apériodique."}, {"q": "On garde C = 2,2 µF et on remplace la bobine L = 100 mH par la bobine L = 400 mH. La période propre T₀ :", "choix": ["double : T₀ ≈ 5,9 ms", "est multipliée par 4 : T₀ ≈ 11,8 ms", "ne change pas : T₀ = 2,95 ms"], "bonne": 0, "explication": "T₀ = 2π√(LC) : L multipliée par 4 → T₀ multipliée par √4 = 2, soit T₀ ≈ 2 × 2,95 ≈ 5,9 ms.", "enonce_dit": "نفس le condensateur، و كنبدلو la bobine ب L égale quatre cents millihenrys. شنو كيوقع ل la période propre T zéro ؟", "explication_dit": "T zéro égale deux pi racine de L fois C. L تضربات ف quatre، إذن T zéro كتتضرب ف deux، يعني environ cinq virgule neuf millisecondes."}], "faq": [{"q": "Pourquoi faut-il charger le condensateur avant de basculer K en position 2 ?", "mots": ["charger", "charge", "position 1", "pas d'oscillation", "نشارجي", "علاش", "plat"], "reponse": "Les oscillations viennent de l'énergie stockée dans le condensateur. Non chargé, il n'a rien à échanger avec la bobine : la trace reste sur la masse. K en position 1 jusqu'à u_C = E, puis K en position 2.", "reponse_dit": "les oscillations كيجيو من l'énergie اللي فيها le condensateur. يلا ما شحنتيهش، ما كاين والو، و la trace كتبقى ف la masse. K ف la position un، ومن بعد K ف la position deux.", "actions": [{"type": "etape", "k": "Charge"}, {"type": "objet", "nom": "K"}]}, {"q": "Comment mesurer la pseudo-période T avec les curseurs ?", "mots": ["mesurer", "curseur", "pseudo-période", "T", "Δt", "نقيس", "كيفاش"], "reponse": "Le curseur A est sur le premier maximum (t = 0). Avance le curseur B de sommet en sommet jusqu'à un maximum situé plusieurs pseudo-périodes plus loin, note Δt, compte n pseudo-périodes et calcule T = Δt ÷ n.", "reponse_dit": "le curseur A ف le premier maximum. زيد le curseur B من sommet ل sommet، حتى واحد le maximum بعيد. كتب delta t، حسب n، و T égale delta t sur n.", "actions": [{"type": "etape", "k": "Pseudo-période T"}, {"type": "objet", "nom": "scr"}]}, {"q": "Combien de pseudo-périodes entre un maximum et le minimum suivant ?", "mots": ["minimum", "maximum", "demi", "T/2", "sommet", "شحال"], "reponse": "Une demi-pseudo-période seulement (T/2). Une pseudo-période sépare deux maximums consécutifs ; n = nombre de sommets ÷ 2.", "reponse_dit": "c'est une demi-pseudo-période، c'est-à-dire T sur deux. la pseudo-période كتكون entre deux maximums اللي تابعين بعضياتهم.", "actions": [{"type": "etape", "k": "Pseudo-période T"}]}, {"q": "Comment calculer T₀ sans me tromper d'unité ?", "mots": ["T0", "T₀", "unité", "mH", "µF", "henry", "farad", "الوحدة", "نحسب"], "reponse": "L en henry et C en farad : 100 mH = 0,1 H ; 2,2 µF = 2,2 × 10⁻⁶ F. T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms.", "reponse_dit": "L ب henry، و C ب farad. cent millihenrys égale zéro virgule un henry. إذن T zéro égale deux virgule quatre-vingt-quinze millisecondes.", "actions": [{"type": "etape", "k": "T₀ = 2π√(LC)"}]}, {"q": "Pourquoi il n'y a plus d'oscillation quand R est grande ?", "mots": ["apériodique", "pas d'oscillation", "R grande", "amortissement", "résistance", "علاش", "ما كاينش"], "reponse": "La résistance totale R + r dissipe l'énergie par effet Joule avant que le condensateur se recharge en sens inverse : u_C revient vers zéro sans osciller, c'est le régime apériodique. Diminue R pour mesurer T.", "reponse_dit": "la résistance كتضيع l'énergie par effet Joule، و u C كترجع ل zéro بلا oscillations. هادا le régime apériodique. نقص R باش تقيس T.", "actions": [{"type": "etape", "k": "Régime apériodique"}, {"type": "objet", "nom": "rbox"}]}, {"q": "Quelle base de temps et quelle sensibilité choisir ?", "mots": ["base de temps", "sensibilité", "ms/div", "V/div", "réglage", "نختار"], "reponse": "u_C va de + E à − E : la courbe doit tenir dans l'écran (E = 6 V → 2 V/div). L'écran doit montrer plusieurs pseudo-périodes (T₀ ≈ 3 ms → 2 ms/div).", "reponse_dit": "u C كتمشي من plus E حتى moins E، إذن deux volts par division. و الشاشة خاصها تبين plusieurs pseudo-périodes، إذن deux millisecondes par division.", "actions": [{"type": "objet", "nom": "tdiv"}]}, {"q": "Pourquoi T n'est pas exactement égale à T₀ ?", "mots": ["écart", "différence", "pas égal", "tolérance", "الفرق"], "reponse": "T ≈ T₀ pour un faible amortissement (admis) : l'amortissement allonge très peu T, et les valeurs réelles de L et C s'écartent un peu des valeurs écrites. T très proche de T₀ confirme T ≈ T₀.", "reponse_dit": "T قريبة من T zéro ملي l'amortissement صغير. و les valeurs الحقيقية ديال L و C ماشي بالضبط اللي مكتوبين. يلا T قريبة بزاف من T zéro، هادشي كيأكد T environ T zéro.", "actions": [{"type": "etape", "k": "T₀ = 2π√(LC)"}]}, {"q": "À quoi sert le générateur d'entretien ?", "mots": ["entretien", "u_G", "k", "sinusoïdal", "amplitude constante"], "reponse": "Il délivre u_G = k·i et compense l'énergie dissipée par effet Joule. Pour k = R + r, les oscillations sont sinusoïdales, d'amplitude constante, de période T₀.", "reponse_dit": "كيعطي u G égale k fois i. ملي k égale R plus r، les oscillations كيبقاو بنفس l'amplitude، و la période هي T zéro.", "actions": [{"type": "objet", "nom": "ent"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1448,11 +1439,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1551,6 +1547,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1558,11 +1557,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1575,7 +1582,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1584,9 +1591,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1610,11 +1617,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1626,13 +1634,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1782,7 +1804,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1838,7 +1860,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1853,7 +1875,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1865,8 +1888,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1877,9 +1910,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1913,12 +1947,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1969,7 +2013,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1998,7 +2042,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2040,22 +2084,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

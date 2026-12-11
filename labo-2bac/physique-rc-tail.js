@@ -174,7 +174,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
     gen: { on: false, E: 6 }, Rv: 0, capIn: null, capRev: false, capU: {}, K: 0, probe: null, vi: 0, ti: 0, touchV: false, touchT: false,
     tc: 0, segs: [], acq: null, acqN: 0, curs: null, read: null, readD: null, chargeN: 0,
-    ans: { a: null, b: null, c: null, d: null }, miss: { a: 0, b: 0, c: 0, d: 0 }, unitErr: 0, tblShown: false, camNext: null,
+    ans: { a: null, b: null, d: null }, miss: { a: 0, b: 0, d: 0 }, unitErr: 0, tblShown: false, camNext: null,
     dR: 1 + (Math.random() - 0.5) * 0.02, dC: {} });
   CAPS.forEach((C) => { ST.dC[C.n] = 1 + (Math.random() - 0.5) * 0.16; ST.capU[C.n] = 1.5 + Math.random() * 2; });
   ST.segs.push({ ts: 0, us: 0, uf: 0, tau: 0, K: 0, Ea: 0 });
@@ -194,8 +194,8 @@ const WHY = {
   polar: `<p><b>Condensateur électrochimique branché à l'envers</b> : il se détériore et chauffe (danger : il peut gonfler et éclater). La courbe de charge est déformée et n'atteint pas E (modèle simplifié ici). On ouvre le circuit et on le retourne : borne − côté masse.</p>`,
   probe: `<p>La <b>voie Y1</b> se branche aux bornes du condensateur : pince rouge (signal) en A, pince noire (masse de l'oscilloscope) en B, le <b>point commun</b> relié à la borne − du générateur. L'écran montre alors u_C(t).</p>`,
   probeR: `<p>Voie Y1 aux bornes du conducteur ohmique : l'écran montre <b>u_R(t) = E·e^(−t/τ)</b>, qui <b>décroît</b> pendant la charge, et non u_C(t) ; de plus la masse de l'oscilloscope n'est plus au point commun du montage. Pour la charge, on visualise u_C : pinces en A et B.</p>`,
-  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : la masse est à 1 division du bas, il reste 7 divisions au-dessus. On choisit la plus petite sensibilité pour laquelle E tient dans l'écran : la courbe est grande et se lit bien. Trop petite : la trace sort de l'écran (écrêtée). Trop grande : E n'occupe qu'une ou deux divisions, lecture imprécise.</p>`,
-  tdiv: `<p><b>Base de temps</b> (ms/div) : on estime τ = R·C ; la charge est pratiquement finie après <b>≈ 5τ</b>. Ces 5τ doivent tenir dans les 9 divisions qui suivent le déclenchement, sans que τ fasse moins d'une demi-division. Base trop rapide : courbe incomplète, régime permanent invisible. Trop lente (τ plus petit qu'une demi-division) : la montée est tassée contre le bord, τ se lit mal.</p>`,
+  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : E doit tenir entière dans l'écran et être bien grande (E = 6 V → 1 V/div).</p>`,
+  tdiv: `<p><b>Base de temps</b> (ms/div) : la charge dure ≈ <b>5τ</b> ; ces 5τ doivent tenir dans l'écran (τ = R·C ≈ 4,7 ms → 5 ms/div).</p>`,
   discharge: `<p>Avant de charger, on <b>décharge</b> le condensateur : K en position 2, il se vide dans R jusqu'à u_C = 0 (la trace revient à la masse). Un condensateur sorti de sa boîte garde souvent une charge d'une utilisation précédente. Sinon la courbe ne part pas de zéro et la condition initiale u_C(0) = 0 est fausse.</p>`,
   noDis: `<p><b>Condensateur non déchargé au départ</b> : u_C(0) ≠ 0, la courbe ne part pas de la masse. Le niveau 0,63·E est atteint trop tôt : τ lu est trop petit. Il faut d'abord basculer K en position 2 et attendre que la trace revienne à zéro.</p>`,
   charge: `<p>K en position 1 : le condensateur se <b>charge</b> à travers R. L'oscilloscope numérique déclenche au basculement et mémorise la courbe (balayage ralenti ici pour la voir se tracer). u_C est <b>continue</b> : elle part de 0 et tend vers E (régime permanent : i = 0, u_C = E).</p><p class="eq">u_C(t) = E(1 − e^(−t/τ))</p>`,
@@ -204,8 +204,7 @@ const WHY = {
   half: `<p>Le niveau <b>E/2</b> n'est pas atteint à t = τ mais à t = τ·ln 2 ≈ 0,69·τ : τ lu est trop petit d'environ 30 %. C'est 0,63·E en charge (et 0,37·E en décharge).</p>`,
   tauCalc: `<p>On calcule la constante de temps avec les valeurs choisies, <b>R en ohm et C en farad</b> (4,7 µF = 4,7 × 10⁻⁶ F) : τ est alors en seconde, que l'on convertit en milliseconde (× 1000).</p><p class="eq">τ = R·C</p><p>Exemple : 1000 Ω × 4,7 × 10⁻⁶ F = 4,7 × 10⁻³ s = 4,70 ms.</p>`,
   unitC: `<p>Calcul refusé : la capacité doit être convertie en farad. 1 µF = 10⁻⁶ F ; sinon on trouve un résultat un million de fois trop grand.</p>`,
-  ecart: `<p>On compare τ lu sur l'écran à τ calculé par l'<b>écart relatif</b> :</p><p class="eq">écart (%) = |τ_lu − τ_calc| ÷ τ_calc × 100</p><p>Les composants ont une tolérance (± 20 % pour un condensateur électrochimique) : un écart de quelques pour cent est normal.</p>`,
-  conclusion: `<p>Si l'écart relatif est faible (moins de 10 %), la mesure confirme que la constante de temps du dipôle RC est <b>τ = R·C</b>. Plus R ou C est grand, plus la charge est lente.</p>`,
+  conclusion: `<p>τ lu sur l'écran est presque égal à τ calculé : la mesure confirme que la constante de temps du dipôle RC est <b>τ = R·C</b>. Plus R ou C est grand, plus la charge est lente.</p>`,
   dech: `<p><b>Option : la décharge</b>. K en position 2 : u_C(t) = E·e^(−t/τ) décroît de E vers 0 ; à t = τ elle vaut 0,37·E. On retrouve la même constante de temps.</p><p class="eq">u_C(t) = E·e^(−t/τ)</p>`,
   genOff: `<p>Générateur éteint : en position 1 le dipôle ne reçoit aucun échelon de tension, le condensateur ne se charge pas (ou se décharge à travers le générateur).</p>`,
   noCap: `<p>Aucun condensateur dans le support : il n'y a pas de dipôle RC, rien à charger.</p>`,
@@ -348,8 +347,8 @@ function suggestAll() {
   if (!cap) __step({ on: "C47", k: "Condensateur", t: "Place un condensateur dans le support de la plaque (par exemple 4,7 µF), borne − (bande blanche) du côté de la masse B.", why: "cap", cam: "caps" });
   else if (ST.capRev) __step({ on: ST.capIn, k: "Polarité", t: "Le condensateur électrochimique est à l'envers : K au milieu, puis retourne-le (borne − côté B).", why: "polar", cam: "board" });
   if (ST.probe !== "C") __step({ on: "probe", k: "Branchement", t: "Branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B, le point commun.", why: "probe", cam: "board" });
-  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : E doit tenir dans l'écran (7 divisions au-dessus de la masse) et occuper le plus de divisions possible.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
-  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : estime τ = R·C ; la charge (≈ 5τ) doit tenir dans les 9 divisions après le déclenchement.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
+  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : E doit tenir entière dans l'écran.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
+  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : la charge (≈ 5τ, avec τ = R·C) doit tenir dans l'écran.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
   if (!ST.read) {
     const A = ST.acq, charging = A && A.kind === "charge";
     if (charging && !A.done) __step({ on: "scr", k: "Charge", t: "La charge a commencé : regarde la courbe u_C(t) se tracer sur l'écran.", why: "charge", cam: "scr" });
@@ -365,8 +364,7 @@ function suggestAll() {
   }
   if (ST.read) {
     if (ST.ans.b == null) __step({ on: "rbox", k: "τ = R·C", t: "Dans le tableau, calcule τ = R·C en millisecondes (R en ohm, C en farad).", why: "tauCalc", cam: "scr" });
-    else if (ST.ans.c == null) __step({ on: "scr", k: "Écart relatif", t: "Calcule l'écart relatif entre τ lu et τ calculé, en %.", why: "ecart", cam: "scr" });
-    else if (ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Choisis ta conclusion dans le tableau : la mesure confirme-t-elle τ = R·C ?", why: "conclusion", cam: "scr" });
+    else if (ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Compare τ lu et τ = R·C, puis choisis ta conclusion dans le tableau.", why: "conclusion", cam: "scr" });
   }
   { __step({ on: "osc", k: "Bilan", t: "Clique sur Évaluer pour le bilan. Option : bascule K en position 2 pour observer la décharge.", why: "bilan", cam: "wide" }); }
 }
@@ -394,8 +392,8 @@ function gpos(obj, local = [0, 0, 0]) { const v = obj.localToWorld(V3(local)); r
 
 /* ------------------------------------------------------------ actions : générateur, résistance, condensateur, sonde, interrupteur */
 function circuitChanged(what) { // R, C ou E changés : la mesure et les calculs qui en dépendent ne valent plus
-  if (what !== "E") { if (ST.read || ST.ans.b != null) log("info", "Montage modifié (" + what + ") : la lecture de τ et les calculs sont à refaire.", "circuit"); ST.read = null; ST.readD = null; ST.curs = null; ST.ans.b = ST.ans.c = ST.ans.d = null; }
-  else { ST.ans.a = null; if (ST.read) { ST.read = null; ST.curs = null; ST.ans.c = ST.ans.d = null; } }
+  if (what !== "E") { if (ST.read || ST.ans.b != null) log("info", "Montage modifié (" + what + ") : la lecture de τ et les calculs sont à refaire.", "circuit"); ST.read = null; ST.readD = null; ST.curs = null; ST.ans.b = ST.ans.d = null; }
+  else { ST.ans.a = null; if (ST.read) { ST.read = null; ST.curs = null; ST.ans.d = null; } }
   renderTable();
 }
 function doGen(on) {
@@ -449,7 +447,7 @@ function doK(pos) {
     ST.acq = { id: ++ST.acqN, kind: pos === 1 ? "charge" : "decharge", t0: ST.tc, win: 9 * TDIV[ST.ti], probe: ST.probe, Ea: E, u0, vi: ST.vi, ti: ST.ti, cap: ST.capIn, rev: ST.capRev, R: ST.Rv, tau: tauR(), done: false };
     ST.curs = null; look("scr");
     if (pos === 1) {
-      ST.read = null; ST.ans.c = ST.ans.d = null; renderTable();
+      ST.read = null; ST.ans.d = null; renderTable();
       if (!ST.gen.on) log("bad", "K en position 1 mais le générateur est éteint : pas d'échelon de tension.", "genOff");
       if (!ST.capIn) log("bad", "K en position 1 sans condensateur dans le support.", "noCap");
       if (ST.capIn && !ST.Rv) log("bad", "R = 0 Ω : charge quasi instantanée sous un courant très intense.", "R0");
@@ -486,7 +484,7 @@ function doCursor(m) {
     sat: ((NDY - GND) * VDIV[A.vi] < Math.max(E, Math.abs(A.u0)) * 0.999), small: E < 2 * VDIV[A.vi] };
   const lab = { c063: "curseur au niveau 0,63·E = " + fmt(y, 2) + " V", c05: "curseur au niveau E/2 = " + fmt(y, 2) + " V", c037: "curseur au niveau 0,37·E = " + fmt(y, 2) + " V", tan: "tangente à l'origine coupant u = " + fmt(E, 0) + " V" }[m];
   if (A.kind === "decharge") { ST.readD = R; log("info", "Décharge : " + lab + " → t = " + fmt(ms, 2) + " ms.", "dech"); }
-  else { ST.read = R; ST.ans.c = ST.ans.d = null; log("info", "Lecture : " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : "read063"); }
+  else { ST.read = R; ST.ans.d = null; log("info", "Lecture : " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : "read063"); }
   showTable(); renderTable();
 }
 
@@ -709,27 +707,26 @@ function openPanel() {
 const want = {
   a: () => (ST.gen.on ? r2(0.63 * ST.gen.E) : null),
   b: () => (ST.Rv && ST.capIn ? r2(ST.Rv * capOf(ST.capIn).c * 1000) : null),
-  c: () => (ST.read && ST.ans.b != null ? r2((Math.abs(ST.read.v - ST.ans.b) / ST.ans.b) * 100) : null),
 };
-const LAB = { a: "u_C(τ) = 0,63 × E", b: "τ = R·C", c: "écart relatif" };
+const LAB = { a: "u_C(τ) = 0,63 × E", b: "τ = R·C" };
 function checkAns(k, txt) {
   const w = want[k](), v = numIn(txt);
-  if (w == null) { toast(k === "a" ? "Allume d'abord le générateur (E)." : k === "b" ? "Choisis d'abord R et le condensateur." : "Il faut τ lu sur l'écran et τ calculé.", "bad"); return false; }
+  if (w == null) { toast(k === "a" ? "Allume d'abord le générateur (E)." : "Choisis d'abord R et le condensateur.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 3,78.", "bad"); return false; }
   if (Math.abs(v - w) <= 0.011) {
-    ST.ans[k] = w; if (k === "b") { ST.ans.c = ST.ans.d = null; } if (k === "c") ST.ans.d = null;
-    log("good", LAB[k] + " = " + fmt(w, 2) + (k === "a" ? " V" : k === "b" ? " ms" : " %") + ". Bravo !", k === "a" ? "read063" : k === "b" ? "tauCalc" : "ecart"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2), "good"); renderTable(); return true;
+    ST.ans[k] = w; if (k === "b") ST.ans.d = null;
+    log("good", LAB[k] + " = " + fmt(w, 2) + (k === "a" ? " V" : " ms") + ". Bravo !", k === "a" ? "read063" : "tauCalc"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2), "good"); renderTable(); return true;
   }
   if (k === "b") { const C = capOf(ST.capIn), rc = ST.Rv * C.c, cu = ST.Rv * C.c * 1e6;
     if (Math.abs(v - cu) <= cu * 0.01 + 0.011 || Math.abs(v - cu * 1000) <= cu * 10) { ST.unitErr++; ST.miss.b++; log("warn", "τ = R·C refusé : " + String(txt).trim() + " (C laissée en µF).", "unitC"); toast("Refusé : convertis C en farad (" + C.t + " = " + C.t.replace(" µF", "") + " × 10⁻⁶ F).", "bad"); return false; }
     if (Math.abs(v - rc) <= rc * 0.01) { ST.miss.b++; toast("Refusé : c'est la valeur en seconde ; le tableau demande des millisecondes (× 1000).", "bad"); return false; } }
-  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "a" ? "read063" : k === "b" ? "tauCalc" : "ecart"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "a" ? "read063" : "tauCalc"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
 }
 function checkD(v) {
-  if (ST.ans.c == null) { toast("Calcule d'abord l'écart relatif.", "bad"); renderTable(); return; }
-  const w = ST.ans.c < 10 ? "oui" : "non";
-  if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "la mesure confirme τ = R·C (écart de " + fmt(ST.ans.c, 2) + " %)." : "la mesure ne confirme pas τ = R·C : écart trop grand, cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
-  else { ST.miss.d++; log("warn", "Conclusion refusée : compare l'écart relatif à 10 %.", "conclusion"); toast("Refusé : regarde ton écart relatif (moins de 10 % ?).", "bad"); }
+  if (!ST.read || ST.ans.b == null) { toast("Il faut d'abord τ lu sur l'écran et τ = R·C calculé.", "bad"); renderTable(); return; }
+  const w = Math.abs(ST.read.v - ST.ans.b) <= 0.1 * ST.ans.b ? "oui" : "non";
+  if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "τ lu ≈ R·C, la mesure confirme τ = R·C." : "τ lu est très différent de R·C : cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
+  else { ST.miss.d++; log("warn", "Conclusion refusée : compare τ lu et τ = R·C.", "conclusion"); toast("Refusé : compare τ lu et τ = R·C.", "bad"); }
   renderTable();
 }
 function renderTable() {
@@ -739,13 +736,12 @@ function renderTable() {
   const auto = (v, s) => `<td class="au">${v}${s ? "<small>" + s + "</small>" : ""}</td>`;
   const inp = (k, ph, unit) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)} ${unit}<small>✓ Bravo !</small></td>` : want[k]() == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button> ${unit}</td>`;
   const meth = rd ? { c063: "curseur à 0,63·E", c05: "curseur à E/2", tan: "tangente à l'origine" }[rd.m] : "";
-  const d = ST.ans.d ? `<b style="color:var(--good)">${ST.ans.d === "oui" ? "oui, τ mesuré ≈ R·C" : "non, écart trop grand"} ✓</b>` : `<select data-d="1"${ST.ans.c == null ? " disabled" : ""}><option value="">choisis…</option><option value="oui">oui, τ mesuré ≈ R·C (écart &lt; 10 %)</option><option value="non">non, écart trop grand</option></select>`;
-  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>R</th><th>C</th><th>Réglages de l'écran</th><th class="c">τ lu sur l'écran</th></tr>
-  <tr>${auto(ST.gen.on ? fmt(ST.gen.E, 1) : "—", ST.gen.on ? "" : "générateur éteint")}${auto(ST.Rv ? fR(ST.Rv) : "—")}${auto(C ? C.t : "—", ST.capRev ? "à l'envers !" : "")}${auto(fVd(VDIV[ST.vi]), fTd(TDIV[ST.ti]))}${rd ? auto(fmt(rd.v, 2) + " ms", meth) : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
+  const d = ST.ans.d ? `<b style="color:var(--good)">${ST.ans.d === "oui" ? "oui, τ lu ≈ R·C" : "non, τ lu très différent de R·C"} ✓</b>` : `<select data-d="1"${!rd || ST.ans.b == null ? " disabled" : ""}><option value="">choisis…</option><option value="oui">oui, τ lu ≈ R·C</option><option value="non">non, τ lu très différent de R·C</option></select>`;
+  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>R</th><th>C</th><th class="c">τ lu sur l'écran</th></tr>
+  <tr>${auto(ST.gen.on ? fmt(ST.gen.E, 1) : "—", ST.gen.on ? "" : "générateur éteint")}${auto(ST.Rv ? fR(ST.Rv) : "—")}${auto(C ? C.t : "—", ST.capRev ? "à l'envers !" : "")}${rd ? auto(fmt(rd.v, 2) + " ms", meth) : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
   <table class="mt st"><tr><th>Calcul</th><th class="c">Ton résultat</th></tr>
   <tr><td><b>u_C(τ) = 0,63 × E</b></td>${inp("a", "0,63 × E", "V")}</tr>
   <tr><td><b>τ = R·C</b><small>R en Ω, C en F, résultat en ms</small></td>${inp("b", "R × C", "ms")}</tr>
-  <tr><td><b>Écart relatif</b><small>|τ lu − τ calculé| ÷ τ calculé × 100</small></td>${inp("c", "écart", "%")}</tr>
   ${ST.readD ? `<tr><td>Option décharge : τ lu à 0,37·E</td>${auto(fmt(ST.readD.v, 2) + " ms")}</tr>` : ""}</table>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Conclusion : la mesure confirme-t-elle τ = R·C ? ${d}</p>`;
   const sd = box.querySelector("select[data-d]"); if (sd) sd.onchange = () => sd.value && checkD(sd.value);
@@ -774,18 +770,18 @@ function evaluate() { /*fini*/
     if (rd.tau > 0 && rd.tau < 0.5 * TDIV[rd.ti]) pts.push("Base de temps trop lente (" + fTd(TDIV[rd.ti]) + ") : τ occupe moins d'une demi-division, la lecture est imprécise.");
     if (rd.sat) pts.push("Sensibilité verticale trop petite (" + fVd(VDIV[rd.vi]) + ") : la trace sort de l'écran, E n'est pas visible (courbe écrêtée).");
     if (rd.small) pts.push("Sensibilité verticale trop grande (" + fVd(VDIV[rd.vi]) + ") : E n'occupe que " + fmt(rd.Ea / VDIV[rd.vi], 1) + " division(s), lecture imprécise.");
-    if (tr > 0 && Math.abs(rd.v - tr) / tr > 0.06 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) s'écarte de la valeur réelle du montage (" + fmt(tr, 2) + " ms).");
+    if (tn > 0 && Math.abs(rd.v - tn) / tn > 0.1 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) est loin de τ = R·C (" + fmt(tn, 2) + " ms) : relis la courbe au niveau 0,63·E.");
     ST.bil = { tr, tn, td };
   } else { pts.push("τ n'a pas été lu sur l'écran (curseur à 0,63·E ou tangente à l'origine)."); if (A && A.kind === "charge" && Math.abs(A.u0) > 0.05 * Math.max(A.Ea, 1)) pts.push("Le condensateur n'avait pas été déchargé avant la charge (u_C = " + fmt(A.u0, 2) + " V au départ)."); }
   if (ST.unitErr) pts.push("τ = R·C calculé avec C en µF sans conversion (" + ST.unitErr + " fois) : 1 µF = 10⁻⁶ F.");
-  ["a", "b", "c"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
+  ["a", "b"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
   if (!ST.ans.d) calc.push("Conclusion à choisir dans le tableau."); else if (ST.miss.d) calc.push(ST.miss.d + " conclusion(s) refusée(s).");
   const ok = !pts.length, o = $("#overlay"), B = ST.bil || {}; o.hidden = false;
   const C = capIn();
   o.innerHTML = `<div class="card" style="max-width:880px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · charge d'un condensateur (dipôle RC)</p><h1>${ok ? "Manipulations correctes : τ = R·C vérifiée" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>E</th><th>R</th><th>C</th><th>τ lu sur l'écran</th><th>τ = R·C (valeurs écrites)</th><th>τ réel du montage</th><th>Écart relatif</th></tr>
-  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${rd && capOf(rd.cap) ? capOf(rd.cap).t : C ? C.t : "—"}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.b != null ? fmt(ST.ans.b, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td><td>${B.tr ? fmt(B.tr, 2) + " ms" : "—"}</td><td>${ST.ans.c != null ? fmt(ST.ans.c, 2) + " % ✓" : "—"}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">La valeur réelle de C s'écarte de la valeur écrite (tolérance des condensateurs électrochimiques) : τ lu et R·C diffèrent de quelques pour cent même quand tout est juste.</p>
+  <table class="mt"><tr><th>E</th><th>R</th><th>C</th><th>τ lu sur l'écran</th><th>τ = R·C</th></tr>
+  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${rd && capOf(rd.cap) ? capOf(rd.cap).t : C ? C.t : "—"}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.b != null ? fmt(ST.ans.b, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">τ lu et R·C sont très proches : la petite différence vient de la valeur réelle de C, un peu différente de la valeur écrite.</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> calculs et conclusion justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a faussé la mesure :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : condensateur déchargé avant la charge, bien orienté, voie Y1 à ses bornes avec la masse au point commun, sensibilités adaptées (courbe entière et grande), lecture à 0,63·E ou par la tangente.</p>"}
@@ -797,17 +793,12 @@ function evaluate() { /*fini*/
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const DEMO = [
-  { k: "Générateur", t: "On allume le générateur de tension continue et on règle E = 6 V.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); }, wait: 1 },
-  { k: "Conducteur ohmique", t: "On affiche R = 1 kΩ sur la boîte de résistances.", why: "rbox", cam: "rbox", run: () => setR(1000), wait: 1 },
-  { k: "Condensateur", t: "On lit l'étiquette du condensateur 4,7 µF puis on le place dans le support, borne − (bande blanche) du côté de la masse B.", why: "cap", cam: "caps", run: () => placeCap("C47"), wait: 1 },
-  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B, le point commun.", why: "probe", cam: "board", run: () => probeTo("C"), wait: 1 },
-  { k: "Réglages de l'écran", t: "τ = R·C ≈ 4,7 ms, la charge dure ≈ 5τ ≈ 24 ms : base de temps 5 ms/div. E = 6 V : sensibilité 1 V/div.", why: "tdiv", cam: "osc", run: async () => { setV(1); await demoWait(0.8); setT(3); }, wait: 1.2 },
-  { k: "Décharge d'abord", t: "Le condensateur a gardé une charge : on bascule K en position 2 et on attend que la trace revienne à zéro.", why: "discharge", cam: "scr", run: async () => { doK(2); await untilD(() => ST.acq && ST.acq.kind === "decharge" && ST.acq.done && Math.abs(uNow()) < 0.01 * ST.gen.E); }, wait: 1 },
-  { k: "Charge", t: "K en position 1 : la courbe u_C(t) se trace, elle part de 0 et tend vers E = 6 V.", why: "charge", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("charge")); }, wait: 1.5 },
-  { k: "Niveau 0,63·E", t: "Dans le tableau : u_C(τ) = 0,63 × 6 = 3,78 V.", why: "read063", cam: "scr", run: () => demoType("a", want.a()), wait: 0.8 },
-  { k: "Lire τ", t: "On place le curseur au niveau 0,63·E : le curseur vertical à l'intersection donne τ.", why: "read063", cam: "scr", run: () => doCursor("c063"), wait: 2 },
-  { k: "τ = R·C", t: "On calcule τ = R·C = 1000 × 4,7 × 10⁻⁶ = 4,7 × 10⁻³ s = 4,70 ms.", why: "tauCalc", cam: "scr", run: () => demoType("b", want.b()), wait: 0.8 },
-  { k: "Comparer", t: "Écart relatif entre τ lu et τ calculé, puis conclusion : la mesure confirme τ = R·C.", why: "ecart", cam: "scr", run: async () => { await demoType("c", want.c()); renderTable(); await demoWait(0.5); checkD(ST.ans.c < 10 ? "oui" : "non"); }, wait: 1.5 },
+  { k: "Montage", t: "On règle E = 6 V sur le générateur et R = 1 kΩ sur la boîte de résistances.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); await demoWait(0.8); setR(1000); }, wait: 1 },
+  { k: "Condensateur", t: "On place le condensateur C = 4,7 µF (bande blanche côté masse B) et on branche la voie Y1 à ses bornes.", why: "cap", cam: "board", run: async () => { placeCap("C47"); await untilD(() => !isBusy()); await demoWait(0.5); probeTo("C"); }, wait: 1 },
+  { k: "Décharge d'abord", t: "K en position 2 : on décharge le condensateur, u_C revient à 0.", why: "discharge", cam: "scr", run: async () => { setV(1); setT(3); look("scr"); doK(2); await untilD(() => ST.acq && ST.acq.kind === "decharge" && ST.acq.done && Math.abs(uNow()) < 0.01 * ST.gen.E); }, wait: 1 },
+  { k: "Charge", t: "K en position 1 : u_C part de 0 et tend vers E = 6 V.", why: "charge", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("charge")); }, wait: 1.5 },
+  { k: "Lire τ", t: "u_C(τ) = 0,63 × 6 = 3,78 V : le curseur à ce niveau donne τ.", why: "read063", cam: "scr", run: async () => { await demoType("a", want.a()); $("#exao").hidden = true; await demoWait(0.4); doCursor("c063"); }, wait: 2 },
+  { k: "τ = R·C", t: "τ = R·C = 1000 × 4,7 × 10⁻⁶ = 4,7 ms : τ lu ≈ R·C.", why: "tauCalc", cam: "scr", run: async () => { await demoType("b", want.b()); await demoWait(0.5); checkD(ST.read && Math.abs(ST.read.v - ST.ans.b) <= 0.1 * ST.ans.b ? "oui" : "non"); }, wait: 1.5 },
   { k: "Bilan", t: "À t = τ, u_C = 0,63·E ; après ≈ 5τ le condensateur est chargé : τ = R·C.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });

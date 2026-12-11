@@ -15,6 +15,7 @@
 <script src="allume.js"></script>
 <script src="exposants.js"></script>
 <script src="blocs.js"></script>
+<script src="paillasse.js"></script>
 <script>
 /*
  * constante.html : vues trois_c | produits | definition | inverse | c_tau | autre_acide
@@ -153,7 +154,7 @@ function Moteur(o) {
         play_until: { moment: listeMoments, time_s: 'ou un instant en s' } } };
     pont = protocole({ id: o.id, commandes, config, texte: o.texte,
       etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle',
-        ce_qui_se_voit: o.voir(M) + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
+        ce_qui_se_voit: o.voir(M) + (window.Paillasse ? window.Paillasse.voir(M, 'constante') : '') + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
         parameters: o.params(M), moments: Object.fromEntries(Object.entries(TL.M).map(([k, v]) => [k, +v.toFixed(2)])) }),
       progression: () => (S.fait ? 1 : 0),
       executer: (cmd, p) => ({ start, reset: start, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
@@ -835,7 +836,7 @@ Object.assign(BLOCS, {
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 function dessiner(c, M) {
-  MO = M; M.scene.cadre(83);
+  MO = M; M.scene.cadre(83); window.Paillasse && window.Paillasse.dessiner(c, M, 'constante');   // la scène réelle, à gauche des écritures
   const v = M.S.vue;
   c.texte(TITRE_TABLEAU[v], 14, 26, { couleur: 'cyan', taille: 20, max: v === 'trois_c' ? 440 : 730 });
   ({ trois_c: vueTroisC, produits: vueProduits, definition: vueDefinition, inverse: vueInverse, c_tau: vueCTau, autre_acide: vueAutre })[v](c, M);
@@ -920,6 +921,7 @@ const params = M => {
   if (v === 'autre_acide') { const E = etatAutre(M); Object.assign(p, { C_mol_L: 1.0e-2, pH: 2.90, H3O_eq_mol_L: 1.26e-3, Qr_eq: 1.81e-4, K: 1.8e-4, pH_affiche: E.ph == null ? null : +E.ph.toFixed(2) }); }
   return p;
 };
+window.Paillasse && window.Paillasse.installer('constante', BLOCS);
 const MOT = Moteur({
   id: 'ee_constante', titre: 'La constante d’équilibre K : trois concentrations, en partant des produits, définition, réaction inverse, K = C·τ²/(1 − τ), un autre acide', vues: VUES, titres: TITRES,
   etapes: v => ETAPES[v], motifs: MOTIFS, dessiner, voir, params,

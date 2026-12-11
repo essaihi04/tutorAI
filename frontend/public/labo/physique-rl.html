@@ -632,7 +632,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
     gen: { on: false, E: 6 }, Rv: 0, core: false, diode: false, K: 0, probe: null, vi: 0, ti: 0, touchV: false, touchT: false, rMeas: null, ohmOn: false, ohmLive: 0,
     tc: 0, segs: [], acq: null, acqN: 0, curs: null, read: null, readD: null, readX: null, etabN: 0, ruptN: 0, sparkN: 0, sparkT: 0, hist: [],
-    ans: { a: null, b: null, c: null, d: null, e: null, fL: null, fR: null }, miss: { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0 }, unitErr: 0, rForgot: 0, tblShown: false, camNext: null,
+    ans: { a: null, c: null, e: null, fL: null, fR: null }, miss: { a: 0, c: 0, e: 0, f: 0 }, unitErr: 0, rForgot: 0, tblShown: false, camNext: null,
     rReal: 8.6 + Math.random() * 3.2, dL: { false: 1 + (Math.random() - 0.5) * 0.1, true: 1 + (Math.random() - 0.5) * 0.1 } });
   ST.segs.push({ ts: 0, i0: 0, iF: 0, tau: 0, R: 0, r: ST.rReal, L: Lreal(), K: 0, Ea: 0, spark: false });
   if (!X.gen) return;
@@ -657,8 +657,8 @@ const WHY = {
   noDiode: `<p><b>Ouverture de K sans diode</b> : la bobine s'oppose à l'arrêt brusque du courant ; une <b>surtension</b> apparaît à ses bornes et une <b>étincelle</b> jaillit entre les contacts de K (danger : contacts abîmés, appareils exposés à une tension très grande). Sur l'écran, u_R tombe presque verticalement à zéro : on ne peut pas étudier la rupture. On place la diode avant d'ouvrir K.</p>`,
   probe: `<p>La <b>voie Y1</b> se branche aux bornes du <b>conducteur ohmique R</b> : pince rouge en A, pince noire (masse de l'oscilloscope) en B, le point commun relié à la borne − du générateur. L'écran montre u_R(t) = R·i(t) : <b>la même forme que i(t)</b>.</p>`,
   probeL: `<p>Voie Y1 aux bornes de la <b>bobine</b> : l'écran montre u_b(t), qui <b>décroît</b> de E vers r·I₀ pendant l'établissement, et non l'image de i ; de plus la masse de l'oscilloscope n'est plus au point commun B. Pour voir i, on visualise u_R : pinces en A et B.</p>`,
-  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : la masse est à 1 division du bas, il reste 7 divisions au-dessus. Le palier de u_R vaut R·I₀ = R·E/(R + r) : on choisit la plus petite sensibilité pour laquelle il tient dans l'écran. Trop petite : la trace sort de l'écran (écrêtée), le palier lu est faux. Trop grande : la courbe est tassée en bas, lecture imprécise.</p>`,
-  tdiv: `<p><b>Base de temps</b> (ms/div) : on estime τ = L/(R + r) ; l'établissement est pratiquement fini après <b>≈ 5τ</b>. Ces 5τ doivent tenir dans les 9 divisions qui suivent le déclenchement, sans que τ fasse moins d'une demi-division. Base trop rapide : le palier n'est pas atteint, on le lit trop bas et τ est faux. Trop lente : la montée est tassée contre le bord.</p>`,
+  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : le palier de u_R (R·I₀, un peu moins que E) doit tenir entier dans l'écran et être bien grand.</p>`,
+  tdiv: `<p><b>Base de temps</b> (ms/div) : l'établissement dure ≈ <b>5τ</b> ; ces 5τ doivent tenir dans l'écran (le palier doit être atteint).</p>`,
   etab: `<p>K fermé : <b>établissement du courant</b>. i ne peut pas sauter : il part de 0 et tend vers I₀ (régime permanent). L'oscilloscope déclenche à la fermeture de K et mémorise u_R(t) (balayage ralenti ici pour voir la courbe se tracer).</p><p class="eq">i(t) = I₀(1 − e^(−t/τ))</p>`,
   i0: `<p>En régime permanent, di/dt = 0 : u_b = r·I₀ et u_R = R·I₀. L'additivité des tensions donne R·I₀ + r·I₀ = E. <b>L n'apparaît pas</b> dans I₀ : la bobine retarde le courant, elle ne change pas sa valeur finale.</p><p class="eq">I₀ = E/(R + r)</p><p>Exemple : 6 V ÷ (100 + 10,0) Ω = 0,0545 A = 54,55 mA.</p>`,
   read063: `<p>À t = τ : i(τ) = I₀(1 − e^(−1)) ≈ <b>0,63·I₀</b>, donc u_R(τ) ≈ 0,63·R·I₀ (63 % du palier). On place le curseur horizontal à ce niveau, puis le curseur vertical à l'intersection avec la courbe : l'écart de temps depuis le déclenchement est τ.</p><p class="eq">u_R(τ) = 0,63·R·I₀</p>`,
@@ -667,8 +667,7 @@ const WHY = {
   tauCalc: `<p>On calcule la constante de temps avec <b>L en henry</b> (40 mH = 40 × 10⁻³ H = 0,04 H) et <b>R + r en ohm</b> : τ est alors en seconde, que l'on convertit en milliseconde (× 1000).</p><p class="eq">τ = L/(R + r)</p><p>Exemple : 0,04 H ÷ 110 Ω = 3,64 × 10⁻⁴ s = 0,36 ms.</p>`,
   unitL: `<p>Calcul refusé : l'inductance doit être convertie en henry. 1 mH = 10⁻³ H ; avec L laissée en mH puis le résultat « converti » en ms, on trouve une valeur mille fois trop grande.</p>`,
   rForgot: `<p><b>r oubliée</b> : le courant traverse R <b>et</b> le fil de la bobine. La résistance totale est R + r : I₀ = E/(R + r) et τ = L/(R + r). Avec R seule, I₀ et τ sont trop grands (et le palier de u_R n'est pas E).</p>`,
-  ecart: `<p>On compare τ lu sur l'écran à τ calculé par l'<b>écart relatif</b> :</p><p class="eq">écart (%) = |τ_lu − τ_calc| ÷ τ_calc × 100</p><p>La valeur marquée de L a une tolérance (± 5 % ici) : un écart de quelques pour cent est normal.</p>`,
-  conclusion: `<p>Si l'écart relatif est faible (moins de 10 %), la mesure confirme que la constante de temps du dipôle RL est <b>τ = L/(R + r)</b>.</p>`,
+  conclusion: `<p>τ lu sur l'écran est presque égal à τ calculé : la mesure confirme que la constante de temps du dipôle RL est <b>τ = L/(R + r)</b>, avec R + r la résistance totale du circuit.</p>`,
   infl: `<p><b>Influence de L et de R</b> (τ = L/(R + r)) : plus L est grande (noyau de fer), plus l'établissement est lent ; le palier ne change pas car I₀ = E/(R + r) ne dépend pas de L. Plus R est grande, plus τ est petit (établissement plus rapide).</p>`,
   rupt: `<p><b>Rupture du courant</b> (K ouvert, diode en place) : le courant de la bobine passe par la diode ; i décroît de I₀ vers 0, sans discontinuité. À t = τ, i = 0,37·I₀.</p><p class="eq">L·di/dt + (R + r)·i = 0 ; i(t) = I₀·e^(−t/τ)</p>`,
   genOff: `<p>Générateur éteint : à la fermeture de K le dipôle ne reçoit aucun échelon de tension, aucun courant ne s'établit.</p>`,
@@ -815,8 +814,8 @@ function suggestAll() {
   if (ST.rMeas == null) __step({ on: "ohm", k: "Résistance de la bobine", t: "K ouvert, mesure la résistance r de la bobine à l'ohmmètre (l'étiquette ne donne que r ≈ 10 Ω).", why: "ohm", cam: "ohm" });
   if (!ST.diode) __step({ on: "diode", k: "Diode", t: "K ouvert, place la diode sur son emplacement : en parallèle sur le dipôle RL, pour la rupture du courant.", why: "diode", cam: "board" });
   if (ST.probe !== "R") __step({ on: "probe", k: "Branchement", t: "Branche la voie Y1 aux bornes du conducteur ohmique : pince rouge en A, pince noire (masse) en B. u_R = R·i est l'image de i.", why: "probe", cam: "board" });
-  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : le palier de u_R (R·I₀, un peu moins que E) doit tenir dans l'écran et être grand.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
-  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : estime τ = L/(R + r) ; l'établissement (≈ 5τ) doit tenir dans les 9 divisions après le déclenchement.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
+  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : le palier de u_R doit tenir dans l'écran.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
+  if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : l'établissement (≈ 5τ, avec τ = L/(R + r)) doit tenir dans l'écran.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
   if (!ST.read) {
     const A = ST.acq;
     if (A && A.kind === "etab" && !A.done) __step({ on: "scr", k: "Établissement", t: "Le courant s'établit : regarde la courbe u_R(t) se tracer sur l'écran.", why: "etab", cam: "scr" });
@@ -824,13 +823,11 @@ function suggestAll() {
   }
   if (acqDone("etab") || ST.read) {
     if (ST.ans.a == null) __step({ on: "scr", k: "Intensité I₀", t: "Dans le tableau Mesures, calcule l'intensité du régime permanent I₀ = E/(R + r), en mA.", why: "i0", cam: "scr", v: "E = " + E + " V" });
-    else if (ST.ans.b == null) __step({ on: "scr", k: "Niveau 63 %", t: "Calcule le niveau u_R(τ) = 0,63·R·I₀ (en V) : c'est là que se place le curseur.", why: "read063", cam: "scr" });
     if (!ST.read) __step({ on: "scr", k: "Lire la constante de temps", t: "Clique sur l'écran : place le curseur à 63 % du palier (ou trace la tangente à l'origine) et lis τ.", why: "read063", cam: "scr" });
   }
   if (ST.read) {
     if (ST.ans.c == null) __step({ on: "bob", k: "Calcul de la constante de temps", t: "Dans le tableau, calcule τ = L/(R + r) en millisecondes (L en henry).", why: "tauCalc", cam: "scr" });
-    else if (ST.ans.d == null) __step({ on: "scr", k: "Écart relatif", t: "Calcule l'écart relatif entre τ lu et τ calculé, en %.", why: "ecart", cam: "scr" });
-    else if (ST.ans.e == null) __step({ on: "scr", k: "Conclusion", t: "Choisis ta conclusion dans le tableau : la mesure confirme-t-elle τ = L/(R + r) ?", why: "conclusion", cam: "scr" });
+    else if (ST.ans.e == null) __step({ on: "scr", k: "Conclusion", t: "Compare τ lu et τ = L/(R + r), puis choisis ta conclusion dans le tableau.", why: "conclusion", cam: "scr" });
   }
   if (locked()) {
     if (!ST.ruptN) __step({ on: "K", k: "Rupture", t: ST.diode ? "Ouvre K : la diode laisse passer le courant de la bobine ; regarde u_R(t) décroître." : "Sans diode, ouvrir K fait jaillir une étincelle : éteins d'abord le générateur, ouvre K, place la diode, rallume, ferme K puis ouvre K.", why: "rupt", cam: "board" });
@@ -864,10 +861,10 @@ function gpos(obj, local = [0, 0, 0]) { const v = obj.localToWorld(V3(local)); r
 function circuitChanged(what) { // E, R ou L changés : la mesure et les calculs qui en dépendent ne valent plus (sauf mesure principale déjà conclue)
   if (locked()) { once("explore", "info", "Montage modifié après ta conclusion : la mesure principale reste dans le tableau ; tu observes maintenant l'influence de L ou de R.", "infl"); renderTable(); return; }
   const had = ST.read || ST.ans.a != null || ST.ans.c != null;
-  if (what === "E") { ST.ans.a = ST.ans.b = null; }
-  if (what === "R") { ST.ans.a = ST.ans.b = ST.ans.c = null; }
+  if (what === "E") { ST.ans.a = null; }
+  if (what === "R") { ST.ans.a = ST.ans.c = null; }
   if (what === "L") { ST.ans.c = null; }
-  ST.read = null; ST.curs = null; ST.ans.d = ST.ans.e = null;
+  ST.read = null; ST.curs = null; ST.ans.e = null;
   if (had) log("info", "Montage modifié (" + what + ") : la lecture de τ et les calculs qui en dépendent sont à refaire.", "circuit");
   renderTable();
 }
@@ -923,7 +920,7 @@ function doK(pos) {
     ST.acq = { id: ++ST.acqN, kind: pos === 1 ? "etab" : "rupt", t0: ST.tc, win: 9 * TDIV[ST.ti], probe: ST.probe, Ea: E, vi: ST.vi, ti: ST.ti, R: ST.Rv, core: ST.core, Lnom: LNOM[ST.core], diode: ST.diode, tau: tauR(), i0, iF: sg.iF, spark: sg.spark, done: false };
     ST.curs = null; look("scr");
     if (pos === 1) {
-      if (!locked()) { ST.read = null; ST.ans.d = ST.ans.e = null; renderTable(); }
+      if (!locked()) { ST.read = null; ST.ans.e = null; renderTable(); }
       if (!ST.gen.on) log("bad", "K fermé mais le générateur est éteint : pas d'échelon de tension.", "genOff");
       if (!ST.Rv) log("bad", "R = 0 Ω : seul r limite le courant, et u_R = R·i reste nulle.", "R0");
       if (!ST.probe) log("warn", "Aucune voie branchée : l'écran ne montre que la ligne de masse.", "probe");
@@ -965,7 +962,7 @@ function doCursor(m) {
   const lab = { c063: "curseur à 63 % du palier (" + fmt(y, 2) + " V)", c05: "curseur à 50 % du palier (" + fmt(y, 2) + " V)", c037: "curseur à 37 % de la valeur de départ (" + fmt(y, 2) + " V)", tan: "tangente à l'origine coupant le palier (" + fmt(y, 2) + " V)" }[m];
   if (A.kind === "rupt") { ST.readD = R; log("info", "Rupture : " + lab + " → t = " + fmt(ms, 2) + " ms.", "rupt"); }
   else if (locked()) { ST.readX = R; log("info", "Lecture (observation, " + (A.core ? "avec" : "sans") + " noyau, R = " + fR(A.R) + ") : " + lab + " → t = " + fmt(ms, 2) + " ms.", "infl"); }
-  else { ST.read = R; ST.ans.d = ST.ans.e = null; log("info", "Lecture : palier " + fmt(R.pal, 2) + " V ; " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : m === "c05" ? "half" : "read063"); }
+  else { ST.read = R; ST.ans.e = null; log("info", "Lecture : palier " + fmt(R.pal, 2) + " V ; " + lab + " → t = " + fmt(ms, 2) + " ms (inscrit dans le tableau).", m === "tan" ? "tangent" : m === "c05" ? "half" : "read063"); }
   showTable(); renderTable();
 }
 
@@ -1202,33 +1199,30 @@ function openPanel() {
 /* ------------------------------------------------------------ tableau des mesures : réglages et lectures (automatiques), calculs de l'élève */
 const want = {
   a: () => (ST.gen.on && ST.Rv && ST.rMeas != null ? r2((ST.gen.E / (ST.Rv + ST.rMeas)) * 1000) : null),
-  b: () => (ST.gen.on && ST.Rv && ST.rMeas != null ? r2((0.63 * ST.Rv * ST.gen.E) / (ST.Rv + ST.rMeas)) : null),
   c: () => (ST.Rv && ST.rMeas != null ? r2((LNOM[ST.core] / (ST.Rv + ST.rMeas)) * 1000) : null),
-  d: () => (ST.read && ST.ans.c != null ? r2((Math.abs(ST.read.v - ST.ans.c) / ST.ans.c) * 100) : null),
 };
-const LAB = { a: "I₀ = E/(R + r)", b: "u_R(τ) = 0,63·R·I₀", c: "τ = L/(R + r)", d: "écart relatif" };
-const UNIT = { a: " mA", b: " V", c: " ms", d: " %" }, WK = { a: "i0", b: "read063", c: "tauCalc", d: "ecart" };
+const LAB = { a: "I₀ = E/(R + r)", c: "τ = L/(R + r)" };
+const UNIT = { a: " mA", c: " ms" }, WK = { a: "i0", c: "tauCalc" };
 const near = (v, x, rel = 0.01) => Math.abs(v - x) <= Math.abs(x) * rel + 0.011;
 function checkAns(k, txt) {
   const w = want[k](), v = numIn(txt);
-  if (w == null) { toast(k === "d" ? "Il faut τ lu sur l'écran et τ calculé." : ST.rMeas == null ? "Mesure d'abord r à l'ohmmètre (K ouvert)." : k === "c" ? "Choisis d'abord R." : "Allume le générateur et choisis R.", "bad"); return false; }
+  if (w == null) { toast(ST.rMeas == null ? "Mesure d'abord r à l'ohmmètre (K ouvert)." : k === "c" ? "Choisis d'abord R." : "Allume le générateur et choisis R.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 54,35.", "bad"); return false; }
   if (Math.abs(v - w) <= 0.011) {
-    ST.ans[k] = w; if (k === "c") ST.ans.d = ST.ans.e = null; if (k === "d") ST.ans.e = null;
+    ST.ans[k] = w; if (k === "c") ST.ans.e = null;
     log("good", LAB[k] + " = " + fmt(w, 2) + UNIT[k] + ". Bravo !", WK[k]); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(w, 2) + UNIT[k], "good"); renderTable(); return true;
   }
   const E = ST.gen.E, R = ST.Rv, r = ST.rMeas, Ln = LNOM[ST.core];
   const refuse = (msg, flag) => { ST.miss[k]++; if (flag) ST[flag]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", flag === "rForgot" ? "rForgot" : flag === "unitErr" ? "unitL" : WK[k]); toast(msg, "bad"); return false; };
   if (k === "a") { if (near(v, (E / R) * 1000)) return refuse("Refusé : tu as oublié r. Le courant traverse R et la bobine : I₀ = E/(R + r).", "rForgot"); if (near(v, E / (R + r))) return refuse("Refusé : c'est la valeur en ampère ; le tableau demande des mA (× 1000)."); }
-  if (k === "b") { if (near(v, 0.63 * E)) return refuse("Refusé : le palier de u_R n'est pas E (une partie de E reste aux bornes de la bobine, r·I₀) : prends 0,63 × R·I₀.", "rForgot"); if (near(v, (0.5 * R * E) / (R + r))) return refuse("Refusé : à t = τ, i vaut 63 % de I₀, pas 50 %."); }
   if (k === "c") { if (near(v, (Ln / R) * 1000)) return refuse("Refusé : tu as oublié r : τ = L/(R + r).", "rForgot"); if (near(v, (Ln / (R + r)) * 1e6)) return refuse("Refusé : convertis L en henry (" + fL(Ln) + " = " + fmt(Ln, 2) + " H) avant de convertir τ en ms.", "unitErr"); if (near(v, Ln / (R + r))) return refuse("Refusé : c'est la valeur en seconde ; le tableau demande des millisecondes (× 1000)."); }
   return refuse("✗ Faux, refusé : recalcule (2 chiffres après la virgule).");
 }
 function checkE(v) {
-  if (ST.ans.d == null) { toast("Calcule d'abord l'écart relatif.", "bad"); renderTable(); return; }
-  const w = ST.ans.d < 10 ? "oui" : "non";
-  if (v === w) { ST.ans.e = v; log("good", "Conclusion : " + (v === "oui" ? "la mesure confirme τ = L/(R + r) (écart de " + fmt(ST.ans.d, 2) + " %)." : "la mesure ne confirme pas τ = L/(R + r) : écart trop grand, cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
-  else { ST.miss.e++; log("warn", "Conclusion refusée : compare l'écart relatif à 10 %.", "conclusion"); toast("Refusé : regarde ton écart relatif (moins de 10 % ?).", "bad"); }
+  if (!ST.read || ST.ans.c == null) { toast("Il faut d'abord τ lu sur l'écran et τ = L/(R + r) calculé.", "bad"); renderTable(); return; }
+  const w = Math.abs(ST.read.v - ST.ans.c) <= 0.1 * ST.ans.c ? "oui" : "non";
+  if (v === w) { ST.ans.e = v; log("good", "Conclusion : " + (v === "oui" ? "τ lu ≈ L/(R + r), la mesure confirme τ = L/(R + r)." : "τ lu est très différent de L/(R + r) : cherche l'erreur de manipulation."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
+  else { ST.miss.e++; log("warn", "Conclusion refusée : compare τ lu et τ = L/(R + r).", "conclusion"); toast("Refusé : compare τ lu et τ = L/(R + r).", "bad"); }
   renderTable();
 }
 const pairL = () => ST.hist.some((a) => ST.hist.some((b) => a.R === b.R && a.E === b.E && a.core !== b.core));
@@ -1251,15 +1245,13 @@ function renderTable() {
   const sel = (id, opts, val, okTxt, dis) => val ? `<b style="color:var(--good)">${okTxt} ✓</b>` : `<select data-s="${id}"${dis ? " disabled" : ""}><option value="">choisis…</option>${opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>R</th><th>r (ohmmètre)</th><th>L marquée</th></tr>
   <tr>${auto(ST.gen.on ? fmt(ST.gen.E, 1) : "—", ST.gen.on ? "" : "générateur éteint")}${auto(ST.Rv ? fR(ST.Rv) : "—")}${ST.rMeas != null ? auto(fmt(ST.rMeas, 1) + " Ω") : '<td class="na">—<small>à mesurer</small></td>'}${auto(fL(LNOM[ST.core]), ST.core ? "avec noyau" : "sans noyau")}</tr>
-  <tr><th>Écran</th><th>Palier de u_R lu</th><th colspan="2">τ lu sur l'écran</th></tr>
-  <tr>${auto(fVd(VDIV[ST.vi]), fTd(TDIV[ST.ti]))}${rd ? auto(fmt(rd.pal, 2) + " V") : '<td class="na">—</td>'}${rd ? `<td class="au" colspan="2">${fmt(rd.v, 2)} ms<small>${meth}</small></td>` : '<td class="na" colspan="2">—<small>curseurs de l\'écran</small></td>'}</tr></table>
+  <tr><th colspan="2">Palier de u_R lu</th><th colspan="2">τ lu sur l'écran</th></tr>
+  <tr>${rd ? `<td class="au" colspan="2">${fmt(rd.pal, 2)} V</td>` : '<td class="na" colspan="2">—</td>'}${rd ? `<td class="au" colspan="2">${fmt(rd.v, 2)} ms<small>${meth}</small></td>` : '<td class="na" colspan="2">—<small>curseurs de l\'écran</small></td>'}</tr></table>
   <table class="mt st"><tr><th>Calcul</th><th class="c">Ton résultat</th></tr>
   <tr><td><b>I₀ = E/(R + r)</b><small>intensité du régime permanent, en mA</small></td>${inp("a", "E ÷ (R + r)")}</tr>
-  <tr><td><b>u_R(τ) = 0,63·R·I₀</b><small>niveau du curseur, en V</small></td>${inp("b", "0,63 × R × I₀")}</tr>
   <tr><td><b>τ = L/(R + r)</b><small>L en H, R et r en Ω, résultat en ms</small></td>${inp("c", "L ÷ (R + r)")}</tr>
-  <tr><td><b>Écart relatif</b><small>|τ lu − τ calculé| ÷ τ calculé × 100</small></td>${inp("d", "écart")}</tr>
   ${ST.readD ? `<tr><td>Rupture : τ lu à 37 %</td>${auto(fmt(ST.readD.v, 2) + " ms")}</tr>` : ""}</table>
-  <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Conclusion : la mesure confirme-t-elle τ = L/(R + r) ? ${sel("e", [["oui", "oui, τ mesuré ≈ L/(R + r) (écart &lt; 10 %)"], ["non", "non, écart trop grand"]], ST.ans.e, ST.ans.e === "oui" ? "oui, τ mesuré ≈ L/(R + r)" : "non, écart trop grand", ST.ans.d == null)}</p>
+  <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Conclusion : la mesure confirme-t-elle τ = L/(R + r) ? ${sel("e", [["oui", "oui, τ lu ≈ L/(R + r)"], ["non", "non, τ lu très différent de L/(R + r)"]], ST.ans.e, ST.ans.e === "oui" ? "oui, τ lu ≈ L/(R + r)" : "non, τ lu très différent de L/(R + r)", !rd || ST.ans.c == null)}</p>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">Influence (au moins une) · L plus grande (noyau) : ${sel("fL", [["aug", "τ augmente, palier inchangé"], ["dim", "τ diminue"], ["eg", "τ ne change pas"]], ST.ans.fL, "τ augmente, palier inchangé", false)} · R plus grande : ${sel("fR", [["aug", "τ augmente"], ["dim", "τ diminue"], ["eg", "τ ne change pas"]], ST.ans.fR, "τ diminue", false)}</p>`;
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => { if (!s.value) return; const id = s.dataset.s; if (id === "e") checkE(s.value); else checkF(id.slice(1), s.value); }));
   box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
@@ -1285,7 +1277,7 @@ function evaluate() { /*fini*/
     if (rd.tau > 0 && rd.tau < 0.5 * TDIV[rd.ti]) pts.push("Base de temps trop lente (" + fTd(TDIV[rd.ti]) + ") : τ occupe moins d'une demi-division, la lecture est imprécise.");
     if (rd.sat) pts.push("Sensibilité verticale trop petite (" + fVd(VDIV[rd.vi]) + ") : la trace sort de l'écran, le palier lu (" + fmt(rd.pal, 2) + " V) est celui du bord de l'écran (courbe écrêtée) : τ lu trop petit.");
     if (rd.small && !rd.sat) pts.push("Sensibilité verticale trop grande (" + fVd(VDIV[rd.vi]) + ") : le palier n'occupe que " + fmt((rd.pal || 0) / VDIV[rd.vi], 1) + " division(s), lecture imprécise.");
-    if (tr > 0 && Math.abs(rd.v - tr) / tr > 0.06 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) s'écarte de la valeur réelle du montage (" + fmt(tr, 2) + " ms).");
+    if (tn > 0 && Math.abs(rd.v - tn) / tn > 0.1 && !pts.length) pts.push("τ lu (" + fmt(rd.v, 2) + " ms) est loin de τ = L/(R + r) (" + fmt(tn, 2) + " ms) : relis la courbe à 63 % du palier.");
     ST.bil = { tr, tn };
   } else {
     pts.push("τ n'a pas été lu sur l'écran (curseur à 63 % du palier ou tangente à l'origine).");
@@ -1295,15 +1287,15 @@ function evaluate() { /*fini*/
   if (ST.ohmLive) pts.push("Ohmmètre branché sur le circuit sous tension (K fermé) : on mesure r circuit ouvert.");
   if (ST.rForgot) pts.push("r oubliée dans un calcul (" + ST.rForgot + " fois) : le courant traverse R et le fil de la bobine, I₀ = E/(R + r) et τ = L/(R + r).");
   if (ST.unitErr) pts.push("τ calculé avec L laissée en mH (" + ST.unitErr + " fois) : 1 mH = 10⁻³ H.");
-  ["a", "b", "c", "d"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
+  ["a", "c"].forEach((k) => { if (ST.ans[k] == null) calc.push("À calculer : " + LAB[k] + "."); else if (ST.miss[k]) calc.push(LAB[k] + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
   if (!ST.ans.e) calc.push("Conclusion à choisir dans le tableau."); else if (ST.miss.e) calc.push(ST.miss.e + " conclusion(s) refusée(s).");
   if (!ST.ans.fL && !ST.ans.fR) calc.push("Influence de L ou de R à observer (noyau de fer ou autre R, puis nouvel établissement)."); else if (ST.miss.f) calc.push("Influence : " + ST.miss.f + " réponse(s) refusée(s).");
   if (!ST.ruptN) calc.push("Rupture du courant non observée (ouvre K, diode en place).");
   const ok = !pts.length, o = $("#overlay"), B = ST.bil || {}; o.hidden = false;
   o.innerHTML = `<div class="card" style="max-width:880px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · dipôle RL, établissement et rupture du courant</p><h1>${ok ? "Manipulations correctes : τ = L/(R + r) vérifiée" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>E</th><th>R</th><th>r</th><th>L marquée</th><th>τ lu sur l'écran</th><th>τ = L/(R + r)</th><th>τ réel du montage</th><th>Écart relatif</th></tr>
-  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${ST.rMeas != null ? fmt(ST.rMeas, 1) + " Ω" : "non mesurée"}</td><td>${rd ? fL(rd.Lnom) : fL(LNOM[ST.core])}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.c != null ? fmt(ST.ans.c, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td><td>${B.tr ? fmt(B.tr, 2) + " ms" : "—"}</td><td>${ST.ans.d != null ? fmt(ST.ans.d, 2) + " % ✓" : "—"}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">La valeur réelle de L s'écarte de la valeur marquée (tolérance ± 5 %) : τ lu et L/(R + r) diffèrent de quelques pour cent même quand tout est juste.</p>
+  <table class="mt"><tr><th>E</th><th>R</th><th>r</th><th>L marquée</th><th>τ lu sur l'écran</th><th>τ = L/(R + r)</th></tr>
+  <tr><td>${rd ? fmt(rd.Ea, 1) + " V" : "—"}</td><td>${rd ? fR(rd.R) : fR(ST.Rv)}</td><td>${ST.rMeas != null ? fmt(ST.rMeas, 1) + " Ω" : "non mesurée"}</td><td>${rd ? fL(rd.Lnom) : fL(LNOM[ST.core])}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.c != null ? fmt(ST.ans.c, 2) + " ms ✓" : B.tn ? "à calculer" : "—"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">τ lu et L/(R + r) sont très proches : la petite différence vient de la valeur réelle de L, un peu différente de la valeur marquée.</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> calculs, conclusion et observations justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a faussé la mesure :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : r mesurée circuit ouvert, voie Y1 aux bornes de R avec la masse au point commun, sensibilités adaptées (courbe entière, palier atteint et grand), lecture à 63 % ou par la tangente, diode en place à la rupture.</p>"}
@@ -1315,19 +1307,14 @@ function evaluate() { /*fini*/
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const DEMO = [
-  { k: "Générateur", t: "On allume le générateur de tension continue : E = 6 V.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); }, wait: 1 },
-  { k: "Conducteur ohmique", t: "On affiche R = 47 Ω sur la boîte de résistances.", why: "rbox", cam: "rbox", run: () => setR(47), wait: 1 },
-  { k: "Résistance de la bobine", t: "K ouvert, l'ohmmètre mesure la résistance r du fil de la bobine.", why: "ohm", cam: "ohm", run: async () => { doOhm(); await untilD(() => ST.rMeas != null && !isBusy()); }, wait: 1 },
-  { k: "Diode", t: "On place la diode en parallèle sur le dipôle RL, dans le sens bloquant : elle servira à la rupture du courant.", why: "diode", cam: "board", run: () => placeDiode(true), wait: 1 },
-  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du conducteur ohmique : pince rouge en A, masse en B. u_R = R·i est l'image de i.", why: "probe", cam: "board", run: () => probeTo("R"), wait: 1 },
-  { k: "Réglages de l'écran", t: "τ = L/(R + r) ≈ 0,04 ÷ 57 ≈ 0,7 ms ; 5τ ≈ 3,5 ms : base de temps 0,5 ms/div. Palier ≈ 4,9 V : 1 V/div.", why: "tdiv", cam: "osc", run: async () => { setV(1); await demoWait(0.8); setT(2); }, wait: 1.2 },
-  { k: "Établissement", t: "On ferme K : u_R(t) part de 0 et monte vers son palier R·I₀ ; la bobine retarde l'établissement du courant.", why: "etab", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("etab")); }, wait: 1.5 },
-  { k: "I₀ et niveau 63 %", t: "Dans le tableau : I₀ = E/(R + r), puis le niveau u_R(τ) = 0,63·R·I₀.", why: "i0", cam: "scr", run: async () => { await demoType("a", want.a()); await demoType("b", want.b()); }, wait: 0.8 },
-  { k: "Lire la constante de temps", t: "On place le curseur à 63 % du palier : le curseur vertical à l'intersection donne τ.", why: "read063", cam: "scr", run: () => doCursor("c063"), wait: 2 },
-  { k: "Calcul de la constante de temps", t: "On calcule τ = L/(R + r) avec L = 40 mH = 0,04 H : 0,04 ÷ (47 + r), converti en ms.", why: "tauCalc", cam: "scr", run: () => demoType("c", want.c()), wait: 0.8 },
-  { k: "Comparer", t: "Écart relatif entre τ lu et τ calculé, puis conclusion : la mesure confirme τ = L/(R + r).", why: "ecart", cam: "scr", run: async () => { await demoType("d", want.d()); renderTable(); await demoWait(0.5); checkE(ST.ans.d < 10 ? "oui" : "non"); }, wait: 1.5 },
-  { k: "Rupture", t: "On ouvre K : la diode laisse passer le courant de la bobine, u_R(t) décroît sans étincelle.", why: "rupt", cam: "scr", run: async () => { doK(0); await untilD(() => acqDone("rupt")); }, wait: 1.5 },
-  { k: "Effet de L", t: "K ouvert, on enfonce le noyau de fer (L = 200 mH), base de temps 2 ms/div, on ferme K : τ est plus grand, le palier est le même.", why: "infl", cam: "bob", run: async () => { toggleCore(); await untilD(() => !isBusy()); setT(4); await demoWait(0.8); doK(1); await untilD(() => acqDone("etab")); await demoWait(1); checkF("L", "aug"); }, wait: 1.5 },
+  { k: "Montage", t: "On règle E = 6 V sur le générateur et R = 47 Ω sur la boîte de résistances.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); await demoWait(0.8); setR(47); }, wait: 1 },
+  { k: "Résistance de la bobine", t: "K ouvert, l'ohmmètre mesure la résistance r de la bobine.", why: "ohm", cam: "ohm", run: async () => { doOhm(); await untilD(() => ST.rMeas != null && !isBusy()); }, wait: 1 },
+  { k: "Diode et voie Y1", t: "On place la diode (pour la rupture) et on branche la voie Y1 aux bornes de R : u_R = R·i est l'image de i.", why: "probe", cam: "board", run: async () => { placeDiode(true); await untilD(() => !isBusy()); await demoWait(0.5); probeTo("R"); }, wait: 1 },
+  { k: "Établissement", t: "On ferme K : u_R(t) monte de 0 vers son palier ; la bobine retarde l'établissement du courant.", why: "etab", cam: "scr", run: async () => { setV(1); setT(2); look("scr"); doK(1); await untilD(() => acqDone("etab")); }, wait: 1.5 },
+  { k: "Lire la constante de temps", t: "I₀ = E/(R + r) ; à t = τ, i = 0,63·I₀ : le curseur à 63 % du palier donne τ.", why: "read063", cam: "scr", run: async () => { await demoType("a", want.a()); $("#exao").hidden = true; await demoWait(0.4); doCursor("c063"); }, wait: 2 },
+  { k: "Calcul de la constante de temps", t: "τ = L/(R + r) avec L = 0,04 H et R + r la résistance totale : τ lu ≈ L/(R + r).", why: "tauCalc", cam: "scr", run: async () => { await demoType("c", want.c()); await demoWait(0.5); checkE(ST.read && Math.abs(ST.read.v - ST.ans.c) <= 0.1 * ST.ans.c ? "oui" : "non"); }, wait: 1.5 },
+  { k: "Rupture", t: "On ouvre K : grâce à la diode, u_R(t) décroît vers 0 sans étincelle.", why: "rupt", cam: "scr", run: async () => { doK(0); await untilD(() => acqDone("rupt")); }, wait: 1.5 },
+  { k: "Effet de L", t: "Avec le noyau de fer, L = 200 mH : τ est plus grand, le palier ne change pas.", why: "infl", cam: "bob", run: async () => { toggleCore(); await untilD(() => !isBusy()); setT(4); await demoWait(0.8); doK(1); await untilD(() => acqDone("etab")); await demoWait(1); checkF("L", "aug"); }, wait: 1.5 },
   { k: "Bilan", t: "τ = L/(R + r) ; à t = τ, i = 0,63·I₀ ; la diode protège le montage à la rupture.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -1349,7 +1336,7 @@ async function runDemo() {
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     if (!/demoType|demoSel/.test(String(s.run))) $("#exao").hidden = true; // le tableau ne cache plus l'écran de l'oscilloscope pendant les gestes ; il revient pour les calculs
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1397,7 +1384,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "physique-rl", "page": "physique-rl.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-rl_00", "etape": 0, "texte": "مرحبا، اليوم غادي نشوفو كيفاش la bobine كتأخر l'établissement du courant، ونقيسو la constante de temps tau ديال le dipôle RL.", "sens": "Bonjour, aujourd'hui on voit comment la bobine retarde l'établissement du courant et on mesure la constante de temps τ du dipôle RL.", "mp3": "audio/physique-rl/physique-rl_00.mp3"}, {"id": "physique-rl_01", "etape": 1, "texte": "كنشعلو le générateur de tension continue، و la tension كتكون E égale six volts.", "sens": "On allume le générateur : E = 6 V.", "mp3": "audio/physique-rl/physique-rl_01.mp3"}, {"id": "physique-rl_02", "etape": 2, "texte": "فالبواط ديال les résistances، كنختارو la résistance، R égale quarante-sept ohms.", "sens": "Sur la boîte de résistances, on affiche R = 47 Ω.", "mp3": "audio/physique-rl/physique-rl_02.mp3"}, {"id": "physique-rl_03", "etape": 3, "texte": "K محلول، و l'ohmmètre كيقيس la résistance r ديال le fil ديال la bobine.", "sens": "K ouvert, l'ohmmètre mesure la résistance r du fil de la bobine.", "mp3": "audio/physique-rl/physique-rl_03.mp3"}, {"id": "physique-rl_04", "etape": 3, "texte": "l'étiquette كتقول غير r environ dix ohms، إذن la mesure هي اللي كتعطينا la vraie valeur.", "sens": "L'étiquette dit seulement r ≈ 10 Ω : la mesure donne la vraie valeur.", "mp3": "audio/physique-rl/physique-rl_04.mp3"}, {"id": "physique-rl_05", "etape": 4, "texte": "كنحطو la diode en parallèle مع le dipôle RL، فالسانس اللي كيبلوكي، باش تخدم ملي نحلو K.", "sens": "On place la diode en parallèle sur le dipôle RL, sens bloquant, pour l'ouverture de K.", "mp3": "audio/physique-rl/physique-rl_05.mp3"}, {"id": "physique-rl_06", "etape": 5, "texte": "كنربطو la voie Y un مع les bornes ديال le conducteur ohmique، la pince rouge ف A، و la masse ف B.", "sens": "On branche la voie Y1 aux bornes du conducteur ohmique : rouge en A, masse en B.", "mp3": "audio/physique-rl/physique-rl_06.mp3"}, {"id": "physique-rl_07", "etape": 5, "texte": "u R égale R fois i، إذن la courbe ديال u R عندها نفس الشكل ديال i.", "sens": "u_R = R·i : la courbe de u_R a la même forme que i.", "mp3": "audio/physique-rl/physique-rl_07.mp3"}, {"id": "physique-rl_08", "etape": 6, "texte": "tau égale L sur R plus r، environ zéro virgule sept milliseconde، إذن la base de temps، zéro virgule cinq milliseconde par division.", "sens": "τ = L/(R + r) ≈ 0,7 ms, donc base de temps 0,5 ms/div.", "mp3": "audio/physique-rl/physique-rl_08.mp3"}, {"id": "physique-rl_09", "etape": 6, "texte": "و la sensibilité verticale، un volt par division، باش le palier يبان كبير فالشاشة.", "sens": "Et la sensibilité verticale 1 V/div pour que le palier soit grand.", "mp3": "audio/physique-rl/physique-rl_09.mp3"}, {"id": "physique-rl_10", "etape": 7, "texte": "دابا كنسدو K، و le courant كيبدا يدوز. شوف u R كطلع شوية بشوية حتى le palier.", "sens": "On ferme K, le courant s'établit : u_R monte peu à peu jusqu'au palier.", "mp3": "audio/physique-rl/physique-rl_10.mp3"}, {"id": "physique-rl_11", "etape": 7, "texte": "la bobine كتأخر l'établissement du courant، i ما كيقفزش، كيطلع من zéro.", "sens": "La bobine retarde l'établissement du courant : i ne saute pas, il part de zéro.", "mp3": "audio/physique-rl/physique-rl_11.mp3"}, {"id": "physique-rl_12", "etape": 8, "texte": "فالتابلو، كنحسبو I zéro égale E sur R plus r، en milliampères، و ماتنساش r.", "sens": "Dans le tableau, on calcule I₀ = E/(R + r) en mA, sans oublier r.", "mp3": "audio/physique-rl/physique-rl_12.mp3"}, {"id": "physique-rl_13", "etape": 8, "texte": "ومن بعد le niveau، u R de tau égale zéro virgule soixante-trois fois R fois I zéro.", "sens": "Puis le niveau u_R(τ) = 0,63·R·I₀.", "mp3": "audio/physique-rl/physique-rl_13.mp3"}, {"id": "physique-rl_14", "etape": 9, "texte": "كنحطو le curseur à soixante-trois pour cent ديال le palier، و le curseur vertical كيعطينا tau.", "sens": "On place le curseur à 63 % du palier : le curseur vertical donne τ.", "mp3": "audio/physique-rl/physique-rl_14.mp3"}, {"id": "physique-rl_15", "etape": 10, "texte": "كنحسبو tau égale L sur R plus r، و L خاصها تكون ب henry، quarante millihenrys égale zéro virgule zéro quatre henry.", "sens": "On calcule τ = L/(R + r) avec L en henry : 40 mH = 0,04 H.", "mp3": "audio/physique-rl/physique-rl_15.mp3"}, {"id": "physique-rl_16", "etape": 11, "texte": "كنحسبو l'écart relatif بين tau اللي قريناه و tau اللي حسبناه، وكنلقاوه صغير.", "sens": "On calcule l'écart relatif entre τ lu et τ calculé : il est petit.", "mp3": "audio/physique-rl/physique-rl_16.mp3"}, {"id": "physique-rl_17", "etape": 11, "texte": "إذن la mesure كتأكد بلي tau égale L sur R plus r.", "sens": "Donc la mesure confirme τ = L/(R + r).", "mp3": "audio/physique-rl/physique-rl_17.mp3"}, {"id": "physique-rl_18", "etape": 12, "texte": "دابا كنحلو K. la diode كتخلي le courant ديال la bobine يدوز، و u R كتنقص بلا étincelle.", "sens": "On ouvre K : la diode laisse passer le courant de la bobine, u_R décroît sans étincelle.", "mp3": "audio/physique-rl/physique-rl_18.mp3"}, {"id": "physique-rl_19", "etape": 12, "texte": "بلا la diode، كتطلع واحد la surtension كبيرة، وكتخرج étincelle بين les contacts ديال K.", "sens": "Sans diode, une grande surtension apparaît et une étincelle jaillit entre les contacts de K.", "mp3": "audio/physique-rl/physique-rl_19.mp3"}, {"id": "physique-rl_20", "etape": 13, "texte": "كندخلو le noyau de fer داخل la bobine، و l'inductance، L égale deux cents millihenrys، ومن بعد كنسدو K من جديد.", "sens": "On enfonce le noyau de fer, L devient 200 mH, et on referme K.", "mp3": "audio/physique-rl/physique-rl_20.mp3"}, {"id": "physique-rl_21", "etape": 13, "texte": "شوف، tau كبر، والمدة طالت، ولكن le palier بقى هو هو، حيت I zéro ما كتعلقش ب L.", "sens": "τ est plus grand, mais le palier est le même : I₀ ne dépend pas de L.", "mp3": "audio/physique-rl/physique-rl_21.mp3"}, {"id": "physique-rl_22", "etape": 14, "texte": "الخلاصة، tau égale L sur R plus r، و عند tau، i égale zéro virgule soixante-trois fois I zéro.", "sens": "Bilan : τ = L/(R + r) ; à t = τ, i = 0,63·I₀.", "mp3": "audio/physique-rl/physique-rl_22.mp3"}]}; window.__FICHE = {"manip": "physique-rl", "titre": "Dipôle RL : tension aux bornes d'une bobine", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Dipôle RL", "principe": "On ferme K : le dipôle RL (bobine L, r en série avec R) reçoit un échelon de tension E. La bobine retarde l'établissement du courant : i(t) = I₀(1 − e^(−t/τ)) avec I₀ = E/(R + r). L'oscilloscope visualise u_R = R·i, l'image de i. À t = τ, i = 0,63·I₀ ; on compare τ lu sur l'écran à τ = L/(R + r). À l'ouverture de K, une diode en parallèle sur le dipôle RL laisse passer le courant de la bobine : pas de surtension.", "principe_dit": "ملي كنسدو K، la bobine كتأخر l'établissement du courant. i كيطلع من zéro حتى I zéro égale E sur R plus r. كنشوفو u R égale R fois i فالشاشة، وعند tau، i égale zéro virgule soixante-trois fois I zéro. ومن بعد كنقارنو tau اللي قريناه مع L sur R plus r.", "competences": [{"id": "RL1", "texte": "Connaître la bobine (inductance L en henry, résistance r) et la tension à ses bornes u_b = L·di/dt + r·i."}, {"id": "RL2", "texte": "Savoir qu'une bobine retarde l'établissement et la disparition du courant et qu'en régime permanent elle se comporte comme une résistance r."}, {"id": "RL3", "texte": "Décrire la réponse d'un dipôle RL à un échelon de tension, calculer I₀ = E/(R + r) et visualiser i par u_R = R·i à l'oscilloscope."}, {"id": "RL6", "texte": "Connaître la constante de temps τ = L/(R + r) et prévoir l'influence de L et de R sur l'établissement du courant."}, {"id": "RL7", "texte": "Exploiter une courbe u_R(t) pour déterminer τ (63 %, 37 % à la rupture, tangente à l'origine)."}], "utilite": "La bobine s'oppose aux variations du courant : c'est ce qui lisse un courant, retarde un allumage ou produit l'étincelle d'une bougie de moteur. Au national, déterminer τ, I₀, r ou L à partir d'une courbe RL tombe très souvent (L = τ·(R + r)).", "utilite_dit": "la bobine كتقاوم التغيير ديال le courant، وهادشي اللي كيعطي l'étincelle ديال la bougie فالموطور. وفالامتحان الوطني، بزاف ديال المرات كيطلبو tau ولا I zéro ولا L من la courbe.", "essentiel": ["u_b = L·di/dt + r·i ; en régime permanent u_b = r·I₀.", "Établissement : i(t) = I₀(1 − e^(−t/τ)), avec I₀ = E/(R + r) (L n'intervient pas dans I₀).", "τ = L/(R + r), en seconde avec L en henry (1 mH = 10⁻³ H).", "À t = τ : i = 0,63·I₀ à l'établissement, 0,37·I₀ à la rupture ; tangente à l'origine.", "On visualise u_R = R·i (voie aux bornes de R, masse au point commun) : même forme que i.", "À l'ouverture de K, une diode en parallèle sur le dipôle RL évite la surtension et l'étincelle."], "essentiel_dit": "u b égale L dé i sur dé t plus r i. I zéro égale E sur R plus r، و L ما كتدخلش فيها. tau égale L sur R plus r، و L خاصها تكون ب henry. عند tau، i égale zéro virgule soixante-trois fois I zéro. و ملي كنحلو K، la diode كتحمي le montage من la surtension.", "evaluation": [{"q": "Pourquoi visualise-t-on la tension aux bornes du conducteur ohmique R ?", "choix": ["Parce que u_R = R·i a la même forme que i", "Parce que u_R est toujours égale à E", "Parce que la bobine n'a pas de tension à ses bornes"], "bonne": 0, "explication": "u_R = R·i : u_R est proportionnelle à i, c'est son image. La tension aux bornes de la bobine, elle, décroît pendant l'établissement."}, {"q": "E = 6 V, R = 47 Ω, r = 10 Ω. L'intensité du régime permanent vaut :", "choix": ["128 mA", "0,105 mA", "105 mA"], "bonne": 2, "explication": "I₀ = E/(R + r) = 6/57 ≈ 0,105 A = 105 mA. 128 mA correspond à r oubliée (6/47)."}, {"q": "On enfonce le noyau de fer dans la bobine (L augmente), R reste la même. Que devient l'établissement du courant ?", "choix": ["Plus rapide, palier plus haut", "Plus lent, même palier", "Plus lent, palier plus bas"], "bonne": 1, "explication": "τ = L/(R + r) augmente : l'établissement est plus lent. I₀ = E/(R + r) ne dépend pas de L : même palier."}, {"q": "L = 40 mH, R + r = 57 Ω. La constante de temps vaut :", "choix": ["0,70 ms", "0,70 s", "700 ms"], "bonne": 0, "explication": "τ = L/(R + r) = 0,04 H ÷ 57 Ω ≈ 7,0 × 10⁻⁴ s = 0,70 ms. Il faut convertir L en henry."}, {"q": "Qu'arrive-t-il si on ouvre K sans diode alors que le courant passe ?", "choix": ["Rien, le courant s'annule doucement", "La tension E double", "Une surtension apparaît et une étincelle jaillit entre les contacts"], "bonne": 2, "explication": "La bobine s'oppose à l'arrêt brusque du courant : surtension à ses bornes, étincelle à l'interrupteur. La diode en parallèle laisse passer le courant de la bobine."}], "faq": [{"q": "Pourquoi faut-il mesurer r à l'ohmmètre ?", "mots": ["ohmmètre", "r", "résistance de la bobine", "mesurer", "علاش", "نقيس"], "reponse": "Le courant traverse R et le fil de la bobine : I₀ = E/(R + r) et τ = L/(R + r). L'étiquette ne donne que r ≈ 10 Ω ; la mesure (K ouvert, hors tension) donne la vraie valeur.", "reponse_dit": "le courant كيدوز ف R و ف le fil ديال la bobine، إذن خاصنا R plus r. l'étiquette كتقول غير environ dix ohms، و l'ohmmètre كيعطينا la vraie valeur، و K خاصو يكون محلول.", "actions": [{"type": "etape", "k": "Résistance de la bobine"}, {"type": "objet", "nom": "ohm"}]}, {"q": "Où brancher la voie de l'oscilloscope ?", "mots": ["voie", "oscilloscope", "brancher", "pince", "masse", "فين", "نربط"], "reponse": "Aux bornes du conducteur ohmique R : pince rouge en A, masse en B (point commun). L'écran montre u_R = R·i, l'image de i. Aux bornes de la bobine, on verrait u_b qui décroît.", "reponse_dit": "ربط la voie مع les bornes ديال le conducteur ohmique، la pince rouge ف A، و la masse ف B. هكا كتشوف u R égale R fois i، اللي عندها نفس الشكل ديال i.", "actions": [{"type": "etape", "k": "Voie Y1"}, {"type": "objet", "nom": "probe"}]}, {"q": "Comment lire τ sur l'écran ?", "mots": ["lire", "tau", "τ", "curseur", "63", "tangente", "كيفاش", "نقرا"], "reponse": "Calcule 0,63·R·I₀ (63 % du palier), place le curseur horizontal à ce niveau ; le curseur vertical à l'intersection donne τ depuis le déclenchement. Autre méthode : la tangente à l'origine coupe le palier à t = τ.", "reponse_dit": "حسب zéro virgule soixante-trois fois R fois I zéro، وحط le curseur horizontal ف هاد le niveau. le curseur vertical فين كيتلاقى مع la courbe كيعطيك tau. ولا رسم la tangente à l'origine.", "actions": [{"type": "etape", "k": "Lire la constante de temps"}, {"type": "objet", "nom": "scr"}]}, {"q": "Comment calculer τ = L/(R + r) sans me tromper ?", "mots": ["calculer", "τ", "L/(R + r)", "henry", "mH", "unité", "نحسب", "الوحدة"], "reponse": "L en henry (40 mH = 0,04 H), R + r en ohm : τ sort en seconde, puis × 1000 pour des millisecondes. N'oublie pas r.", "reponse_dit": "L ب henry، quarante millihenrys égale zéro virgule zéro quatre henry، و R plus r ب ohm. tau كتخرج ب seconde، ومن بعد كنحولوها ل milliseconde. وما تنساش r.", "actions": [{"type": "etape", "k": "Calcul de la constante de temps"}]}, {"q": "À quoi sert la diode ?", "mots": ["diode", "rupture", "étincelle", "surtension", "علاش", "كتصلح"], "reponse": "Montée en parallèle sur le dipôle RL, sens bloquant, elle ne fait rien pendant l'établissement. À l'ouverture de K, elle laisse passer le courant de la bobine : i diminue progressivement, sans surtension ni étincelle.", "reponse_dit": "la diode مركبة en parallèle مع le dipôle RL. ملي كنحلو K، كتخلي le courant ديال la bobine يدوز، و i كينقص شوية بشوية، بلا surtension وبلا étincelle.", "actions": [{"type": "etape", "k": "Rupture"}, {"type": "objet", "nom": "diode"}]}, {"q": "Que change le noyau de fer ?", "mots": ["noyau", "fer", "inductance", "L", "influence", "شنو", "كيبدل"], "reponse": "Il augmente l'inductance L (40 mH → 200 mH) : τ = L/(R + r) augmente, l'établissement est plus lent. Le palier ne change pas car I₀ = E/(R + r) ne dépend pas de L.", "reponse_dit": "le noyau de fer كيكبر l'inductance L، إذن tau كتكبر و le courant كيتعطل أكثر. ولكن le palier كيبقى هو هو، حيت I zéro ما كتعلقش ب L.", "actions": [{"type": "etape", "k": "Effet de L"}, {"type": "objet", "nom": "core"}]}, {"q": "Comment choisir la base de temps ?", "mots": ["base de temps", "ms/div", "réglage", "écran", "كيفاش", "نختار"], "reponse": "Estime τ = L/(R + r) ; l'établissement dure ≈ 5τ, qui doit tenir dans les 9 divisions après le déclenchement, sans que τ fasse moins d'une demi-division. Sinon le palier n'est pas atteint et τ lu est faux.", "reponse_dit": "حسب tau تقريبا، و l'établissement كيدوم cinq tau. هاد cinq tau خاصهم يدخلو فالشاشة، ويلا ما دخلوش، le palier ما كيبانش و tau اللي كتقرا كيكون غالط.", "actions": [{"type": "etape", "k": "Réglages de l'écran"}, {"type": "objet", "nom": "tdiv"}]}]};</script>
+<script>window.__VOIX = {"manip": "physique-rl", "page": "physique-rl.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "physique-rl_00", "etape": 0, "texte": "مرحبا، اليوم غادي نشوفو كيفاش la bobine كتأخر l'établissement du courant، ونقيسو la constante de temps tau ديال le dipôle RL.", "sens": "Bonjour, aujourd'hui on voit comment la bobine retarde l'établissement du courant et on mesure la constante de temps τ du dipôle RL.", "mp3": "audio/physique-rl/physique-rl_00.mp3"}, {"id": "physique-rl_01", "etape": 1, "texte": "كنشعلو le générateur de tension continue، و la tension كتكون E égale six volts.", "sens": "On allume le générateur : E = 6 V.", "mp3": "audio/physique-rl/physique-rl_01.mp3"}, {"id": "physique-rl_02", "etape": 1, "texte": "ف la boîte de résistances، كنختارو la résistance، R égale quarante-sept ohms.", "sens": "Sur la boîte de résistances, on affiche R = 47 Ω.", "mp3": "audio/physique-rl/physique-rl_02.mp3"}, {"id": "physique-rl_03", "etape": 2, "texte": "K محلول، و l'ohmmètre كيقيس la résistance r ديال le fil ديال la bobine.", "sens": "K ouvert, l'ohmmètre mesure la résistance r du fil de la bobine.", "mp3": "audio/physique-rl/physique-rl_03.mp3"}, {"id": "physique-rl_04", "etape": 2, "texte": "l'étiquette كتقول غير r environ dix ohms، إذن la mesure هي اللي كتعطينا la vraie valeur.", "sens": "L'étiquette dit seulement r ≈ 10 Ω : la mesure donne la vraie valeur.", "mp3": "audio/physique-rl/physique-rl_04.mp3"}, {"id": "physique-rl_05", "etape": 3, "texte": "كنحطو la diode en parallèle مع le dipôle RL، ف le sens bloquant، باش تخدم ملي نحلو K.", "sens": "On place la diode en parallèle sur le dipôle RL, sens bloquant, pour l'ouverture de K.", "mp3": "audio/physique-rl/physique-rl_05.mp3"}, {"id": "physique-rl_06", "etape": 3, "texte": "كنربطو la voie Y un مع les bornes ديال le conducteur ohmique، la pince rouge ف A، و la masse ف B.", "sens": "On branche la voie Y1 aux bornes du conducteur ohmique : rouge en A, masse en B.", "mp3": "audio/physique-rl/physique-rl_06.mp3"}, {"id": "physique-rl_07", "etape": 3, "texte": "u R égale R fois i، إذن la courbe ديال u R عندها نفس الشكل ديال i.", "sens": "u_R = R·i : la courbe de u_R a la même forme que i.", "mp3": "audio/physique-rl/physique-rl_07.mp3"}, {"id": "physique-rl_10", "etape": 4, "texte": "دابا كنسدو K، و le courant كيبدا يدوز. شوف u R كتطلع شوية بشوية حتى le palier.", "sens": "On ferme K, le courant s'établit : u_R monte peu à peu jusqu'au palier.", "mp3": "audio/physique-rl/physique-rl_10.mp3"}, {"id": "physique-rl_11", "etape": 4, "texte": "la bobine كتأخر l'établissement du courant، i ما كيقفزش، كيطلع من zéro.", "sens": "La bobine retarde l'établissement du courant : i ne saute pas, il part de zéro.", "mp3": "audio/physique-rl/physique-rl_11.mp3"}, {"id": "physique-rl_12", "etape": 5, "texte": "ف le tableau، كنحسبو I zéro égale E sur R plus r، en milliampères، و ماتنساش r.", "sens": "Dans le tableau, on calcule I₀ = E/(R + r) en mA, sans oublier r.", "mp3": "audio/physique-rl/physique-rl_12.mp3"}, {"id": "physique-rl_14", "etape": 5, "texte": "كنحطو le curseur à soixante-trois pour cent ديال le palier، و le curseur vertical كيعطينا tau.", "sens": "On place le curseur à 63 % du palier : le curseur vertical donne τ.", "mp3": "audio/physique-rl/physique-rl_14.mp3"}, {"id": "physique-rl_15", "etape": 6, "texte": "كنحسبو tau égale L sur R plus r، و L خاصها تكون ب henry، quarante millihenrys égale zéro virgule zéro quatre henry.", "sens": "On calcule τ = L/(R + r) avec L en henry : 40 mH = 0,04 H.", "mp3": "audio/physique-rl/physique-rl_15.mp3"}, {"id": "physique-rl_17y", "etape": 6, "texte": "tau اللي قريناه قريب بزاف من L sur R plus r، إذن la mesure كتأكد بلي tau égale L sur R plus r.", "sens": "τ lu est très proche de L/(R + r) : la mesure confirme τ = L/(R + r).", "mp3": "audio/physique-rl/physique-rl_17y.mp3"}, {"id": "physique-rl_18", "etape": 7, "texte": "دابا كنحلو K. la diode كتخلي le courant ديال la bobine يدوز، و u R كتنقص بلا étincelle.", "sens": "On ouvre K : la diode laisse passer le courant de la bobine, u_R décroît sans étincelle.", "mp3": "audio/physique-rl/physique-rl_18.mp3"}, {"id": "physique-rl_19", "etape": 7, "texte": "بلا la diode، كتطلع واحد la surtension كبيرة، وكتخرج étincelle بين les contacts ديال K.", "sens": "Sans diode, une grande surtension apparaît et une étincelle jaillit entre les contacts de K.", "mp3": "audio/physique-rl/physique-rl_19.mp3"}, {"id": "physique-rl_20", "etape": 8, "texte": "K محلول، كندخلو le noyau de fer ف la bobine، و L كتولي deux cents millihenrys.", "sens": "K ouvert, on enfonce le noyau de fer dans la bobine : L = 200 mH.", "mp3": "audio/physique-rl/physique-rl_20.mp3"}, {"id": "physique-rl_20y", "etape": 8, "texte": "ومن بعد كنسدو K من جديد.", "sens": "Puis on referme K.", "mp3": "audio/physique-rl/physique-rl_20y.mp3"}, {"id": "physique-rl_21", "etape": 8, "texte": "شوف، tau كبر، والمدة طالت، ولكن le palier بقى هو هو، حيت I zéro ما كتعلقش ب L.", "sens": "τ est plus grand, mais le palier est le même : I₀ ne dépend pas de L.", "mp3": "audio/physique-rl/physique-rl_21.mp3"}, {"id": "physique-rl_22", "etape": 9, "texte": "الخلاصة، tau égale L sur R plus r، و عند tau، i égale zéro virgule soixante-trois fois I zéro.", "sens": "Bilan : τ = L/(R + r) ; à t = τ, i = 0,63·I₀.", "mp3": "audio/physique-rl/physique-rl_22.mp3"}, {"id": "physique-rl_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نسدو le circuit ديال le dipôle RL، ونشوفو كيفاش la bobine كتأخر l'établissement du courant. غادي نقيسو la constante de temps tau على l'oscilloscope، ونقارنوها مع L sur R plus r. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On ferme le circuit d'une bobine en série avec un conducteur ohmique et on suit u_R(t), l'image du courant, pour voir le retard dû à la bobine et mesurer τ = L/(R + r).", "mp3": "audio/physique-rl/physique-rl_presentation.mp3"}, {"id": "physique-rl_principe", "role": "principe", "texte": "ملي كنسدو K، la bobine كتأخر l'établissement du courant. i كيطلع من zéro حتى I zéro égale E sur R plus r. كنشوفو u R égale R fois i، وعند tau، i égale zéro virgule soixante-trois fois I zéro. كنقارنو tau اللي قريناه مع L sur R plus r، و ب le noyau de fer، tau كيكبر.", "sens": "On ferme K : le dipôle RL (bobine L = 40 mH de résistance r, en série avec R = 47 Ω) reçoit un échelon de tension E = 6 V. La bobine retarde l'établissement du courant : i monte de 0 vers I₀ = E/(R + r). On visualise u_R = R·i, l'image de i ; à t = τ, i = 0,63·I₀. On lit τ et on vérifie que τ = L/(R + r) ≈ 0,7 ms, avec R + r la résistance totale. À l'ouverture de K, la diode évite la surtension ; avec le noyau de fer (L plus grande), τ augmente.", "mp3": "audio/physique-rl/physique-rl_principe.mp3"}, {"id": "physique-rl_utilite", "role": "utilite", "texte": "la bobine كتقاوم التغيير ديال le courant، وهادشي اللي كيعطي l'étincelle ديال la bougie ف le moteur. وف l'examen national، بزاف ديال المرات كيطلبو tau ولا I zéro ولا L من la courbe.", "sens": "La bobine s'oppose aux variations du courant : c'est ce qui lisse un courant, retarde un allumage ou produit l'étincelle d'une bougie de moteur. Au national, déterminer τ, I₀, r ou L à partir d'une courbe RL tombe très souvent (L = τ·(R + r)).", "mp3": "audio/physique-rl/physique-rl_utilite.mp3"}, {"id": "physique-rl_essentiel", "role": "essentiel", "texte": "I zéro égale E sur R plus r، و L ما كتدخلش فيها. tau égale L sur R plus r، و L خاصها تكون ب henry. عند tau، i égale zéro virgule soixante-trois fois I zéro. و L كبيرة، tau كبيرة. و ملي كنحلو K، la diode كتحمي le montage من la surtension.", "sens": "Établissement : i monte de 0 vers I₀ = E/(R + r) (L n'intervient pas dans I₀). τ = L/(R + r), avec R + r la résistance totale ; L en henry (1 mH = 10⁻³ H). Lecture de τ : i(τ) = 0,63·I₀ (63 % du palier), ou tangente à l'origine. On visualise u_R = R·i : même forme que i. L plus grande → τ plus grand, même palier ; la diode évite la surtension à l'ouverture de K.", "mp3": "audio/physique-rl/physique-rl_essentiel.mp3"}, {"id": "physique-rl_q1e", "role": "eval_enonce", "q": 0, "texte": "قرينا tau égale zéro virgule soixante-dix milliseconde، و R plus r égale cinquante-sept ohms. شحال كتساوي l'inductance L ؟", "sens": "Sur la courbe, on lit τ = 0,70 ms ; la résistance totale vaut R + r = 57 Ω. L'inductance de la bobine vaut :", "mp3": "audio/physique-rl/physique-rl_q1e.mp3"}, {"id": "physique-rl_q1x", "role": "eval_explication", "q": 0, "texte": "L égale tau fois R plus r، يعني zéro virgule soixante-dix fois dix puissance moins trois fois cinquante-sept، environ quarante millihenrys.", "sens": "τ = L/(R + r) donc L = τ·(R + r) = 0,70 × 10⁻³ × 57 ≈ 0,040 H = 40 mH.", "mp3": "audio/physique-rl/physique-rl_q1x.mp3"}, {"id": "physique-rl_q2e", "role": "eval_enonce", "q": 1, "texte": "E égale six volts، R égale quarante-sept ohms، و r égale dix ohms. شحال كتساوي l'intensité ديال le régime permanent ؟", "sens": "E = 6 V, R = 47 Ω, r = 10 Ω. L'intensité du régime permanent vaut :", "mp3": "audio/physique-rl/physique-rl_q2e.mp3"}, {"id": "physique-rl_q2x", "role": "eval_explication", "q": 1, "texte": "I zéro égale E sur R plus r، يعني six sur cinquante-sept، environ cent cinq milliampères. يلا نسيتي r، كتلقى cent vingt-huit milliampères.", "sens": "I₀ = E/(R + r) = 6/57 ≈ 0,105 A = 105 mA. 128 mA correspond à r oubliée (6/47).", "mp3": "audio/physique-rl/physique-rl_q2x.mp3"}, {"id": "physique-rl_q3e", "role": "eval_enonce", "q": 2, "texte": "كندخلو le noyau de fer، و L كتكبر، و R ما تبدلاتش. شنو كيوقع ل l'établissement du courant ؟", "sens": "On enfonce le noyau de fer dans la bobine (L augmente), R reste la même. Que devient l'établissement du courant ?", "mp3": "audio/physique-rl/physique-rl_q3e.mp3"}, {"id": "physique-rl_q3x", "role": "eval_explication", "q": 2, "texte": "tau égale L sur R plus r كتكبر، إذن l'établissement كيولي بطيء. و le palier كيبقى هو هو، حيت I zéro ما كتعلقش ب L.", "sens": "τ = L/(R + r) augmente : l'établissement est plus lent. I₀ = E/(R + r) ne dépend pas de L : même palier.", "mp3": "audio/physique-rl/physique-rl_q3x.mp3"}, {"id": "physique-rl_q4e", "role": "eval_enonce", "q": 3, "texte": "L égale quarante millihenrys، و R plus r égale cinquante-sept ohms. شحال كتساوي la constante de temps ؟", "sens": "L = 40 mH, R + r = 57 Ω. La constante de temps vaut :", "mp3": "audio/physique-rl/physique-rl_q4e.mp3"}, {"id": "physique-rl_q4x", "role": "eval_explication", "q": 3, "texte": "tau égale zéro virgule zéro quatre sur cinquante-sept، environ zéro virgule soixante-dix milliseconde. L خاصها تكون ب henry.", "sens": "τ = L/(R + r) = 0,04 H ÷ 57 Ω ≈ 7,0 × 10⁻⁴ s = 0,70 ms. Il faut convertir L en henry.", "mp3": "audio/physique-rl/physique-rl_q4x.mp3"}, {"id": "physique-rl_q5e", "role": "eval_enonce", "q": 4, "texte": "شنو كيوقع يلا حليتي K بلا diode، و le courant كيدوز؟", "sens": "Qu'arrive-t-il si on ouvre K sans diode alors que le courant passe ?", "mp3": "audio/physique-rl/physique-rl_q5e.mp3"}, {"id": "physique-rl_q5x", "role": "eval_explication", "q": 4, "texte": "la bobine كتقاوم التوقف ديال le courant، إذن كتطلع واحد la surtension، وكتخرج étincelle ف K. la diode كتخلي le courant ديال la bobine يدوز.", "sens": "La bobine s'oppose à l'arrêt brusque du courant : surtension à ses bornes, étincelle à l'interrupteur. La diode en parallèle laisse passer le courant de la bobine.", "mp3": "audio/physique-rl/physique-rl_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "physique-rl", "titre": "Dipôle RL : établissement du courant dans une bobine", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Dipôle RL", "presentation": "On ferme le circuit d'une bobine en série avec un conducteur ohmique et on suit u_R(t), l'image du courant, pour voir le retard dû à la bobine et mesurer τ = L/(R + r).", "presentation_dit": "مرحبا! ف هاد la manip غادي نسدو le circuit ديال le dipôle RL، ونشوفو كيفاش la bobine كتأخر l'établissement du courant. غادي نقيسو la constante de temps tau على l'oscilloscope، ونقارنوها مع L sur R plus r. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "On ferme K : le dipôle RL (bobine L = 40 mH de résistance r, en série avec R = 47 Ω) reçoit un échelon de tension E = 6 V. La bobine retarde l'établissement du courant : i monte de 0 vers I₀ = E/(R + r). On visualise u_R = R·i, l'image de i ; à t = τ, i = 0,63·I₀. On lit τ et on vérifie que τ = L/(R + r) ≈ 0,7 ms, avec R + r la résistance totale. À l'ouverture de K, la diode évite la surtension ; avec le noyau de fer (L plus grande), τ augmente.", "principe_dit": "ملي كنسدو K، la bobine كتأخر l'établissement du courant. i كيطلع من zéro حتى I zéro égale E sur R plus r. كنشوفو u R égale R fois i، وعند tau، i égale zéro virgule soixante-trois fois I zéro. كنقارنو tau اللي قريناه مع L sur R plus r، و ب le noyau de fer، tau كيكبر.", "competences": [{"id": "C2", "texte": "Expliquer le rôle de la bobine : elle retarde l'établissement et la rupture du courant ; en régime permanent, elle se comporte comme une résistance r."}, {"id": "C3", "texte": "Décrire la réponse d'un dipôle RL à un échelon de tension et visualiser i par u_R = R·i."}, {"id": "C6", "texte": "Connaître τ = L/(R + r), son unité, et l'influence de L et de R."}, {"id": "C7", "texte": "Exploiter la courbe u_R(t) pour trouver τ (63 % du palier, tangente à l'origine) et I₀ = E/(R + r)."}], "utilite": "La bobine s'oppose aux variations du courant : c'est ce qui lisse un courant, retarde un allumage ou produit l'étincelle d'une bougie de moteur. Au national, déterminer τ, I₀, r ou L à partir d'une courbe RL tombe très souvent (L = τ·(R + r)).", "utilite_dit": "la bobine كتقاوم التغيير ديال le courant، وهادشي اللي كيعطي l'étincelle ديال la bougie ف le moteur. وف l'examen national، بزاف ديال المرات كيطلبو tau ولا I zéro ولا L من la courbe.", "essentiel": ["Établissement : i monte de 0 vers I₀ = E/(R + r) (L n'intervient pas dans I₀).", "τ = L/(R + r), avec R + r la résistance totale ; L en henry (1 mH = 10⁻³ H).", "Lecture de τ : i(τ) = 0,63·I₀ (63 % du palier), ou tangente à l'origine.", "On visualise u_R = R·i : même forme que i.", "L plus grande → τ plus grand, même palier ; la diode évite la surtension à l'ouverture de K."], "essentiel_dit": "I zéro égale E sur R plus r، و L ما كتدخلش فيها. tau égale L sur R plus r، و L خاصها تكون ب henry. عند tau، i égale zéro virgule soixante-trois fois I zéro. و L كبيرة، tau كبيرة. و ملي كنحلو K، la diode كتحمي le montage من la surtension.", "evaluation": [{"q": "Sur la courbe, on lit τ = 0,70 ms ; la résistance totale vaut R + r = 57 Ω. L'inductance de la bobine vaut :", "choix": ["L ≈ 40 mH", "L ≈ 12 mH", "L ≈ 4 H"], "bonne": 0, "explication": "τ = L/(R + r) donc L = τ·(R + r) = 0,70 × 10⁻³ × 57 ≈ 0,040 H = 40 mH.", "enonce_dit": "قرينا tau égale zéro virgule soixante-dix milliseconde، و R plus r égale cinquante-sept ohms. شحال كتساوي l'inductance L ؟", "explication_dit": "L égale tau fois R plus r، يعني zéro virgule soixante-dix fois dix puissance moins trois fois cinquante-sept، environ quarante millihenrys."}, {"q": "E = 6 V, R = 47 Ω, r = 10 Ω. L'intensité du régime permanent vaut :", "choix": ["128 mA", "0,105 mA", "105 mA"], "bonne": 2, "explication": "I₀ = E/(R + r) = 6/57 ≈ 0,105 A = 105 mA. 128 mA correspond à r oubliée (6/47).", "enonce_dit": "E égale six volts، R égale quarante-sept ohms، و r égale dix ohms. شحال كتساوي l'intensité ديال le régime permanent ؟", "explication_dit": "I zéro égale E sur R plus r، يعني six sur cinquante-sept، environ cent cinq milliampères. يلا نسيتي r، كتلقى cent vingt-huit milliampères."}, {"q": "On enfonce le noyau de fer dans la bobine (L augmente), R reste la même. Que devient l'établissement du courant ?", "choix": ["Plus rapide, palier plus haut", "Plus lent, même palier", "Plus lent, palier plus bas"], "bonne": 1, "explication": "τ = L/(R + r) augmente : l'établissement est plus lent. I₀ = E/(R + r) ne dépend pas de L : même palier.", "enonce_dit": "كندخلو le noyau de fer، و L كتكبر، و R ما تبدلاتش. شنو كيوقع ل l'établissement du courant ؟", "explication_dit": "tau égale L sur R plus r كتكبر، إذن l'établissement كيولي بطيء. و le palier كيبقى هو هو، حيت I zéro ما كتعلقش ب L."}, {"q": "L = 40 mH, R + r = 57 Ω. La constante de temps vaut :", "choix": ["0,70 ms", "0,70 s", "700 ms"], "bonne": 0, "explication": "τ = L/(R + r) = 0,04 H ÷ 57 Ω ≈ 7,0 × 10⁻⁴ s = 0,70 ms. Il faut convertir L en henry.", "enonce_dit": "L égale quarante millihenrys، و R plus r égale cinquante-sept ohms. شحال كتساوي la constante de temps ؟", "explication_dit": "tau égale zéro virgule zéro quatre sur cinquante-sept، environ zéro virgule soixante-dix milliseconde. L خاصها تكون ب henry."}, {"q": "Qu'arrive-t-il si on ouvre K sans diode alors que le courant passe ?", "choix": ["Rien, le courant s'annule doucement", "La tension E double", "Une surtension apparaît et une étincelle jaillit entre les contacts"], "bonne": 2, "explication": "La bobine s'oppose à l'arrêt brusque du courant : surtension à ses bornes, étincelle à l'interrupteur. La diode en parallèle laisse passer le courant de la bobine.", "enonce_dit": "شنو كيوقع يلا حليتي K بلا diode، و le courant كيدوز؟", "explication_dit": "la bobine كتقاوم التوقف ديال le courant، إذن كتطلع واحد la surtension، وكتخرج étincelle ف K. la diode كتخلي le courant ديال la bobine يدوز."}], "faq": [{"q": "Pourquoi faut-il mesurer r à l'ohmmètre ?", "mots": ["ohmmètre", "r", "résistance de la bobine", "mesurer", "علاش", "نقيس"], "reponse": "Le courant traverse R et le fil de la bobine : I₀ = E/(R + r) et τ = L/(R + r). L'étiquette ne donne que r ≈ 10 Ω ; la mesure (K ouvert, hors tension) donne la vraie valeur.", "reponse_dit": "le courant كيدوز ف R و ف le fil ديال la bobine، إذن خاصنا R plus r. l'étiquette كتقول غير environ dix ohms، و l'ohmmètre كيعطينا la vraie valeur، و K خاصو يكون محلول.", "actions": [{"type": "etape", "k": "Résistance de la bobine"}, {"type": "objet", "nom": "ohm"}]}, {"q": "Où brancher la voie de l'oscilloscope ?", "mots": ["voie", "oscilloscope", "brancher", "pince", "masse", "فين", "نربط"], "reponse": "Aux bornes du conducteur ohmique R : pince rouge en A, masse en B (point commun). L'écran montre u_R = R·i, l'image de i. Aux bornes de la bobine, on verrait u_b qui décroît.", "reponse_dit": "ربط la voie مع les bornes ديال le conducteur ohmique، la pince rouge ف A، و la masse ف B. هكا كتشوف u R égale R fois i، اللي عندها نفس الشكل ديال i.", "actions": [{"type": "etape", "k": "Diode et voie Y1"}, {"type": "objet", "nom": "probe"}]}, {"q": "Comment lire τ sur l'écran ?", "mots": ["lire", "tau", "τ", "curseur", "63", "tangente", "كيفاش", "نقرا"], "reponse": "À t = τ, i = 0,63·I₀ : place le curseur horizontal à 63 % du palier ; le curseur vertical à l'intersection donne τ. Autre méthode : la tangente à l'origine coupe le palier à t = τ.", "reponse_dit": "عند tau، i égale zéro virgule soixante-trois fois I zéro. حط le curseur ف soixante-trois pour cent ديال le palier، و le curseur vertical كيعطيك tau. ولا رسم la tangente à l'origine.", "actions": [{"type": "etape", "k": "Lire la constante de temps"}, {"type": "objet", "nom": "scr"}]}, {"q": "Comment calculer τ = L/(R + r) sans me tromper ?", "mots": ["calculer", "τ", "L/(R + r)", "henry", "mH", "unité", "نحسب", "الوحدة"], "reponse": "L en henry (40 mH = 0,04 H), R + r en ohm : τ sort en seconde, puis × 1000 pour des millisecondes. N'oublie pas r.", "reponse_dit": "L ب henry، quarante millihenrys égale zéro virgule zéro quatre henry، و R plus r ب ohm. tau كتخرج ب seconde، ومن بعد كنحولوها ل milliseconde. وما تنساش r.", "actions": [{"type": "etape", "k": "Calcul de la constante de temps"}]}, {"q": "À quoi sert la diode ?", "mots": ["diode", "rupture", "étincelle", "surtension", "علاش", "كتصلح"], "reponse": "Montée en parallèle sur le dipôle RL, sens bloquant, elle ne fait rien pendant l'établissement. À l'ouverture de K, elle laisse passer le courant de la bobine : i diminue progressivement, sans surtension ni étincelle.", "reponse_dit": "la diode مركبة en parallèle مع le dipôle RL. ملي كنحلو K، كتخلي le courant ديال la bobine يدوز، و i كينقص شوية بشوية، بلا surtension وبلا étincelle.", "actions": [{"type": "etape", "k": "Rupture"}, {"type": "objet", "nom": "diode"}]}, {"q": "Que change le noyau de fer ?", "mots": ["noyau", "fer", "inductance", "L", "influence", "شنو", "كيبدل"], "reponse": "Il augmente l'inductance L (40 mH → 200 mH) : τ = L/(R + r) augmente, l'établissement est plus lent. Le palier ne change pas car I₀ = E/(R + r) ne dépend pas de L.", "reponse_dit": "le noyau de fer كيكبر l'inductance L، إذن tau كتكبر و le courant كيتعطل أكثر. ولكن le palier كيبقى هو هو، حيت I zéro ما كتعلقش ب L.", "actions": [{"type": "etape", "k": "Effet de L"}, {"type": "objet", "nom": "core"}]}, {"q": "Comment choisir la base de temps ?", "mots": ["base de temps", "ms/div", "réglage", "écran", "كيفاش", "نختار"], "reponse": "L'établissement dure ≈ 5τ : ces 5τ doivent tenir dans l'écran, sinon le palier n'est pas atteint et τ lu est faux.", "reponse_dit": "l'établissement كيدوم cinq tau، وخاصهم يبانو كاملين فالشاشة. يلا ما بانوش، le palier ما كيبانش و tau اللي كتقرا كيكون غالط.", "actions": [{"type": "objet", "nom": "tdiv"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1419,11 +1406,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1522,6 +1514,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1529,11 +1524,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1546,7 +1549,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1555,9 +1558,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1581,11 +1584,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1597,13 +1601,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1753,7 +1771,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1809,7 +1827,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1824,7 +1842,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1836,8 +1855,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1848,9 +1877,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1884,12 +1914,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1940,7 +1980,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1969,7 +2009,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2011,22 +2051,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

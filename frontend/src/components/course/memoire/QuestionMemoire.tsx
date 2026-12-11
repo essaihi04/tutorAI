@@ -28,7 +28,7 @@ export interface ResultatQuestion {
   passee?: boolean;
 }
 
-type Mode = 'rappel' | 'retrouver' | 'exercice';
+type Mode = 'rappel' | 'retrouver' | 'exercice' | 'evaluation';
 
 const choixDe = (q: Q): string[] | null => {
   if (q.options?.length) return q.options;
@@ -160,7 +160,7 @@ export default function QuestionMemoire({ question, mode, titre = '', deckId, on
   };
 
   const montrerReponse = fini && fini.correct !== true && fini.correct_2 !== true;
-  const ton = mode === 'retrouver' ? 'Cahier fermé : retrouve-le de mémoire.' : mode === 'rappel' ? 'Sans le cours, sans aide.' : 'Exercice du bloc.';
+  const ton = mode === 'retrouver' ? 'Cahier fermé : retrouve-le de mémoire.' : mode === 'rappel' ? 'Sans le cours, sans aide.' : mode === 'evaluation' ? 'Ce que la manip t’a montré.' : 'Exercice du bloc.';
 
   return (
     <div className="flex flex-col gap-3" style={{ fontFamily: 'system-ui, sans-serif' }}>
