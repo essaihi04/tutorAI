@@ -361,3 +361,28 @@ Pistes à mettre en voix : 36, dont 27 de la 2ᵉ passe (`phys_ch6_dipole_RC_voi
 - Mesuré dans Chromium à 568 × 300, 724 × 350, 1024 × 560, 1280 × 640, 1596 × 700 (chaque bloc, `fin`, la page de l’élève) :
   15 px au moins, 0 chevauchement, rien hors du cadre (avant : 4,4 à 12,6 px, jusqu’à 60 chevauchements). À l’impression,
   la fiche entière sur une image. `next`, `previous`, `start`, `reset`, `set_parameters` et les repères inchangés.
+
+### Plus de réalisme (décembre 2026)
+Pourquoi : l'élève voyait surtout des symboles à la craie et de petits composants peints à côté ; il doit voir le vrai
+banc fonctionner (instruments du kit `shared/lexique/instruments-reels.js`, branchés borne à borne, courant visible,
+trace à l'oscilloscope), et trouver lui-même le résultat d'un national avant qu'on l'écrive. Ce qui change :
+- **Accroche** `rc_o0_accroche` (avant la carte, bloc `rc_s0_b1`, C1), page `dipole-rc-tableau/accroche.html` : le flash
+  d'un appareil photo, voyant orange, jauge qui remonte de plus en plus lentement, voyant vert, nouvel éclair ; puis
+  l'appareil ouvert : une pile remplit lentement un condensateur, qui se vide d'un coup dans la lampe du flash. Sans
+  formule ni question. (La pile n'est pas dans le kit : copie locale du dessin de `rappels.html`.)
+- **Pages redessinées avec le kit** (mêmes moments, repères, commandes, paramètres d'URL et physique) :
+  `condensateur.html` (vue charge), `generateur-courant.html`, `circuit-rc.html` (montage, charge, décharge : générateur,
+  inverseur K sur socle, résistor, condensateur, oscilloscope à mémoire dont la base de temps suit τ), `tau-rc.html`,
+  `energie.html` (vue lampe : la lampe s'allume pendant la décharge), et le circuit du sujet de
+  `national-pas-a-pas.html` (dessin du kit dans `pas-a-pas.js` quand la page charge le kit ; repères inchangés).
+- **Un montage réel par partie** : I `rc_c2a_principe` (condensateur), II `rc_g1_generateur`, III `rc_m1_montage`,
+  IV `rc_e2a_additivite`, V `rc_s6_banc` (nouvelle : le banc retrouve les valeurs du tableau), VI `rc_t2_influence`
+  et `rc_t3_C` (tau-rc), VII `rc_e6_decharge` (passe sur `circuit-rc.html?vue=decharge`, voix inchangée),
+  VIII `rc_l7_energie`, IX `rc_np1_equation`, X `rc_n2_banc` (nouvelle, après la correction du 2021 R).
+- **Voix sous 1 000 caractères** : `rc_e8_enonce`, `rc_n1_enonce`, `rc_n2_enonce`, `rc_np_enonce` lisent le contexte utile
+  et la question de la partie (la bobine et la partie RLC ne sont plus lues) ; `rc_s4_condition` perd une phrase
+  redondante. Pistes audio retirées, à régénérer (`phys_ch6_dipole_RC_voix.json`, passe 3).
+- **Nationaux** : `rc_n1_2019` n'écrit plus C = 10 µF et R = 100 Ω avant la question (moments `C`, `R` dans
+  `apres_reponse`) ; `rc_e8_national` : la voix s'arrête avant la dernière ligne (« on divise par R ») et le moment
+  `resultat` est joué après la réponse. Restent sans question (signalé, rien inventé) : `rc_n2_2021R`, `rc_l4_deduire`,
+  `rc_l5_pente`, `rc_l6_capacite`, `rc_s5_verifier`.

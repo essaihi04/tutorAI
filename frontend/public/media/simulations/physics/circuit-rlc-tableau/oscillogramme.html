@@ -3,14 +3,17 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rlc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Un écran d’oscilloscope peint (10 × 8 carreaux, 2 V/div, 2 ms/div) où la tension u_C(t) aux bornes du condensateur se trace en rouge au ralenti ; le régime est écrit à la craie sous l’écran ; à droite, la colonne de lecture et la poignée R"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="L’oscilloscope du banc (coffret, écran 10 × 8 carreaux, 2 V/div, 2 ms/div, boutons et prises) où la tension u_C(t) aux bornes du condensateur se trace en rouge au ralenti ; le régime est écrit à la craie sous l’écran ; à droite, la colonne de lecture et la poignée R"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -101,7 +104,8 @@ const RUL = { x0: 432, x1: 728, y: 396 };
  * vues à un écran) : l'oscilloscope s'élargit (même hauteur, carreaux plus larges), la lecture passe sur deux colonnes
  * à droite, écrite 1,3 fois plus grand, la règle de la poignée R dessous. Sinon : la disposition d'origine, 760 × 420. */
 let LL = 760, LARGE = false, KT = 1, COLS = null;
-function disposer(Lv) {
+function disposer(Lv) { disposerCadres(Lv); Object.assign(ECR, ecranDe(CAS)); for (const k of Object.values(PETIT)) Object.assign(k.e, ecranDe(k.cas)); }
+function disposerCadres(Lv) {
   LL = Lv >= 1000 ? Lv : 760; LARGE = LL >= 1000;
   placerPetits(LL);   // (16 novembre 2026) vue comparer : les trois écrans s'étalent sur toute la largeur du tableau
   if (S.vue === 'comparer') { LARGE = false; Object.assign(CAS, { w: 376 }); Object.assign(ECR, { w: 340 }); Object.assign(RL, { x: 400, w: 352 }); Object.assign(RUL, { x0: 432, x1: 728 }); LX = RL.x + 10; LW = RL.w - 20; KT = 1; COLS = null; return; }
@@ -148,6 +152,7 @@ function placerPetits(Lv) {
 }
 // comparer : à gauche périodique, au milieu pseudo-périodique, à droite apériodique (l’amortissement augmente vers la droite)
 var PETIT = { periodique: { cas: { ...PETITS[0].cas }, e: { ...PETITS[0].e }, Rt: 0, titre: 'R + r = 0 (LC idéal)' }, pseudo: { cas: { ...PETITS[1].cas }, e: { ...PETITS[1].e }, Rt: 20, titre: 'R + r = 20 Ω' }, aperiodique: { cas: { ...PETITS[2].cas }, e: { ...PETITS[2].e }, Rt: 1010, titre: 'R = 1 kΩ' } };
+Object.assign(ECR, ecranDe(CAS)); for (const k of Object.values(PETIT)) Object.assign(k.e, ecranDe(k.cas));
 const marque = (c, nom) => { MM[nom] = c.cur; };
 const lire = (c, y, s, o = {}) => { const [x, yy, mx] = ouLire(y); return c.texte(s, x, yy, { couleur: 'blanc', duree: Math.max(.3, s.length / 30), ...o, taille: (o.taille ?? 16) * KT, max: Math.min(mx, o.max ?? mx) }); };
 
@@ -160,29 +165,25 @@ function phase(c, D) {
 }
 
 /* ── Peinture : coffret et écran de l’oscilloscope, trace lumineuse ───────── */
-function peindreOscillo(ctx, k, e) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(k.x + 4, k.y + 5, k.w, k.h, 12); ctx.fill();
-  const g = ctx.createLinearGradient(k.x, k.y, k.x + k.w, k.y + k.h); g.addColorStop(0, '#59636d'); g.addColorStop(.5, '#3a424a'); g.addColorStop(1, '#23292f');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(k.x, k.y, k.w, k.h, 12); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1; ctx.stroke();
-  const ge = ctx.createRadialGradient(e.x + e.w / 2, e.y + e.h / 2, 10, e.x + e.w / 2, e.y + e.h / 2, e.w * .7);
-  ge.addColorStop(0, '#0d3a22'); ge.addColorStop(1, '#03160c');
-  ctx.fillStyle = ge; ctx.beginPath(); ctx.roundRect(e.x, e.y, e.w, e.h, 6); ctx.fill();
-  ctx.strokeStyle = '#1b2228'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 10; i++) { const x = e.x + i * e.w / 10; ctx.strokeStyle = 'rgba(120,255,170,.10)'; ctx.beginPath(); ctx.moveTo(x, e.y + 3); ctx.lineTo(x, e.y + e.h - 3); ctx.stroke(); }
-  for (let j = 1; j < 8; j++) { const y = e.y + j * e.h / 8; ctx.strokeStyle = j === 4 ? 'rgba(120,255,170,.24)' : 'rgba(120,255,170,.10)'; ctx.beginPath(); ctx.moveTo(e.x + 3, y); ctx.lineTo(e.x + e.w - 3, y); ctx.stroke(); }
-  // petites graduations sur l’axe central (5 par carreau), comme sur un vrai écran
-  ctx.strokeStyle = 'rgba(120,255,170,.22)';
-  for (let i = 1; i < 50; i++) { const x = e.x + i * e.w / 50, y = e.y + e.h / 2; ctx.beginPath(); ctx.moveTo(x, y - 2.5); ctx.lineTo(x, y + 2.5); ctx.stroke(); }
-  ctx.restore();
-}
+/* L’oscilloscope est celui du kit commun (Lexique.reel.oscilloscope, décembre 2026 « plus de réalisme ») : coffret, écran
+ * quadrillé 10 × 8, colonne de boutons, prises Y1 / Y2 / masse. L’écran ECR est calculé comme le kit le place (ecranDe),
+ * la bande du bas (16 unités) reste pour les sensibilités écrites à la craie. */
+const KIT = window.Lexique.reel;
+function ecranDe(k) { const bw = Math.max(46, k.w * .2), m = 9; return { x: k.x + m, y: k.y + m, w: k.w - bw - m * 1.6, h: k.h - 2 * m - 16 }; }
+function peindreOscillo(ctx, k) { KIT.oscilloscope(ctx, k.x, k.y, k.w, k.h, { base: ' ', sens: ' ' }); }
 /** u_C(t) de 0 à f·20 ms, en rouge lumineux, découpée au bord de l’écran ; le spot brille au bout pendant le tracé. */
 function peindreTrace(c, e, Rt, f, o = {}) {
   if (f <= 0) return;
   c.direct(() => {
     const ctx = c.ctx, tm = 20 * f, n = Math.max(2, Math.ceil(tm / .04));
+    if (!o.pointille) {   // la trace de l’oscilloscope : celle du kit (avec son spot), sur la même échelle que PX / PY
+      const tDe = s => 20 * (3 + s * (e.w - 6)) / e.w;
+      KIT.trace(ctx, e, s => uC(tDe(s), Rt) / 8 * (e.h / 2) / (e.h / 2 - 4), Math.min(1, Math.max(0, (f * e.w - 3) / (e.w - 6))),
+        { couleur: o.couleur || KIT.COULEURS.u_C, a: o.alpha ?? 1, epais: o.largeur, spot: f < 1 });
+      if (f < 1 && !o.sansSpot) S.spot = { t: tm, u: uC(tm, Rt) };
+      return;
+    }
+    // une trace en pointillés (repère de comparaison) : un guide à la craie, pas l’objet du kit
     ctx.save(); ctx.beginPath(); ctx.rect(e.x + 1, e.y + 1, e.w - 2, e.h - 2); ctx.clip();
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.strokeStyle = o.couleur || '#ff7a7a'; ctx.lineWidth = o.largeur || 2.3; ctx.shadowColor = 'rgba(255,90,90,.85)'; ctx.shadowBlur = 7;
@@ -192,7 +193,7 @@ function peindreTrace(c, e, Rt, f, o = {}) {
     ctx.stroke();
     if (f < 1) {
       const x = PX(e, tm), y = PY(e, uC(tm, Rt));
-      ctx.setLineDash([]); ctx.shadowBlur = 14; ctx.fillStyle = '#ffe1e1'; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
+      ctx.setLineDash([]); ctx.shadowBlur = 0; const gs = ctx.createRadialGradient(x, y, 0, x, y, 9); gs.addColorStop(0, '#ffffff'); gs.addColorStop(.3, KIT.COULEURS.u_C); gs.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gs; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
       if (!o.sansSpot) S.spot = { t: tm, u: uC(tm, Rt) };
     }
     ctx.restore();
@@ -217,7 +218,7 @@ function cadreSimple(c, Rt) {
   c.texte('u_C', ECR.x + ECR.w - 10, ECR.y + 20, { couleur: 'rouge', taille: 16, align: 'right', duree: .2 });
   c.texte('t', ECR.x + ECR.w - 8, ECR.y + ECR.h / 2 - 7, { couleur: 'faible', taille: 14, align: 'right', duree: .1 });
   c.texte('voie 1 (u_C) : 2 V/div', CAS.x + 16, CAS.y + CAS.h - 11, { couleur: 'blanc', taille: 14, duree: .4 });
-  c.texte('2 ms/div', CAS.x + CAS.w - 16, CAS.y + CAS.h - 11, { couleur: 'blanc', taille: 14, align: 'right', duree: .3 });
+  c.texte('2 ms/div', ECR.x + ECR.w - 4, CAS.y + CAS.h - 11, { couleur: 'blanc', taille: 14, align: 'right', duree: .3 });
   c.rect(RL.x, RL.y, RL.w, RL.h, { couleur: 'tresfaible', arrondi: 10, duree: .4 });
   lire(c, 68, 'C = 4 µF ; L = 0,1 H ; u_C(0) = E = 6 V', { couleur: 'blanc', taille: 14 });
   lire(c, 90, AVEC_R(S.vue) ? `r = 10 Ω ; R = ${fR(S.R[S.vue])} : R + r = ${fR(Rt)}` : 'R + r = 0 : circuit LC idéal', { couleur: 'faible', taille: 14 });
@@ -367,7 +368,7 @@ function vueComparer(c) {
   c.direct(() => { for (const k of Object.values(PETIT)) peindreOscillo(c.ctx, k.cas, k.e); });
   for (const k of Object.values(PETIT)) {
     c.texte(k.titre, k.cas.x + k.cas.w / 2, 58, { couleur: 'blanc', taille: 15, align: 'center', duree: .3 });
-    c.texte('2 V/div ; 2 ms/div', k.cas.x + k.cas.w / 2, k.cas.y + k.cas.h - 9, { couleur: 'blanc', taille: 13, align: 'center', duree: .3 });
+    c.texte('2 V/div ; 2 ms/div', k.e.x + k.e.w / 2, k.cas.y + k.cas.h - 9, { couleur: 'blanc', taille: 13, align: 'center', duree: .3 });
   }
   const XM = LL / 2;
   c.texte('C = 4 µF ; L = 0,1 H ; u_C(0) = 6 V', LL - 14, 28, { couleur: 'blanc', taille: 13, align: 'right', duree: .3 });

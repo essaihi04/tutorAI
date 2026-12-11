@@ -5,7 +5,7 @@
  *
  * Une page = un sujet, une diapositive = une étape : `?sujet=<id>&etape=<k>` (k = 1 … N) (une URL par diapositive, l'iframe se
  * recharge, règle 39). À l'étape k :
- *   - `enonce`     : la figure du sujet (circuit peint, graphe ou tableau) et les étapes 1 … k − 2 déjà faites ;
+ *   - `enonce`     : la figure du sujet (le banc réel du kit, graphe ou tableau) et les étapes 1 … k − 2 déjà faites ;
  *   - `courbe`     : la courbe se trace dans le temps (seulement à l'étape qui la découvre : `trace: true`) ;
  *   - `rappel`     : la correction de l'étape k − 1 se construit au tableau (tangente, 63 %, ligne du tableau…) et sa
  *                    ligne s'écrit dans « Ta copie », comme le barème la lit ;
@@ -24,71 +24,6 @@
   'use strict';
   const MOMENTS = ['enonce', 'courbe', 'rappel', 'question', 'correction'];
   const PAUSE_AUTO = 2.2;   // s entre deux moments quand la scène court seule (start)
-
-  /* ── Objets peints (règle 32), comme dans tau-rc.html et observer.html ── */
-  const Peint = {
-    sphere(ctx, x, y, r, [a, b, c]) {
-      const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, a); g.addColorStop(.45, b); g.addColorStop(1, c);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    },
-    generateur(ctx, x, y, w, h, affiche) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 6); ctx.fill();
-      const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#5b6670'); g.addColorStop(.5, '#3b444c'); g.addColorStop(1, '#262c32');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
-      const ex = x + w * .12, ey = y + h * .34, ew = w * .76, eh = h * .3;
-      ctx.fillStyle = '#0d1a10'; ctx.beginPath(); ctx.roundRect(ex, ey, ew, eh, 3); ctx.fill();
-      ctx.fillStyle = '#7dfc8a'; ctx.font = `600 ${Math.round(eh * .72)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(affiche, ex + ew / 2, ey + eh / 2 + 1);
-      Peint.sphere(ctx, x + w / 2, y, 4.2, ['#ffd0d0', '#e0393e', '#6d0f12']);
-      Peint.sphere(ctx, x + w / 2, y + h, 4.2, ['#9aa0a6', '#2b2f33', '#050607']);
-      ctx.restore();
-    },
-    resistor(ctx, x, y, w, h) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 3, w, h, h / 2.2); ctx.fill();
-      const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f3e1bf'); g.addColorStop(.45, '#d9bf8f'); g.addColorStop(1, '#9c8358');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2.2); ctx.fill();
-      [[.24, '#7b4a1e'], [.38, '#111'], [.52, '#d32f2f'], [.78, '#c9a227']].forEach(([f, k]) => { ctx.fillStyle = k; ctx.fillRect(x + w * f, y + 1, w * .07, h - 2); });
-      ctx.restore();
-    },
-    chimique(ctx, x, y, w, h) {
-      ctx.save();
-      const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#0b2a6b'); g.addColorStop(.35, '#2f6fe0'); g.addColorStop(.6, '#1d4fb8'); g.addColorStop(1, '#091f52');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, [w * .25, w * .25, 4, 4]); ctx.fill();
-      ctx.fillStyle = 'rgba(210,225,255,.75)'; ctx.fillRect(x + w * .7, y + 4, w * .16, h - 8);
-      ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + 3, w / 2 - 1, 3, 0, 0, 7); ctx.fill();
-      ctx.restore();
-    },
-    bobine(ctx, x, y, w, h, n) {
-      ctx.save();
-      const g = ctx.createLinearGradient(x, y, x + w, y); g.addColorStop(0, '#3d4247'); g.addColorStop(.5, '#7a8187'); g.addColorStop(1, '#2f3337');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x + w * .18, y - 4, w * .64, h + 8, 4); ctx.fill();
-      for (let k = 0; k < n; k++) {
-        const yy = y + (k + .5) * h / n, gc = ctx.createLinearGradient(x, 0, x + w, 0);
-        gc.addColorStop(0, '#7a3d12'); gc.addColorStop(.35, '#e59a52'); gc.addColorStop(.6, '#c4672a'); gc.addColorStop(1, '#5e2c0b');
-        ctx.strokeStyle = gc; ctx.lineWidth = h / n * .8; ctx.beginPath(); ctx.ellipse(x + w / 2, yy, w / 2, h / n * .42, 0, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.restore();
-    },
-    levier(ctx, px, py, bx, by, qx, qy) {
-      ctx.save(); ctx.lineCap = 'round';
-      Peint.sphere(ctx, qx, qy, 4.2, ['#fff1c9', '#cfa046', '#5e4210']);
-      ctx.strokeStyle = '#4a4f55'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
-      ctx.strokeStyle = '#c8ccd2'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
-      Peint.sphere(ctx, px, py, 4.4, ['#fff1c9', '#cfa046', '#5e4210']);
-      ctx.restore();
-    },
-    becher(ctx, x, y, w, h, teinte, niveau = .62) {
-      ctx.save();
-      const yl = y + h * (1 - niveau);
-      const g = ctx.createLinearGradient(0, yl, 0, y + h); g.addColorStop(0, teinte[0]); g.addColorStop(1, teinte[1]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x + 3, yl); ctx.lineTo(x + w - 3, yl); ctx.lineTo(x + w - 3, y + h - 6); ctx.quadraticCurveTo(x + w - 3, y + h - 2, x + w - 8, y + h - 2); ctx.lineTo(x + 8, y + h - 2); ctx.quadraticCurveTo(x + 3, y + h - 2, x + 3, y + h - 6); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(220,235,245,.85)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x, y + 4); ctx.lineTo(x, y + h - 6); ctx.quadraticCurveTo(x, y + h, x + 6, y + h); ctx.lineTo(x + w - 6, y + h); ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - 6); ctx.lineTo(x + w, y + 4); ctx.lineTo(x + w + 4, y); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 6, y + 10, 5, h - 22);
-      ctx.restore();
-    },
-  };
 
   function PasAPas({ id, titre, sujets }) {
     const T = window.Tableau, $ = k => document.getElementById(k), q = new URLSearchParams(location.search);
@@ -210,42 +145,44 @@
       }
     }
 
-    /* ── Le circuit du sujet, peint, avec les flèches de la convention récepteur ── */
+    /* ── Le circuit du sujet : le vrai banc du kit (banc.js), avec les flèches de la convention récepteur ──
+     * Décembre 2026 (plus de réalisme) : le condensateur chargé se décharge dans la bobine par l'inverseur K (position 2),
+     * le courant circule (grains verts du kit, i = −C·U₀·ω₀·sin ω₀t, ralenti), et, quand la place le permet, la voie 1 de
+     * l'oscilloscope du kit (aux bornes du condensateur, masse en B) trace u_C avec son spot : deux périodes en 4 s. */
+    const TRACE_S = 4;   // durée (s) du premier balayage de l'écran ; ensuite la trace reste (persistance)
     function dessinerCircuit(c, Z, ci, fleches) {
-      const f = Z.fig, w = f.x1 - f.x0, h = f.y1 - f.y0;
-      const x0 = f.x0 + w * .16, x1 = f.x0 + w * .78, y0 = f.y0 + h * .18, y1 = f.y0 + h * .82, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
-      const gauche = ci.gauche || 'generateur', droite = ci.droite || 'C';
+      const f = Z.fig, w = f.x1 - f.x0, h = f.y1 - f.y0, BR = window.BancRLC;
+      if (!BR || !window.Lexique || !window.Lexique.reel) { console.warn('[pas-a-pas] banc.js ou le kit absent : circuit non dessiné'); return; }
+      const avecOsc = h >= 300 && ci.oscillo !== false;
+      const k = Math.min(avecOsc ? (h - 140) / 280 : h / 290, (w - 125) / 362);
+      const X0 = f.x0 + 4 - 84 * k, Y0 = f.y0 + 4, BX = x => X0 + x * k, BY = y => Y0 + y * k;
+      const tt = Math.max(0, (performance.now() - scene.ouvert) / 1000), U0v = ci.U0 || 12, sens = ci.sens || 4;
+      const ox = f.x0 + 110, oy = BY(280) + 6, oh = Math.min(118, f.y1 - 22 - oy);
+      const u = Math.min(1, tt / TRACE_S);
+      let G = null;
       c.direct(() => {
-        const ctx = c.ctx;
-        if (gauche === 'generateur') Peint.generateur(ctx, x0 - 26, ym - 38, 52, 76, ci.affiche || 'E');
-        else Peint.chimique(ctx, x0 - 70, ym - 30, 28, 52);
-        if (ci.K) Peint.levier(ctx, x0 + (xm - x0) * .28, y0, x0 + (xm - x0) * .62, y0, x0 + (xm - x0) * .62, y0);
-        if (ci.R) Peint.resistor(ctx, xm - 34 + (x1 - xm) * .2, y0 - 12, 68, 24);
-        if (droite === 'C') Peint.chimique(ctx, x1 + 40, ym - 30, 28, 52);
-        else Peint.bobine(ctx, x1 - 22, ym - 44, 44, 88, 8);
+        G = BR.dessiner(c.ctx, { x: X0, y: Y0, k, branche: 'L', position: 2, glisse: 1, t: tt, i: -.9 * Math.sin(4 * Math.PI * tt / TRACE_S),
+          oscillo: avecOsc ? { x: ox, y: oy, w: f.x1 - ox, h: oh, base: ci.base || '2 ms/div', sens: sens + ' V/div', f: s => U0v * Math.cos(2 * Math.PI * 2 * s) / (4 * sens), u, spot: u < 1, yb: oy + oh + 8 } : null });
       });
-      // Les fils, coupés là où sont les dipôles ; un condensateur : ses deux armatures à la craie, le vrai peint à côté.
-      const coupe = (x, ya, yb, gap) => { c.ligne(x, ya, x, ym - gap); c.ligne(x, ym + gap, x, yb); };
-      c.ligne(x0, y0, x1, y0); c.ligne(x0, y1, x1, y1);
-      coupe(x0, y0, y1, gauche === 'generateur' ? 38 : 9);
-      coupe(x1, y0, y1, droite === 'C' ? 9 : 44);
-      const armatures = x => { c.ligne(x - 24, ym - 9, x + 24, ym - 9, { couleur: 'cyan', largeur: 3.4 }); c.ligne(x - 24, ym + 9, x + 24, ym + 9, { couleur: 'cyan', largeur: 3.4 }); };
-      if (droite === 'C') armatures(x1);
-      if (gauche !== 'generateur') armatures(x0);
-      c.texte(ci.nomGauche || 'E', x0 - (gauche === 'generateur' ? 36 : 80), ym + 6, { couleur: gauche === 'generateur' ? 'blanc' : 'cyan', taille: 19, align: 'right' });
-      if (ci.K) c.texte('K', x0 + (xm - x0) * .45, y0 - 14, { couleur: 'blanc', taille: 17, align: 'center' });
-      if (ci.R) c.texte('R', xm + (x1 - xm) * .2, y0 - 20, { couleur: 'orange', taille: 19, align: 'center' });
-      c.texte(ci.nomDroite || (droite === 'C' ? 'C' : '(L, r)'), x1 + (droite === 'C' ? 78 : 30), ym + 6, { couleur: droite === 'C' ? 'cyan' : 'orange', taille: 19 });
-      c.repere('circuit', x0 - 40, y0 - 30, x1 - x0 + 110, y1 - y0 + 60, 'le circuit du sujet');
+      if (!G) return;
+      const b = G.boites, xr = BX(446) + 10;
+      let yl = BY(24) + 14;
+      for (const [txt, coul] of (ci.valeurs || [])) { c.texte(txt, xr, yl, { couleur: coul || 'blanc', taille: 15, max: f.x1 - xr }); yl += 22; }
+      c.texte('K', b.K[0] + 4, b.K[1] + 10, { couleur: 'blanc', taille: 16 });
+      c.texte('A', G.points.A[0] - 8, G.points.A[1] + 4, { couleur: 'rouge', taille: 15, align: 'right' });
+      c.repere('circuit', b.banc[0], b.banc[1], b.banc[2], b.banc[3], 'le circuit du sujet');
+      if (avecOsc) { c.repere('oscilloscope', ...b.oscilloscope, 'l’oscilloscope : voie 1 aux bornes du condensateur'); c.repere('ecran', ...b.ecran, 'l’écran : u_C(t)'); }
       if (fleches) {
-        // i dans le sens de la maille (haut, vers la droite) ; chaque tension en convention récepteur : flèche opposée à i.
-        c.fleche(x0 + 14, y0, x0 + 44, y0, { couleur: 'vert', largeur: 2.4 }); c.texte('i', x0 + 30, y0 + 22, { couleur: 'vert', taille: 19, align: 'center' });
-        c.repere('fleche_i', x0, y0 - 6, 60, 34, 'le sens du courant i');
-        if (ci.R) { const xr = xm + (x1 - xm) * .2; c.fleche(xr + 40, y0 + 24, xr - 40, y0 + 24, { couleur: 'orange', largeur: 2 }); c.texte('u_R', xr, y0 + 48, { couleur: 'orange', taille: 18, align: 'center' }); c.repere('fleche_uR', xr - 44, y0 + 14, 88, 42, 'la tension u_R'); }
-        const lab = droite === 'C' ? 'u_C' : (ci.uL || 'u_L');
-        c.fleche(x1 - 36, y1 - 26, x1 - 36, y0 + 30, { couleur: droite === 'C' ? 'cyan' : 'orange', largeur: 2 }); c.texte(lab, x1 - 44, ym + 6, { couleur: droite === 'C' ? 'cyan' : 'orange', taille: 18, align: 'right' });
-        c.repere(droite === 'C' ? 'fleche_uC' : 'fleche_uL', x1 - 90, y0 + 26, 64, y1 - y0 - 50, 'la tension ' + lab);
-        if (gauche !== 'generateur') { c.fleche(x0 + 26, y0 + 30, x0 + 26, y1 - 26, { couleur: 'cyan', largeur: 2 }); c.texte(ci.uGauche || 'u_C', x0 + 34, ym + 6, { couleur: 'cyan', taille: 18 }); c.repere('fleche_uC', x0 + 14, y0 + 26, 64, y1 - y0 - 50, 'la tension ' + (ci.uGauche || 'u_C')); }
+        // i dans le sens de la maille (vers l'armature A) ; chaque tension en convention récepteur : flèche opposée à i.
+        const xi = BX(436), yi = BY(150);
+        c.fleche(xi, yi + 22, xi, yi - 22, { couleur: 'vert', largeur: 2.4, tete: 10 }); c.texte('i', xi + 8, yi + 6, { couleur: 'vert', taille: 18 });
+        c.repere('fleche_i', xi - 10, yi - 28, 34, 56, 'le sens du courant i');
+        const cb = b.condensateur, xc = cb[0] + cb[2] + 10;
+        c.fleche(xc, cb[1] + cb[3] - 8, xc, cb[1] + 10, { couleur: 'cyan', largeur: 2, tete: 9 }); c.texte(ci.uGauche || 'u_C', xc + 6, cb[1] + cb[3] * .55, { couleur: 'cyan', taille: 17 });
+        c.repere('fleche_uC', xc - 8, cb[1], 58, cb[3], 'la tension ' + (ci.uGauche || 'u_C'));
+        const lab = ci.uL || 'u_L', yb = BY(146);
+        c.fleche(BX(400), yb, BX(310), yb, { couleur: 'orange', largeur: 2, tete: 9 }); c.texte(lab, BX(296), yb + 6, { couleur: 'orange', taille: 17, align: 'right' });
+        c.repere('fleche_uL', BX(290) - 34, yb - 16, BX(404) - BX(290) + 34, 30, 'la tension ' + lab);
       }
     }
 
@@ -416,6 +353,7 @@
     }
 
     const scene = window.OndesTableau.Scene($('canvas'), dessiner, { large: true });
+    const VIVANT = !!window.BancRLC && !!SJ.circuit && (vue === 'circuit' || (vue === 'sujet' && !SJ.sansCircuit));
     function maintenant() { return (performance.now() - scene.ouvert) / 1000; }
     function atteindre(m) {
       const i = moments.indexOf(m); if (i < 0) return false;
@@ -426,7 +364,7 @@
     }
     function dernier() { let d = null; for (const m of moments) if (atteint(m)) d = m; return d; }
     scene.avancer = () => {
-      if (!S.running) return false;
+      if (!S.running) return VIVANT;   // le banc vit : courant et spot de l'oscilloscope
       if (maintenant() >= S.prochain) {
         const i = moments.indexOf(dernier()), suiv = moments[i + 1];
         if (!suiv || suiv === 'correction') { S.running = false; S.pause = false; $('run').textContent = 'Rejouer'; pont.noter('finished'); pont.emettre(); return true; }

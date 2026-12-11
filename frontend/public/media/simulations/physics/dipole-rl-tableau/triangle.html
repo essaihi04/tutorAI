@@ -11,6 +11,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
@@ -152,42 +153,8 @@ function Moteur(o) {
   return M;
 }
 
-/* ── Appareils peints (règle 7 : ils ressemblent aux vrais ; le peint ne change jamais la physique) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(...a) { return window.Lexique.physique.generateur(...a); },
-  borne(...a) { return window.Lexique.physique.borne(...a); },
-  cadran(...a) { return window.Lexique.physique.cadran(...a); },
-  resistor(...a) { return window.Lexique.physique.resistor(...a); },
-  levier(...a) { return window.Lexique.physique.levier(...a); },
-  plot(...a) { return window.Lexique.physique.plot(...a); },
-};
-/* ── Appareils du dipôle RL (peints : bobine, noyau de fer, lampe, oscilloscope, ohmmètre, GBF) ── */
-Object.assign(Peint, {
-  bobine(...a) { return window.Lexique.physique.bobine(...a); },
-  noyau(...a) { return window.Lexique.physique.noyau(...a); },
-  lampe(...a) { return window.Lexique.physique.lampe(...a); },
-  oscillo(...a) { return window.Lexique.physique.oscillo(...a); },
-  ohmmetre(...a) { return window.Lexique.physique.ohmmetre(...a); },
-  cordon(...a) { return window.Lexique.physique.cordon(...a); },
-  gbf(...a) { return window.Lexique.physique.gbf(...a); },
-});
-/** Symbole de la bobine à la craie, couché entre (x1, y) et (x2, y) : fils, puis créneaux arrondis (boucles). */
-function symboleBobine(c, x1, y, x2, o = {}) {
-  const n = o.n ?? 4, larg = o.largeur ?? 80, xa = (x1 + x2) / 2 - larg / 2, xb = xa + larg, h = o.h ?? 16, coul = o.couleur ?? 'blanc';
-  c.ligne(x1, y, xa, y, { largeur: 2, couleur: o.fil ?? 'blanc' });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k), xx = xa + u * larg; return [xx, y - Math.sin(Math.min(1, f) * Math.PI) * h]; }, n * 14, { net: false, couleur: coul, largeur: 2.4 });
-  c.ligne(xb, y, x2, y, { largeur: 2, couleur: o.fil ?? 'blanc' });
-  return [xa, xb];
-}
-/** Le même symbole, debout entre (x, y1) en haut et (x, y2) en bas (boucles vers la droite). */
-function symboleBobineV(c, x, y1, y2, o = {}) {
-  const n = o.n ?? 4, haut = o.hauteur ?? 76, ya = (y1 + y2) / 2 - haut / 2, yb = ya + haut, h = o.h ?? 15, coul = o.couleur ?? 'blanc';
-  c.ligne(x, y1, x, ya, { largeur: 2 });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k); return [x + Math.sin(Math.min(1, f) * Math.PI) * h, ya + u * haut]; }, n * 14, { net: false, couleur: coul, largeur: 2.4 });
-  c.ligne(x, yb, x, y2, { largeur: 2 });
-  return [ya, yb];
-}
+/* ── Le GBF du lexique (les autres objets du montage sont ceux du kit commun Lexique.reel) ── */
+const Peint = { gbf(...a) { return window.Lexique.physique.gbf(...a); } };
 
 const q0 = new URLSearchParams(location.search);
 const S2 = { L: 20 };
@@ -221,17 +188,23 @@ const monte = t => (((t % 20) + 20) % 20) < DEMI;
 const fA = v => fx(v, 2);
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
+/* Le montage réel (décembre 2026, « plus de réalisme ») : le GBF du lexique, ses bornes, la bobine et les câbles du kit
+ * commun Lexique.reel ; le courant se voit circuler (grains verts dont la vitesse suit i). Ni moment, ni repère, ni
+ * paramètre d’URL ne change (cette page sert aussi au cours RLC). */
 function montage(c) {
   c.direct(() => {
-    const ctx = c.ctx;
+    const ctx = c.ctx, K = window.Lexique.reel, pr = [GBF.x + GBF.w, GBF.y + 20], pn = [GBF.x + GBF.w, GBF.y + 50];
+    const b = K.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h);
+    const rouge = [pr, [XS - 26, pr[1]], [XS - 26, 214], [b.b[0], 214], b.b], noir = [pn, [GBF.x + GBF.w + 10, pn[1]], [GBF.x + GBF.w + 10, 134], [16, 134], [16, 214], [b.a[0], 214], b.a];
+    K.cable(ctx, rouge, { couleur: 'rouge' }); K.cable(ctx, noir, { couleur: 'noir' });
     Peint.gbf(ctx, GBF.x, GBF.y, GBF.w, GBF.h);
-    Peint.borne(ctx, GBF.x + GBF.w, GBF.y + 20, true); Peint.borne(ctx, GBF.x + GBF.w, GBF.y + 50, false);
-    Peint.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h);
+    K.borne(ctx, pr[0], pr[1], true); K.borne(ctx, pn[0], pn[1], false);
+    K.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h);
+    // le courant imposé par le GBF continue de circuler (dents de scie) : grains verts, plus vifs quand i est grand
+    const i = iDe((MO.S.t * 40 / 3) % 40) / IMAX;
+    if (MO.S.t > .05) for (const p of [rouge, noir.slice().reverse()]) K.courant(ctx, p, MO.S.t * 1.4, { i: Math.max(.05, i) });
   });
-  c.texte('GBF', GBF.x + GBF.w / 2, GBF.y + GBF.h + 18, { taille: 15, align: 'center' });
-  c.trait([[GBF.x + GBF.w + 5, GBF.y + 20], [XS, GBF.y + 20], [XS, 90]], { largeur: 2 });
-  symboleBobineV(c, XS, 90, 200, { hauteur: 64, h: 13 });
-  c.trait([[XS, 200], [170, 200], [170, GBF.y + 50], [GBF.x + GBF.w + 5, GBF.y + 50]], { largeur: 2 });
+  c.texte('GBF', GBF.x + GBF.w / 2, GBF.y - 8, { taille: 15, align: 'center' });
   c.texte(`L = ${S2.L} mH`, 30, 228, { taille: 16 });
   c.texte('r ≈ 0', 140, 228, { taille: 16 });
   // Petite règle de la poignée L.
@@ -319,7 +292,7 @@ function reperes(c) {
 /* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
   const P = palier(), ti = TMAX * M.p('courant');
-  const m = [`Courant triangulaire, ${M.etat()}. À gauche : un GBF (boîtier) relié à une bobine de résistance négligeable (bobine peinte et son symbole à la craie), « L = ${S2.L} mH », « r ≈ 0 », une petite règle L (10 à 40 mH) avec un point cyan (poignée). À droite, deux graphes l’un sous l’autre, même axe du temps (0 à 40 ms) : i (A, 0 à 0,25) en haut, u_b (V, −1 à 1) en bas.`];
+  const m = [`Courant triangulaire, ${M.etat()}. À gauche : un GBF (boîtier) relié par deux câbles (rouge et noir) à une bobine réelle de résistance négligeable, le courant se voit circuler (grains verts), « L = ${S2.L} mH », « r ≈ 0 », une petite règle L (10 à 40 mH) avec un point cyan (poignée). À droite, deux graphes l’un sous l’autre, même axe du temps (0 à 40 ms) : i (A, 0 à 0,25) en haut, u_b (V, −1 à 1) en bas.`];
   if (ti > 0) m.push(`Courbe orange i(t) tracée jusqu’à t = ${fx(ti, 1)} ms (i = ${fA(iDe(ti))} A, ${monte(ti) ? 'en montée' : 'en descente'}) : de 0 à 0,2 A en 10 ms, puis retour à 0 en 10 ms ; période 20 ms.`);
   if (M.commence('palier_haut')) m.push(`u_b(t) (rose) : +${fx(P, 2)} V pendant les montées (0–10 ms, 20–30 ms)${M.commence('palier_bas') ? `, −${fx(P, 2)} V pendant les descentes (10–20 ms, 30–40 ms) : des créneaux` : ''}.`);
   const e = [];

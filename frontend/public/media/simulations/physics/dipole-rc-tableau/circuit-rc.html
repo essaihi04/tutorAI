@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage RC : un générateur E, un interrupteur K à deux positions (1 : charge, 2 : R et C seuls), un résistor R et un condensateur C ; les flèches i, u_R et u_C ; à droite un écran d’acquisition (entrée Y et masse) où s’enregistre u_C(t) : la charge en rouge, la décharge en bleu"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le montage RC réel : un générateur de labo E, un inverseur K à deux positions (1 : charge, 2 : R et C seuls), un résistor R et un condensateur C reliés par des câbles ; le courant se voit circuler ; les flèches i, u_R et u_C ; à droite un oscilloscope à mémoire (entrée Y et masse) dont la trace u_C(t) se dessine"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -11,7 +11,9 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="telephone.js"></script>
 <script src="exposants.js"></script>
 <script src="colonne.js"></script>
 <script>
@@ -74,6 +76,7 @@ function Moteur(o) {
     etat() { return S.running ? 'en cours' : S.fait ? 'fin' : S.pause ? 'arrêt sur image' : 'pas encore lancée'; },
   };
   const scene = window.OndesTableau.Scene($('canvas'), (c) => o.dessiner(c, M), { large: true, camera: f => { const t = S.t; S.t = 1e6; try { f(); } finally { S.t = t; } } });
+  window.RCTelephone(scene);   // téléphone en paysage : les phrases se taisent, le dessin remplit la scène (déc. 2026)
   const cadreBase = scene.cadre;
   scene.cadre = function (g) { const k = cadreBase.call(scene, g); if (Number.isFinite(k.t)) k.t *= ECRITURE; return k; };
   M.scene = scene; M.craie = scene.craie;
@@ -172,17 +175,6 @@ const TITRES = { montage: 'le montage', charge: 'la charge', decharge: 'la déch
 const S2 = { R: 1000, C: 220, E: 12 };
 { const r = +q0.get('R_ohm'), c = +q0.get('C_uF'), e = +q0.get('E'); if (r >= 100 && r <= 10000) S2.R = Math.round(r); if (c >= 10 && c <= 1000) S2.C = Math.round(c); if (e >= 1 && e <= 12) S2.E = Math.round(e * 10) / 10; }
 const tau = () => S2.R * S2.C * 1e-6;
-/** Axe des temps : graduations rondes, ≤ 8, aucune ne tombe sur τ. */
-function axeT() {
-  const v = 6.4 * tau();
-  for (const e of [-4, -3, -2, -1, 0, 1]) for (const m of [1, 2, 2.5, 5]) {
-    const s = m * 10 ** e, n = Math.ceil(v / s - 1e-9), r = tau() / s;
-    if (n <= 8 && Math.abs(r - Math.round(r)) > 1e-6) return { max: n * s, pas: s, n };
-  }
-  return { max: v, pas: v / 5, n: 5 };
-}
-function axeU() { const p = S2.E > 6 ? 2 : S2.E > 3 ? 1 : .5; return { max: (Math.floor(S2.E / p + 1e-9) + 1) * p, pas: p }; }
-const fR = r => (r >= 1000 ? `${fx(r / 1000, 2)} kΩ` : `${r} Ω`);
 const ETAPES = {
   montage: [
     { nom: 'montage', anim: .6, motif: 'le montage : positions 1 et 2', bulle: () => 'Le montage : un générateur, un interrupteur à deux positions, R et C.' },
@@ -203,12 +195,43 @@ const ETAPES = {
 const MOTIFS = { fin: 'fin' }; for (const v of VUES) for (const e of ETAPES[v]) MOTIFS[e.nom] = e.motif;
 
 /* ── Géométrie (cadre 760 × 420) ─────────────────────────────────────── */
-const XG = 50, YH = 72, YB = 300, C1 = [140, 72], C2 = [140, 128], PV = [205, 100], LG = 66;
-const GEN = { x: 22, y: 150, w: 56, h: 80 }, RES = { x: 230, y: 91, w: 70, h: 18 }, XC = 360, YA = 180, YBP = 194;
-const SCR = { x: 430, y: 40, w: 320, h: 270 }, O = { x: 480, y: 270, w: 250, h: 190 };
-const EY = [438, 130], MA = [438, YB];
+/* Décembre 2026 (« plus de réalisme ») : le VRAI banc du lexique (Lexique.reel) — générateur à bornes, inverseur K à
+ * deux positions sur socle, résistor, condensateur chimique, câbles à fiches de borne à borne, courant visible (grains
+ * verts : dans un sens pendant la charge, dans l’autre pendant la décharge), oscilloscope à mémoire dont la trace se
+ * dessine avec son spot. Les moments, les repères (mêmes id), les commandes et les paramètres d’URL n’ont pas changé. */
+const RL = window.Lexique.reel;
+const YB = 300, PV = [215, 100], KW = 60, KE = 24;
+const C1 = [PV[0] - KW, PV[1] - KE], C2 = [PV[0] - KW, PV[1] + KE];        // plots 1 (charge) et 2 (décharge)
+const GEN = { x: 24, y: 160, w: 84, h: 100 }, RES = { x: 252, y: 91, w: 64, h: 18 }, CND = { x: 378, y: 172, w: 40, h: 70 };
+const OSC = { x: 452, y: 28, w: 298, h: 250 };
+const GP = [GEN.x + GEN.w * .28, GEN.y + GEN.h * .8], GM = [GEN.x + GEN.w * .72, GEN.y + GEN.h * .8];
+const RA = [RES.x - 12, RES.y + RES.h / 2], RB = [RES.x + RES.w + 12, RES.y + RES.h / 2];
+const CP = [CND.x + CND.w * .32, CND.y + CND.h + 14], CM = [CND.x + CND.w * .68, CND.y + CND.h + 18];
+const ECR = (() => { const bw = Math.max(46, OSC.w * .2), m = 9; return { x: OSC.x + m, y: OSC.y + m, w: OSC.w - bw - m * 1.6, h: OSC.h - 2 * m }; })();
+const Y1 = (() => { const bw = Math.max(46, OSC.w * .2), px = OSC.x + OSC.w - bw / 2; return [[px - bw * .24, OSC.y + OSC.h * .66], [px, OSC.y + OSC.h * .86]]; })();
+const NOEUD_Y = [CP[0], 150];
+// Les chemins des câbles (et du courant qui les parcourt).
+const CH = {
+  versK: [GP, [GP[0], 276], [14, 276], [14, C1[1]], C1],                 // + du générateur → plot 1
+  versR: [PV, RA],                                                          // commun de K → résistor
+  versC: [RB, [CP[0], RB[1]], [CP[0], CP[1]]],                             // résistor → borne + du condensateur
+  retour: [CM, [CM[0], YB], [GM[0], YB], GM],                               // borne − du condensateur → − du générateur
+  plot2: [C2, [C2[0], YB]],                                                 // plot 2 → fil du bas (décharge)
+  bas2: [[C2[0], YB], [CM[0], YB], CM],
+  entree: [Y1[0], [Y1[0][0], 302], [444, 302], [444, NOEUD_Y[1]], NOEUD_Y],
+  masse: [Y1[1], [Y1[1][0], 318], [CM[0], 318], [CM[0], CM[1] + 6]],
+};
 let MO = null;
-const PX = t => O.x + t * O.w / axeT().max, PY = u => O.y - u * O.h / axeU().max;
+/** Réglages de l’oscilloscope : base de temps (s/div, 10 divisions) et sensibilité (V/div, 8 divisions, 0 V en bas). */
+function axeT() {
+  const v = 6.4 * tau();
+  for (const b of [.001, .002, .005, .01, .02, .05, .1, .2, .5, 1, 2]) if (10 * b >= v) return { max: 10 * b, pas: b, n: 10 };
+  return { max: 20, pas: 2, n: 10 };
+}
+function axeU() { const p = S2.E > 8 ? 2 : S2.E > 4 ? 1 : .5; return { max: 8 * p, pas: p }; }
+const fR = r => (r >= 1000 ? `${fx(r / 1000, 2)} kΩ` : `${r} Ω`);
+const PX = t => ECR.x + 3 + t / axeT().max * (ECR.w - 6), PY = u => ECR.y + ECR.h - 4 - u / axeU().max * (ECR.h - 8);
+const O = { x: ECR.x, y: ECR.y + ECR.h, w: ECR.w, h: ECR.h };              // le « graphe » = l’écran (repères)
 /** Position du levier : 1 ou 2 (fraction de 0 = position 2 à 1 = position 1). */
 function levier() {
   const S = MO.S;
@@ -232,145 +255,148 @@ function uC() {
 }
 const iA = () => { const S = MO.S, t = tEcran(); if (S.vue === 'charge' && MO.commence('courbe_charge')) return S2.E / S2.R * Math.exp(-t / tau()); if (S.vue === 'decharge' && MO.commence('courbe_decharge')) return -S2.E / S2.R * Math.exp(-t / tau()); return 0; };
 
-/* ── Peinture : écran d’acquisition ──────────────────────────────────── */
-function ecranPeint(ctx, a) {
-  ctx.save(); ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(SCR.x + 4, SCR.y + 5, SCR.w, SCR.h, 12); ctx.fill();
-  const g = ctx.createLinearGradient(SCR.x, SCR.y, SCR.x + SCR.w, SCR.y + SCR.h); g.addColorStop(0, '#16222c'); g.addColorStop(1, '#0a1016');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(SCR.x, SCR.y, SCR.w, SCR.h, 12); ctx.fill();
-  ctx.strokeStyle = '#3d4852'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = 'rgba(120,200,255,.06)'; ctx.lineWidth = 1;   // grille légère de l’écran (pour l’œil)
-  for (let x = SCR.x + 24; x < SCR.x + SCR.w; x += 24) { ctx.beginPath(); ctx.moveTo(x, SCR.y + 6); ctx.lineTo(x, SCR.y + SCR.h - 6); ctx.stroke(); }
-  for (let y = SCR.y + 24; y < SCR.y + SCR.h; y += 24) { ctx.beginPath(); ctx.moveTo(SCR.x + 6, y); ctx.lineTo(SCR.x + SCR.w - 6, y); ctx.stroke(); }
-  Peint.sphere(ctx, EY[0], EY[1], 5.5, ['#ffd0d0', '#e0393e', '#6d0f12']); Peint.sphere(ctx, MA[0], MA[1], 5.5, ['#9aa0a6', '#2b2f33', '#050607']);
+/* ── Le banc réel (Lexique.reel), peint avant la craie ─────────────────── */
+function inverseurMiroir(ctx, a) {
+  // l’inverseur du lexique, retourné : le plot commun à droite (vers R), les plots 1 et 2 à gauche
+  ctx.save(); ctx.translate(PV[0], 0); ctx.scale(-1, 1); ctx.translate(-PV[0], 0);
+  RL.inverseur(ctx, PV[0], PV[1], KW, { ecart: KE, glisse: 1 - 2 * levier(), numeros: false, a });
   ctx.restore();
 }
 function appareils(c, a) {
+  const v = MO.S.vue, i = iA() / (S2.E / S2.R);
   c.direct(() => {
     const ctx = c.ctx;
-    Peint.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, `${fx(S2.E, 1)}V`, a);
-    Peint.borne(ctx, XG, GEN.y, true, a); Peint.borne(ctx, XG, GEN.y + GEN.h, false, a);
-    Peint.resistor(ctx, RES.x, RES.y, RES.w, RES.h, S2.R, a);
-    Peint.chimique(ctx, 292, 166, 26, 44, a);
-    Peint.plot(ctx, C1[0], C1[1], a); Peint.plot(ctx, C2[0], C2[1], a);
-    // Les armatures du symbole, en métal, et les charges qui s'y entassent au rythme de u_C (17 novembre 2026, pour l'œil).
-    Peint.armatures(ctx, XC, YA, YBP, Math.max(0, uC()) / Math.max(1e-9, S2.E), a);
-    const a1 = Math.atan2(C1[1] - PV[1], C1[0] - PV[0]), a2 = Math.atan2(C2[1] - PV[1], C2[0] - PV[0]), an = a2 + (a1 - a2) * levier();
-    if (a > .05) Peint.levier(ctx, PV[0], PV[1], PV[0] + LG * Math.cos(an), PV[1] + LG * Math.sin(an), a);
+    RL.plaque(ctx, 6, 50, 438, 282, { a: a * .9 });
+    RL.oscilloscope(ctx, OSC.x, OSC.y, OSC.w, OSC.h, { a });
+    RL.cable(ctx, CH.versK, { couleur: 'rouge', a }); RL.cable(ctx, CH.versR, { couleur: 'rouge', a, fiches: false }); RL.cable(ctx, CH.versC, { couleur: 'rouge', a, fiches: false });
+    RL.cable(ctx, CH.retour, { couleur: 'noir', a }); RL.cable(ctx, CH.plot2, { couleur: 'noir', a });
+    RL.generateur(ctx, GEN.x, GEN.y, GEN.w, GEN.h, { tension: fx(S2.E, 1), a });
+    RL.resistor(ctx, RES.x, RES.y, RES.w, RES.h, S2.R, { a });
+    RL.condensateur(ctx, CND.x, CND.y, CND.w, CND.h, { a });
+    inverseurMiroir(ctx, a);
+    // le courant qui se voit : + → 1 → K → R → C pendant la charge ; C → R → K → 2 → C pendant la décharge (sens inverse)
+    if (Math.abs(i) > .015) {
+      if (v === 'charge') for (const p of [CH.versK, [C1, PV], CH.versR, CH.versC, CH.retour]) RL.courant(ctx, p, MO.S.t, { i });
+      else for (const p of [CH.versC, CH.versR, [PV, C2], CH.plot2, CH.bas2].map((p, k) => (k < 2 ? p.slice().reverse() : p))) RL.courant(ctx, p, MO.S.t, { i: -i });
+    }
+  });
+}
+function cablesAcquisition(c) {
+  c.direct(() => {
+    RL.cable(c.ctx, CH.entree, { couleur: 'jaune', epais: 2.8 });
+    RL.cable(c.ctx, CH.masse, { couleur: 'noir', epais: 2.8 });
+    RL.condensateur(c.ctx, CND.x, CND.y, CND.w, CND.h);              // le condensateur est devant ses fils
   });
 }
 
 /* ── La craie ────────────────────────────────────────────────────────── */
 function fils(c) {
-  c.trait([[XG, GEN.y], [XG, YH], [C1[0], YH]], { largeur: 2 });
-  c.ligne(XG, GEN.y + GEN.h, XG, YB, { largeur: 2 });
-  c.ligne(C2[0], C2[1], C2[0], YB, { largeur: 2 });
-  c.ligne(XG, YB, XC, YB, { largeur: 2 });
-  c.ligne(PV[0], PV[1], RES.x, PV[1], { largeur: 2 });
-  c.trait([[RES.x + RES.w, PV[1]], [XC, PV[1]], [XC, YA]], { largeur: 2 });
-  c.ligne(XC, YBP, XC, YB, { largeur: 2 });
-  c.ligne(XC - 22, YA, XC + 22, YA, { largeur: 3.4 }); c.ligne(XC - 22, YBP, XC + 22, YBP, { largeur: 3.4 });
-  c.point(C2[0], YB, 3.4); c.point(XC, YB, 3.4);
-  c.texte('1', C1[0] - 10, C1[1] - 6, { couleur: 'rouge', taille: 18, align: 'right' });
-  c.texte('2', C2[0] - 10, C2[1] + 16, { couleur: 'bleu', taille: 18, align: 'right' });
-  c.texte('K', PV[0] + 4, PV[1] + 26, { couleur: 'blanc', taille: 18 });
-  c.texte(`E = ${fx(S2.E, 1)} V`, 84, 196, { couleur: 'blanc', taille: 15, max: 52 });
-  c.texte(`R = ${fR(S2.R)}`, RES.x + RES.w / 2, 132, { couleur: 'blanc', taille: 15, align: 'center' });
-  c.texte(`C = ${S2.C} µF`, 300, 254, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.point(C2[0], YB, 3.4);
+  c.texte('1', C1[0] - 8, C1[1] - 8, { couleur: 'rouge', taille: 18, align: 'right' });
+  c.texte('2', C2[0] - 8, C2[1] + 20, { couleur: 'bleu', taille: 18, align: 'right' });
+  c.texte('K', PV[0] + 14, PV[1] + 46, { couleur: 'blanc', taille: 18 });
+  c.texte(`E = ${fx(S2.E, 1)} V`, GEN.x + GEN.w / 2, GEN.y - 10, { couleur: 'blanc', taille: 16, align: 'center' });
+  c.texte(`R = ${fR(S2.R)}`, RES.x + RES.w / 2, 134, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte(`C = ${S2.C} µF`, CND.x - 6, CND.y + 40, { couleur: 'blanc', taille: 15, align: 'right' });
 }
 function fleches(c, sansI) {
-  if (!sansI) { c.fleche(310, PV[1], 344, PV[1], { couleur: 'blanc', largeur: 2, tete: 9 }); c.texte('i', 326, PV[1] - 8, { couleur: 'blanc', taille: 17, align: 'center' }); }
-  c.fleche(RES.x + RES.w, 78, RES.x, 78, { couleur: 'vert', largeur: 1.8, tete: 9 }); c.texte('u_R', RES.x + RES.w / 2, 70, { couleur: 'vert', taille: 17, align: 'center' });
-  c.fleche(394, 214, 394, 164, { couleur: 'jaune', largeur: 1.8, tete: 9 }); c.texte('u_C', 400, 196, { couleur: 'jaune', taille: 17 });
+  if (!sansI) { c.fleche(334, PV[1] - 8, 366, PV[1] - 8, { couleur: 'blanc', largeur: 2, tete: 9 }); c.texte('i', 350, PV[1] - 16, { couleur: 'blanc', taille: 17, align: 'center' }); }
+  c.fleche(RES.x + RES.w, 72, RES.x, 72, { couleur: 'vert', largeur: 1.8, tete: 9 }); c.texte('u_R', RES.x + RES.w / 2, 64, { couleur: 'vert', taille: 17, align: 'center' });
+  c.fleche(428, 256, 428, 180, { couleur: 'rouge', largeur: 1.8, tete: 9 }); c.texte('u_C', 412, 168, { couleur: 'rouge', taille: 17 });
 }
 function filsAcquisition(c) {
-  c.ligne(XC, 130, EY[0] - 6, EY[1], { largeur: 1.8 }); c.point(XC, 130, 3.4);
-  c.ligne(XC, YB, MA[0] - 6, MA[1], { largeur: 1.8 });
-  c.texte('entrée Y', 396, 122, { couleur: 'rouge', taille: 14, align: 'center' });
-  c.texte('masse', 396, YB - 8, { couleur: 'blanc', taille: 14, align: 'center' });
+  cablesAcquisition(c);
+  c.point(NOEUD_Y[0], NOEUD_Y[1], 3.4);
+  c.texte('entrée Y', Y1[0][0] - 8, 294, { couleur: 'jaune', taille: 15, align: 'right' });
+  c.texte('masse', Y1[1][0] + 6, 296, { couleur: 'blanc', taille: 15 });
 }
 function axesEcran(c) {
-  const ax = axeT(), au = axeU(), tg = [], ug = [];
-  for (let k = 1; k <= ax.n; k++) { const v = k * ax.pas; tg.push([v / ax.max * O.w / (O.w + 12), k % 2 && ax.n > 6 ? null : fx(v, 3)]); }
-  for (let v = au.pas; v <= au.max + 1e-9; v += au.pas) ug.push([v / au.max * O.h / (O.h + 12), fx(v, 1)]);
-  c.axe(O.x, O.y, O.x + O.w + 12, O.y, tg, { taille: 12 });
-  c.axe(O.x, O.y, O.x, O.y - O.h - 12, ug, { taille: 12, vertical: true });
-  c.texte('0', O.x - 6, O.y + 16, { couleur: 'faible', taille: 12, align: 'right' });
-  c.texte('u_C (V)', O.x + 8, O.y - O.h - 2, { couleur: 'blanc', taille: 15 });
-  c.texte('t (s)', SCR.x + SCR.w - 8, O.y - 8, { couleur: 'blanc', taille: 15, align: 'right' });
-  c.texte('écran d’acquisition', SCR.x + SCR.w - 10, SCR.y + SCR.h - 8, { couleur: 'faible', taille: 13, align: 'right' });
+  const ax = axeT(), au = axeU();
+  c.texte(`oscilloscope à mémoire : ${fx(au.pas, 1)} V/div ; ${fx(ax.pas, 3)} s/div`, 746, 22, { couleur: 'blanc', taille: 15, align: 'right' });
 }
-function echelons(c) {
-  const h = 38, y0 = 388;
-  // Montant : 0 avant t = 0, E après.
-  c.fleche(442, y0, 580, y0, { couleur: 'faible', largeur: 1.3, tete: 7 }); c.fleche(482, y0 + 4, 482, y0 - h - 12, { couleur: 'faible', largeur: 1.3, tete: 7 });
-  c.trait([[444, y0 - 1], [482, y0 - 1], [482, y0 - h], [574, y0 - h]], { couleur: 'rouge', largeur: 2.4 });
-  c.texte('E', 476, y0 - h + 5, { couleur: 'blanc', taille: 14, align: 'right' }); c.texte('t', 584, y0 + 4, { couleur: 'faible', taille: 13 });
-  c.texte('échelon de tension montant', 512, 414, { couleur: 'rouge', taille: 14, align: 'center', max: 150 });
-  // Descendant : E puis 0.
-  c.fleche(606, y0, 744, y0, { couleur: 'faible', largeur: 1.3, tete: 7 }); c.fleche(646, y0 + 4, 646, y0 - h - 12, { couleur: 'faible', largeur: 1.3, tete: 7 });
-  c.trait([[608, y0 - h], [646, y0 - h], [646, y0 - 1], [738, y0 - 1]], { couleur: 'bleu', largeur: 2.4 });
-  c.texte('E', 640, y0 - h + 5, { couleur: 'blanc', taille: 14, align: 'right' }); c.texte('t', 748, y0 + 4, { couleur: 'faible', taille: 13, align: 'right' });
-  c.texte('échelon descendant', 676, 414, { couleur: 'bleu', taille: 14, align: 'center', max: 130 });
+/** Les deux échelons de tension. Grand écran : sous l’oscilloscope ; téléphone : en colonne à droite de l’oscilloscope
+ *  (la place libre du cadre large), pour que le montage s’étale sur la largeur. */
+const ECH = () => (TEL() ? [{ x: 764, y0: 140, w: 96 }, { x: 764, y0: 266, w: 96 }] : [{ x: 442, y0: 388, w: 138 }, { x: 606, y0: 388, w: 138 }]);
+function echelon(c, { x, y0, w }, montant) {
+  const h = 38, xa = x + 40, coul = montant ? 'rouge' : 'bleu';
+  c.fleche(x, y0, x + w, y0, { couleur: 'faible', largeur: 1.3, tete: 7 }); c.fleche(xa, y0 + 4, xa, y0 - h - 12, { couleur: 'faible', largeur: 1.3, tete: 7 });
+  c.trait(montant ? [[x + 2, y0 - 1], [xa, y0 - 1], [xa, y0 - h], [x + w - 6, y0 - h]] : [[x + 2, y0 - h], [xa, y0 - h], [xa, y0 - 1], [x + w - 6, y0 - 1]], { couleur: coul, largeur: 2.4 });
+  c.texte('E', xa - 6, y0 - h + 5, { couleur: 'blanc', taille: 15, align: 'right' }); c.texte('t', x + w + 4, y0 + 4, { couleur: 'faible', taille: 15, align: TEL() ? 'right' : 'left' });
+  const nom = TEL() ? (montant ? 'montant' : 'descendant') : montant ? 'échelon montant' : 'échelon descendant';
+  c.texte(nom, x + w / 2, y0 + 26, { couleur: coul, taille: 15, align: 'center', max: w + 12 });
+  if (TEL() && montant) c.texte('échelons', x + w / 2, y0 - 62, { couleur: 'blanc', taille: 15, align: 'center' });
 }
+function echelons(c) { const [m, d] = ECH(); echelon(c, m, true); echelon(c, d, false); }
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 /* Tableau large : les phrases du bas passent dans la colonne de gauche, le montage et l’écran s’agrandissent (colonne.js). */
-const COL = { debut(c) { (this.k ||= RCColonne(MO.scene, {
-  boite: () => (MO.S.vue === 'montage' ? { x0: 6, y0: 6, x1: 756, y1: 420 } : { x0: 6, y0: 6, x1: 756, y1: 324 }),
-  versColonne: (s, x, y) => x <= 20 && y >= 325,
-})).debut(c); } };
+const COL = { debut(c) {
+  if (!this.k) {
+    this.k = RCColonne(MO.scene, {
+      boite: () => (MO.S.vue === 'montage' ? { x0: 6, y0: 6, x1: 756, y1: 420 } : { x0: 6, y0: 6, x1: 756, y1: 324 }),
+      versColonne: (s, x, y) => x <= 20 && y >= 325,
+    });
+    telephone(MO.scene.craie);
+  }
+  this.k.debut(c);
+} };
+/* Téléphone en paysage (cadre peu haut, décembre 2026) : les phrases du déroulé (en bas à gauche) se taisent, la voix
+ * les dit ; le montage et l’oscilloscope remplissent alors la scène (la caméra de commun.js agrandit l’encre restante,
+ * étiquettes et valeurs à 15 px au moins à l’écran). */
+const TEL = () => MO && MO.scene.craie.H > 1 && MO.scene.craie.H < 420;
+function telephone(cr) {
+  const texte = cr.texte;
+  cr.texte = function (s, x, y, o = {}) { if (TEL() && x <= 20 && y >= 325) return this; return texte.call(this, s, x, y, o); };
+}
 function dessiner(c, M) {
   MO = M; M.scene.cadre(19); COL.debut(c);
   const v = M.S.vue;
   c.texte(`Le circuit RC : ${TITRES[v]}`, 14, 28, { couleur: 'cyan', taille: 20 });
   const a = v === 'montage' ? lisse(M.p('montage')) : 1;
-  if (a > 0) c.direct(() => ecranPeint(c.ctx, a));
-  appareils(c, a);
+  if (a > 0) appareils(c, a);
   if (v === 'montage') {
     M.etape(c, 'montage', () => {
       fils(c); axesEcran(c);
-      c.texte('position 1 : charge (le générateur E est dans le circuit)', 14, 330, { couleur: 'rouge', taille: 15, max: 405 });
-      c.texte('position 2 : R et C seuls (décharge)', 14, 352, { couleur: 'bleu', taille: 15, max: 405 });
+      c.texte('position 1 : charge (le générateur E est dans le circuit)', 14, 350, { couleur: 'rouge', taille: 15, max: 405 });
+      c.texte('position 2 : R et C seuls (décharge)', 14, 372, { couleur: 'bleu', taille: 15, max: 405 });
     });
-    M.etape(c, 'fleches', () => { fleches(c); c.texte('convention récepteur : u_R et u_C opposées à i', 14, 376, { couleur: 'vert', taille: 15, max: 405 }); });
-    M.etape(c, 'acquisition', () => { filsAcquisition(c); c.texte('tête de flèche → entrée ; l’autre borne → masse', 14, 402, { couleur: 'jaune', taille: 15, max: 405 }); });
+    M.etape(c, 'fleches', () => { fleches(c); c.texte('convention récepteur : u_R et u_C opposées à i', 14, 394, { couleur: 'vert', taille: 15, max: 405 }); });
+    M.etape(c, 'acquisition', () => { filsAcquisition(c); c.texte('tête de flèche → entrée ; l’autre borne → masse', 14, 416, { couleur: 'jaune', taille: 15, max: 405 }); });
     M.etape(c, 'echelon', () => echelons(c));
   } else {
     fils(c); fleches(c, true); filsAcquisition(c); axesEcran(c);
     // La flèche i : rouge dès la position 1 (charge), bleue pendant la décharge (i < 0).
     c.direct(() => {
       const col = v === 'charge' ? (M.commence('bascule_1') && positionK() === 1 ? 'rouge' : 'faible') : (M.commence('courbe_decharge') ? 'bleu' : 'faible');
-      c.fleche(310, PV[1], 344, PV[1], { couleur: col, largeur: col === 'faible' ? 2 : 2.8, tete: 9 }); c.texte('i', 326, PV[1] - 8, { couleur: col, taille: 17, align: 'center' });
-      if (v === 'decharge' && M.commence('courbe_decharge')) c.texte('i < 0', 350, PV[1] - 26, { couleur: 'bleu', taille: 16 });
-      // L’enregistrement sur l’écran et la lecture.
-      const t = tEcran(), E = S2.E, T = tau();
-      if (v === 'charge' && M.commence('courbe_charge')) c.courbe(u => [PX(u * t), PY(E * (1 - Math.exp(-u * t / T)))], 90, { couleur: 'rouge', largeur: 2.6 });
-      if (v === 'decharge') {
-        if (M.commence('courbe_decharge')) c.courbe(u => [PX(u * t), PY(E * Math.exp(-u * t / T))], 90, { couleur: 'bleu', largeur: 2.6 });
-        else c.point(PX(0), PY(E), 4.5, 'bleu');
-      }
-      c.texte(`u_C = ${fr(uC(), 2)} V`, SCR.x + SCR.w - 10, SCR.y + 22, { couleur: 'jaune', taille: 15, align: 'right' });
+      c.fleche(334, PV[1] - 8, 366, PV[1] - 8, { couleur: col, largeur: col === 'faible' ? 2 : 2.8, tete: 9 }); c.texte('i', 350, PV[1] - 16, { couleur: col, taille: 17, align: 'center' });
+      if (v === 'decharge' && M.commence('courbe_decharge')) c.texte('i < 0', 334, PV[1] + 30, { couleur: 'bleu', taille: 16 });
+      // La trace de l’oscilloscope qui se dessine (spot au bout), et la lecture.
+      const t = tEcran(), E = S2.E, T = tau(), ax = axeT(), au = axeU();
+      const f = v === 'charge' ? s => 2 * E * (1 - Math.exp(-s * ax.max / T)) / au.max : s => 2 * E * Math.exp(-s * ax.max / T) / au.max;
+      const enCours = v === 'charge' ? M.commence('courbe_charge') : M.commence('courbe_decharge');
+      if (enCours) RL.trace(c.ctx, ECR, f, t / ax.max, { couleur: RL.COULEURS.u_C, zero: -1, spot: t < ax.max - 1e-9 });
+      else if (v === 'decharge') c.point(PX(0), PY(E), 4.5, 'rouge');
+      c.texte(`u_C = ${fr(uC(), 2)} V`, ECR.x + ECR.w - 8, ECR.y + 22, { couleur: 'rouge', taille: 17, align: 'right' });
     });
     if (v === 'charge') {
-      M.etape(c, 'bascule_1', () => c.texte('K en position 1 : la flèche i s’allume, la charge commence', 14, 338, { couleur: 'rouge', taille: 16, max: 405 }));
-      M.etape(c, 'courbe_charge', () => c.texte('u_C monte vite, puis de plus en plus lentement', 14, 364, { couleur: 'blanc', taille: 16, max: 405 }));
+      M.etape(c, 'bascule_1', () => c.texte('K en position 1 : la flèche i s’allume, la charge commence', 14, 348, { couleur: 'rouge', taille: 16, max: 405 }));
+      M.etape(c, 'courbe_charge', () => c.texte('u_C monte vite, puis de plus en plus lentement', 14, 372, { couleur: 'blanc', taille: 16, max: 405 }));
       M.etape(c, 'regime_permanent', () => {
         const ax = axeT(), x5 = PX(Math.min(5 * tau(), ax.max));
-        c.ligne(O.x, PY(S2.E), O.x + O.w, PY(S2.E), { couleur: 'blanc', largeur: 1.4, pointille: [6, 5] });
-        c.texte(`E = ${fx(S2.E, 1)} V`, O.x + 6, PY(S2.E) - 6, { couleur: 'blanc', taille: 14 });
-        c.cote(O.x, O.y - 34, x5, O.y - 34, '', { couleur: 'orange', largeur: 1.4 });
-        c.texte('régime transitoire', (O.x + x5) / 2 + 10, O.y - 42, { couleur: 'orange', taille: 14, align: 'center' });
-        c.texte('régime permanent', SCR.x + SCR.w - 10, PY(S2.E) + 22, { couleur: 'vert', taille: 14, align: 'right' });
-        c.texte('régime permanent : u_C = E ; i = 0', 14, 390, { couleur: 'vert', taille: 17, max: 405 });
-        c.texte('avant : régime transitoire', 14, 412, { couleur: 'orange', taille: 15, max: 405 });
+        c.ligne(ECR.x, PY(S2.E), ECR.x + ECR.w, PY(S2.E), { couleur: 'blanc', largeur: 1.4, pointille: [6, 5] });
+        c.texte(`E = ${fx(S2.E, 1)} V`, ECR.x + ECR.w - 8, PY(S2.E) - 8, { couleur: 'blanc', taille: 15, align: 'right' });
+        c.cote(ECR.x + 3, PY(0) - 26, x5, PY(0) - 26, '', { couleur: 'orange', largeur: 1.4 });
+        c.texte('régime transitoire', (ECR.x + x5) / 2 + 30, PY(0) - 34, { couleur: 'orange', taille: 15, align: 'center' });
+        c.texte('régime permanent', ECR.x + ECR.w - 8, PY(S2.E) + 22, { couleur: 'vert', taille: 15, align: 'right' });
+        c.texte('régime permanent : u_C = E ; i = 0', 14, 396, { couleur: 'vert', taille: 17, max: 405 });
+        c.texte('avant : régime transitoire', 14, 418, { couleur: 'orange', taille: 15, max: 405 });
       });
     } else {
-      c.texte(`condensateur chargé : u_C = E = ${fx(S2.E, 1)} V`, 14, 330, { couleur: 'blanc', taille: 15, max: 405 });
-      M.etape(c, 'bascule_2', () => c.texte('K en position 2 : R et C seuls, sans générateur', 14, 356, { couleur: 'bleu', taille: 16, max: 405 }));
+      c.texte(`condensateur chargé : u_C = E = ${fx(S2.E, 1)} V`, 14, 348, { couleur: 'blanc', taille: 15, max: 405 });
+      M.etape(c, 'bascule_2', () => c.texte('K en position 2 : R et C seuls, sans générateur', 14, 372, { couleur: 'bleu', taille: 16, max: 405 }));
       M.etape(c, 'courbe_decharge', () => {
-        c.texte('u_C descend de E vers 0 : la décharge', 14, 382, { couleur: 'bleu', taille: 16, max: 405 });
-        c.texte('le courant change de sens : i < 0', 14, 406, { couleur: 'bleu', taille: 15, max: 405 });
+        c.texte('u_C descend de E vers 0 : la décharge', 14, 396, { couleur: 'bleu', taille: 16, max: 405 });
+        c.texte('le courant change de sens : i < 0', 14, 418, { couleur: 'bleu', taille: 15, max: 405 });
       });
     }
   }
@@ -379,30 +405,31 @@ function dessiner(c, M) {
 }
 function reperes(c, M) {
   const v = M.S.vue, ici = w => (v === w ? '' : ` (vue « ${w} »)`), ax = axeT(), x5 = PX(Math.min(5 * tau(), ax.max));
-  c.repere('generateur', GEN.x - 4, GEN.y - 6, 120, GEN.h + 12, `le générateur : E = ${fx(S2.E, 1)} V`);
-  c.repere('interrupteur', C1[0] - 22, 56, PV[0] - C1[0] + 50, 96, `l’interrupteur K, en position ${positionK()} (poignée : clic pour basculer)`);
+  c.repere('generateur', GEN.x - 4, GEN.y - 30, GEN.w + 8, GEN.h + 36, `le générateur : E = ${fx(S2.E, 1)} V`);
+  c.repere('interrupteur', C1[0] - 24, PV[1] - KE - 18, PV[0] - C1[0] + 44, 2 * KE + 36, `l’interrupteur K, en position ${positionK()} (poignée : clic pour basculer)`);
   c.repere('position_1', C1[0] - 24, C1[1] - 24, 34, 32, 'position 1 : charge, avec le générateur E');
   c.repere('position_2', C2[0] - 24, C2[1] - 8, 34, 32, 'position 2 : R et C seuls (décharge)');
-  c.repere('resistance', RES.x - 4, RES.y - 4, RES.w + 8, 46, `le résistor : R = ${fR(S2.R)}`);
-  c.repere('condensateur', 286, 160, 100, 104, `le condensateur : C = ${S2.C} µF`);
-  c.repere('fleche_i', 306, PV[1] - 26, 42, 34, 'la flèche du courant i');
-  c.repere('fleche_uR', RES.x - 6, 56, RES.w + 12, 30, 'la flèche u_R, opposée à i (convention récepteur)');
-  c.repere('fleche_uC', 384, 158, 44, 62, 'la flèche u_C, opposée à i (convention récepteur)');
-  c.repere('entree_Y', 366, 106, 82, 32, 'l’entrée Y, reliée à la tête de flèche de u_C');
-  c.repere('masse', 366, YB - 26, 82, 34, 'la masse, reliée à l’autre borne du condensateur');
-  c.repere('ecran', SCR.x, SCR.y, SCR.w, SCR.h, 'l’écran d’acquisition : u_C(t)');
-  c.repere('courbe', O.x, O.y - O.h, O.w, O.h, v === 'decharge' ? 'la courbe u_C(t) de la décharge (bleue)' : `la courbe u_C(t) de la charge (rouge)${ici('charge')}`);
-  c.repere('echelon', 436, 330, 316, 88, `les échelons de tension : montant (0 puis E) et descendant (E puis 0)${ici('montage')}`);
-  c.repere('palier_E', O.x, PY(S2.E) - 22, O.w, 30, `le palier u_C = E = ${fx(S2.E, 1)} V${ici('charge')}`);
-  c.repere('regime_transitoire', O.x, PY(S2.E), x5 - O.x, O.y - PY(S2.E), `le régime transitoire : u_C varie${ici('charge')}`);
-  c.repere('regime_permanent', x5, PY(S2.E) - 22, O.x + O.w - x5, 56, `le régime permanent : u_C = E ; i = 0${ici('charge')}`);
+  c.repere('resistance', RES.x - 14, RES.y - 4, RES.w + 28, 46, `le résistor : R = ${fR(S2.R)}`);
+  c.repere('condensateur', CND.x - 80, CND.y - 6, CND.w + 86, CND.h + 26, `le condensateur : C = ${S2.C} µF`);
+  c.repere('fleche_i', 330, PV[1] - 34, 42, 34, 'la flèche du courant i');
+  c.repere('fleche_uR', RES.x - 6, 48, RES.w + 12, 30, 'la flèche u_R, opposée à i (convention récepteur)');
+  c.repere('fleche_uC', 404, 152, 40, 108, 'la flèche u_C, opposée à i (convention récepteur)');
+  c.repere('entree_Y', Y1[0][0] - 90, Y1[0][1] - 14, 104, 112, 'l’entrée Y, reliée à la tête de flèche de u_C');
+  c.repere('masse', Y1[1][0] - 70, Y1[1][1] - 12, 84, 90, 'la masse, reliée à l’autre borne du condensateur');
+  c.repere('ecran', ECR.x, ECR.y, ECR.w, ECR.h, 'l’écran de l’oscilloscope : u_C(t)');
+  c.repere('courbe', ECR.x, ECR.y, ECR.w, ECR.h, v === 'decharge' ? 'la trace u_C(t) de la décharge' : `la trace u_C(t) de la charge${ici('charge')}`);
+  { const [m, d] = ECH(), x0 = Math.min(m.x, d.x) - 6, y0 = Math.min(m.y0, d.y0) - 58, x1 = Math.max(m.x + m.w, d.x + d.w) + 8, y1 = Math.max(m.y0, d.y0) + 30;
+    c.repere('echelon', x0, y0, x1 - x0, y1 - y0, `les échelons de tension : montant (0 puis E) et descendant (E puis 0)${ici('montage')}`); }
+  c.repere('palier_E', ECR.x, PY(S2.E) - 22, ECR.w, 30, `le palier u_C = E = ${fx(S2.E, 1)} V${ici('charge')}`);
+  c.repere('regime_transitoire', ECR.x, PY(S2.E), x5 - ECR.x, PY(0) - PY(S2.E), `le régime transitoire : u_C varie${ici('charge')}`);
+  c.repere('regime_permanent', x5, PY(S2.E) - 22, ECR.x + ECR.w - x5, 56, `le régime permanent : u_C = E ; i = 0${ici('charge')}`);
 }
 
 /* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
   const v = M.S.vue, T = tau(), ax = axeT(), au = axeU();
   const m = [`Vue « ${v} » (${TITRES[v]}), ${M.etat()}. E = ${fx(S2.E, 1)} V, R = ${fR(S2.R)}, C = ${S2.C} µF (τ = R·C = ${fx(T, 4)} s, non écrit au tableau).`];
-  m.push(`Montage : générateur (boîtier peint) ; interrupteur K en position ${positionK()} (1 : charge avec E ; 2 : R et C seuls) ; résistor peint (bandes de couleur) ; condensateur (symbole à armatures de métal où des charges + rouges et − bleues s’entassent pendant la charge, et condensateur chimique bleu) ; à droite l’écran d’acquisition, axes t (s, 0 à ${fx(ax.max, 3)}, pas ${fx(ax.pas, 3)}) et u_C (V, 0 à ${fx(au.max, 1)}).`);
+  m.push(`Banc réel (lexique) sur une plaque : générateur de labo (bornes + rouge et − noire), inverseur K sur socle en position ${positionK()} (1 : charge avec E ; 2 : R et C seuls), résistor à anneaux, condensateur chimique bleu, câbles à fiches de borne à borne ; le courant se voit (grains verts) : dans un sens pendant la charge, dans l’autre pendant la décharge. À droite l’oscilloscope à mémoire : entrée Y (câble jaune) à la borne + du condensateur, masse (câble noir) à sa borne − ; ${fx(au.pas, 1)} V/div (0 V en bas de l’écran), ${fx(ax.pas, 3)} s/div (écran de 0 à ${fx(ax.max, 3)} s).`);
   const e = [];
   if (v === 'montage') {
     if (M.vu('montage')) e.push('le circuit, « 1 » et « 2 » aux deux positions de K, « position 1 : charge », « position 2 : R et C seuls (décharge) »');
@@ -413,13 +440,13 @@ function voir(M) {
     const t = tEcran();
     m.push(`Écran : t = ${fx(t, 3)} s ; u_C = ${fr(uC(), 2)} V ; i = ${fr(iA() * 1000, 2)} mA. Flèche i ${v === 'charge' ? (M.commence('bascule_1') && positionK() === 1 ? 'allumée en rouge' : 'éteinte') : (M.commence('courbe_decharge') ? 'en bleu, « i < 0 »' : 'éteinte')}.`);
     if (v === 'charge') {
-      if (M.commence('courbe_charge')) m.push(`Courbe rouge u_C(t) = E(1 − e^{−t/τ}) tracée jusqu’à t = ${fx(t, 3)} s.`);
+      if (M.commence('courbe_charge')) m.push(`Trace rouge u_C(t) = E(1 − e^{−t/τ}) dessinée à l’oscilloscope jusqu’à t = ${fx(t, 3)} s.`);
       if (M.vu('bascule_1')) e.push('« K en position 1 : la flèche i s’allume, la charge commence »');
       if (M.vu('courbe_charge')) e.push('« u_C monte vite, puis de plus en plus lentement »');
       if (M.vu('regime_permanent')) e.push(`palier E = ${fx(S2.E, 1)} V en pointillé, « régime transitoire » (de 0 à 5τ = ${fx(5 * T, 3)} s), « régime permanent », « régime permanent : u_C = E ; i = 0 », « avant : régime transitoire »`);
     } else {
       e.push(`« condensateur chargé : u_C = E = ${fx(S2.E, 1)} V »`);
-      if (M.commence('courbe_decharge')) m.push(`Courbe bleue u_C(t) = E·e^{−t/τ} tracée jusqu’à t = ${fx(t, 3)} s.`);
+      if (M.commence('courbe_decharge')) m.push(`Trace rouge u_C(t) = E·e^{−t/τ} dessinée à l’oscilloscope jusqu’à t = ${fx(t, 3)} s.`);
       if (M.vu('bascule_2')) e.push('« K en position 2 : R et C seuls, sans générateur »');
       if (M.vu('courbe_decharge')) e.push('« u_C descend de E vers 0 : la décharge », « le courant change de sens : i < 0 »');
     }

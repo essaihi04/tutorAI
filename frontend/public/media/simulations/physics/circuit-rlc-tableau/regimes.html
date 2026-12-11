@@ -11,7 +11,10 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -54,8 +57,9 @@ let XR = 650, CW = 175, KT = 1, LT = 760;
 function disposer(L) {
   LT = L; const large = L >= 1000;
   KT = large ? 1.3 : 1; CW = large ? 300 : 175;
-  EW = Math.round(Math.min(large ? 760 : 500, L - EX - CW - 60));
-  XR = EX + EW + 30 + CW / 2;
+  // l’oscilloscope du kit a sa colonne de boutons à droite de l’écran (≈ 20 % de sa largeur) : l’écran s’y ajuste
+  EW = Math.round(Math.min(large ? 760 : 500, .8 * (L - CW - EX - 24) - 14.4));
+  XR = EX - 9 + (EW + 14.4) / .8 + 14 + CW / 2;
 }
 const PX = t => EX + t / 20 * EW, PY = u => EY + EH / 2 - u / 8 * (EH / 2);
 const RALENTI = 0.25;                                      // s d'image par ms du vrai circuit
@@ -63,22 +67,9 @@ const P = { Rt: 20 };
 const S = { t: 0, running: false, pause: false, fait: false, cur: null, fantomes: [], ordre: false, motif: '', emis: 0 };
 
 /* ── Peinture de l'appareil réel (canvas brut, AVANT la craie ; règle 32) ─── */
-// L'écran de l'oscilloscope : cadre gris foncé, écran vert-noir légèrement lumineux au centre, reflet du verre.
-function peindreOscilloscope(ctx) {
-  const m = 9;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4;
-  let g = ctx.createLinearGradient(0, EY - m, 0, EY + EH + m); g.addColorStop(0, '#4a525b'); g.addColorStop(.5, '#2d3338'); g.addColorStop(1, '#1b1f23');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(EX - m, EY - m, EW + 2 * m, EH + 2 * m, 12); ctx.fill(); ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1; ctx.stroke();
-  g = ctx.createRadialGradient(EX + EW / 2, EY + EH / 2, 20, EX + EW / 2, EY + EH / 2, EW * .65);
-  g.addColorStop(0, '#0f2a22'); g.addColorStop(1, '#050d0b');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(EX, EY, EW, EH, 6); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; ctx.stroke();
-  // Reflet du verre, en haut à gauche.
-  g = ctx.createLinearGradient(EX, EY, EX + EW * .45, EY + EH * .5); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(EX + 4, EY + 4); ctx.lineTo(EX + EW * .55, EY + 4); ctx.lineTo(EX + 4, EY + EH * .6); ctx.closePath(); ctx.fill();
-  ctx.restore();
-}
+// L'oscilloscope est celui du kit commun (Lexique.reel.oscilloscope, décembre 2026 « plus de réalisme ») : son écran est
+// exactement le rectangle (EX, EY, EW, EH) de la page (même formule que le kit : marge 9, colonne de boutons 20 %).
+function peindreOscilloscope(ctx) { window.Lexique.reel.oscilloscope(ctx, EX - 9, EY - 9, (EW + 14.4) / .8, EH + 18); }
 
 function dessiner(c) {
   scene.cadre(23); disposer(scene.L);
@@ -86,7 +77,7 @@ function dessiner(c) {
   c.texte('Le condensateur chargé (E = 6 V) se vide dans la bobine : u_C(t)', EX + EW / 2, 26, { couleur: 'blanc', taille: 16 * KT, align: 'center', max: EW + 60 });
   for (let k = 1; k < 10; k++) c.ligne(PX(2 * k), EY + 2, PX(2 * k), EY + EH - 2, { couleur: 'tresfaible', largeur: 1, duree: .02, tremble: 0 });
   for (let k = 1; k < 8; k++) c.ligne(EX + 2, EY + k * EH / 8, EX + EW - 2, EY + k * EH / 8, { couleur: k === 4 ? 'faible' : 'tresfaible', largeur: k === 4 ? 1.4 : 1, duree: .02, tremble: 0 });
-  c.texte('2 ms / carreau ; 2 V / carreau', EX + EW, KT > 1 ? EY - 16 : EY + EH + 20, { couleur: 'faible', taille: 13 * KT, align: 'right' });
+  c.texte('2 ms / carreau ; 2 V / carreau', EX + EW, KT > 1 ? EY - 16 : EY + EH + 25, { couleur: 'faible', taille: 13 * KT, align: 'right' });
   c.texte('0', EX - 6, PY(0) + 5, { couleur: 'faible', taille: 13, align: 'right' });
   c.texte('6 V', EX - 4, PY(6) + 5, { couleur: 'faible', taille: 12, align: 'right' });
   c.repere('ecran', EX, EY, EW, EH, 'l’écran : u_C(t) après la bascule de K');
@@ -103,7 +94,7 @@ function dessiner(c) {
     for (const g of S.fantomes) trace(g, 20, true);
     if (S.cur) {
       const tt = Math.min(S.t, 20); trace(S.cur, tt, false);
-      if (S.running || S.pause) c.point(PX(tt), PY(uC(tt, S.cur.Rt)), 4, 'rose');
+      if ((S.running || S.pause) && tt < 20) { const x = PX(tt), y = PY(uC(tt, S.cur.Rt)), g = c.ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, '#ffffff'); g.addColorStop(.3, '#ff6b6b'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.ctx.fillStyle = g; c.ctx.beginPath(); c.ctx.arc(x, y, 9, 0, 7); c.ctx.fill(); }
       // Les sommets, écrits quand le spot les atteint.
       for (const s of sommets(S.cur.Rt)) if (s.t <= tt && s.t < 19.5) { c.point(PX(s.t), PY(s.u), 3.5, 'jaune'); c.texte(`${fx(s.u, 1)} V`, PX(s.t) + (s.t ? 0 : 6), PY(s.u) - 9, { couleur: 'jaune', taille: 13, align: s.t ? 'center' : 'left' }); }
     }

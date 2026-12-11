@@ -3,14 +3,17 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rlc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="La maille de décharge (condensateur bleu peint, bobine de cuivre, résistor qui rougit) ; au milieu le graphe des énergies E_e(t) en rouge, E_m(t) en vert et E(t) en blanc ; à droite deux barres E_e et E_m qui se vident et se remplissent ; dessous les formules de l’énergie"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le vrai montage de décharge (condensateur, bobine, résistor qui rougit, câbles ; le courant change de sens) ; au milieu le graphe des énergies E_e(t) en rouge, E_m(t) en vert et E(t) en blanc ; à droite deux barres E_e et E_m qui se vident et se remplissent ; dessous les formules de l’énergie"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -80,7 +83,7 @@ const G0 = { ...G }, BAR0 = { ...BAR };
 let LL = 760, LARGE = false, DXC = 0, FLOW = { x: 16, w: 420, y0: 46, k: 1 }, FY = 0;
 const POSB = {}, KF = { echange: 1, amortie: 1 };
 function disposer(Lv) {
-  LL = Lv >= 1000 ? Lv : 760; LARGE = LL >= 1000;
+  LL = Lv >= 940 ? Lv : 760; LARGE = LL >= 940;
   if (!LARGE) { Object.assign(G, G0); Object.assign(BAR, BAR0); DXC = 0; return; }
   const colW = Math.round(LL * .33), x0 = LL - 8 - 244;
   DXC = x0 - 4;
@@ -100,7 +103,11 @@ function couper(c, s, w, t) {
 }
 /** Une phrase du déroulé : à sa place d'origine, ou (tableau large) à la suite dans la colonne de gauche, coupée à la ligne.
  *  Renvoie son rectangle [x, y, w, h] (repères, cadre jaune). */
+/* Téléphone (décembre 2026) : le texte à la craie garde 15 px à l'écran, donc il prend plus de place dans le cadre ;
+ * les phrases de commentaire (o.prose) se taisent — la voix les dit —, les relations et les valeurs restent. */
+let PH = false;
 function bas(c, s, x, y, o = {}) {
+  if (PH && o.prose) return [x, y, 0, 0];
   // petit tableau : une phrase à fraction qui ne tient pas dans sa ligne (la taille minimale lisible l'empêche de
   // rétrécir) s'écrit sur une ligne (« a/b »)
   if (!LARGE && s.includes('⟦') && o.max && c.largeurTexte(s, Math.max(o.taille ?? 16, (c.tailleMin || 0) / (c.echelle || 1))) > o.max) s = window.Tableau.lisible(s);
@@ -129,7 +136,7 @@ function tcDe(ct) {
 }
 
 function dessiner(c) {
-  scene.cadre(83); MM = { _w: [] }; tcFin = 0; FY = FLOW.y0; LIG = LIG_VUE[S.vue] || LIG;
+  scene.cadre(83); PH = (c.tailleMin || 0) / (c.echelle || 1) > 17.5; MM = { _w: [] }; tcFin = 0; FY = FLOW.y0; LIG = LIG_VUE[S.vue] || LIG;
   (S.vue === 'echange' ? vueEchange : vueAmortie)(c);
   // tableau large : la colonne des phrases doit tenir dans la hauteur (la taille s'ajuste une fois pour toutes)
   if (LARGE && c.t > 1e5 && FY > 414) { KF[S.vue] = Math.max(.75, KF[S.vue] * (414 - FLOW.y0) / (FY - FLOW.y0)); scene.sale = true; }
@@ -140,90 +147,36 @@ function dessiner(c) {
   return fini || !S.running;
 }
 
-/* ── Peint ─────────────────────────────────────────────────────────────── */
-function arrondi(ctx, x, y, w, h, rr) { ctx.beginPath(); ctx.moveTo(x + rr, y); ctx.arcTo(x + w, y, x + w, y + h, rr); ctx.arcTo(x + w, y + h, x, y + h, rr); ctx.arcTo(x, y + h, x, y, rr); ctx.arcTo(x, y, x + w, y, rr); ctx.closePath(); }
-/** Condensateur chimique peint (cylindre bleu, chapeau argenté, bande claire « − »). (x, y) = haut gauche. */
-function peindreCondensateur(ctx, x, y) {
-  const w = 28, h = 50;
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + w / 2 + 3, y + h + 3, w / 2 + 2, 4, 0, 0, Math.PI * 2); ctx.fill();
-  const g = ctx.createLinearGradient(x, 0, x + w, 0);
-  g.addColorStop(0, '#1e3a8a'); g.addColorStop(.35, '#3b82f6'); g.addColorStop(.55, '#60a5fa'); g.addColorStop(1, '#1e3a8a');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 5); ctx.fill();
-  ctx.fillStyle = 'rgba(226,232,240,.55)'; ctx.fillRect(x + w - 9, y + 4, 5, h - 8);
-  ctx.fillStyle = '#1e3a8a'; ctx.font = '10px sans-serif'; for (let k = 0; k < 3; k++) ctx.fillText('−', x + w - 9, y + 14 + k * 14);
-  const a = ctx.createLinearGradient(x, 0, x + w, 0); a.addColorStop(0, '#94a3b8'); a.addColorStop(.5, '#e2e8f0'); a.addColorStop(1, '#94a3b8');
-  ctx.fillStyle = a; ctx.beginPath(); ctx.ellipse(x + w / 2, y + 2, w / 2, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-/** Bobine peinte, verticale : spires de cuivre orangées sur un mandrin. Centre (cx, cy) ; `chaleur` : léger halo (r chauffe aussi). */
-function peindreBobine(ctx, cx, cy, h = 56, e = 20, chaleur = 0) {
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2);
-  if (chaleur > .02) {
-    const halo = ctx.createRadialGradient(0, 0, 3, 0, 0, h * .7);
-    halo.addColorStop(0, `rgba(255,90,40,${.35 * chaleur})`); halo.addColorStop(1, 'rgba(255,90,40,0)');
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, h * .7, 0, Math.PI * 2); ctx.fill();
-  }
-  const x = -h / 2, y = -e / 2;
-  const g = ctx.createLinearGradient(0, y, 0, y + e);
-  g.addColorStop(0, '#7c2d12'); g.addColorStop(.22, '#ea8a1a'); g.addColorStop(.42, '#fcd34d'); g.addColorStop(.68, '#c2410c'); g.addColorStop(1, '#6b2410');
-  ctx.fillStyle = g; ctx.fillRect(x + 5, y, h - 10, e);
-  ctx.strokeStyle = 'rgba(67,20,7,.55)'; ctx.lineWidth = 1; ctx.beginPath();
-  for (let sx = x + 7; sx < x + h - 6; sx += 3) { ctx.moveTo(sx, y + .5); ctx.lineTo(sx + 1.3, y + e - .5); }
-  ctx.stroke();
-  for (const fx0 of [x, x + h - 5]) {
-    const f = ctx.createLinearGradient(fx0, 0, fx0 + 5, 0); f.addColorStop(0, '#efe0bd'); f.addColorStop(1, '#a8895a');
-    ctx.fillStyle = f; arrondi(ctx, fx0, y - 4, 5, e + 8, 1.5); ctx.fill();
-  }
-  ctx.restore();
-}
-/** Résistor peint ; `chaleur` (0..1) le fait rougir avec un halo (pour l’œil : la chaleur reçue). */
-function peindreResistor(ctx, x, y, w, h, chaleur = 0) {
-  ctx.save(); ctx.translate(x, y);
-  if (chaleur > .02) {
-    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, w);
-    halo.addColorStop(0, `rgba(255,80,30,${.6 * chaleur})`); halo.addColorStop(1, 'rgba(255,80,30,0)');
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, w, 0, Math.PI * 2); ctx.fill();
-  }
-  const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-  const corps = `rgb(${Math.round(222 + 33 * chaleur)},${Math.round(196 - 140 * chaleur)},${Math.round(150 - 120 * chaleur)})`;
-  g.addColorStop(0, chaleur > .3 ? '#fecaca' : '#f5e6c8'); g.addColorStop(.4, corps); g.addColorStop(1, chaleur > .3 ? '#7f1d1d' : '#8a7350');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
-  for (const [k, col] of [[-.3, '#16a34a'], [-.12, '#111827'], [.06, '#111827'], [.3, '#ca8a04']]) { ctx.globalAlpha = 1 - .5 * chaleur; ctx.fillStyle = col; ctx.fillRect(k * w - 2, -h / 2 + 1, 4, h - 2); }
-  ctx.restore();
-}
-/** Symbole de la bobine à la craie (créneaux arrondis), vertical de y1 à y2. */
-function symboleBobine(c, x, y1, y2, n = 4) {
-  const hb = (y2 - y1) / n;
-  for (let k = 0; k < n; k++) c.courbe(u => [x - 11 * Math.sin(Math.PI * u), y1 + hb * (k + u)], 10, { couleur: 'blanc', largeur: 2, duree: .12 });
-}
-
 /* ── Le circuit (à gauche), commun aux deux vues ───────────────────────── */
 function circuit(c, chaleur) {
   const ctx = c.ctx, amortie = S.vue === 'amortie', xr = (CI.g + CI.d) / 2;
   zoneC(c, () => circuitIci(c, chaleur));
 }
+/* Plus de réalisme (décembre 2026) : la maille est le vrai montage du kit (instruments-reels, banc.js), K en position 2 :
+ * condensateur, (résistor), bobine, câbles de borne à borne ; le courant (grains verts) suit i(t) à l’instant du graphe et
+ * change de sens à chaque demi-période ; vue « amortie » : le résistor chauffe (halo rouge posé par-dessus l’objet du kit, sans le redessiner). */
+const BQ = { x: 32 - 84 * .52, y: 70, k: .52 };
+let GEO = null;
 function circuitIci(c, chaleur) {
-  const ctx = c.ctx, amortie = S.vue === 'amortie', xr = (CI.g + CI.d) / 2;
+  const ctx = c.ctx, amortie = S.vue === 'amortie';
   c.direct(() => {
-    peindreCondensateur(ctx, 26, CI.yc - 25);
-    peindreBobine(ctx, 226, CI.yc, 56, 20, amortie ? chaleur * .6 : 0);
-    if (amortie) peindreResistor(ctx, xr, CI.h, 46, 14, chaleur);
+    const tc = tcDe(c.t), p = phys(tc), im = C * E * W0, marche = tc > 0 && tc < TMAX;
+    GEO = BancRLC.dessiner(ctx, { ...BQ, branche: amortie ? 'RL' : 'L', position: 2, glisse: 1, t: performance.now() / 1000, i: marche ? p.i / im : 0 });
+    if (amortie && chaleur > .02) {
+      const [rx, ry] = [BQ.x + 282 * BQ.k, BQ.y + 68 * BQ.k], rr = 46 * BQ.k * 1.6;
+      const halo = ctx.createRadialGradient(rx, ry, 3, rx, ry, rr);
+      halo.addColorStop(0, `rgba(255,80,30,${.6 * chaleur})`); halo.addColorStop(1, 'rgba(255,80,30,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
   });
   c.rect(8, 40, 236, 212, { couleur: 'tresfaible', arrondi: 10, duree: .3 });
   c.texte(amortie ? 'C = 4 µF ; L = 0,1 H ; r = 10 Ω' : 'C = 4 µF ; L = 0,1 H', 16, 62, { couleur: 'faible', taille: 14, max: 222 });
-  // la maille de décharge : condensateur à gauche, bobine à droite, R en haut (vue amortie)
-  c.trait([[CI.g, CI.yc - 7], [CI.g, CI.h], [amortie ? xr - 23 : CI.d, CI.h]].concat(amortie ? [] : [[CI.d, CI.yc - 28]]), { couleur: 'blanc', largeur: 2 });
-  if (amortie) c.trait([[xr + 23, CI.h], [CI.d, CI.h], [CI.d, CI.yc - 28]], { couleur: 'blanc', largeur: 2 });
-  symboleBobine(c, CI.d, CI.yc - 28, CI.yc + 28);
-  c.trait([[CI.d, CI.yc + 28], [CI.d, CI.b], [CI.g, CI.b], [CI.g, CI.yc + 7]], { couleur: 'blanc', largeur: 2 });
-  c.ligne(CI.g - 16, CI.yc - 7, CI.g + 16, CI.yc - 7, { couleur: 'rouge', largeur: 3 });
-  c.ligne(CI.g - 16, CI.yc + 7, CI.g + 16, CI.yc + 7, { couleur: 'rouge', largeur: 3 });
-  c.texte('C', CI.g + 22, CI.yc + 6, { couleur: 'rouge', taille: 17 });
-  c.texte('(L, r)', CI.d - 16, CI.yc + 6, { couleur: 'vert', taille: 15, align: 'right' });
-  if (amortie) c.texte('R', xr, CI.h - 14, { couleur: 'blanc', taille: 16, align: 'center' });
-  else c.texte('R + r = 0', xr, CI.h - 8, { couleur: 'faible', taille: 13, align: 'center' });
-  if (!amortie) c.texte('LC idéal : pas d’effet Joule', 16, 228, { couleur: 'blanc', taille: 13, max: 222 });
+  const b = GEO.boites;
+  c.texte('C', b.condensateur[0] - 2, b.condensateur[1] + 22, { couleur: 'rouge', taille: 17, align: 'right' });
+  c.texte('(L, r)', b.bobine[0] + b.bobine[2] / 2, b.bobine[1] - 2, { couleur: 'vert', taille: 15, align: 'center' });
+  if (amortie) c.texte('R', b.resistor[0] + b.resistor[2] / 2, b.resistor[1] - 2, { couleur: 'blanc', taille: 16, align: 'center' });
+  else c.texte('R + r = 0', 150, 104, { couleur: 'faible', taille: 13, align: 'center' });
+  if (!amortie) c.texte('LC idéal : pas d’effet Joule', 16, 238, { couleur: 'blanc', taille: 13, max: 222 });
 }
 
 /* ── Graphe, barres, légende ───────────────────────────────────────────── */
@@ -332,12 +285,12 @@ function vueAmortie(c) {
   c.pause(.3);
   // pertes : E_e et E_m s’échangent, E descend par marches
   fenetre(c, TMAX);
-  bas(c, `R + r = ${Rtot} Ω : E_e et E_m s’échangent encore, mais E (blanc) descend par marches.`, 16, LIG[0], { couleur: 'blanc', taille: 16, max: 728 });
+  bas(c, `R + r = ${Rtot} Ω : E_e et E_m s’échangent encore, mais E (blanc) descend par marches.`, 16, LIG[0], { couleur: 'blanc', taille: 16, max: 728, prose: true });
   marque(c, 'pertes'); c.pause(.3);
   // chaleur : le résistor rougit
   MM._ch = c.cur; c.pause(.6);
-  zoneC(c, () => c.texte('chaleur', (CI.g + CI.d) / 2, CI.h + 26, { couleur: 'orange', taille: 14, align: 'center' }));
-  bas(c, 'Effet Joule dans R et dans r : l’énergie perdue devient de la chaleur.', 16, LIG[1], { couleur: 'orange', taille: 16, max: 728 });
+  zoneC(c, () => c.texte('chaleur', 240, 112, { couleur: 'orange', taille: 15, align: 'right' }));
+  bas(c, 'Effet Joule dans R et dans r : l’énergie perdue devient de la chaleur.', 16, LIG[1], { couleur: 'orange', taille: 16, max: 728, prose: true });
   marque(c, 'chaleur'); c.pause(.3);
   // derivee
   const d1 = bas(c, '⟦d(½·C·u_C²)|dt⟧ = C·u_C·⟦du_C|dt⟧ = u_C·i', 16, LIG[2], { couleur: 'rouge', taille: LARGE ? 17 : 15, max: 360 });
@@ -352,8 +305,8 @@ function vueAmortie(c) {
   if (LARGE) c.rect(b[0] + 2, b[1] - 2, Math.min(b[2] - 4, c.largeurTexte('⟦dE|dt⟧ = −(R + r)·i² ≤ 0', 18 * 1.15 * FLOW.k) + 18), b[3] + 2, { couleur: 'jaune', largeur: 1.6, arrondi: 6 });
   else c.rect(16, LIG[4] - 17, c.largeurTexte('⟦dE|dt⟧ = −(R + r)·i² ≤ 0', 15) + 22, 28, { couleur: 'jaune', largeur: 1.6, arrondi: 6 });   // cadre à la hauteur de la fraction
   if (LARGE) FY += 3;
-  const e3_ = bas(c, 'E ne fait que diminuer (elle reste constante quand i = 0)', 252, LIG[4], { couleur: 'faible', taille: 15, max: 492 });
-  POSB.dE_dt = LARGE ? [e1_[0], e1_[1], e1_[2], e3_[1] + e3_[3] - e1_[1]] : [10, LIG[3] - 21, 740, 64];
+  const e3_ = bas(c, 'E ne fait que diminuer (elle reste constante quand i = 0)', 252, LIG[4], { couleur: 'faible', taille: 15, max: 492, prose: true });
+  POSB.dE_dt = LARGE ? [e1_[0], e1_[1], e1_[2], (PH ? b : e3_)[1] + (PH ? b : e3_)[3] - e1_[1]] : [10, LIG[3] - 21, 740, 64];
   marque(c, 'dE_dt'); c.pause(.3);
   // deux_sommets : sommets de u_C à t = 0 et t = T (i = 0 : E = E_e)
   const e1 = 72, e2 = phys(T).E * 1e6;
@@ -389,7 +342,7 @@ function declarerReperes(c) {
   c.repere('courbe_E', G.x, Y(76), G.w, amortie ? G.h - 6 : 16, amortie ? 'E(t) en blanc : elle descend par marches' : 'E(t) en blanc : droite horizontale à 72 µJ');
   if (LARGE) c.repere('formule', DXC + 4, 276, LL - 12 - DXC, 106, 'E = ½·C·u_C² + ½·L·i²');
   else c.repere('formule', 10, 250, 560, 26, 'E = ½·C·u_C² + ½·L·i²');
-  zoneC(c, () => c.repere('resistance', (CI.g + CI.d) / 2 - 32, CI.h - 30, 64, 64, amortie ? 'le résistor R : il rougit (effet Joule)' : 'pas de résistance : R + r = 0 (LC idéal)'));
+  zoneC(c, () => c.repere('resistance', ...(GEO && GEO.boites.resistor || [118, 80, 64, 40]), amortie ? 'le résistor R : il rougit (effet Joule)' : 'pas de résistance : R + r = 0 (LC idéal)'));
   if (amortie) {
     const T = Tpseudo(), e2 = phys(T).E * 1e6;
     c.repere('derivee', ...(POSB.derivee || [10, LIG[2] - 21, 740, 32]), 'd(½·C·u_C²)/dt = u_C·i ; d(½·L·i²)/dt = L·i·di/dt');
