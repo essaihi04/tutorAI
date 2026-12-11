@@ -1082,3 +1082,78 @@ window.CALCULS = {
   ]
  }
 };
+/* 11 décembre 2026 (diapositive pr_c6_b, « aucune diapositive sans visuel ») : vue « c6_b » ajoutée À LA MAIN — à reporter dans les sources du build (p*.py). */
+window.CALCULS.c6_b = {
+ "titre": "u’/uⁿ : la règle générale",
+ "lignes": [
+  {
+   "t": "⟦u’|u³⟧ ,  ⟦u’|u⁴⟧ … ?",
+   "c": "blanc",
+   "m": "question",
+   "taille": 21,
+   "inter": 58
+  },
+  {
+   "t": "⟦u’|uⁿ⟧ = u’ · u⁻ⁿ",
+   "c": "blanc",
+   "m": "monter",
+   "taille": 21,
+   "inter": 60,
+   "r": [
+    "monter",
+    "u’/uⁿ = u’·u⁻ⁿ : la forme u’uⁿ, exposant négatif"
+   ]
+  },
+  {
+   "t": "exposant + 1 :   u’ · u⁻ⁿ → ⟦u⁻ⁿ⁺¹|−n + 1⟧",
+   "c": "blanc",
+   "m": "exposant",
+   "taille": 21,
+   "inter": 64
+  },
+  {
+   "t": "⟦u’|uⁿ⟧ → ⟦−1|(n − 1)uⁿ⁻¹⟧    (n ≥ 2, u ≠ 0 sur I)",
+   "c": "jaune",
+   "cadre": "jaune",
+   "m": "regle",
+   "taille": 21,
+   "inter": 64,
+   "r": [
+    "regle",
+    "u’/uⁿ → −1/((n − 1)uⁿ⁻¹)"
+   ]
+  },
+  {
+   "t": "f(x) = ⟦2x|(x² + 1)³⟧",
+   "c": "blanc",
+   "m": "expression",
+   "taille": 21,
+   "inter": 50
+  },
+  {
+   "t": "bulle : (x² + 1)’ = 2x",
+   "c": "cyan",
+   "cadre": "cyan",
+   "dx": 30,
+   "m": "bulle",
+   "taille": 20,
+   "inter": 56,
+   "r": [
+    "bulle",
+    "u’ = 2x : elle est en haut"
+   ]
+  },
+  {
+   "t": "n = 3 :   F(x) = ⟦−1|2(x² + 1)²⟧   (x² + 1 ≠ 0 sur ℝ)",
+   "c": "vert",
+   "cadre": "vert",
+   "m": "primitive",
+   "taille": 21,
+   "r": [
+    "primitive",
+    "une primitive : −1/(2(x² + 1)²)"
+   ]
+  }
+ ],
+ "y0": 72
+};

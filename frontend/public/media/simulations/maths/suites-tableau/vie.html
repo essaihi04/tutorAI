@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les suites dans la vie — tirelire, balle, bactéries, café, réservoir</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Scènes peintes de la vie : une tirelire qui reçoit des pièces, une balle qui rebondit, des bactéries qui se multiplient, un café qui refroidit, un réservoir qui se remplit ; les termes de la suite écrits à la craie à côté"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/maths/suites-tableau/su-outils.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-genetique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-scenes-suites.js"></script>
+<script>
+/*
+ * Cours « Suites numériques » (math_ch3_suites_numeriques) : les suites dans la vie réelle, PEINTES (décembre 2026).
+ * La scène réelle se joue d’abord ; les termes s’écrivent à la craie là où ils naissent, puis la formule à côté.
+ * Objets : Lexique.scenesSuites (tirelire, pièces, balle, plancher, tasse, réservoir), Lexique.chimie.thermometre,
+ * Molecules.boitePetri (fiche docs/lexique-visuel/scenes-suites.md).
+ * Vues :
+ *   accroche (?rapide=1 : version courte de l’ouverture)  tirelire + 10 DH par mois, balle qui rebondit (× 1/2), bactéries (× 2)
+ *   tirelire (I)   2 DH puis 3 DH par mois : 2, 5, 8, 11, 14 — suite arithmétique de raison 3
+ *   balle (III)    lâchée de 80 cm : 40, 20, 10, 5 — majorée par 80 (le lâcher), minorée par 0 (le sol)
+ *   cafe (IV)      café à 80 °C dans une pièce à 16 °C, relevé toutes les 10 min : 80, 32, 20, 17 ; écart 64, 16, 4, 1 (× 1/4)
+ *   cafe_f (VII)   la même tasse : Tₙ₊₁ = f(Tₙ) avec f(x) = x/4 + 12 ; f(16) = 16
+ *   limites (V)    balle lâchée d’un mètre : (1/2)ⁿ → 0 ; bactéries : 2ⁿ → +∞
+ *   reservoir (VI) niveau 4 − 3 × 0,6ⁿ : 1 ; 2,2 ; 2,9 ; 3,35… sous le bord à 5 m, se tasse vers 4 m
+ *   entiers        rappel ℕ et ℕ* (deux demi-droites, 0 barré dans ℕ*)
+ *   rang (VIII)    la tirelire uₙ = 2 + 3n : à partir de quel mois 50 DH ? n ≥ 16
+ * Le peint ne change rien aux valeurs : hauteurs, températures, niveaux sont ceux des formules (les volutes de vapeur et
+ * les rides de l’eau sont pour l’œil seulement).
+ */
+const { fr } = MathsTableau;
+const O = () => window.Lexique.scenesSuites;
+const horloge = () => performance.now() / 1000;
+const temps = (K, d) => K.anime(d, () => {});                  // réserve d s d’écriture, renvoie l’avancement 0 → 1
+const doux = p => p * p * (3 - 2 * p);
+/* La boîte de l’encre (kit `ajuster`) ne voit que la craie : on y ajoute les objets peints (deux points invisibles). */
+function borne(c, x0, y0, x1, y1) {
+  const sc = window.__maths && window.__maths.scene;
+  if (sc && sc.mesurant) c.direct(() => { c.point(x0, y0, .01, 'tresfaible'); c.point(x1, y1, .01, 'tresfaible'); });
+}
+/* Une pièce qui tombe de (x, y0) dans la fente (x, y1), en tournant. */
+function chute(ctx, p, x, y0, y1, r) { if (p > 0 && p < 1) O().piece(ctx, x, y0 + (y1 - y0) * p * p, r, { angle: p * 9 }); }
+/* Trajectoire d’une balle : rebonds successifs (xs : abscisses des contacts, hs : hauteurs atteintes en px), avancement p. */
+function trajet(xs, hs, yHaut0, ySol) {
+  // segments : 0 = la chute depuis le lâcher, puis un arc par rebond
+  const seg = [{ x0: xs[0], x1: xs[0], hA: ySol - yHaut0, chute: true }];
+  for (let i = 0; i < hs.length; i++) seg.push({ x0: xs[i], x1: xs[i + 1], hA: hs[i] });
+  return (p) => {
+    const n = seg.length, k = Math.min(n - 1, Math.floor(p * n)), q = Math.min(1, p * n - k), s = seg[k];
+    if (s.chute) return { x: s.x0, y: yHaut0 + (ySol - yHaut0) * q * q, contact: q > .96 };
+    const x = s.x0 + (s.x1 - s.x0) * q, y = ySol - s.hA * 4 * q * (1 - q);
+    return { x, y, contact: q < .04 || q > .96 };
+  };
+}
+function dessinerBalle(ctx, pos, r, ySol) { O().balle(ctx, pos.x, pos.y - r, r, { ecrase: pos.contact ? .22 : 0, sol: ySol }); }
+/* La trace de la balle (pointillé léger), jusqu’à l’avancement p. */
+function trace(ctx, f, p, r) {
+  ctx.save(); ctx.strokeStyle = 'rgba(226,240,170,.38)'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 6]); ctx.beginPath();
+  for (let i = 0; i <= 160; i++) { const q = p * i / 160, a = f(q); i ? ctx.lineTo(a.x, a.y - r) : ctx.moveTo(a.x, a.y - r); }
+  ctx.stroke(); ctx.restore();
+}
+
+/* ══ L’accroche : trois suites de la vie ══════════════════════════════════════════════════════════════════════ */
+function accroche(c, K) {
+  const k = K.P.rapide ? .5 : 1, SOL = 480;
+  borne(c, 8, 30, 752, SOL + 18);
+  for (const x of [262, 512]) c.ligne(x, 96, x, SOL + 10, { couleur: 'tresfaible', largeur: 1.2, duree: .1 });
+  // ① la tirelire : 10 DH le premier mois, puis 10 DH chaque mois
+  const T = { x: 92, s: 64 }; T.y = SOL - T.s * .76 - T.s * .18;
+  const fente = { x: T.x - T.s * .04, y: T.y - T.s * .76 * .99 };
+  const vals = [10, 20, 30, 40], chT = [];
+  const yv = i => 436 - i * 62;
+  for (let i = 0; i < 4; i++) {
+    chT.push(temps(K, .55 * k));
+    c.texte(String(vals[i]), 200, yv(i), { couleur: i ? 'blanc' : 'jaune', taille: 26, align: 'center' });
+    if (i) c.texte('+10', 232, yv(i) + 32, { couleur: 'vert', taille: 18, align: 'center' });
+    if (i === 0) K.marque('t_debut');
+    c.pause(.15 * k);
+  }
+  c.repere('tirelire', 20, SOL - 130, 160, 130, 'la tirelire');
+  K.marque('t_mois');
+  c.texte('u_{n+1} = u_n + 10', 130, 130, { couleur: 'jaune', taille: 24, align: 'center' });
+  c.texte('arithmétique', 130, 172, { couleur: 'vert', taille: 21, align: 'center' });
+  c.repere('arithmetique', 30, 100, 200, 84, 'u_{n+1} = u_n + 10');
+  K.marque('t_regle');
+  c.pause(.3 * k);
+  // ② la balle lâchée de 80 cm : chaque rebond, la moitié
+  const ech = 3.4, r = 13, xs = [296, 362, 416, 456, 482, 500], hs = [40, 20, 10, 5, 2.5].map(h => h * ech);
+  const f = trajet(xs, hs, SOL - 80 * ech, SOL);
+  c.texte('80', 296, SOL - 80 * ech - 30, { couleur: 'jaune', taille: 24, align: 'center' });
+  K.marque('b_lacher');
+  const pB = temps(K, 3.2 * k);
+  [40, 20, 10].forEach((h, i) => c.texte(String(h), (xs[i] + xs[i + 1]) / 2, SOL - h * ech - 2 * r - 12, { couleur: 'blanc', taille: 22, align: 'center', duree: .2 }));
+  c.repere('balle', 280, SOL - 80 * ech - 40, 225, 80 * ech + 50, 'la balle qui rebondit');
+  K.marque('b_rebonds');
+  c.texte('h_{n+1} = ⟦1|2⟧ h_n', 420, 134, { couleur: 'jaune', taille: 24, align: 'center' });
+  c.repere('geometrique', 340, 96, 160, 64, 'h_{n+1} = (1/2) h_n');
+  K.marque('b_regle');
+  c.texte('h_n → 0', 440, 230, { couleur: 'vert', taille: 24, align: 'center' });
+  K.marque('b_limite');
+  c.pause(.3 * k);
+  // ③ les bactéries : le nombre de colonies double chaque heure
+  const P = { x: 636, y: 410, r: 104 }, nbs = [1, 2, 4, 8, 16], chP = [];
+  for (let i = 0; i < 5; i++) {
+    chP.push(temps(K, .45 * k));
+    c.texte(String(nbs[i]), 548 + i * 44, 250, { couleur: i ? 'blanc' : 'jaune', taille: 24, align: 'center' });
+    if (i === 0) { c.repere('bacteries', P.x - P.r, P.y - 52, 2 * P.r, 104, 'les bactéries dans la boîte'); K.marque('p_debut'); }
+  }
+  K.marque('p_heures');
+  c.texte('N_{n+1} = 2 N_n', 636, 134, { couleur: 'jaune', taille: 24, align: 'center' });
+  c.texte('× 2', 636, 196, { couleur: 'vert', taille: 20, align: 'center' });
+  K.marque('p_regle');
+  c.texte('N_n → +∞', 636, 300, { couleur: 'vert', taille: 24, align: 'center' });
+  K.marque('p_limite');
+  c.pause(.3 * k);
+  c.texte('Au bac : l’analyse = 55 % de la note', 380, 56, { couleur: 'jaune', taille: 26, align: 'center' });
+  K.marque('bac');
+  // la peinture (sous rien d’autre que la craie déjà placée à côté)
+  c.direct(() => {
+    const ctx = c.ctx, S = O(), t = horloge();
+    S.sol(ctx, 14, 250, SOL); S.sol(ctx, 274, 500, SOL); S.sol(ctx, 524, 748, SOL);
+    const dernier = chT.reduce((a, p, i) => (p > 0 ? i : a), -1);
+    S.tirelire(ctx, T.x, T.y, T.s, { secoue: chT[dernier] > .7 && chT[dernier] < 1 ? (chT[dernier] - .7) / .3 : 0 });
+    chT.forEach(p => chute(ctx, p, fente.x, 200, fente.y, 14));
+    if (pB > 0) { trace(ctx, f, pB, r); dessinerBalle(ctx, f(pB), r, SOL); } else dessinerBalle(ctx, { x: xs[0], y: SOL - 80 * ech, contact: false }, r, SOL);
+    const nP = chP.reduce((a, p, i) => (p > 0 ? nbs[i] : a), 0);
+    window.Molecules.boitePetri(ctx, P.x, P.y, P.r, { colonies: 'S'.repeat(nP), croissance: 1, h: t, graine: 5 });
+  });
+}
+
+/* ══ I. La tirelire : une suite arithmétique ══════════════════════════════════════════════════════════════════ */
+function tirelire(c, K) {
+  const SOL = 372, T = { x: 128, s: 92 }; T.y = SOL - T.s * .76 - T.s * .18;
+  const fente = { x: T.x - T.s * .04, y: T.y - T.s * .76 * .99 };
+  const u = [2, 5, 8, 11, 14], XP = k => 316 + k * 100, E = 6.4, R = 27;
+  borne(c, 20, 40, 745, SOL + 46);
+  const mois = [], pile = [];
+  for (let k = 0; k < 5; k++) {
+    const n = k ? 3 : 2, dur = k <= 1 ? .5 : .28;
+    const ps = []; for (let i = 0; i < n; i++) ps.push(temps(K, dur));
+    mois.push(ps);
+    pile.push(temps(K, .35));
+    const haut = SOL - u[k] * E;
+    c.texte(String(u[k]), XP(k), haut - 26, { couleur: 'blanc', taille: 26, align: 'center' });
+    c.texte(`u_${k}`, XP(k), SOL + 40, { couleur: 'cyan', taille: 22, align: 'center' });
+    c.repere(`u${k}`, XP(k) - 34, haut - 52, 68, SOL - haut + 100, `u${'₀₁₂₃₄'[k]} = ${u[k]}`);
+    K.marque(`u${k}`);
+    c.pause(k ? .15 : .3);
+  }
+  K.marque('termes');
+  for (let k = 0; k < 4; k++) {
+    const y0 = SOL - u[k] * E - 54, y1 = SOL - u[k + 1] * E - 54;
+    c.fleche(XP(k) + 16, y0, XP(k + 1) - 18, y1 + 6, { couleur: 'vert', largeur: 2 });
+    c.texte('+3', (XP(k) + XP(k + 1)) / 2 - 6, (y0 + y1) / 2 - 12, { couleur: 'vert', taille: 22, align: 'center', duree: .15 });
+  }
+  c.repere('pas', XP(0), SOL - u[4] * E - 120, XP(4) - XP(0), 140, 'toujours + 3');
+  K.marque('pas');
+  c.pause(.3);
+  c.texte('u_{n+1} − u_n = 3', 380, 76, { couleur: 'jaune', taille: 26 });
+  c.repere('difference', 370, 46, 230, 44, 'u_{n+1} − u_n = 3');
+  K.marque('difference');
+  c.texte('donc arithmétique : r = 3', 380, 122, { couleur: 'vert', taille: 26 });
+  c.repere('raison', 370, 92, 320, 44, 'r = 3');
+  K.marque('raison');
+  c.direct(() => {
+    const ctx = c.ctx, S = O();
+    S.sol(ctx, 20, 745, SOL);
+    // la pièce qui tombe, et le compte allumé « 1, 2, 3 » à côté de la fente
+    let enCours = -1, idx = 0;
+    mois.forEach((ps, k) => ps.forEach((p, i) => { if (p > 0 && p < 1) { enCours = k; idx = i; } }));
+    const der = mois.flat().reduce((a, p, i) => (p > 0 ? p : a), 0);
+    S.tirelire(ctx, T.x, T.y, T.s, { secoue: der > .8 && der < 1 ? (der - .8) / .2 : 0 });
+    mois.forEach(ps => ps.forEach(p => chute(ctx, p, fente.x, 40, fente.y, 17)));
+    pile.forEach((p, k) => {
+      if (p <= 0) return;
+      const avant = k ? u[k - 1] : 0, n = Math.round(avant + (u[k] - avant) * Math.min(1, p));
+      S.pile(ctx, XP(k), SOL, R, n, { e: E, neuves: p < 1 ? n - avant : 0 });
+    });
+    if (enCours >= 0) {
+      c.texte(String(idx + 1), fente.x + 58, fente.y - 22, { couleur: 'jaune', taille: 30, align: 'center' });
+    }
+  });
+}
+
+/* ══ III. La balle : majorée par la hauteur du lâcher, minorée par le sol ═════════════════════════════════════ */
+function balle(c, K) {
+  const SOL = 384, ech = 3.4, r = 16, H = [80, 40, 20, 10, 5, 2.5];
+  const xs = [96, 206, 290, 352, 400, 432], f = trajet(xs, H.slice(1).map(h => h * ech), SOL - 80 * ech, SOL);
+  borne(c, 20, 40, 748, SOL + 18);
+  c.ligne(46, SOL, 46, SOL - 84 * ech, { couleur: 'faible', largeur: 1.4 });
+  for (let h = 0; h <= 80; h += 20) c.ligne(40, SOL - h * ech, 52, SOL - h * ech, { couleur: 'faible', largeur: 1.4, duree: .02 });
+  c.texte('cm', 30, SOL - 84 * ech - 8, { couleur: 'faible', taille: 16 });
+  c.texte('h_0 = 80', xs[0] + 30, SOL - 80 * ech - 16, { couleur: 'jaune', taille: 24 });
+  c.repere('lacher', xs[0] - 24, SOL - 80 * ech - 24, 150, 48, 'le lâcher : 80 cm');
+  K.marque('lacher');
+  const pB = temps(K, 4);
+  [40, 20, 10, 5].forEach((h, i) => {
+    const xm = (xs[i] + xs[i + 1]) / 2, y = SOL - h * ech - 2 * r - 8;
+    c.texte(String(h), xm, y, { couleur: 'blanc', taille: 22, align: 'center', duree: .2 });
+  });
+  c.repere('rebonds', xs[0] + 20, SOL - 40 * ech - 60, xs[5] - xs[0], 40 * ech + 60, 'les rebonds : 40, 20, 10, 5');
+  K.marque('rebonds');
+  c.pause(.3);
+  c.ligne(36, SOL - 80 * ech, 470, SOL - 80 * ech, { couleur: 'orange', largeur: 2.4, pointille: [10, 6] });
+  c.texte('h_n ≤ 80', 500, 110, { couleur: 'orange', taille: 26 });
+  c.texte('majorée par 80', 500, 148, { couleur: 'orange', taille: 22 });
+  c.repere('plafond', 36, SOL - 80 * ech - 14, 440, 28, 'le plafond : la hauteur du lâcher');
+  K.marque('plafond');
+  c.pause(.3);
+  c.ligne(36, SOL - 1, 470, SOL - 1, { couleur: 'vert', largeur: 3 });
+  c.texte('h_n ≥ 0', 500, 232, { couleur: 'vert', taille: 26 });
+  c.texte('minorée par 0', 500, 270, { couleur: 'vert', taille: 22 });
+  c.repere('plancher', 36, SOL - 14, 440, 28, 'le plancher : le sol');
+  K.marque('plancher');
+  c.pause(.3);
+  c.texte('0 ≤ h_n ≤ 80 : bornée', 500, 340, { couleur: 'jaune', taille: 24 });
+  c.rect(490, 312, 250, 42, { couleur: 'jaune', arrondi: 7, largeur: 1.6 });
+  c.repere('bornee', 486, 306, 258, 54, 'bornée');
+  K.marque('bornee');
+  c.direct(() => {
+    const ctx = c.ctx;
+    O().sol(ctx, 30, 476, SOL, { h: 18 });
+    if (pB > 0) { trace(ctx, f, pB, r); dessinerBalle(ctx, f(pB), r, SOL); }
+    else dessinerBalle(ctx, { x: xs[0], y: SOL - 80 * ech, contact: false }, r, SOL);
+  });
+}
+
+/* ══ IV et VII. Le café qui refroidit dans une pièce à 16 °C ═════════════════════════════════════════════════ */
+const TC = [80, 32, 20, 17];
+function scenecafe(c, K, frac, vap) {
+  const SOL = 372;
+  c.direct(() => {
+    const ctx = c.ctx, L = window.Lexique.chimie;
+    O().sol(ctx, 20, 330, SOL);
+    L.thermometre(ctx, 178, 120, 160, frac);                // le thermomètre plongé dans le café (sa boule est cachée par la tasse)
+    O().tasse(ctx, 150, SOL, 100, { vapeur: vap, h: horloge() });
+    L.thermometre(ctx, 300, 190, 150, .16);                 // le thermomètre de la pièce, posé contre le mur
+  });
+}
+function cafe(c, K) {
+  const SOL = 372; borne(c, 16, 40, 752, SOL + 16);
+  c.texte('pièce : 16 °C', 248, 168, { couleur: 'faible', taille: 19, align: 'center' });
+  c.texte('80 °C', 120, 104, { couleur: 'jaune', taille: 26, align: 'center' });
+  c.repere('tasse', 40, 110, 240, 260, 'la tasse de café à 80 °C');
+  c.repere('piece', 270, 150, 70, 210, 'la pièce à 16 °C');
+  // le tableau des relevés
+  const X = [380, 500, 650], Y = n => 132 + n * 50;
+  c.texte('t (min)', X[0], 86, { couleur: 'faible', taille: 20, align: 'center' });
+  c.texte('T_n', X[1], 86, { couleur: 'cyan', taille: 22, align: 'center' });
+  c.texte('0', X[0], Y(0), { couleur: 'faible', taille: 22, align: 'center' });
+  c.texte('80', X[1], Y(0), { couleur: 'blanc', taille: 24, align: 'center' });
+  K.marque('tasse');
+  const pas = [];
+  for (let n = 1; n < 4; n++) {
+    pas.push(temps(K, .8));
+    c.texte(String(10 * n), X[0], Y(n), { couleur: 'faible', taille: 22, align: 'center', duree: .15 });
+    c.texte(String(TC[n]), X[1], Y(n), { couleur: 'blanc', taille: 24, align: 'center', duree: .2 });
+    c.pause(.25);
+  }
+  c.repere('mesures', X[1] - 40, Y(0) - 26, 80, Y(3) - Y(0) + 36, 'les températures relevées');
+  K.marque('mesures');
+  c.pause(.3);
+  c.texte('T_n − 16', X[2], 86, { couleur: 'jaune', taille: 22, align: 'center' });
+  for (let n = 0; n < 4; n++) { c.texte(String(TC[n] - 16), X[2], Y(n), { couleur: 'jaune', taille: 24, align: 'center', duree: .2 }); c.pause(.2); }
+  c.repere('ecart', X[2] - 50, 62, 100, Y(3) - 50, 'l’écart à la température de la pièce');
+  K.marque('ecart');
+  for (let n = 0; n < 3; n++) {
+    c.fleche(X[2] + 30, Y(n) - 8, X[2] + 30, Y(n + 1) - 16, { couleur: 'vert', largeur: 2 });
+    c.texte('× ⟦1|4⟧', X[2] + 42, Y(n) + 22, { couleur: 'vert', taille: 18, duree: .15 });
+  }
+  c.repere('quart', X[2] + 24, Y(0) - 12, 80, Y(3) - Y(0), 'chaque fois × 1/4');
+  K.marque('quart');
+  c.pause(.3);
+  c.texte('v_n = T_n − 16', 380, 344, { couleur: 'jaune', taille: 24 });
+  c.texte('v_{n+1} = ⟦1|4⟧ v_n', 580, 344, { couleur: 'vert', taille: 24 });
+  c.repere('auxiliaire', 370, 312, 370, 52, 'v_n = T_n − 16 est géométrique');
+  K.marque('auxiliaire');
+  const k = pas.reduce((a, p, i) => a + (p > 0 ? doux(p) * (TC[i + 1] - TC[i]) : 0), TC[0]);
+  scenecafe(c, K, k / 100, (k - 16) / 64);
+}
+function cafeF(c, K) {
+  const SOL = 372; borne(c, 16, 40, 752, SOL + 16);
+  c.texte('pièce : 16 °C', 248, 168, { couleur: 'faible', taille: 19, align: 'center' });
+  c.repere('tasse', 40, 110, 240, 260, 'la tasse de café');
+  c.repere('piece', 270, 150, 70, 210, 'la pièce à 16 °C');
+  K.marque('tasse');
+  c.texte('T_{n+1} = ⟦1|4⟧ T_n + 12', 380, 92, { couleur: 'jaune', taille: 26 });
+  c.repere('relation', 370, 56, 330, 52, 'T_{n+1} = (1/4) T_n + 12');
+  K.marque('relation');
+  c.texte('T_{n+1} = f(T_n)  avec  f(x) = ⟦1|4⟧ x + 12', 376, 160, { couleur: 'blanc', taille: 22 });
+  c.repere('fonction', 370, 124, 380, 52, 'f(x) = (1/4) x + 12');
+  K.marque('fonction');
+  const pas = [];
+  c.texte('80', 400, 232, { couleur: 'cyan', taille: 26, align: 'center' });
+  for (let n = 1; n < 4; n++) {
+    pas.push(temps(K, .7));
+    c.fleche(400 + (n - 1) * 80 + 22, 224, 400 + n * 80 - 24, 224, { couleur: 'faible', largeur: 1.8 });
+    c.texte(String(TC[n]), 400 + n * 80, 232, { couleur: 'cyan', taille: 26, align: 'center', duree: .2 });
+  }
+  c.texte('→ …', 690, 232, { couleur: 'faible', taille: 24, align: 'center' });
+  c.repere('chaine', 380, 200, 340, 44, '80 → 32 → 20 → 17');
+  K.marque('chaine');
+  c.pause(.4);
+  c.texte('f(16) = ⟦1|4⟧ × 16 + 12 = 16', 380, 300, { couleur: 'vert', taille: 26 });
+  c.repere('fixe', 370, 266, 330, 52, 'f(16) = 16');
+  K.marque('fixe');
+  c.texte('T_n → 16', 380, 360, { couleur: 'vert', taille: 26 });
+  c.rect(368, 332, 130, 40, { couleur: 'vert', arrondi: 7, largeur: 1.6 });
+  c.repere('limite', 364, 328, 140, 48, 'la limite : 16');
+  K.marque('limite');
+  const k = pas.reduce((a, p, i) => a + (p > 0 ? doux(p) * (TC[i + 1] - TC[i]) : 0), TC[0]);
+  const fin = K.vu('limite') ? 16.2 : k;
+  scenecafe(c, K, fin / 100, (fin - 16) / 64);
+}
+
+/* ══ V. Les limites : la balle (q = 1/2) et les bactéries (q = 2) ════════════════════════════════════════════ */
+function limites(c, K) {
+  const SOL = 380, ech = 240, r = 13, H = [1, .5, .25, .125, .0625];
+  const xs = [70, 160, 228, 276, 312, 336], f = trajet(xs, H.slice(1).map(h => h * ech), SOL - ech, SOL);
+  borne(c, 16, 36, 752, SOL + 16);
+  c.ligne(360, 110, 360, SOL + 6, { couleur: 'tresfaible', largeur: 1.2 });
+  c.texte('1', xs[0] + 26, SOL - ech + 6, { couleur: 'jaune', taille: 24 });
+  c.repere('balle', 40, SOL - ech - 20, 310, ech + 30, 'la balle lâchée d’un mètre');
+  K.marque('balle');
+  const pB = temps(K, 3.6);
+  ['0,5', '0,25', '0,125'].forEach((s, i) => c.texte(s, (xs[i + 1] + xs[i + 2]) / 2 + (i === 2 ? 14 : 0), SOL - H[i + 1] * ech - 2 * r - 10, { couleur: 'blanc', taille: 21, align: 'center', duree: .2 }));
+  K.marque('hauteurs');
+  c.texte('h_n = (⟦1|2⟧)ⁿ', 186, 150, { couleur: 'jaune', taille: 26 });
+  c.texte('→ 0', 306, 150, { couleur: 'vert', taille: 26 });
+  c.repere('balle_lim', 180, 112, 170, 56, '(1/2)ⁿ → 0');
+  K.marque('balle_lim');
+  c.pause(.3);
+  const P = { x: 560, y: 318, r: 118 }, nbs = [1, 2, 4, 8, 16], chP = [];
+  for (let i = 0; i < 5; i++) {
+    chP.push(temps(K, .45));
+    c.texte(String(nbs[i]), 420 + i * 62, 222, { couleur: i ? 'blanc' : 'jaune', taille: 24, align: 'center' });
+    if (i) c.texte('×2', 389 + i * 62, 196, { couleur: 'vert', taille: 16, align: 'center', duree: .1 });
+    if (i === 0) { c.repere('petri', P.x - P.r, P.y - 52, 2 * P.r, 104, 'les bactéries'); K.marque('petri'); }
+  }
+  K.marque('colonies');
+  c.texte('N_n = 2ⁿ', 440, 150, { couleur: 'jaune', taille: 26 });
+  c.texte('→ +∞', 548, 150, { couleur: 'vert', taille: 26 });
+  c.repere('petri_lim', 430, 112, 200, 56, '2ⁿ → +∞');
+  K.marque('petri_lim');
+  c.pause(.3);
+  c.texte('0 < q < 1 : qⁿ → 0        q > 1 : qⁿ → +∞', 380, 66, { couleur: 'jaune', taille: 24, align: 'center' });
+  c.repere('regle', 110, 36, 540, 44, 'la règle de qⁿ');
+  K.marque('regle');
+  c.direct(() => {
+    const ctx = c.ctx;
+    O().sol(ctx, 24, 352, SOL);
+    if (pB > 0) { trace(ctx, f, pB, r); dessinerBalle(ctx, f(pB), r, SOL); } else dessinerBalle(ctx, { x: xs[0], y: SOL - ech, contact: false }, r, SOL);
+    const nP = chP.reduce((a, p, i) => (p > 0 ? nbs[i] : a), 0);
+    window.Molecules.boitePetri(ctx, P.x, P.y, P.r, { colonies: 'S'.repeat(nP), croissance: 1, h: horloge(), graine: 5 });
+  });
+}
+
+/* ══ VI. Le réservoir : croissante et majorée, donc convergente ══════════════════════════════════════════════ */
+function reservoir(c, K) {
+  const R = { x: 90, y: 70, w: 210, h: 300 }, u = n => 4 - 3 * Math.pow(.6, n), Y = v => R.y + R.h - v / 5 * R.h;
+  borne(c, 20, 40, 748, R.y + R.h + 30);
+  c.texte('5 m', R.x - 14, Y(5) + 8, { couleur: 'orange', taille: 22, align: 'right' });
+  for (let v = 0; v <= 5; v++) c.ligne(R.x - 10, Y(v), R.x - 2, Y(v), { couleur: 'faible', largeur: 1.4, duree: .02 });
+  c.repere('reservoir', R.x - 10, R.y - 20, R.w + 20, R.h + 40, 'le réservoir');
+  K.marque('reservoir');
+  const valeurs = ['1', '2,2', '2,9', '3,35'], niv = [];
+  for (let n = 0; n < 4; n++) {
+    niv.push(temps(K, .9));
+    c.ligne(R.x + R.w + 4, Y(u(n)), R.x + R.w + 22, Y(u(n)), { couleur: 'cyan', largeur: 2.4, duree: .1 });
+    c.texte(valeurs[n], R.x + R.w + 30, Y(u(n)) + 8, { couleur: 'cyan', taille: 22, duree: .2 });
+    c.texte(`u_${n} = ${valeurs[n]}`, 440, 110 + n * 40, { couleur: 'blanc', taille: 24 });
+    c.pause(.2);
+  }
+  c.repere('niveaux', R.x + R.w, Y(3.4) - 10, 80, Y(1) - Y(3.4) + 20, 'les niveaux relevés chaque heure');
+  K.marque('monte');
+  c.texte('croissante', 600, 190, { couleur: 'vert', taille: 24 });
+  c.fleche(580, 250, 580, 110, { couleur: 'vert', largeur: 2.2 });
+  K.marque('croissante');
+  c.pause(.3);
+  c.ligne(R.x - 8, Y(5), R.x + R.w + 70, Y(5), { couleur: 'orange', largeur: 2.4, pointille: [10, 6] });
+  c.texte('u_n ≤ 5 : majorée', 440, 296, { couleur: 'orange', taille: 24 });
+  c.repere('plafond', R.x - 8, Y(5) - 14, R.w + 80, 28, 'le bord : 5 m');
+  K.marque('plafond');
+  c.pause(.3);
+  const pT = temps(K, 2.4);
+  c.ligne(R.x - 8, Y(4), R.x + R.w + 70, Y(4), { couleur: 'vert', largeur: 2, pointille: [4, 6] });
+  c.texte('4', R.x - 14, Y(4) + 8, { couleur: 'vert', taille: 22, align: 'right' });
+  c.repere('tasse', R.x - 8, Y(4) - 14, R.w + 80, 28, 'le niveau se tasse sous 4 m');
+  K.marque('tasse');
+  c.texte('⇒ convergente : u_n → 4', 440, 350, { couleur: 'vert', taille: 24 });
+  c.repere('converge', 430, 320, 310, 44, 'convergente');
+  K.marque('converge');
+  c.direct(() => {
+    const ctx = c.ctx;
+    O().sol(ctx, 30, 340, R.y + R.h + 12, { h: 16 });
+    let v = niv.reduce((a, p, n) => (p > 0 ? (n ? u(n - 1) : 0) + ((u(n) - (n ? u(n - 1) : 0)) * doux(Math.min(1, p))) : a), 0);
+    if (pT > 0) v = u(3) + (u(8) - u(3)) * doux(pT);
+    // un filet d’eau qui coule du robinet tant que le niveau monte
+    const coule = niv.some(p => p > 0 && p < 1) || (pT > 0 && pT < 1);
+    if (coule) { ctx.save(); const g = ctx.createLinearGradient(0, R.y - 40, 0, Y(v)); g.addColorStop(0, 'rgba(150,210,255,.9)'); g.addColorStop(1, 'rgba(90,170,250,.6)'); ctx.fillStyle = g; ctx.fillRect(R.x + R.w * .62, R.y - 34, 5, Y(v) - R.y + 34); ctx.restore(); }
+    // le robinet
+    ctx.save(); const gr = ctx.createLinearGradient(0, R.y - 56, 0, R.y - 30); gr.addColorStop(0, '#e5e7eb'); gr.addColorStop(1, '#6b7280');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(R.x + R.w * .62 - 50, R.y - 56, 58, 14, 4); ctx.fill(); ctx.beginPath(); ctx.roundRect(R.x + R.w * .62 - 4, R.y - 56, 13, 26, 4); ctx.fill(); ctx.restore();
+    O().reservoir(ctx, R.x, R.y, R.w, R.h, v / 5, { h: horloge() });
+  });
+}
+
+/* ══ VIII. La tirelire : à partir de quel mois 50 DH ? ═══════════════════════════════════════════════════════ */
+function rang(c, K) {
+  const SOL = 366, T = { x: 92, s: 64 }; T.y = SOL - T.s * .76 - T.s * .18;
+  const E = 4, R = 12, XP = n => 212 + n * 31.5, u = n => 2 + 3 * n;
+  borne(c, 20, 36, 748, SOL + 40);
+  c.texte('u_n = 2 + 3n', 60, 110, { couleur: 'blanc', taille: 26 });
+  c.repere('tirelire', 24, 210, 150, 180, 'la tirelire');
+  const pP = [];
+  for (let n = 0; n <= 16; n++) pP.push(temps(K, .12));
+  c.texte('0', XP(0), SOL + 32, { couleur: 'faible', taille: 18, align: 'center' });
+  c.repere('piles', XP(0) - 14, SOL - u(16) * E - 10, XP(16) - XP(0) + 28, u(16) * E + 20, 'ce qu’il y a dans la tirelire chaque mois');
+  K.marque('tirelire');
+  c.pause(.3);
+  c.ligne(XP(0) - 20, SOL - 50 * E, XP(16) + 26, SOL - 50 * E, { couleur: 'orange', largeur: 2.2, pointille: [9, 6] });
+  c.texte('50', XP(0) - 26, SOL - 50 * E + 8, { couleur: 'orange', taille: 22, align: 'right' });
+  K.marque('question');
+  c.texte('2 + 3n ≥ 50', 300, 70, { couleur: 'jaune', taille: 26 });
+  c.repere('inequation', 290, 40, 180, 44, '2 + 3n ≥ 50');
+  K.marque('inequation');
+  c.texte('3n ≥ 48   ⇒   n ≥ 16', 300, 116, { couleur: 'blanc', taille: 26 });
+  c.repere('resoudre', 290, 86, 300, 44, 'n ≥ 16');
+  K.marque('resoudre');
+  c.texte('16', XP(16), SOL + 32, { couleur: 'vert', taille: 20, align: 'center' });
+  c.rect(XP(16) - 17, SOL - 50 * E - 14, 34, 50 * E + 22, { couleur: 'vert', arrondi: 6, largeur: 2 });
+  c.texte('n = 16 : u_16 = 50', 480, 70, { couleur: 'vert', taille: 26 });
+  c.repere('rang', 470, 40, 260, 44, 'le premier mois : n = 16');
+  K.marque('rang');
+  c.direct(() => {
+    const ctx = c.ctx, S = O();
+    S.sol(ctx, 20, 748, SOL);
+    S.tirelire(ctx, T.x, T.y, T.s, {});
+    pP.forEach((p, n) => { if (p > 0) S.pile(ctx, XP(n), SOL, R, Math.round(u(n) * Math.min(1, p)), { e: E, neuves: n === 16 && K.vu('rang') ? u(n) : 0 }); });
+  });
+}
+
+
+/* ══ Rappel : ℕ et ℕ* (les numéros des termes) ══════════════════════════════════════════════════════════════ */
+function entiers(c, K) {
+  const X = n => 110 + n * 66;
+  for (const [y, sans, nom, coul, moment, rep] of [[150, false, 'ℕ = {0 ; 1 ; 2 ; 3 ; …}', 'jaune', 'N', 'les entiers naturels'], [320, true, 'ℕ* = {1 ; 2 ; 3 ; …} : ℕ sans 0', 'cyan', 'Netoile', 'ℕ sans 0']]) {
+    c.texte(nom, 60, y - 62, { couleur: coul, taille: 28 });
+    c.fleche(70, y, 720, y, { couleur: 'faible', largeur: 1.6 });
+    for (let n = 0; n <= 8; n++) {
+      c.point(X(n), y, 5.5, n === 0 && sans ? 'rouge' : coul);
+      c.texte(String(n), X(n), y + 34, { couleur: n === 0 && sans ? 'rouge' : 'blanc', taille: 24, align: 'center', duree: .08 });
+    }
+    c.texte('…', 690, y + 34, { couleur: 'faible', taille: 24, align: 'center' });
+    if (sans) { c.ligne(X(0) - 16, y + 44, X(0) + 16, y + 8, { couleur: 'rouge', largeur: 3 }); c.ligne(X(0) - 16, y - 14, X(0) + 16, y + 14, { couleur: 'rouge', largeur: 3 }); }
+    c.repere(moment, 50, y - 96, 680, 140, rep);
+    K.marque(moment);
+    c.pause(.5);
+  }
+}
+
+MathsTableau.page({ net: true,
+  id: 'su_vie', titre: 'Les suites dans la vie',
+  texte: 'Scènes peintes de la vie réelle, puis les termes et la formule à la craie à côté : une tirelire (arithmétique), une balle qui rebondit (géométrique, bornée, limite 0), des bactéries (× 2, limite +∞), un café qui refroidit (suite auxiliaire, uₙ₊₁ = f(uₙ)), un réservoir (croissante et majorée), un problème de rang',
+  vues: {
+    accroche: {
+      titre: 'Trois suites de la vie : une tirelire, une balle, des bactéries',
+      params: { rapide: { min: 0, max: 1, pas: 1, defaut: 0, sens: '1 = version courte de l’ouverture' } },
+      dessiner: accroche,
+      decrire: {
+        t_debut: 'Une tirelire rose reçoit une première pièce : 10 écrit à côté.',
+        t_mois: 'Chaque mois une pièce de plus tombe dans la tirelire : 10, 20, 30, 40, avec « +10 » entre deux.',
+        t_regle: 'Écrit : uₙ₊₁ = uₙ + 10, arithmétique.',
+        b_lacher: 'Une balle de tennis tenue à 80 cm au-dessus du plancher.',
+        b_rebonds: 'La balle rebondit de moins en moins haut : 40, 20, 10 écrits au sommet des rebonds, sa trace en pointillé.',
+        b_regle: 'Écrit : hₙ₊₁ = (1/2) hₙ.',
+        b_limite: 'Écrit : hₙ → 0.',
+        p_debut: 'Une boîte de Petri avec une colonie de bactéries : 1 écrit.',
+        p_heures: 'Les colonies doublent chaque heure : 1, 2, 4, 8, 16 écrits.',
+        p_regle: 'Écrit : Nₙ₊₁ = 2 Nₙ, × 2.',
+        p_limite: 'Écrit : Nₙ → +∞.',
+        bac: 'Écrit en haut : « Au bac : l’analyse = 55 % de la note ».',
+      },
+      explication: [{ repere: 'tirelire', texte: 'On ajoute toujours la même somme : arithmétique.' }, { repere: 'balle', texte: 'Chaque rebond fait la moitié du précédent : géométrique, vers 0.' }, { repere: 'bacteries', texte: 'Le nombre double chaque heure : géométrique, vers +∞.' }],
+    },
+    tirelire: {
+      titre: 'La tirelire : on ajoute toujours 3 DH',
+      dessiner: tirelire,
+      decrire: {
+        u0: 'Deux pièces tombent dans la tirelire ; à côté, une pile de 2 pièces et « 2 », u₀.',
+        u1: 'Trois pièces de plus tombent (comptées 1, 2, 3) : la pile u₁ a 5 pièces.',
+        u2: 'Pile u₂ : 8 pièces.', u3: 'Pile u₃ : 11 pièces.', u4: 'Pile u₄ : 14 pièces.',
+        pas: 'Des flèches vertes « +3 » montent d’une pile à la suivante : un escalier régulier.',
+        difference: 'Écrit : uₙ₊₁ − uₙ = 3.',
+        raison: 'Écrit en vert : donc arithmétique : r = 3.',
+      },
+      explication: [{ repere: 'pas', texte: 'Chaque mois, la même somme : + 3.' }, { repere: 'difference', texte: 'La différence de deux termes consécutifs est constante.' }],
+    },
+    balle: {
+      titre: 'La balle : jamais plus haut que le lâcher, jamais sous le sol',
+      dessiner: balle,
+      decrire: {
+        lacher: 'Une balle de tennis tenue à 80 cm du sol ; écrit h₀ = 80.',
+        rebonds: 'La balle tombe et rebondit : 40, 20, 10, 5 écrits aux sommets, sa trace en pointillé.',
+        plafond: 'Une droite orange en pointillé à la hauteur du lâcher ; écrit : hₙ ≤ 80, majorée par 80.',
+        plancher: 'Le sol souligné en vert ; écrit : hₙ ≥ 0, minorée par 0.',
+        bornee: 'Écrit dans un cadre jaune : 0 ≤ hₙ ≤ 80 : bornée.',
+      },
+      explication: [{ repere: 'plafond', texte: 'La balle ne remonte jamais plus haut que le lâcher.' }, { repere: 'plancher', texte: 'Elle ne descend jamais sous le sol.' }],
+    },
+    cafe: {
+      titre: 'Le café refroidit : l’écart à la pièce est géométrique',
+      dessiner: cafe,
+      decrire: {
+        tasse: 'Une tasse de café fumante à 80 °C, un thermomètre dedans ; la pièce à 16 °C. Tableau : t = 0, T₀ = 80.',
+        mesures: 'Toutes les 10 minutes : 32, 20, 17 ; la colonne du thermomètre baisse, la vapeur diminue.',
+        ecart: 'Troisième colonne Tₙ − 16 : 64, 16, 4, 1.',
+        quart: 'Des flèches vertes « × 1/4 » d’un écart au suivant.',
+        auxiliaire: 'Écrit : vₙ = Tₙ − 16 et vₙ₊₁ = (1/4) vₙ.',
+      },
+      explication: [{ repere: 'ecart', texte: 'L’écart à la pièce est divisé par 4 à chaque relevé.' }, { repere: 'auxiliaire', texte: 'La suite auxiliaire vₙ = Tₙ − 16 est géométrique.' }],
+    },
+    cafe_f: {
+      titre: 'Le café : chaque température se calcule avec la précédente',
+      dessiner: cafeF,
+      decrire: {
+        tasse: 'La tasse de café fumante, son thermomètre, la pièce à 16 °C.',
+        relation: 'Écrit : Tₙ₊₁ = (1/4) Tₙ + 12.',
+        fonction: 'Écrit : Tₙ₊₁ = f(Tₙ) avec f(x) = (1/4) x + 12.',
+        chaine: 'Écrit : 80 → 32 → 20 → 17 → … ; le thermomètre baisse à chaque flèche.',
+        fixe: 'Écrit en vert : f(16) = (1/4) × 16 + 12 = 16.',
+        limite: 'Écrit dans un cadre vert : Tₙ → 16 ; le café est à la température de la pièce, plus de vapeur.',
+      },
+      explication: [{ repere: 'chaine', texte: 'f donne le terme suivant.' }, { repere: 'fixe', texte: 'f(16) = 16 : là, la température ne bouge plus.' }],
+    },
+    limites: {
+      titre: 'Vers 0 ou vers +∞ : la balle et les bactéries',
+      dessiner: limites,
+      decrire: {
+        balle: 'Une balle tenue à 1 m du sol ; écrit 1.',
+        hauteurs: 'Elle rebondit : 0,5 ; 0,25 ; 0,125 écrits aux sommets.',
+        balle_lim: 'Écrit : hₙ = (1/2)ⁿ → 0.',
+        petri: 'Une boîte de Petri avec une colonie : 1.',
+        colonies: 'Les colonies doublent : 1, 2, 4, 8, 16 écrits, × 2 entre deux.',
+        petri_lim: 'Écrit : Nₙ = 2ⁿ → +∞.',
+        regle: 'Écrit en haut : 0 < q < 1 : qⁿ → 0 ; q > 1 : qⁿ → +∞.',
+      },
+      explication: [{ repere: 'balle_lim', texte: 'q = 1/2 < 1 : les termes vont vers 0.' }, { repere: 'petri_lim', texte: 'q = 2 > 1 : les termes vont vers +∞.' }],
+    },
+    reservoir: {
+      titre: 'Le réservoir monte sans déborder : il se tasse',
+      dessiner: reservoir,
+      decrire: {
+        reservoir: 'Un réservoir d’eau transparent de 5 m de haut, un robinet au-dessus.',
+        monte: 'L’eau monte heure après heure : niveaux 1 ; 2,2 ; 2,9 ; 3,35 marqués en cyan sur la paroi et écrits u₀ … u₃.',
+        croissante: 'Écrit : croissante, flèche verte vers le haut.',
+        plafond: 'Le bord du réservoir à 5 m en pointillé orange ; écrit : uₙ ≤ 5 : majorée.',
+        tasse: 'L’eau continue de monter de moins en moins et se tasse sous la ligne verte des 4 m.',
+        converge: 'Écrit en vert : ⇒ convergente : uₙ → 4.',
+      },
+      explication: [{ repere: 'plafond', texte: 'Le niveau ne dépasse jamais le bord.' }, { repere: 'tasse', texte: 'Il monte de moins en moins : il se tasse sous 4 m.' }],
+    },
+    entiers: {
+      titre: 'ℕ et ℕ* : les numéros des termes',
+      dessiner: entiers,
+      decrire: { N: 'Écrit : ℕ = {0 ; 1 ; 2 ; 3 ; …}, les entiers 0, 1, 2… placés sur une demi-droite.', Netoile: 'Écrit : ℕ* = {1 ; 2 ; 3 ; …} : ℕ sans 0 ; le 0 barré en rouge.' },
+      explication: [{ repere: 'N', texte: 'ℕ commence à 0.' }, { repere: 'Netoile', texte: 'ℕ* commence à 1 : l’étoile enlève 0.' }],
+    },
+    rang: {
+      titre: 'La tirelire : à partir de quel mois 50 DH ?',
+      dessiner: rang,
+      decrire: {
+        tirelire: 'La tirelire et, à côté, une pile de pièces par mois, de 2 à 50 pièces ; écrit uₙ = 2 + 3n.',
+        question: 'Une ligne orange en pointillé à 50.',
+        inequation: 'Écrit : 2 + 3n ≥ 50.',
+        resoudre: 'Écrit : 3n ≥ 48 ⇒ n ≥ 16.',
+        rang: 'La pile du mois 16 brille, elle touche la ligne des 50 ; écrit en vert : n = 16 : u₁₆ = 50.',
+      },
+      explication: [{ repere: 'inequation', texte: 'On traduit la question par une inéquation.' }, { repere: 'rang', texte: 'Le plus petit entier qui convient : 16.' }],
+    },
+  },
+});
+/* La scène attend la voix (décembre 2026) : au chargement elle est figée au début, objets peints en place ; le premier
+ * `play_until` du pointage la fait avancer jusqu’à son moment, puis chaque mot suivant. Le kit ignore un `play_until`
+ * vers un moment déjà passé : une scène partie seule aurait couru jusqu’au bout avant la voix. `?depart=` : inchangé. */
+if (!new URLSearchParams(location.search).get('depart') && window.__maths) {
+  const S = window.__maths.S; S.running = false; S.pause = true; S.tw = 0;
+  const b = document.getElementById('run'); if (b) b.textContent = 'Reprendre';
+}
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

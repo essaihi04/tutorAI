@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Rangée de dominos à la craie : le premier tombe, chacun fait tomber le suivant, tous tombent ; avec un trou, la chaîne s’arrête"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Rangée de dominos peints : le premier tombe, chacun fait tomber le suivant, tous tombent ; avec un trou, la chaîne s’arrête"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time set_parameters">Pause</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -13,6 +13,7 @@
 <script src="/media/simulations/maths/commun/exposants.js"></script>
 <script src="/media/simulations/maths/commun/maths-tableau.js"></script>
 <script src="/media/simulations/maths/suites-tableau/su-outils.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-scenes-suites.js"></script>
 <script>
 /*
  * Cours « Suites numériques » (math_ch3_suites_numeriques), diapositive r1 : le principe de récurrence.
@@ -23,16 +24,11 @@ const N = 8, H = 92, L = 22;
 // tableau large (SU.large, 15 novembre 2026) : la rangée et les trois phrases remontent, le kit agrandit le tout sur la largeur
 let BAS = 268, LG = false;
 const X = (i, trou) => 64 + i * 78 + (trou && i >= 6 ? 34 : 0);
-/* Un domino debout (angle 0) ou penché autour de son coin bas-droit (angle en radians, sens horaire). */
+/* Un domino debout (angle 0) ou penché autour de son coin bas-droit (angle en radians, sens horaire) : le domino PEINT du
+ * lexique (ivoire, points noirs, ombre ; Lexique.scenesSuites.domino, fiche docs/lexique-visuel/scenes-suites.md). */
 function domino(c, i, ang, trou, coul) {
-  const x = X(i, trou), px = x + L, py = BAS;
-  const coins = [[x, BAS], [x, BAS - H], [x + L, BAS - H], [x + L, BAS]].map(([a, b]) => {
-    const dx = a - px, dy = b - py; return [px + dx * Math.cos(ang) - dy * Math.sin(ang), py + dx * Math.sin(ang) + dy * Math.cos(ang)];
-  });
-  const ctx = c.ctx; ctx.globalAlpha = .13; ctx.fillStyle = c.couleur(coul); ctx.beginPath(); coins.forEach(([a, b], k) => (k ? ctx.lineTo(a, b) : ctx.moveTo(a, b))); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-  c.trait(coins, { ferme: true, couleur: coul, largeur: 2.2, tremble: .3 });
-  const [mx, my] = [(coins[0][0] + coins[2][0]) / 2, (coins[0][1] + coins[2][1]) / 2];
-  c.point(mx, my - 14 * Math.cos(ang), 2.6, coul); c.point(mx, my + 14 * Math.cos(ang), 2.6, coul);
+  const x = X(i, trou), teinte = coul === 'vert' ? 'rgba(74,222,128,.75)' : coul === 'orange' ? 'rgba(251,146,60,.75)' : null;
+  window.Lexique.scenesSuites.domino(c.ctx, x + L, BAS, L, H, ang, { points: [(i + 1) % 7, (2 * i + 3) % 7], teinte });
 }
 /* Angle final : penché sur le suivant s’il est assez près, à plat sinon (le dernier, ou avant le trou). */
 function angleFinal(i, trou) {

@@ -112,8 +112,8 @@ MathsTableau.page({ net: true,
         K.titre('2-e (2025 R) : 0 < 2 − u_n ≤ (1/2)(2/7)^{n}');
         const G = K.axes(SU.opt(LG, { ...OPT, ymin: 1.35, ymax: 2.15, gy: [[1.5, '1,5'], [2, '2']] }));
         K.marque('repere');
-        SU.hligne(c, G, 2, { couleur: 'jaune', x0: -0.3, x1: 10.5, label: 'ℓ = 2', ly: -10 });
-        c.repere('ligne_l', G.X(-0.3), G.Y(2) - 12, G.X(10.5) - G.X(-0.3), 24, 'la limite ℓ = 2');
+        SU.hligne(c, G, 2, { couleur: 'jaune', x0: -0.3, x1: 10.5, label: 'y = 2', ly: -10 });   // « y = 2 » : la limite ne s’écrit qu’après la réponse (moment conclusion)
+        c.repere('ligne_l', G.X(-0.3), G.Y(2) - 12, G.X(10.5) - G.X(-0.3), 24, 'la droite y = 2');
         K.marque('limite_l');
         c.pause(.3);
         SU.points(c, G, NS.map(n => [n, 2 - 0.4 * Math.pow(2 / 7, n)]), { couleur: 'cyan', pas: .12 });
@@ -128,7 +128,7 @@ MathsTableau.page({ net: true,
       },
       decrire: {
         repere: 'Un repère : n de 0 à 10, ordonnées de 1,4 à 2,1.',
-        limite_l: 'Une droite jaune pointillée y = 2 : la limite ℓ = 2.',
+        limite_l: 'Une droite jaune pointillée y = 2.',
         points: 'Les points de la suite sous la droite : 1,6 ; 1,89 ; 1,97 ; 1,99… ils montent vers 2.',
         bande_l: 'Pour chaque n, un trait orange de la borne 2 − (1/2)(2/7)ⁿ jusqu’à 2 : l’écart permis 2 − uₙ, de plus en plus petit.',
         conclusion: 'Écrit : (1/2)(2/7)ⁿ → 0, donc 2 − uₙ → 0 : lim uₙ = 2.',
