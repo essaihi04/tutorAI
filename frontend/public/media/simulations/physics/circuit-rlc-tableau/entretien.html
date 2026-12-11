@@ -226,7 +226,7 @@ const ECR = { x: CAS.x + 9, y: CAS.y + 9, w: CAS.w - Math.max(46, .2 * CAS.w) - 
 const BQ = { x: 14 - 84 * .78, y: 40, k: .78 };
 const BX = p => BQ.x + p * BQ.k, BY = p => BQ.y + p * BQ.k;
 let GEO = null;
-const KX0 = 120, KX1 = 280, KY = 312;     // curseur k : 0 → 20 Ω
+let KX0 = 120, KX1 = 280, KY = 312;     // curseur k : 0 → 20 Ω
 const YLG = [356, 386, 414], YLD = [300, 326, 352, 378];   // YLD : sous les câbles de l’oscilloscope (décembre 2026)
 /* Agrandissement du 15 novembre 2026 (« la simulation n'occupe qu'une bande étroite, les textes sont minuscules ») :
  * Scene en { large: true }, le cadre prend le format du tableau (scene.L de 760 à 1596, hauteur 420). Tableau large
@@ -328,7 +328,7 @@ function ligne(c, morceaux, x, y, o = {}) {
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 function dessiner(c, M) {
   MO = M; M.scene.cadre(41); disposer(M.scene.L);
-  PH = false;
+  PH = false; KX0 = 120; KX1 = 280; KY = 312; if (!COL) YLD.splice(0, 4, 300, 326, 352, 378);
   if (!COL) {
     // l'équation a des fractions sur deux étages ; sur un petit écran leurs étages sont écrits à la taille minimale :
     // les deux lignes du bas-gauche s'écartent d'autant (17 novembre 2026)
@@ -336,6 +336,8 @@ function dessiner(c, M) {
     // décembre 2026 : le banc et l'oscilloscope sont moins hauts, la poignée k remonte (312) ; les lignes du bas suivent
     YLG.splice(0, 3, 354, 384, 414);
     PH = !MO.S.mesure && se > 17.5;
+    // téléphone : la poignée k passe sous l'oscilloscope, les phrases de droite descendent, l'équation a la place à gauche
+    if (PH) { KX0 = 476; KX1 = 636; KY = 300; YLD.splice(0, 4, 346, 372, 398, 424); YLG.splice(0, 3, 322, 360, 400); }
   }
   const e = ecran();
   BASE = c.ctx.getTransform();
