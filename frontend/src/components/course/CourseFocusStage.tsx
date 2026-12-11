@@ -24,6 +24,8 @@ import { basculerPleinEcran, usePleinEcran } from './pleinEcran';
 import { taire as taireMemoire } from './memoire/voix';
 import { nombresDits } from './nombresDits';
 import { commandeReservee, dureeDuRejeuMs, momentsReserves, questionClose, rejeuxDe } from './parcours';
+import { microAutorise, signalerPremium, voixIAAutorisee } from '../../services/premium';
+import BadgePremium from './BadgePremium';
 
 /**
  * Le mode CONCENTRATION d'une diapositive (8 novembre 2026, demande de l'utilisateur).
@@ -861,6 +863,8 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   /** La voix d'un texte, calculée d'avance (URL du son) : on la joue quand le tableau est prêt. */
   const preparerVoix = useCallback(async (texte: string): Promise<string | null> => {
     if (!texte.trim()) return null;
+    // (11/12/2026) Lien public : la voix des réponses de l'IA est réservée à la version Premium ; le texte reste écrit.
+    if (!voixIAAutorisee()) { signalerPremium('Voix de l’IA'); return null; }
     try {
       const r = await fetchEleve('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: texte, language: 'mixed' }) });
@@ -2589,6 +2593,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                     )}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {!microAutorise() ? <BadgePremium quoi="🎙️ Micro" /> : (
                     <button
                       type="button" disabled={libre.phase === 'envoi' || libre.transcrit}
                       // appuyer pour parler, relâcher pour arrêter (souris, doigt, ou barre d'espace)
@@ -2600,7 +2605,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
                       style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
                       className={`rounded-full px-4 py-2 text-sm ${libre.enregistre ? 'bg-rose-500/50 ring-2 ring-rose-300 animate-pulse' : 'bg-white/10 hover:bg-white/20'}`}>
                       {libre.enregistre ? '● Je t’écoute… relâche pour finir' : '🎙️ Maintiens pour parler'}
-                    </button>
+                    </button>)}
                     {libre.transcrit && <span className="text-sm text-sky-200 animate-pulse">✍️ Transcription…</span>}
                     {libre.audio && !libre.enregistre && !libre.transcrit && <span className="text-sm text-emerald-200">✔ enregistrement prêt</span>}
                     {/* 📷 Photo : la feuille est lue par l'OCR et le texte s'écrit dans le champ ; l'élève le corrige, puis envoie. */}
@@ -3412,6 +3417,7 @@ function BandeObservation({ o, e, etroit, onCarte, onCartes, onMicro, onMicroFin
         <p className="min-w-0 flex-1 text-[clamp(15px,2.6vh,17px)] leading-snug text-amber-100" title="Observe la simulation, puis réponds">
           <span className="mr-1.5 font-semibold text-emerald-200/90">👀 Observe :</span><Formule t={o.enonce} />
         </p>
+        {!microAutorise() ? <BadgePremium quoi="🎙️ Micro" petit /> : (
         <button
           type="button" data-micro-reponse disabled={occupe}
           // maintenir pour répondre, relâcher pour finir (souris, doigt, ou barre d'espace)
@@ -3425,7 +3431,7 @@ function BandeObservation({ o, e, etroit, onCarte, onCartes, onMicro, onMicroFin
           className={`shrink-0 rounded-full px-3 py-1.5 text-[15px] font-semibold transition-colors disabled:opacity-40 ${e.etape === 'ecoute'
             ? 'bg-rose-500/60 ring-2 ring-rose-200 animate-pulse' : 'bg-emerald-500/30 ring-1 ring-emerald-300/60 hover:bg-emerald-500/45'}`}>
           {e.etape === 'ecoute' ? '● Je t’écoute… relâche' : etroit || court ? '🎙️ Réponds' : '🎙️ Maintiens pour répondre'}
-        </button>
+        </button>)}
         {e.etape !== 'fini' && (
           <div className="flex shrink-0 flex-col items-end text-[15px] leading-tight">
             {e.etape === 'observe' && !v && !e.cartes && (

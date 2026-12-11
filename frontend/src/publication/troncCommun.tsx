@@ -31,6 +31,10 @@ import { activerPhotoTelephone, PageTelephone } from '../components/course/photo
 import Retravailler from './tronc-commun/Retravailler';
 import { REVOIR_TC } from './tronc-commun/revoir';
 import { API_TC, eleveEnregistre, garderEleve, maReprise, suivre, useTempsPasse, type Eleve, type Reprise } from './tronc-commun/suivi';
+import { reserverAuPremium } from '../services/premium';
+
+// (11/12/2026) Lien public : ni micro ni voix des réponses de l'IA (version Premium, étiquette dorée ; le serveur refuse aussi).
+reserverAuPremium();
 
 const SOURCES = import.meta.glob(['./tronc-commun/cours/tc_*.json', '!./tronc-commun/cours/*_voix.json'], { import: 'default' }) as Record<string, () => Promise<CourseDeck>>;
 const COURS = [

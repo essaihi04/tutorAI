@@ -3,6 +3,8 @@ import { useCallback, useRef, useState, type ChangeEvent } from 'react';
 import ClavierScientifique, { BoutonSymboles } from './ClavierScientifique';
 import { clavier, useChampClavier, useClavier, type CleSuggestions } from './ClavierFlottant';
 import { BoutonTelephone, useChampTelephone } from './photoTelephone';
+import { microAutorise } from '../../services/premium';
+import BadgePremium from './BadgePremium';
 
 /**
  * Une réponse libre se donne écrite, parlée ou photographiée (user rule, 10 novembre 2026).
@@ -127,6 +129,7 @@ export function BoutonMicro({ onTexte, onErreur, disabled, petit = false }: {
       onErreur?.('Le micro n’est pas disponible : écris ta réponse, ou photographie ta feuille.');
     }
   }, [arreter, onErreur, onTexte]);
+  if (!microAutorise()) return <BadgePremium quoi="🎙️ Micro" petit={petit} />;   // lien public (11/12/2026)
   return (
     <button type="button" disabled={disabled || etat === 'transcrit'}
       onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); void demarrer(); }}

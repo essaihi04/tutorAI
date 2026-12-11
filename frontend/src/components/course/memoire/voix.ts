@@ -1,6 +1,7 @@
 import { fetchEleve } from '../../../services/api';
 import { observeAvatarMedia } from '../../../services/avatarAudio';
 import { inscrireVoix } from '../voixUnique';
+import { signalerPremium, voixIAAutorisee } from '../../../services/premium';
 import type { Demonstration, EnonceLu, ReactionPreparee } from '../types';
 import type { LectureDemo } from '../DemonstrationPleine';
 
@@ -29,6 +30,7 @@ function lire(src: string): HTMLAudioElement {
 }
 
 async function voixDe(parole: string): Promise<string | null> {
+  if (!voixIAAutorisee()) { signalerPremium('Voix de l’IA'); return null; }   // lien public (11/12/2026)
   try {
     const r = await fetchEleve('/api/v1/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: parole, language: 'mixed' }) });

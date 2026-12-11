@@ -26,6 +26,10 @@ import Retravailler from './tronc-commun/Retravailler';
 import { REVOIR_2BAC } from './tronc-commun/revoir';
 import { configurerSuivi, eleveEnregistre, garderEleve, maReprise, suivre, useTempsPasse, type Eleve, type Reprise } from './tronc-commun/suivi';
 import { SUJET_CHIMIE, SUJET_PHYSIQUE, VOIX_CHIMIE, VOIX_PHYSIQUE } from './bac2pcf/sujets';
+import { reserverAuPremium } from '../services/premium';
+
+// (11/12/2026) Lien public : ni micro ni voix des réponses de l'IA (version Premium, étiquette dorée ; le serveur refuse aussi).
+reserverAuPremium();
 
 const API_2BAC = '/api/v1/public/2bacpcf';
 configurerSuivi({ api: API_2BAC, cle: 'moalim:2bacpcf:eleve' });
