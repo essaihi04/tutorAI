@@ -3,13 +3,15 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="cin.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Graphe à la craie de l’avancement x (mmol) en fonction du temps t (min) pour l’exemple A : points des mesures, courbe lisse, lecture d’une valeur, palier x_f = x_max = 2,0 mmol"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Graphe à la craie de l’avancement x (mmol) en fonction du temps t (min) pour l’exemple A : les mesures du tableau volent vers leurs points, courbe lisse, lecture d’une valeur, palier x_f = x_max = 2,0 mmol ; à côté, le bécher du mélange dont la teinte suit le point de la courbe"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
@@ -321,11 +323,11 @@ function attention(c, x, y, o = {}) {
 })();
 
 /* ── Le graphe x(t) de l’exemple A (modèle POUR LE CALCUL : x(t) = 2,0·(1 − e^(−t/8)) mmol, jamais écrit à l’écran) ──── */
-const G = { x0: 70, y0: 300, w: 400, h: 230 };
+const G = { x0: 66, y0: 370, w: 400, h: 300 };   // 11 décembre 2026 : plus de phrases sous le graphe, il prend la hauteur
 /* Tableau large et pas trop allongé (écran sans bande de formules) : la figure est limitée par la largeur, il reste de la
  * hauteur ; le graphe s'allonge vers le bas (jusqu'à 70 de plus) pour prendre toute la hauteur du tableau. */
 const G0 = { ...G };
-function AVANT_LARGE(L, actif) { const e = actif ? clamp(Math.round(412 * 770 / (.72 * L) - 345), 0, 70) : 0; G.h = G0.h + e; G.y0 = G0.y0 + e; }
+function AVANT_LARGE(L, actif) { G.h = G0.h; G.y0 = G0.y0; }   // le graphe a déjà toute la hauteur
 const GA = { tmax: 40, dt: 5, ymax: 2.5, dy: .5, nom: 'x (mmol)', dec: 1 };
 let GC = GA;                                        // graphe courant (la vue « concentration » de vitesse.html en change)
 const X = t => G.x0 + t / GC.tmax * G.w, Y = n => G.y0 - n / GC.ymax * G.h;
@@ -408,22 +410,22 @@ const lu = t => (t === 0 ? '0' : deux(xA(t)));                        // valeur 
 const ETAPES = {
   points: [
     { nom: 'axes', anim: .3, motif: 'les axes : x (mmol) en ordonnée, t (min) en abscisse', bulle: () => 'On place les mesures du tableau sur un graphe.' },
-    { nom: 'premiers_points', anim: 2.5, motif: 'les premiers points : de t = 0 à t = 8 min', bulle: () => 'Un point par mesure…' },
-    { nom: 'tous_points', anim: 2.5, motif: 'les dix points du tableau', bulle: () => 'Et les mesures suivantes.' },
+    { nom: 'premiers_points', anim: 5, motif: 'les premières mesures volent une à une du tableau vers leur point : de t = 0 à t = 8 min', bulle: () => 'Un point par mesure…' },
+    { nom: 'tous_points', anim: 2.6, motif: 'les mesures suivantes volent plus vite : les dix points du tableau', bulle: () => 'Et les mesures suivantes.' },
     { nom: 'courbe', anim: 2.6, motif: 'la courbe lisse passe par les points', bulle: () => 'On trace une courbe lisse.' },
     { nom: 'allure', anim: .6, motif: 'l’allure : monte vite au début, puis de moins en moins', bulle: () => 'Regarde l’allure de la courbe.' },
   ],
   lecture: [
     { nom: 'axes', anim: .3, motif: 'les axes : x (mmol), t (min)', bulle: () => 'Lire une valeur sur la courbe.' },
-    { nom: 'courbe', anim: 2.6, motif: 'la courbe x(t)', bulle: () => 'La courbe x(t) de l’exemple A.' },
-    { nom: 'date', anim: .5, motif: 'la date choisie sur l’axe des temps', bulle: () => `On choisit une date : t = ${dmin(PAR.t)} min.` },
+    { nom: 'courbe', anim: 3.2, motif: 'la courbe x(t) ; le point avance, le bécher fonce avec lui', bulle: () => 'La courbe x(t) de l’exemple A.' },
+    { nom: 'date', anim: 1, motif: 'la date choisie sur l’axe des temps (le point revient à cette date, le bécher reprend sa teinte)', bulle: () => `On choisit une date : t = ${dmin(PAR.t)} min.` },
     { nom: 'lecture', anim: 1.8, motif: 'les pointillés : de la date à la courbe, puis à l’axe des x', bulle: () => 'On monte jusqu’à la courbe, puis on va à l’axe des x.' },
     { nom: 'valeur', anim: .4, motif: 'la valeur lue', bulle: () => 'On lit la valeur.' },
   ],
   palier: [
     { nom: 'axes', anim: .3, motif: 'les axes : x (mmol), t (min)', bulle: () => 'Jusqu’où monte la courbe ?' },
-    { nom: 'courbe', anim: 3, motif: 'la courbe jusqu’à 40 min', bulle: () => 'La courbe jusqu’à 40 min.' },
-    { nom: 'palier', anim: .8, motif: 'le palier horizontal : x_f = 2,0 mmol', bulle: () => 'À la fin, la courbe devient horizontale : c’est le palier.' },
+    { nom: 'courbe', anim: 3.4, motif: 'la courbe jusqu’à 40 min ; le bécher fonce avec le point', bulle: () => 'La courbe jusqu’à 40 min.' },
+    { nom: 'palier', anim: .8, motif: 'le palier horizontal : x_f = 2,0 mmol ; la teinte du bécher ne change plus', bulle: () => 'À la fin, la courbe devient horizontale : c’est le palier.' },
     { nom: 'x_max', anim: .8, motif: 'le trait x_max = 2,0 mmol, confondu avec le palier', bulle: () => 'Et x_max, calculé avec le tableau d’avancement ?' },
     { nom: 'egalite', anim: .3, motif: 'x_f = x_max : transformation totale', bulle: () => 'Les deux sont égaux.' },
     { nom: 'etat_final', anim: .8, motif: 'à partir d’environ 30 min, x ne change plus : état final', bulle: () => 'À partir de quand x ne change-t-il plus ?' },
@@ -433,14 +435,66 @@ const MOTIFS = new Proxy({}, { get: (_, nom) => (nom === 'fin' ? 'fin' : (ETAPES
 let MO = null;
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
-/** Combien de points sont placés (0 à 10). */
-function nbPoints(M) {
-  if (!M.commence('premiers_points')) return 0;
-  if (!M.commence('tous_points')) return Math.min(5, Math.floor(M.p('premiers_points') * 5 + 1e-6) + (M.p('premiers_points') > 0 ? 1 : 0));
-  return Math.min(10, 5 + Math.floor(M.p('tous_points') * 5 + 1e-6) + (M.p('tous_points') > 0 ? 1 : 0));
+/* Le labo réel (11 décembre 2026, « plus de réalisme ») : les mesures du tableau VOLENT une à une vers leur point (les
+ * premières lentement, les suivantes plus vite), puis la courbe lisse se trace par les points ; en lecture et au palier,
+ * le bécher réel du mélange est à côté du graphe, sa teinte suit le point qui avance sur la courbe (au palier : elle ne
+ * change plus). Plus de phrases sous le graphe (la voix les dit) : le graphe prend la hauteur. */
+const LR = window.LaboReel, LC = window.Lexique.chimie;
+let ECH = 1;
+const pt = (t, max = t * 1.45) => Math.min(max, Math.max(t, 15.5 / (ECH || 1)));
+/** Teinte du diiode (la même que suivi.html) : incolore → jaune → brun, selon la part f (0 → 1) de la teinte finale. */
+const melange = (c1, c2, f) => c1.map((v, i) => lerp(v, c2[i], clamp(f, 0, 1)));
+const TEINTE = [[0, [222, 234, 244, .12]], [.2, [246, 226, 120, .40]], [.5, [226, 160, 48, .64]], [.8, [168, 96, 26, .80]], [1, [138, 75, 18, .90]]];
+function teinte(f) {
+  f = clamp(f, 0, 1);
+  for (let i = 1; i < TEINTE.length; i++) if (f <= TEINTE[i][0]) { const [a, ca] = TEINTE[i - 1], [b, cb] = TEINTE[i]; return melange(ca, cb, (f - a) / (b - a)); }
+  return TEINTE[TEINTE.length - 1][1];
+}
+const fT = t => clamp(xA(t) / 2, 0, 1);
+const nomTeinte = f => (f < .04 ? 'incolore' : f < .25 ? 'jaune pâle' : f < .55 ? 'jaune' : f < .85 ? 'orangé, qui brunit' : f < .999 ? 'brune' : 'brune (teinte finale)');
+/** Étiquette de papier (une ou deux lignes, même taille). */
+function etiq(ctx, x, y, l1, l2, t = 15) {
+  const tt = pt(t, t * 1.4), n = Math.max(l1.length, l2 ? l2.length : 0), w = n * tt * .56 + 18, h = l2 ? tt * 2.45 : tt + 12;
+  LR.etiquette(ctx, x, y, '', { w, h, taille: tt });
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.03); ctx.fillStyle = '#0b1f2a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${tt}px "Trebuchet MS", Arial, sans-serif`; ctx.fillText(l1, 0, l2 ? -h * .2 : 1);
+  if (l2) { ctx.font = `600 ${tt}px "Trebuchet MS", Arial, sans-serif`; ctx.fillStyle = '#334155'; ctx.fillText(l2, 0, h * .24); }
+  ctx.restore();
+}
+/* Le tableau des mesures (vue points) et le bécher du mélange (vues lecture et palier), à droite du graphe. */
+const TB = { x: 536, y: 44, w: 218, xs: 634, hT: 32, hL: 30 };
+const yRang = k => TB.y + TB.hT + TB.hL * k + 21;
+const xTcol = TB.x + (TB.xs - TB.x) / 2, xXcol = TB.xs + (TB.x + TB.w - TB.xs) / 2;
+const BK = { x: 528, y: 154, w: 112, h: 146 }, CH = { x: 702, y: 84, r: 30 }, TABLE_C = 300;
+/** Avancement (0 → 1) du vol de la mesure k : 5 premières sur « premiers_points » (lentes), 5 suivantes sur « tous_points ». */
+function volPoint(M, k) {
+  if (k < 5) return M.commence('premiers_points') ? clamp(M.p('premiers_points') * 5 - k, 0, 1) : 0;
+  return M.commence('tous_points') ? clamp(M.p('tous_points') * 5 - (k - 5), 0, 1) : 0;
+}
+const POSE = .8;   // le point se pose à 80 % de son créneau ; le reste : le halo
+/** Combien de points sont posés (0 à 10). */
+function nbPoints(M) { let n = 0; for (let k = 0; k < 10; k++) if (volPoint(M, k) >= POSE) n = k + 1; return n; }
+/** La date du point qui avance sur la courbe (vues lecture et palier) : il suit le tracé, puis (lecture) revient à la date choisie. */
+function tPoint(M) {
+  if (!M.commence('courbe')) return 0;
+  const tc = 40 * M.p('courbe');
+  if (M.S.vue !== 'lecture' || !M.commence('date')) return tc;
+  return lerp(40, tVu(), lisse(M.p('date')));
+}
+/** Le bécher du mélange et le chronomètre, à côté du graphe : la teinte et la date du point de la courbe. */
+function becherReel(c, M) {
+  const t = tPoint(M);
+  c.direct(() => {
+    const ctx = c.ctx;
+    LR.table(ctx, BK.x - 10, 752, TABLE_C, 10);
+    LC.becher(ctx, BK, .66, teinte(fT(t)));
+    etiq(ctx, BK.x + BK.w / 2 - 6, BK.y + 104, 'mélange', null, 14);
+    LR.chronometre(ctx, CH.x, CH.y, CH.r, t, { tour: 60, texte: `t = ${dmin(Math.round(t * 2) / 2)} min`, taille: pt(17, 23) });
+    if (M.commence('courbe')) { LR.halo(ctx, X(t), Y(xA(t)), 18, [250, 204, 21], .9); c.point(X(t), Y(xA(t)), 5.5, 'jaune'); }
+  });
 }
 function dessiner(c, M) {
-  MO = M; M.scene.cadre(61); agrandir(c, M.scene, M);
+  MO = M; M.scene.cadre(61); agrandir(c, M.scene, M); ECH = c.echelle || 1;
   const v = M.S.vue;
   titreFigure(c, TITRE_TABLEAU[v], { couleur: 'cyan', taille: 20 });
   eqn(c, 724, 26, 'H₂O₂ + 2I⁻ + 2H⁺', 'I₂ + 2H₂O', { align: 'right', taille: 16 });
@@ -450,31 +504,38 @@ function dessiner(c, M) {
     const n = nbPoints(M);
     c.direct(() => {
       if (M.commence('courbe')) trace(c, xA, M.p('courbe'), 'bleu');
-      for (let k = 0; k < n; k++) { const [t, s] = MESURES[k]; c.point(X(t), Y(valeur(s)), 4.5, k === n - 1 && !M.commence('courbe') ? 'jaune' : 'blanc'); }
-      // Le tableau des mesures, à droite : une ligne s’allume quand son point est placé.
-      if (M.commence('premiers_points')) {
-        c.rect(PX + 4, 40, 236, 238, { couleur: 'faible', largeur: 1.4, arrondi: 8 });
-        c.ligne(PX + 112, 46, PX + 112, 272, { couleur: 'faible', largeur: 1.2 });
-        c.texte('t (min)', PX + 58, 62, { couleur: 'blanc', taille: 16, align: 'center' });
-        c.texte('x (mmol)', PX + 176, 62, { couleur: 'blanc', taille: 16, align: 'center' });
-        c.ligne(PX + 10, 70, PX + 234, 70, { couleur: 'faible', largeur: 1.2 });
+      for (let k = 0; k < n; k++) { const [t, s] = MESURES[k]; c.point(X(t), Y(valeur(s)), 5, k === n - 1 && !M.commence('courbe') ? 'jaune' : 'blanc'); }
+      // Le tableau des mesures, à droite : chaque mesure s’allume et VOLE vers son point.
+      if (M.commence('axes')) {
+        c.rect(TB.x, TB.y, TB.w, TB.hT + 10 * TB.hL + 4, { couleur: 'faible', largeur: 1.4, arrondi: 8 });
+        c.ligne(TB.xs, TB.y + 6, TB.xs, TB.y + TB.hT + 10 * TB.hL, { couleur: 'faible', largeur: 1.2 });
+        c.texte('t (min)', xTcol, TB.y + 22, { couleur: 'cyan', taille: 17, align: 'center' });
+        c.texte('x (mmol)', xXcol, TB.y + 22, { couleur: 'cyan', taille: 17, align: 'center' });
+        c.ligne(TB.x + 6, TB.y + TB.hT, TB.x + TB.w - 6, TB.y + TB.hT, { couleur: 'faible', largeur: 1.2 });
         MESURES.forEach(([t, s], k) => {
-          const col = k >= n ? 'tresfaible' : k === n - 1 && !M.commence('courbe') ? 'jaune' : 'blanc';
-          c.texte(String(t), PX + 58, 89 + k * 20, { couleur: col, taille: 16, align: 'center' });
-          c.texte(s, PX + 176, 89 + k * 20, { couleur: col, taille: 16, align: 'center' });
+          const p = volPoint(M, k), vole = p > 0 && p < 1 && !M.commence('courbe');
+          if (vole) { const ctx = c.ctx; ctx.save(); ctx.fillStyle = 'rgba(250,204,21,.18)'; ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(TB.x + 4, yRang(k) - 21, TB.w - 8, TB.hL - 1, 5); ctx.fill(); ctx.stroke(); ctx.restore(); }
+          const col = vole ? 'jaune' : p >= 1 ? 'blanc' : 'faible';
+          c.texte(String(t), xTcol, yRang(k), { couleur: col, taille: 17, align: 'center' });
+          c.texte(s, xXcol, yRang(k), { couleur: col, taille: 17, align: 'center' });
         });
+      }
+      for (let k = 0; k < 10; k++) {
+        const p = volPoint(M, k), [t, s] = MESURES[k], B = [X(t), Y(valeur(s))];
+        if (p > 0 && p < POSE) LR.envol(c.ctx, [xXcol - 30, yRang(k) - 6], B, lisse(p / POSE), { col: [250, 204, 21], texte: `(${t} ; ${s})`, taille: pt(14, 19) });
+        else if (p >= POSE && p < 1) LR.halo(c.ctx, B[0], B[1], 20, [250, 204, 21], (1 - p) / (1 - POSE));
       }
     });
     vues = zoneEcriture(c, M, [
-      { nom: 'axes', lignes: [['exemple A : on reporte les mesures du tableau (t en min, x en mmol)', 'blanc']], plus: () => axes(c) },
-      { nom: 'premiers_points', lignes: [['t = 0 : x = 0 ; t = 2 min : x = 0,44 mmol ; … ; t = 8 min : x = 1,26 mmol', 'blanc']] },
-      { nom: 'tous_points', lignes: [['puis x = 1,43 ; 1,69 ; 1,84 ; 1,95 ; 1,99 mmol à t = 10, 15, 20, 30 et 40 min', 'blanc']] },
-      { nom: 'courbe', lignes: [['on trace une courbe LISSE qui passe au plus près des points (pas de lignes brisées)', 'bleu']] },
-      { nom: 'allure', lignes: [['la courbe monte vite au début, puis de moins en moins', 'jaune']], plus: () => {
-        c.cercle(X(2.2), Y(.6), 34, { couleur: 'jaune', largeur: 1.8 });
-        c.texte('monte vite', X(2.2) + 40, Y(.6) + 30, { couleur: 'jaune', taille: 16 });
-        c.rect(X(24), Y(2.08), X(40) - X(24) + 10, 30, { couleur: 'jaune', largeur: 1.8, arrondi: 12 });
-        c.texte('de moins en moins', X(40) + 10, Y(2.08) - 8, { couleur: 'jaune', taille: 16, align: 'right' });
+      { nom: 'axes', lignes: [], plus: () => axes(c) },
+      { nom: 'premiers_points', lignes: [] },
+      { nom: 'tous_points', lignes: [] },
+      { nom: 'courbe', lignes: [] },
+      { nom: 'allure', lignes: [], plus: () => {
+        c.cercle(X(2.2), Y(.6), 40, { couleur: 'jaune', largeur: 1.8 });
+        c.texte('monte vite', X(2.2) + 46, Y(.6) + 34, { couleur: 'jaune', taille: 18 });
+        c.rect(X(24), Y(2.08), X(40) - X(24) + 10, 32, { couleur: 'jaune', largeur: 1.8, arrondi: 12 });
+        c.texte('de moins en moins', X(40) + 10, Y(2.08) - 10, { couleur: 'jaune', taille: 18, align: 'right' });
       } },
     ], ZY);
   } else if (v === 'lecture') {
@@ -489,49 +550,39 @@ function dessiner(c, M) {
       if (M.commence('valeur')) c.point(G.x0, Y(xt), 4.5, 'jaune');
       if (M.commence('date') || DRAG != null) poignee(c.ctx, X(t), G.y0);
     });
+    becherReel(c, M);
     vues = zoneEcriture(c, M, [
-      { nom: 'axes', lignes: [['exemple A : la courbe x(t) tracée avec les mesures', 'blanc']], plus: () => axes(c) },
-      { nom: 'courbe', lignes: [['pour lire x à une date : partir de la date sur l’axe des temps', 'blanc']] },
-      { nom: 'date', lignes: [[`date choisie : t = ${dmin(PAR.t)} min (poignée jaune, à glisser)`, 'jaune']], plus: () => {
-        c.texte('1) on choisit la date :', PX, 84, { couleur: 'blanc', taille: 17, max: 248 });
-        c.direct(() => c.texte(`t = ${dmin(tVu())} min`, PX + 20, 108, { couleur: 'jaune', taille: 17 }));
-      } },
-      { nom: 'lecture', lignes: [['verticale jusqu’à la courbe, puis horizontale jusqu’à l’axe des x', 'jaune']], plus: () => {
-        c.texte('2) verticale jusqu’à la courbe', PX, 144, { couleur: 'blanc', taille: 17, max: 248 });
-        c.texte('3) horizontale jusqu’à l’axe x', PX, 168, { couleur: 'blanc', taille: 17, max: 248 });
-      } },
-      { nom: 'valeur', lignes: [[`on lit : x(${dmin(PAR.t)} min) ≈ ${lu(PAR.t)} mmol`, 'jaune']], plus: () => {
-        c.texte('4) on lit :', PX, 204, { couleur: 'blanc', taille: 17 });
-        c.direct(() => c.texte(`x(${dmin(tVu())} min) ≈ ${lu(tVu())} mmol`, PX, 236, { couleur: 'jaune', taille: 22, max: 248 }));
+      { nom: 'axes', lignes: [], plus: () => axes(c) },
+      { nom: 'courbe', lignes: [] },
+      { nom: 'date', lignes: [], plus: () => c.direct(() => c.texte(`t = ${dmin(tVu())} min`, X(tVu()) + (X(tVu()) > G.x0 + G.w - 40 ? -10 : 10), G.y0 - 14, { couleur: 'jaune', taille: 17, align: X(tVu()) > G.x0 + G.w - 40 ? 'right' : 'left' })) },
+      { nom: 'lecture', lignes: [] },
+      { nom: 'valeur', lignes: [], plus: () => {
+        c.direct(() => c.texte(`x(${dmin(tVu())} min) ≈ ${lu(tVu())} mmol`, BK.x - 6, 356, { couleur: 'jaune', taille: 22, max: 228 }));
       } },
     ], ZY);
   } else {
     c.direct(() => { if (M.commence('courbe')) trace(c, xA, M.p('courbe'), 'bleu'); });
+    becherReel(c, M);
     vues = zoneEcriture(c, M, [
-      { nom: 'axes', lignes: [['exemple A : n₀(H₂O₂) = 2,0 mmol (limitant), n₀(I⁻) = 10,0 mmol', 'blanc']], plus: () => axes(c) },
-      { nom: 'courbe', lignes: [['la courbe monte de moins en moins vite…', 'bleu']] },
-      { nom: 'palier', lignes: [['… puis devient horizontale : c’est le palier, x_f = 2,0 mmol', 'jaune']], plus: () => {
+      { nom: 'axes', lignes: [], plus: () => axes(c) },
+      { nom: 'courbe', lignes: [] },
+      { nom: 'palier', lignes: [], plus: () => {
         c.ligne(X(27), Y(2), X(40) + 6, Y(2), { couleur: 'jaune', largeur: 3.2 });
-        c.texte('palier : x_f = 2,0 mmol', X(40) + 6, Y(2) - 9, { couleur: 'jaune', taille: 16, align: 'right' });
-        c.texte('palier : x ne varie plus,', PX, 84, { couleur: 'jaune', taille: 17, max: 248 });
-        c.texte('x_f = 2,0 mmol', PX, 108, { couleur: 'jaune', taille: 17 });
+        c.texte('palier : x_f = 2,0 mmol', X(40) + 6, Y(2) - 10, { couleur: 'jaune', taille: 18, align: 'right' });
+        c.texte('teinte constante', BK.x + BK.w / 2 + 30, TABLE_C + 34, { couleur: 'jaune', taille: 18, align: 'center' });
       } },
-      { nom: 'x_max', lignes: [['tableau d’avancement : 2,0 − x_max = 0, donc x_max = 2,0 mmol (H₂O₂ limitant)', 'violet']], plus: () => {
+      { nom: 'x_max', lignes: [], plus: () => {
         c.ligne(G.x0, Y(2), X(40) + 6, Y(2), { couleur: 'violet', largeur: 1.8, pointille: [7, 6] });
-        c.texte('x_max = 2,0 mmol', G.x0 + 8, Y(2) + 20, { couleur: 'violet', taille: 16 });
-        c.texte('x_max = 2,0 mmol (tableau', PX, 140, { couleur: 'violet', taille: 17, max: 248 });
-        c.texte('d’avancement, H₂O₂ limitant)', PX, 164, { couleur: 'violet', taille: 17, max: 248 });
+        c.texte('x_max = 2,0 mmol', G.x0 + 8, Y(2) + 24, { couleur: 'violet', taille: 18 });
       } },
-      { nom: 'egalite', lignes: [['le palier et le trait x_max sont confondus : x_f = x_max, la transformation est totale', 'jaune']], plus: () => {
-        c.rect(PX - 6, 176, 252, 58, { couleur: 'jaune', largeur: 2, arrondi: 8 });
-        c.texte('x_f = x_max', PX + 4, 200, { couleur: 'jaune', taille: 20 });
-        c.texte('transformation totale', PX + 4, 224, { couleur: 'jaune', taille: 18 });
+      { nom: 'egalite', lignes: [], plus: () => {
+        c.rect(BK.x - 8, 350, 230, 64, { couleur: 'jaune', largeur: 2, arrondi: 8 });
+        c.texte('x_f = x_max', BK.x + 4, 376, { couleur: 'jaune', taille: 22 });
+        c.texte('transformation totale', BK.x + 4, 404, { couleur: 'vert', taille: 19, max: 206 });
       } },
-      { nom: 'etat_final', lignes: [['à partir d’environ 30 min, x ne change plus : c’est l’état final', 'blanc']], plus: () => {
+      { nom: 'etat_final', lignes: [], plus: () => {
         c.ligne(X(30), Y(2), X(30), G.y0, { couleur: 'blanc', largeur: 1.4, pointille: [4, 5] });
-        c.texte('état final', X(35), Y(2) + 26, { couleur: 'blanc', taille: 16, align: 'center' });
-        c.texte('à partir d’environ 30 min,', PX, 256, { couleur: 'blanc', taille: 17, max: 248 });
-        c.texte('x ne change plus : état final', PX, 280, { couleur: 'blanc', taille: 17, max: 248 });
+        c.texte('état final', X(35), Y(2) + 30, { couleur: 'blanc', taille: 18, align: 'center' });
       } },
     ], ZY);
   }
@@ -545,21 +596,26 @@ function reperes(c, M) {
   const v = M.S.vue, R = (id, x, y, w, h, l) => c.repere(id, x, y, w, h, l), q = nom => quand(M, nom);
   R('axe_t', G.x0, G.y0 - 10, G.w + 60, 40, 'l’axe des temps t (min), de 0 à 40 min');
   R('axe_x', G.x0 - 50, G.y0 - G.h - 26, 60, G.h + 36, 'l’axe des ordonnées : x (mmol), de 0 à 2,5 mmol');
-  const etC = v === 'points' ? 'courbe' : 'courbe';
-  R('courbe', G.x0, Y(2.05), G.w + 6, G.y0 - Y(2.05), `la courbe x(t) de l’exemple A, bleue${q(etC)}`);
+  R('courbe', G.x0, Y(2.05), G.w + 6, G.y0 - Y(2.05), `la courbe x(t) de l’exemple A, bleue${q('courbe')}`);
   if (v === 'points') {
-    R('points', G.x0 - 8, Y(2.05), G.w + 16, G.y0 - Y(2.05) + 8, `les dix points des mesures (t ; x)${q('tous_points')}`);
-    R('debut', X(2.2) - 36, Y(.6) - 36, 72, 72, `le début de la courbe : elle monte vite${q('allure')}`);
-    R('fin_courbe', X(24), Y(2.08) - 26, X(40) - X(24) + 12, 56, `la fin de la courbe : elle ne monte presque plus${q('allure')}`);
-  } else if (v === 'lecture') {
-    const t = tVu(), xt = xA(t);
-    R('poignee_t', X(t) - 20, G.y0 - 12, 40, 24, `la poignée jaune : la date t = ${dmin(t)} min (glisser de 0 à 40 min)${q('date')}`);
-    R('pointilles', G.x0, Y(xt) - 6, Math.max(12, X(t) - G.x0 + 6), G.y0 - Y(xt) + 6, `les pointillés : de t = ${dmin(t)} min à la courbe, puis à l’axe des x${q('lecture')}`);
-    R('valeur', PX - 4, 186, 252, 60, `la valeur lue : x(${dmin(t)} min) ≈ ${lu(t)} mmol${q('valeur')}`);
+    R('points', G.x0 - 8, Y(2.05), G.w + 16, G.y0 - Y(2.05) + 8, `les dix points des mesures (t ; x), venus du tableau${q('tous_points')}`);
+    R('tableau', TB.x, TB.y, TB.w, TB.hT + 10 * TB.hL + 4, 'le tableau des mesures t (min) | x (mmol) : chaque ligne vole vers son point');
+    R('debut', X(2.2) - 42, Y(.6) - 42, 84, 84, `le début de la courbe : elle monte vite${q('allure')}`);
+    R('fin_courbe', X(24), Y(2.08) - 28, X(40) - X(24) + 12, 60, `la fin de la courbe : elle ne monte presque plus${q('allure')}`);
   } else {
-    R('palier', X(26), Y(2) - 28, X(40) - X(26) + 10, 36, `le palier : x_f = 2,0 mmol${q('palier')}`);
-    R('ligne_x_max', G.x0, Y(2) - 6, G.w + 8, 32, `le trait pointillé x_max = 2,0 mmol, confondu avec le palier${q('x_max')}`);
-    R('phrase', PX - 6, 176, 252, 110, `« x_f = x_max : transformation totale » et « à partir d’environ 30 min, x ne change plus : état final »${q('egalite')}`);
+    const t = tPoint(M);
+    R('becher', BK.x - 8, BK.y - 6, BK.w + 16, BK.h + 12, `le bécher du mélange : sa teinte (${nomTeinte(fT(t))}) est celle du point de la courbe, t = ${dmin(Math.round(t * 2) / 2)} min`);
+    R('chrono', CH.x - CH.r - 4, CH.y - CH.r * 1.45, 2 * CH.r + 8, CH.r * 2.45 + 34, `le chronomètre : la date du point de la courbe, t = ${dmin(Math.round(t * 2) / 2)} min`);
+    if (v === 'lecture') {
+      const tv = tVu(), xt = xA(tv);
+      R('poignee_t', X(tv) - 20, G.y0 - 12, 40, 24, `la poignée jaune : la date t = ${dmin(tv)} min (glisser de 0 à 40 min)${q('date')}`);
+      R('pointilles', G.x0, Y(xt) - 6, Math.max(12, X(tv) - G.x0 + 6), G.y0 - Y(xt) + 6, `les pointillés : de t = ${dmin(tv)} min à la courbe, puis à l’axe des x${q('lecture')}`);
+      R('valeur', BK.x - 10, 330, 232, 36, `la valeur lue : x(${dmin(tv)} min) ≈ ${lu(tv)} mmol${q('valeur')}`);
+    } else {
+      R('palier', X(26), Y(2) - 30, X(40) - X(26) + 10, 38, `le palier : x_f = 2,0 mmol${q('palier')}`);
+      R('ligne_x_max', G.x0, Y(2) - 6, G.w + 8, 36, `le trait pointillé x_max = 2,0 mmol, confondu avec le palier${q('x_max')}`);
+      R('phrase', BK.x - 8, 350, 230, 64, `« x_f = x_max : transformation totale »${q('egalite')} ; à partir d’environ 30 min, x ne change plus : état final${q('etat_final')}`);
+    }
   }
 }
 
@@ -569,21 +625,23 @@ function voir(M) {
   m.push(`Étape en cours : ${etapeEnCours(M)}. Graphe à la craie : x (mmol) en ordonnée de 0 à 2,5, t (min) en abscisse de 0 à 40, quadrillage léger ; exemple A (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O).`);
   if (v === 'points') {
     const n = nbPoints(M);
-    m.push(n ? `Points placés (${n} sur 10) : ${MESURES.slice(0, n).map(([t, s]) => `(${t} min ; ${s} mmol)`).join(', ')}. Le tableau des mesures est écrit à droite.` : 'Aucun point encore.');
+    m.push('Le tableau des mesures (t | x) est écrit à droite ; chaque mesure s’allume et vole vers son point (les premières lentement, les suivantes plus vite).');
+    m.push(n ? `Points posés (${n} sur 10) : ${MESURES.slice(0, n).map(([t, s]) => `(${t} min ; ${s} mmol)`).join(', ')}.` : 'Aucun point encore.');
     if (M.commence('courbe')) m.push(`Courbe lisse bleue tracée jusqu’à t = ${dmin(40 * M.p('courbe'))} min, elle passe par les points.`);
     if (M.commence('allure')) m.push('Cercle jaune au début « monte vite » ; cadre jaune à la fin « de moins en moins » (la courbe s’aplatit vers 2,0 mmol).');
   } else if (v === 'lecture') {
-    const t = PAR.t;
+    const t = PAR.t, tp = tPoint(M);
+    m.push(`À droite : le bécher du mélange (étiqueté « mélange ») et un chronomètre ; ils suivent le point jaune de la courbe : t = ${dmin(Math.round(tp * 2) / 2)} min, teinte ${nomTeinte(fT(tp))}.`);
     if (M.commence('courbe')) m.push(`Courbe bleue x(t) tracée jusqu’à t = ${dmin(40 * M.p('courbe'))} min.`);
     if (M.commence('date')) m.push(`Poignée jaune sur l’axe des temps à t = ${dmin(t)} min (glissable de 0 à 40 min).`);
     if (M.commence('lecture')) m.push(`Pointillés jaunes : verticale de t = ${dmin(t)} min jusqu’à la courbe, puis horizontale jusqu’à l’axe des x, à x ≈ ${lu(t)} mmol.`);
-    if (M.commence('valeur')) m.push(`Valeur écrite : « x(${dmin(t)} min) ≈ ${lu(t)} mmol ».`);
+    if (M.commence('valeur')) m.push(`Valeur écrite sous le bécher : « x(${dmin(t)} min) ≈ ${lu(t)} mmol ».`);
   } else {
-    if (M.commence('courbe')) m.push(`Courbe bleue tracée jusqu’à t = ${dmin(40 * M.p('courbe'))} min.`);
-    if (M.commence('palier')) m.push('Palier horizontal en jaune : « x_f = 2,0 mmol ».');
+    if (M.commence('courbe')) m.push(`Courbe bleue tracée jusqu’à t = ${dmin(40 * M.p('courbe'))} min ; à droite, le bécher du mélange et le chronomètre suivent le point jaune (teinte ${nomTeinte(fT(tPoint(M)))}).`);
+    if (M.commence('palier')) m.push('Palier horizontal en jaune : « x_f = 2,0 mmol » ; sous le bécher : « teinte constante ».');
     if (M.commence('x_max')) m.push('Trait violet en pointillé « x_max = 2,0 mmol » : confondu avec le palier.');
-    if (M.commence('egalite')) m.push('Cadre jaune : « x_f = x_max : transformation totale ».');
-    if (M.commence('etat_final')) m.push('Trait vertical en pointillé à t = 30 min, « état final » ; « à partir d’environ 30 min, x ne change plus : état final ».');
+    if (M.commence('egalite')) m.push('Cadre jaune sous le bécher : « x_f = x_max », « transformation totale ».');
+    if (M.commence('etat_final')) m.push('Trait vertical en pointillé à t = 30 min, « état final ».');
   }
   if (M.vues && M.vues.length) m.push(`Lignes écrites en bas : ${M.vues.map(s => `« ${s} »`).join(' ; ')}.`);
   return m.join(' ');
@@ -596,6 +654,7 @@ const params = M => {
   return p;
 };
 const MOT = Moteur({
+  anime: (() => { let d = 0; return () => { const n = performance.now(); if (n - d < 60 || !MO || MO.S.vue === 'points') return false; d = n; return true; }; })(),
   id: 'cin_courbe', titre: 'La courbe x(t) de l’exemple A : placer les points, lire une valeur, le palier', vues: VUES, titres: TITRES,
   etapes: v => ETAPES[v], motifs: MOTIFS, dessiner, voir, params,
   depart: M => ({ points: 'Plaçons les mesures du tableau sur un graphe.', lecture: `Lisons x à la date t = ${dmin(PAR.t)} min.`, palier: 'Où s’arrête la courbe ?' })[M.S.vue],
@@ -612,7 +671,7 @@ const MOT = Moteur({
     return r;
   },
   schema: { vue: VUES.join(' | ') + ' (change la vue et relance)', t: '0..40 (min, pas 0,5 ; date lue dans la vue lecture, défaut 8 ; montre aussitôt la lecture)' },
-  texte: 'La courbe x(t) de l’exemple A (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL, n₀(H₂O₂) = 2,0 mmol limitant). Points : les dix mesures (t en min ; x en mmol) 0 ; 0 · 2 ; 0,44 · 4 ; 0,79 · 6 ; 1,06 · 8 ; 1,26 · 10 ; 1,43 · 15 ; 1,69 · 20 ; 1,84 · 30 ; 1,95 · 40 ; 1,99 sont placées, puis une courbe lisse : elle monte vite au début, puis de moins en moins. Lecture : poignée sur la date t (défaut 8 min) ; pointillés de t à la courbe puis à l’axe des x : x(8 min) ≈ 1,26 mmol. Palier : à la fin la courbe est horizontale, x_f = 2,0 mmol ; x_max = 2,0 mmol (tableau d’avancement) : confondus, x_f = x_max, transformation totale ; à partir d’environ 30 min x ne change plus : état final.',
+  texte: 'La courbe x(t) de l’exemple A (H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, V = 100 mL, n₀(H₂O₂) = 2,0 mmol limitant). Points : les dix mesures du tableau (t en min ; x en mmol) volent une à une vers leur point, 0 ; 0 · 2 ; 0,44 · 4 ; 0,79 · 6 ; 1,06 · 8 ; 1,26 · 10 ; 1,43 · 15 ; 1,69 · 20 ; 1,84 · 30 ; 1,95 · 40 ; 1,99 sont placées, puis une courbe lisse : elle monte vite au début, puis de moins en moins. Lecture : poignée sur la date t (défaut 8 min) ; pointillés de t à la courbe puis à l’axe des x : x(8 min) ≈ 1,26 mmol. Lecture et palier : à côté du graphe, le bécher du mélange et un chronomètre suivent le point qui avance sur la courbe (teinte incolore → brune ; au palier la teinte ne change plus). Palier : à la fin la courbe est horizontale, x_f = 2,0 mmol ; x_max = 2,0 mmol (tableau d’avancement) : confondus, x_f = x_max, transformation totale ; à partir d’environ 30 min x ne change plus : état final.',
   explications: {
     points: [
       { repere: 'points', texte: 'Chaque mesure du tableau donne un point.' },

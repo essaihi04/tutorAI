@@ -11,6 +11,7 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
 <script src="commun.js"></script>
 <script src="exposants.js"></script>
 <script>
@@ -365,10 +366,10 @@ const TITRE_TABLEAU = { tableau: 'Le tableau d’avancement (exemple A)', limita
 function ETAPES(v) {
   return ({
     tableau: [
-      { nom: 'equation', anim: .3, motif: 'l’équation en tête du tableau : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O', bulle: () => 'On écrit l’équation en tête du tableau.' },
-      { nom: 'etat_initial', anim: .3, motif: 'état initial (x = 0) : 2,0 · 10,0 · excès · 0 mmol', bulle: () => 'L’état initial : x = 0.' },
-      { nom: 'en_cours', anim: .3, motif: 'en cours : 2,0 − x · 10,0 − 2x · excès · x', bulle: () => 'En cours : l’avancement vaut x.' },
-      { nom: 'etat_final', anim: .3, motif: 'état final : 2,0 − x_max · 10,0 − 2x_max · excès · x_max', bulle: () => 'À la fin : x = x_max.' },
+      { nom: 'equation', anim: .8, motif: 'l’équation en tête du tableau : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O ; sur la paillasse, le bécher d’eau oxygénée et le bécher d’iodure de potassium acidifié', bulle: () => 'On écrit l’équation en tête du tableau.' },
+      { nom: 'etat_initial', anim: 2.6, ecritDes: 2.4, motif: 'on verse H₂O₂ dans KI : le mélange incolore (x = 0) ; 2,0 · 10,0 · 0 volent du bécher vers la ligne état initial', bulle: () => 'L’état initial : x = 0.' },
+      { nom: 'en_cours', anim: 2, ecritDes: 1.8, motif: 'le mélange jaunit (x avance) ; − x, − 2x, + x volent vers la ligne en cours : 2,0 − x · 10,0 − 2x · excès · x', bulle: () => 'En cours : l’avancement vaut x.' },
+      { nom: 'etat_final', anim: 2, ecritDes: 1.8, motif: 'le mélange est brun ; état final : 2,0 − x_max · 10,0 − 2x_max · excès · x_max', bulle: () => 'À la fin : x = x_max.' },
     ],
     limitant: [
       { nom: 'tableau', anim: .3, motif: 'le tableau d’avancement complet, ligne état final', bulle: () => 'Voici le tableau d’avancement.' },
@@ -381,12 +382,12 @@ function ETAPES(v) {
       { nom: 'tableau', anim: .3, motif: 'le tableau d’avancement de l’exemple A', bulle: () => 'Le tableau d’avancement.' },
       { nom: 'colonne_i2', anim: .3, motif: 'la colonne I₂ surlignée : 0, puis x, puis x_max', bulle: () => 'Regarde la colonne du diiode.' },
       { nom: 'egalite', anim: .3, motif: '« n(I₂) = x » à chaque date', bulle: () => 'Que vaut n(I₂) à chaque date ?' },
-      { nom: 'mesure', anim: .8, motif: '« on mesure n(I₂) → on connaît x »', bulle: () => 'Donc, pour connaître x…' },
+      { nom: 'mesure', anim: 3.4, ecritDes: 3, motif: 'on prélève le mélange brun, on le titre (la burette de thiosulfate descend, le brun disparaît) : n(I₂) vole vers la colonne I₂ ; « on mesure n(I₂) → on connaît x »', bulle: () => 'Donc, pour connaître x…' },
     ],
     composition: [
-      { nom: 'date', anim: .6, motif: () => `la date choisie : t = ${tVu()} min`, bulle: () => 'On choisit une date sur la courbe x(t).' },
-      { nom: 'lecture', anim: .6, motif: () => { const k = compo(tVu()); return `lecture sur la courbe : x(${k.t} min) = ${f2(k.x)} mmol`; }, bulle: () => 'On lit x sur la courbe.' },
-      { nom: 'remplir', anim: .3, motif: () => { const k = compo(tVu()); return `ligne « en cours » : H₂O₂ ${f2(k.h2o2)} ; I⁻ ${f2(k.iod)} ; I₂ ${f2(k.i2)} mmol`; }, bulle: () => 'On remplace x par sa valeur.' },
+      { nom: 'date', anim: 1.6, motif: () => `la date choisie : le chronomètre tourne jusqu’à t = ${tVu()} min, le mélange a sa teinte de ${tVu()} min`, bulle: () => 'On choisit une date sur la courbe x(t).' },
+      { nom: 'lecture', anim: 1, motif: () => { const k = compo(tVu()); return `lecture sur la courbe : x(${k.t} min) = ${f2(k.x)} mmol`; }, bulle: () => 'On lit x sur la courbe.' },
+      { nom: 'remplir', anim: 1.8, ecritDes: 1.5, motif: () => { const k = compo(tVu()); return `ligne « en cours » : H₂O₂ ${f2(k.h2o2)} ; I⁻ ${f2(k.iod)} ; I₂ ${f2(k.i2)} mmol`; }, bulle: () => 'On remplace x par sa valeur.' },
       { nom: 'verifier', anim: .3, motif: () => { const k = compo(tVu()); return `vérification : 2,0 − ${f2(k.x)} = ${f2(k.h2o2)} mmol`; }, bulle: () => 'On vérifie un calcul.' },
     ],
   })[v];
@@ -451,30 +452,6 @@ function allumeA(c, x, y, w, h, fort) {
     ctx.lineWidth = fort ? 2.4 : 1.2; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill(); ctx.stroke(); ctx.restore(); });
 }
 const RANGS = [['etat_initial', 'initial'], ['en_cours', 'en_cours'], ['etat_final', 'final']];
-function vueTableau(c, M) {
-  const g = TB(), yA = g.yf + 30;
-  RANGS.forEach(([nom, id], i) => {
-    if (!M.commence(nom)) return;
-    const hh = id === 'en_cours' ? g.hc : g.h, cy = g.ys[id] + hh / 2;
-    allumeA(c, g.x + 2, g.ys[id] + 2, g.xf - g.x - 4, hh - 4, enCoursA(M, nom));
-    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(g.xf + 18, cy, 12, 0, 7); ctx.stroke(); ctx.restore(); });
-  });
-  const numero = (id, n) => { const hh = id === 'en_cours' ? g.hc : g.h; c.texte(String(n), g.xf + 18, g.ys[id] + hh / 2 + 7, { couleur: 'jaune', taille: 19, align: 'center' }); };
-  M.etape(c, 'equation', () => { grille(c, g); entete(c, g); c.texte('quantités de matière en mmol (V = 100 mL de mélange)', g.x, g.yf + 64, { couleur: 'faible', taille: 16 }); });
-  M.etape(c, 'etat_initial', () => { ligne(c, g, 'initial'); numero('initial', 1); });
-  M.etape(c, 'en_cours', () => {
-    ligne(c, g, 'en_cours'); numero('en_cours', 2);
-    c.texte('au cours de la réaction :', g.x + 8, yA, { couleur: 'jaune', taille: 16 });
-    [[0, '− x'], [1, '− 2x'], [3, '+ x']].forEach(([k, s]) => c.texte(s, g.cx(k), yA, { couleur: 'jaune', taille: 18, align: 'center' }));
-  });
-  M.etape(c, 'etat_final', () => { ligne(c, g, 'final'); numero('final', 3); c.texte('3 lignes', g.xf - 4, g.yf + 30, { couleur: 'jaune', taille: 18, align: 'right' }); });
-  return zoneEcriture(c, M, [
-    { nom: 'equation', lignes: [['en tête : l’équation ; une colonne par espèce ; H⁺ en excès, H₂O solvant', 'blanc']] },
-    { nom: 'etat_initial', lignes: [['état initial : n₀(H₂O₂) = 2,0 mmol, n₀(I⁻) = 10,0 mmol, pas encore de I₂', 'blanc']] },
-    { nom: 'en_cours', lignes: [['en cours : un réactif perd (coefficient × x), un produit gagne (coefficient × x)', 'jaune']] },
-    { nom: 'etat_final', lignes: [['état final : x a atteint sa valeur maximale x_max', 'blanc']] },
-  ], ZY);
-}
 const HY = { h1: 248, h2: 280, pp: 318 };
 function vueLimitant(c, M) {
   const g = TB(), X0 = 24;
@@ -497,74 +474,153 @@ function vueLimitant(c, M) {
     { nom: 'limitant', lignes: [['x_max = 2,0 mmol : il reste 10,0 − 2 × 2,0 = 6,0 mmol de I⁻ (en excès)', 'blanc']] },
   ], [368, 396]);
 }
-/* Vue lien. */
-const BL = { x: 600, y: 96, w: 100, h: 118 };
+/* ── Le labo réel (11 décembre 2026, « plus de réalisme ») ─────────────────────────────────────────────────────────────
+ * Sous le tableau, la paillasse de l’exemple A : le bécher d’eau oxygénée H₂O₂ et le bécher d’iodure de potassium acidifié
+ * (étiquetés, incolores). On verse : le mélange (x = 0), puis il jaunit (x avance), puis il est brun (x = x_max). Les
+ * quantités partent du bécher et VOLENT vers leurs cases (LaboReel.envol) ; la craie écrit la ligne quand elles se posent. */
+const LR = window.LaboReel, LCX = window.Lexique.chimie;
+const PA = { banc: 404, src: { x: 34, w: 66, h: 80 }, mix: { x: 150, w: 150, h: 118 } };
+const JAUNE = [250, 204, 21];
+/** La paillasse : `verse` (0 → 1) on verse H₂O₂ dans KI ; f : part de la teinte du diiode ; nom : étiquette du mélange. */
+function paillasse(c, M, verse, f, nom) {
+  const ctx = c.ctx, { src, mix, banc } = PA;
+  const lev = lisse(clamp(verse / .25, 0, 1)) * (1 - lisse(clamp((verse - .82) / .18, 0, 1))), coule = clamp((verse - .25) / .55, 0, 1);
+  const sx = lerp(src.x, mix.x - 4, lev), sy = lerp(banc - src.h, banc - mix.h - src.h + 14, lev);
+  c.direct(() => {
+    LR.table(ctx, 14, 330, banc, 12);
+    const ysM = LCX.becher(ctx, { x: mix.x, y: banc - mix.h, w: mix.w, h: mix.h }, .36 + .3 * coule, verse > .3 ? teinte(f) : LCX.SOLUTIONS.incolore);
+    LR.etiquette(ctx, mix.x + mix.w / 2, banc - 34, verse > .6 ? nom : 'KI + acide', { taille: 16, sous: verse > .6 ? undefined : 'I⁻ : 10,0 mmol', w: verse > .6 ? undefined : 118 });
+    ctx.save(); ctx.translate(sx + src.w, sy); ctx.rotate(.62 * lev); ctx.translate(-src.w, 0);
+    LCX.becher(ctx, { x: 0, y: 0, w: src.w, h: src.h }, .6 * (1 - coule) + .04, LCX.SOLUTIONS.incolore);
+    LR.etiquette(ctx, src.w / 2, src.h * .6, 'H₂O₂', { taille: 15, sous: coule > .5 ? undefined : '2,0 mmol', w: 62 });
+    ctx.restore();
+    if (coule > 0 && coule < 1) LCX.filet(ctx, sx + src.w + 4, sy + 6, ysM, LCX.SOLUTIONS.incolore);
+  });
+  return [mix.x + mix.w / 2, banc - mix.h * .55];
+}
+/** Des mesures qui volent du bécher (A) vers leurs cases : liste [[cible, texte, début, fin]] sur la part p de l’étape. */
+function envols(c, A, liste, p) {
+  c.direct(() => { for (const [B, texte, a, b] of liste) LR.envol(c.ctx, A, B, (p - a) / (b - a), { col: JAUNE, texte, r: 6, arrivee: p >= b && p < b + .12 ? 1 - (p - b) / .12 : 0 }); });
+}
+const centreCase = (g, id, k) => [g.cx(k), g.ys[id] + (id === 'en_cours' ? g.hc : g.h) / 2];
+function vueTableau(c, M) {
+  const g = TB(), yA = g.yf + 30;
+  RANGS.forEach(([nom, id], i) => {
+    if (!M.commence(nom)) return;
+    const hh = id === 'en_cours' ? g.hc : g.h, cy = g.ys[id] + hh / 2;
+    allumeA(c, g.x + 2, g.ys[id] + 2, g.xf - g.x - 4, hh - 4, enCoursA(M, nom));
+    c.direct(() => { const ctx = c.ctx; ctx.save(); ctx.strokeStyle = 'rgba(250,204,21,.9)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(g.xf + 18, cy, 12, 0, 7); ctx.stroke(); ctx.restore(); });
+  });
+  const numero = (id, n) => { const hh = id === 'en_cours' ? g.hc : g.h; c.texte(String(n), g.xf + 18, g.ys[id] + hh / 2 + 7, { couleur: 'jaune', taille: 19, align: 'center' }); };
+  // la paillasse : le mélange et sa teinte, ligne par ligne
+  const verse = M.commence('etat_initial') ? clamp(M.p('etat_initial') / .55, 0, 1) : 0;
+  const f = M.commence('etat_final') ? lerp(.45, .92, lisse(M.p('etat_final'))) : M.commence('en_cours') ? .45 * lisse(M.p('en_cours')) : 0;
+  if (M.commence('equation')) {
+    const A = paillasse(c, M, verse, f, 'mélange');
+    if (M.commence('etat_initial')) envols(c, A, [[centreCase(g, 'initial', 0), '2,0', .58, .78], [centreCase(g, 'initial', 1), '10,0', .66, .86], [centreCase(g, 'initial', 3), '0', .74, .94]], M.p('etat_initial'));
+    if (M.commence('en_cours')) envols(c, A, [[centreCase(g, 'en_cours', 0), '− x', .2, .5], [centreCase(g, 'en_cours', 1), '− 2x', .32, .62], [centreCase(g, 'en_cours', 3), '+ x', .44, .74]], M.p('en_cours'));
+    if (M.commence('etat_final')) envols(c, A, [[centreCase(g, 'final', 0), 'x_max', .2, .5], [centreCase(g, 'final', 1), 'x_max', .32, .62], [centreCase(g, 'final', 3), 'x_max', .44, .74]], M.p('etat_final'));
+  }
+  M.etape(c, 'equation', () => { grille(c, g); entete(c, g); c.texte('en mmol · V = 100 mL', 560, 300, { couleur: 'faible', taille: 17, align: 'center' }); });
+  M.etape(c, 'etat_initial', () => { ligne(c, g, 'initial'); numero('initial', 1); });
+  M.etape(c, 'en_cours', () => {
+    ligne(c, g, 'en_cours'); numero('en_cours', 2);
+    c.texte('au cours de la réaction :', g.x + 8, yA, { couleur: 'jaune', taille: 16 });
+    [[0, '− x'], [1, '− 2x'], [3, '+ x']].forEach(([k, s]) => c.texte(s, g.cx(k), yA, { couleur: 'jaune', taille: 18, align: 'center' }));
+  });
+  M.etape(c, 'etat_final', () => { ligne(c, g, 'final'); numero('final', 3); c.texte('3 lignes', g.xf - 4, g.yf + 30, { couleur: 'jaune', taille: 18, align: 'right' }); });
+  // ce que montre le mélange, à côté de lui : un seul mot à la fois
+  const etat = M.commence('etat_final') ? ['etat_final', 'x = x_max : brun', 'vert'] : M.commence('en_cours') ? ['en_cours', 'x augmente : il jaunit', 'jaune'] : M.commence('etat_initial') ? ['etat_initial', 'x = 0 : incolore', 'blanc'] : null;
+  if (etat) M.etape(c, etat[0], () => c.texte(etat[1], 330, 360, { couleur: etat[2], taille: 19 }));
+  return zoneEcriture(c, M, [], ZY);
+}
+/* Vue lien (11 décembre 2026) : le mélange brun de la paillasse ; on en prélève à la pipette, on le titre sous la burette de
+ * thiosulfate (le niveau descend goutte à goutte, le brun disparaît) ; la quantité n(I₂) VOLE vers la colonne I₂ = x. */
+const BL = { x: 24, y: 262, w: 120, h: 130 }, TI = { bx: 610, bw: 110, bh: 92, agY: 356, bu: 665 };
 function vueLien(c, M) {
-  const g = TB(), k3 = 3, yE = g.yf + 40;
+  const g = TB(), k3 = 3, yE = g.yf + 40, ctx = c.ctx;
   M.etape(c, 'tableau', () => tableauComplet(c, g));
   M.etape(c, 'colonne_i2', () => c.rect(g.xs[k3] + 10, g.y + 3, g.cols[k3] - 20, g.yf - g.y - 6, { couleur: 'jaune', largeur: 2.4, arrondi: 8 }));
   M.etape(c, 'egalite', () => {
-    c.texte('n(I₂) = x', g.cx(k3), yE, { couleur: 'jaune', taille: 24, align: 'center' });
-    c.texte('à chaque date t', g.cx(k3), yE + 24, { couleur: 'jaune', taille: 15, align: 'center' });
+    c.texte('n(I₂) = x', g.cx(k3), yE, { couleur: 'jaune', taille: 26, align: 'center' });
+    c.texte('à chaque date t', g.cx(k3), yE + 26, { couleur: 'jaune', taille: 16, align: 'center' });
   });
-  if (M.commence('mesure')) c.direct(() => Peint.becher(c.ctx, BL, .6 * lisse(clamp(M.p('mesure') * 2, 0, 1)) + .001, teinte(.63), lisse(clamp(M.p('mesure') * 2, 0, 1))));
+  // La paillasse est là dès le début : le mélange brun (le diiode s’est formé) et le montage de titrage.
+  const pm = M.commence('mesure') ? M.p('mesure') : 0, preleve = lisse(clamp(pm / .3, 0, 1)), verse = clamp((pm - .32) / .4, 0, 1);
+  const tb = { x: TI.bx, y: TI.agY - TI.bh, w: TI.bw, h: TI.bh }, fTitre = M.commence('mesure') ? .63 * (1 - lisse(clamp((verse - .55) / .45, 0, 1))) : .63;
+  c.direct(() => {
+    LR.table(ctx, 14, 160, BL.y + BL.h, 10);
+    LCX.becher(ctx, BL, .62, teinte(.63));
+    LR.etiquette(ctx, BL.x + BL.w / 2, BL.y + BL.h - 32, 'mélange', { taille: 16 });
+    ctx.fillStyle = '#5c6670'; ctx.fillRect(TI.bu + 44, 30, 6, TI.agY + 28 - 30); ctx.fillRect(TI.bu + 8, 64, 42, 5);
+    LCX.burette(ctx, { x: TI.bu, yH: 46, yR: 220, yp: 244 }, 2 + 9 * verse, 1, { col: LCX.SOLUTIONS.incolore });
+    LCX.agitateur(ctx, { x: TI.bx - 12, y: TI.agY, w: TI.bw + 24, h: 26 }, 1, { voyant: M.commence('mesure') ? 1 : 0 });
+    const ys = LCX.becher(ctx, tb, M.commence('mesure') ? .3 * preleve + .05 : .05, teinte(fTitre));
+    if (M.commence('mesure')) LCX.barreau(ctx, tb.x + tb.w / 2, TI.agY - 8, performance.now() / 90);
+    if (verse > 0 && verse < 1) for (let k = 0; k < 2; k++) { const yy = 248 + ((performance.now() / 5 + k * 40) % Math.max(10, ys - 252)); LCX.goutte(ctx, TI.bu, yy, LCX.SOLUTIONS.incolore); }
+    LR.etiquette(ctx, TI.bu - 40, 120, 'S₂O₃²⁻', { taille: 15 });
+    // la pipette : elle plonge dans le mélange, puis va vider son prélèvement sous la burette
+    if (M.commence('mesure') && pm < .36) {
+      const allee = lisse(clamp((pm - .1) / .18, 0, 1)), px = lerp(BL.x + BL.w / 2, tb.x + tb.w / 2 - 20, allee), py = lerp(BL.y + 60, tb.y + 20, allee) - Math.sin(allee * Math.PI) * 80;
+      LCX.pipette(ctx, px, py, pm < .1 ? pm / .1 : 1 - clamp((pm - .28) / .08, 0, 1), teinte(.63));
+    }
+  });
+  if (M.commence('mesure')) c.direct(() => LR.envol(ctx, [tb.x + tb.w / 2, tb.y + 10], [g.cx(k3), g.ys.en_cours + g.h / 2], (pm - .74) / .22, { col: JAUNE, texte: 'n(I₂)', r: 6, arrivee: pm >= .96 ? 1 : 0 }));
   M.etape(c, 'mesure', () => {
-    c.texte('le mélange (I₂ brun)', BL.x + BL.w / 2, BL.y + BL.h + 26, { couleur: 'faible', taille: 15, align: 'center' });
-    c.fleche(BL.x - 14, BL.y + BL.h - 10, g.cx(k3) + 62, yE - 8, { couleur: 'jaune', largeur: 2.2 });
-    eqn(c, 380, 300, 'on mesure n(I₂)', 'on connaît x', { align: 'center', taille: 21, couleur: 'jaune' });
+    c.texte('titrage du diiode', TI.bx + TI.bw / 2, TI.agY + 52, { couleur: 'blanc', taille: 17, align: 'center' });
+    eqn(c, 372, 336, 'on mesure n(I₂)', 'on connaît x', { align: 'center', taille: 21, couleur: 'jaune' });
   });
-  return zoneEcriture(c, M, [
-    { nom: 'tableau', lignes: [['le tableau de l’exemple A (quantités en mmol)', 'blanc']] },
-    { nom: 'colonne_i2', lignes: [['colonne I₂ : 0 au départ, puis x, puis x_max (coefficient 1 devant I₂)', 'blanc']] },
-    { nom: 'egalite', lignes: [['la quantité de diiode formé est égale à l’avancement', 'jaune']] },
-    { nom: 'mesure', lignes: [['par titrage, on mesure n(I₂) à une date : c’est la valeur de x à cette date', 'blanc']] },
-  ], [352, 378, 404]);
+  return zoneEcriture(c, M, [], [352, 378, 404]);
 }
-/* Vue composition : petite courbe x(t) à droite, poignée t sur l’axe des temps. */
-const G2 = { x0: 566, y0: 270, w: 164, h: 140 };
+/* Vue composition (11 décembre 2026) : le chronomètre tourne jusqu’à la date choisie, le mélange a la teinte de cette date ;
+ * x est lu sur la courbe, puis la valeur VOLE du point lu vers les cases de la ligne « en cours ». Poignée t sur l’axe. */
+const G2 = { x0: 572, y0: 292, w: 168, h: 196 };
 const XG = t => G2.x0 + t / 40 * G2.w, YG = x => G2.y0 - x / 2.5 * G2.h;
 function vueComposition(c, M) {
-  const g = TB(), k = compo(tVu()), xp = XG(k.t), yp = YG(xA(k.t));
+  const g = TB(), k = compo(tVu()), xp = XG(k.t), yp = YG(xA(k.t)), ctx = c.ctx;
   // La petite courbe : écrite dès l’ouverture (partie fixe).
   c.fleche(G2.x0, G2.y0, G2.x0 + G2.w + 12, G2.y0, { largeur: 1.6 });
   c.fleche(G2.x0, G2.y0, G2.x0, G2.y0 - G2.h - 12, { largeur: 1.6 });
-  for (const t of [10, 20, 30, 40]) { c.ligne(XG(t), G2.y0 - 3, XG(t), G2.y0 + 3, { largeur: 1.2, duree: .02 }); c.texte(String(t), XG(t), G2.y0 + 17, { couleur: 'faible', taille: 13, align: 'center', duree: .05 }); }
-  c.texte('0', G2.x0 - 6, G2.y0 + 15, { couleur: 'faible', taille: 13, align: 'right', duree: .05 });
-  for (const x of [1, 2]) { c.ligne(G2.x0 - 3, YG(x), G2.x0 + 3, YG(x), { largeur: 1.2, duree: .02 }); c.texte(String(x), G2.x0 - 7, YG(x) + 5, { couleur: 'faible', taille: 13, align: 'right', duree: .05 }); }
-  c.texte('t (min)', G2.x0 + G2.w + 10, G2.y0 + 34, { taille: 14, align: 'right' });
-  c.texte('x (mmol)', G2.x0 + 6, G2.y0 - G2.h - 6, { taille: 14 });
-  c.courbe(u => [XG(40 * u), YG(xA(40 * u))], 60, { net: true, couleur: 'bleu', largeur: 2.4 });
+  for (const t of [10, 20, 30, 40]) { c.ligne(XG(t), G2.y0 - 3, XG(t), G2.y0 + 3, { largeur: 1.2, duree: .02 }); c.texte(String(t), XG(t), G2.y0 + 19, { couleur: 'faible', taille: 15, align: 'center', duree: .05 }); }
+  c.texte('0', G2.x0 - 6, G2.y0 + 17, { couleur: 'faible', taille: 15, align: 'right', duree: .05 });
+  for (const x of [1, 2]) { c.ligne(G2.x0 - 3, YG(x), G2.x0 + 3, YG(x), { largeur: 1.2, duree: .02 }); c.texte(String(x), G2.x0 - 7, YG(x) + 5, { couleur: 'faible', taille: 15, align: 'right', duree: .05 }); }
+  c.texte('t (min)', G2.x0 + G2.w + 10, G2.y0 + 38, { taille: 15, align: 'right' });
+  c.texte('x (mmol)', G2.x0 + 6, G2.y0 - G2.h - 8, { taille: 15 });
+  c.courbe(u => [XG(40 * u), YG(xA(40 * u))], 60, { net: true, couleur: 'cyan', largeur: 2.6 });
   grille(c, g); entete(c, g); ligne(c, g, 'initial'); ligne(c, g, 'en_cours'); ligne(c, g, 'final');
+  // La paillasse : le mélange à la date choisie et le chronomètre qui tourne jusqu’à elle.
+  const tc = M.commence('date') ? k.t * lisse(M.p('date')) : 0;
+  c.direct(() => {
+    LR.table(ctx, 14, 272, 400, 10);
+    const B = { x: 30, y: 290, w: 120, h: 110 };
+    LCX.becher(ctx, B, .62, teinte(xA(tc) / 2));
+    LR.etiquette(ctx, B.x + B.w / 2, B.y + B.h - 30, 'mélange', { taille: 16 });
+    LR.chronometre(ctx, 214, 300, 38, tc, { tour: 60, texte: M.commence('date') ? `t = ${fr(tc, 0)} min` : 't = 0 min', taille: 18 });
+  });
   // Poignée : anneau jaune sur l’axe des temps (glisser de 0 à 40 min).
   c.direct(() => {
-    const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xp, G2.y0, 7, 0, 7); ctx.stroke();
+    ctx.save(); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xp, G2.y0, 7, 0, 7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(xp - 12, G2.y0 - 4); ctx.lineTo(xp - 17, G2.y0); ctx.lineTo(xp - 12, G2.y0 + 4); ctx.moveTo(xp + 12, G2.y0 - 4); ctx.lineTo(xp + 17, G2.y0); ctx.lineTo(xp + 12, G2.y0 + 4); ctx.stroke(); ctx.restore();
-    if (M.commence('date')) {
-      c.ligne(xp, G2.y0, xp, lerp(G2.y0, yp, lisse(M.p('date'))), { couleur: 'jaune', largeur: 1.6, pointille: [4, 4] });
-    }
+    if (M.commence('date')) c.ligne(xp, G2.y0, xp, lerp(G2.y0, yp, lisse(M.p('date'))), { couleur: 'jaune', largeur: 1.6, pointille: [4, 4] });
     if (M.commence('lecture')) {
       const p = lisse(M.p('lecture'));
-      c.point(xp, yp, 4.5, 'jaune');
+      LR.halo(ctx, xp, yp, 18, JAUNE, 1);
+      c.point(xp, yp, 5, 'jaune');
       c.ligne(xp, yp, lerp(xp, G2.x0, p), yp, { couleur: 'jaune', largeur: 1.6, pointille: [4, 4] });
     }
   });
-  M.etape(c, 'date', () => c.texte(`date choisie : t = ${k.t} min`, 548, 70, { couleur: 'jaune', taille: 17 }));
-  M.etape(c, 'lecture', () => c.texte(`x(${k.t} min) = ${f2(k.x)} mmol`, 548, 96, { couleur: 'jaune', taille: 18 }));
+  if (M.commence('remplir')) envols(c, [xp, yp], [[centreCase(g, 'en_cours', 0), f2(k.h2o2), .05, .4], [centreCase(g, 'en_cours', 1), f2(k.iod), .2, .55], [centreCase(g, 'en_cours', 3), f2(k.i2), .35, .7]], M.p('remplir'));
+  M.etape(c, 'lecture', () => c.texte(`x(${k.t} min) = ${f2(k.x)} mmol`, 560, 62, { couleur: 'jaune', taille: 19 }));
   M.etape(c, 'remplir', () => {
     const yb = g.ys.en_cours + 47;
     c.texte(`t = ${k.t} min`, g.x + 8, yb, { couleur: 'jaune', taille: g.taille });
     [[0, k.h2o2], [1, k.iod], [3, k.i2]].forEach(([j, val]) => c.texte(`= ${f2(val)}`, g.cx(j), yb, { couleur: 'jaune', taille: g.taille + 1, align: 'center' }));
   });
   M.etape(c, 'verifier', () => {
-    c.texte(`vérification : 2,0 − ${f2(k.x)} = ${f2(k.h2o2)} mmol`, g.x + 8, g.yf + 32, { couleur: 'jaune', taille: 18 });
-    c.texte(`et 10,0 − 2 × ${f2(k.x)} = ${f2(k.iod)} mmol`, g.x + 8, g.yf + 58, { couleur: 'faible', taille: 16 });
+    c.texte(`vérification : 2,0 − ${f2(k.x)} = ${f2(k.h2o2)} mmol`, 290, 350, { couleur: 'vert', taille: 19 });
+    c.texte(`10,0 − 2 × ${f2(k.x)} = ${f2(k.iod)} mmol`, 290, 384, { couleur: 'vert', taille: 17 });
   });
-  return zoneEcriture(c, M, [
-    { nom: 'date', lignes: [[`on choisit une date : t = ${k.t} min (glisse l’anneau jaune sur l’axe des temps)`, 'blanc']] },
-    { nom: 'lecture', lignes: [[`on lit l’avancement sur la courbe : x = ${f2(k.x)} mmol`, 'blanc']] },
-    { nom: 'remplir', lignes: [['on remplace x par sa valeur dans la ligne « en cours » (en mmol)', 'blanc']] },
-    { nom: 'verifier', lignes: [[`à t = ${k.t} min : H₂O₂ ${f2(k.h2o2)} ; I⁻ ${f2(k.iod)} ; I₂ ${f2(k.i2)} mmol (H⁺ en excès)`, 'jaune']] },
-  ], ZY);
+  return zoneEcriture(c, M, [], ZY);
 }
 
 /* ── Repères ─────────────────────────────────────────────────────────── */
@@ -581,6 +637,7 @@ function reperes(c, M) {
     colonne('colonne_h2o2', 0, 'la colonne de H₂O₂ : 2,0 ; 2,0 − x ; 2,0 − x_max');
     colonne('colonne_iodure', 1, 'la colonne de I⁻ : 10,0 ; 10,0 − 2x ; 10,0 − 2x_max');
     colonne('colonne_i2', 3, 'la colonne de I₂ : 0 ; x ; x_max');
+    R('melange', 14, PA.banc - PA.mix.h - 60, 320, PA.mix.h + 72, `la paillasse : le bécher de H₂O₂ et le mélange (${M.commence('etat_final') ? 'brun' : M.commence('en_cours') ? 'qui jaunit' : M.commence('etat_initial') ? 'incolore, x = 0' : 'KI + acide'})`);
   } else if (v === 'limitant') {
     R('hypothese_1', 18, HY.h1 - 22, 560, 30, `« si H₂O₂ est épuisé : 2,0 − x_max = 0 → x_max = 2,0 mmol »${quand('hypothese_1')}`);
     R('hypothese_2', 18, HY.h2 - 22, 560, 30, `« si I⁻ est épuisé : 10,0 − 2x_max = 0 → x_max = 5,0 mmol »${quand('hypothese_2')}`);
@@ -590,12 +647,15 @@ function reperes(c, M) {
   } else if (v === 'lien') {
     colonne('colonne_i2', 3, 'la colonne de I₂ (surlignée) : 0 ; x ; x_max', 'colonne_i2');
     R('egalite', g.cx(3) - 70, g.yf + 12, 140, 60, `« n(I₂) = x », à chaque date t${quand('egalite')}`);
-    R('becher', BL.x - 8, BL.y - 6, BL.w + 16, BL.h + 40, `le bécher du mélange (diiode brun)${quand('mesure')}`);
-    R('fleche', g.cx(3) + 56, BL.y + BL.h - 20, BL.x - g.cx(3) - 56, 32, `la flèche « on mesure n(I₂) → on connaît x »${quand('mesure')}`);
+    R('becher', BL.x - 8, BL.y - 6, BL.w + 16, BL.h + 20, 'le bécher du mélange (diiode brun)');
+    R('titrage', TI.bx - 40, 30, TI.bw + 100, TI.agY + 60 - 30, `le titrage du diiode : burette de thiosulfate, prélèvement sur l’agitateur${quand('mesure')}`);
+    R('fleche', 180, 312, 390, 34, `« on mesure n(I₂) → on connaît x »${quand('mesure')}`);
   } else {
     const k = compo(tVu()), xp = XG(k.t), yp = YG(xA(k.t)), yb = g.ys.en_cours + 47;
     R('poignee_t', xp - 18, G2.y0 - 12, 36, 24, `la poignée : glisser l’anneau jaune pour choisir la date t (${k.t} min, de 0 à 40 min)`);
     R('courbe', G2.x0, G2.y0 - G2.h, G2.w, G2.h, 'la petite courbe x(t) de l’exemple A');
+    R('chronometre', 170, 250, 90, 140, `le chronomètre : t = ${k.t} min${quand('date')}`);
+    R('melange', 24, 280, 132, 124, `le mélange à t = ${k.t} min (${nomTeinte(xA(k.t) / 2)})`);
     R('point_lu', xp - 10, yp - 10, 20, 20, `le point lu sur la courbe : x(${k.t} min) = ${f2(k.x)} mmol${quand('lecture')}`);
     rangee('ligne_en_cours', `la ligne « en cours » : à t = ${k.t} min, H₂O₂ ${f2(k.h2o2)} ; I⁻ ${f2(k.iod)} ; I₂ ${f2(k.i2)} mmol`, 'remplir');
     R('case_h2o2', g.xs[0], g.ys.en_cours, g.cols[0], g.hc, `la case H₂O₂ en cours : 2,0 − x = ${f2(k.h2o2)} mmol${quand('remplir')}`);
@@ -615,6 +675,9 @@ function voir(M) {
   if (v === 'tableau') {
     const vus = [['equation', 'ligne de l’équation (colonnes H₂O₂ · I⁻ · H⁺ · I₂ · H₂O)'], ['etat_initial', L('initial')], ['en_cours', L('en_cours') + ' ; sous le tableau en jaune : − x, − 2x, + x'], ['etat_final', L('final')]].filter(([n]) => M.commence(n)).map(([, s]) => s);
     m.push(vus.length ? `Tableau à la craie (mmol, V = 100 mL) : ${vus.join(' ; ')}.` : 'Tableau pas encore écrit.');
+    m.push('Sous le tableau, la paillasse : le bécher « H₂O₂ 2,0 mmol » se vide dans le bécher « KI + acide, I⁻ : 10,0 mmol » devenu « mélange »'
+      + (M.commence('etat_final') ? ' ; le mélange est brun (« x = x_max : brun »)' : M.commence('en_cours') ? ' ; le mélange jaunit (« x augmente : il jaunit »)' : M.commence('etat_initial') ? ' ; le mélange est incolore (« x = 0 : incolore »)' : '')
+      + ' ; à chaque ligne, les valeurs volent du bécher vers les cases.');
   } else if (v === 'limitant') {
     if (M.commence('tableau')) m.push(tout);
     if (M.commence('hypothese_1')) m.push('Écrit : « si H₂O₂ est épuisé : 2,0 − x_max = 0 → x_max = 2,0 mmol ».');
@@ -625,13 +688,14 @@ function voir(M) {
     if (M.commence('tableau')) m.push(tout);
     if (M.commence('colonne_i2')) m.push('La colonne I₂ est surlignée en jaune (0 ; x ; x_max).');
     if (M.commence('egalite')) m.push('Écrit sous la colonne : « n(I₂) = x », à chaque date t.');
-    if (M.commence('mesure')) m.push('À droite : un bécher du mélange (diiode brun) et une flèche ; écrit : « on mesure n(I₂) → on connaît x ».');
+    if (M.commence('mesure')) m.push('En bas : le bécher du mélange (diiode brun), une pipette qui en prélève, la burette de thiosulfate S₂O₃²⁻ au-dessus d’un bécher sur l’agitateur ; les gouttes tombent, le brun disparaît (« titrage du diiode ») et n(I₂) vole vers la colonne I₂ ; écrit : « on mesure n(I₂) → on connaît x ».');
   } else {
     const k = compo(tVu());
     m.push(`${tout} À droite, petite courbe x(t) (0 à 40 min, palier vers 2,0 mmol). Poignée (anneau jaune sur l’axe des temps) : t = ${k.t} min.`);
+    m.push(`En bas à gauche : le bécher du mélange, teinte du diiode à ${k.t} min, et un chronomètre (t = ${k.t} min).`);
     if (M.commence('date')) m.push(`Pointillé vertical à t = ${k.t} min.`);
     if (M.commence('lecture')) m.push(`Point lu sur la courbe et pointillé horizontal : x(${k.t} min) = ${f2(k.x)} mmol.`);
-    if (M.commence('remplir')) m.push(`Ligne « en cours » remplie : H₂O₂ = ${f2(k.h2o2)} ; I⁻ = ${f2(k.iod)} ; H⁺ excès ; I₂ = ${f2(k.i2)} mmol.`);
+    if (M.commence('remplir')) m.push(`Les valeurs volent du point lu vers la ligne « en cours », remplie : H₂O₂ = ${f2(k.h2o2)} ; I⁻ = ${f2(k.iod)} ; H⁺ excès ; I₂ = ${f2(k.i2)} mmol.`);
     if (M.commence('verifier')) m.push(`Écrit : « vérification : 2,0 − ${f2(k.x)} = ${f2(k.h2o2)} mmol » et « 10,0 − 2 × ${f2(k.x)} = ${f2(k.iod)} mmol ».`);
   }
   if (M.vues && M.vues.length) m.push(`Lignes écrites en bas : ${M.vues.map(s => `« ${s} »`).join(' ; ')}.`);
