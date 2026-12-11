@@ -541,16 +541,14 @@ class PiloteKaggle:
         maintenant = time.time()
         if self._modal.disponible(maintenant):
             self._modal.verifier(maintenant)
+            # (11/12/2026, l'utilisateur : « réveillée à l'utilisation du son ; sans son, éteinte après 5 min ».)
+            # Une page ouverte (accueil, cours public des ondes, labo…) ne réveille JAMAIS la carte louée : la page
+            # publique des ondes envoyait « éveil » toutes les 4 min et la rallumait sans fin. Seuls la voix du prof
+            # (parole), le micro (stt), l'entrée dans une séance et la bascule après un échec la réveillent.
             if self._modal.etat == "pret":
-                if raison == "parole":
+                if raison in ("parole", "stt"):
                     self._modal.activite()
             elif raison != "page":
-                self._modal.reveiller()
-            elif maintenant - self._modal.dernier_reveil_page > settings.modal_voix_reveil_page_s:
-                # (11/12/2026, l'utilisateur : « sans que quelqu'un parle, elle doit s'éteindre après 5 min ».)
-                # Une page ouverte réveille la carte louée une fois, pas à chaque passage : sans parole, le relais
-                # l'endort après 5 min et elle reste éteinte. La parole et l'ouverture d'une séance réveillent toujours.
-                self._modal.dernier_reveil_page = maintenant
                 self._modal.reveiller()
             return
         if not kaggle_actif():
