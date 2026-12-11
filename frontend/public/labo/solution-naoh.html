@@ -520,14 +520,14 @@ const since = () => fmt((performance.now() - ST.started) / 1000, 0) + " s";
 const WHY = {
   tare: `<p>La tare remet l'afficheur à zéro avec la nacelle vide. Ensuite, l'afficheur donne directement la masse du solide ajouté.</p><p class="eq">m(solide) = m(affichée)</p>`,
   tareLate: `<p>Tu as taré alors que la nacelle contenait déjà ${"{m}"} g de solide. La balance a « oublié » cette masse : tout ce que tu liras ensuite est inférieur à la masse réelle.</p><p>Conséquence : la solution sera plus concentrée que ce que tu crois.</p>`,
-  weigh: `<p>Pour C = 0,10 mol/L dans V = 100 mL, il faut n = C·V = 0,010 mol, soit :</p><p class="eq">m = n·M = 0,010 × 40,0 = 0,40 g</p><p>La balance est précise à 0,01 g. Une erreur de 0,04 g sur 0,40 g fait déjà 10 % sur la concentration.</p>`,
+  weigh: `<p>Pour C = 0,10 mol/L dans V = 100 mL, il faut n = C·V = 0,010 mol, soit :</p><p class="eq">m = C·V·M = 0,10 × 0,100 × 40,0 = 0,40 g</p><p>On pèse sur la balance tarée (nacelle vide) et on referme le flacon.</p>`,
   over: `<p>Masse trop grande : la concentration sera supérieure à 0,10 mol/L. Au vrai labo on ne remet jamais le surplus dans le flacon (contamination) : on le retire avec la spatule et on le met aux déchets.</p>`,
   under: `<p>Masse trop petite : la concentration sera inférieure à 0,10 mol/L. Ajoute une pincée.</p>`,
   hygro: `<p>L'hydroxyde de sodium est <b>hygroscopique</b> : les pastilles absorbent la vapeur d'eau de l'air et leur masse augmente. Il faut peser vite et refermer le flacon aussitôt.</p><p>Dans la simulation, l'effet est accéléré pour être visible : +0,01 g toutes les 10 s à l'air libre.</p>`,
   lid: `<p>Flacon ouvert : les pastilles du flacon s'humidifient et se dégradent (carbonatation par le CO₂ de l'air). On referme toujours le flacon après prélèvement.</p>`,
   transfer: `<p>On verse tout le solide pesé dans le bécher. S'il en reste dans la nacelle, la masse réellement dissoute est plus faible que la masse pesée.</p>`,
   emptyTransfer: `<p>La nacelle était vide : rien n'a été ajouté au bécher.</p>`,
-  water: `<p>Le volume de solvant fixe la concentration :</p><p class="eq">C = n / V</p><p>Avec 0,40 g de NaOH, 100 mL donnent 0,10 mol/L ; 120 mL donneraient 0,083 mol/L. Au vrai labo on utiliserait une fiole jaugée de 100 mL, plus précise qu'un bécher gradué (±5 mL).</p>`,
+  water: `<p>On dissout le solide dans l'eau distillée et on complète jusqu'au <b>trait de 100 mL</b> (au vrai labo : trait de jauge d'une fiole jaugée). Le volume fixe la concentration :</p><p class="eq">C = n / V</p><p>Avec 0,40 g de NaOH, 100 mL donnent 0,10 mol/L ; 120 mL donneraient 0,083 mol/L.</p>`,
   overWater: `<p>Trop d'eau : même quantité de matière dans un plus grand volume, donc une concentration plus faible. On ne peut pas retirer de l'eau : il faut recommencer la préparation (bac à déchets).</p>`,
   underWater: `<p>Pas assez d'eau : la solution est plus concentrée que prévu. Tu peux encore compléter.</p>`,
   waterFirst: `<p>Tu as mis l'eau avant le solide. Pour NaOH ce n'est pas dangereux et le résultat est identique : la concentration ne dépend que de n et de V. En revanche, pour diluer un acide concentré, la règle est stricte : <b>on verse l'acide dans l'eau</b>, jamais l'inverse.</p>`,
@@ -1055,8 +1055,8 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
   if (ST.flags.waterFirst || ST.flags.waterNoSolid) pts.push("Eau mise avant le solide : sans conséquence ici, mais interdit pour diluer un acide concentré.");
   if (ST.flags.lidLong) pts.push("Flacon resté ouvert : le réactif se dégrade à l'air.");
   const o = $("#overlay"); o.hidden = false;
-  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${err <= 5 ? "Solution conforme" : "Solution hors tolérance (±5 %)"}</h1>
-  <div class="res"><span>Solide réel dans le bécher</span><b>${fmt(ST.mBeaker)} g</b><span>Volume d'eau</span><b>${Math.round(ST.V)} mL</b><span>Part dissoute</span><b>${Math.round(ST.diss * 100)} %</b><span>Concentration réelle</span><b>${fmt(c, 3)} mol/L</b><span>Conductivité mesurée</span><b>${fmt(ST.sigma, 1)} mS/cm</b><span>Attendu pour 0,10 mol/L</span><b>24,9 mS/cm</b><span>Écart</span><b>${fmt(err, 1)} %</b></div>
+  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${err <= 5 ? "Solution conforme" : "Solution à refaire"}</h1>
+  <div class="res"><span>Solide réel dans le bécher</span><b>${fmt(ST.mBeaker)} g</b><span>Volume d'eau</span><b>${Math.round(ST.V)} mL</b><span>Part dissoute</span><b>${Math.round(ST.diss * 100)} %</b><span>Concentration réelle</span><b>${fmt(c, 3)} mol/L</b><span>Conductivité mesurée</span><b>${fmt(ST.sigma, 1)} mS/cm</b><span>Attendu pour 0,10 mol/L</span><b>24,9 mS/cm</b></div>
   ${pts.length ? "<p><b>Ce qui explique l'écart :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée. Le détail est dans le carnet.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="seeLog" type="button">Voir le carnet</button></div></div>`;
   $("#again").onclick = () => { o.hidden = true; if (ST.probeIn) doProbe(); setTimeout(doBinBeaker, 950); }; $("#look").onclick = () => { o.hidden = true; }; $("#seeLog").onclick = () => { o.hidden = true; openPanel(); };
@@ -1082,7 +1082,7 @@ async function runDemo() {
   try { for (let i = 0; i < DEMO.length && ST.demo; i++) { await (window.LabVoix ? LabVoix.avant(i, DEMO[i] && DEMO[i].k) : 0); if (!ST.demo) break;
     ST.demoFF = false; const s = DEMO[i];
     d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why && WHY[s.why] ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
-    look(s.cam); await demoWait(1.4); await s.run(); await demoWait(s.wait);
+    look(s.cam); await demoWait(1.4); await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   ST.demo = false; ST.demoFF = false; demoShow(false);
 }
@@ -1095,15 +1095,12 @@ $("#dSpeed").onclick = () => { const v = [1, 2, 4], k = (v.indexOf(ST.demoSpeed 
 $("#dMin").onclick = () => { $("#demo").hidden = true; $("#btnDemo").textContent = "Afficher la démo"; };
 $("#dQuit").onclick = stopDemo;
 const DEMO = [
-  { k: "Balance", t: "Nacelle vide sur le plateau : on appuie sur TARE, l'afficheur revient à 0,00 g.", why: "tare", cam: "bal", run: doTare, wait: 1.2 },
-  { k: "Pesée", t: "On prélève les pastilles à la spatule, pincée par pincée, en lisant la balance, jusqu'à 0,40 g : n = C·V = 0,010 mol, m = n·M = 0,40 g.", why: "weigh", cam: "bal", run: async () => { for (let k = 0; k < 20 && ST.mBoat < 0.37; k++) { doScoop(); await demoWait(0.3); } for (let k = 0; k < 5 && ST.mBoat > 0.43; k++) { doRemove(); await demoWait(0.3); } }, wait: 1 },
-  { k: "Bouchon", t: "On referme aussitôt le flacon : les pastilles absorbent l'humidité et le CO₂ de l'air.", why: "lid", cam: "bal", run: async () => { if (ST.lidOpen) doLid(); }, wait: 1 },
-  { k: "Transfert", t: "On verse les pastilles de la nacelle dans le bécher.", why: "transfer", cam: "bk", run: doTransfer, wait: 1 },
-  { k: "Eau distillée", t: "On ajoute de l'eau distillée à la pissette jusqu'au trait de 100 mL.", why: "water", cam: "bk", run: async () => { await demoWait(0.2); startPour(); ST.addTo = 100; await demoUntil(() => !ST.pouring); }, wait: 1 },
-  { k: "Agitation", t: "On allume l'agitateur : les pastilles se dissolvent en quelques secondes.", why: "stir", cam: "bk", run: async () => { if (!ST.stirring) doStir(); await demoUntil(() => ST.diss >= 0.99); }, wait: 1 },
-  { k: "Conductimètre", t: "La sonde plonge dans la solution ; on attend que la valeur se stabilise : σ ≈ 24,9 mS/cm pour C = 0,10 mol/L.", why: "probe", cam: "cm", run: async () => { doProbe(); await demoWait(4); }, wait: 1.5 },
+  { k: "Pesée", t: "Nacelle tarée, on pèse m = C·V·M = 0,10 × 0,100 × 40,0 = 0,40 g de pastilles, puis on referme le flacon.", why: "weigh", cam: "bal", run: async () => { doTare(); await demoWait(0.8); for (let k = 0; k < 20 && ST.mBoat < 0.37; k++) { doScoop(); await demoWait(0.3); } for (let k = 0; k < 5 && ST.mBoat > 0.43; k++) { doRemove(); await demoWait(0.3); } await demoWait(0.4); if (ST.lidOpen) doLid(); }, wait: 1 },
+  { k: "Dissolution", t: "Les pastilles vont dans le bécher ; eau distillée jusqu'au trait de 100 mL, puis agitation jusqu'à dissolution complète.", why: "water", cam: "bk", run: async () => { doTransfer(); await demoWait(0.6); startPour(); ST.addTo = 100; await demoUntil(() => !ST.pouring); await demoWait(0.4); if (!ST.stirring) doStir(); await demoUntil(() => ST.diss >= 0.99); }, wait: 1 },
+  { k: "Conductimètre", t: "La sonde plonge dans la solution ; valeur stable : σ ≈ 24,9 mS/cm pour C = 0,10 mol/L.", why: "probe", cam: "cm", run: async () => { doProbe(); await demoWait(4); }, wait: 1.5 },
   { k: "Bilan", t: "On évalue : masse pesée, volume, concentration réelle et conductivité.", why: "eval", cam: "cm", run: evaluate, wait: 0.5 },
 ];
+
 init3d(); resetState(); stepButtons(); cadrages();
 /*legendes-naoh*/ // légendes : bécher et conductimètre ; le résultat (C calculée, σ mesurée) une fois l'expérience finie
 const bkAt = (dy) => () => { const p = X.bk.position; return [p.x, p.y + dy, p.z]; };
@@ -1117,7 +1114,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 /* pas de mains gantées (demande de l'enseignant, nov. 2026) */
 })();
 </script>
-<script>window.__VOIX = {"manip": "solution-naoh", "page": "solution-naoh.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "solution-naoh_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نحضرو la solution ديال l'hydroxyde de sodium، N a O H، ب les pastilles و la balance.", "sens": "Bonjour, aujourd'hui on prépare une solution d'hydroxyde de sodium NaOH avec les pastilles et la balance.", "mp3": "audio/solution-naoh/solution-naoh_00.mp3"}, {"id": "solution-naoh_01", "etape": 1, "k": "Balance", "texte": "كنحطو la nacelle خاوية فوق le plateau، و كنضغطو على la touche tare، و l'afficheur كيبين la valeur zéro virgule zéro zéro gramme.", "sens": "Nacelle vide sur le plateau : on appuie sur TARE, l'afficheur revient à 0,00 g.", "mp3": "audio/solution-naoh/solution-naoh_01.mp3"}, {"id": "solution-naoh_02a", "etape": 2, "k": "Pesée", "texte": "ب la spatule كناخدو les pastilles شوية بشوية، و عينينا على la balance، jusqu'à zéro virgule quarante gramme.", "sens": "On prélève les pastilles à la spatule, pincée par pincée, en lisant la balance, jusqu'à 0,40 g.", "mp3": "audio/solution-naoh/solution-naoh_02a.mp3"}, {"id": "solution-naoh_02b", "etape": 2, "k": "Pesée", "texte": "n égale C fois V، égale zéro virgule zéro dix mole، و m égale n fois M، égale zéro virgule quarante gramme.", "sens": "n = C·V = 0,010 mol et m = n·M = 0,40 g.", "mp3": "audio/solution-naoh/solution-naoh_02b.mp3"}, {"id": "solution-naoh_03", "etape": 3, "k": "Bouchon", "texte": "كنسدو le flacon دغيا، حيت les pastilles كيشربو الرطوبة و le C O deux ديال الهوا.", "sens": "On referme aussitôt le flacon : les pastilles absorbent l'humidité et le CO₂ de l'air.", "mp3": "audio/solution-naoh/solution-naoh_03.mp3"}, {"id": "solution-naoh_04", "etape": 4, "k": "Transfert", "texte": "دابا كنفرغو les pastilles من la nacelle ف le bécher.", "sens": "On verse les pastilles de la nacelle dans le bécher.", "mp3": "audio/solution-naoh/solution-naoh_04.mp3"}, {"id": "solution-naoh_05", "etape": 5, "k": "Eau distillée", "texte": "ب la pissette كنزيدو l'eau distillée، jusqu'au trait de cent millilitres.", "sens": "On ajoute l'eau distillée à la pissette jusqu'au trait de 100 mL.", "mp3": "audio/solution-naoh/solution-naoh_05.mp3"}, {"id": "solution-naoh_06", "etape": 6, "k": "Agitation", "texte": "كنشعلو l'agitateur، و les pastilles كيدوبو ف شي ثواني قلال.", "sens": "On allume l'agitateur : les pastilles se dissolvent en quelques secondes.", "mp3": "audio/solution-naoh/solution-naoh_06.mp3"}, {"id": "solution-naoh_07a", "etape": 7, "k": "Conductimètre", "texte": "la sonde كتغطس ف la solution، و كنتسناو حتى la valeur تستقر.", "sens": "La sonde plonge dans la solution ; on attend que la valeur se stabilise.", "mp3": "audio/solution-naoh/solution-naoh_07a.mp3"}, {"id": "solution-naoh_07b", "etape": 7, "k": "Conductimètre", "texte": "كنقراو la conductivité، sigma environ vingt-quatre virgule neuf milli siemens par centimètre، pour une concentration de zéro virgule dix mole par litre.", "sens": "σ ≈ 24,9 mS/cm pour C = 0,10 mol/L.", "mp3": "audio/solution-naoh/solution-naoh_07b.mp3"}, {"id": "solution-naoh_08", "etape": 8, "k": "Bilan", "texte": "دابا كنقيمو la masse pesée، le volume، la concentration réelle و la conductivité.", "sens": "On évalue la masse pesée, le volume, la concentration réelle et la conductivité.", "mp3": "audio/solution-naoh/solution-naoh_08.mp3"}]}; window.__FICHE = {"manip": "solution-naoh", "titre": "Préparer une solution de soude à 0,10 mol/L", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Réactions acido-basiques : préparation d'une solution titrante, conductimétrie", "principe": "On dissout une masse m de pastilles d'hydroxyde de sodium dans l'eau distillée pour obtenir V = 100 mL de solution à C = 0,10 mol/L. Il faut n = C·V = 0,010 mol, donc m = n·M = 0,010 × 40,0 = 0,40 g. La solution contient les ions Na⁺ et HO⁻ : elle conduit le courant, et le conductimètre vérifie la préparation (σ ≈ 24,9 mS/cm à 25 °C).", "principe_dit": "فهاد التجربة كنحلو les pastilles ديال l'hydroxyde de sodium ف l'eau distillée، باش نوجدو la solution ديال la soude. la quantité de matière n égale C fois V égale zéro virgule zéro un mole. ومنها la masse m égale n fois M égale zéro virgule quarante gramme. la solution فيها les ions sodium و les ions hydroxyde، داكشي علاش كتدوز le courant، و le conductimètre كيأكد لينا واش التحضير مزيان.", "competences": [{"id": "", "texte": "Préparer une solution de concentration donnée par dissolution d'un solide (calcul de m = C·V·M, pesée, dissolution)."}, {"id": "AB8", "texte": "Connaître le rôle de la solution titrante de concentration connue dans un dosage acido-basique."}, {"id": "TD6", "texte": "Exploiter une mesure de conductivité σ = Σ λᵢ·[Xᵢ] liée à la concentration des ions."}], "utilite": "Cette solution de concentration connue sert ensuite de solution titrante pour doser un acide : toute erreur de préparation se retrouve dans le résultat du dosage.", "utilite_dit": "هاد la solution غادي نخدمو بيها من بعد ف le dosage ديال l'acide، حيت la concentration ديالها معروفة. يلا غلطنا ف التحضير، la concentration ديال l'acide حتى هي غادي تكون غالطة.", "essentiel": ["n = C·V = 0,10 × 0,100 = 0,010 mol ; m = n·M = 0,010 × 40,0 = 0,40 g.", "On tare la balance avec la nacelle vide, puis on pèse vite : NaOH est hygroscopique (il absorbe l'eau et le CO₂ de l'air).", "C = n / V : trop d'eau donne une solution moins concentrée, pas assez d'eau une solution plus concentrée.", "On ne remet jamais le surplus dans le flacon : il va aux déchets.", "On lit la conductivité quand la valeur est stable, c'est-à-dire quand la dissolution est complète."], "essentiel_dit": "عقل على m égale n fois M، يعني la masse zéro virgule quarante gramme. كنديرو la tare ب la nacelle خاوية، و كنوزنو بالزربة حيت la soude hygroscopique. C égale n sur V، يلا زدنا l'eau la concentration كتنقص. و كنقراو la conductivité غير ملي كتبقى ثابتة.", "evaluation": [{"q": "Quelle masse de NaOH (M = 40,0 g/mol) faut-il pour 100 mL de solution à 0,10 mol/L ?", "choix": ["0,40 g", "4,0 g", "0,040 g"], "bonne": 0, "explication": "n = C·V = 0,10 × 0,100 = 0,010 mol, puis m = n·M = 0,010 × 40,0 = 0,40 g."}, {"q": "Pourquoi appuie-t-on sur TARE avec la nacelle vide sur le plateau ?", "choix": ["Pour sécher la nacelle", "Pour que l'afficheur donne seulement la masse du solide ajouté", "Pour rendre la balance plus précise"], "bonne": 1, "explication": "La tare remet l'afficheur à zéro avec la nacelle : la masse lue ensuite est celle des pastilles seules."}, {"q": "On complète par erreur jusqu'à 120 mL au lieu de 100 mL. La concentration obtenue est :", "choix": ["plus grande que 0,10 mol/L", "égale à 0,10 mol/L", "plus petite que 0,10 mol/L"], "bonne": 2, "explication": "C = n / V : même n dans un plus grand volume, donc C ≈ 0,083 mol/L, plus faible."}, {"q": "Pourquoi faut-il peser vite et refermer aussitôt le flacon ?", "choix": ["Les pastilles absorbent l'eau et le CO₂ de l'air", "Les pastilles s'évaporent", "La balance se dérègle"], "bonne": 0, "explication": "NaOH est hygroscopique : sa masse augmente à l'air et il se carbonate ; la masse pesée ne serait plus du NaOH pur."}, {"q": "À quel moment note-t-on la conductivité de la solution ?", "choix": ["Dès que la sonde touche le liquide", "Avant d'ajouter l'eau", "Quand la valeur affichée est stable"], "bonne": 2, "explication": "Une valeur stable signifie que toutes les pastilles sont dissoutes : la conductivité correspond alors à la concentration finale."}], "faq": [{"q": "Comment calculer la masse de soude à peser ?", "mots": ["masse", "calculer", "combien", "peser", "شحال", "الوزن", "نحسب", "كيفاش نحسب"], "reponse": "n = C·V = 0,10 × 0,100 = 0,010 mol, puis m = n·M = 0,010 × 40,0 = 0,40 g.", "reponse_dit": "كنحسبو la quantité de matière اللولة: n égale C fois V égale zéro virgule zéro un mole. من بعد m égale n fois M، donc m égale zéro virgule zéro un fois quarante، c'est zéro virgule quarante gramme.", "actions": [{"type": "etape", "k": "Pesée"}, {"type": "objet", "nom": "tare"}]}, {"q": "À quoi sert le bouton TARE de la balance ?", "mots": ["tare", "zéro", "balance", "الميزان", "علاش tare", "نصفر"], "reponse": "Il remet l'afficheur à zéro avec la nacelle vide : ensuite la balance affiche seulement la masse des pastilles.", "reponse_dit": "la tare كترجع l'afficheur à zéro و la nacelle خاوية فوق الميزان. من بعد، الميزان كيعطيك غير la masse ديال les pastilles بوحدهم.", "actions": [{"type": "etape", "k": "Balance"}, {"type": "objet", "nom": "tare"}]}, {"q": "Pourquoi refermer le flacon tout de suite ?", "mots": ["bouchon", "flacon", "fermer", "ouvert", "نسد", "البوشون", "مفتوح"], "reponse": "NaOH est hygroscopique : à l'air il absorbe l'eau et le CO₂, sa masse augmente et il se dégrade. On referme après chaque prélèvement.", "reponse_dit": "la soude hygroscopique، يعني كتشرب l'eau و le dioxyde de carbone من الهوا. la masse ديالها كتزيد و كتخسر. داكشي علاش كنسدو le flacon ديما من بعد ما ناخدو.", "actions": [{"type": "etape", "k": "Bouchon"}, {"type": "objet", "nom": "lid"}]}, {"q": "J'ai mis trop de pastilles : je peux les remettre dans le flacon ?", "mots": ["trop", "surplus", "remettre", "excès", "بزاف", "نرجع", "زايد"], "reponse": "Non : on retire l'excès avec la spatule et on le jette aux déchets, pour ne pas contaminer le flacon.", "reponse_dit": "لا، عمرك ترجعهم ل le flacon، حيت تقدر توسخ le réactif. كتحيد الزايد ب la spatule و كتلوحو ف les déchets.", "actions": [{"type": "objet", "nom": "spatula"}, {"type": "objet", "nom": "bin"}]}, {"q": "Pourquoi utiliser de l'eau distillée et pas l'eau du robinet ?", "mots": ["eau distillée", "robinet", "pissette", "الما ديال الروبيني", "علاش distillée"], "reponse": "L'eau distillée ne contient pas d'ions : elle ne change ni la composition de la solution ni la conductivité mesurée.", "reponse_dit": "l'eau distillée ما فيهاش les ions، داكشي علاش ما كتبدلش la solution و ما كتبدلش la conductivité اللي كنقيسو. الما ديال الروبيني فيه les ions.", "actions": [{"type": "etape", "k": "Eau distillée"}, {"type": "objet", "nom": "wash"}]}, {"q": "Pourquoi faut-il agiter avant de mesurer ?", "mots": ["agiter", "agitateur", "dissolution", "نحرك", "كيدوب", "علاش نحرك"], "reponse": "L'agitation accélère la dissolution des pastilles. Tant qu'elles ne sont pas toutes dissoutes, la conductivité lue est trop faible.", "reponse_dit": "l'agitateur كيزرب la dissolution ديال les pastilles. ما دام باقي شي pastille ما داباتش، la conductivité اللي كتقرا صغيرة بزاف.", "actions": [{"type": "etape", "k": "Agitation"}, {"type": "objet", "nom": "agit"}]}, {"q": "À quoi sert le conductimètre ici ?", "mots": ["conductimètre", "conductivité", "sonde", "شنو كيقيس", "الجهاز"], "reponse": "Il mesure la conductivité σ, due aux ions Na⁺ et HO⁻. Pour 0,10 mol/L à 25 °C on attend σ ≈ 24,9 mS/cm : la valeur vérifie la concentration.", "reponse_dit": "le conductimètre كيقيس la conductivité، و هي جاية من les ions sodium و les ions hydroxyde. كنتسناو تقريبا la valeur vingt-quatre virgule neuf millisiemens par centimètre. يلا لقيناها، la concentration مزيانة.", "actions": [{"type": "etape", "k": "Conductimètre"}, {"type": "objet", "nom": "cm"}]}]};</script>
+<script>window.__VOIX = {"manip": "solution-naoh", "page": "solution-naoh.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "solution-naoh_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نحضرو la solution ديال l'hydroxyde de sodium، N a O H، ب les pastilles و la balance.", "sens": "Bonjour, aujourd'hui on prépare une solution d'hydroxyde de sodium NaOH avec les pastilles et la balance.", "mp3": "audio/solution-naoh/solution-naoh_00.mp3"}, {"id": "solution-naoh_01", "etape": 1, "k": "Pesée", "texte": "la nacelle خاوية فوق le plateau. كنضغطو على la touche tare، و l'afficheur كيرجع ل zéro virgule zéro zéro gramme.", "sens": "Nacelle vide sur le plateau : on appuie sur TARE, l'afficheur revient à 0,00 g.", "mp3": "audio/solution-naoh/solution-naoh_01.mp3"}, {"id": "solution-naoh_02y", "etape": 1, "k": "Pesée", "texte": "ب la spatule كنوزنو les pastilles حتى zéro virgule quarante gramme، و كنسدو le flacon دغيا.", "sens": "On pèse 0,40 g de pastilles à la spatule et on referme le flacon.", "mp3": "audio/solution-naoh/solution-naoh_02y.mp3"}, {"id": "solution-naoh_02b", "etape": 1, "k": "Pesée", "texte": "n égale C fois V، égale zéro virgule zéro dix mole، و m égale n fois M، égale zéro virgule quarante gramme.", "sens": "n = C·V = 0,010 mol et m = n·M = 0,40 g.", "mp3": "audio/solution-naoh/solution-naoh_02b.mp3"}, {"id": "solution-naoh_04", "etape": 2, "k": "Dissolution", "texte": "دابا كنفرغو les pastilles من la nacelle ف le bécher.", "sens": "On verse les pastilles de la nacelle dans le bécher.", "mp3": "audio/solution-naoh/solution-naoh_04.mp3"}, {"id": "solution-naoh_05", "etape": 2, "k": "Dissolution", "texte": "ب la pissette كنزيدو l'eau distillée، jusqu'au trait de cent millilitres.", "sens": "On ajoute l'eau distillée à la pissette jusqu'au trait de 100 mL.", "mp3": "audio/solution-naoh/solution-naoh_05.mp3"}, {"id": "solution-naoh_06", "etape": 2, "k": "Dissolution", "texte": "كنشعلو l'agitateur، و les pastilles كيدوبو ف شي ثواني قلال.", "sens": "On allume l'agitateur : les pastilles se dissolvent en quelques secondes.", "mp3": "audio/solution-naoh/solution-naoh_06.mp3"}, {"id": "solution-naoh_07a", "etape": 3, "k": "Conductimètre", "texte": "la sonde كتغطس ف la solution، و كنتسناو حتى la valeur تستقر.", "sens": "La sonde plonge dans la solution ; on attend que la valeur se stabilise.", "mp3": "audio/solution-naoh/solution-naoh_07a.mp3"}, {"id": "solution-naoh_07b", "etape": 3, "k": "Conductimètre", "texte": "كنقراو la conductivité، sigma environ vingt-quatre virgule neuf milli siemens par centimètre، pour une concentration de zéro virgule dix mole par litre.", "sens": "σ ≈ 24,9 mS/cm pour C = 0,10 mol/L.", "mp3": "audio/solution-naoh/solution-naoh_07b.mp3"}, {"id": "solution-naoh_08", "etape": 4, "k": "Bilan", "texte": "دابا كنقيمو la masse pesée، le volume، la concentration réelle و la conductivité.", "sens": "On évalue la masse pesée, le volume, la concentration réelle et la conductivité.", "mp3": "audio/solution-naoh/solution-naoh_08.mp3"}, {"id": "solution-naoh_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نوجدو la solution ديال l'hydroxyde de sodium ب les pastilles و la balance. من بعد غادي نقيسو la conductivité باش نتأكدو من la concentration. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On prépare 100 mL de solution d'hydroxyde de sodium à 0,10 mol/L en pesant 0,40 g de pastilles, puis on vérifie sa concentration en mesurant sa conductivité.", "mp3": "audio/solution-naoh/solution-naoh_presentation.mp3"}, {"id": "solution-naoh_principe", "role": "principe", "texte": "فهاد التجربة كنحلو les pastilles ديال l'hydroxyde de sodium ف l'eau distillée، باش نوجدو la solution ديال la soude. la quantité de matière n égale C fois V égale zéro virgule zéro un mole. ومنها la masse m égale n fois M égale zéro virgule quarante gramme. la solution فيها les ions sodium و les ions hydroxyde، داكشي علاش كتدوز le courant، و le conductimètre كيأكد لينا واش التحضير مزيان.", "sens": "On dissout une masse m de pastilles d'hydroxyde de sodium dans l'eau distillée, jusqu'au trait de 100 mL du bécher, pour obtenir V = 100 mL de solution à C = 0,10 mol/L. Il faut n = C·V = 0,010 mol, donc m = n·M = 0,010 × 40,0 = 0,40 g. La solution contient les ions Na⁺ et HO⁻ : elle conduit le courant, σ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻], et le conductimètre vérifie la préparation (σ ≈ 24,9 mS/cm à 25 °C).", "mp3": "audio/solution-naoh/solution-naoh_principe.mp3"}, {"id": "solution-naoh_utilite", "role": "utilite", "texte": "هاد la solution غادي نخدمو بيها من بعد ف le dosage ديال l'acide، حيت la concentration ديالها معروفة. يلا غلطنا ف التحضير، la concentration ديال l'acide حتى هي غادي تكون غالطة.", "sens": "Cette solution de concentration connue sert ensuite de solution titrante pour doser un acide : toute erreur de préparation se retrouve dans le résultat du dosage.", "mp3": "audio/solution-naoh/solution-naoh_utilite.mp3"}, {"id": "solution-naoh_essentiel", "role": "essentiel", "texte": "عقل على m égale C fois V fois M، يعني la masse zéro virgule quarante gramme. كنديرو la tare ب la nacelle خاوية. C égale n sur V، يلا زدنا l'eau la concentration كتنقص. و كنقراو la conductivité غير ملي كتبقى ثابتة.", "sens": "n = C·V = 0,10 × 0,100 = 0,010 mol ; m = n·M = C·V·M = 0,010 × 40,0 = 0,40 g. On pèse sur la balance tarée (nacelle vide), on referme le flacon, puis on dissout dans l'eau distillée en agitant. C = n / V : on complète jusqu'au trait de 100 mL ; trop d'eau donne une solution moins concentrée. σ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻] : σ est proportionnelle à C ; pour 0,10 mol/L à 25 °C, σ ≈ 24,9 mS/cm. On lit σ quand la valeur est stable (dissolution complète). Pour une solution titrante précise, on complète une fiole jaugée jusqu'au trait de jauge.", "mp3": "audio/solution-naoh/solution-naoh_essentiel.mp3"}, {"id": "solution-naoh_q1e", "role": "eval_enonce", "q": 0, "texte": "شحال خاصنا من l'hydroxyde de sodium، باش نوجدو cent millilitres de solution à zéro virgule un mole par litre ?", "sens": "Quelle masse de NaOH (M = 40,0 g/mol) faut-il pour 100 mL de solution à 0,10 mol/L ?", "mp3": "audio/solution-naoh/solution-naoh_q1e.mp3"}, {"id": "solution-naoh_q1x", "role": "eval_explication", "q": 0, "texte": "n égale C fois V égale zéro virgule zéro un mole، و m égale n fois M، يعني zéro virgule quarante gramme.", "sens": "n = C·V = 0,10 × 0,100 = 0,010 mol, puis m = n·M = 0,010 × 40,0 = 0,40 g.", "mp3": "audio/solution-naoh/solution-naoh_q1x.mp3"}, {"id": "solution-naoh_q2e", "role": "eval_enonce", "q": 1, "texte": "حلينا zéro virgule quarante-quatre gramme ديال N a O H، و كملنا حتى cent millilitres. شحال كتساوي C ؟", "sens": "On dissout 0,44 g de NaOH (M = 40,0 g/mol) et on complète à 100 mL. Que vaut C ?", "mp3": "audio/solution-naoh/solution-naoh_q2e.mp3"}, {"id": "solution-naoh_q2x", "role": "eval_explication", "q": 1, "texte": "n égale m sur M، يعني zéro virgule zéro onze mole. و C égale n sur V، يعني zéro virgule onze mole par litre.", "sens": "n = m/M = 0,44 / 40,0 = 0,011 mol, puis C = n/V = 0,011 / 0,100 = 0,11 mol/L.", "mp3": "audio/solution-naoh/solution-naoh_q2x.mp3"}, {"id": "solution-naoh_q3e", "role": "eval_enonce", "q": 2, "texte": "غلطنا و كملنا حتى cent vingt millilitres بلاصت cent. كيفاش كتجي la concentration ?", "sens": "On complète par erreur jusqu'à 120 mL au lieu de 100 mL. La concentration obtenue est :", "mp3": "audio/solution-naoh/solution-naoh_q3e.mp3"}, {"id": "solution-naoh_q3x", "role": "eval_explication", "q": 2, "texte": "C égale n sur V. نفس n ف volume كبر، إذن C كتصغر، environ zéro virgule zéro quatre-vingt-trois mole par litre.", "sens": "C = n / V : même n dans un plus grand volume, donc C ≈ 0,083 mol/L, plus faible.", "mp3": "audio/solution-naoh/solution-naoh_q3x.mp3"}, {"id": "solution-naoh_q4e", "role": "eval_enonce", "q": 3, "texte": "إمتى كنقراو la conductivité ديال la solution ?", "sens": "À quel moment note-t-on la conductivité de la solution ?", "mp3": "audio/solution-naoh/solution-naoh_q4e.mp3"}, {"id": "solution-naoh_q4x", "role": "eval_explication", "q": 3, "texte": "ملي la valeur كتبقى ثابتة، يعني ڭاع les pastilles داباو، و la conductivité كتوافق la concentration النهائية.", "sens": "Une valeur stable signifie que toutes les pastilles sont dissoutes : la conductivité correspond alors à la concentration finale.", "mp3": "audio/solution-naoh/solution-naoh_q4x.mp3"}, {"id": "solution-naoh_q5e", "role": "eval_enonce", "q": 4, "texte": "علاش la solution de soude كتدوز le courant ?", "sens": "Pourquoi la solution de NaOH conduit-elle le courant ?", "mp3": "audio/solution-naoh/solution-naoh_q5e.mp3"}, {"id": "solution-naoh_q5x", "role": "eval_explication", "q": 4, "texte": "حيت فيها les ions sodium و les ions hydroxyde، و هوما اللي كيدوزو le courant. و sigma proportionnelle ل la concentration.", "sens": "Ce sont les ions dissous qui conduisent : σ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻], proportionnelle à C.", "mp3": "audio/solution-naoh/solution-naoh_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "solution-naoh", "titre": "Préparer une solution de soude à 0,10 mol/L", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Transformations chimiques s'effectuant dans les deux sens : conductimétrie · préparation d'une solution titrante", "presentation": "On prépare 100 mL de solution d'hydroxyde de sodium à 0,10 mol/L en pesant 0,40 g de pastilles, puis on vérifie sa concentration en mesurant sa conductivité.", "presentation_dit": "مرحبا! ف هاد la manip غادي نوجدو la solution ديال l'hydroxyde de sodium ب les pastilles و la balance. من بعد غادي نقيسو la conductivité باش نتأكدو من la concentration. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "On dissout une masse m de pastilles d'hydroxyde de sodium dans l'eau distillée, jusqu'au trait de 100 mL du bécher, pour obtenir V = 100 mL de solution à C = 0,10 mol/L. Il faut n = C·V = 0,010 mol, donc m = n·M = 0,010 × 40,0 = 0,40 g. La solution contient les ions Na⁺ et HO⁻ : elle conduit le courant, σ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻], et le conductimètre vérifie la préparation (σ ≈ 24,9 mS/cm à 25 °C).", "principe_dit": "فهاد التجربة كنحلو les pastilles ديال l'hydroxyde de sodium ف l'eau distillée، باش نوجدو la solution ديال la soude. la quantité de matière n égale C fois V égale zéro virgule zéro un mole. ومنها la masse m égale n fois M égale zéro virgule quarante gramme. la solution فيها les ions sodium و les ions hydroxyde، داكشي علاش كتدوز le courant، و le conductimètre كيأكد لينا واش التحضير مزيان.", "competences": [{"id": "C5", "texte": "Utiliser σ = Σ λᵢ·[Xᵢ] : relier la conductivité mesurée à la concentration des ions (ici Na⁺ et HO⁻)."}], "utilite": "Cette solution de concentration connue sert ensuite de solution titrante pour doser un acide : toute erreur de préparation se retrouve dans le résultat du dosage.", "utilite_dit": "هاد la solution غادي نخدمو بيها من بعد ف le dosage ديال l'acide، حيت la concentration ديالها معروفة. يلا غلطنا ف التحضير، la concentration ديال l'acide حتى هي غادي تكون غالطة.", "essentiel": ["n = C·V = 0,10 × 0,100 = 0,010 mol ; m = n·M = C·V·M = 0,010 × 40,0 = 0,40 g.", "On pèse sur la balance tarée (nacelle vide), on referme le flacon, puis on dissout dans l'eau distillée en agitant.", "C = n / V : on complète jusqu'au trait de 100 mL ; trop d'eau donne une solution moins concentrée.", "σ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻] : σ est proportionnelle à C ; pour 0,10 mol/L à 25 °C, σ ≈ 24,9 mS/cm.", "On lit σ quand la valeur est stable (dissolution complète). Pour une solution titrante précise, on complète une fiole jaugée jusqu'au trait de jauge."], "essentiel_dit": "عقل على m égale C fois V fois M، يعني la masse zéro virgule quarante gramme. كنديرو la tare ب la nacelle خاوية. C égale n sur V، يلا زدنا l'eau la concentration كتنقص. و كنقراو la conductivité غير ملي كتبقى ثابتة.", "evaluation": [{"q": "Quelle masse de NaOH (M = 40,0 g/mol) faut-il pour 100 mL de solution à 0,10 mol/L ?", "choix": ["0,40 g", "4,0 g", "0,040 g"], "bonne": 0, "explication": "n = C·V = 0,10 × 0,100 = 0,010 mol, puis m = n·M = 0,010 × 40,0 = 0,40 g.", "enonce_dit": "شحال خاصنا من l'hydroxyde de sodium، باش نوجدو cent millilitres de solution à zéro virgule un mole par litre ?", "explication_dit": "n égale C fois V égale zéro virgule zéro un mole، و m égale n fois M، يعني zéro virgule quarante gramme."}, {"q": "On dissout 0,44 g de NaOH (M = 40,0 g/mol) et on complète à 100 mL. Que vaut C ?", "choix": ["0,11 mol/L", "0,44 mol/L", "4,4 mol/L"], "bonne": 0, "explication": "n = m/M = 0,44 / 40,0 = 0,011 mol, puis C = n/V = 0,011 / 0,100 = 0,11 mol/L.", "enonce_dit": "حلينا zéro virgule quarante-quatre gramme ديال N a O H، و كملنا حتى cent millilitres. شحال كتساوي C ؟", "explication_dit": "n égale m sur M، يعني zéro virgule zéro onze mole. و C égale n sur V، يعني zéro virgule onze mole par litre."}, {"q": "On complète par erreur jusqu'à 120 mL au lieu de 100 mL. La concentration obtenue est :", "choix": ["plus grande que 0,10 mol/L", "égale à 0,10 mol/L", "plus petite que 0,10 mol/L"], "bonne": 2, "explication": "C = n / V : même n dans un plus grand volume, donc C ≈ 0,083 mol/L, plus faible.", "enonce_dit": "غلطنا و كملنا حتى cent vingt millilitres بلاصت cent. كيفاش كتجي la concentration ?", "explication_dit": "C égale n sur V. نفس n ف volume كبر، إذن C كتصغر، environ zéro virgule zéro quatre-vingt-trois mole par litre."}, {"q": "À quel moment note-t-on la conductivité de la solution ?", "choix": ["Dès que la sonde touche le liquide", "Avant d'ajouter l'eau", "Quand la valeur affichée est stable"], "bonne": 2, "explication": "Une valeur stable signifie que toutes les pastilles sont dissoutes : la conductivité correspond alors à la concentration finale.", "enonce_dit": "إمتى كنقراو la conductivité ديال la solution ?", "explication_dit": "ملي la valeur كتبقى ثابتة، يعني ڭاع les pastilles داباو، و la conductivité كتوافق la concentration النهائية."}, {"q": "Pourquoi la solution de NaOH conduit-elle le courant ?", "choix": ["Elle contient les ions Na⁺ et HO⁻", "L'eau distillée conduit à elle seule", "Les pastilles non dissoutes conduisent"], "bonne": 0, "explication": "Ce sont les ions dissous qui conduisent : σ = λ(Na⁺)·[Na⁺] + λ(HO⁻)·[HO⁻], proportionnelle à C.", "enonce_dit": "علاش la solution de soude كتدوز le courant ?", "explication_dit": "حيت فيها les ions sodium و les ions hydroxyde، و هوما اللي كيدوزو le courant. و sigma proportionnelle ل la concentration."}], "faq": [{"q": "Comment calculer la masse de soude à peser ?", "mots": ["masse", "calculer", "combien", "peser", "شحال", "الوزن", "نحسب", "كيفاش نحسب"], "reponse": "n = C·V = 0,10 × 0,100 = 0,010 mol, puis m = n·M = 0,010 × 40,0 = 0,40 g.", "reponse_dit": "كنحسبو la quantité de matière اللولة: n égale C fois V égale zéro virgule zéro un mole. من بعد m égale n fois M، donc m égale zéro virgule zéro un fois quarante، c'est zéro virgule quarante gramme.", "actions": [{"type": "etape", "k": "Pesée"}, {"type": "objet", "nom": "tare"}]}, {"q": "À quoi sert le bouton TARE de la balance ?", "mots": ["tare", "zéro", "balance", "الميزان", "علاش tare", "نصفر"], "reponse": "Il remet l'afficheur à zéro avec la nacelle vide : ensuite la balance affiche seulement la masse des pastilles.", "reponse_dit": "la tare كترجع l'afficheur à zéro و la nacelle خاوية فوق الميزان. من بعد، الميزان كيعطيك غير la masse ديال les pastilles بوحدهم.", "actions": [{"type": "etape", "k": "Pesée"}, {"type": "objet", "nom": "tare"}]}, {"q": "Pourquoi refermer le flacon tout de suite ?", "mots": ["bouchon", "flacon", "fermer", "ouvert", "نسد", "البوشون", "مفتوح"], "reponse": "NaOH est hygroscopique : à l'air il absorbe l'eau et le CO₂, sa masse augmente et il se dégrade. On referme après chaque prélèvement.", "reponse_dit": "la soude hygroscopique، يعني كتشرب l'eau و le dioxyde de carbone من الهوا. la masse ديالها كتزيد و كتخسر. داكشي علاش كنسدو le flacon ديما من بعد ما ناخدو.", "actions": [{"type": "etape", "k": "Pesée"}, {"type": "objet", "nom": "lid"}]}, {"q": "J'ai mis trop de pastilles : je peux les remettre dans le flacon ?", "mots": ["trop", "surplus", "remettre", "excès", "بزاف", "نرجع", "زايد"], "reponse": "Non : on retire l'excès avec la spatule et on le jette aux déchets, pour ne pas contaminer le flacon.", "reponse_dit": "لا، عمرك ترجعهم ل le flacon، حيت تقدر توسخ le réactif. كتحيد الزايد ب la spatule و كتلوحو ف les déchets.", "actions": [{"type": "objet", "nom": "spatula"}, {"type": "objet", "nom": "bin"}]}, {"q": "Pourquoi utiliser de l'eau distillée et pas l'eau du robinet ?", "mots": ["eau distillée", "robinet", "pissette", "الما ديال الروبيني", "علاش distillée"], "reponse": "L'eau distillée ne contient pas d'ions : elle ne change ni la composition de la solution ni la conductivité mesurée.", "reponse_dit": "l'eau distillée ما فيهاش les ions، داكشي علاش ما كتبدلش la solution و ما كتبدلش la conductivité اللي كنقيسو. الما ديال الروبيني فيه les ions.", "actions": [{"type": "etape", "k": "Dissolution"}, {"type": "objet", "nom": "wash"}]}, {"q": "Pourquoi faut-il agiter avant de mesurer ?", "mots": ["agiter", "agitateur", "dissolution", "نحرك", "كيدوب", "علاش نحرك"], "reponse": "L'agitation accélère la dissolution des pastilles. Tant qu'elles ne sont pas toutes dissoutes, la conductivité lue est trop faible.", "reponse_dit": "l'agitateur كيزرب la dissolution ديال les pastilles. ما دام باقي شي pastille ما داباتش، la conductivité اللي كتقرا صغيرة بزاف.", "actions": [{"type": "etape", "k": "Dissolution"}, {"type": "objet", "nom": "agit"}]}, {"q": "À quoi sert le conductimètre ici ?", "mots": ["conductimètre", "conductivité", "sonde", "شنو كيقيس", "الجهاز"], "reponse": "Il mesure la conductivité σ, due aux ions Na⁺ et HO⁻. Pour 0,10 mol/L à 25 °C on attend σ ≈ 24,9 mS/cm : la valeur vérifie la concentration.", "reponse_dit": "le conductimètre كيقيس la conductivité، و هي جاية من les ions sodium و les ions hydroxyde. كنتسناو تقريبا la valeur vingt-quatre virgule neuf millisiemens par centimètre. يلا لقيناها، la concentration مزيانة.", "actions": [{"type": "etape", "k": "Conductimètre"}, {"type": "objet", "nom": "cm"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1139,11 +1136,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1242,6 +1244,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1249,11 +1254,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1266,7 +1279,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1275,9 +1288,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1301,11 +1314,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1317,13 +1331,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1473,7 +1501,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1529,7 +1557,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1544,7 +1572,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1556,8 +1585,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1568,9 +1607,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1604,12 +1644,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1660,7 +1710,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -1689,7 +1739,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -1731,22 +1781,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

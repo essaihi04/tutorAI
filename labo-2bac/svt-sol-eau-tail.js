@@ -396,7 +396,7 @@ function suggestAll() {
   // 5) égouttage : première goutte (t₁), dernière goutte (t₂), lecture de V_g
   for (const s of P) {
     const L_ = LET[s.i], V = { v: L_ + " : " + Math.round(s.D) + " mL · " + clk(s.tm.t) };
-    if (s.t1 == null) { __step({ on: "cyl" + s.i, k: "Première goutte " + L_, t: "Observe le dessous du pot " + L_ + " : où va la première goutte ? t₁ s'inscrit seul dans le tableau.", why: s.mc > s.ms ? "t1" : "gravity", cam: "cyl" + s.i, ...V }); }
+    if (s.t1 == null) { __step({ on: "cyl" + s.i, k: "Première goutte " + L_, t: "Observe le dessous du pot " + L_ + " : où va la première goutte ?", why: s.mc > s.ms ? "t1" : "gravity", cam: "cyl" + s.i, ...V }); }
     if (s.t2 == null) { __step({ on: "tim" + s.i, k: "Dernière goutte " + L_, t: "L'eau de gravité s'écoule. Quand les gouttes du pot " + L_ + " cessent, arrête le minuteur " + L_ + " (t₂).", why: "gravity", cam: "cyl" + s.i, ...V }); }
     if (!lastRead(s)) { __step({ on: "cyl" + s.i, k: "Éprouvette " + L_, t: "Lis le volume d'eau de gravité V_g dans l'éprouvette " + L_ + " (clique dessus).", why: "read", cam: "cyl" + s.i, ...V }); }
   }
@@ -566,7 +566,7 @@ function doPourWater(i) {
 function doTimer(i, act) {
   const s = ST.st[i], t = s.tm; look("tim" + i);
   if (act === "start") { t.run = true; log("info", "Minuteur " + LET[i] + " démarré.", "timer"); }
-  else if (act === "stop") { t.run = false; if (s.Vin > 0) { s.t2 = t.t; log("info", "Minuteur " + LET[i] + " arrêté : t₂ (dernière goutte) = " + fmt(t.t, 2) + " min, noté dans le tableau.", "t2"); toast("t₂ (" + LET[i] + ") = " + fmt(t.t, 2) + " min", "good"); showTable(); } else log("info", "Minuteur " + LET[i] + " arrêté à " + clk(t.t) + ".", "timer"); }
+  else if (act === "stop") { t.run = false; if (s.Vin > 0) { s.t2 = t.t; log("info", "Minuteur " + LET[i] + " arrêté : t₂ (dernière goutte) = " + fmt(t.t, 2) + " min : l'égouttage est fini.", "t2"); toast("t₂ (" + LET[i] + ") = " + fmt(t.t, 2) + " min", "good"); showTable(); } else log("info", "Minuteur " + LET[i] + " arrêté à " + clk(t.t) + ".", "timer"); }
   else { t.t = 0; s.t2 = null; log("info", "Minuteur " + LET[i] + " remis à zéro.", "timer"); }
   renderTable();
 }
@@ -894,7 +894,7 @@ function tick(dt) {
     if (s.plant != null) { const tg = fc > wp ? clamp((s.S - wp) / (0.25 * (fc - wp)), 0, 1) : 1; s.turg += clamp(tg - s.turg, -dtm / 720, dtm / 720); setTurgor(X.plant[s.plant], s.turg); }
     const vs = soilVol(s); if (vs + s.W > POT_CAP) { const ex = vs + s.W - POT_CAP; s.W -= ex; s.spill += ex; once("over" + i, "bad", "Le pot " + LET[i] + " déborde : " + Math.round(s.spill) + " mL perdus.", "overflow"); }
     if (s.D > CYL_CAP) { s.spill += s.D - CYL_CAP; s.D = CYL_CAP; }
-    if (s.t1 == null && s.Vin > 0 && s.D >= 0.05) { const since = s.tPour == null ? 0 : ST.simT - s.tPour; s.t1 = s.tm.run || s.tm.t > 0 ? s.tm.t : since; s.t1since = since; s.dropChip = 4; log("info", "Première goutte du pot " + LET[i] + " dans l'éprouvette : t₁ = " + fmt(s.t1, 2) + " min, noté dans le tableau. C'est l'eau de gravité.", "gravity"); toast("Pot " + LET[i] + " : première goutte (t₁ = " + fmt(s.t1, 2) + " min)", "good"); showTable(); renderTable(); if (ST.guide && !ST.demo) look("cyl" + i); }
+    if (s.t1 == null && s.Vin > 0 && s.D >= 0.05) { const since = s.tPour == null ? 0 : ST.simT - s.tPour; s.t1 = s.tm.run || s.tm.t > 0 ? s.tm.t : since; s.t1since = since; s.dropChip = 4; log("info", "Première goutte du pot " + LET[i] + " dans l'éprouvette : t₁ = " + fmt(s.t1, 2) + " min. C'est l'eau de gravité.", "gravity"); toast("Pot " + LET[i] + " : première goutte (t₁ = " + fmt(s.t1, 2) + " min)", "good"); showTable(); renderTable(); if (ST.guide && !ST.demo) look("cyl" + i); }
     if (s.dropChip > 0) s.dropChip -= dt;
     // aspect : sol (couleur selon argile et humidité), eau en surface, gouttes ou filet, eau recueillie
     const m = s.ms + s.mc, soil = X.soil[i], pond = X.pond[i], hs = potH(vs);
@@ -988,9 +988,9 @@ function renderTable() {
     return `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-i="${s.i}" data-f="${f}" placeholder="${FN[f][1]}" aria-label="${FN[f][0]} ${LET[s.i]}"><button type="button" data-i="${s.i}" data-f="${f}" title="Valider">✓</button></td>`;
   };
   const v = (x, u) => (x == null ? '<td class="na">—</td>' : `<td class="au">${x}${u ? " " + u : ""}</td>`);
-  const rows = ST.st.map((s) => { const d = rowData(s), su = d.suivi.slice(-4).map((w) => "J" + w.day + " : " + g1(w.m)).join("<br>");
-    return `<tr><td><b>${LET[s.i]}</b></td><td class="so">${compo(s)}${s.plant != null ? " · plant" : ""}</td>${v(d.m0 == null ? null : g1(d.m0), "g")}<td class="au">${d.Vin == null ? "—" : d.Vin + " mL"}<small>V_g : ${d.Vg == null ? "—" : d.Vg + " mL"}</small></td><td class="au">${d.t1 == null ? "—" : fmt(d.t1, 2)}<small>t₂ : ${d.t2 == null ? "—" : fmt(d.t2, 2)}</small></td>${v(d.m1 == null ? null : g1(d.m1), "g")}<td class="au su">${su || "—"}</td>${d.m2 == null ? v(null) : `<td class="au">${g1(d.m2)} g<small>jour ${d.w2.day}</small></td>`}${cell(s, d, "ret")}${cell(s, d, "hyg")}${cell(s, d, "cap")}</tr>`; }).join("");
-  box.innerHTML = `<table class="mt st"><tr><th></th><th>Sol</th><th>m₀ sec<br>(g)</th><th>V versé<br>V_g gravité</th><th>t₁ 1ʳᵉ goutte<br>t₂ (min)</th><th>m₁ égoutté<br>(g)</th><th>Suivi<br>(g)</th><th>m₂ fanée<br>(g)</th><th class="c">eau retenue<br>m₁ − m₀</th><th class="c">hygroscopique<br>m₂ − m₀</th><th class="c">capillaire<br>m₁ − m₂</th></tr>${rows}</table>`;
+  const rows = ST.st.map((s) => { const d = rowData(s);
+    return `<tr><td><b>${LET[s.i]}</b></td><td class="so">${compo(s)}${s.plant != null ? " · plant" : ""}</td>${v(d.m0 == null ? null : g1(d.m0), "g")}<td class="au">${d.Vin == null ? "—" : d.Vin + " mL"}<small>V_g : ${d.Vg == null ? "—" : d.Vg + " mL"}</small></td>${v(d.m1 == null ? null : g1(d.m1), "g")}${d.m2 == null ? v(null) : `<td class="au">${g1(d.m2)} g<small>jour ${d.w2.day}</small></td>`}${cell(s, d, "ret")}${cell(s, d, "hyg")}${cell(s, d, "cap")}</tr>`; }).join("");
+  box.innerHTML = `<table class="mt st"><tr><th></th><th>Sol</th><th>m₀ sec<br>(g)</th><th>V versé<br>V_g gravité</th><th>m₁ égoutté<br>(g)</th><th>m₂ fanée<br>(g)</th><th class="c">eau retenue<br>m₁ − m₀</th><th class="c">hygroscopique<br>m₂ − m₀</th><th class="c">capillaire<br>m₁ − m₂</th></tr>${rows}</table>`;
   box.querySelectorAll("input").forEach((inp) => { inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(inp); }); });
   box.querySelectorAll("td.in button").forEach((b) => (b.onclick = () => submit(b.previousElementSibling)));
   if (keep) { const inp = box.querySelector(`input[data-i="${keep.i}"][data-f="${keep.f}"]`); if (inp) { inp.value = keep.v; inp.focus(); } }
@@ -1019,16 +1019,14 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
     if (s.spill > 1) pts.push(L_ + " : débordement, " + Math.round(s.spill) + " mL perdus.");
     if (w2 && w2.turg > 0.4) pts.push(L_ + " : m₂ pesé avant le flétrissement (la plante était encore turgescente) — il restait " + g1(Math.max(0, w2.S - wpOf(s))) + " g d'eau capillaire : l'eau hygroscopique est surestimée.");
     else if (w2 && w2.S < wpOf(s) - 2) pts.push(L_ + " : m₂ pesé longtemps après le flétrissement — la surface a continué à sécher (" + g1(wpOf(s) - w2.S) + " g en moins).");
-    if (s.t1 != null && s.t1since != null && Math.abs(s.t1 - s.t1since) > 0.25) pts.push(L_ + " : le minuteur n'a pas été démarré à l'arrosage : t₁ et t₂ sont décalés.");
     for (const k of ["ret", "hyg", "cap"]) if (d[k] != null && s.ans[k] == null) calc.push(L_ + " : " + FN[k][0] + " (" + FN[k][1] + ") à calculer dans le tableau.");
     const miss = s.miss.ret + s.miss.hyg + s.miss.cap; if (miss) calc.push(L_ + " : " + miss + " calcul(s) refusé(s) avant la bonne réponse.");
   });
   const A = ST.st[0], B = ST.st[1], dA = rowData(A), dB = rowData(B), ok = !pts.length, o = $("#overlay"); o.hidden = false;
-  const real = (s) => { const fc = fcOf(s), wp = wpOf(s); return `${g1(fc)} g retenus (capacité au champ) · ${g1(wp)} g hygroscopiques · ${g1(fc - wp)} g capillaires`; };
-  const rowsT = ST.st.filter((s) => s.w.length).map((s) => { const d = rowData(s), c = (k) => (s.ans[k] != null ? g1(s.ans[k]) + " g ✓" : d[k] != null ? "à calculer" : "—"); return `<tr><td><b>${LET[s.i]}</b></td><td>${compo(s)}</td><td>${d.Vg == null ? "—" : d.Vg + " mL"}</td><td>${c("ret")}</td><td>${c("hyg")}</td><td>${c("cap")}</td><td>${real(s)}</td></tr>`; }).join("");
+  const rowsT = ST.st.filter((s) => s.w.length).map((s) => { const d = rowData(s), c = (k) => (s.ans[k] != null ? g1(s.ans[k]) + " g ✓" : d[k] != null ? "à calculer" : "—"); return `<tr><td><b>${LET[s.i]}</b></td><td>${compo(s)}</td><td>${d.Vg == null ? "—" : d.Vg + " mL"}</td><td>${c("ret")}</td><td>${c("hyg")}</td><td>${c("cap")}</td></tr>`; }).join("");
   const cmp = dA.hyg != null && dB.hyg != null && dA.cap != null && dB.cap != null ? `<p><b>Comparaison :</b> au moment où sa plante a fané, le pot de sable ne contenait plus que ${g1(dA.hyg)} g d'eau, le pot d'argile encore <b>${g1(dB.hyg)} g</b>. L'argile a retenu ${g1(dB.ret || 0)} g d'eau contre ${g1(dA.ret || 0)} g pour le sable, mais seulement ${g1(dB.cap)} g étaient utilisables par la plante (${g1(dA.cap)} g pour le sable).</p>` : "";
   o.innerHTML = `<div class="card" style="max-width:920px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · les trois formes d'eau du sol</p><h1>${ok ? "Mesures comparables et justes" : "Mesures à revoir"}</h1>
-  <table class="mt"><tr><th></th><th>Sol</th><th>Gravité V_g</th><th>Retenue m₁ − m₀</th><th>Hygroscopique m₂ − m₀</th><th>Capillaire m₁ − m₂</th><th>Valeurs réelles du modèle</th></tr>${rowsT}</table>
+  <table class="mt"><tr><th></th><th>Sol</th><th>Gravité V_g</th><th>Retenue m₁ − m₀</th><th>Hygroscopique m₂ − m₀</th><th>Capillaire m₁ − m₂</th></tr>${rowsT}</table>
   <div class="wbars">${bars(A, dA)}${bars(B, dB)}<div class="wleg"><span><i class="h"></i>hygroscopique (inutilisable)</span><span><i class="c"></i>capillaire (utilisable)</span><span><i class="g"></i>gravité (s'écoule)</span></div></div>
   ${cmp}
   ${calc.length ? "<p><b>Calculs :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Calculs :</b> tous justes. Bravo !</p>"}
@@ -1057,25 +1055,14 @@ async function daysUntilWilt(i) {
   if (!ST.demo) return; await tareEmpty(); doWeigh(i, "m2");
 }
 const DEMO = [
-  { k: "Pot A", t: "On pose le pot A vide sur la balance et on tare : l'afficheur revient à 0,0 g.", why: "tare", cam: "bal", run: async () => { potToBal(0); await demoWait(0.3); doTare(); }, wait: 1 },
-  { k: "Sable", t: "On verse 300 g de sable séché à l'étuve (bocal maintenu jusqu'à ≈ 292 g, puis cuillère et pincée), et le pot revient sur son entonnoir.", why: "dry", cam: "bal", run: () => fillPot(0, "sable"), wait: 1 },
-  { k: "Argile", t: "Même chose pour le pot B avec 300 g d'argile séchée à l'étuve : même masse de sol sec.", why: "weigh", cam: "bal", run: () => fillPot(1, "argile"), wait: 1 },
-  { k: "Plants", t: "On repique un plant de haricot dans chaque pot, avant la première pesée.", why: "plant", cam: "tray", run: async () => { doPlant(0, 0); await demoWait(0.3); doPlant(1, 1); }, wait: 1 },
-  { k: "m₀", t: "Balance tarée à vide, on pèse chaque pot entier : pot + plant + sol sec = m₀ (noté dans le tableau). Le zoom montre des grains et de l'air : aucune eau.", why: "m0", cam: "bal", run: async () => { await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); }, wait: 1.5 },
-  { k: "Eau", t: "On mesure 200 mL d'eau à l'éprouvette (lecture au bas du ménisque).", why: "water", cam: "e0", run: () => fillTo(V_EAU), wait: 0.8 },
-  { k: "Arrosage A", t: "On arrose le sable : le minuteur A démarre. Dans le zoom, l'eau entre par le haut et chasse l'air.", why: "timer", cam: "st0", run: () => doPourWater(0), wait: 0.5 },
-  { k: "Première goutte A", t: "Où va la première goutte ? Elle traverse le sable presque aussitôt et tombe dans l'éprouvette : c'est de l'eau de gravité (P > F). t₁ s'inscrit seul.", why: "gravity", cam: "cyl0", run: () => waitFirstDrop(0), wait: 0.5 },
-  { k: "Eau", t: "On mesure à nouveau 200 mL d'eau pour l'argile.", why: "water", cam: "e0", run: () => fillTo(V_EAU), wait: 0.8 },
-  { k: "Arrosage B", t: "On arrose l'argile : l'eau stagne en surface et s'infiltre lentement.", why: "t1", cam: "st1", run: () => doPourWater(1), wait: 0.5 },
-  { k: "Égouttage A", t: "Dans le sable, l'eau de gravité s'écoule vite. Temps accéléré ×120.", why: "gravity", cam: "cyl0", run: () => waitDrain(0), wait: 0.5 },
-  { k: "Dernière goutte A", t: "Plus aucune goutte : on arrête le minuteur A (t₂) et on lit V_g. Le sable est à sa capacité au champ.", why: "t2", cam: "cyl0", run: async () => { doTimer(0, "stop"); await demoWait(0.8); doRead(0); }, wait: 1.5 },
-  { k: "Première goutte B", t: "Dans l'argile, il faut d'abord remplir d'innombrables pores minuscules : la première goutte arrive après plusieurs minutes.", why: "t1", cam: "cyl1", run: async () => { const a0 = ST.acc; ST.acc = 120; await waitFirstDrop(1); ST.acc = a0; }, wait: 0.5 },
-  { k: "Égouttage B", t: "L'argile laisse passer l'eau goutte à goutte, longtemps.", why: "gravity", cam: "cyl1", run: () => waitDrain(1), wait: 0.5 },
-  { k: "Dernière goutte B", t: "On arrête le minuteur B et on lit V_g : bien moins d'eau de gravité que pour le sable.", why: "read", cam: "cyl1", run: async () => { doTimer(1, "stop"); await demoWait(0.8); doRead(1); }, wait: 1.5 },
-  { k: "m₁", t: "On pèse chaque pot égoutté : m₁. Le zoom montre l'eau capillaire dans les pores fins et la pellicule hygroscopique.", why: "capacity", cam: "bal", run: async () => { await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); }, wait: 1.5 },
-  { k: "Eau retenue", t: "L'élève calcule l'eau retenue m₁ − m₀ pour chaque pot.", why: "m1", cam: "stations", run: async () => { await demoCalc(0, ["ret"]); await demoCalc(1, ["ret"]); }, wait: 1 },
-  { k: "Les jours passent", t: "Chaque jour, on pèse les pots et on regarde les feuilles. Le plant du sable fane le premier : il ne reste que l'eau hygroscopique. On pèse m₂.", why: "wilt", cam: "plants", run: () => daysUntilWilt(0), wait: 1.5 },
-  { k: "Argile", t: "Le plant de l'argile tient plus longtemps, puis fane à son tour… alors que le pot contient encore beaucoup d'eau. On pèse m₂.", why: "wilt", cam: "plants", run: () => daysUntilWilt(1), wait: 1.5 },
+  { k: "Sols", t: "On met 300 g de sable séché à l'étuve dans le pot A, et 300 g d'argile séchée dans le pot B.", why: "dry", cam: "bal", run: async () => { await fillPot(0, "sable"); await fillPot(1, "argile"); }, wait: 1 },
+  { k: "Plants, m₀", t: "On repique un plant de haricot dans chaque pot, puis on pèse chaque pot entier : m₀ (sol sec, sans eau).", why: "m0", cam: "tray", run: async () => { doPlant(0, 0); await demoWait(0.3); doPlant(1, 1); await demoWait(0.6); look("bal"); await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); }, wait: 1.5 },
+  { k: "Arrosage A", t: "On arrose le sable avec 200 mL d'eau : la première goutte traverse presque aussitôt et tombe dans l'éprouvette.", why: "gravity", cam: "e0", run: async () => { await fillTo(V_EAU); look("st0"); await demoWait(0.6); doPourWater(0); await demoWait(0.4); look("cyl0"); await waitFirstDrop(0); }, wait: 0.5 },
+  { k: "Eau de gravité A", t: "L'eau de gravité s'écoule vite (temps accéléré). Plus de gouttes : on lit son volume V_g.", why: "gravity", cam: "cyl0", run: async () => { await waitDrain(0); doTimer(0, "stop"); await demoWait(0.8); doRead(0); }, wait: 1.5 },
+  { k: "Arrosage B", t: "On arrose l'argile avec 200 mL d'eau : l'eau s'infiltre lentement, la première goutte arrive après plusieurs minutes.", why: "t1", cam: "e0", run: async () => { await fillTo(V_EAU); look("st1"); await demoWait(0.6); doPourWater(1); await demoWait(0.4); look("cyl1"); const a0 = ST.acc; ST.acc = 120; await waitFirstDrop(1); ST.acc = a0; }, wait: 0.5 },
+  { k: "Eau de gravité B", t: "L'argile laisse passer l'eau goutte à goutte. On lit V_g : bien moins d'eau de gravité que pour le sable.", why: "read", cam: "cyl1", run: async () => { await waitDrain(1); doTimer(1, "stop"); await demoWait(0.8); doRead(1); }, wait: 1.5 },
+  { k: "m₁, eau retenue", t: "On pèse chaque pot égoutté : m₁. Eau retenue = m₁ − m₀.", why: "m1", cam: "bal", run: async () => { await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); await demoWait(0.8); await demoCalc(0, ["ret"]); await demoCalc(1, ["ret"]); }, wait: 1 },
+  { k: "Flétrissement, m₂", t: "Les jours passent : quand la plante fane, on pèse m₂. Le plant du sable fane le premier ; celui de l'argile fane alors que le pot contient encore beaucoup d'eau.", why: "wilt", cam: "plants", run: async () => { await daysUntilWilt(0); await demoWait(0.8); await daysUntilWilt(1); }, wait: 1.5 },
   { k: "Calculs", t: "Eau hygroscopique = m₂ − m₀ ; eau capillaire (utilisable) = m₁ − m₂.", why: "m2", cam: "stations", run: async () => { await demoCalc(0, ["hyg", "cap"]); await demoCalc(1, ["hyg", "cap"]); }, wait: 1 },
   { k: "Bilan", t: "L'argile retient plus d'eau, mais une grande partie est inutilisable pour la plante.", why: "compare", cam: "stations", run: evaluate, wait: 0.5 },
 ];

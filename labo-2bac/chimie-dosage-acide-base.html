@@ -545,18 +545,18 @@ function indColor(pH) {
   return I.c1.map((v, i) => v + (I.c2[i] - v) * k);
 }
 const WHY = {
-  pip: `<p>La pipette jaugée de 10,0 mL prélève un volume précis d'acide (classe A : ±0,02 mL). On la rince d'abord avec la solution à prélever, puis on remplit jusqu'au trait de jauge avec la propipette : jamais à la bouche.</p>`,
+  pip: `<p>La pipette jaugée prélève un volume précis : <b>V_A = 10,0 mL</b> d'acide (rincée avec l'acide, remplie au trait de jauge avec la propipette).</p>`,
   pipWater: `<p>La pipette était mouillée d'eau : les gouttes restantes diluent l'acide prélevé (ici ≈ 3 % en moins). Il faut rincer la pipette <b>avec l'acide</b> avant de prélever.</p>`,
   water: `<p>On ajoute de l'eau distillée pour immerger la sonde et le barreau. Cela ne change pas la quantité de matière d'acide, donc pas V_E : à l'équivalence C_A·V_A = C_B·V_E, quel que soit le volume d'eau ajouté.</p>`,
-  ind: `<p>On choisit un indicateur dont la <b>zone de virage contient le pH à l'équivalence</b>. Pour un acide faible dosé par une base forte, pH_E > 7 (ici ≈ 8,7) : la phénolphtaléine (8,2 – 10) convient. Deux à trois gouttes suffisent : l'indicateur est lui-même un acide faible, en excès il fausserait le dosage.</p>`,
-  indWrong: `<p>Hélianthine (3,1 – 4,4) : elle vire bien avant l'équivalence (pH ≈ 8,7). Le volume relevé au virage est très inférieur à V_E.</p>`,
-  indBbt: `<p>BBT (6,0 – 7,6) : sa zone de virage est juste en dessous de pH_E ≈ 8,7, dans le saut de pH. Le virage (jaune → vert → bleu) est proche de V_E, mais moins net que la phénolphtaléine.</p>`,
+  ind: `<p>On choisit un indicateur dont la <b>zone de virage contient le pH à l'équivalence</b>. Acide faible dosé par une base forte : pH_E > 7 (ici ≈ 8,6), donc la <b>phénolphtaléine</b> (8,2 – 10). L'eau ajoutée ne change pas la quantité d'acide, donc pas V_E.</p>`,
+  indWrong: `<p>Hélianthine (3,1 – 4,4) : elle vire bien avant l'équivalence (pH ≈ 8,6). Le volume relevé au virage est très inférieur à V_E.</p>`,
+  indBbt: `<p>BBT (6,0 – 7,6) : sa zone de virage est juste en dessous de pH_E ≈ 8,6, dans le saut de pH. Le virage (jaune → vert → bleu) est proche de V_E, mais moins net que la phénolphtaléine.</p>`,
   indNone: `<p>Sans indicateur coloré, la solution reste incolore : aucun virage ne peut être repéré. Il faut soit ajouter un indicateur, soit suivre le pH avec la sonde.</p>`,
   indMany: `<p>Trop d'indicateur : la coloration devient intense et l'indicateur, acide faible, consomme un peu de soude. On se limite à 2 ou 3 gouttes.</p>`,
-  fill: `<p>La burette se rince avec la solution titrante, puis se remplit au-dessus du zéro ; on ajuste ensuite le bas du ménisque sur la graduation 0.</p>`,
+  fill: `<p>La burette contient la solution titrante, la soude de concentration connue <b>C_B = 0,100 mol/L</b>. On chasse la bulle d'air de la pointe et on ajuste le zéro.</p>`,
   bubble: `<p>Une <b>bulle d'air</b> est restée sous le robinet. Les premières gouttes « versées » sont de l'air : le niveau baisse sans que de la soude arrive dans le bécher. Le volume lu est surestimé (ici de 0,3 mL). On purge la pointe avant d'ajuster le zéro.</p>`,
   purge: `<p>Purger : ouvrir brièvement le robinet pour chasser l'air de la pointe, puis réajuster le zéro.</p>`,
-  pour: `<p>Au début, on peut verser vite. Près de l'équivalence, on passe <b>goutte à goutte</b> (1 goutte ≈ 0,05 mL) : c'est la précision de V_E.</p>`,
+  pour: `<p>Au début, on verse vite. Près de l'équivalence, on passe <b>goutte à goutte</b> : une couleur qui disparaît sous agitation est fugace, l'équivalence n'est pas encore atteinte.</p>`,
   fugace: `<p>Coloration <b>fugace</b> : la goutte de soude crée localement un excès de base, l'indicateur se colore puis l'agitation redistribue et la couleur disparaît. On n'a pas encore atteint l'équivalence. Le virage à retenir est celui qui <b>persiste</b> plus de 30 s sous agitation.</p>`,
   noStir: `<p>Sans agitation, la soude versée reste en surface : la coloration locale ne disparaît pas et fait croire à un virage avant l'équivalence. Toujours agiter pendant un dosage.</p>`,
   virage: `<p>Le virage persistant marque l'équivalence : les réactifs ont été mélangés dans les proportions stœchiométriques.</p><p class="eq">C_A·V_A = C_B·V_E  ⟹  C_A = C_B·V_E / V_A</p>`,
@@ -564,7 +564,7 @@ const WHY = {
   early: `<p>Volume noté avant le virage persistant : V_E sous-estimé.</p>`,
   read: `<p>On lit le bas du ménisque, l'œil au niveau du liquide (sinon erreur de parallaxe). La burette de 25 mL est graduée au 1/10 de mL : on lit à ±0,05 mL.</p>`,
   probe: `<p>La sonde de pH mesure la différence de potentiel entre l'électrode de verre et la référence. Elle doit être étalonnée (tampons pH 7 et pH 4), rincée, et plongée sans toucher le barreau.</p>`,
-  curve: `<p>Courbe pH = f(V_B) : saut de pH à l'équivalence. On trouve V_E par la <b>méthode des tangentes</b> (ou le maximum de la dérivée dpH/dV). À la demi-équivalence, pH = pKa.</p>`,
+  curve: `<p>Courbe pH = f(V_B) : saut de pH à l'équivalence. Le point d'équivalence E(V_E ; pH_E) se trouve par la <b>méthode des tangentes parallèles</b> ou au maximum de la dérivée dpH/dV_B. À la demi-équivalence (V_E/2), pH = pKa.</p>`,
   noAcid: `<p>Pas d'acide dans le bécher : la soude versée rend la solution basique immédiatement, la phénolphtaléine devient rose dès la première goutte.</p>`,
   bin: `<p>Le mélange va aux déchets aqueux. On rince le bécher et la sonde à l'eau distillée avant un nouvel essai.</p>`,
   stir: `<p>L'agitation homogénéise le mélange à chaque ajout : indispensable pour voir un virage net et pour une lecture de pH stable.</p>`,
@@ -705,7 +705,7 @@ function suggestAll() {
   if (ST.bubble) { __step({ on: "tap", k: "Robinet", t: "Une bulle d'air est dans la pointe : clique sur le robinet, puis « Purger la pointe ».", why: "bubble", cam: "tap" }); }
   if (ST.VA === 0) { if (ST.pipState !== "acid" && !ST.pipFull) { __step({ on: "pip", k: "Pipette", t: "Rince la pipette avec l'acide, puis prélève 10,0 mL.", why: "pip", cam: "fl" }); } if (!ST.pipFull) { __step({ on: "pip", k: "Pipette", t: "Prélève 10,0 mL d'acide avec la propipette.", why: "pip", cam: "fl" }); } { __step({ on: "beaker", k: "Bécher", t: "Verse les 10,0 mL d'acide dans le bécher (clique sur la pipette).", why: "pip", cam: "bk" }); } }
   if (ST.Vw < 15) { __step({ on: "wash", k: "Pissette", t: "Ajoute environ 20 mL d'eau distillée (pour immerger la sonde et le barreau).", why: "water", cam: "bk", v: "V(eau) = " + Math.round(ST.Vw) + " mL" }); }
-  if (!ST.ind) { __step({ on: "phph", k: "Indicateur", t: "Choisis l'indicateur dont la zone de virage contient pH_E (≈ 8,7) et ajoute 2 à 3 gouttes.", why: "ind", cam: "ind" }); }
+  if (!ST.ind) { __step({ on: "phph", k: "Indicateur", t: "Choisis l'indicateur dont la zone de virage contient pH_E (≈ 8,6) et ajoute 2 à 3 gouttes.", why: "ind", cam: "ind" }); }
   if (!ST.stir) { __step({ on: "agit", k: "Agitateur", t: "Allume l'agitation.", why: "stir", cam: "bk" }); }
   if (ST.VEnoted == null) {
     if (ST.VB < VE - 1.5) { __step({ on: "tap", k: "Robinet", t: "Verse la soude en maintenant le robinet ouvert, surveille la couleur. Ralentis dès qu'une teinte apparaît puis disparaît.", why: "pour", cam: "bk", v: "V_B = " + fmt(ST.Vread, 1) + " mL" }); }
@@ -842,7 +842,7 @@ function doInd(k) {
     { to: [0.0, 0.185, -0.128], dur: 1.1, up: 0, at: () => { if (ST.ind && ST.ind !== k) { log("warn", "Deuxième indicateur ajouté : mélange de couleurs, lecture impossible.", "ind"); } ST.ind = k; ST.indDrops += 2; ST.pH = pHof(ST.VB); } },
     { to: up(0.09), dur: 0.8, up: 0.05 },
     { to: up(0.02), dur: 0.4, up: 0 },
-    { to: home, rot: () => [0, dp.rotation.y + 4 * Math.PI, 0], dur: 0.7, up: 0, at: () => { d.attach(dp); dp.position.set(0, 0, 0); dp.rotation.set(0, 0, 0); const I = IND[k]; if (k === "hel") log("warn", "2 gouttes d'hélianthine (3,1 – 4,4) : zone de virage loin de pH_E.", "indWrong"); else if (k === "bbt") log("info", "2 gouttes de BBT (6,0 – 7,6).", "indBbt"); else log("good", "2 gouttes de phénolphtaléine (8,2 – 10) : zone contenant pH_E ≈ 8,7.", "ind"); if (ST.indDrops > 4) once("indMany", "warn", "Beaucoup d'indicateur ajouté.", "indMany"); } },
+    { to: home, rot: () => [0, dp.rotation.y + 4 * Math.PI, 0], dur: 0.7, up: 0, at: () => { d.attach(dp); dp.position.set(0, 0, 0); dp.rotation.set(0, 0, 0); const I = IND[k]; if (k === "hel") log("warn", "2 gouttes d'hélianthine (3,1 – 4,4) : zone de virage loin de pH_E.", "indWrong"); else if (k === "bbt") log("info", "2 gouttes de BBT (6,0 – 7,6).", "indBbt"); else log("good", "2 gouttes de phénolphtaléine (8,2 – 10) : zone contenant pH_E ≈ 8,6.", "ind"); if (ST.indDrops > 4) once("indMany", "warn", "Beaucoup d'indicateur ajouté.", "indMany"); } },
   ]);
 }
 function doStir() { look("bk"); ST.stir = !ST.stir; X.agLed.material.emissiveIntensity = ST.stir ? 2 : 0.05; log("info", ST.stir ? "Agitation allumée." : "Agitation éteinte.", "stir"); if (ST.stir) ST.swirlStuck = false; }
@@ -1073,7 +1073,7 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
   const CAn = vn != null ? (CB * vn) / VPIP : null, err = vn != null ? Math.abs(vn - VE) : null, ok = err != null && err <= 0.2;
   if (ST.flags.bubbleOut) pts.push("Bulle d'air non purgée : 0,3 mL lus sans soude versée, V_E lu trop grand.");
   if (ST.flags.pipWater) pts.push("Pipette non rincée à l'acide : acide dilué (≈ 3 %), V_E réel plus petit.");
-  if (ST.ind === "hel") pts.push("Hélianthine : zone de virage 3,1 – 4,4, très en dessous de pH_E ≈ 8,7 → virage bien avant l'équivalence.");
+  if (ST.ind === "hel") pts.push("Hélianthine : zone de virage 3,1 – 4,4, très en dessous de pH_E ≈ 8,6 → virage bien avant l'équivalence.");
   if (ST.ind === "bbt") pts.push("BBT : zone 6,0 – 7,6, dans le saut mais sous pH_E ; virage un peu avant l'équivalence.");
   if (ST.VEstate === "early") pts.push("V_E noté avant la couleur persistante" + (ST.swirlStuck ? " (sans agitation, la couleur locale trompe)" : " (coloration fugace)") + ".");
   if (ST.VEstate === "over") pts.push("Virage dépassé : trop de soude versée après l'équivalence.");
@@ -1081,29 +1081,23 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
   if (!ST.stir) pts.push("Dosage sans agitation : mélange hétérogène.");
   const o = $("#overlay"); o.hidden = false;
   o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Équivalence bien repérée" : vn == null ? "Dosage pH-métrique" : "Équivalence mal repérée"}</h1>
-  <div class="res">${vn != null ? `<span>V_E noté au virage</span><b>${fmt(vn, 1)} mL</b><span>C_A déduite = C_B·V_E / V_A</span><b>${fmt(CAn, 3)} mol/L</b>` : ""}${vc != null ? `<span>V_E par la courbe pH (dérivée max)</span><b>${fmt(vc, 1)} mL</b>` : ""}<span>V_E réel (acide réellement présent)</span><b>${fmt(VE, 2)} mL</b><span>C_A réelle de l'acide</span><b>${fmt(ST.CA, 3)} mol/L</b>${err != null ? `<span>Écart sur V_E</span><b>${fmt(err, 2)} mL</b>` : ""}<span>pH à l'équivalence</span><b>${fmt(pHof(VE), 1)}</b></div>
-  <p>${ok ? "Le virage persistant correspond à l'équivalence à ±0,2 mL : la concentration de l'acide est déterminée à ±2 %." : "L'écart vient des points ci-dessous."}</p>
+  <div class="res">${vn != null ? `<span>V_E noté au virage</span><b>${fmt(vn, 1)} mL</b><span>C_A déduite = C_B·V_E / V_A</span><b>${fmt(CAn, 3)} mol/L</b>` : ""}${vc != null ? `<span>V_E par la courbe pH (dérivée max)</span><b>${fmt(vc, 1)} mL</b>` : ""}<span>V_E réel (acide réellement présent)</span><b>${fmt(VE, 2)} mL</b><span>C_A réelle de l'acide</span><b>${fmt(ST.CA, 3)} mol/L</b><span>pH à l'équivalence</span><b>${fmt(pHof(VE), 1)}</b></div>
+  <p>${ok ? "Le virage persistant correspond à l'équivalence : C_A = C_B·V_E / V_A." : "Le V_E noté s'écarte du V_E réel : voir les points ci-dessous."}</p>
   ${pts.length ? "<p><b>Ce qui a influencé le résultat :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button>${ST.pts.length ? '<button class="btn ghost" id="seeLog" type="button">Voir la courbe</button>' : ""}</div></div>`;
   $("#again").onclick = () => { o.hidden = true; doEmpty(); }; $("#look").onclick = () => { o.hidden = true; }; if ($("#seeLog")) $("#seeLog").onclick = () => { o.hidden = true; openCurve(); };
 }
 /* ------------------------------------------------------------ démonstration automatique : chaque étape cadrée, expliquée, avec pause */
 const DEMO = [
-  { k: "Burette", t: "On rince la burette avec la soude, puis on la remplit par l'entonnoir et on ajuste le zéro au bas du ménisque.", why: "fill", cam: "fill", run: doFill, wait: 4.6 },
-  { k: "Robinet", t: "On purge la pointe : on chasse la bulle d'air, sinon le volume lu serait faux.", why: "purge", cam: "tap", run: doPurge, wait: 2.5 },
-  { k: "Pipette", t: "On rince la pipette jaugée avec l'acide à doser, pour ne pas le diluer avec l'eau de rinçage.", why: "pip", cam: "fl", run: doRinsePip, wait: 2 },
-  { k: "Pipette", t: "On prélève 10,0 mL d'acide avec la propipette, jusqu'au trait de jauge.", why: "pip", cam: "fl", run: doPipette, wait: 2 },
-  { k: "Bécher", t: "On verse les 10,0 mL dans le bécher.", why: "pip", cam: "bk", run: doPourPip, wait: 2 },
-  { k: "Pissette", t: "On ajoute 20 mL d'eau distillée : le volume change, pas la quantité d'acide, donc pas V_E.", why: "water", cam: "bk", run: () => doWater(20), wait: 3 },
-  { k: "Indicateur", t: "pH à l'équivalence ≈ 8,6 : on choisit la phénolphtaléine (zone 8,2 – 10) et on met 2 gouttes.", why: "ind", cam: "ind", run: () => doInd("phph"), wait: 2.5 },
-  { k: "Agitateur", t: "On allume l'agitation : indispensable pour homogénéiser à chaque goutte.", why: "stir", cam: "bk", run: () => { if (!ST.stir) doStir(); }, wait: 1.5 },
-  { k: "Robinet", t: "Dosage rapide : on verse la soude assez vite tant que la solution reste incolore.", why: "pour", cam: "tap", run: async () => { startPour(); while (ST.VB < VEtrue() - 1.0) { await demoTick(); if (!ST.demo) return; if (!ST.pouring && !ST.demoPaused) startPour(); } stopPour(); }, wait: 1 },
-  { k: "Niveau", t: "On lit le niveau au bas du ménisque : on approche de l'équivalence, on passe au goutte à goutte.", why: "read", cam: "lvl", run: doRead, wait: 3 },
-  { k: "Goutte à goutte", t: "Chaque goutte colore localement en rose, puis la couleur disparaît sous agitation : coloration fugace, on continue.", why: "fugace", cam: "bk", run: async () => { while (ST.pH < 8.2) { doDrop(); for (let i = 0; i < 9; i++) { await demoTick(); if (!ST.demo) return; } } }, wait: 1 },
-  { k: "Virage", t: "La teinte rose pâle persiste plus de 30 s sous agitation : c'est le virage, donc l'équivalence. On note V_E.", why: "virage", cam: "bk", run: doVirage, wait: 3.5 },
-  { k: "Calcul", t: "À l'équivalence C_A·V_A = C_B·V_E, d'où C_A = C_B·V_E / V_A. Le bilan compare au V_E réel.", why: "virage", cam: "lvl", run: () => {}, wait: 3.5 },
-  { k: "Bilan", t: "Fin de la démonstration : à toi de refaire le dosage, avec ou sans erreurs.", why: null, cam: "wide", run: evaluate, wait: 0.5 },
+  { k: "Burette", t: "On remplit la burette de soude C_B = 0,100 mol/L, on chasse la bulle d'air de la pointe et on ajuste le zéro.", why: "fill", cam: "fill", run: async () => { doFill(); await demoWait(0.3); doPurge(); }, wait: 2 },
+  { k: "Prise d'essai", t: "On prélève V_A = 10,0 mL d'acide éthanoïque à la pipette jaugée et on les verse dans le bécher.", why: "pip", cam: "fl", run: async () => { doRinsePip(); await demoWait(0.2); doPipette(); await demoWait(0.2); doPourPip(); }, wait: 1.5 },
+  { k: "Indicateur", t: "Un peu d'eau (V_E ne change pas), 2 gouttes de phénolphtaléine : sa zone 8,2 – 10 contient pH_E ≈ 8,6. On agite.", why: "ind", cam: "bk", run: async () => { doWater(20); await demoWait(0.2); doInd("phph"); await demoWait(0.2); if (!ST.stir) doStir(); }, wait: 1.5 },
+  { k: "Versement", t: "On verse la soude vite, puis goutte à goutte : la couleur rose qui disparaît sous agitation est fugace.", why: "pour", cam: "tap", run: async () => { startPour(); while (ST.VB < VEtrue() - 1.0) { await demoTick(); if (!ST.demo) return; if (!ST.pouring && !ST.demoPaused) startPour(); } stopPour(); await demoWait(0.6); while (ST.pH < 8.2) { doDrop(); for (let i = 0; i < 9; i++) { await demoTick(); if (!ST.demo) return; } } }, wait: 1 },
+  { k: "Virage", t: "La teinte rose persiste sous agitation : c'est l'équivalence. On note V_E.", why: "virage", cam: "bk", run: doVirage, wait: 3 },
+  { k: "Calcul", t: "À l'équivalence C_A·V_A = C_B·V_E, d'où C_A = C_B·V_E / V_A.", why: "virage", cam: "lvl", run: () => {}, wait: 3 },
+  { k: "Bilan", t: "Fin de la démonstration : à toi de refaire le dosage.", why: null, cam: "wide", run: evaluate, wait: 0.5 },
 ];
+
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || ST.busy || ST.q.length)) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
 /* ------------------------------------------------------------ démonstration pilotable (demande de l'enseignant, nov. 2026)

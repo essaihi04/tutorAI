@@ -222,7 +222,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
   Object.assign(ST, { q: [], busy: false, ev: [], flags: {}, attempts: (ST.attempts || 0) + 1, demo: false, cur: null, guide: ST.guide == null ? true : ST.guide, clk: 0,
     gen: { on: false, E: 6 }, Rv: 0, capIn: null, bobIn: null, capU: {}, K: 0, probe: null, vi: 0, ti: 0, touchV: false, touchT: false, ent: { on: false, k: 0 },
     tc: 0, segs: [], acq: null, acqN: 0, curs: null, read: null, chargeN: 0, dechN: 0, obs: [], hist: { noCharge: 0, Kmid: 0, Rbig: 0, noBob: 0, single: 0 },
-    ans: { n: null, T: null, T0: null, ec: null, d: null, reg: {}, inR: null, inLC: null }, miss: { n: 0, T: 0, T0: 0, ec: 0, d: 0, reg: 0, inR: 0, inLC: 0 }, unitErr: 0, halfErr: 0, tblShown: false, camNext: null,
+    ans: { n: null, T: null, T0: null, d: null, reg: {}, inR: null, inLC: null }, miss: { n: 0, T: 0, T0: 0, d: 0, reg: 0, inR: 0, inLC: 0 }, unitErr: 0, halfErr: 0, tblShown: false, camNext: null,
     dR: 1 + (Math.random() - 0.5) * 0.02, dC: {}, dL: {}, rB: {} });
   CAPS.forEach((C) => { ST.dC[C.n] = 1 + (Math.random() - 0.5) * 0.1; ST.capU[C.n] = 0; });
   BOBS.forEach((B) => { ST.dL[B.n] = 1 + (Math.random() - 0.5) * 0.1; ST.rB[B.n] = Math.round(B.r0 * (0.85 + Math.random() * 0.3) * 10) / 10; });
@@ -242,8 +242,8 @@ const WHY = {
   bob: `<p>La <b>bobine</b> est caractérisée par son inductance L (écrite sur la plaque, en millihenry : 1 mH = 10⁻³ H) et sa résistance interne r. Dans la bobine l'intensité i est continue : juste après le basculement en position 2, i = 0.</p><p class="eq">u_b = L·di/dt + r·i</p>`,
   cap: `<p>Le <b>condensateur</b> est non polarisé (film polyester) : pendant les oscillations u_C devient négative, un condensateur électrochimique serait abîmé. Sa capacité est écrite sur le boîtier (1 µF = 10⁻⁶ F) ; la valeur réelle peut s'écarter de quelques pour cent.</p>`,
   probe: `<p>La <b>voie Y1</b> se branche aux bornes du condensateur : pince rouge (signal) en A, pince noire (masse de l'oscilloscope) en B, le <b>point commun</b> relié à la borne − du générateur. L'écran montre u_C(t).</p>`,
-  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : la masse est au milieu de l'écran, car u_C prend des valeurs positives et négatives entre + E et − E ; il reste 4 divisions de chaque côté. On choisit la plus petite sensibilité pour laquelle E tient dans ces 4 divisions. Trop petite : les sommets sont coupés (trace écrêtée), on les repère mal. Trop grande : la courbe est minuscule.</p>`,
-  tdiv: `<p><b>Base de temps</b> (ms/div) : on estime T₀ = 2π√(LC) ; l'écran (9 divisions après le déclenchement) doit montrer <b>plusieurs pseudo-périodes</b> (au moins 3 ou 4), chacune occupant plus d'une division. Trop rapide : moins de deux oscillations, impossible de mesurer sur plusieurs. Trop lente : les oscillations sont tassées, chaque pseudo-période fait moins d'une division.</p>`,
+  vdiv: `<p><b>Sensibilité verticale</b> (V/div) : u_C va de + E à − E (masse au milieu de l'écran) ; la courbe doit tenir entière dans l'écran (E = 6 V → 2 V/div).</p>`,
+  tdiv: `<p><b>Base de temps</b> (ms/div) : l'écran doit montrer <b>plusieurs pseudo-périodes</b> (T₀ = 2π√(LC) ≈ 3 ms → 2 ms/div).</p>`,
   charge: `<p>K en position 1 : le condensateur se <b>charge</b> sous la tension E (à travers R₀, la charge est très rapide). On attend que u_C = E avant de basculer : c'est la condition initiale u_C(0) = E.</p>`,
   decharge: `<p>K en position 2 : le condensateur chargé se décharge dans la bobine et R. L'oscilloscope déclenche au basculement et mémorise la courbe (balayage ralenti ici). À t = 0, i = 0 (continuité dans la bobine) : u_C part de E avec une tangente horizontale, puis <b>oscille</b> en changeant de signe, avec une amplitude qui diminue.</p>`,
   noCharge: `<p><b>Condensateur non chargé</b> : en position 2, il n'a aucune énergie à échanger avec la bobine, la trace reste sur la masse, il n'y a pas d'oscillation. Il faut d'abord K en position 1 (générateur allumé) et attendre u_C = E.</p>`,
@@ -251,12 +251,11 @@ const WHY = {
   noBob: `<p>Pas de bobine dans son support : en position 2, le circuit de décharge est ouvert, le condensateur garde sa charge. Il faut placer la bobine (L, r).</p>`,
   curs: `<p>On mesure T entre deux sommets de même sens : le curseur A est sur le premier maximum (t = 0, au déclenchement), le curseur B sur un maximum situé <b>n pseudo-périodes</b> plus loin. Alors T = Δt ÷ n. Mesurer sur plusieurs pseudo-périodes divise l'erreur de lecture par n.</p><p class="eq">T = Δt ÷ n</p>`,
   half: `<p>Entre un maximum et le minimum qui suit, il n'y a qu'une <b>demi-pseudo-période</b> (T/2). Une pseudo-période sépare deux maximums consécutifs (ou deux minimums consécutifs) : deux extrémums successifs font T/2.</p>`,
-  single: `<p>Mesure sur <b>une seule pseudo-période</b> (ou moins) : l'erreur commise en repérant un sommet arrondi (environ 0,1 division) pèse sur une seule période. Sur n pseudo-périodes, la même erreur est divisée par n : on mesure Δt sur plusieurs pseudo-périodes.</p>`,
+  single: `<p>Mesure sur <b>une seule pseudo-période</b> (ou moins) : la lecture est moins précise. On mesure Δt sur plusieurs pseudo-périodes, puis T = Δt ÷ n.</p>`,
   Tcalc: `<p>La pseudo-période est T = Δt ÷ n, avec Δt lu entre les curseurs et n le nombre de pseudo-périodes comptées entre eux.</p>`,
   T0calc: `<p>On calcule la période propre avec les valeurs écrites, <b>L en henry et C en farad</b> (100 mH = 0,1 H ; 2,2 µF = 2,2 × 10⁻⁶ F) : T₀ est alors en seconde, que l'on convertit en milliseconde (× 1000).</p><p class="eq">T₀ = 2π√(LC)</p><p>Exemple : 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms (avec π² = 10 : 2,97 ms, accepté aussi).</p>`,
   unitLC: `<p>Calcul refusé : L et C doivent être en unités SI, L en henry (1 mH = 10⁻³ H) et C en farad (1 µF = 10⁻⁶ F). Sinon le résultat est faux d'un facteur 30, 1000 ou plus.</p>`,
-  ecart: `<p>On compare T mesurée à T₀ calculée par l'<b>écart relatif</b> :</p><p class="eq">écart (%) = |T − T₀| ÷ T₀ × 100</p><p>Les composants ont une tolérance (± 5 %) et l'amortissement allonge très peu T : un écart de quelques pour cent est normal.</p>`,
-  conclusion: `<p>Pour un faible amortissement, la pseudo-période T est <b>voisine</b> de la période propre T₀ = 2π√(LC) (admis). Un écart relatif faible (moins de 10 %) le confirme.</p><p class="eq">T ≈ T₀</p>`,
+  conclusion: `<p>Pour un faible amortissement, la pseudo-période T est <b>voisine</b> de la période propre T₀ = 2π√(LC) (admis).</p><p class="eq">T ≈ T₀</p>`,
   reg: `<p>Les régimes se reconnaissent sur l'oscillogramme : <b>pseudo-périodique</b> (u_C oscille autour de 0 avec une amplitude qui diminue), <b>apériodique</b> (u_C revient vers 0 sans osciller, résistance totale grande), <b>périodique</b> (amplitude constante : R + r = 0, ou résistance compensée par l'entretien).</p>`,
   Rbig: `<p><b>R trop grande</b> : la résistance totale R + r dissipe l'énergie par effet Joule avant que le condensateur ait pu se recharger en sens inverse : u_C revient vers zéro <b>sans osciller</b> (régime apériodique). On ne peut pas mesurer de pseudo-période : on diminue R.</p>`,
   inR: `<p>Quand R augmente, l'<b>amortissement augmente</b> : l'amplitude diminue plus vite d'une oscillation à l'autre, puis il n'y a plus d'oscillation (régime apériodique). La pseudo-période change très peu tant que l'amortissement est faible.</p>`,
@@ -409,7 +408,7 @@ function suggestAll() {
   if (!ST.bobIn) __step({ on: "B1", k: "Bobine", t: "Place une bobine sur son support de la plaque (par exemple L = 100 mH).", why: "bob", cam: "bobs" });
   if (!ST.capIn) __step({ on: "C22", k: "Condensateur", t: "Place un condensateur dans son support (par exemple 2,2 µF).", why: "cap", cam: "caps" });
   if (ST.probe !== "C") __step({ on: "probe", k: "Voie Y1", t: "Branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B, le point commun.", why: "probe", cam: "board" });
-  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : u_C varie entre + E et − E, qui doivent tenir dans les 4 divisions de chaque côté de la masse.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
+  if (!ST.touchV) __step({ on: "vdiv", k: "Sensibilité verticale", t: "Règle la sensibilité verticale : u_C va de + E à − E, la courbe doit tenir dans l'écran.", why: "vdiv", cam: "osc", v: fVd(VDIV[ST.vi]) });
   if (!ST.touchT) __step({ on: "tdiv", k: "Base de temps", t: "Règle la base de temps : estime T₀ = 2π√(LC) ; l'écran doit montrer plusieurs pseudo-périodes.", why: "tdiv", cam: "osc", v: fTd(TDIV[ST.ti]) });
   if (!ST.read) {
     const osc = lo && (lo.reg === "pseudo" || lo.reg === "per");
@@ -423,8 +422,7 @@ function suggestAll() {
     if (ST.ans.n == null) __step({ on: "scr", k: "Compter n", t: "Dans le tableau Mesures, choisis le nombre n de pseudo-périodes entre les curseurs.", why: "curs", cam: "scr" });
     else if (ST.ans.T == null) __step({ on: "scr", k: "T = Δt ÷ n", t: "Calcule la pseudo-période T = Δt ÷ n en millisecondes (2 chiffres après la virgule).", why: "Tcalc", cam: "scr" });
     if (ST.ans.T0 == null) __step({ on: "B1", k: "T₀ = 2π√(LC)", t: "Calcule la période propre T₀ = 2π√(LC) en millisecondes (L en henry, C en farad).", why: "T0calc", cam: "scr" });
-    else if (ST.ans.T != null && ST.ans.ec == null) __step({ on: "scr", k: "Écart relatif", t: "Calcule l'écart relatif entre T et T₀, en %.", why: "ecart", cam: "scr" });
-    else if (ST.ans.ec != null && ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Choisis ta conclusion dans le tableau : T est-elle voisine de T₀ ?", why: "conclusion", cam: "scr" });
+    else if (ST.ans.T != null && ST.ans.d == null) __step({ on: "scr", k: "Conclusion", t: "Compare T et T₀, puis choisis ta conclusion dans le tableau : T est-elle voisine de T₀ ?", why: "conclusion", cam: "scr" });
   }
   if (ST.read && ST.ans.d) {
     if (!obsR()) __step({ on: "rbox", k: "Effet de R", t: "Augmente R (par exemple 1 kΩ), recharge (K en 1) puis décharge (K en 2) : compare l'amortissement.", why: "inR", cam: "rbox", v: "R = " + fR(ST.Rv) });
@@ -556,7 +554,7 @@ function noteDt() {
   const Tp = Tpseudo(A), rd = { v: r2(K.t * 1000), k: K.k, id: A.id, bob: A.bob, cap: A.cap, R: A.R, Ea: A.Ea, u0: A.u0, vi: ST.vi, ti: ST.ti, win: A.win, Ttrue: Tp ? Tp * 1000 : null, ent: A.ent, reg: regOf(A),
     sat: satOf(A), small: Math.abs(A.u0) < 1.5 * VDIV[A.vi] };
   const pv = ST.read, sameLC = pv && pv.bob === rd.bob && pv.cap === rd.cap;
-  ST.read = rd; ST.ans.n = ST.ans.T = ST.ans.ec = ST.ans.d = null; if (!sameLC) ST.ans.T0 = null;
+  ST.read = rd; ST.ans.n = ST.ans.T = ST.ans.d = null; if (!sameLC) ST.ans.T0 = null;
   if (K.k < 4) ST.hist.single++;
   log("info", "Δt = " + fmt(rd.v, 2) + " ms entre le curseur A (t = 0) et le curseur B (inscrit dans le tableau).", "curs");
   showTable(); renderTable();
@@ -806,37 +804,36 @@ const LCof = () => { const b = ST.read ? bobOf(ST.read.bob) : bobIn(), c = ST.re
 const want = {
   T: () => (ST.read && ST.ans.n != null ? r2(ST.read.v / ST.ans.n) : null),
   T0: () => { const q = LCof(); return q ? r2(2 * Math.PI * Math.sqrt(q.L * q.C) * 1000) : null; },
-  ec: () => (ST.ans.T != null && ST.ans.T0 != null ? r2((Math.abs(ST.ans.T - ST.ans.T0) / ST.ans.T0) * 100) : null),
 };
 const T0pi10 = () => { const q = LCof(); return q ? r2(Math.sqrt(40 * q.L * q.C) * 1000) : null; }; // avec π² = 10 (accepté, comme au national)
-const LAB = { T: "T = Δt ÷ n", T0: "T₀ = 2π√(LC)", ec: "écart relatif" }, UNIT = { T: " ms", T0: " ms", ec: " %" };
+const LAB = { T: "T = Δt ÷ n", T0: "T₀ = 2π√(LC)" }, UNIT = { T: " ms", T0: " ms" };
 function checkAns(k, txt) {
   const w = want[k](), v = numIn(txt);
-  if (w == null) { toast(k === "T" ? "Note d'abord Δt (curseurs) et choisis n." : k === "T0" ? "Place d'abord la bobine et le condensateur." : "Il faut T et T₀.", "bad"); return false; }
+  if (w == null) { toast(k === "T" ? "Note d'abord Δt (curseurs) et choisis n." : "Place d'abord la bobine et le condensateur.", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 2,95.", "bad"); return false; }
   const okv = k === "T0" ? [w, T0pi10()] : [w], hit = okv.find((x) => Math.abs(v - x) <= 0.011);
   if (hit != null) {
-    ST.ans[k] = hit; if (k !== "ec") { ST.ans.ec = null; ST.ans.d = null; } if (k === "ec") ST.ans.d = null;
-    log("good", LAB[k] + " = " + fmt(hit, 2) + UNIT[k] + ". Bravo !", k === "T" ? "Tcalc" : k === "T0" ? "T0calc" : "ecart"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(hit, 2) + UNIT[k], "good"); renderTable(); return true;
+    ST.ans[k] = hit; ST.ans.d = null;
+    log("good", LAB[k] + " = " + fmt(hit, 2) + UNIT[k] + ". Bravo !", k === "T" ? "Tcalc" : "T0calc"); toast("✓ Bravo ! " + LAB[k] + " = " + fmt(hit, 2) + UNIT[k], "good"); renderTable(); return true;
   }
   if (k === "T0") { const q = LCof();
     for (const [lk, ck] of [[1000, 1], [1, 1e6], [1000, 1e6]]) for (const o of [1, 1000]) { const x = 2 * Math.PI * Math.sqrt(q.L * lk * q.C * ck) * o; if (Math.abs(v - x) <= x * 0.01 + 0.011) { ST.unitErr++; ST.miss.T0++; log("warn", "T₀ refusée : " + String(txt).trim() + " (" + (lk > 1 && ck > 1 ? "L en mH et C en µF" : lk > 1 ? "L laissée en mH" : "C laissée en µF") + ").", "unitLC"); toast("Refusé : convertis L en henry (" + q.b.t + " = " + fmt(q.L, 1) + " H) et C en farad (" + q.c.t.replace(" µF", "") + " × 10⁻⁶ F).", "bad"); return false; } }
     const s = 2 * Math.PI * Math.sqrt(q.L * q.C); if (Math.abs(v - s) <= s * 0.01) { ST.miss.T0++; toast("Refusé : c'est la valeur en seconde ; le tableau demande des millisecondes (× 1000).", "bad"); return false; } }
-  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "T" ? "Tcalc" : k === "T0" ? "T0calc" : "ecart"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+  ST.miss[k]++; log("warn", LAB[k] + " refusé : " + String(txt).trim() + ".", k === "T" ? "Tcalc" : "T0calc"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
 }
 function checkSel(k, v) {
   const lo = lastObs();
   if (k === "n") {
     if (!ST.read) return toast("Note d'abord Δt avec les curseurs.", "bad");
     const w = ST.read.k / 2, x = parseFloat(v);
-    if (x === w) { ST.ans.n = w; ST.ans.T = ST.ans.ec = ST.ans.d = null; log("good", "Entre les curseurs : n = " + fHalf(w) + " pseudo-période(s).", "curs"); toast("✓ Bravo ! n = " + fHalf(w), "good"); }
+    if (x === w) { ST.ans.n = w; ST.ans.T = ST.ans.d = null; log("good", "Entre les curseurs : n = " + fHalf(w) + " pseudo-période(s).", "curs"); toast("✓ Bravo ! n = " + fHalf(w), "good"); }
     else if (x === ST.read.k || x === w * 2) { ST.halfErr++; ST.miss.n++; log("warn", "Comptage refusé : n = " + fHalf(x) + ". Deux sommets successifs (un maximum et le minimum qui suit) ne sont séparés que d'une demi-pseudo-période.", "half"); toast("Refusé : un maximum et le minimum suivant sont séparés de T/2, pas de T. Recompte.", "bad"); }
     else { ST.miss.n++; log("warn", "Comptage refusé : n = " + fHalf(x) + ".", "curs"); toast("Refusé : recompte les pseudo-périodes entre A et B (d'un maximum au maximum suivant).", "bad"); }
   } else if (k === "d") {
-    if (ST.ans.ec == null) return toast("Calcule d'abord l'écart relatif.", "bad");
-    const w = ST.ans.ec < 10 ? "oui" : "non";
-    if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "T est voisine de T₀ (écart de " + fmt(ST.ans.ec, 2) + " %)." : "écart trop grand : cherche l'erreur de manipulation ou de lecture."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
-    else { ST.miss.d++; log("warn", "Conclusion refusée : compare l'écart relatif à 10 %.", "conclusion"); toast("Refusé : regarde ton écart relatif (moins de 10 % ?).", "bad"); }
+    if (ST.ans.T == null || ST.ans.T0 == null) return toast("Calcule d'abord T et T₀.", "bad");
+    const w = Math.abs(ST.ans.T - ST.ans.T0) <= 0.1 * ST.ans.T0 ? "oui" : "non";
+    if (v === w) { ST.ans.d = v; log("good", "Conclusion : " + (v === "oui" ? "T est voisine de T₀ = 2π√(LC)." : "T est très différente de T₀ : cherche l'erreur de manipulation ou de lecture."), "conclusion"); toast("✓ Bravo ! Conclusion juste.", "good"); }
+    else { ST.miss.d++; log("warn", "Conclusion refusée : compare T et T₀.", "conclusion"); toast("Refusé : compare T et T₀.", "bad"); }
   } else if (k === "reg") {
     if (!lo || !acqDone("decharge")) return toast("Fais d'abord une décharge complète.", "bad");
     if (lo.reg === "aucun" || lo.reg === "amp") { toast(lo.reg === "aucun" ? "Cette décharge ne montre aucune oscillation : condensateur non chargé ou circuit ouvert." : "Ici l'amplitude augmente : k est plus grand que R + r. Ce n'est aucun des trois régimes.", "bad"); renderTable(); return; }
@@ -863,14 +860,13 @@ function renderTable() {
   const nOpts = []; for (let i = 1; i <= 16; i++) nOpts.push([String(i / 2), fHalf(i / 2)]);
   const regDone = ST.obs.filter((o) => ST.ans.reg[o.id]).map((o) => "R = " + fR(o.R) + " : " + REGN[ST.ans.reg[o.id]]).join(" · ");
   const regOn = lo && acqDone("decharge") && ST.ans.reg[lo.id] == null;
-  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>Bobine L</th><th>C</th><th>R</th><th>Écran</th><th class="c">Δt (curseurs)</th></tr>
-  <tr>${auto(ST.gen.on || rd ? fmt(rd ? rd.Ea : ST.gen.E, 1) : "—")}${auto(b ? b.t : "—")}${auto(c ? c.t : "—")}${auto(fR(rd ? rd.R : ST.Rv))}${auto(fVd(VDIV[rd ? rd.vi : ST.vi]), fTd(TDIV[rd ? rd.ti : ST.ti]))}${rd ? auto(fmt(rd.v, 2) + " ms", "de A (t = 0) à B") : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
+  box.innerHTML = `<table class="mt st"><tr><th>E (V)</th><th>Bobine L</th><th>C</th><th>R</th><th class="c">Δt (curseurs)</th></tr>
+  <tr>${auto(ST.gen.on || rd ? fmt(rd ? rd.Ea : ST.gen.E, 1) : "—")}${auto(b ? b.t : "—")}${auto(c ? c.t : "—")}${auto(fR(rd ? rd.R : ST.Rv))}${rd ? auto(fmt(rd.v, 2) + " ms", "de A (t = 0) à B") : '<td class="na">—<small>curseurs de l\'écran</small></td>'}</tr></table>
   <table class="mt st"><tr><th>Calcul</th><th class="c">Ton résultat</th></tr>
   <tr><td><b>n</b><small>pseudo-périodes entre A et B</small></td><td class="cq">${sel("n", nOpts, !!rd, ST.ans.n != null ? "n = " + fHalf(ST.ans.n) : "")}</td></tr>
   <tr><td><b>T = Δt ÷ n</b></td>${inp("T", "Δt ÷ n", "ms")}</tr>
-  <tr><td><b>T₀ = 2π√(LC)</b><small>L en H, C en F, résultat en ms</small></td>${inp("T0", "2π√(LC)", "ms")}</tr>
-  <tr><td><b>Écart relatif</b><small>|T − T₀| ÷ T₀ × 100</small></td>${inp("ec", "écart", "%")}</tr></table>
-  <p class="cq" style="margin:4px 2px 2px;font-size:13px">Conclusion : T est-elle voisine de T₀ ? ${sel("d", [["oui", "oui, T ≈ T₀ (écart &lt; 10 %)"], ["non", "non, écart trop grand"]], ST.ans.ec != null, ST.ans.d ? (ST.ans.d === "oui" ? "oui, T ≈ T₀" : "non, écart trop grand") : "")}</p>
+  <tr><td><b>T₀ = 2π√(LC)</b><small>L en H, C en F, résultat en ms</small></td>${inp("T0", "2π√(LC)", "ms")}</tr></table>
+  <p class="cq" style="margin:4px 2px 2px;font-size:13px">Conclusion : T est-elle voisine de T₀ ? ${sel("d", [["oui", "oui, T ≈ T₀"], ["non", "non, T très différente de T₀"]], ST.ans.T != null && ST.ans.T0 != null, ST.ans.d ? (ST.ans.d === "oui" ? "oui, T ≈ T₀" : "non, T très différente de T₀") : "")}</p>
   <table class="mt st"><tr><th>Observation</th><th class="c">Ta réponse</th></tr>
   <tr><td><b>Régime de la dernière décharge</b><small>${lo ? "R = " + fR(lo.R) : "aucune décharge"}${regDone ? " · " + regDone : ""}</small></td><td class="cq">${sel("reg", [["pseudo", "pseudo-périodique"], ["aper", "apériodique"], ["per", "périodique"]], regOn, lo && ST.ans.reg[lo.id] ? REGN[ST.ans.reg[lo.id]] : "")}</td></tr>
   <tr><td><b>Quand R augmente, l'amortissement…</b></td><td class="cq">${sel("inR", [["aug", "augmente"], ["dim", "diminue"], ["nul", "ne change pas"]], obsR(), ST.ans.inR ? "augmente" : "")}</td></tr>
@@ -896,7 +892,7 @@ function evaluate() { /*fini*/
     if (rd.small) pts.push("Sensibilité verticale trop grande (" + fVd(VDIV[rd.vi]) + ") : la courbe n'occupe qu'une division, les sommets se repèrent mal.");
     if (Tt && rd.win * 1000 < 2.2 * Tt) pts.push("Base de temps trop rapide (" + fTd(TDIV[rd.ti]) + ") : à peine " + fmt((rd.win * 1000) / Tt, 1) + " pseudo-période(s) à l'écran, impossible de mesurer sur plusieurs.");
     if (Tt && Tt < td) pts.push("Base de temps trop lente (" + fTd(TDIV[rd.ti]) + ") : chaque pseudo-période occupe moins d'une division, les sommets sont tassés.");
-    if (ST.ans.T != null && Tt && Math.abs(ST.ans.T - Tt) / Tt > 0.05 && !pts.length) pts.push("T calculée (" + fmt(ST.ans.T, 2) + " ms) s'écarte de la pseudo-période réelle du montage (" + fmt(Tt, 2) + " ms) : lecture des curseurs imprécise.");
+    if (ST.ans.T != null && Tt && Math.abs(ST.ans.T - Tt) / Tt > 0.05 && !pts.length) pts.push("T calculée (" + fmt(ST.ans.T, 2) + " ms) est trop loin de la vraie pseudo-période : relis Δt et n sur l'écran.");
     if (rd.ent.on) more.push("La mesure a été faite avec le générateur d'entretien en service (k = " + rd.ent.k + " Ω) : " + (rd.reg === "per" ? "oscillations d'amplitude constante, de période T₀." : "l'amplitude n'était pas constante (k ≠ R + r)."));
   } else {
     pts.push("La pseudo-période n'a pas été mesurée : curseur B sur un sommet plusieurs pseudo-périodes plus loin, puis « Noter Δt ».");
@@ -908,7 +904,7 @@ function evaluate() { /*fini*/
   if (H.Kmid || ST.flags.kmid) (rd ? route : pts).push("K mal basculé : laissé au milieu ou ramené en cours d'acquisition, le condensateur ne se décharge pas dans la bobine (il faut la position 2 jusqu'à la fin de l'acquisition).");
   if (ST.unitErr) calc.push("T₀ calculée sans convertir les unités (" + ST.unitErr + " fois) : L en henry (1 mH = 10⁻³ H), C en farad (1 µF = 10⁻⁶ F).");
   if (ST.halfErr) calc.push("Confusion entre T et T/2 (" + ST.halfErr + " fois) : un maximum et le minimum suivant ne sont séparés que d'une demi-pseudo-période.");
-  [["n", "n (pseudo-périodes entre les curseurs)"], ["T", LAB.T], ["T0", LAB.T0], ["ec", LAB.ec]].forEach(([k, t]) => { if (ST.ans[k] == null) calc.push("À faire : " + t + "."); else if (ST.miss[k] && !(k === "n" && ST.halfErr === ST.miss.n) && !(k === "T0" && ST.unitErr === ST.miss.T0)) calc.push(t + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
+  [["n", "n (pseudo-périodes entre les curseurs)"], ["T", LAB.T], ["T0", LAB.T0]].forEach(([k, t]) => { if (ST.ans[k] == null) calc.push("À faire : " + t + "."); else if (ST.miss[k] && !(k === "n" && ST.halfErr === ST.miss.n) && !(k === "T0" && ST.unitErr === ST.miss.T0)) calc.push(t + " : " + ST.miss[k] + " résultat(s) refusé(s) avant le bon."); });
   if (!ST.ans.d) calc.push("Conclusion à choisir dans le tableau."); else if (ST.miss.d) calc.push(ST.miss.d + " conclusion(s) refusée(s).");
   if (!ST.ans.inR) more.push("Effet de R : fais deux décharges avec des R différentes (par exemple 0 Ω et 1 kΩ) et compare l'amortissement.");
   if (!ST.ans.inLC) more.push("Effet de L et de C : change la bobine ou le condensateur et compare les pseudo-périodes (T₀ = 2π√(LC)).");
@@ -916,9 +912,9 @@ function evaluate() { /*fini*/
   const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const b = rd ? bobOf(rd.bob) : bobIn(), c = rd ? capOf(rd.cap) : capIn();
   o.innerHTML = `<div class="card" style="max-width:900px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · oscillations libres d'un circuit RLC série</p><h1>${ok ? "Manipulations correctes : T ≈ T₀ = 2π√(LC)" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>L</th><th>C</th><th>R</th><th>Δt</th><th>n</th><th>T mesurée</th><th>T₀ = 2π√(LC) (valeurs écrites)</th><th>T réelle du montage</th><th>Écart relatif</th></tr>
-  <tr><td>${b ? b.t : "—"}</td><td>${c ? c.t : "—"}</td><td>${fR(rd ? rd.R : ST.Rv)}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.n != null ? fHalf(ST.ans.n) : "—"}</td><td>${ST.ans.T != null ? fmt(ST.ans.T, 2) + " ms ✓" : "—"}</td><td>${ST.ans.T0 != null ? fmt(ST.ans.T0, 2) + " ms ✓" : "à calculer"}</td><td>${rd && rd.Ttrue ? fmt(rd.Ttrue, 2) + " ms" : "—"}</td><td>${ST.ans.ec != null ? fmt(ST.ans.ec, 2) + " % ✓" : "—"}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">Les valeurs réelles de L et de C s'écartent un peu des valeurs écrites (tolérance ± 5 %) et l'amortissement allonge très peu T : T et T₀ diffèrent de quelques pour cent même quand tout est juste.</p>
+  <table class="mt"><tr><th>L</th><th>C</th><th>R</th><th>Δt</th><th>n</th><th>T mesurée</th><th>T₀ = 2π√(LC)</th></tr>
+  <tr><td>${b ? b.t : "—"}</td><td>${c ? c.t : "—"}</td><td>${fR(rd ? rd.R : ST.Rv)}</td><td>${rd ? fmt(rd.v, 2) + " ms" : "—"}</td><td>${ST.ans.n != null ? fHalf(ST.ans.n) : "—"}</td><td>${ST.ans.T != null ? fmt(ST.ans.T, 2) + " ms ✓" : "—"}</td><td>${ST.ans.T0 != null ? fmt(ST.ans.T0, 2) + " ms ✓" : "à calculer"}</td></tr></table>
+  <p style="font-size:13.5px;color:var(--muted)">T et T₀ sont très proches : T ≈ T₀ pour un faible amortissement.</p>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> comptage, calculs et conclusion justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a faussé la mesure :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur sur la mesure : condensateur chargé avant la décharge, voie Y1 à ses bornes, sensibilités adaptées (plusieurs oscillations entières à l'écran), Δt mesuré sur plusieurs pseudo-périodes.</p>"}
@@ -933,18 +929,13 @@ async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true;
 async function demoSel(k, v) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const s = $(`#tbl select[data-s="${k}"]`); if (!s) return; s.focus(); await demoWait(0.5); s.value = String(v); s.dispatchEvent(new Event("change")); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const DEMO = [
-  { k: "Générateur", t: "On allume le générateur de tension continue : E = 6 V servira à charger le condensateur.", why: "gen", cam: "gen", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); }, wait: 1 },
-  { k: "Bobine", t: "On lit la plaque de la bobine (L = 100 mH, r ≈ 10 Ω) et on la pose sur son support, en série avec R.", why: "bob", cam: "bobs", run: () => placeBob("B1"), wait: 1 },
-  { k: "Condensateur", t: "On lit le boîtier du condensateur non polarisé 2,2 µF et on le place entre A et B.", why: "cap", cam: "caps", run: () => placeCap("C22"), wait: 1 },
-  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du condensateur : pince rouge en A, pince noire (masse) en B.", why: "probe", cam: "board", run: () => probeTo("C"), wait: 1 },
-  { k: "Réglages de l'écran", t: "u_C ira de + 6 V à − 6 V : 2 V/div. T₀ = 2π√(LC) ≈ 3 ms : 2 ms/div montre six oscillations.", why: "tdiv", cam: "osc", run: async () => { setV(2); await demoWait(0.8); setT(2); }, wait: 1.2 },
-  { k: "Charge", t: "K en position 1 : le condensateur se charge, u_C monte jusqu'à E = 6 V.", why: "charge", cam: "scr", run: async () => { doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
-  { k: "Décharge", t: "K en position 2 : le condensateur se décharge dans la bobine et R. u_C oscille en changeant de signe, son amplitude diminue.", why: "decharge", cam: "scr", run: async () => { doK(2); await untilD(() => acqDone("decharge")); }, wait: 1.5 },
-  { k: "Curseurs", t: "Curseur A au premier maximum (t = 0), curseur B déplacé de sommet en sommet jusqu'au 4ᵉ maximum suivant : Δt couvre 4 pseudo-périodes.", why: "curs", cam: "scr", run: async () => { for (let i = 0; i < 8; i++) { curStep(1); await demoWait(0.35); } noteDt(); }, wait: 1.5 },
-  { k: "T = Δt ÷ n", t: "Entre A et B on compte n = 4 pseudo-périodes (8 sommets) : T = Δt ÷ 4.", why: "Tcalc", cam: "scr", run: async () => { await demoSel("n", 4); await demoType("T", want.T()); }, wait: 0.8 },
-  { k: "T₀ = 2π√(LC)", t: "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms (L en henry, C en farad).", why: "T0calc", cam: "scr", run: () => demoType("T0", want.T0()), wait: 0.8 },
-  { k: "Comparer", t: "Écart relatif entre T et T₀ : quelques pour cent. Conclusion : T est voisine de T₀.", why: "ecart", cam: "scr", run: async () => { await demoType("ec", want.ec()); await demoSel("d", ST.ans.ec < 10 ? "oui" : "non"); }, wait: 1.5 },
-  { k: "Effet de R", t: "On affiche R = 1 kΩ sur la boîte de résistances, puis on recharge le condensateur (K en position 1).", why: "inR", cam: "rbox", run: async () => { setR(1000); await untilD(() => !isBusy()); doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
+  { k: "Montage", t: "E = 6 V pour charger le condensateur ; on place la bobine L = 100 mH et le condensateur C = 2,2 µF.", why: "circuit", cam: "wide", run: async () => { if (!ST.gen.on) doGen(true); await untilD(() => !isBusy()); if (ST.gen.E !== 6) setE(6); await demoWait(0.6); placeBob("B1"); await untilD(() => !isBusy()); await demoWait(0.4); placeCap("C22"); }, wait: 1 },
+  { k: "Voie Y1", t: "On branche la voie Y1 aux bornes du condensateur : l'écran montre u_C(t).", why: "probe", cam: "board", run: () => probeTo("C"), wait: 1 },
+  { k: "Charge", t: "K en position 1 : le condensateur se charge, u_C monte jusqu'à E = 6 V.", why: "charge", cam: "scr", run: async () => { setV(2); setT(2); look("scr"); doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
+  { k: "Décharge", t: "K en position 2 : u_C oscille en changeant de signe, son amplitude diminue (régime pseudo-périodique).", why: "decharge", cam: "scr", run: async () => { doK(2); await untilD(() => acqDone("decharge")); }, wait: 1.5 },
+  { k: "Pseudo-période T", t: "Entre le 1ᵉʳ et le 5ᵉ maximum : n = 4 pseudo-périodes, donc T = Δt ÷ 4.", why: "curs", cam: "scr", run: async () => { for (let i = 0; i < 8; i++) { curStep(1); await demoWait(0.35); } noteDt(); await demoWait(0.6); await demoSel("n", 4); await demoType("T", want.T()); }, wait: 1.5 },
+  { k: "T₀ = 2π√(LC)", t: "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 ms : T est voisine de T₀.", why: "T0calc", cam: "scr", run: async () => { await demoType("T0", want.T0()); await demoSel("d", ST.ans.T != null && ST.ans.T0 != null && Math.abs(ST.ans.T - ST.ans.T0) <= 0.1 * ST.ans.T0 ? "oui" : "non"); }, wait: 1.5 },
+  { k: "Effet de R", t: "On affiche R = 1 kΩ, puis on recharge le condensateur (K en position 1).", why: "inR", cam: "rbox", run: async () => { setR(1000); await untilD(() => !isBusy()); doK(1); await untilD(() => acqDone("charge") && charged()); }, wait: 1 },
   { k: "Régime apériodique", t: "K en position 2 : avec R = 1 kΩ, u_C revient vers zéro sans osciller. L'amortissement augmente avec R.", why: "Rbig", cam: "scr", run: async () => { doK(2); await untilD(() => acqDone("decharge")); await demoWait(1); await demoSel("reg", "aper"); await demoSel("inR", "aug"); }, wait: 1 },
   { k: "Bilan", t: "Pseudo-période T ≈ T₀ = 2π√(LC) ; plus R est grande, plus les oscillations s'amortissent, jusqu'au régime apériodique.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];

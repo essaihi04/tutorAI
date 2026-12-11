@@ -662,30 +662,30 @@ const meter = (x) => (ST.pm.cal >= 2 ? x : 7 + (x - 7) * 0.92 + 0.42);
 /* ------------------------------------------------------------ explications */
 const WHY = {
   soilIn: `<p>On met <b>10 g de sol sec</b> dans un bécher propre et numéroté : une même masse pour chaque sol, pour comparer.</p>`,
-  water: `<p>On ajoute <b>25 mL d'eau distillée</b> (rapport sol/eau 1/2,5, méthode normalisée). L'eau distillée est neutre et sans ions : elle ne change pas le pH du sol. Trop d'eau dilue la suspension et rapproche le pH de 7.</p>`,
-  stir: `<p>On agite 1 à 2 minutes avec la baguette : les ions H⁺ du sol passent dans l'eau. Sans agitation, l'équilibre n'est pas atteint et le pH mesuré est trop proche de 7.</p>`,
-  decant: `<p>On laisse <b>décanter</b> quelques minutes : les particules se déposent et le liquide du dessus (surnageant) devient plus clair. Le sable décante vite ; l'argile et l'humus restent longtemps en suspension (colloïdes). Le temps est accéléré.</p>`,
-  paper: `<p>Avec la baguette, on dépose une goutte de surnageant sur une bandelette de <b>papier pH universel</b>, puis on compare sa teinte à l'échelle imprimée. Précision : environ une unité de pH.</p><p>On ne trempe pas la bandelette dans le bécher : on contaminerait la suspension.</p>`,
+  water: `<p>On ajoute <b>25 mL d'eau distillée</b> : elle est neutre, elle ne change pas le pH du sol.</p>`,
+  stir: `<p>On agite avec la baguette : les ions H⁺ du sol passent dans l'eau.</p>`,
+  decant: `<p>On laisse <b>décanter</b> quelques minutes : les particules se déposent et le liquide du dessus (surnageant) devient clair. Le temps est accéléré.</p>`,
+  paper: `<p>Avec la baguette, on dépose une goutte de surnageant sur une bandelette de <b>papier pH universel</b>, puis on compare sa teinte à l'échelle imprimée.</p>`,
   paperDirty: `<p>Goutte prise dans une suspension encore trouble : les particules colorent la bandelette et la teinte est difficile à lire. Il fallait laisser décanter.</p>`,
-  cal: `<p>Un pH-mètre s'<b>étalonne</b> avant usage avec des solutions tampons de pH connu (7,00 puis 4,01) : l'appareil corrige le décalage et la pente de la sonde.</p>`,
-  noCal: `<p>pH-mètre non étalonné : la sonde dérive, les valeurs lues sont décalées (ici d'environ 0,4 unité).</p>`,
-  rinse: `<p>On <b>rince la sonde</b> à l'eau distillée au-dessus du bécher de rinçage entre deux solutions : sinon la goutte restée sur l'électrode contamine la suivante.</p>`,
+  cal: `<p>On <b>étalonne</b> le pH-mètre avant usage avec des solutions tampons de pH connu.</p>`,
+  noCal: `<p>pH-mètre non étalonné : les valeurs lues sont fausses.</p>`,
+  rinse: `<p>On <b>rince la sonde</b> à l'eau distillée entre deux mesures, pour ne pas mélanger les solutions.</p>`,
   noRinse: `<p>Sonde non rincée : quelques gouttes de la solution précédente faussent la mesure (valeur tirée vers le pH précédent).</p>`,
-  probe: `<p>La sonde plonge dans la suspension sans toucher le sol déposé. On attend que la valeur se <b>stabilise</b> (≈ quelques secondes) avant de noter.</p>`,
+  probe: `<p>La sonde plonge dans la suspension ; on attend que la valeur se <b>stabilise</b> avant de noter.</p>`,
   unstable: `<p>Valeur notée avant stabilisation de l'affichage : la sonde n'avait pas encore atteint l'équilibre.</p>`,
-  nature: `<p class="eq">pH < 6,5 : sol acide · 6,5 – 7,5 : sol neutre · pH > 7,5 : sol basique</p><p>Un sol de forêt riche en humus (pinède, lande) est acide ; un sol sableux siliceux est légèrement acide ; un sol calcaire est basique.</p>`,
-  plants: `<p>Le pH agit sur les êtres vivants : certaines plantes ne poussent que sur sol calcaire (<b>calcicoles</b> : chêne vert, buis), d'autres le fuient (<b>calcifuges</b> : châtaignier, bruyère, pin maritime). Le pH règle aussi la disponibilité des ions nutritifs et l'activité des organismes du sol.</p>`,
-  hcl: `<p>Quelques gouttes d'<b>acide chlorhydrique dilué</b> sur une pincée de sol : une <b>effervescence</b> (bulles de CO₂) révèle le calcaire.</p><p class="eq">CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O</p><p>Plus le sol est riche en calcaire, plus l'effervescence est vive et longue. Un sol calcaire est basique : le calcaire neutralise les ions H⁺.</p>`,
+  nature: `<p class="eq">pH < 6,5 : sol acide · 6,5 – 7,5 : sol neutre · pH > 7,5 : sol basique</p><p>Un sol de forêt riche en humus est acide ; un sol calcaire est basique.</p>`,
+  plants: `<p>Le pH agit sur les êtres vivants : certaines plantes ne poussent que sur sol calcaire (<b>calcicoles</b> : chêne vert, buis), d'autres le fuient (<b>calcifuges</b> : châtaignier, bruyère, pin maritime).</p>`,
+  hcl: `<p>Quelques gouttes d'<b>acide chlorhydrique dilué</b> sur une pincée de sol : une <b>effervescence</b> (bulles de CO₂) révèle le calcaire.</p><p class="eq">CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O</p><p>Plus le sol est riche en calcaire, plus l'effervescence est vive. Un sol calcaire est basique.</p>`,
   hclNone: `<p>Pas de bulles : le sol ne contient pas (ou presque pas) de calcaire.</p>`,
   mix: `<p>Le filtrat d'humus (brun) contient des colloïdes humiques ; le filtrat d'argile (opalescent) des colloïdes argileux. Mélangés, ils restent <b>dispersés</b> : chargés négativement, ils se repoussent.</p>`,
   split: `<p>On répartit le mélange dans deux tubes identiques : le tube 1 sert de <b>témoin</b>, on ajoute les ions calcium dans le tube 2 seulement.</p>`,
   cacl: `<p>Le chlorure de calcium apporte des ions <b>Ca²⁺</b>. Ces cations font le pont entre les colloïdes négatifs d'argile et d'humus : ils s'agglutinent en flocons qui tombent au fond : c'est la <b>floculation</b>. Elle forme le <b>complexe argilo-humique</b> (CAH).</p>`,
   floc: `<p>Tube 1 (témoin) : liquide uniformément trouble, colloïdes dispersés. Tube 2 (+ Ca²⁺) : petits flocons qui se déposent, liquide surnageant limpide : floculation.</p><p>Dans le sol, la floculation donne une structure grumeleuse : bonne aération, bonne circulation de l'eau, fertilité.</p>`,
   noTemoin: `<p>CaCl₂ ajouté dans les deux tubes : il n'y a plus de témoin pour comparer, on ne peut pas attribuer la floculation aux ions Ca²⁺.</p>`,
-  electro: `<p><b>Électrophorèse</b> : la suspension argilo-humique est placée dans un tube en U, une électrode dans chaque branche, reliées à un générateur de tension continue. Les colloïdes <b>migrent vers l'électrode +</b> (anode) : ils sont donc <b>chargés négativement</b> (excès d'électrons à leur surface).</p>`,
+  electro: `<p><b>Électrophorèse</b> : la suspension argilo-humique est placée dans un tube en U, une électrode dans chaque branche, reliées à un générateur de tension continue. Les colloïdes <b>migrent vers l'électrode +</b> (anode) : ils sont donc <b>chargés négativement</b>.</p>`,
   dye: `<p>Le <b>bleu de méthylène</b> doit sa couleur à des ions <b>positifs</b>, l'<b>éosine</b> à des ions <b>négatifs</b>. Filtré sur de la terre, le bleu est retenu (filtrat incolore) alors que l'éosine passe (filtrat rose).</p><p>Le CAH, chargé négativement, <b>fixe les cations</b> et laisse passer les anions.</p>`,
   noSoil: `<p>Entonnoir sans terre : le colorant passe tel quel. C'est un témoin utile pour montrer que c'est bien la terre qui retient le bleu.</p>`,
-  cah: `<p>Le complexe argilo-humique, chargé négativement, retient à sa surface les cations (Ca²⁺, Mg²⁺, K⁺, Na⁺, NH₄⁺, H⁺) : ils ne sont pas emportés par l'eau de pluie. Il les échange avec la solution du sol, où les racines les absorbent : le CAH est une <b>réserve d'éléments nutritifs</b> et joue un rôle majeur dans la fertilité du sol.</p>`,
+  cah: `<p>Le complexe argilo-humique, chargé négativement, retient à sa surface les cations (Ca²⁺, Mg²⁺, K⁺, Na⁺, NH₄⁺, H⁺) : ils ne sont pas emportés par l'eau de pluie. Il les échange avec la solution du sol, où les racines les absorbent : le CAH est une <b>réserve d'éléments nutritifs</b>.</p>`,
   bin: `<p>Les sols, suspensions et solutions usées vont au bac à déchets.</p>`,
 };
 const TOOL_HELP = [
@@ -1346,9 +1346,9 @@ function cellSel(key, opts) { if (ST.ans[key] != null) return `<td class="ok">${
 const cond = (key) => {
   const i = +key.slice(-1);
   if (key.startsWith("pm")) { const b = ST.bk[i]; return b.pm != null ? `<b>${fmt(b.pm, 2)}</b>` : "—"; }
-  if (key.startsWith("tb")) { const t = ST.tb[i]; return t.v < 0.5 ? "vide" : fmt(t.v, 0) + " mL de mélange · " + (t.ca ? "CaCl₂ : " + t.ca + " gouttes · " + clk(ST.simT - t.tCa) : "sans CaCl₂"); }
-  if (key === "u") { const u = ST.u; return u.fill < 0.5 ? "vide" : "générateur " + (u.on ? "ON" : "OFF") + " · borne + à " + (u.pol > 0 ? "gauche" : "droite") + (u.tOn > 0 ? " · " + clk(u.tOn) : ""); }
-  if (key.startsWith("pf")) { const p = ST.pf[i]; return (p.soil ? "terre" : "sans terre") + " · " + (p.dye ? (p.dye === "b" ? "bleu de méthylène" : "éosine") : "pas de colorant") + " · " + fmt(p.filt, 1) + " mL filtrés"; }
+  if (key.startsWith("tb")) { const t = ST.tb[i]; return t.v < 0.5 ? "vide" : "mélange humus + argile · " + (t.ca ? "avec CaCl₂ (Ca²⁺)" : "sans CaCl₂"); }
+  if (key === "u") { const u = ST.u; return u.fill < 0.5 ? "vide" : "générateur " + (u.on ? "allumé" : "éteint") + " · borne + à " + (u.pol > 0 ? "gauche" : "droite"); }
+  if (key.startsWith("pf")) { const p = ST.pf[i]; return (p.soil ? "terre" : "sans terre") + " · " + (p.dye ? (p.dye === "b" ? "bleu de méthylène" : "éosine") : "pas de colorant"); }
   return "";
 };
 function renderTable() {
@@ -1413,19 +1413,15 @@ async function demoAns(key, val) {
 }
 async function prepBk(i) { scoopTo(i, "bk"); await idle(); await fillTo(i, 25); doStir(i); await idle(); }
 const DEMO = [
-  { z: "ph", k: "Suspensions", t: "On met 10 g de sol calcaire (bécher 3) et 10 g de sol de forêt (bécher 4), on ajoute 25 mL d'eau distillée à la pissette et on agite à la baguette.", why: "water", cam: "ph", run: async () => { await prepBk(2); await prepBk(3); }, wait: 1 },
-  { z: "ph", k: "Décantation", t: "On laisse décanter : les particules se déposent, le surnageant s'éclaircit. Temps accéléré ×120.", why: "decant", cam: "ph", run: () => waitUntil(() => ST.bk[2].susp < 0.4 && ST.bk[3].susp < 0.42), wait: 0.5 },
-  { z: "ph", k: "Papier pH", t: "Avec la baguette, une goutte de chaque surnageant sur une bandelette de papier pH universel.", why: "paper", cam: "paper", run: async () => { doPaper(2); await idle(); doPaper(3); await idle(); }, wait: 1 },
-  { z: "ph", k: "Lecture", t: "On approche chaque bandelette de l'échelle de teintes, on compare les couleurs et on écrit le pH dans le tableau : basique pour le sol calcaire, acide pour le sol de forêt.", why: "paper", cam: "chart", run: async () => { doCompare(2); await idle(); await demoWait(1.5); await demoAns("pp2", Math.round(ST.bk[2].strip)); doCompare(3); await idle(); await demoWait(1.5); await demoAns("pp3", Math.round(ST.bk[3].strip)); }, wait: 1 },
-  { z: "ph", k: "Étalonnage", t: "On étalonne le pH-mètre : tampon pH 7,00, rinçage, tampon pH 4,01, rinçage.", why: "cal", cam: "pm", run: doCal, wait: 1 },
-  { z: "ph", k: "pH-mètre", t: "La sonde plonge dans le bécher 3 ; on attend la stabilisation puis on note : le pH s'inscrit dans le tableau.", why: "probe", cam: "bk2", run: async () => { doProbe(2); await idle(); await demoWait(2); await waitUntil(() => Math.abs(ST.pm.rd - ST.pm.tgt) < 0.02); await demoWait(0.6); doReadPM(); }, wait: 1.5 },
-  { z: "ph", k: "Rinçage", t: "On rince la sonde avant de mesurer le bécher 4.", why: "rinse", cam: "pm", run: async () => { doRinse(); await idle(); doProbe(3); await idle(); await demoWait(2); await waitUntil(() => Math.abs(ST.pm.rd - ST.pm.tgt) < 0.02); await demoWait(0.6); doReadPM(); }, wait: 1.5 },
+  { z: "ph", k: "Suspensions", t: "10 g de sol calcaire (bécher 3) et 10 g de sol de forêt (bécher 4), 25 mL d'eau distillée, on agite puis on laisse décanter.", why: "water", cam: "ph", run: async () => { await prepBk(2); await prepBk(3); await waitUntil(() => ST.bk[2].susp < 0.4 && ST.bk[3].susp < 0.42); }, wait: 1 },
+  { z: "ph", k: "Papier pH", t: "Une goutte de chaque surnageant sur le papier pH ; on compare à l'échelle de teintes et on écrit le pH dans le tableau.", why: "paper", cam: "paper", run: async () => { doPaper(2); await idle(); doPaper(3); await idle(); doCompare(2); await idle(); await demoWait(1.5); await demoAns("pp2", Math.round(ST.bk[2].strip)); doCompare(3); await idle(); await demoWait(1.5); await demoAns("pp3", Math.round(ST.bk[3].strip)); }, wait: 1 },
+  { z: "ph", k: "pH-mètre", t: "Au pH-mètre étalonné, on mesure les deux suspensions, sonde rincée entre les deux : le pH s'inscrit dans le tableau.", why: "probe", cam: "pm", run: async () => { if (ST.pm.cal < 2) { doCal(); await idle(); } for (const i of [2, 3]) { if (i === 3) { doRinse(); await idle(); } doProbe(i); await idle(); await demoWait(2); await waitUntil(() => Math.abs(ST.pm.rd - ST.pm.tgt) < 0.02); await demoWait(0.6); doReadPM(); await idle(); } }, wait: 1.5 },
   { z: "ph", k: "Nature", t: "pH > 7,5 : sol basique ; pH < 6,5 : sol acide.", why: "nature", cam: "ph", run: async () => { await demoAns("nat2", nature(ST.bk[2].pm)); await demoAns("nat3", nature(ST.bk[3].pm)); }, wait: 1 },
   { z: "hcl", k: "Pincées", t: "Une pincée de chaque sol sur son verre de montre (1 sable, 2 argile, 3 calcaire, 4 sol de forêt).", why: "hcl", cam: "hcl", run: async () => { for (let i = 0; i < 4; i++) { scoopTo(i, "wg"); await idle(); } }, wait: 1 },
-  { z: "hcl", k: "Test au HCl", t: "Trois gouttes de HCl dilué sur chaque sol : vive effervescence sur le sol calcaire (CaCO₃ + 2 H⁺ → Ca²⁺ + CO₂ + H₂O), peu ou pas de bulles sur les autres.", why: "hcl", cam: "hcl", run: async () => { for (let i = 0; i < 4; i++) { doHcl(i); await idle(); } for (let i = 0; i < 4; i++) await demoAns("eff" + i, effIdx(SK[i])); }, wait: 1 },
+  { z: "hcl", k: "Test au HCl", t: "Trois gouttes de HCl dilué sur chaque sol : vive effervescence (dégagement de CO₂) sur le sol calcaire, peu ou pas de bulles sur les autres.", why: "hcl", cam: "hcl", run: async () => { for (let i = 0; i < 4; i++) { doHcl(i); await idle(); } for (let i = 0; i < 4; i++) await demoAns("eff" + i, effIdx(SK[i])); }, wait: 1 },
   { z: "cah", k: "Mélange", t: "On mélange le filtrat d'humus et le filtrat d'argile, puis on répartit dans deux tubes.", why: "mix", cam: "cah", run: async () => { doFiltrate("h"); await idle(); doFiltrate("a"); await idle(); doSplit(); await idle(); }, wait: 1 },
   { z: "cah", k: "CaCl₂", t: "On ajoute du CaCl₂ dans le tube 2 seulement ; le tube 1 est le témoin.", why: "cacl", cam: "cah", run: async () => { doCa(1); await idle(); }, wait: 0.5 },
-  { z: "cah", k: "Floculation", t: "Les ions Ca²⁺ relient les colloïdes : des flocons se forment et tombent, le liquide du tube 2 devient limpide. Le tube 1 reste trouble.", why: "floc", cam: "cah", run: async () => { await waitUntil(() => ST.tb[1].floc > 0.8); await demoAns("tb0", 0); await demoAns("tb1", 1); }, wait: 1 },
+  { z: "cah", k: "Floculation", t: "Tube 2 : des flocons se forment et tombent, le liquide devient limpide (floculation). Le tube 1 reste trouble.", why: "floc", cam: "cah", run: async () => { await waitUntil(() => ST.tb[1].floc > 0.8); await demoAns("tb0", 0); await demoAns("tb1", 1); }, wait: 1 },
   { z: "elec", k: "Électrophorèse", t: "Tube en U rempli de suspension, générateur allumé : les colloïdes migrent vers l'électrode + ; ils sont chargés négativement.", why: "electro", cam: "uz", run: async () => { doFillU(); await idle(); doGen(); await waitUntil(() => Math.abs(ST.u.m) > 0.6); await demoAns("u", 0); }, wait: 1 },
   { z: "dye", k: "Colorants", t: "Bleu de méthylène (cation) et éosine (anion) filtrés sur de la terre : le bleu est retenu, l'éosine passe.", why: "dye", cam: "dye", run: async () => { doTerre(0); await idle(); doTerre(1); await idle(); doDye(0, "b"); await idle(); doDye(1, "e"); await idle(); await waitUntil(() => ST.pf[0].filt > 3 && ST.pf[1].filt > 3); await demoAns("pf0", 0); await demoAns("pf1", 1); }, wait: 1 },
   { k: "Bilan", t: VAR.demoEnd, why: VAR.why[0], cam: "wide", run: evaluate, wait: 0.5 },
@@ -1446,7 +1442,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.4); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; await idle(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; await idle(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1496,7 +1492,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-sol-cah", "page": "svt-sol-cah.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-sol-cah_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نشوفو le complexe argilo-humique، ب la floculation و ب l'électrophorèse.", "sens": "Bonjour, aujourd'hui on voit le complexe argilo-humique par la floculation et l'électrophorèse.", "mp3": "audio/svt-sol-cah/svt-sol-cah_00.mp3"}, {"id": "svt-sol-cah_01", "etape": 1, "k": "Mélange", "texte": "كنخلطو le filtrat d'humus و le filtrat d'argile، و من بعد كنقسمو الخليط على les deux tubes.", "sens": "On mélange le filtrat d'humus et le filtrat d'argile, puis on répartit dans deux tubes.", "mp3": "audio/svt-sol-cah/svt-sol-cah_01.mp3"}, {"id": "svt-sol-cah_02", "etape": 2, "k": "CaCl₂", "texte": "كنزيدو C a C l deux غير ف le tube deux، و le tube un هو le témoin.", "sens": "On ajoute du CaCl₂ dans le tube 2 seulement ; le tube 1 est le témoin.", "mp3": "audio/svt-sol-cah/svt-sol-cah_02.mp3"}, {"id": "svt-sol-cah_03a", "etape": 3, "k": "Floculation", "texte": "les ions C a deux plus كيربطو les colloïdes، و كيتكونو des flocons اللي كيطيحو.", "sens": "Les ions Ca²⁺ relient les colloïdes : des flocons se forment et tombent.", "mp3": "audio/svt-sol-cah/svt-sol-cah_03a.mp3"}, {"id": "svt-sol-cah_03b", "etape": 3, "k": "Floculation", "texte": "le liquide ديال le tube deux كيولي صافي، و le tube un كيبقى مكدر.", "sens": "Le liquide du tube 2 devient limpide, le tube 1 reste trouble.", "mp3": "audio/svt-sol-cah/svt-sol-cah_03b.mp3"}, {"id": "svt-sol-cah_04a", "etape": 4, "k": "Électrophorèse", "texte": "le tube en U عامر ب la suspension، و le générateur مشعول.", "sens": "Tube en U rempli de suspension, générateur allumé.", "mp3": "audio/svt-sol-cah/svt-sol-cah_04a.mp3"}, {"id": "svt-sol-cah_04b", "etape": 4, "k": "Électrophorèse", "texte": "les colloïdes كيمشيو ل l'électrode plus، إذن هوما chargés négativement.", "sens": "Les colloïdes migrent vers l'électrode + : ils sont chargés négativement.", "mp3": "audio/svt-sol-cah/svt-sol-cah_04b.mp3"}, {"id": "svt-sol-cah_05", "etape": 5, "k": "Bilan", "texte": "les colloïdes ديال l'argile و l'humus، chargés négativement، كيترابطو ب les ions C a deux plus، و هادا هو le complexe argilo-humique.", "sens": "Les colloïdes d'argile et d'humus, chargés négativement, sont reliés par les ions Ca²⁺ : c'est le complexe argilo-humique.", "mp3": "audio/svt-sol-cah/svt-sol-cah_05.mp3"}]}; window.__FICHE = {"manip": "svt-sol-cah", "titre": "Le complexe argilo-humique", "niveau": "Tronc commun", "chapitre": "Les facteurs édaphiques : le complexe argilo-humique", "principe": "Les colloïdes d'argile et d'humus sont chargés négativement : mélangés dans l'eau, ils se repoussent et restent dispersés. Si l'on ajoute des ions Ca²⁺ (CaCl₂) dans un seul tube, ces cations font le pont entre les colloïdes, qui s'agglutinent en flocons : c'est la floculation, qui forme le complexe argilo-humique (CAH) ; le tube sans Ca²⁺ sert de témoin. En électrophorèse (tube en U sous tension continue), les colloïdes migrent vers l'électrode positive : ils sont donc chargés négativement.", "principe_dit": "les colloïdes ديال l'argile و l'humus عندهم charge négative، داكشي علاش كيتدافعو و كيبقاو متفرقين ف l'eau. ملي كنزيدو les ions calcium غير ف le tube deux، كيربطو بيناتهم، و كيتجمعو ف flocons. هادي هي la floculation، و كتعطي le complexe argilo-humique. و ف l'électrophorèse، les colloïdes كيمشيو ل l'électrode positive، إذن هوما négatifs.", "competences": [{"id": "", "texte": "Mettre en évidence la floculation des colloïdes argileux et humiques par les ions Ca²⁺, avec un tube témoin."}, {"id": "", "texte": "Déduire la charge électrique des colloïdes du sol à partir d'une électrophorèse."}, {"id": "", "texte": "Expliquer la formation du complexe argilo-humique et son rôle dans la structure du sol."}], "utilite": "La floculation donne au sol une structure grumeleuse : bonne aération, bonne circulation de l'eau et meilleure fertilité.", "utilite_dit": "la floculation كتعطي ل le sol واحد la structure grumeleuse، فيها الهوا و l'eau كتدوز مزيان، و هادشي كيزيد ف la fertilité ديال le sol.", "essentiel": ["Colloïdes d'argile et d'humus : chargés négativement, ils se repoussent et restent dispersés.", "Les ions Ca²⁺ (2 charges +) relient les colloïdes : floculation → complexe argilo-humique.", "Le tube sans Ca²⁺ est le témoin : il prouve que la floculation est due aux ions Ca²⁺.", "Électrophorèse : les colloïdes migrent vers l'anode (électrode +), ils sont donc chargés négativement.", "Un sol floculé a une structure grumeleuse, aérée et fertile."], "essentiel_dit": "les colloïdes ديال le sol négatifs، و كيتدافعو. les ions calcium كيربطوهم و كتوقع la floculation. le tube بلا calcium هو le témoin. و ف l'électrophorèse، كيمشيو ل l'anode، إذن هوما négatifs.", "evaluation": [{"q": "Pourquoi les colloïdes d'argile et d'humus restent-ils dispersés dans l'eau ?", "choix": ["Ils sont chargés négativement et se repoussent", "Ils sont trop lourds", "Ils se dissolvent"], "bonne": 0, "explication": "Des particules de même charge se repoussent : elles ne s'agglutinent pas."}, {"q": "Quel est le rôle des ions Ca²⁺ ajoutés ?", "choix": ["Colorer la suspension", "Disperser davantage les colloïdes", "Relier les colloïdes négatifs : floculation"], "bonne": 2, "explication": "Chaque Ca²⁺ porte deux charges + et fait le pont entre deux colloïdes négatifs."}, {"q": "À quoi sert le tube 1, sans CaCl₂ ?", "choix": ["À avoir plus de suspension", "De témoin, pour attribuer la floculation aux ions Ca²⁺", "À mesurer le pH"], "bonne": 1, "explication": "Sans témoin, on ne peut pas montrer que la floculation est due aux ions Ca²⁺."}, {"q": "En électrophorèse, les colloïdes migrent vers l'électrode + . Ils sont donc :", "choix": ["chargés positivement", "neutres", "chargés négativement"], "bonne": 2, "explication": "Des charges négatives sont attirées par l'électrode positive (anode)."}], "faq": [{"q": "C'est quoi la floculation ?", "mots": ["floculation", "flocons", "dépôt", "شنو هي", "كيتجمعو"], "reponse": "Les colloïdes s'agglutinent en petits flocons qui tombent au fond ; le liquide au-dessus devient limpide.", "reponse_dit": "les colloïdes كيتجمعو ف flocons صغار، و كيهبطو للتحت. le liquide اللي فوق كيولي صافي. هادي هي la floculation.", "actions": [{"type": "etape", "k": "Floculation"}, {"type": "objet", "nom": "tb1"}]}, {"q": "Pourquoi ajouter le chlorure de calcium dans un seul tube ?", "mots": ["un seul tube", "témoin", "CaCl2", "علاش tube واحد", "الشاهد"], "reponse": "L'autre tube sert de témoin : en comparant, on montre que la floculation est due aux ions Ca²⁺.", "reponse_dit": "le tube الآخر هو le témoin. ملي كنقارنو بيناتهم، كنبينو بلي la floculation جات من les ions calcium.", "actions": [{"type": "etape", "k": "CaCl₂"}, {"type": "objet", "nom": "tb0"}]}, {"q": "Comment les ions calcium font-ils floculer les colloïdes ?", "mots": ["calcium", "Ca", "pont", "charges", "كيفاش", "كيربط"], "reponse": "Chaque ion Ca²⁺ porte deux charges positives : il fait le pont entre deux colloïdes négatifs, qui s'assemblent.", "reponse_dit": "l'ion calcium فيه les deux charges positives، و كيربط بين les colloïdes négatifs. هكا كيتجمعو.", "actions": [{"type": "objet", "nom": "cacl"}]}, {"q": "À quoi sert le tube en U avec le générateur ?", "mots": ["tube en U", "électrophorèse", "générateur", "électrode", "علاش", "الجهد"], "reponse": "C'est l'électrophorèse : sous tension continue, les colloïdes migrent vers l'électrode de signe opposé. Ici vers l'anode (+) : ils sont négatifs.", "reponse_dit": "هادي هي l'électrophorèse. تحت la tension continue، les colloïdes كيمشيو ل l'électrode اللي عندها signe مخالف. هنا كيمشيو ل l'anode، إذن هوما négatifs.", "actions": [{"type": "etape", "k": "Électrophorèse"}, {"type": "objet", "nom": "utube"}]}, {"q": "À quoi sert le complexe argilo-humique dans le sol ?", "mots": ["CAH", "complexe", "fertilité", "structure", "شنو الفايدة", "علاش مهم"], "reponse": "Il donne une structure grumeleuse (aération, circulation de l'eau) et retient les cations nutritifs : il joue un grand rôle dans la fertilité.", "reponse_dit": "le complexe argilo-humique كيعطي ل le sol structure grumeleuse، فيها الهوا و l'eau. و كيشد les cations اللي كتحتاجهم النبتة. داكشي علاش مهم ف la fertilité.", "actions": [{"type": "etape", "k": "Bilan"}]}, {"q": "Pourquoi mélanger le filtrat d'humus et le filtrat d'argile ?", "mots": ["mélanger", "humus", "argile", "filtrat", "نخلط", "علاش"], "reponse": "Pour obtenir les deux types de colloïdes du sol ensemble. Mélangés, ils restent dispersés car ils sont tous négatifs.", "reponse_dit": "باش يكونو جوج أنواع ديال les colloïdes مجموعين بحال ف le sol. ملي كنخلطوهم كيبقاو متفرقين، حيت كاملين négatifs.", "actions": [{"type": "etape", "k": "Mélange"}, {"type": "objet", "nom": "mb"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-sol-cah", "page": "svt-sol-cah.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-sol-cah_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نشوفو le complexe argilo-humique، ب la floculation و ب l'électrophorèse.", "sens": "Bonjour, aujourd'hui on voit le complexe argilo-humique par la floculation et l'électrophorèse.", "mp3": "audio/svt-sol-cah/svt-sol-cah_00.mp3"}, {"id": "svt-sol-cah_01", "etape": 1, "k": "Mélange", "texte": "كنخلطو vingt millilitres ديال le filtrat d'humus و vingt millilitres ديال le filtrat d'argile، و من بعد كنقسمو الخليط على les deux tubes.", "sens": "On mélange 20 mL de filtrat d'humus et 20 mL de filtrat d'argile, puis on répartit dans deux tubes.", "mp3": "audio/svt-sol-cah/svt-sol-cah_01.mp3"}, {"id": "svt-sol-cah_02", "etape": 2, "k": "CaCl₂", "texte": "كنزيدو huit gouttes ديال le chlorure de calcium غير ف le tube deux، و le tube un هو le témoin.", "sens": "On ajoute 8 gouttes de CaCl₂ dans le tube 2 seulement ; le tube 1 est le témoin.", "mp3": "audio/svt-sol-cah/svt-sol-cah_02.mp3"}, {"id": "svt-sol-cah_03a", "etape": 3, "k": "Floculation", "texte": "les ions calcium كيربطو les colloïdes، و كيتكونو des flocons اللي كيطيحو.", "sens": "Les ions Ca²⁺ relient les colloïdes : des flocons se forment et tombent.", "mp3": "audio/svt-sol-cah/svt-sol-cah_03a.mp3"}, {"id": "svt-sol-cah_03b", "etape": 3, "k": "Floculation", "texte": "le liquide ديال le tube deux كيولي صافي، و le tube un كيبقى مكدر.", "sens": "Le liquide du tube 2 devient limpide, le tube 1 reste trouble.", "mp3": "audio/svt-sol-cah/svt-sol-cah_03b.mp3"}, {"id": "svt-sol-cah_04y", "etape": 4, "k": "Électrophorèse", "texte": "le tube en U عامر ب la suspension، و le générateur مشعول.", "sens": "Tube en U rempli de suspension, générateur allumé.", "mp3": "audio/svt-sol-cah/svt-sol-cah_04y.mp3"}, {"id": "svt-sol-cah_04b", "etape": 4, "k": "Électrophorèse", "texte": "les colloïdes كيمشيو ل l'électrode plus، إذن هوما chargés négativement.", "sens": "Les colloïdes migrent vers l'électrode + : ils sont chargés négativement.", "mp3": "audio/svt-sol-cah/svt-sol-cah_04b.mp3"}, {"id": "svt-sol-cah_05", "etape": 5, "k": "Bilan", "texte": "les colloïdes ديال l'argile و l'humus، chargés négativement، كيترابطو ب les ions calcium، و هادا هو le complexe argilo-humique.", "sens": "Les colloïdes d'argile et d'humus, chargés négativement, sont reliés par les ions Ca²⁺ : c'est le complexe argilo-humique.", "mp3": "audio/svt-sol-cah/svt-sol-cah_05.mp3"}, {"id": "svt-sol-cah_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نخلطو les colloïdes ديال l'argile و l'humus، و نزيدو les ions calcium باش نشوفو la floculation. من بعد، ب l'électrophorèse، غادي نعرفو la charge ديال les colloïdes. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On mélange des colloïdes d'argile et d'humus, on les fait floculer avec des ions Ca²⁺ en gardant un tube témoin, puis on montre leur charge négative par électrophorèse : c'est le complexe argilo-humique.", "mp3": "audio/svt-sol-cah/svt-sol-cah_presentation.mp3"}, {"id": "svt-sol-cah_principe", "role": "principe", "texte": "كنخلطو le filtrat d'humus و le filtrat d'argile، و كنقسمو الخليط على les deux tubes. les colloïdes عندهم charge négative، داكشي علاش كيتدافعو و كيبقاو متفرقين. ملي كنزيدو le chlorure de calcium غير ف le tube deux، les ions calcium كيربطو بيناتهم و كيتجمعو ف flocons، هادي هي la floculation. و ف l'électrophorèse، les colloïdes كيمشيو ل l'électrode plus، إذن هوما négatifs.", "sens": "On mélange un filtrat d'humus et un filtrat d'argile dans deux tubes : les colloïdes, chargés négativement, se repoussent et restent dispersés (liquide trouble). On ajoute du CaCl₂ (ions Ca²⁺) dans le tube 2 seulement ; le tube 1 est le témoin. Les ions Ca²⁺ relient les colloïdes en flocons : c'est la floculation, qui forme le complexe argilo-humique. En électrophorèse, les colloïdes migrent vers l'électrode + : ils sont chargés négativement.", "mp3": "audio/svt-sol-cah/svt-sol-cah_principe.mp3"}, {"id": "svt-sol-cah_utilite", "role": "utilite", "texte": "la floculation كتعطي ل le sol واحد la structure grumeleuse، فيها الهوا و l'eau كتدوز مزيان، و هادشي كيزيد ف la fertilité ديال le sol.", "sens": "La floculation donne au sol une structure grumeleuse : bonne aération, bonne circulation de l'eau et meilleure fertilité.", "mp3": "audio/svt-sol-cah/svt-sol-cah_utilite.mp3"}, {"id": "svt-sol-cah_essentiel", "role": "essentiel", "texte": "les colloïdes ديال le sol négatifs، و كيتدافعو. les ions calcium كيربطوهم و كتوقع la floculation. le tube بلا calcium هو le témoin. و ف l'électrophorèse، كيمشيو ل l'anode، إذن هوما négatifs.", "sens": "Colloïdes d'argile et d'humus : chargés négativement, ils se repoussent et restent dispersés. Les ions Ca²⁺ (2 charges +) relient les colloïdes : floculation → complexe argilo-humique. Le tube sans Ca²⁺ est le témoin : il prouve que la floculation est due aux ions Ca²⁺. Électrophorèse : les colloïdes migrent vers l'anode (électrode +), ils sont donc chargés négativement. Un sol floculé a une structure grumeleuse, aérée et fertile.", "mp3": "audio/svt-sol-cah/svt-sol-cah_essentiel.mp3"}, {"id": "svt-sol-cah_q1e", "role": "eval_enonce", "q": 0, "texte": "علاش les colloïdes ديال l'argile و l'humus كيبقاو متفرقين ف l'eau?", "sens": "Pourquoi les colloïdes d'argile et d'humus restent-ils dispersés dans l'eau ?", "mp3": "audio/svt-sol-cah/svt-sol-cah_q1e.mp3"}, {"id": "svt-sol-cah_q1x", "role": "eval_explication", "q": 0, "texte": "عندهم نفس la charge، négative، إذن كيتدافعو و ما كيتجمعوش.", "sens": "Des particules de même charge se repoussent : elles ne s'agglutinent pas.", "mp3": "audio/svt-sol-cah/svt-sol-cah_q1x.mp3"}, {"id": "svt-sol-cah_q2e", "role": "eval_enonce", "q": 1, "texte": "شنو هو الدور ديال les ions calcium اللي زدنا?", "sens": "Quel est le rôle des ions Ca²⁺ ajoutés ?", "mp3": "audio/svt-sol-cah/svt-sol-cah_q2e.mp3"}, {"id": "svt-sol-cah_q2x", "role": "eval_explication", "q": 1, "texte": "l'ion calcium فيه deux charges positives، و كيربط بين les colloïdes négatifs، و هكا كتوقع la floculation.", "sens": "Chaque Ca²⁺ porte deux charges + et fait le pont entre deux colloïdes négatifs.", "mp3": "audio/svt-sol-cah/svt-sol-cah_q2x.mp3"}, {"id": "svt-sol-cah_q3e", "role": "eval_enonce", "q": 2, "texte": "علاش كيصلح le tube un، اللي ما فيهش le chlorure de calcium?", "sens": "À quoi sert le tube 1, sans CaCl₂ ?", "mp3": "audio/svt-sol-cah/svt-sol-cah_q3e.mp3"}, {"id": "svt-sol-cah_q3x", "role": "eval_explication", "q": 2, "texte": "هو le témoin. بلا بيه ما نقدروش نبينو بلي la floculation جات من les ions calcium.", "sens": "Sans témoin, on ne peut pas montrer que la floculation est due aux ions Ca²⁺.", "mp3": "audio/svt-sol-cah/svt-sol-cah_q3x.mp3"}, {"id": "svt-sol-cah_q4e", "role": "eval_enonce", "q": 3, "texte": "ف l'électrophorèse، les colloïdes كيمشيو ل l'électrode plus. شنو هي la charge ديالهم?", "sens": "En électrophorèse, les colloïdes migrent vers l'électrode + . Ils sont donc :", "mp3": "audio/svt-sol-cah/svt-sol-cah_q4e.mp3"}, {"id": "svt-sol-cah_q4x", "role": "eval_explication", "q": 3, "texte": "l'électrode positive كتجبد les charges négatives، إذن les colloïdes chargés négativement.", "sens": "Des charges négatives sont attirées par l'électrode positive (anode).", "mp3": "audio/svt-sol-cah/svt-sol-cah_q4x.mp3"}, {"id": "svt-sol-cah_q5e", "role": "eval_enonce", "q": 4, "texte": "شنو كنلاحظو ف le tube deux من بعد ما زدنا le chlorure de calcium?", "sens": "Dans le tube 2, après l'ajout de CaCl₂, on observe :", "mp3": "audio/svt-sol-cah/svt-sol-cah_q5e.mp3"}, {"id": "svt-sol-cah_q5x", "role": "eval_explication", "q": 4, "texte": "les colloïdes كيتجمعو ف flocons و كيهبطو للتحت، و le liquide اللي فوق كيولي صافي.", "sens": "Les ions Ca²⁺ relient les colloïdes : ils s'agglutinent en flocons qui se déposent, et le liquide s'éclaircit.", "mp3": "audio/svt-sol-cah/svt-sol-cah_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-sol-cah", "titre": "Le complexe argilo-humique", "niveau": "Tronc commun", "chapitre": "Les facteurs édaphiques : le complexe argilo-humique", "presentation": "On mélange des colloïdes d'argile et d'humus, on les fait floculer avec des ions Ca²⁺ en gardant un tube témoin, puis on montre leur charge négative par électrophorèse : c'est le complexe argilo-humique.", "presentation_dit": "مرحبا! ف هاد la manip غادي نخلطو les colloïdes ديال l'argile و l'humus، و نزيدو les ions calcium باش نشوفو la floculation. من بعد، ب l'électrophorèse، غادي نعرفو la charge ديال les colloïdes. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "On mélange un filtrat d'humus et un filtrat d'argile dans deux tubes : les colloïdes, chargés négativement, se repoussent et restent dispersés (liquide trouble). On ajoute du CaCl₂ (ions Ca²⁺) dans le tube 2 seulement ; le tube 1 est le témoin. Les ions Ca²⁺ relient les colloïdes en flocons : c'est la floculation, qui forme le complexe argilo-humique. En électrophorèse, les colloïdes migrent vers l'électrode + : ils sont chargés négativement.", "principe_dit": "كنخلطو le filtrat d'humus و le filtrat d'argile، و كنقسمو الخليط على les deux tubes. les colloïdes عندهم charge négative، داكشي علاش كيتدافعو و كيبقاو متفرقين. ملي كنزيدو le chlorure de calcium غير ف le tube deux، les ions calcium كيربطو بيناتهم و كيتجمعو ف flocons، هادي هي la floculation. و ف l'électrophorèse، les colloïdes كيمشيو ل l'électrode plus، إذن هوما négatifs.", "competences": [{"id": "", "texte": "Mettre en évidence la floculation des colloïdes argileux et humiques par les ions Ca²⁺, avec un tube témoin."}, {"id": "", "texte": "Déduire la charge électrique des colloïdes du sol à partir d'une électrophorèse."}, {"id": "", "texte": "Expliquer la formation du complexe argilo-humique et son rôle dans la structure du sol."}], "utilite": "La floculation donne au sol une structure grumeleuse : bonne aération, bonne circulation de l'eau et meilleure fertilité.", "utilite_dit": "la floculation كتعطي ل le sol واحد la structure grumeleuse، فيها الهوا و l'eau كتدوز مزيان، و هادشي كيزيد ف la fertilité ديال le sol.", "essentiel": ["Colloïdes d'argile et d'humus : chargés négativement, ils se repoussent et restent dispersés.", "Les ions Ca²⁺ (2 charges +) relient les colloïdes : floculation → complexe argilo-humique.", "Le tube sans Ca²⁺ est le témoin : il prouve que la floculation est due aux ions Ca²⁺.", "Électrophorèse : les colloïdes migrent vers l'anode (électrode +), ils sont donc chargés négativement.", "Un sol floculé a une structure grumeleuse, aérée et fertile."], "essentiel_dit": "les colloïdes ديال le sol négatifs، و كيتدافعو. les ions calcium كيربطوهم و كتوقع la floculation. le tube بلا calcium هو le témoin. و ف l'électrophorèse، كيمشيو ل l'anode، إذن هوما négatifs.", "evaluation": [{"q": "Pourquoi les colloïdes d'argile et d'humus restent-ils dispersés dans l'eau ?", "choix": ["Ils sont chargés négativement et se repoussent", "Ils sont trop lourds", "Ils se dissolvent"], "bonne": 0, "explication": "Des particules de même charge se repoussent : elles ne s'agglutinent pas.", "enonce_dit": "علاش les colloïdes ديال l'argile و l'humus كيبقاو متفرقين ف l'eau?", "explication_dit": "عندهم نفس la charge، négative، إذن كيتدافعو و ما كيتجمعوش."}, {"q": "Quel est le rôle des ions Ca²⁺ ajoutés ?", "choix": ["Colorer la suspension", "Disperser davantage les colloïdes", "Relier les colloïdes négatifs : floculation"], "bonne": 2, "explication": "Chaque Ca²⁺ porte deux charges + et fait le pont entre deux colloïdes négatifs.", "enonce_dit": "شنو هو الدور ديال les ions calcium اللي زدنا?", "explication_dit": "l'ion calcium فيه deux charges positives، و كيربط بين les colloïdes négatifs، و هكا كتوقع la floculation."}, {"q": "À quoi sert le tube 1, sans CaCl₂ ?", "choix": ["À avoir plus de suspension", "De témoin, pour attribuer la floculation aux ions Ca²⁺", "À mesurer le pH"], "bonne": 1, "explication": "Sans témoin, on ne peut pas montrer que la floculation est due aux ions Ca²⁺.", "enonce_dit": "علاش كيصلح le tube un، اللي ما فيهش le chlorure de calcium?", "explication_dit": "هو le témoin. بلا بيه ما نقدروش نبينو بلي la floculation جات من les ions calcium."}, {"q": "En électrophorèse, les colloïdes migrent vers l'électrode + . Ils sont donc :", "choix": ["chargés positivement", "neutres", "chargés négativement"], "bonne": 2, "explication": "Des charges négatives sont attirées par l'électrode positive (anode).", "enonce_dit": "ف l'électrophorèse، les colloïdes كيمشيو ل l'électrode plus. شنو هي la charge ديالهم?", "explication_dit": "l'électrode positive كتجبد les charges négatives، إذن les colloïdes chargés négativement."}, {"q": "Dans le tube 2, après l'ajout de CaCl₂, on observe :", "choix": ["un liquide trouble uniforme", "des flocons au fond et un liquide limpide au-dessus", "une coloration bleue"], "bonne": 1, "explication": "Les ions Ca²⁺ relient les colloïdes : ils s'agglutinent en flocons qui se déposent, et le liquide s'éclaircit.", "enonce_dit": "شنو كنلاحظو ف le tube deux من بعد ما زدنا le chlorure de calcium?", "explication_dit": "les colloïdes كيتجمعو ف flocons و كيهبطو للتحت، و le liquide اللي فوق كيولي صافي."}], "faq": [{"q": "C'est quoi la floculation ?", "mots": ["floculation", "flocons", "dépôt", "شنو هي", "كيتجمعو"], "reponse": "Les colloïdes s'agglutinent en petits flocons qui tombent au fond ; le liquide au-dessus devient limpide.", "reponse_dit": "les colloïdes كيتجمعو ف flocons صغار، و كيهبطو للتحت. le liquide اللي فوق كيولي صافي. هادي هي la floculation.", "actions": [{"type": "etape", "k": "Floculation"}, {"type": "objet", "nom": "tb1"}]}, {"q": "Pourquoi ajouter le chlorure de calcium dans un seul tube ?", "mots": ["un seul tube", "témoin", "CaCl2", "علاش tube واحد", "الشاهد"], "reponse": "L'autre tube sert de témoin : en comparant, on montre que la floculation est due aux ions Ca²⁺.", "reponse_dit": "le tube الآخر هو le témoin. ملي كنقارنو بيناتهم، كنبينو بلي la floculation جات من les ions calcium.", "actions": [{"type": "etape", "k": "CaCl₂"}, {"type": "objet", "nom": "tb0"}]}, {"q": "Comment les ions calcium font-ils floculer les colloïdes ?", "mots": ["calcium", "Ca", "pont", "charges", "كيفاش", "كيربط"], "reponse": "Chaque ion Ca²⁺ porte deux charges positives : il fait le pont entre deux colloïdes négatifs, qui s'assemblent.", "reponse_dit": "l'ion calcium فيه deux charges positives، و كيربط بين les colloïdes négatifs. هكا كيتجمعو.", "actions": [{"type": "objet", "nom": "cacl"}]}, {"q": "À quoi sert le tube en U avec le générateur ?", "mots": ["tube en U", "électrophorèse", "générateur", "électrode", "علاش", "الجهد"], "reponse": "C'est l'électrophorèse : sous tension continue, les colloïdes migrent vers l'électrode de signe opposé. Ici vers l'anode (+) : ils sont négatifs.", "reponse_dit": "هادي هي l'électrophorèse. تحت la tension continue، les colloïdes كيمشيو ل l'électrode اللي عندها signe مخالف. هنا كيمشيو ل l'anode، إذن هوما négatifs.", "actions": [{"type": "etape", "k": "Électrophorèse"}, {"type": "objet", "nom": "utube"}]}, {"q": "À quoi sert le complexe argilo-humique dans le sol ?", "mots": ["CAH", "complexe", "fertilité", "structure", "شنو الفايدة", "علاش مهم"], "reponse": "Il donne une structure grumeleuse (aération, circulation de l'eau) et retient les cations nutritifs : il joue un grand rôle dans la fertilité.", "reponse_dit": "le complexe argilo-humique كيعطي ل le sol structure grumeleuse، فيها الهوا و l'eau. و كيشد les cations اللي كتحتاجهم النبتة. داكشي علاش مهم ف la fertilité.", "actions": [{"type": "etape", "k": "Bilan"}]}, {"q": "Pourquoi mélanger le filtrat d'humus et le filtrat d'argile ?", "mots": ["mélanger", "humus", "argile", "filtrat", "نخلط", "علاش"], "reponse": "Pour obtenir les deux types de colloïdes du sol ensemble. Mélangés, ils restent dispersés car ils sont tous négatifs.", "reponse_dit": "باش يكونو les colloïdes ديال l'argile و ديال l'humus مجموعين بحال ف le sol. ملي كنخلطوهم كيبقاو متفرقين، حيت كاملين négatifs.", "actions": [{"type": "etape", "k": "Mélange"}, {"type": "objet", "nom": "mb"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1518,11 +1514,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1621,6 +1622,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1628,11 +1632,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1645,7 +1657,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1654,9 +1666,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1680,11 +1692,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1696,13 +1709,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1852,7 +1879,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1908,7 +1935,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1923,7 +1950,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1935,8 +1963,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1947,9 +1985,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1983,12 +2022,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -2039,7 +2088,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2068,7 +2117,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2110,22 +2159,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

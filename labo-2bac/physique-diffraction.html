@@ -1127,11 +1127,11 @@ function evaluate() {
   const nS = slitRows().length;
   if (nS < 3) calc.push("Seulement " + nS + " fente(s) mesurée(s) : il en faut au moins 3 pour tracer θ = f(1/a).");
   slitRows().forEach((r) => { if (r.ansT == null) calc.push("θ à calculer pour a = " + r.a + " µm."); });
-  if (ST.ansLam != null) { if (Math.abs(ST.ansLam / ST.lamR - 1) > 0.05) pts.push("λ trouvée = " + fmt(ST.ansLam, 0) + " nm, loin de la longueur d'onde du laser (" + fmt(ST.lamR, 0) + " nm, écart " + fmt(Math.abs(ST.ansLam / ST.lamR - 1) * 100, 0) + " %)."); }
+  if (ST.ansLam != null) { if (Math.abs(ST.ansLam / ST.lamR - 1) > 0.05) pts.push("λ trouvée = " + fmt(ST.ansLam, 0) + " nm, loin de la longueur d'onde du laser (" + fmt(ST.lamR, 0) + " nm) : revois les mesures de L et de D."); }
   else if (nS >= 3) calc.push("λ (pente de θ = f(1/a)) à déterminer.");
   if (!ST.rows.fil) calc.push("Diamètre du fil inconnu non mesuré.");
   else if (ST.ansD == null) calc.push("d = 2·λ·D / L à calculer.");
-  else if (Math.abs(ST.ansD / ST.dFil - 1) > 0.08) pts.push("Diamètre du fil trouvé d = " + fmt(ST.ansD, 0) + " µm, au lieu de " + ST.dFil + " µm (écart " + fmt(Math.abs(ST.ansD / ST.dFil - 1) * 100, 0) + " %).");
+  else if (Math.abs(ST.ansD / ST.dFil - 1) > 0.08) pts.push("Diamètre du fil trouvé d = " + fmt(ST.ansD, 0) + " µm, au lieu de " + ST.dFil + " µm : revois la mesure de L.");
   if (ST.missT + ST.missL + ST.missD) calc.push(ST.missT + ST.missL + ST.missD + " calcul(s) refusé(s) avant le bon.");
   const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
@@ -1155,19 +1155,14 @@ async function demoSlit(id) { const i = SLITS.findIndex((s) => s.id === id); set
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.08); } await demoWait(0.4); if (q()) submit(q()); }
 async function demoThetas() { for (const r of slitRows()) { if (r.ansT == null) await demoType("T:" + r.id, want("T:" + r.id)[0]); await demoWait(0.3); } }
 const DEMO = [
-  { k: "Laser", t: "On lit l'étiquette du laser (λ = 650 nm, classe 2), puis on l'allume. On ne regarde jamais le faisceau : seulement l'écran.", why: "laser", cam: "laser", run: () => doLaser(true), wait: 1 },
-  { k: "Perpendiculaires", t: "Vu de dessus, on redresse ce qui est tourné : la fente et l'écran doivent être perpendiculaires au faisceau.", why: "perp", cam: "top", run: demoPerp, wait: 1 },
-  { k: "Distance D", t: "On éloigne l'écran à un peu plus d'un mètre de la fente : la tache centrale sera plus large, donc mieux mesurée.", why: "D", cam: "wide", run: demoFar, wait: 1 },
-  { k: "Mesure de D", t: "Sur le banc gradué, D = position de l'écran − position de la fente, au millimètre près.", why: "Dread", cam: "rail", run: () => readD("slit"), wait: 1.4 },
-  { k: "Première fente", t: "On fait glisser la fente de largeur a = 50 µm dans le faisceau : la lumière s'étale sur l'écran, c'est la diffraction.", why: "slit", cam: "slit", run: () => setSlit(1), wait: 1.6 },
-  { k: "Largeur L", t: "Sur l'écran, on place un repère au milieu de chaque première extinction : L est la largeur de la tache centrale.", why: "mark", cam: "scrZ", run: demoMeasure, wait: 1.2 },
-  { k: "Deuxième fente", t: "Fente de 70 µm : la tache centrale est moins large. On mesure L de la même façon.", why: "slit", cam: "scrZ", run: () => demoSlit("a70"), wait: 1 },
-  { k: "Troisième fente", t: "Fente de 100 µm : la tache se resserre encore. Plus a est petite, plus la diffraction est marquée.", why: "slit", cam: "scrZ", run: () => demoSlit("a100"), wait: 1 },
-  { k: "θ = L / (2D)", t: "Dans le tableau, on calcule l'écart angulaire θ = L / (2D) pour chaque fente : L en mm et D en m donnent des 10⁻³ rad.", why: "theta", cam: "scr", run: demoThetas, wait: 1 },
-  { k: "λ = pente", t: "Les points (1/a ; θ) sont alignés sur une droite passant par l'origine : sa pente k est la longueur d'onde λ.", why: "graph", cam: "scr", run: () => demoType("lam", want("lam")[0]), wait: 1.2 },
-  { k: "Fil inconnu", t: "On remplace la fente par le fil de diamètre inconnu : même figure de diffraction. On mesure L.", why: "fil", cam: "scrZ", run: () => demoSlit("fil"), wait: 1 },
-  { k: "d = 2λD / L", t: "On en déduit le diamètre du fil d = 2·λ·D / L : λ en nm, D en m et L en mm donnent d en µm.", why: "dfil", cam: "scr", run: () => demoType("D", want("D")[0]), wait: 1 },
-  { k: "Bilan", t: "Bilan : la lumière est diffractée, c'est une onde ; θ = λ / a permet de mesurer λ ou le diamètre d'un fil.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
+  { k: "Laser", t: "Laser λ = 650 nm : on l'allume et on ne regarde jamais le faisceau, seulement l'écran.", why: "laser", cam: "laser", run: () => doLaser(true), wait: 1 },
+  { k: "Distance D", t: "Fente et écran perpendiculaires au faisceau, écran à un peu plus d'un mètre : on mesure D de la fente à l'écran.", why: "D", cam: "top", run: async () => { await demoPerp(); await demoFar(); await settle(); readD("slit"); }, wait: 1.4 },
+  { k: "Fente de 50 µm", t: "Fente a = 50 µm : la lumière s'étale, c'est la diffraction. L = largeur de la tache centrale, entre les deux premières extinctions.", why: "mark", cam: "slit", run: () => demoSlit("a50"), wait: 1.2 },
+  { k: "Fentes de 70 et 100 µm", t: "Fentes de 70 puis 100 µm : la tache centrale se resserre. Plus a est petite, plus la diffraction est marquée.", why: "slit", cam: "scrZ", run: async () => { await demoSlit("a70"); await demoSlit("a100"); }, wait: 1 },
+  { k: "θ = L / (2D)", t: "Pour chaque fente, θ = L / (2D) (θ petit, tan θ ≈ θ).", why: "theta", cam: "scr", run: demoThetas, wait: 1 },
+  { k: "λ = pente", t: "θ = f(1/a) est une droite passant par l'origine : θ = λ / a, sa pente est λ.", why: "graph", cam: "scr", run: () => demoType("lam", want("lam")[0]), wait: 1.2 },
+  { k: "Fil inconnu", t: "Un fil donne la même figure : on mesure L et on calcule son diamètre d = 2·λ·D / L.", why: "dfil", cam: "scrZ", run: async () => { $("#exao").hidden = true; await demoSlit("fil"); await demoType("D", want("D")[0]); }, wait: 1 },
+  { k: "Bilan", t: "La lumière est diffractée, c'est une onde : θ = λ / a et L = 2·λ·D / a.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || isBusy())) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }

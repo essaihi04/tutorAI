@@ -162,7 +162,7 @@ body.zon #toast{left:calc(50% - 290px)}
 <button class="ib" id="showGuide" type="button" hidden>Afficher le guide ▸</button>
 <div id="menu" hidden role="menu"></div>
 <div id="toast" role="status"></div>
-<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les masses s'écrivent seules · à toi de calculer les trois formes d'eau (clique dans une case, écris au clavier, 1 chiffre après la virgule, puis Entrée)</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>gravité = V_g · retenue = m₁ − m₀ · hygroscopique = m₂ − m₀ · capillaire = m₁ − m₂</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
+<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les pesées s'écrivent seules · à toi de calculer l'eau retenue, l'eau hygroscopique et l'eau capillaire</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>gravité = V_g · retenue = m₁ − m₀ · hygroscopique = m₂ − m₀ · capillaire = m₁ − m₂</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
 <div id="overlay">
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · Tronc commun · Les facteurs édaphiques</p>
@@ -811,7 +811,7 @@ function suggestAll() {
   // 5) égouttage : première goutte (t₁), dernière goutte (t₂), lecture de V_g
   for (const s of P) {
     const L_ = LET[s.i], V = { v: L_ + " : " + Math.round(s.D) + " mL · " + clk(s.tm.t) };
-    if (s.t1 == null) { __step({ on: "cyl" + s.i, k: "Première goutte " + L_, t: "Observe le dessous du pot " + L_ + " : où va la première goutte ? t₁ s'inscrit seul dans le tableau.", why: s.mc > s.ms ? "t1" : "gravity", cam: "cyl" + s.i, ...V }); }
+    if (s.t1 == null) { __step({ on: "cyl" + s.i, k: "Première goutte " + L_, t: "Observe le dessous du pot " + L_ + " : où va la première goutte ?", why: s.mc > s.ms ? "t1" : "gravity", cam: "cyl" + s.i, ...V }); }
     if (s.t2 == null) { __step({ on: "tim" + s.i, k: "Dernière goutte " + L_, t: "L'eau de gravité s'écoule. Quand les gouttes du pot " + L_ + " cessent, arrête le minuteur " + L_ + " (t₂).", why: "gravity", cam: "cyl" + s.i, ...V }); }
     if (!lastRead(s)) { __step({ on: "cyl" + s.i, k: "Éprouvette " + L_, t: "Lis le volume d'eau de gravité V_g dans l'éprouvette " + L_ + " (clique dessus).", why: "read", cam: "cyl" + s.i, ...V }); }
   }
@@ -981,7 +981,7 @@ function doPourWater(i) {
 function doTimer(i, act) {
   const s = ST.st[i], t = s.tm; look("tim" + i);
   if (act === "start") { t.run = true; log("info", "Minuteur " + LET[i] + " démarré.", "timer"); }
-  else if (act === "stop") { t.run = false; if (s.Vin > 0) { s.t2 = t.t; log("info", "Minuteur " + LET[i] + " arrêté : t₂ (dernière goutte) = " + fmt(t.t, 2) + " min, noté dans le tableau.", "t2"); toast("t₂ (" + LET[i] + ") = " + fmt(t.t, 2) + " min", "good"); showTable(); } else log("info", "Minuteur " + LET[i] + " arrêté à " + clk(t.t) + ".", "timer"); }
+  else if (act === "stop") { t.run = false; if (s.Vin > 0) { s.t2 = t.t; log("info", "Minuteur " + LET[i] + " arrêté : t₂ (dernière goutte) = " + fmt(t.t, 2) + " min : l'égouttage est fini.", "t2"); toast("t₂ (" + LET[i] + ") = " + fmt(t.t, 2) + " min", "good"); showTable(); } else log("info", "Minuteur " + LET[i] + " arrêté à " + clk(t.t) + ".", "timer"); }
   else { t.t = 0; s.t2 = null; log("info", "Minuteur " + LET[i] + " remis à zéro.", "timer"); }
   renderTable();
 }
@@ -1310,7 +1310,7 @@ function tick(dt) {
     if (s.plant != null) { const tg = fc > wp ? clamp((s.S - wp) / (0.25 * (fc - wp)), 0, 1) : 1; s.turg += clamp(tg - s.turg, -dtm / 720, dtm / 720); setTurgor(X.plant[s.plant], s.turg); }
     const vs = soilVol(s); if (vs + s.W > POT_CAP) { const ex = vs + s.W - POT_CAP; s.W -= ex; s.spill += ex; once("over" + i, "bad", "Le pot " + LET[i] + " déborde : " + Math.round(s.spill) + " mL perdus.", "overflow"); }
     if (s.D > CYL_CAP) { s.spill += s.D - CYL_CAP; s.D = CYL_CAP; }
-    if (s.t1 == null && s.Vin > 0 && s.D >= 0.05) { const since = s.tPour == null ? 0 : ST.simT - s.tPour; s.t1 = s.tm.run || s.tm.t > 0 ? s.tm.t : since; s.t1since = since; s.dropChip = 4; log("info", "Première goutte du pot " + LET[i] + " dans l'éprouvette : t₁ = " + fmt(s.t1, 2) + " min, noté dans le tableau. C'est l'eau de gravité.", "gravity"); toast("Pot " + LET[i] + " : première goutte (t₁ = " + fmt(s.t1, 2) + " min)", "good"); showTable(); renderTable(); if (ST.guide && !ST.demo) look("cyl" + i); }
+    if (s.t1 == null && s.Vin > 0 && s.D >= 0.05) { const since = s.tPour == null ? 0 : ST.simT - s.tPour; s.t1 = s.tm.run || s.tm.t > 0 ? s.tm.t : since; s.t1since = since; s.dropChip = 4; log("info", "Première goutte du pot " + LET[i] + " dans l'éprouvette : t₁ = " + fmt(s.t1, 2) + " min. C'est l'eau de gravité.", "gravity"); toast("Pot " + LET[i] + " : première goutte (t₁ = " + fmt(s.t1, 2) + " min)", "good"); showTable(); renderTable(); if (ST.guide && !ST.demo) look("cyl" + i); }
     if (s.dropChip > 0) s.dropChip -= dt;
     // aspect : sol (couleur selon argile et humidité), eau en surface, gouttes ou filet, eau recueillie
     const m = s.ms + s.mc, soil = X.soil[i], pond = X.pond[i], hs = potH(vs);
@@ -1404,9 +1404,9 @@ function renderTable() {
     return `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-i="${s.i}" data-f="${f}" placeholder="${FN[f][1]}" aria-label="${FN[f][0]} ${LET[s.i]}"><button type="button" data-i="${s.i}" data-f="${f}" title="Valider">✓</button></td>`;
   };
   const v = (x, u) => (x == null ? '<td class="na">—</td>' : `<td class="au">${x}${u ? " " + u : ""}</td>`);
-  const rows = ST.st.map((s) => { const d = rowData(s), su = d.suivi.slice(-4).map((w) => "J" + w.day + " : " + g1(w.m)).join("<br>");
-    return `<tr><td><b>${LET[s.i]}</b></td><td class="so">${compo(s)}${s.plant != null ? " · plant" : ""}</td>${v(d.m0 == null ? null : g1(d.m0), "g")}<td class="au">${d.Vin == null ? "—" : d.Vin + " mL"}<small>V_g : ${d.Vg == null ? "—" : d.Vg + " mL"}</small></td><td class="au">${d.t1 == null ? "—" : fmt(d.t1, 2)}<small>t₂ : ${d.t2 == null ? "—" : fmt(d.t2, 2)}</small></td>${v(d.m1 == null ? null : g1(d.m1), "g")}<td class="au su">${su || "—"}</td>${d.m2 == null ? v(null) : `<td class="au">${g1(d.m2)} g<small>jour ${d.w2.day}</small></td>`}${cell(s, d, "ret")}${cell(s, d, "hyg")}${cell(s, d, "cap")}</tr>`; }).join("");
-  box.innerHTML = `<table class="mt st"><tr><th></th><th>Sol</th><th>m₀ sec<br>(g)</th><th>V versé<br>V_g gravité</th><th>t₁ 1ʳᵉ goutte<br>t₂ (min)</th><th>m₁ égoutté<br>(g)</th><th>Suivi<br>(g)</th><th>m₂ fanée<br>(g)</th><th class="c">eau retenue<br>m₁ − m₀</th><th class="c">hygroscopique<br>m₂ − m₀</th><th class="c">capillaire<br>m₁ − m₂</th></tr>${rows}</table>`;
+  const rows = ST.st.map((s) => { const d = rowData(s);
+    return `<tr><td><b>${LET[s.i]}</b></td><td class="so">${compo(s)}${s.plant != null ? " · plant" : ""}</td>${v(d.m0 == null ? null : g1(d.m0), "g")}<td class="au">${d.Vin == null ? "—" : d.Vin + " mL"}<small>V_g : ${d.Vg == null ? "—" : d.Vg + " mL"}</small></td>${v(d.m1 == null ? null : g1(d.m1), "g")}${d.m2 == null ? v(null) : `<td class="au">${g1(d.m2)} g<small>jour ${d.w2.day}</small></td>`}${cell(s, d, "ret")}${cell(s, d, "hyg")}${cell(s, d, "cap")}</tr>`; }).join("");
+  box.innerHTML = `<table class="mt st"><tr><th></th><th>Sol</th><th>m₀ sec<br>(g)</th><th>V versé<br>V_g gravité</th><th>m₁ égoutté<br>(g)</th><th>m₂ fanée<br>(g)</th><th class="c">eau retenue<br>m₁ − m₀</th><th class="c">hygroscopique<br>m₂ − m₀</th><th class="c">capillaire<br>m₁ − m₂</th></tr>${rows}</table>`;
   box.querySelectorAll("input").forEach((inp) => { inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(inp); }); });
   box.querySelectorAll("td.in button").forEach((b) => (b.onclick = () => submit(b.previousElementSibling)));
   if (keep) { const inp = box.querySelector(`input[data-i="${keep.i}"][data-f="${keep.f}"]`); if (inp) { inp.value = keep.v; inp.focus(); } }
@@ -1435,16 +1435,14 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
     if (s.spill > 1) pts.push(L_ + " : débordement, " + Math.round(s.spill) + " mL perdus.");
     if (w2 && w2.turg > 0.4) pts.push(L_ + " : m₂ pesé avant le flétrissement (la plante était encore turgescente) — il restait " + g1(Math.max(0, w2.S - wpOf(s))) + " g d'eau capillaire : l'eau hygroscopique est surestimée.");
     else if (w2 && w2.S < wpOf(s) - 2) pts.push(L_ + " : m₂ pesé longtemps après le flétrissement — la surface a continué à sécher (" + g1(wpOf(s) - w2.S) + " g en moins).");
-    if (s.t1 != null && s.t1since != null && Math.abs(s.t1 - s.t1since) > 0.25) pts.push(L_ + " : le minuteur n'a pas été démarré à l'arrosage : t₁ et t₂ sont décalés.");
     for (const k of ["ret", "hyg", "cap"]) if (d[k] != null && s.ans[k] == null) calc.push(L_ + " : " + FN[k][0] + " (" + FN[k][1] + ") à calculer dans le tableau.");
     const miss = s.miss.ret + s.miss.hyg + s.miss.cap; if (miss) calc.push(L_ + " : " + miss + " calcul(s) refusé(s) avant la bonne réponse.");
   });
   const A = ST.st[0], B = ST.st[1], dA = rowData(A), dB = rowData(B), ok = !pts.length, o = $("#overlay"); o.hidden = false;
-  const real = (s) => { const fc = fcOf(s), wp = wpOf(s); return `${g1(fc)} g retenus (capacité au champ) · ${g1(wp)} g hygroscopiques · ${g1(fc - wp)} g capillaires`; };
-  const rowsT = ST.st.filter((s) => s.w.length).map((s) => { const d = rowData(s), c = (k) => (s.ans[k] != null ? g1(s.ans[k]) + " g ✓" : d[k] != null ? "à calculer" : "—"); return `<tr><td><b>${LET[s.i]}</b></td><td>${compo(s)}</td><td>${d.Vg == null ? "—" : d.Vg + " mL"}</td><td>${c("ret")}</td><td>${c("hyg")}</td><td>${c("cap")}</td><td>${real(s)}</td></tr>`; }).join("");
+  const rowsT = ST.st.filter((s) => s.w.length).map((s) => { const d = rowData(s), c = (k) => (s.ans[k] != null ? g1(s.ans[k]) + " g ✓" : d[k] != null ? "à calculer" : "—"); return `<tr><td><b>${LET[s.i]}</b></td><td>${compo(s)}</td><td>${d.Vg == null ? "—" : d.Vg + " mL"}</td><td>${c("ret")}</td><td>${c("hyg")}</td><td>${c("cap")}</td></tr>`; }).join("");
   const cmp = dA.hyg != null && dB.hyg != null && dA.cap != null && dB.cap != null ? `<p><b>Comparaison :</b> au moment où sa plante a fané, le pot de sable ne contenait plus que ${g1(dA.hyg)} g d'eau, le pot d'argile encore <b>${g1(dB.hyg)} g</b>. L'argile a retenu ${g1(dB.ret || 0)} g d'eau contre ${g1(dA.ret || 0)} g pour le sable, mais seulement ${g1(dB.cap)} g étaient utilisables par la plante (${g1(dA.cap)} g pour le sable).</p>` : "";
   o.innerHTML = `<div class="card" style="max-width:920px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · les trois formes d'eau du sol</p><h1>${ok ? "Mesures comparables et justes" : "Mesures à revoir"}</h1>
-  <table class="mt"><tr><th></th><th>Sol</th><th>Gravité V_g</th><th>Retenue m₁ − m₀</th><th>Hygroscopique m₂ − m₀</th><th>Capillaire m₁ − m₂</th><th>Valeurs réelles du modèle</th></tr>${rowsT}</table>
+  <table class="mt"><tr><th></th><th>Sol</th><th>Gravité V_g</th><th>Retenue m₁ − m₀</th><th>Hygroscopique m₂ − m₀</th><th>Capillaire m₁ − m₂</th></tr>${rowsT}</table>
   <div class="wbars">${bars(A, dA)}${bars(B, dB)}<div class="wleg"><span><i class="h"></i>hygroscopique (inutilisable)</span><span><i class="c"></i>capillaire (utilisable)</span><span><i class="g"></i>gravité (s'écoule)</span></div></div>
   ${cmp}
   ${calc.length ? "<p><b>Calculs :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Calculs :</b> tous justes. Bravo !</p>"}
@@ -1473,25 +1471,14 @@ async function daysUntilWilt(i) {
   if (!ST.demo) return; await tareEmpty(); doWeigh(i, "m2");
 }
 const DEMO = [
-  { k: "Pot A", t: "On pose le pot A vide sur la balance et on tare : l'afficheur revient à 0,0 g.", why: "tare", cam: "bal", run: async () => { potToBal(0); await demoWait(0.3); doTare(); }, wait: 1 },
-  { k: "Sable", t: "On verse 300 g de sable séché à l'étuve (bocal maintenu jusqu'à ≈ 292 g, puis cuillère et pincée), et le pot revient sur son entonnoir.", why: "dry", cam: "bal", run: () => fillPot(0, "sable"), wait: 1 },
-  { k: "Argile", t: "Même chose pour le pot B avec 300 g d'argile séchée à l'étuve : même masse de sol sec.", why: "weigh", cam: "bal", run: () => fillPot(1, "argile"), wait: 1 },
-  { k: "Plants", t: "On repique un plant de haricot dans chaque pot, avant la première pesée.", why: "plant", cam: "tray", run: async () => { doPlant(0, 0); await demoWait(0.3); doPlant(1, 1); }, wait: 1 },
-  { k: "m₀", t: "Balance tarée à vide, on pèse chaque pot entier : pot + plant + sol sec = m₀ (noté dans le tableau). Le zoom montre des grains et de l'air : aucune eau.", why: "m0", cam: "bal", run: async () => { await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); }, wait: 1.5 },
-  { k: "Eau", t: "On mesure 200 mL d'eau à l'éprouvette (lecture au bas du ménisque).", why: "water", cam: "e0", run: () => fillTo(V_EAU), wait: 0.8 },
-  { k: "Arrosage A", t: "On arrose le sable : le minuteur A démarre. Dans le zoom, l'eau entre par le haut et chasse l'air.", why: "timer", cam: "st0", run: () => doPourWater(0), wait: 0.5 },
-  { k: "Première goutte A", t: "Où va la première goutte ? Elle traverse le sable presque aussitôt et tombe dans l'éprouvette : c'est de l'eau de gravité (P > F). t₁ s'inscrit seul.", why: "gravity", cam: "cyl0", run: () => waitFirstDrop(0), wait: 0.5 },
-  { k: "Eau", t: "On mesure à nouveau 200 mL d'eau pour l'argile.", why: "water", cam: "e0", run: () => fillTo(V_EAU), wait: 0.8 },
-  { k: "Arrosage B", t: "On arrose l'argile : l'eau stagne en surface et s'infiltre lentement.", why: "t1", cam: "st1", run: () => doPourWater(1), wait: 0.5 },
-  { k: "Égouttage A", t: "Dans le sable, l'eau de gravité s'écoule vite. Temps accéléré ×120.", why: "gravity", cam: "cyl0", run: () => waitDrain(0), wait: 0.5 },
-  { k: "Dernière goutte A", t: "Plus aucune goutte : on arrête le minuteur A (t₂) et on lit V_g. Le sable est à sa capacité au champ.", why: "t2", cam: "cyl0", run: async () => { doTimer(0, "stop"); await demoWait(0.8); doRead(0); }, wait: 1.5 },
-  { k: "Première goutte B", t: "Dans l'argile, il faut d'abord remplir d'innombrables pores minuscules : la première goutte arrive après plusieurs minutes.", why: "t1", cam: "cyl1", run: async () => { const a0 = ST.acc; ST.acc = 120; await waitFirstDrop(1); ST.acc = a0; }, wait: 0.5 },
-  { k: "Égouttage B", t: "L'argile laisse passer l'eau goutte à goutte, longtemps.", why: "gravity", cam: "cyl1", run: () => waitDrain(1), wait: 0.5 },
-  { k: "Dernière goutte B", t: "On arrête le minuteur B et on lit V_g : bien moins d'eau de gravité que pour le sable.", why: "read", cam: "cyl1", run: async () => { doTimer(1, "stop"); await demoWait(0.8); doRead(1); }, wait: 1.5 },
-  { k: "m₁", t: "On pèse chaque pot égoutté : m₁. Le zoom montre l'eau capillaire dans les pores fins et la pellicule hygroscopique.", why: "capacity", cam: "bal", run: async () => { await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); }, wait: 1.5 },
-  { k: "Eau retenue", t: "L'élève calcule l'eau retenue m₁ − m₀ pour chaque pot.", why: "m1", cam: "stations", run: async () => { await demoCalc(0, ["ret"]); await demoCalc(1, ["ret"]); }, wait: 1 },
-  { k: "Les jours passent", t: "Chaque jour, on pèse les pots et on regarde les feuilles. Le plant du sable fane le premier : il ne reste que l'eau hygroscopique. On pèse m₂.", why: "wilt", cam: "plants", run: () => daysUntilWilt(0), wait: 1.5 },
-  { k: "Argile", t: "Le plant de l'argile tient plus longtemps, puis fane à son tour… alors que le pot contient encore beaucoup d'eau. On pèse m₂.", why: "wilt", cam: "plants", run: () => daysUntilWilt(1), wait: 1.5 },
+  { k: "Sols", t: "On met 300 g de sable séché à l'étuve dans le pot A, et 300 g d'argile séchée dans le pot B.", why: "dry", cam: "bal", run: async () => { await fillPot(0, "sable"); await fillPot(1, "argile"); }, wait: 1 },
+  { k: "Plants, m₀", t: "On repique un plant de haricot dans chaque pot, puis on pèse chaque pot entier : m₀ (sol sec, sans eau).", why: "m0", cam: "tray", run: async () => { doPlant(0, 0); await demoWait(0.3); doPlant(1, 1); await demoWait(0.6); look("bal"); await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); }, wait: 1.5 },
+  { k: "Arrosage A", t: "On arrose le sable avec 200 mL d'eau : la première goutte traverse presque aussitôt et tombe dans l'éprouvette.", why: "gravity", cam: "e0", run: async () => { await fillTo(V_EAU); look("st0"); await demoWait(0.6); doPourWater(0); await demoWait(0.4); look("cyl0"); await waitFirstDrop(0); }, wait: 0.5 },
+  { k: "Eau de gravité A", t: "L'eau de gravité s'écoule vite (temps accéléré). Plus de gouttes : on lit son volume V_g.", why: "gravity", cam: "cyl0", run: async () => { await waitDrain(0); doTimer(0, "stop"); await demoWait(0.8); doRead(0); }, wait: 1.5 },
+  { k: "Arrosage B", t: "On arrose l'argile avec 200 mL d'eau : l'eau s'infiltre lentement, la première goutte arrive après plusieurs minutes.", why: "t1", cam: "e0", run: async () => { await fillTo(V_EAU); look("st1"); await demoWait(0.6); doPourWater(1); await demoWait(0.4); look("cyl1"); const a0 = ST.acc; ST.acc = 120; await waitFirstDrop(1); ST.acc = a0; }, wait: 0.5 },
+  { k: "Eau de gravité B", t: "L'argile laisse passer l'eau goutte à goutte. On lit V_g : bien moins d'eau de gravité que pour le sable.", why: "read", cam: "cyl1", run: async () => { await waitDrain(1); doTimer(1, "stop"); await demoWait(0.8); doRead(1); }, wait: 1.5 },
+  { k: "m₁, eau retenue", t: "On pèse chaque pot égoutté : m₁. Eau retenue = m₁ − m₀.", why: "m1", cam: "bal", run: async () => { await tareEmpty(); doWeigh(0); await demoWait(0.3); doWeigh(1); await demoWait(0.8); await demoCalc(0, ["ret"]); await demoCalc(1, ["ret"]); }, wait: 1 },
+  { k: "Flétrissement, m₂", t: "Les jours passent : quand la plante fane, on pèse m₂. Le plant du sable fane le premier ; celui de l'argile fane alors que le pot contient encore beaucoup d'eau.", why: "wilt", cam: "plants", run: async () => { await daysUntilWilt(0); await demoWait(0.8); await daysUntilWilt(1); }, wait: 1.5 },
   { k: "Calculs", t: "Eau hygroscopique = m₂ − m₀ ; eau capillaire (utilisable) = m₁ − m₂.", why: "m2", cam: "stations", run: async () => { await demoCalc(0, ["hyg", "cap"]); await demoCalc(1, ["hyg", "cap"]); }, wait: 1 },
   { k: "Bilan", t: "L'argile retient plus d'eau, mais une grande partie est inutilisable pour la plante.", why: "compare", cam: "stations", run: evaluate, wait: 0.5 },
 ];
@@ -1517,7 +1504,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1553,7 +1540,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-sol-eau", "page": "svt-sol-eau.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-sol-eau_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نقارنو الما ف le sable و ف l'argile، و نشوفو شحال كتستافد منو la plante.", "sens": "Bonjour, aujourd'hui on compare l'eau dans le sable et dans l'argile, et ce que la plante peut en utiliser.", "mp3": "audio/svt-sol-eau/svt-sol-eau_00.mp3"}, {"id": "svt-sol-eau_01", "etape": 1, "k": "Pot A", "texte": "كنحطو le pot A خاوي فوق la balance و كنديرو la tare، و l'afficheur كيبين la valeur zéro virgule zéro gramme.", "sens": "On pose le pot A vide sur la balance et on tare : l'afficheur revient à 0,0 g.", "mp3": "audio/svt-sol-eau/svt-sol-eau_01.mp3"}, {"id": "svt-sol-eau_02a", "etape": 2, "k": "Sable", "texte": "كنوزنو le sable اللي نشف ف l'étuve، la masse، c'est trois cents grammes.", "sens": "On pèse 300 g de sable séché à l'étuve.", "mp3": "audio/svt-sol-eau/svt-sol-eau_02a.mp3"}, {"id": "svt-sol-eau_02b", "etape": 2, "k": "Sable", "texte": "كنصبو من le bocal jusqu'à environ deux cent quatre-vingt-douze grammes، و من بعد ب la cuillère و شوية بشوية، و le pot كيرجع فوق l'entonnoir ديالو.", "sens": "Bocal jusqu'à environ 292 g, puis cuillère et pincée ; le pot revient sur son entonnoir.", "mp3": "audio/svt-sol-eau/svt-sol-eau_02b.mp3"}, {"id": "svt-sol-eau_03", "etape": 3, "k": "Argile", "texte": "نفس الحاجة ل le pot B ب l'argile اللي نشفات ف l'étuve، la même masse، trois cents grammes de sol sec.", "sens": "Même chose pour le pot B avec 300 g d'argile séchée : même masse de sol sec.", "mp3": "audio/svt-sol-eau/svt-sol-eau_03.mp3"}, {"id": "svt-sol-eau_04", "etape": 4, "k": "Plants", "texte": "ف كل pot كنغرسو le plant de haricot، قبل la première pesée.", "sens": "On repique un plant de haricot dans chaque pot, avant la première pesée.", "mp3": "audio/svt-sol-eau/svt-sol-eau_04.mp3"}, {"id": "svt-sol-eau_05a", "etape": 5, "k": "m₀", "texte": "la balance متارية، و كنوزنو كل pot كامل، le pot، le plant و le sol sec، هادي هي m zéro، و كنكتبوها ف le tableau.", "sens": "Balance tarée, on pèse chaque pot entier (pot, plant, sol sec) = m₀, noté dans le tableau.", "mp3": "audio/svt-sol-eau/svt-sol-eau_05a.mp3"}, {"id": "svt-sol-eau_05b", "etape": 5, "k": "m₀", "texte": "le zoom كيبين des grains و الهوا، و ما كاين حتى قطرة ديال الما.", "sens": "Le zoom montre des grains et de l'air : aucune eau.", "mp3": "audio/svt-sol-eau/svt-sol-eau_05b.mp3"}, {"id": "svt-sol-eau_06", "etape": 6, "k": "Eau", "texte": "ب l'éprouvette كنقيسو le volume de deux cents millilitres d'eau، و كنقراو فالتحت ديال le ménisque.", "sens": "On mesure 200 mL d'eau à l'éprouvette, lecture au bas du ménisque.", "mp3": "audio/svt-sol-eau/svt-sol-eau_06.mp3"}, {"id": "svt-sol-eau_07", "etape": 7, "k": "Arrosage A", "texte": "كنسقيو le sable، و le minuteur A كيبدا. ف le zoom، الما كيدخل من الفوق و كيخرج الهوا.", "sens": "On arrose le sable : le minuteur A démarre ; dans le zoom l'eau entre par le haut et chasse l'air.", "mp3": "audio/svt-sol-eau/svt-sol-eau_07.mp3"}, {"id": "svt-sol-eau_08a", "etape": 8, "k": "Première goutte A", "texte": "شوف فين كتمشي la première goutte، كتدوز le sable تقريبا دغيا، و كتطيح ف l'éprouvette.", "sens": "Où va la première goutte ? Elle traverse le sable presque aussitôt et tombe dans l'éprouvette.", "mp3": "audio/svt-sol-eau/svt-sol-eau_08a.mp3"}, {"id": "svt-sol-eau_08b", "etape": 8, "k": "Première goutte A", "texte": "هادي هي l'eau de gravité، P supérieur à F، و t un كيتكتب بوحدو.", "sens": "C'est de l'eau de gravité (P > F) ; t₁ s'inscrit seul.", "mp3": "audio/svt-sol-eau/svt-sol-eau_08b.mp3"}, {"id": "svt-sol-eau_09", "etape": 9, "k": "Eau", "texte": "عاوتاني كنقيسو le volume de deux cents millilitres d'eau ل l'argile.", "sens": "On mesure à nouveau 200 mL d'eau pour l'argile.", "mp3": "audio/svt-sol-eau/svt-sol-eau_09.mp3"}, {"id": "svt-sol-eau_10", "etape": 10, "k": "Arrosage B", "texte": "كنسقيو l'argile، و الما كيبقى واقف فوق، و كيدخل بشوية.", "sens": "On arrose l'argile : l'eau stagne en surface et s'infiltre lentement.", "mp3": "audio/svt-sol-eau/svt-sol-eau_10.mp3"}, {"id": "svt-sol-eau_11", "etape": 11, "k": "Égouttage A", "texte": "ف le sable، l'eau de gravité كتنزل بالزربة. le temps est accéléré cent vingt fois.", "sens": "Dans le sable, l'eau de gravité s'écoule vite ; temps accéléré ×120.", "mp3": "audio/svt-sol-eau/svt-sol-eau_11.mp3"}, {"id": "svt-sol-eau_12a", "etape": 12, "k": "Dernière goutte A", "texte": "ما بقات حتى goutte، إذن كنوقفو le minuteur A، t deux، و كنقراو V g.", "sens": "Plus aucune goutte : on arrête le minuteur A (t₂) et on lit V_g.", "mp3": "audio/svt-sol-eau/svt-sol-eau_12a.mp3"}, {"id": "svt-sol-eau_12b", "etape": 12, "k": "Dernière goutte A", "texte": "le sable دابا وصل ل la capacité au champ.", "sens": "Le sable est à sa capacité au champ.", "mp3": "audio/svt-sol-eau/svt-sol-eau_12b.mp3"}, {"id": "svt-sol-eau_13", "etape": 13, "k": "Première goutte B", "texte": "ف l'argile، خاص يتعمرو بزاف ديال les pores صغار بزاف، إذن la première goutte كتوصل من بعد بزاف ديال الدقايق.", "sens": "Dans l'argile il faut d'abord remplir d'innombrables pores minuscules : la première goutte arrive après plusieurs minutes.", "mp3": "audio/svt-sol-eau/svt-sol-eau_13.mp3"}, {"id": "svt-sol-eau_14", "etape": 14, "k": "Égouttage B", "texte": "l'argile كتخلي الما يدوز goutte à goutte، مدة طويلة.", "sens": "L'argile laisse passer l'eau goutte à goutte, longtemps.", "mp3": "audio/svt-sol-eau/svt-sol-eau_14.mp3"}, {"id": "svt-sol-eau_15", "etape": 15, "k": "Dernière goutte B", "texte": "كنوقفو le minuteur B و كنقراو V g. l'eau de gravité هنا قليلة بزاف على le sable.", "sens": "On arrête le minuteur B et on lit V_g : bien moins d'eau de gravité que pour le sable.", "mp3": "audio/svt-sol-eau/svt-sol-eau_15.mp3"}, {"id": "svt-sol-eau_16a", "etape": 16, "k": "m₁", "texte": "كنوزنو كل pot من بعد ما تقطر، هادي هي m un.", "sens": "On pèse chaque pot égoutté : m₁.", "mp3": "audio/svt-sol-eau/svt-sol-eau_16a.mp3"}, {"id": "svt-sol-eau_16b", "etape": 16, "k": "m₁", "texte": "le zoom كيبين l'eau capillaire ف les pores الرقاق، و la pellicule hygroscopique.", "sens": "Le zoom montre l'eau capillaire dans les pores fins et la pellicule hygroscopique.", "mp3": "audio/svt-sol-eau/svt-sol-eau_16b.mp3"}, {"id": "svt-sol-eau_17", "etape": 17, "k": "Eau retenue", "texte": "التلميذ كيحسب l'eau retenue، m un moins m zéro، لكل pot.", "sens": "L'élève calcule l'eau retenue m₁ − m₀ pour chaque pot.", "mp3": "audio/svt-sol-eau/svt-sol-eau_17.mp3"}, {"id": "svt-sol-eau_18a", "etape": 18, "k": "Les jours passent", "texte": "كل نهار كنوزنو les pots و كنشوفو les feuilles.", "sens": "Chaque jour on pèse les pots et on regarde les feuilles.", "mp3": "audio/svt-sol-eau/svt-sol-eau_18a.mp3"}, {"id": "svt-sol-eau_18b", "etape": 18, "k": "Les jours passent", "texte": "le plant ديال le sable كيدبال هو اللول، حيت ما بقى غير l'eau hygroscopique، و كنوزنو m deux.", "sens": "Le plant du sable fane le premier : il ne reste que l'eau hygroscopique ; on pèse m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_18b.mp3"}, {"id": "svt-sol-eau_19", "etape": 19, "k": "Argile", "texte": "le plant ديال l'argile كيصبر كثر، و من بعد كيدبال حتى هو، و le pot باقي فيه بزاف ديال الما. كنوزنو m deux.", "sens": "Le plant de l'argile tient plus longtemps puis fane, alors que le pot contient encore beaucoup d'eau ; on pèse m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_19.mp3"}, {"id": "svt-sol-eau_20", "etape": 20, "k": "Calculs", "texte": "l'eau hygroscopique égale m deux moins m zéro، و l'eau capillaire، اللي كتستعملها la plante، égale m un moins m deux.", "sens": "Eau hygroscopique = m₂ − m₀ ; eau capillaire (utilisable) = m₁ − m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_20.mp3"}, {"id": "svt-sol-eau_21", "etape": 21, "k": "Bilan", "texte": "l'argile كتشد الما كثر، ولكن جزء كبير منو la plante ما كتقدرش تستعملو.", "sens": "L'argile retient plus d'eau, mais une grande partie est inutilisable pour la plante.", "mp3": "audio/svt-sol-eau/svt-sol-eau_21.mp3"}]}; window.__FICHE = {"manip": "svt-sol-eau", "titre": "Les trois formes d'eau du sol", "niveau": "Tronc commun", "chapitre": "Les facteurs édaphiques : l'eau du sol", "principe": "Deux pots percés contiennent 300 g de sable (A) et 300 g d'argile (B) séchés à l'étuve, avec un plant de haricot. On les pèse secs (m₀), on les arrose avec 200 mL d'eau : l'eau de gravité s'écoule et est recueillie (V_g). Pesés égouttés (m₁), ils contiennent l'eau retenue = m₁ − m₀. On attend que la plante fane et on pèse m₂ : il reste l'eau hygroscopique = m₂ − m₀ ; l'eau capillaire, utilisable par la plante, vaut m₁ − m₂.", "principe_dit": "كاينين les deux pots: واحد فيه le sable و واحد فيه l'argile، ناشفين ف l'étuve، و ف كل واحد نبتة ديال الفول. كنوزنوهم ناشفين، هادي m zéro. كنسقيوهم، و l'eau de gravité كتهبط. من بعد كنوزنوهم، هادي m un. و ملي كتدبل النبتة، كنوزنو m deux. l'eau capillaire égale m un moins m deux، و هي اللي كتستعملها النبتة. و l'eau hygroscopique égale m deux moins m zéro.", "competences": [{"id": "", "texte": "Mettre en évidence l'eau de gravité, l'eau capillaire et l'eau hygroscopique par des pesées."}, {"id": "", "texte": "Calculer l'eau retenue (m₁ − m₀), l'eau hygroscopique (m₂ − m₀) et l'eau capillaire utilisable (m₁ − m₂)."}, {"id": "", "texte": "Définir la capacité au champ et le point de flétrissement et comparer un sol sableux et un sol argileux."}], "utilite": "Elle montre que toute l'eau du sol n'est pas utilisable par la plante : seule l'eau capillaire l'est. Cela explique le choix des sols et de l'arrosage en agriculture.", "utilite_dit": "هاد التجربة كتبين بلي ماشي l'eau كاملة ديال le sol كتقدر تستعملها النبتة. غير l'eau capillaire. و هادشي مهم ف الفلاحة باش نختارو le sol و نسقيو مزيان.", "essentiel": ["Eau de gravité : s'écoule sous son poids (P > F) dans les gros pores ; elle est recueillie (V_g).", "Eau retenue = m₁ − m₀ = eau capillaire + eau hygroscopique (capacité au champ).", "Eau capillaire (utilisable) = m₁ − m₂ : retenue dans les pores fins mais aspirée par les racines.", "Eau hygroscopique (inutilisable) = m₂ − m₀ : pellicule fixée aux grains ; la plante fane (point de flétrissement).", "Le sol doit être séché à l'étuve (105 °C) pour que m₀ ne contienne aucune eau."], "essentiel_dit": "l'eau de gravité كتهبط ب الوزن ديالها. l'eau retenue égale m un moins m zéro. l'eau capillaire égale m un moins m deux، و هي اللي كتستعملها النبتة. l'eau hygroscopique égale m deux moins m zéro، لاصقة ف les grains و النبتة ما كتقدرش تاخدها، داكشي علاش كتدبل.", "evaluation": [{"q": "Quelle forme d'eau la plante peut-elle utiliser ?", "choix": ["L'eau hygroscopique", "L'eau capillaire", "L'eau de gravité seulement"], "bonne": 1, "explication": "L'eau capillaire est retenue dans les pores fins mais les racines l'aspirent ; l'eau hygroscopique est trop fortement fixée."}, {"q": "m₀ = 385,0 g, m₁ = 470,0 g, m₂ = 400,0 g. Quelle est la masse d'eau capillaire ?", "choix": ["70,0 g", "85,0 g", "15,0 g"], "bonne": 0, "explication": "Eau capillaire = m₁ − m₂ = 470,0 − 400,0 = 70,0 g."}, {"q": "Avec les mêmes valeurs, quelle est la masse d'eau hygroscopique ?", "choix": ["85,0 g", "70,0 g", "15,0 g"], "bonne": 2, "explication": "Eau hygroscopique = m₂ − m₀ = 400,0 − 385,0 = 15,0 g."}, {"q": "Pourquoi la plante fane-t-elle alors que le sol contient encore de l'eau ?", "choix": ["Le sol est trop chaud", "Il ne reste que l'eau hygroscopique, que les racines ne peuvent pas arracher", "L'eau de gravité est revenue"], "bonne": 1, "explication": "C'est le point de flétrissement : l'eau restante est fixée trop énergiquement aux particules."}, {"q": "Pourquoi utilise-t-on un sol séché à l'étuve et non séché à l'air ?", "choix": ["Pour que m₀ ne contienne aucune eau", "Pour tuer la plante", "Pour alléger le pot"], "bonne": 0, "explication": "Un sol sec à l'air garde une partie de son eau hygroscopique : m₂ − m₀ serait sous-estimé."}], "faq": [{"q": "C'est quoi l'eau de gravité ?", "mots": ["eau de gravité", "s'écoule", "éprouvette", "شنو هي", "كتهبط"], "reponse": "C'est l'eau qui s'écoule sous l'effet de son poids dans les gros pores : son poids est plus grand que la force qui la retient. On la recueille dans l'éprouvette.", "reponse_dit": "l'eau de gravité هي اللي كتهبط ب الوزن ديالها ف les pores الكبار، حيت الوزن ديالها كبر من la force اللي كتشدها. هي اللي كنجمعو ف l'éprouvette.", "actions": [{"type": "etape", "k": "Égouttage A"}, {"type": "objet", "nom": "e0"}]}, {"q": "Comment calculer l'eau capillaire ?", "mots": ["eau capillaire", "calcul", "m1", "m2", "نحسب", "كيفاش"], "reponse": "Eau capillaire = m₁ − m₂ : la masse après égouttage moins la masse quand la plante a fané.", "reponse_dit": "l'eau capillaire égale m un moins m deux. يعني la masse من بعد l'égouttage، ناقص la masse ملي دبلات النبتة.", "actions": [{"type": "etape", "k": "Calculs"}]}, {"q": "Pourquoi la plante fane alors qu'il reste de l'eau ?", "mots": ["fane", "flétrissement", "plante", "كتدبل", "علاش"], "reponse": "Elle a utilisé toute l'eau capillaire. Il ne reste que l'eau hygroscopique, fixée trop fort aux grains : les racines ne peuvent plus l'arracher.", "reponse_dit": "النبتة استعملات l'eau capillaire كاملة. بقات غير l'eau hygroscopique، لاصقة بزاف ف les grains، و الجذور ما بقاوش يقدرو ياخدوها. هادا هو le point de flétrissement.", "actions": [{"type": "etape", "k": "Les jours passent"}, {"type": "objet", "nom": "cal"}]}, {"q": "Pourquoi sécher le sol à l'étuve ?", "mots": ["étuve", "sec", "séché", "ناشف", "علاش"], "reponse": "À 105 °C même l'eau hygroscopique s'en va : m₀ est alors la masse d'un sol sans eau, la référence de tous les calculs.", "reponse_dit": "ف l'étuve حتى l'eau hygroscopique كتمشي. إذن m zéro هي la masse ديال sol بلا eau، و هي la référence ديال les calculs كاملين.", "actions": [{"type": "objet", "nom": "sable"}, {"type": "objet", "nom": "argair"}]}, {"q": "Pourquoi mettre le plant avant de peser m₀ ?", "mots": ["plant", "haricot", "m0", "peser", "النبتة", "قبل"], "reponse": "Sa masse est alors comprise dans m₀, m₁ et m₂ et s'élimine dans les différences.", "reponse_dit": "هكا la masse ديال النبتة كتكون ف m zéro و m un و m deux، و كتمشي ف les différences.", "actions": [{"type": "etape", "k": "Plants"}, {"type": "objet", "nom": "seed0"}]}, {"q": "Pourquoi l'eau coule plus vite dans le pot de sable ?", "mots": ["sable", "argile", "vite", "première goutte", "بالزربة", "الرملة"], "reponse": "Dans le sable, l'eau trouve vite de gros pores. Dans l'argile, elle doit d'abord remplir d'innombrables pores minuscules : la première goutte arrive après plusieurs minutes.", "reponse_dit": "ف le sable، l'eau كتلقى les pores الكبار و كتهبط دغيا. ف l'argile، خاصها تعمر بزاف ديال les pores الصغار اللولين، داكشي علاش la première goutte كتعطل.", "actions": [{"type": "etape", "k": "Première goutte A"}, {"type": "etape", "k": "Première goutte B"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-sol-eau", "page": "svt-sol-eau.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-sol-eau_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نقارنو الما ف le sable و ف l'argile، و نشوفو شحال كتستافد منو la plante.", "sens": "Bonjour, aujourd'hui on compare l'eau dans le sable et dans l'argile, et ce que la plante peut en utiliser.", "mp3": "audio/svt-sol-eau/svt-sol-eau_00.mp3"}, {"id": "svt-sol-eau_02a", "etape": 1, "k": "Sable", "texte": "كنوزنو le sable اللي نشف ف l'étuve، la masse، c'est trois cents grammes.", "sens": "On pèse 300 g de sable séché à l'étuve.", "mp3": "audio/svt-sol-eau/svt-sol-eau_02a.mp3"}, {"id": "svt-sol-eau_03", "etape": 1, "k": "Argile", "texte": "نفس الحاجة ل le pot B ب l'argile اللي نشفات ف l'étuve، la même masse، trois cents grammes de sol sec.", "sens": "Même chose pour le pot B avec 300 g d'argile séchée : même masse de sol sec.", "mp3": "audio/svt-sol-eau/svt-sol-eau_03.mp3"}, {"id": "svt-sol-eau_04", "etape": 2, "k": "Plants", "texte": "ف كل pot كنغرسو le plant de haricot، قبل la première pesée.", "sens": "On repique un plant de haricot dans chaque pot, avant la première pesée.", "mp3": "audio/svt-sol-eau/svt-sol-eau_04.mp3"}, {"id": "svt-sol-eau_05a", "etape": 2, "k": "m₀", "texte": "la balance متارية، و كنوزنو كل pot كامل، le pot، le plant و le sol sec، هادي هي m zéro، و كنكتبوها ف le tableau.", "sens": "Balance tarée, on pèse chaque pot entier (pot, plant, sol sec) = m₀, noté dans le tableau.", "mp3": "audio/svt-sol-eau/svt-sol-eau_05a.mp3"}, {"id": "svt-sol-eau_06", "etape": 3, "k": "Eau", "texte": "ب l'éprouvette كنقيسو le volume de deux cents millilitres d'eau، و كنقراو فالتحت ديال le ménisque.", "sens": "On mesure 200 mL d'eau à l'éprouvette, lecture au bas du ménisque.", "mp3": "audio/svt-sol-eau/svt-sol-eau_06.mp3"}, {"id": "svt-sol-eau_30y", "etape": 3, "texte": "كنسقيو le sable، و la première goutte كتدوز تقريبا دغيا، و كتطيح ف l'éprouvette.", "sens": "On arrose le sable : la première goutte traverse presque aussitôt et tombe dans l'éprouvette.", "mp3": "audio/svt-sol-eau/svt-sol-eau_30y.mp3"}, {"id": "svt-sol-eau_32y", "etape": 4, "texte": "هادي هي l'eau de gravité: كتنزل ب الوزن ديالها، و ف le sable كتنزل بالزربة.", "sens": "C'est l'eau de gravité : elle descend sous son poids, et dans le sable elle s'écoule vite.", "mp3": "audio/svt-sol-eau/svt-sol-eau_32y.mp3"}, {"id": "svt-sol-eau_31y", "etape": 4, "texte": "ما بقات حتى goutte، إذن كنقراو le volume V g ديال l'eau de gravité.", "sens": "Plus aucune goutte : on lit le volume V_g de l'eau de gravité.", "mp3": "audio/svt-sol-eau/svt-sol-eau_31y.mp3"}, {"id": "svt-sol-eau_12b", "etape": 4, "k": "Dernière goutte A", "texte": "le sable دابا وصل ل la capacité au champ.", "sens": "Le sable est à sa capacité au champ.", "mp3": "audio/svt-sol-eau/svt-sol-eau_12b.mp3"}, {"id": "svt-sol-eau_09", "etape": 5, "k": "Eau", "texte": "عاوتاني كنقيسو le volume de deux cents millilitres d'eau ل l'argile.", "sens": "On mesure à nouveau 200 mL d'eau pour l'argile.", "mp3": "audio/svt-sol-eau/svt-sol-eau_09.mp3"}, {"id": "svt-sol-eau_10", "etape": 5, "k": "Arrosage B", "texte": "كنسقيو l'argile، و الما كيبقى واقف فوق، و كيدخل بشوية.", "sens": "On arrose l'argile : l'eau stagne en surface et s'infiltre lentement.", "mp3": "audio/svt-sol-eau/svt-sol-eau_10.mp3"}, {"id": "svt-sol-eau_13", "etape": 5, "k": "Première goutte B", "texte": "ف l'argile، خاص يتعمرو بزاف ديال les pores صغار بزاف، إذن la première goutte كتوصل من بعد بزاف ديال الدقايق.", "sens": "Dans l'argile il faut d'abord remplir d'innombrables pores minuscules : la première goutte arrive après plusieurs minutes.", "mp3": "audio/svt-sol-eau/svt-sol-eau_13.mp3"}, {"id": "svt-sol-eau_14", "etape": 6, "k": "Égouttage B", "texte": "l'argile كتخلي الما يدوز goutte à goutte، مدة طويلة.", "sens": "L'argile laisse passer l'eau goutte à goutte, longtemps.", "mp3": "audio/svt-sol-eau/svt-sol-eau_14.mp3"}, {"id": "svt-sol-eau_33y", "etape": 6, "texte": "كنقراو V g: l'eau de gravité هنا قليلة بزاف على le sable.", "sens": "On lit V_g : ici, beaucoup moins d'eau de gravité que pour le sable.", "mp3": "audio/svt-sol-eau/svt-sol-eau_33y.mp3"}, {"id": "svt-sol-eau_16a", "etape": 7, "k": "m₁", "texte": "كنوزنو كل pot من بعد ما تقطر، هادي هي m un.", "sens": "On pèse chaque pot égoutté : m₁.", "mp3": "audio/svt-sol-eau/svt-sol-eau_16a.mp3"}, {"id": "svt-sol-eau_17", "etape": 7, "k": "Eau retenue", "texte": "التلميذ كيحسب l'eau retenue، m un moins m zéro، لكل pot.", "sens": "L'élève calcule l'eau retenue m₁ − m₀ pour chaque pot.", "mp3": "audio/svt-sol-eau/svt-sol-eau_17.mp3"}, {"id": "svt-sol-eau_18a", "etape": 8, "k": "Les jours passent", "texte": "كل نهار كنوزنو les pots و كنشوفو les feuilles.", "sens": "Chaque jour on pèse les pots et on regarde les feuilles.", "mp3": "audio/svt-sol-eau/svt-sol-eau_18a.mp3"}, {"id": "svt-sol-eau_18b", "etape": 8, "k": "Les jours passent", "texte": "le plant ديال le sable كيدبال هو اللول، حيت ما بقى غير l'eau hygroscopique، و كنوزنو m deux.", "sens": "Le plant du sable fane le premier : il ne reste que l'eau hygroscopique ; on pèse m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_18b.mp3"}, {"id": "svt-sol-eau_19", "etape": 8, "k": "Argile", "texte": "le plant ديال l'argile كيصبر كثر، و من بعد كيدبال حتى هو، و le pot باقي فيه بزاف ديال الما. كنوزنو m deux.", "sens": "Le plant de l'argile tient plus longtemps puis fane, alors que le pot contient encore beaucoup d'eau ; on pèse m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_19.mp3"}, {"id": "svt-sol-eau_20", "etape": 9, "k": "Calculs", "texte": "l'eau hygroscopique égale m deux moins m zéro، و l'eau capillaire، اللي كتستعملها la plante، égale m un moins m deux.", "sens": "Eau hygroscopique = m₂ − m₀ ; eau capillaire (utilisable) = m₁ − m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_20.mp3"}, {"id": "svt-sol-eau_21", "etape": 10, "k": "Bilan", "texte": "l'argile كتشد الما كثر، ولكن جزء كبير منو la plante ما كتقدرش تستعملو.", "sens": "L'argile retient plus d'eau, mais une grande partie est inutilisable pour la plante.", "mp3": "audio/svt-sol-eau/svt-sol-eau_21.mp3"}, {"id": "svt-sol-eau_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manipulation، غادي نقارنو le pot ديال le sable و le pot ديال l'argile، و ف كل واحد le plant de haricot. ب les pesées، غادي نعرفو l'eau de gravité، l'eau capillaire، و l'eau hygroscopique، و شمن وحدة كتستعملها النبتة. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On compare un pot de sable et un pot d'argile, plantés de haricot et arrosés de 200 mL d'eau : par des pesées (m₀, m₁, m₂), on sépare l'eau de gravité, l'eau capillaire et l'eau hygroscopique, et on voit laquelle la plante peut utiliser.", "mp3": "audio/svt-sol-eau/svt-sol-eau_presentation.mp3"}, {"id": "svt-sol-eau_principe", "role": "principe", "texte": "كاينين les deux pots: le pot A فيه le sable، و le pot B فيه l'argile، ناشفين ف l'étuve، و ف كل واحد le plant de haricot. كنوزنوهم ناشفين، هادي m zéro. كنسقيوهم، و l'eau de gravité كتهبط ل l'éprouvette. من بعد كنوزنوهم، هادي m un. و ملي كتدبل النبتة، كنوزنو m deux. l'eau capillaire égale m un moins m deux، و هي اللي كتستعملها النبتة. و l'eau hygroscopique égale m deux moins m zéro.", "sens": "Deux pots contiennent 300 g de sable (A) et 300 g d'argile (B) séchés à l'étuve, avec un plant de haricot. On les pèse secs (m₀), on les arrose de 200 mL d'eau : l'eau de gravité s'écoule dans une éprouvette (V_g). Égouttés, ils pèsent m₁ : eau retenue = m₁ − m₀. Quand la plante fane, on pèse m₂ : eau hygroscopique = m₂ − m₀ ; eau capillaire (utilisable) = m₁ − m₂.", "mp3": "audio/svt-sol-eau/svt-sol-eau_principe.mp3"}, {"id": "svt-sol-eau_utilite", "role": "utilite", "texte": "هاد l'expérience كتبين بلي ماشي l'eau كاملة ديال le sol كتقدر تستعملها النبتة. غير l'eau capillaire. و هادشي مهم ف الفلاحة باش نختارو le sol و نسقيو مزيان.", "sens": "Elle montre que toute l'eau du sol n'est pas utilisable par la plante : seule l'eau capillaire l'est. Cela explique le choix des sols et de l'arrosage en agriculture.", "mp3": "audio/svt-sol-eau/svt-sol-eau_utilite.mp3"}, {"id": "svt-sol-eau_essentiel", "role": "essentiel", "texte": "l'eau de gravité كتهبط ب الوزن ديالها. l'eau retenue égale m un moins m zéro. l'eau capillaire égale m un moins m deux، و هي اللي كتستعملها النبتة. l'eau hygroscopique égale m deux moins m zéro، لاصقة ف les grains و النبتة ما كتقدرش تاخدها، داكشي علاش كتدبل. و l'argile كتشد l'eau كثر من le sable، ولكن جزء كبير منها hygroscopique.", "sens": "Eau de gravité : s'écoule sous son poids dans les gros pores ; on la recueille (V_g). Eau retenue = m₁ − m₀ = eau capillaire + eau hygroscopique (capacité de rétention, ou capacité au champ). Eau capillaire (utilisable par la plante) = m₁ − m₂. Eau hygroscopique (inutilisable) = m₂ − m₀ : fixée aux grains ; la plante fane (point de flétrissement). L'argile retient plus d'eau que le sable (≈ 120 g contre ≈ 36 g), mais une grande partie est hygroscopique.", "mp3": "audio/svt-sol-eau/svt-sol-eau_essentiel.mp3"}, {"id": "svt-sol-eau_q1e", "role": "eval_enonce", "q": 0, "texte": "شمن نوع ديال l'eau كتقدر تستعملو النبتة؟", "sens": "Quelle forme d'eau la plante peut-elle utiliser ?", "mp3": "audio/svt-sol-eau/svt-sol-eau_q1e.mp3"}, {"id": "svt-sol-eau_q1x", "role": "eval_explication", "q": 0, "texte": "l'eau capillaire. هي محبوسة ف les pores الرقاق، ولكن les racines كيقدرو يجبدوها. أما l'eau hygroscopique لاصقة بزاف ف les grains.", "sens": "L'eau capillaire est retenue dans les pores fins mais les racines l'aspirent ; l'eau hygroscopique est trop fortement fixée.", "mp3": "audio/svt-sol-eau/svt-sol-eau_q1x.mp3"}, {"id": "svt-sol-eau_q2e", "role": "eval_enonce", "q": 1, "texte": "ف le pot ديال le sable: m zéro égale trois cent quatre-vingt-cinq grammes، m un quatre cent vingt et un، و m deux trois cent quatre-vingt-quatorze. شحال هي la masse ديال l'eau capillaire ?", "sens": "Pot de sable : m₀ = 385,0 g, m₁ = 421,0 g, m₂ = 394,0 g. Quelle est la masse d'eau capillaire ?", "mp3": "audio/svt-sol-eau/svt-sol-eau_q2e.mp3"}, {"id": "svt-sol-eau_q2x", "role": "eval_explication", "q": 1, "texte": "l'eau capillaire égale m un moins m deux، يعني quatre cent vingt et un moins trois cent quatre-vingt-quatorze، égale vingt-sept grammes.", "sens": "Eau capillaire = m₁ − m₂ = 421,0 − 394,0 = 27,0 g.", "mp3": "audio/svt-sol-eau/svt-sol-eau_q2x.mp3"}, {"id": "svt-sol-eau_q3e", "role": "eval_enonce", "q": 2, "texte": "ب نفس les valeurs، شحال هي la masse ديال l'eau hygroscopique ?", "sens": "Avec les mêmes valeurs, quelle est la masse d'eau hygroscopique ?", "mp3": "audio/svt-sol-eau/svt-sol-eau_q3e.mp3"}, {"id": "svt-sol-eau_q3x", "role": "eval_explication", "q": 2, "texte": "l'eau hygroscopique égale m deux moins m zéro، يعني trois cent quatre-vingt-quatorze moins trois cent quatre-vingt-cinq، égale neuf grammes.", "sens": "Eau hygroscopique = m₂ − m₀ = 394,0 − 385,0 = 9,0 g.", "mp3": "audio/svt-sol-eau/svt-sol-eau_q3x.mp3"}, {"id": "svt-sol-eau_q4e", "role": "eval_enonce", "q": 3, "texte": "علاش النبتة كتدبل، واخا le sol باقي فيه l'eau ?", "sens": "Pourquoi la plante fane-t-elle alors que le sol contient encore de l'eau ?", "mp3": "audio/svt-sol-eau/svt-sol-eau_q4e.mp3"}, {"id": "svt-sol-eau_q4x", "role": "eval_explication", "q": 3, "texte": "ما بقات غير l'eau hygroscopique، لاصقة بزاف ف les particules، و les racines ما كيقدروش ياخدوها. هادا هو le point de flétrissement.", "sens": "C'est le point de flétrissement : l'eau restante est fixée trop énergiquement aux particules.", "mp3": "audio/svt-sol-eau/svt-sol-eau_q4x.mp3"}, {"id": "svt-sol-eau_q5e", "role": "eval_enonce", "q": 4, "texte": "l'argile شدات environ cent vingt grammes d'eau، و le sable environ trente-six grammes. شنو نقدرو نقولو؟", "sens": "L'argile a retenu environ 120 g d'eau et le sable environ 36 g. On peut dire :", "mp3": "audio/svt-sol-eau/svt-sol-eau_q5e.mp3"}, {"id": "svt-sol-eau_q5x", "role": "eval_explication", "q": 4, "texte": "l'argile كتشد l'eau كثر، ولكن جزء كبير منها l'eau hygroscopique، و النبتة ما كتقدرش تستعملو. غير l'eau capillaire اللي كتنفعها.", "sens": "Dans l'argile, ≈ 72 g sur 120 g sont de l'eau hygroscopique ; seule l'eau capillaire (≈ 48 g) est utilisable par la plante.", "mp3": "audio/svt-sol-eau/svt-sol-eau_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-sol-eau", "titre": "Les trois formes d'eau du sol", "niveau": "Tronc commun", "chapitre": "Les facteurs édaphiques : l'eau du sol", "presentation": "On compare un pot de sable et un pot d'argile, plantés de haricot et arrosés de 200 mL d'eau : par des pesées (m₀, m₁, m₂), on sépare l'eau de gravité, l'eau capillaire et l'eau hygroscopique, et on voit laquelle la plante peut utiliser.", "presentation_dit": "مرحبا! ف هاد la manipulation، غادي نقارنو le pot ديال le sable و le pot ديال l'argile، و ف كل واحد le plant de haricot. ب les pesées، غادي نعرفو l'eau de gravité، l'eau capillaire، و l'eau hygroscopique، و شمن وحدة كتستعملها النبتة. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Deux pots contiennent 300 g de sable (A) et 300 g d'argile (B) séchés à l'étuve, avec un plant de haricot. On les pèse secs (m₀), on les arrose de 200 mL d'eau : l'eau de gravité s'écoule dans une éprouvette (V_g). Égouttés, ils pèsent m₁ : eau retenue = m₁ − m₀. Quand la plante fane, on pèse m₂ : eau hygroscopique = m₂ − m₀ ; eau capillaire (utilisable) = m₁ − m₂.", "principe_dit": "كاينين les deux pots: le pot A فيه le sable، و le pot B فيه l'argile، ناشفين ف l'étuve، و ف كل واحد le plant de haricot. كنوزنوهم ناشفين، هادي m zéro. كنسقيوهم، و l'eau de gravité كتهبط ل l'éprouvette. من بعد كنوزنوهم، هادي m un. و ملي كتدبل النبتة، كنوزنو m deux. l'eau capillaire égale m un moins m deux، و هي اللي كتستعملها النبتة. و l'eau hygroscopique égale m deux moins m zéro.", "competences": [{"id": "", "texte": "Mettre en évidence l'eau de gravité, l'eau capillaire et l'eau hygroscopique par des pesées."}, {"id": "", "texte": "Calculer l'eau retenue (m₁ − m₀), l'eau hygroscopique (m₂ − m₀) et l'eau capillaire utilisable (m₁ − m₂)."}, {"id": "", "texte": "Définir la capacité au champ et le point de flétrissement et comparer un sol sableux et un sol argileux."}], "utilite": "Elle montre que toute l'eau du sol n'est pas utilisable par la plante : seule l'eau capillaire l'est. Cela explique le choix des sols et de l'arrosage en agriculture.", "utilite_dit": "هاد l'expérience كتبين بلي ماشي l'eau كاملة ديال le sol كتقدر تستعملها النبتة. غير l'eau capillaire. و هادشي مهم ف الفلاحة باش نختارو le sol و نسقيو مزيان.", "essentiel": ["Eau de gravité : s'écoule sous son poids dans les gros pores ; on la recueille (V_g).", "Eau retenue = m₁ − m₀ = eau capillaire + eau hygroscopique (capacité de rétention, ou capacité au champ).", "Eau capillaire (utilisable par la plante) = m₁ − m₂.", "Eau hygroscopique (inutilisable) = m₂ − m₀ : fixée aux grains ; la plante fane (point de flétrissement).", "L'argile retient plus d'eau que le sable (≈ 120 g contre ≈ 36 g), mais une grande partie est hygroscopique."], "essentiel_dit": "l'eau de gravité كتهبط ب الوزن ديالها. l'eau retenue égale m un moins m zéro. l'eau capillaire égale m un moins m deux، و هي اللي كتستعملها النبتة. l'eau hygroscopique égale m deux moins m zéro، لاصقة ف les grains و النبتة ما كتقدرش تاخدها، داكشي علاش كتدبل. و l'argile كتشد l'eau كثر من le sable، ولكن جزء كبير منها hygroscopique.", "evaluation": [{"q": "Quelle forme d'eau la plante peut-elle utiliser ?", "choix": ["L'eau hygroscopique", "L'eau capillaire", "L'eau de gravité seulement"], "bonne": 1, "explication": "L'eau capillaire est retenue dans les pores fins mais les racines l'aspirent ; l'eau hygroscopique est trop fortement fixée.", "enonce_dit": "شمن نوع ديال l'eau كتقدر تستعملو النبتة؟", "explication_dit": "l'eau capillaire. هي محبوسة ف les pores الرقاق، ولكن les racines كيقدرو يجبدوها. أما l'eau hygroscopique لاصقة بزاف ف les grains."}, {"q": "Pot de sable : m₀ = 385,0 g, m₁ = 421,0 g, m₂ = 394,0 g. Quelle est la masse d'eau capillaire ?", "choix": ["27,0 g", "36,0 g", "9,0 g"], "bonne": 0, "explication": "Eau capillaire = m₁ − m₂ = 421,0 − 394,0 = 27,0 g.", "enonce_dit": "ف le pot ديال le sable: m zéro égale trois cent quatre-vingt-cinq grammes، m un quatre cent vingt et un، و m deux trois cent quatre-vingt-quatorze. شحال هي la masse ديال l'eau capillaire ?", "explication_dit": "l'eau capillaire égale m un moins m deux، يعني quatre cent vingt et un moins trois cent quatre-vingt-quatorze، égale vingt-sept grammes."}, {"q": "Avec les mêmes valeurs, quelle est la masse d'eau hygroscopique ?", "choix": ["36,0 g", "27,0 g", "9,0 g"], "bonne": 2, "explication": "Eau hygroscopique = m₂ − m₀ = 394,0 − 385,0 = 9,0 g.", "enonce_dit": "ب نفس les valeurs، شحال هي la masse ديال l'eau hygroscopique ?", "explication_dit": "l'eau hygroscopique égale m deux moins m zéro، يعني trois cent quatre-vingt-quatorze moins trois cent quatre-vingt-cinq، égale neuf grammes."}, {"q": "Pourquoi la plante fane-t-elle alors que le sol contient encore de l'eau ?", "choix": ["Le sol est trop chaud", "Il ne reste que l'eau hygroscopique, que les racines ne peuvent pas arracher", "L'eau de gravité est revenue"], "bonne": 1, "explication": "C'est le point de flétrissement : l'eau restante est fixée trop énergiquement aux particules.", "enonce_dit": "علاش النبتة كتدبل، واخا le sol باقي فيه l'eau ?", "explication_dit": "ما بقات غير l'eau hygroscopique، لاصقة بزاف ف les particules، و les racines ما كيقدروش ياخدوها. هادا هو le point de flétrissement."}, {"q": "L'argile a retenu environ 120 g d'eau et le sable environ 36 g. On peut dire :", "choix": ["La plante dispose de toute l'eau retenue par l'argile", "L'argile retient plus d'eau, mais une grande partie est de l'eau hygroscopique, inutilisable", "Le sable ne retient aucune eau"], "bonne": 1, "explication": "Dans l'argile, ≈ 72 g sur 120 g sont de l'eau hygroscopique ; seule l'eau capillaire (≈ 48 g) est utilisable par la plante.", "enonce_dit": "l'argile شدات environ cent vingt grammes d'eau، و le sable environ trente-six grammes. شنو نقدرو نقولو؟", "explication_dit": "l'argile كتشد l'eau كثر، ولكن جزء كبير منها l'eau hygroscopique، و النبتة ما كتقدرش تستعملو. غير l'eau capillaire اللي كتنفعها."}], "faq": [{"q": "C'est quoi l'eau de gravité ?", "mots": ["eau de gravité", "s'écoule", "éprouvette", "شنو هي", "كتهبط"], "reponse": "C'est l'eau qui s'écoule sous l'effet de son poids dans les gros pores : son poids est plus grand que la force qui la retient. On la recueille dans l'éprouvette.", "reponse_dit": "l'eau de gravité هي اللي كتهبط ب الوزن ديالها ف les pores الكبار، حيت الوزن ديالها كبر من la force اللي كتشدها. هي اللي كنجمعو ف l'éprouvette.", "actions": [{"type": "etape", "k": "Eau de gravité A"}, {"type": "objet", "nom": "e0"}]}, {"q": "Comment calculer l'eau capillaire ?", "mots": ["eau capillaire", "calcul", "m1", "m2", "نحسب", "كيفاش"], "reponse": "Eau capillaire = m₁ − m₂ : la masse après égouttage moins la masse quand la plante a fané.", "reponse_dit": "l'eau capillaire égale m un moins m deux. يعني la masse من بعد l'égouttage، ناقص la masse ملي دبلات النبتة.", "actions": [{"type": "etape", "k": "Calculs"}]}, {"q": "Pourquoi la plante fane alors qu'il reste de l'eau ?", "mots": ["fane", "flétrissement", "plante", "كتدبل", "علاش"], "reponse": "Elle a utilisé toute l'eau capillaire. Il ne reste que l'eau hygroscopique, fixée trop fort aux grains : les racines ne peuvent plus l'arracher.", "reponse_dit": "النبتة استعملات l'eau capillaire كاملة. بقات غير l'eau hygroscopique، لاصقة بزاف ف les grains، و les racines ما بقاوش يقدرو ياخدوها. هادا هو le point de flétrissement.", "actions": [{"type": "etape", "k": "Flétrissement, m₂"}, {"type": "objet", "nom": "cal"}]}, {"q": "Pourquoi sécher le sol à l'étuve ?", "mots": ["étuve", "sec", "séché", "ناشف", "علاش"], "reponse": "À 105 °C même l'eau hygroscopique s'en va : m₀ est alors la masse d'un sol sans eau, la référence de tous les calculs.", "reponse_dit": "ف l'étuve حتى l'eau hygroscopique كتمشي. إذن m zéro هي la masse ديال le sol ناشف تماما، و هي la référence ديال les calculs كاملين.", "actions": [{"type": "objet", "nom": "sable"}, {"type": "objet", "nom": "argair"}]}, {"q": "Pourquoi mettre le plant avant de peser m₀ ?", "mots": ["plant", "haricot", "m0", "peser", "النبتة", "قبل"], "reponse": "Sa masse est alors comprise dans m₀, m₁ et m₂ et s'élimine dans les différences.", "reponse_dit": "هكا la masse ديال النبتة كتكون ف m zéro و m un و m deux، و كتمشي ف les différences.", "actions": [{"type": "etape", "k": "Plants, m₀"}, {"type": "objet", "nom": "seed0"}]}, {"q": "Pourquoi l'eau coule plus vite dans le pot de sable ?", "mots": ["sable", "argile", "vite", "première goutte", "بالزربة", "الرملة"], "reponse": "Dans le sable, l'eau trouve vite de gros pores. Dans l'argile, elle doit d'abord remplir d'innombrables pores minuscules : la première goutte arrive après plusieurs minutes.", "reponse_dit": "ف le sable، l'eau كتلقى les pores الكبار و كتهبط دغيا. ف l'argile، خاصها تعمر بزاف ديال les pores الصغار اللولين، داكشي علاش la première goutte كتعطل.", "actions": [{"type": "etape", "k": "Arrosage A"}, {"type": "etape", "k": "Arrosage B"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1575,11 +1562,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1678,6 +1670,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1685,11 +1680,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1702,7 +1705,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1711,9 +1714,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1737,11 +1740,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1753,13 +1757,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1909,7 +1927,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1965,7 +1983,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1980,7 +1998,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1992,8 +2011,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -2004,9 +2033,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -2040,12 +2070,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -2096,7 +2136,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2125,7 +2165,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2167,22 +2207,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

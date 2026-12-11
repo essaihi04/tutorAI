@@ -113,6 +113,7 @@ pièges roses, ce qui désigne un objet dans la couleur de l'objet) : [craie.md]
 | Agitateur magnétique, barreau aimanté | [agitateur.md](agitateur.md) | `chimie.agitateur`, `barreau` |
 | Conductimètre | [conductimetre.md](conductimetre.md) | `chimie.conductimetre`, `cellule` |
 | Teintes des solutions | [solutions.md](solutions.md) | `chimie.SOLUTIONS`, `BBT` |
+| Vinaigre (la cuisine) | [vinaigre.md](vinaigre.md) | `chimie.bouteilleVinaigre`, `verreEau`, `SOLUTIONS.vinaigre` |
 | **SVT** | | |
 | Génétique (ADN, ARN…) | [genetique.md](genetique.md) | `Molecules.*` |
 | Boîte de Petri, colonies S et R | [boite-petri.md](boite-petri.md) | `Molecules.boitePetri` |

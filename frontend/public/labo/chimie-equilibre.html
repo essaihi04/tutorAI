@@ -624,7 +624,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 /* ------------------------------------------------------------ explications */
 const WHY = {
   reaction: `<p>L'acide éthanoïque réagit avec l'eau. La transformation est <b>limitée</b> : elle se fait dans les deux sens et s'arrête dans un <b>état d'équilibre</b>.</p><p class="eq">CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)</p><p>On mesure le pH de solutions de concentrations C différentes pour trouver l'avancement final x_f, le taux d'avancement final τ et le quotient de réaction à l'équilibre Qr,éq.</p>`,
-  cal: `<p>Avant toute mesure, on <b>étalonne</b> le pH-mètre avec deux <b>solutions tampons</b> de pH connu : d'abord le tampon <b>pH 7,00</b> (réglage du zéro), puis le tampon <b>pH 4,00</b> (réglage de la pente), dans la zone de pH des solutions d'acide éthanoïque. La touche CAL règle l'appareil sur la valeur du tampon ; l'électrode est rincée entre les deux.</p>`,
+  cal: `<p>Avant les mesures, on <b>étalonne</b> le pH-mètre avec deux solutions tampons (pH 7,00 puis pH 4,00), électrode rincée entre les deux : les pH lus sont alors justes.</p>`,
   noCal: `<p>pH-mètre <b>non étalonné</b> : l'électrode a un décalage du zéro et une pente un peu plus faible que la valeur théorique ; tous les pH lus sont faux (ici de plusieurs dixièmes d'unité). Comme [H₃O⁺]éq = 10^(−pH), une erreur de 0,1 sur le pH fait déjà 26 % d'erreur sur [H₃O⁺]éq, et plus encore sur Qr,éq.</p>`,
   cal1: `<p>Étalonnage avec <b>un seul tampon</b> : le zéro (ou un point) est réglé, mais pas la pente. Les pH lus loin de ce tampon restent faux. Il faut les deux tampons pH 7,00 et pH 4,00.</p>`,
   calBad: `<p>La touche CAL ne marche que si l'électrode est dans une <b>solution tampon</b> : l'appareil reconnaît pH 4,00 et pH 7,00. Dans une solution d'acide éthanoïque, il refuse l'étalonnage.</p>`,
@@ -633,7 +633,7 @@ const WHY = {
   pip: `<p>On prélève <b>V₀ = 10,0 mL</b> de solution mère à la <b>pipette jaugée</b> munie de sa poire (jamais à la bouche), puis on ajuste le bas du ménisque au <b>trait de jauge</b> (l'excès va au bac, jamais dans le flacon).</p>`,
   pipVol: `<p>Volume prélevé différent de 10,0 mL (pipette non ajustée au trait, ou deux prélèvements) : la quantité d'acide dans la fiole n'est pas C₀·V₀, la concentration réelle de la solution diluée n'est pas celle que tu calcules. τ et Qr,éq calculés avec la concentration prévue sont faux.</p>`,
   dil: `<p><b>Dilution</b> : la quantité de matière d'acide se conserve, n = C₀·V₀ = C·V_f, donc</p><p class="eq">C = C₀·V₀ / V_f</p><p>10,0 mL de S0 dans une fiole de 50,0 mL donnent S1 (C₀/5) ; dans une fiole de 100,0 mL, S2 (C₀/10).</p>`,
-  trait: `<p>On complète la fiole avec de l'eau distillée (pissette) jusqu'au <b>trait de jauge</b> : le bas du ménisque doit être sur le trait, l'œil à sa hauteur. À l'approche du trait, on ajoute l'eau goutte à goutte.</p>`,
+  trait: `<p>On complète la fiole avec de l'eau distillée jusqu'au <b>trait de jauge</b>, puis on homogénéise : C = C₀·V₀/V_f.</p>`,
   traitBad: `<p>Fiole <b>mal remplie</b> : le ménisque n'est pas sur le trait de jauge. Au-dessus du trait, le volume est trop grand et la solution trop diluée ; en dessous, elle est trop concentrée. La concentration réelle n'est plus C₀·V₀/V_f.</p>`,
   homog: `<p>On bouche la fiole et on la retourne plusieurs fois pour <b>homogénéiser</b> : l'eau ajoutée en dernier reste sinon au-dessus, et la solution versée dans le bécher n'a pas la concentration prévue.</p>`,
   noHomog: `<p>Fiole <b>non homogénéisée</b> : l'eau ajoutée en dernier est restée dans le haut de la fiole ; la partie versée dans le bécher est plus diluée que prévu, son pH est trop grand.</p>`,
@@ -641,7 +641,7 @@ const WHY = {
   pourBk: `<p>On verse la solution de la fiole dans son bécher (S1 ou S2), environ 50 mL, pour pouvoir y plonger l'électrode.</p>`,
   probe: `<p>L'électrode de pH combinée doit être <b>bien immergée</b> (bulbe de verre et jonction sous la surface). Le pH-mètre affiche alors le pH de la solution.</p>`,
   dry: `<p>Électrode hors du liquide ou mal immergée : l'appareil affiche « Err » ; aucune mesure n'est possible. Il faut au moins ≈ 35 mL de solution dans le bécher.</p>`,
-  stab: `<p>On lit le pH quand l'affichage est <b>stable</b> (il ne change plus au centième). Le temps de réponse est plus long dans une solution diluée ; ici il est raccourci (quelques secondes au lieu de quelques dizaines).</p>`,
+  stab: `<p>On lit le pH quand l'affichage est <b>stable</b>, électrode rincée entre deux solutions, de la plus diluée à la plus concentrée.</p>`,
   early: `<p>pH lu <b>avant la stabilisation</b> de l'affichage : la valeur notée est encore influencée par la solution précédente (tampon ou eau de rinçage), elle est fausse ; [H₃O⁺]éq, τ et Qr,éq aussi.</p>`,
   h: `<p>Par définition du pH (solutions diluées) :</p><p class="eq">[H₃O⁺]éq = 10^(−pH)</p><p>Dans le tableau, [H₃O⁺]éq est écrit en 10⁻⁴ mol/L.</p>`,
   xf: `<p>Tableau d'avancement pour un volume V = 50,0 mL de solution : l'acide est le réactif limitant (l'eau est le solvant).</p><p class="eq">x_max = C·V &nbsp;;&nbsp; x_f = n(H₃O⁺)éq = [H₃O⁺]éq·V</p><p>Ne pas confondre : x_max est l'avancement si la transformation était totale ; x_f est l'avancement réellement atteint à l'équilibre.</p>`,
@@ -817,11 +817,9 @@ function suggestAll() {
   }
   // 5) exploitation dans le tableau
   if (ST.rows.some(Boolean)) {
-    for (const k of ["c1", "c2"]) if (ST.ans[k] == null) { __step({ on: "phm", k: "Dilution", t: "Dans le tableau, calcule la concentration " + (k === "c1" ? "C₁ de S1" : "C₂ de S2") + " : C = C₀·V₀/V_f.", why: "dil", cam: "bk" }); break; }
     for (let i = 0; i < 3; i++) { if (!ST.rows[i]) continue;
-      if (ST.ans["h" + i] == null) __step({ on: "phm", k: "[H₃O⁺]éq", t: "Calcule [H₃O⁺]éq = 10^(−pH) pour " + SOLS[i].n + " (en 10⁻⁴ mol/L).", why: "h", cam: "bk" });
       if (i === 0 && ST.ans.xm == null) __step({ on: "phm", k: "x_max", t: "Pour V = 50,0 mL de S0 : calcule x_max = C·V (en 10⁻⁵ mol).", why: "xf", cam: "bk" });
-      if (i === 0 && ST.ans.xf == null) __step({ on: "phm", k: "x_f", t: "Pour V = 50,0 mL de S0 : calcule x_f = [H₃O⁺]éq·V (en 10⁻⁵ mol).", why: "xf", cam: "bk" });
+      if (i === 0 && ST.ans.xf == null) __step({ on: "phm", k: "x_f", t: "Pour V = 50,0 mL de S0 : calcule x_f = [H₃O⁺]éq·V, avec [H₃O⁺]éq = 10^(−pH) (en 10⁻⁵ mol).", why: "xf", cam: "bk" });
       if (ST.ans["t" + i] == null) __step({ on: "phm", k: "τ", t: "Calcule le taux d'avancement final τ = x_f/x_max = [H₃O⁺]éq/C pour " + SOLS[i].n + " (en %).", why: "tau", cam: "bk" });
       if (ST.ans["q" + i] == null) __step({ on: "phm", k: "Qr,éq", t: "Calcule Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) pour " + SOLS[i].n + " (en 10⁻⁵).", why: "qr", cam: "bk" });
     }
@@ -1286,7 +1284,6 @@ const numIn = (txt) => { const v = String(txt).replace(/\s/g, "").replace(",", "
 const hOf = (i) => (ST.rows[i] ? Math.pow(10, -ST.rows[i].pH) : null); // mol/L
 const hR = (h) => r2(h * 1e4) * 1e-4;
 function want(k) {
-  if (k === "c1") return 2.0; if (k === "c2") return 1.0;
   if (k === "xm") return C0 * VSOL * 1e-3 * 1e5;
   if (k === "xf") { const h = hOf(0); return h == null ? null : [h * VSOL * 1e-3 * 1e5, hR(h) * VSOL * 1e-3 * 1e5]; }
   const t = k[0], i = +k.slice(1), h = hOf(i); if (h == null) return null; const C = SOLS[i].Cn, hr = hR(h);
@@ -1323,10 +1320,10 @@ function renderTable() {
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
   const inp = (k, ph) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)}<small>✓ Bravo !</small></td>` : want(k) == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button></td>`;
   const rows = SOLS.map((s, i) => { const r = ST.rows[i];
-    return `<tr><td class="au"><b>${s.n}</b></td>${i === 0 ? '<td class="au">10,0</td>' : inp("c" + i, "C₀·V₀/V_f")}<td class="au">${r ? fmt(r.pH, 2) : "…"}</td>${inp("h" + i, "10^(−pH)")}${inp("t" + i, "%")}${inp("q" + i, "10⁻⁵")}</tr>`; }).join("");
+    return `<tr><td class="au"><b>${s.n}</b></td><td class="au">${fmt(s.Cn * 1e3, 1)}</td><td class="au">${r ? fmt(r.pH, 2) : "…"}</td>${inp("t" + i, "%")}${inp("q" + i, "10⁻⁵")}</tr>`; }).join("");
   const sel = (k) => { const S = SELS[k], cur = ST.sel[k]; return `<p class="cq">${S.q} ${cur ? `<b style="color:var(--good)">${S.o.find((o) => o[0] === cur)[1]} ✓</b>` : `<select data-s="${k}"><option value="">choisis…</option>${S.o.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`}</p>`; };
   const allQ = SOLS.every((s, i) => ST.ans["q" + i] != null);
-  box.innerHTML = `<table class="mt st eq"><tr><th>Sol.</th><th class="c">C<br>(10⁻³ mol/L)</th><th>pH</th><th class="c">[H₃O⁺]éq<br>(10⁻⁴ mol/L)</th><th class="c">τ<br>(%)</th><th class="c">Qr,éq<br>(10⁻⁵)</th></tr>${rows}</table>
+  box.innerHTML = `<table class="mt st eq"><tr><th>Sol.</th><th class="c">C<br>(10⁻³ mol/L)</th><th>pH</th><th class="c">τ = [H₃O⁺]éq/C<br>(%)</th><th class="c">Qr,éq<br>(10⁻⁵)</th></tr>${rows}</table>
   <table class="mt st eq2"><tr><td colspan="2"><b>S0, pour V = 50,0 mL</b> (tableau d'avancement)</td></tr><tr><td class="c">x_max = C·V (10⁻⁵ mol)</td>${inp("xm", "10⁻⁵ mol")}</tr><tr><td class="c">x_f = [H₃O⁺]éq·V (10⁻⁵ mol)</td>${inp("xf", "10⁻⁵ mol")}</tr></table>
   ${allQ ? sel("tot") + sel("dil") + sel("K") : '<p class="cq" style="opacity:.75">Conclusions : après les trois Qr,éq.</p>'}`;
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.value)));
@@ -1354,7 +1351,7 @@ function evaluate() { /*fini*/
     if (Math.abs(r.Cr / SOLS[i].Cn - 1) > 0.01) pts.push(n + " : concentration réelle " + e3(r.Cr, 3) + "·10⁻³ mol/L au lieu de " + e3(SOLS[i].Cn, 2) + "·10⁻³ mol/L : τ et Qr,éq calculés avec la concentration prévue sont faux."); });
   if (ST.calBad) pts.push("CAL appuyé " + ST.calBad + " fois hors d'une solution tampon (refusé par l'appareil).");
   SOLS.forEach((s, i) => { if (!ST.rows[i]) calc.push("pH de " + s.n + " non mesuré."); });
-  for (const k of ["c1", "c2", "xm", "xf", "h0", "h1", "h2", "t0", "t1", "t2", "q0", "q1", "q2"]) if (ST.ans[k] == null && want(k) != null) calc.push(LBL(k) + " à calculer.");
+  for (const k of ["xm", "xf", "t0", "t1", "t2", "q0", "q1", "q2"]) if (ST.ans[k] == null && want(k) != null) calc.push(LBL(k) + " à calculer.");
   for (const k in SELS) if (!ST.sel[k]) calc.push("Conclusion à choisir : « " + SELS[k].q + " »");
   if (ST.err.xfxm) calc.push("Confusion x_f / x_max (" + ST.err.xfxm + " fois) : x_max = C·V, x_f = [H₃O⁺]éq·V.");
   if (ST.err.qri) calc.push("Qr calculé avec les concentrations initiales (" + ST.err.qri + " fois) : [CH₃COOH]éq = C − [H₃O⁺]éq.");
@@ -1378,26 +1375,19 @@ const idle = () => demoUntil(() => !isBusy());
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of val) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.06); } await demoWait(0.25); if (q()) submit(q()); await demoWait(0.35); }
 const w0 = (k) => { const w = want(k); return fmt(Array.isArray(w) ? w[0] : w, 2); };
 async function demoCalc() {
-  for (const k of ["c1", "c2", "h0", "xm", "xf", "t0", "q0", "h1", "t1", "q1", "h2", "t2", "q2"]) await demoType(k, w0(k));
+  for (const k of ["xm", "xf", "t0", "q0", "t1", "q1", "t2", "q2"]) await demoType(k, w0(k));
   renderTable(); await demoWait(0.4); checkSel("tot", "lim"); await demoWait(0.5); checkSel("dil", "aug"); await demoWait(0.5); checkSel("K", "non"); await demoWait(0.6);
 }
 async function demoMeasure(i) { const s = SOLS[i]; doRinse(); await idle(); doProbeTo(s.id); await idle(); look("scr"); await demoUntil(stableNow); await demoWait(0.4); noteRow(); }
 const DEMO = [
-  { k: "Étalonnage pH 7", t: "L'électrode plonge dans la solution tampon pH 7,00 ; quand l'affichage est stable, la touche CAL règle le pH-mètre sur 7,00.", why: "cal", cam: "tp", run: async () => { doProbeTo("tp7"); await idle(); await demoUntil(stableNow); doCal(); }, wait: 0.8 },
-  { k: "Étalonnage pH 4", t: "On rince l'électrode à l'eau distillée, puis on étalonne sur le tampon pH 4,00 : le pH-mètre est étalonné en deux points.", why: "cal", cam: "tp", run: async () => { doRinse(); await idle(); doProbeTo("tp4"); await idle(); await demoUntil(stableNow); doCal(); }, wait: 0.8 },
-  { k: "Prélèvement", t: "On prélève 10,0 mL de solution mère S0 à la pipette jaugée munie de sa poire, puis on ajuste au trait de jauge.", why: "pip", cam: "prep", run: autoPip, wait: 0.5 },
-  { k: "Fiole 50 mL", t: "On verse les 10,0 mL dans la fiole jaugée de 50,0 mL, pointe contre la paroi du col.", why: "dil", cam: "prep", run: () => doPipToFio("f50"), wait: 0.5 },
-  { k: "Trait de jauge", t: "On complète avec de l'eau distillée jusqu'au trait de jauge, goutte à goutte à la fin : on obtient S1, C₁ = C₀/5.", why: "trait", cam: "f50", run: () => autoFill("f50"), wait: 0.8 },
-  { k: "Bécher S1", t: "On bouche la fiole, on la retourne plusieurs fois pour homogénéiser, puis on verse environ 50 mL dans le bécher S1.", why: "homog", cam: "prep", run: async () => { doHomog("f50"); await idle(); doFioPour("f50"); }, wait: 0.5 },
-  { k: "Fiole 100 mL", t: "Même dilution dans la fiole de 100,0 mL : 10,0 mL de S0 prélevés à la pipette, ajustés au trait, versés dans la fiole.", why: "dil", cam: "prep", run: async () => { await autoPip(); doPipToFio("f100"); }, wait: 0.5 },
-  { k: "Bécher S2", t: "Eau distillée jusqu'au trait, fiole retournée, puis environ 50 mL dans le bécher S2 : C₂ = C₀/10.", why: "trait", cam: "f100", run: async () => { await autoFill("f100"); doHomog("f100"); await idle(); doFioPour("f100"); }, wait: 0.5 },
-  { k: "Bécher S0", t: "On verse environ 50 mL de solution mère dans le bécher S0.", why: "pourS0", cam: "s0", run: () => autoStock(VSOL), wait: 0.5 },
-  { k: "pH de S2", t: "On commence par la solution la plus diluée : électrode rincée, plongée dans S2 ; on note le pH quand l'affichage est stable.", why: "stab", cam: "bk", run: () => demoMeasure(2), wait: 0.6 },
-  { k: "pH de S1", t: "Électrode rincée, plongée dans S1 : le pH est plus petit que celui de S2.", why: "rinse", cam: "bk", run: () => demoMeasure(1), wait: 0.6 },
-  { k: "pH de S0", t: "Électrode rincée, plongée dans S0, la solution la plus concentrée : pH le plus petit.", why: "rinse", cam: "bk", run: () => demoMeasure(0), wait: 0.6 },
+  { k: "Étalonnage", t: "On étalonne le pH-mètre avec les tampons pH 7,00 puis pH 4,00, électrode rincée entre les deux.", why: "cal", cam: "tp", run: async () => { doProbeTo("tp7"); await idle(); await demoUntil(stableNow); doCal(); await demoWait(0.5); doRinse(); await idle(); doProbeTo("tp4"); await idle(); await demoUntil(stableNow); doCal(); }, wait: 0.8 },
+  { k: "Solution S1", t: "Dilution : 10,0 mL de S0 à la pipette jaugée, complétés à 50,0 mL dans la fiole jaugée : S1, C₁ = C₀/5.", why: "dil", cam: "prep", run: async () => { await autoPip(); doPipToFio("f50"); await idle(); look("f50"); await autoFill("f50"); doHomog("f50"); await idle(); doFioPour("f50"); }, wait: 0.5 },
+  { k: "Solution S2", t: "Même dilution dans la fiole de 100,0 mL : S2, C₂ = C₀/10. La solution mère S0 est versée directement dans son bécher.", why: "dil", cam: "prep", run: async () => { await autoPip(); doPipToFio("f100"); await idle(); look("f100"); await autoFill("f100"); doHomog("f100"); await idle(); doFioPour("f100"); await idle(); look("s0"); await autoStock(VSOL); }, wait: 0.5 },
+  { k: "Mesures du pH", t: "Électrode rincée entre deux solutions, on note le pH stable de S2, S1 puis S0 : plus la solution est concentrée, plus le pH est petit.", why: "stab", cam: "bk", run: async () => { await demoMeasure(2); await demoWait(0.4); await demoMeasure(1); await demoWait(0.4); await demoMeasure(0); }, wait: 0.6 },
   { k: "Calculs", t: "[H₃O⁺]éq = 10^(−pH), x_max = C·V, x_f = [H₃O⁺]éq·V, τ = x_f/x_max, Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) : τ augmente quand on dilue, Qr,éq reste le même.", why: "qr", cam: "bk", run: demoCalc, wait: 1 },
   { k: "Bilan", t: "Bilan : τ < 1, la transformation est limitée ; τ dépend de C mais K ≈ 1,7·10⁻⁵ ne dépend pas de l'état initial à 25 °C.", why: "K", cam: "wide", run: evaluate, wait: 0.5 },
 ];
+
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || isBusy())) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
 /* ------------------------------------------------------------ démonstration pilotable (demande de l'enseignant, nov. 2026)
@@ -1417,7 +1407,7 @@ async function runDemo() {
     ST.demoFF = false;
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     look(s.cam); await demoWait(1.6); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && isBusy()) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); } // démo arrêtée : l'étape en cours s'interrompt
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1453,7 +1443,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "chimie-equilibre", "page": "chimie-equilibre.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "chimie-equilibre_00", "etape": 0, "texte": "مرحبا، اليوم غادي نقيسو le pH de trois solutions d'acide éthanoïque، باش نحسبو le taux d'avancement final و la constante d'équilibre.", "sens": "Accueil : pH de trois solutions d'acide éthanoïque, taux d'avancement final et constante d'équilibre.", "mp3": "audio/chimie-equilibre/chimie-equilibre_00.mp3"}, {"id": "chimie-equilibre_01", "etape": 1, "texte": "دابا كنغطسو l'électrode ف la solution tampon pH sept، و ملي كيتبت l'affichage كنبركو على la touche CAL.", "sens": "Électrode dans le tampon pH 7, touche CAL quand l'affichage est stable.", "mp3": "audio/chimie-equilibre/chimie-equilibre_01.mp3"}, {"id": "chimie-equilibre_02", "etape": 2, "texte": "كنشطبو l'électrode ب l'eau distillée، و من بعد كنعايرو le pH-mètre ب la solution tampon pH quatre.", "sens": "Rinçage, puis étalonnage sur le tampon pH 4.", "mp3": "audio/chimie-equilibre/chimie-equilibre_02.mp3"}, {"id": "chimie-equilibre_03", "etape": 2, "texte": "هكا l'étalonnage تدار ب les deux tampons، و le pH-mètre ولا كيعطي القيمة الصحيحة.", "sens": "Étalonnage en deux points : le pH-mètre donne la bonne valeur.", "mp3": "audio/chimie-equilibre/chimie-equilibre_03.mp3"}, {"id": "chimie-equilibre_04", "etape": 3, "texte": "ب la pipette jaugée و la poire، كناخدو exactement dix millilitres de la solution mère S zéro.", "sens": "Prélèvement de 10 mL de solution mère à la pipette jaugée.", "mp3": "audio/chimie-equilibre/chimie-equilibre_04.mp3"}, {"id": "chimie-equilibre_05", "etape": 3, "texte": "و كنضبطو le ménisque على le trait de jauge، و الزايد كيمشي ل السطل ديال les déchets.", "sens": "Ajustage au trait de jauge, l'excès au bac.", "mp3": "audio/chimie-equilibre/chimie-equilibre_05.mp3"}, {"id": "chimie-equilibre_06", "etape": 4, "texte": "كنخويو la pipette ف la fiole jaugée de cinquante millilitres، و la pointe لاصقة ف la paroi ديال le col.", "sens": "On vide la pipette dans la fiole de 50 mL, pointe contre la paroi.", "mp3": "audio/chimie-equilibre/chimie-equilibre_06.mp3"}, {"id": "chimie-equilibre_07", "etape": 5, "texte": "كنزيدو l'eau distillée ب la pissette حتى le trait de jauge، و ف اللخر قطرة ب قطرة.", "sens": "Eau distillée jusqu'au trait de jauge, goutte à goutte à la fin.", "mp3": "audio/chimie-equilibre/chimie-equilibre_07.mp3"}, {"id": "chimie-equilibre_08", "etape": 5, "texte": "هكا كنحصلو على S un، و la concentration C un égale C zéro sur cinq.", "sens": "On obtient S1, C1 = C0/5.", "mp3": "audio/chimie-equilibre/chimie-equilibre_08.mp3"}, {"id": "chimie-equilibre_09", "etape": 6, "texte": "كنسدو la fiole و كنقلبوها بزاف ديال المرات باش تولي la solution homogène، و من بعد كنخويوها ف le bécher S un.", "sens": "On bouche, on retourne la fiole, puis on verse dans le bécher S1.", "mp3": "audio/chimie-equilibre/chimie-equilibre_09.mp3"}, {"id": "chimie-equilibre_10", "etape": 7, "texte": "نفس la dilution ف la fiole jaugée de cent millilitres، مع exactement dix millilitres de la solution mère.", "sens": "Même dilution dans la fiole de 100 mL avec 10 mL de solution mère.", "mp3": "audio/chimie-equilibre/chimie-equilibre_10.mp3"}, {"id": "chimie-equilibre_11", "etape": 8, "texte": "كنكملو ب l'eau distillée حتى le trait، كنقلبو la fiole، و كنخويو ف le bécher S deux.", "sens": "Eau jusqu'au trait, fiole retournée, versement dans S2.", "mp3": "audio/chimie-equilibre/chimie-equilibre_11.mp3"}, {"id": "chimie-equilibre_12", "etape": 8, "texte": "la concentration C deux égale C zéro sur dix.", "sens": "C2 = C0/10.", "mp3": "audio/chimie-equilibre/chimie-equilibre_12.mp3"}, {"id": "chimie-equilibre_13", "etape": 9, "texte": "ف le bécher S zéro كنخويو la solution mère نيشان، environ cinquante millilitres.", "sens": "On verse environ 50 mL de solution mère dans le bécher S0.", "mp3": "audio/chimie-equilibre/chimie-equilibre_13.mp3"}, {"id": "chimie-equilibre_14", "etape": 10, "texte": "كنبداو ب la solution la plus diluée. كنشطبو l'électrode و كنغطسوها ف S deux.", "sens": "On commence par la solution la plus diluée : électrode rincée, dans S2.", "mp3": "audio/chimie-equilibre/chimie-equilibre_14.mp3"}, {"id": "chimie-equilibre_15", "etape": 10, "texte": "كنتسناو حتى l'affichage ما يبقاش يتحرك، عاد كنسجلو le pH ف le tableau.", "sens": "On attend que l'affichage soit stable, puis on note le pH.", "mp3": "audio/chimie-equilibre/chimie-equilibre_15.mp3"}, {"id": "chimie-equilibre_16", "etape": 11, "texte": "عاوتاني كنشطبو l'électrode و كنغطسوها ف S un. le pH ديال S un صغر من le pH ديال S deux.", "sens": "Électrode rincée, dans S1 : pH plus petit que celui de S2.", "mp3": "audio/chimie-equilibre/chimie-equilibre_16.mp3"}, {"id": "chimie-equilibre_17", "etape": 12, "texte": "و ف اللخر S zéro، la solution la plus concentrée، هي اللي عندها le pH le plus petit.", "sens": "Enfin S0, la plus concentrée, a le plus petit pH.", "mp3": "audio/chimie-equilibre/chimie-equilibre_17.mp3"}, {"id": "chimie-equilibre_18", "etape": 13, "texte": "دابا كنحسبو: la concentration de H trois O plus égale dix puissance moins pH، و tau égale x f sur x max.", "sens": "Calculs : [H3O+] = 10^-pH et tau = xf/xmax.", "mp3": "audio/chimie-equilibre/chimie-equilibre_18.mp3"}, {"id": "chimie-equilibre_19", "etape": 13, "texte": "و Qr à l'équilibre égale H trois O plus au carré، sur C moins H trois O plus.", "sens": "Qr,éq = [H3O+]² / (C − [H3O+]).", "mp3": "audio/chimie-equilibre/chimie-equilibre_19.mp3"}, {"id": "chimie-equilibre_20", "etape": 14, "texte": "tau inférieur à un، إذن la transformation est limitée. و tau كيكبر ملي كنخففو la solution.", "sens": "Tau < 1 : transformation limitée ; tau augmente avec la dilution.", "mp3": "audio/chimie-equilibre/chimie-equilibre_20.mp3"}, {"id": "chimie-equilibre_21", "etape": 14, "texte": "ولكن la constante d'équilibre K ما كتبدلش، حيت كتعلق غير ب la température.", "sens": "Mais K ne change pas : elle ne dépend que de la température.", "mp3": "audio/chimie-equilibre/chimie-equilibre_21.mp3"}]}; window.__FICHE = {"manip": "chimie-equilibre", "titre": "Avancement final et constante d'équilibre", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Transformations chimiques s'effectuant dans les deux sens · État d'équilibre d'un système chimique", "principe": "L'acide éthanoïque réagit avec l'eau : CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq). On mesure au pH-mètre étalonné le pH de trois solutions de concentrations C différentes (S0 = 1,00·10⁻² mol/L, S1 et S2 obtenues par dilution). [H₃O⁺]éq = 10^(−pH) donne x_f = [H₃O⁺]éq·V ; avec x_max = C·V, le taux d'avancement final τ = x_f/x_max est inférieur à 1 : la transformation est limitée. Le quotient Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) prend la même valeur K pour les trois solutions.", "principe_dit": "l'acide éthanoïque كيتفاعل مع الماء، و la transformation كتمشي ف les deux sens. كنقيسو le pH، و la concentration de H trois O plus égale dix puissance moins pH. tau égale x f sur x max، و كيطلع inférieur à un، إذن la transformation est limitée. و Qr à l'équilibre كيعطي نفس القيمة K ف les trois solutions.", "competences": [{"id": "TD2", "texte": "Calculer [H₃O⁺] = 10^(−pH) et mesurer un pH avec un pH-mètre étalonné."}, {"id": "TD3", "texte": "Dresser le tableau d'avancement de la réaction d'un acide avec l'eau, calculer x_max et déterminer x_f à partir du pH."}, {"id": "TD4", "texte": "Calculer le taux d'avancement final τ = x_f/x_max et reconnaître une réaction limitée (τ < 1)."}, {"id": "TD7", "texte": "Connaître l'influence de la concentration initiale (dilution) sur le taux d'avancement final."}, {"id": "EE1", "texte": "Écrire l'expression du quotient de réaction Qr (l'eau solvant n'y figure pas)."}, {"id": "EE3", "texte": "Calculer Qr,éq à partir d'une mesure de pH et du tableau d'avancement."}, {"id": "EE4", "texte": "Savoir que Qr,éq = K ne dépend que de la température, pas de l'état initial."}, {"id": "EE6", "texte": "Savoir que τ dépend de K et de l'état initial : la dilution augmente τ sans changer K."}], "utilite": "Mesurer un pH permet de savoir jusqu'où une transformation avance réellement et de déterminer sa constante d'équilibre, une grandeur caractéristique de la réaction qui sert ensuite à prévoir l'état final d'autres mélanges.", "utilite_dit": "ب le pH كنعرفو فين كتوقف la transformation، و كنلقاو la constante d'équilibre K. هاد K خاصة ب la réaction، و كتعاونا نعرفو l'état final ديال خليط آخر.", "essentiel": ["CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq) : transformation limitée, état d'équilibre dynamique.", "[H₃O⁺]éq = 10^(−pH) ; x_f = [H₃O⁺]éq·V ; x_max = C·V ; τ = x_f/x_max = [H₃O⁺]éq/C < 1.", "Qr,éq = [CH₃COO⁻]éq·[H₃O⁺]éq/[CH₃COOH]éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) = K ≈ 1,7·10⁻⁵ à 25 °C.", "τ augmente quand on dilue (S0 ≈ 4 %, S1 ≈ 9 %, S2 ≈ 12 %) ; K ne dépend pas de l'état initial, seulement de la température.", "Dilution : C = C₀·V₀/V_f (pipette jaugée, fiole jaugée au trait, homogénéiser).", "Gestes : étalonner avec les tampons pH 7,00 puis pH 4,00, rincer l'électrode entre deux solutions, lire le pH quand l'affichage est stable."], "essentiel_dit": "la concentration de H trois O plus égale dix puissance moins pH، و tau égale x f sur x max، و هو inférieur à un. Qr à l'équilibre égale H trois O plus au carré، sur C moins H trois O plus، و هادي هي K. ملي كنخففو la solution، tau كيكبر، ولكن K ما كتبدلش.", "evaluation": [{"q": "Le pH d'une solution d'acide éthanoïque vaut 3,40. Que vaut [H₃O⁺]éq ?", "choix": ["3,4·10⁻⁴ mol/L", "4,0·10⁻⁴ mol/L", "2,5·10⁻³ mol/L"], "bonne": 1, "explication": "[H₃O⁺]éq = 10^(−pH) = 10^(−3,40) ≈ 4,0·10⁻⁴ mol/L."}, {"q": "Pour S0 (C = 1,00·10⁻² mol/L), on trouve [H₃O⁺]éq = 4,1·10⁻⁴ mol/L. Que vaut τ ?", "choix": ["0,041 (4,1 %) : transformation limitée", "1 : transformation totale", "24 : x_f est plus grand que x_max"], "bonne": 0, "explication": "τ = x_f/x_max = [H₃O⁺]éq/C = 4,1·10⁻⁴/1,00·10⁻² = 0,041 < 1 : la transformation est limitée."}, {"q": "Pourquoi rince-t-on l'électrode à l'eau distillée entre deux solutions ?", "choix": ["Pour la refroidir", "Pour étalonner le pH-mètre", "Pour ne pas apporter des gouttes de la solution précédente, qui changeraient le pH"], "bonne": 2, "explication": "Les gouttes d'un tampon ou d'une solution plus concentrée restées sur le verre modifient le pH de la solution suivante ; on mesure aussi de la plus diluée à la plus concentrée."}, {"q": "On dilue 10 fois une solution d'acide éthanoïque à 25 °C. Que deviennent τ et K ?", "choix": ["τ et K augmentent", "τ augmente, K ne change pas", "τ ne change pas, K diminue"], "bonne": 1, "explication": "Le taux d'avancement final dépend de l'état initial : il augmente avec la dilution. La constante d'équilibre K ne dépend que de la température."}, {"q": "Un élève calcule Qr,éq = [H₃O⁺]éq²/C. Quelle est son erreur ?", "choix": ["À l'équilibre, [CH₃COOH]éq = C − [H₃O⁺]éq, pas C", "Il faut ajouter la concentration de l'eau", "Qr,éq s'exprime en mol/L"], "bonne": 0, "explication": "D'après le tableau d'avancement, une partie de l'acide a réagi : [CH₃COOH]éq = C − [H₃O⁺]éq. L'eau, solvant, n'apparaît pas et Qr est sans unité."}], "faq": [{"q": "Pourquoi étalonner le pH-mètre avec deux tampons ?", "mots": ["étalonner", "étalonnage", "tampon", "CAL", "عاير", "التعيير"], "reponse": "Le tampon pH 7,00 règle le zéro, le tampon pH 4,00 règle la pente de l'électrode. Sans étalonnage, tous les pH lus sont faux de plusieurs dixièmes, et une erreur de 0,1 sur le pH fait déjà 26 % d'erreur sur [H₃O⁺]éq.", "reponse_dit": "le tampon pH sept كيضبط le zéro، و le tampon pH quatre كيضبط la pente ديال l'électrode. بلا étalonnage، le pH كيطلع غالط، و [H trois O plus] كتولي غالطة بزاف.", "actions": [{"type": "etape", "k": "Étalonnage pH 7"}, {"type": "objet", "nom": "phm"}]}, {"q": "Comment calculer x_f et x_max ?", "mots": ["x_f", "x_max", "avancement final", "avancement maximal", "tableau d'avancement", "كيفاش نحسب"], "reponse": "Pour un volume V de solution : x_max = C·V (si la transformation était totale) et x_f = [H₃O⁺]éq·V avec [H₃O⁺]éq = 10^(−pH). Pour V = 50,0 mL de S0 : x_max = 5,00·10⁻⁴ mol.", "reponse_dit": "x max égale C fois V، يعني يلا كانت la transformation totale. و x f égale H trois O plus fois V، و H trois O plus égale dix puissance moins pH.", "actions": [{"type": "etape", "k": "Calculs"}]}, {"q": "Pourquoi τ est-il plus grand pour la solution la plus diluée ?", "mots": ["dilution", "diluée", "taux d'avancement", "tau", "τ", "علاش"], "reponse": "Le taux d'avancement final dépend de l'état initial : quand C diminue, l'équilibre est atteint pour une plus grande part de l'acide qui a réagi. Ici τ passe d'environ 4 % (S0) à 12 % (S2), alors que K reste le même.", "reponse_dit": "tau كيتعلق ب l'état initial. ملي كتنقص la concentration C، tau كيكبر، ولكن K كتبقى هي هي.", "actions": [{"type": "etape", "k": "Bilan"}]}, {"q": "Que se passe-t-il si je ne rince pas l'électrode ?", "mots": ["rincer", "rinçage", "pissette", "électrode", "نشطب"], "reponse": "Des gouttes de la solution précédente passent dans le bécher. Un tampon apporte une base : le pH lu est trop grand, τ et Qr,éq trop petits, surtout pour la solution la plus diluée.", "reponse_dit": "شي قطرات من la solution اللي قبل كيدخلو ف le bécher، و le pH كيتبدل. هادشي كيبان بزاف ف la solution la plus diluée.", "actions": [{"type": "objet", "nom": "wash"}, {"type": "etape", "k": "pH de S2"}]}, {"q": "Quand dois-je noter le pH ?", "mots": ["stable", "stabilisation", "noter le pH", "affichage", "إمتى"], "reponse": "Quand l'affichage ne bouge plus au centième. Juste après avoir plongé l'électrode, la valeur est encore influencée par la solution précédente ou par l'eau de rinçage.", "reponse_dit": "ملي l'affichage ما يبقاش يتحرك. ف الأول la valeur باقا متأثرة ب la solution اللي قبل.", "actions": [{"type": "objet", "nom": "phm"}]}, {"q": "Comment préparer S1 par dilution ?", "mots": ["dilution", "fiole jaugée", "pipette jaugée", "trait de jauge", "S1", "نخفف"], "reponse": "On prélève 10,0 mL de S0 à la pipette jaugée, on les verse dans la fiole de 50,0 mL, on complète à l'eau distillée jusqu'au trait de jauge, puis on bouche et on retourne. C₁ = C₀·V₀/V_f = 2,00·10⁻³ mol/L.", "reponse_dit": "كناخدو exactement dix millilitres ب la pipette jaugée، كنخويوه ف la fiole de cinquante millilitres، و كنكملو ب l'eau distillée حتى le trait de jauge. C un égale C zéro fois V zéro، sur V f.", "actions": [{"type": "etape", "k": "Trait de jauge"}, {"type": "objet", "nom": "f50"}]}, {"q": "Pourquoi Qr,éq ne dépend-il pas de la concentration ?", "mots": ["Qr", "constante d'équilibre", "K", "quotient de réaction", "état initial"], "reponse": "À l'équilibre, Qr,éq prend la valeur K, constante d'équilibre de la réaction, qui ne dépend que de la température. Les trois solutions donnent K ≈ 1,7·10⁻⁵ à 25 °C, aux erreurs de mesure près.", "reponse_dit": "ف l'état d'équilibre، Qr كياخد la valeur K، و K ما كتعلق غير ب la température. داكشي علاش les trois solutions كيعطيو نفس القيمة.", "actions": [{"type": "etape", "k": "Calculs"}]}]};</script>
+<script>window.__VOIX = {"manip": "chimie-equilibre", "page": "chimie-equilibre.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "chimie-equilibre_00", "etape": 0, "texte": "مرحبا، اليوم غادي نقيسو le pH de trois solutions d'acide éthanoïque، باش نحسبو le taux d'avancement final و la constante d'équilibre.", "sens": "Accueil : pH de trois solutions d'acide éthanoïque, taux d'avancement final et constante d'équilibre.", "mp3": "audio/chimie-equilibre/chimie-equilibre_00.mp3"}, {"id": "chimie-equilibre_01", "etape": 1, "texte": "دابا كنغطسو l'électrode ف la solution tampon pH sept، و ملي كيتبت l'affichage كنبركو على la touche CAL.", "sens": "Électrode dans le tampon pH 7, touche CAL quand l'affichage est stable.", "mp3": "audio/chimie-equilibre/chimie-equilibre_01.mp3"}, {"id": "chimie-equilibre_02", "etape": 1, "texte": "كنشطبو l'électrode ب l'eau distillée، و من بعد كنعايرو le pH-mètre ب la solution tampon pH quatre.", "sens": "Rinçage, puis étalonnage sur le tampon pH 4.", "mp3": "audio/chimie-equilibre/chimie-equilibre_02.mp3"}, {"id": "chimie-equilibre_04", "etape": 2, "texte": "ب la pipette jaugée و la poire، كناخدو exactement dix millilitres de la solution mère S zéro.", "sens": "Prélèvement de 10 mL de solution mère à la pipette jaugée.", "mp3": "audio/chimie-equilibre/chimie-equilibre_04.mp3"}, {"id": "chimie-equilibre_06y", "etape": 2, "texte": "كنخويوها ف la fiole jaugée de cinquante millilitres، و كنكملو ب l'eau distillée حتى le trait de jauge.", "sens": "Les 10,0 mL dans la fiole de 50,0 mL, eau distillée jusqu'au trait de jauge.", "mp3": "audio/chimie-equilibre/chimie-equilibre_06y.mp3"}, {"id": "chimie-equilibre_08", "etape": 2, "texte": "هكا كنحصلو على S un، و la concentration C un égale C zéro sur cinq.", "sens": "On obtient S1, C1 = C0/5.", "mp3": "audio/chimie-equilibre/chimie-equilibre_08.mp3"}, {"id": "chimie-equilibre_10", "etape": 3, "texte": "نفس la dilution ف la fiole jaugée de cent millilitres، مع exactement dix millilitres de la solution mère.", "sens": "Même dilution dans la fiole de 100 mL avec 10 mL de solution mère.", "mp3": "audio/chimie-equilibre/chimie-equilibre_10.mp3"}, {"id": "chimie-equilibre_12", "etape": 3, "texte": "la concentration C deux égale C zéro sur dix.", "sens": "C2 = C0/10.", "mp3": "audio/chimie-equilibre/chimie-equilibre_12.mp3"}, {"id": "chimie-equilibre_13", "etape": 3, "texte": "ف le bécher S zéro كنخويو la solution mère نيشان، environ cinquante millilitres.", "sens": "On verse environ 50 mL de solution mère dans le bécher S0.", "mp3": "audio/chimie-equilibre/chimie-equilibre_13.mp3"}, {"id": "chimie-equilibre_14", "etape": 4, "texte": "كنبداو ب la solution la plus diluée. كنشطبو l'électrode و كنغطسوها ف S deux.", "sens": "On commence par la solution la plus diluée : électrode rincée, dans S2.", "mp3": "audio/chimie-equilibre/chimie-equilibre_14.mp3"}, {"id": "chimie-equilibre_15", "etape": 4, "texte": "كنتسناو حتى l'affichage ما يبقاش يتحرك، عاد كنسجلو le pH ف le tableau.", "sens": "On attend que l'affichage soit stable, puis on note le pH.", "mp3": "audio/chimie-equilibre/chimie-equilibre_15.mp3"}, {"id": "chimie-equilibre_16y", "etape": 4, "texte": "و نفس الشي مع S un و S zéro، كلما كانت la solution plus concentrée، كان le pH plus petit.", "sens": "Même mesure pour S1 puis S0 : plus la solution est concentrée, plus le pH est petit.", "mp3": "audio/chimie-equilibre/chimie-equilibre_16y.mp3"}, {"id": "chimie-equilibre_18y", "etape": 5, "texte": "دابا la concentration de H trois O plus égale dix puissance moins pH.", "sens": "[H₃O⁺]éq = 10^(−pH).", "mp3": "audio/chimie-equilibre/chimie-equilibre_18y.mp3"}, {"id": "chimie-equilibre_18x", "etape": 5, "texte": "x max égale C fois V، و x f égale H trois O plus fois V، إذن tau égale x f sur x max.", "sens": "x_max = C·V, x_f = [H3O+]·V, tau = x_f/x_max.", "mp3": "audio/chimie-equilibre/chimie-equilibre_18x.mp3"}, {"id": "chimie-equilibre_19", "etape": 5, "texte": "و Qr à l'équilibre égale H trois O plus au carré، sur C moins H trois O plus.", "sens": "Qr,éq = [H3O+]² / (C − [H3O+]).", "mp3": "audio/chimie-equilibre/chimie-equilibre_19.mp3"}, {"id": "chimie-equilibre_20", "etape": 6, "texte": "tau inférieur à un، إذن la transformation est limitée. و tau كيكبر ملي كنخففو la solution.", "sens": "Tau < 1 : transformation limitée ; tau augmente avec la dilution.", "mp3": "audio/chimie-equilibre/chimie-equilibre_20.mp3"}, {"id": "chimie-equilibre_21", "etape": 6, "texte": "ولكن la constante d'équilibre K ما كتبدلش، environ un virgule sept fois dix puissance moins cinq، حيت كتعلق غير ب la température.", "sens": "Mais K ≈ 1,7·10^-5 ne change pas : elle ne dépend que de la température.", "mp3": "audio/chimie-equilibre/chimie-equilibre_21.mp3"}, {"id": "chimie-equilibre_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip غادي نوجدو deux solutions par dilution، و نقيسو le pH ديال trois solutions d'acide éthanoïque. منو غادي نحسبو tau و la constante d'équilibre K. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On prépare deux dilutions d'une solution d'acide éthanoïque et on mesure au pH-mètre le pH des trois solutions, pour calculer le taux d'avancement final τ et la constante d'équilibre K.", "mp3": "audio/chimie-equilibre/chimie-equilibre_presentation.mp3"}, {"id": "chimie-equilibre_principe", "role": "principe", "texte": "l'acide éthanoïque كيتفاعل مع الماء، و la transformation كتمشي ف les deux sens. كنقيسو le pH، و la concentration de H trois O plus égale dix puissance moins pH. tau égale x f sur x max، و كيطلع inférieur à un، إذن la transformation est limitée. و Qr à l'équilibre كيعطي نفس القيمة K ف les trois solutions.", "sens": "L'acide éthanoïque réagit avec l'eau : CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq). On mesure au pH-mètre étalonné le pH de trois solutions de concentrations C différentes (S0 : C₀ = 1,00·10⁻² mol/L ; S1 : C₁ = C₀/5 et S2 : C₂ = C₀/10, obtenues par dilution). [H₃O⁺]éq = 10^(−pH) donne x_f = [H₃O⁺]éq·V ; avec x_max = C·V, le taux d'avancement final τ = x_f/x_max est inférieur à 1 : la transformation est limitée. Le quotient Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) = C·τ²/(1 − τ) prend la même valeur K pour les trois solutions.", "mp3": "audio/chimie-equilibre/chimie-equilibre_principe.mp3"}, {"id": "chimie-equilibre_utilite", "role": "utilite", "texte": "ب le pH كنعرفو فين كتوقف la transformation، و كنلقاو la constante d'équilibre K. هاد K خاصة ب la réaction، و كتعاونا نعرفو l'état final ديال خليط آخر.", "sens": "Mesurer un pH permet de savoir jusqu'où une transformation avance réellement et de déterminer sa constante d'équilibre, une grandeur caractéristique de la réaction qui sert ensuite à prévoir l'état final d'autres mélanges.", "mp3": "audio/chimie-equilibre/chimie-equilibre_utilite.mp3"}, {"id": "chimie-equilibre_essentiel", "role": "essentiel", "texte": "la concentration de H trois O plus égale dix puissance moins pH، و tau égale x f sur x max، و هو inférieur à un. Qr à l'équilibre égale H trois O plus au carré، sur C moins H trois O plus، يعني C fois tau au carré sur un moins tau، و هادي هي K. ملي كنخففو la solution، tau كيكبر، ولكن K ما كتبدلش.", "sens": "CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq) : transformation limitée, état d'équilibre dynamique. [H₃O⁺]éq = 10^(−pH) ; x_f = [H₃O⁺]éq·V ; x_max = C·V ; τ = x_f/x_max = [H₃O⁺]éq/C < 1. Qr,éq = [CH₃COO⁻]éq·[H₃O⁺]éq/[CH₃COOH]éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) = C·τ²/(1 − τ) = K ≈ 1,7·10⁻⁵ à 25 °C. τ augmente quand on dilue (S0 ≈ 4 %, S1 ≈ 9 %, S2 ≈ 12 %) ; K ne dépend pas de l'état initial, seulement de la température. Dilution : C = C₀·V₀/V_f (pipette jaugée, fiole jaugée au trait, homogénéiser).", "mp3": "audio/chimie-equilibre/chimie-equilibre_essentiel.mp3"}, {"id": "chimie-equilibre_q1e", "role": "eval_enonce", "q": 0, "texte": "le pH ديال واحد la solution d'acide éthanoïque كيساوي trois virgule quarante. شحال كتساوي la concentration de H trois O plus à l'équilibre ?", "sens": "Le pH d'une solution d'acide éthanoïque vaut 3,40. Que vaut [H₃O⁺]éq ?", "mp3": "audio/chimie-equilibre/chimie-equilibre_q1e.mp3"}, {"id": "chimie-equilibre_q1x", "role": "eval_explication", "q": 0, "texte": "H trois O plus égale dix puissance moins pH، يعني environ quatre fois dix puissance moins quatre mole par litre.", "sens": "[H₃O⁺]éq = 10^(−pH) = 10^(−3,40) ≈ 4,0·10⁻⁴ mol/L.", "mp3": "audio/chimie-equilibre/chimie-equilibre_q1x.mp3"}, {"id": "chimie-equilibre_q2e", "role": "eval_enonce", "q": 1, "texte": "ف S zéro، C égale un fois dix puissance moins deux mole par litre، و H trois O plus égale quatre virgule un fois dix puissance moins quatre. شحال كيساوي tau ?", "sens": "Pour S0 (C = 1,00·10⁻² mol/L), on trouve [H₃O⁺]éq = 4,1·10⁻⁴ mol/L. Que vaut τ ?", "mp3": "audio/chimie-equilibre/chimie-equilibre_q2e.mp3"}, {"id": "chimie-equilibre_q2x", "role": "eval_explication", "q": 1, "texte": "tau égale H trois O plus sur C، يعني zéro virgule zéro quarante et un. tau inférieur à un، إذن la transformation est limitée.", "sens": "τ = x_f/x_max = [H₃O⁺]éq/C = 4,1·10⁻⁴/1,00·10⁻² = 0,041 < 1 : la transformation est limitée.", "mp3": "audio/chimie-equilibre/chimie-equilibre_q2x.mp3"}, {"id": "chimie-equilibre_q3e", "role": "eval_enonce", "q": 2, "texte": "خففنا la solution d'acide éthanoïque dix fois à vingt-cinq degrés Celsius. شنو كيوقع ل tau و ل K ?", "sens": "On dilue 10 fois une solution d'acide éthanoïque à 25 °C. Que deviennent τ et K ?", "mp3": "audio/chimie-equilibre/chimie-equilibre_q3e.mp3"}, {"id": "chimie-equilibre_q3x", "role": "eval_explication", "q": 2, "texte": "tau كيتعلق ب l'état initial، و كيكبر ملي كنخففو. ولكن K ما كتعلق غير ب la température، إذن ما كتبدلش.", "sens": "Le taux d'avancement final dépend de l'état initial : il augmente avec la dilution. La constante d'équilibre K ne dépend que de la température.", "mp3": "audio/chimie-equilibre/chimie-equilibre_q3x.mp3"}, {"id": "chimie-equilibre_q4e", "role": "eval_enonce", "q": 3, "texte": "واحد التلميذ حسب Qr à l'équilibre égale H trois O plus au carré sur C. فين الغلط ديالو؟", "sens": "Un élève calcule Qr,éq = [H₃O⁺]éq²/C. Quelle est son erreur ?", "mp3": "audio/chimie-equilibre/chimie-equilibre_q4e.mp3"}, {"id": "chimie-equilibre_q4x", "role": "eval_explication", "q": 3, "texte": "جزء من l'acide تفاعل، إذن la concentration ديال l'acide à l'équilibre هي C moins H trois O plus، ماشي C.", "sens": "D'après le tableau d'avancement, une partie de l'acide a réagi : [CH₃COOH]éq = C − [H₃O⁺]éq. L'eau, solvant, n'apparaît pas et Qr est sans unité.", "mp3": "audio/chimie-equilibre/chimie-equilibre_q4x.mp3"}, {"id": "chimie-equilibre_q5e", "role": "eval_enonce", "q": 4, "texte": "ف S deux، C égale un fois dix puissance moins trois mole par litre، و tau égale zéro virgule cent vingt-quatre. شحال كتساوي K ?", "sens": "Pour S2, C = 1,00·10⁻³ mol/L et τ = 0,124. Que vaut K ?", "mp3": "audio/chimie-equilibre/chimie-equilibre_q5e.mp3"}, {"id": "chimie-equilibre_q5x", "role": "eval_explication", "q": 4, "texte": "K égale C fois tau au carré sur un moins tau، يعني environ un virgule huit fois dix puissance moins cinq، نفس القيمة ديال S zéro و S un.", "sens": "K = C·τ²/(1 − τ) = 1,00·10⁻³ × 0,124² / 0,876 ≈ 1,8·10⁻⁵ : la même valeur que pour S0 et S1, aux erreurs de mesure près.", "mp3": "audio/chimie-equilibre/chimie-equilibre_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "chimie-equilibre", "titre": "Avancement final et constante d'équilibre", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "État d'équilibre d'un système chimique · Transformations chimiques s'effectuant dans les deux sens", "presentation": "On prépare deux dilutions d'une solution d'acide éthanoïque et on mesure au pH-mètre le pH des trois solutions, pour calculer le taux d'avancement final τ et la constante d'équilibre K.", "presentation_dit": "مرحبا! ف هاد la manip غادي نوجدو deux solutions par dilution، و نقيسو le pH ديال trois solutions d'acide éthanoïque. منو غادي نحسبو tau و la constante d'équilibre K. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "L'acide éthanoïque réagit avec l'eau : CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq). On mesure au pH-mètre étalonné le pH de trois solutions de concentrations C différentes (S0 : C₀ = 1,00·10⁻² mol/L ; S1 : C₁ = C₀/5 et S2 : C₂ = C₀/10, obtenues par dilution). [H₃O⁺]éq = 10^(−pH) donne x_f = [H₃O⁺]éq·V ; avec x_max = C·V, le taux d'avancement final τ = x_f/x_max est inférieur à 1 : la transformation est limitée. Le quotient Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) = C·τ²/(1 − τ) prend la même valeur K pour les trois solutions.", "principe_dit": "l'acide éthanoïque كيتفاعل مع الماء، و la transformation كتمشي ف les deux sens. كنقيسو le pH، و la concentration de H trois O plus égale dix puissance moins pH. tau égale x f sur x max، و كيطلع inférieur à un، إذن la transformation est limitée. و Qr à l'équilibre كيعطي نفس القيمة K ف les trois solutions.", "competences": [{"id": "C1", "texte": "Écrire Qr de la réaction de l'acide éthanoïque avec l'eau (l'eau, solvant, n'y figure pas ; Qr sans unité)."}, {"id": "C3", "texte": "Calculer Qr,éq à partir du pH et du tableau d'avancement."}, {"id": "C4", "texte": "Savoir que Qr,éq = K ne dépend que de la température, pas de l'état initial."}, {"id": "C5", "texte": "Établir K = C·τ²/(1 − τ) et déterminer K par pH-métrie."}, {"id": "C6", "texte": "Expliquer que la dilution augmente τ sans changer K."}], "utilite": "Mesurer un pH permet de savoir jusqu'où une transformation avance réellement et de déterminer sa constante d'équilibre, une grandeur caractéristique de la réaction qui sert ensuite à prévoir l'état final d'autres mélanges.", "utilite_dit": "ب le pH كنعرفو فين كتوقف la transformation، و كنلقاو la constante d'équilibre K. هاد K خاصة ب la réaction، و كتعاونا نعرفو l'état final ديال خليط آخر.", "essentiel": ["CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq) : transformation limitée, état d'équilibre dynamique.", "[H₃O⁺]éq = 10^(−pH) ; x_f = [H₃O⁺]éq·V ; x_max = C·V ; τ = x_f/x_max = [H₃O⁺]éq/C < 1.", "Qr,éq = [CH₃COO⁻]éq·[H₃O⁺]éq/[CH₃COOH]éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) = C·τ²/(1 − τ) = K ≈ 1,7·10⁻⁵ à 25 °C.", "τ augmente quand on dilue (S0 ≈ 4 %, S1 ≈ 9 %, S2 ≈ 12 %) ; K ne dépend pas de l'état initial, seulement de la température.", "Dilution : C = C₀·V₀/V_f (pipette jaugée, fiole jaugée au trait, homogénéiser)."], "essentiel_dit": "la concentration de H trois O plus égale dix puissance moins pH، و tau égale x f sur x max، و هو inférieur à un. Qr à l'équilibre égale H trois O plus au carré، sur C moins H trois O plus، يعني C fois tau au carré sur un moins tau، و هادي هي K. ملي كنخففو la solution، tau كيكبر، ولكن K ما كتبدلش.", "evaluation": [{"q": "Le pH d'une solution d'acide éthanoïque vaut 3,40. Que vaut [H₃O⁺]éq ?", "choix": ["3,4·10⁻⁴ mol/L", "4,0·10⁻⁴ mol/L", "2,5·10⁻³ mol/L"], "bonne": 1, "explication": "[H₃O⁺]éq = 10^(−pH) = 10^(−3,40) ≈ 4,0·10⁻⁴ mol/L.", "enonce_dit": "le pH ديال واحد la solution d'acide éthanoïque كيساوي trois virgule quarante. شحال كتساوي la concentration de H trois O plus à l'équilibre ?", "explication_dit": "H trois O plus égale dix puissance moins pH، يعني environ quatre fois dix puissance moins quatre mole par litre."}, {"q": "Pour S0 (C = 1,00·10⁻² mol/L), on trouve [H₃O⁺]éq = 4,1·10⁻⁴ mol/L. Que vaut τ ?", "choix": ["0,041 (4,1 %) : transformation limitée", "1 : transformation totale", "24 : x_f est plus grand que x_max"], "bonne": 0, "explication": "τ = x_f/x_max = [H₃O⁺]éq/C = 4,1·10⁻⁴/1,00·10⁻² = 0,041 < 1 : la transformation est limitée.", "enonce_dit": "ف S zéro، C égale un fois dix puissance moins deux mole par litre، و H trois O plus égale quatre virgule un fois dix puissance moins quatre. شحال كيساوي tau ?", "explication_dit": "tau égale H trois O plus sur C، يعني zéro virgule zéro quarante et un. tau inférieur à un، إذن la transformation est limitée."}, {"q": "On dilue 10 fois une solution d'acide éthanoïque à 25 °C. Que deviennent τ et K ?", "choix": ["τ et K augmentent", "τ augmente, K ne change pas", "τ ne change pas, K diminue"], "bonne": 1, "explication": "Le taux d'avancement final dépend de l'état initial : il augmente avec la dilution. La constante d'équilibre K ne dépend que de la température.", "enonce_dit": "خففنا la solution d'acide éthanoïque dix fois à vingt-cinq degrés Celsius. شنو كيوقع ل tau و ل K ?", "explication_dit": "tau كيتعلق ب l'état initial، و كيكبر ملي كنخففو. ولكن K ما كتعلق غير ب la température، إذن ما كتبدلش."}, {"q": "Un élève calcule Qr,éq = [H₃O⁺]éq²/C. Quelle est son erreur ?", "choix": ["À l'équilibre, [CH₃COOH]éq = C − [H₃O⁺]éq, pas C", "Il faut ajouter la concentration de l'eau", "Qr,éq s'exprime en mol/L"], "bonne": 0, "explication": "D'après le tableau d'avancement, une partie de l'acide a réagi : [CH₃COOH]éq = C − [H₃O⁺]éq. L'eau, solvant, n'apparaît pas et Qr est sans unité.", "enonce_dit": "واحد التلميذ حسب Qr à l'équilibre égale H trois O plus au carré sur C. فين الغلط ديالو؟", "explication_dit": "جزء من l'acide تفاعل، إذن la concentration ديال l'acide à l'équilibre هي C moins H trois O plus، ماشي C."}, {"q": "Pour S2, C = 1,00·10⁻³ mol/L et τ = 0,124. Que vaut K ?", "choix": ["1,5·10⁻⁵", "1,8·10⁻⁵", "1,2·10⁻⁴"], "bonne": 1, "explication": "K = C·τ²/(1 − τ) = 1,00·10⁻³ × 0,124² / 0,876 ≈ 1,8·10⁻⁵ : la même valeur que pour S0 et S1, aux erreurs de mesure près.", "enonce_dit": "ف S deux، C égale un fois dix puissance moins trois mole par litre، و tau égale zéro virgule cent vingt-quatre. شحال كتساوي K ?", "explication_dit": "K égale C fois tau au carré sur un moins tau، يعني environ un virgule huit fois dix puissance moins cinq، نفس القيمة ديال S zéro و S un."}], "faq": [{"q": "Pourquoi étalonner le pH-mètre avec deux tampons ?", "mots": ["étalonner", "étalonnage", "tampon", "CAL", "عاير", "التعيير"], "reponse": "Le tampon pH 7,00 règle le zéro, le tampon pH 4,00 règle la pente de l'électrode. Sans étalonnage, tous les pH lus sont faux de plusieurs dixièmes, et une erreur de 0,1 sur le pH fait déjà 26 % d'erreur sur [H₃O⁺]éq.", "reponse_dit": "le tampon pH sept كيضبط le zéro، و le tampon pH quatre كيضبط la pente ديال l'électrode. بلا étalonnage، le pH كيطلع غالط، و la concentration de H trois O plus كتولي غالطة بزاف.", "actions": [{"type": "etape", "k": "Étalonnage"}, {"type": "objet", "nom": "phm"}]}, {"q": "Comment calculer x_f et x_max ?", "mots": ["x_f", "x_max", "avancement final", "avancement maximal", "tableau d'avancement", "كيفاش نحسب"], "reponse": "Pour un volume V de solution : x_max = C·V (si la transformation était totale) et x_f = [H₃O⁺]éq·V avec [H₃O⁺]éq = 10^(−pH). Pour V = 50,0 mL de S0 : x_max = 5,00·10⁻⁴ mol.", "reponse_dit": "x max égale C fois V، يعني يلا كانت la transformation totale. و x f égale H trois O plus fois V، و H trois O plus égale dix puissance moins pH.", "actions": [{"type": "etape", "k": "Calculs"}]}, {"q": "Pourquoi τ est-il plus grand pour la solution la plus diluée ?", "mots": ["dilution", "diluée", "taux d'avancement", "tau", "τ", "علاش"], "reponse": "Le taux d'avancement final dépend de l'état initial : quand C diminue, l'équilibre est atteint pour une plus grande part de l'acide qui a réagi. Ici τ passe d'environ 4 % (S0) à 12 % (S2), alors que K reste le même.", "reponse_dit": "tau كيتعلق ب l'état initial. ملي كتنقص la concentration C، tau كيكبر، ولكن K كتبقى هي هي.", "actions": [{"type": "etape", "k": "Bilan"}]}, {"q": "Que se passe-t-il si je ne rince pas l'électrode ?", "mots": ["rincer", "rinçage", "pissette", "électrode", "نشطب"], "reponse": "Des gouttes de la solution précédente passent dans le bécher. Un tampon apporte une base : le pH lu est trop grand, τ et Qr,éq trop petits, surtout pour la solution la plus diluée.", "reponse_dit": "شي قطرات من la solution اللي قبل كيدخلو ف le bécher، و le pH كيتبدل. هادشي كيبان بزاف ف la solution la plus diluée.", "actions": [{"type": "objet", "nom": "wash"}, {"type": "etape", "k": "Mesures du pH"}]}, {"q": "Quand dois-je noter le pH ?", "mots": ["stable", "stabilisation", "noter le pH", "affichage", "إمتى"], "reponse": "Quand l'affichage ne bouge plus au centième. Juste après avoir plongé l'électrode, la valeur est encore influencée par la solution précédente ou par l'eau de rinçage.", "reponse_dit": "ملي l'affichage ما يبقاش يتحرك. ف الأول la valeur باقا متأثرة ب la solution اللي قبل.", "actions": [{"type": "objet", "nom": "phm"}]}, {"q": "Comment préparer S1 par dilution ?", "mots": ["dilution", "fiole jaugée", "pipette jaugée", "trait de jauge", "S1", "نخفف"], "reponse": "On prélève 10,0 mL de S0 à la pipette jaugée, on les verse dans la fiole de 50,0 mL, on complète à l'eau distillée jusqu'au trait de jauge, puis on bouche et on retourne. C₁ = C₀·V₀/V_f = 2,00·10⁻³ mol/L.", "reponse_dit": "كناخدو exactement dix millilitres ب la pipette jaugée، كنخويوه ف la fiole de cinquante millilitres، و كنكملو ب l'eau distillée حتى le trait de jauge. C un égale C zéro fois V zéro، sur V f.", "actions": [{"type": "etape", "k": "Solution S1"}, {"type": "objet", "nom": "f50"}]}, {"q": "Pourquoi Qr,éq ne dépend-il pas de la concentration ?", "mots": ["Qr", "constante d'équilibre", "K", "quotient de réaction", "état initial"], "reponse": "À l'équilibre, Qr,éq prend la valeur K, constante d'équilibre de la réaction, qui ne dépend que de la température. Les trois solutions donnent K ≈ 1,7·10⁻⁵ à 25 °C, aux erreurs de mesure près.", "reponse_dit": "ف l'état d'équilibre، Qr كياخد la valeur K، و K ما كتعلق غير ب la température. داكشي علاش les trois solutions كيعطيو نفس القيمة.", "actions": [{"type": "etape", "k": "Calculs"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1475,11 +1465,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1578,6 +1573,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1585,11 +1583,19 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 
   /* ---------------------------------------------------------------- lecture des phrases */
+  /* (11/12/2026) les phrases d'une étape se trouvent par son numéro (`etape`, tenu à jour quand la démo change) ; le nom
+     `k` ne sert plus qu'en secours : une étape renommée ne doit jamais rester muette */
   function phrasesOf(i, k) {
-    let l = k ? PH.filter((p) => p.k && p.k === k) : [];
-    if (!l.length) l = PH.filter((p) => !p.k && p.etape === i + 1);
-    if (!l.length && !PH.some((p) => p.k)) l = PH.filter((p) => p.etape === i + 1);
+    let l = PH.filter((p) => p.etape === i + 1);
+    if (!l.length && k) l = PH.filter((p) => p.k && p.k === k);
     return l;
+  }
+  /* (11/12/2026) le navigateur refuse le son tant qu'on n'a pas touché la page : on le dit ; au 1er toucher, les phrases
+     suivantes ont de nouveau leur voix */
+  let bloque = false;
+  function sonBloque() {
+    if (bloque) return; bloque = true;
+    addEventListener("pointerdown", () => { bloque = false; }, { once: true, capture: true });
   }
   const dureeSousTitre = (t) => Math.max(2.4, t.split(/\s+/).length * 0.42 + 0.6);
   async function play(p, g) {
@@ -1602,7 +1608,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1611,9 +1617,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       if (audio && !failed) {
         audio.playbackRate = Math.min(mul, 2) === 1 ? 1 : Math.min(mul === 2 ? 1.5 : 2, 2);
         if (s.demoPaused) { if (!audio.paused) audio.pause(); }
-        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { failed = true; }); started = true; }
+        else if (audio.paused && !audio.ended) { const pr = audio.play(); if (pr && pr.catch) pr.catch((er) => { failed = true; if (er && er.name === "NotAllowedError") sonBloque(); }); started = true; }
         if (audio.ended) break;
-        if (failed) { audio = null; playing.t = 0; snd.textContent = "sous-titre"; continue; }
+        if (failed) { audio = null; playing.t = 0; snd.textContent = bloque ? "🔇 touche l'écran pour entendre le prof" : "sous-titre"; continue; }
       } else {
         if (!s.demoPaused) playing.t += dt * mul;
         if (playing.t >= playing.dur) break;
@@ -1637,11 +1643,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1653,13 +1660,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1809,7 +1830,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -1865,7 +1886,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     /* la bulle (texte + commandes) : masquée par défaut, l'élève clique sur le professeur pour la voir */
     bulle(on) { mount(); box.classList.toggle("replie", !on); mine = null; },
     /* afficher / masquer le professeur (bouton 🧑‍🏫 de la barre) */
-    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent) this.accueil(); },
+    ouvrir(on) { mount(); box.hidden = !on; mine = null; if (on && !bul.textContent && !st().demo) this.accueil(); },
     /* étapes du guide : masquées par défaut, 🧭 les affiche ou les masque */
     guide(on) {
       this.guideOn = on; const ins = document.getElementById("instr"), sg = document.getElementById("showGuide");
@@ -1880,7 +1901,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -1892,8 +1914,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -1904,9 +1936,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -1940,12 +1973,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); setTimeout(() => { if (g === this.tour && !st().demo) a.play().catch(() => res(false)); else res(false); }, 60); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -1996,7 +2039,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2025,7 +2068,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2067,22 +2110,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
-    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
+    if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (s.demoPaused ? "⏸ EN PAUSE (▶ pour reprendre) · " : "") + (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)
