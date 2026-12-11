@@ -18,11 +18,16 @@
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -121,6 +126,9 @@
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -145,7 +153,7 @@
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -180,11 +188,12 @@
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -196,13 +205,27 @@
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -352,7 +375,7 @@
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -423,7 +446,8 @@
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -435,8 +459,18 @@
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -447,9 +481,10 @@
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -483,12 +518,22 @@
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); if (g === this.tour) a.play().catch(() => res(false)); else res(false); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -539,7 +584,7 @@
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -568,7 +613,7 @@
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -610,22 +655,72 @@
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
     if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

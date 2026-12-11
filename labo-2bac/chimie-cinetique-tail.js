@@ -23,7 +23,6 @@
    soluble : sans agitation, ses gouttes se dissolvent lentement (≈ 3 min) et la réaction paraît plus lente. */
 const RHO = 0.842, MRCL = 92.57, LAM = (34.98 + 7.63) * 0.55, K25 = 2.3e-3, EA = 95000, RG = 8.314, SIG_STD = 12.88, V0 = 1.0, VMIX = 50;
 const DATES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]; // dates des mesures (min, au chronomètre)
-const CALC = [2, 4, 8]; // lignes où l'élève calcule x/x_max
 const AG = { x: 0, z: -0.12 }, PLATE = 0.08, BKP = { x: 0, y: 0.084, z: -0.135 }, BK_RI = 0.0245, BK_H = 0.072;
 const EP = { x: -0.19, z: -0.07 }, EP_RI = 0.0105, EP_H = 0.2, MIXP = { x: -0.36, z: -0.3 }, RCP = { x: -0.45, z: -0.1 };
 const PIP_HOME = [-0.27, 0.008, 0.0], PIP_ROT = [0, 0, Math.PI / 2], PIP_S = 0.16; // pipette graduée 1 mL : 0,16 m de tige par mL
@@ -231,27 +230,26 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 /* ------------------------------------------------------------ explications */
 const WHY = {
   reaction: `<p>On suit l'<b>hydrolyse du 2-chloro-2-méthylpropane</b> (noté RCl), transformation <b>lente et totale</b> :</p><p class="eq">(CH₃)₃C–Cl + 2 H₂O → (CH₃)₃C–OH + H₃O⁺ + Cl⁻</p><p>Au départ, le mélange eau-acétone ne contient pratiquement pas d'ions. Au cours du temps, il se forme des ions H₃O⁺ et Cl⁻ : la solution conduit de mieux en mieux. Mesurer σ au cours du temps permet donc de suivre l'avancement x.</p>`,
-  cal: `<p>Avant les mesures, on <b>étalonne</b> le conductimètre : la cellule plonge dans une <b>solution étalon</b> de conductivité connue (KCl 0,100 mol/L : 12,88 mS/cm à 25 °C) et la touche CAL règle l'appareil sur cette valeur. Rappel : G = k·σ ; l'étalonnage détermine la constante de cellule k, l'appareil affiche alors directement σ.</p>`,
+  cal: `<p>On <b>étalonne</b> le conductimètre avec une solution étalon (KCl, 12,88 mS/cm), puis on <b>rince</b> la cellule à l'eau distillée : l'appareil affiche alors directement σ, sans ions apportés de l'étalon.</p>`,
   noCal: `<p>Conductimètre <b>non étalonné</b> : la constante de cellule enregistrée ne correspond pas à la cellule, toutes les valeurs de σ sont fausses du même facteur (ici ≈ 13 %). Le rapport σ/σ_f, donc x/x_max et t₁/₂, reste juste ; mais σ_f n'est pas la valeur attendue et ne peut pas être comparé à (λ(H₃O⁺) + λ(Cl⁻))·x_max/V.</p>`,
   rinse: `<p>Après l'étalon, on <b>rince la cellule à l'eau distillée</b> (au-dessus du bac) : sinon elle apporte des ions K⁺ et Cl⁻ de l'étalon dans le mélange, et σ ne part plus de zéro.</p>`,
   dirty: `<p>Cellule <b>non rincée</b> : elle a apporté quelques gouttes d'étalon (ions K⁺ et Cl⁻) dans le bécher. σ ne part pas de 0 (σ₀ ≈ 0,3 mS/cm) : la relation x = x_max·σ/σ_f (qui suppose σ₀ = 0) donne des x trop grands au début ; il faudrait x = x_max·(σ − σ₀)/(σ_f − σ₀).</p>`,
-  mix: `<p>On mesure <b>50,0 mL</b> du mélange eau-acétone (70 % d'eau, 30 % d'acétone en volume) à l'<b>éprouvette graduée</b> : grand volume, on verse en maintenant le bouton, lecture au bas du ménisque. L'acétone dissout le RCl, peu soluble dans l'eau seule. Acétone et RCl sont <b>inflammables</b> : aucune flamme sur la paillasse.</p>`,
+  mix: `<p>On mesure <b>50,0 mL</b> du mélange eau-acétone à l'éprouvette graduée et on le verse dans le bécher. L'acétone dissout le RCl, peu soluble dans l'eau.</p>`,
   volMix: `<p>Le volume du mélange n'est pas 50 mL : x_max ne change pas (il ne dépend que du RCl), mais σ_f = (λ(H₃O⁺) + λ(Cl⁻))·x_max/V change, et la cellule peut être mal immergée si le volume est trop petit.</p>`,
-  bath: `<p>La <b>température est un facteur cinétique</b> : plus elle est élevée, plus la transformation est rapide. Pour une étude à 25 °C, le bécher est dans un <b>bain-marie thermostaté</b> réglé à 25 °C, et on attend que le mélange soit à cette température (lue sur le conductimètre, sonde de température dans la cellule) avant d'ajouter le RCl.</p>`,
+  bath: `<p>La <b>température est un facteur cinétique</b> : plus elle est élevée, plus la transformation est rapide. On travaille donc à température constante (bain-marie à 25 °C), mélange agité.</p>`,
   noBath: `<p><b>Température non contrôlée</b> : le mélange est à la température de la salle (quelques degrés de moins que 25 °C, et elle varie). La transformation est plus lente qu'à 25 °C : le t₁/₂ mesuré n'est pas celui de l'étude à 25 °C, et deux groupes ne trouvent pas la même valeur.</p>`,
   notEq: `<p>RCl ajouté avant que le mélange ait atteint la température du bain : la température a changé pendant la transformation, donc sa vitesse aussi (facteur cinétique). La courbe ne correspond à aucune température précise.</p>`,
   stir: `<p>L'<b>agitation</b> (barreau aimanté) rend le mélange homogène : les gouttes de RCl se dissolvent aussitôt, la température est la même partout, et la cellule mesure la conductivité de toute la solution.</p>`,
   noStir: `<p><b>Pas d'agitation</b> : le RCl, peu soluble, reste en gouttes qui se dissolvent lentement ; la solution n'est pas homogène. La transformation paraît plus lente (t₁/₂ trop grand) et la courbe démarre mal.</p>`,
   cell: `<p>La <b>cellule</b> doit être <b>entièrement immergée</b> (les deux anneaux de platine sous la surface) et ne pas toucher le barreau aimanté. Le conductimètre affiche alors σ et la température de la solution.</p>`,
   dry: `<p>Cellule hors du liquide ou mal immergée : la surface utile des électrodes est réduite, σ affichée est trop faible (ou nulle dans l'air). Les mesures prises ainsi sont fausses.</p>`,
-  pip: `<p>On prélève <b>V₀ = 1,00 mL</b> de 2-chloro-2-méthylpropane à la <b>pipette graduée</b> munie de sa poire (jamais à la bouche), puis on ajuste au trait. Quantité de matière introduite :</p><p class="eq">n₀ = ρ·V₀ / M = 0,842 × 1,00 / 92,57 = 9,10·10⁻³ mol</p><p>L'eau est en large excès : RCl est le réactif limitant, x_max = n₀. On ne remet jamais l'excès dans le flacon.</p>`,
+  pip: `<p>On verse <b>V₀ = 1,00 mL</b> de RCl et on déclenche le chronomètre au même instant (t = 0). Quantité de matière :</p><p class="eq">n₀ = ρ·V₀ / M = 0,842 × 1,00 / 92,57 = 9,10·10⁻³ mol</p><p>L'eau est en large excès : RCl est le réactif limitant, x_max = n₀.</p>`,
   volRcl: `<p>Volume de RCl différent de 1,00 mL : n₀ et x_max ne sont plus ceux du protocole (n₀ = ρ·V₀/M), σ_f change dans la même proportion. Les x calculés avec x_max = 9,10 mmol sont faux.</p>`,
   add: `<p>On verse le RCl dans le bécher (pointe contre la paroi) et on <b>déclenche le chronomètre au même instant</b> : c'est la date t = 0 de la transformation.</p>`,
   late: `<p>Chronomètre <b>déclenché en retard</b> : toutes les dates notées sont trop petites du même retard. La courbe σ(t) est décalée : t₁/₂ lu est trop petit et σ à « t = 0 » n'est pas nul.</p>`,
   early: `<p>Chronomètre déclenché <b>avant</b> l'ajout du RCl : les dates sont trop grandes, t₁/₂ lu est trop grand.</p>`,
-  acc: `<p>Le temps de l'expérience est <b>accéléré</b> (⏩ ×10, ×30 ou ×60 ; jamais pendant un geste). Le chronomètre affiche le temps réel de l'expérience ; les mesures (t, σ) s'écrivent seules dans le tableau aux dates prévues.</p>`,
-  rows: `<p>Le tableau reçoit σ toutes les minutes au début (la transformation est rapide), puis plus espacé. Avec σ_f, on calcule pour chaque date :</p><p class="eq">x / x_max = σ / σ_f</p>`,
-  sigF: `<p><b>σ_f</b> (valeur finale) se lit quand la transformation est terminée : σ ne varie plus (≈ 7 à 8 fois t₁/₂, soit ≈ 40 min à 25 °C). C'est la conductivité quand x = x_f = x_max.</p>`,
+  acc: `<p>Le temps de l'expérience est <b>accéléré</b> (⏩). Les mesures (t, σ) s'écrivent seules dans le tableau ; quand σ ne varie plus, on note σ_f (fin de la transformation, x = x_max).</p>`,
+  sigF: `<p><b>σ_f</b> se lit quand σ ne varie plus (≈ 40 min à 25 °C) : c'est la conductivité quand x = x_f = x_max.</p>`,
   sigFearly: `<p>σ_f lu <b>trop tôt</b> : la transformation n'était pas finie, σ_f est trop petit. Les rapports σ/σ_f sont trop grands, x(t) aussi, et t₁/₂ (σ = σ_f/2) est trop petit.</p>`,
   xmax: `<p>x_max = n₀ = ρ·V₀/M (en mmol, 2 chiffres après la virgule). Puis l'avancement à une date :</p><p class="eq">x = x_max · σ / σ_f</p>`,
   t12: `<p><b>Temps de demi-réaction t₁/₂</b> : durée au bout de laquelle l'avancement atteint la moitié de sa valeur finale, x(t₁/₂) = x_f/2. Ici σ est proportionnelle à x : t₁/₂ est la date où <b>σ = σ_f/2</b> (lecture sur la courbe ou entre deux lignes du tableau).</p>`,
@@ -421,7 +419,6 @@ function suggestAll() {
   if (ST.chr.t0 != null && ST.sigF == null) __step({ on: "cm", k: "σ finale", t: "Attends la fin de la transformation (σ ne bouge plus, ≈ 40 min) puis note σ_f (clic sur le conductimètre).", why: "sigF", cam: "scr", v: mmss(chrT()) + " · " + fmt(ST.sig, 1) });
   // 6) exploitation dans le tableau
   if (ST.sigF != null) {
-    for (const d of CALC) if (ST.ans["r" + d] == null && rowOf(d)) { __step({ on: "cm", k: "x / x_max", t: "Dans le tableau, calcule x/x_max = σ/σ_f à t = " + d + " min (2 chiffres après la virgule).", why: "rows", cam: "bk" }); break; }
     if (ST.ans.xm == null) __step({ on: "cm", k: "x_max", t: "Calcule x_max = n₀ = ρ·V₀/M en mmol (2 chiffres après la virgule).", why: "xmax", cam: "bk" });
     else if (ST.ans.x4 == null && rowOf(4)) __step({ on: "cm", k: "x(4 min)", t: "Calcule x à t = 4 min : x = x_max·σ/σ_f (en mmol).", why: "xmax", cam: "bk" });
     if (ST.ans.th == null) __step({ on: "cm", k: "t₁/₂", t: "Détermine t₁/₂ : la date où σ = σ_f/2 (courbe ou tableau).", why: "t12", cam: "bk" });
@@ -870,7 +867,6 @@ function t12Want() { // date où σ = σ_f/2, par interpolation entre deux ligne
   return null;
 }
 function want(k) {
-  if (k[0] === "r") { const r = rowOf(+k.slice(1)); return r && r.s != null && ST.sigF ? r2(r.s / ST.sigF) : null; }
   if (k === "xm") return xmWant();
   if (k === "x4") { const r = rowOf(4), xm = xmWant(); return r && r.s != null && ST.sigF && xm != null ? [r2((xm * r.s) / ST.sigF), r2(xm * r2(r.s / ST.sigF))] : null; }
   if (k === "th") { const t = t12Want(); return t == null ? null : t; }
@@ -881,9 +877,9 @@ function check(k, txt) {
   if (w == null) { toast(k === "xm" ? "Verse d'abord le RCl (V₀ lu sur la pipette)." : "Il manque une mesure (ou σ_f).", "bad"); return false; }
   if (isNaN(v)) { toast("Écris un nombre, par exemple 0,43.", "bad"); return false; }
   const ok = k === "th" ? Math.abs(v - w) <= 0.3 : (Array.isArray(w) ? w : [w]).some((q) => Math.abs(v - q) <= 0.011);
-  const nm = k[0] === "r" ? "x/x_max à t = " + k.slice(1) + " min" : LBL[k];
-  if (ok) { ST.ans[k] = v; log("good", nm + " = " + fmt(v, 2) + (k === "th" ? " min" : k[0] === "x" ? " mmol" : "") + ". Bravo !", k === "th" ? "t12" : k[0] === "x" ? "xmax" : "rows"); toast("Bravo ! " + nm + " = " + fmt(v, 2), "good"); renderTable(); return true; }
-  ST.miss[k] = (ST.miss[k] || 0) + 1; log("warn", nm + " refusé : " + String(txt).trim() + ".", k === "th" ? "t12" : k[0] === "x" ? "xmax" : "rows"); toast(k === "th" ? "Ce n'est pas la date où σ = σ_f/2 : relis le tableau ou la courbe." : "Résultat faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+  const nm = LBL[k];
+  if (ok) { ST.ans[k] = v; log("good", nm + " = " + fmt(v, 2) + (k === "th" ? " min" : " mmol") + ". Bravo !", k === "th" ? "t12" : "xmax"); toast("Bravo ! " + nm + " = " + fmt(v, 2), "good"); renderTable(); return true; }
+  ST.miss[k] = (ST.miss[k] || 0) + 1; log("warn", nm + " refusé : " + String(txt).trim() + ".", k === "th" ? "t12" : "xmax"); toast(k === "th" ? "Ce n'est pas la date où σ = σ_f/2 : relis le tableau ou la courbe." : "Résultat faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
 }
 function checkSel(k, v) {
   const good = k === "v" ? "diminue" : "petit", lab = { diminue: "diminue", constante: "reste constante", augmente: "augmente", petit: "plus petit", egal: "identique", grand: "plus grand" }[v];
@@ -896,14 +892,14 @@ function renderTable() {
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
   const inp = (k, ph) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)}<small>✓ Bravo !</small></td>` : want(k) == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button></td>`;
   const rows = DATES.map((d, i) => { const r = ST.rows[i], s = r ? (r.s == null ? '<td class="na">manquée</td>' : `<td class="au">${fmt(r.s, 1)}${r.imm < 0.99 ? '<small style="color:var(--bad)">cellule mal immergée</small>' : ""}</td>`) : '<td class="na">…</td>';
-    return `<tr><td class="au">${d}</td>${s}${CALC.includes(d) ? inp("r" + d, "σ ÷ σ_f") : '<td class="na"></td>'}</tr>`; }).join("");
+    return `<tr><td class="au">${d}</td>${s}</tr>`; }).join("");
   const sel = (k, opts, cur) => cur ? `<b style="color:var(--good)">${opts.find((o) => o[0] === cur)[1]} ✓</b>` : `<select data-s="${k}"><option value="">choisis…</option>${opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
-  box.innerHTML = `<div class="tw"><table class="mt st"><tr><th>t (min)</th><th>σ (mS/cm)</th><th class="c">x / x_max<br>= σ / σ_f</th></tr>${rows}</table>
+  box.innerHTML = `<div class="tw"><table class="mt st"><tr><th>t (min)</th><th>σ (mS/cm)</th></tr>${rows}</table>
   <div class="tg"><canvas id="grC" width="420" height="210"></canvas>
   <table class="mt st"><tr><td>σ_f (fin de la transformation)</td><td class="au">${ST.sigF != null ? fmt(ST.sigF, 1) + " mS/cm" : "—"}</td></tr>
   <tr><td>V₀ de RCl (lu sur la pipette)</td><td class="au">${ST.vLu != null ? fmt(ST.vLu, 2) + " mL" : "—"}</td></tr>
   <tr><td class="c">x_max = n₀ = ρ·V₀/M (mmol)</td>${inp("xm", "mmol")}</tr>
-  <tr><td class="c">x à t = 4 min (mmol)</td>${inp("x4", "mmol")}</tr>
+  <tr><td class="c">x à t = 4 min : x = x_max·σ/σ_f (mmol)</td>${inp("x4", "mmol")}</tr>
   <tr><td class="c">t₁/₂ (min) : σ = σ_f / 2</td>${inp("th", "min")}</tr></table>
   <p class="cq">v = (1/V)·dx/dt au cours du temps : ${sel("v", [["diminue", "diminue"], ["constante", "reste constante"], ["augmente", "augmente"]], ST.ansV)}</p>
   <p class="cq">À 40 °C, t₁/₂ serait : ${sel("t40", [["petit", "plus petit"], ["egal", "identique"], ["grand", "plus grand"]], ST.ansT40)}</p></div></div>`;
@@ -950,7 +946,6 @@ function evaluate() { /*fini*/
   else if (ST.tAdd != null && Math.abs(ST.Tadd - R.bathAtAdd) > 0.5) pts.push("RCl ajouté alors que le mélange n'était qu'à " + fmt(ST.Tadd, 1) + " °C (bain à " + R.bathAtAdd + " °C) : la température a changé pendant la transformation, donc sa vitesse aussi.");
   if (R.Tmax - R.Tmin > 1 && R.bathAtAdd != null) pts.push("La température du mélange a varié de " + fmt(R.Tmin, 1) + " à " + fmt(R.Tmax, 1) + " °C pendant la transformation.");
   if (ST.sigF != null && ST.sigFx < 0.99) pts.push("σ_f noté trop tôt (transformation à " + Math.round(ST.sigFx * 100) + " %) : σ_f trop petit, les x/x_max et x trop grands, t₁/₂ trop petit.");
-  for (const d of CALC) if (ST.ans["r" + d] == null) calc.push("x/x_max à calculer à t = " + d + " min.");
   if (ST.sigF == null) calc.push("σ_f n'a pas été noté (fin de la transformation).");
   for (const k of ["xm", "x4", "th"]) if (ST.ans[k] == null) calc.push(LBL[k] + " à déterminer.");
   if (!ST.ansV) calc.push("Évolution de la vitesse à choisir."); if (!ST.ansT40) calc.push("Effet de la température à choisir.");
@@ -973,23 +968,15 @@ function evaluate() { /*fini*/
 async function demoUntil(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of val) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.08); } await demoWait(0.3); if (q()) submit(q()); await demoWait(0.5); }
 async function demoCalc() {
-  for (const d of CALC) await demoType("r" + d, fmt(want("r" + d), 2));
   await demoType("xm", fmt(want("xm"), 2)); await demoType("x4", fmt(want("x4")[0], 2)); await demoType("th", fmt(want("th"), 1));
   renderTable(); await demoWait(0.4); checkSel("v", "diminue"); await demoWait(0.6); checkSel("t40", "petit"); await demoWait(0.6);
 }
 const DEMO = [
-  { k: "Étalonnage", t: "La cellule plonge dans la solution étalon de KCl (12,88 mS/cm à 25 °C) ; la touche CAL étalonne le conductimètre.", why: "cal", cam: "cm", run: async () => { doCellStd(); await demoWait(0.3); doCal(); }, wait: 1 },
-  { k: "Rinçage", t: "On rince la cellule à l'eau distillée au-dessus du bac, pour ne pas apporter d'ions de l'étalon dans le mélange.", why: "rinse", cam: "bin", run: doRinse, wait: 0.6 },
-  { k: "Mélange", t: "On mesure 50,0 mL de mélange eau-acétone à l'éprouvette graduée, en maintenant le versement.", why: "mix", cam: "prep", run: () => autoMix(VMIX), wait: 0.6 },
-  { k: "Bécher", t: "On verse le mélange dans le bécher, posé dans le bain-marie sur l'agitateur.", why: "mix", cam: "bk", run: doEpToBk, wait: 0.6 },
-  { k: "Bain à 25 °C", t: "On règle le bain-marie thermostaté à 25 °C et on met l'agitation en marche : la température est un facteur cinétique.", why: "bath", cam: "ag", run: async () => { doBath(25); await demoWait(0.6); doStir(); }, wait: 0.6 },
-  { k: "Cellule", t: "La cellule plonge dans le mélange ; on attend (temps accéléré) que sa température soit 25,0 °C.", why: "cell", cam: "bk", run: async () => { doCellBk(); await demoWait(0.5); setAcc(30); await demoUntil(() => Math.abs(ST.Tm - 25) < 0.15); setAcc(1); }, wait: 0.6 },
-  { k: "1,00 mL de RCl", t: "On prélève 1,00 mL de 2-chloro-2-méthylpropane à la pipette graduée munie de sa poire : n₀ = ρ·V₀/M = 9,10 mmol.", why: "pip", cam: "prep", run: autoPip, wait: 0.6 },
-  { k: "Versement", t: "On verse le RCl dans le bécher, pointe contre la paroi : la transformation commence.", why: "add", cam: "bk", run: doPipToBk, wait: 0 },
-  { k: "t = 0", t: "On déclenche le chronomètre au moment du versement : c'est la date t = 0.", why: "add", cam: "chr", run: doChr, wait: 0.5 },
-  { k: "Mesures", t: "Le temps est accéléré : σ augmente et s'écrit dans le tableau aux dates prévues, la courbe σ(t) se trace.", why: "acc", cam: "scr", run: async () => { setAcc(30); await demoUntil(rowsDone); }, wait: 0.5 },
-  { k: "σ finale", t: "On attend la fin de la transformation (σ ne varie plus, ≈ 40 min) et on note σ_f.", why: "sigF", cam: "scr", run: async () => { setAcc(60); await demoUntil(() => xRatio() > 0.996); setAcc(1); noteSigF(); }, wait: 0.8 },
-  { k: "Calculs", t: "x/x_max = σ/σ_f à quelques dates, x_max = n₀, x à 4 min, t₁/₂ où σ = σ_f/2 ; la vitesse diminue ; à 40 °C, t₁/₂ serait plus petit.", why: "t12", cam: "bk", run: demoCalc, wait: 1 },
+  { k: "Préparation", t: "On étalonne le conductimètre puis on rince la cellule ; on verse 50,0 mL de mélange eau-acétone dans le bécher.", why: "cal", cam: "cm", run: async () => { doCellStd(); await demoWait(0.3); doCal(); await demoWait(0.4); doRinse(); await demoWait(0.4); look("prep"); await autoMix(VMIX); await demoWait(0.3); doEpToBk(); }, wait: 0.6 },
+  { k: "Bain à 25 °C", t: "Bain-marie à 25 °C, agitation, cellule dans le mélange : la température est un facteur cinétique.", why: "bath", cam: "ag", run: async () => { doBath(25); await demoWait(0.6); doStir(); await demoWait(0.5); doCellBk(); await demoWait(0.5); setAcc(30); await demoUntil(() => Math.abs(ST.Tm - 25) < 0.15); setAcc(1); }, wait: 0.6 },
+  { k: "RCl, t = 0", t: "On verse V₀ = 1,00 mL de RCl (n₀ = ρ·V₀/M = 9,10 mmol) et on déclenche le chronomètre : t = 0.", why: "pip", cam: "prep", run: async () => { await autoPip(); await demoWait(0.3); doPipToBk(); await demoWait(0.3); doChr(); }, wait: 0.5 },
+  { k: "Mesures", t: "Temps accéléré : σ augmente et s'écrit dans le tableau ; quand σ ne varie plus, on note σ_f.", why: "acc", cam: "scr", run: async () => { setAcc(30); await demoUntil(rowsDone); setAcc(60); await demoUntil(() => xRatio() > 0.996); setAcc(1); noteSigF(); }, wait: 0.8 },
+  { k: "Calculs", t: "x_max = n₀, x = x_max·σ/σ_f, t₁/₂ où σ = σ_f/2 ; la vitesse diminue ; à 40 °C, t₁/₂ serait plus petit.", why: "t12", cam: "bk", run: demoCalc, wait: 1 },
   { k: "Bilan", t: "Bilan : x(t) monte de moins en moins vite jusqu'à x_max ; t₁/₂ ≈ 5 min à 25 °C.", why: "speed", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });

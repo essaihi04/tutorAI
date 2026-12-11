@@ -211,7 +211,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 /* ------------------------------------------------------------ explications */
 const WHY = {
   reaction: `<p>L'acide éthanoïque réagit avec l'eau. La transformation est <b>limitée</b> : elle se fait dans les deux sens et s'arrête dans un <b>état d'équilibre</b>.</p><p class="eq">CH₃COOH(aq) + H₂O(l) ⇌ CH₃COO⁻(aq) + H₃O⁺(aq)</p><p>On mesure le pH de solutions de concentrations C différentes pour trouver l'avancement final x_f, le taux d'avancement final τ et le quotient de réaction à l'équilibre Qr,éq.</p>`,
-  cal: `<p>Avant toute mesure, on <b>étalonne</b> le pH-mètre avec deux <b>solutions tampons</b> de pH connu : d'abord le tampon <b>pH 7,00</b> (réglage du zéro), puis le tampon <b>pH 4,00</b> (réglage de la pente), dans la zone de pH des solutions d'acide éthanoïque. La touche CAL règle l'appareil sur la valeur du tampon ; l'électrode est rincée entre les deux.</p>`,
+  cal: `<p>Avant les mesures, on <b>étalonne</b> le pH-mètre avec deux solutions tampons (pH 7,00 puis pH 4,00), électrode rincée entre les deux : les pH lus sont alors justes.</p>`,
   noCal: `<p>pH-mètre <b>non étalonné</b> : l'électrode a un décalage du zéro et une pente un peu plus faible que la valeur théorique ; tous les pH lus sont faux (ici de plusieurs dixièmes d'unité). Comme [H₃O⁺]éq = 10^(−pH), une erreur de 0,1 sur le pH fait déjà 26 % d'erreur sur [H₃O⁺]éq, et plus encore sur Qr,éq.</p>`,
   cal1: `<p>Étalonnage avec <b>un seul tampon</b> : le zéro (ou un point) est réglé, mais pas la pente. Les pH lus loin de ce tampon restent faux. Il faut les deux tampons pH 7,00 et pH 4,00.</p>`,
   calBad: `<p>La touche CAL ne marche que si l'électrode est dans une <b>solution tampon</b> : l'appareil reconnaît pH 4,00 et pH 7,00. Dans une solution d'acide éthanoïque, il refuse l'étalonnage.</p>`,
@@ -220,7 +220,7 @@ const WHY = {
   pip: `<p>On prélève <b>V₀ = 10,0 mL</b> de solution mère à la <b>pipette jaugée</b> munie de sa poire (jamais à la bouche), puis on ajuste le bas du ménisque au <b>trait de jauge</b> (l'excès va au bac, jamais dans le flacon).</p>`,
   pipVol: `<p>Volume prélevé différent de 10,0 mL (pipette non ajustée au trait, ou deux prélèvements) : la quantité d'acide dans la fiole n'est pas C₀·V₀, la concentration réelle de la solution diluée n'est pas celle que tu calcules. τ et Qr,éq calculés avec la concentration prévue sont faux.</p>`,
   dil: `<p><b>Dilution</b> : la quantité de matière d'acide se conserve, n = C₀·V₀ = C·V_f, donc</p><p class="eq">C = C₀·V₀ / V_f</p><p>10,0 mL de S0 dans une fiole de 50,0 mL donnent S1 (C₀/5) ; dans une fiole de 100,0 mL, S2 (C₀/10).</p>`,
-  trait: `<p>On complète la fiole avec de l'eau distillée (pissette) jusqu'au <b>trait de jauge</b> : le bas du ménisque doit être sur le trait, l'œil à sa hauteur. À l'approche du trait, on ajoute l'eau goutte à goutte.</p>`,
+  trait: `<p>On complète la fiole avec de l'eau distillée jusqu'au <b>trait de jauge</b>, puis on homogénéise : C = C₀·V₀/V_f.</p>`,
   traitBad: `<p>Fiole <b>mal remplie</b> : le ménisque n'est pas sur le trait de jauge. Au-dessus du trait, le volume est trop grand et la solution trop diluée ; en dessous, elle est trop concentrée. La concentration réelle n'est plus C₀·V₀/V_f.</p>`,
   homog: `<p>On bouche la fiole et on la retourne plusieurs fois pour <b>homogénéiser</b> : l'eau ajoutée en dernier reste sinon au-dessus, et la solution versée dans le bécher n'a pas la concentration prévue.</p>`,
   noHomog: `<p>Fiole <b>non homogénéisée</b> : l'eau ajoutée en dernier est restée dans le haut de la fiole ; la partie versée dans le bécher est plus diluée que prévu, son pH est trop grand.</p>`,
@@ -228,7 +228,7 @@ const WHY = {
   pourBk: `<p>On verse la solution de la fiole dans son bécher (S1 ou S2), environ 50 mL, pour pouvoir y plonger l'électrode.</p>`,
   probe: `<p>L'électrode de pH combinée doit être <b>bien immergée</b> (bulbe de verre et jonction sous la surface). Le pH-mètre affiche alors le pH de la solution.</p>`,
   dry: `<p>Électrode hors du liquide ou mal immergée : l'appareil affiche « Err » ; aucune mesure n'est possible. Il faut au moins ≈ 35 mL de solution dans le bécher.</p>`,
-  stab: `<p>On lit le pH quand l'affichage est <b>stable</b> (il ne change plus au centième). Le temps de réponse est plus long dans une solution diluée ; ici il est raccourci (quelques secondes au lieu de quelques dizaines).</p>`,
+  stab: `<p>On lit le pH quand l'affichage est <b>stable</b>, électrode rincée entre deux solutions, de la plus diluée à la plus concentrée.</p>`,
   early: `<p>pH lu <b>avant la stabilisation</b> de l'affichage : la valeur notée est encore influencée par la solution précédente (tampon ou eau de rinçage), elle est fausse ; [H₃O⁺]éq, τ et Qr,éq aussi.</p>`,
   h: `<p>Par définition du pH (solutions diluées) :</p><p class="eq">[H₃O⁺]éq = 10^(−pH)</p><p>Dans le tableau, [H₃O⁺]éq est écrit en 10⁻⁴ mol/L.</p>`,
   xf: `<p>Tableau d'avancement pour un volume V = 50,0 mL de solution : l'acide est le réactif limitant (l'eau est le solvant).</p><p class="eq">x_max = C·V &nbsp;;&nbsp; x_f = n(H₃O⁺)éq = [H₃O⁺]éq·V</p><p>Ne pas confondre : x_max est l'avancement si la transformation était totale ; x_f est l'avancement réellement atteint à l'équilibre.</p>`,
@@ -404,11 +404,9 @@ function suggestAll() {
   }
   // 5) exploitation dans le tableau
   if (ST.rows.some(Boolean)) {
-    for (const k of ["c1", "c2"]) if (ST.ans[k] == null) { __step({ on: "phm", k: "Dilution", t: "Dans le tableau, calcule la concentration " + (k === "c1" ? "C₁ de S1" : "C₂ de S2") + " : C = C₀·V₀/V_f.", why: "dil", cam: "bk" }); break; }
     for (let i = 0; i < 3; i++) { if (!ST.rows[i]) continue;
-      if (ST.ans["h" + i] == null) __step({ on: "phm", k: "[H₃O⁺]éq", t: "Calcule [H₃O⁺]éq = 10^(−pH) pour " + SOLS[i].n + " (en 10⁻⁴ mol/L).", why: "h", cam: "bk" });
       if (i === 0 && ST.ans.xm == null) __step({ on: "phm", k: "x_max", t: "Pour V = 50,0 mL de S0 : calcule x_max = C·V (en 10⁻⁵ mol).", why: "xf", cam: "bk" });
-      if (i === 0 && ST.ans.xf == null) __step({ on: "phm", k: "x_f", t: "Pour V = 50,0 mL de S0 : calcule x_f = [H₃O⁺]éq·V (en 10⁻⁵ mol).", why: "xf", cam: "bk" });
+      if (i === 0 && ST.ans.xf == null) __step({ on: "phm", k: "x_f", t: "Pour V = 50,0 mL de S0 : calcule x_f = [H₃O⁺]éq·V, avec [H₃O⁺]éq = 10^(−pH) (en 10⁻⁵ mol).", why: "xf", cam: "bk" });
       if (ST.ans["t" + i] == null) __step({ on: "phm", k: "τ", t: "Calcule le taux d'avancement final τ = x_f/x_max = [H₃O⁺]éq/C pour " + SOLS[i].n + " (en %).", why: "tau", cam: "bk" });
       if (ST.ans["q" + i] == null) __step({ on: "phm", k: "Qr,éq", t: "Calcule Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) pour " + SOLS[i].n + " (en 10⁻⁵).", why: "qr", cam: "bk" });
     }

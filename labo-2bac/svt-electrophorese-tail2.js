@@ -265,23 +265,17 @@ function openPanel() {
   $("#diag").innerHTML = rows.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>`).join(""); if (!$("#toolHelp").firstChild) $("#toolHelp").innerHTML = TOOL_HELP.map((t) => `<details><summary>${t[0]}</summary><p>${t[1]}</p></details>`).join(""); $("#panel").hidden = false;
 }
 
-/* ------------------------------------------------------------ tableau des mesures : distances lues (automatiques), exploitation par l'élève */
+/* ------------------------------------------------------------ tableau des mesures : distances lues (automatiques), comparaison des bandes par l'élève */
 const mainBand = (i) => { const l = ST.meas && ST.meas.lanes[i]; if (!l || !l.length) return null; return l.slice().sort((a, b) => b.a - a.a)[0]; };
-const want = { r: () => { const a = mainBand(0), s = mainBand(1); return a && s && a.v > 0 ? r2(s.v / a.v) : null; } };
 const OPT_G = [["AA", "une bande au niveau de HbA : HbA//HbA (personne saine)"], ["SS", "une bande au niveau de HbS : HbS//HbS (personne malade)"], ["AS", "deux bandes, HbA et HbS : HbA//HbS (porteuse des deux allèles)"]];
+const OPT_A = [["het", "hétérozygote : elle possède les deux allèles, HbA et HbS"], ["hom", "homozygote : elle ne possède qu'un seul allèle"], ["mut", "malade : deux bandes de HbS"]];
 const OPT_C = [["moins", "à pH 8,6, HbS porte moins de charges négatives : Val (sans charge) remplace Glu (chargé −) en position 6 de la chaîne β"], ["grosse", "HbS est une protéine plus grosse que HbA, freinée par le gel"], ["plus", "HbS porte plus de charges négatives que HbA"]];
-function checkAns(k, txt) {
-  const w = want[k](), v = numIn(txt);
-  if (w == null) { toast("Mesure d'abord les distances : il faut une bande dans la piste 1 et une dans la piste 2.", "bad"); return false; }
-  if (isNaN(v)) { toast("Écris un nombre, par exemple 0,71.", "bad"); return false; }
-  if (Math.abs(v - w) <= 0.011) { ST.ans.r = w; log("good", "Rapport d(HbS) ÷ d(HbA) = " + fmt(w, 2) + ". Bravo !", "rapport"); toast("✓ Bravo ! d(HbS) ÷ d(HbA) = " + fmt(w, 2), "good"); renderTable(); return true; }
-  const a = mainBand(0), s = mainBand(1); if (a && s && Math.abs(v - r2(a.v / s.v)) <= 0.011) { ST.miss.r++; toast("Refusé : c'est d(HbA) ÷ d(HbS). Le tableau demande d(HbS) ÷ d(HbA).", "bad"); return false; }
-  ST.miss.r++; log("warn", "Rapport refusé : " + String(txt).trim() + ".", "rapport"); toast("✗ Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
-}
 function checkSel(k, v) {
   if (!ST.meas) { toast("Mesure d'abord les distances des bandes.", "bad"); renderTable(); return; }
   if (k === "g") { if (v === ST.Xg) { ST.ans.g = v; log("good", "Échantillon X : " + GENO[v] + ".", "genotype"); toast("✓ Bravo ! X = " + GENO[v] + ".", "good"); }
     else { ST.miss.g++; log("warn", "Génotype de X refusé (" + GENO[v] + ").", "genotype"); toast("Refusé : compare la piste 4 aux pistes 1, 2 et 3 (nombre de bandes et distances).", "bad"); } }
+  if (k === "a") { if (v === "het") { ST.ans.a = v; log("good", "Deux bandes : la personne possède les deux allèles HbA et HbS (hétérozygote).", "alleles"); toast("✓ Bravo !", "good"); }
+    else { ST.miss.a = (ST.miss.a || 0) + 1; log("warn", "Réponse refusée : sens des deux bandes.", "alleles"); toast("Refusé : chaque bande correspond à une hémoglobine, donc à un allèle.", "bad"); } }
   if (k === "c") { if (v === "moins") { ST.ans.c = v; log("good", "Explication juste : HbS porte moins de charges négatives (Glu → Val en position 6).", "charge"); toast("✓ Bravo ! Explication juste.", "good"); }
     else { ST.miss.c++; log("warn", "Explication refusée.", "charge"); toast("Refusé : HbS ne diffère de HbA que par un acide aminé. Lequel, et quelle charge ?", "bad"); } }
   renderTable();
@@ -291,19 +285,15 @@ function renderTable() {
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
   const ms = ST.meas, auto = (v, s) => `<td class="au">${v}${s ? "<small>" + s + "</small>" : ""}</td>`;
   const rows = SK.map((k, i) => { const l = ms ? ms.lanes[i] : null; return `<tr><td><b>${i + 1}</b></td><td>${SAMP[k].t}${k !== "X" ? "<small>" + SAMP[k].g + "</small>" : ""}</td>${ms ? auto(l.length ? l.map((b) => fmm(b.v)).join(" · ") : "aucune bande", l.length > 1 ? l.length + " bandes" : "") : '<td class="na">—<small>à la règle</small></td>'}</tr>`; }).join("");
-  const inp = ST.ans.r != null ? `<td class="ok">${fmt(ST.ans.r, 2)}<small>✓ Bravo !</small></td>` : want.r() == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="r" placeholder="d(HbS) ÷ d(HbA)"><button type="button" data-k="r" title="Valider">✓</button></td>`;
   const sel = (k, opts) => ST.ans[k] ? `<b style="color:var(--good)">${opts.find((o) => o[0] === ST.ans[k])[1]} ✓</b>` : `<select data-s="${k}"${!ms ? " disabled" : ""}><option value="">choisis…</option>${opts.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   box.innerHTML = `<table class="mt st"><tr><th>Puits</th><th>Échantillon</th><th class="c">Distance(s) de migration</th></tr>${rows}</table>
   <p style="margin:2px 2px 4px;font-size:12.5px;color:var(--muted)">${ms ? "Mesuré " + (ms.ref === "bord" ? "depuis le bord du gel" : "depuis la ligne des puits") + " · migration " + clkM(ST.runT) + " sous " + ST.gen.U + " V" : "Les distances s'écrivent quand tu mesures à la règle."}</p>
-  <table class="mt st"><tr><th>Exploitation</th><th class="c">Ton résultat</th></tr><tr><td><b>Rapport d(HbS) ÷ d(HbA)</b><small>bande de la piste 2 ÷ bande de la piste 1</small></td>${inp}</tr></table>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">L'échantillon X (piste 4) : ${sel("g", OPT_G)}</p>
+  <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">La personne de la piste 3 (deux bandes) est : ${sel("a", OPT_A)}</p>
   <p class="cq" style="margin:4px 2px 2px;font-size:13.5px">HbS migre moins loin que HbA car : ${sel("c", OPT_C)}</p>`;
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.value)));
-  box.querySelectorAll("input").forEach((i) => i.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(i); }));
-  box.querySelectorAll("td.in button").forEach((b) => (b.onclick = () => submit(b.previousElementSibling)));
   if (keep) { const i = box.querySelector(`input[data-k="${keep.k}"]`); if (i) { i.value = keep.v; i.focus(); } }
 }
-function submit(inp) { const k = inp.dataset.k; if (!inp.value.trim()) return; if (!checkAns(k, inp.value)) { inp.value = ""; const td = inp.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; inp.focus(); } }
 function showTable() { if (ST.tblShown) return; ST.tblShown = true; $("#exao").hidden = false; renderTable(); }
 function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown = true; renderTable(); }
 
@@ -327,18 +317,17 @@ function evaluate() { /*fini*/
   if (ST.meas) {
     if (ST.meas.stain < 0.8) pts.push("Coloration trop courte ou absente (" + Math.round(ST.meas.stain * 100) + " %) : bandes pâles, mesure imprécise.");
     if (ST.meas.rinse < 0.9) pts.push("Gel non rincé : fond rose, contour des bandes mal défini (mesure moins précise).");
-    if (ST.meas.ref === "bord") pts.push("Distances mesurées depuis le bord du gel au lieu de la ligne des puits : chaque distance est trop grande de 6 mm, le rapport d(HbS) ÷ d(HbA) est faussé.");
+    if (ST.meas.ref === "bord") pts.push("Distances mesurées depuis le bord du gel au lieu de la ligne des puits : chaque distance est trop grande de 6 mm.");
   } else pts.push("Les distances de migration n'ont pas été mesurées à la règle.");
-  if (ST.ans.r == null) calc.push("À calculer : le rapport d(HbS) ÷ d(HbA)."); else if (ST.miss.r) calc.push("Rapport : " + ST.miss.r + " résultat(s) refusé(s) avant le bon.");
   if (!ST.ans.g) calc.push("Génotype de X à choisir dans le tableau."); else if (ST.miss.g) calc.push("Génotype de X : " + ST.miss.g + " choix refusé(s).");
+  if (!ST.ans.a) calc.push("Sens des deux bandes (piste 3) à choisir."); else if (ST.miss.a) calc.push("Deux bandes : " + ST.miss.a + " choix refusé(s).");
   if (!ST.ans.c) calc.push("Explication de la migration de HbS à choisir."); else if (ST.miss.c) calc.push("Explication : " + ST.miss.c + " choix refusé(s).");
-  const ok = !pts.length, o = $("#overlay"), dA = ST.kRun * MU_A * ST.mig, dS = dA * ST.rS; o.hidden = false;
+  const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const m = ST.meas, a = mainBand(0), s = mainBand(1);
   o.innerHTML = `<div class="card" style="max-width:880px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · électrophorèse de l'hémoglobine</p><h1>${ok ? "Manipulations correctes : HbS migre moins loin que HbA" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>Migration</th><th>d(HbA) lue</th><th>d(HbS) lue</th><th>Rapport</th><th>Valeurs réelles du gel</th><th>Échantillon X</th></tr>
-  <tr><td>${clkM(ST.runT)} · ${ST.gen.U} V</td><td>${a ? fmm(a.v) : "—"}</td><td>${s ? fmm(s.v) : "—"}</td><td>${ST.ans.r != null ? fmt(ST.ans.r, 2) + " ✓" : "—"}</td><td>${ST.mig > 0 ? "HbA " + fmm(dA) + " · HbS " + fmm(dS) : "—"}</td><td>${GENO[ST.Xg]}${ST.ans.g ? " ✓" : ""}</td></tr></table>
-  <p style="font-size:13.5px;color:var(--muted)">Les distances lues diffèrent un peu des valeurs réelles (lecture au demi-millimètre, largeur des bandes) ; le rapport d(HbS) ÷ d(HbA) attendu est proche de ${fmt(ST.rS, 2)}.</p>
-  ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> rapport, génotype de X et explication justes. Bravo !</p>"}
+  <table class="mt"><tr><th>Migration</th><th>d(HbA) lue</th><th>d(HbS) lue</th><th>Échantillon X</th></tr>
+  <tr><td>${clkM(ST.runT)} · ${ST.gen.U} V</td><td>${a ? fmm(a.v) : "—"}</td><td>${s ? fmm(s.v) : "—"}</td><td>${GENO[ST.Xg]}${ST.ans.g ? " ✓" : ""}</td></tr></table>
+  ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> génotype de X, sens des deux bandes et explication justes. Bravo !</p>"}
   ${WHY.bilan}${WHY.charge}
   ${pts.length ? "<p><b>Ce qui a faussé l'électrophorèse :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation : tampon versé avant les dépôts, puits côté cathode, 2 µL par puits avec un cône neuf, couvercle et fils dans le bon sens, ≈ 30 min sous 150 V, coloration, rinçage et mesure depuis la ligne des puits.</p>"}
   <div class="row"><button class="btn" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="again" type="button">Tout remettre en ordre</button></div></div>`;
@@ -346,7 +335,6 @@ function evaluate() { /*fini*/
 }
 
 /* ------------------------------------------------------------ démonstration automatique */
-async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); await demoWait(0.6); }
 async function untilD(cond) { while (ST.demo && !cond()) await demoTick(); if (!ST.demo) throw DEMO_STOP; }
 const idle = () => untilD(() => !isBusy());
 /* dépôt des quatre échantillons en un seul geste (élève) : 2 µL, un cône neuf pour chacun, chaque échantillon dans son puits */
@@ -362,15 +350,12 @@ async function depositAll() {
 async function demoDep(k, i) { if (ST.pip.vol !== 2) { setVol(2); await idle(); } if (ST.pip.tip && !tipFor(k)) { ejectTip(); await idle(); } if (!ST.pip.tip) { newTip(); await idle(); } deposit(k, i); await idle(); }
 async function demoSel(k, v) { $("#exao").hidden = false; renderTable(); const s = $(`#tbl select[data-s="${k}"]`); if (s) { s.value = v; await demoWait(0.6); checkSel(k, v); } await demoWait(0.6); }
 const DEMO = [
-  { k: "Tampon", t: "On verse le tampon pH 8,6 dans la cuve jusqu'entre les traits MIN et MAX : il recouvre le gel et les électrodes.", why: "tampon", cam: "cuve", run: () => autoBuf(300), wait: 0.8 },
-  { k: "Gel", t: "On pose le gel dans la cuve, les puits du côté de la borne noire (−, cathode).", why: "gel", cam: "cuve", run: () => placeGel(false), wait: 0.8 },
-  { k: "Dépôts", t: "Micropipette réglée sur 2 µL, un cône neuf par échantillon : puits 1 personne saine, puits 2 personne malade, puits 3 porteuse des deux allèles, puits 4 échantillon X.", why: "depot", cam: "depot", run: async () => { for (let i = 0; i < 4; i++) await demoDep(SK[i], i); }, wait: 0.8 },
-  { k: "Branchement", t: "On pose le couvercle, puis on branche le fil rouge sur la borne rouge (+) et le fil noir sur la borne noire (−).", why: "leads", cam: "cuve", run: async () => { doLid(true); await idle(); doLeads("ok"); }, wait: 1 },
-  { k: "Migration", t: "Générateur allumé sous 150 V : environ 50 mA, des bulles sur les électrodes. Les hémoglobines avancent vers l'anode pendant 30 minutes.", why: "migration", cam: "gelv", run: async () => { if (ST.gen.U !== 150) { setU(150); await idle(); } doGen(true); await untilD(() => ST.runT >= 30); doGen(false); }, wait: 1 },
-  { k: "Coloration", t: "Générateur éteint, couvercle enlevé : on verse le rouge Ponceau dans le bac et on y plonge le gel environ 5 minutes.", why: "ponceau", cam: "bac", run: async () => { doLid(false); await idle(); pourPonceau(); await idle(); gelToBac(); await idle(); await untilD(() => ST.stain >= 0.999); }, wait: 0.6 },
-  { k: "Rinçage", t: "On pose le gel sur la plaque blanche et on le rince à l'eau distillée : le fond se décolore, les bandes restent rouges.", why: "rincage", cam: "plaque", run: async () => { gelToPlate(); await idle(); doRinse(); await idle(); }, wait: 0.8 },
-  { k: "Mesure", t: "On mesure à la règle la distance de chaque bande depuis la ligne des puits ; les distances s'écrivent dans le tableau.", why: "mesure", cam: "plaque", run: () => measure("puits"), wait: 1.5 },
-  { k: "Exploitation", t: "Rapport d(HbS) ÷ d(HbA), génotype de X par comparaison avec les témoins, et explication : Val remplace Glu, HbS porte moins de charges négatives.", why: "charge", cam: "plaque", run: async () => { await demoType("r", want.r()); await demoSel("g", ST.Xg); await demoSel("c", "moins"); }, wait: 1.2 },
+  { k: "Tampon et gel", t: "Tampon pH 8,6 dans la cuve, entre MIN et MAX ; le gel est posé, les puits du côté de la borne noire (−, cathode).", why: "gel", cam: "cuve", run: async () => { autoBuf(300); await idle(); placeGel(false); }, wait: 0.8 },
+  { k: "Dépôts", t: "2 µL par puits, un cône neuf pour chacun : puits 1 personne saine, puits 2 personne malade, puits 3 porteuse des deux allèles, puits 4 échantillon X.", why: "depot", cam: "depot", run: async () => { for (let i = 0; i < 4; i++) await demoDep(SK[i], i); }, wait: 0.8 },
+  { k: "Migration", t: "Couvercle, fil rouge sur +, fil noir sur −, 150 V pendant 30 minutes : les hémoglobines, chargées négativement, migrent vers l'anode (+).", why: "migration", cam: "gelv", run: async () => { doLid(true); await idle(); doLeads("ok"); await idle(); if (ST.gen.U !== 150) { setU(150); await idle(); } doGen(true); await untilD(() => ST.runT >= 30); doGen(false); }, wait: 1 },
+  { k: "Coloration", t: "Le gel passe environ 5 minutes dans le rouge Ponceau, puis on le rince : les bandes restent rouges.", why: "ponceau", cam: "bac", run: async () => { doLid(false); await idle(); pourPonceau(); await idle(); gelToBac(); await idle(); await untilD(() => ST.stain >= 0.999); gelToPlate(); await idle(); doRinse(); await idle(); }, wait: 0.8 },
+  { k: "Mesure", t: "À la règle, la distance de chaque bande depuis la ligne des puits : HbS migre moins loin que HbA.", why: "mesure", cam: "plaque", run: () => measure("puits"), wait: 1.5 },
+  { k: "Comparaison des bandes", t: "On compare la piste 4 aux témoins pour trouver le génotype de X ; deux bandes = deux allèles. Val remplace Glu : HbS porte moins de charges négatives.", why: "charge", cam: "plaque", run: async () => { await demoSel("g", ST.Xg); await demoSel("a", "het"); await demoSel("c", "moins"); }, wait: 1.2 },
   { k: "Bilan", t: "Un seul acide aminé change (Glu → Val en position 6 de la chaîne β) : la charge de l'hémoglobine change, sa migration aussi.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
@@ -426,5 +411,5 @@ init3d(); resetState(); stepButtons(); cadrages(); demoButtons();
   RESVIEW.gel = RESVIEW.regle = RESVIEW.plaque = RESVIEW.tA = RESVIEW.tS = RESVIEW.tAS = RESVIEW.tX = RESVIEW.bac = RESVIEW.pissette = "plaque"; RESVIEW.cuve = RESVIEW.gen = RESVIEW.fils = RESVIEW.lid = RESVIEW.tampon = "cuve";
 }
 window.__lab = { /*lab-test*/ tick, CAMS, LEGS, RESVIEW, camKey: () => camFocus, onClick, openMenu, focusTool, closeMenu, resetState, ST, evaluate, TOOLS, X, suggest, L, look, menuFor, NAMES, INFO, DEMO,
-  startBuf, stopBuf, autoBuf, placeGel, gelHome, gelToBac, gelToPlate, doLid, doLeads, doGen, setU, setVol, newTip, ejectTip, deposit, depositAll, pourPonceau, doRinse, measure, checkAns, checkSel, want, bandsOf, current, renderTable, runDemo, stopDemo, runQueue, drawGel };
+  startBuf, stopBuf, autoBuf, placeGel, gelHome, gelToBac, gelToPlate, doLid, doLeads, doGen, setU, setVol, newTip, ejectTip, deposit, depositAll, pourPonceau, doRinse, measure, checkSel, bandsOf, current, renderTable, runDemo, stopDemo, runQueue, drawGel };
 /* pas de mains gantées (demande de l'enseignant, nov. 2026) */

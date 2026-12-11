@@ -411,7 +411,6 @@ const numIn = (txt) => { const v = String(txt).replace(/\s/g, "").replace(",", "
 const hOf = (i) => (ST.rows[i] ? Math.pow(10, -ST.rows[i].pH) : null); // mol/L
 const hR = (h) => r2(h * 1e4) * 1e-4;
 function want(k) {
-  if (k === "c1") return 2.0; if (k === "c2") return 1.0;
   if (k === "xm") return C0 * VSOL * 1e-3 * 1e5;
   if (k === "xf") { const h = hOf(0); return h == null ? null : [h * VSOL * 1e-3 * 1e5, hR(h) * VSOL * 1e-3 * 1e5]; }
   const t = k[0], i = +k.slice(1), h = hOf(i); if (h == null) return null; const C = SOLS[i].Cn, hr = hR(h);
@@ -448,10 +447,10 @@ function renderTable() {
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { k: a.dataset.k, v: a.value } : null;
   const inp = (k, ph) => ST.ans[k] != null ? `<td class="ok">${fmt(ST.ans[k], 2)}<small>✓ Bravo !</small></td>` : want(k) == null ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${k}" placeholder="${ph}"><button type="button" data-k="${k}" title="Valider">✓</button></td>`;
   const rows = SOLS.map((s, i) => { const r = ST.rows[i];
-    return `<tr><td class="au"><b>${s.n}</b></td>${i === 0 ? '<td class="au">10,0</td>' : inp("c" + i, "C₀·V₀/V_f")}<td class="au">${r ? fmt(r.pH, 2) : "…"}</td>${inp("h" + i, "10^(−pH)")}${inp("t" + i, "%")}${inp("q" + i, "10⁻⁵")}</tr>`; }).join("");
+    return `<tr><td class="au"><b>${s.n}</b></td><td class="au">${fmt(s.Cn * 1e3, 1)}</td><td class="au">${r ? fmt(r.pH, 2) : "…"}</td>${inp("t" + i, "%")}${inp("q" + i, "10⁻⁵")}</tr>`; }).join("");
   const sel = (k) => { const S = SELS[k], cur = ST.sel[k]; return `<p class="cq">${S.q} ${cur ? `<b style="color:var(--good)">${S.o.find((o) => o[0] === cur)[1]} ✓</b>` : `<select data-s="${k}"><option value="">choisis…</option>${S.o.map((o) => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`}</p>`; };
   const allQ = SOLS.every((s, i) => ST.ans["q" + i] != null);
-  box.innerHTML = `<table class="mt st eq"><tr><th>Sol.</th><th class="c">C<br>(10⁻³ mol/L)</th><th>pH</th><th class="c">[H₃O⁺]éq<br>(10⁻⁴ mol/L)</th><th class="c">τ<br>(%)</th><th class="c">Qr,éq<br>(10⁻⁵)</th></tr>${rows}</table>
+  box.innerHTML = `<table class="mt st eq"><tr><th>Sol.</th><th class="c">C<br>(10⁻³ mol/L)</th><th>pH</th><th class="c">τ = [H₃O⁺]éq/C<br>(%)</th><th class="c">Qr,éq<br>(10⁻⁵)</th></tr>${rows}</table>
   <table class="mt st eq2"><tr><td colspan="2"><b>S0, pour V = 50,0 mL</b> (tableau d'avancement)</td></tr><tr><td class="c">x_max = C·V (10⁻⁵ mol)</td>${inp("xm", "10⁻⁵ mol")}</tr><tr><td class="c">x_f = [H₃O⁺]éq·V (10⁻⁵ mol)</td>${inp("xf", "10⁻⁵ mol")}</tr></table>
   ${allQ ? sel("tot") + sel("dil") + sel("K") : '<p class="cq" style="opacity:.75">Conclusions : après les trois Qr,éq.</p>'}`;
   box.querySelectorAll("select[data-s]").forEach((s) => (s.onchange = () => s.value && checkSel(s.dataset.s, s.value)));
@@ -479,7 +478,7 @@ function evaluate() { /*fini*/
     if (Math.abs(r.Cr / SOLS[i].Cn - 1) > 0.01) pts.push(n + " : concentration réelle " + e3(r.Cr, 3) + "·10⁻³ mol/L au lieu de " + e3(SOLS[i].Cn, 2) + "·10⁻³ mol/L : τ et Qr,éq calculés avec la concentration prévue sont faux."); });
   if (ST.calBad) pts.push("CAL appuyé " + ST.calBad + " fois hors d'une solution tampon (refusé par l'appareil).");
   SOLS.forEach((s, i) => { if (!ST.rows[i]) calc.push("pH de " + s.n + " non mesuré."); });
-  for (const k of ["c1", "c2", "xm", "xf", "h0", "h1", "h2", "t0", "t1", "t2", "q0", "q1", "q2"]) if (ST.ans[k] == null && want(k) != null) calc.push(LBL(k) + " à calculer.");
+  for (const k of ["xm", "xf", "t0", "t1", "t2", "q0", "q1", "q2"]) if (ST.ans[k] == null && want(k) != null) calc.push(LBL(k) + " à calculer.");
   for (const k in SELS) if (!ST.sel[k]) calc.push("Conclusion à choisir : « " + SELS[k].q + " »");
   if (ST.err.xfxm) calc.push("Confusion x_f / x_max (" + ST.err.xfxm + " fois) : x_max = C·V, x_f = [H₃O⁺]éq·V.");
   if (ST.err.qri) calc.push("Qr calculé avec les concentrations initiales (" + ST.err.qri + " fois) : [CH₃COOH]éq = C − [H₃O⁺]éq.");
@@ -503,26 +502,19 @@ const idle = () => demoUntil(() => !isBusy());
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of val) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.06); } await demoWait(0.25); if (q()) submit(q()); await demoWait(0.35); }
 const w0 = (k) => { const w = want(k); return fmt(Array.isArray(w) ? w[0] : w, 2); };
 async function demoCalc() {
-  for (const k of ["c1", "c2", "h0", "xm", "xf", "t0", "q0", "h1", "t1", "q1", "h2", "t2", "q2"]) await demoType(k, w0(k));
+  for (const k of ["xm", "xf", "t0", "q0", "t1", "q1", "t2", "q2"]) await demoType(k, w0(k));
   renderTable(); await demoWait(0.4); checkSel("tot", "lim"); await demoWait(0.5); checkSel("dil", "aug"); await demoWait(0.5); checkSel("K", "non"); await demoWait(0.6);
 }
 async function demoMeasure(i) { const s = SOLS[i]; doRinse(); await idle(); doProbeTo(s.id); await idle(); look("scr"); await demoUntil(stableNow); await demoWait(0.4); noteRow(); }
 const DEMO = [
-  { k: "Étalonnage pH 7", t: "L'électrode plonge dans la solution tampon pH 7,00 ; quand l'affichage est stable, la touche CAL règle le pH-mètre sur 7,00.", why: "cal", cam: "tp", run: async () => { doProbeTo("tp7"); await idle(); await demoUntil(stableNow); doCal(); }, wait: 0.8 },
-  { k: "Étalonnage pH 4", t: "On rince l'électrode à l'eau distillée, puis on étalonne sur le tampon pH 4,00 : le pH-mètre est étalonné en deux points.", why: "cal", cam: "tp", run: async () => { doRinse(); await idle(); doProbeTo("tp4"); await idle(); await demoUntil(stableNow); doCal(); }, wait: 0.8 },
-  { k: "Prélèvement", t: "On prélève 10,0 mL de solution mère S0 à la pipette jaugée munie de sa poire, puis on ajuste au trait de jauge.", why: "pip", cam: "prep", run: autoPip, wait: 0.5 },
-  { k: "Fiole 50 mL", t: "On verse les 10,0 mL dans la fiole jaugée de 50,0 mL, pointe contre la paroi du col.", why: "dil", cam: "prep", run: () => doPipToFio("f50"), wait: 0.5 },
-  { k: "Trait de jauge", t: "On complète avec de l'eau distillée jusqu'au trait de jauge, goutte à goutte à la fin : on obtient S1, C₁ = C₀/5.", why: "trait", cam: "f50", run: () => autoFill("f50"), wait: 0.8 },
-  { k: "Bécher S1", t: "On bouche la fiole, on la retourne plusieurs fois pour homogénéiser, puis on verse environ 50 mL dans le bécher S1.", why: "homog", cam: "prep", run: async () => { doHomog("f50"); await idle(); doFioPour("f50"); }, wait: 0.5 },
-  { k: "Fiole 100 mL", t: "Même dilution dans la fiole de 100,0 mL : 10,0 mL de S0 prélevés à la pipette, ajustés au trait, versés dans la fiole.", why: "dil", cam: "prep", run: async () => { await autoPip(); doPipToFio("f100"); }, wait: 0.5 },
-  { k: "Bécher S2", t: "Eau distillée jusqu'au trait, fiole retournée, puis environ 50 mL dans le bécher S2 : C₂ = C₀/10.", why: "trait", cam: "f100", run: async () => { await autoFill("f100"); doHomog("f100"); await idle(); doFioPour("f100"); }, wait: 0.5 },
-  { k: "Bécher S0", t: "On verse environ 50 mL de solution mère dans le bécher S0.", why: "pourS0", cam: "s0", run: () => autoStock(VSOL), wait: 0.5 },
-  { k: "pH de S2", t: "On commence par la solution la plus diluée : électrode rincée, plongée dans S2 ; on note le pH quand l'affichage est stable.", why: "stab", cam: "bk", run: () => demoMeasure(2), wait: 0.6 },
-  { k: "pH de S1", t: "Électrode rincée, plongée dans S1 : le pH est plus petit que celui de S2.", why: "rinse", cam: "bk", run: () => demoMeasure(1), wait: 0.6 },
-  { k: "pH de S0", t: "Électrode rincée, plongée dans S0, la solution la plus concentrée : pH le plus petit.", why: "rinse", cam: "bk", run: () => demoMeasure(0), wait: 0.6 },
+  { k: "Étalonnage", t: "On étalonne le pH-mètre avec les tampons pH 7,00 puis pH 4,00, électrode rincée entre les deux.", why: "cal", cam: "tp", run: async () => { doProbeTo("tp7"); await idle(); await demoUntil(stableNow); doCal(); await demoWait(0.5); doRinse(); await idle(); doProbeTo("tp4"); await idle(); await demoUntil(stableNow); doCal(); }, wait: 0.8 },
+  { k: "Solution S1", t: "Dilution : 10,0 mL de S0 à la pipette jaugée, complétés à 50,0 mL dans la fiole jaugée : S1, C₁ = C₀/5.", why: "dil", cam: "prep", run: async () => { await autoPip(); doPipToFio("f50"); await idle(); look("f50"); await autoFill("f50"); doHomog("f50"); await idle(); doFioPour("f50"); }, wait: 0.5 },
+  { k: "Solution S2", t: "Même dilution dans la fiole de 100,0 mL : S2, C₂ = C₀/10. La solution mère S0 est versée directement dans son bécher.", why: "dil", cam: "prep", run: async () => { await autoPip(); doPipToFio("f100"); await idle(); look("f100"); await autoFill("f100"); doHomog("f100"); await idle(); doFioPour("f100"); await idle(); look("s0"); await autoStock(VSOL); }, wait: 0.5 },
+  { k: "Mesures du pH", t: "Électrode rincée entre deux solutions, on note le pH stable de S2, S1 puis S0 : plus la solution est concentrée, plus le pH est petit.", why: "stab", cam: "bk", run: async () => { await demoMeasure(2); await demoWait(0.4); await demoMeasure(1); await demoWait(0.4); await demoMeasure(0); }, wait: 0.6 },
   { k: "Calculs", t: "[H₃O⁺]éq = 10^(−pH), x_max = C·V, x_f = [H₃O⁺]éq·V, τ = x_f/x_max, Qr,éq = [H₃O⁺]éq²/(C − [H₃O⁺]éq) : τ augmente quand on dilue, Qr,éq reste le même.", why: "qr", cam: "bk", run: demoCalc, wait: 1 },
   { k: "Bilan", t: "Bilan : τ < 1, la transformation est limitée ; τ dépend de C mais K ≈ 1,7·10⁻⁵ ne dépend pas de l'état initial à 25 °C.", why: "K", cam: "wide", run: evaluate, wait: 0.5 },
 ];
+
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || isBusy())) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
 /* ------------------------------------------------------------ démonstration pilotable (demande de l'enseignant, nov. 2026)

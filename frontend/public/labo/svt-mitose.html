@@ -149,17 +149,17 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 <button class="ib" id="showGuide" type="button" hidden>Afficher le guide ▸</button>
 <div id="menu" hidden role="menu"></div>
 <div id="toast" role="status"></div>
-<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau du comptage</b><span>Les effectifs s'écrivent seuls d'après tes classements · à toi de calculer (clique dans une case, 2 chiffres après la virgule, puis Entrée)</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>% = effectif / N × 100 · durée = %/100 × durée du cycle</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
+<div id="exao" hidden><div class="tc"><div class="th"><b>Phases de la mitose</b><span>Les phases s'inscrivent d'après tes classements · choisis le nombre de chromatides par chromosome, puis réponds aux questions</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>G = G(objectif) × G(oculaire)</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
 <div id="overlay">
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · 2ᵉ Bac PC · Notion de l'information génétique</p>
     <h1>Observation de la mitose</h1>
-    <p>Dans l'<b>extrémité des racines</b> d'un oignon germé, des cellules se divisent sans arrêt par <b>mitose</b>. Coupe l'extrémité de trois racines, fixe-les, hydrolyse-les dans <b>HCl à 60 °C</b>, colore-les à l'<b>orcéine acétique</b>, puis écrase-en une entre lame et lamelle. Au microscope, trouve la zone où les cellules se divisent, classe les cellules (<b>interphase, prophase, métaphase, anaphase, télophase</b>) et compte-les.</p>
-    <p>L'<b>indice mitotique</b> (IM) est la proportion de cellules en mitose parmi les cellules comptées : IM = (P + M + A + T) / N × 100. Durée du cycle cellulaire de ces cellules : <b>20 h</b> (donnée).</p>
+    <p>Dans l'<b>extrémité des racines</b> d'un oignon germé, des cellules se divisent sans arrêt par <b>mitose</b>. Coupe l'extrémité de trois racines, fixe-les, hydrolyse-les dans <b>HCl à 60 °C</b>, colore-les à l'<b>orcéine acétique</b>, puis écrase-en une entre lame et lamelle. Au microscope, trouve la zone où les cellules se divisent, reconnais la phase de chaque cellule (<b>interphase, prophase, métaphase, anaphase, télophase</b>).</p>
+    <p>Pour chaque phase, dis si chaque chromosome a <b>une ou deux chromatides</b>.</p>
     <ul>
       <li>Clique sur un objet : s'il n'a qu'un usage, le geste se fait aussitôt ; sinon un menu te laisse choisir. Tout est permis, dans l'ordre que tu veux.</li>
-      <li>Dans l'oculaire : objectifs ×4, ×10, ×40, vis macrométrique et micrométrique ; fais glisser l'image pour déplacer la lame ; au ×40, clique une cellule du cadre de comptage pour choisir sa phase.</li>
-      <li>Le temps est accéléré (⏩ en haut). Le guide à gauche conseille la prochaine étape ; le <b>Carnet</b> explique chaque geste ; <b>Mesures</b> rassemble ton comptage et tes calculs.</li>
+      <li>Dans l'oculaire : objectifs ×4, ×10, ×40, vis macrométrique et micrométrique ; fais glisser l'image pour déplacer la lame ; au ×40, clique une cellule du cadre pour choisir sa phase.</li>
+      <li>Le temps est accéléré (⏩ en haut). Le guide à gauche conseille la prochaine étape ; le <b>Carnet</b> explique chaque geste ; <b>Mesures</b> rassemble les phases reconnues et les questions.</li>
     </ul>
     <div class="row"><button class="btn" id="start" type="button">Entrer au labo →</button><button class="btn ghost" id="startDemo" type="button">▶ Voir la démonstration</button></div>
   </div>
@@ -416,7 +416,8 @@ function glassEdges(root) {
      Cellules du méristème ≈ 30 µm, cellules de la zone d'élongation 50 à 150 µm de long.
    Temps accéléré (⏩, signalé dans WHY) : fixation conseillée 10 min (en vrai plusieurs heures), hydrolyse 6 min,
      coloration 10 min. Hydrolyse h = 1 − exp(−t / 2,5 min) à 60 °C ; coloration c = 1 − exp(−t / 4 min).
-   L'indice mitotique n'est pas une notion à réciter (cadre : « donné par le document ») : il est défini dans la page.
+   2ᵉ passe (11/12/2026, demande de l'enseignant) : plus de pourcentages, d'indice mitotique ni de durée calculée ; on reconnaît
+   les phases et on dit si chaque chromosome a une ou deux chromatides (ce que le bac demande sur ce TP).
    Microscope repris de la manip « Turgescence et plasmolyse » (objectifs ×4, ×10, ×40 parfocaux, oculaires ×10 / ×15). */
 const MIC = [0.24, 0, -0.17];
 const MAX_Z = 14500, ZF = { 4: 12000, 10: 12012, 40: 12005 }, DOF = { 4: 60, 10: 15, 40: 3 }, OBJS = [4, 10, 40];
@@ -595,7 +596,7 @@ function buildBench(g) {
   noShadow(mesh(new THREE.CylinderGeometry(0.0465, 0.044, 0.03, 40, 1, true, -1.2, 2.4), std(0xffffff, 0.6, 0, { map: canvasTex(512, 160, (x, w, h) => { x.fillStyle = "#f2b728"; x.fillRect(0, 0, w, h); x.fillStyle = "#111"; x.font = "bold 44px Arial"; x.textAlign = "center"; x.fillText("DÉCHETS", w / 2, 62); x.font = "bold 30px Arial"; x.fillText("verre, végétaux", w / 2, 108); x.fillRect(0, 140, w, 8); }) }), bin, 0, 0.06, 0));
   tool("bin", bin, [0, 0.105, 0]);
   const cah = rbox(0.17, 0.008, 0.23, 0.002, std(0x2b4f7a, 0.6), g, 0.6, 0.004, 0.1); cah.rotation.y = -0.1;
-  print(0.155, 0.215, cah, 0, 0.0045, 0, [{ t: "TP · La mitose", b: true, s: 0.05, y: 0.08 }, { t: "extrémités de racines d'oignon", s: 0.036, y: 0.16 }, { t: "1) fixer (alcool acétique)", s: 0.036, y: 0.25 }, { t: "2) HCl 1 mol/L à 60 °C", s: 0.036, y: 0.31 }, { t: "3) orcéine acétique", s: 0.036, y: 0.37 }, { t: "4) lamelle, écraser", s: 0.036, y: 0.43 }, { t: "5) ×4 : trouver le méristème", s: 0.036, y: 0.51 }, { t: "   ×40 : classer, compter", s: 0.036, y: 0.57 }, { t: "IM = cellules en mitose", b: true, s: 0.036, y: 0.67 }, { t: "÷ cellules comptées", b: true, s: 0.036, y: 0.73 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
+  print(0.155, 0.215, cah, 0, 0.0045, 0, [{ t: "TP · La mitose", b: true, s: 0.05, y: 0.08 }, { t: "extrémités de racines d'oignon", s: 0.036, y: 0.16 }, { t: "1) fixer (alcool acétique)", s: 0.036, y: 0.25 }, { t: "2) HCl 1 mol/L à 60 °C", s: 0.036, y: 0.31 }, { t: "3) orcéine acétique", s: 0.036, y: 0.37 }, { t: "4) lamelle, écraser", s: 0.036, y: 0.43 }, { t: "5) ×4 : trouver le méristème", s: 0.036, y: 0.51 }, { t: "   ×40 : nommer les phases", s: 0.036, y: 0.57 }, { t: "P, M : 2 chromatides", b: true, s: 0.036, y: 0.67 }, { t: "A, T : 1 chromatide", b: true, s: 0.036, y: 0.73 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
   glassEdges(g);
 }
 
@@ -645,15 +646,14 @@ const WHY = {
   micro: `<p>Aux grossissements plus forts, on règle la netteté avec la <b>vis micrométrique</b> seulement (objectifs parfocaux). Au ×40 on distingue les chromosomes.</p>`,
   crash: `<p>Avec l'objectif ×40, la distance entre l'objectif et la lamelle n'est que de 0,4 mm : la <b>vis macrométrique</b> fait monter la platine trop vite et l'objectif <b>écrase la lamelle</b>. Avec le ×40, uniquement la vis micrométrique.</p>`,
   wet: `<p>Sans lamelle, l'objectif ×40 plonge dans la goutte : lentille mouillée, image laiteuse.</p>`,
-  field: `<p>On compte dans le <b>méristème</b> : petites cellules à peu près carrées, à gros noyau, juste derrière la coiffe. Dans la <b>zone d'élongation</b>, les cellules sont allongées et ne se divisent plus : un comptage là donne un indice mitotique presque nul.</p>`,
+  field: `<p>On observe dans le <b>méristème</b> : petites cellules à peu près carrées, à gros noyau, juste derrière la coiffe. Dans la <b>zone d'élongation</b>, les cellules sont allongées et ne se divisent plus : aucune mitose.</p>`,
   phases: `<p><b>Interphase</b> : noyau rond coloré, nucléole, pas de chromosomes visibles. <b>Prophase</b> : chromosomes en fins filaments dans le noyau. <b>Métaphase</b> : chromosomes très condensés alignés sur la plaque équatoriale. <b>Anaphase</b> : deux lots de chromatides (en V) qui migrent vers les pôles opposés. <b>Télophase</b> : deux amas de chromosomes aux pôles qui se décondensent, nouvelle paroi au milieu (cellule végétale).</p>`,
   AT: `<p><b>Anaphase ou télophase ?</b> En anaphase, les chromatides séparées sont encore en chemin vers les pôles, en forme de V, avec un espace clair au milieu. En télophase, les deux lots sont arrivés aux pôles, serrés en deux amas qui se décondensent, et une <b>nouvelle paroi</b> se forme entre eux.</p>`,
-  count: `<p>Dans le <b>cadre de comptage</b> de l'oculaire, on classe chaque cellule en division, puis « Compter le cadre » compte les autres comme cellules en interphase. On compte plusieurs champs du méristème, au moins <b>100 cellules</b>, pour que les pourcentages aient un sens.</p>`,
-  IM: `<p>L'<b>indice mitotique</b> (défini par le document) est la proportion de cellules en mitose parmi les cellules comptées :</p><p class="eq">IM = (P + M + A + T) / N × 100</p><p>N = nombre total de cellules comptées.</p>`,
-  duree: `<p>Plus une phase dure longtemps, plus on trouve de cellules dans cette phase au moment de la fixation. D'où :</p><p class="eq">durée d'une phase = (% de cellules dans la phase)/100 × durée du cycle</p><p>Ici la durée du cycle est donnée : 20 h.</p>`,
-  pct: `<p>Pourcentage de cellules dans une phase = effectif de la phase / nombre total de cellules comptées × 100.</p>`,
+  count: `<p>Au fort grossissement, clique chaque cellule en division du cadre et nomme sa phase ; « Valider le cadre » range les autres en interphase. Cherche au moins une cellule de chaque phase (déplace la lame si une phase manque).</p>`,
+  chrom: `<p>En <b>prophase</b> et en <b>métaphase</b>, chaque chromosome a <b>deux chromatides</b> (l'ADN a été dupliqué pendant l'interphase). En <b>anaphase</b>, les chromatides sœurs se séparent : chaque chromosome n'a plus qu'<b>une chromatide</b>, jusqu'à la télophase.</p>`,
+  mitose: `<p>La mitose donne <b>deux cellules filles</b> qui ont le même nombre de chromosomes que la cellule mère (2n = 16 chez l'oignon) : l'information génétique est conservée.</p>`,
   G: `<p class="eq">G = G(objectif) × G(oculaire)</p>`,
-  bilan: `<p>Le bilan compare ce que tu as compté à ce que montrent vraiment les cellules comptées, et relève les gestes qui ont gêné l'observation.</p>`,
+  bilan: `<p>Le bilan compare les phases que tu as reconnues à celles des cellules, et relève les gestes qui ont gêné l'observation.</p>`,
 };
 const TOOL_HELP = [
   ["Oignon germé", "Ses racines poussent dans l'eau. On coupe l'extrémité de 3 racines (≈ 1 cm), qui tombent dans le fixateur."],
@@ -663,7 +663,7 @@ const TOOL_HELP = [
   ["Orcéine acétique", "Verre de montre : colore les chromosomes en rouge violacé (10 min). Flacon : une goutte sur la lame."],
   ["Pince fine", "Transporte les racines d'un bain à l'autre, puis une extrémité sur la lame."],
   ["Lame, lamelle, crayon", "Goutte d'orcéine, extrémité de racine, lamelle inclinée, puis écraser en tapotant avec la gomme du crayon."],
-  ["Microscope", "×4 et vis macrométrique pour trouver le méristème ; ×40 et vis micrométrique pour classer les cellules du cadre de comptage."],
+  ["Microscope", "×4 et vis macrométrique pour trouver le méristème ; ×40 et vis micrométrique pour reconnaître les phases dans le cadre."],
   ["Minuteur", "Temps des racines dans le fixateur, l'HCl et l'orcéine."],
   ["Bac à déchets", "Tout vider pour recommencer un essai."],
 ];
@@ -794,17 +794,17 @@ function suggestAll() {
     if (!ST.lamp) __step({ on: "micro", k: "Lampe", t: "Allume la lampe du microscope.", why: "lamp", cam: "micro" });
     if (!MV.open) __step({ on: "micro", k: "Oculaire", t: "Regarde dans l'oculaire du microscope.", why: "low", cam: "micro" });
     const sharp = focusQ() < 1.6, mer = zoneAt(MV.pan[0], MV.pan[1]) === "m";
-    if (n < 100) {
+    const kc = countsOf(), manque = ["P", "M", "A", "T"].filter((p) => !kc[p]);
+    if (manque.length) {
       if (!S.seen[4] && !S.seen[10] && !S.seen[40]) __step({ on: "micro", k: "Objectif ×4", t: MV.obj !== 4 ? "Mets l'objectif ×4 (faible grossissement) en tournant le revolver." : "Mise au point à la vis macrométrique : monte la platine jusqu'à voir la racine nette.", why: "low", cam: "micro" });
       if (!mer && MV.obj < 40) __step({ on: "micro", k: "Méristème", t: "Fais glisser l'image : amène au centre la zone de petites cellules serrées, juste derrière l'extrémité arrondie de la racine.", why: "field", cam: "micro" });
-      if (!S.seen[10] && !S.seen[40]) __step({ on: "micro", k: "Objectif ×10", t: MV.obj !== 10 ? "Passe à l'objectif ×10." : "Affine la netteté avec la vis micrométrique.", why: "micro", cam: "micro" });
-      if (MV.obj !== 40 || !sharp) __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement), oculaire ×10 : le cadre de comptage apparaît." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 ? "crash" : "micro", cam: "micro" });
-      __step({ on: "micro", k: "Comptage", t: n ? "Déplace la lame vers un autre champ du méristème et compte encore : " + n + " cellules, il en faut au moins 100." : "Clique chaque cellule en division du cadre et choisis sa phase, puis « Compter le cadre ».", why: "count", cam: "micro", v: n ? n + " cellules" : "" });
+      if (MV.obj !== 40 || !sharp) __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement) : G = 40 × 10 = ×400." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 ? "crash" : "micro", cam: "micro" });
+      __step({ on: "micro", k: "Phases", t: n ? "Il te manque : " + manque.map((p) => PHN[p]).join(", ") + ". Déplace la lame vers un autre champ du méristème." : "Clique chaque cellule en division du cadre et choisis sa phase, puis « Valider le cadre ».", why: n ? "count" : "phases", cam: "micro" });
     }
   }
-  if (n && ["pI", "pP", "pM", "pA", "pT", "im", "dm"].some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Mesures", t: "Ouvre « Mesures » : calcule le pourcentage de chaque phase, l'indice mitotique et la durée de la mitose.", why: "IM", cam: null });
-  if (n && Object.keys(QS).some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Questions", t: "Dans « Mesures », relie la durée des phases aux effectifs.", why: "duree", cam: null });
-  __step({ on: "micro", k: "Bilan", t: "Clique sur Évaluer pour voir le bilan de ton comptage.", why: "bilan", cam: "wide" });
+  if (n && ["cP", "cM", "cA", "cT"].some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Chromatides", t: "Ouvre « Mesures » : pour chaque phase reconnue, choisis le nombre de chromatides par chromosome.", why: "chrom", cam: null });
+  if (n && Object.keys(QS).some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Questions", t: "Dans « Mesures », réponds aux deux questions.", why: "mitose", cam: null });
+  __step({ on: "micro", k: "Bilan", t: "Clique sur Évaluer pour voir le bilan de ton observation.", why: "bilan", cam: "wide" });
 }
 let lastKey = "";
 function updGuide() {
@@ -990,7 +990,7 @@ function trashSlide() {
   go(sl, [{ to: [-0.6, 0.12, -0.36], dur: 1.1, up: 0.08 }, { to: [-0.6, 0.1, -0.36], rot: [0, 0, 1.2], dur: 0.4, up: 0, at: () => {
     Object.assign(S, { drop: 0, tip: null, lam: 0, squash: 0, broken: false, wet: false, seen: {}, bubbles: [] }); ST.prep = null; ST.cls.clear();
     const u = sl.userData; lamDone(); u.drop.visible = u.tip.visible = u.sq.visible = u.lamP.visible = u.cracks.visible = false; u.tip.scale.set(1, 1, 1); u.lamP.rotation.set(0, 0, 0);
-    log("info", "Préparation jetée ; une lame propre la remplace (le comptage déjà fait est gardé).", null); } }, Object.assign(homeOf("lame"), { dur: 1.0, up: 0.06 })]);
+    log("info", "Préparation jetée ; une lame propre la remplace (les phases déjà reconnues sont gardées).", null); } }, Object.assign(homeOf("lame"), { dur: 1.0, up: 0.06 })]);
 }
 function setLamp(on) { ST.lamp = on; X.lampM.emissiveIntensity = on ? 0.9 * (0.4 + 0.6 * MV.light) : 0.02; MV.dirty = true; log("info", on ? "Lampe du microscope allumée." : "Lampe éteinte.", "lamp"); }
 
@@ -1114,7 +1114,7 @@ body.mvon #exao{z-index:9}#mv .mvz{display:flex;align-items:center;gap:8px;font-
   d.innerHTML = `<div class="mvw"><canvas id="mvc"></canvas><div id="mvLeg"><svg></svg><div class="ttl"></div><div class="tags"></div></div></div>
   <div class="mvc"><div class="mvh"><b>🔬 Dans l'oculaire</b><button class="sb" id="mvClose" type="button">✕ Quitter</button></div>
   <div class="mvg"><small>Grossissement G = objectif × oculaire</small><b id="mvG">×40</b><small id="mvF"></small></div>
-  <div class="mvk"><span style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase">Comptage (objectif ×40)</span><div class="cn" id="mvCnt"></div><button class="sb p" id="mvCount" type="button">✓ Compter le cadre</button><button class="sb" id="mvClear" type="button">Effacer le comptage</button></div>
+  <div class="mvk"><span style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase">Phases (objectif ×40)</span><div class="cn" id="mvCnt"></div><button class="sb p" id="mvCount" type="button">✓ Valider le cadre</button><button class="sb" id="mvClear" type="button">Tout effacer</button></div>
   <div class="mvr"><span>Objectif (revolver)</span><div class="seg" id="mvObj">${OBJS.map((o) => `<button type="button" data-o="${o}"><i style="background:${{ 4: "#d0302a", 10: "#e4c022", 40: "#2b7fd6" }[o]}"></i>×${o}</button>`).join("")}</div></div>
   <div class="mvr"><span>Oculaire</span><div class="seg" id="mvOc"><button type="button" data-c="10">×10</button><button type="button" data-c="15">×15</button></div></div>
   <div class="mvr"><span>Vis macrométrique (rapide)</span><div class="seg"><button type="button" data-h="macro,1">▲ monter</button><button type="button" data-h="macro,-1">▼ descendre</button></div></div>
@@ -1193,7 +1193,7 @@ function drawMicro() {
   $("#mvG").textContent = "×" + Gnow(); $("#mvF").textContent = "objectif ×" + MV.obj + " · oculaire ×" + MV.oc + " · champ ≈ " + (fov >= 1000 ? fmt(fov / 1000, 1) + " mm" : Math.round(fov) + " µm");
   document.querySelectorAll("#mvObj button").forEach((x) => x.classList.toggle("on", +x.dataset.o === MV.obj)); document.querySelectorAll("#mvOc button").forEach((x) => x.classList.toggle("on", +x.dataset.c === MV.oc));
   $("#mvT").textContent = !ST.lamp ? "Lampe éteinte : allume-la (menu du microscope)." : !S.on ? "Aucune lame sur la platine." : MV.obj === 40 ? "Clique une cellule en division du cadre et choisis sa phase. Fais glisser l'image pour changer de champ ; molette : vis micrométrique." : "Fais glisser l'image pour déplacer la lame. Molette de la souris sur l'image : vis micrométrique.";
-  const k = countsOf(), pend = ST.cls.size; $("#mvCnt").innerHTML = PH.map((p) => `<i style="background:${PHC[p]}">${p}</i> ${k[p]}`).join(" · ") + `<br>total N = ${k.N}${pend ? " · " + pend + " classée(s) à compter" : ""}`;
+  const k = countsOf(), pend = ST.cls.size; $("#mvCnt").innerHTML = PH.map((p) => `<i style="background:${PHC[p]}">${p}</i> ${k[p]}`).join(" · ") + (pend ? `<br>${pend} classée(s) à valider` : "");
   $("#mvCount").disabled = MV.obj !== 40; $("#mvClear").hidden = !k.N;
   drawMvLegend(P, Q, sc, tx, dpr, fq, br);
 }
@@ -1210,7 +1210,7 @@ function drawMvLegend(P, Q, sc, tx, dpr, fq, br) {
       if (ci) { const c = ci.c, nx = c.z === "e" ? c.ex * c.w : 0; items.push({ a: T([c.x + c.ox + nx * Math.cos(c.a), c.y + c.oy + nx * Math.sin(c.a)]), t: "noyau", m: "chromatine colorée", c: "#7a1838" }); items.push({ a: T([c.x + c.ox, c.y + c.oy - c.h * 0.46]), t: "paroi", m: "membrane squelettique", c: "#8a7a5a" }); }
       if (ST.fini) for (const p of ["P", "M", "A", "T"]) { const o = near((c) => c.ph === p); if (o) items.push({ a: T([o.c.x + o.c.ox, o.c.y + o.c.oy]), t: PHN[p], c: PHC[p] }); }
       else { const o = near((c) => c.ph !== "I"); if (o) items.push({ a: T([o.c.x + o.c.ox, o.c.y + o.c.oy]), t: "chromosomes", m: "cellule en division", c: "#5d1036" }); }
-      if (MV.obj === 40) { const rs = retUm() * sc * k; items.push({ a: [S0 - rs / 2, S0 - rs / 2], t: "cadre de comptage", c: "#1d2836" }); }
+      if (MV.obj === 40) { const rs = retUm() * sc * k; items.push({ a: [S0 - rs / 2, S0 - rs / 2], t: "cadre", c: "#1d2836" }); }
     }
   }
   for (let n = items.length - 1; n >= 0; n--) if (!inC(items[n].a)) items.splice(n, 1);
@@ -1232,7 +1232,7 @@ function canClassify(quiet) {
   const S = ST.sl, Q = prepQ(), say = (m) => { if (!quiet || quiet === "warn") toast(m, "bad"); return false; };
   if (!S.on || !ST.prep || !ST.prep.cells.length) return say("Aucune préparation sur la platine.");
   if (!ST.lamp) return say("Allume d'abord la lampe.");
-  if (MV.obj !== 40) return say("Classe et compte les cellules au fort grossissement (objectif ×40).");
+  if (MV.obj !== 40) return say("Reconnais les phases au fort grossissement (objectif ×40).");
   if (focusQ() >= 1.6 || S.wet) return say("L'image n'est pas nette : règle la vis micrométrique.");
   if (Q.amas) { ST.flags.tryAmas = true; once("tryAmas", "warn", "Les cellules sont superposées en plusieurs couches : impossible de distinguer chaque cellule et ses chromosomes.", S.tip.h < 0.6 ? "noHcl" : "noSquash"); return say("Cellules superposées : on ne distingue pas chaque cellule."); }
   return true;
@@ -1244,8 +1244,8 @@ function cellAt(px, py) {
 }
 function mvClick(px, py, cx, cy) {
   if (!canClassify()) return; const c = cellAt(px, py); if (!c) return toast("Clique sur une cellule.");
-  if (!inRet(c)) return toast("Classe les cellules à l'intérieur du cadre de comptage.");
-  if (ST.cnt.has(c.id)) return toast("Cette cellule est déjà comptée.");
+  if (!inRet(c)) return toast("Classe les cellules à l'intérieur du cadre.");
+  if (ST.cnt.has(c.id)) return toast("Cette cellule est déjà validée.");
   if (isBurst(c, prepQ())) { once("burstClick", "warn", "Cellule éclatée par l'écrasement : ses chromosomes sont dispersés, sa phase ne se reconnaît plus.", "squashHard"); return toast("Cellule éclatée : sa phase ne se reconnaît plus.", "bad"); }
   const m = $("#menu"), cur = ST.cls.get(c.id); m.style.zIndex = 12;
   m.innerHTML = `<div class="mh"><span>Phase de cette cellule ?</span><button type="button" class="mq">? aide</button></div><div class="minfo">${prepQ().c < 0.7 ? "Coloration pâle : regarde bien les chromosomes." : "Regarde le noyau ou les chromosomes."}</div>`;
@@ -1254,19 +1254,19 @@ function mvClick(px, py, cx, cy) {
   if (cur) { const b = document.createElement("button"); b.type = "button"; b.className = "mi danger"; b.innerHTML = `<span class="ic">✖</span><span>Retirer mon choix</span>`; b.onclick = () => { closeMenu(); ST.cls.delete(c.id); MV.dirty = true; }; m.append(b); }
   m.hidden = false; const r = m.getBoundingClientRect(); m.style.left = clamp(cx + 12, 8, window.innerWidth - r.width - 8) + "px"; m.style.top = clamp(cy - 20, 8, window.innerHeight - r.height - 8) + "px";
 }
-function classify(id, p) { ST.cls.set(id, p); MV.dirty = true; once("cls1", "info", "Première cellule classée : " + PHN[p] + ". Classe toutes les cellules en division du cadre, puis « Compter le cadre ».", "phases"); }
+function classify(id, p) { ST.cls.set(id, p); MV.dirty = true; once("cls1", "info", "Première cellule classée : " + PHN[p] + ". Classe les cellules en division du cadre, puis « Valider le cadre ».", "phases"); }
 function countField() {
   if (!canClassify("warn")) return; const P = ST.prep, Q = prepQ(), rs = retUm(); let n = 0, ne = 0, nb = 0;
   for (const c of P.cells) { if (!inRet(c, rs) || ST.cnt.has(c.id)) continue; if (isBurst(c, Q)) { nb++; continue; } const lab = ST.cls.get(c.id) || "I"; ST.cnt.set(c.id, { lab, ph: c.ph, z: c.z }); n++; if (c.z !== "m") ne++; }
-  ST.cls.clear(); MV.dirty = true; if (!n) return toast("Toutes les cellules de ce cadre sont déjà comptées : déplace la lame vers un autre champ.");
+  ST.cls.clear(); MV.dirty = true; if (!n) return toast("Ce cadre est déjà validé : déplace la lame vers un autre champ.");
   ST.fields++; const k = countsOf();
-  log("good", "Champ " + ST.fields + " compté : " + n + " cellules ajoutées (total N = " + k.N + ").", "count");
+  log("good", "Cadre validé. Phases reconnues : " + ["P", "M", "A", "T"].filter((p) => k[p]).map((p) => PHN[p]).join(", ") + ".", "count");
   if (ne > n / 2) { ST.flags.elongField = true; log("warn", "Ce champ n'est pas dans le méristème : les cellules y sont allongées (ou dans la coiffe) et ne se divisent pas.", "field"); }
-  if (nb) once("burstCount", "warn", nb + " cellule(s) éclatée(s) dans le cadre n'ont pas pu être comptées.", "squashHard");
+  if (nb) once("burstCount", "warn", nb + " cellule(s) éclatée(s) dans le cadre n'ont pas pu être classées.", "squashHard");
   if (Q.c < 0.7) ST.flags.palCount = true;
   ST.tblPend = true; renderTable();
 }
-function clearCount() { if (!ST.cnt.size) return; ST.cnt.clear(); ST.cls.clear(); ST.fields = 0; MV.dirty = true; renderTable(); log("info", "Comptage effacé : tu peux recompter.", "count"); }
+function clearCount() { if (!ST.cnt.size) return; ST.cnt.clear(); ST.cls.clear(); ST.fields = 0; MV.dirty = true; renderTable(); log("info", "Classements effacés : tu peux recommencer.", "count"); }
 
 /* ------------------------------------------------------------ rendu à la demande, caméra, souris */
 const L = {};
@@ -1370,7 +1370,7 @@ function openPanel() {
     ["Temps", lot ? "fixation " + clk(lot.tFix) + " · HCl " + (lot.noHcl ? "aucune" : clk(lot.tH)) + " · orcéine " + clk(lot.tO) : "—"],
     ["Lame", (S.drop ? "goutte d'orcéine" : "pas de goutte") + " · " + (S.tip ? "extrémité de racine" : "pas de racine") + " · " + (S.lam === 1 ? "lamelle" : S.lam === 2 ? "lamelle à plat (bulles)" : "sans lamelle") + " · " + ["non écrasée", "écrasée", "écrasée trop fort"][S.squash] + (S.on ? " · sur la platine" : "") + (S.broken ? " · lamelle fêlée" : "")],
     ["Microscope", (ST.lamp ? "lampe allumée" : "lampe éteinte") + " · objectif ×" + MV.obj + " · oculaire ×" + MV.oc + " · G = ×" + Gnow()],
-    ["Comptage", k.N ? PH.map((p) => p + " " + k[p]).join(" · ") + " · N = " + k.N + " (" + ST.fields + " champ(s))" : "aucune cellule comptée"], ["Essai nº", String(ST.attempts)]];
+    ["Phases reconnues", k.N - k.I ? ["P", "M", "A", "T"].filter((p) => k[p]).map((p) => PHN[p]).join(" · ") : "aucune"], ["Essai nº", String(ST.attempts)]];
   $("#diag").innerHTML = rows.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>`).join(""); if (!$("#toolHelp").firstChild) $("#toolHelp").innerHTML = TOOL_HELP.map((t) => `<details><summary>${t[0]}</summary><p>${t[1]}</p></details>`).join(""); $("#panel").hidden = false;
 }
 
@@ -1421,7 +1421,7 @@ const INFO = {
   lame: "<b>Lame</b> : goutte d'orcéine, extrémité de racine, lamelle, écrasement.",
   lamelles: "<b>Lamelles</b> : couvrent la préparation et transmettent l'écrasement.",
   crayon: "<b>Crayon à gomme</b> : on tapote la lamelle pour étaler les cellules en une seule couche.",
-  micro: "<b>Microscope optique</b> : ×4 pour trouver le méristème, ×40 pour classer et compter les cellules. G = objectif × oculaire.",
+  micro: "<b>Microscope optique</b> : ×4 pour trouver le méristème, ×40 pour reconnaître les phases. G = objectif × oculaire.",
   minuteur: "<b>Minuteur</b> : temps des racines dans le fixateur, l'HCl et l'orcéine.",
   bin: "<b>Déchets</b> : lames, lamelles et végétaux usagés.",
 };
@@ -1446,49 +1446,47 @@ function openMenu(name, x, y) {
 }
 function onClick(name, x, y) { /*resultat-clic*/ if (name && ST.fini && RESVIEW[name] && camFocus !== RESVIEW[name]) { focusTool(name); return; } if (!name) return; focusTool(name); openMenu(name, x || window.innerWidth / 2, y || window.innerHeight / 2); }
 
-/* ------------------------------------------------------------ tableau : effectifs notés seuls (d'après tes classements), calculs laissés à l'élève */
+/* ------------------------------------------------------------ tableau : phases reconnues, chromatides par chromosome, deux questions du bac */
+const PHV = { I: "noyau rond coloré, chromosomes non visibles", P: "chromosomes en fins filaments dans le noyau", M: "chromosomes alignés sur la plaque équatoriale", A: "deux lots de chromosomes qui migrent vers les pôles", T: "deux amas aux pôles, nouvelle paroi au milieu" };
+const CHR = { P: 2, M: 2, A: 1, T: 1 };
 const QS = {
-  q1: { t: "D'après tes effectifs, la phase de la mitose la plus longue est…", o: ["la prophase", "la métaphase", "l'anaphase", "la télophase"], ok: () => { const k = countsOf(), m = Math.max(k.P, k.M, k.A, k.T); return ["P", "M", "A", "T"].map((p, i) => (k[p] === m ? i : -1)).filter((i) => i >= 0); }, need: () => { const k = countsOf(); return k.N > 0 && k.P + k.M + k.A + k.T > 0; }, why: "duree" },
-  q2: { t: "Plus une phase dure longtemps…", o: ["plus on trouve de cellules dans cette phase", "moins on trouve de cellules dans cette phase", "le nombre de cellules ne dépend pas de sa durée"], ok: () => [0], need: () => { const k = countsOf(); return k.N > 0 && k.P + k.M + k.A + k.T > 0; }, why: "duree" },
+  q1: { t: "La mitose d'une cellule d'oignon (2n = 16) donne…", o: ["deux cellules filles à 2n = 16 chromosomes", "deux cellules filles à n = 8 chromosomes", "quatre cellules filles à n = 8 chromosomes"], ok: () => [0], need: () => { const k = countsOf(); return k.P + k.M + k.A + k.T > 0; }, why: "mitose" },
+  q2: { t: "Objectif ×40 et oculaire ×10 : le grossissement est…", o: ["×50", "×400", "×4 000"], ok: () => [1], need: () => { const k = countsOf(); return k.P + k.M + k.A + k.T > 0; }, why: "G" },
 };
-function want(key) { const k = countsOf(); if (!k.N) return null; if (key[0] === "p" && key.length === 2) return (k[key[1]] / k.N) * 100; const im = ((k.N - k.I) / k.N) * 100; if (key === "im") return im; if (key === "dm") return (r2(im) / 100) * CYCLE_H; return null; }
-function checkAns(key, txt) {
-  const v = parseFloat(String(txt).replace(/\s|%|h/gi, "").replace(",", ".")), w = want(key);
-  if (w == null) { toast("Compte d'abord des cellules au microscope.", "bad"); return false; } if (isNaN(v)) { toast("Écris un nombre, par exemple 12,50.", "bad"); return false; }
-  if (Math.abs(v - r2(w)) <= 0.0101 || (key === "dm" && Math.abs(v - (w)) <= 0.0101)) { ST.ans[key] = r2(w); log("good", (key === "im" ? "Indice mitotique" : key === "dm" ? "Durée de la mitose" : "Pourcentage de " + PHN[key[1]]) + " juste : " + fmt(r2(w), 2) + (key === "dm" ? " h" : " %") + ". Bravo !", key === "im" ? "IM" : key === "dm" ? "duree" : "pct"); toast("Bravo ! " + fmt(r2(w), 2), "good"); renderTable(); return true; }
-  ST.miss++; log("warn", "Calcul refusé (" + (key === "im" ? "indice mitotique" : key === "dm" ? "durée de la mitose" : PHN[key[1]]) + ") : " + String(txt).trim() + ".", key === "im" ? "IM" : key === "dm" ? "duree" : "pct"); toast("Faux, refusé : recalcule (2 chiffres après la virgule).", "bad"); return false;
+function want(key) { return CHR[key[1]] || null; }
+function checkAns(key, v) {
+  if (!countsOf()[key[1]]) { toast("Reconnais d'abord une cellule dans cette phase.", "bad"); return false; }
+  if (+v === want(key)) { ST.ans[key] = +v; log("good", "Juste : en " + PHN[key[1]] + ", chaque chromosome a " + (v == 2 ? "deux chromatides" : "une chromatide") + ".", "chrom"); toast("Bravo !", "good"); renderTable(); return true; }
+  ST.miss++; log("warn", "Réponse refusée : nombre de chromatides en " + PHN[key[1]] + ".", "chrom"); toast("Faux : regarde les chromosomes de cette phase.", "bad"); renderTable(); return false;
 }
 function checkQ(k, i) {
-  const q = QS[k]; if (!q.need()) { toast("Compte d'abord des cellules en division.", "bad"); return false; }
+  const q = QS[k]; if (!q.need()) { toast("Reconnais d'abord des cellules en division.", "bad"); return false; }
   if (q.ok().includes(i)) { ST.ans[k] = i; log("good", "Réponse juste : " + q.t + " " + q.o[i] + ".", q.why); toast("Bravo ! " + q.o[i], "good"); renderTable(); return true; }
-  ST.miss++; log("warn", "Réponse refusée : " + q.t, q.why); toast("Ce n'est pas ce que montrent tes effectifs : regarde le tableau.", "bad"); renderTable(); return false;
+  ST.miss++; log("warn", "Réponse refusée : " + q.t, q.why); toast("Faux : relis l'aide (Pourquoi ?).", "bad"); renderTable(); return false;
 }
 function renderTable(soft) {
   const box = $("#tbl"); if (!box || !ST.ans) return; const k = countsOf(), key = PH.map((p) => k[p]).join("|");
-  if (ST.ansK !== key) { if (ST.ansK) ST.ans = {}; ST.ansK = key; }
   const sig = JSON.stringify([key, ST.ans]); if (soft && box.dataset.sig === sig) return; box.dataset.sig = sig;
   if (soft && box.contains(document.activeElement)) return;
-  const inp = (kk, ph, unit) => ST.ans[kk] != null ? `<td class="ok">${fmt(ST.ans[kk], 2)} ${unit}<small>✓ Bravo !</small></td>` : !k.N ? '<td class="na">—</td>' : `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-a="${kk}" placeholder="${ph}" aria-label="${kk}"><button type="button" title="Valider">✓</button></td>`;
-  const row = (p) => `<tr><td><b style="color:${PHC[p]}">${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</b></td><td class="au">${k.N ? k[p] : "—"}</td>${inp("p" + p, "% = ?", "%")}</tr>`;
-  const qrow = (kk) => { const q = QS[kk]; const cell = ST.ans[kk] != null ? `<td class="ok">${q.o[ST.ans[kk]]}<small>✓ Bravo !</small></td>` : !q.need() ? '<td class="na">— (à compter)</td>' : `<td class="in"><select data-q="${kk}" aria-label="${q.t}"><option value="">choisis…</option>${q.o.map((o, i) => `<option value="${i}">${o}</option>`).join("")}</select></td>`; return `<tr><td><b>${q.t}</b></td>${cell}</tr>`; };
-  box.innerHTML = `<table class="mt st"><tr><th>Phase</th><th>Effectif<br>(tes classements)</th><th class="c">Pourcentage<br>des cellules</th></tr>${PH.map(row).join("")}<tr><td><b>Total</b></td><td class="au">N = ${k.N}</td><td class="na">${k.N ? ST.fields + " champ(s)" : "—"}</td></tr>
-  <tr><td><b>Indice mitotique</b><small>IM = (P + M + A + T) / N × 100</small></td><td class="au">${k.N ? "P+M+A+T = " + (k.N - k.I) : "—"}</td>${inp("im", "IM = ?", "%")}</tr>
-  <tr><td><b>Durée de la mitose</b><small>cycle de ${CYCLE_H} h (donnée)</small></td><td class="au">${k.N ? "IM × " + CYCLE_H + " h / 100" : "—"}</td>${inp("dm", "h = ?", "h")}</tr></table>
+  const chr = (p) => p === "I" ? '<td class="na">—</td>' : ST.ans["c" + p] != null ? `<td class="ok">${ST.ans["c" + p] === 2 ? "deux chromatides" : "une chromatide"}<small>✓ Bravo !</small></td>` : !k[p] ? '<td class="na">— (à reconnaître)</td>' : `<td class="in"><select data-c="c${p}" aria-label="chromatides en ${PHN[p]}"><option value="">choisis…</option><option value="1">une chromatide</option><option value="2">deux chromatides</option></select></td>`;
+  const row = (p) => `<tr><td><b style="color:${PHC[p]}">${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</b></td><td class="au">${k[p] ? k[p] : "—"}</td><td>${PHV[p]}</td>${chr(p)}</tr>`;
+  const qrow = (kk) => { const q = QS[kk]; const cell = ST.ans[kk] != null ? `<td class="ok">${q.o[ST.ans[kk]]}<small>✓ Bravo !</small></td>` : !q.need() ? '<td class="na">— (à observer)</td>' : `<td class="in"><select data-q="${kk}" aria-label="${q.t}"><option value="">choisis…</option>${q.o.map((o, i) => `<option value="${i}">${o}</option>`).join("")}</select></td>`; return `<tr><td><b>${q.t}</b></td>${cell}</tr>`; };
+  box.innerHTML = `<table class="mt st"><tr><th>Phase</th><th>Cellules<br>reconnues</th><th>Ce qu'on voit</th><th class="c">Chromatides<br>par chromosome</th></tr>${PH.map(row).join("")}</table>
   <table class="mt st"><tr><th>Question</th><th>Ta réponse</th></tr>${Object.keys(QS).map(qrow).join("")}</table>`;
-  box.querySelectorAll("input[data-a]").forEach((el) => { const kk = el.dataset.a, go1 = () => { if (!el.value.trim()) return; if (!checkAns(kk, el.value)) { el.value = ""; const td = el.parentElement; td.classList.remove("no"); void td.offsetWidth; td.classList.add("no"); let m = td.querySelector("small"); if (!m) { m = document.createElement("small"); td.append(m); } m.textContent = "✗ faux, refusé : recalcule"; el.focus(); } }; el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") go1(); }); el.nextElementSibling.onclick = go1; });
+  box.querySelectorAll("select[data-c]").forEach((s) => (s.onchange = () => { if (s.value !== "") checkAns(s.dataset.c, +s.value); }));
   box.querySelectorAll("select[data-q]").forEach((s) => (s.onchange = () => { if (s.value !== "") checkQ(s.dataset.q, +s.value); }));
 }
 function showTable() { ST.tblShown = true; $("#exao").hidden = false; renderTable(); }
 function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown = true; renderTable(); }
 
-/* ------------------------------------------------------------ bilan : ce que tu as compté / ce que montrent vraiment les cellules */
+/* ------------------------------------------------------------ bilan : phases reconnues / ce que montrent vraiment les cellules */
 function evaluate() { /*fini*/
-  if (!ST.cnt.size && !ST.flags.tryAmas) { toast("Compte d'abord des cellules au microscope (objectif ×40, « Compter le cadre »).", "bad"); return; }
+  if (!ST.cnt.size && !ST.flags.tryAmas) { toast("Reconnais d'abord des cellules au microscope (objectif ×40, « Valider le cadre »).", "bad"); return; }
   closeView(true); ST.fini = true; MV.dirty = true; setTimeout(() => toast("Expérience finie : clique sur un objet pour voir son résultat légendé ; dans l'oculaire, la légende nomme les phases.", "good"), 1200);
-  const k = countsOf(), r = realOf(), S = ST.sl, t = S.tip || {}, pts = [], im = k.N ? ((k.N - k.I) / k.N) * 100 : 0, imR = r.N ? ((r.N - r.I) / r.N) * 100 : 0;
+  const k = countsOf(), r = realOf(), S = ST.sl, t = S.tip || {}, pts = [];
   let at = 0, ta = 0, miss = 0, other = 0, ne = 0; for (const v of ST.cnt.values()) { if (v.ph === "A" && v.lab === "T") at++; else if (v.ph === "T" && v.lab === "A") ta++; else if (v.ph !== "I" && v.lab === "I") miss++; else if (v.ph !== v.lab) other++; if (v.z !== "m") ne++; }
   if (ST.flags.elongCut || t.zone === "elong") pts.push("Segments coupés à 2–3 cm du bout : seulement des cellules de la zone d'élongation, qui ne se divisent plus. Il faut l'extrémité de la racine (≈ 1 cm).");
-  if (ne > r.N * 0.3) pts.push(ne + " cellules comptées hors du méristème (zone d'élongation ou coiffe) : elles ne se divisent pas, l'indice mitotique est faussement bas.");
+  if (ne > r.N * 0.3) pts.push(ne + " cellules observées hors du méristème (zone d'élongation ou coiffe) : elles ne se divisent pas.");
   if (ST.flags.noHcl || (t.h != null && t.h < 0.6)) pts.push("Pas d'hydrolyse (ou trop courte) : les cellules sont restées soudées et superposées, on ne les distingue pas.");
   if (ST.flags.shortFix) pts.push("Fixation trop courte : les cellules sont moins bien figées.");
   if (S.tip && !S.squash) pts.push("Pas d'écrasement : l'extrémité de racine est restée épaisse, cellules superposées.");
@@ -1498,16 +1496,16 @@ function evaluate() { /*fini*/
   if (ST.flags.crash) pts.push("Lamelle écrasée par l'objectif ×40 : la vis macrométrique ne s'utilise qu'au faible grossissement.");
   if (ST.flags.wet) pts.push("Objectif ×40 plongé dans la goutte (pas de lamelle).");
   if (at + ta) pts.push("Confusion anaphase / télophase : " + (at ? at + " cellule(s) en anaphase classée(s) en télophase" : "") + (at && ta ? " et " : "") + (ta ? ta + " cellule(s) en télophase classée(s) en anaphase" : "") + ". Anaphase : chromatides en V en chemin vers les pôles ; télophase : deux amas aux pôles et une nouvelle paroi.");
-  if (miss) pts.push(miss + " cellule(s) en division non repérée(s), comptée(s) comme en interphase.");
+  if (miss) pts.push(miss + " cellule(s) en division non repérée(s), rangée(s) en interphase.");
   if (other) pts.push(other + " autre(s) cellule(s) mal classée(s).");
-  if (k.N < 100) pts.push("Seulement " + k.N + " cellules comptées : il en faut au moins 100 (plusieurs champs) pour des pourcentages fiables.");
+  const manque = ["P", "M", "A", "T"].filter((p) => !k[p]); if (manque.length) pts.push("Phase(s) jamais reconnue(s) : " + manque.map((p) => PHN[p]).join(", ") + ". Cherche-les dans un autre champ du méristème.");
   if (ST.miss) pts.push(ST.miss + " réponse(s) refusée(s) dans le tableau.");
-  const nAns = ["pI", "pP", "pM", "pA", "pT", "im", "dm", "q1", "q2"].filter((x) => ST.ans[x] != null).length, ok = !pts.length && nAns === 9;
-  const row = (p) => `<span>${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</span><b>${k[p]} compté(s) · ${r[p]} en réalité</b>`;
+  const nAns = ["cP", "cM", "cA", "cT", "q1", "q2"].filter((x) => ST.ans[x] != null).length, ok = !pts.length && nAns === 6;
+  const row = (p) => `<span>${PHN[p][0].toUpperCase() + PHN[p].slice(1)}</span><b>${k[p] ? "reconnue" : "non reconnue"}${p !== "I" ? " · " + (CHR[p] === 2 ? "deux chromatides" : "une chromatide") + " par chromosome" : ""}</b>`;
   const o = $("#overlay"); o.hidden = false;
-  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Manipulations correctes : mitose observée et comptée" : "Observation à reprendre"}</h1>
-  <div class="res">${PH.map(row).join("")}<span>Cellules comptées</span><b>N = ${k.N} (${ST.fields} champ(s))</b><span>Indice mitotique</span><b>${k.N ? fmt(im, 2) + " % d'après toi · " + fmt(imR, 2) + " % en réalité" : "non mesurable : aucune cellule distincte"}</b><span>Calculs et réponses justes</span><b>${nAns} / 9</b></div>
-  <p>${r.N - r.I > 0 ? "Dans les cellules comptées, environ " + fmt(imR, 0) + " % sont en mitose au moment de la fixation. Ordre des phases de la mitose, de la plus fréquente à la plus rare : " + ["P", "M", "A", "T"].sort((x, y) => r[y] - r[x]).map((p) => PHN[p] + " (" + r[p] + ")").join(", ") + ". Plus une phase dure longtemps, plus on trouve de cellules dans cette phase. Avec un cycle de 20 h, durée d'une phase = (% de cellules dans la phase)/100 × 20 h." : "Aucune cellule en division dans ton comptage : les cellules comptées ne viennent pas du méristème, ou la préparation ne permet pas de les reconnaître."}</p>
+  o.innerHTML = `<div class="card"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · essai nº ${ST.attempts}</p><h1>${ok ? "Manipulations correctes : phases de la mitose reconnues" : "Observation à reprendre"}</h1>
+  <div class="res">${PH.map(row).join("")}<span>Erreurs de classement</span><b>${at + ta + miss + other}</b><span>Réponses justes</span><b>${nAns} / 6</b></div>
+  <p>Prophase : les chromosomes, à deux chromatides, se condensent. Métaphase : ils s'alignent sur la plaque équatoriale. Anaphase : les chromatides sœurs se séparent et migrent vers les pôles (chromosomes à une chromatide). Télophase : deux noyaux se reforment et une nouvelle paroi sépare deux cellules filles à 2n = 16 chromosomes, comme la cellule mère.</p>
   ${pts.length ? "<p><b>Ce qui a influencé le résultat :</b></p><ul>" + pts.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée.</p>"}
   <div class="row"><button class="btn" id="again" type="button">Vider et recommencer</button><button class="btn ghost" id="look" type="button">Continuer à explorer</button><button class="btn ghost" id="seeLog" type="button">Voir le carnet</button></div></div>`;
   $("#again").onclick = () => { o.hidden = true; emptyAll(); }; $("#look").onclick = () => { o.hidden = true; }; $("#seeLog").onclick = () => { o.hidden = true; openPanel(); };
@@ -1524,20 +1522,14 @@ async function demoCountField() {
   await demoWait(0.6); countField(); await demoWait(0.8);
 }
 const DEMO = [
-  { k: "Racines", t: "On soulève l'oignon germé et on coupe l'extrémité de trois racines, sur environ 1 cm : elles tombent dans le pilulier de fixateur.", why: "racine", cam: "oignon", run: () => cutTips("tip"), wait: 0.5 },
-  { k: "Fixation", t: "Les racines restent 10 min dans le fixateur (temps accéléré) : les cellules sont figées dans leur phase.", why: "fix", cam: "timer", run: () => fast(() => ST.lot.tFix >= T_FIX + 0.05), wait: 0.5 },
-  { k: "Hydrolyse", t: "La pince met les racines dans le tube d'HCl à 1 mol/L, au bain-marie à 60 °C ; elles y restent 6 min.", why: "hcl", cam: "bain", run: async () => { toHcl(); await until(() => !isBusy()); look("timer"); await fast(() => ST.lot.tH >= T_HCL + 0.05); }, wait: 0.5 },
-  { k: "Coloration", t: "Les racines passent dans l'orcéine acétique pendant 10 min : leur extrémité devient rouge violacé.", why: "orc", cam: "orc", run: async () => { toOrc("hcl"); await until(() => !isBusy()); await fast(() => ST.lot.tO >= T_ORC + 0.05); }, wait: 0.8 },
-  { k: "Goutte", t: "Une goutte d'orcéine acétique au centre de la lame, avec la pipette compte-gouttes du flacon.", why: "drop", cam: "lames", run: () => dropOn(), wait: 0.5 },
-  { k: "Racine sur la lame", t: "Avec la pince, une extrémité de racine colorée est placée dans la goutte.", why: "drop", cam: "lame", run: () => tipToSlide(), wait: 0.5 },
-  { k: "Lamelle", t: "La lamelle touche la goutte, inclinée, puis on la laisse descendre doucement.", why: "lamelle", cam: "lame", run: () => lamelle(false), wait: 0.6 },
-  { k: "Écrasement", t: "On tapote la lamelle avec la gomme du crayon, sans la faire glisser : les cellules s'étalent en une seule couche.", why: "squash", cam: "lame", run: () => squash(false), wait: 0.6 },
-  { k: "Platine", t: "La lame se place sur la platine, sous les valets, et on allume la lampe.", why: "stage", cam: "stage", run: async () => { slideToStage(); await until(() => !isBusy()); setLamp(true); }, wait: 0.6 },
-  { k: "Objectif ×4", t: "Faible grossissement, G = 4 × 10 = ×40 : mise au point à la vis macrométrique. On voit toute l'extrémité de la racine.", why: "low", cam: "micro", run: async () => { openView(); setObj(4); setOc(10); MV.z = 6000; stage3d(); await demoWait(0.6); await focusTo("macro", 25); await demoWait(0.6); await focusTo("micro"); }, wait: 1.5 },
-  { k: "Méristème", t: "On déplace la lame : la zone de petites cellules serrées, juste derrière la coiffe, vient au centre. Puis objectif ×10, vis micrométrique.", why: "field", cam: "micro", run: async () => { await panTo([-520, 0]); await demoWait(0.6); setObj(10); await demoWait(0.6); await focusTo("micro"); }, wait: 1.5 },
-  { k: "Objectif ×40", t: "Fort grossissement, G = 40 × 10 = ×400, vis micrométrique seulement : on distingue les chromosomes. Le cadre de comptage apparaît.", why: "micro", cam: "micro", run: async () => { setObj(40); await demoWait(0.6); await focusTo("micro"); }, wait: 2 },
-  { k: "Comptage", t: "Chaque cellule en division du cadre est classée : prophase, métaphase, anaphase ou télophase ; les autres sont en interphase. On compte plusieurs champs, au moins 100 cellules.", why: "count", cam: "micro", run: async () => { const rs = retUm(); let x = -560; while (countsOf().N < 110 && x < 300) { await panTo([x, 0]); await demoWait(0.5); await demoCountField(); x += rs * 1.02; } }, wait: 1.5 },
-  { k: "Bilan", t: "Dans le tableau : pourcentage de chaque phase, indice mitotique, durée de la mitose, puis le lien entre durée et effectif. Bilan.", why: "duree", cam: "wide", run: async () => { closeView(true); for (const kk of ["pI", "pP", "pM", "pA", "pT", "im", "dm"]) ST.ans[kk] = r2(want(kk)); for (const kk in QS) if (QS[kk].need()) ST.ans[kk] = QS[kk].ok()[0]; showTable(); await demoWait(3); evaluate(); }, wait: 0.5 },
+  { k: "Racines et fixation", t: "On coupe l'extrémité de trois racines (environ 1 cm) : elles tombent dans le fixateur, qui fige les cellules dans leur phase.", why: "racine", cam: "oignon", run: async () => { cutTips("tip"); await until(() => !isBusy()); look("timer"); await fast(() => ST.lot.tFix >= T_FIX + 0.05); }, wait: 0.5 },
+  { k: "Hydrolyse", t: "Les racines passent dans l'HCl à 1 mol/L, à 60 °C, pendant 6 min : les cellules se séparent.", why: "hcl", cam: "bain", run: async () => { toHcl(); await until(() => !isBusy()); look("timer"); await fast(() => ST.lot.tH >= T_HCL + 0.05); }, wait: 0.5 },
+  { k: "Coloration", t: "Puis 10 min dans l'orcéine acétique : les chromosomes se colorent en rouge violacé.", why: "orc", cam: "orc", run: async () => { toOrc("hcl"); await until(() => !isBusy()); await fast(() => ST.lot.tO >= T_ORC + 0.05); }, wait: 0.8 },
+  { k: "Préparation", t: "Une extrémité de racine dans une goutte d'orcéine, la lamelle, puis on écrase doucement : les cellules s'étalent en une seule couche.", why: "squash", cam: "lame", run: async () => { dropOn(); await until(() => !isBusy()); tipToSlide(); await until(() => !isBusy()); lamelle(false); await until(() => !isBusy()); squash(false); }, wait: 0.6 },
+  { k: "Faible grossissement", t: "Lame sur la platine, lampe allumée. Objectif ×4 : G = 4 × 10 = ×40 ; on amène au centre le méristème, juste derrière la coiffe.", why: "low", cam: "micro", run: async () => { slideToStage(); await until(() => !isBusy()); setLamp(true); openView(); setObj(4); setOc(10); MV.z = 6000; stage3d(); await demoWait(0.6); await focusTo("macro", 25); await demoWait(0.4); await focusTo("micro"); await demoWait(0.4); await panTo([-520, 0]); }, wait: 1.2 },
+  { k: "Fort grossissement", t: "Objectif ×40 : G = 40 × 10 = ×400, vis micrométrique seulement. Les chromosomes se voient.", why: "micro", cam: "micro", run: async () => { setObj(40); await demoWait(0.6); await focusTo("micro"); }, wait: 1.5 },
+  { k: "Phases", t: "Chaque cellule en division du cadre est nommée : prophase, métaphase, anaphase ou télophase ; les autres sont en interphase.", why: "phases", cam: "micro", run: async () => { const rs = retUm(); let x = -560; const manque = () => ["P", "M", "A", "T"].some((p) => !countsOf()[p]); while ((manque() || ST.fields < 2) && x < 300) { await panTo([x, 0]); await demoWait(0.5); await demoCountField(); x += rs * 1.02; } }, wait: 1.5 },
+  { k: "Bilan", t: "Dans le tableau : deux chromatides par chromosome en prophase et métaphase, une en anaphase et télophase. Bilan.", why: "chrom", cam: "wide", run: async () => { closeView(true); const k = countsOf(); for (const p of ["P", "M", "A", "T"]) if (k[p]) ST.ans["c" + p] = CHR[p]; for (const kk in QS) if (QS[kk].need()) ST.ans[kk] = QS[kk].ok()[0]; showTable(); await demoWait(3); evaluate(); }, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || ST.busy || ST.q.length)) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
@@ -1555,7 +1547,7 @@ async function runDemo() {
     const s = DEMO[i]; d.querySelector(".n").textContent = "Démo " + (i + 1) + "/" + DEMO.length; d.querySelector(".k").textContent = s.k; d.querySelector(".t").textContent = s.t; d.querySelector(".w").innerHTML = s.why ? WHY[s.why] : ""; d.querySelector(".bar i").style.width = ((i + 1) / DEMO.length) * 100 + "%";
     if (!MV.open || s.cam !== "micro") look(s.cam); await demoWait(1.2); if (!ST.demo) break;
     while (ST.demo && isBusy()) await demoTick(); if (!ST.demo) break;
-    await s.run(); if (!ST.demo) break; while (ST.demo && (ST.q.length || ST.busy)) await demoTick(); await demoWait(s.wait);
+    await (window.LabVoix ? LabVoix.geste(i) : 0); if (!ST.demo) break; await s.run(); if (!ST.demo) break; while (ST.demo && (ST.q.length || ST.busy)) await demoTick(); await demoWait(s.wait);
   } } catch (e) { if (e !== DEMO_STOP) console.error(e); }
   if (ST.demo) { ST.demo = false; setGuide(ST.guide); }
 }
@@ -1565,7 +1557,7 @@ $("#startDemo").onclick = runDemo;
 $("#dPause").onclick = () => { ST.demoPaused = !ST.demoPaused; if (ST.demoPaused) stopFlows(); $("#dPause").textContent = ST.demoPaused ? "▶ Lecture" : "⏸ Pause"; };
 $("#dNext").onclick = () => { ST.demoPaused = false; $("#dPause").textContent = "⏸ Pause"; ST.demoSkip = true; ST.demoFF = true; toast("Étape terminée en accéléré…", ""); };
 $("#dQuit").onclick = stopDemo;
-$("#start").onclick = () => { $("#overlay").hidden = true; setGuide(ST.guide); log("info", "Entrée au labo. Objectif : observer les phases de la mitose dans l'extrémité des racines d'oignon, les compter et calculer l'indice mitotique.", "racine"); };
+$("#start").onclick = () => { $("#overlay").hidden = true; setGuide(ST.guide); log("info", "Entrée au labo. Objectif : reconnaître les phases de la mitose dans l'extrémité des racines d'oignon.", "racine"); };
 $("#reset").onclick = () => { if (isBusy()) return busyToast(); ST.q = []; resetState(); $("#panel").hidden = true; toast("Paillasse remise en ordre."); };
 $("#btnPanel").onclick = openPanel; $("#closePanel").onclick = () => ($("#panel").hidden = true); $("#btnEval").onclick = evaluate; $("#closeExao").onclick = () => ($("#exao").hidden = true); $("#exaoEval").onclick = () => { $("#exao").hidden = true; evaluate(); };
 $("#btnTable").onclick = openTable;
@@ -1630,7 +1622,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 
 })();
 </script>
-<script>window.__VOIX = {"manip": "svt-mitose", "page": "svt-mitose.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-mitose_00", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نشوفو la mitose ف l'extrémité ديال les racines ديال البصلة، و نحسبو les cellules ديال كل phase.", "sens": "Bonjour, aujourd'hui on observe la mitose dans l'extrémité des racines d'oignon et on compte les cellules de chaque phase.", "mp3": "audio/svt-mitose/svt-mitose_00.mp3"}, {"id": "svt-mitose_01", "etape": 1, "k": "Racines", "texte": "كنهزو البصلة، و ب les ciseaux كنقطعو l'extrémité de trois racines، environ un centimètre، و كيطيحو ف le fixateur.", "sens": "On soulève l'oignon et on coupe l'extrémité de trois racines, environ 1 cm ; elles tombent dans le fixateur.", "mp3": "audio/svt-mitose/svt-mitose_01.mp3"}, {"id": "svt-mitose_02", "etape": 2, "k": "Fixation", "texte": "les racines كيبقاو ف le fixateur pendant dix minutes، و الوقت مسرع. le fixateur كيوقف les cellules ف la phase ديالهم.", "sens": "Les racines restent 10 min dans le fixateur (temps accéléré) ; il fige les cellules dans leur phase.", "mp3": "audio/svt-mitose/svt-mitose_02.mp3"}, {"id": "svt-mitose_03a", "etape": 3, "k": "Hydrolyse", "texte": "la pince كتحط les racines ف le tube ديال H C l à une mole par litre، ف le bain-marie à soixante degrés.", "sens": "La pince met les racines dans le tube d'HCl à 1 mol/L, au bain-marie à 60 °C.", "mp3": "audio/svt-mitose/svt-mitose_03a.mp3"}, {"id": "svt-mitose_03b", "etape": 3, "k": "Hydrolyse", "texte": "كيبقاو تما pendant six minutes، و l'hydrolyse كتفرق les cellules على بعضياتهم.", "sens": "Elles y restent 6 min ; l'hydrolyse sépare les cellules les unes des autres.", "mp3": "audio/svt-mitose/svt-mitose_03b.mp3"}, {"id": "svt-mitose_04", "etape": 4, "k": "Coloration", "texte": "دابا les racines كيدوزو ل l'orcéine acétique pendant dix minutes، و l'extrémité ديالهم كتولي حمرة بنفسجية.", "sens": "Les racines passent 10 min dans l'orcéine acétique ; leur extrémité devient rouge violacé.", "mp3": "audio/svt-mitose/svt-mitose_04.mp3"}, {"id": "svt-mitose_05", "etape": 5, "k": "Goutte", "texte": "ب la pipette compte-gouttes ديال le flacon، كنحطو شي goutte d'orcéine ف الوسط ديال la lame.", "sens": "Avec la pipette compte-gouttes du flacon, on dépose une goutte d'orcéine au centre de la lame.", "mp3": "audio/svt-mitose/svt-mitose_05.mp3"}, {"id": "svt-mitose_06", "etape": 6, "k": "Racine sur la lame", "texte": "ب la pince، كنحطو l'extrémité ديال racine ملونة ف la goutte اللي فوق la lame.", "sens": "Avec la pince, on place une extrémité de racine colorée dans la goutte sur la lame.", "mp3": "audio/svt-mitose/svt-mitose_06.mp3"}, {"id": "svt-mitose_07", "etape": 7, "k": "Lamelle", "texte": "كنحطو la lamelle مايلة، الطرف ديالها ف la goutte، و كنخليوها تنزل بشوية باش ما يبقاش l'air.", "sens": "On pose la lamelle inclinée, un bord dans la goutte, et on la laisse descendre doucement pour chasser l'air.", "mp3": "audio/svt-mitose/svt-mitose_07.mp3"}, {"id": "svt-mitose_08", "etape": 8, "k": "Écrasement", "texte": "ب la gomme ديال le crayon، كنضربو بشوية على la lamelle بلا ما نزلقوها، و les cellules كيتفرشو ف couche وحدة.", "sens": "Avec la gomme du crayon, on tapote la lamelle sans la faire glisser ; les cellules s'étalent en une seule couche.", "mp3": "audio/svt-mitose/svt-mitose_08.mp3"}, {"id": "svt-mitose_09", "etape": 9, "k": "Platine", "texte": "كنحطو la lame على la platine تحت les valets، و كنشعلو la lampe ديال le microscope.", "sens": "On place la lame sur la platine sous les valets et on allume la lampe du microscope.", "mp3": "audio/svt-mitose/svt-mitose_09.mp3"}, {"id": "svt-mitose_10a", "etape": 10, "k": "Objectif ×4", "texte": "ب l'objectif fois quatre، G égale quatre fois dix égale quarante. كنديرو la mise au point ب la vis macrométrique.", "sens": "Avec l'objectif ×4, G = 4 × 10 = ×40 ; mise au point à la vis macrométrique.", "mp3": "audio/svt-mitose/svt-mitose_10a.mp3"}, {"id": "svt-mitose_10b", "etape": 10, "k": "Objectif ×4", "texte": "كنشوفو l'extrémité ديال la racine كاملة، مع la coiffe اللي ف الراس ديالها.", "sens": "On voit toute l'extrémité de la racine, avec la coiffe au bout.", "mp3": "audio/svt-mitose/svt-mitose_10b.mp3"}, {"id": "svt-mitose_11a", "etape": 11, "k": "Méristème", "texte": "كنحركو la lame حتى توصل للوسط la zone ديال les cellules الصغار و المزيرين، مور la coiffe.", "sens": "On déplace la lame jusqu'à amener au centre la zone de petites cellules serrées, derrière la coiffe.", "mp3": "audio/svt-mitose/svt-mitose_11a.mp3"}, {"id": "svt-mitose_11b", "etape": 11, "k": "Méristème", "texte": "هادي هي le méristème، فين كيتقسمو les cellules. من بعد كندوزو ل l'objectif fois dix.", "sens": "C'est le méristème, où les cellules se divisent ; puis on passe à l'objectif ×10.", "mp3": "audio/svt-mitose/svt-mitose_11b.mp3"}, {"id": "svt-mitose_12a", "etape": 12, "k": "Objectif ×40", "texte": "ب l'objectif fois quarante، G égale quarante fois dix égale quatre cents، و la vis micrométrique بوحدها.", "sens": "Avec l'objectif ×40, G = 40 × 10 = ×400, et seulement la vis micrométrique.", "mp3": "audio/svt-mitose/svt-mitose_12a.mp3"}, {"id": "svt-mitose_12b", "etape": 12, "k": "Objectif ×40", "texte": "دابا كيبانو les chromosomes مزيان، و le cadre de comptage كيبان ف الوسط ديال l'image.", "sens": "Les chromosomes se voient bien, et le cadre de comptage apparaît au centre de l'image.", "mp3": "audio/svt-mitose/svt-mitose_12b.mp3"}, {"id": "svt-mitose_13a", "etape": 13, "k": "Comptage", "texte": "كنصنفو كل cellule كتقسم ف le cadre: prophase، métaphase، anaphase ولا télophase. الباقي ف l'interphase.", "sens": "On classe chaque cellule en division du cadre : prophase, métaphase, anaphase ou télophase ; les autres sont en interphase.", "mp3": "audio/svt-mitose/svt-mitose_13a.mp3"}, {"id": "svt-mitose_13b", "etape": 13, "k": "Comptage", "texte": "كنحسبو بزاف ديال les champs ديال le méristème، au moins cent cellules، باش تكون les pourcentages مزيانين.", "sens": "On compte plusieurs champs du méristème, au moins cent cellules, pour des pourcentages fiables.", "mp3": "audio/svt-mitose/svt-mitose_13b.mp3"}, {"id": "svt-mitose_14a", "etape": 14, "k": "Bilan", "texte": "ف le tableau، كنحسبو le pourcentage ديال كل phase، و l'indice mitotique، و la durée ديال la mitose.", "sens": "Dans le tableau, on calcule le pourcentage de chaque phase, l'indice mitotique et la durée de la mitose.", "mp3": "audio/svt-mitose/svt-mitose_14a.mp3"}, {"id": "svt-mitose_14b", "etape": 14, "k": "Bilan", "texte": "كلما كانت la phase طويلة، كلما لقينا فيها بزاف ديال les cellules. هادي هي la règle.", "sens": "Plus une phase dure longtemps, plus on y trouve de cellules : c'est la règle.", "mp3": "audio/svt-mitose/svt-mitose_14b.mp3"}]}; window.__FICHE = {"manip": "svt-mitose", "titre": "Observation de la mitose", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Notion de l'information génétique", "principe": "Dans le méristème de l'extrémité des racines d'oignon, des cellules se divisent sans arrêt par mitose. Après fixation, hydrolyse dans HCl à 60 °C et coloration à l'orcéine acétique, une extrémité écrasée entre lame et lamelle montre les chromosomes au microscope. On classe les cellules (interphase, prophase, métaphase, anaphase, télophase) et on calcule l'indice mitotique IM = (P + M + A + T) / N × 100.", "principe_dit": "ف l'extrémité ديال les racines ديال البصلة، le méristème فيه cellules كيتقسمو ب la mitose. من بعد la fixation، l'hydrolyse و la coloration، كنشوفو les chromosomes ف le microscope، و كنحسبو les cellules ديال كل phase.", "competences": [{"id": "NIG4", "texte": "Reconnaître les phases de la mitose (prophase, métaphase, anaphase, télophase) sur une préparation microscopique, les justifier et les décrire."}, {"id": "NIG3", "texte": "Décrire le cycle cellulaire (interphase et mitose) et calculer la durée d'une phase à partir des effectifs comptés et de la durée du cycle."}], "utilite": "Voir la mitose en vrai dans un tissu qui grandit, et relier le nombre de cellules de chaque phase à sa durée dans le cycle cellulaire.", "utilite_dit": "هاد la manip كتورينا la mitose ف tissu كيكبر، و كتخلينا نربطو l'effectif ديال كل phase ب la durée ديالها ف le cycle cellulaire.", "essentiel": ["La mitose s'observe dans le méristème, à 1–2 mm du bout de la racine, pas dans la zone d'élongation.", "Fixation (cellules figées), hydrolyse HCl 1 mol/L à 60 °C (cellules dissociées), orcéine acétique (chromosomes colorés), écrasement modéré (une seule couche).", "Faible grossissement d'abord (×4, vis macrométrique), puis ×40 avec la vis micrométrique seulement.", "Anaphase : deux lots de chromosomes qui migrent vers les pôles ; télophase : deux noyaux qui se reforment, cloison entre les cellules filles.", "IM = (P + M + A + T) / N × 100 ; durée d'une phase = (effectif de la phase / N) × durée du cycle.", "Plus une phase dure longtemps, plus on trouve de cellules dans cette phase."], "essentiel_dit": "la mitose كتشاف ف le méristème، ماشي ف la zone d'élongation. كنبداو ب le faible grossissement، و من بعد l'objectif fois quarante ب la vis micrométrique. l'indice mitotique هو les cellules ف la mitose على le nombre total. كلما كانت la phase طويلة، كلما كانو فيها بزاف ديال les cellules.", "evaluation": [{"q": "Où faut-il observer pour trouver des cellules en mitose ?", "choix": ["Dans la zone d'élongation, où les cellules sont longues", "Dans le méristème, juste derrière la coiffe", "Dans la coiffe, tout au bout de la racine"], "bonne": 1, "explication": "Le méristème, à 1–2 mm du bout sous la coiffe, est la zone de petites cellules serrées qui se divisent ; plus haut, les cellules s'allongent sans se diviser."}, {"q": "À quoi sert le passage dans HCl à 60 °C ?", "choix": ["À dissocier les cellules en ramollissant les parois", "À colorer les chromosomes", "À tuer les bactéries de la racine"], "bonne": 0, "explication": "L'hydrolyse décolle les cellules les unes des autres : sans elle, l'écrasement donne des amas où l'on ne distingue rien."}, {"q": "Une cellule montre deux lots de chromosomes en V qui s'éloignent vers les pôles, sans noyau reformé. Quelle phase ?", "choix": ["Métaphase", "Télophase", "Anaphase"], "bonne": 2, "explication": "En anaphase, les chromatides sœurs se séparent et migrent vers les pôles ; en télophase, les noyaux fils se reforment et une cloison apparaît."}, {"q": "On compte N = 200 cellules dont 30 en mitose. Quel est l'indice mitotique ?", "choix": ["30 %", "15 %", "6,67 %"], "bonne": 1, "explication": "IM = 30 / 200 × 100 = 15 %."}, {"q": "La prophase est la phase où l'on compte le plus de cellules en division. Pourquoi ?", "choix": ["C'est la phase la plus longue de la mitose", "C'est la phase la plus courte de la mitose", "Les cellules en prophase sont plus grosses et plus faciles à voir"], "bonne": 0, "explication": "Le nombre de cellules dans une phase est proportionnel à sa durée : la phase la plus longue est la plus représentée."}], "faq": [{"q": "Pourquoi couper seulement l'extrémité des racines ?", "mots": ["extrémité", "couper", "bout", "racine", "méristème", "علاش", "نقطعو", "الراس", "racines"], "reponse": "La racine grandit par son bout : le méristème, où les cellules se divisent, est à 1–2 mm de l'extrémité. Plus haut, les cellules s'allongent sans se diviser.", "reponse_dit": "la racine كتكبر من الراس ديالها. le méristème، فين كيتقسمو les cellules، كاين قريب من l'extrémité. الفوق، les cellules كيطوالو بلا ما يتقسمو.", "actions": [{"type": "etape", "k": "Racines"}, {"type": "objet", "nom": "oignon"}]}, {"q": "Que se passe-t-il si on oublie l'hydrolyse ?", "mots": ["hydrolyse", "HCl", "acide", "amas", "bain-marie", "نسينا", "ماديرناش"], "reponse": "Les cellules restent collées : à l'écrasement, on obtient des amas épais où l'on ne distingue pas les chromosomes.", "reponse_dit": "بلا l'hydrolyse، les cellules كيبقاو لاصقين. ملي كنضربو على la lamelle، كيبقاو amas و ما كنشوفوش les chromosomes.", "actions": [{"type": "etape", "k": "Hydrolyse"}, {"type": "objet", "nom": "bain"}]}, {"q": "À quoi sert l'orcéine acétique ?", "mots": ["orcéine", "colorant", "coloration", "couleur", "لون", "كنلونو"], "reponse": "Elle colore la chromatine et les chromosomes en rouge violacé. Une coloration trop courte donne des noyaux pâles et des phases difficiles à reconnaître.", "reponse_dit": "l'orcéine acétique كتلون la chromatine و les chromosomes ب الحمر البنفسجي. ايلا كانت la coloration قصيرة، les noyaux كيبانو باهتين.", "actions": [{"type": "etape", "k": "Coloration"}, {"type": "objet", "nom": "orc"}]}, {"q": "Comment écraser sans abîmer la préparation ?", "mots": ["écraser", "écrasement", "lamelle", "gomme", "crayon", "نضربو", "كنزيرو"], "reponse": "On tapote la lamelle avec la gomme du crayon, sans la faire glisser. Trop fort, les cellules éclatent ; pas assez, elles restent superposées.", "reponse_dit": "كنضربو بشوية على la lamelle ب la gomme ديال le crayon بلا ما نزلقوها. ايلا ضربنا بزاف، les cellules كيتفرگعو.", "actions": [{"type": "etape", "k": "Écrasement"}, {"type": "objet", "nom": "crayon"}]}, {"q": "Pourquoi commencer au faible grossissement ?", "mots": ["grossissement", "objectif", "fois quarante", "mise au point", "vis", "microscope", "التكبير"], "reponse": "Au ×4 on voit toute la racine et on repère le méristème ; la mise au point directe au ×40 risque d'écraser la lame avec l'objectif et on ne sait pas où l'on est.", "reponse_dit": "ب l'objectif fois quatre كنشوفو la racine كاملة و كنلقاو le méristème. ايلا بدينا ب fois quarante، l'objectif يقدر يهرس la lame.", "actions": [{"type": "etape", "k": "Objectif ×4"}, {"type": "objet", "nom": "micro"}]}, {"q": "Comment distinguer l'anaphase de la télophase ?", "mots": ["anaphase", "télophase", "différence", "confusion", "phase", "الفرق"], "reponse": "Anaphase : deux lots de chromosomes en V qui migrent vers les pôles, sans enveloppe nucléaire. Télophase : deux noyaux qui se reforment aux pôles et une cloison entre les deux cellules filles.", "reponse_dit": "ف l'anaphase، جوج lots ديال les chromosomes كيمشيو ل les pôles. ف la télophase، جوج noyaux كيرجعو يتكونو و كتبان cloison بيناتهم.", "actions": [{"type": "etape", "k": "Comptage"}]}, {"q": "Comment calculer l'indice mitotique et la durée d'une phase ?", "mots": ["indice mitotique", "calcul", "durée", "pourcentage", "IM", "نحسبو", "كيفاش"], "reponse": "IM = (P + M + A + T) / N × 100. Durée d'une phase = (effectif de la phase / N) × durée du cycle (20 h ici).", "reponse_dit": "l'indice mitotique égale P plus M plus A plus T، على N، fois cent. la durée ديال phase égale l'effectif ديالها على N، fois la durée du cycle.", "actions": [{"type": "etape", "k": "Bilan"}]}]};</script>
+<script>window.__VOIX = {"manip": "svt-mitose", "page": "svt-mitose.html", "voix": "Bodi", "langue": "ma", "phrases": [{"id": "svt-mitose_00y", "etape": 0, "k": "", "texte": "مرحبا، اليوم غادي نشوفو la mitose ف l'extrémité ديال les racines ديال البصلة، و نتعرفو على les phases ديالها.", "sens": "Bonjour, aujourd'hui on observe la mitose dans l'extrémité des racines d'oignon et on reconnaît ses phases.", "mp3": "audio/svt-mitose/svt-mitose_00y.mp3"}, {"id": "svt-mitose_01", "etape": 1, "k": "Racines et fixation", "texte": "كنهزو البصلة، و ب les ciseaux كنقطعو l'extrémité de trois racines، environ un centimètre، و كيطيحو ف le fixateur.", "sens": "On soulève l'oignon et on coupe l'extrémité de trois racines, environ 1 cm ; elles tombent dans le fixateur.", "mp3": "audio/svt-mitose/svt-mitose_01.mp3"}, {"id": "svt-mitose_02", "etape": 1, "k": "Racines et fixation", "texte": "les racines كيبقاو ف le fixateur pendant dix minutes، و الوقت مسرع. le fixateur كيوقف les cellules ف la phase ديالهم.", "sens": "Les racines restent 10 min dans le fixateur (temps accéléré) ; il fige les cellules dans leur phase.", "mp3": "audio/svt-mitose/svt-mitose_02.mp3"}, {"id": "svt-mitose_03a", "etape": 2, "k": "Hydrolyse", "texte": "la pince كتحط les racines ف le tube ديال H C l à une mole par litre، ف le bain-marie à soixante degrés.", "sens": "La pince met les racines dans le tube d'HCl à 1 mol/L, au bain-marie à 60 °C.", "mp3": "audio/svt-mitose/svt-mitose_03a.mp3"}, {"id": "svt-mitose_03b", "etape": 2, "k": "Hydrolyse", "texte": "كيبقاو تما pendant six minutes، و l'hydrolyse كتفرق les cellules على بعضياتهم.", "sens": "Elles y restent 6 min ; l'hydrolyse sépare les cellules les unes des autres.", "mp3": "audio/svt-mitose/svt-mitose_03b.mp3"}, {"id": "svt-mitose_04", "etape": 3, "k": "Coloration", "texte": "دابا les racines كيدوزو ل l'orcéine acétique pendant dix minutes، و l'extrémité ديالهم كتولي حمرة بنفسجية.", "sens": "Les racines passent 10 min dans l'orcéine acétique ; leur extrémité devient rouge violacé.", "mp3": "audio/svt-mitose/svt-mitose_04.mp3"}, {"id": "svt-mitose_05y", "etape": 4, "k": "Préparation", "texte": "كنحطو l'extrémité ديال la racine ف goutte d'orcéine فوق la lame، و من فوقها la lamelle.", "sens": "On place l'extrémité de racine dans une goutte d'orcéine sur la lame, puis la lamelle par-dessus.", "mp3": "audio/svt-mitose/svt-mitose_05y.mp3"}, {"id": "svt-mitose_08", "etape": 4, "k": "Préparation", "texte": "ب la gomme ديال le crayon، كنضربو بشوية على la lamelle بلا ما نزلقوها، و les cellules كيتفرشو ف une seule couche.", "sens": "Avec la gomme du crayon, on tapote la lamelle sans la faire glisser ; les cellules s'étalent en une seule couche.", "mp3": "audio/svt-mitose/svt-mitose_08.mp3"}, {"id": "svt-mitose_09", "etape": 5, "k": "Faible grossissement", "texte": "كنحطو la lame على la platine تحت les valets، و كنشعلو la lampe ديال le microscope.", "sens": "On place la lame sur la platine sous les valets et on allume la lampe du microscope.", "mp3": "audio/svt-mitose/svt-mitose_09.mp3"}, {"id": "svt-mitose_10y", "etape": 5, "k": "Faible grossissement", "texte": "l'objectif fois quatre و l'oculaire fois dix، G égale quarante. كنشوفو la racine كاملة، و كنجيبو le méristème ل الوسط، مور la coiffe.", "sens": "Objectif ×4 et oculaire ×10, G = 40. On voit toute la racine et on amène le méristème au centre, derrière la coiffe.", "mp3": "audio/svt-mitose/svt-mitose_10y.mp3"}, {"id": "svt-mitose_12a", "etape": 6, "k": "Fort grossissement", "texte": "fort grossissement، l'objectif fois quarante و l'oculaire fois dix، G égale quarante fois dix، égale quatre cents. و غير la vis micrométrique.", "sens": "Avec l'objectif ×40, G = 40 × 10 = ×400, et seulement la vis micrométrique.", "mp3": "audio/svt-mitose/svt-mitose_12a.mp3"}, {"id": "svt-mitose_12y", "etape": 6, "k": "Fort grossissement", "texte": "دابا كيبانو les chromosomes مزيان ف كل cellule.", "sens": "Maintenant les chromosomes se voient bien dans chaque cellule.", "mp3": "audio/svt-mitose/svt-mitose_12y.mp3"}, {"id": "svt-mitose_13a", "etape": 7, "k": "Phases", "texte": "كنصنفو كل cellule كتقسم ف le cadre: prophase، métaphase، anaphase ولا télophase. الباقي ف l'interphase.", "sens": "On classe chaque cellule en division du cadre : prophase, métaphase, anaphase ou télophase ; les autres sont en interphase.", "mp3": "audio/svt-mitose/svt-mitose_13a.mp3"}, {"id": "svt-mitose_13y", "etape": 7, "k": "Phases", "texte": "ف la métaphase، les chromosomes مصففين على la plaque équatoriale. ف l'anaphase، les chromatides كيتفرقو و كيمشيو ل les pôles.", "sens": "En métaphase, les chromosomes sont alignés sur la plaque équatoriale. En anaphase, les chromatides se séparent et migrent vers les pôles.", "mp3": "audio/svt-mitose/svt-mitose_13y.mp3"}, {"id": "svt-mitose_14y", "etape": 8, "k": "Bilan", "texte": "ف la prophase و la métaphase، كل chromosome فيه deux chromatides. ف l'anaphase و la télophase، فيه une seule chromatide.", "sens": "En prophase et en métaphase, chaque chromosome a deux chromatides ; en anaphase et en télophase, une seule chromatide.", "mp3": "audio/svt-mitose/svt-mitose_14y.mp3"}, {"id": "svt-mitose_14z", "etape": 8, "k": "Bilan", "texte": "la mitose كتعطي deux cellules filles، فيهم نفس le nombre ديال les chromosomes اللي ف la cellule mère.", "sens": "La mitose donne deux cellules filles qui ont le même nombre de chromosomes que la cellule mère.", "mp3": "audio/svt-mitose/svt-mitose_14z.mp3"}, {"id": "svt-mitose_presentation", "role": "presentation", "texte": "مرحبا! ف هاد la manip، غادي نوجدو l'extrémité ديال les racines ديال البصلة، و نشوفو la mitose ف le microscope. غادي نتعرفو على les phases، و نشوفو واش le chromosome فيه une ou deux chromatides. تقدر تشوف la démonstration، ولا تجرب بيدك.", "sens": "On prépare l'extrémité de racines d'oignon (fixation, hydrolyse, coloration, écrasement) pour reconnaître au microscope les phases de la mitose et dire si les chromosomes ont une ou deux chromatides.", "mp3": "audio/svt-mitose/svt-mitose_presentation.mp3"}, {"id": "svt-mitose_principe", "role": "principe", "texte": "ف l'extrémité ديال les racines ديال البصلة، le méristème فيه cellules كيتقسمو ب la mitose. من بعد la fixation، l'hydrolyse و la coloration، كنشوفو les chromosomes ف le microscope، و كنتعرفو على كل phase من الشكل ديال les chromosomes.", "sens": "Dans le méristème de l'extrémité des racines d'oignon, des cellules se divisent par mitose. Après fixation, hydrolyse (HCl à 60 °C) et coloration à l'orcéine acétique, l'extrémité écrasée entre lame et lamelle montre les chromosomes au microscope (×400). On reconnaît chaque phase à l'aspect de ses chromosomes.", "mp3": "audio/svt-mitose/svt-mitose_principe.mp3"}, {"id": "svt-mitose_utilite", "role": "utilite", "texte": "هاد la manip كتورينا la mitose ف tissu كيكبر: كنتعرفو على les quatre phases، و كنفهمو بلي كتعطي deux cellules filles بحال la cellule mère.", "sens": "Voir la mitose en vrai dans un tissu qui grandit : reconnaître ses quatre phases et comprendre qu'elle donne deux cellules filles identiques à la cellule mère.", "mp3": "audio/svt-mitose/svt-mitose_utilite.mp3"}, {"id": "svt-mitose_essentiel", "role": "essentiel", "texte": "la mitose كتشاف ف le méristème. ف la prophase و la métaphase، le chromosome فيه deux chromatides، و ف la métaphase كيتصففو على la plaque équatoriale. ف l'anaphase، les chromatides كيتفرقو، و كل chromosome كيبقى فيه une seule chromatide. ف الأخير، deux cellules filles فيهم نفس le nombre ديال les chromosomes.", "sens": "La mitose s'observe dans le méristème, juste derrière la coiffe : faible grossissement pour le trouver, puis ×400 (objectif ×40, oculaire ×10). Prophase : les chromosomes, à deux chromatides, se condensent. Métaphase : chromosomes à deux chromatides alignés sur la plaque équatoriale. Anaphase : les chromatides sœurs se séparent et migrent vers les pôles : chromosomes à une chromatide. Télophase : deux noyaux se reforment, une nouvelle paroi sépare deux cellules filles. La mitose conserve le nombre de chromosomes : cellule mère 2n = 16, deux cellules filles 2n = 16.", "mp3": "audio/svt-mitose/svt-mitose_essentiel.mp3"}, {"id": "svt-mitose_q1e", "role": "eval_enonce", "q": 0, "texte": "cellule فيها les chromosomes مزيرين بزاف، و مصففين ف الوسط ديال la cellule. شمن phase هادي?", "sens": "Une cellule montre des chromosomes très condensés, alignés au milieu de la cellule. Quelle phase ?", "mp3": "audio/svt-mitose/svt-mitose_q1e.mp3"}, {"id": "svt-mitose_q1x", "role": "eval_explication", "q": 0, "texte": "هادي la métaphase: les chromosomes، ب deux chromatides، مصففين على la plaque équatoriale.", "sens": "En métaphase, les chromosomes, à deux chromatides, sont alignés sur la plaque équatoriale.", "mp3": "audio/svt-mitose/svt-mitose_q1x.mp3"}, {"id": "svt-mitose_q2e", "role": "eval_enonce", "q": 1, "texte": "ف la métaphase، شحال من chromatide كاينة ف كل chromosome?", "sens": "Combien de chromatides a chaque chromosome en métaphase ?", "mp3": "audio/svt-mitose/svt-mitose_q2e.mp3"}, {"id": "svt-mitose_q2x", "role": "eval_explication", "q": 1, "texte": "l'ADN كيتضاعف ف l'interphase، إذن ف la métaphase كل chromosome فيه deux chromatides. كيتفرقو غير ف l'anaphase.", "sens": "L'ADN est dupliqué pendant l'interphase : en prophase et en métaphase, chaque chromosome a deux chromatides ; elles se séparent en anaphase.", "mp3": "audio/svt-mitose/svt-mitose_q2x.mp3"}, {"id": "svt-mitose_q3e", "role": "eval_enonce", "q": 2, "texte": "cellule فيها deux lots ديال les chromosomes كيتباعدو نحو les pôles، و les noyaux باقي ما تكونوش. شمن phase هادي?", "sens": "Une cellule montre deux lots de chromosomes en V qui s'éloignent vers les pôles, sans noyau reformé. Quelle phase ?", "mp3": "audio/svt-mitose/svt-mitose_q3e.mp3"}, {"id": "svt-mitose_q3x", "role": "eval_explication", "q": 2, "texte": "هادي l'anaphase: les chromatides كيتفرقو و كيمشيو ل les pôles. ف la télophase، les noyaux كيرجعو يتكونو.", "sens": "En anaphase, les chromatides sœurs se séparent et migrent vers les pôles ; en télophase, les noyaux fils se reforment et une cloison apparaît.", "mp3": "audio/svt-mitose/svt-mitose_q3x.mp3"}, {"id": "svt-mitose_q4e", "role": "eval_enonce", "q": 3, "texte": "ف le fort grossissement، l'objectif fois quarante و l'oculaire fois dix. شحال هو le grossissement?", "sens": "Au fort grossissement, objectif ×40 et oculaire ×10. Quel est le grossissement ?", "mp3": "audio/svt-mitose/svt-mitose_q4e.mp3"}, {"id": "svt-mitose_q4x", "role": "eval_explication", "q": 3, "texte": "G égale quarante fois dix، يعني fois quatre cents.", "sens": "G = G(objectif) × G(oculaire) = 40 × 10 = ×400.", "mp3": "audio/svt-mitose/svt-mitose_q4x.mp3"}, {"id": "svt-mitose_q5e", "role": "eval_enonce", "q": 4, "texte": "cellule ديال البصلة، deux n égale seize، كتقسم ب la mitose. شنو كتعطي?", "sens": "Une cellule d'oignon (2n = 16) se divise par mitose. Elle donne…", "mp3": "audio/svt-mitose/svt-mitose_q5e.mp3"}, {"id": "svt-mitose_q5x", "role": "eval_explication", "q": 4, "texte": "la mitose كتحافظ على le nombre ديال les chromosomes: deux cellules filles، كل وحدة فيها seize chromosomes، بحال la cellule mère.", "sens": "La mitose conserve le nombre de chromosomes : les deux cellules filles ont 2n = 16 chromosomes, comme la cellule mère.", "mp3": "audio/svt-mitose/svt-mitose_q5x.mp3"}, {"id": "fin", "role": "fin", "texte": "صافي، سالات l'expérience. دابا يلا نشوفو واش فهمتي مزيان، جاوب على هاد les questions.", "sens": "L'expérience est finie. Voyons si tu as bien compris : réponds à ces questions.", "mp3": "audio/_commun/fin.mp3"}, {"id": "essai", "role": "essai", "texte": "ماشي هادي. فكر مزيان، باقي عندك محاولة أخرى.", "sens": "Pas tout à fait. Réfléchis encore, tu as un deuxième essai.", "mp3": "audio/_commun/essai.mp3"}, {"id": "bilan_bon", "role": "bilan_bon", "texte": "برافو عليك، فهمتي l'expérience مزيان.", "sens": "Bravo, tu as bien compris l'expérience.", "mp3": "audio/_commun/bilan_bon.mp3"}, {"id": "bilan_moyen", "role": "bilan_moyen", "texte": "مزيان، قربتي. عاود شوف l'essentiel باش تثبت.", "sens": "C'est presque ça : revois ce qu'il faut retenir.", "mp3": "audio/_commun/bilan_moyen.mp3"}, {"id": "bilan_faible", "role": "bilan_faible", "texte": "ماشي مشكل. يلا نعاودو la démonstration مع بعض، ومن بعد جرب مرة أخرى.", "sens": "Pas de souci : refaisons la démonstration ensemble, puis réessaie.", "mp3": "audio/_commun/bilan_faible.mp3"}]}; window.__FICHE = {"manip": "svt-mitose", "titre": "Observation de la mitose", "niveau": "2ᵉ Bac PC BIOF", "chapitre": "Notion de l'information génétique", "presentation": "On prépare l'extrémité de racines d'oignon (fixation, hydrolyse, coloration, écrasement) pour reconnaître au microscope les phases de la mitose et dire si les chromosomes ont une ou deux chromatides.", "presentation_dit": "مرحبا! ف هاد la manip، غادي نوجدو l'extrémité ديال les racines ديال البصلة، و نشوفو la mitose ف le microscope. غادي نتعرفو على les phases، و نشوفو واش le chromosome فيه une ou deux chromatides. تقدر تشوف la démonstration، ولا تجرب بيدك.", "principe": "Dans le méristème de l'extrémité des racines d'oignon, des cellules se divisent par mitose. Après fixation, hydrolyse (HCl à 60 °C) et coloration à l'orcéine acétique, l'extrémité écrasée entre lame et lamelle montre les chromosomes au microscope (×400). On reconnaît chaque phase à l'aspect de ses chromosomes.", "principe_dit": "ف l'extrémité ديال les racines ديال البصلة، le méristème فيه cellules كيتقسمو ب la mitose. من بعد la fixation، l'hydrolyse و la coloration، كنشوفو les chromosomes ف le microscope، و كنتعرفو على كل phase من الشكل ديال les chromosomes.", "competences": [{"id": "C4", "texte": "Reconnaître, décrire et schématiser les phases de la mitose (prophase, métaphase, anaphase, télophase) sur une préparation microscopique."}, {"id": "C2", "texte": "Distinguer chromatine, chromosome et chromatide : chromosome à une ou deux chromatides selon la phase."}], "utilite": "Voir la mitose en vrai dans un tissu qui grandit : reconnaître ses quatre phases et comprendre qu'elle donne deux cellules filles identiques à la cellule mère.", "utilite_dit": "هاد la manip كتورينا la mitose ف tissu كيكبر: كنتعرفو على les quatre phases، و كنفهمو بلي كتعطي deux cellules filles بحال la cellule mère.", "essentiel": ["La mitose s'observe dans le méristème, juste derrière la coiffe : faible grossissement pour le trouver, puis ×400 (objectif ×40, oculaire ×10).", "Prophase : les chromosomes, à deux chromatides, se condensent.", "Métaphase : chromosomes à deux chromatides alignés sur la plaque équatoriale.", "Anaphase : les chromatides sœurs se séparent et migrent vers les pôles : chromosomes à une chromatide.", "Télophase : deux noyaux se reforment, une nouvelle paroi sépare deux cellules filles.", "La mitose conserve le nombre de chromosomes : cellule mère 2n = 16, deux cellules filles 2n = 16."], "essentiel_dit": "la mitose كتشاف ف le méristème. ف la prophase و la métaphase، le chromosome فيه deux chromatides، و ف la métaphase كيتصففو على la plaque équatoriale. ف l'anaphase، les chromatides كيتفرقو، و كل chromosome كيبقى فيه une seule chromatide. ف الأخير، deux cellules filles فيهم نفس le nombre ديال les chromosomes.", "evaluation": [{"q": "Une cellule montre des chromosomes très condensés, alignés au milieu de la cellule. Quelle phase ?", "choix": ["Prophase", "Métaphase", "Télophase"], "bonne": 1, "explication": "En métaphase, les chromosomes, à deux chromatides, sont alignés sur la plaque équatoriale.", "enonce_dit": "cellule فيها les chromosomes مزيرين بزاف، و مصففين ف الوسط ديال la cellule. شمن phase هادي?", "explication_dit": "هادي la métaphase: les chromosomes، ب deux chromatides، مصففين على la plaque équatoriale."}, {"q": "Combien de chromatides a chaque chromosome en métaphase ?", "choix": ["Une", "Deux", "Quatre"], "bonne": 1, "explication": "L'ADN est dupliqué pendant l'interphase : en prophase et en métaphase, chaque chromosome a deux chromatides ; elles se séparent en anaphase.", "enonce_dit": "ف la métaphase، شحال من chromatide كاينة ف كل chromosome?", "explication_dit": "l'ADN كيتضاعف ف l'interphase، إذن ف la métaphase كل chromosome فيه deux chromatides. كيتفرقو غير ف l'anaphase."}, {"q": "Une cellule montre deux lots de chromosomes en V qui s'éloignent vers les pôles, sans noyau reformé. Quelle phase ?", "choix": ["Métaphase", "Télophase", "Anaphase"], "bonne": 2, "explication": "En anaphase, les chromatides sœurs se séparent et migrent vers les pôles ; en télophase, les noyaux fils se reforment et une cloison apparaît.", "enonce_dit": "cellule فيها deux lots ديال les chromosomes كيتباعدو نحو les pôles، و les noyaux باقي ما تكونوش. شمن phase هادي?", "explication_dit": "هادي l'anaphase: les chromatides كيتفرقو و كيمشيو ل les pôles. ف la télophase، les noyaux كيرجعو يتكونو."}, {"q": "Au fort grossissement, objectif ×40 et oculaire ×10. Quel est le grossissement ?", "choix": ["×50", "×400", "×4 000"], "bonne": 1, "explication": "G = G(objectif) × G(oculaire) = 40 × 10 = ×400.", "enonce_dit": "ف le fort grossissement، l'objectif fois quarante و l'oculaire fois dix. شحال هو le grossissement?", "explication_dit": "G égale quarante fois dix، يعني fois quatre cents."}, {"q": "Une cellule d'oignon (2n = 16) se divise par mitose. Elle donne…", "choix": ["deux cellules filles à 2n = 16 chromosomes", "deux cellules filles à n = 8 chromosomes", "quatre cellules filles à n = 8 chromosomes"], "bonne": 0, "explication": "La mitose conserve le nombre de chromosomes : les deux cellules filles ont 2n = 16 chromosomes, comme la cellule mère.", "enonce_dit": "cellule ديال البصلة، deux n égale seize، كتقسم ب la mitose. شنو كتعطي?", "explication_dit": "la mitose كتحافظ على le nombre ديال les chromosomes: deux cellules filles، كل وحدة فيها seize chromosomes، بحال la cellule mère."}], "faq": [{"q": "Pourquoi couper seulement l'extrémité des racines ?", "mots": ["extrémité", "couper", "bout", "racine", "méristème", "علاش", "نقطعو", "الراس", "racines"], "reponse": "La racine grandit par son bout : le méristème, où les cellules se divisent, est à 1–2 mm de l'extrémité. Plus haut, les cellules s'allongent sans se diviser.", "reponse_dit": "la racine كتكبر من الراس ديالها. le méristème، فين كيتقسمو les cellules، كاين قريب من l'extrémité. الفوق، les cellules كيطوالو بلا ما يتقسمو.", "actions": [{"type": "etape", "k": "Racines et fixation"}, {"type": "objet", "nom": "oignon"}]}, {"q": "Que se passe-t-il si on oublie l'hydrolyse ?", "mots": ["hydrolyse", "HCl", "acide", "amas", "bain-marie", "نسينا", "ماديرناش"], "reponse": "Les cellules restent collées : à l'écrasement, on obtient des amas épais où l'on ne distingue pas les chromosomes.", "reponse_dit": "بلا l'hydrolyse، les cellules كيبقاو لاصقين. ملي كنضربو على la lamelle، كيبقاو amas و ما كنشوفوش les chromosomes.", "actions": [{"type": "etape", "k": "Hydrolyse"}, {"type": "objet", "nom": "bain"}]}, {"q": "À quoi sert l'orcéine acétique ?", "mots": ["orcéine", "colorant", "coloration", "couleur", "لون", "كنلونو"], "reponse": "Elle colore la chromatine et les chromosomes en rouge violacé. Une coloration trop courte donne des noyaux pâles et des phases difficiles à reconnaître.", "reponse_dit": "l'orcéine acétique كتلون la chromatine و les chromosomes ب الحمر البنفسجي. يلا كانت la coloration قصيرة، les noyaux كيبانو باهتين.", "actions": [{"type": "etape", "k": "Coloration"}, {"type": "objet", "nom": "orc"}]}, {"q": "Comment écraser sans abîmer la préparation ?", "mots": ["écraser", "écrasement", "lamelle", "gomme", "crayon", "نضربو", "كنزيرو"], "reponse": "On tapote la lamelle avec la gomme du crayon, sans la faire glisser. Trop fort, les cellules éclatent ; pas assez, elles restent superposées.", "reponse_dit": "كنضربو بشوية على la lamelle ب la gomme ديال le crayon، بلا ما نزلقوها. يلا ضربنا بزاف، les cellules كيتفرقعو.", "actions": [{"type": "etape", "k": "Préparation"}, {"type": "objet", "nom": "crayon"}]}, {"q": "Pourquoi commencer au faible grossissement ?", "mots": ["grossissement", "objectif", "fois quarante", "mise au point", "vis", "microscope", "التكبير"], "reponse": "Au ×4 on voit toute la racine et on repère le méristème ; la mise au point directe au ×40 risque d'écraser la lame avec l'objectif et on ne sait pas où l'on est.", "reponse_dit": "ب l'objectif fois quatre كنشوفو la racine كاملة، و كنلقاو le méristème. يلا بدينا ب l'objectif fois quarante، يقدر يهرس la lame.", "actions": [{"type": "etape", "k": "Faible grossissement"}, {"type": "objet", "nom": "micro"}]}, {"q": "Comment distinguer l'anaphase de la télophase ?", "mots": ["anaphase", "télophase", "différence", "confusion", "phase", "الفرق"], "reponse": "Anaphase : deux lots de chromosomes en V qui migrent vers les pôles, sans enveloppe nucléaire. Télophase : deux noyaux qui se reforment aux pôles et une cloison entre les deux cellules filles.", "reponse_dit": "ف l'anaphase، deux lots ديال les chromosomes كيمشيو ل les pôles. ف la télophase، deux noyaux كيرجعو يتكونو، و كتبان la cloison بيناتهم.", "actions": [{"type": "etape", "k": "Phases"}]}, {"q": "Combien de chromatides a un chromosome ?", "mots": ["chromatide", "chromatides", "chromosome", "une", "deux", "شحال"], "reponse": "Deux chromatides en prophase et en métaphase ; une seule en anaphase et en télophase, après la séparation des chromatides sœurs.", "reponse_dit": "deux chromatides ف la prophase و la métaphase. ف l'anaphase و la télophase، une seule chromatide، حيت les chromatides تفرقو.", "actions": [{"type": "etape", "k": "Bilan"}]}]};</script>
 <script>
 /* ============================================================ voix « Bodi » et tuteur 3D de la démonstration (déc. 2026)
    Ajouté à chaque manip qui a une démonstration par scripts/publier_labo.py (avec le fichier labo-2bac/voix/<manip>.json
@@ -1652,11 +1644,16 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
 (function () {
   "use strict";
   const DATA = window.__VOIX || { phrases: [] };
-  const PH = (DATA.phrases || []).filter((p) => p && p.texte);
+  const TOUTES = (DATA.phrases || []).filter((p) => p && p.texte);
+  /* phrases à rôle (11/12/2026) : présentation à l'ouverture, fiche (principe, utilité, essentiel), évaluation (énoncé,
+     explication de la question n), phrases communes (voix/_commun.json : essai, fin, bilan) ; les autres sont la démo */
+  const PH = TOUTES.filter((p) => !p.role);
+  const role = (r, q) => TOUTES.find((p) => p.role === r && (q == null || p.q === q)) || null;
+  const absolu = (mp3) => { try { return mp3 ? new URL(mp3, location.href).href : undefined; } catch (e) { return undefined; } };
   const lab = () => window.__lab || {};
   const st = () => lab().ST || {};
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let queue = [], playing = null, runner = null, gen = 0;
+  let queue = [], playing = null, runner = null, gen = 0, etapeCourante = null;
 
   /* ---------------------------------------------------------------- le professeur à droite de l'écran, libre (comme dans le cours)
      Une colonne à droite : la bulle (ce qu'il dit, ses réponses, la fiche, l'évaluation), les commandes, puis le professeur en
@@ -1755,6 +1752,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       else Prof.bulle(box.classList.contains("replie")); };
     av.addEventListener("pointerup", lache); av.addEventListener("pointercancel", lache);
     Prof.boutons();
+    { const nx = document.getElementById("dNext"); if (nx && !document.getElementById("dPrev")) {   // panneau de la démo : ⏮ à côté de ⏭
+      const pv = document.createElement("button"); pv.className = "sb"; pv.type = "button"; pv.id = "dPrev"; pv.textContent = "⏮ Étape précédente"; pv.title = "Revenir à l'étape précédente";
+      pv.onclick = () => Prof.etapePrecedente(); nx.before(pv); } }
     Tuteur.init(av);
     return true;
   }
@@ -1779,7 +1779,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       audio.addEventListener("error", () => { failed = true; }, { once: true });
       snd.textContent = "voix Bodi";
     } else snd.textContent = "sous-titre (audio à venir)";
-    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) };
+    playing = { p, audio, t: 0, dur: dureeSousTitre(p.texte) }; p._dit = performance.now();
     let started = false, last = performance.now();
     while (g === gen) {
       const s = st(), now = performance.now(), dt = (now - last) / 1000; last = now;
@@ -1814,11 +1814,12 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     phrases: PH,
     /* appelé au début de l'étape i (avant l'affichage de son texte) */
     async avant(i, k) {
-      mount(); placer();
+      mount(); placer(); Prof.taireVoix();
       const S0 = st();
       if (Prof.depuis != null) {                                  // « montre-moi l'étape k » : les étapes d'avant passent en accéléré, sans voix
         if (i < Prof.depuis) { if (S0.demoSpeed !== 12) { Prof.vitesse = S0.demoSpeed || 1; S0.demoSpeed = 12; } if (bul) bul.textContent = "Je prépare la paillasse jusqu'à l'étape « " + (Prof.kDepuis || i + 1) + " »…"; return; }
         if (i === Prof.depuis && Prof.vitesse) { S0.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+        if (i >= Prof.depuis && Prof.jusqua == null) Prof.depuis = null;   // « étape précédente » : la démo reprend normalement d'ici
       }
       if (Prof.jusqua != null && i > Prof.jusqua) {             // l'étape demandée est montrée : la démo s'arrête, la paillasse reste là
         { const g = gen; while (g === gen && (queue.length || playing) && st().demo) await sleep(80); }
@@ -1830,13 +1831,27 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        const intro = PH.filter((p) => p.etape === 0);
+        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
+        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
       }
       Tuteur.hoche();
-      startQueue(phrasesOf(i, k));
+      const l = phrasesOf(i, k); l.forEach((p) => { p._dit = 0; });
+      etapeCourante = { i, l, g: gen };
+      startQueue(l);
+    },
+    /* synchronisation parole / geste (11/12/2026) : appelé juste avant le geste de l'étape i (s.run) ; le geste attend
+       le début de la phrase qui le décrit (`geste: true`, sinon la 1ʳᵉ de l'étape) et ~0,3 s de plus, pour que ce qui est
+       dit se voie au même instant. Sans voix (phrase absente, étape passée en accéléré, démo arrêtée) : tout de suite. */
+    async geste(i) {
+      const e = etapeCourante; if (!e || e.i !== i || !e.l.length || Prof.depuis != null && i < Prof.depuis) return;
+      const cible = e.l.find((p) => p.geste) || e.l[0];
+      while (st().demo && !st().demoFF && e.g === gen && !cible._dit && (queue.length || playing)) await sleep(60);
+      if (!cible._dit || e.g !== gen) return;
+      while (st().demo && !st().demoFF && st().demoPaused) await sleep(80);
+      const reste = 300 - (performance.now() - cible._dit); if (reste > 0 && st().demo && !st().demoFF) await sleep(reste);
     },
     stop: stopAll,
   };
@@ -1986,7 +2001,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const sansHtml = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const Prof = window.LabProf = {
-    depuis: null, jusqua: null, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
+    depuis: null, jusqua: null, saut: false, kDepuis: "", vitesse: null, audio: null, hist: [], occupe: false,
     ctl(nom, ...a) { const c = window.__labCtl; try { return c && c[nom] ? c[nom](...a) : undefined; } catch (e) { console.warn("tuteur :", nom, e && e.message); } },
     etapes() { const d = this.ctl("DEMO"); return Array.isArray(d) ? d.map((x) => x.k) : []; },
     noms() { return this.ctl("NAMES") || {}; },
@@ -2057,7 +2072,8 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       const clic = (id) => { const b = document.getElementById(id); if (b) b.click(); };
       if (demo) {
         B(st().demoPaused ? "▶" : "⏸", "", () => { clic("dPause"); this.cleCtl = ""; }, st().demoPaused ? "Reprendre la démonstration" : "Pause");
-        B("⏭", "", () => clic("dNext"), "Étape suivante (terminée en accéléré)");
+        B("⏮", "Précédente", () => this.etapePrecedente(), "Revenir à l'étape précédente");
+        B("⏭", "Suivante", () => clic("dNext"), "Passer à l'étape suivante");
         B("✋", "", () => clic("dQuit"), "Arrêter la démo et continuer moi-même");
         B("📋", this.demoPanel ? "Masquer le détail" : "Détail", () => { this.demoPanel = !this.demoPanel; const d = document.getElementById("demo"); if (d) d.hidden = !this.demoPanel; mine = null; this.majCtl(); }, "Afficher le panneau de la démonstration (étape, explication, vitesse)");
         return;
@@ -2069,8 +2085,18 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         B("💡", "Principe", () => this.fiche("principe"));
         B("🎯", "Compétence", () => this.fiche("competences"));
         B("📌", "À retenir", () => this.fiche("essentiel"));
-        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.quiz());
+        if (FICHE.evaluation && FICHE.evaluation.length) B("📝", "Évaluation", () => this.evaluer());
       }
+    },
+    /* ⏮ revenir d'une étape (demande de l'enseignant, déc. 2026) : la paillasse est remise à zéro, les étapes d'avant
+       repassent en accéléré et sans voix, puis la démo reprend à l'étape voulue, avec sa voix, et va jusqu'au bout. */
+    async etapePrecedente() {
+      const ks = this.etapes(); if (!ks.length) return;
+      const ici = etapeCourante && st().demo ? etapeCourante.i : 0, n = Math.max(0, ici - 1);
+      this.saut = true; this.taireVoix(); stopAll();
+      const S = st(); if (S.demo) { S.demo = false; S.demoPaused = false; S.demoFF = false; await sleep(450); }
+      this.depuis = n; this.jusqua = null; this.kDepuis = ks[n]; this.saut = false;
+      this.ctl("runDemo");
     },
     boutons(bascule) { if (bascule) { this.chips = !this.chips; } this.cleCtl = ""; this.majCtl(); },
     zone(html) { const z = box.querySelector(".zone"); z.innerHTML = html || ""; return z; },
@@ -2081,9 +2107,10 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     fiche(quoi) {
       if (!FICHE) return;
-      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>");
-      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>"); }
-      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>");
+      const mp3 = (r) => { const p = role(r); return p && p.mp3 && p.texte === (FICHE[r + "_dit"] || "").trim() ? p.mp3 : null; };
+      if (quoi === "principe") this.dire(FICHE.principe_dit || FICHE.principe, FICHE.principe, '<div class="fiche"><h4>Principe</h4><p>' + esc(FICHE.principe) + "</p>" + (FICHE.utilite ? "<h4>À quoi ça sert</h4><p>" + esc(FICHE.utilite) + "</p>" : "") + "</div>", mp3("principe"));
+      if (quoi === "competences") { const l = (FICHE.competences || []).map((c) => "<li>" + (c.id ? "<b>" + esc(c.id) + "</b> " : "") + esc(c.texte) + "</li>").join(""); this.dire(FICHE.utilite_dit || "", (FICHE.competences || []).map((c) => c.texte).join(" "), '<div class="fiche"><h4>Compétence visée</h4><ul>' + l + "</ul>" + (FICHE.chapitre ? "<p><small>" + esc(FICHE.niveau || "") + " · " + esc(FICHE.chapitre) + "</small></p>" : "") + "</div>", mp3("utilite")); }
+      if (quoi === "essentiel") this.dire(FICHE.essentiel_dit || "", (FICHE.essentiel || []).join(" "), '<div class="fiche"><h4>L\'essentiel à retenir</h4><ul>' + (FICHE.essentiel || []).map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul></div>", mp3("essentiel"));
     },
     /* ---- évaluation finale : QCM de la fiche, une question à la fois, explication après chaque réponse */
     quiz() {
@@ -2117,12 +2144,22 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
     },
     /* ---- affichage et voix d'une réponse */
     ecrire(dit, fr, html) { mount(); bul.innerHTML = esc(dit || fr) + (fr && dit && fr !== dit ? '<span class="fr">' + esc(fr) + "</span>" : ""); if (html != null) this.zone(html); },
-    async dire(dit, fr, html) {
+    /* arrête la voix du professeur hors démo (présentation, fiche, réponse) */
+    taireVoix() { this.tour++; if (this.audio) try { this.audio.pause(); } catch (e) {} this.audio = null; Tuteur.parle(false); },
+    async dire(dit, fr, html, mp3) {
       this.ecrire(dit, fr, html); const texte = (dit || "").trim(); if (!texte || st().demo) return;
       const g = ++this.tour; if (this.audio) try { this.audio.pause(); } catch (e) {}
       Tuteur.parle(true); Tuteur.niveau = 1; snd.textContent = "";
       let fini = false;
-      if (jeton() && !LabVoix.muet) {
+      if (mp3 && !LabVoix.muet) {                                    // piste préparée (voix Bodi) : sans serveur
+        const a = this.audio = new Audio(mp3); snd.textContent = "voix Bodi";
+        fini = await new Promise((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.play().catch(() => {
+          /* lecture refusée avant le premier geste : elle part au premier clic */
+          const go = () => { removeEventListener("pointerdown", go, true); if (g === this.tour) a.play().catch(() => res(false)); else res(false); };
+          addEventListener("pointerdown", go, true); }); });
+        if (g !== this.tour) return;
+      }
+      if (!fini && jeton() && !LabVoix.muet) {
         try {
           const r = await fetch("/api/v1/tts/speak", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton() }, body: JSON.stringify({ text: texte.slice(0, 1900), language: "mixed" }) });
           if (r.ok && g === this.tour) {
@@ -2173,7 +2210,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       try {
         if (st().demo && !st().demoPaused) { st().demoPaused = true; const b = document.getElementById("dPause"); if (b) b.textContent = "▶ Lecture"; }
         const L = q ? this.local(q) : null;
-        if (L && L.quiz) { this.quiz(); return; }
+        if (L && L.quiz) { this.evaluer(); return; }
         if (L && L.fiche) { this.fiche(L.fiche); return; }
         if (L && !L.faible) { await this.repondre(L.dit, L.fr, L.actions, q, L.html); return; }
         if (jeton()) {
@@ -2202,7 +2239,7 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
         if (a.type === "demo") { this.depuis = this.jusqua = null; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.ctl("runDemo"); return; }
         if (a.type === "etape") { const ks = this.etapes(), n = (a.n | 0) - 1; if (n < 0 || n >= ks.length) continue; if (st().demo) { this.ctl("stopDemo"); await sleep(400); } this.depuis = n; this.jusqua = n; this.kDepuis = ks[n]; this.ctl("runDemo"); return; }
         if (a.type === "reset") { if (st().demo) this.ctl("stopDemo"); this.ctl("reset"); continue; }
-        if (a.type === "evaluation") { this.quiz(); continue; }
+        if (a.type === "evaluation") { this.evaluer(); continue; }
         if (a.type === "vue" && a.cle && lab().look) { try { lab().look(a.cle); } catch (e) {} continue; }
         if (a.type === "objet" && a.nom) await this.objet(a.nom, a.action);
       }
@@ -2244,22 +2281,72 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       this.ecrire("", "Le micro n'est pas disponible sur ce navigateur : écris ta question.");
     },
   };
-  /* le professeur suit la démo : panneau, fin de démo, proposition d'évaluation */
-  let etaitDemo = false, premier = true;
+  /* ---------------------------------------------------------------- ouverture, fin et évaluation (11/12/2026, demandes de
+     l'utilisateur) : à l'ouverture le professeur PRÉSENTE la manip à voix haute (rôle « presentation » : ce qu'on fait, ce
+     qu'on mesure, démonstration ou essai), au lieu de rester muet. Quand la manip est finie (fin de la démonstration avec
+     son bilan, ou bilan atteint par l'élève), il le dit (rôle commun « fin ») puis pose l'évaluation : dans une page du
+     site (cours, partie Labo), c'est la page qui la pose avec le composant des questions du cours (message
+     `{ labo: "evaluation" }`) ; seule, la page la pose dans la bulle du professeur. Rien ne ferme la manip. */
+  const Pres = { dite: 0 };
+  function presenter() {
+    if (!FICHE || !FICHE.presentation_dit || st().demo) return;
+    const p = role("presentation"), ok = p && p.mp3 && p.texte === FICHE.presentation_dit.trim();
+    mount(); Prof.bulle(true);
+    const fin = Prof.dire(FICHE.presentation_dit, FICHE.presentation || "", "", ok ? p.mp3 : null);
+    if (ok && Prof.audio) Prof.audio.addEventListener("playing", () => { Pres.dite = performance.now(); }, { once: true });   // entendue (lecture parfois refusée avant le 1er clic)
+    else Pres.dite = performance.now();
+    fin.then(() => Prof.boutons());
+  }
+  const dansLeSite = window.parent !== window;
+  function evaluationPourLaPage() {
+    const Q = (FICHE && FICHE.evaluation) || [];
+    const piste = (r, q, texte) => { const p = role(r, q); return p && p.mp3 && (!texte || p.texte === texte.trim()) ? absolu(p.mp3) : undefined; };
+    const com = (r, ecrit) => { const p = role(r); return p ? { parole: p.texte, ecrit: ecrit || p.sens || "", audio: absolu(p.mp3) } : undefined; };
+    return { labo: "evaluation", manip: FICHE.manip || location.pathname.split("/").pop().replace(".html", ""), titre: FICHE.titre || document.title,
+      questions: Q.map((x, i) => ({ q: x.q, choix: x.choix, bonne: x.bonne, explication: x.explication || "", enonce_dit: x.enonce_dit || "", explication_dit: x.explication_dit || "",
+        enonce_audio: piste("eval_enonce", i, x.enonce_dit), explication_audio: piste("eval_explication", i, x.explication_dit) })),
+      essai: com("essai", "Pas tout à fait. Réfléchis encore, tu as un deuxième essai."),
+      bilan: { bon: com("bilan_bon"), moyen: com("bilan_moyen"), faible: com("bilan_faible") } };
+  }
+  Prof.evaluer = () => {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.taireVoix(); LabVoix.stop();
+    if (dansLeSite) { try { window.parent.postMessage(evaluationPourLaPage(), location.origin); return; } catch (e) { /* page d'un autre site : la bulle */ } }
+    Prof.quiz();
+  };
+  let finDejaDite = false;
+  function finDeLaManip() {
+    if (!FICHE || !FICHE.evaluation || !FICHE.evaluation.length) return;
+    Prof.ouvrir(true); Prof.bulle(true);
+    const f = role("fin"), auto = !finDejaDite; finDejaDite = true;
+    Prof.dire(f ? f.texte : "سالات l'expérience. يلا نشوفو واش فهمتي.", "L'expérience est finie. Voyons si tu as compris : petite évaluation.", '<div class="qz"><div class="ch"></div></div>', f && f.mp3)
+      .then(() => { if (auto && !st().demo && st().fini !== false) setTimeout(() => { if (!st().demo) Prof.evaluer(); }, 1200); });
+    const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.evaluer()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); });
+  }
+  /* la page qui a ouvert la manip lui parle (après l'évaluation : refaire la démonstration) */
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.labo !== "parent") return;
+    if (e.data.faire === "demo") Prof.faire([{ type: "demo" }], "دابا غادي نعاودو l'expérience من اللول.", "Je refais toute l'expérience, étape par étape.");
+    if (e.data.faire === "essentiel") Prof.fiche("essentiel");
+    if (e.data.faire === "silence") { Prof.taireVoix(); LabVoix.stop(); }
+  });
+  /* le professeur suit la démo : panneau, présentation, fin de la manip */
+  let etaitDemo = false, etaitFini = false, premier = true;
   setInterval(() => {
     if (!box) return; const s = st(); placer();
-    const ov = document.getElementById("overlay");
-    if (premier && (!ov || ov.hidden)) { premier = false; if (!bul.textContent) Prof.accueil(); }
+    if (premier && window.__lab) { premier = false; if (!bul.textContent) Prof.accueil(); presenter(); }
     const ins = document.getElementById("instr"), dm = document.getElementById("demo");
     if (!Prof.guideOn && ins && !ins.hidden) ins.hidden = true;                           // étapes du guide masquées par défaut
     if (s.demo && !Prof.demoPanel && dm && !dm.hidden) dm.hidden = true;                  // panneau de la démo masqué par défaut
     if (s.demo) { const k = dm && dm.querySelector(".k"), n = dm && dm.querySelector(".n"); kk.textContent = (n ? n.textContent : "") + (k && k.textContent ? " · " + k.textContent : ""); } else if (kk.textContent) kk.textContent = "";
     box.querySelector(".bw").classList.toggle("on", !!(playing || Tuteur.talking));
+    const partiel = Prof.jusqua != null;
     if (etaitDemo && !s.demo) {
-      Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
-      if (s.fini && FICHE && FICHE.evaluation && FICHE.evaluation.length) { Prof.ouvrir(true); Prof.ecrire("سالات l'expérience. واش فهمتي ؟ دوز l'évaluation باش نتأكدو.", "L'expérience est finie. Tu as compris ? Fais la petite évaluation pour vérifier.", '<div class="qz"><div class="ch"></div></div>'); const ch = box.querySelector(".zone .ch"); [["📝 Faire l'évaluation", () => Prof.quiz()], ["📌 L'essentiel", () => Prof.fiche("essentiel")]].forEach(([t, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = f; ch.append(b); }); }
-    }
-    etaitDemo = !!s.demo;
+      const montree = Prof.depuis != null;                                                // « montre-moi l'étape k » : pas une fin de manip
+      if (!Prof.saut) Prof.depuis = Prof.jusqua = null; if (Prof.vitesse) { s.demoSpeed = Prof.vitesse; Prof.vitesse = null; }
+      if (s.fini && !montree && !Prof.saut) finDeLaManip();
+    } else if (!s.demo && !etaitDemo && s.fini && !etaitFini && !partiel) finDeLaManip();   // bilan atteint par l'élève lui-même
+    etaitDemo = !!s.demo; etaitFini = !!s.fini;
   }, 300);
 
   /* ---------------------------------------------------------------- résultat : masquer / afficher (demande de l'enseignant, déc. 2026)

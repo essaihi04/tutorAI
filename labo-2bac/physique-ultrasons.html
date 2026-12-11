@@ -565,7 +565,7 @@ function placeR() { X.R1.position.x = RX0 + ST.x1; X.R2.position.x = RX0 + ST.x2
 /* ------------------------------------------------------------ explications */
 const WHY = {
   gen: `<p>Le <b>générateur</b> fait vibrer l'émetteur E à sa fréquence propre N ≈ 40 kHz : au-delà de 20 kHz, ce sont des <b>ultrasons</b>, onde mécanique longitudinale qui se propage dans l'air. La fréquence N s'affiche sur le générateur ; elle sert dans v = λ · N.</p><p class="eq">N = 1 / T</p>`,
-  sens: `<p>La <b>sensibilité horizontale</b> S_H (base de temps) fixe la durée d'une division. La période vaut T = 1 / N ≈ 25 µs : avec 10 µs/div on voit environ 4 périodes sur 10 divisions. Avec 1 ms/div, 400 périodes s'entassent sur l'écran : les sinusoïdes deviennent une bande illisible.</p><p class="eq">T = nombre de divisions × S_H</p>`,
+  sens: `<p>La <b>sensibilité horizontale</b> fixe la durée d'une division. La période vaut T = 1 / N ≈ 25 µs : avec 10 µs/div on voit quelques périodes de chaque sinusoïde.</p><p class="eq">T = nombre de divisions × S_H</p>`,
   sensBad: `<p>Sensibilité trop grande (≥ 100 µs/div) : les sinusoïdes sont trop serrées, on ne voit pas quand les deux courbes sont en phase. Les coïncidences comptées ainsi sont au hasard.</p>`,
   align: `<p>Le faisceau d'ultrasons est <b>étroit</b> : un récepteur tourné de quelques dizaines de degrés reçoit très peu. On oriente R₂ <b>face à l'émetteur</b>, sur le même axe que R₁ : la courbe 2 devient assez grande pour comparer les deux signaux.</p>`,
   misal: `<p>R₂ n'était pas orienté face à l'émetteur : la courbe 2 était très faible, la comparaison des phases peu sûre.</p>`,
@@ -574,18 +574,18 @@ const WHY = {
   count: `<p>On éloigne <b>R₂ seul</b>, lentement. La voie 2 glisse par rapport à la voie 1 ; chaque fois que les deux courbes reviennent <b>en phase</b>, R₂ s'est éloigné d'une longueur d'onde de plus (deux points distants de k·λ vibrent en phase). On compte ces coïncidences.</p><p class="eq">d = k · λ</p>`,
   countOff: `<p>Coïncidence comptée alors que les courbes n'étaient pas en phase (crêtes décalées) : le compte ou la distance relevée ne correspondent plus à un nombre entier de longueurs d'onde.</p>`,
   skip: `<p>Coïncidences mal comptées (une oubliée ou une comptée deux fois) : la distance d ne couvre pas k longueurs d'onde, λ = d / k est faux d'environ λ / k par erreur.</p>`,
-  readD: `<p>On lit la position de R₂ (index rouge) sur la règle quand les courbes sont en phase pour la k-ième fois ; d = position finale − position de départ. Une erreur de lecture de 1 mm pèse 1 / d : sur 10 λ ≈ 86 mm, c'est environ 1 %.</p>`,
-  oneLambda: `<p>Mesurer d pour une seule longueur d'onde (≈ 8,6 mm) : 1 mm d'erreur de lecture donne plus de 10 % d'erreur sur λ. On mesure la distance de <b>5 ou 10 coïncidences</b> et on divise par k.</p>`,
+  readD: `<p>On lit la position de R₂ (index rouge) sur la règle quand les courbes sont en phase pour la k-ième fois ; d = position finale − position de départ.</p>`,
+  oneLambda: `<p>Une seule longueur d'onde (≈ 8,6 mm) se lit mal sur la règle : on mesure la distance de <b>5 ou 10 coïncidences</b> et on divise par k.</p>`,
   moveR1: `<p>R₁ est la <b>référence</b> : il reste fixe. Déplacer R₁ change la phase de la voie 1 ; les coïncidences comptées ensuite ne correspondent plus au déplacement de R₂ seul.</p>`,
-  lambda: `<p>La <b>longueur d'onde</b> λ est la distance parcourue par l'onde pendant une période (périodicité spatiale). Sur d, R₂ a reculé de k longueurs d'onde :</p><p class="eq">λ = d / k</p><p>λ en mm, 2 chiffres après la virgule.</p>`,
-  celerite: `<p>La <b>célérité</b> v se déduit de la longueur d'onde et de la fréquence. Avec λ en mm et N en kHz : mm × kHz = 10⁻³ m × 10³ Hz = m/s.</p><p class="eq">v = λ · N</p>`,
+  lambda: `<p>La <b>longueur d'onde</b> λ est la distance parcourue par l'onde pendant une période T. Sur d, R₂ a reculé de k longueurs d'onde :</p><p class="eq">λ = d / k</p>`,
+  celerite: `<p>λ = v · T et T = 1 / N, donc la <b>célérité</b> vaut v = λ · N. Avec λ en mm et N en kHz : mm × kHz = m/s.</p><p class="eq">λ = v · T ; v = λ · N</p>`,
   units: `<p><b>Unités</b> : 1 kHz = 10³ Hz, 1 mm = 10⁻³ m, 1 µs = 10⁻⁶ s. λ (mm) × N (kHz) donne directement des m/s ; d (mm) ÷ τ (µs) donne des mm/µs, c'est-à-dire 10³ m/s.</p>`,
-  temp: `<p>La célérité du son dans l'air dépend du milieu, pas de la source : elle augmente avec la température (≈ 331 m/s à 0 °C, ≈ 343 m/s à 20 °C). On relève θ pour comparer à la valeur attendue.</p><p class="eq">v ≈ 331,3 + 0,606 · θ (m/s, θ en °C)</p>`,
+  temp: `<p>La célérité du son dans l'air dépend du milieu (et de sa température), pas de la source : environ 340 m/s dans l'air du labo.</p>`,
   burst: `<p>En mode <b>salves</b>, l'émetteur envoie de courts trains d'ultrasons. Le début (front) de la salve arrive d'abord en R₁, puis en R₂ avec un <b>retard</b> τ : l'onde a parcouru d = R₁R₂ en plus.</p><p class="eq">τ = d / v</p>`,
-  tauSens: `<p>Pour mesurer τ, les fronts des <b>deux</b> salves doivent être sur l'écran : 10 divisions × S_H doivent dépasser le retard (≈ 250 µs pour 9 cm). Avec 1 ms/div on les voit, mais une division vaut 1 000 µs : la lecture est très imprécise.</p>`,
+  tauSens: `<p>Pour mesurer τ, le début des <b>deux</b> salves doit être sur l'écran (retard ≈ 250 µs pour 9 cm → 50 µs/div).</p>`,
   tau: `<p>Les curseurs se placent sur le début de chaque salve ; l'oscilloscope affiche leur écart Δt = τ. On en déduit la célérité :</p><p class="eq">v = d / τ</p><p>d en mm et τ en µs donnent des mm/µs = 10³ m/s.</p>`,
   confT: `<p>La <b>période</b> T (≈ 25 µs, durée d'une oscillation) n'est pas le <b>retard</b> τ (temps mis par l'onde pour aller de R₁ à R₂). v = d / τ, pas d / T.</p>`,
-  bilan: `<p>Deux méthodes, même dispositif : v = λ · N (coïncidences) et v = d / τ (salves). Les deux valeurs sont proches de la célérité du son dans l'air (≈ 340 m/s), qui dépend du milieu et de sa température, pas de la fréquence de la source.</p>`,
+  bilan: `<p>Deux méthodes, même dispositif : v = λ · N (coïncidences, λ = v · T) et v = d / τ (retard). Les deux valeurs sont proches de la célérité du son dans l'air (≈ 340 m/s), qui dépend du milieu, pas de la fréquence de la source.</p>`,
 };
 const TOOL_HELP = [
   ["Générateur ultrasons", "Alimente l'émetteur E : mode continu (sinusoïde) ou salves ; affiche la fréquence N en kHz."],
@@ -718,10 +718,9 @@ const isBusy = () => ST.busy || ST.q.length > 0 || !!(ST.mv && ST.mv.on) || Math
 const busyToast = () => { toast("Attends la fin du geste."); return true; };
 function suggestAll() {
   const A = !ST.dRead;
-  if (!ST.thRead) __step({ on: "thermo", k: "Température", t: "Relève la température de l'air du labo : la célérité du son en dépend.", why: "temp", cam: "thermo" });
   if (!ST.gen) __step({ on: "gen", k: "Générateur", t: "Allume le générateur en mode continu : l'émetteur E émet des ultrasons. Note la fréquence N affichée.", why: "gen", cam: "gen" });
   if (A && ST.mode !== "cont") __step({ on: "gen", k: "Mode continu", t: "Pour la méthode des coïncidences, repasse le générateur en mode continu (sinusoïde).", why: "gen", cam: "gen" });
-  if (A && !ST.sensTried.size) __step({ on: "osc", k: "Sensibilité", t: "Règle la sensibilité horizontale de l'oscilloscope pour voir quelques périodes de chaque sinusoïde (T ≈ 25 µs).", why: "sens", cam: "scr", v: sensTxt(ST.sens) });
+  if (A && !ST.sensTried.size) __step({ on: "osc", k: "Sensibilité", t: "Règle la sensibilité horizontale pour voir quelques périodes de chaque sinusoïde (T ≈ 25 µs).", why: "sens", cam: "scr", v: sensTxt(ST.sens) });
   if (A && Math.abs(ST.al) > 0.05) __step({ on: "r2", k: "Orientation", t: "La courbe de la voie 2 est faible : oriente R₂ face à l'émetteur, sur le même axe que R₁.", why: "align", cam: "bench" });
   if (A && ST.x0 == null) __step({ on: "r2", k: "Départ", t: "Déplace R₂ par petits pas (± 0,5 mm) jusqu'à ce que les deux courbes soient en phase, puis mets le compteur à zéro.", why: "phase0", cam: "scr" });
   if (A && ST.x0 != null) {
@@ -729,13 +728,13 @@ function suggestAll() {
     __step({ on: "ruler", k: "Distance d", t: "Courbes en phase pour la dernière fois comptée : relève la position de R₂ sur la règle (d = position − départ).", why: "readD", cam: "rail", v: "k = " + ST.cnt });
   }
   if (ST.dRead && ST.ansL == null) __step({ on: "ruler", k: "Longueur d'onde", t: "Dans le tableau (A), calcule λ = d / k en mm (2 chiffres après la virgule, puis Entrée).", why: "lambda", cam: "bench" });
-  if (ST.ansL != null && ST.ansV == null) __step({ on: "gen", k: "Célérité (A)", t: "Dans le tableau (A), calcule v = λ · N en m/s (λ en mm et N en kHz donnent des m/s).", why: "celerite", cam: "bench" });
+  if (ST.ansL != null && ST.ansV == null) __step({ on: "gen", k: "Célérité (A)", t: "Dans le tableau (A), calcule v = λ · N en m/s (λ = v · T ; λ en mm et N en kHz donnent des m/s).", why: "celerite", cam: "bench" });
   if (!ST.tau) {
     if (ST.mode !== "burst") __step({ on: "gen", k: "Salves", t: "Méthode B : passe le générateur en mode salves.", why: "burst", cam: "gen" });
     __step({ on: "osc", k: "Retard τ", t: "Choisis une sensibilité où l'on voit le début des deux salves, puis mesure le retard τ avec les curseurs.", why: "tauSens", cam: "scr", v: sensTxt(ST.sens) });
   }
   if (ST.tau && ST.ansB == null) __step({ on: "osc", k: "Célérité (B)", t: "Dans le tableau (B), calcule v = d / τ en m/s (attention : mm/µs = 10³ m/s).", why: "tau", cam: "bench" });
-  { __step({ on: "osc", k: "Bilan", t: "Clique sur Évaluer : compare les deux valeurs de v à la célérité attendue à la température du labo.", why: "bilan", cam: "wide" }); }
+  { __step({ on: "osc", k: "Bilan", t: "Clique sur Évaluer : compare les deux valeurs de v à la célérité du son dans l'air (≈ 340 m/s).", why: "bilan", cam: "wide" }); }
 }
 let lastKey = "";
 function updGuide() {
@@ -1059,11 +1058,10 @@ function renderTable() {
   const D = ST.dRead, B = ST.tau;
   box.innerHTML = `<table class="mt st"><tr><th colspan="2">A. Coïncidences · R₁ fixe, R₂ s'éloigne</th></tr>
   <tr><td>Fréquence N (générateur)</td>${ST.gen ? au(fmt(ST.N, 1) + " kHz") : na}</tr>
-  <tr><td>Température θ de l'air</td>${ST.thRead ? au(fmt(ST.th, 1) + " °C") : na}</tr>
   <tr><td>Coïncidences comptées k</td>${D ? au(String(D.k)) : na}</tr>
   <tr><td>Distance d (règle)</td>${D ? au(D.d + " mm", D.x0s || "départ " + (D.x - D.d) + " → " + D.x + " mm") : na}</tr>
   <tr><td class="c">λ = d / k</td>${cell("L", ST.ansL, "en mm", "mm")}</tr>
-  <tr><td class="c">v = λ · N</td>${cell("V", ST.ansV, "en m/s", "m/s")}</tr></table>
+  <tr><td class="c">v = λ · N<small>λ = v · T, T = 1 / N</small></td>${cell("V", ST.ansV, "en m/s", "m/s")}</tr></table>
   <table class="mt st"><tr><th colspan="2">B. Salves · retard τ entre R₁ et R₂</th></tr>
   <tr><td>Distance d = R₁R₂ (règle)</td>${B ? au(B.d + " mm") : na}</tr>
   <tr><td>Retard τ (curseurs)</td>${B ? au(B.tau + " µs", sensTxt(B.S)) : na}</tr>
@@ -1086,11 +1084,11 @@ function evaluate() {
     if (D.off) pts.push(D.off + " coïncidence(s) comptée(s) alors que les courbes n'étaient pas en phase.");
     if (D.kTrue !== D.k) pts.push("Tu as compté k = " + D.k + " coïncidences, mais R₂ s'est éloigné de " + D.kTrue + " longueur(s) d'onde (d = " + D.d + " mm) : λ = d / k = " + fmt(D.d / D.k, 2) + " mm au lieu d'environ " + fmt(lt, 2) + " mm.");
     if (Math.abs(D.pe) > PH_OK) pts.push("La distance d a été relevée alors que les courbes n'étaient pas en phase (décalage de " + fmt(Math.abs(D.pe), 2) + " λ).");
-    if (D.k < 5) pts.push("d mesuré pour " + D.k + " longueur(s) d'onde seulement : 1 mm d'erreur de lecture donne " + fmt(100 / Math.max(1, D.d), 0) + " % d'erreur sur λ. On mesure 5 ou 10 λ.");
+    if (D.k < 5) pts.push("d mesuré pour " + D.k + " longueur(s) d'onde seulement : la lecture est peu précise. On mesure 5 ou 10 λ.");
     if (D.sensBad) pts.push("Coïncidences repérées avec une sensibilité horizontale de 100 µs/div ou plus : les sinusoïdes étaient trop serrées pour juger la phase.");
     if (D.mis) pts.push("R₂ n'était pas orienté face à l'émetteur pendant le comptage : courbe de la voie 2 très faible, phase difficile à juger.");
     if (D.r1) pts.push("R₁ a été déplacé pendant le comptage : la référence (voie 1) a changé, les coïncidences ne mesurent plus le seul déplacement de R₂.");
-    const vA = ST.ansV != null ? ST.ansV : (D.d / D.k) * ST.N; if (Math.abs(vA / vr - 1) > 0.03) pts.push("Méthode A : v = " + fmt(vA, 0) + " m/s, loin de la célérité attendue à " + fmt(ST.th, 1) + " °C (≈ " + fmt(vr, 0) + " m/s).");
+    const vA = ST.ansV != null ? ST.ansV : (D.d / D.k) * ST.N; if (Math.abs(vA / vr - 1) > 0.03) pts.push("Méthode A : v = " + fmt(vA, 0) + " m/s, loin de la célérité du son dans l'air (≈ " + fmt(vr, 0) + " m/s).");
   } else calc.push("Méthode A (coïncidences) non faite.");
   if (ST.r1Ever && !(D && D.r1)) pts.push("R₁ a été déplacé (" + ST.r1Ever + " fois) : il doit rester fixe, c'est la référence.");
   if (ST.tauFail) pts.push(ST.tauFail + " essai(s) de mesure du retard avec une sensibilité qui ne montrait pas le début de la salve de R₂.");
@@ -1099,7 +1097,6 @@ function evaluate() {
     if (B.al < 0.6) pts.push("Retard mesuré avec R₂ mal orienté : signal faible.");
     const vB = B.tau > 0 ? (B.d / B.tau) * 1000 : 0; if (Math.abs(vB / vr - 1) > 0.04) pts.push("Méthode B : v = " + fmt(vB, 0) + " m/s, loin de la célérité attendue (≈ " + fmt(vr, 0) + " m/s).");
   } else calc.push("Méthode B (salves, retard τ) non faite.");
-  if (!ST.thRead) calc.push("Température de l'air non relevée.");
   if (D && ST.ansL == null) calc.push("λ = d / k à calculer."); if (D && ST.ansV == null) calc.push("v = λ · N à calculer."); if (B && ST.ansB == null) calc.push("v = d / τ à calculer.");
   if (ST.missL + ST.missV + ST.missB) calc.push(ST.missL + ST.missV + ST.missB + " calcul(s) refusé(s) avant le bon.");
   if (ST.unitErr) pts.push(ST.unitErr + " résultat(s) refusé(s) pour des unités non converties (kHz, mm, µs).");
@@ -1107,7 +1104,7 @@ function evaluate() {
   const ok = !pts.length, o = $("#overlay"); o.hidden = false;
   const row = (a, b) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`;
   o.innerHTML = `<div class="card" style="max-width:860px"><p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Bilan · célérité des ultrasons dans l'air</p><h1>${ok ? "Manipulations correctes : célérité mesurée" : "Manipulations à revoir"}</h1>
-  <table class="mt"><tr><th>Grandeur</th><th>Ta mesure</th></tr>${row("Fréquence N · température θ", fmt(ST.N, 1) + " kHz · " + fmt(ST.th, 1) + " °C")}${D ? row("A. k coïncidences sur d", D.k + " sur " + D.d + " mm") + row("A. λ = d / k", ST.ansL != null ? fmt(ST.ansL, 2) + " mm" : "à calculer") + row("A. v = λ · N", ST.ansV != null ? fmt(ST.ansV, 2) + " m/s" : "à calculer") : ""}${B ? row("B. d = R₁R₂ · τ", B.d + " mm · " + B.tau + " µs") + row("B. v = d / τ", ST.ansB != null ? fmt(ST.ansB, 2) + " m/s" : "à calculer") : ""}${row("Célérité attendue à " + fmt(ST.th, 1) + " °C", "≈ " + fmt(vr, 0) + " m/s (λ ≈ " + fmt(lt, 2) + " mm)")}</table>
+  <table class="mt"><tr><th>Grandeur</th><th>Ta mesure</th></tr>${row("Fréquence N", fmt(ST.N, 1) + " kHz")}${D ? row("A. k coïncidences sur d", D.k + " sur " + D.d + " mm") + row("A. λ = d / k", ST.ansL != null ? fmt(ST.ansL, 2) + " mm" : "à calculer") + row("A. v = λ · N", ST.ansV != null ? fmt(ST.ansV, 2) + " m/s" : "à calculer") : ""}${B ? row("B. d = R₁R₂ · τ", B.d + " mm · " + B.tau + " µs") + row("B. v = d / τ", ST.ansB != null ? fmt(ST.ansB, 2) + " m/s" : "à calculer") : ""}${row("Célérité du son dans l'air", "≈ " + fmt(vr, 0) + " m/s (λ ≈ " + fmt(lt, 2) + " mm)")}</table>
   ${calc.length ? "<p><b>Tableau :</b></p><ul>" + calc.map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p><b>Tableau :</b> toutes les valeurs calculées sont justes. Bravo !</p>"}
   ${WHY.bilan}
   ${pts.length ? "<p><b>Ce qui a influencé les résultats :</b></p><ul>" + [...new Set(pts)].map((p) => "<li>" + p + "</li>").join("") + "</ul>" : "<p>Aucune erreur de manipulation relevée : départ en phase, R₂ face à l'émetteur, sinusoïdes lisibles, R₁ immobile, coïncidences bien comptées sur plusieurs longueurs d'onde, fronts des deux salves sur l'écran, unités converties.</p>"}
@@ -1127,20 +1124,15 @@ async function demoStart() { const n = Math.round(((ST.x2 - ST.x1) * 1000) / lam
 async function demoCount(K = 10) { const n0 = Math.round(((ST.x0t - ST.x1) * 1000) / lam()); for (let k = ST.cnt + 1; k <= K && ST.demo; k++) { await demoGoto(phaseX(n0 + k)); await demoWait(0.3); doCount(); await demoWait(0.3); } }
 async function demoType(k, val) { $("#exao").hidden = false; ST.tblShown = true; renderTable(); const q = () => $(`#tbl input[data-k="${k}"]`); if (!q()) return; q().focus(); for (const ch of fmt(val, 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.1); } await demoWait(0.4); if (q()) submit(q()); }
 const DEMO = [
-  { k: "Température", t: "On relève la température de l'air du labo : la célérité du son en dépend.", why: "temp", cam: "thermo", run: doThermo, wait: 1 },
-  { k: "Générateur", t: "On allume le générateur en mode continu : l'émetteur E vibre à N ≈ 40 kHz (ultrasons). On note N.", why: "gen", cam: "gen", run: () => doGen("cont"), wait: 1.2 },
-  { k: "Sensibilité", t: "On règle la sensibilité horizontale sur 10 µs/div : quatre périodes de chaque sinusoïde sur l'écran.", why: "sens", cam: "scr", run: () => setSens(10), wait: 1.2 },
-  { k: "Orientation", t: "La voie 2 est faible : on oriente R₂ face à l'émetteur, sur le même axe que R₁. Sa courbe grandit.", why: "align", cam: "bench", run: doAlign, wait: 1 },
-  { k: "Départ", t: "On déplace R₂ par petits pas jusqu'à ce que les deux courbes soient en phase, puis on met le compteur à zéro.", why: "phase0", cam: "count", run: demoStart, wait: 1 },
-  { k: "Coïncidences", t: "On éloigne R₂ lentement (R₁ reste fixe) : chaque retour en phase des deux courbes compte pour une longueur d'onde. On va jusqu'à 10.", why: "count", cam: "count", run: () => demoCount(10), wait: 1 },
-  { k: "Distance d", t: "Dixième coïncidence : on lit la position de R₂ sur la règle ; d = position finale − position de départ.", why: "readD", cam: "rail", run: doRead, wait: 1.5 },
-  { k: "λ = d / k", t: "Dans le tableau, on calcule la longueur d'onde λ = d / k, en mm.", why: "lambda", cam: "bench", run: () => demoType("L", want("L")[0]), wait: 1 },
-  { k: "v = λ · N", t: "On calcule la célérité v = λ · N : mm × kHz donne directement des m/s.", why: "celerite", cam: "bench", run: () => demoType("V", want("V")[0]), wait: 1 },
-  { k: "Salves", t: "Méthode B, même dispositif : le générateur passe en mode salves, de courts trains d'ultrasons.", why: "burst", cam: "gen", run: () => doGen("burst"), wait: 1 },
-  { k: "Sensibilité salves", t: "On passe à 50 µs/div : le début des deux salves tient sur l'écran, la salve de R₂ arrive plus tard.", why: "tauSens", cam: "scr", run: () => setSens(50), wait: 1.2 },
-  { k: "Retard τ", t: "Les curseurs se placent au début de chaque salve : l'écart Δt est le retard τ entre R₁ et R₂.", why: "tau", cam: "scr", run: doTau, wait: 1.5 },
-  { k: "v = d / τ", t: "On calcule v = d / τ avec d = R₁R₂ : mm ÷ µs = 10³ m/s. Les deux méthodes donnent environ 340 m/s.", why: "units", cam: "bench", run: () => demoType("B", want("B")[0]), wait: 1 },
-  { k: "Bilan", t: "Bilan : la célérité des ultrasons dans l'air est celle du son ; elle dépend du milieu et de sa température.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
+  { k: "Générateur", t: "Le générateur fait vibrer l'émetteur E à N ≈ 40 kHz : ce sont des ultrasons. On note N.", why: "gen", cam: "gen", run: async () => { doGen("cont"); await settle(); await demoWait(0.8); setSens(10); }, wait: 1.2 },
+  { k: "Départ", t: "R₂ face à l'émetteur, on le place pour que les deux courbes soient en phase, puis compteur à zéro.", why: "phase0", cam: "count", run: async () => { if (Math.abs(ST.al) >= 0.02) { doAlign(); await demoWait(1); } await demoStart(); }, wait: 1 },
+  { k: "Coïncidences", t: "On éloigne R₂ (R₁ fixe) : chaque retour en phase correspond à une longueur d'onde de plus. On va jusqu'à 10.", why: "count", cam: "count", run: () => demoCount(10), wait: 1 },
+  { k: "Distance d", t: "On lit la position de R₂ sur la règle : d = 10 λ.", why: "readD", cam: "rail", run: doRead, wait: 1.5 },
+  { k: "λ et v", t: "λ = d / k, puis λ = v · T donne v = λ · N.", why: "celerite", cam: "bench", run: async () => { await demoType("L", want("L")[0]); await demoWait(0.4); await demoType("V", want("V")[0]); }, wait: 1 },
+  { k: "Salves", t: "Méthode B : le générateur émet des salves ; la salve arrive en R₂ après celle de R₁.", why: "burst", cam: "gen", run: async () => { doGen("burst"); await settle(); await demoWait(0.8); setSens(50); }, wait: 1.2 },
+  { k: "Retard τ", t: "Les curseurs au début de chaque salve donnent le retard τ entre R₁ et R₂.", why: "tau", cam: "scr", run: doTau, wait: 1.5 },
+  { k: "v = d / τ", t: "v = d / τ avec d = R₁R₂ : on retrouve environ 340 m/s.", why: "tau", cam: "bench", run: () => demoType("B", want("B")[0]), wait: 1 },
+  { k: "Bilan", t: "La célérité des ultrasons dans l'air est celle du son : elle dépend du milieu, pas de la fréquence.", why: "bilan", cam: "wide", run: evaluate, wait: 0.5 },
 ];
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || isBusy())) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }

@@ -14,7 +14,8 @@
      Cellules du méristème ≈ 30 µm, cellules de la zone d'élongation 50 à 150 µm de long.
    Temps accéléré (⏩, signalé dans WHY) : fixation conseillée 10 min (en vrai plusieurs heures), hydrolyse 6 min,
      coloration 10 min. Hydrolyse h = 1 − exp(−t / 2,5 min) à 60 °C ; coloration c = 1 − exp(−t / 4 min).
-   L'indice mitotique n'est pas une notion à réciter (cadre : « donné par le document ») : il est défini dans la page.
+   2ᵉ passe (11/12/2026, demande de l'enseignant) : plus de pourcentages, d'indice mitotique ni de durée calculée ; on reconnaît
+   les phases et on dit si chaque chromosome a une ou deux chromatides (ce que le bac demande sur ce TP).
    Microscope repris de la manip « Turgescence et plasmolyse » (objectifs ×4, ×10, ×40 parfocaux, oculaires ×10 / ×15). */
 const MIC = [0.24, 0, -0.17];
 const MAX_Z = 14500, ZF = { 4: 12000, 10: 12012, 40: 12005 }, DOF = { 4: 60, 10: 15, 40: 3 }, OBJS = [4, 10, 40];
@@ -193,7 +194,7 @@ function buildBench(g) {
   noShadow(mesh(new THREE.CylinderGeometry(0.0465, 0.044, 0.03, 40, 1, true, -1.2, 2.4), std(0xffffff, 0.6, 0, { map: canvasTex(512, 160, (x, w, h) => { x.fillStyle = "#f2b728"; x.fillRect(0, 0, w, h); x.fillStyle = "#111"; x.font = "bold 44px Arial"; x.textAlign = "center"; x.fillText("DÉCHETS", w / 2, 62); x.font = "bold 30px Arial"; x.fillText("verre, végétaux", w / 2, 108); x.fillRect(0, 140, w, 8); }) }), bin, 0, 0.06, 0));
   tool("bin", bin, [0, 0.105, 0]);
   const cah = rbox(0.17, 0.008, 0.23, 0.002, std(0x2b4f7a, 0.6), g, 0.6, 0.004, 0.1); cah.rotation.y = -0.1;
-  print(0.155, 0.215, cah, 0, 0.0045, 0, [{ t: "TP · La mitose", b: true, s: 0.05, y: 0.08 }, { t: "extrémités de racines d'oignon", s: 0.036, y: 0.16 }, { t: "1) fixer (alcool acétique)", s: 0.036, y: 0.25 }, { t: "2) HCl 1 mol/L à 60 °C", s: 0.036, y: 0.31 }, { t: "3) orcéine acétique", s: 0.036, y: 0.37 }, { t: "4) lamelle, écraser", s: 0.036, y: 0.43 }, { t: "5) ×4 : trouver le méristème", s: 0.036, y: 0.51 }, { t: "   ×40 : classer, compter", s: 0.036, y: 0.57 }, { t: "IM = cellules en mitose", b: true, s: 0.036, y: 0.67 }, { t: "÷ cellules comptées", b: true, s: 0.036, y: 0.73 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
+  print(0.155, 0.215, cah, 0, 0.0045, 0, [{ t: "TP · La mitose", b: true, s: 0.05, y: 0.08 }, { t: "extrémités de racines d'oignon", s: 0.036, y: 0.16 }, { t: "1) fixer (alcool acétique)", s: 0.036, y: 0.25 }, { t: "2) HCl 1 mol/L à 60 °C", s: 0.036, y: 0.31 }, { t: "3) orcéine acétique", s: 0.036, y: 0.37 }, { t: "4) lamelle, écraser", s: 0.036, y: 0.43 }, { t: "5) ×4 : trouver le méristème", s: 0.036, y: 0.51 }, { t: "   ×40 : nommer les phases", s: 0.036, y: 0.57 }, { t: "P, M : 2 chromatides", b: true, s: 0.036, y: 0.67 }, { t: "A, T : 1 chromatide", b: true, s: 0.036, y: 0.73 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
   glassEdges(g);
 }
 
@@ -243,15 +244,14 @@ const WHY = {
   micro: `<p>Aux grossissements plus forts, on règle la netteté avec la <b>vis micrométrique</b> seulement (objectifs parfocaux). Au ×40 on distingue les chromosomes.</p>`,
   crash: `<p>Avec l'objectif ×40, la distance entre l'objectif et la lamelle n'est que de 0,4 mm : la <b>vis macrométrique</b> fait monter la platine trop vite et l'objectif <b>écrase la lamelle</b>. Avec le ×40, uniquement la vis micrométrique.</p>`,
   wet: `<p>Sans lamelle, l'objectif ×40 plonge dans la goutte : lentille mouillée, image laiteuse.</p>`,
-  field: `<p>On compte dans le <b>méristème</b> : petites cellules à peu près carrées, à gros noyau, juste derrière la coiffe. Dans la <b>zone d'élongation</b>, les cellules sont allongées et ne se divisent plus : un comptage là donne un indice mitotique presque nul.</p>`,
+  field: `<p>On observe dans le <b>méristème</b> : petites cellules à peu près carrées, à gros noyau, juste derrière la coiffe. Dans la <b>zone d'élongation</b>, les cellules sont allongées et ne se divisent plus : aucune mitose.</p>`,
   phases: `<p><b>Interphase</b> : noyau rond coloré, nucléole, pas de chromosomes visibles. <b>Prophase</b> : chromosomes en fins filaments dans le noyau. <b>Métaphase</b> : chromosomes très condensés alignés sur la plaque équatoriale. <b>Anaphase</b> : deux lots de chromatides (en V) qui migrent vers les pôles opposés. <b>Télophase</b> : deux amas de chromosomes aux pôles qui se décondensent, nouvelle paroi au milieu (cellule végétale).</p>`,
   AT: `<p><b>Anaphase ou télophase ?</b> En anaphase, les chromatides séparées sont encore en chemin vers les pôles, en forme de V, avec un espace clair au milieu. En télophase, les deux lots sont arrivés aux pôles, serrés en deux amas qui se décondensent, et une <b>nouvelle paroi</b> se forme entre eux.</p>`,
-  count: `<p>Dans le <b>cadre de comptage</b> de l'oculaire, on classe chaque cellule en division, puis « Compter le cadre » compte les autres comme cellules en interphase. On compte plusieurs champs du méristème, au moins <b>100 cellules</b>, pour que les pourcentages aient un sens.</p>`,
-  IM: `<p>L'<b>indice mitotique</b> (défini par le document) est la proportion de cellules en mitose parmi les cellules comptées :</p><p class="eq">IM = (P + M + A + T) / N × 100</p><p>N = nombre total de cellules comptées.</p>`,
-  duree: `<p>Plus une phase dure longtemps, plus on trouve de cellules dans cette phase au moment de la fixation. D'où :</p><p class="eq">durée d'une phase = (% de cellules dans la phase)/100 × durée du cycle</p><p>Ici la durée du cycle est donnée : 20 h.</p>`,
-  pct: `<p>Pourcentage de cellules dans une phase = effectif de la phase / nombre total de cellules comptées × 100.</p>`,
+  count: `<p>Au fort grossissement, clique chaque cellule en division du cadre et nomme sa phase ; « Valider le cadre » range les autres en interphase. Cherche au moins une cellule de chaque phase (déplace la lame si une phase manque).</p>`,
+  chrom: `<p>En <b>prophase</b> et en <b>métaphase</b>, chaque chromosome a <b>deux chromatides</b> (l'ADN a été dupliqué pendant l'interphase). En <b>anaphase</b>, les chromatides sœurs se séparent : chaque chromosome n'a plus qu'<b>une chromatide</b>, jusqu'à la télophase.</p>`,
+  mitose: `<p>La mitose donne <b>deux cellules filles</b> qui ont le même nombre de chromosomes que la cellule mère (2n = 16 chez l'oignon) : l'information génétique est conservée.</p>`,
   G: `<p class="eq">G = G(objectif) × G(oculaire)</p>`,
-  bilan: `<p>Le bilan compare ce que tu as compté à ce que montrent vraiment les cellules comptées, et relève les gestes qui ont gêné l'observation.</p>`,
+  bilan: `<p>Le bilan compare les phases que tu as reconnues à celles des cellules, et relève les gestes qui ont gêné l'observation.</p>`,
 };
 const TOOL_HELP = [
   ["Oignon germé", "Ses racines poussent dans l'eau. On coupe l'extrémité de 3 racines (≈ 1 cm), qui tombent dans le fixateur."],
@@ -261,7 +261,7 @@ const TOOL_HELP = [
   ["Orcéine acétique", "Verre de montre : colore les chromosomes en rouge violacé (10 min). Flacon : une goutte sur la lame."],
   ["Pince fine", "Transporte les racines d'un bain à l'autre, puis une extrémité sur la lame."],
   ["Lame, lamelle, crayon", "Goutte d'orcéine, extrémité de racine, lamelle inclinée, puis écraser en tapotant avec la gomme du crayon."],
-  ["Microscope", "×4 et vis macrométrique pour trouver le méristème ; ×40 et vis micrométrique pour classer les cellules du cadre de comptage."],
+  ["Microscope", "×4 et vis macrométrique pour trouver le méristème ; ×40 et vis micrométrique pour reconnaître les phases dans le cadre."],
   ["Minuteur", "Temps des racines dans le fixateur, l'HCl et l'orcéine."],
   ["Bac à déchets", "Tout vider pour recommencer un essai."],
 ];
@@ -392,17 +392,17 @@ function suggestAll() {
     if (!ST.lamp) __step({ on: "micro", k: "Lampe", t: "Allume la lampe du microscope.", why: "lamp", cam: "micro" });
     if (!MV.open) __step({ on: "micro", k: "Oculaire", t: "Regarde dans l'oculaire du microscope.", why: "low", cam: "micro" });
     const sharp = focusQ() < 1.6, mer = zoneAt(MV.pan[0], MV.pan[1]) === "m";
-    if (n < 100) {
+    const kc = countsOf(), manque = ["P", "M", "A", "T"].filter((p) => !kc[p]);
+    if (manque.length) {
       if (!S.seen[4] && !S.seen[10] && !S.seen[40]) __step({ on: "micro", k: "Objectif ×4", t: MV.obj !== 4 ? "Mets l'objectif ×4 (faible grossissement) en tournant le revolver." : "Mise au point à la vis macrométrique : monte la platine jusqu'à voir la racine nette.", why: "low", cam: "micro" });
       if (!mer && MV.obj < 40) __step({ on: "micro", k: "Méristème", t: "Fais glisser l'image : amène au centre la zone de petites cellules serrées, juste derrière l'extrémité arrondie de la racine.", why: "field", cam: "micro" });
-      if (!S.seen[10] && !S.seen[40]) __step({ on: "micro", k: "Objectif ×10", t: MV.obj !== 10 ? "Passe à l'objectif ×10." : "Affine la netteté avec la vis micrométrique.", why: "micro", cam: "micro" });
-      if (MV.obj !== 40 || !sharp) __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement), oculaire ×10 : le cadre de comptage apparaît." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 ? "crash" : "micro", cam: "micro" });
-      __step({ on: "micro", k: "Comptage", t: n ? "Déplace la lame vers un autre champ du méristème et compte encore : " + n + " cellules, il en faut au moins 100." : "Clique chaque cellule en division du cadre et choisis sa phase, puis « Compter le cadre ».", why: "count", cam: "micro", v: n ? n + " cellules" : "" });
+      if (MV.obj !== 40 || !sharp) __step({ on: "micro", k: "Objectif ×40", t: MV.obj !== 40 ? "Passe à l'objectif ×40 (fort grossissement) : G = 40 × 10 = ×400." : "Avec le ×40, uniquement la vis micrométrique (ou la molette de la souris sur l'image).", why: MV.obj === 40 ? "crash" : "micro", cam: "micro" });
+      __step({ on: "micro", k: "Phases", t: n ? "Il te manque : " + manque.map((p) => PHN[p]).join(", ") + ". Déplace la lame vers un autre champ du méristème." : "Clique chaque cellule en division du cadre et choisis sa phase, puis « Valider le cadre ».", why: n ? "count" : "phases", cam: "micro" });
     }
   }
-  if (n && ["pI", "pP", "pM", "pA", "pT", "im", "dm"].some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Mesures", t: "Ouvre « Mesures » : calcule le pourcentage de chaque phase, l'indice mitotique et la durée de la mitose.", why: "IM", cam: null });
-  if (n && Object.keys(QS).some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Questions", t: "Dans « Mesures », relie la durée des phases aux effectifs.", why: "duree", cam: null });
-  __step({ on: "micro", k: "Bilan", t: "Clique sur Évaluer pour voir le bilan de ton comptage.", why: "bilan", cam: "wide" });
+  if (n && ["cP", "cM", "cA", "cT"].some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Chromatides", t: "Ouvre « Mesures » : pour chaque phase reconnue, choisis le nombre de chromatides par chromosome.", why: "chrom", cam: null });
+  if (n && Object.keys(QS).some((k) => ST.ans[k] == null)) __step({ on: "micro", k: "Questions", t: "Dans « Mesures », réponds aux deux questions.", why: "mitose", cam: null });
+  __step({ on: "micro", k: "Bilan", t: "Clique sur Évaluer pour voir le bilan de ton observation.", why: "bilan", cam: "wide" });
 }
 let lastKey = "";
 function updGuide() {
@@ -588,7 +588,7 @@ function trashSlide() {
   go(sl, [{ to: [-0.6, 0.12, -0.36], dur: 1.1, up: 0.08 }, { to: [-0.6, 0.1, -0.36], rot: [0, 0, 1.2], dur: 0.4, up: 0, at: () => {
     Object.assign(S, { drop: 0, tip: null, lam: 0, squash: 0, broken: false, wet: false, seen: {}, bubbles: [] }); ST.prep = null; ST.cls.clear();
     const u = sl.userData; lamDone(); u.drop.visible = u.tip.visible = u.sq.visible = u.lamP.visible = u.cracks.visible = false; u.tip.scale.set(1, 1, 1); u.lamP.rotation.set(0, 0, 0);
-    log("info", "Préparation jetée ; une lame propre la remplace (le comptage déjà fait est gardé).", null); } }, Object.assign(homeOf("lame"), { dur: 1.0, up: 0.06 })]);
+    log("info", "Préparation jetée ; une lame propre la remplace (les phases déjà reconnues sont gardées).", null); } }, Object.assign(homeOf("lame"), { dur: 1.0, up: 0.06 })]);
 }
 function setLamp(on) { ST.lamp = on; X.lampM.emissiveIntensity = on ? 0.9 * (0.4 + 0.6 * MV.light) : 0.02; MV.dirty = true; log("info", on ? "Lampe du microscope allumée." : "Lampe éteinte.", "lamp"); }
 

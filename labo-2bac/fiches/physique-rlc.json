@@ -1,66 +1,270 @@
 {
-  "manip": "physique-rlc", "titre": "Oscillations libres d'un circuit RLC série",
-  "niveau": "2ᵉ Bac PC BIOF",
-  "chapitre": "Oscillations libres d'un circuit RLC série",
-  "principe": "On charge un condensateur sous la tension E (K en position 1), puis on le décharge dans une bobine (L, r) en série avec un conducteur ohmique R (K en position 2). L'énergie passe du condensateur à la bobine et revient : u_C oscille en changeant de signe, avec une amplitude qui diminue (oscillations libres amorties). Pour un faible amortissement, la pseudo-période T est voisine de la période propre T₀ = 2π√(LC) ; si la résistance totale est grande, le régime est apériodique.",
-  "principe_dit": "كنشارجيو le condensateur، ومن بعد كنخليوه يتفرغ ف la bobine و la résistance. u C كتولي موجبة وسالبة، و l'amplitude كتنقص، هادي oscillations libres amorties. la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C.",
-  "competences": [
-    { "id": "RLC1", "texte": "Décrire la décharge d'un condensateur chargé dans une bobine : oscillations électriques libres (u_C change de signe, échange entre condensateur et bobine)." },
-    { "id": "RLC2", "texte": "Reconnaître sur un oscillogramme les régimes périodique, pseudo-périodique et apériodique ; savoir que l'amortissement augmente avec la résistance totale et que T est voisine de T₀ pour un faible amortissement." },
-    { "id": "RLC4", "texte": "Connaître la période propre T₀ = 2π√(LC), L en henry et C en farad." },
-    { "id": "RLC5", "texte": "Exploiter un oscillogramme : lire T sur plusieurs périodes ; prévoir l'influence de L et de C sur T₀." },
-    { "id": "RLC8", "texte": "Savoir qu'un générateur d'entretien u_G = k·i, avec k = R + r, donne des oscillations sinusoïdales de période T₀ (option)." }
-  ],
-  "utilite": "Les oscillations électriques sont à la base des horloges électroniques, des émetteurs et des récepteurs radio. Au national, lire T sur un oscillogramme puis calculer L ou C avec T₀ = 2π√(LC) tombe très souvent.",
-  "utilite_dit": "les oscillations électriques كاينين ف les horloges و la radio. وفالامتحان الوطني، بزاف ديال المرات كيطلبو تقرا T من la courbe، ومن بعد تحسب L ولا C.",
-  "essentiel": [
-    "Décharge d'un condensateur chargé dans une bobine : oscillations libres, u_C change de signe.",
-    "Régime pseudo-périodique (amplitude qui diminue) ou apériodique (pas d'oscillation) selon la résistance totale R + r.",
-    "T₀ = 2π√(LC), en seconde avec L en henry et C en farad (1 mH = 10⁻³ H ; 1 µF = 10⁻⁶ F).",
-    "Faible amortissement : T ≈ T₀ ; T augmente avec L et avec C, la tension de charge E n'a pas d'influence.",
-    "Mesurer T entre deux maximums séparés de plusieurs pseudo-périodes : T = Δt ÷ n (un maximum et le minimum suivant : T/2).",
-    "Entretien : u_G = k·i ; pour k = R + r, oscillations sinusoïdales de période T₀."
-  ],
-  "essentiel_dit": "u C كتتذبذب وكتبدل la signe. ملي la résistance كبيرة، ما كاينش oscillation، هادا le régime apériodique. T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad. وكنقيسو T على plusieurs pseudo-périodes، ماشي على وحدة.",
-  "evaluation": [
-    { "q": "Le condensateur chargé se décharge dans la bobine et une faible résistance R. La tension u_C :", "choix": ["décroît vers zéro sans changer de signe", "oscille en changeant de signe avec une amplitude qui diminue", "reste constante"], "bonne": 1, "explication": "L'énergie s'échange entre le condensateur et la bobine : u_C oscille. La résistance totale dissipe l'énergie par effet Joule : l'amplitude diminue (régime pseudo-périodique)." },
-    { "q": "L = 100 mH et C = 2,2 µF. La période propre T₀ = 2π√(LC) vaut environ :", "choix": ["93 ms", "2,95 s", "2,95 ms"], "bonne": 2, "explication": "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s. En laissant L en mH et C en µF on trouve 93, une valeur fausse." },
-    { "q": "Entre le curseur A (premier maximum) et le curseur B on compte 8 sommets (maximums et minimums). Δt = 12 ms. La pseudo-période vaut :", "choix": ["3 ms", "1,5 ms", "12 ms"], "bonne": 0, "explication": "Deux sommets successifs sont séparés de T/2 : 8 sommets = 4 pseudo-périodes, T = 12 ÷ 4 = 3 ms." },
-    { "q": "On augmente fortement R (1 kΩ). Que voit-on sur l'écran ?", "choix": ["des oscillations de période plus grande", "u_C revient vers zéro sans osciller", "des oscillations d'amplitude constante"], "bonne": 1, "explication": "La résistance totale est grande : l'énergie est dissipée avant que le condensateur se recharge en sens inverse, c'est le régime apériodique." },
-    { "q": "Pourquoi mesurer Δt sur plusieurs pseudo-périodes ?", "choix": ["pour diviser l'erreur de lecture par le nombre de périodes", "parce que la première période est fausse", "pour que l'amplitude soit constante"], "bonne": 0, "explication": "L'erreur commise en repérant un sommet arrondi est la même quel que soit Δt : sur n pseudo-périodes, elle est divisée par n sur T." }
-  ],
-  "faq": [
-    { "q": "Pourquoi faut-il charger le condensateur avant de basculer K en position 2 ?", "mots": ["charger", "charge", "position 1", "pas d'oscillation", "نشارجي", "علاش", "plat"],
-      "reponse": "Les oscillations viennent de l'énergie stockée dans le condensateur. Non chargé, il n'a rien à échanger avec la bobine : la trace reste sur la masse. K en position 1 jusqu'à u_C = E, puis K en position 2.",
-      "reponse_dit": "les oscillations كيجيو من l'énergie اللي فيها le condensateur. يلا ما شارجيتيهش، ما كاين والو، و la trace كتبقى ف la masse. K ف la position un، ومن بعد K ف la position deux.",
-      "actions": [ { "type": "etape", "k": "Charge" }, { "type": "objet", "nom": "K" } ] },
-    { "q": "Comment mesurer la pseudo-période T avec les curseurs ?", "mots": ["mesurer", "curseur", "pseudo-période", "T", "Δt", "نقيس", "كيفاش"],
-      "reponse": "Le curseur A est sur le premier maximum (t = 0). Avance le curseur B de sommet en sommet jusqu'à un maximum situé plusieurs pseudo-périodes plus loin, note Δt, compte n pseudo-périodes et calcule T = Δt ÷ n.",
-      "reponse_dit": "le curseur A فالقمة الأولى. زيد le curseur B من قمة لقمة، حتى واحد le maximum بعيد بزاف. كتب delta t، حسب n، و T égale delta t sur n.",
-      "actions": [ { "type": "etape", "k": "Curseurs" }, { "type": "objet", "nom": "scr" } ] },
-    { "q": "Combien de pseudo-périodes entre un maximum et le minimum suivant ?", "mots": ["minimum", "maximum", "demi", "T/2", "sommet", "شحال"],
-      "reponse": "Une demi-pseudo-période seulement (T/2). Une pseudo-période sépare deux maximums consécutifs ; n = nombre de sommets ÷ 2.",
-      "reponse_dit": "c'est une demi-pseudo-période، c'est-à-dire T sur deux. la pseudo-période كتكون entre deux maximums اللي تابعين بعضياتهم.",
-      "actions": [ { "type": "etape", "k": "T = Δt ÷ n" } ] },
-    { "q": "Comment calculer T₀ sans me tromper d'unité ?", "mots": ["T0", "T₀", "unité", "mH", "µF", "henry", "farad", "الوحدة", "نحسب"],
-      "reponse": "L en henry et C en farad : 100 mH = 0,1 H ; 2,2 µF = 2,2 × 10⁻⁶ F. T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms.",
-      "reponse_dit": "L ب henry، و C ب farad. cent millihenrys égale zéro virgule un henry. إذن T zéro égale deux virgule quatre-vingt-quinze millisecondes.",
-      "actions": [ { "type": "etape", "k": "T₀ = 2π√(LC)" } ] },
-    { "q": "Pourquoi il n'y a plus d'oscillation quand R est grande ?", "mots": ["apériodique", "pas d'oscillation", "R grande", "amortissement", "résistance", "علاش", "ما كاينش"],
-      "reponse": "La résistance totale R + r dissipe l'énergie par effet Joule avant que le condensateur se recharge en sens inverse : u_C revient vers zéro sans osciller, c'est le régime apériodique. Diminue R pour mesurer T.",
-      "reponse_dit": "la résistance كتضيع l'énergie بزاف، و u C كترجع ل la masse بلا ما تتذبذب. هادا le régime apériodique. نقص R باش تقيس T.",
-      "actions": [ { "type": "etape", "k": "Régime apériodique" }, { "type": "objet", "nom": "rbox" } ] },
-    { "q": "Quelle base de temps et quelle sensibilité choisir ?", "mots": ["base de temps", "sensibilité", "ms/div", "V/div", "réglage", "نختار"],
-      "reponse": "u_C va de + E à − E et la masse est au milieu : E doit tenir dans 4 divisions (E = 6 V → 2 V/div). Estime T₀ : l'écran doit montrer plusieurs pseudo-périodes, chacune sur plus d'une division (T₀ ≈ 3 ms → 2 ms/div).",
-      "reponse_dit": "u C كتمشي de plus E à moins E، إذن E خاصها تبان. ومن بعد حسب T zéro، وخاص la base de temps توريك plusieurs pseudo-périodes.",
-      "actions": [ { "type": "etape", "k": "Réglages de l'écran" }, { "type": "objet", "nom": "tdiv" } ] },
-    { "q": "Pourquoi T n'est pas exactement égale à T₀ ?", "mots": ["écart", "différence", "pas égal", "tolérance", "الفرق"],
-      "reponse": "Les valeurs réelles de L et de C s'écartent un peu des valeurs écrites, l'amortissement allonge très légèrement T, et la lecture a une précision limitée. Un écart relatif de quelques pour cent confirme T ≈ T₀.",
-      "reponse_dit": "les valeurs ديال L و C ماشي بالضبط اللي مكتوبة. إذن كاين شي فرق صغير. يلا l'écart relatif صغير، T قريبة من T zéro.",
-      "actions": [ { "type": "etape", "k": "Comparer" } ] },
-    { "q": "À quoi sert le générateur d'entretien ?", "mots": ["entretien", "u_G", "k", "sinusoïdal", "amplitude constante"],
-      "reponse": "Il délivre u_G = k·i et compense l'énergie dissipée par effet Joule. Pour k = R + r, les oscillations sont sinusoïdales, d'amplitude constante, de période T₀.",
-      "reponse_dit": "كيعطي u G égale k fois i. ملي k égale R plus r، les oscillations كيبقاو بنفس l'amplitude، و la période هي T zéro.",
-      "actions": [ { "type": "objet", "nom": "ent" } ] }
-  ]
+ "manip": "physique-rlc",
+ "titre": "Oscillations libres d'un circuit RLC série",
+ "niveau": "2ᵉ Bac PC BIOF",
+ "chapitre": "Oscillations libres d'un circuit RLC série",
+ "presentation": "On charge un condensateur puis on le décharge dans une bobine : on observe les oscillations libres de u_C, on mesure la pseudo-période T, on la compare à T₀ = 2π√(LC), puis on voit l'effet d'une grande résistance.",
+ "presentation_dit": "مرحبا! ف هاد la manip غادي نشحنو le condensateur، ومن بعد نفرغوه ف la bobine، ونشوفو les oscillations libres ديال u C. غادي نقيسو la pseudo-période T، ونقارنوها مع T zéro، ونشوفو شنو كيدير R. تقدر تشوف la démonstration، ولا تجرب بيدك.",
+ "principe": "On charge un condensateur (C = 2,2 µF) sous E = 6 V (K en position 1), puis on le décharge dans une bobine (L = 100 mH) en série avec R (K en position 2). u_C oscille en changeant de signe, avec une amplitude qui diminue : régime pseudo-périodique. On mesure Δt sur 4 pseudo-périodes : T = Δt ÷ 4 est voisine de T₀ = 2π√(LC) ≈ 2,95 ms. Avec R = 1 kΩ, plus d'oscillation : régime apériodique.",
+ "principe_dit": "كنشحنو le condensateur، ومن بعد كنخليوه يتفرغ ف la bobine. u C كتولي positive و négative، و l'amplitude كتنقص، هادو des oscillations libres amorties. la pseudo-période T قريبة من T zéro égale deux pi racine de L fois C. وملي R كتكبر بزاف، كنوصلو ل le régime apériodique.",
+ "competences": [
+  {
+   "id": "C1",
+   "texte": "Décrire la décharge d'un condensateur dans une bobine : u_C change de signe, l'énergie s'échange entre condensateur et bobine."
+  },
+  {
+   "id": "C2",
+   "texte": "Reconnaître les régimes périodique, pseudo-périodique et apériodique ; rôle de la résistance totale R + r."
+  },
+  {
+   "id": "C5",
+   "texte": "Lire T sur un oscillogramme (sur plusieurs pseudo-périodes), utiliser T ≈ T₀ = 2π√(LC) ; influence de L et de C."
+  },
+  {
+   "id": "C8",
+   "texte": "Expliquer l'entretien des oscillations par u_G = k·i, avec k = R + r (option de la manip)."
+  }
+ ],
+ "utilite": "Les oscillations électriques sont à la base des horloges électroniques, des émetteurs et des récepteurs radio. Au national, lire T sur un oscillogramme puis calculer L ou C avec T₀ = 2π√(LC) tombe très souvent.",
+ "utilite_dit": "les oscillations électriques كاينين ف les horloges و la radio. وفالامتحان الوطني، بزاف ديال المرات كيطلبو تقرا T من la courbe، ومن بعد تحسب L ولا C.",
+ "essentiel": [
+  "Décharge d'un condensateur chargé dans une bobine : oscillations libres, u_C change de signe.",
+  "Régimes selon la résistance totale R + r : pseudo-périodique (amplitude qui diminue) ou apériodique (pas d'oscillation) ; périodique si R + r = 0.",
+  "T₀ = 2π√(LC), L en henry et C en farad ; faible amortissement : T ≈ T₀.",
+  "Lecture : T = Δt ÷ n sur plusieurs pseudo-périodes (un maximum et le minimum suivant : T/2).",
+  "Entretien : u_G = k·i ; pour k = R + r, oscillations sinusoïdales de période T₀."
+ ],
+ "essentiel_dit": "u C كتبدل le signe، هادو des oscillations. ملي la résistance كبيرة، ما كاينينش des oscillations، هادا le régime apériodique. T zéro égale deux pi racine de L fois C، و L ب henry، و C ب farad. وكنقيسو T على plusieurs pseudo-périodes، ماشي على وحدة.",
+ "evaluation": [
+  {
+   "q": "Le condensateur chargé se décharge dans la bobine et une faible résistance R. La tension u_C :",
+   "choix": [
+    "décroît vers zéro sans changer de signe",
+    "oscille en changeant de signe avec une amplitude qui diminue",
+    "reste constante"
+   ],
+   "bonne": 1,
+   "explication": "L'énergie s'échange entre le condensateur et la bobine : u_C oscille. La résistance totale dissipe l'énergie par effet Joule : l'amplitude diminue (régime pseudo-périodique).",
+   "enonce_dit": "le condensateur مشحون، وكيتفرغ ف la bobine و واحد la résistance صغيرة. كيفاش كتكون la tension u C ؟",
+   "explication_dit": "l'énergie كتدوز بين le condensateur و la bobine، إذن u C كتبدل le signe. و la résistance كتضيع l'énergie par effet Joule، إذن l'amplitude كتنقص."
+  },
+  {
+   "q": "L = 100 mH et C = 2,2 µF. La période propre T₀ = 2π√(LC) vaut environ :",
+   "choix": [
+    "93 ms",
+    "2,95 s",
+    "2,95 ms"
+   ],
+   "bonne": 2,
+   "explication": "T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s. En laissant L en mH et C en µF on trouve 93, une valeur fausse.",
+   "enonce_dit": "L égale cent millihenrys، و C égale deux virgule deux microfarads. شحال كتساوي la période propre T zéro ؟",
+   "explication_dit": "T zéro égale deux pi racine de zéro virgule un fois deux virgule deux fois dix puissance moins six، يعني deux virgule quatre-vingt-quinze millisecondes. L ب henry و C ب farad."
+  },
+  {
+   "q": "Entre le curseur A (premier maximum) et le curseur B on compte 8 sommets (maximums et minimums). Δt = 12 ms. La pseudo-période vaut :",
+   "choix": [
+    "3 ms",
+    "1,5 ms",
+    "12 ms"
+   ],
+   "bonne": 0,
+   "explication": "Deux sommets successifs sont séparés de T/2 : 8 sommets = 4 pseudo-périodes, T = 12 ÷ 4 = 3 ms.",
+   "enonce_dit": "بين le curseur A و le curseur B كاينين huit sommets، و delta t égale douze millisecondes. شحال كتساوي la pseudo-période ؟",
+   "explication_dit": "بين deux sommets كاين T sur deux. إذن huit sommets هوما quatre pseudo-périodes، و T égale douze sur quatre، يعني trois millisecondes."
+  },
+  {
+   "q": "On augmente fortement R (1 kΩ). Que voit-on sur l'écran ?",
+   "choix": [
+    "des oscillations de période plus grande",
+    "u_C revient vers zéro sans osciller",
+    "des oscillations d'amplitude constante"
+   ],
+   "bonne": 1,
+   "explication": "La résistance totale est grande : l'énergie est dissipée avant que le condensateur se recharge en sens inverse, c'est le régime apériodique.",
+   "enonce_dit": "كنكبرو R بزاف، R égale mille ohms. شنو كنشوفو ف l'écran ؟",
+   "explication_dit": "la résistance totale كبيرة، و l'énergie كتضيع قبل ما يتشحن le condensateur ف l'autre sens. u C كترجع ل zéro بلا oscillations، هادا le régime apériodique."
+  },
+  {
+   "q": "On garde C = 2,2 µF et on remplace la bobine L = 100 mH par la bobine L = 400 mH. La période propre T₀ :",
+   "choix": [
+    "double : T₀ ≈ 5,9 ms",
+    "est multipliée par 4 : T₀ ≈ 11,8 ms",
+    "ne change pas : T₀ = 2,95 ms"
+   ],
+   "bonne": 0,
+   "explication": "T₀ = 2π√(LC) : L multipliée par 4 → T₀ multipliée par √4 = 2, soit T₀ ≈ 2 × 2,95 ≈ 5,9 ms.",
+   "enonce_dit": "نفس le condensateur، و كنبدلو la bobine ب L égale quatre cents millihenrys. شنو كيوقع ل la période propre T zéro ؟",
+   "explication_dit": "T zéro égale deux pi racine de L fois C. L تضربات ف quatre، إذن T zéro كتتضرب ف deux، يعني environ cinq virgule neuf millisecondes."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Pourquoi faut-il charger le condensateur avant de basculer K en position 2 ?",
+   "mots": [
+    "charger",
+    "charge",
+    "position 1",
+    "pas d'oscillation",
+    "نشارجي",
+    "علاش",
+    "plat"
+   ],
+   "reponse": "Les oscillations viennent de l'énergie stockée dans le condensateur. Non chargé, il n'a rien à échanger avec la bobine : la trace reste sur la masse. K en position 1 jusqu'à u_C = E, puis K en position 2.",
+   "reponse_dit": "les oscillations كيجيو من l'énergie اللي فيها le condensateur. يلا ما شحنتيهش، ما كاين والو، و la trace كتبقى ف la masse. K ف la position un، ومن بعد K ف la position deux.",
+   "actions": [
+    {
+     "type": "etape",
+     "k": "Charge"
+    },
+    {
+     "type": "objet",
+     "nom": "K"
+    }
+   ]
+  },
+  {
+   "q": "Comment mesurer la pseudo-période T avec les curseurs ?",
+   "mots": [
+    "mesurer",
+    "curseur",
+    "pseudo-période",
+    "T",
+    "Δt",
+    "نقيس",
+    "كيفاش"
+   ],
+   "reponse": "Le curseur A est sur le premier maximum (t = 0). Avance le curseur B de sommet en sommet jusqu'à un maximum situé plusieurs pseudo-périodes plus loin, note Δt, compte n pseudo-périodes et calcule T = Δt ÷ n.",
+   "reponse_dit": "le curseur A ف le premier maximum. زيد le curseur B من sommet ل sommet، حتى واحد le maximum بعيد. كتب delta t، حسب n، و T égale delta t sur n.",
+   "actions": [
+    {
+     "type": "etape",
+     "k": "Pseudo-période T"
+    },
+    {
+     "type": "objet",
+     "nom": "scr"
+    }
+   ]
+  },
+  {
+   "q": "Combien de pseudo-périodes entre un maximum et le minimum suivant ?",
+   "mots": [
+    "minimum",
+    "maximum",
+    "demi",
+    "T/2",
+    "sommet",
+    "شحال"
+   ],
+   "reponse": "Une demi-pseudo-période seulement (T/2). Une pseudo-période sépare deux maximums consécutifs ; n = nombre de sommets ÷ 2.",
+   "reponse_dit": "c'est une demi-pseudo-période، c'est-à-dire T sur deux. la pseudo-période كتكون entre deux maximums اللي تابعين بعضياتهم.",
+   "actions": [
+    {
+     "type": "etape",
+     "k": "Pseudo-période T"
+    }
+   ]
+  },
+  {
+   "q": "Comment calculer T₀ sans me tromper d'unité ?",
+   "mots": [
+    "T0",
+    "T₀",
+    "unité",
+    "mH",
+    "µF",
+    "henry",
+    "farad",
+    "الوحدة",
+    "نحسب"
+   ],
+   "reponse": "L en henry et C en farad : 100 mH = 0,1 H ; 2,2 µF = 2,2 × 10⁻⁶ F. T₀ = 2π√(0,1 × 2,2 × 10⁻⁶) = 2,95 × 10⁻³ s = 2,95 ms.",
+   "reponse_dit": "L ب henry، و C ب farad. cent millihenrys égale zéro virgule un henry. إذن T zéro égale deux virgule quatre-vingt-quinze millisecondes.",
+   "actions": [
+    {
+     "type": "etape",
+     "k": "T₀ = 2π√(LC)"
+    }
+   ]
+  },
+  {
+   "q": "Pourquoi il n'y a plus d'oscillation quand R est grande ?",
+   "mots": [
+    "apériodique",
+    "pas d'oscillation",
+    "R grande",
+    "amortissement",
+    "résistance",
+    "علاش",
+    "ما كاينش"
+   ],
+   "reponse": "La résistance totale R + r dissipe l'énergie par effet Joule avant que le condensateur se recharge en sens inverse : u_C revient vers zéro sans osciller, c'est le régime apériodique. Diminue R pour mesurer T.",
+   "reponse_dit": "la résistance كتضيع l'énergie par effet Joule، و u C كترجع ل zéro بلا oscillations. هادا le régime apériodique. نقص R باش تقيس T.",
+   "actions": [
+    {
+     "type": "etape",
+     "k": "Régime apériodique"
+    },
+    {
+     "type": "objet",
+     "nom": "rbox"
+    }
+   ]
+  },
+  {
+   "q": "Quelle base de temps et quelle sensibilité choisir ?",
+   "mots": [
+    "base de temps",
+    "sensibilité",
+    "ms/div",
+    "V/div",
+    "réglage",
+    "نختار"
+   ],
+   "reponse": "u_C va de + E à − E : la courbe doit tenir dans l'écran (E = 6 V → 2 V/div). L'écran doit montrer plusieurs pseudo-périodes (T₀ ≈ 3 ms → 2 ms/div).",
+   "reponse_dit": "u C كتمشي من plus E حتى moins E، إذن deux volts par division. و الشاشة خاصها تبين plusieurs pseudo-périodes، إذن deux millisecondes par division.",
+   "actions": [
+    {
+     "type": "objet",
+     "nom": "tdiv"
+    }
+   ]
+  },
+  {
+   "q": "Pourquoi T n'est pas exactement égale à T₀ ?",
+   "mots": [
+    "écart",
+    "différence",
+    "pas égal",
+    "tolérance",
+    "الفرق"
+   ],
+   "reponse": "T ≈ T₀ pour un faible amortissement (admis) : l'amortissement allonge très peu T, et les valeurs réelles de L et C s'écartent un peu des valeurs écrites. T très proche de T₀ confirme T ≈ T₀.",
+   "reponse_dit": "T قريبة من T zéro ملي l'amortissement صغير. و les valeurs الحقيقية ديال L و C ماشي بالضبط اللي مكتوبين. يلا T قريبة بزاف من T zéro، هادشي كيأكد T environ T zéro.",
+   "actions": [
+    {
+     "type": "etape",
+     "k": "T₀ = 2π√(LC)"
+    }
+   ]
+  },
+  {
+   "q": "À quoi sert le générateur d'entretien ?",
+   "mots": [
+    "entretien",
+    "u_G",
+    "k",
+    "sinusoïdal",
+    "amplitude constante"
+   ],
+   "reponse": "Il délivre u_G = k·i et compense l'énergie dissipée par effet Joule. Pour k = R + r, les oscillations sont sinusoïdales, d'amplitude constante, de période T₀.",
+   "reponse_dit": "كيعطي u G égale k fois i. ملي k égale R plus r، les oscillations كيبقاو بنفس l'amplitude، و la période هي T zéro.",
+   "actions": [
+    {
+     "type": "objet",
+     "nom": "ent"
+    }
+   ]
+  }
+ ]
 }

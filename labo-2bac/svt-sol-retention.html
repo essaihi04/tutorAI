@@ -146,7 +146,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 <button class="ib" id="showGuide" type="button" hidden>Afficher le guide ▸</button>
 <div id="menu" hidden role="menu"></div>
 <div id="toast" role="status"></div>
-<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les mesures s'écrivent seules · à toi de calculer V_r et P (clique dans une case, écris au clavier, 2 chiffres après la virgule, puis Entrée)</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>V_r = V versé − V_g · P = V_g / (t₂ − t₁)</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
+<div id="exao" hidden><div class="tc"><div class="th"><b>Tableau des mesures</b><span>Les mesures s'écrivent seules · à toi de calculer l'eau retenue V_r (clique dans la case, écris, puis Entrée)</span><button class="sb" id="closeExao" type="button">Masquer</button></div><div id="tbl"></div><div class="tf"><span>V_r = V versé − V_g · plus l'écoulement est rapide, plus le sol est perméable</span><button class="sb p" id="exaoEval" type="button">Évaluer</button></div></div></div>
 <div id="overlay">
   <div class="card">
     <p class="sub" style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">SVT · Tronc commun · Les facteurs édaphiques</p>
@@ -542,7 +542,7 @@ function buildBench(g) {
   for (const m of [X.arcW, X.arcE, X.arcBin, X.arcS]) { m.visible = false; m.castShadow = false; m.renderOrder = 3; }
   // --- cahier de TP
   const cah = rbox(0.21, 0.008, 0.29, 0.002, std(0x2f6b3a, 0.6), g, 0.15, 0.004, 0.17); cah.rotation.y = -0.1;
-  print(0.19, 0.27, cah, 0, 0.0045, 0, [{ t: "TP · Rétention et perméabilité", b: true, s: 0.045, y: 0.1 }, { t: "Même masse de sol sec : 100 g", s: 0.036, y: 0.18 }, { t: "Même volume d'eau : 100 mL", s: 0.036, y: 0.25 }, { t: "Rétention : Vr = V versé − V recueilli", s: 0.034, y: 0.33 }, { t: "Perméabilité : P = V recueilli / (t2 − t1)", s: 0.034, y: 0.4 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
+  print(0.19, 0.27, cah, 0, 0.0045, 0, [{ t: "TP · Rétention et perméabilité", b: true, s: 0.045, y: 0.1 }, { t: "Même masse de sol sec : 100 g", s: 0.036, y: 0.18 }, { t: "Même volume d'eau : 100 mL", s: 0.036, y: 0.25 }, { t: "Rétention : Vr = V versé − V recueilli", s: 0.034, y: 0.33 }, { t: "Perméabilité : durée de l'écoulement", s: 0.034, y: 0.4 }], "#f6f3ea", "#223").rotation.x = -Math.PI / 2;
   glassEdges(g);
 }
 
@@ -578,7 +578,7 @@ function resetState() { /*fini-reset*/ ST.fini = false;
 
 /* ------------------------------------------------------------ explications */
 const WHY = {
-  cot: `<p>Le tampon de coton au fond de l'entonnoir retient les particules de sol et laisse passer l'eau. Sans lui, le sol (surtout l'argile très fine) passe dans l'éprouvette : le filtrat est trouble et une partie du sol est perdue.</p><p>Le coton sec absorbe lui-même ≈ 1,5 mL d'eau : c'est une petite erreur systématique, la même pour tous les dispositifs.</p>`,
+  cot: `<p>Le tampon de coton au fond de l'entonnoir retient les particules de sol et laisse passer l'eau. Sans lui, le sol (surtout l'argile très fine) passe dans l'éprouvette : le filtrat est trouble et une partie du sol est perdue.</p>`,
   noCot: `<p>Sans coton, les fines particules partent avec l'eau : le filtrat est trouble (boueux) et le sol perd une partie de sa masse, donc de sa capacité de rétention. La comparaison entre sols n'est plus rigoureuse.</p>`,
   tare: `<p>On pose le bécher de pesée vide sur le plateau et on appuie sur TARE : l'afficheur revient à 0,00 g. Ensuite, il n'affiche que la masse de sol ajoutée.</p>`,
   noTare: `<p>Sans tare, l'afficheur indique la masse du bécher de pesée (31,40 g) plus celle du sol : en visant « 100 g » affichés, on ne met que ≈ 69 g de sol.</p>`,
@@ -586,13 +586,13 @@ const WHY = {
   mix: `<p>Pour tester un sol intermédiaire, on pèse dans le même bécher une masse précise de sable puis d'argile (par exemple 50,0 g + 50,0 g), puis on <b>mélange à la spatule</b>. Sans mélange, les deux couches se superposent dans l'entonnoir : l'eau doit traverser la couche d'argile, qui freine l'écoulement.</p>`,
   soilPour: `<p>Le sol est versé sur le coton. On ne tasse pas : chaque dispositif doit être préparé de la même façon.</p>`,
   water: `<p>On mesure 100 mL d'eau à l'éprouvette graduée (lecture au bas du ménisque, l'œil à hauteur du trait). Un volume différent fausse la comparaison et le calcul de la rétention.</p>`,
-  timer: `<p>Le minuteur se déclenche <b>au moment où l'on verse l'eau</b> : c'est le t = 0 de la mesure. Un minuteur démarré trop tôt ou trop tard fausse le temps, donc la perméabilité.</p><p>Ici, le temps est <b>accéléré</b> (×30 par défaut, réglable en haut) : les minuteurs affichent le temps réel de l'expérience.</p>`,
-  t1: `<p><b>t₁</b> : instant où la <b>première goutte</b> tombe dans l'éprouvette (lu sur le minuteur, noté automatiquement dans le tableau). Sur l'argile, il faut d'abord que le sol se gorge d'eau : t₁ est beaucoup plus grand que sur le sable.</p>`,
-  t2: `<p><b>t₂</b> : instant de la <b>dernière goutte</b>. C'est à toi de le repérer : observe l'éprouvette ; quand les gouttes deviennent très espacées et cessent, arrête le minuteur. Sa valeur s'inscrit dans le tableau.</p><p class="eq">Durée de l'écoulement : t₂ − t₁</p><p>Arrêter trop tôt donne une durée trop courte (perméabilité trop grande) ; attendre trop longtemps après la fin donne une durée trop longue.</p>`,
-  calc: `<p>Les mesures s'inscrivent seules dans le tableau ; <b>les calculs sont à toi</b>. Clique dans une case, écris ta valeur au clavier (2 chiffres après la virgule) puis appuie sur Entrée.</p><p class="eq">Volume de rétention : V_r = V versé − V_g (mL)</p><p class="eq">Perméabilité : P = V_g / (t₂ − t₁) (mL/min)</p><p>Un résultat juste reste écrit en vert ; un résultat faux est refusé : recalcule.</p>`,
+  timer: `<p>Le minuteur se déclenche <b>au moment où l'on verse l'eau</b> : c'est le t = 0 de la mesure. Le temps est <b>accéléré</b> (réglable en haut) : les minuteurs affichent le temps réel.</p>`,
+  t1: `<p><b>t₁</b> : la <b>première goutte</b> tombe dans l'éprouvette (notée seule). Sur l'argile, elle arrive bien plus tard que sur le sable.</p>`,
+  t2: `<p><b>t₂</b> : la <b>dernière goutte</b>. Quand les gouttes cessent, arrête le minuteur : la durée de l'écoulement s'inscrit dans le tableau.</p><p class="eq">Durée de l'écoulement : t₂ − t₁</p><p>Plus l'eau traverse vite, plus le sol est <b>perméable</b>.</p>`,
+  calc: `<p>Les mesures s'inscrivent seules dans le tableau ; <b>à toi de calculer l'eau retenue par le sol</b> : clique dans la case, écris ta valeur, puis Entrée.</p><p class="eq">Volume retenu : V_r = V versé − V_g (mL)</p><p>Un résultat juste reste écrit en vert ; un résultat faux est refusé : recalcule.</p>`,
   pour: `<p>L'eau s'infiltre d'abord dans le sol (elle peut stagner en surface sur l'argile), mouille les grains, puis l'excès s'écoule par gravité vers l'éprouvette.</p>`,
   drain: `<p>L'eau qui traverse le sol (eau de gravité) est recueillie dans l'éprouvette. Quand les gouttes deviennent très espacées, l'égouttage est terminé : on lit alors le volume recueilli.</p>`,
-  read: `<p>On lit le volume recueilli V_g au bas du ménisque, une fois l'égouttage terminé.</p><p class="eq">Rétention : V_r = V versé − V_g</p><p class="eq">Perméabilité : P = V_g / (t₂ − t₁) (en mL/min)</p>`,
+  read: `<p>On lit le volume recueilli V_g au bas du ménisque, une fois l'égouttage terminé.</p><p class="eq">Volume retenu : V_r = V versé − V_g</p>`,
   early: `<p>Lecture faite alors que l'eau coule encore : V_g est trop petit, la rétention calculée (V versé − V_g) est trop grande. Il faut attendre la fin de l'égouttage.</p>`,
   clay: `<p>Dans l'argile, les particules sont très fines (< 2 µm) : les pores sont minuscules, l'eau est fortement retenue à la surface des feuillets et circule très lentement. Les premières gouttes n'arrivent qu'après plusieurs minutes.</p>`,
   sand: `<p>Dans le sable, les grains sont gros (0,05 – 2 mm) : les pores sont larges, l'eau passe vite et peu d'eau reste accrochée aux grains.</p>`,
@@ -609,7 +609,7 @@ const TOOL_HELP = [
   ["Cuillère-spatule", "Pour ajuster après le versement au bocal : grande cuillère ≈ 20 g, petite ≈ 5 g, pincée ≈ 1 g : quantités approximatives, on lit toujours la balance."],
   ["Coton hydrophile", "Un tampon au fond de chaque entonnoir pour retenir le sol."],
   ["Dispositifs A, B, C", "Potence, anneau, entonnoir Ø 105 mm garni de coton, éprouvette graduée 100 mL pour recueillir l'eau qui traverse le sol."],
-  ["Minuteurs", "Un par dispositif : démarre au contact de l'eau ; t₁ (première goutte) est noté seul ; arrête-le à la dernière goutte pour noter t₂."],
+  ["Minuteurs", "Un par dispositif : démarre au contact de l'eau ; arrête-le à la dernière goutte : la durée de l'écoulement s'inscrit dans le tableau."],
   ["Éprouvette de mesure 100 mL", "Se remplit à la pissette (maintenir, +10 mL, +1 mL) ; se verse sur le sol d'un dispositif."],
   ["Pissette", "Eau distillée pour remplir l'éprouvette de mesure."],
   ["Bac à déchets", "Vider un entonnoir (sol mouillé + coton), une éprouvette, le bécher de pesée."],
@@ -752,7 +752,7 @@ function suggestAll() {
     if (s.t2 == null) { __step({ on: "tim" + s.i, k: "Dernière goutte " + L_, t: "t₁ = " + fmt(s.t1, 2) + " min. Observe les gouttes dans " + L_ + " : quand la dernière tombe (gouttes très espacées puis plus rien), arrête le minuteur " + L_ + " pour noter t₂.", why: "t2", cam: "cyl" + s.i, ...V(s) }); }
     if (!lastRead(s)) { __step({ on: "cyl" + s.i, k: "Éprouvette " + L_, t: "Lis le volume recueilli V_g dans l'éprouvette " + L_ + " (clique dessus).", why: "read", cam: "cyl" + s.i, ...V(s) }); }
   }
-  for (const s of [A, B]) if (!s.ans.vr || !s.ans.p) { __step({ on: "cyl" + s.i, k: "Calculs " + LET[s.i], t: "Dans le tableau Mesures, clique dans les cases de la ligne " + LET[s.i] + " et calcule V_r et P (2 chiffres après la virgule, puis Entrée).", why: "calc", cam: "cyl" + s.i }); }
+  for (const s of [A, B]) if (s.ans.vr == null) { __step({ on: "cyl" + s.i, k: "Calcul " + LET[s.i], t: "Dans le tableau Mesures, ligne " + LET[s.i] + " : calcule l'eau retenue V_r = V versé − V_g (puis Entrée).", why: "calc", cam: "cyl" + s.i }); }
   { __step({ on: "pese", k: "Comparer", t: "Clique sur Évaluer. Puis teste un mélange : pèse par ex. 50,0 g de sable + 50,0 g d'argile, mélange et verse dans l'entonnoir C.", why: "compare", cam: "stations" }); }
 }
 let lastKey = "";
@@ -965,7 +965,7 @@ const INFO = {
 ["A", "B", "C"].forEach((L3, i) => {
   INFO["fun" + i] = "<b>Entonnoir " + L3 + "</b> : coton + sol ; l'eau versée traverse le sol et l'excès (eau de gravité) s'écoule dans l'éprouvette.";
   INFO["cyl" + i] = "<b>Éprouvette " + L3 + "</b> : recueille l'eau qui a traversé le sol. V_g sert au calcul de la rétention : V_r = V versé − V_g.";
-  INFO["tim" + i] = "<b>Minuteur " + L3 + "</b> : démarre quand on verse l'eau ; t₁ (première goutte) est noté seul, arrête-le à la dernière goutte (t₂). P = V_g / (t₂ − t₁).";
+  INFO["tim" + i] = "<b>Minuteur " + L3 + "</b> : démarre quand on verse l'eau ; t₁ (première goutte) est noté seul, arrête-le à la dernière goutte (t₂) : durée de l'écoulement = t₂ − t₁.";
 });
 
 // info-bulle contextuelle au survol d'un objet : à quoi il sert dans CETTE manip (désactivée si un menu ou une fenêtre est ouvert)
@@ -1129,36 +1129,36 @@ function openPanel() {
   rows.push(["Essai nº", String(ST.attempts)]);
   $("#diag").innerHTML = rows.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>`).join(""); if (!$("#toolHelp").firstChild) $("#toolHelp").innerHTML = TOOL_HELP.map((t) => `<details><summary>${t[0]}</summary><p>${t[1]}</p></details>`).join(""); $("#panel").hidden = false;
 }
-/* tableau des mesures dans le labo : les mesures s'écrivent seules (V versé, t₁, t₂, V_g), les calculs (V_r, P) sont saisis par l'élève
-   au clavier et vérifiés à 2 chiffres après la virgule, à partir des valeurs affichées dans le tableau */
+/* tableau des mesures dans le labo (simplifié au programme, déc. 2026) : les mesures s'écrivent seules (V versé, V_g, durée de
+   l'écoulement t₂ − t₁) ; le seul calcul, le volume retenu V_r = V versé − V_g, est saisi par l'élève au clavier et vérifié */
 const r2 = (x) => Math.round(x * 100) / 100;
 function rowData(s) {
   const r = lastRead(s), Vin = s.Vin > 0 ? Math.round(s.Vin) : null, Vg = r ? r.V : null, t1 = s.t1 == null ? null : r2(s.t1), t2 = s.t2 == null ? null : r2(s.t2);
-  const vr = Vin != null && Vg != null ? r2(Vin - Vg) : null, p = Vg != null && t1 != null && t2 != null && t2 - t1 > 0.004 ? r2(Vg / (t2 - t1)) : null;
-  const key = [Vin, Vg, t1, t2].join("|"); if (key !== s.ansKey) { s.ansKey = key; s.ans = {}; }
-  return { Vin, Vg, t1, t2, vr, p };
+  const vr = Vin != null && Vg != null ? r2(Vin - Vg) : null, dur = t1 != null && t2 != null && t2 - t1 > 0.004 ? Math.round((t2 - t1) * 10) / 10 : null;
+  const key = [Vin, Vg].join("|"); if (key !== s.ansKey) { s.ansKey = key; s.ans = {}; }
+  return { Vin, Vg, t1, t2, vr, dur };
 }
 const numIn = (txt) => { const v = String(txt).replace(/\s|mL\/min|mL|min/gi, "").replace(",", "."); return /^[-+]?\d*\.?\d+$/.test(v) ? parseFloat(v) : NaN; };
 function checkAnswer(i, f, txt) {
-  const s = ST.st[i], d = rowData(s), want = d[f], v = numIn(txt), nm = f === "vr" ? "V_r" : "P";
-  if (want == null) { toast("Mesure d'abord " + (f === "vr" ? "V_g" : "t₁, t₂ et V_g") + " pour le dispositif " + LET[i] + ".", "bad"); return false; }
-  if (isNaN(v)) { toast("Écris un nombre, par exemple 20,00.", "bad"); return false; }
-  if (Math.abs(v - want) <= 0.0101) { s.ans[f] = want; log("good", "Calcul juste : " + nm + " (" + LET[i] + ") = " + fmt(want, 2) + (f === "vr" ? " mL" : " mL/min") + ". Bravo !", "calc"); toast("Bravo ! " + nm + " (" + LET[i] + ") = " + fmt(want, 2), "good"); renderTable(); return true; }
+  const s = ST.st[i], d = rowData(s), want = d[f], v = numIn(txt), nm = "V_r";
+  if (want == null) { toast("Lis d'abord V_g pour le dispositif " + LET[i] + ".", "bad"); return false; }
+  if (isNaN(v)) { toast("Écris un nombre, par exemple 20.", "bad"); return false; }
+  if (Math.abs(v - want) <= 0.0101) { s.ans[f] = want; log("good", "Calcul juste : " + nm + " (" + LET[i] + ") = " + fmt(want, 0) + " mL. Bravo !", "calc"); toast("Bravo ! " + nm + " (" + LET[i] + ") = " + fmt(want, 0) + " mL", "good"); renderTable(); return true; }
   s.miss[f]++; log("warn", "Calcul refusé : " + nm + " (" + LET[i] + ") ≠ " + String(txt).trim() + ". Recalcule.", "calc");
-  toast("Résultat faux, refusé : recalcule " + (f === "vr" ? "V_r = V versé − V_g" : "P = V_g / (t₂ − t₁)") + " (2 chiffres après la virgule).", "bad"); return false;
+  toast("Résultat faux, refusé : recalcule V_r = V versé − V_g.", "bad"); return false;
 }
 function renderTable() {
   const box = $("#tbl"); if (!box || !ST.st) return;
   const a = document.activeElement, keep = a && a.tagName === "INPUT" && box.contains(a) ? { i: a.dataset.i, f: a.dataset.f, v: a.value } : null;
   const cell = (s, d, f, unit) => {
-    if (s.ans[f] != null) return `<td class="ok">${fmt(s.ans[f], 2)} ${unit}<small>✓ Bravo !</small></td>`;
+    if (s.ans[f] != null) return `<td class="ok">${fmt(s.ans[f], 0)} ${unit}<small>✓ Bravo !</small></td>`;
     if (d[f] == null) return `<td class="na" title="Mesures incomplètes">—</td>`;
-    return `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-i="${s.i}" data-f="${f}" placeholder="clique, écris…" aria-label="${f === "vr" ? "Volume de rétention" : "Perméabilité"} ${LET[s.i]}"><button type="button" data-i="${s.i}" data-f="${f}" title="Valider">✓</button></td>`;
+    return `<td class="in"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-i="${s.i}" data-f="${f}" placeholder="clique, écris…" aria-label="Volume retenu ${LET[s.i]}"><button type="button" data-i="${s.i}" data-f="${f}" title="Valider">✓</button></td>`;
   };
   const v = (x, u) => (x == null ? '<td class="na">—</td>' : `<td class="au">${x}${u ? " " + u : ""}</td>`);
   const rows = ST.st.map((s) => { const d = rowData(s);
-    return `<tr><td><b>${LET[s.i]}</b></td><td class="so">${compo(s)}${s.cot || s.ms + s.mc === 0 ? "" : " · sans coton"}</td>${v(d.Vin, "mL")}${d.t1 == null ? v(null) : `<td class="au">${fmt(d.t1, 2)}<small>${clk(d.t1)}</small></td>`}${d.t2 == null ? v(null) : `<td class="au">${fmt(d.t2, 2)}<small>${clk(d.t2)}</small></td>`}${v(d.Vg, "mL")}${cell(s, d, "vr", "mL")}${cell(s, d, "p", "mL/min")}</tr>`; }).join("");
-  box.innerHTML = `<table class="mt st"><tr><th></th><th>Sol</th><th>V versé</th><th>t₁ 1ʳᵉ goutte<br>(min)</th><th>t₂ dernière<br>goutte (min)</th><th>V_g recueilli</th><th class="c">V_r = V − V_g<br>(mL)</th><th class="c">P = V_g / (t₂ − t₁)<br>(mL/min)</th></tr>${rows}</table>`;
+    return `<tr><td><b>${LET[s.i]}</b></td><td class="so">${compo(s)}${s.cot || s.ms + s.mc === 0 ? "" : " · sans coton"}</td>${v(d.Vin, "mL")}${v(d.Vg, "mL")}${v(d.dur == null ? null : fmt(d.dur, 1), "min")}${cell(s, d, "vr", "mL")}</tr>`; }).join("");
+  box.innerHTML = `<table class="mt st"><tr><th></th><th>Sol</th><th>V versé</th><th>V_g recueilli</th><th>Durée de<br>l'écoulement</th><th class="c">V_r = V versé − V_g<br>(mL)</th></tr>${rows}</table>`;
   box.querySelectorAll("input").forEach((inp) => { inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") submit(inp); }); });
   box.querySelectorAll("td.in button").forEach((b) => (b.onclick = () => submit(b.previousElementSibling)));
   if (keep) { const inp = box.querySelector(`input[data-i="${keep.i}"][data-f="${keep.f}"]`); if (inp) { inp.value = keep.v; inp.focus(); } }
@@ -1168,9 +1168,9 @@ function showTable() { if (ST.tblShown) return; ST.tblShown = true; $("#exao").h
 function openTable() { const e = $("#exao"); e.hidden = !e.hidden; ST.tblShown = true; renderTable(); }
 // tableau statique du bilan (mesures, calculs de l'élève et valeurs réelles)
 function tableHTML() {
-  const rows = ST.st.filter((s) => s.Vin > 0).map((s) => { const d = rowData(s), f = simulate(s.ms, s.mc, s.Vin, s.cot), c = (x, u) => (x == null ? "—" : fmt(x, 2) + " " + u);
-    return `<tr><td><b>${LET[s.i]}</b></td><td>${compo(s)}</td><td>${d.t1 == null ? "—" : fmt(d.t1, 2)} / ${d.t2 == null ? "—" : fmt(d.t2, 2)} min</td><td>${d.Vg == null ? "—" : d.Vg + " mL"}</td><td>${s.ans.vr != null ? c(s.ans.vr, "mL") + " ✓" : "à calculer"}</td><td>${s.ans.p != null ? c(s.ans.p, "mL/min") + " ✓" : "à calculer"}</td><td>fin de l'égouttage vers ${fmt(f.t95, 2)} min · ${fmt(f.Df, 0)} mL recueillis · ${fmt(f.R, 0)} mL retenus</td></tr>`; }).join("");
-  return `<table class="mt"><tr><th></th><th>Sol</th><th>t₁ / t₂</th><th>V_g</th><th>V_r</th><th>P</th><th>Valeurs réelles</th></tr>${rows || '<tr><td colspan="7">Aucune mesure.</td></tr>'}</table>`;
+  const rows = ST.st.filter((s) => s.Vin > 0).map((s) => { const d = rowData(s), f = simulate(s.ms, s.mc, s.Vin, s.cot);
+    return `<tr><td><b>${LET[s.i]}</b></td><td>${compo(s)}</td><td>${d.Vg == null ? "—" : d.Vg + " mL"}</td><td>${d.dur == null ? "—" : fmt(d.dur, 1) + " min"}</td><td>${s.ans.vr != null ? fmt(s.ans.vr, 0) + " mL ✓" : "à calculer"}</td><td>≈ ${fmt(f.Df, 0)} mL recueillis · ${fmt(f.R, 0)} mL retenus</td></tr>`; }).join("");
+  return `<table class="mt"><tr><th></th><th>Sol</th><th>V_g</th><th>Durée</th><th>V_r</th><th>Valeurs attendues</th></tr>${rows || '<tr><td colspan="6">Aucune mesure.</td></tr>'}</table>`;
 }
 function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérience finie : clique sur un objet pour voir son résultat avec sa légende.", "good"), 1200);
   const done = ST.st.filter((s) => s.reads.length); if (!done.length) { toast("Lis d'abord au moins un volume recueilli.", "bad"); return; }
@@ -1181,12 +1181,10 @@ function evaluate() { /*fini*/ ST.fini = true; setTimeout(() => toast("Expérien
     if (!s.cot && m > 0) pts.push(L_ + " : pas de coton — filtrat trouble, une partie du sol est partie avec l'eau.");
     if (s.layered) pts.push(L_ + " : sable et argile versés en couches non mélangées : la couche d'argile freine tout l'écoulement.");
     if (r.D < 0.95 * f.Df - 0.5) pts.push(L_ + " : lecture faite pendant l'écoulement (" + r.V + " mL lus, " + fmt(f.Df, 0) + " mL à la fin) : la rétention calculée est trop grande.");
-    if (s.t1 != null && s.t1since != null && Math.abs(s.t1 - s.t1since) > 0.25) pts.push(L_ + " : le minuteur n'a pas été démarré au moment du versement (écart " + tTxt(Math.abs(s.t1 - s.t1since)) + ") : t₁ et t₂ sont décalés.");
-    if (s.t2 == null) pts.push(L_ + " : t₂ non noté (arrêter le minuteur à la dernière goutte) — impossible de calculer la perméabilité.");
-    else if (s.t2 < 0.8 * f.t95) pts.push(L_ + " : t₂ = " + fmt(s.t2, 2) + " min noté trop tôt, l'eau coulait encore (dernière goutte vers " + fmt(f.t95, 2) + " min) : la durée t₂ − t₁ est trop courte.");
-    else if (s.t2 > 1.5 * f.t95 + 2) pts.push(L_ + " : t₂ = " + fmt(s.t2, 2) + " min noté bien après la dernière goutte (vers " + fmt(f.t95, 2) + " min) : la durée est trop longue, la perméabilité sous-estimée.");
-    if (s.ans.vr == null || s.ans.p == null) calc.push(L_ + " : " + [s.ans.vr == null ? "V_r" : "", s.ans.p == null ? "P" : ""].filter(Boolean).join(" et ") + " à calculer dans le tableau.");
-    if (s.miss.vr + s.miss.p) calc.push(L_ + " : " + (s.miss.vr + s.miss.p) + " calcul(s) refusé(s) avant la bonne réponse.");
+    if (s.t2 == null) pts.push(L_ + " : minuteur pas arrêté à la dernière goutte — durée de l'écoulement inconnue.");
+    else if (s.t2 < 0.8 * f.t95) pts.push(L_ + " : minuteur arrêté trop tôt, l'eau coulait encore : la durée de l'écoulement est trop courte.");
+    if (s.ans.vr == null) calc.push(L_ + " : V_r à calculer dans le tableau.");
+    if (s.miss.vr) calc.push(L_ + " : " + s.miss.vr + " calcul(s) refusé(s) avant la bonne réponse.");
     if (s.spill > 1) pts.push(L_ + " : débordement, " + Math.round(s.spill) + " mL perdus.");
     if (s.lostDrip > 0.5) pts.push(L_ + " : éprouvette retirée pendant l'égouttage, " + fmt(s.lostDrip, 1) + " mL perdus.");
     if (ST.flags.noTare) pts.push("Pesée sans tare : les masses lues incluaient le bécher de pesée."); });
@@ -1211,29 +1209,25 @@ async function weighTo(type, target) {
 async function fillTo(v) { if (ST.e0 > v + 0.5) { emptyE0(); await demoWait(0.3); } while (ST.demo && ST.e0 < v - 0.5) { addWater(Math.max(1, Math.min(10, Math.floor(v - ST.e0)))); while (ST.demo && ST.pouring) await demoTick(); await demoWait(0.2); } }
 async function waitSim(i, minutes) { const s = ST.st[i], a0 = ST.acc; /* fin réelle de l'égouttage : le minuteur s'arrête peu après la dernière goutte (l'étape suivante attend encore ≈ 1,1 min simulée avant le geste) */ if (s.Vin > 0) minutes = Math.max(0.5, simulate(s.ms, s.mc, s.Vin, s.cot).t95 + 0.3 - 1.1); ST.acc = 120; $("#btnSpeed").textContent = "⏩ ×120"; while (ST.demo && (s.tPour == null || ST.simT - s.tPour < minutes)) await demoTick(); ST.acc = a0; $("#btnSpeed").textContent = "⏩ ×" + a0; }
 const DEMO = [
-  { k: "Coton", t: "On place un tampon de coton au fond des entonnoirs A et B : il retient le sol et laisse passer l'eau.", why: "cot", cam: "st0", run: async () => { doCotton(0); await demoWait(0.2); doCotton(1); }, wait: 1 },
-  { k: "Balance", t: "Bécher de pesée vide sur le plateau : on tare, l'afficheur revient à 0,00 g.", why: "tare", cam: "bal", run: doTare, wait: 1.5 },
-  { k: "Sable", t: "On pèse 100 g de sable sec : on verse directement du bocal en maintenant le bouton jusqu'à ≈ 94 g, puis on ajuste à la cuillère et à la pincée en lisant la balance.", why: "weigh", cam: "bal", run: () => weighTo("sable", 100), wait: 1 },
-  { k: "Entonnoir A", t: "On verse les 100 g de sable sur le coton de l'entonnoir A, sans tasser.", why: "soilPour", cam: "st0", run: () => doPourSoil(0), wait: 1 },
-  { k: "Argile", t: "On tare à nouveau puis on pèse 100 g d'argile sèche : même masse pour comparer.", why: "weigh", cam: "bal", run: () => weighTo("argile", 100), wait: 1 },
+  { k: "Coton", t: "Un tampon de coton au fond des entonnoirs A et B : il retient le sol et laisse passer l'eau.", why: "cot", cam: "st0", run: async () => { doCotton(0); await demoWait(0.2); doCotton(1); }, wait: 1 },
+  { k: "Sable", t: "On tare la balance et on pèse 100 g de sable sec.", why: "weigh", cam: "bal", run: () => weighTo("sable", 100), wait: 1 },
+  { k: "Entonnoir A", t: "On verse les 100 g de sable sur le coton de l'entonnoir A.", why: "soilPour", cam: "st0", run: () => doPourSoil(0), wait: 1 },
+  { k: "Argile", t: "On pèse 100 g d'argile sèche : même masse pour comparer.", why: "weigh", cam: "bal", run: () => weighTo("argile", 100), wait: 1 },
   { k: "Entonnoir B", t: "On verse les 100 g d'argile dans l'entonnoir B.", why: "soilPour", cam: "st1", run: () => doPourSoil(1), wait: 1 },
-  { k: "Eau", t: "On mesure 100 mL d'eau à l'éprouvette graduée (lecture au bas du ménisque).", why: "water", cam: "e0", run: () => fillTo(100), wait: 1 },
-  { k: "Sol A", t: "On verse les 100 mL sur le sable : le minuteur A démarre au contact de l'eau (t = 0).", why: "timer", cam: "st0", run: () => doPourWater(0), wait: 1 },
-  { k: "Sable", t: "Dans le sable, l'eau traverse vite : la première goutte arrive presque aussitôt (t₁ s'inscrit seul dans le tableau), puis un filet et des gouttes de plus en plus espacées. Temps accéléré ×120.", why: "t1", cam: "cyl0", run: () => waitSim(0, 7.9), wait: 0.5 },
-  { k: "Dernière goutte A", t: "Les gouttes sont très espacées puis cessent : on arrête le minuteur A. Sa valeur t₂ s'inscrit dans le tableau.", why: "t2", cam: "cyl0", run: () => doTimer(0, "stop"), wait: 1.5 },
-  { k: "Lecture A", t: "On lit le volume recueilli au bas du ménisque : V_g ≈ 80 mL, noté dans le tableau.", why: "read", cam: "cyl0", run: () => doRead(0), wait: 1.5 },
-  { k: "Calculs A", t: "L'élève calcule et écrit au clavier : V_r = 100 − 80 = 20,00 mL ; P = V_g / (t₂ − t₁). Juste → écrit en vert « Bravo ».", why: "calc", cam: "cyl0", run: () => demoCalc(0), wait: 1.5 },
-  { k: "Eau", t: "On mesure à nouveau 100 mL d'eau pour l'argile.", why: "water", cam: "e0", run: () => fillTo(100), wait: 1 },
-  { k: "Sol B", t: "On verse les 100 mL sur l'argile (minuteur B à t = 0) : l'eau stagne en surface et s'infiltre lentement.", why: "clay", cam: "st1", run: () => doPourWater(1), wait: 1 },
-  { k: "Argile", t: "Dans l'argile, l'eau stagne et le sol se gorge d'abord : la première goutte (t₁) n'arrive qu'après plusieurs minutes, puis les gouttes restent rares.", why: "clay", cam: "cyl1", run: () => waitSim(1, 36), wait: 0.5 },
-  { k: "Dernière goutte B", t: "Plus aucune goutte : on arrête le minuteur B (t₂).", why: "t2", cam: "cyl1", run: () => doTimer(1, "stop"), wait: 1.5 },
-  { k: "Lecture B", t: "V_g ≈ 10 mL seulement : l'argile a retenu presque toute l'eau.", why: "read", cam: "cyl1", run: () => doRead(1), wait: 1.5 },
-  { k: "Calculs B", t: "V_r = 100 − 10 = 90,00 mL ; P = V_g / (t₂ − t₁), bien plus petite que pour le sable.", why: "calc", cam: "cyl1", run: () => demoCalc(1), wait: 1.5 },
-  { k: "Bilan", t: "Le sable est perméable mais retient peu d'eau ; l'argile retient beaucoup mais laisse mal passer l'eau. À toi : teste un mélange dans l'entonnoir C.", why: "compare", cam: "stations", run: evaluate, wait: 0.5 },
+  { k: "Eau", t: "On mesure 100 mL d'eau à l'éprouvette graduée.", why: "water", cam: "e0", run: () => fillTo(100), wait: 1 },
+  { k: "Sol A", t: "On verse les 100 mL sur le sable : le minuteur A démarre.", why: "timer", cam: "st0", run: () => doPourWater(0), wait: 1 },
+  { k: "Sable", t: "Dans le sable, l'eau traverse vite : les gouttes tombent presque aussitôt. Temps accéléré.", why: "t1", cam: "cyl0", run: () => waitSim(0, 7.9), wait: 0.5 },
+  { k: "Lecture A", t: "Dernière goutte : on arrête le minuteur A, puis on lit le volume recueilli : V_g ≈ 80 mL.", why: "read", cam: "cyl0", run: async () => { doTimer(0, "stop"); await demoWait(0.8); doRead(0); }, wait: 1.5 },
+  { k: "Calcul A", t: "Eau retenue : V_r = 100 − 80 = 20 mL.", why: "calc", cam: "cyl0", run: () => demoCalc(0), wait: 1.5 },
+  { k: "Sol B", t: "On mesure à nouveau 100 mL d'eau et on les verse sur l'argile (minuteur B).", why: "water", cam: "e0", run: async () => { await fillTo(100); look("st1"); await demoWait(0.8); doPourWater(1); }, wait: 1 },
+  { k: "Argile", t: "Dans l'argile, l'eau stagne en surface : les gouttes arrivent après plusieurs minutes et restent rares.", why: "clay", cam: "cyl1", run: () => waitSim(1, 36), wait: 0.5 },
+  { k: "Lecture B", t: "Dernière goutte : on arrête le minuteur B. V_g ≈ 10 mL seulement.", why: "read", cam: "cyl1", run: async () => { doTimer(1, "stop"); await demoWait(0.8); doRead(1); }, wait: 1.5 },
+  { k: "Calcul B", t: "V_r = 100 − 10 = 90 mL : l'argile retient presque toute l'eau.", why: "calc", cam: "cyl1", run: () => demoCalc(1), wait: 1.5 },
+  { k: "Bilan", t: "Le sable est perméable mais retient peu d'eau ; l'argile retient beaucoup d'eau mais est peu perméable. À toi : teste un mélange dans l'entonnoir C.", why: "compare", cam: "stations", run: evaluate, wait: 0.5 },
 ];
 async function demoCalc(i) {
   $("#exao").hidden = false; ST.tblShown = true;
-  for (const f of ["vr", "p"]) { renderTable(); const d = rowData(ST.st[i]), q = () => $(`#tbl input[data-i="${i}"][data-f="${f}"]`); if (!q() || d[f] == null) continue; q().focus(); for (const ch of fmt(d[f], 2)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.12); } await demoWait(0.5); if (q()) submit(q()); await demoWait(1); }
+  for (const f of ["vr"]) { renderTable(); const d = rowData(ST.st[i]), q = () => $(`#tbl input[data-i="${i}"][data-f="${f}"]`); if (!q() || d[f] == null) continue; q().focus(); for (const ch of fmt(d[f], 0)) { const el = q(); if (!el || !ST.demo) return; el.value += ch; await demoWait(0.12); } await demoWait(0.5); if (q()) submit(q()); await demoWait(1); }
 }
 const demoTick = () => new Promise((r) => setTimeout(r, 100)).then(async () => { while (ST.demo && ST.demoPaused) await new Promise((r) => setTimeout(r, 100)); if (!ST.demo) throw DEMO_STOP; });
 async function demoWait(s) { const t0 = performance.now(); while (ST.demo && ((performance.now() - t0) * demoMul() < s * 1000 || ST.busy || ST.q.length)) { await demoTick(); if (ST.demoSkip) { ST.demoSkip = false; break; } } if (!ST.demo) throw DEMO_STOP; }
