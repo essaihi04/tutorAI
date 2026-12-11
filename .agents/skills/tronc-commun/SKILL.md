@@ -74,7 +74,7 @@ il ajoute ce qui est propre au Tronc Commun et les règles données par l'utilis
 
 ## La voix
 
-Voix Bodi (academy-v5-bodi), jamais Amine, générée par lot sans tunnel (`/srv/corpus_v4/voix_lot/lancer_lot.sh`) à partir
+Lots de voix : vLLM sur la carte louée, 16 en parallèle, toutes les pistes en attente regroupées en un seul passage (skill voix-du-cours, § 3 zero, règle du 11/12/2026 pour toute session et tout compte). En secours : voix Bodi (academy-v5-bodi), jamais Amine, générée par lot sans tunnel (`/srv/corpus_v4/voix_lot/lancer_lot.sh`) à partir
 des fichiers `*_voix.json`. Le lecteur joue une diapo sans voix au temps de lecture, avec les sous-titres.
 Le vocabulaire de SVT du Tronc Commun (texture, limon, perméabilité…) est presque absent du corpus de voix : faire écouter
 après la génération et passer par le lexique (skill `prononciation`).
