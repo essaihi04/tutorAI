@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fonctions primitives — scènes de la vie réelle</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="/media/simulations/maths/commun/maths.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Scène peinte de la vie réelle (voiture, compteur de vitesse, robinet et cuve, coffre et clé) et, à côté, les formules des primitives écrites à la craie"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Pause</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/maths/commun/exposants.js"></script>
+<script src="/media/simulations/maths/commun/maths-tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-scenes-primitives.js"></script>
+<script>
+/*
+ * Cours « Fonctions primitives » (math_ch4_primitives) : les scènes réelles qui ancrent chaque partie (11 décembre 2026,
+ * « plus de réalisme » ; professeur règles 18, 28, 32 ; simulations-au-tableau règles 7, 9, 15, 20). La scène est PEINTE
+ * (lexique commun Lexique.scenesPrimitives : voiture, compteur, odomètre, borne, feu, robinet, cuve, coffre, clé), elle
+ * bouge d’abord ; la formule s’écrit ensuite à la craie À CÔTÉ. Les nombres que la voix dit sont écrits à la craie.
+ *
+ * Vues (?vue=…) — moments — repères :
+ *  accroche      (pr_ouverture_cours, pr_fermeture_cours avec &depart=fin) : route, roule, vitesse, distance, robinet,
+ *                volume, depart_k, bac — voiture, compteur, odometre, robinet, cuve, k, bac
+ *  vitesse       (pr_d0_vitesse, I) : depart, t1, t2, t3, carre, verifier, primitive, maths — voiture, compteur, graphe, formule
+ *  deux_voitures (pr_e0_voitures, II) : depart, roulent, paralleles, famille, condition — voitures, graphe, famille, condition
+ *  accelere      (pr_u0_vitesses, III) : depart, voiture1, voiture2, verifier, tableau — voitures, graphe, tableau
+ *  robinets      (pr_l0_robinets, IV) : depart, ouvrir, remplir, somme, vider, double, volume4, produit — robinets, cuve, somme, produit
+ *  boite         (pr_c0_boite, V) : enonce, ranger, bulle, cle, ouvert, regle — coffre, cle, bulle, primitive, regle
+ *  cles          (pr_r0_cles, VI) : enonce, regarder, choisir, bulle, ouvrir, regle — cles, coffre, bulle, primitive, regle
+ *  compteur      (pr_g0_compteur, VII) : depart, roule, arret, repart, pente — voiture, compteur, feu, courbe, tangente, pente
+ *  national      (pr_x0_voiture, VIII) : depart, primitives, condition, resultat, verification, roule, application
+ * `&arret=<moment>` (arret.js) : la scène ne court que jusqu’à ce moment au chargement ; la voix fait le reste (play_until).
+ * Le cadre entier 760 × 420 est montré (ajuster: false) : la peinture ne compte pas dans la « boîte de l’encre » du kit.
+ */
+const P = Lexique.scenesPrimitives, fr = MathsTableau.fr;
+const R = (window.Lexique && Lexique.maths && Lexique.maths.ROLES) || { courbe: 'cyan', courbe2: 'violet', tangente: 'orange', point: 'jaune' };
+
+/* La peinture passe SOUS la craie : peinte sur un canevas hors écran (même transformation), puis posée dessous. */
+const HORS = document.createElement('canvas');
+function sous(c, fn) {
+  const cv = c.canvas; if (!cv || !cv.width) return;
+  if (HORS.width !== cv.width || HORS.height !== cv.height) { HORS.width = cv.width; HORS.height = cv.height; }
+  const x = HORS.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, HORS.width, HORS.height);
+  x.setTransform(c.ctx.getTransform()); x.lineCap = 'butt'; x.lineJoin = 'miter';
+  try { fn(x); } catch (e) { console.warn('[scenes] peinture', e); }
+  const ctx = c.ctx; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'destination-over'; ctx.drawImage(HORS, 0, 0); ctx.restore();
+}
+/* Une animation de `D` s, avec la fraction écoulée LINÉAIRE (le temps de la scène) ; `fn` met à jour l’état. */
+function anim(c, K, D, fn) {
+  const t = c.t, d = c.cur;
+  return K.anime(D, () => fn(Number.isFinite(t) ? Math.min(1, Math.max(0, (t - d) / D)) : 1));
+}
+const lisse = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const horloge = (c) => (Number.isFinite(c.t) ? c.t : 0);
+/* Texte de craie, raccourci. */
+const T = (c, s, x, y, couleur = 'blanc', taille = 22, o = {}) => c.texte(s, x, y, { couleur, taille, ...o });
+const cadreAutour = (c, x, y, w, h, couleur) => c.rect(x, y, w, h, { couleur, arrondi: 8, largeur: 1.8 });
+
+/* ── Deux voies (II et III) : deux routes, deux compteurs, deux voitures ── */
+const VOIES = [{ y: 62, cy: 77, couleur: P.TEINTES.voiture }, { y: 152, cy: 167, couleur: P.TEINTES.voiture2 }];
+function peindreVoies(x, st, X, bornes, o = {}) {
+  VOIES.forEach((V, i) => {
+    P.route(x, 110, V.y, 372, { h: 30 });
+    for (const b of bornes) P.borne(x, X(b), V.y, { h: 22 });
+    P.compteur(x, 55, V.cy, 33, st.v[i], { vmax: o.vmax ?? 6 });
+    const L = 84, front = X(st.d[i]);
+    P.voiture(x, front - L / 2, V.y + 22, { longueur: L, couleur: V.couleur, roue: (st.d[i] * 30) / 11 });
+  });
+}
+
+MathsTableau.page({ net: true,
+  id: 'pr_scenes', titre: 'Fonctions primitives',
+  texte: 'Scènes réelles du cours Fonctions primitives : la vitesse lue au compteur est la dérivée de la distance, la distance est une primitive de la vitesse ; le débit d’un robinet est la dérivée du volume d’eau, le volume une primitive du débit, l’eau du départ est la constante k ; « u dans le coffre, u′ est la clé » pour les formes composées',
+  vues: {
+    /* ═════════════ Ouverture : la voiture et le robinet ═════════════ */
+    accroche: {
+      titre: 'La voiture et le robinet', ajuster: false,
+      dessiner(c, K) {
+        const st = { x: 95, v: 0, d: 0, a: 0, ouv: 0, q: 0, niv: .22, ar: 0 };
+        const XG = 95, LON = 330, VM = 7;
+        // position (px) du centre de la voiture : accélère sur le premier tiers, puis vitesse constante
+        const pos = (p) => (p < .35 ? .5 * p * p / .35 : .175 + (p - .35)) / .825;
+        const vit = (p) => (p < .35 ? p / .35 : 1);
+        st.a = K.apparait(.8);
+        c.pause(.6);
+        c.repere('voiture', 30, 112, 470, 72, 'la voiture sur la route');
+        c.repere('compteur', 22, 20, 106, 106, 'le compteur de vitesse');
+        c.repere('odometre', 140, 48, 120, 40, 'la distance parcourue');
+        K.marque('route');
+        anim(c, K, 4.2, (p) => { st.x = XG + LON * pos(p); st.v = VM * vit(p); st.d = (st.x - XG) / 8; });
+        K.marque('roule');
+        c.pause(.3);
+        T(c, 'v(t)', 132, 118, 'orange', 22);
+        T(c, 'v(t) = d’(t)', 520, 62, 'orange', 26);
+        K.marque('vitesse');
+        c.pause(.3);
+        T(c, 'd(t)', 236, 76, 'cyan', 22);
+        T(c, 'd : une primitive de v', 520, 104, 'cyan', 22);
+        K.marque('distance');
+        // le robinet s’ouvre, l’eau coule, le niveau monte
+        c.pause(.4);
+        st.ar = K.apparait(.7);
+        c.repere('robinet', 40, 206, 160, 70, 'le robinet');
+        c.repere('cuve', 88, 282, 226, 124, 'la cuve');
+        anim(c, K, 1.0, (p) => { st.ouv = p; st.q = p; });
+        anim(c, K, 4.0, (p) => { st.niv = .22 + .5 * p; });
+        K.marque('robinet');
+        c.pause(.3);
+        T(c, 'q(t)', 172, 286, 'bleu', 20);
+        T(c, 'q(t) = V’(t)', 520, 250, 'bleu', 26);
+        T(c, 'V : une primitive de q', 520, 292, 'cyan', 22);
+        T(c, 'V(t)', 322, 318, 'cyan', 22);
+        K.marque('volume');
+        c.pause(.3);
+        c.ligne(84, 378, 316, 378, { couleur: 'jaune', largeur: 2, pointille: [7, 5] });
+        T(c, 'k', 324, 386, 'jaune', 26);
+        T(c, 'V(0) = k', 520, 336, 'jaune', 26);
+        c.repere('k', 80, 360, 270, 36, 'l’eau du départ : la constante k');
+        K.marque('depart_k');
+        c.pause(.4);
+        T(c, 'Au bac : analyse = 55 %', 520, 398, 'jaune', 21);
+        c.repere('bac', 512, 376, 238, 32, 'au bac : l’analyse, 55 %');
+        K.marque('bac');
+        const h = horloge(c);
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          P.route(x, 20, 150, 480, { h: 34 });
+          P.voiture(x, st.x, 172, { longueur: 116, roue: (st.x - XG) / 15 });
+          P.compteur(x, 75, 73, 52, st.v, { vmax: 10 });
+          P.odometre(x, 142, 52, st.d, { chiffres: 3, h: 26 });
+          x.restore();
+          x.save(); x.globalAlpha = st.ar;
+          const r = P.robinet(x, 104, 246, { ouverture: st.ouv });
+          const cv = P.cuve(x, 90, 286, 222, 118, st.niv, { t: h, agite: st.q > 0 && st.niv < .72 });
+          P.filet(x, r.bouche.x, r.bouche.y, cv.surface, { debit: .55 * st.q, t: h });
+          x.restore();
+        });
+      },
+      decrire: {
+        route: 'Peinte : une route grise, une voiture rouge à l’arrêt ; en haut à gauche un compteur de vitesse à aiguille orange (à zéro) et un compteur de distance « 000 ».',
+        roule: 'La voiture roule vers la droite : elle accélère puis garde sa vitesse ; l’aiguille du compteur monte puis reste fixe ; le compteur de distance tourne.',
+        vitesse: 'À la craie : « v(t) » près du cadran ; à droite « v(t) = d’(t) » en orange.',
+        distance: 'À la craie : « d(t) » près du compteur de distance ; à droite « d : une primitive de v » en cyan.',
+        robinet: 'En bas : un robinet chromé s’ouvre au-dessus d’une cuve de verre qui contenait déjà un peu d’eau ; l’eau coule et le niveau monte.',
+        volume: 'À la craie : « q(t) » près du filet d’eau, « V(t) » à côté de la cuve ; à droite « q(t) = V’(t) » et « V : une primitive de q ».',
+        depart_k: 'Un pointillé jaune marque le niveau de départ de l’eau, « k » ; à droite « V(0) = k ».',
+        bac: 'En bas à droite : « Au bac : analyse = 55 % ».',
+      },
+      motifs: { route: 'la voiture', roule: 'la voiture roule', vitesse: 'la vitesse, dérivée de la distance', distance: 'la distance, une primitive', robinet: 'le robinet coule', volume: 'le volume, une primitive du débit', depart_k: 'l’eau du départ : k', bac: 'au bac' },
+      explication: [
+        { repere: 'compteur', texte: 'Le compteur donne la vitesse v(t) = d’(t).' },
+        { repere: 'odometre', texte: 'La distance d(t) est une primitive de la vitesse.' },
+        { repere: 'cuve', texte: 'Le volume V(t) est une primitive du débit q(t).' },
+        { repere: 'k', texte: 'L’eau déjà là au départ : la constante k.' },
+      ],
+    },
+
+    /* ═════════════ I. De la vitesse à la distance : F′ = f ═════════════ */
+    vitesse: {
+      titre: 'De la vitesse à la distance', ajuster: false,
+      dessiner(c, K) {
+        const st = { t: 0 }, X = (d) => 120 + 36 * d;
+        const G = K.grille({ x0: 62, y0: 262, w: 370, h: 128, xmin: 0, xmax: 3.4, ymin: 0, ymax: 10 });
+        st.a = K.apparait(.8);
+        c.pause(.5);
+        T(c, 'v(t) = 2t', 26, 150, 'orange', 24);
+        T(c, 'd(t)', 214, 78, 'cyan', 22);
+        T(c, '0', X(0), 232, 'cyan', 19, { align: 'center' });
+        c.repere('voiture', 20, 130, 470, 80, 'la voiture');
+        c.repere('compteur', 22, 20, 106, 106, 'le compteur de vitesse');
+        K.marque('depart');
+        const etape = (t0, t1, n) => {
+          anim(c, K, 1.3, (p) => { st.t = t0 + (t1 - t0) * p; });
+          T(c, `${t1 * t1} m`, X(t1 * t1), 232, 'cyan', 19, { align: 'center' });
+          T(c, `t = ${t1} s → d = ${t1 * t1} m`, 500, 58 + 38 * (n - 1), 'blanc', 22);
+          K.marque('t' + n);
+          c.pause(.5);
+        };
+        // le repère d(t) sous la route : les points se posent à chaque arrêt
+        K.axes({ x0: 62, y0: 262, w: 370, h: 128, xmin: 0, xmax: 3.4, ymin: 0, ymax: 10, gx: [[1, '1'], [2, '2'], [3, '3']], gy: [[4, '4'], [9, '9']], nomx: 't (s)', nomy: 'd (m)', origine: false });
+        c.repere('graphe', 50, 250, 400, 160, 'la distance en fonction du temps');
+        etape(0, 1, 1); etape(1, 2, 2); etape(2, 3, 3);
+        // la parabole d(t) = t²
+        K.anime(1.2, (p) => K.courbePart(G, (t) => t * t, 0, 3.15, p, { couleur: R.courbe }));
+        T(c, 'd(t) = t²', 512, 188, 'cyan', 28);
+        cadreAutour(c, 500, 158, 132, 42, 'cyan');
+        K.marque('carre');
+        c.pause(.4);
+        T(c, 'd’(t) = 2t = v(t)', 500, 240, 'orange', 24);
+        K.marque('verifier');
+        c.pause(.3);
+        T(c, 'd : une primitive de v', 500, 282, 'vert', 22);
+        K.marque('primitive');
+        c.pause(.4);
+        T(c, 'F’(x) = f(x)', 512, 340, 'jaune', 26);
+        cadreAutour(c, 500, 310, 160, 42, 'jaune');
+        T(c, 'F : une primitive de f', 500, 388, 'jaune', 21);
+        c.repere('formule', 494, 304, 250, 96, 'F’ = f : F est une primitive de f');
+        K.marque('maths');
+        // les points (t ; t²) posés à leur arrêt (après la courbe pour rester dessus)
+        c.direct(() => { for (let k = 1; k <= 3; k++) if (st.t >= k - 1e-6) c.point(G.X(k), G.Y(k * k), 4.5, R.point); });
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          P.route(x, 20, 176, 466, { h: 32 });
+          for (const d of [0, 1, 4, 9]) P.borne(x, X(d), 176, { h: 24 });
+          const L = 100, d = st.t * st.t;
+          P.voiture(x, X(d) - L / 2, 197, { longueur: L, roue: d * 36 / 13 });
+          P.compteur(x, 75, 72, 52, 2 * st.t, { vmax: 8 });
+          P.odometre(x, 140, 52, d, { chiffres: 3, h: 26 });
+          x.restore();
+        });
+      },
+      decrire: {
+        depart: 'Peinte : la voiture rouge à l’arrêt au début d’une route, des bornes blanches à tête rouge à 0, 1, 4 et 9 m ; compteur de vitesse à zéro, compteur de distance « 000 ». À la craie : « v(t) = 2t » sous le cadran, « 0 » sous la première borne ; en bas un repère t (s), d (m).',
+        t1: 'La voiture a roulé une seconde : elle est à la borne 1 m (aiguille sur 2) ; « t = 1 s → d = 1 m », point (1 ; 1) sur le repère.',
+        t2: 'Deux secondes : borne 4 m, aiguille sur 4 ; « t = 2 s → d = 4 m », point (2 ; 4).',
+        t3: 'Trois secondes : borne 9 m, aiguille sur 6 ; « t = 3 s → d = 9 m », point (3 ; 9).',
+        carre: 'La parabole cyan d(t) = t² passe par les trois points ; « d(t) = t² » encadré en cyan.',
+        verifier: '« d’(t) = 2t = v(t) » en orange.',
+        primitive: '« d : une primitive de v » en vert.',
+        maths: 'Encadré jaune « F’(x) = f(x) » et « F : une primitive de f ».',
+      },
+      motifs: { depart: 'la voiture au départ', t1: 't = 1 s', t2: 't = 2 s', t3: 't = 3 s', carre: 'd(t) = t²', verifier: 'on vérifie : d’ = v', primitive: 'd est une primitive de v', maths: 'F’ = f' },
+      explication: [
+        { repere: 'compteur', texte: 'La vitesse v(t) = 2t, lue au compteur.' },
+        { repere: 'graphe', texte: 'Les distances 1, 4, 9 : d(t) = t².' },
+        { repere: 'formule', texte: 'd’ = v : la distance est une primitive de la vitesse ; de même F’ = f.' },
+      ],
+    },
+
+    /* ═════════════ II. Même vitesse, départs décalés : F + k, puis la condition ═════════════ */
+    deux_voitures: {
+      titre: 'Deux voitures, même vitesse', ajuster: false,
+      dessiner(c, K) {
+        const st = { v: [0, 0], d: [0, 3], t: 0 }, X = (d) => 200 + 30 * d;
+        const O = { x0: 540, y0: 30, w: 196, h: 250, xmin: 0, xmax: 2.2, ymin: 0, ymax: 9, nomx: 't', nomy: 'd', origine: false };
+        st.a = K.apparait(.8);
+        c.pause(.5);
+        for (const [i, V] of VOIES.entries()) {
+          T(c, '0', X(0), V.y + 52, 'blanc', 18, { align: 'center' });
+          T(c, '3 m', X(3), V.y + 52, 'blanc', 18, { align: 'center' });
+          if (i === 0) c.repere('voitures', 20, 30, 470, 190, 'les deux voitures');
+        }
+        T(c, 'v(t) = 2t', 30, 268, 'orange', 24);
+        T(c, 'pour les deux', 160, 268, 'faible', 19);
+        K.marque('depart');
+        const G = K.axes({ ...O, gx: [[1, '1'], [2, '2']], gy: [[3, '3']] });
+        c.repere('graphe', 520, 16, 236, 290, 'les deux courbes de distance');
+        K.anime(3.2, (p) => {
+          K.courbePart(G, (t) => t * t, 0, 2.05, p, { couleur: R.courbe });
+          K.courbePart(G, (t) => t * t + 3, 0, 2.05, p, { couleur: R.courbe2 });
+        });
+        anim(c, K, 3.2, (p) => { st.t = 2 * p; });
+        T(c, 't²', G.X(2.06) + 4, G.Y(4.24) + 6, 'cyan', 19);
+        T(c, 't² + 3', G.X(1.4) - 52, G.Y(5) - 2, 'violet', 19);
+        K.marque('roulent');
+        c.pause(.4);
+        for (const t of [.5, 1.2, 1.8]) c.fleche(G.X(t), G.Y(t * t), G.X(t), G.Y(t * t + 3) + 3, { couleur: 'jaune', largeur: 1.8, tete: 7 });
+        T(c, '+3', G.X(1.8) + 6, G.Y(4.9), 'jaune', 20);
+        K.marque('paralleles');
+        c.pause(.4);
+        K.anime(1.2, (p) => { for (const k of [-2, -1, 1, 2, 5, 6]) K.courbePart(G, (t) => t * t + k, 0, 2.05, p, { couleur: 'faible', largeur: 1.2 }); });
+        T(c, 'd(t) = t² + k', 30, 322, 'cyan', 28);
+        T(c, 'k ∈ ℝ', 230, 322, 'blanc', 22);
+        c.repere('famille', 20, 292, 300, 40, 'la famille t² + k');
+        K.marque('famille');
+        c.pause(.5);
+        c.direct(() => c.point(G.X(0), G.Y(3), 5.5, R.point));
+        T(c, 'd(0) = 3', 30, 378, 'blanc', 24);
+        T(c, '⇒ 0² + k = 3 ⇒ k = 3', 150, 378, 'vert', 24);
+        T(c, 'A(0 ; 3)', G.X(0) + 8, G.Y(3) - 14, 'jaune', 18);
+        c.repere('condition', 20, 350, 440, 40, 'la condition d(0) = 3 donne k = 3');
+        K.marque('condition');
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          const s = { v: [2 * st.t, 2 * st.t], d: [st.t * st.t, st.t * st.t + 3] };
+          peindreVoies(x, s, X, [0, 3], { vmax: 6 });
+          x.restore();
+        });
+      },
+      decrire: {
+        depart: 'Peintes : deux routes l’une au-dessus de l’autre, chacune avec son compteur de vitesse ; en haut la voiture rouge au départ 0, en bas la voiture bleue au départ 3 m (bornes à 0 et 3 m). À la craie : « v(t) = 2t pour les deux ».',
+        roulent: 'Les deux voitures roulent pendant deux secondes, les deux aiguilles montent ensemble ; à droite les courbes de distance se tracent : t² (cyan) et t² + 3 (violet), même forme, l’une au-dessus de l’autre.',
+        paralleles: 'Des flèches jaunes verticales de même longueur « +3 » relient les deux courbes : elles sont translatées.',
+        famille: 'D’autres courbes pâles t² + k s’ajoutent ; à gauche « d(t) = t² + k, k ∈ ℝ ».',
+        condition: 'Le point jaune A(0 ; 3) sur la courbe violette ; « d(0) = 3 ⇒ 0² + k = 3 ⇒ k = 3 » (en vert).',
+      },
+      motifs: { depart: 'les deux voitures au départ', roulent: 'les deux voitures roulent', paralleles: 'courbes translatées', famille: 'la famille t² + k', condition: 'la condition fixe k' },
+      explication: [
+        { repere: 'voitures', texte: 'Même vitesse 2t, départs à 0 et à 3 m.' },
+        { repere: 'graphe', texte: 'Les courbes t² et t² + 3 sont translatées : même dérivée.' },
+        { repere: 'condition', texte: 'd(0) = 3 donne k = 3 : une seule primitive.' },
+      ],
+    },
+
+    /* ═════════════ III. Vitesse constante, vitesse qui croît : deux lignes du tableau ═════════════ */
+    accelere: {
+      titre: 'Vitesse constante, vitesse qui croît', ajuster: false,
+      dessiner(c, K) {
+        const st = { t1: 0, t2: 0 }, X = (d) => 200 + 26 * d;
+        const O = { x0: 548, y0: 34, w: 180, h: 190, xmin: 0, xmax: 4.3, ymin: 0, ymax: 9, nomx: 't', nomy: 'd', origine: false };
+        st.a = K.apparait(.8);
+        c.pause(.5);
+        c.repere('voitures', 20, 30, 470, 190, 'les deux voitures');
+        const G = K.axes({ ...O, gx: [[2, '2'], [4, '4']], gy: [[8, '8']] });
+        c.repere('graphe', 520, 20, 236, 226, 'les deux courbes de distance');
+        K.marque('depart');
+        T(c, 'v = 2', 30, 128, 'orange', 22);
+        anim(c, K, 3.4, (p) => { st.t1 = 4 * p; });
+        c.direct(() => K.courbePart(G, (t) => 2 * t, 0, 4.1, Math.min(1, st.t1 / 4.1), { couleur: R.courbe }));
+        T(c, '2t', G.X(4.1) - 30, G.Y(8.2) + 2, 'cyan', 19);
+        T(c, 'v(t) = 2  →  d(t) = 2t', 30, 282, 'cyan', 24);
+        K.marque('voiture1');
+        c.pause(.4);
+        T(c, 'v = t', 30, 224, 'orange', 22);
+        anim(c, K, 3.4, (p) => { st.t2 = 4 * p; });
+        c.direct(() => K.courbePart(G, (t) => t * t / 2, 0, 4.1, Math.min(1, st.t2 / 4.1), { couleur: R.courbe2 }));
+        T(c, '⟦t²|2⟧', G.X(3.3) + 6, G.Y(4.2), 'violet', 18);
+        T(c, 'v(t) = t  →  d(t) = ⟦t²|2⟧', 30, 334, 'violet', 24);
+        K.marque('voiture2');
+        c.pause(.4);
+        T(c, '(⟦t²|2⟧)’ = ⟦2t|2⟧ = t', 400, 334, 'blanc', 22);
+        K.marque('verifier');
+        c.pause(.4);
+        T(c, 'a → ax        x → ⟦x²|2⟧', 60, 396, 'jaune', 26);
+        cadreAutour(c, 44, 362, 290, 52, 'jaune');
+        c.repere('tableau', 40, 360, 350, 56, 'deux lignes du tableau des primitives');
+        K.marque('tableau');
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          peindreVoies(x, { v: [st.t1 > 0 ? 2 : 0, st.t2], d: [2 * st.t1, st.t2 * st.t2 / 2] }, X, [0, 8], { vmax: 6 });
+          x.restore();
+        });
+      },
+      decrire: {
+        depart: 'Peintes : deux routes, deux compteurs ; en haut la voiture rouge, en bas la voiture bleue, toutes deux au départ ; à droite un repère t, d.',
+        voiture1: 'La voiture rouge roule à vitesse constante (aiguille fixe sur 2) ; sa courbe de distance est une droite cyan ; « v(t) = 2 → d(t) = 2t ».',
+        voiture2: 'La voiture bleue accélère (son aiguille monte) : elle part lentement puis va vite ; sa courbe est une parabole violette ; « v(t) = t → d(t) = t²/2 ».',
+        verifier: '« (t²/2)’ = 2t/2 = t ».',
+        tableau: 'En bas, encadré jaune : « a → ax » et « x → x²/2 ».',
+      },
+      motifs: { depart: 'deux voitures au départ', voiture1: 'vitesse constante', voiture2: 'vitesse qui croît', verifier: 'vérification', tableau: 'deux lignes du tableau' },
+      explication: [
+        { repere: 'voitures', texte: 'En haut vitesse constante 2, en bas vitesse t.' },
+        { repere: 'graphe', texte: 'Distance 2t (droite) et t²/2 (parabole).' },
+        { repere: 'tableau', texte: 'Une primitive de a est ax ; une primitive de x est x²/2.' },
+      ],
+    },
+
+    /* ═════════════ IV. Deux robinets dans la même cuve : somme ; robinet deux fois plus ouvert : k·f ═════════════ */
+    robinets: {
+      titre: 'Deux robinets, une cuve', ajuster: false,
+      dessiner(c, K) {
+        const st = { o1: 0, o2: 0, v1: 0, v2: 0, vide: 0, double: 0, v3: 0 };
+        const CAP = 30;            // la cuve pleine : 30 L
+        st.a = K.apparait(.8);
+        c.pause(.5);
+        c.repere('robinets', 90, 80, 410, 90, 'les deux robinets');
+        c.repere('cuve', 196, 180, 200, 220, 'la cuve');
+        K.marque('depart');
+        T(c, '2 L/min', 40, 84, 'bleu', 22);
+        T(c, '3 L/min', 410, 84, 'cyan', 22);
+        anim(c, K, 1.0, (p) => { st.o1 = .5 * p; st.o2 = .5 * p; });
+        K.marque('ouvrir');
+        anim(c, K, 4.0, (p) => { st.v1 = 2 * 3 * p; st.v2 = 3 * 3 * p; });
+        c.direct(() => { if (!st.double && st.vide < .3 && st.v1 > 5.9) { c.texte('2t', 402, 386, { couleur: 'bleu', taille: 22 }); c.texte('3t', 402, 336, { couleur: 'cyan', taille: 22 }); } });
+        T(c, 'V₁(t) = 2t', 518, 58, 'bleu', 24);
+        T(c, 'V₂(t) = 3t', 518, 96, 'cyan', 24);
+        K.marque('remplir');
+        c.pause(.4);
+        T(c, 'V(t) = 2t + 3t = 5t', 518, 142, 'vert', 24);
+        T(c, 'f + g → F + G', 530, 192, 'jaune', 26);
+        cadreAutour(c, 516, 164, 190, 42, 'jaune');
+        c.repere('somme', 510, 120, 240, 92, 'une primitive de f + g est F + G');
+        K.marque('somme');
+        c.pause(.4);
+        anim(c, K, 1.6, (p) => { st.vide = p; st.o1 = .5 * (1 - p); st.o2 = .5 * (1 - p); });
+        K.marque('vider');
+        anim(c, K, .8, (p) => { st.o1 = p; st.double = 1; });
+        T(c, '2 × 2 = 4 L/min', 518, 262, 'bleu', 22);
+        K.marque('double');
+        anim(c, K, 3.6, (p) => { st.v3 = 4 * 3 * p; });
+        T(c, '4t', 192, 360, 'bleu', 22, { align: 'right' });
+        T(c, 'V(t) = 4t = 2 × 2t', 518, 302, 'vert', 24);
+        K.marque('volume4');
+        c.pause(.4);
+        T(c, 'k·f → k·F', 530, 354, 'jaune', 26);
+        cadreAutour(c, 516, 326, 150, 42, 'jaune');
+        c.repere('produit', 510, 244, 240, 130, 'une primitive de k·f est k·F');
+        K.marque('produit');
+        const h = horloge(c);
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          const r1 = P.robinet(x, 166, 130, { ouverture: st.o1 });
+          const r2 = P.robinet(x, 424, 130, { ouverture: st.o2, sens: -1 });
+          let couches, niv;
+          if (!st.double) {
+            const vv = (st.v1 + st.v2) * (1 - st.vide);
+            niv = vv / CAP; couches = [{ part: st.v1 || 1e-6, teinte: P.TEINTES.eau }, { part: st.v2 || 1e-6, teinte: P.TEINTES.eau2 }];
+          } else { niv = st.v3 / CAP; couches = [{ part: 1, teinte: P.TEINTES.eau }]; }
+          const cv = P.cuve(x, 200, 186, 190, 210, niv, { couches, t: h, agite: st.o1 + st.o2 > 0 });
+          P.filet(x, r1.bouche.x, r1.bouche.y, cv.surface, { debit: st.o1 * .8, t: h, teinte: P.TEINTES.eau });
+          P.filet(x, r2.bouche.x, r2.bouche.y, cv.surface, { debit: st.o2 * .8, t: h + .3, teinte: P.TEINTES.eau2 });
+          x.restore();
+        });
+      },
+      decrire: {
+        depart: 'Peints : une cuve de verre vide et deux robinets fermés, l’un à gauche (« 2 L/min ») et l’autre à droite (« 3 L/min »).',
+        ouvrir: 'Les deux robinets s’ouvrent : deux filets d’eau tombent dans la cuve.',
+        remplir: 'La cuve se remplit en deux couches : en bas l’eau du robinet de gauche « 2t », au-dessus celle du robinet de droite « 3t » ; à droite « V₁(t) = 2t », « V₂(t) = 3t ».',
+        somme: '« V(t) = 2t + 3t = 5t » en vert et l’encadré jaune « f + g → F + G ».',
+        vider: 'Les robinets se ferment et la cuve se vide.',
+        double: 'Le robinet de gauche s’ouvre seul, deux fois plus : filet plus épais ; « 2 × 2 = 4 L/min ».',
+        volume4: 'La cuve se remplit « 4t » ; « V(t) = 4t = 2 × 2t ».',
+        produit: 'Encadré jaune « k·f → k·F ».',
+      },
+      motifs: { depart: 'la cuve vide', ouvrir: 'les robinets s’ouvrent', remplir: 'la cuve se remplit', somme: 'les volumes s’ajoutent', vider: 'on vide la cuve', double: 'robinet deux fois plus ouvert', volume4: 'le volume double', produit: 'k·f → k·F' },
+      explication: [
+        { repere: 'cuve', texte: 'Les deux volumes s’ajoutent dans la même cuve : 2t + 3t.' },
+        { repere: 'somme', texte: 'Une primitive de f + g est F + G.' },
+        { repere: 'produit', texte: 'Débit deux fois plus grand, volume deux fois plus grand : k·f → k·F.' },
+      ],
+    },
+
+    /* ═════════════ V. u dans le coffre, u′ est la clé : la forme u′uⁿ ═════════════ */
+    boite: {
+      titre: 'Le coffre et sa clé', ajuster: false,
+      dessiner(c, K) {
+        const st = { carte: 0, cle: 0, ouvert: 0, eclat: 0 };
+        st.a = K.apparait(.8);
+        T(c, 'f(x) = 2x · (x² + 1)³', 30, 56, 'blanc', 30);
+        c.repere('enonce', 20, 24, 330, 44, 'f(x) = 2x(x² + 1)³');
+        c.repere('coffre', 92, 190, 236, 176, 'le coffre');
+        K.marque('enonce');
+        c.pause(.5);
+        anim(c, K, 1.6, (p) => { st.carte = p; });
+        T(c, 'u = x² + 1', 390, 112, 'cyan', 26);
+        T(c, 'n = 3', 390, 152, 'blanc', 26);
+        K.marque('ranger');
+        c.pause(.4);
+        T(c, '(x² + 1)’ = 2x', 400, 214, 'cyan', 26);
+        cadreAutour(c, 388, 186, 196, 42, 'cyan');
+        c.repere('bulle', 384, 182, 206, 50, 'la bulle : (x² + 1)’ = 2x');
+        st.eclat = K.apparait(.5);
+        c.repere('cle', 20, 360, 190, 60, 'la clé 2x = u’');
+        K.marque('bulle');
+        c.pause(.4);
+        anim(c, K, 1.8, (p) => { st.cle = p; });
+        K.marque('cle');
+        anim(c, K, 1.2, (p) => { st.ouvert = p; });
+        T(c, 'F(x) = ⟦(x² + 1)⁴|4⟧', 400, 290, 'vert', 28);
+        cadreAutour(c, 388, 254, 250, 62, 'vert');
+        c.repere('primitive', 384, 250, 260, 70, 'une primitive : (x² + 1)⁴/4');
+        K.marque('ouvert');
+        c.pause(.5);
+        T(c, 'u’uⁿ → ⟦uⁿ⁺¹|n + 1⟧', 400, 376, 'jaune', 28);
+        cadreAutour(c, 388, 340, 232, 62, 'jaune');
+        c.repere('regle', 384, 336, 242, 70, 'la forme u’uⁿ');
+        K.marque('regle');
+        const h = horloge(c);
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          const B = P.coffre(x, 104, 232, 214, 124, { ouvert: st.ouvert, cadenasOuvert: st.cle >= 1, etiquette: '(       )³', tailleEtiquette: 22 });
+          // la carte u : de la formule jusque dans le coffre
+          if (st.carte < 1) { const p = lisse(st.carte); x.save(); x.globalAlpha *= 1 - Math.max(0, (p - .8) / .2); P.carte(x, 250 + (210 - 250) * p, 100 + (250 - 100) * p, 'x² + 1', { taille: 22 }); x.restore(); }
+          else if (st.ouvert > 0) { x.save(); x.globalAlpha *= st.ouvert; P.carte(x, 211, 214 - 26 * st.ouvert, 'x² + 1', { taille: 22 }); x.restore(); }
+          // la clé 2x : du sol jusqu’au cadenas
+          const p = lisse(st.cle), tx = 150 + (B.serrure.x + 4 - 150) * p, ty = 392 + (B.serrure.y - 392) * p;
+          P.cle(x, tx, ty, { angle: 0, etiquette: p < .7 ? '2x' : '', taille: 22, eclat: st.eclat * (1 - st.ouvert) + .2 });
+          if (st.ouvert > 0) { x.save(); x.globalAlpha *= st.ouvert * (.6 + .4 * Math.sin(h * 5)); const g = x.createRadialGradient(211, 216, 4, 211, 216, 70); g.addColorStop(0, 'rgba(255,240,170,.8)'); g.addColorStop(1, 'rgba(255,240,170,0)'); x.fillStyle = g; x.fillRect(140, 150, 142, 120); x.restore(); }
+          x.restore();
+        });
+      },
+      decrire: {
+        enonce: 'À la craie : « f(x) = 2x · (x² + 1)³ ». Peints : un coffre en bois fermé par un cadenas doré, marqué « ( )³ », et une clé dorée posée au sol avec l’étiquette « 2x ».',
+        ranger: 'Une carte « x² + 1 » glisse de la formule jusque dans le coffre ; à droite « u = x² + 1 » et « n = 3 ».',
+        bulle: 'La bulle encadrée en cyan : « (x² + 1)’ = 2x » ; la clé 2x brille.',
+        cle: 'La clé 2x glisse jusqu’au cadenas, qui s’ouvre.',
+        ouvert: 'Le couvercle se lève, la carte remonte dans une lueur ; encadré vert « F(x) = (x² + 1)⁴/4 ».',
+        regle: 'Encadré jaune « u’uⁿ → uⁿ⁺¹/(n + 1) ».',
+      },
+      motifs: { enonce: 'f(x) = 2x(x² + 1)³', ranger: 'u dans le coffre', bulle: 'la bulle : u’ = 2x', cle: 'la clé ouvre le cadenas', ouvert: 'une primitive', regle: 'la forme u’uⁿ' },
+      explication: [
+        { repere: 'coffre', texte: 'u = x² + 1 est dans le coffre ( )³.' },
+        { repere: 'cle', texte: 'La clé est u’ = 2x : elle est bien là, devant.' },
+        { repere: 'primitive', texte: 'Une primitive : (x² + 1)⁴/4.' },
+        { repere: 'regle', texte: 'u’uⁿ → uⁿ⁺¹/(n + 1).' },
+      ],
+    },
+
+    /* ═════════════ VI. Choisir la clé : reconnaître la forme ═════════════ */
+    cles: {
+      titre: 'Choisir la bonne clé', ajuster: false,
+      dessiner(c, K) {
+        const st = { choisi: 0, cle: 0, ouvert: 0, eclat: 0 };
+        const CROCHETS = [60, 140, 220, 300], NOMS = ['u’uⁿ', '⟦u’|u²⟧', '⟦u’|√u⟧', 'u’cos u'], BON = 2;
+        st.a = K.apparait(.8);
+        T(c, 'f(x) = ⟦x|√(x² + 1)⟧', 30, 60, 'blanc', 28);
+        c.repere('cles', 20, 92, 330, 140, 'les clés : les formes');
+        c.repere('coffre', 100, 252, 220, 150, 'le coffre');
+        K.marque('enonce');
+        c.pause(.5);
+        T(c, 'u = x² + 1', 390, 64, 'cyan', 26);
+        T(c, 'sous √, en bas', 390, 102, 'faible', 21);
+        K.marque('regarder');
+        c.pause(.4);
+        st.choisi = K.apparait(.6);
+        T(c, 'forme ⟦u’|√u⟧', 390, 162, 'jaune', 26);
+        K.marque('choisir');
+        c.pause(.4);
+        T(c, '(x² + 1)’ = 2x', 400, 224, 'cyan', 24);
+        cadreAutour(c, 388, 198, 186, 38, 'cyan');
+        T(c, 'f(x) = ½ × ⟦2x|√(x² + 1)⟧', 390, 290, 'blanc', 24);
+        c.repere('bulle', 384, 194, 300, 120, 'la bulle : il manque 2');
+        K.marque('bulle');
+        c.pause(.4);
+        anim(c, K, 1.8, (p) => { st.cle = p; });
+        anim(c, K, 1.1, (p) => { st.ouvert = p; });
+        T(c, 'F(x) = ½ × 2√(x² + 1) = √(x² + 1)', 390, 352, 'vert', 22);
+        cadreAutour(c, 380, 328, 362, 36, 'vert');
+        c.repere('primitive', 376, 324, 372, 44, 'une primitive : √(x² + 1)');
+        K.marque('ouvrir');
+        c.pause(.5);
+        T(c, '⟦u’|√u⟧ → 2√u', 400, 404, 'jaune', 24);
+        c.repere('regle', 384, 378, 180, 40, 'u’/√u → 2√u');
+        K.marque('regle');
+        const h = horloge(c);
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          // le tableau à clés : une planche de bois, quatre crochets
+          const g = x.createLinearGradient(0, 100, 0, 114); g.addColorStop(0, '#a0703f'); g.addColorStop(1, '#5e3b1a');
+          x.fillStyle = g; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 5; x.fillRect(22, 100, 330, 14); x.shadowColor = 'transparent';
+          const B = P.coffre(x, 112, 288, 196, 104, { ouvert: st.ouvert, cadenasOuvert: st.cle >= 1, etiquette: '√(       )', tailleEtiquette: 22 });
+          CROCHETS.forEach((cx, i) => {
+            x.fillStyle = '#cbd5e1'; x.beginPath(); x.arc(cx, 117, 3, 0, Math.PI * 2); x.fill();
+            if (i === BON && st.cle > 0) return;
+            const dim = i === BON ? 1 : 1 - .55 * st.choisi;
+            x.save(); x.globalAlpha *= dim;
+            P.cle(x, cx, 186, { angle: Math.PI / 2, echelle: 1, eclat: i === BON ? st.choisi : 0 });
+            x.restore();
+          });
+          if (st.cle > 0) { const p = lisse(st.cle), tx = 220 + (B.serrure.x + 4 - 220) * p, ty = 186 + (B.serrure.y - 186) * p, an = Math.PI / 2 * (1 - p); P.cle(x, tx, ty, { angle: an, eclat: 1 - st.ouvert }); }
+          if (st.ouvert > 0) { x.save(); x.globalAlpha *= st.ouvert; P.carte(x, 210, 270 - 22 * st.ouvert, 'x² + 1', { taille: 20 }); x.restore(); }
+          x.restore();
+        });
+        // les étiquettes des clés : à la craie (ce sont des formules), sous chaque clé
+        CROCHETS.forEach((cx, i) => T(c, NOMS[i], cx, 228, i === BON ? 'jaune' : 'blanc', 20, { align: 'center' }));
+      },
+      decrire: {
+        enonce: 'À la craie : « f(x) = x/√(x² + 1) ». Peints : un tableau à clés avec quatre clés dorées (« u’uⁿ », « u’/u² », « u’/√u », « u’cos u ») et un coffre fermé par un cadenas, marqué « √( ) ».',
+        regarder: '« u = x² + 1 », « sous √, en bas ».',
+        choisir: 'La clé « u’/√u » brille, les autres pâlissent ; « forme u’/√u ».',
+        bulle: '« (x² + 1)’ = 2x » encadré en cyan et « f(x) = ½ × 2x/√(x² + 1) ».',
+        ouvrir: 'La clé u’/√u entre dans le cadenas, le coffre s’ouvre ; encadré vert « F(x) = ½ × 2√(x² + 1) = √(x² + 1) ».',
+        regle: '« u’/√u → 2√u » en jaune.',
+      },
+      motifs: { enonce: 'f(x) = x/√(x² + 1)', regarder: 'où est u ?', choisir: 'la bonne clé', bulle: 'la bulle', ouvrir: 'le coffre s’ouvre', regle: 'u’/√u → 2√u' },
+      explication: [
+        { repere: 'cles', texte: 'Chaque clé est une forme du tableau.' },
+        { repere: 'bulle', texte: '(x² + 1)’ = 2x : il manque 2, on écrit ½ × 2x.' },
+        { repere: 'primitive', texte: 'Une primitive : √(x² + 1).' },
+      ],
+    },
+
+    /* ═════════════ VII. Le compteur est la pente de la courbe de distance ═════════════ */
+    compteur: {
+      titre: 'Le compteur et la courbe de distance', ajuster: false,
+      dessiner(c, K) {
+        const st = { t: 0 };
+        const vitesse = (t) => t < 1.5 ? 3 * lisse(t / 1.5) : t < 3.5 ? 3 : t < 4.7 ? 3 * (1 - lisse((t - 3.5) / 1.2)) : t < 6.7 ? 0 : t < 8.2 ? 3 * lisse((t - 6.7) / 1.5) : 3;
+        const DT = .01, D = [0];
+        for (let i = 1; i <= 1000; i++) D.push(D[i - 1] + vitesse((i - .5) * DT) * DT);
+        const dist = (t) => { const i = Math.max(0, Math.min(999, Math.floor(t / DT))), f = t / DT - i; return D[i] + (D[i + 1] - D[i]) * f; };
+        const X = (d) => 120 + d * 31;
+        const O = { x0: 62, y0: 232, w: 400, h: 158, xmin: 0, xmax: 10.4, ymin: 0, ymax: 19, nomx: 't', nomy: 'd', origine: false };
+        st.a = K.apparait(.8);
+        c.pause(.5);
+        const G = K.axes(O);
+        c.repere('voiture', 20, 120, 720, 80, 'la voiture');
+        c.repere('compteur', 22, 18, 100, 100, 'le compteur de vitesse');
+        c.repere('feu', 440, 70, 40, 110, 'le feu');
+        c.repere('courbe', 50, 222, 430, 180, 'la distance en fonction du temps');
+        K.marque('depart');
+        anim(c, K, 3.6, (p) => { st.t = 3.5 * p; });
+        T(c, 'v > 0 : d croît', 510, 250, 'vert', 24);
+        K.marque('roule');
+        c.pause(.3);
+        anim(c, K, 3.6, (p) => { st.t = 3.5 + 3.0 * p; });
+        T(c, 'v = 0 : d constante', 510, 296, 'blanc', 24);
+        K.marque('arret');
+        c.pause(.3);
+        anim(c, K, 3.4, (p) => { st.t = 6.5 + 3.5 * p; });
+        K.marque('repart');
+        c.pause(.4);
+        T(c, 'd’(t) = v(t)', 524, 352, 'jaune', 28);
+        cadreAutour(c, 510, 322, 174, 44, 'jaune');
+        T(c, 'f = pente de F', 512, 400, 'jaune', 23);
+        c.repere('pente', 504, 316, 240, 96, 'la vitesse est la pente de la courbe de distance');
+        K.marque('pente');
+        // la courbe jusqu’à l’instant, la tangente orange (sa pente = la vitesse) et le point
+        c.direct(() => {
+          if (st.t > .02) K.courbe(G, dist, 0, st.t, { couleur: R.courbe, largeur: 3, n: 160 });
+          if (st.t > .05) { Lexique.maths && Lexique.maths.tangente ? Lexique.maths.tangente(c, G, st.t, dist(st.t), vitesse(st.t), { demi: 46, largeur: 3 }) : null; c.point(G.X(st.t), G.Y(dist(st.t)), 5, R.point); }
+        });
+        c.repere('tangente', G.X(st.t) - 46, G.Y(dist(st.t)) - 40, 92, 80, 'la pente de la courbe');
+        const t = st.t, feu = t < 3.1 ? 'vert' : t < 3.6 ? 'orange' : t < 6.55 ? 'rouge' : 'vert';
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          P.route(x, 20, 150, 720, { h: 34 });
+          x.fillStyle = 'rgba(245,245,245,.85)'; x.fillRect(452, 151, 4, 32);   // ligne d’arrêt
+          P.feu(x, 470, 150, feu, { h: 90 });
+          const L = 100, d = dist(t);
+          P.voiture(x, X(d) - L / 2, 171, { longueur: L, roue: d * 31 / 13 });
+          P.compteur(x, 70, 68, 48, vitesse(t), { vmax: 4 });
+          P.odometre(x, 134, 50, d, { chiffres: 3, h: 26 });
+          x.restore();
+        });
+      },
+      decrire: {
+        depart: 'Peints : une route avec un feu vert, la voiture rouge à l’arrêt, en haut le compteur de vitesse et le compteur de distance. En bas, un repère t, d (vide).',
+        roule: 'La voiture roule : l’aiguille monte puis reste fixe ; en bas la courbe de distance (cyan) monte, la tangente orange (sa pente = la vitesse) la suit ; « v > 0 : d croît ».',
+        arret: 'Le feu passe à l’orange puis au rouge : la voiture freine et s’arrête à la ligne ; aiguille à zéro ; la courbe devient horizontale, la tangente orange est horizontale ; « v = 0 : d constante ».',
+        repart: 'Le feu repasse au vert : la voiture repart, l’aiguille remonte, la courbe remonte.',
+        pente: 'Encadré jaune « d’(t) = v(t) » et « f = pente de F ».',
+      },
+      motifs: { depart: 'la voiture au départ', roule: 'la voiture roule : d croît', arret: 'feu rouge : v = 0', repart: 'la voiture repart', pente: 'la vitesse est la pente' },
+      explication: [
+        { repere: 'compteur', texte: 'L’aiguille donne la vitesse v(t).' },
+        { repere: 'tangente', texte: 'La pente de la courbe de distance, c’est la vitesse.' },
+        { repere: 'pente', texte: 'd’ = v : la courbe de f donne la pente de F.' },
+      ],
+    },
+
+    /* ═════════════ VIII. Type national avec la voiture : de v à d, avec la condition ═════════════ */
+    national: {
+      titre: 'Type national : la voiture', ajuster: false,
+      dessiner(c, K) {
+        const st = { t: 0 }, X = (d) => 140 + 25 * d;
+        st.a = K.apparait(.8);
+        c.pause(.4);
+        T(c, 'v(t) = 3t² + 2', 512, 52, 'orange', 26);
+        T(c, 'd(0) = 0', 512, 94, 'blanc', 26);
+        T(c, 't ≥ 0', 650, 94, 'faible', 22);
+        c.repere('donnees', 504, 24, 240, 84, 'les données');
+        c.repere('voiture', 20, 70, 470, 80, 'la voiture');
+        K.marque('depart');
+        c.pause(.4);
+        T(c, 'd est une primitive de v :  d(t) = t³ + 2t + k', 30, 206, 'cyan', 25);
+        K.marque('primitives');
+        c.pause(.4);
+        T(c, 'd(0) = 0  ⇒  0 + 0 + k = 0  ⇒  k = 0', 30, 252, 'blanc', 25);
+        K.marque('condition');
+        c.pause(.4);
+        T(c, 'd(t) = t³ + 2t', 44, 302, 'vert', 28);
+        cadreAutour(c, 30, 272, 200, 44, 'vert');
+        c.repere('resultat', 26, 266, 210, 56, 'd(t) = t³ + 2t');
+        K.marque('resultat');
+        c.pause(.4);
+        T(c, 'Vérification : d’(t) = 3t² + 2 = v(t)', 30, 350, 'blanc', 24);
+        K.marque('verification');
+        c.pause(.4);
+        anim(c, K, 3.4, (p) => { st.t = 2 * p; });
+        T(c, 't = 2 s', 512, 140, 'blanc', 24);
+        K.marque('roule');
+        c.pause(.3);
+        T(c, 'd(2) = 8 + 4 = 12 m', 30, 400, 'vert', 26);
+        T(c, '12 m', X(12), 170, 'cyan', 20, { align: 'center' });
+        c.repere('application', 24, 374, 280, 36, 'd(2) = 12 m');
+        K.marque('application');
+        sous(c, (x) => {
+          x.save(); x.globalAlpha = st.a;
+          P.route(x, 20, 118, 470, { h: 32 });
+          P.borne(x, X(0), 118, { h: 24 }); P.borne(x, X(12), 118, { h: 24 });
+          const L = 100, d = st.t ** 3 + 2 * st.t;
+          P.voiture(x, X(d) - L / 2, 139, { longueur: L, roue: d * 25 / 13 });
+          P.compteur(x, 62, 56, 44, 3 * st.t * st.t + 2 * (st.t > 0 ? 1 : 0), { vmax: 16 });
+          P.odometre(x, 120, 40, d, { chiffres: 3, h: 24 });
+          x.restore();
+        });
+      },
+      decrire: {
+        depart: 'Peints : la voiture rouge au départ d’une route, bornes à 0 et à 12 m, compteurs. À droite à la craie : « v(t) = 3t² + 2 », « d(0) = 0 », « t ≥ 0 ».',
+        primitives: '« d est une primitive de v : d(t) = t³ + 2t + k » (cyan).',
+        condition: '« d(0) = 0 ⇒ 0 + 0 + k = 0 ⇒ k = 0 ».',
+        resultat: 'Encadré vert « d(t) = t³ + 2t ».',
+        verification: '« Vérification : d’(t) = 3t² + 2 = v(t) ».',
+        roule: 'La voiture roule deux secondes en accélérant ; l’aiguille monte, le compteur de distance arrive à 012 ; elle s’arrête à la borne 12 m.',
+        application: '« d(2) = 8 + 4 = 12 m » en vert ; « 12 m » sous la borne.',
+      },
+      motifs: { depart: 'les données', primitives: 'les primitives', condition: 'la condition', resultat: 'le résultat', verification: 'la vérification', roule: 'la voiture roule', application: 'd(2) = 12 m' },
+      explication: [
+        { repere: 'donnees', texte: 'v(t) = 3t² + 2 et d(0) = 0.' },
+        { repere: 'resultat', texte: 'd(t) = t³ + 2t.' },
+        { repere: 'application', texte: 'À t = 2 s : d(2) = 12 m.' },
+      ],
+    },
+  },
+});
+</script>
+<script src="/media/simulations/maths/primitives-tableau/arret.js"></script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

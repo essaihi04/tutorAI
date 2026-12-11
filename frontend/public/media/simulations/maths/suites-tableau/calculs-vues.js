@@ -1,4 +1,6 @@
-/* Écrit par maths_build/suites_definition/build.py depuis les p*.py du cours math_ch3_suites_numeriques : ne pas modifier à la main. */
+/* Écrit par maths_build/suites_definition/build.py depuis les p*.py du cours math_ch3_suites_numeriques : ne pas modifier à la main.
+ * Décembre 2026 : une ligne « resultat » (verte) ajoutée à la main aux vues r8, e1_q1, e1_q2, e1_q4 — le résultat de la
+ * question du national, écrit seulement après la réponse de l’élève (concentration.apres_reponse du cours). */
 window.CALCULS = {
  "o2": {
   "titre": "Trois gestes de 1re bac",
@@ -464,7 +466,8 @@ window.CALCULS = {
     "c": "jaune",
     "m": "plan",
     "cadre": "jaune"
-   }
+   },
+   {"t": "u_{n+1} + 1 = 3(u_n + 1)/(2u_n + 5)", "c": "vert", "m": "resultat", "r": ["resultat", "le résultat"], "p": 0.4}
   ]
  },
  "m2": {
@@ -911,7 +914,8 @@ window.CALCULS = {
    {"t": "1-b : montrer par récurrence que 2 ≤ u_n ≤ 4", "c": "jaune", "m": "q1"},
    {"t": "Initialisation : u_0 = 4, donc 2 ≤ u_0 ≤ 4", "c": "blanc", "m": "init"},
    {"t": "Hérédité : on suppose 2 ≤ u_n ≤ 4", "c": "blanc", "m": "hyp"},
-   {"t": "u_{n+1} − 2 = 2(u_n − 2)/(1 + u_n)   signe ?", "c": "jaune", "m": "calcul"}
+   {"t": "u_{n+1} − 2 = 2(u_n − 2)/(1 + u_n)   signe ?", "c": "jaune", "m": "calcul"},
+   {"t": "u_n ≥ 2 : u_{n+1} − 2 ≥ 0, positif ou nul", "c": "vert", "m": "resultat", "r": ["resultat", "le résultat"], "p": 0.4}
   ]
  },
  "e1_q2": {
@@ -919,7 +923,8 @@ window.CALCULS = {
   "lignes": [
    {"t": "2-a : u_{n+1} − u_n = (4u_n − 2 − u_n(1 + u_n))/(1 + u_n)", "c": "cyan", "m": "difference"},
    {"t": "= (−u_n² + 3u_n − 2)/(1 + u_n) = (u_n − 1)(2 − u_n)/(1 + u_n)", "c": "cyan", "m": "calcul", "dx": 30},
-   {"t": "2-b : 2 ≤ u_n ≤ 4 (1-b)   →   signe ?", "c": "jaune", "m": "question"}
+   {"t": "2-b : 2 ≤ u_n ≤ 4 (1-b)   →   signe ?", "c": "jaune", "m": "question"},
+   {"t": "u_n − 1 > 0 et 2 − u_n ≤ 0 : u_{n+1} − u_n ≤ 0, décroissante", "c": "vert", "m": "resultat", "r": ["resultat", "le résultat"], "p": 0.4}
   ]
  },
  "e1_q4": {
@@ -928,7 +933,8 @@ window.CALCULS = {
    {"t": "3-a : v_n = (2 − u_n)/(1 − u_n)", "c": "cyan", "m": "pose"},
    {"t": "2 − u_{n+1} = 2(2 − u_n)/(1 + u_n)", "c": "blanc", "m": "donnees"},
    {"t": "1 − u_{n+1} = 3(1 − u_n)/(1 + u_n)", "c": "blanc"},
-   {"t": "v_{n+1} = ?", "c": "jaune", "m": "question"}
+   {"t": "v_{n+1} = ?", "c": "jaune", "m": "question"},
+   {"t": "v_{n+1} = (2/3) v_n", "c": "vert", "m": "resultat", "r": ["resultat", "le résultat"], "p": 0.4}
   ]
  },
  "e1_q5": {
