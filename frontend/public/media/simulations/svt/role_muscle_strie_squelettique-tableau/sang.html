@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le sang qui entre et qui sort du muscle — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="La tête d’un cheval peinte, son muscle masséter, l’artère qui apporte le sang et la veine qui le remporte ; la loupe sur le muscle : le dioxygène et le glucose quittent le sang, le dioxyde de carbone y entre, les lipides et les protides passent sans changer ; chaque mesure (par heure et par kg de muscle) s’écrit puis vole dans le tableau repos / activité ; vue glucose : la fibre oxyde le glucose dans la mitochondrie, et le glycogène est hydrolysé en glucose"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="commun.js"></script>
+<script src="recit.js"></script>
+<script>
+/*
+ * Chauveau et Kaufmann : le sang qui entre et qui sort du muscle (diapositives ms_t4a_sang, ms_t4a_sang_b, ms_t4a_sang_c,
+ * 11 décembre 2026 ; professeur règles 32, 33, 35 ; simulations-au-tableau règles 15, 16, 20).
+ * Vues (?vue=) :
+ *   repos    : la tête d’un cheval peinte (il est au repos), son muscle masséter, l’artère (sang entrant) et la veine (sang
+ *              sortant) ; la loupe sur le muscle : le sang passe dans un vaisseau en U au milieu des fibres ; le dioxygène et
+ *              le glucose quittent le sang, le dioxyde de carbone y entre, lipides et protides passent.
+ *              Chaque mesure (par heure et par kg de muscle) naît sur la loupe, puis vole dans sa ligne, colonne « repos ».
+ *              Moments : cheval, artere, veine, mesure, repos, sang, o2, co2, glucose, lipides.
+ *   activite : la suite (s’ouvre figée sur la fin de la vue repos) : le cheval mâche, le masséter se contracte, le sang
+ *              passe 4,6 fois plus vite ; les mesures de l’activité volent dans la colonne « activité », chaque rapport
+ *              (≈ ×4,6, ×17, ×27, ×4) s’écrit quand la voix le dit ; puis le tableau se trace autour.
+ *              Moments : mache, sang_act, x_sang, o2_act, x_o2, co2_act, x_co2, glucose_act, x_glucose, lipides_act, tableau.
+ *   glucose  : une fibre du masséter et son capillaire : échanges, oxydation du glucose dans la mitochondrie
+ *              (glucose + 6 O₂ → 6 CO₂ + 6 H₂O, les 6 carbones jaunes deviennent ceux des 6 CO₂), le glucose métabolite
+ *              énergétique, lipides et protides non utilisés ; le glucose vient du sang et du glycogène (lexique : glucoses
+ *              en chaîne ramifiée) ; l’eau coupe la chaîne : hydrolyse ; (C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆ ; la réserve.
+ *              Moments : echanges, respiration, equation1, metabolite, lipides, sang, glycogene, chaine, hydrolyse,
+ *              equation2, reserve.
+ * Valeurs du document (par heure et par kg de muscle) : repos sang 12,2 L ; O₂ 0,31 L ; CO₂ 0,22 L ; glucose 2,04 g ;
+ * lipides, protides 0 g — activité 56,3 L ; 5,21 L ; 5,95 L ; 8,43 g ; 0 g. Les particules de la loupe sont pour l’œil
+ * (aucun nombre n’en est tiré) ; le sang y passe 4,6 fois plus vite en activité, comme le débit mesuré.
+ * Paramètres d’URL : ?vue=, ?depart=<moment>, ?cacher=<moment> (ce qui s’écrit à partir de ce moment reste caché jusqu’à
+ * set_parameters {conclusions: true}), ?attente=1 (la page attend la voix du tuteur).
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, fr, doux, mix } = window.MuscleRecit;
+const LX = window.Lexique, LM = window.Lexique.muscle;
+const $ = id => document.getElementById(id);
+const PARAMS = new URLSearchParams(location.search);
+const VUE = ['repos', 'activite', 'glucose'].includes(PARAMS.get('vue')) ? PARAMS.get('vue') : 'repos';
+const CACHER = PARAMS.get('cacher');
+const ATTENTE = PARAMS.has('attente');
+let REVELE = !CACHER;
+const R = { conclusions: true };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const rampe = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+const hash = (k, g = 0) => { let s = Math.imul((k | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(g + 17, 0xc2b2ae35); s ^= s >>> 13; s = Math.imul(s, 0x27d4eb2f); s ^= s >>> 16; return (s >>> 0) / 4294967296; };
+const TAU = Math.PI * 2;
+const plat = (s) => String(s).replace(/_\{(\d)\}/g, (m, d) => '₀₁₂₃₄₅₆₇₈₉'[d]);   // texte hors craie : indices Unicode
+
+/* ── Les temps ─────────────────────────────────────────────────────────────────────────────────────────── */
+const MR = { cheval: 1.6, artere: 3.4, veine: 5.0, mesure: 7.0, repos: 8.6, sang: 10.8, o2: 13.0, co2: 15.2, glucose: 17.4, lipides: 19.8 };
+const FIN_R = 20.3;
+const MA = { mache: 23.2, sang_act: 25.6, x_sang: 26.6, o2_act: 28.8, x_o2: 29.8, co2_act: 32.0, x_co2: 33.0, glucose_act: 35.2, x_glucose: 36.2, lipides_act: 38.4, tableau: 41.2 };
+const FIN_A = 41.8;
+const MG = { echanges: 2.6, respiration: 7.2, equation1: 9.6, metabolite: 11.4, lipides: 13.2, sang: 15.6, glycogene: 17.4, chaine: 20.6, hydrolyse: 25.0, equation2: 27.4, reserve: 29.0 };
+const FIN_G = 29.6;
+const SANG = VUE !== 'glucose';
+const M = VUE === 'glucose' ? { ...MG } : VUE === 'repos' ? { ...MR } : { ...MR, ...MA };
+const FIN = VUE === 'glucose' ? FIN_G : VUE === 'repos' ? FIN_R : FIN_A;
+M.fin = +FIN.toFixed(2);
+const ORDRE = Object.keys(M).filter(k => k !== 'fin').sort((a, b) => M[a] - M[b]), DEBUT = {};
+ORDRE.forEach((k, i) => { DEBUT[k] = i ? M[ORDRE[i - 1]] : 0; });
+const MOTIFS = {
+  cheval: 'le cheval et son muscle masséter', artere: 'l’artère : le sang entre dans le muscle', veine: 'la veine : le sang sort du muscle',
+  mesure: 'on compare le sang entrant et le sang sortant, par heure et par kg de muscle', repos: 'au repos',
+  sang: 'au repos : 12,2 L de sang', o2: 'au repos : 0,31 L de O₂ consommé', co2: 'au repos : 0,22 L de CO₂ rejeté',
+  glucose: 'au repos : 2,04 g de glucose consommé', lipides: 'lipides et protides : 0 g',
+  mache: 'en activité : le cheval mâche, le masséter travaille', sang_act: 'activité : 56,3 L de sang', x_sang: 'environ 4,6 fois plus',
+  o2_act: 'activité : 5,21 L de O₂ consommé', x_o2: 'environ 17 fois plus', co2_act: 'activité : 5,95 L de CO₂ rejeté', x_co2: 'environ 27 fois plus',
+  glucose_act: 'activité : 8,43 g de glucose consommé', x_glucose: 'environ 4 fois plus', lipides_act: 'lipides et protides : toujours 0 g',
+  tableau: 'le tableau : repos à gauche, activité à droite',
+  echanges: 'la fibre prend O₂ et glucose au sang, et lui rend du CO₂', respiration: 'dans la mitochondrie, le glucose est oxydé : respiration',
+  equation1: 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O', metabolite: 'le glucose : métabolite énergétique du muscle',
+  glycogene: 'le glycogène, dans la fibre', chaine: 'des glucoses attachés en chaîne',
+  hydrolyse: 'l’eau coupe la chaîne : hydrolyse du glycogène → glucose', equation2: '(C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆', reserve: 'le glycogène : réserve de glucose du muscle',
+  fin: 'tout est au tableau',
+};
+if (VUE === 'glucose') { MOTIFS.lipides = 'lipides et protides : pas utilisés'; MOTIFS.sang = 'le glucose vient du sang'; }
+/* Ce qui s’écrit à partir d’un instant reste caché si ?cacher= le demande. */
+const cache = (t0) => !REVELE && CACHER && CACHER in DEBUT && t0 >= DEBUT[CACHER] - 1e-6;
+const montre = (t0) => chrono.t >= t0 && !cache(t0);
+
+/* ── Les mesures (document de Chauveau et Kaufmann, par heure et par kg de muscle) ───────────────────────── */
+const LIGNES = [
+  { id: 'sang', nom: 'sang', u: 'L', r: 12.2, a: 56.3, d: 1, x: '≈ ×4,6', mr: 'sang', ma: 'sang_act', mx: 'x_sang' },
+  { id: 'o2', nom: 'O_{2} consommé', u: 'L', r: 0.31, a: 5.21, d: 2, x: '≈ ×17', mr: 'o2', ma: 'o2_act', mx: 'x_o2', esp: 'o2' },
+  { id: 'co2', nom: 'CO_{2} rejeté', u: 'L', r: 0.22, a: 5.95, d: 2, x: '≈ ×27', mr: 'co2', ma: 'co2_act', mx: 'x_co2', esp: 'co2' },
+  { id: 'glucose', nom: 'glucose consommé', u: 'g', r: 2.04, a: 8.43, d: 2, x: '≈ ×4', mr: 'glucose', ma: 'glucose_act', mx: 'x_glucose', esp: 'glucose' },
+  { id: 'lipides', nom: 'lipides', u: 'g', r: 0, a: 0, d: 0, mr: 'lipides', ma: 'lipides_act', esp: 'lipide' },
+  { id: 'protides', nom: 'protides', u: 'g', r: 0, a: 0, d: 0, mr: 'lipides', ma: 'lipides_act', esp: 'protide' },
+];
+const VALEUR = (v, d, u) => `${fr(v, d)} ${u}`;
+const D_MES = 2.0;        // durée d’une mesure : le nombre monte sur la loupe (0..0,9), vole (0,9..1,6), se pose
+
+/* ── Le sang : vitesse du flux (×4,6 en activité) et part de chaque espèce échangée ─────────────────────── */
+const V0 = 0.05, V1 = V0 * 4.6, TA0 = MA.mache - 2.2, TA1 = MA.mache - 0.6;
+/* Distance parcourue sur le vaisseau (en longueurs de vaisseau), calculée : vitesse en rampe linéaire de TA0 à TA1. */
+function dist(t) {
+  if (VUE === 'repos' || t <= TA0) return V0 * t;
+  if (t <= TA1) return V0 * t + (V1 - V0) * (t - TA0) * (t - TA0) / (2 * (TA1 - TA0));
+  return V0 * t + (V1 - V0) * (t - (TA0 + TA1) / 2);
+}
+const act = (t) => (VUE === 'repos' ? 0 : rampe(t, TA0, TA1));
+const PART = { o2: [0.22, 0.8], glucose: [0.35, 0.3], co2: [0.16, 0.85] };
+const part = (esp, t) => mix(PART[esp][0], PART[esp][1], act(t));
+
+/* ══ VUES REPOS / ACTIVITÉ ═══════════════════════════════════════════════════════════════════════════════ */
+let G = null;
+function disposer(c, L) {
+  const fs = Math.max(17, (c.tailleMin || 15) / (c.echelle || 1));
+  const CW = Math.round(clamp(L * 0.31, 236, 300));                 // colonne du cheval
+  const XR = CW + 12, X1 = L - 8;
+  const Z = { x0: XR, x1: X1, y0: 8, y1: 194 };
+  Z.r = 14; Z.yA = Z.y0 + fs + 24; Z.yV = Z.y1 - fs - 20; Z.xe = Z.x0 + 14; Z.xu = Z.x1 - 18 - (Z.yV - Z.yA) / 2;
+  const T = { x0: XR, x1: X1, y0: Z.y1 + 6, y1: 414 };
+  const W = T.x1 - T.x0;
+  T.cols = [T.x0 + 4, T.x0 + W * 0.40, T.x0 + W * 0.62, T.x0 + W * 0.84];     // nom | repos | activité | rapport
+  T.wc = [W * 0.40, W * 0.22, W * 0.22, W * 0.16];
+  T.yt = T.y0 + fs;                          // « par heure et par kg de muscle »
+  T.yh = T.yt + fs + 10;                     // en-têtes des colonnes
+  T.rh = (T.y1 - T.yh - 6) / 6;
+  T.yRow = i => T.yh + 6 + T.rh * (i + 0.74);
+  G = { fs, L, CW, Z, T };
+  return G;
+}
+
+/* ── Le cheval peint (tête de profil, museau vers le bas) ────────────────────────────────────────────────── */
+const TH = 0.5;                                                       // inclinaison de la tête
+const TETE = [[0, 0], [25, -6, 55, -6, 75, 0], [110, 8, 150, 22, 182, 36], [196, 42, 204, 52, 203, 64], [202, 74, 196, 80, 188, 82],
+  [176, 81], [182, 86, 180, 94, 170, 96], [150, 98, 128, 92, 112, 92], [90, 94, 60, 118, 30, 112], [8, 108, -6, 86, -8, 66]];
+const OREILLE = [[-16, -2], [-14, -30, -4, -54, 4, -58], [8, -40, 10, -18, 6, -4]];
+const MASSETER = { x: 48, y: 74, rx: 40, ry: 29, a: -0.35 };
+/* L’artère et la veine (coordonnées de la tête) : de l’encolure, sous la ganache, jusque dans le masséter. */
+const ARTERE = [[-150, 96], [-90, 104], [-30, 112], [12, 118], [36, 108], [46, 96]];
+const VEINE = [[56, 98], [44, 122], [8, 128], [-36, 124], [-96, 116], [-156, 110]];
+let CH = null;                                                          // transformation de la tête vers le cadre
+function placerCheval(g) {
+  const c = Math.cos(TH), s = Math.sin(TH), pts = [];
+  for (const seg of TETE.concat(OREILLE)) for (let i = 0; i < seg.length; i += 2) pts.push([seg[i], seg[i + 1]]);
+  const rot = ([x, y]) => [x * c - y * s, x * s + y * c];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) { const [X, Y] = rot(p); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  const bx0 = 26, bx1 = g.CW - 6, by0 = 16, by1 = 300;
+  const k = Math.min((bx1 - bx0) / (x1 - x0), (by1 - by0) / (y1 - y0));
+  const ox = bx0 + ((bx1 - bx0) - (x1 - x0) * k) / 2 - x0 * k, oy = by0 - y0 * k;
+  CH = { c, s, k, ox, oy };
+  return CH;
+}
+const versCadre = (x, y) => [CH.ox + CH.k * (x * CH.c - y * CH.s), CH.oy + CH.k * (x * CH.s + y * CH.c)];
+function cheminTete(ctx, mache) {
+  ctx.beginPath(); ctx.moveTo(TETE[0][0], TETE[0][1]);
+  TETE.slice(1).forEach((p, i) => {
+    const bas = i >= 5 && i <= 6 ? mache * 5 : 0;                           // la lèvre inférieure et le menton descendent
+    if (p.length === 2) ctx.lineTo(p[0], p[1] + bas); else ctx.bezierCurveTo(p[0], p[1] + bas, p[2], p[3] + bas, p[4], p[5] + bas);
+  });
+  ctx.closePath();
+}
+function peindreCheval(ctx, g, t, mache, contr, fArt, fVei, flux) {
+  placerCheval(g);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, g.CW + 4, 420); ctx.clip();
+  ctx.translate(CH.ox, CH.oy); ctx.rotate(TH); ctx.scale(CH.k, CH.k);
+  // l’encolure, qui part vers le haut à gauche et sort du cadre
+  let gr = ctx.createLinearGradient(-200, 0, 0, 60); gr.addColorStop(0, '#4a2a14'); gr.addColorStop(1, '#7a4a24');
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(6, -4); ctx.bezierCurveTo(-40, -30, -120, -48, -260, -70); ctx.lineTo(-270, 120);
+  ctx.bezierCurveTo(-150, 108, -60, 96, -8, 70); ctx.closePath(); ctx.fill(); ctx.restore();
+  // la crinière
+  ctx.save();
+  gr = ctx.createLinearGradient(0, -80, 0, 0); gr.addColorStop(0, '#120a05'); gr.addColorStop(1, '#2b1a0e');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(8, -6); ctx.bezierCurveTo(-40, -34, -120, -52, -262, -74);
+  ctx.lineTo(-262, -92); ctx.bezierCurveTo(-130, -72, -46, -52, -4, -18); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,60,35,.55)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 14; i++) { const u = i / 13, x = mix(0, -250, u), y = mix(-10, -76, u); ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.quadraticCurveTo(x - 10, y - 2, x - 14, y + 4); ctx.stroke(); }
+  // la toupet entre les oreilles
+  ctx.fillStyle = '#1a0f07'; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.quadraticCurveTo(20, -4, 34, 10); ctx.quadraticCurveTo(14, 4, -2, 2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // l’oreille
+  ctx.save(); gr = ctx.createLinearGradient(-16, -58, 10, 0); gr.addColorStop(0, '#3b2212'); gr.addColorStop(1, '#8a5530');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(OREILLE[0][0], OREILLE[0][1]); ctx.bezierCurveTo(...OREILLE[1]); ctx.bezierCurveTo(...OREILLE[2]); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(30,15,8,.55)'; ctx.beginPath(); ctx.ellipse(-4, -26, 4, 14, .15, 0, TAU); ctx.fill(); ctx.restore();
+  // la tête : robe baie, plus claire au chanfrein, museau gris-brun
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+  gr = ctx.createLinearGradient(0, -10, 0, 115); gr.addColorStop(0, '#a8693a'); gr.addColorStop(.5, '#8b5329'); gr.addColorStop(1, '#5d3418');
+  ctx.fillStyle = gr; cheminTete(ctx, mache); ctx.fill(); ctx.restore();
+  ctx.save(); cheminTete(ctx, mache); ctx.clip();
+  gr = ctx.createLinearGradient(140, 0, 205, 0); gr.addColorStop(0, 'rgba(70,52,44,0)'); gr.addColorStop(1, 'rgba(70,52,44,.85)');
+  ctx.fillStyle = gr; ctx.fillRect(130, 0, 90, 110);
+  // la liste blanche du chanfrein
+  ctx.fillStyle = 'rgba(245,240,230,.85)'; ctx.beginPath(); ctx.moveTo(66, 2); ctx.bezierCurveTo(100, 10, 150, 26, 176, 40);
+  ctx.bezierCurveTo(160, 44, 120, 30, 80, 14); ctx.closePath(); ctx.fill();
+  // le relief de la ganache (joue ronde)
+  gr = ctx.createRadialGradient(40, 70, 6, 40, 76, 60); gr.addColorStop(0, 'rgba(255,220,180,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr; ctx.fillRect(-20, 20, 120, 110);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(40,20,8,.7)'; ctx.lineWidth = 1.6; cheminTete(ctx, mache); ctx.stroke();
+  // l’œil, le naseau, la bouche
+  ctx.save(); gr = ctx.createRadialGradient(62, 18, 1, 64, 20, 9); gr.addColorStop(0, '#3a2a20'); gr.addColorStop(1, '#0a0604');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(64, 20, 9, 6, .25, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(61, 18, 1.8, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,15,8,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(64, 21, 12, -2.6, -.6); ctx.stroke();
+  ctx.fillStyle = '#1a0d06'; ctx.beginPath(); ctx.ellipse(190, 56, 6, 9, -.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#1a0d06'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(186, 82 + mache * 2); ctx.quadraticCurveTo(170, 84 + mache * 3, 156, 86 + mache * 2); ctx.stroke();
+  ctx.restore();
+  // du foin dans la bouche quand il mâche
+  if (mache > 0 || contr > 0) {
+    ctx.save(); ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const y = 82 + i * 1.6 + 3 * Math.sin(t * 7 + i), l = 18 + 8 * hash(i, 3);
+      ctx.strokeStyle = i % 2 ? '#d9c36b' : '#a89a48'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(178, y); ctx.quadraticCurveTo(190 + l * .5, y + 4, 196 + l, y + 10 + i); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // le muscle masséter, mis à nu : rouge, fibres, fascia nacré ; il se contracte (gonfle) quand le cheval mâche
+  const m = MASSETER, gonfle = 1 + 0.1 * contr;
+  ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.a); ctx.scale(1 / Math.sqrt(gonfle), gonfle);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6;
+  gr = ctx.createRadialGradient(-m.rx * .3, -m.ry * .35, 3, 0, 0, m.rx * 1.05);
+  gr.addColorStop(0, '#f28b8b'); gr.addColorStop(.45, '#c0303f'); gr.addColorStop(1, '#6b1220');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, TAU); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, TAU); ctx.clip();
+  for (let i = -9; i <= 9; i++) { ctx.strokeStyle = i % 2 ? 'rgba(255,200,200,.25)' : 'rgba(70,0,12,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(i * 4.5 - 8, -m.ry); ctx.quadraticCurveTo(i * 4.5 + 4, 0, i * 4.5 - 4, m.ry); ctx.stroke(); }
+  if (contr > 0) { ctx.fillStyle = `rgba(255,170,120,${.18 * contr})`; ctx.fillRect(-m.rx, -m.ry, 2 * m.rx, 2 * m.ry); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,235,235,.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, TAU); ctx.stroke();
+  ctx.restore();
+  // l’artère (rouge) et la veine (bleue) : un tube peint, le sang qui y passe
+  const tube = (pts, f, clair, moyen, sombre) => {
+    if (f <= 0) return;
+    ctx.save(); ctx.globalAlpha = f; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const trace = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); };
+    ctx.strokeStyle = sombre; ctx.lineWidth = 11; trace(); ctx.stroke();
+    ctx.strokeStyle = moyen; ctx.lineWidth = 8; trace(); ctx.stroke();
+    ctx.strokeStyle = clair; ctx.lineWidth = 2.4; trace(); ctx.stroke();
+    // le sang qui coule : des grains clairs qui avancent
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const tot = L[L.length - 1];
+    for (let j = 0; j < 9; j++) {
+      const u = ((j / 9 + flux) % 1 + 1) % 1, d = u * tot; let i = 1; while (i < L.length - 1 && L[i] < d) i++;
+      const w = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), x = mix(pts[i - 1][0], pts[i][0], w), y = mix(pts[i - 1][1], pts[i][1], w);
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x, y, 2, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  };
+  tube(ARTERE, fArt, '#fecaca', '#dc2626', '#7f1d1d');
+  tube(VEINE, fVei, '#bfdbfe', '#3b5bdb', '#1e2a6b');
+  ctx.restore();
+}
+
+/* ── La loupe : un morceau du masséter, ses fibres et le vaisseau en U ──────────────────────────────────── */
+function cheminU(Z) {
+  const rU = (Z.yV - Z.yA) / 2, a = Z.xu - Z.xe, arc = Math.PI * rU, tot = 2 * a + arc;
+  return { rU, a, tot, P: (s) => {
+    const d = clamp(s) * tot;
+    if (d <= a) return { x: Z.xe + d, y: Z.yA, ang: 0 };
+    if (d <= a + arc) { const th = -Math.PI / 2 + (d - a) / rU; return { x: Z.xu + rU * Math.cos(th), y: (Z.yA + Z.yV) / 2 + rU * Math.sin(th), ang: th + Math.PI / 2 }; }
+    return { x: Z.xu - (d - a - arc), y: Z.yV, ang: Math.PI };
+  } };
+}
+function peindreLoupe(ctx, g, t, alpha) {
+  const Z = g.Z, U = cheminU(Z);
+  ctx.save(); ctx.globalAlpha *= alpha;
+  const gr0 = ctx.createRadialGradient((Z.x0 + Z.x1) / 2, (Z.y0 + Z.y1) / 2, 10, (Z.x0 + Z.x1) / 2, (Z.y0 + Z.y1) / 2, (Z.x1 - Z.x0) * .6);
+  gr0.addColorStop(0, 'rgba(60,14,26,.7)'); gr0.addColorStop(1, 'rgba(30,8,16,.78)');
+  ctx.fillStyle = gr0; ctx.beginPath(); ctx.roundRect(Z.x0, Z.y0, Z.x1 - Z.x0, Z.y1 - Z.y0, 18); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(Z.x0 + 2, Z.y0 + 2, Z.x1 - Z.x0 - 4, Z.y1 - Z.y0 - 4, 16); ctx.clip();
+  // les fibres musculaires (cylindres roses striés), derrière le vaisseau
+  const yf0 = Z.yA + Z.r + 6, yf1 = Z.yV - Z.r - 6, nf = 3, hf = (yf1 - yf0) / nf;
+  for (let i = 0; i < nf; i++) {
+    const y = yf0 + i * hf, h = hf - 4;
+    const gf = ctx.createLinearGradient(0, y, 0, y + h); gf.addColorStop(0, '#f6a5b4'); gf.addColorStop(.4, '#e06680'); gf.addColorStop(1, '#8c2340');
+    ctx.fillStyle = gf; ctx.beginPath(); ctx.roundRect(Z.x0 - 20, y, Z.xu - Z.x0 + 10, h, h / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(90,10,35,.28)'; for (let x = Z.x0 - 20; x < Z.xu - 10; x += 9) ctx.fillRect(x, y + 1, 3.2, h - 2);
+  }
+  // le vaisseau en U : paroi, plasma sombre et translucide (on voit ce qu’il transporte), globules rouges
+  const trace = () => { ctx.beginPath(); ctx.moveTo(Z.x0 - 10, Z.yA); ctx.lineTo(Z.xu, Z.yA); ctx.arc(Z.xu, (Z.yA + Z.yV) / 2, U.rU, -Math.PI / 2, Math.PI / 2); ctx.lineTo(Z.x0 - 10, Z.yV); };
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  const gp = ctx.createLinearGradient(Z.x0, 0, Z.x1, 0); gp.addColorStop(0, '#dc2626'); gp.addColorStop(.55, '#9f1239'); gp.addColorStop(1, '#3b5bdb');
+  ctx.strokeStyle = gp; ctx.lineWidth = 2 * Z.r + 6; trace(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,10,20,.92)'; ctx.lineWidth = 2 * Z.r; trace(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,200,.10)'; ctx.lineWidth = 2 * Z.r - 6; trace(); ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(147,197,253,.6)';
+  ctx.beginPath(); ctx.moveTo(Z.x0 - 10, Z.yV - Z.r - 3); ctx.lineTo(Z.xu, Z.yV - Z.r - 3); ctx.moveTo(Z.x0 - 10, Z.yV + Z.r + 3); ctx.lineTo(Z.xu, Z.yV + Z.r + 3); ctx.stroke();
+  ctx.strokeStyle = 'rgba(254,202,202,.6)';
+  ctx.beginPath(); ctx.moveTo(Z.x0 - 10, Z.yA - Z.r - 3); ctx.lineTo(Z.xu, Z.yA - Z.r - 3); ctx.moveTo(Z.x0 - 10, Z.yA + Z.r + 3); ctx.lineTo(Z.xu, Z.yA + Z.r + 3); ctx.stroke();
+  const D = dist(t);
+  for (let j = 0; j < 22; j++) {                                        // globules rouges
+    const s = ((j / 22 + hash(j, 9) * .03 + D) % 1 + 1) % 1, p = U.P(s), dy = (hash(j, 4) - .5) * Z.r * .9;
+    const x = p.x - Math.sin(p.ang) * dy, y = p.y + Math.cos(p.ang) * dy, sombre = s > .55;
+    const gg = ctx.createRadialGradient(x, y, 0.5, x, y, 4.6);
+    gg.addColorStop(0, sombre ? '#9f2a4a' : '#f87171'); gg.addColorStop(.5, sombre ? '#6b1636' : '#dc2626'); gg.addColorStop(1, sombre ? '#2e0a1c' : '#7f1d1d');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(x, y, 4.6, 3.2, p.ang + hash(j, 2), 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(253,205,215,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(Z.x0, Z.y0, Z.x1 - Z.x0, Z.y1 - Z.y0, 18); ctx.stroke();
+  ctx.restore();
+  return U;
+}
+/* Les molécules du sang, sur le vaisseau en U. Chaque particule k suit le flux ; à chaque passage, son sort est tiré
+ * (hash(k, passage) < part) : O₂ et glucose quittent le sang vers les fibres, CO₂ y entre ; lipides, protides passent. */
+const ESPECES = ['o2', 'glucose', 'o2', 'lipide', 'co2', 'o2', 'protide', 'glucose', 'o2', 'co2', 'lipide', 'o2', 'glucose', 'co2', 'protide', 'o2', 'co2', 'glucose'];
+function particules(g, t) {
+  const Z = g.Z, U = cheminU(Z), D = dist(t), out = [];
+  ESPECES.forEach((esp, k) => {
+    const v = k / ESPECES.length + hash(k, 1) * .02 + D, n = Math.floor(v), s = v - n, h = hash(k, n + 7);
+    const p = U.P(s); let x = p.x, y = p.y + (hash(k, 5) - .5) * 8, a = 1;
+    if (esp === 'o2' || esp === 'glucose') {
+      if (h < part(esp, t)) {
+        const sq = .12 + .3 * hash(k, n + 3);                            // il quitte le sang sur la branche artérielle
+        if (s > sq) { const u = rampe(s, sq, sq + .07); if (u >= 1) return; y = Z.yA + mix(0, Z.r + 26, doux(u)); x = U.P(sq).x + 6 * u; a = 1 - u * .85; }
+      }
+    } else if (esp === 'co2') {
+      const sj = .62 + .28 * hash(k, n + 3);                              // il entre dans le sang sur la branche veineuse
+      if (h >= part('co2', t) || s < sj - .07) return;
+      if (s < sj) { const u = rampe(s, sj - .07, sj); y = Z.yV - mix(Z.r + 26, 0, doux(u)); x = U.P(sj).x; a = .2 + .8 * u; }
+    }
+    out.push({ esp, x, y, a, ang: p.ang, k });
+  });
+  return out;
+}
+function peindreParticules(ctx, g, t, allume, alpha) {
+  const Z = g.Z;
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.beginPath(); ctx.roundRect(Z.x0 + 2, Z.y0 + 2, Z.x1 - Z.x0 - 4, Z.y1 - Z.y0 - 4, 16); ctx.clip();
+  for (const q of particules(g, t)) {
+    const lum = allume && (q.esp === allume || (allume === 'lipide' && q.esp === 'protide'));
+    if (lum) { ctx.save(); ctx.globalAlpha *= q.a; const gl = ctx.createRadialGradient(q.x, q.y, 1, q.x, q.y, 20); gl.addColorStop(0, 'rgba(250,204,21,.55)'); gl.addColorStop(1, 'rgba(250,204,21,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(q.x, q.y, 20, 0, TAU); ctx.fill(); ctx.restore(); }
+    const an = Math.abs(Math.sin(q.ang)) > .5 ? Math.PI / 2 : 0;
+    if (q.esp === 'o2') LX.o2(ctx, q.x, q.y, { echelle: .78, alpha: q.a });
+    else if (q.esp === 'co2') LX.co2(ctx, q.x, q.y, { echelle: .78, alpha: q.a });
+    else if (q.esp === 'glucose') LX.glucose(ctx, q.x, q.y, { echelle: .3, alpha: q.a, angle: an });
+    else if (q.esp === 'lipide') LX.moleculeOrganique(ctx, q.x, q.y, { echelle: .3, alpha: q.a, angle: an });
+    else LX.proteine(ctx, q.x, q.y, 17, 11, { alpha: .9 * q.a });
+  }
+  ctx.restore();
+}
+/* Où naît chaque mesure, sur la loupe (le nombre y monte, puis il vole dans sa ligne). */
+function source(g, id) {
+  const Z = g.Z, U = cheminU(Z);
+  if (id === 'sang') return { x: Z.xe + 70, y: Z.yA - Z.r - 10 };
+  if (id === 'o2') return { x: U.P(.2).x, y: Z.yA + Z.r + 30 };
+  if (id === 'glucose') return { x: U.P(.36).x, y: Z.yA + Z.r + 30 };
+  if (id === 'co2') return { x: U.P(.78).x, y: Z.yV - Z.r - 24 };
+  return { x: Z.xe + 70, y: Z.yV + Z.r + 16 };
+}
+/* La mesure de la ligne L dans la condition cond ('r' | 'a') : son état à l’instant t. */
+function etatMesure(L, cond, t) {
+  const m = cond === 'r' ? L.mr : L.ma, t1 = M[m]; if (t1 == null) return null;
+  const t0 = t1 - D_MES; if (t < t0) return null;
+  return { t0, t1, monte: rampe(t, t0 + .1, t0 + .9), vol: doux(rampe(t, t0 + .9, t0 + 1.6)) };
+}
+/* Quelle espèce est allumée sur la loupe : celle de la dernière mesure commencée (jusqu’à la suivante). */
+function especeAllumee(t) {
+  if (VUE !== 'repos' && t >= M.tableau - 2) return null;
+  let best = null, tb = -1;
+  for (const L of LIGNES) for (const cond of ['r', 'a']) { const e = etatMesure(L, cond, t); if (e && e.t0 > tb) { tb = e.t0; best = L.id === 'sang' ? 'sang' : L.esp; } }
+  return best;
+}
+
+function dessinerSang(c) {
+  const g = disposer(c, scene.L), t = chrono.t, fs = g.fs, ctx = c.ctx, Z = g.Z, T = g.T;
+  const fArt = doux(rampe(t, MR.artere - 1.4, MR.artere - .6)), fVei = doux(rampe(t, MR.veine - 1.4, MR.veine - .6));
+  const aLoupe = doux(rampe(t, MR.mesure - 1.8, MR.mesure - .8));
+  const mache = VUE === 'repos' ? 0 : rampe(t, TA0, TA0 + .4) * (0.5 + 0.5 * Math.sin(t * 7.5));
+  const contr = VUE === 'repos' ? 0 : rampe(t, TA0, TA0 + .4) * (0.5 + 0.5 * Math.sin(t * 7.5 - .6));
+  const allume = especeAllumee(t);
+  c.direct(() => {
+    peindreCheval(ctx, g, t, mache, contr, fArt, fVei, dist(t) * 1.6);
+    if (aLoupe > 0) { peindreLoupe(ctx, g, t, aLoupe); peindreParticules(ctx, g, t, allume === 'sang' ? null : allume, aLoupe); }
+  });
+  const mc = versCadre(MASSETER.x, MASSETER.y), rL = MASSETER.rx * CH.k * 1.05;
+  // la loupe : un cercle sur le masséter, deux traits vers l’agrandissement
+  if (aLoupe > 0) c.direct(() => {
+    c.cercle(mc[0], mc[1], rL, { couleur: 'faible', largeur: 1.6 });
+    c.ligne(mc[0] + rL * .7, mc[1] - rL * .7, Z.x0 + 4, Z.y0 + 14, { couleur: 'tresfaible', largeur: 1.2, pointille: [5, 5] });
+    c.ligne(mc[0] + rL * .7, mc[1] + rL * .7, Z.x0 + 4, Z.y1 - 14, { couleur: 'tresfaible', largeur: 1.2, pointille: [5, 5] });
+  });
+  if (allume === 'sang' && aLoupe > 0) c.direct(() => { const g2 = c.ctx; g2.save(); g2.strokeStyle = 'rgba(250,204,21,.9)'; g2.lineWidth = 2.6; g2.shadowColor = 'rgba(250,204,21,.8)'; g2.shadowBlur = 10; g2.beginPath(); g2.ellipse(Z.xe + 30, Z.yA, 10, Z.r + 6, 0, 0, TAU); g2.stroke(); g2.restore(); });
+
+  // ── Étiquettes du cheval (à côté des objets, avec un trait de rappel) ──
+  const ecrireSi = (cle, t0, fn) => { if (montre(t0)) ecrit.ecrire(c, cle, fn); };
+  const pA = versCadre(...ARTERE[1]);
+  const yLab = 338;
+  ecrireSi('masseter', DEBUT.cheval + .3, () => {
+    const x = 8, y = yLab - fs * 1.5;
+    c.texte('muscle masséter', x, y, { couleur: 'rose', taille: fs });
+    c.ligne(x + c.largeurTexte('muscle masséter', fs) * .6, y - fs, mc[0] - rL * .2, mc[1] + rL * .8, { couleur: 'faible', largeur: 1.2 });
+  });
+  ecrireSi('artere', DEBUT.artere + .4, () => {
+    c.texte('artère : sang entrant', 8, yLab, { couleur: 'rouge', taille: fs });
+  });
+  ecrireSi('veine', DEBUT.veine + .4, () => {
+    c.texte('veine : sang sortant', 8, yLab + fs * 1.4, { couleur: 'bleu', taille: fs });
+  });
+  // ── La loupe : ses noms ──
+  ecrireSi('z_art', DEBUT.mesure + .9, () => c.texte('sang entrant', Z.xe + 30, Z.yA - Z.r - 6, { couleur: 'rouge', taille: fs }));
+  ecrireSi('z_vei', DEBUT.mesure + 1.1, () => c.texte('sang sortant', Z.xe + 30, Z.yV + Z.r + fs + 2, { couleur: 'bleu', taille: fs }));
+  ecrireSi('z_fib', DEBUT.mesure + 1.3, () => c.texte('fibres du masséter', Z.xe + 16, (Z.yA + Z.yV) / 2 + fs * .35, { couleur: '#3a0718', taille: fs, gras: true }));
+  // ── Le tableau des mesures ──
+  ecrireSi('entete', DEBUT.mesure + .4, () => c.texte('par heure et par kg de muscle', T.x0 + 4, T.yt, { couleur: 'faible', taille: fs }));
+  ecrireSi('col_r', DEBUT.repos + .3, () => c.texte('repos', T.cols[1] + T.wc[1] / 2, T.yh, { couleur: 'jaune', taille: fs, align: 'center' }));
+  if (VUE !== 'repos') ecrireSi('col_a', TA0 + .2, () => c.texte('activité', T.cols[2] + T.wc[2] / 2, T.yh, { couleur: 'jaune', taille: fs, align: 'center' }));
+  const tailleV = Math.max(fs, 18);
+  LIGNES.forEach((L, i) => {
+    const y = T.yRow(i);
+    for (const cond of ['r', 'a']) {
+      if (cond === 'a' && VUE === 'repos') continue;
+      const e = etatMesure(L, cond, t); if (!e || cache(e.t0)) continue;
+      if (cond === 'r') ecrit.ecrire(c, 'nom_' + L.id, () => c.texte(L.nom, T.cols[0], y, { couleur: 'blanc', taille: fs, max: T.wc[0] - 6 }));
+      const v = cond === 'r' ? L.r : L.a, cx = T.cols[cond === 'r' ? 1 : 2] + T.wc[1] / 2, src = source(g, L.id);
+      const x = mix(src.x, cx, e.vol), yy = mix(src.y, y, e.vol);
+      const vm = e.vol > 0 ? v : v * doux(e.monte);
+      c.direct(() => c.texte(VALEUR(vm, L.d, L.u), x, yy, { couleur: 'blanc', taille: tailleV, align: 'center', gras: e.vol < 1 }));
+    }
+    if (L.mx && VUE !== 'repos' && M[L.mx] != null) ecrireSi('x_' + L.id, M[L.mx] - .9, () => c.texte(L.x, T.cols[3] + T.wc[3] / 2, y, { couleur: 'vert', taille: fs, align: 'center' }));
+  });
+  // ── Le tableau se trace autour (fin de la vue activité) ──
+  if (VUE !== 'repos' && montre(M.tableau - 2)) ecrit.ecrire(c, 'grille', () => {
+    const x0 = T.x0, x1 = T.cols[2] + T.wc[2], y0 = T.yh - fs - 3, y1 = T.yRow(5) + T.rh * .3;
+    c.rect(x0, y0, x1 - x0, y1 - y0, { couleur: 'blanc', largeur: 1.6 });
+    c.ligne(x0, T.yh + 6, x1, T.yh + 6, { couleur: 'blanc', largeur: 1.4 });
+    for (let i = 0; i < 5; i++) { const yy = T.yRow(i) + T.rh * .3; c.ligne(x0, yy, x1, yy, { couleur: 'tresfaible', largeur: 1.1, duree: .1 }); }
+    for (const xx of [T.cols[1], T.cols[2]]) c.ligne(xx, y0, xx, y1, { couleur: 'blanc', largeur: 1.3, duree: .15 });
+  });
+
+  // ── Repères ──
+  c.repere('cheval', 4, 8, g.CW, 300, 'la tête du cheval');
+  c.repere('muscle', mc[0] - rL, mc[1] - rL, 2 * rL, 2 * rL, 'le muscle masséter');
+  const bA = boiteDe(ARTERE), bV = boiteDe(VEINE);
+  c.repere('artere', bA.x - 6, bA.y - 6, bA.w + 12, bA.h + 12, 'l’artère : le sang entrant');
+  c.repere('veine', bV.x - 6, bV.y - 6, bV.w + 12, bV.h + 12, 'la veine : le sang sortant');
+  if (aLoupe > 0) {
+    c.repere('loupe', Z.x0, Z.y0, Z.x1 - Z.x0, Z.y1 - Z.y0, 'la loupe sur le muscle : le sang dans les fibres');
+    c.repere('sang_entrant', Z.x0, Z.yA - Z.r - 6, Z.xu - Z.x0, 2 * Z.r + 12, 'le sang entrant (artère)');
+    c.repere('sang_sortant', Z.x0, Z.yV - Z.r - 6, Z.xu - Z.x0, 2 * Z.r + 12, 'le sang sortant (veine)');
+  }
+  c.repere('mesures', T.x0, T.y0 - fs, T.x1 - T.x0, T.y1 - T.y0 + fs, 'les mesures, par heure et par kg de muscle');
+  c.repere('col_repos', T.cols[1], T.yh - fs, T.wc[1], T.y1 - T.yh + fs, 'la colonne repos');
+  if (VUE !== 'repos') c.repere('col_activite', T.cols[2], T.yh - fs, T.wc[2], T.y1 - T.yh + fs, 'la colonne activité');
+  LIGNES.forEach((L, i) => c.repere('ligne_' + L.id, T.x0, T.yRow(i) - T.rh * .74, T.x1 - T.x0, T.rh, 'la ligne ' + plat(L.nom)));
+  if (VUE !== 'repos' && montre(M.tableau - 2)) c.repere('tableau', T.x0, T.yh - fs * 1.1, T.cols[2] + T.wc[2] - T.x0, T.y1 - T.yh + fs, 'le tableau repos / activité');
+  return c.fin();
+}
+function boiteDe(pts) {
+  const q = pts.map(p => versCadre(p[0], p[1])), xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
+/* ══ VUE GLUCOSE ════════════════════════════════════════════════════════════════════════════════════════ */
+const GL = {};
+function disposerG(c, L) {
+  const fs = Math.max(17, (c.tailleMin || 15) / (c.echelle || 1));
+  Object.assign(GL, { fs, L, cap: { x0: 16, x1: L - 16, y: 40, r: 15 }, fib: { x0: 12, x1: L - 12, y0: 92, y1: 298 } });
+  GL.mito = { x: L * 0.21, y: 205, rx: Math.min(112, L * 0.135), ry: 48 };
+  GL.gly = { x: L * 0.57, y: 214, e: 0.36 };
+  GL.xLibre = L - 64;                                   // les glucoses libérés par l’hydrolyse
+  GL.xSang = L * 0.43;                                  // le glucose venu du sang
+  GL.yl = [334, 366, 398];
+  return GL;
+}
+/* Le capillaire : un tube rouge à plasma sombre, le sang de gauche à droite, ses molécules. */
+function peindreCapillaire(ctx, g, t) {
+  const C = g.cap;
+  ctx.save(); ctx.lineCap = 'round';
+  const gp = ctx.createLinearGradient(0, C.y - C.r - 3, 0, C.y + C.r + 3); gp.addColorStop(0, '#f87171'); gp.addColorStop(.5, '#b91c1c'); gp.addColorStop(1, '#7f1d1d');
+  ctx.strokeStyle = gp; ctx.lineWidth = 2 * C.r + 6; ctx.beginPath(); ctx.moveTo(C.x0, C.y); ctx.lineTo(C.x1, C.y); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,10,20,.92)'; ctx.lineWidth = 2 * C.r; ctx.stroke();
+  for (let j = 0; j < 26; j++) {
+    const x = C.x0 + ((j / 26 + t * .035 + hash(j, 2) * .02) % 1) * (C.x1 - C.x0), y = C.y + (hash(j, 4) - .5) * C.r;
+    const gg = ctx.createRadialGradient(x, y, .5, x, y, 4.6); gg.addColorStop(0, '#f87171'); gg.addColorStop(.5, '#dc2626'); gg.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(x, y, 4.4, 3, hash(j, 1), 0, TAU); ctx.fill();
+  }
+  // lipides et protides passent tout le long (jamais pris par la fibre)
+  for (let j = 0; j < 6; j++) {
+    const x = C.x0 + 20 + ((j / 6 + t * .035 + .07) % 1) * (C.x1 - C.x0 - 40);
+    if (j % 2) LX.moleculeOrganique(ctx, x, C.y, { echelle: .3 }); else LX.proteine(ctx, x, C.y, 17, 11, { alpha: .9 });
+  }
+  ctx.restore();
+}
+function peindreFibre(ctx, g) {
+  const F = g.fib;
+  ctx.save();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+  ctx.fillStyle = 'rgba(120,20,50,.5)'; ctx.beginPath(); ctx.roundRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0, 40); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0, 40); ctx.clip();
+  const gi = ctx.createLinearGradient(0, F.y0, 0, F.y1); gi.addColorStop(0, 'rgba(170,40,80,.45)'); gi.addColorStop(1, 'rgba(90,15,45,.55)');
+  ctx.fillStyle = gi; ctx.fillRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0);
+  ctx.fillStyle = 'rgba(255,170,190,.07)'; for (let x = F.x0; x < F.x1; x += 14) ctx.fillRect(x, F.y0, 5, F.y1 - F.y0);   // la striation, discrète
+  ctx.restore();
+  const gm = ctx.createLinearGradient(0, F.y0, 0, F.y1); gm.addColorStop(0, '#fda4af'); gm.addColorStop(.5, '#fb7185'); gm.addColorStop(1, '#be123c');
+  ctx.strokeStyle = gm; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0, 40); ctx.stroke();
+  for (const [x, y] of [[F.x0 + (F.x1 - F.x0) * .42, F.y1 - 12], [F.x0 + (F.x1 - F.x0) * .76, F.y1 - 12]]) {   // deux noyaux sur le bord
+    const gn = ctx.createRadialGradient(x - 3, y - 2, 1, x, y, 14); gn.addColorStop(0, '#d8b4fe'); gn.addColorStop(.6, '#7e22ce'); gn.addColorStop(1, '#3b0764');
+    ctx.fillStyle = gn; ctx.beginPath(); ctx.ellipse(x, y, 16, 6, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+/* Les échanges entre le sang et la fibre : O₂ et glucose descendent, CO₂ monte (boucles sans mémoire). */
+function peindreEchanges(ctx, g, t, a) {
+  if (a <= 0) return;
+  const C = g.cap, F = g.fib;
+  ctx.save(); ctx.globalAlpha *= a;
+  const voies = [{ esp: 'o2', x: g.L * .14 }, { esp: 'glucose', x: g.L * .34 }, { esp: 'co2', x: g.L * .44, monte: true }, { esp: 'o2', x: g.L * .22 }];
+  voies.forEach((v, i) => {
+    const u = ((t * .45 + i * .27) % 1), y = v.monte ? mix(F.y0 + 40, C.y + 6, u) : mix(C.y + 6, F.y0 + 40, u), al = Math.sin(Math.PI * u);
+    if (v.esp === 'o2') LX.o2(ctx, v.x, y, { echelle: .8, alpha: al }); else if (v.esp === 'co2') LX.co2(ctx, v.x, y, { echelle: .8, alpha: al });
+    else LX.glucose(ctx, v.x, y, { echelle: .34, alpha: al });
+  });
+  ctx.restore();
+}
+/* La respiration dans la mitochondrie : le glucose et 6 O₂ entrent ; la chaîne se défait : 6 CO₂ (les 6 carbones jaunes)
+ * et 6 H₂O sortent ; le glucose oxydé reste pâli à sa place (règle 13). */
+function peindreRespiration(ctx, g, t) {
+  const Mi = g.mito, t0 = DEBUT.respiration, t1 = MG.respiration;
+  if (t < t0) return null;
+  const entre = doux(rampe(t, t0, t0 + 1.4)), casse = doux(rampe(t, t0 + 1.8, t0 + 3.2)), sort = doux(rampe(t, t0 + 3.0, t1));
+  const gx = mix(Mi.x - 30, Mi.x - 26, entre), gy = mix(g.fib.y0 + 24, Mi.y - 8, entre);
+  const geo = LX.glucose(ctx, gx, gy, { echelle: .5, alpha: casse > .5 ? .32 : 1 });
+  for (let i = 0; i < 6; i++) {                                                   // 6 O₂ arrivent de la gauche
+    const tx = Mi.x - Mi.rx * .55 + (i % 3) * 22, ty = Mi.y + 20 + Math.floor(i / 3) * 18;
+    const x = mix(Mi.x - Mi.rx - 40 - i * 8, tx, entre), y = mix(g.fib.y0 + 30 + i * 6, ty, entre);
+    LX.o2(ctx, x, y, { echelle: .72, alpha: 1 - casse });
+  }
+  if (casse > 0) for (let i = 0; i < 6; i++) {                                    // 6 CO₂ et 6 H₂O sortent à droite
+    const [ax, ay] = geo.atomes[i], x0 = Mi.x + Mi.rx * .45, ex = Mi.x + Mi.rx + 22 + (i % 3) * 31;
+    const ey = Mi.y - 36 + Math.floor(i / 3) * 22, ew = Mi.y + 22 + Math.floor(i / 3) * 22;
+    LX.co2(ctx, mix(ax, mix(x0, ex, sort), casse), mix(ay, ey, casse), { echelle: .86, alpha: casse });
+    LX.h2o(ctx, mix(Mi.x + 10, mix(x0, ex, sort), casse), mix(Mi.y + 20, ew, casse), { echelle: .86, alpha: casse });
+  }
+  return geo;
+}
+function dessinerGlucose(c) {
+  const g = disposerG(c, scene.L), t = chrono.t, fs = g.fs, ctx = c.ctx, Mi = g.mito, Gy = g.gly;
+  const aEch = doux(rampe(t, 0.3, 1.2)) * (1 - rampe(t, MG.respiration - 3.6, MG.respiration - 3));
+  const aGly = doux(rampe(t, DEBUT.glycogene + .2, DEBUT.glycogene + 1.2)), retires = 3 * doux(rampe(t, DEBUT.hydrolyse + .8, MG.hydrolyse - .3));
+  const nAllume = t >= DEBUT.chaine && t < MG.chaine + .4 ? Math.min(7, Math.floor((t - DEBUT.chaine) / ((MG.chaine - DEBUT.chaine) / 7)) + 1) : (t >= MG.chaine + .4 && t < DEBUT.hydrolyse + .2 ? 7 : 0);
+  let gGly = null;
+  c.direct(() => {
+    peindreCapillaire(ctx, g, t);
+    peindreFibre(ctx, g);
+    LX.mitochondrie(ctx, Mi.x, Mi.y, Mi.rx, Mi.ry, { cretes: 7, graine: 3 });
+    peindreEchanges(ctx, g, t, aEch);
+    peindreRespiration(ctx, g, t);
+    if (aGly > 0) {
+      const r0 = LM.glycogene(ctx, Gy.x, Gy.y, { echelle: Gy.e, unites: 7, alpha: aGly, retires });
+      gGly = r0;
+      if (nAllume) r0.unites.forEach((u, i) => { if (i < nAllume) { const gl = ctx.createRadialGradient(u.x, u.y, 2, u.x, u.y, 34); gl.addColorStop(0, i === nAllume - 1 ? 'rgba(250,204,21,.5)' : 'rgba(250,204,21,.26)'); gl.addColorStop(1, 'rgba(250,204,21,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(u.x, u.y, 34, 0, TAU); ctx.fill(); } });
+      for (let i = 0; i < 3; i++) {                                               // l’eau coupe une liaison ; le glucose libéré s’en va
+        const k = 6 - i, u = r0.unites[k], th = DEBUT.hydrolyse + .8 + i * ((MG.hydrolyse - .3 - DEBUT.hydrolyse - .8) / 3);
+        const arr = doux(rampe(t, th - .7, th)), part = doux(rampe(t, th, th + 1.1));
+        if (t >= th - .7 && part < 1) LX.h2o(ctx, mix(u.x + 30, u.x - Math.cos(u.angle) * 26, arr), mix(u.y - 40, u.y - Math.sin(u.angle) * 26, arr), { echelle: .9, alpha: 1 - part });
+        if (t >= th) LX.glucose(ctx, mix(u.x, g.xLibre, part), mix(u.y, 150 + i * 46, part), { echelle: Gy.e, angle: mix(u.angle, 0, part) });
+      }
+    }
+  });
+  const fS = doux(rampe(t, DEBUT.sang + .3, MG.sang - .3));                          // un glucose venu du sang
+  if (t >= DEBUT.sang) c.direct(() => LX.glucose(ctx, g.xSang, mix(g.cap.y, g.fib.y0 + 30, fS), { echelle: .36 }));
+
+  const ecrireSi = (cle, t0, fn) => { if (montre(t0)) ecrit.ecrire(c, cle, fn); };
+  const F = g.fib;
+  ecrireSi('n_sang', .2, () => c.texte('sang', g.cap.x0 + 4, g.cap.y - g.cap.r - 8, { couleur: 'rouge', taille: fs }));
+  ecrireSi('n_fibre', .5, () => c.texte('fibre du masséter', g.L - 24, F.y0 - 10, { couleur: 'rose', taille: fs, align: 'right' }));
+  ecrireSi('n_mito', .8, () => c.texte('mitochondrie', Mi.x, Mi.y + Mi.ry + fs + 8, { couleur: 'blanc', taille: fs, align: 'center' }));
+  ecrireSi('n_resp', DEBUT.respiration + .5, () => c.texte('respiration', Mi.x + Mi.rx + 14, Mi.y + Mi.ry + fs + 8, { couleur: 'jaune', taille: fs }));
+  ecrireSi('n_oxyde', DEBUT.respiration + 3.2, () => c.texte('(oxydé)', Mi.x - Mi.rx * .35, Mi.y - Mi.ry - 8, { couleur: 'faible', taille: fs, align: 'center' }));
+  ecrireSi('n_dusang', DEBUT.sang + .4, () => { c.fleche(g.xSang + 36, g.cap.y + g.cap.r + 5, g.xSang + 36, F.y0 + 12, { couleur: 'rouge', largeur: 2 }); c.texte('du sang', g.xSang + 46, F.y0 - 7, { couleur: 'rouge', taille: fs }); });
+  ecrireSi('n_gly', DEBUT.glycogene + .6, () => c.texte('glycogène', Gy.x - 6, F.y0 + fs + 10, { couleur: 'jaune', taille: fs }));
+  ecrireSi('n_hydro', DEBUT.hydrolyse + .4, () => c.texte('H_{2}O : hydrolyse', g.L - 30, F.y0 + fs + 10, { couleur: 'cyan', taille: fs, align: 'right' }));
+  ecrireSi('n_libre', DEBUT.hydrolyse + 2.4, () => c.texte('glucose', g.xLibre, F.y1 - 14, { couleur: 'jaune', taille: fs, align: 'center' }));
+  const xg = 18, xd = g.L / 2 + 10, wcol = g.L / 2 - 28;
+  ecrireSi('eq1', DEBUT.equation1 + .2, () => c.texte('C_{6}H_{12}O_{6} + 6 O_{2} → 6 CO_{2} + 6 H_{2}O', xg, g.yl[0], { couleur: 'jaune', taille: Math.max(fs, 19), max: wcol }));
+  ecrireSi('metab', DEBUT.metabolite + .2, () => c.texte('le glucose : métabolite énergétique', xg, g.yl[1], { couleur: 'vert', taille: fs, max: wcol }));
+  ecrireSi('lip', DEBUT.lipides + .2, () => c.texte('lipides, protides : pas utilisés', xg, g.yl[2], { couleur: 'blanc', taille: fs, max: wcol }));
+  ecrireSi('eq2', DEBUT.equation2 + .2, () => c.texte('(C_{6}H_{10}O_{5})ₙ + n H_{2}O → n C_{6}H_{12}O_{6}', xd, g.yl[0], { couleur: 'jaune', taille: Math.max(fs, 19), max: wcol }));
+  ecrireSi('reserve', DEBUT.reserve + .2, () => c.texte('glycogène : réserve de glucose', xd, g.yl[1], { couleur: 'vert', taille: fs, max: wcol }));
+  c.repere('sang', g.cap.x0, g.cap.y - g.cap.r - 4, g.cap.x1 - g.cap.x0, 2 * g.cap.r + 8, 'le sang du capillaire');
+  c.repere('fibre', F.x0, F.y0, F.x1 - F.x0, F.y1 - F.y0, 'la fibre du masséter');
+  c.repere('mitochondrie', Mi.x - Mi.rx, Mi.y - Mi.ry, 2 * Mi.rx, 2 * Mi.ry, 'la mitochondrie : la respiration');
+  if (gGly) { const b = gGly.boite; c.repere('glycogene', b.x - 6, b.y - 6, b.w + 12, b.h + 12, 'le glycogène : des glucoses en chaîne'); }
+  if (montre(DEBUT.equation1)) c.repere('equation1', xg, g.yl[0] - fs, wcol, fs * 1.3, 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O');
+  if (montre(DEBUT.equation2)) c.repere('equation2', xd, g.yl[0] - fs, wcol, fs * 1.3, '(C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆');
+  if (montre(DEBUT.metabolite)) c.repere('metabolite', xg, g.yl[1] - fs, wcol, fs * 1.3, 'le glucose : métabolite énergétique du muscle');
+  if (montre(DEBUT.reserve)) c.repere('reserve', xd, g.yl[1] - fs, wcol, fs * 1.3, 'le glycogène : réserve de glucose');
+  return c.fin();
+}
+
+/* ── Boucle, état, commandes ─────────────────────────────────────────────────────────────────────────── */
+function dessiner(c) { scene.cadre(VUE === 'glucose' ? 23 : 21); return SANG ? dessinerSang(c) : dessinerGlucose(c); }
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  debut: VUE === 'activite' ? () => FIN_R : undefined,
+  depart: VUE === 'glucose' ? 'La fibre et son capillaire…' : 'Le cheval, son masséter, le sang…', reinit: () => ecrit.oublier(),
+  fini: () => (VUE === 'glucose' ? 'Le muscle oxyde le glucose ; le glucose vient du sang et du glycogène.' : VUE === 'repos' ? 'Les mesures au repos.' : 'Le tableau : repos à gauche, activité à droite.') });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = chrono.clic;
+
+function ceQuiSeVoit() {
+  const t = chrono.t, m = [];
+  if (SANG) {
+    m.push(`Temps ${fr(t, 1)} s. À gauche, la tête d’un cheval peinte (robe baie, liste blanche), son muscle masséter mis à nu sur la joue (rouge, fibré)${t >= DEBUT.artere ? ', l’artère rouge qui y entre' : ''}${t >= DEBUT.veine ? ' et la veine bleue qui en sort' : ''}.`);
+    m.push(VUE !== 'repos' && t >= TA0 ? 'Le cheval mâche du foin : sa mâchoire bouge, le masséter se contracte ; le sang passe 4,6 fois plus vite.' : 'Le cheval est au repos.');
+    if (t >= DEBUT.mesure) m.push('À droite, la loupe sur le masséter : un vaisseau en U au milieu des fibres roses ; en haut le sang entrant (artère), en bas le sang sortant (veine) ; des O₂ et des glucoses quittent le sang vers les fibres, des CO₂ y entrent, lipides et protides passent sans changer.');
+    const ecrits = [];
+    LIGNES.forEach(L => {
+      for (const cond of ['r', 'a']) {
+        if (cond === 'a' && VUE === 'repos') continue;
+        const e = etatMesure(L, cond, t); if (!e || cache(e.t0)) continue;
+        const v = cond === 'r' ? L.r : L.a;
+        ecrits.push(`${plat(L.nom)} ${cond === 'r' ? 'repos' : 'activité'} ${VALEUR(e.vol > 0 ? v : v * doux(e.monte), L.d, L.u)}`);
+      }
+      if (L.mx && VUE !== 'repos' && M[L.mx] != null && montre(M[L.mx] - .9)) ecrits.push(`${plat(L.nom)} : ${L.x}`);
+    });
+    if (ecrits.length) m.push('Mesures écrites (par heure et par kg de muscle) : ' + ecrits.join(' ; ') + '.');
+    const al = especeAllumee(t); if (al) m.push(`Sur la loupe, ${al === 'sang' ? 'l’entrée du sang est entourée' : 'les molécules de ' + ({ o2: 'O₂', co2: 'CO₂', glucose: 'glucose', lipide: 'lipides et protides' }[al]) + ' brillent'}.`);
+    if (VUE !== 'repos' && montre(M.tableau - 2)) m.push('Le tableau est tracé : repos à gauche, activité à droite.');
+  } else {
+    m.push(`Temps ${fr(t, 1)} s. En haut, le sang dans un capillaire (globules rouges, lipides et protides qui passent) ; dessous, une fibre du masséter peinte, une mitochondrie à gauche.`);
+    if (t < DEBUT.respiration) m.push('Des O₂ et des glucoses passent du sang dans la fibre, des CO₂ de la fibre dans le sang.');
+    if (t >= DEBUT.respiration) m.push('Dans la mitochondrie : un glucose (6 billes jaunes) et 6 O₂ entrent ; la chaîne se défait : 6 CO₂ (carbones jaunes) et 6 H₂O sortent ; le glucose oxydé reste pâli.');
+    if (t >= DEBUT.sang) m.push('Un glucose descend du sang dans la fibre (« du sang »).');
+    if (t >= DEBUT.glycogene) m.push('À droite dans la fibre, le glycogène : des glucoses (chaînes de 6 billes jaunes) attachés en une chaîne ramifiée' + (t >= DEBUT.chaine && t < DEBUT.hydrolyse ? ', allumés un à un' : '') + '.');
+    if (t >= DEBUT.hydrolyse) m.push('L’eau (H₂O) coupe les liaisons du bout de la chaîne : trois glucoses se détachent et s’en vont libres (hydrolyse).');
+    const ec = [['equation1', 'C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O'], ['metabolite', 'le glucose : métabolite énergétique'], ['lipides', 'lipides, protides : pas utilisés'], ['equation2', '(C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆'], ['reserve', 'glycogène : réserve de glucose']]
+      .filter(([k]) => montre(DEBUT[k] + .2)).map(([, s]) => s);
+    if (ec.length) m.push('Écrit : ' + ec.join(' ; ') + '.');
+  }
+  if (CACHER && !REVELE && t >= (DEBUT[CACHER] ?? Infinity)) m.push(`(La suite écrite à partir de « ${MOTIFS[CACHER] || CACHER} » reste cachée jusqu’à la réponse.)`);
+  return m.join(' ');
+}
+const EXPL = SANG ? [
+  { repere: 'muscle', texte: 'Le muscle masséter du cheval : il travaille quand le cheval mâche.' },
+  { repere: 'artere', texte: 'L’artère apporte le sang au muscle.' }, { repere: 'veine', texte: 'La veine remporte le sang.' },
+  { repere: 'loupe', texte: 'On compare le sang qui entre et le sang qui sort.' },
+  ...LIGNES.map(L => ({ repere: 'ligne_' + L.id, texte: `${plat(L.nom)} : repos ${VALEUR(L.r, L.d, L.u)}${VUE !== 'repos' ? ', activité ' + VALEUR(L.a, L.d, L.u) : ''}.` })),
+] : [
+  { repere: 'mitochondrie', texte: 'La respiration : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O.' }, { repere: 'glycogene', texte: 'Le glycogène : des glucoses en chaîne, la réserve du muscle.' },
+  { repere: 'equation2', texte: 'Hydrolyse du glycogène : (C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆.' } ];
+window.Tableau.explication({ [VUE]: EXPL });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'muscle_sang_chauveau', version: '1.0', title: 'Chauveau et Kaufmann : le sang qui entre et qui sort du muscle', commands: commandes,
+  variants: [{ id: 'repos', label: 'au repos' }, { id: 'activite', label: 'en activité, puis le tableau' }, { id: 'glucose', label: 'le glucose : respiration et glycogène' }],
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') }, set_time: { moment: Object.keys(M).join(' | '), time_s: `0..${FIN}` },
+    set_parameters: { conclusions: 'true | false (true : montre aussi ce que ?cacher= tait)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: SANG ? 'Chauveau et Kaufmann comparent le sang qui entre (artère) et qui sort (veine) du muscle masséter du cheval, par heure et par kg de muscle. Repos : sang 12,2 L ; O₂ consommé 0,31 L ; CO₂ rejeté 0,22 L ; glucose consommé 2,04 g ; lipides et protides 0 g. Activité (le cheval mâche) : 56,3 L ; 5,21 L ; 5,95 L ; 8,43 g ; 0 g.'
+    : 'Le muscle oxyde le glucose par la respiration : C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O ; le glucose est son métabolite énergétique ; lipides et protides ne sont pas utilisés. Le glucose vient du sang et du glycogène : (C₆H₁₀O₅)ₙ + n H₂O → n C₆H₁₂O₆.',
+  etat: () => ({ simulation_status: chrono.statut(), current_variant: VUE, ce_qui_se_voit: ceQuiSeVoit(), moments: M, time_s: +chrono.t.toFixed(2),
+    parameters: CACHER ? { ...R, cacher: CACHER, revele: REVELE } : { ...R } }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: chrono.start, pause: chrono.pause, resume: chrono.resume, reset: chrono.reset,
+    set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p),
+    set_parameters: () => { if (p && 'conclusions' in p) { R.conclusions = p.conclusions !== false && p.conclusions !== 'false'; REVELE = R.conclusions || !CACHER; } scene.sale = true; pont.noter('set_parameters', { ...R }); pont.emettre(); } })[cmd]?.() });
+bulle($('feedback'), VUE === 'glucose' ? 'D’où vient l’énergie du muscle ?' : 'Le sang qui entre et qui sort du muscle.');
+// ?attente=1 : dans le cours, la page attend la voix du tuteur (play_until) ; seule, elle se lance d’elle-même.
+setTimeout(() => { if (!ATTENTE && !chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+window.__sang = { chrono, M, scene };
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Où est le calcium de la fibre ? — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="muscle.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Une fibre musculaire coupée en long : le réticulum sarcoplasmique (sacs translucides) autour de la myofibrille, et le sarcoplasme ; des fibres dans un milieu de calcium radioactif, relâchées ou contractées : le calcium est dans le réticulum au repos, dans le sarcoplasme pendant la contraction ; deuxième vue : l’équorine brille dès que le calcium sort, avant la contraction"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-chimie.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="commun.js"></script>
+<script src="recit.js"></script>
+<script src="filaments.js"></script>
+<script src="peints_calcium.js"></script>
+<script>
+/*
+ * Où est le calcium de la fibre ? (diapositives ms_c2a_calcium_libere et ms_c2a_calcium_libere_b, 11 décembre 2026 ;
+ * professeur règles 32, 33, 35 ; simulations-au-tableau règles 15, 16, 20).
+ * Vues (?vue=) :
+ *   radio    : la fibre coupée en long (lexique : sacs du réticulum sarcoplasmique, myofibrille, sarcoplasme) ; des fibres
+ *              dans un milieu de Ca²⁺ radioactif (la bille Ca²⁺ du lexique qui brille : molécule marquée) ; groupe 1 laissé
+ *              relâché, groupe 2 fixé en contraction ; radioactivité forte / faible relevée sur chaque fibre, puis rangée
+ *              dans le tableau ; conclusion : le Ca²⁺ sort du réticulum vers le sarcoplasme.
+ *              Moments : fibre, reticulum, sarcoplasme, milieu, groupes, releve1, releve2, tableau, conclusion, reserve.
+ *   equorine : l’équorine brille quand elle fixe le Ca²⁺ ; mise dans une fibre ; une seule excitation : la fibre brille
+ *              (Ca²⁺ sorti dans le sarcoplasme), puis elle se contracte ; la lumière s’éteint, le Ca²⁺ rentre, la fibre se
+ *              relâche ; enregistrement de la lumière et de la tension en fonction du temps.
+ *              Moments : equorine, injection, excitation, lumiere, ca_sort, contraction, ordre, relachement, conclusion, resume.
+ * Les courbes sont qualitatives (le cours ne donne aucune valeur) : la lumière suit le Ca²⁺ libre, la tension vient après.
+ * Paramètres d’URL : ?vue=, ?depart=<moment>, ?cacher=<moment>, ?attente=1 (la page attend la voix du tuteur).
+ */
+const { bulle, protocole } = window.Tableau;
+const { Chrono, Apparitions, fr, doux, mix } = window.MuscleRecit;
+const LM = window.Lexique.muscle, PC = window.PeintsCalcium, CH = window.Lexique.chimie;
+const $ = id => document.getElementById(id);
+const PARAMS = new URLSearchParams(location.search);
+const VUE = PARAMS.get('vue') === 'equorine' ? 'equorine' : 'radio';
+const RADIO = VUE === 'radio';
+const CACHER = PARAMS.get('cacher');
+const ATTENTE = PARAMS.has('attente');
+let REVELE = !CACHER;
+const R = { conclusions: true };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const rampe = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+const hash = (k, g = 0) => { let s = Math.imul((k | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(g + 17, 0xc2b2ae35); s ^= s >>> 13; s = Math.imul(s, 0x27d4eb2f); s ^= s >>> 16; return (s >>> 0) / 4294967296; };
+const cloche = (t, a, b) => Math.sin(Math.PI * rampe(t, a, b));
+
+/* ── Les temps ─────────────────────────────────────────────────────────────────────────────────────────── */
+const MR = { fibre: 2.0, reticulum: 4.4, sarcoplasme: 6.4, milieu: 9.6, groupes: 13.6, releve1: 17.0, releve2: 20.6, tableau: 24.4, conclusion: 28.0, reserve: 31.0 };
+const MQ = { equorine: 3.6, injection: 6.6, excitation: 9.0, lumiere: 11.8, ca_sort: 14.4, contraction: 18.0, ordre: 21.0, relachement: 25.0, conclusion: 29.0, resume: 32.6 };
+const M = RADIO ? { ...MR } : { ...MQ };
+const FIN = RADIO ? 31.6 : 33.2;
+M.fin = FIN;
+const ORDRE = Object.keys(M).filter(k => k !== 'fin').sort((a, b) => M[a] - M[b]), DEBUT = {};
+ORDRE.forEach((k, i) => { DEBUT[k] = i ? M[ORDRE[i - 1]] : 0; });
+const MOTIFS = RADIO ? {
+  fibre: 'une fibre musculaire, coupée en long', reticulum: 'le réticulum sarcoplasmique : des petits sacs en réseau', sarcoplasme: 'le sarcoplasme, autour',
+  milieu: 'des fibres dans un milieu de calcium radioactif', groupes: 'groupe 1 relâché, groupe 2 fixé en contraction',
+  releve1: 'relâchées : radioactivité forte dans le réticulum, faible dans le sarcoplasme', releve2: 'contractées : faible dans le réticulum, forte dans le sarcoplasme',
+  tableau: 'les résultats dans le tableau', conclusion: 'le Ca²⁺ sort du réticulum sarcoplasmique vers le sarcoplasme', reserve: 'le Ca²⁺ est stocké dans le réticulum', fin: 'tout est au tableau' } : {
+  equorine: 'l’équorine brille quand elle fixe le Ca²⁺', injection: 'on met l’équorine dans la fibre', excitation: 'une seule excitation',
+  lumiere: 'la fibre brille tout de suite', ca_sort: 'le Ca²⁺ est sorti dans le sarcoplasme', contraction: 'puis la fibre se contracte',
+  ordre: 'la lumière d’abord, la contraction ensuite', relachement: 'la lumière s’éteint : le Ca²⁺ rentre, la fibre se relâche',
+  conclusion: 'l’excitation libère les ions Ca²⁺ du réticulum dans le sarcoplasme', resume: 'le Ca²⁺ sort avant la contraction et rentre au relâchement', fin: 'tout est au tableau' };
+const cache = (t0) => !REVELE && CACHER && CACHER in DEBUT && t0 >= DEBUT[CACHER] - 1e-6;
+const montre = (t0) => chrono.t >= t0 && !cache(t0);
+
+/* ── La disposition (cadre de largeur L, hauteur 420) ───────────────────────────────────────────────────── */
+let G = null, TX = 1;
+const tx = v => Math.round(Math.max(v, TX));
+const N_SARC = 6;
+function disposer(L) {
+  TX = 15.6 / (scene.s || 1);
+  const fs = tx(17), XS = Math.round(L * 0.56), xr = XS + 22, wr = L - 14 - xr;
+  if (RADIO) {
+    const xF0 = 112, h = 80, Wf = XS - 18 - xF0, k = (Wf - 2 * Math.round(h * .2)) / (N_SARC * 2.4);
+    const wl = Math.round(wr * .38), wc = Math.round((wr - wl) / 2), ty = 198, th = 34, rh = 38;
+    G = { L, fs, XS, xr, wr, xF0, k, h, y: [128, 266], cuve: { x: 12, y: 30, w: XS - 12, h: 316, niveau: 44 },
+      T: { x0: xr, y0: ty, wl, wc, th, rh, x1: xr + wl + 2 * wc, y1: ty + th + 2 * rh } };
+  } else {
+    const xF0 = 70, h = 100, Wf = XS - 16 - xF0, k = (Wf - 2 * Math.round(h * .2)) / (N_SARC * 2.4);
+    const ec = { x: xr, y: 124, w: wr, h: 186 };
+    G = { L, fs, XS, xr, wr, xF0, k, h, yc: 200, ec,
+      pistes: [{ y0: ec.y + 86, y1: ec.y + 30 }, { y0: ec.y + 170, y1: ec.y + 112 }], ax: { x0: ec.x + 86, x1: ec.x + ec.w - 16 } };
+  }
+}
+
+/* ── Vue « radio » ──────────────────────────────────────────────────────────────────────────────────────── */
+const T_ENTRE = MR.sarcoplasme + 1.7, T_LIB = MR.milieu + 2.3;
+const LsRadio = (f, t) => (f === 1 ? 2.4 : 2.4 - 0.4 * doux(rampe(t, MR.milieu + 2.2, MR.milieu + 3.2)));
+const alphaFibre = (f, t) => (f === 1 ? rampe(t, 0.4, 1.4) : rampe(t, MR.sarcoplasme + 0.4, MR.sarcoplasme + 1.4));
+const N_CA = 24, N_LIBRES = 16;
+function placeSac(geo, q) { const s = geo.sacs[q >> 1]; return { x: s.x + s.w * ((q & 1) ? .68 : .32), y: s.y + s.h / 2 }; }
+function placeLiquide(f, q) { const g = G.cuve; return { x: g.x + 20 + hash(q, f) * (g.w - 40), y: f === 1 ? 56 + hash(q, f + 7) * 20 : 316 + hash(q, f + 7) * 20 }; }
+function posCaRadio(f, q, geo, t) {
+  const S = placeSac(geo, q), Lq = placeLiquide(f, q), e = doux(rampe(t, T_ENTRE + 0.05 * q, T_ENTRE + 0.05 * q + 1.0));
+  let p = { x: mix(Lq.x, S.x, e), y: mix(Lq.y, S.y, e) - Math.sin(Math.PI * e) * 10 };
+  if (f === 2) {
+    const r = doux(rampe(t, T_LIB + 0.035 * q, T_LIB + 0.035 * q + 0.9)), Q = geo.sarco(geo.sacs[q >> 1].i, q % 4);
+    p = { x: mix(p.x, Q.x, r), y: mix(p.y, Q.y, r) };
+  }
+  return p;
+}
+const TAGS = [
+  { id: 'r1rs', f: 1, part: 'rs', mot: 'forte', t0: MR.groupes + 0.9 }, { id: 'r1sa', f: 1, part: 'sa', mot: 'faible', t0: MR.groupes + 2.2 },
+  { id: 'r2rs', f: 2, part: 'rs', mot: 'faible', t0: MR.releve1 + 0.9 }, { id: 'r2sa', f: 2, part: 'sa', mot: 'forte', t0: MR.releve1 + 2.3 },
+];
+const T_GRILLE = MR.releve2 + 0.3, T_VOL = MR.releve2 + 1.5;
+const volTag = (i, t) => doux(rampe(t, T_VOL + 0.45 * i, T_VOL + 0.45 * i + 0.9));
+function sourceTag(tg, geos) {
+  const g = geos[tg.f - 1], fs = G.fs, s0 = g.sacs[0];
+  return tg.part === 'rs' ? { x: G.xF0 - 14, y: s0.y + s0.h / 2 + fs * .35, cible: { x: s0.x + 3, y: s0.y + s0.h / 2 } }
+    : { x: G.xF0 - 14, y: g.yc + g.h / 2 - 4, cible: { x: g.x0 + 6, y: g.yc + g.h / 2 - 12 } };
+}
+function celluleTag(tg) {
+  const T = G.T, cx = T.x0 + T.wl + (tg.f - 0.5) * T.wc, row = tg.part === 'rs' ? 0 : 1;
+  return { x: cx, y: T.y0 + T.th + row * T.rh + T.rh * .5 + G.fs * .35 };
+}
+
+function dessinerRadio(c) {
+  const t = chrono.t, fs = G.fs, cv = G.cuve, geos = [];
+  const pulseRS = cloche(t, MR.fibre + 0.3, MR.reticulum + 0.5), pulseSa = cloche(t, MR.reticulum + 0.3, MR.sarcoplasme + 0.5);
+  const enRelev = (f, part) => { const tg = TAGS.find(x => x.f === f && x.part === part); return cloche(t, tg.t0 - 0.8, tg.t0 + 0.9); };
+  c.direct(() => {
+    const ctx = c.ctx;
+    LM.cuve(ctx, cv.x, cv.y, cv.w, cv.h, cv.niveau);
+    for (const f of [1, 2]) {
+      const Ls = LsRadio(f, t), a = alphaFibre(f, t);
+      geos.push(PC.fibreRS(ctx, G.xF0, G.y[f - 1], G.h, N_SARC, Ls, G.k, { alpha: a,
+        rs: f === 1 ? Math.max(pulseRS, enRelev(1, 'rs')) : enRelev(2, 'rs'), sarco: f === 1 ? Math.max(pulseSa, enRelev(1, 'sa')) : enRelev(2, 'sa') }));
+    }
+    // le milieu radioactif : les Ca²⁺ restés dans le liquide, puis ceux qui entrent dans les fibres
+    const aMil = rampe(t, MR.sarcoplasme + 0.2, MR.sarcoplasme + 1.2);
+    if (aMil > 0) {
+      for (let q = 0; q < N_LIBRES; q++) {
+        const xmin = q % 4 === 0 ? cv.x + 18 : Math.min(G.xF0 + 250, cv.x + cv.w - 60), x = xmin + hash(q, 41) * (cv.x + cv.w - 18 - xmin) + Math.sin(t * .7 + q) * 5;   // loin des noms des groupes
+        const y = q % 2 ? 54 + hash(q, 43) * 22 : q % 4 ? 194 + hash(q, 47) * 18 : 318 + hash(q, 49) * 18;
+        PC.caRadio(ctx, x, y + Math.cos(t * .6 + q) * 2, 3.8, 1, aMil);
+      }
+      for (const f of [1, 2]) for (let q = 0; q < N_CA; q++) { const p = posCaRadio(f, q, geos[f - 1], t); PC.caRadio(ctx, p.x, p.y, 3.8, 1, aMil); }
+    }
+  });
+  const ecrireSi = (cle, t0, fn) => { if (montre(t0)) ecrit.ecrire(c, cle, fn); };
+  const g1 = geos[0], g2 = geos[1], xr = G.xr;
+  // les noms, à droite, avec leur flèche vers la fibre 1
+  const sacD = g1.sacs[g1.sacs.length - 2], plD = g1.sarco(N_SARC - 1, 1);
+  ecrireSi('n_fibre', 0.6, () => { c.texte('fibre musculaire', xr, 52, { couleur: 'blanc', taille: fs }); c.fleche(xr - 6, 46, g1.x1 - 34, g1.yc - g1.h / 2 - 1, { couleur: 'faible', largeur: 1.6 }); });
+  ecrireSi('n_rs', MR.fibre + 0.6, () => { c.texte('réticulum sarcoplasmique', xr, 96, { couleur: 'cyan', taille: fs, max: G.wr }); c.fleche(xr - 6, 90, sacD.x + sacD.w * .7, sacD.y + sacD.h * .4, { couleur: 'cyan', largeur: 1.6 }); });
+  ecrireSi('n_sa', MR.reticulum + 0.6, () => { c.texte('sarcoplasme', xr, 130, { couleur: 'rose', taille: fs }); c.fleche(xr - 6, 124, plD.x - 4, plD.y + 2, { couleur: 'rose', largeur: 1.6 }); });
+  ecrireSi('n_mil', MR.sarcoplasme + 0.5, () => { c.direct(() => PC.caRadio(c.ctx, xr + 7, 166, 4.2, 1)); c.texte('milieu : Ca²⁺ radioactif', xr + 20, 172, { couleur: 'vert', taille: fs, max: G.wr - 20 }); });
+  ecrireSi('g1', MR.milieu + 0.4, () => c.texte('groupe 1 : relâchées', G.xF0, G.y[0] - G.h / 2 - 10, { couleur: 'jaune', taille: fs }));
+  ecrireSi('g2', MR.milieu + 1.5, () => c.texte('groupe 2 : contractées', G.xF0, G.y[1] - G.h / 2 - 10, { couleur: 'jaune', taille: fs }));
+  // les relevés : écrits sur la fibre, puis ils volent dans le tableau
+  TAGS.forEach((tg, i) => {
+    if (!montre(tg.t0)) return;
+    const s = sourceTag(tg, geos), v = volTag(i, t), col = tg.mot === 'forte' ? 'vert' : 'blanc';
+    if (v <= 0) ecrit.ecrire(c, tg.id, () => { c.texte(tg.mot, s.x, s.y, { couleur: col, taille: fs, align: 'right' }); c.fleche(s.x + 3, s.y - fs * .35, s.cible.x, s.cible.y, { couleur: col, largeur: 1.4, tete: 7 }); });
+    else { const d = celluleTag(tg), w = c.largeurTexte ? c.largeurTexte(tg.mot, fs) : fs * 2.4; c.direct(() => c.texte(tg.mot, mix(s.x - w / 2, d.x, v), mix(s.y, d.y, v), { couleur: col, taille: fs, align: 'center' })); }
+  });
+  // le tableau
+  const T = G.T;
+  ecrireSi('grille', T_GRILLE, () => {
+    c.rect(T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, { couleur: 'blanc', largeur: 1.6, arrondi: 6 });
+    c.ligne(T.x0, T.y0 + T.th, T.x1, T.y0 + T.th, { couleur: 'blanc', largeur: 1.2, duree: .12 });
+    c.ligne(T.x0, T.y0 + T.th + T.rh, T.x1, T.y0 + T.th + T.rh, { couleur: 'tresfaible', largeur: 1.1, duree: .1 });
+    for (const xx of [T.x0 + T.wl, T.x0 + T.wl + T.wc]) c.ligne(xx, T.y0, xx, T.y1, { couleur: 'blanc', largeur: 1.2, duree: .1 });
+    c.texte('relâchées', T.x0 + T.wl + T.wc / 2, T.y0 + T.th / 2 + fs * .35, { couleur: 'jaune', taille: fs, align: 'center', max: T.wc - 6 });
+    c.texte('contractées', T.x0 + T.wl + 1.5 * T.wc, T.y0 + T.th / 2 + fs * .35, { couleur: 'jaune', taille: fs, align: 'center', max: T.wc - 6 });
+    c.texte('réticulum', T.x0 + 8, T.y0 + T.th + T.rh / 2 + fs * .35, { couleur: 'cyan', taille: fs, max: T.wl - 12 });
+    c.texte('sarcoplasme', T.x0 + 8, T.y0 + T.th + 1.5 * T.rh + fs * .35, { couleur: 'rose', taille: fs, max: T.wl - 12 });
+  });
+  // la conclusion : sur la fibre contractée, le Ca²⁺ sort des sacs
+  ecrireSi('sortie', MR.tableau + 0.3, () => { for (const i of [1, 3, 5]) { const s = g2.sacs[2 * i], q = g2.sarco(i, 0); c.fleche(s.x + s.w / 2, s.y + 2, q.x, q.y - 4, { couleur: 'jaune', largeur: 1.6, tete: 7 }); } });
+  const yc1 = 382, yc2 = 410;
+  ecrireSi('conclusion', MR.tableau + 1.3, () => c.texte('Contraction : le Ca²⁺ sort du réticulum sarcoplasmique vers le sarcoplasme.', 14, yc1, { couleur: 'vert', taille: tx(18), max: G.L - 28 }));
+  ecrireSi('reserve', MR.conclusion + 0.6, () => c.texte('Le Ca²⁺ est stocké dans le réticulum ; la contraction commence quand il en sort.', 14, yc2, { couleur: 'vert', taille: fs, max: G.L - 28 }));
+  // repères
+  c.direct(() => {
+    for (const [i, g] of geos.entries()) c.repere('fibre' + (i + 1), g.x0 - 4, g.yc - g.h / 2 - 4, g.W + 8, g.h + 8, i ? 'la fibre du groupe 2 (contractée)' : 'la fibre musculaire (groupe 1, relâchée)');
+    const s0 = g1.sacs[0], sN = g1.sacs[g1.sacs.length - 2];
+    c.repere('reticulum', s0.x - 3, s0.y - 3, sN.x + sN.w - s0.x + 6, s0.h + 6, 'le réticulum sarcoplasmique (les sacs)');
+    c.repere('sarcoplasme', g1.x0, g1.yc + g1.h / 2 - 16, g1.W, 16, 'le sarcoplasme');
+    c.repere('milieu', cv.x, cv.niveau, cv.w, cv.h - (cv.niveau - cv.y), 'le milieu de calcium radioactif');
+    c.repere('groupe1', G.xF0, G.y[0] - G.h / 2 - 10 - fs, 200, fs + 6, 'groupe 1 : fibres relâchées');
+    c.repere('groupe2', G.xF0, G.y[1] - G.h / 2 - 10 - fs, 220, fs + 6, 'groupe 2 : fibres contractées');
+    c.repere('tableau', T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0, 'le tableau des résultats');
+    c.repere('col_relachees', T.x0 + T.wl, T.y0, T.wc, T.y1 - T.y0, 'fibres relâchées : réticulum fort, sarcoplasme faible');
+    c.repere('col_contractees', T.x0 + T.wl + T.wc, T.y0, T.wc, T.y1 - T.y0, 'fibres contractées : réticulum faible, sarcoplasme fort');
+    if (montre(MR.tableau + 1.3)) c.repere('conclusion', 10, yc1 - tx(18), G.L - 20, tx(18) + 8, 'la conclusion');
+    if (montre(MR.conclusion + 0.6)) c.repere('reserve', 10, yc2 - fs, G.L - 20, fs + 8, 'le Ca²⁺ stocké dans le réticulum');
+  });
+  return c.fin();
+}
+
+/* ── Vue « équorine » ───────────────────────────────────────────────────────────────────────────────────── */
+// Temps de l’enregistrement τ (u.a.) : il n’avance que quand la voix décrit ce qui s’y passe.
+const SEG_TAU = [[MQ.injection + 2.0, MQ.injection + 3.8, 0, 0.16], [MQ.ca_sort + 0.4, MQ.contraction - 0.8, 0.16, 0.55], [MQ.ordre + 0.3, MQ.relachement - 0.6, 0.55, 1.7]];
+const T_EXC = MQ.injection + 1.7;
+function tau(t) { let v = 0; for (const [a, b, u0, u1] of SEG_TAU) { if (t >= a) v = mix(u0, u1, doux(rampe(t, a, b))); } return v; }
+const lumiere = u => doux(rampe(u, 0.04, 0.12)) * (1 - doux(rampe(u, 0.25, 0.8)));
+const tensionQ = u => doux(rampe(u, 0.1, 0.5)) * (1 - doux(rampe(u, 0.7, 1.5)));
+const caLibre = (u, q) => doux(rampe(u, 0.04 + 0.003 * q, 0.12 + 0.003 * q)) * (1 - doux(rampe(u, 0.25 + 0.004 * q, 0.8 + 0.004 * q)));
+const U_MAX = 1.7;
+const xTau = u => G.ax.x0 + (u / U_MAX) * (G.ax.x1 - G.ax.x0);
+const yPiste = (k, v) => mix(G.pistes[k].y0, G.pistes[k].y1, v);
+const PIP_X = () => Math.round(G.xF0 + 30 + 0.56 * (G.XS - 16 - G.xF0 - 60));
+
+function dessinerEquorine(c) {
+  const t = chrono.t, u = tau(t), fs = G.fs, lum = lumiere(u), ten = tensionQ(u), Ls = 2.4 - 0.35 * ten, xr = G.xr;
+  let geo;
+  // l’équorine seule (en haut à droite) : un Ca²⁺ tombe dessus, elle brille
+  const xe = xr + 26, ye = 66, eCa = doux(rampe(t, 0.8, 1.8)), lumDemo = rampe(t, 1.8, 2.4);
+  c.direct(() => {
+    const ctx = c.ctx, yc = G.yc;
+    PC.ecran(ctx, G.ec.x, G.ec.y, G.ec.w, G.ec.h);
+    if (t >= 0.3) PC.equorine(ctx, xe, ye, 15, lumDemo, rampe(t, 0.3, 0.8));
+    if (t >= 0.8) LM.ca(ctx, xe + 4, mix(18, ye - 12, eCa), 5);
+    // la fibre, et l’électrode à son bout gauche
+    const aF = rampe(t, 0.2, 1.0);
+    geo = PC.fibreRS(ctx, G.xF0, yc, G.h, N_SARC, Ls, G.k, { alpha: aF, excite: cloche(t, T_EXC - 0.1, T_EXC + 0.9) });
+    ctx.save(); ctx.globalAlpha *= aF; ctx.lineCap = 'round';
+    for (const [dy, col] of [[-10, '#ef4444'], [10, '#1f2937']]) {
+      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, yc + dy * 4); ctx.bezierCurveTo(30, yc + dy * 3, 40, yc + dy, G.xF0 + 6, yc + dy * .6); ctx.stroke();
+      ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(G.xF0 + 6, yc + dy * .6, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    if (t >= T_EXC - 0.2) LM.eclat(ctx, G.xF0 + 8, yc, rampe(t, T_EXC - 0.2, T_EXC + 0.5));
+    // les Ca²⁺ : dans les sacs ; sortis dans le sarcoplasme quand la fibre est excitée, puis rentrés
+    for (let q = 0; q < N_CA; q++) {
+      const S = placeSac(geo, q), Q = geo.sarco(geo.sacs[q >> 1].i, 2 + (q & 1)), r = caLibre(u, q);
+      const Qb = { x: Q.x + ((q >> 1) % 2 ? 6 : -6), y: Q.y };
+      LM.ca(ctx, mix(S.x, Qb.x, r), mix(S.y, Qb.y, r), 3.6, aF);
+    }
+    // l’équorine : elle se répand depuis la pointe de la pipette, puis brille avec le Ca²⁺ libre
+    const xp = PIP_X(), yTip = yc - G.h / 2 + 4, desc = doux(rampe(t, MQ.equorine + 0.3, MQ.equorine + 1.0)) * (1 - doux(rampe(t, MQ.equorine + 2.4, MQ.equorine + 3.0)));
+    if (t >= MQ.equorine + 1.0) for (let i = 0; i < N_SARC; i++) for (const j of [0, 1]) {
+      const P = geo.sarco(i, j), d0 = MQ.equorine + 1.0 + 0.08 * (i * 2 + j), e = doux(rampe(t, d0, d0 + 0.9));
+      PC.equorine(ctx, mix(xp, P.x, e), mix(yTip, P.y, e), 7.5, lum);
+    }
+    if (desc > 0) CH.pipette(ctx, xp, yTip - 60 + 60 * desc, 0.7 - 0.4 * rampe(t, MQ.equorine + 1.0, MQ.equorine + 2.0), [147, 197, 253, .55], desc);
+    // la fibre entière brille avec l’équorine
+    if (lum > 0) { ctx.save(); ctx.globalAlpha = .35 * lum; ctx.shadowColor = 'rgba(96,165,250,1)'; ctx.shadowBlur = 26; ctx.strokeStyle = 'rgba(147,197,253,1)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(geo.x0, yc - G.h / 2, geo.W, G.h, G.h * .42); ctx.stroke(); ctx.restore(); }
+    // l’enregistrement
+    const A = G.ax;
+    ctx.save(); ctx.strokeStyle = 'rgba(203,213,225,.55)'; ctx.lineWidth = 1.2;
+    for (const p of G.pistes) { ctx.beginPath(); ctx.moveTo(A.x0, p.y0); ctx.lineTo(A.x1, p.y0); ctx.stroke(); ctx.beginPath(); ctx.moveTo(A.x0, p.y0); ctx.lineTo(A.x0, p.y1 - 6); ctx.stroke(); }
+    ctx.restore();
+    if (t >= T_EXC) {
+      ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = 'rgba(250,204,21,.7)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(xTau(0), G.ec.y + 12); ctx.lineTo(xTau(0), G.pistes[1].y0); ctx.stroke(); ctx.restore();
+      const pts = (fn, k) => { const p = []; for (let v = 0; v <= u + 1e-9; v += 0.01) p.push([xTau(v), yPiste(k, fn(v))]); p.push([xTau(u), yPiste(k, fn(u))]); return p; };
+      PC.trace(ctx, pts(lumiere, 0), '#60a5fa'); PC.trace(ctx, pts(tensionQ, 1), '#f472b6');
+      if (u < U_MAX - 1e-3) { PC.stylet(ctx, xTau(u), yPiste(0, lum), '#60a5fa'); PC.stylet(ctx, xTau(u), yPiste(1, ten), '#f472b6'); }
+    }
+  });
+  const ecrireSi = (cle, t0, fn) => { if (montre(t0)) ecrit.ecrire(c, cle, fn); };
+  const yc = G.yc, ec = G.ec;
+  ecrireSi('q_nom', 0.4, () => c.texte('équorine', xe + 30, 60, { couleur: 'bleu', taille: fs }));
+  ecrireSi('q_def', 2.2, () => c.texte('brille quand elle fixe le Ca²⁺', xe + 30, 60 + fs + 8, { couleur: 'blanc', taille: fs, max: G.wr - 60 }));
+  ecrireSi('q_fibre', MQ.equorine + 0.3, () => c.texte('fibre musculaire', G.xF0, yc + G.h / 2 + fs + 8, { couleur: 'rose', taille: fs }));
+  ecrireSi('q_inj', MQ.equorine + 0.6, () => c.texte('équorine', PIP_X() + 18, yc - G.h / 2 - 34, { couleur: 'bleu', taille: fs }));
+  ecrireSi('q_exc', T_EXC - 0.6, () => c.texte('une seule excitation', 14, yc - G.h / 2 - 34, { couleur: 'jaune', taille: fs }));
+  ecrireSi('q_mark', T_EXC, () => c.texte('excitation', xTau(0), ec.y - 6, { couleur: 'jaune', taille: fs, align: 'center' }));
+  ecrireSi('q_lum', MQ.excitation + 0.4, () => c.texte('lumière', ec.x + 12, G.pistes[0].y0 - 14, { couleur: '#93c5fd', taille: fs }));
+  ecrireSi('q_ten', MQ.ca_sort + 0.6, () => c.texte('tension', ec.x + 12, G.pistes[1].y0 - 14, { couleur: '#f9a8d4', taille: fs }));
+  const ye1 = yc + G.h / 2 + 2 * fs + 20, ye2 = ye1 + fs + 10;
+  ecrireSi('e_sort', MQ.lumiere + 0.4, () => c.texte('la fibre brille : Ca²⁺ sorti dans le sarcoplasme', 14, ye1, { couleur: 'rose', taille: fs, max: G.XS - 20 }));
+  ecrireSi('o_1', MQ.contraction + 0.3, () => { c.cercle(xTau(0.06), yPiste(0, 0.5), 9, { couleur: 'jaune', largeur: 1.6 }); c.texte('1', xTau(0.06) + 14, yPiste(0, 0.5) + 6, { couleur: 'jaune', taille: fs }); });
+  ecrireSi('o_2', MQ.contraction + 1.3, () => { c.cercle(xTau(0.22), yPiste(1, 0.5), 9, { couleur: 'jaune', largeur: 1.6 }); c.texte('2', xTau(0.22) + 14, yPiste(1, 0.5) + 6, { couleur: 'jaune', taille: fs }); });
+  ecrireSi('o_txt', MQ.contraction + 2.0, () => c.texte('lumière, puis contraction', ec.x + 6, ec.y + ec.h + fs + 8, { couleur: 'jaune', taille: fs, max: ec.w - 8 }));
+  ecrireSi('e_rentre', MQ.relachement - 1.0, () => c.texte('lumière éteinte : Ca²⁺ rentré dans le réticulum', 14, ye2, { couleur: 'cyan', taille: fs, max: G.XS - 20 }));
+  const yc1 = 376, yc2 = 404;
+  ecrireSi('conclusion', MQ.relachement + 0.4, () => c.texte('L’excitation libère les ions Ca²⁺ du réticulum sarcoplasmique dans le sarcoplasme.', 14, yc1, { couleur: 'vert', taille: tx(18), max: G.L - 28 }));
+  ecrireSi('resume', MQ.conclusion + 0.6, () => c.texte('Le Ca²⁺ sort avant la contraction, et rentre quand la fibre se relâche.', 14, yc2, { couleur: 'vert', taille: fs, max: G.L - 28 }));
+  c.direct(() => {
+    c.repere('equorine', xe - 20, ye - 22, 44, 44, 'une molécule d’équorine');
+    c.repere('fibre', geo.x0 - 4, yc - G.h / 2 - 4, geo.W + 8, G.h + 8, 'la fibre musculaire');
+    c.repere('excitation', 8, yc - 50, G.xF0 + 10, 100, 'l’électrode : une seule excitation');
+    c.repere('pipette', PIP_X() - 14, yc - G.h / 2 - 110, 28, 112, 'la pipette d’équorine');
+    c.repere('lumiere', ec.x, G.pistes[0].y1 - 10, ec.w, G.pistes[0].y0 - G.pistes[0].y1 + 16, 'la lumière de l’équorine');
+    c.repere('tension', ec.x, G.pistes[1].y1 - 10, ec.w, G.pistes[1].y0 - G.pistes[1].y1 + 16, 'la tension de la fibre');
+    c.repere('enregistrement', ec.x, ec.y, ec.w, ec.h, 'l’enregistrement : lumière et tension');
+    if (montre(MQ.relachement + 0.4)) c.repere('conclusion', 10, yc1 - tx(18), G.L - 20, tx(18) + 8, 'la conclusion');
+    if (montre(MQ.conclusion + 0.6)) c.repere('resume', 10, yc2 - fs, G.L - 20, fs + 8, 'en résumé');
+  });
+  return c.fin();
+}
+
+/* ── Boucle, état, commandes ─────────────────────────────────────────────────────────────────────────── */
+function dessiner(c) { scene.cadre(RADIO ? 31 : 37); disposer(scene.L); return RADIO ? dessinerRadio(c) : dessinerEquorine(c); }
+const canvas = $('canvas');
+const scene = window.MuscleTableau.Scene(canvas, dessiner, { large: true });
+const ecrit = Apparitions(scene);
+const chrono = Chrono({ fin: () => FIN, moments: () => M, motifs: MOTIFS, bouton: $('run'), bulle: $('feedback'), pont: () => pont,
+  depart: RADIO ? 'Une fibre musculaire, coupée en long…' : 'L’équorine…', reinit: () => ecrit.oublier(),
+  fini: () => (RADIO ? 'Le Ca²⁺ est stocké dans le réticulum ; il en sort quand la fibre se contracte.' : 'Le Ca²⁺ sort avant la contraction, et rentre au relâchement.') });
+scene.avancer = (dt) => { const a = chrono.avancer(dt); if (a) scene.sale = true; return a; };
+$('run').onclick = chrono.clic;
+
+function ceQuiSeVoit() {
+  const t = chrono.t, m = [];
+  if (RADIO) {
+    m.push(`Temps ${fr(t, 1)} s. Dans une cuve de liquide, une fibre musculaire peinte, coupée en long : au milieu une myofibrille striée, au-dessus et au-dessous des petits sacs translucides vert d’eau (le réticulum sarcoplasmique), autour le sarcoplasme rose.`);
+    if (t >= MR.sarcoplasme + 0.4) m.push('Une deuxième fibre dessous ; le liquide contient des Ca²⁺ radioactifs (billes blanches qui brillent d’un halo vert-jaune) ; ils entrent dans les fibres et se rangent dans les sacs du réticulum.');
+    if (t >= T_LIB) m.push('La fibre du groupe 2 se contracte (sarcomères plus courts) : ses Ca²⁺ sortent des sacs et se dispersent dans le sarcoplasme ; ceux du groupe 1 (relâché) restent dans les sacs.');
+    const ec = TAGS.filter(tg => montre(tg.t0)).map(tg => `groupe ${tg.f}, ${tg.part === 'rs' ? 'réticulum' : 'sarcoplasme'} : ${tg.mot}`);
+    if (ec.length) m.push('Relevés écrits : ' + ec.join(' ; ') + '.');
+    if (montre(T_GRILLE)) m.push('À droite, le tableau : colonnes relâchées / contractées, lignes réticulum / sarcoplasme.');
+    if (montre(MR.tableau + 1.3)) m.push('Écrit en vert : « Contraction : le Ca²⁺ sort du réticulum sarcoplasmique vers le sarcoplasme. »');
+    if (montre(MR.conclusion + 0.6)) m.push('Puis : « Le Ca²⁺ est stocké dans le réticulum ; la contraction commence quand il en sort. »');
+  } else {
+    const u = tau(t);
+    m.push(`Temps ${fr(t, 1)} s. En haut à droite, une molécule d’équorine (protéine gris-bleu en lobes) ; un Ca²⁺ tombe dessus et elle brille en bleu. À gauche, une fibre coupée en long (myofibrille, sacs du réticulum avec leurs Ca²⁺, sarcoplasme), une électrode à son bout gauche ; à droite, l’écran d’enregistrement (lumière en haut, tension en bas).`);
+    if (t >= MQ.equorine + 1.0) m.push('Une pipette a déposé de l’équorine dans le sarcoplasme de la fibre.');
+    if (t >= T_EXC) m.push(`Une seule excitation (éclat à l’électrode). Lumière ${fr(lumiere(u) * 100, 0)} %, tension ${fr(tensionQ(u) * 100, 0)} % (valeurs relatives) ; les Ca²⁺ ${lumiere(u) > .05 ? 'sont dans le sarcoplasme et l’équorine brille' : u > .5 ? 'sont rentrés dans les sacs' : 'sont dans les sacs'}.`);
+    if (montre(MQ.relachement + 0.4)) m.push('Conclusion écrite en vert.');
+  }
+  if (CACHER && !REVELE && t >= (DEBUT[CACHER] ?? Infinity)) m.push(`(La suite écrite à partir de « ${MOTIFS[CACHER] || CACHER} » reste cachée jusqu’à la réponse.)`);
+  return m.join(' ');
+}
+window.Tableau.explication({ [VUE]: RADIO ? [
+  { repere: 'reticulum', texte: 'Le réticulum sarcoplasmique : des petits sacs autour des myofibrilles.' }, { repere: 'sarcoplasme', texte: 'Le sarcoplasme : le cytoplasme de la fibre.' },
+  { repere: 'col_relachees', texte: 'Relâchées : radioactivité forte dans le réticulum, faible dans le sarcoplasme.' },
+  { repere: 'col_contractees', texte: 'Contractées : faible dans le réticulum, forte dans le sarcoplasme.' } ] : [
+  { repere: 'equorine', texte: 'L’équorine brille quand elle fixe le Ca²⁺.' }, { repere: 'lumiere', texte: 'La lumière monte tout de suite après l’excitation.' },
+  { repere: 'tension', texte: 'La tension monte après la lumière.' } ] });
+const commandes = ['start', 'pause', 'resume', 'reset', 'set_time', 'play_until', 'set_parameters'];
+const config = { id: 'muscle_calcium_libere', version: '1.0', title: 'Où est le calcium de la fibre ? (Ca²⁺ radioactif, équorine)', commands: commandes,
+  variants: [{ id: 'radio', label: 'calcium radioactif : fibres relâchées et contractées' }, { id: 'equorine', label: 'équorine : lumière puis contraction' }],
+  command_schema: { play_until: { moment: Object.keys(M).join(' | ') }, set_time: { moment: Object.keys(M).join(' | '), time_s: `0..${FIN}` },
+    set_parameters: { conclusions: 'true | false (true : montre aussi ce que ?cacher= tait)' } } };
+const pont = protocole({ id: config.id, commandes, config,
+  texte: RADIO ? 'Fibres dans un milieu de calcium radioactif. Relâchées : radioactivité forte dans le réticulum sarcoplasmique, faible dans le sarcoplasme. Contractées : faible dans le réticulum, forte dans le sarcoplasme. Le Ca²⁺ sort du réticulum vers le sarcoplasme quand la fibre passe du repos à la contraction.'
+    : 'L’équorine brille quand elle fixe le Ca²⁺. Mise dans une fibre, une seule excitation : la fibre brille tout de suite (Ca²⁺ dans le sarcoplasme), puis elle se contracte ; la lumière s’éteint quand le Ca²⁺ rentre dans le réticulum, et la fibre se relâche. L’excitation libère les ions Ca²⁺ du réticulum sarcoplasmique dans le sarcoplasme.',
+  etat: () => ({ simulation_status: chrono.statut(), current_variant: VUE, ce_qui_se_voit: ceQuiSeVoit(), moments: M, time_s: +chrono.t.toFixed(2),
+    parameters: CACHER ? { ...R, cacher: CACHER, revele: REVELE } : { ...R } }),
+  progression: () => (chrono.statut() === 'finished' ? 1 : chrono.t / FIN),
+  executer: (cmd, p) => ({ start: chrono.start, pause: chrono.pause, resume: chrono.resume, reset: chrono.reset,
+    set_time: () => chrono.setTime(p), play_until: () => chrono.playUntil(p),
+    set_parameters: () => { if (p && 'conclusions' in p) { R.conclusions = p.conclusions !== false && p.conclusions !== 'false'; REVELE = R.conclusions || !CACHER; } scene.sale = true; pont.noter('set_parameters', { ...R }); pont.emettre(); } })[cmd]?.() });
+bulle($('feedback'), RADIO ? 'Où est le calcium dans la fibre ?' : 'Le calcium sort-il avant la contraction ?');
+setTimeout(() => { if (!ATTENTE && !chrono.pilote && !chrono.running && chrono.t === 0) chrono.start(); }, 1600);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
