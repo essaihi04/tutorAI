@@ -12,6 +12,9 @@
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="commun.js"></script>
 <script src="recit.js"></script>
+<script src="/media/simulations/shared/lexique/lexique.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-muscle.js"></script>
+<script src="national-peint.js"></script>
 <script>
 /*
  * Le national joué au tableau (18 novembre 2026, logique du cours ; règles 35 et 41 du professeur) : un document
@@ -44,6 +47,7 @@
 const { bulle, protocole } = window.Tableau;
 const { Chrono, Apparitions, fr, doux } = window.MuscleRecit;
 const $ = id => document.getElementById(id);
+const NP = window.NationalPeint;
 const VUE = (new URLSearchParams(location.search).get('vue') || 'nageurs');
 const R = { conclusions: true };
 /* ?cacher=<moment> (2ᵉ passe, vues nouvelles seulement) : voir montre() plus bas. */
@@ -128,64 +132,154 @@ V.nageurs = (() => {
   return { M, FIN, MOTIFS, dessiner, voit, titre: 'Deux nageurs : les métabolites (2017 R)', depart: 'Au repos, puis après chaque course…' };
 })();
 
-/* ─── 2017 R, document 2 : la part de chaque voie ─── */
+/* ─── 2017 R, document 2 : la part de chaque voie, PRODUITE par les deux nageurs (11 décembre 2026) ───
+ * Deux nageurs peints dans leurs couloirs : le 1500 m (long, régulier) d'abord, puis le 100 m (bref et violent). Pendant
+ * que l'un nage, le gros plan de son muscle montre les trois sources de l'ATP — le réservoir de phosphocréatine (rose,
+ * comme voies.html), la fermentation lactique (glucose du lexique → acide lactique), la respiration (mitochondrie + O₂) —
+ * et les pastilles ATP qu'elles produisent volent dans la barre de ce nageur, une couleur par voie : la barre est le
+ * résultat de ce qu'on voit (1500 m : 7 % fermentation lactique, 93 % respiration ; 100 m : 85 % phosphocréatine,
+ * 10 % fermentation lactique, 5 % respiration). Axe 0–100 %, légende à droite, conclusion à la fin (cachée tant que
+ * conclusions = false : question d'observation de la diapositive).
+ * Repères : 'axes', 'legende', 'barre_1500', 'seg_aero_1500', 'seg_lact_1500', 'barre_100', 'seg_pc_100', 'seg_lact_100',
+ * 'seg_aero_100', 'nageur_1500', 'nageur_100', 'muscle', 'source_pc', 'source_lact', 'source_aero', 'conclusion'. */
 V.voies = (() => {
   const M = { axes: 1.6, barre_1500: 5.2, barre_100: 8.8, conclusion: 11.2 }, FIN = 11.6;
-  const MOTIFS = { axes: 'l’axe : pourcentage de la consommation des métabolites', barre_1500: '1-b : le 1500 m, 93 % aérobie', barre_100: '1-b : le 100 m, 85 % phosphocréatine', conclusion: 'la voie dominante selon l’effort' };
-  const SEG = { aero: { nom: 'aérobie du glucose (respiration)', couleur: 'cyan' }, pc: { nom: 'anaérobie de la phosphocréatine', couleur: 'rose' }, lact: { nom: 'anaérobie du glucose (fermentation lactique)', couleur: 'orange' } };
+  const MOTIFS = { axes: 'l’axe : pourcentage de la consommation des métabolites', barre_1500: '1-b : le 1500 m, 93 % respiration, 7 % fermentation lactique',
+    barre_100: '1-b : le 100 m, 85 % phosphocréatine, 10 % fermentation lactique, 5 % respiration', conclusion: 'la voie dominante selon l’effort' };
+  const SEG = { pc: { nom: 'phosphocréatine', l: ['phospho-', 'créatine'], couleur: 'rose', hex: '#f472b6' },
+    lact: { nom: 'fermentation lactique', l: ['fermentation', 'lactique'], couleur: 'orange', hex: '#fb923c' },
+    aero: { nom: 'respiration', l: ['respiration', '(avec O₂)'], couleur: 'cyan', hex: '#22d3ee' } };
   const BARRES = [
-    { id: 'barre_100', nom: '100 m', a: 5.6, b: 8.6, segs: [['pc', 85], ['lact', 10], ['aero', 5]] },
-    { id: 'barre_1500', nom: '1500 m', a: 2, b: 5, segs: [['lact', 7], ['aero', 93]] },
+    { id: 'barre_1500', k: '1500', nom: '1500 m', duree: '15 min', a: 2, b: 5, longueurs: 6, vitesse: 7, fort: 0, bonnet: '#facc15', segs: [['lact', 7], ['aero', 93]] },
+    { id: 'barre_100', k: '100', nom: '100 m', duree: '1 min', a: 5.6, b: 8.6, longueurs: 2, vitesse: 17, fort: 1, bonnet: '#f472b6', segs: [['pc', 85], ['lact', 10], ['aero', 5]] },
   ];
+  const VOL = .9;                                     // durée du vol d'une pastille (s)
+  const remplissage = (B, t) => doux(chrono.part(B.a + VOL * .6, B.b, t));
+  /* la géométrie, selon la largeur du tableau */
+  function geo() {
+    const L = scene.L, x0 = 64, yb = 384, H = 296, bw = 48, xb = [x0 + 24, x0 + 24 + bw + 62];
+    const xl = L - 172, xs0 = xb[1] + bw + 56, xs1 = xl - 18;
+    return { L, x0, yb, H, bw, xb, xl, xs0, xs1, lanes: [{ y: 14, h: 50 }, { y: 74, h: 50 }], xe0: xs0 + 76, G: { x: xs0, y: 168, w: xs1 - xs0, h: 128 } };
+  }
+  /* la position du nageur dans son couloir : aller-retour, `longueurs` longueurs pendant [a, b] */
+  function nage(B, t, xa, xbb) {
+    const u = chrono.part(B.a, B.b, t), s = u * B.longueurs, i = Math.min(B.longueurs - 1, Math.floor(s)), f = s - i;
+    const aller = i % 2 === 0, x = aller ? xa + (xbb - xa) * f : xbb - (xbb - xa) * f;
+    return { x, dir: aller ? 1 : -1, nage: t > B.a && t < B.b };
+  }
+  /* le nageur dont on montre le muscle */
+  const actif = t => (t < 5.4 ? 0 : 1);
   function dessiner(c) {
-    const L = scene.L, t = chrono.t, x0 = 90, yb = 350, H = 290, bw = tk(86), lg = L >= 1000;
-    const xb = [x0 + 90, x0 + 90 + bw + tk(90)];
-    ecrit.ecrire(c, 'axes', () => {
-      c.fleche(x0, yb, x0, yb - H - 24, { couleur: 'faible', largeur: 1.6 });
-      c.ligne(x0, yb, xb[1] + bw + 40, yb, { couleur: 'faible', largeur: 1.6 });
-      [0, 50, 100].forEach(p => c.texte(p + ' %', x0 - 10, yb - H * p / 100 + 6, { couleur: 'faible', taille: tk(15), align: 'right' }));
-      c.texte('consommation des métabolites (%)', x0 - 20, 30, { couleur: 'blanc', taille: tk(16) });
+    const t = chrono.t, g = geo(), { x0, yb, H, bw, xb, xl, G } = g;
+    /* 1. Peint : les couloirs et les nageurs, le muscle en gros plan, ses sources, les barres et les pastilles en vol */
+    const ia = actif(t), BA = BARRES[ia];
+    let src = null;
+    c.direct(() => {
+      const ctx = c.ctx;
+      BARRES.forEach((B, i) => {
+        const ln = g.lanes[i], { ys } = NP.couloir(ctx, g.xe0, ln.y, g.xs1 - g.xe0, ln.h, { t });
+        const p = nage(B, t, g.xe0 + 30, g.xs1 - 34);
+        if (p.nage) NP.nageur(ctx, p.x, ys + 4, t * B.vitesse, { dir: p.dir, fort: B.fort, bonnet: B.bonnet, k: 1 });
+        else NP.nageur(ctx, g.xe0 + 14, ys + 4, 0, { repos: true, bonnet: B.bonnet });
+      });
+      // le cône de la loupe : du nageur montré vers son muscle
+      const ln = g.lanes[ia], p = nage(BA, t, g.xe0 + 30, g.xs1 - 34), xn = BA.a < t && t < BA.b ? p.x : g.xe0 + 14;
+      ctx.save(); ctx.fillStyle = 'rgba(226,232,240,.07)'; ctx.beginPath(); ctx.moveTo(xn - 8, ln.y + ln.h * .55); ctx.lineTo(xn + 8, ln.y + ln.h * .55); ctx.lineTo(G.x + G.w, G.y); ctx.lineTo(G.x, G.y); ctx.closePath(); ctx.fill(); ctx.restore();
+      // les sources : activité de chaque voie pendant que ce nageur nage (proportionnelle à sa part)
+      const nageEnCours = t > BA.a && t < BA.b, part = Object.fromEntries(BA.segs);
+      const act = { pc: nageEnCours ? (part.pc || 0) / 85 : 0, lact: nageEnCours ? Math.min(1, (part.lact || 0) / 25 + .15) * ((part.lact || 0) > 0) : 0, aero: nageEnCours ? Math.min(1, (part.aero || 0) / 60 + .12) : 0 };
+      const pcNiv = ia === 1 ? 1 - .85 * chrono.part(BA.a, BA.b, t) : 1;
+      const lactique = ia === 1 ? .2 + .65 * chrono.part(BA.a, BA.b, t) : .25 * chrono.part(BA.a, BA.b, t);
+      src = NP.sources(ctx, G, { t, act, pcNiv, lactique, o2: true });
+      // les barres : des pastilles ATP empilées, une couleur par voie
+      BARRES.forEach((B, i) => {
+        const u = remplissage(B, t);
+        NP.barreATP(ctx, xb[i], yb, bw, H, B.segs.map(([k, p]) => [SEG[k].hex, H * p / 100 * u]));
+      });
+      // les pastilles en vol : de leur source vers la barre du nageur
+      BARRES.forEach((B, i) => {
+        if (i !== ia || t < B.a) return;
+        const u = remplissage(B, t);
+        let base = yb;
+        B.segs.forEach(([k, p], j) => {
+          const haut = base - H * p / 100 * u; base -= H * p / 100 * u;
+          const vols = NP.flux({ t, t0: B.a, t1: B.b - VOL, taux: 13 * p / 100 + .6, duree: VOL, graine: 7 * i + j });
+          const [sx, sy] = src[k];
+          for (const v of vols) { const [px, py] = NP.arc(sx, sy, xb[i] + bw / 2, haut - 6, v.u, 70); NP.pastilleVoie(ctx, px, py, SEG[k].hex, 9); }
+        });
+      });
     });
-    c.repere('axes', x0 - 70, 14, 280, yb - 10, 'l’axe des pourcentages');
+    /* 2. La craie : l'axe, les couloirs, le gros plan, les sources */
+    ecrit.ecrire(c, 'axes', () => {
+      c.fleche(x0, yb, x0, yb - H - 26, { couleur: 'faible', largeur: 1.6 });
+      c.ligne(x0, yb, xb[1] + bw + 22, yb, { couleur: 'faible', largeur: 1.6 });
+      [0, 50, 100].forEach(p => { c.ligne(x0 - 4, yb - H * p / 100, x0 + 4, yb - H * p / 100, { couleur: 'faible', largeur: 1.4, duree: .04 }); c.texte(p + ' %', x0 - 8, yb - H * p / 100 + 6, { couleur: 'faible', taille: tk(16), align: 'right' }); });
+      c.texte('consommation des', 12, 30, { couleur: 'blanc', taille: tk(16) });
+      c.texte('métabolites (%)', 12, 30 + tk(22), { couleur: 'blanc', taille: tk(16) });
+    });
+    c.repere('axes', 4, 10, x0 + 30, yb + 4, 'l’axe : de 0 à 100 % de la consommation des métabolites');
+    BARRES.forEach((B, i) => {
+      const ln = g.lanes[i];
+      ecrit.ecrire(c, 'couloir' + i, () => { c.texte(B.nom, g.xs0, ln.y + 22, { couleur: 'blanc', taille: tk(17), gras: true }); c.texte(B.duree, g.xs0, ln.y + 22 + tk(22), { couleur: 'faible', taille: tk(15) }); });
+      c.repere('nageur_' + B.k, g.xs0 - 4, ln.y - 2, g.xs1 - g.xs0 + 8, ln.h + 4, 'le nageur du ' + B.nom + (B.k === '100' ? ' : bref et violent' : ' : long et régulier'));
+      ecrit.ecrire(c, 'nom' + i, () => c.texte(B.nom, xb[i] + bw / 2, yb + tk(24), { couleur: 'blanc', taille: tk(17), align: 'center', gras: true }));
+    });
+    if (t >= .4) {
+      ecrit.ecrire(c, 'gros' + ia, () => c.texte('dans le muscle du nageur du ' + BA.nom, G.x + G.w / 2, G.y - 12, { couleur: 'jaune', taille: tk(16), align: 'center' }));
+      c.repere('muscle', G.x - 4, G.y - 30, G.w + 8, G.h + 34, 'le muscle du nageur du ' + BA.nom + ' : les trois sources de l’ATP');
+      ['pc', 'lact', 'aero'].forEach(k => {
+        const S = SEG[k], xc = src.xs[k], y = G.y + G.h + tk(22);
+        ecrit.ecrire(c, 'src' + k, () => S.l.forEach((s, j) => c.texte(s, xc, y + j * tk(21), { couleur: S.couleur, taille: tk(16), align: 'center', gras: j === 0 })));
+        const b = src.boites[k];
+        c.repere('source_' + k, b[0], b[1], b[2], G.y + G.h + tk(48) - b[1], 'la source de l’ATP : ' + S.nom);
+      });
+    }
+    /* 3. Ce qui s'écrit quand la barre est pleine : les pourcentages, du bas vers le haut */
     BARRES.forEach((B, i) => {
       if (t < B.a) return;
-      const x = xb[i], u = doux(chrono.part(B.a, B.b, t));
+      const x = xb[i], u = remplissage(B, t);
       let y = yb;
-      B.segs.forEach(([k, p], j) => {
-        const S = SEG[k], h = H * p / 100 * Math.min(1, Math.max(0, u * B.segs.length - j));
-        c.direct(() => { const g = c.ctx; g.globalAlpha = .7; g.fillStyle = c.couleur(S.couleur); g.fillRect(x, y - h, bw, h); g.globalAlpha = 1; });
-        if (u >= (j + 1) / B.segs.length - 1e-3 && p >= 7) ecrit.ecrire(c, `p${i}${j}`, () => c.texte(p + ' %', x + bw / 2, y - h / 2 + 7, { couleur: '#0b1f2a', taille: tk(18), align: 'center', gras: true }));
-        if (i === 0 && k === 'pc') c.repere('seg_pc_100', x - 4, y - h - 4, bw + 8, h + 8, 'la phosphocréatine au 100 m');
-        if (i === 1 && k === 'aero') c.repere('seg_aero_1500', x - 4, y - h - 4, bw + 8, h + 8, 'la respiration au 1500 m');
-        y -= H * p / 100;
+      B.segs.forEach(([k, p]) => {
+        const S = SEG[k], h = H * p / 100;
+        if (u >= 1 - 1e-6) ecrit.ecrire(c, `p${i}${k}`, () => {
+          if (p >= 15) c.texte(p + ' %', x + bw / 2, y - h / 2 + 7, { couleur: '#0b1f2a', taille: tk(18), align: 'center', gras: true });
+          else { c.ligne(x + bw + 2, y - h / 2, x + bw + 10, y - h / 2 - (k === 'aero' && i === 1 ? 8 : k === 'lact' && i === 1 ? -2 : 0), { couleur: S.couleur, largeur: 1.4, duree: .05 }); c.texte(p + ' %', x + bw + 12, y - h / 2 + 6 - (k === 'aero' && i === 1 ? 14 : k === 'lact' && i === 1 ? -6 : 0), { couleur: S.couleur, taille: tk(16), gras: true }); }
+        });
+        c.repere(`seg_${k}_${B.k}`, x - 4, y - h - 4, bw + (p >= 15 ? 8 : 46), h + 8, `${S.nom} au ${B.nom} : ${p} %`);
+        y -= h;
       });
-      ecrit.ecrire(c, 'nom' + i, () => c.texte(B.nom, x + bw / 2, yb + tk(26), { couleur: 'blanc', taille: tk(19), align: 'center', gras: true }));
-      c.repere(B.id, x - 10, yb - H - 10, bw + 20, H + 50, 'la barre du ' + B.nom);
+      c.repere(B.id, x - 10, yb - H - 10, bw + 20, H + 44, 'la barre du ' + B.nom);
     });
-    const xl = xb[1] + bw + tk(60);
-    ecrit.ecrire(c, 'legende', () => Object.values(SEG).forEach((S, j) => {
-      const y = 80 + j * tk(52);
-      c.rect(xl, y - 16, 22, 22, { couleur: S.couleur, fond: S.couleur, fondAlpha: .7, arrondi: 3, duree: .1 });
-      c.texte(S.nom, xl + 32, y, { couleur: S.couleur, taille: tk(16), max: L - xl - 44 });
+    /* 4. La légende, à droite, et la conclusion */
+    ecrit.ecrire(c, 'legende', () => ['pc', 'lact', 'aero'].forEach((k, j) => {
+      const S = SEG[k], y = 40 + j * tk(58);
+      c.rect(xl, y - 16, 20, 20, { couleur: S.couleur, fond: S.couleur, fondAlpha: .75, arrondi: 4, duree: .1 });
+      S.l.forEach((s, m) => c.texte(s, xl + 28, y + m * tk(20), { couleur: S.couleur, taille: tk(16), gras: m === 0 }));
     }));
-    c.repere('legende', xl - 6, 52, L - xl, 3 * tk(52) + 10, 'la légende des trois voies');
+    c.repere('legende', xl - 6, 18, g.L - xl, 3 * tk(58), 'la légende : trois couleurs, trois voies');
     if (t >= 9.2 && R.conclusions) {
+      const y0 = 40 + 3 * tk(58) + 18;
       ecrit.ecrire(c, 'conclusion', () => {
-        c.texte('100 m (court, intense) : surtout la phosphocréatine', xl, 300, { couleur: 'rose', taille: tk(17), max: L - xl - 10 });
-        c.texte('1500 m (long) : surtout la respiration', xl, 300 + tk(30), { couleur: 'cyan', taille: tk(17), max: L - xl - 10 });
+        c.texte('100 m : surtout', xl - 4, y0, { couleur: 'rose', taille: tk(16), gras: true });
+        c.texte('la phosphocréatine', xl - 4, y0 + tk(22), { couleur: 'rose', taille: tk(16) });
+        c.texte('1500 m : surtout', xl - 4, y0 + tk(54), { couleur: 'cyan', taille: tk(16), gras: true });
+        c.texte('la respiration', xl - 4, y0 + tk(76), { couleur: 'cyan', taille: tk(16) });
+        c.texte('→ selon la durée et', xl - 4, y0 + tk(108), { couleur: 'vert', taille: tk(16) });
+        c.texte('l’intensité de l’effort', xl - 4, y0 + tk(130), { couleur: 'vert', taille: tk(16) });
       });
-      c.repere('conclusion', xl - 6, 276, L - xl, tk(70), 'la voie dominante selon l’effort');
+      c.repere('conclusion', xl - 10, y0 - 22, g.L - xl + 6, tk(140), 'la voie dominante selon la durée et l’intensité de l’effort');
     }
-    if (!lg) {} // le cadre étroit garde la même disposition (la légende passe sous 760 px en se réduisant)
   }
   function voit() {
-    const t = chrono.t, m = ['Document 2 (2017 R) : part des voies dans la consommation des métabolites.'];
-    if (t >= 5) m.push('1500 m : 7 % anaérobie du glucose, 93 % aérobie.');
-    if (t >= 8.6) m.push('100 m : 85 % phosphocréatine, 10 % anaérobie du glucose, 5 % aérobie.');
-    if (t >= 9.2 && R.conclusions) m.push('Conclusion écrite : 100 m surtout la phosphocréatine ; 1500 m surtout la respiration.');
+    const t = chrono.t, m = ['Document 2 (2017 R) : part de chaque voie dans la consommation des métabolites ; deux nageurs peints dans leurs couloirs.'];
+    const BA = BARRES[actif(t)];
+    if (t > BA.a && t < BA.b) m.push(`Le nageur du ${BA.nom} nage ; dans son muscle, les sources produisent des pastilles ATP qui remplissent sa barre (${BA.segs.map(([k, p]) => SEG[k].nom + ' ' + p + ' %').join(', ')}).`);
+    if (t >= BARRES[0].b) m.push('Barre du 1500 m : 7 % fermentation lactique, 93 % respiration.');
+    if (t >= BARRES[1].b) m.push('Barre du 100 m : 85 % phosphocréatine (son réservoir s’est vidé), 10 % fermentation lactique, 5 % respiration.');
+    if (t >= 9.2 && R.conclusions) m.push('Conclusion écrite : 100 m surtout la phosphocréatine ; 1500 m surtout la respiration ; selon la durée et l’intensité de l’effort.');
     return m.join(' ');
   }
-  return { M, FIN, MOTIFS, dessiner, voit, titre: 'Quelle voie domine ? (2017 R)', depart: 'Le 1500 m d’abord…' };
+  return { M, FIN, MOTIFS, dessiner, voit, titre: 'Quelle voie domine ? (2017 R)', depart: 'Le nageur du 1500 m d’abord…' };
 })();
 
 /* ─── 2020 N (BPCO), document 2 : les fibres de type I et II ─── */
