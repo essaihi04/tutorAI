@@ -1694,8 +1694,9 @@ window.__labToast = (a, b) => toast(a, b); window.__lab = { /*lab-test*/ tick, C
       gen++;
       if (i === 0 && !(Prof.depuis > 0)) {
         if (bul) bul.textContent = "";
-        /* la présentation vient d'être dite à l'ouverture : l'intro (même idée) n'est pas redite */
-        const intro = Pres.dite && performance.now() - Pres.dite < 10 * 60000 ? [] : PH.filter((p) => p.etape === 0);
+        /* (11/12/2026, demande de l'utilisateur) la démonstration commence TOUJOURS par la voix d'entrée (étape 0), même si
+           la présentation a été dite à l'ouverture : avant, elle était sautée et la démo partait sur la deuxième piste */
+        const intro = PH.filter((p) => p.etape === 0);
         { const d = document.getElementById("demo"), q = (c) => d && d.querySelector(c); if (q(".n")) q(".n").textContent = "Démo"; if (q(".k")) q(".k").textContent = "Introduction"; if (q(".t")) q(".t").textContent = document.title; if (q(".w")) q(".w").innerHTML = ""; }
         if (intro.length) { await startQueue(intro); if (!st().demo) return; }
         gen++;
