@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Une transformation prend du temps — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="cin.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux verres d'eau, l'un froid avec des glaçons, l'autre chaud : le même comprimé effervescent s'y dissout, un chronomètre tourne ; puis une tomate et un verre de lait sur la table et dans le réfrigérateur, au fil des jours"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-labo-reel.js"></script>
+<script src="commun.js"></script>
+<script src="exposants.js"></script>
+<script src="deroule.js"></script>
+<script>
+/*
+ * L’accroche du cours (11 décembre 2026, « plus de réalisme : ouvrir sur une scène de la vie réelle, peinte et en
+ * mouvement, avant la carte du chapitre »). Diapositive ci_o0_accroche.
+ * 1) Deux verres d’eau, 10 °C (glaçons) et 60 °C (vapeur) : le même comprimé effervescent tombe dans chacun, le
+ *    chronomètre tourne ; dans l’eau chaude il a disparu en 20 s, dans l’eau froide en 90 s.
+ * 2) Une tomate et un verre de lait : sur la table (25 °C) ils s’abîment en quelques jours, au réfrigérateur (4 °C)
+ *    ils restent bons. Les jours défilent (jour 1 → jour 7).
+ * 3) La question du chapitre : une transformation prend du temps, on peut le mesurer.
+ * Les durées (20 s, 90 s) et les jours sont des ordres de grandeur de la vie courante, pas des données du programme.
+ * Tout ce qui est peint vient du kit LaboReel (lexique-labo-reel.js) ; la craie garde les valeurs et les légendes.
+ */
+const { fr } = window.Tableau, R = window.LaboReel;
+const T_CHAUD = 20, T_FROID = 90, JOURS = 7;
+const FROID = { x: 70, y: 176, w: 118, h: 138 }, CHAUD = { x: 258, y: 176, w: 118, h: 138 };
+const CHR = { x: 223, y: 84, r: 36 };
+const TABLE = { x0: 24, x1: 414, y: 314 }, TABLE2 = { x0: 430, x1: 540, y: 314 };
+const FRIGO = { x: 642, y: 112, w: 110, h: 202 };
+// Tant que le réfrigérateur n’est pas là, les deux verres sont agrandis (× ZOOM) et centrés ; ils reprennent leur place à gauche quand il arrive.
+const ZOOM = 1.25, ZX = 104, ZY = -46;
+const horloge = () => performance.now() / 1000;
+
+function etapes() {
+  return [
+    { nom: 'verres', duree: 1.6, motif: 'deux verres d’eau : 10 °C et 60 °C', bulle: () => 'Deux verres d’eau : l’un froid, l’autre chaud.' },
+    { nom: 'comprimes', duree: 1.4, motif: 'le même comprimé dans chaque verre', bulle: () => 'Le même comprimé tombe dans chaque verre : le chronomètre part.' },
+    { nom: 'chaud_fini', duree: 4.2, motif: 'dans l’eau chaude, le comprimé a disparu en 20 s', bulle: () => 'Dans l’eau chaude, les bulles montent très vite.' },
+    { nom: 'froid_fini', duree: 4.6, motif: 'dans l’eau froide, il faut 90 s', bulle: () => 'Dans l’eau froide, cela dure bien plus longtemps.' },
+    { nom: 'frigo', duree: 1.6, motif: 'la même tomate et le même lait : sur la table, au réfrigérateur', bulle: () => 'Autre exemple : sur la table, ou au réfrigérateur.' },
+    { nom: 'jours', duree: 4.6, motif: 'les jours passent : sur la table ils s’abîment, au réfrigérateur ils restent bons', bulle: () => 'Les jours passent…' },
+    { nom: 'question', duree: 1.4, motif: 'une transformation prend du temps : on peut le mesurer' },
+  ];
+}
+
+/** Le temps du chronomètre (s) et ce qui reste de chaque comprimé (1 → 0). */
+function etat(D) {
+  const a = D.p('chaud_fini'), b = D.p('froid_fini');
+  const t = D.commence('froid_fini') ? T_CHAUD + (T_FROID - T_CHAUD) * b : T_CHAUD * a;
+  return { t, chaud: D.commence('chaud_fini') ? Math.max(0, 1 - t / T_CHAUD) : 1, froid: D.commence('chaud_fini') ? Math.max(0, 1 - t / T_FROID) : 1,
+    jour: 1 + (JOURS - 1) * D.p('jours'), gate: D.p('jours') };
+}
+
+function verre(c, V, chaud, D, E) {
+  const ctx = c.ctx, tb = horloge(), tombe = D.p('comprimes'), reste = chaud ? E.chaud : E.froid;
+  const fond = V.y + V.h - 13, cx = V.x + V.w / 2;
+  const ys = R.verre(ctx, V, .74, chaud ? [150, 205, 240, .36] : [96, 176, 246, .46]);
+  // le comprimé : il tombe, puis il fond au fond du verre
+  if (D.commence('comprimes') && reste > 0) {
+    const y = tombe < 1 ? V.y - 70 + (fond - (V.y - 70)) * R.doux(tombe) : fond;
+    R.comprime(ctx, cx, y, 19, reste);
+  }
+  // l’effervescence : forte dans l’eau chaude, lente dans l’eau froide ; plus rien quand le comprimé a disparu
+  if (D.vu('comprimes') && reste > 0) R.effervescence(ctx, { x0: V.x + 10, x1: V.x + V.w - 10, yb: fond - 4, ys, xc: cx }, tb * (chaud ? 1.7 : .55), chaud ? 1 : .34, chaud ? 30 : 12);
+  if (!chaud) R.glacons(ctx, { x: V.x + 36, y: ys, w: V.w - 50 }, 3, tb);
+  else R.vapeur(ctx, cx - 14, V.y - 4, tb, .9, 40);
+  R.thermometre(ctx, chaud ? V.x + V.w - 19 : V.x + 19, V.y - 40, V.y + V.h - 34, chaud ? .8 : .16, { chaud });
+  R.etiquette(ctx, cx, V.y + V.h * .56, chaud ? 'eau chaude' : 'eau froide', { taille: 20 });
+}
+
+function dessiner(c, D) {
+  const E = etat(D);
+  D.scene.cadre(31);
+  const zf = D.commence('frigo') ? 1 - R.doux(Math.min(1, D.p('frigo') * 1.6)) : 1, K = 1 + (ZOOM - 1) * zf, OX = ZX * zf, OY = ZY * zf;
+  const rep = (id, x, y, w, h, nom) => c.repere(id, OX + x * K, OY + y * K, w * K, h * K, nom);
+  c.ctx.save(); c.ctx.translate(OX, OY); c.ctx.scale(K, K);
+  // ── 1. Les deux verres, sur la table ──────────────────────────────────────────────────────────────────────────
+  c.direct(() => {
+    const ctx = c.ctx;
+    R.table(ctx, TABLE.x0, TABLE.x1, TABLE.y);
+    verre(c, FROID, false, D, E); verre(c, CHAUD, true, D, E);
+    R.chronometre(ctx, CHR.x, CHR.y, CHR.r, E.t, { tour: 60, texte: D.commence('comprimes') ? `t = ${fr(E.t, 0)} s` : 't = 0 s', taille: 21 });
+  });
+  rep('verre_froid', FROID.x - 50, FROID.y - 46, FROID.w + 56, FROID.h + 52, 'le verre d’eau froide');
+  rep('verre_chaud', CHAUD.x - 6, CHAUD.y - 46, CHAUD.w + 56, CHAUD.h + 52, 'le verre d’eau chaude');
+  rep('chronometre', CHR.x - 52, CHR.y - 52, 104, 124, 'le chronomètre');
+  c.texte('10 °C', FROID.x + 8, FROID.y - 22, { couleur: 'cyan', taille: 22, align: 'right' });
+  c.texte('60 °C', CHAUD.x + CHAUD.w - 6, CHAUD.y - 22, { couleur: 'orange', taille: 22 });
+  if (D.vu('chaud_fini')) { D.ecrire(c, 'froid_fini'); c.direct(() => c.texte(`fini en ${T_CHAUD} s`, CHAUD.x + CHAUD.w / 2, TABLE.y + 40, { couleur: 'vert', taille: 21, align: 'center' })); rep('duree_chaud', CHAUD.x - 20, TABLE.y + 18, CHAUD.w + 40, 30, 'la durée dans l’eau chaude'); }
+  if (D.vu('froid_fini')) { c.direct(() => c.texte(`fini en ${T_FROID} s`, FROID.x + FROID.w / 2, TABLE.y + 40, { couleur: 'vert', taille: 21, align: 'center' })); rep('duree_froid', FROID.x - 20, TABLE.y + 18, FROID.w + 40, 30, 'la durée dans l’eau froide'); }
+  c.ctx.restore();
+
+  // ── 2. La table et le réfrigérateur ───────────────────────────────────────────────────────────────────────────
+  if (D.commence('frigo')) {
+    const a = D.p('frigo');
+    c.direct(() => {
+      const ctx = c.ctx; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.6);
+      R.table(ctx, TABLE2.x0, TABLE2.x1, TABLE2.y);
+      R.fruit(ctx, TABLE2.x0 + 32, TABLE2.y, 24, E.gate);
+      R.lait(ctx, TABLE2.x0 + 82, TABLE2.y, 62, E.gate);
+      const I = R.frigo(ctx, FRIGO, a);
+      R.fruit(ctx, I.x + 30, I.etageres[0], 19, E.gate * .06);
+      R.lait(ctx, I.x + I.w - 30, I.etageres[1], 46, 0);
+      R.fruit(ctx, I.x + 34, I.etageres[2], 17, 0);
+      ctx.restore();
+    });
+    D.ecrire(c, 'frigo');
+    c.texte('sur la table', (TABLE2.x0 + TABLE2.x1) / 2, 196, { couleur: 'orange', taille: 17, align: 'center' });
+    c.texte('25 °C', (TABLE2.x0 + TABLE2.x1) / 2, 222, { couleur: 'orange', taille: 20, align: 'center' });
+    c.texte('au réfrigérateur', 752, FRIGO.y - 34, { couleur: 'cyan', taille: 17, align: 'right' });
+    c.texte('4 °C', 752, FRIGO.y - 9, { couleur: 'cyan', taille: 20, align: 'right' });
+    c.repere('table', TABLE2.x0 - 6, 180, TABLE2.x1 - TABLE2.x0 + 12, TABLE2.y - 168, 'la tomate et le lait sur la table');
+    c.repere('frigo', FRIGO.x - 84, FRIGO.y - 52, FRIGO.w + 90, FRIGO.h + 64, 'le réfrigérateur');
+  }
+  if (D.commence('jours')) {
+    c.direct(() => {
+      // le calendrier : les jours défilent
+      const ctx = c.ctx, x = 434, y = 70, w = 102, h = 78; ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 7); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(x, y, w, 22, [7, 7, 0, 0]); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 15px "Trebuchet MS", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('jour', x + w / 2, y + 12);
+      ctx.fillStyle = '#0b1f2a'; ctx.font = '700 38px "Trebuchet MS", Arial, sans-serif'; ctx.fillText(String(Math.floor(E.jour + 1e-6)), x + w / 2, y + 50);
+      ctx.restore();
+    });
+    c.repere('calendrier', 426, 70, 114, 86, 'les jours qui passent');
+  }
+  if (D.vu('jours')) {
+    c.direct(() => {
+      c.texte('abîmés', (TABLE2.x0 + TABLE2.x1) / 2, TABLE2.y + 40, { couleur: 'rose', taille: 21, align: 'center' });
+      c.texte('encore bons', FRIGO.x + FRIGO.w / 2 - 10, TABLE2.y + 40, { couleur: 'vert', taille: 21, align: 'center' });
+    });
+  }
+  // ── 3. La question du chapitre ────────────────────────────────────────────────────────────────────────────────
+  if (D.commence('question')) {
+    D.ecrire(c, 'question');
+    c.texte('Une transformation prend du temps : on peut le mesurer.', 380, 398, { couleur: 'jaune', taille: 22, align: 'center' });
+    c.repere('question', 90, 374, 580, 34, 'la question du chapitre');
+  }
+  return c.fin();
+}
+
+function voir(D) {
+  const E = etat(D), m = ['Deux verres d’eau sur une table : à gauche l’eau froide à 10 °C (glaçons), à droite l’eau chaude à 60 °C (vapeur) ; un chronomètre entre les deux.'];
+  if (D.commence('comprimes')) m.push('Le même comprimé effervescent est dans chaque verre.');
+  if (D.commence('chaud_fini')) m.push(`Le chronomètre affiche ${fr(E.t, 0)} s ; les bulles montent très vite dans l’eau chaude, lentement dans l’eau froide.`);
+  if (D.vu('chaud_fini')) m.push('Écrit sous le verre chaud : fini en 20 s.');
+  if (D.vu('froid_fini')) m.push('Écrit sous le verre froid : fini en 90 s.');
+  if (D.commence('frigo')) m.push('À droite : une tomate et un verre de lait sur la table (25 °C), les mêmes au réfrigérateur (4 °C).');
+  if (D.commence('jours')) m.push(`Le calendrier affiche le jour ${Math.floor(E.jour + 1e-6)} : sur la table la tomate brunit et se couvre de taches, le lait tourne ; au réfrigérateur ils ne changent presque pas.`);
+  if (D.vu('jours')) m.push('Écrit : « abîmés » sous la table, « encore bons » sous le réfrigérateur.');
+  if (D.commence('question')) m.push('Écrit en jaune : une transformation prend du temps, on peut le mesurer.');
+  return m.join(' ');
+}
+
+window.Deroule({
+  id: 'cinetique_tableau_accroche', titre: 'Une transformation prend du temps', etapes, dessiner, voir,
+  anime: () => true,   // vapeur, glaçons et bulles vivent même à l’arrêt sur image
+  scene: { ajuster: false },
+  params: () => ({}), appliquer: () => false,
+  depart: () => 'Deux verres d’eau, un froid et un chaud : regarde le comprimé.',
+  accueil: () => 'Le même comprimé dans l’eau froide et dans l’eau chaude : lequel disparaît le premier ?',
+  messageFin: () => 'Même transformation, durées différentes : 20 s dans l’eau chaude, 90 s dans l’eau froide.',
+  texte: 'Accroche du chapitre de cinétique. Le même comprimé effervescent dans un verre d’eau à 10 °C et dans un verre d’eau à 60 °C : il disparaît en 20 s dans l’eau chaude, en 90 s dans l’eau froide. Une tomate et un verre de lait s’abîment en quelques jours sur la table (25 °C) et restent bons au réfrigérateur (4 °C). Une transformation chimique prend du temps, et ce temps se mesure : c’est le suivi temporel.',
+  explication: [
+    { repere: 'verre_chaud', texte: 'Dans l’eau chaude, le comprimé disparaît en vingt secondes.' },
+    { repere: 'verre_froid', texte: 'Dans l’eau froide, il lui faut quatre-vingt-dix secondes.' },
+    { repere: 'chronometre', texte: 'Le chronomètre mesure la durée de la transformation.' },
+    { repere: 'frigo', texte: 'Au réfrigérateur, les aliments se transforment beaucoup plus lentement.' },
+  ],
+});
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
