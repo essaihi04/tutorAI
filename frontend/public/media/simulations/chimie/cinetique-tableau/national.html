@@ -707,19 +707,19 @@ function vueQ1(c, M) {
     }
     if (lr) {
       const t = tChronoQ1(M);
-      lr.chronometre(ctx, 226, 352, 24, t, { tour: 60, texte: `t = ${fr(t, 0)} s`, taille: 15 });
+      lr.chronometre(ctx, 262, 352, 24, t, { tour: 60, texte: `t = ${fr(t, 0)} s`, taille: 15 });
     }
   });
   c.texte('n₀(HO⁻) = 10⁻³ mol', BQ1.x + BQ1.w / 2, BQ1.y + BQ1.h + 28, { couleur: 'rouge', taille: 16, align: 'center' });
   if (M.commence('melange')) {
-    c.texte('ester (en excès)', BQ1.x + BQ1.w / 2 + 74, 46, { couleur: 'blanc', taille: 16 });
+    c.texte('en excès', BQ1.x, 104, { couleur: 'blanc', taille: 16 });   // le flacon porte « ester »
     c.texte('V₀ = 100 mL', BQ1.x + BQ1.w / 2, BQ1.y + BQ1.h + 52, { couleur: 'jaune', taille: 17, align: 'center' });
   }
   const W = TB.cols.reduce((a, b) => a + b, 0);
   const numero = n => c.texte(String(n), TB.x - 14, TB.y + (n + .5) * TB.h + 6, { couleur: 'jaune', taille: 18, align: 'center' });
   const lignes = [
     { nom: 'equation', plus: () => {
-      eqn(c, TB.x + W / 2, 70, 'CH₃COOC₂H₅ + HO⁻', 'CH₃COO⁻ + C₂H₅OH', { taille: 18, align: 'center', couleur: 'cyan' });
+      eqn(c, TB.x + W / 2 - 24, 70, 'CH₃COOC₂H₅ + HO⁻', 'CH₃COO⁻ + C₂H₅OH', { taille: 18, align: 'center', couleur: 'cyan' });
       c.rect(TB.x, TB.y, W, TB.h, { largeur: 1.4 });
       ['état', 'x', 'ester', 'HO⁻', 'CH₃COO⁻', 'C₂H₅OH'].forEach((s, i) => cellule1(c, i, 0, s, { couleur: 'faible', taille: 16 }));
     } },
@@ -767,7 +767,7 @@ function vueQ1(c, M) {
       c.texte('1 : x_f = x_max = 10⁻³ mol', colX(3) + TB.cols[3] / 2, TB.y + 4 * TB.h + 56, { couleur: 'jaune', taille: 20, align: 'center' });
     } });
   c.repere('melange', BQ1.x - 6, 40, BQ1.w + 70, BQ1.y + BQ1.h - 34, 'le bécher : 10⁻³ mol d’ions HO⁻ (étiquette « soude »), le flacon d’ester qui verse en excès, V₀ = 100 mL');
-  c.repere('chronometre', 196, 322, 60, 84, `le chronomètre, parti à t = 0 quand l’ester tombe : ${fr(tChronoQ1(M), 0)} s`);
+  c.repere('chronometre', 232, 322, 60, 84, `le chronomètre, parti à t = 0 quand l’ester tombe : ${fr(tChronoQ1(M), 0)} s`);
   c.repere('tableau', TB.x, TB.y, W, 4 * TB.h, 'le tableau d’avancement (état initial, en cours, état final)');
   c.repere('ligne_initial', TB.x, TB.y + TB.h, W, TB.h, 'la ligne de l’état initial');
   c.repere('ligne_en_cours', TB.x, TB.y + 2 * TB.h, W, TB.h, 'la ligne « en cours »');
