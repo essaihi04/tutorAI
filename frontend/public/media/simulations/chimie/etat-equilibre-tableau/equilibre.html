@@ -15,6 +15,7 @@
 <script src="allume.js"></script>
 <script src="exposants.js"></script>
 <script src="blocs.js"></script>
+<script src="paillasse.js"></script>
 <script>
 /*
  * equilibre.html : vues concentrations | qr_eq | expression | national_2017 | base | national_2021
@@ -153,7 +154,7 @@ function Moteur(o) {
         play_until: { moment: listeMoments, time_s: 'ou un instant en s' } } };
     pont = protocole({ id: o.id, commandes, config, texte: o.texte,
       etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle',
-        ce_qui_se_voit: o.voir(M) + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
+        ce_qui_se_voit: o.voir(M) + (window.Paillasse ? window.Paillasse.voir(M, 'equilibre') : '') + (S.dit ? ` La bulle dit : « ${S.dit} »` : ''), current_variant: S.vue, time_s: +S.t.toFixed(2),
         parameters: o.params(M), moments: Object.fromEntries(Object.entries(TL.M).map(([k, v]) => [k, +v.toFixed(2)])) }),
       progression: () => (S.fait ? 1 : 0),
       executer: (cmd, p) => ({ start, reset: start, pause, resume, set_time: () => setTime(p), set_parameters: () => setParameters(p), play_until: () => playUntil(p) })[cmd]?.() });
@@ -720,7 +721,7 @@ Object.assign(BLOCS, {
 });
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 function dessiner(c, M) {
-  MO = M; M.scene.cadre(83);
+  MO = M; M.scene.cadre(83); window.Paillasse && window.Paillasse.dessiner(c, M, 'equilibre');   // la scène réelle, à gauche des écritures
   const v = M.S.vue;
   c.texte(TITRE_TABLEAU[v], 14, 26, { couleur: 'cyan', taille: 20, max: 730 });
   ({ concentrations: vueConcentrations, qr_eq: vueQrEq, expression: vueExpression, national_2017: vueN2017, base: vueBase, national_2021: vueN2021 })[v](c, M);
@@ -805,6 +806,7 @@ const params = M => {
   if (v === 'national_2021') Object.assign(p, { Ca_mol_L: 1.0e-1, pH: 2.88, tau: .0132, Qr_eq: 1.77e-5 });
   return p;
 };
+window.Paillasse && window.Paillasse.installer('equilibre', BLOCS);
 const MOT = Moteur({
   id: 'ee_equilibre', titre: 'Le quotient de réaction à l’état d’équilibre : concentrations, Qr,éq, expression en fonction de C et du pH, nationaux', vues: VUES, titres: TITRES,
   etapes: v => ETAPES[v], motifs: MOTIFS, dessiner, voir, params,
