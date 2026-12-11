@@ -83,7 +83,7 @@ const G0 = { ...G }, BAR0 = { ...BAR };
 let LL = 760, LARGE = false, DXC = 0, FLOW = { x: 16, w: 420, y0: 46, k: 1 }, FY = 0;
 const POSB = {}, KF = { echange: 1, amortie: 1 };
 function disposer(Lv) {
-  LL = Lv >= 1000 ? Lv : 760; LARGE = LL >= 1000;
+  LL = Lv >= 940 ? Lv : 760; LARGE = LL >= 940;
   if (!LARGE) { Object.assign(G, G0); Object.assign(BAR, BAR0); DXC = 0; return; }
   const colW = Math.round(LL * .33), x0 = LL - 8 - 244;
   DXC = x0 - 4;
@@ -103,7 +103,11 @@ function couper(c, s, w, t) {
 }
 /** Une phrase du déroulé : à sa place d'origine, ou (tableau large) à la suite dans la colonne de gauche, coupée à la ligne.
  *  Renvoie son rectangle [x, y, w, h] (repères, cadre jaune). */
+/* Téléphone (décembre 2026) : le texte à la craie garde 15 px à l'écran, donc il prend plus de place dans le cadre ;
+ * les phrases de commentaire (o.prose) se taisent — la voix les dit —, les relations et les valeurs restent. */
+let PH = false;
 function bas(c, s, x, y, o = {}) {
+  if (PH && o.prose) return [x, y, 0, 0];
   // petit tableau : une phrase à fraction qui ne tient pas dans sa ligne (la taille minimale lisible l'empêche de
   // rétrécir) s'écrit sur une ligne (« a/b »)
   if (!LARGE && s.includes('⟦') && o.max && c.largeurTexte(s, Math.max(o.taille ?? 16, (c.tailleMin || 0) / (c.echelle || 1))) > o.max) s = window.Tableau.lisible(s);
@@ -132,7 +136,7 @@ function tcDe(ct) {
 }
 
 function dessiner(c) {
-  scene.cadre(83); MM = { _w: [] }; tcFin = 0; FY = FLOW.y0; LIG = LIG_VUE[S.vue] || LIG;
+  scene.cadre(83); PH = (c.tailleMin || 0) / (c.echelle || 1) > 17.5; MM = { _w: [] }; tcFin = 0; FY = FLOW.y0; LIG = LIG_VUE[S.vue] || LIG;
   (S.vue === 'echange' ? vueEchange : vueAmortie)(c);
   // tableau large : la colonne des phrases doit tenir dans la hauteur (la taille s'ajuste une fois pour toutes)
   if (LARGE && c.t > 1e5 && FY > 414) { KF[S.vue] = Math.max(.75, KF[S.vue] * (414 - FLOW.y0) / (FY - FLOW.y0)); scene.sale = true; }
@@ -281,12 +285,12 @@ function vueAmortie(c) {
   c.pause(.3);
   // pertes : E_e et E_m s’échangent, E descend par marches
   fenetre(c, TMAX);
-  bas(c, `R + r = ${Rtot} Ω : E_e et E_m s’échangent encore, mais E (blanc) descend par marches.`, 16, LIG[0], { couleur: 'blanc', taille: 16, max: 728 });
+  bas(c, `R + r = ${Rtot} Ω : E_e et E_m s’échangent encore, mais E (blanc) descend par marches.`, 16, LIG[0], { couleur: 'blanc', taille: 16, max: 728, prose: true });
   marque(c, 'pertes'); c.pause(.3);
   // chaleur : le résistor rougit
   MM._ch = c.cur; c.pause(.6);
-  zoneC(c, () => c.texte('chaleur', 216, 108, { couleur: 'orange', taille: 15, align: 'center' }));
-  bas(c, 'Effet Joule dans R et dans r : l’énergie perdue devient de la chaleur.', 16, LIG[1], { couleur: 'orange', taille: 16, max: 728 });
+  zoneC(c, () => c.texte('chaleur', 240, 112, { couleur: 'orange', taille: 15, align: 'right' }));
+  bas(c, 'Effet Joule dans R et dans r : l’énergie perdue devient de la chaleur.', 16, LIG[1], { couleur: 'orange', taille: 16, max: 728, prose: true });
   marque(c, 'chaleur'); c.pause(.3);
   // derivee
   const d1 = bas(c, '⟦d(½·C·u_C²)|dt⟧ = C·u_C·⟦du_C|dt⟧ = u_C·i', 16, LIG[2], { couleur: 'rouge', taille: LARGE ? 17 : 15, max: 360 });
@@ -301,8 +305,8 @@ function vueAmortie(c) {
   if (LARGE) c.rect(b[0] + 2, b[1] - 2, Math.min(b[2] - 4, c.largeurTexte('⟦dE|dt⟧ = −(R + r)·i² ≤ 0', 18 * 1.15 * FLOW.k) + 18), b[3] + 2, { couleur: 'jaune', largeur: 1.6, arrondi: 6 });
   else c.rect(16, LIG[4] - 17, c.largeurTexte('⟦dE|dt⟧ = −(R + r)·i² ≤ 0', 15) + 22, 28, { couleur: 'jaune', largeur: 1.6, arrondi: 6 });   // cadre à la hauteur de la fraction
   if (LARGE) FY += 3;
-  const e3_ = bas(c, 'E ne fait que diminuer (elle reste constante quand i = 0)', 252, LIG[4], { couleur: 'faible', taille: 15, max: 492 });
-  POSB.dE_dt = LARGE ? [e1_[0], e1_[1], e1_[2], e3_[1] + e3_[3] - e1_[1]] : [10, LIG[3] - 21, 740, 64];
+  const e3_ = bas(c, 'E ne fait que diminuer (elle reste constante quand i = 0)', 252, LIG[4], { couleur: 'faible', taille: 15, max: 492, prose: true });
+  POSB.dE_dt = LARGE ? [e1_[0], e1_[1], e1_[2], (PH ? b : e3_)[1] + (PH ? b : e3_)[3] - e1_[1]] : [10, LIG[3] - 21, 740, 64];
   marque(c, 'dE_dt'); c.pause(.3);
   // deux_sommets : sommets de u_C à t = 0 et t = T (i = 0 : E = E_e)
   const e1 = 72, e2 = phys(T).E * 1e6;

@@ -377,7 +377,8 @@ function vueCharge(c, M) {
     c.texte('q_B = −q', 372, 222, { couleur: 'cyan', taille: 18, align: 'right' });
   });
   M.etape(c, 'saturation', () => {
-    c.texte('i = 0 ; u_C = E : le condensateur est chargé', 320, 390, { couleur: 'vert', taille: 18, max: 430 });
+    // téléphone en paysage : la conclusion se dit (voix) ; i = 0 et u_C = E se lisent sur les deux cadrans
+    if (!window.RCTelephone.actif(c) || (COL.k && COL.k.st.on)) c.texte('i = 0 ; u_C = E : le condensateur est chargé', 320, 390, { couleur: 'vert', taille: 18, max: 430 });
   });
 }
 function reperes(c, M) {

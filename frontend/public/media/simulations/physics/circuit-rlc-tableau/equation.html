@@ -294,9 +294,18 @@ function fleches(c) {
 }
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
-let MO = null;
+let MO = null, PHE = false, PAGEB = false;
 function dessiner(c, M) {
   MO = M; M.scene.cadre(37); disposer(M.scene.L);
+  /* Téléphone (décembre 2026) : la craie garde 15 px à l'écran, donc elle grandit dans le cadre. La colonne de droite
+   * devient deux « pages » de tableau : d'abord l'additivité, les remplacements, la dérivée et l'équation en q ; quand
+   * l'équation en u_C commence, le professeur efface le haut (l'équation en q, encadrée, remonte) ; la phrase « pas de
+   * générateur… » se tait (la voix la dit). */
+  { const T = (c.tailleMin || 0) / (c.echelle || 1); PHE = !LARGE && !M.S.mesure && T > 17.5; PAGEB = PHE && M.commence('equation_uc');
+    if (PHE && !PAGEB) { const a = 70, r = a + 2.0 * T, d = r + 2.3 * T; Object.assign(YL, { add: a, rempl: Math.round(r), der: Math.round(d), eqq: Math.round(d + 2.4 * T) }); }
+    if (PAGEB) { const e = 74, u1 = e + 2.4 * T, u2 = u1 + 2.3 * T, u3 = u2 + 2.3 * T, l = u3 + 2.6 * T;
+      Object.assign(YL, { eqq: e, uc1: Math.round(u1), uc2: Math.round(u2), uc3: Math.round(u3), lc: Math.round(l - 6) });
+      COURBE = { gx: 600, gw: 140, gy: Math.round(l + 2.6 * T) }; } }
   if (DX) c.ctx.translate(DX, 0);   // grand écran : la disposition d'origine, centrée dans le cadre
   c.texte('Le circuit RLC : l’équation différentielle', 14, 26, { couleur: 'cyan', taille: 20 * KT });
   zoneC(c, () => {
@@ -310,10 +319,16 @@ function dessiner(c, M) {
     c.texte('u_b(0⁺) = −u_C(0) = −6 V', UB.x, UB.ys[3], { couleur: 'blanc', taille: 16 * KT, max: UB.max });
   });
   M.etape(c, 'additivite', () => {
+    if (PAGEB) return;
     POS.add = ligne(c, [['u_C + u_R + u_b = 0', 'blanc']], XA, YL.add, { max: WA })[0];
-    c.texte('pas de générateur dans la maille : 0', XA, YL.add2, { couleur: 'blanc', taille: 15 * KT, max: WA });
+    if (!PHE) c.texte('pas de générateur dans la maille : 0', XA, YL.add2, { couleur: 'blanc', taille: 15 * KT, max: WA });
   });
   M.etape(c, 'remplacer', () => {
+    if (PAGEB) { zoneC(c, () => {
+      c.texte('u_C = ⟦q|C⟧', 146, 258, { couleur: 'rouge', taille: 16 });
+      c.texte('u_R = R·i', 268, 74, { couleur: 'blanc', taille: 16 });
+      c.texte('u_b = L·⟦di|dt⟧ + r·i', 280, 147, { couleur: 'violet', taille: 16, align: 'center' });
+    }); return; }
     zoneC(c, () => {
       c.texte('u_C = ⟦q|C⟧', 146, 258, { couleur: 'rouge', taille: 16 });
       c.texte('u_R = R·i', 268, 74, { couleur: 'blanc', taille: 16 });
@@ -321,7 +336,7 @@ function dessiner(c, M) {
     });
     POS.rempl = ligne(c, [['⟦q|C⟧', 'rouge'], [' + R·i', 'blanc'], [' + L·⟦di|dt⟧ + r·i', 'vert'], [' = 0', 'blanc']], XA, YL.rempl, { max: WA });
   });
-  M.etape(c, 'deriver_deux_fois', () => { POS.der = ligne(c, [['i = ⟦dq|dt⟧ ; ⟦di|dt⟧ = ⟦d²q|dt²⟧', 'vert']], XA, YL.der, { max: WA })[0]; });
+  M.etape(c, 'deriver_deux_fois', () => { if (PAGEB) return; POS.der = ligne(c, [['i = ⟦dq|dt⟧ ; ⟦di|dt⟧ = ⟦d²q|dt²⟧', 'vert']], XA, YL.der, { max: WA })[0]; });
   M.etape(c, 'equation_q', () => {
     POS.eqq = ligne(c, [['L·⟦d²q|dt²⟧ + (R + r)·⟦dq|dt⟧ + ⟦q|C⟧ = 0', 'blanc']], XL + 8, YL.eqq, { max: WL - 16 })[0];
     encadre(c, POS.eqq, YL.eqq);

@@ -193,6 +193,8 @@ const COL = { debut(c) { (this.k ||= RCColonne(MOT.scene, {
   versColonne: (s, x, y) => x <= 30 && y >= 300,
 })).debut(c); } };
 const colonneActive = () => !!(COL.k && COL.k.st.on);
+/** Téléphone en paysage (pas de colonne) : quelques étiquettes se placent autrement pour ne pas se chevaucher. */
+const TEL = () => !colonneActive() && window.RCTelephone.actif(MOT.scene.craie);
 function dessiner(c, M) {
   M.scene.cadre(17); COL.debut(c);
   const pc = M.p('carte_generateurs');
@@ -222,10 +224,11 @@ function dessiner(c, M) {
     if (M.S.running || (M.commence('droite') && !M.vu('droite'))) for (const p of [GC_PLUS, GC_MOINS.slice().reverse()]) R.courant(ctx, p, M.S.t, { i: .55, a });
   });
   M.etape(c, 'droite', () => {
-    c.texte(`I_0 = ${fx(S2.I0, 1)} µA`, 102, 206, { couleur: 'jaune', taille: 16 });
+    c.texte(`I_0 = ${fx(S2.I0, 1)} µA`, 104, TEL() ? 222 : 206, { couleur: 'jaune', taille: 16 });
     c.fleche(120, 160, 156, 160, { couleur: 'vert', largeur: 2, tete: 9 }); c.texte('I_0', 136, 178, { couleur: 'vert', taille: 15, align: 'center' });
     c.fleche(CC.x + CC.w + 16, 250, CC.x + CC.w + 16, 196, { couleur: 'rouge', largeur: 1.6, tete: 8 }); c.texte('u_C', CC.x + CC.w + 22, 228, { couleur: 'rouge', taille: 16 });
-    c.texte('C', CC.x - 8, CC.y + 30, { couleur: 'blanc', taille: 16, align: 'right' });
+    if (TEL()) c.texte('C', CC.x + CC.w / 2, CC.y - 8, { couleur: 'blanc', taille: 16, align: 'center' });
+    else c.texte('C', CC.x - 8, CC.y + 30, { couleur: 'blanc', taille: 16, align: 'right' });
     // Axes du graphe.
     const tg = []; for (let t = 2; t <= TMAXG; t += 2) tg.push([t * O.w / TMAXG / (O.w + 14), String(t)]);
     c.axe(O.x, O.y, O.x + O.w + 14, O.y, tg, { taille: 13 });
@@ -244,9 +247,10 @@ function dessiner(c, M) {
   });
   M.etape(c, 'droite', () => {
     // relations écrites comme dans le cahier : fraction sur deux étages (⟦num|dén⟧), lignes écartées en conséquence
-    c.texte('q = I_0·t', 14, 306, { couleur: 'jaune', taille: 19 });
-    c.texte('u_C = ⟦I_0|C⟧·t', 14, 338, { couleur: 'jaune', taille: 19 });
-    c.texte('une droite par l’origine', 14, 365, { couleur: 'blanc', taille: 16 });
+    // téléphone : les deux relations un peu plus bas (sous le câble), la phrase se tait (la voix la dit)
+    c.texte('q = I_0·t', 14, TEL() ? 318 : 306, { couleur: 'jaune', taille: 19 });
+    c.texte('u_C = ⟦I_0|C⟧·t', 14, TEL() ? 352 : 338, { couleur: 'jaune', taille: 19 });
+    if (!TEL()) c.texte('une droite par l’origine', 14, 365, { couleur: 'blanc', taille: 16 });
   });
   // Deux points lus.
   const u1 = k() * T1, u2 = k() * T2;
