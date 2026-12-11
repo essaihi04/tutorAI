@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="cin.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Trois barres de quantités (H₂O₂, I⁻, I₂) qui changent quand x avance, les deux hypothèses de x_max marquées sur l'axe des x, et la réaction qui s'arrête quand le premier réactif est épuisé"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Trois colonnes de verre graduées (H₂O₂ et I⁻ incolores, I₂ brun) dont le liquide baisse ou monte quand x avance, les deux hypothèses de x_max marquées sur l'axe des x, et la réaction qui s'arrête quand le premier réactif est épuisé"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
     <span id="reglage" data-professor-control="set_parameters"></span>
@@ -153,11 +153,11 @@ function dessiner(c, D) {
 
 function voir(D) {
   const S = D.S, xc = D.vu('x_max') ? xmax() : D.commence('x_max') ? xmax() * D.p('x_max') : 0;
-  const m = [`n₀(H₂O₂) = 2,0 mmol, n₀(I⁻) = ${fr(P.n0I, 1)} mmol (curseur). Barres : H₂O₂ ${fr(N0H - xc, 2)}, I⁻ ${fr(P.n0I - 2 * xc, 2)}, I₂ ${fr(xc, 2)} mmol ; x = ${fr(xc, 2)} mmol.`];
+  const m = [`n₀(H₂O₂) = 2,0 mmol, n₀(I⁻) = ${fr(P.n0I, 1)} mmol (curseur). Colonnes de verre graduées (1 mmol par trait), niveau du liquide : H₂O₂ ${fr(N0H - xc, 2)}, I⁻ ${fr(P.n0I - 2 * xc, 2)}, I₂ ${fr(xc, 2)} mmol ; x = ${fr(xc, 2)} mmol.`];
   if (D.commence('hypothese_1')) m.push('Écrit : hyp. 1, H₂O₂ épuisé, x_max = 2,0 mmol (trait bleu sur l’axe des x).');
   if (D.commence('hypothese_2')) m.push(`Écrit : hyp. 2, I⁻ épuisé, x_max = ${fr(xm2(), 1)} mmol (trait violet).`);
   if (D.commence('plus_petite')) m.push(`On garde la plus petite : x_max = ${fr(xmax(), 1)} mmol (entourée).`);
-  if (D.vu('x_max')) m.push(`x s’est arrêté à ${fr(xmax(), 1)} mmol : ${limitant() === 'les deux' ? 'les deux réactifs sont épuisés' : 'la barre de ' + limitant() + ' est vide'}.`);
+  if (D.vu('x_max')) m.push(`x s’est arrêté à ${fr(xmax(), 1)} mmol : ${limitant() === 'les deux' ? 'les deux réactifs sont épuisés' : 'la colonne de ' + limitant() + ' est vide (halo rouge, « épuisé »)'}.`);
   if (D.commence('limitant')) m.push(`Encadré : ${limitant() === 'les deux' ? 'mélange stœchiométrique' : limitant() + ' est le réactif limitant'}.`);
   if (S.t === 0) m.push('Pas encore lancé.');
   return m.join(' ');
@@ -178,11 +178,11 @@ const DER = window.Deroule({
     P.n0I = Math.min(10, Math.max(1, Math.round(v * 2) / 2)); regl.maj(P.n0I); return true;
   },
   schema: { n0_iodure_mmol: '1..10 (pas de 0,5), quantité initiale d’ions iodure ; n₀(H₂O₂) reste 2,0 mmol', conclusions: 'true | false : false tait « épuisé », « on garde la plus petite » et le réactif limitant (question d’observation)' },
-  depart: () => 'État initial : x = 0. Regarde quelle barre de réactif se vide la première.',
+  depart: () => 'État initial : x = 0. Regarde quelle colonne de réactif se vide la première.',
   accueil: () => 'Lance : x avance, et la réaction s’arrête quand un réactif est épuisé.',
-  apresReglage: () => !P.conclusions ? 'Regarde les barres des réactifs quand x avance.' : `n₀(I⁻) = ${fr(P.n0I, 1)} mmol : hypothèse 2, x_max = ${fr(xm2(), 2)} mmol ; ${limitant() === 'les deux' ? 'les deux réactifs s’épuisent ensemble' : limitant() + ' est limitant'}, x_max = ${fr(xmax(), 2)} mmol.`,
+  apresReglage: () => !P.conclusions ? 'Regarde les colonnes des réactifs quand x avance.' : `n₀(I⁻) = ${fr(P.n0I, 1)} mmol : hypothèse 2, x_max = ${fr(xm2(), 2)} mmol ; ${limitant() === 'les deux' ? 'les deux réactifs s’épuisent ensemble' : limitant() + ' est limitant'}, x_max = ${fr(xmax(), 2)} mmol.`,
   messageFin: () => (limitant() === 'les deux' ? `Les deux réactifs s’épuisent ensemble à x_max = ${fr(xmax(), 1)} mmol.` : `${limitant()} s’épuise le premier : x_max = ${fr(xmax(), 1)} mmol, ${limitant()} est le réactif limitant.`),
-  texte: 'Exemple A : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, n₀(H₂O₂) = 2,0 mmol, n₀(I⁻) = 10,0 mmol (réglable de 1,0 à 10,0), H⁺ en excès. Hypothèse 1 : 2,0 − x_max = 0, x_max = 2,0 mmol ; hypothèse 2 : 10,0 − 2x_max = 0, x_max = 5,0 mmol ; on garde la plus petite, 2,0 mmol : H₂O₂ est le réactif limitant. Les barres des quantités diminuent quand x avance ; la réaction s’arrête quand la barre de H₂O₂ est vide.',
+  texte: 'Exemple A : H₂O₂ + 2I⁻ + 2H⁺ → I₂ + 2H₂O, n₀(H₂O₂) = 2,0 mmol, n₀(I⁻) = 10,0 mmol (réglable de 1,0 à 10,0), H⁺ en excès. Hypothèse 1 : 2,0 − x_max = 0, x_max = 2,0 mmol ; hypothèse 2 : 10,0 − 2x_max = 0, x_max = 5,0 mmol ; on garde la plus petite, 2,0 mmol : H₂O₂ est le réactif limitant. Les colonnes de verre des réactifs se vident quand x avance, celle du diiode (brun) se remplit ; la réaction s’arrête quand la colonne de H₂O₂ est vide.',
   explication: [
     { repere: 'barre_h2o2', texte: 'L’eau oxygénée : deux millimoles au départ, elle perd x.' },
     { repere: 'barre_iodure', texte: 'Les ions iodure : ils perdent deux x, deux fois plus vite.' },

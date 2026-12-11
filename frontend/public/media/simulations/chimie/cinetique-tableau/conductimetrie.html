@@ -445,7 +445,7 @@ function ETAPES(v) {
       { nom: 'droite', anim: 4.4, ecritDes: 4.4, motif: 'les couples (x ; σ) intermédiaires se posent sur une droite', bulle: () => 'Entre les deux…' },
       { nom: 'relation', anim: .2, motif: 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V', bulle: () => 'Son équation.' },
       { nom: 'etat_final', anim: 1.2, motif: 'état final : [Na⁺] = [CH₃COO⁻] = 10 mol/m³, plus de HO⁻', bulle: () => 'À l’état final.' },
-      { nom: 'sigma_f_an', anim: .2, motif: 'σ_f = 0,0501 + 0,0409', bulle: () => 'L’application numérique.' },
+      { nom: 'sigma_f_an', anim: .2, motif: 'σ_f = 5,01·10⁻³ × 10 + 4,09·10⁻³ × 10 = 0,0501 + 0,0409', bulle: () => 'L’application numérique.' },
       { nom: 'sigma_f', anim: .2, motif: 'σ_f = 0,091 S/m', bulle: () => 'σ_f.' },
       { nom: 'inverse', anim: .2, motif: 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', bulle: () => 'Et dans l’autre sens : x à partir de σ.' },
     ],
@@ -835,9 +835,12 @@ function vueDroite(c, M) {
   ecrire(c, M, vues, 'relation', 'σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V (V en m³)', () => {
     c.texte('σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·⟦x|V⟧', 276, 56, { couleur: 'jaune', taille: 26 });
   });
-  ecrire(c, M, vues, 'etat_final', 'état final : plus de HO⁻ ; [Na⁺] = [CH₃COO⁻] = 10 mol/m³', () => c.texte('[Na⁺] = [CH₃COO⁻] = 10 mol/m³', 268, 446, { couleur: 'blanc', taille: 24 }));
-  ecrire(c, M, vues, 'sigma_f_an', 'σ_f = 0,0501 + 0,0409', () => c.texte('σ_f = 0,0501 + 0,0409', 268, 488, { couleur: 'blanc', taille: 26 }));
-  ecrire(c, M, vues, 'sigma_f', 'σ_f = 0,091 S/m', () => c.texte('= 0,091 S/m', 268 + larg(c, 'σ_f = 0,0501 + 0,0409', 26) + 12, 488, { couleur: 'vert', taille: 26 }));
+  ecrire(c, M, vues, 'etat_final', 'état final : plus de HO⁻ ; [Na⁺] = [CH₃COO⁻] = 10 mol/m³', () => c.texte('[Na⁺] = [CH₃COO⁻] = 10 mol/m³', 268, 412, { couleur: 'blanc', taille: 24 }));
+  ecrire(c, M, vues, 'sigma_f_an', 'σ_f = 5,01·10⁻³ × 10 + 4,09·10⁻³ × 10 = 0,0501 + 0,0409', () => {
+    c.texte('σ_f = 5,01·10⁻³ × 10 + 4,09·10⁻³ × 10', 268, 452, { couleur: 'blanc', taille: 24 });
+    c.texte('= 0,0501 + 0,0409', 312, 490, { couleur: 'blanc', taille: 24 });
+  });
+  ecrire(c, M, vues, 'sigma_f', 'σ_f = 0,091 S/m', () => c.texte('= 0,091 S/m', 312 + larg(c, '= 0,0501 + 0,0409', 24) + 12, 490, { couleur: 'vert', taille: 26 }));
   ecrire(c, M, vues, 'inverse', 'x = x_max·(σ₀ − σ)/(σ₀ − σ_f)', () => {
     c.texte('x = x_max·⟦σ₀ − σ|σ₀ − σ_f⟧', 476, 166, { couleur: 'jaune', taille: 28 }); c.rect(460, 118, 290, 78, { couleur: 'jaune', largeur: 2, arrondi: 9 });
   });
@@ -849,7 +852,7 @@ function vueDroite(c, M) {
   c.repere('droite', P0[0], P0[1] - 10, P1[0] - P0[0], P1[1] - P0[1] + 20, `la droite σ = f(x)${quand('droite')}`);
   c.repere('relation', 270, 18, 486, 72, `« σ = σ₀ − (λ(HO⁻) − λ(CH₃COO⁻))·x/V »${quand('relation')}`);
   c.repere('afficheur', ecranDe(A).x, ecranDe(A).y, ecranDe(A).w, ecranDe(A).h, 'l’afficheur : la valeur de σ qui part vers le graphe');
-  c.repere('etat_final', 264, 420, 490, 78, `l’état final : σ_f = 0,091 S/m${quand('sigma_f')}`);
+  c.repere('etat_final', 264, 388, 490, 110, `l’état final : σ_f = 0,091 S/m${quand('sigma_f')}`);
   c.repere('inverse', 458, 116, 294, 82, `« x = x_max·(σ₀ − σ)/(σ₀ − σ_f) »${quand('inverse')}`);
   return vues;
 }

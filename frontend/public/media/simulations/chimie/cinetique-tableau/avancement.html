@@ -675,6 +675,9 @@ function voir(M) {
   if (v === 'tableau') {
     const vus = [['equation', 'ligne de l’équation (colonnes H₂O₂ · I⁻ · H⁺ · I₂ · H₂O)'], ['etat_initial', L('initial')], ['en_cours', L('en_cours') + ' ; sous le tableau en jaune : − x, − 2x, + x'], ['etat_final', L('final')]].filter(([n]) => M.commence(n)).map(([, s]) => s);
     m.push(vus.length ? `Tableau à la craie (mmol, V = 100 mL) : ${vus.join(' ; ')}.` : 'Tableau pas encore écrit.');
+    m.push('Sous le tableau, la paillasse : le bécher « H₂O₂ 2,0 mmol » se vide dans le bécher « KI + acide, I⁻ : 10,0 mmol » devenu « mélange »'
+      + (M.commence('etat_final') ? ' ; le mélange est brun (« x = x_max : brun »)' : M.commence('en_cours') ? ' ; le mélange jaunit (« x augmente : il jaunit »)' : M.commence('etat_initial') ? ' ; le mélange est incolore (« x = 0 : incolore »)' : '')
+      + ' ; à chaque ligne, les valeurs volent du bécher vers les cases.');
   } else if (v === 'limitant') {
     if (M.commence('tableau')) m.push(tout);
     if (M.commence('hypothese_1')) m.push('Écrit : « si H₂O₂ est épuisé : 2,0 − x_max = 0 → x_max = 2,0 mmol ».');
@@ -685,13 +688,14 @@ function voir(M) {
     if (M.commence('tableau')) m.push(tout);
     if (M.commence('colonne_i2')) m.push('La colonne I₂ est surlignée en jaune (0 ; x ; x_max).');
     if (M.commence('egalite')) m.push('Écrit sous la colonne : « n(I₂) = x », à chaque date t.');
-    if (M.commence('mesure')) m.push('À droite : un bécher du mélange (diiode brun) et une flèche ; écrit : « on mesure n(I₂) → on connaît x ».');
+    if (M.commence('mesure')) m.push('En bas : le bécher du mélange (diiode brun), une pipette qui en prélève, la burette de thiosulfate S₂O₃²⁻ au-dessus d’un bécher sur l’agitateur ; les gouttes tombent, le brun disparaît (« titrage du diiode ») et n(I₂) vole vers la colonne I₂ ; écrit : « on mesure n(I₂) → on connaît x ».');
   } else {
     const k = compo(tVu());
     m.push(`${tout} À droite, petite courbe x(t) (0 à 40 min, palier vers 2,0 mmol). Poignée (anneau jaune sur l’axe des temps) : t = ${k.t} min.`);
+    m.push(`En bas à gauche : le bécher du mélange, teinte du diiode à ${k.t} min, et un chronomètre (t = ${k.t} min).`);
     if (M.commence('date')) m.push(`Pointillé vertical à t = ${k.t} min.`);
     if (M.commence('lecture')) m.push(`Point lu sur la courbe et pointillé horizontal : x(${k.t} min) = ${f2(k.x)} mmol.`);
-    if (M.commence('remplir')) m.push(`Ligne « en cours » remplie : H₂O₂ = ${f2(k.h2o2)} ; I⁻ = ${f2(k.iod)} ; H⁺ excès ; I₂ = ${f2(k.i2)} mmol.`);
+    if (M.commence('remplir')) m.push(`Les valeurs volent du point lu vers la ligne « en cours », remplie : H₂O₂ = ${f2(k.h2o2)} ; I⁻ = ${f2(k.iod)} ; H⁺ excès ; I₂ = ${f2(k.i2)} mmol.`);
     if (M.commence('verifier')) m.push(`Écrit : « vérification : 2,0 − ${f2(k.x)} = ${f2(k.h2o2)} mmol » et « 10,0 − 2 × ${f2(k.x)} = ${f2(k.iod)} mmol ».`);
   }
   if (M.vues && M.vues.length) m.push(`Lignes écrites en bas : ${M.vues.map(s => `« ${s} »`).join(' ; ')}.`);
