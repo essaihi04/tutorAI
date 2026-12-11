@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Une bobine dans un vrai circuit — l’accroche</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rl.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Deux montages réels sur la paillasse. À gauche : un générateur, un interrupteur à couteau et une bobine avec son noyau de fer ; on ferme, le courant passe ; on ouvre : une étincelle jaillit entre la lame et le plot. À droite : deux lampes identiques, l’une en série avec un résistor, l’autre avec la bobine ; on ferme : la première s’allume tout de suite, la seconde en retard"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
+<script src="commun.js"></script>
+<script>
+/*
+ * L’ACCROCHE du cours « Dipôle RL » (décembre 2026, « plus de réalisme » : la vie réelle d’abord, sans formule, sans
+ * question, sans notion pas encore enseignée). Deux faits réels, sur la paillasse, avec les instruments du kit commun
+ * (Lexique.reel) :
+ *   (a) l’étincelle : générateur, interrupteur à couteau, bobine avec son noyau de fer ; on ferme, le courant passe ;
+ *       on OUVRE : une étincelle jaillit entre la lame et le plot ;
+ *   (b) la lampe en retard : deux lampes identiques, l’une avec un résistor, l’autre avec la bobine ; on ferme : la
+ *       première s’allume tout de suite, la seconde en retard. (L’expérience est refaite en détail plus loin,
+ *       lampes.html, diapositives rl_b2a… rl_b5 : ici on montre seulement, sans conclure.)
+ * Physique (pour l’œil, au ralenti) : la bobine fait monter le courant lentement (i = 1 − e^(−t/τ)) ; à l’ouverture
+ * le courant de la bobine ne peut pas s’arrêter d’un coup : il saute l’intervalle d’air (étincelle). Rien de cela
+ * n’est écrit : c’est ce que le cours va expliquer.
+ * Moments (play_until, ?depart=) : montage_a, ferme_a, etincelle, montage_b, ferme_b, retard, allumees, fin.
+ * Repères : montage_etincelle, generateur, interrupteur, bobine, etincelle, montage_lampes, lampe_R, lampe_L, resistor,
+ * bobine_L.
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const $ = id => document.getElementById(id);
+const R = window.Lexique.reel;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lisse = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+/* La ligne du temps (s de scène). */
+const T = { aIn: 0, aFerme: 1.4, aOuvre: 3.4, bIn: 4.8, bFerme: 6.2, fin: 12.6 };
+const TAU_A = .45, TAU_B = 1.25;
+const MOMENTS = { montage_a: 1.2, ferme_a: 3.2, etincelle: 3.85, montage_b: 6.0, ferme_b: 6.75, retard: 7.75, allumees: 11.2, fin: T.fin };
+const MOTIFS = { montage_a: 'le premier montage : générateur, interrupteur, bobine', ferme_a: 'K fermé : le courant passe dans la bobine', etincelle: 'on ouvre K : une étincelle !',
+  montage_b: 'deux lampes identiques : l’une avec un résistor, l’autre avec la bobine', ferme_b: 'K fermé : la première lampe s’allume tout de suite', retard: 'la deuxième lampe s’allume en retard',
+  allumees: 'les deux lampes brillent', fin: 'fin' };
+const S = { t: 0, horloge: 0, running: false, pause: false, fait: false, jusqua: null, motif: '', emis: 0 };
+
+/* ── L’état physique, au temps S.t ── */
+const fermeA = () => (S.t < T.aFerme ? 0 : S.t < T.aOuvre ? lisse((S.t - T.aFerme) / .35) : 1 - lisse((S.t - T.aOuvre) / .22));
+const iA = () => (S.t < T.aFerme + .3 ? 0 : S.t < T.aOuvre + .15 ? 1 - Math.exp(-(S.t - T.aFerme - .3) / TAU_A) : 0);
+/** L’étincelle : elle jaillit quand la lame quitte le plot, puis s’éteint. */
+const arc = () => { const q = S.t - (T.aOuvre + .12); return q < 0 || q > 1.1 ? 0 : q < .08 ? q / .08 : Math.exp(-(q - .08) / .38); };
+const fermeB = () => (S.t < T.bFerme ? 0 : lisse((S.t - T.bFerme) / .3));
+const tB = () => Math.max(0, S.t - T.bFerme - .28);
+const i1 = () => (S.t >= T.bFerme + .28 ? 1 : 0);
+const i2 = () => (S.t >= T.bFerme + .28 ? 1 - Math.exp(-tB() / TAU_B) : 0);
+
+/* Un texte de craie qui s’écrit à partir de t0 (figé : il est écrit en entier). */
+function ecrit(c, t0, fn) {
+  if (S.t < t0 - 1e-6) return;
+  const t = c.t, cur = c.cur;
+  c.t = S.running ? (S.t - t0) * 1.8 : Infinity; c.cur = 0;
+  try { fn(); } finally { c.t = t; c.cur = cur; }
+}
+
+function montageA(c) {
+  const ctx = c.ctx, a = lisse((S.t - T.aIn) / .8);
+  if (a <= 0) return;
+  c.direct(() => {
+    ctx.save(); ctx.globalAlpha = a;
+    R.plaque(ctx, 10, 62, 362, 300);
+    const g = R.generateur(ctx, 34, 168, 92, 112, { tension: '12,0' });
+    const k = R.interrupteur(ctx, 168, 116, 74, { ferme: fermeA() });
+    const b = R.bobine(ctx, 196, 226, 134, 44, { noyau: true });
+    const aller = [g.plus, [g.plus[0], 330], [22, 330], [22, 116], k.a];
+    const haut = [k.b, [352, 116], [352, 306], [b.b[0], 306], b.b];
+    const retour = [b.a, [b.a[0], 318], [g.moins[0], 318], g.moins];
+    R.cable(ctx, aller, { couleur: 'rouge' }); R.cable(ctx, haut, { couleur: 'rouge' }); R.cable(ctx, retour, { couleur: 'noir' });
+    R.bobine(ctx, 196, 226, 134, 44, { noyau: true });     // la bobine devant ses câbles
+    const i = iA();
+    if (i > .01) for (const p of [aller, haut, retour]) R.courant(ctx, p, S.horloge, { i });
+    const e = arc();
+    if (e > .01) {
+      const sx = (k.bout[0] + k.b[0]) / 2, sy = (k.bout[1] + k.b[1]) / 2 - 2;
+      R.etincelle(ctx, sx, sy, 15 + 9 * e, e, S.horloge * 7);
+      R.eclair(ctx, sx, sy, 60 * e, .35 * e);
+    }
+    ctx.restore();
+    c.repere('montage_etincelle', 10, 62, 362, 300, 'le premier montage : générateur, interrupteur à couteau, bobine avec son noyau');
+    c.repere('generateur', ...g.boite, 'le générateur');
+    c.repere('interrupteur', ...k.socle, `l’interrupteur à couteau, ${fermeA() > .5 ? 'fermé' : 'ouvert'}`);
+    c.repere('bobine', 180, 214, 168, 76, 'la bobine et son noyau de fer');
+    c.repere('etincelle', k.b[0] - 34, k.b[1] - 46, 64, 56, 'l’endroit où jaillit l’étincelle, entre la lame et le plot');
+  });
+  ecrit(c, .5, () => {
+    c.texte('générateur', 80, 304, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('interrupteur', 205, 158, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('bobine', 263, 214, { couleur: 'blanc', taille: 15, align: 'center' });
+  });
+  ecrit(c, MOMENTS.etincelle - .35, () => c.texte('une étincelle !', 268, 84, { couleur: 'jaune', taille: 20, align: 'center' }));
+}
+
+function montageB(c) {
+  const ctx = c.ctx, a = lisse((S.t - T.bIn) / .8);
+  if (a <= 0) return;
+  const e1 = i1(), e2 = i2() ** 2;
+  c.direct(() => {
+    ctx.save(); ctx.globalAlpha = a;
+    R.plaque(ctx, 388, 62, 362, 300);
+    const g = R.generateur(ctx, 404, 176, 84, 104, { tension: '6,0' });
+    const k = R.interrupteur(ctx, 446, 104, 56, { ferme: fermeB() });
+    const l1 = R.lampe(ctx, 586, 162, e1);
+    const r = R.resistor(ctx, 640, 153, 52, 18, 10);
+    const l2 = R.lampe(ctx, 586, 252, e2);
+    const b = R.bobine(ctx, 626, 226, 88, 30, { noyau: true });
+    const gauche = [k.b, [538, 104], [538, 252], l2.a];
+    const branche1 = [[538, 162], l1.a], milieu1 = [l1.b, r.a];
+    const droite = [r.b, [734, 162], [734, 330], [g.moins[0], 330], g.moins];
+    const milieu2 = [l2.b, [612, 252], [612, 286], [b.a[0], 286], b.a], sortie2 = [b.b, [b.b[0], 286], [734, 286]];
+    const aller = [g.plus, [g.plus[0], 344], [396, 344], [396, 104], k.a];
+    R.cable(ctx, aller, { couleur: 'rouge' }); R.cable(ctx, gauche, { couleur: 'rouge' }); R.cable(ctx, branche1, { couleur: 'rouge', fiches: false });
+    R.cable(ctx, milieu1, { couleur: 'rouge', fiches: false }); R.cable(ctx, milieu2, { couleur: 'rouge', fiches: false }); R.cable(ctx, sortie2, { couleur: 'noir', fiches: false });
+    R.cable(ctx, droite, { couleur: 'noir' });
+    R.bobine(ctx, 626, 226, 88, 30, { noyau: true });
+    R.lampe(ctx, 586, 162, e1); R.lampe(ctx, 586, 252, e2);
+    if (e1 > 0) {
+      const im = (i1() + i2()) / 2;
+      R.courant(ctx, aller, S.horloge, { i: im }); R.courant(ctx, [k.b, [538, 104], [538, 162]], S.horloge, { i: im });
+      R.courant(ctx, [[538, 162], l1.a], S.horloge, { i: i1() }); R.courant(ctx, milieu1, S.horloge, { i: i1() }); R.courant(ctx, [r.b, [734, 162], [734, 286]], S.horloge, { i: i1() });
+      R.courant(ctx, [[538, 162], [538, 252], l2.a], S.horloge, { i: i2() }); R.courant(ctx, milieu2, S.horloge, { i: i2() }); R.courant(ctx, sortie2, S.horloge, { i: i2() });
+      R.courant(ctx, [[734, 286], [734, 330], [g.moins[0], 330], g.moins], S.horloge, { i: im });
+    }
+    ctx.restore();
+    c.repere('montage_lampes', 388, 62, 362, 300, 'le deuxième montage : deux lampes identiques, l’une avec un résistor, l’autre avec la bobine');
+    c.repere('interrupteur_b', ...k.socle, `l’interrupteur du deuxième montage, ${fermeB() > .5 ? 'fermé' : 'ouvert'}`);
+    c.repere('lampe_R', 560, 114, 52, 62, 'la première lampe, avec le résistor');
+    c.repere('resistor', 624, 146, 84, 32, 'le résistor');
+    c.repere('lampe_L', 560, 204, 52, 62, 'la deuxième lampe, avec la bobine');
+    c.repere('bobine_L', 612, 216, 116, 70, 'la bobine du deuxième montage');
+  });
+  ecrit(c, T.bIn + .5, () => {
+    c.texte('générateur', 446, 302, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('résistor', 666, 142, { couleur: 'blanc', taille: 15, align: 'center' });
+    c.texte('bobine', 670, 216, { couleur: 'blanc', taille: 15, align: 'center' });
+  });
+  ecrit(c, MOMENTS.ferme_b - .3, () => c.texte('tout de suite', 586, 98, { couleur: 'vert', taille: 17, align: 'center' }));
+  ecrit(c, MOMENTS.retard - .45, () => c.texte('en retard…', 520, 300, { couleur: 'jaune', taille: 17, align: 'center' }));
+}
+
+function dessiner(c) {
+  scene.cadre(17);
+  montageA(c); montageB(c);
+  ecrit(c, MOMENTS.allumees + .1, () => c.texte('Pourquoi ? C’est ce qu’on va comprendre.', 380, 396, { couleur: 'jaune', taille: 20, align: 'center' }));
+  return c.fin();
+}
+
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, {});
+function voir() {
+  const m = [`Accroche, t = ${fr(S.t, 1)} s de scène, ${S.running ? 'en cours' : S.fait ? 'fin' : S.pause ? 'arrêt sur image' : 'pas encore lancée'}.`];
+  if (S.t >= T.aIn) m.push(`À gauche, sur la paillasse : générateur, interrupteur à couteau ${fermeA() > .5 ? 'fermé' : 'ouvert'}, bobine avec son noyau de fer, câbles rouge et noir${iA() > .02 ? ' ; le courant circule (grains verts)' : ''}${arc() > .05 ? ' ; une étincelle jaillit entre la lame et le plot' : ''}.`);
+  if (S.t >= T.bIn) m.push(`À droite : deux lampes identiques ; la première avec un résistor brille ${Math.round(i1() * 100)} %, la deuxième avec la bobine brille ${Math.round(i2() ** 2 * 100)} %.`);
+  return m.join(' ');
+}
+scene.avancer = dt => {
+  S.horloge += dt;
+  if (!S.running) return true;           // l’étincelle et le courant bougent encore sur une image figée
+  S.t += dt;
+  if (S.jusqua != null && S.t >= S.jusqua) { S.t = S.jusqua; S.jusqua = null; S.running = false; S.pause = true; etiquette(); bulle($('feedback'), 'Arrêt sur image : ' + S.motif + '.'); pont.noter('pause'); pont.emettre(); return true; }
+  if (S.t >= T.fin) { S.t = T.fin; S.running = false; S.fait = true; etiquette(); bulle($('feedback'), 'La bobine retarde le courant, et fait jaillir une étincelle : c’est ce qu’on va comprendre.', 'good'); pont.noter('finished'); pont.emettre(); return true; }
+  if (performance.now() - S.emis > 500) { S.emis = performance.now(); pont.emettre(); }
+  return true;
+};
+const etiquette = () => { $('run').textContent = S.running ? 'Pause' : S.pause ? 'Reprendre' : S.fait ? 'Rejouer' : 'Lancer'; };
+function start() { S.t = 0; S.running = true; S.pause = false; S.fait = false; S.jusqua = null; etiquette(); bulle($('feedback'), 'Deux expériences réelles, avec une bobine.'); pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; S.jusqua = null; etiquette(); pont.noter('pause'); pont.emettre(); }
+function resume() { if (!S.pause) return start(); S.running = true; S.pause = false; etiquette(); pont.noter('resume'); pont.emettre(); }
+function reset() { S.t = 0; S.running = false; S.pause = false; S.fait = false; S.jusqua = null; etiquette(); scene.sale = true; pont.emettre(); }
+function setTime(p) { const t = +p.time_s; if (!Number.isFinite(t)) return; S.t = clamp(t, 0, T.fin); S.running = false; S.jusqua = null; S.fait = S.t >= T.fin - 1e-6; S.pause = !S.fait && S.t > 0; etiquette(); scene.sale = true; pont.noter('set_time', { time_s: S.t }); pont.emettre(); }
+function playUntil(p) {
+  const cible = MOMENTS[p.moment] ?? (Number.isFinite(+p.time_s) && p.time_s !== '' && p.time_s != null ? +p.time_s : null);
+  if (cible == null) { bulle($('feedback'), `Moment inconnu : ${p.moment}.`, 'bad'); return; }
+  if (cible < S.t - 1e-3 || S.fait) S.t = 0;
+  S.jusqua = cible; S.motif = MOTIFS[p.moment] || 'instant choisi'; S.running = true; S.pause = false; S.fait = false; etiquette(); bulle($('feedback'), 'Observe…');
+  pont.noter('play_until', { moment: p.moment, time_s: cible }); pont.emettre();
+}
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+const commandes = ['start', 'pause', 'resume', 'reset', 'play_until', 'set_time'];
+window.Tableau.explication({ accroche: [
+  { repere: 'montage_etincelle', texte: 'Un vrai montage : un générateur, un interrupteur, une bobine.' },
+  { repere: 'etincelle', texte: 'On ouvre l’interrupteur : une étincelle jaillit.' },
+  { repere: 'lampe_R', texte: 'Avec le résistor, la lampe s’allume tout de suite.' },
+  { repere: 'lampe_L', texte: 'Avec la bobine, la lampe s’allume en retard.' },
+] });
+const pont = protocole({ id: 'dipole_rl_accroche', commandes,
+  config: { id: 'dipole_rl_accroche', version: '1.0', title: 'Une bobine dans un vrai circuit : l’étincelle et la lampe en retard', commands: commandes,
+    command_schema: { play_until: { moment: Object.keys(MOMENTS).join(' | '), time_s: 'ou un instant en s' }, set_time: { time_s: `0..${T.fin}` } } },
+  texte: 'Accroche du dipôle RL : deux faits réels. Un circuit avec une bobine : quand on ouvre l’interrupteur, une étincelle jaillit entre la lame et le plot. Deux lampes identiques, l’une avec un résistor, l’autre avec une bobine : on ferme, la première s’allume tout de suite, la seconde en retard. Pourquoi ? C’est ce que le cours va expliquer (rien n’est expliqué ici).',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle', moments: MOMENTS, time_s: +S.t.toFixed(2), ce_qui_se_voit: voir() }),
+  progression: () => (S.fait ? 1 : 0),
+  executer: (cmd, p) => ({ start, pause, resume, reset, play_until: () => playUntil(p), set_time: () => setTime(p) })[cmd]?.() });
+bulle($('feedback'), 'Une bobine dans un vrai circuit.');
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>
