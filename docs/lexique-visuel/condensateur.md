@@ -19,3 +19,5 @@ RC, RLC.
 Le cylindre bleu de `Peint.chimique` était dans 8 pages ; `condensateurPeint`/`condoPeint` (carte, figures, energie) en sont des copies d'un autre bleu, à brancher (reste à faire).
 
 Module : `frontend/public/media/simulations/shared/lexique/lexique-physique.js`. Index et code des couleurs : [README](README.md).
+
+**Dans un montage réel** (banc d'électricité, [banc-electrique.md](banc-electrique.md)) : `Lexique.reel.condensateur(ctx, x, y, w, h)` : le condensateur chimique sur ses pattes, renvoie `{ plus, moins }`.

@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rlc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="Un circuit RLC série (C = 4 µF, L = 0,1 H, r = 10 Ω, R = 10 Ω) relié à un oscilloscope ; sans G, u_C oscille et ses sommets baissent ; on ajoute la boîte G (u_G = k·i) ; avec k = R + r = 20 Ω, la sinusoïde rouge garde une amplitude constante de 6 V et une période T₀ ≈ 4 ms"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le vrai montage RLC série sur la paillasse (condensateur, résistor R = 10 Ω, bobine L = 0,1 H et r = 10 Ω, câbles) relié à un oscilloscope ; sans G, u_C oscille et ses sommets baissent ; on ajoute la boîte G (u_G = k·i) ; avec k = R + r = 20 Ω, la sinusoïde rouge garde une amplitude constante de 6 V et une période T₀ ≈ 4 ms"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start reset pause resume play_until set_time">Lancer</button>
     <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
@@ -11,7 +11,9 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -148,38 +150,6 @@ function Moteur(o) {
   return M;
 }
 
-/* ── Appareils peints (règle 7 : ils ressemblent aux vrais ; le peint ne change jamais la physique) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(...a) { return window.Lexique.physique.generateur(...a); },
-  borne(...a) { return window.Lexique.physique.borne(...a); },
-  cadran(...a) { return window.Lexique.physique.cadran(...a); },
-  resistor(...a) { return window.Lexique.physique.resistor(...a); },
-  levier(...a) { return window.Lexique.physique.levier(...a); },
-  plot(...a) { return window.Lexique.physique.plot(...a); },
-};
-/* ── Appareils du circuit RLC (peints : bobine, oscilloscope, condensateur chimique, boîte G) ── */
-Object.assign(Peint, {
-  bobine(...a) { return window.Lexique.physique.bobine(...a); },
-  oscillo(...a) { return window.Lexique.physique.oscillo(...a); },
-  chimique(...a) { return window.Lexique.physique.chimique(...a); },
-  boiteG(...a) { return window.Lexique.physique.boiteG(...a); },
-});
-/** Symbole de la bobine à la craie, debout entre (x, y1) en haut et (x, y2) en bas (boucles vers la droite, ou la gauche si o.sens = −1). */
-function symboleBobineV(c, x, y1, y2, o = {}) {
-  const n = o.n ?? 4, haut = o.hauteur ?? 76, ya = (y1 + y2) / 2 - haut / 2, yb = ya + haut, h = (o.h ?? 15) * (o.sens ?? 1), coul = o.couleur ?? 'blanc', al = o.alpha;
-  c.ligne(x, y1, x, ya, { largeur: 2, alpha: al });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k); return [x + Math.sin(Math.min(1, f) * Math.PI) * h, ya + u * haut]; }, n * 14, { net: false, couleur: coul, largeur: 2.4, alpha: al });
-  c.ligne(x, yb, x, y2, { largeur: 2, alpha: al });
-  return [ya, yb];
-}
-/** Symbole du condensateur à la craie, vertical : fil, armature du haut (A), armature du bas (B), fil. */
-function symboleCondo(c, x, y1, yA, yB, y2, larg = 40, o = {}) {
-  c.ligne(x, y1, x, yA, { largeur: 2 });
-  c.ligne(x - larg / 2, yA, x + larg / 2, yA, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x - larg / 2, yB, x + larg / 2, yB, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x, yB, x, y2, { largeur: 2 });
-}
 /* ── Le vrai circuit (valeurs du cours) ─────────────────────────────────── */
 const CAP = 4e-6, IND = 0.1, EG = 6;
 /**
@@ -248,9 +218,16 @@ const MOTIFS = { fin: 'fin' }; for (const e of ETAPES.entretien) MOTIFS[e.nom] =
 /* ── Géométrie (cadre 760 × 420) ─────────────────────────────────────── */
 const X1 = 60, X2 = 330, Y1 = 70, Y2 = 250, YA = 154, YBp = 166;
 const RES = { x: 150, y: 62, w: 60, h: 16 }, BOB = { x: 90, y: 128, w: 64, h: 20 }, CHIM = { x: 356, y: 118, w: 20, h: 34 }, GB = { x: 140, y: 232, w: 100, h: 36 };
-const CAS = { x: 432, y: 38, w: 320, h: 250 }, ECR = { x: 458, y: 48, w: 284, h: 200 }, V1 = [446, 100], MS = [446, 220];
-const KX0 = 120, KX1 = 280, KY = 330;     // curseur k : 0 → 20 Ω
-const YLG = [364, 392, 415], YLD = [312, 336, 360, 384];
+const CAS = { x: 432, y: 38, w: 320, h: 226 };
+/* Plus de réalisme (décembre 2026) : le vrai montage (kit instruments-reels, banc.js, branche « RLG ») : condensateur,
+ * résistor, bobine, la boîte G du lexique (Lexique.physique.boiteG) qui arrive à la place d’un câble, câbles de borne à
+ * borne, courant visible qui change de sens ; l’oscilloscope est celui du kit (sa trace se dessine avec le spot). */
+const ECR = { x: CAS.x + 9, y: CAS.y + 9, w: CAS.w - Math.max(46, .2 * CAS.w) - 14.4, h: CAS.h - 34 };
+const BQ = { x: 14 - 84 * .78, y: 40, k: .78 };
+const BX = p => BQ.x + p * BQ.k, BY = p => BQ.y + p * BQ.k;
+let GEO = null;
+let KX0 = 120, KX1 = 280, KY = 312;     // curseur k : 0 → 20 Ω
+const YLG = [356, 386, 414], YLD = [300, 326, 352, 378];   // YLD : sous les câbles de l’oscilloscope (décembre 2026)
 /* Agrandissement du 15 novembre 2026 (« la simulation n'occupe qu'une bande étroite, les textes sont minuscules ») :
  * Scene en { large: true }, le cadre prend le format du tableau (scene.L de 760 à 1596, hauteur 420). Tableau large
  * (L ≥ 1150, écran d'ordinateur) : le circuit, la boîte G, la poignée k et l'oscilloscope sont agrandis ensemble
@@ -284,7 +261,7 @@ function phrase(c, s, x, y, o = {}) {
 }
 const SX = t => ECR.x + t / TECR * ECR.w, SY = u => ECR.y + ECR.h / 2 - u / 8 * (ECR.h / 2);
 const POS = {};
-let MO = null, glisse = false;
+let MO = null, glisse = false, PH = false;   // PH : téléphone (la craie garde 15 px à l'écran, elle grandit dans le cadre)
 
 /** Valeur de k affichée par la poignée (Ω). */
 function kAff() {
@@ -310,29 +287,22 @@ function sommets(e) {
 /* ── Peinture et craie ───────────────────────────────────────────────── */
 function appareils(c, a) {
   c.direct(() => {
-    const ctx = c.ctx;
-    Peint.oscillo(ctx, CAS.x, CAS.y, CAS.w, CAS.h, ECR, [[V1[0], V1[1]], [MS[0], MS[1], true]], a);
-    Peint.resistor(ctx, RES.x, RES.y, RES.w, RES.h, 10, a);
-    Peint.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h, a);
-    Peint.chimique(ctx, CHIM.x, CHIM.y, CHIM.w, CHIM.h, a);
+    const e = ecran(), d = decharge(0, RT - e.k), im = CAP * EG / Math.sqrt(IND * CAP), marche = e.phase !== 'avant' && e.t > 0 && e.t < TECR;
+    const fu = sv => decharge(sv * TECR, RT - e.k).u / 8 * (ECR.h / 2) / (ECR.h / 2 - 4);
+    GEO = BancRLC.dessiner(c.ctx, { ...BQ, a, branche: 'RLG', R: 10, g: Gvu() ? alphaG() : 0, t: performance.now() / 1000,
+      i: marche ? decharge(e.t, RT - e.k).i / im : 0,
+      oscillo: { ...CAS, base: ' ', sens: ' ', yb: CAS.y + CAS.h + 4, ...(e.phase !== 'avant' ? { f: fu, u: e.t / TECR, spot: e.t < TECR } : {}) } });
+    void d;
   });
 }
 function circuit(c) {
-  c.trait([[RES.x, Y1], [X1, Y1], [X1, 122]], { largeur: 2 });
-  symboleBobineV(c, X1, 122, 198, { hauteur: 76, couleur: 'vert' });
-  c.trait([[X1, 198], [X1, Y2], [X2, Y2], [X2, YBp]], { largeur: 2 });
-  c.trait([[RES.x + RES.w, Y1], [X2, Y1], [X2, YA]], { largeur: 2 });
-  c.ligne(X2 - 18, YA, X2 + 18, YA, { largeur: 3.4, couleur: 'rouge' }); c.ligne(X2 - 18, YBp, X2 + 18, YBp, { largeur: 3.4, couleur: 'rouge' });
-  c.texte('A', X2 - 24, YA - 2, { couleur: 'rouge', taille: 15, align: 'right' }); c.texte('B', X2 - 24, YBp + 15, { couleur: 'rouge', taille: 15, align: 'right' });
-  c.texte('C = 4 µF', X2 - 24, 132, { couleur: 'rouge', taille: 14, align: 'right' });
-  c.texte('R = 10 Ω', RES.x + RES.w / 2, 100, { couleur: 'blanc', taille: 14, align: 'center' });
-  c.texte('L = 0,1 H ; r = 10 Ω', 86, 186, { couleur: 'vert', taille: 14 });
-  c.fleche(236, Y1, 270, Y1, { couleur: 'vert', largeur: 2.2, tete: 10 }); c.texte('i', 253, Y1 - 9, { couleur: 'vert', taille: 18, align: 'center' });
-  c.ligne(X2, 100, V1[0] - 7, V1[1], { largeur: 1.8 }); c.point(X2, 100, 3.4);
-  c.ligne(X2, 220, MS[0] - 7, MS[1], { largeur: 1.8 }); c.point(X2, 220, 3.4);
-  c.texte('voie 1', 392, 94, { couleur: 'blanc', taille: 14, align: 'center' });
-  c.texte('masse', 392, 214, { couleur: 'blanc', taille: 14, align: 'center' });
-  c.texte('voie 1 : u_C ; 2 V/div ; 2 ms/div', ECR.x + ECR.w / 2, CAS.y + CAS.h - 14, { couleur: 'faible', taille: 14, align: 'center' });
+  const P = GEO.points, b = GEO.boites;
+  c.texte('A', P.A[0] - 10, P.A[1] - 2, { couleur: 'rouge', taille: 15, align: 'right' }); c.texte('B', P.B[0] + 10, P.B[1] + 14, { couleur: 'rouge', taille: 15 });
+  c.texte('C = 4 µF', b.condensateur[0] + b.condensateur[2] / 2, b.condensateur[1] - 6, { couleur: 'rouge', taille: 15, align: 'center' });
+  c.texte('R = 10 Ω', b.resistor[0] + b.resistor[2] / 2, b.resistor[1] - 4, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('L = 0,1 H ; r = 10 Ω', b.bobine[0] + b.bobine[2] / 2, b.bobine[1] - 4, { couleur: 'vert', taille: 15, align: 'center' });
+  c.fleche(BX(336), BY(68), BX(380), BY(68), { couleur: 'vert', largeur: 2.2, tete: 10 }); c.texte('i', BX(358), BY(68) - 8, { couleur: 'vert', taille: 18, align: 'center' });
+  c.texte('voie 1 : u_C ; 2 V/div ; 2 ms/div', CAS.x + CAS.w / 2, 30, { couleur: 'faible', taille: 15, align: 'center', max: CAS.w });
 }
 /** Largeur d’un texte de craie (indices et exposants plus petits, comme le kit et exposants.js). */
 const CHIF = { '⁻': '−', '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
@@ -358,12 +328,16 @@ function ligne(c, morceaux, x, y, o = {}) {
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 function dessiner(c, M) {
   MO = M; M.scene.cadre(41); disposer(M.scene.L);
+  PH = false; KX0 = 120; KX1 = 280; KY = 312; if (!COL) YLD.splice(0, 4, 300, 326, 352, 378);
   if (!COL) {
     // l'équation a des fractions sur deux étages ; sur un petit écran leurs étages sont écrits à la taille minimale :
     // les deux lignes du bas-gauche s'écartent d'autant (17 novembre 2026)
     const se = Math.max(16 * .78, (c.tailleMin || 0) / (c.echelle || 1));
-    YLG[1] = Math.min(392, Math.round(415 - 12.5 - (1.15 * se - 5.1)));
-    YLG[0] = Math.round(Math.max(362, Math.min(364, YLG[1] - (5.1 + 1.3 * se) - 7.4)));   // 362 : sous les graduations de k
+    // décembre 2026 : le banc et l'oscilloscope sont moins hauts, la poignée k remonte (312) ; les lignes du bas suivent
+    YLG.splice(0, 3, 354, 384, 414);
+    PH = !MO.S.mesure && se > 17.5;
+    // téléphone : la poignée k passe sous l'oscilloscope, les phrases de droite descendent, l'équation a la place à gauche
+    if (PH) { KX0 = 476; KX1 = 636; KY = 300; YLD.splice(0, 4, 346, 372, 398, 424); YLG.splice(0, 3, 322, 360, 400); }
   }
   const e = ecran();
   BASE = c.ctx.getTransform();
@@ -373,17 +347,12 @@ function dessiner(c, M) {
   appareils(c, 1);
   circuit(c);
   // La boîte G arrive sur le fil du bas (peinte par-dessus le fil).
-  if (Gvu()) c.direct(() => Peint.boiteG(c.ctx, GB.x, GB.y, GB.w, GB.h, alphaG()));
   // La trace de u_C (rouge) : sans G d’abord, puis avec G et k.
   c.direct(() => {
     c.ligne(ECR.x + 3, SY(0), ECR.x + ECR.w - 3, SY(0), { couleur: 'tresfaible', largeur: 1 });
-    if (e.phase !== 'avant') {
-      if (e.t > 0) c.courbe(u => [SX(u * e.t), SY(decharge(u * e.t, RT - e.k).u)], Math.max(20, Math.round(e.t * 2.5e4)), { couleur: 'rouge', largeur: 2.4 });
-      else c.point(SX(0) + 1, SY(EG), 4, 'rouge');
-    }
     if (Gvu()) {
       const k = kAff(), x = KX0 + (KX1 - KX0) * k / 20;
-      Peint.sphere(c.ctx, x, KY, 7, ['#fff7c2', '#e0b030', '#5a4208']);
+      window.Lexique.physique.sphere(c.ctx, x, KY, 7, ['#fff7c2', '#e0b030', '#5a4208']);
       c.texte(`k = ${fr(k, 0)} Ω`, KX1 + 16, KY + 5, { couleur: 'blanc', taille: 15 });
     }
   });
@@ -392,13 +361,13 @@ function dessiner(c, M) {
     const d = [[0, EG, '6 V'], [decharge(0, RT).T, decharge(decharge(0, RT).T, RT).u, '4,0 V'], [2 * decharge(0, RT).T, decharge(2 * decharge(0, RT).T, RT).u, '2,7 V']];
     for (const [t, u, s] of d) { c.point(SX(t) + 1, SY(u), 4, 'blanc'); c.texte(s, SX(t) + 8, SY(u) - 8, { couleur: 'blanc', taille: 14 }); }
     phrase(c, 'sans G : u_C oscille, les sommets baissent', 440, YLD[0], { couleur: 'rouge', taille: 15, max: 312 });
-    phrase(c, '6 V → 4,0 V → 2,7 V : énergie perdue dans R et r', 440, YLD[1], { couleur: 'blanc', taille: 14, max: 312 });
+    if (!PH) phrase(c, '6 V → 4,0 V → 2,7 V : énergie perdue dans R et r', 440, YLD[1], { couleur: 'blanc', taille: 14, max: 312 });
   });
   M.etape(c, 'dispositif', () => {
-    c.fleche(230, 284, 150, 284, { couleur: 'blanc', largeur: 1.8, tete: 9 });
-    c.texte('u_G = k·i', 190, 304, { couleur: 'blanc', taille: 16, align: 'center' });
+    c.fleche(BX(284), 289, BX(226), 289, { couleur: 'blanc', largeur: 1.8, tete: 9 });
+    c.texte('u_G = k·i', BX(284) + 8, 294, { couleur: 'blanc', taille: 16 });
     phrase(c, 'G rend l’énergie perdue', 440, YLD[2], { couleur: 'blanc', taille: 15, max: 312 });
-    phrase(c, '(son fonctionnement interne n’est pas étudié)', 440, YLD[3], { couleur: 'faible', taille: 14, max: 312 });
+    if (!PH) phrase(c, '(son fonctionnement interne n’est pas étudié)', 440, YLD[3], { couleur: 'faible', taille: 14, max: 312 });
     c.ligne(KX0, KY, KX1, KY, { couleur: 'faible', largeur: 2 });
     for (const [f, s] of [[0, '0'], [.5, '10'], [1, '20 Ω']]) { c.ligne(KX0 + f * (KX1 - KX0), KY - 5, KX0 + f * (KX1 - KX0), KY + 5, { couleur: 'faible', largeur: 1.4 }); c.texte(s, KX0 + f * (KX1 - KX0), KY + 20, { couleur: 'faible', taille: 13, align: 'center' }); }
     c.texte('k', KX0 - 12, KY + 5, { couleur: 'blanc', taille: 16, align: 'right' });
@@ -417,7 +386,7 @@ function dessiner(c, M) {
   });
   M.etape(c, 'entretenu', () => {
     phrase(c, `k = ${fr(S2.k, 0)} Ω : ${S2.k === 20 ? 'amplitude constante 6 V' : 'les sommets baissent encore'}`, 440, YLD[0], { couleur: 'rouge', taille: 15, max: 312 });
-    phrase(c, S2.k === 20 ? 'oscillations entretenues (k < 20 Ω : amorties)' : 'il faut k = R + r = 20 Ω pour une amplitude constante', 440, YLD[1], { couleur: 'blanc', taille: 15, max: 312 });
+    if (!PH) phrase(c, S2.k === 20 ? 'oscillations entretenues (k < 20 Ω : amorties)' : 'il faut k = R + r = 20 Ω pour une amplitude constante', 440, YLD[1], { couleur: 'blanc', taille: 15, max: 312 });
     if (S2.k === 20) c.ligne(ECR.x + 3, SY(EG), ECR.x + ECR.w - 3, SY(EG), { couleur: 'jaune', largeur: 1.3, pointille: [5, 5] });
   });
   M.etape(c, 'periode_T0', () => {
@@ -430,9 +399,9 @@ function dessiner(c, M) {
   return c.fin();
 }
 function reperes(c, M, e) {
-  c.repere('circuit', X1 - 12, Y1 - 24, X2 - X1 + 60, Y2 - Y1 + 50, 'le circuit RLC : C = 4 µF, R = 10 Ω, bobine L = 0,1 H, r = 10 Ω');
-  c.repere('generateur_G', GB.x - 8, GB.y - 6, GB.w + 16, GB.h + 12, Gvu() ? 'la boîte G, en série dans le circuit' : 'la place de la boîte G (moment « dispositif »)');
-  c.repere('formule_uG', 140, 270, 100, 40, 'u_G = k·i : G est proportionnel à i');
+  c.repere('circuit', ...GEO.boites.banc, 'le circuit RLC : C = 4 µF, R = 10 Ω, bobine L = 0,1 H, r = 10 Ω');
+  c.repere('generateur_G', ...GEO.boites.G, Gvu() ? 'la boîte G, en série dans le circuit' : 'la place de la boîte G (moment « dispositif »)');
+  c.repere('formule_uG', BX(226) - 4, 274, 160, 26, 'u_G = k·i : G est proportionnel à i');
   c.repere('ecran', ECR.x, ECR.y, ECR.w, ECR.h, 'l’écran de l’oscilloscope : u_C(t), 2 V/div, 2 ms/div');
   c.repere('courbe', ECR.x, ECR.y, ECR.w, ECR.h, e.phase === 'entretenu' ? `la courbe u_C(t) avec G (k = ${S2.k} Ω)` : 'la courbe u_C(t) sans G : les sommets baissent');
   const p = POS.eq2 ? [POS.eq2[0][0], POS.eq2[2][1]] : [14, 380], q = POS.eq1 || [14, 220], x0 = COL ? COL.x - 6 : 8;

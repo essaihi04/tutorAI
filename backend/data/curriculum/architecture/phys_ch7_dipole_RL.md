@@ -360,3 +360,31 @@ Mesuré dans Chromium (568 × 300, 724 × 350, 1024 × 560, 1280 × 640, 1596 ×
 la page 2) : avant 4,2 / 4,8 / 9,3 / 9,3 / 16,4 px au plus petit et 104 / 198 / 34 / 0 / 28 chevauchements ; après
 15 px au moins partout, aucun chevauchement, rien hors du cadre, chaque bloc s'allume. Parties : 3 (5 avec l'état de
 l'élève) à 568, 3 à 724, 2 à 1024, 1 à 1280, 2 à 1596. Pointage et formules : rien de nouveau.
+
+## Plus de réalisme (décembre 2026)
+
+**Pourquoi.** L'élève voyait surtout des symboles à la craie et des objets peints à part : il ne reconnaissait pas le
+banc de la salle de TP. Chaque partie montre maintenant le montage réel (kit commun `Lexique.reel` :
+`shared/lexique/instruments-reels.js`), branché borne à borne par des câbles, le courant en grains, l'appareil qui
+affiche, la trace qui se dessine. Le symbole normalisé ne reste que là où le cours l'enseigne et sur les figures des
+nationaux.
+
+**Ce qui change.**
+- **Accroche** `rl_o0_accroche` (nouvelle, entre `rl_ouverture_cours` et `rl_o1_carte`, bloc `rl_s0_b1`, C1) :
+  `accroche.html`, deux expériences réelles — l'étincelle à l'ouverture de l'interrupteur à couteau ; deux lampes
+  identiques, l'une avec un résistor, l'autre avec la bobine, la seconde s'allume en retard. La voix montre et laisse la
+  question ouverte (ni formule, ni « Lenz », ni conclusion : `rl_b2a`–`rl_b5` refont l'expérience).
+- **Montages réels** (mêmes moments, repères, commandes et URL) : `lampes.html` (I), `triangle.html` (II, GBF et bobine
+  câblés), `circuit-rl.html` (III, IV, VII : inverseur, résistor, bobine, oscilloscope du kit, sondes), `observer.html`
+  (III : ampèremètre qui affiche i), `courbe.html` (V, VI : montage réduit au-dessus du graphe, l'ampèremètre suit la
+  pointe de la courbe), `energie.html` (VIII : inverseur, résistor qui chauffe), `national-pas-a-pas.html` +
+  `pas-a-pas.js` (IX : le circuit du sujet devient le montage réel, K se ferme à « On ferme K »). Partie X : pas de
+  montage nouveau (figures des sujets 2022 R et 2024 N laissées telles quelles).
+- **Voix trop longues** : les énoncés (`rl_b10_enonce`, `rl_e7_enonce`, `rl_e8_enonce`, `rl_t4_enonce`, `rl_np_enonce`,
+  `rl_n1_enonce`, `rl_n2_enonce`) ne lisent plus le titre ni l'introduction générale du sujet, seulement le contexte
+  utile et la question ; `rl_t2_descente` raccourcie sans perdre d'étape.
+- **Nationaux** : `rl_b10_national`, `rl_e8_2019R`, `rl_t4_national`, `rl_n2_2024N` — la voix s'arrête sur la question,
+  la figure s'arrête juste avant le résultat ; le résultat s'écrit après la réponse (`concentration.apres_reponse`).
+  La démonstration et les réactions, inchangées, gardent le calcul complet.
+- Changements des JSON par `appliquer.py` (rejouable) ; les voix changées n'ont plus d'`audio` : pistes « passe » 3
+  dans `phys_ch7_dipole_RL_voix.json`.

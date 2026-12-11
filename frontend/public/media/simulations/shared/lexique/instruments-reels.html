@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le banc d’électricité réel — vitrine du lexique</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css">
+<style>:root { color-scheme: normal } html, body { background: transparent !important } .barre { order: -1 }</style></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Le banc d’électricité du lexique : un montage réel qui fonctionne (générateur, interrupteur, résistor, condensateur, voltmètre, oscilloscope), ou la planche de tous les instruments, ou les scènes de la vie réelle"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Fermer K</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
+<script src="/media/simulations/physics/dipole-rc-tableau/commun.js"></script>
+<script>
+/*
+ * VITRINE ET MODÈLE du banc d’électricité réel (Lexique.reel, shared/lexique/instruments-reels.js).
+ *   ?vue=montage (défaut) : un montage RC réel qui fonctionne — c’est le MODÈLE à recopier pour une page de cours :
+ *        les instruments se branchent par leurs bornes (géométrie renvoyée), les câbles suivent, le courant se voit,
+ *        le voltmètre affiche, la trace de l’oscilloscope se dessine ; moments nommés, play_until, repères.
+ *   ?vue=planche : tous les instruments du kit, côte à côte (contrôle visuel du lexique).
+ *   ?vue=scenes  : les scènes de la vie réelle (appareil photo et flash, balançoire, poste radio, étincelle).
+ * Physique du montage : E = 6 V, R = 1 kΩ, C = 220 µF → τ = 0,22 s ; u_C = E(1 − e^(−t/τ)), i = (E/R)·e^(−t/τ).
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const $ = id => document.getElementById(id);
+const R = window.Lexique.reel;
+const VUE = new URLSearchParams(location.search).get('vue') || 'montage';
+const E = 6, RES = 1000, CAP = 220e-6, TAUS = RES * CAP, TMAX = 5 * TAUS, RALENTI = 0.22;   // 1,1 s de phénomène en 5 s
+const S = { t: 0, horloge: 0, running: false, pause: false, fait: false, jusqua: null, motif: '' };
+const uC = t => (t <= 0 ? 0 : E * (1 - Math.exp(-t / TAUS)));
+const iDe = t => (t <= 0 ? 0 : E / RES * Math.exp(-t / TAUS));
+const MOMENTS = { ferme: 0.001, tau: TAUS, charge: TMAX };
+
+function montage(c) {
+  const ctx = c.ctx, ferme = S.t > 0 || S.running, i = iDe(S.t) / (E / RES);
+  c.direct(() => {
+    R.plaque(ctx, 14, 96, 432, 290);
+    const g = R.generateur(ctx, 30, 176, 92, 112, { tension: '6,0' });
+    const k = R.interrupteur(ctx, 150, 132, 62, { ferme: ferme ? 1 : 0 });
+    const r = R.resistor(ctx, 262, 122, 74, 20, RES);
+    const cd = R.condensateur(ctx, 362, 196, 34, 62);
+    const v = R.multimetre(ctx, 222, 232, 84, 118, { mode: 'V', valeur: fr(uC(S.t), 2) });
+    const o = R.oscilloscope(ctx, 462, 96, 284, 210, { base: '0,2 s/div', sens: '1 V/div' });
+    // la boucle : + du générateur → K → R → condensateur → − du générateur (les câbles vont de borne à borne)
+    const aller = [g.plus, [g.plus[0], 300], [22, 300], [22, 132], k.a], milieu = [k.b, r.a], vers = [r.b, [cd.plus[0], 132], [cd.plus[0], 198]];
+    const retour = [cd.moins, [cd.moins[0], 370], [g.moins[0], 370], g.moins];
+    R.cable(ctx, aller, { couleur: 'rouge' }); R.cable(ctx, milieu, { couleur: 'rouge', fiches: false }); R.cable(ctx, vers, { couleur: 'rouge', fiches: false });
+    R.cable(ctx, retour, { couleur: 'noir' });
+    // mesures : le voltmètre et la voie 1 de l’oscilloscope aux bornes du condensateur
+    R.cable(ctx, [v.plus, [334, v.plus[1]], [334, cd.plus[1] + 12], cd.plus], { couleur: 'jaune', epais: 2.6 });
+    R.cable(ctx, [v.com, [v.com[0], 370]], { couleur: 'noir', epais: 2.6 });
+    R.cable(ctx, [o.y1, [o.y1[0], 326], [446, 326], [446, 160], [cd.plus[0], 160]], { couleur: 'jaune', epais: 2.6 });
+    R.cable(ctx, [o.masse, [o.masse[0], 340], [cd.moins[0], 340]], { couleur: 'noir', epais: 2.6 });
+    R.condensateur(ctx, 362, 196, 34, 62);              // le condensateur est devant ses fils
+    if (ferme) for (const p of [aller, milieu, vers, retour]) R.courant(ctx, p, S.horloge, { i });
+    // la trace : 0,2 s/div (2 s sur l’écran), 1 V/div ; le 0 V est à 3 divisions sous le centre
+    R.trace(ctx, o.ecran, s => uC(s * 2) / 4, Math.min(1, S.t / 2), { couleur: R.COULEURS.u_C, zero: -0.75, spot: ferme });
+    c.repere('generateur', ...g.boite, 'le générateur : E = 6 V');
+    c.repere('K', ...k.socle, 'l’interrupteur K');
+    c.repere('R', 250, 112, 98, 40, 'le résistor R = 1 kΩ');
+    c.repere('condensateur', 352, 186, 56, 96, 'le condensateur C = 220 µF');
+    c.repere('voltmetre', ...v.boite, 'le voltmètre : la tension u_C');
+    c.repere('ecran', o.ecran.x, o.ecran.y, o.ecran.w, o.ecran.h, 'l’écran de l’oscilloscope : u_C(t)');
+    c.texte(`u_C = ${fr(uC(S.t), 2)} V`, 540, 368, { couleur: 'rouge', taille: 18, align: 'center' });
+    c.texte(`i = ${fr(iDe(S.t) * 1000, 2)} mA`, 672, 368, { couleur: 'vert', taille: 18, align: 'center' });
+  });
+  c.texte('Le montage réel : charge d’un condensateur', 20, 80, { couleur: 'jaune', taille: 18 });
+  c.texte('E = 6 V', 76, 166, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('K', 181, 164, { couleur: 'blanc', taille: 15, align: 'center' });
+  c.texte('R = 1 kΩ', 299, 112, { couleur: 'vert', taille: 15, align: 'center' });
+  c.texte('C = 220 µF', 352, 216, { couleur: 'rouge', taille: 15, align: 'right' });
+}
+function planche(c) {
+  const ctx = c.ctx;
+  c.direct(() => {
+    R.generateur(ctx, 20, 60, 92, 112, { tension: '12,0' });
+    R.interrupteur(ctx, 140, 100, 62, { ferme: 0 }); R.interrupteur(ctx, 140, 150, 62, { ferme: 1 });
+    R.inverseur(ctx, 240, 116, 58, { position: 1 });
+    R.resistor(ctx, 346, 70, 74, 20, 1000); R.diode(ctx, 360, 130, 40);
+    R.condensateur(ctx, 462, 60, 34, 62); R.bobine(ctx, 530, 70, 110, 44, { noyau: true });
+    R.lampe(ctx, 690, 110, 0); R.lampe(ctx, 690, 190, .9);
+    R.multimetre(ctx, 20, 230, 84, 118, { mode: 'V', valeur: '4,52' }); R.multimetre(ctx, 120, 230, 84, 118, { mode: 'mA', valeur: '12,5' });
+    const o = R.oscilloscope(ctx, 230, 200, 292, 200, { base: '2 ms/div', sens: '2 V/div' });
+    R.trace(ctx, o.ecran, s => .8 * Math.exp(-3 * s) * Math.cos(26 * s), (S.horloge * .25) % 1.2, { couleur: R.COULEURS.u_C });
+    R.cable(ctx, [[550, 250], [600, 290], [650, 250], [720, 250]], { couleur: 'rouge' }); R.courant(ctx, [[550, 250], [600, 290], [650, 250], [720, 250]], S.horloge, { i: .8 });
+    R.cable(ctx, [[550, 320], [720, 320]], { couleur: 'noir' });
+    R.etincelle(ctx, 640, 370, 14, 1, S.horloge);
+  });
+  [['générateur', 66, 190], ['interrupteur', 172, 190], ['inverseur', 268, 172], ['résistor, diode', 384, 160], ['condensateur', 480, 160], ['bobine', 585, 150], ['lampe', 690, 226], ['voltmètre', 62, 368], ['ampèremètre', 162, 368], ['oscilloscope', 376, 415], ['câbles, courant', 636, 280], ['étincelle', 560, 376]]
+    .forEach(([t, x, y]) => c.texte(t, x, y, { couleur: 'blanc', taille: 15, align: 'center', duree: .1 }));
+}
+function scenes(c) {
+  const ctx = c.ctx, t = S.horloge;
+  c.direct(() => {
+    const cyc = t % 4;                                   // l’appareil photo : éclair, puis recharge en 3 s
+    R.appareilPhoto(ctx, 40, 110, 190, { flash: cyc < .35 ? 1 - cyc / .35 : 0, pret: Math.min(1, cyc / 3) });
+    R.balancoire(ctx, 380, 90, 170, .6 * Math.cos(t * 2.2));
+    const ai = .5 + .5 * Math.sin(t * .6);
+    R.radio(ctx, 520, 150, 210, 130, { aiguille: ai, son: Math.exp(-(((ai - .62) / .08) ** 2)), t });
+  });
+  [['appareil photo : le flash', 135, 280], ['balançoire', 380, 330], ['poste radio qu’on accorde', 625, 320]].forEach(([s, x, y]) => c.texte(s, x, y, { couleur: 'blanc', taille: 15, align: 'center', duree: .1 }));
+}
+function dessiner(c) { scene.cadre(13); ({ montage, planche, scenes })[VUE]?.(c); return c.fin(); }
+
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, {});
+scene.avancer = dt => {
+  if (VUE !== 'montage') { S.horloge += dt; return true; }
+  if (!S.running) return false;
+  S.horloge += dt; S.t = Math.min(TMAX, S.t + dt * RALENTI);
+  if (S.jusqua != null && S.t >= S.jusqua) { S.t = S.jusqua; S.jusqua = null; S.running = false; S.pause = true; $('run').textContent = 'Reprendre'; bulle($('feedback'), 'Arrêt sur image : ' + S.motif + '.'); pont.noter('pause'); pont.emettre(); return true; }
+  if (S.t >= TMAX) { S.running = false; S.fait = true; $('run').textContent = 'Rejouer'; bulle($('feedback'), 'Le condensateur est chargé : u_C = 6 V, le courant ne passe plus.', 'good'); pont.noter('finished'); pont.emettre(); }
+  return true;
+};
+function start() { S.t = 0; S.running = true; S.pause = false; S.fait = false; S.jusqua = null; $('run').textContent = 'Pause'; bulle($('feedback'), 'K fermé : le courant passe, le condensateur se charge…'); pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; S.jusqua = null; $('run').textContent = 'Reprendre'; pont.noter('pause'); pont.emettre(); }
+function resume() { if (!S.pause) return start(); S.running = true; S.pause = false; $('run').textContent = 'Pause'; pont.noter('resume'); pont.emettre(); }
+function reset() { S.t = 0; S.running = false; S.pause = false; S.fait = false; S.jusqua = null; scene.sale = true; $('run').textContent = 'Fermer K'; pont.emettre(); }
+function playUntil(p) {
+  const cible = MOMENTS[p.moment] ?? (Number.isFinite(+p.time_s) ? +p.time_s : null); if (cible == null) return;
+  if (cible < S.t || S.fait) S.t = 0;
+  S.jusqua = cible; S.motif = { ferme: 'K vient d’être fermé', tau: 't = τ : u_C = 63 % de E', charge: 'le condensateur est chargé' }[p.moment] || 'instant choisi';
+  S.running = true; S.pause = false; S.fait = false; $('run').textContent = 'Pause'; pont.noter('play_until', p); pont.emettre();
+}
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+const commandes = VUE === 'montage' ? ['start', 'pause', 'resume', 'reset', 'play_until'] : [];
+const pont = protocole({ id: 'lexique_banc_reel_' + VUE, commandes, config: { id: 'lexique_banc_reel', version: '1.0', title: 'Le banc d’électricité réel', commands: commandes, command_schema: { play_until: { moment: Object.keys(MOMENTS).join(' | ') } } },
+  texte: 'Vitrine du banc d’électricité réel du lexique : montage RC qui fonctionne, planche des instruments, scènes de la vie réelle.',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.pause ? 'paused' : S.fait ? 'finished' : 'idle', moments: MOMENTS,
+    ce_qui_se_voit: VUE === 'montage' ? `Montage réel : générateur 6 V, interrupteur ${S.t > 0 || S.running ? 'fermé' : 'ouvert'}, résistor 1 kΩ, condensateur 220 µF ; le voltmètre affiche ${fr(uC(S.t), 2)} V, i = ${fr(iDe(S.t) * 1000, 2)} mA ; la trace rouge de u_C se dessine à l’oscilloscope.` : 'Planche des instruments du lexique.' }),
+  progression: () => (S.fait ? 1 : 0),
+  executer: (cmd, p) => ({ start, pause, resume, reset, play_until: () => playUntil(p) })[cmd]?.() });
+if (VUE !== 'montage') { $('run').style.display = 'none'; S.running = true; }
+bulle($('feedback'), VUE === 'montage' ? 'Ferme K : le courant passe et la trace se dessine.' : 'Les dessins communs du banc d’électricité.');
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

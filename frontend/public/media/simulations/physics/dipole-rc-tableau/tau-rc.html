@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rc.css"></head>
 <body>
 <div class="tableau">
-  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, le circuit E, K, R, C dessiné à la craie avec les valeurs de R et de C ; à droite, la courbe de charge u_C(t) tracée en rouge, τ marqué à 63 % de E ; la courbe précédente reste en pointillés pour comparer"></canvas></section>
+  <section class="scene"><canvas id="canvas" role="img" aria-label="À gauche, le montage réel E, K, R, C (générateur, interrupteur, résistor, condensateur reliés par des câbles ; le courant se voit pendant la charge) avec les valeurs de R et de C ; à droite, la courbe de charge u_C(t) tracée en rouge, τ marqué à 63 % de E ; la courbe précédente reste en pointillés pour comparer"></canvas></section>
   <footer class="barre">
     <button class="craie-btn principal" id="run" data-professor-control="start pause resume play_until">Fermer K</button>
     <span id="reglage" data-professor-control="set_parameters"></span>
@@ -12,7 +12,9 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="telephone.js"></script>
 <script src="exposants.js"></script>
 <script src="zones.js"></script>
 <script>
@@ -46,56 +48,29 @@ let CONCL = new URLSearchParams(location.search).get('conclusions') !== '0';
  * reste qualitative : « charge plus lente / plus rapide », « même valeur finale E ». */
 const AVANT = new URLSearchParams(location.search).get('avant') === '1';   // false : ni « τ × 2 : charge plus lente » ni motif qui le dit
 
-/* ── Appareils peints (règle 32 : ils ressemblent aux vrais, comme dans circuit-rc.html ; la craie garde fils et lettres) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(ctx, x, y, w, h, affiche) {   // le générateur du lexique, avec ses bornes en haut (+) et en bas (−)
-    const L = window.Lexique.physique; L.generateur(ctx, x, y, w, h, affiche); L.borne(ctx, x + w / 2, y, true); L.borne(ctx, x + w / 2, y + h, false);
-  },
-  /** Résistor : corps beige en cylindre, bandes de couleur lues sur la valeur (Ω), bande or. */
-  resistor(ctx, x, y, w, h, ohm) {
-    const COUL = ['#111', '#7b4a1e', '#d32f2f', '#f57c00', '#fbc02d', '#2e7d32', '#1565c0', '#7b1fa2', '#9e9e9e', '#fafafa'];
-    const e = Math.floor(Math.log10(ohm) + 1e-9) - 1, m = Math.round(ohm / 10 ** e), d1 = Math.floor(m / 10) % 10, d2 = m % 10;
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 3, w, h, h / 2.2); ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f3e1bf'); g.addColorStop(.45, '#d9bf8f'); g.addColorStop(1, '#9c8358');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2.2); ctx.fill();
-    [[.24, d1], [.38, d2], [.52, Math.min(9, Math.max(0, e))], [.78, -1]].forEach(([f, k]) => { ctx.fillStyle = k < 0 ? '#c9a227' : COUL[k]; ctx.fillRect(x + w * f, y + 1, w * .07, h - 2); });
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + h * .3, y + h * .18, w - h * .6, h * .12);
-    ctx.restore();
-  },
-  chimique(...a) { return window.Lexique.physique.chimique(...a); },
-  /** Interrupteur : levier métallique (pivot → bout) sur deux plots en laiton. */
-  levier(ctx, px, py, bx, by, qx, qy) {
-    ctx.save(); ctx.lineCap = 'round';
-    Peint.sphere(ctx, qx, qy, 4.2, ['#fff1c9', '#cfa046', '#5e4210']);
-    ctx.strokeStyle = '#4a4f55'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.strokeStyle = '#c8ccd2'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, py - 1); ctx.lineTo(bx, by - 1); ctx.stroke();
-    Peint.sphere(ctx, px, py, 4.4, ['#fff1c9', '#cfa046', '#5e4210']);
-    ctx.restore();
-  },
-};
-
 function dessiner(c) {
   scene.cadre(13);
+  // Décembre 2026 (« plus de réalisme ») : le vrai montage du banc (Lexique.reel) — générateur à bornes, interrupteur K
+  // sur socle, résistor, condensateur chimique, câbles de borne à borne ; le courant se voit pendant la charge.
   c.direct(() => {
-    const ctx = c.ctx, ferme = S.t > 0 || S.running;
-    Peint.generateur(ctx, 37, 121, 46, 58, '12V');   // composants agrandis (17 novembre 2026)
-    Peint.levier(ctx, 82, 70, ferme ? 112 : 108, ferme ? 70 : 54, 112, 70);
-    Peint.resistor(ctx, 130, 61, 52, 18, Math.round(P.R * 1000));
-    Peint.chimique(ctx, 229, 84, 19, 34);
+    const ctx = c.ctx, R = window.Lexique.reel, ferme = S.t > 0 || S.running;
+    const g = R.generateur(ctx, 24, 128, 64, 76, { tension: '12' });
+    const k = R.interrupteur(ctx, 92, 70, 44, { ferme: ferme ? 1 : 0 });
+    const r = R.resistor(ctx, 150, 62, 52, 16, Math.round(P.R * 1000));
+    const cd0 = { plus: [214 + 26 * .32, 104 + 46 + 14], moins: [214 + 26 * .68, 104 + 46 + 18] };
+    const aller = [g.plus, [g.plus[0], 222], [14, 222], [14, 70], k.a], mil = [k.b, r.a], vers = [r.b, [cd0.plus[0], 70], cd0.plus];
+    const retour = [cd0.moins, [cd0.moins[0], 234], [g.moins[0], 234], g.moins];
+    R.cable(ctx, aller, { couleur: 'rouge' }); R.cable(ctx, mil, { couleur: 'rouge', fiches: false }); R.cable(ctx, vers, { couleur: 'rouge', fiches: false });
+    R.cable(ctx, retour, { couleur: 'noir' });
+    R.condensateur(ctx, 214, 104, 26, 46);
+    const i = S.trace && ferme ? Math.exp(-S.t / tauDe(S.trace)) : 0;
+    if (i > .02) for (const p of [aller, mil, vers, retour]) R.courant(ctx, p, S.t * 4, { i });
   });
   c.texte('Charge du condensateur sous E = 12 V', 380, 24, { couleur: 'blanc', taille: 17, align: 'center' });
-  // Le circuit : E à gauche, K et R en haut, C à droite.
-  c.ligne(60, 70, 60, 120); c.ligne(60, 180, 60, 230);
-  c.texte('E', 92, 157, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.ligne(60, 70, 78, 70); c.ligne(116, 70, 130, 70); c.ligne(182, 70, 222, 70);
-  c.ligne(222, 70, 222, 141); c.ligne(202, 141, 242, 141, { largeur: 3.4, couleur: 'cyan' }); c.ligne(202, 153, 242, 153, { largeur: 3.4, couleur: 'cyan' });
-  c.ligne(222, 153, 222, 230); c.ligne(60, 230, 222, 230);
-  c.texte('R', 156, 52, { couleur: 'orange', taille: 17, align: 'center' }); c.texte('C', 196, 152, { couleur: 'cyan', taille: 17, align: 'right' });
-  c.texte('K', 97, 92, { couleur: 'faible', taille: 15, align: 'center' });
-  c.repere('circuit', 36, 44, 214, 196, 'le circuit : E, K, R et C en série');
+  c.texte('E', 56, 120, { couleur: 'blanc', taille: 17, align: 'center' });
+  c.texte('R', 176, 52, { couleur: 'orange', taille: 17, align: 'center' }); c.texte('C', 208, 132, { couleur: 'cyan', taille: 17, align: 'right' });
+  c.texte('K', 114, 100, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('circuit', 8, 40, 246, 204, 'le circuit réel : E, K, R et C en série, reliés par des câbles');
   // Le graphe u_C(t).
   c.fleche(AX, AY, AX1, AY, { couleur: 'faible', largeur: 1.6 }); c.fleche(AX, AY, AX, 78, { couleur: 'faible', largeur: 1.6 });
   for (let k = 1; k <= 5; k++) { const x = X(k / 2); c.ligne(x, AY - 4, x, AY + 4, { couleur: 'faible', largeur: 1.3, duree: .03 }); c.texte(fx(k / 2, 1), x, AY + 19, { couleur: 'faible', taille: 13, align: 'center', duree: .1 }); }
@@ -111,7 +86,7 @@ function dessiner(c) {
     // (K est peint : levier fermé dès que la charge a commencé.)
     c.texte(`R = ${fx(P.R)} kΩ`, 30, 262, { couleur: 'orange', taille: 17 });
     c.texte(`C = ${P.C} µF`, 140, 262, { couleur: 'cyan', taille: 17 });
-    c.repere('R', 124, 40, 64, 46, 'la résistance R'); c.repere('C', 180, 128, 72, 40, 'le condensateur C');
+    c.repere('R', 134, 40, 84, 44, 'la résistance R'); c.repere('C', 196, 96, 60, 84, 'le condensateur C');
     c.repere('reglages', 24, 244, 220, 26, 'les valeurs de R et de C');
     // La courbe précédente, en pointillés, avec son τ.
     if (S.fantome) {
@@ -158,6 +133,7 @@ function dessiner(c) {
 
 const canvas = $('canvas');
 const scene = window.OndesTableau.Scene(canvas, dessiner, { camera: f => { const t = S.t, r = S.running; S.t = 1e6; S.running = false; try { f(); } finally { S.t = t; S.running = r; } } });   // la caméra : l’image finale remplit le cadre (18 novembre 2026)
+window.RCTelephone(scene);   // téléphone en paysage : les phrases se taisent, le dessin remplit la scène (déc. 2026)
 /* Tableau large (zones.js) : le circuit peint et ses textes à gauche, à l’identique ; le graphe u_C(t) s’étire sur la
  * largeur. Grand écran : cadre d’origine. L’écriture suit l’horloge de la scène, comme le cadre de commun.js. */
 scene.cadre = RCZones(scene, () => (performance.now() - scene.ouvert) / 1000, RCZones.gaucheFixe(255, { axMax: 2.4 }));

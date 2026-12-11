@@ -19,3 +19,5 @@ RC (circuit-rc, condensateur, generateur-courant, intensite, rappels, tau-rc), R
 11 pages avaient déjà ce coffret gris ; les autres (bleu acier de lampes.html, ardoise, à bornes intégrées) le prennent ; observer et tau-rc gardent leurs bornes dessinées par le lexique.
 
 Module : `frontend/public/media/simulations/shared/lexique/lexique-physique.js`. Index et code des couleurs : [README](README.md).
+
+**Dans un montage réel** (banc d'électricité, [banc-electrique.md](banc-electrique.md)) : `Lexique.reel.generateur(ctx, x, y, w, h, { tension })` : le même coffret avec son voyant, sa molette et ses bornes rouge (+) et noire (−) où l'on branche les câbles.

@@ -11,7 +11,9 @@
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
 <script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -147,38 +149,6 @@ function Moteur(o) {
   return M;
 }
 
-/* ── Appareils peints (règle 7 : ils ressemblent aux vrais ; le peint ne change jamais la physique) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(...a) { return window.Lexique.physique.generateur(...a); },
-  borne(...a) { return window.Lexique.physique.borne(...a); },
-  cadran(...a) { return window.Lexique.physique.cadran(...a); },
-  resistor(...a) { return window.Lexique.physique.resistor(...a); },
-  levier(...a) { return window.Lexique.physique.levier(...a); },
-  plot(...a) { return window.Lexique.physique.plot(...a); },
-};
-/* ── Appareils du circuit RLC (peints : bobine, oscilloscope, condensateur chimique, boîte G) ── */
-Object.assign(Peint, {
-  bobine(...a) { return window.Lexique.physique.bobine(...a); },
-  oscillo(...a) { return window.Lexique.physique.oscillo(...a); },
-  chimique(...a) { return window.Lexique.physique.chimique(...a); },
-  boiteG(...a) { return window.Lexique.physique.boiteG(...a); },
-});
-/** Symbole de la bobine à la craie, debout entre (x, y1) en haut et (x, y2) en bas (boucles vers la droite, ou la gauche si o.sens = −1). */
-function symboleBobineV(c, x, y1, y2, o = {}) {
-  const n = o.n ?? 4, haut = o.hauteur ?? 76, ya = (y1 + y2) / 2 - haut / 2, yb = ya + haut, h = (o.h ?? 15) * (o.sens ?? 1), coul = o.couleur ?? 'blanc', al = o.alpha;
-  c.ligne(x, y1, x, ya, { largeur: 2, alpha: al });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k); return [x + Math.sin(Math.min(1, f) * Math.PI) * h, ya + u * haut]; }, n * 14, { net: false, couleur: coul, largeur: 2.4, alpha: al });
-  c.ligne(x, yb, x, y2, { largeur: 2, alpha: al });
-  return [ya, yb];
-}
-/** Symbole du condensateur à la craie, vertical : fil, armature du haut (A), armature du bas (B), fil. */
-function symboleCondo(c, x, y1, yA, yB, y2, larg = 40, o = {}) {
-  c.ligne(x, y1, x, yA, { largeur: 2 });
-  c.ligne(x - larg / 2, yA, x + larg / 2, yA, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x - larg / 2, yB, x + larg / 2, yB, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x, yB, x, y2, { largeur: 2 });
-}
 /* ── Le vrai circuit (valeurs du cours) ─────────────────────────────────── */
 const CAP = 4e-6, IND = 0.1, EG = 6;
 /**
@@ -296,42 +266,46 @@ function ligne(c, morceaux, x, y, o = {}) {
 // le cadre d'une formule à fractions (deux étages) : plus haut
 const encadre = (c, p, y, col = 'blanc') => c.rect(p[0] - 7, y - 25 * KT, p[1] - p[0] + 14, 37 * KT, { arrondi: 6, largeur: 1.8, couleur: col });
 
-/* ── Peinture et craie du circuit ───────────────────────────────────── */
+/* ── Le montage réel et la craie (décembre 2026, « plus de réalisme ») ──
+ * La maille de décharge est le banc du kit (banc.js : condensateur, inverseur K en position 2, résistor, bobine, câbles de
+ * borne à borne ; le courant se voit et change de sens). La craie garde ce que le cours enseigne : les flèches i, u_C, u_R,
+ * u_b (convention récepteur), les armatures A et B, les valeurs, puis les remplacements, posés à côté des objets. */
+const BXe = -41.6, BYe = 40, BKe = .9;
+const BE = p => [BXe + p[0] * BKe, BYe + p[1] * BKe];
+let GEOe = null;
 function appareils(c, a) {
-  c.direct(() => {
-    const ctx = c.ctx;
-    Peint.resistor(ctx, RES.x, RES.y, RES.w, RES.h, 10, a);
-    Peint.bobine(ctx, BOB.x, BOB.y, BOB.w, BOB.h, a);
-    Peint.chimique(ctx, CHIM.x, CHIM.y, CHIM.w, CHIM.h, a);
-    Peint.plot(ctx, KP[0][0], KP[0][1], a); Peint.plot(ctx, KP[1][0], KP[1][1], a);
-    if (a > .05) Peint.levier(ctx, KP[0][0], KP[0][1], KP[1][0], KP[1][1] - 1, a);
-  });
+  const t = MO.S.t, i = Math.sin(2 * Math.PI * t / 3) * Math.exp(-t / 14);
+  c.direct(() => { GEOe = BancRLC.dessiner(c.ctx, { x: BXe, y: BYe, k: BKe, branche: 'RL', position: 2, R: 10, a, t: performance.now() / 1000, i: a > .9 ? -i : 0 }); });
 }
 function circuit(c) {
-  c.trait([[RES.x, Y1], [KP[1][0], Y1]], { largeur: 2 });
-  c.trait([[KP[0][0], Y1], [X1, Y1], [X1, YA]], { largeur: 2 });
-  c.ligne(X1 - 20, YA, X1 + 20, YA, { largeur: 3.4, couleur: 'rouge' }); c.ligne(X1 - 20, YBp, X1 + 20, YBp, { largeur: 3.4, couleur: 'rouge' });
-  c.trait([[X1, YBp], [X1, Y2], [X2, Y2], [X2, 228]], { largeur: 2 });
-  symboleBobineV(c, X2, 140, 228, { hauteur: 76, couleur: 'vert' });
-  c.trait([[X2, 140], [X2, Y1], [RES.x + RES.w, Y1]], { largeur: 2 });
-  c.texte('K (position 2)', 131, 66, { couleur: 'blanc', taille: 14, align: 'center' });
-  c.texte('A', 116, YA - 2, { couleur: 'rouge', taille: 15 }); c.texte('B', 116, YBp + 15, { couleur: 'rouge', taille: 15 });
-  c.texte('C = 4 µF', 150, 244, { couleur: 'rouge', taille: 14, align: 'center', max: 66 });
-  c.texte('R = 10 Ω', 220, 128, { couleur: 'faible', taille: 14, align: 'center' });
-  c.texte('L = 0,1 H ; r = 10 Ω', 248, 222, { couleur: 'vert', taille: 14, align: 'center', max: 140 });
-  c.texte('pas de générateur', 210, Y2 + 20, { couleur: 'blanc', taille: 14, align: 'center' });
+  const [ax, ay] = BE([159, 192]), [bx, by] = BE([172, 196]);
+  c.texte('K (position 2)', BE([166, 0])[0], 50, { couleur: 'blanc', taille: 14, align: 'center' });
+  c.texte('A', ax - 8, ay + 14, { couleur: 'rouge', taille: 15, align: 'right' }); c.texte('B', bx + 8, by + 16, { couleur: 'rouge', taille: 15 });
+  c.texte('C = 4 µF', 146, 222, { couleur: 'rouge', taille: 14 });
+  c.texte('R = 10 Ω', BE([282, 0])[0], 124, { couleur: 'faible', taille: 14, align: 'center' });
+  c.texte('L = 0,1 H ; r = 10 Ω', 280, 306, { couleur: 'violet', taille: 14, align: 'center', max: 150 });
+  c.texte('pas de générateur', 110, 306, { couleur: 'blanc', taille: 14, align: 'center' });
 }
 function fleches(c) {
-  c.fleche(300, Y1, 270, Y1, { couleur: 'vert', largeur: 2.4, tete: 10 }); c.texte('i', 285, Y1 - 9, { couleur: 'vert', taille: 18, align: 'center' });
-  c.fleche(52, 214, 52, 148, { couleur: 'rouge', largeur: 1.9, tete: 9 }); c.texte('u_C', 44, 186, { couleur: 'rouge', taille: 17, align: 'right' });
-  c.fleche(RES.x, 56, RES.x + RES.w, 56, { couleur: 'blanc', largeur: 1.8, tete: 9 }); c.texte('u_R', RES.x + RES.w / 2, 48, { couleur: 'blanc', taille: 17, align: 'center' });
-  c.fleche(362, 150, 362, 220, { couleur: 'blanc', largeur: 1.8, tete: 9 }); c.texte('u_b', 368, 192, { couleur: 'blanc', taille: 17 });
+  c.fleche(354, 172, 354, 128, { couleur: 'vert', largeur: 2.4, tete: 10 }); c.texte('i', 362, 156, { couleur: 'vert', taille: 18 });
+  c.fleche(138, 205, 138, 150, { couleur: 'rouge', largeur: 1.9, tete: 9 }); c.texte('u_C', 144, 184, { couleur: 'rouge', taille: 17 });
+  c.fleche(186, 82, 238, 82, { couleur: 'vert', largeur: 1.8, tete: 9 }); c.texte('u_R', 212, 74, { couleur: 'vert', taille: 17, align: 'center' });
+  c.fleche(318, 175, 246, 175, { couleur: 'violet', largeur: 1.8, tete: 9 }); c.texte('u_b', 238, 170, { couleur: 'violet', taille: 17, align: 'right' });
 }
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
-let MO = null;
+let MO = null, PHE = false, PAGEB = false, TPH = 0;
 function dessiner(c, M) {
   MO = M; M.scene.cadre(37); disposer(M.scene.L);
+  /* Téléphone (décembre 2026) : la craie garde 15 px à l'écran, donc elle grandit dans le cadre. La colonne de droite
+   * devient deux « pages » de tableau : d'abord l'additivité, les remplacements, la dérivée et l'équation en q ; quand
+   * l'équation en u_C commence, le professeur efface le haut (l'équation en q, encadrée, remonte) ; la phrase « pas de
+   * générateur… » se tait (la voix la dit). */
+  { const T = (c.tailleMin || 0) / (c.echelle || 1); PHE = !LARGE && !M.S.mesure && T > 17.5; PAGEB = PHE && M.commence('equation_uc');
+    if (PHE && !PAGEB) { const a = 70, r = a + 2.0 * T, d = r + 2.3 * T; Object.assign(YL, { add: a, rempl: Math.round(r), der: Math.round(d), eqq: Math.round(d + 2.4 * T) }); }
+    if (PAGEB) { const e = 74, u1 = e + 2.4 * T, u2 = u1 + 2.3 * T, u3 = u2 + 2.4 * T, l = u3 + 2.6 * T; TPH = T;
+      Object.assign(YL, { eqq: e, uc1: Math.round(u1), uc2: Math.round(u2), uc3: Math.round(u3), lc: Math.round(l - 6) });
+      COURBE = { gx: 600, gw: 140, gy: Math.round(l + 2.6 * T) }; } }
   if (DX) c.ctx.translate(DX, 0);   // grand écran : la disposition d'origine, centrée dans le cadre
   c.texte('Le circuit RLC : l’équation différentielle', 14, 26, { couleur: 'cyan', taille: 20 * KT });
   zoneC(c, () => {
@@ -345,18 +319,24 @@ function dessiner(c, M) {
     c.texte('u_b(0⁺) = −u_C(0) = −6 V', UB.x, UB.ys[3], { couleur: 'blanc', taille: 16 * KT, max: UB.max });
   });
   M.etape(c, 'additivite', () => {
+    if (PAGEB) return;
     POS.add = ligne(c, [['u_C + u_R + u_b = 0', 'blanc']], XA, YL.add, { max: WA })[0];
-    c.texte('pas de générateur dans la maille : 0', XA, YL.add2, { couleur: 'blanc', taille: 15 * KT, max: WA });
+    if (!PHE) c.texte('pas de générateur dans la maille : 0', XA, YL.add2, { couleur: 'blanc', taille: 15 * KT, max: WA });
   });
   M.etape(c, 'remplacer', () => {
+    if (PAGEB) { zoneC(c, () => {
+      c.texte('u_C = ⟦q|C⟧', 146, 258, { couleur: 'rouge', taille: 16 });
+      c.texte('u_R = R·i', 268, 74, { couleur: 'blanc', taille: 16 });
+      c.texte('u_b = L·⟦di|dt⟧ + r·i', 280, 147, { couleur: 'violet', taille: 16, align: 'center' });
+    }); return; }
     zoneC(c, () => {
-      c.texte('u_C = ⟦q|C⟧', 14, 262, { couleur: 'rouge', taille: 16 });
-      c.texte('u_R = R·i', 220, 108, { couleur: 'blanc', taille: 16, align: 'center' });
-      c.texte('u_b = L·⟦di|dt⟧ + r·i', 318, 262, { couleur: 'vert', taille: 16, align: 'right' });
+      c.texte('u_C = ⟦q|C⟧', 146, 258, { couleur: 'rouge', taille: 16 });
+      c.texte('u_R = R·i', 268, 74, { couleur: 'blanc', taille: 16 });
+      c.texte('u_b = L·⟦di|dt⟧ + r·i', 280, 147, { couleur: 'violet', taille: 16, align: 'center' });
     });
     POS.rempl = ligne(c, [['⟦q|C⟧', 'rouge'], [' + R·i', 'blanc'], [' + L·⟦di|dt⟧ + r·i', 'vert'], [' = 0', 'blanc']], XA, YL.rempl, { max: WA });
   });
-  M.etape(c, 'deriver_deux_fois', () => { POS.der = ligne(c, [['i = ⟦dq|dt⟧ ; ⟦di|dt⟧ = ⟦d²q|dt²⟧', 'vert']], XA, YL.der, { max: WA })[0]; });
+  M.etape(c, 'deriver_deux_fois', () => { if (PAGEB) return; POS.der = ligne(c, [['i = ⟦dq|dt⟧ ; ⟦di|dt⟧ = ⟦d²q|dt²⟧', 'vert']], XA, YL.der, { max: WA })[0]; });
   M.etape(c, 'equation_q', () => {
     POS.eqq = ligne(c, [['L·⟦d²q|dt²⟧ + (R + r)·⟦dq|dt⟧ + ⟦q|C⟧ = 0', 'blanc']], XL + 8, YL.eqq, { max: WL - 16 })[0];
     encadre(c, POS.eqq, YL.eqq);
@@ -370,7 +350,8 @@ function dessiner(c, M) {
     const m = POS.uc3 ? POS.uc3[1] : [XL + 120, XL + 240];
     c.ligne(m[0] - 2, YL.uc3 - 6, m[1] + 2, YL.uc3 - 6, { couleur: 'jaune', largeur: 2.6 });
     c.ligne(m[0], YL.uc3 + 8, m[1], YL.uc3 - 18, { couleur: 'jaune', largeur: 2 });   // le terme barré tient sur deux étages
-    c.texte('R + r = 0', (m[0] + m[1]) / 2, YL.uc3 + 20 * KT, { couleur: 'jaune', taille: 14 * KT, align: 'center' });
+    if (PAGEB && POS.uc3) c.texte('(R + r = 0)', POS.uc3[2][1] + 10, YL.uc3 + 5, { couleur: 'jaune', taille: 14 });
+    else c.texte('R + r = 0', (m[0] + m[1]) / 2, YL.uc3 + 20 * KT, { couleur: 'jaune', taille: 14 * KT, align: 'center' });
     const p = ligne(c, [['⟦d²u_C|dt²⟧ + ⟦u_C|LC⟧ = 0', 'blanc']], XL + 92 * KT, YL.lc + 6, { max: WL - 100 * KT })[0];
     c.texte('LC idéal :', XL, YL.lc + 6, { couleur: 'blanc', taille: 16 * KT });
     encadre(c, p, YL.lc + 6); POS.lc = [XL, p[1]];
@@ -399,24 +380,25 @@ function reperes(c) {
   c.repere('lc_ideal', XL - 6, YL.lc - 20 * KT, WL + 6, 412 - YL.lc + 20 * KT, 'LC idéal : d²u_C/dt² + u_C/(LC) = 0 ; sommets égaux');
 }
 function reperesMaille(c) {
-  c.repere('circuit', 14, 40, 376, 270, 'la maille de décharge (K en 2, sans générateur)');
-  c.repere('condensateur', X1 - 26, YA - 30, 90, 50, 'le condensateur C = 4 µF (armatures A et B)');
-  c.repere('resistance', RES.x - 6, RES.y - 4, RES.w + 12, 62, 'le résistor R = 10 Ω');
-  c.repere('bobine', BOB.x - 6, 136, X2 + 22 - BOB.x, 96, 'la bobine (L = 0,1 H ; r = 10 Ω)');
-  c.repere('fleche_i', 264, Y1 - 28, 44, 38, 'la flèche du courant i (vers l’armature A)');
-  c.repere('fleche_uC', 14, 144, 46, 74, 'la flèche u_C (vers A, convention récepteur)');
-  c.repere('fleche_uR', RES.x - 4, 32, RES.w + 8, 32, 'la flèche u_R, opposée à i');
-  c.repere('fleche_ub', 354, 146, 36, 78, 'la flèche u_b, opposée à i');
-  c.repere('remplacement_uC', 10, 244, 76, 26, 'u_C = q/C');
-  c.repere('remplacement_uR', 180, 92, 80, 24, 'u_R = R·i');
-  c.repere('remplacement_ub', 176, 244, 146, 26, 'u_b = L·di/dt + r·i');
+  const b = GEOe && GEOe.boites; if (!b) return;
+  c.repere('circuit', ...b.banc, 'la maille de décharge montée sur la paillasse (K en 2, sans générateur)');
+  c.repere('condensateur', ...b.condensateur, 'le condensateur C = 4 µF (armatures A et B)');
+  c.repere('resistance', ...b.resistor, 'le résistor R = 10 Ω');
+  c.repere('bobine', ...b.bobine, 'la bobine (L = 0,1 H ; r = 10 Ω)');
+  c.repere('fleche_i', 342, 122, 34, 56, 'la flèche du courant i (vers l’armature A)');
+  c.repere('fleche_uC', 128, 146, 44, 62, 'la flèche u_C (vers A, convention récepteur)');
+  c.repere('fleche_uR', 180, 60, 64, 28, 'la flèche u_R, opposée à i');
+  c.repere('fleche_ub', 206, 162, 116, 24, 'la flèche u_b, opposée à i');
+  c.repere('remplacement_uC', 142, 236, 80, 32, 'u_C = q/C');
+  c.repere('remplacement_uR', 264, 58, 80, 24, 'u_R = R·i');
+  c.repere('remplacement_ub', 214, 127, 136, 32, 'u_b = L·di/dt + r·i');
 }
 
 /* ── Ce que voit le tuteur ─────────────────────────────────────────────── */
 function voir(M) {
   const m = [`L’équation différentielle du circuit RLC, ${M.etat()}.`];
   const e = [];
-  if (M.vu('fleches')) e.push('à gauche la maille de décharge (K en position 2, pas de générateur) : condensateur C = 4 µF (armatures A en haut, B en bas ; symbole rouge et condensateur chimique bleu peint), résistor R = 10 Ω sur le fil du haut, bobine L = 0,1 H, r = 10 Ω à droite (symbole vert et bobine peinte) ; flèche i verte sur le fil du haut (vers K puis A), flèche u_C rouge vers A, u_R et u_b blanches opposées à i (convention récepteur)');
+  if (M.vu('fleches')) e.push('à gauche la maille de décharge montée sur la paillasse (K en position 2, pas de générateur, câbles de borne à borne ; le courant se voit et change de sens) : condensateur chimique C = 4 µF (patte A, patte B), résistor R = 10 Ω sur le câble du haut, bobine L = 0,1 H, r = 10 Ω en bas à droite ; flèche i verte sur le câble de droite (vers R, K puis A), flèche u_C rouge vers A, u_R (verte) et u_b (violette) opposées à i (convention récepteur)');
   else e.push('la maille de décharge se dessine');
   if (M.vu('ub_initial')) e.push('sous le circuit : « juste après la bascule (t = 0⁺) : » ; « i(0⁺) = 0 : i est continue dans la bobine » ; « u_R(0⁺) = R·0 = 0 » ; « u_b(0⁺) = −u_C(0) = −6 V »');
   if (M.vu('additivite')) e.push('à droite : « u_C + u_R + u_b = 0 » ; « pas de générateur dans la maille : 0 »');

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le flash de l’appareil photo — au tableau</title>
+<link rel="stylesheet" href="/media/simulations/shared/tableau/tableau.css"><link rel="stylesheet" href="rc.css"></head>
+<body>
+<div class="tableau">
+  <section class="scene"><canvas id="canvas" role="img" aria-label="Un appareil photo prend une photo : éclair du flash, puis le voyant passe à l’orange et une jauge remonte de plus en plus lentement pendant que le flash se recharge ; voyant vert, nouvel éclair. Puis on ouvre l’appareil : une pile charge lentement un condensateur, qui se vide d’un coup dans la lampe du flash"></canvas></section>
+  <footer class="barre">
+    <button class="craie-btn principal" id="run" data-professor-control="start pause resume reset play_until set_time">Lancer</button>
+    <p class="bulle" id="feedback" role="status" aria-live="polite"></p>
+  </footer>
+</div>
+<script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
+<script src="commun.js"></script>
+<script>
+/*
+ * L’accroche du chapitre « Dipôle RC » (décembre 2026, « plus de réalisme ») : le flash d’un appareil photo.
+ * Scène 1 : on prend une photo (éclair) ; le voyant passe à l’orange, la jauge de charge remonte vite puis de plus en
+ *           plus lentement ; voyant vert ; nouvel éclair.
+ * Scène 2 : on « ouvre » l’appareil : une pile (petite tension), un condensateur (celui du lexique) qui se remplit
+ *           lentement à travers un résistor, puis le déclencheur se ferme et le condensateur se vide d’un coup dans
+ *           la lampe du flash. Aucune formule, aucun nombre : on montre et on nomme.
+ * Dessins : Lexique.reel (appareilPhoto, eclair, condensateur, resistor, interrupteur, lampe, cable, courant, plaque).
+ * La pile n’existe pas dans le kit : c’est la pile peinte de rappels.html (même dessin dans ce cours).
+ * Moments : appareil, photo, recharge, pret, eclair2, ouvrir, pile, rempli, eclair_dedans, fin.
+ */
+const { fr, bulle, protocole } = window.Tableau;
+const $ = id => document.getElementById(id);
+const R = window.Lexique.reel;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lisse = p => p * p * (3 - 2 * p);
+const TF = 0.9;            // « constante de temps » de la recharge, pour l’œil (s de scène)
+const T = {                // l’horloge de la scène (s)
+  apparait: 0, photo0: 1.0, recharge0: 1.5, pret0: 1.5 + 5 * TF, eclair2: 6.6,
+  ouvre0: 7.6, ouvre1: 8.8, remplit0: 9.6, vide0: 9.6 + 5 * TF + 0.6,
+};
+const MOMENTS = {
+  appareil: 0.8, photo: 1.4, recharge: T.recharge0 + 1.6 * TF, pret: T.pret0 + 0.25, eclair2: T.eclair2 + 0.45,
+  ouvrir: T.ouvre1 + 0.1, pile: T.remplit0 - 0.1, rempli: T.vide0 - 0.1, eclair_dedans: T.vide0 + 0.4, fin: T.vide0 + 2.2,
+};
+const MOTIFS = { appareil: 'l’appareil photo', photo: 'on prend une photo : l’éclair', recharge: 'le flash se recharge : la jauge monte de plus en plus lentement',
+  pret: 'voyant vert : le flash est prêt', eclair2: 'nouvel éclair', ouvrir: 'on ouvre l’appareil', pile: 'la pile et le condensateur',
+  rempli: 'le condensateur s’est rempli lentement', eclair_dedans: 'le condensateur se vide d’un coup dans la lampe', fin: 'ce qu’on va comprendre' };
+const S = { t: 0, horloge: 0, running: false, pause: false, fait: false, jusqua: null, motif: '', emis: 0 };
+
+/* La recharge du flash (scène 1) et le remplissage du condensateur (scène 2) : vite au début, puis de plus en plus lentement. */
+const charge1 = t => (t < T.photo0 ? 1 : t < T.recharge0 ? 0 : 1 - Math.exp(-(t - T.recharge0) / TF));
+const flash1 = t => { const a = t - T.photo0, b = t - T.eclair2; return a >= 0 && a < .45 ? 1 - a / .45 : b >= 0 && b < .45 ? 1 - b / .45 : 0; };
+const charge2 = t => (t < T.remplit0 ? 0 : t < T.vide0 ? 1 - Math.exp(-(t - T.remplit0) / TF) : (1 - Math.exp(-(T.vide0 - T.remplit0) / TF)) * Math.exp(-(t - T.vide0) / .08));
+const ouvre = t => lisse(clamp((t - T.ouvre0) / (T.ouvre1 - T.ouvre0), 0, 1));
+
+/** La pile ronde peinte (même dessin que rappels.html : la pile n’est pas encore dans le lexique). */
+function pile(ctx, x, y, w, h, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, 5); ctx.fill();
+  const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#2a2a2a'); g.addColorStop(.45, '#5a5a5a'); g.addColorStop(1, '#151515');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y + h * .3, w, h * .7, [0, 0, 5, 5]); ctx.fill();
+  const g2 = ctx.createLinearGradient(x, 0, x + w, 0); g2.addColorStop(0, '#8a4b12'); g2.addColorStop(.45, '#e39a3b'); g2.addColorStop(1, '#6b3609');
+  ctx.fillStyle = g2; ctx.beginPath(); ctx.roundRect(x, y, w, h * .3, [5, 5, 0, 0]); ctx.fill();
+  ctx.fillStyle = '#b9bec4'; ctx.fillRect(x + w * .32, y - 6, w * .36, 6);
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(w * .5)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('+', x + w / 2, y + h * .16); ctx.fillText('−', x + w / 2, y + h * .82);
+  ctx.restore();
+}
+/** Jauge de charge (pour l’œil) : un tube dont le remplissage rouge (la couleur de u_C) suit la charge. */
+function jauge(ctx, x, y, w, h, f, a = 1) {
+  ctx.save(); ctx.globalAlpha *= a;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, w, h, w / 2); ctx.fill();
+  ctx.fillStyle = '#14181c'; ctx.beginPath(); ctx.roundRect(x, y, w, h, w / 2); ctx.fill();
+  const hf = (h - 8) * clamp(f, 0, 1);
+  if (hf > 1) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#7a1418'); g.addColorStop(.5, '#ff6b6b'); g.addColorStop(1, '#7a1418');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x + 4, y + h - 4 - hf, w - 8, hf, (w - 8) / 2); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.roundRect(x, y, w, h, w / 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+  for (let k = 1; k < 4; k++) { const gy = y + 4 + (h - 8) * k / 4; ctx.beginPath(); ctx.moveTo(x + w, gy); ctx.lineTo(x + w + 6, gy); ctx.stroke(); }
+  ctx.restore();
+}
+/** Écrit fn à partir de l’instant t0 de la scène (la craie suit l’horloge de la scène, comme un professeur). */
+function apres(c, t0, fn) {
+  if (S.t < t0) return;
+  const t = c.t, cur = c.cur, comp = c.complet;
+  c.t = (S.t - t0) * 2.2; c.cur = 0;
+  try { fn(); } finally { c.t = t; c.cur = cur; if (!S.running) c.complet = comp; }
+}
+
+function scene1(c, a) {
+  const ctx = c.ctx, t = S.t, f = charge1(t), pret = t >= T.pret0 || t < T.photo0;
+  let ap = null;
+  c.direct(() => {
+    // le halo du flash déborde : il ne compte pas dans la boîte de la caméra (sinon le dessin rapetisse au premier éclair)
+    ap = sansReleve(c, () => R.appareilPhoto(ctx, 40, 116, 380, { flash: flash1(t), pret: pret ? 1 : f, a }));
+    jauge(ctx, 600, 110, 40, 210, f, a);
+  });
+  if (a < .05) return;
+  c.repere('appareil', ...ap.boite, 'l’appareil photo et son flash');
+  c.repere('voyant', ap.voyant[0] - 14, ap.voyant[1] - 14, 28, 28, `le voyant du flash : ${pret ? 'vert, le flash est prêt' : 'orange, le flash se recharge'}`);
+  c.repere('jauge', 590, 104, 64, 222, 'la jauge : la charge du flash');
+  c.texte('la charge du flash', 620, 96, { couleur: 'rouge', taille: 17, align: 'center' });
+  apres(c, T.photo0 + .1, () => c.texte(pret ? 'voyant vert : prêt' : 'voyant orange : pas prêt', 620, 352, { couleur: pret ? 'vert' : 'orange', taille: 18, align: 'center' }));
+  if (!TEL(c)) apres(c, T.recharge0 + .8, () => c.texte('vite, puis de plus en plus lentement', 620, 380, { couleur: 'blanc', taille: 16, align: 'center' }));
+}
+
+function scene2(c, a) {
+  const ctx = c.ctx, t = S.t, q = charge2(t), vide = t >= T.vide0, eclat = vide ? Math.exp(-(t - T.vide0) / .9) : 0;
+  const iCharge = t >= T.remplit0 && !vide ? Math.exp(-(t - T.remplit0) / TF) : 0, iVide = vide ? Math.exp(-(t - T.vide0) / .25) : 0;
+  let g = {};
+  c.direct(() => {
+    ctx.save(); ctx.globalAlpha *= a;
+    R.appareilPhoto(ctx, 16, 64, 132, { pret: vide ? 0 : q > .99 ? 1 : q });
+    // le « zoom » : l’intérieur de l’appareil
+    ctx.strokeStyle = 'rgba(226,232,240,.35)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(148, 70); ctx.lineTo(176, 64); ctx.moveTo(148, 146); ctx.lineTo(176, 380); ctx.stroke(); ctx.setLineDash([]);
+    R.plaque(ctx, 176, 64, 572, 316);
+    pile(ctx, 206, 186, 38, 84);
+    const r = R.resistor(ctx, 286, 108, 62, 18, 1000);
+    const k = R.interrupteur(ctx, 548, 117, 60, { ferme: vide ? 1 : 0 });
+    const L = R.lampe(ctx, 690, 236, eclat);
+    const pPlus = [225, 180], pMoins = [225, 270], A = [382, 117];
+    const plusC = [[412, 316], [412, 334], [382, 334], [382, 117]];
+    const haut = [pPlus, [225, 117], r.a], milieu = [r.b, A], versK = [A, k.a];
+    const bas = [[426, 320], [426, 352], [225, 352], pMoins];
+    const lampeAller = [k.b, [646, 117], [646, 236], L.a], lampeRetour = [L.b, [724, 236], [724, 352], [426, 352]];
+    R.cable(ctx, haut, { couleur: 'rouge', fiches: false }); R.cable(ctx, milieu, { couleur: 'rouge', fiches: false }); R.cable(ctx, versK, { couleur: 'rouge', fiches: false });
+    R.cable(ctx, [[382, 117], ...plusC.slice().reverse().slice(1)], { couleur: 'rouge', fiches: false });
+    R.cable(ctx, bas, { couleur: 'noir', fiches: false });
+    R.cable(ctx, lampeAller, { couleur: 'rouge', fiches: false }); R.cable(ctx, lampeRetour, { couleur: 'noir', fiches: false });
+    const cd = R.condensateur(ctx, 400, 232, 38, 70);
+    jauge(ctx, 462, 216, 26, 112, q);
+    R.lampe(ctx, 690, 236, eclat);
+    if (iCharge > .02) for (const p of [haut, milieu, [[382, 117], [382, 334], [412, 334], [412, 316]], bas]) R.courant(ctx, p, S.horloge, { i: iCharge });
+    if (iVide > .02) for (const p of [[[412, 316], [412, 334], [382, 334], [382, 117], A], versK, lampeAller, lampeRetour]) R.courant(ctx, p, S.horloge, { i: iVide, vitesse: 220 });
+    if (eclat > .02) sansReleve(c, () => R.eclair(ctx, L.verre[0], L.verre[1], 90, eclat));
+    ctx.restore();
+    g = { r, k, L, cd };
+  });
+  if (a < .05) return;
+  c.repere('interieur', 176, 64, 572, 316, 'l’intérieur de l’appareil photo');
+  c.texte('dans l’appareil', 462, 58, { couleur: 'jaune', taille: 17, align: 'center' });
+  apres(c, T.remplit0 - .9, () => { c.texte('une pile', 260, 236, { couleur: 'blanc', taille: 17 }); c.texte('(petite tension)', 260, 258, { couleur: 'faible', taille: 15 }); });
+  if (S.t >= T.remplit0 - .9) c.repere('pile', 196, 172, 140, 108, 'la pile : une petite tension');
+  apres(c, T.remplit0 - .5, () => c.texte('un condensateur', 466, 206, { couleur: 'rouge', taille: 17, align: 'center' }));
+  if (S.t >= T.remplit0 - .5) c.repere('condensateur', 380, 196, 120, 140, 'le condensateur : il se remplit lentement');
+  if (!TEL(c)) apres(c, T.remplit0 + 1.2, () => c.texte('il se remplit lentement', 420, 372, { couleur: 'blanc', taille: 16, align: 'center' }));
+  if (!TEL(c)) apres(c, T.vide0 + .1, () => { c.texte('il se vide d’un coup', 600, 300, { couleur: 'vert', taille: 17, align: 'center' }); c.texte('dans la lampe du flash', 600, 322, { couleur: 'vert', taille: 17, align: 'center' }); });
+  c.texte('lampe du flash', 690, 260, { couleur: 'faible', taille: 15, align: 'center' });
+  c.texte('déclencheur', 578, 150, { couleur: 'faible', taille: 15, align: 'center' });
+  c.repere('lampe_flash', 652, 172, 84, 84, 'la lampe du flash');
+  c.repere('declencheur', 532, 86, 92, 52, 'le déclencheur : il relie le condensateur à la lampe');
+}
+
+/* Téléphone en paysage (cadre peu haut, décembre 2026) : les phrases se taisent (la voix les dit), les étiquettes
+ * restent ; la caméra de commun.js agrandit l’image finale pour qu’elle remplisse la scène (texte ≥ 15 px à l’écran). */
+const TEL = c => c.H > 1 && c.H < 420;
+/** Dessin hors de la boîte de la caméra (halos, éclairs) : le relevé de commun.js est suspendu le temps de fn. */
+function sansReleve(c, fn) { const k = c._tmFixe; c._tmFixe = 0; try { return fn(); } finally { c._tmFixe = k; } }
+function dessiner(c) {
+  scene.cadre(13);
+  const o = ouvre(S.t);
+  if (o < 1) scene1(c, 1 - o);
+  if (o > 0) scene2(c, o);
+  if (!TEL(c)) apres(c, MOMENTS.fin - 2, () => c.texte('Ce qu’on va comprendre : pourquoi attendre, et combien de temps.', 380, 408, { couleur: 'jaune', taille: 18, align: 'center' }));
+  return c.fin();
+}
+
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, { camera: f => { const t = S.t; S.t = MOMENTS.fin; try { f(); } finally { S.t = t; } } });
+const etiquette = () => { $('run').textContent = S.running ? 'Pause' : S.pause ? 'Reprendre' : S.fait ? 'Rejouer' : 'Lancer'; };
+scene.avancer = dt => {
+  if (!S.running) return S.t > T.remplit0 && S.t < MOMENTS.fin ? (S.horloge += dt, true) : false;
+  S.horloge += dt; S.t += dt;
+  if (S.jusqua != null && S.t >= S.jusqua) {
+    S.t = S.jusqua; S.jusqua = null; S.running = false;
+    if (S.t >= MOMENTS.fin - 1e-6) { finir(); return true; }
+    S.pause = true; etiquette(); bulle($('feedback'), 'Arrêt sur image : ' + S.motif + '.'); pont.noter('pause', { time_s: +S.t.toFixed(2) }); pont.emettre(); return true;
+  }
+  if (S.t >= MOMENTS.fin) { S.t = MOMENTS.fin; finir(); return true; }
+  if (performance.now() - S.emis > 500) { S.emis = performance.now(); pont.emettre(); }
+  return true;
+};
+function finir() { S.running = false; S.fait = true; S.pause = false; etiquette(); bulle($('feedback'), 'Le flash : une pile remplit lentement un condensateur, qui se vide d’un coup dans la lampe.', 'good'); pont.noter('finished'); pont.emettre(); }
+function start() { S.t = 0; S.running = true; S.pause = false; S.fait = false; S.jusqua = null; scene.reecrire?.(); etiquette(); bulle($('feedback'), 'Clic : on prend une photo…'); pont.noter('start'); pont.emettre(); }
+function pause() { if (!S.running) return; S.running = false; S.pause = true; S.jusqua = null; etiquette(); pont.noter('pause'); pont.emettre(); }
+function resume() { if (!S.pause) return start(); S.running = true; S.pause = false; etiquette(); pont.noter('resume'); pont.emettre(); }
+function reset() { S.t = 0; S.running = false; S.pause = false; S.fait = false; S.jusqua = null; scene.reecrire?.(); scene.sale = true; etiquette(); bulle($('feedback'), 'Un appareil photo et son flash.'); pont.emettre(); }
+function setTime(p) {
+  const t = +p.time_s; if (!Number.isFinite(t)) return;
+  S.running = false; S.jusqua = null; S.t = clamp(t, 0, MOMENTS.fin); S.fait = S.t >= MOMENTS.fin - 1e-6; S.pause = !S.fait && S.t > 0;
+  scene.sale = true; etiquette(); pont.noter('set_time', { time_s: S.t }); pont.emettre();
+}
+function playUntil(p) {
+  const cible = MOMENTS[p.moment] ?? (Number.isFinite(+p.time_s) ? +p.time_s : null); if (cible == null) return;
+  if (S.fait || cible < S.t - 1e-3) { S.t = 0; S.fait = false; scene.reecrire?.(); }
+  S.jusqua = cible; S.motif = MOTIFS[p.moment] || 'instant choisi';
+  S.running = true; S.pause = false; etiquette(); bulle($('feedback'), 'Observe…'); pont.noter('play_until', p); pont.emettre();
+}
+$('run').onclick = () => (S.running ? pause() : S.pause ? resume() : start());
+function voir() {
+  const t = S.t, o = ouvre(t);
+  if (o < .5) {
+    const f = charge1(t), pret = t >= T.pret0 || t < T.photo0;
+    return `Scène 1 : un appareil photo vu de face. ${flash1(t) > .05 ? 'Éclair du flash. ' : ''}Voyant ${pret ? 'vert (flash prêt)' : 'orange (le flash se recharge)'} ; la jauge « la charge du flash » est remplie à ${Math.round(f * 100)} % (elle monte vite, puis de plus en plus lentement).`;
+  }
+  const q = charge2(t);
+  return `Scène 2 : l’intérieur de l’appareil. Une pile, un résistor, un condensateur (lexique) et sa jauge remplie à ${Math.round(q * 100)} %, le déclencheur ${t >= T.vide0 ? 'fermé : le condensateur se vide d’un coup dans la lampe du flash qui éclaire' : 'ouvert'}.${t >= MOMENTS.fin - .9 ? ' Écrit : « Ce qu’on va comprendre : pourquoi attendre, et combien de temps. »' : ''}`;
+}
+const commandes = ['start', 'pause', 'resume', 'reset', 'play_until', 'set_time'];
+const pont = protocole({ id: 'dipole_rc_accroche', commandes,
+  config: { id: 'dipole_rc_accroche', version: '1.0', title: 'Le flash de l’appareil photo', commands: commandes,
+    command_schema: { play_until: { moment: Object.keys(MOMENTS).join(' | '), time_s: 'ou un instant en s' }, set_time: { time_s: `0..${MOMENTS.fin.toFixed(1)}` } } },
+  texte: 'Accroche du dipôle RC : le flash d’un appareil photo se recharge pendant quelques secondes (voyant orange, jauge qui monte de plus en plus lentement), puis éclaire ; dedans, une pile remplit lentement un condensateur, qui se vide d’un coup dans la lampe du flash.',
+  etat: () => ({ simulation_status: S.running ? 'running' : S.fait ? 'finished' : S.pause ? 'paused' : 'idle', time_s: +S.t.toFixed(2),
+    moments: Object.fromEntries(Object.entries(MOMENTS).map(([k, v]) => [k, +v.toFixed(2)])), ce_qui_se_voit: voir() }),
+  progression: () => (S.fait ? 1 : 0),
+  executer: (cmd, p) => ({ start, pause, resume, reset, set_time: () => setTime(p), play_until: () => playUntil(p) })[cmd]?.() });
+window.Tableau.explication({ flash: [
+  { repere: 'appareil', texte: 'Un appareil photo : on prend une photo, le flash éclaire.' },
+  { repere: 'voyant', texte: 'Le voyant passe à l’orange : le flash n’est pas prêt.' },
+  { repere: 'jauge', texte: 'La charge remonte vite, puis de plus en plus lentement.' },
+  { repere: 'pile', texte: 'Dedans : une pile, une petite tension.' },
+  { repere: 'condensateur', texte: 'Un condensateur qui se remplit lentement…' },
+  { repere: 'lampe_flash', texte: '… puis se vide d’un coup dans la lampe du flash.' },
+] });
+bulle($('feedback'), 'Un appareil photo et son flash.');
+setTimeout(() => { if (!S.running && S.t === 0 && !S.pause && !S.fait) start(); }, 900);
+</script>
+<script src="/media/simulations/professor-locate.js" defer></script>
+</body></html>

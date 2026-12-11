@@ -10,7 +10,10 @@
   </footer>
 </div>
 <script src="/media/simulations/shared/tableau/tableau.js"></script>
+<script src="/media/simulations/shared/lexique/lexique-physique.js"></script>
+<script src="/media/simulations/shared/lexique/instruments-reels.js"></script>
 <script src="commun.js"></script>
+<script src="banc.js"></script>
 <script src="exposants.js"></script>
 <script>
 /*
@@ -61,8 +64,24 @@ const fV = v => fx(v, 2);
 
 /* ── Géométrie (cadre 760 × 420) ───────────────────────────────────────── */
 const GR = { x: 8, y: 40, w: 436, h: 376 }, RL = { x: 452, y: 40, w: 300, h: 376 };
-let LX = RL.x + 8, LW = RL.w - 16, AXL = 360;
-const O = { x: 52 }, TMAX = 10;
+let LX = RL.x + 8, LW = RL.w - 16, AXL = 216;
+const O = { x: 196 }, TMAX = 10;
+/* Plus de réalisme (décembre 2026) : le vrai circuit LC (kit instruments-reels, banc.js), réduit, à gauche du graphe ;
+ * K en position 2, le condensateur se vide dans la bobine ; pendant que la courbe se trace, le courant (grains verts)
+ * suit i(t) au même instant : il change de sens à chaque demi-période. */
+const BANC = { x: 8 - 84 * .4 + 2, y: 50, k: .4 };
+let GEO = null;
+function banc(c) {
+  c.direct(() => {
+    const phi = S.vue === 'phase' && c.t >= (MM.debut_deux ?? Infinity) ? S.phi : 0, tp = S.plume;
+    GEO = BancRLC.dessiner(c.ctx, { ...BANC, branche: 'L', position: 2, glisse: 1, t: performance.now() / 1000, i: tp == null ? 0 : -Math.sin(W * tp + phi) });
+  });
+  const b = GEO.boites;
+  c.texte('C', b.condensateur[0] - 3, b.condensateur[1] + b.condensateur[3] / 2 + 5, { couleur: 'cyan', taille: 16, align: 'right', duree: .1 });
+  c.texte('L', b.bobine[0] + b.bobine[2] / 2, b.bobine[1] - 3, { couleur: 'vert', taille: 16, align: 'center', duree: .1 });
+  c.texte('K en position 2', b.banc[0] + b.banc[2] / 2, b.banc[1] + b.banc[3] + 18, { couleur: 'faible', taille: 15, align: 'center', duree: .1 });
+  c.repere('circuit', ...b.banc, 'le vrai circuit LC : le condensateur chargé se vide dans la bobine ; le courant change de sens à chaque demi-période');
+}
 /* Agrandissement du 15 novembre 2026 (« la simulation n'occupe qu'une bande étroite, les textes sont minuscules ») :
  * le cadre prend le format du tableau (LL de 760 à 1596, hauteur 420). Tableau large (LL ≥ 1000, écran d'ordinateur) :
  * le graphe s'élargit, la lecture passe sur deux colonnes (les premières lignes à gauche, la suite à droite), lignes
@@ -70,9 +89,9 @@ const O = { x: 52 }, TMAX = 10;
 let LL = 760, LARGE = false, KT = 1, COLS = null;
 function disposer(Lv) {
   LL = Lv >= 1000 ? Lv : 760; LARGE = LL >= 1000;
-  if (!LARGE) { GR.w = 436; Object.assign(RL, { x: 452, w: 300 }); LX = RL.x + 8; LW = RL.w - 16; AXL = 360; KT = 1; COLS = null; return; }
+  if (!LARGE) { GR.w = 436; Object.assign(RL, { x: 452, w: 300 }); LX = RL.x + 8; LW = RL.w - 16; AXL = 216; KT = 1; COLS = null; return; }
   const gw = Math.round(Math.min(590, LL * .45));
-  GR.w = gw; AXL = gw - 76;
+  GR.w = gw; AXL = gw - 220;
   Object.assign(RL, { x: GR.x + gw + 10, w: LL - 8 - (GR.x + gw + 10) });
   const cw = (RL.w - 34) / 2;
   KT = 1.3; LX = RL.x + 10; LW = cw; COLS = { xa: RL.x + 10, xb: RL.x + 24 + cw, cw };
@@ -124,6 +143,7 @@ function dessiner(c) {
   c.rect(GR.x, GR.y, GR.w, GR.h, { couleur: 'tresfaible', arrondi: 10, duree: .4 });
   c.texte('Lecture', RL.x + 6, 30, { couleur: 'cyan', taille: 17 * KT, duree: .3 });
   c.rect(RL.x, RL.y, RL.w, RL.h, { couleur: 'tresfaible', arrondi: 10, duree: .4 });
+  banc(c);
   axes(c);
   lire(c, 62, 'LC idéal : C = 4 µF ; L = 0,1 H ; E = 6 V', { couleur: 'blanc', taille: 14, duree: .6 });
   c.pause(.3);
