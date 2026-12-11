@@ -87,26 +87,30 @@ function banc(c) {
  * le graphe s'élargit, la lecture passe sur deux colonnes (les premières lignes à gauche, la suite à droite), lignes
  * écartées et écrites 1,3 fois plus grand. Sinon (grand écran, déjà haut) : la disposition d'origine, 760 × 420. */
 let LL = 760, LARGE = false, KT = 1, COLS = null;
+/* Téléphone en paysage (12 décembre 2026) : à ~724 × 350 le cadre fait ~870 de large, la lecture restait sur une seule
+ * colonne et le plancher du texte faisait se chevaucher ses lignes. Petit écran (hauteur < 420 px) : deux colonnes dès 840. */
 function disposer(Lv) {
-  LL = Lv >= 1000 ? Lv : 760; LARGE = LL >= 1000;
+  const petit = window.innerHeight < 420, seuil = petit ? 840 : 1000;
+  LL = Lv >= seuil ? Lv : 760; LARGE = LL >= seuil;
   if (!LARGE) { GR.w = 436; Object.assign(RL, { x: 452, w: 300 }); LX = RL.x + 8; LW = RL.w - 16; AXL = 216; KT = 1; COLS = null; return; }
   const gw = Math.round(Math.min(590, LL * .45));
   GR.w = gw; AXL = gw - 220;
   Object.assign(RL, { x: GR.x + gw + 10, w: LL - 8 - (GR.x + gw + 10) });
   const cw = (RL.w - 34) / 2;
-  KT = 1.3; LX = RL.x + 10; LW = cw; COLS = { xa: RL.x + 10, xb: RL.x + 24 + cw, cw };
+  KT = LL >= 1000 ? 1.3 : 1.15; LX = RL.x + 10; LW = cw; { const d = LL >= 1000 ? 0 : 12; COLS = { xa: RL.x + 10, xb: RL.x + 24 + cw - d, cw, cwb: cw + d }; }   // petit écran : la 2ᵉ colonne (lignes les plus longues) un peu plus large
 }
 /** Où s'écrit la ligne de lecture prévue à la hauteur y (cadre 760) : [x, y, largeur max]. */
-const COUPE = { cos: [215, 230], phase: [175, 190] };
+const COUPE = { cos: [215, 230], phase: [175, 190] }, COUPE_PETIT = { cos: [240, 254], phase: [175, 190] };
+const coupe = () => (LL < 1000 ? [...COUPE_PETIT[S.vue], S.vue === 'cos' ? 2.1 : 1.85] : [...COUPE[S.vue], 1.7]);   // [seuil, départ de la 2ᵉ colonne, écart]
 function ouLire(y) {
   if (!LARGE) return [LX, y, LW];
-  const [s, y2] = COUPE[S.vue];
-  return y < s ? [COLS.xa, 62 + (y - 62) * 1.9, COLS.cw] : [COLS.xb, 62 + (y - y2) * 1.7, COLS.cw];
+  const [s, y2, f2] = coupe();
+  return y < s ? [COLS.xa, 62 + (y - 62) * 1.9, COLS.cw] : [COLS.xb, 62 + (y - y2) * f2, COLS.cwb];
 }
 /** Le rectangle (repère) des lignes de lecture entre y et y + h : il suit la colonne de son milieu. */
 function rectLire(y, h, m = 4) {
   if (!LARGE) return [LX - m, y, LW + 2 * m, h];
-  const [s, y2] = COUPE[S.vue], a = y + h / 2 < s, f = a ? 1.9 : 1.7, y0 = a ? 62 : y2;
+  const [s, y2, f2] = coupe(), a = y + h / 2 < s, f = a ? 1.9 : f2, y0 = a ? 62 : y2;
   const ya = Math.max(40, 62 + (y - y0) * f - 4), yb = Math.min(416, 62 + (y + h - y0) * f);
   return [(a ? COLS.xa : COLS.xb) - m, ya, COLS.cw + 2 * m, yb - ya];
 }
@@ -199,7 +203,7 @@ function vueCos(c) {
   c.axe(O.x, GI.y0, O.x + LT, GI.y0, [], { taille: 12 });
   const ybas = GI.y0 + 44 * GI.k, yhaut = GI.y0 - 48 * GI.k, fi = v => (ybas - PI_(v)) / (ybas - yhaut);
   c.axe(O.x, ybas, O.x, yhaut, [[fi(40), '40'], [fi(-40), '−40']], { taille: 12, vertical: true });
-  c.texte('i (mA)', O.x + 10, GI.y0 - 48 * GI.k + 10, { couleur: 'vert', taille: 14 });
+  c.texte('i (mA)', O.x - 8, GI.y0 - 48 * GI.k - 2, { couleur: 'vert', taille: 14, align: 'right' });   // à gauche de l'axe : ne touche plus « i > 0 »
   courbeT(c, t => [PX(t), PI_(i(t))], TMAX * RALENTI * .5, { couleur: 'vert', largeur: 2.2 });
   for (let k = 1; k * T0 / 2 <= TMAX; k++) c.ligne(PX(k * T0 / 2), PU(Um) + 2, PX(k * T0 / 2), GI.y0 + 40 * GI.k, { couleur: 'tresfaible', largeur: 1.1, pointille: [3, 5], duree: .08 });
   for (let k = 0; (k + .5) * T0 / 2 <= TMAX; k++) {
