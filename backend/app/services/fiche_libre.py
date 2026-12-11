@@ -217,10 +217,17 @@ _SYMBOLES = (
 )
 
 
+_RADIOACTIF = re.compile(r"t\s?½|t\s?1\s?/\s?2|demi[- ]vie|radioacti|noyau|d[ée]sint[ée]gr|activit[ée]|d[ée]croissance|N\s?0|N₀",
+                         re.I)
+
+
 def elargie(demande: str) -> str:
     """La demande, suivie des mots du cours que ses symboles désignent (« λ » → « longueur onde »)."""
     d = demande or ""
     plus = [mots_ for motif, mots_ in _SYMBOLES if motif.search(d)]
+    if _RADIOACTIF.search(d):
+        # « كيفاش نحسب t½ إلا عرفت λ » : ici λ est la constante radioactive, pas la longueur d'onde
+        plus = ["constante radioactive" if x == "longueur onde lambda" else x for x in plus]
     return f"{d} {' '.join(plus)}" if plus else d
 
 

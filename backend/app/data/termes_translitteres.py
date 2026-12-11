@@ -18,6 +18,9 @@ TRANSLITTERATIONS: dict[str, str] = {
     "ترانسكريبسيون": "la transcription", "طرانسكريبسيون": "la transcription", "ترانسكريپسيون": "la transcription",
     "تراديكسيون": "la traduction", "طراديكسيون": "la traduction",
     "ريبليكاسيون": "la réplication",
+    # (11/12/2026, séances simulées) « الديمي-فيي ديال النواة », « الكونستانت ديال التوازن »
+    "ديمي-فيي": "la demi-vie", "ديمي فيي": "la demi-vie", "ديميفي": "la demi-vie", "دومي في": "la demi-vie",
+    "كونستانت": "la constante", "كونسطانت": "la constante",
     "جين": "le gène", "جينات": "les gènes", "جينوم": "le génome",
     "كروموزوم": "le chromosome", "كروموزومات": "les chromosomes", "كروموسوم": "le chromosome",
     "كروموسومات": "les chromosomes", "كروماتين": "la chromatine", "كروماتيد": "la chromatide",

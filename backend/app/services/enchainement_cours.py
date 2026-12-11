@@ -399,6 +399,7 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     (la définition vient avant ses applications) ; un rappel ou un exercice du national seulement s'il est demandé."""
     if not comp:
         return None
+    ses_mots = banque.mots(demande or "")       # ce qu'il a dit lui-même, avant les mots ajoutés
     demande = fiche_libre.elargie(demande)       # « λ », « θ », « Qr » : les mots du cours qu'ils désignent
     diapos = diapos_du_cours(str(comp.get("deck_id") or ""))
     # les mots du titre du cours (« dipôle RC ») sont partout : ils ne désignent aucune diapositive ; les mots de la
@@ -453,7 +454,9 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
         notes = [(note(d) - 1.0 if note(d) else 0.0, d) for d in siennes]      # sans la prime de la notion
         mieux = max(n for n, _ in notes)
         if mieux < 2.0:
-            return None                        # aucun mot précis : l'appelant garde la sienne ou prend la première
+            # aucun mot précis dans SA notion : un mot rare de sa question dans un titre du cours, sinon l'appelant
+            # garde la sienne ou prend la première
+            return _par_mot_rare(diapos, m & ses_mots, demande)
         if actuelle and actuelle in siennes and (note(actuelle) - 1.0) >= 0.9 * mieux:
             return actuelle                    # la diapositive ouverte répond déjà aussi bien : on y reste
         return next(d for n, d in notes if n >= 0.75 * mieux)
@@ -466,6 +469,91 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
     if actuelle and actuelle["deck_id"] == choisie["deck_id"] and note(actuelle) >= 0.9 * meilleure:
         return actuelle
     return choisie
+
+
+def _par_mot_rare(diapos: list, m: set, demande: str) -> Optional[dict]:
+    """(11/12/2026, rejeu des 39 séances : « شنو كيوقع ف le sarcomère ملي كيتقلص le muscle » ouvrait « Le muscle
+    chauffe », la première de la notion devinée.) UN mot de l'élève suffit s'il est rare : dans deux titres du cours
+    au plus (« Le sarcomère raccourcit ») et dans deux cours au plus. La première dans l'ordre du cours."""
+    libres = [d for d in diapos if not _annexe(d, demande)]
+    candidates = []
+    for mot in m:
+        avec = [d for d in libres if mot in banque.mots(d["titre"])]
+        if 1 <= len(avec) <= 2 and fiche_libre._nombre_de_cours(mot) <= 2:
+            candidates.append((len(avec), avec[0]["rang"], avec[0]))
+    return min(candidates, key=lambda c: c[:2])[2] if candidates else None
+
+
+_BALISE_TABLEAU = re.compile(r"<tableau>", re.I)
+_LIGNE_ECRITE = re.compile(r"[=→⇌⟶≤≥<>]|\d")
+
+
+_A_ECRIRE = re.compile(r"نحسب|حسب|نوازن|وازن|نبين|بين ليا|نحل|حل ليا|منين ج|calcul|[ée]quilibr|[ée]quation|d[ée]montr"
+                        r"|r[ée]soudre|r[ée]sou[ds]|d[ée]riv[ée]e de|primitive de|limite de|\d\s*[A-Za-z]\s*[+\-]", re.I)
+
+
+def a_ecrire(question: str) -> bool:
+    """Il demande un calcul, une équation, une démonstration : cela s'écrit ligne par ligne."""
+    return bool(_A_ECRIRE.search(question or ""))
+
+
+def consigne_tableau(si_besoin: bool = False) -> str:
+    """(11/12/2026, 93 tours simulés : le tuteur n'ouvrait jamais son propre tableau, la consigne le lui interdisait.)
+    Aucune diapositive ne porte la réponse : il l'écrit lui-même, en quelques lignes, après ses phrases."""
+    quand = ("Si la figure à l'écran ne montre PAS le calcul ou l'équation qu'il demande, écris-le sur TON tableau"
+             if si_besoin else
+             "Aucune diapositive ne porte la réponse : écris-la sur TON tableau")
+    return (f"TON TABLEAU — {quand}. APRÈS tes phrases, sur des lignes à part :\n<tableau>\nun titre court en "
+            "français (ce qu'on cherche)\npuis 2 à 5 lignes courtes : la règle ou la formule du bac, les étapes dans "
+            "l'ordre (1., 2., 3.), et sur la DERNIÈRE ligne le résultat seul, avec son unité\n</tableau>\n"
+            "Ce que tu dis = ce que tu écris : les mêmes étapes, les mêmes nombres, dans le même ordre. Dans "
+            "<tableau> : UNE idée par ligne, DIX mots au plus, sans point final (une ligne plus longue serait "
+            "coupée à l'écran) ; les formules de maths et de physique entre "
+            "$…$ en LaTeX (`$t_{1/2} = \\dfrac{\\ln 2}{\\lambda}$`), la chimie en écriture directe (MnO₄⁻, H₃O⁺, "
+            "→) ; des mots FRANÇAIS courts, AUCUN mot en lettres arabes, pas de JSON, pas de <ui>. Chaque ligne "
+            "est JUSTE et complète : une égalité a ses deux membres, une équation est équilibrée, une unité suit "
+            "chaque valeur. Tu n'écris que ce dont tu es sûr. Les $…$ ne s'écrivent QUE dans <tableau> : dans tes "
+            "phrases, la formule se dit avec des mots (« t un demi égale ln deux sur lambda »).")
+
+
+_ARABE = re.compile(r"[\u0600-\u06FF]+")
+
+
+def tableau_en_ui(brut: str) -> str:
+    """Les lignes écrites par le tuteur dans <tableau>…</tableau> → le bloc <ui> show_board que la séance sait ouvrir.
+    Le titre en jaune, les étapes numérotées par l'écran, une formule seule centrée, le résultat encadré en vert
+    (charte des couleurs) ; une ligne en lettres arabes n'est pas écrite (le tableau s'écrit en français)."""
+    import json as _json
+    corps = re.sub(r"</?tableau>", "", brut or "", flags=re.I)
+    lignes = [re.sub(r"^[\s\-•*]+", "", x).strip() for x in corps.splitlines()]
+    lignes = [x for x in lignes if x]
+    if not lignes:
+        return ""
+    titre = re.sub(r"^titre\s*:\s*", "", lignes[0], flags=re.I)
+    titre = re.sub(r"\s{2,}", " ", _ARABE.sub(" ", titre)).strip(" :،,-")[:90] or "Réponse"
+    # cinq lignes sous le titre, sans point final : la craie du mode libre garde six lignes de dix mots et coupe
+    # une ligne à chaque « . » (`craie_courte`)
+    reste = [x.rstrip(" .") for x in lignes[1:] if not _ARABE.search(x)][:5]
+    if not reste:
+        return ""
+    contenu = [{"type": "title", "content": titre}]
+    for i, x in enumerate(reste):
+        dernier = i == len(reste) - 1 and len(reste) > 1
+        numero = re.match(r"\d+\s*[.)]\s+", x)
+        seule = re.fullmatch(r"\$[^$]+\$", x)                 # une formule seule sur sa ligne
+        if dernier and re.search(r"[=→⇌⟶≡≈]", x):
+            ligne = {"type": "box", "content": x[numero.end():] if numero else x}      # le résultat, encadré
+        elif numero:
+            ligne = {"type": "step", "content": x[numero.end():]}      # l'écran met lui-même le numéro
+        elif seule:
+            ligne = {"type": "math", "content": x.strip("$").strip()}
+        else:
+            ligne = {"type": "text", "content": x}
+        ligne["content"] = ligne["content"][:160]
+        contenu.append(ligne)
+    return "<ui>" + _json.dumps({"actions": [{"type": "whiteboard", "action": "show_board",
+                                               "payload": {"title": titre, "lines": contenu}}]},
+                                ensure_ascii=False) + "</ui>"
 
 
 def entree_pas_compris(question: str, essai: int = 1) -> str:
@@ -568,7 +656,7 @@ def verdict_qcm(qcm: dict, reponse: str) -> Optional[bool]:
 
 
 def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: bool = False,
-                     question: str = "", hors_diapo: bool = False) -> str:
+                     question: str = "", hors_diapo: bool = False, tableau: str = "") -> str:
     """Le tour où le tuteur explique UNE diapositive : sa figure est ouverte, aucune question orale, puis le QCM de la
     diapositive (si elle en a un) ou la proposition de passer à la suivante.
 
@@ -583,12 +671,14 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
             f"« {diapo['titre']} »",
             f"L'élève a posé une question : « {question.strip()[:200]} ». Tu es le prof particulier : réponds D'ABORD à "
             "CETTE question, juste et précis, en DEUX à QUATRE phrases, avec les notations du bac (la règle ou la "
-            "formule du programme, puis un exemple court). S'il affirme quelque chose de faux (« ياك … ؟ »), dis "
+            "formule du programme, puis un exemple court). Ta PREMIÈRE phrase donne déjà la réponse à ce qu'il "
+            "demande, avec SES mots (il demande « le sens d'évolution » : tu donnes la règle du sens d'évolution ; il "
+            "demande d'où vient un nombre : tu dis d'où il vient), pas une notion voisine. S'il affirme quelque chose de faux (« ياك … ؟ »), dis "
             "clairement que c'est faux et donne la bonne règle. Tu ne poses AUCUNE question de vérification "
             "(ni « شنو… ؟ », ni « علاش… ؟ », ni « واش فهمتي؟ ») : cette règle remplace toute consigne « finir par une "
             "question ».",
             "Ne dis JAMAIS que sa question « n'est pas de la leçon », « ماشي من الدرس », « ماشي ديال هاد الدرس », ni « on en "
-            "parlera plus tard » : c'est la séance qui a choisi la diapositive, pas lui.",
+            "parlera plus tard », ni « ماشي فهاد الشريحة » : c'est la séance qui a choisi la diapositive, pas lui.",
         ]
         if hors_diapo:
             lignes.append("La diapositive ouverte ne porte PAS les mots de sa question : ne la lis pas, ne la résume pas. "
@@ -618,16 +708,22 @@ def bloc_explication(diapo: dict, apres: Optional[dict], entree: str = "", qcm: 
                       "f(a) existe », « sans dioxygène »).")
     if entree:
         lignes.append(entree)
-    if diapo["figure"]:
+    if tableau:
+        lignes.append(consigne_tableau(si_besoin=tableau == "si_besoin"))
+        if diapo["figure"]:
+            lignes.append(f"Figure à l'écran : « {diapo['legende']} ». Pas de <montrer>, pas d'autre figure.")
+    elif diapo["figure"]:
         lignes.append(f"Figure (déjà à l'écran, c'est la SEULE figure de ce tour : pas de <montrer>, pas de tableau "
                       f"<ui>) : « {diapo['legende']} ». Nomme ce que tu montres dessus.")
-    if diapo["points"]:
+    if tableau == "oui":
+        pass                                   # la diapositive ne répond pas : son texte ferait répondre à côté
+    elif diapo["points"]:
         lignes.append("Ce que la diapositive fait voir : " + " ; ".join(diapo["points"]) + ".")
-    if diapo.get("gestes"):
+    if diapo.get("gestes") and tableau != "oui":
         lignes.append(bloc_gestes(diapo))
-    if diapo["parle"]:
+    if diapo["parle"] and tableau != "oui":
         lignes.append(f"Ce que dit le prof du mode cours (ses questions à lui ne se reprennent pas) : « {diapo['parle']} »")
-    if diapo["trace"]:
+    if diapo["trace"] and tableau != "oui":
         lignes.append(f"À retenir : « {diapo['trace']} »")
     if question:
         lignes.append("Ne dis jamais « la diapositive », ni son numéro, ni « الدرس الجاي » : tu parles du contenu.")
@@ -1100,11 +1196,12 @@ def parle_d_autre_chose(phrase: str, vocabulaire: set) -> bool:
 
 
 async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, interdit=None, refaire=None,
-                       debut: str = "", autre_chose=None):
+                       debut: str = "", autre_chose=None, tableau: bool = False):
     """Rend la réponse du modèle phrase par phrase, sans ses questions ni ses balises en trop, coupée à `phrases_max`
     phrases, puis la phrase de fin de la séance. `refaire()` (09/12/2026) rend un nouveau flux : il sert UNE fois, quand
     le modèle écrit la darija en lettres latines — la suite de la réponse est redemandée, en lettres arabes."""
     tampon, gardees, coupe, longueur = "", 0, False, 0
+    ecrit, apres = None, ""                            # `tableau` : ce qu'il écrit dans <tableau>, gardé tel quel
     sauter = 0                                         # phrases de la réponse refaite déjà dites par la première
     if debut:
         yield "<eval>aucune</eval>\n" + debut + " "      # la phrase que la séance dit elle-même d'abord (le rappel)
@@ -1112,9 +1209,20 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
     while flux is not None:
         encore, flux_suivant = False, None
         async for morceau in flux:
+            if ecrit is not None:
+                ecrit += morceau                       # le tableau n'est ni coupé en phrases ni compté
+                continue
             if coupe or encore:
+                if tableau and coupe and not encore:   # coupé à cinq phrases : son tableau vient quand même
+                    apres += morceau
+                    t = _BALISE_TABLEAU.search(apres)
+                    if t:
+                        ecrit = apres[t.start():]
                 continue                               # on laisse finir le modèle, sans rien rendre de plus
             tampon += morceau
+            t = _BALISE_TABLEAU.search(tampon) if tableau else None
+            if t:
+                ecrit, tampon = tampon[t.start():], tampon[:t.start()] + "\n"
             m = _BALISE_EN_TROP.search(tampon)
             if m:
                 tampon, coupe = tampon[:m.start()], True
@@ -1159,8 +1267,13 @@ async def tenir_la_fin(flux, fin: str = "", phrases_max: int = PHRASES_MAX, inte
                 if gardees >= phrases_max or longueur >= CARACTERES_MAX:
                     coupe, tampon = True, ""
                     break
+        if flux_suivant is not None:
+            ecrit, apres = None, ""                    # la réponse est refaite : son tableau aussi
         flux = flux_suivant
     if tampon.strip() and not _est_question(tampon) and not coupe and not en_lettres_latines(tampon):
         yield tampon
     if fin:
         yield "\n" + fin
+    bloc = tableau_en_ui(ecrit) if ecrit else ""
+    if bloc:
+        yield "\n" + bloc

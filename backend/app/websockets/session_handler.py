@@ -2708,6 +2708,7 @@ class SessionHandler:
         self._profil_seulement = None
         # l'état de l'étape du cours vaut pour CE tour seulement (toute sortie anticipée plus bas le laisse vide)
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
+        self._tableau_propre = ""
         apres_hors_programme, self._hors_programme_avant = getattr(self, "_hors_programme_avant", False), False
         try:
             from app.services import banque, fiche_libre, suivi_acquis
@@ -3492,6 +3493,7 @@ class SessionHandler:
         un). « واخا » : la diapositive suivante du plan. Notion finie : un exercice jamais ouvert est proposé.
         Renvoie la compétence du tour ; prépare `_tour_etape`, `_bloc_etape`, `_figure_etape`."""
         self._tour_etape, self._figure_etape, self._bloc_etape, self._qcm_du_tour = None, "", "", None
+        self._tableau_propre = ""
         self._fin_du_tour = ""
         self._arreter_les_gestes()
         try:
@@ -3691,6 +3693,10 @@ class SessionHandler:
                 question = self._question_du_cours = (demande or "").strip()[:200]
             elif pas_compris and not change:
                 question = getattr(self, "_question_du_cours", "")
+                precise = _rcp._RE_PAS_LIBRE.sub(" ", demande or "").strip(" ،,.؟?!")
+                if question and len(precise) >= 6 and precise not in question:
+                    # « ما فهمتش منين جاو 8 H+ » : ce qu'il n'a pas compris, précisément
+                    question = f"{question} — il n'a pas compris ceci : {precise}"[:260]
             elif change:
                 self._question_du_cours = ""
             if pose and suite:
@@ -3732,8 +3738,16 @@ class SessionHandler:
                 except Exception as ex:  # noqa: BLE001
                     _safe_log(f"[Mémoire] question non gardée : {ex}")
             self._qcm_du_tour = d["qcm"] if qcm else None
+            hors_diapo = bool(question) and not trouvee_par_ses_mots
+            # (11/12/2026) son propre tableau : aucune diapositive ne porte la réponse (« oui »), ou il demande un
+            # calcul, une équation que la figure ne montre peut-être pas (« si_besoin »)
+            if question and ec.a_ecrire(question):
+                hors_diapo = True              # un calcul, une équation : il l'écrit lui-même, la figure en appui
+            self._tableau_propre = "oui" if hors_diapo else ""
             self._bloc_etape = ec.bloc_explication(d, ec.suivante(d, faites), entree, qcm, question=question,
-                                                   hors_diapo=bool(question) and not trouvee_par_ses_mots)
+                                                   hors_diapo=hors_diapo, tableau=self._tableau_propre)
+            if self._tableau_propre:
+                _safe_log(f"[Cours] tableau du tuteur permis ({self._tableau_propre})")
             if question:
                 _safe_log(f"[Cours] question d'abord (« {question[:40]} ») ; diapositive "
                           f"{'trouvée par ses mots' if trouvee_par_ses_mots else 'gardée faute de mieux'}")
@@ -3756,8 +3770,8 @@ class SessionHandler:
             from app.services import enchainement_cours as ec
             d = getattr(self, "_diapo", None)
             if (self.session_mode != "libre" or getattr(self, "_tour_etape", None) != "explique" or not d
-                    or not d.get("figure")):
-                return
+                    or not d.get("figure") or getattr(self, "_tableau_propre", "") == "oui"):
+                return                         # il écrit sur son tableau : la scène de la diapositive ne bouge pas
             gestes = ec.gestes_du_tour(d, texte)
             if not gestes:
                 return
@@ -5864,7 +5878,8 @@ RÈGLES:
                 # long historique faisait répéter la diapositive d'avant (11 tours sur 47 en SVT simulée)
                 messages_du_tour = self.conversation_history[-4:] if etape_tenue else self.conversation_history
                 _d_ecran = getattr(self, "_diapo", None)
-                if etape_tenue and self._tour_etape == "explique" and _d_ecran and messages_du_tour                         and messages_du_tour[-1].get("role") == "user" and isinstance(messages_du_tour[-1].get("content"), str):
+                if etape_tenue and self._tour_etape == "explique" and _d_ecran and messages_du_tour \
+                        and getattr(self, "_tableau_propre", "") != "oui"                         and messages_du_tour[-1].get("role") == "user" and isinstance(messages_du_tour[-1].get("content"), str):
                     # (09/12/2026, relecture des trois matières : après « واخا », une réponse sur six continuait la
                     # diapositive d'avant) ce qui est à l'écran est redit DANS le message de l'élève, là où le modèle
                     # regarde le plus ; l'historique gardé n'est pas touché
@@ -5916,7 +5931,8 @@ RÈGLES:
                         debut=(getattr(self, "_debut_du_tour", "") if self._tour_etape in ("explique", "retour_qcm")
                                else ""),
                         autre_chose=(lambda ph, _v=_voc: enchainement_cours.parle_d_autre_chose(ph, _v))
-                        if _controle else None)
+                        if _controle and getattr(self, "_tableau_propre", "") != "oui" else None,
+                        tableau=bool(self._tour_etape == "explique" and getattr(self, "_tableau_propre", "")))
             async for token in flux:
                 ai_response += token
                 clean = _filter.feed(ai_response)
@@ -7908,14 +7924,23 @@ RÈGLES :
         _safe_log("[Réponse complète] " + re.sub(r"\s*\n\s*", " ⏎ ", ai_response or "")[:6000])
         self._lancer_les_gestes(ai_response or "")
         tour_etape = getattr(self, "_tour_etape", None) if self.session_mode == "libre" else None
+        tableau_du_tuteur = ""
         if tour_etape and not exam_context:
             from app.services import enchainement_cours
+            if tour_etape == "explique" and getattr(self, "_tableau_propre", ""):
+                # (11/12/2026) son propre tableau, permis ce tour et mis en forme par la séance (`tableau_en_ui`) : il
+                # n'est pas « écrit en trop », il s'ouvre après la réponse
+                m_tab = re.search(r"<ui>\{.*?\}</ui>\s*$", ai_response or "", re.S)
+                if m_tab and '"show_board"' in m_tab.group(0):
+                    tableau_du_tuteur, ai_response = m_tab.group(0).strip(), ai_response[:m_tab.start()]
             propre, retire, question = enchainement_cours.nettoyer_reponse(ai_response or "", tour_etape)
             if retire:
                 _safe_log(f"[Cours][ALERTE] écrit en trop pendant l'étape ({tour_etape}), non exécuté : {', '.join(retire)}")
             if question:
                 _safe_log(f"[Cours][ALERTE] question orale posée malgré la consigne ({tour_etape}) : « {question[:120]} »")
-            ai_response = propre
+            ai_response = propre + ("\n" + tableau_du_tuteur if tableau_du_tuteur else "")
+            if tableau_du_tuteur:
+                _safe_log("[Cours] tableau du tuteur gardé : il s'ouvre après la réponse")
         banque_ouverte = False
         self._exercice_ouvert_ce_tour = False
         scene_examen = False   # la scène préparée de la question d'examen est à l'écran : aucun tableau ne la remplace
@@ -7945,7 +7970,7 @@ RÈGLES :
                     _safe_log(f"[Cours] figure {choix} choisie en plus de celle de la diapositive : non ouverte")
                 choix = None
                 ai_response = banque.BALISE_MONTRER.sub("", ai_response or "")
-                banque_ouverte = True
+                banque_ouverte = not tableau_du_tuteur      # son tableau, permis ce tour, n'est pas supprimé
             if exam_context and getattr(self, "_animation_examen", None):
                 # 06/12/2026 : la scène préparée de la question est déjà ouverte (avant la réponse) ; elle reste à
                 # l'écran. Pas d'autre figure, et le tableau attend la suite (<suite>) : il la remplacerait.
