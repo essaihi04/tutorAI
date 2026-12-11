@@ -99,7 +99,7 @@ function scene1(c, a) {
   c.repere('jauge', 510, 104, 64, 222, 'la jauge : la charge du flash');
   c.texte('la charge du flash', 540, 96, { couleur: 'rouge', taille: 17, align: 'center' });
   apres(c, T.photo0 + .1, () => c.texte(pret ? 'voyant vert : prêt' : 'voyant orange : pas prêt', 540, 352, { couleur: pret ? 'vert' : 'orange', taille: 18, align: 'center' }));
-  apres(c, T.recharge0 + .8, () => c.texte('vite, puis de plus en plus lentement', 540, 380, { couleur: 'blanc', taille: 16, align: 'center' }));
+  if (!TEL(c)) apres(c, T.recharge0 + .8, () => c.texte('vite, puis de plus en plus lentement', 540, 380, { couleur: 'blanc', taille: 16, align: 'center' }));
 }
 
 function scene2(c, a) {
@@ -142,24 +142,27 @@ function scene2(c, a) {
   if (S.t >= T.remplit0 - .9) c.repere('pile', 196, 172, 140, 108, 'la pile : une petite tension');
   apres(c, T.remplit0 - .5, () => c.texte('un condensateur', 466, 206, { couleur: 'rouge', taille: 17, align: 'center' }));
   if (S.t >= T.remplit0 - .5) c.repere('condensateur', 380, 196, 120, 140, 'le condensateur : il se remplit lentement');
-  apres(c, T.remplit0 + 1.2, () => c.texte('il se remplit lentement', 420, 372, { couleur: 'blanc', taille: 16, align: 'center' }));
-  apres(c, T.vide0 + .1, () => { c.texte('il se vide d’un coup', 600, 300, { couleur: 'vert', taille: 17, align: 'center' }); c.texte('dans la lampe du flash', 600, 322, { couleur: 'vert', taille: 17, align: 'center' }); });
+  if (!TEL(c)) apres(c, T.remplit0 + 1.2, () => c.texte('il se remplit lentement', 420, 372, { couleur: 'blanc', taille: 16, align: 'center' }));
+  if (!TEL(c)) apres(c, T.vide0 + .1, () => { c.texte('il se vide d’un coup', 600, 300, { couleur: 'vert', taille: 17, align: 'center' }); c.texte('dans la lampe du flash', 600, 322, { couleur: 'vert', taille: 17, align: 'center' }); });
   c.texte('lampe du flash', 690, 260, { couleur: 'faible', taille: 15, align: 'center' });
   c.texte('déclencheur', 578, 150, { couleur: 'faible', taille: 15, align: 'center' });
   c.repere('lampe_flash', 652, 172, 84, 84, 'la lampe du flash');
   c.repere('declencheur', 532, 86, 92, 52, 'le déclencheur : il relie le condensateur à la lampe');
 }
 
+/* Téléphone en paysage (cadre peu haut, décembre 2026) : les phrases se taisent (la voix les dit), les étiquettes
+ * restent ; la caméra de commun.js agrandit l’image finale pour qu’elle remplisse la scène (texte ≥ 15 px à l’écran). */
+const TEL = c => c.H > 1 && c.H < 420;
 function dessiner(c) {
   scene.cadre(13);
   const o = ouvre(S.t);
   if (o < 1) scene1(c, 1 - o);
   if (o > 0) scene2(c, o);
-  apres(c, MOMENTS.fin - .9, () => c.texte('Ce qu’on va comprendre : pourquoi attendre, et combien de temps.', 380, 408, { couleur: 'jaune', taille: 18, align: 'center' }));
+  if (!TEL(c)) apres(c, MOMENTS.fin - 2, () => c.texte('Ce qu’on va comprendre : pourquoi attendre, et combien de temps.', 380, 408, { couleur: 'jaune', taille: 18, align: 'center' }));
   return c.fin();
 }
 
-const scene = window.OndesTableau.Scene($('canvas'), dessiner, {});
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, { camera: f => { const t = S.t; S.t = MOMENTS.fin; try { f(); } finally { S.t = t; } } });
 const etiquette = () => { $('run').textContent = S.running ? 'Pause' : S.pause ? 'Reprendre' : S.fait ? 'Rejouer' : 'Lancer'; };
 scene.avancer = dt => {
   if (!S.running) return S.t > T.remplit0 && S.t < MOMENTS.fin ? (S.horloge += dt, true) : false;

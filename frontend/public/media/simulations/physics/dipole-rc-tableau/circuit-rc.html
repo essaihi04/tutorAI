@@ -306,7 +306,7 @@ function filsAcquisition(c) {
   cablesAcquisition(c);
   c.point(NOEUD_Y[0], NOEUD_Y[1], 3.4);
   c.texte('entrée Y', Y1[0][0] - 8, 294, { couleur: 'jaune', taille: 15, align: 'right' });
-  c.texte('masse', Y1[1][0] - 8, 336, { couleur: 'blanc', taille: 15, align: 'right' });
+  c.texte('masse', Y1[1][0] + 6, 296, { couleur: 'blanc', taille: 15 });
 }
 function axesEcran(c) {
   const ax = axeT(), au = axeU();
@@ -328,10 +328,24 @@ function echelons(c) {
 
 /* ── Dessin ──────────────────────────────────────────────────────────── */
 /* Tableau large : les phrases du bas passent dans la colonne de gauche, le montage et l’écran s’agrandissent (colonne.js). */
-const COL = { debut(c) { (this.k ||= RCColonne(MO.scene, {
-  boite: () => (MO.S.vue === 'montage' ? { x0: 6, y0: 6, x1: 756, y1: 420 } : { x0: 6, y0: 6, x1: 756, y1: 324 }),
-  versColonne: (s, x, y) => x <= 20 && y >= 325,
-})).debut(c); } };
+const COL = { debut(c) {
+  if (!this.k) {
+    this.k = RCColonne(MO.scene, {
+      boite: () => (MO.S.vue === 'montage' ? { x0: 6, y0: 6, x1: 756, y1: 420 } : { x0: 6, y0: 6, x1: 756, y1: 324 }),
+      versColonne: (s, x, y) => x <= 20 && y >= 325,
+    });
+    telephone(MO.scene.craie);
+  }
+  this.k.debut(c);
+} };
+/* Téléphone en paysage (cadre peu haut, décembre 2026) : les phrases du déroulé (en bas à gauche) se taisent, la voix
+ * les dit ; le montage et l’oscilloscope remplissent alors la scène (la caméra de commun.js agrandit l’encre restante,
+ * étiquettes et valeurs à 15 px au moins à l’écran). */
+const TEL = () => MO && MO.scene.craie.H > 1 && MO.scene.craie.H < 420;
+function telephone(cr) {
+  const texte = cr.texte;
+  cr.texte = function (s, x, y, o = {}) { if (TEL() && x <= 20 && y >= 325) return this; return texte.call(this, s, x, y, o); };
+}
 function dessiner(c, M) {
   MO = M; M.scene.cadre(19); COL.debut(c);
   const v = M.S.vue;

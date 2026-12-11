@@ -149,38 +149,6 @@ function Moteur(o) {
   return M;
 }
 
-/* ── Appareils peints (règle 7 : ils ressemblent aux vrais ; le peint ne change jamais la physique) ── */
-const Peint = {
-  sphere(...a) { return window.Lexique.physique.sphere(...a); },
-  generateur(...a) { return window.Lexique.physique.generateur(...a); },
-  borne(...a) { return window.Lexique.physique.borne(...a); },
-  cadran(...a) { return window.Lexique.physique.cadran(...a); },
-  resistor(...a) { return window.Lexique.physique.resistor(...a); },
-  levier(...a) { return window.Lexique.physique.levier(...a); },
-  plot(...a) { return window.Lexique.physique.plot(...a); },
-};
-/* ── Appareils du circuit RLC (peints : bobine, oscilloscope, condensateur chimique, boîte G) ── */
-Object.assign(Peint, {
-  bobine(...a) { return window.Lexique.physique.bobine(...a); },
-  oscillo(...a) { return window.Lexique.physique.oscillo(...a); },
-  chimique(...a) { return window.Lexique.physique.chimique(...a); },
-  boiteG(...a) { return window.Lexique.physique.boiteG(...a); },
-});
-/** Symbole de la bobine à la craie, debout entre (x, y1) en haut et (x, y2) en bas (boucles vers la droite, ou la gauche si o.sens = −1). */
-function symboleBobineV(c, x, y1, y2, o = {}) {
-  const n = o.n ?? 4, haut = o.hauteur ?? 76, ya = (y1 + y2) / 2 - haut / 2, yb = ya + haut, h = (o.h ?? 15) * (o.sens ?? 1), coul = o.couleur ?? 'blanc', al = o.alpha;
-  c.ligne(x, y1, x, ya, { largeur: 2, alpha: al });
-  c.courbe(u => { const k = u * n, f = k - Math.floor(k); return [x + Math.sin(Math.min(1, f) * Math.PI) * h, ya + u * haut]; }, n * 14, { net: false, couleur: coul, largeur: 2.4, alpha: al });
-  c.ligne(x, yb, x, y2, { largeur: 2, alpha: al });
-  return [ya, yb];
-}
-/** Symbole du condensateur à la craie, vertical : fil, armature du haut (A), armature du bas (B), fil. */
-function symboleCondo(c, x, y1, yA, yB, y2, larg = 40, o = {}) {
-  c.ligne(x, y1, x, yA, { largeur: 2 });
-  c.ligne(x - larg / 2, yA, x + larg / 2, yA, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x - larg / 2, yB, x + larg / 2, yB, { largeur: 3.4, couleur: o.couleur ?? 'blanc' });
-  c.ligne(x, yB, x, y2, { largeur: 2 });
-}
 /* ── Le vrai circuit (valeurs du cours) ─────────────────────────────────── */
 const CAP = 4e-6, IND = 0.1, EG = 6;
 /**

@@ -301,7 +301,7 @@ function fleches(c, sansI) {
 function filsOscillo(c) {
   c.texte('voie 1', NV1[0] - 6, 66, { couleur: 'blanc', taille: 14, align: 'right' });
   c.texte('masse', NM[0] - 8, NM[1] - 6, { couleur: 'blanc', taille: 14, align: 'right' });
-  c.texte('voie 2', NV2[0], NV2[1] - 8, { couleur: 'blanc', taille: 14, align: 'center' });
+  c.texte('voie 2', NV2[0] - 10, NV2[1] + 20, { couleur: 'blanc', taille: 14, align: 'right' });
 }
 function axesEcran(c) {
   const ax = axeT(), au = axeU(), tg = [], ug = [];
@@ -365,7 +365,6 @@ function dessinerMontage(c, M, v) {
     M.etape(c, 'oscillo', () => {
       filsOscillo(c);
       c.texte('voie 1 : u_R = R·i, image de i ; masse au point commun', 14, 400, { couleur: 'orange', taille: 15, max: 400 });
-      c.texte('voie 1 : u_R = R·i, image de i', CAS.x + 10, CAS.y + CAS.h + 32, { couleur: 'orange', taille: 14 });
     });
   } else {
     fils(c); fleches(c, true); filsOscillo(c); axesEcran(c);
@@ -420,7 +419,7 @@ function reperes(c, M) {
   c.repere('fleche_uR', RES.x - 6, 112, RES.w + 12, 34, 'la flèche u_R, opposée à i (convention récepteur)');
   c.repere('fleche_ub', BOB.x + 6, 148, BOB.w - 12, 32, 'la flèche u_b, opposée à i (convention récepteur)');
   c.repere('voie_1', NV1[0] - 52, 50, 66, 58, 'la voie 1, aux bornes de R : u_R = R·i, image de i');
-  c.repere('voie_2', NV2[0] - 28, NV2[1] - 26, 56, 38, 'la voie 2, aux bornes de la bobine');
+  c.repere('voie_2', NV2[0] - 60, NV2[1] - 10, 70, 38, 'la voie 2, aux bornes de la bobine');
   c.repere('masse', NM[0] - 52, NM[1] - 22, 62, 32, 'la masse, au point commun de R et de la bobine');
   c.repere('ecran', ECR.x, ECR.y, ECR.w, ECR.h, 'l’écran de l’oscilloscope : u_R(t)');
   c.repere('courbe', O.x, O.y - O.h, O.w, O.h, v === 'rupture' ? 'la courbe u_R(t) de la rupture (bleue)' : `la courbe u_R(t) de l’établissement (verte)${ici('etablissement')}`);

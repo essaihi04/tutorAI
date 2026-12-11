@@ -62,11 +62,28 @@ function ecrit(c, t0, fn) {
   try { fn(); } finally { c.t = t; c.cur = cur; }
 }
 
+/* Mise en page (décembre 2026, rendu téléphone) : le cadre suit le format du tableau (`large`) ; les deux montages,
+ * dessinés en coordonnées « de travail » (A : x 10 → 372, B : x 388 → 750, y 62 → 362), sont agrandis de k et centrés
+ * sur la largeur scene.L. Sur un petit tableau (téléphone en paysage), les étiquettes grossissent : ≥ 15 px à l'écran. */
+let LAY = { k: 1, ox: 0, oy: 0, compact: false };
+function disposer() {
+  const L = scene.L || 760, k = Math.min(1.1, (L - 34) / (2 * 362 + 16));
+  LAY = { k, ox: (L - (2 * 362 + 16) * k) / 2 - 10 * k, oy: 34 - 62 * k, compact: (craie.H || 999) < 430 };
+}
+const X = x => LAY.ox + x * LAY.k, Y = y => LAY.oy + y * LAY.k;
+const taille = t => Math.max(t * LAY.k, LAY.compact ? 15.5 / (scene.s || 1) : 0);
+/** Un texte de craie placé en coordonnées de travail. */
+const ecrire = (c, s, x, y, o) => c.texte(s, X(x), Y(y), { ...o, taille: taille(o.taille) });
+const rep = (c, id, x, y, w, h, l) => c.repere(id, X(x), Y(y), w * LAY.k, h * LAY.k, l);
+/** Le dessin du kit en coordonnées de travail. */
+const travail = (ctx, fn) => { ctx.save(); ctx.translate(LAY.ox, LAY.oy); ctx.scale(LAY.k, LAY.k); try { return fn(); } finally { ctx.restore(); } };
+
 function montageA(c) {
   const ctx = c.ctx, a = lisse((S.t - T.aIn) / .8);
   if (a <= 0) return;
   c.direct(() => {
-    ctx.save(); ctx.globalAlpha = a;
+    const { g, k } = travail(ctx, () => {
+    ctx.globalAlpha = a;
     R.plaque(ctx, 10, 62, 362, 300);
     const g = R.generateur(ctx, 34, 168, 92, 112, { tension: '12,0' });
     const k = R.interrupteur(ctx, 168, 116, 74, { ferme: fermeA() });
@@ -84,19 +101,20 @@ function montageA(c) {
       R.etincelle(ctx, sx, sy, 15 + 9 * e, e, S.horloge * 7);
       R.eclair(ctx, sx, sy, 60 * e, .35 * e);
     }
-    ctx.restore();
-    c.repere('montage_etincelle', 10, 62, 362, 300, 'le premier montage : générateur, interrupteur à couteau, bobine avec son noyau');
-    c.repere('generateur', ...g.boite, 'le générateur');
-    c.repere('interrupteur', ...k.socle, `l’interrupteur à couteau, ${fermeA() > .5 ? 'fermé' : 'ouvert'}`);
-    c.repere('bobine', 180, 214, 168, 76, 'la bobine et son noyau de fer');
-    c.repere('etincelle', k.b[0] - 34, k.b[1] - 46, 64, 56, 'l’endroit où jaillit l’étincelle, entre la lame et le plot');
+      return { g, k };
+    });
+    rep(c, 'montage_etincelle', 10, 62, 362, 300, 'le premier montage : générateur, interrupteur à couteau, bobine avec son noyau');
+    rep(c, 'generateur', ...g.boite, 'le générateur');
+    rep(c, 'interrupteur', ...k.socle, `l’interrupteur à couteau, ${fermeA() > .5 ? 'fermé' : 'ouvert'}`);
+    rep(c, 'bobine', 180, 214, 168, 76, 'la bobine et son noyau de fer');
+    rep(c, 'etincelle', k.b[0] - 34, k.b[1] - 46, 64, 56, 'l’endroit où jaillit l’étincelle, entre la lame et le plot');
   });
   ecrit(c, .5, () => {
-    c.texte('générateur', 80, 160, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.texte('interrupteur', 112, 98, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.texte('bobine', 263, 214, { couleur: 'blanc', taille: 15, align: 'center' });
+    ecrire(c, 'générateur', 80, 160, { couleur: 'blanc', taille: 15, align: 'center' });
+    ecrire(c, 'interrupteur', 112, 98, { couleur: 'blanc', taille: 15, align: 'center' });
+    ecrire(c, 'bobine', 263, 214, { couleur: 'blanc', taille: 15, align: 'center' });
   });
-  ecrit(c, MOMENTS.etincelle - .35, () => c.texte('une étincelle !', 268, 166, { couleur: 'jaune', taille: 20, align: 'center' }));
+  ecrit(c, MOMENTS.etincelle - .35, () => ecrire(c, 'une étincelle !', 268, 166, { couleur: 'jaune', taille: 20, align: 'center' }));
 }
 
 function montageB(c) {
@@ -104,7 +122,8 @@ function montageB(c) {
   if (a <= 0) return;
   const e1 = i1(), e2 = i2() ** 2;
   c.direct(() => {
-    ctx.save(); ctx.globalAlpha = a;
+    const { g, k } = travail(ctx, () => {
+    ctx.globalAlpha = a;
     R.plaque(ctx, 388, 62, 362, 300);
     const g = R.generateur(ctx, 404, 176, 84, 104, { tension: '6,0' });
     const k = R.interrupteur(ctx, 446, 104, 56, { ferme: fermeB() });
@@ -129,31 +148,33 @@ function montageB(c) {
       R.courant(ctx, [[538, 162], [538, 252], l2.a], S.horloge, { i: i2() }); R.courant(ctx, milieu2, S.horloge, { i: i2() }); R.courant(ctx, sortie2, S.horloge, { i: i2() });
       R.courant(ctx, [[734, 286], [734, 330], [g.moins[0], 330], g.moins], S.horloge, { i: im });
     }
-    ctx.restore();
-    c.repere('montage_lampes', 388, 62, 362, 300, 'le deuxième montage : deux lampes identiques, l’une avec un résistor, l’autre avec la bobine');
-    c.repere('interrupteur_b', ...k.socle, `l’interrupteur du deuxième montage, ${fermeB() > .5 ? 'fermé' : 'ouvert'}`);
-    c.repere('lampe_R', 560, 114, 52, 62, 'la première lampe, avec le résistor');
-    c.repere('resistor', 624, 146, 84, 32, 'le résistor');
-    c.repere('lampe_L', 560, 204, 52, 62, 'la deuxième lampe, avec la bobine');
-    c.repere('bobine_L', 612, 216, 116, 70, 'la bobine du deuxième montage');
+      return { g, k };
+    });
+    rep(c, 'montage_lampes', 388, 62, 362, 300, 'le deuxième montage : deux lampes identiques, l’une avec un résistor, l’autre avec la bobine');
+    rep(c, 'interrupteur_b', ...k.socle, `l’interrupteur du deuxième montage, ${fermeB() > .5 ? 'fermé' : 'ouvert'}`);
+    rep(c, 'lampe_R', 560, 114, 52, 62, 'la première lampe, avec le résistor');
+    rep(c, 'resistor', 624, 146, 84, 32, 'le résistor');
+    rep(c, 'lampe_L', 560, 204, 52, 62, 'la deuxième lampe, avec la bobine');
+    rep(c, 'bobine_L', 612, 216, 116, 70, 'la bobine du deuxième montage');
   });
   ecrit(c, T.bIn + .5, () => {
-    c.texte('générateur', 446, 168, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.texte('résistor', 666, 142, { couleur: 'blanc', taille: 15, align: 'center' });
-    c.texte('bobine', 670, 216, { couleur: 'blanc', taille: 15, align: 'center' });
+    ecrire(c, 'générateur', 446, 168, { couleur: 'blanc', taille: 15, align: 'center' });
+    ecrire(c, 'résistor', 666, 142, { couleur: 'blanc', taille: 15, align: 'center' });
+    ecrire(c, 'bobine', 670, 216, { couleur: 'blanc', taille: 15, align: 'center' });
   });
-  ecrit(c, MOMENTS.ferme_b - .3, () => c.texte('tout de suite', 586, 98, { couleur: 'vert', taille: 17, align: 'center' }));
-  ecrit(c, MOMENTS.retard - .45, () => c.texte('en retard…', 580, 310, { couleur: 'jaune', taille: 17, align: 'center' }));
+  ecrit(c, MOMENTS.ferme_b - .3, () => ecrire(c, 'tout de suite', 586, 98, { couleur: 'vert', taille: 17, align: 'center' }));
+  ecrit(c, MOMENTS.retard - .45, () => ecrire(c, 'en retard…', 580, 310, { couleur: 'jaune', taille: 17, align: 'center' }));
 }
 
 function dessiner(c) {
-  scene.cadre(17);
+  scene.cadre(17); disposer();
   montageA(c); montageB(c);
-  ecrit(c, MOMENTS.allumees + .1, () => c.texte('Pourquoi ? C’est ce qu’on va comprendre.', 380, 396, { couleur: 'jaune', taille: 20, align: 'center' }));
+  ecrit(c, MOMENTS.allumees + .1, () => ecrire(c, 'Pourquoi ? C’est ce qu’on va comprendre.', 380, 396, { couleur: 'jaune', taille: 20, align: 'center' }));
   return c.fin();
 }
 
-const scene = window.OndesTableau.Scene($('canvas'), dessiner, { camera: f => { const t = S.t, r = S.running; S.t = T.fin; S.running = false; try { f(); } finally { S.t = t; S.running = r; } } });
+const scene = window.OndesTableau.Scene($('canvas'), dessiner, { large: true, camera: f => { const t = S.t, r = S.running; S.t = T.fin; S.running = false; try { f(); } finally { S.t = t; S.running = r; } } });
+const craie = scene.craie;
 function voir() {
   const m = [`Accroche, t = ${fr(S.t, 1)} s de scène, ${S.running ? 'en cours' : S.fait ? 'fin' : S.pause ? 'arrêt sur image' : 'pas encore lancée'}.`];
   if (S.t >= T.aIn) m.push(`À gauche, sur la paillasse : générateur, interrupteur à couteau ${fermeA() > .5 ? 'fermé' : 'ouvert'}, bobine avec son noyau de fer, câbles rouge et noir${iA() > .02 ? ' ; le courant circule (grains verts)' : ''}${arc() > .05 ? ' ; une étincelle jaillit entre la lame et le plot' : ''}.`);
