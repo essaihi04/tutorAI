@@ -171,15 +171,17 @@ def test_attente_bornee_si_modal_tarde(tmp_path, modal, monkeypatch):
     assert asyncio.run(go()) < 2.0 and p.cible() is None
 
 
-def test_une_page_ne_reveille_la_carte_qu_une_fois(tmp_path, modal, monkeypatch):
-    """(11/12/2026) Sans parole, la carte louée s'endort après 5 min : une page restée ouverte ne la rallume pas."""
+def test_une_page_ne_reveille_jamais_la_carte(tmp_path, modal, monkeypatch):
+    """(11/12/2026) La carte louée se réveille au son (voix, micro, séance) ; une page ouverte ne la réveille jamais."""
     _sante(monkeypatch, [True] * 10)
     p = PiloteKaggle(tmp_path / "etat.json")
 
     async def go():
         p.besoin_de_voix("page")
+        assert p._modal.etat == "eteint"         # ouvrir une page : rien
+        p.besoin_de_voix("stt")
+        assert p._modal.etat == "demarrage"      # le micro réveille
         await p._modal._tache
-        assert p._modal.etat == "pret"
         p._modal.etat = "eteint"                 # le relais l'a endormie, personne n'a parlé
         p.besoin_de_voix("page")
         assert p._modal.etat == "eteint"         # la page ne la rallume pas
