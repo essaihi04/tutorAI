@@ -24,7 +24,7 @@ import { basculerPleinEcran, usePleinEcran } from './pleinEcran';
 import { taire as taireMemoire } from './memoire/voix';
 import { nombresDits } from './nombresDits';
 import { commandeReservee, dureeDuRejeuMs, momentsReserves, questionClose, rejeuxDe } from './parcours';
-import { microAutorise, signalerPremium, voixIAAutorisee } from '../../services/premium';
+import { DORE, microAutorise, signalerPremium, voixIAAutorisee } from '../../services/premium';
 import BadgePremium from './BadgePremium';
 
 /**
@@ -131,11 +131,13 @@ const ANIMATIONS = `
   [data-scene-cours] > header h1 { font-size: 17px; line-height: 1.15 }
   [data-scene-cours] > header p { font-size: 12px; line-height: 1.2 }
   [data-scene-cours] > main { padding-bottom: 2px }
-  [data-scene-cours] [data-pied-cours] { padding-top: 3px; padding-bottom: 3px; gap: 4px; flex-wrap: nowrap }
-  [data-scene-cours] [data-pied-cours] button { height: 30px; font-size: 13px }
-  [data-scene-cours] [data-pied-cours] button.w-9, [data-scene-cours] [data-pied-cours] .w-9 { width: 30px }
-  [data-scene-cours] [data-pied-cours] button[data-suite] { height: 32px; padding-left: 14px; padding-right: 14px; font-size: 14px }
-  [data-scene-cours] [data-pied-cours] .px-3 { padding-left: 9px; padding-right: 9px }
+  /* la barre flottante (12/12/2026) : les commandes du deck (sommaire, précédent…) prennent la taille des autres boutons */
+  [data-scene-cours] [data-commandes-deck] button { height: 32px; font-size: 13px }
+  [data-scene-cours] [data-commandes-deck] button.w-9 { width: 32px }
+  [data-scene-cours] [data-commandes-deck] .px-3 { padding-left: 9px; padding-right: 9px }
+  /* « S1/5 · B1/3 · ~15 min » : la largeur manque sur une seule ligne ; il revient dès que l'écran n'est plus un téléphone couché */
+  [data-scene-cours] [data-commandes-deck] > span { display: none }
+  [data-scene-cours] [data-pied-cours] [role='group'] > button { padding-left: 9px; padding-right: 9px }
   /* le tableau des questions : énoncé et choix plus serrés, les choix d'un QCM sur deux colonnes, tout sans défiler */
   [data-scene-cours]:has(.tableau-questions) > header { display: none }   /* le titre se cache, les questions prennent sa hauteur */
   .tableau-questions > div:first-child { padding-top: 1px; padding-bottom: 1px }
@@ -152,7 +154,7 @@ const ANIMATIONS = `
   .tableau-questions .mt-3 { margin-top: 6px }
   .tableau-questions .mt-2 { margin-top: 4px }
   /* les bulles (cahier, explication, question de l'élève) : toute la hauteur du tableau, texte à la taille de l'écran */
-  [data-scene-cours] [data-bulle] { top: 4px; bottom: 44px; max-height: none; padding: 10px 14px }
+  [data-scene-cours] [data-bulle] { top: 4px; bottom: calc(var(--bas-barre, 38px) + 6px); max-height: none; padding: 10px 14px }
   [data-scene-cours] [data-bulle] .text-2xl { font-size: 18px; line-height: 1.3 }
   [data-scene-cours] [data-bulle] .text-xl { font-size: 16px; line-height: 1.3 }
   [data-scene-cours] [data-bulle] .text-lg { font-size: 14px; line-height: 1.35 }
@@ -492,6 +494,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   const fileRetours = useRef<Promise<void>>(Promise.resolve());
   const tourDemo = useRef(0);
   const coursEnPause = useRef(false);
+  const pauseParBarre = useRef(false);
   const eleveATouche = useRef(false);
   const varianteFaite = useRef(false);
   /**
@@ -511,6 +514,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     transcrit?: boolean; aVerifier?: boolean;
     reponse?: ReponseLibre; erreur?: string };
   const [libre, setLibre] = useState<QuestionLibre>({ phase: 'saisie', texte: '', enregistre: false });
+  const libreBulle = libre;
   const champQuestion = useRef<HTMLTextAreaElement>(null);
   // Sur téléphone, la bulle de la question et le panneau du résultat prennent toute la largeur : le champ et le
   // clavier scientifique y restent utilisables (la colonne du tuteur leur laisserait 140 px à 375 px).
@@ -537,8 +541,28 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   const clavierEtat = useClavier();
   const placeClavier = largeurClavier(clavierEtat.ouvert);
   /** sur téléphone le clavier est en bas : le tableau des questions remonte au-dessus de lui (la barre du bas est dessous) */
-  const piedRef = useRef<HTMLElement>(null);
-  const basClavier = Math.max(0, hauteurClavierTelephone(clavierEtat.ouvert) - (piedRef.current?.offsetHeight || 0));
+  // (12/12/2026) La barre flotte en bas à droite, comme dans la salle du mode libre : la scène s'arrête juste au-dessus
+  // d'elle (`basBarre`, mesuré), sauf si elle tient tout entière dans la colonne du tuteur — la scène descend alors
+  // jusqu'en bas.
+  const piedRef = useRef<HTMLDivElement>(null);
+  const rangeeRef = useRef<HTMLDivElement>(null);
+  const [basBarre, setBasBarre] = useState(54);
+  useEffect(() => {
+    const rangee = rangeeRef.current, scene = piedRef.current?.parentElement;
+    if (!rangee || !scene) return;
+    const mesurer = () => {
+      const r = rangee.getBoundingClientRect(), s = scene.getBoundingClientRect();
+      if (!r.height) return;
+      const dansLaColonne = tuteur3D && COLONNE_TUTEUR > 0 && r.left >= s.right - COLONNE_TUTEUR - 1;
+      const h = dansLaColonne ? 0 : Math.max(0, Math.round(s.bottom - r.top) + 3);
+      setBasBarre(v => (v === h ? v : h));
+    };
+    mesurer();
+    const ro = new ResizeObserver(mesurer);
+    ro.observe(rangee); ro.observe(scene);
+    return () => ro.disconnect();
+  }, [tuteur3D, COLONNE_TUTEUR]);
+  const basClavier = Math.max(0, hauteurClavierTelephone(clavierEtat.ouvert) - basBarre);
   const toucherQuestion = useChampClavier(champQuestion, libre.texte, v => setLibre(l => ({ ...l, texte: v })),
     { actif: clavierEtat.hotes > 0 && panneau === 'question_eleve' && libre.phase === 'saisie' });
   // La réponse ne s'écrit pas en texte : le tuteur l'explique au tableau (9 novembre 2026).
@@ -948,11 +972,12 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     setPanneau(p);
   }, [panneau, fermerPanneau]);
 
-  /** L'élève lève la main : le cours se met en pause et le panneau de la question s'ouvre. */
-  const leverLaMain = useCallback(() => {
+  /** La voix du cours et la simulation s'arrêtent pour une question de l'élève ; true si la voix jouait. */
+  const pauserPourQuestion = useCallback(() => {
     const audio = audioRef.current;
-    if (audio && !audio.paused) { audio.pause(); coursEnPause.current = true; if (demarree.current) envoyerASim('pause'); }
-    setPanneau(p => p === 'question_eleve' ? null : 'question_eleve');
+    if (!audio || audio.paused) return false;
+    audio.pause(); coursEnPause.current = true; if (demarree.current) envoyerASim('pause');
+    return true;
   }, [envoyerASim]);
 
   /** « 📄 Voir l'énoncé » : la feuille de l'examen par-dessus la scène ; la voix et la simulation attendent l'élève. */
@@ -980,20 +1005,27 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   const debutMicro = useRef(0);
   const limiteMicro = useRef<number | undefined>(undefined);
 
+  /** Le micro de la barre (12/12/2026) : un clic, il écoute ; un autre, la question part au professeur sans passer
+   *  par le champ (comme dans la salle du mode libre). `finMicroDirect` reçoit ce qui a été dit. */
+  const microDirect = useRef(false);
+  const finMicroDirect = useRef<(r: { texte?: string; audio?: string; erreur?: string }) => void>(() => {});
+
   const arreterMicro = useCallback(() => {
     appuiMicro.current = false;
     window.clearTimeout(limiteMicro.current);
     if (enregistreur.current?.state === 'recording') enregistreur.current.stop();
   }, []);
 
-  const demarrerMicro = useCallback(async () => {
+  const demarrerMicro = useCallback(async (direct = false) => {
     if (appuiMicro.current || enregistreur.current?.state === 'recording') return;
-    appuiMicro.current = true;
+    appuiMicro.current = true; microDirect.current = direct;
+    const tropCourt = direct ? 'Clique sur le micro, parle, puis clique encore pour envoyer.' : 'Garde le bouton appuyé pendant que tu parles, puis relâche.';
     try {
       const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!appuiMicro.current) {   // relâché pendant l'ouverture du micro : rien n'a été dit
         flux.getTracks().forEach(t => t.stop());
-        setLibre(l => ({ ...l, erreur: 'Garde le bouton appuyé pendant que tu parles, puis relâche.' }));
+        if (direct) finMicroDirect.current({ erreur: tropCourt });
+        else setLibre(l => ({ ...l, erreur: tropCourt }));
         return;
       }
       const rec = new MediaRecorder(flux);
@@ -1002,7 +1034,8 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       rec.onstop = async () => {
         flux.getTracks().forEach(t => t.stop());
         if (performance.now() - debutMicro.current < 500) {   // un simple clic : pas de transcription
-          setLibre(l => ({ ...l, enregistre: false, erreur: 'Garde le bouton appuyé pendant que tu parles, puis relâche.' }));
+          setLibre(l => ({ ...l, enregistre: false, erreur: direct ? undefined : tropCourt }));
+          if (direct) finMicroDirect.current({ erreur: tropCourt });
           return;
         }
         const blob = new Blob(morceauxAudio.current, { type: rec.mimeType || 'audio/webm' });
@@ -1012,9 +1045,19 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         setLibre(l => ({ ...l, enregistre: false, audio: b64, transcrit: true, erreur: undefined }));
         try {
           const { texte } = await appelerApi<{ texte: string }>('/course-player/transcrire', { audio_b64: b64 });
+          if (direct) {
+            setLibre(l => ({ ...l, transcrit: false, audio: undefined }));
+            finMicroDirect.current(texte.trim() ? { texte: texte.trim() } : { erreur: 'Je n’ai pas bien entendu, répète s’il te plaît.' });
+            return;
+          }
           setLibre(l => ({ ...l, transcrit: false, audio: undefined, aVerifier: true, texte: [l.texte.trim(), texte.trim()].filter(Boolean).join(' ') }));
         } catch (e) {
           const m = (e as Error).message;
+          if (direct) {   // la transcription n'a pas abouti : l'enregistrement part tel quel, le serveur l'écoute
+            setLibre(l => ({ ...l, transcrit: false, audio: undefined }));
+            finMicroDirect.current(/^\d+$/.test(m) ? { audio: b64 } : { erreur: m });
+            return;
+          }
           setLibre(l => ({ ...l, transcrit: false, erreur: /^\d+$/.test(m) ? 'La transcription n’a pas abouti : ton enregistrement partira tel quel.' : m }));
         }
       };
@@ -1023,7 +1066,8 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       setLibre(l => ({ ...l, enregistre: true, audio: undefined, erreur: undefined }));
     } catch {
       appuiMicro.current = false;
-      setLibre(l => ({ ...l, erreur: 'Le micro n’est pas disponible : écris ta question, ou envoie une image.' }));
+      if (direct) finMicroDirect.current({ erreur: 'Le micro n’est pas disponible : écris ta question.' });
+      else setLibre(l => ({ ...l, erreur: 'Le micro n’est pas disponible : écris ta question, ou envoie une image.' }));
     }
   }, [arreterMicro]);
 
@@ -1135,7 +1179,10 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     }).catch(() => { /* jamais bloquant */ });
   }, [ressentir, dire, slide.id, slide.title, deckId]);
 
-  const envoyerQuestion = useCallback(async () => {
+  /** `direct` : la question vient de la barre (champ, micro, « Réexplique ») ; sinon, celle écrite dans la bulle. */
+  const envoyerQuestion = useCallback(async (direct?: { texte: string; audio?: string }) => {
+    if (direct) setLibre({ phase: 'saisie', texte: direct.texte, audio: direct.audio, enregistre: false });
+    const libre: Pick<QuestionLibre, 'phase' | 'texte' | 'audio' | 'image'> = direct ? { phase: 'saisie', texte: direct.texte, audio: direct.audio } : libreBulle;
     if (libre.phase !== 'saisie' || (!libre.texte.trim() && !libre.audio && !libre.image)) return;
     // « merci », « مزيان », « d'accord », « bonjour » : une conversation normale, pas une demande d'explication.
     // La réponse est préenregistrée (instantanée), puis le cours avance ; rien n'est réexpliqué.
@@ -1276,7 +1323,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       if (g.commande) parTuteur(g.commande, g.parametres || {});
       else if (g.repere) parTuteur('highlight', { target: g.repere });
     }, 1200 + i * 3500));
-  }, [libre, deckId, slide.id, slide.title, parole, visuel?.kind, preparerMorceaux, dire, direMorceaux, jouerEtAttendre, parTuteur, ressentir, envoyerASim, lancerExplication, avancerLeCours]);
+  }, [libreBulle, deckId, slide.id, slide.title, parole, visuel?.kind, preparerMorceaux, dire, direMorceaux, jouerEtAttendre, parTuteur, ressentir, envoyerASim, lancerExplication, avancerLeCours]);
 
   const reprendreApresQuestion = useCallback(() => {
     tourQuestion.current += 1; voixExplication.current = false; fileVoix.current = [];
@@ -2103,6 +2150,129 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
     audio.currentTime = 0; void audio.play();
   }, [conc.demarrer, envoyerASim, predictionEnCours]);
 
+  // ── La barre du bas, la même que la salle du mode libre (12/12/2026, l'utilisateur : « la barre du mode cours
+  //    identique à celle du mode libre, avec lecture, pause et tout ») ──
+  /** ▶ de la pastille : pause ou reprise ; en fin de piste, l'explication repart du début. */
+  const lectureOuPause = useCallback(() => {
+    const audio = audioRef.current;
+    const auBout = !!audio && (audio.ended || audio.currentTime >= (Number.isFinite(audio.duration) ? audio.duration : duree) - 0.3);
+    if (audio?.paused && auBout && !predictionEnCours && !obsRef.current) { reecouter(); return; }
+    basculer();
+  }, [basculer, reecouter, duree, predictionEnCours]);
+  /**
+   * Le curseur de la pastille : la voix va à l'instant choisi et la simulation la rejoint. Les gestes d'avant cet
+   * instant sont tenus pour faits ; la simulation repart de zéro et rejoue le dernier geste non réservé (pendant un
+   * glissement, une seule fois, quand le doigt s'arrête) ; la suite s'enchaîne avec la voix, comme d'habitude.
+   */
+  const synchroSim = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(synchroSim.current), [slide.id]);
+  const allerA = useCallback((t: number) => {
+    const audio = audioRef.current;
+    if (predictionEnCours) { setPanneau('questions'); return; }   // la voix attend la prédiction
+    if (!audio) return;
+    if (obsRef.current) fermerObservation();                       // la question d'observation est passée
+    const fin = Math.max(0, (Number.isFinite(audio.duration) ? audio.duration : duree) - 0.05);
+    const cible = Math.max(0, Math.min(t, fin));
+    const enPause = audio.paused;
+    audio.currentTime = cible; setTemps(cible);
+    coursEnPause.current = false; pauseParBarre.current = false;
+    if (!cycleRef.current) setPanneau(p => (p === 'questions' ? null : p));   // la scène se voit : on regarde ce qui est dit
+    gestesEnAttente.current.forEach(id => window.clearTimeout(id));
+    gestesEnAttente.current = []; prochainGeste.current = 0;
+    dejaFaits.current = new Set(pointage.flatMap((p, i) => (p.t < cible ? [i] : [])));
+    dejaDits.current = new Set(nombresVoix.flatMap((n, i) => (n.t < cible ? [i] : [])));
+    window.clearTimeout(synchroSim.current);
+    synchroSim.current = window.setTimeout(() => {
+      if (visuel?.kind !== 'simulation') return;
+      const avant = pointage.filter(p => p.t < cible);
+      const commandes = avant.filter(p => p.commande && !reservee(p.commande, p.parametres));
+      // les réglages déjà faits (une température, une étiquette…) sont tous remis, dans l'ordre ; du mouvement, seul le
+      // dernier geste est rejoué (`play_until`, `start`, `set_time`… : chacun remplace le précédent)
+      const reglages = commandes.filter(p => p.commande === 'set_parameters');
+      const geste = [...commandes].reverse().find(p => p.commande !== 'set_parameters');
+      const repere = avant[avant.length - 1];
+      // sans tuteur 3D, les commandes partent tout de suite : un court délai entre elles, la simulation les reçoit dans l'ordre
+      let rang = 0;
+      const directe = (commande: string, parametres: Record<string, unknown> = {}) => {
+        gestesEnAttente.current.push(window.setTimeout(() => envoyerASim(commande, parametres), 120 * ++rang));
+      };
+      const faire = (commande: string, parametres: Record<string, unknown> = {}) => {
+        if (tuteur3D) parTuteur(commande, parametres); else directe(commande, parametres);
+      };
+      if (conc.demarrer || commandes.length) {
+        if (enPause && demarree.current) envoyerASim('resume');
+        envoyerASim('reset'); demarree.current = false;
+        reglages.forEach(r => directe('set_parameters', r.parametres || {}));
+        if (conc.demarrer && conc.demarrer !== 'reset') { faire(conc.demarrer); demarree.current = true; }
+        if (geste?.commande) { faire(geste.commande, geste.parametres || {}); demarree.current = true; }
+        else if (conc.demarrer) demarree.current = true;
+      }
+      // le dernier repère montré, s'il vient d'être dit (moins de 6 s) : il se rallume
+      if (repere?.repere && !repere.commande && cible - repere.t < 6) faire('highlight', { target: repere.repere });
+    }, 220);
+    if (enPause) void audio.play();
+  }, [predictionEnCours, fermerObservation, duree, pointage, nombresVoix, visuel?.kind, reservee, tuteur3D, parTuteur, envoyerASim, conc.demarrer]);
+
+  /** Le champ de la barre (ouvert à gauche du micro) et le mot affiché au-dessus du micro (transcription, erreur). */
+  const [saisieBarre, setSaisieBarre] = useState<{ ouverte: boolean; texte: string }>({ ouverte: false, texte: '' });
+  const [indiceBarre, setIndiceBarre] = useState<string | null>(null);
+  useEffect(() => {
+    if (!indiceBarre) return;
+    const id = window.setTimeout(() => setIndiceBarre(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [indiceBarre]);
+  useEffect(() => { setSaisieBarre({ ouverte: false, texte: '' }); setIndiceBarre(null); }, [slide.id]);
+  /** La barre a mis le cours en pause (champ ouvert, micro) : il reprend si l'élève renonce à sa question. */
+  const reprendreSiBarre = useCallback(() => {
+    if (!pauseParBarre.current) return;
+    pauseParBarre.current = false;
+    if (coursEnPause.current) { coursEnPause.current = false; void audioRef.current?.play(); if (demarree.current) envoyerASim('resume'); }
+  }, [envoyerASim]);
+  /** Une question venue de la barre : même circuit que la bulle « 🙋 » (le cours en pause, le professeur répond au tableau). */
+  const poserQuestion = useCallback((q: { texte?: string; audio?: string }) => {
+    if (libre.phase === 'envoi' || (!q.texte?.trim() && !q.audio)) return;
+    pauserPourQuestion();
+    pauseParBarre.current = false;                     // le circuit de la question fait reprendre le cours lui-même
+    tourQuestion.current += 1; voixExplication.current = false; fileVoix.current = [];
+    voixRef.current?.pause();
+    setTableauProf(null); setAnnonce(null);
+    setSaisieBarre({ ouverte: false, texte: '' });
+    setPanneau('question_eleve');                      // la bulle montre la question et « Le professeur réfléchit… »
+    void envoyerQuestion({ texte: (q.texte || '').trim(), audio: q.audio });
+  }, [libre.phase, pauserPourQuestion, envoyerQuestion]);
+  finMicroDirect.current = r => {
+    if (r.texte || r.audio) { poserQuestion(r); return; }
+    setIndiceBarre(r.erreur || 'Je n’ai pas bien entendu, répète s’il te plaît.');
+    reprendreSiBarre();
+  };
+  /** Le micro de la barre : un clic, il écoute (le cours et le professeur se taisent) ; un autre, la question part. */
+  const microBarre = useCallback(() => {
+    if (libre.enregistre) { arreterMicro(); return; }
+    if (libre.phase === 'envoi' || libre.transcrit) return;
+    if (pauserPourQuestion()) pauseParBarre.current = true;
+    voixRef.current?.pause();
+    setIndiceBarre(null);
+    void demarrerMicro(true);
+  }, [libre.enregistre, libre.phase, libre.transcrit, arreterMicro, demarrerMicro, pauserPourQuestion]);
+  /** Le bouton « écrire » : le champ s'ouvre à gauche du micro et le cours attend ; refermé sans question, il reprend. */
+  const basculerSaisie = useCallback(() => {
+    if (panneau === 'question_eleve' && libre.phase === 'saisie') { fermerPanneau(); return; }   // la bulle complète est ouverte : elle se referme
+    if (saisieBarre.ouverte) { setSaisieBarre(x => ({ ...x, ouverte: false })); reprendreSiBarre(); return; }
+    if (pauserPourQuestion()) pauseParBarre.current = true;
+    setSaisieBarre(x => ({ ...x, ouverte: true }));
+  }, [saisieBarre.ouverte, pauserPourQuestion, reprendreSiBarre, panneau, libre.phase, fermerPanneau]);
+  /** Du champ de la barre à la bulle complète de la question (photo, image jointe, symboles), le texte suit. */
+  const ouvrirQuestionComplete = useCallback(() => {
+    pauserPourQuestion(); pauseParBarre.current = false;
+    if (libre.phase === 'saisie' && saisieBarre.texte.trim()) setLibre(l => ({ ...l, texte: saisieBarre.texte }));
+    setSaisieBarre({ ouverte: false, texte: '' });
+    setPanneau('question_eleve');
+  }, [pauserPourQuestion, libre.phase, saisieBarre.texte]);
+  /** « 🔁 Réexplique » : le professeur reprend la diapositive autrement, par le circuit de la question de l'élève. */
+  const reexpliquer = useCallback(() => {
+    poserQuestion({ texte: 'Je n’ai pas compris cette partie. Réexplique-la-moi autrement, plus simplement, avec un autre exemple.' });
+  }, [poserQuestion]);
+
   // ── « Suite → » : l'élève décide quand avancer (11 novembre 2026) ──
   /** La prédiction est faite : le tableau se ferme, la voix et la simulation montrent la réponse. */
   const lancerVoixApresPrediction = useCallback(() => {
@@ -2183,6 +2353,20 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         return;
       default: return;
     }
+  };
+  /** « ✅ J'ai compris » : s'il reste des questions sur la diapositive, « À toi » s'ouvre (on vérifie) ; sinon on avance. */
+  const jaiCompris = () => {
+    if (predictionEnCours) { setPanneau('questions'); return; }
+    const restantes = listeAuTableau.some(q => !(q.cle in finies.current));
+    if (restantes && !obsRef.current && cycle?.phase !== 'attente' && cycle?.phase !== 'explique' && cycle?.phase !== 'final' && !legendeEnCours()) {
+      setRelance(false);
+      if (panneau !== 'questions') {
+        if (panneau) { ++tourEnonce.current; voixExplication.current = false; fileVoix.current = []; voixRef.current?.pause(); taireMemoire(); }
+        setPanneau('questions');
+      }
+      return;
+    }
+    faireSuite();
   };
   // Le passage seul (après une réponse, sa réaction et sa démonstration) : seulement vers la question suivante, la
   // diapositive suivante ou la voix après une prédiction — jamais une reprise ni une fin de bloc.
@@ -2275,7 +2459,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
   useTailleQuiTient(formulesRef, `${slide.id}:${centre.length}:${visuel ? 1 : 0}:${obs ? 1 : 0}`);
 
   return (
-    <div data-scene-cours className="relative h-full w-full flex flex-col text-white" style={{ background: '#12241c' }}>
+    <div data-scene-cours className="relative h-full w-full flex flex-col text-white" style={{ background: '#12241c', ['--bas-barre' as string]: `${basBarre}px` }}>
       <style>{ANIMATIONS}</style>
       {piste?.url && (
         <audio
@@ -2321,7 +2505,8 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
       <main data-avec-visuel={visuel ? '' : undefined} data-demo-figure={demoSurFigure ? '' : undefined} data-portrait-tel={simTel ? '' : undefined} className="relative flex-1 min-h-0 flex flex-col items-center justify-center gap-2 px-3 pb-1"
         // la colonne de droite est au tuteur 3D ; pendant une démonstration sur la figure, la colonne de la démonstration
         // s'y ajoute : la figure se redessine dans ce qui reste, en grand (sans rien sous la colonne)
-        style={{ ...(tuteur3D ? { paddingRight: COLONNE_TUTEUR, ...(BANDE_TUTEUR ? { paddingBottom: BANDE_TUTEUR } : {}) } : {}),
+        // la scène s'arrête au-dessus de la barre flottante (elle descend jusqu'en bas si la barre tient dans la colonne du tuteur)
+        style={{ marginBottom: basBarre, ...(tuteur3D ? { paddingRight: COLONNE_TUTEUR, ...(BANDE_TUTEUR ? { paddingBottom: BANDE_TUTEUR } : {}) } : {}),
           ...(demoSurFigure ? { paddingRight: `calc(${COLONNE_DEMO} + ${(tuteur3D && !etroit ? COLONNE_TUTEUR + 4 : 12) + placeClavier + 8}px)` } : {}) } as CSSProperties}>
         {/* ── Le deuxième tableau : les questions descendent du haut et couvrent la scène, tout tient sans défiler ── */}
         {panneau === 'questions' && (
@@ -2531,7 +2716,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
 
       {/* ── Les bulles : l'écrit, fermé par défaut ── */}
       {panneau && panneau !== 'questions' && (
-        <div style={tuteur3D && !etroit ? { right: COLONNE_TUTEUR + placeClavier } : placeClavier ? { right: placeClavier } : undefined} data-bulle className="absolute left-4 right-4 bottom-[76px] z-30 mx-auto max-w-3xl max-h-[55%] overflow-y-auto rounded-2xl border border-white/15 bg-[#0d1c15]/95 p-5 shadow-2xl backdrop-blur">
+        <div style={tuteur3D && !etroit ? { right: COLONNE_TUTEUR + placeClavier } : placeClavier ? { right: placeClavier } : undefined} data-bulle className="absolute left-4 right-4 bottom-[calc(var(--bas-barre)+24px)] z-30 mx-auto max-w-3xl max-h-[55%] overflow-y-auto rounded-2xl border border-white/15 bg-[#0d1c15]/95 p-5 shadow-2xl backdrop-blur">
           <button onClick={fermerPanneau} className="absolute right-3 top-2 text-white/50 hover:text-white text-xl" aria-label="Fermer">×</button>
           {panneau === 'cahier' && (
             <>
@@ -2660,7 +2845,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
 
       {/* ── La réaction du tuteur à ce que l'élève a fait lui-même ── */}
       {reaction && (
-        <div style={tuteur3D && !etroit ? { right: COLONNE_TUTEUR } : undefined} data-bulle className="absolute left-4 right-4 bottom-[76px] z-40 mx-auto max-w-3xl max-h-[45%] overflow-y-auto rounded-2xl border border-cyan-300/30 bg-[#0d1c15]/95 p-5 shadow-2xl backdrop-blur">
+        <div style={tuteur3D && !etroit ? { right: COLONNE_TUTEUR } : undefined} data-bulle className="absolute left-4 right-4 bottom-[calc(var(--bas-barre)+24px)] z-40 mx-auto max-w-3xl max-h-[45%] overflow-y-auto rounded-2xl border border-cyan-300/30 bg-[#0d1c15]/95 p-5 shadow-2xl backdrop-blur">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold text-cyan-200">🔎 Ton résultat</div>
             <button onClick={fermerResultat} className="text-white/50 hover:text-white text-xl" aria-label="Fermer et reprendre le cours">×</button>
@@ -2678,54 +2863,127 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
         </div>
       )}
 
-      {/* ── La barre du bas, hors de la scène ── */}
-      {/* une seule ligne fine (12 novembre 2026) : boutons en icônes (le texte apparaît sur grand écran et au survol) */}
-      {/* sur téléphone, la barre passe sur deux lignes (14 novembre 2026) : trop large, elle débordait et le lecteur défilait
-          vers « Suite → » quand on le touchait — la fenêtre du cahier de fin de bloc s'ouvrait alors hors de l'écran */}
-      <footer ref={piedRef} data-pied-cours className="shrink-0 z-20 flex flex-wrap sm:flex-nowrap items-center gap-1.5 px-2 py-1.5 border-t border-white/10 bg-black/25">
-        {piste?.url && (
-          <>
-            <button onClick={basculer} className="h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20" title={enLecture ? 'Pause' : 'Écouter'}>
-              {enLecture ? '❚❚' : '▶'}
-            </button>
-            <button onClick={reecouter} className="h-9 w-9 shrink-0 rounded-full bg-white/10 hover:bg-white/20" title="Réécouter depuis le début">⟲</button>
-            <div className="hidden sm:block min-w-[48px] max-w-[160px] flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-              <div className="h-full bg-emerald-400/80" style={{ width: `${duree ? Math.min(100, (temps / duree) * 100) : 0}%` }} />
+      {/* ── La barre du bas : la même que la salle du mode libre (12/12/2026) ── */}
+      {/* Elle flotte en bas à droite, sous le tuteur ; de gauche à droite : la pastille de lecture (pause, curseur, temps),
+          « Suite », « J'ai compris », « Réexplique », le champ de saisie (ouvert à la demande), le micro, puis les
+          boutons ronds du cours (cahier, explication écrite, « À toi », clavier, plein écran, commandes du deck).
+          La scène s'arrête juste au-dessus (`basBarre`) : rien ne recouvre la question, la simulation ni le tableau. */}
+      <div ref={piedRef} data-pied-cours className="absolute bottom-1.5 court:bottom-0.5 left-0 right-0 z-[45] flex justify-end pointer-events-none pl-2 pr-1">
+        <div ref={rangeeRef} className="pointer-events-auto min-w-0 max-w-full flex flex-wrap-reverse sm:flex-nowrap items-center justify-end gap-2 court:gap-1.5">
+          {piste?.url && duree > 0.4 && (
+            <div className={`shrink min-w-0 h-9 court:h-8 items-center gap-2 pl-1 pr-3 rounded-full bg-sky-900/45 border border-sky-300/35 shadow-lg shadow-black/30 backdrop-blur-sm ${saisieBarre.ouverte ? 'hidden xl:flex' : 'flex'}`}
+              role="group" aria-label="Lecture de l'explication">
+              <button onClick={lectureOuPause}
+                className="shrink-0 w-7 h-7 court:w-6 court:h-6 rounded-full grid place-items-center text-[#0f2219] bg-sky-200 hover:bg-white transition-colors"
+                title={enLecture ? 'Pause' : 'Écouter'} aria-label={enLecture ? "Mettre l'explication en pause" : "Écouter l'explication"}>
+                {enLecture ? '⏸' : '▶'}
+              </button>
+              <input type="range" min={0} max={Math.max(duree, 0.1)} step={0.1} value={Math.min(temps, duree)}
+                onChange={e => allerA(Number(e.target.value))}
+                className="w-20 md:w-28 xl:w-40 2xl:w-56 court:!w-14 min-w-0 accent-sky-300 cursor-pointer"
+                title="Glisse pour réécouter un passage" aria-label="Position dans l'explication" />
+              <span className="shrink-0 text-xs tabular-nums text-sky-100/90 hidden lg:inline court:hidden">
+                {`${Math.floor(temps / 60)}:${String(Math.floor(temps % 60)).padStart(2, '0')} / ${Math.floor(duree / 60)}:${String(Math.floor(duree % 60)).padStart(2, '0')}`}
+              </span>
             </div>
-          </>
-        )}
-        <Bulle actif={panneau === 'cahier'} pulse={toutVisible && panneau !== 'cahier' && !!cahier} onClick={() => basculerPanneau('cahier')} disabled={!cahier}>
-          <Libelle icone="📓" texte="À écrire dans le cahier" />
-        </Bulle>
-        <Bulle actif={panneau === 'explication'} onClick={() => basculerPanneau('explication')}>
-          <Libelle icone="📖" texte="Explication écrite" />
-        </Bulle>
-        <Bulle actif={panneau === 'question_eleve'} onClick={leverLaMain}>
-          <Libelle icone="🙋" texte="Question" />
-        </Bulle>
-        {clavierEtat.hotes > 0 && (
-          <Bulle actif={clavierEtat.ouvert} onClick={clavier.basculer}>
-            <Libelle icone="⌨" texte="Clavier" />
-          </Bulle>
-        )}
-        {(questions.length > 0 || predictionEnCours) && (
-          <Bulle actif={panneau === 'questions'} pulse={(toutVisible || predictionEnCours) && panneau !== 'questions'} onClick={() => basculerPanneau('questions')}>
-            {predictionEnCours ? '🔮 Prévois' : `✏️ À toi (${questions.length})`}
-          </Bulle>
-        )}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
-          <BoutonPleinEcran />
-          {deckControls}
-          {/* Le seul bouton qui fait avancer le cours : mis en avant quand l'étape est finie ; il clignote à la relance. */}
-          <button onClick={faireSuite} disabled={etapeSuite.quoi === 'rien'} data-suite={etapeSuite.quoi}
-            title={etapeSuite.pret ? undefined : 'Passer à la suite'}
-            className={`h-10 whitespace-nowrap rounded-full px-5 text-base font-semibold transition-colors disabled:opacity-40 ${etapeSuite.pret
-              ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 hover:bg-emerald-400'
-              : 'bg-white/10 text-white/60 hover:bg-white/20'} ${relance ? 'animate-pulse ring-2 ring-emerald-200' : ''}`}>
-            {etapeSuite.quoi === 'bloc' ? libelleFinDeBloc : etapeSuite.quoi === 'diapo' && etapeSuite.pret ? libelleSuite : 'Suite →'}
-          </button>
+          )}
+          <div className={`shrink-0 items-center gap-1.5 ${saisieBarre.ouverte ? 'hidden xl:flex' : 'flex'}`} role="group" aria-label="As-tu compris ?">
+            {/* Le seul bouton qui fait avancer le cours : plein quand l'étape est finie ; il clignote à la relance. */}
+            <button onClick={faireSuite} disabled={etapeSuite.quoi === 'rien'} data-suite={etapeSuite.quoi} data-pret={etapeSuite.pret ? 'oui' : 'non'}
+              title={etapeSuite.pret ? 'Suite : on passe à la partie suivante du cours' : 'Passer à la suite'} aria-label="Suite"
+              className={`h-9 court:h-8 px-3 whitespace-nowrap rounded-full text-sm court:text-xs font-semibold shadow-lg shadow-black/30 transition-colors disabled:opacity-40 ${etapeSuite.pret
+                ? 'text-[#0f2219] bg-amber-300 hover:bg-amber-200'
+                : 'text-amber-100 bg-amber-300/15 border border-amber-300/45 hover:bg-amber-300/30'} ${relance ? 'animate-pulse ring-2 ring-amber-100' : ''}`}>
+              {etapeSuite.quoi === 'bloc' ? libelleFinDeBloc
+                : etapeSuite.quoi === 'diapo' && etapeSuite.pret && libelleSuite !== 'Suite →' ? libelleSuite
+                : <>▶<span className="hidden xl:inline"> Suite</span></>}
+            </button>
+            <button onClick={jaiCompris} disabled={etapeSuite.quoi === 'rien'}
+              className="h-9 court:h-8 px-3 whitespace-nowrap rounded-full text-sm court:text-xs font-semibold text-emerald-100 bg-emerald-600/30 border border-emerald-300/40 hover:bg-emerald-500/40 disabled:opacity-40 shadow-lg shadow-black/40 transition"
+              title="J'ai compris : on vérifie d'une question puis on avance" aria-label="J'ai compris">
+              ✅<span className="hidden xl:inline"> J'ai compris</span>
+            </button>
+            <button onClick={reexpliquer} disabled={libre.phase === 'envoi' || libre.enregistre || !!libre.transcrit}
+              className="h-9 court:h-8 px-3 whitespace-nowrap rounded-full text-sm court:text-xs font-semibold text-amber-100 bg-amber-600/25 border border-amber-300/40 hover:bg-amber-500/35 disabled:opacity-40 shadow-lg shadow-black/40 transition"
+              title="Réexplique : le professeur reprend la même partie, autrement" aria-label="Réexplique">
+              🔁<span className="hidden xl:inline"> Réexplique</span>
+            </button>
+          </div>
+          {/* le micro et la saisie, comme `VoiceInput` compact et transparent de la salle du mode libre */}
+          <div className="relative min-w-0 flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 court:gap-1.5 px-1">
+            {(indiceBarre || libre.transcrit) && (
+              <div role="status" className="absolute bottom-full right-0 mb-1 max-w-[80vw] whitespace-nowrap rounded-lg border border-cyan-500/10 bg-[#0c0c1d]/90 px-3 py-2 text-center text-xs text-cyan-300/80">
+                {libre.transcrit ? 'Transcription en cours…' : indiceBarre}
+              </div>
+            )}
+            {saisieBarre.ouverte && (
+              <form onSubmit={e => { e.preventDefault(); poserQuestion({ texte: saisieBarre.texte }); }} className="relative flex gap-1.5 w-[22rem] max-w-[45vw] court:w-[16rem]">
+                <input type="text" dir="auto" autoFocus value={saisieBarre.texte} maxLength={3000}
+                  onChange={e => setSaisieBarre(x => ({ ...x, texte: e.target.value }))}
+                  placeholder="Écris ta question…" aria-label="Ta question au professeur" disabled={libre.phase === 'envoi'}
+                  className="flex-1 min-w-0 px-3 py-2 court:py-1.5 bg-[#0c0c1d]/80 border border-white/10 rounded-xl text-white placeholder-white/30 focus:border-indigo-500/50 focus:ring-1 focus:ring-indigo-500/30 outline-none text-sm transition-all" />
+                {/* la bulle complète : photo de la feuille, image jointe, clavier des symboles */}
+                <button type="button" onClick={ouvrirQuestionComplete} title="Photo, image, symboles : la question complète" aria-label="Question complète (photo, image, symboles)"
+                  className="shrink-0 px-2.5 py-2 court:py-1.5 rounded-xl text-sm text-white/85 bg-black/35 border border-white/15 hover:bg-white/10 transition">📷</button>
+                <button type="submit" disabled={libre.phase === 'envoi' || !saisieBarre.texte.trim()} aria-label="Envoyer la question"
+                  className="shrink-0 px-3 py-2 court:py-1.5 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-500 transition-all disabled:opacity-30 disabled:hover:bg-indigo-600 text-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                  </svg>
+                </button>
+              </form>
+            )}
+            {/* téléphone tenu droit : la rangée passe à la ligne au lieu de sortir de l'écran */}
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:shrink-0 sm:flex-nowrap">
+              <button onClick={basculerSaisie} title="Écrire une question au professeur" aria-label="Écrire une question" aria-pressed={saisieBarre.ouverte}
+                className={`w-9 h-9 court:w-8 court:h-8 rounded-full flex items-center justify-center transition-all ${saisieBarre.ouverte || panneau === 'question_eleve'
+                  ? 'bg-indigo-600/30 text-indigo-400 border border-indigo-500/30'
+                  : 'bg-white/5 text-white/40 hover:text-white/70 hover:bg-white/10 border border-white/10'}`}>
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+                </svg>
+              </button>
+              {/* (11/12/2026) lien public : le micro est réservé à la version Premium — pastille dorée, jamais d'enregistrement */}
+              {!microAutorise() ? (
+                <>
+                  <span className="hidden 2xl:inline-flex"><BadgePremium quoi="🎙️ Micro" petit /></span>
+                  <button type="button" data-premium onClick={() => signalerPremium('Micro')} title="Micro : réservé à la version Premium" aria-label="Micro : réservé à la version Premium"
+                    className="2xl:hidden h-11 court:h-8 shrink-0 rounded-full px-2.5 court:px-1.5 text-[15px] court:text-[13px] font-bold flex items-center"
+                    style={{ background: DORE.fond, color: DORE.texte, border: `1px solid ${DORE.bord}`, boxShadow: DORE.ombre }}>
+                    <span aria-hidden>⚠️</span><span aria-hidden>🎙️</span><span aria-hidden>👑</span>
+                  </button>
+                </>
+              ) : (
+                <div className="relative">
+                  {libre.enregistre && <div className="absolute inset-[-3px] rounded-full border border-red-400/60 animate-pulse pointer-events-none" />}
+                  <button onClick={microBarre} disabled={libre.phase === 'envoi' || !!libre.transcrit}
+                    title={libre.enregistre ? 'Clique pour envoyer ta question' : 'Clique pour parler au professeur'} aria-label={libre.enregistre ? 'Arrêter et envoyer la question' : 'Poser une question au micro'}
+                    className={`relative z-10 w-11 h-11 court:w-8 court:h-8 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg ${libre.enregistre
+                      ? 'bg-red-500 shadow-red-500/40 scale-110'
+                      : libre.phase === 'envoi' || libre.transcrit ? 'bg-white/10 cursor-not-allowed shadow-none'
+                      : 'bg-gradient-to-br from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 shadow-indigo-500/30 hover:scale-105 hover:shadow-indigo-500/50 active:scale-95'}`}>
+                    {libre.enregistre ? <div className="w-4 h-4 rounded-sm bg-white" /> : (
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 court:h-5 court:w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              )}
+              {/* ce qui est propre au cours, en boutons ronds comme 📷 💬 ⛶ de la salle du mode libre */}
+              <Bulle icone="📓" texte="À écrire dans le cahier" actif={panneau === 'cahier'} pulse={toutVisible && panneau !== 'cahier' && !!cahier} onClick={() => basculerPanneau('cahier')} disabled={!cahier} />
+              <Bulle icone="📖" texte="Explication écrite" actif={panneau === 'explication'} onClick={() => basculerPanneau('explication')} />
+              {(questions.length > 0 || predictionEnCours) && (
+                <Bulle icone={predictionEnCours ? '🔮' : '✏️'} texte={predictionEnCours ? 'Prévois : la question avant l’explication' : `À toi : ${questions.length} question${questions.length > 1 ? 's' : ''}`}
+                  compte={predictionEnCours ? undefined : questions.length} actif={panneau === 'questions'} pulse={(toutVisible || predictionEnCours) && panneau !== 'questions'} onClick={() => basculerPanneau('questions')} />
+              )}
+              {clavierEtat.hotes > 0 && <Bulle icone="⌨" texte="Clavier scientifique" actif={clavierEtat.ouvert} onClick={clavier.basculer} />}
+              <BoutonPleinEcran />
+              {deckControls && <div data-commandes-deck className="flex shrink-0 items-center gap-1.5">{deckControls}</div>}
+            </div>
+          </div>
         </div>
-      </footer>
+      </div>
 
       {tuteur3D && <AIAvatar isSpeaking={enLecture || voixParle} isProcessing={reaction?.phase === 'reflechit' || cycle?.phase === 'attente'} labControl={labControl} emotion={emotion} discret
         isListening={obs?.etape === 'ecoute'} mainOreille={obs?.etape === 'ecoute'} />}
@@ -3490,11 +3748,6 @@ function BoutonResultat({ onClick, className = '' }: { onClick: () => void; clas
   );
 }
 
-/** Le texte d'un bouton de la barre : l'icône toujours, le mot sur grand écran (et au survol, `title`). */
-function Libelle({ icone, texte }: { icone: string; texte: string }) {
-  return <span title={texte} aria-label={texte}>{icone}<span className="hidden 2xl:inline"> {texte}</span></span>;
-}
-
 /**
  * La liste des formules tient toujours dans sa place (18 novembre 2026, demande de l'utilisateur : six cartes en 30 px
  * couvraient le titre et passaient sous la barre). La plus grande taille qui tient, de `--taille-max` à 15 px, est posée
@@ -3584,14 +3837,12 @@ function BoutonPleinEcran() {
   return (
     <button type="button" onClick={basculerPleinEcran} data-plein-ecran={plein ? 'oui' : 'non'}
       title={plein ? 'Quitter le plein écran (Échap)' : 'Plein écran (F)'} aria-label={plein ? 'Quitter le plein écran' : 'Plein écran'}
-      className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm ${plein
-        ? 'bg-white/10 text-white/80 hover:bg-white/20' : 'bg-cyan-400/20 text-cyan-100 hover:bg-cyan-400/30'}`}>
+      className="h-9 w-9 court:h-8 court:w-8 shrink-0 rounded-full text-sm text-white/85 hover:text-white bg-black/35 border border-white/15 hover:bg-white/10 transition flex items-center justify-center">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {plein
           ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
           : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
       </svg>
-      <span className="hidden lg:inline">{plein ? 'Quitter' : 'Plein écran'}</span>
     </button>
   );
 }
@@ -3603,14 +3854,16 @@ function RemplirSiCourt({ children }: { children: ReactNode }) {
   return court ? <SansDefilement agrandirMax={1.5} zoomMin={0.85}>{children}</SansDefilement> : <>{children}</>;
 }
 
-function Bulle({ children, actif, pulse, disabled, onClick }: { children: ReactNode; actif?: boolean; pulse?: boolean; disabled?: boolean; onClick: () => void }) {
+/** Un bouton rond de la barre du bas (même dessin que 📷 💬 ⛶ de la salle du mode libre) ; `compte` : la pastille du nombre. */
+function Bulle({ icone, texte, compte, actif, pulse, disabled, onClick }: { icone: string; texte: string; compte?: number; actif?: boolean; pulse?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-sm transition-colors disabled:opacity-30 ${actif ? 'bg-amber-200 text-black' : 'bg-white/10 hover:bg-white/20'} ${pulse ? 'animate-pulse ring-2 ring-amber-200/60' : ''}`}
-    >
-      {children}
+    <button onClick={onClick} disabled={disabled} title={texte} aria-label={texte} aria-pressed={actif}
+      className={`relative h-9 w-9 court:h-8 court:w-8 shrink-0 rounded-full text-sm flex items-center justify-center border transition disabled:opacity-30 ${actif
+        ? 'bg-amber-200 text-black border-amber-100' : 'text-white/85 hover:text-white bg-black/35 border-white/15 hover:bg-white/10'} ${pulse ? 'animate-pulse ring-2 ring-amber-200/60' : ''}`}>
+      {icone}
+      {!!compte && (
+        <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-300 text-[#0f2219] text-[10px] font-bold flex items-center justify-center">{compte > 9 ? '9+' : compte}</span>
+      )}
     </button>
   );
 }
