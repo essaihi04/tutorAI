@@ -17,6 +17,7 @@ import { Component, Suspense, lazy, useCallback, useEffect, useState, type React
 import { createRoot } from 'react-dom/client';
 import '../index.css';
 import '../services/audioUnlock';
+import ChargementProf from '../components/ChargementProf';
 import TITRES_COURS from 'virtual:titres-cours';
 import type { CourseDeck } from '../components/course/types';
 import { reserverAuPremium } from '../services/premium';
@@ -47,14 +48,7 @@ class Garde extends Component<{ children: ReactNode }, { panne: boolean }> {
     );
   }
 }
-const Attente = () => (
-  <div className="grid h-[100dvh] place-items-center bg-[#070718] text-white/80" role="status" aria-live="polite">
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-amber-300" />
-      <div className="text-base">Le cours arrive…</div>
-    </div>
-  </div>
-);
+const Attente = () => <ChargementProf message="Le cours arrive…" />;
 
 const DEFAUT = 'phys_ch1_waves_exemple';
 // Chargés à la demande : un seul cours est téléchargé par visite.

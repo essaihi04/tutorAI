@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import '../chargement-prof.css';
 
 /**
  * L'écran de chargement de la plateforme : le prof Moalim écrit au tableau (repère, courbe, triangle) pendant que
- * la page arrive. Les styles sont dans `public/chargement-prof.css`, liée dans `index.html`, pour que le tout premier
+ * la page arrive. Les styles sont dans `src/chargement-prof.css`, liée aussi dans `index.html`, pour que le tout premier
  * affichage (avant le JavaScript) et ce composant montrent exactement la même scène.
  */
 const PHRASES = ['Le prof prépare le tableau…', 'Il choisit sa craie…', 'Il trace la première figure…', 'C’est presque prêt…'];
