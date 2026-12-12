@@ -34,8 +34,31 @@ Le tableau est la « salle de classe » : il garde ses craies. L'élève choisit
 - **clair** : papier crème à carreaux, encres foncées.
 
 Une surface de tableau porte `data-tableau-surface`. On écrit toujours avec les craies du mode sombre : en mode clair,
-le filtre `#encre` (`index.html`, `index.css`) retourne la luminosité de tout, figures animées comprises ; les photos,
-vidéos et la 3D gardent leurs couleurs (`data-couleurs-vraies` pour forcer ce cas).
+le filtre `#encre` (`index.html`, `index.css`) change chaque couleur en son encre, figures animées comprises ; les
+photos, vidéos et la 3D gardent leurs couleurs (`data-couleurs-vraies` pour forcer ce cas : la feuille d'examen, déjà
+du papier blanc, le porte).
+
+### La règle de couleur du tableau clair
+
+Pour une couleur de craie de luminosité `Y` (0 = noir, 1 = blanc) :
+
+1. `f(Y)` dit combien d'encre poser, par la table `0 · .02 · .18 · .55 · .80 · .88 · .92 · .95 · .97 · .99 · 1`
+   (un point tous les 0,1) : un fond sombre (`Y` < 0,15) ne reçoit presque pas d'encre et reste une teinte pâle ;
+   une couleur d'écriture (`Y` > 0,3) reçoit beaucoup d'encre et devient foncée ;
+2. la base va du papier `#fdfaf1` (`f` = 0) à l'encre bleu marine `#14213d` (`f` = 1) ;
+3. on y ajoute la teinte de départ, renforcée de 15 % : un jaune reste jaune (brun doré), un rose reste rose
+   (magenta foncé), un vert reste vert.
+
+| Craie (sombre) | Encre (clair) |
+|---|---|
+| blanc `#ffffff` | bleu marine `#14213d` |
+| jaune `#fde047` | brun doré `#3f2b00` |
+| rose `#f472b6` | magenta `#990f76` |
+| rouge `#ef4444` | rouge `#dc2136` |
+| fond du tableau `#12241c` | vert très pâle `#e0f2e2` |
+
+Le filtre `#encre-retour` fait le chemin inverse (photos, feuille d'examen) ; il est recopié dans
+`public/media/simulations/professor-locate.js` : on change les deux ensemble.
 
 ## Chargement
 

@@ -135,7 +135,8 @@
 /* Tableau clair (12/12/2026) : la page retourne la luminosité de toute la figure pour l'écrire à l'encre.
    Les photos et les vidéos de la figure, elles, doivent garder leurs vraies couleurs : on les rétablit ici. */
 (function () {
-  var RETOUR = '0.2806 -1.3760 -0.1389 0 1.2019  -0.3975 -0.6477 -0.1350 0 1.1570  -0.3522 -1.1849 0.5700 0 0.9724  0 0 0 1 0';
+  /* Même filtre que #encre-retour dans index.html : à changer ensemble. */
+  var RETOUR = '<filter id="moalim-encre-retour" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix in="SourceGraphic" type="matrix" values="0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.2126 0.7152 0.0722 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000 0.0000" result="yo"/><feComponentTransfer in="yo" result="y"><feFuncR type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/><feFuncG type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/><feFuncB type="table" tableValues="1.0000 1.0000 1.0000 1.0000 1.0000 0.7758 0.6285 0.5299 0.4692 0.4235 0.3929 0.3782 0.3636 0.3489 0.3343 0.3197 0.3050 0.2935 0.2836 0.2737 0.2638 0.2539 0.2440 0.2342 0.2243 0.2144 0.2045 0.1875 0.1646 0.1417 0.1189 0.0679 0.0000"/></feComponentTransfer><feColorMatrix in="SourceGraphic" type="matrix" values="0.3862 -0.3827 -0.0386 0.0000 0.5285 -0.1059 0.1436 -0.0360 0.0000 0.4983 -0.0879 -0.2956 0.4702 0.0000 0.4327 0.0000 0.0000 0.0000 1.0000 0.0000" result="d"/><feComposite in="y" in2="d" operator="arithmetic" k1="0" k2="1" k3="1.7391" k4="-0.8696"/></filter>';
   function appliquer(mode) {
     var racine = document.documentElement;
     if (!racine) return;
@@ -143,10 +144,10 @@
     if (mode !== 'clair' || document.getElementById('moalim-encre-retour')) return;
     var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
-    svg.innerHTML = '<filter id="moalim-encre-retour" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + RETOUR + '"/></filter>';
+    svg.innerHTML = RETOUR;
     (document.body || racine).appendChild(svg);
     var style = document.createElement('style');
-    style.textContent = 'html[data-tableau="clair"] :is(img,video,[data-couleurs-vraies]){filter:url(#moalim-encre-retour)}';
+    style.textContent = 'html[data-tableau="clair"] :is(img,video,[data-couleurs-vraies]):not([data-couleurs-vraies] *){filter:url(#moalim-encre-retour)}';
     (document.head || racine).appendChild(style);
   }
   window.addEventListener('message', function (e) { if (e.data && e.data.type === 'moalim_tableau') appliquer(e.data.mode); });

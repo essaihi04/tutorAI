@@ -307,6 +307,7 @@
   }
 
   // ── Mise à l'échelle ──────────────────────────────────────────────────────
+  let LARGEUR0 = 0;   // la largeur de la feuille à taille réelle (montrerPage l'élargit quand la page est réduite)
   function taille() {
     const W = document.documentElement.clientWidth || innerWidth;
     // Carrousel (12/12/2026, l'utilisateur : « pas bien vu par les élèves, augmenter la taille au maximum » ; « élargir la
@@ -317,6 +318,7 @@
     const marge = car ? (W < 800 ? 6 : 10) : (W < 800 ? 8 : 24);
     const largeur = Math.max(280, Math.min(car ? 1700 : 1000, W - 2 * marge));
     const pt = car ? Math.max(16, Math.min(26, largeur / 46)) : Math.max(15, Math.min(20, largeur / 54));
+    LARGEUR0 = largeur;
     document.documentElement.style.setProperty('--largeur', largeur + 'px');
     document.documentElement.style.setProperty('--pt', pt.toFixed(2) + 'px');
   }
@@ -482,7 +484,7 @@
       return '';
     }).join('');
     const i = infos(exam, CFG);
-    racine.innerHTML = `<div class="feuille-zone"><article class="feuille" lang="fr"><div class="feuille-cadre">` +
+    racine.innerHTML = `<div class="feuille-zone"><article class="feuille" lang="fr" data-couleurs-vraies><div class="feuille-cadre">` +
       (modeEntete === 'aucune' ? '' : `<div class="entete-complete">${entete(i, modeEntete)}</div>` + `<div class="entete-courte" style="display:none">${entete(i, 'courte')}</div>`) +
       `<div class="corps${modeBareme === 'gauche' ? ' bareme-gauche' : ''}">` +
       (modeBareme === 'inline' ? '' : '<div class="tete-bareme">Barème</div>') +
@@ -542,6 +544,7 @@
       if (e1) e1.style.display = ''; if (e2) e2.style.display = 'none';
       corps.classList.remove('sans-titre');
       const z = document.querySelector('.feuille-zone'); if (z) z.style.zoom = '';
+      if (LARGEUR0) document.documentElement.style.setProperty('--largeur', LARGEUR0 + 'px');
       return;
     }
     const vus = [];
@@ -560,11 +563,22 @@
     const zone = document.querySelector('.feuille-zone');
     // une partie (règle 48) n'est jamais coupée en bas : elle peut descendre un peu plus bas (0,44) qu'une feuille entière
     const zPlancher = Math.max(plancherTelephone(), (CFG.questions ?? P.get('questions')) || (CFG.partie ?? P.get('partie')) ? 0.44 : 0.5);
+    if (LARGEUR0) document.documentElement.style.setProperty('--largeur', LARGEUR0 + 'px');
     let z = BESOIN[PAGE] > DISPO[PAGE] ? Math.max(zPlancher, DISPO[PAGE] / BESOIN[PAGE]) : 1;
     if (zone) zone.style.zoom = z < 1 ? z.toFixed(3) : '';
     // la mesure par blocs sous-estime parfois (figures flottantes) : on resserre tant que la page déborde réellement
     while (zone && z > zPlancher && document.documentElement.scrollHeight > innerHeight + 2) {
       z = Math.max(zPlancher, z - 0.02); zone.style.zoom = z.toFixed(3);
+    }
+    // (12/12/2026, l'utilisateur : « agrandir pour remplir tout le cadre dédié ») une page réduite laissait deux bandes
+    // vides sur les côtés : on élargit la feuille d'autant (largeur / zoom), le texte se remet en lignes plus longues,
+    // la page est moins haute et on peut donc moins la réduire. On garde le plus grand zoom qui ne déborde pas.
+    if (zone && z < 1 && LARGEUR0) {
+      const rs = document.documentElement.style, deborde = () => document.documentElement.scrollHeight > innerHeight + 2;
+      const essayer = (k) => { zone.style.zoom = k.toFixed(3); rs.setProperty('--largeur', Math.floor(LARGEUR0 / k) + 'px'); return !deborde(); };
+      let bas = z, haut = 1;
+      if (essayer(bas)) { for (let i = 0; i < 6; i++) { const m = (bas + haut) / 2; if (essayer(m)) bas = m; else haut = m; } essayer(bas); }
+      else { zone.style.zoom = z.toFixed(3); rs.setProperty('--largeur', LARGEUR0 + 'px'); }
     }
     const nav = document.querySelector('.pages-nav');
     if (nav) {
@@ -784,4 +798,11 @@
   // Démarrage : window.FEUILLE (page à soi) ou les paramètres de l'URL (feuille.html?sujet=…).
   const go = () => { if (window.FEUILLE_MANUELLE) return; if (window.FEUILLE || P.get('sujet')) rendre(window.FEUILLE || {}).catch((e) => console.error(e)); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  // Tableau clair : la feuille d'examen est déjà du papier blanc, elle garde ses vraies couleurs
+  // (professor-locate.js reçoit le mode de la page et rétablit ce qui porte data-couleurs-vraies : la feuille ; le fond et la barre des pages passent à l'encre).
+  const vraies = () => {
+    if (document.querySelector('script[src*="professor-locate"]')) return;
+    const s = document.createElement('script'); s.src = '/media/simulations/professor-locate.js'; document.head.appendChild(s);
+  };
+  if (document.body) vraies(); else document.addEventListener('DOMContentLoaded', vraies);
 })();
