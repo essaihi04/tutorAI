@@ -262,3 +262,14 @@ Le changement du kit proposé ci-dessous les règle tous d'un coup.
 - Les copies `en_attente/` n'ont pas de piste audio : on ne peut pas les chronométrer. Elles ont reçu les mêmes changements.
 - Je n'ai écouté aucune voix. Je n'ai rien testé sur le vrai site.
 - La mesure des petits nombres a été faite à 724 × 350 seulement, scène finie.
+
+## 7. Kit commun corrigé (12 décembre 2026)
+
+Fichiers : `frontend/public/media/simulations/shared/tableau/tableau.css` et `tableau.js`. Vaut pour toutes les scènes, toutes les matières.
+
+- **Petit nombre masqué par le carré** : le halo n'a plus de fond. Il se serre sur l'encre du nombre. Sous 18 px de haut (indice, exposant, graduation), c'est un trait dessous, plus de cadre. Images : `kit_petit_nombre_724.png`, `kit_petit_nombre_1366.png` (le « 1 » de uₙ₊₁ et le « 2 »).
+- **Zone encore vide entourée** : un repère dessiné à la craie n'est entouré que lorsque la craie a écrit dans sa boîte. Le kit guette l'écriture pendant 12 s (3 s avant), et un nouveau pointage arrête le guet de l'ancien. Une boîte restée vide n'est jamais entourée. Image : `kit_anneau_apres_ecriture.png`.
+
+Vérifié dans un navigateur sur `suites-tableau/calculs.html?vue=e1_q1` (724×350 et 1366×613) et `cinetique-tableau/vitesse.html?vue=pente` : anneau absent tant que la boîte est vide, présent dès la première lettre ; absent sur une scène en pause dont la phrase n'est pas écrite ; immédiat sur un repère déjà dessiné.
+
+Non vérifié : les 23 cours n'ont pas été remesurés avec ce kit ; le lecteur de cours réel (doigt du tuteur) n'a pas été regardé.
