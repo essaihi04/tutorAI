@@ -395,6 +395,10 @@ def _meme(a: str, b: str) -> bool:
     return a.rstrip("sx") == b.rstrip("sx") or examens_cablage.meme_mot(a, b)
 
 
+# une grandeur dite par son symbole : « uC », « u_C », « u_R », « uL » (une lettre minuscule, un indice majuscule)
+_SYMBOLE_DIT = re.compile(r"(?<![A-Za-zÀ-ÿ_])([uiq])_?([A-Z])(?![A-Za-zÀ-ÿ])")
+
+
 def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict] = None) -> Optional[dict]:
     """La diapositive du cours qui répond à la question de l'élève. (08/12/2026, 115 tours relus : « décroissance
     radioactive » ouvrait « La famille radioactive », « la demi-vie » un exercice du national, « la continuité » la
@@ -418,6 +422,23 @@ def pour_la_demande(comp: Optional[dict], demande: str, actuelle: Optional[dict]
         choisi = max(exacts, key=lambda d: len(banque.mots(d["titre"])))
         if banque.mots(choisi["titre"]) != banque.mots(str(comp.get("deck_titre") or "")):
             return choisi
+    # (12/12/2026, rejeu : « كيفاش كتجي la courbe ديال uC ف la charge ديال condensateur » ouvrait « On bascule K : le
+    # condensateur rend ses charges », la décharge.) Il nomme une GRANDEUR par son symbole (uC, u_R, i…) : un symbole
+    # n'est pas un mot, il ne comptait pas. Parmi les diapositives dont le titre porte ce symbole, celle dont le
+    # titre, puis la légende, puis le reste reprennent ses autres mots ; à note égale, la première du cours.
+    symboles = {x.group(1) + x.group(2) for x in _SYMBOLE_DIT.finditer(demande or "")}
+    if symboles:
+        def _porte(d: dict) -> float:
+            if not symboles & {x.group(1) + x.group(2) for x in _SYMBOLE_DIT.finditer(d["titre"])}:
+                return 0.0
+            return (3.0 * len(m & banque.mots(d["titre"])) + 2.0 * len(m & banque.mots(d["legende"]))
+                    + 1.0 * len(m & banque.mots(" ".join([" ".join(d["points"]), d["trace"]]))))
+        notes_s = [(_porte(d), d) for d in diapos if not _annexe(d, demande)]
+        mieux_s = max((n for n, _ in notes_s), default=0.0)
+        if mieux_s >= 4.0:                     # au moins deux de ses mots dans la légende, ou un dans le titre
+            if actuelle and any(d["id"] == actuelle["id"] and n >= 0.9 * mieux_s for n, d in notes_s):
+                return actuelle
+            return next(d for n, d in notes_s if n == mieux_s)
     titre_cours = banque.mots(str(comp.get("deck_titre") or ""))
     # (09/12/2026, profil « nouvel élève ») « les ondes lumineuses » pour « Propagation d'une onde lumineuse » : au
     # pluriel près, il ne dit que des mots du titre du cours — il demande le cours, pas une notion (la séance ouvrait

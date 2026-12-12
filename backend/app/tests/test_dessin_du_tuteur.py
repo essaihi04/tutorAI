@@ -316,3 +316,11 @@ def test_une_division_dans_une_egalite_n_est_pas_un_gamete():
         assert _rewrite_ascii_genetics(formule) == formule
     assert "\\dfrac{D}{}" in _rewrite_ascii_genetics("Gamètes : DO/ et dø/")
     assert "\\dfrac{D}{d}" in _rewrite_ascii_genetics("F1 = DO//dø")
+
+
+def test_une_grandeur_dite_par_son_symbole_choisit_sa_diapositive():
+    """« la courbe ديال uC ف la charge » ouvrait la décharge (« On bascule K : le condensateur rend ses charges »)."""
+    for q, titre in (("كيفاش كتجي la courbe ديال uC ف la charge ديال condensateur", "K en position 1 : que fait u_C ?"),
+                     ("رسم ليا la courbe ديال uC ف la charge", "K en position 1 : que fait u_C ?"),
+                     ("كيفاش كتجي uC ف la décharge", "La décharge : u_C = E·e^(−t/τ)")):
+        assert ec.pour_la_demande(fiche_libre.trouver(q), q)["titre"] == titre, q
