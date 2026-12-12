@@ -2948,7 +2948,7 @@ export default function CourseFocusStage({ slide, language, deckControls, tuteur
               {!microAutorise() ? (
                 <>
                   <span className="hidden 2xl:inline-flex"><BadgePremium quoi="🎙️ Micro" petit /></span>
-                  <button type="button" data-premium onClick={() => signalerPremium('Micro')} title="Micro : réservé à la version Premium" aria-label="Micro : réservé à la version Premium"
+                  <button type="button" data-premium data-couleurs-vraies onClick={() => signalerPremium('Micro')} title="Micro : réservé à la version Premium" aria-label="Micro : réservé à la version Premium"
                     className="2xl:hidden h-11 court:h-8 shrink-0 rounded-full px-2.5 court:px-1.5 text-[15px] court:text-[13px] font-bold flex items-center"
                     style={{ background: DORE.fond, color: DORE.texte, border: `1px solid ${DORE.bord}`, boxShadow: DORE.ombre }}>
                     <span aria-hidden>⚠️</span><span aria-hidden>🎙️</span><span aria-hidden>👑</span>
